@@ -353,7 +353,10 @@ function wsViewport(){ if(typeof document==='undefined')return; const r=document
   if(ae&&ae.matches&&ae.matches('input:not([type=button],[type=checkbox],[type=radio],[type=range]),textarea,select,[contenteditable=true]')&&(!v||v.height<innerHeight*.8))return; /* 12-06: skip only while the soft keyboard is really up; a focused search box with no keyboard must not freeze a stale height (black band above the bottom nav) */
   const zoomed=v&&Math.abs((v.scale||1)-1)>.01, h=Math.round(v&&!zoomed?Math.min(innerHeight,v.offsetTop+v.height):innerHeight), gap=Math.max(0,innerHeight-h);
   const set=(k,val)=>{ if(r.style.getPropertyValue(k)!==val)r.style.setProperty(k,val); };
-  set('--app-h',h+'px'); set('--vv-gap',gap+'px');
+  /* h is the bottom of the visible viewport, not its height. Reserve its
+     top offset too when a phone toolbar or the keyboard moves the view. */
+  const top=v&&!zoomed?Math.max(0,Math.round(Math.min(v.offsetTop,innerHeight-v.height))):0;
+  set('--app-h',h+'px'); set('--vv-gap',gap+'px'); set('--vv-top',top+'px');
   const nav=document.querySelector('#app .bnav'), bh=nav&&nav.offsetHeight; if(bh)set('--bnav-real',bh+'px'); }
 if(typeof addEventListener!=='undefined'){ const sync=()=>requestAnimationFrame(wsViewport); addEventListener('resize',sync); addEventListener('orientationchange',sync); addEventListener('focusout',()=>setTimeout(sync,350)); window.visualViewport?.addEventListener('resize',sync); window.visualViewport?.addEventListener('scroll',sync);
   /* 12-06 (cafe "밑에 검은화면으로 짤려요", Samsung Internet): the toolbar can show/hide without a resize event, leaving --app-h / --vv-gap stale and a black strip between the content and the bottom nav. Re-measure on scroll/touch/visibility and on a slow timer (two reads, writes only when the value changed) */

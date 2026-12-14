@@ -42,6 +42,18 @@
 :is(#app,#sheet) .rt-slot .rt-empty span{position:sticky;left:var(--space-3);display:inline-block;line-height:var(--h-touch);color:var(--muted)}
 #app .roster-list .rt-sort{padding:var(--space-1) var(--space-2)}
 
+/* The classic desktop view uses the same columns and rating scale. */
+@media(min-width:1100px){
+ #app table.rt-slot.rt-classic{
+   --rt-row:calc(var(--h-person-row) + var(--space-2));--rt-face:calc(var(--face-sm) + var(--space-1));
+   --fs-body:var(--fs-attribute);--fs-ctl:var(--ui-body);--h-tag:var(--face-xs);
+ }
+ #app table.rt-classic .rt-section>th>span{
+   display:inline-flex;align-items:baseline;gap:var(--space-2);white-space:nowrap;
+   position:sticky;left:var(--space-3);
+ }
+ #app table.rt-classic .rt-section small{color:var(--muted);font-size:var(--fs-ctl);font-weight:400}
+}
 @media(max-width:699px){
  :is(#app,#sheet) table.rt-slot{--rt-slot-w:42px;--rt-name:80px}
 }
@@ -78,13 +90,17 @@
    padding:0 3px!important;font-size:var(--fs-body)!important;line-height:var(--h-tag)!important;
    background-image:none!important;height:var(--rt-row)!important;min-height:0!important;
  }
- :is(#app,#sheet) table.rt-slot th{
+ :is(#app,#sheet) table.rt-slot thead th{
    position:sticky!important;top:0!important;z-index:6!important;background:var(--sf0)!important;
    height:calc(var(--rt-row) - var(--space-1))!important;color:var(--muted)!important;font-size:var(--fs-ctl)!important;font-weight:600!important;
  }
  :is(#app,#sheet) table.rt-slot th:is(.on,.sortable:hover){color:var(--ink)!important;background:var(--fr-open)!important}
  :is(#app,#sheet) table.rt-slot :is(th,td).rta-c{text-align:center!important}
  :is(#app,#sheet) table.rt-slot :is(th,td).rta-l{text-align:left!important}
+ #app table.rt-classic .rt-section th{
+   position:static!important;text-align:left!important;height:var(--h-bar)!important;
+   padding-inline:var(--space-3)!important;color:var(--ink)!important;background:var(--fr-head)!important;
+ }
  :is(#app,#sheet) table.rt-slot tbody tr.click{height:var(--rt-row)!important}
  :is(#app,#sheet) table.rt-slot tbody tr.click td{background:var(--panel)!important}
  :is(#app,#sheet) table.rt-slot tbody tr.click:nth-child(even) td{background:var(--panel2)!important}

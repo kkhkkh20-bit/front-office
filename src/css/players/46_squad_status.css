@@ -42,6 +42,9 @@
 .sqs-st.good b{color:var(--good)}
 .sqs-cause{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-left:4px}.sqs-cause .pill{font-size:12px}
 .sats-t{width:auto;max-width:none;table-layout:auto}
+/* The group cell spans every column. Only its label has room to stick. */
+.sats-t .sat-g>th[scope=rowgroup]{position:static}
+.sats-t .sat-group-label{display:inline-block;position:sticky;left:var(--space-3);white-space:nowrap}
 .sqp-t .sat-c,.sats-t .sat-c{min-width:48px;padding:2px 6px}
 .sats-t th:nth-child(2),.sats-t td:nth-child(2){border-right:1px solid var(--line)}
 .sats-t th:nth-child(-n+3),.sats-t td:nth-child(-n+3){text-align:left}

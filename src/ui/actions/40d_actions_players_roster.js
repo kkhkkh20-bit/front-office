@@ -7,7 +7,14 @@ Object.assign(A,{
   posSheet(v){UI.sheet=null;UI.game=null;UI.posSheet=v;renderSheet();},
   tposSheet(v){UI.sheet=null;UI.game=null;UI.posSheet=v;renderSheet();},
   seg(v){if(v!==UI.seg)UI.rPair=null;UI.seg=v;render();},
-  rviewMode(v){if(!['table','rate','card','entry','growth'].includes(v))return;if((UI.rosterTeam??G.user)!==G.user&&['entry','growth'].includes(v))return;UI.rlayout=v;render();},
+  rviewMode(v){
+    if(!['table','classic','rate','card','entry','growth'].includes(v))return;
+    if((UI.rosterTeam??G.user)!==G.user&&['entry','growth'].includes(v))return;
+    if(v==='classic'&&!fmOn())return;
+    if(v==='table'||v==='classic')rosterClassic(v==='classic');
+    UI.rlayout=v==='classic'?'table':v;
+    render();
+  },
   rcntMore(){ UI.rcntMore=!UI.rcntMore; render(); }, /* 낮은 화면에서 접힌 정원 내역 펼치기(11-20) */
   fview2(v){ UI.fview2=v; render(); }, mdTab(v){ UI.mdTab=v; render(); }, cmkView(v){ UI.cmkView=v; render(); }, cmkOpen(v){ v=String(v); UI.cmkOpen=String(UI.cmkOpen)===v?null:v; render(); }, cslotOpen(v){ UI.cslotOpen=UI.cslotOpen===v?null:v; render(); },
   tcFocus(v){

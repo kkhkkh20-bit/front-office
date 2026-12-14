@@ -3,7 +3,7 @@
 Updated 2026-12-14 KST.
 
 - [Broadcast](HANDOFF.md#2026-12-14-codex-match-release) · [Cafe](../cafe/2026-12-14-patch-notes.md).
-- [UI](UI-FRAME.md) · [codex-mobile-1214](UI-QA-1214.md) · [draft](UI-NOTICE-1213.md).
+- [UI](UI-FRAME.md) · [codex-roster-pins-1214](UI-QA-1214.md) · [draft](UI-NOTICE-1213.md).
 
 ## hs-improve-1213-ready
 

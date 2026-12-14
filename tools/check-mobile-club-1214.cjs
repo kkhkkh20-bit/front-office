@@ -19,13 +19,15 @@ async function frame(p,label){
   assert(m.pageX<=1&&m.pageY<=1&&!m.offset.some(Boolean)&&m.scroll===0,label+' outer scroll '+JSON.stringify(m));
   await screen(p,label);
 }
-async function swipe(p,x,y,dx,dy){
+async function swipe(p,x,y,dx,dy,whileHeld){
   const client=await p.context().newCDPSession(p);
   const send=(type,i)=>client.send('Input.dispatchTouchEvent',{type,touchPoints:i==null?[]:[{id:1,x:Math.round(x+dx*i/9),y:Math.round(y+dy*i/9),radiusX:3,radiusY:3}]});
   try{
     await send('touchStart',0);
     for(let i=1;i<=9;i++){await send('touchMove',i);await p.waitForTimeout(36);}
-    await p.waitForTimeout(120);await send('touchEnd');await p.waitForTimeout(480);
+    await p.waitForTimeout(120);
+    try{if(whileHeld)await whileHeld();}finally{await send('touchEnd');}
+    await p.waitForTimeout(480);
   }finally{await client.detach();}
 }
 async function resize(p,w,h){
@@ -73,7 +75,12 @@ async function roster({page:p,settle}){
   }
   const read=()=>p.evaluate(tableState),initial=await read();
   assert.equal(initial.bounds,'none');assert(initial.maxX>50&&initial.maxY>70);
-  await swipe(p,152,420,186,0);
+  const held=async end=>{
+    const a=await read(),target=end?a.maxX:0;
+    assert(Math.abs(a.x-target)<2&&Math.abs(a.gap+target)<2&&Math.abs(a.slot)<2&&Math.abs(a.seam)<2,JSON.stringify(a));
+    await screen(p,end?'roster-held-end':'roster-held-start');
+  };
+  await swipe(p,152,420,186,0,()=>held(false));
   for(const [x,dx,count] of [[320,-265,5],[52,271,5]]){
     for(let i=0;i<count;i++){
       const a=await read();
@@ -82,7 +89,10 @@ async function roster({page:p,settle}){
     }
     const a=await read();
     assert(Math.abs(a.slot)<2&&Math.abs(a.seam)<2&&Math.abs(a.y-initial.y)<3,JSON.stringify(a));
-    if(dx<0)assert(a.x>0&&a.x>=a.maxX-1,JSON.stringify(a));
+    if(dx<0){
+      assert(a.x>0&&a.x>=a.maxX-1,JSON.stringify(a));
+      await swipe(p,x,422,dx,0,()=>held(true));
+    }
     else assert(Math.abs(a.x)<1&&Math.abs(a.gap)<2,JSON.stringify(a));
   }
   await swipe(p,158,624,0,-265);
@@ -115,6 +125,200 @@ async function roster({page:p,settle}){
   assert.equal(await p.locator('.rt-phone th.rtc-mor').count(),1);
   await frame(p,'pitchers-390');
 }
+function headerState(){
+  const q=s=>document.querySelector(s),b=e=>e.getBoundingClientRect(),top=q('.shell .top'),nav=q('.shell .bnav'),main=q('.shell main');
+  const budget=top.querySelector('.hbud'),controls=[...top.querySelectorAll('.club,.hbud,.gsearch-toggle,.calbtn,.continue,.advdrop')].filter(e=>e.offsetWidth);
+  const visible=e=>{
+    const r=b(e),x=r.x+r.width/2,y=r.y+r.height/2;
+    return r.left>=-1&&r.right<=innerWidth+1&&r.top>=b(top).top-1&&r.bottom<=b(top).bottom+1&&e.contains(document.elementFromPoint(x,y));
+  };
+  return {top:b(top).top,first:b(main).top-b(top).bottom,last:b(nav).top-b(main).bottom,
+    body:document.body.scrollHeight-innerHeight,bottom:innerHeight-b(nav).bottom,
+    controls:controls.length,missing:controls.filter(e=>!visible(e)).map(e=>e.className),budget:budget?.innerText||'',
+    cut:budget?[...budget.querySelectorAll('.bud-s i')].some(e=>b(e).top<b(budget).top-1||b(e).bottom>b(budget).bottom+1||b(e).right>b(budget).right+1):false};
+}
+async function insets({page:p,settle}){
+  const c=await p.context().newCDPSession(p);
+  const safe=(top,bottom)=>c.send('Emulation.setSafeAreaInsetsOverride',{insets:{top,bottom,left:0,right:0,topMax:top,bottomMax:bottom}});
+  const check=async(label,top,offset,gap,full)=>{
+    const m=await p.evaluate(headerState);
+    assert(Math.abs(m.top-top-offset)<1.1&&Math.abs(m.bottom-gap)<1.1&&m.first>=-1&&m.last>=-1&&m.body<2,label+' '+JSON.stringify(m));
+    assert(!m.missing.length&&!m.cut&&m.controls>=3,label+' '+JSON.stringify(m));
+    if(full)assert(/영입/.test(m.budget)&&/운영/.test(m.budget)&&/현금/.test(m.budget),label+' '+JSON.stringify(m));
+    await frame(p,label);
+  };
+  try{
+    for(const [w,h,top,bottom] of [[320,640,0,0],[370,683,14,35],[390,844,47,34],[412,915,24,16],[844,390,0,21]]){
+      await safe(top,bottom);
+      await p.setViewportSize({width:w,height:h});
+      await p.evaluate(()=>{A.go('home');wsViewport();});await settle(460);
+      await check('home-budget-'+w,top,0,0,w<700);
+      if(w===370){
+        const before=await p.evaluate(()=>{
+          const t=team(G.user),snapshot=[G.day,t.cash];
+          G.day=KD(11,1);t.cash=-17844;render();wsViewport();
+          return snapshot;
+        });
+        await settle(420);
+        await check('home-november-negative',top,0,0,true);
+        assert.match(await p.locator('.top .hbud').innerText(),/현금\s*-/);
+        await p.locator('.top .hbud').tap();await settle(430);
+        assert.deepEqual(await p.evaluate(()=>[UI.tab,curSub('club')]),['club','fin']);
+        await check('finance-after-budget',top,0,0,true);
+        await p.evaluate(([day,cash])=>{G.day=day;team(G.user).cash=cash;},before);
+      }
+      if(w===390){
+        for(const route of ['roster:list','inbox','trade','home']){
+          await p.evaluate(r=>A.go(r),route);await settle(400);
+          await check('inset-'+route.replace(':','-'),top,0,0,route==='trade'||route==='home');
+        }
+        // Simulate a toolbar that moves the visual viewport inside the layout
+        // viewport. Restore the native values before testing the next size.
+        await p.evaluate(()=>{
+          Object.defineProperties(visualViewport,{
+            offsetTop:{value:35,configurable:true},height:{value:innerHeight-57,configurable:true}
+          });
+          visualViewport.dispatchEvent(new Event('resize'));
+        });
+        await settle(360);await check('home-toolbar',top,35,22,true);
+        await p.evaluate(()=>{delete visualViewport.offsetTop;delete visualViewport.height;visualViewport.dispatchEvent(new Event('resize'));});
+        await settle(360);await check('home-toolbar-back',top,0,0,true);
+      }
+    }
+    // The original report was on the first home page after game 6 of the final.
+    await safe(14,35);
+    await p.setViewportSize({width:370,height:683});
+    await p.evaluate(()=>{
+      G.day=KD(11,1);
+      const ids=G.teams.map(t=>t.id),[a,b,c,d,e]=ids;
+      const order=ids.map((tid,i)=>({tid,w:87-4*i,l:55+4*i,t:2}));
+      G.ps={y:G.year,done:true,champ:a,runner:b,seeds:ids.slice(0,5),order,finDay:G.day-1,
+        res:{wc:[d,e,2,0],spo:[c,d,3,2],po:[b,c,3,1],ks:[a,b,4,2]},resD:{ks:G.day-1},
+        days:{ks:{d:[9,8,6,5,3,1].map(n=>G.day-n),h:[a,a,b,b,b,a],p:[[4,3],[2,3],[2,1],[1,3],[1,6],[9,2]]}}};
+      A.go('home');wsViewport();
+    });
+    await settle(460);
+    await check('home-after-final',14,0,0,true);
+    assert.match(await p.locator('.ps-main-match').innerText(),/한국시리즈 6차전/);
+    assert.match(await p.locator('.ps-main-match').innerText(),/2:9/);
+    const hero=p.locator('.ps-main-match');
+    assert(await hero.evaluate(el=>el.getBoundingClientRect().top>=document.querySelector('.top').getBoundingClientRect().bottom));
+    await p.locator('.ps-main [data-a=psOpen]').first().tap();await settle(460);
+    assert(await p.locator('.bk').count()>0);
+  }finally{
+    await p.evaluate(()=>{delete visualViewport.offsetTop;delete visualViewport.height;wsViewport();});
+    await safe(0,0);await c.detach();
+  }
+}
+function satisfactionState(){
+  const table=document.querySelector('.sats-t'),s=table.closest('.sat-tw'),b=e=>e.getBoundingClientRect();
+  const groups=[...table.tBodies].map(body=>{
+    const header=body.querySelector('.sat-g th'),label=header.querySelector('.sat-group-label')||header;
+    const range=document.createRange();range.selectNodeContents(label);
+    const name=body.querySelector('.sat-nm'),n=body.querySelectorAll('tr.sat-r').length;
+    return {label:label.textContent,count:label.querySelector('span').textContent,n,
+      left:b(range).left-b(s).left,right:b(range).right-b(s).right,name:b(name).left-b(s).left};
+  });
+  return {groups,head:b(table.tHead.rows[0].cells[0]).left-b(s).left,x:s.scrollLeft,
+    max:s.scrollWidth-s.clientWidth,detail:b(table.tHead.rows[0].cells[1]).left-b(s).left,
+    bounds:getComputedStyle(s).overscrollBehaviorX};
+}
+async function satisfaction({page:p,settle}){
+  const phone=p.viewportSize().width<800;
+  await p.evaluate(()=>A.go('roster:sat'));await settle(440);
+  for(const [w,h] of phone?[[320,640],[390,844]]:[[1366,768]]){
+    await resize(p,w,h);
+    const pan=async x=>{
+      await p.locator('.sats-t').evaluate((el,x)=>{el.closest('.sat-tw').scrollLeft=x;},x);
+      await settle(180);
+      return p.evaluate(satisfactionState);
+    };
+    const start=await pan(0);
+    assert(start.groups.length>=2);
+    if(phone){assert(start.max>100);assert.equal(start.bounds,'none');}
+    for(const x of phone?[72,start.max,0]:[0]){
+      const a=await pan(x);
+      assert(Math.abs(a.x-x)<2&&Math.abs(a.head)<2&&Math.abs(a.detail+x-start.detail)<2,JSON.stringify(a));
+      a.groups.forEach((g,i)=>{
+        assert.equal(g.count,g.n+'명');
+        assert.equal(g.label,start.groups[i].label);
+        assert(g.left>=0&&g.right<=1&&Math.abs(g.left-start.groups[i].left)<2&&Math.abs(g.name)<2,JSON.stringify(g));
+      });
+      await frame(p,'satisfaction-'+w+'-'+Math.round(x));
+    }
+  }
+  if(phone){
+    const anchor=p.locator('.sats-t .sat-nm').first();
+    await anchor.scrollIntoViewIfNeeded();
+    const b=await anchor.boundingBox();
+    await swipe(p,283,b.y+b.height/2,-210,0);
+    const moved=await p.evaluate(satisfactionState);
+    assert(moved.x>70&&moved.groups.every(g=>g.left>=0&&g.right<=1),JSON.stringify(moved));
+  }
+  const first=p.locator('.sats-t tr.sat-r').first(),id=await first.getAttribute('data-v');
+  if(phone)await first.locator('.sat-nm').tap();else await first.locator('.sat-nm').click();
+  await settle(430);
+  assert.equal(await p.evaluate(()=>String(UI.sheet)),id);
+  await p.evaluate(()=>closeSheets());await settle();
+}
+function pollMailFixture(){
+  const list=playersOf(G.user).filter(p=>!p.foreign&&!p.prospect&&p.isP);
+  const [other,subject]=list;
+  subject.name=other.name='이영광';subject.age=32;
+  const aid=G.nextId+991214;
+  G.arch=G.arch||{};G.arch[aid]={id:aid,name:subject.name,retY:G.year-3,rows:[]};
+  const mark=pidName(G.arch[aid]),name=subject.name;
+  let poll;
+  for(let b=0;b<150;b++){
+    const x={b,k:'fa',d:G.day,y:G.year,pid:subject.id,yes:52,pop:65,rk:3};
+    const t=fpThread(x);
+    if(t.title.includes('우리 팀 이영광')&&t.cm.filter(c=>c.t.includes(name)).length>=2){poll=x;break;}
+  }
+  if(!poll)throw Error('FA poll fixture unavailable');
+  G.fanPoll={v:1,L:[poll,{b:fpBlock(G.day),k:null}]};
+  const thread=fpThread(poll),S=fpState();
+  S.last=G.day-10;S.kd={};S.seen={};
+  for(const t of fanThreads())if(t.id!==thread.id)S.seen[t.id]=G.day;
+  fanPulseDaily();
+  const m=G.mail.find(m=>m.fth===thread.id);
+  if(!m)throw Error('expected fanPulseDaily inbox article '+thread.id);
+  A.openMail(m.id);
+  const link=typeof fanThreadLink==='function'?fanThreadLink(thread):lk;
+  const playerId=html=>{const el=document.createElement('div');el.innerHTML=html;return el.querySelector('[data-a=player]')?.dataset.v||null;};
+  return {id:String(subject.id),mid:m.id,name,thread:thread.id,aid:String(aid),
+    ambiguous:playerId(lk(name)),role:playerId(link(name+' 감독')),
+    person:playerId(link('감독 '+name)),marker:playerId(link(mark+' 선수')),
+    unknown:playerId(link(pidName({name,id:aid+1}))),regular:playerId(link(pidName(other))),other:String(other.id),
+    escaped:!link('<b>'+name+'</b>').includes('<b>'),
+    reactions:thread.cm.filter(c=>c.t.includes(name)).length,
+    mixed:typeof fanThreadLink==='function'?playerId(fanThreadLink({id:'tr1',ref:subject.id})(name)):null,
+    stale:typeof fanThreadLink==='function'?playerId(fanThreadLink({...thread,ref:aid+1})(name)):null};
+}
+async function inboxNames({page:p,settle}){
+  const w=p.viewportSize().width,phone=w<800,info=await p.evaluate(pollMailFixture);await settle(420);
+  const mail=p.locator('#m-'+info.mid);
+  assert.equal(info.ambiguous,null);assert.equal(info.mixed,null);assert.equal(info.stale,null);
+  assert.equal(info.role,null);assert.equal(info.person,null);assert.equal(info.marker,info.aid);
+  assert.equal(info.unknown,null);assert.equal(info.regular,info.other);assert(info.escaped);
+  await frame(p,'inbox-fan-'+w);
+  for(const [selector,count] of [['.ibm-s',1],['.mailbody',1],['.fcm p',info.reactions]]){
+    const links=mail.locator(selector+' [data-a=player]').filter({hasText:info.name});
+    const ids=await links.evaluateAll(els=>els.map(e=>e.dataset.v));
+    assert.deepEqual(ids,Array(count).fill(info.id),selector+' '+JSON.stringify(info));
+    const l=links.first();
+    if(phone)await l.tap();else await l.click();await settle(450);
+    assert.equal(await p.evaluate(()=>String(UI.sheet)),info.id,selector);
+    await p.evaluate(()=>closeSheets());await settle(410);
+    assert(await mail.isVisible());
+  }
+  await p.evaluate(v=>A.fbOpen(v),info.thread);await settle(420);
+  const ids=await p.locator('.gal-post :is(.gal-ph h3,.fbody,.fcm p) [data-a=player]').filter({hasText:info.name}).evaluateAll(els=>els.map(e=>e.dataset.v));
+  assert.deepEqual(ids,Array(info.reactions+2).fill(info.id));
+  const extra=await p.locator('.gal-post :is(.gal-bcm,.fpoll) [data-a=player]').filter({hasText:info.name}).evaluateAll(els=>els.map(e=>e.dataset.v));
+  assert(extra.length>0&&extra.every(id=>id===info.id),JSON.stringify(extra));
+  await frame(p,'fan-board-'+w);
+}
+
 async function menu({page:p,settle}){
   await p.evaluate(()=>A.menu());await settle(400);
   const items='.menu-sheet :is(.menu-q,.menu-subs>button,.menu-h)';
@@ -532,6 +736,104 @@ async function portrait({page:p,settle}){
   }
 }
 
+function readRoster(){
+  const t=document.querySelector('.roster-list .rt-slot'),s=t.closest('.ws-scroll')||t.parentElement;
+  const r=t.querySelector('tbody tr.click'),b=e=>e.getBoundingClientRect();
+  const q=e=>e?getComputedStyle(e):null,first=sel=>r?.querySelector(sel);
+  const player=first('.rt-player-name'),mark=first('.rtc-cur .rc')||first('.rtc-cur b')||first('.rtc-cur');
+  const groups=[...t.querySelectorAll('.rt-section th')].map(h=>{
+    const label=h.querySelector('span');
+    return [h.textContent,Number(h.querySelector('small').textContent.replace(/\D/g,'')),
+      h.closest('tbody').querySelectorAll('tr.click').length,h.colSpan,b(label).left-b(s).left,b(label).right-b(s).right];
+  });
+  const rows=[...t.querySelectorAll('tbody tr.click')];
+  return {classic:t.classList.contains('rt-classic'),group:groups,count:t.tHead.rows[0].cells.length,
+    height:r?b(r).height:0,rows:rows.map(e=>e.dataset.v),name:parseFloat(q(player)?.fontSize),score:parseFloat(q(mark)?.fontSize),
+    head:b(t.tHead.rows[0].cells[0]).top-b(s).top,pin:r?b(r.cells[0]).left-b(s).left:null,
+    slot:r?b(r.cells[1]).left-b(r.cells[0]).right:null,
+    x:s.scrollLeft,maxX:s.scrollWidth-s.clientWidth,y:s.scrollTop,maxY:s.scrollHeight-s.clientHeight,
+    last:rows.length?b(rows.at(-1)).bottom-b(s).bottom:null,over:rows.filter(e=>e.cells.length!==t.tHead.rows[0].cells.length).length,
+    view:document.querySelector('.roster-fbar select[data-list-action=rviewMode]')?.value,
+    keys:[...t.tHead.rows[0].cells].map(c=>c.dataset.v||c.className),rcols:localStorage.getItem('danjang-rcols')};
+}
+async function classic({page:p,settle}){
+  const read=()=>p.evaluate(readRoster);
+  const pick=async key=>{
+    await p.locator('.roster-fbar select[data-list-action=rviewMode]:visible').first().selectOption(key);
+    await settle(450);
+  };
+  const check=g=>{
+    assert(g.classic&&g.view==='classic'&&!g.over&&g.name>=14&&g.score>=13&&g.height>=38&&g.height<=50,JSON.stringify(g));
+    assert(g.group.length&&g.group.every(([name,n,actual,span,x,end])=>n===actual&&n>0&&span===g.count&&x>=0&&end<=1),JSON.stringify(g.group));
+    assert.equal(g.rows.length,new Set(g.rows).size);
+  };
+  await p.evaluate(()=>{localStorage.removeItem('fronttime-roster-classic');delete UI._rosterClassic;UI.rlayout='table';A.go('roster:list');});await settle(450);
+  const before=await read();assert(!before.classic&&!before.group.length);
+  await pick('classic');
+  const first=await read();check(first);
+  assert.deepEqual(first.keys,before.keys);assert.deepEqual(first.rows,before.rows);
+  assert.equal(first.rcols,before.rcols);assert(first.group.some(([g])=>g.includes('주전')));
+  assert(first.height>before.height&&first.name>before.name&&first.score>before.score);
+  assert.equal(await p.locator('.roster-fbar .fbar-n').count(),0);
+  await frame(p,'classic-default');
+  await p.locator('table.rt-classic thead [data-a=rsort][data-v=cur]').click();await settle(420);
+  const sorted=await read();assert(sorted.classic&&!sorted.group.length);
+  assert.deepEqual([...sorted.rows].sort(),[...first.rows].sort());
+  await p.locator('.rt-sort [data-a=rsort]').click();await settle(420);
+  check(await read());assert.deepEqual((await read()).rows,first.rows);
+  const row=p.locator('table.rt-classic tr[data-rowtap]').first();
+  await row.locator('.rt-player-name').click();await settle(440);
+  assert.equal(await p.evaluate(()=>String(UI.sheet)),first.rows[0]);
+  await p.evaluate(()=>closeSheets());await settle(400);
+  await p.locator('.roster-actions .rseg [data-v=pit]').click();await settle(420);
+  // An injury changes rotation order. Compare the same pitching staff before
+  // and after clearing filters, with the test injury already applied.
+  const injured=await p.evaluate(()=>{
+    const id=document.querySelector('.rt-classic tbody tr[data-rowtap]').dataset.v;
+    Object.assign(G.players[id],{name:'라이넬 마르티네스',injOut:388});
+    delete UI._rosterClassic;render();return id;
+  });await settle(460);
+  const pit=await read();check(pit);assert(pit.group.some(([g])=>g.includes('선발')));
+  const injuryRow=p.locator('table.rt-classic tr[data-v="'+injured+'"]');
+  assert.match(await injuryRow.innerText(),/라이넬 마르티네스/);
+  assert.match(await injuryRow.innerText(),/부상 388일/);
+  await p.locator('.roster-fbar select[data-list-action=rscope]:visible').first().selectOption('all');await settle(420);
+  for(const [w,h] of [[1100,680],[1366,768],[1920,1080]]){
+    await resize(p,w,h);
+    const edge=async(left,top)=>{
+      await p.locator('table.rt-classic').evaluate((el,[x,y])=>{
+        const s=el.closest('.ws-scroll')||el.parentElement;s.scrollLeft=x;s.scrollTop=y;
+      },[left,top]);await settle(250);
+      const m=await read();check(m);
+      assert(Math.abs(m.pin)<2&&Math.abs(m.slot)<2&&Math.abs(m.head)<2,JSON.stringify(m));
+      return m;
+    };
+    const start=await edge(0,0);assert(start.group.some(([g])=>g.includes('2군')));
+    await frame(p,'classic-pitchers-'+w);
+    const end=await edge(10000,10000);
+    assert(end.last<2&&Math.abs(end.x-end.maxX)<2&&Math.abs(end.y-end.maxY)<2);
+    assert(start.group.every((g,i)=>Math.abs(g[4]-end.group[i][4])<2));
+    await frame(p,'classic-end-'+w);
+  }
+  await resize(p,390,844);
+  assert.equal(await p.locator('.rt-classic, .roster-fbar option[value=classic]').count(),0);
+  assert(await p.locator('.roster-list .rt-phone').isVisible());
+  await frame(p,'classic-phone-unchanged');
+  await resize(p,1366,768);check(await read());
+  await pick('rate');assert.equal(await p.locator('.rt-classic').count(),0);
+  await p.locator('.roster-fbar .fbar-b[data-a=fbarTog]').click();await settle(420);
+  await p.locator('[data-a=fbarReset][data-v=roster]:visible').click();await settle(420);
+  const reset=await read();check(reset);
+  assert.deepEqual(reset.rows,pit.rows);
+  assert.equal(await p.locator('.roster-fbar .fbar-n').count(),0);
+  const toggle=p.locator('.roster-fbar [data-a=fbarTog][aria-expanded=true]');
+  if(await toggle.count()){await toggle.click();await settle(420);}
+  await pick('table');
+  await p.evaluate(()=>{delete UI._rosterClassic;render();});await settle();
+  const after=await read();assert(!after.classic&&!after.group.length&&after.height===before.height);
+  assert.equal(after.rcols,before.rcols);
+  assert.equal(await p.evaluate(()=>localStorage.getItem('fronttime-roster-classic')),null);
+}
 async function desktop({page:p,settle}){
   await p.evaluate(setupFa,46);await settle(520);
   assert.equal(await p.locator('.fa-phone-list').count(),0);
@@ -571,7 +873,7 @@ async function suite(ctx,w,h,tests){
     }
   }
 }
-const devices=[[390,844,{palette,roster,menu,trade,fa,portrait}],[1366,768,{nav:palette,filters,desktop,profile:portrait}]];
+const devices=[[390,844,{palette,roster,satisfaction,inboxNames,insets,menu,trade,fa,portrait}],[1366,768,{nav:palette,filters,satisfaction,inboxNames,classic,desktop,profile:portrait}]];
 async function main(){
   assert(only.every(name=>devices.some(([, ,tests])=>Object.hasOwn(tests,name))),'unknown case');
   const app=await reviewBrowser('index.html');
