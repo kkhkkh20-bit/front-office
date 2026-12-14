@@ -6,6 +6,10 @@
 - [Broadcast](HANDOFF.md#2026-12-14-codex-match-release) · [Cafe](../cafe/2026-12-14-patch-notes.md).
 - [UI](UI-FRAME.md) · [pins](UI-QA-1214.md) · [draft](UI-NOTICE-1213.md) · [colours](HANDOFF.md#colours-1214).
 
+## work
+
+- [Long careers and autosave](perf-1214.md) `d401224a3`.
+
 ## hs-improve-1213-ready
 
 - userRole() pro/hs/none, one squad count (hsSquadN), director decisions card + results mail lines, fill member promotion (13n_hs_decide). Member check fixed in [QC](qc-1213.md).

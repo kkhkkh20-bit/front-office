@@ -5,11 +5,15 @@
   "bundles": {
     "engine": [
       "src/engine/runtime/00_base.js",
+      "src/engine/runtime/00_rollback.js",
       "src/engine/runtime/00z_save_pack.js",
       "src/engine/league/01_rules.js",
+      "src/engine/league/01_roster_queries.js",
       "src/engine/league/01b_league_lv.js",
       "src/engine/league/02_records.js",
+      "src/engine/league/02_season_totals.js",
       "src/engine/players/03_depth.js",
+      "src/engine/players/03a_lineup.js",
       "src/engine/players/03b_def_sub.js",
       "src/engine/players/03c_third_squad.js",
       "src/engine/players/04_growth.js",
@@ -790,6 +794,7 @@
       "src/core/play-timing.mjs",
       "src/core/pitch-flight.mjs",
       "src/core/field-support.mjs",
+      "src/core/lineup.mjs",
       "src/core/ladder.mjs",
       "src/core/cup.mjs",
       "src/core/uladder.mjs",

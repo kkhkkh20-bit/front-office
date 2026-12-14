@@ -4,16 +4,10 @@ function perfOf(h,isP){
   if(isP){ if(h.outs<75)return null; return clamp(35+(6.2-pRate(h).era)/3.2*33,20,80); }
   if(h.pa<120)return null; return clamp(35+(bRate(h).ops-.55)/.35*30,20,80);
 }
-/* 한 구단에서 낸 기록만(이적 전후를 나눈다) */
-/* review 12-11: a season imported from a roster file keeps the game's own rows of that year and league (salary, FA and awards use
-   those); screens that include imports show the imported season instead of both. impCover(rows) -> true for such a covered game row. */
-function impCover(L){ const S=new Set(); for(const h of L||[])if(h.src==='import'&&!h.y2)S.add(h.y+'|'+(h.lvl||'1군')); return h=>!!S.size&&h.src!=='import'&&!h.y2&&S.has(h.y+'|'+(h.lvl||'1군')); }
-function seasonTotalT(p,y,lvl,tid,imp){ const cov=imp?impCover(p.hist):()=>false; const hs=p.hist.filter(h=>(imp||h.src!=='import')&&!cov(h)&&h.y===y&&!h.y2&&(!lvl||h.lvl===lvl)&&h.t===tid); if(!hs.length)return null; const tot=Object.assign({},hs[0]); for(const h of hs.slice(1))addTo(tot,h); tot.pp=hs.reduce((o,h)=>ppMerge(o,h.pp),undefined); tot.pos=tot.pp?ppTop(tot.pp):hs[hs.length-1].pos; tot.t=tid; if(hs.some(h=>h.dz||h.qb||h.qp))bxMergeTot(tot,hs); return tot; }
-function seasonTotal(p,y,lvl,imp){ /* imp: also a season imported from a roster file (records screens only, owner 12-11) */ const cov=imp?impCover(p.hist):()=>false; const hs=p.hist.filter(h=>(imp||h.src!=='import')&&!cov(h)&&h.y===y&&!h.y2&&(!lvl||h.lvl===lvl)); if(!hs.length)return null; const tot=Object.assign({},hs[0]); for(const h of hs.slice(1))addTo(tot,h); tot.pp=hs.reduce((o,h)=>ppMerge(o,h.pp),undefined); tot.pos=tot.pp?ppTop(tot.pp):hs[hs.length-1].pos; tot.t=hs[hs.length-1].t; if(hs.some(h=>h.fd))tot.fd=fdMerge(hs.map(h=>h.fd)); if(hs.some(h=>h.dz||h.qb||h.qp))bxMergeTot(tot,hs); if(lvl&&hs.length>1)Object.defineProperty(tot,'parts',{value:hs}); /* 구단별 줄: 시즌 WAR = 구단별 WAR 합(통산과 같게, 검수 11-09zf) */ return tot; }
 function perfOvr(p,n){
   const ys=[...new Set(p.hist.filter(h=>h.src!=='import'&&h.lvl==='1군').map(h=>h.y))].slice(-n);
   /* 표본이 적은 시즌은 능력치 쪽으로 당긴다: 투수 이닝/(이닝+60), 타자 타석/(타석+250) */
-  const vals=ys.map(y=>{ const h=seasonTotal(p,y,'1군'); const v=perfOf(h,p.isP); if(v==null)return null; const w=p.isP?h.outs/(h.outs+180):h.pa/(h.pa+250); return v*w+ovr(p)*(1-w); }).filter(v=>v!=null);
+  const vals=ys.map(y=>{ const h=seasonCounts(p,y,'1군'); const v=perfOf(h,p.isP); if(v==null)return null; const w=p.isP?h.outs/(h.outs+180):h.pa/(h.pa+250); return v*w+ovr(p)*(1-w); }).filter(v=>v!=null);
   if(!vals.length)return null; if(vals.length===1)return vals[0];
   const w=vals.map((_,i)=>i+1); return sum(vals.map((v,i)=>v*w[i]))/sum(w);
 }
