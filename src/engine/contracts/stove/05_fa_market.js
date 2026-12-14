@@ -234,7 +234,7 @@ function faDayRun0(day){
   /* cafe 11-23 market engine (owner: competition only pushes the price up; with no demand the player keeps lowering to find any club). live = an AI offer that still passes faAiOk (faPruneAi) or our live offer.
      live: the weekly move toward the market price may only raise the ask; no live bidder: it may only lower it, and after 3 dry weeks the floor drops from the old 40-75% of the first ask to the real fallback, max(MIN_SAL, faResv) (veteran pride floor kept).
      F.dry[id] = consecutive weeks with no live bidder. All of it is gated off in buildWorld (old rule there) */
-  if(since>0&&since%7===0)faWeek(since);
+  if(since>0&&since%7===0){ const A=faAskSnap(); faWeek(since); faAskNote(A); } /* cafe 12-15: ask moves are told in our talks (42b) */
   for(const id of [...F.pool]){
     const p=G.players[id]; if(!p||p.team!=null)continue;if(faFinalSettle(p,day))continue;
     faPruneAi(id); const ai=F.ai[id]||(F.ai[id]={});
@@ -264,7 +264,7 @@ function faDayRun0(day){
     if(p.faFrom===ME()&&!live&&!F.warned[id]&&Object.keys(ai).some(k=>+k!==G.user)){ F.warned[id]=1; const k0=Object.keys(ai).find(k=>+k!==G.user); stop('FA',`우리 FA ${p.name}에게 ${tname(+k0)}이(가) 먼저 제안했습니다. 잡으려면 FA 시장에서 조건을 제시하세요.`,id); }
     const uo=F.offers[id]; const offersNow=()=>{ const L=Object.entries(ai).map(([tid,o])=>faAiQuote(tid,o)); if(live)L.push({tid:G.user,annual:uo.annual,years:uo.years,...(uo.terms?{terms:uo.terms}:{})}); return L; };
     let offers=offersNow(); if(live)faAgentPing(id);
-    if(!offers.length)continue;
+    if(!offers.length){ const mk0=F.mk&&F.mk[id]; if(mk0&&F.offers[id]&&faMkDue(p,mk0,day))faMkNote(p,mk0,day,faMkWhy(p)); continue; } /* cafe 12-15: our offer is out of the comparison (rejected or blocked) after the market check: say so instead of waiting silently */
     /* 대어: 시장 확인 라운드를 다 돌기 전에는 사인하지 않는다. 마지막 라운드에 다른 구단이 올린 조건(시장 보고에 쓴 값)으로 다시 모아 결정한다(검수 11-09r) */
     const mk=agMk(p); if(mk&&!mk.done){ const shop=()=>agShopTick(p,mk,ai,day);
       if(!live&&faDelegateBid(p,ai[G.user])&&Object.keys(ai).length===1)withRng(rngHash('delegateFaShop',G.year,day,id),shop);
@@ -275,6 +275,7 @@ function faDayRun0(day){
     const sign=()=>faTrySign(p,offers,rz?faRzPr(p,day,pr):pr,faObHold(id,day),live?undefined:meeting);
     if(offers.every(o=>o.auto))withRng(rngHash('delegateFaSign',G.year,day,id),sign);
     else sign(); /* raise market: no decision while raises are still coming in (same single R() draw) */
+    if(p.team==null&&mk)faMkSettle(p,mk,day,faObHold(id,day)); /* cafe 12-15: a finished market check ends on a decision date (42b) */
   }
 }
 function faWeek(since){ const F=G.fa; const nw=!(WORLD_BUILD>0); if(nw)F.dry=F.dry||{}; for(const id of F.pool){ const p=G.players[id]; if(!p||p.team!=null)continue; faPruneAi(id); if(!faRzOn())faBidUp(p); const live=Object.keys(F.ai[id]||{}).length>0||faOfferLive(id); if(nw){ if(live)delete F.dry[id]; else F.dry[id]=(F.dry[id]||0)+1; }  if(!p.foreign){ const tg=faAsk(p).annual, mid=round5((p.ask.annual+tg)/2); p.ask.annual=Math.min(vetValue(p,p.ask.years),!nw?mid:live?Math.max(p.ask.annual,mid):Math.min(p.ask.annual,mid)); } /* 매주 지금 시장가(남은 비슷한 FA 수·구단들의 빈자리)로 절반쯤 다가간다: 비슷한 선수가 계약해 빠지면 오르고, 원하던 구단이 채우면 내린다 */ const ai=F.ai[id]||{}; const nb=Object.keys(ai).filter(k=>+k!==p.faFrom).length+(faOfferLive(id)&&p.faFrom!==G.user?1:0); if(nb>=2){ const a0=p.ask0||p.ask.annual; const na=round5(Math.min(a0*1.2,p.ask.annual*1.05,Math.max(a0,faTop()),vetValue(p,p.ask.years))); if(na>p.ask.annual)p.ask.annual=na; continue; } /* 외부 구단이 둘 이상 붙으면 요구액이 오른다(최초 요구의 120%까지): 인기 있는 선수만 몸값이 뛴다 */ if(Object.keys(ai).length||faOfferLive(id))continue; /* 선수가 거절한 우리 제안은 남은 제안으로 보지 않는다 */ const a0=p.ask0||p.ask.annual; const fl=p.age<=33?clamp(.4+(ovr(p)-52)*.04,.4,.75):.4; /* 주전급은 요구액이 덜 떨어진다(커뮤니티 피드백 11-11: 보상금 부풀리기 뒤 헐값 재계약) */ const dry=nw&&!p.foreign&&(F.dry[id]||0)>=3, lo=dry?Math.max(MIN_SAL,faResv(p)):Math.max(a0*fl,MIN_SAL); const na=round5(dry?lo+(p.ask.annual-lo)*.65:Math.max(lo,p.ask.annual*faRzCut(id))); /* 3+ dry weeks: a third of the gap to the floor each week, so a player nobody wants reaches his real fallback by the close */ if(na<p.ask.annual){ p.ask.annual=na; if(since>=35)p.ask.years=Math.min(p.ask.years,since>=50&&p.age>=33?1:2); } } if(nw&&since>=SNT_MAIL)sntMail(); if(nw)try{ faRzPitch(); }catch(e){} }

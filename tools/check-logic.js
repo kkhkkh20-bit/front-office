@@ -29435,6 +29435,12 @@ T('[로스터 제작 12-14] 공동 제작 · 보내지 않은 스태프 보직�
   ok(!q.errors.length&&q.staff===1&&q.sheets.스태프.length===3&&q.sheets.스태프[1][0]==='예스카'&&q.sheets.스태프[1][1]==='스카우트.png'&&q.sheets.스태프[2][0]==='새감독','보낸 한 자리만 갱신');
   ok(before===__rngCalls(),'본 난수 보존');
 });
+/* cafe 12-15: the weekly meeting said the manager also wanted the call-up, then he refused the GM's order */
+const cu1215=()=>{const {tid,m}=mgr901World();m.youth=80;m.ego=100;m.rel=0;const S=mcf();S.ag={};S.agLast=null;const W=playersOf(tid).filter(p=>p.isP&&!p.e1&&!p.ys&&!p.foreign&&canUp(p)&&!mgrLeaving(p,21)).sort((a,b)=>ovr(b)-ovr(a))[0];ok(W,'준비: 2군 투수');W.hist.push({y:G.year,lvl:'퓨처스',t:tid,g:10,gs:10,outs:150,er:11,r:12,h:30,bb:10,so:50});return {tid,m,S,W};};
+const cu1215Ev=(W,fn)=>{const pw=playerWantsUp;playerWantsUp=()=>[{p:W}];try{const a=mcfAgenda().find(a=>a.k==='up:'+W.id);ok(a,'준비: 실제 콜업 안건');if(fn)fn();G.evs=[];const X=mcfAgenda;mcfAgenda=()=>[a];try{mcfWeek();}finally{mcfAgenda=X;}const e=G.evs.find(e=>e.k==='magd'&&e.data.k==='up:'+W.id);ok(e,'준비: 주간 회의 안건 이벤트');return {a,e};}finally{playerWantsUp=pw;}};
+T('[검수 12-15] 감독도 원한다던 콜업 안건은 지시해도 거절하지 않는다 [콜업 회의]',()=>{const {tid,m,W}=cu1215();const {a,e}=cu1215Ev(W);ok(a.s.includes('저도 한번 보고 싶습니다'),'준비: 감독이 원하는 안건 '+a.s);let no=false;for(let i=0;i<60;i++){if(mcfReact(m,.5)==='no'){no=true;break;}G.day++;}ok(no,'준비: 예전 판정이면 거절하는 날');if(playersOf(tid).filter(x=>x.e1).length>=entryLimit()){const x=playersOf(tid).find(x=>x.e1&&x.isP&&!depth(tid).sp.includes(x)&&!depth(tid).pen.slice(0,4).includes(x));x.e1=false;}const rel=m.rel,mor=W.mor,r0=__rngCalls();const out=evPick(e.id,0);ok(W.e1&&!String(out).includes('거절')&&!String(out).includes('올릴 선수는 없습니다'),'감독이 원한 콜업을 거절 '+out);ok(m.rel>=rel&&W.mor===mor,'관계·선수 기분 하락 '+rel+'→'+m.rel);ok(__rngCalls()===r0,'본 난수 사용');});
+T('[검수 12-15] 회의 콜업이 1군 자리 부족이면 감독 거절이 아니라 사유와 내릴 후보를 보이고 관계는 그대로다 [콜업 회의]',()=>{const {tid,m,W}=cu1215();const d=depth(tid),core=new Set([...d.start,...d.sp,...d.pen.slice(0,4)].map(x=>x.id));const ps=playersOf(tid).filter(p=>p!==W&&!p.ys&&!isAway(p)&&!(p.joinY>G.year)&&healthy(p));for(const p of ps)p.e1=false;const coreP=ps.filter(p=>p.isP&&core.has(p.id)),bats=ps.filter(p=>!p.isP);const ent=[...coreP,...bats].slice(0,entryLimit());ok(ent.length===entryLimit()&&coreP.length>=5,'준비: 핵심 투수만 있는 가득 찬 엔트리');ent.forEach(p=>p.e1=true);const plan=entryUpPlan(W);ok(plan.why&&!plan.out,'준비: 규칙상 자리 없음 '+JSON.stringify(plan.why));const {e}=cu1215Ev(W);const rel=m.rel,M=JSON.stringify(mmem(m)),mor=W.mor,r0=__rngCalls();const out=String(evPick(e.id,0));ok(!W.e1,'자리 없이 콜업');ok(out.includes('자리가 없어')&&out.includes('후보')&&!out.includes('거절'),'사유·후보 없음 '+out);ok(m.rel===rel&&JSON.stringify(mmem(m))===M&&W.mor===mor,'규칙 불가를 감독 거절로 처리');ok(__rngCalls()===r0,'본 난수 사용');});
+T('[검수 12-15] 감독이 원치 않는 콜업 안건의 거절은 안건과 같은 기준을 말한다 [콜업 회의]',()=>{const {tid,m,W}=cu1215();m.youth=20;m.yrs=1;delete mcf().stk;const {a,e}=cu1215Ev(W);ok(mcfStake()>0&&a.s.includes('2군 성적만으로는'),'준비: 감독이 원치 않는 안건 '+a.s);ok(e.data.a[0].want===0,'원치 않는 안건의 감독 의향 저장 '+e.data.a[0].want);if(playersOf(tid).filter(x=>x.e1).length>=entryLimit()){const x=playersOf(tid).find(x=>x.e1&&x.isP&&!depth(tid).sp.includes(x)&&!depth(tid).pen.slice(0,4).includes(x));x.e1=false;}let no=false;for(let i=0;i<60;i++){if(mcfReact(m,1)==='no'){no=true;break;}G.day++;}ok(no,'준비: 거절하는 날');const out=String(evPick(e.id,0));ok(!W.e1&&out.includes('거절')&&out.includes('2군 성적만으로는')&&!out.includes('올릴 선수는 없습니다'),'거절 문구 '+out);});
 
 /* Manager's office. Keep the seed, ordinary potential read and cash ledger
    unchanged until the user actually submits a request. */
@@ -29815,6 +29821,52 @@ T('[로스터 경력 12-15] AI 경력만 보충할 때 국내 선수만 고르�
   ok(JSON.stringify(q.sheets.기록)===JSON.stringify(b.기록)&&JSON.stringify(b)===before,'기록과 원본 유지');
   ok(!rsAiFields('status').includes(f)&&rsAiFields('merge').includes(f)&&__rngCalls()===calls,'등록·병역만 수정할 때는 경력 보호');
 });
+T('[카페 12-15 폰세형 그립다] 시장 확인 3/3에서 우리 제안이 가장 좋았던 우리 FA는 결정이 계속 미뤄져도 다음 날 결론이 나고 대화에 남는다 [FA협상검수]',()=>{
+  const {p,mk,n,Z}=FA1215(false);ok(faOfferLive(p.id)&&!faDecisionBlock(),'준비: 걸린 협상(살아 있는 제안, 막힘 없음)');
+  let d=G.day;for(let k=0;k<3&&p.team==null;k++){d=G.day+1;G.day=d;Z.lr[p.id]={d,tid:0,a:1,y:1,o:1}; /* a club (re)opens every day: the old roll stays at 0 (faRzPr) */
+    ok(faRzPr(p,d,1)===0,'준비: 일반 결정 확률 0');faDay(d);}
+  ok(p.team!=null,'결정일이 지났는데 계속 미계약');
+  ok(n.log.some(l=>String(l.t||'').startsWith('결론:')&&l.t.includes(p.team===G.user?'단장님 제안':tname(p.team))),'대화에 결론이 없음 '+JSON.stringify(n.log.slice(-3)));
+  ok(mk.fin===KD(11,18),'결정 기준일이 최종 답변일이 아님 '+mk.fin);});
+T('[카페 12-15 폰세형 그립다] 시장 확인 뒤 계약할 수 없는 우리 제안은 거절 사유와 지금 요구를 대화·메일로 한 번 알린다 [FA협상검수]',()=>{
+  const {p,mk,n}=FA1215(true);
+  for(let i=1;i<=2;i++){const d=G.day+1;G.day=d;faDay(d);}
+  const L=n.log.filter(l=>String(l.t||'').startsWith('결론:'));
+  if(p.team==null){ok(L.length===1&&L[0].t.includes('거절')&&L[0].t.includes('지금 요구는'),'거절 결론이 없거나 중복: '+JSON.stringify(L));ok(G.mail.some(m=>JSON.stringify(m).includes('시장 확인 뒤 결론')),'결론 메일 없음');}
+  else ok(L.length>=1,'계약했는데 결론 로그 없음');});
+T('[카페 12-15 폰세형 그립다] 최종 답변 뒤 계약이 안 되면 그 자리에서 사유를 알리고, 주간 요구액 변화도 대화에 사유와 함께 남는다 [FA협상검수]',()=>{
+  const {p,mk,n}=FA1215(true);mk.final.state='keep';delete mk.final.answered;const d=G.day;const c0=__rngCalls();ok(faFinalSettle(p,d),'준비: 최종 처리');ok(__rngCalls()===c0,'메인 난수 호출 수 변경');
+  ok(mk.final.state==='failed'&&n.log.some(l=>String(l.t||'').startsWith('결론:')&&l.t.includes('거절')),'최종 답변 실패 사유 없음');
+  const S=faAskSnap();ok(S[p.id],'준비: 협상 중 선수 스냅샷');const a=p.ask.annual;p.ask.annual=a+50;faAskNote(S);
+  ok(n.log.some(l=>String(l.t||'').startsWith('요구 변경:')&&l.t.includes(money(a))&&l.t.includes(money(a+50))),'요구 변경 안내 없음');
+  const k=n.log.length;faAskNote(faAskSnap());ok(n.log.length===k,'변화 없는 주에 안내');});
+T('[카페 12-15 연장 악용] 계약이 남은 선수는 비시즌 삭감 연장을 받지 않고, 같은 선수 연장은 한 해 한 번, 자진 삭감은 하락세 노장·2년 이상·최대 20% (사용자·AI 같은 판정) [연장삭감1215]',()=>{ fresh(); G.day=KD(11,6); G.rolled=G.year; const A=otherT(); let c0=__rngCalls();
+  ok(extNowWin(),'준비 실패: 비시즌 즉시 적용 구간이 아님');
+  for(const q of domestic(G.user)){ if(!q.foreign)q.sal=MIN_SAL; }
+  const prep=p=>{ p.age=36; p.faC=true; p.ext=true; p.yrs=1; p.cyrs=1; delete p.extNext; delete p.extY; delete p.extNg; delete p.extCounter; delete p.wantOut; delete p.ys; delete p.prospect; delete p.joinY; p.sal=5000; p.mor=70; return p; };
+  const U=domestic(G.user).filter(q=>!q.foreign&&!q.ys&&!q.prospect&&!milServing(q)).map(prep), AI=domestic(A).filter(q=>!q.foreign&&!q.ys).slice(0,12).map(prep);
+  const pv=U.find(q=>extVolOk(q)), pn=U.find(q=>!extVolOk(q)), av=AI.find(q=>extVolOk(q)), an=AI.find(q=>!extVolOk(q));
+  ok(pv&&pn&&av&&an,'준비 실패: 자진 삭감 후보·비후보 '+[!!pv,!!pn,!!av,!!an]);
+  for(const [p,tid] of [[pn,G.user],[pv,G.user],[an,A],[av,A]])extDemandAll(p,1,tid); c0=__rngCalls(); /* the first ask reads lazily-initialised state through the main stream (pre-existing, not these rules) */
+  const share=U.filter(q=>extVolOk(q)).length/U.length; ok(share<.6,'자진 삭감이 드물지 않음 '+share);
+  for(const [p,tid] of [[pn,G.user],[an,A]]){ ok(extHeld(p)&&extFloor(p,1)===p.sal&&extFloor(p,3)===p.sal,'계약이 남은 선수 하한이 지금 연봉이 아님 '+tid+' '+extFloor(p,1));
+    ok(extJudge(p,round5(p.sal*.8),1,tid,false).st==='cut'&&extJudge(p,round5(p.sal*.9),3,tid,false).st==='cut','삭감 연장을 받음 '+tid); }
+  for(const [p,tid] of [[pv,G.user],[av,A]]){ const f2=round5(p.sal*(1-EXT_VOL_CUT));
+    ok(extFloor(p,1)===p.sal,'자진 삭감 선수가 1년 삭감을 받음 '+tid); ok(extFloor(p,2)===f2,'자진 삭감 한도가 20%가 아님 '+tid+' '+extFloor(p,2));
+    ok(extJudge(p,round5(p.sal*.7),2,tid,false).st==='cut','20% 넘는 삭감을 받음 '+tid); ok(extJudge(p,round5(p.sal*.8),1,tid,false).st==='cut','1년 삭감을 받음 '+tid); }
+  const s0=pn.sal; let r=offerExtension0(pn.id,round5(s0*.8),1); ok(!r.ok&&pn.sal===s0&&/계약이 남아/.test(r.msg),'삭감 1년 연장이 적용됨 '+JSON.stringify(r).slice(0,120));
+  r=offerExtension0(pn.id,s0,1); if(r.st==='counter')r=offerExtension0(pn.id,pn.extCounter.annual,1,true); ok(r.ok&&pn.extY===extSeasonKey(),'지금 연봉 연장이 안 됨 '+JSON.stringify(r).slice(0,120));
+  ok(!canExtend(pn)&&/재연장/.test(extWhy(pn)),'같은 해 재연장이 열림 '+extWhy(pn)); r=offerExtension0(pn.id,s0,1); ok(!r.ok&&r.st==='na','같은 해 두 번째 연장 '+JSON.stringify(r).slice(0,80));
+  const m0=pv.mor; r=offerExtension0(pv.id,round5(pv.sal*.8),2); if(r.st==='counter')r=offerExtension0(pv.id,pv.extCounter.annual,2,true);
+  ok(r.ok&&pv.sal<5000&&pv.sal>=round5(5000*(1-EXT_VOL_CUT)),'자진 삭감 2년 연장이 안 됨 '+JSON.stringify(r).slice(0,120)+' '+pv.sal); ok(pv.mor<m0&&(pv.grv&&pv.grv.sal>0),'삭감을 받은 선수 사기·연봉 불만 변화 없음 '+m0+'>'+pv.mor);
+  const yr=pv.extY; G.year++; G.rolled=G.year-1; G.day=KD(5,10); ok(extSeasonKey()===yr&&!canExtend(pv),'연장한 시즌 중에 재연장 열림');
+  G.day=KD(11,6); G.rolled=G.year; ok(extSeasonKey()!==yr&&!extDoneNow(pv),'다음 해 비시즌에도 연장 잠김');
+  ok([aiExtensions,aiExtEarly,aiExtVet].every(f=>f.toString().includes('extMark(p)')),'AI 다년계약이 연장 기록을 안 남김');
+  ok(extMark.toString().includes('!WORLD_BUILD')&&extCutMood.toString().includes('WORLD_BUILD'),'세계 생성 중에도 연장 기록');
+  ok(__rngCalls()===c0,'연장 규칙이 본게임 난수를 씀 '+(__rngCalls()-c0)); });
+
+/* Manager's office. Keep the seed, ordinary potential read and cash ledger
+   unchanged until the user actually submits a request. */
 
 T('[로스터 현재 경력 12-15] 기존 로스터를 새로 만들지 않고 3년치 기록에 총 7시즌을 지정하고, 취소·자동·다음 시즌과 사본을 확인한다',()=>{
   fresh(); G.cfg=G.cfg||{};delete G.cfg.hard;

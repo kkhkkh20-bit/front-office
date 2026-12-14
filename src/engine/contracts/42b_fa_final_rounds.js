@@ -15,7 +15,7 @@ function faDecisionBlock(){const why=faFinalBlock();if(why)return why;const x=fa
 function faLastLookDrop(id){const F=G.fa,p=G.players[id],mk=F?.mk?.[id];{const n=F?.neg?.[id];if(n)delete n.cutO;}if(G.unemp||!p||p.team!=null||!mk?.ll||mk.ll.tid!==G.user)return '이미 끝났거나 이전 구단의 제안입니다.';if(faFinalRecord(id))return faFinalAnswer(id,'drop');delete F.offers[id];mk.llEnd='단장이 영입 포기를 선택했습니다.';delete mk.ll;mk.done=true;return `${p.name}의 마지막 계약 제안을 거절하고 영입을 포기했습니다.`;}
 
 /* Final competitors are the ones the GM actually saw. New daily AI bidding must not overtake the explicit final reply. */
-function faFinalSettle(p,day,closing=false){const mk=G.fa?.mk?.[p.id],q=mk?.final;if(WORLD_BUILD||G.unemp||!q||q.tid!==G.user)return false;if(q.state==='pending'){const n=G.fa.neg?.[p.id];if(!G.fa.offers[p.id]&&n?.closed){q.state='drop';q.answered=day;q.auto='closed';} /* 12-06m market review: our talks broke down (offer deleted, 21_block_agents): no reply can come, so the player decides among the other bids as usual */ else{if(G.fa.offers[p.id]||!faOutBlocked(G.user,p))return true;q.state='drop';q.answered=day;q.auto='cap';}}if(!['keep','drop'].includes(q.state))return false;const offers=(q.bids||[]).map(o=>({...o})),mine=G.fa.offers[p.id];if(q.state==='keep'&&mine&&(!mine.rej||day>=faDL()&&mine.annual>=freeAsk(p)))offers.push({tid:G.user,...mine});if(offers.length){if(closing)faSign(p,offers);else faTrySign(p,offers,1);}q.state=p.team!=null?'settled':'failed';q.finished=day;return true;}
+function faFinalSettle(p,day,closing=false){const mk=G.fa?.mk?.[p.id],q=mk?.final;if(WORLD_BUILD||G.unemp||!q||q.tid!==G.user)return false;if(q.state==='pending'){const n=G.fa.neg?.[p.id];if(!G.fa.offers[p.id]&&n?.closed){q.state='drop';q.answered=day;q.auto='closed';} /* 12-06m market review: our talks broke down (offer deleted, 21_block_agents): no reply can come, so the player decides among the other bids as usual */ else{if(G.fa.offers[p.id]||!faOutBlocked(G.user,p))return true;q.state='drop';q.answered=day;q.auto='cap';}}if(!['keep','drop'].includes(q.state))return false;const offers=(q.bids||[]).map(o=>({...o})),mine=G.fa.offers[p.id];if(q.state==='keep'&&mine&&(!mine.rej||day>=faDL()&&mine.annual>=freeAsk(p)))offers.push({tid:G.user,...mine});if(offers.length){if(closing)faSign(p,offers);else faTrySign(p,offers,1);}q.state=p.team!=null?'settled':'failed';q.finished=day;if(p.team!=null)faMkSigned(p,day,!!G.fa.neg?.[p.id]);else faMkNote(p,mk,day,faMkWhy(p));return true;} /* cafe 12-15: the final reply always ends in a told result */
 function faFinalReopen(id){const mk=G.fa?.mk?.[id],q=mk?.final;if(q&&q.tid===G.user&&['keep','drop','failed'].includes(q.state)){q.state='pending';delete q.answered;mk.done=false;}}
 
 /* One explicit user raise earns one real rival response. An unchanged bid is
@@ -34,3 +34,38 @@ function faFinalCounter(x,o){const p=x.p,F=G.fa,q=x.q,previous=q.bid;if(o.rej||!
 function faFinalOnOffer(p,mk,previous){if(!mk||!mk.need||mk.round<mk.need||mk.final?.tid===G.user)return;if(faFinalArm(p,mk,G.day))mk.final.bid={annual:previous?.annual||0,years:previous?.years||G.fa.offers[p.id].years};}
 
 function faFinalWithdraw(id){id=+id;{const n=G.fa?.neg?.[id];if(n)delete n.cutO;}if(faFinalRecord(id))return faFinalAnswer(id,'drop');const mk=G.fa?.mk?.[id];if(mk?.ll?.tid===G.user)return faLastLookDrop(id);if(G.fa?.offers)delete G.fa.offers[id];return '제안을 거둬들였습니다.';}
+
+/* cafe 12-15 (폰세형 그립다): the agent said "이 선이면 이야기가 됩니다", every report said our offer was best, and two months later the
+   player was still unsigned with no word. After the report rounds the decision rode only on the daily signing roll, which the raise market
+   holds at 0 for 3 days after any club's opening/raise (faRzPr), and a final reply that could not sign left no message at all.
+   Now a finished market check has a decision date: FA_MK_DECIDE days after the last report (or the final reply) the player decides among
+   the live offers on its own seeded stream (main R() unchanged), and if he still does not sign, the agent says why in the talk log and mail.
+   Same rule for every club. Old saves: the date is read from the last report in the talk log, so a long-stuck talk decides on the next day. */
+const FA_MK_DECIDE=7;
+function faMkFin(p,mk,day){ if(mk.fin!=null)return mk.fin; const n=G.fa&&G.fa.neg&&G.fa.neg[p.id], tag=`시장 보고 ${mk.need}/${mk.need}`; let d=null; for(const l of (n&&n.log)||[])if(String(l.t||'').startsWith(tag))d=l.d; if(mk.final&&mk.final.answered!=null)d=Math.max(d??mk.final.answered,mk.final.answered); return mk.fin=d??day; }
+function faMkDue(p,mk,day){ if(WORLD_BUILD>0||!p||p.team!=null||!mk||!mk.done||!(mk.need>0)||mk.round<mk.need||(mk.ll&&day<=mk.ll.until)||faFinalRecord(p.id))return false; return day>=faMkFin(p,mk,day)+FA_MK_DECIDE; }
+/* why our standing offer did not end in a contract (''=no offer of ours to explain) */
+function faMkWhy(p){ const F=G.fa, o=F&&F.offers&&F.offers[p.id], n=F&&F.neg&&F.neg[p.id]; if(!o||G.unemp)return '';
+  const ask=`지금 요구는 ${p.ask.years}년 연 ${money(p.ask.annual)}입니다.`, c=n&&n.counter?` 역제안은 ${n.counter.terms?termsTxt(n.counter.terms,true):`${n.counter.years}년 연 ${money(n.counter.annual)}`}입니다.`:'';
+  if(n&&n.closed)return '협상이 결렬된 상태라 걸어 두신 제안으로는 계약할 수 없습니다.';
+  const why=faUserBlock(p,{tid:G.user,...o}); if(why)return `단장님 제안은 지금 그대로는 계약할 수 없습니다. ${why}`;
+  if(o.rej)return `선수가 이미 거절한 조건이라 사인하지 않았습니다. ${ask}${c} 조건을 올려 다시 제안해 주십시오.`;
+  return `선수가 아직 사인하지 않았습니다. ${ask}${c}`; }
+function faMkLog(p,day,t){ const ag=agNeg(p), n=negOf(p.id); n.log.push({d:day,w:ag.self?'선수':'에이전트',t}); if(n.log.length>24)n.log.splice(0,n.log.length-24); return ag; }
+/* conclusion in the talk log and mail, once per distinct reason */
+function faMkNote(p,mk,day,t){ if(!t||G.unemp||WORLD_BUILD>0||!mk||mk.cnK===t)return; mk.cnK=t; const ag=faMkLog(p,day,`결론: ${t}`);
+  mail(ag.self?p.name:`${ag.name} 에이전트`,`${p.name} 건: 시장 확인 뒤 결론`,`${ag.self?'':`${ag.firm} ${ag.name}입니다. `}${p.name} 건은 시장 확인(${mk.round}/${mk.need}라운드)을 마쳤습니다.\n\n${t}`,{imp:true,kind:'FA',ref:p.id,acts:[{l:'협상실 열기',a:'faOpen',v:p.id}]}); }
+function faMkSigned(p,day,had){ if(!had||G.unemp||p.team==null)return; faMkLog(p,day,p.team===G.user?'결론: 단장님 제안으로 계약했습니다.':`결론: ${tname(p.team)}와(과) 계약했습니다.`); }
+/* live offers right now (faDayRun0's list is taken before the roll, which may withdraw ours) */
+function faMkOffers(p){ const F=G.fa, id=p.id; faPruneAi(id); const L=Object.entries(F.ai[id]||{}).map(([tid,o])=>faAiQuote(tid,o)); if(!G.unemp&&faOfferLive(id)){ const u=F.offers[id]; L.push({tid:G.user,annual:u.annual,years:u.years,...(u.terms?{terms:u.terms}:{})}); } return L; }
+/* the decision date: called after the day's ordinary roll (which keeps its main R() draw) */
+function faMkSettle(p,mk,day,hold){ if(hold||!faMkDue(p,mk,day))return; /* outbid today (faObHold): we get the day to answer, as for every decision */ const had=!!(G.fa.neg&&G.fa.neg[p.id]&&!G.unemp);
+  withRng(rngHash('faMkDue',G.year,p.id,day),()=>{ const offers=faMkOffers(p); if(offers.length)faSign(p,offers); });
+  if(p.team!=null){ faMkSigned(p,day,had); return; }
+  faMkNote(p,mk,day,faMkWhy(p)); }
+/* weekly ask moves (faWeek) are told in the talk of any player we are negotiating with */
+function faAskSnap(){ const F=G.fa, S={}; if(WORLD_BUILD>0||G.unemp||!F||!F.neg)return S; for(const id of F.pool||[]){ const p=G.players[id]; if(p&&p.team==null&&p.ask&&F.neg[id])S[id]=[p.ask.annual,p.ask.years]; } return S; }
+function faAskNote(S){ const F=G.fa; for(const id of Object.keys(S)){ const p=G.players[id], [a,y]=S[id]; if(!p||p.team!=null||!p.ask||p.ask.annual===a&&p.ask.years===y)continue;
+  const up=p.ask.annual>a, nb=Object.keys(F.ai[id]||{}).filter(k=>+k!==p.faFrom).length;
+  const why=up?(nb>=2?'다른 구단 여러 곳이 제안해 몸값이 올랐습니다.':'비슷한 FA가 줄고 구단들의 빈자리가 남아 시장가가 올랐습니다.'):p.ask.annual<a?'찾는 구단이 적어 요구를 낮췄습니다.':'시즌이 다가와 계약 기간 요구를 줄였습니다.';
+  faMkLog(p,G.day,`요구 변경: ${y}년 연 ${money(a)} → ${p.ask.years}년 연 ${money(p.ask.annual)}. ${why}`); } }

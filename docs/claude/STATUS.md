@@ -12,6 +12,10 @@
 - [Roster & tenure](roster-studio-1214.md) · [Guide](roster-guide-1211.md).
 - [Careers](perf-1214.md) · [Speed](speed-1214.md) · [Savant / 감독실](HANDOFF.md#savant-1214).
 
+## ext-cut-1215-ready
+
+- 14_salary extHeld/extVolOk/extDoneNow: no offseason pay-cut extension while under contract (rare vet 20%/2y+), 1 per season, cut->mor. Test 연장삭감1215.
+
 ## living-world-s2-1214-ready
 
 - [Stage 2](LIVING-WORLD-PLAN.md): hashed home schools (91g), ex-manager/64+ coach second careers, alum-coach floor. OB alma heads still ~0: free OBs at vacancies 0-6.
@@ -99,8 +103,3 @@
 ## editor-bulk-1212-ready
 
 - 284746033 → 898159ef1. Single-club export and ID-only spreadsheet preview. Apply marks the save and excludes ladder play. Checks and captures in HANDOFF.md.
-
-## pitch-calib-1212-ready
-
-- [Pitch report](pitch-calib-1212.md) 7a5c7d85b → a4ad8b6b2. Full engine only, chase ×1.10 and whiff by strikes ×[1.25,1,.80]. No new main draws, UI, migration or patch note.
-
