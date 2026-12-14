@@ -27833,6 +27833,35 @@ T('[12-14 에디터] 고교 운영 이사 계좌와 부임 전 학교의 자금,
   ok(edrUndoLast().err&&G.hsDir.bud===100.25&&!G.hsDir.dis,'운영 이사 교체 후 엉뚱한 학교 변경');
 });
 
+T('[12-14 에디터] 신설 야구부의 첫 학년과 창단 연고지에 늘어난 신입생도 소속 학교에서 검색·편집·복구된다',()=>{
+  __seed(1214); fresh();
+  const before=new Set(Object.keys(amPipe().L)), initial=G.amNew?.slice(), fill=G.amFill;
+  try{
+    LG2ADD(12); amFillOpen(G.year); amTopUp(G.year+2,false,AM_NH());
+    const schools=(G.amNew||[]).filter(e=>e.f&&e.y===G.year&&!e.c).map(e=>'hs:'+e.n);
+    const freshmen=Object.values(amPipe().L).filter(e=>!e.c&&e.gy===G.year+2&&!before.has(String(e.id)));
+    ok(schools.length&&freshmen.length,'새로 참가한 학교와 창단 후 늘어난 신입생');
+    const r=__rngCalls(), rows=new Map(), count=new Map(), schoolSet=new Set(schools), seen=new Set();
+    edrWorld.entries((ref,name,team,info)=>{
+      if(ref===team&&schoolSet.has(ref))seen.add(ref);
+      if(ref.startsWith('hf:')&&schoolSet.has(team)){
+        ok(info.includes('1학년'),'신설 야구부에 개교 전 입학생이 나옴');
+        count.set(team,(count.get(team)||0)+1);
+      }
+      if(ref.startsWith('ha:')||ref.startsWith('hf:'))rows.set(ref,{ref,name,team});
+    });
+    ok(schools.every(t=>seen.has(t)&&count.get(t)>=9),'신설 학교와 실제 출전할 부원');
+    ok(freshmen.every(e=>rows.get('ha:'+e.id)?.team==='hs:'+e.s),'추가 신입생 소속');
+    for(const row of [[...rows.values()].find(x=>x.ref.startsWith('hf:')&&x.team===schools[0]),rows.get('ha:'+freshmen[0].id)]){
+      const v=edrWorld.view(row.ref);
+      ok(v.name===row.name&&v.parent===row.team,'대상 확인');
+      ok(edrWorld.apply(row.ref,{name:'신입생검사'},v.stamp).ok&&edrWorld.view(row.ref).name==='신입생검사','신입생 변경');
+      ok(edrUndoLast().ok&&edrWorld.view(row.ref).name===row.name,'신입생 원복');
+    }
+    ok(__rngCalls()===r,'검색·편집 주 난수');
+  }finally{ G.amNew=initial; G.amFill=fill; amNewSync(); }
+});
+
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
