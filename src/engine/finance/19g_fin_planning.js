@@ -19,6 +19,30 @@ function capOwnerImpact(t,over,cap,n){
   return {pen,cut:Math.round(over*cutR),cutR,r};
 }
 
+/* One attendance draw, made only by settlement. Round the pool and every
+   award in the same order for the forecast, its limits and the final books. */
+const FIN_PS_GATE={low:128,high:162};
+function finPsPayment(t,ps,owner,pool){
+  const id=t.id,rest=pool*.8;
+  let share=ps.first===id?Math.round(pool*.2):0;
+  if(ps.champ===id)share+=Math.round(rest*.5);
+  if(ps.runner===id)share+=Math.round(rest*.24);
+  if(ps.poLose===id)share+=Math.round(rest*.14);
+  if(ps.spoLose===id)share+=Math.round(rest*.09);
+  if(ps.wcLose===id)share+=Math.round(rest*.03);
+  for(const x of ps.cs2Lose||[])if(x===id)share+=Math.round(rest*.08);
+  for(const x of ps.cs1Lose||[])if(x===id)share+=Math.round(rest*.1/ps.cs1Lose.length);
+  const bonus=ps.champ===id&&!t.indie?Math.round(pool*.5*(owner==='profit'?.6:1)):0;
+  return {share,bonus,total:share+bonus};
+}
+function finPsPreview(t,P,owner){
+  const r=P.res,losers=P.lg2?psL2Losers(r):{poLose:r.po?.[1],spoLose:r.spo?.[1],wcLose:r.wc?.[1]};
+  const ps={...losers,first:P.order?.[0]?.tid,champ:P.champ,runner:P.runner};
+  const {low,high}=FIN_PS_GATE;
+  const at=v=>finPsPayment(t,ps,owner,Math.round(Math.round(v*100)*.6));
+  return {...at((low+high)/2),min:at(low).total,max:at(high).total};
+}
+
 /* Annual cash is settled once. In-season support paid in cash is already in
    the hand-off ledger. Never add it to both opening cash and current income. */
 function finCover(t,gap,cash,ear,cap,distress){

@@ -61,10 +61,11 @@ function finBudgetUse(r3=b3Of(G.user)){
   // These amounts already left the bank. budget() merges them into each
   // annual line alongside the current GM's charges and the remaining costs.
   const paid=G.hoL?.[fyNow()+':'+G.user]?.exp;
+  const prior=finPredecessorOps(team(G.user),sponSeason());
   const rs=b3Row(G.user,'s'), rp=b3Row(G.user,'p'), ro=b3Row(G.user,'o');
   const cr=Math.round(faCompReserve(G.user));
   for(const [l,v] of lines){
-    const f=FOUT_SPENT[l], booked=Math.round((f?+f(S)||0:0)+(paid?.[l]||0));
+    const f=FOUT_SPENT[l], booked=Math.round((f?+f(S)||0:0)+(paid?.[l]||0)+(prior[l]||0));
     // A previous year's fee refunded today reduces spending to date. It
     // must never appear as negative future overhead or expand the budget twice.
     const sp=v<0?v:clamp(booked,0,v);

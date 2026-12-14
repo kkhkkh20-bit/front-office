@@ -171,6 +171,7 @@ const widths=[[1366,768],[390,844],[320,640]];
       await guide.locator('[data-v="fin:plan"]').click();
       await page.locator('[data-fin-plan]').waitFor();
       await fit('default-plan');
+      assert.match(await page.locator('.fin-preview').innerText(),/현재 수입 전망.*계약 뒤 관중·광고·상품 수입/);
       const chip=page.locator('.chipn.bud:visible').first();
       await chip.click();
       await page.locator('.fin-balances:visible').waitFor();
@@ -183,6 +184,13 @@ const widths=[[1366,768],[390,844],[320,640]];
           return {amount:money(v),room:v-left};
         },cash);
         assert.equal(await page.locator('.fin-indie-ops b').innerText(),canPay.amount);
+        // A cash ceiling binds immediately. No amount from the adjacent
+        // signing balance may appear twice in the small header.
+        if(cash===20)assert.equal(await chip.locator('span:visible b').nth(1).textContent(),canPay.amount);
+        else{
+          await verifyHeader();
+          assert.match(await page.locator('.fin-indie-ops').innerText(),/영입 예산을 옮기면 최대/);
+        }
         assert.equal(await page.locator('[data-budget="o"] + .fin-indie-row').count(),1);
         assert.ok((await chip.getAttribute('aria-label')).includes('운영비는 '+canPay.amount));
         if(cash===20)assert.equal(await page.locator('.fin-indie-ops b.warn').count(),1);
@@ -222,12 +230,15 @@ const widths=[[1366,768],[390,844],[320,640]];
         render();
       });
       assert.equal(await independentLine.locator('b.warn').innerText(),'5,000만');
+      assert.equal(await chip.locator('span:visible b').nth(1).textContent(),'5,000만');
+      assert.match(await chip.getAttribute('aria-label'),/운영비는 5,000만/);
       assert.match(await independentLine.innerText(),/지급 약정과 유보금/);
       assert.equal(await page.evaluate(()=>sprcFree(G.user)),50);
       await fit('indie-committed');
       await page.evaluate(()=>A.itab('fin:out'));
       await page.locator('.fin-indie-ops b.warn').waitFor({state:'attached'});
       assert.equal(await page.locator('.fin-indie-ops b.warn').textContent(),'5,000만');
+      assert.equal(await chip.locator('span:visible b').nth(1).textContent(),'5,000만');
       await page.evaluate(()=>A.itab('fin:bud'));
       await page.evaluate(()=>{
         Object.assign(team(G.user),window.beforeIndieBill.club);G.spend=window.beforeIndieBill.spend;
@@ -444,10 +455,13 @@ const widths=[[1366,768],[390,844],[320,640]];
       await verifyBudget(true);
       const psText=await page.evaluate(()=>[
         finPlayoffEstimate({inc:[['입장 수입',4000]]}),
-        finPlayoffEstimate({inc:[['포스트시즌 배당금(예상)',500],['모기업 우승 보너스(예상)',300],['입장 수입',100]]})
+        finPlayoffEstimate({inc:[['포스트시즌 배당금(예상)',500],['모기업 우승 보너스(예상)',300],['입장 수입',100]]}),
+        finPlayoffEstimate({inc:[['포스트시즌 배당금(예상)',5220],['모기업 우승 보너스(예상)',4350]],
+          postseason:{min:8448,total:9570,max:10692}})
       ]);
       assert.equal(psText[0],'');
       assert.match(psText[1],/8억.*예상 수입/);
+      assert.match(psText[2],/95\.7억.*예상 수입.*84\.48억~106\.92억/);
       await page.locator('.fo-bud').evaluate(e=>e.scrollIntoView({block:'start'}));
       await fit('outlook-budget');
       await page.locator('.fo-cash').evaluate(e=>e.scrollIntoView({block:'start'}));

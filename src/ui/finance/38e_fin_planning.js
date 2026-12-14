@@ -34,16 +34,23 @@ function finOpsBreakdown(usage){
       <tfoot>${row('전체',o.u,o.r)}</tfoot>
     </table>`;
 }
+/* The header shows what the GM can pay without taking money from the
+   adjacent signing allowance. A negative annual balance stays visible. */
+function finOpsAccess(t,left){
+  const available=t.indie?Math.max(0,Math.floor(opsFunds(t.id))):Math.max(0,left);
+  return {available,own:Math.min(left,available),limited:available<left,
+    fromSign:available>0?Math.max(0,available-left):0};
+}
 function finIndieOpsNote(t,o){
-  const available=Math.max(0,Math.floor(opsFunds(t.id)));
-  const limited=available<o.left, fromSign=available>0?Math.max(0,available-o.left):0;
+  const {available,limited,fromSign}=finOpsAccess(t,o.left);
   const cash=Math.round(t.cash||0);
-  const note=fromSign>0?`영입 예산에서 옮겨 쓸 수 있는 ${money(fromSign)} 포함. 옮긴 만큼 영입 잔액도 줄어듭니다.`:
+  const label=fromSign>0?'영입 예산을 옮기면 최대':'지금 쓸 수 있는 운영비';
+  const note=fromSign>0?`운영비가 모자라면 영입 예산에서 최대 ${money(fromSign)}을 자동으로 옮깁니다.${o.left<0?` 이 중 ${money(-o.left)}은 이미 초과한 운영비를 메웁니다.`:''} 옮긴 만큼 영입 잔액도 줄어듭니다.`:
     limited&&cash>available?`보유 현금 ${money(cash)} 중 ${money(cash-available)}은 지급 약정과 유보금으로 남겨 둡니다.`:
     limited?'약정액과 유보금을 뺀 보유 현금까지만 결제할 수 있습니다.':
     '약정액과 유보금을 뺀 현금 안에서 운영비를 씁니다.';
   return `<tr class="fin-indie-row"><td colspan="5">
-    <div class="fin-indie-ops"><div>독립구단 · 지금 쓸 수 있는 운영비 <b class="${limited?'warn':''}">${money(available)}</b></div>
+    <div class="fin-indie-ops"><div>독립구단 · ${label} <b class="${limited?'warn':''}">${money(available)}</b></div>
       <span>${note}</span></div>
   </td></tr>`;
 }
@@ -104,7 +111,10 @@ function finPlayoffEstimate(b){
   const v=sum(rows.map(x=>x[1]));
   if(!v)return '';
   const labels=rows.map(x=>x[0].replace('(예상)','')).join('·');
-  return `<p class="fin-caption fin-ps-forecast">${labels} ${money(v)}은 예상 수입입니다. 실제 금액은 결산 때 가을야구 입장 수입에 따라 정해집니다.</p>`;
+  const p=b.postseason;
+  const range=p&&p.total===v?` 결산 때 가을야구 입장 수입에 따라 ${money(p.min)}~${money(p.max)} 사이로 정해집니다.`:
+    ' 실제 금액은 결산 때 가을야구 입장 수입에 따라 정해집니다.';
+  return `<p class="fin-caption fin-ps-forecast">${labels} ${money(v)}은 예상 수입입니다.${range}</p>`;
 }
 function finBudgetGuide(t,r){
   const b=budget(), ci=b.ci, L=b.levies;
@@ -116,7 +126,9 @@ function finBudgetGuide(t,r){
   const ops=b3Left(t.id,'o');
   const risk=Math.round(b.endCash)<0?`결산 후 현금 ${money(-b.endCash)} 부족 예상`:
     sign<0?'영입 예산 초과':ops<0?'운영비 초과':pay<0?'연봉 예산 초과':L.tax>0?`경쟁균형세 ${money(L.tax)} 예상`:L.fee>0?`하한 부담금 ${money(L.fee)} 예상`:'';
-  const opsNote=t.indie?' 영입 예산을 운영비로 돌리면 그만큼 영입에 쓸 수 있는 돈도 줄어듭니다.':'';
+  const access=finOpsAccess(t,ops);
+  const opsNote=!t.indie?'':access.limited?` 약정액과 유보금을 뺀 현금으로 지금은 ${money(access.available)}까지 쓸 수 있습니다.`:
+    ' 영입 예산을 운영비로 돌리면 그만큼 영입에 쓸 수 있는 돈도 줄어듭니다.';
   const row=(l,v,text)=>`<div><dt>${l} <b>${v}</b></dt><dd>${text}</dd></div>`;
   return `<details class="mfold fin-guide"><summary>예산 읽는 법${risk?` <b class="warn">· ${risk}</b>`:''}</summary>
     <div class="fin-guide-in">
@@ -361,6 +373,7 @@ function finOfferResult(d,{P,errors},open){
     <header class="ui-bar"><h2>계약 전후 비교</h2><div class="ui-tools fin-caption">${moneyRealOn()?'2026년 가치':'명목 금액'} · 결산 예상</div></header>
     <div class="fin-pad">${finVerdict(B,P)}${stats}${finCompare(B,P)}
       <p class="fin-caption">${B.b.ticketLeft>0?`남은 입장 수입 ${money(B.b.ticketLeft+P.ticket)} · `:''}첫해 지출은 연봉과 계약금 전액, 보상금, 세금·부담금 변화를 합한 금액입니다.</p>
+      <p class="fin-caption">선택한 입장 수입 외에는 현재 수입 전망을 씁니다. 계약 뒤 관중·광고·상품 수입이 바뀌면 예상 현금도 달라집니다.</p>
       ${finPlayoffEstimate(B.b)}
     </div>
   </section>${finOfferCap(B,P)}${finOfferYears(P,open)}`;

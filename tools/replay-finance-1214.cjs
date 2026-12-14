@@ -16,6 +16,7 @@ const sim=typeof finOfferBase==='function';
 let estimate=null;
 const initial=sim?JSON.stringify(G):null;
 const deal=sim?broadcastDeal(y):null, distribution=sim?finRightsBalance(y,deal):null;
+const gateIncome=rows=>sum(rows.filter(([l])=>/^(포스트시즌 배당금|모기업 우승 보너스)/.test(l)).map(x=>x[1]));
 const predicted=sim?G.teams.map(t=>{
   const cash=t.cash-(G.hoL?.[y+':'+t.id]?.net||0),ci=capInfo(t.id),L=capLevies(t.id,ci,y,cash);
   const shift=distribution?.byTeam[t.id]?.delta||0;
@@ -59,7 +60,19 @@ if(sim&&tid!=null){
       const test=v=>capPayWith(tid,null,v,y).tot<=B.current.cap&&faSupportCap({id:null},v,tid).pay<=B.limit;
       assert.ok(test(top)&&!test(top+1),'top 40 and approved salary limit');
     }
-    estimate={tid,cash:B.b.endCash,tax:B.b.levies.tax,fee:B.b.levies.fee,gate:B.b.ticketLeft,post:B.b.postEar};
+    // Do not peek at future draws in the game. In this replay only, change
+    // just the two attendance-based postseason receipts to their final
+    // amounts from the recorded books. Recalculate tax-independent returns,
+    // relief, support and cash before settlement changes the club.
+    const b=B.b,expected=gateIncome(b.inc);
+    const actual=gateIncome(books.find(x=>x.id===tid).book.inc);
+    if(b.postseason){
+      assert.equal(b.postseason.total,expected,'postseason rows');
+      assert.ok(b.postseason.min<=actual&&actual<=b.postseason.max,'gate outside forecast');
+    }
+    const adjusted=finProjectedClose(team(tid),y,{I:b.I+actual-expected,E:b.E,capital:b.capital,cash:b.cashBase,
+      cap:b.cap,ear:b.ear,loanRep:b.loanRep,levies:b.levies,pay:b.ci.pay}).returns.endCash;
+    estimate={tid,cash:b.endCash,tax:b.levies.tax,fee:b.levies.fee,gate:b.ticketLeft,post:b.postEar,expected,actual,adjusted};
   }
 }
 if(sim)assert.ok(JSON.stringify(G)===initial,'planner mutated game '+seed+' '+y);
@@ -82,7 +95,9 @@ const rows=G.teams.map(t=>{
   }
   if(estimate&&estimate.tid===t.id){
     assert.equal(estimate.tax,f.tax);assert.equal(estimate.fee,fee);
+    assert.equal(gateIncome(f.inc),estimate.actual,'replayed playoff receipts');
     estimate.error=estimate.cash-f.cash;
+    estimate.residual=estimate.adjusted-f.cash;
   }
   return {id:t.id,cash:f.cash,debt:f.debt,tax:f.tax,fee,support:f.support,rights,shift,post:f.postEar||0,
     income:sum(f.inc.map(x=>x[1])),expense:sum(f.exp.map(x=>x[1])),cut:t.supCut?.amt||0,pen:f.capPen||0};
@@ -95,7 +110,7 @@ assert.equal(transferred,distribution?.pool||0,'redistribution size');
 // permitted increase, not a claim the committee actually convened.
 const limits=sim&&y>=2028?cmtLimits(y+1):null;
 return {calls:calls-sample.calls,estimate,rows,limits,transferred};`;
-const load=file=>new Function('sample','seed','assert','rider',fs.readFileSync(file,'utf8')+'\n'+body);
+const load=file=>new Function('sample','seed','assert','rider','books',fs.readFileSync(file,'utf8')+'\n'+body);
 const old=load(oldFile),updated=load(newFile),results=[];
 for(const run of report.runs){
   if(!run.complete)continue;
@@ -103,10 +118,11 @@ for(const run of report.runs){
   for(const row of run.rows){
     const y=row.year;
     const game=z.gunzipSync(fs.readFileSync(path.join(dir,'seed-'+seed+'-pre-'+y+'.json.gz'))).toString();
-    const before=old(JSON.parse(game),seed,assert,false);
-    const now=updated(JSON.parse(game),seed,assert,false);
+    const books=row.extension.books;
+    const before=old(JSON.parse(game),seed,assert,false,books);
+    const now=updated(JSON.parse(game),seed,assert,false,books);
     assert.equal(now.calls,before.calls,'RNG '+seed+' '+y);
-    const rider=y>=2029?updated(JSON.parse(game),seed,assert,true):null;
+    const rider=y>=2029?updated(JSON.parse(game),seed,assert,true,books):null;
     for(const r of before.rows){
       const f=row.extension.books.find(b=>b.id===r.id).book;
       assert.ok(Math.abs(r.cash-f.cash)<.0001,'replay drift '+seed+' '+y+' '+r.id);
@@ -117,10 +133,13 @@ for(const run of report.runs){
     }
     if(rider)assert.equal(rider.rows.reduce((s,x)=>s+x.rights,0),now.rows.reduce((s,x)=>s+x.rights,0),'rider balance');
     const n=now.rows.filter(r=>r.pen).length;
-    console.log('PASS',seed,y,'teams',now.rows.length,'calls',now.calls,'AI cap penalties',n,'forecast error',now.estimate?.error);
+    console.log('PASS',seed,y,'teams',now.rows.length,'calls',now.calls,'AI cap penalties',n,'forecast error',now.estimate?.error,'after gate',now.estimate?.residual);
     results.push({seed,y,before,now,rider});
   }
 }
 assert.ok(results.length,'No completed seeds');
 fs.writeFileSync(outFile,JSON.stringify(results,null,2)+'\n');
+const forecasts=results.map(x=>x.now.estimate).filter(Boolean);
+const matched=forecasts.filter(r=>Math.abs(r.residual)<.0001);
+console.log('Cash reconciled with actual postseason receipts',matched.length,'of',forecasts.length);
 console.log('PASS',results.length,'paired settlements');
