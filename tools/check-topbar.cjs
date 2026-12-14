@@ -8,7 +8,18 @@ for(const kind of ['player','foreign','manager','coach','contract','offer','squa
 const r=await p.evaluate(()=>{const h=document.querySelector('.fmtop,.top,.dtop'),hr=h.getBoundingClientRect(),el=document.elementFromPoint(Math.min(innerWidth-20,hr.left+hr.width/2),hr.top+10),host=document.querySelector('#sheet'),sh=host.querySelector('.sheet,.cast'),box=sh?.getBoundingClientRect(),cfm=document.querySelector('.cfm-w')?.getBoundingClientRect();return {visible:getComputedStyle(h).display!=='none'&&hr.height>0&&hr.top>=-1&&hr.bottom<innerHeight,click:!!el&&h.contains(el),below:!box||box.top>=hr.bottom-1,cfm:!cfm||cfm.top>=hr.bottom-1,overflow:document.documentElement.scrollWidth>innerWidth+2};});assert.equal(r.visible&&r.click&&r.below&&r.cfm&&!r.overflow,true,JSON.stringify({width,kind,r}));
 if(kind==='player'){await p.evaluate(()=>{A.ptab('mgmt');sheetScrollTo(200);});const scroll=await p.evaluate(()=>{const h=document.querySelector('.fmtop,.top,.dtop'),r=h.getBoundingClientRect();return {top:r.top,y:sheetScrollY(),max:document.querySelector('#sheet').scrollHeight-document.querySelector('#sheet').clientHeight,same:scrollY===0};});assert.ok(scroll.top>=-1&&(scroll.max<=0||scroll.y>0)&&scroll.same,JSON.stringify({width,scroll}));if(process.env.CAPTURE)await p.screenshot({path:`/workspace/front-office-topbar-profile-${width}.png`});}
 if(kind==='confirmation')await p.evaluate(()=>A.cfmNo());}
-await p.evaluate(()=>{closeSheets();A.go('roster:list');A.player(domestic(G.user)[0].id);});const nav=p.locator(width>=1100?'.fmtop [data-a="tab"][data-v="inbox"]':width<980?'.bnav [data-a="tab"][data-v="inbox"]':'.top [data-a="inbox"]');await nav.first().click();assert.equal(await p.evaluate(()=>UI.sheet==null&&UI.tab==='inbox'),true,'상단 메뉴 실제 이동');}
+const openPlayer=()=>p.evaluate(()=>{closeSheets();A.go('roster:list');A.player(domestic(G.user)[0].id);});
+await openPlayer();
+if(width>=1100){
+  // The desktop header shows Inbox only in a broadcast. Use its persistent
+  // Settings control here and also check Inbox in the visible sidebar.
+  await p.locator('.fmtop [data-a="go"][data-v="cfg:set"]').click();
+  assert.equal(await p.evaluate(()=>UI.sheet==null&&UI.tab==='cfg'),true,'선수 상세에서 상단 설정으로 이동');
+  await openPlayer();
+}
+const nav=p.locator(width>=1100?'.fmside [data-a="tab"][data-v="inbox"]':width<980?'.bnav [data-a="tab"][data-v="inbox"]':'.top [data-a="inbox"]');
+await nav.first().click();
+assert.equal(await p.evaluate(()=>UI.sheet==null&&UI.tab==='inbox'),true,'선수 상세에서 소식함으로 이동');}
 /* A late face-sheet load can redraw the header between opening and clicking its menu.
    Reopen through the real toggle only while no day/advance/confirmation state has changed. */
 const clickDayMenu=async()=>{const before=await p.evaluate(()=>({day:G.day,advance:!!UI.advRun,confirm:!!UI.cfm})),deadline=Date.now()+5000,item=p.locator('.goset .mmenu.open .mmenu-i[data-v="day"]');let last;
