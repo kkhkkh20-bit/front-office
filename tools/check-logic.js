@@ -14532,6 +14532,11 @@ T('[owner 12-01 해외 대진표] 해외 포스트시즌은 시리즈마다 기�
   _ovlBrOn=true; let A; try{ A=ovlPlayRun(lg,L,G.year,w,ovlOrd); }finally{ _ovlBrOn=false; } const ra=__rngState(); __seed(r0); const wb=WORLD_BUILD; WORLD_BUILD=1; let B; try{ B=ovlPlayRun(lg,L,G.year,w,ovlOrd); }finally{ WORLD_BUILD=wb; } const rb=__rngState();
   ok(ra===rb&&A.ch===B.ch&&A.sr===B.sr,lg+' 기록이 난수나 결과를 바꿈'); ok(Array.isArray(A.br)&&A.br.length===OVL_BR_N[lg]&&!B.br,lg+' 시리즈 기록 수 '+(A.br&&A.br.length)); const f0=A.br[A.br.length-1]; ok((f0[2]?f0[1]:f0[0])===A.ch,lg+' 마지막 시리즈가 결승이 아님'); } });
 T('[카페 12-01 FA 계약 연장 하한] 연 40억 FA 계약 선수는 시장 가치가 떨어져도 지금 연봉의 55%(31세 이하) 아래로 연장하지 않는다',()=>{ fresh(); const p=domestic(G.user).find(q=>!q.isP&&!q.prospect); p.faC=true; p.yrs=1; p.sal=4000; p.age=30;
+  // The offseason guarantees the salary of an unexpired contract. Price the expiring deal in season below.
+  G.day=G.cal.open-3;
+  ok(extHeld(p)&&extFloor(p,1)===4000,'남은 1년의 보장 연봉이 사라짐');
+  G.day=KD(6,1);
+  ok(!extHeld(p)&&p.yrs===1,'시즌 중 만료 예정 계약 준비 실패');
   ok(extFloor(p,1)===round5(4000*.55),'하한 '+extFloor(p,1)); ok(extDemandAll(p,1,G.user)>=2200,'요구액이 하한보다 낮음 '+extDemandAll(p,1,G.user)); p.age=33; ok(extFloor(p,1)===round5(4000*.45),'32~33세 하한');
   /* old->new: 34+ expired-FA renewal pricing uses projected value without an old-contract anchor. */
   p.age=34; ok(extFloor(p,1)===0&&extDemandAll(p,1,G.user)<=vetValue(p,1),'34세 FA 연장에 옛 계약 하한이 남음');
@@ -25843,12 +25848,18 @@ T('[sal-grv 1212 계약] 요구보다 적게 받은 핵심 선수의 연봉 불�
   pdStatement(p); let e=G.evs[G.evs.length-1]; ok(e.k==='pmed'&&mailById(e.mid).body.includes(tip),'연봉 불만 메일에 연장 안내가 없음');
   p.grv={pt:20}; pdStatement(p); e=G.evs[G.evs.length-1]; ok(!mailById(e.mid).body.includes(tip),'출전 불만 메일에 연장 안내가 나옴');
 });
-T('[sal-grv 1212 계약] 사용자 연봉 인상 합의 당일 연봉 불만 감소 · 즉시와 다음 시즌 시작',()=>{ const {pu:p}=wo1206();
-  for(const q of domestic(G.user))q.sal=MIN_SAL;
-  G.rolled=G.year-1; G.last=null;
-  for(const now of [false,true]){ salGrv1212(p,true); G.day=now?G.cal.open-3:KD(6,1); p.grv={sal:8,pt:3};
+T('[sal-grv 1212 계약] 사용자 연봉 인상 합의 당일 연봉 불만 감소 · 즉시와 다음 시즌 시작',()=>{
+  // Independent seasons. The first agreement sets extY and must block a second in the same season.
+  let p;
+  for(const now of [false,true]){
+    p=wo1206().pu;
+    for(const q of domestic(G.user))q.sal=MIN_SAL;
+    G.rolled=G.year-1; G.last=null;
+    salGrv1212(p,true); G.day=now?G.cal.open-3:KD(6,1); p.grv={sal:8,pt:3};
+    ok(canExtend(p)&&!extDoneNow(p),'연장 가능한 새 협상 준비 실패');
     const ask=3000, r=offerExtension(p.id,ask,4); ok(r.ok&&r.now===now,'실제 인상 합의 실패 '+JSON.stringify(r));
     ok(now?p.sal===ask:p.sal===100&&p.extNext?.annual===ask,'합의한 적용 시점 또는 보장 연봉 변경');
+    ok(extDoneNow(p)&&!canExtend(p),'같은 시즌에 다시 연장할 수 있음');
     ok(p.grv.sal<8&&p.grv.pt===3,'합의 직후 연봉 불만만 감소해야 함 '+JSON.stringify(p.grv)); }
   p.grv={sal:8}; const rng=__rngCalls(); woSalRaise(p,p.sal); woSalRaise(p,p.sal-1);
   ok(p.grv.sal===8&&__rngCalls()===rng,'동결·감액에 감점했거나 주 난수를 씀');
@@ -29922,6 +29933,11 @@ T('[로스터 경력 12-15] AI 경력만 보충할 때 국내 선수만 고르�
   ok(JSON.stringify(q.sheets.기록)===JSON.stringify(b.기록)&&JSON.stringify(b)===before,'기록과 원본 유지');
   ok(!rsAiFields('status').includes(f)&&rsAiFields('merge').includes(f)&&__rngCalls()===calls,'등록·병역만 수정할 때는 경력 보호');
 });
+const FA1215=(rej)=>{const p=FAN_FA(true);G.fa.rzV=1;p.age=30;p.agId=agInit().findIndex(a=>a.style==='hard');G.day=KD(11,6);G.fa.openDay=G.day;
+  const D=termsDemand(p,'fa',{annual:faWantA(p),years:p.ask.years});const T={years:5,bonus:D.bonus,annual:Math.round(D.annual*1.2),opt:0,role:null,ntc:false};faNegotiate(p.id,{annual:T.annual,years:5,terms:T});
+  const mk=agMk(p),d0=KD(11,17),n=negOf(p.id);mk.round=mk.need;mk.done=true;mk.next=d0+4;mk.final={tid:G.user,day:d0,round:mk.need,state:'failed',turn:0,bid:{annual:G.fa.offers[p.id].annual,years:5},bids:[],answered:d0+1,finished:d0+1};
+  n.log.push({d:d0,w:'에이전트',t:'시장 보고 '+mk.need+'/'+mk.need+': 우리 제안이 가장 좋음'});if(rej){const o=G.fa.offers[p.id];o.rej=true;o.annual=Math.round(o.annual*.4);o.terms={...o.terms,annual:Math.round(o.terms.annual*.4),bonus:0};}
+  const Z=faRzS();Z.st[p.id]=G.day;G.day=dnum(G.year+1,1,17);G.fa.ai[p.id]={};Z.it[p.id]={};return {p,mk,n,Z};};
 T('[카페 12-15 폰세형 그립다] 시장 확인 3/3에서 우리 제안이 가장 좋았던 우리 FA는 결정이 계속 미뤄져도 다음 날 결론이 나고 대화에 남는다 [FA협상검수]',()=>{
   const {p,mk,n,Z}=FA1215(false);ok(faOfferLive(p.id)&&!faDecisionBlock(),'준비: 걸린 협상(살아 있는 제안, 막힘 없음)');
   let d=G.day;for(let k=0;k<3&&p.team==null;k++){d=G.day+1;G.day=d;Z.lr[p.id]={d,tid:0,a:1,y:1,o:1}; /* a club (re)opens every day: the old roll stays at 0 (faRzPr) */
