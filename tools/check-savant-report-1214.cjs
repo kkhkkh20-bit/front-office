@@ -126,7 +126,16 @@ async function check(app,width){
   await search.fill('결과없는검색어');await click('[data-a=svChange]');
   assert.equal(await p.locator('.sv-picker').count(),0);
   assert.ok((await text('.sv-person:last-child')).includes(data.name));
-  await p.evaluate(id=>{closeSheets();A.player(id);},data.bat);
+  // A different save can reuse both player IDs. Only the view follows it.
+  await p.evaluate(({id,other})=>{
+    closeSheets();
+    G=JSON.parse(JSON.stringify(G));G.players[other].name='다른 리그의 선수';
+    worldReset();render();A.player(id);
+  },data);
+  await click(tab);
+  assert.equal(await p.locator('.sv-card .sv-person').count(),1);
+  assert.equal(await p.evaluate(()=>UI._svCompare==null&&UI.analysisY==null),true);
+  await p.evaluate(({bat,y})=>{closeSheets();UI.analysisY=y;A.player(bat);},data);
   await click(tab);await p.evaluate(layout);
   assert.equal(await text(stat('whiffR')+' .sv-value'),data.batWhiff);
   assert.equal(await p.locator(stat('drs')).count(),1);
@@ -141,7 +150,7 @@ async function check(app,width){
   assert.equal(await text(toggle),'서번트 리포트');
   assert.equal(await p.evaluate(()=>localStorage.getItem('fronttime-savant-report')),'0');
   assert.deepEqual(errors,[]);
-  console.log('PASS',width,'original, tracked stats, thresholds, spoiler, read-only, both comparisons, controls, layout',phone?'touch + reload':'desktop');
+  console.log('PASS',width,'original, tracked stats, thresholds, spoiler, read-only, both comparisons, save switch, controls, layout',phone?'touch + reload':'desktop');
   await p.close();
 }
 (async()=>{
