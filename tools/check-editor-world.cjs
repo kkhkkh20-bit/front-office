@@ -63,6 +63,19 @@ async function check(page,width,url){
     await go('efPick',ref);
   };
   const note=msg=>console.log(width,'PASS',msg);
+  // The first keystroke can precede the idle callback that adds overseas and school rows.
+  const immediate=await page.evaluate(({op,hf})=>{
+    const pick=ref=>[...document.querySelectorAll('.ef-list button')].some(b=>b.dataset.v===ref);
+    const query=q=>{const input=document.querySelector('.ef-query input'); input.value=q; input.dispatchEvent(new Event('input',{bubbles:true}));};
+    A.edrFind(); query('#'+op.id); const foreign=pick(op.ref); A.efClose();
+    A.edrFind(); A.efKind('hs'); query(hf.name); const school=pick(hf.ref); A.efClose();
+    A.edrFind();
+    return [foreign,school,document.querySelector('.ef-list button')?.dataset.v];
+  },{op:E.op,hf:E.hf});
+  assert.deepEqual(immediate,[true,true,'c:'+tid]);
+  await page.waitForFunction(()=>document.querySelector('.ef-pages [role="status"]')?.textContent.includes('/'));
+  assert.equal(await page.locator('.ef-list button').first().getAttribute('data-v'),'c:'+tid);
+  await go('efClose');
   await topic('s');
   await page.locator('.ef-list button').first().click();
   const age=page.locator('#edr-fl [data-patch-field="ability-age"]');

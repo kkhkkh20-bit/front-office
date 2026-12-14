@@ -105,6 +105,25 @@ function edrSheet(){ const S=edrSt(); const ack=!!(G.cfg&&G.cfg.edrAck), why=edr
   const apply=free?(S.v==='prof'?prfFoot(S):clbFoot(S)):why||!ack?'':S.v==='tbl'?edtFoot(S):['p','grid','team'].includes(S.v)?`<div class="row edr-foot"><button class="btn primary" data-a="edrApply">바꾼 값 적용</button><span class="small muted">바꾼 칸만 적용합니다. 범위를 넘는 값은 가장 가까운 값으로 맞춥니다.</span></div>`:'';
   return `<div class="scrim" data-a="edrClose"><div class="sheet gut edr-sheet" data-stop="1" role="dialog" aria-modal="true" aria-label="에디터"><div class="sheet-head"><div><div class="eyebrow">${S.v==='patch'?'파일 불러오기·내보내기':free?'에디터 · 모든 난이도':'에디터 · 쉬움·보통 난이도 전용'}</div><h2 class="sec">${free?esc(S.v==='prof'?'선수 정보 표':'구단 표'):'에디터'}</h2></div><button class="x" data-a="edrClose" aria-label="닫기">×</button></div>
     ${ack&&!why?edrNav(S):''}${edrMsgH(S)}<div class="edr-body">${body}</div>${apply}</div></div>`; }
+// The original forms keep pending values only in native controls. A background
+// render (including a completed save) must not replace an unchanged form.
+const EDR_FORMS=new WeakMap();
+function edrRenderSheet(el){
+  const S=UI.edr, html=edrSheet();
+  if(!['p','team','grid'].includes(S.v)){ el.innerHTML=html; return; }
+  const key=[S.v,S.tid,S.id,S.g].join(':'), msg=edrMsgH(S), base=msg?html.replace(msg,''):html;
+  const old=EDR_FORMS.get(el.firstElementChild);
+  if(old&&old.game===G&&old.state===S&&old.key===key&&old.base===base){
+    if(old.msg!==msg){
+      el.querySelector('.edr-msg')?.remove();
+      if(msg)el.querySelector('.edr-body')?.insertAdjacentHTML('beforebegin',msg);
+      old.msg=msg;
+    }
+    return;
+  }
+  el.innerHTML=html;
+  EDR_FORMS.set(el.firstElementChild,{game:G,state:S,key,msg,base});
+}
 const edrQ=s=>document.querySelector('#sheet '+s);
 /* changed value of [data-edr=k] or undefined */
 function edrVal(k){ const el=edrQ(`[data-edr="${k}"]`); if(!el)return undefined; if(el.type==='checkbox')return el.checked||undefined; return el.value!==(el.dataset.o??el.value)?el.value:undefined; }

@@ -378,7 +378,7 @@ function renderSheet0(){
   if(UI.teamSh!=null&&UI.sheet==null){ el.innerHTML=teamSheet(UI.teamSh); return; }
   if(UI.noEdit){ el.innerHTML=noEditSheet(); return; } /* 등번호 한 번에 바꾸기 */
   if(UI.cosm){ el.innerHTML=cosmSheet(); return; }
-  if(UI.edr){ el.innerHTML=edrSheet(); return; } /* 에디터(72b_editor.js) */ /* 이름·얼굴 일괄 수정(72_cosmetic.js) */
+  if(UI.edr){ edrRenderSheet(el); return; } /* 에디터(72b_editor.js) */ /* 이름·얼굴 일괄 수정(72_cosmetic.js) */
   if(UI.myRos&&UI.sheet==null){ G.tutFlags=G.tutFlags||{}; G.tutFlags.roster=true; el.innerHTML=myRosterSheet(); return; }
   if(UI.person&&UI.sheet==null){ el.innerHTML=personSheet(UI.person); return; }
   if(UI.game!=null){ el.innerHTML=gameSheet(UI.game); return; }

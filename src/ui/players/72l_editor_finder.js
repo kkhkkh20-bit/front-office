@@ -66,7 +66,13 @@ const edrFinder=(()=>{
     A.edrMenuClose();
     if(ret?.isConnected)ret.focus({preventScroll:true});
   }
-  function index(){
+  const deferred=new WeakMap(), PAGE=24;
+  function finishIndex(F){
+    const append=deferred.get(F);
+    if(!append)return;
+    deferred.delete(F); append();
+  }
+  function index(F){
     const rows=[], teams=new Map(G.teams.map(t=>[t.id,tfull(t)]));
     function add(ref,name,team,info,avatar,extra='',opts={}){
       const label=teams.get(team)||'';
@@ -86,17 +92,39 @@ const edrFinder=(()=>{
       const face={persona:r.kind,pid:r.p.id,name:r.p.name,age:r.p.age,team:r.club};
       add('s:'+r.club+':'+r.p.id,r.p.name,r.club,teams.get(r.club)+' · '+r.role,face,'스태프');
     }
-    edrWorld.entries((ref,name,team,info,tag,group,id)=>{
-      const school=ref[0]==='h', kind=/^(oc|hs):/.test(ref)?'c':'p';
-      const foreign=ref.startsWith('of:')||tag==='해외 용병';
-      const extra=[group,foreign?'외국인 용병':'',school?'고교 고등학교':'해외',kind==='p'?'선수':'구단'].join(' ');
-      add(ref,name,team,info+(id!=null?' · #'+id:''),null,extra,{kind,school,foreign,ov:!school,id,tag,group,world:true});
-    });
     const current=edrLockEnt(), own=G.hsDir?'hs:'+G.hsDir.n:'c:'+G.user;
     const rank=r=>r.ref===current?0:r.ref===own?1:r.team===G.user?2:r.kind==='c'?3:4;
-    return rows.sort((a,b)=>rank(a)-rank(b));
+    const sort=()=>rows.sort((a,b)=>rank(a)-rank(b));
+    const world=()=>{
+      edrWorld.entries((ref,name,team,info,tag,group,id)=>{
+        const school=ref[0]==='h', kind=/^(oc|hs):/.test(ref)?'c':'p';
+        const foreign=ref.startsWith('of:')||tag==='해외 용병';
+        const extra=[group,foreign?'외국인 용병':'',school?'고교 고등학교':'해외',kind==='p'?'선수':'구단'].join(' ');
+        add(ref,name,team,info+(id!=null?' · #'+id:''),null,extra,{kind,school,foreign,ov:!school,id,tag,group,world:true});
+      });
+      sort();
+    };
+    // A full first page from our club is final even when the overseas and school
+    // rows arrive. Paint it immediately. A search or tab switch always finishes
+    // the same fresh index synchronously, even before the idle callback runs.
+    if(F?.kind==='all'&&!F.q&&!F.team&&!G.hsDir&&(!current||/^[cps]:/.test(current))&&
+        rows.filter(r=>r.team===G.user).length>PAGE){
+      deferred.set(F,world);
+      requestAnimationFrame(()=>{
+        const finish=()=>{
+          if(F!==state()||!deferred.has(F)||!allowed()||!edrAcked())return;
+          finishIndex(F);
+          const status=host()?.querySelector('.ef-pages [role="status"]');
+          if(status)status.textContent=`1–${PAGE} / ${F.rows.length}`;
+        };
+        if(window.requestIdleCallback)window.requestIdleCallback(finish,{timeout:400}); else setTimeout(finish,0);
+      });
+      sort();
+    }else world();
+    return rows;
   }
   function options(F){
+    if(F.kind==='ov'||F.kind==='hs')finishIndex(F);
     const opts=[['',F.kind==='hs'?'모든 학교':F.kind==='ov'?'모든 리그':'모든 소속']];
     if(!['ov','hs'].includes(F.kind)){
       if(['all','p','f'].includes(F.kind))opts.push(['issues','불만 있는 선수']);
@@ -131,6 +159,7 @@ const edrFinder=(()=>{
       <span class="ef-tag">${esc(tag)}</span></button>`;
   }
   function results(F){
+    if(F.kind!=='all'||F.team!==''||F.q||F.page)finishIndex(F);
     const words=F.q.trim().toLowerCase().normalize('NFC').split(/\s+/);
     const list=F.kind==='recent'?recent.map(ref=>F.rows.find(r=>r.ref===ref)).filter(Boolean):F.rows;
     const filter={f:'foreign',hs:'school',ov:'ov'}[F.kind];
@@ -142,21 +171,23 @@ const edrFinder=(()=>{
       const exact=r=>clean(r.name)===query||String(r.id)===query;
       hits.sort((a,b)=>Number(exact(b))-Number(exact(a)));
     }
-    const page=24;
+    const page=PAGE;
     F.page=clamp(F.page,0,Math.max(0,Math.ceil(hits.length/page)-1));
     const start=F.page*page;
     const box=host().querySelector('.ef-list');
-    box.innerHTML=hits.slice(start,start+page).map(resultButton).join('')||
+    const visible=hits.slice(start,start+page);
+    if(box.childElementCount)box.scrollTop=0;
+    if(!visible.length||box.childElementCount!==visible.length||visible.some((r,i)=>box.children[i].dataset.v!==r.ref))
+      box.innerHTML=visible.map(resultButton).join('')||
       `<p>${F.kind==='recent'&&!recent.length?'검색에서 연 대상이 여기에 표시됩니다.':'조건에 맞는 대상이 없습니다.'}</p>
       <button type="button" class="btn" data-a="efReset">전체 목록 보기</button>`;
-    box.scrollTop=0;
-    host().querySelector('.ef-pages').innerHTML=`<span role="status">${hits.length?start+1:0}–${Math.min(start+page,hits.length)} / ${hits.length}</span>
+    host().querySelector('.ef-pages').innerHTML=`<span role="status">${hits.length?start+1:0}–${Math.min(start+page,hits.length)}${deferred.has(F)?'':' / '+hits.length}</span>
       <button class="btn" data-a="efPage" data-v="-1" ${start?'':'disabled'}>이전</button><button class="btn" data-a="efPage" data-v="1" ${start+page<hits.length?'':'disabled'}>다음</button>`;
   }
   function draw(el,F){
     el.setAttribute('role','dialog'); el.setAttribute('aria-label','편집 대상 찾기');
     el.style.cssText='';
-    F.rows??=index(); F.page??=0;
+    F.rows??=index(F); F.page??=0;
     const returning=UI.edrPP||UI.edrFl;
     el.innerHTML=`<header class="ui-bar">${returning?'<button class="btn ef-back" data-a="efClose">← 편집으로</button>':'<strong>편집 대상 찾기</strong>'}
       ${!G.unemp&&G.teams[G.user]?'<button class="btn" data-a="efFinance">구단 재정</button>':''}
