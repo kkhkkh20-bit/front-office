@@ -54,3 +54,78 @@
 .gal-pg>button{min-width:28px;height:26px;padding:0 6px;border:1px solid var(--line2);border-radius:4px;background:var(--panel2);color:var(--ink);font:inherit;font-size:12px;cursor:pointer}
 .gal-pg>button.on{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
 .gal-w .tbadge,.gal-c2 .tbadge,.gal-pm .tbadge{margin-right:3px;vertical-align:-2px}
+
+/* The same comment panel appears in the club articles, news hub, wire, mail and gallery. */
+.fan-news-actions,.gal-related{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-1) var(--space-2);min-width:0;margin-block:var(--space-1)}
+.fan-news-actions .ncm-b{margin:0;padding:0 var(--space-2);min-height:var(--h-ctl);border-radius:var(--r);background:var(--panel2);color:var(--ink);font-size:var(--fs-ctl);font-weight:600}
+.fan-news-actions .ncm-b[aria-expanded=true],.fan-news-actions .ncm-b:hover{background:var(--fr-hover)}
+.fan-to{display:block;color:var(--muted);font-size:var(--fs-ctl);margin-top:var(--space-1);overflow-wrap:anywhere}
+.fan-news-actions+.fcms,.gal-post .fcms,.ibm-fth .fcms{grid-template-columns:minmax(0,1fr);min-width:0;border-radius:var(--r);background:var(--sf0)}
+.fcms .fcm{min-width:0;overflow-wrap:anywhere;border-color:var(--line);padding:var(--space-2)}
+.fcms .fcm p{font-size:var(--fs-body);color:var(--ink);line-height:1.5}
+.fcms .fcm.re{margin-left:var(--space-3);border-left:1px solid var(--line2);background:var(--sf1)}
+.fcms .fcm.best{background:var(--fr-open)}
+.fcms .fcm-h{gap:var(--space-1);color:var(--muted);font-size:var(--fs-ctl)}
+.fcms .fcm-h b,.hub-it .fcms .fcm-h b{color:var(--ink);font-weight:600;overflow-wrap:anywhere;white-space:normal;font-size:var(--fs-ctl)}
+.fcms .fcm-h em{color:var(--muted);font-size:var(--fs-ctl)}
+.hub-l .hub-it{display:flex;align-items:flex-start;padding:var(--space-2);background:transparent;border-radius:0}
+.hub-l .hub-it:hover{background:var(--fr-hover)}
+.hub-l .fan-lead{font-size:var(--fs-body);line-height:1.5;color:var(--muted);margin:var(--space-1) 0;overflow-wrap:anywhere}
+.hub-l .ncm1 b{display:inline;font-size:inherit}
+.hub-l .hub-it>div>b{font-size:var(--fs-body);font-weight:600}
+.fan-news-actions+.ncm1{margin:var(--space-1) 0;overflow-wrap:anywhere;line-height:1.5;color:var(--muted)}
+.gal-related .btn{max-width:100%;white-space:normal;overflow-wrap:anywhere;text-align:left}
+.gal-highlights{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--space-2)}
+.gal-feature{display:grid;gap:var(--space-1);text-align:left;background:var(--panel2);color:var(--ink);border:none;border-radius:var(--r);padding:var(--space-3);font:inherit;font-size:var(--fs-body);cursor:pointer;line-height:1.5;overflow-wrap:anywhere}
+.gal-feature strong{font-size:var(--fs-title)}
+.gal-quote{font-size:var(--fs-ctl);color:var(--muted)}
+.gal-feature:hover{background:var(--fr-hover)}
+.gal-title:focus-visible,.gal-feature:focus-visible,.gal-post:focus-visible{outline:2px solid var(--go);outline-offset:-2px}
+.gal-post .fbody{background:var(--panel2);font-size:var(--fs-body);color:var(--ink);border:0}
+.gal-post .gal-ph h3{font-size:var(--fs-title)}
+.gal-post .gal-best{border:none;border-radius:var(--r);background:var(--panel2)}
+.gal-x .fx-b{gap:var(--space-2)}
+.gal-x .gal-list td.gal-tc{white-space:normal;line-height:1.5;overflow-wrap:anywhere}
+.gal-m .gal-card{min-height:var(--h-touch)}
+.gal-m .gal-card>span{max-width:100%;white-space:normal}
+.gal-m .gal-open .gal-post{scroll-margin-top:var(--h-touch)}
+.gal-m .gal-open,.gal-post{min-width:0}
+.gal-post .gal-gnk,.gal-post .gal-inn,.gal-x .gal-c,.gal-m .gal-c{font-size:var(--fs-ctl);border-radius:var(--r-sm)}
+.gal-m .gal-pg>button,.gal-m .gal-heads button,.hub-m .fan-news-actions button{min-height:var(--h-touch)}
+.gal-list .gal-title{display:block;width:100%;padding:0;border:0;text-align:left;color:inherit;background:transparent;white-space:normal;cursor:pointer;font:inherit;line-height:1.45;overflow-wrap:anywhere}
+.gal-list tbody tr.on,.gal-card.on{outline:2px solid var(--go);outline-offset:-2px;background:var(--fr-open)}
+.gal-list tr.on .gal-tt,.gal-card.on .gal-tt{font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.hub-l .hub-it>.av.ini.wire-assoc{display:grid;place-items:center;flex:0 0 32px;min-width:32px;min-height:24px;font-size:10px;letter-spacing:-.5px;white-space:nowrap;line-height:1}
+.hub-l .fan-news-actions{justify-content:flex-start}
+@media(max-width:699px){
+ .gal-m .gal-tabs>button{padding-inline:var(--space-1);min-height:var(--h-touch);flex:1 0 auto}
+ .gal-m .gal-tabs>button>i{display:none}
+ .gal-m .gal-heads{gap:var(--space-1);padding:0}
+ .gal-m .gal-heads>button{flex:1 0 auto;padding-inline:var(--space-1)}
+ .gal-m .gal-sw>select,.gal-m .gal-sw>button{min-height:var(--h-touch)}
+ .gal-m .gal-tbl :is(th,td){padding-inline:var(--space-1)}
+ .gal-m .gal-card{padding:var(--space-2);gap:var(--space-1)}
+}
+.gal-reply{display:grid;gap:var(--space-2);margin:var(--space-2) 0;padding:var(--space-2);border-radius:var(--r);background:var(--panel2);font-size:var(--fs-body)}
+.gal-reply .row{gap:var(--space-1);flex-wrap:wrap}
+.gal-choices{display:flex;gap:var(--space-1);flex-wrap:wrap}
+.gal-choices .btn{max-width:100%;text-align:left;white-space:normal;overflow-wrap:anywhere;line-height:1.5;height:auto;min-height:var(--h-ctl);background:var(--sf0)}
+.gal-choices .btn:hover{background:var(--fr-hover)}
+.gal-reply .fcms{margin:0}
+.gal-reply:focus-visible{outline:2px solid var(--go);outline-offset:-2px}
+@media(max-width:699px){
+ .gal-choices .btn,.gal-related .btn{--h-ctl:var(--h-touch)}
+}
+.gal-more{display:grid;gap:var(--space-1);margin-top:var(--space-3)}
+.gal-more button{display:block;min-height:var(--h-row);padding:var(--space-2);border:0;border-radius:var(--r);background:var(--panel2);text-align:left;color:var(--ink);font:inherit;line-height:1.5;white-space:normal;overflow-wrap:anywhere;cursor:pointer}
+.gal-more button:hover,.gal-more button:focus-visible{background:var(--fr-hover)}
+
+.gal-write{margin-bottom:var(--space-2);border-radius:var(--r);background:var(--sf1)}
+.gal-write summary{min-height:var(--h-ctl);padding:var(--space-1) var(--space-2);color:var(--ink);font-size:var(--fs-body);font-weight:600;cursor:pointer}
+.gal-write summary:hover,.gal-write summary:focus-visible{background:var(--fr-hover)}
+.gal-write .gal-reply{margin:0}
+.gal-write .gal-choices{display:grid;grid-template-columns:minmax(0,1fr)}
+.gal-write .gal-choices .btn{justify-content:flex-start;padding:var(--space-1) var(--space-2)}
+.gal-m .gal-write summary{min-height:var(--h-touch);padding:var(--space-2)}
+.gal-post .fcm[data-half]:focus{outline:2px solid var(--go);outline-offset:-2px;background:var(--fr-open)}
+.fcm .gal-related{justify-content:flex-start}

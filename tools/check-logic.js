@@ -18599,7 +18599,7 @@ T('[12-08b 갤러리 뻘글] (owner 12-08b) 하나의 야구 갤러리: 전 구�
   ok(LG.some(q=>q.tid===me&&!q.nz),'[12-08b 갤러리 뻘글] 메인 보드에 우리 구단 글'); const LM=galPosts(me,[]); ok(LM.filter(q=>q.nz).every(q=>q.tid===me),'[12-08b 갤러리 뻘글] 구단 보드는 그 구단 팬 글만');
   const cm=N.flatMap(q=>q.cm||[]); ok(cm.filter(c=>['ㅇㅇ','ㄹㅇ','ㅋㅋㅋ','반박시 니말맞','3줄요약 좀'].includes(c.t)).length>=10,'[12-08b 갤러리 뻘글] 짧은 댓글 체인');
   const fights=N.filter(q=>(q.cm||[]).filter(c=>c.fight).length>=4); ok(fights.length>=1&&fights.every(q=>{ const F=q.cm.filter(c=>c.fight); return F.every(c=>c.gonik)&&new Set(F.map(c=>c.nick)).size===2&&new Set(F.map(c=>c.tid)).size===2; }),'[12-08b 갤러리 뻘글] 고닉 싸움 '+fights.length);
-  const txt=JSON.stringify(N); ok(!txt.includes('KBO')&&!/undefined|NaN|\\{[A-Z]+\\}/.test(txt),'[12-08b 갤러리 뻘글] 깨진 글·KBO'); ok(((txt.match(/ㅅㅂ/g)||[]).length)<=Math.max(3,N.length*.06),'[12-08b 갤러리 뻘글] 욕이 너무 많음');
+  const txt=JSON.stringify(N); ok(!txt.includes('KBO')&&!/undefined|NaN|\\{[A-Z]+\\}/.test(txt),'[12-08b 갤러리 뻘글] 깨진 글·KBO'); ok(!txt.includes('ㅅㅂ'),'[12-08b 갤러리 뻘글] 욕설');
   ok(new Set(LG.map(q=>q.no)).size===LG.length,'[12-08b 갤러리 뻘글] 글 번호 중복'); ok(LG.every((q,i)=>!i||LG[i-1].d>q.d||LG[i-1].d===q.d&&LG[i-1].hm>=q.hm),'[12-08b 갤러리 뻘글] 시각순 정렬');
   const gameV=galnVol(G.day); let offD=null; for(let d=G.cal.end+40;d<G.cal.end+120;d++){ offD=d; break; } const sv=G.cal; ok(gameV.n>galnVol(offD).n||galnVol(offD).off===false,'[12-08b 갤러리 뻘글] 비시즌이 더 한산하지 않음 '+gameV.n+'/'+galnVol(offD).n); ok(galnVol(offD).fill>gameV.fill,'[12-08b 갤러리 뻘글] 비시즌 뻘글 비율');
   const src=__src1122('src/engine/media/81f_gallery_noise.js'); ok(!/[^.\\w]R\\(\\)/.test(src),'[12-08b 갤러리 뻘글] 뻘글 엔진이 주 난수 R()를 부름'); });
@@ -30100,6 +30100,86 @@ function qcExtCounter1215(mode){
 T('[QC 12-15 연장 역제안] 마지막 라운드에 받은 옵션 포함 역제안을 동일하게 다시 내면 수락하고 합의한 기본급만 연봉에 넣는다',()=>{ fresh(); qcExtCounter1215('accept'); });
 T('[QC 12-15 연장 역제안] 인센티브를 일부 깎아 다시 낸 조건은 원래 역제안으로 수락하지 않는다',()=>{ fresh(); qcExtCounter1215('changed'); });
 T('[QC 12-15 연장 역제안] 기한이 지난 역제안을 다시 내도 마지막 협상 횟수를 넘길 수 없다',()=>{ fresh(); qcExtCounter1215('expired'); });
+
+T('[12-15 갤러리] 이틀 연속 같은 선수의 10회말 끝내기를 구별하고 기록이 없으면 이름을 꾸미지 않는다',()=>{ fresh();
+  const u=G.user,v=otherT(),bat=playersOf(u).find(p=>!p.isP),p={id:bat.id,n:bat.name,h:1,hr:0,rbi:1};
+  const game=(d,gid)=>({gid,day:d,home:u,away:v,hs:3,as:2,line:{a:[0,0,0,2,0,0,0,0,0,0],h:[1,0,0,0,0,1,0,0,0,1]},box:{h:{bat:[p]},a:{bat:[]}},pg:{hr:[],gw:[19,p.id,'SF',99]},res:'승'});
+  G.day=G.cal.open+8; const g=game(G.day,42),prev=game(G.day-1,41);
+  G.games=[g,prev]; const snap=JSON.stringify(G),calls=__rngCalls(),L=galGameEditions(),a=L[0].article,t=L[0].thread;
+  ok(a.scene==='again'&&a.t.includes(p.n)&&a.t.includes('이틀 연속')&&a.t.includes('10회말')&&a.t.includes('희생플라이'),'연속 끝내기 '+a.t);
+  const jumps=a.cm.flatMap(c=>c.jump?.halves||[]);
+  ok(jumps.length===1&&jumps[0]===19&&a.cm.find(c=>c.jump).jump.bul===a.bul&&galBul(u,g).cm.some(c=>c.half===19),'오늘 경기의 10회말로 이동');
+  ok(L[1].article.scene==='walk','어제 기사에 오늘 결과 스포'); ok(t.articleId===a.id&&a.postId==='fb:'+t.id&&a.bul===t.bulId,'기사와 두 글 연결');
+  ok(newsComments(a).every((c,i,C)=>!c.re||(c.parent<i&&C[c.parent].nick===c.to))&&t.cm.some(c=>c.author&&c.re),'답글/글쓴이');
+  ok(galGameEditions(G.day).length===1&&galGameEditions(G.day)[0].article.d===G.day-1,'중계 중 결과 노출');
+  ok(JSON.stringify(L)===JSON.stringify(galGameEditions())&&__rngCalls()===calls&&JSON.stringify(G)===snap,'같은 기록 표출이 상태/난수/내용을 변경');
+  const no=galGameStory({...g,pg:{hr:[],gw:null}}).article;
+  ok(no.t.includes('끝내기')&&!no.t.includes(p.n)&&!no.t.includes('안타')&&no.ref==null,'기록 없는 끝내기 타자 추정');
+  const x=galGameStory({...g,pg:{},line:{h:[0,0,3,0,0,0,0,0,'X'],a:[0,0,0,0,0,0,0,0,2]}}).article;
+  ok(!x.t.includes('끝내기'),'9회말 X가 끝내기로 나옴');
+  ok(!x.cm.some(c=>c.jump?.halves.includes(17)),'9회말 X로 가는 댓글 링크');
+  ok(!galGameStory({...g,line:null})&&!galGameStory({...g,hs:10})&&!galGameStory({...g,away:u}),'부족한 기록에 기사 작성');
+});
+T('[12-15 갤러리] 무승부·역전·안타 역전·더블헤더의 점수와 링크가 일치한다',()=>{fresh();
+  G.day=G.cal.open+32;const u=G.user,v=otherT(),x={gid:31,day:G.day,home:v,away:u,hs:0,as:0,line:{a:Array(11).fill(0),h:Array(11).fill(0)},pg:{hr:[]},res:'무'};
+  const dr=galGameStory(x); ok(dr.article.scene==='draw'&&dr.article.t.includes('11이닝')&&/무승부/.test(dr.article.b),'0:0 무승부 누락');
+  ok(!/패배|승리|졌|이겼|끝내기/.test(JSON.stringify(dr)),'무승부를 승패로 표현'); ok(galBul(u,x).mood==='mix','무승부 불판');
+  const y={...x,gid:32,dh:2,hs:7,as:6,line:{a:[0,0,0,0,6,0,0,0,0],h:[0,0,0,1,0,1,0,0,5]},res:'패'};
+  G.games=[y,{...x,dh:1}]; const E=galGameEditions(),a=E[0].article;
+  ok(E.length===2&&a.scene==='walk'&&a.t.includes('2:6')&&a.t.includes('7:6')&&a.t.includes('역전')&&E[0].thread.body.includes('6:7 패'),'역전 끝내기 점수 방향');
+  ok(a.id!==E[1].article.id&&a.bul!==E[1].article.bul&&a.postId!==E[1].article.postId,'같은 날 두 경기 연결 충돌');
+  const past=[{...x,dh:1,gid:null},{...y,gid:null}]; const ids=past.map(g=>galGameStory(g).article.bul);
+  ok(ids[0]!==ids[1]&&past.every((g,i)=>galBul(u,g).id===ids[i]),'옛 더블헤더 불판 연결 충돌');
+  const end={...x,hs:1,line:{a:Array(9).fill(0),h:[1,0,0,0,0,0,0,0]}};
+  const bul=galBul(u,end);ok(bul.tbl[2][9]==='X'&&!bul.cm.some(c=>c.inn==='9회말'),'건너뛴 홈 공격을 복원함');
+  const z=galGameStory({...x,hs:2,as:3,line:{a:[1,0,2,0,0,0,0,0,0],h:[0,0,0,0,1,0,0,1,0]},box:{a:{bat:[{h:4}]},h:{bat:[{h:10}]}}});
+  ok(z.article.scene==='hits'&&z.article.t.includes('4:10')&&z.article.t.includes('3:2'),'안타와 점수 혼동');
+});
+T('[12-15 갤러리] 뻘글 원글과 후기가 같은 작성자로 오가고 욕설·빈칸·반복 답글이 없다',()=>{ fresh(); G.day=G.cal.open+18;
+  const r0=__rngCalls(),snap=JSON.stringify(G); _galC=null;
+  const a=galPosts('lg',[]),b=galPosts(G.user,[]),L=galFilter(a,'chat','all');
+  ok(L.length>10&&L.every(q=>q.nz==='fill')&&L.some(q=>!q.cm.length),'뻘글 필터와 무댓글');
+  const F=L.filter(q=>q.original&&q.tid===G.user);ok(F.length===3,'최근 사흘 후기 수 '+F.length);
+  for(const q of F){const p=L.find(x=>x.id===q.original);ok(p&&p.follow===q.id&&p.d===q.d&&q.hm>p.hm&&p.w.nick===q.w.nick,'글쓴이와 시각');ok(p.cm[0].nick===q.cm[0].nick&&q.cm[1].author&&q.cm[1].nick===q.w.nick,'대화 상대 연속성');ok(b.find(x=>x.id===q.id)?.title===q.title,'구단 필터와 메인 글 불일치');}
+  const lines=[GAL_FOLLOW,GAL_STARTERS,GALN_FILL,GALN_BALL,GALN_LOSS,GALN_DRAW,GALN_WIN,GALN_FIGHT,GALN_STOP,GALN_SHORT,
+    FB,FB_ADD,FB_GEN,FB_RE,FB_RETDISC,GAL_V,NEWS_REACTIONS,NEWS_TOPICS,NEWS_SHORT,NEWS_RE_CAT,NEWS_RE,NEWS_FORM,
+    FP_T,FP_C,FL_T,FL_B,FL_C];
+  const t1=galCm('side1','win','pos',{T:'우리'},8,G.user,[{nick:'고정팬',tid:G.user,t:'오늘은 하이라이트만 다섯 번'}]);
+  const t2=fComments('side2','loss','neg',{T:'저쪽'},8,otherT(),0);
+  const both=fGroupReplies(t1.concat(t2));
+  ok(both.some(c=>c.re)&&both.every((c,i)=>!c.re||c.parent<i&&!both[c.parent].re&&c.to===both[c.parent].nick),'고닉 추가·양측 댓글 통합 뒤 답글 대상');
+  const updates=new Set(),starters=new Set();
+  for(let k=0;k<30;k++){
+    const opts=galStarters(G.day-k);
+    ok(opts.length===2&&opts.every(x=>x.title&&x.lines.length===3&&x.lines.every(l=>l[1])&&x.lines[0][0]===x.lines[2][0]&&x.lines[1][2]===0&&x.lines[2][2]===1),'내 글의 대화 순서');
+    for(const o of opts)starters.add(o.title);
+    const M=galnDay(G.day-k);
+    const u=M.find(q=>q.tid===G.user&&q.original);ok(u&&u.replies.length===2&&u.replies[0][0]!==u.replies[1][0]&&u.replies.every(([ask,answer])=>ask&&answer),'선택지와 작성자 답글');
+    updates.add(u.title);
+    lines.push(M);ok(new Set(M.map(q=>q.title)).size===M.length,'같은 날 제목 중복');
+    for(const p of M)for(const [i,c] of p.cm.entries())if(c.re)ok(c.parent<i&&c.to===p.cm[c.parent].nick,'답글 대상');
+  }
+  ok(updates.size===30,'우리 구단의 뻘글 후기가 30일 안에 반복됨');
+  ok(starters.size===60,'한 달 안에 같은 글 선택지 반복');
+  ok(!/ㅅㅂ|ㅆㅂ|ㅈㄹ|ㅂㅅ|ㅈㄴ|시발|씨발|병신|지랄|새끼|존나|꺼져|미쳤냐/.test(JSON.stringify(lines)),'욕설/비하 발견');
+  ok(!/undefined|NaN|\\{[A-Z]+\\}/.test(JSON.stringify(L)),'뻘글 본문 빈칸');
+  ok(__rngCalls()===r0&&JSON.stringify(G)===snap,'뻘글 표시가 난수/저장 변경');
+});
+
+T('[12-15 갤러리] 타자·투수 기록과 현재 구단 명단이 달라도 당시 경기의 주인공을 인용한다',()=>{fresh();
+  const tid=G.user,op=otherT(),id=playersOf(tid).find(b=>!b.isP).id,name='기록속타자';
+  const bat={id,n:name,h:4,d:1,tr:1,hr:1,ab:4,rbi:5};
+  const g={home:tid,away:op,day:G.day,gid:300,hs:5,as:1,box:{h:{bat:[bat]},a:{bat:[{h:2}]}},line:{a:[0,0,0,0,1,0,0,0,0],h:[0,1,0,0,0,4,0,0,'X']},pg:{hr:[[11,id,4,1]],gw:[3,id,'1B',1]}};
+  const r0=__rngCalls(),snap=JSON.stringify(G),story=galGameStory(g);
+  ok(story.article.scene==='cycle'&&story.article.t.includes(name)&&story.article.ref===id,'사이클링 히트 식별');
+  ok(galBul(tid,g).cm.some(c=>c.t.includes(name)),'당시 박스스코어의 타자명');
+  ok(story.thread.replies.length===2&&story.thread.replies[0][1].includes('6회말'),'해당 경기의 질문과 답변');
+  const starter={id:999,n:'기록속투수',outs:27,so:10,r:1};
+  const comp=galGameStory({...g,box:{...g.box,h:{bat:[{...bat,tr:0}],pit:[starter]}}});
+  ok(comp.article.scene==='complete'&&comp.article.t.includes('완투승')&&!comp.article.t.includes('완봉승'),'완투와 완봉 구분');
+  const absent=G.teams.find(t=>t.id!==tid&&t.id!==op).id;ok(!galGameStory(g,absent),'다른 구단에 자기 구단 경기 오인');
+  ok(JSON.stringify(G)===snap&&__rngCalls()===r0,'기사 표시가 상태나 난수 변경');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;

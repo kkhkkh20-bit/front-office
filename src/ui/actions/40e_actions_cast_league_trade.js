@@ -149,7 +149,7 @@ Object.assign(A,{
   publicRosterSeason(v){publicRosterChange('season',v);},
   publicRosterPreset(v){publicRosterChange('preset',v);},
   publicRosterSort(v){publicRosterChange('sort',v);},
-  fbOpen(v){ UI.fbo=v; UI.fbf='all'; A.go('club:fans'); UI.it=UI.it||{}; UI.it.mg_club_fans='fans'; render(); }, /* the board itself (팬·언론 now opens on 뉴스 허브) */
+  fbOpen(v){ UI.fbo=v; UI.fbf='all'; A.go('club:fans'); UI.it=UI.it||{}; UI.it.mg_club_fans='fans'; render(); galFocus(v?'post':'start'); }, /* the board itself (팬·언론 now opens on 뉴스 허브) */
   fbo(v){ UI.fbo=UI.fbo===v?null:v; render(); },
   fbf(v){ UI.fbf=UI.fbf===v&&v!=='all'?'all':v; UI.fbo=null; render(); }, /* 12-08 gallery: the chip toggles off */
   nco(v){ UI.nco=UI.nco||{}; UI.nco[v]=!UI.nco[v]; render(); },
