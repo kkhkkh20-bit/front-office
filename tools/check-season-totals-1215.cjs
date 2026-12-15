@@ -50,6 +50,36 @@ function verifyPostseason(history,last,stats){
   return games;
 }
 
+// A completed game can be counted for both teams even when writing the user box fails.
+// Compare multisets to keep same-score doubleheaders. The latest 25 boxes must link back too.
+function verifyUserGames(g){
+  const {user,sea}=g,log=sea.tl[user];
+  if(g.unemp||!log?.length)return;
+  const label=g.year+' club '+user+' schedule',regular=k=>!/차전|결정전|시범|친선|연습|올스타/.test(k||'');
+  const entries=(sea.ulog||[]).filter(x=>regular(x.k));
+  const pending=new Map(),ids=new Map();
+  const key=(d,h,a,hs,as,res)=>[d,h,a,hs,as,res].join('/');
+  for(const x of entries){
+    const k=key(x.d,x.h,x.a,x.hs,x.as,x.res);
+    pending.set(k,(pending.get(k)||0)+1);
+    if(x.gid!=null){
+      assert.ok(!ids.has(x.gid),label+' duplicate game ID '+x.gid);
+      ids.set(x.gid,k);
+    }
+  }
+  for(const [result,us,them,home,op,d] of log){
+    const k=key(d,home?user:op,home?op:user,home?us:them,home?them:us,result>0?'승':result<0?'패':'무');
+    const n=pending.get(k);
+    assert.ok(n,label+' missing '+k);
+    if(n===1)pending.delete(k);else pending.set(k,n-1);
+  }
+  assert.equal(pending.size,0,label+' extra '+pending.keys().next().value);
+  for(const box of g.games||[]){
+    if(!regular(box.kind)||box.gid==null)continue;
+    assert.equal(ids.get(box.gid),key(box.day,box.home,box.away,box.hs,box.as,box.res),label+' box '+box.gid);
+  }
+}
+
 function verify(g,january){
   const y=g.year,season=g.sea;
   assert.equal(season?.y,y);
@@ -60,6 +90,7 @@ function verify(g,january){
   const ids=Object.keys(season.tl).filter(k=>season.tl[k]?.length).map(Number);
   assert.ok(ids.length>=2);
   const clubs=new Set(g.teams.map(t=>t.id));
+  verifyUserGames(g);
   const stats=new Map(ids.map(id=>[id,{bat:{},pit:{}}]));
   const addRows=(rows,isPitcher,archive)=>{
     for(const h of rows||[]){
