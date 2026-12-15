@@ -112,6 +112,12 @@ function edrMilSet(p,label,y){
   return r;
 }
 /* trait text: labels or keys split by , · / ; '없음' or blank = none. Returns {keys, err} */
+/* cafe 12-15: a two-way player's other-side traits live in the same p.sty list (playStyles keeps only the side being viewed: twView/twFlat).
+   Parsed against that side (twFlat) so its own fixed traits and role apply. */
+function edrTwSide(p){ return p&&p.tw&&p.tw.r?twFlat(p):null; }
+function edrTwStyKeys(p){ const q=edrTwSide(p); if(!q)return []; const fx=q.isP?[]:playStyleFixed(q); return playStyles(q).filter(k=>!fx.includes(k)); }
+function edrTwStyText(p){ const L=edrTwStyKeys(p); return L.length?L.map(k=>PLAY_STYLE[k].l).join(', '):'없음'; }
+function edrTwStyParse(p,v){ const q=edrTwSide(p); if(!q)return {keys:[],err:'투타겸업 선수가 아닙니다.'}; return edrStyParse(q,v); }
 function edrStyParse(p,v){ const raw=Array.isArray(v)?v:String(v??'').split(/[,·\/;]/); const keys=[];
   for(let t of raw){ t=String(t).trim(); if(!t||t==='없음')continue; const k=Object.keys(PLAY_STYLE).find(x=>x===t||PLAY_STYLE[x].l===t); if(!k)return {keys,err:`‘${t}’ 특성을 찾을 수 없습니다.`};
     if(!!PS_PIT[k]!==!!p.isP)return {keys,err:`${PLAY_STYLE[k].l}은(는) ${PS_PIT[k]?'투수':'타자'} 특성입니다.`}; if(!keys.includes(k))keys.push(k); }
@@ -194,7 +200,9 @@ function edrPlayer(id,P){ const why=edrWhy(); if(why)return {err:why,n:0,txt:''}
   if(P.fat!=null){ const n=Math.round(+P.fat); if(n!==Math.round(p.fat||0)){ const o=Math.round(p.fat||0); A.push(()=>{ p.fat=n; ch.push(`피로 ${o}→${n}`); }); } }
   if(P.pop!=null){ const n=Math.round(+P.pop), o=Math.round(p.pop||0); if(n!==o)A.push(()=>{ p.pop=n; ch.push(`인기 ${o}→${n}`); }); }
   if(P.px){ const E={...pexpOf(p)}; let d=false; for(const [q,v] of Object.entries(P.px)){ const n=Math.round(+v); if(n!==(E[q]||0)){ d=true; if(n)E[q]=n; else delete E[q]; } } if(d)A.push(()=>{ p.pexp=E; ch.push('포지션 경험 '+Object.entries(E).map(([q,v])=>POSK[q]+' '+v).join(', ')); }); }
-  if(P.sty!=null){ const want=edrStyParse(p,P.sty).keys, cur=(Array.isArray(p.sty)?p.sty:playStyles(p).filter(k=>!playStyleFixed(p).includes(k))); if(want.join()!==cur.join()){ A.push(()=>{ p.sty=want; ch.push(`특성 ${want.map(k=>PLAY_STYLE[k].l).join('·')||'없음'}`); }); } }
+  if(P.twsty!=null){ const r=edrTwStyParse(p,P.twsty); if(r.err)return bad(r.err); const want=r.keys, cur=edrTwStyKeys(p); if(want.join()!==cur.join()){ const side=!p.isP; A.push(()=>{ const keep=(Array.isArray(p.sty)?p.sty:playStyles(p)).filter(k=>PLAY_STYLE[k]&&!!PS_PIT[k]!==side); p.sty=[...keep,...want]; ch.push(`${p.isP?'타자':'투수'} 특성 ${want.map(k=>PLAY_STYLE[k].l).join('·')||'없음'}`); }); } }
+  if(P.sty!=null){ const tw=!!(p.tw&&p.tw.r), mine=k=>!tw||!!PS_PIT[k]===!!p.isP; /* two-way: the other side's traits in p.sty stay (cafe 12-15) */
+    const want=edrStyParse(p,P.sty).keys, cur=(Array.isArray(p.sty)?p.sty:playStyles(p).filter(k=>!playStyleFixed(p).includes(k))).filter(mine); if(want.join()!==cur.join()){ A.push(()=>{ p.sty=[...want,...(Array.isArray(p.sty)?p.sty.filter(k=>!mine(k)):[])]; ch.push(`특성 ${want.map(k=>PLAY_STYLE[k].l).join('·')||'없음'}`); }); } }
   if(P.mil!=null||P.milY!=null){ const lab=P.mil??edrMilLabel(p), y=P.milY??''; const c=rsMilCells(p); if(lab!==c.mil||(lab.endsWith('복무 중')&&String(y)!==String(c.milY))){ A.push(()=>{ const r=edrMilSet(p,lab,y); if(r.ch)ch.push(`병역 ${c.mil||'없음'}→${lab}${lab.endsWith('복무 중')?`(${y}년 전역)`:''}`); }); } }
   if(P.clrStats){ const L=(p.hist||[]).filter(h=>h.y===G.year&&h.src!=='import'); if(L.length)A.push(()=>{ p.hist=p.hist.filter(h=>!(h.y===G.year&&h.src!=='import')); ch.push(`${G.year} 시즌 기록 ${L.length}줄 지움`); }); }
   /* phase 2 (owner 12-08): contracts. Salary for domestic and foreign players; the editor may break the salary cap / foreign caps (rules), the result carries a warning (edrCapWarn) */
@@ -357,15 +365,25 @@ function edrPreset(id,k){ const why=edrWhy(); if(why)return {err:why}; const p=G
   for(const x of Object.keys(P))if(P[x]===undefined)delete P[x]; if(!Object.keys(P).length)return {err:'바꿀 값이 없습니다.'};
   const label=`${p.name} ${EDR_PRESETS[k]}`; const r=edrWithUndo(label,[id],[],()=>edrPlayer(id,P),{keys:['patchEdits']}); if(r.err||!r.n){ return {err:r.err||'바꿀 값이 없습니다.'}; } return {ok:true,txt:r.txt,label}; }
 /* Club presets: 전력 평준화 (every club's ratings move half way toward the league average club) and 약팀 보강 (one club +3 on every rating). */
-const EDR_CPRESETS={even:'전력 평준화',boost:'약팀 보강'};
-function edrClubPreset(k,tid){ const why=edrWhy(); if(why)return {err:why}; const L=t=>Object.values(G.players).filter(p=>p.team===t&&!p.prospect);
+const EDR_CPRESETS={even:'전력 평준화',boost:'약팀 보강',cut:'전력 감소'}; /* cut (cafe 12-15): one club -3 on every rating, the reverse of boost */
+/* cafe 12-15 '나이별 차등' (bulk raise/lower without piling everyone on one value). Step weight per player: age stage (raising: growth years most,
+   prime half, veterans least; lowering: the reverse) x room to potential x a fixed per-player spread (rngHash, never an RNG draw), then scaled so
+   the group's mean weight is 1 (the typed step stays the average step). edrAgeStep eases a step toward the edge of the scale (never reaching it), so
+   players near the ceiling or floor keep their order instead of meeting there. Pure; same players and step = same result. */
+const EDR_AGE_UP=[[23,1.6],[26,1.25],[30,.8],[33,.55],[99,.35]], EDR_AGE_DN=[[23,.4],[26,.6],[30,.9],[33,1.25],[99,1.6]];
+function edrAgeW(p,d,salt){ const up=!(d<0), st=(up?EDR_AGE_UP:EDR_AGE_DN).find(([a])=>(p.age||27)<=a)[1], o=ovr(p), room=Math.max(0,Math.min(15,(p.pot??o)-o));
+  const head=up?.85+room/50:1.1-room/75, spread=.85+(rngHash('edAge',p.id,salt||'')%1000)/1000*.3; return st*head*spread; }
+function edrAgeWs(list,d,salt){ const W=new Map(list.map(p=>[p.id,edrAgeW(p,d,salt)])), m=W.size?[...W.values()].reduce((a,b)=>a+b,0)/W.size:1; for(const [id,w] of W)W.set(id,m>0?w/m:1); return W; }
+function edrAgeStep(n,x,lo,hi){ const room=x>0?hi-n:n-lo; if(!(room>0)||!x)return 0; const a=Math.abs(x); return Math.sign(x)*a*room/(room+a); } /* approaches the edge, never reaches it; a higher start stays higher for the same step */
+function edrClubPreset(k,tid,o){ const why=edrWhy(); if(why)return {err:why}; const age=!!(o&&o.age); const L=t=>Object.values(G.players).filter(p=>p.team===t&&!p.prospect);
   const str=t=>{ const a=L(t).map(p=>ovr(p)).sort((x,y)=>y-x).slice(0,26); return a.length?sum(a)/a.length:0; };
   let moves=[]; if(k==='even'){ const S=G.teams.map(t=>[t.id,str(t.id)]), avg=sum(S.map(x=>x[1]))/S.length; moves=S.map(([t,v])=>[t,Math.round((avg-v)/2*10)/10]).filter(x=>Math.abs(x[1])>=.1); }
-  else if(k==='boost'){ if(!G.teams[tid])return {err:'구단을 골라 주세요.'}; moves=[[tid,3]]; } else return {err:'알 수 없는 설정입니다.'};
+  else if(k==='boost'||k==='cut'){ if(!G.teams[tid])return {err:'구단을 골라 주세요.'}; moves=[[tid,k==='cut'?-3:3]]; } else return {err:'알 수 없는 설정입니다.'};
   if(!moves.length)return {err:'이미 전력이 고릅니다.'};
-  const ids=moves.flatMap(([t])=>L(t).map(p=>p.id)); return edrWithUndo(k==='even'?EDR_CPRESETS.even:`${tnick(tid)} ${EDR_CPRESETS.boost}`,ids,[],()=>{
-  edrRun('cp'+k,()=>{ for(const [t,d] of moves)for(const p of L(t)){ for(const x in p.r)p.r[x]=clamp(Math.round((p.r[x]+d)*10)/10,20,80); if(p.pot!=null)p.pot=clamp(Math.round((p.pot+d)*10)/10,20,80); } });
-  const txt=k==='even'?`전력 평준화: ${moves.map(([t,d])=>`${tnick(t)} ${d>0?'+':''}${d}`).join(', ')}`:`${tfull(tid)} 약팀 보강: 모든 능력 +3`; edrCommit('rating',txt,true); return {ok:true,txt,n:ids.length}; }); }
+  const ids=moves.flatMap(([t])=>L(t).map(p=>p.id)); return edrWithUndo(k==='even'?EDR_CPRESETS.even:`${tnick(tid)} ${EDR_CPRESETS[k]}`,ids,[],()=>{
+  edrRun('cp'+k,()=>{ for(const [t,d] of moves){ const W=age?edrAgeWs(L(t),d,'cp'+t):null; for(const p of L(t)){ const w=W?W.get(p.id)??1:1;
+    for(const x in p.r)p.r[x]=clamp(Math.round((p.r[x]+(W?edrAgeStep(p.r[x],d*w,20,80):d))*10)/10,20,80); if(p.pot!=null)p.pot=clamp(Math.round((p.pot+d*w)*10)/10,20,80); } } });
+  let txt=k==='even'?`전력 평준화:${moves.map(([t,d])=>`${tnick(t)} ${d>0?'+':''}${d}`).join(', ')}`:`${tfull(tid)} ${EDR_CPRESETS[k]}: 모든 능력 ${age?'평균 ':''}${k==='cut'?'−3':'+3'}`; if(age)txt+=' (나이별 차등)'; edrCommit('rating',txt,true); return {ok:true,txt,n:ids.length}; }); }
 function edrTeam(tid,P){ const why=edrWhy(); if(why)return {err:why,n:0,txt:''}; const t=G.teams&&G.teams[tid]; if(!t)return {err:'구단을 찾을 수 없습니다.',n:0,txt:''}; P=P||{}; const bad=m=>({err:m,n:0,txt:''});
   const ch=[], cos=[];
   const nm={}; for(const k of ['nick','disp','abbr'])if(P[k]!=null&&String(P[k]).trim()!==String((k==='nick'?t.nick:t[k])||''))nm[k]=String(P[k]);
