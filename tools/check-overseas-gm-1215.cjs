@@ -1,10 +1,14 @@
 'use strict';
-// Build index.html before running. Optional SHOT_DIR records the UI audit.
+// Build index.html or pass a packaged build via SITE_DIR.
+// Optional SHOT_DIR records the UI audit.
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const {startHtmlServer}=require('./lib/ui-server.cjs');
+const {startSiteServer}=require('./lib/site-server.cjs');
+const {openSiteGame}=require('./lib/open-site-game.cjs');
 const path=require('node:path');
 (async()=>{
-  const server=await startHtmlServer(path.resolve(__dirname,'../index.html'));
+  const split=process.env.SITE_DIR;
+  const server=split?await startSiteServer(path.resolve(split)):await startHtmlServer(path.resolve(__dirname,'../index.html'));
   const b=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||'/usr/bin/chromium'});
   const errors=[],p=await b.newPage({viewport:{width:1366,height:768},hasTouch:true});
   p.setDefaultTimeout(18000);
@@ -29,12 +33,25 @@ const path=require('node:path');
     p.on('pageerror',e=>{errors.push(e.message);console.error(e.message);});
     p.on('console',m=>{if(m.type()==='error'&&!m.text().includes('Failed to load resource'))console.log('browser',m.text().slice(0,350));});
     await p.route('https://**/*',r=>r.abort());
-    await p.goto(server.url,{timeout:120000});
-    await p.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length>0,null,{timeout:120000});
+    if(split)await openSiteGame(p,server.url);
+    else{
+      await p.goto(server.url,{timeout:120000});
+      await p.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length>0,null,{timeout:120000});
+    }
     await click('tsGo','mode');await click('smode','take');
-    for(const [lg,n] of [['MLB',30],['AAA',30],['NPB',12],['CPBL',6]]){
-      await click('ovgmPickLeague',lg);
-      assert.equal(await p.locator('[data-a=ovgmPickClub]').count(),n);
+    assert.deepEqual(await p.locator('[data-a=ovgmPickLeague]').evaluateAll(arr=>arr.map(el=>el.dataset.v)),['','MLB','AAA','NPB','CPBL']);
+    for(const [width,height] of [[390,844],[320,680],[1366,768]]){
+      await p.setViewportSize({width,height});await p.waitForTimeout(300);
+      for(const [lg,n,date] of [['MLB',30,'7월 12일'],['AAA',30,'7월 12일'],['NPB',12,'10월 넷째 목요일'],['CPBL',6,'6월 30일']]){
+        await click('ovgmPickLeague',lg);
+        assert.equal(await p.locator('[data-a=ovgmPickClub]').count(),n);
+        const text=await p.locator('#app').innerText();
+        assert(text.includes('신인 드래프트 · '+date+' · '+(n===30?20:6)+'라운드'),lg+' draft date');
+        assert(text.includes('해외 리그의 경기 일정'));
+        if(lg==='AAA')assert(text.includes('상위 구단과 지명권을 공유'));
+        assert(await p.evaluate(()=>document.scrollingElement.scrollWidth<=innerWidth+1),lg+' picker '+width);
+        if(width!==1366)await shot('pick-'+lg+'-'+width);
+      }
     }
     await shot('pick');
     await click('ovgmPickClub','CPBL:2');await p.fill('#gp-name','테스트단장');
@@ -58,6 +75,14 @@ const path=require('node:path');
     });
     assert.deepEqual(restored,[start+1,'overseas',true,'youth',true]);
     await check('restored');
+    const name=await p.evaluate(()=>{A.toTitle();return ovlNm('CPBL',2);});
+    await p.locator('[data-a=tsCont]').first().waitFor({state:'visible'});
+    assert(await p.evaluate(()=>slotIsLive(curSlot(),meta())));
+    assert((await p.locator('[data-a=tsCont]').first().innerText()).includes(name));
+    await shot('resume');
+    await click('tsCont');
+    await check('continued');
+    assert(await p.evaluate(()=>ovgmOwn('CPBL',2)));
     for(const [width,height] of [[1366,768],[390,844],[320,680]]){
       await p.setViewportSize({width,height});await p.waitForTimeout(330);
       await p.evaluate(()=>{closeSheets();A.tab('home');});
@@ -298,13 +323,38 @@ async function checkManagement(p,click,check){
     assert.equal(await p.evaluate(()=>UI.ovgmTab),tab);
   }
   await check('hire-market');
+  const photos=await p.evaluate(()=>{
+    const saved=JSON.stringify(G);
+    const slot=(lg,c,r,x)=>{
+      const face=portraitForeignStaff(lg,c,r,x,(G.fob||[]).find(f=>f.i===x.fo));
+      if(benchClubAsian(lg)?!FACE7.coach.ids[face.slot]:!WORLD_COACH_PHOTOS.ids[face.worldSlot])throw Error([lg,c,r,x.id].join('/'));
+      return face.slot??face.worldSlot;
+    };
+    let checked=0;
+    for(const lg of OVGM_LEAGUES)for(let c=0;c<OVL_C[lg].length;c++){
+      for(const r of OVGM_ROLE_KEYS){
+        slot(lg,c,r,ovgmCoach(lg,c,r));
+        const faces=ovgmCoachMarket(lg,c,r).map(p=>slot(lg,c,r,p));
+        if(new Set(faces).size!==faces.length)throw Error('duplicate market portrait '+[lg,c,r]);
+        checked++;
+      }
+    }
+    return [checked,saved===JSON.stringify(G)];
+  });
+  assert.deepEqual(photos,[780,true]);
+  const managerPhoto=id=>p.evaluate(id=>{
+    const person=id?ovgmCoachMarket('MLB',0,'mgr').find(p=>p.id===id):ovgmCoach('MLB',0,'mgr');
+    return portraitForeignStaff('MLB',0,'mgr',person).worldSlot;
+  },id);
   const mgr=()=>p.evaluate(()=>ovgmCoach('MLB',0,'mgr').id);
   const from=await mgr();
   await choose('select[data-list-action=ovgmYears]','3');
   const sign=await firstValue('.ovgm-candidates [data-a=ovgmCoachContract][data-v*=":job-"]');
+  const face=await managerPhoto(sign.split(':')[3]);
   await click('ovgmCoachContract',sign);await click('cfmNo');assert.equal(await mgr(),from);
   await confirmed('ovgmCoachContract',sign);assert.equal(await mgr(),sign.split(':')[3]);
   assert(await p.evaluate(()=>ovgmCoach('MLB',0,'mgr').end===G.year+2));
+  assert.equal(await managerPhoto(),face);
   await click('ovgmRole','bp');await check('bullpen-coach');
   const release=await firstValue('[data-a=ovgmCoachContract][data-v*=":release:"]');
   await confirmed('ovgmCoachContract',release);
@@ -418,7 +468,9 @@ async function checkManagement(p,click,check){
         G=unpack(sbGet(curSlot()));worldReset();migrateDraft();A.tab('home');
         return token===ovgmDraftToken(ovgmDraftDue())&&!!ovgmSlot('MLB',0).crew.mgr;
       });
-      assert(loaded);await click('ovgmTab','draft');
+      assert(loaded);
+      assert.equal(await managerPhoto(),face);
+      await click('ovgmTab','draft');
     }
     const manual=await firstValue('[data-a=ovgmPickAmateur]:not([data-v*=":-"])');
     assert(manual);await confirmed('ovgmPickAmateur',manual);

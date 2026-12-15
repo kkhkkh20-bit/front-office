@@ -13,12 +13,18 @@ function ovgmPickNav(){
 }
 function ovgmPickClubs(lg){
   ensureWorld();
+  const draft=ovgmDraftLeague(lg),rounds=OVGM_DRAFT_ROUNDS[draft];
+  const date=draft==='NPB'?'10월 넷째 목요일':dmd(ovgmDraftDate(draft,UI.world?.year??dobj(0).y));
+  const rule=lg==='AAA'?'상위 구단과 지명권을 공유합니다. 추천한 신인은 우리 구단에서 육성합니다.':
+    lg==='MLB'?'1라운드 상위 6순위는 추첨으로 정합니다. 신인은 산하 구단에서 시작합니다.':
+    lg==='NPB'?'1라운드에 같은 선수를 지명한 구단끼리 추첨합니다.':'지난 시즌 승률이 낮은 구단부터 지명합니다.';
   const item=c=>`<button type="button" class="ov-club-entry" data-a="ovgmPickClub" data-v="${lg}:${c}">
     <b>${ovBadge(lg,c,28)} ${esc(ovgmNameAtStart(lg,c))}</b>
     <span>${esc(OVL_D[lg][OVL_C[lg][c][2]])}${lg==='AAA'?' · '+esc(OVL_C.MLB[c][1])+' 산하':''}</span>
     <small>단장으로 취임 ›</small></button>`;
   return `<header class="ui-bar"><h2>${esc(lgName(lg))} · ${OVL_C[lg].length}개 구단</h2></header>
     <p class="small">${esc(OVL_HELP[lg])}</p>
+    <p class="small keep"><b>신인 드래프트 · ${date} · ${rounds}라운드</b><br>${rule}</p>
     <p class="small muted">3년 계약으로 취임합니다. 국내 구단과 나머지 해외 구단은 각 구단의 AI 단장이 운영합니다.</p>
     <div class="ov-club-browser">${OVL_C[lg].map((_,c)=>item(c)).join('')}</div>`;
 }

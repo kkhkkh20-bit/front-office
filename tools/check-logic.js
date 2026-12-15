@@ -36585,6 +36585,34 @@ T('[해외 운영 12-15] 일일 정리 후 국내 선수의 해외 계약도 즉
   r40Arrival(record);
   ok(after===JSON.stringify(G)&&main===__rngCalls(),'반복 반영·주 난수 없음');
 });
+
+T('[해외 운영 12-15] 78개 구단 모두 직접 취임·인사·타순·전술·지명 권리와 추천 교환안, 후임 단장 인계',()=>{
+  ovgmFixture();ovgDaily();
+  const rng=__rngState(),calls=__rngCalls(),contracts=[];
+  for(const lg of OVGM_LEAGUES){
+    const draft=ovgmDraftView(lg);
+    for(let c=0;c<OVL_C[lg].length;c++){
+      const id=lg+' '+c;
+      ok(ovgmTake(lg,c)===''&&ovgmOwn(lg,c)&&userRole()==='overseas',id+' 취임');
+      const role=OVGM_ROLE_KEYS[c%OVGM_ROLE_KEYS.length];
+      const candidate=ovgmCoachMarket(lg,c,role).find(p=>ovgmCoachQuote(lg,c,role,p.id,1)?.ok);
+      ok(candidate&&ovgmCoachSign(lg,c,role,candidate.id,1)==='',id+' '+role+' 선임');
+      contracts.push([lg,c,role,candidate.id]);
+      const t=ovgmExpectedField(lg,c),b=t.bat.find(p=>p.k!==-2);
+      ok(t.bat.length===9&&b&&ovgmSetDepth(lg,c,'bat',0,b.id)==='',id+' 타순');
+      ok(ovgmSetTac(lg,c,'preset','small')===''&&ovgmTac(lg,c).bunt==='often',id+' 전술');
+      ok(ovgmDraftTeam(draft)===c&&draft.order.includes(c)&&draft.first.includes(c),id+' 지명권');
+      const pair=ovgmTradeOptions(lg,c)[0];
+      ok(pair&&!ovgmTradeQuote(lg,c,pair.b.c,[pair.a.i],[pair.b.i]).why,id+' 추천 트레이드');
+      if(contracts.length%13===0){G=JSON.parse(JSON.stringify(G));worldReset();ovgmInit();}
+    }
+  }
+  ok(contracts.length===78&&ovgmLeave()===''&&G.ovgm.history.length===20,'단장 경력 보관 범위');
+  const all=Object.values(G.ovgm.clubs).flat();
+  ok(all.length===78&&all.every(o=>!o.user)&&new Set(all.map(o=>o.id)).size===78,'모든 후임 단장');
+  for(const [lg,c,r,pid] of contracts)ok(ovgmCoach(lg,c,r).id===pid,lg+' '+c+' 계약 인계');
+  ok(__rngState()===rng&&__rngCalls()===calls,'해외 인사와 타순에 주 난수 사용');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;

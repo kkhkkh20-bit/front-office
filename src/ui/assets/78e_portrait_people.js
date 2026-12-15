@@ -346,12 +346,32 @@ function portraitCoachSrc(o){
   if(shape)a.shape=shape;
   return faceCut(a,false,age);
 }
+// Only the original three native posts have reserved slots in the save.
+// Give the other staff and market candidates reproducible catalogue photos
+// from their identity, including across a hire, renewal or GM change.
+function portraitOfficePhoto(lg,r,pid,age){
+  const asian=benchClubAsian(lg),mgr=r==='mgr';
+  const list=asian?FACE7.coach.ids:WORLD_COACH_PHOTOS.ids.filter(p=>p.manager===mgr);
+  const job=/^job-(\d+)-(\d+)$/.exec(pid);
+  if(job){
+    // Consecutive candidates from the same shortlist get distinct slots.
+    // A club can see the list from either end when the market wraps.
+    const count=OVL_C[lg].length+8,start=rngHash('coach-market-photo',job[1])%list.length;
+    return list[(start+Math.floor(+job[2]*list.length/count))%list.length].c;
+  }
+  const roles=OVGM_ROLE_KEYS.filter(k=>!['mgr','pc','bc'].includes(k));
+  const i=roles.indexOf(r);
+  const pool=i<0?list:list.filter((_,n)=>n%roles.length===i);
+  const near=pool.filter(p=>Math.abs(p.a-age)<=7),choices=near.length?near:pool;
+  return choices[rngHash('coach-office-photo',pid)%choices.length].c;
+}
 function portraitForeignStaff(lg,c,r,x,f){
   lg=ovlKey(lg);
   const u=lg+':'+c,pid=f?'fob:'+f.i:/^(job|acting)-/.test(x.id)?x.id:nativeBenchId(lg,c,r,x.sy);
   const o={persona:r==='mgr'?'mgr':'coach',pid,name:x.n,age:x.a,u,international:true,fid:f?.p};
-  const age=x.a-Math.max(0,G.year-x.sy);
-  const slot=G.f29?.bench?.slots[pid]??originalBenchPhoto(lg,c,r,pid,age);
+  const age=Number.isFinite(x.by)?(x.sy??G.year)-x.by:x.a-Math.max(0,G.year-x.sy);
+  const extra=ovgmLeague(lg)&&(!['mgr','pc','bc'].includes(r)||/^(job|acting)-/.test(pid));
+  const slot=G.f29?.bench?.slots[pid]??(extra?portraitOfficePhoto(lg,r,pid,age):originalBenchPhoto(lg,c,r,pid,age));
   if(benchClubAsian(lg))o.slot=slot;
   else o.worldSlot=slot;
   return o;
