@@ -45,6 +45,9 @@ async function check(browser,url,width){
     UI.title=false; CUR_SLOT=1; SLOT_REV=0; SLOT_NEW=true;
     localStorage.setItem(RP_CFG,'off');
     A.go('cal');
+    // The secretary's first inbox photo can otherwise load between runs.
+    // Start all three runs with the same occupied seat, before serialization.
+    face7Idx(personaOf('비서'));
     window._base=JSON.stringify(G);
     const receive=advWorkerReceive, next=advNextTask, NativeWorker=window.Worker;
     const start=advRunStart;
@@ -54,7 +57,9 @@ async function check(browser,url,width){
       svCancel(); closeSheets(); UI.wkres=null; UI._pendAck=null; UI._advT=0;
       G=JSON.parse(_base); worldReset(); UI.title=false;
       localStorage.removeItem(ACH_KEY); _achMem=null; _achChamp0={};
-      FO_RNG=FrontOfficeCore.createSeededRandom(521214);
+      // Old → new. Seed 521214 on c6ae9899e has a mandatory request on
+      // day two. Keep it as a stop case and use 521218 for the complete week.
+      FO_RNG=FrontOfficeCore.createSeededRandom(action==='request'?521214:521218);
       A.go('cal'); svCancel(); svMark(); advSpeedSet(String(speed));
       window._check={from:G.day,active:false,partial:false,views:0,error:null};
       window._result=null;
@@ -130,6 +135,13 @@ async function check(browser,url,width){
     clean(r);
     assert.deepEqual([r.day,r.summary,r.next,r.hash],[b.day,b.summary,b.next,b.hash]);
   };
+  const request=await play(0,'request');
+  clean(request);
+  assert.equal(request.summary.days,2);
+  assert.ok(await page.evaluate(()=>G.evs.some(e=>e.k==='reinf'&&!e.done)));
+  same(await play(1,'request'),request);
+  same(await play(2,'request'),request);
+  await page.evaluate(()=>{ window._compare={}; });
   const regular=await play(0);
   clean(regular);
   assert.equal(regular.summary.days,7,JSON.stringify(regular));
@@ -339,6 +351,59 @@ async function check(browser,url,width){
       return FO_RNG===original;
     });
     assert.ok(stable,'a warmed sort changed the team order or next draw');
+  }
+  if(!mobile){
+    const hired=await page.evaluate(()=>{
+      _reset(0);
+      G.gmP={name:'김해외',age:40,y0:G.year,bg:'corp'};
+      withRng(121517,()=>{ovlInit();wpsMigrate();ovsWorldStart();});
+      ovgDaily();
+      const err=ovgmTake('MLB',0);
+      if(err)throw Error(err);
+      const ids=['mgr','bp'].map(r=>{
+        const hire=ovgmCoachMarket('MLB',0,r).find(p=>ovgmCoachQuote('MLB',0,r,p.id,3)?.ok);
+        if(!hire||ovgmCoachSign('MLB',0,r,hire.id,3))throw Error('staff appointment failed');
+        return hire.id;
+      });
+      if(ovgmSetTac('MLB',0,'preset','small'))throw Error('tactics');
+      G.stops=[];window._base=JSON.stringify(G);window._compare={};
+      return ids;
+    });
+    const week=await play(0);
+    clean(week);
+    assert.equal(week.summary.days,7);
+    for(const speed of [1,2]){
+      const result=await play(speed);
+      assert.ok(speed===2?result.active:result.partial);
+      same(result,week);
+      const staff=await page.evaluate(()=>['mgr','bp'].map(r=>ovgmCoach('MLB',0,r).id));
+      assert.deepEqual(staff,hired);
+    }
+    // Exercise the real worker's annual photo code on an independent copy.
+    // A winter turnover must preserve coaches still in office and allocate
+    // a portrait to a newcomer using the very same club and affiliate data.
+    const samePhotos=await page.evaluate(async()=>{
+      const el=document.getElementById('engine');
+      const engine=el.src?'importScripts('+JSON.stringify(el.src)+');':el.textContent;
+      const src=advWorkerSource(engine)+'\nself.onmessage=({data:g})=>{G=g;worldPhotoReserve(G);schoolBenchPhotos(G);postMessage({photos:JSON.stringify(G.f29)});};';
+      if(advWorkerPhotos().includes('data:image/'))throw Error('worker contains embedded image assets');
+      const url=URL.createObjectURL(new Blob([src],{type:'text/javascript'}));
+      const w=new Worker(url);let timer;
+      try{
+        const g=structuredClone(G),next=g.ovr.L.find(e=>e.lg==='AAA'&&!e.out&&!e.ret&&g.f17?.[e.i]==null);
+        g.year++;delete g.f29.schoolBench;delete g.f29.book[next.i];
+        const actual=new Promise((resolve,reject)=>{
+          timer=setTimeout(()=>reject(Error('annual portrait check timed out')),30000);
+          w.onmessage=({data})=>{if(data.photos)resolve(data.photos);};
+          w.onerror=e=>reject(Error(e.message));
+        });
+        w.postMessage(g);
+        worldPhotoReserve(g);schoolBenchPhotos(g);
+        return g.f29.bench.year===g.year&&g.f29.book[next.i]!=null&&await actual===JSON.stringify(g.f29);
+      }finally{clearTimeout(timer);w.terminate();URL.revokeObjectURL(url);}
+    });
+    assert.ok(samePhotos,'new-year overseas portraits disagree between calendar speeds');
+    console.log('PASS overseas 7 days, contracts, tactics, complete game, RNG and annual photos at all speeds');
   }
   assert.deepEqual(errors,[]);
   console.log('PASS calendar '+width+'x'+height+', speeds, summary, full state, next draw, first week, day boundaries and controls');
