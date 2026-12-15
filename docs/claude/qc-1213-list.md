@@ -139,6 +139,7 @@
 - [선수와 다시 식사할 수 있는 날에도 지난 대기 안내가 남는 오류](https://github.com/kkhkkh20-bit/front-office/commit/d215c8e6f087fe4977d8668a2ecd37ff420d34f5)
 - [투수의 좌우 피안타·피타율로 계산한 타수가 시즌 상대 타자 수를 넘는 로스터 저장 오류](https://github.com/kkhkkh20-bit/front-office/commit/6f082c747b78d479c1b634767106733a7d45745f)
 - [기존 탈삼진과 새 사구보다 상대 타자 수가 적어도 기록 보충 미리보기를 통과하는 오류](https://github.com/kkhkkh20-bit/front-office/commit/bf7718041524d5c6f744ffea5b1acbc12485b1c0)
+- [시즌 타수가 빈칸이면 좌우·언더 상대 타수와 볼넷·사구·희생플라이 합계가 타석을 넘는 오류](https://github.com/kkhkkh20-bit/front-office/commit/2b99173f2183927decf9088c59d7ef27ffd84750)
 
 ## 검사 도구·회귀 검사
 
@@ -232,3 +233,6 @@
 - [좌우 피타율 반올림·정수 타수와 로스터 입력 거절 시 선수 이력 보존 검사](https://github.com/kkhkkh20-bit/front-office/commit/6f082c747b78d479c1b634767106733a7d45745f)
 - [로스터 미리보기에서 기존 기록과 보충 기록을 함께 검증하는 검사](https://github.com/kkhkkh20-bit/front-office/commit/bf7718041524d5c6f744ffea5b1acbc12485b1c0)
 - [현 구단 1군 시즌 값을 지운 직후 자동 안내가 표시되는지 검사](https://github.com/kkhkkh20-bit/front-office/commit/feb8dccbfec5f9c87b333af97b484dc2e9044599)
+- [이적 전후 타자 기록 합산과 타석 한도·미리보기 검사](https://github.com/kkhkkh20-bit/front-office/commit/2b99173f2183927decf9088c59d7ef27ffd84750)
+- [연속 FA 영입 알림 순서와 자동 닫힘 후 타구 분포 검사](https://github.com/kkhkkh20-bit/front-office/commit/ccbb1d5d3a476e332c4dd207f21412b66a896daa)
+- [저장 파일의 시즌·통산 기록을 새 로스터로 옮긴 뒤 모든 항목 대조](https://github.com/kkhkkh20-bit/front-office/commit/9963eeb18f64fcef3db3b1dff7c190774da369ed)

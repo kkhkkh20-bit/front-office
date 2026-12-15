@@ -32618,6 +32618,42 @@ T('[QC 12-15 상대 타수] 보충한 투수 기록을 미리 볼 때 남겨 둔
   }
   ok(original===JSON.stringify(b),'미리보기 원본 보존');
 });
+T('[QC 12-15 타자 타석] 시즌 타수가 비어도 좌우·언더 타수와 볼넷·사구·희생플라이가 시즌 타석을 넘을 수 없다',()=>{
+  fresh();
+  const b=Object.values(G.players).find(p=>p.team===G.user&&!p.isP&&!p.prospect), year=(G.startY??NEW_GAME_YEAR)-1;
+  const col=EXL_STAT_INPUT, write=(...rows)=>exlApplyStats(G,[exlHead(col),...rows.map(r=>exlRow(col,r))]);
+  const bat={id:b.id,kind:year,role:'타자',g:32,pa:102,h:24,hr:3,bb:9,so:26,vLab:24,vLh:9,vLhr:2,vRab:64,vRh:15,vRhr:1,vUab:4,vUh:0};
+  const partial={vRab:'',vRh:'',vRhr:''}, before=JSON.stringify([b.spl,b.splP]), rng=__rngCalls();
+  for(const v of [{hbp:1},{sf:1},{...partial,vLab:74},{vLbb:9,hbp:1,vUhbp:1},{bb:0,hbp:0,sf:0},{bb:'',vLbb:8,vRhbp:2}]){
+    const r=write({...bat,...v});
+    ok(!r.err&&!r.errors.length,'부분 입력·같은 사건 한 번만 집계 '+JSON.stringify(r.errors));
+  }
+  const one={...bat,club:tfull(0),pa:30,g:11,h:8,hr:2,bb:3,so:6};
+  const two={id:b.id,kind:year,role:'타자',club:tfull(1),g:21,pa:72,ab:63,h:16,hr:1,bb:6,so:20,hbp:1};
+  const moved=write(one,two);
+  ok(!moved.err&&!moved.errors.length,'두 구단 시즌 합산 '+JSON.stringify(moved.errors));
+  const prev=JSON.stringify(b.hist);
+  for(const v of [{bb:11},{sf:2},{hbp:2},{so:70},{...partial,vLab:76},{bb:'',vLbb:8,vRhbp:3}]){
+    const r=write({...bat,...v});
+    ok(r.errors.some(x=>x.includes('타석')),'불가능한 타석 거절 '+JSON.stringify(v));
+  }
+  ok(write(one,{...two,sf:1}).errors.some(x=>x.includes('타석')),'이적 후 구단의 희생플라이도 합산');
+  ok(prev===JSON.stringify(b.hist)&&before===JSON.stringify([b.spl,b.splP])&&rng===__rngCalls(),'이력·누계·난수 보존');
+});
+T('[QC 12-15 타자 타석] 타자 기록 보충 미리보기도 타수 공란과 90타석 경계를 동일하게 처리한다',()=>{
+  const book=__rosterAiBook(), original=JSON.stringify(book);
+  const opt={y:2027,task:'records',missing:'splits',include:true,targets:[['예노을','해안 별','2003-04-12']]};
+  for(const bb of [9,10,11]){
+    const rows=rsAiWorksheet(opt).기록, head=rows[0];
+    for(const [k,v] of Object.entries({경기:30,타석:90,안타:22,볼넷:bb,'좌 상대 타수':20,'좌 상대 안타':8,'우 상대 타수':60,'우 상대 안타':14})){
+      ok(head.includes(k),'기록 양식 '+k);rows[1][head.indexOf(k)]=v;
+    }
+    const r=rsAiPlan(book,rows,opt);
+    if(bb===11)ok(!r.sheets&&r.errors.some(x=>x.includes('타석')),'91타석 필요');
+    else ok(r.sheets&&!r.errors.length,'90타석 이내 '+JSON.stringify(r.errors));
+  }
+  ok(JSON.stringify(book)===original,'원본 보존');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;

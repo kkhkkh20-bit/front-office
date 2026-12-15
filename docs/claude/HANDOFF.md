@@ -1191,3 +1191,8 @@ See also [staff opinions and manager conversations](#staff-talk-1214).
 
 - `6f082c747`, `bf7718041` validate implicit AB and season counts before updating roster history. Keep unknown optional values blank, and check split totals over all clubs for the same season and tier. Reproduce with `ONLY='QC 12-15 상대 타수' RULE_CACHE=0 JOBS=1 node tools/check-logic.js`. `feb8dccbf` tests clearing service years on a copy with the upstream automatic hint.
 - Integrated `93a3f4e98`, checked engine identity, 318 units, 64 distinct rules, browser paths, 16 seasons and the next January save. [Evidence and commands](qc-1213.md#roster-season-totals-and-partial-edits--dec-15-utc) · [Titles](qc-1213-list.md) · [Rule audits](qc-1213-rules.md).
+
+## 2026-12-15 · codex-qc-1213 · Partial batting records
+
+- `2b99173f2` prevents impossible PA totals when a creator omits season AB. Preserve unknowns and aggregate by season and tier across clubs. Run `QC 12-15 타자 타석` and `QC 12-15 상대 타수`. `9963eeb18` checks every exported history cell against a re-import into a blank copy. Passed 139,083 rows from 25 generated saves. `ccbb1d5d3` checks queued signings before chart inspection.
+- [Reproduction, coverage and commands](qc-1213.md#batting-totals-and-season-checkpoints--dec-15-utc) · [Titles](qc-1213-list.md) · [Rule audits](qc-1213-rules.md).
