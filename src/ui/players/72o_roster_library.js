@@ -115,10 +115,10 @@ Object.assign(A,{
     }catch(e){ if(s.preview===p){ s.shareMsg=e.message||'공유 파일을 만들지 못했습니다.'; s.shareBad=true; } }
     finally{ if(UI.rs===s&&s.preview===p){ s.writing=false; render(); } }
   },
-  rsPublish(){
+  rsPublish(description){
     const s=rsSt();
     if(!s.preview||s.preview.errors.length)return;
-    s.tab='hub'; hubPubOpen(); window.scrollTo(0,0);
+    s.tab='hub'; hubPubOpen(description); window.scrollTo(0,0);
   }
 });
 if(typeof document!=='undefined'){
@@ -179,6 +179,7 @@ function rsMakeView(s){
   const tools=[['','기본 명단으로 시작','게임의 선수와 구단을 직접 고칩니다.'],['table','선수 표 붙여넣기','복사한 표나 엑셀·CSV로 만듭니다.'],['ai','AI로 만들기','원하는 구단의 자료를 요청하고 결과를 확인합니다.'],['pictures','사진으로 시작하기','선수·코치 사진과 구단 로고를 연결합니다.']];
   return `<section class="card rs-card rs-workshop ui-scroll" aria-label="로스터 제작">
     <label class="rs-year"><b>시작 시즌</b>${rsYearPicker('data-rs-year',y,'새 명단 기준 시즌')}</label>
+    <div class="row"><button class="btn primary" data-a="rseGuided">제작 도우미로 시작</button><span class="small muted">구단 선택부터 사진·기록 확인, 공유까지</span></div>
     <div class="rs-methods">${tools.map(([v,t,d])=>`<button data-a="${v?'rsQuick':'rseNew'}"${v?' data-v="'+v+'"':''}><b>${t}</b><span>${d}</span></button>`).join('')}</div>
     <div class="rs-downloads"><b>엑셀로 만들기</b>
       <div class="row rs-dl"><button class="btn small" data-a="rsSimple">양식 받기</button><button class="btn small" data-a="rsBase"${w?.j?'':' disabled'}>기본 선수 목록 받기</button><button class="btn small" data-a="rsTemplate">능력치 빈 양식</button></div>

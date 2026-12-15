@@ -244,7 +244,7 @@ function hubWithPreview(p,fn){
   finally{ G=base; try{ worldReset(); }catch(x){} _nmSet=ns; _nmDay=nd; }
 }
 function hubNick(){ try{ const p=ulNet().player(); if(p&&p.nickname)return p.nickname; }catch(e){} try{ if(G&&typeof ulNick==='function')return ulNick(); }catch(e){} return ''; }
-function hubPubOpen(){
+function hubPubOpen(description){
   const s=hubSt(), c=hubPubCtx();
   if(c.err){ hubSay(c.err,true); return; }
   if(!hubOk()){ hubSay('로스터 공유소는 웹 게임 주소에서 열립니다. 내 로스터와 파일 열기는 그대로 쓸 수 있습니다.',true); return; }
@@ -252,7 +252,7 @@ function hubPubOpen(){
   const mine=!UI.title&&G.user!=null?covers.find(x=>x[0]==='club:'+G.user):null;
   const parent=c.preview?UI.rs.hubParent:null;
   hubKeepDraft(s); s.talk=null;
-  s.form={source:c.preview||c.g,parent,include:!c.preview||UI.rs.include!==false,title:[...String(c.title||'')].slice(0,40).join(''),desc:parent?'':String(c.preview?.desc||'').slice(0,3000),season:c.season||'',tag:parent?.tag||'',covers,cover:(mine||covers[0]||['none'])[0],coverSrc:null,nick:hubNick(),ack:false,busy:false,msg:'',bad:false};
+  s.form={source:c.preview||c.g,parent,include:!c.preview||UI.rs.include!==false,title:[...String(c.title||'')].slice(0,40).join(''),desc:String(c.preview&&typeof description==='string'&&description?description:parent?'':c.preview?.desc||'').slice(0,3000),season:c.season||'',tag:parent?.tag||'',covers,cover:(mine||covers[0]||['none'])[0],coverSrc:null,nick:hubNick(),ack:false,busy:false,msg:'',bad:false};
   s.view='pub'; s.msg=''; hubDraw(); hubScrollStart();
 }
 function hubFormView(f){

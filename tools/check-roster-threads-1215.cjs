@@ -130,7 +130,10 @@ require('./lib/roster-browser-1214.cjs')(async({page,act,click,q,wait,fit,loadTi
     assert.equal(await page.evaluate(()=>UI.rse.hubParent.id),original);
     assert.deepEqual(await style(),expected);
     await fit('post-copy');
+    await click('rseWork');
+    await q('[data-rsw-meta=desc]').fill('구단 명단 수정');
     await click('rsePost'); await wait(()=>UI.hub?.form||UI.rse?.bad);
+    assert.equal(await q('[data-hub-f=desc]').inputValue(),'구단 명단 수정');
     assert.match(await q('.hub-form .hub-lineage').innerText(),/로스터제작팀/);
     assert.equal(await q('[data-hub-f=tag]').inputValue(),'fiction');
     assert.equal(published,1);
