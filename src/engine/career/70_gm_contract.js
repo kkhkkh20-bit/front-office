@@ -59,7 +59,7 @@ function myCSeasonEnd(y,ps,evaluation){ const C=myCInit(); if(!C||G.unemp||C.y1!
   if(rep>=58){ const cands=G.teams.filter(x=>x.id!==G.user&&!(G.jobs||[]).some(j=>!j.done&&j.tid===x.id)).map(x=>({x,rk:G.last&&G.last.order?G.last.order.findIndex(o=>o.tid===x.id)+1:5,g:gmOf(x.id)})).sort((a,b)=>b.rk-a.rk+(b.g&&b.g.age>=60?2:0)-(a.g&&a.g.age>=60?2:0));
     for(const c of cands.slice(0,rep>=75?2:1)){ if(R()<.25)continue; jobOffer(c.x.id,false,myCOffer(c.x.id,false),true); } }
   const will=tr>=45||(tr>=35&&rep>=60)||(!!expYr(G.user,y+1)&&!expFinDisaster(G.user)); /* 창단 유예 중에는 성적으로 재계약을 끊지 않는다(89_league_expansion) */
-  if(!will){ firedFlow(y,`${y}시즌으로 계약이 끝났고, 구단주가 재계약하지 않기로 했습니다(구단주 신뢰 ${tr}).`,'expire'); return; }
+  if(!will){ firedFlow(y,`${y}시즌으로 계약이 끝났고, 구단주가 재계약하지 않기로 했습니다(구단주 신뢰 ${ownerTrustText(tr)}).`,'expire'); return; }
   if(evaluation&&!evaluation.earned&&!ownerTitleSeason(evaluation,G.user,ps.champ)){ /* a title season is not ended by the goal count (19f ownerTitleSeason) */
     withRng(rngHash('owner-goal-expire',y,G.user),()=>firedFlow(y,`시즌 목표를 ${evaluation.met}개 달성해 계약 연장 기준인 ${OWNER_GOAL_MIN}개에 미치지 못했습니다.`,'expire')); return;
   }
@@ -68,7 +68,7 @@ function myCSeasonEnd(y,ps,evaluation){ const C=myCInit(); if(!C||G.unemp||C.y1!
   C.offer={y,sal,yrs};
   evNew('gmRenew',`재계약 제안: 연봉 ${money(sal)}, ${yrs}년`,`${B.own.name} 회장이 재계약을 제안했습니다. "${tr>=70?'단장님 없이는 다음 시즌을 생각하기 어렵습니다.':tr>=55?'지금처럼만 해 주시면 됩니다.':'기대만큼은 아니었지만 한 번 더 맡겨 보겠습니다.'}"
 지금 계약: 연봉 ${money(C.sal)}, ${C.y0}~${C.y1}년. 제안: 연봉 ${money(sal)}(${sal>=C.sal?'+':''}${Math.round((sal/C.sal-1)*100)}%), ${y+1}~${y+yrs}년.
-구단주 신뢰 ${tr} · 단장 명성 ${rep}.${(G.jobs||[]).some(j=>!j.done&&j.exp0)?' 다른 구단 제의도 와 있습니다. 소식함에서 조건을 비교해 보세요.':''}`,
+구단주 신뢰 ${ownerTrustText(tr)} · 단장 명성 ${rep}.${(G.jobs||[]).some(j=>!j.done&&j.exp0)?' 다른 구단 제의도 와 있습니다. 소식함에서 조건을 비교해 보세요.':''}`,
     [{l:'수락'+myQ('renew'),fx:`연봉 ${money(sal)}, ${yrs}년 계약.`},
      {l:'연봉 인상 요구(+15%)'+myQ('raise'),fx:'구단주 신뢰가 높을수록 받아들입니다. 거절되면 원래 조건으로 계약하고 신뢰가 조금 내려가며, 신뢰가 낮으면 제안을 거둘 수도 있습니다.'},
      {l:'재계약 거절'+myQ('leave'),fx:'계약이 끝나 구단을 떠납니다. 명성에 따라 다른 구단 제의를 기다립니다.'}],{from:'구단주실',exp:14,def:0}); }

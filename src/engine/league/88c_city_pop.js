@@ -40,8 +40,9 @@ function popReg(city,t){ const c=popCity(city); if(c)return c.r; const r=t&&t.re
 function popClubs(city){ return (typeof G!=='undefined'&&G&&G.teams?G.teams:[]).filter(t=>t.city===city); }
 const popFans=c=>c?c.pop*c.fan:0;
 /* market model for one club: city fans shared by the clubs in that city */
-function popMktModel(tid){ const t=team(tid), c=t&&popCity(t.city); if(!c)return t?(t.mkt0??t.market??1):1; const n=Math.max(1,popClubs(t.city).length); return clamp(.47+.14*Math.log(Math.max(1,popFans(c)/Math.pow(n,.6))),.7,1.35); }
-function popMktOf(city){ const c=popCity(city); const ms=(typeof G!=='undefined'&&G&&G.pop&&G.pop.ms)||0; return c?Math.round(clamp(.47+.14*Math.log(Math.max(1,popFans(c)))-ms,.7,1.35)*100)/100:.88; }
+function popMktModel(tid){ const t=team(tid), c=t&&popCity(t.city); if(!c)return t?(t.mkt0??t.market??1):1; if(t.wide)return clamp(.47+.14*Math.log(Math.max(1,popWideFans(t.wide,t.id))),.7,1.35); const n=Math.max(1,popClubs(t.city).length); return clamp(.47+.14*Math.log(Math.max(1,popFans(c)/Math.pow(n,.6))),.7,1.35); }
+function popMktOf(city){ const c=popCity(city); return c?popMktOfFans(popFans(c)):.88; }
+function popMktOfFans(f){ const ms=(typeof G!=='undefined'&&G&&G.pop&&G.pop.ms)||0; return Math.round(clamp(.47+.14*Math.log(Math.max(1,f))-ms,.7,1.35)*100)/100; }
 function popBlendW(y){ const s=(typeof G!=='undefined'&&G&&G.startY)||2026; return clamp(.1+.01*(y-s-1),.1,1); }
 /* t.market from the stored blend weight; RNG-free so load repairs (ciMigrate) can call it */
 function popMkt(t){ const P=typeof G!=='undefined'&&G&&G.pop; const b=t.mkt0??t.market, f=popDirMk(t); if(!P||!(P.w>0))return f<1?Math.round(b*f*1000)/1000:b; return Math.round(((1-P.w)*b+P.w*clamp(popMktModel(t.id)-(P.ms||0),.7,1.35))*f*1000)/1000; }
@@ -86,7 +87,21 @@ const popBaseWord=b=>b>=2?'크게':b>=1.5?'꽤':b>=1?'조금':b>0?'약간':'없�
 /* expansion candidates: cities without a club (and not a pending relocation target), best first */
 function popExpScores(){ const boom=popTrMode()==='boom', P=popGet(), used=new Set((typeof G!=='undefined'&&G&&G.teams?G.teams:[]).map(t=>t.city)); for(const t of G.teams||[])if(t.ciPend&&t.ciPend.city)used.add(t.ciPend.city);
   const regF={}, regN={}; for(const n in P.c){ const c=P.c[n]; if(POP_X.has(n)&&!used.has(n))continue; regF[c.r]=(regF[c.r]||0)+popFans(c); } /* 12-11: the added cities count toward regional room only once they host a club (expansion pace unchanged) */ for(const t of G.teams||[]){ const r=popReg(t.city,t); if(r)regN[r]=(regN[r]||0)+1; }
-  return Object.keys(P.c).filter(n=>!used.has(n)).map(n=>{ const c=P.c[n], room=clamp((regF[c.r]||0)/((regN[c.r]||0)+1)/60,.3,1.5), bb=popBase(n), s0=popFans(c)*c.st*room; return {city:n,region:c.r,fans:popFans(c),st:c.st,room,bb,score:Math.round((s0+(boom?bb:0))*10)/10,sd:Math.round((s0+bb)*10)/10}; }).sort((a,b)=>b.score-a.score||(a.city<b.city?-1:1)); }
+  const one=(city,r,fans,st,bb,x)=>{ const room=clamp((regF[r]||0)/((regN[r]||0)+1)/60,.3,1.5), s0=fans*st*room; return {city,region:r,fans,st,room,bb,score:Math.round((s0+(boom?bb:0))*10)/10,sd:Math.round((s0+bb)*10)/10,...x}; };
+  const L=Object.keys(P.c).filter(n=>!used.has(n)).map(n=>{ const c=P.c[n]; return one(n,c.r,popFans(c),c.st,popBase(n)); });
+  for(const r of POP_REG){ const W=popWideCities(P,r,used); if(!W)continue; const rep=W[0]; L.push(one(popWideLabel(r,W),r,popWideFans0(P,W),P.c[rep].st,Math.min(2,sum(W.map(popBase))),{wide:r,rep,cities:W})); }
+  return L.sort((a,b)=>b.score-a.score||(a.city<b.city?-1:1)); }
+/* 12-15 province-wide candidate (cafe: 강원 could never found a club, each city alone is too small). A region with no club (and no pending relocation into it) and 2+ cities
+   gets one combined candidate: every city's fans x POP_WIDE_K (fans spread over distant cities), stadium readiness of the largest city (rep, the club's home ballpark),
+   regional room as for its cities, baseball base summed (cap 2). Key/label '강원(원주·춘천·강릉)'; the club's home city is rep and t.wide=region (market from the summed fans).
+   Pure read. Same list for the association's automatic pick and the user's manual/direct choice. */
+const POP_WIDE_K=.75;
+function popWideCities(P,r,used){ if((typeof G!=='undefined'&&G&&G.teams?G.teams:[]).some(t=>popReg(t.city,t)===r))return null; const L=Object.keys(P.c).filter(n=>P.c[n].r===r);
+  if(L.length<2||L.some(n=>used.has(n)))return null; return L.sort((a,b)=>P.c[b].pop-P.c[a].pop||(a<b?-1:1)); }
+const popWideLabel=(r,W)=>`${r}(${W.join('·')})`;
+function popWideFans0(P,W){ return Math.round(sum(W.map(n=>popFans(P.c[n])))*POP_WIDE_K*100)/100; }
+/* a province-wide club's fans: its region's cities that host no other club */
+function popWideFans(r,tid){ const P=popGet(); return popWideFans0(P,Object.keys(P.c).filter(n=>P.c[n].r===r&&!popClubs(n).some(t=>t.id!==tid))); }
 /* the association's pick: best candidate at or above the threshold; within 10% of the best, a hash-weighted pick (deterministic). force: best even under the threshold (tests, old callers) */
 function popExpPick(force,th){ th=th??POP_TH; const L=popExpScores(); if(!L.length)return null; const best=L[0]; if(best.score<th&&!force)return null;
   const close=L.filter(x=>x.score>=best.score*.9&&(force||x.score>=th)); if(close.length<2)return best;

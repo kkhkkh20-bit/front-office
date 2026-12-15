@@ -3,6 +3,8 @@
    node tools/check-season-totals-1215.cjs --history <dir>/long-1-post.json <dir>/long-2-post.json
    With --history, use a newly simulated postseason with per-game scores and its January report.
    Add --reload to run both files through the current dist/engine.js twice before checking.
+   Add --roles to reconcile the pitching chart. Only use --allow-unknown with --roles
+   for old saves that lost the game logs of departed mixed-role pitchers.
    Omit --history to check a season before the following January has been saved. */
 'use strict';
 const assert=require('node:assert/strict');
@@ -22,7 +24,7 @@ function checkpointLoader(source){
       return G;
     };`)(assert);
   const digest=s=>require('node:crypto').createHash('sha256').update(s).digest('hex');
-  const scores=g=>digest(JSON.stringify([g.year,g.day,g.user,g.sea?.rec,g.sea?.tl,
+  const scores=g=>digest(JSON.stringify([g.year,g.day,g.user,g.sea?.rec,g.sea?.tl,g.sea?.roleStarts,
     g.games?.map(b=>[b.gid,b.day,b.home,b.away,b.hs,b.as])]));
   return (game,label)=>{
     const original=scores(game);
@@ -104,7 +106,50 @@ function verifyUserGames(g){
   }
 }
 
-function verify(g,january){
+// Combine real role lines with the independent first-team totals assembled
+// below. Fresh seasons must be fully attributed. A legacy save may declare
+// that it has missing splits, but no appearance or out may disappear.
+function roleReader(source){
+  return new Function(source+`
+    DEMO.on=false;
+    return (game,ids)=>{
+      G=game;worldReset();
+      let draws=0;FO_RNG=()=>{draws++;return .5;};
+      const league=cchLeague(G.year);
+      const lines=ids.map(id=>cchRoles(id,league));
+      return {draws,lines};
+    };`)();
+}
+function verifyRoles(game,stats,read,legacy=false){
+  const ids=Array.from(stats.keys());
+  const fingerprint=()=>require('node:crypto').createHash('sha256').update(JSON.stringify(game)).digest('hex');
+  const start=fingerprint(),{draws,lines}=read(game,ids);
+  assert.equal(draws,0,'Pitching chart used the main RNG');
+  assert.equal(fingerprint(),start,'Pitching chart changed the save');
+  assert.equal(lines.length,ids.length);
+  let unknown=0,outs=0;
+  for(const [i,id] of ids.entries()){
+    const label=game.year+' club '+id,expected=stats.get(id).pit;
+    const roles=lines[i];
+    assert.ok(roles?.sp&&roles?.rp&&roles?.unknown,label+' missing role breakdown');
+    const {sp,rp,unknown:other}=roles;
+    for(const key of ['g','outs','bf','h','hr','so','bb','er','w','l','sv','hld']){
+      const values=[sp[key],rp[key],other[key]];
+      assert.ok(values.every(v=>Number.isSafeInteger(v)&&v>=0),label+' invalid role '+key);
+      assert.equal(values[0]+values[1]+values[2],expected[key],label+' role total '+key);
+      if(!other.g)assert.equal(other[key],0,label+' unattributed '+key);
+    }
+    assert.ok(sp.g<=expected.gs&&rp.g<=expected.g-expected.gs,label+' starter/reliever count');
+    if(!legacy)assert.equal(other.g,0,label+' unknown roles');
+    if(expected.outs)for(const side of [sp,rp]){
+      assert.ok(Math.abs(side.share-100*side.outs/expected.outs)<1e-8,label+' role share');
+    }
+    unknown+=other.g;outs+=other.outs;
+  }
+  return {unknown,outs};
+}
+
+function verify(g,january,readRoles,legacy){
   const y=g.year,season=g.sea;
   assert.equal(season?.y,y);
   assert.equal(g.cal?.y,y);
@@ -122,7 +167,7 @@ function verify(g,january){
       const club=stats.get(h.t);
       assert.ok(club,`${y} first-team row for inactive club ${h.t}`);
       const target=isPitcher?club.pit:club.bat;
-      for(const key of ['h','hr','so','bb','hbp',...(isPitcher?['bf','w','l','gs','er']:['pa','r','rbi'])]){
+      for(const key of ['h','hr','so','bb','hbp',...(isPitcher?['bf','w','l','gs','er','g','outs','sv','hld']:['pa','r','rbi'])]){
         const n=h[key]===undefined?0:h[key];
         assert.ok(Number.isSafeInteger(n)&&n>=0,`${y} club ${h.t} invalid ${key}`);
         target[key]=(target[key]||0)+n;
@@ -139,6 +184,8 @@ function verify(g,january){
     addRows(p.rows,p.isP,true);
     addRows(p.tw?.rows,p.tw?.isP,true);
   }
+  for(const row of Object.values(g.archRest||{}))addRows([row],row.isP,true);
+  const roleStats=readRoles?verifyRoles(g,stats,readRoles,legacy):null;
   const unmatched=new Map();
   let games=0,runs=0,homers=0;
   for(const id of ids){
@@ -185,17 +232,21 @@ function verify(g,january){
       assert.deepEqual([w,l,t],[rec.w,rec.l,rec.t],`${y} club ${tid} history`);
     }
   }
-  console.log(`PASS ${y} · ${ids.length} clubs · ${games} games · ${runs} runs · ${homers} HR`+(january?' · history · '+postseason+' postseason games':''));
+  console.log(`PASS ${y} · ${ids.length} clubs · ${games} games · ${runs} runs · ${homers} HR`+(january?' · history · '+postseason+' postseason games':'')+
+    (roleStats?' · unknown roles '+roleStats.unknown+' appearances / '+roleStats.outs+' outs':''));
 }
 
 if(require.main===module){
-  const {values,positionals}=parseArgs({allowPositionals:true,options:{history:{type:'boolean'},reload:{type:'boolean'}}});
+  const {values,positionals}=parseArgs({allowPositionals:true,options:{history:{type:'boolean'},reload:{type:'boolean'},roles:{type:'boolean'},'allow-unknown':{type:'boolean'}}});
   assert.ok(positionals.length,'Pass at least one long-<n>-post.json file');
-  const restore=values.reload?checkpointLoader(fs.readFileSync(require('node:path').resolve(__dirname,'../dist/engine.js'),'utf8')):g=>g;
+  assert.ok(!values['allow-unknown']||values.roles,'--allow-unknown requires --roles');
+  const source=values.reload||values.roles?fs.readFileSync(require('node:path').resolve(__dirname,'../dist/engine.js'),'utf8'):null;
+  const restore=values.reload?checkpointLoader(source):g=>g;
+  const readRoles=values.roles?roleReader(source):null;
   const read=file=>restore(JSON.parse(fs.readFileSync(file,'utf8')),file);
   for(const file of positionals){
     if(values.history)assert.match(file,/-post\.json$/);
-    verify(read(file),values.history?read(file.replace(/-post\.json$/,'.json')):null);
+    verify(read(file),values.history?read(file.replace(/-post\.json$/,'.json')):null,readRoles,values['allow-unknown']);
   }
 }
-module.exports={checkpointLoader};
+module.exports={checkpointLoader,roleReader,verifyRoles};

@@ -17,7 +17,7 @@ const ATTR_HELP={
   '도루':'도루 성공률(스피드에 더해지는 기술).','주루 센스':'한 베이스 더 가는 판단. 외야 안타 때 추가 진루가 늘어납니다. 경기 계산처럼 스피드에 주루 기술을 더한 값입니다.',
   '반응 속도':'타구에 대한 첫 반응. 라인드라이브와 첫발이 중요한 타구를 아웃으로 만듭니다.','송구 강도':'어깨. 외야수는 주자의 추가 진루를 막고, 포수는 도루를 저지합니다.','송구 정확도':'송구 실책을 줄입니다(내야 땅볼 실책의 40%).','도루 저지':'포수의 도루 저지(송구 강도와 팝타임).',
   '구속':'직구 평균~최고 구속(km/h). 다른 구단 투수는 스카우트가 본 구위로 환산합니다.','무브먼트':'공의 변화. 피홈런과 강한 타구를 줄입니다.','견제':'견제와 투수 앞 타구 처리. 도루와 투수 앞 땅볼 안타를 줄입니다.','퀵모션':'주자가 있을 때 홈까지 던지는 빠르기. 도루 시도와 성공을 줄입니다.',
-  '프로의식':'훈련 성장 속도와 자율 훈련, 기복과 승부처 집중에 영향을 줍니다. 말로만 보입니다.','승부처':'득점권·경기 후반 접전에서 능력에 더해집니다.','꾸준함':'경기마다의 컨디션과 몇 주 단위 슬럼프 폭이 작습니다.','큰 경기':'포스트시즌 경기에서 능력에 더해집니다.','적응력':'트레이드·FA 이적 뒤 첫 30일 적응. 외국인은 한국 생활 적응입니다.','리더십':'더그아웃 리더 선정과 팀 분위기(케미)에 영향을 줍니다.',
+  '프로의식':'훈련 성장 속도와 자율 훈련, 기복과 승부처 집중에 영향을 줍니다.','승부처':'득점권·경기 후반 접전에서 능력에 더해집니다.','꾸준함':'경기마다의 컨디션과 몇 주 단위 슬럼프 폭이 작습니다.','큰 경기':'포스트시즌 경기에서 능력에 더해집니다.','적응력':'트레이드·FA 이적 뒤 첫 30일 적응. 외국인은 한국 생활 적응입니다.','리더십':'더그아웃 리더 선정과 팀 분위기(케미)에 영향을 줍니다.',
   '좌투 상대':'왼손 투수를 상대할 때의 타격(컨택 기준). 높을수록 왼손 투수에게 강합니다.','우투 상대':'오른손 투수를 상대할 때의 타격(컨택 기준).','좌타 상대':'왼손 타자를 상대할 때의 투구(구위 기준).','우타 상대':'오른손 타자를 상대할 때의 투구(구위 기준).',
   '회복력':'하루마다 풀리는 피로의 양. 높으면 연투·연전 뒤에도 빨리 회복합니다.',
   /* 12-14 성향: 좋고 나쁨이 없는 스타일. 정렬·비교·종합·잠재력에 들어가지 않는다 */
@@ -102,14 +102,16 @@ function tendRows(p,tv){ let h=null; try{ h=seasonTotal(p,G.year,'1군'); }catch
   if(p.isP)return [['타구 유형',pitGbLabel(p)+pc(7),'t']];
   const pow=tv&&tv.pow!=null?tv.pow:p.r.pow, at=(h&&(h.sb||0)+(h.cs||0))||0, sh=(h&&h.sh)||0;
   return [['타구 방향',sprayLabel(sprayPullShare(p,pow))+pc(11),'t'],['타구 유형',batGbLabel(batGbShare(p,pow))+pc(7),'t'],['도루 시도',(playStyleHas(p,'steal')?'적극':'보통')+(at?' · '+at+'회':''),'t'],['번트 시도',(playStyleHas(p,'buntPref')?'적극':'보통')+(sh?' · '+sh+'회':''),'t']]; }
-/* 정신(ratings-1213): 프로의식은 말(성격, owner 11-12), 승부처·꾸준함·큰 경기·적응력·리더십은 숫자. 정확도는 성격과 같은 정보원(우리 선수는 감독·코치, 다른 구단은 담당 스카우트):
-   오차가 작으면 숫자, 크면 범위, 정보원이 없으면 '?'. 에디터 '숨은 값 보기'는 실제 값 */
+/* 정신(ratings-1213): 프로의식과 같이 승부처·꾸준함·큰 경기·적응력·리더십도 말로만 보인다(구단주 12-15: 히든 능력은 FM처럼 숫자 대신 말). 정확도는 성격과 같은 정보원(우리 선수는 감독·코치, 다른 구단은 담당 스카우트):
+   오차가 크면 '같음'을 붙이고, 정보원이 없으면 '알 수 없음'. 에디터 '숨은 값 보기'만 실제 숫자 */
+const RT2_MIND_W={cmp:['매우 강함','강한 편','보통','약한 편','매우 약함'],cns:['매우 꾸준함','꾸준한 편','보통','기복 있는 편','기복 심한 편'],big:['매우 강함','강한 편','보통','약한 편','매우 약함'],adp:['매우 빠름','빠른 편','보통','느린 편','매우 느림'],ld:['매우 좋음','좋은 편','보통','아쉬운 편','부족함']};
+function rt2MindWord(k,e){ return RT2_MIND_W[k][e>=66?0:e>=57?1:e>=43?2:e>=34?3:4]; }
 function rt2MindRows(p){
   // leadOf and initPers can fill missing fields. Viewing a report must not
   // freeze a player's leadership at the age and ability of the first view.
   if(!p.lead||!p.pers||p.mor==null)p={...p};
-  initPers(p); const rd=mentalRead(p,'pro'), rev=typeof edrRevealOn==='function'&&edrRevealOn(), sd=rev?0:rd.sd>=99?99:rd.sd*1.2; /* half-width of the shown range, internal points */
-  const sh=(k,v)=>{ if(sd>=99)return '?'; if(sd<1)return String(dv(v)); const e=v+hn('mrx'+k+(rd.src||'')+halfK(),p.id)*sd*.5, lo=dv(clamp(e-sd,20,80)), hi=dv(clamp(e+sd,20,80)); return lo===hi?String(lo):`${lo}~${hi}`; };
+  initPers(p); const rd=mentalRead(p,'pro'), rev=typeof edrRevealOn==='function'&&edrRevealOn(), sd=rd.sd>=99?99:rd.sd*1.2; /* error of the report, internal points */
+  const sh=(k,v)=>{ if(rev)return String(dv(v)); if(sd>=99)return '알 수 없음'; const e=v+hn('mrx'+k+(rd.src||'')+halfK(),p.id)*sd*.5; return rt2MindWord(k,e)+(rd.sd>=4?' 같음':''); };
   return [['프로의식',rev?String(dv(clamp(20+(persV(p,'pro')-4)/16*60,20,80))):rd.t,'t'],['승부처',sh('cmp',mentalRt(p)),'t'],['꾸준함',sh('cns',consRt(p)),'t'],['큰 경기',sh('big',bigRt(p)),'t'],['적응력',sh('adp',adaptRt(p)),'t'],['리더십',sh('ld',leadRt(p)),'t']]; } /* exact: 확인된 능력(정수 그대로). 아니면 5점 단위 스카우트 평가(dvG) */
 /* Player charts use the report the viewer can see. A range is plotted at its
    midpoint. Neither SVG coordinates nor accessible text reveal the hidden grade. */

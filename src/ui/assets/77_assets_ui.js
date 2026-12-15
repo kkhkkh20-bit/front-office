@@ -672,7 +672,7 @@ function faceImageRefresh(){
     // The gallery uses club badges. A late portrait from the article must leave
     // the selected inning, keyboard focus and the open post chooser in place.
     const stableView=!UI.person&&!UI.meet&&(UI.tab==='roster'||document.querySelector(
-      '#app main.inbox-workspace,#app .trade-workspace,#app .campc,#app .ggc,#app .gg-board,#app .award-pitch,#app figure[data-venue],#app .fin-cash,#app .gal-x,#app .gal-m'));
+      '#app main.inbox-workspace,#app .trade-workspace,#app .campc,#app .ggc,#app .gg-board,#app .award-pitch,#app figure[data-venue],#app .fin-cash,#app .fin-lab,#app .fin-league,#app .fin-fa-line,#app .fo-cash,#app [data-renew-orders],#app .gal-x,#app .gal-m'));
     // Unapplied editor fields can live only in the DOM. A portrait can
     // arrive between two edits or after blur but before the Apply click.
     const editing=(UI.edr||UI.rse)&&document.querySelector('.edr-sheet,.edr-pp,.rse-wrap');
@@ -683,7 +683,8 @@ function faceImageRefresh(){
     const negotiating=(UI.ngt||UI.negWin)&&document.querySelector('#sheet :is(.ngt,.negw) [data-face-view]');
     // The championship poster lives outside #app. A normal redraw keeps its old portraits.
     const award=(G?.champScene&&!G.champScene.seen||UI.cer)&&document.querySelector('#champScene [data-face-view],.cer [data-face-view]');
-    if(editing||profile||negotiating||award||UI.sheet==null&&(UI.tab==='staff'||stableView||document.querySelector('#app .st-list,#app [data-roster-mode="entry"]')))faceViewRefresh();
+    const offer=(UI.ngt||UI.fo)&&document.querySelector('#sheet [data-money]');
+    if(offer||editing||profile||negotiating||award||UI.sheet==null&&(UI.tab==='staff'||stableView||document.querySelector('#app .st-list,#app [data-roster-mode="entry"]')))faceViewRefresh();
     else render(); /* perf 12-07: render() already redraws an open sheet (render0 -> renderSheet); the second renderSheet here drew it twice */
   }catch(e){}
   faceCastRefresh();

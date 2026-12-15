@@ -9,7 +9,9 @@
    its ceiling (wtp) by 4% (cash 50억+) or 8% (100억+). An MVP-class player (ovr AI_MVP_O+) counts up to age 36: aging stars were let go. Still the same judgement/rounds as the user's talks, never above faTop or the cap room. No RNG; off while the world is built. */
 const AI_MVP_O=62;
 function aiExtStarMul(t,p){ if(WORLD_BUILD||!t||!p||p.foreign||p.age>(ovr(p)>=AI_MVP_O?36:30))return 1; const c=t.cash||0; if(c<5000)return 1; const top=domestic(t.id).filter(q=>!q.ys&&!q.foreign).sort((a,b)=>ovr(b)-ovr(a)||a.id-b.id).slice(0,3); return top.some(q=>q.id===p.id)?(c>=10000?1.08:1.04):1; }
-function aiExtNeg(p,t,years,room){ if(relNoTalk(p,t.id)||woExtNo(p,t.id))return null; /* 12-06d: a player who wants out will not extend (29e) */ /* 12-03: he will not extend with a GM he strongly dislikes (same as ours) */ const ag=hasAgent(p)?agentOf(p):null; const RM=ctRoundsMax(ag); const base=round5(Math.min(salCeil(),extDemandW(p,years)*(ag?agExtMul(p,t.id):1))); /* 12-06d: the club knows a winner's core player asks more (29e) */ /* 에이전트 웃돈을 얹어도 한 선수 연평균 상한(리그 상한의 25%)을 넘지 않는다: 우리 구단 요구(extDemandAll)와 같은 안전선(구단주 검수 11-19) */
+function aiExtNeg(p,t,years,room,tried){ if(tried)tried.add(p.id); if(relNoTalk(p,t.id)||woExtNo(p,t.id))return null; /* 12-06d: a player who wants out will not extend (29e) */ /* 12-03: he will not extend with a GM he strongly dislikes (same as ours) */ const ag=hasAgent(p)?agentOf(p):null; const RM=ctRoundsMax(ag); const base=round5(Math.min(salCeil(),extDemandW(p,years)*(ag?agExtMul(p,t.id):1))); /* 12-06d: the club knows a winner's core player asks more (29e) */ /* 에이전트 웃돈을 얹어도 한 선수 연평균 상한(리그 상한의 25%)을 넘지 않는다: 우리 구단 요구(extDemandAll)와 같은 안전선(구단주 검수 11-19) */
+  if(!WORLD_BUILD&&sponSeason()===G.year+1&&t.b3?.fy===G.year+1)
+    room=Math.min(room,Math.max(0,signFunds(t.id))+salNext(p)-p.sal);
   const wtp=Math.min(faTop(),round5(base*(t.mode==='contend'?1.05:1.02)*(ovr(p)>=62?1.03:1)*(agExtTestMarket(p,t.id)?1.08:1)*aiExtStarMul(t,p)),p.sal+room,vetExtLimit(p,years)); /* 시장 평가를 원하는 선수는 사용자처럼 그 웃돈까지 내야 묶인다(측정: 웃돈 없이 다년계약 수가 절반으로 줄었다) */
   let a=round5(Math.min(wtp,extDemandAll(p,years,t.id)*.94));
   for(let i=0;i<RM;i++){ const j=extJudge(p,a,years,t.id,false);
@@ -30,17 +32,18 @@ function aiExtWant(t,p,ytf,d0,years){ const ps=domestic(t.id).filter(q=>!q.ys), 
    리빌딩·긴축 구단이 첫 포스팅 가능 해에 포스팅 허용을 넣고 선수가 쳐 주는 만큼(pmVal과 같은 식) 연봉을 낮춘다. 감액 한도(extFloor) 아래로는 내리지 않는다. 난수를 쓰지 않는다 */
 function aiExtTerms(p,t,d,years){ const ntc=ntcWant(p,'ext'); let po=0, a=d; try{ const pl=planOf(t), V=pmVals(p,'ext'); if(V.po>=.05&&(pl==='build'||pl==='tight')&&!postDone(p)){ const n=[2,3,4].find(n=>n<=years&&(p.svc||0)+n>=7&&p.age+n<=33); if(n){ po=n; a=Math.max(extFloor(p)||MIN_SAL,round5(d/(1+V.po*(n<=2?1:n===3?.75:.5)))); } } }catch(e){}
   if(!ntc&&!po)return null; return {years,annual:a,bonus:0,opt:0,...(ntc?{ntc:true}:{}),...(po?{pm:{po}}:{})}; }
-function aiExtensions(all,only){ const done=[];
+function aiExtensions(all,only){ const done=[],tried=new Set();
   for(const t of G.teams){ if(t.id===ME()||(only!=null&&t.id!==only)||t.cash<-3000)continue; let room=capOf(G.year+1)*(t.mode==='contend'?1.0:.96)*aiCapMul(t)-capPay(t.id); let n=0;
     const C=all.filter(p=>p.team===t.id&&!p.foreign&&!p.ys&&!p.extNext&&!p.faC&&!p.ext&&p.age<=33&&ovr(p)>=56&&faSvc(p)-(p.svc||0)<=1&&faSvc(p)-(p.svc||0)>=0).sort((a,b)=>ovr(b)-ovr(a));
     const pl=planOf(t); for(const p of C){ if(n>=2)break; if(pl==='build'&&p.age>=29&&(WORLD_BUILD||p.age>31||ovr(p)<60||!startersOf(t.id).has(p.id)))continue; /* 유망주 수집 구단은 젊은 핵심만 묶는다 */ const ytf=faSvc(p)-(p.svc||0); const years=Math.max(extMinY(p),ovr(p)>=64&&p.age<=30?(R()<.5?6:5):ovr(p)>=60&&p.age<=30?5:p.age<=29?4:p.age<=32?3:2); /* 프랜차이즈 스타는 비FA 장기계약(5~6년, 카페 11-13 dddddd). 에이전트 최소 기간은 지킨다 */ const d0=round5(Math.min(faTop(),Math.max(extFloor(p,years),extDemand(p,years)*(hasAgent(p)?agExtMul(p,t.id):1)))); /* 감액 한도는 AI 구단도 같다(제보 11-17) */
       if(d0-p.sal>room||(pl==='tight'&&d0>=500))continue; R(); /* 예전 무작위 판정 자리: 난수 순서만 지킨다 */ if(!aiExtWant(t,p,ytf,d0,years))continue; /* AI 판단 2차(#5): 사람 단장처럼 핵심인지·FA 예상 몸값보다 싼지·계획으로 정한다 */
-      const ng=aiExtNeg(p,t,years,room); if(!ng)continue; const d=ng.a; /* 사용자와 같은 판정·라운드로 협상(계약 2단계). 못 맞추면 묶지 않는다 */
+      const ng=aiExtNeg(p,t,years,room,tried); if(!ng)continue; const d=ng.a; /* 사용자와 같은 판정·라운드로 협상(계약 2단계). 못 맞추면 묶지 않는다 */
       const AT=aiExtTerms(p,t,d,years); p.extNext={annual:AT?AT.annual:d,years,...(AT?{terms:AT}:{})}; woSalRaise(p,p.extNext.annual); extCutMood(p,p.extNext.annual,p.sal); extMark(p); room-=p.extNext.annual-p.sal; n++; if(hasAgent(p)){ agRelAdd(agentOf(p),3,`${p.name} 다년계약`,t.id); agDealAdd(p,t.id); agMemSet(agentOf(p),t.id,'ok',p.id); } relNegOut(p,t.id,'ok',d,years); /* 사용자 다년계약과 같은 친분·실적·기억 */ story(p,`비FA 다년계약 ${years}년 연 ${money(d)} (${tshort(t.id)})`,'move'); done.push({p,t,d,years}); } }
-  if(!WORLD_BUILD)try{ aiExtEarly(all,done,only); }catch(e){}
-  if(!WORLD_BUILD&&!SOFT())try{ aiExtYoung(all,done,only); }catch(e){}
-  if(!WORLD_BUILD)try{ aiExtVet(all,done,only); }catch(e){}
+  if(!WORLD_BUILD)try{ aiExtEarly(all,done,only,tried); }catch(e){}
+  if(!WORLD_BUILD&&!SOFT())try{ aiExtYoung(all,done,only,tried); }catch(e){}
+  if(!WORLD_BUILD)try{ aiExtVet(all,done,only,tried); }catch(e){}
   for(const x of done.filter(x=>x.d>=800).slice(0,4))wire('계약',`${tname(x.t.id)}, ${x.p.name}와(과) 비FA 다년계약 ${x.years}년 총 ${money(x.d*x.years)}`,{tid:x.t.id,ref:x.p.id});
+  if(!WORLD_BUILD)aiCoreRetention(all,done,only,tried);
   return done.length; }
 function delegatedExtensions(all,manual=new Set()){
   const ids=new Set();
@@ -57,13 +60,13 @@ function delegatedExtensions(all,manual=new Set()){
 /* owner 11-26: AI clubs lock up good players early with long multi-year deals (2nd pass, after the unchanged pass above so its R() order stays).
    Who: domestic, 29 or younger, ovr>=62 or club top-5 with ovr>=58, 1..3 seasons before FA, no deal yet. Up to 2 per club a year, room up to 102% of next year's cap
    (owner support; easy mode keeps the old 96-100% line). Years: ovr>=66 6, ovr>=62 5, else 4 (agent minimum kept). Same negotiation as everyone (aiExtNeg); no RNG */
-function aiExtEarly(all,done,only){ const got=new Set(done.map(x=>x.p.id));
+function aiExtEarly(all,done,only,tried){ const got=new Set(done.map(x=>x.p.id));
   for(const t of G.teams){ if(t.id===ME()||(only!=null&&t.id!==only)||(SOFT()&&t.cash<-3000))continue; let room=capOf(G.year+1)*(SOFT()?(t.mode==='contend'?1.0:.96)*aiCapMul(t):1.02)-capPay(t.id); let n=0;
     const ps=domestic(t.id).filter(q=>!q.ys), top5=new Set(ps.slice().sort((a,b)=>ovr(b)-ovr(a)).slice(0,5).map(q=>q.id));
     const C=all.filter(p=>p.team===t.id&&!got.has(p.id)&&!p.foreign&&!p.ys&&!p.extNext&&!p.faC&&!p.ext&&p.age<=29&&(ovr(p)>=62||(top5.has(p.id)&&ovr(p)>=58))).filter(p=>{ const y=faSvc(p)-(p.svc||0); return y>=1&&y<=(SOFT()?3:5); }) /* owner 11-26: normal/hard lock regulars up to 5 seasons before FA (easy keeps 1-3) */.sort((a,b)=>ovr(b)-ovr(a));
     for(const p of C){ if(n>=2)break; const years=Math.max(extMinY(p),ovr(p)>=66?6:ovr(p)>=62?5:4);
       const d0=round5(Math.min(faTop(),Math.max(extFloor(p,years),extDemand(p,years)*(hasAgent(p)?agExtMul(p,t.id):1)))); if(d0-p.sal>room)continue;
-      const ng=aiExtNeg(p,t,years,room); if(!ng)continue; const d=ng.a; const AT=aiExtTerms(p,t,d,years);
+      const ng=aiExtNeg(p,t,years,room,tried); if(!ng)continue; const d=ng.a; const AT=aiExtTerms(p,t,d,years);
       p.extNext={annual:AT?AT.annual:d,years,...(AT?{terms:AT}:{})}; woSalRaise(p,p.extNext.annual); extCutMood(p,p.extNext.annual,p.sal); extMark(p); room-=p.extNext.annual-p.sal; n++; got.add(p.id);
       if(hasAgent(p)){ agRelAdd(agentOf(p),3,`${p.name} 다년계약`,t.id); agDealAdd(p,t.id); agMemSet(agentOf(p),t.id,'ok',p.id); } relNegOut(p,t.id,'ok',d,years);
       story(p,`비FA 장기계약 ${years}년 연 ${money(d)} (${tshort(t.id)})`,'move'); done.push({p,t,d,years}); } } }
@@ -77,14 +80,14 @@ function aiTurnFA(t){ if(WORLD_BUILD||SOFT()||!t||t.id===ME()||!t.plan||t.plan.p
    scouts, so a club can lock up a player who only looks like a future star. Error ~ club scouting x .6 (own player, seen every day), fixed per
    club/player/year (hn, no RNG); it narrows with pro experience (svc). */
 function aiOwnPot(t,p){ if(HARD()&&G.aiTruth)return p.pot; const sd=Math.max(1.5,(t.scoutSd||6)*.6*(p.svc>=4?.6:p.svc>=2?.8:1)); return p.pot+hn('ownPot'+t.id+':'+G.year,p.id)*sd; }
-function aiExtYoung(all,done,only){ const got=new Set(done.map(x=>x.p.id));
+function aiExtYoung(all,done,only,tried){ const got=new Set(done.map(x=>x.p.id));
   for(const t of G.teams)if(only==null||t.id===only)withRng(rngHash('aiExtYoung',G.year,t.id),()=>{ if(t.id===ME()||t.cash<-3000)return; const cap=capOf(G.year+1), use=capPay(t.id)/cap; let lim=use<.8?3:use<.9?2:use<.97?1:0; if(!lim)return; let room=cap-capPay(t.id);
     const ps=domestic(t.id).filter(q=>!q.ys&&!q.foreign), seen=q=>aiOwnPot(t,q), potTop=ps.slice().sort((a,b)=>seen(b)-seen(a)).slice(0,6).map(q=>q.id), top=new Set(potTop);
     const ytf=q=>faSvc(q)-(q.svc||0), star=q=>q.age<=25&&ytf(q)>=3&&ovr(q)>=dvInv(68)&&seen(q)>=70; /* owner 11-29: clubs extend core players 1-2 years before FA; only a player who is already a domestic star is locked for ~10 years early (노시환 type). A prospect with potential alone is not locked years ahead */
     const C=all.filter(p=>p.team===t.id&&!got.has(p.id)&&!p.foreign&&!p.ys&&!p.extNext&&!p.faC&&!p.ext&&p.age<=30&&(star(p)||(ytf(p)>=1&&ytf(p)<=2&&ovr(p)>=dvInv(58)&&(seen(p)>=64||top.has(p.id))))).sort((a,b)=>(star(b)-star(a))||seen(b)-seen(a)||ovr(b)-ovr(a));
     for(const p of C){ if(lim<=0)break; const years=Math.max(extMinY(p),star(p)?Math.min(10,ytf(p)+5):ytf(p)+(p.age<=27?4:p.age<=29?3:2)); /* star: 8-10 years; core near FA: covers 2-4 FA years (4-6 in total) */
       const d0=round5(Math.min(faTop(),Math.max(extFloor(p,years),extDemand(p,years)*(hasAgent(p)?agExtMul(p,t.id):1)))); if(d0<=p.sal||d0-p.sal>room)continue;
-      const ng=aiExtNeg(p,t,years,room); if(!ng)continue; const d=ng.a; const AT=aiExtTerms(p,t,d,years);
+      const ng=aiExtNeg(p,t,years,room,tried); if(!ng)continue; const d=ng.a; const AT=aiExtTerms(p,t,d,years);
       p.extNext={annual:AT?AT.annual:d,years,...(AT?{terms:AT}:{})}; woSalRaise(p,p.extNext.annual); extCutMood(p,p.extNext.annual,p.sal); extMark(p); room-=p.extNext.annual-p.sal; lim--; got.add(p.id);
       if(hasAgent(p)){ agRelAdd(agentOf(p),3,`${p.name} 다년계약`,t.id); agDealAdd(p,t.id); agMemSet(agentOf(p),t.id,'ok',p.id); } relNegOut(p,t.id,'ok',d,years);
       story(p,`유망주 장기계약 ${years}년 연 ${money(d)} (${tshort(t.id)})`,'move'); done.push({p,t,d,years,young:1}); } }); } /* helpers (initPers, agent terms) may draw randomness: seeded per club/year, never the main R() */
@@ -92,11 +95,11 @@ function aiExtYoung(all,done,only){ const got=new Set(done.map(x=>x.p.id));
    judgement as the main pass (aiExtWant: core and not dearer than his expected FA price) and the same talks (aiExtNeg); at most one a club a year,
    2 years (agent minimum kept). Veteran economics stay in the shared functions (extDec/extFloor/extWill), so few deals happen. Separate pass after
    the unchanged ones so the main R() order stays; seeded per club/year; off in world build */
-function aiExtVet(all,done,only){ const got=new Set(done.map(x=>x.p.id));
+function aiExtVet(all,done,only,tried){ const got=new Set(done.map(x=>x.p.id));
   for(const t of G.teams)if(only==null||t.id===only)withRng(rngHash('aiExtVet',G.year,t.id),()=>{ if(t.id===ME()||t.cash<-3000)return; const pl=planOf(t); if(pl==='build')return; let room=capOf(G.year+1)*(t.mode==='contend'?1.0:.96)*aiCapMul(t)-capPay(t.id);
     const C=all.filter(p=>p.team===t.id&&!got.has(p.id)&&!p.foreign&&!p.ys&&!p.extNext&&!p.faC&&!p.ext&&p.age>=34&&ovr(p)>=56&&faSvc(p)-(p.svc||0)<=1&&faSvc(p)-(p.svc||0)>=0).sort((a,b)=>ovr(b)-ovr(a)||a.id-b.id);
     for(const p of C){ const ytf=faSvc(p)-(p.svc||0), years=Math.max(extMinY(p),2); const d0=round5(Math.min(faTop(),Math.max(extFloor(p,years),extDemand(p,years)*(hasAgent(p)?agExtMul(p,t.id):1))));
-      if(d0-p.sal>room||(pl==='tight'&&d0>=500)||!aiExtWant(t,p,ytf,d0,years))continue; const ng=aiExtNeg(p,t,years,room); if(!ng)continue; const d=ng.a; const AT=aiExtTerms(p,t,d,years);
+      if(d0-p.sal>room||(pl==='tight'&&d0>=500)||!aiExtWant(t,p,ytf,d0,years))continue; const ng=aiExtNeg(p,t,years,room,tried); if(!ng)continue; const d=ng.a; const AT=aiExtTerms(p,t,d,years);
       p.extNext={annual:AT?AT.annual:d,years,...(AT?{terms:AT}:{})}; woSalRaise(p,p.extNext.annual); extCutMood(p,p.extNext.annual,p.sal); extMark(p); got.add(p.id);
       if(hasAgent(p)){ agRelAdd(agentOf(p),3,`${p.name} 다년계약`,t.id); agDealAdd(p,t.id); agMemSet(agentOf(p),t.id,'ok',p.id); } relNegOut(p,t.id,'ok',d,years);
       story(p,`비FA 다년계약 ${years}년 연 ${money(d)} (${tshort(t.id)})`,'move'); done.push({p,t,d,years,vet:1}); break; } }); }
