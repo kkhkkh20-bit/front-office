@@ -31815,6 +31815,55 @@ T('[QC 12-15 단장 일정] 유소년 대회 조회는 주간 기록 보존, 실
   ok(/올해/.test(personalGive('cup'))&&S.wk.n===1&&S.cash===cash-c,'한 해 두 번 개최');
   ok(__rngCalls()===calls&&__rngState()===seed,'대회 조회·개최가 주 난수 변경');
 });
+T('[투구 지표 12-15] 실제 경기의 투구 사건 수와 새 집계(초구 스윙·구종별 루킹·최고 구속)가 같고, 집계·화면 계산은 주 난수를 쓰지 않는다',()=>{ fresh(); G.day=G.cal.open; for(const t of G.teams)setEntry(t.id);
+  const h=G.user,a=G.teams.find(t=>t.id!==h).id, day=G.day; PITCH_ENGINE=1;
+  try{
+    globalThis.__seed(1815); const game=simGame(day,h,a,false); const P={}, B={}; let rows=0;
+    for(const r of game.pbp){ if(!r[15]?.simulated)continue; const seq=r[15].pitches; if(!seq?.length)continue; rows++;
+      const sw=x=>/^(헛스윙|헛스윙 삼진|파울|타격)$/.test(x.res);
+      const x=P[r[2]]??(P[r[2]]={fp:0,fpsw:0,called:0,vmax:{}}), b=B[r[1]]??(B[r[1]]={fp:0,fpsw:0});
+      x.fp++; b.fp++; if(sw(seq[0])){ x.fpsw++; b.fpsw++; }
+      for(const q of seq){ if(q.res==='스트라이크'||q.res==='루킹 삼진')x.called++; x.vmax[q.t]=Math.max(x.vmax[q.t]||0,q.v); } }
+    ok(rows>40&&game.pbp.length<1000,'실제 투구 타석 표본 '+rows);
+    for(const [id,e] of Object.entries(P)){ const g=game.pitchStats[id], T=Object.values(g.types);
+      ok(g.fp===e.fp&&g.fpsw===e.fpsw,'투수 초구 '+id+' '+JSON.stringify([g.fp,g.fpsw,e.fp,e.fpsw]));
+      ok(T.reduce((n,t)=>n+t.called,0)===e.called&&g.called===e.called,'구종별 루킹 합 '+id);
+      for(const [name,t] of Object.entries(g.types))ok(t.vmax===e.vmax[name],'최고 구속 '+id+' '+name); }
+    for(const [id,e] of Object.entries(B))ok(game.batPitch[id].fp===e.fp&&game.batPitch[id].fpsw===e.fpsw,'타자 초구 '+id);
+    const c0=__rngCalls(), s0=__rngState(); applyGame(day,h,a,game,false);
+    const y=G.year, season=G.pitchY[y], bs=G.batPY[y];
+    ok(Object.entries(P).every(([id,e])=>season[id].fp===e.fp&&Object.values(season[id].types).every(t=>Number.isFinite(t.called)&&t.vmax>0)),'새 시즌 줄에 새 칸 저장');
+    ok(Object.entries(B).every(([id,e])=>bs[id].fpsw===e.fpsw),'타자 시즌 줄 초구 저장');
+    const c1=__rngCalls(), s1=__rngState(), peers=Object.values(season);
+    for(const r of peers){ pitchRowValue(r,'zone'); for(const name in r.types){ pitchTypeValue(r,name,'csw'); pitchTypeMaxPercentile(peers,name,pitchTypeMax(r,name)); } }
+    for(const id in bs){ batPitchValue(bs[id],'zsw'); batPitchValue(bs[id],'fpsw'); }
+    for(const id of Object.keys(B)){ const p=G.players[id]; if(p)pctVals(p,seasonTotal(p,y,'1군')); } pctPool(false,y);
+    ok(__rngCalls()===c1&&__rngState()===s1,'지표 계산·서번트 카드가 주 난수 사용'); ok(Number.isFinite(c0)&&Number.isFinite(s0),'준비');
+  }finally{ PITCH_ENGINE=TEST_PE_DEFAULT; PE_SEQ=null; }
+});
+T('[투구 지표 12-15] 옛 시즌 줄에는 새 칸을 만들지 않아(세대 혼합 방지) 값 없음, 새 시즌은 0부터. 최소 표본 미만은 비우고 카드에 표본 부족',()=>{ fresh(); const y=G.year;
+  G.pitchY={[y]:{7:{n:300,swings:120,whiffs:30,outside:140,chases:40,called:50,types:{직구:{n:300,velo:300*145,rpm:300*2200,ab:60,h:15}}}}}; delete G.batPY;
+  const P=(res,x,v)=>({t:'직구',res,x,y:.5,v,rpm:2300});
+  const add=yr=>{ const pg={}, bg={}; for(let i=0;i<30;i++){ const seq=[P('헛스윙',.5,150+i%3),P('볼',1.5,148),P('스트라이크',.4,151),P('타격',.5,149)]; pitchStatsPA(pg,7,seq,'OUT',false); batPitchPA(bg,9,seq); } pitchStatsCommit(yr,pg); batPitchCommit(yr,bg); };
+  const r0=__rngCalls(); add(y); add(y); ok(__rngCalls()===r0,'집계가 주 난수 사용');
+  const r=G.pitchY[y][7], t=r.types.직구;
+  ok(!('called' in t)&&!('vmax' in t)&&!('fp' in r)&&!('fpsw' in r),'옛 줄에 새 칸 생성 '+JSON.stringify(r));
+  ok(pitchTypeValue(r,'직구','csw')===null&&pitchTypeMax(r,'직구')===null,'옛 시즌 CSW·최고 구속은 값 없음');
+  ok(r.n===540&&t.n===540,'기존 칸은 계속 합산');
+  const b=G.batPY[y][9]; ok(b.fp===60&&b.fpsw===60&&batPitchValue(b,'fpsw')===1,'새 타자 줄은 초구 0부터 '+JSON.stringify(b));
+  ok(b.zone===180&&b.zswings===120&&Math.abs(batPitchValue(b,'zsw')-2/3)<1e-12,'존 안 스윙률');
+  add(y+1); const n=G.pitchY[y+1][7], nt=n.types.직구;
+  ok(n.fp===30&&n.fpsw===30&&nt.called===30&&nt.vmax===152,'새 시즌 줄 '+JSON.stringify(nt));
+  ok(Math.abs(pitchTypeValue(n,'직구','csw')-.5)<1e-12&&pitchTypeMax(n,'직구')===152,'CSW%·최고 구속');
+  ok(pitchRowValue(n,'zone')===null&&pitchRowValue(G.pitchY[y][7],'zone')!=null,'존 비율 최소 200구');
+  add(y+1); ok(G.pitchY[y+1][7].types.직구.vmax===152&&G.pitchY[y+1][7].types.직구.called===60,'최고 구속은 최댓값, 루킹은 합');
+  ok(batPitchValue({fp:49,fpsw:20,zone:99,zswings:50},'fpsw')===null&&batPitchValue({fp:49,fpsw:20,zone:99,zswings:50},'zsw')===null,'타자 최소 표본');
+  ok(pitchTypeMax({types:{직구:{n:49,vmax:155}}},'직구')===null,'최고 구속 최소 50구');
+  const vals=Array.from({length:14},(_,i)=>({types:{직구:{n:60,vmax:140+i}}}));
+  ok(pitchTypeMaxPercentile(vals,'직구',150)===null&&pitchTypeMaxPercentile([...vals,{types:{직구:{n:60,vmax:160}}}],'직구',160)!=null,'비교 대상 15명부터');
+  const bat=Object.values(G.players).find(q=>!q.isP&&q.team===G.user); G.batPY={[y]:{[bat.id]:{...b,fp:40}}};
+  const v=pctVals(bat,{...ZB,y,pa:60}); ok(v.fpsw==null&&Math.abs(v.zsw-200/3)<1e-9,'카드 값: 초구 50구 미만 표본은 비움, 존 안 스윙률은 % '+JSON.stringify([v.zsw,v.fpsw]));
+});
 T('[규칙 분리 0단계 12-15] RULESETS.kbo 접근 함수 값이 옮기기 전 리그 규정 상수와 같다',()=>{
   fresh();
   const R=ruleset();
