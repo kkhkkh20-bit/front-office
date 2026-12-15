@@ -23,7 +23,7 @@ function matchEntrySheet(){const x=nextGames(1)[0];return `<div class="scrim"><s
 const PREP_XY={C:[60,95],P:[60,73],'1B':[81,69],'2B':[73,47],SS:[47,47],'3B':[39,69],LF:[24,38],CF:[60,23],RF:[96,38],DH:[95,90]}; /* 120x100 도식 좌표(홈 60,92). 유격수·2루수 이름표가 겹치고 지명타자 이름이 오른쪽 끝에서 잘리던 위치를 조정 */
 /* 경기 직전 저장값을 우선한다. 옛 경기의 현재 시즌 누계에서 임의로 한 경기만 빼지 않는다. */
 function prepSeason(g,id,line,isP){let pre=g.broadcast?.players?.[id]?.pre;
- if(!pre&&line?.pre){pre={};(isP?PRE_P:PRE_B).forEach((k,i)=>pre[k]=line.pre[i]||0);}
+ if(!pre&&line?.pre){pre={};const keys=g.special?(isP?SPECIAL_PRE_P:SPECIAL_PRE_B):(isP?PRE_P:PRE_B);keys.forEach((k,i)=>{if(i<line.pre.length)pre[k]=line.pre[i]||0;});}
  if(!pre&&/차전/.test(g.kind||'')){const p=G.players[id]||(G.arch?.[id]?archP(G.arch[id]):null);pre=p&&seasonTotal(p,dobj(g.day).y,'1군');} /* PS의 정규시즌 합계는 이미 끝난 확정 기록이다. */
  if(!pre)return {unknown:true};
  if(isP){const outs=pre.outs||0,er=pre.er||0;return outs||pre.g||pre.gs||er||pre.h||pre.bb||pre.hbp||pre.w||pre.l?{rec:pre.w!=null&&pre.l!=null?`${pre.w}승 ${pre.l}패`:g.special?(g.special.type==='nt'?'대회 기록':'연습경기'):'승패 기록 미보관',era:outs?(er*27/outs).toFixed(2):'-',ip:ipStr(outs),gs:pre.gs??null}:null;}

@@ -126,8 +126,12 @@ function kitVersion(kit){
 }
 function kitMark(kit){
   if(!kit?.mark)return null;
-  if(kit.upload)return clubLogoMark(kit.key);
-  return faceImg('kit:'+JSON.stringify([kit.key,kit.version,kit.cap,kit.accent]),kit.mark);
+  // Split builds put the national flag in a local PNG, outside the club
+  // upload store. Keep its 4:3 ratio when stitching the cap.
+  if(kit.upload&&typeof kit.key==='number')return clubLogoMark(kit.key);
+  const image=faceImg('kit:'+JSON.stringify([kit.key,kit.version,kit.cap,kit.accent]),kit.mark);
+  if(image&&kit.upload)image.fit=1;
+  return image;
 }
 // The drawn avatar is an SVG image. Embed the same cap glyph so it also
 // works when the site serves the badge separately.

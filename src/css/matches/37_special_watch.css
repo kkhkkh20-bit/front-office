@@ -7,7 +7,15 @@
 }
 .sw-feature-copy{display:grid;gap:4px;min-width:0}
 .sw-feature-copy>span,.sw-cal>div>span{font-size:var(--fs-ctl);color:var(--muted)}
-.sw-feature-copy strong{font-size:var(--fs-title);line-height:1.4;color:var(--ink)}
+.sw-pair,.sw-pair strong{display:flex;align-items:center;min-width:0;gap:8px}
+.sw-pair{gap:12px;padding-block:4px;word-break:keep-all}
+.sw-pair strong,.sw-score{font-size:var(--fs-title);line-height:1.4;color:var(--ink)}
+.sw-pair .badge{flex:none;object-fit:contain}
+.sw-score{white-space:nowrap;font-variant-numeric:tabular-nums}
+.sw-score i{color:var(--muted);font-style:normal}
+#app .sw-pair .ui-country{display:flex;align-items:center;gap:8px;white-space:normal}
+#app .sw-pair .ui-country>.ui-flag{flex:none;inline-size:40px;block-size:30px;margin:0;box-shadow:0 1px 3px #0004}
+.sw-feature .sw-vs{color:var(--muted)}
 .sw-actions,.sw-play.btn{display:inline-flex;align-items:center;gap:5px}
 .sw-play.btn{justify-content:center;white-space:nowrap;min-height:var(--h-ctl)}
 .sw-feature .sw-actions{flex-wrap:wrap}
@@ -20,7 +28,9 @@
 .sw-cal>div{min-width:0;display:grid;gap:3px;overflow-wrap:anywhere}
 .sw-cal>.btn{flex:none}
 @media(max-width:700px){
-  .sw-feature{padding:10px 11px}
+  .sw-feature{padding:12px}
+  .sw-pair{gap:8px}
+  #app .sw-pair .ui-country>.ui-flag{inline-size:28px;block-size:21px}
   .sw-play.btn,.sw-feature .sw-actions .btn{min-height:var(--h-compact-touch)}
   .sprc-fixtures.sw-fixtures>div{grid-template-columns:auto minmax(0,1fr) auto auto;gap:5px}
   .sprc-fixtures.sw-fixtures .sw-play.btn{padding:4px 7px}
@@ -36,6 +46,13 @@
 .sw-person form{text-align:right}
 
 .sw-matches td:last-child,.sw-matches th:last-child{width:1%;text-align:right;white-space:nowrap}
+@media(min-width:701px){
+  #app .sw-matches tr>:first-child{width:15%}
+  #app .sw-matches tr>:nth-child(2){width:20%;text-align:center}
+  #app .sw-matches tr>:nth-child(3){text-align:right}
+  #app .sw-matches tr>:nth-child(4){width:10%;text-align:center;font-variant-numeric:tabular-nums}
+  #app .sw-matches tr>:nth-child(5){text-align:left}
+}
 @media(max-width:700px){
   #app .sw-matches table,#app .sw-matches tbody{display:block;width:100%;min-width:0}
   #app .sw-matches thead{position:absolute;clip-path:inset(50%);width:1px;height:var(--hairline);overflow:hidden}
@@ -61,6 +78,5 @@
   #app .sw-matches .sw-actions .btn{min-height:var(--h-compact-touch);padding-inline:12px}
   #app .sw-matches .sw-actions .sw-play{margin-right:auto}
 }
-.sw-feature .sw-vs{color:var(--muted);padding-inline:4px}
 #app .sw-matches .ui-country{white-space:normal}
 #sheet .match-dashboard .badge.bup{object-fit:contain}

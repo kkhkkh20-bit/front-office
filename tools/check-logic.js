@@ -14404,7 +14404,7 @@ T('[단장 노트 묶기 11-30] 같은 권역 연속 출장은 마지막 날 한
   const n=()=>G.mail.filter(m=>m.from==='단장 노트'&&String(m.subj||'').includes('관전')).length; const n0=n(); for(let k=0;k<3;k++){ G.day++; try{ gmPlanDaily(); }catch(e){ throw e; } if(k===0)ok(n()===n0||G.mail.some(m=>String(m.subj||'').includes('관전')&&m.body&&m.body.includes('눈여겨본')),'출장 중간에 노트가 옴'); } ok(n()<=n0+2&&n()>=n0+1,'출장 마지막 날 노트가 오지 않음: '+(n()-n0)); ok(!G.gmTripAcc,'모아 둔 관전 노트가 남음'); });
 T('[엔진 리뷰 11-30] 고의4구는 중계에서 투구 없이, 좌우 교체 시도는 불펜이 비면 기록 없이 실패, 타순 보정은 10번째 타자부터',()=>{ fresh(); const p=domestic(G.user).find(q=>!q.isP), q=domestic(G.user).find(q=>q.isP); const row=[0,p.id,q.id,'BB']; row[18]={ibb:1}; const g={day:G.day,home:G.user,away:G.teams[1].id,pbp:[row],box:{h:{bat:[],pit:[]},a:{bat:[],pit:[]}}}; ok(legacyPitchSequence(g,0).length===0,'고의4구에 가짜 투구');
   const row2=[0,p.id,q.id,'BB']; const g2={...g,pbp:[row2]}; ok(legacyPitchSequence(g2,0).length>=4,'보통 볼넷은 투구 재현');
-  const src=__src1122('src/engine/matches/06_game.js'); ok(src.includes('ttoPen(p,WORLD_BUILD>0?xp.bf:xp.bf-1)')&&!src.includes('ttoPen(p,xp.bf)'),'타순 보정이 한 타자 일찍'); ok(src.includes('if((fire||want)&&!av.length)return false;')||src.includes('if((fire||want||gpF)&&!av.length)return false;'),'불펜이 빈 좌우 교체가 비상 계속 투구를 남김'); ok(src.includes("inn>=(WORLD_BUILD>0?7:6)&&!(MG&&mgMan(MG,bs,'sub'))"),'대주자 호출부가 7회부터'); });
+  const src=__src1122('src/engine/matches/06_game.js'); ok(src.includes('ttoPen(p,WORLD_BUILD>0?xp.bf:xp.bf-1)')&&!src.includes('ttoPen(p,xp.bf)'),'타순 보정이 한 타자 일찍'); /* The empty-pen guard now covers explicit pitching orders as well as matchups and game plans. */ ok(src.includes('if((fire||want||gpF||order)&&!av.length)return false;'),'불펜이 빈 좌우 교체가 비상 계속 투구를 남김'); ok(src.includes("inn>=(WORLD_BUILD>0?7:6)&&!(MG&&mgMan(MG,bs,'sub'))"),'대주자 호출부가 7회부터'); });
 T('[엔진 리뷰 11-30 b] 자동 고의4구는 0구 정상 타석, 고의4구가 확정되면 스퀴즈는 무시, 폭투는 가상 이닝에서 그 주자를 한 베이스',()=>{ const row=[0,1,2,'BB']; row[18]={ibb:1}; const q=storedPitchSequence(row); ok(Array.isArray(q)&&q.length===0,'고의4구가 누락(null)으로 보임');
   });
 T('[스카우트 배치판 11-30] 해외는 리그 단위·현지 이해도, 타구단은 구단 전담, 현지인 스카우트는 본게임 난수를 쓰지 않는다',()=>{ fresh(); G.day=KD(4,11); const s=G.scouts[0], s2=G.scouts[1];
@@ -33174,6 +33174,18 @@ T('[관람 12-15] 캠프 1·2군 동시 경기와 국내 맞대결의 점수·�
   }
   const prior=JSON.stringify(S);sprcSquadPracticeDay(d);
   ok(JSON.stringify(S)===prior&&__rngCalls()===n,'같은 날 중복 기록');
+  const first=specialGameRead(a.watch),bat=first.box[first.special.h.club===me?'h':'a'].bat;
+  P.pg.push({d:d+2,k:'npb1'});G.day=d+2;campAttendanceDay(G.day);
+  sprcPracticeGames(G.day,'first');
+  const next=specialGameRead(P.pgR[1]?.watch);
+  ok(next&&next.special.a.opp==='npb1'&&next.special.h.club===me,'해외 연습경기');
+  const again=next.box.h.bat.filter(x=>bat.some(b=>b.id===x.id));
+  ok(again.length>=6,'연속 출전');
+  for(const x of again){
+    const b=bat.find(r=>r.id===x.id);
+    ok(SPECIAL_PRE_B.every((k,i)=>x.pre[i]===(b[k]||0)),'장타·타점 포함 경기 전 기록 '+x.id);
+  }
+  ok(specialGameRead(a.watch).box.h.bat.every(x=>x.pre.every(v=>!v)),'다음 경기 기록이 첫 경기에 섞임');
 });
 T('[관람 12-15] 대표팀과 타국 경기의 타석·투구·이름을 저장하고 빌린 선수와 정규 기록을 남기지 않는다',()=>{
   const {N,T:tour}=ntMk(),old=JSON.stringify([G.gSeq,G.games,G.sea]),original=simGame;

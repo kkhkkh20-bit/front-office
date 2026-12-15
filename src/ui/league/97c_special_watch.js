@@ -3,14 +3,18 @@
 function specialCampFixture(group,g,r){
   const label=(group==='first'?'1군':'2군')+' 연습경기';
   const key=[group,G.scp.y,G.user,g.d].join(':');
-  return {key,label,day:g.d,names:tshort(G.user)+' vs '+(r?.o||g.o||sprcOppName(g)),
+  const opponent=r?.o||g.o||sprcOppName(g);
+  return {key,label,day:g.d,opponent,opponentId:g.k==='kbo'?g.tid:null,names:tshort(G.user)+' vs '+opponent,
+    score:r?[r.us,r.op]:null,
     ahead:!r&&g.d>G.day&&G.camp?.squadV&&!G.unemp,watch:r?.watch};
 }
 function specialNtFixture(T,g){
-  const h=g.hc||ntRef(T,g.h),a=g.ac||ntRef(T,g.a);
-  const label=NT_EV[T.k].n+' · '+(g.g?g.g+'조 ':'' )+NT_STL[g.st];
+  const resolve=x=>typeof x==='string'||Array.isArray(x)?ntRef(T,x):null;
+  const h=g.hc||resolve(g.h),a=g.ac||resolve(g.a);
+  const label=(NT_EV[T.k]?.n||'국제대회')+' · '+(g.g?g.g+'조 ':'')+(NT_STL[g.st]||g.st||'');
   const key=['nt',T.y,T.k,g.n].join(':');
   return {key,label,day:g.d,h,a,kr:h==='KR'||a==='KR',names:(a?ntNm(a):'미정')+' vs '+(h?ntNm(h):'미정'),
+    score:g.done?[g.as,g.hs]:null,
     ahead:!!(h&&a&&!T.done&&!g.done&&!g.skip&&g.d>G.day),watch:!g.ff&&!g.skip&&g.done?g.watch:null};
 }
 function specialFixtures(group,day){
@@ -32,6 +36,13 @@ function specialWatchButton(q,main=false){
   const txt=q.ahead?'관람':'다시보기';
   return `<button type="button" class="btn small sw-play${main?' primary':''}" data-a="specialWatch" data-v="${esc(q.key)}" aria-label="${esc(dmd(q.day)+' '+q.label+' '+q.names+' '+txt)}"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 1 11 6 2 11Z" fill="currentColor"/></svg>${txt}</button>`;
 }
+function specialPair(q){
+  const nation=!!(q.a&&q.h);
+  const left=nation?uiCountry(ntNm(q.a)):badge(G.user,32)+esc(tshort(G.user));
+  const right=nation?uiCountry(ntNm(q.h)):(q.opponentId!=null?badge(q.opponentId,32):'')+esc(q.opponent);
+  const middle=q.score?`<b class="sw-score">${q.score[0]} <i>:</i> ${q.score[1]}</b>`:'<span class="sw-vs">vs</span>';
+  return `<div class="sw-pair"><strong>${left}</strong>${middle}<strong>${right}</strong></div>`;
+}
 function specialFeature(group,only=false){
   const L=specialFixtures(group).filter(x=>!only||x.kr).sort((a,b)=>a.day-b.day);
   const next=L.find(x=>x.ahead),last=L.filter(specialReady).at(-1);
@@ -39,8 +50,8 @@ function specialFeature(group,only=false){
   if(!focus)return '';
   return `<div class="sw-feature"><div class="sw-feature-copy">
     <span>${next?'다음 경기':'최근 경기'} · ${dmd(focus.day)} · ${esc(focus.label)}</span>
-    <strong>${group==='nt'?specialMatchNames(focus):esc(focus.names)}</strong></div><div class="sw-actions">${specialWatchButton(focus,true)}
-    ${next&&last?`<button type="button" class="btn small" data-a="specialWatch" data-v="${last.key}" title="${esc(last.names)}">${dmd(last.day)} 다시보기</button>`:''}</div></div>`;
+    ${specialPair(focus)}</div><div class="sw-actions">${specialWatchButton(focus,true)}
+    ${next&&last?`<button type="button" class="btn small" data-a="specialWatch" data-v="${last.key}" title="${esc(last.names)}" aria-label="${esc(dmd(last.day)+' '+last.names+' 다시보기')}">${dmd(last.day)} 다시보기</button>`:''}</div></div>`;
 }
 function specialOnDay(day){
   return ['first','futures','nt'].flatMap(group=>specialFixtures(group,day).filter(q=>group!=='nt'||q.kr))
@@ -90,17 +101,29 @@ const SPECIAL_ART={
   THA:['THAILAND','#263067','#df3541'],PHI:['PILIPINAS','#124a9b','#ffd95d'],LAO:['LAOS','#143878','#df3b44']
 };
 const SPECIAL_CAMP_ART={
-  kr2:['SELECT','#12645e','#ffcd68','대학·실업'],npb1:['TOKYO','#252e46','#ff9140','일본 1군'],
-  npb2:['TOKYO','#1b3a67','#eea052','일본 2군'],cpbl:['TAIPEI','#994028','#ffcd5d','대만 프로'],
+  kr2:['SELECT','#12645e','#ffcd68','대학·실업'],npb1:['JAPAN','#252e46','#ff9140','일본 1군'],
+  npb2:['JAPAN','#1b3a67','#eea052','일본 2군'],cpbl:['TAIWAN','#994028','#ffcd5d','대만 프로'],
   aus:['STARS','#006a53','#ffd351','호주리그'],us:['ALL STARS','#80223d','#75bbff','미국 선발']
+};
+// Sister clubs have their own identities. A league label is only for an
+// unnamed guest, never a national team or a substitute for the club name.
+const SPECIAL_SISTER_ART={
+  sap:['SAPPORO','#243556','#9ddfff'],sen:['SENDAI','#006955','#f4cc58'],nii:['NIIGATA','#404e67','#beccda'],
+  tok:['TOKYO','#172951','#ffd059'],utu:['UTSUNOMIYA','#343276','#ffc736'],shz:['SHIZUOKA','#205a8a','#b3e2d9'],
+  nag:['NAGOYA','#25273c','#dfb052'],kan:['KANAZAWA','#13529a','#9fd9ec'],osa:['OSAKA','#ad4029','#ffcd58'],
+  hir:['HIROSHIMA','#134653','#68d3c5'],mat:['MATSUYAMA','#d74a18','#142c5a'],fuk:['FUKUOKA','#ac1232','#ffcd68'],
+  sco:['SCOTTSDALE','#9e3a2f','#ffc16f'],tem:['TEMPE','#24336c','#f69837'],peo:['PEORIA','#11473b','#cfaf55'],
+  goo:['GOODYEAR','#392653','#f59662'],jup:['JUPITER','#0f5f80','#e99854'],ftm:['FORT MYERS','#0f644c','#f2c567'],
+  brd:['BRADENTON','#164b51','#9cde74'],clw:['CLEARWATER','#1d4d87','#bce8f2']
 };
 function specialClub(side){
   const cc=side.country==='JPA'?'JP':side.country;
   if(side.club!=null&&G.teams[side.club])return G.teams[side.club];
-  const [word,c1,c2,short]=(cc?SPECIAL_ART[cc]:SPECIAL_CAMP_ART[side.opp])||['BASEBALL','#235a79','#ffd262'];
+  const sister=side.cid&&OCL_BY[side.cid];
+  const [word,c1,c2,short]=(cc?SPECIAL_ART[cc]:SPECIAL_SISTER_ART[side.cid]||SPECIAL_CAMP_ART[side.opp])||['BASEBALL','#235a79','#ffd262'];
   const name=cc?ntNm(side.country):side.name;
-  const code=cc||word.slice(0,2),flag=cc&&NT_FLAGS[FO_NATIONS.get(name)];
-  return {disp:name,abbr:short||name,nick:name,city:'',code,specialWord:word,
+  const code=cc||sister?.id.toUpperCase()||word.slice(0,2),flag=cc&&NT_FLAGS[FO_NATIONS.get(name)];
+  return {disp:name,abbr:sister?sister.n.split(' ')[0]:short||name,nick:name,city:'',code,specialWord:word,
     logo:{code,c1,c2,c3:'#122139',c4:c2,emb:'글자',...(flag?{img:flag}:{})}};
 }
 const SPECIAL_CAST={loans:[],serial:0,world:null};
@@ -130,7 +153,7 @@ function specialOpen(q){
       const slot=k==='h'?'home':'away',meta=rec.special[k],t=specialClub(meta);
       if(meta.club!=null&&G.teams[meta.club])rec[slot]=meta.club;
       else{
-        t.id='watch-'+(meta.country||meta.opp);
+        t.id='watch-'+(meta.country||meta.cid||meta.opp);
         lend(G.teams,t.id,t);
         rec[slot]=t.id;
       }

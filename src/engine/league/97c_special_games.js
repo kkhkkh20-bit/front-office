@@ -3,6 +3,9 @@
    Keep the pitch keys once per record and decode only the game being watched.
    The one string also avoids walking thousands of pitch objects on a calendar
    advance, auto-save or worker transfer. */
+// Keep the common order for the live HUD and append the lineup-only totals.
+const SPECIAL_PRE_B=[...PRE_B,'rbi'],SPECIAL_PRE_P=[...PRE_P,'w','l'];
+const CAMP_EXTRA_B=['d','tr','hbp','sf','rbi'];
 function specialGamePack(r,day,kind,meta,pre){
   const rec=gameRecord(day,r.S.h.tid,r.S.a.tid,r,kind,{pre});
   const people=[],forms=[],roles={},seen=new Set();
@@ -62,7 +65,7 @@ function ntStoreGame(T,g,r){
   // Capture before crediting this game's totals and before deleting NT_TMP.
   g.watch=specialGamePack(r,g.d,kind,meta,(id,K)=>{
     const stat=T.st[ntKey(G.players[id])],line=stat&&!!stat.P===(K===PRE_P)?stat:stat?.x;
-    return K.map(k=>line?.[k]||0);
+    return (K===PRE_P?SPECIAL_PRE_P:SPECIAL_PRE_B).map(k=>line?.[k]||0);
   });
 }
 
@@ -85,7 +88,7 @@ function sprcPracticeGames(day,group){
       const home=select(tid),away=Q?select(oid):null,nm=sprcOppName(g),b=SPRC_OPP[g.k]?.b||0;
       const track=(p,id,fn)=>!fut&&SPRC_STRONG[g.k]?sprcStrongTrack(p,id,store,fn):fn();
       const meta={type:'camp',group,site:fut?SPRC_FUT_SITES[P.site]?.l:sprcSiteLabel(P,sprcPgPhase(day)),
-        h:{club:tid,name:tshort(tid)},a:{club:oid,name:nm,opp:g.k}};
+        h:{club:tid,name:tshort(tid)},a:{club:oid,name:nm,opp:g.k,cid:g.cid}};
       let result=null;
       try{result=sprcPlayGame(day,home,away,meta,mine,store);}
       catch(e){console.error('sprcPlayGame',e);}
@@ -129,7 +132,14 @@ function sprcBoxTotals(store,tid,side,selection){
     const delta=p.isP?[1,x.outs,x.h,x.er,x.bb,x.so]:[1,x.pa,x.ab,x.h,x.hr,x.bb,x.so,x.h+x.d+2*x.tr+3*x.hr];
     const a=L[p.id]||=Array(delta.length).fill(0);
     for(let i=0;i<delta.length;i++)a[i]+=delta[i]||0;
-    people[tid+':'+p.id]={id:p.id,name:p.name,isP:p.isP,pos:p.pos,role:p.role,team:tid};
+    const key=tid+':'+p.id;
+    people[key]={id:p.id,name:p.name,isP:p.isP,pos:p.pos,role:p.role,team:tid};
+    if(!p.isP){
+      // Retain only the missing batting columns. The light ledger still uses
+      // its original 8/6-column schema, including the strong-opponent split.
+      const detail=(store._batDetails||={})[key]||=Array(CAMP_EXTRA_B.length).fill(0);
+      CAMP_EXTRA_B.forEach((k,i)=>detail[i]+=x[k]||0);
+    }
     lightTotal(store,p.id,delta.length);
   }
 }
@@ -153,8 +163,10 @@ function sprcPlayGame(day,home,away,meta,record,store){
       const kind=(meta.group==='futures'?'2군':'1군')+' 스프링캠프 · 연습경기';
       r.watch=specialGamePack(r,day,kind,meta,(id,K)=>{
         const line=store._teams?.[clubs[id]]?.[id];
-        const fields=K===PRE_P?['g','outs','h','er','bb','so']:['g','pa','ab','h','hr','bb','so','tb'];
-        return K.map(k=>line?.[fields.indexOf(k)]||0);
+        if(K===PRE_P)return K.map(k=>line?.[['g','outs','h','er','bb','so'].indexOf(k)]||0);
+        const detail=store._batDetails?.[clubs[id]+':'+id];
+        const fields=['g','pa','ab','h','hr','bb','so','tb'];
+        return SPECIAL_PRE_B.map(k=>line?.[fields.indexOf(k)]??detail?.[CAMP_EXTRA_B.indexOf(k)]??0);
       });
     }catch(e){console.error('sprcStoreGame',e);}
     return r;
