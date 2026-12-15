@@ -67,6 +67,7 @@
 - [최근 30일 복귀 기록이 8건에서 잘리던 오류와 중복 인원 집계 수정](https://github.com/kkhkkh20-bit/front-office/commit/218d3758df3ab23977aa6d29afe203c4a8837d2c)
 - [선수와 의무실 화면을 열 때 과거 부상 기록과 병원 효과가 바뀌는 오류 수정](https://github.com/kkhkkh20-bit/front-office/commit/218d3758df3ab23977aa6d29afe203c4a8837d2c)
 - [치료 기록이 비어 있는 선수의 모바일 진통제 치료 표시 복구](https://github.com/kkhkkh20-bit/front-office/commit/54a3f080b8bf0315a10b19d75312cdf8b08d57ec)
+- [진통제 출전일을 실제 복귀로 잘못 세던 의무실 집계 수정](https://github.com/kkhkkh20-bit/front-office/commit/d008dd3553073bd071c872a3263c938f03b2ce17)
 
 ## 선수단·인사·계약
 
@@ -121,6 +122,13 @@
 - [경기별 기록과 시즌 합계가 다를 때 잘못된 보직별 이닝 표시](https://github.com/kkhkkh20-bit/front-office/commit/9a432e9ea6f0d236a0b013925dbf58ec727229fe)
 - [단일 리그 시절 대진표를 보면 올해 양대 리그 예상 대진이 사라지던 오류](https://github.com/kkhkkh20-bit/front-office/commit/e70cf5169c6eefb641c79c83231153bddc3c523a)
 - [개막 전 양대 리그 예상 대진의 순위 기준 안내 오류](https://github.com/kkhkkh20-bit/front-office/commit/e70cf5169c6eefb641c79c83231153bddc3c523a)
+- [신생 구단에 참가하지 않은 지난 시즌 순위가 매겨지는 목표·소식함 오류 수정](https://github.com/kkhkkh20-bit/front-office/commit/629f4b4949ab17a82a872f282deec0ff5a7e5e8d)
+- [개막 전 구단 정보에서 지난 시즌 순위를 현재 순위로 표시하던 오류 수정](https://github.com/kkhkkh20-bit/front-office/commit/629f4b4949ab17a82a872f282deec0ff5a7e5e8d)
+- [순위표·상세 순위·소식함·트레이드에 표시되던 신생 구단의 가짜 순위와 경기 차 제거](https://github.com/kkhkkh20-bit/front-office/commit/4774f9b2fea1e329daafa73ab14d8de7bb54ba76)
+- [홈과 달력의 경기 일정에서 신생 상대 구단에 붙던 지난 시즌 순위 제거](https://github.com/kkhkkh20-bit/front-office/commit/4774f9b2fea1e329daafa73ab14d8de7bb54ba76)
+- [지난 시즌 양대리그·지구별 가을야구 진출팀과 진출 기준 복구](https://github.com/kkhkkh20-bit/front-office/commit/8652542759cedf1d731fd369e507fb6d00e18f3f)
+- [개막 전 포스트시즌 카드의 허위 순위·승차 제거와 해당 시즌 대진표 연결](https://github.com/kkhkkh20-bit/front-office/commit/8652542759cedf1d731fd369e507fb6d00e18f3f)
+- [지난 시즌 상세 순위의 경기당 득실점과 득실 차 복구 및 미보관 항목 구분](https://github.com/kkhkkh20-bit/front-office/commit/8652542759cedf1d731fd369e507fb6d00e18f3f)
 
 ## 메일·학교·팬
 
@@ -197,6 +205,14 @@
 - [720p 구단·인물 설정에서 목록 아래에 불필요한 스크롤이 생기는 오류](https://github.com/kkhkkh20-bit/front-office/commit/4b5131df198aa374da651fc78847c76020532e51)
 - [다른 저장본이나 같은 이름으로 다시 만든 차트에 덮어쓰기 확인이 이어지는 오류 수정](https://github.com/kkhkkh20-bit/front-office/commit/11b6e1e3820a6620c14e23a8f47c7fbf14bb2a4d)
 - [PC 화면을 태블릿이나 휴대폰 너비로 줄일 때 작동하지 않는 탭이 남는 오류 수정](https://github.com/kkhkkh20-bit/front-office/commit/bc686ca15bbc3d25248c3ec87e8a46ff2d47b6c7)
+- [양대리그 구단주 순위 목표 달성률을 소속 리그 구단 수로 계산](https://github.com/kkhkkh20-bit/front-office/commit/5169b4f9afb73573a50b421b28b38620488542fe)
+- [구단주 월간 보고·인물 소개·구단 카드에 순위 기준 리그 표시](https://github.com/kkhkkh20-bit/front-office/commit/5169b4f9afb73573a50b421b28b38620488542fe)
+- [리그 순위표와 구단 현황에서 통합 순위 목표와 소속 리그 목표 구분](https://github.com/kkhkkh20-bit/front-office/commit/5169b4f9afb73573a50b421b28b38620488542fe)
+- [에디터 열기와 거절된 편집이 과거 부상 기록을 바꾸는 오류 수정](https://github.com/kkhkkh20-bit/front-office/commit/d008dd3553073bd071c872a3263c938f03b2ce17)
+- [복귀 예정일이 없는 현재 부상 기록의 단독 삭제 차단](https://github.com/kkhkkh20-bit/front-office/commit/d008dd3553073bd071c872a3263c938f03b2ce17)
+- [진통제 출전 선수의 치료 기록 보호와 회복 후 예정된 재결장 방지](https://github.com/kkhkkh20-bit/front-office/commit/d008dd3553073bd071c872a3263c938f03b2ce17)
+- [선수 편집·표·빠른 회복·일괄 변경에서 진통제 치료 상태와 회복 선택 통일](https://github.com/kkhkkh20-bit/front-office/commit/d008dd3553073bd071c872a3263c938f03b2ce17)
+- [휴대폰 경기 운영 화면과 감독 공석 안내에 남던 선수단 메뉴 제거](https://github.com/kkhkkh20-bit/front-office/commit/33a69afe06494260fad04e6ee63cda79c769060c)
 
 ## 검사 도구·회귀 검사
 
@@ -373,3 +389,15 @@
 - [감독 AI 운영 지침과 구단 상품 비용 상계 한도 검사](https://github.com/kkhkkh20-bit/front-office/commit/d11ae9b1f3738f34a42d0a7f7dcded3088c05e77)
 - [트레이드 제안의 양측 평가·동일 조합 거절·재접촉 기한 검사](https://github.com/kkhkkh20-bit/front-office/commit/b486b27a35cd3b34028b7cf92a718f8bcd251dc3)
 - [트레이드 매물 가산액과 최소 요구액 적용 순서 검사](https://github.com/kkhkkh20-bit/front-office/commit/b486b27a35cd3b34028b7cf92a718f8bcd251dc3)
+- [확장 전후 순위 기록과 신규 구단 두 곳의 지난 시즌 표시 검사](https://github.com/kkhkkh20-bit/front-office/commit/629f4b4949ab17a82a872f282deec0ff5a7e5e8d)
+- [양대리그 전환 전후 목표와 스폰서 조건의 PC·모바일 화면 검사](https://github.com/kkhkkh20-bit/front-office/commit/4cc225d66267070a2098382c27d8c6f51a61bbcc)
+- [20구단 결산을 검증할 때 입단·복무·대표팀 이동 선수의 계약까지 대조](https://github.com/kkhkkh20-bit/front-office/commit/4cc225d66267070a2098382c27d8c6f51a61bbcc)
+- [구단 확장 직후 순위표 네 곳과 신생 구단 상대 일정의 PC·모바일 검사](https://github.com/kkhkkh20-bit/front-office/commit/5be850e8700acdea009d95ccaf4ffe8446ca16ee)
+- [지난 시즌 구단 수·포스트시즌 진출팀·득실점과 대진표 연결 검사](https://github.com/kkhkkh20-bit/front-office/commit/98a451559a4a4a5025c9a1e3a27d7c4fbeb35bd5)
+- [부상 이력 삭제·진통제 치료 해제·후속 복귀의 저장 보존과 난수 검사](https://github.com/kkhkkh20-bit/front-office/commit/729f192d36d409e42f398fa17ebcbb311acc67c5)
+- [PC·휴대폰에서 과거 기록 조회와 치료 중 삭제 거절·회복 적용 검사](https://github.com/kkhkkh20-bit/front-office/commit/0d6b4aa2df087b77f41cfe0c1b37a8df7b067ac1)
+- [진통제 출전 기록과 이후 실제 복귀일의 의무실 표시 대조 검사](https://github.com/kkhkkh20-bit/front-office/commit/0d6b4aa2df087b77f41cfe0c1b37a8df7b067ac1)
+- [펼침·접힘 메뉴에서 올스타 다섯 화면의 실제 터치·클릭과 선택 표시 검사](https://github.com/kkhkkh20-bit/front-office/commit/a766f42ed06a85daede8b41665521e5583b8b30d)
+- [경기 운영 중복 메뉴와 감독 공석 시 선임 버튼 검사](https://github.com/kkhkkh20-bit/front-office/commit/a766f42ed06a85daede8b41665521e5583b8b30d)
+- [타순 드래그 취소 이벤트에서 강조·잔상·타순 복구를 즉시 검사](https://github.com/kkhkkh20-bit/front-office/commit/e0c0af1ac258a549845bfe313805d4bf9ad52519)
+- [에디터 표의 메이저 선호도 붙여넣기·인접 칸 오류·외국인 잠금·자동 복원 검사](https://github.com/kkhkkh20-bit/front-office/commit/73749b4dbc0052e037d02b122a7e4e335d64437b)

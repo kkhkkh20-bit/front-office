@@ -39,7 +39,7 @@ function rsCareerGuide(){
     ['구단','구장 전경','가로로 찍은 홈구장 사진의 파일명을 적습니다. 구단을 눌러 선수단을 보거나 단장 소개로 넘어가면 배경으로 나옵니다.'],
     ['구단','구단주 사진','구단주 이름과 함께 photos/ 안의 사진 파일명을 씁니다. 나이는 선택입니다.'],
     ['스태프','감독 경력','감독과 감독 후보의 이력을 96자 이내로 적습니다.'],
-    ['스태프','감독 후보','구단은 무소속, 보직은 감독 후보, 보직 코드는 candidate. 새 게임 감독 선임 명단에 최대 40명을 추가합니다.']
+    ['스태프','감독 후보','구단은 무소속, 보직은 감독 후보, 보직 코드는 candidate. 새 게임 감독 선임 명단에 최대 40명을 추가합니다. 현직 스태프와 동명이인이면 스태프 나이에 각자의 나이를 적으세요.']
   ];
 }
 function rsCareerCells(p){
@@ -142,13 +142,13 @@ function rsCandidateCells(m){
 function rsCandidates(candidates,images,res){
   if(candidates.length>40){res.errors.push('감독 후보는 최대 40명입니다.');return;}
   const jobs=patchStaffRows(), pool=G.mmarket??=[];
-  const names=new Set([...jobs.map(x=>x.p.name),...pool.map(m=>m.name)]), ids=new Set([...jobs.map(x=>x.p.id),...pool.map(m=>m.id)]);
+  const names=new Set(pool.map(m=>m.name)), ids=new Set([...jobs.map(x=>x.p.id),...pool.map(m=>m.id)]);
   for(const {v,line} of candidates){
     const fail=m=>res.errors.push('스태프 '+line+'행: '+m);
     if(v.club!=='무소속'||v.role!=='감독 후보'){fail('감독 후보는 구단을 무소속, 보직을 감독 후보로 입력해 주세요.');continue;}
     if(!v.name||rsOwnerErr(v.name)){ fail('감독 후보 이름을 확인해 주세요.');continue; }
     const name=cosmNameClean(v.name);
-    if(names.has(name)){fail('이미 등록된 스태프와 이름이 겹칩니다.');continue;}
+    if(names.has(name)){fail('같은 이름의 감독 후보가 이미 있습니다.');continue;}
     if(v.career&&!rsWorldText(v.career,96)){ fail('감독 경력은 96자 이내로 길이와 특수문자를 확인해 주세요.');continue; }
     const m={name,rsCandidate:1,rel:60,career:v.career||'감독 후보'};
     if(v.career)m.rsCareer=v.career;
@@ -164,6 +164,13 @@ function rsCandidates(candidates,images,res){
     }
     if(Object.entries(v).some(([k,x])=>x&&!['name','slot','role','club','career','photo','face'].includes(k)&&!Object.hasOwn(PATCH_STAFF.mgr,k))){fail('감독 후보에게는 감독 능력만 넣을 수 있습니다.');invalid=true;}
     if(invalid)continue;
+    // Appointment may generate a coach who shares the name of a saved free manager.
+    // Only disambiguate when an explicit age is available. The default of 50 is not evidence.
+    const matches=jobs.filter(row=>row.p.name===name);
+    if(matches.length&&(!exlText(v.age)||matches.some(row=>!Number.isInteger(row.p.age)||row.p.age===m.age))){
+      fail('현직 스태프와 이름이 같습니다. 동명이인이면 스태프 나이를 확인해 주세요.');
+      continue;
+    }
     let n=0;
     do{ m.id='g'+(rngHash('rsManager',G.year,name,n++)>>>0); }while(ids.has(m.id));
     if(v.photo){

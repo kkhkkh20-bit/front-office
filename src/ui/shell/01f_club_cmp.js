@@ -23,8 +23,13 @@ function rsRankLabel(k){
   return k==='prev'?(UI.world.year-1)+(rsFileRanks()?' 정규':' 기본'):UI.world.year+' 예상';
 }
 function rsDraftRank(x){
+  if(UI.rsStart&&x.rsPick1)return x.rsPick1;
   const i=UI.rsStart&&UI.world?.rosterSet?.order?.indexOf(x.tid);
   return Number.isInteger(i)&&i>=0?i+1:dr1Of(x.prev);
+}
+function rsDraftHint(x){
+  if(!UI.rsStart)return `지난 시즌 ${x.prev}위의 역순`;
+  return UI.world?.rosterSet?.order?'로스터에 지정한 순서':'지난 시즌 최종 순위의 역순';
 }
 function rsExplainRanks(w){
   const rows=(w.previewTake||[]).filter(x=>x.rsPower).sort(rsPickOrder);

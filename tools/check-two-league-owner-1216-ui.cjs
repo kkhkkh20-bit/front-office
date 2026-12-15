@@ -1,5 +1,5 @@
 /* 12-16 two-league plan stage 2 (owner evaluation and money): browser checks at 1366x768 and 390x844.
-   Worlds: single league (10 clubs) and two leagues (8+8), ~35 days played. Screens: 구단 > 구단주 (목표 목록, 평가 기록), 구단 > 스폰서 (계약 조항), 구단 화면의 팬·여론 탭, 받은 편지의 여론·신뢰 묶음.
+   Worlds: single league (10 clubs) and two leagues (8+8), ~35 days played. Screens: 구단 > 구단주 (목표 목록, 평가 기록), 구단 > 스폰서 (계약 조항), PC 구단 정보의 팬·여론 탭, 휴대폰의 월간 보고, 받은 편지의 여론·신뢰 묶음.
    Split world is checked twice: with a goal set after the split (lg:1, "<리그 이름> N위 이내", current place = league rank) and with an old goal without lg ("통합 N위 이내", overall rank).
    Single league: the old wording. PC: no page scroll; 390: no horizontal overflow; no page errors. SHOTS=<dir> writes screenshots. */
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os');
@@ -28,31 +28,60 @@ const SHOTS=process.env.SHOTS||'';
    if(w>=1100){ if(m.sh>m.ch+1)bad(`${w} ${mode} ${tag}: page scroll ${m.sh}>${m.ch}`); else good(`${w} ${mode} ${tag}: no page scroll`); }
    if(SHOTS){ fs.mkdirSync(SHOTS,{recursive:true}); await page.screenshot({path:path.join(SHOTS,`owner-${w}-${mode}-${tag}.png`)}); } return m.t; };
   for(const kind of mode==='single'?['old']:['old','lg']){
-   /* the world was founded as one league, so its goal has no lg ("old"); "lg" rewrites it the way setGoals/ownerPlanFor store a goal made after the split */
-   const st=await page.evaluate(kind=>{ const t=team(G.user); if(kind==='lg'){ G.goals.lg=1; G.goals.rank=3; if(t.ownerPlan){ t.ownerPlan.lg=1; t.ownerPlan.rank=3; } } save(); const s=goalStatus(); return {goal:goalTxt(G.goals.lg,G.user,G.goals.rank),cur:s.rank.cur,max:goalDownMax(G.goals)}; },kind);
+   // Opening day can replace the preseason goal. Install both saved formats explicitly.
+   const st=await page.evaluate(kind=>{
+     const g=G.goals, plan=team(G.user).ownerPlan;
+     for(const target of [g,plan].filter(Boolean)){
+       if(kind==='lg')target.lg=1;
+       else delete target.lg;
+       target.rank=kind==='lg'?3:4;
+     }
+     save();
+     const s=goalStatus();
+     return {goal:goalTxt(g.lg,G.user,g.rank),cur:s.rank.cur,max:goalDownMax(g),n:s.rank.n};
+   },kind);
    const wantCur=kind==='lg'?info.lr:info.ovr; st.cur===wantCur?good(`${w} ${mode} ${kind}: goal "${st.goal} 이내", current ${st.cur}`):bad(`${w} ${mode} ${kind}: goalStatus current ${st.cur} want ${wantCur}`);
    const pre=mode==='single'?'':kind==='lg'?info.lgN+' ':'통합 ';
-   if(mode!=='single'&&!st.goal.startsWith(pre))bad(`${w} ${mode} ${kind}: goal text "${st.goal}" lacks "${pre}"`);
+   const size=kind==='lg'?8:info.n;
+   if(st.n!==size||st.max!==size-1)bad(`${w} ${mode} ${kind}: wrong goal size or limit ${st.n}/${st.max}`);
+   if(st.goal!==pre+(kind==='lg'?3:4)+'위')bad(`${w} ${mode} ${kind}: goal text "${st.goal}" lacks "${pre}"`);
    /* owner screen */
-   await page.evaluate(()=>{ UI.ownView='main'; A.go('club:owner'); }); let t=await fit('owner-'+kind);
+   await page.evaluate(()=>{ UI.ownView='main'; A.go('club:owner'); }); await fit('owner-'+kind);
    const row=await page.evaluate(()=>{ const li=[...document.querySelectorAll('.owner-goal-list li')].find(x=>x.textContent.includes('정규시즌 순위')); return li?li.innerText.replace(/\s+/g,' '):''; });
    row.includes(st.goal+' 이내')&&row.includes(st.cur+'위')?good(`${w} ${mode} ${kind} owner goal row: ${row}`):bad(`${w} ${mode} ${kind} owner goal row "${row}" want "${st.goal} 이내" and ${st.cur}위`);
    if(w>=1100){ await page.evaluate(()=>{ UI.ownView='rec'; A.go('club:owner'); }); await fit('owner-rec-'+kind); await page.evaluate(()=>{ UI.ownView='main'; }); }
-   /* club page, 팬·여론 tab */
-   await page.evaluate(()=>{ A.go('club'); A.itab('clubppl:pr'); }); t=await fit('club-pr-'+kind);
-   const cell=await page.evaluate(()=>{ const f=[...document.querySelectorAll('.fx-prs .fx-facts > *')].find(x=>x.textContent.includes('목표 순위')); return f?f.innerText.replace(/\s+/g,' '):''; });
-   cell.includes(st.goal+' 이내')&&cell.includes('지금 '+st.cur+'위')?good(`${w} ${mode} ${kind} club 목표 순위: ${cell}`):bad(`${w} ${mode} ${kind} club 목표 순위 "${cell}" want "${st.goal} 이내 · 지금 ${st.cur}위"`);
+   const other=await page.evaluate(()=>{
+     const read=html=>{const d=document.createElement('div');d.innerHTML=html;return d.textContent.replace(/\s+/g,' ');};
+     const report=[...document.querySelectorAll('.goals .goal')].find(x=>x.textContent.includes('정규시즌 순위'));
+     return {report:report?.innerText.replace(/\s+/g,' ')||'',pct:parseFloat(report?.querySelector('.gauge i')?.style.width),
+       status:read(teamStatusBox()),card:read(clubCard()),person:read(personSheet('own'))};
+   });
+   for(const name of ['card','status','person']){
+     if(!other[name].includes('목표'+(name==='person'?': ':' ')+st.goal))bad(`${w} ${mode} ${kind} ${name} lacks goal ${st.goal}`);
+     else good(`${w} ${mode} ${kind} ${name} ${st.goal}`);
+   }
+   if(touch){
+     const pct=Math.min(100,(size+1-st.cur)/(size+1-(kind==='lg'?3:4))*100);
+     if(!other.report.includes('목표 '+st.goal+' 이내')||!other.report.includes('현재 '+st.cur+'위')||!(Math.abs(other.pct-pct)<.01))
+       bad(`${w} ${mode} ${kind} monthly report "${other.report}", ${other.pct}% want ${st.goal} and ${pct}%`);
+     else good(`${w} ${mode} ${kind} monthly report ${other.report}, ${other.pct}%`);
+   }else{
+     // Fans is an inner desktop tab. "club" alone keeps the previous owner subtab.
+     await page.evaluate(()=>{ A.go('club:info'); A.itab('clubppl:pr'); }); await fit('club-pr-'+kind);
+     const cell=await page.evaluate(()=>{ const f=[...document.querySelectorAll('.fx-prs .fx-facts > *')].find(x=>x.textContent.includes('목표 순위')); return f?f.innerText.replace(/\s+/g,' '):''; });
+     cell.includes(st.goal+' 이내')&&cell.includes('지금 '+st.cur+'위')?good(`${w} ${mode} ${kind} club 목표 순위: ${cell}`):bad(`${w} ${mode} ${kind} club 목표 순위 "${cell}" want "${st.goal} 이내 · 지금 ${st.cur}위"`);
+   }
    /* inbox block (rendered by ibdPR): same text */
    const ib=await page.evaluate(()=>{ const d=document.createElement('div'); d.innerHTML=ibdPR(true); return d.innerText.replace(/\s+/g,' '); });
    ib.includes(st.goal+' 이내')&&ib.includes('지금 '+st.cur+'위')?good(`${w} ${mode} ${kind} inbox 목표 순위 ok`):bad(`${w} ${mode} ${kind} inbox "${ib.slice(0,160)}"`);
   }
   /* goal talk buttons (preseason only): the lowest rank offered is the engine limit */
   const talk=await page.evaluate(()=>{ const g=G.goals, keep={pre:g.pre,talk:g.talk,rank:g.rank}, per=period; g.pre=true; delete g.talk; g.rank=goalDownMax(g)-1; const d0=G.day; G.day=G.cal.open-3; let html=''; try{ html=period()==='pre'?ownerDash():''; }catch(e){ html='ERR '+e.message; } G.day=d0; Object.assign(g,keep); if(keep.talk==null)delete g.talk; if(!keep.pre)delete g.pre; const d=document.createElement('div'); d.innerHTML=html; const b=d.querySelector('[data-a="goalTalk"][data-v="down"]'); return {err:html.startsWith('ERR')?html:'',txt:b?b.textContent:'',dis:b?b.disabled:null,max:goalDownMax(g),skip:!html}; });
-  if(talk.err)bad(`${w} ${mode} goal talk: ${talk.err}`); else if(talk.skip)good(`${w} ${mode} goal talk: not in preseason, skipped`); else talk.txt.startsWith(talk.max+'위')&&talk.dis===false?good(`${w} ${mode} goal talk: "${talk.txt}" (limit ${talk.max})`):bad(`${w} ${mode} goal talk button "${talk.txt}" disabled ${talk.dis}, limit ${talk.max}`);
+  if(talk.err)bad(`${w} ${mode} goal talk: ${talk.err}`); else if(talk.skip)bad(`${w} ${mode} goal talk: expected preseason negotiation`); else talk.txt.startsWith(talk.max+'위')&&talk.dis===false?good(`${w} ${mode} goal talk: "${talk.txt}" (limit ${talk.max})`):bad(`${w} ${mode} goal talk button "${talk.txt}" disabled ${talk.dis}, limit ${talk.max}`);
   /* sponsor terms wording */
   await page.evaluate(()=>{ A.go('club:spon'); }); const sp=await fit('sponsor');
-  const terms=await page.evaluate(()=>{ const c=Object.values((G.spon||{}).c||{}).find(x=>x&&x.ps), k=Object.keys((G.spon||{}).c||{}).find(k=>G.spon.c[k]===c); if(!c)return null; const d=document.createElement('div'); d.innerHTML=sponTerms(c,k,G.year); return d.innerText; });
-  if(terms==null)good(`${w} ${mode} sponsor: no contract with a postseason bonus, wording not checked`); else (mode==='single'?terms.includes('정규시즌 5위 안에 들면'):terms.includes('가을야구에 진출하면')&&!terms.includes('5위 안'))?good(`${w} ${mode} sponsor terms wording`):bad(`${w} ${mode} sponsor terms "${terms.slice(0,120)}"`);
+  const terms=await page.evaluate(()=>{ const all=G.spon?.c||{},k=Object.keys(all).find(k=>all[k]?.ps)||Object.keys(all)[0],c=all[k]?.ps?all[k]:{...all[k],amt:1000,ps:100,y0:G.year,until:G.year+1}; const d=document.createElement('div'); d.innerHTML=sponTerms(c,k,G.year); return d.innerText; });
+  if(!terms)bad(`${w} ${mode} sponsor: missing postseason bonus text`); else (mode==='single'?terms.includes('정규시즌 5위 안에 들면'):terms.includes('가을야구에 진출하면')&&!terms.includes('5위 안'))?good(`${w} ${mode} sponsor terms wording`):bad(`${w} ${mode} sponsor terms "${terms.slice(0,120)}"`);
   errors.length?bad(`${w} ${mode} page errors: ${errors.slice(0,3).join(' | ')}`):good(`${w} ${mode} no page errors`);
   await ctx.close(); srv.close&&srv.close();
  }
