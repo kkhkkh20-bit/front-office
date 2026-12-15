@@ -16,23 +16,49 @@ function rsWorldDone(y,w){ RS_WORLDS[y]=w; const s=UI.rs; if(UI.title&&UI.sstep=
 /* the roster world is built with a fixed seed per season (worker or not, same world): the default player list's ids stay valid */
 const rsSeed=y=>rngHash('rosterWorld',y);
 function rsWorldSync(y){ RS_WORLDS[y]={busy:true}; setTimeout(()=>{ let w; try{ _nmSet=null; _nmDay=null; worldReset(); const W=withRng(rsSeed(y),()=>worldForPick(null,y)); w={j:JSON.stringify(W),nm:_nmSet?[..._nmSet]:null,nd:_nmDay}; }catch(e){ console.error(e); w={err:true}; } rsWorldDone(y,w); },60); }
-function rsWorld(y){
+function rsWorld(y,early=null){
   const have=RS_WORLDS[y];
-  if(have&&(have.j||have.busy))return have;
+  if(have&&(have.j||have.busy)){
+    // A real selection takes ownership of the worker started while reading.
+    if(!early&&have.early){ delete have.early.abortWarm; delete have.early; }
+    return have;
+  }
+  const job=RS_WORLDS[y]={busy:true}, urls=[];
+  let w;
+  const finish=result=>{
+    if(RS_WORLDS[y]!==job)return;
+    if(w){ w.onmessage=w.onerror=null; try{ w.terminate(); }catch(e){} }
+    urls.forEach(x=>{ try{ URL.revokeObjectURL(x); }catch(e){} });
+    if(job.early){
+      // A speculative read must never apply data, advance the UI or start a
+      // synchronous build. The file may have failed or been cancelled.
+      delete job.early.abortWarm;
+      if(result)RS_WORLDS[y]=result;
+      else delete RS_WORLDS[y];
+    }else if(result)rsWorldDone(y,result);
+    else rsWorldSync(y);
+  };
+  if(early){ job.early=early; early.abortWarm=()=>finish(null); }
   try{
     if(typeof Worker==='undefined'||typeof URL==='undefined'||!URL.createObjectURL||typeof Blob==='undefined')throw 0;
-    const el=document.getElementById('engine'); if(!el)throw 0; const urls=[];
+    const el=document.getElementById('engine'); if(!el)throw 0;
     const eng=el.src?new URL(el.src,location.href).href:(()=>{ const u=URL.createObjectURL(new Blob([el.textContent],{type:'text/javascript'})); urls.push(u); return u; })();
     let tn=null; try{ tn=teamNamesPreset(); }catch(e){}
     const src='var __TN=null;function teamNamesPreset(){return __TN;}\nimportScripts('+JSON.stringify(eng)+');\n'
       +'onmessage=function(e){ __TN=e.data&&e.data.tn||null; var last=0; try{ var W=withRng(e.data.seed,function(){ return worldForPick(function(f){ var n=Date.now(); if(n-last>120){ last=n; postMessage({p:f}); } },e.data.y); }); postMessage({j:JSON.stringify(W),nm:_nmSet?Array.from(_nmSet):null,nd:_nmDay}); }catch(err){ postMessage({err:String(err&&err.stack||err)}); } };';
-    const u=URL.createObjectURL(new Blob([src],{type:'text/javascript'})); urls.push(u); const w=new Worker(u);
-    RS_WORLDS[y]={busy:true};
-    const end=()=>{ try{ w.terminate(); }catch(e){} urls.forEach(x=>{ try{ URL.revokeObjectURL(x); }catch(e){} }); };
-    w.onmessage=e=>{ const d=e.data||{}; if(d.p!=null){ if((UI.sstep==='rsedit'?UI.rse?.y:UI.rs?.data&&!UI.rs?.preview?UI.rs.y:rsCreateYear())===y)rsPctShow(d.p); return; } end(); if(d.err!=null||typeof d.j!=='string'){ console.error(d.err); return rsWorldSync(y); } rsWorldDone(y,{j:d.j,nm:d.nm,nd:d.nd}); };
-    w.onerror=ev=>{ try{ ev.preventDefault(); }catch(x){} end(); rsWorldSync(y); };
+    const u=URL.createObjectURL(new Blob([src],{type:'text/javascript'})); urls.push(u); w=new Worker(u);
+    w.onmessage=e=>{
+      const d=e.data||{};
+      if(d.p!=null){
+        if(!job.early&&(UI.sstep==='rsedit'?UI.rse?.y:UI.rs?.data&&!UI.rs?.preview?UI.rs.y:rsCreateYear())===y)rsPctShow(d.p);
+        return;
+      }
+      if(d.err!=null||typeof d.j!=='string'){ console.error(d.err); finish(null); }
+      else finish({j:d.j,nm:d.nm,nd:d.nd});
+    };
+    w.onerror=ev=>{ ev?.preventDefault?.(); finish(null); };
     w.postMessage({tn,y,seed:rsSeed(y)});
-  }catch(e){ rsWorldSync(y); }
+  }catch(e){ finish(null); }
   return RS_WORLDS[y];
 }
 /* Apply a roster file to a fresh copy of the season's world (sandbox: G is restored afterwards, nothing is saved). */
@@ -111,11 +137,21 @@ function rsCompute(){
   catch(e){ console.error(e); s.msg='로스터를 적용하지 못했습니다. '+(e.message||''); s.bad=true; s.preview=null; }
 }
 function rsImageProgress(s,use){
-  return (i,n)=>{
+  return (i,n,sheet)=>{
     if(UI.rs!==s||!UI.title||UI.sstep!=='roster'||(s.req!==use&&s.hubUse!==use))return false;
+    // Use the actual workbook season, never a filename or a board label.
+    if(sheet?.name===RS_SHEET&&sheet.rows&&s.req===use&&!use.editId&&!use.fileOnly&&!use.warmed){
+      const set=rsSettings({[RS_SHEET]:sheet.rows});
+      if(!set.errors.length&&set.kv?.get(RS_KEYS.y)&&!RS_WORLDS[set.y]&&!Object.values(RS_WORLDS).some(w=>w?.busy)){
+        use.warmed=true;
+        rsWorld(set.y,use);
+      }
+    }
     if(n<25)return;
     const el=document.querySelector('[data-rs-progress]');
-    if(el)el.textContent=i<n?'사진·로고 확인 중 '+(i+1)+' / '+n:use.fileOnly?'파일 준비 중':'명단 확인 중';
+    if(!el)return;
+    if(sheet)el.textContent=i<n?sheet.name+' 시트 읽는 중 '+(i+1)+' / '+n+'행':'명단 확인 중';
+    else el.textContent=i<n?'사진·로고 확인 중 '+(i+1)+' / '+n:use.fileOnly?'파일 준비 중':'명단 확인 중';
   };
 }
 async function rsReadFile(file,parsed=null,onRead=null){
@@ -123,9 +159,9 @@ async function rsReadFile(file,parsed=null,onRead=null){
   const codec=await exlLoad();
   if(/\.xlsx$/i.test(file.name)){
     if(!codec)throw Error('엑셀 도구를 불러오지 못했습니다. 잠시 뒤 다시 골라 주세요.');
-    return {sheets:codec.read(new Uint8Array(await file.arrayBuffer()))};
+    return {sheets:await exlReadWorkbook(codec,new Uint8Array(await file.arrayBuffer()),onRead)};
   }
-  if(/\.zip$/i.test(file.name))return exlReadBundle(file,{photosOnly:true});
+  if(/\.zip$/i.test(file.name))return exlReadBundle(file,{photosOnly:true,onRead});
   if(/\.fopatch$/i.test(file.name)){
     let patch;
     try{ patch=parsed||await patchReadFile(file,onRead); }catch(e){ throw Error(String(e.message||'').replace(/패치/g,'로스터')); }
@@ -133,7 +169,10 @@ async function rsReadFile(file,parsed=null,onRead=null){
     const zip=await exlUnzip(new Uint8Array(await file.arrayBuffer()),n=>n==='data.xlsx'||EXL_IMG_RE.test(n)||/^(players|identity|staff)\.json$/.test(n));
     if(patch.manifest.roster===true&&!zip?.['data.xlsx'])throw Error('공유 파일 안에 선수단 명단이 없습니다. 원본을 다시 받아 주세요.');
     if(zip?.['data.xlsx']&&!codec)throw Error('선수단을 읽을 엑셀 도구를 불러오지 못했습니다. 다시 시도해 주세요.');
-    if(zip&&zip['data.xlsx']&&codec){ sheets=codec.read(zip['data.xlsx']); img=await exlBundleImages(sheets,zip,exlPatchAlias(zip),parsed?null:patch.images); }
+    if(zip&&zip['data.xlsx']&&codec){
+      sheets=await exlReadWorkbook(codec,zip['data.xlsx'],onRead);
+      img=await exlBundleImages(sheets,zip,exlPatchAlias(zip),parsed?null:patch.images,onRead);
+    }
     return {patch,sheets,images:img?img.map:null,imageErrors:img?img.errors:[]};
   }
   throw Error('.xlsx, .zip 또는 .fopatch 로스터 파일을 골라 주세요.');
@@ -327,7 +366,7 @@ function rsFileMeta(data,file){
 function rsCleanStart(s,p){ return !!p&&!s.temp&&!p.errors.length&&!p.warnings?.length&&rsCanStart(p); }
 function rsCancelLocal(s){
   if(!s.localRequest)return;
-  s.req?.abortWrite?.();
+  s.req?.abortWrite?.(); s.req?.abortWarm?.();
   s.req=null; s.localRequest=null; s.msg=''; s.bad=false;
   if(!s.preview){ s.data=null; s.sel=null; }
 }
@@ -361,6 +400,7 @@ async function rsChoose(id,quick=false){
     if(!current())return;
     await rsSelectData(s,rec,data);
   }catch(err){ if(current()){ s.localRequest=null; s.msg=err.message||'파일을 읽을 수 없습니다.'; s.bad=true; render(); } }
+  finally{ token.abortWarm?.(); }
 }
 function rsLibNotice(s,retry='rsLibRetry'){
   if(!s.libFailed&&!s.deleteError)return '';
@@ -547,4 +587,5 @@ async function rsAddFile(file,parsed=null,hubKey='',direct=false){
       await rsLibLoad();
       if(current()){ s.q=''; await rsSelectData(s,rec,data); }
     }catch(err){ if(current()){ s.localRequest=null; s.msg=err.message||'파일을 읽을 수 없습니다.'; s.bad=true; render(); } }
+    finally{ token.abortWarm?.(); }
 }
