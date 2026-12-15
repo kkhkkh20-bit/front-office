@@ -1400,3 +1400,8 @@ See also [staff opinions and manager conversations](#staff-talk-1214).
 
 - [Verification](qc-1213.md#save-switching-chart-confirmation-and-star-attendance--dec-15-utc) · [Korean titles](qc-1213-list.md). On a career switch, release prior world caches and pending chart confirmations. On a roster change, draft or publicity event, update projected home and visitor demand. The funding change can affect subsequent AI hires, training and results. The linked seeded control reproduces the difference. Keep settled games and the original baseline intact.
 - Follow-up checks cover treatment and recovery lists, owner goals, league expansion and the unfinished full rule pass. Use the commit IDs on each run when comparing concurrent updates.
+
+## 2026-12-15 · codex-qc-1213 · Medical and recovery screens
+
+- [Medical verification](qc-1213.md#injury-records-recovery-progress-and-medical-navigation--dec-15-utc) · [Korean titles](qc-1213-list.md). Private recovery and treatment rows, progress before completion, and recent returns now agree across layouts. Viewing those reports preserves historical records. Re-run the packaged medical staff check as well as the two recovery scripts. Keep testing chips after a desktop-to-touch transition.
+- The January foreign-cap failure was a fired GM in the setup. The same-day notice is now checked against an actual released player. Hiring, meal, salary and FA rules are unchanged by the refreshed test fixtures. Additional checks on new clubs' prior-year ranks and the All-Star tab strip are separate.

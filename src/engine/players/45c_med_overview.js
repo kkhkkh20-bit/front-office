@@ -17,7 +17,7 @@ function medOverview(tid){ tid=tid??G.user; const P=Object.values(G.players).fil
     if(H)back.push({p,d:D-bk(H),t:`복귀 ${D-bk(H)}일째`});
     if((p.fat||0)>=MEDOV_FAT)fat.push({p,d:Math.round(p.fat),t:`피로 ${Math.round(p.fat)}`});
     const fx=(p.injFx||[]).find(x=>typeof injFxOpen==='function'&&injFxOpen(x)&&(x.got||0)<x.need);
-    if(fx){ const pc=Math.round((fx.got||0)/fx.need*100); form.push({p,d:pc,t:`실전 회복 ${pc}%`}); } }
+    if(fx){ const pc=injFxPct(fx); form.push({p,d:pc,t:`실전 회복 ${pc}%`}); } }
   const top=x=>x.p.e1?0:1; /* 1군 first */
   out.sort((a,b)=>top(a)-top(b)||b.d-a.d); lim.sort((a,b)=>top(a)-top(b)||b.d-a.d); back.sort((a,b)=>a.d-b.d||top(a)-top(b)); fat.sort((a,b)=>b.d-a.d||top(a)-top(b)); form.sort((a,b)=>a.d-b.d||top(a)-top(b)); ret.sort((a,b)=>a.d-b.d);
   return {out,lim,back,fat,form,ret}; }

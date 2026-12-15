@@ -71,8 +71,19 @@ const INJ_N2={elbowInf:'팔꿈치 염증',uclP:'팔꿈치 인대 손상',flexor:
 const INJ_STAT={stf:'구위',ctl:'제구',sta:'스태미나',con:'컨택',pow:'파워',eye:'선구안',spd:'주력',def:'수비',vit:'체력'};
 const injName=k=>INJ[k]?(INJ_N2[k]&&injNewOn()?INJ_N2[k]:INJ[k].n):'부상';
 /* 부상 결정은 선수뿐 아니라 진단 기록에 묶는다. 옛 저장의 ID도 난수 없이 한 번만 복원한다. */
-function injRecords(p){ const H=p.injHist=p.injHist||[]; H.forEach((h,i)=>{ if(!h.id)h.id='inj:'+p.id+':'+(h.d??h.y)+':'+i; }); return H; }
-function injEpisode(p){ const H=injRecords(p),last=H[H.length-1],active=H.find(h=>h.id===p.injId);if(active&&last!==active&&last.ret==null&&last.bk==null&&p.injOut>0){p.injId=last.id;delete p.injB;return last;}return active||last||null; }
+function injRecords(p){ const H=p.injHist=p.injHist||[]; H.forEach((h,i)=>{ if(!h.id)h.id=injHistoryKey(p,h,i); }); return H; }
+function injHistoryKey(p,h,i){ return h.id||'inj:'+p.id+':'+(h.d??h.y)+':'+i; }
+/* A read can match legacy keys and the latest active injury without applying
+   migration or resetting the current injury's hospital adjustment. */
+function injEpisode(p,readOnly=false){
+  const H=readOnly?p.injHist||[]:injRecords(p), last=H[H.length-1];
+  const active=H.find((h,i)=>injHistoryKey(p,h,i)===p.injId);
+  if(active&&last!==active&&last.ret==null&&last.bk==null&&p.injOut>0){
+    if(!readOnly){ p.injId=last.id; delete p.injB; }
+    return last;
+  }
+  return active||last||null;
+}
 function injSetRemaining(p,n){ const h=injEpisode(p);if(h)h.ret=G.day+n;let best=h;for(const q of injRecords(p))if(q.bk==null&&q.ret>G.day&&(!best||q.ret>best.ret))best=q;if(best){p.injOut=Math.max(0,best.ret-G.day);p.injId=best.id;if(best.k)p.injK=best.k;else delete p.injK;}else p.injOut=n; }
 function injToken(p){ const H=injRecords(p); return H.length?H[H.length-1].id:null; }
 function injGameRisk(p,day){ const o=p.fPlayInj;if(!o)return false;delete p.fPlayInj;return day<=o.until&&o.injId===injToken(p)&&!(p.injOut>0); }
@@ -146,12 +157,17 @@ function injRecover(p,u){ if(!p.injFx||!p.injFx.length||!(u>0))return; const tw=
   roundR(p); if(!tw&&p.gy&&p.gy.y===G.year)growTrim(p,grA,p.gy.o+YEAR_GROW_CAP); /* 0.1 단위 반올림으로 생긴 초과분도 한 해 상한 안으로 */ p.injFx=p.injFx.filter(fx=>!(fx.done&&fx.done<G.year-1)); }
 /* still recovering: exposure not met, or met but the yearly growth cap held part of the regain (hold). Shared by the medical list, profile text and trade valuation (season review 12-02) */
 function injFxOpen(fx){ return !!(fx&&fx.need&&((fx.got||0)<fx.need||fx.hold)); }
+/* Never round an unfinished return to 100%. */
+function injFxPct(fx){
+  const got=Math.max(0,fx.got||0);
+  return !(fx.need>0)?0:got>=fx.need?100:Math.min(99,Math.round(got/fx.need*100));
+}
 function injFxNow(p){ return (p.injFx||[]).filter(injFxOpen); }
 /* 화면용 후유증 설명 */
-function injFxText(p){ const out=[], h=injEpisode(p), F=p.injFx||[]; const fx0=p.injOut>0?(F.find(fx=>h&&fx.injId===h.id)||[...F].reverse().find(fx=>fx.k===p.injK)):null;
+function injFxText(p){ const out=[], h=injEpisode(p,true), F=p.injFx||[]; const fx0=p.injOut>0?(F.find(fx=>h&&fx.injId===h.id)||[...F].reverse().find(fx=>fx.k===p.injK)):null;
   for(const fx of (p.injFx||[])){ const a=[];
     if(fx===fx0&&p.injK&&fx.k===p.injK){ const I=INJ[fx.k]; out.push({n:fx.n,y:fx.y,t:`재활 중입니다. 복귀 뒤에는 ${Object.keys(fx.L).filter(s=>fx.L[s]>.3).map(s=>INJ_STAT[s]).join('·')||'몸 상태'}이(가) 떨어진 채 시작해 실전을 뛰며 되찾습니다.${I.tj?' 구속이 어떻게 변할지는 복귀해 봐야 압니다.':''}${I.perm||I.d[0]>=240?' 일부는 돌아오지 않을 수 있습니다.':''}`,open:true}); continue; }
-    const open=injFxOpen(fx); if(open){ const ls=Object.entries(fx.L).filter(x=>x[1]>.3).map(x=>`${INJ_STAT[x[0]]||x[0]} -${Math.round(dv(50)-dv(50-x[1]))||1}`); if(ls.length)a.push(fx.got>=fx.need?`${ls.join(', ')} 회복 중 · 실전량은 채웠지만 한 해 성장 한도에 걸려 남은 몫은 다음 해에 되찾음`:`${ls.join(', ')} 회복 중 ${Math.round(fx.got/fx.need*100)}%`); }
+    const open=injFxOpen(fx); if(open){ const ls=Object.entries(fx.L).filter(x=>x[1]>.3).map(x=>`${INJ_STAT[x[0]]||x[0]} -${Math.round(dv(50)-dv(50-x[1]))||1}`); if(ls.length)a.push(fx.got>=fx.need?`${ls.join(', ')} 회복 중 · 실전량은 채웠지만 한 해 성장 한도에 걸려 남은 몫은 다음 해에 되찾음`:`${ls.join(', ')} 회복 중 ${injFxPct(fx)}%`); }
     if(Number.isFinite(fx.preVel)){ const v=fx.returnVel??fx.preVel+fx.v; a.push(`수술·부상 전 ${fx.preVel} → 복귀 시 ${v}km/h${open&&Number.isFinite(fx.finalVel)?` · 실전 회복 후 예상 ${fx.finalVel}km/h`:''}`); }
     const pm=Object.entries(fx.P).filter(x=>x[1]>.3).map(x=>`${INJ_STAT[x[0]]||x[0]} -${Math.round(dv(50)-dv(50-x[1]))||1}`); if(pm.length)a.push(`영구 손실 ${pm.join(', ')}`);
     if(fx.fail)a.push('예전 구위를 되찾지 못함');
