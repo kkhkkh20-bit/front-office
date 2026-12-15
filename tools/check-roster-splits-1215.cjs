@@ -61,6 +61,32 @@ require('./lib/roster-browser-1214.cjs')(async({page,click,wait,fit,download,q,o
     return [f.연봉,f.프로의식,lines.length,lines.some(r=>r.경기==='50'&&r.안타==='38'),lines.some(r=>r.리그==='퓨처스'&&r.타석==='25')];
   });
   assert.deepEqual(check,['360','18',4,true,true]);
+  // Both views must accept a paste with one pitch per line. An HTML text
+  // input silently strips newlines when the creator edits the draft again.
+  await page.evaluate(()=>{ A.rseTab('s'); A.rseGroup('pitch'); });
+  const details=await page.evaluate(()=>{
+    const S=UI.rse.sheets.기록,H=S[0],mix=H.indexOf('시즌 구종');
+    return [S.findIndex((r,i)=>i&&r[H.indexOf('이름')]==='예솔기'&&r[mix]),mix];
+  });
+  const [i,col]=details;
+  assert.ok(i>0&&col>0);
+  const field=page.locator('textarea[data-rse="'+i+':'+col+'"]');
+  const lines=['직구 54.5% 146.7','커브 26.4% 123.5','포크 19.1% 132.2'].join('\n');
+  await field.fill(lines);await field.blur();
+  await click('rseDetail',String(i));
+  await wait(()=>!!UI.rse.detail);
+  assert.equal(await field.inputValue(),lines);
+  for(const width of [1366,390,320]){
+    await page.setViewportSize({width,height:768});await field.scrollIntoViewIfNeeded();
+    await field.evaluate(t=>t.scrollIntoView({block:'center'}));
+    const r=await field.boundingBox();
+    assert.ok(r&&r.x>=0&&r.x+r.width<=width+1&&r.width>=width*.6,'repertoire editor '+width);
+    assert.ok(await field.evaluate(t=>t.clientWidth>=t.scrollWidth-1&&t.clientHeight>=t.scrollHeight-1),'three complete lines');
+    if(process.env.SHOT)await page.screenshot({path:require('node:path').join(process.env.SHOT,'pitch-field-'+width+'.png')});
+  }
+  await fit('pitch-lines');
+  await click('rseDetail','0');
+  assert.equal(await field.inputValue(),lines);
   await click('rseSavePreview');await wait(()=>UI.sstep==='roster'&&UI.rs?.preview||UI.rse?.bad);
   const preview=await page.evaluate(()=>{
     const view=UI.rs?.preview;

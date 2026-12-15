@@ -71,6 +71,9 @@
 #app .rse-form legend{font-weight:700;padding-inline:var(--space-2);font-size:var(--fs-title)}
 #app .rse-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(11em,1fr));gap:var(--space-3)}
 #app .rse-field{min-width:0}
+#app .rse-field.rse-mix-field{grid-column:1/-1}
+#app .rse-wrap textarea.rse-mix{min-width:0;line-height:1.5;white-space:pre-wrap;text-align:start;vertical-align:middle}
+#app .rse-t textarea.rse-mix{width:min(22em,66vw)}
 #app .rse-field>span{display:block;font-size:var(--fs-ctl);color:var(--muted);margin-bottom:var(--space-1)}
 #app .rse-field>div{display:flex;gap:var(--space-1);align-items:center}
 #app .rse-field :is(input[data-rse],.rse-sty){flex:1;min-width:0;max-width:100%;height:var(--h-toolbar);overflow:hidden;text-overflow:ellipsis}
