@@ -4,10 +4,12 @@ Korean KBO GM web game. Players are Korean; answers to the owner in Korean (fact
 
 Current state / open PRs / pending replies: `docs/claude/STATUS.md` (read it first, overwrite it at session end, keep < 4 KB).
 
+**Releases** · Read [DEPLOY.md](DEPLOY.md). Keep tests and reviews local. GitHub Actions is reserved for the existing **배포** workflow and its live version check. GitHub supplies the Cloudflare credentials.
+
 ## Build & check
 - Build: `bash build.sh && bash build.sh --engine-out dist/engine.js`. `index.html` is a local build output and is NOT committed (owner 12-09: the 77 MB file made GitHub pushes fail). Build it before browser checks; the site deploy builds from source. When merging an older branch that still changes `index.html`, keep it deleted (`git rm --cached index.html`).
 - Site for browser checks: `node -e "require('./tools/build-site.cjs').buildSite({root:process.cwd()})"`.
-- Static: `node tools/check-static.js`. Rules: `ONLY="<name part>" node tools/check-logic.js` (full run is slow; CI runs 32 shards balanced by `tools/data/rule-test-seconds.json`; `RULE_SHARD=i/32 RULE_SHARD_LIST=1` lists a shard).
+- Static: `node tools/check-static.js`. Rules: `ONLY="<name part>" node tools/check-logic.js`. For local sharding, `RULE_SHARD=i/32 RULE_SHARD_LIST=1` lists a shard balanced by `tools/data/rule-test-seconds.json`.
 - Local rules: `JOBS=2 ONLY="<name part>" node tools/check-logic.js` runs two local shards and prints the combined results in registration order. The default is `JOBS=1`. Use `RULE_CACHE=0` to bypass the fresh-world cache.
 - New rule tests go at the end of the `scenarios` template string. Helpers: `fresh()`, `ok(cond,msg)`.
 - Browser checks: `CHROMIUM_EXECUTABLE_PATH=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome`; in a worktree symlink `tools/node_modules`. Owner PC (Windows): Playwright Chromium 1248 is installed. Scripts without an explicit path run directly; most default to `/usr/bin/chromium`, so set `CHROMIUM_EXECUTABLE_PATH=C:\Users\알랑\AppData\Local\ms-playwright\chromium_headless_shell-1248\chrome-headless-shell-win64\chrome-headless-shell.exe` (backslash path; chrome.exe with forward slashes fails with spawn UNKNOWN).
@@ -38,10 +40,10 @@ Read [UI-FRAME.md](docs/claude/UI-FRAME.md) before changing a screen or adding a
 12. Check changed screens at 1366x768 and 390px with long names, many tabs, wide tables and open modals; check both page scroll and clipped content.
 13. No dead space: on PC no panel may leave empty space below its content taller than 30% of the viewport; detail pages pack panels by content height (shared layout class), merge tiny panels, no fixed 3-column grids with uneven content.
 
-## Git / deploy (owner 12-11, replaces PR/CI flow)
-- No PRs, no GitHub Actions/CI (account was suspended for CI). Pushing to main deploys. No force-push/rebase; bring main in with `git merge origin/main`.
+## Git / deploy
+- Only release when the owner asks. Use the existing [main push workflow](.github/workflows/deploy.yml). Keep PR checks, reviews and CI test jobs off GitHub. Fetch and merge `origin/main` into your own branch. No force-push or rebase.
 - Builder checks its own branch before saying "ready": merge origin/main, build, check-static, its feature rule group, ONLY="12-11", ONLY="11-09b", one at a time (never parallel heavy runs); UI changes: screenshot at 1366x768 and 390px. Then push the branch and report "ready <hash>".
-- Orchestrator does not re-review (no Codex reviews). It merges origin/main, builds, runs static + 11-09b + the feature group, pushes to main, verifies `https://fronttime.kkhkkh-20.workers.dev/release.json` "commit". One branch at a time; the owner-named top priority (now: roster) always goes first.
+- The designated release session integrates one branch at a time in the owner's priority order. Merge origin/main and run the build, static, 11-09b and the feature group locally. Push the verified commit to main once. Check the exact SHA's **배포** run and **반영 확인** log per [DEPLOY.md](DEPLOY.md). No local Wrangler login or duplicate releases.
 - On a failure fix only the failed step and rerun from that step; never restart checks that passed. A feature bug goes back to its builder; move on to the next branch.
 - Patch-note merge conflicts: rebuild 75_patch_notes.js as the origin/main file plus only the entries the branch added, on top (never git union: it duplicates entries).
 - Non-critical review leftovers ship in the next deploy; only save breakage, crashes or main R() changes block a deploy.
@@ -51,5 +53,5 @@ Read [UI-FRAME.md](docs/claude/UI-FRAME.md) before changing a screen or adding a
 ## Token discipline
 - Do small fixes directly; use a subagent only for long independent work, give one complete brief, avoid repeated resume/interim reports.
 - Model choice (owner 11-27): game logic, balance, bug root-cause and anything touching RNG/world/save rules -> opus. Simple work -> sonnet: lookups, log greps, conflict-free merges, text/name lists, patch-note wording, test-setup fixes, small UI tweaks. Prefer doing small fixes in the main session over spawning. Max 1-2 subagents at a time. Subagents still read this file.
-- CI logs: download, then grep `FAIL |AssertionError|Error:` and section headers `== `; never read whole logs.
+- Read only the relevant local test output or deployment step. Never share raw credentials or whole logs.
 - Read files by range/grep, not whole large files (`src/` files have very long lines).

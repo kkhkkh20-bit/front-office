@@ -1456,3 +1456,8 @@ See also [staff opinions and manager conversations](#staff-talk-1214).
 
 - 2026-12-16 KST · work · 760dee931 through 1e7489efc plus alumni follow-up. Schools, U-league finals, regional aid, staff, practice, referrals, draft supply, school alumni and legends. See docs/design/{regional-baseball,hs-office}-1215.md.
 - Pre-alumni builds, static, standalone/split UI, filters 12-15 지역야구/운영실/선수추천/선수수급 and 11-09b passed. Default world hash already stale at base. Direct comparison with 4b1e3cb7e passed. School-only 60 seasons passed. Stopped long pro trials early at owner request. No roster changes. Position shortages remain possible. Alumni data checked on 2046, 2046 school UI passed at 1366/390/320, long run not rechecked.
+
+## Deployment guide 1216
+
+- 2026-12-16 KST · `codex-deploy-guide-1216` · `abb20d8e8`. [DEPLOY.md](../../DEPLOY.md) supersedes the old local Wrangler directions. The owner keeps tests and reviews local. Reserve GitHub Actions for the requested production release and its live SHA check.
+- Docs only. Both builds, static, world and RNG against `9bef2479c`, identical engine, GFM links and a local two-clone push rehearsal passed. Verified historical runs 49513517062 and 49671472804, including the final matching SHA lines. No gameplay filters or new production release for this documentation.
