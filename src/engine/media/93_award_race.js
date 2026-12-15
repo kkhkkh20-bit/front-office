@@ -104,9 +104,10 @@ function psMvpOf(y){ const Y=G.psMvp&&G.psMvp[y]; if(!Y)return null; return {g:Y
 /* GG candidate board (cafe 12-15, 라쿤): read-only view of the existing award candidates (A.cand.gg from the award pass), per league and position.
    Before the ceremony: public order (score s, same as ggPublicRace), no votes or winners. After: vote order, winners marked. No RNG, no writes. */
 function ggBoardYears(){ return Object.keys(G.awards||{}).map(Number).filter(y=>awSets(G.awards[y]).some(S=>Object.values(S.cand.gg||{}).some(C=>C&&C.length))).sort((a,b)=>b-a); }
-function ggBoard(y){ const A=G.awards&&G.awards[y]; if(!A)return []; const done=!(A.pend&&A.pend.gg), out=[];
-  for(const S of awSets(A))for(const k of GG_PK){ const C=S.cand.gg&&S.cand.gg[k]; if(!C||!C.length)continue; const seats=k==='OF'?3:1;
+function ggBoard(y,lg=null){ const A=G.awards&&G.awards[y]; if(!A)return []; const done=!(A.pend&&A.pend.gg), out=[];
+  for(const S of awSets(A).filter(s=>lg==null||s.lg===lg))for(const k of GG_PK){ const C=S.cand.gg&&S.cand.gg[k]; if(!C||!C.length)continue; const seats=k==='OF'?3:1;
     const win=new Set(done?(k==='OF'?[0,1,2].map(i=>S.gg['OF'+i]&&S.gg['OF'+i].id):[S.gg[k]&&S.gg[k].id]).filter(v=>v!=null):[]);
-    const L=[...C].sort(done?(a,b)=>(b.v||0)-(a.v||0)||b.s-a.s||a.id-b.id:(a,b)=>b.s-a.s||a.id-b.id);
+    /* Compacted seasons retain ballot order, but not the tiebreak score. Preserve it on ties. */
+    const L=[...C].sort(done?(a,b)=>(b.v||0)-(a.v||0)||(Number.isFinite(b.s)&&Number.isFinite(a.s)?b.s-a.s||a.id-b.id:0):(a,b)=>b.s-a.s||a.id-b.id);
     out.push({pos:k,label:ggPosName(k),lg:awLgTag(A,S).trim(),seats,done,cands:L.map(c=>({id:c.id,name:c.name,t:c.t,line:c.line,w:c.w,win:win.has(c.id),...(done?{v:c.v||0}:{})}))}); }
   return out; }

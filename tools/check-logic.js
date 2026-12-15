@@ -33167,6 +33167,15 @@ T('[12-15 골든포지션검수] 이도류는 예상 명단 한 자리에만 들
   ok(rows.length===1&&rows[0].pos==='DH','이도류 중복 또는 주력 기록 누락');
   ok(state===JSON.stringify(G)&&rng===__rngState(),'이도류 조회가 기록 또는 난수를 변경');
 });
+T('[12-15 골든포지션검수] 압축된 동점 득표는 원래 수상자 순서를 지키고 같은 이름의 양대 리그도 구분한다',()=>{
+  fresh();
+  const y=G.year-4, c=id=>({id,name:'후보'+id,v:17,t:0});
+  G.awards={[y]:{y,cmp:1,lgN:['리그','리그'],gg:{P:c(9)},cand:{gg:{P:[c(9),c(1),c(4)]}},L1:{gg:{P:c(8)},cand:{gg:{P:[c(8),c(2)]}}}}};
+  const before=JSON.stringify(G.awards), a=ggBoard(y,0), b=ggBoard(y,1);
+  ok(a.length===1&&a[0].cands[0].win&&a[0].cands[0].id===9,'1리그 동점 수상자 순서');
+  ok(b.length===1&&b[0].cands[0].win&&b[0].cands[0].id===8,'2리그 동점 수상자 순서');
+  ok(ggBoard(y).length===2&&before===JSON.stringify(G.awards),'통합 목록 또는 기록 원본 변경');
+});
 
 `;
 async function main(){

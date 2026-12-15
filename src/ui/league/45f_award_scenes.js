@@ -11,7 +11,7 @@ function awardSwitcher(k){
   return `<button type="button" class="btn small award-switch" data-a="awardStyle" data-v="${k}">${old?'새 보기':'이전 보기'}</button>`;
 }
 A.awardStyle=function(k){
-  if(!['gg','asg','champ'].includes(k))return;
+  if(!['gg','ggList','asg','champ'].includes(k))return;
   const old=awardStyles[k]=!awardClassic(k);
   try{localStorage.setItem('fo_award_'+k,old?'classic':'new');}catch(e){}
   if(k==='champ'){

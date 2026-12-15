@@ -18,7 +18,7 @@
 }
 @media(max-width:383px){
   /* A five-man rotation on a compact phone reads as 3 + 2, never a lone fifth starter. */
-  .gp-v5 .gp-spread .g-sp .fm-gc:has(>.fmc:nth-child(5)){width:100%;max-width:calc(4 * var(--fmw));margin-inline:auto}
+  .gp-v5 .gp-spread .g-sp .fm-gc:has(>.fmc:nth-child(5)){width:100%;max-width:calc(4 * var(--fmw));align-self:center}
 }
 .gp-v5 .gp-farm-link{display:none}
 .gp-farm{display:block;min-width:0;margin-top:var(--space-2);white-space:normal;font-size:var(--ui-body);line-height:1.35}

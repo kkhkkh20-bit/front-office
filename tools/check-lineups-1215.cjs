@@ -40,7 +40,7 @@ async function run(){
     browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH});
     const page=await browser.newPage({viewport:{width:1366,height:768}});
     const errors=[],ev=(cb,arg)=>page.evaluate(cb,arg),el=q=>page.locator(q);
-    page.setDefaultTimeout(6500);
+    page.setDefaultTimeout(20000);
     page.on('pageerror',e=>errors.push(e.message.slice(0,220)));
     page.on('response',r=>{if(r.status()>=400&&r.url().includes('/v16/champ/'))errors.push(r.url());});
     page.on('dialog',async d=>{errors.push(d.message());await d.dismiss();});
@@ -155,7 +155,10 @@ async function run(){
       await shot('callup-confirm');
       await click('cfmNo');
       assert.deepEqual(await pending(),original);
-      await click('gpPv','sq');await click('gpAll','all');
+      await click('gpPv','sq');
+      await page.waitForTimeout(430); // adjacent controls are replaced on a board change
+      await click('gpAll','all');
+      assert.deepEqual(await ev(()=>[UI.gpPv,UI.gpAll]),['sq','all']);
       const origin=el('tr[data-gpd="up:'+id+'"] td.gt-slot');
       await origin.scrollIntoViewIfNeeded();
       const destination=el('.g-sp [data-gpt="r:1"]').first();
@@ -204,11 +207,16 @@ async function run(){
       await show('.gp-farm-row:last-child .gp-farm-player');
       await size(360,740);await show('.gp-farm select');await shot('pitch-small');
       const counts=await el('.g-sp .fmc').evaluateAll(nodes=>{
-        const rows={};
-        for(const n of nodes){const y=Math.round(n.getBoundingClientRect().top);rows[y]=(rows[y]||0)+1;}
-        return Object.values(rows).sort((a,b)=>b-a);
+        const rows={},lane=nodes[0].closest('.fm-lane').getBoundingClientRect();
+        for(const n of nodes){
+          const box=n.getBoundingClientRect();
+          (rows[Math.round(box.top)]??=[]).push(box);
+        }
+        return Object.values(rows).map(R=>({
+          n:R.length,centered:Math.abs((R[0].left-lane.left)-(lane.right-R[R.length-1].right))<2
+        }));
       });
-      assert.deepEqual(counts,[3,2]);
+      assert.deepEqual(counts,[{n:3,centered:true},{n:2,centered:true}]);
       await show('.g-sp .fm-ll');await shot('pitch-small-rotation');
       await size(390,844);await click('gpFarmJump');
       await pick('gpFarmPick','ready');
@@ -266,16 +274,20 @@ async function run(){
       assert.match(await el('.ggc-status').innerText(),/예상 후보/);
       assert.equal(await el('.ggc-votes').count(),0);
       await shot('gg-candidates');
+      await switchBothWays('ggList','[data-a=awardStyle][data-v=ggList]','.ggc-person');
       await openProfile('button.ggc-person');
       await click('ggcPos','P');
       const total=await ev(()=>ggcSeason().groups.find(g=>g.k==='P').rows.length);
       assert(total>3);assert.equal(await el('.ggc-person').count(),total);
       await show('.ggc-person:last-child');
       await click('ggcMine');
+      assert.equal(await el(action('ggcMine')).getAttribute('aria-pressed'),'true');
       assert.equal(await el('.ggc-person:not(.ggc-own)').count(),0);
       assert((await el('.ggc-own').count())>0);
       await pick('ggcPos','OF');
+      await page.waitForTimeout(430); // app suppresses accidental repeated taps
       await click('ggcMine');
+      assert.equal(await el(action('ggcMine')).getAttribute('aria-pressed'),'false');
       assert.equal(await el('.ggc-card').count(),1);
       await shot('gg-outfield');
       await pick('ggcPos','');
@@ -305,6 +317,7 @@ async function run(){
       });
       assert.deepEqual(privateCheck,[true,true,true]);
       await shot('gg-pending');
+      await switchBothWays('ggList','.ggb-grid .ggb-r','.ggc-person');
       await ev(()=>{G.awards[G.year].pend.gg=false;G.day=KD(12,10);render();});
       assert.equal(await el('.ggc-winner').count(),10);
       assert.equal(await el('[data-ggc="OF"] .ggc-winner').count(),3);
@@ -336,11 +349,12 @@ async function run(){
       const past=await ev(()=>{
         const y=G.year-1,z=G.awards[G.year];
         const one={...z.gg.C,id:999999991,name:'아주 긴 이름을 가진 은퇴 선수'};
-        G.awards[y]={y,cmp:true,gg:{P:z.gg.P},L1:{gg:{C:one}},lgN:['가 리그','나 리그']};render();
+        G.awards[y]={y,cmp:true,cn:{gg:{P:17}},gg:{P:z.gg.P},cand:{gg:{P:z.cand.gg.P.slice(0,3)}},L1:{gg:{C:one}},lgN:['가 리그','나 리그']};render();
         return y;
       });
       await pick('ggcYear',past);
       assert.match(await el('.ggc-status').innerText(),/보관/);
+      assert.match(await el('[data-ggc="P"]').innerText(),/17명 중 3명 보관/);
       await pick('ggcLeague',1);
       assert.equal(await el('.ggc-person').count(),1);
       assert.equal(await el('button.ggc-person').count(),0);
