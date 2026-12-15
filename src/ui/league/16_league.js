@@ -10,7 +10,7 @@ function standPast(live,y){
   const groups=dual&&Array.isArray(ps.seedsL)?ps.seedsL.filter(Array.isArray):[];
   const seeds=new Set(groups.flat().filter(t=>t!=null));
   const size=h.order.map(o=>o.w+o.l+(o.t||0)), games=size[0]>0&&size.every(n=>n===size[0])?' · 팀당 '+size[0]+'경기':'';
-  const info=dual?(ps.dv?'리그별 지구 1위 두 팀과 와일드카드 두 팀이 진출했습니다.':'각 리그 1~3위가 클라이맥스 시리즈에 진출했습니다.'):'정규시즌 1~5위가 가을야구에 진출했습니다.';
+  const info=dual?(ps.dv?'각 리그에서 지구 1위 두 팀과 와일드카드 두 팀이 진출했습니다.':'각 리그 1~3위가 가을야구에 진출했습니다.'):'정규시즌 1~5위가 가을야구에 진출했습니다.';
   const label=dual?'통합 순위':'순위';
   const rules=`${clubs}개 구단${games} · ${y}년 정규시즌 ${label}입니다. ${info}`+(seeds.size?' ●는 가을야구 진출 구단입니다.':'');
   return {h,dual,groups,seeds,rules,stats:G.tsArch?.[y]};
