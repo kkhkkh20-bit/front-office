@@ -36,23 +36,21 @@ const SIZES=[[1366,768],[1920,1080],[1024,768],[1093,614],[390,844]];
         if(!(note&&vis(note))&&!toastEl)console.log('talk-debug',JSON.stringify({note:!!note,np:note&&note.parentElement&&note.parentElement.className,toast:t&&t.className+'|'+t.textContent}));
         return {msg:UI.pTalkMsg&&UI.pTalkMsg.t,note:vis(note)?note.textContent:'',toast:toastEl?toastEl.textContent:''}; });
         assert.ok(r.msg&&(r.note.includes(r.msg)||r.toast.includes(r.msg)),n+' result not shown '+JSON.stringify(r)); if(want)assert.ok(want.test(r.msg),n+' unexpected result '+r.msg); return r.msg; };
-      /* player-talk2: a successful act opens the scene window (place, face, lines, 3 answers, result words), fully on screen and on top;
-         an answer adds two lines and removes the answers; 닫기 removes it and the one-line note becomes the summary */
-      const scene=async n=>{ await page.locator('#pltk [role="dialog"]').waitFor({state:'visible'});
-        const r=await page.evaluate(()=>{ const d=document.querySelector('#pltk .pltk'), b=d.getBoundingClientRect(), vw=innerWidth, vh=innerHeight;
+      /* player-talk2 (owner: "감독 대화창처럼"): a successful act opens the same 면담 window as manager meetings (.meet-page): place in the heading,
+         face, lines, 3 answer options; an answer adds GM line + reply + one result line in stage words; 면담 마치기 returns to the player screen */
+      const scene=async (n,pid)=>{ await page.locator('.meet-page').waitFor({state:'visible'});
+        const r=await page.evaluate(()=>{ const d=document.querySelector('.meet-page');
           const top=e=>{ const q=e.getBoundingClientRect(), x=q.left+q.width/2, y=q.top+q.height/2, h=document.elementFromPoint(x,y); return !!h&&e.contains(h); };
-          return {inView:b.left>=0&&b.top>=0&&b.right<=vw+0.5&&b.bottom<=vh+0.5,box:[b.left,b.top,b.right,b.bottom].map(Math.round),place:d.querySelector('.pltk-head .muted').textContent,
-            face:!!d.querySelector('.pltk-head .av,.pltk-head img,.pltk-head svg'),lines:d.querySelectorAll('.pltk-log .mt-l').length,ch:d.querySelectorAll('.pltk-ch .btn').length,
-            res:d.querySelector('.pltk-res').textContent,num:/[0-9]|%/.test(d.querySelector('.pltk-res').textContent.replace('결과','')),btnTop:[...d.querySelectorAll('.pltk-ch .btn,.pltk-b .btn')].every(top),note:!!document.querySelector('.pl-talk-note')}; });
-        assert.ok(r.inView,n+' scene clipped '+JSON.stringify(r.box)); assert.ok(r.place&&r.face&&r.lines>=2&&r.ch===3,n+' scene shape '+JSON.stringify(r));
-        assert.ok(/친밀도/.test(r.res)&&!r.num,n+' result words '+r.res); assert.ok(r.btnTop,n+' scene buttons covered'); assert.ok(!r.note,n+' note shown with the window open');
+          return {pt:!!(UI.meet&&UI.meet.pt),head:d.querySelector('.meet-heading .eyebrow').textContent,face:!!d.querySelector('.meet-heading .mt-h .av,.meet-heading .mt-h img,.meet-heading .mt-h svg'),
+            lines:d.querySelectorAll('.mt-log .mt-l').length,ch:d.querySelectorAll('.mt-opts [data-v^="pt:"]').length,chTop:[...d.querySelectorAll('.mt-opts [data-v^="pt:"]')].every(top)}; });
+        assert.ok(r.pt&&r.face&&r.lines>=2&&r.ch===3&&r.chTop,n+' talk window '+JSON.stringify(r)); assert.ok(!/선수 면담실/.test(r.head),n+' place '+r.head);
         await fit(n+' scene'); await shot(n+'-scene');
-        const l0=r.lines; await page.locator('#pltk .pltk-ch .btn').nth(1).click();
-        const r2=await page.evaluate(()=>({lines:document.querySelectorAll('#pltk .pltk-log .mt-l').length,ch:document.querySelectorAll('#pltk .pltk-ch .btn').length}));
-        assert.ok(r2.lines===l0+2&&r2.ch===0,n+' answer step '+JSON.stringify(r2)); await shot(n+'-answer');
-        await page.locator('#pltk .pltk-b .btn').click(); await page.waitForFunction(()=>!UI.pTalk&&!document.querySelector('#pltk [role="dialog"]'));
-        const msg=await page.evaluate(()=>UI.pTalkMsg&&UI.pTalkMsg.t); assert.ok(msg,n+' summary kept'); return msg; };
-      /* 만나기 sits right after 면담 and is on screen without scrolling the action row */
+        await page.locator('.mt-opts [data-v="pt:1"]').click();
+        const r2=await page.evaluate(()=>{ const S=[...document.querySelectorAll('.meet-page .mt-log .mt-sys')], last=S[S.length-1]; return {lines:document.querySelectorAll('.meet-page .mt-log .mt-l').length,ch:document.querySelectorAll('.mt-opts [data-v^="pt:"]').length,res:last?last.textContent:''}; });
+        assert.ok(r2.lines===r.lines+2&&r2.ch===0,n+' answer step '+JSON.stringify(r2)); assert.ok(/친밀도/.test(r2.res)&&!/[0-9%]/.test(r2.res),n+' result line '+r2.res);
+        await fit(n+' answer'); await shot(n+'-answer');
+        await page.locator('.meet-page [data-a="meetClose"]').first().click(); await page.waitForFunction(id=>!UI.meet&&UI.sheet===id,pid);
+        const msg=await page.evaluate(()=>UI.pTalkMsg&&UI.pTalkMsg.t); assert.ok(msg,n+' summary kept'); await fit(n+' closed'); return msg; };
       const nextTo=async n=>{ const r=await page.evaluate(()=>{ const t=[...document.querySelectorAll('.pl-talk')].find(e=>e.offsetParent); if(!t)return null; const prev=t.previousElementSibling, b=t.getBoundingClientRect();
         return {prev:prev&&prev.dataset?prev.dataset.v:null,cls:prev&&prev.className,x:[Math.round(b.left),Math.round(b.right)],vw:innerWidth}; });
         assert.ok(r,n+' no talk button'); assert.equal(r.prev,'bond',n+' 만나기 not next to 면담 '+JSON.stringify(r)); assert.ok(r.x[0]>=0&&r.x[1]<=r.vw,n+' 만나기 off screen '+JSON.stringify(r)); };
@@ -71,7 +69,7 @@ const SIZES=[[1366,768],[1920,1080],[1024,768],[1093,614],[390,844]];
       await fit('profile'); await shot('profile'); await nextTo('profile');
       await openMenu('fresh'); await fit('menu'); await shot('menu');
       await page.locator('.pl-talk.open .mmenu-i[data-v^="meal:"]').first().click();
-      const m1=await scene('meal');
+      const m1=await scene('meal',pid);
       const r=await page.evaluate(id=>({last:G.personal.last.meal===G.day,t:UI.personalTarget===id}),pid);
       assert.ok(r.last&&r.t,'meal ran: '+JSON.stringify(r));
       await openMenu('fresh again');
@@ -88,11 +86,11 @@ const SIZES=[[1366,768],[1920,1080],[1024,768],[1093,614],[390,844]];
           const d0=G.day; advance('day'); if(G.day===d0)break; }
           delete G.personal; if(G.myC)G.myC.earn=0; UI.sheet=null; UI.tab='roster'; render(); });
         console.log(width,'season day',await page.evaluate(()=>dmd(G.day)+' '+period())); }
-      await openFromList('progressed');
+      const pid2=await openFromList('progressed');
       await openMenu('progressed'); await shot('progressed-menu');
       assert.ok(await page.locator('.pl-talk.open .mmenu-i.act-off[data-v^="meal:"]').count()===1,'meal off without cash');
       await page.locator('.pl-talk.open .mmenu-i[data-v^="meal:"]').first().click({force:true}); await seen('no cash reason',/잔액/);
-      await openMenu('progressed chat'); await page.locator('.pl-talk.open .mmenu-i[data-v^="chat:"]').first().click(); const m2=await scene('chat');
+      await openMenu('progressed chat'); await page.locator('.pl-talk.open .mmenu-i[data-v^="chat:"]').first().click(); const m2=await scene('chat',pid2);
       await fit('progressed'); await shot('progressed-after');
 
       assert.deepEqual(errors,[],'page errors');
