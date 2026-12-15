@@ -4239,7 +4239,34 @@ function updCheck(force){ const me=updMine(); if(!me.b||UI.updNew)return; const 
   fetch('release.json?t='+now,{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{ if(!j)return; const diff=me.c&&j.commit?j.commit!==me.c:!!(j.build&&j.build!==me.b); if(diff&&!UI.updNew){ UI.updNew=true; if(G)render(); } }).catch(()=>{}); }
 function updChip(){ if(!UI.updNew||UI.updHide)return ''; return `<div class="upd-chip" role="status"><span>새 업데이트가 있습니다</span><button class="btn small" data-a="updReload">새로고침</button><button class="btn small text" data-a="updHide">닫기</button></div>`; }
 try{ if(updMine().b&&typeof fetch==='function'){ setInterval(()=>updCheck(true),600000); addEventListener('focus',()=>updCheck()); document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible')updCheck(); }); } }catch(e){}
-Object.assign(A,{ updReload(){ try{ if(typeof saveFlush==='function')saveFlush(); }catch(e){} try{ sessionStorage.setItem(UPD_PN_KEY,'1'); }catch(e){} location.reload(); }, updHide(){ UI.updHide=true; render(); } });
+// A pagehide flush can start an IndexedDB write without confirming it.
+// Both refresh buttons need a durable, current snapshot before leaving.
+async function reloadSavedGame(notes=false){
+  if(UPD.reloading)return;
+  if(UI.advRun){ toast('날짜 진행이 끝난 뒤 새로고침해 주세요.'); return; }
+  const g=G,n=curSlot(),title=!!UI.title;
+  const current=()=>G===g&&curSlot()===n&&!!UI.title===title&&!UI.advRun&&(!notes||!UI.updHide);
+  UPD.reloading=true;
+  try{
+    let saved=!g;
+    try{
+      if(g&&!SAVE_CONFL){
+        const pending=savePend()?saveActionSource():null;
+        if((!pending||await sbSettle(n)&&saveActionSame(pending,false))&&current()&&!SAVE_CONFL)
+          saved=await saveCurrentConfirmed();
+      }
+    }catch(e){ saved=false; }
+    if(!current())return;
+    if(!saved||g&&SAVE_CONFL){
+      toast(SAVE_CONFL?'다른 탭과 저장이 충돌해 새로고침을 멈췄습니다. 설정에서 빈 슬롯에 따로 저장해 주세요.':
+        '저장을 확인하지 못해 새로고침을 멈췄습니다. 진행 상황을 저장한 뒤 다시 시도해 주세요.',{error:true});
+      return;
+    }
+    if(notes)try{sessionStorage.setItem(UPD_PN_KEY,'1');}catch(e){}
+    location.reload();
+  }finally{UPD.reloading=false;}
+}
+Object.assign(A,{ updReload(){return reloadSavedGame(true);}, updHide(){ UI.updHide=true; render(); } });
 /* owner 12-14: after the update chip's 새로고침, open the patch notes once (unseen entries, or the newest one when everything was already seen) */
 const UPD_PN_KEY='fronttime-upd-pn';
 try{ if(sessionStorage.getItem(UPD_PN_KEY)){ sessionStorage.removeItem(UPD_PN_KEY); UI.pnAfterUpd=1; } }catch(e){}
