@@ -36,9 +36,14 @@ function inspectFrame([route,variant]){
     const c=getComputedStyle(el).color;el.remove();return c;
   };
   const inks=Object.fromEntries(FO_GRADES.map(([k,,ink])=>[k,color(ink)]));
+  /* 12-14 old→new: the site defaults to eight display colours while
+     data-grade still has five values. Check both against the public score. */
+  const palette=ratingUsePrevious?FO_PREVIOUS_INKS.map(([normal,small,ink])=>[dv20()?small:normal,color(ink)]):null;
+  const expectedInk=(n,k)=>palette?palette.find(([min])=>n>=min)?.[1]:inks[k];
   for(const e of all('.rc[data-grade],.ui-metric .pf-score[data-grade]')){
-    const k=e.dataset.grade;
-    check(transparent(e)&&getComputedStyle(e).color===inks[k],'ink '+e.className+' '+e.textContent+' / '+k);
+    const k=e.dataset.grade,n=ratingMid(e.textContent.trim());
+    if(palette)check(n!=null&&+k===ratingBand(n)[0],'grade '+e.className+' '+e.textContent+' / '+k);
+    check(transparent(e)&&getComputedStyle(e).color===expectedInk(n,k),'ink '+e.className+' '+e.textContent+' / '+k);
   }
   if(route==='roster:mil'){
     const scroller=one('.mil-roster-scroll');
@@ -271,7 +276,7 @@ function inspectFrame([route,variant]){
       const scores=keys.map(k=>dv(staffOfficeV(a,'analyst',k))),assigned=scores[keys.indexOf(role)];
       check(a.role===role&&active.dataset.field===role&&all('.an-field.assigned',node).length===1,'wrong assigned marker');
       check(!!node.querySelector('.an-best')===(assigned===Math.max(...scores)),'wrong best skill');
-      check(+one('b',active).textContent===assigned&&getComputedStyle(one('b',active)).color===inks[ratingBand(assigned)[0]],'wrong skill score or grade');
+      check(+one('b',active).textContent===assigned&&getComputedStyle(one('b',active)).color===expectedInk(assigned,ratingBand(assigned)[0]),'wrong skill score or grade');
       separate(all('.an-actions button',node),'analyst actions');
       for(const btn of all('.an-actions button',node)){
         check(btn.offsetHeight===ctl,'control height '+btn.offsetHeight);
@@ -279,6 +284,17 @@ function inspectFrame([route,variant]){
       }
     }
     if(pc&&innerHeight>=680)for(const el of all('.an-people,.an-columns'))check(el.scrollHeight<=el.clientHeight+1,'nested analyst scroll');
+  }
+  if(route==='gp:prep'){
+    const board=one('.gpb-root');
+    check(board.scrollWidth<=board.clientWidth+1,'preparation width');
+    check(all('.gpb-advice').length===4,'one opinion per staff role');
+    if(innerWidth>900)check(all('.gpb-slot').length===9,'starting nine');
+    else check(!!one('.gpb-switch [data-v="line"]'),'lineup switch');
+    if(innerHeight>540){
+      check(board.scrollHeight<=board.clientHeight+2,'preparation height');
+      for(const button of all('.gpb-switch button,.gpb-actions button'))check(clickReady(button),'unreachable '+button.textContent);
+    }
   }
   if(route==='gp:def'){
     const wrap=box(one('.fmp-box')),cards=all('.fmp-at .fmc');
@@ -352,7 +368,7 @@ async function run(){
         const height=heights[width], testActions=width===1366||width===390;
         await page.setViewportSize({width,height});await settle(230);
         let batterShape;
-        for(const route of ['player:bat','player:pit','player:foreign','player:story','staff:coachCard','staff:managerCard','staff:scoutCard','staff:analystCard','staff:coachMarket','staff:train','staff:trainDefense','roster:status','roster:mil','trade:market','staff:anl9','staff:uneven','staff:single','gp:def','inbox',...(!phone?['staff:data','club:inv']:[]),!phone?'transfer:signed':'transfer:net']){
+        for(const route of ['player:bat','player:pit','player:foreign','player:story','staff:coachCard','staff:managerCard','staff:scoutCard','staff:analystCard','staff:coachMarket','staff:train','staff:trainDefense','roster:status','roster:mil','trade:market','staff:anl9','staff:uneven','staff:single','gp:prep','gp:def','inbox',...(!phone?['staff:data','club:inv']:[]),!phone?'transfer:signed':'transfer:net']){
           if(!routes.test(route))continue;
           const tag=width+' '+route, measure=async variant=>{
             checkBounds(await page.evaluate(pageEdge),tag);
