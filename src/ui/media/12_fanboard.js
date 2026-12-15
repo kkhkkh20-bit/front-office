@@ -39,22 +39,20 @@ function fanThreads(before=Infinity,recordDaily=false){ const T=[]; const me=G.u
   try{ const mine=Object.values(G.players).filter(p=>p.team===G.user&&p.draft&&p.draft.y===G.year&&p.draft.rd<=3).sort((a,b)=>a.draft.rd-b.draft.rd||a.draft.no-b.draft.no);
     if(mine.length&&G.cal&&G.day>=G.cal.draft){ const sc=sum(mine.map(p=>{ const n=(p.draft.rd-1)*10+p.draft.no, r=p.press||n; return clamp((n-r)/10,-1.5,1.5); }))/mine.length; const mood=sc>.25?'pos':sc<-.25?'neg':'mix';
       add({id:'dr'+G.year,d:G.cal.draft,cat:'잡담',title:`${G.year} 드래프트 우리 픽 총평: ${mine.slice(0,3).map(p=>p.name).join(', ')}`,body:mine.map(p=>`${p.draft.terr?'1차 지명'/* territorial pick has no round/number label */:(p.draft.rd===0?'우선':p.draft.rd+'R')+' '+p.draft.no+'순위'} ${p.name}(${posLabel(p)}, 언론 ${p.press||'-'}위)`).join(' / '),tid:me,ref:mine[0].id,cm:fComments('drs'+G.year,'drSum',mood,{},6,me,fa)}); } }catch(e){}
-  /* 5) 우리 트레이드 */
-  for(const t of (G.trades||[]).slice(-6)){ const gets=(t.gi||[]).map(sn).filter(Boolean), gives=(t.go||[]).map(sn).filter(Boolean); if(!gets.length&&!gives.length)continue;
-    const gr=t.grade||'C'; const good=/[AB]/.test(gr), bad=/[DF]/.test(gr); const p0=G.players[(t.gi||[])[0]]; const pos=p0?(p0.isP?(isSPr(p0)?'선발':'불펜'):POSS[p0.pos]||''):'';
-    const vars={p:gets[0]||'',q:gives[0]||'',pos,O:tnick(t.with)};
-    add({id:'tr'+t.d+(t.gi||[]).join('.'),d:t.d,cat:'오피셜',title:`${gets.join('·')} ↔ ${gives.join('·')} 트레이드`,body:`${tname(t.with)}와(과) 트레이드. 언론 평점 ${gr}(A 최고~F 최저, 받은 선수와 내준 선수의 가치 비교).`,tid:me,ref:t.gi&&t.gi[0],hot:true,
-      cm:fGroupReplies(fComments('tc'+t.d+gets.join(),good?'tradeG':bad?'tradeB':'tradeE',good?'pos':bad?'neg':'mix',vars,8,me,fa).concat(fComments('tr2'+t.d,'rival',bad?'pos':good?'neg':'mix',{...vars,O:tnick(t.with),p:gives[0]||'',q:gets[0]||''},2,t.with,0)))}); }
+  // Keep the old IDs for PR mail and transaction receipts. AI deals appear on
+  // the league board and on the two clubs' boards, never in an unrelated club.
+  for(const t of (G.trades||[]).slice(-6)){
+    if((t.me??me)!==me||t.d>=before||t.d>G.day)continue;
+    const q=galDeskTrade(t,false); if(!q)continue;
+    const leads=galDeskLog().filter(x=>x.d<=q.d&&q.sides.some(s=>s.tid===x.a&&s.players.some(p=>p.id===x.pid&&p.from===x.b)));
+    const post=galDeskDeal(q,leads).thread;
+    add({...post,id:post.legacy,tid:me,cat:'오피셜'});
+  }
   /* 5-2) 1년 뒤 트레이드 재평가(카페 11-28): 실제 WAR로 다시 본 결과 */
   for(const t of (G.trades||[]).filter(x=>x.re&&(x.me??G.user)===G.user).slice(-4)){ const gets=(t.gi||[]).map(sn).filter(Boolean), gives=(t.go||[]).map(sn).filter(Boolean); if(!gets.length&&!gives.length)continue;
     const g=t.re.g, good=/[AB]/.test(g), bad=/[DF]/.test(g), d=t.re.d??t.d;
     add({id:'tre'+t.d+(t.gi||[]).join('.'),d,cat:'잡담',title:`[재평가] ${t.y} ${gets.join('·')} ↔ ${gives.join('·')} 트레이드 1년 뒤`,body:`데려온 선수 WAR ${t.re.wi.toFixed(1)} · 내준 선수 WAR ${t.re.wo.toFixed(1)} · 당시 평점 ${t.grade||'C'} → 재평가 ${g}`,tid:me,ref:t.gi&&t.gi[0],hot:good||bad,
       cm:fComments('tre'+t.d+gets.join(),'tradeRe',good?'pos':bad?'neg':'mix',{p:gets[0]||'',q:gives[0]||''},6,me,fa)}); }
-  /* 6) 다른 구단 트레이드 */
-  for(const x of (G.lgTrades||[]).slice(0,5)){ const A=x.ag.map(id=>G.players[id]).filter(Boolean), B=x.bg.map(id=>G.players[id]).filter(Boolean); if(!A.length||!B.length)continue;
-    const v=s=>sum(s.map(p=>ovr(p)+(p.age<=25?4:p.age>=33?-4:0))); const dv=v(A)-v(B); const aw=dv>4?'pos':dv<-4?'neg':'mix';
-    add({id:'lt'+x.d+x.a+x.b,d:x.d,cat:'트레이드',title:`${tshort(x.a)}-${tshort(x.b)} ${A[0].name}↔${B[0].name} 트레이드 어떻게 봄?`,body:`${tname(x.a)}은(는) ${A.map(p=>p.name).join('·')}을(를) 얻고 ${B.map(p=>p.name).join('·')}을(를) 내줬다.`,tid:null,
-      cm:fGroupReplies(fComments('ltc'+x.d+x.a,'rival',aw,{O:tnick(x.a),p:A[0].name,q:B[0].name},3,x.a,0).concat(fComments('ltd'+x.d+x.b,'rival',aw==='pos'?'neg':aw==='neg'?'pos':'mix',{O:tnick(x.b),p:B[0].name,q:A[0].name},3,x.b,0)))}); }
   /* 7) 리그 소식: 감독·기록·외국인 */
   for(const w of (G.wire||[]).slice(0,60)){
     if(w.k==='감독'){ const text=String(w.t||''); if(!text)continue; const fire=!!w.x?.fire, article={id:'wire:manager:'+w.d+':'+w.tid+':'+text,d:w.d,k:'감독',t:text,b:text,v:0,tid:w.tid??null,ref:null};
@@ -81,7 +79,8 @@ const FCAT={썰:'lk',여론:'pl',경기:'',트레이드:'tr',오피셜:'of',감�
 /* Match only posts whose template has one subject. In trades, games and
    multi-player polls ref can be just the first of several players. */
 function fanThreadLink(t){
-  if(t?.ref==null||!/^(?:poll\d+(?:fa|pros)|(?:hot|cold)\d+)$/.test(t.fb||t.id))return lk;
+  if(t?.blind)return text=>esc(galClean(text));
+  if(t?.ref==null||!(t.desk&&t.desk!=='trade')&&!/^(?:poll\d+(?:fa|pros)|(?:hot|cold)\d+)$/.test(t.fb||t.id))return lk;
   const subject=G.players[t.ref];
   if(!subject||subject.id!==t.ref)return lk;
   const context={...linkMap(),subject};
@@ -103,38 +102,42 @@ function fanMailLink(m,t){
 }
 function fanCommentsHTML(comments,link=lk,d=G.day){ return comments.map(c=>fanCommentH(c,link,d)).join(''); }
 function fanCommentH(c,link,d){
-  const persona=c.gonik?(GAL_P.find(x=>x[0]===c.gonik)||[])[1]||'고닉':'';
+  const persona=c.gonik==='tip'?'썰쟁이':c.club?c.club+' 팬':c.gonik?(GAL_P.find(x=>x[0]===c.gonik)||[])[1]||'고닉':'';
   const stamp=d!=null&&(d<G.day||!Number.isFinite(c.ago))?dsh(Math.max(0,d)):c.ago===0?'방금':c.ago<60?c.ago+'분 전':Math.floor(c.ago/60)+'시간 전';
   const to=c.re&&c.to?`<span class="fan-to">${esc(c.to)}에게</span>`:'';
   const anchor=Number.isInteger(c.half)?` data-half="${c.half}" tabindex="-1"`:'';
   const links=c.jump?.halves?.map(h=>`<button type="button" class="btn" data-a="galMoment" data-v="${h}|${esc(c.jump.bul)}">${galInnLabel(h)} 불판 ›</button>`).join('')||'';
-  return `<div${anchor} class="fcm${c.best?' best':''}${c.re?' re':''}"><div class="fcm-h">${c.re?'<i class="fre">└</i>':''}${c.best?'<i class="fbest">베스트</i>':''}${c.inn?`<i class="gal-inn">${esc(c.inn)}</i>`:''}${c.tid!=null&&G.teams[c.tid]?badge(c.tid,12):''}<b>${esc(c.nick)}</b>${c.author?'<i class="gal-gnk">글쓴이</i>':persona?`<i class="gal-gnk">${esc(persona)}</i>`:''}<span>${stamp}</span><em>추천 ${c.like}${c.dis?` · 비추 ${c.dis}`:''}</em></div>${to}<p>${link(c.t)}</p>${links?`<div class="gal-related">${links}</div>`:''}</div>`;
+  return `<div${anchor} class="fcm${c.best?' best':''}${c.re?' re':''}"><div class="fcm-h">${c.re?'<i class="fre">└</i>':''}${c.best?'<i class="fbest">베스트</i>':''}${c.inn?`<i class="gal-inn">${esc(c.inn)}</i>`:''}${c.tid!=null&&G.teams[c.tid]?badge(c.tid,12):''}<b>${esc(c.nick)}</b>${c.author?'<i class="gal-gnk">글쓴이</i>':''}${persona&&(!c.author||c.club)?`<i class="gal-gnk">${esc(persona)}</i>`:''}<span>${stamp}</span><em>추천 ${c.like}${c.dis?` · 비추 ${c.dis}`:''}</em></div>${to}<p>${link(c.t)}</p>${links?`<div class="gal-related">${links}</div>`:''}</div>`;
 }
 /* Suppress calculated results until the last play becomes public. Keep the league's
    ordinary feed and the club's saved articles intact. */
 function fanBefore(){return typeof spoilG==='function'?spoilG()?.day??Infinity:Infinity;}
 function fanClubArticles(){
   const before=fanBefore();
-  return [...galGameEditions(before).map(x=>x.article),...(G.news||[]).filter(n=>!n.oth&&n.d<before)].sort((a,b)=>b.d-a.d);
+  const desk=galDeskFeed(before).map(x=>x.article).filter(n=>n.clubs.includes(G.user));
+  return [...desk,...galGameEditions(before).map(x=>x.article),...(G.news||[]).filter(n=>!n.oth&&n.d<before)].sort((a,b)=>b.d-a.d);
 }
 function fanLeagueFeed(filter={}){
-  const before=fanBefore(), feed=kbnFeed(filter).filter(n=>n.d<before);
-  if(filter.c&&!['all','team','game'].includes(filter.c))return feed;
-  const recaps=galGameEditions(before).map(x=>x.article).filter(n=>filter.tid==null||n.tid===filter.tid||n.op===filter.tid);
-  return [...recaps,...feed].sort((a,b)=>b.d-a.d);
+  const before=fanBefore(), all=!filter.c||filter.c==='all'||filter.c==='team';
+  const desk=galDeskFeed(before).map(x=>x.article).filter(n=>
+    (all||filter.c==='desk'||filter.c===n.c)&&(filter.tid==null||n.clubs.includes(filter.tid)));
+  if(filter.c==='desk')return desk;
+  const feed=kbnFeed(filter).filter(n=>n.d<before);
+  const recaps=all||filter.c==='game'?galGameEditions(before).map(x=>x.article).filter(n=>filter.tid==null||n.tid===filter.tid||n.op===filter.tid):[];
+  return [...recaps,...desk,...feed].sort((a,b)=>b.d-a.d);
 }
 function fanArticleId(n){return n.id??('legacy:'+newsContextStamp(n));}
 function fanNewsControls(n,compact=false){
-  const id=fanArticleId(n), open=!!UI.nco?.[id];
-  const cs=open||!compact||n.src==='recap'?newsComments(n):null;
-  const nav=n.postId?`<button class="tc-i" data-a="galHub" data-v="${esc(n.postId)}">갤러리 후기</button><button class="tc-i" data-a="galHub" data-v="${esc(n.bul)}">불판</button>`:'';
-  const preview=!compact||n.src==='recap';
-  return `<div class="fan-news-actions"><button class="ncm-b" data-a="nco" data-v="${esc(String(id))}" aria-expanded="${open}">댓글${cs?' '+cs.length:''}${open?' 접기':cs?'':' 보기'}</button>${nav}</div>${open?`<div class="fcms">${fanCommentsHTML(cs,lk,n.d)}</div>`:preview&&cs?.length?`<p class="ncm1"><b>${esc(cs[0].nick)}</b> ${lk(cs[0].t)}</p>`:''}`;
+  const id=fanArticleId(n), open=!!UI.nco?.[id], desk=n.src==='desk';
+  const preview=!compact||n.src==='recap'||desk, cs=open||preview?newsComments(n):null;
+  const link=desk?fanThreadLink(n):lk;
+  const nav=desk?galDeskNewsNav(n,open):n.postId?`<button class="tc-i" data-a="galHub" data-v="${esc(n.postId)}">갤러리 후기</button><button class="tc-i" data-a="galHub" data-v="${esc(n.bul)}">불판</button>`:'';
+  return `<div class="fan-news-actions"><button class="ncm-b" data-a="nco" data-v="${esc(String(id))}" aria-expanded="${open}">댓글${cs?' '+cs.length:''}${open?' 접기':cs?'':' 보기'}</button>${nav}</div>${open?`<div class="fcms">${fanCommentsHTML(cs,link,n.d)}</div>`:preview&&cs?.length?`<p class="ncm1"><b>${esc(cs[0].nick)}</b> ${link(cs[0].t)}</p>`:''}`;
 }
 function fanFeedControls(x){
   // Use the publication snapshot for every original article. Wire items get their own stable key.
   const n=x.src==='n'?(G.news||[]).find(n=>'n'+n.id===x.id&&n.t===x.t):null;
-  if(n||x.src==='recap')return fanNewsControls(n||x,true);
+  if(n||x.src==='recap'||x.src==='desk')return fanNewsControls(n||x,true);
   return fanNewsControls({...x,id:'feed:'+newsContextStamp(x),k:x.k||KBN_CL[x.c]||'소식'},true);
 }
 function fanBoard(){ const L=fanThreads(); const f=UI.fbf||'all'; const cats=['all','경기','트레이드','감독','선수','여론','썰','기사'];

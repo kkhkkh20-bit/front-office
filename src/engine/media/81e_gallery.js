@@ -1,6 +1,6 @@
 /* ===== 야구 갤러리 (owner 12-08): 리그 갤러리 + 구단별 갤러리 =====
    Read-only view over real state (games with play-by-play, team logs, wire, injuries, stats, prices, rivalries, history, interviews).
-   Nothing is stored: posts are rebuilt from state and cached per day (module memo). Every random choice goes through
+   Posts are rebuilt from state, including the short-lived market records, and cached. Every random choice goes through
    withRng(rngHash('gal',...)), never the main RNG. Fan sentiment is only read (fanAdj); no gameplay effect.
    Board ids: 'lg' (league) or a club id. 말머리: GAL_HEADS. 고닉 personas: GAL_P (7 per club, nick fixed per club). */
 const GAL_HEADS=['잡담','정보','뉴스','분석','질문','짤','불판'];
@@ -18,12 +18,12 @@ function galRival(tid){ const S=G.rivalries&&G.rivalries.pairs; if(!S||tid==null
   return best; }
 function galRivalTid(tid){ const r=galRival(tid); if(r)return r.tid; const L=(G.teams||[]).filter(t=>t.id!==tid); return L.length?L[(Math.abs(tid|0)*3+1)%L.length].id:null; }
 /* 고닉: 구단마다 일곱 명, 같은 구단이면 언제나 같은 닉 */
-function galNick(tid,k){ const r=galRng('nick',tid??'lg',k), P=GAL_NK[k]||GAL_NK.ana;
+function galNick(tid,k,club){ const r=galRng('nick',tid??'lg',k), P=GAL_NK[k]||GAL_NK.ana;
   if(k==='riv'){ const o=galRivalTid(tid); return (o!=null?tnick(o):'옆동네')+galPick(r,P[1])+(1+Math.floor(r()*98)); }
-  const T=tid!=null&&team(tid)?tnick(tid).slice(0,1):''; return (r()<.3&&T?T:'')+galPick(r,P[0])+galPick(r,P[1])+(r()<.5?Math.floor(r()*99):''); }
+  const T=(club??(tid!=null&&team(tid)?tnick(tid):'')).slice(0,1); return (r()<.3&&T?T:'')+galPick(r,P[0])+galPick(r,P[1])+(r()<.5?Math.floor(r()*99):''); }
 const GAL_IP=[1,14,27,39,58,59,61,106,110,112,115,117,118,121,175,211,220,222,223];
 function galAnon(r){ return {nick:'ㅇㅇ',ip:galPick(r,GAL_IP)+'.'+Math.floor(r()*256)}; }
-function galGonik(tid,k){ return {nick:galNick(tid,k),gonik:k,tid}; }
+function galGonik(tid,k,club){ return {nick:galNick(tid,k,club),gonik:k,tid}; }
 /* 고닉 말투: 상황별. {p}{q}{n}{o}{T}{O}{pred}{act}{a}{y} */
 const GAL_V={
   ana:{win:['{p} 오늘 타석 질이 제일 좋았다. 결과도 따라왔고','이긴 건 선발이 버틴 덕. 불펜 소모 적은 게 더 크다','득점권에서 한 방 나온 게 승부 갈랐다'],loss:['잔루가 너무 많았다. 득점권에서 못 친 게 전부','실점 대부분이 중반 이후. 교체 타이밍이 늦었다','타구 질은 나쁘지 않았는데 결과가 안 따라옴'],
@@ -165,12 +165,7 @@ function galWire(P,tid,skipMine){ for(const w of (G.wire||[]).slice(0,80)){ cons
     const p=w.ref!=null?G.players[w.ref]:null, ot=w.tid, key='w'+w.d+':'+w.k+':'+String(w.t).length+':'+(w.tid??'')+':'+(w.ref??''); let head=M[0], bank=M[1], mood='mix', title=w.t;
     if(w.k==='루머'){ title='[썰] '+w.t; } else if(w.k==='FA'&&p&&ot!=null){ const g=galFaGrade(p.name,ot); if(g){ title=`${w.t} (갤 평점 ${g})`; mood=/[AB]/.test(g)?'pos':/[DF]/.test(g)?'neg':'mix'; } }
     else if(w.k==='감독'&&w.x&&w.x.fire)bank='mgrFire'; else if(w.k==='해외')title=`해외 진출 얘기 나왔네: ${w.t}`;
-    P.push(galMk({id:key,d:w.d,head,tid:ot,ref:w.ref,mood,title,body:w.t,cm:galCm(key,bank,mood,{p:p?p.name:'',q:'',T:ot!=null&&team(ot)?tnick(ot):'',O:'',n:'',pos:p?posLabel(p):''},4,ot,[ot!=null&&w.k!=='기록'?galSay(ot,w.k==='루머'?'gmh':'ana','gen',{T:tnick(ot)},key):null])})); } }
-/* 다른 구단 트레이드(리그): 양쪽 팬 반응 */
-function galLgTrades(P,tid){ for(const x of (G.lgTrades||[]).slice(0,6)){ if(tid!=null&&x.a!==tid&&x.b!==tid)continue; const A=(x.ag||[]).map(id=>G.players[id]).filter(Boolean), B=(x.bg||[]).map(id=>G.players[id]).filter(Boolean); if(!A.length||!B.length)continue;
-    const v=s=>s.reduce((a,p)=>a+ovr(p)+(p.age<=25?4:p.age>=33?-4:0),0), dv=v(A)-v(B), g=dv>8?'A':dv>3?'B':dv>=-3?'C':dv>=-8?'D':'F', key='lt'+x.d+':'+x.a+':'+x.b;
-    P.push(galMk({id:key,d:x.d,head:'뉴스',tid:x.a,op:x.b,mood:'mix',hot:true,title:`${tshort(x.a)}-${tshort(x.b)} ${A[0].name}↔${B[0].name} 트레이드 (${tshort(x.a)} 기준 갤 평점 ${g})`,body:`${tname(x.a)} 영입: ${A.map(p=>p.name).join('·')} / ${tname(x.b)} 영입: ${B.map(p=>p.name).join('·')}.`,
-      cm:galCm(key,'rival',/[AB]/.test(g)?'pos':/[DF]/.test(g)?'neg':'mix',{O:tnick(x.a),p:A[0].name,q:B[0].name},6,x.a,[galSay(x.a,'ana','trade',{g,p:A[0].name},key),galSay(x.b,'gmh','trade',{g,p:B[0].name},key)])})); } }
+    P.push(galMk({id:key,d:w.d,head,tid:ot,ref:w.ref,mood,title,debate:w.k==='루머'?'기타 썰':null,body:w.t,cm:galCm(key,bank,mood,{p:p?p.name:'',q:'',T:ot!=null&&team(ot)?tnick(ot):'',O:'',n:'',pos:p?posLabel(p):''},4,ot,[ot!=null&&w.k!=='기록'?galSay(ot,w.k==='루머'?'gmh':'ana','gen',{T:tnick(ot)},key):null])})); } }
 /* 리그 갤러리 전용: 개인 타이틀 레이스(실제 기록), 순위표 짤, 우리 경기 불판 */
 function galLeaguePosts(P,mine){ const wk=Math.floor(G.day/7), seas=period()==='season';
   if(!mine)for(const g of (G.games||[]).slice(0,3)){ const b=galBul(G.user,g); if(b)P.push({...b,id:b.id+':lg'}); }
@@ -185,19 +180,29 @@ let _galC=null; const GAL_MAX=400;
 function galKey(board){ return [G.year,G.day,G.user,G.unemp,board,((G.sea&&G.sea.tl&&G.sea.tl[0])||[]).length,(G.games||[]).length&&G.games[0].gid,(G.wire||[]).length&&G.wire[0].d+':'+G.wire[0].t,(G.lgTrades||[]).length,G.iv?G.iv.id+':'+!!G.iv.done:0,(G.trades||[]).length,(G.news||[]).length&&G.news[0].id,Math.round(G.pr?G.pr.fan:50)].join('|'); }
 function galBaseKey(base){ return base?base.length+':'+base.map(t=>[t.id,t.title,t.body,t.cm?.length].join(':')).join(','):'-'; }
 const GAL_CAT={경기:'잡담',트레이드:'뉴스',오피셜:'뉴스',감독:'뉴스',선수:'분석',기록:'정보',외국인:'뉴스',잡담:'잡담',기사:'뉴스',여론:'잡담',썰:'잡담'};
-function galPosts(board,base,before=Infinity){ if(board==null)return []; const key=galKey(board)+'|'+before+'|'+galBaseKey(base); if(_galC&&_galC.G===G&&_galC.k.get(board)&&_galC.k.get(board).key===key)return _galC.k.get(board).L;
+function galPosts(board,base,before=Infinity){ if(board==null)return []; const desk=galDeskFeed(before), key=galKey(board)+'|'+before+'|'+galBaseKey(base); if(_galC&&_galC.G===G&&_galC.k.get(board)&&_galC.k.get(board).key===key&&_galC.k.get(board).desk===desk)return _galC.k.get(board).L;
   /* 리그 갤러리 = 전 구단 팬이 함께 쓰는 메인 보드(우리 구단 글 포함), 구단 갤러리 = 그 구단 글 + 그 구단 팬 뻘글 필터 (owner 12-08b) */
-  const mine=G.user!=null&&!G.unemp&&!!team(G.user), P=[]; try{ if(board==='lg'){ galLeaguePosts(P,mine); if(mine)galClubPosts(G.user,P); galWire(P,null,false); galLgTrades(P,null); } else { const tid=+board; if(!team(tid))return []; galClubPosts(tid,P); galWire(P,tid,tid===G.user); if(tid!==G.user)galLgTrades(P,tid); }
+  const mine=G.user!=null&&!G.unemp&&!!team(G.user), P=[]; try{ if(board==='lg'){ galLeaguePosts(P,mine); if(mine)galClubPosts(G.user,P); galWire(P,null,false); } else { const tid=+board; if(!team(tid))return []; galClubPosts(tid,P); galWire(P,tid,tid===G.user); }
     for(const q of galNoise())if(board==='lg'||q.tid===board)P.push(q); }catch(e){ console.error(e); }
   /* 우리 구단·리그 갤러리: 기존 팬 게시판 글(fanThreads, 화면 쪽에서 넘긴다)을 말머리로 옮겨 합친다 */
-  if((board===G.user||board==='lg')&&base)for(const t of base){ const head=GAL_CAT[t.cat]||'잡담', mood=t.cm&&t.cm.length?(t.cm.filter(c=>c.cat==='pos').length>=t.cm.filter(c=>c.cat==='neg').length?'pos':'neg'):'mix';
-    P.push(galMk({id:'fb:'+t.id,d:t.d,head,tid:t.tid,ref:t.ref,title:(t.cat==='썰'?'[썰] ':'')+t.title,body:t.body||'',cm:t.cm||[],hot:t.hot,views:t.views,rec:Math.floor((t.views||0)/40),mood,poll:t.poll,leak:t.leak,fb:t.id,op:t.op,w:t.w,hm:t.hm,articleId:t.articleId,bulId:t.bulId,replies:t.replies})); }
+  // The same thread reaches both fan bases. Only its rank and board number are board-local.
+  const editions=desk.filter(e=>board==='lg'||e.thread.clubs.includes(board));
+  const replaced=new Set(editions.map(e=>e.thread.legacy).filter(Boolean));
+  for(const {thread} of editions)P.push({...thread});
+  for(const p of galDisputePosts(before))if(board==='lg'||p.clubs.includes(board))P.push(p);
+  if((board===G.user||board==='lg')&&base)for(const t of base){ if(replaced.has(t.id))continue; const head=GAL_CAT[t.cat]||'잡담', mood=t.cm&&t.cm.length?(t.cm.filter(c=>c.cat==='pos').length>=t.cm.filter(c=>c.cat==='neg').length?'pos':'neg'):'mix';
+    P.push(galMk({id:'fb:'+t.id,d:t.d,head,tid:t.tid,ref:t.ref,title:(t.cat==='썰'?'[썰] ':'')+t.title,body:t.body||'',cm:t.cm||[],hot:t.hot,views:t.views,rec:Math.floor((t.views||0)/40),mood,poll:t.poll,leak:t.leak,debate:t.leak?'기타 썰':null,fb:t.id,op:t.op,w:t.w,hm:t.hm,articleId:t.articleId,bulId:t.bulId,replies:t.replies})); }
   /* 작성 시각(분): 뻘글은 자기 시각, 나머지는 글 키로 정한다(불판은 경기 전 18시대) */
   for(const p of P)if(p&&p.hm==null){ const r=galRng('hm',p.id); p.hm=p.bul?18*60+Math.floor(r()*30):9*60+Math.floor(r()*14*60); }
-  const seen=new Set(), L=P.filter(p=>p&&p.d<before&&p.title&&!seen.has(p.id)&&seen.add(p.id)).sort((a,b)=>b.d-a.d||b.hm-a.hm||(a.id<b.id?-1:1)).slice(0,GAL_MAX);
+  // Keep long-running stories reachable even on days with a full board of chat.
+  const seen=new Set(), sorted=P.filter(p=>p&&p.d<before&&p.title&&!seen.has(p.id)&&seen.add(p.id)).sort((a,b)=>b.d-a.d||b.hm-a.hm||(a.id<b.id?-1:1));
+  let room=Math.max(0,GAL_MAX-editions.length);
+  const L=sorted.filter(p=>p.desk||room-- > 0).slice(0,GAL_MAX);
   const asc=[...L].reverse(), per={}; asc.forEach(p=>{ const d=Math.max(0,p.d); per[d]=(per[d]||0)+1; p.no=d*400+per[d]; }); for(const p of L)p.cmN=(p.cm||[]).length;
-  if(!_galC||_galC.G!==G)_galC={G,k:new Map()}; _galC.k.set(board,{key,L}); if(_galC.k.size>6)_galC.k.delete(_galC.k.keys().next().value); return L; }
+  if(!_galC||_galC.G!==G)_galC={G,k:new Map()}; _galC.k.set(board,{key,L,desk}); if(_galC.k.size>6)_galC.k.delete(_galC.k.keys().next().value); return L; }
 /* 탭 필터: 전체글 · 개념글 · 불판 · 우리 구단 */
-function galFilter(L,tab,head){ return L.filter(p=>(tab==='best'?p.best:tab==='bul'?p.bul:tab==='chat'?p.nz==='fill':tab==='ours'?(p.tid===G.user||p.op===G.user):true)&&(!head||head==='all'||p.head===head)); }
+function galFilter(L,tab,head){
+  if(tab==='duel')return L.filter(p=>p.debate&&(!head||head==='all'||p.debate===head));
+  return L.filter(p=>(tab==='best'?p.best:tab==='bul'?p.bul:tab==='chat'?p.nz==='fill':tab==='ours'?(p.tid===G.user||p.op===G.user||p.clubs?.includes(G.user)):true)&&(!head||head==='all'||p.head===head)); }
 /* 글 보기 댓글: 베스트 댓글 위, 나머지는 답글 줄을 따라 */
 function galView(p){ const cm=p.cm||[]; const best=cm.filter(c=>c.best&&!c.re).slice(0,3); return {best,all:cm}; }

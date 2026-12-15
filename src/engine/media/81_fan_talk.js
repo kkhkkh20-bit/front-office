@@ -372,7 +372,7 @@ function newsAvoid(n){ const N=G.news||[]; const c=newsContext(n); if(!c.st)retu
   for(let j=i+1;j<N.length&&k<3;j++){ const m=N[j]; if(!m||m.rd||m.k==='경기'||n.d-m.d>12)continue; if(newsContext(m).bank!==c.bank)continue; k++;
     const ck=JSON.stringify([m.id??null,m.d,m.t,m.b??'',newsContextStamp(m),m.fanCtx&&m.fanCtx.st||null]); let L=_newsAv.get(ck); if(!L){ L=newsComments0(m,null).filter(x=>!x.re).map(x=>x.t); if(_newsAv.size>300)_newsAv.clear(); _newsAv.set(ck,L); } for(const t of L)S.add(t); }
   return S.size?S:null; }
-function newsComments(n){ if(n?.src==='recap'&&Array.isArray(n.cm))return n.cm; if(n&&n.rd)return retDiscComments('article:rd:'+(n.id??n.d)+':'+n.rd.p,n.rd,n.tid??null); return newsComments0(n,newsAvoid(n)); }
+function newsComments(n){ if((n?.src==='recap'||n?.src==='desk')&&Array.isArray(n.cm))return n.cm; if(n&&n.rd)return retDiscComments('article:rd:'+(n.id??n.d)+':'+n.rd.p,n.rd,n.tid??null); return newsComments0(n,newsAvoid(n)); }
 function newsComments0(n,avoid){ const c=newsContext(n),key='article:'+JSON.stringify([n?.id??null,n?.d??null,n?.k??'',n?.t??'',n?.b??'',c.source]),r=fRng(key),F=newsFacts(n,c),L=newsTopics(n,c,F),FL=newsFormTopics(c,F,L);
   const mood=F.res==='W'||F.sw||F.sb||['champ','regularFirst','awardB','newsReturn','feat','win'].includes(c.bank)||L.includes(NEWS_TOPICS.bat)||L.includes(NEWS_TOPICS.debut)||L.includes(NEWS_TOPICS.life)?'pos':F.res==='L'||F.sl||['loss','injury'].includes(c.bank)?'neg':'mix';
   const W=newsMoodW(mood,c,F),dc=r()<.55,subj=c.tid!=null?{nick:c.teamNick,city:c.teamCity||''}:null;

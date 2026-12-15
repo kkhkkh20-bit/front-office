@@ -3,13 +3,13 @@
 
 /* A line is [speaker, text, optional earlier line to answer, sentiment]. Speakers keep their
    identity for the entire thread. An opponent is the actual other club, not a guessed rival. */
-function galDialog(key,tid,op,writer,lines,hot=false){
-  const r=galRng('talk',key), people=new Map(), cm=[];
+function galDialog(key,tid,op,writer,lines,hot=false,cast={},fan=galGonik){
+  const r=galRng('talk',key), people=new Map(Object.entries(cast)), cm=[];
   if(writer)people.set('author',writer);
   for(const [role,t,parent,cat] of lines){
     if(!people.has(role)){
       const side=role==='away'&&op!=null?op:tid;
-      const w=role==='away'?galGonik(side,'liv'):GAL_P.some(([k])=>k===role)?galGonik(side,role):{...galAnon(r),tid:side};
+      const w=role==='away'?fan(side,'liv'):GAL_P.some(([k])=>k===role)?fan(side,role):{...galAnon(r),tid:side};
       people.set(role,w);
     }
     const w=people.get(role), to=cm[parent], i=cm.length;
