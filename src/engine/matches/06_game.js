@@ -721,7 +721,21 @@ function gameRecord(day,hid,aid,g,kind){
   const side=k=>{ const s=g.S[k]; return {tid:s.tid,lineup:s.start,changes:s.changes||[],armEmergency:(s.armEmergency||[]).map(x=>({...x,finalPc:s.box.get(x.id)?.pc||0})),bat:[...s.order,...(s.out||[])].map((p,i)=>{const x=s.box.get(p.id);return {id:p.id,n:p.name,bt:p.bt,o:s.outI&&s.outI[p.id]!=null?s.outI[p.id]:i,pos:(s.out||[]).includes(p)?null:s.posOf[p.id],pa:x.pa,ab:x.ab,h:x.h,d:x.d,tr:x.tr,hr:x.hr,rbi:x.rbi,bb:x.bb,hbp:x.hbp||0,so:x.so,r:x.r,sb:x.sb,cs:x.cs||0,sf:x.sf||0,sh:x.sh||0,e:x.e||0,pre:preOf(p.id,PRE_B,x,p)}}),
     pit:s.pitchers.map(id=>{const x=s.box.get(id);const p=G.players[id];return {id,n:p?p.name:'',th:p?p.th:undefined,outs:x.outs,h:x.h,hr:x.hr,r:x.r||0,er:x.er,bb:x.bb,hbp:x.hbp||0,so:x.so,pc:x.pc,e:x.e||0,d:g.dec.w===id?'승':g.dec.l===id?'패':g.dec.sv===id?'세':(g.dec.hld||[]).includes(id)?'홀':'',pre:preOf(id,PRE_P,x)}})}; };
   /* 중계 시점 기록용: 이 경기 직전 시즌 누계를 함께 남긴다(나중에 다른 구단 상대로 쌓은 기록이 옛 경기 중계에 섞이지 않게, 검수 11-08) */
-  function preOf(id,K,x,p0){ if(/차전/.test(kind||''))return undefined; const p=p0||G.players[id], t=p&&seasonTotal(p,dobj(day).y,'1군'); if(!t)return undefined; return K.map(k=>Math.max(0,(t[k]||0)-(x[k]||0))); }
+  function preOf(id,K,x,p0){
+    if(/차전/.test(kind||''))return undefined;
+    let p=p0||G.players[id];
+    // A hitter released while this game was suspended remains in the box
+    // without a history. His line was already credited before archiving.
+    if(p0?.gone&&!p0.hist){
+      const a=G.arch?.[id];
+      if(!a)return undefined;
+      p=archP(a);
+      if(p.isP)p=twOther(p);
+    }
+    const t=p&&seasonTotal(p,dobj(day).y,'1군');
+    if(!t)return undefined;
+    return K.map(k=>Math.max(0,(t[k]||0)-(x[k]||0)));
+  }
   const me=hid===G.user?'h':'a'; const ms=g.score[me], os=g.score[me==='h'?'a':'h'];
   const rec={gid:G.gSeq=(G.gSeq||0)+1,day,kind,home:hid,away:aid,hs:g.score.h,as:g.score.a,line:g.line,hits:g.hits,ev:g.ev,pbp:g.pbp,broadcast:g.broadcast,incidents:gameIncidents(day,hid,aid,g),...(g.injS&&g.injS.length?{injS:g.injS.map(e=>({...e}))}:{}),box:{h:side('h'),a:side('a')},res:ms>os?'승':ms<os?'패':'무',inn:g.inn,min:gameMin(g)}; if(g.S&&(g.S.h.tacN||g.S.a.tacN))rec.tac={h:g.S.h.tacN||{},a:g.S.a.tacN||{}}; /* 12-06g2 post-game '작전 반영' */ /* 경기 시간(95_game_rules: 피치 클락) */
   try{ rec.pg=pgSum(rec,true); }catch(e){} /* 경기 후 전광판: 홈런 순서·결승타·승패 투수 시즌 성적을 기록 시점에 남긴다(문자 기록이 지워진 옛 경기도, 사용자 11-18) */

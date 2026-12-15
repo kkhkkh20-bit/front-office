@@ -28221,6 +28221,29 @@ T('[구단 AI 12-14] 새해에 체결된 전년도 최저액 FA 제안은 실제
     ok(o.annual===old&&!p.ctB,'제출 원본 또는 계약금을 변경');
   }finally{MIN_SAL=old;}
 });
+T('[구단 AI 12-14 서스펜디드] 재개 전에 상대가 방출한 타자의 박스와 경기 전 성적을 기존 기록에서 읽는다',()=>{
+  fresh(); simTo(()=>period()==='season'&&G.day>=G.cal.open+6);
+  const h=G.user,a=otherT(),day=G.day,g=simGame(day,h,a,false,{halt:{inn:4}});
+  ok(g.susp,'중단 경기 준비');
+  const b=g.S.a.order.find(q=>!q.isP&&q.pos!=='C'&&g.S.a.box.get(q.id)?.pa>0&&(seasonTotal(q,G.year,'1군')?.pa||0)>0);
+  const prior=seasonTotal(b,G.year,'1군'),pid=b.id,pa=g.S.a.box.get(pid).pa;
+  G.makeup=[]; const e=suspPark(day,h,a,g);
+  dropP(pid);
+  const resumed=simGame(e.to,h,a,false,{resume:JSON.parse(JSON.stringify(e.snap))});
+  ok(resumed.resumed&&resumed.S.a.out.some(p=>p.id===pid&&p.gone&&!p.hist),'방출 선수의 경량 기록 준비');
+  applyGame(e.to,h,a,resumed,false);
+  const saved=JSON.stringify(G.arch[pid]),calls=__rngCalls();
+  const box=()=>gameRecord(e.to,h,a,resumed,'정규시즌').box.a.bat.find(p=>p.id===pid);
+  const r=box();
+  ok(r.n===b.name&&r.pa===pa&&r.pre[0]===prior.pa&&r.pre[5]===(prior.hr||0),'기존 타석·홈런 또는 중단 전 박스 유실');
+  ok(saved===JSON.stringify(G.arch[pid])&&!G.players[pid],'방출 전 기록 중복 반영');
+  const rows=G.arch[pid].rows;
+  G.arch[pid]={...G.arch[pid],isP:true,rows:[],tw:{rows,isP:false}};
+  ok(box().pre[0]===prior.pa,'이도류 타격 누계에 투수 성적 적용');
+  delete G.arch[pid];
+  const old=box();
+  ok(old?.pa===pa&&old.pre===undefined&&__rngCalls()===calls,'보관 누락 시 경기 전체 소실 또는 난수 소비');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
