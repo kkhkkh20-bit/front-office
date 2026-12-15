@@ -67,6 +67,54 @@ async function checkInboxActions(page,width,height){
   }
   await verify(page,width,height);
 }
+async function checkFilteredArticle(page,width,height){
+  for(const mode of ['last','two','link','decision','matching']){
+    const record=await page.evaluate(mode=>{
+      closeSheets(); G.mail=[]; G.stops=[]; G.evs=[]; G.offers=[]; delete G.ibFold;
+      UI.mf='default'; UI.mfPriority='all'; UI.mfFrom=null; UI.mfUnread=false; UI._ibFirst=true;
+      UI.ibSel=UI.ibOpen=UI.mailFocus=null;
+      const m=mail('운영팀','협상 결과 확인','검사용 협상 본문입니다.',{kind:'일반'});
+      m.read=false;
+      if(mode==='decision'){
+        m.oid='filter-offer'; G.offers=[{id:m.oid,exp:G.day+2}];
+      }
+      let other;
+      if(['two','decision','matching'].includes(mode)){
+        other=mail('스카우트팀','별도 보고서','다른 보낸이의 내용입니다.',{kind:'일반'});
+        other.read=false;
+      }
+      A.inbox();
+      if(mode==='decision')A.mfFrom('스카우트팀');
+      else{
+        if(mode==='matching')A.mfFrom('운영팀');
+        A.mfUnread();
+      }
+      return {id:m.id,other:other?.id,fold:Object.hasOwn(G,'ibFold'),unread:UI.mfUnread,from:UI.mfFrom};
+    },mode);
+    assert.equal(record.fold,false,'reading inbox allocated folding state');
+    if(mode==='decision'){
+      assert.equal(record.from,'스카우트팀');
+      await page.locator('.ibx-q-dec').first().click();
+    }else{
+      assert.equal(record.unread,true);
+      if(mode==='link')await page.evaluate(id=>A.openMail(id),record.id);
+      else await page.locator('.ibr[data-mid="'+record.id+'"]').first().click();
+    }
+    const article=page.locator('article[data-mid="'+record.id+'"]');
+    assert.ok(await article.isVisible(),mode+' at '+width+' hid the opened message');
+    assert.match(await article.innerText(),/검사용 협상 본문/);
+    const result=await page.evaluate(({id,other})=>[mailById(id).read,UI.mfUnread,UI.mfFrom,
+      !!(other&&mailById(other).read),Object.hasOwn(G,'ibFold'),UI.ibSel===id],record);
+    assert.deepEqual(result,[true,false,mode==='matching'?'운영팀':null,false,false,true],mode);
+    await verify(page,width,height);
+    if(mode==='last')await page.screenshot({path:path.join(output,'unread-'+width+'.png')});
+    if(!await page.evaluate(()=>ibWide())){
+      await page.locator('.ibx-mback [data-a=ibBack]').click();
+      assert.ok(await page.locator('.ibr[data-mid="'+record.id+'"]').isVisible(),'back to list');
+    }
+  }
+}
+
 async function run(){
   const server=await startHtmlServer(path.join(root,'index.html'));
   let browser;
@@ -139,8 +187,9 @@ async function run(){
       await target.click();
       await page.waitForFunction(()=>!!UI.person||UI.sheet!=null);
       await checkInboxActions(page,width,height);
+      await checkFilteredArticle(page,width,height);
       assert.deepEqual(errors,[]);
-      console.log('PASS '+width+'×'+height+' importance, summary, links, date folding, protected deletion and layout');
+      console.log('PASS '+width+'×'+height+' importance, summary, links, date folding, protected deletion, filtered articles and layout');
       await page.close();
     }
   }finally{
