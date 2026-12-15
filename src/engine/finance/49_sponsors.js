@@ -27,6 +27,7 @@ function sponSeason(){ return G.last&&G.last.y>=G.year?G.year+1:G.year; } /* 결
    have no standings, in which case no rank is inferred. */
 function sponRankValue(h,tid){
   const order=h?.order, i=Array.isArray(order)?order.findIndex(o=>o?.tid===tid):-1;
+  if(i>=0&&h.ps?.seedsL){ const e=seasonEq(h,tid,null); if(e!=null)return (5.5-e)*.03; } /* two leagues: league place on the 10-club scale, same ±0.135 range (plan stage 2) */
   return i<0||order.length<2?0:(4.5-9*i/(order.length-1))*.03;
 }
 function sponVal(tid){ tid=tid??G.user; const t=team(tid); let v=.45+t.market*.3+clamp(t.pop,0,1.6)*.25;
@@ -69,7 +70,7 @@ function sponIncome(y){ const S=G.spon; if(!S)return 0; y=y??sponSeason(); const
    o: {S: 계약서(생략하면 sponBook), ps: 결산 때 포스트시즌 결과, settle: 결산 여부, champ: 전망용 우승 구단, est: 전망} */
 function sponHardF(tid){ return tid===ME()&&HARD()?.9:tid===ME()&&SOFT()?1.05:1; } /* 쉬움: 우리 스폰서 +5% */
 function sponBook(tid){ return tid===ME()?(G.spon||null):sponLeft(tid); }
-function sponPSIn(tid,y,settle){ const P=settle?G.ps:(G.sea&&G.sea.y===y?G.ps:null); if(P&&P.seeds&&P.seeds.length){ const si=P.seeds.indexOf(tid); if(si<0)return false; const c=P.cur&&P.cur.round==='tb'?[P.tbPos,...(P.tbq||[]).map(q=>q[0])]:[]; return !c.some(k=>(si===k||si===k+1)&&k+1>=4); } /* 5위 결정전(4·5번 자리)이 남았으면 두 팀 모두 아직 진출 전. 1위 결정전 두 팀은 결과와 관계없이 진출(psSeedsNow와 같은 결정전 목록) */
+function sponPSIn(tid,y,settle){ const P=settle?G.ps:(G.sea&&G.sea.y===y?G.ps:null); if(P&&P.lg2&&P.order&&P.order.length)return raceLock(tid)==='in'; /* two leagues: league seeds; a league tie game still pending is not in yet (plan stage 2) */ if(P&&P.seeds&&P.seeds.length){ const si=P.seeds.indexOf(tid); if(si<0)return false; const c=P.cur&&P.cur.round==='tb'?[P.tbPos,...(P.tbq||[]).map(q=>q[0])]:[]; return !c.some(k=>(si===k||si===k+1)&&k+1>=4); } /* 5위 결정전(4·5번 자리)이 남았으면 두 팀 모두 아직 진출 전. 1위 결정전 두 팀은 결과와 관계없이 진출(psSeedsNow와 같은 결정전 목록) */
   if(settle||y!==G.year)return false; try{ return psClinched(tid); }catch(e){ return false; } } /* 정규시즌 중에는 수학적 확정만 */
 /* 계약 한 건의 실제 정수 지급액. 이력·장부·메일·화면은 같은 반올림 단위를 쓴다. */
 function sponBasePaid(tid,c,y,cut=false){ if(c.paidYear===y&&Number.isFinite(c.paidY))return c.paidY; const f=cut?(c.cutF||0):c.y0===y?(c.first??1):1; return Math.round(c.amt*clamp(f,0,1)*sponHardF(tid)); }
@@ -179,7 +180,7 @@ function sponPitchMake0(S,slot,tid){ S.off=(S.off||[]).filter(o=>o.exp>=G.day); 
 /* 단장이 떠난 구단의 영업(돈은 이미 냈다)도 예정일에 결과를 낸다: 제안은 그 구단 계약서에 남아 돌아오면 볼 수 있다(검수 11-06) */
 function sponPitchOld(){ const L=Object.assign({},G.sponT||{}); if(G.unemp&&G.spon&&G.unemp.from!=null)L[G.unemp.from]=G.spon;for(const tid in L){const S=L[tid];if(!S||!S.pitch)continue;for(const x of S.pitch){if(x.done)continue;if(!SPON_SLOT[x.slot]){sponPitchEnd(S,x,null,'gone',+tid);continue;}const c=S.c&&S.c[x.slot],closed=c&&c.until>=sponSeason();if(x.due>G.day){if(closed||sponPitchFull(S,x.slot))sponPitchEnd(S,x,closed?c.co:null,closed?'contract':'full',+tid);continue;}if(closed){sponPitchEnd(S,x,c.co,'contract',+tid);continue;}S.off=(S.off||[]).filter(z=>z.exp>=G.day);const full=sponPitchFull(S,x.slot),win=sponR(x.slot,'pw',+tid,x.slot,x.day,G.day)<sponPitchP(+tid,x.rep??50);if(full){if(win)sponPitchMake(S,x.slot,+tid);sponPitchEnd(S,x,null,'full',+tid);}else{x.done=true;if(win)sponPitchMake(S,x.slot,+tid);}}S.pitch=S.pitch.filter(x=>!x.done||G.day-x.day<30);}}
 /* 가을야구 확정(수학적): 남은 경기를 다 져도 우리 승률 이상을 아직 낼 수 있는 구단이 4곳 이하면 5위 안이 확정. 순위는 승률(무승부 제외)이라 승수만 보지 않는다. 동률은 보수적으로 위협으로 센다(검수 11-09zn) */
-function psClinched(tid){ const R=G.sea&&G.sea.rec,teams=seaTeams(); if(!R||!R[tid]||!teams.some(t=>t.id===tid))return false; const gp=r=>r.w+r.l+(r.t||0), N=seasonG(); const me=R[tid], lo=me.w/Math.max(1,me.w+me.l+Math.max(0,N-gp(me)));
+function psClinched(tid){ const R=G.sea&&G.sea.rec,teams=seaTeams(); if(!R||!R[tid]||!teams.some(t=>t.id===tid))return false; if(lg2Split())return raceLock(tid)==='in'; /* two leagues: clinched inside the league (plan stage 2, 89c raceLock) */ const gp=r=>r.w+r.l+(r.t||0), N=seasonG(); const me=R[tid], lo=me.w/Math.max(1,me.w+me.l+Math.max(0,N-gp(me)));
   return teams.filter(t=>{ const r=R[t.id]; if(t.id===tid||!r)return false; const left=Math.max(0,N-gp(r)); return (r.w+left)/Math.max(1,r.w+r.l+left)>=lo; }).length<=4; }
 
 /* 결산 전 예상: 가을야구·우승 성과 보너스(결산 sponSettle과 같은 기준, 상태는 바꾸지 않는다) */

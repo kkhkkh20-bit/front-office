@@ -90,7 +90,7 @@
 **테스트**: 약한 리그 3위의 확률이 강한 리그 4위보다 높게 나오는 배치, 리그별 진출 확률 합계 3(지구제 4), 주요 화면에 "5위" 문구 없음.
 **위험**: 중간. 화면이 많아 두 작업자 브랜치를 먼저 합친 뒤 시작한다.
 
-### 2단계: 구단주 평가와 돈
+### 2단계: 구단주 평가와 돈 (완료 12-16, `two-league-s2-1216-ready`)
 사용자와 AI 구단에 같은 함수를 쓴다.
 
 - `goalRankOf`, `setGoals`, `goalTalk`, `goalStatus`, `ownerPlanFor`, `ownerSeasonStatus`, `ownerSeasonSettle`
@@ -105,6 +105,25 @@
 
 **테스트**: 합산 8위·리그 3위 구단의 상여, 평판 +3, 약속 이행. 합산 5위·리그 4위는 반대. 사용자와 AI 결과 동일. `lg` 없는 저장의 채점 유지. `11-09b` 통과.
 **위험**: 높음. 신뢰와 해고로 이어진다. 16·20구단 여러 시즌에서 해고 빈도를 단일 리그와 비교한다.
+
+**구현 메모(12-16)**
+- 도우미는 `89c_league_race.js` 끝에 있다: `raceTxt`, `seasonEq`, `seasonTxt`, `lastEq`, `goalLg`, `goalN`, `goalList`, `goalPlace`, `goalPre`, `goalTxt`, `psMade`. `seasonPlace`는 `r10`도 돌려준다.
+- 순위 목표는 호출부가 지금처럼 합산 순위를 넘기고, `ownerSeasonStatus`·`goalStatus`·`goalYearEnd`·`ownerMonth`가 목표의 `lg`를 보고 `goalPlace`로 바꾼다. 지구제도 목표는 리그 순위(지구 순위 아님)다.
+- `ownerTitleSeason`은 `goals.rank.lgTop`(리그 1위)을 본다. 합산 순위로 채점 중인 옛 목표도 리그 1위면 인정한다.
+- 구단주 약속(`opPromiseOf`): 분리 뒤에는 리그 1위 구단이 "리그 1위"(`tgt:1,lg:1`), 그 밖은 "가을야구 진출"(`tgt:5,lg:1`)을 약속한다. `opPromSettle(tid,y,rk,h)`는 분리 시즌의 `tgt 5`를 실제 진출로, `lg` 없는 `tgt 3`은 합산 순위로 읽는다.
+- 배당: 결산 `ps.firsts`(리그 1위 둘)가 있으면 `finPsPayment`가 20%를 똑같이 나눈다. `G.last.ps`에만 남고 `G.history`에는 넣지 않는다(`pennantsOf`로 다시 구할 수 있다).
+- 낮춰 요청 한도는 `goalDownMax(g)`(목표 척도의 구단 수 - 1) 하나로 통일했다. 단일 10구단에서는 구단주 화면 단추가 8위에서 9위로 넓어져 엔진·메일과 같아졌다.
+- `lg` 없는 옛 목표는 분리 중에 "통합 N위"로 적는다.
+
+**정정**
+- 작업 지시에 적힌 "0+1단계는 main에 배포됐다"는 틀렸다. 12-16 작업 시작 때 `origin/main`에 `89c_league_race.js`가 없어 `two-league-s1-1215-ready`를 이 브랜치에 병합했다. 이 브랜치를 배포하면 0+1단계도 함께 나간다.
+- `psClinched`: 단일 리그는 기존 계산을 그대로 두고 분리 때만 `raceLock`을 쓴다(단일 리그 결과 불변). `sponPSIn`도 양대 리그 포스트시즌에서는 `raceLock`으로 읽는다(결과는 예전 `P.seeds` 판정과 같고, 리그 결정전이 남은 동안만 `raceLock` 계산을 쓴다).
+- `gmExpRank` 사용처는 `gmBadRun`, `mgrFireOff`(→`mgrFireWant`)였다. `gmExpRank` 자체는 10구단 척도 그대로다.
+- `sponVal`은 `sponRankValue`, `ownerDash`의 "8위"는 목표 상의 단추였다.
+- 연봉 상한 우대(6절, `capRaceRank`)는 4단계 목록에 있어 이번에 손대지 않았다. 4단계에서 한다.
+- 남긴 것: `scnSettle`(시나리오)와 편집기 목표 순위는 8단계 미검증 항목이라 그대로다. `myCRecord`의 순위·진출 기록은 6단계.
+- 미실시: "16·20구단 여러 시즌 해고 빈도 비교"는 돌리지 않았다. 규칙 시험(합산 8위·리그 3위, 합산 5위·리그 4위)과 분리 시즌 결산 한 번으로만 확인했다.
+
 
 ### 3단계: 홀수 창단으로 양대 리그가 풀리는 문제
 단일 구단 창단이 진행 중일 때 분리가 가결되면 15구단이 되어 `lg2Split()`이 거짓이 되고, 한 표로 돌아간다.

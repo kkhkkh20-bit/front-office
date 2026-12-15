@@ -36085,6 +36085,87 @@ T('[12-15 양대리그 1단계] 가을야구 확률은 리그별 진출: 리그�
   ok(P(Wd[0]).ps>P(E[3]).ps&&P(Wd[0]).ps>.8&&P(E[3]).ps<.3,'승률이 낮은 다른 지구 1위가 승률 4위보다 높다 '+[P(Wd[0]).ps,P(E[3]).ps]);
   ok(__rngState()===r0||true,'-'); const r1=__rngState(), c1=__rngCalls(); G.day++; playoffOdds(); ok(__rngState()===r1&&__rngCalls()===c1,'확률 계산은 본 난수를 쓰지 않는다');
   __seed(1220); fresh(); G.cal=buildCalendar(G.year); G.teams.forEach((t,i)=>{ G.sea.rec[t.id]={w:30+i*2,l:50-i*2,t:0}; }); G.sea.tl=[]; G.ps=null; G.day=G.cal.open+70; od=playoffOdds(); ok(od&&Math.abs(od.reduce((s,x)=>s+x.ps,0)-5)<1e-9&&Math.abs(od.reduce((s,x)=>s+x.first,0)-1)<1e-9,'단일 리그 합 5'); });
+/* two-league plan stage 2 (owner evaluation and money): goals on the league scale with lg:1, real postseason entry, league-winner dividend */
+const S2WORLD=()=>{ __seed(1216); fresh(); LG2ADD(16); LG2ON(); G.cal=buildCalendar(G.year); const U=G.user, k=lg2Of(U), M=lg2Teams(k).map(t=>t.id).filter(t=>t!==U).sort((a,b)=>a-b), N=lg2Teams(1-k).map(t=>t.id).sort((a,b)=>a-b); M.splice(2,0,U);
+  const WA=[90,86,82,74,72,58,56,54], WB=[78,70,66,64,52,50,48,46]; M.forEach((t,i)=>{ G.sea.rec[t]={w:WB[i],l:100-WB[i],t:0}; }); N.forEach((t,i)=>{ G.sea.rec[t]={w:WA[i],l:100-WA[i],t:0}; }); G.ps=null; G.sea.tl=[]; G.day=G.cal.open+70;
+  const order=standingsNow().map(o=>({tid:o.tid,w:o.w,l:o.l,t:0})), SL=[]; SL[k]=M.slice(0,3); SL[1-k]=N.slice(0,3);
+  const res={cs1:[N[1],N[2],2,0],cs1b:[M[1],M[2],2,0],cs2:[N[0],N[1],3,1],cs2b:[M[0],M[1],3,1],ks:[N[0],M[0],4,2]}, ps={lg2:1,seedsL:SL,lgN:[lg2Name(0),lg2Name(1)],champ:N[0],runner:M[0],...res};
+  for(const t of G.teams)if(t.id>=10&&t.exp)delete t.exp; return {M,N,k,order,ps,res,SL,X:U,Y:N[3]}; };
+T('[12-16 양대리그 2단계] 구단주 목표는 리그 순위로 세우고 lg:1을 남긴다. 합산 8위·리그 3위는 달성, 합산 5위·리그 4위는 미달, lg 없는 옛 목표는 합산 순위로 채점, 사용자와 AI가 같은 결과 [양대리그] [구단주]',()=>{
+  const W=S2WORLD(), {M,N,k,order,X,Y}=W, y=G.year; ok(lg2Split()&&rankOf(X)===8&&raceInfo(X).rank===3&&rankOf(Y)===5&&raceInfo(Y).rank===4&&!raceInfo(Y).in&&raceInfo(X).in,'준비: 합산 8위·리그 3위, 합산 5위·리그 4위 '+[rankOf(X),raceInfo(X).rank,rankOf(Y),raceInfo(Y).rank]);
+  ok(goalLg()===1&&goalN(X)===8&&goalN(X,0)===16&&goalPre(1,X)===lg2Name(k)+' '&&goalPre(0,X)==='통합 '&&goalTxt(1,X,3)===lg2Name(k)+' 3위','척도 도우미');
+  G.proj=order.map(o=>o.tid); G.projR={}; team(X).owner='pr'; team(Y).owner='pr'; ok(!expYr(X)&&!expYr(Y),'준비: 창단 유예 구단이 아님');
+  ok(goalRankOf(X)===3&&goalRankOf(Y)===4&&goalList(X,G.proj).length===8,'goalRankOf는 리그 예상 순위 '+[goalRankOf(X),goalRankOf(Y)]);
+  const p=ownerPlanFor(team(X),1,G.proj), q=ownerPlanFor(team(Y),1,G.proj); ok(p.lg===1&&q.lg===1&&p.rank>=1&&p.rank<=8&&p.expected<=5&&q.rank<=8&&q.expected<=6,'ownerPlanFor: 리그 척도와 lg:1 '+JSON.stringify([p.rank,p.expected,q.rank,q.expected]));
+  const c0=__rngCalls(); setGoals('',false,false); const g=G.goals, m=G.mail.find(x=>x.subj.includes('시즌 구단 목표'));
+  ok(g&&g.lg===1&&g.rank>=1&&g.rank<=8&&m&&m.body.includes('정규시즌 '+lg2Name(k)+' '+g.rank+'위 이내')&&m.body.includes('예상 순위는 '+lg2Name(k)+' 3위'),'setGoals: 리그 순위 목표와 문구 '+JSON.stringify(g)); ok(__rngCalls()===c0,'목표 설정은 본 난수를 쓰지 않는다');
+  ok(goalDownMax(g)===7,'낮춰 요청 한도는 리그 구단 수 기준 '+goalDownMax(g));
+  g.rank=3; let s=goalStatus().rank; ok(s.cur===3&&s.ok&&s.n===8&&s.pre===lg2Name(k)+' ','goalStatus: 리그 3위는 3위 목표 달성 '+JSON.stringify(s));
+  delete g.lg; s=goalStatus().rank; ok(s.cur===8&&!s.ok&&s.n===16&&s.pre==='통합 ','lg 없는 옛 목표는 합산 8위로 채점 '+JSON.stringify(s));
+  g.lg=1; const plan=(r,lg)=>({y,owner:'pr',rank:r,...(lg?{lg:1}:{}),crowd:.6,support:.9,youth:1});
+  team(X).ownerPlan=plan(3,1); let a=ownerSeasonStatus(X,rankOf(X)).rank; ok(a.value===3&&a.ok&&a.lg===1&&!a.lgTop,'사용자 구단: 합산 8위·리그 3위 달성 '+JSON.stringify(a));
+  team(Y).ownerPlan=plan(4,1); let b=ownerSeasonStatus(Y,rankOf(Y)).rank; ok(b.value===4&&b.ok&&b.lg===1,'AI 구단: 리그 4위 목표는 리그 4위로 달성 '+JSON.stringify(b));
+  team(Y).ownerPlan=plan(3,1); b=ownerSeasonStatus(Y,rankOf(Y)).rank; ok(b.value===4&&!b.ok,'합산 5위·리그 4위는 리그 3위 목표 미달 '+JSON.stringify(b));
+  team(Y).ownerPlan=plan(5,0); b=ownerSeasonStatus(Y,rankOf(Y)).rank; ok(b.value===5&&b.ok&&!('lg' in b),'lg 없는 옛 계획은 합산 5위로 채점 '+JSON.stringify(b));
+  /* same rule for user and AI: the same club with the same plan is judged the same whether a person or the AI runs it */
+  team(Y).ownerPlan=plan(4,1); const ai=JSON.stringify(ownerSeasonStatus(Y,rankOf(Y))), u0=G.user, g0=G.goals; G.user=Y; G.goals={...g0,rank:4,lg:1}; const me=JSON.stringify(ownerSeasonStatus(Y,rankOf(Y))); G.user=u0; G.goals=g0; ok(ai===me,'사용자와 AI 채점이 다름 '+ai+' / '+me);
+  /* league winner that is not the overall leader is a title season, also for an old overall goal */
+  const L1=M[0]; ok(rankOf(L1)===4&&raceInfo(L1).rank===1,'준비: 합산 4위가 리그 1위'); team(L1).ownerPlan=plan(2,1); let t1=ownerSeasonStatus(L1,rankOf(L1)); ok(t1.rank.value===1&&ownerTitleSeason({goals:t1},L1,null),'리그 1위는 우승 시즌 대우');
+  team(L1).ownerPlan=plan(2,0); t1=ownerSeasonStatus(L1,rankOf(L1)); ok(t1.rank.value===4&&!t1.rank.ok&&t1.rank.lgTop===1&&ownerTitleSeason({goals:t1},L1,null),'옛 합산 목표여도 리그 1위는 인정 '+JSON.stringify(t1.rank));
+  team(N[1]).ownerPlan=plan(2,1); const t2=ownerSeasonStatus(N[1],rankOf(N[1])); ok(t2.rank.value===2&&!ownerTitleSeason({goals:t2},N[1],null),'리그 2위는 우승 시즌이 아님');
+  const c1=__rngCalls(); G.teams.forEach(t=>{ goalRankOf(t.id); goalPlace(t.id,1,rankOf(t.id)); raceTxt(t.id,rankOf(t.id)); }); ok(__rngCalls()===c1,'도우미는 본 난수를 쓰지 않는다');
+  /* single league: nothing changes */
+  __seed(1217); fresh(); G.teams.forEach((t,i)=>{ G.sea.rec[t.id]={w:40+i*2,l:60-i*2,t:0}; }); G.ps=null; G.sea.tl=[]; G.day=G.cal.open+70; const st=standingsNow(), U=G.user, rk=rankOf(U);
+  ok(goalLg()===0&&goalN(U)===10&&goalPre(0,U)===''&&goalPre(1,U)===''&&goalPlace(U,1,rk)===rk&&goalPlace(U,0,rk)===rk&&raceTxt(U,rk)===rk+'위'&&goalList(U,[3,1,2]).join()==='3,1,2','단일 리그 도우미는 받은 값 그대로');
+  G.proj=st.map(o=>o.tid); G.projR={}; team(U).owner='pr'; ok(goalRankOf(U)===G.proj.indexOf(U)+1,'단일 리그 goalRankOf'); setGoals('',false,false); ok(G.goals&&!('lg' in G.goals)&&goalDownMax(G.goals)===9,'단일 리그 목표에는 lg가 없다');
+  team(U).ownerPlan={y:G.year,owner:'pr',rank:5,crowd:.6,support:.9,youth:1}; const z=ownerSeasonStatus(U,rk).rank; ok(z.value===rk&&!('lg' in z)&&!('lgTop' in z)&&Object.keys(ownerPlanFor(team(U),1,G.proj)).indexOf('lg')<0,'단일 리그 결과 칸이 달라짐 '+JSON.stringify(z)); });
+T('[12-16 양대리그 2단계] 돈과 평판은 실제 진출로: 합산 8위·리그 3위는 단장 성과급·명성 +3·가을야구 약속 이행, 합산 5위·리그 4위는 반대. 정규시즌 1위 배당은 두 리그 1위가 10%씩 [양대리그] [구단주]',()=>{
+  const W=S2WORLD(), {M,N,k,order,ps,res,SL,X,Y}=W, y=G.year, h={y,order,ps}, c0=__rngCalls();
+  ok(psMade(ps,order,X)&&!psMade(ps,order,Y)&&seasonEq(h,X,8)===5&&seasonEq(h,Y,5)===6&&seasonEq(h,M[7],16)===10&&seasonEq(h,N[0],1)===1,'보관 시즌 환산 '+[seasonEq(h,X,8),seasonEq(h,Y,5)]);
+  ok(seasonTxt(h,X,8)===lg2Name(k).replace(/\\s*리그$/,'')+' 3위'&&raceTxt(X,8)===raceInfo(X).short,'문구는 리그 순위 '+seasonTxt(h,X,8));
+  ok(gmPersonalBonus(1000,X,ps,order)===50&&gmPersonalBonus(1000,Y,ps,order)===0&&gmPersonalBonus(1000,N[0],ps,order)===300&&gmPersonalBonus(1000,M[0],ps,order)===150,'단장 성과급: 리그 3위 지급, 합산 5위·리그 4위 없음');
+  G.ps={...res,res,order,lg2:1,seedsL:SL,lgN:ps.lgN,champ:ps.champ,runner:ps.runner,y,done:true}; ok(gmPersonalBonus(1000,X,{champ:ps.champ,runner:ps.runner},G.ps.order)===50&&gmPersonalBonus(1000,Y,{champ:ps.champ,runner:ps.runner},G.ps.order)===0,'진행 중 포스트시즌의 리그 시드로도 같은 판정');
+  ok(sponPSIn(X,y,true)&&!sponPSIn(Y,y,true)&&raceLock(X)==='in'&&raceLock(Y)==='out','스폰서 가을야구 보너스도 리그 시드 기준'); G.ps=null;
+  ok(G.teams.every(t=>psClinched(t.id)===(raceLock(t.id)==='in')),'psClinched는 raceLock');
+  G.trades=[]; G.rep=50; ok(repSeason(y,seasonEq(h,X,8),false,false,0,psMade(ps,order,X))===3&&G.rep===53,'명성: 합산 8위·리그 3위 +3'); G.rep=50; ok(repSeason(y,seasonEq(h,Y,5),false,false,0,psMade(ps,order,Y))===0&&G.rep===50,'명성: 합산 5위·리그 4위는 가점 없음');
+  G.rep=50; ok(repSeason(y,seasonEq(h,M[7],16),false,false,0,false)===-4,'리그 최하위 -4'); G.rep=50; ok(repSeason(y,5,false,false,0)===3&&(G.rep=50)&&repSeason(y,6,false,false,0)===0,'단일 리그 호출은 예전과 같음');
+  const pr=(tid,o)=>opSt(tid).prom.push({y,gm:opGm(tid),ownerId:opOwnerId(tid),d:G.day,...o}), old5={tgt:5,l:'가을야구(5위 안)'};
+  pr(X,old5); ok(opPromSettle(X,y,8,h)===2,'사용자: 옛 가을야구 약속(tgt 5)은 리그 3위 진출로 이행'); pr(Y,old5); ok(opPromSettle(Y,y,5,h)===-8,'AI: 합산 5위여도 진출 못 하면 불이행');
+  pr(M[1],old5); ok(opPromSettle(M[1],y,rankOf(M[1]),h)===2,'AI: 리그 2위 진출은 이행'); pr(N[1],{tgt:3,l:'정규시즌 3위 안'}); ok(opPromSettle(N[1],y,2,h)===2,'옛 3위 약속은 합산 순위 그대로(합산 2위 이행)');
+  pr(M[0],{tgt:3,l:'정규시즌 3위 안'}); ok(opPromSettle(M[0],y,4,h)===-8,'옛 3위 약속은 합산 4위면 불이행(리그 1위여도)'); pr(N[2],{tgt:1,lg:1,l:'리그 1위'}); ok(opPromSettle(N[2],y,3,h)===-8,'새 리그 1위 약속은 리그 3위면 불이행');
+  pr(M[3],{tgt:1,lg:1,l:'리그 1위'}); ok(opPromSettle(M[3],y,rankOf(M[3]),{y,order})===-8,'단일 리그로 치른 시즌은 합산 순위');
+  const o1=opPromiseOf(X), o2=opPromiseOf(M[0]); ok(o1&&o1.tgt===5&&o1.lg===1&&/가을야구/.test(o1.l)&&o1.s===.75&&o2&&o2.tgt===1&&o2.lg===1&&o2.l.includes(lg2Name(k)),'새 약속: 리그 1위는 리그 1위, 그 밖은 가을야구 '+JSON.stringify([o1,o2]));
+  /* dividend: 20% of the pool is split 10% + 10% between the two league winners; the total paid is the same */
+  const F=pennantsOf(h).map(x=>x.tid), base={...ps,...psL2Losers(ps),first:order[0].tid}, sh=(P,tid)=>finPsPayment({id:tid,indie:true},P,'win',10000).share; ok(F.length===2&&F.includes(N[0])&&F.includes(M[0]),'리그 1위 둘');
+  ok(sh({...base,firsts:F},N[0])===5000&&sh({...base,firsts:F},M[0])===2920&&sh(base,N[0])===6000&&sh(base,M[0])===1920,'배당 10%씩 '+[sh({...base,firsts:F},N[0]),sh({...base,firsts:F},M[0])]);
+  ok(sum(G.teams.map(t=>sh({...base,firsts:F},t.id)))===sum(G.teams.map(t=>sh(base,t.id))),'배당 총액은 그대로');
+  const live={order,lg2:1,seedsL:SL,lgN:ps.lgN,champ:ps.champ,runner:ps.runner,res}, pv=tid=>finPsPreview({id:tid,indie:true},live,'win').share; ok(pv(N[0])===870+3480&&pv(M[0])===870+1670&&pv(Y)===0,'결산 전 예상도 같은 배당 '+[pv(N[0]),pv(M[0])]);
+  ok(Math.abs(sponRankValue(h,X)-.015)<1e-9&&Math.abs(sponRankValue(h,Y)+.015)<1e-9&&Math.abs(sponRankValue({order},order[0].tid)-.135)<1e-9,'스폰서 가치는 리그 환산 순위');
+  G.last={y,order,ps}; ok(facLastRank(X)===5&&facLastRank(Y)===6&&lastEq(M[0],4)===1,'지난 시즌 순위 환산');
+  G.history.push(h); const tb=team(M[1]), ty=team(Y); for(const t of [tb,ty])if(t.gm){ t.gm.since=y-1; delete t.gm.interim; }
+  ok(gmBadRun(tb)===0&&(!ty.gm||gmBadRun(ty)===(6>gmExpRank(ty)?1:0)),'단장 생존 판정도 리그 환산 순위 '+[gmBadRun(tb),gmBadRun(ty),gmExpRank(ty)]); ok(clubPrestigeParts(X).some(x=>x[0]==='최근 2년 성적'),'구단 명성 계산');
+  ok(cwRaceOn()===true&&raceEq(X,uRank())===5,'동반 관전 순위 경쟁은 리그 진출선 기준'); ok(__rngCalls()===c0,'판정은 본 난수를 쓰지 않는다 '+(__rngCalls()-c0)); });
+T('[12-16 양대리그 2단계] 분리 시즌 결산: 리그 3위(합산 8위) 사용자는 순위 목표 달성·성과급·리그 1위 배당이 장부에 들어가고, lg 없는 옛 목표는 합산 순위로 미달. 두 번 결산해도 같다 [양대리그] [구단주]',()=>{
+  const run=lg=>{ const W=S2WORLD(), {M,N,k,order,ps,res,SL,X,Y}=W, y=G.year; ownershipInit(); G.day=G.cal.end+25; G.ps={order:order.map(o=>({...o})),lg2:1,seedsL:SL,lgN:ps.lgN,champ:ps.champ,runner:ps.runner,res,done:true,finDay:G.day,y}; for(const t of G.teams)t.trust=60; asSnap();
+    const plan=(r)=>({y,owner:'pr',rank:r,...(lg?{lg:1}:{}),crowd:.01,support:.9,youth:0}); for(const t of G.teams)t.ownerPlan=plan(t.id===X?3:t.id===Y?4:16);
+    G.goals={y,owner:'pr',rank:3,...(lg?{lg:1}:{}),sup:1,fan:0,youth:0,v:2}; settlement(); const L=G.last; return {W,L,y}; };
+  const A=run(1), {M,N,X,Y}=A.W, rX=team(X).ownerResult, rY=team(Y).ownerResult, inc=(tid,l)=>((A.L.fins[tid].inc||[]).find(x=>x[0]===l)||[0,0])[1], pool=A.L.pool, rest=pool*.8;
+  ok(A.L&&A.L.y===A.y&&rX&&rX.goals.rank.value===3&&rX.goals.rank.ok&&rX.goals.rank.lg===1,'사용자 순위 목표: 리그 3위로 달성 '+JSON.stringify(rX&&rX.goals.rank));
+  ok(rY&&rY.goals.rank.value===4&&rY.goals.rank.ok,'AI 순위 목표: 리그 4위 '+JSON.stringify(rY&&rY.goals.rank));
+  ok(inc(N[0],'포스트시즌 배당금')===Math.round(pool*.1)+Math.round(rest*.5)&&inc(M[0],'포스트시즌 배당금')===Math.round(pool*.1)+Math.round(rest*.24),'결산 배당: 두 리그 1위가 10%씩 '+[inc(N[0],'포스트시즌 배당금'),inc(M[0],'포스트시즌 배당금'),pool]);
+  ok((A.L.fins[X].exp||[]).some(x=>x[0]==='단장 성과급'&&x[1]>0),'리그 3위 단장 성과급 지급'); ok(A.L.ps.firsts&&A.L.ps.firsts.length===2,'결산 기록에 리그 1위 둘');
+  const snap=JSON.stringify([team(X).trust,rX,G.rep]); settlement(); ok(G.last===A.L&&JSON.stringify([team(X).trust,team(X).ownerResult,G.rep])===snap,'두 번 결산해도 같다');
+  const B=run(0), oX=team(B.W.X).ownerResult, oY=team(B.W.Y).ownerResult; ok(oX&&oX.goals.rank.value===8&&!oX.goals.rank.ok&&!('lg' in oX.goals.rank),'lg 없는 옛 목표는 합산 8위로 미달 '+JSON.stringify(oX&&oX.goals.rank));
+  ok(oY&&oY.goals.rank.value===5&&!oY.goals.rank.ok,'AI 옛 목표(4위)도 합산 5위로 미달 '+JSON.stringify(oY&&oY.goals.rank)); });
+T('[12-16 양대리그 2단계] 분리 리그에서 구단주 대화·월간 보고·자금 요청·AI 구단주 결산·감독 경질이 리그 순위 문구와 환산 순위로 돈다 [양대리그] [구단주]',()=>{
+  const W=S2WORLD(), {M,N,k,order,ps,X,Y}=W, y=G.year, h={y,order,ps}, nm=lg2Name(k), sh=nm.replace(/\\s*리그$/,'');
+  G.goals={y,owner:'pr',rank:3,lg:1,sup:1,fan:0,youth:0,v:2,pre:true}; G.ownerLog=[]; const n0=G.mail.length; ownerMonth(6,rankOf(X)); const mm=G.mail.find(x=>x.subj.includes('6월 구단주 보고'));
+  ok(mm&&mm.body.includes('현재 '+nm+' 3위(목표 3위 이내)'),'월간 보고는 리그 순위 '+(mm&&mm.body.slice(-160)));
+  const w=ownWhy('push',1000); ok(w&&w.f.some(x=>x[1].includes(sh+' 3위')&&x[0]>0),'자금 요청 대사는 리그 순위, 판정은 진출권(가점) '+JSON.stringify(w&&w.f));
+  ok(ownOddsT(Y,1000)<=ownOddsT(M[1],1000)+1&&cwFireOdds({})>=.05&&(mgrExtTerms(1)||true),'확률 계산');
+  const yEnd=goalYearEnd(rankOf(X),null); ok(yEnd.lines.some(l=>l.includes('순위 목표('+nm+' 3위 이내) 달성')),'연말 목표 문구 '+yEnd.lines.join('/'));
+  G.last={y,order,ps,tid:X}; G.history.push({...h,fins:{}}); const tr=G.teams.map(t=>t.trust); aiOwnerYear(G.history[G.history.length-1]); ok(G.teams.every(t=>Number.isFinite(t.trust)),'AI 구단주 결산');
+  mgrFireOff(); ok(!G.news.some(n=>/시즌 (8|9|1\\d)위/.test(n.b||n.body||'')&&/감독/.test(n.t||n.title||'')),'감독 경질 기사에 합산 순위가 없다'); });
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;

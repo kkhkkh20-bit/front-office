@@ -59,6 +59,9 @@ function opMoney(tid){ const A=G.sea&&G.sea.att&&G.sea.att[tid], occ=A&&A.cap&&A
 function opPromiseOf(tid){ const per=period(); if(per==='post')return null; if(per==='season'&&G.day>KD(8,15))return null; const y=sponSeason(), gm=opGm(tid);
   if(opSt(tid).prom.some(p=>p.y===y&&p.gm===gm&&p.ownerId===opOwnerId(tid)&&!p.done))return null; const st=opStand(); let rk;
   if(st){ const i=st.findIndex(o=>o.tid===tid); rk=i<0?5:i+1; } else rk=opLastRk(tid)??6;
+  if(goalLg()){ /* two leagues (plan stage 2): the league leader promises the league title, everyone else the postseason; judged on the league table (lg:1) */
+    const r=st?raceInfo(tid):null, top=r?r.rank<=1:lastEq(tid,rk)<=1&&!!(G.last&&seasonPlace(G.last,tid)?.split), e=r?r.r10:lastEq(tid,rk), s=top?.75:e<=5?.75:e<=7?.5:.25;
+    return {k:'promise',s,y,tgt:top?1:5,lg:1,l:top?`${goalPre(1,tid)}정규시즌 1위`:'가을야구 진출',my:`이번에 밀어주시면 ${top?'리그 1위를':'가을야구에'} 꼭 ${top?'지키겠습니다':'들겠습니다'}.`}; }
   const tgt=rk<=3?3:5; const s=rk<=tgt?.75:rk<=tgt+2?.5:.25; return {k:'promise',s,y,tgt,l:tgt===3?'정규시즌 3위 안':'가을야구(5위 안)',my:`이번에 밀어주시면 ${tgt===3?'정규시즌 3위 안에':'가을야구에'} 꼭 들겠습니다.`}; }
 /* 꺼낼 수 있는 근거 목록(사퇴 카드는 늘 마지막) */
 function opArgs(tid){ const L=[]; const add=(k,x)=>{ if(x)L.push(Object.assign({k},x)); };
@@ -98,7 +101,7 @@ var OP_TEST=null; /* 점검용 고정 굴림(배열) */
 function opRun(tid,ctx,a,rolls,approve){ rolls=rolls||OP_TEST; const roll=()=>rolls&&rolls.length?rolls.shift():R(); const t=team(tid); const lv=opLevel(tid), p=opOdds(tid,ctx,a); const ok=roll()<p; const S=opSt(tid), gm=opGm(tid), ownerId=opOwnerId(tid); let cost=0, out=null, warned=false, applied; const lines=[];
   /* 승인 실행(특히 착공)이 끝나야 성공 비용·약속을 남긴다. 신청 대기 제한은 재설득 승인에 적용하지 않는다. */
   if(ok&&approve){ applied=approve(); if(!applied.ok)return {ok:false,blocked:true,p,cost:0,line:applied.txt}; }
-  if(ok){ cost=1; lines.push(opLine(tid,a,true)); if(a.k==='promise')S.prom.push({y:a.y,gm,ownerId,tgt:a.tgt,l:a.l,d:G.day}); }
+  if(ok){ cost=1; lines.push(opLine(tid,a,true)); if(a.k==='promise')S.prom.push({y:a.y,gm,ownerId,tgt:a.tgt,...(a.lg?{lg:1}:{}),l:a.l,d:G.day}); }
   else if(a.k==='resign'){ const q=clamp(.3+(50-(t.trust??55))/70+.12*opStrikes(tid)-.4*opLegend(tid),.05,.9); /* 레전드의 사표는 잘 받지 않는다 */ if(roll()<q){ out='accept'; lines.push(opLine(tid,a,false,'accept')); } else { cost=5; lines.push(opLine(tid,a,false,'refuse')); } }
   else { cost=a.s<.25?4:2; if(lv>=2&&roll()<clamp(.45+(50-(t.trust??55))/80,.25,.9)){ out='out'; lines.push(opLine(tid,a,false,'out')); } else lines.push(opLine(tid,a,false)); }
   if(a.k==='resign'){ S.rs=(S.rs||[]).concat({y:G.year,d:G.day,gm,ownerId,ok}).slice(-6); }
@@ -113,9 +116,11 @@ function opForcedOut(tid,kind){ const t=team(tid);
   const g=gmOf(tid); if(!g||g.interim)return; t.trust=45; delete t.opush;
   gmReplace(t,g,{chron:`${g.name} 단장 사퇴 · 구단주와 자금 갈등`,why:kind==='accept'?'자금 문제로 사표를 던졌고 구단주가 받아들였다는 이야기입니다':'자금 문제로 구단주와 거듭 부딪힌 끝에 사퇴 권고를 받았다는 평가입니다'}); }
 /* 결산: 그 시즌 약속을 지켰는지(우리는 settlement, AI는 aiOwnerYear에서 부른다). 돌려주는 값은 신뢰 변화 */
-function opPromSettle(tid,y,rk){ const S=team(tid).opush; if(!S||!S.prom)return 0; opBindState(tid,S);const gm=opGm(tid); let d=0;
-  for(const p of S.prom){ if(p.done||p.y!==y)continue; p.done=true; if(p.gm!==gm||p.ownerId!==opOwnerId(tid)){ p.void=true; continue; } const kept=rk<=p.tgt; p.kept=kept; d+=kept?2:-8;
-    if(gm==='me')mail('구단주실',kept?'구단주: "약속은 지켰네요"':'구단주: "약속하지 않았나요"',kept?`${p.l} 약속을 지켰습니다(${rk}위). 구단주 신뢰 +2.`:`다시 설득하며 ${p.l}을(를) 약속했지만 ${rk}위에 그쳤습니다. 구단주 신뢰 -8.`,{kind:'구단주',imp:!kept}); }
+/* h: the season being settled ({order,ps} or a G.history row). Two leagues (plan stage 2): tgt 5 is the postseason promise and is kept by really qualifying (old promises too);
+   a promise with lg:1 is a league rank; any other old promise stays on the overall rank it was made on */
+function opPromSettle(tid,y,rk,h){ const S=team(tid).opush; if(!S||!S.prom)return 0; opBindState(tid,S);const gm=opGm(tid); let d=0; const sp=h&&h.ps&&h.ps.seedsL?seasonPlace(h,tid):null, split=!!(sp&&sp.split&&sp.lg!=null), rkT=split?seasonTxt(h,tid,rk):rk+'위';
+  for(const p of S.prom){ if(p.done||p.y!==y)continue; p.done=true; if(p.gm!==gm||p.ownerId!==opOwnerId(tid)){ p.void=true; continue; } const kept=split&&p.tgt===5?sp.in:split&&p.lg?sp.rank<=p.tgt:rk<=p.tgt; p.kept=kept; d+=kept?2:-8;
+    if(gm==='me')mail('구단주실',kept?'구단주: "약속은 지켰네요"':'구단주: "약속하지 않았나요"',kept?`${p.l} 약속을 지켰습니다(${rkT}). 구단주 신뢰 +2.`:`다시 설득하며 ${p.l}을(를) 약속했지만 ${rkT}에 그쳤습니다. 구단주 신뢰 -8.`,{kind:'구단주',imp:!kept}); }
   S.prom=S.prom.filter(p=>!p.done||p.y>=y-1); return d; }
 
 /* --- 사람 단장: 반려 소식에 '다시 설득하기' 결정을 붙인다(7일). 붙였으면 true(부른 쪽은 반려 메일을 따로 보내지 않는다) --- */

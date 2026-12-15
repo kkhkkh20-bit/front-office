@@ -6,7 +6,8 @@
    - raceEq(tid, old, order?) single league: old as given; split: r10 (league place mapped on the 10-club scale: seeds 1..5, the rest 6..10)
    - raceGroups(order, y?)   [{lg,div,name,rows,cut,seeds,lgSeeds}] for tables (1 / 2 / 4 groups)
    - raceLock(tid)           'in' | 'out' | null: clinched / eliminated (sound bounds; null when not certain)
-   - psQualified(h,tid), seasonPlace(h,tid), pennantsOf(h): archived seasons (G.history rows); psRoundKeys(P): series order by format */
+   - psQualified(h,tid), seasonPlace(h,tid), pennantsOf(h): archived seasons (G.history rows); psRoundKeys(P): series order by format
+   - stage 2 (end of file): raceTxt, seasonEq, seasonTxt, lastEq, goalLg, goalN, goalList, goalPlace, goalPre, goalTxt, psMade */
 const raceId=o=>(o&&typeof o==='object')?o.tid:o;
 function raceGb(a,b){ return a&&b&&a.w!=null&&b.w!=null?((a.w-b.w)-(a.l-b.l))/2:null; }
 /* default order: after the regular season the official order (tie games applied), in season today's standings */
@@ -74,7 +75,25 @@ function seasonPlace(h,tid){ if(!h||!h.order)return null; const ids=h.order.map(
   if(!split)return {split:false,dv:false,lg:null,lgN:'',rank:ovr,ovr,n:ids.length,in:psQualified(h,tid),title:ovr===1};
   let lg=ps.seedsL.findIndex(s=>(s||[]).includes(tid)); if(lg<0)lg=lg2Of(tid); if(lg==null)return {split,dv,lg:null,lgN:'',rank:ovr,ovr,n:ids.length,in:false,title:false};
   const mine=t=>ps.seedsL[lg].includes(t)||(!ps.seedsL[1-lg].includes(t)&&lg2Of(t)===lg), L=ids.filter(mine), rank=L.indexOf(tid)+1;
-  return {split,dv,lg,lgN:(ps.lgN&&ps.lgN[lg])||lg2Name(lg),rank,ovr,n:L.length,in:psQualified(h,tid),title:rank===1}; }
+  const S=ps.seedsL[lg]||[], O=L.filter(t=>!S.includes(t)), sd=S.indexOf(tid)+1;
+  return {split,dv,lg,lgN:(ps.lgN&&ps.lgN[lg])||lg2Name(lg),rank,ovr,n:L.length,in:psQualified(h,tid),title:rank===1,r10:raceR10(sd,S.length,O.indexOf(tid)+1,O.length)}; }
 function pennantsOf(h){ if(!h||!h.order||!h.order.length)return []; const ps=h.ps; if(!(ps&&ps.lg2&&ps.seedsL))return [{tid:raceId(h.order[0]),lg:null,lgN:''}];
   return [0,1].filter(i=>ps.seedsL[i]&&ps.seedsL[i].length).map(i=>({tid:ps.seedsL[i][0],lg:i,lgN:(ps.lgN&&ps.lgN[i])||lg2Name(i)})); } /* seedsL[i][0] is the league's best record in both formats (with divisions the top division winner) */
 function psRoundKeys(P){ const r=P&&(P.res||P)||{}; if(P&&P.dv||r.dw1)return ['dw1','dw2','dw3','dw4','lc0','lc1','ks']; if(P&&P.lg2||r.cs1)return ['cs1','cs1b','cs2','cs2b','ks']; return ['wc','spo','po','ks']; }
+/* ---------- stage 2: owner evaluation and money (plan 12-15) ----------
+   Thresholds written for one 10-club table (rk<=5, rk>=8 ...) read raceEq / seasonEq; texts read raceTxt / seasonTxt. Single league: all return the old value.
+   Rank goals: a goal set while the league is split is a LEAGUE rank and its holder (G.goals, team.ownerPlan) carries lg:1.
+   A goal without lg was promised on the overall table and is judged on the overall rank until that season ends (running saves keep their promise). */
+function raceTxt(tid,old,order){ if(typeof lg2Split==='function'&&lg2Split()){ const r=raceInfo(tid,order); if(r&&r.split)return r.dv?`${r.lgN.replace(/\s*리그$/,'')||r.lgN} ${r.rank}위`:r.short; } return `${old}위`; }
+function seasonEq(h,tid,old){ const s=h&&h.ps&&h.ps.seedsL?seasonPlace(h,tid):null; return s&&s.split&&s.lg!=null&&s.r10!=null?s.r10:old; }
+function seasonTxt(h,tid,old){ const s=h&&h.ps&&h.ps.seedsL?seasonPlace(h,tid):null; return s&&s.split&&s.lg!=null?`${s.lgN.replace(/\s*리그$/,'')||s.lgN} ${s.rank}위`:`${old}위`; }
+function lastEq(tid,old){ return seasonEq(G.last,tid,old); }
+function goalLg(){ return typeof lg2Split==='function'&&lg2Split()?1:0; }
+function goalN(tid,lg){ if(arguments.length<2)lg=goalLg(); /* an explicit falsy lg (old goal) means the overall table */ if(lg){ const i=lg2Of(tid); if(i!=null)return G.teams.filter(t=>lg2Of(t.id)===i).length; } return G.teams.length; }
+function goalList(tid,L,lg){ if(arguments.length<3)lg=goalLg(); if(lg){ const i=lg2Of(tid); if(i!=null)return (L||[]).filter(x=>lg2Of(raceId(x))===i); } return L||[]; }
+/* the place a rank goal is judged on. ovr: the overall rank the caller already has. h: an archived season (G.history row / G.last) when the season is over */
+function goalPlace(tid,lg,ovr,h){ if(!lg||ovr==null)return ovr; if(h){ const s=h.ps&&h.ps.seedsL?seasonPlace(h,tid):null; return s&&s.split&&s.lg!=null?s.rank:ovr; } const r=typeof lg2Split==='function'&&lg2Split()?raceInfo(tid):null; return r&&r.split?r.rank:ovr; }
+function goalPre(lg,tid){ const i=lg?lg2Of(tid):null; return i!=null?lg2Name(i)+' ':!lg&&goalLg()?'통합 ':''; } /* an old goal still judged on the overall table says so while the league is split */
+function goalTxt(lg,tid,rank){ return `${goalPre(lg,tid)}${rank}위`; }
+/* did the club really play in the postseason (or hold a seed) of this season: ps = settlement ps object or live G.ps, order = final order. Single league: top 5 as before */
+function psMade(ps,order,tid){ const P=typeof G!=='undefined'&&G&&G.ps, S=(ps&&ps.seedsL)||(P&&P.lg2&&P.seedsL&&!(P.y<G.year)&&(P===ps||P.order===order)?P.seedsL:null); return psQualified({ps:S?{seedsL:S}:null,order},tid); } /* callers that pass only {champ,runner} with the live order still read the live league seeds */
