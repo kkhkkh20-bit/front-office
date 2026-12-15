@@ -166,6 +166,11 @@
 - [직구·변화구·오프스피드 대응 수치가 처음 입력한 값과 달라지는 오류](https://github.com/kkhkkh20-bit/front-office/commit/71234669363564869855c2b421061c7e9aefacc2)
 - [퀵모션·회복 능력의 범위 끝에서 새 세부 수치가 어긋나는 오류](https://github.com/kkhkkh20-bit/front-office/commit/71234669363564869855c2b421061c7e9aefacc2)
 - [국내 선수의 적응력 편집 시 성격 보정으로 목표값을 벗어나는 오류](https://github.com/kkhkkh20-bit/front-office/commit/71234669363564869855c2b421061c7e9aefacc2)
+- [업무 권한 도움말로 마우스를 옮기면 창이 닫혀 뒷부분을 읽지 못하는 오류](https://github.com/kkhkkh20-bit/front-office/commit/da07d56d613681e8dc4dfb0c8704229779884bbe)
+- [작은 화면에서 키보드로 긴 도움말 끝까지 이동할 수 없는 오류](https://github.com/kkhkkh20-bit/front-office/commit/da07d56d613681e8dc4dfb0c8704229779884bbe)
+- [감독 요청을 위임한 뒤 직접 처리로 되돌리는 위치 안내 누락](https://github.com/kkhkkh20-bit/front-office/commit/011c57d2be6f4b8d5d9e7766e38fdce5075f64ae)
+- [PC 진행·알림 설정에서 관전 기본값이 화면 아래로 밀리는 오류](https://github.com/kkhkkh20-bit/front-office/commit/4b5131df198aa374da651fc78847c76020532e51)
+- [720p 구단·인물 설정에서 목록 아래에 불필요한 스크롤이 생기는 오류](https://github.com/kkhkkh20-bit/front-office/commit/4b5131df198aa374da651fc78847c76020532e51)
 
 ## 검사 도구·회귀 검사
 
@@ -290,3 +295,10 @@
 - [래더 포기·서버 기록 삭제 취소 시 리그와 경력 기록 보존 검사](https://github.com/kkhkkh20-bit/front-office/commit/ed44b08b4ae46eefa9d1d7dbaac5b84d538507b3)
 - [구버전 로스터 첫 복원에서 보충된 모든 선수의 출신 학교·재저장·난수 검사](https://github.com/kkhkkh20-bit/front-office/commit/7cce94a0da8d5e4796a64d9187f9dbe660ba72ba)
 - [세부 능력 7종의 초기 경계·반복 편집·저장 후 재확인과 외국인 적응력 보호 검사](https://github.com/kkhkkh20-bit/front-office/commit/71234669363564869855c2b421061c7e9aefacc2)
+- [장기 세이브를 두 번 복원해 경기 점수·날짜·팀 기록·난수 유지 검사](https://github.com/kkhkkh20-bit/front-office/commit/360187f28fff963bf6d402906067a095ef70163d)
+- [이전 세이브에서 누락된 일정의 복원 전·후와 두 번째 로드 검사](https://github.com/kkhkkh20-bit/front-office/commit/360187f28fff963bf6d402906067a095ef70163d)
+- [업무 권한 25종의 도움말 배치·스크롤·닫기와 위임값 유지 검사](https://github.com/kkhkkh20-bit/front-office/commit/da07d56d613681e8dc4dfb0c8704229779884bbe)
+- [교육리그 신청 기간·마감 표시와 직접 처리 초기 설정 검사](https://github.com/kkhkkh20-bit/front-office/commit/011c57d2be6f4b8d5d9e7766e38fdce5075f64ae)
+- [오늘 위임 처리 묶음에서 원래 감독 요청을 찾아 되돌리는 검사](https://github.com/kkhkkh20-bit/front-office/commit/844a5c8e774d5603b0fb3fa2c3540bc1f0be1660)
+- [구단 비교표의 지난 시즌·로스터 입력·기본·예상 순위 구분 검사](https://github.com/kkhkkh20-bit/front-office/commit/ec825b45421cd9cd31706a5eff03eaf6e76f9b5e)
+- [PC 해상도 변경 후 설정 네 탭의 항목 누락·잘림·스크롤 검사](https://github.com/kkhkkh20-bit/front-office/commit/4b5131df198aa374da651fc78847c76020532e51)

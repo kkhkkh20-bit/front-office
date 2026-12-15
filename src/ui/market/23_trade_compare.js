@@ -169,31 +169,73 @@ function mergeHints(root){ if(!root)return; const G2=new Map(); root.querySelect
 function tipShow(el){ let b=document.getElementById('tipb'); if(!b){ b=document.createElement('div'); b.id='tipb'; b.setAttribute('role','tooltip'); document.body.appendChild(b); }
   if(b._for===el&&b.classList.contains('on')){ tipHide(); return; } b._for=el; if(el.matches('.rating-guide'))b.innerHTML=ratingPanel();
   else b.textContent=el.dataset.tip||el.getAttribute('title')||'';
-  b.classList.add('on');
-  const z=uiZ(); const r=el.getBoundingClientRect(); b._anchor=r; const W=Math.min(320,innerWidth/z-24); b.style.maxWidth=W+'px'; const bw=Math.min(W,b.offsetWidth)*z,bh=b.offsetHeight*z; let x=r.left+r.width/2-bw/2; x=Math.max(12,Math.min(innerWidth-bw-12,x)); const below=r.bottom+bh+16<innerHeight; /* 화면 좌표는 확대 배율로 나눠 스타일 px로 */
-  b.style.left=(x+scrollX)/z+'px'; const y=Math.max(8,Math.min(innerHeight-bh-8,below?r.bottom+8:r.top-bh-8));
-  b.style.top=(y+scrollY)/z+'px'; b.classList.toggle('up',!below); b.style.setProperty('--ax',(r.left+r.width/2-x)/z+'px'); }
+  clearTimeout(b._leave);b.classList.add('on');
+  const z=uiZ(),r=el.getBoundingClientRect(),W=Math.min(320,innerWidth/z-24);
+  b._anchor=r;b.style.maxWidth=W+'px';b.style.maxHeight='';b.style.left='0px';
+  const above=r.top-16,under=innerHeight-r.bottom-16;
+  let bh=b.offsetHeight*z,below=under>bh;
+  // A long hint must not cover its own button, or it steals the hover.
+  if(el.matches('.hi-i')&&!below&&above<bh){
+    below=under>above;
+    b.style.maxHeight=Math.max(48,Math.floor(Math.max(above,under)/z))+'px';
+    bh=b.offsetHeight*z;
+  }
+  const bw=Math.min(W,b.offsetWidth)*z;
+  const x=Math.max(12,Math.min(innerWidth-bw-12,r.left+r.width/2-bw/2));
+  const y=Math.max(8,Math.min(innerHeight-bh-8,below?r.bottom+8:r.top-bh-8));
+  b.style.left=(x+scrollX)/z+'px';b.style.top=(y+scrollY)/z+'px';
+  b.classList.toggle('up',!below);b.style.setProperty('--ax',(r.left+r.width/2-x)/z+'px');
+  b.scrollTop=0;b.scrollLeft=0;
+}
 /* help-q 12-13 (owner): labels stay the bare term; the explanation goes into a small '?' (hover on PC, tap on phone). hqLab sub: string = all in the tip, {v,t} = v stays visible (values, warnings that need action) */
 function hq(t,l){ t=String(t==null?'':t).replace(/<[^>]*>/g,'').trim(); return t?`<button type="button" class="hi-i hq" data-tip="${esc(t)}" aria-label="${l?esc(l)+' ':''}설명 보기">?</button>`:''; }
 function hqLab(l,sub){ const o=!sub?{}:typeof sub==='object'?sub:{t:sub}; return `<b>${l}${hq(o.t,String(l).replace(/<[^>]*>/g,''))}</b>${o.v?`<i>${o.v}</i>`:''}`; }
 function tipHide(){
   const b=document.getElementById('tipb');
   if(!b?.classList.contains('on'))return false;
-  b.classList.remove('on'); b._for=null; b._anchor=null; return true;
+  clearTimeout(b._leave);b.classList.remove('on'); b._for=null; b._anchor=null; return true;
 }
 if(typeof document!=='undefined'){
   document.addEventListener('click',e=>{
     const t=e.target.closest&&e.target.closest('.rating-guide,.hi-i,.fdt .ti,.ptier[data-tip],.pill[data-tip],.gl[data-tip],.trtag[data-tip]');
-    if(t){ e.preventDefault(); e.stopPropagation(); if(!t._hov)tipShow(t); return; } /* help-q: a '?' opened by hover stays open on click */
+    if(t){ e.preventDefault(); e.stopPropagation(); if(!t._hov||document.getElementById('tipb')?._for!==t)tipShow(t); return; } /* help-q: a '?' opened by hover stays open on click */
     if(!(e.target.closest&&e.target.closest('#tipb')))tipHide();
   },true);
-  // help-q 12-13: on PC (fine pointer) hovering a '?' opens the same bubble; leaving it closes it. Phones keep tap.
-  { const hv=()=>typeof matchMedia==='function'&&matchMedia('(hover:hover) and (pointer:fine)').matches;
-    document.addEventListener('mouseover',e=>{ if(!hv())return; const t=e.target.closest&&e.target.closest('.hi-i'); if(!t||t._hov)return; const b=document.getElementById('tipb'); t._hov=1; if(!(b&&b._for===t&&b.classList.contains('on')))tipShow(t); });
-    document.addEventListener('mouseout',e=>{ const t=e.target.closest&&e.target.closest('.hi-i'); if(!t||!t._hov||(e.relatedTarget&&t.contains(e.relatedTarget)))return; t._hov=0; const b=document.getElementById('tipb'); if(b&&b._for===t)tipHide(); }); }
+  // Give a pointer time to cross the small gap and scroll a long hint.
+  // A delayed close belongs only to the original trigger, never the next one.
+  {
+    const hv=()=>typeof matchMedia==='function'&&matchMedia('(hover:hover) and (pointer:fine)').matches;
+    document.addEventListener('mouseover',e=>{
+      if(!hv())return;
+      const t=e.target.closest?.('.hi-i'),b=document.getElementById('tipb');
+      if(b?.contains(e.target)){clearTimeout(b?._leave);return;}
+      if(!t||t._hov)return;
+      clearTimeout(b?._leave);t._hov=1;
+      if(b?._for!==t||!b.classList.contains('on'))tipShow(t);
+    });
+    document.addEventListener('mouseout',e=>{
+      const t=e.target.closest?.('.hi-i'),b=document.getElementById('tipb'),next=e.relatedTarget?.nodeType?e.relatedTarget:null;
+      if(t?._hov){
+        if(t.contains(next))return;
+        t._hov=0;
+        if(b?._for!==t)return;
+      }else if(!hv()||!b?._for?.matches('.hi-i')||!b.contains(e.target))return;
+      const owner=b._for;
+      if(b.contains(next)||owner.contains(next))return;
+      clearTimeout(b?._leave);
+      b._leave=setTimeout(()=>{if(b._for===owner)tipHide();},240);
+    });
+  }
   // Close only the hint, leaving any parent sheet or selection in place.
   document.addEventListener('keydown',e=>{
-    if(e.key==='Escape'&&!e.isComposing&&tipHide()){ e.preventDefault(); e.stopImmediatePropagation(); }
+    if(e.isComposing)return;
+    if(e.key==='Escape'&&tipHide()){ e.preventDefault(); e.stopImmediatePropagation(); return; }
+    const b=document.getElementById('tipb');
+    if(b?._for!==e.target||!e.target.matches?.('.hi-i')||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return;
+    const end=b.scrollHeight-b.clientHeight;
+    if(end<=10)return; // Allow for the decorative arrow.
+    const dy={ArrowDown:32,ArrowUp:-32,PageDown:b.clientHeight-32,PageUp:32-b.clientHeight,Home:-end,End:end}[e.key];
+    if(typeof dy==='number'){e.preventDefault();e.stopImmediatePropagation();b.scrollTop+=dy;}
   },true);
   // The list now scrolls inside the frame. Ignore other panels and the
   // tooltip's own scroll area, including long help on a landscape phone.
