@@ -47,7 +47,7 @@ function rseUsedImages(s){ const out={};
     for(const r of sh.slice(1)){ const v=exlText(r?.[i]), src=v&&rseImg(s,v); if(src)out[dir+v.split(/[\\/]/).pop()]=src; } }
   return out; }
 function rseOpen(o){
-  const s=UI.rse={images:{},tab:'p',club:o.tenure||'',pos:'',q:'',sort:null,page:0,sel:{},undo:[],back:o.back||'main',libId:o.libId||null,src:o.data||null,
+  const s=UI.rse={images:{},hubParent:o.parent||null,tab:'p',club:o.tenure||'',pos:'',q:'',sort:null,page:0,sel:{},undo:[],back:o.back||'main',libId:o.libId||null,src:o.data||null,
     firstTool:o.tool,tableFile:o.tableFile,raw:!!o.raw,groups:o.tenure!=null?{p:'tenure'}:{},missing:false,sheets:null,check:null,stale:false,msg:'',bad:false,dirty:false,fail:false,fresh:!o.data,y:o.y||(o.back==='roster'&&!o.data?rsCreateYear():RS_Y0)};
   if(o.data&&o.data.sheets)s.y=rsSettings(o.data.sheets).y||RS_Y0;
   UI.sstep='rsedit'; rseBuild(); render(); window.scrollTo(0,0);
@@ -129,7 +129,12 @@ function rseBuild(){
       s.bad=!!p.errors.length;
     }
     s.src=null;
-    if(!s.fresh&&(s.firstTool==='ai'||rseGroup(s)==='tenure'))rseMeta(s,RS_KEYS.title,rseCopyTitle(s));
+    if(s.hubParent&&!s.libId){
+      rseMeta(s,RS_KEYS.title,[...(s.hubParent.title||set?.title||'로스터')].slice(0,35).join('')+' 수정본');
+      rseMeta(s,RS_KEYS.author,hubNick());
+      rseMeta(s,RS_KEYS.desc,'');
+      if(!s.bad)s.msg='‘'+s.hubParent.title+'’의 사본을 편집합니다. 원본은 내 로스터에 남습니다.';
+    }else if(!s.fresh&&(s.firstTool==='ai'||rseGroup(s)==='tenure'))rseMeta(s,RS_KEYS.title,rseCopyTitle(s));
     if(rseGroup(s)==='tenure'&&s.club&&!rseClubs(s).includes(s.club)){
       s.club=''; s.msg='해당 구단 이름을 찾지 못해 모든 구단을 표시합니다. 구단을 선택해 주세요.';
     }
@@ -257,7 +262,8 @@ function rseView(){
     <button class="lnk rse-name" data-a="rseTab" data-v="m" title="이름과 설명 고치기" data-rse-name>${esc(set.title||'이름 없는 로스터')}${set.ver?' · v'+esc(set.ver):''} · ${set.y}시즌</button>
     <span class="small bad" data-rse-dirty>${s.dirty?'저장 전':''}</span>
     <span class="rse-acts"><button class="btn small" data-a="rseUndo"${s.undo.length?'':' disabled'}>되돌리기</button><button class="btn small" data-a="rseExport">내보내기</button>
-    <button class="btn small" data-a="rseSave"${s.saving?' disabled':''}>저장</button><button class="btn small primary" data-a="rseSavePreview"${s.saving?' disabled':''}>저장 후 미리보기</button></span></div>
+    <button class="btn small" data-a="rseSave"${s.saving?' disabled':''}>저장</button><button class="btn small primary" data-a="rseSavePreview"${s.saving?' disabled':''}>저장 후 미리보기</button>
+      ${hubOk()?`<button class="btn small" data-a="rsePost"${s.saving?' disabled':''}>${s.hubParent?'수정본 올리기':'공유소에 올리기'}</button>`:''}</span></div>
     <div class="row rse-top"><div class="seg itabs" role="tablist">${RSE_TABS.map(([v,l])=>`<button data-a="rseTab" data-v="${v}" class="${s.tab===v?'on':''}" role="tab" aria-selected="${s.tab===v}">${l}</button>`).join('')}</div>
       <span class="rse-acts"><button class="btn small" data-a="rseAi">AI로 만들기</button><button class="btn small" data-a="rseTable">표 가져오기</button><button class="btn small" data-a="rsePictures">사진 한꺼번에</button><button class="btn small" data-a="rseTeams">구단 주고받기</button><label class="btn small">엑셀·ZIP 열기<input type="file" data-rse-file accept=".xlsx,.zip,.fopatch" aria-label="엑셀로 한꺼번에 고치기"></label></span></div>
     ${s.msg?`<p class="small rse-msg${s.bad?' bad':''}" role="status">${esc(s.msg)}</p>`:''}
@@ -298,7 +304,7 @@ Object.assign(A,{
       const data=await rsReadFile(new File([rec.bytes],rec.name));
       if(UI.rs!==r||UI.sstep!=='roster'||copy&&r.sel!==id)return;
       // The preview shortcut always starts a copy, even for an editable draft.
-      rseOpen({back:'roster',libId:rec.editor&&!copy?id:null,raw:rec.editor,tool:assist?'ai':null,tenure,data}); }
+      rseOpen({back:'roster',parent:hubSource(rec),libId:rec.editor&&!copy?id:null,raw:rec.editor,tool:assist?'ai':null,tenure,data}); }
     catch(e){ r.msg=e.message||'파일을 열 수 없습니다.'; r.bad=true; render(); }
   },
   rseTab(v){ const s=UI.rse; if(!s||s.tab===v)return; s.tab=v; s.page=0; s.sel={}; s.missing=false; if(v!=='p'&&s.pos&&s.pos!=='B'&&s.pos!=='P')s.pos=''; rseMatchPosition(s); render(); },
@@ -331,6 +337,7 @@ Object.assign(A,{
     s.sel={}; rseTouched(s); s.msg=L.length+'명을 '+s.move+'(으)로 옮겼습니다.'; s.bad=false; render(); },
   rseCheck(){ rseRunCheck(); render(); },
   rseSavePreview(){ return A.rseSave('preview'); },
+  rsePost(){ return A.rseSave('post'); },
   async rseSave(mode){
     const s=UI.rse;
     if(!s?.sheets||s.saving)return;
@@ -340,7 +347,8 @@ Object.assign(A,{
       if(!codec||UI.rse!==s)return;
       rseMeta(s,RS_KEYS.made,String(GAME_VER));
       rseRunCheck();
-      if(mode==='preview'&&(!s.check||s.stale||s.wantCheck||s.check.errors.length)){
+      const preview=mode==='preview'||mode==='post';
+      if(preview&&(!s.check||s.stale||s.wantCheck||s.check.errors.length)){
         s.msg=s.wantCheck?s.msg:'검사 결과의 오류를 고쳐 주세요. 지금 상태로 보관하려면 ‘저장’을 누르세요.'; s.bad=true; return;
       }
       const rev=s.revision, copy=mode==='copy';
@@ -348,6 +356,7 @@ Object.assign(A,{
       if(copy)rseMeta(target,RS_KEYS.title,rseCopyTitle(s));
       const {sheets,zip,bytes}=await rseFileBytes(target,codec), name=rseFileName(target,zip);
       const rec={editor:true,id:(!copy&&s.libId)||'r'+Date.now().toString(36)+Math.floor(Math.random()*1e6).toString(36),...rsFileMeta({sheets},{name}),added:Date.now(),bytes:new Uint8Array(bytes)};
+      if(s.hubParent)rec.hubParent=s.hubParent;
       const kept=await rsLibPut(rec);
       s.libId=rec.id; s.fresh=false; s.dirty=rev!==s.revision;
       if(copy&&!s.dirty)rseMeta(s,RS_KEYS.title,rec.title);
@@ -355,8 +364,9 @@ Object.assign(A,{
         copy?'사본을 저장했습니다. 지금부터 사본을 편집합니다.':'저장했습니다. 로스터 모드 목록에서 바로 고를 수 있습니다.';
       s.bad=!kept||s.dirty;
       if(UI.rs){ UI.rs.lib=null; UI.rs.libReq=false; if(UI.rs.sel===rec.id){ UI.rs.sel=null; UI.rs.preview=null; UI.rs.data=null; } }
-      if(mode==='preview'&&!s.dirty&&UI.rse===s&&UI.sstep==='rsedit'){
+      if(preview&&!s.dirty&&UI.rse===s&&UI.sstep==='rsedit'){
         UI.sstep='roster'; UI.rse=null; rsSt().tab='lib'; rsSt().q=''; window.scrollTo(0,0); await rsChoose(rec.id);
+        if(mode==='post'&&UI.title&&UI.sstep==='roster'&&UI.rs?.tab==='lib'&&UI.rs.sel===rec.id&&UI.rs.preview)A.rsPublish();
       }
     }catch(e){ s.msg='저장하지 못했습니다. '+(e.message||''); s.bad=true; }
     finally{ s.saving=false; if(UI.rse===s)render(); }
