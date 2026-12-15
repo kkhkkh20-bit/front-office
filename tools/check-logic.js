@@ -39258,6 +39258,8 @@ T('[12-16 양대리그 4단계] 지구제의 진출선은 자기 지구 선두�
     const S=standingsNow(),r=raceInfo(U),i=S.findIndex(o=>o.tid===U),line=raceCutRow(U,S);
     ok(r.dv&&!r.in&&r.idx===4&&r.r10===6&&r.cutTid===home[2],'같은 지구에 상위 네 팀, 마지막 와일드카드는 그중 3위');
     ok(line&&line.tid===r.cutTid&&raceGb(line,S[i])===r.gbCut,'진출선 '+[line&&line.tid,r.cutTid,raceGb(line,S[i]),r.gbCut]);
+    const ids=S.map(o=>o.tid);
+    ok(raceCutRow(U,ids)===home[2]&&raceCutRow(other[1],ids)===other[0],'승패 없는 최종 순서도 같은 자리');
     ok(raceCutRow(other[1],S).tid===other[0],'다른 지구 2위는 자기 지구 선두를 추격');
     ok(raceCutRow(home[2],S).tid===home[2],'마지막 와일드카드 보유 팀도 다른 지구 선두와 비교하지 않음');
     const state=JSON.stringify([G.sea.rec,G.lg2]),n=__rngCalls(),side=dlSide(S[i],i,S),f=fOutOfRace(U);
