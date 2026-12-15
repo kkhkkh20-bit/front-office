@@ -1,5 +1,26 @@
 /* ---------- 단장 프로필: 새 게임에서 이름·나이·출신·얼굴을 정하고, 사이드바 '단장 프로필'에서 본다 ---------- */
-function gpDefault(){ let n='김단장'; try{ n=genName(); }catch(e){} return {name:n,age:38,bg:'corp',voice:null,female:false,face:'gm'+Math.floor(Math.random()*1e6)}; }
+// Discardable name and portrait suggestions must not affect a season.
+// Use a separate sequence so another click can refresh even within one tick.
+let gpPreviewIndex=0;
+function gpPreviewSeed(){ return rngHash('gm-profile-preview',Date.now(),++gpPreviewIndex); }
+function gpPreviewFace(){ return 'gm'+gpPreviewSeed()%1000000; }
+function gpDefault(){
+  // genName reserves both today's names and the archive pool. Give it
+  // temporary copies and keep the live world's name counter exactly as it was.
+  const names=_nmSet, day=_nmDay, all=_nmAll;
+  const game=typeof G==='undefined'?null:G, had=game&&Object.hasOwn(game,'nmK'), count=game?.nmK;
+  let n='김단장';
+  try{
+    _nmSet=names&&new Set(names);
+    _nmAll={...all,s:all.s&&new Set(all.s)};
+    n=withRng(gpPreviewSeed(),genName);
+  }catch(e){}
+  finally{
+    _nmSet=names; _nmDay=day; _nmAll=all;
+    if(had)game.nmK=count; else if(game)delete game.nmK;
+  }
+  return {name:n,age:38,bg:'corp',voice:null,female:false,face:gpPreviewFace()};
+}
 function meAv(){ const P=(G&&G.gmP)||UI.gp||{}; return {persona:'staff',pid:P.face||'gm0',age:(G&&G.gmP===P?meAge():null)||P.age||42,female:!!P.female,name:P.name||'단장',mod:P.mod||null,img:P.img||null}; }
 /* 얼굴 꾸미기: 후보 12개 중에서 고르고, 부위(머리·머리색·수염·안경·표정)를 하나씩 바꾼다 */
 const GP_PART={hair:{l:'머리',m:['short','short2','short3','crop','crop-fade','crop-fade2','short-fade','short-fade-2','middle-part','parted','messy','messy-short','spike','spike2','juice','high','tall-fade','faux-hawk','shortBangs','short-bald','curly','curly2','afro'],f:['female1','female2','female3','female4','female5','female6','female7','female8','female9','female10','female11','female12','longHair','shortBangs','middle-part','parted']},
@@ -78,7 +99,7 @@ Object.assign(A,{
   start(v){ if(UI.smode!=='take'){ UI.fdTid=+v; if(typeof FD_SLOT!=='undefined'&&!UI.fdPk&&!UI.worldErr){ UI.fdNeed=true; render(); document.querySelector('.fdpk')?.scrollIntoView({block:'start'}); return; } } /* 창단: 순번보다 구단을 먼저 눌러도 고른 것으로 남기고 순번을 묻는다(구단주 11-21: 눌러도 아무 일이 없어 보였다) */ UI.pickT=+v; UI.gp=UI.gp||gpDefault(); UI.gpMsg=''; UI.sstep='prof'; render(); window.scrollTo(0,0); },
   gpFace(){ const g=gpSync(); UI.gpSeeds=null; render(); },
   gpPick(v){ const g=gpSync(); g.face=v; delete g.mod; delete g.img; render(); },
-  gpSex(v){ const g=gpSync(); g.female=v==='f'; g.face='gm'+Math.floor(Math.random()*1e6); delete g.mod; UI.gpSeeds=null; render(); },
+  gpSex(v){ const g=gpSync(); g.female=v==='f'; g.face=gpPreviewFace(); delete g.mod; UI.gpSeeds=null; render(); },
   gpAge(v){ const g=gpSync(); g.age=clamp((g.age||40)+(+v),30,65); render(); },
   gpBg(v){ const g=gpSync(); g.bg=v; render(); },
   gpVoice(v){ const g=gpSync(); g.voice=g.voice===v?null:v; render(); },
