@@ -618,6 +618,71 @@ async function checkInitialCaps(){
   }
   return {clubs:G.teams.length,alphabet:samples.length,pairs};
 }
+// Same three people as the cap-size report. The H used to fill about
+// 30% of its cap, even when the C and S were already close to 19%.
+// Measure the final visible thread against independently reviewed crown
+// spans on a 128px grid (compact / detail), after the thumbnail crop.
+async function checkCapProportions(){
+  const {ok,warm,pixels,safe}=kitAudit;
+  const samples=[[0,421,69,69],[1,104,74,56],[2,699,72,72]];
+  const ratios=[];
+  for(const [id,c,small,large] of samples){
+    const a=portraitProAddress(id,c);
+    const photos=await warm([false,true].map(big=>()=>safe(()=>faceCut(a,big))));
+    for(const [j,src] of photos.entries()){
+      const data=await pixels(src);
+      let top=128,bottom=-1,ink=0;
+      for(let y=0;y<39;y++)for(let x=48;x<80;x++){
+        const k=4*(y*128+x);
+        if(Math.min(data[k],data[k+1],data[k+2])<150)continue;
+        top=Math.min(top,y);bottom=Math.max(bottom,y);ink++;
+      }
+      const ratio=(bottom-top+1)/(j?large:small);
+      ok(ink>25&&top>=3&&ratio>.155&&ratio<.227,'Cap ink or clearance '+[id,c,j,top,bottom,ink,ratio]);
+      ratios.push(ratio);
+    }
+  }
+  ok(Math.max(...ratios)-Math.min(...ratios)<.046,'Inconsistent cap lettering '+ratios);
+  // The same crown can carry an old shield or a thin lightning bolt.
+  // A different erasure rectangle must not zoom the face or the mark.
+  const cloth=k=>k%128>=34&&k%128<94;
+  const a=kitPhotoStamp(128,[55,15,18,16],cloth),b=kitPhotoStamp(128,[60,17,8,12],cloth);
+  ok(a.size===b.size&&a.top===b.top&&a.left===b.left&&a.cropTop===b.cropTop,'Old crest determined size or crop');
+  const low=kitCapFrame(80,64,14,16);
+  ok(low.size<16&&low.top>6&&low.top+low.size<22,'Overfilled a shallow crown');
+  // On these angled 128px poses, the bright wing or cloud previously
+  // survived next to the replacement. A solid dark mark exposes residue.
+  const swatch=document.createElement('canvas');swatch.width=swatch.height=64;
+  swatch.getContext('2d').fillRect(0,0,64,64);swatch.ok=swatch.fit=true;
+  for(const [tid,c,x,y,w,h] of [[2,167,62,10,16,12],[7,310,62,6,11,12]]){
+    const kit=kitDomestic(tid),addr=portraitProAddress(tid,c);
+    const {im,cs,cell,photo}=kitPhotoSheets(addr,false,kit).at(-1);
+    await im.decode();
+    ok(cs===128&&photo.recap,'Lost original compact pose '+c);
+    const capKit={...kit,stitch:null,upload:true,autoCap:false};
+    const result=capRecolorCanvas(im,cs,cell,{...photo,capKit,logo:swatch});
+    ok(result?.crestTop!=null,'No room for angled replacement '+c);
+    const data=result.getContext('2d').getImageData(x,y,w,h).data;
+    for(let i=0;i<data.length;i+=4)ok(Math.min(data[i],data[i+1],data[i+2])<150,'Old symbol still visible '+[tid,c,i]);
+  }
+  // The raised bill on this graduate exposes blue hair beneath the cap.
+  // A new letter must stay on the front in both resolutions.
+  for(const big of [false,true]){
+    const kit=kitForKey('MLB:0'),a={s:'am',c:157,t:FACE21.photo.source,u:kit.key};
+    const {im,cs,cell,photo}=kitPhotoSheets(a,big,kit)[0];
+    await im.decode();
+    const picture=kitPhotoCanvas(im,cs,cell,photo);
+    const data=picture.getContext('2d').getImageData(0,0,cs,cs).data;
+    let ink=0;
+    for(let y=0;y<.25*cs;y++)for(let x=Math.floor(.47*cs);x<.56*cs;x++){
+      const i=4*(y*cs+x);
+      if(Math.min(data[i],data[i+1],data[i+2])<150)continue;
+      ok(y<.154*cs,'Letter crossed the raised bill '+[cs,x,y]);ink++;
+    }
+    ok(ink>18,'Letter disappeared on raised bill '+cs);
+  }
+  return ratios.map(r=>Math.round(r*100));
+}
 // Check the native photo before any crop/resizing or JPEG/WebP encoding.
 // Switching to a generic source can change the player's expression as well
 // as the original jersey, even when the resulting cap looks correct.
@@ -991,6 +1056,7 @@ async function main(){
     log('team and uniform coverage',JSON.stringify(await checkAllTeams(page)));
     log('expansion, international, amateur and staff careers',await checkCareers(page,person));
     log('automatic first letters, renames, caps and 3D art',await page.evaluate(checkInitialCaps));
+    log('letter height as a percentage of cap width (C, H, S)',await page.evaluate(checkCapProportions));
     log('original staff and amateur home photos',await page.evaluate(checkHomeLetters,process.argv.includes('--all')));
     // Old → new. The former default is still offered. Retain all of its
     // pixel checks and the additional automatic logo classification tests.

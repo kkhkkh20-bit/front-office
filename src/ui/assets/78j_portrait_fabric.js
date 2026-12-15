@@ -211,6 +211,58 @@ function kitEmbroidery(kit,mark){
   return c;
 }
 
+// A single letter fills about 82% of the artwork square. Aim for 19–20%
+// of the photographed crown width in ink, with air above the visor. Size
+// the entire artwork uniformly so a W stays wide and an I stays narrow.
+const KIT_CAP_STAMP=.235;
+function kitCapFrame(width,cx,cy,room=width){
+  const size=Math.min(width*KIT_CAP_STAMP,room*.78);
+  return {left:cx-size/2,top:cy-size/2,size};
+}
+// Finished club sheets have a symbol to erase. Its edges vary by club
+// and by resolution, so use only its centre. Measure the cloth below
+// the mark and discard an isolated wide scanline (e.g. a dark wall).
+function kitPhotoStamp(n,box,cloth,width){
+  const [x,y,w,h]=box,cx=x+w/2,cy=y+h/2;
+  if(!width){
+    const spans=[];
+    for(let j=1;j<=5;j++){
+      const row=Math.round(cy+j*n/32)*n;
+      let l=0,r=n-1;
+      while(l<r&&!cloth(row+l))l++;
+      while(r>l&&!cloth(row+r))r--;
+      spans.push(r-l+1);
+    }
+    width=clamp(spans.sort((a,b)=>a-b)[3],n*.26,n*.58);
+  }
+  // Some v18 crowns reach the top edge of the source cell. Keep the
+  // whole letter in frame. A compact crop reserves the crown, even if
+  // the uploaded artwork is a single thin horizontal stroke.
+  const frame=kitCapFrame(width,cx,cy,cy*2.5);
+  frame.top=Math.max(frame.top,frame.size*.1);
+  frame.cropTop=Math.max(0,Math.floor(cy-width*.265));
+  return frame;
+}
+// A measured anchor supplies the panel centre on tilted poses. Limit
+// the vertical shift to the central part of the usable front panel.
+function kitPanelCrest(data,n,mask,fit,mark,anchor){
+  if(!mark)return;
+  const {width,top,height,cx}=fit,scale=384/n;
+  const x=anchor?(anchor[4]+anchor[6]/2)/scale:cx;
+  // A high, tilted bill can reveal blue-black hair below it. The first
+  // gap in the centre of the cloth ends the front panel. Never size a
+  // letter from a second patch of colour below that gap.
+  let depth=height;
+  if(anchor)for(let y=top+Math.ceil(height*.25);y<top+height*.86;y++){
+    const mid=n*y+Math.floor(x),delta=Math.round(width*.045);
+    if(mask[mid]+mask[mid-delta]+mask[mid+delta]<1.5){depth=y-top;break;}
+  }
+  const panel=depth-Math.min(.064*width,.17*depth);
+  const y=anchor?clamp((anchor[5]+anchor[6]/2)/scale-top,panel*.49,panel*.54):panel*.53;
+  const frame=kitCapFrame(width,x,top+y,panel);
+  amPhotoCrest(data,n,[0,0,0,0,frame.left*scale,frame.top*scale,frame.size*scale],mark,128,128,mask);
+}
+
 // The grey studio background occasionally has a blue cast (especially on
 // staff photos). Start on the front panel, follow strong blue cloth and
 // allow one antialiased edge pixel. A faint tint must not grow the mask.
@@ -307,8 +359,7 @@ function kitStudioCap(data,n,mask,kit,mark,anchor){
       }
     }
   }
-  const size=Math.min(width*.223,height*.68),scale=384/n,cy=top+height*.463;
-  amPhotoCrest(data,n,anchor||[0,0,384,146,(cx-size/2)*scale,(cy-size/2)*scale,size*scale],mark,128,128,mask);
+  kitPanelCrest(data,n,mask,fit,mark,anchor);
   return true;
 }
 

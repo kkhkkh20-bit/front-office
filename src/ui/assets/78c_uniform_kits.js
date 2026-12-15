@@ -152,7 +152,8 @@ function kitDrawnCrest(kit){
   const c=document.createElement('canvas');c.width=c.height=56;
   try{
     drawContain(c.getContext('2d'),im,0,0,56,56);
-    im.drawnCrest=`<image href="${c.toDataURL('image/webp',.92)}" x="166" y="106" width="68" height="68"/>`;
+    const {left,top,size}=kitCapFrame(256,200,140);
+    im.drawnCrest=`<image href="${c.toDataURL('image/webp',.92)}" x="${left}" y="${top}" width="${size}" height="${size}"/>`;
   }catch(e){im.drawnCrest='';}
   return im.drawnCrest;
 }
@@ -195,8 +196,11 @@ function kitCapArt(kit,size){
   const p=kit.cap,a=kit.accent,stock=typeof kit.key==='number'&&TEAM_DEF[kit.key]&&!kit.shirtEdit;
   const peak=!stock&&kit.pattern%3===1&&Math.abs(cLum(p)-cLum(a))>.22?a:p;
   const surface=kitCapSurface(p,peak),src=kitCapSource(kit);
+  // The front panel spans x=38..158 in this view. Tilt the artwork
+  // around the seam centre, keeping the bill out of the width estimate.
+  const side=120*KIT_CAP_STAMP;
   return `<svg class="kit-cap" xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 180 180" aria-hidden="true" style="background:center / contain no-repeat url(&quot;${surface}&quot;)">
-    ${src?`<image href="${esc(src)}" width="39" height="40" transform="matrix(.93 .15 -.14 1 62 55)" preserveAspectRatio="xMidYMid meet"/>`:''}</svg>`;
+    ${src?`<image href="${esc(src)}" x="${-side/2}" y="${-side/2}" width="${side}" height="${side}" transform="matrix(.93 .15 -.14 1 77 75)" preserveAspectRatio="xMidYMid meet"/>`:''}</svg>`;
 }
 function kitRow(kit,size=104){
   if(!kit)return '';

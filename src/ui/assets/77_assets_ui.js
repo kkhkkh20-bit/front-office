@@ -456,7 +456,17 @@ function amPhotoMark(key){const k=amPhotoKit(key),cm=k&&clubLogoMark(k.tid);if(c
 function expPortraitHeal(data,cs,patch,mask){
   const [x,y,w,h]=patch;
   for(let row=y;row<y+h;row++){
-    const left=(row*cs+Math.max(0,x-1))*4, right=(row*cs+Math.min(cs-1,x+w))*4;
+    let left=(row*cs+Math.max(0,x-1))*4,right=(row*cs+Math.min(cs-1,x+w))*4;
+    if(mask){
+      // On angled caps an upper corner of the repair can be sky. Follow
+      // each side down to the nearest cloth before interpolating the row.
+      const end=(y+h)*cs*4;
+      while(left<end&&(mask[left/4]<.9||mask[left/4-1]<.9))left+=cs*4;
+      while(right<end&&(mask[right/4]<.9||mask[right/4+1]<.9))right+=cs*4;
+      if(left>=end)left=right;
+      if(right>=end)right=left;
+      if(left>=end)continue;
+    }
     for(let col=x;col<x+w;col++){
       if(mask&&mask[row*cs+col]<.9)continue;
       const j=(row*cs+col)*4, mix=(col-x+1)/(w+1);
@@ -521,11 +531,13 @@ function expPortraitCanvas(im,cs,cell,photo){
     if(!patch)continue;
     // The player's custom upload is a cap mark. Do not stamp it twice.
     if(photo.uniform?.upload&&patch===chest&&!photo.coach)continue;
-    const [x,y,w,h]=patch, size=Math.max(w,h)*(photo.uniform&&cap===patch?1.35:1.14);
-    const art=photo.uniform&&patch===cap?kitEmbroidery(photo.uniform,photo.mark):photo.mark;
+    const [x,y,w,h]=patch,head=photo.uniform&&patch===cap;
+    const art=head?kitEmbroidery(photo.uniform,photo.mark):photo.mark;
+    const frame=head&&kitPhotoStamp(cs,patch,k=>greenAt(k*4)>.65);
+    const size=frame?frame.size:Math.max(w,h)*1.14;
     if(art.fit){
-      if(patch===cap)canvas.crestTop=Math.max(0,Math.floor(y+(h-size)/2-cs/128));
-      drawContain(ctx,art,x+(w-size)/2,y+(h-size)/2,size,size);
+      if(patch===cap)canvas.crestTop=frame?frame.cropTop:Math.max(0,Math.floor(y+(h-size)/2-cs/128));
+      drawContain(ctx,art,frame?frame.left:x+(w-size)/2,frame?frame.top:y+(h-size)/2,size,size);
     } else ctx.drawImage(art,x+(w-size)/2,y+(h-size)/2,size,size);
   }
   return canvas;
@@ -841,7 +853,8 @@ function capTag(a,b,L,kit){ if(a.s!=='p'||!(a.r||a.l||kit?.custom)||!L.length)re
   const gate=ref=>({get ok(){ return (!ref||ref.ok)&&(!logo||logo.ok||logo.bad); }, get bad(){ return !!(ref&&ref.bad); }});
   for(const x of L){ if(x.photo)continue; const ref=a.c<160?(+a.t===CAP_REF_T?{im:x.im,cs:x.cs,cell:x.cell}:(R||[]).find(y=>y.cs===x.cs&&y.cell===x.cell&&y.im&&!y.im.bad)):null;
     if(ref){ x.photo={recap:1,rgb,logo,eyes,capKit:kit,ref:ref.im,rcs:ref.cs,rcell:ref.cell,mark:gate(ref.im===x.im?null:ref.im)}; continue; }
-    if(src)x.photo={recap:1,rgb,logo,eyes,capKit:kit,src,mark:gate(null)}; } }
+    if(src)x.photo={recap:1,rgb,logo,eyes,capKit:kit,src,mark:gate(null),
+      panel:kit&&x.cs===128?KIT_SMALL_PANELS[a.t+':'+a.c]:null}; } }
 const capCellXY=(im,cs,i)=>{ const P=im.pitch||(im.f6&&FACE6.pitch?FACE6.pitch[cs]:0), O=P?(im.off??FACE6.off):0; return [(i%10)*(P||cs)+O,Math.floor(i/10)*(P||cs)+O]; }
 function capCell(im,cs,i){ const c=document.createElement('canvas'); c.width=c.height=cs; const g=c.getContext('2d'); const [x,y]=capCellXY(im,cs,i); g.drawImage(im,x,y,cs,cs,0,0,cs,cs); return {c,g,d:g.getImageData(0,0,cs,cs)}; }
 /* reference mask: blue cap pixels of the reference club, logo hole filled per row, top 50% of the cell */
@@ -948,8 +961,9 @@ function capCrestBox(D,n,m,ct,guide){ const lum=i=>.2126*D[i]+.7152*D[i+1]+.0722
   }
   return best?best.b:null;
 }
-function capDrawCrest(g,logo,m,n,box){
-  const [x,y,w,h]=box, size=capCrestSize(w,h)*(logo.initial ? .88 : logo.stitched ? .79 : 1), left=x+(w-size)/2, top=y+(h-size)/2;
+function capDrawCrest(g,logo,m,n,box,frame){
+  const [x,y,w,h]=box,size=frame?.size??capCrestSize(w,h);
+  const left=frame?.left??x+(w-size)/2,top=frame?.top??y+(h-size)/2;
   const lo=Math.max(0,Math.floor(left)), hi=Math.min(n,Math.ceil(left+size));
   // Clip the upload to the very same mask used to remove the old mark. This
   // also protects the background with opaque square or extreme-aspect logos.
@@ -962,7 +976,7 @@ function capDrawCrest(g,logo,m,n,box){
     }
   }
   g.clip();g.imageSmoothingQuality='high';drawContain(g,logo,left,top,size,size);g.restore();
-  g.canvas.crestTop=Math.max(0,Math.floor(top-n/128));
+  g.canvas.crestTop=frame?.cropTop??Math.max(0,Math.floor(top-n/128));
 }
 // A black cap and a pair of glasses can pass the same colour test.
 // End the dye above the brows, following the eye line and the curved
@@ -981,17 +995,20 @@ function capProtectEyes(m,n,[lx,ly,rx,ry],saturated){
   }
 }
 function capRecolorCanvas(im,cs,cell,photo){ const {c,g,d}=capCell(im,cs,cell); let m=null, ct=.22;
-  const hue=photo.src&&photo.rgb&&kitGold(photo.rgb)?capSourceHue(...photo.src):0;
+  const hue=photo.src&&(photo.panel?.patch||photo.rgb&&kitGold(photo.rgb))?capSourceHue(...photo.src):0;
   if(photo.ref){ const r=photo.ref===im&&photo.rcell===cell?d:capCell(photo.ref,photo.rcs,photo.rcell).d; m=capRefMask(r.data||r,cs); }
   else if(photo.src){
     m=capSelfMask(d.data,cs,photo.src,hue);ct=.35;
   }
-  if(!m)return null; const logo=photo.logo&&photo.logo.ok?photo.logo:null, box=logo?capCrestBox(d.data,cs,m,ct,capGuide(im,cell)):null;
+  if(!m)return null; const logo=photo.logo&&photo.logo.ok?photo.logo:null, box=logo?capCrestBox(d.data,cs,m,ct,photo.panel?.patch||capGuide(im,cell)):null;
   if(photo.eyes)capProtectEyes(m,cs,photo.eyes,hue);
   if(photo.rgb)capPaint(d.data,cs,m,photo.rgb,ct); else if(!box)return null;
   if(box)expPortraitHeal(d.data,cs,box,m); /* cover the club's own crest with the cap cloth around it */
   g.putImageData(d,0,0);
-  if(box)capDrawCrest(g,photo.capKit?kitEmbroidery(photo.capKit,logo):logo,m,cs,box);
+  if(box){
+    const frame=photo.capKit&&kitPhotoStamp(cs,box,k=>m[k]>.9,photo.panel?.width);
+    capDrawCrest(g,photo.capKit?kitEmbroidery(photo.capKit,logo):logo,m,cs,box,frame);
+  }
   return c; }
 function face8Src(c){ return faceCut({s:'f8',c}); }
 /* 비서 v19 작은 자리. undefined = 시트를 못 받음(v8 비서 사진으로 돌아감) */

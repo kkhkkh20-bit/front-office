@@ -1244,3 +1244,9 @@ See also [staff opinions and manager conversations](#staff-talk-1214).
 
 - `862caa429` keeps recent subjects behind the spoiler gate, applies filters and reports the full decision count. `9706dc333` makes staff groups scroll separately on tablets. `512110195` exposes all Golden Glove seasons. See [inbox checks](qc-1213.md#tablet-and-inbox-checks--dec-15-utc), [career checks](qc-1213.md#long-career-continuity--dec-15-utc) and [award checks](qc-1213.md#golden-glove-season-access--dec-15-utc).
 - `d9da68fb7` records caught errors and fails the run. One TypeError from the long game is being replayed from season 16. Use the 21 January files with `tools/check-long-history-1215.cjs`. 19,905 overlapping records passed. 329 units, world/RNG, eight final rules, inbox and tablet checks passed at `b908b802f`. Verified with Chromium at emulated widths, no physical device or Safari. [Korean titles](qc-1213-list.md) · [Rule audits](qc-1213-rules.md).
+
+## Cap proportions 1215
+
+- 2026-12-15 KST · `codex-cap-proportion-1215` · `e56d8af63`. [Before and after](../cafe/2026-12-15-cap-proportions.png) and [sizing notes](PORTRAITS.md). Size the mark from crown width and visor clearance. Retain the old symbol box for removal. Apply the same proportions to drawn portraits, previews, 3D caps and helmets.
+- Both builds, static, split manifest, full starting world and RNG passed. Rule filters passed for `얼굴`, `로고`, `유니폼 12-14`, `남색 모자`, `구단 주색 변경`, `패치 사진 12-12` and `11-09b`.
+- Chromium checks across this branch covered uniforms --all (3,259 × 2 × 3), 5,440 staff and graduate home cells, 400 patch and upload pairs, 52 crest examples, logo cropping, sheet-face, face pipeline (352), A–Z on all three reported poses at 390px @3x, trade and roster saves, and match3d/state. A 390px 3D resize check failed once under load, then passed alone and on the integrated build. No physical iPhone check or external post.
