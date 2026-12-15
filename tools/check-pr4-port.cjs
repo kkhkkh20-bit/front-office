@@ -39,9 +39,9 @@ test('사장 제안: 시즌 뒤 복귀한 단장에게 옛 재임으로 제안�
   myCClose('이직');G.unemp={k:'leave'};assert.ok(!(m.acts||[]).some(a=>a.a==='legPres')&&m.read,'미결 소식이 남음');assert.match(legPresAns(1),/끝난 제안|답할 수 없습니다/);assert.equal(P.ans,null);});
 
 test('훈련: 야인은 지시 없음, 구단별 방침 보존, 이적 선수 지시 정리, 합류 전 신인 거절',()=>{
-  const a=G.user,b=other(),p=domestic(a).find(q=>!q.prospect&&!q.ys&&!(q.injOut>0));trnPolSet('grow');trnISet(p.id,3);assert.equal(trnI(p),3,'준비');
-  G.unemp={k:'resign'};assert.equal(trnI(p),1,'야인 지시');G.unemp=null;
-  switchTeam(b);assert.equal(trnPol(),'bal','새 구단에 옛 방침');trnPolSet('rec');switchTeam(a);assert.equal(trnPol(),'grow','돌아온 구단 방침 손실');assert.equal(trnI(p),3,'돌아온 구단 선수 지시 손실');
+  const a=G.user,b=other(),p=domestic(a).find(q=>!q.prospect&&!q.ys&&!(q.injOut>0));trnPolSet('grow');G.unemp={k:'resign'};const ai=trnIAuto(p).i;G.unemp=null;const cmd=ai===3?1:3;trnISet(p.id,cmd);assert.equal(trnI(p),cmd,'준비');
+  G.unemp={k:'resign'};assert.equal(trnI(p),trnIAuto(p).i,'야인 지시');assert.notEqual(trnI(p),cmd,'전직 단장 지시 적용');G.unemp=null;
+  switchTeam(b);assert.equal(trnPol(),'bal','새 구단에 옛 방침');trnPolSet('rec');switchTeam(a);assert.equal(trnPol(),'grow','돌아온 구단 방침 손실');assert.equal(trnI(p),cmd,'돌아온 구단 선수 지시 손실');
   mvLog('트레이드',p,a,b);p.team=b;assert.equal((G.trnI||{})[p.id],undefined,'이적 선수 지시 남음');
   const q=domestic(a).find(x=>!x.ys&&x.id!==p.id);q.joinY=G.year+1;const r=trnISet(q.id,3);assert.ok(!(G.trnI||{})[q.id]||/합류|훈련/.test(r),'합류 전 신인 지시 '+r);});
 
@@ -50,10 +50,35 @@ test('위임: 현금 조건을 평가에 넣고, 거절한 제안의 메일은 �
   const m=mail('단장','위임 테스트','본문');m.oid=off.id;{const cc=cashCost(team(G.user),-20000);assert.ok(cc>0&&Math.abs(troDiff({...off,cash:0})-troDiff(off)-cc)<1e-6,'현금 비용 미반영');} /* 주는 현금은 트레이드 값 계산과 같은 cashCost로(11-17 부단장 현금 평가 통일, 예전 /250) */
   autoSet('tro','good');assert.ok(!G.offers.length,'불리한 제안이 남음');assert.ok(m.read,'메일이 미결로 남음');});
 
-test('독립구단: 예약된 유니폼 제작비를 다시 쓸 수 없다',()=>{
+test('독립구단: 유니폼 비용은 판매로 회수한 만큼만 다시 쓴다',()=>{
+  const t=team(G.user),p=domestic(G.user)[0];t.indie=true;G.spend={};prInit();
+  const cost=Math.round((MEMO_FIX+MEMO_Q[0]*MEMO_C)*ecoIdx()),memo={data:{pid:p.id,nm:'테스트 유니폼'}};
+  t.cash=50000;
+  const r=b3Of(G.user);
+  r.cutO+=b3OpsFungible(t.id)-cost;
+  assert.equal(opsFunds(t.id),cost);assert.equal(EVH.memo.can(memo,0),'');
+  const demand=memoDemand;
+  try{memoDemand=()=>0;EVH.memo.pick(memo,0);}finally{memoDemand=demand;}
+  assert.equal(G.spend.fan,cost);assert.equal(G.spend.goods,0);
+  assert.equal(opsUnpaid(G.spend),cost);
+  assert.match(EVH.memo.can(memo,0),/운영비가 부족/);
+  assert.match(EVH.truck.can({data:{F:{cost:1}}},1),/운영비가 부족/);
+  const spent=b3OpsNow(t.id);
+  for(const sold of [cost-1,cost,cost+100]){
+    G.spend.goods=G.spend.fanIn=sold;
+    const net=Math.max(0,cost-sold);
+    assert.equal(opsUnpaid(G.spend),net);
+    assert.equal(b3OpsNow(t.id),spent-cost+net);
+  }
+});
+test('독립구단: 예산 도입 전 예약된 유니폼 제작비를 다시 쓸 수 없다',()=>{
+  const busy=_b3Busy;
+  try{_b3Busy=1;assert.equal(b3Of(G.user),null);
   const t=team(G.user),p=domestic(G.user)[0];t.indie=true;G.spend={};prInit();const cost=Math.round((MEMO_FIX+MEMO_Q[0]*MEMO_C)*ecoIdx());t.cash=cost;
   const memo={data:{pid:p.id,nm:'테스트 유니폼'}};assert.ok(!EVH.memo.can(memo,0),'첫 제작비를 낼 수 없음');EVH.memo.pick(memo,0);
-  assert.ok(EVH.memo.can(memo,0),'예약한 제작비를 다시 씀');assert.ok(EVH.truck.can({data:{F:{cost:1}}},1),'간담회 비용이 예약금을 씀');});
+  assert.ok(EVH.memo.can(memo,0),'예약한 제작비를 다시 씀');assert.ok(EVH.truck.can({data:{F:{cost:1}}},1),'간담회 비용이 예약금을 씀');
+  }finally{_b3Busy=busy;}
+});
 
 console.log(JSON.stringify({checked:results.length,failed,fails:results.filter(r=>!r.pass).map(r=>r.id)}));if(failed&&!baseline)throw Error(failed+' failed');
 `)(assert,baseline);}finally{Math.random=old;}
