@@ -812,3 +812,10 @@ Branch codex-rating-colors-1214. The colour picker for players and staff default
 ## 12-14 · Pre-appointment club roster
 - club-preview-1214. takeClubPreview records player IDs after real swaps or shuffle on the preview copy. The dialog reads those IDs from the matching winter or file world. No claimTeam while browsing, no change to payroll, draft or swap rules.
 - check-take-squad-1214.cjs passed at 320/390/1366 including a shuffled appointment with 75 matching players. No physical iOS check. Weak start shows the pre-adjustment team.
+
+## 2026-12-15 · codex-pitch-audit-1214
+
+- From `a077bc36d` through `6cd073125`. Engine `4ff2d846d`, estimates `2f9bf0ca6`, checks `fc9bbc3ed`. Owner enabled pitch-by-pitch play through Futures. Automatic intentional walks and bunts stay separate. Only regular first-team games feed pitch ledgers. Keep the historical world and pre-appointment playoff guards.
+- Reconciled traits, counts, archived and suspended games, two-way percentiles, hard contact and barrels. Pitch location now affects spray and launch before fielding. Hollow dots denote position-only estimates. Continuing fouls have counts only. Caught fouls are tracked outs.
+- Passed build, static, newGame/RNG, same output, 14 prehistory worlds, 317 units, 1,050 distinct rules ([95 ONLY filters](pitch-audit-1214.md#실행한-규칙-검사) including `12-11`, `11-09b`, `공별`, `세이번트`, `파울`, `타구방향`, `퓨처스리그`, `PS원자`), Chromium 1366×768 and 390×844. Isolated field-play harness now loads the pitch module. No final failures.
+- [Measurements](pitch-audit-1214.md) cover 2M controlled PAs and 12 seasons. All 1,241,338 ordinary PAs simulated. Three runs matched after excluding only `amBootMs`. One Futures skip reproduced with five eligible batters. Physical devices and cross-browser determinism remain unverified. Independent starts differed in an earlier build at `cmAiMonthly0`. Local commits only, no deploy.
