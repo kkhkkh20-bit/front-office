@@ -52,11 +52,14 @@ const plRound=x=>{ const f=Math.floor(x); return f+(R()<x-f?1:0); };
 function plRepAdd(S,x,tid=G.user,mine=true){ const y=G.year; if(!S.repY||S.repY.y!==y)S.repY={y,n:0}; const v=Math.max(0,Math.min(PL_REP_CAP-S.repY.n,x)); if(v>0){ S.repY.n+=v; if(mine)G.rep=clamp((G.rep??50)+v,0,100);else {const g=team(tid).gm;g.rep=clamp((g.rep??50)+v,0,100);} } return v; }
 /* 효과 크기를 말로만(수치는 보여 주지 않는다) */
 const plWord=(d,full)=>d<=0?'그대로입니다':d<full*.45?'조금 올랐습니다':d<full*1.1?'올랐습니다':'크게 올랐습니다';
+/* Viewing availability and rejecting an invalid target must leave the previous week intact.
+   Only record the new week when an activity actually takes a slot. */
+function plWeekFull(S){ return S.wk?.w===Math.floor(G.day/7)&&S.wk.n>=PL_WEEK; }
 function plWeek(S){ const w=Math.floor(G.day/7); if(!S.wk||S.wk.w!==w)S.wk={w,n:0}; return S.wk; }
 function plHeat(S,k,x){ S.heat=Math.round(((S.heat||0)+(x??PL_HEAT[k]??0))*10)/10; }
 function personalActivity(kind,target,tid=G.user,ai=false){const mine=tid===G.user&&!ai;const A=PERSONAL_ACT[kind];if(!A||mine&&G.unemp)return '지금 할 수 없는 활동입니다.';const S=mine?personalState():aiPersonalState(tid),last=S.last[kind];if(last!=null&&G.day-last<A.days)return `${A.l}: ${A.days-(G.day-last)}일 뒤 다시 할 수 있습니다.`;if(S.cash<A.cost)return `개인 잔액이 부족합니다(${money(A.cost)} 필요). 구단 돈은 사용하지 않습니다.`;
  if(S.trip&&G.day<S.trip.to)return `${S.trip.l} 출장 중입니다(${dmd(S.trip.to)} 귀국).`;
- if(A.cost>0&&plWeek(S).n>=PL_WEEK)return '이번 주 개인 일정이 꽉 찼습니다. 구단 일이 먼저입니다. 다음 주에 다시 잡으세요.';
+ if(A.cost>0&&plWeekFull(S))return '이번 주 개인 일정이 꽉 찼습니다. 구단 일이 먼저입니다. 다음 주에 다시 잡으세요.';
  if(kind==='study'&&(S.study||0)>=5)return '실무 교육을 모두 마쳤습니다.';let text='',contact=null,p=null;const m=plDim(S.uses&&S.uses[kind]);
  if(kind==='press')text=pressDinner(S,m,tid,mine);
  if(kind==='ob'){text=obSupport(S,m,tid,mine);if(!text)return '우리 구단 출신 OB가 아직 없습니다.';}
@@ -198,7 +201,7 @@ function personalGiveWhy(k){ const X=PL_GIVE[k]; if(!X)return '없는 항목입�
   if(X.tenure){ const yrs=personalTenure(); if((S.statues||[]).some(x=>x.tid===G.user))return '이 구단에는 이미 동상이 있습니다.'; if(yrs<X.tenure)return `이 구단에서 ${X.tenure}시즌을 채워야 합니다(지금 ${yrs}시즌).`; }
   if(X.tiers&&(g.n||0)>=X.tiers.length)return '가장 높은 기부 단계입니다.';
   const c=personalGiveCost(k); if(S.cash<c)return `개인 잔액이 부족합니다(${money(c)} 필요). 구단 돈은 사용하지 않습니다.`;
-  if(k==='cup'&&plWeek(S).n>=PL_WEEK)return '이번 주 개인 일정이 꽉 찼습니다. 다음 주에 다시 잡으세요.';
+  if(k==='cup'&&plWeekFull(S))return '이번 주 개인 일정이 꽉 찼습니다. 다음 주에 다시 잡으세요.';
   return ''; }
 function personalGiveCost(k){ const X=PL_GIVE[k], g=(G.personal&&G.personal.give||{})[k]||{}; return X.tiers?X.tiers[Math.min(X.tiers.length-1,g.n||0)]:X.cost; }
 /* 반복 감쇠: 이 항목을 해 온 횟수 n마다 효과가 줄어든다(첫 번째 1, 두 번째 .67, 세 번째 .5 …) */

@@ -30217,6 +30217,24 @@ T('[QC 12-15 대학 후임] 물러난 감독은 자신의 빈자리에 바로 �
   ok(later.cp===b&&later.alma&&!cpList().length,'이후 공석에서 모교로 돌아올 수 있음');
   ok(__rngState()===state&&__rngCalls()===calls,'감독 교체는 주 난수를 쓰지 않음');
 });
+
+T('[QC 12-15 단장 일정] 유소년 대회 조회는 주간 기록 보존, 실제 개최만 이번 주 1회 사용',()=>{
+  fresh(); const S=personalState(), w=Math.floor(G.day/7), c=personalGiveCost('cup');
+  S.cash=200000; S.trip=null; S.give={}; delete S.wk;
+  const calls=__rngCalls(), seed=__rngState(), cash=S.cash;
+  ok(personalGiveWhy('cup')===''&&!('wk' in S),'조회만으로 주간 기록이 생김');
+  const prior=S.wk={w:w-1,n:PL_WEEK};
+  ok(personalGiveWhy('cup')===''&&S.wk===prior&&prior.w===w-1&&prior.n===PL_WEEK,'지난주 일정이 바뀜');
+  ok(/선수를 골라/.test(personalActivity('meal',-1))&&S.wk===prior&&S.cash===cash,'잘못된 식사 상대가 지난주 일정 초기화');
+  S.wk={w,n:PL_WEEK};
+  ok(/이번 주/.test(personalActivity('meal',-1))&&S.wk.n===PL_WEEK&&S.cash===cash,'다른 일정에서 주간 한도 무시');
+  ok(/이번 주/.test(personalGiveWhy('cup'))&&/이번 주/.test(personalGive('cup'))&&S.wk.n===PL_WEEK&&S.cash===cash&&!S.give.cup,'주간 한도 무시');
+  S.wk=prior;
+  const msg=personalGive('cup');
+  ok(S.wk.w===w&&S.wk.n===1&&S.cash===cash-c&&S.give.cup.y===G.year,'실제 개최 누락 '+msg);
+  ok(/올해/.test(personalGive('cup'))&&S.wk.n===1&&S.cash===cash-c,'한 해 두 번 개최');
+  ok(__rngCalls()===calls&&__rngState()===seed,'대회 조회·개최가 주 난수 변경');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;

@@ -15,6 +15,8 @@ async function inspect(page,url,width){
     G.tut={done:true,step:99};G.medSet=true;G.aiTruth=1;UI.title=false;
     G.gmP={name:'김검수',age:38,bg:'corp',voice:null,female:false,face:'p8:1',y0:G.year,d0:G.day,bgDone:true};
     uiSaveSync();A.go('me'); // Warm the existing career and personal panels.
+    const S=personalState();
+    S.cash=200000;delete S.wk; // Showing the cup option must not create a weekly schedule.
     nameTaken('');nameUsedAll();
     UI.gp=null;UI.gp7=null;UI.gsucc=false;
     const raw=Math.random,rng=FrontOfficeCore.createSeededRandom(121502);
@@ -60,6 +62,7 @@ async function inspect(page,url,width){
   const cancel=await page.evaluate(()=>readPreview());
   const legacy=await page.evaluate(()=>{
     A.go('home');delete G.gmP;UI.gp=null;UI.gp7=null;
+    G.personal.wk={w:Math.floor(G.day/7)-1,n:PL_WEEK};
     snapshotPreview();
     A.tab('me');render();
     const suggested=UI.gp.name,check=readPreview();
