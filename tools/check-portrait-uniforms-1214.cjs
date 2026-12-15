@@ -805,7 +805,14 @@ async function checkGoldCloth(){
     }
     const kit=kitDomestic(7),preview=kitClothView(kit);
     ok(kit.cap==='#ffff00'&&team(7).logo.c1===kit.cap&&preview.mark===kit.mark,'recoloured swatch or badge');
-    ok(kitRow(kit).includes('fill="'+preview.cap+'"'),'different cap in kit preview');
+    const panel=document.createElement('template');panel.innerHTML=kitRow(kit);
+    const cap=panel.content.querySelector('.kit-cap'),surface=new Image();
+    surface.src=cap.style.backgroundImage.slice(5,-2);
+    ok(decodeURIComponent(surface.src).includes('fill="'+preview.cap+'"'),'different cap in kit preview');
+    await surface.decode();
+    const panelPixels=await pixels(surface.src),sampleAt=4*(128*56+69);
+    const [red,green,blue]=panelPixels.slice(sampleAt,sampleAt+3);
+    ok(red>180&&red-green>28&&green-blue>70,'cap preview lost the warm gold fabric');
     const sample=kitClothView({...kit,cap:'#efb734',home:'#EFB734',away:'#222244'});
     ok(sample.cap==='#f5ab20'&&sample.home===sample.cap&&sample.away==='#222244','matching shirt fabric');
     for(const cap of ['#ffff00','#efb734','#d0a060','#fff065']){
