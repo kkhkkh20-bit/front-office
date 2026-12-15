@@ -91,8 +91,10 @@ async function panels(p,width,height){
     const rows=el.locator('tbody tr');
     assert.equal(await rows.count(),Number(await el.locator('h3 em').innerText()));
     const last=rows.last();
-    await last.scrollIntoViewIfNeeded();
+    // A late redraw can replace the table between async scroll and hit test.
+    // Scroll and inspect the same attached row in one browser task.
     assert(await last.evaluate(tr=>{
+      tr.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'});
       const r=tr.getBoundingClientRect(),a=tr.closest('.rt-sc'),board=tr.closest('.rel-text');
       const x=r.x+r.width/2,y=r.y+r.height/2;
       return tr.contains(document.elementFromPoint(x,y))&&a.scrollWidth<=a.clientWidth+1&&board.scrollWidth<=board.clientWidth+1;

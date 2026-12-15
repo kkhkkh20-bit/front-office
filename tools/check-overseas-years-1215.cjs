@@ -88,4 +88,3 @@ async function clubRoute(p,lg,y){
     assert.deepEqual(errors,[]);
   }finally{await b?.close();await server.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
-
