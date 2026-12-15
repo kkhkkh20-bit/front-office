@@ -29598,6 +29598,75 @@ T('[구단 운영 12-15 인선] 고급 스카우트를 확보해 실제 명단�
   ok(staff.sc.includes(e)&&!staff.sc.includes(s)&&G.scoutMarket.includes(s)&&!G.scoutMarket.includes(e),'시장 이동');
   ok(!stAiTopOk(e)&&stAiPay(staff)<=stAiPlan(t).payMax,'월간 상한');
 });
+function clubYouth1215(){
+  fresh();
+  const {A:t,tid,add,bats,arms}=club1214(); G.day=G.cal.open+23;G.entryY=G.year;G.flOn=true;G.cfg.hard=true;
+  const m=G.mgr[tid];Object.assign(m,{id:'teach',youth:75,eye:80,ego:28,rel:77,interim:false});
+  t.plan.k='next';delete t.mpick;delete t.core;delete t.aiPact;
+  for(const p of [...bats,...arms]){p.e1=true;p.age=29;p.mor=70;p.pot=ovr(p);}
+  const young=(slot,now,pot)=>Object.assign(add(slot,now),{age:21,pot,mor:66,e1:false,joinY:G.year-1});
+  const near=young('RF',52,75), far=young('3B',36,79), other=young('2B',39,68), starter=young('SP',48,70), injured=young('C',44,80);
+  injured.injOut=125;
+  for(const pos of ORDER)Object.assign(add(pos,44),{e1:false,age:29,mor:66});
+  worldReset();return {t,tid,m,add,young,bats,arms,near,far,starter,other,injured};
+}
+T('[구단 운영 12-15 유망주] 우승 도전 중에도 크게 성장할 선수는 감독과 함께 밀고 장기 이탈자는 제외하며 함부로 자르지 않는다',()=>{
+  const {t,tid,near,far,other,starter,injured}=clubYouth1215();
+  t.plan.k='win';const n=__rngCalls();
+  aiMpickPlan();aiCpPlan();
+  ok(t.mpick.back&&t.mpick.ids.includes(far.id)&&t.mpick.ids.includes(near.id)&&aiMpickMult(far)===1.3,'우승 경쟁 중 육성 외면');
+  const core=cpIds(tid), guard=aiRosterGuard(tid);
+  ok(core.includes(other.id)&&core.includes(starter.id)&&!core.includes(injured.id),'핵심 유망주 지정');
+  ok([...core,...t.mpick.ids].every(id=>guard.has(id)),'기용 대상으로 지정한 유망주 정리');
+  const before=far.mor; aiMpickPlan();aiCpPlan();
+  ok(before===far.mor&&n===__rngCalls(),'중복 또는 주 난수');
+});
+T('[구단 운영 12-15 유망주] 1군에 근접한 타자와 선발에게 기회를 제안하고 실제 등록과 선발 라인업으로 연결한다',()=>{
+  const {t,tid,m,near,far,starter}=clubYouth1215();aiMpickPlan();aiCpPlan();
+  // Use a receptive manager while still exercising the same acceptance roll.
+  for(let i=0;i<100;i++){
+    m.id='ready'+i;
+    if([near,starter].every(p=>u01('aiPact:'+tid+':'+m.id+':'+G.day,p.id)<.65))break;
+  }
+  t.mpick.mid=m.id;
+  const n=__rngCalls(), v=entryVal(tid,near);
+  aiPactWeek(); const P=t.aiPact;
+  ok(P.t.length===2&&aiPactB(tid,near)===4&&aiPactB(tid,starter)===4&&!aiPactB(tid,far),'실력 차나 기회 합의');
+  ok(Math.abs(entryVal(tid,near)-v-4)<1e-6&&!aiPactB(G.user,near),'등록 평가 또는 타 팀 적용');
+  aiPactReview(t);ok(P===t.aiPact&&n===__rngCalls(),'기한 전 재협상 또는 주 난수');
+  entryManage(tid,true,true);const d=depth(tid);
+  ok(near.e1&&starter.e1&&d.start.includes(near)&&d.sp.includes(starter),'1군 선발 기회 누락');
+  m.id='successor';ok(!aiPactB(tid,near),'후임 감독에 승계');
+});
+T('[구단 운영 12-15 유망주] 1군 격차가 큰 선수는 기존 핵심 요청과 함께 2군 주전으로 뛰고 같은 주 재요청은 없다',()=>{
+  const {t,tid,far,other,injured,near}=clubYouth1215();aiMpickPlan();aiCpPlan();aiPactReview(t);
+  const log={n:{},d:{}}, n=__rngCalls();
+  const before=far.mor;
+  aiTalkClub(tid,log);
+  ok(talkUsed(far,'futreq')&&far.futReq?.until===G.day+FUTREQ_DAYS&&futReqOn(far)&&futReqOn(other),'2군 주전 누락');
+  ok(!injured.futReq&&log.n[tid].futreq<=FUTREQ_MAX-cpIds(tid).length,'부상 또는 정원');
+  aiTalkClub(tid,log);
+  ok(far.mor===before+3&&n===__rngCalls(),'기분 중복 또는 주 난수');
+  const roster=depth(tid).futB.filter(q=>healthy(q)&&!futUpToday(q));
+  const order=Object.values(futLineupE(tid,roster));
+  ok(order.includes(far)&&order.includes(other),'실제 2군 주전 기용 실패');
+  far.e1=true;far.upDay=G.day;ok(!futReqOn(far),'콜업 뒤 중복 기용');
+});
+T('[구단 운영 12-15 유망주] 감독 거절, 재등록 대기, 2군 주전 요청 상한, 팀 이동과 쉬움을 지킨다',()=>{
+  const {t,tid,near,m,other,far,starter,young}=clubYouth1215(); const log={n:{},d:{}};
+  near.downDay=G.day-2;
+  Object.assign(m,{rel:10,ego:92,youth:15});
+  for(let i=0;i<100;i++){m.id='reject'+i;if(u01('aiPact:'+tid+':'+m.id+':'+G.day,starter.id)>.65)break;}
+  aiPactReview(t);
+  ok(!t.aiPact.t.some(x=>x.id===near.id)&&t.aiPact.t.some(x=>x.id===starter.id&&x.lv==='no')&&!aiPactB(tid,starter),'재등록 또는 거절');
+  const extra=young('LF',37,61);worldReset();
+  t.core={y:G.year,ids:[far.id,other.id]};
+  const n=aiFarmTalks(tid,6,log);ok(n===2&&futReqList(tid).length===FUTREQ_MAX,'기존 핵심 포함 정원');
+  ok(!aiFarmTalks(tid,6,log),'정원 추가 요청');
+  const id=starter.team;starter.team=G.user;ok(!aiPactB(id,starter),'이적 뒤 합의');
+  starter.team=id;G.cfg.hard=false;G.cfg.soft=true;delete t.aiPact;delete extra.futReq;
+  aiPactReview(t);ok(!t.aiPact&&!aiFarmTalks(tid,6,log),'쉬움 변경');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;

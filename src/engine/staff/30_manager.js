@@ -17,18 +17,26 @@ function teamLean(tid){ const m=mgrOf(tid);
 function polBonus(tid,p,lean){ return polBonus0(tid,p,lean)+mgrFitB(tid,p)+promB(tid,p)+(typeof cpIds==='function'&&cpIds(tid).includes(p.id)?1.2:0)+ /* 핵심 유망주(카페 11-28): 감독 맞춤 선수(mgrFitB)만큼 기용 쪽으로 */ (typeof mcfB==='function'?mcfB(tid,p):0); } /* mcfB: 단장과 합의한 기용·감독의 검증된 선수 선호(93_mgr_conflict) */
 /* 출전 기회 약속(선수 면담·감독 상의): 약속 기간에는 1군 등록·라인업·불펜 기용에 가산. 기강을 중시하는 감독은 덜 따른다(사용자 제보 11-07: 약속해도 한 번도 안 뜀) */
 function promB(tid,p){ const u=typeof sqUpB==='function'?sqUpB(tid,p)+sqMgB(tid,p):0; if(!p.promise||!(p.promise.until>=G.day)||(p.promise.tid??G.user)!==tid)return u; /* 약속한 구단의 감독만(모든 구단 같은 몫) */ const m=G.mgr[tid]; return u+(m&&!m.interim&&m.disc>=62?4:7)+(p.promise.sq?4:0); } /* sqUpB / promise.sq: squad-status meeting promises; sqMgB: usage change the manager agreed to in a talk or a GM target suggestion (30b_squad_status), same for every club */ /* 감독이 원하는 역할에 맞는 선수를 기용에서 조금 더 쳐준다(85_mgr_fit) */
-function polBonus0(tid,p,lean){ if(lean==null)lean=teamLean(tid); const pa=tid===G.user?pactB(p):0; if(Math.abs(lean)<.05)return pa;
+function polBonus0(tid,p,lean){ if(lean==null)lean=teamLean(tid); const pa=tid===G.user&&!G.unemp?pactB(p):aiPactB(tid,p); if(Math.abs(lean)<.05)return pa;
   if(lean>0){ const gap=Math.max(0,p.pot-ovr(p)); return pa+lean*(p.age<=24?3+gap*.18:p.age<=26?1.5:p.age>=31?-1:0); }
   return pa-lean*(p.age>=28?1.5:p.age<=23?-1.5:0); }
 /* 감독과의 유망주 기회 합의: 단장이 대상을 정하고 감독이 받아들인 만큼 기용에 반영된다. 매달 감독이 근거와 함께 보고한다 */
 function pactB(p){ const P=G.pact; if(!P||P.y!==G.year||!P.on||p.team!==G.user||(P.tid!=null&&P.tid!==G.user))return 0; const m=G.mgr[G.user]; if(!m||P.mid!==m.id)return 0; /* 합의는 그 감독과 한 것: 감독이 바뀌면 끝난다 */ const x=P.t.find(t=>t.id===p.id); return x?x.b:0; }
+// Both GMs can ask for up to two opportunities. The manager can decline.
+function pactChance(m,gap,pledge){
+  return clamp(.7+((m.rel??60)-60)/100+((m.youth??50)-50)/90-((m.ego??50)-50)/120-Math.max(0,gap)*.035+(pledge?.25:0),.08,.97);
+}
+function pactResult(ch,r){
+  const lv=r<ch?'full':r<ch+.25?'part':'no';
+  return {lv,b:lv==='full'?4:lv==='part'?1.6:0};
+}
 function pactPeriodOpen(){ return !G.unemp&&period()!=='off'; }
 /* 현재 1군 기회를 줄 수 있는 25세 이하 비주전만 합의한다. 후보 목록과 실행이 같은 기준이다. */
 function pactCandidate(p,regular){ if(!p||p.team!==G.user||p.foreign||p.age>25||!mgrReinforceReady(p))return false; if(p.isP&&rpPlanOf(G.user,p)==='sp2')return false; if(entryOn()&&!p.e1&&!canUp(p))return false; if(!regular){ const d=depth(G.user); regular=new Set([...d.start,...d.sp,...d.pen.slice(0,4)].map(x=>x.id)); } return !regular.has(p.id); }
 function pactPropose(ids){ if(!pactPeriodOpen())return '시즌이 끝났거나 구단을 맡고 있지 않아 지금은 출전 기회를 합의할 수 없습니다.'; const m=G.mgr[G.user]; if(!m||m.interim)return '감독이 없습니다.'; if(G.pact&&G.pact.y===G.year&&G.pact.mid===m.id&&G.day-G.pact.day<30)return `${m.name} 감독: "얼마 전에 이야기했습니다. 한 달쯤 지켜본 뒤 다시 이야기합시다." (${dmd(G.pact.day+30)}부터 다시 제안 가능)`; mgrAttr(m); const dd=depth(G.user), regular=new Set([...dd.start,...dd.sp,...dd.pen.slice(0,4)].map(p=>p.id)); ids=[...new Set(ids)].filter(id=>pactCandidate(G.players[id],regular)).slice(0,2); if(!ids.length)return '대상 선수를 고르세요.';
   const d=depth(G.user); const t=ids.map(id=>{ const p=G.players[id]; const k=pSlot(p); const st=k==='SP'?d.sp[4]:k==='RP'?d.pen[3]:d.ln[k]; const gap=st&&st.id!==p.id?ovr(st)-ovr(p):0;
-    const ch=clamp(.7+(m.rel-60)/100+(m.youth-50)/90-(m.ego-50)/120-Math.max(0,gap)*.035+(mplOn('youth')?.25:0),.08,.97); /* 영입 때 '유망주 기회 보장'을 약속받았으면 특정 선수 합의도 잘 받아들인다 */ const r=R();
-    const lv=r<ch?'full':r<ch+.25?'part':'no'; const b=lv==='full'?4:lv==='part'?1.6:0;
+    const ch=pactChance(m,gap,mplOn('youth')); /* 영입 때 '유망주 기회 보장'을 약속받았으면 특정 선수 합의도 잘 받아들인다 */ const r=R();
+    const {lv,b}=pactResult(ch,r);
     const why=lv==='full'?`"${p.name}에게 꾸준히 기회를 주겠습니다."`:lv==='part'?`"${st?`${st.name}(${dvo(st)})와 차이가 있어서`:'아직은'} 대타·대수비나 승부가 기운 경기 위주로 쓰겠습니다."`:`"지금 ${p.name}(${dvo(p)})로는 ${st?`${st.name}(${dvo(st)}) 자리를`:'1군 자리를'} 맡기기 어렵습니다. 2군에서 더 보겠습니다."`;
     const h=seasonTotalT(p,G.year,'1군',G.user); return {id,lv,b,why,s0:{pa:h?h.pa:0,outs:h?h.outs:0}}; });
   G.pact={y:G.year,tid:G.user,on:true,day:G.day,mid:m.id,t,log:[]};

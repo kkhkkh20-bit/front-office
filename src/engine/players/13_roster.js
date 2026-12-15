@@ -14,7 +14,11 @@ const AI_YS_MAX=YS_MAX;
 function aiRosterGuard(tid,board){
   if(!aiRecruitOn(tid))return null;
   board=board||aiRecruitBoard(tid);
-  const keep=new Set([...board.core,...trProsCore(team(tid))]);
+  const t=team(tid), keep=new Set([...board.core,...trProsCore(t),...cpIds(tid)]);
+  for(const id of t.mpick?.ids||[]){
+    const p=G.players[id];
+    if(p?.team===tid&&aiMpickMult(p)>1)keep.add(id);
+  }
   for(const p of domestic(tid))if(p.age<=25&&p.relT!=null&&p.mvD>=G.day-90)keep.add(p.id);
   const active=playersOf(tid).filter(p=>!p.ys&&healthy(p));
   for(const k of ['C','SS','CF','SP']){

@@ -117,11 +117,31 @@ function aiGrantCheck(t){ for(const g of t.ownAsk||[]){ if(g.st!=='open')continu
     if(ok){ g.st='done'; trustUp(t,1,'ev'); } /* owner 12-03: was +2 (ours: owner grant +2, CEO +1) */ else if(fail){ g.st='fail'; t.trust=clamp((t.trust??55)-3,0,100); } } }
 
 /* --- 감독이 미는 선수(시즌 개막 한 주 뒤, 해마다): 그 감독 안목으로 1~2명. 받아 주면 그해 성장 ×1.3, 같은 자리 경쟁자 기분 하락(우리와 같은 값) --- */
+// Cross-check the manager's opinion with the team's own scouting. A
+// star-grade prospect is worth supporting even during a pennant race.
+function aiYouthGrade(t,p){ return clamp(Math.round(aiOwnPot(t,p)),20,80); }
+function aiYouthValue(x){ return x.fut-.12*ovr(x.p)-.7*Math.max(0,x.p.age-22); }
+function aiYouthBack(t,C){
+  const pl=planOf(t);
+  if(!C.length)return false;
+  if(pl==='build'||pl==='next')return true;
+  if(aiRecruitOn(t.id))return C.some(({p,fut})=>{
+    const v=(fut+aiYouthGrade(t,p))/2;
+    return v>=60&&v-ovr(p)>=5||v>=55&&p.age<=22&&v-ovr(p)>=10;
+  });
+  return u01('mpkA'+G.year,t.id)<.35;
+}
 function aiMpickPlan(){ for(const t of G.teams){ if(t.id===ME())continue; const m=G.mgr[t.id], mid=m&&!m.interim?m.id:null, P=t.mpick; if(P&&P.y===G.year&&P.mid===mid)continue;
     if(mid==null){ t.mpick={y:G.year,mid:null,ids:[],back:false}; continue; }
     mgrAttr(m); const last=P&&P.y===G.year-1&&P.mid===mid?new Set(P.ids||[]):new Set(), sd=Math.max(1.5,9.5-m.eye/10);
-    const C=domestic(t.id).filter(p=>p.age<=26&&!p.ys&&!(p.joinY>G.year)&&!last.has(p.id)).map(p=>({p,fut:clamp(Math.round(p.pot+hn('meye'+m.id+':'+G.year,p.id)*sd),20,80)})).filter(x=>x.fut-ovr(x.p)>=5).sort((a,b)=>(b.fut-ovr(b.p)*.3)-(a.fut-ovr(a.p)*.3)).slice(0,2);
-    const pl=planOf(t), back=C.length>0&&(pl==='build'||pl==='next'||u01('mpkA'+G.year,t.id)<.35);
+    const active=aiRecruitOn(t.id);
+    const C=domestic(t.id).filter(p=>p.age<=26&&!p.ys&&!(p.joinY>G.year)&&!last.has(p.id)&&
+      (!active||cpOk(p,t.id)&&!(p.injOut>90)&&!p.hold)).map(p=>{
+        const view=clamp(Math.round(p.pot+hn('meye'+m.id+':'+G.year,p.id)*sd),20,80);
+        return {p,fut:active?view*.65+aiYouthGrade(t,p)*.35:view};
+      }).filter(x=>x.fut-ovr(x.p)>=5).sort((a,b)=>active?aiYouthValue(b)-aiYouthValue(a)||a.p.id-b.p.id:
+        (b.fut-ovr(b.p)*.3)-(a.fut-ovr(a.p)*.3)).slice(0,2);
+    const back=aiYouthBack(t,C);
     t.mpick={y:G.year,mid,ids:C.map(x=>x.p.id),back};
     if(back)for(const x of C){ const p=x.p; p.mor=clamp((p.mor??60)+5,0,100); for(const q of playersOf(t.id))if(q!==p&&!C.some(z=>z.p===q)&&q.isP===p.isP&&pSlot(q)===pSlot(p)&&!q.ys)q.mor=clamp((q.mor??60)-3,0,100); } } }
 function aiMpickMult(p){ const t=G.teams[p.team], P=t&&t.mpick, m=G.mgr[p.team]; return P&&P.back&&P.y===G.year&&(P.ids||[]).includes(p.id)&&m&&!m.interim&&P.mid===m.id?1.3:1; }
