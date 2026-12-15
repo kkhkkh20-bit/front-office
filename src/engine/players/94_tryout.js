@@ -82,7 +82,13 @@ function tryWhy(p,tid,ys,noCap){ const T=tryCur(); if(!T||!p||!T.ids.includes(p.
   if(p.wv)return '웨이버 공시 중입니다.';
   if(ys){ if(!noCap&&ysN(tid)>=YS_MAX)return `육성선수가 ${YS_MAX}명으로 꽉 찼습니다.`; if(k==='vet'&&freeAsk(p)>100)return '요구 연봉이 1억 원을 넘어 육성선수로는 계약할 수 없습니다.'; }
   else if(!noCap&&tryRegN(tid)>=ROSTER_MAX)return domesticRosterWhy(tid,tryNextY());
-  if(tid===G.user&&G.unemp)return '구단을 맡고 있지 않습니다.'; if(p.faLeft){ const fw=freeFaWhy(p,tid,trySal(p,ys)); if(fw)return fw; } /* review 12-05 #79: an unsigned FA signed at the tryout owes the same compensation and limits as signFree */ return domesticCapWhy(domesticCapCheck(p,tid,trySal(p,ys),'try'+p.id,tryCapSeason())); }
+  if(tid===G.user&&G.unemp)return '구단을 맡고 있지 않습니다.';
+  const sal=trySal(p,ys),season=tryCapSeason();
+  // Pre-settlement draft signings join next season. An unsigned FA also
+  // owes compensation and consumes the normal external FA slot.
+  const fw=p.faLeft?freeFaWhy(p,tid,sal):season===sponSeason()&&b3Of(tid)?freeTransferWhy(p,tid,sal):'';
+  if(fw)return fw;
+  return domesticCapWhy(domesticCapCheck(p,tid,sal,'try'+p.id,season)); }
 function trySal(p,ys){ return tryKindOf(p)==='vet'?(ys?Math.max(MIN_SAL,Math.min(100,freeAsk(p))):freeAsk(p)):MIN_SAL; }
 function trySign(id,tid,ys){ tid=tid??G.user; const p=G.players[id]; const why=tryWhy(p,tid,!!ys); if(why)return why; const T=tryCur(), k=tryKindOf(p), sal=trySal(p,!!ys);
   const cc=domesticCapCheck(p,tid,sal,'try'+p.id,tryCapSeason()); postCapMark(tid,p.id,tryCapSeason()); freeFaSettle(p,tid); /* review 12-05 #79: compensation to the old club, FA contract record (signFree path) */
