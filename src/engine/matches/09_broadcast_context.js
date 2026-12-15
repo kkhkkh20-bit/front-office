@@ -98,6 +98,12 @@ function broadcastSetField(row,fs,b,p,home,context,overrides=null){
   const coords=pos=>bpStart(overrides?{...fs,align:A}:fs,pos,dim,side).map(n=>Math.round(n*100));
   if(!flags.length&&!custom&&!A?.cin&&!A?.hrun&&(!F.pick||F.pick==='base'||F.active)){
     if(context&&!context.neutral)context.neutral=['',...positions.flatMap(coords)];
+    else if(context&&peOn()){
+      // A resumed game may have a shared alignment from an older build.
+      // Preserve it for earlier rows. Only the new rows use today's depth.
+      const [x,y]=coords('LF');
+      if(context.neutral[9]!==x||context.neutral[10]!==y)row[23]=['',...positions.flatMap(coords)];
+    }
     return null;
   }
   const key=flags.map(k=>k+'='+axes[k]).join(',');

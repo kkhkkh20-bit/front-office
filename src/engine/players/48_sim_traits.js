@@ -90,17 +90,27 @@ function pitchOwnK(p){ if(Array.isArray(p.ars))return p.ars.map(x=>x.k);
 const pitchHsGain=(p,k)=>k==='체인지업'?(p.hsChange||0):0;
 function pitchUseN(p){ return isSPr(p)?99:1+(u01('np',p.id)>.4?1:0); }
 function arsenalAll(p,stfV){ const velo=veloSim(p); const own=pitchOwnK(p); const add=Array.isArray(p.ars)?[]:(p.addP||[]).filter(x=>!own.includes(x.k)).map(x=>[x.k,stfV+x.q+pitchDnOf(p,x.k)]); return [['직구',stfV+(velo-145)*.8+trt(p,'fb',3)],...own.map(k=>[k,pitchQ(p,k,stfV)]),...add]; } /* 보유 구종 전체 */
-function pitchActiveK(p){ return pitchOwnK(p).filter(k=>pitchDnOf(p,k)>AGCL_LOST).slice(0,pitchUseN(p)); }
+// Use the same active repertoire for pitch selection, matchup bonuses,
+// ground-ball tendencies and knuckleball effects. A disabled pitch must
+// not occupy one of a reliever's limited slots.
+function pitchActiveK(p,shares){
+  const weights=shares||(Array.isArray(p.ars)?pitchShares(p):null);
+  return pitchOwnK(p).filter(k=>pitchDnOf(p,k)>AGCL_LOST&&pitchUseOf(p,k,weights)!==0).slice(0,pitchUseN(p));
+}
 function arsenal(p,stfV){ const velo=veloSim(p);
-  const pool=pitchActiveK(p);
+  const shares=Array.isArray(p.ars)?pitchShares(p):null;
+  const pool=pitchActiveK(p,shares);
   const add=Array.isArray(p.ars)?[]:(p.addP||[]).filter(x=>!pool.includes(x.k)&&!(pitchDnOf(p,x.k)<=AGCL_LOST)).map(x=>[x.k,stfV+x.q+pitchDnOf(p,x.k)]); /* 캠프에서 새로 익힌 구종 */
-  return [['직구',stfV+(velo-145)*.8+trt(p,'fb',3)],...pool.map(k=>[k,pitchQ(p,k,stfV)]),...add]; }
+  const list=[...pool.map(k=>[k,pitchQ(p,k,stfV)]),...add];
+  /* Keep one usable pitch if all edited nonzero pitches were lost to aging. */
+  if(pitchUseOf(p,'직구',shares)!==0||!list.length)list.unshift(['직구',stfV+(velo-145)*.8+trt(p,'fb',3)]);
+  return list; }
 const _ak=new Map();
-function arsenalK(p){ const key=p.r.stf+':'+isSPr(p)+':'+(p.velo||0)+':'+(p.hsChange||0)+':'+JSON.stringify(p.addP||[])+(p.pitchDn?JSON.stringify(p.pitchDn):'')+(p.ars?JSON.stringify(p.ars):''); const c=_ak.get(p.id); if(c&&c.k===key)return c.v;
+function arsenalK(p){ const key=p.r.stf+':'+isSPr(p)+':'+(p.velo||0)+':'+(p.hsChange||0)+':'+JSON.stringify(p.addP||[])+(p.pitchDn?JSON.stringify(p.pitchDn):'')+(p.ars?JSON.stringify(p.ars)+':'+p.fbU:''); const c=_ak.get(p.id); if(c&&c.k===key)return c.v;
   const best=Math.max(...arsenal(p,p.r.stf).map(x=>x[1])); const v=clamp((best-p.r.stf-4)*.0016,-.012,.025); _ak.set(p.id,{k:key,v}); return v; }
 /* 구종 수: 타순이 돌수록 타자가 공에 익숙해진다. 구종이 많을수록 덜하다(기본 2구종 1.6 → 6구종 0.4, 두 바퀴째 0.6배 · 세 바퀴째 1.4배 · 네 바퀴째 2.4배) */
 const _pn=new Map();
-function pitchN(p){ const k=(p.addP||[]).length+':'+isSPr(p)+(p.pitchDn?JSON.stringify(p.pitchDn):'')+(p.ars?JSON.stringify(p.ars):''); /* 구종 수는 isSPr(선발형) 기준이라 캐시 키도 같게(검수 11-07) */ const c=_pn.get(p.id); if(c&&c.k===k)return c.v; const v=arsenal(p,p.r.stf).length; _pn.set(p.id,{k,v}); return v; }
+function pitchN(p){ const k=(p.addP||[]).length+':'+isSPr(p)+(p.pitchDn?JSON.stringify(p.pitchDn):'')+(p.ars?JSON.stringify(p.ars)+':'+p.fbU:''); /* 구종 수는 isSPr(선발형) 기준이라 캐시 키도 같게(검수 11-07) */ const c=_pn.get(p.id); if(c&&c.k===k)return c.v; const v=arsenal(p,p.r.stf).length; _pn.set(p.id,{k,v}); return v; }
 function ttoPenalty(n,bf){ if(!(bf>=9))return 0; return (bf>=27?2.4:bf>=18?1.4:.6)*(WORLD_BUILD>0?1:3)*clamp(1.6-.3*(n-2),.4,1.6); }
 function ttoPen(p,bf){ return bf>=9?ttoPenalty(pitchN(p),bf)*playStyleTto(p):0; } /* engine audit 11-30: 측정 출루율 .325/.329/.335(타순 바퀴)로 약했고 1.7배에서도 .326/.328/.333 → 3배 */ /* 11-15 투수 감사: 두 바퀴째에 불이익이 없어 타순 첫·두 바퀴 성적이 같았다(실제는 바퀴마다 wOBA 약 +.010). 두 바퀴째 0.6배, 세 바퀴째 1.4배, 네 바퀴째 2.4배 */
 /* 좌우 상대: 타자 쪽 절반, 투수 쪽 절반을 반영해 같은 손 대결이 불리해진다 */

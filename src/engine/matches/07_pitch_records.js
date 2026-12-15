@@ -1,5 +1,5 @@
-/* 공별 기록은 타석이 끝나기 전에 저장한다. 당시 구종·구속·위치·카운트를 보존한다.
-   결과 확률은 기존 outcome이 담당하고, 공별 사건은 그 결과에 조건부로 구성한다. */
+/* Reconstruct only special plays and legacy broadcasts from the outcome.
+   Ordinary PAs store pePA's real sequence (simulated:1) in simGame0. */
 function gamePitchRecord(day,hid,aid,half,k,bid,pid,outcome,target,profile){
   const seed=(Math.imul(day,613)^Math.imul(hid+1,193)^Math.imul(aid+1,997)^Math.imul(half+1,3191)^Math.imul(k+1,97)^bid^pid)|0;
   return {v:1,pitches:FrontOfficeCore.buildPitchSequence({outcome,target,profile},FrontOfficeCore.createSeededRandom(seed))};

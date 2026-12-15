@@ -67,6 +67,10 @@
 - [FA 전 보류권 연봉을 반영한 계약 기준액이 예상 FA 시장가로 표시되는 오류](https://github.com/kkhkkh20-bit/front-office/commit/e56edad0efb202ed7133dc64d5516ef76c0d4cc1)
 - [다년계약의 요구액 할인과 기존 연봉 삭감 한도를 혼동시키는 안내](https://github.com/kkhkkh20-bit/front-office/commit/e56edad0efb202ed7133dc64d5516ef76c0d4cc1)
 - [물러난 대학 감독이 같은 팀 후임으로 즉시 재선임되는 오류](https://github.com/kkhkkh20-bit/front-office/commit/b05ecfcd6229f8dcaaa27c967514be24f21585fd)
+- [단장 정보 조회·후임 선택 취소 후 다음 인물 이름이 달라지는 오류](https://github.com/kkhkkh20-bit/front-office/commit/983ce07d14c98ecb6ca1e336bf103cf76b12c5e3)
+- [단장 사진을 바꾸면 이후 경기 난수가 달라지는 오류](https://github.com/kkhkkh20-bit/front-office/commit/983ce07d14c98ecb6ca1e336bf103cf76b12c5e3)
+- [같은 리그를 생성해도 창단 단장 사진이 달라지는 오류](https://github.com/kkhkkh20-bit/front-office/commit/b5d0fd41db3a2cbf9266725131386a02612ebdc3)
+- [단장 화면 조회·이적한 선수와의 식사 신청 시 주간 일정 기록이 바뀌는 오류](https://github.com/kkhkkh20-bit/front-office/commit/a9ee6a996210e78dea65f0c2e8101a996dfdca8f)
 
 ## 경기·일정·기록
 
@@ -185,3 +189,15 @@
 - [타 구단 선수단 열 설정 독립 저장·유니폼별 초상화 검사](https://github.com/kkhkkh20-bit/front-office/commit/f265d3505b9425effa819d8dfdab1c38284fcbe1)
 - [모바일 선수단 화면 회전·고정 열·필터·관리 메뉴 검사](https://github.com/kkhkkh20-bit/front-office/commit/f265d3505b9425effa819d8dfdab1c38284fcbe1)
 - [가로·세로 드래그 취소 후 키보드 스크롤 검사](https://github.com/kkhkkh20-bit/front-office/commit/b581a6aac34b5e221963d1667e87e3cf4b3521dc)
+- [선수 사진 일괄 등록 안내와 ZIP 사용법 18개 항목 대조](https://github.com/kkhkkh20-bit/front-office/commit/4506d3fe392ed1cb5b3d7ea12e82f51b582bfdce)
+- [선수 특성·타석당 투구 수·상충 지시 표시 검사](https://github.com/kkhkkh20-bit/front-office/commit/4506d3fe392ed1cb5b3d7ea12e82f51b582bfdce)
+- [부상 위험 주간 보고서·휴식 지정·이적 후 처리 검사](https://github.com/kkhkkh20-bit/front-office/commit/4506d3fe392ed1cb5b3d7ea12e82f51b582bfdce)
+- [포스트시즌 경기별 득점·결승 진출·우승 기록 검산](https://github.com/kkhkkh20-bit/front-office/commit/83999bd20b0c564ec20b9cbb062611f3c992829f)
+- [후임 선택 취소 후 저장값·이름 목록·다음 난수 보존 검사](https://github.com/kkhkkh20-bit/front-office/commit/983ce07d14c98ecb6ca1e336bf103cf76b12c5e3)
+- [전체 화면 순회 중 관측 구속 정렬·완료 인터뷰·팬 게시판 검사](https://github.com/kkhkkh20-bit/front-office/commit/77bbfa79eaeb42b141591b75f386ab58f361fdd2)
+- [단장 사진 로딩 중 교체된 버튼의 클릭·입력 검사](https://github.com/kkhkkh20-bit/front-office/commit/77bbfa79eaeb42b141591b75f386ab58f361fdd2)
+- [유소년 대회 개최 전후 주간 일정·연간 개최 제한 검사](https://github.com/kkhkkh20-bit/front-office/commit/a2b52ab82a86ca2c7496e4b43741cf550cb0471e)
+- [일반·백그라운드 리그 생성 시 단장 추천 이름·사진 후보 일치 검사](https://github.com/kkhkkh20-bit/front-office/commit/b5d0fd41db3a2cbf9266725131386a02612ebdc3)
+- [자동 저장 대기 시간·탭 숨김 직후 실제 저장값 검사](https://github.com/kkhkkh20-bit/front-office/commit/85bbfbc56621da168e031d21ebe9057a4438e746)
+- [관찰 명단의 분류·포지션·관찰 0회 복합 필터와 선수 상세 검사](https://github.com/kkhkkh20-bit/front-office/commit/03acd0fc5b2b4b8693079a6537f6d356cb06ec9b)
+- [해외 관찰 명단 15명·은퇴 보관·선수별 사진 연결 검사](https://github.com/kkhkkh20-bit/front-office/commit/25bfadbb6d34cbcb94948130bb7b3a76c8db36da)
