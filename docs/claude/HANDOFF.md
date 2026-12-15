@@ -1268,3 +1268,25 @@ See also [staff opinions and manager conversations](#staff-talk-1214).
 - 2026-12-15 KST · `codex-roster-share-1215` · `512457c18` and `79b0b0fd1`, integrated through `3bfaabc15` at `760c3977d`. See [creator notes](roster-studio-1214.md#play-style-review-12-15).
 - Preserve checked traits on a new note. Resolve conflicts and full slots deliberately, keep the inline editor above the mobile footer, ignore unchanged rows. Preserve entered tenths and zeroes after repeated copies and dependent grade changes.
 - Passed index, engine, static and split site builds, 70 roster, 15 editor, 3 detailed ratings, 135 `12-11` and 43 `11-09b` checks. Matched 1,511,372 new-game RNG calls and the 3-seed/5-stage baseline. Browser checks for traits, a shared copy after restart and the studio at 1366/390/320 passed. The final merge also passed the feature, detail and fresh-world checks. Local worker only. No live post or bundled player data.
+
+## 2026-12-15 · codex-qc-1213 · Season 21, tablet and roster imports
+
+- The long-career exception above came from a released batter after a suspension. [Replay details](qc-1213.md#suspended-game-box-and-calendar-recovery--dec-15-utc) cover the original five seasons, day 8239 and the 2–1 result. `eda707591` records the box. `396ab1d50` restores missing past scores on load only with matching evidence from both clubs. Older missing boxes are left absent. Run `tools/check-season-totals-1215.cjs --history` on postseason files.
+- `1798318f9` fixes the sinker and ground-ball rating conflict in `492c5a09b`. `b9741785a` protects blank potential estimates. `a2181c241` exposes every stored overseas standings year. `c9e147263` restores the tablet budget link and debt warnings. See [test changes](qc-1213.md#inbox-pitching-samples-and-roster-estimates--dec-15-utc) and the [Korean list](qc-1213-list.md). The full rule audits use fixed revisions. Check updated cases against the latest build separately.
+
+- Same batch, [first load and first edit](qc-1213.md#first-load-and-first-edit--dec-15-utc). `7cce94a0d` makes r68 roster replenishment and school filling finish on the same load. `712346693` fixes the seven remaining detailed fields discovered in the first-edit probe. The 141,954-write replay passed and all 330 unit cases passed. Restore the original value manually only if a prior, already saved edit had lost its target.
+
+## Roster preview copies 1215
+
+- 2026-12-15 KST. `51be27066` integrated through `e930825c0`. Reuse verified preview content for opening a copy, retain independent editor data, and index player identity for bulk changes. Cancellation still restores the market, registrations and photos.
+- Build and static checks passed. The roster, editor, registration and history checks passed (72, 15, 135 and 43). The two new targeted checks and 43 history checks passed on the final merge. Three seeds matched across five stages through day 40. Desktop and narrow-screen checks used the real workbook worker and local board fixtures. Check a stored same-ID replacement when changing the preview cache.
+
+## 2026-12-15 · codex-qc-1213 · Save replay and delegation settings
+
+- [Five-season replay and 47 two-load probes](qc-1213.md#suspended-game-replay-and-two-restores--dec-15-utc) · `360187f28`. The old raw 2046 save still flags the missing result. Use `check-season-totals-1215.cjs --history --reload` for load recovery. The independent rerun of the original faulty game kept one correct result with no exception and reached January 2047.
+- [Delegation and desktop settings](qc-1213.md#delegation-and-desktop-settings--dec-15-utc) · `da07d56d6`, `011c57d2b`, `4b5131df1`, `844a5c8e7`, `ec825b454`. Build, static, world/RNG, 332 unit tests, the six browser checks and rules `카페 11-21 야구화이팅` and `12-08 구단 비교` passed. Third audit and longer careers continue separately. Device and Safari tests remain open. [Titles](qc-1213-list.md) · [Rule snapshots](qc-1213-rules.md).
+
+## Roster imports, overseas history and team projections 1215
+
+- 2026-12-15 KST. `d1351a09e` integrated through `6caf1421b`. Creators can set a two-way path on one domestic player, supply overseas aliases, affiliations, photos and history, and review rank components. Prior imported domestic top-level seasons now count for the 100 PA or 30 IP projection threshold. Existing games have separate opt-ins for two-way entries and overseas imports. No personal roster data is part of this build.
+- Built and passed static checks plus a full new-game and RNG comparison with the pre-change engine. Final merged rule filters passed for rosters (76), overseas returns (24), replacing imports (10), returning foreign players (3), two-way players (32), predictions (2) and club comparison (1). The editor, owner goals, registration and history filters passed before integration. Ordinary games matched on three seeds at five checkpoints. Chromium verified the editor, sharing, threads, style proposals, cancellation, copies and a new synthetic round trip with affiliations and both roles at 1366, 390 and 320 px. Repeated the round trip after merging. Native mobile browser validation remains open.

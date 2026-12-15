@@ -3,7 +3,7 @@ let exlLoader;
 function exlLoad(){
   if(!exlLoader)exlLoader=new Promise(resolve=>{
     const script=document.createElement('script');
-    script.src='./assets/vendor/frontoffice-xlsx-v3.js?v=1214';
+    script.src='./assets/vendor/frontoffice-xlsx-v3.js?v=1215w';
     const done=()=>{ const c=globalThis.fflate?globalThis.FrontOfficeXlsx||null:null;
       /* 12-13: 특성 becomes 특성1~4 with dropdown lists on write; read joins them back (old one-column files still work) */
       if(c&&!c.foSty){
@@ -112,7 +112,7 @@ async function exlBundleImages(sheets,files,alias={},portraits=null){
   const want=new Map();
   const league=exlText(rsLeagueLogo(sheets)?.[1]);
   if(league&&!EXL_IMAGE_OFF.includes(league))want.set(league,true);
-  for(const [sheet,label,key,logo] of [['선수','사진','photo',false],['구단','로고','logo',true],['스태프','사진','photo',false]]){
+  for(const [sheet,label,key,logo] of [['선수','사진','photo',false],['구단','로고','logo',true],['스태프','사진','photo',false],['해외선수','사진','photo',false]]){
     const rows=sheets?.[sheet];
     if(!Array.isArray(rows)||!rows.length)continue;
     const i=(rows[0]||[]).map(exlText).findIndex(h=>h===label||h.toLowerCase()===key);
@@ -133,7 +133,7 @@ async function exlBundleImages(sheets,files,alias={},portraits=null){
       // Exact photo paths already decoded by patchReadFile for this archive.
       // Keep separate logo processing, matching and the workbook size limit.
       const hit=!logo&&n.startsWith('photos/')&&portraits&&Object.hasOwn(portraits,n)&&portraits[n];
-      const img=hit||await patchNormalizeImage(new Blob([files[n]],{type}),logo,true,logo);
+      const img=hit||await patchNormalizeImage(patchArchiveImage(files[n],type),logo,true,logo);
       const src=logo?img.large:img, small=logo&&img.small!==src?img.small:null;
       if((size+=charge(src)+charge(small))>PATCH_IMAGES_MAX){errors.push('그림 용량 합계가 '+PATCH_IMAGES_MAX/1e6+'MB를 넘어 나머지 그림은 건너뜁니다.');break;}
       map[k]=src; if(small)map[k+':small']=small; done.set(n+'|'+logo,{src,small});
@@ -159,7 +159,7 @@ async function exlReadBundle(file,opts={}){
     for(const n of pics.slice(0,3000)){
       const ext=EXL_IMG_RE.exec(n)[1].toLowerCase(), type=ext==='svg'?'image/svg+xml':ext==='jpg'||ext==='jpeg'?'image/jpeg':'image/'+ext;
       try{ const logo=exlFileParts(n).dirs.some(d=>EXL_LOGO_DIR.test(d));
-        const img=await patchNormalizeImage(new Blob([files[n]],{type}),logo,true,logo);
+        const img=await patchNormalizeImage(patchArchiveImage(files[n],type),logo,true,logo);
         const src=logo?img.large:img, small=logo&&img.small!==src?img.small:null;
         if((size+=src.length+(small?.length||0))>PATCH_IMAGES_MAX){ errors.push('그림 용량 합계가 '+PATCH_IMAGES_MAX/1e6+'MB를 넘어 나머지 그림은 건너뜁니다.'); break; }
         photos.push({path:n,src,small}); }
@@ -174,7 +174,7 @@ async function exlReadBundle(file,opts={}){
   /* staff pictures with no 스태프 sheet: roster mode matches them to the world's staff after the file is applied */
   const staffPhotos=[];
   for(const n of auto.rep.staff.slice(0,500)){ const ext=EXL_IMG_RE.exec(n)[1].toLowerCase(), type=ext==='svg'?'image/svg+xml':ext==='jpg'||ext==='jpeg'?'image/jpeg':'image/'+ext;
-    try{ staffPhotos.push({path:n,src:await patchNormalizeImage(new Blob([files[n]],{type}),false,true)}); }catch(e){ img.errors.push(n+' · '+(e.message||'그림을 읽지 못했습니다.')); } }
+    try{ staffPhotos.push({path:n,src:await patchNormalizeImage(patchArchiveImage(files[n],type),false,true)}); }catch(e){ img.errors.push(n+' · '+(e.message||'그림을 읽지 못했습니다.')); } }
   return {sheets,images:img.map,imageErrors:img.errors,photoReport:auto.rep,staffPhotos};
 }
 const exlDataBytes=src=>Uint8Array.from(atob(String(src).split(',')[1]||''),c=>c.charCodeAt(0));

@@ -150,3 +150,17 @@
   #app .rs-choose .rs-pick-intro>.row{flex-direction:column;align-items:stretch}
   #app .rs-choose .rs-pick-intro .seg{flex-basis:auto}
 }
+
+/* Keep the explanation within the column. Only the detailed table scrolls. */
+#app .rs-pick-intro{grid-template-columns:minmax(0,1fr)}
+#app .rs-pick-intro .rs-power{min-width:0;border-top:var(--hairline) solid var(--line)}
+#app .rs-pick-intro .rs-power summary{cursor:pointer;color:var(--go-ink);font-weight:600;padding-block:var(--space-2)}
+#app .rs-pick-intro .rs-power p{margin-block:var(--space-1);overflow-wrap:anywhere;white-space:normal}
+#app .rs-pick-intro .rs-power .tw{min-width:0;max-width:100%;overflow-x:auto}
+#app .rs-pick-intro .rs-power .tbl :is(th,td){text-align:center;white-space:nowrap}
+#app .rs-pick-intro .rs-power .tbl :is(th,td):first-child{text-align:start}
+#app .rs-pick-intro .rs-power td b{color:var(--go-ink)}
+@media(max-width:699px){
+  #app .rs-pick-intro .rs-power .tbl :is(th,td){padding-inline:var(--space-1)}
+  #app .rs-pick-intro .rs-power summary{min-height:var(--h-touch);align-content:center}
+}

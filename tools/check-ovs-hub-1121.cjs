@@ -21,7 +21,12 @@ try{await page.goto(server.url);await page.waitForFunction(()=>performance.getEn
   /* 기록 순위는 그 리그 선수만: NPB 표의 세계 주목 선수는 모두 NPB 소속 */
   const world=await page.evaluate(()=>{UI.it.ovls='NPB';UI.it.ovlh='rec';render();return [...document.querySelectorAll('.ovh-lg [data-a="ovlPlayer"]')].map(b=>wpsGet(b.dataset.v)).filter(Boolean).map(e=>({id:e.i,lg:e.lg}));});
   assert.ok(world.length>0,'NPB 기록 순위에 세계 주목 선수 링크가 있어야 함');assert.ok(world.every(e=>e.lg==='NPB'),'NPB 기록 순위에 다른 리그 선수');
-  const wp=page.locator(`.ovh-lg [data-a="ovlPlayer"][data-v="${world[0].id}"]`).first();await wp.click();assert.ok(await page.locator('.ov-player-card').isVisible(),'세계 주목 선수 카드 열기');assert.equal(await page.evaluate(()=>UI.person),'ovp:'+world[0].id);await page.locator('#sheet [data-a="detailBack"]').click();
+  const wp=page.locator(`.ovh-lg [data-a="ovlPlayer"][data-v="${world[0].id}"]`).first();await wp.click();assert.ok(await page.locator('.ov-player-card').isVisible(),'세계 주목 선수 카드 열기');assert.equal(await page.evaluate(()=>UI.person),'ovp:'+world[0].id);
+  // A desktop player page uses the shell back button. Phones keep the detail button.
+  const back=page.locator(phone?'[data-a="detailBack"]:visible':'[data-a="fmBack"]:visible').first();
+  await back.click();
+  assert.equal(await page.locator('.ov-player-card:visible').count(),0,'선수 카드를 닫지 못함');
+  assert.ok(await wp.isVisible(),'선수 카드에서 NPB 기록 순위로 돌아오지 못함');
   /* 예전 탭 이름(역대 우승)은 리그별 > 우승·역대로, 구단 순위 단추는 그 구단을 표시 */
   const old=await page.evaluate(()=>{UI.it.ovlv='champ';render();const a={v:UI.it.ovlv,h:UI.it.ovlh};A.ovlTeam('NPB:3');render();return {...a,hl:document.querySelectorAll('.ovh-st tr.hl').length,s:UI.it.ovls,h2:UI.it.ovlh};});
   assert.deepEqual(old,{v:'stand',h:'hist',hl:1,s:'NPB',h2:'stand'},'예전 탭 '+JSON.stringify(old));

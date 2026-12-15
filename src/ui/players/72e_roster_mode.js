@@ -80,10 +80,34 @@ function rsAutoSummary(p){
   if(p.autoMix)parts.push('시즌 구종 반영 '+p.autoMix+'명');
   return parts.length?`<p class="small">${parts.join(' · ')} ${hiI('빈 능력치만 계산합니다. 1군과 2군 기록을 구분하고 최근 시즌에 더 큰 비중을 둡니다. 타자는 경기와 타석, 선발은 선발 등판과 이닝, 불펜은 등판과 상대 타자 수도 봅니다. 같은 시즌에 좌우를 모두 상대한 기록이 적으면 차이를 줄입니다.')}</p>`:'';
 }
+// Keep at most one byte snapshot per live selection. A title, id and
+// timestamp alone do not detect a replaced file in a second tab.
+const RS_FILE_SOURCE=new WeakMap();
+function rsRememberFile(data,rec){
+  if(!(data.sheets?.선수?.length>1)||RS_FILE_SOURCE.has(data))return;
+  const bytes=rec.bytes instanceof Uint8Array&&rec.bytes.length<=PATCH_FILE_MAX?rec.bytes.slice():null;
+  RS_FILE_SOURCE.set(data,{id:rec.id,name:rec.name,added:rec.added,bytes});
+}
+function rsSameFile(data,rec){
+  const f=RS_FILE_SOURCE.get(data), a=f?.bytes, b=rec?.bytes;
+  if(!f?.preview||!a||!(b instanceof Uint8Array)||a.length!==b.length||
+    rec.id!==f.id||rec.name!==f.name||rec.added!==f.added)return false;
+  for(let i=0;i<a.length;i++)if(a[i]!==b[i])return false;
+  return true;
+}
+function rsReadyFile(data,w){
+  const f=RS_FILE_SOURCE.get(data);
+  return w?.j&&f?.world===w?f.preview:null;
+}
 function rsCompute(){
   const s=UI.rs, w=s&&RS_WORLDS[s.y];
   if(!s||!s.data||!w||!w.j)return;
-  try{ s.preview=rsApplyData(s.data,w); s.msg=''; s.bad=false; }
+  try{
+    s.preview=rsReadyFile(s.data,w)||rsApplyData(s.data,w);
+    const file=RS_FILE_SOURCE.get(s.data);
+    if(file&&s.preview.j&&!s.preview.errors.length){ file.world=w; file.preview=s.preview; }
+    s.msg=''; s.bad=false;
+  }
   catch(e){ console.error(e); s.msg='로스터를 적용하지 못했습니다. '+(e.message||''); s.bad=true; s.preview=null; }
 }
 function rsImageProgress(s,use){
@@ -158,8 +182,9 @@ function rsPhotoView(r){
     ${r.staff.length?`<details><summary>스태프 사진 ${r.staff.length}장(아직 쓰지 않음)</summary>${li(r.staff)}</details>`:''}</div>`;
 }
 function rsSteps(cur){ return `<ol class="fdsteps">${['로스터 파일','확인','구단 선택'].map((l,i)=>`<li class="${i+1<cur?'done':i+1===cur?'on':''}"><b>${i+1}</b><span>${l}</span></li>`).join('')}</ol>`; }
-function rsCanStart(p){ return !!(p.players||p.clubs.length||p.title||p.ids||(p.photo&&(p.photo.linked||p.photo.logos||p.photo.staffLinked))); }
+function rsCanStart(p){ return !!(p.aliasN||p.abroadN||p.abroadStats||p.twoWay||p.players||p.clubs.length||p.title||p.ids||(p.photo&&(p.photo.linked||p.photo.logos||p.photo.staffLinked))); }
 function rsLaunch(p){
+  if(UI.rs?.localRequest)rsCancelLocal(UI.rs);
   if(!UI.rsStart)UI.rsStart={original:UI.world,originalJ:UI.worldJ};
   UI.rsStart.nm=p.nm; UI.rsStart.nd=p.nd; UI.rsStart.fileRanks=!!p.set?.season?.rank;
   UI.world=JSON.parse(p.j); UI.worldJ=true;
@@ -195,6 +220,7 @@ function rsPreviewView(p,file){
       ${s.sel&&!p.errors.length&&s.data?.sheets?.선수?.length>1?`<button class="btn small" data-a="rseLib" data-v="${esc(s.sel)}" data-rse-assist="1">AI로 사본 보충</button>`:''}</div>
     ${p.desc?`<p class="rs-desc">${esc(p.desc)}</p>`:''}
     <div class="rs-num"><span><b>${a.players}</b><i>전체 선수</i></span><span><b>${a.photos}</b><i>선수 사진</i></span><span><b>${a.staff}</b><i>스태프 사진</i></span><span><b>${a.logos} / ${a.clubs.length}</b><i>구단 로고</i></span></div>
+    ${rsWorldSummary(p)}
     ${p.ids?`<p class="small rs-bulk">기본 명단에서 수정 <b>${p.edit}</b>명 · 추가 <b>${p.players}</b>명 · 삭제 <b>${p.removed}</b>명 · 기록 반영 ${p.stats}명</p>`:''}
     ${p.errors.length?`<details class="bad" open><summary>건너뛴 항목 ${p.errors.length}건</summary>${rseErrors(p.errors)}</details>`:''}
     ${p.warnings?.length?`<details${s.msg?' open':''}><summary>확인할 점 ${p.warnings.length}건 (시작할 수 있습니다)</summary>${rseErrors(p.warnings)}</details>`:''}
@@ -300,7 +326,7 @@ function rsCancelLocal(s){
 }
 function rsFinishLocal(s){
   const use=s?.localRequest, p=s?.preview;
-  if(!use||s.req!==use||UI.rs!==s||s.tab!=='lib'||!UI.title||UI.sstep!=='roster')return;
+  if(!use||use.editId||s.req!==use||UI.rs!==s||s.tab!=='lib'||!UI.title||UI.sstep!=='roster')return;
   if(!p&&!s.bad)return;
   s.localRequest=null;
   if(p&&use.quick){
@@ -309,7 +335,7 @@ function rsFinishLocal(s){
   }
 }
 async function rsChoose(id,quick=false){
-  const s=rsSt(), token={};
+  const s=rsSt(), token={}, previous=s.sel===id?s.data:null;
   if(s.deleting?.has(id))return;
   s.deleteError='';
   if(!s.hubUse){ rsCancelLocal(s); s.tab='lib'; s.localRequest=token; token.quick=quick; }
@@ -319,7 +345,7 @@ async function rsChoose(id,quick=false){
     const rec=await rsLibGet(id);
     if(!current())return;
     if(!rec)throw Error('로스터 파일을 찾을 수 없습니다.');
-    const data=await rsReadFile(new File([rec.bytes],rec.name),null,rsImageProgress(s,token));
+    const data=rsSameFile(previous,rec)?previous:await rsReadFile(new File([rec.bytes],rec.name),null,rsImageProgress(s,token));
     if(!current())return;
     await rsSelectData(s,rec,data);
   }catch(err){ if(current()){ s.localRequest=null; s.msg=err.message||'파일을 읽을 수 없습니다.'; s.bad=true; render(); } }
@@ -358,7 +384,8 @@ function rsTitleView(){
     <p class="small muted">일부 편집만 담은 패치라면 <button class="lnk" data-a="tsGo" data-v="fopatch">패치로 새 게임</button>을 선택하세요.</p>`}</section>
     <section class="card rs-card rs-result ui-scroll">
     ${busy?`<div class="small" role="status">${wy}시즌 리그를 만드는 중입니다 <b data-rspct>${Math.max(1,Math.round((s.pct||0)*100))}%</b></div>`:''}
-    ${s.msg?`<p class="small${s.bad?' bad':''}" role="status">${esc(s.msg)}</p>`:''}
+    ${s.msg?`<p class="small${s.bad?' bad':''}" role="status" data-rs-progress>${esc(s.msg)}</p>`:''}
+    ${s.localRequest?'<button class="lnk" data-a="rsLocalCancel">취소</button>':''}
     ${s.temp?'<p class="small bad">저장소를 사용할 수 없어 이번 방문 동안만 보관합니다. 원본을 따로 보관해 주세요.</p>':''}
     ${s.preview?rsPreviewView(s.preview,s.file):rsWelcome(s)}</section></div></div></div>${rsGuideView()}`;
 }
@@ -376,8 +403,6 @@ Object.assign(A,{
   rsLocalPlay(v){
     const s=rsSt();
     if(s.tab!=='lib'||s.localRequest||s.deleting?.has(v))return;
-    const rec=s.lib?.find(r=>r.id===v);
-    if(rec&&s.sel===v&&s.loadedAt===rec.added&&rsCleanStart(s,s.preview))return rsLaunch(s.preview);
     return rsChoose(v,true);
   },
   rsLocalCancel(){ rsCancelLocal(rsSt()); render(); },
@@ -388,7 +413,7 @@ Object.assign(A,{
     if(!rec||s.deleting?.has(v)||!confirm('‘'+rec.title+'’을 이 브라우저의 목록에서 지울까요? 진행 중인 게임에는 영향을 주지 않습니다.'))return;
     (s.deleting??=new Set()).add(v);
     s.deleteError='';
-    if(s.sel===v)rsCancelLocal(s);
+    if(s.sel===v||s.localRequest?.editId===v)rsCancelLocal(s);
     try{
       await rsLibDel(v);
     }catch(e){

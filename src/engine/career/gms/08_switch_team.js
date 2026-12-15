@@ -85,11 +85,45 @@ function userMonthRebuild(log){ const S=G.sea; if(!S)return;const cm=dobj(G.day)
   for(const x of log||S.ulog||[]){const o=dobj(x.d);if(/차전|결정전|시범|친선|연습|올스타/.test(x.k||'')||o.y!==S.y||!closed&&o.m>=cm)continue;const b=by[o.m]=by[o.m]||{w:0,l:0,t:0};b[x.res==='승'?'w':x.res==='패'?'l':'t']++;}
   S.months=Object.keys(by).map(Number).sort((a,b)=>a-b).map(m=>({m:m+'월',...by[m]}));S.mark={w:sum(S.months.map(x=>x.w)),l:sum(S.months.map(x=>x.l)),t:sum(S.months.map(x=>x.t))};
 }
-function userLogMigrate(){if(!G.sea)return;userLogMetaFix();const L=G.sea.tl?.[G.user],r=G.sea.rec?.[G.user],n=r?(r.w||0)+(r.l||0)+(r.t||0):0,old=sum((G.sea.months||[]).map(x=>(x.w||0)+(x.l||0)+(x.t||0)));
+function userLogLine(tid,z){
+  const [result,us,them,home,op,d]=z;
+  return {d,h:home?tid:op,a:home?op:tid,hs:home?us:them,as:home?them:us,res:result>0?'승':result<0?'패':'무',k:''};
+}
+// An old suspended game could finish and count for both clubs but fail to save its box.
+// Only insert missing results. Keep all existing entries and never invent a box or a game ID.
+function userLogFillMissing(){
+  const S=G.sea,tid=G.user,L=S.tl?.[tid],r=S.rec?.[tid],U=S.ulog;
+  if(G.unemp||S.y!==G.year||!r||!Array.isArray(U)||!Array.isArray(L)||!L.length||L.length!==(r.w||0)+(r.l||0)+(r.t||0))return;
+  const regular=U.filter(x=>!/차전|결정전|시범|친선|연습|올스타/.test(x.k||''));
+  if(regular.length>=L.length)return;
+  const add=[]; let i=0,w=0,l=0,prev=-Infinity;
+  for(const z of L){
+    if(!Array.isArray(z))return;
+    const [result,us,them,home,op,d,,,gid,dh]=z;
+    if(![us,them,op].every(v=>Number.isSafeInteger(v)&&v>=0)||op===tid||!(home===0||home===1)||
+       !Number.isInteger(d)||d<prev||d>G.day||dobj(d).y!==S.y||result!==Math.sign(us-them))return;
+    prev=d; if(result>0)w++;else if(result<0)l++;
+    const row=userLogLine(tid,z),next=regular[i];
+    if(next&&['d','h','a','hs','as','res'].every(k=>row[k]===next[k])){i++;continue;}
+    if(d>=G.day)return; // Today's result may still be pending.
+    const mirror=S.tl[op];
+    if(!Array.isArray(mirror)||mirror.filter(t=>t&&t[5]===d&&t[4]===tid&&t[3]===1-home&&t[2]===us&&t[1]===them&&t[0]===-result).length!==1)return;
+    if(L.some(t=>t&&t!==z&&t[5]===d&&t[4]===op&&t[3]===home&&t[2]===them&&t[1]===us))return;
+    if(gid!=null){ if(!Number.isSafeInteger(gid)||U.some(x=>x.gid===gid)||add.some(x=>x.row.gid===gid))return; row.gid=gid; }
+    if(dh)row.dh=dh;
+    add.push({row,next});
+  }
+  if(i!==regular.length||w!==(r.w||0)||l!==(r.l||0))return;
+  for(const {row,next} of add){
+    const at=U.findIndex(x=>x===next||x.d>row.d);
+    U.splice(at<0?U.length:at,0,row);
+  }
+}
+function userLogMigrate(){if(!G.sea)return;userLogFillMissing();userLogMetaFix();const L=G.sea.tl?.[G.user],r=G.sea.rec?.[G.user],n=r?(r.w||0)+(r.l||0)+(r.t||0):0,old=sum((G.sea.months||[]).map(x=>(x.w||0)+(x.l||0)+(x.t||0)));
   if(G.cal&&G.day>=G.cal.end&&Array.isArray(L)&&L.length&&L.length>=Math.max(n,old)&&L.every(x=>Number.isFinite(x[5])))userMonthRebuild(L.map(x=>({d:x[5],res:x[0]>0?'승':x[0]<0?'패':'무'})));} /* 날짜가 없거나 일부만 남은 옛 로그로 이미 마감한 합계를 지우지 않는다. */
 function userLogRebuild(tid){ const S=G.sea; if(!S)return; const L=((S.tl||[])[tid])||[];
   const seenBox=new Set(),boxes=[...(G.games||[]),...(G.gamesOff||[])].filter(g=>{const k=g.gid??JSON.stringify([g.day,g.home,g.away,g.hs,g.as,g.dh]);if(seenBox.has(k))return false;seenBox.add(k);return true;}).sort((a,b)=>(a.day??0)-(b.day??0)||(a.dh??0)-(b.dh??0)||(a.gid??0)-(b.gid??0)),usedBox=new Set();
-  S.ulog=L.filter(z=>z[5]!=null).map(z=>{const r={d:z[5],h:z[3]?tid:z[4],a:z[3]?z[4]:tid,hs:z[3]?z[1]:z[2],as:z[3]?z[2]:z[1],res:z[0]>0?'승':z[0]<0?'패':'무',k:''},b=boxes.find(b=>!usedBox.has(b)&&b.day===r.d&&b.home===r.h&&b.away===r.a&&b.hs===r.hs&&b.as===r.as&&(z[8]==null||b.gid===z[8]));if(b)usedBox.add(b);const gid=z[8]??b?.gid,dh=z[9]??b?.dh;if(gid!=null){r.gid=gid;z[8]=gid;}if(dh){r.dh=dh;z[9]=dh;}return r;});
+  S.ulog=L.filter(z=>z[5]!=null).map(z=>{const r=userLogLine(tid,z),b=boxes.find(b=>!usedBox.has(b)&&b.day===r.d&&b.home===r.h&&b.away===r.a&&b.hs===r.hs&&b.as===r.as&&(z[8]==null||b.gid===z[8]));if(b)usedBox.add(b);const gid=z[8]??b?.gid,dh=z[9]??b?.dh;if(gid!=null){r.gid=gid;z[8]=gid;}if(dh){r.dh=dh;z[9]=dh;}return r;});
   { const P=G.ps; if(P&&P.order&&dobj((P.cur&&P.cur.days[0])||Object.values(P.resD||{})[0]||G.day).y===G.year){ const add=(k,hi,lo,v)=>{ if(!v||!v.p||(hi!==tid&&lo!==tid))return; v.d.forEach((d,i)=>{ const sc=v.p[i]; if(!sc||i>=v.p.length)return; const h=v.h[i], a=h===hi?lo:hi, hs=sc[0], as=sc[1], my=h===tid?hs-as:as-hs; S.ulog.push({d,h,a,hs,as,res:my>0?'승':my<0?'패':'무',k:`${ROUNDK[k.replace(/\d+$/,'')]||ROUNDK[k]} ${i+1}차전`}); }); };
     for(const [k,r] of Object.entries(P.res||{}))if(r)add(k,r[0],r[1],(P.days||{})[k]); for(const T of (P.tbRes||[]))add('tb',T.w,T.l,(P.days||{})['tb'+(T.pos-1)]); /* 순위 결정전도(검수 11-08) */ if(P.cur&&P.cur.pts)add(P.cur.round,P.cur.hi,P.cur.lo,{d:P.cur.days,h:P.cur.homes,p:P.cur.pts}); S.ulog.sort((x,y)=>x.d-y.d); } } /* 새 구단이 이미 치른 포스트시즌 경기도 달력·최근 경기에(검수 11-07) */
   userLogMetaFix(tid);userMonthRebuild(); /* 시즌 종료 때 이미 마감한 당월도 유지하고 실제 경기 ID·DH 차전을 복원한다(검수 11-18 #582·583). */

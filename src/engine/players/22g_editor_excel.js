@@ -311,7 +311,7 @@ function exlAutoPhotos(sheets,names){
   const out={...sheets}, clubs=exlClubKeys(sheets), named=new Set();
   const logo=exlText(rsLeagueLogo(sheets)?.[1]);
   const cells=logo?[{v:logo}]:[];
-  for(const [sheet,label] of [['선수','사진'],['구단','로고'],['스태프','사진']]){ const R=sheets[sheet]; if(!Array.isArray(R)||!R.length)continue; const i=R[0].map(exlText).indexOf(label); if(i<0)continue; for(const r of R.slice(1)){ const v=exlText(r?.[i]); if(v&&!EXL_IMAGE_OFF.includes(v))cells.push({v}); } }
+  for(const [sheet,label] of [['선수','사진'],['구단','로고'],['스태프','사진'],['해외선수','사진']]){ const R=sheets[sheet]; if(!Array.isArray(R)||!R.length)continue; const i=R[0].map(exlText).indexOf(label); if(i<0)continue; for(const r of R.slice(1)){ const v=exlText(r?.[i]); if(v&&!EXL_IMAGE_OFF.includes(v))cells.push({v}); } }
   for(const p of exlImagePick(cells,pics).pick.values())named.add(p);
   const free=pics.filter(n=>!named.has(n)), logoF=[], staffF=[], playerF=[];
   for(const n of free){ const {dirs}=exlFileParts(n); if(dirs.some(d=>EXL_LOGO_DIR.test(d)))logoF.push(n); else if(dirs.some(d=>EXL_STAFF_DIR.test(d)))staffF.push(n); else playerF.push(n); }
@@ -365,7 +365,7 @@ function exlImageRename(book,ren){
   const out={...book};
   const logo=rsLeagueLogo(book);
   if(logo&&ren.league&&exlText(logo[1]))out[RS_SHEET]=book[RS_SHEET].map(r=>r===logo?[r[0],ren.league]:r);
-  for(const [sheet,label] of [['선수','사진'],['구단','로고'],['스태프','사진']]){
+  for(const [sheet,label] of [['선수','사진'],['구단','로고'],['스태프','사진'],['해외선수','사진']]){
     const rows=book[sheet]; if(!Array.isArray(rows)||!rows.length)continue;
     const i=rows[0].map(exlText).indexOf(label); if(i<0)continue;
     out[sheet]=rows.map((r,j)=>{ if(!j||!Array.isArray(r))return r; const to=ren[exlImageKey(r[i])]; if(!to)return r; const c=r.slice(); c[i]=to; return c; });
@@ -388,6 +388,9 @@ function exlImageFiles(g=G){
   const league=exlImageName('league',g); if(league)out['logos/'+league]=patchImage('league',g);
   for(const t of g.teams){ const n=exlImageName('club:'+t.id,g); if(n)out['logos/'+n]=exlImageSrc('club:'+t.id,g); }
   for(const p of Object.values(g.players)){ const n=exlImageName('p:'+p.id,g); if(n)out['photos/'+n]=exlImageSrc('p:'+p.id,g); }
+  for(const a of g.abroad||[])if(a.rsSource&&!g.players[a.id]){
+    const n=exlImageName('p:'+a.id,g); if(n)out['photos/'+n]=exlImageSrc('p:'+a.id,g);
+  }
   for(const k of Object.keys(g.patchImageOwners||{}))if(k.startsWith('staff:')){ const n=exlImageName(k,g); if(n)out['photos/'+n]=exlImageSrc(k,g); }
   return out;
 }
@@ -515,12 +518,21 @@ function exlApplyStats(game, rows, roster=game, clubIds, seasonOnly){
     return result;
   }
   clubIds??=exlLookup(roster.teams,t=>[tfull(t),tnick(t)]);
-  const byName=new Map(), groups=new Map();
-  for(const p of Object.values(roster.players)){
-    const key=JSON.stringify([p.name,p.team??null]);
-    if(!byName.has(key))byName.set(key,[]);
-    byName.get(key).push(p);
-  }
+  // Registration has finished. Resolve thousands of imported seasons
+  // against two stable lists without rescanning the league on every row.
+  const groups=new Map();
+  const catalog=(source,additions)=>{
+    const map=new Map();
+    for(const p of Object.values(source.players)){
+      if(additions&&roster.players[p.id])continue;
+      const key=JSON.stringify([p.name,p.team??null]);
+      if(!map.has(key))map.set(key,[]);
+      map.get(key).push(p);
+    }
+    return map;
+  };
+  const byName=catalog(roster,false);
+  let added;
   const y=(game.startY??game.rosterSet?.y??NEW_GAME_YEAR)-1;
   // kind: 올해 (= y), any earlier season year (owner 12-11: year-by-year history, 1982 on), or 통산 (1군 career, includes the listed 1군 seasons)
   const kindOf=k=>k==='올해'?String(y):k==='통산'?k:/^\d{4}$/.test(k)&&+k>=EXL_STAT_Y0&&+k<=y?k:null;
@@ -533,8 +545,8 @@ function exlApplyStats(game, rows, roster=game, clubIds, seasonOnly){
         .filter(p=>!v.birth||exlDate(v.birth)===exlBirth(p,roster.year));
     // Players registered by the same workbook are not in the roster snapshot yet.
     if(!matches.length&&v.id==null&&roster!==game&&(tid!=null||v.team==='소속 없음'))
-      matches=Object.values(game.players).filter(q=>!roster.players[q.id]&&q.name===v.name&&(q.team??null)===tid&&
-        (!v.birth||exlDate(v.birth)===exlBirth(q,game.year)));
+      matches=((added??=catalog(game,true)).get(JSON.stringify([v.name,tid]))||[])
+        .filter(q=>q.name===v.name&&(q.team??null)===tid&&(!v.birth||exlDate(v.birth)===exlBirth(q,game.year)));
     const p=matches.length===1?game.players[matches[0].id]:null;
     if(!p){error('일치하는 선수를 한 명으로 확인할 수 없습니다.');continue;}
     if(!groups.has(p.id))groups.set(p.id,{});
@@ -784,6 +796,12 @@ function exlNewDefaults(isP,pos,role,foreign){
    POT_SH_K for domestic players (a STAR_P share keeps its raw ceiling, like starTail), spread per player from a hash of name+birth:
    never main R(), so the same file gives the same values. exlPotTrend then nudges it by the imported seasons (exlPreview). */
 const EXL_POT_K=[2.8,.6,1.2,4.4];
+// A weighted OVR can fall between editor tenths. Keep the first tenth at or above it.
+// Ignore floating point noise at exact tenths without relaxing the raw OVR floor.
+function exlAutoPot(cur,estimate){
+  const floor=Math.ceil(cur*10-1e-9)/10;
+  return clamp(Math.max(cur,floor,edrR1(estimate)),20,80);
+}
 function exlDefPot(p,name,birth){
   const o=ovr(p), yrs=Math.max(0,27-p.age);
   const [z,u]=withRng(rngHash('xlpot',name,birth),()=>{ const a=R()||1e-9, b=R(), c=R(); return [Math.sqrt(-2*Math.log(a))*Math.cos(2*Math.PI*b),c]; });
@@ -791,7 +809,7 @@ function exlDefPot(p,name,birth){
   const star=!p.foreign&&raw>=STAR_MIN&&u<STAR_P;
   const v=p.foreign||star?raw:potShV(raw);
   if(!p.foreign)p.potS=1; // shaped here: the first-winter potShape must not taper it again
-  return clamp(edrR1(Math.max(o,v)),20,80);
+  return exlAutoPot(o,v);
 }
 /* Recent-season trend from the imported 기록 rows (1군 first): improving -> a little higher, flat or declining -> a little lower (owner 12-12).
    Needs two seasons with a real sample; capped at +-EXL_POT_TR; never below the current ovr. */
@@ -806,7 +824,7 @@ function exlPotTrend(p){
     ((a.h||0)+(a.bb||0)+(a.hbp||0))/Math.max(1,a.pa)+((a.h||0)+(a.d||0)+2*(a.tr||0)+3*(a.hr||0))/Math.max(1,a.ab);
   const now=q(by.get(ys[0])), before=ys.slice(1).reduce((s,y)=>s+q(by.get(y)),0)/(ys.length-1);
   const d=clamp((now-before-.02)*25,-EXL_POT_TR,EXL_POT_TR);
-  const v=clamp(edrR1(Math.max(ovr(p),p.pot+d)),20,80), ch=v-p.pot; p.pot=v; return ch;
+  const v=exlAutoPot(ovr(p),p.pot+d), ch=v-p.pot; p.pot=v; return ch;
 }
 let exlPotAuto=new Set();
 /* 등번호 (cafe 12-12): numbers typed in the sheet win. A new player with a blank number takes a free number of his club now,
@@ -826,6 +844,19 @@ function exlFreeNo(p,tid){
   for(let g=0;g<100&&(used.has(n)||claim.has(n));g++)n=(n+1)%100;
   if(used.has(n)||claim.has(n))return false;
   p.no=n; p.noT=tid; return true;
+}
+// In a new roster, registration only appends one player. No existing
+// player or picture is edited before the last validation that can fail.
+// Keep their entries, but snapshot the player table and all market state.
+// In a running save keep the full checkpoint as before.
+function exlNewCheckpoint(roster){
+  if(!roster)return structuredClone(G);
+  const copy={...G,players:null};
+  if(G.patchImages)copy.patchImages=null;
+  const state=structuredClone(copy);
+  state.players=Array.isArray(G.players)?G.players.slice():{...G.players};
+  if(G.patchImages)state.patchImages=G.patchImages;
+  return state;
 }
 function exlPlayerNew(v,clubs,roster=false){
   const miss=EXL_NEW_NEED.filter(k=>v[k]==null);
@@ -883,7 +914,7 @@ function exlPlayerNew(v,clubs,roster=false){
   const D=exlNewDefaults(isP,pos,role,foreign);
   const id=G.nextId, nextId=G.nextId;
   // Imports run through newForeign, which also touches league-wide bookkeeping; those rows roll back from a copy.
-  const checkpoint=foreign?structuredClone(G):null;
+  const checkpoint=foreign?exlNewCheckpoint(roster):null;
   const undo=()=>{
     if(checkpoint){G=checkpoint;return;}
     delete G.players[id]; apDirty();
