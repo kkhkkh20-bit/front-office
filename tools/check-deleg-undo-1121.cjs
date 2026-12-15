@@ -16,7 +16,7 @@ const OUT=process.env.DU_OUT||'';
     page.setDefaultTimeout(15000); page.on('pageerror',e=>errors.push(e.message));
     await page.route('https://fonts.googleapis.com/**',r=>r.fulfill({body:'',contentType:'text/css'}));
     await page.goto(server.url); await page.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length>0); await page.waitForFunction(()=>typeof newGame==='function');
-    await page.evaluate(()=>{ DEMO.on=false; newGame(6); fdStart(); fdAdvance(false); let n=0; while(G.fd&&!G.fd.done&&n++<500)fdAdvance(true); G.tut={done:true,step:99}; hireMgr(G.mmarket[0].id,3); G.medSet=true; UI.title=false; UI.patchClosed=true; G.auto={}; G.deleg={}; render(); });
+    await page.evaluate(()=>{ DEMO.on=false; newGame(6); fdStart(); fdAdvance(false); let n=0; while(G.fd&&!G.fd.done&&n++<500)fdAdvance(true); G.tut={done:true,step:99}; hireMgr(G.mmarket[0].id,3); G.medSet=true; UI.title=false; UI.patchClosed=true; autoAll(false); render(); });
     const noOverflow=async tag=>{ const r=await page.evaluate(()=>({sw:document.documentElement.scrollWidth,iw:innerWidth,sh:document.documentElement.scrollHeight,ih:innerHeight})); assert.ok(r.sw<=r.iw+2,`${w} ${tag}: 가로 넘침 ${JSON.stringify(r)}`); if(!mob)assert.ok(r.sh<=r.ih+2,`${w} ${tag}: PC 페이지 세로 스크롤 ${JSON.stringify(r)}`); };
     /* 4) 맡긴 일이 없으면 카드 없음 */
     await page.evaluate(()=>{ UI.it=Object.assign(UI.it||{},{mgrv:'rel'}); A.go('staff:mgr'); render(); });
