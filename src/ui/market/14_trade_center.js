@@ -121,7 +121,7 @@ function tcFind(mode="buy"){ const tg=UI.findT&&G.players[UI.findT]&&G.players[U
   const fk=(UI.findBlk==='blk'?'b':'')+(UI.findNT==='show'?'s':''); const fsShow=UI.findBlk==='blk'?'매물 ':'';
   let A='';
   if(tg){ const pk=open?findPackages(tg.id):[]; UI._find=pk.map(g=>({k:pSlot(tg),id:tg.id,tid:tg.team,give:g,rank0:slotRanks(G.user)[pSlot(tg)]?slotRanks(G.user)[pSlot(tg)].rank:null}));
-    A=`<section class="card trade-packages"><div class="row between"><h2 class="sec">${esc(tg.name)}을(를) 얻으려면</h2><button class="tc-i" data-a="findT" data-v="">다른 선수</button></div>${tradePlayerRow(tg)}<p class="small muted">${esc(needText(tg.team))}</p>
+    A=`<section class="card trade-packages"><div class="row between"><h2 class="sec">${esc(tg.name)}을(를) 얻으려면</h2><button class="tc-i" data-a="findT" data-v="">다른 선수</button></div>${tradePlayerRow(tg)}${galDeskInquiryBox(tg.team,[tg.id])}<p class="small muted">${esc(needText(tg.team))}</p>
       ${!open?emptyState('지금은 트레이드 기간이 아닙니다.'):UI._find.length?`<div class="dealg">${UI._find.map((x,i)=>dealCard(x,i,'f',tradePlayerRow)).join('')}</div>`:emptyState('현재 조건에 맞는 조합이 없습니다.')}</section>`; }
   else {
     const summary=`조건에 맞는 ${fsShow}${pool.length}명 · ${esc((FIND_SORTS.find(x=>x[0]===fs)||FIND_SORTS[0])[1])} 순${FIND_PK.includes(fs)?' (투수만)':FIND_BK.includes(fs)?' (야수만)':''}${nHid?` · 트레이드 불가 ${nHid}명 숨김`:''}`;

@@ -3,10 +3,11 @@ const root=path.resolve(__dirname,'..'),candidate=process.argv.includes('--candi
 let engine=require('./build.cjs').build({root,write:false}).engine,fan=fs.readFileSync(path.join(root,files[2]),'utf8');
 const baselineRevision='5cc5f8ec';const oldSource=file=>{const r=child.spawnSync('git',['show',baselineRevision+':'+file],{cwd:root,encoding:'utf8',maxBuffer:8*1024*1024});if(r.status===0&&typeof r.stdout==='string'&&r.stdout.length)return r.stdout;throw Error('Cannot read baseline '+file+': '+(r.stderr||r.error?.message||r.status));};assert.ok(!(candidate&&baseline),'choose baseline or candidate');if(candidate||baseline)for(const file of files){const old=fs.readFileSync(path.join(root,file),'utf8'),draft=baseline?oldSource(file):fs.readFileSync('/tmp/news-comment-draft/'+path.basename(file),'utf8');if(file===files[2])fan=draft;else{assert.equal(engine.split(old).length,2,'replace source exactly once: '+file);engine=engine.replace(old,()=>draft);}}
 let seed=7,randomCalls=0;const original=Math.random;Math.random=()=>{randomCalls++;seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296;};
+const badges=fs.readFileSync(path.join(root,'src/ui/assets/78a_club_badges.js'),'utf8');
 const file=fs.readFileSync(path.join(root,'src/ui/matches/22_pbp.js'),'utf8'),renderer=file.slice(file.indexOf('function newsItem('),file.indexOf('/* 연도별 시즌 요약 */'));
 try{new Function('assert','baseline','mode','hash','getCalls',engine+String.raw`
 const UI={nco:{}},NKC={};function esc(s){return String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;');}function lk(s){return esc(s);}function badge(){return '';}function avImg(){return '';}function pAttr(){return '';}function newsSeen(){return 0;}
-`+fan+'\n'+renderer+String.raw`
+`+fan+'\n'+badges+'\n'+renderer+String.raw`
 DEMO.on=false;newGame(6);fdStart();fdAdvance(false);let n=0;while(G.fd&&!G.fd.done&&n++<500)fdAdvance(true);hireMgr(G.mmarket[0].id,3);const base=JSON.stringify(G),results=[],examples={};
 const reset=()=>{G=JSON.parse(base);worldReset();G.news=[];G.newsSeq=0;G.day=G.cal.open+1;G.ps=null;G.games=[];G.trades=[];};
 const test=(name,fn)=>{reset();try{fn();results.push({name,pass:true});console.log('PASS '+name);}catch(e){results.push({name,pass:false,error:String(e.message).slice(0,500)});console.log('FAIL '+name+': '+String(e.message).slice(0,500));}};

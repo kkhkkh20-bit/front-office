@@ -24,6 +24,7 @@
 - [게임 중 에디터에서 보관함 읽기 실패를 파일 없음으로 표시하는 오류](https://github.com/kkhkkh20-bit/front-office/commit/22830d71ece4b57002b0202be20048a10f767b41)
 - [새 업데이트 알림에서 저장 실패 후에도 새로고침해 미저장 진행이 사라지는 오류](https://github.com/kkhkkh20-bit/front-office/commit/1c53e348dbb9a8080051fb610de63d859c5f70ed)
 - [3D 중계 파일 오류 화면에서 저장 확인 없이 게임이 다시 열리는 오류](https://github.com/kkhkkh20-bit/front-office/commit/1c53e348dbb9a8080051fb610de63d859c5f70ed)
+- [기기 옮기기 화면 갱신 시 입력 중인 코드와 커서 위치가 사라지는 오류](https://github.com/kkhkkh20-bit/front-office/commit/b6be32d3c7328fb48c64b605ea5fd596ebf6008f)
 
 ## 선수·스카우트·구종
 
@@ -239,3 +240,5 @@
 - [연속 FA 영입 알림 순서와 자동 닫힘 후 타구 분포 검사](https://github.com/kkhkkh20-bit/front-office/commit/ccbb1d5d3a476e332c4dd207f21412b66a896daa)
 - [저장 파일의 시즌·통산 기록을 새 로스터로 옮긴 뒤 모든 항목 대조](https://github.com/kkhkkh20-bit/front-office/commit/9963eeb18f64fcef3db3b1dff7c190774da369ed)
 - [새로고침 시 저장 실패·탭 충돌·연속 터치·저장 확인 중 편집과 재시도 검사](https://github.com/kkhkkh20-bit/front-office/commit/1c53e348dbb9a8080051fb610de63d859c5f70ed)
+- [기기 옮기기 코드 입력·선택 범위·재시도 대기 종료와 입력 삭제 검사](https://github.com/kkhkkh20-bit/front-office/commit/b6be32d3c7328fb48c64b605ea5fd596ebf6008f)
+- [기기 옮기기 서버 보관 도움말과 오프라인 사용 제한 검사](https://github.com/kkhkkh20-bit/front-office/commit/6ffdf5fbc29e6e0baad7e8acfdb38a1e362e1cfb)

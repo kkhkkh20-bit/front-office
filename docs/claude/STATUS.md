@@ -2,6 +2,7 @@
 
 2026-12-15 KST.
 
+- [Rumors](HANDOFF.md#rumors-1215).
 - [Portraits](PORTRAITS.md) · [Caps](../cafe/2026-12-15-cap-uploads.md) · [Gold](PORTRAITS.md#yellow-fabric) · `d2be075eb`.
 - [Shift+F2](HANDOFF.md#editor-977) [Controls](HANDOFF.md#ui-981) [FA](HANDOFF.md#fa-979).
 - [Plan](HANDOFF.md#series-1215) · [Broadcast](HANDOFF.md#2026-12-14-codex-match-release) · [Cafe](../cafe/2026-12-14-patch-notes.md).
