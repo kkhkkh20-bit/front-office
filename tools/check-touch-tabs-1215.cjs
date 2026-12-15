@@ -81,6 +81,15 @@ const {chromium}=require('playwright'),{startHtmlServer}=require('./lib/ui-serve
        }
        assert.deepEqual(races,[],'delayed menu after '+races.join(', '));
        await page.evaluate(()=>A.go('club:fin'));
+       // Holding a real pointer over a connected tab must still work.
+       await reports.hover();
+       const hover=page.locator('.sec-menu.sec-hov');
+       await hover.waitFor({timeout:6000});
+       await hover.locator('button').first().hover();
+       await page.waitForTimeout(260);
+       assert.ok(await hover.isVisible(),'moving into the menu keeps it open');
+       await page.mouse.move(600,680);
+       await hover.waitFor({state:'detached',timeout:6000});
       }
       await action(reports);
       const items=page.locator('nav.sec-row2:visible>button');
