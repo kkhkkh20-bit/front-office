@@ -38467,6 +38467,34 @@ T('[카페 12-15 포스팅 상한] 포스팅 결과를 기다리는 선수 연�
     x.done=true; x.res='무산'; const amt=postCapBack(q,x); ok(amt>0&&capPostAllow(tid,s)===amt,'무산 면제 없음 '+tid+' '+amt); ok(postCapBack(q,x)===0,'면제 중복 '+tid); }
   { const {q,x}=put(G.user), p=back(G.user), n=G.capPostX.length; p.retAsk.imp=1; ovsBackSign(p,true); ok(G.capPostX.length===n,'상한 결재 없는 구단 결정 연봉이 면제 기록을 남김'); x.done=true; }
   ok(__rngCalls()===r0,'본 난수 사용 '+(__rngCalls()-r0)); });
+T('[QC 12-15 저장 전환] 같은 날짜의 다른 저장을 열면 이전 구단·선수·관중 캐시에서 게임 전체를 놓는다',()=>{
+  fresh();
+  const original=G,tid=G.user,t=team(tid),sch=AREA[0].hs[0],cap=t.cap;
+  t.cap=-1;
+  captainOf(tid);t.cap=cap;sqAutoCalc(tid);sqRlMap(tid);sqTgMap(tid);
+  const f=amFill(sch,G.year,'hs',amLvOf(sch))[0];
+  amDepE(f.id);affMemo();starAttM(tid);visStarM(tid);frtLv(tid,'scout');
+  const caches=()=>({captain:_capC.get(tid),squad:_sqMemo.get(tid),roles:_sqRl.get(tid),targets:_sqTg.get(tid),
+    amateur:_amFE,affinity:_affM,attendance:_saC,visitors:_promoVC,...(frtOn()?{office:_frtC}:{})});
+  const held=()=>Object.entries(caches()).filter(([,c])=>c?.g===original).map(([k])=>k);
+  chronArchiveInit();
+  const initial=caches(),ids=_chronIds,sources=_chronSources;
+  ok(_chronGame===original&&ids&&sources,'구단 연대기 색인 준비');
+  ok(held().length===Object.keys(initial).length,'준비되지 않은 캐시 '+Object.keys(initial).filter(k=>initial[k]?.g!==original));
+  worldReset();
+  ok(_chronIds===ids&&_chronSources===sources&&Object.keys(initial).every(k=>initial[k]===caches()[k]),'동일한 게임을 조회할 때는 계산값 보존');
+  const other={...original},before=JSON.stringify(other),calls=__rngCalls();
+  try{
+    G=other;worldReset();
+    ok(!held().length,'이전 게임을 계속 참조하는 캐시 '+held());
+    ok(!_chronGame&&!_chronIds&&!_chronSources,'이전 구단 연대기 색인이 저장 전체를 계속 참조함');
+    ok(__rngCalls()===calls&&JSON.stringify(G)===before,'캐시 정리로 저장 내용이나 난수 변경');
+    ok(affMemo().g===G&&starAttM(tid)===starAttendance(tid)&&_saC.g===G&&_saC!==initial.attendance,'새 게임의 캐시 재계산');
+    const archive=JSON.stringify([G.clubHist,G.chron,G.chronN]);
+    chronArchiveInit();
+    ok(_chronGame===G&&_chronIds!==ids&&_chronSources!==sources&&JSON.stringify([G.clubHist,G.chron,G.chronN])===archive&&__rngCalls()===calls,'구단 연대기 재색인 중 중복·순번·난수 변경');
+  }finally{G=original;worldReset();}
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
