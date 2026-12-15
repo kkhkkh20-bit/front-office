@@ -5,6 +5,14 @@
 // edited cap use the same person's centred, measured photograph at all sizes.
 // Keep the original rejection guard in capSelfMask / capCrestBox intact.
 const KIT_CENTRED_CAPS={2:[183],4:[163],5:[172,176,177,178,179],8:[245,332,336]};
+// v18 thumbnails, indexed by club and saved slot. Downsampling blends
+// these crown edges with the wall. Use the width from the same HD pose,
+// in 128px units. The two patches also need the saturated-cloth mask to
+// clear the wing/cloud tips. Both still pass capCrownFits before repair.
+const KIT_SMALL_PANELS={
+  '2:167':{width:62,patch:[60,8,19,16]},'7:310':{width:62,patch:[59,4,17,16]},
+  '2:306':{width:57},'2:310':{width:59},'8:282':{width:62},'8:290':{width:61}
+};
 function kitPhotoSheets(a,b,kit){
   if(!kit)return faceSheets(a,b);
   const sheet=portrait29Sheets(a,b,kit);
@@ -114,20 +122,41 @@ function kitHomeCapPatch(data,n,tid,staff,id){
   const pad=Math.round(n/144),y=Math.max(0,top-pad);
   return [left-pad,y,right-left+1+2*pad,bottom-y+1+pad];
 }
+// Native v7/v21 homes share a pose across the club colourways, but have
+// no separate cap matte. Widths measured on the blue home strip with
+// capRefMask + kitCapProfile, in 128px cell units, by original slot.
+const KIT_STAFF_CAP_WIDTH=[
+  45,39,41,41,35,42,39,39,35,43,41,42,40,41,35,40,39,40,40,40,
+  40,45,39,35,36,39,35,41,41,41,42,42,43,42,40,40,46,40,43,42,
+  39,40,42,40,36,39,41,46,42,38,35,38,46,39,41,41,43,40,38,42
+];
+const KIT_GRAD_CAP_WIDTH=[
+  44,48,49,49,45,44,46,47,47,45,48,46,43,45,48,54,50,49,50,51,
+  53,49,49,50,46,47,50,53,50,49,48,52,51,48,47,46,42,48,44,43,
+  42,48,46,43,55,53,48,43,60,44,48,48,46,44,46,50,50,48,50,44,
+  47,50,45,53,53,48,48,45,49,48,48,45,41,41,47,44,46,44,49,55,
+  43,56,46,41,42,42,42,42,41,40,43,48,48,46,45,44,48,37,49,46,
+  44,44,52,49,49,46,47,51,45,50,50,50,51,47,48,46,49,47,53,50,
+  49,53,52,48,52,50,47,49,46,47,45,51,47,49,57,46,51,50,54,52,
+  49,52,54,48,53,53,51,56,56,49,54,51,52,47,49,54,50,47,55,50,
+  51,54,47,47,50,47,50,51,51,51,52,46,47,49,52,50,50,47,47,48,
+  49,51,51,56,56,51,52,55,53,52,51,46,47,53,56,45,57,49,52,50
+];
 function kitHomeCapCanvas(im,n,cell,photo){
   const {c,g,d}=capCell(im,n,cell);
   const box=kitHomeCapPatch(d.data,n,photo.uniform.key,photo.coach,photo.homeSlot);
   if(!box)return c;
-  const [x,y,w,h]=box,size=Math.min(y+h+n*.02,Math.max(w,h)*(photo.coach?1.1:.98));
+  const [x,y,w,h]=box;
+  const width=photo.coach?(KIT_STAFF_CAP_WIDTH[photo.homeSlot]??40):(KIT_GRAD_CAP_WIDTH[photo.homeSlot]??49);
+  const frame=kitPhotoStamp(n,box,null,width*n/128);
   // The purple v23 staff crown extends a few pixels past the green
   // shield's guide. Clear both tips without enlarging the new letter.
   const pad=photo.uniform.key===TEAM_DEF.length+1?n/64:0;
   expPortraitHeal(d.data,n,[x-pad,y,w+pad*2,h]);
   g.putImageData(d,0,0);
-  const top=Math.max(0,y+(h-size)/2);
   g.imageSmoothingQuality='high';
-  drawContain(g,photo.mark,x+(w-size)/2,top,size,size);
-  c.crestTop=Math.max(0,Math.floor(top-n/128));
+  drawContain(g,photo.mark,frame.left,frame.top,frame.size,frame.size);
+  c.crestTop=frame.cropTop;
   return c;
 }
 function kitPhotoCanvas(im,n,cell,photo){
@@ -146,7 +175,10 @@ function kitPhotoCanvas(im,n,cell,photo){
     const rgb=photoRGB(kit.cap),mark=photo.mark?.ok?markPixels(photo.mark):null;
     if(photo.am){
       const anchor=FACE21.photo.anchors[photo.id];
-      if(anchor)amPhotoPaint(d.data,n,rgb,anchor,mark,128,128,kit);
+      if(anchor){
+        amPhotoPaint(d.data,n,rgb,anchor,mark,128,128,kit);
+        if(mark)c.crestTop=Math.max(0,Math.floor(anchor[1]*n/384));
+      }
     }else{
       const family=photo.p27,id=photo.id;
       const anchor=family?PORTRAITS27[family].anchors[id]:FOREIGN_CAP_MASK_DATA.a[id];
@@ -379,7 +411,11 @@ function kitCoachCanvas(im,n,cell,photo){
     const top=brim-width*.46,s=cap.width/128;
     g.drawImage(cap,40*s,14*s,49*s,38*s,cx-width*.5,top,width,width*.74);
     g.shadowColor='transparent';
-    if(photo.mark?.ok)drawContain(g,kitEmbroidery(photo.uniform,photo.mark),cx-width*.127,top+width*.10,width*.254,width*.254);
+    if(photo.mark?.ok){
+      // The 49px source crop includes a pixel of air on either side.
+      const frame=kitCapFrame(width*47/49,cx,top+width*.22);
+      drawContain(g,kitEmbroidery(photo.uniform,photo.mark),frame.left,frame.top,frame.size,frame.size);
+    }
   }
   return c;
 }

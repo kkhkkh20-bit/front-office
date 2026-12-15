@@ -39,6 +39,10 @@ function schoolPortraitMark(a){
 function schoolCapCrest(data,cs,photo,mask){
  const mark=photo.mark;if(!mark?.ok)return;
  let anchor=!photo.generated&&PORTRAITS27.pro.anchors[photo.n];
+ if(photo.uniform){
+  const fit=kitCapProfile(mask,cs,Math.ceil(cs*.55));
+  if(fit)return kitPanelCrest(data,cs,mask,fit,markPixels(mark),anchor);
+ }
  if(!anchor){
   let best=null;const w=Math.max(6,Math.round(cs*.12));
   for(let y=Math.round(cs*.07);y<cs*.23;y+=2)for(let x=Math.round(cs*.32);x<cs*.60;x+=2){

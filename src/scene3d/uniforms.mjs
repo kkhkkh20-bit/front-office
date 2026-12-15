@@ -113,7 +113,9 @@ function headgear(s,n,q,t,hand){
     diffuseColor.rgb*=1.-.28*(1.-smoothstep(0.,width+1.3,panels));
    }`}
    if(shell.w>0.&&shell.z>91.&&shell.y>1781.){
-    vec2 logoUV=vec2(.5+kitHand*shell.x/76.,.5+(1811.-shell.y)/62.);
+    // In bind-pose millimetres the cap is 173 wide and the helmet 202.
+    // Match the portrait artwork square (23.5%) above each visor.
+    vec2 logoUV=.5+vec2(kitHand*shell.x,${helmet?'1822.':'1819.'}-shell.y)/${helmet?'48.':'41.'};
     if(max(abs(logoUV.x-.5),abs(logoUV.y-.5))<.5){
      vec4 ink=texture2D(kitCap,logoUV);
      diffuseColor.rgb=mix(diffuseColor.rgb,ink.rgb,ink.a);
