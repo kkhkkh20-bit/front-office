@@ -34,7 +34,7 @@ function raceTable(order,y){
     L.forEach((o,i)=>{ const tid=o.tid, sd=seeds.indexOf(tid)+1, isIn=sd>0, div=dv?lg2Div(tid):null, R=dv?D[div]:null, di=R?R.indexOf(o):-1;
       let gbCut=null, cutTid=null;
       if(isIn){ let c=firstOut; if(dv&&di===0&&R[1]){ const a=raceGb(o,R[1]), b=firstOut?raceGb(o,firstOut):null; if(!firstOut||(rec&&a>b))c=R[1]; } cutTid=c?c.tid:null; gbCut=c?raceGb(o,c):null; } /* a division leader holds its place by the division lead or by the wild-card line, whichever is wider */
-      else { let c=lastIn; if(dv&&R[0]&&R[0]!==o&&rec&&lastIn&&raceGb(R[0],o)<raceGb(lastIn,o))c=R[0]; cutTid=c?c.tid:null; gbCut=c?raceGb(c,o):null; }
+      else { const c=dv&&R[0]!==o&&lastIn?raceDivisionLine(L,R[0],lastIn):lastIn; cutTid=c?c.tid:null; gbCut=c?raceGb(c,o):null; }
       if(gbCut!=null&&gbCut<0)gbCut=0;
       const rank=rk(L,tid), divRank=R?rk(R,tid):null;
       by[tid]={tid,split,dv,lg,lgN,div,divN:dv?lg2DivName(pi,div,true):'',rank,idx:i+1,n,divRank,ovr:rk(rows,tid),ovrN,cut,in:isIn,seed:sd||null,
@@ -101,8 +101,23 @@ function psMade(ps,order,tid){ const P=typeof G!=='undefined'&&G&&G.ps, S=(ps&&p
 function raceOn(){ return typeof lg2Split==='function'&&lg2Split(); }
 /* rows a club races against: its own league when split (order kept), else the whole order */
 function raceLgRows(tid,order){ if(!raceOn())return order; const lg=lg2Of(tid); return lg==null?order:order.filter(o=>lg2Of(raceId(o))===lg); }
-/* the last playoff place of the club's race (order[4] with one league). Divisions: the seed with the worst record */
-function raceCutRow(tid,order){ if(!raceOn())return order[4]; const lg=lg2Of(tid); if(lg==null)return order[4]; const L=raceLgRows(tid,order); if(!lg2DivOn())return L[Math.min(3,L.length)-1]||null; const S=psDvSeeds(order,lg); return L.filter(o=>S.includes(raceId(o))).pop()||null; }
+/* A club can catch its own division leader or the last wild card. The
+   other division's title is unavailable even when its leader trails both.
+   Use games behind as in raceTable, and order for a list of IDs alone. */
+function raceDivisionLine(rows,leader,wild){
+  if(leader==null||wild==null)return leader??wild??null;
+  const gap=raceGb(leader,wild);
+  return (gap==null?rows.indexOf(leader)>rows.indexOf(wild):gap<0)?leader:wild;
+}
+function raceCutRow(tid,order){
+  if(!raceOn())return order[4];
+  const lg=lg2Of(tid); if(lg==null)return order[4];
+  const L=raceLgRows(tid,order);
+  if(!lg2DivOn())return L[Math.min(3,L.length)-1]||null;
+  const div=lg2Div(tid), leader=L.find(o=>lg2Div(raceId(o))===div);
+  const seeds=psDvSeeds(typeof L[0]==='object'?L:L.map(id=>({tid:id})),lg);
+  return raceDivisionLine(L,leader,L.find(o=>raceId(o)===seeds[3]));
+}
 /* strict place in the club's race (league when split, else overall), 0 when absent */
 function raceIdx(tid,order){ return raceLgRows(tid,order).findIndex(o=>raceId(o)===tid)+1; }
 /* raceEq that never throws (callers outside a try) */

@@ -66,6 +66,7 @@ function popTrApply(){ const c=G.cfg, v=c&&c.popTrNext; if(!v)return; if(v==='gr
 function popNat(yrs){ const m=popTrMode(), k=Math.min(yrs,60)/60; return m==='flat'?0:m==='dec'?-(.003+.004*k):m==='boom'?.006+.002*k:POP_NAT0+POP_NAT1*k; }
 /* yearly drift: y = the season that just ended (called right after G.year++) */
 function popYear(y){ if(typeof WORLD_BUILD!=='undefined'&&WORLD_BUILD)return; const P=popInit(); if(!P||(P.y!=null&&P.y>=y))return; const s=G.startY||2026, yrs=Math.max(0,y-s);
+  const priorFans=fmPrevious(y); /* earlier winter saves have no settlement snapshot */
   if(!Object.keys(P.dec).length){ const D={}; for(const n in P.c)D[n]=P.c[n].pop; P.dec[y-1]=D; } /* starting snapshot (before the first drift) */
   popTrApply(); /* 12-14 a trend chosen in the save applies from this drift on */
   const nat=popNat(yrs), boom=popTrMode()==='boom', fT=boom?.06*Math.min(yrs,30)/30:0; /* 12-08 owner: mild national growth (was an ageing decline steepening to -0.7%/yr) */ const H=(G.history||[]).find(h=>h.y===y), ord=H&&H.order?H.order.map(x=>x.tid):[], N=G.teams.length;
@@ -77,7 +78,7 @@ function popYear(y){ if(typeof WORLD_BUILD!=='undefined'&&WORLD_BUILD)return; co
     c.st=C.length?1:Math.round(Math.min(.9,c.st+(.002+.006*e3)*(c.pop>=50?1:.5)*(boom?1.5:1))*1000)/1000;
     c.h=(c.h||[]).concat([[y,c.pop,c.fan]]).slice(-11); }); }
   if(y%10===0){ const D={}; for(const n in P.c)D[n]=P.c[n].pop; P.dec[y]=D; }
-  try{ fmYear(y); }catch(e){ console.error(e); } /* 12-16 regional fan map (88d): fan shares move once a season, before markets are set */
+  try{ fmYear(y,priorFans); }catch(e){ console.error(e); } /* 12-16 regional fan map (88d): fan shares move once a season, before markets are set */
   P.y=y; popMarketAll(); }
 /* 10-season (or shorter) trend for a city: {pop,fan,dp (pop % change), df (fan %p change), yrs} */
 function popTrend(city){ const c=popCity(city); if(!c)return null; const h=c.h||[], o=h[0]; return {pop:c.pop,fan:c.fan,st:c.st,r:c.r,dp:o?(c.pop/o[1]-1)*100:0,df:o?(c.fan-o[2])*100:0,yrs:o?h[h.length-1][0]-o[0]:0}; }

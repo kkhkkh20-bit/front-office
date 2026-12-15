@@ -768,7 +768,10 @@ function showHeaderBudget(){
   if(UI.tab==='trade'||UI.tab==='transfer')return true;
   const sub=UI.sub?.[UI.tab];
   return UI.tab==='club'&&['fin','inv','ops','fans','spon'].includes(sub)||
-    UI.tab==='staff'&&['smkt','scouts'].includes(sub)||
+    /* Training now lives under Staff. Its remembered tab can be active
+       after a direct link or a switch within the training group. */
+    UI.tab==='staff'&&(['smkt','scouts'].includes(sub)||
+      curSub('staff')==='train'&&UI.it?.mg_staff_train==='camp')||
     UI.tab==='train'&&sub==='camp';
 }
 function headerBudgetAlert(cash,over){

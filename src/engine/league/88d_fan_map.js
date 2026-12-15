@@ -68,19 +68,55 @@ function fmCityFans(tid,S){ const P=popGet(), k=fmScale(tid), r=fmRatio(tid), ra
   /* the ratio clamp also applies to the map, so the map total equals the 추정 팬 total */ const adj=raw>0&&!fmRefOwn(tid)?r*fmRaw(fmRefShares(tid))/raw:1;
   for(const c in S){ const x=P.c[c]; if(x)out[c]=S[c]*popFans(x)*10000*k*adj; } return out; }
 function fmRefShares(tid){ const ref=fmRef(), R={}; ref.C.forEach((c,i)=>{ R[c]=ref.s[tid]?ref.s[tid][i]:0; }); return R; }
+/* Before the next annual update a new or relocated club uses reference
+   shares. Leave its share out of the pool divided among existing clubs
+   and unattached fans. Only the report changes. Market ratios still use
+   the last applied split until fmYear settles all clubs together. */
+function fmReportShares(tid){
+  const S=fmShares(tid);
+  if(fmRefOwn(tid))return S;
+  const pending=G.teams.filter(t=>fmRefOwn(t.id));
+  if(pending.length){
+    const ref=fmRef();
+    ref.C.forEach((c,i)=>{
+      const reserved=sum(pending.map(t=>ref.s[t.id][i]));
+      S[c]*=Math.max(0,1-reserved);
+    });
+  }
+  return S;
+}
+/* The club report closes before winter moves and the population drift.
+   Keep the same city values through a winter save. Carry fractions until
+   each province is summed so its comparison matches last year's display. */
+function fmClose(y){
+  const c=fmCities(), q={};
+  for(const t of G.teams){
+    const V=fmCityFans(t.id,fmReportShares(t.id));
+    q[t.id]=c.map(name=>V[name]||0);
+  }
+  return {y,c,q};
+}
+function fmPrevious(y){
+  const snap=G.sea?.fanMapClose;
+  return snap?.y===y?snap:fmClose(y);
+}
 /* season score of every club from the archived season y, centred on the league mean */
 function fmStar(tid,y){ try{ const L=playersOf(tid).map(p=>starPowerOf(p,0,seasonTotal(p,y,'1군'))).filter(s=>s>0).sort((a,b)=>b-a).slice(0,3); return Math.min(.4,sum(L)/250); }catch(e){ return 0; } }
 function fmScores(y){ const H=(G.history||[]).find(h=>h.y===y); if(!H||!H.order||!H.order.length)return null; const ids=H.order.map(raceId), N=ids.length, Q={};
   for(const t of G.teams){ const i=ids.indexOf(t.id); if(i<0)continue; Q[t.id]=(N>1?(N-1-2*i)/(N-1):0)+(psQualified(H,t.id)?.3:0)+(H.champ===t.id?1:H.runner===t.id?.3:0)+fmStar(t.id,y); }
   const k=Object.keys(Q); if(!k.length)return null; const m=sum(k.map(x=>Q[x]))/k.length; for(const x of k)Q[x]-=m; return Q; }
 /* season end: y = the season that just ended (popYear, after G.year++) */
-function fmYear(y){ if(typeof WORLD_BUILD!=='undefined'&&WORLD_BUILD)return; const F=fmInit(); if(!F||(F.y!=null&&F.y>=y))return;
+function fmYear(y,prior){ if(typeof WORLD_BUILD!=='undefined'&&WORLD_BUILD)return; const F=fmInit(); if(!F||(F.y!=null&&F.y>=y))return;
   const C=fmCities();
   /* city list changed (a city added): remap by name */
   if(F.c.join(',')!==C.join(',')){ for(const id in F.s){ const m={}; F.c.forEach((c,i)=>{ m[c]=F.s[id][i]||0; }); F.s[id]=C.map(c=>m[c]||0); } F.c=C.slice(); }
   const ids=new Set(G.teams.map(t=>t.id));
-  /* last season's fans (for 지난 시즌 대비), in 추정 팬 units */
-  const q={}; for(const t of G.teams){ const S={}, own=F.s[t.id]&&F.h[t.id]===t.city, RS=own?null:fmRefShares(t.id); C.forEach((c,i)=>{ S[c]=own?F.s[t.id][i]||0:RS[c]||0; }); const v=fmCityFans(t.id,S); q[t.id]=C.map(c=>Math.round(v[c]||0)); }
+  /* An expansion club founded after the report has no prior season. */
+  const snapshot=prior||fmPrevious(y), q={}, positions=C.map(c=>snapshot.c.indexOf(c));
+  for(const t of G.teams){
+    const row=snapshot.q[t.id];
+    if(row)q[t.id]=positions.map(i=>row[i]||0);
+  }
   for(const id of Object.keys(F.s))if(!ids.has(+id)){ delete F.s[id]; delete F.h[id]; delete F.r[id]; } /* a club that left: its fans become unattached */
   const ref=fmRef();
   for(const t of G.teams){ /* new club: reference shares taken evenly from the city */
@@ -97,9 +133,10 @@ function fmYear(y){ if(typeof WORLD_BUILD!=='undefined'&&WORLD_BUILD)return; con
   F.q=q; F.qy=y; F.y=y; }
 /* ---- reads for the 지역별 팬 view ---- */
 /* {tot, prev (null before the first season end), sido:[{k,v,p}], city:{c:{v,p,sido,s: share of the city's baseball fans}}} in 추정 팬 units */
-function fmView(tid){ const F=typeof G!=='undefined'&&G&&G.fmap, SH=fmShares(tid), V=fmCityFans(tid,SH), sido={}, city={};
-  const qi=F&&F.q&&F.q[tid]&&!fmRefOwn(tid)?F.q[tid]:null;
+function fmView(tid){ const F=typeof G!=='undefined'&&G&&G.fmap, SH=fmReportShares(tid), V=fmCityFans(tid,SH), sido={}, city={};
+  const archive=F&&F.qy!=null?(G.history||[]).find(h=>h.y===F.qy)?.fanSeason:null;
+  const qi=F?.q?.[tid]&&!fmRefOwn(tid)&&(!archive||archive[tid])?F.q[tid]:null;
   for(const c in V){ const s=fmSido(c), i=F&&F.c?F.c.indexOf(c):-1, p=qi&&i>=0?qi[i]:null; city[c]={v:V[c],p,sido:s,s:SH[c]||0};
     const o=sido[s]||(sido[s]={k:s,v:0,p:qi?0:null}); o.v+=V[c]; if(qi)o.p+=p||0; }
-  const L=Object.values(sido).sort((a,b)=>b.v-a.v||(a.k<b.k?-1:1)), tot=sum(L.map(x=>x.v)), prev=qi?sum(L.map(x=>x.p)):null;
+  const L=Object.values(sido).sort((a,b)=>b.v-a.v||(a.k<b.k?-1:1)), tot=sum(L.map(x=>x.v)), prev=qi?(archive?.[tid]?.fans??Math.round(sum(L.map(x=>x.p)))):null;
   return {tot,prev,qy:F&&F.qy,sido:L,city}; }
