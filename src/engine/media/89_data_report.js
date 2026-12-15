@@ -6,25 +6,74 @@ const PCT_B=[['ops','OPS',1],['obp','출루율',1],['iso','순수 장타(ISO)',1
 /* DRS 12-12: index 4 = 3 marks the tracked-defense rows (46d dzSeason of the same season line). Null below 40 chances (catchers: 10 steal attempts), so a DH stays out of the pool */
 function pctDef(h){ const d=h&&!h.pre?dzSeason(h):null; if(!d||!(d.ch>=40||d.sb+d.cs>=10))return {oaa:null,drs:null}; return {oaa:d.oaa,drs:d.drs}; }
 const PCT_P=[['era','ERA',-1],['whip','WHIP',-1],['kpp','K%',1],['bbpp','BB%',-1],['k9','K/9',1],['bb9','BB/9',-1],['hr9','HR/9',-1]];
-/* stat-source 12-12: EV and hard-hit% come from the season's tracked balls in play (46d qb: [n, sum EV, max EV, LA, EV>=152, ...]), not from ratings.
+/* stat-source 12-12: EV and hard-hit% come from the season's tracked balls in play (46d qb: [n, sum EV, max EV, LA, hard hits per bxHardMin, ...]), not from ratings.
    Index 4 of a PCT row marks these recorded-tracking rows; whiff/chase/run (index 3) stay rating-based estimates. Seasons without tracking give null. */
 const PCT_QB_MIN=25;
 function pctQb(h,i){ const q=h&&h.qb; if(!q||!(q[0]>=PCT_QB_MIN))return null; return i===1?q[1]/q[0]:q[4]/q[0]*100; }
 /* pitch metrics 12-12: batter whiff%, chase% and zone contact% from the season's real pitches (46f G.batPY, pitch-engine plate appearances).
    Index 4 = 2 marks these rows. Below the sample minimum they are null, and the card falls back to the rating-based estimate (whiff/chase). */
-function pctPt(p,h){ const id=p.id??p.arch?.id, row=h&&h.y!=null&&id!=null?batPitchRow(id,h.y):null, v=k=>{ const x=batPitchValue(row,k); return x==null?null:x*100; }; return {whiffR:v('whiff'),chaseR:v('chase'),zc:v('zc')}; }
+function pctPt(p,h){ const id=p.id??p.arch?.id, row=h&&h.y!=null&&id!=null&&(!h.lvl||h.lvl==='1군')?batPitchRow(id,h.y):null, v=k=>{ const x=batPitchValue(row,k); return x==null?null:x*100; }; return {whiffR:v('whiff'),chaseR:v('chase'),zc:v('zc')}; }
 function pctVals(p,h){ const T=(p.arch?null:trackOf(p))||{}; if(p.isP){ const r=h&&h.outs?pRate(h):null; return {era:r&&r.era,whip:r&&r.whip,kpp:h&&h.bf?h.so/h.bf*100:null,bbpp:h&&h.bf?h.bb/h.bf*100:null,k9:r&&r.k9,bb9:r&&r.bb9,hr9:h&&h.outs?(h.hr||0)*27/h.outs:null,velo:T.velo,rpm:T.rpm,whiff:T.whiff,csw:T.csw,gb:T.gb}; }
   const r=h&&h.pa?bRate(h):null; return {ops:r&&r.ops,obp:r&&r.obp,iso:r&&r.slg-r.avg,bbp:h&&h.pa?h.bb/h.pa*100:null,kp:h&&h.pa?h.so/h.pa*100:null,ev:pctQb(h,1),hh:pctQb(h,4),...pctPt(p,h),...pctDef(h),whiff:T.whiff,chase:T.chase,run:T.run}; }
-let _pctC={k:null};
+let _pctC={k:null}, _bxPool={k:null};
 const pctQual=(isP,h)=>!!h&&(isP?(h.outs||0)>=60:(h.pa||0)>=50);
-/* 비교 집단: 그 시즌 1군 기준을 채운 선수(지금 소속·현역 여부와 상관없이). 리그를 떠난 선수는 보관 기록으로 넣는다(기록 항목만, 측정값 없음) */
+/* 비교 집단: 그 시즌 1군 기준을 채운 선수(지금 소속·현역 여부와 상관없이). 리그를 떠난 선수는 보관 기록과 기존 투구 장부로 넣는다(현재 능력 추정 제외) */
 /* review 7 (12-12): the first season played out in simulated games (buildWorld plays it before the game opens). Seasons before it are the pre-start
    seasons drawn from ratings (56_past_seasons, h.pre===1): estimates, never real-game percentile or run-value samples. No RNG */
 function simY0(){ let m=Infinity; for(const h of (G&&G.history)||[])if(h&&Number.isFinite(+h.y)&&+h.y<m)m=+h.y; return m<Infinity?m:G&&G.startY!=null?G.startY-1:-Infinity; }
 const estSeasonY=y=>+y<simY0();
-function pctPool(isP,y){ if(estSeasonY(y))return []; const k=G.day+':'+y+':'+isP+':'+(G.games||[]).length+':'+Object.keys(G.players).length+':'+Object.keys(G.arch||{}).length; if(_pctC.k===k&&_pctC.g===G)return _pctC.v; /* 다른 세이브의 분포를 쓰지 않게 세계(G)도 맞춰 본다(검수 11-08) */ const L=[];
-  for(const q of Object.values(G.players)){ if(!!q.isP!==isP||q.fdPool)continue; const h=seasonTotal(q,y,'1군'); if(!pctQual(isP,h))continue; L.push(pctVals(q,h)); }
-  for(const id in (G.arch||{})){ if(G.players[id])continue; const a=G.arch[id]; if(!a||!!a.isP!==isP)continue; const h=archSeason(a,y); if(!pctQual(isP,h))continue; L.push(pctVals({isP:a.isP,arch:a,id},h)); }
+/* One eligible row per player and role, independent of today's primary
+   position. Both the season card and player analysis use this peer set. */
+function pctPeers(isP,y,qualifies=pctQual){
+  const rows=[];
+  if(estSeasonY(y))return rows;
+  for(const base of Object.values(G.players)){
+    if(base.fdPool)continue;
+    const p=!!base.isP===isP?base:base.tw&&twOther(base);
+    if(!p||!!p.isP!==isP)continue;
+    const h=seasonTotal(p,y,'1군');
+    if(qualifies(isP,h))rows.push([p,h]);
+  }
+  for(const [id,a] of Object.entries(G.arch||{})){
+    if(G.players[id]||!a)continue;
+    const side=!!a.isP===isP?a:a.tw;
+    if(!side||!!side.isP!==isP)continue;
+    // Restore just this season. Use the same stint merge as a current
+    // player so fielding chances, catcher throws and contact maxima survive.
+    const hist=(side.rows||[]).filter(h=>h.y===y).map(h=>({...archFull(h),lvl:'1군'}));
+    // Some older saves kept full native lines here. seasonTotal excludes
+    // imports and multi-year summaries just as it does for active players.
+    for(const h of side.preStats||[])if(h?.y===y&&!h.pre)hist.push(h);
+    if(!hist.length)continue;
+    const h=seasonTotal({hist},y,'1군');
+    if(qualifies(isP,h))rows.push([{isP,arch:side,id:a.id??id},h]);
+  }
+  return rows;
+}
+// Tracking uses 40 batted balls or fielding chances, independent of the
+// plate appearance and innings cutoffs on the season percentile card.
+function bxPool(y){
+  const k=[y,G.day,G.games?.length||0,Object.keys(G.players).length,Object.keys(G.arch||{}).length].join(':');
+  if(_bxPool.g===G&&_bxPool.k===k)return _bxPool.v;
+  const B=[],P=[],D=[];
+  const tracked=(isP,h)=>!!h&&(h[isP?'qp':'qb']?.[0]>=40||!isP&&!!h.dz);
+  for(const isP of [false,true])for(const [,h] of pctPeers(isP,y,tracked)){
+    const s=bxStats(h,isP);
+    if(s&&s.n>=40)(isP?P:B).push(s);
+    if(!isP){
+      const d=dzSeason(h);
+      if(d&&d.ch>=40)D.push(d);
+    }
+  }
+  const v={B,P,D};
+  _bxPool={k,g:G,v};
+  return v;
+}
+function pctPool(isP,y){
+  if(estSeasonY(y))return [];
+  const k=G.day+':'+y+':'+isP+':'+(G.games||[]).length+':'+Object.keys(G.players).length+':'+Object.keys(G.arch||{}).length;
+  if(_pctC.k===k&&_pctC.g===G)return _pctC.v;
+  const L=pctPeers(isP,y).map(([p,h])=>pctVals(p,h));
   _pctC={k,v:L,g:G}; return L; }
 function leaguePercentile(values,value,dir){
   if(values.length<15)return null;
@@ -47,7 +96,19 @@ function dataLines(){ const me=teamRuns(G.user); if(me.g<10)return [];
   const cg=me.L.filter(x=>Math.abs(x[1]-x[2])===1), cw=cg.filter(x=>x[0]>0).length, cL=cg.filter(x=>x[0]<0).length; /* 접전 원인은 1점 차 경기 승패로 본다(득실 대비 승률 차이를 설명하는 통상 기준, 검수 11-09zg) */
   const cl=`1점 차 접전 ${cw}승 ${cL}패.`+((d>0?cw>cL:cL>cw)?` 접전 승패가 ${d>0?'우리 쪽':'상대 쪽'}으로 쏠렸습니다. 불펜·작전 영향과 함께 봐야 합니다.`:` 접전 성적만으로는 설명되지 않습니다. 점수 차가 큰 경기에서 ${d>0?'크게 진 경기가 득실차를 끌어내렸을':'크게 이긴 경기가 득실차를 끌어올렸을'} 수 있습니다.`)+(d>0?' 시즌이 길어지면 득실차 쪽으로 돌아오는 경우가 많지만 확정할 수는 없습니다.':'');
   const y=G.year; const hits=[], lows=[];
-  for(const p of playersOf(G.user)){ const h=seasonTotal(p,y,'1군'); if(!pctQual(!!p.isP,h))continue; const V=pctVals(p,h); for(const [k,l,,trk,qb] of (p.isP?PCT_P:PCT_B)){ if(trk||qb)continue; /* the monthly report keeps the box-score items only */ const pc=pctOf(p,k,V[k],y); if(pc==null)continue; if(pc>=90)hits.push({p,l,pc}); if(pc<=10)lows.push({p,l,pc}); } }
+  for(const base of playersOf(G.user))for(const p of base.tw?[base,twOther(base)]:[base]){
+    if(!p||p.fdPool)continue;
+    const h=seasonTotal(p,y,'1군');
+    if(!pctQual(!!p.isP,h))continue;
+    const V=pctVals(p,h);
+    for(const [k,l,,trk,qb] of (p.isP?PCT_P:PCT_B)){
+      if(trk||qb)continue; /* The monthly report keeps box scores only. */
+      const pc=pctOf(p,k,V[k],y);
+      if(pc==null)continue;
+      if(pc>=90)hits.push({p,l,pc});
+      if(pc<=10)lows.push({p,l,pc});
+    }
+  }
   hits.sort((a,b)=>b.pc-a.pc); lows.sort((a,b)=>a.pc-b.pc);
   return [`득실(정규시즌 ${me.g}경기): 경기당 득점 ${rs.toFixed(2)}(리그 ${rk(s=>s.rs/s.g,true)}위) · 실점 ${ra.toFixed(2)}(${rk(s=>s.ra/s.g,false)}위) · 득실차 ${me.rs-me.ra>0?'+':''}${me.rs-me.ra}`,
     `피타고리안 기대 승수 ${me.exW.toFixed(1)}승, 실제 ${me.w}승(${d>=0?'+':''}${d.toFixed(1)}). ${Math.abs(d)<1.5?'득실점만큼 이기고 있습니다.':`득실점보다 ${d>0?'더':'덜'} 이기고 있습니다. ${cl}`}`,

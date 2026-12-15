@@ -42,7 +42,7 @@ const PLAY_STYLE={
   homeThrow:{l:'홈 보살 선호',d:'외야에서 홈으로 자주 던져 홈 보살이 늘지만 그 사이 다른 주자가 한 베이스 더 가기도 합니다.'},
   hiball:{l:'2스트라이크 하이볼',d:'포수로 나서면 2스트라이크 뒤 높은 직구를 요구해 삼진이 늘지만 몰리면 장타를 맞습니다.'},
   outside:{l:'바깥쪽 승부',d:'포수로 나서면 바깥쪽 코스를 주로 요구해 피홈런이 줄지만 볼넷이 조금 늘어납니다.'},
-  weakspot:{l:'약점 파고들기',d:'포수로 나서면 타자의 약한 코스로 공을 요구해 강한 타구와 피홈런이 줄어듭니다.'},
+  weakspot:{l:'약점 파고들기',d:'포수로 나서면 타자가 약한 구종을 더 자주 요구해 강한 타구와 피홈런이 줄어듭니다.'},
   chatter:{l:'타자 흔들기',d:'포수로 나서면 타자에게 말을 걸어 집중을 흐트러뜨려 유인구에 더 속게 만듭니다.'},
   fbPref:{l:'직구 선호',d:'직구 비중이 높아 볼넷이 줄지만 타자가 노리기 쉬워 피홈런이 조금 늘어납니다.'}
 };
@@ -88,11 +88,22 @@ function playStyleRoll(p){
 /* A rolled trait never contradicts a hidden-value one (first-pitch swinger vs patient hitter; pull/opposite vs all-fields). */
 const playStyleClash=(fixed,k)=>(k==='take'||k==='eye')&&fixed.includes('first')||k==='spray'&&(fixed.includes('pull')||fixed.includes('oppo'));
 /* Store once: new worlds (after buildWorld), loaded saves (migrateDraft) and players created later (each advance). Idempotent, RNG-free. */
-/* A player seen before he is stored keeps the roll first shown (ratings edited in between do not flip it). reset: a new world or another save. */
-const _psSeen=new Map();
-function playStyleFill(reset){ if(reset)_psSeen.clear(); if(!G||!G.players||WORLD_BUILD>0)return 0; let n=0;
-  for(const p of Object.values(G.players))if(p&&Number.isFinite(p.id)&&!Array.isArray(p.sty)){ p.sty=_psSeen.get(p.id)??playStyleRoll(p); n++; }
-  _psSeen.clear(); return n; }
+/* Player ids are local to a world. A temporary game may use the same ids
+   before the original roster's first advance. Keep the traits first shown
+   through edits and roster copies, without retaining discarded worlds. */
+const _psSeen=new WeakMap();
+function playStylePending(){
+  if(!G)return null;
+  let seen=_psSeen.get(G);
+  if(!seen||seen.size>20000)_psSeen.set(G,seen=new Map());
+  return seen;
+}
+function playStyleFill(reset){
+  if(!G||!G.players||WORLD_BUILD>0)return 0;
+  const seen=reset?null:_psSeen.get(G); let n=0;
+  for(const p of Object.values(G.players))if(p&&Number.isFinite(p.id)&&!Array.isArray(p.sty)){ p.sty=seen?.get(p.id)??playStyleRoll(p); n++; }
+  _psSeen.delete(G); return n;
+}
 const _playStyleCache=new WeakMap();
 /* first/cut/pull/oppo stay derived from the hidden values their batting/spray effects read (batterPlatePreference/batterSprayPreference). */
 function playStyleFixed(p){
@@ -103,10 +114,12 @@ function playStyleFixed(p){
 }
 function playStyles(p){
   if(!p||!Number.isFinite(p.id))return [];
-  const c=_playStyleCache.get(p); if(c&&c.sty===p.sty&&c.pos===p.pos&&c.isP===p.isP)return c.v;
-  const fixed=p.isP?[]:playStyleFixed(p), rolled=Array.isArray(p.sty)?p.sty:_psSeen.get(p.id)??(()=>{ const v=playStyleRoll(p); if(_psSeen.size>20000)_psSeen.clear(); _psSeen.set(p.id,v); return v; })();
+  const stored=Array.isArray(p.sty), seen=stored?null:playStylePending();
+  const c=_playStyleCache.get(p); if(c&&c.seen===seen&&c.sty===p.sty&&c.pos===p.pos&&c.isP===p.isP)return c.v;
+  const fixed=p.isP?[]:playStyleFixed(p), rolled=stored?p.sty:seen?.get(p.id)??playStyleRoll(p);
+  if(seen)seen.set(p.id,rolled);
   const v=Object.freeze([...fixed,...rolled.filter(k=>PLAY_STYLE[k]&&!fixed.includes(k)&&!playStyleClash(fixed,k)&&(!p.isP)===!PS_PIT[k])].slice(0,PLAY_STYLE_MAX));
-  _playStyleCache.set(p,{sty:p.sty,pos:p.pos,isP:p.isP,v}); return v;
+  _playStyleCache.set(p,{seen,sty:p.sty,pos:p.pos,isP:p.isP,v}); return v;
 }
 const PS_PIT={gbp:1,fbp:1,nibble:1,attack:1,fbPref:1,workhorse:1,pickoff:1,mix:1,kArtist:1};
 function playStyleHas(p,k){ return !!p&&playStylesOn()&&playStyles(p).includes(k); }
@@ -150,10 +163,12 @@ function playStyleDPRoll(u,chance,r,bs){
 /* review 12-12: diving outs only (46d bxPA dive); dz[14] also holds STOP plays */
 function playStyleDiveOuts(s,p){ return s?.bx?.get(p.id)?.dive||0; }
 function playStyleFatigue(s,p){ return (playStyleHas(p,'dive')?Math.min(1.5,playStyleDiveOuts(s,p)*.18):0)-(playStyleHas(p,'iron')?1.2:0); }
-function playStyleGameStats(S,pbp){
+function playStyleGameStats(S,pbp,onlyId=null){
   if(!playStylesOn())return;
-  playStyleEjectMood(S);
-  const M=new Map(), add=(id,k,n)=>{ if(!n)return; let o=M.get(id); if(!o)M.set(id,o={});o[k]=(o[k]||0)+n; };
+  /* A departure during a rain suspension credits just that player. Mood
+     and all remaining players still wait for the completed game. */
+  if(onlyId==null)playStyleEjectMood(S);
+  const M=new Map(), add=(id,k,n)=>{ if(!n||onlyId!=null&&id!==onlyId)return; let o=M.get(id); if(!o)M.set(id,o={});o[k]=(o[k]||0)+n; };
   for(const s of [S.h,S.a]){
     for(const [id,x] of s.playStyleEvents||[])for(const k in x)add(id,k,x[k]);
     for(const [id,x] of s.bx||[]){ const p=G.players[id]; if(!p||p.isP)continue; add(id,'diveOut',playStyleDiveOuts(s,p)); }
@@ -162,13 +177,17 @@ function playStyleGameStats(S,pbp){
     }
   }
   for(const r of pbp){
-    const n=r[22]?.n, p=G.players[r[1]], o=r[3]; if(n==null||!p||p.isP)continue;
+    const n=r[22]?.n, p=twAs(S[r[0]%2?'h':'a'],G.players[r[1]]), o=r[3]; if(n==null||!p||p.isP)continue;
     add(p.id,'pa',1);add(p.id,'pitches',n);
-    /* review 12-12: only PAs with real pitch events (r[15]) and official at-bats decided on the first pitch */
-    if(n===1&&r[15]?.pitches?.length===1&&!['BB','HBP','SAC','SF','CI'].includes(o)&&!r[13]){add(p.id,'firstAB',1);if(['1B','2B','3B','HR'].includes(o))add(p.id,'firstH',1);}
+    /* The replay builder also emits one-pitch records. Only a simulated delivery can
+       contribute a first-pitch AB, including when replay storage was disabled. */
+    if(n===1&&(r[22].first||r[15]?.simulated&&r[15].pitches?.length===1)&&
+       ['1B','2B','3B','HR','OUT','DP'].includes(o)&&gamePA(r).ab){
+      add(p.id,'firstAB',1);if(['1B','2B','3B','HR'].includes(o))add(p.id,'firstH',1);
+    }
     const bunt=r[18]?.bunt; if(bunt){add(p.id,'buntTry',1);if(bunt==='sac'||bunt==='hit')add(p.id,'buntOK',1);}
   }
-  for(const [id,x] of M){ const p=G.players[id];if(!p||p.isP)continue;
+  for(const [id,x] of M){ const p=twAs(S.h,twAs(S.a,G.players[id]));if(!p||p.isP)continue;
     const a=p.playStyleStats?.y===G.year?p.playStyleStats:(p.playStyleStats={y:G.year});
     for(const k in x)a[k]=(a[k]||0)+x[k];
   }
@@ -267,9 +286,20 @@ function playStylePESetup(S,b,p,fs){ if(!playStylesOn())return; const c=fs&&fiel
   if(playStyleHas(b,'guess'))for(let cc=0;cc<12;cc++){ const bb=(cc/3)|0, s=cc%3; if(s<2)S.szM[cc]*=1.15; S.cqC[cc]+=bb>s?.08:s===2?-.06:0; }
   if(playStyleHas(b,'take'))for(let cc=0;cc<12;cc++)if(cc%3<2){ S.szM[cc]*=.8; S.soM[cc]*=.85; }
   if(playStyleHas(p,'fbPref'))fbW(()=>1.5);
-  if(c&&playStyleHas(c,'hiball')){ fbW(cc=>cc%3===2?1.4:0); for(let cc=2;cc<12;cc+=3)S.zlC[cc]-=.12; }
-  if(c&&playStyleHas(c,'outside'))for(let cc=0;cc<12;cc++){ S.zlC[cc]-=.06; S.cqC[cc]-=.04; }
-  if(c&&playStyleHas(c,'weakspot'))for(let cc=0;cc<12;cc++)S.cqC[cc]-=.05;
+  const high=playStyleHas(c,'hiball'), away=playStyleHas(c,'outside'), weak=playStyleHas(c,'weakspot');
+  if(high){ fbW(cc=>cc%3===2?1.4:0); for(let cc=2;cc<12;cc+=3)S.zlC[cc]-=.12; }
+  if(away)for(let cc=0;cc<12;cc++)S.zlC[cc]-=.06;
+  if(peOn()){
+    /* Shape swings before the solve. playStyleRates already changes the PA targets. */
+    if(playStyleHas(b,'free'))for(let cc=0;cc<12;cc++)if(cc%3<2){ S.szM[cc]*=1.06; S.soM[cc]*=1.06; }
+    if(playStyleHas(b,'eye')){ const m=1-.06*psFit(b,'eye'); for(let cc=0;cc<12;cc++)S.soM[cc]*=m; }
+    if(playStyleHas(p,'nibble'))S.center=-.16;
+    if(playStyleHas(p,'attack'))S.center=.16;
+    S.highFB=high; S.away=away; S.weakSpot=weak;
+    /* A uniform cqC shift disappears in peCQNorm. Apply these absolute
+       contact effects on non-HR contact only. HR has its own anchor. */
+    S.cqBase=(away?-.04:0)+(weak?-.05:0);
+  }
   if(c&&playStyleHas(c,'chatter'))for(let cc=0;cc<12;cc++)S.soM[cc]*=1.05;
 }
 function playStylePEAnchor(A,b,p,fs){ if(!playStylesOn())return; const c=fs&&fielderAt(fs,'C');
