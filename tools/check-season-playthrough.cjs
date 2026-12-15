@@ -15,7 +15,35 @@ const tried=new Set();for(let n=0;n<25&&await p.evaluate(()=>G.scouts.length<SCO
 await p.evaluate(()=>A.go('cfg:auth'));await reveal('[data-a="handOff"][data-v="scout"]');if(!await p.evaluate(()=>G.scoutAuto))await p.locator('[data-a="handOff"][data-v="scout"]:visible').click();assert.equal(await p.evaluate(()=>G.scoutAuto),true,'scout delegation enabled by real control');report.scouts=await p.evaluate(()=>({n:G.scouts.length,delegated:G.scoutAuto,status:scoutWorkStatus()}));await p.evaluate(()=>A.stopCfg());await reveal('#stopCard');if(label!=='tablet'){const checks=p.locator('#stopCard input[data-a="stopTg"]');const keys=await checks.evaluateAll(es=>es.map(e=>e.dataset.v));for(const key of keys){const input=p.locator('#stopCard input[data-v="'+key+'"]');if(await input.isChecked())await input.uncheck();}}await p.evaluate(()=>A.go('home'));const initial=await p.evaluate(()=>({day:G.day,year:G.year}));report.start=initial;
 async function clearOverlays(){for(let n=0;n<8;n++){if(await p.locator('#cfm [data-a="cfmOk"]:visible').count()){log.push({confirm:await p.locator('#cfm h3').innerText()});await p.locator('#cfm [data-a="cfmOk"]').click();report.decisions++;await p.waitForFunction(()=>!UI.advRun,null,{timeout:120000});continue;}if(await p.locator('.wk-acts [data-a="wkClose"]:visible').count()){const state=await p.evaluate(()=>({games:G.dig?.games?.length||0,from:UI.wkres.from,to:UI.wkres.to}));assert.ok(state.games<=3,'기본 계속은 3경기 이내');log.push({result:state});await p.locator('.wk-acts [data-a="wkClose"]').click();report.batches++;continue;}if(await p.locator('[data-a="annClose"]:visible').count()){await p.locator('[data-a="annClose"]:visible').first().click();continue;}break;}}
 async function administrative(){const list=await p.evaluate(()=>{const acts=[];if(G.draft&&!G.draft.done){advanceDraft(false);acts.push('신인 드래프트 자동 지명');}for(const c of G.comp||[])if(c.stage!=='done'){compAuto(c);acts.push('보상 명단 기본안');}if(G.offers?.length&&G.unemp){answerOffer(G.offers[0].id,false);acts.push('야인 제안 거절');}if(G.contract&&!G.contract.done&&G.day>=KD(12,10)){const r=confirmContracts();acts.push('연봉 결산: '+r);}if(rosterN(G.user)>ROSTER_MAX){trimRoster(G.user,ROSTER_MAX);acts.push('선수단 정원 정리');}if(!G.unemp&&!G.mgr[G.user]){if(!G.mmarket.length)refreshMgrMarket();hireMgr(G.mmarket[0].id,2);acts.push('감독 후임 선임');}if(G.mgr?.[G.user]?.yrs===0){renewMgr(2);acts.push('감독 재계약');}if(acts.length){save();render();}return acts;});report.administration.push(...list);}
-async function visitReports(i){await p.evaluate(()=>{closeSheets();A.go('roster');});const table=p.locator('.roster-list .ws-scroll').first();if(await table.isVisible()){await table.hover();await p.mouse.wheel(0,450);await p.waitForTimeout(80);const chosen=await table.locator('[data-a="player"]').evaluateAll(els=>{const body=els[0]?.closest('.ws-scroll')?.getBoundingClientRect();return els.find(e=>{const r=e.getBoundingClientRect();return body&&r.top>body.top+25&&r.bottom<body.bottom;})?.dataset.v;});if(chosen){const before=await table.evaluate(el=>el.scrollTop);await table.locator('[data-a="player"][data-v="'+chosen+'"]').first().click();assert.equal(await p.evaluate(()=>UI.sheet),+chosen);if(await p.locator('[data-a="cardFlip"]').count()){await p.locator('[data-a="cardFlip"]').click();assert.ok(await p.locator('.ball-card.back').isVisible());await p.locator('[data-a="cardNext"]').click();assert.ok(await p.locator('.collection-data').isVisible());}await p.keyboard.press('Escape');assert.ok(Math.abs((await table.evaluate(el=>el.scrollTop))-before)<3,'실제 명단에서 선수 상세 복귀 위치');}}
+async function visitReports(i){
+ await p.evaluate(()=>{closeSheets();A.go('roster');});
+ const table=p.locator('.roster-list > :is(.tw,.ws-scroll):visible').filter({has:p.locator('tr[data-a="player"] .rtc-name')}).first();
+ await table.waitFor();
+ await table.hover();await p.mouse.wheel(0,450);await p.waitForTimeout(100);
+ // The middle of a tablet row is the potential-star tooltip. Open an actual name
+ // below the sticky header and check both the player and the restored scroll position.
+ const chosen=await table.evaluate(el=>{
+  const body=el.getBoundingClientRect(),header=el.querySelector('thead')?.getBoundingClientRect();
+  const top=Math.max(0,body.top,header?.bottom||0),bottom=Math.min(innerHeight,body.bottom);
+  for(const cell of el.querySelectorAll('tr[data-a="player"] .rtc-name')){
+   const r=cell.getBoundingClientRect();
+   if(r.width>0&&r.height>0&&r.top>top+2&&r.bottom<bottom)
+    return {id:cell.closest('tr').dataset.v,before:el.scrollTop};
+  }
+ });
+ assert.ok(chosen?.id,label+' 선수 명단에 보이는 이름 없음');
+ const name=table.locator('tr[data-a="player"][data-v="'+chosen.id+'"] .rtc-name:visible').first();
+ if(device.hasTouch)await name.tap();else await name.click();
+ assert.equal(await p.evaluate(()=>UI.sheet),+chosen.id,label+' 선수 이름에서 상세 열기');
+ if(await p.locator('[data-a="cardFlip"]').count()){
+  await p.locator('[data-a="cardFlip"]').click();assert.ok(await p.locator('.ball-card.back').isVisible());
+  await p.locator('[data-a="cardNext"]').click();assert.ok(await p.locator('.collection-data').isVisible());
+ }
+ await p.keyboard.press('Escape');
+ assert.equal(await p.evaluate(()=>UI.sheet),null,'명단으로 복귀');
+ const after=await table.evaluate(el=>el.scrollTop);
+ assert.ok(Math.abs(after-chosen.before)<3,'실제 명단에서 선수 상세 복귀 위치 '+chosen.before+' → '+after);
+ (report.rosterVisits||=[]).push({i,...chosen,after});
 for(const route of ['staff:train','club:fin','league:stand','club:inv']){await p.evaluate(route=>A.go(route),route);const panels=await p.locator('.ws-pages [data-ws-page]').count();if(panels>1)await p.locator('.ws-pages [data-ws-page="'+String(Math.min(1,panels-1))+'"]').click();assert.ok(await p.evaluate(()=>document.documentElement.scrollHeight<=innerHeight+2&&document.documentElement.scrollWidth<=innerWidth+2),label+' '+route+' 외부 넘침');}
 await p.evaluate(()=>{A.go('staff:mgr');A.meetOpen('mgr');});const topic=p.locator('[data-a="meetDo"][data-v="plan"]');if(await topic.isVisible()){await topic.click();assert.ok((await p.locator('.mt-log').innerText()).length>20);}await p.keyboard.press('Escape');await p.screenshot({path:path.join(out,label+'-reports-'+i+'.png'),scale:'css'});await p.evaluate(()=>A.go('home'));}
 let stalled=0,latest=initial.day;for(let i=0;i<turns;i++){await clearOverlays();await administrative();if(i&&i%35===0)await visitReports(i);const state=await p.evaluate(()=>({day:G.day,year:G.year,period:period(),block:blocker(),over:G.gameOver,need:ibNeedList().length,stops:G.stops.map(m=>[m.kind,m.subj])}));if(state.over){log.push({end:state});break;}if(state.year>initial.year){report.yearReached=state.year;break;}const button=p.locator('button[data-a="adv"][data-v="event"]:visible').first();if(!await button.count()||await button.isDisabled()){throw Error('진행 버튼 비활성: '+JSON.stringify(state));}
