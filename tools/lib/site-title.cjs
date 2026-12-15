@@ -281,8 +281,13 @@ function prepareTitle(scripts, fontURL) {
     })();
     return flight;
   }
-  retry.addEventListener('click', () => {
-    if (flight || executed || retryToken) location.reload();
+  // A deploy replaces every hashed file, so a page opened just before it asks for files that are gone: reload for the new names.
+  const stale = () => fetch('release.json?t=' + Date.now(), {cache: 'no-store'}).then(r => r.ok ? r.json() : null).then(j => {
+    const b = document.querySelector('meta[name="fronttime-build"]');
+    return !!(j && j.build && b && b.content && j.build !== b.content);
+  }).catch(() => false);
+  retry.addEventListener('click', async () => {
+    if (flight || executed || retryToken || await stale()) location.reload();
     else {
       retryToken = '?retry=' + Date.now();
       open();

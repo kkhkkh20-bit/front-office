@@ -63,7 +63,7 @@ function splitWebsite(html,titleCSS){
     <button id="boot-retry" type="button" hidden>다시 시도</button>
   </div>
 </div>
-<script defer src="${titleScript}" onerror="document.getElementById('site-title').inert=true;document.getElementById('boot-status').hidden=false;document.getElementById('boot-status').dataset.failed='1';document.getElementById('boot-message').textContent='시작 화면 파일을 받지 못했습니다.';const button=document.getElementById('boot-retry');button.hidden=false;button.onclick=()=>location.reload()"></script></body></html>\n`;
+<script defer src="${titleScript}" onerror="let s;try{s=JSON.parse(sessionStorage.fbBootAuto||'{}')}catch{s={}}if(!(Date.now()-(s.t||0)<60000))s={n:0};s.n++;s.t=Date.now();try{sessionStorage.fbBootAuto=JSON.stringify(s)}catch{s.n=9}if(s.n<=3){document.getElementById('boot-status').hidden=false;document.getElementById('boot-message').textContent='새 버전을 받는 중…';setTimeout(()=>location.reload(),1200*s.n)}else{document.getElementById('site-title').inert=true;document.getElementById('boot-status').hidden=false;document.getElementById('boot-status').dataset.failed='1';document.getElementById('boot-message').textContent='시작 화면 파일을 받지 못했습니다.';const button=document.getElementById('boot-retry');button.hidden=false;button.onclick=()=>location.reload()}"></script></body></html>\n`;
  return {document,files,lazy3d:matchURL.slice(2),eager:[titleURL.slice(2),titleScript.slice(2)],onMenu:onMenu.map(x=>x.url.slice(2))};
 }
 module.exports={splitWebsite};
