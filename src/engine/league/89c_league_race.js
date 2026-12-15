@@ -16,7 +16,7 @@ function raceFinal(order){ const P=G.ps; return !!(P&&P.order===order&&P.order.l
 function raceCutN(n){ return typeof regularPlayoffPlaces==='function'?regularPlayoffPlaces(n):Math.min(n,5); }
 function raceR10(seed,cut,k,m){ if(seed)return cut>1?1+Math.round((seed-1)*4/(cut-1)):1; return m>1?6+Math.round((k-1)*4/(m-1)):10; }
 let _raceC={k:null};
-function raceKey(){ const S=G.lg2, r=G.sea&&G.sea.rec||[]; let g=0; for(const x of r)if(x)g+=x.w*10007+x.l*101+(x.t||0); return [G.year,G.day,g,G.teams.length,S?[S.on?1:0,S.from,(S.names||[]).join('/'),S.D?Object.keys(S.D).length:0].join(','):''].join('|'); }
+function raceKey(){ const S=G.lg2, r=G.sea&&G.sea.rec||[]; return [G.year,G.day,G.teams.length,r.map(x=>x?x.w+'-'+x.l+'-'+(x.t||0):'').join(),S?[S.on?1:0,S.from,(S.names||[]).join('/'),G.teams.map(t=>(S.L&&S.L[t.id]!=null?S.L[t.id]:'x')+''+(S.D&&S.D[t.id]!=null?S.D[t.id]:'x')).join('')].join(','):''].join('|'); } /* every input of the table: date, each club's record, league and division membership, league names */
 /* whole-league table for one order: {split,dv,groups,by:{tid:info}} */
 function raceTable(order,y){
   const dflt=!order; if(dflt){ const P=G.ps; if(!(P&&P.order&&P.order.length&&!(P.y<G.year))){ const k=raceKey(); if(_raceC.k===k&&_raceC.g===G)return _raceC.v; const v=raceTable(standingsNow(),y); if(y==null)_raceC={k,v,g:G}; return v; } order=P.order; }

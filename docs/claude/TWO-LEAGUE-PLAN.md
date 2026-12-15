@@ -11,7 +11,8 @@
 
 **고치지 않는 것(검증에서 기각)**
 - `mgrMidSeason`, `titleBoard`·`seasonTitles`: 현재 규칙이 의도대로다.
-- `dashTiles`·`stBand`·`nextCard`·`raceCard`·`standingsTable`: 도달할 수 없는 코드다. 나중에 삭제만 한다.
+- `raceCard`·`standingsTable`: 도달할 수 없는 코드다(순위 탭 목록에 `race`가 없다). 나중에 삭제만 한다.
+- 정정(1단계 구현 중 확인): `dashTiles`·`stBand`·`nextCard`·`miniStand`는 `homeView`가 `G.live`(중계 중인 경기)일 때 옛 홈 배치로 그리므로 도달한다. 1단계에서 리그 기준으로 고쳤다.
 
 **검증 상태**: 감사 지적에는 모두 판정이 있다. 감사가 "확인 못 함"으로 남긴 항목은 **미검증**이며 8단계에 모았다.
 
@@ -74,7 +75,7 @@
 
 0단계는 1단계와 함께 나간다. 각 단계는 따로 배포할 수 있다. 화면 단계는 1366x768과 390px 캡처를 확인한다.
 
-### 1단계: 매일 보는 순위와 진출 확률
+### 1단계: 매일 보는 순위와 진출 확률 (완료 12-15, `two-league-s1-1215-ready`)
 홈 순위표(`homeStandingPanel`)와 포스트시즌 대진표 화면은 다른 작업자 몫이므로 건드리지 않는다.
 
 - `23_notes_odds.js` `playoffOdds`
