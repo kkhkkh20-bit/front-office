@@ -39318,6 +39318,55 @@ T('[12-16 양대리그 4단계] 지구제의 진출선은 자기 지구 선두�
   ok(arrange([64,62,60,52,45],[49,46,44,42,36])==='sell,true,8','진출선에 8경기 뒤짐');
   ok(arrange([64,62,60,58,44],[49,44,43,42,34])==='out,false,2','진출선에 2경기 뒤짐');
 });
+/* A trade changes each club's rounded payroll, including salary already paid before prior moves. */
+function tradeBook1216(){
+  __seed(1216); fresh(); G.day=G.cal.open+19;
+  for(const t of G.teams){ const r=b3Of(t.id); r.gS+=40000; r.room+=40000; }
+  const U=G.user, others=G.teams.filter(t=>t.id!==U).map(t=>t.id);
+  const list=(t,dir)=>domestic(t).filter(p=>tradeEligible(p)&&!p.mil&&!p.prospect).sort((a,b)=>dir*(trueVal(b)-trueVal(a)));
+  const pair=i=>{ const A=others[i],p=list(U,1)[2],q=list(A,-1)[6];return {A,p,q,give:[p.id],get:[q.id]}; };
+  const quote=({A,p,q,give,get},cash)=>{
+    const state=()=>JSON.stringify([p.team,p.tLog,q.team,q.tLog,G.trades.length,team(U).b3,team(A).b3]);
+    const before=state(),n=__rngCalls(),x=tradeFunding(U,give,get,cash),y=tradeFunding(A,get,give,-cash);
+    ok(__rngCalls()===n&&state()===before,'거래 조회 중 난수·지출·이동 기록 변경');
+    return {x,y};
+  };
+  const settle=(z,cash)=>{
+    const {x,y}=quote(z,cash),r=proposeTrade(z.A,z.give,z.get,cash);
+    ok(r.ok&&z.p.team===z.A&&z.q.team===U,'거래 성사 '+r.msg);
+    ok(x.after===signFunds(U)&&y.after===signFunds(z.A),'양쪽 이적자금 예상과 실제 '+[x.after,signFunds(U),y.after,signFunds(z.A)]);
+  };
+  return {U,pair,quote,settle};
+}
+T('[12-16 트레이드 이적자금] 같은 시즌 두 번째 거래는 각 구단 연봉 합계의 반올림을 따르고 100만원 부족하면 거절한다',()=>{
+  const {U,pair,quote,settle}=tradeBook1216(),a=pair(0);
+  const first=(a.q.sal-a.p.sal)*tradeYrFrac(); settle(a,100);
+  G.day+=7;
+  const b=pair(1),next=(b.q.sal-b.p.sal)*tradeYrFrac();
+  const need=100+Math.round(first+next)-Math.round(first),alone=100+Math.round(next);
+  ok(need===alone+1&&need>1,'두 번 합계로 반올림하면 100만원 차이 '+[need,alone]);
+  const r=b3Of(U); r.uS+=signFunds(U)-alone;
+  const {x,y}=quote(b,100);
+  ok(x.need===need&&x.after===-1,'예상 이적자금에 반올림 누락 '+[need,x.need,x.after]);
+  ok(y.wages===Math.round(-next),'상대는 첫 거래 '+y.wages);
+  const len=G.trades.length,denied=proposeTrade(b.A,b.give,b.get,100);
+  ok(!denied.ok&&denied.funds&&denied.over===1&&G.trades.length===len&&signFunds(U)===alone,'100만원 부족한데 거래·차감 '+JSON.stringify(denied));
+  ok(b.p.team===U&&b.q.team===b.A,'거절 뒤 소속 유지');
+  r.uS--; settle(b,100); ok(signFunds(U)===0,'정확히 맞춘 뒤 잔액 '+signFunds(U));
+});
+T('[12-16 트레이드 이적자금] 복무 중인 선수를 주거나 받을 때 지급하지 않는 연봉은 양쪽 거래 견적과 결산에서 뺀다',()=>{
+  const {U,pair,quote,settle}=tradeBook1216();
+  for(const i of [0,1]){
+    G.day=G.cal.open+19+7*i;
+    const b=pair(i),absent=i?b.q:b.p;
+    absent.mil={from:G.cal.open-70,until:G.cal.end+140,unit:'army'}; absent.e1=false; apDirty();
+    ok(milServing(absent)&&tradeEligible(absent)&&payFrac(absent,G.year)===0,'준비: 정규시즌 전체 복무');
+    const cash=i?0:100,{x,y}=quote(b,cash);
+    ok(i?x.wages<0&&y.wages>0:x.wages>0&&y.wages<0,'복무 중인 선수의 지급 연봉이 잡힘 '+[x.wages,y.wages]);
+    if(!i)ok(x.wages===Math.round(b.q.sal*tradeYrFrac())&&y.wages===Math.round(-b.q.sal*tradeYrFrac()),'활동 선수만 지급');
+    settle(b,cash);
+  }
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
