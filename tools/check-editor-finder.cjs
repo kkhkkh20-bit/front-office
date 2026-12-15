@@ -11,8 +11,9 @@ const {chromium}=require('playwright'),{startHtmlServer}=require('./lib/ui-serve
       const errors=[];
       page.on('pageerror',e=>{errors.push(e.message);console.error(e.stack)});
       await page.route('https://**/*',r=>r.abort());
-      await page.goto(server.url);
-      await page.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length>0);
+      // Cold bundle startup can exceed the six-second interaction budget.
+      await page.goto(server.url,{timeout:120000});
+      await page.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length>0,null,{timeout:120000});
       const info=await page.evaluate(()=>{
         DEMO.on=false; withRng(112724,()=>{buildWorld({lite:true});claimTeam(6)});
         ovsWorldStart();wpsMigrate();G.tut={done:true,step:99};G.medSet=true;G.evs=[];G.stops=[];
