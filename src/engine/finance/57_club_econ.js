@@ -143,7 +143,7 @@ function facDealsYear(t){ const me=t.id===G.user&&!G.unemp, y=G.last&&G.last.y; 
 /* ===== AI 구단 구단주(모기업): 신뢰·우승 포상·운영비 절감·단장 경질 압박 =====
    우리 구단의 결산 평가를 줄인 식: 계획에 맞는 기대 순위 대비 성적, 수지, 모기업 지원을 얼마나 썼는지. 신뢰는 지원 한도(supportCap)·모기업 투자 승인에 그대로 쓰인다 */
 const AI_OWN_EXP={win:3,next:5,star:5,build:8,tight:8};
-function aiOwnerFire(t,y,legacyTrust=null){
+function aiOwnerFire(t,y,legacyTrust=null,prior=null){
   const g=gmOf(t.id);
   if(!g||g.interim)return;
   const rankRule=t.ownerPlan?.v===2&&t.ownerPlan.y===y;
@@ -152,7 +152,9 @@ function aiOwnerFire(t,y,legacyTrust=null){
   if(rankRule?(t.trust>=ownerFireFloor(t,y)||grace):!legacyEligible)return;
   t.trust=45;
   const replace=()=>gmReplace(t,g,{chron:`${g.name} 단장 경질 · 구단주 신뢰 하락`,why:'구단주의 신뢰를 잃었다는 평가입니다'});
-  if(rankRule&&!legacyEligible)withRng(rngHash('owner-rating-fire',y,t.id),replace);
+  // A dismissal caused solely by this year's cap penalty uses a side stream.
+  const newlyEligible=prior&&(prior.legacy>=22||rankRule&&prior.value>=ownerFireFloor(t,y));
+  if(rankRule&&!legacyEligible||newlyEligible)withRng(rngHash('owner-rating-fire',y,t.id),replace);
   else replace();
 }
 function aiOwnerYear(h){ const ord=h.order||[]; const EI=ecoIdx(h.y);
@@ -164,15 +166,20 @@ function aiOwnerYear(h){ const ord=h.order||[]; const EI=ecoIdx(h.y);
     if(f&&f.debt)d+=loanTrustPen(f.debt,f.ownRev||0); /* heavy loan debt, same rule as our settlement (19b) */
     try{ d+=opPromSettle(t.id,h.y,rk); }catch(e){} /* 다시 설득하며 한 성적 약속(우리와 같은 +2/-8, 94_owner_push) */
     const evaluation=ownerSeasonSettle(t,h.y,G.year===h.y&&t.ownerPlan?.y===h.y?rankOf(t.id):rk,f,h.fanSeason?.[t.id]); if(evaluation)d+=evaluation.delta;
-    if(!WORLD_BUILD&&d>0)d*=trustResDim(t.trust??55); /* owner 12-03: result gains shrink near the top (same rule as our settlement) */
-    const old=t.trust??55, next=Math.round(old+d+(55-old)*.1);
-    const legacyTrust=clamp(evaluation?old+ownerGoalTrust(next-old):next,5,95);
-    t.trust=evaluation?.v===2?clamp(old+ownerSeasonDelta(evaluation,next-old,ownerTitleSeason(evaluation,t.id,h.champ)),0,100):legacyTrust;
+    const old=t.trust??55;
+    const score=delta=>{
+      if(!WORLD_BUILD&&delta>0)delta*=trustResDim(old);
+      const next=Math.round(old+delta+(55-old)*.1);
+      const legacy=clamp(evaluation?old+ownerGoalTrust(next-old):next,5,95);
+      return {legacy,value:evaluation?.v===2?clamp(old+ownerSeasonDelta(evaluation,next-old,ownerTitleSeason(evaluation,t.id,h.champ)),0,100):legacy};
+    };
+    const prior=f?.capPen?score(d):null, result=score(d+(f?.capPen||0));
+    t.trust=result.value;
     /* 우승 포상: 우리 구단과 같은 champGiftPlan(owner 12-03). 새 게임 세계 생성 중에는 예전 규칙 그대로 */
     if(h.champ===t.id){ if(WORLD_BUILD){ if(owner==='win'||owner==='pr'){ const g=Math.round(2000*EI); t.cash+=g; wire('구단',`${tfull(t)} 구단주, ${h.y}시즌 우승 포상으로 FA 영입 자금 ${money(g)} 지원`,{tid:t.id}); } } else champGiftAi(t,h.y,basis); }
     /* 적자가 나고 지원을 많이 쓴 구단에 신뢰가 낮으면 운영비 절감 지시(다음 시즌 지원 한도 축소) */
     if(f&&f.net<0&&f.supCap&&f.support>=f.supCap*.8&&t.trust<45){ const amt=Math.round(800*EI/10)*10; t.ownCut={y:sponSeason(),amt}; wire('구단',`${tfull(t)} 모기업, 운영비 절감 지시`,{tid:t.id}); }
-    aiOwnerFire(t,h.y,legacyTrust);
+    aiOwnerFire(t,h.y,result.legacy,prior);
   }
 }
 

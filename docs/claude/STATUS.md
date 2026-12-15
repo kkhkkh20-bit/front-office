@@ -90,7 +90,7 @@
 
 ## cash-display-1212-ready
 
-- Cash chip and finance row show spending room and FA/trade budgets. Engine comparison passed.
+- [GM budgets, forecasts, markets and sales](HANDOFF.md#finance-1215).
 
 ## war-drs-1212-ready
 

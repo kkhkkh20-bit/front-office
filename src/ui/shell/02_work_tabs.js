@@ -189,18 +189,62 @@ function devPage(){
   return dv.cur==='ovs'?`<section class="card ovs-page ws-own"><div class="row between"><h2 class="sec">선수 육성</h2><span class="small muted">해외 연수 ${(G.ovs||[]).length}명</span></div>${dv.bar}${ovsBody()}</section>`
     :campCard()+tpCard()+csec('선수 육성',dv.bar+trnListBody());
 }
+/* Re-price only the two affected receipts. The current budget already
+   contains the old spend and the old advance. Projection never banks cash. */
+function marketingPlan(amount){
+  const t=team(G.user),r=b3Of(t.id),b=budget(),base=G.marketing,delta=amount-base;
+  const left=b3Left(t.id,'o')??0,room=finOpsAccess(t,left).own;
+  const a=finMarketingSales(base),next=finMarketingSales(amount);
+  const sales=next.ad+next.merch-a.ad-a.merch;
+  const now=b3Receipts(b.inc),p=b3Revenue(t.id,r,b)||b3RevenuePlan(now,now);
+  const revised=b3RevenuePlan(p.base,now+sales),change=revised.credit-p.credit;
+  const nextLeft=left+change-delta,opening=opsRevenueRoom(t,p.credit,base);
+  const funding=opsRevenueRoom(t,revised.credit,amount)-opening;
+  const after=t.indie?Math.min(nextLeft,opsFunds(t.id,change-delta,funding)):nextLeft;
+  const short=Math.max(0,delta-room-change);
+  const end=finProjectedClose(t,sponSeason(),{I:b.I+sales,E:b.E+delta,capital:b.capital,cash:b.cashBase,
+    cap:b.cap,ear:b.ear,loanRep:b.loanRep,levies:b.levies,pay:b.ci.pay}).returns.endCash;
+  return {delta,room,after,sales,net:sales-delta,change,short,end,limit:revised.limit,credit:revised.credit,
+    ok:delta<=0||short===0||change>=delta};
+}
+function marketingPreview(q){
+  const change=v=>(v>0?'+':'')+money(v);
+  const label=`${money(Math.abs(q.delta))} ${q.delta<0?'감액':'증액'} 시`;
+  if(!q.ok)return `<span class="warn">${label} 운영비 ${money(q.short)} 부족</span><br>예상 수입 중 ${money(q.credit)} 반영 · 한도 ${money(q.limit)}`;
+  const note=q.sales!==q.change?` · 예산 반영 ${change(q.change)}`:'';
+  return `${label} · 운영비 <b class="${q.after<0?'warn':''}">${q.after<0?money(-q.after)+' 부족':money(q.after)+' 남음'}</b>
+    <br>예상 매출 ${change(q.sales)} · 예상 이익 ${change(q.net)}${note}
+    <br>결산 후 예상 현금 <b class="${q.end<0?'warn':''}">${money(q.end)}</b>`;
+}
+function marketingChange(amount){
+  if(!G||G.unemp||proLocked()||period()!=='pre')return;
+  if(!Number.isSafeInteger(amount)||amount<500||amount>6000||amount%100!==0||amount===G.marketing)return;
+  const q=marketingPlan(amount);
+  if(!q.ok){
+    render();toast(`운영비가 ${money(q.short)} 부족합니다. 마케팅 예산은 그대로입니다.`);
+    return;
+  }
+  b3RevenueStart(team(G.user),b3Of(G.user));
+  b3RevenueDraw(G.user);
+  G.marketing=amount;
+  b3RevenueDraw(G.user);
+  save();render();
+}
 function marketingBody(){
-  return `<div class="row between"><span class="small">올 시즌 예산</span><b class="num" id="mktv">${money(G.marketing)}</b></div>
-    <div class="row" style="gap:6px;align-items:center"><button class="btn small" data-a="mktStep" data-v="-100" aria-label="1억 줄이기">−1억</button><input type="range" id="mkt" min="500" max="6000" step="100" value="${G.marketing}" data-a="mkt" aria-label="마케팅 예산" style="flex:1"><button class="btn small" data-a="mktStep" data-v="100" aria-label="1억 늘리기">+1억</button></div>
-    <p class="sc-net-state">예산 1억 원마다 광고·상품 수입 산정 기준액에 ${money(100*MARKETING_REVENUE_M)}을 더합니다. 실제 수입에는 시장 규모·인기·여론이 반영됩니다. 홈 승률 직접 보정은 0%p입니다.</p>
-    <p class="small muted">구단 전체의 연간 홍보비입니다. 광고·상품 수입과 인기에 영향을 줍니다. 개막 전에만 바꿀 수 있고, 비용은 시즌 결산 때 나갑니다. 구단주 화면의 선수별 추가 홍보와는 별도입니다.</p>`;
+  const base=G.marketing,q=marketingPlan(base>=6000?base-100:base+100);
+  const tip=`개막 전까지 조정할 수 있습니다. 늘어난 예상 수입은 올해 운영비로 최대 ${money(q.limit)}까지 미리 쓸 수 있습니다. 실제 매출이 적으면 결산 때 적자가 날 수 있습니다. 예상 이익은 모기업 지원·회수 전 기준입니다.`;
+  return `<div class="row between" data-hgrp><span class="small">연간 지출 · 운영비 반영 ${hiI(tip)}</span><b class="num" id="mktv">${money(base)}</b></div>
+    <div class="row fin-mkt-control" style="gap:6px;align-items:center"><button class="btn small" data-a="mktStep" data-v="-100" aria-label="1억 줄이기"${base<=500?' disabled':''}>−1억</button><input type="range" id="mkt" min="500" max="6000" step="100" value="${base}" data-a="mkt" aria-label="마케팅 예산" style="flex:1;min-width:0"><button class="btn small" data-a="mktStep" data-v="100" aria-label="1억 늘리기"${base>=6000||!q.ok?' disabled':''}>+1억</button></div>
+    <p class="sc-net-state fin-mkt-impact" id="mktimpact" aria-live="polite">${marketingPreview(q)}</p>`;
 }
 function capCard(ci){
   const pct=Math.min(100,ci.pay/ci.cap*100), fl=ci.floor/ci.cap*100;
   return `<section class="card team-cap">
-    <div class="row between"><h2 class="sec">샐러리캡</h2><span class="pill ${ci.over?'bad':'good'}">${ci.over?'초과 '+money(ci.over):'여유 '+money(ci.cap-ci.pay)}</span></div>
+    <div class="row between"><h2 class="sec">샐러리캡</h2><span class="pill ${ci.over?'bad':'good'}">${ci.over?'초과 '+money(ci.over):'여유 '+money(Math.floor(ci.cap-ci.pay))}</span></div>
     <div class="bar"><i class="${ci.over?'over':''}" style="width:${pct}%"></i>${ci.floor?`<b style="left:${fl}%"></b>`:''}</div>
-    <p class="small muted">상위 40명 합계 ${money(ci.pay)} · 상한 ${money(ci.cap)}${ci.floor?` · 하한 ${money(ci.floor)}`:''} ${hiI('외국인과 신인을 뺀 연봉 상위 40명 기준입니다.'+(ci.floor?'':' 하한은 2027년부터 적용됩니다.')+' 넘기면 초과분의 30%, 2년 연속이면 50%를 야구발전기금으로 냅니다. 3년 연속이면 초과분 전액을 내고 다음 해 1라운드 지명 순서가 9단계 내려갑니다.'+((y=>y>2028&&!(G.capY&&G.capY[y])?' '+y+'년 상한은 아직 정해지지 않은 예상치입니다.':'')(sponSeason())))}</p>
+    <p class="small muted">상위 40명 합계 ${money(ci.pay)} · 상한 ${money(ci.cap)}${ci.floor?` · 하한 ${money(ci.floor)}`:''} ${hiI('외국인과 신인을 뺀 연봉 상위 40명 기준입니다.'+(ci.floor?'':sponSeason()<2027?' 하한은 2027년부터 적용됩니다.':' 신생 구단은 하한 적용을 유예합니다.')+' 넘기면 초과분의 30%, 2년 연속이면 50%를 야구발전기금으로 냅니다. 3년 연속이면 초과분 전액을 내고 다음 해 1라운드 지명 순서가 9단계 내려갑니다.'+((y=>y>2028&&!(G.capY&&G.capY[y])?' '+y+'년 상한은 아직 정해지지 않은 예상치입니다.':'')(sponSeason())))}</p>
+    <p class="small keep">${esc(capStateTxt(ci.pay))} · ${finFloorText(budget().levies,ci.floor)}</p>
+    <button type="button" class="btn small" data-a="itab" data-v="fin:plan">영입 계산기</button>
   </section>`;
 }
 function scoutBody(){

@@ -252,13 +252,19 @@ function extMinY(p){ const ag=hasAgent(p)?agentOf(p):null; return ag&&(ag.style=
 const extNextDay=p=>p&&p.extNg&&p.extNg.fold!=null&&p.extNg.fold>G.day?p.extNg.fold:null; /* 에이전트가 협상을 접었으면 다시 제안할 수 있는 날(계약 1단계: 한 주 한 번 대신 라운드 한도) */
 const extNgOf=p=>{ if(p.extNg&&p.extNg.tid!=null&&p.extNg.tid!==p.team){delete p.extNg;delete p.extCounter;} const S=p.extNg||(p.extNg={}); S.tid=p.team;return S; };
 /* 다년계약의 상한 결재(13_roster capOwnerCheck): 계약이 시작하는 시즌 기준, 계약금은 연평균 */
-function extCapCheck(p,pay,bonus,years){ const now=(G.rolled===G.year&&G.day>=KD(11,1))||period()==='pre'; const s=now?ctSeason():G.year+1; const a=pay+Math.round((bonus||0)/Math.max(1,years||1)); return capOwnerCheck(capPayWith(G.user,p.id,a,s).tot,capPayWith(G.user,null,null,s).tot,s,'ext'+p.id); }
+function extCapCheck(p,pay,bonus,years){ const now=(G.rolled===G.year&&G.day>=KD(11,1))||period()==='pre'; const s=now?ctSeason():G.year+1; const a=pay+Math.round((bonus||0)/Math.max(1,years||1)); const bids=s===sponSeason()?faOpenBids(G.user):[]; return capOwnerCheck(capPayWith(G.user,p.id,a,s,null,bids).tot,capPayWith(G.user,null,null,s,null,bids).tot,s,'ext'+p.id); }
 function offerExtension0(id,annual,years,acc,T,lock){
   if(!(years>=1&&years<=EXT_YMAX))return {ok:false,st:'na',msg:`비FA 다년계약 기간은 1~${EXT_YMAX}년입니다.`};
   const p=G.players[id]; if(p&&p.ys)return {ok:false,st:'na',msg:'육성선수는 다년계약을 맺을 수 없습니다(연봉 1억 이하, FA·다년계약이 아닌 선수만 육성선수). 정식 선수로 등록한 뒤 제안하세요.'}; if(!canExtend(p))return {ok:false,st:'na',msg:'다년계약을 제안할 수 없는 선수입니다.'};
   if(relNoTalk(p,G.user))return {ok:false,st:'locked',msg:`${agWho(p)}: 지금 단장님과는 다년계약 이야기를 하고 싶지 않습니다. 그동안 있었던 일을 선수가 잊지 않았습니다.`};
   if(woExtNo(p,G.user))return {ok:false,st:'locked',msg:`${agWho(p)}: 트레이드를 요구한 선수입니다. 지금은 다년계약을 논의하지 않겠습니다. 신뢰를 되찾는 데는 시간이 걸립니다.`}; /* 12-06d: wants out (29e), AI clubs the same in aiExtNeg */ /* 12-03: strongly disliked GM (84c), AI clubs the same in aiExtNeg */
   const lk=Array.isArray(lock)?lock.filter(k=>typeof k==='string').slice(0,8):[]; if(T){ T={...T}; delete T.ov; }
+  const contractYear=(G.rolled===G.year&&G.day>=KD(11,1))||period()==='pre'?ctSeason():G.year+1;
+  const need=(T?.bonus||0)+b3RenewChange(p,T?T.annual:annual,contractYear);
+  if(need>0&&b3Of(G.user)){
+    const left=signFunds(G.user);
+    if(need>left)return {ok:false,st:'owner',msg:`이적자금 ${money(need-left)} 부족 · 올해 연봉 차액과 계약금을 합쳐 ${money(need)}이 필요합니다.`};
+  }
   const cc=extCapCheck(p,T?T.annual:annual,T?T.bonus:0,years); if(cc&&!cc.ok)return {ok:false,st:'owner',msg:cc.msg}; /* 결재가 안 나면 선수에게 내밀지 못한다(라운드·역제안 그대로) */
   const who=agWho(p); const ag=hasAgent(p)?agentOf(p):null; const S=extNgOf(p); const RM=ctRoundsMax(ag);
   const ec=p.extCounter&&p.extCounter.until>=G.day?p.extCounter:null;

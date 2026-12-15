@@ -59,7 +59,11 @@ function ovsEntryWhy(p,k,tid,ids){ const o=OVS[k]; if(!o||!p)return '없는 프�
 /* review 12-05 #61: a booking needs the 운영비 for the fee plus the accompaniment fees still to be paid at departure (this program if it is new, and every booked program
    whose fee is not paid yet). Switching credits the old booking it refunds. Direct, bulk and delegated requests all come through setOvs. Budgets off (old pool): no check, as before. No RNG */
 function ovsFundsWhy(id,prog,prev){ const o=OVS[prog]; if(!o||G.unemp||!b3Of(G.user))return ''; const L=(G.ovs||[]).filter(x=>x.pid!==id), fx=new Set(L.filter(x=>!x.go&&!x.paid).map(x=>x.prog)); if(!L.some(x=>x.prog===prog&&(x.go||x.paid)))fx.add(prog);
-  const need=o.c+sum([...fx].map(k=>OVS[k]?OVS[k].fix:0)), pend=sum([...new Set(L.filter(x=>!x.go&&!x.paid).map(x=>x.prog))].map(k=>OVS[k]?OVS[k].fix:0)), have=opsFunds(G.user)+(prev&&!prev.go&&OVS[prev.prog]?(prev.c??OVS[prev.prog].c):0);
+  const need=o.c+sum([...fx].map(k=>OVS[k]?OVS[k].fix:0)), pend=sum([...new Set(L.filter(x=>!x.go&&!x.paid).map(x=>x.prog))].map(k=>OVS[k]?OVS[k].fix:0));
+  const fee=prev&&!prev.go&&OVS[prev.prog]?(prev.c??OVS[prev.prog].c):0;
+  const older=prev&&!prev.inh&&prev.fy!=null&&prev.fy!==fyNow();
+  const back=prev?.inh||older?fee:Math.min(fee,Math.max(0,G.spend?.dev||0));
+  const have=opsFunds(G.user,back,older?0:back);
   return have<need?'운영비가 부족합니다(쓸 수 있는 운영비 '+money(Math.max(0,have-pend))+' / 필요 '+money(need-pend)+': 1인 참가비 '+money(o.c)+(fx.has(prog)&&!L.some(x=>x.prog===prog&&!x.go&&!x.paid)?', 출발 때 동행비 '+money(o.fix):'')+'). 재정 화면에서 영입 예산 일부를 운영비로 돌릴 수 있습니다.':''; }
 function setOvs(id,prog){ const prev=(G.ovs||[]).find(x=>x.pid===id); if(prev&&prev.go)return '이미 떠났습니다.';
   const refund=()=>{ if(prev&&OVS[prev.prog]){ const c=ovsRefund(prev); if(!prog&&c)addLog(`${(G.players[id]||{}).name||'선수'} ${OVS[prev.prog].l} 예약을 취소했습니다. 참가비 ${money(c)}${prev.fy!=null&&prev.fy!==fyNow()?'은 지난 결산에 이미 지출로 잡혀 이번 회계연도 환급 수입으로 돌려받습니다':'은 예정 지출에서 뺐습니다'}.`); } G.ovs=(G.ovs||[]).filter(x=>x.pid!==id); }; /* 떠나기 전에 바꾸거나 취소하면 돌려받는다 */
@@ -126,7 +130,14 @@ function fallBest(tid,n){ const gap=p=>tid===G.user&&typeof potGapEst==='functio
    쓸 수 있는 돈: 우리 구단은 다른 지출과 같은 spendable, AI 구단은 구단 현금 */
 function fallDecision(tid=G.user){ const f=tid===ME()?G.fall:G.fallT&&G.fallT[tid]; return f&&f.y===G.year&&(f.tid==null||f.tid===tid)?f:null; }
 /* 취소 뒤 실제로 돌려받는 자금만 미리 계산합니다. 미결 참가비는 독립구단 현금에서 빠지지 않았으므로 현금 환급으로 더하지 않습니다. */
-function fallRefundFunds(tid,f){ const t=team(tid),base=b3Of(tid)?opsFunds(tid):tid===ME()?spendable(tid):(t.cash||0); /* 19d: the fall league is a running cost */ if(!f||!FALL[f.k])return base; if(b3Of(tid)){ const fee=FALL[f.k].c; return base+(f.paid?fee:b3MeRun(tid)?Math.min(fee,Math.max(0,(G.spend&&G.spend.dev)||0)):fee); } /* 19d: cancelling a booked fee gives the 운영비 back whether it was paid in cash or still on the books (AI books pay at once) */
+function fallRefundFunds(tid,f){
+  if(b3Of(tid)){
+    const fee=FALL[f?.k]?.c||0;
+    const back=f?.paid||!b3MeRun(tid)?fee:Math.min(fee,Math.max(0,G.spend?.dev||0));
+    return opsFunds(tid,back);
+  }
+  const t=team(tid),base=tid===ME()?spendable(tid):(t.cash||0);
+  if(!f||!FALL[f.k])return base;
   const fee=FALL[f.k].c,cashBack=f.paid?fee:0; if(tid!==ME()||t.indie)return base+cashBack;
   const expenseBack=f.paid?0:Math.min(fee,Math.max(0,(G.spend&&G.spend.dev)||0));
   /* spendable() = cash + goal support - projected net deficit (cafe 11-27): a refund adds the returned cash and the cancelled expense one for one, whichever pool it sits in */

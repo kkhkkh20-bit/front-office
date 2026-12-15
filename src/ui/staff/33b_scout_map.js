@@ -42,7 +42,7 @@ function scoutMapPage(){ const S=areaSummary(G.user), home=teamArea(G.user); con
     <p class="small">${why.join(' · ')}</p>
     <details class="scm-covd" data-k="scmCov" ${UI.open&&UI.open.scmCov===false?'':'open'}><summary class="small"><b>관찰 범위</b> · 권역 × 학년, 우리 스카우트가 본 선수/전체</summary>${obsCovTbl(sel)}</details>
     <p class="small muted">정보망이 높을수록 이 권역 후보를 더 정확히 보고 숨은 재능도 잘 찾습니다. ${hiI(`${A.reg} 담당 스카우트를 오래 둘수록, 이 권역이 고향인 스카우트가 있을수록, 단장이 이 권역 대회를 직접 볼수록 정보망이 올라갑니다. 학교 감독과 친할수록 그 학교 선수 평가가 정확해지고, 감독이 좋은 선수를 먼저 귀띔합니다. 친분은 스카우트 방문, 대회 관전, 그 학교 선수 지명, 후원으로 쌓입니다.`)}</p>
-    <div class="row between"><h4 class="small">학교 · 올해 드래프트 후보 ${A.n}명</h4>${G.unemp?'':(()=>{ const n=schGiftTargets(sel).length; return (n?`<button class="btn small" data-a="schGiftMany" data-v="${esc(sel)}">이 권역 ${n}곳 모두 후원 · ${money(10*n)}</button>`:'<span class="small muted">이 권역 올해 후원 완료</span>')+autoScopeBtn('schg',sel,'이 권역 후원'); })()}</div><div class="scm-schs">${schools.map(rowS).join('')}</div></div>`;
+    <div class="row between"><h4 class="small">학교 · 올해 드래프트 후보 ${A.n}명</h4>${G.unemp?'':(()=>{ const n=schGiftTargets(sel).length; return (n?`<button class="btn small" data-a="schGiftMany" data-v="${esc(sel)}">이 권역 ${n}곳 모두 후원 · 운영비 ${money(SCH_GIFT_COST*n)}</button>`:'<span class="small muted">이 권역 올해 후원 완료</span>')+autoScopeBtn('schg',sel,'이 권역 후원'); })()}</div><div class="scm-schs">${schools.map(rowS).join('')}</div></div>`;
   const lv=intlNet('dom'), due=scNetSeasonCost(G.user,scNetYear(),true)??INET[lv].c;
   const net=`<div class="scm-level">
     <header class="ui-bar"><h3>국내 스카우트망</h3>${scNetButtons('dom')}</header>

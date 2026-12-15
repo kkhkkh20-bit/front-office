@@ -125,11 +125,13 @@ function aiLoanYear(t){ if(t.id===ME()||WORLD_BUILD||!G.aiTruth)return {take:0,p
 
 /* ---------- commitments (약정 지출) ---------- */
 /* Future salary table (was in the finance tab UI; engine so commitments and tests share it) */
-function payFutureRows(tid,includeCap=true){ const y0=ctSeason(), Y=[0,1,2,3,4].map(i=>y0+i);
+function payFutureRows(tid,includeCap=true,years=5){ const y0=ctSeason(), Y=Array.from({length:years},(_,i)=>y0+i);
   const cap=(p,year)=>includeCap?(capBAt(p,year)||0):0;
-  const rows=domestic(tid).filter(p=>!p.foreign).map(p=>{ const v={}; let guar=0; const left=p.faC?Math.max(1,p.yrs||1):(p.ext?Math.max(1,p.yrs||1):1);
-    for(let i=0;i<left&&i<5;i++){ if(p.faC||p.ext||i===0){ v[Y[i]]=(i===0&&y0>G.year?salNext(p):p.sal)+cap(p,Y[i]); if(p.faC||p.ext)guar+=v[Y[i]]; } }
-    const x=p.extNext; if(x){ const st=y0+((p.faC||p.ext)?left:1); for(let i=0;i<(x.years||1);i++){ const yy=st+i; if(yy>Y[4])break; v[yy]=x.annual+cap(p,yy); guar+=v[yy]; } }
+  // A national-team call-up is still on the club's payroll.
+  const pool=preSeason(y0)?domPayNext(tid,y0):domPayOf(tid);
+  const rows=pool.map(p=>{ const v={}; let guar=0; const left=p.faC?Math.max(1,p.yrs||1):(p.ext?Math.max(1,p.yrs||1):1);
+    for(let i=0;i<left&&i<years;i++){ if(p.faC||p.ext||i===0){ v[Y[i]]=(i===0&&y0>G.year?salNext(p):p.sal)+cap(p,Y[i]); if(p.faC||p.ext)guar+=v[Y[i]]; } }
+    const x=p.extNext; if(x){ const st=y0+((p.faC||p.ext)?left:1); for(let i=0;i<(x.years||1);i++){ const yy=st+i; if(yy>Y[years-1])break; v[yy]=x.annual+cap(p,yy); guar+=v[yy]; } }
     const lastY=Math.max(...Object.keys(v).map(Number)); return {p,v,guar,lastY,neg:!(p.faC||p.ext||x)}; });
   return {Y,rows:rows.sort((a,b)=>b.guar-a.guar||b.p.sal-a.p.sal)}; }
 /* stadium instalments from the current account: same rule as newStadDue (thirds, last one takes the rest) */

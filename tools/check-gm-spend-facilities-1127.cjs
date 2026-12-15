@@ -10,7 +10,9 @@ const {chromium}=require('playwright'),{startHtmlServer}=require('./lib/ui-serve
   await p.route('https://fonts.googleapis.com/**',r=>r.fulfill({body:'',contentType:'text/css'}));await p.goto(server.url);await p.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length>0);
   await p.evaluate(()=>{DEMO.on=false;newGame(6);fdStart();fdAdvance(false);let n=0;while(G.fd&&!G.fd.done&&n++<500)fdAdvance(true);hireMgr(G.mmarket[0].id,3);G.tut={done:true,step:99};G.medSet=true;UI.title=false;UI.patchClosed=true;personalSalary(30000,'검사용 개인 자금');A.go('me');render();});
   const fit=async label=>{const f=await p.evaluate(()=>({w:innerWidth,sw:document.documentElement.scrollWidth,h:innerHeight,sh:document.documentElement.scrollHeight}));assert.ok(f.sw<=f.w+2,width+' '+label+' 가로 넘침 '+JSON.stringify(f));if(width>=1100)assert.ok(f.sh<=f.h+2,width+' '+label+' 페이지 스크롤 '+JSON.stringify(f));};
-  const reveal=async sel=>{await p.evaluate(s=>workspaceReveal(s),sel);const t=p.locator(sel+':visible').first();await t.scrollIntoViewIfNeeded();return t;};
+  // The workspace can finish a responsive re-render between reveal and
+  // click. Let the locator re-resolve and scroll the live button on click.
+  const reveal=async sel=>{await p.evaluate(s=>workspaceReveal(s),sel);return p.locator(sel+':visible').first();};
   /* 개인 생활: 네 묶음, 재테크 없음, 묶음 이동 버튼 */
   const groups=await p.evaluate(()=>[...document.querySelectorAll('.plgrp .plgrp-h h3')].map(e=>e.textContent.trim()));
   assert.deepEqual(groups,['생활','관계','기부·후원','학습·정보','명예·소장'],width+' 묶음 '+groups);
