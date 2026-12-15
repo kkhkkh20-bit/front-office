@@ -33565,6 +33565,26 @@ T('[카페 12-15b 병역·상무] 상무 지원 안내의 병역 관리 버튼�
   fresh(); G.day=dnum(G.year,3,2); const m=sangmuNotice(); ok(m,'안내 메일 생성');
   const a=(m.acts||[]).find(x=>x.l==='병역 관리'); ok(a&&a.a==='go'&&(a.v==='staff:mil'||a.v==='roster:mil'),'병역 관리 버튼 목적지 '+JSON.stringify(a));
 });
+T('[카페 12-15 공개 불만] 새 계약·연장(삭감 포함)이나 시장 평가로 연장을 거절한 선수의 연봉 불만은 공개로 번지지 않고, 그 밖의 연봉 불만은 그대로 번진다(전 구단)',()=>{
+  fresh(); G.day=G.cal.open+40;
+  const go=(p)=>{ const t=G.teams.find(x=>x.id===p.team); initPers(p); Object.assign(p.pers,{amb:18,temp:17,loy:4,pro:5}); p.grv={sal:14}; p.pd={st:0,d:-999}; delete p.listed; delete p.aiListed; G.evs=[]; G.pdc=null; for(let i=0;i<40&&!(p.pd.st>=1);i++){ G.evs=[]; pdEscalate(t,[p]); } return p.pd.st>=1; };
+  for(const tid of [G.user,G.teams.find(x=>x.id!==G.user).id]){
+    const p=depth(tid).start.find(q=>!q.foreign&&!q.ys); ok(p,'준비 실패 '+tid); delete p.extNext; delete p.extLast; p.faC=false; delete p.lastFA;
+    p.extY=G.year; ok(!go(p),'연장한 선수가 연봉 공개 불만 '+tid); ok(grvTop(p,grvMute(p))!=='sal','공개 주제가 연봉');
+    const s0=p.sal; delete p.extY; extCutMood(p,Math.round(s0*.8),s0); extMark(p);ok(!go(p),'삭감 연장 선수가 연봉 공개 불만 '+tid);
+    delete p.extY; p.faC=true; p.lastFA=G.year-1; ok(!go(p),'지난 겨울 FA 재계약 선수가 연봉 공개 불만 '+tid);
+    p.faC=false; delete p.lastFA; p.extLast={d:G.day-10,st:'market',t:''}; ok(!go(p),'시장 평가 원해 연장 거절한 선수가 연봉 공개 불만 '+tid);
+    delete p.extLast; ok(go(p),'일반 연봉 불만이 공개로 번지지 않음 '+tid); ok(grvTop(p,grvMute(p))==='sal','일반 경우 공개 주제가 연봉이 아님'); }
+});
+T('[카페 12-15 공개 불만] 부상·재활·부상 복귀 뒤 콜업 대기 기간에는 출전 불만이 공개로 번지지 않고 출전 부족도 쌓이지 않으며, 기간이 지나면 그대로 번진다',()=>{
+  fresh(); G.day=G.cal.open+40;
+  const p=playersOf(G.user).find(q=>!q.foreign&&!q.ys&&!q.prospect&&healthy(q)&&!isAway(q)); ok(p,'준비 실패'); initPers(p); Object.assign(p.pers,{amb:18,temp:17,loy:4,pro:5});
+  p.e1=false; p.downDay=G.day-20; p.injOut=0; (p.injHist=p.injHist||[]).push({y:G.year,days:15,d:G.day-20,ret:G.day-5,bk:G.day-5,id:'inj:'+p.id+':t',t:G.user,hosp:'none'});
+  ok(grvInjWin(p),'부상 복귀 콜업 대기인데 부상 기간이 아님'); ok(!sqAvail(p),'부상 복귀 대기인데 출전 부족 계산에 들어감'); ok(wantUp(p)===null,'부상 복귀 대기인데 콜업 불만 대상');
+  const t=G.teams.find(x=>x.id===G.user); const go=()=>{ p.grv={pt:8,up:6}; p.pd={st:0,d:-999}; delete p.listed; G.pdc=null; for(let i=0;i<40&&!(p.pd.st>=1);i++){ G.evs=[]; pdEscalate(t,[p]); } return p.pd.st>=1; };
+  ok(!go(),'부상 복귀 대기 선수가 출전 공개 불만'); p.injOut=5; ok(grvInjWin(p)&&!go(),'부상자가 출전 공개 불만'); p.injOut=0;
+  G.day+=40; ok(!grvInjWin(p),'기간이 지났는데 부상 기간'); ok(go(),'기간이 지난 출전 불만이 공개로 번지지 않음');
+});
 T('[로스터 해외 12-15] 예상 전력은 파일의 국내 1군 시즌만 합산하고 100타석·30이닝부터 재계약 선수를 온전히 반영한다',()=>{
   globalThis.__seed(151220);buildWorld({lite:true,year:2027});
   G.rosterSet={y:G.year};
