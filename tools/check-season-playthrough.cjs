@@ -44,7 +44,22 @@ async function visitReports(i){
  const after=await table.evaluate(el=>el.scrollTop);
  assert.ok(Math.abs(after-chosen.before)<3,'실제 명단에서 선수 상세 복귀 위치 '+chosen.before+' → '+after);
  (report.rosterVisits||=[]).push({i,...chosen,after});
-for(const route of ['staff:train','club:fin','league:stand','club:inv']){await p.evaluate(route=>A.go(route),route);const panels=await p.locator('.ws-pages [data-ws-page]').count();if(panels>1)await p.locator('.ws-pages [data-ws-page="'+String(Math.min(1,panels-1))+'"]').click();assert.ok(await p.evaluate(()=>document.documentElement.scrollHeight<=innerHeight+2&&document.documentElement.scrollWidth<=innerWidth+2),label+' '+route+' 외부 넘침');}
+for(const route of ['staff:train','club:fin','league:stand','club:inv']){
+ await p.evaluate(route=>A.go(route),route);
+ const choices=p.locator('#app .ws-pages [data-ws-page]');
+ if(await choices.count()>1){
+  const select=p.locator('#app select.ws-sel:visible');
+  const target=await choices.nth(1).getAttribute('aria-current')==='true'?'0':'1';
+  const button=p.locator('#app .ws-pages [data-ws-page="'+target+'"]');
+  if(await select.count()){
+   await select.selectOption(target);
+   assert.equal(await select.inputValue(),target,route+' 표·보고 묶음');
+  }else if(device.hasTouch)await button.tap();else await button.click();
+  assert.equal(await button.getAttribute('aria-current'),'true',route+' 보고 묶음 변경');
+  (report.groupVisits||=[]).push({i,route,target});
+ }
+ assert.ok(await p.evaluate(()=>document.documentElement.scrollHeight<=innerHeight+2&&document.documentElement.scrollWidth<=innerWidth+2),label+' '+route+' 외부 넘침');
+}
 await p.evaluate(()=>{A.go('staff:mgr');A.meetOpen('mgr');});const topic=p.locator('[data-a="meetDo"][data-v="plan"]');if(await topic.isVisible()){await topic.click();assert.ok((await p.locator('.mt-log').innerText()).length>20);}await p.keyboard.press('Escape');await p.screenshot({path:path.join(out,label+'-reports-'+i+'.png'),scale:'css'});await p.evaluate(()=>A.go('home'));}
 let stalled=0,latest=initial.day;for(let i=0;i<turns;i++){await clearOverlays();await administrative();if(i&&i%35===0)await visitReports(i);const state=await p.evaluate(()=>({day:G.day,year:G.year,period:period(),block:blocker(),over:G.gameOver,need:ibNeedList().length,stops:G.stops.map(m=>[m.kind,m.subj])}));if(state.over){log.push({end:state});break;}if(state.year>initial.year){report.yearReached=state.year;break;}const button=p.locator('button[data-a="adv"][data-v="event"]:visible').first();if(!await button.count()||await button.isDisabled()){throw Error('진행 버튼 비활성: '+JSON.stringify(state));}
 await button.click();await p.waitForFunction(()=>!UI.advRun,null,{timeout:120000});await clearOverlays();const after=await p.evaluate(()=>({day:G.day,date:dstr(G.day),year:G.year,need:ibNeedList().length,selected:UI.ibSel,block:blocker()}));if(after.day>state.day){report.advances++;stalled=0;latest=after.day;log.push({turn:i,from:state.day,to:after.day,date:after.date});}else{report.reads++;const action=await p.evaluate(()=>{const m=G.mail.find(m=>m.id===UI.ibSel);if(!m)return null;const active=(m.acts||[]).map((a,index)=>({a,index})).filter(x=>!mailButtonStatus(m,x.a));const event=active.find(x=>x.a.a==='evPick'),iv=active.find(x=>x.a.a==='ivSkip'),no=active.find(x=>x.a.a==='offerNo'),choice=event||iv||no;return {id:m.id,subject:m.subj,oid:m.oid,choice:choice?m.id+':'+choice.index:null,actions:active.map(x=>[x.a.a,x.a.v])};});log.push({turn:i,read:action,date:after.date});if(action?.choice){const a=p.locator('.ibm [data-a="mailAct"][data-v="'+action.choice+'"]');if(await a.isVisible())await a.click();}else if(action?.oid){const no=p.locator('[data-a="offerNo"][data-v="'+action.oid+'"]');if(await no.isVisible())await no.click();}if(++stalled>12)throw Error('같은 날짜 반복: '+JSON.stringify({state,after,action}));}
