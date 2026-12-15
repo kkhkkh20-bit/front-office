@@ -7297,12 +7297,22 @@ T('[검수 11-09zv] 15·16 역제안 조건은 받은 구단·보직 제의에�
   ok(poachTerms(A,'fp','pc').ctr,'준비 실패'); ok(!poachTerms(A,'fp','fp').ctr,'승격 조건 역제안을 같은 보직 영입에 씀'); switchTeam(G.teams.find(t=>t.id!==A&&t.id!==G.user).id); ok(!poachTerms(A,'fp','pc').ctr,'이전 구단 역제안을 새 구단이 씀'); });
 T('[피드백 11-09j] 시설 탭: 아카데미 제휴 뒤 이직해도 옛 구단 시설 투자 이력을 읽을 수 있다(FACI에 없는 키로 화면 전체가 멈추던 문제)',()=>{ fresh(); team(G.user).cash=99999; ok(acadUp()==='','준비 실패: 아카데미 제휴'); const old=G.user, nt=G.teams.find(t=>t.id!==old&&!t.indie).id; switchTeam(nt);
   let n=0; for(const t of G.teams){ const S=facSt(t.id); for(const h of ((S&&S.hist)||[])){ const l=facHistLbl(h); ok(typeof l==='string'&&l&&!l.includes('undefined'),'이력 이름 '+JSON.stringify(h)+' → '+l); if(h.k==='acad')n++; } } ok(n>0,'준비 실패: 옛 구단 이력에 아카데미 없음'); });
+// 12-15 operating limits can rise when forecast receipts improve. Check that
+// separate adjustment against the actual revenue lines, independently of b3Allow.
+const expectedOpsCredit=(id,b=budget())=>{
+  const rev=b3Of(id)?.rev;
+  if(!rev)return 0;
+  const receipts=Math.round(b.inc.filter(([name])=>B3_RECEIPTS.has(name)).reduce((v,r)=>v+r[1],0));
+  return Math.min(Math.max(0,receipts-rev.base),Math.floor(rev.base*.10));
+};
 T('[피드백 11-09j] 모기업 구단은 현금이 적어도 구단주 지원 여유 안에서 트레이드 현금·시설 공사를 쓰고, 결산 때 지원이 메워 현금이 음수가 되지 않는다(독립구단은 현금만)',()=>{ const oSA=sponAutoAcc; sponAutoAcc=()=>0; /* old: unanswered sponsor offers lapsed -> new (sponsor auto-sign, 49_sponsors sponAutoAcc, RNG-free): they are signed, and this seed's season then ends in surplus (gap -616) with no support to check; keep the old no-sponsor season so the deficit/support path is still tested (gap 7308) */ try{ fresh(); simTo(()=>period()==='season'&&G.day>=G.cal.open+5); const financeTid=G.user; const oe=evalTrade, oo=tradeOwnerCheck; try{ evalTrade=(...a)=>{ const e=oe(...a); e.ok=true; e.theirPay=0; return e; }; tradeOwnerCheck=()=>null;
   const t=team(G.user); ok(!t.indie,'준비 실패: 독립구단'); budget(); const L=G.bLocks[G.user]; L.gf=1; t.cash=200; G.spend.trC=0; G.spend.comp=0; G.spend.compIn=0;
   /* 승인된 운영 자금이 충분한 경우를 본다. 관중·성적·신뢰 하락으로 실제 수입과 지원 한도가 바뀌어도 운 좋은 시즌에 기대지 않도록, 연간 예상 지출만큼 승인한 상태를 실제 지원 장부에 반영한다. ownerAsk는 금액 상한 없이 승인 확률과 요청 횟수·간격을 검사한다. */
   const approved=Math.ceil(budget().E),fy=sponSeason(),cap0=supportCap(t),cash0=t.cash,od=dobj(G.day); ok(approved>0&&ownAskLeft()===1&&ownAskP(approved,null)>0,'준비 실패: 운영 자금 승인 가능한 요청');
   grantAdd({y:fy,mk:od.y*100+od.m,d:G.day,amt:approved,pur:null,ok:true,by:'gm',st:'done'});grantApply(approved);ok(t.cash===cash0&&supportCap(t)===cap0+approved,'승인 자금은 현금 주입이 아니라 실제 모기업 지원 한도에 반영');
-  const r0=budget().roomGoal; ok(r0>=3000,'준비 실패: 예산 여유 '+r0); ok(spendable(G.user)===200+r0,'쓸 수 있는 돈 '+spendable(G.user)+' / 현금 200 + 여유 '+r0); ok(spendTxt().includes('영입 예산')&&spendTxt().includes('연봉 예산'),'안내에 구성이 없음: '+spendTxt()); /* 12-02 old->new: the money line now names the 영입·연봉 budgets (19d) */
+  const opening=budget(), r0=opening.roomGoal, add=Math.min(Math.max(0,opening.extra||0),expectedOpsCredit(G.user,opening));
+  ok(r0>=3000&&opening.roomCap>=r0,'준비 실패: 예산 여유 '+r0);
+  ok(spendable(G.user)===200+r0+add,'쓸 수 있는 돈 '+spendable(G.user)+' / 현금 200 + 여유 '+r0+' + 추가 예상 수입 '+add); ok(spendTxt().includes('영입 예산')&&spendTxt().includes('연봉 예산'),'안내에 구성이 없음: '+spendTxt()); /* 12-02 old->new: the money line now names the 영입·연봉 budgets (19d) */
   /* Old: first pair without an NTC -> new: first eligible pair. An earlier
      AI deal can now put the first player under the season's re-trade lock. */
   const op=G.teams.find(x=>x.id!==G.user).id;
@@ -34416,8 +34426,9 @@ T('[12-14 재정] 학교 후원·팜 지원·교류는 우리·위임·AI 모두
   ok(autoRoutine(['schg'],[area]).includes('보류')&&!autoRoutine(['schg']),'부족 시 자동 보고');
   ok((G.spend.etc||0)===used&&G.mail.length===mailCount&&schGiftTargets(area).length===L.length,'미결제 지출·보고');
   setRoom(id,bill);
+  const grantBefore=expectedOpsCredit(id),useBefore=b3Row(id,'o').u;
   schGiftMany(area);
-  ok(!schGiftTargets(area).length&&G.spend.etc===used+bill&&b3Left(id,'o')===0&&cash===t.cash,'장부와 가용액 불일치');
+  ok(!schGiftTargets(area).length&&G.spend.etc===used+bill&&b3Row(id,'o').u===useBefore+bill&&b3Left(id,'o')===expectedOpsCredit(id)-grantBefore&&cash===t.cash,'장부와 가용액 불일치');
   const A=G.teams.find(a=>a.id!==id&&!a.indie&&areaDef(teamArea(a.id))?.hs?.length>=2);
   A.cash=9000;
   setRoom(A.id,SCH_GIFT_COST-1);
@@ -34441,7 +34452,7 @@ T('[12-14 재정] 세 등급 실제 영입과 보상금 확정 뒤 예산·첫�
     for(const grade of ['C','A','B']){
       const p=ffinP(from,grade);p.ask.years=4;
       const terms={annual:500,years:4,bonus:800,opt:0},o={annual:700,tid,years:4,terms};
-      const before=row('s'),ops=row('o').left,comp=faCompMax(p,tid),held=grade==='C'?0:comp;
+      const before=row('s'),ops=row('o'),comp=faCompMax(p,tid),held=grade==='C'?0:comp;
       const B=finOfferBase(),P=finOfferPlan(B,{...terms,comp});
       ok(!faUserBlock(p,o)&&P.total===2800&&P.charge===800+comp&&P.schedule[0].out===1300+comp,'제안 전 첫해 현금 계산 '+grade);
       G.fa.offers[p.id]=o;
@@ -34456,7 +34467,8 @@ T('[12-14 재정] 세 등급 실제 영입과 보상금 확정 뒤 예산·첫�
       }
       ok(!row('s').r&&row('s').u===before.u+P.charge&&signFunds(tid)===P.leftS,'보상금 중복 공제 '+grade);
       const actual=budget(),b=B.b;
-      ok(row('o').left===ops&&Math.round(actual.E-b.E)===P.delta,'운영비 차감 또는 결산 비용 오류 '+grade);
+      const opsAfter=row('o'),extra=expectedOpsCredit(tid,actual)-expectedOpsCredit(tid,b);
+      ok(opsAfter.u===ops.u&&opsAfter.left===ops.left+extra&&Math.round(actual.E-b.E)===P.delta,'운영비 차감 또는 결산 비용 오류 '+grade);
       // Attendance, ads and merchandise can change when the player joins.
       // Reprice just those receipts. All quoted expenses stay unchanged.
       const closing=I=>finProjectedClose(team(tid),B.y,{I,E:b.E+P.delta,cash:b.cashBase,capital:b.capital,
@@ -34612,6 +34624,10 @@ T('[12-14 재정] [소액전용] 독립구단은 보상금을 건드리지 않�
   G.comp=[{to:id,grade:'A',prev:60,stage:'wait'}];
   const hold=faCompReserve(id), L=schGiftTargets(area),bill=(L.length-1)*SCH_GIFT_COST;
   ok(r.cx&&hold>0&&bill>0,'준비');
+  // Model a shortfall in this year's forecast. Higher attendance after a gift
+  // must not fund this case: it specifically exercises two transfers from signing.
+  ok(r.rev?.base>0,'기준 수입 누락');
+  r.rev.base+=1000;
   r.gO+=3-b3Left(id,'o');
   r.uS+=b3Left(id,'s')-bill-20;
   const before=G.spend.etc||0,n=__rngCalls(),cash=t.cash,cap=capPay(id),moves=r.cx.moves.length;
@@ -34621,7 +34637,7 @@ T('[12-14 재정] [소액전용] 독립구단은 보상금을 건드리지 않�
   ok(signFunds(id)===bill+13&&b3Left(id,'o')===0,'오늘 운영비로 쓴 700만원을 영입에 재사용 가능 '+[bill,signFunds(id),b3Left(id,'o')]);
   schGiftMany(area);
   ok(!schGiftTargets(area).length&&G.spend.etc===before+bill+10,'일괄 결제');
-  ok(signFunds(id)===13&&opsFunds(id)===13&&b3Left(id,'o')===0,'자동 보전 잔액 불일치');
+  ok(expectedOpsCredit(id)===0&&signFunds(id)===13&&opsFunds(id)===13&&b3Left(id,'o')===0,'자동 보전 잔액 불일치');
   ok(r.cx.moves.length===moves+2&&r.cx.moves.at(-2).amt===7&&r.cx.moves.at(-1).amt===bill,'배치당 한 건의 이체');
   const rows=finBudgetUse().bud,sign=rows.find(x=>x.k==='s'),op=rows.find(x=>x.k==='o');
   ok(sign.left===13&&sign.r===hold&&op.left===0&&op.u>=bill+10&&op.a===op.u+op.r,'예산표 오차');
@@ -34671,12 +34687,13 @@ T('[12-14 재정] [소액전용] 독립구단의 콜라보는 즉시 들어온 �
   r.gO+=5-b3Left(id,'o');
   r.uS+=b3Left(id,'s')-fee;
   const cash=t.cash,mo=r.mo||0;
+  const grantBefore=expectedOpsCredit(id),useBefore=b3Row(id,'o').u;
   const result=withRng(1214,()=>fanEvent('collab'));
   const sold=G.spend.merch||0;
   ok(sold>0&&G.spend.fan===fee,'콜라보 매출·지출 준비 '+result);
   const net=Math.max(0,fee-sold),transfer=Math.max(0,net-5);
   ok((r.mo||0)===mo+transfer&&signFunds(id)===fee-transfer,'매출 전에 영입 예산을 옮김 '+[r.mo,mo,transfer,net,fee,sold]);
-  ok(t.cash===cash&&b3Left(id,'o')===Math.max(0,5-net),'현금·운영 잔액 변경');
+  ok(t.cash===cash&&b3Row(id,'o').u===useBefore+net&&b3Left(id,'o')===Math.max(0,5-net)+expectedOpsCredit(id)-grantBefore,'현금·운영 잔액 변경');
 });
 T('[12-14 재정] [미결회계] 미결 보상금이 있는 옛 저장도 예산 편성 전후에 한 번만 유보한다 [예산]',()=>{
   fresh(); G.day=KD(4,8);
