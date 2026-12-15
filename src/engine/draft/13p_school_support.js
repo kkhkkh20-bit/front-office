@@ -8,7 +8,16 @@ const AM_SUPPORT={
 };
 const amLocalOn=()=>!WORLD_BUILD&&!HSD_REPLAY&&amOn()&&!!G.amU;
 const amLocalSchool=n=>G.schools?.[n]||colProg(n);
-const amLocalArea=tid=>{ const t=team(tid); return t&&areaDef(teamArea(tid)||amCityArea(t.city)); };
+// November expansion clubs join the school network in their first playing
+// year. Population markets include cities outside the historical scout map.
+// Only a known city has a home area. Never use the default of amCityArea for
+// an unrecognized city from an edited or imported save.
+function amLocalArea(tid,y=G.year){
+  const t=team(tid);
+  if(!t||t.born>y)return null;
+  const k=teamArea(tid);
+  return k?areaDef(k):POP_CITY.some(([city])=>city===t.city)?areaDef(amCityArea(t.city)):null;
+}
 const amLocalPrograms=()=>[...Object.values(G.schools||{}),...Object.values(colSt()?.P||{})];
 const amSupportOf=(s,y=G.year)=>s?.local?.y===y?s.local:s?.localPast?.find(x=>x.y===y)||null;
 function amSupportBook(s){
@@ -24,15 +33,23 @@ const amSchoolLv=s=>s.lv??G.amCol?.[s.n]?.lv??50;
    never funding districts. A city split refines the local area only and
    cannot confer the historical draft rights of a team in another area.
    Selection is stable across budgets, relationships, seasons and load. */
+function amAnnualPartner(s){
+  const x=amSupportOf(s);
+  return x?.grant?.tid??x?.mentor?.tid??x?.asks?.grant?.[0]??x?.asks?.mentor?.[0]??null;
+}
 function amHomeClub(s){
   if(!s?.n||!areaDef(s.area))return null;
-  const local=(G.teams||[]).filter(t=>teamArea(t.id)===s.area);
+  // A partner leaving the area cannot authorize a second club this year.
+  // Retain past payments, including a refusal on the other support activity.
+  const prior=amAnnualPartner(s);
+  if(prior!=null)return amLocalArea(prior)?.k===s.area?team(prior):null;
+  const local=(G.teams||[]).filter(t=>amLocalArea(t.id)?.k===s.area);
   const city=local.filter(t=>s.n.startsWith(t.city));
-  const eligible=city.length?city:local.filter(t=>!TERR_SPLIT[s.area]||terrHasAt(t.id,s.area,s.n));
+  const eligible=city.length?city:local.filter(t=>!TERR_SPLIT[s.area]||!terrBaseCity(t)||terrHasAt(t.id,s.area,s.n));
   if(eligible.length<2)return eligible[0]||null;
   // In Gyeonggi the northern and western schools partner with Goyang.
   if(s.area==='인천·경기'){
-    const site=/^(고양|파주|율곡고|의정부|김포|남양주|부천|단국대)/.test(s.n)?'고양':'수원';
+    const site=terrCityOf(s.area,s.n)==='인천'?'인천':/^(고양|파주|율곡고|의정부|김포|남양주|부천|단국대)/.test(s.n)?'고양':'수원';
     const host=eligible.find(t=>t.city===site);
     if(host)return host;
   }

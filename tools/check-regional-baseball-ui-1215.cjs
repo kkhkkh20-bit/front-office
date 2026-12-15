@@ -337,6 +337,30 @@ const {startSiteServer}=require('./lib/site-server.cjs'),{openSiteGame}=require(
       assert.deepEqual(result,{ask:[ask.tid],grant:[ask.tid],player:expected?speaker:'',bud:ledger.bud,cash:ledger.cash-(expected?5:0)});
       assert.equal(await page.locator(lesson).isDisabled(),true);
       await shot('director-lesson-reply');
+      await page.evaluate(({n,tid})=>{
+        team(tid).city=G.schools[n].area==='제주'?'광주':'제주';
+        A.amPartner(n);
+      },ask);
+      assert.equal(await page.locator('.aml [data-am-home]').getAttribute('data-am-home'),'');
+      assert.match(await page.locator('.aml-focus').innerText(),/협력 구단이 연고지를 옮겼습니다/);
+      assert.equal(await page.locator('.aml-focus [data-a="amPledge"]').count(),0);
+      await shot('director-club-moved');
+      // Reuse one team in the fixture to preview a November expansion and
+      // first-season registration without advancing the entire pro calendar.
+      const expansion=await page.evaluate(()=>{
+        const s=Object.values(G.schools).find(q=>q.n.startsWith('부천')&&amHomeClub(q)&&amAnnualPartner(q)==null);
+        if(!s)throw Error('Expected a free school in Bucheon');
+        const old=amHomeClub(s).id,t=G.teams.find(t=>t.id!==old&&teamArea(t.id)!==s.area);
+        t.city='부천';t.born=G.year+1;A.amPartner(s.n);
+        return {id:t.id,old,n:s.n};
+      });
+      assert.equal(await page.locator('.aml [data-am-home]').getAttribute('data-am-home'),String(expansion.old));
+      assert.match(await page.locator('.aml-focus').innerText(),/내년부터 참여/);
+      await shot('club-next-season');
+      await page.evaluate(({id,n})=>{team(id).born=G.year;A.amPartner(n);},expansion);
+      assert.equal(await page.locator('.aml [data-am-home]').getAttribute('data-am-home'),String(expansion.id));
+      assert.doesNotMatch(await page.locator('.aml-focus').innerText(),/내년부터 참여/);
+      await shot('club-first-season');
       await context.close();
     }
     console.log('PASS regional baseball school aid, season, playback and player links');

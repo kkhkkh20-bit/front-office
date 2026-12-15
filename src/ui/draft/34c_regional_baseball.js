@@ -67,7 +67,9 @@ function amRegionView(){
   const kind=amDeskSelect('amKind','학교 유형',[['all','전체'],['hs','고교'],['col','대학']],tab);
   const line=`<div class="ui-tools aml-selects">${area}${kind}${sel}</div>`;
   const clubs=(G.teams||[]).filter(t=>amLocalArea(t.id)?.k===k);
-  const local=clubs.length?clubs.map(t=>esc(tshort(t.id))).join(' · '):'연고 구단 없음';
+  const next=G.teams.filter(t=>t.born===G.year+1&&amLocalArea(t.id,G.year+1)?.k===k);
+  const local=(clubs.length?clubs.map(t=>esc(tshort(t.id))).join(' · '):'연고 구단 없음')+
+    (next.length?' · '+next.map(t=>esc(tshort(t.id))).join(' · ')+' 내년부터 참여':'');
   const detail=pick?amSchoolAid(pick.s,pick.b,preferred,alumni):emptyState('이 지역의 야구부 등록을 기다리고 있습니다.');
   const schoolList=match.map(({s,b,risk,safe})=>{
     const a=amSupportOf(s);
@@ -167,6 +169,7 @@ function amSchoolAid(s,b,r,alumni){
   let controls=badge;
   if(!amLocalOn())controls+='<p class="aml-hint">아마추어 시즌이 열리면 지원할 수 있습니다.</p>';
   else if(eligible)controls+=(own?'<p class="aml-hint">연고 협력 구단 한 곳에 활동별로 연 1회 신청합니다.</p>':'')+amAidOptions(s,home.id,own);
+  else if(!home&&amAnnualPartner(s)!=null)controls+='<p class="aml-hint">올해 협력 구단이 연고지를 옮겼습니다. 이미 받은 지원은 유지되며, 다음 시즌에 새 협력 구단을 확인할 수 있습니다.</p>';
   else if(own)controls+='<p class="aml-hint">지역에 협력 구단이 없습니다. 운영실에서 동문과 지역 상점에 도움을 요청할 수 있습니다.</p>'+hsoLink('aid','학부모·후원');
   else if(my>=0){
     controls+=`<p class="aml-hint">운영비와 방문 지도는 학교의 연고 협력 구단이 맡습니다. ${hs?'별도 장비 후원은 학교 정보에서 할 수 있습니다.':''}</p>`;

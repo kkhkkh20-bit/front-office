@@ -34307,6 +34307,51 @@ T('[12-15 선수수급] 대학 지원자 구성이 한쪽에 치우쳐도 선발
     ok(kept===JSON.stringify(t),'두 번째 등록에서 추가 제외');
   }
 });
+T('[12-15 지역야구] 창단 발표 뒤 첫 참가 연도부터 협력, 인구표에만 있는 도시도 같은 권역으로 연결',()=>{
+  fresh();const y=regionalPrep1215();G.day=dnum(y,11,20);
+  const schools=amLocalPrograms(),before=schools.map(s=>amHomeClub(s)?.id),id=G.teams.length;
+  const calls=__rngCalls(),seed=__rngState(),extra={'용인':'인천·경기','화성':'인천·경기','평택':'인천·경기','세종':'충청'};
+  for(const [city] of POP_CITY){
+    if(G.teams.some(t=>t.city===city))continue;
+    const area=AREA.find(a=>a.city.includes(city))?.k||extra[city], n=city+'스포츠고';
+    const t={id,city,nick:'새구단',cash:3000,born:y+1};G.teams.push(t);
+    ok(area&&!amLocalArea(id)&&amLocalArea(id,y+1)?.k===area,'첫 참가 연도 '+city);
+    ok(schools.every((s,i)=>amHomeClub(s)?.id===before[i]),'창단 발표만으로 협력 구단 변경 '+city);
+    ok(!amLocalReach({n,area},id),'창단 구단 참가 전 후원 '+city);
+    t.born=y;
+    ok(amLocalArea(id)?.k===area&&amHomeClub({n,area})===t,'등록 도시와 창단 학교 연계 '+city);
+    ok(AREA.every(a=>a.k===area||!amLocalReach({n,area:a.k},id)),'권역 바깥 연결 '+city);
+    if(area==='인천·경기')ok(amHomeClub({n:'인하대',area})?.city==='인천','인천 협력 구단 이탈 '+city);
+    G.teams.pop();
+  }
+  G.teams.push({id,city:'미등록도시',born:y});
+  ok(!amLocalArea(id)&&schools.every(s=>!amLocalReach(s,id)),'미등록 주소에 임의 권역 부여');
+  G.teams.pop();
+  const school=G.schools['부천정보고'],go=amHomeClub(school);
+  G.teams.push({id,city:'부천',nick:'새구단',cash:3000,born:y+1});
+  ok(go.city==='고양'&&amSupportWhy(school.n,'grant',id)&&amSupportWhy(school.n,'mentor',id),'11월 선지원');
+  G.day=dnum(y,12,1);amLocalAi(dobj(G.day));
+  ok(amHomeClub(school)===go&&amLocalCount(id,'grant')===0&&amLocalCount(id,'mentor')===0,'12월 자동 선지원');
+  G.year++;G.day=dnum(G.year,3,1);
+  ok(amHomeClub(school)?.id===id&&!amLocalReach(school,go.id),'연고 구단 전환');
+  ok(__rngCalls()===calls&&__rngState()===seed,'창단 연계 주 난수');
+});
+T('[12-15 지역야구] 협력 구단의 연고 이전 뒤 같은 해 두 번째 구단에 지원을 요청할 수 없다',()=>{
+  fresh();const y=regionalPrep1215(),s=G.schools['부천정보고'],host=amHomeClub(s);
+  const previous=host.city, calls=__rngCalls(),seed=__rngState();
+  const x=amSupportBook(s);
+  for(const decision of ['refused','paid']){
+    if(decision==='refused')x.asks={grant:[host.id]};else{delete x.asks;x.grant={tid:host.id,d:G.day};}
+    host.city='전주';
+    ok(amAnnualPartner(s)===host.id&&!amHomeClub(s),'기존 협력 기록과 현재 권역 구분');
+    ok(G.teams.every(t=>!!amSupportWhy(s.n,'grant',t.id)&&!!amSupportWhy(s.n,'mentor',t.id)),'연고 이전 뒤 다른 구단 지원');
+    ok(amSupportOf(s)===x&&amAnnualPartner(s)===host.id,'이전 뒤 지원 기록 유실');
+    G.year++;G.day=dnum(y+1,3,1);
+    ok(amHomeClub(s)?.city==='수원'&&amAnnualPartner(s)==null,'다음 해 협력 재개');
+    G.year=y;G.day=dnum(y,9,1);host.city=previous;
+  }
+  ok(__rngCalls()===calls&&__rngState()===seed,'연고 이전 주 난수');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;

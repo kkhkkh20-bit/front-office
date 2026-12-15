@@ -72,11 +72,24 @@ function officeReport(){
   }
   for(const s of partners){
     const home=amHomeClub(s),x=amSupportOf(s);
-    if(home)assert.equal(teamArea(home.id),s.area,'home area for '+s.n);
+    if(home){
+      // Scout map only -> same map plus the four known expansion markets.
+      const additional={'용인':'인천·경기','화성':'인천·경기','평택':'인천·경기','세종':'충청'};
+      assert.ok(!(home.born>G.year),'club yet to play '+s.n);
+      assert.equal(teamArea(home.id)||additional[home.city],s.area,'home area for '+s.n);
+    }
+    // Current partner only -> also allow a recorded partner to have left
+    // after the deal, but require that club's actual same-year move history.
+    const partner=home?.id??amAnnualPartner(s);
+    if(!home&&partner!=null){
+      const history=G.tnames?.[partner]||[];
+      assert.ok(history.some((v,i)=>i>0&&v.d0!=null&&dobj(v.d0).y===G.year&&
+        amCityArea(history[i-1].city)===s.area&&amCityArea(v.city)!==s.area),'lost local partner '+s.n);
+    }
     for(const k of Object.keys(AM_SUPPORT)){
-      if(x?.[k])assert.equal(home?.id,x[k].tid,'nonlocal funding '+s.n);
+      if(x?.[k])assert.equal(partner,x[k].tid,'nonlocal funding '+s.n);
       const asked=x?.asks?.[k]||[];
-      assert.ok(asked.length<=1&&asked.every(id=>id===home?.id),'fallback '+s.n);
+      assert.ok(asked.length<=1&&asked.every(id=>id===partner),'fallback '+s.n);
     }
   }
   for(const t of G.teams)for(const k of Object.keys(AM_SUPPORT)){
@@ -575,6 +588,45 @@ if(options.full){
     assert.ok(played.every(g=>g>=gp),'short regular season '+y);
     rosters.length=0;
   }
+  // Check the January class before any international signing or withdrawal.
+  // The last winter in this test belongs to the next, unplayed season.
+  function returningSeniors(y){
+    const schools=G.hs4?.years?.[y-HS4_COL_YEARS];
+    if(!schools)return;
+    const ids=new Set(G.draftClass), expected=new Set();
+    for(const [hs,rows] of Object.entries(schools))for(const [id,,,un,,kind] of rows){
+      if(kind!=='team')continue;
+      const p=G.players[id];
+      assert.ok(!expected.has(id)&&ids.has(id)&&p?.hs4School===hs&&p.school===un&&
+        p.hs4Grad===y-HS4_COL_YEARS&&!p.hs4Campus,'unmatched college senior '+hs+' '+un+' '+id);
+      expected.add(id);
+    }
+    console.log(y,'seniors',JSON.stringify({graduated:y-HS4_COL_YEARS,returned:expected.size}));
+  }
+  function reportPaths(y,picks){
+    const through=picks.filter(r=>r.hs&&r.un&&!r.campus);
+    for(const r of through){
+      const row=hs4Rows(r.hs,y-HS4_COL_YEARS)?.find(x=>x[0]===r.id);
+      assert.ok(row&&row[3]===r.un&&row[4]===y&&row[5]==='team','college draft link '+y+' '+r.id);
+    }
+    const signed=Object.values(G.schools).flatMap(s=>s.hso?.refs||[]).filter(r=>
+      r.state==='met'&&r.outcome?.y===y&&r.outcome.tid===r.tid);
+    const reports=signed.map(r=>{
+      const pick=picks.find(p=>p.id===r.outcome.id&&p.t===r.tid);
+      assert.ok(pick&&r.ob?.d<r.at,'interview to draft '+r.n);
+      return {hs:r.sch,id:pick.id,n:pick.nm,t:tshort(r.tid,y),scout:r.ob.n,seen:dobj(r.ob.d),met:dobj(r.at),round:pick.rd};
+    });
+    const first=[];
+    for(const [classYear,log] of Object.entries(G.dlog||{}))for(const p of log){
+      const r=p.schoolRoute, d=r?.debut;
+      if(d?.y!==y||!r.hs||!r.un||r.campus)continue;
+      const gift=amSupportOf(G.schools[r.hs],y)?.debuts?.some(a=>a.id===p.id&&a.d===d.d)||false;
+      first.push({hs:r.hs,un:r.un,id:p.id,n:p.nm,year:+classYear,round:p.rd,pick:tshort(p.t,+classYear),
+        debuted:dobj(d.d),club:tshort(d.t,y),vs:tshort(d.opp,y),gift});
+    }
+    console.log(y,'paths',JSON.stringify({via:through.length,metPick:reports.length,debuts:first.length,
+      credits:first.filter(r=>r.gift).length,interview:reports[0],alumnus:first.find(r=>r.gift)||first[0]}));
+  }
   function runDirector(d){
     if(!director&&G.amFill&&d.d===3&&d.m<=6){
       const n=hsDirOpenings().find(n=>G.schools[n]?.fill&&G.teams.some(t=>amLocalReach(G.schools[n],t.id)));
@@ -617,6 +669,7 @@ if(options.full){
     monthlySupply(d);
     if(G.year!==before){
       checkRegistry();
+      returningSeniors(G.year);
       const ids=new Set(),rosters=amRosters(G.year);
       for(const [n,r] of Object.entries(rosters)){
         if(amFillY(n)===G.year&&G.hsq?.fq?.[n+'#'+G.year]?.length===4)assert.ok(r.B.length>=HSI_FOUND_B&&r.P.length>=HSI_FOUND_P,'reserves '+n);
@@ -629,6 +682,7 @@ if(options.full){
       seasons++;
       assert.equal(S.y,first+seasons-1);
       reportPros(G.year);
+      reportPaths(G.year,p);
       assert.ok(S.done&&T?.ch&&T.rd.length===3&&T.rd[0].length===4,'eight-team crown');
       assert.equal(Object.keys(colSt().P).length,AREA.flatMap(a=>a.un).length);
       for(const g of amRecaps(S))for(const k of ['a','h'])assert.equal(g.line[k].reduce((sum,v)=>sum+(+v||0),0),g[k+'s']);
