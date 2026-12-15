@@ -107,7 +107,7 @@ function hubThreadView(s,t){
         <div><h3 tabindex="-1">${esc(p.title)}</h3><p class="hub-by">${esc(p.author)} · ${hubDay(p.created)}${p.edited?' · 수정됨':''}</p></div>
         <div class="hub-thread-acts">
           <button class="btn primary" data-a="${title?'hubPlay':'hubGet'}" data-v="${id}"${lock}>${title?saved?'시작하기':'받고 시작':'적용 전 확인'}</button>
-          ${title?`<button class="btn" data-a="hubRemix" data-v="${id}"${lock}>사본 편집</button>`:''}
+          ${title?`<button class="btn" data-a="hubRemix" data-v="${id}"${lock}>사본 수정</button>`:''}
         </div>
       </div>
       <div class="hub-by">${esc(info)} ${hubBalBadge(p)}</div>

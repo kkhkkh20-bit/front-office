@@ -156,13 +156,28 @@ require('./lib/roster-browser-1214.cjs')(async({page,act,click,q,wait,fit,loadTi
     assert.deepEqual(await style(true),expected);
     await click('rsPick','hub-'+original); await wait(()=>UI.rs?.preview);
     await click('rseLib','hub-'+original); await wait(()=>UI.rse?.sheets);
+    assert.equal(await page.evaluate(()=>UI.rse.simple),true);
+    await q('[data-rsq-find]').fill(oldName);
+    await fit('quick-list');
+    await click('rseDetail','1');
     assert.equal(await name.inputValue(),oldName);
+    await click('rseDetail','0');
     await click('rseBack'); await click('rsTab','hub');
     if(await act('hubBackList').count())await click('hubBackList');
     await click('hubViewMode','classic');
     await click('hubPost',copy); await ready();
     await fit('post-classic');
     await click('hubBackList');
+    await click('hubViewMode','easy');
+    await click('hubQuickEdit',copy); await wait(()=>UI.rse?.sheets);
+    assert.deepEqual(await page.evaluate(()=>[UI.rse.simple,UI.rse.hubParent?.id,!!UI.rse.libId]),[true,copy,false]);
+    await q('[data-rsq-find]').fill('가상투수');
+    await click('rseDetail','1');
+    assert.equal(await name.inputValue(),'가상투수');
+    await click('rseDetail','0');
+    await click('rseSimple','off');
+    await click('rseSimple','on');
+    assert.equal(await page.evaluate(()=>UI.rse.simple),true);
     console.log('PASS real worker, editable post, guest, offline drafts, comments, local copy, restart, private note redaction, republished style, attribution and original integrity, 1366/390/320');
   }catch(e){
     console.error(logs.slice(-12),await page.evaluate(()=>[UI.sstep,UI.hub?.view,UI.hub?.msg,UI.hub?.form?.msg,UI.rse?.msg,UI.rs?.msg]));

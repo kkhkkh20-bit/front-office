@@ -1,12 +1,12 @@
 /* Reuse a local roster on an existing career. Rebuild a strict subset of the
    payload using the destination's keys. No external player or staff ID is ever
    used to locate a person. All inspection runs on a copy, even on hard mode. */
-const RS_LIVE_DEFAULTS={players:true,staff:true,logos:true,clubs:false,replace:false,world:false,two:false};
+const RS_LIVE_DEFAULTS={players:true,staff:true,logos:true,clubs:false,replace:false,world:false,two:false,career:false,mind:false};
 function rsLivePreview(data,opts={}){
   const opt={...RS_LIVE_DEFAULTS,...opts};
   const plan=exlDraft(()=>rsLiveCollect(data,opt));
   const p=patchPreview(plan.payload,null,{sameVersion:false});
-  if((opt.world||opt.two)&&!p.errors.length){
+  if((opt.world||opt.two||opt.career||opt.mind)&&!p.errors.length){
     const reason=edrWhy();
     if(reason)p.errors.push(reason);
     else exlDraft(base=>{
@@ -188,7 +188,80 @@ function rsLiveAdditions(data,opt,report,errors){
     rsWorldApply(source,names,res,data.images,true);
     report.abroadN=res.abroadN||0; report.aliasN=res.aliasN||0; report.abroadStats=res.abroadStats||0;
   }
+  if(!errors.length&&(opt.career||opt.mind))rsLiveProfiles(book,names,opt,report,errors);
   if(errors.length)return;
-  if(report.two||report.abroadN||report.abroadStats)edrCommit('player','로스터에서 겸업 '+(report.two||0)+'명 · 해외 선수 '+(report.abroadN||0)+'명 · 지난 기록 '+(report.abroadStats||0)+'건 추가',true);
+  const changes=[['겸업',report.two],['해외 선수',report.abroadN],['해외 기록',report.abroadStats],['지명',report.picks],['수상',report.medalN],['메이저 선호도',report.mlbCount],['성격 기본값',report.mindN]].filter(([,n])=>n);
+  if(changes.length)edrCommit('player','로스터에서 '+changes.map(([l,n])=>l+' '+n).join(' · ')+' 반영',true);
   else if(report.aliasN)edrCommit('cosm','해외 구단명 '+report.aliasN+'곳 변경',false);
+}
+
+/* Older roster starts had no marker for a missing personality. Reproduce the
+   original domestic creation on the same isolated seed. No live player, clock,
+   random stream, player counter or transaction is used as scratch storage. */
+function rsLegacyMind(p,birth,club,y){
+  const origin=G.patchEdits?.players?.[p.id]?.key;
+  if(!origin||p.rsMind||p.foreign||!p.pers||!(p.id>=G.rosterSet?.baseNext)||
+      p.name!==origin.name||birth!==origin.birth||origin.club!==p.team||origin.pitcher!==!!p.isP)return null;
+  const base=G,day=dnum(y,1,2);
+  try{
+    G={...base,players:{},year:y,day,nextId:p.id};
+    return withRng(rngHash('xlnew',y,day,p.id,p.name,birth,club),()=>
+      newPlayer({name:p.name,age:y-Number(birth.slice(0,4)),isP:p.isP,pos:p.pos,base:50,team:null}).pers);
+  }finally{ G=base; }
+}
+function rsLiveProfiles(book,names,opt,report,errors){
+  const set=rsSettings(book),start=G.rosterSet?.y||G.startY||G.year;
+  if(!set.kv?.has(RS_KEYS.y)||set.errors?.length||set.y!==start){
+    report.skip.push('지명·수상·선호도와 성격은 시작 시즌('+start+'년)이 같은 파일에서만 가져옵니다.');return;
+  }
+  const sh=Array.isArray(book.선수)?book.선수:[],head=(sh[0]||[]).map(exlText);
+  const get=(row,k)=>exlText(row?.[head.indexOf(k)]);
+  const key=(name,date,tid)=>JSON.stringify([name,date,tid]);
+  const pool=new Map(),seen=new Set();
+  for(const p of rsListed()){
+    const k=key(p.name,exlBirth(p),p.team);
+    pool.set(k,pool.has(k)?null:p);
+  }
+  const rows=new Map(opt.career&&sh.length?rsCareerRows(sh,false).map(r=>[r.line,r.v]):[]);
+  if(opt.mind&&!G.rosterSet?.baseNext)report.skip.push('성격 복구는 로스터로 시작한 게임에만 적용됩니다.');
+  for(let i=1;i<sh.length;i++){
+    const row=sh[i],name=get(row,'이름'),birth=rsInDate(get(row,'생년월일')),club=get(row,'구단');
+    const v=rows.get(i+1), p=pool.get(key(name,birth,names.get(club)));
+    if(!v&&!opt.mind)continue;
+    if(!p){if(name)report.skip.push(name+' · 같은 구단·이름·생년월일의 한 명을 찾지 못했습니다.');continue;}
+    if(seen.has(p.id)){errors.push(name+' · 같은 선수가 여러 행에 있습니다.');continue;}
+    seen.add(p.id);
+    const updated=[];
+    if(v){
+      const info=rsReadCareer(v,p,G.year);
+      if(info.err){errors.push(name+' · '+info.err);continue;}
+      if(info.draft&&!p.rsDraft&&!p.draft){
+        p.rsDraft=info.draft;report.picks=(report.picks||0)+1;updated.push('지명');
+      }
+      if(info.mlb!=null&&p.rsMlb==null&&!ovsBeen(p)){
+        p.mlb=p.rsMlb=info.mlb;report.mlbCount=(report.mlbCount||0)+1;updated.push('메이저 선호도');
+      }
+    }
+    if(opt.mind){
+      const keys=Object.keys(RS_NEUTRAL_MIND).filter(k=>head.includes(EDR_PERS[k][0])&&!get(row,EDR_PERS[k][0]));
+      const rolled=keys.length&&rsLegacyMind(p,birth,club,start);
+      const same=rolled?keys.filter(k=>rolled[k]===p.pers[k]):[];
+      // Two independent matching traits are required. Keep any diverging
+      // value, including edits made after the start of this career.
+      if(same.length>=2){
+        for(const k of same){
+          p.pers[k]=RS_NEUTRAL_MIND[k]; (p.rsMind??={})[k]=p.pers[k];
+        }
+        report.mindN=(report.mindN||0)+1;
+        updated.push(same.map(k=>EDR_PERS[k][0]).join('·')+' 기본값');
+      }
+    }
+    if(updated.length)report.matched.push(name+' · '+updated.join(' · '));
+  }
+  if(opt.career&&!errors.length){
+    const res={errors,notes:[]};
+    rsApplyAwards(book.수상,res,true);
+    report.medalN=res.medalN||0;
+    report.skip.push(...res.notes);
+  }
 }

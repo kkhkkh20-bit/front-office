@@ -73,14 +73,24 @@ function cmUserContest(c,prem,to){ if(!c||G.unemp||!G.coach)return ''; prem=CM_P
 }
 /* 매달 1일: AI 구단 코치 영입. 비시즌에 활발하고, 리그 전체에서 한 달에 스타급(지도+육성 128 이상)은 두 명까지만 */
 const CM_XROLE_GAIN=15;
+// Resolve comparable upgrades by the skills that the job uses. Keep
+// eligibility, severance, competition and the shared monthly limits intact.
+function cmAiFitGain(t,c,cur,k){
+  if(!aiRecruitOn(t.id))return 0;
+  const next=k===c.role?c:cRoleSkDv(c,k);
+  const dev=CROLE[k]?.g===2, build=planOf(t)==='build';
+  const sk=(next.sk||45)-(cur?.sk||40), dv=(next.dv||45)-(cur?.dv||40);
+  const role=dev?dv-sk:sk-dv;
+  return clamp(role*(dev&&build?.65:.4),-12,12);
+}
 function cmAiMonthly(){ if(CRP_MEMO)return cmAiMonthly0(); CRP_MEMO=new WeakMap(); try{ return cmAiMonthly0(); } finally{ CRP_MEMO=null; } } /* perf 12-07: role preferences are read once per coach for the whole pass (89e) */
 function cmAiMonthly0(){ if(!G.coach||!G.cmarket)return []; const m=dobj(G.day).m, off=m>=11||m<=2, xr=!WORLD_BUILD&&!!G.aiTruth; /* xr: cross-role offers (89e), off during world build so the new-game world is unchanged */ const moved=[]; let top=!WORLD_BUILD&&G.cmTaken?.m===G.year*100+m?G.cmTaken.top:0;
   try{ coachVacRound('코치진 공백 보강'); }catch(e){} /* 빈자리부터: AI와 (맡겼으면) 우리 구단이 같은 규칙으로(89c_coach_vacancy) */
   const ids=legacyDrawOrder(G.teams.map(t=>t.id).filter(id=>id!==ME())); /* 사임했으면 전 구단도 후임 단장이 채용(검수 11-09zw #20) */
   const took=new Set(); /* 한 달에 구단마다 한 명 */ for(let tid of ids){ const t=team(tid), C=G.coach[tid]; if(!C)continue; R(); if(took.has(tid)||(!WORLD_BUILD&&t.coachHireM===G.year*100+m))continue; /* 경쟁에서 이겨 이미 이번 달 영입을 마친 구단(난수 자리는 그대로) */ /* 예전 무작위(비시즌 55%·시즌 12%) 자리: 난수 순서만 지킨다. AI 판단 점검 #19: 비시즌에는 매달 시장을 보고, 시즌 중에는 빈자리이거나 확실히 나은(값 +16) 코치만 데려온다. 계약이 남은 코치를 바꾸면 잔여 연봉 절반을 내니(coachPaySev) 비시즌에도 +14 이상일 때만 */
     let best=null; for(const c of G.cmarket){ if(cpMarketExtra(c))continue; const cur=C[c.role], gain=cmVal(c)-cmVal(cur);
-      if(xr&&!(top>=2&&cmVal(c)>=128))for(const k of CKEYS){ if(k===c.role||top>=2&&cmValAs(c,k)>=128||cRoleTerms(c,k).no)continue; const cu=C[k]; if(cmValAs(c,k)<cmVal(c)+CM_XROLE_GAIN)continue; /* tune 12-15 (cross-role AI hires were x4 main): AI offers another role only when he is clearly better there than in his own role (지도+육성 +15) */ const sal=cmPremSal(c,cRoleMinPrem(c,k)); if(!cmMarketCanHireAs(tid,c,k,cu,off,sal)||!cRoleAccepts(c,k,cRoleMinPrem(c,k),tid))continue; /* 12-14: he may turn the other role down this month, same roll as ours */ /* 89e: the same free-role offer as ours; liked roles at the asking salary, others with their premium (cRoleTerms) */ const sc=(cmValAs(c,k)-cmValAs(cu,k))*2+cmScore(c,tid,sal,k,false)*.3+cRolePrefAdj(c,k)-4+relHireBias(tid,c,'coach'); if(!best||sc>best.sc)best={c,cur:cu,sc,k,sal}; }
-      if(!cmMarketCanHire(tid,c,cur,off)||(top>=2&&cmVal(c)>=128))continue; /* 공통 규칙(89d): 다른 구단 우선 협상 후보·합류 전 코치가 있는 자리·연봉 여력(검수 11-17 #256·#258) */ const sc=gain*2+cmScore(c,tid,c.sal,c.role,false)*.3+relHireBias(tid,c,'coach'); /* 단장과의 관계(84b_person_rels) */ if(!best||sc>best.sc)best={c,cur,sc,k:c.role}; }
+      if(xr&&!(top>=2&&cmVal(c)>=128))for(const k of CKEYS){ if(k===c.role||top>=2&&cmValAs(c,k)>=128||cRoleTerms(c,k).no)continue; const cu=C[k]; if(cmValAs(c,k)<cmVal(c)+CM_XROLE_GAIN)continue; /* tune 12-15 (cross-role AI hires were x4 main): AI offers another role only when he is clearly better there than in his own role (지도+육성 +15) */ const sal=cmPremSal(c,cRoleMinPrem(c,k)); if(!cmMarketCanHireAs(tid,c,k,cu,off,sal)||!cRoleAccepts(c,k,cRoleMinPrem(c,k),tid))continue; /* 12-14: he may turn the other role down this month, same roll as ours */ /* 89e: the same free-role offer as ours; liked roles at the asking salary, others with their premium (cRoleTerms) */ const sc=(cmValAs(c,k)-cmValAs(cu,k))*2+cmScore(c,tid,sal,k,false)*.3+cRolePrefAdj(c,k)-4+relHireBias(tid,c,'coach')+cmAiFitGain(t,c,cu,k); if(!best||sc>best.sc)best={c,cur:cu,sc,k,sal}; }
+      if(!cmMarketCanHire(tid,c,cur,off)||(top>=2&&cmVal(c)>=128))continue; /* 공통 규칙(89d): 다른 구단 우선 협상 후보·합류 전 코치가 있는 자리·연봉 여력(검수 11-17 #256·#258) */ const sc=gain*2+cmScore(c,tid,c.sal,c.role,false)*.3+relHireBias(tid,c,'coach')+cmAiFitGain(t,c,cur,c.role); /* 단장과의 관계(84b_person_rels) */ if(!best||sc>best.sc)best={c,cur,sc,k:c.role}; }
     if(!best)continue; const {c}=best;
     /* 같은 코치를 데려갈 수 있는 다른 구단(이번 달 아직 영입하지 않은 구단)이 있으면 코치가 고른다: 우리 제안 때와 같은 cmContest */
     let win=tid,xs=null;

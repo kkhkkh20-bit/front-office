@@ -72,7 +72,7 @@ function rsTwoApply(rows,find,res){
    affiliate have the same slot. Never modify the shared simulation tables. */
 const RS_INTL_KEYS={
   해외구단:['리그','구단 번호','구단명','기본 이름','지구','MLB 모구단'],
-  해외선수:['이름','생년월일','리그','구단 번호','시작 등급','산하 구단','포지션','투타','이전 구단','진출 구분','진출 시즌','계약 종료','연봉(만 달러)','국내 1군 시즌','출신 학교','신장','체중','병역','현재 능력','잠재력','국적','사진',...Object.values(EDR_RL)],
+  해외선수:['이름','생년월일','리그','구단 번호','시작 등급','산하 구단','포지션','투타','이전 구단','진출 구분','진출 시즌','계약 종료','연봉(만 달러)','국내 1군 시즌','출신 학교','신장','체중','병역','현재 능력','잠재력','국적','사진','지명 연도','지명 구단','지명 방식','지명 라운드','전체 순번',...Object.values(EDR_RL),...Object.values(EDR_PERS).map(([label])=>label)],
   해외기록:['이름','생년월일','시즌','등급','구단 번호','소속','경기','타석','타수','안타','2루타','3루타','홈런','타점','득점','도루','도루실패','볼넷','사구','삼진','희생플라이','아웃 수','선발','자책','승','패','세이브','홀드','상대 타자','역할']
 };
 const RS_INTL_H={경기:'g',타석:'pa',타수:'ab',안타:'h','2루타':'d','3루타':'tr',홈런:'hr',타점:'rbi',득점:'r',도루:'sb',도루실패:'cs',볼넷:'bb',사구:'hbp',삼진:'so',희생플라이:'sf','아웃 수':'outs',선발:'gs',자책:'er',승:'w',패:'l',세이브:'sv',홀드:'hld','상대 타자':'bf'};
@@ -118,6 +118,7 @@ function rsWorldBook(g,empty=false){
     }
     if(player?.r){
       for(const [k,label] of Object.entries(EDR_RL))if(player.r[k]!=null)o[label]=edrR1(player.r[k]);
+      if(player.pers)for(const [k,[label]] of Object.entries(EDR_PERS))o[label]=player.rsMind?.[k]===player.pers[k]?'':player.pers[k];
       o['현재 능력']=edrR1(ovr(player));
       o.잠재력=Math.max(o['현재 능력'],edrR1(player.pot||+p.잠재력||o['현재 능력']));
     }
@@ -231,7 +232,15 @@ function rsWorldPerson(o,names){
   const ht=rsWorldNum(o.신장,140,230),wt=rsWorldNum(o.체중,45,180);
   if(Number.isNaN(ht)||Number.isNaN(wt))return {err:'신장은 cm, 체중은 kg으로 적어 주세요.'};
   if(o.사진&&(o.사진.length>160||cosmNameClean(o.사진)!==o.사진||o.사진.includes('..')))return {err:'사진은 파일 이름만 적어 주세요.'};
-  return {name,birth,age,lg,ci:no-1,level,affiliate,pos,isP,hand,from,how,y1,end,amt,svc,base,pot,ratings,foreign,ht,wt};
+  const pers={};
+  for(const [k,[label,,lo,hi]] of Object.entries(EDR_PERS))if(o[label]){
+    const v=rsWorldNum(o[label],lo,hi);
+    if(!Number.isFinite(v))return {err:label+' 항목은 '+lo+'~'+hi+' 사이의 정수입니다.'};
+    pers[k]=v;
+  }
+  const info=rsReadCareer(Object.fromEntries(RS_CAREER_COLS.slice(0,5).map(([k,h])=>[k,o[h]])),{age,foreign},G.year);
+  if(info.err)return info;
+  return {name,birth,age,lg,pers,draft:info.draft,ci:no-1,level,affiliate,pos,isP,hand,from,how,y1,end,amt,svc,base,pot,ratings,foreign,ht,wt};
 }
 function rsWorldMake(o,p){
   const next=G.nextId;
@@ -239,6 +248,9 @@ function rsWorldMake(o,p){
     return withRng(rngHash('rs-overseas',p.name,p.birth,p.pos),()=>{
       const foreign=p.foreign?'용병':null,nat=o.국적||(foreign?'미국':null);
       const q=ovsDetach(newPlayer({name:p.name,age:p.age,base:p.base,pot:p.pot,isP:p.isP,pos:p.pos,team:p.from,svc:p.svc,foreign,nat}));
+      rsImportMind(q,p.pers);
+      Object.assign(q.pers,p.pers);
+      if(p.draft)q.rsDraft=p.draft;
       q.bd=Number(p.birth.slice(5).replace('-',''));
       q.th=p.hand[0]; q.bt=p.hand[2];
       if(p.ht)q.ht=p.ht;
@@ -256,7 +268,7 @@ function rsWorldMake(o,p){
         how:p.how,yrs:p.end-p.y1+1,amt:p.amt,y:p.y1-1,y1:p.y1,age:p.age,lines:[],fee:0,back:false,d:dnum(p.y1-1,12,10),
         rsSource:{y:G.year,lg:p.lg,ci:p.ci,level:p.level,affiliate:p.affiliate,birth:p.birth}};
       if(foreign){
-        a.fr={...ovsSlim(q,p.from),bd:q.bd,pot:q.pot};
+        a.fr={...ovsSlim(q,p.from),bd:q.bd,pot:q.pot,pers:q.pers,rsMind:q.rsMind,rsDraft:q.rsDraft};
         if(p.from==null)a.cand=1;
         a.nat=nat;
       }else a.pj=ovsPj(q);

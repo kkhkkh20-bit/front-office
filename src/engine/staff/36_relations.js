@@ -331,7 +331,7 @@ function coachPotView(p){ if(!p||p.team!==G.user||G.unemp||p.prospect||p.foreign
   const cur=Math.round(ovr(p)); let fut=potFix(p,clamp(Math.round(p.pot-hidPen(p,null,true)+hn('cpot'+c.id+':'+G.year,p.id)*sd),20,80),cur), sdS=sd; /* cafe 12-13 pot-est: same center and age rule as the scout (potCtr) */ const pk=pastPeak(p); if(pk.old){ fut=Math.min(fut,cur+(pk.decl?-2:1)); sdS=3.5; } /* same age/trend read as mgrView (cafe 12-09) */
   return {fut,sd:sdS,n,coach:c,role:CROLE[k].l,q:Math.round(q)}; }
 /* 감독이 미는 선수: 시즌마다 1~2명. 단장이 함께 밀어주면 성장이 빨라진다 */
-function mpickPlan(){ try{ aiMpickPlan(); }catch(e){} try{ aiCpPlan(); }catch(e){} try{ aiMentorPick(); }catch(e){} /* 다른 구단 감독도 미는 선수를 정하고, 단장이 받아 준다(99_ai_parity) */ const m=G.mgr[G.user]; if(!m||m.interim)return; mgrAttr(m); const P=G.mpick; if(P&&P.y===G.year&&P.mid===m.id)return;
+function mpickPlan(){ try{ aiMpickPlan(); }catch(e){} try{ aiCpPlan(); }catch(e){} try{ aiPactWeek(); }catch(e){} try{ aiMentorPick(); }catch(e){} /* 다른 구단 감독도 미는 선수를 정하고, 단장이 받아 준다(99_ai_parity) */ const m=G.mgr[G.user]; if(!m||m.interim)return; mgrAttr(m); const P=G.mpick; if(P&&P.y===G.year&&P.mid===m.id)return;
   const last=P&&P.y===G.year-1&&P.mid===m.id?new Set(P.ids||[]):new Set(); /* 작년에 민 선수는 빼고(플레이 테스트 11-13: 해마다 같은 선수·같은 문장) */
   const cands=domestic(G.user).filter(p=>p.age<=26&&!p.ys&&!(p.joinY>G.year)&&!last.has(p.id)).map(p=>({p,v:mgrView(p)})).filter(x=>x.v&&!x.v.mute&&x.v.fut-ovr(x.p)>=5).sort((a,b)=>(b.v.fut-ovr(b.p)*.3)-(a.v.fut-ovr(a.p)*.3)).slice(0,2);
   G.mpick={y:G.year,mid:m.id,ids:cands.map(x=>x.p.id),back:null,day:G.day}; if(!cands.length)return;
@@ -363,7 +363,11 @@ function corePick(pid){ const e=cpWhyNot(pid); if(e)return e; const p=G.players[
   return `${p.name}을(를) ${G.year} 핵심 유망주로 지정했습니다. 올해 코치진이 훈련을 한 단계 더 시키고, 감독은 기용 쪽으로 기울며, 2군에 있으면 2군 주전으로 꾸준히 뜁니다. 해외 연수 신청 목록에서도 먼저 나옵니다. 기분이 오릅니다.${hurt.length?` 같은 자리 ${hurt.slice(0,3).join(', ')}의 기분은 조금 내려갑니다.`:''} 지정은 시즌 끝까지 유지됩니다(${cpIds(G.user).length}/${CP_N}).`; }
 function aiCpPlan(){ if(WORLD_BUILD)return; for(const t of G.teams){ if(t.id===ME()||(t.core&&t.core.y===G.year))continue; t.core={y:G.year,ids:[]};
     const mp=t.mpick&&t.mpick.y===G.year&&t.mpick.back?new Set(t.mpick.ids||[]):new Set();
-    const C=domestic(t.id).filter(p=>cpOk(p,t.id)&&!mp.has(p.id)).map(p=>({p,fut:clamp(Math.round(p.pot+hn('gcore'+t.id+':'+G.year,p.id)*4),20,80)})).filter(x=>x.fut-ovr(x.p)>=5).sort((a,b)=>(b.fut-ovr(b.p)*.3)-(a.fut-ovr(a.p)*.3)||a.p.id-b.p.id).slice(0,CP_N);
+    const active=aiRecruitOn(t.id);
+    const C=domestic(t.id).filter(p=>cpOk(p,t.id)&&!mp.has(p.id)&&(!active||!(p.injOut>90)&&!p.hold))
+      .map(p=>({p,fut:active?aiYouthGrade(t,p):clamp(Math.round(p.pot+hn('gcore'+t.id+':'+G.year,p.id)*4),20,80)}))
+      .filter(x=>x.fut-ovr(x.p)>=5).sort((a,b)=>(active?aiYouthValue(b)-aiYouthValue(a):
+        (b.fut-ovr(b.p)*.3)-(a.fut-ovr(a.p)*.3))||a.p.id-b.p.id).slice(0,CP_N);
     for(const x of C)cpApply(t.id,x.p); } }
 /* 감독 안목 성적표: 예측과 실제 성장 비교 (시즌 끝에) */
 function mgrEyeReport(){ const m=G.mgr[G.user]; const P=G.mpick; if(!m||!P||P.y!==G.year||!P.ids.length)return; const L=P.ids.map(id=>G.players[id]).filter(Boolean); if(!L.length)return;

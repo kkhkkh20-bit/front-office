@@ -66,7 +66,7 @@ function rsFileList(s){
       <b>${esc(r.title)}</b><span>${r.author?esc(r.author)+' · ':''}${r.ver?'v'+esc(r.ver)+' · ':''}${r.y}시즌 · ${r.players?'선수 '+r.players+'명':'사진·구단 정보'}</span>
       <span>${r.editor?'내 작업':String(r.id).startsWith('hub-')?'공유소':'가져옴'} · ${esc(r.kind.toUpperCase())} · ${hubDay(r.added)}${r.temporary?' · 임시 보관':''}</span></button>
     ${!hubClassic?`<button class="btn primary rs-play" data-a="rsLocalPlay" data-v="${esc(r.id)}"${s.localRequest?' disabled':''}>시작하기</button>`:''}
-    <button class="btn small rs-ed" data-a="rseLib" data-v="${esc(r.id)}"${s.localRequest?.editId===r.id?' disabled':''}>${r.editor?'수정':'사본 편집'}</button>
+    <button class="btn small rs-ed" data-a="rseLib" data-rse-easy="1" data-v="${esc(r.id)}"${s.localRequest?.editId===r.id?' disabled':''}>${r.editor?'수정':'사본 수정'}</button>
     <button class="btn small rs-del" data-a="rsDel" data-v="${esc(r.id)}" aria-label="${esc(r.title)} 지우기">삭제</button></li>`).join('')}</ul>`;
 }
 async function rsLibGet(id){
@@ -157,17 +157,20 @@ if(typeof document!=='undefined'){
    a public roster and only a selected file can take the player to a new game. */
 function rsHome(s){
   const make=s.tab==='make', board=s.tab==='hub', tab=s.tab||'lib', n=s.lib?.length||0;
-  const file=`<label class="btn rs-add">파일 열기<input type="file" data-rs-file${board?' data-rs-direct':''} accept=".xlsx,.zip,.fopatch,.csv,.tsv,.txt" aria-label="로스터 파일 열기"></label>`;
-  const nav=`<div class="rs-menu"><div class="seg itabs hub-tabs" role="group" aria-label="로스터 목록">
-    <button class="${board?'on':''}" data-a="rsTab" data-v="hub" aria-pressed="${board}">로스터 공유소</button>
-    <button class="${tab==='lib'?'on':''}" data-a="rsTab" data-v="lib" aria-pressed="${tab==='lib'}">내 로스터${n?' '+n:''}</button>
-  </div>${file}</div>`;
+  const file=`<label class="btn rs-add">${board?'파일로 시작':'파일 열기'}<input type="file" data-rs-file${board?' data-rs-direct':''} accept=".xlsx,.zip,.fopatch,.csv,.tsv,.txt" aria-label="로스터 파일 열기"></label>`;
+  const edit=`<label class="btn rs-add">파일 수정<input type="file" data-rs-edit-file accept=".xlsx,.zip,.fopatch,.csv,.tsv,.txt" aria-label="로스터 파일 사본 수정"></label>`;
+  const nav=`<div class="rs-entry">
+    <div class="rs-direct" role="group" aria-label="파일과 제작">${file}${edit}${make?'<button class="btn" data-a="rsGuide">만드는 법</button>':'<button class="btn rs-make" data-a="rsTab" data-v="make">새로 만들기</button>'}</div>
+    <div class="seg itabs hub-tabs" role="group" aria-label="로스터 목록">
+      <button class="${board?'on':''}" data-a="rsTab" data-v="hub" aria-pressed="${board}">로스터 공유소</button>
+      <button class="${tab==='lib'?'on':''}" data-a="rsTab" data-v="lib" aria-pressed="${tab==='lib'}">내 로스터${n?' '+n:''}</button>
+    </div></div>`;
   const body=board?`<section class="card rs-card hub-panel ui-scroll" aria-label="공유 게시판">${hubView()}</section>`:
     make?rsMakeView(s):rsLocalView(s);
   return `<div class="gut"><div class="wrap rs-wrap rs-home${board?' hub-wrap':make?' rs-create':' rs-local'}">
     <button class="lnk tsback" data-a="tsGo" data-v="mode">← 시작 방식</button>
     <div class="row between rs-title"><h2 class="ts-h">${make?'로스터 만들기':'로스터 모드'}</h2>
-    ${make?'<button class="lnk" data-a="rsGuide">만드는 법</button>':'<button class="btn primary rs-make" data-a="rsTab" data-v="make">＋ 로스터 만들기</button>'}</div>
+    ${make?'':'<button class="lnk" data-a="rsGuide">사용법</button>'}</div>
     ${nav}${body}
   </div></div>${rsGuideView()}`;
 }
@@ -192,7 +195,7 @@ function rsLocalView(s){
     <section class="card rs-card ui-scroll" aria-label="내 로스터">
       ${rsLibView(s)}
       ${s.lib?.length?'<p class="small muted">로스터 이름을 누르면 명단이 보입니다.</p>':''}
-      <div class="row between"><button class="lnk" data-a="rsGuide">사용법</button><button class="lnk" data-a="tsGo" data-v="fopatch">패치 파일로 시작</button></div>
+      <details class="rs-fine small muted"><summary>일부만 바꾼 패치 파일</summary><button class="lnk" data-a="tsGo" data-v="fopatch">패치 파일로 시작</button></details>
     </section>
     ${detail?`<section class="card rs-card rs-result ui-scroll" aria-label="선택한 로스터">
       ${w?.busy?`<div class="small" role="status">${s.y}시즌 리그 준비 중 <b data-rspct>${Math.max(1,Math.round((s.pct||0)*100))}%</b></div>`:''}

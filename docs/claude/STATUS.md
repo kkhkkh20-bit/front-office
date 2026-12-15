@@ -1,6 +1,6 @@
 # Status
 
-2026-12-15 KST.
+2026-12-15 KST. [AI](club-ai-1214.md)
 
 - [Sender photos](HANDOFF.md#sender-photos-1215)
 - [Awards](HANDOFF.md#gg-1215)

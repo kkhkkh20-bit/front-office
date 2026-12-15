@@ -311,7 +311,7 @@ function exlAutoPhotos(sheets,names){
   const out={...sheets}, clubs=exlClubKeys(sheets), named=new Set();
   const logo=exlText(rsLeagueLogo(sheets)?.[1]);
   const cells=logo?[{v:logo}]:[];
-  for(const [sheet,label] of [['선수','사진'],['구단','로고'],['스태프','사진'],['해외선수','사진']]){ const R=sheets[sheet]; if(!Array.isArray(R)||!R.length)continue; const i=R[0].map(exlText).indexOf(label); if(i<0)continue; for(const r of R.slice(1)){ const v=exlText(r?.[i]); if(v&&!EXL_IMAGE_OFF.includes(v))cells.push({v}); } }
+  for(const [sheet,label] of [['선수','사진'],['구단','로고'],['구단','구단주 사진'],['스태프','사진'],['해외선수','사진']]){ const R=sheets[sheet]; if(!Array.isArray(R)||!R.length)continue; const i=R[0].map(exlText).indexOf(label); if(i<0)continue; for(const r of R.slice(1)){ const v=exlText(r?.[i]); if(v&&!EXL_IMAGE_OFF.includes(v))cells.push({v}); } }
   for(const p of exlImagePick(cells,pics).pick.values())named.add(p);
   const free=pics.filter(n=>!named.has(n)), logoF=[], staffF=[], playerF=[];
   for(const n of free){ const {dirs}=exlFileParts(n); if(dirs.some(d=>EXL_LOGO_DIR.test(d)))logoF.push(n); else if(dirs.some(d=>EXL_STAFF_DIR.test(d)))staffF.push(n); else playerF.push(n); }
@@ -365,7 +365,7 @@ function exlImageRename(book,ren){
   const out={...book};
   const logo=rsLeagueLogo(book);
   if(logo&&ren.league&&exlText(logo[1]))out[RS_SHEET]=book[RS_SHEET].map(r=>r===logo?[r[0],ren.league]:r);
-  for(const [sheet,label] of [['선수','사진'],['구단','로고'],['스태프','사진'],['해외선수','사진']]){
+  for(const [sheet,label] of [['선수','사진'],['구단','로고'],['구단','구단주 사진'],['스태프','사진'],['해외선수','사진']]){
     const rows=book[sheet]; if(!Array.isArray(rows)||!rows.length)continue;
     const i=rows[0].map(exlText).indexOf(label); if(i<0)continue;
     out[sheet]=rows.map((r,j)=>{ if(!j||!Array.isArray(r))return r; const to=ren[exlImageKey(r[i])]; if(!to)return r; const c=r.slice(); c[i]=to; return c; });
@@ -926,6 +926,7 @@ function exlPlayerNew(v,clubs,roster=false){
     const q=foreign?newForeign(foreign,{isP,pos:isP?undefined:pos,age,...(regOk?{reg}:{})}):
       newPlayer({name,age,isP,pos,base:ovr({isP,r:D}),team:null});
     q.name=name; q.age=age;
+    if(roster)rsImportMind(q,P.pers);
     if(q.flaw==='age')delete q.flaw;
     for(const k of Object.keys(q.r))if(D[k]!=null)q.r[k]=D[k];
     q.pot=clamp(edrR1(ovr(q)),20,80); // placeholder until the final ratings (exlDefPot below)
