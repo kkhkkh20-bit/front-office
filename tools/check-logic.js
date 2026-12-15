@@ -22783,7 +22783,9 @@ T('[12-12p 잠재력 추정] 빈 잠재력은 나이·능력치·최근 성적�
   ok(__rngCalls()===rng2,'추정은 주 난수를 쓰지 않음');
   ok(new Set(xs).size>=30&&sd>=1&&xs.every(v=>v>=o&&v<=80)&&m-o>3&&m-o<20,'21세 100명 분포: 값 '+new Set(xs).size+'종, 평균 여유 '+(m-o).toFixed(1)+', 표준편차 '+sd.toFixed(2));
   const q0=structuredClone(base); q0.age=21; delete q0.potS; ok(exlDefPot(q0,'가상0','2006-01-10')===xs[0],'같은 이름·생일은 같은 값');
-  const q1=structuredClone(base); q1.age=30; ok(exlDefPot(q1,'가상','1997-01-01')===Math.min(80,edrR1(o)),'27세 이상은 지금 능력');
+  // old → new: nearest tenth could undershoot a veteran's current OVR. Require the lowest valid tenth.
+  const q1=structuredClone(base); q1.age=30; const v1=exlDefPot(q1,'가상','1997-01-01');
+  ok(v1>=o&&v1<=80&&v1-o<.1&&Math.abs(edrR1(v1)-v1)<1e-9,'27세 이상은 지금 능력을 포함하는 최소 눈금 '+v1+'/'+o);
   // recent trend: improving -> higher, flat or declining -> lower, capped
   const tr=(a,b)=>{ const q=structuredClone(base); q.pot=edrR1(o+10); const L=(y,h)=>({...ZB,y,lvl:'1군',src:'import',g:130,pa:500,ab:450,h,d:20,hr:10,bb:45}); q.hist=[L(2025,a),L(2026,b)]; return exlPotTrend(q); };
   const up=tr(110,150), flat=tr(130,130), down=tr(150,110);
@@ -33330,6 +33332,25 @@ T('[QC 12-15 누락 일정] 당일 경기와 점수가 같은 더블헤더는 �
   userLogMigrate(); ok(S.ulog.length===1&&S.ulog[0]===first,'동일 점수 차전을 임의로 배정');
   S.tl[op][1]=[-1,0,2,0,U,d]; S.tl[U][1]=[1,2,0,1,op,d,0,0,138,2]; userLogMigrate();
   ok(S.ulog.length===2&&S.ulog[1].gid===138&&S.ulog[1].dh===2&&S.ulog[1].hs===2,'서로 다른 점수의 두 번째 경기 복구');
+});
+T('[QC 12-15 잠재력 하한] 로스터 자동 잠재력은 가중 평균을 내림하지 않고 최근 성적이 나빠도 현재 능력 이상이다',()=>{
+  const calls=__rngCalls();
+  const arm={isP:true,age:28,r:{stf:60.1,ctl:60.3,sta:60.3}}, bat={isP:false,age:30,r:{con:53.1,pow:53,eye:53,spd:53,def:53}};
+  for(const [p,min] of [[arm,60.3],[bat,53.1]]){
+    ok(ovr(p)>min-.1&&ovr(p)<min,'소수 경계 준비');
+    const v=exlDefPot(p,'하한검수','1999-02-01');
+    ok(v===min&&v>=ovr(p),'기본 잠재력 '+v+' < '+ovr(p));
+    p.pot=min+1;
+    p.hist=[{y:2025,lvl:'1군',src:'import',pa:100,ab:100,h:40,outs:90,hr:0,so:30},
+            {y:2026,lvl:'1군',src:'import',pa:100,ab:100,h:10,outs:90,hr:p.isP?12:0,so:0}];
+    const d=exlPotTrend(p);
+    ok(p.pot===min&&p.pot>=ovr(p)&&Math.abs(d+1)<1e-9,'성적 보정 하한 '+p.pot+' / '+d);
+  }
+  for(const x of [20,46.2,60.2,80]){
+    const q={isP:true,age:31,r:{stf:x,ctl:x,sta:x}}, v=exlDefPot(q,'경계검수','1996-02-01');
+    ok(v>=ovr(q)&&Math.abs(v-x)<1e-9,'정확한 눈금에 여유를 더함 '+x+' / '+v);
+  }
+  ok(calls===__rngCalls(),'주 난수 소비');
 });
 `;
 async function main(){
