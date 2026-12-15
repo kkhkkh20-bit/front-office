@@ -24560,24 +24560,31 @@ T('[특성 정보 동등] AI와 사용자에게 같은 맞대결 발견 규칙�
   const me=G.user, ai=G.teams.find(t=>t.id!==me).id, third=G.teams.find(t=>t.id!==me&&t.id!==ai).id;
   const a=playersOf(me).find(p=>playStyles(p).length>=2), b=playersOf(ai).find(p=>playStyles(p).length>=2);
   const g={S:{h:{tid:me,box:new Map([[a.id,{}]])},a:{tid:ai,box:new Map([[b.id,{}]])}}};
-  ok(traitMarketMul(a,ai)===1&&traitMarketMul(b,me)===1,'미확인 특성은 양쪽 거래 평가에 미반영');
+  /* owner 12-12 trait-ai-off: traits never enter AI valuation (old: unknown traits were neutral in trade value, known ones moved it) */
+  const tvA=tval(team(ai),a,'in'), tvB=tval(team(me),b,'in');
   for(let d=G.cal.open;d<G.cal.open+144;d++)traitScoutGame(g,d);
   ok(traitLearned(a,ai).every(row=>row.s==='game')&&traitKnown(a,ai).length>0,'AI도 상대 경기 관찰');
   ok(traitLearned(b,me).every(row=>row.s==='game')&&traitKnown(b,me).length>0,'우리도 상대 경기 관찰');
   ok(!traitKnown(a,third).length&&!traitKnown(b,third).length,'제삼 구단과 보고를 공유하지 않음');
   traitDeparture(a,me); a.team=ai;
   ok(traitKnown(a,me).length===playStyles(a).length&&traitKnown(a,ai).length===playStyles(a).length,'합류·출신 구단의 실제 재적 정보');
+  a.team=me; ok(tval(team(ai),a,'in')===tvA&&tval(team(me),b,'in')===tvB,'특성 발견 뒤에도 양쪽 거래 평가는 그대로');
 });
-T('[특성 구단 보고] 다른 구단 영입 평가가 알려진 특성에만 반응한다',()=>{
+/* owner 12-12 trait-ai-off (old: '[특성 구단 보고] 다른 구단 영입 평가가 알려진 특성에만 반응한다' — known traits moved AI value ±4%). New rule: AI values ratings and real performance only; traits are variety. */
+T('[특성 AI 가치 제외 12-12] AI 트레이드·FA·외국인 평가는 알려진 특성에도 반응하지 않는다',()=>{
   fresh();
   const t=G.teams.find(q=>q.id!==G.user), p=playersOf(G.user).find(q=>!q.isP&&tval(t,q,'in')>0);
   ok(p,'positive trade value fixture');
-  p.sty=['argue'];
-  const before=tval(t,p,'in'), fc=traitMarketMul(p,t.id);
-  ok(fc===1&&before>0,'외부에서 보이지 않으면 중립');
-  traitRecord(p,t.id,{k:'argue',d:G.day,s:'trade'});
-  ok(traitMarketMul(p,t.id)<1&&tval(t,p,'in')<before,'공개된 항의 습관은 해당 구단의 가치에 반영');
-  ok(traitMarketMul(p,G.teams.find(q=>q.id!==t.id&&q.id!==G.user).id)===1,'다른 구매 구단에는 비공개');
+  ok(typeof traitMarketMul==='undefined','특성 시장 가중치 함수 없음');
+  ok(!/trait|sty/i.test(String(fScoreBy)),'외국인 후보 점수에 특성 없음');
+  for(const sty of [['argue'],['run','eye']]){
+    p.sty=sty;
+    const tv=tval(t,p,'in'), fw=faWorth(t,p,2), fa=faWorthAll(t,p,2);
+    for(const k of sty)traitRecord(p,t.id,{k,d:G.day,s:'trade'});
+    ok(traitKnown(p,t.id).length===sty.length,'특성 발견 기록 '+sty);
+    ok(tval(t,p,'in')===tv,'트레이드 평가 그대로 '+sty);
+    ok(faWorth(t,p,2)===fw,'FA 평가 그대로 '+sty); ok(faWorthAll(t,p,2)===fa,'FA 공통 평가 그대로 '+sty);
+  }
 });
 T('[특성 아마추어] 학교에서 관찰한 특성과 지명 후보의 특성은 같고 관찰이 실제 특성을 정하지 않는다',()=>{
   fresh();
