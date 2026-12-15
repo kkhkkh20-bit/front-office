@@ -250,6 +250,15 @@ function awMvpPool(rows,y,qual,T0){ const T=T0||awTwSides(y);
   if(!T.size)return rows.filter(qual); const out=[], seen=new Set();
   for(const x of rows){ const t=T.get(x.p.id); if(!t){ if(qual(x))out.push(x); continue; } seen.add(x.p.id); const S=[x,t].filter(qual).sort((a,b)=>b.w-a.w); if(S.length)out.push({p:S[0].p,h:S[0].h,w:x.w+t.w}); }
   for(const [id,t] of T)if(!seen.has(id)&&qual(t))out.push(t); return out; }
+/* Shared eligibility only. Live standings must never run a ballot or write an award. */
+function ggSeasonRows(rows,TW,y){ return rows.concat([...TW.values()]).map(x=>TW.has(x.p.id)?{...x,w:playerSeasonWar(x.p,y)}:x); }
+function ggPositionPools(RG,y,tit,tg,qP){
+  const gpos=x=>{ const u=x.p.use, F=u&&u.y===y&&(u.fpos||u.pos); if(F){ const P={}; for(const k in F){ const kk=['LF','CF','RF'].includes(k)?'OF':k; P[kk]=ggPositionGames(x.p,x.h,y,kk); } let b=null,n=-1; for(const k in P)if(P[k]>n){n=P[k];b=k;} if(b)return b; } const pos=x.h.pos||x.p.pos;return ['LF','CF','RF'].includes(pos)?'OF':pos; };
+  const ggQ=(x,pos)=>{ if(awTitHas(tit,x.p))return true; if(pos==='DH')return ((x.h.pp&&x.h.pp.DH)||0)>=Math.floor(Math.round(tg(x)*3.1)*2/3); /* 규정타석 446의 2/3 = 297 */ const gAt=ggPositionGames(x.p,x.h,y,pos), o=ggPositionOuts(x.h,pos,gAt,x.p,y); return o==null?gAt>=Math.round(tg(x)*5/9):o>=tg(x)*15; }; /* 포지션별 출장 정보가 없으면 그 시즌 주 포지션만 전체 출장 수로 본다(지명타자가 포수 후보가 되지 않게, 검수 11-06) */ /* KBO: 그 포지션 수비 720이닝(팀 경기 수×5이닝) 이상 = 9이닝 경기로 80경기 */
+  const gposQ=x=>{ const g=gpos(x); if(ggQ(x,g))return g; const n=k=>ggPositionGames(x.p,x.h,y,k); return ['C','1B','2B','3B','SS','DH','OF'].filter(k=>ggQ(x,k)).sort((a,b)=>n(b)-n(a))[0]||null; }; /* 가장 많이 선 자리가 기준 미달이면 기준을 채운 다른 자리로(한 선수 한 자리) */
+  const GP={}; for(const pos of ['C','1B','2B','3B','SS','DH'])GP[pos]=RG.filter(x=>!x.p.isP&&gposQ(x)===pos); GP.OF=RG.filter(x=>!x.p.isP&&gposQ(x)==='OF'); GP.P=RG.filter(qP);
+  return GP;
+}
 function seasonAwards(y,order,ps,lgOnly){ const rows=[]; for(const p of Object.values(G.players)){ const h=seasonTotal(p,y,'1군'); if(h)rows.push({p,h,w:warOf(h,p)}); }
   for(const id in (G.arch||{})){ if(G.players[id])continue; const a=G.arch[id]; const R=(a.rows||[]).filter(r=>r.y===y); if(!R.length)continue; const q=archP(a); const h=seasonTotal(q,y,'1군'); if(!h)continue; q.team=h.t;
     rows.push({p:q,h,w:WORLD_BUILD?sum(R.map(r=>r.war||0)):warOf(h,q)}); } /* 이전 시즌 보관 기록도 이력으로 읽어 신인 자격을 현역과 같게 판정하고, 수비 포지션도 넘긴다(검수 11-06) */ /* 시즌 중 리그를 떠난 선수도 같은 성적이면 같은 후보(타이틀과 같은 기준) */
@@ -258,7 +267,7 @@ function seasonAwards(y,order,ps,lgOnly){ const rows=[]; for(const p of Object.v
      MVP 후보는 타이틀 홀더와 성적 상위로 투수 8명·야수 10명(실제 2025년 18명) */
   /* stage 3 two-league awards: a league-only pass keeps the players whose award club is in that league */
   if(lgOnly!=null){ const inL=x=>lg2Of(awTeamOf(x.p,x.h,y))===lgOnly; for(let i=rows.length-1;i>=0;i--)if(!inL(rows[i]))rows.splice(i,1); }
-  const tg=x=>tgp(awTeamOf(x.p,x.h,y),y)||144; /* 규정 기준 팀 경기 수도 수상 소속 구단으로(검수 11-09zq) */ const tit=awTitleHolders(y), TW=awTwLg(awTwSides(y),y,lgOnly), RG=rows.concat([...TW.values()]).map(x=>TW.has(x.p.id)?{...x,w:playerSeasonWar(x.p,y)}:x); /* Two-way candidates qualify by position and carry total WAR. */
+  const tg=x=>tgp(awTeamOf(x.p,x.h,y),y)||144; /* 규정 기준 팀 경기 수도 수상 소속 구단으로(검수 11-09zq) */ const tit=awTitleHolders(y), TW=awTwLg(awTwSides(y),y,lgOnly), RG=ggSeasonRows(rows,TW,y); /* Two-way candidates qualify by position and carry total WAR. */
   const qB=x=>!x.p.isP&&((x.h.pa||0)>=Math.round(tg(x)*3.1)||awTitHas(tit,x.p)), qP=x=>x.p.isP&&((x.h.outs||0)>=tg(x)*3||(x.h.w||0)>=10||(x.h.sv||0)>=30||(x.h.hld||0)>=30||awTitHas(tit,x.p));
   const start=Math.max(dnum(y,11,25),G.day+1),end=Math.max(dnum(y,12,5),start+1);
   const A={y,created:G.day,gmT:G.unemp?null:G.user,gg:{},cand:{gg:{}},pend:{mvp:true,gg:true},days:{mvp:Math.max(dnum(y,11,24),G.day+1),gg:Math.max(dnum(y,12,9),end+1)},ggVote:{voters:288,start,end,ballots:{},news:{}}}; /* 후보 발표 뒤 최소 이틀 투표하고, 마감 다음 날 이후 시상한다. 연말이면 다음 해로 이어진다. */
@@ -270,11 +279,8 @@ function seasonAwards(y,order,ps,lgOnly){ const rows=[]; for(const p of Object.v
     /* both two-way sides (review 12-06t). Main N() count stays as under the old main-side rule: extra candidates draw from their own hash, and a list that got shorter
        (a two-way player's other-side PA now counted) still spends the old draws. Without two-way players RL is the old list, so nothing changes. */
     A.cand.roy=awVote(RL.map((x,i)=>i<n0?awCand(x):withRng(rngHash('awTwR',y,x.p.id),()=>awCand(x))),125); for(let i=RL.length;i<n0;i++)N(0,.25); }
-  const gpos=x=>{ const u=x.p.use, F=u&&u.y===y&&(u.fpos||u.pos); if(F){ const P={}; for(const k in F){ const kk=['LF','CF','RF'].includes(k)?'OF':k; P[kk]=ggPositionGames(x.p,x.h,y,kk); } let b=null,n=-1; for(const k in P)if(P[k]>n){n=P[k];b=k;} if(b)return b; } const pos=x.h.pos||x.p.pos;return ['LF','CF','RF'].includes(pos)?'OF':pos; };
-  const ggQ=(x,pos)=>{ if(awTitHas(tit,x.p))return true; if(pos==='DH')return ((x.h.pp&&x.h.pp.DH)||0)>=Math.floor(Math.round(tg(x)*3.1)*2/3); /* 규정타석 446의 2/3 = 297 */ const gAt=ggPositionGames(x.p,x.h,y,pos), o=ggPositionOuts(x.h,pos,gAt,x.p,y); return o==null?gAt>=Math.round(tg(x)*5/9):o>=tg(x)*15; }; /* 포지션별 출장 정보가 없으면 그 시즌 주 포지션만 전체 출장 수로 본다(지명타자가 포수 후보가 되지 않게, 검수 11-06) */ /* KBO: 그 포지션 수비 720이닝(팀 경기 수×5이닝) 이상 = 9이닝 경기로 80경기 */
-  const gposQ=x=>{ const g=gpos(x); if(ggQ(x,g))return g; const n=k=>ggPositionGames(x.p,x.h,y,k); return ['C','1B','2B','3B','SS','DH','OF'].filter(k=>ggQ(x,k)).sort((a,b)=>n(b)-n(a))[0]||null; }; /* 가장 많이 선 자리가 기준 미달이면 기준을 채운 다른 자리로(한 선수 한 자리) */
   const voteGG=(pos,L,seats)=>{if(!L.length)return;const C=L.map(x=>ggCandidate(x,pos));A.ggVote.ballots[pos]=ggReporterVote(C,288,seats,y).length; /* 투표지 원본은 읽는 곳이 없어 수만 남긴다(저장 크기) */A.cand.gg[pos]=C;};
-  const GP={}; for(const pos of ['C','1B','2B','3B','SS','DH'])GP[pos]=RG.filter(x=>!x.p.isP&&gposQ(x)===pos); GP.OF=RG.filter(x=>!x.p.isP&&gposQ(x)==='OF'); GP.P=RG.filter(qP);
+  const GP=ggPositionPools(RG,y,tit,tg,qP);
   for(const pos in GP)voteGG(pos,GP[pos],pos==='OF'?3:1);
   /* owner 12-06 (real rule): one Golden Glove position per player per year. A two-way player in two pools stays where he drew more votes (tie: higher score, then P),
      and the other pool is voted again without him so the runner-up can win there. Same for every club; GG votes use hashed u01, no main RNG. */

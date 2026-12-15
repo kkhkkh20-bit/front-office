@@ -2,6 +2,7 @@
 
 2026-12-15 KST.
 
+- [Awards](HANDOFF.md#gg-1215)
 - [Portraits](PORTRAITS.md) · [Caps](../cafe/2026-12-15-cap-initials.md) · `e56d8af63`.
 - [Rumors](HANDOFF.md#rumors-1215).
 - [Shift+F2](HANDOFF.md#editor-977) [Controls](HANDOFF.md#ui-981) [FA](HANDOFF.md#fa-979).
