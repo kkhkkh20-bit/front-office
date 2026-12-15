@@ -3,8 +3,9 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
 const {chromium}=require('playwright'),{startSiteServer}=require('./lib/site-server.cjs'),{buildSite}=require('./build-site.cjs');
 (async()=>{
   const out=process.env.STYLE_OUT||path.resolve(__dirname,'../dist/play-style-shots');fs.mkdirSync(out,{recursive:true});
-  const root=path.resolve(__dirname,'..');if(!process.env.STYLE_REUSE_SITE)buildSite({root});
-  const server=await startSiteServer(path.join(root,'site'));let browser;
+  const root=path.resolve(__dirname,'..'),site=process.env.STYLE_SITE||path.join(root,'site');
+  if(!process.env.STYLE_SITE&&!process.env.STYLE_REUSE_SITE)buildSite({root});
+  const server=await startSiteServer(site);let browser;
   try{
     browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||'/usr/bin/chromium'});
     for(const [width,height] of [[1366,768],[390,844]].filter(([w])=>!process.env.STYLE_WIDTHS||process.env.STYLE_WIDTHS.split(',').includes(String(w)))){

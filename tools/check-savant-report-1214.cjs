@@ -1,5 +1,6 @@
 /* Optional report in the normal analysis tab. Uses disposable, offline
-   new games only. Run after build.sh with CHROMIUM_EXECUTABLE_PATH set. */
+   new games only. Run after build.sh with CHROMIUM_EXECUTABLE_PATH set.
+   Pass a packaged site directory with SITE=1 to check deployed assets. */
 const assert=require('node:assert/strict'),path=require('node:path');
 const {reviewBrowser,seedReview}=require('./ui-review-1213.cjs');
 
@@ -219,7 +220,7 @@ async function check(app,width){
 }
 module.exports={moreGames};
 if(require.main===module)(async()=>{
-  const app=await reviewBrowser(path.resolve(__dirname,'../index.html'));
+  const app=await reviewBrowser(process.argv[2]||path.resolve(__dirname,'../index.html'),{site:!!process.env.SITE});
   try{for(const w of (process.env.WIDTHS||'1366,390').split(',').map(Number))await check(app,w);}
   finally{await app.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
