@@ -41,7 +41,7 @@ function aiPayrollPrepare(t){
 // A bad contract, duplicate reserve or unready player earns no extra credit.
 // Future years and the other club's valuation still carry their normal cost.
 function aiPayrollTradeValue(t,p,adjust){
-  if(!(p.sal>=300)||p.age>34||p.team==null||p.team===t.id||p.foreign||!aiRecruitOn(t.id))return 0;
+  if(!(p.sal>=300)||p.age>34||p.team==null||p.team===t.id||p.foreign||p.extNext||!aiRecruitOn(t.id))return 0;
   const plan=aiPayrollPlan(t);
   if(!plan?.push||p.sal>plan.room||!aiRecruitReady(p,G.day+projBack(),t.id))return 0;
   const fit=aiRecruitFit(aiTradeBoard(t.id),p,adjust);

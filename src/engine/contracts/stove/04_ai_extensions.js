@@ -192,6 +192,15 @@ function aiKeepAgreement(t,p,years,annual,now){
   if(!now||pay>=800)wire('계약',tname(t.id)+', '+p.name+'와(과) '+(now?'개막 전':'FA를 앞두고')+' 다년계약 '+years+'년 총 '+money(pay*years),{tid:t.id,ref:p.id});
 }
 
+const aiExtensionCost=x=>x.annual+(x.terms?.bonus||0)/Math.max(1,x.years);
+// Keep the player off the selling club's shopping list until the new
+// contract starts. This is a valuation decision, not a trade restriction.
+function aiKeepingMid(t,p){
+  return !!(p?.extNext&&p.team===t.id&&t.aiKeepMid?.y===G.year&&
+    t.aiKeepMid.ids?.includes(p.id)&&aiRecruitOn(t.id)&&t.cash>=0&&planOf(t)!=='tight'&&
+    p.aiWhy!=='mood'&&!woActive(p,t.id));
+}
+
 // In July and September look for a breakout player one season from free
 // agency. His new salary starts next year. Include expiring contracts, but
 // never take away an option or reopen a pending negotiation.
@@ -200,7 +209,7 @@ function aiPreFaTarget(t,p,board){
      p.faC&&p.yrs!==1||p.ext&&p.yrs>1||p.cOpt&&!p.cOpt.used||p.pOut&&!p.pOut.used||
      p.hold||p.newSal!=null||p.extNg||p.extCounter||p.arbP||lastSeason(p)||
      faLeft(p)!==1||faSignLock(p)||milOn(p,G.day)||milOn(p,faAssessDay())||
-     p.injOut>14||relNoTalk(p,t.id)||woExtNo(p,t.id))return null;
+     p.injOut>14||p.aiWhy==='mood'||relNoTalk(p,t.id)||woExtNo(p,t.id))return null;
   const h=seasonCounts(p,G.year,'1군');
   if(!h||!(p.isP?h.outs>=75:h.pa>=180))return null;
   const war=seasonWar(p,G.year), o=ovr(p);
@@ -244,6 +253,7 @@ function aiPreFaKeep(t){
       const deal=aiExtNeg(p,t,years,ceiling-p.sal,ask);
       if(!deal)return 0;
       aiKeepAgreement(t,p,years,deal.a,false);
+      delete p.aiListed;delete p.aiWhy;delete p.aiLd;delete p.aiUrg;
       return 1;
     }
     return 0;

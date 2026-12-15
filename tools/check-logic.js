@@ -28597,6 +28597,52 @@ T('[구단 AI 12-14] [공격 운영 12-15] 일일 FA 재입찰도 에이전트 �
   G.day=d;faRzDaily(p,G.day);
   ok(G.fa.ai[p.id][tid].annual>930&&G.fa.ai[p.id][tid].rounds===1&&__rngCalls()===n,'협상 재개 실패');
 });
+T('[구단 AI 12-14] [잔류 합의 12-15] FA 1년 전 합의한 주축은 매물에서 빼고 일반 제안용 선수로 돌리지 않는다',()=>{
+  fresh();const {A,p,tid}=clubCloser1215(), war=seasonWar;
+  Object.assign(p,{aiListed:true,aiUrg:true,aiLd:G.day-10,aiWhy:'deadline'});
+  const calls=__rngCalls();
+  try{
+    seasonWar=(q,y)=>q===p?3.5:war(q,y);
+    ok(aiPreFaKeep(A)===1&&aiKeepingMid(A,p),'선제 잔류 합의');
+    ok(!p.aiListed&&!p.aiUrg&&!p.aiLd&&!p.aiWhy&&!corePool(tid).includes(p),'계약 직전 매물을 유지');
+    ok(tradeEligible(p,{ntc:false,recent:false})&&calls===__rngCalls(),'거래 자체를 금지하거나 주 난수 사용');
+    const x=p.extNext;extNextApply(p,G.year+1);
+    ok(!aiKeepingMid(A,p)&&!p.extNext&&p.sal===x.annual,'새 계약 발효 뒤 특별 보호가 남음');
+  }finally{seasonWar=war;}
+});
+T('[구단 AI 12-14] [잔류 합의 12-15] 재계약 나흘 뒤에는 연봉 절감만 보고 주전을 불펜 한 명에 넘기지 않는다',()=>{
+  fresh();const {A,B,p,tid,add}=clubCloser1215();
+  p.age=33;p.sal=2030;p.extNext={annual:2135,years:2};A.cash=919;A.plan={k:'next'};A.mode='mid';
+  A.aiKeepMid={y:G.year,d:G.day,ids:[p.id]};
+  const q=add('RP',52,B.id);q.age=26;q.sal=200;G.day+=4;
+  const calls=__rngCalls(),cost=tval(A,p,'out');
+  ok(aiKeepingMid(A,p)&&cost>=21.35&&!evalTrade(tid,[q.id],[p.id],0,null,B.id).ok,'주전의 약정 가치 누락');
+  p.wantOut={tid};ok(!aiKeepingMid(A,p),'이적 요청 무시');delete p.wantOut;
+  A.plan.k='tight';ok(!aiKeepingMid(A,p),'긴축 구단의 구조 조정 차단');A.plan.k='next';
+  G.cfg.soft=true;ok(!aiKeepingMid(A,p),'쉬움에도 적용');G.cfg.soft=false;
+  A.aiKeepMid.y--;ok(!aiKeepingMid(A,p)&&calls===__rngCalls(),'작년 합의 오적용 또는 주 난수');
+});
+T('[구단 AI 12-14] [잔류 합의 12-15] 트레이드 영입 구단은 기존 계약 마지막 해 뒤의 약정 연봉과 계약금도 계산한다',()=>{
+  fresh();const {A,B,p}=clubCloser1215();
+  p.faC=true;p.yrs=1;p.sal=350;p.extNext={annual:800,years:4};
+  const value=()=>tvalPre0(B,p,'in').v, calls=__rngCalls(), low=value();
+  p.extNext.terms={bonus:400};const bonus=value();
+  p.extNext={annual:900,years:4};const same=value();
+  p.extNext.annual=1900;const high=value();
+  ok(low>bonus&&Math.abs(bonus-same)<.001&&high<same,'현 연봉으로 비용을 계산하거나 계약금 누락');
+  G.cfg.soft=true;const easy=value();p.extNext.annual=800;
+  ok(easy===value()&&p.sal===350&&p.team===A.id&&__rngCalls()===calls,'쉬움·현재 계약·주 난수 변경');
+});
+T('[구단 AI 12-14] [잔류 합의 12-15] 이적을 원하는 매물의 뜻을 계약으로 지우지 않고 협상이 실패해도 매물 정보를 보전한다',()=>{
+  fresh();const {A,p,tid}=clubCloser1215(),war=seasonWar,judge=extJudge;
+  Object.assign(p,{aiListed:true,aiLd:G.day-6,aiWhy:'mood'});
+  try{
+    seasonWar=(q,y)=>q===p?3.5:war(q,y);
+    ok(!aiPreFaTarget(A,p,aiRecruitBoard(tid))&&p.aiListed&&p.aiWhy==='mood','이적 요청을 무시한 연장');
+    p.aiWhy='deadline';extJudge=()=>({st:'no',d:1000});
+    ok(!aiPreFaKeep(A)&&A.aiKeepMid.ids.includes(p.id)&&!p.extNext&&p.aiListed&&p.aiWhy==='deadline'&&!aiKeepingMid(A,p),'거절 후 매물 해제 또는 보호 적용');
+  }finally{seasonWar=war;extJudge=judge;}
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;

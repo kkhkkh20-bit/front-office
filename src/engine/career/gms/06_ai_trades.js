@@ -38,7 +38,7 @@ function aiTradeSearch(A,board){
     const fit=aiRecruitFit(board,p,seenDelta(A,p));
     if(fit.gain<(win?2:3)||fit.wins<.4)return null;
     const listed=p.aiListed, surplus=listed||!rosterMemo(B.id,()=>startersOf(B.id),starters).has(p.id);
-    const rental=ctrlYears(p)<=1, old=p.age>=32;
+    const rental=!p.extNext&&ctrlYears(p)<=1, old=p.age>=32;
     const funded=plan&&p.sal<=plan.room&&fit.wins>=.6?plan.push:0;
     const cost=ctx.money*(p.sal||0)/budget*(1-funded*.5);
     const up=fit.wins*(listed?(p.aiUrg?1.45:1.3):surplus?1.2:1)
