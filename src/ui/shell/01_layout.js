@@ -276,6 +276,8 @@ let _uiG; function uiSaveSync(){
   if(typeof dropPriorScreenCaches==='function')dropPriorScreenCaches();
   UI.dsCurG=UI.dsCur=UI.dsSel=UI.dsOver=UI.dsOverChart=null;
   UI.dsSaveOn=false;
+  // A pending sponsorship authorization and player / game selections belong to the outgoing league.
+  for(const k of ['hsal','hsrPlayer','hsrClub','hsrSkill','hsrTopic','hsrPressTopic','hsrReply','hsoAsk','hsoCount','hsoTab','hsoCoach','hsoPro','hsoStudent','hsoSeries','amPledge','amArea','amTrendArea','amTrendSpan','amKind','amPick','amMatchKind','amMatchPick','amInning','amPathYear','amPathKind','amPathPage','amDesk'])UI[k]=null;
   // Player IDs and comparison years belong to the outgoing league.
   if(UI._svCompare){ UI._svCompare=null; UI.analysisY=null; }
   for(const k of Object.keys(UI))if(/Msg2?$/.test(k)&&k!=='impMsg'&&k!=='slotMsg')UI[k]=null;

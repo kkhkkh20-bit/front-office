@@ -98,6 +98,7 @@ function cpSchoolBackN(){ const ids=new Set();
     const c=S.coach, a=S.cpAssist;
     if(c?.cp&&c.y0===G.year&&c.ch?.at(-1)?.[2]==='p')ids.add(c.cp);
     if(a?.src==='p'&&a.y===G.year+1)ids.add(a.id);
+    for(const [id,y] of Object.entries(S.hso?.comeback||{}))if(y===G.year)ids.add(id);
   }
   return ids.size;
 }
@@ -221,7 +222,7 @@ function cpYear(prepared){
   return out; }
 /* old saves: pool lists hold valid, unique, unemployed people (idempotent, RNG-free; absent lists stay absent) */
 function cpMigrate(){ if(!G)return 0; let n=0; const seen=new Set();
-  if(Array.isArray(G.cpool)){ const busy=new Set(Object.values(G.schools||{}).flatMap(s=>[s.coach?.cp,s.cpAssist?.id]).filter(Boolean)); const ids=new Set(cpAllCoaches().map(c=>c.cp||c.id));
+  if(Array.isArray(G.cpool)){ const busy=new Set(Object.values(G.schools||{}).flatMap(s=>[s.coach?.cp,s.cpAssist?.id,...(s.hso?.a||[]).map(c=>c.cp?.id)]).filter(Boolean)); const ids=new Set(cpAllCoaches().map(c=>c.cp||c.id));
     const L=G.cpool.filter(x=>x&&x.id&&x.nm&&Number.isFinite(x.a)&&!seen.has(x.id)&&(seen.add(x.id),true)&&!busy.has(x.id)&&!ids.has(x.id)); n+=G.cpool.length-L.length; G.cpool=L;
     for(const x of L){ if(!Array.isArray(x.ch)){ x.ch=[]; n++; } if(!Number.isFinite(x.sk)){ x.sk=45; n++; } if(!Number.isFinite(x.dv)){ x.dv=45; n++; } } }
   else if(G.cpool!=null){ delete G.cpool; n++; }

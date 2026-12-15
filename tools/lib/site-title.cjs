@@ -78,7 +78,9 @@ function titlePatchNew(ui) {
   const heads = [...src.matchAll(/\{id:'([^']+)',d:'([^']*)',t:'([^']*)',items:\[/g)].slice(0, 15);
   if (!heads.length) throw new Error('Website title patch ids are missing');
   /* every game patch id, so closing the title popup marks the whole list seen (the in-game popup compares all ids) */
-  const end0 = ui.indexOf('\n];', from); const all = [...ui.slice(from, end0 > from ? end0 : undefined).matchAll(/\{id:'([^']+)',d:'/g)].map(m => m[1]);
+  const end0 = ui.indexOf('\n];', from); const list0 = ui.slice(from, end0 > from ? end0 : undefined); const all = [...list0.matchAll(/\{\s*id:\s*(['"])(.+?)\1\s*,\s*d:/g)].map(m => m[2]);
+  /* an id the title cannot read stays unseen forever and the game re-opens the update popup after every title action (12-16) */
+  if (all.length !== (list0.match(/\{\s*id:\s*['"]/g) || []).length) throw new Error('Website title cannot read every patch id');
   /* owner 12-12: the update popup shows on the title itself (no game bundle download first); entries keep the game's id/date/title/items */
   const L = heads.map((m, k) => { const end = k + 1 < heads.length ? heads[k + 1].index : src.indexOf(']}', m.index) + 2; const body = src.slice(m.index + m[0].length, end); const un = v => v.replace(/\\'/g, "'"); const items = [...body.matchAll(/\{(?:[^{}']|'(?:[^'\\]|\\.)*')*\}|'((?:[^'\\]|\\.)*)'/g)].map(x => { if (x[0][0] !== '{') return un(x[1]); const f = k => { const v = x[0].match(new RegExp('\\b' + k + ":(?:'((?:[^'\\\\]|\\\\.)*)'|(\\d+))")); return v ? un(v[1] ?? v[2]) : ''; }; return f('img') ? { img: f('img'), t: f('t'), w: +f('w') || 0, h: +f('h') || 0 } : null; }).filter(Boolean).slice(0, 8); return [m[1], m[2], m[3], items]; }); /* picture items {img,t,w,h} (owner 12-12) become figures; the <img> is lazy and exists only while the popup is open */
   return `(()=>{
@@ -91,12 +93,12 @@ function titlePatchNew(ui) {
     else if(s){const d=day(s);seen=new Set(ALL.filter(i=>i===s||(d&&day(i)&&day(i)<d)));}
     const n=seen?L.filter(x=>!seen.has(x[0])).slice(0,6):L.slice(0,2);
     if(!seen)seen=new Set();
-    if(!n.length)return;
+    const show=(n,more)=>{
     const e=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
     const shell=document.getElementById?.('site-title');
     const w=document.createElement('div'); w.className=shell?.querySelector('.fb-park')?'tpn-w tpn-park':'tpn-w';
-    w.innerHTML='<div class="tpn" role="dialog" aria-modal="true" aria-labelledby="tpn-label"><div class="tpn-h" id="tpn-label">업데이트 소식</div><div class="tpn-b" tabindex="0" role="region" aria-label="업데이트 내용">'+n.map(x=>'<div class="tpn-e"><div class="tpn-d">'+e(x[1])+'</div><div class="tpn-t">'+e(x[2])+'</div><ul>'+x[3].map(i=>typeof i==='string'?'<li>'+e(i)+'</li>':'<li class="tpn-fl"><figure class="tpn-f"><img src="'+e(i.img)+'" alt=""'+(i.w&&i.h?' width="'+i.w+'" height="'+i.h+'"':'')+' loading="lazy" decoding="async" onerror="this.remove()">'+(i.t?'<figcaption>'+e(i.t)+'</figcaption>':'')+'</figure></li>').join('')+'</ul></div>').join('')+'</div><button type="button" class="tpn-ok">확인</button></div>';
-    const st=document.createElement('style'); st.textContent='.tpn-w{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}.tpn{background:#161b22;color:#e6edf3;border:1px solid #30363d;border-radius:12px;width:min(560px,100%);max-height:86vh;display:flex;flex-direction:column;box-sizing:border-box}.tpn-h{font-weight:700;font-size:17px;padding:14px 16px;border-bottom:1px solid #30363d}.tpn-b{overflow:auto;padding:8px 16px}.tpn-e{padding:10px 0;border-bottom:1px solid #21262d}.tpn-d{font-size:12px;color:#8b949e}.tpn-t{font-weight:700;margin:2px 0 6px;word-break:keep-all}.tpn ul{margin:0;padding-left:18px;font-size:13px;line-height:1.55;color:#c9d1d9}.tpn li{margin:3px 0;word-break:keep-all;overflow-wrap:anywhere}.tpn li.tpn-fl{list-style:none;margin:8px 0 8px -18px}.tpn-f{margin:0;display:grid;gap:5px;min-width:0}.tpn-f img{width:100%;max-width:720px;height:auto;border-radius:8px;border:1px solid #30363d;display:block}.tpn-f figcaption{font-size:12.5px;line-height:1.5;color:#8b949e}.tpn-ok{margin:12px 16px 14px;padding:10px;border-radius:8px;border:0;background:#2f81f7;color:#fff;font-weight:700;font-size:15px;cursor:pointer}';
+    w.innerHTML='<div class="tpn" role="dialog" aria-modal="true" aria-labelledby="tpn-label"><div class="tpn-h" id="tpn-label">'+(more?'패치 노트':'업데이트 소식')+'</div><div class="tpn-b" tabindex="0" role="region" aria-label="업데이트 내용">'+n.map(x=>'<div class="tpn-e"><div class="tpn-d">'+e(x[1])+'</div><div class="tpn-t">'+e(x[2])+'</div><ul>'+x[3].map(i=>typeof i==='string'?'<li>'+e(i)+'</li>':'<li class="tpn-fl"><figure class="tpn-f"><img src="'+e(i.img)+'" alt=""'+(i.w&&i.h?' width="'+i.w+'" height="'+i.h+'"':'')+' loading="lazy" decoding="async" onerror="this.remove()">'+(i.t?'<figcaption>'+e(i.t)+'</figcaption>':'')+'</figure></li>').join('')+'</ul></div>').join('')+'</div>'+(more?'<div class="tpn-row"><button type="button" class="tpn-all">전체 패치노트</button><button type="button" class="tpn-ok">닫기</button></div>':'<button type="button" class="tpn-ok">확인</button>')+'</div>';
+    const st=document.createElement('style'); st.textContent='.tpn-w{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}.tpn{background:#161b22;color:#e6edf3;border:1px solid #30363d;border-radius:12px;width:min(560px,100%);max-height:86vh;display:flex;flex-direction:column;box-sizing:border-box}.tpn-h{font-weight:700;font-size:17px;padding:14px 16px;border-bottom:1px solid #30363d}.tpn-b{overflow:auto;padding:8px 16px}.tpn-e{padding:10px 0;border-bottom:1px solid #21262d}.tpn-d{font-size:12px;color:#8b949e}.tpn-t{font-weight:700;margin:2px 0 6px;word-break:keep-all}.tpn ul{margin:0;padding-left:18px;font-size:13px;line-height:1.55;color:#c9d1d9}.tpn li{margin:3px 0;word-break:keep-all;overflow-wrap:anywhere}.tpn li.tpn-fl{list-style:none;margin:8px 0 8px -18px}.tpn-f{margin:0;display:grid;gap:5px;min-width:0}.tpn-f img{width:100%;max-width:720px;height:auto;border-radius:8px;border:1px solid #30363d;display:block}.tpn-f figcaption{font-size:12.5px;line-height:1.5;color:#8b949e}.tpn-row{display:flex;gap:8px;margin:12px 16px 14px}.tpn-row .tpn-ok,.tpn-row .tpn-all{margin:0;flex:1}.tpn-all{padding:10px;border-radius:8px;border:1px solid #30363d;background:#21262d;color:#e6edf3;font-weight:700;font-size:15px;cursor:pointer}.tpn-ok{margin:12px 16px 14px;padding:10px;border-radius:8px;border:0;background:#2f81f7;color:#fff;font-weight:700;font-size:15px;cursor:pointer}';
     const body=w.querySelector('.tpn-b'),ok=w.querySelector('.tpn-ok');
     const close=()=>{
       for(const i of ALL)seen.add(i);
@@ -107,7 +109,7 @@ function titlePatchNew(ui) {
         shell.querySelector('.fb-button.primary:not([hidden])')?.focus({preventScroll:true});
       }
     };
-    ok.onclick=close; w.onclick=ev=>{ if(ev.target===w)close(); };
+    ok.onclick=close; const all=w.querySelector('.tpn-all'); if(all)all.onclick=()=>{close();globalThis.fronttimeGo?.('tsGo','patch');}; w.onclick=ev=>{ if(ev.target===w)close(); };
     w.onkeydown=ev=>{
       if(ev.key==='Escape'){ev.preventDefault();close();}
       else if(ev.key==='Tab'){ev.preventDefault();(document.activeElement===ok?body:ok).focus();}
@@ -118,6 +120,10 @@ function titlePatchNew(ui) {
       body.focus?.({preventScroll:true});
     };
     if(document.body)add(); else document.addEventListener('DOMContentLoaded',add);
+    };
+    /* owner 12-16: the title's 패치 노트 button opens this popup at once; the full board loads the game only on request */
+    globalThis.fronttimeTitleNotes=()=>show(L,1);
+    if(n.length)show(n,0);
   })();`;
 }
 
@@ -317,10 +323,12 @@ function prepareTitle(scripts, fontURL) {
   shell.addEventListener('click', event => {
     const button = event.target.closest('button[data-a]');
     if (!button || flight) return;
+    if (button.dataset.a === 'tsGo' && button.dataset.v === 'patch' && window.fronttimeTitleNotes) { window.fronttimeTitleNotes(); return; }
     action = {...button.dataset};
     open();
   });
   window.fronttimeOpen = open;
+  window.fronttimeGo = (a, v) => { if (flight) return; action = {a, v}; open(); };
   shell.querySelectorAll('button[data-a]').forEach(button => { button.disabled = false; });
 }
 

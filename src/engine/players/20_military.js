@@ -182,10 +182,26 @@ function milProofOf(p){ if(!p||p.foreign)return null; const S=Array.isArray(p.st
   for(const l of Array.isArray(p.aw)?p.aw:[]){ const m=typeof l==='string'&&/^(\d{4}) (올림픽 (금|은|동)메달|아시안게임 금메달)$/.exec(l); if(m&&(m[3]||agExOnYear(+m[1])===true&&!S.some(s=>s&&typeof s.t==='string'&&s.t.startsWith(l+' · 병역 특례 불인정'))))return {k:'exempt',t:l}; }
   for(const s of S)if(s&&s.k==='mil'&&typeof s.t==='string'&&(/^(상무|현역|사회복무요원) (전역|소집 해제)$/.test(s.t)||s.t.startsWith('유예 기간 2년 동안 병역 이행')))return {k:'done',t:s.t};
   return null; }
-function milProofFix(p){ const m=p&&p.mil; if(!p||p.foreign||m&&(m.done||m.exempt))return false; const pr=milProofOf(p); if(!pr)return false;
-  if(m&&m.until&&m.from!=null&&m.from<=G.day&&m.until<=G.day){ p.mil=Object.assign(pr.k==='exempt'?{exempt:true}:{done:true},{unit:m.unit,pf:m.from,pu:m.until}); return true; } /* review 13 (12-02, #52): a service that already ended is real: keep its dates for payroll (payFrac) like milDaily, no enlistment undo or cancel mail */
-  if(m&&m.until&&m.from<=G.day&&m.until>G.day){ if(pr.k!=='exempt')return false; milChron(p,'조기 전역',m.unit,m.from,G.day); p.mil={exempt:true,unit:m.unit,pf:m.from,pu:G.day}; }
-  else { if(m&&m.until){ try{ withRng(rngHash('milProofFix',p.id,m.from),()=>{ milNegBack(p,m); ovsEnlBack(p,m); }); }catch(e){} } p.mil=pr.k==='exempt'?{exempt:true}:{done:true}; }
+/* A salary preview needs the corrected paid dates, without reversing
+   an enlistment, touching a negotiation or sending the cancellation mail. */
+function milProofPlan(p,day){
+  const m=p&&p.mil;
+  if(!p||p.foreign||m&&(m.done||m.exempt))return null;
+  const pr=milProofOf(p); if(!pr)return null;
+  const mil=pr.k==='exempt'?{exempt:true}:{done:true};
+  if(m&&m.until&&m.from!=null&&m.from<=day&&m.until<=day)
+    return {pr,past:true,mil:{...mil,unit:m.unit,pf:m.from,pu:m.until}}; /* keep actual service dates for payroll */
+  if(m&&m.until&&m.from<=day&&m.until>day)
+    return pr.k==='exempt'?{pr,early:true,mil:{...mil,unit:m.unit,pf:m.from,pu:day}}:null;
+  return {pr,mil};
+}
+function milProofFix(p){
+  const plan=milProofPlan(p,G?.day); if(!plan)return false;
+  const m=p.mil,{pr}=plan;
+  if(plan.past){ p.mil=plan.mil; return true; }
+  if(plan.early)milChron(p,'조기 전역',m.unit,m.from,G.day);
+  else if(m&&m.until){ try{ withRng(rngHash('milProofFix',p.id,m.from),()=>{ milNegBack(p,m); ovsEnlBack(p,m); }); }catch(e){} }
+  p.mil=plan.mil;
   if(p.team===G.user&&!G.unemp&&m&&m.until)mail('운영팀',`${p.name} 병역 기록 정정 · 입대 취소`,`${p.name}은(는) ${pr.t} 기록이 있어 ${pr.k==='exempt'?'병역 특례(체육요원) 대상':'군필'}입니다. 잘못 잡혀 있던 ${m.unit} 입대${m.from>G.day?' 예정':''}을 취소했습니다.`,{kind:'병역',ref:p.id});
   return true; }
 function milProofSweep(){ let n=0; if(!G||!G.players)return 0; for(const p of Object.values(G.players))if(milProofFix(p))n++;

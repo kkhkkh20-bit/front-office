@@ -4,10 +4,10 @@ Korean baseball GM web game. The owner is Korean: answer the owner in Korean, sh
 Also read `CLAUDE.md` (same project rules) and `docs/claude/STATUS.md` (current state) before working.
 For any UI or player-facing feature, read [UI-FRAME.md](docs/claude/UI-FRAME.md). Reuse the shared frame, controls and person header. Verify both the feature and a neighbouring page against [the review](docs/claude/UI-QA-1213.md).
 
-## Situation (since 2026-11-28)
-- GitHub is suspended: no push, PR or CI. Everything is verified locally and deployed from this PC with wrangler.
-- Several agents share this PC. `front-office/` and the worktrees (`../fo-scout`, `../fo-cap`) may hold another agent's uncommitted work: never `git switch`, `reset`, `checkout --`, `stash` or `clean` in a folder you did not create; ask the owner which folder/branch to use. Bring main in with `git merge main` (no rebase, no force).
-- Deploy only when the owner asks.
+## Start here for releases
+- Read [DEPLOY.md](DEPLOY.md) before any deployment. **Run all tests and reviews locally.** The owner reserves GitHub Actions for production deployment and the live version check only. Do not enable CI, review jobs or test matrices on GitHub.
+- Only the owner's designated session may release. A push to `main` runs [배포](.github/workflows/deploy.yml) on GitHub, with the repository's Cloudflare secrets. Do not start with local Wrangler, a Cloudflare login or a token request. Check the existing run for the exact SHA first.
+- Several agents share this PC. `front-office/` and the worktrees (`../fo-scout`, `../fo-cap`) may hold another agent's uncommitted work: never `git switch`, `reset`, `checkout --`, `stash` or `clean` in a folder you did not create. If ownership is unclear, ask the owner which folder or branch to use. Fetch `origin/main` and merge it into your own branch. No rebase or force-push.
 
 ## Build
 - `bash build.sh && bash build.sh --engine-out dist/engine.js` after any `src/` change. Keep the local outputs `index.html` and `dist/engine.js` out of commits.
@@ -46,13 +46,10 @@ Full `node tools/check-logic.js` takes hours locally; run filtered sets instead.
 - Patch notes `src/ui/media/75_patch_notes.js` (CRLF): Korean, new features only, never the string "KBO" or real league names like "메이저리그"; new entries go at the top.
 
 ## Commit and hand-off
-- Commit on your own branch (e.g. `codex-<topic>`), never on `main` and never in a folder holding another agent's uncommitted work. Deploying is done in one place only (the owner tells which agent): `wrangler deploy` replaces the whole live site, so a deploy from a branch missing main's latest work removes live features.
+- Commit on your own branch (e.g. `codex-<topic>`), never on `main` and never in a folder holding another agent's uncommitted work. A feature branch push is a hand-off. A release replaces the whole live site, so always include the latest `origin/main`.
 - When done, append a short entry to `docs/claude/HANDOFF.md` (create if missing): date, branch, commit, what changed, which checks passed/failed (with filters used), anything unverified. Other agents read this file instead of the owner relaying messages.
 - Explicit file lists (never `git add -A`). Do not commit `long11old.txt`, `long22.txt`, `notice-draft-1129.md`, `artifacts/`.
 - No model IDs in commits or code. Never commit secrets.
 
-## Deploy (only when the owner asks; run from `front-office/`, worktrees cannot build the site)
-1. `rm -rf site && node -e "require('./tools/build-site.cjs').buildSite({root:process.cwd()})"`
-2. Copy `site/`, `worker/`, `migrations/`, `src/core/*.mjs` to a temp folder; write `wrangler.jsonc` there without the `"build"` block (`sed '6,8d' wrangler.jsonc`).
-3. `npx --yes wrangler deploy` in that folder.
-4. Verify `https://fronttime.kkhkkh-20.workers.dev/release.json` `"commit"` equals the deployed commit.
+## Confirm a release
+Follow [DEPLOY.md](DEPLOY.md). After a normal fast-forward push to `main`, check **배포** for that full SHA with event `push`. Verify both deployment and **반영 확인**. The live `release.json` field `commit` must equal the SHA's first 12 characters. The job log shows this even when the local network blocks `workers.dev`.

@@ -4,7 +4,7 @@ const HS5_PRESTIGE=['전력','전국대회','현역 프로 배출','상위 프�
 const hs5Years=()=>Object.keys(G.hs5?.years||{}).map(Number).sort((a,b)=>b-a);
 const hs5Origin=p=>{
   const n=p.hs4School||p.school;
-  return !p.foreign&&G.schools?.[n]?n:null;
+  return !p.foreign&&(G.schools?.[n]||amSleeping(n))?n:null;
 };
 function hs5RecruitWeight(n){
   const last=G.hs5?.last;
@@ -24,7 +24,7 @@ function hs5Intake(S,rosters){
 function hs5Results(S){
   const schools={};
   for(const [k,T] of Object.entries(S.tour||{})){
-    if(k==='ct'||!T.ch)continue;
+    if(amCollegeCup(k)||!T.ch)continue;
     T.rd.forEach((round,i)=>{
       const size=2**(T.rd.length-i);
       for(const [a,b] of round)for(const n of [a,b]){
@@ -85,7 +85,7 @@ function hs5SchoolSeason(n){
   for(const h of G.amH||[]){
     const cups={};
     for(const [k,l] of Object.entries(h.ch||{})){
-      if(k!=='ct'&&l?.includes(n))cups[k]=l[0]===n?1:2;
+      if(!amCollegeCup(k)&&l?.includes(n))cups[k]=l[0]===n?1:2;
     }
     if(Object.keys(cups).length)years.set(h.y,{y:h.y,cups});
   }

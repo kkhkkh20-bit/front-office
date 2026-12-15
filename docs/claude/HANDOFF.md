@@ -1449,3 +1449,22 @@ See also [staff opinions and manager conversations](#staff-talk-1214).
 - The independently tested transfer and service-year payroll changes are still being integrated on `codex-qc-1213` and `codex-qc-renewal-pay-1216`. Check the later entries for their results.
 
 - 2026-12-16 codex-roster-share-1215 6920955e2. Owner titles only in dialogue, no meeting rule changes. Owner portraits match club and incumbent on live imports, preserve manual edits and export them. Passed build, static, site, full newGame/RNG against bb57395b5, ONLY="로스터 구단주", check-meeting.cjs (four viewports). Full suite not run.
+
+### Search
+2026-12-16 all-player-search-1216-ready f65766e14. Full pro directory via magnifier or league stats. Same-league current grades in UI only, potential still scouted. Build, static, 12-11, 11-09b, scouting and directory tests. Mobile Chromium emulation, no physical device.
+## Schools 1215
+
+- 2026-12-16 KST · work · 760dee931 through 1e7489efc plus alumni follow-up. Schools, U-league finals, regional aid, staff, practice, referrals, draft supply, school alumni and legends. See docs/design/{regional-baseball,hs-office}-1215.md.
+- Pre-alumni builds, static, standalone/split UI, filters 12-15 지역야구/운영실/선수추천/선수수급 and 11-09b passed. Default world hash already stale at base. Direct comparison with 4b1e3cb7e passed. School-only 60 seasons passed. Stopped long pro trials early at owner request. No roster changes. Position shortages remain possible. Alumni data checked on 2046, 2046 school UI passed at 1366/390/320, long run not rechecked.
+
+## Deployment guide 1216
+
+- 2026-12-16 KST · `codex-deploy-guide-1216` · `abb20d8e8`. [DEPLOY.md](../../DEPLOY.md) supersedes the old local Wrangler directions. The owner keeps tests and reviews local. Reserve GitHub Actions for the requested production release and its live SHA check.
+- Docs only. Both builds, static, world and RNG against `9bef2479c`, identical engine, GFM links and a local two-clone push rehearsal passed. Verified historical runs 49513517062 and 49671472804, including the final matching SHA lines. No gameplay filters or new production release for this documentation.
+
+## 2026-12-15 · codex-qc-1213 · Trade funding, service years and season saves
+
+- The [follow-up](qc-1213.md#salary-projections-for-trades--dec-15-utc) from the fan and division entry is integrated. `cdfab9108` projects dated moves on player copies. The trade quote uses the change in each team's rounded payable salary, including military service. The 100만원 boundary and unpaid days can change approval of future deals. Existing contracts and past transactions are unchanged.
+- [Extension quotes](qc-1213.md#extension-rounding-for-service-years--dec-15-utc) use the same rounded club payroll in `5139a39c4`. A January contract for a player returning from service could leave -1 or refuse a fully funded signing. Repeat `ONLY="12-16 연장 이적자금" node tools/check-logic.js` and `node tools/check-renewal-funding-1216.cjs`. Use `tools/check-renewal-years-1216.cjs` for generated January saves. Existing service dates and signed deals stay as they were.
+- [Unsigned signings](qc-1213.md#unsigned-players-and-tryouts--dec-15-utc) cover the remaining-season salary, full FA compensation and tryout spending for both user and AI. Recheck with `ONLY="12-16 국내 영입 잔액" node tools/check-logic.js`. The older full rule sweep on `609a3734a` was paused at a group boundary at the owner's request to wrap up. Check the final log for the coverage reached.
+- Recheck with `ONLY="12-16 트레이드 이적자금" node tools/check-logic.js`, `ONLY="12-15 이적자금" node tools/check-logic.js` and `node tools/check-trade-funding-1216.cjs`. [Winter fixture](qc-1213.md#winter-transfer-budget-fixture--dec-15-utc) · [Browser evidence](qc-1213.md#trade-approval-and-continue--dec-15-utc) · [Korean title list](qc-1213-list.md). Automatic deployment of `bcafd89af` was verified on the live site.

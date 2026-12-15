@@ -1,19 +1,24 @@
 /* College programs (91h): 고교·대학 > 대학 list and the college club page at 1366x768 and 390px. SHOT=<dir> saves screenshots. */
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const {chromium}=require('playwright'),{startHtmlServer}=require('./lib/ui-server.cjs');
+const {startSiteServer}=require('./lib/site-server.cjs'),{openSiteGame}=require('./lib/open-site-game.cjs');
 (async()=>{
-  const root=path.join(__dirname,'..');
+  const root=path.join(__dirname,'..'),site=process.env.SITE_DIR;
   let server,browser;
   try{
-    server=await startHtmlServer(path.join(root,'index.html'));
+    server=site?await startSiteServer(path.resolve(site)):await startHtmlServer(path.join(root,'index.html'));
     browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||'/usr/bin/chromium'});
     for(const [width,height] of [[1366,768],[390,844]]){
       const context=await browser.newContext({viewport:{width,height},isMobile:width===390,hasTouch:width===390});
       const page=await context.newPage(),errors=[];
       page.on('pageerror',e=>errors.push(e.message));
       await page.route('https://**/*',r=>r.abort());
-      await page.goto(server.url);
-      await page.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length>0);
+      if(process.env.UI_NAV_MS)page.setDefaultNavigationTimeout(Number(process.env.UI_NAV_MS));
+      if(site)await openSiteGame(page,server.url);
+      else{
+        await page.goto(server.url);
+        await page.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length>0);
+      }
       await page.evaluate(()=>{
         FO_RNG=seededRand('col-browser');
         DEMO.on=false;newGame(6);fdStart();fdAdvance(false);let k=0;while(G.fd&&!G.fd.done&&k++<500)fdAdvance(true);
@@ -40,6 +45,34 @@ const {chromium}=require('playwright'),{startHtmlServer}=require('./lib/ui-serve
       const card=await page.locator('.fxc-fac').innerText();
       assert.match(card,/지도 효과/); assert.match(card,/독립리그 3/);
       await check('college-page');
+      // Reproduce a crowded first class with no previous high-school draft.
+      // Both club views must match the registered players, not the raw intake.
+      const group=await page.evaluate(()=>{
+        const y=G.year, n=schPageName(), other=AREA.flatMap(a=>a.un).find(s=>s!==n);
+        if(!n||!other||G.hs4)throw Error('Expected a first-year college roster');
+        const list=Object.values(amPipe().L).filter(e=>e.c&&amGrade(e,y)>0&&amGrade(e,y)<=4);
+        for(const e of list)if(e.s===n)e.s=other;
+        _amRos=null;
+        const initial=amRosters(y)[n], need=HS4_COL_ROSTER+1-initial.B.length-initial.P.length;
+        if(need<1||need>list.length)throw Error('Not enough college recruits');
+        for(const e of list.slice(0,need))e.s=n;
+        _amRos=null;
+        const registered=amRosters(y)[n], ids=registered.B.concat(registered.P).map(x=>x.id).sort();
+        const before=JSON.stringify(G);
+        const shown=amRosterEnt(n,true,amSeasonOf(),y).ent.map(x=>x.id).sort();
+        const stable=JSON.stringify(G)===before;
+        render();
+        return {ids,shown,stable};
+      });
+      assert.ok(group.stable,'Reading the first class changed the save');
+      assert.equal(group.ids.length,44);
+      assert.deepEqual(group.shown,group.ids,'College page and game lineup disagree');
+      assert.equal(await page.locator('.fxc-pers .am-sch-r table.am-lt tbody tr').count(),44);
+      await page.locator('button[data-a="schTab"][data-v="roster"]').first().click();
+      const rows=page.locator('.am-sch-r.sch-scroll table.am-lt tbody tr');
+      await rows.first().waitFor();
+      assert.equal(await rows.count(),44);
+      await check('college-first-class');
       assert.deepEqual(errors,[]);
       await context.close();
     }

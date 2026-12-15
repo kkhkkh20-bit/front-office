@@ -1,6 +1,27 @@
 /* ---------- 공용 선수 카드 ---------- */
 function amShort(p){ const h=p.am; if(!h)return ''; if(p.isP){ const o=h.outs||0; return o?`ERA ${((h.er||0)*27/o).toFixed(2)} · K/9 ${(h.so*27/o).toFixed(1)} · BB/9 ${(h.bb*27/o).toFixed(1)}`:''; } const r=bRate(h); return `OPS ${fmt3(r.ops)} · 볼삼비 ${h.so?(h.bb/h.so).toFixed(2):'-'} · ${h.hr}홈런`; }
 const hideOvr=p=>!!(p&&(p.prospect||p.fdPool||(p.foreign&&p.team==null)||fdHideNow(p))); /* 창단 드래프트 중 지명된 선수도 드래프트가 끝날 때까지 감춘다 */
+/* Owner 12-16: one pro league includes all its farm and developmental players.
+   A split season has two leagues. Keep the other league on its normal reports. */
+function leagueRatingsPublic(tid){
+  return tid!=null&&!!G.teams[tid]&&!G.unemp&&(G.lg2?.from>G.year||lg2Of(G.user)===lg2Of(tid));
+}
+/* Display only. Never upgrade the scout, the saved estimate, or OFP. */
+function leagueCurrentReport(p,rp=scoutReport(p)){
+  if(!rp||p.team===G.user||!leagueRatingsPublic(p.team)||G.players[p.id]!==p||
+     !p.r||p.retired||p.persona||hideOvr(p)||rp.reveal)return rp;
+  if(rp.exact&&!scoutSaved(rp)&&!rp.historicalTools&&!rp.unseen)return rp;
+  const tools=Object.entries(p.r).map(([k,cur])=>({k,cur,fut:cur}));
+  const current={...rp,cur:Math.round(ovr(p)),tools,exact:true,unseen:false,historical:false,historicalTools:false};
+  if(rp.unseen){
+    current.ofp=null;
+    current.arch=archetype(p.r,p);
+    current.who='소속 리그 공개 정보';
+    current.conf='현재 능력만';
+    current.notes=['현재 능력은 공개됩니다. 잠재력은 아직 평가하지 못했습니다.'];
+  }
+  return current;
+}
 function statCells(p){ // 신인·외국인 후보: 능력치 대신 기록 5칸
   const h=p.prospect?p.am:p.prev; if(!h)return '';
   const est=p.prospect?(!p.amSim||(p.amY||[]).some(r=>r&&r.syn)):true; /* stat-source 12-12: foreign/overseas lines and amateur rows made without the amateur league are drawn from ratings (39_player_sheet stEst) */
@@ -22,7 +43,7 @@ function pcRec(p,hid){ // 성적 블록: 큰 숫자 하나 + 보조 한 줄
   const r=bRate(h); const sm=h.pa<60; const c=sm?'var(--ink)':r.ops>=.9?'var(--good)':r.ops>=.78?'var(--r50)':r.ops<.62?'var(--bad)':'var(--ink)';
   const sub=sm?`${h.pa}타석 · 적은 표본 · ${fmt3(r.avg)}`:hid?`${fmt3(r.avg)} · ${h.hr}홈런 · 볼삼비 ${h.so?(h.bb/h.so).toFixed(2):'-'}`:`${h.pa}타석 · ${fmt3(r.avg)} · ${h.hr}홈런 · WAR ${wOf(h,p).toFixed(1)}`;
   return `<div class="pc-rec"><span class="pc-l"${kt}>${tag} OPS</span><b class="pc-big" style="color:${c}">${fmt3(r.ops)}</b><span class="pc-s">${sub}</span></div>`; }
-function pcard(p,o){ o=o||{}; const rp=o.rp||scoutReport(p); const hid=hideOvr(p);
+function pcard(p,o){ o=o||{}; const rp=o.rp||leagueCurrentReport(p); const hid=hideOvr(p);
   const ab=hid?(o.est?`<div class="pc-ab"><span class="pc-l">예상</span><b class="pc-ov" style="--c:${rcol(o.est.raw)}">${o.est.v}</b><span class="pc-s">${o.est.lo}~${o.est.hi}</span></div>`:''):`<div class="pc-ab"><span class="pc-l">능력</span>${rp.cur==null?'<b class="pc-ov q">?</b>':`<b class="pc-ov" style="--c:${rcol(rp.cur)}">${dvG(rp.cur,rp.exact)}</b>${condChip(p)}`}<span class="pc-s">${rp.ofp!=null?`잠재력 ${potChip(rp,p)}`:'잠재력 ?'}</span></div>`;
   const pos=p.isP?`<span class="pp main">${posLabel(p)}</span>`:`<span class="pp main"${p.team===G.user?` data-a="posSheet" data-v="${p.pos}"`:''}>${POSS[p.pos]}</span>`;
   return `<div class="tcard pc ${hid?'':cardTier(rp.cur)}${o.on?' on':''}${hid?' hid':''}${hid&&o.est?' est':''}" data-a="${o.act||'player'}" data-v="${o.v??p.id}" role="button" tabindex="0"${o.on!=null?` aria-pressed="${!!o.on}"`:''}>
