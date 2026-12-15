@@ -93,11 +93,21 @@ require('./lib/roster-browser-1214.cjs')(async({page,act,click,q,wait,fit,loadTi
     const marker='local-only-scouting-0541';
     await page.evaluate(()=>{ UI.rse.sel={1:true}; render(); });
     await click('rseTraitList');
-    const pitcher=await page.evaluate(()=>UI.rse.tool.rows[0].info.isP);
-    const chosen=pitcher?'땅볼 유도':'밀어치기';
+    const {chosen,keyToAdd,kept,replace}=await page.evaluate(()=>{
+      const {info,previous}=UI.rse.tool.rows[0];
+      const keys=info.isP?['gbp','fbp','mix','kArtist','workhorse','pickoff','fbPref']:['oppo','run','steal','bunt','iron','tagup','headfirst'];
+      const keyToAdd=keys.find(k=>!previous.includes(k)&&!rsTraitConflict([...previous,k]));
+      const kept=previous.slice(), replace=kept.length===PLAY_STYLE_MAX?kept.pop():null;
+      return {chosen:PLAY_STYLE[keyToAdd].l,keyToAdd,kept:kept.map(k=>PLAY_STYLE[k].l),replace};
+    });
     await click('rseTraitInline','1');
     await q('[data-rst-inline]').fill(chosen+'. '+marker);
     await click('rseTraitReadOne','1');
+    if(replace){
+      assert.ok(await act('rseTraitToggle','1:'+keyToAdd).isDisabled());
+      await click('rseTraitToggle','1:'+replace);
+      await click('rseTraitToggle','1:'+keyToAdd);
+    }
     await click('rseTraitSelect','all');
     await click('rseTraitApply');
     const style=(fromFile=false)=>page.evaluate(file=>{
@@ -105,7 +115,7 @@ require('./lib/roster-browser-1214.cjs')(async({page,act,click,q,wait,fit,loadTi
       return ['특성','특성 적용'].map(k=>sh[1][sh[0].indexOf(k)]||'');
     },fromFile);
     const expected=await style();
-    assert.ok(expected[0].split(', ').includes(chosen));
+    for(const label of [chosen,...kept])assert.ok(expected[0].split(', ').includes(label),label);
     assert.equal(expected[1],'직접');
     await click('rseSave');
     await wait(()=>!UI.rse.saving&&UI.rse.libId);

@@ -175,7 +175,7 @@ function edrPlayer(id,P){ const why=edrWhy(); if(why)return {err:why,n:0,txt:''}
       const others=playStyles(p).filter(key=>key!=='pull'&&key!=='oppo');
       if(others.length>=EDR_STY_MAX()||others.includes('spray'))return bad('타구 방향을 바꾸려면 특성에 자리를 비우고 전방향 타격을 해제해 주세요.');
     }
-    if(Math.abs(v-o)>=.05)A.push(()=>{ const n=rt2Set(p,k,v); ch.push(`${rt2Label(k,p)} ${dv(o)}→${dv(n)}`); }); }
+    if(edrR1(o)!==v)A.push(()=>{ const n=rt2Set(p,k,v); ch.push(`${rt2Label(k,p)} ${dv(o)}→${dv(n)}`); }); }
   if(P.pot!=null){ const x=edrNum(P.pot); if(isNaN(x))return bad('잠재력에 숫자를 넣어 주세요.'); const v=clamp(edrR1(x),20,80); if(Math.abs(v-(p.pot||0))>=.05){ const o=p.pot; A.push(()=>{ p.pot=v; if(p.potB!=null&&p.potB>v)p.potB=v; ch.push(`잠재력 ${edrR1(o||0)}→${v}`); }); } }
   if(P.twr&&typeof P.twr==='object'){ const T=p.tw&&p.tw.r; if(!T)return bad('투타겸업 선수가 아닙니다.'); for(const k in P.twr){ if(!(k in T))return bad('이 선수에게 없는 능력치입니다.'); const x=edrNum(P.twr[k]); if(isNaN(x))return bad('능력치에 숫자를 넣어 주세요.'); const v=clamp(edrR1(x),20,80); if(v!==T[k]){ const o=T[k]; A.push(()=>{ T[k]=v; ch.push(`${p.isP?'타자':'투수'} ${EDR_RL[k]||k} ${o}→${v}`); }); } } } /* cafe 12-07: the other side of a two-way player */
   if(P.twpot!=null){ const W=p.tw; if(!W||!W.r)return bad('투타겸업 선수가 아닙니다.'); const x=edrNum(P.twpot); if(isNaN(x))return bad('잠재력에 숫자를 넣어 주세요.'); const v=clamp(edrR1(x),20,80); if(Math.abs(v-(W.pot||0))>=.05){ const o=W.pot; A.push(()=>{ W.pot=v; if(W.potB!=null&&W.potB>v)W.potB=v; ch.push(`${p.isP?'타자':'투수'} 잠재력 ${edrR1(o||0)}→${v}`); }); } }

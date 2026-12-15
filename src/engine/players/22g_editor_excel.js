@@ -784,6 +784,12 @@ function exlNewDefaults(isP,pos,role,foreign){
    POT_SH_K for domestic players (a STAR_P share keeps its raw ceiling, like starTail), spread per player from a hash of name+birth:
    never main R(), so the same file gives the same values. exlPotTrend then nudges it by the imported seasons (exlPreview). */
 const EXL_POT_K=[2.8,.6,1.2,4.4];
+// A weighted OVR can fall between editor tenths. Keep the first tenth at or above it.
+// Ignore floating point noise at exact tenths without relaxing the raw OVR floor.
+function exlAutoPot(cur,estimate){
+  const floor=Math.ceil(cur*10-1e-9)/10;
+  return clamp(Math.max(cur,floor,edrR1(estimate)),20,80);
+}
 function exlDefPot(p,name,birth){
   const o=ovr(p), yrs=Math.max(0,27-p.age);
   const [z,u]=withRng(rngHash('xlpot',name,birth),()=>{ const a=R()||1e-9, b=R(), c=R(); return [Math.sqrt(-2*Math.log(a))*Math.cos(2*Math.PI*b),c]; });
@@ -791,7 +797,7 @@ function exlDefPot(p,name,birth){
   const star=!p.foreign&&raw>=STAR_MIN&&u<STAR_P;
   const v=p.foreign||star?raw:potShV(raw);
   if(!p.foreign)p.potS=1; // shaped here: the first-winter potShape must not taper it again
-  return clamp(edrR1(Math.max(o,v)),20,80);
+  return exlAutoPot(o,v);
 }
 /* Recent-season trend from the imported 기록 rows (1군 first): improving -> a little higher, flat or declining -> a little lower (owner 12-12).
    Needs two seasons with a real sample; capped at +-EXL_POT_TR; never below the current ovr. */
@@ -806,7 +812,7 @@ function exlPotTrend(p){
     ((a.h||0)+(a.bb||0)+(a.hbp||0))/Math.max(1,a.pa)+((a.h||0)+(a.d||0)+2*(a.tr||0)+3*(a.hr||0))/Math.max(1,a.ab);
   const now=q(by.get(ys[0])), before=ys.slice(1).reduce((s,y)=>s+q(by.get(y)),0)/(ys.length-1);
   const d=clamp((now-before-.02)*25,-EXL_POT_TR,EXL_POT_TR);
-  const v=clamp(edrR1(Math.max(ovr(p),p.pot+d)),20,80), ch=v-p.pot; p.pot=v; return ch;
+  const v=exlAutoPot(ovr(p),p.pot+d), ch=v-p.pot; p.pot=v; return ch;
 }
 let exlPotAuto=new Set();
 /* 등번호 (cafe 12-12): numbers typed in the sheet win. A new player with a blank number takes a free number of his club now,

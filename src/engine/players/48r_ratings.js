@@ -27,7 +27,8 @@ const conKV=(p,con)=>(con??p.r.con)-babOff(p)+rxD(p,'avk')/.68;
 const avkV=(p,con,eye)=>conKV(p,con)*.68+(eye??p.r.eye)*.32+trt(p,'k')*.48; /* same weights as batProbs k: .17 contact + .08 eye + .002/trait */
 const conCompV=(p,con)=>(conBabV(p,con)+conKV(p,con))/2; /* shown 컨택 = OOTP-style composite of BABIP and avoid-K contact */
 const gapV=(p,con,pow)=>((con??p.r.con)+(pow??p.r.pow))/2+trt(p,'gap')*3+rxD(p,'gap'); /* screen = engine (12-14): batProbs d2 gives the trait .004 per point and the editor offset .004/3, one core point is .08/60, so in core points the trait counts x3 and the offset x1 */
-const buntV=(p,con,spd)=>clamp(50+((con??p.r.con)-50)*.4+((spd??p.r.spd)-50)*.25+rtH('bunt',p,7)+rxD(p,'bunt'),20,80);
+const buntBase=(p,con,spd)=>50+((con??p.r.con)-50)*.4+((spd??p.r.spd)-50)*.25+rtH('bunt',p,7);
+const buntV=(p,con,spd)=>clamp(buntBase(p,con,spd)+rxD(p,'bunt'),20,80);
 const buntAdj=b=>RT2_ON()&&b&&b.r&&b.r.con!=null?(buntV(b)-50)*.0025:0; /* sacrifice/bunt-hit success roll */
 const pullOf=b=>hn('pull',b.id)+rxD(b,'pull')/10; /* spray tendency (shifts read the same value) */
 const pullV=b=>clamp(50+pullOf(b)*10,20,80);
@@ -40,7 +41,8 @@ function batFam(b){ if(!b||!b.r||b.isP&&!b.tw)return {fb:0,brk:0,off:0}; const r
     const m=PFAM_K.reduce((s,k)=>s+PFAM_U[k]*raw[k],0); for(const k of PFAM_K)v[k]=raw[k]-m; }
   for(const k of PFAM_K)v[k]+=rxD(b,'pf'+k); _famM.set(b,{k:key,v}); return v; }
 const hitBaseV=(b,con,pow,eye)=>(con??b.r.con)*.4+(pow??b.r.pow)*.3+(eye??b.r.eye)*.3;
-const famV=(b,k,con,pow,eye)=>clamp(hitBaseV(b,con,pow,eye)+batFam(b)[k],20,80);
+const famRaw=(b,k,con,pow,eye)=>hitBaseV(b,con,pow,eye)+batFam(b)[k];
+const famV=(b,k,con,pow,eye)=>clamp(famRaw(b,k,con,pow,eye),20,80);
 /* --- running --- */
 const sbV=(p,spd)=>(spd??p.r.spd)+trt(p,'sb')+rxD(p,'sb');
 const brV=(p,spd)=>(spd??p.r.spd)+trt(p,'br')+rxD(p,'br'); /* screen = engine (12-14): runAdvance0 reads speed + the base-running shape, never eye */
@@ -51,17 +53,20 @@ const blkOff=c=>trt(c,'cat',6)+rxD(c,'blk'); /* catcher blocking (lead 15%, pass
 const pbBlk=c=>RT2_ON()&&c?clamp(1-blkOff(c)*.03,.6,1.4):1;
 /* --- pitching --- */
 const mvT=p=>trt(p,'mv')+rxD(p,'mv');
-const quickV=p=>clamp(50+rtH('qk',p,8)+rxD(p,'qk'),20,80); /* time to the plate (slide step) */
+const quickBase=p=>50+rtH('qk',p,8);
+const quickV=p=>clamp(quickBase(p)+rxD(p,'qk'),20,80); /* time to the plate (slide step) */
 /* --- mental (hidden; screens show them through the scout/coach read) --- */
 function bigOf(p){ return RT2_ON()?clamp(clamp(hn('rt2big',p.id)*.8+(persV(p,'pro')-12)/8*.2-(persV(p,'temp')-12)/8*.2,-2.2,2.2)+rxD(p,'big')/12,-2.5,2.5):0; } /* cafe 12-15: editor offset on top of the clamped natural value (see mentalOf) */ /* postseason only */
 const bigRt=p=>Math.round(clamp(50+bigOf(p)*12,20,85));
-function adaptRt(p){ if(p.foreign&&p.adapt!=null)return p.adapt; return Math.round(clamp(50+hn('rt2adp',p.id)*8+(persV(p,'pro')-12)*.8+rxD(p,'adp'),20,85)); }
+const adaptBase=p=>50+hn('rt2adp',p.id)*8+(persV(p,'pro')-12)*.8;
+function adaptRt(p){ if(p.foreign&&p.adapt!=null)return p.adapt; return Math.round(clamp(adaptBase(p)+rxD(p,'adp'),20,85)); }
 /* a new club: the first 30 days after a trade/FA move cost a player with low adaptability up to 2 points (foreign players use their own adaptation) */
 function adaptPen(p){ if(!RT2_ON()||!p||p.foreign||p.team==null||!p.acq||p.acq.tid!==p.team||p.acq.d==null||p.acq.k==='draft'||p.acq.k==='fd'||SIMDAY==null)return 0; const t=SIMDAY-p.acq.d; if(!(t>=0&&t<30))return 0;
   return Math.max(0,55-adaptRt(p))*.08*(1-t/30); }
 const leadRt=p=>{ const v=Math.round(clamp(20+(leadOf(p).cha-1)/19*60,20,80)); return Number.isFinite(v)?v:50; };
 /* --- physical --- */
-const recV=p=>clamp(50+rtH('rec',p,7)+rxD(p,'rec'),20,80); /* fatigue recovery per day */
+const recBase=p=>50+rtH('rec',p,7);
+const recV=p=>clamp(recBase(p)+rxD(p,'rec'),20,80); /* fatigue recovery per day */
 const recF=p=>RT2_ON()?clamp(1+(recV(p)-50)*.006,.8,1.2):1;
 /* ===== pitch-type matchup on the plate-appearance anchor ===== */
 const RT2M={k:1,lean:.05,lo:.75,hi:1.3,q:25,m0:-.65}; /* k: rating points of form per point of matchup; lean: mix tilt per point of batter weakness (bounded lo..hi); q: pitch grade over the pitcher's mean per x1 weight; m0: league mean of the leaned matchup over batter-pitcher pairs (measured 12-13: -.65, sd 2.1), so the league total stays put */
@@ -122,13 +127,26 @@ function rt2Val(p,k){ const r=p.r||{};
     case 'cmp':return mentalRt(p); case 'cns':return consRt(p); case 'big':return bigRt(p); case 'adp':return adaptRt(p); case 'rec':return recV(p); }
   return null; }
 function rt2Applies(p,k){ const f=RT2_FIELDS.find(x=>x[0]===k); if(!f)return false; return f[3]==='a'||(f[3]==='p'?!!p.isP:f[3]==='c'?!p.isP&&p.pos==='C':!p.isP); }
-/* set field k of p to the internal value v (20-80). Returns the new offset; RNG-free */
-function rt2Set(p,k,v){ const cur=rt2Val(p,k); if(cur==null)return null; if(k==='adp'&&p.foreign&&p.adapt!=null){ p.adapt=Math.round(clamp(v,15,85)); return p.adapt; } let d=v-cur; const o=p.rx||(p.rx={});
-  /* every offset is wired so one point of offset moves the shown value one point (inside the field's clamp) */
-  // The unedited base can lie outside the displayed range. Subtracting a
-  // clipped display grade would leave the edited spray or ground-ball rate off.
-  const target=k==='pull'?v-50-10*hn('pull',p.id):k==='gb'?v-50-15*(hn('gb',p.id)+xpGb(p)):(o[k]||0)+d;
-  o[k]=Math.round(target*10)/10; if(!o[k])delete o[k]; if(!Object.keys(o).length)delete p.rx; _famM.delete(p); return rt2Val(p,k); }
+// Undo a grade's current offset before any display clamp. Ground-ball
+// tendency applies its natural pitch limit before the editor offset.
+function rt2EditBase(p,k,cur){
+  switch(k){
+    case 'bunt':return buntBase(p);
+    case 'pull':return 50+10*hn('pull',p.id);
+    case 'pffb':case 'pfbrk':case 'pfoff':return famRaw(p,k.slice(2))-rxD(p,k);
+    case 'gb':return 50+15*naturalGbT(p);
+    case 'qk':return quickBase(p);
+    case 'rec':return recBase(p);
+    case 'adp':return adaptBase(p);
+  }
+  return (DSUB_K.includes(k)?p.r.def+dsubOf(p)[k]:cur)-rxD(p,k);
+}
+// Set a 20–80 target and return its resulting grade without drawing RNG.
+function rt2Set(p,k,v){ const cur=rt2Val(p,k); if(cur==null)return null; if(k==='adp'&&p.foreign&&p.adapt!=null){ p.adapt=Math.round(clamp(v,15,85)); return p.adapt; } const o=p.rx||(p.rx={});
+  const base=rt2EditBase(p,k,cur);
+  // The exported grade uses tenths. An age modifier can land on a half
+  // tenth, so rounding the offset to tenths too would push each copy up.
+  o[k]=Math.round((v-base)*100)/100; if(!o[k])delete o[k]; if(!Object.keys(o).length)delete p.rx; _famM.delete(p); return rt2Val(p,k); }
 const rt2Label=(k,p)=>{ const f=RT2_FIELDS.find(x=>x[0]===k); if(!f)return k; if(p&&p.isP&&(k==='vl'||k==='vr'))return k==='vl'?'좌타자 상대':'우타자 상대'; return f[1]; };
 /* editor columns (table group 세부, popup tab 세부 능력): fields of batters or pitchers; catcher-only fields stay locked for other batters */
 const rt2EdKeys=isP=>RT2_FIELDS.filter(f=>f[3]==='a'||(isP?f[3]==='p':f[3]!=='p')).map(f=>'rx.'+f[0]);

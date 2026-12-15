@@ -799,7 +799,7 @@ function rosterSetApply(sheets,images=null){
     const r=o.mode?rsStyleExact(p,o.v):rsStySet(p,o.v);
     // A catcher style contributes to the displayed arm grade. Respect an
     // explicit target after replacing the placeholder's generated styles.
-    if(o.mode&&!r.err&&!p.isP&&p.pos==='C'&&o.cs>=20&&o.cs<=80&&Math.abs(rt2Val(p,'cs')-o.cs)>=.05)rt2Set(p,'cs',o.cs);
+    if(o.mode&&!r.err&&!p.isP&&p.pos==='C'&&o.cs>=20&&o.cs<=80&&edrR1(rt2Val(p,'cs'))!==edrR1(o.cs))rt2Set(p,'cs',edrR1(o.cs));
     if(r.err)res.errors.push(`선수 ${o.line}행(${o.name}): ${r.err} 이 선수는 게임이 정한 특성을 씁니다.`); else if(r.ch&&baseIds.has(p.id))res.edited.add('선수 '+o.line+'행');
     if(r.clash)res.notes.push(`선수 ${o.line}행(${o.name}): ${r.clash.join(', ')}은(는) 이 선수의 고정 특성과 맞지 않아 넣지 않았습니다.`);
     if(r.cut)res.notes.push(`선수 ${o.line}행(${o.name}): 고정 특성이 붙어 ${r.cut.join(', ')}은(는) 넣지 못했습니다(특성은 고정 특성 포함 4개까지).`);
