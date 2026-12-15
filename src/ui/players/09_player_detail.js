@@ -28,8 +28,8 @@ function attrHelpList(){ return `<p class="small">${ratingKey()}</p><dl class="a
 /* One scouted view for the attribute list, summary, chart and broadcast.
    Pitch selection and simulation still read the original engine profile. */
 /* Ratings S3 (12-15): the scout's 안목 step next to an estimate; the numbers and the meaning stay in the ? tooltip */
-function scEyeTag(p,rp){ let e=null; try{ e=scEyeInfo(p,rp); }catch(x){} if(!e)return ''; const nm=rp.sc&&rp.sc.name?rp.sc.name+' 스카우트 ':'';
-  return ` · <span class="sc-eye">안목 ${esc(e.w)}</span> ${hiI(`${nm}안목${e.cur!=null?` · 현재 판단 ${dv(e.cur)} · 잠재 판단 ${dv(e.pot)}`:''}. 추정 오차 ±${Math.max(1,Math.round(dvSd(50,e.sd)))}. 안목(날카로움·좋음·보통·무딤)이 높을수록 추정 범위가 좁아지고, 같은 스카우트가 같은 반 시즌에 본 값은 바뀌지 않습니다. 경기와 다른 구단은 실제 능력으로 계산합니다.`)}`; }
+function scEyeTag(p,rp,sep=' · '){ let e=null; try{ e=scEyeInfo(p,rp); }catch(x){} if(!e)return ''; const nm=rp.sc&&rp.sc.name?rp.sc.name+' 스카우트 ':'';
+  return `${sep}<span class="sc-eye">안목 ${esc(e.w)}</span> ${hiI(`${nm}안목${e.cur!=null?` · 현재 판단 ${dv(e.cur)} · 잠재 판단 ${dv(e.pot)}`:''}. 추정 오차 ±${Math.max(1,Math.round(dvSd(50,e.sd)))}. 안목(날카로움·좋음·보통·무딤)이 높을수록 추정 범위가 좁아지고, 같은 스카우트가 같은 반 시즌에 본 값은 바뀌지 않습니다. 경기와 다른 구단은 실제 능력으로 계산합니다.`)}`; }
 const reportDerived=(p,rp,k,v)=>clamp(v+rt2Fog(p,rp,k),20,80);
 const reportPitchName=k=>k==='직구'?k:k+' · '+{fb:'직구',brk:'변화',off:'오프'}[pitchFam(k)];
 function reportPlayerView(p,rp){
