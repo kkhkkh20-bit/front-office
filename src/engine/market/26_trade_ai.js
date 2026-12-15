@@ -43,7 +43,7 @@ function slotRanks(tid){ const L=leagueSlots(); const out={}; for(const k of PSL
 function rankWith(k,v){ return leagueSlots().filter((s,i)=>i!==G.user&&s[k].v>v).length+1; }
 function myCoreIds(){ const d=depth(G.user); return new Set([...d.start,...d.sp.slice(0,3),...d.pen.slice(0,1)].map(p=>p.id)); }
 function buildPackage(t,p,core){ if(hasNtc(p))return null; /* 최종 제출 자격과 값은 tradeCtrOk가 공통으로 판정한다. */
-  const pool=domestic(G.user).filter(q=>!core.has(q.id)&&tradeEligible(q,{foreign:false})).map(q=>({q,v:tval(t,q,'in')})).filter(x=>x.v>.2).sort((a,b)=>a.v-b.v);
+  const pool=domestic(G.user).filter(q=>!core.has(q.id)&&postOpenToTrade(q)&&tradeEligible(q,{foreign:false})).map(q=>({q,v:tval(t,q,'in')})).filter(x=>x.v>.2).sort((a,b)=>a.v-b.v);
   /* 옛 기본 요구치를 문턱으로 쓰면 비주전·보강 할인으로 성사되는 안을 버린다. 값은 후보 순서에만 쓰고 각 안은 실제 제출 검사로 확인한다. */
   const C=[]; for(let i=0;i<pool.length;i++){ C.push({give:[pool[i].q.id],v:pool[i].v}); for(let j=i+1;j<pool.length;j++)C.push({give:[pool[i].q.id,pool[j].q.id],v:stackIn([pool[i].v,pool[j].v])+.6}); }
   C.sort((a,b)=>a.v-b.v||a.give.length-b.give.length);
@@ -117,6 +117,6 @@ function marketFor(pid){ const p=G.players[pid]; if(!p||hasNtc(p))return []; /* 
     out.push({tid:T.id,give,u:stackIn(give.map(id=>tval(U,G.players[id],'in')))}); }
   return out.sort((a,b)=>b.u-a.u).slice(0,4); }
 function sellSuggest(){ const core=myCoreIds(); const cont=G.teams.filter(t=>t.id!==G.user);
-  return domestic(G.user).filter(p=>!p.listed&&!core.has(p.id)&&p.age>=26&&tradeEligible(p,{foreign:false,ntc:false,faLock:false})).map(p=>{ let best=null; for(const t of cont){ const tv=tval(t,p,'in'); const v=tv-tradeNeed(t,0); if(!best||v>best.v)best={t,v}; } return {p,v:best?best.v:0,t:best&&best.t}; })
+  return domestic(G.user).filter(p=>!p.listed&&postOpenToTrade(p)&&!core.has(p.id)&&p.age>=26&&tradeEligible(p,{foreign:false,ntc:false,faLock:false})).map(p=>{ let best=null; for(const t of cont){ const tv=tval(t,p,'in'); const v=tv-tradeNeed(t,0); if(!best||v>best.v)best={t,v}; } return {p,v:best?best.v:0,t:best&&best.t}; })
     .filter(x=>x.v>=1.5).sort((a,b)=>b.v-a.v).slice(0,3); }
 

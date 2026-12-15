@@ -80,6 +80,17 @@ function postFix(){let n=0;for(const x of G.posting||[]){if(x.done||x.void)conti
 function postMove(p,from,to){if(!p||(from??null)===(to??null)||p.foreign)return;p.postStint=(p.postStint||0)+1;for(const x of G.posting||[])if(x.pid===p.id&&!x.done&&!x.void){x.done=true;x.void=true;x.res='취소';x.why='신청 뒤 소속이 바뀌어 무효가 됐습니다.';}for(const e of G.evs||[])if(e.k==='post'&&!e.done&&e.data?.pid===p.id){e.void=true;postCloseRequest(e,'선수가 구단을 떠나 포스팅 요청이 끝났습니다.');}if(p.postPromise&&(p.postPromiseT==null||p.postPromiseT!==to)){delete p.postPromise;delete p.postPromiseT;}}
 function postApplyWhy(p,tid){if(!p||p.team!==tid||p.foreign)return '소속 국내 선수만 신청할 수 있습니다.';const window=postWindowWhy();if(window)return window;if(milServing(p))return '군 복무 중에는 해외에 나갈 수 없습니다.';if(ovsBeen(p))return '해외에 다녀온 선수는 포스팅 대상이 아닙니다.';if((p.svc||0)<7)return `서비스 7년이 지나야 포스팅할 수 있습니다(지금 ${p.svc||0}년).`;const A=ovsAgeT(p.age);if(!A.m&&!A.n)return '현재 나이에는 MLB·NPB 구단의 포스팅 응찰 가능성이 없습니다.';if(postApplied(p))return '이미 포스팅을 신청했습니다.';return '';}
 /* Automatic approaches are for established starters. Club applications, prior promises and an existing retry retain their rules. */
+/* Scouting an explicit overseas preference must never roll one. The interest
+   score does not waive service, age, injury, contract or club approval rules. */
+function postTradeRisk(p){
+  if(p?.rsMlb==null||p.foreign||p.team==null||p.age>32||p.joinY>G.year||milServing(p))return 0;
+  const interest=p.mlb??p.rsMlb, svc=p.svc||0;
+  if(interest<70||svc<3||p.age+Math.max(0,7-svc)>32||ovr(p)<POST_T.o||ovsBeen(p))return 0;
+  if(interest>=85&&(svc>=5||interest>=92))return 2;
+  return 1;
+}
+// Listings are an explicit invitation. Neither this nor a preference is a veto.
+function postOpenToTrade(p){ return !!(p?.listed||p?.aiListed)||postTradeRisk(p)<2; }
 function postReady(p){ return (p.svc||0)>=7&&p.age>=25&&p.age<=32&&ovr(p)>=62; }
 function postingSeason(){ G.posting=G.posting||[]; for(const p of Object.values(G.players)){ if(p.team==null||p.foreign||p.joinY>G.year||milServing(p))continue; /* 군 복무 중에는 해외에 나갈 수 없다(검수 11-06) */ if(p.postPromise&&p.postPromiseT!=null&&p.postPromiseT!==p.team){ delete p.postPromise; delete p.postPromiseT; } /* 약속은 약속한 구단만 지킨다(이적하면 끝). 자격 검사보다 먼저 지운다(검수 11-06) */ if(postDone(p))continue; /* KBO 포스팅은 FA 자격 전 보류 선수만: FA 계약을 한 적 있거나 해외에 다녀온 선수는 대상 아님(비FA 다년계약 ext는 FA 이력이 아님) */ if(p.faC&&p.yrs>1&&p.postPromise!==G.year&&!(p.ext&&postStar(p)>0))continue; /* 빅리그급 스타는 비FA 다년계약 중에도 요청한다(사용자 11-17: 송성문 2025년 8월 6년 계약 뒤 그해 겨울 포스팅). 허락은 구단 몫: 남은 계약이 길면 AI도 '1년 뒤 약속'을 고를 수 있다 */ /* 포스팅을 약속한 해에는 다년계약을 맺었어도 약속을 확인한다(조용히 넘어가지 않게) */ if(p.postPromise!==G.year&&(p.svc<7||p.age>32||ovr(p)<POST_T.o))continue; mlbOf(p);
     const retry=p.postRetry===G.year&&!(p.postRetryT!=null&&p.postRetryT!==p.team); const want=postWant(p)||(p.postPromise===G.year)||retry; if(!want||(!WORLD_BUILD&&p.postPromise!==G.year&&!retry&&!postReady(p)))continue; /* 해외 활성화 5: 지난해 포스팅이 무산된 선수는 이듬해 한 번 다시 도전한다(우리·AI 같은 규칙) */ if(postApplied(p))continue;

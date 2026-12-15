@@ -140,7 +140,9 @@ async function rsReadFile(file,parsed=null,onRead=null){
 }
 /* 로스터 만드는 법 · 등록하는 법 (owner 12-11): the same steps as docs/claude/roster-guide-1211.md and 사용법.txt in the 양식 zip */
 const RS_GUIDE_STEPS=[
-  ['양식 받기','새 게임 → 로스터 모드에서 기준 시즌을 고르세요. ‘새 로스터 만들기’로 시작하거나 ‘양식 받기’에서 가상 예시 엑셀, 연습용 CSV, AI 요청문, 사진 폴더와 사용법을 받으세요. 받은 로스터에는 파일의 시즌을 사용합니다.'],
+  ['바로 시작하기','공유소에서는 원하는 글의 ‘받고 시작’을 누르세요. 이미 받은 파일은 ‘파일로 시작’에서 고릅니다. 사진이 담긴 .fopatch 또는 ZIP은 한 개만 열면 됩니다.'],
+  ['원본을 두고 수정하기','공유소의 ‘사본 수정’이나 ‘파일 수정’으로 간편 수정을 엽니다. 구단과 선수를 찾아 고친 뒤 ‘저장하고 시작’을 누르세요. 여러 줄을 고치거나 자료를 합칠 때는 ‘표 편집·도구’를 엽니다.'],
+  ['양식 받기','새 게임 → 로스터 모드에서 기준 시즌을 고르세요. ‘새로 만들기’로 시작하거나 ‘양식 받기’에서 가상 예시 엑셀, 연습용 CSV, AI 요청문, 사진 폴더와 사용법을 받으세요. 받은 로스터에는 파일의 시즌을 사용합니다.'],
   ['AI로 만들기','새 명단은 ‘로스터 만들기 → AI로 만들기’, 기존 로스터는 미리보기에서 ‘AI로 사본 보충’을 누릅니다. 할 일과 찾을 자료를 정하고 ‘AI 요청문 복사’를 눌러 외부 AI에 붙여넣으세요. 답변이 길면 ‘명단만 먼저 받기’를 켜세요. 검색이 안 되면 이용이 허용된 원본을 첨부하세요. 게임은 AI에 자료를 전송하지 않습니다.'],
   ['대상 선수만 엑셀로 받기','‘시즌·통산 기록만 채우기’, ‘현 구단 1군 시즌만 채우기’, ‘등록·병역만 채우기’ 중 하나를 고르고 구단을 정하세요. ‘시즌 기록은 있고 통산만 빈 선수’처럼 범위를 좁힐 수 있습니다. 이름·구단·생년월일을 포함한 뒤 ‘작업 엑셀 받기’를 누르세요. 직접 쓰거나 AI에 첨부한 뒤 이 화면에서 다시 여세요.'],
   ['AI 답변 확인','AI 결과 파일 열기에서 CSV·엑셀을 고르거나 표를 붙여넣으세요. 열과 구단을 맞추고 출처·인원·날짜를 확인합니다. 오류가 나면 ‘수정 요청 복사’로 다시 요청하세요. 이미 만든 명단은 ‘시즌·통산 기록만 채우기’에서 ‘통산 미입력 선수만’을 골라 20명씩 보충할 수 있습니다.'],
@@ -155,11 +157,13 @@ const RS_GUIDE_STEPS=[
   ['게임 안에서 보완하기','선수 탭의 구종·성격·세부에서 구속, 변화구와 비율, 프로의식 등을 고치세요. 로스터로 시작한 게임에서는 PC의 Shift+F2 또는 휴대폰 홈의 에디터 연필로 ‘편집 대상 찾기’를 여세요. 도구 → 새 게임용 로스터 저장 → 내 로스터에 사본 저장을 누릅니다. 다른 기기에서 쓰려면 ‘로스터 파일 저장’으로 받으세요.'],
   ['따로 작업한 파일 합치기','기준이 될 명단을 편집하면서 표 가져오기 → 내 로스터에서 게임 저장으로 만든 사본을 고르세요. 선수 시트에서 구종·성격·세부만 가져오면 연봉·기록·사진은 그대로입니다. 사기도 옮기려면 ‘선수 사기도 가져오기’를 선택하세요. 일부만 옮기려면 변경 확인에서 이름을 검색하고 ‘검색 결과만 선택’을 누르세요. 다른 기기의 로스터 ZIP도 표 파일 열기로 읽을 수 있습니다.'],
   ['지난 우승팀 정하기','2027시즌을 시작할 때 2026년 우승팀은 정보 → 지난 시즌 우승에 넣습니다. 엑셀은 로스터 시트의 지난 시즌 우승·준우승을 쓰세요. 구단 시트의 지난 시즌 순위는 정규시즌 순위입니다.'],
+  ['선수 이력과 성격','선수의 지명 연도·구단·순번은 FA 연수에 더해지지 않습니다. 메이저 선호도는 0~100입니다. 새 선수의 프로의식·야망·충성심·다혈질을 비우면 보통으로 시작합니다.'],
+  ['지난 수상 기록','수상 탭에 시작 시즌 이전 MVP와 골든글러브를 적으세요. 선수에게도 표시하려면 생년월일을 넣으세요. 동명이인이 있으면 이름과 생일을 함께 확인하세요.'],
   ['리그 꾸미기','정보 탭에서 리그 이름·로고와 지명 순서를 정하세요. 구단 탭에서 구장·유니폼 색·지난 성적, 스태프 탭에서 이름·사진과 보직별 능력치를 바꿀 수 있습니다.'],
   ['구단별로 합치기','같은 시즌의 기본 명단에서 각자 담당 구단을 편집하세요. ‘구단 주고받기 → 담당 구단 파일 받기’로 담당한 구단만 전달할 수 있습니다. 받는 분은 ‘파일에서 열기’에서 여러 파일을 고르고 구단별로 확인하세요. 사진·스태프·구단 정보도 선택할 수 있습니다. 순위와 지명 순서는 작업 중인 로스터에 맞춥니다.'],
   ['사진 넣기','‘사진 한꺼번에’에서 사진 여러 장이나 폴더, ZIP을 여세요. 이름.jpg 또는 선수 시트 번호(12.jpg)로 연결됩니다. 사진 파일명이 다르면 작업용 엑셀의 사진 연결 시트에 그 파일명을 적고 먼저 반영하세요. 동명이인은 예시준_20010406.jpg처럼 생년월일을 붙이거나 사진/구단명/이름.jpg로 구분하세요. 스태프는 스태프사진/구단명/이름.jpg, 로고는 로고/구단명.png로 구분합니다.'],
-  ['검사하고 시작하기','저장 후 미리보기에서 인원과 사진을 확인하고 ‘이 로스터로 구단 고르기’를 누르세요. 받은 파일은 ‘파일 열기’로 열면 목록에 남아 다음 새 게임에도 쓸 수 있습니다.'],
-  ['수정본 올리기','공유소에서 글 제목을 누르면 소개와 댓글을 봅니다. ‘사본 편집’으로 고친 뒤 ‘수정본 올리기’에서 달라진 점을 적으세요. 새 글에 원본이 연결됩니다. 수정과 재배포가 허용된 자료만 사용하세요.'],
+  ['검사하고 시작하기','저장 후 미리보기에서 인원과 사진을 확인하고 ‘이 로스터로 구단 고르기’를 누르세요. 받은 로스터는 ‘내 로스터’에서 다음 새 게임에도 쓸 수 있습니다.'],
+  ['수정본 올리기','공유소에서 글 제목을 누르면 소개와 댓글을 봅니다. ‘사본 수정’으로 고친 뒤 ‘수정본 올리기’에서 달라진 점을 적으세요. 새 글에 원본이 연결됩니다. 수정과 재배포가 허용된 자료만 사용하세요.'],
   ['공유하기','미리보기에서 ‘공유 파일 받기’로 .fopatch를 만들거나 로스터 공유소에 직접 올리세요. ‘적용 안내 복사’로 파일 사용법을 함께 전하세요. 공유소의 ‘링크 복사’로 전달하면 시작 화면 → 공유 로스터 보기 → 받기로 열립니다. 공유 코드로도 찾을 수 있습니다. 사진과 로고를 뺄 수 있습니다. 직접 만들었거나 공유할 권리가 있는 자료만 사용하세요.']];
 function rsGuideView(){
   if(!UI.rsGuide)return '';
@@ -200,7 +204,7 @@ function rsFinishHub(s){
   if(s.sel!=='hub-'+use.id)return;
   if(use.edit){
     if(p.errors?.length){ s.tab='lib'; s.bad=true; s.msg='일부 항목을 읽지 못했습니다. 사본을 만들기 전에 확인해 주세요.'; render(); rsShowSelected(); return; }
-    rseOpen({back:'roster',data:s.data,parent:s.hubParent}); return;
+    rseOpen({back:'roster',data:s.data,parent:s.hubParent,simple:use.edit==='quick'}); return;
   }
   if(use.quick&&rsCleanStart(s,p)){
     rsLaunch(p); return;
@@ -212,12 +216,14 @@ function rsPreviewView(p,file){
   const s=rsSt(), a=p.summary;
   if(s.inspect)return rsInspectView(s,p);
   const start=rsCanStart(p);
-  const launch=`<div class="rs-launch"><button class="btn primary" data-a="rsGo"${start?'':' disabled'}>이 로스터로 구단 고르기</button></div>`;
+  const local=s.lib?.find(r=>r.id===s.sel);
+  const edit=s.sel?`<button class="btn" data-a="rseLib" data-v="${esc(s.sel)}" data-rse-easy="1">${local?.editor?'수정':'사본 수정'}</button>`:'';
+  const launch=`<div class="rs-launch"><button class="btn primary" data-a="rsGo"${start?'':' disabled'}>${hubClassic?'이 로스터로 구단 고르기':'이 로스터로 시작'}</button>${hubClassic?'':edit}</div>`;
   return `<div class="rs-prev">
     <div class="rs-heading">${a.logo?`<img src="${esc(a.logo)}" alt="">`:''}<div><h3 class="sec">${esc(p.title||file||'로스터')}</h3>
       <p class="small muted">${[a.league,p.y+'시즌',p.author,p.ver&&'v'+p.ver].filter(Boolean).map(esc).join(' · ')}</p></div>
-      ${s.sel?`<button class="btn small" data-a="rseLib" data-v="${esc(s.sel)}">편집</button>`:''}
-      ${s.sel&&!p.errors.length&&s.data?.sheets?.선수?.length>1?`<button class="btn small" data-a="rseLib" data-v="${esc(s.sel)}" data-rse-assist="1">AI로 사본 보충</button>`:''}</div>
+      ${hubClassic?edit:''}
+    </div>
     ${p.desc?`<p class="rs-desc">${esc(p.desc)}</p>`:''}
     <div class="rs-num"><span><b>${a.players}</b><i>전체 선수</i></span><span><b>${a.photos}</b><i>선수 사진</i></span><span><b>${a.staff}</b><i>스태프 사진</i></span><span><b>${a.logos} / ${a.clubs.length}</b><i>구단 로고</i></span></div>
     ${rsWorldSummary(p)}
@@ -230,6 +236,7 @@ function rsPreviewView(p,file){
     ${rsAutoSummary(p)}
     <p class="small muted">${p.champ?`<b>${p.y-1}년 우승 ${esc(p.champ)}</b>${p.runner?' · 준우승 '+esc(p.runner):''}<br>`:''}지난 순위는 ${p.set?.season?.rank?'파일 기준':'게임 기준'} · 첫 지명은 ${p.order?'지정 순서':'지난 순위의 역순'}${p.titleN?' · 우승 연도 '+p.titleN+'개':''}</p>
     ${p.notes.length?`<details><summary>참고 ${p.notes.length}건</summary>${rseErrors(p.notes)}</details>`:''}
+    ${s.sel&&!p.errors.length&&s.data?.sheets?.선수?.length>1?`<button class="btn small" data-a="rseLib" data-v="${esc(s.sel)}" data-rse-assist="1">AI로 사본 보충</button>`:''}
     ${rsSharePanel(s,p)}
     ${hubClassic?launch:''}</div>`;
 }
@@ -329,6 +336,11 @@ function rsFinishLocal(s){
   if(!use||use.editId||s.req!==use||UI.rs!==s||s.tab!=='lib'||!UI.title||UI.sstep!=='roster')return;
   if(!p&&!s.bad)return;
   s.localRequest=null;
+  if(p&&use.editFile){
+    if(!p.errors.length&&s.data){ rseOpen({back:'roster',data:s.data,simple:true}); return; }
+    s.msg='일부 항목을 읽지 못했습니다. 수정 전에 아래 내용을 확인해 주세요.'; s.bad=true;
+    render(); rsShowSelected(); return;
+  }
   if(p&&use.quick){
     if(rsCleanStart(s,p))rsLaunch(p);
     else{ s.msg='시작 전에 아래 내용을 확인해 주세요.'; render(); rsShowSelected(); }
@@ -479,7 +491,7 @@ Object.assign(A,{
         status(stored?'‘'+title+'’ 사본을 저장했습니다. 새 게임 → 로스터 모드에서 열 수 있습니다.':'이 브라우저에는 이번 방문 동안만 보관됩니다. 로스터 파일도 따로 받아 주세요.',!stored);
       }else{
         exlDownload(data,name,zip?'application/zip':RSE_XLSX);
-        status('‘'+name+'’ 파일을 만들었습니다. 새 게임 → 로스터 모드 → 파일 열기로 여세요.');
+        status('‘'+name+'’ 파일을 만들었습니다. 새 게임 → 로스터 모드 → 파일로 시작에서 여세요.');
       }
     }catch(e){ if(G===g&&UI.edr===S)status('파일을 만들지 못했습니다. '+e.message,true); }
     finally{ S.rsWriting=false; if(UI.edr===S&&G===g)edrRedraw(); }
@@ -489,9 +501,9 @@ if(typeof document!=='undefined'){
   document.addEventListener('input',e=>{ const el=e.target; if(el&&el.matches&&el.matches('[data-rs-title]')&&UI.edr)UI.edr.rsTitle=el.value; });
   /* 추가: check the file once, store it, then select it */
   document.addEventListener('change',async e=>{
-    const el=e.target, file=el&&el.matches&&el.matches('[data-rs-file]')&&el.files&&el.files[0];
+    const el=e.target, file=el&&el.matches&&el.matches('[data-rs-file],[data-rs-edit-file]')&&el.files&&el.files[0];
     if(!file)return;
-    try{ await rsAddFile(file,null,'',el.hasAttribute('data-rs-direct')); }
+    try{ await rsAddFile(file,null,'',el.hasAttribute('data-rs-edit-file')?'edit':el.hasAttribute('data-rs-direct')); }
     finally{ try{ el.value=''; }catch(x){} }
   });
 }
@@ -525,7 +537,8 @@ async function rsAddFile(file,parsed=null,hubKey='',direct=false){
         return;
       }
       if(!data.patch&&!data.photos?.length&&!['선수','구단','기록','스태프','로스터'].some(n=>(data.sheets?.[n]||[]).length))throw Error('로스터 시트를 찾지 못했습니다. 다른 게임의 표는 ‘선수 표 가져오기’로 여세요.');
-      token.quick=direct&&data.patch?.manifest?.roster===true;
+      token.quick=direct===true&&data.patch?.manifest?.roster===true;
+      token.editFile=direct==='edit';
       const rec={id:hubKey||'r'+Date.now().toString(36)+Math.floor(Math.random()*1e6).toString(36),...rsFileMeta(data,file),added:Date.now(),bytes:new Uint8Array(await file.arrayBuffer())};
       if(!current())return;
       if(hubKey)rec.hubParent=hubSource(rec);

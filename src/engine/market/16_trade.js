@@ -175,6 +175,10 @@ function tvalPre0(t,p,dir){ const c=teamCtx(t); const ny=ctrlYears(p); let v=0; 
 function tvalPre(t,p,dir){ if(!_rosM||!_rosM.get('tvOK')||t.id===G.user)return tvalPre0(t,p,dir); let W=_rosM.get('tvp'); if(!W){ W=new WeakMap(); _rosM.set('tvp',W); } let M=W.get(t); if(!M){ M=new Map(); W.set(t,M); } const k=p.id+':'+dir; let r=M.get(k); if(r===undefined){ r=tvalPre0(t,p,dir); M.set(k,r); } return r; }
 function tval0(t,p,dir){ if(!p)return 0; const P=tvalPre(t,p,dir), c=P.c, sd=P.sd, dp=P.dp; let v=P.v;
   if(v>0)v*=roleFactor(t,p,dir);
+  if(v>0&&dir==='in'&&p.rsMlb!=null){
+    const risk=postTradeRisk(p);
+    if(risk)v*=risk===1?.94:p.svc>=6?.76:.87;
+  }
   if(v>0)v*=trProsMul(p,dp); /* 11-18 4차: 고잠재 유망주는 조금 더 비싸게(받을 때·지킬 때 모두) */
   const gt=gmTrait(t.id); if(v>0){ if(gt==='prospect'&&p.age<=24)v*=1.22; if(gt==='gambler'&&dir==='in'&&ovr(p)>=60)v*=1.15; if(gt==='data'){ const cd=condOf(p); v*=1-cd*.02; } }
   if(v>0)v*=planTradeMul(t,p,dir); /* 운영 전략(86_ai_plan): 유망주 수집 구단은 어린 선수를 높게·서른 가까운 주전을 낮게, 우승 도전은 반대 */
@@ -377,7 +381,7 @@ function aiCapMsg(t,c){ return `${tfull(t)} 단장: ${c.tight?'모기업이 지�
 /* 상대 단장이 얹어 달라고 부를 수 있는 우리 선수(역제안 공통, 커뮤니티 점검 11-17): proposeTrade가 막는 선수(소속·외국인·육성·부상·거부권·FA 잠금·입단 전)는 빼고,
    상대가 거의 값을 치지 않는 선수(TRADE_ADD_MIN 이하)도 뺀다. 예전에는 값 0짜리 선수를 얹으라고 해 따라 해도 한 번도 성사되지 않았다 */
 const TRADE_ADD_MIN=.5;
-function tradeAddable(tid,give,p){ return !!p&&!give.includes(p.id)&&tradeEligible(p,{tid:G.user,ntc:tid}); }
+function tradeAddable(tid,give,p){ return !!p&&postOpenToTrade(p)&&!give.includes(p.id)&&tradeEligible(p,{tid:G.user,ntc:tid}); }
 /* 상대가 낸 역제안을 그대로 수락하면 proposeTrade의 모든 검사(FA 잠금·소속·거부권·외국인·현금·지명권·간격·구단주·연봉 상한·로스터)를 통과하고 받아들여지는지 */
 function tradeCtrOk(tid,c){ const give=c.give||[], get=c.get||[], cash=Math.round(c.cash||0), pk=pkNorm(c.pk);
   if(!tradePreflight(tid,give,get,cash,pk,false,false,false).ok)return false; /* 역제안은 그대로 받으면 성사돼야 하므로 거부권 선수는 동의가 이미 있어야 한다 */
