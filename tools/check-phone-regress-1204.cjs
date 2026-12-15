@@ -63,7 +63,11 @@ const SETUP={
     if(row[i].dd&&touch){
      // Touch devices hide the arrow. Check the actual member buttons.
      const child='nav.sec-row2>button[data-a="secgo"]',items=await labels(child);
-     if(items.length<2)bad(tag+' '+k+' no second row for '+row[i].t);
+     // The small layout has no player promotion page. The income
+     // folder links directly to sponsorship, its only destination.
+     if(k==='go:club:fin'&&row[i].t==='수입원'){
+      if(items.length||!await page.evaluate(()=>UI.tab==='club'&&curSub('club')==='spon'))bad(tag+' income folder did not open sponsorship');
+     }else if(items.length<2)bad(tag+' '+k+' no second row for '+row[i].t);
      for(const it of items){
       const current=await labels(child),j=current.findIndex(x=>x.v===it.v);
       if(j<0){bad(tag+' '+k+' missing member '+it.t+' of '+row[i].t);continue;}
