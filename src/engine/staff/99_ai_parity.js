@@ -20,10 +20,44 @@ const medCost=m=>PREV[m.prev].c+HOSP[m.hosp].c;
 
 /* --- 부상 방지·병원: 계획이 바라는 수준을, 남는 돈의 일부(계획의 스태프 몫) 안에서 고른다. 빚이 있으면 기본도 끊는다 --- */
 const AI_MED_WANT={win:[[3,'a'],[3,'b'],[2,'b'],[2,'c'],[1,'c']],star:[[2,'b'],[2,'c'],[1,'c']],next:[[2,'b'],[2,'c'],[1,'c']],build:[[2,'c'],[1,'c']],tight:[]};
+// A cluster of recent injuries warrants prevention. A long queue of
+// current patients instead makes a hospital and rehab rooms valuable.
+// Count the club's own diagnoses and current patients, never hidden risk.
+function aiCareNeed(t){
+  if(!t||!aiRecruitOn(t.id)||t.id===G.user&&!G.unemp)return null;
+  let patients=0,remaining=0,cases=0,days=0;
+  for(const p of ownedOf(t.id)){
+    if(p.prospect)continue;
+    if(p.injOut>=14){ patients++; remaining+=p.injOut; }
+    for(const h of p.injHist||[]){
+      if(h.t!==t.id||!(h.d>G.day-120&&h.d<=G.day&&h.days>0))continue;
+      cases++; days+=Math.min(60,h.days);
+    }
+  }
+  const rehab=patients>=2||remaining>=60||cases>=3&&days>=120;
+  const weight=cases>=6&&days>=60;
+  return rehab||weight?{rehab,weight}:null;
+}
+// Existing daily payroll and settlement charge the full published rates.
+// Midseason reviews can only improve care. Reconsider costs in winter.
+function aiCareReview(t,base){
+  const cur=medOf(t.id), need=aiCareNeed(t);
+  let m=base||cur;
+  if(need&&planOf(t)!=='tight'){
+    const liquid=spendable(t.id)-stadXpHold(t.id)-aiDevEscort(t.id)-(t.indie?2000:1000);
+    const extra=Math.min(1100,opsFunds(t.id),liquid*.25);
+    const cap=Math.min(medCost(MED0),medCost(m))+extra;
+    if(need.rehab&&m.hosp==='none'&&PREV[m.prev].c+HOSP.c.c<=cap)m={...m,hosp:'c'};
+    if(need.weight&&m.prev<2&&PREV[2].c+HOSP[m.hosp].c<=cap)m={...m,prev:2};
+  }
+  if(cur.hosp!==m.hosp&&aiRecruitOn(t.id)&&(t.id!==G.user||G.unemp))hospitalRehab(t.id,m.hosp,cur.hosp);
+  if(cur.prev!==m.prev||cur.hosp!==m.hosp)medSetT(t.id,m);
+  return m;
+}
 function aiMedPlan(t,ex,W){ const pl=planOf(t)||'next', cash=t.cash||0; let m={prev:1,hosp:'none'};
   if(cash<0||(pl==='tight'&&cash<1000))m={prev:0,hosp:'none'};
   else if(pl!=='tight'&&ex>0){ const room=Math.min(3200,ex*Math.max(.15,((W&&W.st)||0)*.6)), base=medCost(MED0); const hit=(AI_MED_WANT[pl]||[]).find(([p,h])=>PREV[p].c+HOSP[h].c-base<=room); if(hit)m={prev:hit[0],hosp:hit[1]}; }
-  const cur=medOf(t.id); if(cur.prev!==m.prev||cur.hosp!==m.hosp)medSetT(t.id,m); return m; }
+  return aiCareReview(t,m); }
 
 /* --- 응원단·서포터즈(가벼운 판): 계획의 팬 몫 안에서. 우리가 운영하던 구단은 남긴 운영 그대로(fanAway) --- */
 function aiFanPlan(t,left,W,pay){ if(G.fanYrT&&G.fanYrT[t.id])return 0; const F=t.fanOps=t.fanOps||{cheer:0}; const bud=Math.max(0,left*((W&&W.fan)||0)); let lv=0;

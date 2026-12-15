@@ -38,7 +38,13 @@ function aiDevFacility(t){ if(WORLD_BUILD||!t||t.id===ME())return null; return w
 function aiDevFacility0(t){ const D=aiDevPlan(t),P=aiDevPolicy(t),S=facSt(t.id); if(!D||!S||D.actions.filter(a=>a.k==='facility').length>=2)return null;
   const room=aiDevRoom(t)-aiDevProgramReserve(t); if(room<500)return null;
   const keys=P.build?['fut','dorm','indoor','lab']:P.wl?['rehab','weight','lab','indoor','dorm']:P.pl==='win'?['lab','indoor','dorm','fut']:['dorm','lab','fut','indoor']; /* owner 11-26: title-window clubs build what helps the 1st team this season (recovery, conditioning, lab) */
-  const choices=keys.filter(k=>!facCanStart(t.id,k)).map((k,i)=>{const lv=S.it[k]||0,c=FACI[k].c[lv+1],up=FACI[k].up[lv+1]-FACI[k].up[lv];return {k,lv,c,up,v:(4-Math.min(lv,3))*(P.build&&['fut','dorm'].includes(k)?1.8:P.wl&&['rehab','weight'].includes(k)?1.5:1)+(keys.length-i)*.1};}).filter(x=>x.c+x.up*2<=room).sort((a,b)=>b.v-a.v||a.c-b.c);
+  const care=aiCareFacilities(t,S);
+  for(const k of ['rehab','weight'])if(care?.[k]&&!keys.includes(k))keys.push(k);
+  const choices=keys.filter(k=>!facCanStart(t.id,k)).map((k,i)=>{
+    const lv=S.it[k]||0,c=FACI[k].c[lv+1],up=FACI[k].up[lv+1]-FACI[k].up[lv];
+    const focus=P.build&&['fut','dorm'].includes(k)?1.8:P.wl&&['rehab','weight'].includes(k)?1.5:1;
+    return {k,lv,c,up,v:(4-Math.min(lv,3))*focus*(care?.[k]||1)+(keys.length-i)*.1};
+  }).filter(x=>x.c+x.up*2<=room).sort((a,b)=>b.v-a.v||a.c-b.c);
   const x=choices[0]; if(!x)return null; const c0=t.cash;
   const k=aiFacPlan(t,S,false,{force:true,budget:x.c,reserve:aiDevReserve(t)+x.up*2+aiDevProgramReserve(t),keys:[x.k],cashOnly:true,strict:true,development:true});
   if(k)aiDevRecord(t,'facility',c0-t.cash,{item:k,lv:x.lv+1,annual:x.up}); return k; }
@@ -89,6 +95,7 @@ function aiWinCoach0(t){ const D=aiDevPlan(t),lv=aiWinLv(t),C=G.coach?.[t.id],m=
     try{ wire('코치',was?`${tshort(t.id)}, 우승 도전 위해 ${CROLE[x.c.role].l} 교체 · ${was.name} → ${x.c.name}`:txt,{tid:t.id}); }catch(e){} return x.c.id; }
   return null; }
 function aiDevReview(t){ if(WORLD_BUILD||!t||t.id===ME())return null; const D=aiDevPlan(t),m=dobj(G.day).m,key=(G.year*100+m)+(m===11&&dobj(G.day).d===20?':settled':''); if(D.reviews[key])return D; D.reviews[key]=G.day;
+  if(m>=4&&m<=10&&aiRecruitOn(t.id))aiCareReview(t);
   if(aiDevRoom(t)<=0){
     if(m>=9&&aiRecruitOn(t.id))aiDevPrograms(t);
     return D;

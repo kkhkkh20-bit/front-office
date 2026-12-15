@@ -29403,6 +29403,72 @@ T('[구단 운영 12-15 연수] 9월에도 운영비와 미납 동행비를 확�
   tabDaily(G.day);
   ok(!A.kac[tid].length&&t.cash===cash&&b3Of(tid)?.uO===o,'옛 회계연도 비용의 중복 환급');
 });
+function clubCare1215(n=3,days=50){
+  const x=clubWinter1215(9),{t,tid,players}=x;
+  t.plan.k='build'; t.cash=19500;
+  const F=facSt(tid); F.it=Object.fromEntries(FACKA.map(k=>[k,0]));F.bld={};F.up0=0;
+  medSetT(tid,{prev:1,hosp:'none'});
+  for(const p of ownedOf(tid)){p.injOut=0;p.injHist=[];delete p.injB;}
+  for(const p of players.slice(0,n))injStart(p,{k:'wrist',days});
+  return x;
+}
+// Old → new: a short cluster affects treatment, not the capital plan.
+T('[구단 운영 12-15 의료] 한꺼번에 다치면 병원과 예방은 바꾸되 육성 구단의 2군 시설 계획은 유지한다',()=>{
+  for(const [n,days,key,prev,hosp] of [[0,0,'fut',1,'none'],[3,50,'fut',1,'c'],[7,10,'fut',2,'none']]){
+    const {t,tid,players}=clubCare1215(n,days), before=__rngCalls(),cash=t.cash;
+    aiMedPlan(t,1700,AI_SPEND.build);
+    ok(medOf(tid).prev===prev&&medOf(tid).hosp===hosp,'부상에 맞는 예방·재활 결정 누락');
+    const k=aiDevFacility(t);
+    ok(k===key&&facSt(tid).bld[key]&&cash-t.cash===FACI[key].c[1],'우선 공사 또는 청구 오류 '+k);
+    ok(aiOpsCost(t).find(x=>x[0]==='병원 제휴')[1]===HOSP[hosp].c&&aiOpsCost(t).find(x=>x[0]==='부상 방지 프로그램')[1]===PREV[prev].c,'연간 비용 누락');
+    if(n)ok(players[0].injOut===(days===50?46:10),'잔여 재활 일수');
+    ok(before===__rngCalls(),'의료·시설 결정에 주 난수 사용');
+  }
+});
+T('[구단 운영 12-15 의료] 시즌 중 병원 변경은 같은 진단에서 다시 계산하고 중복 할인·단기·군복무 적용이 없다',()=>{
+  const {t,tid,players:[p,q,r]}=clubCare1215(4);
+  q.injOut=10;r.mil={from:G.day-3,until:G.day+100};apDirty();
+  const before=__rngCalls(),user=JSON.stringify(G.med);
+  aiDevReview(t);
+  ok(medOf(tid).hosp==='c'&&p.injOut===46&&p.injB.c===tid&&p.injHist[0].ret===G.day+46,'월간 검토에서 장기 재활 미적용');
+  aiDevReview(t);
+  ok(p.injOut===46,'중복 반영');
+  t.plan.k='win';aiMedPlan(t,25000,AI_SPEND.win);
+  ok(medOf(tid).hosp==='a'&&p.injOut===38,'병원 변경 시 기준 일수 해제 누락');
+  t.plan.k='tight';aiMedPlan(t,0,AI_SPEND.tight);
+  ok(p.injOut===50&&q.injOut===10&&r.injOut===50,'기준일 복구·단기·복무 판정 오류');
+  ok(JSON.stringify(G.med)===user&&before===__rngCalls(),'유저 병원 또는 주 난수 변경');
+});
+T('[구단 운영 12-15 의료] 전 구단 진단·오래된 기록과 자금 부족·쉬움·세계 생성·유저는 추가 투자를 일으키지 않는다',()=>{
+  const {t,tid,players,r}=clubCare1215(7,10);
+  for(const p of players.slice(0,4))p.injHist[0].t=G.user;
+  for(const p of players.slice(4,7))p.injHist[0].d=G.day-121;
+  ok(!aiCareNeed(t),'이적 전 또는 오래된 진단 포함');
+  players[0].injOut=70;ok(aiCareNeed(t)?.rehab,'현재 장기 환자 누락');
+  r.D=0;aiCareReview(t);ok(medOf(tid).hosp==='none','운영비 부족');
+  r.D=1000;t.cash=0;aiCareReview(t);ok(medOf(tid).hosp==='none','사용 가능 현금 부족');
+  t.cash=8000; G.cfg.soft=true;ok(!aiCareNeed(t),'쉬움');G.cfg.soft=false;
+  WORLD_BUILD++;try{ok(!aiCareNeed(t),'세계 생성');}finally{WORLD_BUILD--;}
+  ok(!aiCareNeed(team(G.user))&&!withDelegateAiOffice(()=>aiCareNeed(team(G.user))),'유저 위임 범위 벗어남');
+});
+T('[구단 운영 12-15 의료] 여러 달 누적된 문제와 뒤처진 시설이 겹쳐야 가중하고 자금 부족·긴축에서는 추가 착공하지 않는다',()=>{
+  for(const [key,n,days] of [['rehab',4,35],['weight',8,10]]){
+    const {t,tid,players}=clubCare1215(0), F=facSt(tid);
+    for(const k of FACK)F.it[k]=2;
+    F.it[key]=0;F.up0=facUpOf(F.it);
+    const cash=t.cash, rng=__rngCalls();
+    for(const p of players.slice(0,n))p.injHist=[{t:tid,d:G.day-45,days}];
+    ok(!aiCareFacilities(t,F),'한 달의 부상에 공사 유도');
+    players.slice(0,n).forEach((p,i)=>p.injHist[0].d-=i*32);
+    F.it[key]=2;ok(!aiCareFacilities(t,F),'이미 갖춘 시설 편중');
+    F.it[key]=0;t.plan.k='tight';ok(!aiCareFacilities(t,F),'긴축 시 가중');
+    t.plan.k='build';ok(aiCareFacilities(t,F)?.[key]===1.2,'장기 누적과 시설 격차 외면');
+    t.cash=200;ok(!aiDevFacility(t)&&!Object.keys(F.bld).length,'유동성 무시');
+    t.cash=cash;
+    ok(aiDevFacility(t)===key&&F.bld[key]&&cash-t.cash===FACI[key].c[1],'낙후 시설 보완 누락');
+    ok(__rngCalls()===rng,'시설 평가로 난수 소비');
+  }
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;

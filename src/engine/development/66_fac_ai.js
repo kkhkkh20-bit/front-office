@@ -61,6 +61,30 @@ function aiFacDaily(){ if(!G||!G.teams)return; const o=dobj(G.day); const plan=(
   try{ clubEconDaily(); }catch(e){} }
 /* AI 시설 투자 결정. o={force,budget,reserve}: 지출 정책(57_club_econ)이 남는 돈을 쓸 때는 굴림 없이 정하고, 예산 안에서 고른다.
    우리 구단과 같은 규칙: 선행 조건·큰 공사 한 곳·인허가(facCanStart·facStartBuild), 모기업 투자는 같은 승인 식과 120일 간격(capexOddsT), 명명권·지자체 보조도 같은 조건 */
+// Construction decisions stay on the normal calendar. A one-off injury
+// cluster can change treatment immediately, but adds no construction bias.
+// Only a lagging facility and recurring problems at this club over several
+// months justify a small preference within the approved development budget.
+function aiCareFacilities(t,S){
+  if(!aiRecruitOn(t.id)||t.id===G.user&&!G.unemp||planOf(t)==='tight')return null;
+  const avgLv=sum(FACK.map(k=>facImpact(S.it[k]||0)))/FACK.length;
+  const behind=k=>(S.it[k]||0)<3&&(S.it[k]||0)+.5<=avgLv;
+  if(!behind('rehab')&&!behind('weight'))return null;
+  const cases=[];
+  for(const p of ownedOf(t.id)){
+    if(p.prospect)continue;
+    for(const h of p.injHist||[]){
+      if(h.t===t.id&&h.days>0&&h.d>G.day-365&&h.d<=G.day)cases.push({pid:p.id,day:h.d,days:h.days});
+    }
+  }
+  const recurring=(L,n)=>L.length>=n&&new Set(L.map(x=>x.pid)).size>=3&&
+    new Set(L.map(x=>Math.floor((G.day-x.day)/30))).size>=3&&
+    Math.max(...L.map(x=>x.day))-Math.min(...L.map(x=>x.day))>=90;
+  const weights={};
+  if(behind('rehab')&&recurring(cases.filter(x=>x.days>=21),4))weights.rehab=1.2;
+  if(behind('weight')&&recurring(cases,8))weights.weight=1.2;
+  return weights.rehab||weights.weight?weights:null;
+}
 function aiFacPlan(t,S,summer,o){ o=o||{}; const nb=Object.keys(S.bld).length; if(nb>=2)return null;
   const key='fai'+facWK()+':'+t.id+':'+G.year+(summer?'s':'w')+(o.force?'f'+nb:'')+(o.tag||''); const tr=gmTrait(t.id);
   const cash=spendable(t.id); /* 독립구단은 결산 때 낼 신구장 분담금을 남긴다(검수 11-09zza) */ const tight=cash<1500||(t.indie&&cash<3000), rich=!tight&&(cash>=6000||(t.market>=1.1&&cash>=4500));
@@ -69,6 +93,8 @@ function aiFacPlan(t,S,summer,o){ o=o||{}; const nb=Object.keys(S.bld).length; i
     if(facU(key,'go')>=p){ if(t.indie||capexWait(t.id))return null; o.capOnly=true; } } /* 직접 지을 생각이 없어도 모기업 투자 요청은 해 본다(사람 단장처럼, 같은 승인 식·120일 간격) */
   const maps=[]; if(rich)maps.push({lab:2.2,rehab:1.8,ana:1.6,locker:1.3}); if(tight)maps.push({weight:1.8,rehab:1.3,ana:.5,locker:.6});
   maps.push(pl==='build'?{fut:2.6,dorm:2.4,indoor:1.6}:pl==='tight'?{weight:1.3}:pl==='win'?{rehab:2,weight:1.8,lab:1.6,pen:1.5,locker:1.2}:pl==='star'?{indoor:1.4,rehab:1.3,locker:1.5}:t.mode==='rebuild'?{fut:2.2,dorm:2.2}:{rehab:1.8,weight:1.8});
+  const care=!o.development&&aiCareFacilities(t,S);
+  if(care)maps.push(care);
   if(wl)maps.push({rehab:1.6,weight:1.6,lab:1.3,pen:1.3}); /* what helps the 1st team now */
   if(tr==='data')maps.push({lab:1.6,ana:2,hq:2}); else if(tr==='prospect')maps.push({fut:1.4,dorm:1.4}); else if(tr==='gambler')maps.push({rehab:1.3,weight:1.2});
   const base=o.reserve??(aiWB()?(pl==='build'?1500:rich?2000:2500):(pl==='build'?1000:rich?1500:2000)); /* owner 11-24: parent-company backing (aiOwnerBail) lets AI keep a smaller reserve */
