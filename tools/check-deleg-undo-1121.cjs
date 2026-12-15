@@ -33,11 +33,15 @@ const OUT=process.env.DU_OUT||'';
     assert.match(toast,/설정 › 업무 권한 또는 스태프 화면에서 되돌릴 수 있습니다/,`${w}: 위임 알림에 되돌릴 곳 안내 없음: ${toast.slice(0,120)}`);
     assert.ok(await page.evaluate(()=>autoOn('mgr')),`${w}: 위임이 켜지지 않음`);
     /* 2) 소식함 되돌리기 */
-    // The original decision is now a row of the daily delegation summary.
+    // Old → new: the individual message now appears inside the daily
+    // summary. Match the original row after the UI resolves Korean particles.
     const row=await page.evaluate(m=>{
       A.mailJump(m);
       const summary=ibEntry(m);
-      return {id:summary.id,index:summary.items?.findIndex(x=>x.id===m)??-1,subject:mailById(m).subj};
+      const title=document.createElement('b');
+      title.textContent=mailById(m).subj;
+      josaFix(title);
+      return {id:summary.id,index:summary.items?.findIndex(x=>x.id===m)??-1,subject:title.textContent};
     },mid);
     assert.ok(row.index>=0,`${w}: 위임 처리 묶음에 원래 감독 요청이 없음`);
     const item=page.locator(`#m-${row.id} .ibx-summary-items>li`).nth(row.index);
