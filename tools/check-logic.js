@@ -2253,17 +2253,27 @@ T('[검수 #980 정상경기RNG] 공통편성추출뒤 건강한정상덱 실제
     ok(FrontOfficeCore.cupHashStr(JSON.stringify(res))===full,'GOLDEN980 complete series including holds');
     ok(__rngState()===rng&&__rngCalls()===0&&JSON.stringify(G)===raw,'정상실경기가커리어/주난수변경');
   };
-  const off=RT2_OFF, resolve=bpResolveBall, delay=fdThrowDelay;
+  const off=RT2_OFF, resolve=bpResolveBall, delay=fdThrowDelay, pe=PITCH_ENGINE;
+  function series(current,prior,live){
+    try{
+      RT2_OFF=off+1;
+      // df40c62ad: a69f4c52 → bcf58faf with detailed ratings off and the selective pitch path.
+      // Compare both fielding clocks with the exact same two decks and seeds.
+      check(...current);
+      bpResolveBall=(B,t,b,fs,D,fd,side,u,n,cq)=>resolve(B,t,b,fs,D,fd,side,u,n,cq,true);
+      fdThrowDelay=(k,to,d)=>delay(k,to,d,null);
+      check(...prior);
+    }finally{ bpResolveBall=resolve; fdThrowDelay=delay; RT2_OFF=off; }
+    ok(RT2_ON(),'세부 능력 기본 모드'); check(...live);
+  }
+  // 72b605d00 and the fielding updates enabled full pitch simulation. Only changing
+  // PITCH_ENGINE to 0 reproduces all three c2fa5fa42 series byte for byte.
+  ok(pe===1,'공별 시뮬레이션 기본 모드');
   try{
-    RT2_OFF=off+1;
-    // df40c62ad: a69f4c52 → bcf58faf only with ratings off. Game 1 changes at the first-base race,
-    // game 3 at the throw from right. Replay both prior clocks as a control, using the original seeds.
-    check('bcf58faf','b47e62fc');
-    bpResolveBall=(B,t,b,fs,D,fd,side,u,n,cq)=>resolve(B,t,b,fs,D,fd,side,u,n,cq,true);
-    fdThrowDelay=(k,to,d)=>delay(k,to,d,null);
-    check('a69f4c52','015bcfd4');
-  }finally{ bpResolveBall=resolve; fdThrowDelay=delay; RT2_OFF=off; }
-  ok(RT2_ON(),'세부 능력 기본 모드'); check('f4eacf56','70a12e73');
+    PITCH_ENGINE=0;
+    series(['bcf58faf','b47e62fc'],['a69f4c52','015bcfd4'],['f4eacf56','70a12e73']);
+  }finally{ PITCH_ENGINE=pe; }
+  series(['fa8eb4af','d73d511f'],['1fd2d96c','0f9e6f77'],['a5908d15','2126ad89']);
 });
 function ld985Legacy(){const e=ld980Fresh();for(const p of e.P){delete p.pexp;delete p.vers;delete p.dsb;}const q=e.P.find(p=>p.id===e.ln.find(x=>x[1]==='SS')[0]);q.injOut=3;for(const p of e.P.filter(p=>!p.isP&&e.bn.includes(p.id))){p.pos='RF';p.r={con:50,pow:50,eye:50,spd:50,def:50,vit:50};}e.h=FrontOfficeCore.cupEntryHash(e);return e;}
 function ld985Installed(a,b){return withRng(985101,()=>ladderSwap(JSON.parse(ladderWorldJson({season:'cup'})),()=>{const kA=cupIdBase(a),CA=cupInstall(0,a,kA),CB=cupInstall(1,b,cupIdBase(b,kA)),D=FrontOfficeCore.dv;return [CA,CB].map(C=>{const s=ladderSide(C,G.day),rot=C.rot.filter(p=>!(p.injOut>0)),pen=C.pen.filter(p=>!(p.injOut>0)).map(penV).sort((a,b)=>b-a).slice(0,5);return{ids:s.order.map(p=>p.id),p:{off:D(avg(s.order.map(offV))),pow:D(avg(s.order.map(p=>p.r.pow))),con:D(avg(s.order.map(p=>p.r.con))),def:D(avg(s.order.filter(p=>s.posOf[p.id]!=='DH').map(p=>defAt(p,s.posOf[p.id])))),sp:D(avg(rot.map(spV))),pen:D(pen.length?avg(pen):0)}};});}));}
@@ -28545,8 +28555,8 @@ T('[빠른 진행 12-14] Slices preserve scores, stops, full state, weekly marke
   G.fOkY=G.entryY=G.year;
   for(const t of G.teams)setEntry(t.id);
   const j=JSON.stringify(G), start=G.day;
-  function run(sliced){
-    G=JSON.parse(j); worldReset(); _achMem=achMetaFix(null); _achChamp0={}; __seed(521214);
+  function run(sliced,seed){
+    G=JSON.parse(j); worldReset(); _achMem=achMetaFix(null); _achChamp0={}; __seed(seed);
     const it=advanceSteps('date',{target:start+7,essential:true,sliced});
     const complete=[];
     let n=0,r;
@@ -28559,10 +28569,21 @@ T('[빠른 진행 12-14] Slices preserve scores, stops, full state, weekly marke
     }while(!r.done);
     return {end:G.day,j:JSON.stringify(G),n,complete:complete.join(','),calls:__rngCalls(),next:R()};
   }
-  const a=run(false), b=run(true);
-  ok(a.n===0&&b.n>20&&a.end-start===7,'seven complete days required '+(a.end-start)+' / '+b.n);
-  ok(a.complete===b.complete&&a.calls===b.calls&&a.next===b.next,'yielded dates or random stream changed');
-  ok(a.j===b.j,'different state after sliced week');
+  function compare(seed,days){
+    const a=run(false,seed), b=run(true,seed);
+    const dates=Array.from({length:days},(_,i)=>start+i+1).join(',');
+    ok(a.n===0&&b.n>20&&a.end-start===days&&a.complete===dates,'unexpected dates or slices '+seed+' '+a.complete+' / '+b.n);
+    ok(a.complete===b.complete&&a.calls===b.calls&&a.next===b.next,'yielded dates or random stream changed '+seed);
+    ok(a.j===b.j,'different state after sliced run '+seed);
+  }
+  // After the pitch engine switch, 521214 reaches a real contract decision on day two.
+  // Keep the original full week, the new decision stop and a full week in the live mode.
+  const pe=PITCH_ENGINE;
+  ok(pe===1,'full pitch mode expected');
+  try{ PITCH_ENGINE=0; compare(521214,7); }finally{ PITCH_ENGINE=pe; }
+  compare(521214,2);
+  ok(G.stops.some(x=>x.kind==='결정'&&x.from==='에이전트'&&/다년계약/.test(x.subj)),'expected the multiyear offer stop');
+  compare(521216,7);
 });
 T('[빠른 진행 12-14] A scheduled postseason broadcast stops even with no document',()=>{
   const f=PA949();
