@@ -31,7 +31,7 @@ function cRolePref(c,r){ const v=cRolePrefV(c,r); return v>=-3?'like':v>=-9?'ok'
 /* ===== Price of a role he does not prefer (owner 12-15) =====
  One rule for every offer of role r to coach c, every club: market hire (hireCoach, cmAiMonthly0, cmContest), promotion (promoteTerms,
  89c vacancy promotion), role move (coachMoveTerms), poaching (poachTerms, AI poach in cmAiMonthly0) and AI offers to our coaches (cmRaid).
-  his role / 희망 보직 / 좋아함: no premium, always accepts.
+  his role / 희망 보직: no premium, always accepts. 좋아함: no premium, accepts .75 (+.15 per 10% added, max .95).
   괜찮음: asks +20% (CRP_MKT_OK_PREM) over his asking salary; accepts .60 at that premium, +.15 per extra 10% (max .95).
   싫어함: most refuse whatever the money; a hashed minority (about 30% of coaches, CRP_DIS_Z, hn per coach, no RNG) takes it only for +30%
           (CRP_DIS_PREM, the top market premium), accepting .50 at that premium.
@@ -41,7 +41,7 @@ const CRP_MKT_OK_PREM=.2, CRP_DIS_PREM=.3, CRP_DIS_Z=-.52;
 const cRoleDisWill=c=>!!c&&hn('crpDisW',String(c.id))<CRP_DIS_Z; /* hn is N(0,1): z<-0.52 is about 30% of coaches */
 function cRoleTerms(c,r){ if(!c||!r||r===c.role)return {p:'own',mp:0,acc:1,no:false}; if(!CROLE[r])return {p:'dislike',mp:0,acc:0,no:true};
   if(cRolePrefV(c,r)>=8)return {p:'wish',mp:0,acc:1,no:false}; const p=cRolePref(c,r);
-  if(p==='like')return {p,mp:0,acc:1,no:false}; if(p==='ok')return {p,mp:CRP_MKT_OK_PREM,acc:.6,no:false};
+  if(p==='like')return {p,mp:0,acc:.75,no:false}; /* tune 12-15: liked roles accept .75 (no premium); 희망 stays 1 */ if(p==='ok')return {p,mp:CRP_MKT_OK_PREM,acc:.6,no:false};
   return cRoleDisWill(c)?{p,mp:CRP_DIS_PREM,acc:.5,no:false}:{p,mp:0,acc:0,no:true}; }
 const cRolePrefAdj=(c,r)=>{ const T=cRoleTerms(c,r); return T.no?-99:({ok:-8,dislike:-14})[T.p]||0; };
 const cRoleMinPrem=(c,r)=>cRoleTerms(c,r).mp;
