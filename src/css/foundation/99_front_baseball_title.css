@@ -161,6 +161,15 @@
   .fb-park .primary span{font-size:13px;margin-top:1px}
   .fb-park .fb-bottom{margin-top:6px;padding-top:2px}
 }
+/* Frame the mark in the sky above the scoreboard. The menu stays bottom-aligned. */
+@media(max-width:700px) and (orientation:portrait),(min-height:740px) and (orientation:portrait){
+  .fb-park{
+    /* The top quarter of the mark is transparent. Scale the sky with the cutout. */
+    --fb-scene:max(284px,calc(8 * env(safe-area-inset-top)),56.3vw,calc(100svh - 332px));
+    padding-top:calc(var(--fb-scene) * .13 - 12px)
+  }
+  .fb-park .fb-brand{width:min(88%,calc(var(--fb-scene) * .69));filter:drop-shadow(0 2px 9px #06132161)}
+}
 @media(max-height:540px) and (min-width:520px) and (orientation:landscape),
        (min-width:520px) and (max-width:700px) and (orientation:landscape){
   .fb-park{padding:max(6px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left))}
@@ -179,73 +188,108 @@
   .fb-park .fb-legal{grid-area:2/1;text-align:left;font-size:12px;line-height:1.35;margin:0}
 }
 
-/* The native progress element is authoritative. Only the single-file build has no
-   file counter. Its ball goes back and forth without claiming a percentage. */
+/* The package reports completed files. Move the rail and the ball together,
+   including when several file completions arrive during the same roll. */
 .fb-track{position:relative}
 .fb-diamond,.fb-flight{display:none}
 .fb-loading{
-  background-image:radial-gradient(ellipse at 50% 46%,#070f1cde,#040b1696 64%,#050b17ed),var(--fb-stadium);
+  --roll-duration:.46s;
+  --roll-ease:cubic-bezier(.22,.58,.26,1);
+  background-image:linear-gradient(180deg,#060c188a,#040b17c9 56%,#040811e0),var(--fb-stadium);
   font-family:system-ui,"Apple SD Gothic Neo","Malgun Gothic",sans-serif
 }
-.fb-loading .fb-loading-row{margin-bottom:8px}
-.fb-loading .fb-loading-row span{color:#ffdb9c;font-size:16px}
+.fb-loading .fb-loading-row{margin-bottom:4px}
+.fb-loading .fb-loading-row span{color:#f4f7fd;font-size:16px}
 .fb-loading .fb-track{
-  width:min(100%,312px);display:flex;align-items:center;height:28px;margin:auto;isolation:isolate
+  container-type:inline-size;isolation:isolate;
+  width:min(100%,312px);height:44px;margin:auto
 }
-.fb-loading progress{height:4px;background:#e8edf74a}
+.fb-loading progress,.fb-loading .fb-track::before{
+  position:absolute;left:0;bottom:8px;width:100%;height:3px;margin:0;border-radius:2px
+}
+.fb-loading progress{background:#e0e9fa45}
 .fb-loading progress::-webkit-progress-value{background:transparent}
 .fb-loading progress::-moz-progress-bar{background:transparent}
 .fb-loading .fb-track::before{
-  content:"";position:absolute;left:0;width:100%;height:4px;border-radius:2px;
-  background:#ffd08b;box-shadow:0 1px 12px #ffb25661;transform-origin:left;
-  transform:scaleX(var(--fb-progress,0));transition:transform .36s cubic-bezier(.24,.65,.27,1)
+  content:"";z-index:1;transform-origin:left;transform:scaleX(var(--fb-progress,0));
+  background:linear-gradient(90deg,#b4c2d6,#f6faff 87%,#ff5947 99%);
+  box-shadow:0 0 10px #c7e2ff42
 }
 .fb-loading[role="status"] .fb-track{margin-top:8px}
-.fb-loading[role="status"] .fb-track::before{transform:none;background:#e8edf74a;box-shadow:none}
-.fb-loading .fb-diamond{display:block;position:absolute;inset-inline:25%;height:8px}
+.fb-loading[role="status"] .fb-track::before{transform:none;background:#e0e9fa45;box-shadow:none}
+.fb-loading .fb-diamond{display:block;position:absolute;bottom:5.5px;inset-inline:25%;height:8px}
 .fb-diamond::before,.fb-diamond::after,.fb-loading .fb-track::after{
-  content:"";position:absolute;left:50%;width:8px;height:8px;background:#fff4da;
-  border-radius:1px;box-shadow:0 0 0 2px #1a2331;transform:translateX(-50%) rotate(45deg);z-index:1
+  content:"";position:absolute;left:50%;width:8px;height:8px;border-radius:1px;
+  background:#253143;box-shadow:0 0 0 2px #0c1422,inset 0 0 0 1px #8e9db4;
+  transform:translateX(-50%) rotate(45deg);z-index:2
 }
 .fb-diamond::before{left:0}.fb-diamond::after{left:100%}
-#boot-status .fb-diamond::before,#boot-status .fb-diamond::after,#boot-status .fb-track::after{
-  background:#475264;box-shadow:0 0 0 2px #16202e,inset 0 0 0 1px #ced6e1
-}
+.fb-loading .fb-track::after{bottom:5.5px}
 #boot-status[data-bases]:not([data-bases="0"]) .fb-diamond::before,
 #boot-status:is([data-bases="2"],[data-bases="3"]) .fb-track::after,
 #boot-status[data-bases="3"] .fb-diamond::after{
-  background:#ffe3ab;box-shadow:0 0 0 2px #16202e,0 0 10px #ffbc55b3
+  background:#fff;box-shadow:0 0 0 2px #1b2739,0 0 9px #d9edff75
 }
 .fb-loading .fb-flight{
-  display:block;position:absolute;width:0;z-index:2;pointer-events:none;
-  left:calc(var(--fb-progress,0) * 100%);transition:left .36s cubic-bezier(.24,.65,.27,1)
+  display:block;position:absolute;bottom:11px;width:0;z-index:3;pointer-events:none;
+  left:calc(var(--fb-progress,0) * 100%)
 }
+.fb-flight::after{
+  content:"";position:absolute;bottom:-2px;left:-13px;width:26px;height:6px;
+  background:radial-gradient(ellipse,#01050bb8,transparent 70%);z-index:-1
+}
+/* Four circumferences per rail. Only the leather and stitches rotate, keeping
+   the stadium light and contact shadow fixed over the whole journey. */
 .fb-ball{
-  position:relative;display:block;width:23px;height:23px;margin-left:-11.5px;overflow:hidden;border-radius:50%;
-  background:
-    center/cover no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='%23bb3029'%3E%3Cpath id='s' d='M3 3Q17 16 3 29M29 3Q15 16 29 29'/%3E%3Cuse href='%23s' stroke-width='4' stroke-dasharray='1.35 2.3'/%3E%3C/svg%3E"),
-    radial-gradient(circle at 33% 24%,#fff 7%,#fff9e9 49%,#e2dac9 74%,#a09c99);
-  box-shadow:0 2px 6px #0009,0 0 13px #f6b8626e;
-  transform:rotate(calc(18deg + var(--fb-progress,0) * 4turn));transition:transform .36s cubic-bezier(.24,.65,.27,1)
+  --ball-size:25px;
+  position:relative;display:block;left:0;width:var(--ball-size);height:var(--ball-size);
+  margin-left:calc(var(--ball-size) / -2);overflow:hidden;border-radius:50%;background:#f8f9fb;
+  box-shadow:0 3px 6px #0007,0 0 9px #e9f3ff2e
+}
+@supports(width:1cqw){
+  .fb-ball{--ball-size:7.958cqw}
+  .fb-loading .fb-flight{
+    --travel:100cqw;left:0;
+    transform:translateX(calc(var(--fb-progress,0) * var(--travel)))
+  }
+}
+.fb-ball::before,.fb-ball::after{
+  content:"";position:absolute;inset:0;border-radius:inherit
+}
+.fb-ball::before{
+  background:center/cover no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' fill='none'%3E%3Cpath id='s' d='M5 0Q38 32 5 64M59 0Q26 32 59 64'/%3E%3Cuse href='%23s' stroke='%23ca453b' stroke-width='1.65'/%3E%3Cuse href='%23s' stroke='%23ab2a27' stroke-width='7' stroke-dasharray='2.5 4'/%3E%3C/svg%3E");
+  transform:rotate(calc(-21deg + var(--fb-progress,0) * 4turn))
+}
+.fb-ball::after{
+  background:radial-gradient(circle at 33% 22%,#ffffffc2 1%,#ffffff11 34%,transparent 47%,#36496848 70%,#091933a6 91%);
+  box-shadow:inset .5px 1px 1px #fff9,inset -1px -1.5px 2px #1827443b
 }
 @media(prefers-reduced-motion:no-preference){
+  #boot-status:not([data-failed]) .fb-track::before,#boot-status:not([data-failed]) .fb-ball::before{
+    transition:transform var(--roll-duration) var(--roll-ease)
+  }
+  #boot-status:not([data-failed]) .fb-flight{transition:left var(--roll-duration) var(--roll-ease)}
+  @supports(width:1cqw){
+    #boot-status:not([data-failed]) .fb-flight{transition-property:transform}
+  }
   #boot-status .fb-diamond::before,#boot-status .fb-diamond::after,#boot-status .fb-track::after{
     transition:background-color .14s .12s,box-shadow .14s .12s
   }
-  .fb-loading .fb-loading-mark{animation:fb-settle .52s cubic-bezier(.22,.68,.25,1) both}
-  .fb-loading[data-finishing] .fb-loading-mark{animation:fb-catch .42s ease-out}
-  #boot-status:not([data-failed]) .fb-ball{animation:fb-hop 1.65s ease-in-out infinite}
-  .fb-loading[role="status"] .fb-flight{animation:fb-warmup 2.2s ease-in-out infinite alternate}
-  .fb-loading[role="status"] .fb-ball{animation:fb-warmup-spin 2.2s ease-in-out infinite alternate}
+  .fb-loading .fb-loading-mark{animation:fb-settle .4s ease-out both}
+  .fb-loading[data-finishing] .fb-loading-mark{animation:fb-catch .45s ease-out}
+  /* The single-file build has no byte counter. Mirror the return roll. */
+  .fb-loading[role="status"] .fb-flight{animation:fb-warmup 2.6s ease-in-out infinite alternate}
+  .fb-loading[role="status"] .fb-ball::before{animation:fb-warmup-spin 2.6s ease-in-out infinite alternate}
 }
-@keyframes fb-settle{0%{transform:translateY(6px) scale(.96)}66%{transform:translateY(-2px) scale(1.012)}100%{transform:none}}
-@keyframes fb-catch{0%,100%{transform:none}40%{transform:translateY(-3px) scale(1.026);filter:brightness(1.18)}}
-@keyframes fb-hop{0%,48%,74%,89%,100%{translate:0 0}61%{translate:0 -8px}81%{translate:0 -3px}}
+@keyframes fb-settle{from{transform:translateY(5px);opacity:.66}to{transform:none;opacity:1}}
+@keyframes fb-catch{0%,100%{filter:brightness(1)}42%{filter:brightness(1.13)}}
 @keyframes fb-warmup{from{left:0}to{left:100%}}
-@keyframes fb-warmup-spin{from{transform:rotate(18deg)}to{transform:rotate(1458deg)}}
+@supports(width:1cqw){
+  @keyframes fb-warmup{from{transform:translateX(0)}to{transform:translateX(var(--travel))}}
+}
+@keyframes fb-warmup-spin{from{transform:rotate(-21deg)}to{transform:rotate(1419deg)}}
 @media(prefers-reduced-motion:reduce){
-  .fb-loading .fb-track::before,.fb-loading .fb-flight,.fb-ball{transition:none}
-  .fb-loading[role="status"] .fb-flight{left:50%}
+  .fb-loading[role="status"] .fb-flight{left:50%;transform:none}
 }
 
 /* First-visit notes stay readable without covering the wordmark. The game uses

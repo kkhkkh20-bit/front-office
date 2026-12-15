@@ -8,6 +8,10 @@ const {startSiteServer} = require('./lib/site-server.cjs');
 async function checkLoading(page, state) {
   for (const [width,height] of [[1366,768],[390,844],[320,568],[568,320]]) {
     await page.setViewportSize({width,height});
+    await page.waitForFunction(() => {
+      const flight = document.querySelector('#boot-status .fb-flight');
+      return flight && getComputedStyle(flight).transform !== 'none' && !flight.getAnimations({subtree:true}).length;
+    });
     const m = await page.locator('#boot-status').evaluate(async el => {
       const mark = el.querySelector('.fb-loading-mark');
       const logo = n => getComputedStyle(n).backgroundImage;
@@ -18,7 +22,10 @@ async function checkLoading(page, state) {
       await img.decode();
       const box = n => n.getBoundingClientRect();
       const progress = el.querySelector('progress');
-      const ball = box(el.querySelector('.fb-ball'));
+      const leather = el.querySelector('.fb-ball');
+      const ball = box(leather);
+      const seams = new DOMMatrix(getComputedStyle(leather,'::before').transform);
+      const theta = Math.PI * (-21/180 + 8 * progress.value / progress.max);
       const track = box(el.querySelector('.fb-track'));
       const retry = el.querySelector('#boot-retry');
       const inner = box(el.firstElementChild);
@@ -30,7 +37,10 @@ async function checkLoading(page, state) {
         value: progress.value, max: progress.max,
         bases: Number(el.dataset.bases),
         distance: Math.abs((ball.left + ball.right) / 2 - track.left - track.width * progress.value / progress.max),
-        moving: getComputedStyle(el.querySelector('.fb-ball')).animationName !== 'none',
+        moving: getComputedStyle(leather).animationName !== 'none' || leather.getAnimations({subtree:true}).length > 0,
+        contact: Math.abs(ball.bottom-box(progress).top),
+        turns: track.width / (Math.PI*ball.width),
+        spin: Math.hypot(seams.a - Math.cos(theta), seams.b - Math.sin(theta)),
         fits: el.scrollWidth <= el.clientWidth + 1 && el.scrollHeight <= el.clientHeight + 1 &&
           inner.top >= 0 && inner.bottom <= innerHeight + 1 && Math.abs(center - innerWidth/2) <= 1,
         order: box(mark).bottom <= box(el.querySelector('p')).top &&
@@ -42,6 +52,9 @@ async function checkLoading(page, state) {
     assert.equal(m.percent, Math.floor(m.value * 100 / m.max) + '%');
     assert.equal(m.bases, [.25, .5, .75].filter(x => m.value / m.max >= x).length);
     assert.ok(m.distance <= 1, 'ball must stop at the real download fraction ' + JSON.stringify(m));
+    assert.ok(m.contact <= 2, 'ball should touch the track '+JSON.stringify(m));
+    assert.ok(Math.abs(m.turns-4)<.01, 'travel does not match rolling distance '+JSON.stringify(m));
+    assert.ok(m.spin<.002, 'stitch rotation does not match progress '+JSON.stringify(m));
     if (state === 'loading-retry') assert.equal(m.moving, false);
     assert.ok(m.value > 0 && m.value < m.max);
     if (process.env.SHOT_DIR) {
@@ -106,7 +119,7 @@ async function checkLoading(page, state) {
     for (const id of ['classic','stadium','ivory']) await checkLegacy(page,id,'tsGo');
     await closeNotice(page);
     assert.equal(await page.locator('#boot-status').isVisible(), false);
-    for (const [width, height] of [[1366,768], [1280,600], [768,1024], [568,320], [320,568], [390,844]]) {
+    for (const [width, height] of [[1366,768], [1280,600], [768,1024], [568,320], [320,568], [375,667], [390,844], [430,932]]) {
       await page.setViewportSize({width, height});
       const layout = await page.evaluate(async () => {
         const image = async (selector, pseudo) => {
@@ -118,7 +131,9 @@ async function checkLoading(page, state) {
           await img.decode();
           return img.naturalWidth;
         };
+        const mark = document.querySelector('.fb-wordmark').getBoundingClientRect();
         return {
+          markTop: mark.top, markBottom: mark.bottom, menuTop: document.querySelector('.fb-menu').getBoundingClientRect().top,
           background: await image('.fb-title', '::before'),
           logo: await image('.fb-wordmark'),
           width: document.documentElement.scrollWidth,
@@ -132,6 +147,10 @@ async function checkLoading(page, state) {
         };
       });
       assert.ok(layout.background > 100 && layout.logo > 100);
+      if (width < height) {
+        assert.ok(layout.markTop >= height * (height >= 800 ? .055 : .04), width + ' title headroom');
+        assert.ok(layout.markBottom < layout.menuTop && layout.markBottom < height * .24, width + ' portrait mark');
+      }
       assert.ok(layout.width <= width);
       assert.ok(layout.height <= height && layout.controlsFit, width + ' title layout ' + JSON.stringify(layout));
     }
@@ -232,6 +251,22 @@ async function checkLoading(page, state) {
     await touch.goto(server.url);
     await closeNotice(touch);
     for (const id of ['classic','stadium','ivory']) await checkLegacy(touch,id,'tsGo');
+    // A cutout and a visible browser toolbar leave less sky on a short phone.
+    const screen = await touch.context().newCDPSession(touch);
+    await touch.setViewportSize({width:390,height:695});
+    await screen.send('Emulation.setSafeAreaInsetsOverride',{insets:{top:47,bottom:34}});
+    const clear = await touch.evaluate(() => {
+      const mark = document.querySelector('#site-title .fb-wordmark').getBoundingClientRect();
+      const photo = getComputedStyle(document.querySelector('#site-title .fb-board'));
+      // Visible logo spans 25.6–85.5% of its WebP. The scoreboard starts at 33.4% of the image.
+      const sign = parseFloat(photo.backgroundSize.split(' ').at(-1)) * .334;
+      return mark.top + mark.height * .256 > 47 && mark.top + mark.height * .856 + 4 < sign &&
+        document.querySelector('#site-title .fb-legal').getBoundingClientRect().bottom <= innerHeight - 34;
+    });
+    assert.ok(clear, 'logo must clear the cutout and scoreboard, footer must clear the home indicator');
+    await screen.send('Emulation.setSafeAreaInsetsOverride',{insets:{top:0,bottom:0}});
+    await screen.detach();
+    await touch.setViewportSize({width:390,height:844});
     await touch.locator('#site-title [data-v="settings"]').tap();
     await touch.locator('#app .tsback[data-v="main"]').tap();
     await touch.locator('#app .fb-park [data-v="mode"]').waitFor();
