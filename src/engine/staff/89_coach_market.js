@@ -17,9 +17,17 @@ function cmMarketCanHire(tid,c,cur,off){ if(!c||(typeof schMarketWhy==='function
 /* cmMarketCanHire for another role k (89e): value as role k, the same thresholds, and the seat rules of role k */
 function cmMarketCanHireAs(tid,c,k,cur,off,sal){ if(!c||(typeof schMarketWhy==='function'&&schMarketWhy(c))||c.age>=66||(c.from===tid&&c.fromY===G.year)||(c.bid&&c.bid.exp>=G.day))return false;
   const gain=cmValAs(c,k)-cmValAs(cur,k); return gain>=8&&(!cur||(off?(cur.yrs||0)<=0||gain>=14:gain>=16))&&coachCanHire(tid,c,{auto:true,cur,to:k,sal})&&cmBidFunds(tid,k,sal).ok; }
-function cmRivals(c){ if(!c)return []; const m=dobj(G.day).m, off=m>=11||m<=2, out=[]; for(const t of G.teams){ if(t.id===ME())continue; const C=G.coach&&G.coach[t.id]; if(!C)continue; const cur=C[c.role]; /* 월간 AI 영입(cmAiMonthly)이 실제로 데려갈 수 있는 구단만(검수 11-09zw #23) */
-    if(!cmBidOpen(t.id,c)||!cmMarketCanHire(t.id,c,cur,off))continue; out.push({tid:t.id,v:cmScore(c,t.id,c.sal,c.role,false)}); }
-  return out.sort((a,b)=>b.v-a.v).slice(0,3); }
+function cmRivals(c){
+  if(!c)return [];
+  const m=dobj(G.day).m,off=m>=11||m<=2,out=[];
+  for(const t of G.teams){
+    if(t.id===ME())continue;
+    const r=cmChallenge(t.id,c,off);
+    if(r)out.push({...r,v:cmScore(c,t.id,r.sal,r.role,false)+cRolePrefAdj(c,r.role)});
+  }
+  out.sort((a,b)=>b.v-a.v||a.tid-b.tid);
+  return cmVal(c)>=128?out:out.slice(0,3);
+}
 /* 경쟁 영입 한 가지 규칙(11-19 스태프 영입 점검, 구단주 원칙: 사용자 = AI). 예전: 우리 영입(hireCoach)은 경쟁 없이 바로 성사돼 첫 시즌에 모든 보직 최고 코치를 살 수 있었고, AI 구단은 한 달 한 명·시즌 중 +16·연봉 여력·스타 한도에 묶여 있었다.
    같은 코치를 여러 구단이 원하면 코치가 고른다: 구단별 선호 점수(cmScore: 연봉·구단 위상·야망·충성도·보직)에 그 달·그 코치·그 구단으로 고정된 편차(표준편차 CM_CONTEST_SD)를 더해 가장 높은 구단.
    우리가 제안할 때는 그 코치를 실제로 데려갈 수 있는 구단(cmRivals: 화면의 '노리는 구단'과 같은 목록)이 경쟁자가 되고, 매달 AI 영입도 같은 함수로 승자를 정한다. 주 난수는 쓰지 않는다 */
@@ -43,8 +51,7 @@ function cmUserContest(c,prem,to){ if(!c||G.unemp||!G.coach)return ''; prem=CM_P
   // Work out the counterfactual before the winner replaces its incumbent
   // and changes the coach's asking salary. Never recommend an unfunded bid.
   const need=CM_PREM.find(x=>x>prem&&cmBidFunds(G.user,to||c.role,cmPremSal(c,x)).ok&&cmMyRace(c,x,to,riv).win===G.user);
-  const cur=G.coach[w][c.role];
-  withRng(rngHash('cmTake',c.id,G.year*100+dobj(G.day).m,w),()=>cmAiTake(w,c,cur,r.winner.sal));
+  withRng(rngHash('cmTake',c.id,G.year*100+dobj(G.day).m,w),()=>cmTakeWinner(c,r.winner));
   (G.cmLost=G.cmLost||[]).push({d:G.day,id:c.id,name:c.name,role:c.role,tid:w,sal:c.sal,raises:r.winner.raises});
   if(G.cmLost.length>20)G.cmLost.shift();
   const msg=`${c.name} 코치는 같은 날 제안한 ${tname(w)}을(를) 골랐습니다. ${why}. 우리 제안 연 ${money(mySal)}${prem?`(요구 연봉 +${Math.round(prem*100)}%)`:''} · ${tshort(w)} 연 ${money(c.sal)}${r.winner.raises?`(${r.winner.raises}회 인상)`:''} 조건에서 코치가 본 선호 점수는 ${tshort(w)} ${Math.round(ot.s)} · 우리 ${Math.round(me.s)}였습니다.${need!=null?` 연봉을 ${Math.round(need*100)}% 얹었다면 우리를 골랐을 것입니다.`:prem<.3?' 남은 운영비 안에서는 조건을 더 올려도 이기기 어려웠습니다.':''}`; addLog(msg); try{ wire('코치',`${tshort(w)}, ${CROLE[c.role].l}(으)로 ${c.name} 영입 · ${tshort(G.user)}과(와) 경쟁`,{tid:w}); }catch(e){} return msg; }
@@ -55,21 +62,24 @@ function cmAiMonthly0(){ if(!G.coach||!G.cmarket)return []; const m=dobj(G.day).
   const ids=G.teams.map(t=>t.id).filter(id=>id!==ME()).sort(()=>R()-.5); /* 사임했으면 전 구단도 후임 단장이 채용(검수 11-09zw #20) */
   const took=new Set(); /* 한 달에 구단마다 한 명 */ for(let tid of ids){ const t=team(tid), C=G.coach[tid]; if(!C)continue; R(); if(took.has(tid)||(!WORLD_BUILD&&t.coachHireM===G.year*100+m))continue; /* 경쟁에서 이겨 이미 이번 달 영입을 마친 구단(난수 자리는 그대로) */ /* 예전 무작위(비시즌 55%·시즌 12%) 자리: 난수 순서만 지킨다. AI 판단 점검 #19: 비시즌에는 매달 시장을 보고, 시즌 중에는 빈자리이거나 확실히 나은(값 +16) 코치만 데려온다. 계약이 남은 코치를 바꾸면 잔여 연봉 절반을 내니(coachPaySev) 비시즌에도 +14 이상일 때만 */
     let best=null; for(const c of G.cmarket){ if(cpMarketExtra(c))continue; const cur=C[c.role], gain=cmVal(c)-cmVal(cur);
-      if(xr&&!(top>=2&&cmVal(c)>=128))for(const k of CKEYS){ if(k===c.role||cRolePref(c,k)==='dislike')continue; const cu=C[k], sal=cmPremSal(c,cRoleMinPrem(c,k)); if(!cmMarketCanHireAs(tid,c,k,cu,off,sal))continue; /* 89e: the same free-role offer as ours; liked roles at the asking salary, ok roles with +10% */ const sc=(cmValAs(c,k)-cmValAs(cu,k))*2+cmScore(c,tid,sal,k,false)*.3+cRolePrefAdj(c,k)-4+relHireBias(tid,c,'coach'); if(!best||sc>best.sc)best={c,cur:cu,sc,k,sal}; }
+      if(xr&&!(top>=2&&cmVal(c)>=128))for(const k of CKEYS){ if(k===c.role||top>=2&&cmValAs(c,k)>=128||cRolePref(c,k)==='dislike')continue; const cu=C[k], sal=cmPremSal(c,cRoleMinPrem(c,k)); if(!cmMarketCanHireAs(tid,c,k,cu,off,sal))continue; /* 89e: the same free-role offer as ours; liked roles at the asking salary, ok roles with +10% */ const sc=(cmValAs(c,k)-cmValAs(cu,k))*2+cmScore(c,tid,sal,k,false)*.3+cRolePrefAdj(c,k)-4+relHireBias(tid,c,'coach'); if(!best||sc>best.sc)best={c,cur:cu,sc,k,sal}; }
       if(!cmMarketCanHire(tid,c,cur,off)||(top>=2&&cmVal(c)>=128))continue; /* 공통 규칙(89d): 다른 구단 우선 협상 후보·합류 전 코치가 있는 자리·연봉 여력(검수 11-17 #256·#258) */ const sc=gain*2+cmScore(c,tid,c.sal,c.role,false)*.3+relHireBias(tid,c,'coach'); /* 단장과의 관계(84b_person_rels) */ if(!best||sc>best.sc)best={c,cur,sc,k:c.role}; }
-    if(!best)continue; const {c}=best; if(cmVal(c)>=128)top++;
+    if(!best)continue; const {c}=best;
     /* 같은 코치를 데려갈 수 있는 다른 구단(이번 달 아직 영입하지 않은 구단)이 있으면 코치가 고른다: 우리 제안 때와 같은 cmContest */
-    const riv=ids.filter(o=>o!==tid&&!took.has(o)&&(WORLD_BUILD||team(o).coachHireM!==G.year*100+m)&&G.coach[o]&&cmMarketCanHire(o,c,G.coach[o][c.role],off)); const xk=best.k!==c.role;
     let win=tid,xs=null;
     if(WORLD_BUILD){
+      const riv=ids.filter(o=>o!==tid&&!took.has(o)&&G.coach[o]&&cmMarketCanHire(o,c,G.coach[o][c.role],off));
       if(riv.length)win=cmContest(c,[tid,...riv]).win;
     }else{
-      const race=cmBidRace(c,[tid,...riv],xk?{[tid]:best.k}:null);
+      const rivals=ids.filter(o=>o!==tid&&!took.has(o)).map(o=>cmChallenge(o,c,off)).filter(Boolean);
+      const roles={...cmChallengeRoles(rivals),[tid]:best.k};
+      const race=cmBidRace(c,[tid,...rivals.map(x=>x.tid)],roles);
       if(!race.winner)continue;
       win=race.win;
       xs=race.winner.sal;
-      if(xk&&win===tid)cRoleSet(c,best.k);
+      cRoleSet(c,race.winner.role);
     }
+    if(cmVal(c)>=128)top++;
     took.add(win);
     const txt=cmAiTake(win,c,G.coach[win][c.role],xs); tid=win; moved.push(txt); if(c.star||cmVal(c)>=122)try{ wire('코치',txt,{tid}); }catch(e){} }
   /* 계약 정리 기간: 부유한 구단이 다른 AI 구단 코치를 한 단계 높은 자리로 빼 간다. 1월 1일은 기간 밖이라 coachCanHire(from)가 모두 막는다(주 난수 자리는 그대로) */

@@ -29396,6 +29396,38 @@ T('[12-15 구단 기록] 단순 인수는 이름과 우승 기록 및 명성을 
 });
 
 
+T('[12-15 보직 입찰] 원래 자리가 찬 구단도 특급 코치가 동의하는 다른 자리로 경쟁, 승자의 그 자리만 정산',()=>{
+  const {c,clubs}=bid15Coach(),[a,b,d]=clubs;
+  G.aiTruth=1;
+  c.ab=Object.fromEntries(Object.keys(CAB).map(k=>[k,78]));
+  c.staff={...staffProfile(c,'coach'),pref:'bc'};
+  const role='bc';
+  for(const t of clubs){
+    const C=G.coach[t.id];
+    for(const k of CKEYS){
+      const q=C[k]||(C[k]={...C.pc,id:'coach-'+t.id+'-'+k,role:k});
+      Object.assign(q,{sk:90,dv:90,sal:75,yrs:2,age:45});
+      delete q.cs; delete q.clan;
+    }
+    Object.assign(C[role],{sk:40,dv:41});
+  }
+  const basic=cmBidCost(d.id,role,100);
+  d.b3.D=basic.need-1;
+  const before=JSON.stringify([G.teams,G.cmarket,G.coach]),rng=__rngState();
+  const rows=cmRivals(c);
+  ok(rows.length===2&&rows.every(x=>x.role===role&&x.tid!==d.id),'자리·정산금 필터 '+JSON.stringify(rows));
+  const race=cmMyRace(c,0,'pc',rows),others=race.offers.filter(o=>o.tid!==G.user);
+  ok(others.length===2&&others.every(b=>b.role===role)&&others.some(b=>b.raises),'다른 보직 제안과 레이즈');
+  ok(c.role==='pc'&&JSON.stringify([G.teams,G.cmarket,G.coach])===before&&__rngState()===rng,'조회 변경');
+  G.aiTruth=0;ok(!cmRivals(c).length,'구버전 보직 활성');G.aiTruth=1;
+  G.cmTaken={m:G.year*100+1,top:2};ok(!cmRivals(c).length,'월간 한도 무시');G.cmTaken=null;
+  const result=cmBidRace(c,rows.map(r=>r.tid),cmChallengeRoles(rows)),W=team(result.win),L=W===a?b:a;
+  const w=G.coach[W.id],l=G.coach[L.id],pc=w.pc,bc=w.bc,other=l.bc;
+  const cost=cmBidCost(W.id,role,result.winner.sal),left=b3Left(W.id,'o'),cash=W.cash;
+  withRng(114099,()=>cmTakeWinner(c,result.winner));
+  ok(c.role===role&&w.bc===c&&w.pc===pc&&bc!==c&&l.bc===other&&c.sal===result.winner.sal,'낙찰 자리 불일치');
+  ok(W.cash===cash-cost.sev&&b3Left(W.id,'o')===left-cost.need&&G.cmTaken.top===1,'다른 자리 비용 사용');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;

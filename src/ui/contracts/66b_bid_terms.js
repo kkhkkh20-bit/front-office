@@ -9,7 +9,7 @@ function cmBidView(c,to,prem){
     const race=cmMyRace(c,prem,to,rivals);
     const top=race.rows.filter(r=>r.tid!==G.user).sort((a,b)=>b.s-a.s||a.tid-b.tid)[0];
     const bid=top&&race.offers.find(o=>o.tid===top.tid);
-    if(bid)rows.push([`${tshort(bid.tid)} 경쟁 제안`,`연 ${bid.raises?money(bid.start)+' → ':''}${money(bid.sal)}${bid.raises?' · '+bid.raises+'회 인상':''}`]);
+    if(bid)rows.push([`${tshort(bid.tid)} 경쟁 제안${bid.role!==to?' · '+CROLE[bid.role].l:''}`,`연 ${bid.raises?money(bid.start)+' → ':''}${money(bid.sal)}${bid.raises?' · '+bid.raises+'회 인상':''}`]);
   }
   const diff=x.change<0?`${money(-x.change)} 절약`:`${money(x.change)} 추가`;
   rows.push([`올해 운영비${x.sev?' · 정산 '+money(x.sev)+' 포함':''}`,diff]);

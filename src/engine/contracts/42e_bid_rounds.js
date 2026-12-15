@@ -59,6 +59,31 @@ function cmBidOpen(tid,c){
   const month=G.year*100+dobj(G.day).m;
   return team(tid)?.coachHireM!==month&&!(G.cmTaken?.m===month&&G.cmTaken.top>=2&&cmVal(c)>=128);
 }
+// Rivals need an eligible seat too. Prefer the listed job. A club that
+// can't offer it may still challenge for a top coach in another position
+// he accepts and excels in. Check that seat's incumbent and minimum pay.
+function cmChallenge(tid,c,off){
+  const C=G.coach?.[tid];
+  if(!C||!cmBidOpen(tid,c))return null;
+  if(cmMarketCanHire(tid,c,C[c.role],off))return {tid,role:c.role,sal:c.sal};
+  if(WORLD_BUILD||!G.aiTruth||cmVal(c)<128)return null;
+  let best=null;
+  for(const role of CKEYS){
+    if(role===c.role||cmValAs(c,role)<128||cRolePref(c,role)==='dislike')continue;
+    const cur=C[role],sal=cmPremSal(c,cRoleMinPrem(c,role));
+    if(!cmMarketCanHireAs(tid,c,role,cur,off,sal))continue;
+    const score=(cmValAs(c,role)-cmValAs(cur,role))*2+cmScore(c,tid,sal,role,false)*.3+cRolePrefAdj(c,role);
+    if(!best||score>best.score)best={tid,role,sal,score};
+  }
+  return best;
+}
+function cmChallengeRoles(rows){
+  return Object.fromEntries(rows.map(r=>[r.tid,r.role]));
+}
+function cmTakeWinner(c,b){
+  cRoleSet(c,b.role);
+  return cmAiTake(b.tid,c,G.coach[b.tid][b.role],b.sal);
+}
 function cmBidLadder(c,tid,role,limit){
   const t=team(tid),cur=G.coach?.[tid]?.[role],gain=cmValAs(c,role)-cmValAs(cur,role);
   const min=cRoleMinPrem(c,role);
@@ -87,12 +112,12 @@ function cmBidRace(c,tids,roles,manual,limits){
   return {...race,winner:race.offers.find(x=>x.tid===race.win)};
 }
 function cmMyRace(c,prem,to,rivals){
-  const ids=[G.user,...(rivals||cmRivals(c)).map(x=>x.tid)];
-  return cmBidRace(c,ids,{[G.user]:to||c.role},{tid:G.user,prem});
+  const rows=rivals||cmRivals(c),ids=[G.user,...rows.map(x=>x.tid)];
+  return cmBidRace(c,ids,{...cmChallengeRoles(rows),[G.user]:to||c.role},{tid:G.user,prem});
 }
 function cmDevBid(t,x,room){
-  const ids=[t.id,...cmRivals(x.c).map(r=>r.tid)];
-  const race=cmBidRace(x.c,ids,null,null,{[t.id]:Math.floor((room-x.sev)/2)});
+  const rows=cmRivals(x.c),ids=[t.id,...rows.map(r=>r.tid)];
+  const race=cmBidRace(x.c,ids,{...cmChallengeRoles(rows),[t.id]:x.c.role},null,{[t.id]:Math.floor((room-x.sev)/2)});
   return race.win===t.id?race.winner:null;
 }
 
