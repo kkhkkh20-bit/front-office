@@ -57,11 +57,29 @@ function operationsPhotos(root){ const base='assets/design-review/2026-11-10/', 
 function buildCommit(root){ const e=process.env, v=e.WORKERS_CI_COMMIT_SHA||e.CF_PAGES_COMMIT_SHA||e.GITHUB_SHA; if(v&&/^[0-9a-f]{7,40}$/i.test(v))return v.slice(0,12).toLowerCase();
  try{ const r=require('node:child_process').execFileSync('git',['rev-parse','--short=12','HEAD'],{cwd:root,stdio:['ignore','pipe','ignore']}).toString().trim(); return /^[0-9a-f]{7,40}$/.test(r)?r:''; }catch(x){ return ''; } }
 /* 홈 화면에 추가(카페 부올 11-19 '모바일 크롬 주소창'): 웹 앱 매니페스트와 아이콘은 사이트판에만 올린다(내려받는 index.html은 파일 하나 그대로).
-   display:standalone이라 홈 화면 아이콘으로 열면 브라우저 주소창 없이 뜬다. 서비스 워커는 두지 않는다. 아이콘은 tools/make-app-icons.py로 만든 assets/app/*.png */
+   display:standalone이라 홈 화면 아이콘으로 열면 브라우저 주소창 없이 뜬다. 서비스 워커는 두지 않는다. 아이콘은 tools/make-app-icons.cjs로 만든 assets/app/*.png */
 const APP_BG='#0d1217'; /* src/css/foundation/00_layout_shell.css --bg */
-function appManifest(){ return {name:'프런트야구',short_name:'프런트야구',description:'KBO 단장이 되어 구단을 운영하는 야구 게임',lang:'ko',dir:'ltr',start_url:'./',scope:'./',display:'standalone',orientation:'any',background_color:APP_BG,theme_color:APP_BG,
-  icons:[192,512].map(n=>({src:`icons/icon-${n}.png`,sizes:`${n}x${n}`,type:'image/png',purpose:'any'}))}; }
-function appFiles(root){ return [{filename:'manifest.webmanifest',data:Buffer.from(JSON.stringify(appManifest(),null,1)+'\n')},...[192,512].map(n=>({filename:`icons/icon-${n}.png`,data:fs.readFileSync(path.join(root,`assets/app/icon-${n}.png`))}))]; }
+function appIcons(root){
+ return [[192,'any'],[512,'any'],[512,'maskable']].map(([n,purpose])=>{
+  const name=purpose==='maskable'?'icon-maskable-'+n:'icon-'+n;
+  const data=fs.readFileSync(path.join(root,'assets/app',name+'.png'));
+  const hash=crypto.createHash('sha256').update(data).digest('hex').slice(0,12);
+  const icon={src:`icons/${name}.${hash}.png`,sizes:`${n}x${n}`,type:'image/png',purpose};
+  return {name,data,icon};
+ });
+}
+function appManifest(images=appIcons(path.resolve(__dirname,'..'))){ return {name:'프런트야구',short_name:'프런트야구',description:'KBO 단장이 되어 구단을 운영하는 야구 게임',lang:'ko',dir:'ltr',start_url:'./',scope:'./',display:'standalone',orientation:'any',background_color:APP_BG,theme_color:APP_BG,
+  icons:images.map(image=>image.icon)}; }
+function appFiles(root){
+ const images=appIcons(root);
+ const files=[{filename:'manifest.webmanifest',data:Buffer.from(JSON.stringify(appManifest(images),null,1)+'\n')}];
+ for(const {name,data,icon} of images){
+  files.push({filename:icon.src,data});
+  // Older installs can keep requesting the pre-hash URLs until their manifest refreshes.
+  if(icon.purpose==='any')files.push({filename:'icons/'+name+'.png',data});
+ }
+ return files;
+}
 function buildSite({root=path.resolve(__dirname,'..'),out=path.join(root,'site')}={}){
  const {html}=build({root,write:false,embedded3d:false}),web=splitWebsite(html,fs.readFileSync(path.join(root,'src/css/foundation/99_front_baseball_title.css'),'utf8'));const buildId=crypto.createHash('sha256').update(web.document).digest('hex').slice(0,16),staging=out+'.tmp-'+process.pid;
  const commit=buildCommit(root),document=web.document.replace('</head>',`<link rel="manifest" href="./manifest.webmanifest">\n<meta name="fronttime-build" content="${buildId}">\n${commit?`<meta name="fronttime-commit" content="${commit}">\n`:''}</head>`),models=modelFiles(root);

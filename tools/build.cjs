@@ -36,7 +36,11 @@ function build({ root = path.resolve(__dirname, '..'), manifest = loadManifest(r
   /* 서드파티 라이선스 전문: 단일 HTML 배포판에도 함께 실리게 넣는다. 게임 크레딧의 '라이선스 전문 보기'가 읽는다 */
   const licenses = fs.readdirSync(path.join(root, 'docs/licenses')).filter(f => f.endsWith('.txt')).sort()
     .map(f => `===== ${f} =====\n\n` + read(`docs/licenses/${f}`)).join('\n\n').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  const html = read(manifest.html.head) + concatenate(manifest.bundles.styles) + read(manifest.html.body)
+  // The standalone file embeds both icons. splitWebsite gives these same
+  // PNGs content-based URLs, so browsers can discard the previous artwork.
+  const head = read(manifest.html.head).replace(/href="\.\/(assets\/app\/[\w-]+\.png)"/g,
+    (_, file) => 'href="data:image/png;base64,' + fs.readFileSync(path.join(root, file)).toString('base64') + '"');
+  const html = head + concatenate(manifest.bundles.styles) + read(manifest.html.body)
     + '<template id="lic-text">' + licenses + '</template>\n'
     + '<script id="faces">\n'
     + '/* 선수 얼굴: faces.js (c) ZenGM, Apache License 2.0 — https://github.com/zengm-games/facesjs */\n'

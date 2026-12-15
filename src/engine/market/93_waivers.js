@@ -5,7 +5,7 @@
    - 아무도 신청하지 않으면 자유계약(무적) 선수가 된다.
    - 양도 가능 기간 밖(7월 25일 이후 공시~포스트시즌)이면 7일 동안 양수 신청을 받지 않는다.
    - 시즌 뒤 11월 보류선수 명단 정리(재계약 포기)는 웨이버 없이 바로 자유계약이다. 육성선수는 등록 선수가 아니라 대상이 아니다 */
-const WV_DAYS=7;
+const WV_DAYS=rule('waiverDays');
 function wvNeed(p){ return !!p&&p.team!=null&&!p.foreign&&!p.ys&&!p.prospect&&!(period()==='off'&&G.day<=KD(11,30)); }
 function wvClaimable(){ const per=period(); if(per==='post'||preSettle())return false; return per==='season'?G.day+WV_DAYS<=tradeDL():true; }
 /* toFree가 계약을 지우기 전에 부른다: 양수 구단이 이어받을 계약을 남겨 둔다 */
