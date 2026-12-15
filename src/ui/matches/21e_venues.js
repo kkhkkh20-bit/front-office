@@ -1,6 +1,12 @@
 // Snapshot the match-day configuration for rendering. Never initialise a
 // stadium, finish construction or change attendance while opening a replay.
 function castVenue(g){
+  if(g.special){
+    const camp=g.special.type==='camp',level=camp?1:5;
+    return {name:camp?g.special.site||'스프링캠프 훈련장':g.kind||'국제대회 야구장',dome:false,kind:'pro',
+      cap:camp?3200:32000,att:null,levels:{seat:level,prem:level,fnb:level,vis:level,turf:level},
+      dim:{lf:98,cf:121,rf:98,wl:3,wc:3,wr:3}};
+  }
 
   const tid=g.home,T=G.teams[tid]||{},S=T.stad||{},day=g.day??G.day;
   const base=STAD_NM[tid]||(T.city||T.nick||'홈')+' 야구장',defaultDome=/돔/.test(base);
@@ -36,7 +42,7 @@ function castVenue(g){
   return {name,dome,cap:Math.round(cap),levels,dim,att:g.att??null,kind:'pro'};
 }
 function castMountOptions(g){
-  return {day:[0,6].includes(dobj(g.day).w),venue:castVenue(g)};
+  return {day:g.special?.type==='camp'||[0,6].includes(dobj(g.day).w),venue:castVenue(g)};
 }
 function castStandInfo(venue){
   const {dim:d,cap,att,dome}=venue;

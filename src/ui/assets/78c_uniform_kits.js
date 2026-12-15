@@ -82,6 +82,10 @@ function kitForKey(key){
   if(key==null)return null;
   if(typeof key==='number')return kitDomestic(key);
   if(typeof key!=='string')return null;
+  if(key.startsWith('watch-')&&G?.teams?.[key]?.specialWord){
+    const t=G.teams[key],[cap,accent]=tpal(t);
+    return {key,name:tnick(t),cap,accent,home:'#f5f7fc',away:cap,pattern:clubUniformPattern(key),mark:t.logo.img||kitEditedMark(t,key),upload:!!t.logo.img,version:t.code};
+  }
   if(key==='free')return {key,name:'무소속',cap:'#344356',home:'#dee2e9',away:'#344356',accent:'#9babbc',pattern:1};
   if(key.startsWith('sch:'))return kitSchool(key.slice(4));
   const [lg,c]=key.split(':');
@@ -98,7 +102,7 @@ function kitForPhoto(a){
   return tid==null?null:kitDomestic(tid);
 }
 function kitAway(tid){
-  if(typeof tid!=='number'||typeof UI==='undefined'||!UI.cast)return false;
+  if(typeof UI==='undefined'||!UI.cast||typeof tid!=='number'&&!(UI.cast.special&&typeof tid==='string'&&tid.startsWith('watch-')))return false;
   const g=G?.games?.[UI.cast.g];
   return !!g&&g.away===tid&&g.home!==tid;
 }

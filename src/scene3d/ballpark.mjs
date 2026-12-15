@@ -7,6 +7,7 @@ import {
 import {createDome} from './dome.mjs';
 import {skyline} from './skyline.mjs';
 import {createDeck} from './outfield.mjs';
+import {isClubImage} from './club-art.mjs';
 
 // Tangents sampled from the bottom of the existing backstop. Stay just
 // inside the wall, clear of the batter's boxes and the dugout entrance.
@@ -298,19 +299,24 @@ export function createPark(s,kit){
    const key=[park.tid,park.primary,park.name,park.visitor?.tid,park.visitor?.primary,park.fence,s.clubArt?.get(park.tid)?.version,s.clubArt?.get(park.visitor?.tid)?.version].join('|');
    if(version===key)return;
    version=key;
+   const flags=[];
    function paint(side,team){
     if(!team)return;
     const redraw=badge=>{
      if(!valid||version!==key)return;
      teamArt(side,team,badge);
+     if(park.national){
+      flags[side]=badge;
+      if(flags[0]&&flags[1])deck.update(park,flags[0],flags[1]);
+     }
      if(side===0){
-      deck.update(park,badge);
+      if(!park.national)deck.update(park,badge);
       ['team','park','league'].forEach((style,i)=>printBoard(panels[i],park,style,badge));
      }
      changed=s.dirty=true;
     };
     redraw();
-    if(team.crest?.startsWith('data:image/')){
+    if(isClubImage(team.crest)){
      const image=new Image();image.onload=()=>redraw(image);image.src=team.crest;
     }
    }

@@ -1,7 +1,13 @@
 import {CanvasTexture,Color,SRGBColorSpace} from 'three';
 
+// The split site emits local PNGs for the flags embedded in the single file.
+// Reject any other URL, including paths provided by an imported save.
+export function isClubImage(src){
+ return typeof src==='string'&&(src.startsWith('data:image/')||/^\.\/assets\/images\/[0-9a-f]{12}\.png$/.test(src));
+}
+
 // One set of decoded images per club and match. Keep image data outside
-// actor keys, replays and saves. Only local, embedded badge art is used.
+// actor keys, replays and saves.
 export function syncClubArt(s,park,kits,letters){
  s.letters=letters;
  if(!park)return;
@@ -13,7 +19,7 @@ export function syncClubArt(s,park,kits,letters){
   const assets={tid,crest,mark,kit,capMark,pattern,primary,secondary,school,version:(old?.version||0)+1};
   teams.set(tid,assets);
   const load=src=>{
-   if(typeof src!=='string'||!src.startsWith('data:image/')||typeof Image==='undefined')return null;
+   if(!isClubImage(src)||typeof Image==='undefined')return null;
    const image=new Image(),ref={pending:[]};
    image.onload=()=>{
     if(teams.get(tid)===assets&&image.naturalWidth&&image.naturalHeight){

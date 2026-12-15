@@ -83,7 +83,7 @@ function castTeamArt(tid){
 function castStadiumArt(g){
   const tid=g.home,club=castTeamArt(tid);
   const venue=castVenue(g);
-  return {...club,home:club.name,name:venue.name,venue,fence:castSponsors(g,tid).fence,visitor:castTeamArt(g.away)};
+  return {...club,home:club.name,name:venue.name,venue,...(g.special?.type==='nt'?{national:true}:{}),fence:castSponsors(g,tid).fence,visitor:castTeamArt(g.away)};
 }
 function castCallSide(g,k,play){
   if(!g||play==='neutral')return null;

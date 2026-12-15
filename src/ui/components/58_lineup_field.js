@@ -38,7 +38,7 @@ function lineupFieldPanel(tid){ let op=null; if(tid===G.user){ try{ const x=next
 /* 경기 전 화면은 3D 로딩 중이라 다시 그리지 않는다: 얼굴 사진이 늦게 도착하면 실루엣 자리만 제자리에서 바꾼다(사용자 11-18).
    faceSVG는 사진을 받기 전엔 실루엣(F6WAIT), 받은 뒤엔 실제 주소를 돌려준다. 다를 때만 그 칸의 이미지를 교체 */
 function prepFaceSync(){ const root=document.querySelector('.cs-prep'); if(!root||typeof G==='undefined'||!G||!G.players)return;
-  for(const el of root.querySelectorAll('[data-fpid]')){ const p=G.players[el.dataset.fpid]; if(!p)continue; const big=el.dataset.fbig==='1';
+  for(const el of root.querySelectorAll('[data-fpid]')){ const p=(UI.cast?.special&&G.games[UI.cast.g]?.special?.players[el.dataset.fpid])||G.players[el.dataset.fpid]; if(!p)continue; const big=el.dataset.fbig==='1';
     let src=null; try{ src=p.img||(big?faceBust(faceSVG(p)):faceSVG(p)); }catch(e){} if(!src)continue;
     const cur=el.querySelector(':scope>.av'); if(cur&&cur.tagName==='IMG'&&cur.getAttribute('src')===src)continue;
     const t=document.createElement('span'); t.innerHTML=avImg(p,big); const n=t.firstElementChild; if(!n)continue; if(cur)cur.replaceWith(n); else el.prepend(n); } }

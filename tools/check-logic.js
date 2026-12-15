@@ -32685,6 +32685,82 @@ T('[QC 12-15 타자 타석] 타자 기록 보충 미리보기도 타수 공란�
   }
   ok(JSON.stringify(book)===original,'원본 보존');
 });
+
+/* Replay coverage uses the production simulations and the slot codec. */
+T('[관람 12-15] 캠프 1·2군 동시 경기와 국내 맞대결의 점수·실제 출전·개인 기록이 일치한다',()=>{
+  fresh();
+  G.day=G.cal.camp-1;G.scp=null;G.camp=null;G.campA=null;
+  for(const t of G.teams)Object.assign(sprcPlan(t.id),{s1:'tw',s2:'home',int:'norm',pgN:4});
+  G.day=G.cal.camp;
+  withRng(1251,()=>{campStart({squads:true});sprcCampStart();});
+  const S=G.scp,d=KD(2,9),me=G.user,other=G.teams.find(t=>t.id!==me).id;
+  for(const t of G.teams){
+    const P=S.t[t.id],F=P.squad.fut;
+    P.pg=t.id===me||t.id===other?[{d,k:'kbo',tid:t.id===me?other:me}]:[];
+    F.pg=t.id===me?[{d,k:'kr2'}]:[];P.pgR=[];F.pgR=[];
+  }
+  G.day=d;campAttendanceDay(d);
+  const world=()=>JSON.stringify([G.nextId,G.gSeq,G.games,G.players,G.sea]);
+  const before=world(),n=__rngCalls();
+  sprcSquadPracticeDay(d);
+  ok(before===world()&&n===__rngCalls(),'연습경기가 선수·시즌·공용 난수를 변경함');
+  const P=S.t[me],F=P.squad.fut,Q=S.t[other],a=P.pgR[0],b=Q.pgR[0];
+  ok(a&&b&&a.us===b.op&&a.op===b.us&&!b.watch,'두 구단에 거울 점수, 같은 경기는 한 번만 보관');
+  const ids=new Set();
+  for(const [team,st,group] of [[P,S.pgS,'first'],[F,S.futS,'futures']]){
+    const row=team.pgR[0],w=row.watch,g=specialGameRead(svcDec(JSON.parse(JSON.stringify(svcEnc(w)))));
+    ok(g&&g.special.group===group&&g.inn===9,'캠프별 중계');
+    const k=g.special.h.club===me?'h':'a',box=g.box[k];
+    ok(row.us===(k==='h'?g.hs:g.as)&&row.op===(k==='h'?g.as:g.hs),'같은 경기 점수');
+    ok(g.pbp.length>40&&g.pbp.every(x=>typeof x[1]!=='number'||storedPitchSequence(x)),'투구 기록');
+    ok(box.lineup.length===9&&box.pit.length>1,'선발과 불펜');
+    const actual=st._teams[me],pool=sprcPracticePool(me,group,d);
+    ok(Object.keys(actual).length,'참가 선수');
+    for(const id of Object.keys(actual)){
+      ok(!ids.has(id)&&pool.some(p=>p.id===+id),'두 군 중복 또는 불참 선수 '+id);ids.add(id);
+      const x=[...box.bat,...box.pit].find(p=>p.id===+id);
+      const expected=x.outs!=null?[1,x.outs,x.h,x.er,x.bb,x.so]:[1,x.pa,x.ab,x.h,x.hr,x.bb,x.so,x.h+x.d+2*x.tr+3*x.hr];
+      ok(String(expected)===String(actual[id]),'캠프 개인 기록 '+id);
+      if(group==='first')ok(String(P.sg[id])===String(expected),'강팀 상대 출전 '+id);
+    }
+    const day=g.day;g.day=0;g.pbp.length=0;
+    ok(specialGameRead(w).day===day&&specialGameRead(w).pbp.length>0,'원본 중계 보존');
+  }
+  const prior=JSON.stringify(S);sprcSquadPracticeDay(d);
+  ok(JSON.stringify(S)===prior&&__rngCalls()===n,'같은 날 중복 기록');
+});
+T('[관람 12-15] 대표팀과 타국 경기의 타석·투구·이름을 저장하고 빌린 선수와 정규 기록을 남기지 않는다',()=>{
+  const {N,T:tour}=ntMk(),old=JSON.stringify([G.gSeq,G.games,G.sea]),original=simGame;
+  let calls=0,tracked;
+  try{
+    simGame=(...args)=>{const g=original(...args);calls++;tracked=JSON.stringify(g.pbp);return g;};
+    for(const korean of [true,false]){
+      const row=tour.games.find(g=>g.st==='G'&&(g.h==='KR'||g.a==='KR')===korean);
+      G.day=row.d;ntPlayGame(tour,row,N,row.d);
+      const n=__rngCalls(),w=JSON.stringify(row.watch),g=specialGameRead(JSON.parse(w));
+      ok(g&&g.hs===row.hs&&g.as===row.as&&g.day===row.d,'대표팀 점수·날짜');
+      ok(g.special.h.country===row.hc&&g.special.a.country===row.ac,'국가 구분');
+      ok(g.pbp.length>40&&JSON.stringify(g.pbp)===tracked,'저장 전후 타석 원본 일치');
+      for(const x of g.pbp)if(typeof x[1]==='number'){
+        ok(storedPitchSequence(x)&&g.special.players[x[1]]?.name&&g.special.players[x[2]]?.name,'투타 선수와 공');
+      }
+      const tmp=Object.values(g.special.players).filter(p=>!G.players[p.id]);
+      ok(tmp.length>=9&&tmp.every(p=>p.name)&&!Object.values(G.players).some(p=>p.ntTmp),'임시 선수 정리');
+      ok(n===__rngCalls()&&JSON.stringify(row.watch)===w&&JSON.stringify([G.gSeq,G.games,G.sea])===old,'재생 기록 분리');
+    }
+    ok(calls===2,'경기당 한 번만 계산');
+  }finally{simGame=original;}
+});
+T('[관람 12-15] 몰수·미정·기존 저장·손상된 자료에는 중계를 만들지 않는다',()=>{
+  const {N,T:tour}=ntMk();
+  N.ids=[];N.ovs=[];
+  const row=tour.games.find(g=>g.h==='KR'||g.a==='KR');
+  ntPlayGame(tour,row,N,row.d);
+  ok(row.ff&&row.done&&!row.watch,'몰수 경기');
+  const ko=tour.games.find(g=>g.st!=='G');
+  ok(!ntRef(tour,ko.h)&&!ko.watch,'대진 미정');
+  for(const w of [null,{},false,{v:2,body:'[]'},{v:1,body:'{'}])ok(!specialGameRead(w),'재생 불가 자료');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;

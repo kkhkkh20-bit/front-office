@@ -146,6 +146,7 @@ function portraitSavedSchool(p,key){
 function portraitPlayerAddress(p,readOnly=!!p?.portraitReadOnly){
   if(!G||G.f6off||!p||p.id==null||p.persona||typeof FACE6==='undefined')return null;
   const key=portraitAffiliation(p),domestic=typeof key==='number';
+  if(readOnly&&p.matchFace!=null)return portraitProAddress(key,p.matchFace);
   if(domestic&&key!==p.team)p={...p,team:key};
   const pick=portraitPicked(p),saved=G.f6?.[p.id],am=G.fam?.[p.id]??G.fam?.[p.amDep],slot=portraitPresetSlot(p);
   if(slot!=null){

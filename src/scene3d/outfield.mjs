@@ -174,8 +174,14 @@ function pennants(s,group,owned,frames){
  frames.forEach((f,i)=>mesh.setMatrixAt(i,f));
  s.customMaterials.push(m);owned.push(geo,mesh);group.add(mesh);
  return {
-  draw(park,badge){
+  draw(park,badge,visitor){
    const {g,w,h,tex}=map;
+   if(park.national&&badge&&visitor){
+    g.drawImage(badge,0,0,w,h/2);
+    g.drawImage(visitor,0,h/2,w,h/2);
+    tex.needsUpdate=true;
+    return;
+   }
    for(let i=0;i<2;i++){
     g.save();g.translate(0,h/2*i);
     g.fillStyle=i?'#e5ebe9':park.primary;g.fillRect(0,0,w,h/2);
@@ -235,7 +241,7 @@ export function createDeck(s,kit,group,owned,place){
   eye.material.color.set('#284244');eye.material.emissive.set('#071b1e');eye.material.roughness=1;
  }
  return {
-  update(park,badge){paintLed(led,park,badge);paintWall(signs,park,badge);flags.draw(park,badge);paintScreen(park,badge);},
+  update(park,badge,visitor){paintLed(led,park,badge);paintWall(signs,park,badge);flags.draw(park,badge,visitor);paintScreen(park,badge);},
   prepare(now){flags.clock.value=now/1000;}
  };
 }

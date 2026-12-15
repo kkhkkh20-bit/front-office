@@ -2,7 +2,7 @@
 const RE24={'000':[.48,.25,.10],'100':[.85,.50,.22],'010':[1.10,.65,.32],'001':[1.35,.95,.35],'110':[1.45,.90,.44],'101':[1.75,1.15,.48],'011':[1.95,1.35,.57],'111':[2.25,1.55,.75]};
 function cErf(x){ const t=1/(1+.3275911*Math.abs(x)); const y=1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-.284496736)*t+.254829592)*t*Math.exp(-x*x); return x>=0?y:-y; }
 /* 홈팀 승리 확률: 점수 차 + 지금 주자·아웃으로 기대되는 득점 + 남은 이닝의 불확실성 */
-function wpMax(g){ return g&&/차전/.test(g.kind||'')?15:11; } /* 정규시즌 11회, 포스트시즌 15회까지 */
+function wpMax(g){ return g?.special?.type==='camp'?9:g&&/차전/.test(g.kind||'')?15:11; } /* 정규시즌 11회, 포스트시즌 15회까지 */
 function wpHome(st,mi=11){ const D0=st.sh-st.sa; const half=st.half; const outs=Math.min(2,st.outs); const key=st.bases.map(b=>b?1:0).join(''); const re=st.outs>=3?0:(RE24[key]||RE24['000'])[outs];
   const bot=half%2===1; if(half>=17&&bot&&D0>0)return 1; let D=D0+(bot?re:.48-re); /* 초 공격 중이면 홈팀은 아직 말 공격이 남아 있음 */ const remHalf=Math.max(0,(half>=18?mi*2-1:17)-half)+(st.outs>=3?0:(3-outs)/3); const v=Math.max(.25,remHalf*.95);
   return clamp(.5+.5*cErf((D+.08)/Math.sqrt(2*v)),.005,.995); }
