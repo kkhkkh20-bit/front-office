@@ -26,12 +26,15 @@ function injMailHTML(m){ const R=m.injR, p=G.players[R.pid]; if(!p)return ''; co
   return `<div class="imx">${open?story:''}${head}${cards}${injStatRow(p)}${injClubList(p.team===G.user?G.user:p.team,8)}</div>`; }
 /* medical page: FM-style current-injury table. pub: other clubs (public info only) */
 function injMedTable(tid,pub,current){
-  // The phone has a separate status list. Include those private details only
-  // on our PC tab, including military absences and older saves without an episode.
-  const own=!pub&&tid===G.user&&current, status=new Map((own||[]).map(x=>[x.p,x]));
+  // Phones show the full recovery list separately. A treatment with missing
+  // history still needs its own private row on both layouts.
+  const own=!pub&&tid===G.user, status=new Map((own&&current||[]).map(x=>[x.p,x]));
   const L=injSquadNow(tid).map(q=>{
     const h=q.pain?(q.injHist||[]).find(x=>x.id===q.pain.id):q.injHist?.length?injEpisode(q,true):null;
-    if(own&&!h&&q.pain&&!status.has(q))status.set(q,{p:q,st:'pain',t:'진통제 치료 중'});
+    if(own&&!h&&q.pain){
+      const extra=status.get(q);
+      status.set(q,{p:q,st:'pain',t:'진통제 치료 중'+(extra?' · '+extra.t:'')});
+    }
     return {q,h};
   }).filter(x=>x.h), up=UI.injSort==='up';
   const shown=new Set(L.map(x=>x.q)), extra=[...status.values()].filter(x=>!shown.has(x.p));

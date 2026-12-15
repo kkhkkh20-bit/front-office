@@ -39,15 +39,15 @@ function render(players){
   // old→new: medFM keeps the old markup as a fallback, but actual PC builds use
   // the injury table. Exercise both with the production recovery predicate.
   const make=live=>new Function('G','h',`const {${Object.keys(helpers).join(',')}}=h;\n${health}\n${common}\n${desktop}\n${live?table:''}
-    return {injNowList,medBody,medFM,injFxText,medOverview,publicList:()=>injMedTable(G.user,true,injNowList())};`)(G,helpers);
+    return {injNowList,medBody,medFM,injFxText,medOverview,phoneTable:()=>injMedTable(G.user),publicList:()=>injMedTable(G.user,true,injNowList())};`)(G,helpers);
   const before=JSON.stringify(G),api=make(false),phone=api.medBody(),pc=api.medFM(),actual=make(true);
-  const live=actual.medFM(),publicList=actual.publicList();
+  const live=actual.medFM(),phoneTable=actual.phoneTable(),publicList=actual.publicList();
   helpers.UI.mdTab='dept';
   const returns=actual.medFM();
   assert.equal(JSON.stringify(G),before,'medical rendering changed game state or records');
   const section=pc.match(/<section class="card md-in">([\s\S]*?)<\/section>/)?.[1]||'';
   const rows=[...section.matchAll(/<tr>([\s\S]*?)<\/tr>/g)].map(x=>x[1]);
-  return {G,api,phone,pc,live,publicList,returns,section,rows,status:api.injNowList()};
+  return {G,api,phone,pc,live,phoneTable,publicList,returns,section,rows,status:api.injNowList()};
 }
 let failures=0,passed=0;
 function test(name,run){try{run();passed++;console.log('PASS '+name);}catch(e){failures++;console.error('FAIL '+name+'\n'+e.stack);}}
@@ -86,8 +86,17 @@ test('a treatment flag with a missing history still has a private status but no 
   assert.match(r.live,/부상·신체도 · 1명/);
   assert.match(r.live,/검증선수12/);
   assert.match(r.live,/진통제 치료 중/);
+  assert.match(r.phoneTable,/검증선수12/);
+  assert.match(r.phoneTable,/진통제 치료 중/);
   assert.doesNotMatch(r.publicList,/진통제 치료 중/);
   assert.deepEqual(r.G.players[12].injHist,[]);
+  const both=render([player(13,{pain:{id:'lost'},injFx:recovery.injFx})]);
+  assert.match(both.live,/부상·신체도 · 1명/);
+  assert.match(both.live,/진통제 치료 중.*실전 회복 중 20%/);
+  assert.equal((both.live.match(/검증선수13/g)||[]).length,1);
+  assert.match(both.phoneTable,/진통제 치료 중/);
+  assert.match(both.phone,/실전 회복 중 20%/);
+  assert.doesNotMatch(both.publicList,/진통제 치료 중|실전 회복 중/);
 });
 test('the 30-day heading counts people, and the list retains all their return records',()=>{
   const returned=(id,d)=>({id:'back'+id,y:2026,d:d-5,bk:d,days:5,k:'elbow',tid:1});
