@@ -76,6 +76,7 @@ function GRD(v){ const c=grdCuts(); if(!c)return v>=75?'S':v>=65?'A':v>=55?'B':v
    worldReset also runs during same-world previews and temporary roster edits. */
 function dropPriorCareerCaches(){
   const stale=c=>c&&c.g&&c.g!==G, keep=c=>stale(c)?null:c;
+  if(_chronGame&&_chronGame!==G){ _chronGame=null; _chronIds=null; _chronSources=null; }
   for(const map of [_capC,_sqMemo,_sqRl,_sqTg]){
     for(const [tid,c] of map)if(stale(c))map.delete(tid);
   }
