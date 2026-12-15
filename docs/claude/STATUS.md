@@ -16,6 +16,10 @@
 
 - 14_salary extHeld/extVolOk/extDoneNow: no offseason pay-cut extension while under contract (rare vet 20%/2y+), 1 per season, cut->mor. Test 연장삭감1215.
 
+## living-s3-1215-ready
+
+- [Stage 3](LIVING-WORLD-PLAN.md) 91h colleges. Test 3단계 12-15 대학.
+
 ## living-world-s2-1214-ready
 
 - [Stage 2](LIVING-WORLD-PLAN.md): hashed home schools (91g), ex-manager/64+ coach second careers, alum-coach floor. OB alma heads still ~0: free OBs at vacancies 0-6.
@@ -26,11 +30,11 @@
 
 ## staff-ui-1213-ready
 
-- 34f_analyst_board, 93_staff_ui_1213, scDraft. No 33i queue.
+- 34f_analyst_board, 93_staff_ui_1213.
 
 ## fopatch-skip-1213-ready
 
-- [Editor .fopatch](fopatch-skip-1213.md) to roster mode, zero skipped.
+- [Editor .fopatch](fopatch-skip-1213.md).
 
 ## codex-qc-1213
 
@@ -38,14 +42,14 @@
 
 ## cash-flat-1213-ready
 
-- [Cash audit and scout confirmation](cash-flat-1213.md). Debt relief for all clubs. 11-08i/11-09j passed on dc7529b0f.
+- [Cash audit](cash-flat-1213.md). Debt relief. 11-08i/11-09j passed on dc7529b0f.
 
 ## stat-real-1213-ready
 
-- [Nine seasons and wRC+ baselines](stat-real-1213.md).
+- [wRC+ baselines](stat-real-1213.md).
 ## save-safety-1213-ready
 
-- Continue-first load screen, confirmed overwrite and restore, immediate save warnings, and restore cleanup. Checks in HANDOFF.md.
+- Load/restore safety. Checks in HANDOFF.md.
 
 ## review2-records-1213-ready
 

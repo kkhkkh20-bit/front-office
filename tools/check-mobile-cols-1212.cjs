@@ -54,9 +54,24 @@ const OUT=process.env.SHOT||path.join(__dirname,'../artifacts/mobile-cols-1212')
   for(let i=0;i<3;i++)await movePos(-1);
   assert.ok(await page.locator('dialog button[data-cpick="move"][data-v="pos:-1"]').isDisabled());
   assert.equal(await page.evaluate(()=>rcolKeys(false)[0]),'pos');
-  // Old name-only prefix -> four fixed columns, then the user-defined order.
+  // Four fixed columns and a position column → on phones the role carries
+  // the number and the name carries the position, even for custom layouts.
   const headings=await page.locator('.roster-list table thead th').evaluateAll(cells=>cells.map(c=>[...c.classList].find(k=>k.startsWith('rtc-')).slice(4)));
-  assert.deepEqual(headings,['slot','name','no','st',...await page.evaluate(()=>rcolKeys(false)),'traits']);
+  const order=await page.evaluate(()=>rcolKeys(false));
+  assert.deepEqual(headings,['slot','name','st',...order.filter(k=>!['pos','age'].includes(k)),'traits']);
+  const phone=page.locator('.roster-list table.rt-phone');
+  assert.deepEqual(await phone.locator('thead .rt-key').evaluateAll(keys=>keys.map(e=>e.dataset.v)),['no','name','pos']);
+  const identities=await phone.locator('tr[data-rowtap]').evaluateAll(rows=>rows.map(row=>{
+   const p=G.players[row.dataset.v],n=jno(p);
+   return {number:row.querySelector('.rtc-slot .rt-jersey')?.textContent,expected:n==null?undefined:'#'+n,
+    pos:row.querySelector('.rtc-name .rt-info .rt-pos')?.textContent,primary:POSS[p.pos]||posLabel(p),age:row.querySelector('.rt-info').textContent.includes('세')};
+  }));
+  assert.ok(identities.length>1&&identities.some(x=>x.number));
+  for(const {number,expected,pos,primary,age} of identities){
+   assert.equal(number,expected);
+   assert.ok(pos&&pos.startsWith(primary),JSON.stringify({pos,primary}));
+   assert.equal(age,false);
+  }
   assert.equal(await page.locator('.roster-list .rtc-age').count(),0);
   assert.ok(await page.locator('.roster-list .rtc-t_pow').count()>1);
   assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('danjang-rcols')).bat),['pos','cur','age','sal']);

@@ -20,12 +20,12 @@ function cpChAdd(ch,e){ const L=Array.isArray(ch)?ch.map(x=>x.slice()):[]; const
   while(L.length>CP_CH)L.shift(); return L; }
 function cpStintTxt(e){ const [y0,y1,k,pl,r]=e, yy=y0===y1?`${y0}`:`${y0}~${y1}`;
   if(k==='p')return `${typeof tshort==='function'&&team(pl)?tshort(pl):'프로'} ${CROLE[r]?(CROLE[r].g===1?'1군 ':'')+CROLE[r].l:'코치'} (${yy})`;
-  if(k==='m')return `${typeof tshort==='function'&&team(pl)?tshort(pl):'프로'} 감독 (${yy})`; if(k==='v')return `${pl} 야구부 자문 (${yy})`;
+  if(k==='m')return `${typeof tshort==='function'&&team(pl)?tshort(pl):'프로'} 감독 (${yy})`; if(k==='u')return `${colStint(e)} (${yy})`; /* college head (91h) */ if(k==='v')return `${pl} 야구부 자문 (${yy})`;
   if(k==='h'||k==='a')return `${pl} ${k==='h'?'감독':'코치'}${k==='h'&&e[5]?` · 전국 최고 ${e[5]}위`:''} (${yy})`; /* e[5]: best national rank (91f) */
   return `${pl||'아마'} 출신 · 지도자 연수 (${yy})`; }
 /* most recent first; cur: the job held now, if any */
 function cpHistTxt(ch,cur){ const L=(Array.isArray(ch)?ch:[]).slice().reverse().map(cpStintTxt); if(cur)L.unshift(cur); return L; }
-function cpCar(ch){ const L=(Array.isArray(ch)?ch:[]).slice().reverse().slice(0,2).map(e=>e[2]==='p'?`전 ${team(e[3])?tshort(e[3]):'프로'} ${CROLE[e[4]]?CROLE[e[4]].l:'코치'}`:e[2]==='m'?`전 ${team(e[3])?tshort(e[3]):'프로'} 감독`:e[2]==='v'?`${e[3]} 자문`:e[2]==='h'?`전 ${e[3]} 감독`:e[2]==='a'?`전 ${e[3]} 코치`:`${e[3]||'아마'} 출신 지도자 연수`); return L.join(' · ')||'지도자'; }
+function cpCar(ch){ const L=(Array.isArray(ch)?ch:[]).slice().reverse().slice(0,2).map(e=>e[2]==='p'?`전 ${team(e[3])?tshort(e[3]):'프로'} ${CROLE[e[4]]?CROLE[e[4]].l:'코치'}`:e[2]==='m'?`전 ${team(e[3])?tshort(e[3]):'프로'} 감독`:e[2]==='v'?`${e[3]} 자문`:e[2]==='h'||e[2]==='u'?`전 ${e[3]} 감독`:e[2]==='a'?`전 ${e[3]} 코치`:`${e[3]||'아마'} 출신 지도자 연수`); return L.join(' · ')||'지도자'; }
 const cpYrs=(ch,k)=>sum((Array.isArray(ch)?ch:[]).filter(e=>e[2]===k).map(e=>e[1]-e[0]+1));
 /* HS coach development skill (35~85). Older coaches carry no dv: derive it from reputation and style, hashed (no RNG, no save change) */
 function cpHsDv(c){ if(!c)return 50; if(Number.isFinite(c.dv))return c.dv; return Math.round(clamp(40+(c.rep||50)*.3+(c.sty==='육성형'?5:0)+(cpU('dv',c.id)-.5)*8,35,80)); }
@@ -46,7 +46,7 @@ function cpFromHs(S,c){ if(!cpOn()||!S||!c||c.ob||c.user||(c.age||0)>=CP_AGE||(c
 /* over the cap: keep the better people; a year of waiting counts like 3 points of ability */
 function cpTrim(){ const P=cpList(); if(P.length<=CP_MAX)return; const v=x=>Math.max(x.sk,x.dv)-(G.year-x.y)*3; P.sort((a,b)=>v(b)-v(a)||(b.y-a.y)||(a.id<b.id?-1:1)); P.length=CP_MAX; }
 /* Only players exiting the playing system enter here. Ordinary retired OBs keep their existing careers. */
-function cpTrainee(p,retired=false){
+function cpTrainee(p,retired=false,o=null){ /* o.force: the caller already decided (college senior split, 91h); o.s: home school */
   if(!cpOn()||!p||p.id==null||p.foreign||p.ovsRet||p.stfOf||p.fdPool||(G.fd&&!G.fd.done))return false;
   const id='t'+p.id, T=Array.isArray(G.cptr)?G.cptr:[];
   if(T.length>=CP_TR_MAX||T.some(x=>x.id===id))return false;
@@ -54,12 +54,12 @@ function cpTrainee(p,retired=false){
   const {pro,temp,amb}=q.pers, overall=p.r?ovr(p):NaN;
   const level=Number.isFinite(overall)?overall:45;
   const chance=retired ? .22 : CP_TR_P;
-  if(cpU(retired?'cptrRet':'cptr',p.id)>=chance*clamp(1+(pro-10)*.06,.55,1.55))return false;
+  if(!o?.force&&cpU(retired?'cptrRet':'cptr',p.id)>=chance*clamp(1+(pro-10)*.06,.55,1.55))return false;
   const sk=Math.round(clamp(36+level*.28+(pro-10)*.65+(amb-10)*.3,35,75));
   const dv=Math.round(clamp(42+level*.26+(pro-10)*.8+(10-temp)*.6,35,78));
   const tid=p.team??p.relT??p.faFrom;
   G.cptr=T;
-  T.push({id,nm:p.name,s:p.school||null,ar:p.area||null,a:p.age||18,y:G.year,
+  T.push({id,nm:p.name,s:o?.s||p.school||null,ar:p.area||null,a:p.age||18,y:G.year,
     t:1+Math.floor(cpU('cptrT',id)*2),P:p.isP?1:0,sk,dv,
     track:{src:retired?'ret':'draft',from:retired&&team(tid)?tid:null}});
   return true;
@@ -212,6 +212,7 @@ function cpYear(prepared){
     const sk=x.track?Math.max(58,x.sk||0):x.sk??Math.round(36+cpU('cptrSk',x.id)*20), dv=x.track?Math.max(64,x.dv||0):x.dv??Math.round(40+cpU('cptrDv',x.id)*22);
     const from=x.s||(x.track?.from!=null&&team(x.track.from)?tshort(x.track.from):null);
     P.push({id:x.id,nm:x.nm,a:x.a,sk,dv,r:null,y:G.year,ch:[[x.y+1,G.year,'t',from,null]],src:'t',s:x.s,ar:x.ar,P:x.P,...(x.track?{track:x.track}: {})}); out.tr++; }
+  try{ out.col=colYear(); }catch(e){ console.error(e); } /* college programs: results, coach changes into/out of the pool (91h) */
   cpSchoolYear(P);
   /* idle a while: the better ones try the pro market again (same market every club hires from) */
   const back=P.filter(x=>!x.track&&x.src!=='m'&&x.y<G.year&&x.a<=58&&Math.max(x.sk,x.dv)>=54&&cpU('cpback',x.id+':'+G.year)<.35).sort((a,b)=>(b.sk+b.dv)-(a.sk+a.dv)||(a.id<b.id?-1:1)).slice(0,2);

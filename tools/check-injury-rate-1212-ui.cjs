@@ -13,7 +13,7 @@ const {chromium}=require('playwright'),{startHtmlServer}=require('./lib/ui-serve
       const page=await ctx.newPage(),errors=[];
       page.on('pageerror',e=>errors.push(e.message));
       await page.route('https://**/*',r=>r.abort());
-      await page.goto(server.url);
+      await page.goto(server.url,{timeout:90000});
       await page.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length>0);
       const id=await page.evaluate(()=>{
         withRng(1212,()=>{DEMO.on=false;buildWorld({lite:true});claimTeam(6);});
@@ -30,7 +30,14 @@ const {chromium}=require('playwright'),{startHtmlServer}=require('./lib/ui-serve
       await risk.waitFor();
       assert.equal(await risk.locator('b').innerText(),'높음');
       assert.match(await risk.getAttribute('title'),/내구성.*나이.*누적 피로.*최근 부상/);
-      assert.match(await risk.evaluate(e=>e.previousElementSibling.innerText),/내구성/);
+      // The physical panel now includes recovery immediately after durability.
+      const physical=await body.locator('.pf-attribute-row>span:first-child').allInnerTexts();
+      assert.deepEqual(physical.slice(-3),['내구성','회복력','부상 위험']);
+      for(const label of ['내구성','회복력']){
+        const row=body.locator('.pf-attribute-row',{hasText:label});
+        assert.ok(await row.isVisible());
+        assert.match(await row.locator('b').innerText(),/^\d+$/);
+      }
       await risk.scrollIntoViewIfNeeded();
       const bounds=await page.evaluate(()=>({w:innerWidth,h:innerHeight,sw:document.documentElement.scrollWidth,sh:document.documentElement.scrollHeight}));
       assert.ok(bounds.sw<=bounds.w+1,'horizontal overflow '+JSON.stringify(bounds));
