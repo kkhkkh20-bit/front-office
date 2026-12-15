@@ -32234,6 +32234,40 @@ T('[시리즈전술1215] 선발 변경을 사전 보고와 구분하여 표시�
   G.day++;keepGame(gameRecord(G.day,opp,U,simGame(G.day,opp,U,false),'정규시즌'));
   ok(G.gplan.L.pc===80&&!G.gplan.L.situ&&!G.gplan.review.includes('situ')&&!gpSeriesLive(),'매 경기 수신 시 임시 지시 잔류');
 });
+
+T('[시리즈전술1215] 가을야구 같은 차전이 두 번 연기되면 보고서 한 통을 갱신하고 차전별 최초 선발을 보존한다',()=>{
+  fresh();const {U,opp}=gpFixture1215(), d=G.cal.end+2;
+  G.day=d-1;G.ps={y:G.year,cur:mkSeries('po',U,opp,d)};
+  const s=G.ps.cur, first=gpPrepMail(), id=first.id, expected=JSON.stringify(gpSeriesLive().expected);
+  const prior=first.gpBrief.series.starts[0], next=first.gpBrief.series.starts[1];
+  for(let i=0;i<2;i++){
+    first.read=true;
+    G.day=s.days[s.gi];psShiftDays(s,1);
+    const x=gpPrepMail(), p=x.gpBrief, series=gpSeriesLive();
+    ok(x.id===id&&x===mailById(id)&&!x.read&&x.day===G.day&&p.d===G.day+1&&p.playoff.no===1,'준비 링크나 날짜 오류');
+    ok(x.subj.includes('일정 변경')&&x.body.includes(dmd(p.d))&&p.series.starts[0].d===s.days[0]&&gpSeriesContains(p),'새 일정 미반영');
+    ok(JSON.stringify(series.expected)===expected&&gpSeriesExpected(series,s.days[0],0).name===prior.name&&gpSeriesExpected(series,s.days[1],0).name===next.name,'다른 차전의 선발로 비교');
+    ok(!gpPrepMail()&&G.mail.filter(m=>m.gpBrief).length===1&&!G.stops.some(m=>m.gpBrief)&&!gpLedgerGames().length,'연기일에 새 경기나 소식 추가');
+  }
+});
+T('[시리즈전술1215] 한국시리즈 도중부터 집계하면 공식 전적을 유지하고 측정 시작 차전과 실제 전술 적용 구간을 밝힌다',()=>{
+  fresh();const {U,opp}=gpFixture1215(), d=G.cal.end+2;
+  const s=mkSeries('ks',U,opp,d);G.ps={y:G.year,cur:s};s.wh=s.wl=2;s.gi=4;
+  const ids=[];
+  while(!psSeriesWinner(s)&&s.gi<7){
+    const i=s.gi,h=s.homes[i],a=h===U?opp:U;G.day=s.days[i]-1;
+    const pre=gpPrepMail().gpBrief;
+    ok(pre.playoff.no===i+1&&pre.series.starts[0].no===i+1,'중간 도입 후 경기 번호');
+    if(i===4)ok(pre.series.team.some(q=>q[0]==='예상 중심 타선'),'첫 전술 보고에 상대 타선 누락');
+    G.day++;
+    const g=simGame(G.day,h,a,{...psGameContext(s),noTie:true}), rec=gameRecord(G.day,h,a,g,'한국시리즈 '+(i+1)+'차전');
+    rec.season=G.year;s.gi++;if((g.score.h>g.score.a?h:a)===U)s.wh++;else s.wl++;
+    keepGame(rec);ids.push(rec.gid);
+  }
+  const post=G.mail.find(m=>m.gpBrief?.type==='post').gpBrief,x=post.roundup;
+  ok(post.playoff.finished&&x.keyStats[0][1]===s.wh+'승 '+s.wl+'패'&&x.firstNo===5&&x.head.includes('5차전부터'),'공식 시리즈 전적이나 전술 집계 범위 오류');
+  ok(x.earlier.length===ids.length-1&&x.earlier[0].gid===ids[0]&&gpTrends(0).n===ids.length&&x.keyStats[2][1]===gpTrends(0).totals.penPc+'구','집계 전 경기로 잘못 연결 또는 소모량 중복');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;

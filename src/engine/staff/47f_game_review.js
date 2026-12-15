@@ -179,12 +179,21 @@ function gpReviewMake(rec,s){
 /* Non-blocking reports. Stable IDs outside mailSeq keep existing decision
    links intact. No saved queue or load migration. */
 function gpBriefMail(id,from,subject,report,actions,sgid){
-  if(G.mail.some(m=>m.id===id))return;
+  const prev=G.mail.find(m=>m.id===id);
+  if(prev&&!(prev.gpBrief?.playoff&&report.playoff&&report.type==='pre'&&prev.gpBrief.d!==report.d))return;
   const {head,rows,follow}=report;
   const ps=report.playoff, total=report.roundup;
   const fall=ps?[ps.label+' · '+ps.standing+' · '+ps.focus,...(ps.starter?[ps.starter]:[])]:[];
   const end=total?['시리즈 총평 · '+total.head,...total.rows.map(r=>r.join(' · '))]:[];
   const body=[...fall,head,...gpSeriesBody(report.series),...(report.series?.games||[]).map(g=>[g.title,g.starter,g.change].filter(Boolean).join(' / ')),...rows.map(([name,text])=>name+' · '+text),...(report.matchups||[]).map(x=>x.title+' · '+x.lines.join(' / ')),follow,...end].join('\n');
+  /* A delay changes the forecast. Refresh this game's original message,
+     retaining references to it, without a second unread item or stop. */
+  if(prev){
+    Object.assign(prev,{day:G.day,subj:subject,body,read:false,acts:actions,gpBrief:report});
+    G.mail.splice(G.mail.indexOf(prev),1);
+    G.mail.unshift(prev);
+    return prev;
+  }
   const m=mail(from,subject,body,{id,kind:'경기',cat:'info',importance:ps?'important':'reference',acts:actions});
   if(m.id!==id)return;
   m.gpBrief=report;
@@ -201,25 +210,28 @@ function gpPrepMail(){
   const game=gpNextMatch();
   if(game?.d!==d)return;
   const {op,theirs,ours,home,double,hand}=game, tid=G.user, m=gpMgr(tid);
-  const id=`gp-pre-${tid}-${d}-${op}`;
-  if(G.mail.some(x=>x.id===id))return;
+  const round=gpSeriesRound(game);
+  const id=gpFallRound({round})?`gp-pre-${tid}-${G.year}-${op}-${round}-${G.ps.cur.gi+1}`:`gp-pre-${tid}-${d}-${op}`;
+  const prior=G.mail.find(q=>q.id===id);
+  if(prior&&(!prior.gpBrief?.playoff||prior.gpBrief.d===d))return;
   const {x,send}=gpSeriesPrepare(game);
   if(!send)return;
   const D=gplDefault(), prep=gpPrepMeeting(D,hand,game);
   const series=x.mode!=='game'?gpSeriesPreview(game,D):null;
   const playoff=x.mode==='playoff'?gpFallPrepared(x,series,game,D):null;
-  const head=`${home?'홈':'원정'}${game.ps?' · '+game.ps:''}${double?' · 두 경기 중 첫 경기 기준':''} / 예상 선발 ${ours?.name||'미정'} vs ${theirs?theirs.name+'('+gpHandText(hand)+')':'미정'}`;
+  const shift=prior?`일정 변경 · ${dmd(prior.gpBrief.d)} → ${dmd(d)} / `:'';
+  const head=shift+`${home?'홈':'원정'}${game.ps?' · '+game.ps:''}${double?' · 두 경기 중 첫 경기 기준':''} / 예상 선발 ${ours?.name||'미정'} vs ${theirs?theirs.name+'('+gpHandText(hand)+')':'미정'}`;
   const rows=[[m.name+(m.interim?' 감독대행':' 감독'),prep.manager],
     ...prep.items.map(x=>[(x.person?x.person.name+' ':'')+x.role,x.title+' / '+x.why])];
   const matchups=prep.talk.map(t=>({title:t.title+' · '+t.sub,lines:t.options.map(x=>x.who+' “'+x.text+'” '+x.rules.map(gpSitLabel).join(' / '))}));
-  const subject=playoff?`${playoff.label} 준비 · ${tshort(op)}전 · ${playoff.focus}`:series&&series.starts.length>1?`시리즈 준비 · ${tshort(op)} ${gpSeriesTitle(series)} · ${dmd(d)}부터`:`경기 준비 · ${dmd(d)} ${tshort(op)}전`;
+  const subject=playoff?`${playoff.label} 준비${prior?' (일정 변경)':''} · ${tshort(op)}전 · ${playoff.focus}`:series&&series.starts.length>1?`시리즈 준비 · ${tshort(op)} ${gpSeriesTitle(series)} · ${dmd(d)}부터`:`경기 준비 · ${dmd(d)} ${tshort(op)}전`;
   const mail=gpBriefMail(id,'감독실',subject,
     {type:'pre',d,op,head,rows,matchups,...(series?{series}:{}),...(playoff?{playoff}:{}),follow:'경기 준비에서 최신 명단으로 제안을 검토하세요. 감독과 합의하면 다음 경기부터 적용합니다.'},
     [{l:'경기 준비 열기',a:'gpPrepOpen',v:id}]);
   if(mail&&series){
     x.pre=d;
     const expected=x.expected??=[];
-    for(const {id,d,dh,name} of series.starts)if(!expected.some(q=>q.d===d&&q.dh===dh))expected.push({id,d,dh,name});
+    for(const {id,d,dh,name,no} of series.starts)if(!gpSeriesExpected(x,d,dh))expected.push({id,d,dh,name,...(playoff?{no}:{})});
   }
   return mail;
 }

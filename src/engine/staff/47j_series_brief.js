@@ -93,12 +93,16 @@ function gpLedgerGames(){
   const l=G.gpLedger;
   return l?.tid===G.user&&l.y===G.year?l.games:[];
 }
-/* Preserve the first report. Use the date and doubleheader game number
-   for an advisory on a later visit, then compare with the actual starter
-   from the box score independently. No new mail or simulation stop. */
+/* Keep the first starter forecast per fixture. A playoff rainout can
+   move game one to game two's original date, so match by game number. */
+function gpSeriesExpected(x,d,dh){
+  const s=G.ps?.cur;
+  const no=gpFallRound(x)&&s?.round===x.round?s.days.indexOf(d)+1:0;
+  return x.expected?.find(q=>no&&q.no!=null?q.no===no:q.d===d&&(q.dh||0)===(dh||0));
+}
 function gpSeriesChange(x,op,d,dh,id,name,final=false){
   if(x?.op!==op)return '';
-  const old=x.expected?.find(q=>q.d===d&&q.dh===(dh||0));
+  const old=gpSeriesExpected(x,d,dh);
   if(!old||old.id===id||old.id==null&&id==null)return '';
   return (final?'예상 ':'최초 예상 ')+(old.name||'미정')+(final?' → 실제 ':' → 현재 예상 ')+(name||'미정');
 }

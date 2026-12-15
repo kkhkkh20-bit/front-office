@@ -164,7 +164,7 @@ function gpFallTotals(report,m,extra){
   if(!x)return '';
   const links=extra?x.earlier.map((q,i)=>{
     const id=`gp-post-${G.user}-${q.gid}`, prior=mailById(id);
-    const label=`${i+1}차전 · ${q.title}`;
+    const label=`${(x.firstNo||1)+i}차전 · ${q.title}`;
     if(!prior?.gpBrief?.playoff||prior.ctx?.tid!==G.user||ibSpoiled(prior))return `<div>${esc(label)} · ${esc(q.starter)}</div>`;
     return `<button class="btn small" data-a="gpBriefInbox" data-v="${esc(id)}">${esc(label)} 복기</button>`;
   }).join(''):'';

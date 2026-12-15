@@ -99,6 +99,15 @@ async function exercise(page,phone,tag){
   if(process.env.GP_FALL==='1'){
     await page.evaluate(startBoard,'game');
     const id=await page.evaluate(setupFall,phone?'game':'series');
+    const delayed=tag.startsWith('320x');
+    if(delayed)await page.evaluate(id=>{
+      const s=G.ps.cur;
+      for(let i=0;i<2;i++){
+        G.day=s.days[s.gi];psShiftDays(s,1);
+        const updated=gpPrepMail();
+        if(updated?.id!==id||updated.gpBrief.d!==G.day+1||G.mail.filter(m=>m.gpBrief).length!==1)throw Error('postponement created duplicate mail');
+      }
+    },id);
     const show=async tab=>{
       await page.evaluate(t=>{
         UI.fromMail=null;UI.ibOpen=null;UI.mailFocus=null;UI.ibSel=null;
@@ -115,6 +124,7 @@ async function exercise(page,phone,tag){
     await use(links().first());
     await $('.gpx-fall-head').waitFor();
     await screen('fall-first');
+    if(delayed)assert.match(await page.locator('body').innerText(),/일정 변경/);
     assert.equal(await page.locator('.gpx-starter').count(),5);
     const first=await page.evaluate(playFallDay,62000);
     assert.equal(first.end,false);

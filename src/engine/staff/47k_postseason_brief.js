@@ -40,7 +40,7 @@ function gpFallPrepared(x,series,game,D){
   const options=setup.filter(p=>ready(p)==='가능');
   rows.push(['우리 불펜',[(closer?'마무리 '+closer.name+' · '+ready(closer):'마무리 미정'),
     '연투 없는 필승조 '+options.length+'/'+setup.length+'명'+(options.length?' · '+options.map(p=>p.name).join('·'):'')].join(' / ')]);
-  if(fall.no>1){
+  if(fall.no>1&&x.ids.length){
     /* Later mail focuses on this game. The open meeting can always
        refresh the rest of the rotation, team report and batting orders. */
     series.starts=series.starts.slice(0,1);
@@ -54,5 +54,15 @@ function gpFallReview(rec,x,roundup){
   const playoff=gpFallStatus(x,true), game=gpSeriesGame(rec,x);
   if(!playoff)return gpReviewSingle(rec,game.change);
   playoff.starter=game.starter;
+  if(roundup){
+    /* An existing save may start tracking in the middle of a round.
+       Use the official record, label the coverage of measured tactics. */
+    const firstNo=playoff.no-roundup.earlier.length;
+    roundup.keyStats[0][1]=playoff.standing;
+    if(firstNo>1){
+      roundup.firstNo=firstNo;
+      roundup.head=`전술 집계 ${firstNo}차전부터 · `+roundup.head;
+    }
+  }
   return gpReviewSingle(rec,game.change,{playoff,...(roundup?{roundup}:{})});
 }
