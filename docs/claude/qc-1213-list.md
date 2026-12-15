@@ -136,6 +136,7 @@
 - [선수단 필수 포지션·투수 역할을 숨긴 열로 잘못 표시하는 오류](https://github.com/kkhkkh20-bit/front-office/commit/a3f17bf742cf30732c785ffaedc1e8d8c0ae556b)
 - [연봉 정리 보기에서 열 설정과 실제 선수단 열 순서가 다른 오류](https://github.com/kkhkkh20-bit/front-office/commit/a3f17bf742cf30732c785ffaedc1e8d8c0ae556b)
 - [터치 중단 후 가로·세로 스크롤이 한 방향으로 잠기는 오류](https://github.com/kkhkkh20-bit/front-office/commit/b581a6aac34b5e221963d1667e87e3cf4b3521dc)
+- [선수와 다시 식사할 수 있는 날에도 지난 대기 안내가 남는 오류](https://github.com/kkhkkh20-bit/front-office/commit/d215c8e6f087fe4977d8668a2ecd37ff420d34f5)
 
 ## 검사 도구·회귀 검사
 
@@ -221,3 +222,8 @@
 - [불펜 가용 표시와 실제 등판 판정·조회 전후 저장값 대조](https://github.com/kkhkkh20-bit/front-office/commit/f96857359471754e943caddcdf81f9740252dafc)
 - [로스터 가져오기 세 화면의 목록 복구와 입력값·임시 파일 유지 검사](https://github.com/kkhkkh20-bit/front-office/commit/22830d71ece4b57002b0202be20048a10f767b41)
 - [출신 학교·지역 정보 추가에 따른 정상 경기와 실책 경기의 초기 세이브 비교값 갱신](https://github.com/kkhkkh20-bit/front-office/commit/7c0fc41d354b5ba3e787c802bc36568f4096a37b)
+- [선수 분석에서 투구 좌표·코스별 타율 안내의 실제 표시 여부 검사](https://github.com/kkhkkh20-bit/front-office/commit/f45311b6f7c322c7ca002250093efc56dedef603)
+- [기존·신규 구종과 세부 능력 설정별 외국인 대체 선수 등록·복귀·정식 전환 검사](https://github.com/kkhkkh20-bit/front-office/commit/c33ecd42206a551d0eb2c98d67369deb22dfc79f)
+- [모바일 면담 답변 연속 터치와 날짜별 식사 대기 안내 검사](https://github.com/kkhkkh20-bit/front-office/commit/d215c8e6f087fe4977d8668a2ecd37ff420d34f5)
+- [투구 방식과 수비 판정 시간에 따른 래더 3경기 전체 기록 대조](https://github.com/kkhkkh20-bit/front-office/commit/bfcf5b5094deac4497c368985126e2180e21fa3f)
+- [빠른 진행의 다년계약 요청 중단과 7일 연속 진행 결과 대조](https://github.com/kkhkkh20-bit/front-office/commit/bfcf5b5094deac4497c368985126e2180e21fa3f)
