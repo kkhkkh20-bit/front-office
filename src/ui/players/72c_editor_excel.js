@@ -3,7 +3,7 @@ let exlLoader;
 function exlLoad(){
   if(!exlLoader)exlLoader=new Promise(resolve=>{
     const script=document.createElement('script');
-    script.src='./assets/vendor/frontoffice-xlsx-v3.js?v=1215h';
+    script.src='./assets/vendor/frontoffice-xlsx-v3.js?v=1216a';
     const done=()=>{ const c=globalThis.fflate?globalThis.FrontOfficeXlsx||null:null;
       /* 12-13: 특성 becomes 특성1~4 with dropdown lists on write; read joins them back (old one-column files still work) */
       if(c&&!c.foSty){
@@ -109,15 +109,17 @@ function exlPatchAlias(files){
   return alias;
 }
 async function exlBundleImages(sheets,files,alias={},portraits=null){
-  const want=new Map();
+  const want=new Map(), parks=new Set();
   const league=exlText(rsLeagueLogo(sheets)?.[1]);
   if(league&&!EXL_IMAGE_OFF.includes(league))want.set(league,true);
-  for(const [sheet,label,key,logo] of [['선수','사진','photo',false],['구단','로고','logo',true],['구단','구단주 사진','ownerPhoto',false],['스태프','사진','photo',false],['해외선수','사진','photo',false]]){
+  for(const [sheet,label,key,logo] of [['선수','사진','photo',false],['구단','로고','logo',true],['구단','구단주 사진','ownerPhoto',false],['구단','구장 전경','parkPhoto',false],['스태프','사진','photo',false],['해외선수','사진','photo',false]]){
     const rows=sheets?.[sheet];
     if(!Array.isArray(rows)||!rows.length)continue;
     const i=(rows[0]||[]).map(exlText).findIndex(h=>h===label||h.toLowerCase()===key);
     if(i<0)continue;
-    for(const r of rows.slice(1)){ const v=exlText(r?.[i]); if(v&&!EXL_IMAGE_OFF.includes(v))want.set(v,logo); }
+    for(const r of rows.slice(1)){ const v=exlText(r?.[i]); if(v&&!EXL_IMAGE_OFF.includes(v)){
+      want.set(v,logo);if(key==='parkPhoto')parks.add(exlImageRef(v));
+    } }
   }
   const {pick,errors}=exlImagePick([...want].map(([v,logo])=>({v,logo})),Object.keys(files||{}),alias);
   const map=Object.create(null), done=new Map(), unique=new Set();
@@ -125,18 +127,18 @@ async function exlBundleImages(sheets,files,alias={},portraits=null){
   let size=0;
   const logos=new Set([...want].filter(([,logo])=>logo).map(([v])=>exlImageRef(v)));
   for(const [k,n] of pick){
-    const logo=logos.has(k);
-    if(done.has(n+'|'+logo)){ const v=done.get(n+'|'+logo); map[k]=v.src; if(v.small)map[k+':small']=v.small; continue; }
+    const logo=logos.has(k),park=parks.has(k);
+    if(done.has(n+'|'+logo+'|'+park)){ const v=done.get(n+'|'+logo+'|'+park); map[k]=v.src; if(v.small)map[k+':small']=v.small; continue; }
     const ext=EXL_IMG_RE.exec(n)[1].toLowerCase();
     const type=ext==='svg'?'image/svg+xml':ext==='jpg'||ext==='jpeg'?'image/jpeg':'image/'+ext;
     try{
       // Exact photo paths already decoded by patchReadFile for this archive.
       // Keep separate logo processing, matching and the workbook size limit.
-      const hit=!logo&&n.startsWith('photos/')&&portraits&&Object.hasOwn(portraits,n)&&portraits[n];
-      const img=hit||await patchNormalizeImage(patchArchiveImage(files[n],type),logo,true,logo);
+      const hit=!logo&&!park&&n.startsWith('photos/')&&portraits&&Object.hasOwn(portraits,n)&&portraits[n];
+      const img=hit||await patchNormalizeImage(patchArchiveImage(files[n],type),logo,true,logo,PATCH_IMAGE_MAX,park);
       const src=logo?img.large:img, small=logo&&img.small!==src?img.small:null;
       if((size+=charge(src)+charge(small))>PATCH_IMAGES_MAX){errors.push('그림 용량 합계가 '+PATCH_IMAGES_MAX/1e6+'MB를 넘어 나머지 그림은 건너뜁니다.');break;}
-      map[k]=src; if(small)map[k+':small']=small; done.set(n+'|'+logo,{src,small});
+      map[k]=src; if(small)map[k+':small']=small; done.set(n+'|'+logo+'|'+park,{src,small});
     }catch(e){errors.push(n+' · '+(e.message||'그림을 읽지 못했습니다.'));}
   }
   return {map,errors,size};

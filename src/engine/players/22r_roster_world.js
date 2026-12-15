@@ -86,6 +86,7 @@ function rsWorldGuide(){
   return [
     ['해외구단','구단명','같은 번호의 MLB와 AAA가 모구단과 산하 구단입니다. 번호를 그대로 두고 구단명만 입력하세요. 빈칸은 기본 이름입니다.'],
     ['해외선수','등록','이름·생년월일·리그·구단 번호·포지션·투타·현재 능력이 필요합니다. 국내 선수와 중복 등록하지 마세요.'],
+    ['해외선수','국내 복귀','포스팅은 원소속 보류권을 유지합니다. 해외 FA는 원소속 구단이 먼저 협상하고 결렬되면 자유계약 선수가 됩니다. 직행 선수는 귀국 후 드래프트 절차를 따릅니다.'],
     ['해외선수','진출 구분',RS_INTL_WAYS.join(', ')+'. 포스팅·해외 FA·KBO 퇴단은 이전 구단을 함께 적습니다. 계약 종료는 마지막 시즌, 연봉은 만 달러입니다.'],
     ['해외선수','시작 등급','미국은 리그에 MLB, 시작 등급에 MLB·AAA·AA·A+·A·루키·DSL·FCL·ACL 중 하나를 적습니다. AA 이하는 시작 시 소속을 표시하며 별도 경기는 없습니다.'],
     ['해외기록','기록','이름과 생년월일이 같은 해외선수 또는 국내 복귀 선수의 시작 시즌 이전 기록입니다. 구단·등급·시즌별 한 줄씩 적습니다. 국내 기록은 1군과 소속 구단명, 해외 기록은 등급과 구단 번호를 씁니다. 투수는 1이닝을 아웃 수 3으로 적습니다.']
@@ -111,6 +112,7 @@ function rsWorldBook(g,empty=false){
     if(a.pj)try{ player=JSON.parse(a.pj); }catch(_){}
     const o={...p,이름:a.name,사진:exlImageName('p:'+p.id,g),리그:a.lg,'구단 번호':a.ci+1};
     if(a.from!=null)o['이전 구단']=tfull(a.from);
+    if(RS_INTL_WAYS.includes(a.how))o['진출 구분']=a.how;
     if(!rsWorldOpening(a,g)){
       o['시작 등급']=a.lg; o['산하 구단']='';
       o['계약 종료']=Math.max(g.year,(a.y1||g.year)+(a.yrs||1)-1);
@@ -212,7 +214,9 @@ function rsWorldPerson(o,names){
   if(affiliate&&!rsWorldText(affiliate))return {err:'산하 구단명을 확인해 주세요.'};
   const pos=rsInPos(o.포지션),isP=pos==='SP'||pos==='RP',hand=rsInHand(o);
   if((!isP&&!EDR_POS.includes(pos))||!/^[우좌]투[우좌양]타$/.test(hand))return {err:'포지션과 투타를 확인해 주세요. 투수는 SP 또는 RP, 투타는 우투좌타처럼 적습니다.'};
-  const prev=o['이전 구단'],from=prev?names.get(prev):null,how=o['진출 구분']||(prev?'포스팅':'고교 직행');
+  const prev=o['이전 구단'],from=prev?names.get(prev):null;
+  if(prev&&!o['진출 구분'])return {err:'이전 구단이 있습니다. 국내 복귀 권리를 정할 진출 구분(포스팅, 해외 FA, KBO 퇴단)을 선택해 주세요.'};
+  const how=/^(해외\s*)?FA$/i.test(o['진출 구분'])?'해외 FA':o['진출 구분']||'고교 직행';
   const foreign=how==='KBO 퇴단'||how==='해외 선수';
   if(!RS_INTL_WAYS.includes(how)||(prev&&from==null)||(['포스팅','해외 FA','KBO 퇴단'].includes(how)!==(from!=null)))return {err:'진출 구분과 국내 이전 구단을 함께 확인해 주세요.'};
   const y1=rsWorldNum(o['진출 시즌'],G.year-age+15,G.year,G.year), end=rsWorldNum(o['계약 종료'],G.year,G.year+20,G.year);
@@ -340,7 +344,7 @@ function rsWorldApply(sheets,names,res,images,live=false){
       if(err)fail(line,err);
     }
     byId.set(k,ref);created.push(ref);
-    z.players.push({...o,생년월일:p.birth,id:ref.p.id});
+    z.players.push({...o,생년월일:p.birth,'진출 구분':p.how,id:ref.p.id});
     res.abroadN=(res.abroadN||0)+1;
   }
   const statKey=(id,y,level,role,o)=>JSON.stringify([id,y,level,role,o['구단 번호']?Number(o['구단 번호']):o.소속]);

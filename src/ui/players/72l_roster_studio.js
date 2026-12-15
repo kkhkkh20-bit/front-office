@@ -31,7 +31,7 @@ function rseColumns(s,h){
       all:['이름','사진',...h]
     }[g];
   }else if(s.tab==='c'){
-    fields={base:['구단명','로고','약칭','구단주','구단주 사진','구단주 나이','표시 연고지','구장명','연고지','수용 인원'],
+    fields={base:['구단명','로고','약칭','구단주','구단주 사진','구단주 나이','표시 연고지','구장명','구장 전경','연고지','수용 인원'],
       look:['구단명','로고','주색','보조색','홈 유니폼','원정 유니폼'],
       history:['구단명','지난 시즌 순위','지난 시즌 승','지난 시즌 패','지난 시즌 무','우승 연도']}[g];
   }else if(s.tab==='f'){
@@ -147,7 +147,7 @@ function rseSetCell(s,i,c,v){
     if(s.club===old)s.club=v;
     if(s.move===old)s.move=v;
   }else if(s.tab==='p'&&['이름','구단','생년월일'].includes(field)){
-    rseSnapMany(s,['선수','기록','해외기록','수상']);
+    rseSnapMany(s,['선수','기록','해외기록','수상','수비기록']);
     if(field!=='구단')rseWorldLink(s,row,{[field]:v});
     rseMemberStats(s,[row],{[field]:v});
   }else{
@@ -194,7 +194,7 @@ function rseShowRow(s,t,i){
 function rseCount(s){
   const count=(sheet,col)=>{ const rows=s.sheets[sheet], j=rows[0].indexOf(col);
     return [rows.length-1,rows.slice(1).filter(r=>r[j]&&rseImg(s,r[j])).length]; };
-  return [['구단주',...count('구단','구단주 사진')],['선수',...count('선수','사진')],['스태프',...count('스태프','사진')],['구단',...count('구단','로고')]];
+  return [['구단주',...count('구단','구단주 사진')],['선수',...count('선수','사진')],['스태프',...count('스태프','사진')],['구단',...count('구단','로고')],['구장',...count('구단','구장 전경')]];
 }
 function rseSideStatus(s){
   return rseCount(s).map(([label,total,n])=>`<div class="rse-coverage"><span>${label} ${label==='구단'?'로고':'사진'}</span><b>${n} <small>/ ${total}</small></b><progress max="${total||1}" value="${n}"></progress></div>`).join('');
@@ -235,8 +235,8 @@ function rseInput(s,head,row,i,c){
   if(img){
     const src=rseImg(s,v), title=esc((s.tab==='m'?'리그 로고':h)+(src?' 바꾸기':' 올리기'));
     const badgeId=exlText(row[head.indexOf('id')]);
-    const empty=String(v)?'<span>?</span>':s.tab==='c'&&/^\d+$/.test(badgeId)?`<span class="rse-def">${badge(+badgeId,24,null)}</span>`:'<span>+</span>';
-    return `<label class="rse-ph" title="${title}">${src?`<img src="${esc(src)}" alt="">`:empty}<input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" data-rse-img="${key}" aria-label="${label} 올리기"></label>${String(v)?`<button class="lnk small rse-imgx" data-a="rseImgDel" data-v="${key}" aria-label="${label} 지우기">×</button>`:''}${s.tab==='m'?`<span class="small muted"> ${title}</span>`:''}`;
+    const empty=String(v)?'<span>?</span>':s.tab==='c'&&h==='로고'&&/^\d+$/.test(badgeId)?`<span class="rse-def">${badge(+badgeId,24,null)}</span>`:'<span>+</span>';
+    return `<label class="rse-ph${h==='구장 전경'?' rse-park':''}" title="${title}">${src?`<img src="${esc(src)}" alt="">`:empty}<input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" data-rse-img="${key}" aria-label="${label} 올리기"></label>${String(v)?`<button class="lnk small rse-imgx" data-a="rseImgDel" data-v="${key}" aria-label="${label} 지우기">×</button>`:''}${s.tab==='m'?`<span class="small muted"> ${title}</span>`:''}`;
   }
   if(s.tab==='m'&&c===1&&row[0]===RS_KEYS.y)return rsYearPicker('data-rse-season',v,'시작 시즌 변경');
   if(s.tab==='m'&&c===1&&[RS_KEYS.champ,RS_KEYS.runner].includes(row[0])){
@@ -294,13 +294,14 @@ function rseDetailView(s){
     for(const c of cols)done.add(c);
     if(!cols.length)return '';
     const fields=`<div class="rse-fields">${cols.map(c=>`<div class="rse-field${s.tab==='s'&&head[c]===EXL_SEASON_MIX[1]?' rse-mix-field':''}"><span>${esc(head[c])}${head[c]==='연봉'?' (백만 원)':''}</span><div>${rseInput(s,head,row,i,c)}</div></div>`).join('')}</div>`;
+    if(s.tab==='p'&&g==='ability')return `<fieldset><legend>${l}</legend>${rseRecentBox()}${fields}</fieldset>`;
     if(s.tab==='p'&&['pitch','dual','mind','extra','pick'].includes(g)){
       const help={pick:'지명 당시 구단과 순번을 기록합니다. 등록일과 FA 자격은 바뀌지 않습니다. 메이저 선호도는 0~100이며 비우면 성격을 따릅니다. 의향이 높고 해외 진출이 가까운 선수는 AI가 먼저 트레이드를 제안하지 않습니다.',pitch:RSE_PITCH_HINT,dual:'이도류는 주 포지션을 SP 또는 RP로 정하고 반대쪽 타격 능력을 넣습니다. 투수 전념이나 타자 전념도 반대쪽 능력을 보관합니다.',mind:RSE_MIND_HINT,extra:RSE_EXTRA_HINT}[g];
       return `<details class="rse-special" data-rse-special="${g}"${rseGroup(s)===g||g==='dual'&&row[head.indexOf('겸업 진로')]?' open':''}><summary>${l}</summary><p class="small muted">${help}</p>${fields}</details>`;
     }
     return `<fieldset><legend>${g==='all'?'그 외':l}</legend>${fields}</fieldset>`;
   }).join('');
-  let history='';
+  let history=s.tab==='c'?Object.keys(RS_HERITAGE).map(k=>rseHeritageView(s,k)).join(''):'';
   if(s.tab==='p'){
     const stats=s.sheets.기록, H=rseHead(stats), key=rsRowKey(head,row), items=stats.map((r,n)=>n&&rsRowKey(H,r)===key?`<button class="btn small" data-a="rseHistory" data-v="${n}">${esc(r[H.indexOf('구분')])} ${esc(r[H.indexOf('리그')])} · ${esc(r[H.indexOf('그해 구단')]||name)}</button>`:'').join('');
     const awards=s.sheets.수상||[], cols=rseHead(awards), data=k=>exlText(row[head.indexOf(k)]);
