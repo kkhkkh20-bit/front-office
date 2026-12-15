@@ -535,6 +535,7 @@
       "src/ui/players/46b_game_strategy.js",
       "src/ui/players/46c_series_brief.js",
       "src/ui/league/45d_league_report.js",
+      "src/ui/league/45g_player_directory.js",
       "src/ui/league/45e_gold_glove.js",
       "src/ui/league/45f_award_scenes.js",
       "src/ui/market/45_tryout.js",
@@ -883,6 +884,7 @@
       "src/css/zz_features/99_roster_traits_1215.css",
       "src/css/zz_features/99_award_scenes.css",
       "src/css/zz_features/99_fan_map_1216.css",
+      "src/css/league/80_player_directory.css",
       "src/css/components/99_controls_1215.css"
     ],
     "graphics": [
