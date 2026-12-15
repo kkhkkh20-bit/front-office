@@ -72,7 +72,7 @@ function newsCard(){ const own=(G.news||[]).filter(n=>!n.oth); const ns=own.slic
 function clubCard(){
   prInit(); const t=team(G.user); const ci=capInfo(G.user); const s=goalStatus();
   const g=(l,v,lo,hi)=>`<div><dt>${l}</dt><dd class="num">${v}</dd>${gauge(v,lo,hi)}</div>`;
-  const goal=s?`<div class="gl">${[['순위',s.rank.cur?`${s.rank.cur}위 / 목표 ${s.rank.t}위`:`목표 ${s.rank.t}위`,s.rank.cur?s.rank.ok:null],['재정',`${Math.round(s.sup.cur*100)}% / 목표 ${Math.round(s.sup.t*100)}%`,s.sup.ok],['여론',`${s.fan.cur} / 목표 ${s.fan.t}`,s.fan.ok]].concat(s.youth?[['육성',`${s.youth.cur}명 / 목표 1명`,s.youth.ok]]:[]).map(([l,v,ok])=>`<span class="${ok==null?'':ok?'ok':'ng'}"><b>${l}</b> ${v}</span>`).join('')}</div>`:'';
+  const goal=s?`<div class="gl">${[['순위',s.rank.cur?`${s.rank.cur}위 / 목표 ${esc(s.rank.pre)}${s.rank.t}위`:`목표 ${esc(s.rank.pre)}${s.rank.t}위`,s.rank.cur?s.rank.ok:null],['재정',`${Math.round(s.sup.cur*100)}% / 목표 ${Math.round(s.sup.t*100)}%`,s.sup.ok],['여론',`${s.fan.cur} / 목표 ${s.fan.t}`,s.fan.ok]].concat(s.youth?[['육성',`${s.youth.cur}명 / 목표 1명`,s.youth.ok]]:[]).map(([l,v,ok])=>`<span class="${ok==null?'':ok?'ok':'ng'}"><b>${l}</b> ${v}</span>`).join('')}</div>`:'';
   return `<section class="card"><div class="row between"><h2 class="sec">구단 상태</h2><button class="btn small" data-a="go" data-v="club:owner">구단주</button></div>
     <dl class="tsum">${g('구단주 신뢰',t.trust,25,60)}${g('팬 여론',Math.round(G.pr.fan),40,60)}${g('언론 논조',Math.round(G.pr.press),40,60)}</dl>
     ${goal}

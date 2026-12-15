@@ -62,11 +62,11 @@ function ownershipMarkup(tid,v,compact){ if(!v)return ''; const history=(v.histo
 function ownershipGoalNote(){ const g=G.goals,t=team(G.user); return (g&&g.y===G.year&&g.owner&&g.owner!==t.owner?'<p class="ownership-goal-note">현 구단주 방침은 다음 시즌 목표부터 적용됩니다. 이번 시즌에는 합의한 목표·평가 기준을 유지합니다.</p>':'')+expGraceNote(); }
 /* 창단 유예 안내 한 줄(89_league_expansion) */
 function expGraceNote(){ return !G.unemp&&expYr(G.user)?`<p class="small good exp-grace">${esc(expGraceTxt(G.user))}</p>`:''; }
-function goalRankTxt(t){ return t>=G.teams.length?'순위 목표 없음':t+'위 이내'; }
+function goalRankTxt(t,pre=''){ return t>=G.teams.length?'순위 목표 없음':esc(pre)+t+'위 이내'; }
 function ownerView(){
   prInit(); const t=team(G.user); const s=goalStatus(); const g=G.goals; const ow=OWNER[g&&g.y===G.year&&g.owner||t.owner];
   const row=(label,cur,tgt,ok,pct,note)=>`<div class="goal ${ok==null?'':ok?'ok':'ng'}"><div class="row between"><b>${label}</b><span class="pill ${ok==null?'':ok?'good':'bad'}">${ok==null?'시즌 전':ok?'달성 중':'미달'}</span></div><div class="row between small"><span>현재 ${cur}</span><span class="muted">목표 ${tgt}</span></div>${pct!=null?`<span class="gauge"><i style="width:${clamp(pct,2,100)}%;background:${ok?'var(--good)':'var(--warn)'}"></i></span>`:''}${note?`<p class="small muted">${note}</p>`:''}</div>`;
-  const goals=s?`${row('정규시즌 순위',s.rank.cur?s.rank.cur+'위':'-',goalRankTxt(s.rank.t),s.rank.cur?s.rank.ok:null,s.rank.cur?(G.teams.length+1-s.rank.cur)/Math.max(1,G.teams.length+1-s.rank.t)*100:null,'')}
+  const goals=s?`${row('정규시즌 순위',s.rank.cur?s.rank.cur+'위':'-',goalRankTxt(s.rank.t,s.rank.pre),s.rank.cur?s.rank.ok:null,s.rank.cur?(s.rank.n+1-s.rank.cur)/Math.max(1,s.rank.n+1-s.rank.t)*100:null,'')}
     ${row('재정(모기업 적자 보전)',Math.round(s.sup.cur*100)+'% 예상',Math.round(s.sup.t*100)+'% 이하',s.sup.ok,s.sup.t/Math.max(.01,s.sup.cur)*100,'연봉·운영비와 예상 관중·광고 수입으로 추정한 값입니다. 결산 때 실제 금액으로 다시 평가합니다.')}
     ${row('팬 여론',s.fan.cur,s.fan.t+' 이상',s.fan.ok,s.fan.cur/s.fan.t*100,'')}
     ${s.youth?row('육성',`${s.youth.cur}명`,'24세 이하 주전급 1명 이상',s.youth.ok,s.youth.cur*100,'규정 타석의 절반(223타석) 또는 80이닝 이상'):''}`
