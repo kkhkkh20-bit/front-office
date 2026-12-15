@@ -393,7 +393,11 @@ function postPendOn(p){ return !!p&&p.team!=null&&(G.posting||[]).some(x=>x.pid=
 function postCapOut(tid,s){ const y0=sponSeason(); s=s??y0; const nxt=s>y0||preSeason(s), cb=q=>q.capB&&q.ctT===q.team&&q.capB.until>=G.year?q.capB.a:0; const L=(G.posting||[]).length?(nxt?domPayNext(tid,s):domPayOf(tid)).filter(postPendOn):[];
   const list=L.map(q=>[q.id,Math.round(nxt?salNext(q)+capBAt(q,s):q.sal+cb(q)),G.year]); /* [선수, 그 시즌 상한 반영액(안내용), 포스팅 신청 해] */ return {s,ids:new Set(list.map(x=>x[0])),list,amt:sum(list.map(x=>x[1])),names:L.map(q=>q.name)}; }
 function postCapTxt(X){ return X&&X.amt>0?`포스팅 신청 선수 연봉(${X.names.join('·')} ${money(X.amt)})은 이적 예상으로 한도에서 제외했습니다.`:''; }
-/* 포스팅이 무산돼 돌아온 선수 몫의 상한 초과 면제: 그 선수를 뺀 결재로 FA를 데려온 구단, 그 시즌만 */
+/* 12-15 (cafe): the same exclusion for every domestic signing while a posting is pending (FA, overseas returnee, unsigned player, tryout), every club. postCapMark: a deal signed on that approval
+   is recorded so a failed posting exempts the returning player's share (postCapBack). Off during the world build. No RNG */
+function postCapMark(tid,pid,s){ if(WORLD_BUILD>0)return; const X=postCapOut(tid,s); if(X.amt>0)(G.capPostX=G.capPostX||[]).push({tid,s:X.s,pid,pend:X.list}); }
+function postCapNote(cc,X){ if(cc&&X.amt>0){ cc.postOut=X.amt; cc.postTxt=postCapTxt(X); if(cc.msg)cc.msg+=' '+cc.postTxt; } return cc; }
+/* 포스팅이 무산돼 돌아온 선수 몫의 상한 초과 면제: 그 선수를 뺀 결재로 선수를 데려온 구단, 그 시즌만 */
 function capPostAllow(tid,y){ return sum((G.capPostA||[]).filter(a=>a.tid===tid&&a.s===y).map(a=>a.amt||0)); }
 /* 프랜차이즈 예외(KBO판 '래리 버드 룰', 2025-09 이사회 의결, 2026시즌부터): 구단마다 해마다 1명, 그 구단 소속으로 7시즌 이상 등록한 국내 선수를 예외 선수로 지정하면
    그 선수 보수(연봉+계약금 연 반영액)의 50%를 상한 산정(상위 40명 합계)에서 뺀다.

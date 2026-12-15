@@ -73,7 +73,7 @@ function freeOpen(){ return period()!=='post'&&!preSettle(); } /* 국내 무적 
 function domesticRegN(tid,nextOnly=false){ return nextOnly?rosterProj(tid):Math.max(rosterN(tid),rosterProj(tid)); }
 function domesticRosterWhy(tid,nextOnly=false){ return rosterFullMsg(tid,nextOnly); } /* 내역은 rosterFullMsg(지금 + 합류 예정 = 다음 개막, 카페 11-20) */
 /* 같은 금액·적용 시즌의 상한 검사를 화면·직접 계약·AI 후보 선정이 함께 사용한다. 조회는 결재 효과를 적용하지 않는다. */
-function domesticCapCheck(p,tid,sal,key,s=sponSeason()){ const after=capPayWith(tid,p.id,sal,s).tot, before=capPayWith(tid,null,null,s).tot; return tid===ME()?capOwnerCheck(after,before,s,key):aiCapTake(tid,after,before,s); }
+function domesticCapCheck(p,tid,sal,key,s=sponSeason()){ const X=WORLD_BUILD>0?{ids:new Set(),amt:0}:postCapOut(tid,s), sk=X.ids.size?X.ids:null; const after=capPayWith(tid,p.id,sal,s,sk).tot, before=capPayWith(tid,null,null,s,sk).tot; return postCapNote(tid===ME()?capOwnerCheck(after,before,s,key):aiCapTake(tid,after,before,s),X); } /* 12-15: pending postings count as leaving */
 function domesticCapWhy(c){ return c&&(c.hard||c.ok===false)?(c.msg||'구단주 허용 한도를 넘거나 긴축 중이라 이 연봉으로 계약할 수 없습니다.'):''; }
 /* Funds for an unsigned-player contract (review 12-05 #59/#60). Three budgets on (19d): the compensation to the old club comes from the 영입 예산 and the salary must fit the 연봉 예산,
    the same split as the FA market (faFundsCheck). Old pool (world build, budgets off): the old combined check. Same rule for our club and AI; no RNG */
@@ -90,7 +90,7 @@ function freeWhy(p,tid=G.user){ if(!isFree(p))return '계약할 수 없는 선�
   { const fw=freeFaWhy(p,tid,freeAsk(p,tid)); if(fw)return fw; }
   return domesticRosterWhy(tid)||domesticCapWhy(domesticCapCheck(p,tid,freeAsk(p,tid),'free'+p.id)); }
 function signFree(id,tid){ if(tid==null&&userRole()!=='pro')return USER_ROLE_MSG; /* audit 12-13: the user's own signing; AI calls name the club */ tid=tid??G.user; const p=G.players[id], why=freeWhy(p,tid); if(why)return why;
-  const sal=freeAsk(p,tid), cc=domesticCapCheck(p,tid,sal,'free'+p.id); freeFaSettle(p,tid); /* 상한 결재(13_roster capOwnerCheck) */ p.team=tid; p.sal=sal; p.yrs=1; p.joinY=undefined; delete p.tryK; delete p.retOwn; if(p.relBan){ delete p.relBan[tid]; if(!Object.keys(p.relBan).length)delete p.relBan; } const yrs=G.year-p.freeSince; delete p.freeSince; delete p.freeDay; p.mor=clamp((p.mor??55)+8,0,100); mvLog('무적 영입',p,null,tid,`연 ${money(sal)}`,sal);
+  const sal=freeAsk(p,tid), cc=domesticCapCheck(p,tid,sal,'free'+p.id); postCapMark(tid,p.id); freeFaSettle(p,tid); /* 상한 결재(13_roster capOwnerCheck) */ p.team=tid; p.sal=sal; p.yrs=1; p.joinY=undefined; delete p.tryK; delete p.retOwn; if(p.relBan){ delete p.relBan[tid]; if(!Object.keys(p.relBan).length)delete p.relBan; } const yrs=G.year-p.freeSince; delete p.freeSince; delete p.freeDay; p.mor=clamp((p.mor??55)+8,0,100); mvLog('무적 영입',p,null,tid,`연 ${money(sal)}`,sal);
   story(p,`${tname(tid)}와(과) 계약 (무적 선수, 연 ${money(sal)})`,'move');
   milLate(p,tid); /* 무적으로 해를 넘겨 새해 입대 검사를 피한 선수(검수 11-08) */
   if(cc)capOwnerOk(cc,`무적 선수 ${p.name} 영입`);
