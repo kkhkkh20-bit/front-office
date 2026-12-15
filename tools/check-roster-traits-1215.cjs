@@ -39,10 +39,21 @@ require('./lib/roster-browser-1214.cjs')(async({page,click,wait,fit,download,q,a
     예은강:[['contact','eye'],true],예솔빛:[['attack','workhorse'],true],예단비:[['contact'],false],예가람:[[],false]
   });
   assert.match(await row(a).innerText(),/510타석/);assert.match(await row(c).innerText(),/2군/);
+  assert.match(await row(c).innerText(),/기존/);
+  const pick=(p,k)=>act('rseTraitToggle',p.i+':'+k);
+  assert.equal(await pick(c,'steal').getAttribute('aria-pressed'),'true');
   await fit('trait-recommend');
   await click('rseTraitFilter');assert.ok(await select(d).isDisabled());
+  // Open the final row at phone size. The sticky footer must not cover
+  // the text area or the apply action when focus moves to the new input.
+  await page.setViewportSize({width:390,height:740});
   await click('rseTraitInline',d.i);
   await q('[data-rst-inline]').fill('과감한 주루. 뜬공 투수.');
+  const box=await page.evaluate(()=>{
+    const r=s=>document.querySelector(s).getBoundingClientRect();
+    return [r('[data-rst-inline]').top,r('[data-a=rseTraitReadOne]').bottom,Math.min(innerHeight,r('.rst-footer').top)];
+  });
+  assert.ok(box[0]>=0&&box[1]<=box[2]+1,'inline memo behind footer '+box);
   await fit('trait-inline');
   await click('rseTraitReadOne',d.i);
   assert.match(await row(d).innerText(),/적극 주루/);assert.ok(!await select(d).isDisabled());
@@ -88,6 +99,35 @@ require('./lib/roster-browser-1214.cjs')(async({page,click,wait,fit,download,q,a
   await click('rseStySet','');await click('rseStyX');
   assert.deepEqual((await get()).예가람,d);
   await click('rseUndo');assert.equal((await get()).예가람.mode,'직접');
+  // Keep prior choices and take the author straight to the conflicts.
+  await click('rseSty',d.i+':'+d.c);
+  await click('rseTraitOne');
+  await page.setViewportSize({width:390,height:740});
+  if(!await q('.rst-ai').evaluate(el=>el.open))await q('.rst-ai summary').click();
+  await q('[data-rst-note]').fill('밀어치기. 다이빙 캐치. 강견. 적극적인 주루.');
+  await click('rseTraitRead');
+  assert.ok(!await q('.rst-ai').evaluate(el=>el.open));
+  const visible=await pick(d,'oppo').evaluate(el=>{
+    const r=el.getBoundingClientRect();
+    return r.top>=0&&r.bottom<=document.querySelector('.rst-footer').getBoundingClientRect().top;
+  });
+  assert.ok(visible,'Selected player and conflicting option above the phone footer');
+  assert.equal(await pick(d,'pull').getAttribute('aria-pressed'),'true');
+  assert.equal(await pick(d,'first').getAttribute('aria-pressed'),'true');
+  assert.ok(await pick(d,'oppo').isDisabled());
+  assert.match(await row(d).innerText(),/먼저 ‘당겨치기’/);
+  assert.ok(await pick(d,'run').isDisabled());
+  assert.match(await row(d).innerText(),/네 자리가/);
+  assert.ok(!(await select(d).isChecked()));
+  await fit('trait-merge');
+  await click('rseTraitToggle',d.i+':pull');
+  await click('rseTraitToggle',d.i+':oppo');
+  assert.ok(await pick(d,'pull').isDisabled());
+  assert.ok(await select(d).isChecked());
+  await click('rseTraitApply');
+  assert.deepEqual((await get()).예가람.v.split(', ').sort(),['초구 공략','밀어치기','몸 날리는 수비','강견 과시'].sort());
+  await click('rseUndo');
+  assert.equal((await get()).예가람.v,'초구 공략, 당겨치기');
   await click('rseSavePreview');await wait(()=>UI.sstep==='roster'&&UI.rs?.preview||UI.rse?.bad);
   const proof=()=>page.evaluate(()=>hubWithPreview(UI.rs.preview,()=>{
     const find=n=>Object.values(G.players).find(p=>p.name===n);
