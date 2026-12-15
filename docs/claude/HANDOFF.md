@@ -1313,3 +1313,25 @@ See also [staff opinions and manager conversations](#staff-talk-1214).
 
 - 2026-12-15, `work`, `79de30eae` / `d5c167673` / `a9729cb10` integrated through `3f89013c2`. The first winter shows the prior salary, current offer, change, WAR and demands with contribution, raise and refusal views. Guidance folds into the header. Apply the same minimum permitted salary in the approval preview, funds and arbitration. Imported production changes through `609a3734a`.
 - Both builds passed. Chromium `tools/check-renewal-funds-1215.cjs` passed 1366×768, 390×844 and 320×640 including a custom offer. Targeted `12-15` filters for transfers, role bidding, coaching, FA holds, competition and forecast receipts passed in the integrated builds. The floor test initially used an unsettled current year. It passed using the actual opening-winter setup. Static and RNG passed through `a9729cb10`. Full rule suite and live deployment unverified at the time of this entry.
+
+## scout-lock-1212-ready
+
+- [Inquiry counts and assignment locks](scout-lock-1212.md).
+
+## staff-world-1212-ready
+
+- [Shared staff](staff-world-1212.md) training, school coaching, futures, promotions.
+
+## editor-bulk-1212-ready
+
+- 284746033 → 898159ef1. Single-club export, ID-only spreadsheet preview. Apply flags save, disables ladder. QA in HANDOFF.md.
+
+## Sender photos 1215
+
+- 2026-12-15 KST · `mail-portrait-1215-ready` · `7d7f9c549` through `3fafe01a1`. Removed the inline uniform-colour shadow on avImg. The saved uniform, image, frame and hit area stay unchanged. Keep minor visual fixes out of release notes per owner.
+- White kit reproduction and fix at 1366 and 390 px, check-inbox-1213, check-photo-frames (10 screens at each width), check-profile-photo-1215 (9 cases), builds, static and 12-11 (135) passed. Browser emulation only.
+
+## Finance and mobile header 1215
+
+- 2026-12-15, `work`. Production run 49551172988 verified `0013726acc9f`. Initial world and 1,511,372 main RNG calls match `609a3734a`. All 43 `11-09b` cases passed in the earlier integration. The Busan cafe 993 recreation passed at 1366/390/320 with 36 boundary checks. The original save is unavailable.
+- `c289be23a` fixes the 320px debt header overrun from integrating the phone back control. HTML build, static, `check-cash-display-ui-1212.cjs` (including back and progress targets) and `check-renewal-funds-1215.cjs` passed. No engine change. See [finance](#finance-1215).
