@@ -4,10 +4,11 @@ const rslActive=(S,base)=>UI.edr===S&&S.v==='patch'&&!UI.title&&G===base&&S.hubT
 function rslState(S){ return S.localRoster??={opt:{...RS_LIVE_DEFAULTS},files:null}; }
 async function rslList(S){
   const s=rslState(S), base=G;
+  if(s.loading)return;
   s.loading=true;
-  try{
-    s.files=(await rsLibAll()).map(({bytes,...r})=>r).sort((a,b)=>b.added-a.added);
-  }catch(e){ s.files=[]; s.msg=e.message; }
+  const token={};
+  s.files=await rsLibRows(s.files,token);
+  s.libFailed=!!token.failed;
   s.loading=false;
   if(rslActive(S,base))edrRedraw();
 }
@@ -18,8 +19,9 @@ function rslView(S){
   return `<div class="rsl">
     <h3 class="edr-h">내 로스터에서 가져오기</h3>
     <p>현재 게임의 명단·능력치·계약·기록은 유지합니다. 선수단 전체를 바꾸려면 새 게임에서 로스터 모드를 선택하세요.</p>
+    ${rsLibNotice(s,'rslRetry')}
     <div class="rsl-open"><label class="rsl-input">저장한 로스터
-      ${rsxSelect('data-rsl-id',[['',s.loading?'목록 불러오는 중':s.files?.length?'로스터 선택':'보관한 파일 없음'],...(s.files||[]).map(r=>[r.id,r.title+' · '+r.y+'시즌 · '+hubDay(r.added)])],s.id||'','저장한 로스터 선택')}</label>
+      ${rsxSelect('data-rsl-id',[['',s.loading?'목록 불러오는 중':s.files?.length?'로스터 선택':s.libFailed?'목록 읽기 실패':'보관한 파일 없음'],...(s.files||[]).map(r=>[r.id,r.title+' · '+r.y+'시즌 · '+hubDay(r.added)])],s.id||'','저장한 로스터 선택')}</label>
       ${rsxFile('파일에서 열기','data-rsl-file accept=".xlsx,.zip,.fopatch"')}</div>
     <div class="rsl-options">${fields.map(([k,l])=>`<label><input type="checkbox" data-rsl-opt="${k}"${s.opt[k]?' checked':''}${s.busy?' disabled':''}> ${l}</label>`).join('')}</div>
     <p class="small muted">선수는 이름과 생년월일, 스태프는 구단·보직·이름이 맞아야 합니다. 사진만 든 ZIP은 이름으로 한 명이 확인될 때만 연결합니다. 구단 정보는 구단 번호를 따릅니다.</p>
@@ -69,6 +71,7 @@ async function rslRead(S,file,id='',parsed=null){
   finally{ if(s.req===token)s.busy=false; if(current())edrRedraw(); }
 }
 Object.assign(A,{
+  rslRetry(){ if(UI.edr&&rslActive(UI.edr,G))return rslList(UI.edr); },
   rslRefresh(){ const S=edrSt(); rslPreview(S); edrRedraw(); },
   rslApply(){
     const S=edrSt(),s=rslState(S),p=s.preview;

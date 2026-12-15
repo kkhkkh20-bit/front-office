@@ -7,8 +7,9 @@ function rseTeamsView(s,t){
     return `<div class="rsx-columns ui-scroll">
       <section class="card rsx-entry rsc-open"><h3 class="sec">다른 로스터에서 구단 가져오기</h3>
       <p>같은 시즌, 같은 구단 번호로 만든 명단을 합칩니다. 구단 이름을 바꿔도 원래 구단 자리에 들어갑니다.</p>
+      ${rsLibNotice(t,'rseTeamsRetry')}
       <label>보관함 · ${t.y}시즌
-        ${rsxSelect('data-rsc-id',[['',!t.lib?'목록 불러오는 중':options.length?'로스터를 고르세요':'같은 시즌에 저장한 명단이 없습니다'],...options],'','가져올 로스터')}</label>
+        ${rsxSelect('data-rsc-id',[['',!t.lib?'목록 불러오는 중':options.length?'로스터를 고르세요':t.libFailed?'목록 읽기 실패':'같은 시즌에 저장한 명단이 없습니다'],...options],'','가져올 로스터')}</label>
       <div>${rsxFile('파일에서 열기','data-rsc-file multiple accept=".xlsx,.zip,.fopatch"')}</div>
       <p class="small muted">엑셀·ZIP·.fopatch 파일을 여러 개 고를 수 있습니다. 구단마다 사용할 파일을 하나씩 확인하세요.</p>
       <p>지난 순위, 우승 기록과 지명 순서는 작업 중인 명단을 따릅니다.</p>
@@ -65,10 +66,17 @@ async function rseTeamsOpen(){
   const t=s.tool={type:'teams',step:0,y:rsSettings(s.sheets).y,identity:true,pictures:true,staff:true,error:'',
     out:current?String(current.id):'',sendStaff:true,sendPictures:false};
   s.msg=''; render(); window.scrollTo(0,0);
-  try{
-    t.lib=(await rsLibAll()).filter(r=>r.y===t.y&&r.players).map(({bytes,...r})=>r).sort((a,b)=>b.added-a.added);
-  }catch(e){ t.lib=[]; t.error='보관함을 열 수 없습니다. 파일에서 직접 열어 주세요.'; }
-  if(UI.rse===s&&s.tool===t&&!t.step)render();
+  await rseTeamsList(s,t);
+}
+async function rseTeamsList(s,t){
+  if(t.libLoading)return;
+  t.libLoading=true;
+  const token={};
+  const rows=await rsLibRows(t.lib||UI.rs?.lib,token);
+  if(UI.rse!==s||s.tool!==t)return;
+  t.libLoading=false; t.libFailed=!!token.failed;
+  t.lib=rows.filter(r=>r.y===t.y&&r.players);
+  if(!t.step&&!t.loading)render();
 }
 // Keep the normalized sheets, not the preview worlds. Each source can use
 // the same photo filenames and club aliases for completely different people.
@@ -153,6 +161,10 @@ async function rseTeamsRead(s,t,files,id){
 }
 Object.assign(A,{
   rseTeams:rseTeamsOpen,
+  rseTeamsRetry(){
+    const s=UI.rse,t=s?.tool;
+    if(t?.type==='teams'&&!t.step&&!t.loading)return rseTeamsList(s,t);
+  },
   async rseTeamsExport(){
     const s=UI.rse,t=s?.tool;
     if(t?.type!=='teams'||t.step||t.writing||t.loading||!t.out)return;
