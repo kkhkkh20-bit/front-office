@@ -16,9 +16,13 @@
 - [Hub](roster-hub-1213.md) [Stats](HANDOFF.md#roster-inputs) [Roster & traits](roster-studio-1214.md).
 - [Careers](perf-1214.md) · [Speed](speed-1214.md) · [Savant / 감독실](HANDOFF.md#savant-1214).
 
+## two-league-s1-1215-ready
+
+- [Plan](TWO-LEAGUE-PLAN.md) stages 0+1 done: 89c_league_race, playoffOdds per league, uiRace screens. Tests `12-15 양대리그`, check-two-league-race-1215-ui. Next: stage 2.
+
 ## bracket-tree-1215-ready
 
-- 16_league psl2S/psl2View (two-league tree), 06_home homeLg2Body. Test `12-15 양대 리그 대진표`. 46_dash stBand still mixes leagues.
+- 16_league psl2S/psl2View, 06_home homeLg2Body. Test `12-15 양대 리그 대진표`.
 
 ## pitch-metrics-1215-ready
 
@@ -39,10 +43,6 @@
 ## hs-improve-1213-ready
 
 - 13n_hs_decide roles, squad, mail, promotions. [QC](qc-1213.md) eligibility.
-
-## staff-ui-1213-ready
-
-- 34f_analyst_board, 93_staff_ui_1213.
 
 ## fopatch-skip-1213-ready
 

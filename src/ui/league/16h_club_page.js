@@ -23,7 +23,7 @@ function clubPageTabsH(){ const T=clubPageTabList(); if(!T)return '';
 /* header facts: name, one line of league/standing, badge */
 function clubPageInfo(){ if(UI.tab!=='club')return null;
   if(UI.clubInspect!=null){ const tid=UI.clubInspect; if(!team(tid))return null; const rk=ibdRank(tid), R=G.sea?.rec?.[tid];
-    return {name:tname(tid),sub:`국내 리그${rk?` ${rk}위`:''}${R?` · ${R.w}승 ${R.l}패${R.t?` ${R.t}무`:''}`:''} · 공개 구단 자료`,badge:badge(tid,40)}; }
+    return {name:tname(tid),sub:`${uiRace(tid)?ibdRankT(tid):`국내 리그${rk?` ${rk}위`:''}`}${R?` · ${R.w}승 ${R.l}패${R.t?` ${R.t}무`:''}`:''} · 공개 구단 자료`,badge:badge(tid,40)}; }
   const p=clubExtOn()?clubExtParse():null; if(!p)return null;
   if(p.k==='ovs'){ if(!OVL_C[p.lg]||!OVL_C[p.lg][p.c])return null; const ys=G.ovl&&G.ovl[p.lg]?ovlYears(p.lg):[], y=Number.isInteger(p.y)&&p.y>0&&p.y<=G.year?p.y:(ys[0]??G.year), r=ovlTeamRec(p.lg,p.c,y);
     return {name:ovlNm(p.lg,p.c),sub:`${OVL_LBL[p.lg]||p.lg}${r?` · ${r.dn} ${r.rk}위 · ${r.w}승 ${r.l}패`:''}${y!==G.year?` · ${y}년`:''}`,badge:ovBadge(p.lg,p.c,40)}; }

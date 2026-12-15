@@ -27,6 +27,10 @@ function regularTieStandOrder(P,restoreStats=true){
   return order;
 }
 function stRank(order,tid){ const T=(G.ps&&G.ps.tbRes)||[], id=o=>o.tid??o, i=order.findIndex(o=>id(o)===tid); if(i<0)return 0; if(G.ps?.order?.length&&G.ps.cur?.round!=='tb'&&!G.ps.tbq?.length&&!hiddenRegularTie(G.ps))return i+1; let j=i; while(j>0&&tieOf(order[j-1],order[i])&&!T.some(x=>[x.w,x.l].includes(id(order[j-1]))&&[x.w,x.l].includes(tid)))j--; return j+1; }
+/* two-league plan stage 1: a club's place in its own race for screen text. null in a single league or when the table shown is last season's,
+   so callers keep their old single-league output untouched. order: the rows the screen already shows (spoiler-safe); default standOrder() */
+function uiRace(tid,order,live){ if(!(typeof lg2Split==='function'&&lg2Split()))return null; if(order==null){ const S=standOrder(); order=S.order; live=S.live; } if(live===false||!order||!order.length)return null; return raceInfo(tid,order); }
+function uiRaceTxt(tid,old,order,live,short){ const r=uiRace(tid,order,live); return r?(short?r.short:r.label):old; } /* short: '북부 3위' for narrow rows */
 const gbOf=(top,o)=>((top.w-o.w)-(top.l-o.l))/2;
 const gbStr=v=>v<=0?'-':v.toFixed(1);
 function strkPill(tid){ const s=streakOf(tid); if(!s)return ''; return `<span class="strk ${s.includes('승')?'w':s.includes('패')?'l':''}" data-a="go" data-v="league:stand">${s}</span>`; }
