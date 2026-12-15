@@ -1,0 +1,34 @@
+/* 12-16 관중·팬 현황 > 지역별 팬 (src/ui/league/37f_fan_map.js). Brightness steps on neutral surfaces, no accent stripe or coloured outline. */
+#app .fan-league .fm-sum{display:flex;flex-wrap:wrap;gap:var(--space-1,4px) var(--space-3,12px);margin:0 0 var(--space-2,8px);font-size:var(--fs-body)}
+#app .fan-league .fm-sum b{font-variant-numeric:tabular-nums}
+#app .fan-league .fm-grid{display:grid;grid-template-columns:minmax(220px,260px) minmax(0,1fr) minmax(0,1fr);gap:var(--space-3,12px);align-items:start}
+#app .fan-league .fm-col{min-width:0}
+#app .fan-league .fm-col h4{margin:0 0 var(--space-1,4px);font-size:var(--fs-body)}
+#app .fan-league .fm-map{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:repeat(6,auto);gap:3px}
+#app .fan-league .fm-tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;min-height:var(--h-touch);padding:2px;border:0;border-radius:var(--r-sm);
+  color:var(--ink);font-size:var(--fs-ctl);line-height:1.2;cursor:pointer;font-variant-numeric:tabular-nums}
+#app .fan-league .fm-tile b{font-weight:600}
+#app .fan-league .fm-tile span{color:inherit;opacity:.85}
+#app .fan-league .fm-tile.lv0{background:var(--panel2);color:var(--dim)}
+#app .fan-league .fm-tile.lv1{background:color-mix(in srgb,var(--ink) 6%,var(--panel))}
+#app .fan-league .fm-tile.lv2{background:color-mix(in srgb,var(--ink) 16%,var(--panel))}
+#app .fan-league .fm-tile.lv3{background:color-mix(in srgb,var(--ink) 30%,var(--panel))}
+#app .fan-league .fm-tile.lv4{background:color-mix(in srgb,var(--ink) 52%,var(--panel));color:var(--panel)}
+#app .fan-league .fm-tile.lv5{background:color-mix(in srgb,var(--ink) 78%,var(--panel));color:var(--panel)}
+#app .fan-league .fm-tile.on{box-shadow:inset 0 0 0 2px var(--ink),inset 0 0 0 3px var(--panel);font-weight:700}
+#app .fan-league .fm-tile:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
+#app .fan-league .fm-key{display:flex;flex-wrap:wrap;gap:var(--space-1,4px) var(--space-2,8px);margin-top:var(--space-1,4px);font-size:var(--fs-ctl);color:var(--muted)}
+#app .fan-league .fm-key span{display:inline-flex;align-items:center;gap:3px}
+#app .fan-league .fm-key i.fm-tile{display:inline-block;width:12px;min-height:0;height:var(--h-icon);padding:0;cursor:default}
+#app .fan-league :is(.fm-rank,.fm-city){width:100%;font-variant-numeric:tabular-nums}
+#app .fan-league .fm-rank tbody tr{cursor:pointer}
+#app .fan-league .fm-rank tbody tr:hover{background:var(--fr-hover)}
+#app .fan-league .fm-rank tbody tr.on{background:var(--fr-open)}
+@media (max-width:1100px){
+  #app .fan-league .fm-grid{grid-template-columns:minmax(200px,240px) minmax(0,1fr)}
+  #app .fan-league .fm-grid > .fm-col:last-child{grid-column:1 / -1}
+}
+@media (max-width:699px){
+  #app .fan-league .fm-grid{grid-template-columns:minmax(0,1fr)}
+  #app .fan-league .fm-mapw{max-width:340px;width:100%;justify-self:center}
+}
