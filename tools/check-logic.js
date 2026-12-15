@@ -17225,11 +17225,20 @@ T('[12-06v 구단 차트] 구단 기록·차트 데이터: 새 세계와 며칠 
   ok(JSON.stringify(G)===before,'시즌 중 차트 계산이 게임 상태를 바꿈');
   });
 globalThis.__ovw1206y=()=>{ const W=((G.wps&&G.wps.L)||[]).filter(e=>!e.ret&&!e.out&&!G.players[e.i]&&ovqTarget(e.i)&&ovqTarget(e.i).k==='wps'); G.ovw=[]; G.fwNo=[]; G.fwatch=[]; G.pwatch=[]; G.intl={}; return W; };
-globalThis.__obsRows1206y=()=>{ const code='(function(){const amFaceObj=e=>({id:e.id,name:e.n}),obsConf=()=>"-",obsDay=()=>"",obsGoneRow=(k,id,n,sub,e)=>Object.assign({k,id,n,sub,gone:1},e||{});'+__fnSrc1122('src/ui/staff/33d_obs_watch.js','obsRowsAll')+';return obsRowsAll;})()'; return eval(code)(); };
+globalThis.__obsRows1206y=()=>{
+  // The watchlist now resolves the portrait through the public overseas card.
+  // Include its real helpers so a missing dependency cannot silently drop every row.
+  const code='(function(){const amFaceObj=e=>({id:e.id,name:e.n}),obsConf=()=>"-",obsDay=()=>"",obsGoneRow=(k,id,n,sub,e)=>Object.assign({k,id,n,sub,gone:1},e||{});'
+    +__w1202Src('src/ui/league/16d_world_view.js',['ovPublicView','wpsPos'])
+    +__w1202Src('src/ui/league/16e_overseas_cards.js',['ovPlayerData'])
+    +__fnSrc1122('src/ui/staff/33d_obs_watch.js','obsRowsAll')+';return obsRowsAll;})()';
+  return eval(code)();
+};
 T('[12-06y 관찰명단] 해외 관찰 한도는 관찰 명단 화면에 보이는 해외 리그 줄 수와 같고, 은퇴해 기록만 남은 선수는 한도에 들지 않는다',()=>{ fresh(); G.amFw={}; G.shortlist=[]; const W=__ovw1206y(); ok(W.length>=20,'세계 선수 준비 '+W.length); ok(ovwMax()===15,'투자 0단계 한도 15 '+ovwMax());
   for(const e of W.slice(0,15)){ const r=ovwToggle(e.i); ok(ovwOn(e.i),'등록 실패 '+r); ok(!watchFullAct(r),'자리가 남았는데 꽉 참 버튼'); }
   ok(ovwCount()===15&&ovwRows().filter(r=>r.live).length===15,'한도 수와 줄 수 다름 '+ovwCount()+'/'+ovwRows().length);
   const rows=__obsRows1206y().filter(x=>x.k==='ow'); ok(rows.length===15&&rows.every(x=>x.n&&x.sub),'관찰 명단 화면에 해외 리그 줄 누락 '+rows.length);
+  ok(rows.every(x=>String(x.av.portraitRecord?.i)===String(x.id)),'다른 해외 선수 사진 정보가 연결됨');
   const r=ovwToggle(W[15].i); ok(!ovwOn(W[15].i)&&r===ovwFullWhy()&&r.includes('15/15'),'꽉 찼는데 등록되거나 수가 안 보임 '+r); const act=watchFullAct(r); ok(act&&act.a==='obsOpen'&&act.v==='ow','꽉 참 안내에 명단 열기 단추 없음'); ok(!r.includes('KBO'),'문구에 KBO');
   const e0=W[0]; e0.ret=G.year; G.ovw[0].h=[{y:G.year,l:'MLB',g:1}]; ovwPrune(); ok(G.ovw[0].gone!=null&&ovwCount()===14,'은퇴 선수가 한도에 남음 '+ovwCount()); ok(__obsRows1206y().filter(x=>x.k==='ow').length===15&&ovwRows().filter(r=>!r.live).length===1,'기록만 남은 줄이 화면에서 사라짐');
   const r2=ovwToggle(W[15].i); ok(ovwOn(W[15].i)&&!watchFullAct(r2),'한 자리가 비었는데 등록 안 됨 '+r2);
