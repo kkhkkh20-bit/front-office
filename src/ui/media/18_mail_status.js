@@ -12,6 +12,7 @@ function mailActionStatus(m,a){
     if(G.unemp||m.ctx?.tid!==G.user)return mailEnd(MAIL_CLUB_TXT,true);
     if(a.a==='gpReviewBox'&&!(G.games||[]).some(g=>g.gid===m.sgid))
       return {label:'보관 종료',text:'이 경기의 박스스코어 보관 기간이 지났습니다.'};
+    if(m.gpBrief.type==='pre'&&m.gpBrief.playoff&&!gpSeriesContains(m.gpBrief))return {label:'지난 경기',text:'해당 차전의 준비 기간이 지났습니다.'};
     if(m.gpBrief.type==='pre'&&m.gpBrief.series&&!gpSeriesContains(m.gpBrief))return {label:'지난 시리즈',text:'이 시리즈의 준비 기간이 지났습니다.'};
     if(m.gpBrief.type==='pre'&&!m.gpBrief.series&&m.gpBrief.d<=G.day)return {label:'지난 경기',text:'이 경기의 준비 기간이 지났습니다.'};
   }

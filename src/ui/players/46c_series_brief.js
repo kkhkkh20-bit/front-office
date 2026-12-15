@@ -42,8 +42,8 @@ function gpSeriesPanel(series,s=null,m=null){
   const team=series.team.map(([name,value])=>`<div><b>${esc(name)}</b><span>${esc(value)}</span></div>`).join('');
   const current=m&&gpSeriesContains(m.gpBrief)&&!spoilG();
   const enter=current?`<button type="button" class="btn" data-a="gpMatchup" data-v="${esc(m.id)}">남은 일정과 선발별 지시 열기</button>`:'';
-  const label=s&&gpSeriesLive()?.ids.length?'남은 경기 예상 선발':'예상 선발';
-  const warn=series.round&&series.round!=='tie'?'시리즈가 끝나면 남은 경기는 열리지 않습니다. ':'';
+  const label=series.single?'이번 경기 예상 선발':s&&gpSeriesLive()?.ids.length?'남은 경기 예상 선발':'예상 선발';
+  const warn=!series.single&&series.round&&series.round!=='tie'?'시리즈가 끝나면 남은 경기는 열리지 않습니다. ':'';
   return `<div class="gpx-report">
     <h3>${esc(tshort(series.op))} 전력 분석</h3>
     <div class="gpx-team">${team}</div>
@@ -104,7 +104,7 @@ function gpMailGames(m){
   const report=m.gpBrief;
   if(report.type==='post')return report.series?.games||[];
   const x=gpSeriesLive();
-  if(!gpSeriesContains(report)||!x||x.mode==='game')return [];
+  if(!gpSeriesContains(report)||!x||x.mode!=='series')return [];
   return x.ids.map(id=>G.games.find(g=>g.gid===id)).filter(g=>g?.gpReview).map(g=>gpSeriesGame(g,x));
 }
 function gpMailForGame(gid){
@@ -129,13 +129,47 @@ function gpSeriesDetails(m){
 }
 function gpDeliveryControls(){
   const mode=gpMailMode(), set=gpSeriesLive();
-  const text=set?.mode&&set.mode!==mode?'다음 시리즈부터 바뀝니다.':'시리즈는 준비와 복기를 한 통씩 받습니다.';
-  return `<div class="gpx-delivery"><span>전술 소식 받기</span><div class="seg" role="group" aria-label="전술 소식 받기">
+  const text=(set?.mode&&set.mode!=='playoff'&&set.mode!==mode?'다음 시리즈부터 바뀝니다. ':'')+'가을야구는 우리 팀 경기마다 준비와 복기를 받습니다.';
+  return `<div class="gpx-delivery"><span>정규시즌 전술 소식</span><div class="seg" role="group" aria-label="전술 소식 받기">
       ${[['series','시리즈별'],['game','매 경기']].map(([v,l])=>`<button type="button" data-a="gpDelivery" data-v="${v}" class="${mode===v?'on':''}" aria-pressed="${mode===v}">${l}</button>`).join('')}
     </div><small>${text}</small></div>`;
 }
 A.gpDelivery=v=>{
   if(!['series','game'].includes(v)||G.unemp||spoilG()||UI.advRun||v===gpMailMode())return;
   G.gpMailMode=v;save();render();
-  toast((gpSeriesLive()?'다음 시리즈부터 ':'')+(v==='game'?'매 경기':'시리즈별로')+' 전술 소식을 받습니다.');
+  toast('정규시즌'+(gpSeriesLive()?.mode==='playoff'?'에는 ':gpSeriesLive()?' 다음 시리즈부터 ':'에 ')+(v==='game'?'매 경기':'시리즈별로')+' 전술 소식을 받습니다.');
 };
+
+/* Only attach our own, already public game reports to the shared playoff
+   card. Neither the hidden score nor an opponent from a future round can
+   be inferred from the presence or text of these links. */
+function gpFallLinks(game,round){
+  if(game.hidden||G.unemp||![game.h,game.a].includes(G.user)||spoilG())return '';
+  const op=game.h===G.user?game.a:game.h, report=m=>m.gpBrief;
+  const own=G.mail.filter(m=>m.ctx?.tid===G.user&&report(m)?.op===op&&
+    report(m).playoff?.round===round&&report(m).playoff.year===G.year&&!ibSpoiled(m));
+  const next=own.find(m=>report(m).type==='pre'&&report(m).d===game.d&&gpSeriesContains(report(m)));
+  const prev=own.find(m=>report(m).type==='post'&&report(m).d<=game.d);
+  const link=(m,l)=>m?`<button class="btn small" type="button" data-a="gpBriefInbox" data-v="${esc(m.id)}">${report(m).playoff.no}차전 ${l}</button>`:'';
+  return next||prev?`<div class="gpx-fall-links">${link(next,'준비')}${link(prev,'복기')}</div>`:'';
+}
+function gpFallHeader(report){
+  const p=report.playoff;
+  if(!p)return '';
+  return `<section class="gpx-fall-head"><b>${esc(p.label)} · ${esc(p.standing)}</b><strong>${esc(p.focus)}</strong>
+    ${p.starter?`<span>상대 선발 · ${esc(p.starter)}</span>`:''}</section>`;
+}
+function gpFallTotals(report,m,extra){
+  const x=report.roundup;
+  if(!x)return '';
+  const links=extra?x.earlier.map((q,i)=>{
+    const id=`gp-post-${G.user}-${q.gid}`, prior=mailById(id);
+    const label=`${i+1}차전 · ${q.title}`;
+    if(!prior?.gpBrief?.playoff||prior.ctx?.tid!==G.user||ibSpoiled(prior))return `<div>${esc(label)} · ${esc(q.starter)}</div>`;
+    return `<button class="btn small" data-a="gpBriefInbox" data-v="${esc(id)}">${esc(label)} 복기</button>`;
+  }).join(''):'';
+  return `<details class="gpx-fall-total" data-k="gp-round:${esc(m?.id||'')}">
+    <summary>시리즈 총평 · ${esc(x.keyStats[0][1])}</summary>
+    <p>${esc(x.head)}</p><dl>${x.rows.map(([a,b])=>`<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl>
+    ${links?`<div class="gpx-fall-prior">${links}</div>`:''}</details>`;
+}

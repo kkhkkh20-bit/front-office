@@ -256,7 +256,7 @@ function gpBriefHTML(report,m){
   const details=extra?gpSeriesDetails(m):'';
   const mode=extra?gpDeliveryControls():'';
   const rows=report.decisions?.length?report.rows.slice(0,-report.decisions.length):report.rows;
-  return `<div class="gpb-report">${stats}<p>${esc(report.head)}</p>${series}${details}${replay}${gpDecisionRows(report,m)}${report.type==='post'&&extra?gpBriefExtra(report,m):''}<dl>${rows.map(([title,value])=>`<div><dt>${esc(title)}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl>${report.type==='pre'?gpBriefExtra(report,m):''}<p>${esc(report.follow)}</p>${mode}</div>`;
+  return `<div class="gpb-report">${gpFallHeader(report)}${stats}<p>${esc(report.head)}</p>${gpFallTotals(report,m,extra)}${series}${details}${replay}${gpDecisionRows(report,m)}${report.type==='post'&&extra?gpBriefExtra(report,m):''}<dl>${rows.map(([title,value])=>`<div><dt>${esc(title)}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl>${report.type==='pre'?gpBriefExtra(report,m):''}<p>${esc(report.follow)}</p>${mode}</div>`;
 }
 Object.assign(A,{
   gpPrepOpen(v){

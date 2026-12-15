@@ -1,5 +1,6 @@
 /* Disposable worlds, real buttons and real games. GP_SITE=1 exercises the
-   split production bundle. Set GP_SHOTS to keep the screenshots. */
+   split production bundle. GP_SERIES=1 checks regular series and GP_FALL=1
+   checks postseason delivery. Set GP_SHOTS to keep the screenshots. */
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
 const path=require('node:path');
@@ -29,10 +30,43 @@ function startBoard(mode='game'){
   A.gpPrepOpen();
   return m.id;
 }
+function setupFall(mode='series'){
+  const me=G.user, all=G.teams.map(t=>t.id).filter(t=>t!==me), [champ,op,low,other,...tail]=all;
+  const order=[champ,me,op,low,other,...tail].map((tid,i)=>({tid,w:85-i,l:59+i,t:0}));
+  G.day=G.cal.end+1;G.noRain=true;G.gpMailMode=mode;
+  G.mail=[];G.evs=[];G.stops=[];G.games=[];delete G.gpSeries;delete G.gpLedger;
+  const d=G.day+1, series=mkSeries('po',me,op,d);
+  G.ps={y:G.year,names:psNameSnapshot(G.year),seeds:order.map(r=>r.tid).slice(0,5),order,
+     res:{wc:[low,other,1,0],spo:[op,low,3,2]},round:'po',cur:series,done:false,tbq:[]};
+  const pre=gpPrepMail();
+  if(!pre?.gpBrief?.playoff||pre.gpBrief.series?.starts.length!==5)throw Error('failed to prepare first game '+pre?.subj);
+  return pre.id;
+}
+function playFallDay(seed){
+  const s=G.ps.cur, k=s.gi;
+  if(s.round!=='po'||!s.days[k])throw Error('no more games');
+  G.stops=[];G.evs=[];G.res=null;
+  G.day=s.days[k];
+  withRng(seed,()=>psDay(G.day));
+  const now=G.games[0];
+  if(!now||now.day!==G.day||k===s.gi)throw Error('playoff did not advance '+G.day);
+  const end=G.ps.cur!==s;
+  const post=G.mail.filter(m=>m.gpBrief?.type==='post'&&m.sgid===now.gid);
+  if(post.length!==1||!post[0].gpBrief.playoff||!!post[0].gpBrief.roundup!==end)throw Error('wrong review delivery for '+now.gid);
+  if(mailImportance(post[0])!=='important'||post[0].imp)throw Error('priority');
+  if(!end){
+    G.day=s.days[s.gi]-1;
+    const n=gpPrepMail();
+    if(!n?.gpBrief?.playoff||n.gpBrief.playoff.no!==s.gi+1||!n.gpBrief.series?.single||mailImportance(n)!=='important')throw Error('bad follow-up mail');
+    if(gpPrepMail())throw Error('duplicate');
+  }
+  return {end,post:post[0].id,game:now.gid,no:k+1,roundup:post[0].gpBrief.roundup?.earlier.length};
+}
+
 function inspect(){
   const issues=[], doc=document.scrollingElement;
   if(doc.scrollWidth>innerWidth+1||doc.scrollHeight>innerHeight+1)issues.push('page '+doc.scrollWidth+'x'+doc.scrollHeight);
-  for(const el of document.querySelectorAll('.gps-tools,.gps-sheet,.gps-wrap,.gps-sheet .list-sheet-body,.gps-sheet button,.gps-fields,.gps-foot,.gps-results,.gps-metric,.gps-mail,.gps-plan,.gps-opinion,.gps-when,.gps-links button,.gpx-report,.gpx-games,.gpx-starter,.gpx-games button,.gpx-delivery,.gpx-delivery button')){
+  for(const el of document.querySelectorAll('.gpx-fall-links,.gpx-fall-links .btn,.gpx-fall-total,.gpx-fall-prior .btn,.gps-tools,.gps-sheet,.gps-wrap,.gps-sheet .list-sheet-body,.gps-sheet button,.gps-fields,.gps-foot,.gps-results,.gps-metric,.gps-mail,.gps-plan,.gps-opinion,.gps-when,.gps-links button,.gpx-report,.gpx-games,.gpx-starter,.gpx-games button,.gpx-delivery,.gpx-delivery button')){
     if(!el.checkVisibility()||!el.clientWidth)continue;
     const rect=el.getBoundingClientRect(), id=el.dataset.cpick||el.className;
     if(rect.left<-.5||rect.right>innerWidth+.5||el.scrollWidth>el.clientWidth+1)issues.push([id,'width',el.clientWidth,el.scrollWidth]);
@@ -62,6 +96,77 @@ async function exercise(page,phone,tag){
     assert.deepEqual(await page.evaluate(inspect),[],tag+' '+name);
   };
   const close=()=>use($('[data-list-sheet-close]'));
+  if(process.env.GP_FALL==='1'){
+    await page.evaluate(startBoard,'game');
+    const id=await page.evaluate(setupFall,phone?'game':'series');
+    const show=async tab=>{
+      await page.evaluate(t=>{
+        UI.fromMail=null;UI.ibOpen=null;UI.mailFocus=null;UI.ibSel=null;
+        if(t==='home')A.go('home');
+        else A.inbox();
+      },tab);
+      await $('.ps-main').waitFor();
+    };
+    const links=()=>page.locator('.ps-main .gpx-fall-links button:visible');
+    await show('home');
+    await screen('fall-home');
+    assert.equal(await links().count(),1);
+    assert.equal(await links().first().getAttribute('data-v'),id);
+    await use(links().first());
+    await $('.gpx-fall-head').waitFor();
+    await screen('fall-first');
+    assert.equal(await page.locator('.gpx-starter').count(),5);
+    const first=await page.evaluate(playFallDay,62000);
+    assert.equal(first.end,false);
+    const hidden=await page.evaluate(r=>{
+      const day=G.day;
+      G.day=G.games[0].day;
+      G.live={i:0,upto:0};spoilNews();
+      const box=psMainCard();
+      const leak=box.includes('gpx-fall-links')||!!mailById(r.post);
+      delete G.live;spoilNews();G.day=day;
+      return leak;
+    },first);
+    assert.equal(hidden,false,'a hidden result leaked');
+    await show('inbox');
+    await screen('fall-inbox');
+    assert.deepEqual(await links().allTextContents(),['2차전 준비','1차전 복기']);
+    await use(links().first());
+    await $('.gpx-fall-head').waitFor();
+    await screen('fall-next');
+    assert.equal(await page.locator('.gpx-starter').count(),1);
+    assert.match(await $('.gpx-team').innerText(),/직전 경기/);
+    assert.match(await $('.gpx-team').innerText(),/우리 불펜/);
+    await show('home');
+    assert.equal(await links().count(),2);
+    await use(links().last());
+    await $('.gpx-fall-head').waitFor();
+    assert.match(await $('.gpx-fall-head').innerText(),/1차전/);
+    await screen('fall-report');
+    let end=first;
+    for(let i=1;i<12&&!end.end;i++)end=await page.evaluate(playFallDay,62000+i);
+    await page.evaluate(out=>{
+      const mail=G.mail.filter(m=>m.gpBrief?.playoff);
+      if(!out.end||mail.length!==out.no*2||mail.some(m=>m.imp||mailImportance(m)!=='important'))throw Error('wrong playoff mail count or priority');
+      if(G.stops.some(m=>m.gpBrief)||gpTrends(0).n!==out.no)throw Error('duplicate stats or stops');
+      A.gpBriefInbox(out.post);
+    },end);
+    await $('.gpx-fall-total').waitFor();
+    assert.equal(end.roundup,end.no-1);
+    await use($('.gpx-fall-total>summary'));
+    await screen('fall-final');
+    const linksBefore=page.locator('.gpx-fall-prior>.btn');
+    assert.equal(await linksBefore.count(),end.no-1);
+    await use(linksBefore.first());
+    await $('.gpx-fall-head').waitFor();
+    assert.match(await $('.gpx-fall-head').innerText(),/1차전/);
+    assert.equal(await $('.gpx-fall-total').count(),0);
+    // Single-game reports dispatch box actions through the inbox footer.
+    await use(page.locator('.ibm-acts button').filter({hasText:'박스스코어'}).first());
+    await page.locator('#sheet .gpb-box-review').waitFor();
+    assert.equal(await page.evaluate(()=>G.games[UI.game]?.gid),first.game);
+    return;
+  }
   if(process.env.GP_SERIES==='1'){
     const pre=await page.evaluate(startBoard,'series');
     const {id:starter,hand}=await page.evaluate(id=>{
@@ -340,7 +445,7 @@ async function exercise(page,phone,tag){
         await page.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length>0,null,{timeout:35000});
         await exercise(page,phone,tag);
         assert.deepEqual(errors,[],tag+' browser errors');
-        console.log('PASS '+tag+(process.env.GP_SERIES==='1'?' series scouting, reports and game replay':' tactics, priorities, opponent advice, save/load and season analysis'));
+        console.log('PASS '+tag+(process.env.GP_FALL==='1'?' playoff games, team links and round summary':process.env.GP_SERIES==='1'?' series scouting, reports and game replay':' tactics, priorities, opponent advice, save/load and season analysis'));
       }catch(e){
         if(process.env.GP_SHOTS)await page.screenshot({path:path.join(process.env.GP_SHOTS,tag+'-failed.png')});
         if(errors.length)console.error(errors.slice(0,3));

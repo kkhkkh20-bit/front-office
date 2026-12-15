@@ -181,8 +181,11 @@ function gpReviewMake(rec,s){
 function gpBriefMail(id,from,subject,report,actions,sgid){
   if(G.mail.some(m=>m.id===id))return;
   const {head,rows,follow}=report;
-  const body=[head,...gpSeriesBody(report.series),...(report.series?.games||[]).map(g=>[g.title,g.starter,g.change].filter(Boolean).join(' / ')),...rows.map(([name,text])=>name+' · '+text),...(report.matchups||[]).map(x=>x.title+' · '+x.lines.join(' / ')),follow].join('\n');
-  const m=mail(from,subject,body,{id,kind:'경기',cat:'info',importance:'reference',acts:actions});
+  const ps=report.playoff, total=report.roundup;
+  const fall=ps?[ps.label+' · '+ps.standing+' · '+ps.focus,...(ps.starter?[ps.starter]:[])]:[];
+  const end=total?['시리즈 총평 · '+total.head,...total.rows.map(r=>r.join(' · '))]:[];
+  const body=[...fall,head,...gpSeriesBody(report.series),...(report.series?.games||[]).map(g=>[g.title,g.starter,g.change].filter(Boolean).join(' / ')),...rows.map(([name,text])=>name+' · '+text),...(report.matchups||[]).map(x=>x.title+' · '+x.lines.join(' / ')),follow,...end].join('\n');
+  const m=mail(from,subject,body,{id,kind:'경기',cat:'info',importance:ps?'important':'reference',acts:actions});
   if(m.id!==id)return;
   m.gpBrief=report;
   if(sgid!=null)m.sgid=sgid;
@@ -203,18 +206,20 @@ function gpPrepMail(){
   const {x,send}=gpSeriesPrepare(game);
   if(!send)return;
   const D=gplDefault(), prep=gpPrepMeeting(D,hand,game);
-  const series=x.mode==='series'?gpSeriesPreview(game,D):null;
+  const series=x.mode!=='game'?gpSeriesPreview(game,D):null;
+  const playoff=x.mode==='playoff'?gpFallPrepared(x,series,game,D):null;
   const head=`${home?'홈':'원정'}${game.ps?' · '+game.ps:''}${double?' · 두 경기 중 첫 경기 기준':''} / 예상 선발 ${ours?.name||'미정'} vs ${theirs?theirs.name+'('+gpHandText(hand)+')':'미정'}`;
   const rows=[[m.name+(m.interim?' 감독대행':' 감독'),prep.manager],
     ...prep.items.map(x=>[(x.person?x.person.name+' ':'')+x.role,x.title+' / '+x.why])];
   const matchups=prep.talk.map(t=>({title:t.title+' · '+t.sub,lines:t.options.map(x=>x.who+' “'+x.text+'” '+x.rules.map(gpSitLabel).join(' / '))}));
-  const subject=series&&series.starts.length>1?`시리즈 준비 · ${tshort(op)} ${gpSeriesTitle(series)} · ${dmd(d)}부터`:`경기 준비 · ${dmd(d)} ${tshort(op)}전`;
+  const subject=playoff?`${playoff.label} 준비 · ${tshort(op)}전 · ${playoff.focus}`:series&&series.starts.length>1?`시리즈 준비 · ${tshort(op)} ${gpSeriesTitle(series)} · ${dmd(d)}부터`:`경기 준비 · ${dmd(d)} ${tshort(op)}전`;
   const mail=gpBriefMail(id,'감독실',subject,
-    {type:'pre',d,op,head,rows,matchups,...(series?{series}:{}),follow:'경기 준비에서 최신 명단으로 제안을 검토하세요. 감독과 합의하면 다음 경기부터 적용합니다.'},
+    {type:'pre',d,op,head,rows,matchups,...(series?{series}:{}),...(playoff?{playoff}:{}),follow:'경기 준비에서 최신 명단으로 제안을 검토하세요. 감독과 합의하면 다음 경기부터 적용합니다.'},
     [{l:'경기 준비 열기',a:'gpPrepOpen',v:id}]);
   if(mail&&series){
     x.pre=d;
-    x.expected=series.starts.map(({id,d,dh,name})=>({id,d,dh,name}));
+    const expected=x.expected??=[];
+    for(const {id,d,dh,name} of series.starts)if(!expected.some(q=>q.d===d&&q.dh===dh))expected.push({id,d,dh,name});
   }
   return mail;
 }
@@ -224,13 +229,17 @@ function gpReviewMail(rec){
   gpRecordFacts(rec);
   return gpSeriesUpdate(rec);
 }
-function gpReviewSingle(rec,change){
+function gpReviewSingle(rec,change,extra={}){
   const {facts,...report}=rec.gpReview;
   const home=rec.home===G.user, op=home?rec.away:rec.home;
   const score=home?rec.hs+'–'+rec.as:rec.as+'–'+rec.hs;
   const id=`gp-post-${G.user}-${rec.gid}`, game=rec.dh?' '+rec.dh+'차전':'';
-  return gpBriefMail(id,'전력분석팀',`전술 복기 · ${tshort(op)}전${game} ${score} ${rec.res}`,
-    {...report,d:rec.day,op,...(change?{head:report.head+' / '+change}:{})},[{l:'박스스코어',a:'gpReviewBox',v:id},{l:'다음 경기 준비',a:'gpPrepOpen',v:id}],rec.gid);
+  const subject=extra.playoff?`${extra.playoff.label} 복기 · ${tshort(op)}전 ${score} ${rec.res}${extra.roundup?' · 시리즈 총평':''}`:`전술 복기 · ${tshort(op)}전${game} ${score} ${rec.res}`;
+  const actions=[{l:'박스스코어',a:'gpReviewBox',v:id}];
+  if(extra.playoff?.finished)report.follow='올해 가을야구를 마쳤습니다. 시리즈 총평에서 상대 선발 공략과 불펜 소모를 확인하세요.';
+  else actions.push({l:'다음 경기 준비',a:'gpPrepOpen',v:id});
+  return gpBriefMail(id,'전력분석팀',subject,
+    {...report,...extra,d:rec.day,op,...(change?{head:report.head+' / '+change}:{})},actions,rec.gid);
 }
 
 /* A second game of a doubleheader and a new playoff matchup can also

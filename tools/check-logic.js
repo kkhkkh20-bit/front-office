@@ -32078,19 +32078,54 @@ T('[시리즈전술1215] 더블헤더 두 경기는 한 보고서에서 경기 �
   G.day++;keepGame(gameRecord(G.day,opp,U,simGame(G.day,opp,U,false),'정규시즌'));
   ok(gpPrepMail()&&G.mail.filter(q=>q.gpBrief?.type==='post').length===2,'매 경기 수신');
 });
-T('[시리즈전술1215] 포스트시즌은 원정 이동이 있어도 한 라운드이며 승부 확정 시 남은 일정을 지운다',()=>{
+/* Per the owner, one pair per playoff series -> one important pair per
+   own game, with the aggregate on the last review. Preserve round tracking. */
+T('[시리즈전술1215] 가을야구는 차전별 중요 준비와 복기, 이동일 제외, 마지막 복기에만 시리즈 총평이 도착한다',()=>{
   fresh(); const {U,opp}=gpFixture1215(), d=G.cal.end+2;
   G.day=d-1;G.ps={y:G.year,cur:{hi:U,lo:opp,round:'po',gi:0,days:[d,d+2,d+3],homes:[U,opp,U],wh:0,wl:0,need:[2,2]}};
-  const s=G.ps.cur;
-  const p=gpPrepMail().gpBrief;
+  const s=G.ps.cur, mail=k=>G.mail.filter(m=>m.gpBrief?.type===k);
+  const p=gpPrepMail().gpBrief, before=JSON.stringify(p);
   ok(p.series.starts.length===3&&p.series.starts[0].home&&!p.series.starts[1].home,'원정 경기를 다른 시리즈로 분리');
+  ok(p.playoff.no===1&&mailImportance(mail('pre')[0])==='important'&&gpSeriesLive().mode==='playoff','가을야구 첫 경기 중요도');
+  const records=[];
   for(let i=0;i<2;i++){
+    if(i){
+      G.day=s.days[i]-1;
+      const seen=JSON.stringify(gpSeriesLive().expected), q=gpPrepMail().gpBrief;
+      ok(q.playoff.no===2&&q.playoff.focus.includes('1승')&&q.series.starts.length===1&&q.series.starts[0].no===2,'다음 경기 전망과 진출 조건');
+      ok(q.series.team.some(r=>r[0]==='우리 불펜')&&q.series.team.some(r=>r[0]==='직전 경기'&&r[1].includes('구'))&&!q.series.team.some(r=>r[0]==='예상 중심 타선'),'직전 경기·불펜 점검 또는 전체 분석 중복');
+      ok(!gpPrepMail()&&gpSeriesContains(q)&&JSON.stringify(p)===before&&JSON.stringify(gpSeriesLive().expected)===seen,'같은 경기 재발송 또는 최초 예상 선발 덮어쓰기');
+    }
     G.day=s.days[i];const h=s.homes[i],a=h===U?opp:U;
     const rec=gameRecord(G.day,h,a,simGame(G.day,h,a,psGameContext(s)),'플레이오프 '+(i+1)+'차전');
-    rec.season=G.year;s.gi++;s.wh++;keepGame(rec);
-    if(!i)ok(!gpPrepMail()&&gpSeriesContains(p),'첫 경기 뒤 포스트시즌 보고 중복');
+    rec.season=G.year;s.gi++;s.wh++;keepGame(rec);records.push(rec);
+    const post=mail('post')[0];
+    ok(post.sgid===rec.gid&&post.gpBrief.playoff.no===i+1&&post.gpBrief.playoff.starter.includes(rec.box[h===U?'a':'h'].pit[0].n),'다른 경기 복기 또는 선발 표시');
+    ok(JSON.stringify(post.gpBrief.rows)===JSON.stringify(rec.gpReview.rows)&&gpBriefHeld(post,rec),'개별 작전 결과 손실 또는 실시간 노출');
+    ok(!gpReviewMail(rec)&&mail('post').length===i+1,'같은 경기 재집계');
+    if(!i)ok(!gpPrepMail()&&!gpSeriesContains(p)&&!post.gpBrief.roundup&&gpSeriesLive().ids.length===1,'이동일 중복 소식 또는 첫 경기 후 조기 종료');
   }
-  ok(!gpSeriesLive()&&G.mail.filter(m=>m.gpBrief?.type==='post').length===1&&G.mail.find(m=>m.gpBrief?.type==='post').gpBrief.series.games.length===2,'최종 승수 뒤 보고 누락 또는 미개최 경기 포함');
+  const total=mail('post')[0].gpBrief.roundup;
+  ok(!gpSeriesLive()&&mail('pre').length===2&&mail('post').length===2&&total.earlier.length===1&&total.earlier[0].gid===records[0].gid,'최종 승수 뒤 총평 누락 또는 미개최 경기 포함');
+  ok(total.keyStats[2][1]===gpTrends(0).totals.penPc+'구'&&gpTrends(0).n===2&&[...mail('pre'),...mail('post')].every(m=>mailImportance(m)==='important'&&!m.imp)&&!G.stops.some(m=>m.gpBrief),'중요도·불펜 합계 불일치 또는 자동 진행 중단');
+});
+T('[시리즈전술1215] 가을야구는 정규시즌 수신 방식과 분리하고 남의 대진, 무승부, 진출과 탈락 조건을 구별한다',()=>{
+  fresh();const {U,opp}=gpFixture1215(), d=G.cal.end+2;
+  const other=G.teams.find(t=>t.id!==U&&t.id!==opp).id;
+  G.day=d-1;G.gpMailMode='game';G.ps={y:G.year,cur:mkSeries('wc',opp,other,d)};
+  ok(!gpPrepMail()&&!G.mail.some(m=>m.gpBrief)&&!gpSeriesLive(),'다른 팀 가을야구 소식 생성');
+  const s=G.ps.cur=mkSeries('wc',opp,U,d), n=gpPrepMail(), set=gpSeriesLive();
+  ok(gpMailMode()==='game'&&set.mode==='playoff'&&n.gpBrief.playoff.focus.includes('무승부도 탈락'),'와일드카드 하위 팀 조건');
+  G.day=d;s.gi=1;
+  ok(gpSeriesBoundary(set)&&gpFallStatus(set,true).finished&&gpFallStatus(set,true).focus==='시즌 종료','무승부인데 하위 팀 다음 경기 열림');
+  gpSeriesOpenDay();ok(!gpSeriesLive()&&!G.mail.some(m=>m.gpBrief?.type==='post'),'미기록 경기 총평 생성');
+  G.day++;const a=G.ps.cur=mkSeries('ks',U,opp,G.day+1);
+  a.gi=6;a.wh=3;a.wl=3;G.day=a.days[6]-1;
+  const k=gpPrepMail().gpBrief;
+  ok(k.playoff.no===7&&k.playoff.focus.includes('우승까지 1승')&&k.playoff.focus.includes('지면 탈락')&&k.series.starts[0].no===7,'저장 중간부터 시작한 최종전 번호, 우승 조건');
+  a.wh++;a.gi++;const win=gpFallStatus(gpSeriesLive(),true);
+  ok(win.finished&&win.focus==='우승 확정'&&gpSeriesBoundary(gpSeriesLive()),'최종 우승 처리');
+  ok(!gpFallRound({round:'tie'})&&!gpFallRound({round:'tb'}),'정규시즌 순위 결정전은 가을야구 수신 강제 대상이 아님');
 });
 T('[시리즈전술1215] 직접 고른 선발에게만 작동하고 불펜과 대체 선발은 제외, 포괄 조건과 부분 겹침을 구별한다',()=>{
   fresh();const {U,opp}=gpFixture1215();

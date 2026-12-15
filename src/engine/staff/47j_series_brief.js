@@ -106,7 +106,8 @@ function gpSeriesPreview(game,D){
   if(!game)return null;
   const dates=gpSeriesDates(game), rotation=gpSeriesRotation(game,dates);
   const catcher=depth(game.op).ln?.C;
-  const pending=gpSeriesLive(), offset=gpSeriesSame(pending,dates[0])?pending.ids.length:0;
+  const pending=gpSeriesLive();
+  const offset=gpFallRound(dates[0])?(G.ps?.cur?.gi||0):gpSeriesSame(pending,dates[0])?pending.ids.length:0;
   const starts=rotation.map((x,i)=>{
     const item=gpStarterReport(x,D,catcher);
     const change=gpSeriesChange(pending,x.op,x.d,x.dh,item.id,item.name);
@@ -132,10 +133,10 @@ function gpSeriesLive(){
   return x?.tid===G.user&&x.y===G.year&&Array.isArray(x.ids)?x:null;
 }
 function gpSeriesStart(x){
-  return G.gpSeries={tid:G.user,y:G.year,d:x.d,op:x.op,home:x.home,round:x.round||'',ids:[],mode:gpMailMode()};
+  return G.gpSeries={tid:G.user,y:G.year,d:x.d,op:x.op,home:x.home,round:x.round||'',ids:[],mode:gpFallRound(x)?'playoff':gpMailMode()};
 }
 function gpSeriesContains(report){
-  if(!report||report.type!=='pre')return false;
+  if(!report||report.type!=='pre'||report.playoff&&report.d<=G.day)return false;
   const run=gpSeriesLive();
   return report.series?!!run&&run.pre===report.d&&run.op===report.op:report.d===G.day+1;
 }
@@ -144,7 +145,7 @@ function gpSeriesBoundary(x){
   if(x.round){
     const s=G.ps&&!G.ps.done&&G.ps.cur;
     return x.round==='tie'||!s||s.round!==x.round||![s.hi,s.lo].includes(x.op)||![s.hi,s.lo].includes(G.user)||
-      s.wh>=s.need?.[0]||s.wl>=s.need?.[1];
+      !!(s.need&&psSeriesWinner(s));
   }
   for(let d=G.day+1;d<=Math.min(x.d+5,G.cal.end);d++){
     const pair=dayGames(d).find(m=>m.includes(G.user));
@@ -166,7 +167,8 @@ function gpSeriesPrepare(game){
     if(current)gpSeriesClose(current);
     x=gpSeriesStart(first);
   }
-  if(x.mode==='game')return {x,send:true};
+  if(gpFallRound(x))x.mode='playoff';
+  if(x.mode==='game'||x.mode==='playoff')return {x,send:true};
   return {x,send:x.pre==null&&!x.ids.length};
 }
 function gpSeriesUpdate(rec){
@@ -181,6 +183,10 @@ function gpSeriesUpdate(rec){
   if(x.ids.includes(rec.gid))return;
   x.ids.push(rec.gid);
   x.d=rec.day;
+  if(gpFallRound(x)){
+    x.mode='playoff';
+    return gpSeriesBoundary(x)?gpSeriesClose(x):gpFallReview(rec,x);
+  }
   const daily=x.mode==='game'?gpReviewSingle(rec):null;
   /* During a doubleheader let the second game close the series. The daily
      pass also flushes an unfinished series after a washed-out finale. */
@@ -212,7 +218,7 @@ function gpSeriesRetire(x){
   if(keep.length)L.situ=keep;
   else{
     delete L.situ;
-    if(g.review)g.review=g.review.filter(k=>k!=='situ');
+    if(Array.isArray(g.review))g.review=g.review.filter(k=>k!=='situ');
     if(!Object.keys(L).length)delete G.gplan;
   }
 }
@@ -224,7 +230,7 @@ function gpSeriesClose(x){
   if(!x.ids.length||x.mode==='game'||x.y!==G.year||x.tid!==G.user)return;
   const records=x.ids.map(id=>G.games.find(g=>g.gid===id)).filter(g=>g?.gpReview);
   if(!records.length)return;
-  if(records.length===1)return gpReviewSingle(records[0],gpSeriesGame(records[0],x).change);
+  if(records.length===1&&!gpFallRound(x))return gpReviewSingle(records[0],gpSeriesGame(records[0],x).change);
   const end=records.at(-1), op=x.op, n=records.length, games=records.map(g=>gpSeriesGame(g,x));
   const seriesData=gpLedgerGames().filter(g=>x.ids.includes(g.id));
   const {totals:m,rules}=gpTrendTotals(seriesData,G.gpLedger);
@@ -247,6 +253,10 @@ function gpSeriesClose(x){
   const title=x.round?(ROUNDK[x.round]||'포스트시즌'):n+'연전';
   const head=`${dmd(records[0].day)}~${dmd(end.day)} · ${sum(true)}득점 ${sum(false)}실점 / ${plans}`;
   const keyStats=[['시리즈 전적',score],['도루 성공',m.st?m.sb+'/'+m.st+'회':'시도 없음'],['불펜 소모',m.penPc+'구']];
+  if(gpFallRound(x)){
+    const earlier=games.slice(0,-1).map(({gid,title,starter})=>({gid,title,starter}));
+    return gpFallReview(end,x,{head,keyStats,rows,earlier});
+  }
   const id=`gp-set-${G.user}-${end.gid}`;
   return gpBriefMail(id,'전력분석팀',`시리즈 복기 · ${tshort(op)} ${title} ${score}`,
     {type:'post',op,d:end.day,head,keyStats,rows,series:{games},follow},

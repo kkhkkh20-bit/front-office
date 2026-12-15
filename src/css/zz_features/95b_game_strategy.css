@@ -223,3 +223,18 @@ dialog.list-sheet.gps-sheet{
 .gpx-order div{flex:1;display:grid;gap:var(--space-1);font-size:var(--fs-ctl)}
 .gpx-order div span{color:var(--muted)}
 .gpx-order .btn{white-space:normal;flex:none;max-width:48%;height:auto;line-height:1.4;min-height:var(--h-touch)}
+
+/* Postseason reports. Reuse the home and inbox bracket card's footer. */
+.ps-main-match>footer:has(.gpx-fall-links){flex-wrap:wrap}
+.ps-main-match>footer .gpx-fall-links,.gpx-fall-prior{display:flex;align-items:center;gap:var(--space-1);flex-wrap:wrap;min-width:0}
+.gpx-fall-head,.gpx-fall-total{border-radius:var(--r);padding:var(--space-3);background:var(--panel2);margin-block:var(--space-2);overflow-wrap:anywhere;line-height:1.5}
+.gpx-fall-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:var(--space-1)}
+.gpx-fall-head strong{color:var(--warn)}
+.gpx-fall-head span{flex-basis:100%;color:var(--muted)}
+.gpx-fall-total>summary{cursor:pointer;font-weight:700}
+.gpx-fall-prior>.btn{height:auto;white-space:normal;min-height:var(--h-touch)}
+@media(max-width:699px){
+  .ps-main-match>footer:has(.gpx-fall-links) .gpx-fall-links{flex-basis:100%;order:3}
+  .gpx-fall-links .btn{flex:1;min-height:var(--h-touch)}
+  .gpx-fall-total>summary{min-height:var(--h-touch);align-content:center}
+}

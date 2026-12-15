@@ -310,7 +310,7 @@ function digestMail(){ const D=G.dig; if(!D||!D.games||!D.games.length)return;
 
 /* 옵션 ▾ menu items (one level, the current choices marked) */
 function ibOptItems(){ const f=ibFilterKey(), L=ibFromList(f).slice(0,12), cur=UI.mfFrom, D=ibDecideList(), it=[];
-  if(f==='tactics'&&!G.unemp)it.push({sep:1,l:'전술 소식 받기'},{a:'gpDelivery',v:'series',l:'시리즈별',on:gpMailMode()==='series'},{a:'gpDelivery',v:'game',l:'매 경기',on:gpMailMode()==='game'});
+  if(f==='tactics'&&!G.unemp)it.push({sep:1,l:'정규시즌 전술 소식'},{a:'gpDelivery',v:'series',l:'시리즈별',on:gpMailMode()==='series'},{a:'gpDelivery',v:'game',l:'매 경기',on:gpMailMode()==='game'});
   if(f==='all'&&G.mail.some(m=>m.injArchived))it.push({a:'mf',v:'default',l:'기본 목록으로 돌아가기'});
   if((UI._ibOptDays||0)>1)it.push({a:'ibFoldOld',v:'',l:(UI._ibOptFold?'날짜 모두 펼치기':'지난 날짜 접기')});
   it.push({sep:1,l:'읽음'},{a:'mfUnread',v:'',l:'읽지 않음만',on:!!UI.mfUnread});it.push({a:'ibDelRead',v:'',l:'읽은 소식 지우기'});
