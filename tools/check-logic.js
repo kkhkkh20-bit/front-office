@@ -31762,7 +31762,9 @@ T('[전술설계1215] 회·점수·주자·아웃·타순·손·상대 선발과
 });
 T('[전술설계1215] 포수 송구와 선발 견제를 함께 읽고 선택한 상대에게만 적용하며 직접 지시를 보존한다',()=>{
   fresh(); const {U}=gpFixture1215(), game=gpNextMatch(), D=gplDefault();
-  const c=depth(game.op).ln.C; c.r.def=15;
+  /* Weakening just one starter may cause depth() to replace the catcher. */
+  for(const q of actOf(game.op))if(!q.isP)q.r.def=15;
+  const c=depth(game.op).ln.C;
   for(const [id] of D['ln'+game.hand]){const p=G.players[id];if(!p.isP)p.r.spd=75;}
   const p=Object.values(G.players).find(q=>q.isP&&q.r&&gpBatteryRead(null,q).delivery>=4);
   ok(p,'견제 강점이 있는 투수 필요');game.theirs=p;

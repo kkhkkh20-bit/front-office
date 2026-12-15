@@ -5,6 +5,8 @@ const assert=require('node:assert/strict');
 const path=require('node:path');
 const {startHtmlServer}=require('./lib/ui-server.cjs');
 const {startSiteServer}=require('./lib/site-server.cjs');
+const {openSiteGame}=require('./lib/open-site-game.cjs');
+const packaged=process.env.GP_SITE==='1';
 
 function startBoard(){
   DEMO.on=false;
@@ -16,6 +18,7 @@ function startBoard(){
   G.entryY=G.year;
   for(const t of G.teams)setEntry(t.id);
   roleSync(G.user);
+  CUR_SLOT=1;slotRevSync(1);SLOT_NEW=true;localStorage.setItem(RP_CFG,'off');
   const m=gpPrepMail();
   A.gpPrepOpen();
   return m.id;
@@ -39,7 +42,11 @@ function inspect(){
 }
 async function exercise(page,phone,tag){
   const $=s=>page.locator(s).first();
-  const use=async q=>{if(phone)await q.tap();else await q.click();};
+  const use=async q=>{
+    if(!phone)return q.click();
+    await q.scrollIntoViewIfNeeded();
+    await q.tap();
+  };
   const action=(k,v)=>use($('[data-a="'+k+'"]'+(v==null?'':'[data-v="'+v+'"]')+':visible'));
   const click=(k,v)=>use($('.gps-sheet [data-cpick="'+k+'"]'+(v==null?'':'[data-v="'+v+'"]')));
   const select=(key,v)=>$('.gps-sheet [data-gps="'+key+'"]').selectOption(String(v));
@@ -91,7 +98,7 @@ async function exercise(page,phone,tag){
   await click('apply');
   assert.equal(await page.evaluate(()=>gpDraft().situ[0]?.a==='ban'&&gpDraft().situ[2]?.arm==='rp'&&gpDraft().situ[2]?.a==='less'&&!G.gplan),true);
   await action('gpSituation','bu');await click('quick',0);await click('apply');
-  await action('gpSituation','cl');await click('quick',0);await click('apply');
+  await action('gpSituation','cl');await screen('closer');await click('quick',0);await click('apply');
   await action('gpLibrary');await screen('library');await click('new');
   await click('write');await page.locator('.gps-alert').waitFor();
   const name='후반 & 역전 <야구>';
@@ -118,7 +125,29 @@ async function exercise(page,phone,tag){
   });
   assert.ok(match.body.includes(name)&&match.body.includes('상황 · '));
   await action('gpBriefInbox',match.id);await page.locator('.gps-mail').waitFor();
-  await screen('post');await action('gpAnalyze',match.id);
+  await screen('post');
+  assert.match(await $('.gps-events').innerText(),/5개 중/);
+  assert.equal(await page.locator('.gps-events .gps-event').count(),5);
+  if(tag.startsWith('1366')||tag.startsWith('390')){
+    const before=await page.evaluate(async()=>{
+      if(!await saveCurrentConfirmed())throw Error(SAVE_ERR||'unconfirmed slot');
+      return JSON.stringify([G.gpBooks,G.gplan.L.situ,G.gpLedger]);
+    });
+    if(packaged)await openSiteGame(page,page.url());
+    else{
+      await page.reload();
+      await page.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length>0,null,{timeout:45000});
+    }
+    const after=await page.evaluate(id=>{
+      if(!G||!G.gplan?.L?.situ)throw Error('missing saved situation rules');
+      UI.title=false;UI.patchClosed=true;UI.trimHidden=true;
+      A.gpBriefInbox(id);
+      return JSON.stringify([G.gpBooks,G.gplan.L.situ,G.gpLedger]);
+    },match.id);
+    assert.equal(after,before,'confirmed slot lost playbooks, agreement or seasonal decisions');
+    await screen('from-save');
+  }
+  await action('gpAnalyze',match.id);
   await screen('analysis-1');
   assert.equal(await page.locator('.gps-metric').count(),8);
   await close();
@@ -158,7 +187,7 @@ async function exercise(page,phone,tag){
   await screen('finish');
 }
 (async()=>{
-  const server=process.env.GP_SITE==='1'?await startSiteServer(path.resolve(__dirname,'../site')):await startHtmlServer(path.resolve(__dirname,'../index.html'));
+  const server=packaged?await startSiteServer(path.resolve(__dirname,'../site')):await startHtmlServer(path.resolve(__dirname,'../index.html'));
   let browser;
   try{
     browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH,args:['--disable-webgl']});
@@ -173,7 +202,8 @@ async function exercise(page,phone,tag){
       });
       await page.route('https://**/*',r=>r.abort());
       try{
-        await page.goto(server.url);
+        if(packaged)await openSiteGame(page,server.url);
+        else await page.goto(server.url);
         await page.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length>0,null,{timeout:35000});
         await exercise(page,phone,tag);
         assert.deepEqual(errors,[],tag+' browser errors');
