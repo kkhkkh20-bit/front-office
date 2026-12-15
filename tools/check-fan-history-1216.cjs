@@ -1,11 +1,13 @@
 /* bash build.sh && node tools/check-fan-history-1216.cjs <expanded-career.json>
    Accept a checkpoint before regional shares existed, or one after the first fan update.
-   Use the local test slot only. The source checkpoint is read-only. */
+   Add --first-expansion for the first January with 11 clubs, including a
+   winter addition. Use the local test slot only. The source is read-only. */
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const {gzipSync}=require('node:zlib'),{chromium}=require('playwright');
 const {startHtmlServer}=require('./lib/ui-server.cjs');
-if(!process.argv[2])throw Error('Supply a January save with 20 teams and at least two completed seasons');
+const first=process.argv[3]==='--first-expansion';
+if(!process.argv[2]||process.argv[3]&&!first)throw Error('Supply a January save with 20 clubs or add --first-expansion for 11 clubs');
 const input=fs.readFileSync(process.argv[2]);
 const body=input[0]===31&&input[1]===139?input:gzipSync(input,{level:1});
 (async()=>{
@@ -42,8 +44,14 @@ const body=input[0]===31&&input[1]===139?input:gzipSync(input,{level:1});
         const pick=root.locator('select[data-a="fanMapT"]'),year=root.locator('select[data-a="fanLeagueYear"]');
         const press=b=>phone?b.tap():b.click();
         const mode=v=>press(root.locator('button[data-a="fanLeague"][data-v="'+v+'"]').first());
-        assert.equal(info.clubs.length,20,'use the 20-club expansion save');
-        assert.ok(info.archive.length>=2,'requires retained season counts');
+        if(first){
+          assert.equal(info.clubs.length,11,'use a save after the first expansion');
+          assert.deepEqual(info.archive.at(-1),[info.year-1,10],'the previous season closed with ten clubs');
+          assert.ok(!info.old,'the first set of city comparisons should be available');
+        }else{
+          assert.equal(info.clubs.length,20,'use the 20-club expansion save');
+          assert.ok(info.archive.length>=2,'requires retained season counts');
+        }
         console.log('BEGIN',width,info.year,info.archive.length,info.old?'legacy':'mapped');
         await mode('fans');
         const years=await year.evaluate(s=>[...s.options].map(o=>+o.value));
@@ -88,6 +96,7 @@ const body=input[0]===31&&input[1]===139?input:gzipSync(input,{level:1});
               const d=Math.round(v)-Math.round(p);
               return (d>0?'+':d<0?'−':'')+n(Math.abs(d));
             };
+            if(!previous&&one('.fm-sum span:last-child b').textContent!=='–')bad.push('unexpected prior total');
             if(previous){
               const past=archived[tid].fans;
               if(V.prev!==past||one('.fm-sum span:last-child b').textContent!==delta(total,past)+'명')bad.push('total change');
@@ -118,7 +127,7 @@ const body=input[0]===31&&input[1]===139?input:gzipSync(input,{level:1});
         const last=root.locator('.fm-rank tbody tr').last(),k=await last.getAttribute('data-v');
         await press(last);await checkMap(info.clubs.at(-1),k,hasPrevious);
         assert.deepEqual(await p.evaluate(()=>[reads,fanSnapshot()===before]),[0,true],'read-only reports');
-        console.log('PASS',width,'history',Array.from(sample),'20 teams, 17 regions and last row');
+        console.log('PASS',width,'history',Array.from(sample),info.clubs.length,'teams, 17 regions and last row');
         // Use the latest real results on an isolated copy for a legacy save.
         // On an already mapped career keep the genuine shares.
         const save=await p.evaluate(async old=>{
