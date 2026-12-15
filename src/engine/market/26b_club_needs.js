@@ -73,10 +73,41 @@ function aiRoleBoard(squad,tid){
   // grades, never the discounted thresholds for a possible position change.
   const total=sum(ORDER.map(k=>direct[k]-40))*MKT.hit+sum(sp.map(p=>spV(p)-42))*MKT.sp+
     sum(rp.map(p=>penV(p)-42))*MKT.rp;
-  return {bar,core,squad,total};
+  return {bar,core,squad,total,direct:{...direct,SP:bar.SP,RP:bar.RP}};
 }
 
 const aiJobRate=k=>k==='SP'?MKT.sp:k==='RP'?MKT.rp:MKT.hit;
+
+// Compare like jobs on the same projected date. A strong player who can
+// slide elsewhere lowers the hiring threshold but does not create a hole.
+// Keep this calculation local to an auction round or one trade search.
+function aiTitleRace(t){
+  const plan=planOf(t);
+  return aiRecruitOn(t.id)&&plan!=='tight'&&plan!=='build'&&(plan==='win'||aiWinLv(t)===2);
+}
+function aiPriorityNeeds(t,board){
+  if(!aiTitleRace(t))return null;
+  const cache=faPC()?.dep;
+  const league=rosterMemo('aiJobMedian',()=>{
+    const grades=G.teams.map(q=>aiRecruitBoard(q.id).direct);
+    const mid=Math.floor((grades.length-1)/2);
+    return Object.fromEntries(PSLOTS.map(k=>[k,grades.map(d=>d[k]).sort((a,b)=>a-b)[mid]]));
+  },cache);
+  const jobs=(board||aiRecruitBoard(t.id)).direct;
+  const gaps={};
+  for(const k of PSLOTS){
+    const wins=(league[k]-jobs[k])*aiJobRate(k);
+    if(wins>=.6)gaps[k]={grade:jobs[k],wins};
+  }
+  return gaps;
+}
+function aiPriorityGain(needs,fit){
+  const gap=needs?.[fit.k];
+  if(!gap||fit.wins<.6)return 0;
+  // Only count the part of the improvement that actually closes the gap.
+  const gain=Math.min(gap.wins,(fit.value-gap.grade)*aiJobRate(fit.k));
+  return gain>=.6?gain:0;
+}
 
 // Compare a single arrival with the job he could actually take. Use the club's
 // scout estimate for an international candidate, never his hidden batting line.

@@ -29,7 +29,7 @@ function aiNeedB(B,p,vOut,bchB,relB,DX){ const nB0=trNeedAs(B,vOut,bchB,relB,bch
 function aiTradeSearch(A,board){
   const ctx=teamCtx(A), win=ctx.contend||ctx.shot, day=G.day+projBack();
   const budget=capOf(sponSeason()), year=dobj(day).y, starters=new Map(), cool=new Map();
-  const plan=aiPayrollPlan(A);
+  const plan=aiPayrollPlan(A), needs=aiPriorityNeeds(A,board);
   return (B,p)=>{
     if(!aiRecruitReady(p,day,A.id,year))return null;
     // Ordinary offers to a recent partner cannot proceed. Urgent listings
@@ -41,10 +41,13 @@ function aiTradeSearch(A,board){
     const rental=!p.extNext&&ctrlYears(p)<=1, old=p.age>=32;
     const funded=plan&&p.sal<=plan.room&&fit.wins>=.6?plan.push:0;
     const cost=ctx.money*(p.sal||0)/budget*(1-funded*.5);
+    const gap=aiPriorityGain(needs,fit);
     const up=fit.wins*(listed?(p.aiUrg?1.45:1.3):surplus?1.2:1)
       -(rental&&!win?.45:0)-(old&&!win?.25:0)-cost*(win?5:9);
     if(up<=0)return null;
-    return {B,p,k:fit.k,up,fit};
+    // Spend a limited search on a real hole before a similar luxury upgrade.
+    // A poor contract must first pass the ordinary value test above.
+    return {B,p,k:fit.k,up:up+Math.min(.9,gap*.55),fit,gap};
   };
 }
 function aiTradeShortlist(A,cands,limit){
@@ -55,6 +58,8 @@ function aiTradeShortlist(A,cands,limit){
     const leverage=clamp((value+3)/(ask+3),.3,1.5);
     return {...c,score:value>0?c.up*leverage/(1+Math.max(0,ask-9)/14):0};
   }).filter(c=>c.score>0).sort((a,b)=>b.score-a.score||a.p.id-b.p.id));
+  const focus=ranked.find(c=>c.gap>=.8&&c.score>=ranked[0].score*.65);
+  if(focus&&focus!==ranked[0])ranked.unshift(...ranked.splice(ranked.indexOf(focus),1));
   const jobs=new Set(), first=[], rest=[];
   for(const c of ranked){
     if(jobs.has(c.k)||first.length>=Math.ceil(limit/2))rest.push(c);

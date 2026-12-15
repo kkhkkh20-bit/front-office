@@ -44,7 +44,7 @@ function faRzBest(p,ex){ const F=G.fa, ai=F.ai[p.id]||{}; const L=Object.entries
   let b=null; for(const o of L)if(!b||offScore(o)>offScore(b))b=o; return b; }
 /* interest registration by an AI club (faDayRun interest roll passed): the bid it computed becomes its private plan, nothing public yet */
 function faRzInterest(p,t,B,day){ const Z=faRzS(); const I=Z.it[p.id]=Z.it[p.id]||{}; if(I[t.id])return; I[t.id]={d:day,y:B.years,a:B.annual}; faRzW(t,p,I[t.id]); }
-function faRzOfferSet(p,t,a,y,day,kind,ev){ const F=G.fa, ai=F.ai[p.id]||(F.ai[p.id]={}); const prev=ai[t.id], years=Math.max(prev?.years||0,y); const o={annual:Math.min(round5(a),vetValue(p,years)),years}; if(!faAiCapOk(t.id,p,o)||faFundsCheck(p,o,t.id))return false;
+function faRzOfferSet(p,t,a,y,day,kind,ev){ const F=G.fa, ai=F.ai[p.id]||(F.ai[p.id]={}); const prev=ai[t.id], years=Math.max(prev?.years||0,y); const o={annual:Math.min(round5(a),vetValue(p,years)),years}; if(!faAiCapOk(t.id,p,o)||!aiFaBidFunds(t.id,p,o,true))return false;
   ai[t.id]=prev?{...prev,...o}:o; if(delegateAiOffice&&t.id===G.user)ai[t.id].auto=true; const B=ai[t.id];
   if(!prev){ const r=offScore(B)/(faWantFor(p,t.id)*.97); agOfferRel(agentOf(p),r,t.id,p.name,p.id); if(r<1){ B.rounds=1; B.d0=day; } }
   const Z=faRzS(); if(Z.st[p.id]==null)Z.st[p.id]=day; if(kind==='raise'){ Z.n[p.id]=(Z.n[p.id]||0)+1; Z.lr[p.id]={d:day,tid:t.id,a:B.annual,y:B.years}; } else if(!Z.lr[p.id]||Z.lr[p.id].d<day)Z.lr[p.id]={d:day,tid:t.id,a:B.annual,y:B.years,o:1};
@@ -65,7 +65,7 @@ function aiFaCounterPrice(t,p,eq,y,W,wanted){
   const bid=Math.min(high,Math.max(first,round5(wanted)));
   const canPay=annual=>{
     const offer={annual,years:y};
-    return faAiCapOk(t.id,p,offer)&&!faFundsCheck(p,offer,t.id);
+    return faAiCapOk(t.id,p,offer)&&aiFaBidFunds(t.id,p,offer);
   };
   if(canPay(bid))return bid;
   // If even the smallest increase is unfunded, the longer term can still
@@ -83,7 +83,7 @@ function aiFaMatchTerm(t,p,best,y,W){
   const annual=Math.max(prev?.annual||0,aiFaNextStep(faRzEq(best,years)));
   if(annual>Math.min(W,salCeil(),vetValue(p,years)))return null;
   const offer={annual,years};
-  return faAiOk(t.id,p,offer)?offer:null;
+  return faAiOk(t.id,p,offer,true)?offer:null;
 }
 function aiFaRaise(t,p,best,y,W,chase,chance,rec,day,ev){
   let annual=aiFaCounter(t,p,best,y,W,chase), years=y;
@@ -126,7 +126,7 @@ function aiFaReportRaise(t,p,prev,best,amount,term,day){
     const limit=Math.floor(Math.min(salCeil(),W,vetValue(p,term))/5)*5;
     bid={annual:Math.min(amount,limit),years:term};
   }
-  if(!bid||bid.annual<prev.annual||offScore(bid)<=offScore(prev)||!faAiOk(t.id,p,bid))return;
+  if(!bid||bid.annual<prev.annual||offScore(bid)<=offScore(prev)||!faAiOk(t.id,p,bid,true))return;
   if(!faRzOfferSet(p,t,bid.annual,bid.years,day,'raise',[]))return;
   ctStep(G.fa.ai[p.id][t.id]);
   rec.y=bid.years;rec.rd=day;delete rec.out;

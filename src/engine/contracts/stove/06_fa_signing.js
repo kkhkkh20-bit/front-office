@@ -78,10 +78,10 @@ function faSignCommit(p,offers,best,capC,ng,U){
   delete p.faFrom; delete p.ask; milLate(p,p.team);
 }
 /* AI 제안이 지금도 유효한가: 영입 한도·정원·샐러리캡·관심(faInterest가 0이면 새로 입찰하지 않을 구단)을 다시 본다(검수 11-08: 계약할 수 없는 구단의 제안이 몸값을 올리고 마감 때 계약까지 됨) */
-function faAiOk(tid,p,o){ if(tid===ME()){
+function faAiOk(tid,p,o,planning=false){ if(tid===ME()){
   const interest=G.fa?.rz?.it?.[p.id]?.[tid];
   return faDelegateBid(p,o||interest)?withDelegateAiOffice(()=>faAiOk(tid,p,o)):false;
-} /* 전임 단장의 AI 제안은 우리 구단 이름으로 남지 않는다 */ return (!o||o.annual<=vetValue(p,o.years))&&!faOutBlocked(tid,p)&&!faRosterFull(tid)&&faInterest(team(tid),p)>0&&faAiCapOk(tid,p,o)&&(!o||!faFundsCheck(p,o,tid)); }
+} /* 전임 단장의 AI 제안은 우리 구단 이름으로 남지 않는다 */ return (!o||o.annual<=vetValue(p,o.years))&&!faOutBlocked(tid,p)&&!faRosterFull(tid)&&faInterest(team(tid),p)>0&&faAiCapOk(tid,p,o)&&(!o||(planning?aiFaBidFunds(tid,p,o):!faFundsCheck(p,o,tid))); }
 function faPruneAi(id){
   const F=G.fa, ai=F?.ai?.[id], p=G.players[id];
   if(!ai||!p)return;

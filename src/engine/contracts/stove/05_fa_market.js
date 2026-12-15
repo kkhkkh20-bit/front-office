@@ -179,6 +179,7 @@ function faAiQuote(tid,offer){
 function aiFaPriorities(t){
   const F=G.fa, tid=t.id;
   if(planOf(t)==='tight'||faRosterFull(tid)||faOutN(tid)>=faCapLimit(F))return [];
+  const needs=aiPriorityNeeds(t);
   const win=planOf(t)==='win'||aiWinLv(t)===2, budget=capOf(sponSeason());
   const ready=(aiPayrollPlan(t)?.push||0)>=.5&&planOf(t)!=='build';
   const targets=[];
@@ -191,13 +192,14 @@ function aiFaPriorities(t){
     const {annual,years}=p.ask, cost=annual+mktCompCost(p)/Math.max(1,years);
     const ageRisk=Math.max(0,p.age+years-1-32);
     const score=fit.wins-(win?.7:ready?.8:1)*cost/(budget*.055)-ageRisk*(win?.1:.2);
-    if(score>0)targets.push({id,k:fit.k,score});
+    const gap=aiPriorityGain(needs,fit);
+    if(score>0)targets.push({id,k:fit.k,score:score+Math.min(.9,gap*.55)});
   }
   const picks=[], roles=new Set(), limit=Math.min(win||ready?2:1,faCapLimit(F)-faOutN(tid));
   for(const {id,k} of targets.sort((a,b)=>b.score-a.score||a.id-b.id)){
     if(roles.has(k))continue;
     const p=G.players[id], o=p.ask;
-    if(faWorth(t,p)<o.annual*.9||!faAiOk(tid,p,o))continue;
+    if(faWorth(t,p)<o.annual*.9||!faAiOk(tid,p,o,true))continue;
     picks.push(id);
     roles.add(k);
     if(picks.length>=limit)break;
@@ -225,7 +227,7 @@ function faAiInitial(p,t,day,rz,meeting){
       if(r<1){ bid.rounds=1; bid.d0=day; }
     }
   }else if(rz&&p0>0&&aiRecruitOn(t.id)&&since>=0&&since%7===0&&
-           (aiFaChase(t,p)&&faWorth(t,p)>=p.ask.annual*.9&&faAiOk(t.id,p,p.ask)||
+           (aiFaChase(t,p)&&faWorth(t,p)>=p.ask.annual*.9&&faAiOk(t.id,p,p.ask,true)||
             !own&&rosterMemo('faPriority:'+t.id,()=>faMeetingRoll(rngHash('faPriority',day,t.id),()=>aiFaPriorities(t)),faPC()?.dep).includes(id))){
     faMeetingRoll(rngHash('faPriorityTerms',day,t.id,id),()=>faRzInterest(p,t,p.ask,day));
   }else if(meeting&&teamMeetingAiBonus('fa',t.id,p)>0){
@@ -261,7 +263,7 @@ function faHomeOpening(p){
   const years=Math.max(1,Math.min(p.ask.years,p.age<=31?4:2));
   const annual=round5(Math.min(faWorth(t,p),p.ask.annual));
   const offer={tid,annual,years};
-  if(annual>=Math.max(MIN_SAL,faResv(p),p.ask.annual*.72)&&faAiOk(tid,p,offer))return offer;
+  if(annual>=Math.max(MIN_SAL,faResv(p),p.ask.annual*.72)&&faAiOk(tid,p,offer,true))return offer;
 }
 function faMeetingRoll(seed,fn){
   const y=G.fa.y0??G.year, market=G.faMkt, marks=G.faMkR;
@@ -401,16 +403,22 @@ function faCashComp(p,o,tid){
   if(o.snt)return Math.max(0,Math.round(o.snt.ret||0));
   return tid===p.faFrom?0:Math.round((p.faPrevSal??p.sal??0)*((COMP[p.faGrade]||{}).cash||0));
 }
-function aiFaPayment(p,o,tid=o.tid){
+// A projected transfer must change both sides of the ledger. The same
+// calculation runs again on the actual balances when the player signs.
+function aiFaPayment(p,o,tid=o.tid,move=0){
   const fixed=aiFaSplit(p,o);
   if(!fixed.bonus||o.snt||o.terms||p.faFrom==null||p.foreign||p.team!=null||
      !aiRecruitOn(tid)||p.age+o.years>36)return fixed;
   const t=team(tid);
   if(t?.b3?.fy!==sponSeason())return fixed;
-  const available=signFunds(tid)-faCashComp(p,o,tid);
+  const cap=capOf(sponSeason());
+  const reserve=(t.b3.mv||0)+move>0&&o.annual>=cap*.10&&aiTitleRace(t)?cap*.05:0;
+  const available=signFunds(tid)-move-faCashComp(p,o,tid)-reserve;
   if(available<0||available>=fixed.bonus)return fixed;
   const plan=aiPayrollPlan(t);
-  if(!plan?.push||o.annual>plan.room||aiFaFit(tid,p).wins<.6)return fixed;
+  if(!plan)return fixed;
+  const room=Math.min(plan.limit+move,plan.target)-plan.pay;
+  if(room<=cap*.04||o.annual>room||aiFaFit(tid,p).wins<.6)return fixed;
   const years=Math.max(1,o.years), total=o.annual*years;
   const annual=Math.min(o.annual,Math.ceil((total-available)/(years*5))*5);
   return {annual,bonus:total-annual*years};

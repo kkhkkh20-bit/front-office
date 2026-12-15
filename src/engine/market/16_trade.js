@@ -384,13 +384,38 @@ function aiTradeGap(t,give,get){
 // A signing bonus can make spendable cash negative even for a team below
 // its salary target. Moving salary helps this year's books. It does not pay
 // for a second lost season of an affordable, controlled regular.
-function aiTradeVacancy(t,give,get,pay,afterPay,strapped){
-  if(!get.length||t.mode==='rebuild'||!aiRecruitOn(t.id))return 0;
+// A defending champion can keep a new regular for several seasons while
+// paying little against the cap. Price the lost control only if this trade
+// creates an actual hole AND upgrades the buyer. This is not a veto.
+function aiTradeControlLoss(t,actor,core,gap){
+  if(actor==null||actor===t.id||!team(actor))return 0;
+  const last=winAskY();
+  if(!(last?.champ===actor&&last.y>=G.year-1)&&domOf(actor)<DOM_TH)return 0;
+  let value=0;
+  const year=sponSeason(), cap=capOf(year);
+  for(const p of core){
+    if(p.foreign||p.age>30||tradeUrgent(t.id,p)||p.age>28&&t.mode==='rebuild')continue;
+    const years=ctrlYears(p);
+    if(years<2)continue;
+    const annual=Math.max(p.sal+capBAt(p,G.year),salNext(p)+capBAt(p,Math.max(G.year+1,year)));
+    const market=marketSal(ovr(p)+pvShift(p));
+    if(!(annual<Math.min(cap*.035,market*.65)))continue;
+    const gain=aiRecruitFit(aiTradeBoard(actor),p).wins;
+    if(gain<.6)continue;
+    const discount=1-annual/market;
+    value+=Math.min(gap,gain,2)*discount*Math.min(1,(years-1)*.5);
+  }
+  return Math.min(value,gap,2)*MKT.win*.6/100;
+}
+function aiTradeVacancy(t,give,get,pay,afterPay,strapped,actor){
+  if(!get.length||!aiRecruitOn(t.id)||t.mode==='rebuild'&&actor==null)return 0;
   const gap=aiTradeGap(t,give,get);
   if(!gap)return 0;
   const before=aiTradeBoard(t.id);
   const core=get.filter(id=>before.core.has(id)).map(id=>G.players[id]);
   if(core.every(p=>tradeUrgent(t.id,p)))return 0;
+  const control=aiTradeControlLoss(t,actor,core,gap);
+  if(t.mode==='rebuild')return control;
   const price=gap*MKT.win, relief=strapped?Math.max(0,pay-afterPay):0;
   const controlled=core.filter(p=>ctrlYears(p)>1);
   const regular=controlled.some(p=>!strapped||p.age<=28);
@@ -399,7 +424,7 @@ function aiTradeVacancy(t,give,get,pay,afterPay,strapped){
   // An old listing may now be in the starting lineup. Retain the listing
   // discount while still asking for a partial replacement.
   const weight=core.every(p=>p.aiListed)?.5:1;
-  return (Math.max(0,price-relief)+price*future)*weight/100;
+  return (Math.max(0,price-relief)+price*future)*weight/100+control;
 }
 function tradeBaseOf(tid){ const H=tradeHoldState(); if(H&&H.base.has(tid))return H.base.get(tid); const v={n:rosterN(tid),pay:capInfo(tid).pay}; if(H)H.base.set(tid,v); return v; }
 function tradeActorCount(tid){ const H=tradeHoldState(); if(H&&H.count.has(tid))return H.count.get(tid); const n=Object.values(G.players).filter(p=>p.team===tid).length; if(H)H.count.set(tid,n); return n; }
@@ -435,7 +460,7 @@ function evalTrade0(tid,give,get,cash,pk,actorTid,relOv){ const actor=actorTid??
      없으면 고액 주전을 어린 백업 하나와 바꿔 줘서, 첫 시즌부터 연봉만 떠안으면 손쉽게 전력을 끌어올릴 수 있었다. 매물로 내놓은 선수는 예외 */
   { const sp=!!teamCtx(t).strap, reb=t.mode==='rebuild'||sp; /* owner 11-30: a cash-strapped club sells its 29+ regulars like a rebuilding one (salary relief over this year's standings) */ const k=sp?.6:planOf(t)==='win'?.9:teamCtx(t).contend?.8:reb?.6:.7; /* 우승 도전 구단은 주전(에이스)을 지명권·유망주와 바꾸지 않는다 */ const S=startersOf(t.id); const st=get.map(P).filter(q=>q&&!q.aiListed&&S.has(q.id)&&(!reb||q.age<=28)); /* 리빌딩 구단은 서른 넘은 주전은 정리하지만 젊은 주전은 지킨다 */
     if(tid!==actor){
-      const cost=aiTradeVacancy(t,give,get,base.pay,theirPay,sp);
+      const cost=aiTradeVacancy(t,give,get,base.pay,theirPay,sp,actor);
       if(cost>0){
         need+=cost*(teamCtx(t).contend||aiWinLv(t)===2?1:.75);
         parts.sub=true;
