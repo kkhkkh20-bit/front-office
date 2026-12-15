@@ -825,7 +825,8 @@
       "src/css/zz_features/97_ui_staff_1213.css",
       "src/css/zz_features/98_ui_background_1213.css",
       "src/css/zz_features/99_ui_facilities_1213.css",
-      "src/css/zz_features/99_roster_studio_1214.css"
+      "src/css/zz_features/99_roster_studio_1214.css",
+      "src/css/components/99_controls_1215.css"
     ],
     "graphics": [
       "src/gfx/matches/kart.js",

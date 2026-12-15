@@ -150,8 +150,8 @@ function profileRadar(ax,rgLab,exact){
   const benchmark=ring(unit(ref));
   const summary=axes.map(x=>x.label+' '+x.shown).join(', ');
   return `<svg class="radar rd-big" viewBox="0 0 276 246" text-anchor="middle" role="img" aria-label="능력 차트 · ${small?'20–80':'100점'} · 1군 기준 ${ref} · ${esc(summary)}">
-    ${guide}${area}<g class="rd-spokes">${spokes}</g>
-    <polygon class="rd-ref-edge" points="${benchmark}"/><polygon class="rd-ref" points="${benchmark}"/>${labels}</svg>`;
+    ${guide}<polygon class="rd-ref-edge" points="${benchmark}"/><polygon class="rd-ref" points="${benchmark}"/>
+    ${area}<g class="rd-spokes">${spokes}</g>${labels}</svg>`;
 }
 function radarSVG(ax,showFut,big,rgLab,ex){
   if(big)return profileRadar(ax,rgLab,ex); /* No individual potential layer, owner 11-30. */
