@@ -1,11 +1,11 @@
 # 프런트야구 QC 수정 목록
+
+## 저장·복구
+
 - [불러오기를 취소한 로스터 파일이 보관함에 남는 오류](https://github.com/kkhkkh20-bit/front-office/commit/6a030f253cf1ab557eeff836be02620155d7883a)
 - [열고 있는 로스터를 삭제하면 다른 로스터의 시작 버튼까지 잠기는 오류](https://github.com/kkhkkh20-bit/front-office/commit/6a030f253cf1ab557eeff836be02620155d7883a)
 - [로스터 보관함을 읽지 못할 때 기존 목록이 비어 보이는 오류](https://github.com/kkhkkh20-bit/front-office/commit/6a030f253cf1ab557eeff836be02620155d7883a)
 - [로스터 삭제 실패 시 미리보기가 닫히고 오류 안내가 보이지 않는 문제](https://github.com/kkhkkh20-bit/front-office/commit/09baf278f679285c71605fdd3110fda2a20639cb)
-
-## 저장·복구
-
 - [여러 탭에서 이어하기를 누르면 다른 슬롯이 열리는 오류](https://github.com/kkhkkh20-bit/front-office/commit/611e9bcc2b493b18e74003d4760ea5e6726c9985)
 - [첫 화면에서 선택한 슬롯이 로딩·재시도 중 바뀌는 오류](https://github.com/kkhkkh20-bit/front-office/commit/dc3d03e6e4115940d3052a5040b1d8a1991ce7b8)
 - [저장 목록을 읽지 못할 때 정상 세이브의 이어하기가 사라지는 오류](https://github.com/kkhkkh20-bit/front-office/commit/13f1c8837606eeddf47000e758ffb04875a7fb2d)
@@ -84,11 +84,11 @@
 - [확장 리그의 장기 연속 원정·홈 일정 완화](https://github.com/kkhkkh20-bit/front-office/commit/62a73fb54ae9cfb36038e729d85876d53e363296)
 - [최종전 중계가 끝나기 전 순위 결정전 대진 노출](https://github.com/kkhkkh20-bit/front-office/commit/c6f760b8e852b822a389c5cf9990111d8ce820ac)
 - [팀 기록 OPS와 타구 분석 기본 정렬이 첫 클릭에 바뀌지 않는 오류](https://github.com/kkhkkh20-bit/front-office/commit/1d3b8f8f879d5fcfedf976763b121a8c41d29944)
-- [안 읽음 필터에서 소식을 누르면 읽음 처리만 되고 본문이 사라지는 오류](https://github.com/kkhkkh20-bit/front-office/commit/540a08ce6900838b1eff70a9936d1cbd9d71bb5e)
-- [보낸이 필터 때문에 다른 보낸이의 결정 요청이 열리지 않는 오류](https://github.com/kkhkkh20-bit/front-office/commit/540a08ce6900838b1eff70a9936d1cbd9d71bb5e)
 
 ## 메일·학교·팬
 
+- [안 읽음 필터에서 소식을 누르면 읽음 처리만 되고 본문이 사라지는 오류](https://github.com/kkhkkh20-bit/front-office/commit/540a08ce6900838b1eff70a9936d1cbd9d71bb5e)
+- [보낸이 필터 때문에 다른 보낸이의 결정 요청이 열리지 않는 오류](https://github.com/kkhkkh20-bit/front-office/commit/540a08ce6900838b1eff70a9936d1cbd9d71bb5e)
 - [비서 이름 변경 후 새 메일·환영 문구에 이전 이름이 남는 오류](https://github.com/kkhkkh20-bit/front-office/commit/1bafa236ab363cf8b537b3dc97b3c298350b7284)
 - [받은편지함 필터별 날짜 접기와 읽은 메일 삭제](https://github.com/kkhkkh20-bit/front-office/commit/8bcc85d06fd759cce9ce9c1226e610cb10ac3325)
 - [메일 메뉴를 닫은 뒤 남는 동작과 선택지](https://github.com/kkhkkh20-bit/front-office/commit/1a42b5bf367614f7d053c700bb6b2f6da929331c)
