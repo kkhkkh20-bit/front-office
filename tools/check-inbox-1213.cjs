@@ -23,7 +23,9 @@ async function checkInboxActions(page,width,height){
       m.day=G.day-age;m.read=read;return m;
     };
     const older=add(4,'예전 보고'),past=add(2,'지난 회의'),today=add(0,'오늘 안내');
-    const offer=add(0,'트레이드 답변');offer.oid='qc-pending';G.offers=[{id:offer.oid,exp:G.day+2}];
+    const offer=add(0,'트레이드 답변');offer.oid='qc-pending';const from=G.teams.find(t=>t.id!==G.user).id;
+    const player=tid=>playersOf(tid).find(p=>!p.prospect&&!p.foreign&&!p.ys).id;
+    G.offers=[{id:offer.oid,from,give:[player(from)],get:[player(G.user)],day:G.day,exp:G.day+2}];
     const event=add(0,'진행 중인 선택');G.evs=[{id:'qc-open',mid:event.id,done:false}];
     const unread=add(0,'추가 소식',false);
     G.stops=[past,offer,event,unread];G.ibFold={[G.day-12]:true};
@@ -76,7 +78,9 @@ async function checkFilteredArticle(page,width,height){
       const m=mail('운영팀','협상 결과 확인','검사용 협상 본문입니다.',{kind:'일반'});
       m.read=false;
       if(mode==='decision'){
-        m.oid='filter-offer'; G.offers=[{id:m.oid,exp:G.day+2}];
+        m.oid='filter-offer'; const from=G.teams.find(t=>t.id!==G.user).id;
+        const player=tid=>playersOf(tid).find(p=>!p.prospect&&!p.foreign&&!p.ys).id;
+        G.offers=[{id:m.oid,from,give:[player(from)],get:[player(G.user)],day:G.day,exp:G.day+2}];
       }
       let other;
       if(['two','decision','matching'].includes(mode)){
