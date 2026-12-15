@@ -341,7 +341,7 @@ if(typeof addEventListener!=='undefined'){
   addEventListener('touchend',finishTouch,{passive:true});
   addEventListener('touchcancel',finishTouch,{passive:true});
   addEventListener('touchmove',e=>{ window._wsFinger=true;  if(e.target.closest&&e.target.closest('.stk-jump'))return; window._wsTouchAt=Date.now(); if(!tEl||tY==null||!wsMobile())return; const cy=e.touches[0].clientY, dy=cy-tY; tY=cy; const main=wsMain(tEl); if(!main)return; const y=main._wsy||0;
-    if(dy>0&&tEl.scrollTop<=0&&y>0)wsSet(main,Math.max(0,y-dy)); },{passive:true}); }
+    if(tEl.dataset.rosterPan!=='x'&&dy>0&&tEl.scrollTop<=0&&y>0)wsSet(main,Math.max(0,y-dy)); },{passive:true}); }
 
 // Refit after a filter opens or browser chrome changes height, without replacing the reading DOM.
 let _workspaceObserver=null;

@@ -215,7 +215,7 @@ function rsRestartView(S){
     <button class="btn" data-a="rsExport"${canSave?'':' disabled'}>로스터 파일 저장</button></div>
   ${info?'<div>이 브라우저에서 다시 쓸 때는 사본을 저장하세요. 다른 기기로 옮기거나 따로 보관할 때는 파일을 받으세요.</div>':''}
   ${rsWasPatch(G)?'<p class="small warn">.fopatch에서 시작한 명단입니다. 이 사본으로도 래더·프런트컵에 참여할 수 없습니다.</p>':''}
-  <p class="small muted">새 게임 → 로스터 모드에서 사본을 고르거나 ‘파일 추가’로 여세요. 원래 저장은 그대로 남습니다.</p></div>${info?rsRestartClubs(list):''}`;
+  <p class="small muted">새 게임 → 로스터 모드에서 사본을 고르거나 ‘파일 열기’로 여세요. 원래 저장은 그대로 남습니다.</p></div>${info?rsRestartClubs(list):''}`;
 }
 function exlView(S){
   const p=S.exlPreview;

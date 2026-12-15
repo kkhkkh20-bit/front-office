@@ -193,6 +193,7 @@
       "src/engine/market/50_moves.js",
       "src/engine/staff/51_staff_league.js",
       "src/engine/staff/52_staff_profiles.js",
+      "src/engine/staff/52s_staff_rt.js",
       "src/engine/media/52_interviews.js",
       "src/engine/media/52b_iv_variety.js",
       "src/engine/players/29b_player_drama.js",
@@ -284,6 +285,7 @@
       "src/engine/staff/91e_coach_cycle.js",
       "src/engine/staff/91f_hs_coach_record.js",
       "src/engine/staff/91g_alma_world.js",
+      "src/engine/staff/91h_college_programs.js",
       "src/engine/staff/92_own_scenes.js",
       "src/engine/staff/92b_talk_color.js",
       "src/engine/staff/92c_talk_info.js",
@@ -564,6 +566,7 @@
       "src/ui/draft/33_hs_dir_view.js",
       "src/ui/draft/33c_school_park.js",
       "src/ui/draft/34_hs_heritage_view.js",
+      "src/ui/draft/34b_college_view.js",
       "src/ui/draft/33b_am_rival_view.js",
       "src/ui/staff/33c_sister_club.js",
       "src/ui/decisions/67_delegate.js",
@@ -826,7 +829,8 @@
       "src/css/zz_features/97_ui_staff_1213.css",
       "src/css/zz_features/98_ui_background_1213.css",
       "src/css/zz_features/99_ui_facilities_1213.css",
-      "src/css/zz_features/99_roster_studio_1214.css"
+      "src/css/zz_features/99_roster_studio_1214.css",
+      "src/css/components/99_controls_1215.css"
     ],
     "graphics": [
       "src/gfx/matches/kart.js",

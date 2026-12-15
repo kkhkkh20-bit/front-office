@@ -42,3 +42,30 @@
   #app .draft-candidates .candidate-table td.cn-pot{white-space:normal}
   #app .draft-candidates .candidate-table td.cn-pot .pst-rng{display:inline-block}
 }
+
+/* The school can include a high school and a university. Let it and the
+   combine line wrap before they push observation counts under the actions. */
+@media(min-width:700px){
+  #app .draft-candidates .candidate-table td.cn-sch{white-space:normal;word-break:keep-all;overflow-wrap:anywhere;min-width:5.5em}
+  #app .draft-candidates .candidate-table .cb-link,
+  #app .draft-candidates .candidate-table .cb-status{white-space:normal;word-break:keep-all;line-height:1.3}
+  #app .draft-candidates .candidate-table td.cb-td{min-width:60px}
+}
+@media(min-width:1280px) and (max-width:1365px){
+  #app .draft-candidates .candidate-table:has(.cb-td) :is(th,td){padding-inline:3px}
+}
+@media(min-width:700px) and (max-width:759px),(min-width:1100px) and (max-width:1279px){
+  #app .draft-candidates .candidate-table :is(th,td){min-width:0;padding-inline:2px}
+  #app .draft-candidates .candidate-table td.cn-hand{min-width:31px}
+  #app .draft-candidates .candidate-table td.cn-pot{min-width:82px}
+  #app .draft-candidates .candidate-table .pst-rng{display:inline-block}
+  #app .draft-candidates .candidate-table td.candidate-note{min-width:90px;max-width:90px}
+  #app .draft-candidates .candidate-table td.candidate-note .cn-l2{max-width:100%}
+}
+/* At the two-panel breakpoint the portrait sits above the name. */
+@media(min-width:1100px) and (max-width:1199px){
+  #app .drf:has(.draft-candidates){grid-template-columns:minmax(0,1fr) clamp(252px,calc(100vw - 848px),300px)}
+  #app .drf .drf-main:has(.draft-candidates){padding-inline:6px}
+  #app .draft-candidates .candidate-table .candidate-name{flex-wrap:wrap;gap:2px;max-width:90px}
+  #app .draft-candidates .candidate-table .candidate-name>span{min-width:86px;max-width:90px;overflow-wrap:anywhere}
+}

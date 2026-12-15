@@ -297,10 +297,15 @@ const layout=page=>page.evaluate(()=>[document.documentElement.scrollWidth,inner
             .filter(e=>vis(e)&&e.scrollWidth>e.clientWidth+1).map(e=>e.className+' '+e.scrollWidth+'/'+e.clientWidth);
           const values=[...panel.querySelectorAll('.pf-core-cell .pf-core-now')].filter(vis).map(e=>e.textContent);
           const area=panel.querySelector('.rd-area'),ref=panel.querySelector('.rd-ref'),style=getComputedStyle(area);
+          // Owner 12-15: reference over current → reference behind opaque current.
+          const edge=panel.querySelector('.rd-ref-edge'),rings=panel.querySelectorAll('.rd-ring');
+          const before=(a,b)=>a&&b&&!!(a.compareDocumentPosition(b)&Node.DOCUMENT_POSITION_FOLLOWING);
           return {det:det.length,detVis:det.filter(e=>vis(e)&&!e.classList.contains('dom')).length,tend:!!document.querySelector('.pf-attribute-group[data-group="성향"]'),
             values,expected,overlap,future:!!panel.querySelector('.pf-core-fut,.pf-core-tg,[data-a="pfCorePot"]')||panel.textContent.includes('잠재'),
             opaque:style.fill!=='none'&&style.fill!=='transparent'&&+style.fillOpacity===1&&+style.opacity===1,
-            ref:!!(area.compareDocumentPosition(ref)&Node.DOCUMENT_POSITION_FOLLOWING)&&getComputedStyle(ref).strokeDasharray!=='none'};
+            ref:rings.length===5&&before(rings[4],edge)&&
+              before(edge,ref)&&before(ref,area)&&before(area,panel.querySelector('.rd-axis'))&&
+              edge.getAttribute('points')===ref.getAttribute('points')&&getComputedStyle(ref).strokeDasharray!=='none'};
         },id);
         assert.ok(st.det>0&&st.detVis===0&&st.tend,k+' fold/tendency '+JSON.stringify(st));
         assert.deepEqual(st.values,st.expected,k+' current grades');

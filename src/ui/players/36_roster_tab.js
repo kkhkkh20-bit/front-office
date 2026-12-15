@@ -299,13 +299,27 @@ function rcolResolve(id,all,defaults){
   const keys=Array.isArray(stored)?[...new Set(stored.filter(k=>allowed.has(k)))]:[];
   return keys.length?keys:defaults.filter(k=>allowed.has(k));
 }
+// The roster always shows position or pitching role. Older saved choices and
+// salary presets can omit it. Use the same visible order for the list and its
+// controls without changing a user's stored choices when they open a panel.
+function rcolRosterOrder(selected){
+  const keys=selected.slice();
+  if(!keys.includes('pos'))keys.splice(Math.min(keys.indexOf('fut')+1||2,keys.length),0,'pos');
+  return keys;
+}
+function rcolPickerKeys(C){
+  const keys=rcolResolve(C.id,C.all,C.defaults);
+  return C.roster?rcolRosterOrder(keys):keys;
+}
 function rcolControl(id,all,defaults,fixed='선수 이름과 특성'){
-  (UI._rcolConfigs=UI._rcolConfigs||{})[id]={id,all,defaults,fixed};
+  const roster=['bat','pit','public:bat','public:pit'].includes(id);
+  (UI._rcolConfigs=UI._rcolConfigs||{})[id]={id,all,defaults,fixed,roster};
   return `<button type="button" class="btn" data-a="rcolPick" data-v="${esc(id)}" aria-haspopup="dialog">열 설정</button>`;
 }
 function rcolPickerBody(C){
-  const keys=rcolResolve(C.id,C.all,C.defaults), labels=new Map(C.all);
-  const row=(k,on,i)=>`<div class="rcol-choice"><label><input type="checkbox" data-cpick="toggle" data-v="${esc(k)}" ${on?'checked':''} ${on&&keys.length===1?'disabled':''}><span>${esc(labels.get(k))}</span></label>${on?`<span class="rcol-arrows"><button type="button" class="btn" data-cpick="move" data-v="${esc(k)}:-1" ${i?'':'disabled'} aria-label="${esc(labels.get(k))} 위로">▲</button><button type="button" class="btn" data-cpick="move" data-v="${esc(k)}:1" ${i<keys.length-1?'':'disabled'} aria-label="${esc(labels.get(k))} 아래로">▼</button></span>`:''}</div>`;
+  const keys=rcolPickerKeys(C),labels=new Map(C.all);
+  const required=k=>C.roster&&k==='pos';
+  const row=(k,on,i)=>`<div class="rcol-choice"><label><input type="checkbox" data-cpick="toggle" data-v="${esc(k)}" ${on?'checked':''} ${required(k)||(on&&keys.length===1)?'disabled':''}><span>${esc(labels.get(k))}${required(k)?' · 항상 표시':''}</span></label>${on?`<span class="rcol-arrows"><button type="button" class="btn" data-cpick="move" data-v="${esc(k)}:-1" ${i?'':'disabled'} aria-label="${esc(labels.get(k))} 위로">▲</button><button type="button" class="btn" data-cpick="move" data-v="${esc(k)}:1" ${i<keys.length-1?'':'disabled'} aria-label="${esc(labels.get(k))} 아래로">▼</button></span>`:''}</div>`;
   return `<p class="rcol-help">체크한 열을 표시합니다. ▲▼로 순서를 바꿉니다. ${esc(C.fixed)}은 항상 표시하며 열은 하나 이상 선택합니다.</p><h3>보이는 열 · ${keys.length}개</h3><div class="rcol-choices">${keys.map((k,i)=>row(k,true,i)).join('')}</div><h3>숨긴 열</h3><div class="rcol-choices">${C.all.filter(([k])=>!keys.includes(k)).map(([k])=>row(k,false,0)).join('')}</div><button type="button" class="btn" data-cpick="reset">기본값으로</button>`;
 }
 function rcolPickerOpen(id){
@@ -313,10 +327,10 @@ function rcolPickerOpen(id){
   const mode=rcolStorage();
   listSheetOpen('선수 표 열 설정',rcolPickerBody(C),(action,value)=>{
     if(mode!==rcolStorage()){ listSheetClose(); return; }
-    const current=UI._rcolConfigs?.[id]||C, keys=rcolResolve(id,current.all,current.defaults);
+    const current=UI._rcolConfigs?.[id]||C, keys=rcolPickerKeys(current);
     if(action==='reset')delete rcolLoad()[id];
     else if(action==='toggle'){
-      if(!current.all.some(([k])=>k===value))return;
+      if((current.roster&&value==='pos')||!current.all.some(([k])=>k===value))return;
       const i=keys.indexOf(value); if(i>=0){if(keys.length===1)return;keys.splice(i,1);}else keys.push(value); rcolLoad()[id]=keys;
     }else if(action==='move'){
       const split=value.lastIndexOf(':'), k=value.slice(0,split), d=+value.slice(split+1), i=keys.indexOf(k), j=i+d;
@@ -335,10 +349,10 @@ function rvUser(){ try{ return JSON.parse(localStorage.getItem(rcolPhone()?'danj
 function rvUserSave(U){ try{ localStorage.setItem(rcolPhone()?'danjang-rviewsU-phone':'danjang-rviewsU',JSON.stringify(U)); }catch(e){ UI._rvU=U; } }
 function rcolSave(){ try{ localStorage.setItem(rcolStorage(),JSON.stringify(UI.rcols||{})); }catch(e){} }
 function rcolKeys(pit){ const L=rcolResolve(pit?'pit':'bat',rcolAll(pit),rcolDef(pit)); return UI._own?L:L.filter(k=>!['ct','org'].includes(k)); }
-function rcolPanel(pit){ const on=rcolKeys(pit); const all=rcolAll(pit); const lab=k=>(all.find(x=>x[0]===k)||[k,k])[1];
+function rcolPanel(pit){ const on=rcolRosterOrder(rcolKeys(pit)); const all=rcolAll(pit); const lab=k=>(all.find(x=>x[0]===k)||[k,k])[1];
   const off=all.filter(x=>!on.includes(x[0]));
   return `<div class="rcp"><div class="row between"><b class="small">보이는 열 · 순서</b><span class="row"><button class="tc-i" data-a="rcolReset">기본값</button><button class="tc-i" data-a="rcolCfg">닫기</button></span></div>
-    <div class="rcp-on">${on.map((k,i)=>`<span class="rcp-c"><button class="rcp-m" data-a="rcolMv" data-v="${k}:-1" ${i?'':'disabled'} aria-label="${lab(k)} 앞으로">◀</button><b>${lab(k)}</b><button class="rcp-m" data-a="rcolMv" data-v="${k}:1" ${i<on.length-1?'':'disabled'} aria-label="${lab(k)} 뒤로">▶</button><button class="rcp-x" data-a="rcolTg" data-v="${k}" aria-label="${lab(k)} 숨기기">×</button></span>`).join('')}</div>
+    <div class="rcp-on">${on.map((k,i)=>`<span class="rcp-c"><button class="rcp-m" data-a="rcolMv" data-v="${k}:-1" ${i?'':'disabled'} aria-label="${lab(k)} 앞으로">◀</button><b>${lab(k)}</b><button class="rcp-m" data-a="rcolMv" data-v="${k}:1" ${i<on.length-1?'':'disabled'} aria-label="${lab(k)} 뒤로">▶</button>${k==='pos'?'<span class="muted">항상 표시</span>':`<button class="rcp-x" data-a="rcolTg" data-v="${k}" aria-label="${lab(k)} 숨기기">×</button>`}</span>`).join('')}</div>
     ${off.length?`<div class="rcp-off"><span class="small muted">숨긴 열(누르면 맨 뒤에 추가)</span>${off.map(([k,l])=>`<button class="chipn" data-a="rcolTg" data-v="${k}">+ ${l}</button>`).join('')}</div>`:''}
     <div class="row" style="gap:6px;margin-top:6px"><input type="text" id="rvName" maxlength="12" placeholder="지금 열 구성을 내 보기로 저장(이름)" aria-label="보기 이름" style="flex:1;min-width:120px"><button class="tc-i go" data-a="rvSave">저장</button></div></div>`; }
 const RT_LEFT=new Set(['name','traits','pos','ct','org','inj','conf']);
@@ -399,9 +413,8 @@ function rosterTable(groups,pit,context){
   // list stack age and position under the name, number under role.
   const mobile=!pub&&!fmOn();
   const overview=!pub&&!ctx.rate&&rcolPhone();
-  const keys=[...selected,'traits'];
+  const keys=[...rcolRosterOrder(selected),'traits'];
   const cells=overview?keys.filter(k=>k!=='pos'&&k!=='age'):keys;
-  if(!keys.includes('pos'))keys.splice(Math.min(keys.indexOf('fut')+1||2,keys.length-1),0,'pos');
   const requested=pub?ctx.sort:rs[pit?'pit':'bat'];
   const sk=requested&&(['name','no'].includes(requested.k)||keys.includes(requested.k))?requested:null;
   const lab=k=>k==='name'?'선수':k==='no'?'등번호':k==='traits'?'특성':k==='cur'&&(ctx.rate||!pub)?'종합':(all.find(x=>x[0]===k)||[k,k])[1];

@@ -66,6 +66,7 @@
 - [마지막 협상에서 옵션이 포함된 역제안을 그대로 다시 내면 결렬되는 오류](https://github.com/kkhkkh20-bit/front-office/commit/af861a02c8c03c21ee3f49e44c6b560acc75264f)
 - [FA 전 보류권 연봉을 반영한 계약 기준액이 예상 FA 시장가로 표시되는 오류](https://github.com/kkhkkh20-bit/front-office/commit/e56edad0efb202ed7133dc64d5516ef76c0d4cc1)
 - [다년계약의 요구액 할인과 기존 연봉 삭감 한도를 혼동시키는 안내](https://github.com/kkhkkh20-bit/front-office/commit/e56edad0efb202ed7133dc64d5516ef76c0d4cc1)
+- [물러난 대학 감독이 같은 팀 후임으로 즉시 재선임되는 오류](https://github.com/kkhkkh20-bit/front-office/commit/b05ecfcd6229f8dcaaa27c967514be24f21585fd)
 
 ## 경기·일정·기록
 
@@ -115,6 +116,11 @@
 - [모바일 FA 추가 입찰 보고서의 경쟁 구단·기간·연봉과 답변 안내 누락](https://github.com/kkhkkh20-bit/front-office/commit/aa45798df7ff78a3f5e5474d2a15bd4371e1f7f5)
 - [모바일에서 제안서를 스크롤하면 최종 답변 버튼이 사라지는 오류](https://github.com/kkhkkh20-bit/front-office/commit/aa45798df7ff78a3f5e5474d2a15bd4371e1f7f5)
 - [FA 라스트 룩에서 거절 버튼만 먼저 보이고 재입찰 안내가 나오는 오류](https://github.com/kkhkkh20-bit/front-office/commit/aa45798df7ff78a3f5e5474d2a15bd4371e1f7f5)
+- [드래프트에서 고교·대학명이 길면 관찰 횟수가 관심 버튼에 가려지는 오류](https://github.com/kkhkkh20-bit/front-office/commit/77b25d6852e5e3697b6dd9c3d3c9368f54dc3fb9)
+- [드래프트 후보의 컴바인 측정값이 고정된 행동 열에 가려지는 오류](https://github.com/kkhkkh20-bit/front-office/commit/77b25d6852e5e3697b6dd9c3d3c9368f54dc3fb9)
+- [선수단 필수 포지션·투수 역할을 숨긴 열로 잘못 표시하는 오류](https://github.com/kkhkkh20-bit/front-office/commit/a3f17bf742cf30732c785ffaedc1e8d8c0ae556b)
+- [연봉 정리 보기에서 열 설정과 실제 선수단 열 순서가 다른 오류](https://github.com/kkhkkh20-bit/front-office/commit/a3f17bf742cf30732c785ffaedc1e8d8c0ae556b)
+- [터치 중단 후 가로·세로 스크롤이 한 방향으로 잠기는 오류](https://github.com/kkhkkh20-bit/front-office/commit/b581a6aac34b5e221963d1667e87e3cf4b3521dc)
 
 ## 검사 도구·회귀 검사
 
@@ -166,3 +172,16 @@
 - [사용자·AI 구단의 자진 삭감 한도와 보장 연봉 하한 검사](https://github.com/kkhkkh20-bit/front-office/commit/af861a02c8c03c21ee3f49e44c6b560acc75264f)
 - [옵션 포함 역제안과 수정·만료된 역제안의 처리 구분 검사](https://github.com/kkhkkh20-bit/front-office/commit/af861a02c8c03c21ee3f49e44c6b560acc75264f)
 - [휴대폰·태블릿·PC에서 다년계약 제안·직접 입력·재협상·체결 금액 검사](https://github.com/kkhkkh20-bit/front-office/commit/af861a02c8c03c21ee3f49e44c6b560acc75264f)
+- [드래프트 후보의 출신 학교·졸업 구분·권역 표시와 컴바인 열 겹침 검사](https://github.com/kkhkkh20-bit/front-office/commit/77b25d6852e5e3697b6dd9c3d3c9368f54dc3fb9)
+- [모바일 선수단 등번호·포지션·나이 표시와 사용자 열 순서 검사 복구](https://github.com/kkhkkh20-bit/front-office/commit/92049eea0ec60b6ea102293c22f524dd71d6e632)
+- [내구성·회복력·부상 위험 순서와 능력치 표시 검사 복구](https://github.com/kkhkkh20-bit/front-office/commit/92049eea0ec60b6ea102293c22f524dd71d6e632)
+- [FA 회의 추천 선수 5명의 이름·요구액·구단 견적 검사 복구](https://github.com/kkhkkh20-bit/front-office/commit/92049eea0ec60b6ea102293c22f524dd71d6e632)
+- [구단 회의 첫 화면 로딩과 회의록 조작의 시간 제한 분리](https://github.com/kkhkkh20-bit/front-office/commit/92049eea0ec60b6ea102293c22f524dd71d6e632)
+- [친밀도·AI 단장 활동·리그 행사 검사 화면의 저장 경로 분리](https://github.com/kkhkkh20-bit/front-office/commit/92049eea0ec60b6ea102293c22f524dd71d6e632)
+- [시즌 전 경기·개인 기록·구단 순위·다음 해 저장 이력 대조 검사](https://github.com/kkhkkh20-bit/front-office/commit/f56fd19e01a5ff3963e61e38de3b27c78128d285)
+- [포지션·역할 상시 표시와 기존 열 순서·프리셋 보존 검사](https://github.com/kkhkkh20-bit/front-office/commit/a3f17bf742cf30732c785ffaedc1e8d8c0ae556b)
+- [대학 감독 사임·타 대학 이동·이후 복귀 검사](https://github.com/kkhkkh20-bit/front-office/commit/b05ecfcd6229f8dcaaa27c967514be24f21585fd)
+- [관측 구속순 정렬과 미관찰 투수 후순위 검사](https://github.com/kkhkkh20-bit/front-office/commit/f265d3505b9425effa819d8dfdab1c38284fcbe1)
+- [타 구단 선수단 열 설정 독립 저장·유니폼별 초상화 검사](https://github.com/kkhkkh20-bit/front-office/commit/f265d3505b9425effa819d8dfdab1c38284fcbe1)
+- [모바일 선수단 화면 회전·고정 열·필터·관리 메뉴 검사](https://github.com/kkhkkh20-bit/front-office/commit/f265d3505b9425effa819d8dfdab1c38284fcbe1)
+- [가로·세로 드래그 취소 후 키보드 스크롤 검사](https://github.com/kkhkkh20-bit/front-office/commit/b581a6aac34b5e221963d1667e87e3cf4b3521dc)

@@ -1048,6 +1048,42 @@ See also [staff opinions and manager conversations](#staff-talk-1214).
 - Passed both builds, static, identical engine and full newGame and RNG against `5eacd97f5` (1,511,372 draws). Passed 장기 얼굴 12-14 (2), 유니폼 12-14 (3), 얼굴 (16), 구단 주색 변경 (1), 남색 모자 (1) and earlier 11-09b (43), 12-11 (135). Both standalone and split sites passed the uniform audit including 322 kits and 3,259 cells at two sizes in three colours. Checked all 1,580 neutral cap fits at both sizes.
 - Passed portrait career, pipeline, crest, logo crop, badge, former FA and staff checks. Loaded a pre-change save at 390, 684 and 1366 px in Chromium and checked the trade list, profile and roster. The comparison uses built-in artwork and simulated club edits. The reporter's save, custom artwork and physical iOS devices were unavailable. No café post.
 
+## 2026-12-15 KST · codex-qc-1213 · draft list and season totals
+
+- [Fix titles and commits](qc-1213-list.md) · [reproduction steps](qc-1213.md) · [rule snapshots](qc-1213-rules.md). The deploy job verified the prior `6d2e30abd` live at 23:26:23 UTC on Dec 14.
+- `77b25d685` keeps long school histories and combine measurements clear of draft actions. The new regression caught a 16.78 px overlap at 1280×720. Both the standalone and packaged site passed. Check `tools/check-hs-careers-ui-1212.cjs` both ways when changing candidate columns. `92049eea0` restores the roster, injury and meeting checks. Three older screenshot tools now accept `SHOT_DIR`.
+- `f56fd19e0` checks regular game and player totals against standings and next January's history. Seven seasons (6,637 games) passed including the 16-team split league, archived players and two-way appearances. The two builds, site, static, 318 units, identical initial state and RNG, and 38 selected rule cases passed at `77b25d685`. Chromium only. The full registry progress is separate.
+
+## 2026-12-15 KST · codex-qc-1213 · roster controls, college vacancies and cancelled gestures
+
+- [Korean fix titles](qc-1213-list.md) · [reproduction, filters, deployment checks and long saves](qc-1213.md) · [rule runs](qc-1213-rules.md). The previous release job confirmed `7ea86d195` at 00:16:28 UTC.
+- `a3f17bf74` keeps mandatory position and role in roster pickers, even in older pay presets. `b05ecfcd6` prevents a departing college coach from filling that same vacancy. Other appointments and later returns remain eligible. `b581a6aac` clears a cancelled swipe without changing normal momentum handling. Browser regressions include `f265d3505`.
+- Against `5690517f8`, builds, static checks, 318 units, new-game and RNG identity, three seeded comparisons and 65 distinct rules passed. Filters include `QC 12-15 대학 후임`, `열 설정`, `다른 구단 선수`, `코치 풀` and `11-09b`. Checked roster controls, 28 public roster cases, meeting menus, statistics, college views and five Chromium touch profiles. Physical devices and Safari remain unverified. Two further expansion seasons reconciled through January 2033.
+
+## Sky 1215
+
+- 2026-12-15 KST · `mobile-logo-study-1215` · local proposal only, not deployed. Follow-up to [Night](#night-1215). `9c307ddd3` and `dc754f3de` adjust the portrait sky and title with a safe-area test. At 390 × 844 the visible wordmark starts at 82px instead of 44px. The menu stays put. No new title option or patch note.
+- Passed HTML, engine, static, packaging, four title tests, newGame and RNG, 패치 12-12 (1), 패치 사진 12-12 (1), 12-11 (135) and 11-09b (43). The inset refinement kept the engine identical. Chromium passed loading and retry, 744 resize cases and 14 cutout scenarios. Both 1366 × 768 title captures match the previous design byte for byte. No physical iOS run.
+- In-game controls were studied outside the game source only. Compared 26 browser pairs at 1366 and 390 with 1,659 unchanged target rectangles, actions and font sizes. The owner prefers continuity in play. Preserve the original controls as an option if pursuing a redesign. No screenshot, demo data or sample CSS in this branch.
+
+## UI 981
+
+- 2026-12-15 KST · `mobile-logo-study-1215` · integrated `4558d2646` in `4a65c8601`. Follow-up to [Sky](#sky-1215). Mobile title spacing, progress-driven rotation of the baseball and a still reduced-motion path. In-game button style is per device, independent of skins and rating colours.
+- #981 · `7db17d102`, `e26d48b8c`, `baf0d18d2`, `fd14e6600`. Header and browser back close the active layer before stepping through menus. Opponent rosters keep the team ID. Only a second browser back at the root exits.
+- `4d3b4f173`, `9fdc29c2b`, `fce615c92`. Phone and tablet squad lists lock the other axis at the first meaningful movement and keep native inertia. Re-check position after the preceding fling. Cancel, pinch or the next gesture releases the guard. `8554db9d5` draws the benchmark and its edge behind the opaque current skill polygon.
+- Passed builds, static, site packaging, new-game and RNG identity, 12-11 (135), 11-09b (43), 선수단 첫 화면, 패치 12-12, 패치 사진 12-12 and 12-14 능력치 S1 (one each). Chromium: check-back-controls-1215, check-roster-pan-1215 (25 gestures, 390/768), PC 1366, budget widths, startup 178 close paths and check-ratings-s1-1214 at both scales. Four matched before/after SVGs retained the rating values and geometry. Emulation only, no physical Fold or iOS device.
+- Final checks. `5a924fcda` restores the active colour under the button gradient. `796b9b550` puts both custom skin hints next to their button to recover 19px on desktop. Passed check-ui-skins-1213 (six widths), check-settings-tabs-1214 (146 controls at each width), check-touch (five devices in both orientations), check-mobile-cols-1212, check-fa-upcoming-1215 (eight sizes) and check-ui-frame-1213 for batter and pitcher. Screenshots and recordings stay outside Git.
+
+## Roster import and club selection
+
+- 2026-12-15 KST · `codex-roster-share-1215` · `8043e0fa7`, `27d17d6c0`, integrated main `1924e2fdb` in `af3c0c771`. The hub takes a checked roster straight to club selection. Warnings still stop there for review. Show the previous regular season and projected year separately. Imported ratings now weigh recent participation and separate major and minor league records. Reject ambiguous staff photo folders. No licensed data included.
+- Passed builds, packaging, static, foreign market baseline, new game and RNG, same-output, logic filters `로스터 전력 12-15`, `로스터 코치 사진 12-15`, `로스터 경력 12-15`, `로스터 제작 12-14`, `12-09r`, `11-09b`, `12-11`. Hub and title node tests and Chromium hub, assist, studio, tenure, collab, take-squad, start-view and bulk photo checks passed. Checked a full-size local file, club order, mobile controls and staff undo. Production publishing and downloads were not exercised against live user data.
+
+## Board-first roster mode
+
+- 2026-12-15 KST · `codex-roster-share-1215` · `59be57049` with main `113b982b6` in `567f1b531`. New Game opens the board in one step. 받고 시작 stores the item on device. 파일만 받기 preserves original bytes. 로스터 만들기 has the workbook tools. 내 로스터 offers replay, preview and editing. A full .fopatch chosen from the board goes directly to club selection after validation. Warnings keep a review step and the classic interface is still available.
+- Passed HTML, site, static, byte-identical engine, full new-game and RNG baseline, logic filters `로스터 전력 12-15`, `로스터 코치 사진 12-15`, `로스터 경력 12-15`, `로스터 제작 12-14`, `로스터 파일 12-13`, 11 Node tests, Chromium hub including byte comparison and local reuse, start view, studio, assist, collaboration, tenure and bulk portraits. Local 320/390/768/1366 layouts, invalid file, cancellation, clean direct file and board, back and replay passed. No public writes or real-data uploads to the game.
+
 ## Game prep 1215
 
 - 2026-12-15 KST · `codex-tactics-1215` from `e7d929cce` · feature `26d770d77`, review `99233d362`, UX and edge cases `55f0d6a85`, individual instruction check `51aa4a1f9`, palette check `7e9d6bdb4`. 경기 운영 → 경기 준비 shares the existing draft and agreement with all three boards. The manager and staff advise on the next opponent, lineup, running, fielding and bullpen. Only an agreed plan changes play.

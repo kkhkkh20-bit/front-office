@@ -64,7 +64,8 @@ function rsFileList(s){
   return `<ul class="rs-lib">${lib.map(r=>`<li class="${s.sel===r.id?'on':''}">
     <button class="rs-pick" data-a="rsPick" data-v="${esc(r.id)}" aria-pressed="${s.sel===r.id}">
       <b>${esc(r.title)}</b><span>${r.author?esc(r.author)+' · ':''}${r.ver?'v'+esc(r.ver)+' · ':''}${r.y}시즌 · ${r.players?'선수 '+r.players+'명':'사진·구단 정보'}</span>
-      <span>${r.editor?'내 작업':'가져옴'} · ${esc(r.kind.toUpperCase())} · ${hubDay(r.added)}${r.temporary?' · 임시 보관':''}</span></button>
+      <span>${r.editor?'내 작업':String(r.id).startsWith('hub-')?'공유소':'가져옴'} · ${esc(r.kind.toUpperCase())} · ${hubDay(r.added)}${r.temporary?' · 임시 보관':''}</span></button>
+    ${!hubClassic?`<button class="btn primary rs-play" data-a="rsLocalPlay" data-v="${esc(r.id)}"${s.localRequest?' disabled':''}>시작하기</button>`:''}
     <button class="btn small rs-ed" data-a="rseLib" data-v="${esc(r.id)}">${r.editor?'수정':'사본 편집'}</button>
     <button class="btn small rs-del" data-a="rsDel" data-v="${esc(r.id)}" aria-label="${esc(r.title)} 지우기">삭제</button></li>`).join('')}</ul>`;
 }
@@ -79,7 +80,8 @@ async function rsSelectData(s,rec,data){
   s.temp=!!rec.temporary;
   const w=rsWorld(s.y);
   if(w.j)rsCompute();
-  render(); rsShowSelected();
+  if(!s.hubUse)rsFinishLocal(s);
+  if(UI.sstep==='roster'){ render(); if(!s.hubUse)rsShowSelected(); }
 }
 Object.assign(A,{
   rsQuick(v){ rseOpen({back:'roster',tool:v}); },
@@ -108,7 +110,7 @@ Object.assign(A,{
       if(UI.rs!==s||s.preview!==p||UI.sstep!=='roster')return;
       const name=title.replace(/[\\/:*?"<>|]/g,'_').slice(0,70)+(p.ver?'-v'+String(p.ver).replace(/[\\/:*?"<>|]/g,'_'):'')+(include?'':'-그림제외')+'.fopatch';
       exlDownload(pack.bytes,name,'application/zip');
-      s.shareMsg='파일을 만들었습니다. 받은 사람은 로스터 모드에서 ‘파일 추가’를 선택하면 됩니다.'; s.shareBad=false;
+      s.shareMsg='파일을 만들었습니다. 받은 사람은 로스터 모드에서 ‘파일 열기’를 선택하면 됩니다.'; s.shareBad=false;
     }catch(e){ if(s.preview===p){ s.shareMsg=e.message||'공유 파일을 만들지 못했습니다.'; s.shareBad=true; } }
     finally{ if(UI.rs===s&&s.preview===p){ s.writing=false; render(); } }
   },
@@ -148,4 +150,55 @@ if(typeof document!=='undefined'){
     if(el.matches?.('[data-rs-q]')){ s.q=el.value; const list=document.querySelector('[data-rs-list]'); if(list)list.innerHTML=rsFileList(s); }
     if(el.matches?.('[data-rs-include]'))s.include=el.checked;
   });
+}
+
+/* The board is the landing page. Draft setup and local files never have to load
+   a public roster and only a selected file can take the player to a new game. */
+function rsHome(s){
+  const make=s.tab==='make', board=s.tab==='hub', tab=s.tab||'lib', n=s.lib?.length||0;
+  const file=`<label class="btn rs-add">파일 열기<input type="file" data-rs-file${board?' data-rs-direct':''} accept=".xlsx,.zip,.fopatch,.csv,.tsv,.txt" aria-label="로스터 파일 열기"></label>`;
+  const nav=`<div class="rs-menu"><div class="seg itabs hub-tabs" role="group" aria-label="로스터 목록">
+    <button class="${board?'on':''}" data-a="rsTab" data-v="hub" aria-pressed="${board}">로스터 공유소</button>
+    <button class="${tab==='lib'?'on':''}" data-a="rsTab" data-v="lib" aria-pressed="${tab==='lib'}">내 로스터${n?' '+n:''}</button>
+  </div>${file}</div>`;
+  const body=board?`<section class="card rs-card hub-panel ui-scroll" aria-label="공유 게시판">${hubView()}</section>`:
+    make?rsMakeView(s):rsLocalView(s);
+  return `<div class="gut"><div class="wrap rs-wrap rs-home${board?' hub-wrap':make?' rs-create':' rs-local'}">
+    <button class="lnk tsback" data-a="tsGo" data-v="mode">← 시작 방식</button>
+    <div class="row between rs-title"><h2 class="ts-h">${make?'로스터 만들기':'로스터 모드'}</h2>
+    ${make?'<button class="lnk" data-a="rsGuide">만드는 법</button>':'<button class="btn primary rs-make" data-a="rsTab" data-v="make">＋ 로스터 만들기</button>'}</div>
+    ${nav}${body}
+  </div></div>${rsGuideView()}`;
+}
+function rsMakeView(s){
+  const y=rsCreateYear(), w=RS_WORLDS[y];
+  const tools=[['','기본 명단으로 시작','게임의 선수와 구단을 직접 고칩니다.'],['table','선수 표 붙여넣기','복사한 표나 엑셀·CSV로 만듭니다.'],['ai','AI로 만들기','원하는 구단의 자료를 요청하고 결과를 확인합니다.'],['pictures','사진으로 시작하기','선수·코치 사진과 구단 로고를 연결합니다.']];
+  return `<section class="card rs-card rs-workshop ui-scroll" aria-label="로스터 제작">
+    <label class="rs-year"><b>시작 시즌</b>${rsYearPicker('data-rs-year',y,'새 명단 기준 시즌')}</label>
+    <div class="rs-methods">${tools.map(([v,t,d])=>`<button data-a="${v?'rsQuick':'rseNew'}"${v?' data-v="'+v+'"':''}><b>${t}</b><span>${d}</span></button>`).join('')}</div>
+    <div class="rs-downloads"><b>엑셀로 만들기</b>
+      <div class="row rs-dl"><button class="btn small" data-a="rsSimple">양식 받기</button><button class="btn small" data-a="rsBase"${w?.j?'':' disabled'}>기본 선수 목록 받기</button><button class="btn small" data-a="rsTemplate">능력치 빈 양식</button></div>
+      ${w?.busy?`<span class="small muted" role="status">${y}시즌 기본 명단 준비 중 <b data-rspct>${Math.max(1,Math.round((s.pct||0)*100))}%</b></span>`:''}
+      <p class="small muted">사진 폴더가 포함된 양식에 작성한 뒤 위의 ‘파일 열기’로 확인하세요.</p>
+    </div>
+    ${s.bad&&s.msg?`<p class="small bad" role="alert">${esc(s.msg)}</p>`:''}
+  </section>`;
+}
+function rsLocalView(s){
+  const w=s.data&&!s.preview&&RS_WORLDS[s.y], pending=s.localRequest;
+  const detail=s.preview||s.msg||pending;
+  return `<div class="rs-grid${detail?'':' rs-only-list'}">
+    <section class="card rs-card ui-scroll" aria-label="내 로스터">
+      ${rsLibView(s)}
+      <p class="small muted">로스터 이름을 누르면 명단이 보입니다.</p>
+      <div class="row between"><button class="lnk" data-a="rsGuide">사용법</button><button class="lnk" data-a="tsGo" data-v="fopatch">패치 파일로 시작</button></div>
+    </section>
+    ${detail?`<section class="card rs-card rs-result ui-scroll" aria-label="선택한 로스터">
+      ${w?.busy?`<div class="small" role="status">${s.y}시즌 리그 준비 중 <b data-rspct>${Math.max(1,Math.round((s.pct||0)*100))}%</b></div>`:''}
+      ${s.msg?`<p class="small${s.bad?' bad':''}" role="status">${esc(s.msg)}</p>`:''}
+      ${pending?'<button class="lnk" data-a="rsLocalCancel">취소</button>':''}
+      ${s.temp?'<p class="small bad">이번 방문 동안만 보관합니다. 원본을 따로 보관해 주세요.</p>':''}
+      ${s.preview?rsPreviewView(s.preview,s.file):''}
+    </section>`:''}
+  </div>`;
 }

@@ -32,14 +32,29 @@ const OUT=process.env.SHOT||path.join(__dirname,'../artifacts/mobile-cols-1212')
   const open=async id=>{if(['bat','pit'].includes(id))await filters();await page.locator(`[data-a="rcolPick"][data-v="${id}"]:visible`).click();await page.locator('dialog.list-sheet[open]').waitFor();};
   const toggle=async k=>page.locator(`dialog input[data-v="${k}"]`).tap();
   const close=async()=>{await page.keyboard.press('Escape');await page.locator('dialog.list-sheet').waitFor({state:'detached'});};
+  const requiredPosition=async label=>{
+   const pos=page.locator('dialog input[data-v="pos"]');
+   assert.ok(await pos.isChecked(),label+' in visible columns');
+   assert.ok(await pos.isDisabled(),label+' always shown');
+   assert.match(await pos.locator('..').innerText(),new RegExp(label+'.*항상 표시'));
+  };
   await boot();
   await page.evaluate(()=>{localStorage.setItem('danjang-rcols',JSON.stringify({bat:['pos','cur','age','sal'],pit:['pos','era','ip']}));delete UI.rcols;delete UI._rcolMode;delete UI._rcolDevices;render();});
   assert.deepEqual(await page.evaluate(()=>rcolKeys(false)),['pos','cur','age','sal']);
   await filters();await page.locator('[data-a="rcolCfg"]:visible').click();await fit('PC inline picker');fs.mkdirSync(OUT,{recursive:true});await page.screenshot({path:path.join(OUT,'mobile-cols-1366.png')});
+  // Position stays visible even for an old preset that omits the key.
+  const pc=page.locator('.rcp:visible');
+  assert.equal(await pc.locator('[data-a="rcolTg"][data-v="pos"]').count(),0);
+  assert.match(await pc.locator('.rcp-c').filter({hasText:'포지션'}).innerText(),/항상 표시/);
+  await page.evaluate(()=>A.rcolTg('pos'));
+  assert.deepEqual(await page.evaluate(()=>rcolKeys(false)),['pos','cur','age','sal'],'stale hide action ignored');
+  await pc.locator('[data-a="rcolMv"][data-v="pos:1"]').click();
+  assert.deepEqual(await page.evaluate(()=>rcolKeys(false)),['cur','pos','age','sal']);
+  await pc.locator('[data-a="rcolMv"][data-v="pos:-1"]').click();
   await page.locator('[data-a="rcolCfg"]:visible').last().click();
   await page.keyboard.press('Escape');await page.setViewportSize({width:390,height:844});await page.evaluate(()=>render());
   assert.notDeepEqual(await page.evaluate(()=>rcolKeys(false)),['pos','cur','age','sal']);
-  await open('bat');await fit('phone open');
+  await open('bat');await requiredPosition('포지션');await fit('phone open');
   await page.setViewportSize({width:390,height:800});assert.equal(await page.locator('dialog.list-sheet[open]').count(),1,'address-bar height resize keeps picker open');await page.setViewportSize({width:390,height:844});
   const touch=await page.locator('dialog .rcol-arrows button').first().evaluate(e=>({height:e.getBoundingClientRect().height,min:getComputedStyle(e).minHeight}));assert.ok(touch.height>=44,'phone arrow touch target '+JSON.stringify(touch));
   for(let i=0;i<5;i++)await page.keyboard.press('Tab');assert.equal(await page.evaluate(()=>!!document.activeElement.closest('dialog.list-sheet')),true,'modal focus containment');
@@ -54,9 +69,24 @@ const OUT=process.env.SHOT||path.join(__dirname,'../artifacts/mobile-cols-1212')
   for(let i=0;i<3;i++)await movePos(-1);
   assert.ok(await page.locator('dialog button[data-cpick="move"][data-v="pos:-1"]').isDisabled());
   assert.equal(await page.evaluate(()=>rcolKeys(false)[0]),'pos');
-  // Old name-only prefix -> four fixed columns, then the user-defined order.
+  // Four fixed columns and a position column → on phones the role carries
+  // the number and the name carries the position, even for custom layouts.
   const headings=await page.locator('.roster-list table thead th').evaluateAll(cells=>cells.map(c=>[...c.classList].find(k=>k.startsWith('rtc-')).slice(4)));
-  assert.deepEqual(headings,['slot','name','no','st',...await page.evaluate(()=>rcolKeys(false)),'traits']);
+  const order=await page.evaluate(()=>rcolKeys(false));
+  assert.deepEqual(headings,['slot','name','st',...order.filter(k=>!['pos','age'].includes(k)),'traits']);
+  const phone=page.locator('.roster-list table.rt-phone');
+  assert.deepEqual(await phone.locator('thead .rt-key').evaluateAll(keys=>keys.map(e=>e.dataset.v)),['no','name','pos']);
+  const identities=await phone.locator('tr[data-rowtap]').evaluateAll(rows=>rows.map(row=>{
+   const p=G.players[row.dataset.v],n=jno(p);
+   return {number:row.querySelector('.rtc-slot .rt-jersey')?.textContent,expected:n==null?undefined:'#'+n,
+    pos:row.querySelector('.rtc-name .rt-info .rt-pos')?.textContent,primary:POSS[p.pos]||posLabel(p),age:row.querySelector('.rt-info').textContent.includes('세')};
+  }));
+  assert.ok(identities.length>1&&identities.some(x=>x.number));
+  for(const {number,expected,pos,primary,age} of identities){
+   assert.equal(number,expected);
+   assert.ok(pos&&pos.startsWith(primary),JSON.stringify({pos,primary}));
+   assert.equal(age,false);
+  }
   assert.equal(await page.locator('.roster-list .rtc-age').count(),0);
   assert.ok(await page.locator('.roster-list .rtc-t_pow').count()>1);
   assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('danjang-rcols')).bat),['pos','cur','age','sal']);
@@ -71,11 +101,17 @@ const OUT=process.env.SHOT||path.join(__dirname,'../artifacts/mobile-cols-1212')
   await page.locator('select[data-list-action="rosterPreset"]:visible').selectOption('p:pay');
   await page.locator('select[data-list-action="rpos"]:visible').selectOption('C');await page.locator('select[data-list-action="rsea"]:visible').selectOption('car');
   assert.deepEqual(await page.evaluate(()=>rcolKeys(false)),await page.evaluate(()=>RVIEW.pay[1].bat));
-  await page.evaluate(()=>{UI.seg='pit';render();});await open('pit');await toggle('fip');await close();
+  const stored=await page.evaluate(()=>localStorage.getItem(rcolStorage()));
+  await open('bat');await requiredPosition('포지션');
+  assert.deepEqual(await page.locator('dialog input[data-cpick="toggle"]:checked').evaluateAll(a=>a.map(x=>x.dataset.v)),
+   ['sal','ct','pos','war','age','cur'],'pay preset inserts mandatory position at the same point as the table');
+  await close();
+  assert.equal(await page.evaluate(()=>localStorage.getItem(rcolStorage())),stored,'opening the picker preserves the saved preset');
+  await page.evaluate(()=>{UI.seg='pit';render();});await open('pit');await requiredPosition('역할');await toggle('fip');await close();
   assert.ok(await page.evaluate(()=>rcolKeys(true).includes('fip')));assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('danjang-rcols')).pit),['pos','era','ip']);
   await page.keyboard.press('Escape');
   await page.evaluate(()=>{UI.seg='bat';A.lteam('1');A.teamInspectTab('roster');});
-  await page.locator('.public-domestic-roster table.rt').waitFor();await open('public:bat');
+  await page.locator('.public-domestic-roster table.rt').waitFor();await open('public:bat');await requiredPosition('포지션');
   for(const k of ['mor','cond','fat','arm','org'])assert.equal(await page.locator(`dialog input[data-v="${k}"]`).count(),0,'public disclosure '+k);
   await toggle('t_pow');await close();await fit('phone other club');
   await page.locator('select[data-list-action="publicRosterPreset"]:visible').selectOption('pay');

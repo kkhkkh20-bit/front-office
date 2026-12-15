@@ -3,18 +3,22 @@
 2026-12-15 KST.
 
 - [Portraits](PORTRAITS.md) · [Caps 978](../cafe/2026-12-15-portraits-978.md) · [Gold](PORTRAITS.md#yellow-fabric) · `8eb192efc`.
-- [Editor](HANDOFF.md#editor-977) ✎ · Shift+F2. [Title](HANDOFF.md#night-1215) · [FA](HANDOFF.md#fa-979).
+- [Editor](HANDOFF.md#editor-977) ✎ · Shift+F2. [Controls](HANDOFF.md#ui-981) · [FA](HANDOFF.md#fa-979).
 - [Game prep](HANDOFF.md#game-prep-1215) · [Broadcast](HANDOFF.md#2026-12-14-codex-match-release) · [Cafe](../cafe/2026-12-14-patch-notes.md).
 - [UI](UI-FRAME.md) · [pins](UI-QA-1214.md) · [draft](UI-NOTICE-1213.md) · [colours](HANDOFF.md#colours-1214).
 
 ## work
 
-- [Roster & tenure](roster-studio-1214.md) · [Guide](roster-guide-1211.md).
+- [Hub](roster-hub-1213.md) · [Roster & tenure](roster-studio-1214.md) · [Guide](roster-guide-1211.md).
 - [Careers](perf-1214.md) · [Speed](speed-1214.md) · [Savant / 감독실](HANDOFF.md#savant-1214).
 
 ## ext-cut-1215-ready
 
 - 14_salary extHeld/extVolOk/extDoneNow: no offseason pay-cut extension while under contract (rare vet 20%/2y+), 1 per season, cut->mor. Test 연장삭감1215.
+
+## living-s3-1215-ready
+
+- [Stage 3](LIVING-WORLD-PLAN.md) 91h colleges. Test 3단계 12-15 대학.
 
 ## living-world-s2-1214-ready
 
@@ -26,11 +30,11 @@
 
 ## staff-ui-1213-ready
 
-- 34f_analyst_board, 93_staff_ui_1213, scDraft. No 33i queue.
+- 34f_analyst_board, 93_staff_ui_1213.
 
 ## fopatch-skip-1213-ready
 
-- [Editor .fopatch](fopatch-skip-1213.md) to roster mode, zero skipped.
+- [Editor .fopatch](fopatch-skip-1213.md).
 
 ## codex-qc-1213
 
@@ -38,14 +42,14 @@
 
 ## cash-flat-1213-ready
 
-- [Cash audit and scout confirmation](cash-flat-1213.md). Debt relief for all clubs. 11-08i/11-09j passed on dc7529b0f.
+- [Cash audit](cash-flat-1213.md). Debt relief. 11-08i/11-09j passed on dc7529b0f.
 
 ## stat-real-1213-ready
 
-- [Nine seasons and wRC+ baselines](stat-real-1213.md).
+- [wRC+ baselines](stat-real-1213.md).
 ## save-safety-1213-ready
 
-- Continue-first load screen, confirmed overwrite and restore, immediate save warnings, and restore cleanup. Checks in HANDOFF.md.
+- Load/restore safety. Checks in HANDOFF.md.
 
 ## review2-records-1213-ready
 
@@ -102,4 +106,4 @@
 
 ## editor-bulk-1212-ready
 
-- 284746033 → 898159ef1. Single-club export, ID-only sheet preview. Applying marks saves and bars ladder play. [QA](HANDOFF.md).
+- 284746033 → 898159ef1. Single-club export and ID-only spreadsheet preview. Apply marks the save and excludes ladder play. Checks and captures in HANDOFF.md.

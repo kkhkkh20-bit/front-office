@@ -6,13 +6,13 @@ function rsSt(){ return UI.rs??={}; }
 // A selected file owns its season. The creation picker affects only new drafts and templates.
 const rsCreateYear=()=>UI.rs?.newYear||RS_Y0;
 const rsYearPicker=(attr,y,label)=>rsxSelect(attr,Array.from({length:RS_YMAX-RS_YMIN+1},(_,i)=>[String(i+RS_YMIN),(i+RS_YMIN)+'시즌']),String(y),label);
-function rsClear(){ UI.rs=null; }
+function rsClear(){ if(UI.rs?.hubUse)hubCancelUse(UI.rs); UI.rs=null; }
 function rsRestore(){ const s=UI.rsStart; if(!s)return; UI.world=s.original; UI.worldJ=s.originalJ; UI.rsStart=null; }
 /* names used while building the roster world (genName avoids repeats), as the normal world does at its start */
 function rsNameSet(){ const s=UI.rsStart; if(!s)return; worldReset(); _nmSet=s.nm?new Set(s.nm):null; _nmDay=s.nd??null; }
 function rsPctShow(f){ const s=rsSt(); s.pct=f; if(typeof document==='undefined')return; const pc=Math.max(1,Math.min(99,Math.round(f*100)));
   document.querySelectorAll('[data-rspct]').forEach(el=>{ if(el.dataset.rspct==='bar')el.style.width=pc+'%'; else el.textContent=pc+'%'; }); }
-function rsWorldDone(y,w){ RS_WORLDS[y]=w; const s=UI.rs; if(UI.title&&UI.sstep==='rsedit'&&typeof rseWorldReady==='function')rseWorldReady(y); if(!s||s.y!==y){ if(UI.title&&UI.sstep==='roster')render(); return; } if(w.err){ s.msg='리그를 만들지 못했습니다. 파일을 다시 골라 주세요.'; s.bad=true; } else rsCompute(); if(UI.title&&UI.sstep==='roster')render(); }
+function rsWorldDone(y,w){ RS_WORLDS[y]=w; const s=UI.rs; if(UI.title&&UI.sstep==='rsedit'&&typeof rseWorldReady==='function')rseWorldReady(y); if(!s||s.y!==y){ if(UI.title&&UI.sstep==='roster')render(); return; } if(w.err){ s.msg='리그를 만들지 못했습니다. 파일을 다시 골라 주세요.'; s.bad=true; } else rsCompute(); if(s.hubUse&&s.data)rsFinishHub(s); else rsFinishLocal(s); if(UI.title&&UI.sstep==='roster')render(); }
 /* the roster world is built with a fixed seed per season (worker or not, same world): the default player list's ids stay valid */
 const rsSeed=y=>rngHash('rosterWorld',y);
 function rsWorldSync(y){ RS_WORLDS[y]={busy:true}; setTimeout(()=>{ let w; try{ _nmSet=null; _nmDay=null; worldReset(); const W=withRng(rsSeed(y),()=>worldForPick(null,y)); w={j:JSON.stringify(W),nm:_nmSet?[..._nmSet]:null,nd:_nmDay}; }catch(e){ console.error(e); w={err:true}; } rsWorldDone(y,w); },60); }
@@ -102,7 +102,7 @@ async function rsReadFile(file,parsed=null){
 /* 로스터 만드는 법 · 등록하는 법 (owner 12-11): the same steps as docs/claude/roster-guide-1211.md and 사용법.txt in the 양식 zip */
 const RS_GUIDE_STEPS=[
   ['양식 받기','새 게임 → 로스터 모드에서 기준 시즌을 고르세요. ‘새 로스터 만들기’로 시작하거나 ‘양식 받기’에서 가상 예시 엑셀, 연습용 CSV, AI 요청문, 사진 폴더와 사용법을 받으세요. 받은 로스터에는 파일의 시즌을 사용합니다.'],
-  ['AI로 만들기','새 명단은 ‘AI로 만들기’, 기존 로스터는 미리보기에서 ‘AI로 사본 보충’을 누릅니다. 할 일과 찾을 자료를 정하고 ‘AI 요청문 복사’를 눌러 외부 AI에 붙여넣으세요. 답변이 길면 ‘명단만 먼저 받기’를 켜세요. 검색이 안 되면 이용이 허용된 원본을 첨부하세요. 게임은 AI에 자료를 전송하지 않습니다.'],
+  ['AI로 만들기','새 명단은 ‘로스터 만들기 → AI로 만들기’, 기존 로스터는 미리보기에서 ‘AI로 사본 보충’을 누릅니다. 할 일과 찾을 자료를 정하고 ‘AI 요청문 복사’를 눌러 외부 AI에 붙여넣으세요. 답변이 길면 ‘명단만 먼저 받기’를 켜세요. 검색이 안 되면 이용이 허용된 원본을 첨부하세요. 게임은 AI에 자료를 전송하지 않습니다.'],
   ['대상 선수만 엑셀로 받기','‘시즌·통산 기록만 채우기’, ‘현 구단 1군 시즌만 채우기’, ‘등록·병역만 채우기’ 중 하나를 고르고 구단을 정하세요. ‘시즌 기록은 있고 통산만 빈 선수’처럼 범위를 좁힐 수 있습니다. 이름·구단·생년월일을 포함한 뒤 ‘작업 엑셀 받기’를 누르세요. 직접 쓰거나 AI에 첨부한 뒤 이 화면에서 다시 여세요.'],
   ['AI 답변 확인','AI 결과 파일 열기에서 CSV·엑셀을 고르거나 표를 붙여넣으세요. 열과 구단을 맞추고 출처·인원·날짜를 확인합니다. 오류가 나면 ‘수정 요청 복사’로 다시 요청하세요. 이미 만든 명단은 ‘시즌·통산 기록만 채우기’에서 ‘통산 미입력 선수만’을 골라 20명씩 보충할 수 있습니다.'],
   ['명단과 기록 채우기','기본 명단을 고치거나 ‘표 가져오기’로 연습용-선수표.csv 또는 내 표를 여세요. 이름·생년월일·포지션을 연결하고 구단을 고릅니다. 같은 구단·이름·생년월일은 갱신됩니다. 시즌 기록은 연도와 경기 수, 타자는 타석, 투수는 이닝을 포함하세요. 새 선수의 능력치는 비우면 게임이 추정합니다.'],
@@ -117,13 +117,13 @@ const RS_GUIDE_STEPS=[
   ['리그 꾸미기','정보 탭에서 리그 이름·로고와 지명 순서를 정하세요. 구단 탭에서 구장·유니폼 색·지난 성적, 스태프 탭에서 이름·사진과 보직별 능력치를 바꿀 수 있습니다.'],
   ['구단별로 합치기','같은 시즌의 기본 명단에서 각자 담당 구단을 편집하세요. ‘구단 주고받기 → 담당 구단 파일 받기’로 담당한 구단만 전달할 수 있습니다. 받는 분은 ‘파일에서 열기’에서 여러 파일을 고르고 구단별로 확인하세요. 사진·스태프·구단 정보도 선택할 수 있습니다. 순위와 지명 순서는 작업 중인 로스터에 맞춥니다.'],
   ['사진 넣기','‘사진 한꺼번에’에서 사진 여러 장이나 폴더, ZIP을 여세요. 이름.jpg 또는 선수 시트 번호(12.jpg)로 연결됩니다. 사진 파일명이 다르면 작업용 엑셀의 사진 연결 시트에 그 파일명을 적고 먼저 반영하세요. 동명이인은 예시준_20010406.jpg처럼 생년월일을 붙이거나 사진/구단명/이름.jpg로 구분하세요. 스태프는 스태프사진/구단명/이름.jpg, 로고는 로고/구단명.png로 구분합니다.'],
-  ['검사하고 시작하기','저장 후 미리보기에서 인원과 사진을 확인하고 ‘이 로스터로 구단 고르기’를 누르세요. 받은 파일은 ‘파일 추가’로 열면 목록에 남아 다음 새 게임에도 쓸 수 있습니다.'],
+  ['검사하고 시작하기','저장 후 미리보기에서 인원과 사진을 확인하고 ‘이 로스터로 구단 고르기’를 누르세요. 받은 파일은 ‘파일 열기’로 열면 목록에 남아 다음 새 게임에도 쓸 수 있습니다.'],
   ['공유하기','미리보기에서 ‘공유 파일 받기’로 .fopatch를 만들거나 로스터 공유소에 직접 올리세요. ‘적용 안내 복사’로 파일 사용법을 함께 전하세요. 공유소의 ‘링크 복사’로 전달하면 시작 화면 → 공유 로스터 보기 → 받기로 열립니다. 공유 코드로도 찾을 수 있습니다. 사진과 로고를 뺄 수 있습니다. 직접 만들었거나 공유할 권리가 있는 자료만 사용하세요.']];
 function rsGuideView(){
   if(!UI.rsGuide)return '';
   return `<div class="rs-guide-ov" role="dialog" aria-modal="true" aria-label="로스터 만드는 법 · 등록하는 법"><div class="rs-guide card"><div class="row between"><h3 class="sec">로스터 만드는 법 · 등록하는 법</h3><button class="btn small" data-a="rsGuide">닫기</button></div>
     <div class="ui-scroll" tabindex="0" aria-label="로스터 안내 단계"><ol>${RS_GUIDE_STEPS.map(([h,t])=>`<li><b>${esc(h)}</b><p class="small">${esc(t)}</p></li>`).join('')}</ol>
-    <p class="small muted">게임은 가상 예시만 제공합니다. 파일 추가와 저장은 이 브라우저에서 처리하며, 공유소의 올리기를 눌러야 공개됩니다.</p></div></div></div>`;
+    <p class="small muted">게임은 가상 예시만 제공합니다. 파일을 열거나 저장하는 작업은 이 브라우저에서 처리하며, 공유소의 올리기를 눌러야 공개됩니다.</p></div></div></div>`;
 }
 const RS_HOWTO_TXT=()=>['프런트야구 로스터 만드는 법','',...RS_GUIDE_STEPS.map(([h,t],i)=>(i+1)+'. '+h+' - '+t),''].join('\r\n');
 /* bulk photo result (owner 12-11): what attached, what could not and how to fix it. Never silent. */
@@ -140,10 +140,32 @@ function rsPhotoView(r){
     ${r.staff.length?`<details><summary>스태프 사진 ${r.staff.length}장(아직 쓰지 않음)</summary>${li(r.staff)}</details>`:''}</div>`;
 }
 function rsSteps(cur){ return `<ol class="fdsteps">${['로스터 파일','확인','구단 선택'].map((l,i)=>`<li class="${i+1<cur?'done':i+1===cur?'on':''}"><b>${i+1}</b><span>${l}</span></li>`).join('')}</ol>`; }
+function rsCanStart(p){ return !!(p.players||p.clubs.length||p.title||p.ids||(p.photo&&(p.photo.linked||p.photo.logos||p.photo.staffLinked))); }
+function rsLaunch(p){
+  if(!UI.rsStart)UI.rsStart={original:UI.world,originalJ:UI.worldJ};
+  UI.rsStart.nm=p.nm; UI.rsStart.nd=p.nd; UI.rsStart.fileRanks=!!p.set?.season?.rank;
+  UI.world=JSON.parse(p.j); UI.worldJ=true;
+  UI.smode='take'; UI.weakS=false; UI.shuffleS=false; UI.shufflePreview=null; UI.fdTid=null; UI.sstep='team';
+  render(); window.scrollTo(0,0);
+}
+function rsFinishHub(s){
+  const use=s.hubUse, p=s.preview;
+  if(!use?.loaded||s!==UI.rs||s.tab!=='hub'||!UI.title||UI.sstep!=='roster')return;
+  if(!p&&!s.bad)return; // waiting for the season worker
+  s.hubUse=null;
+  if(!p){ hubSay(s.msg||'파일을 다시 확인해 주세요.',true); return; }
+  if(s.sel!=='hub-'+use.id)return;
+  if(use.quick&&rsCleanStart(s,p)){
+    rsLaunch(p); return;
+  }
+  s.tab='lib'; if(use.quick)s.msg='시작 전에 아래 내용을 확인해 주세요.';
+  if(hubClassic)rsWorld(rsCreateYear()); render(); rsShowSelected();
+}
 function rsPreviewView(p,file){
   const s=rsSt(), a=p.summary;
   if(s.inspect)return rsInspectView(s,p);
-  const start=p.players||p.clubs.length||p.title||p.ids||(p.photo&&(p.photo.linked||p.photo.logos||p.photo.staffLinked));
+  const start=rsCanStart(p);
+  const launch=`<div class="rs-launch"><button class="btn primary" data-a="rsGo"${start?'':' disabled'}>이 로스터로 구단 고르기</button></div>`;
   return `<div class="rs-prev">
     <div class="rs-heading">${a.logo?`<img src="${esc(a.logo)}" alt="">`:''}<div><h3 class="sec">${esc(p.title||file||'로스터')}</h3>
       <p class="small muted">${[a.league,p.y+'시즌',p.author,p.ver&&'v'+p.ver].filter(Boolean).map(esc).join(' · ')}</p></div>
@@ -153,14 +175,15 @@ function rsPreviewView(p,file){
     <div class="rs-num"><span><b>${a.players}</b><i>전체 선수</i></span><span><b>${a.photos}</b><i>선수 사진</i></span><span><b>${a.staff}</b><i>스태프 사진</i></span><span><b>${a.logos} / ${a.clubs.length}</b><i>구단 로고</i></span></div>
     ${p.ids?`<p class="small rs-bulk">기본 명단에서 수정 <b>${p.edit}</b>명 · 추가 <b>${p.players}</b>명 · 삭제 <b>${p.removed}</b>명 · 기록 반영 ${p.stats}명</p>`:''}
     ${p.errors.length?`<details class="bad" open><summary>건너뛴 항목 ${p.errors.length}건</summary>${rseErrors(p.errors)}</details>`:''}
-    ${p.warnings?.length?`<details><summary>확인할 점 ${p.warnings.length}건 (시작할 수 있습니다)</summary>${rseErrors(p.warnings)}</details>`:''}
+    ${p.warnings?.length?`<details${s.msg?' open':''}><summary>확인할 점 ${p.warnings.length}건 (시작할 수 있습니다)</summary>${rseErrors(p.warnings)}</details>`:''}
+    ${!hubClassic?launch:''}
     ${rsPhotoView(p.photo)}${rsClubList(p)}${rsFranchisePreview(s,p)}
     ${typeof rbView==='function'?rbView(p.bal,p.bal0,{base:'기본 리그',patch:p.patch||p.set?.origin}):''}
-    ${p.auto?`<p class="small">능력치 자동 설정 ${p.auto}명 · 기록 참고 ${p.autoEst}명</p>`:''}
+    ${p.auto?`<p class="small">능력치 자동 설정 ${p.auto}명 · 기록 참고 ${p.autoEst}명 ${hiI('비어 있는 능력치만 추정합니다. 최근 시즌과 1군 출전량을 우선하고 퓨처스는 따로 계산합니다. 직접 적은 능력치와 기록은 유지합니다.')}</p>`:''}
     <p class="small muted">${p.champ?`<b>${p.y-1}년 우승 ${esc(p.champ)}</b>${p.runner?' · 준우승 '+esc(p.runner):''}<br>`:''}지난 순위는 ${p.set?.season?.rank?'파일 기준':'게임 기준'} · 첫 지명은 ${p.order?'지정 순서':'지난 순위의 역순'}${p.titleN?' · 우승 연도 '+p.titleN+'개':''}</p>
     ${p.notes.length?`<details><summary>참고 ${p.notes.length}건</summary>${rseErrors(p.notes)}</details>`:''}
     ${rsSharePanel(s,p)}
-    <div class="rs-launch"><button class="btn primary" data-a="rsGo"${start?'':' disabled'}>이 로스터로 구단 고르기</button></div></div>`;
+    ${hubClassic?launch:''}</div>`;
 }
 /* Roster library (owner 12-09, like picking editor data files before a new game): files the user added stay in this
    browser (IndexedDB; memory only when it is unavailable) with their name, season and counts, so a new game just picks one. */
@@ -186,8 +209,26 @@ function rsFileMeta(data,file){
   return {name:file.name,title:set.title||String(data.patch?.manifest?.title||'')||file.name.replace(/\.[^.]+$/,''),
     author:set.author||String(data.patch?.manifest?.author||''),ver:set.ver||'',desc:set.desc||'',y:set.y,clubs:clubs.size,players:body.length,kind:data.patch?'fopatch':/\.zip$/i.test(file.name)?'zip':'xlsx'};
 }
-async function rsChoose(id){
+// Only a deliberate start may advance without visiting the local preview.
+function rsCleanStart(s,p){ return !!p&&!s.temp&&!p.errors.length&&!p.warnings?.length&&rsCanStart(p); }
+function rsCancelLocal(s){
+  if(!s.localRequest)return;
+  s.req=null; s.localRequest=null; s.msg=''; s.bad=false;
+  if(!s.preview){ s.data=null; s.sel=null; }
+}
+function rsFinishLocal(s){
+  const use=s?.localRequest, p=s?.preview;
+  if(!use||s.req!==use||UI.rs!==s||s.tab!=='lib'||!UI.title||UI.sstep!=='roster')return;
+  if(!p&&!s.bad)return;
+  s.localRequest=null;
+  if(p&&use.quick){
+    if(rsCleanStart(s,p))rsLaunch(p);
+    else{ s.msg='시작 전에 아래 내용을 확인해 주세요.'; render(); rsShowSelected(); }
+  }
+}
+async function rsChoose(id,quick=false){
   const s=rsSt(), token={};
+  if(!s.hubUse){ s.tab='lib'; s.localRequest=token; token.quick=quick; }
   s.req=token; s.temp=false; s.inspect=null; s.sel=id; s.preview=null; s.data=null; s.msg='파일을 확인하고 있습니다.'; s.bad=false; render();
   const current=()=>UI.rs===s&&s.req===token&&UI.title&&UI.sstep==='roster';
   try{
@@ -196,24 +237,26 @@ async function rsChoose(id){
     const data=await rsReadFile(new File([rec.bytes],rec.name));
     if(!current())return;
     await rsSelectData(s,rec,data);
-  }catch(err){ if(current()){ s.msg=err.message||'파일을 읽을 수 없습니다.'; s.bad=true; render(); } }
+  }catch(err){ if(current()){ s.localRequest=null; s.msg=err.message||'파일을 읽을 수 없습니다.'; s.bad=true; render(); } }
 }
 function rsLibView(s){
   const lib=s.lib;
   if(!lib)return '<p class="small muted">목록을 불러오는 중입니다.</p>';
-  if(!lib.length)return '<div class="rs-empty"><b>아직 저장한 로스터가 없습니다</b><p class="small muted">다른 사람이 만든 .fopatch, .xlsx, .zip 파일은 ‘파일 추가’로 엽니다. 일반 엑셀·CSV·TSV는 선수 표 가져오기로 연결됩니다. 저장한 로스터는 이 브라우저에 보관됩니다.</p></div>';
+  if(!lib.length&&!hubClassic)return '<div class="rs-empty"><b>이 기기에 저장된 로스터가 없습니다.</b><p class="small muted">공유소에서 받은 로스터와 직접 만든 로스터가 여기에 모입니다. 기기에 저장한 파일은 ‘파일 열기’로 선택하세요.</p></div>';
+  if(!lib.length)return '<div class="rs-empty"><b>아직 저장한 로스터가 없습니다</b><p class="small muted">다른 사람이 만든 .fopatch, .xlsx, .zip 파일은 ‘파일 열기’로 엽니다. 일반 엑셀·CSV·TSV는 선수 표 가져오기로 연결됩니다. 저장한 로스터는 이 브라우저에 보관됩니다.</p></div>';
   return `<div class="row between rs-search"><b>보관함 ${lib.length}</b><input type="search" data-rs-q aria-label="내 로스터 검색" placeholder="제목·제작자·시즌" value="${esc(s.q||'')}"></div><div data-rs-list>${rsFileList(s)}</div>`;
 }
 function rsTitleView(){
   const s=rsSt(), year=rsCreateYear(), wy=s.data&&!s.preview?s.y:year, w=RS_WORLDS[wy], busy=w&&w.busy&&!w.j;
   if(!s.lib&&!s.libReq){ s.libReq=true; rsLibLoad(); }
+  if(!hubClassic)return rsHome(s);
   return `<div class="gut"><div class="wrap rs-wrap"><button class="lnk tsback" data-a="tsGo" data-v="mode">← 시작 방식</button>
     <div class="row rs-title"><h2 class="ts-h">로스터 모드</h2>${rsSteps(s.preview?2:1)}</div>
-    <div class="rs-grid"><section class="card rs-card ui-scroll"><div class="seg itabs hub-tabs" role="group" aria-label="로스터 파일"><button class="${s.tab==='hub'?'':'on'}" data-a="rsTab" data-v="lib">내 로스터 파일</button><button class="${s.tab==='hub'?'on':''}" data-a="rsTab" data-v="hub">로스터 공유소</button></div>
+    <div class="rs-grid"><section class="card rs-card ui-scroll"><div class="seg itabs hub-tabs" role="group" aria-label="로스터 파일"><button class="${s.tab==='hub'?'':'on'}" data-a="rsTab" data-v="lib">내 로스터</button><button class="${s.tab==='hub'?'on':''}" data-a="rsTab" data-v="hub">로스터 공유소</button></div>
     ${s.tab==='hub'&&typeof hubView==='function'?hubView():`<label class="rs-year"><b>새 명단 기준 시즌</b>${rsYearPicker('data-rs-year',year,'새 명단 기준 시즌')}</label>
     <div class="rs-top"><button class="btn primary" data-a="rseNew">새 로스터 만들기</button>
     <button class="btn" data-a="rsQuick" data-v="ai">AI로 만들기</button>
-    <label class="btn rs-add">파일 추가<input type="file" data-rs-file accept=".xlsx,.zip,.fopatch,.csv,.tsv,.txt" aria-label="로스터 파일 추가"></label></div>
+    <label class="btn rs-add">파일 열기<input type="file" data-rs-file accept=".xlsx,.zip,.fopatch,.csv,.tsv,.txt" aria-label="로스터 파일 열기"></label></div>
     ${rsLibView(s)}
     <div class="rs-downloads"><div class="row between"><b>엑셀로 만들기</b><button class="lnk" data-a="rsGuide">만드는 법</button></div>
     <div class="row rs-dl"><button class="btn small" data-a="rsBase"${RS_WORLDS[year]?.j?'':' disabled'}>기본 선수 목록 받기</button><button class="btn small" data-a="rsSimple">양식 받기</button><button class="btn small" data-a="rsTemplate">능력치 빈 양식</button></div>
@@ -226,7 +269,18 @@ function rsTitleView(){
     ${s.preview?rsPreviewView(s.preview,s.file):rsWelcome(s)}</section></div></div></div>${rsGuideView()}`;
 }
 Object.assign(A,{
-  rsOpen(){ UI.rs=null; UI.sstep='roster'; rsWorld(RS_Y0); render(); window.scrollTo(0,0); },
+  rsRankSort(v){
+    if(!UI.rsStart||!['prev','proj'].includes(v))return;
+    rsRankPref=v; try{ localStorage.setItem('fo-roster-rank',v); }catch(e){}
+    render();
+  },
+  rsRankMore(){ if(!UI.rsStart)return; UI.rsStart.allCols=!UI.rsStart.allCols; render(); },
+  rsOpen(){
+    if(!hubClassic){ UI.hub=null; return A.hubOpenTitle(); }
+    rsClear(); UI.sstep='roster'; rsSt().tab='lib'; rsWorld(RS_Y0); render(); window.scrollTo(0,0);
+  },
+  rsLocalPlay(v){ const s=rsSt(); if(s.tab==='lib'&&!s.localRequest)return rsChoose(v,true); },
+  rsLocalCancel(){ rsCancelLocal(rsSt()); render(); },
   rsPick(v){ rsChoose(v); },
   async rsDel(v){
     const s=rsSt(), rec=s.lib?.find(r=>r.id===v); if(!rec||!confirm('‘'+rec.title+'’을 이 브라우저의 목록에서 지울까요? 진행 중인 게임에는 영향을 주지 않습니다.'))return;
@@ -246,16 +300,12 @@ Object.assign(A,{
     if(book)exlDownload(codec.write(book),'기본-선수-목록-'+year+'.xlsx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'); render(); },
   rsGo(){
     const s=UI.rs, p=s&&s.preview;
-    if(!p)return;
+    if(!p||!rsCanStart(p))return;
     if(p.errors.length&&!confirm('읽지 못한 '+p.errors.length+'개 항목을 건너뛰고 시작할까요?'))return;
     if(p.ids&&typeof confirm==='function'&&!confirm(`기본 선수 목록을 이렇게 바꿉니다.
 수정 ${p.edit}명 · 추가 ${p.players}명 · 삭제 ${p.removed}명
 이 로스터로 시작할까요?`))return;
-    if(!UI.rsStart)UI.rsStart={original:UI.world,originalJ:UI.worldJ};
-    UI.rsStart.nm=p.nm; UI.rsStart.nd=p.nd;
-    UI.world=JSON.parse(p.j); UI.worldJ=true;
-    UI.smode='take'; UI.weakS=false; UI.shuffleS=false; UI.shufflePreview=null; UI.fdTid=null; UI.sstep='team';
-    render(); window.scrollTo(0,0);
+    rsLaunch(p);
   },
   rsSaveLocal(){ return A.rsExport('local'); },
   async rsExport(mode){
@@ -285,7 +335,7 @@ Object.assign(A,{
         status(stored?'‘'+title+'’ 사본을 저장했습니다. 새 게임 → 로스터 모드에서 열 수 있습니다.':'이 브라우저에는 이번 방문 동안만 보관됩니다. 로스터 파일도 따로 받아 주세요.',!stored);
       }else{
         exlDownload(data,name,zip?'application/zip':RSE_XLSX);
-        status('‘'+name+'’ 파일을 만들었습니다. 새 게임 → 로스터 모드 → 파일 추가로 여세요.');
+        status('‘'+name+'’ 파일을 만들었습니다. 새 게임 → 로스터 모드 → 파일 열기로 여세요.');
       }
     }catch(e){ if(G===g&&UI.edr===S)status('파일을 만들지 못했습니다. '+e.message,true); }
     finally{ S.rsWriting=false; if(UI.edr===S&&G===g)edrRedraw(); }
@@ -297,7 +347,7 @@ if(typeof document!=='undefined'){
   document.addEventListener('change',async e=>{
     const el=e.target, file=el&&el.matches&&el.matches('[data-rs-file]')&&el.files&&el.files[0];
     if(!file)return;
-    try{ await rsAddFile(file); }
+    try{ await rsAddFile(file,null,'',el.hasAttribute('data-rs-direct')); }
     finally{ try{ el.value=''; }catch(x){} }
   });
 }
@@ -313,9 +363,12 @@ function rsOtherWorkbook(data,name){
   return !['이름','생년월일','포지션','구단'].every(x=>h.includes(x));
 }
 /* check a roster file once, keep it in the library, then select it (추가 and the roster hub's 받기) */
-async function rsAddFile(file,parsed=null){
+async function rsAddFile(file,parsed=null,hubKey='',direct=false){
     const s=rsSt(), token={};
-    s.req=token; s.sel=null; s.preview=null; s.data=null; s.temp=false;
+    if(!hubKey){
+      const from=s.tab; hubCancelUse(s); s.tab='lib'; s.localRequest=token; token.from=from;
+    }
+    s.req=token; s.sel=null; s.inspect=null; s.preview=null; s.data=null; s.temp=false;
     s.msg='파일을 확인하고 있습니다.'; s.bad=false; render();
     const current=()=>UI.rs===s&&s.req===token&&UI.title&&UI.sstep==='roster';
     try{
@@ -323,15 +376,16 @@ async function rsAddFile(file,parsed=null){
       const data=table?null:await rsReadFile(file,parsed);
       if(!current())return;
       if(table||rsOtherWorkbook(data,file.name)){
-        s.msg='';
+        s.msg=''; s.localRequest=null; if(!hubClassic)s.tab=token.from==='lib'?'lib':'make';
         rseOpen({back:'roster',tool:'table',tableFile:file});
         return;
       }
       if(!data.patch&&!data.photos?.length&&!['선수','구단','기록','스태프','로스터'].some(n=>(data.sheets?.[n]||[]).length))throw Error('로스터 시트를 찾지 못했습니다. 다른 게임의 표는 ‘선수 표 가져오기’로 여세요.');
-      const rec={id:'r'+Date.now().toString(36)+Math.floor(Math.random()*1e6).toString(36),...rsFileMeta(data,file),added:Date.now(),bytes:new Uint8Array(await file.arrayBuffer())};
+      token.quick=direct&&data.patch?.manifest?.roster===true;
+      const rec={id:hubKey||'r'+Date.now().toString(36)+Math.floor(Math.random()*1e6).toString(36),...rsFileMeta(data,file),added:Date.now(),bytes:new Uint8Array(await file.arrayBuffer())};
       await rsLibPut(rec);
       if(UI.rs!==s)return;
       await rsLibLoad();
       if(current()){ s.q=''; await rsSelectData(s,rec,data); }
-    }catch(err){ if(current()){ s.msg=err.message||'파일을 읽을 수 없습니다.'; s.bad=true; render(); } }
+    }catch(err){ if(current()){ s.localRequest=null; s.msg=err.message||'파일을 읽을 수 없습니다.'; s.bad=true; render(); } }
 }
