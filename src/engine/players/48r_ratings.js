@@ -98,7 +98,7 @@ const pitGbLabel=p=>{ const g=gbT(p); return g>.5?'땅볼형':g<-.5?'뜬공형':
    sd*.5 scale as pfamTxt), so a player's shape is not read exactly. sd: the report's error when its core tools are estimates; for a pro
    player whose core tools are public (exact report) the covering pro scout's read (none: 7). Display only: id hash, no RNG; engine and AI read the true values */
 function rt2FogSd(p,rp){ if(!p||p.id==null||!rp)return 0; if(!rp.exact)return rp.sd>0?Math.min(rp.sd,12):0; if(p.team===G.user&&!G.unemp)return 0;
-  if(typeof edrRevealOn==='function'&&edrRevealOn())return 0; let sc=null; try{ const ref=p.team!=null?p.team:p.faFrom; sc=ref!=null?coverOf(ref).sc:null; }catch(e){} return sc?clamp(7-(sc.skill||2),2.5,6):7; }
+  if(typeof edrRevealOn==='function'&&edrRevealOn())return 0; let sc=null; try{ const ref=p.team!=null?p.team:p.faFrom; sc=ref!=null?coverOf(ref).sc:null; }catch(e){} return sc?clamp(scCurSd(sc,p),2.5,7):7; } /* S3 12-15: the covering scout's 안목 error (scCurSd), was 7-skill */
 const rt2Fog=(p,rp,k)=>{ const sd=rt2FogSd(p,rp); return sd?hn('rfg'+k+halfK(),p.id)*sd*.5:0; };
 /* ===== field list (screens and editor) ===== */
 /* [key, label, group, side 'b'|'p'|'c'(catcher), editable] */
