@@ -148,7 +148,7 @@ function hs4Finish(d,tryout){
 function hs4GrowCollege(e,y,varsity=true){
   if(WORLD_BUILD||HSD_REPLAY||y<=e.hs4Grad||y>e.gy)return;
   withRng(rngHash('hs4-college-growth',y,e.id),()=>{
-    const step=clamp((e.pot-amOvr(!!e.P,e.r))/(e.gy-y+4),1,3.8)+N(0,.35);
+    const step=(clamp((e.pot-amOvr(!!e.P,e.r))/(e.gy-y+4),1,3.8)+N(0,.35))*(typeof colDevMul==='function'?colDevMul(e.s):1); /* college head coach teaching (91h) */
     for(const k in e.r)e.r[k]=Math.round(clamp(e.r[k]+step*(varsity?1:.44)+N(0,.35),2,80)*10)/10;
   });
 }
