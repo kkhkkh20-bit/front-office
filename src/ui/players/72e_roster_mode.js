@@ -293,6 +293,7 @@ function rsFinishLocal(s){
 async function rsChoose(id,quick=false){
   const s=rsSt(), token={};
   if(s.deleting?.has(id))return;
+  s.deleteError='';
   if(!s.hubUse){ rsCancelLocal(s); s.tab='lib'; s.localRequest=token; token.quick=quick; }
   s.req=token; s.temp=false; s.inspect=null; s.sel=id; s.preview=null; s.data=null; s.msg='파일을 확인하고 있습니다.'; s.bad=false; render();
   const current=()=>UI.rs===s&&s.req===token&&UI.title&&UI.sstep==='roster';
@@ -305,12 +306,18 @@ async function rsChoose(id,quick=false){
     await rsSelectData(s,rec,data);
   }catch(err){ if(current()){ s.localRequest=null; s.msg=err.message||'파일을 읽을 수 없습니다.'; s.bad=true; render(); } }
 }
+function rsLibNotice(s){
+  if(!s.libFailed&&!s.deleteError)return '';
+  return `<div class="rs-lib-notice" role="alert">
+    ${s.libFailed?'<span>저장된 로스터 목록을 불러오지 못했습니다.</span><button class="btn small" data-a="rsLibRetry">다시 읽기</button>':''}
+    ${s.deleteError?`<span>${esc(s.deleteError)}</span>`:''}
+  </div>`;
+}
 function rsLibView(s){
   const lib=s.lib;
   if(!lib)return '<p class="small muted">목록을 불러오는 중입니다.</p>';
-  const notice=(s.libFailed?'<p class="small bad" role="alert">저장된 로스터 목록을 불러오지 못했습니다. <button class="lnk" data-a="rsLibRetry">다시 읽기</button></p>':'')+
-    (s.deleteError?`<p class="small bad" role="alert">${esc(s.deleteError)}</p>`:'');
-  if(!lib.length&&notice)return notice;
+  const notice=hubClassic?rsLibNotice(s):'';
+  if(!lib.length&&(s.libFailed||s.deleteError))return notice;
   if(!lib.length&&!hubClassic)return '<div class="rs-empty"><b>이 기기에 저장된 로스터가 없습니다.</b><p class="small muted">공유소에서 받은 로스터와 직접 만든 로스터가 여기에 모입니다. 기기에 저장한 파일은 ‘파일 열기’로 선택하세요.</p></div>';
   if(!lib.length)return '<div class="rs-empty"><b>아직 저장한 로스터가 없습니다</b><p class="small muted">다른 사람이 만든 .fopatch, .xlsx, .zip 파일은 ‘파일 열기’로 엽니다. 일반 엑셀·CSV·TSV는 선수 표 가져오기로 연결됩니다. 저장한 로스터는 이 브라우저에 보관됩니다.</p></div>';
   return notice+`<div class="row between rs-search"><b>보관함 ${lib.length}</b><input type="search" data-rs-q aria-label="내 로스터 검색" placeholder="제목·제작자·시즌" value="${esc(s.q||'')}"></div><div data-rs-list>${rsFileList(s)}</div>`;
@@ -368,8 +375,11 @@ Object.assign(A,{
       await rsLibDel(v);
     }catch(e){
       if(s===UI.rs){
-        s.deleteError='‘'+rec.title+'’을 지우지 못했습니다. 잠시 후 다시 시도해 주세요.';
-        if(UI.title&&UI.sstep==='roster')render();
+        s.deleteError='로스터를 지우지 못했습니다. 잠시 후 다시 시도해 주세요.';
+        if(UI.title&&UI.sstep==='roster'){
+          render();
+          document.querySelector('.rs-lib-notice')?.scrollIntoView({block:'nearest'});
+        }
       }
       return;
     }finally{ s.deleting.delete(v); }
@@ -457,7 +467,7 @@ function rsOtherWorkbook(data,name){
 async function rsAddFile(file,parsed=null,hubKey='',direct=false){
     const s=rsSt(), token={};
     if(!hubKey){
-      const from=s.tab; hubCancelUse(s); rsCancelLocal(s); s.tab='lib'; s.localRequest=token; token.from=from;
+      const from=s.tab; hubCancelUse(s); rsCancelLocal(s); s.deleteError=''; s.tab='lib'; s.localRequest=token; token.from=from;
     }
     s.req=token; s.sel=null; s.inspect=null; s.preview=null; s.data=null; s.temp=false;
     s.msg='파일을 확인하고 있습니다.'; s.bad=false; render();
