@@ -16,6 +16,8 @@ function inspect(save){
   // pending mail and start the same app shell as the in-season UI check.
   G.tut={done:true,step:99};G.medSet=true;G.evs=[];G.stops=[];G.live=null;G.res=null;patchMark();
   UI.title=false;UI.tab='home';UI.trimHidden=true;UI.analysisSpray='hits';
+  const notices=(G.fa?.results||[]).filter(r=>r.to===G.user&&r.from!==G.user)
+    .map(r=>r.id+':'+r.day).filter(key=>!G.faCel?.includes(key));
   render();
   const y=G.year-1, rows=[], old=FO_RNG;
   const check=(x,s)=>{if(!x)throw Error(s);};
@@ -126,7 +128,7 @@ function inspect(save){
   }).filter(Boolean);
   check(examples.some(x=>x.hand==='좌')&&examples.some(x=>x.hand==='우'),'Missing batting side');
   UI.analysisSpray='hits';
-  return {y,players:rows.length,sum,examples,historical};
+  return {y,players:rows.length,sum,examples,historical,notices};
 }
 
 async function run(){
@@ -156,9 +158,16 @@ async function run(){
           })));
           throw err;
         });
-        // A season-end checkpoint may also trigger a four-second FA signing
-        // announcement. Let the app finish that render before measuring the card.
+        // Each new signing gets its own four-second announcement. Watch each
+        // transition, including any already completed while inspecting the save.
+        if(row===m.examples[0]){
+          for(const key of m.notices)
+            await page.waitForFunction(key=>G.faCel?.includes(key),key,{timeout:10000});
+          assert.deepEqual(await page.evaluate(keys=>(G.faCel||[]).filter(key=>keys.includes(key)),m.notices),
+            m.notices,'each pending signing in order, once');
+        }
         await page.locator('.stamp-w:visible').first().waitFor({state:'hidden',timeout:10000});
+        assert.ok(await page.evaluate(()=>!UI.stamp),'automatic dismissal after last signing');
         for(const mode of ['hits','all']){
           const btn=card.locator('[data-a="analysisSpray"][data-v="'+mode+'"]');
           if(mode==='all')await btn.click({timeout:5000});
