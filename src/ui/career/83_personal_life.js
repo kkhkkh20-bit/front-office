@@ -7,7 +7,7 @@ const plFx=(fx,pre='')=>Object.entries(fx||{}).map(([k,v])=>plTag(`${pre}${PL_FX
 function plWait(S,k){const A0=PERSONAL_ACT[k];return S.last[k]!=null&&G.day-S.last[k]<A0.days?A0.days-(G.day-S.last[k]):0;}
 function plCard(l,cost,desc,fx,st,attr){const ok=st[1]==='ok';return `<article class="plc${ok?'':' off'}"><header><b>${l}</b><span class="plc-cost num">${cost?money(cost):'무료'}</span></header><p>${desc}</p><div class="plc-fx">${fx}</div><footer><span class="plc-st ${st[1]}">${st[0]}</span><button class="btn small" ${attr}${ok?'':' disabled'}>진행하기</button></footer></article>`;}
 /* Card status (shared by the profile cards and the player-screen talk menu) */
-function plActSt(S,k){const A0=PERSONAL_ACT[k],w=plWait(S,k),trip=S.trip&&G.day<S.trip.to,full=A0.cost>0&&S.wk&&S.wk.w===Math.floor(G.day/7)&&S.wk.n>=PL_WEEK;
+function plActSt(S,k){const A0=PERSONAL_ACT[k],w=plWait(S,k),trip=S.trip&&G.day<S.trip.to,full=A0.cost>0&&plWeekFull(S);
  return trip?['출장 중','no']:w?[`${w}일 뒤 가능`,'wait']:full?['이번 주 일정 꽉 참','wait']:S.cash<A0.cost?['잔액 부족','no']:['사용 가능','ok'];}
 function plAct(S,k,desc,{extra='',st,bond='친밀도'}={}){const A0=PERSONAL_ACT[k];
  st=st||plActSt(S,k);

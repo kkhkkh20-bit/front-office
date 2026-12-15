@@ -54,6 +54,12 @@ homeTasks(){UI.homePanel='work';UI.homePage=0;UI.homeFocus={view:'work',index:0}
   mgrCandidate(v){UI.mgrCandidate=v;UI.mgrMsg=null;renderSheet();},
   mgrSel(v){UI.mgrSel=v;UI.mgrMsg=null;render();},
   analysisY(v){ UI.analysisY=+v; renderSheet(); },
+  analysisSpray(v){
+    if(v!=='hits'&&v!=='all')return;
+    UI.analysisSpray=v;
+    try{ localStorage.setItem('fo_analysis_spray',v); }catch(e){}
+    renderSheet();
+  },
   svView(v){ savantReport.switchView(v==='report'); },
   svMode(v){ savantReport.pick('mode',v); },
   svVoice(v){ savantReport.pick('voice',v); },

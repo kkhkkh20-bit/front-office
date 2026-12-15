@@ -23,3 +23,11 @@ const step=()=>{ G.live=null; G.res=null; G.stops=[]; G.matchAwait=null;
   replyFA(); const d0=G.day; advance('day'); return G.day!==d0; };
 `,
 };
+
+// Full seeded setup for measurements that need the normal daily step without
+// snapshots. Keep consumers independent of the source text of check-same-output.
+module.exports.measure = String.raw`
+${module.exports.rng}
+const mark=()=>{}, finish=()=>null, NEW_GAME_ONLY=false;
+${module.exports.play}
+`;

@@ -13,7 +13,7 @@ const {chromium}=require('playwright'),{startSiteServer}=require('./lib/site-ser
   for(const [width,height] of [[1366,768],[390,844]]){
    const context=await browser.newContext({viewport:{width,height},isMobile:width<1100,hasTouch:width<1100}),page=await context.newPage(),errors=[];
    page.on('pageerror',e=>errors.push(e.message)); page.on('dialog',d=>d.accept());
-   await page.route('https://**/*',r=>r.abort());await page.goto(server.url);
+   await page.route('https://**/*',r=>r.abort());await page.goto(server.url,{waitUntil:'domcontentloaded',timeout:60000});
    await page.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length>0);
    const shot=async n=>{ if(process.env.SHOT){ fs.mkdirSync(process.env.SHOT,{recursive:true}); await page.screenshot({path:path.join(process.env.SHOT,`bulk-${width}-${n}.png`)}); } };
    const fit=async w=>{ const m=await page.evaluate(()=>({sw:document.documentElement.scrollWidth,cw:document.documentElement.clientWidth,sh:document.documentElement.scrollHeight,ch:document.documentElement.clientHeight}));
@@ -65,9 +65,14 @@ const {chromium}=require('playwright'),{startSiteServer}=require('./lib/site-ser
    const guide=await page.locator('.rs-guide-ov li b').allTextContents();
    assert.deepEqual(guide,['양식 받기','AI로 만들기','대상 선수만 엑셀로 받기','AI 답변 확인','명단과 기록 채우기','기존 선수에 더하기','한 선수의 통산·시즌 기록','구단 호감','프랜차이즈 예외','시즌 기록과 병역',
      '게임 안에서 보완하기','따로 작업한 파일 합치기','지난 우승팀 정하기','리그 꾸미기','구단별로 합치기','사진 넣기','검사하고 시작하기','공유하기']);
+   const copy=await page.locator('.rs-guide-ov li p').allTextContents();
+   assert.equal(copy.length,guide.length);
+   assert.ok(copy.every(t=>t.trim()),'each heading has instructions');
+   const numbered=tpl.txt.split(/\r?\n/).filter(line=>/^\d+\. /.test(line));
+   assert.deepEqual(numbered,guide.map((heading,i)=>(i+1)+'. '+heading+' - '+copy[i]),'onscreen and ZIP guides agree');
    const help=await page.locator('.rs-guide-ov').innerText();
    assert.ok(help.includes('Shift+F2')&&help.includes('도구 → 새 게임용 로스터 저장 → 내 로스터에 사본 저장'));
-   for(const label of ['대상 선수만 엑셀로 받기','작업 엑셀 받기','시즌 기록은 있고 통산만 빈 선수','담당 구단 파일 받기','파일에서 열기','예시준_20010406.jpg'])
+   for(const label of ['구단 호감','현 구단 1군 시즌','프랜차이즈 지정','대상 선수만 엑셀로 받기','작업 엑셀 받기','시즌 기록은 있고 통산만 빈 선수','담당 구단 파일 받기','파일에서 열기','예시준_20010406.jpg'])
      assert.ok(help.includes(label)&&tpl.txt.includes(label),'missing club/worksheet guide route '+label);
    for(const label of ['AI로 사본 보충','통산 미입력 선수만','AI 요청문 복사','AI 결과 파일 열기','수정 요청 복사','링크 복사','적용 안내 복사','기록 붙여넣기','작업용 엑셀 받기','내 로스터에 사본 저장','선수 사기도 가져오기','검색 결과만 선택','지난 시즌 우승','구단 주고받기','사진 한꺼번에','공유 파일 받기'])
      assert.ok(help.includes(label),'missing guide route '+label);

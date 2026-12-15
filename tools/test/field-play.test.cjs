@@ -7,12 +7,12 @@ const copy=v=>JSON.parse(JSON.stringify(v));
 const player=(id,spd=50,sty=[])=>({id,r:{spd},sty});
 function game(){
  const c=vm.createContext({
-   WORLD_BUILD:0,clamp:(x,a,b)=>Math.max(a,Math.min(b,x)),R:()=>{throw Error('Unexpected RNG');},
+   WORLD_BUILD:0,WORLD_WINTER:0,clamp:(x,a,b)=>Math.max(a,Math.min(b,x)),R:()=>{throw Error('Unexpected RNG');},
    playStyleHas:(p,k)=>!!p?.sty?.includes(k),playStylesOn:()=>true,playStyles:p=>p.sty,
    persV:(p,k)=>p.pers?.[k]??12,DEF0:50,DEF_SPLIT:false,ERRN:{},
    defAt:()=>50,rngV:()=>50,reaOff:()=>0,dpV:()=>50,errV:()=>50,trt:()=>0
  });
- for(const file of ['46b_bip','46c_bip_phys','09a_field_play','09_broadcast_context'])vm.runInContext(src(file),c,{filename:file});
+ for(const file of ['46b_bip','46c_bip_phys','46e_pitch_engine','09a_field_play','09_broadcast_context'])vm.runInContext(src(file),c,{filename:file});
  const engine=src('06_game');
  vm.runInContext(engine.slice(engine.indexOf('function gamePA('),engine.indexOf('const _sideMemo')),c);
  const field={order:['C','1B','2B','3B','SS','LF','CF','RF'].map((pos,i)=>({...player(i+2),pos})),cur:player(1)};
@@ -93,6 +93,17 @@ test('A routine return to the infield does not borrow a maximum-effort throw fro
  assert.equal(bases(player(78,20)),'1B');
  assert.ok(c.fdThrowDelay(k,2,d,rf)<.25);
  assert.equal(c.fdThrowDelay(k,2,d,rf,false,'return'),.7);
+ // The routine relay is still the reference during world generation
+ // and on the selective path. Exercise the real mode selector in both.
+ assert.equal(vm.runInContext('peOn()',c),true);
+ c.WORLD_WINTER=1;
+ assert.equal(vm.runInContext('peOn()',c),false);
+ assert.equal(bases(player(77)),'2B');
+ c.WORLD_WINTER=0;
+ vm.runInContext('PITCH_ENGINE=0',c);
+ assert.equal(vm.runInContext('peOn()',c),false);
+ assert.equal(bases(player(77)),'2B');
+ assert.equal(bases(player(78,20)),'1B');
 });
 test('An outfield hold does not invent an assist, an out, or an advance',()=>{
  const {c,field,count}=game(),k={pos:'RF',rp:[35,70],arm:30,t:'GB'},L={pos:'RF',k};
