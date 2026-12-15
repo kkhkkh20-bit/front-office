@@ -50,7 +50,8 @@ function xpGb(p){ if(!p.xpt&&!p.ars&&!p.addP)return 0; return (xpHas(p,'싱커')
 function knShare(p){ if(!p||(!p.ars&&!p.xpt)||!xpHas(p,'너클볼'))return 0;
   return Array.isArray(p.ars)?clamp((pitchUseOf(p,'너클볼')||0)/70,0,1):1; }
 const knWP=p=>1+1.5*knShare(p), knPB=p=>1+4*knShare(p); /* knuckleballers: wild pitches x2.5, passed balls x5 (MLB knuckleball catchers) */
-function gbT(p){ return clamp(clamp(hn('gb',p.id)+xpGb(p),-1.6,1.6)+rxD(p,'gb')/15,-2,2); } /* cafe 12-15: editor offset on top of the clamped natural value (shown 20~80 internal), see mentalOf */ /* +면 땅볼형 */
+function gbBaseT(p){ return clamp(hn('gb',p.id)+xpGb(p),-1.6,1.6); }
+function gbT(p){ return clamp(gbBaseT(p)+rxD(p,'gb')/15,-2,2); } /* cafe 12-15: editor offset on top of the clamped natural value (shown 20~80 internal), see mentalOf */ /* +면 땅볼형 */
 /* 삼진 회피(세부 능력): 경기 계산의 삼진 확률과 같은 비중(컨택 .7·선구 .3, 11-15)과 삼진 성향 */
 function kAvoidV(p){ return p.r.con*.7+p.r.eye*.3+trt(p,'k'); }
 /* 구종: 상세 화면과 같은 규칙으로 고른다 */

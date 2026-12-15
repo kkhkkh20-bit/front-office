@@ -133,7 +133,7 @@ async function exlBundleImages(sheets,files,alias={},portraits=null){
       // Exact photo paths already decoded by patchReadFile for this archive.
       // Keep separate logo processing, matching and the workbook size limit.
       const hit=!logo&&n.startsWith('photos/')&&portraits&&Object.hasOwn(portraits,n)&&portraits[n];
-      const img=hit||await patchNormalizeImage(new Blob([files[n]],{type}),logo,true,logo);
+      const img=hit||await patchNormalizeImage(patchArchiveImage(files[n],type),logo,true,logo);
       const src=logo?img.large:img, small=logo&&img.small!==src?img.small:null;
       if((size+=charge(src)+charge(small))>PATCH_IMAGES_MAX){errors.push('그림 용량 합계가 '+PATCH_IMAGES_MAX/1e6+'MB를 넘어 나머지 그림은 건너뜁니다.');break;}
       map[k]=src; if(small)map[k+':small']=small; done.set(n+'|'+logo,{src,small});
@@ -159,7 +159,7 @@ async function exlReadBundle(file,opts={}){
     for(const n of pics.slice(0,3000)){
       const ext=EXL_IMG_RE.exec(n)[1].toLowerCase(), type=ext==='svg'?'image/svg+xml':ext==='jpg'||ext==='jpeg'?'image/jpeg':'image/'+ext;
       try{ const logo=exlFileParts(n).dirs.some(d=>EXL_LOGO_DIR.test(d));
-        const img=await patchNormalizeImage(new Blob([files[n]],{type}),logo,true,logo);
+        const img=await patchNormalizeImage(patchArchiveImage(files[n],type),logo,true,logo);
         const src=logo?img.large:img, small=logo&&img.small!==src?img.small:null;
         if((size+=src.length+(small?.length||0))>PATCH_IMAGES_MAX){ errors.push('그림 용량 합계가 '+PATCH_IMAGES_MAX/1e6+'MB를 넘어 나머지 그림은 건너뜁니다.'); break; }
         photos.push({path:n,src,small}); }
@@ -174,7 +174,7 @@ async function exlReadBundle(file,opts={}){
   /* staff pictures with no 스태프 sheet: roster mode matches them to the world's staff after the file is applied */
   const staffPhotos=[];
   for(const n of auto.rep.staff.slice(0,500)){ const ext=EXL_IMG_RE.exec(n)[1].toLowerCase(), type=ext==='svg'?'image/svg+xml':ext==='jpg'||ext==='jpeg'?'image/jpeg':'image/'+ext;
-    try{ staffPhotos.push({path:n,src:await patchNormalizeImage(new Blob([files[n]],{type}),false,true)}); }catch(e){ img.errors.push(n+' · '+(e.message||'그림을 읽지 못했습니다.')); } }
+    try{ staffPhotos.push({path:n,src:await patchNormalizeImage(patchArchiveImage(files[n],type),false,true)}); }catch(e){ img.errors.push(n+' · '+(e.message||'그림을 읽지 못했습니다.')); } }
   return {sheets,images:img.map,imageErrors:img.errors,photoReport:auto.rep,staffPhotos};
 }
 const exlDataBytes=src=>Uint8Array.from(atob(String(src).split(',')[1]||''),c=>c.charCodeAt(0));
