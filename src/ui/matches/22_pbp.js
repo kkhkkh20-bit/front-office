@@ -110,7 +110,7 @@ function rankChart(compact){
   return `<div class="rcw"><svg class="rchart rchart-big" viewBox="0 0 ${W} ${H}" role="img" aria-label="날짜별 순위 변화">
     ${Array.from({length:N},(_,i)=>i+1).map(r=>`<line x1="${pl}" x2="${W-pr}" y1="${y(r)}" y2="${y(r)}" class="rc-h"/><text x="${pl-10}" y="${y(r)+4}" class="rc-a" text-anchor="end">${r}</text>`).join('')}
     ${cutN?`<rect x="${pl}" y="${pt-6}" width="${W-pr-pl}" height="${cut-pt+6}" class="rc-ps"/>
-    <line x1="${pl}" x2="${W-pr}" y1="${cut}" y2="${cut}" class="rc-cut"/><text x="${W-pr-4}" y="${cut-5}" class="rc-a" text-anchor="end">${RI?esc(RI.lgN)+' 클라이맥스권':'가을야구권'}</text>`:''}${RI?`<text x="${pl+4}" y="${pt+2}" class="rc-a">${esc(RI.lgN)} 순위</text>`:''}
+    <line x1="${pl}" x2="${W-pr}" y1="${cut}" y2="${cut}" class="rc-cut"/><text x="${W-pr-4}" y="${cut-5}" class="rc-a" text-anchor="end">${RI?esc(RI.lgN)+' 클라이맥스권':'가을야구권'}</text>`:''}
     ${months.map(([i,m])=>`<line x1="${x(i)}" x2="${x(i)}" y1="${pt-6}" y2="${H-pb}" class="rc-g"/><text x="${x(i)+4}" y="${H-10}" class="rc-a">${m}월</text>`).join('')}
     ${lines}${labels}</svg></div>`;
 }
