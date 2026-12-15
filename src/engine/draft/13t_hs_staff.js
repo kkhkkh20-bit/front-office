@@ -68,6 +68,8 @@ function hsoRoll(s){
   o.y=G.year;
   if(o.wv)o.wv=o.wv.filter(x=>x.y1>=G.year);
   delete o.hired; delete o.training; delete o.tried; delete o.comeback;
+  if(o.refs)o.refs=o.refs.filter(r=>r.y>=G.year-2);
+  if(o.contacts)for(const [tid,v] of Object.entries(o.contacts))if(G.day-v.d>HSR_RECALL)delete o.contacts[tid];
   if(hsoUs(s)){
     hsDir().ast=o.a.length;
     const lines=[];

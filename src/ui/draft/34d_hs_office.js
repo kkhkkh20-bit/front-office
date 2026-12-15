@@ -1,6 +1,6 @@
 /* Program office in the shared director view. Only the final confirmation
    passes a command to the engine. The outer amateur page owns the scroll. */
-const HSO_TABS=[['man','학생 매니저'],['coach','코치·연수'],['games','연습리그'],['lesson','원포인트 레슨'],['aid','학부모·후원'],['press','현장 소식']];
+const HSO_TABS=[['man','학생 매니저'],['coach','코치·연수'],['games','연습리그'],['lesson','원포인트 레슨'],['aid','학부모·후원'],['ref','선수 추천'],['press','현장 소식']];
 const HSO_ART={visit:1,press:2,mentor:0,kit:3,league:1,study:0,star:0,us:1};
 const hsoLink=(tab,text)=>`<button class="btn small" data-a="hsoGo" data-v="${tab}">${esc(text)} ›</button>`;
 const hsoNote=txt=>`<p class="hso-note">${txt}</p>`;
@@ -28,13 +28,15 @@ function hsoButton(k,id,label,confirm,reason='',v='',w=''){
 }
 function hsoOffice(J,s){
   const tab=hsoTab(), p=s.hso?.press, open=p?.state==='open'&&G.day<=p.due;
-  const options=HSO_TABS.map(([k,n])=>[k,n+(k==='press'&&open?' 1':'')]);
+  const pending=hsrDue(s);
+  const options=HSO_TABS.map(([k,n])=>[k,n+(k==='press'&&open?' 1':k==='ref'&&pending?' '+pending:'')]);
   let body;
   if(tab==='man')body=hsoStudentView(s);
   if(tab==='coach')body=hsoCoachView(s);
   if(tab==='games')body=hsoGamesView(s);
   if(tab==='lesson')body=hsoLessonView(s);
   if(tab==='aid')body=hsoAidView(s);
+  if(tab==='ref')body=hsrSchoolView(s);
   if(tab==='press')body=hsoPressView(s);
   return `<div class="hso" data-office="${tab}"><div class="ui-bar hso-bar"><h2 class="sec">야구부 운영실</h2>${amDeskSeg('hsoGo',options,tab)}</div>${body}</div>`;
 }
@@ -233,19 +235,23 @@ function hsoPressView(s){
     const day=hsoShootDay(s,G.day);
     status=`<div class="hso-lead">${hsoArt('press')}<div><b>${esc(p.game)}</b>${hsoNote(esc(p.name)+' · '+esc(p.box))}<b class="warn">${dmd(p.due)}까지 답변</b></div></div>`;
     status+=hsoNote((day?dmd(day)+' 방과 후 촬영 가능. 학교가 일정을 확인했습니다. ':'시험·대회로 촬영일을 정하지 못했습니다. ')+(p.agree?'선수와 보호자가 인터뷰에 동의했습니다.':'인터뷰 동의가 모두 모이지 않아 개인 촬영은 할 수 없습니다.'));
+    const topic=Object.hasOwn(HSR_TOPICS,UI.hsrPressTopic)?UI.hsrPressTopic:'review';
     const options=[['team','야구부 소개','이름과 얼굴 없이 장비와 구장 촬영 · 노출 +1'],['interview','선수 인터뷰','동의한 선수의 경기 이야기 · 노출 +2'],['no','촬영 사양','선수와 학교에 불이익이 없습니다.']];
     for(const [k,title,body] of options){
       const w=hsoPressWhy(s,k);
-      status+=hsoRow(`<b>${title}</b><small>${body}</small>`,hsoButton('press',k,'선택',k==='no'?'이번 제안을 사양합니다.':dmd(day||G.day)+'에 '+title+' 촬영을 허가합니다.',w));
+      const choice=k==='interview'&&p.agree?topic:'';
+      if(choice)status+='<div class="hsr-media"><small>방송 인터뷰 주제</small>'+amDeskSeg('hsrPressTopic',Object.entries(HSR_TOPICS),choice)+'</div>';
+      status+=hsoRow(`<b>${title}</b><small>${body}</small>`,hsoButton('press',k,'선택',k==='no'?'이번 제안을 사양합니다.':dmd(day||G.day)+'에 '+title+(choice?' · '+HSR_TOPICS[choice]:'')+' 촬영을 허가합니다.',w,choice));
     }
   }else{
     const text=p?.state==='booked'?dmd(p.shoot)+' 방과 후 '+(p.mode==='team'?'구장·용품 촬영':'선수 인터뷰')+' 예정':p?.state==='aired'?dmd(p.shoot)+' 지역 방송에 소개됐습니다.':p?.state==='closed'?'이번 촬영은 사양했습니다.':p?'촬영 요청 기간이 끝났습니다.':'접수한 촬영 요청이 없습니다.';
     status=`<div class="hso-lead">${hsoArt('press')}<div><b>${esc(text)}</b>${hsoNote('공식전에서 활약하면 한 학기에 한 번까지 촬영 제안이 옵니다. 기한 안에 답하지 않으면 촬영하지 않습니다.')}</div></div>`;
   }
+  if(p?.state==='aired'&&p.mode==='interview'&&p.interview)status+=`<div class="hsr-interview"><small>방송 인터뷰 · ${esc(p.name)}</small><b>${esc(p.interview.q)}</b><span>“${esc(p.interview.a)}”</span></div>`;
   const alumni=hsoAlumni(s).slice(0,5);
   const people=csec('프로에서 뛰는 선배들',alumni.length?alumni.map(a=>hsoRow(amDeskPlayers(a.id,a.n)+' · '+esc(tshort(a.tid)),a.star?'최근 3년 수상':'현역')).join(''):hsoNote('동문이 프로 구단에 입단하면 여기에 이름이 올라옵니다.'),hsoLink('lesson','선수 초청'));
   const list=hsoNewsList(hsDir().desk||[],'스카우트가 학교를 방문하거나 출장 중인 대회에서 우리 선수를 관찰하면 소식이 도착합니다.');
-  return hsoUsPanel(s.n)+hsoCol(csec('지역 방송 촬영 요청',status)+people,csec('야구부 현장 소식',list,amDeskButton('desk','전국 소식')));
+  return hsoUsPanel(s.n)+hsoCol(csec('지역 방송 촬영 요청',status,hsoLink('ref','선수 추천'))+people,csec('야구부 현장 소식',list,amDeskButton('desk','전국 소식')));
 }
 function hsoBoard(){
   const series=hsoLeagues(), l=series.find(x=>x.id===UI.hsoSeries)||series.find(x=>x.teams.includes(hsDir()?.n))||series.at(-1);
@@ -302,7 +308,7 @@ Object.assign(A,{
     if(w)toast(w);
     else{
       const x=amSupportOf(hsDirSchool());
-      const done={hire:'코치를 선임했습니다.',release:'코치와 계약을 마쳤습니다.',admit:'학생 매니저를 선발했습니다.',family:'학부모 참여가 확정됐습니다.',study:'국내 연수를 시작합니다.',league:'연습리그 일정이 확정됐습니다.',press:p.id==='no'?'촬영을 사양했습니다.':'촬영 일정을 정했습니다.',
+      const done={refer:'구단에 선수의 공식 기록을 보냈습니다.',meet:p.v==='no'?'이번 면담을 사양했습니다.':'면담 일정을 정했습니다.',hire:'코치를 선임했습니다.',release:'코치와 계약을 마쳤습니다.',admit:'학생 매니저를 선발했습니다.',family:'학부모 참여가 확정됐습니다.',study:'국내 연수를 시작합니다.',league:'연습리그 일정이 확정됐습니다.',press:p.id==='no'?'촬영을 사양했습니다.':'촬영 일정을 정했습니다.',
         lesson:x?.mentor?'방문 지도를 마쳤습니다.':'구단에서 올해 초청을 거절했습니다.',gift:x?.[p.id]?.amt?'후원을 받았습니다.':'올해는 후원이 어렵다는 답변입니다.'};
       toast(done[p.k]); save();
     }

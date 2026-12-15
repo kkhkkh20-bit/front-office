@@ -87,17 +87,52 @@ function schDonScan(){ if(schWB()||!G.schools)return; const first=!G.schDonK, K=
       try{ const J=hsDir(); if(J&&J.n===S.n)mail(S.n,`${r.name} 해외 직행 · 리그 지원 중단`,`졸업생 ${r.name}이(가) ${r.lg} 구단과 계약했습니다. 규정에 따라 ${r.y+SCH_LS_BAN-1}년까지 리그 지원금(지명 계약금 7% 장비)과 프로 구단 팜 지원을 받을 수 없습니다.`,{kind:'경력'}); }catch(e){} }
     if(tot>0)hsoPersonalGift(S,r,tot,direct); }
   for(const ob of G.ob||[]){ if(!ob.school||!SL[ob.school]||ob.fame<72||ob.retY==null||ob.retY<G.year-1)continue; const k='ob'+ob.id; if(K[k])continue; K[k]=1; give(SL[ob.school],50,ob.name,'은퇴 기념'); } }
-/* ---------- 7% league support at the draft ---------- */
-// The program director's notice and equipment ledger use the same eligibility and per-pick rounding.
-function schDraftCredit(p){
-  if(!p.draft||p.draft.y!==G.year||p.draft.tid==null||p.college||!p.school)return 0;
-  return Math.round((p.draft.bonus||0)*SCH_LS_RATE);
+/* Domestic amateur contracts. The draft fixes each rookie's bonus in
+   G.sea.bonus. The school equipment schedule is settled once afterwards.
+   No cash transfer, posting fee, home-area filter or second bonus. */
+const SCH_MS_RATE=.03;
+function schDraftBonus(p){
+  const d=p.draft;
+  if(!d||d.y!==G.year||d.tid==null||!p.school||p.foreign||p.ovsRet)return 0;
+  return Math.max(0,d.bonus||0);
 }
-function schDraftLs(){ if(schWB()||!G.schools)return 0; const D=G.draft; if(!D||!D.done||D.y!==G.year||G.schLsY===G.year)return 0; G.schLsY=G.year; let n=0;
-  for(const p of Object.values(G.players)){ const amt=schDraftCredit(p); if(!(amt>0))continue; const S=G.schools[p.school]; if(!S)continue;
-    if(S.ls&&S.ls.y!==G.year)S.ls=null; const L=S.ls||(S.ls={y:G.year,amt:0,lost:0,n:0}); if(schLsBan(S)){ L.lost+=amt; continue; } L.amt+=amt; L.n++; S.eqc=(S.eqc||0)+amt; n++;
-    try{ const J=hsDir(); if(J&&J.n===S.n&&G.unemp)hsdEqCredit(amt,`${p.name} 지명 계약금 7%`); }catch(e){} }
-  return n; }
+const schDraftCredit=p=>p.college?0:hsoRound(schDraftBonus(p)*SCH_LS_RATE);
+function schDraftLs(){
+  if(schWB()||HSD_REPLAY||!G.schools)return 0;
+  const D=G.draft;
+  if(!D||!D.done||D.y!==G.year||G.schLsY===G.year)return 0;
+  G.schLsY=G.year;
+  const live=amLocalOn(), kits={y:G.year,club:{}};
+  let n=0;
+  for(const p of Object.values(G.players)){
+    const bonus=schDraftBonus(p);
+    if(!bonus)continue;
+    const S=p.college?live&&colProg(p.school):G.schools[p.school];
+    if(!S)continue;
+    const amt=hsoRound(bonus*SCH_LS_RATE), lost=!p.college&&schLsBan(S);
+    if(live){
+      // Middle school teams are not separate entities in this world.
+      const t=p.draft.tid, c=kits.club[t]||(kits.club[t]={ms:0,hs:0,un:0,lost:0,n:0});
+      c.n++; c.ms=hsoRound(c.ms+hsoRound(bonus*SCH_MS_RATE));
+      const k=lost?'lost':p.college?'un':'hs';
+      c[k]=hsoRound(c[k]+amt);
+      if(!lost){
+        const x=amSupportBook(S), a=x.contract||(x.contract={n:0,amt:0,club:{}});
+        a.n++; a.amt=hsoRound(a.amt+amt);
+        a.club[t]=hsoRound((a.club[t]||0)+amt);
+      }
+    }
+    if(p.college||!amt)continue;
+    if(S.ls?.y!==G.year)S.ls={y:G.year,amt:0,lost:0,n:0};
+    const L=S.ls;
+    if(lost){ L.lost=hsoRound(L.lost+amt); continue; }
+    L.amt=hsoRound(L.amt+amt); L.n++; S.eqc=hsoRound((S.eqc||0)+amt); n++;
+    const J=hsDir();
+    if(J&&J.n===S.n&&G.unemp)hsdEqCredit(amt,`${p.name} 지명 계약금 7%`);
+  }
+  if(live)G.amKit=kits;
+  return n;
+}
 /* ---------- AI school facilities (Jan 2): replace worn-out ones, maybe add one missing facility ---------- */
 function schFacYear(){ if(schWB()||!G.schools||G.schFacY===G.year)return; G.schFacY=G.year; const J=hsDir();
   for(const S of Object.values(G.schools)){ if(J&&J.n===S.n)continue; const fc=schFac(S);

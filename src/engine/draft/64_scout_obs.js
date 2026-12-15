@@ -65,16 +65,17 @@ function obsDepthBySchool(followed){
 const obsSpon=(n,tid)=>{ const S=(G.schools||{})[n]; return !!S&&schGave(S,tid); };
 function clubAmScouts(tid){ return ((tid===G.user&&!G.unemp?G.scouts:G.lgStaff&&G.lgStaff[tid]&&G.lgStaff[tid].sc)||[]).filter(s=>(s.role||'am')==='am'&&s.region); }
 function obsVisitWeek(day){ if(!amOn()||!G.amU||!G.teams)return 0; const by=obsBySchool(); const win=(m=>m===12||m<=2)(dobj(day).m); let n=0; G.obsVis=G.obsVis||{};
-  for(const t of G.teams){ const tid=t.id; if(tid===G.user&&G.unemp)continue; const scs=clubAmScouts(tid).filter(s=>{ if(combineBusy(tid,s.id,day))return false; const k=tripOf(s); return k==='sch'||k==='camp'; }); if(!scs.length)continue; /* 대회 출장 중인 스카우트는 학교 방문을 쉰다(스카우트 2단계) */
+  for(const t of G.teams){ const tid=t.id; if(!hsrActiveClub(tid))continue; const scs=clubAmScouts(tid).filter(s=>{ if(combineBusy(tid,s.id,day))return false; const k=tripOf(s); return k==='sch'||k==='camp'; }); if(!scs.length)continue; /* 대회 출장 중인 스카우트는 학교 방문을 쉰다(스카우트 2단계) */
     obsFocusFix(tid); const F=obsFollowSet(tid), depth=obsDepthBySchool(F), P=obsPriL(tid), V=G.obsVis[tid]=G.obsVis[tid]||{}, used=new Set();
     const mo=dobj(day).m, nV=mo>=3&&mo<=8?2:1; /* 시즌(3~8월)에는 한 주에 두 곳, 겨울 전지훈련 출장도 두 곳 */
     for(let v=0;v<2;v++)for(const s of scs){ if(v>=nV&&tripOf(s)!=='camp')continue; const L=obsSchoolsOf(s.region).filter(x=>!used.has(x)&&(V[x]==null||day-V[x]>=OBS_GAP)); if(!L.length)continue;
-      const sc=x=>{ let v=0; for(const y of by[x]||[])v+=F.has(y.id)?OBS_W[P[y.id]??1]*1.2:.04; for(const id of depth.get(x)||[])v+=OBS_W[P[id]??1]*1.2; /* 관심 부원(13b_am_depth) */ if(F.has('s:'+x))v+=1; if(obsSpon(x,tid))v+=.8; if(hsoLive()&&G.schools[x])v+=hsqScoutPlus(x)*.06; if(V[x]!=null&&day-V[x]<OBS_GAP)v-=50; return v+u01('scv'+day+':'+tid+':'+s.id,x)*1.5; };
+      const sc=x=>{ let v=0; for(const y of by[x]||[])v+=F.has(y.id)?OBS_W[P[y.id]??1]*1.2:.04; for(const id of depth.get(x)||[])v+=OBS_W[P[id]??1]*1.2; /* 관심 부원(13b_am_depth) */ if(F.has('s:'+x))v+=1; if(obsSpon(x,tid))v+=.8; if(hsoLive()&&G.schools[x])v+=hsqScoutPlus(x)*.06+hsrWeight(G.schools[x],tid,day); if(V[x]!=null&&day-V[x]<OBS_GAP)v-=50; return v+u01('scv'+day+':'+tid+':'+s.id,x)*1.5; };
       const best=L.map(x=>[x,sc(x)]).sort((a,b)=>b[1]-a[1])[0][0]; used.add(best); V[best]=day; n++;
       const k=obsSpon(best,tid)?1.25:1; /* 후원 학교는 훈련장 문이 더 열려 있다 */
       amFVisit(tid,best,k); for(const id of depth.get(best)||[]){ const O=amFS().ob[id]||(amFS().ob[id]={}); O[tid]=Math.round(((O[tid]||0)+OBS_VB[P[id]??1]*k)*100)/100; } /* 부원: 학교 방문 수로 관찰(모든 구단 같은 규칙) */
-      for(const y of by[best]||[]){ const f=F.has(y.id); obsAdd(y,tid,(1+(f?OBS_VB[P[y.id]??1]:0))*k); obsByAdd(y,tid,s.id); if(tid===G.user&&(f||y.prospect))obsLogAdd(y,s,best,win,day); }
+      for(const y of by[best]||[]){ const f=F.has(y.id); obsAdd(y,tid,(1+(f?OBS_VB[P[y.id]??1]:0))*k); obsByAdd(y,tid,s.id); if(tid===G.user&&!G.unemp&&(f||y.prospect))obsLogAdd(y,s,best,win,day); }
       const S=(G.schools||{})[best]; if(S)schAdd(S,.5+(effSkill(s)||1)*.15,tid);
+      if(S)hsrObserve(S,tid,s,day,'학교 방문');
       if(hsDir()?.n===best)hsoObserved(best,tid,s,day,null,null,win?'동계 훈련':'훈련'); } }
   try{ _dcc=null; }catch(e){} return n; }
 /* ---------- 방문 보고 한 줄(우리 구단) ---------- */

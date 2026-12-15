@@ -133,6 +133,7 @@ function hsoSchedule(names){
   for(const n of names){
     const p=G.schools?.[n]?.hso?.press;
     if(p?.state==='booked')occupied.add(p.shoot);
+    for(const r of hsrRefs(G.schools?.[n]))if(r.state==='book'&&r.y===G.year)occupied.add(r.at);
     for(const d of hsoLeague(n)?.days||[])reserve(n,d);
   }
   const full=d=>{
@@ -202,14 +203,15 @@ function hsoLeagueScouts(l,d,pair=l.teams){
   const event=l.k==='away' ? .64 : .42;
   for(const entry of hsoLeagues())for(const g of entry.games)if(g.d===d&&g.sid!=null)used.add(g.tid+'/'+g.sid);
   for(const t of G.teams){
-    if(t.id===G.user&&G.unemp)continue;
+    if(!hsrActiveClub(t.id))continue;
     const people=clubAmScouts(t.id).filter(s=>['sch','camp'].includes(tripOf(s))&&!combineBusy(t.id,s.id,d));
     const scout=people.find(s=>!used.has(t.id+'/'+s.id)&&pair.some(n=>obsSchoolsOf(s.region).includes(n)));
     if(!scout)continue;
     const home=pair.some(n=>amLocalReach(G.schools[n],t.id));
     const follow=pair.some(n=>G.amFw?.[t.id]?.includes('s:'+n));
     if(!follow&&interest>=event+(home ? .12 : 0))continue;
-    eligible.push({tid:t.id,scout,v:hsqU('plsc',l.id,d,scout.id)+Number(home)+2*Number(follow)});
+    const interestInPlayer=Math.max(...pair.map(n=>hsrWeight(G.schools[n],t.id,d)));
+    eligible.push({tid:t.id,scout,v:hsqU('plsc',l.id,d,scout.id)+Number(home)+2*Number(follow)+interestInPlayer});
   }
   return eligible.sort((a,b)=>b.v-a.v);
 }
@@ -230,6 +232,7 @@ function hsoPlay(l,n1,n2,d,S,visitor){
     if(visitor){
       amInviteObserve(u,visitor.tid);
       if(u.kind!=='f')obsByAdd(u.src,visitor.tid,visitor.scout.id,visitor.scout);
+      hsrObserve(s,visitor.tid,visitor.scout,d,r.n,u.id,amBoxTxt(b,u.isP));
     }
     if(u.gr<=2){
       const a=hsoForPlayer(s,u), stat=hsoManager(s,'stat');
@@ -282,6 +285,7 @@ function hsoRoundDay(l,d){
 function hsoCalendar(o){
   if(!hsoOn()||!o)return;
   hsoPressDaily();
+  hsrDay(o);
   for(const s of Object.values(G.schools)){
     const t=s.hso?.training;
     if(t&&!t.done)hsoComplete(s,t);
@@ -309,7 +313,12 @@ function hsoAct(n,d,k,id,v,w){
     case 'study': return hsoStudy(s,id,v);
     case 'family': return hsoFamily(s,id);
     case 'gift': return hsoGift(s,id);
-    case 'press': return hsoPress(s,id);
+    case 'press': return hsoPress(s,id,v);
+    case 'refer': {
+      const [tid,mode,sid]=String(w||'').split('|');
+      return hsrSubmit(s,id,+tid,mode,v,sid);
+    }
+    case 'meet': return hsrMeet(s,id,v,w);
     case 'league': return hsoBookLeague(s,id,v);
     case 'lesson': return amLocalAsk(n,'mentor',+id,v,w||null);
     default: return '운영실에서 다시 선택하세요.';

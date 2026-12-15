@@ -18,8 +18,10 @@ function amYearSchools(a,y){
   if(!G.amLife)return a.hs;
   return a.hs.concat(Object.values(G.amLife.sleep||{}).filter(s=>s.area===a.k).map(s=>s.n)).filter(n=>amOpenIn(n,y));
 }
-function amCanPause(s,y){
+function amCanPause(s,y,region){
   if(!s?.fill||s.n===hsDir()?.n||s.coach?.user||s.coach?.ob||s.coach?.sh?.ob)return false;
+  const r=region||amRegions()[s.area];
+  if(!r||r.active<=r.floor)return false;
   if((G.hsdPb||[]).some(x=>x.n===s.n))return false;
   // Honour signed offers, including those made before loading an updated save.
   const offers=hsDir()?.ms;
@@ -28,7 +30,8 @@ function amCanPause(s,y){
   return start!=null&&y>=start+1&&areaDef(s.area)?.hs.length>1;
 }
 function amRiskSaved(s,r,y,region,alumni){
-  if(!amCanPause(s,y))return '운영 유지';
+  if(region.active<=region.floor)return '권역 최소 팀 수';
+  if(!amCanPause(s,y,region))return '운영 유지';
   if(amSupportOf(s,y)?.grant)return '운영비 확보';
   if(Object.values(s.gy||{}).filter(v=>v===y).length>r.gifts)return '장비 후원';
   if(Object.values(s.farm||{}).some(v=>v===y))return '팜 지원';
@@ -37,13 +40,15 @@ function amRiskSaved(s,r,y,region,alumni){
   return '';
 }
 function amOpeningCandidate(r,y,taken){
+  const short=r.active<r.floor;
+  if(r.active>=r.places)return null;
   const old=Object.values(G.amLife?.sleep||{}).filter(s=>s.area===r.a)
     .sort((a,b)=>a.paused-b.paused||a.n.localeCompare(b.n,'ko'))[0];
   // Leave the first vacancy open during the two-year break. Additional
   // demand can still justify a new program in a growing region.
   const back=old&&y+1>=old.paused+2?old:null;
   if(old&&!back&&r.gap<1.5)return null;
-  const demand=r.gap+clamp(r.dp/18,-.5,.5);
+  const demand=short?3+r.floor-r.active:r.gap+clamp(r.dp/18,-.1,.5);
   const pulse=u01('amStart:'+y,r.a);
   if(demand<-.35||demand+pulse<.84)return null;
   const cityScore=c=>Math.log1p(c.p*c.f)*.15+(c.p/c.p0-1)*3+u01('amTown:'+y,c.city);
@@ -70,10 +75,14 @@ function amLocalReview(S){
   const cand=[];
   for(const row of ranked){
     const s=G.schools[row.n];
-    if(!amCanPause(s,y)||row.gp<5||row.ch||row.tw>=6||amSupportOf(s,y)?.grant||schFarmOnAny(s,y))continue;
+    if(!amCanPause(s,y,regions[s?.area])||row.gp<5||row.ch||row.tw>=6||amSupportOf(s,y)?.grant||schFarmOnAny(s,y))continue;
     const r=regions[s.area], {gap}=amLocalBudget(s,r,al,y);
     const pressure=-r.gap, intake=recruits[s.n]||0, pct=row.w/Math.max(1,row.w+row.l);
-    if(pressure<-.6||!gap&&pressure<.65||intake>=3&&pressure<1||pct>=.65&&pressure<1)continue;
+    // Don't close and re-open the same teams as fractional demand moves
+    // around a whole number. At balanced capacity a genuine crisis can still
+    // trigger review, but a normal .500 season cannot cause a closure.
+    const crisis=gap>=12&&intake<=1&&pct<.35&&pressure>=0;
+    if(!crisis&&r.active<=r.places||!gap&&pressure<.65||intake>=3&&pressure<1||pct>=.65&&pressure<1)continue;
     const score=pressure*.75+gap*.055+(.50-pct)*1.5-intake*.23+u01('amPause:'+y,s.n)*.62;
     if(score<.98)continue;
     const gifts=Object.values(s.gy||{}).filter(v=>v===y).length;
@@ -228,7 +237,11 @@ function amLocalWinter(y){
     if(!s)continue;
     const saved=amRiskSaved(s,r,y-1,regions[s.area],alumni);
     const moves=saved?null:amPause(s,y);
-    if(moves)row.off.push({n:s.n,a:s.area,moves});
+    if(moves){
+      row.off.push({n:s.n,a:s.area,moves});
+      // Older pending plans can contain more than one school in an area.
+      regions[s.area].active--;
+    }
     else row.safe.push({n:s.n,a:s.area,why:saved||'전학 유예'});
   }
   for(const x of plan.open)if(amOpenLocal(x,y))row.open.push({n:x.n,a:x.a,back:x.back||0});

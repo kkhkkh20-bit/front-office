@@ -116,3 +116,34 @@
   .hso .hso-school>div:first-child{grid-column:1}
   .hso .hso-school>.btn{grid-row:1;grid-column:2}
 }
+
+/* The recommendation and the reply use the same fact sheet. */
+.hsr-inbox{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,25rem),1fr));gap:var(--space-2);align-items:start}
+.hsr-top,.hsr-field,.hsr-line{display:flex;align-items:center;flex-wrap:wrap;gap:var(--space-2)}
+.hsr-field,.hsr-top{justify-content:space-between}
+.hsr-field{margin-block:var(--space-2)}
+.hsr-field .am-fsel{flex:1 1 12em;max-width:100%;min-width:0}
+.hsr-line,.hsr-media{margin-block:var(--space-2)}
+.hsr-top b small{display:inline}
+.hsr-letter{min-width:0;max-width:100%;padding:var(--space-2);border:var(--hairline) solid var(--line);border-radius:var(--r)}
+.hsr-letter+.hsr-letter:not(.hsr-inbox>article),.hsr-letter+details{margin-top:var(--space-2)}
+.hsr-state{font-weight:700;font-size:var(--fs-ctl);background:var(--sf1);border-radius:var(--r);padding:var(--space-1) var(--space-2)}
+.hsr-track{list-style:none;margin:var(--space-2) 0;padding:0 0 0 var(--space-2);border-left:2px solid var(--line);font-size:var(--fs-ctl);line-height:1.54}
+.hsr-track li+li{margin-top:var(--space-1)}
+.hsr-evidence,.hsr-interview{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--space-1);min-width:0;line-height:1.48;background:var(--sf1);border-radius:var(--r);padding:var(--space-2);margin-block:var(--space-2)}
+.hso .hsr-evidence .seg,.hso .hsr-interview .seg,.hso .hsr-media .seg{justify-self:start;margin-block:var(--space-1);max-width:100%;flex-wrap:wrap}
+.hso .hsr-interview .ui-tools{display:flex;flex-wrap:wrap;justify-content:flex-start}
+.hso .hsr-interview .hso-confirm{width:100%}
+.hsr-letter .lnk{font-weight:700}
+@media(max-width:540px){
+  .hsr-field .am-fsel{flex-basis:100%;width:100%}
+  .hsr-top b small{display:block}
+  .hso .hsr-letter{padding:var(--space-2)}
+}
+
+/* Keep both introduction methods visible with the ordinary desktop header. */
+.hso[data-office="ref"] .hso-lead{grid-template-columns:minmax(0,6.5em) minmax(0,1fr)}
+@media(min-width:851px){
+ .hso[data-office="ref"] :is(.hso-line,.hso-lead){padding-block:var(--space-1)}
+ .hso[data-office="ref"] :is(.hsr-field,.hso-note){margin-block:var(--space-1)}
+}

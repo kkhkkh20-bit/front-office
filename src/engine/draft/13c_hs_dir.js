@@ -131,7 +131,7 @@ function hsdLgSum(lg){ const o={i:{},o:{}}; for(const m in (lg&&lg.m)||{})for(co
 function hsdLgRoll(y){ const J=hsDir(); if(!J)return; if(!J.lg)J.lg={y,m:{}}; if(J.lg.y!==y){ if(J.lg.y<y)J.lgP=Object.assign({y:J.lg.y},hsdLgSum(J.lg)); J.lg={y,m:{}}; } }
 function hsdBook(dir,k,amt){ const J=hsDir(); if(!J||!amt)return; amt=Math.round(amt*100)/100; hsdLgRoll(G.year); const m=dobj(G.day).m, R0=J.lg.m[m]||(J.lg.m[m]={i:{},o:{}}), T=dir==='in'?R0.i:R0.o;
   T[k]=Math.round(((T[k]||0)+amt)*100)/100; J.bud=Math.round((J.bud+(dir==='in'?amt:-amt))*100)/100; }
-function hsdEqCredit(amt,why){ const J=hsDir(); if(!J)return; try{ mail(J.n,`장비 지원 ${money(amt)}`,`${why}. 장비비에서 먼저 씁니다(남은 지원 ${money(Math.round(hsDirSchool().eqc||0))}).`,{kind:'경력'}); }catch(e){} }
+function hsdEqCredit(amt,why){ const J=hsDir(); if(!J)return; try{ mail(J.n,`장비 지원 ${hsqWon(amt)}`,`${why}. 장비비에서 먼저 씁니다(남은 지원 ${hsqWon(hsDirSchool().eqc||0)}).`,{kind:'경력'}); }catch(e){} }
 /* ---------- squad / alumni / record ---------- */
 function hsdSquad(n){ const S=(G.schools||{})[n]; if(!S)return 0; const Y=G.year; let k=0; for(const e of Object.values(amPipe().L))if(!e.c&&e.s===n&&!e.pm){ const g=amGrade(e,Y); if(g>=1&&g<=3)k++; } /* e.pm: a promoted default member still fills his default slot (13n) */
   for(const id of G.draftClass||[]){ const p=G.players[id]; if(p&&p.prospect&&!p.college&&p.school===n&&p.team==null)k++; }

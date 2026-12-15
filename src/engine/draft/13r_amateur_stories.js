@@ -79,6 +79,7 @@ function amProRoute(p){
 }
 function amDraftRoutes(y){
   if(!amLocalOn()||y!==G.year)return;
+  amRecordPool(y);
   const picks=G.dlog?.[y]||[], via=[];
   for(const k of picks){
     const route=amProRoute(G.players[k.id]);
@@ -112,7 +113,7 @@ function amDraftAidText(s,players){
   const credits=players.filter(p=>p.school===s.n).map(schDraftCredit).filter(v=>v>0);
   const parts=[];
   if(credits.length)parts.push(schLsBan(s)?'현재 리그 장비 지원이 중단된 기간입니다.':
-    `고졸 지명자의 계약금 ${Math.round(100*SCH_LS_RATE)}%에 해당하는 ${money(credits.reduce((a,b)=>a+b,0))}을 장비비로 지원받습니다.`);
+    `고졸 지명자의 계약금 ${Math.round(100*SCH_LS_RATE)}%에 해당하는 ${hsqWon(credits.reduce((a,b)=>a+b,0))}을 장비비로 지원받습니다.`);
   parts.push(amDebutAidText());
   return parts.join(' ');
 }
@@ -157,4 +158,50 @@ function amVarsityPaths(){
     out.push({id:p.id,n:p.name,g:4,y:G.year,hs:p.hs4School,un:p.school});
   }
   return out;
+}
+
+/* Count available names before the amateur draft file is archived. A passed
+   pick is not a shortage of candidates. Roster decisions remain with each GM. */
+function amCandidatePool(ids,slots){
+  const counts={hs:0,un:0,other:0,campus:0,varsity:0,pitchers:0,roles:{P:0,C:0,IF:0,OF:0}};
+  const college=new Set(AREA.flatMap(a=>a.un));
+  for(const id of new Set(ids)){
+    const p=G.players[id]; if(!p)continue;
+    const k=p.ovsRet||p.foreign?'other':p.college?(college.has(p.school)?'un':'other'):G.schools?.[p.school]?'hs':'other';
+    counts[k]++;
+    if(k==='un'&&p.hs4Campus)counts.campus++;
+    else if(k!=='other'){
+      counts.varsity++;
+      counts.roles[dplanG(p)]++;
+      if(p.isP)counts.pitchers++;
+    }
+  }
+  return {...counts,total:counts.hs+counts.un+counts.other,slots,y:G.year};
+}
+function amRecordPool(y){
+  const d=G.draft;
+  if(!amLocalOn()||!d?.done||d.y!==y||!d.cls?.length||!d.picks?.length)return;
+  const list=G.amPools||(G.amPools=[]);
+  if(list.some(x=>x.y===y))return;
+  const r=amCandidatePool(d.cls,d.picks.length);
+  r.picked=d.picks.filter(k=>k.pid>0).length;
+  r.teams=G.teams.length;
+  r.schools=Object.keys(G.schools||{}).length;
+  // Each season keeps one compact population sample, in thousands, per
+  // established area. Retain both endpoints for a 60-season comparison.
+  const regions=amRegions();
+  r.pop=AREA.map(a=>Math.round(regions[a.k].pop*10));
+  list.unshift(r);
+  if(list.length>61)list.length=61;
+}
+function amCurrentPool(){
+  const done=G.amPools?.find(r=>r.y===G.year);
+  if(done)return done;
+  const d=G.draft?.y===G.year?G.draft:null;
+  if(d?.done)return null;
+  const rows=d?.cls||(G.draftClass||[]).filter(id=>G.players[id]?.prospect&&G.players[id].team==null);
+  if(!rows.length)return null;
+  const data=amCandidatePool(rows,d?.picks?.length||G.teams.length*DRAFT_ROUNDS);
+  if(!d)data.basic=true;
+  return data;
 }

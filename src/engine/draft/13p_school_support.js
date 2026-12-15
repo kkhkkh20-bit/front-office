@@ -13,7 +13,7 @@ const amLocalPrograms=()=>[...Object.values(G.schools||{}),...Object.values(colS
 const amSupportOf=(s,y=G.year)=>s?.local?.y===y?s.local:s?.localPast?.find(x=>x.y===y)||null;
 function amSupportBook(s){
   if(s.local?.y===G.year)return s.local;
-  if(s.local?.grant||s.local?.mentor||s.local?.debuts?.length||s.local?.gear||s.local?.alumni?.amt){
+  if(s.local?.grant||s.local?.mentor||s.local?.debuts?.length||s.local?.gear||s.local?.contract||s.local?.alumni?.amt){
     // Three previous seasons cover the whole playing career of a current senior.
     s.localPast=[s.local,...(s.localPast||[])].filter(x=>x.y>=G.year-3).slice(0,3);
   }
@@ -174,10 +174,22 @@ function amRegions(){
     r.cities.push({city,p,p0,f,f0});
     r.pop+=p; r.pop0+=p0; r.fans+=p*f; r.fans0+=p0*f0;
   }
-  for(const r of Object.values(out)){
+  // A growing national audience makes it easier to open programs where the
+  // local player base is growing too. A shortage in another region alone
+  // never creates a school. Use actual counts, not the settings menu or age.
+  const all=Object.values(out), total=k=>all.reduce((v,r)=>v+r[k],0);
+  const trend=(p,f)=>.75*(p-1)+.25*(f-1);
+  const national=trend(total('pop')/total('pop0'),total('fans')/total('fans0'));
+  const growth=.75+1.25*clamp(national/.10,0,1);
+  for(const r of all){
     r.ratio=r.pop0?r.pop/r.pop0:1;
     const fan=r.fans0?r.fans/r.fans0:1;
-    r.target=r.expansion+r.base*clamp(.22+.64*r.ratio+.14*fan,.68,1.40);
+    const change=trend(r.ratio,fan);
+    // Preserve regional access and enough teams for the junior pipeline.
+    // Expansion commitments are additive, including in a declining city.
+    r.floor=r.expansion+Math.round(r.base*.90);
+    r.target=r.expansion+r.base*(1+Math.min(1.25,change*(change>0?growth:.30)));
+    r.places=Math.max(r.floor,Math.round(r.target));
     r.gap=r.target-r.active;
     r.dp=(r.ratio-1)*100;
   }
@@ -202,7 +214,9 @@ function amLocalBudget(s,r,alumni,y=G.year){
   const gifts=hs&&s.gy&&Object.values(s.gy).some(v=>v===y)?10:0;
   const farm=hs&&Object.values(s.farm||{}).some(v=>v===y)?10:0;
   const giftsFromAlumni=(local?.debuts?.length||0)*AM_DEBUT_GIFT;
-  const equipment=hs?Math.min(HSD_EQ,Math.round(gifts+farm+giftsFromAlumni+(local?.gear||0)+(s.ls?.y===y?s.ls.amt||0:0))):0;
+  // The high-school balance also covers old saves without a contract report.
+  const contract=hs?(s.ls?.y===y?s.ls.amt||0:0):local?.contract?.amt||0;
+  const equipment=Math.min(HSD_EQ,Math.round((hs?gifts+farm+giftsFromAlumni+(local?.gear||0):0)+contract));
   const grant=local?.grant?AM_SUPPORT.grant.cost:0;
   const gap=Math.max(0,need-town-alumniFund-equipment-grant);
   return {need,town,alums,alumniFund,equipment,grant,gap};

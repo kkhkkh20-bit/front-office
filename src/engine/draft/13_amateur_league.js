@@ -39,7 +39,7 @@ const amSty=n=>{ const S=(G.schools||{})[n]; return S&&S.coach?S.coach.sty:null;
 /* ---------- 권역 조 편성(주말리그·U-리그): 학교 이름 목록만으로 정해진다 ---------- */
 function amGroups(){ const by=k=>(areaDef(k)||{hs:[]}).hs, alt=(L,i)=>L.filter((_,j)=>j%2===i);
   const s=by('서울'), g=by('인천·경기').concat(by('강원')), h=by('전북').concat(by('광주·전남'),by('제주')), y=by('대구·경북').concat(by('부산·울산·경남'));
-  if(typeof G!=='undefined'&&G&&G.amFill){ const sp=(nm,L)=>{ const k=Math.ceil(L.length/9); if(k<=1)return [[nm,L]]; return [...Array(k).keys()].map(i=>[nm+'ABCDEFGH'[i],L.filter((_,j)=>j%k===i)]); }; /* cafe 12-11: groups of at most 9 (13 with the fill programs) */
+  if(typeof G!=='undefined'&&G&&G.amFill){ const sp=(nm,L)=>{ const k=Math.ceil(L.length/9); if(k<=1)return [[nm,L]]; return [...Array(k).keys()].map(i=>[nm+('ABCDEFGHIJKLMNOPQRSTUVWXYZ'[i]||String(i+1)),L.filter((_,j)=>j%k===i)]); }; /* cafe 12-11: groups of at most 9 (13 with the fill programs) */
     return [...sp('서울',s),...sp('경기·강원',g),...sp('충청',by('충청')),...sp('호남·제주',h),...sp('경상',y)].filter(x=>x[1].length>1); }
   return [['서울A',alt(s,0)],['서울B',alt(s,1)],['경기·강원A',alt(g,0)],['경기·강원B',alt(g,1)],['충청',by('충청')],['호남·제주',h],['경상A',alt(y,0)],['경상B',alt(y,1)]].filter(x=>x[1].length>1); }
 function amColGroups(){ const by=k=>(areaDef(k)||{un:[]}).un; return [['U-리그 A조',by('서울')],['U-리그 B조',by('인천·경기').concat(by('강원'),by('충청'),by('전북'))],['U-리그 C조',by('광주·전남').concat(by('대구·경북'),by('부산·울산·경남'),by('제주'))]]; }
@@ -364,6 +364,7 @@ function amRecord(S,g,d,meta){ const y=S.y, live=S.live, work=live&&meta.lvl==='
       }
     }
     for(const b of g.M.values()){ const u=b.u; if(u.kind!=='p'&&u.kind!=='e')continue; _amToday.L.push({id:u.id,kind:u.kind,sch:u.sch,b:amBoxTxt(b,u.isP),ev:meta.g?(meta.lvl==='col'?'ul:':'wl:')+meta.g:meta.t,gk:g.h+'-'+g.a}); } /* ev·gk: 출장 대회·경기(67_scout_trip) */
+    hsrDepthBox(g,d,meta);
     try{ amRecapGame(S,g,d,meta); hsoHeadline(S,g,d,meta); hsoCoverage(S,g,d,meta); }catch(e){ console.error(e); }
     try{ amGameNews(S,g,d,meta); }catch(e){} try{ amRvGame(S,g,d,meta); }catch(e){ console.error(e); } }
   try{ amPubRec(S,g,d,meta); }catch(e){ console.error(e); } /* 공개 측정 구속·대회별 기록·소식(66_am_public) */

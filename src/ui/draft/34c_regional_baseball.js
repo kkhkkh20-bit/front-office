@@ -1,6 +1,11 @@
 /* Regional baseball in the existing amateur hub. The enclosing league view
    owns vertical scrolling. Selection, paging, confirmations and playback are UI only. */
 const AM_DESKS=[['region','학교와 후원'],['cycle','창단·휴부'],['games','명승부'],['path','프로 가는 길'],['plans','육성 현황'],['desk','현장 소식']];
+function amDeskTabs(){
+  if(!hsrOffice())return AM_DESKS;
+  const n=hsrInbox().filter(x=>x.state==='sent').length;
+  return [...AM_DESKS,['refs','추천 선수'+(n?' '+n:'')]];
+}
 const amDeskButton=(k,l)=>`<button class="lnk" data-a="amDesk" data-v="${esc(k)}">${esc(l)} ›</button>`;
 const amLocalLink=n=>amLocalSchool(n)?`<button class="btn small" data-a="amPartner" data-v="${esc(n)}">${hsDir()?.n===n&&amHomeClub(amLocalSchool(n))?'연고 구단에 지원 신청':'지역 지원 내역'} ›</button>`:'';
 function amDeskSelect(act,lab,L,value){
@@ -24,24 +29,24 @@ function amLocalStrip(S){
   return `<div class="aml-strip"><b>지역 야구</b>${amDeskButton('region',`고교 ${total}곳 · 구단 지원`)}${amDeskButton('cycle',msg)}${amDeskButton('games',game)}${amDeskButton('path','프로 가는 길')}</div>`;
 }
 function amLocalView(S){
-  const k=AM_DESKS.some(([v])=>v===UI.amDesk)?UI.amDesk:'region';
-  const body=k==='cycle'?amLifeView():k==='games'?amRecapsView(S):k==='path'?hsoUsPanel()+amPathView():k==='desk'?hsoBoard():k==='plans'?hsoPlans():amRegionView();
+  const tabs=amDeskTabs(), k=tabs.some(([v])=>v===UI.amDesk)?UI.amDesk:'region';
+  const body=k==='cycle'?amLifeView():k==='games'?amRecapsView(S):k==='path'?hsoUsPanel()+amPathView():k==='desk'?hsoBoard():k==='plans'?hsoPlans():k==='refs'?hsrClubView():amRegionView();
   return `<div class="aml" data-am-desk="${k}">
-    <div class="ui-bar aml-bar"><h2 class="sec">${G.year} 지역 야구</h2><div class="ui-tools">${amDeskSeg('amDesk',AM_DESKS,k)}</div></div>${body}</div>`;
+    <div class="ui-bar aml-bar"><h2 class="sec">${G.year} 지역 야구</h2><div class="ui-tools">${amDeskSeg('amDesk',tabs,k)}</div></div>${body}</div>`;
 }
 const amPopText=p=>p.toLocaleString('ko-KR',{maximumFractionDigits:1})+'만';
 const amPopChange=r=>(r.dp>0?'+':'')+r.dp.toFixed(1)+'%';
-const amRegionHelp='도시별 인구와 야구팬 수가 기준 인구와 견줘 얼마나 달라졌는지로 고교 야구부 수요를 추정합니다. 지역의 전통과 프로 구단 확대에 따른 창단도 반영합니다. 학교 수는 해당 지역에서 리그에 참가하는 야구부 수입니다.';
+const amRegionHelp='지역 인구와 야구팬 수가 늘면 창단 수요가 커집니다. 전국적으로도 성장하면 더 많은 학교가 생깁니다. 인구가 줄어도 초기 학교의 약 90%와 프로 구단 확장으로 창단한 팀을 권역별로 유지합니다.';
 function amRegionTable(regs,selected){
   const regions=Object.values(regs), sum=k=>regions.reduce((s,r)=>s+r[k],0);
   const mode=POP_TR[popTrMode()].l, next=POP_TR[G.cfg?.popTrNext]?.l;
   const change={dp:(sum('pop')/sum('pop0')-1)*100};
   const total=`<tr><th>전국</th><th class="num">${amPopText(sum('pop'))}</th><th class="num">${amPopChange(change)}</th>
-    <th class="num">${sum('active')}</th><th class="num">${sum('target').toFixed(1)}</th><th class="num">${sum('un')}</th></tr>`;
+    <th class="num">${sum('active')}</th><th class="num">${sum('places')}</th><th class="num">${sum('un')}</th></tr>`;
   const rows=regions.map(r=>`<tr class="${r===selected?'aml-sel':''}">
     <td><button class="lnk" data-a="amArea" data-v="${esc(r.a)}" aria-pressed="${r===selected}">${esc(r.a)}</button></td>
     <td class="num">${amPopText(r.pop)}</td><td class="num ${r.dp>=.05?'aml-up':r.dp<-.05?'aml-down':''}">${amPopChange(r)}</td>
-    <td class="num"><b>${r.active}</b></td><td class="num">${r.target.toFixed(1)}</td><td class="num">${r.un}</td></tr>`).join('');
+    <td class="num"><b>${r.active}</b></td><td class="num">${r.places}</td><td class="num">${r.un}</td></tr>`).join('');
   return csec(`전국 야구부 ${hiI(amRegionHelp)}`,`<div class="tw" data-tw-scroll><table class="am-lt aml-pop"><thead><tr><th>지역</th><th class="num">인구</th><th class="num">기준 대비</th><th class="num">고교</th><th class="num">수요</th><th class="num">대학</th></tr></thead><tbody>${rows}</tbody><tfoot>${total}</tfoot></table></div>
     <div class="aml-row"><span>인구 추세 · ${esc(mode)}${next?' → '+esc(next)+' 예약':''}</span><button class="lnk" data-a="go" data-v="league:city">도시·시장 ›</button></div>
     <p class="aml-hint">${G.amFill?'매년 9월에 인구와 모집 상황, 전적, 재정을 살피고 1월에 참가 학교를 확정합니다.':'수요는 다음 시즌 44개교 합류를 포함한 추정치입니다. 합류 뒤부터 지역별로 창단과 휴부를 심의합니다.'}</p>`,amDeskButton('cycle','심의 내역'));
@@ -138,6 +143,7 @@ function amAidHistory(s){
   for(let y=G.year-1;y>=G.year-3;y--){
     const x=amSupportOf(s,y)||{};
     const entries=[];
+    if(x.contract)entries.push('신인 계약 '+x.contract.n+'명 · 용품 '+hsqWon(x.contract.amt));
     if(x.grant)entries.push(esc(tshort(x.grant.tid,y))+' 운영비 '+money(AM_SUPPORT.grant.cost));
     if(x.mentor)entries.push(esc(tshort(x.mentor.tid,y))+' '+amDeskPlayers(x.mentor.id,x.mentor.nm)+' 방문 지도');
     for(const d of x.debuts||[])entries.push(amDeskPlayers(d.id,d.n)+' 1군 데뷔'+(G.schools?.[s.n]?' · 동문회 장비 '+money(AM_DEBUT_GIFT):''));
@@ -151,10 +157,10 @@ function amSchoolAid(s,b,r,alumni){
   const x=amSupportOf(s), funded=b.need-b.gap;
   const amount=b.gap?`<b class="aml-down">${money(b.gap)} 부족</b>`:'<b class="aml-up">필요액 충당</b>';
   const tag=risk?safe?'존속 · '+safe:'휴부 심의':s.born===G.year?'올해 창단':hs?'고교':'대학';
-  const facts=[['필요액',b.need],['지자체',b.town],['동문회',b.alumniFund],...(hs?[['장비',b.equipment]]:[]),['구단',b.grant]];
+  const facts=[['필요액',b.need],['지자체',b.town],['동문회',b.alumniFund],['장비',b.equipment],['구단',b.grant]];
   const hint='내년 원정비와 장비비 중 외부 지원이 필요한 금액의 예상치입니다. 지역 인구와 프로 동문, 학교 전력에 따라 지원 규모가 달라집니다. 구단 후원 확정액은 한 번만 반영합니다.';
   const who=J?.n===s.n?`운영 계좌 ${money(J.bud)}`:my>=0&&hs?`구단 친분 ${schRelPeek(s,my)}`:'';
-  const home=amHomeClub(s), own=J?.n===s.n&&G.unemp, partner=home?esc(tshort(home.id)):'없음';
+  const home=amHomeClub(s), own=!!G.unemp&&J?.n===s.n, partner=home?esc(tshort(home.id)):'없음';
   const eligible=home&&(own||home.id===my);
   const details=eligible?' · 친분 '+schRelPeek(s,home.id):'';
   const badge=`<div class="aml-row" data-am-home="${home?.id??''}"><b>연고 협력 구단</b><span>${partner}${details}</span></div>`;
@@ -168,12 +174,14 @@ function amSchoolAid(s,b,r,alumni){
   }
   const gifts=(s.don||[]).filter(d=>d.y===G.year).map(d=>`<p class="aml-hint">${dmd(d.d)} · ${esc(d.who)} · ${esc(d.why)} ${hsqWon(d.amt)}</p>`).join('');
   const alumniDays=(x?.debuts||[]).map(v=>`<p class="aml-hint">${dmd(v.d)} · ${amDeskPlayers(v.id,v.n)}(${esc(tshort(v.t))}) 1군 데뷔${hs?' · 동문회 장비 '+money(AM_DEBUT_GIFT)+' 후원':''}</p>`).join('');
+  const kit=x?.contract, gear=kit?`<div class="aml-row"><b>신인 계약 용품 · ${kit.n}명</b><span>${hsqWon(kit.amt)}</span></div>
+    <p class="aml-hint">${Object.entries(kit.club).map(([t,v])=>esc(tshort(+t))+' '+hsqWon(v)).join(' · ')}<br>신인 계약금의 7%만큼 장비를 받았습니다. 외부 지원 예상액에는 연간 장비비 한도까지 반영합니다.</p>`:'';
   const help=x?.grant||x?.mentor?`<p class="aml-hint aml-up">${x.grant?esc(tshort(x.grant.tid))+' 운영비 '+money(b.grant)+' 지원 ':''}${x.mentor?esc(tshort(x.mentor.tid))+' '+amDeskPlayers(x.mentor.id,x.mentor.nm)+(x.mentor.alum?' 동문':'')+' 방문 지도':''}</p>`:'';
   return `<div class="aml-school-head"><div>${schBadge(s.n,40)}<strong><button class="lnk" data-a="amSch" data-v="${esc(s.n)}">${esc(s.n)}</button></strong> <span class="pill">${esc(tag)}</span></div><span>현역 프로 동문 ${b.alums}명 ${who?' · '+who:''}</span></div>
     <div class="aml-row"><b>${G.year+1}년 원정·장비 외부 지원 ${hiI(hint)}</b>${amount}</div>
     <div class="aml-fund" role="img" aria-label="필요액의 ${Math.round(100*funded/b.need)}% 확보"><i style="width:${100*funded/b.need}%"></i></div>
     <div class="aml-facts">${facts.map(([l,v])=>`<div><span>${l}</span><b>${money(v)}</b></div>`).join('')}</div>
-    ${help}${alumniDays}${gifts}${controls}${hsoMini(s)}${amAidHistory(s)}`;
+    ${gear}${help}${alumniDays}${gifts}${controls}${hsoMini(s)}${amAidHistory(s)}`;
 }
 function amAidOptions(s,tid,ask){
   const x=amSupportOf(s);
@@ -202,19 +210,65 @@ function amTrendSeries(regs,area){
   if(!G.amFill||!G.amLife?.hist?.length)return [];
   const cities=Object.values(regs).filter(r=>!area||r.a===area).flatMap(r=>r.cities);
   const groups=AREA.filter(a=>!area||a.k===area);
-  const P=popGet().c, years=new Map();
+  const data=popGet(), P=data.c, years=new Map();
+  const minYear=Math.max(G.amFill,G.year-60);
   for(const c of cities)for(const [year,pop] of P[c.city]?.h||[]){
     const y=year+1;
-    if(y<G.amFill||y>G.year)continue;
+    if(y<minYear||y>G.year)continue;
     if(!years.has(y))years.set(y,{y,count:0,pop:0});
     const row=years.get(y);row.count++;row.pop+=pop;
+  }
+  // Recent annual records, then the recorded draft-season samples, then
+  // the existing city's decennial snapshots. Never invent intermediate years.
+  function earlier(y,pop){
+    if(y<minYear||y>G.year||years.get(y)?.count===cities.length||!(pop>0))return;
+    years.set(y,{y,count:cities.length,pop});
+  }
+  for(const r of G.amPools||[])if(r.pop?.length===AREA.length){
+    earlier(r.y,AREA.reduce((v,a,i)=>v+(!area||a.k===area?r.pop[i]:0),0)/10);
+  }
+  for(const [year,snapshot] of Object.entries(data.dec||{})){
+    if(cities.every(x=>Number.isFinite(snapshot?.[x.city])))earlier(+year+1,cities.reduce((v,c)=>v+snapshot[c.city],0));
   }
   return [...years.values()].filter(r=>r.count===cities.length).sort((a,b)=>a.y-b.y)
     .map(r=>({y:r.y,pop:r.pop,n:groups.reduce((n,a)=>n+amYearSchools(a,r.y).length,0)}));
 }
+/* Show the actual regional demand calculation from day one. Older saves
+   without annual samples should never get synthetic history or a flat graph. */
+function amDemand(regs,area){
+  const regions=area?[regs[area]]:Object.values(regs);
+  const sum=k=>regions.reduce((v,r)=>v+r[k],0);
+  const n=sum('active'), demand=sum('places'), floor=sum('floor'), growth=sum('expansion');
+  const setting=POP_TR[popTrMode()].l, scheduled=POP_TR[G.cfg?.popTrNext]?.l;
+  const change=k=>amPopChange({dp:(sum(k)/sum(k+'0')-1)*100});
+  const items=[['현재 참가',n],['예상 수요',demand],[G.amFill?'최소 유지':'합류 후 최소',floor]];
+  const missing=regions.reduce((v,r)=>v+Math.max(0,r.floor-r.active),0);
+  const outlook=!G.amFill?'기존 학교가 모두 합류한 뒤 지역별 창단과 휴부를 심의합니다.':
+    missing?'최소 팀 수에 못 미치는 권역에서 창단과 재창단을 우선 검토합니다.':
+    n<demand?'참가 학교보다 수요가 '+(demand-n)+'곳 많습니다. 창단과 휴부 중인 팀의 복귀를 검토합니다.':
+    n>demand?'참가 학교가 수요보다 '+(n-demand)+'곳 많습니다. 모집과 재정, 성적을 함께 심의합니다.':
+    '현재 참가 학교 수와 예상 수요가 같습니다. 모집과 운영이 모두 어려운 학교는 심의를 받을 수 있습니다.';
+  return `<div class="aml-demand">
+    <div class="aml-row"><b>인구 추세 · ${esc(setting)}${scheduled?' → '+esc(scheduled)+' 예약':''}</b><button class="lnk" data-a="go" data-v="league:city">도시·시장 ›</button></div>
+    <div class="aml-capacity">${items.map(([label,num])=>`<div><span>${label}</span><b>${num}곳</b></div>`).join('')}</div>
+    <div class="aml-row"><span>인구 ${amPopText(sum('pop'))} 명</span><span>기준 대비 ${change('pop')}</span></div>
+    <div class="aml-row"><span>야구팬 ${amPopText(sum('fans'))} 명</span><span>기준 대비 ${change('fans')}</span></div>
+    <p class="aml-hint">${outlook}${growth?' 프로 구단 확장으로 생긴 '+growth+'곳은 최소 팀 수에 포함합니다.':''}</p>
+    <details><summary>예상 수요는 어떻게 정하나요?</summary>
+      <p class="aml-hint">권역별 인구 변화율에 75%, 야구팬 수 변화율에 25%의 비중을 둡니다. 수요가 늘 때는 전국 추세에 따라 증가율을 최대 두 배까지 반영하고, 줄 때는 감소율의 30%만 반영합니다.</p>
+      <p class="aml-hint">처음 참가한 팀 수의 약 90%를 권역마다 유지합니다. 해마다 지역별로 최대 한 곳씩, 전국에서 최대 세 곳씩 창단하거나 휴부할 수 있습니다.</p>
+    </details>
+  </div>`;
+}
 function amTrendView(regs){
-  const area=regs[UI.amTrendArea]?.a||'', series=amTrendSeries(regs,area);
-  if(series.length<2)return '';
+  const area=regs[UI.amTrendArea]?.a||'', all=amTrendSeries(regs,area);
+  const controls=amDeskSelect('amTrendArea','추이 지역',[['','전국'],...AREA.map(a=>[a.k,a.k])],area);
+  const now=amDemand(regs,area);
+  if(all.length<2)return csec('인구와 고교 야구부',now+'<p class="aml-hint">등록 기록이 두 해 이상 쌓이면 인구와 야구부 수를 그래프로 비교합니다.</p>',controls);
+  const recent=all.filter(r=>r.y>=G.year-10);
+  const select=recent.length>1&&recent.length<all.length;
+  const long=!select||UI.amTrendSpan!=='recent', series=long?all:recent;
+  const span=select?amDeskSeg('amTrendSpan',[['recent','최근 10년'],['long','장기 기록']],long?'long':'recent'):'';
   const first=series[0], last=series.at(-1);
   const rate=(r,k)=>100*(r[k]/first[k]-1);
   const change=series.flatMap(r=>[rate(r,'pop'),rate(r,'n')]);
@@ -223,19 +277,18 @@ function amTrendView(regs){
   const x=r=>44+290*(r.y-first.y)/(last.y-first.y), y=v=>8+66*(hi-v)/(hi-lo);
   const line=(k,cls)=>{
     const points=series.map(r=>[x(r),y(rate(r,k))]);
-    return `<g class="${cls}"><polyline points="${points.map(p=>p.join(',')).join(' ')}"/>${points.map(([a,b])=>`<circle cx="${a}" cy="${b}" r="2.5"/>`).join('')}</g>`;
+    return `<g class="${cls}"><polyline points="${points.map(p=>p.join(',')).join(' ')}"/>${points.map(([a,b],i)=>`<circle cx="${a}" cy="${b}" r="${points.length>25?1.5:2.5}"><title>${series[i].y}년 · ${k==='pop'?amPopText(series[i].pop):series[i].n+'개교'}</title></circle>`).join('')}</g>`;
   };
   const rows=series.map(r=>`<tr><td>${r.y}</td><td class="num">${amPopText(r.pop)}</td><td class="num">${r.n}</td></tr>`).join('');
-  const choose=amDeskSelect('amTrendArea','추이 지역',[['','전국'],...AREA.map(a=>[a.k,a.k])],area);
   const info=`${area||'전국'} · ${first.y}년 대비 ${last.y}년 인구 ${label(rate(last,'pop'))}, 고교 야구부 ${label(rate(last,'n'))}`;
-  return csec('인구와 고교 야구부 추이',`<p class="aml-hint">${first.y}년 대비 ${last.y}년 변화</p>
+  return csec('인구와 고교 야구부 추이',now+`${span}<p class="aml-hint">${first.y}년 대비 ${last.y}년 변화${last.y-first.y+1>series.length?' · 인구 기록이 남은 해만 표시합니다.':''}</p>
     <div class="aml-row"><b class="aml-popline">인구 ${label(rate(last,'pop'))}</b><b class="aml-teamline">야구부 ${first.n} → ${last.n}곳</b></div>
     <svg class="aml-trend" viewBox="0 0 344 96" role="img" aria-label="${esc(info)}">
       <text x="1" y="12">+${hi}%</text><text x="1" y="77">${lo}%</text>
       <path d="M39 ${y(0)}H341"/><text x="44" y="94">${first.y}년</text><text text-anchor="end" x="334" y="94">${last.y}년</text>
       ${line('pop','aml-popline')}${line('n','aml-teamline')}
     </svg>
-    <details class="aml-years"><summary>연도별 수치 보기</summary><table class="am-lt"><thead><tr><th>등록 연도</th><th class="num">인구</th><th class="num">참가 학교</th></tr></thead><tbody>${rows}</tbody></table></details>`,choose);
+    <details class="aml-years"><summary>연도별 수치 보기</summary><table class="am-lt"><thead><tr><th>등록 연도</th><th class="num">인구</th><th class="num">참가 학교</th></tr></thead><tbody>${rows}</tbody></table></details>`,controls);
 }
 function amLifeView(){
   const st=G.amLife, p=st?.plan, regs=amRegions(), al=amAlumCounts();
@@ -263,10 +316,10 @@ function amLifeView(){
   const off=sleepers.map(s=>`<div class="aml-row">${amLnkS(s.n)}<span>${esc(s.area)} · ${s.paused}년부터</span></div>`).join('');
   return `<div class="aml-two"><div>${csec(`${G.year+1}년 참가 심의`,forecast+
     '<p class="aml-hint">12월 말까지 운영비나 장비를 지원받거나 지명 지원금을 확보하면 내년에도 리그에 참가합니다. 전학 자리가 부족해도 휴부를 미룹니다.</p>',amDeskButton('region','지역별 지원'))}
-    ${amTrendView(regs)}
+    ${amPoolSummary(regs)}
     ${csec(`휴부 중인 야구부 ${sleepers.length}곳`,(off||emptyState('현재 휴부 중인 야구부가 없습니다.'))+
     '<p class="aml-hint">휴부한 학교는 기록과 시설을 보관합니다. 두 시즌을 쉰 뒤 지역 수요가 회복되면 재창단 심의에서 우선권을 받습니다.</p>')}</div>
-    <div>${csec(`참가 학교 변동 · 현재 ${count}곳`,past||emptyState('1월에 확정한 창단·휴부·존속 기록을 이곳에 보관합니다.'))}</div></div>`;
+    <div>${amTrendView(regs)}${csec(`참가 학교 변동 · 현재 ${count}곳`,past||emptyState('1월에 확정한 창단·휴부·존속 기록을 이곳에 보관합니다.'))}</div></div>`;
 }
 function amDestinations(moves){
   return `<div class="aml-dest">${Object.entries(moves).map(([n,v])=>`<span>${amLnkS(n)} ${v}명</span>`).join('')}</div>`;
@@ -382,15 +435,17 @@ function amDeskUpdate(changes){
 }
 Object.assign(A,{
   amDesk(v){
-    UI.amDesk=AM_DESKS.some(([k])=>k===v)?v:'region';
+    UI.hsrReply=null;
+    const key=amDeskTabs().some(([k])=>k===v)?v:'region';
     UI.amSch=null; UI.amP=null; UI.amPledge=null; UI.amRet=null;
     UI.it=UI.it||{}; UI.it.amhub='local';
     if(UI.tab!=='league'||UI.lseg!=='am'||UI.modal)A.go('league:am');
-    UI.it.amhub='local'; render();
+    UI.it.amhub='local'; UI.amDesk=key; render();
   },
   amArea(v){ amDeskUpdate({amArea:v,amPick:null}); },
   amPick(v){ amDeskUpdate({amPick:v}); },
   amTrendArea(v){ amDeskUpdate({amTrendArea:v}); },
+  amTrendSpan(v){ amDeskUpdate({amTrendSpan:v==='recent'?'recent':'long'}); },
   amKind(v){ amDeskUpdate({amKind:v,amPick:null}); },
   amPartner(v){
     const s=amLocalSchool(v);
@@ -451,4 +506,51 @@ function amVarsityView(varsity,select){
   return csec('대학 진학생',`<div class="aml-row">${filters}${nav}</div>
     <p class="aml-hint">고교에서 대학 야구부로 진학한 선수를 관심 순으로 봅니다. 이름을 눌러 고교 시절과 대학 기록을 함께 확인하세요.</p>
     <div class="aml-paths">${html||emptyState('해당하는 선수가 없습니다.')}</div>`,select);
+}
+
+function amContractView(){
+  const report=G.amKit;
+  if(!report||!Object.keys(report.club).length)return '';
+  const ids=Object.keys(report.club).map(Number), data=report.club;
+  const amount=v=>Math.round(mvAdj(v)*100).toLocaleString('ko-KR');
+  const byClub=ids.map(t=>{
+    const q=data[t];
+    return `<tr><td>${esc(tshort(t,report.y))}</td><td class="num">${amount(q.ms)}</td><td class="num">${amount(q.hs)}</td><td class="num">${amount(q.un)}</td></tr>`;
+  }).join('');
+  return `<details class="aml-years aml-contract"><summary>${report.y}년 신인 계약과 야구용품 지원</summary>
+    <p class="aml-hint">신인을 뽑은 구단이 출신 중학교에 계약금의 3%, 마지막 학교에 7%만큼 용품을 보냅니다. 중학교는 구단별 합계만 집계합니다. 지원 중단 중인 고교는 제외합니다.</p>
+    <table class="am-lt"><caption>용품 지원액 · 만 원</caption><thead><tr><th>구단</th><th class="num">중학교</th><th class="num">고교</th><th class="num">대학</th></tr></thead>
+    <tbody>${byClub}</tbody></table></details>`;
+}
+function amPoolSummary(regs){
+  const total=Object.values(regs).reduce((n,r)=>n+r.floor,0);
+  const r=amCurrentPool(), prev=(G.amPools||[]).filter(z=>z.y<G.year).slice(0,60);
+  let info='';
+  if(r){
+    const result=r.picked!=null?'실제 지명 '+r.picked+'명':'순번당 후보 '+(r.total/Math.max(1,r.slots)).toFixed(2)+'명';
+    info=`<div class="aml-row"><b>${r.y}년 전체 후보 ${r.total}명</b><span>${r.basic?'기본 ':''}지명 순번 ${r.slots}개</span></div>
+      <div class="aml-row"><span>고교 ${r.hs}명 · 대학 ${r.un}명${r.other?' · 기타 '+r.other+'명':''}</span><b>${result}</b></div>`;
+    const extra=[r.campus?'대학 일반 진학 '+r.campus+'명':'',r.other?'기타 '+r.other+'명':''].filter(Boolean);
+    const groups=r.roles?[['투수',r.roles.P],['포수',r.roles.C],['내야수',r.roles.IF],['외야수',r.roles.OF]]:[['투수',r.pitchers],['야수',r.varsity-r.pitchers]];
+    const positions=groups.map(([label,n])=>`<span>${label} ${n}명</span>`).join(' · ');
+    if(r.varsity!=null)info+=`<div class="aml-intake">
+      <div class="aml-row"><b>야구부 소속 ${r.varsity}명</b><span>순번당 ${(r.varsity/Math.max(1,r.slots)).toFixed(2)}명</span></div>
+      <p class="aml-hint">고교 ${r.hs}명 · 대학 야구부 ${r.un-r.campus}명<br><span class="aml-positions">${positions}</span></p>
+      ${extra.length?`<p class="aml-hint">${extra.join(' · ')}은 전체 후보에만 포함합니다.</p>`:''}</div>`;
+    info+=`<p class="aml-hint">${r.basic?'시즌 중 후보는 달라질 수 있습니다. 기본 순번은 우선 지명과 연고 지명을 제외합니다.':'구단이 순번을 건너뛰면 실제 지명 인원은 줄어듭니다.'}</p>`;
+  }
+  // Compare registered candidates per actual pick. A larger league can have
+  // more names and fewer choices per turn. Ignore incomplete legacy rows.
+  const samples=prev.filter(v=>Number.isFinite(v.varsity)&&v.slots>0);
+  const low=samples.length>1?samples.reduce((a,b)=>a.varsity*b.slots<=b.varsity*a.slots?a:b):null;
+  const minimum=low?`<div class="aml-low">
+    <span>지명 순번당 야구부 후보가 가장 적었던 해</span>
+    <b>${low.y}년 · 순번당 ${(low.varsity/low.slots).toFixed(2)}명</b>
+    <span>고교·대학 야구부 ${low.varsity}명 · 지명 순번 ${low.slots}개</span>
+  </div>`:'';
+  const past=prev.length?`<details class="aml-years aml-drafts"><summary>지난 드래프트 보기 · ${prev.length}년</summary>${minimum}
+    <table class="am-lt"><thead><tr><th>연도</th><th class="num">고교 수</th><th class="num">전체 후보<br>야구부 소속</th><th class="num">순번</th><th class="num">지명</th></tr></thead>
+    <tbody>${prev.map(v=>`<tr${low===v?' class="aml-sel"':''}><td>${v.y}</td><td class="num">${v.schools}</td><td class="num">${v.total}<br><b>${v.varsity??'–'}</b></td><td class="num">${v.slots}</td><td class="num">${v.picked}</td></tr>`).join('')}</tbody></table></details>`:'';
+  const floor=G.amFill?'권역별 최소 팀 수는 전국을 합해 '+total+'곳입니다.':'기존 야구부가 모두 합류하면 권역별 최소 팀 수를 적용합니다.';
+  return csec('신인 드래프트 후보',info+`<p class="aml-hint">${floor} 휴부해도 기본 후보를 줄이지 않고 재학생을 다른 학교로 연결합니다.</p>`+amContractView()+past,amDeskButton('path','프로 가는 길'));
 }

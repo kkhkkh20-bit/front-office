@@ -3,7 +3,7 @@
 const HSO_FAMILY={meal:'원정 도시락',kit:'공용 장비 나눔',study:'방과 후 학습 도우미'};
 const HSO_GIFTS={supplier:'야구용품 지원 신청',alumni:'모교 후원 요청'};
 const hsoTerm=()=>G.year*2+(dobj(G.day).m>6?1:0);
-const hsoNewsKinds={visit:'스카우트',press:'취재·촬영',mentor:'원포인트 레슨',kit:'야구부 후원',league:'연습리그',study:'국내 연수',star:'화제의 선수',us:'미국 구단 제안'};
+const hsoNewsKinds={ref:'추천·면담',visit:'스카우트',press:'취재·촬영',mentor:'원포인트 레슨',kit:'야구부 후원',league:'연습리그',study:'국내 연수',star:'화제의 선수',us:'미국 구단 제안'};
 const hsoFollow=n=>hsDir()?.n===n||G.amFw?.[ME()]?.includes('s:'+n);
 function hsoPost(s,k,title,body,opts={}){
   const row={d:G.day,n:s.n,k,title,body};
@@ -18,7 +18,7 @@ function hsoPost(s,k,title,body,opts={}){
     const J=hsDir(), log=J.desk||(J.desk=[]);
     log.unshift(row); if(log.length>20)log.length=20;
     hsfLog(title,1);
-    if(opts.mail)mail(s.n,title,body,{kind:'경력'});
+    if(opts.mail)mail(s.n,title,body,{kind:'경력',...(k==='ref'?{acts:[{l:'선수 추천',a:'hsoGo',v:'ref'}]}:{})});
   }
   return row;
 }
@@ -157,9 +157,13 @@ function hsoPressWhy(s,kind){
   if(!hsoShootDay(s,G.day))return '시험과 대회를 피해 잡을 수 있는 날이 없습니다.';
   return '';
 }
-function hsoPress(s,kind){
+function hsoPress(s,kind,topic){
   const w=hsoPressWhy(s,kind); if(w)return w;
   const p=s.hso.press;
+  if(kind==='interview'){
+    if(topic&&!Object.hasOwn(HSR_TOPICS,topic))return '방송할 인터뷰 주제를 확인하세요.';
+    p.topic=topic||'review';
+  }else delete p.topic;
   if(kind==='no'){p.state='closed';if(hsoUs(s))hsfLog('지역 방송 촬영 사양');return '';}
   p.state='booked'; p.mode=kind; p.shoot=hsoShootDay(s,G.day);
   if(hsoUs(s))hsfLog(dmd(p.shoot)+' 지역 방송 촬영 확정');
@@ -171,7 +175,16 @@ function hsoFilm(s,p){
   const talk=p.mode==='interview'&&p.agree&&hsoOnRoster(s,p.pid);
   p.state='aired';p.mode=talk?'interview':'team';
   const title=talk?s.n+' '+p.name+', 지역 스포츠 뉴스 출연':s.n+' 야구부의 하루, 지역 방송에 소개';
-  const body=p.game+'. '+(talk?p.name+'의 '+p.box+' 활약과 훈련 과정을 소개했습니다.':'학생의 얼굴과 이름 없이 훈련 장비와 그라운드만 담았습니다.');
+  let body=p.game+'. ';
+  if(talk){
+    const isP=p.box.includes('이닝');
+    const [q,a]=hsrTalk({topic:p.topic||'review',isP,k:isP?'ctl':p.box.includes('홈런')?'power':'base'});
+    body+=p.name+' · '+p.box+'. 기자 “'+q+'” '+p.name+' “'+a+'”';
+    p.interview={q,a};
+  }else{
+    delete p.interview; delete p.topic;
+    body+='학생의 얼굴과 이름 없이 훈련 장비와 그라운드만 담았습니다.';
+  }
   amSupportBook(s).film=G.day;
   hsoExposure(s,talk?2:1);
   hsoPost(s,'press',title,body,{mail:true});
@@ -200,7 +213,7 @@ function hsoCoverage(S,g,d,meta){
     const o=hsoState(s);
     const p=o.press={term,d,due:d+14,state:'open',game,pid:x.id,name:x.n,box:x.b,agree:hsqU('agree',n,d,x.id)<.78};
     if(us)hsoPost(s,'press','지역 방송국의 취재 제안',game+'. '+x.n+' · '+x.b+'. '+dmd(p.due)+'까지 내 학교 › 운영실 › 현장 소식에서 촬영 범위를 정합니다.',{private:true,mail:true});
-    else if(hsoShootDay(s,d))hsoPress(s,p.agree?'interview':'team');
+    else if(hsoShootDay(s,d))hsoPress(s,p.agree?'interview':'team',Object.keys(HSR_TOPICS)[Math.floor(hsqU('pressTopic',n,d)*3)]);
   }
 }
 function hsoPressDaily(){

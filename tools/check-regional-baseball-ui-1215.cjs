@@ -14,6 +14,7 @@ const {startSiteServer}=require('./lib/site-server.cjs'),{openSiteGame}=require(
       const context=await browser.newContext({viewport:{width,height},isMobile:width<700,hasTouch:width<700});
       const page=await context.newPage(),failures=[];
       page.setDefaultTimeout(20000);
+      if(process.env.UI_NAV_MS)page.setDefaultNavigationTimeout(Number(process.env.UI_NAV_MS));
       page.on('pageerror',e=>{failures.push(e.stack);console.error('PAGE',e.stack);});
       page.on('console',m=>{if(m.type()==='error'&&!/net::ERR|Failed to load resource/.test(m.text())){failures.push(m.text());console.error(m.text());}});
       await page.route('https://**/*',r=>r.abort());
@@ -297,7 +298,17 @@ const {startSiteServer}=require('./lib/site-server.cjs'),{openSiteGame}=require(
         if(amHomeClub(s)?.id!==tid||G.teams.filter(t=>amLocalReach(s,t.id)).length!==1)throw Error('school is not locked to its home club');
         return {n,tid,bud:hsDir().bud,cash:team(tid).cash,approved:hsqU('amAsk',G.year,'grant',n,tid)*100<amAskPct(s,'grant',tid)};
       });
-      await click(grant);await shot('director-ask');
+      // G.unemp is the career transition record. The director flag must be
+      // a boolean, as it is in both the pledge and confirmation handlers.
+      assert.equal(await page.evaluate(()=>typeof G.unemp),'object');
+      await click(grant);
+      assert.equal(await page.locator('[data-a="amPledgeConfirm"]').textContent(),'신청 확정');
+      await click('[data-a="amPledgeCancel"]');
+      assert.equal(await page.locator('[data-a="amPledgeConfirm"]').count(),0);
+      assert.deepEqual(await page.evaluate(({n,tid})=>[hsDir().bud,team(tid).cash,amSupportOf(G.schools[n])?.asks?.grant?.length||0],ask),[ask.bud,ask.cash,0]);
+      await click(grant);
+      assert.equal(await page.evaluate(()=>UI.amPledge.ask===true),true);
+      await shot('director-ask');
       await click('[data-a="amPledgeConfirm"]');
       const ledger=await page.evaluate(({n,tid})=>({cash:team(tid).cash,bud:hsDir().bud,asks:G.schools[n].local?.asks?.grant}),ask);
       assert.deepEqual(ledger.asks,[ask.tid]);
@@ -307,6 +318,25 @@ const {startSiteServer}=require('./lib/site-server.cjs'),{openSiteGame}=require(
       assert.equal(await page.locator('.aml [data-a="amAskTid"]').count(),0);
       assert.equal(await page.locator('.aml [data-am-home]').getAttribute('data-am-home'),String(ask.tid));
       await shot('director-reply');
+      const lesson='[data-a="amPledge"][data-v="mentor"]';
+      assert.equal(await page.locator(lesson).isEnabled(),true);
+      await click(lesson);
+      assert.equal(await page.locator('[data-a="amPledgeConfirm"]').textContent(),'신청 확정');
+      const speaker=await page.locator('select[data-a="hsoPledgePro"] option').last().getAttribute('value');
+      await page.selectOption('select[data-a="hsoPledgePro"]',speaker);
+      const expected=await page.evaluate(({n,tid,speaker})=>{
+        if(String(UI.amPledge.pid)!==speaker||UI.amPledge.tid!==tid)throw Error('selected instructor lost');
+        return hsqU('amAsk',G.year,'mentor',n,tid)*100<amAskPct(G.schools[n],'mentor',tid,speaker);
+      },{...ask,speaker});
+      await shot('director-lesson');
+      await click('[data-a="amPledgeConfirm"]');
+      const result=await page.evaluate(({n,tid})=>{
+        const a=amSupportOf(G.schools[n]);
+        return {ask:a.asks.mentor,grant:a.asks.grant,player:String(a.mentor?.id||''),bud:hsDir().bud,cash:team(tid).cash};
+      },ask);
+      assert.deepEqual(result,{ask:[ask.tid],grant:[ask.tid],player:expected?speaker:'',bud:ledger.bud,cash:ledger.cash-(expected?5:0)});
+      assert.equal(await page.locator(lesson).isDisabled(),true);
+      await shot('director-lesson-reply');
       await context.close();
     }
     console.log('PASS regional baseball school aid, season, playback and player links');

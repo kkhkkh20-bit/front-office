@@ -13,6 +13,7 @@ const {startSiteServer}=require('./lib/site-server.cjs'),{openSiteGame}=require(
       const context=await browser.newContext({viewport:{width,height},isMobile:width<700,hasTouch:width<700});
       const page=await context.newPage(),failures=[];
       page.setDefaultTimeout(35000);
+      if(process.env.UI_NAV_MS)page.setDefaultNavigationTimeout(Number(process.env.UI_NAV_MS));
       page.on('pageerror',e=>{failures.push(e.stack);console.error('PAGE',e.stack);});
       page.on('console',m=>{if(m.type()==='error'&&!/net::ERR|Failed to load resource/.test(m.text())){failures.push(m.text());console.error(m.text());}});
       await page.route('https://**/*',r=>r.abort());
@@ -51,16 +52,231 @@ const {startSiteServer}=require('./lib/site-server.cjs'),{openSiteGame}=require(
         const e=page.locator(sel+':visible').first();
         if(width<700)await e.tap();else await e.click();
       };
+      const openMail=async (a,v)=>{
+        const id=await page.evaluate(({a,v})=>{
+          const match=b=>b.a===a&&b.v===v;
+          const m=G.mail.find(x=>x.acts?.some(match));
+          if(!m)throw Error('missing inbox link '+a+' '+v);
+          A.go('inbox');A.mailJump(m.id);
+          return m.id+':'+m.acts.findIndex(match);
+        },{a,v});
+        await click('button[data-a="mailAct"][data-v="'+id+'"]');
+      };
       const tab=async k=>click(`.hso-bar [data-a="hsoGo"][data-v="${k}"]`);
       const ask=async (k,id)=>click(`[data-a="hsoAsk"][data-v="${k}"]${id?'[data-id="'+id+'"]':''}:not(:disabled)`);
       const confirm=async()=>click('[data-a="hsoConfirm"]');
-      const init=await page.evaluate(()=>{
+      await page.evaluate(()=>{
         FO_RNG=seededRand('hs-office-1215');DEMO.on=false;
         newGame(6);fdStart();fdAdvance(false);let guard=0;while(G.fd&&!G.fd.done&&guard++<500)fdAdvance(true);
         hireMgr(G.mmarket[0].id,3);G.tut={done:true,step:99};G.medSet=true;UI.title=false;
         schList();if(!G.amU?.yr)amBoot(G.year);
         amFillOpen(G.year-2);
         G.day=dnum(G.year,3,1);G.amL=amNewSeason(G.year,true);amCollegeOpen(G.year);
+      });
+      // A GM receives recommendations only in the club's own inbox. Work
+      // on a copy so this year's office decisions can start on March 1.
+      const rec=await page.evaluate(()=>{
+        window.__office=G;
+        G=JSON.parse(JSON.stringify(G));worldReset();uiSaveSync();
+        const y=G.year, tid=G.user;
+        const s=Object.values(G.schools).find(s=>amHomeClub(s)?.id===tid);
+        if(!s)throw Error('no partner school');
+        const sc={id:93200,name:'추천담당',role:'am',region:areaDef(s.area).reg,skill:4};
+        G.scouts=[sc];
+        G.day=dnum(y,3,15);
+        hsoStart(G.day);
+        window.__recordFor=s=>{
+          const T=amRosters(G.year)[s.n];
+          for(const u of T.B.concat(T.P)){
+            const b=u.isP?{outs:18,bf:21,r:1,bb:1,so:8}:{pa:4,ab:3,h:2,d:1,bb:1,sb:1};
+            if(u.kind==='f')amFillAdd(G.amL,u,b);else amAdd(u,G.year,b,u.isP);
+          }
+          return hsrPeople(s).filter(p=>!p.why);
+        };
+        const p=window.__recordFor(s)[0];
+        const w=hsrSubmit(s,p.id,tid,'letter',p.strengths[0].k,sc.id);if(w)throw Error(w);
+        const r=hsrRows(s)[0];hsrDay(dobj(G.day));
+        return {name:r.n,school:s.n};
+      });
+      await openMail('amDesk','refs');
+      await page.locator('.hsr-inbox').waitFor();
+      await shot('pro-inbox');
+      const received=await page.locator('.hsr-inbox').innerText();
+      assert.ok(received.includes(rec.name)&&received.includes(rec.school));
+      await click('[data-a="hsrReply"][data-v="pass"]');await click('[data-a="hsrCancel"]');
+      assert.equal(await page.evaluate(()=>hsrInbox()[0].state),'sent');
+      await click('[data-a="hsrReply"][data-v="watch"]');await click('[data-a="hsrConfirm"]');
+      assert.equal(await page.evaluate(()=>hsrInbox()[0].state),'watch');
+      await shot('pro-priority');
+      await click('.aml-bar [data-a="amDesk"][data-v="cycle"]');
+      await shot('pipeline');
+      assert.ok((await page.locator('[data-am-desk="cycle"]').innerText()).includes('신인 드래프트 후보'));
+      const demand=page.locator('.aml-demand'), range=page.locator('.aml-capacity');
+      assert.match(await range.innerText(),/102곳[\s\S]*102곳[\s\S]*92곳/);
+      assert.match(await page.locator('.aml-positions').innerText(),/투수 \d+명 · 포수 \d+명 · 내야수 \d+명 · 외야수 \d+명/);
+      await page.selectOption('select[data-a="amTrendArea"]','서울');
+      assert.match(await range.innerText(),/21곳[\s\S]*21곳[\s\S]*19곳/);
+      await click('.aml-demand summary');
+      assert.ok((await demand.innerText()).includes('감소율의 30%'));
+      await shot('demand');
+      await page.selectOption('select[data-a="amTrendArea"]','');
+      const sample=await page.evaluate(()=>{
+        const y=G.year;
+        G.day=dnum(y,9,20);
+        const cls=G.draftClass, people=cls.map(id=>G.players[id]);
+        const u=people.find(p=>p.college&&colProg(p.school)), h=people.find(p=>!p.college&&G.schools[p.school]);
+        people.find(p=>p!==u&&p.college&&colProg(p.school)).hs4Campus=1;
+        for(const p of Object.values(G.players))if(p.draft?.y===y)delete p.draft;
+        const picks=G.teams.flatMap(t=>Array.from({length:11},()=>({tid:t.id,pid:-1})));
+        [u,h].forEach((p,i)=>{
+          p.team=G.user;p.prospect=false;p.draft={y,tid:G.user,bonus:i?35:102};
+          picks[i]={pid:p.id,tid:G.user};
+        });
+        G.draft={y,done:true,cls,picks};G.schLsY=null;
+        schDraftLs();amRecordPool(y);
+        const r=amCurrentPool();
+        // The chart uses observed seasons. Exercise both an old sparse save
+        // and sixty years from the annual samples kept with new draft records.
+        G.amFill=y-60;
+        G.amLife={hist:[{y,off:[],safe:[],open:[],total:102}],sleep:{},moves:[]};
+        for(const x of G.amNew)if(x.f)x.y=G.amFill;
+        G.pop=popDefault();
+        for(const [city,c] of Object.entries(G.pop.c)){
+          c.h=Array.from({length:11},(_,i)=>[y-11+i,Math.round(c.pop*(.93+.007*i)*10)/10,c.fan]);
+          (G.pop.dec[y-61]||(G.pop.dec[y-61]={}))[city]=c.pop*.70;
+        }
+        const old=amTrendSeries(amRegions(),'');
+        if(old.length!==12||old[0].y!==y-60)throw Error('sparse historical years '+old.length);
+        G.amPools=Array.from({length:61},(_,i)=>({...r,y:y-i,pop:r.pop.map(x=>Math.round(x*(1-i*.005)))}));
+        // The year with the fewest names need not have the fewest per turn.
+        Object.assign(G.amPools[3],{total:1200,varsity:275,slots:220,picked:220,teams:20});
+        Object.assign(G.amPools[5],{total:180,varsity:165,slots:110,picked:110});
+        delete G.amPools[7].varsity;
+        const state=JSON.stringify(G);render();
+        if(JSON.stringify(G)!==state)throw Error('reading the pipeline mutated the save');
+        const amount=v=>Math.round(mvAdj(v)*100).toLocaleString('ko-KR');
+        return {name:u.school,low:y-3,v:r.varsity,un:amount(7.14),ms:amount(4.11),hs:amount(2.45)};
+      });
+      const panel=await page.locator('.aml-intake').innerText();
+      assert.ok(panel.includes(sample.v+'명')&&panel.includes('일반 진학'));
+      await click('.aml-contract summary');
+      const book=await page.locator('.aml-contract').innerText();
+      assert.ok([sample.un,sample.ms,sample.hs].every(s=>book.includes(s)),book);
+      await page.locator('.aml-contract').evaluate(el=>el.scrollIntoView({block:'center'}));
+      // Numeric columns must keep whole amounts on one line, including on a phone.
+      const checkValues=async sel=>{
+        const bad=await page.locator(sel+' tr .num').evaluateAll(list=>list.filter(el=>{
+          const r=document.createRange();r.selectNodeContents(el);
+          const lines=new Set([...r.getClientRects()].filter(x=>x.width>0).map(x=>Math.round(x.top)));
+          return lines.size>(el.querySelector('br')?2:1)||el.scrollWidth>el.clientWidth+1;
+        }).map(el=>el.textContent.trim()).slice(0,4));
+        assert.deepEqual(bad,[],sel+' numeric cells');
+      };
+      await checkValues('.aml-contract');
+      assert.equal(await page.locator('.aml-positions span').count(),4);
+      assert.ok(await page.locator('.aml-positions span').evaluateAll(list=>list.every(el=>el.getClientRects().length===1)));
+      await shot('contracts');
+      await click('.aml-contract summary');
+      await click('.aml-drafts summary');
+      assert.equal(await page.locator('.aml-drafts tbody tr').count(),60);
+      const thin=await page.locator('.aml-low').innerText();
+      assert.ok(thin.includes(sample.low+'년')&&thin.includes('1.25명')&&thin.includes('275명')&&thin.includes('220개'),thin);
+      assert.equal(await page.locator('.aml-drafts tr.aml-sel td:first-child').innerText(),String(sample.low));
+      await page.locator('.aml-drafts summary').evaluate(el=>el.scrollIntoView({block:'start'}));
+      await checkValues('.aml-drafts');
+      await shot('draft-history');await click('.aml-drafts summary');
+      assert.equal(await page.locator('.aml-trend .aml-popline circle').count(),61);
+      await click('[data-a="amTrendSpan"][data-v="recent"]');
+      assert.equal(await page.locator('.aml-trend .aml-popline circle').count(),11);
+      await click('[data-a="amTrendSpan"][data-v="long"]');
+      await page.selectOption('select[data-a="amTrendArea"]','서울');
+      assert.equal(await page.locator('.aml-trend .aml-teamline circle').count(),61);
+      await page.locator('.aml-trend').evaluate(el=>el.scrollIntoView({block:'center'}));
+      await shot('long-trend');
+      await page.evaluate(n=>A.amPartner(n),sample.name);
+      assert.match(await page.locator('.aml').innerText(),/신인 계약 용품/);
+      await shot('college-gear');
+      const intro=await page.evaluate(()=>{
+        G=JSON.parse(JSON.stringify(window.__office));worldReset();uiSaveSync();
+        const refused=resignGM();if(refused)throw Error(refused);
+        const n=hsDirOpenings().find(n=>amHomeClub(G.schools[n])), e=hsDirTake(n);if(e)throw Error(e);
+        const s=hsDirSchool(), region=areaDef(s.area).reg, tid=G.teams.find(t=>t.id!==G.user&&t.id!==amHomeClub(s).id).id;
+        const sc={id:93400,name:'강현수',role:'am',region,skill:4};
+        G.lgStaff=G.lgStaff||{};G.lgStaff[tid]={...G.lgStaff[tid],sc:[sc]};
+        G.day=dnum(G.year,3,8);hsoStart(G.day);
+        const choices=window.__recordFor(s);
+        for(let i=0;i<9;i++,G.day++)for(const p of choices.slice(1)){
+          const key=String(rngHash('hs-ref',s.n,G.year,p.id,tid,G.day));
+          if(hsqU('refMeet',key)>.8||hsqU('refAsk',key)>.4||hsqU('refReply',key)>.4)continue;
+          hsrRemember(s,tid,sc,G.day,'고교 주말리그');
+          const before=JSON.stringify(G);
+          hsrSchoolView(s);hsrSchoolView(s);
+          if(JSON.stringify(G)!==before)throw Error('reading a referral mutated the save');
+          A.hsoGo('ref');
+          return {p:p.id,n:p.n,tid,k:p.strengths[1].k,sc:sc.name,home:amHomeClub(s).id};
+        }
+        throw Error('no two-consent interview case');
+      });
+      assert.equal(await page.locator('.aml-bar [data-a="amDesk"][data-v="refs"]').count(),0);
+      await page.selectOption('select[data-a="hsrPlayer"]',String(intro.p));
+      await page.selectOption('select[data-a="hsrClub"]',String(intro.tid));
+      await click('[data-a="hsrSkill"][data-v="'+intro.k+'"]');
+      await shot('recommend');
+      assert.ok((await page.locator('[data-office="ref"]').innerText()).includes(intro.sc));
+      await click('[data-a="hsoAsk"][data-v="refer"][data-y*="|letter|"]');
+      await shot('letter-review');await click('[data-a="hsoCancel"]');
+      assert.equal(await page.evaluate(()=>hsrRows(hsDirSchool()).length),0);
+      await click('[data-a="hsoAsk"][data-v="refer"][data-y*="|field|"]');await confirm();
+      await shot('recommended');
+      const notice=await page.evaluate(()=>{
+        const s=hsDirSchool(), r=hsrRows(s)[0];
+        G.day=r.reply;hsrDay(dobj(G.day));
+        if(r.state!=='watch')throw Error('review '+r.state);
+        const sc=G.lgStaff[r.tid].sc[0];
+        for(;G.day<r.until;G.day++)if(dobj(G.day).w===3&&!hsqOffDay(G.day)&&!G.amL.lgD?.includes(G.day))break;
+        G.obsVis={[r.tid]:Object.fromEntries(obsSchoolsOf(sc.region).filter(x=>x!==s.n).map(x=>[x,G.day-1]))};
+        obsVisitWeek(G.day);
+        render();return [r.id,r.k,r.tid,r.state,r.ob?.sid,amHomeClub(s).id];
+      });
+      assert.deepEqual(notice,[intro.p,intro.k,intro.tid,'ask',93400,intro.home]);
+      await openMail('hsoGo','ref');
+      await page.locator('[data-office="ref"]').waitFor();
+      await shot('meeting-request');
+      await click('[data-a="hsrTopic"][data-v="work"]');
+      await click('[data-a="hsoAsk"][data-v="meet"][data-x="work"]');await confirm();
+      assert.equal(await page.evaluate(()=>hsrRows(hsDirSchool())[0].state),'book');
+      await shot('meeting-booked');
+      const meeting=await page.evaluate(async checkSave=>{
+        const key=hsrRows(hsDirSchool())[0].key;
+        if(checkSave){
+          if(!saveNow())throw Error(SAVE_ERR||'failed to write slot');
+          await sbSettle(curSlot());const next=load();if(!next)throw Error('failed to load meeting');
+          G=next;worldReset();uiSaveSync();
+        }
+        const s=hsDirSchool(), r=hsrRows(s)[0];
+        if(r.key!==key||r.state!=='book')throw Error('missing meeting');
+        G.day=r.at;hsrDay(dobj(G.day));A.hsoGo('ref');
+        return [r.state,hsrTalk(r)[1],!!G.amDesk?.find(v=>v.k==='ref')];
+      },width===1366);
+      assert.equal(meeting[0],'met');assert.ok(!meeting[2]);await shot('meeting-answer');
+      assert.ok((await page.locator('.hsr-letter').innerText()).includes(meeting[1]));
+      await page.evaluate(()=>{
+        const s=hsDirSchool(), r=hsrRows(s)[0];
+        s.hso.press={d:G.day,due:G.day+14,state:'open',game:'주말리그 취재',pid:r.id,name:r.n,box:r.isP?'6이닝 8탈삼진':'3타수 2안타',agree:true};
+        A.hsoGo('press');
+      });
+      await click('[data-a="hsrPressTopic"][data-v="team"]');
+      await ask('press','interview');await confirm();
+      const quote=await page.evaluate(()=>{
+        const s=hsDirSchool(), p=s.hso.press;G.day=p.shoot;hsoPressDaily();render();
+        return [p.mode,p.topic,p.interview?.a];
+      });
+      assert.equal(quote[0],'interview');assert.equal(quote[1],'team');
+      await shot('broadcast-interview');
+      assert.ok((await page.locator('[data-office="press"]').innerText()).includes(quote[2]));
+      const init=await page.evaluate(()=>{
+        G=window.__office;delete window.__office;delete window.__recordFor;
+        worldReset();uiSaveSync();
         const refused=resignGM();if(refused)throw Error(refused);
         const n=hsDirOpenings().find(n=>amHomeClub(G.schools[n])), e=hsDirTake(n);if(e)throw Error(e);
         A.hsdGo('fin');return {n,bud:hsDir().bud};
@@ -73,12 +289,33 @@ const {startSiteServer}=require('./lib/site-server.cjs'),{openSiteGame}=require(
       assert.equal(await page.evaluate(()=>hsDir().ast),2);
       await click('.hsj-h [data-a="hsoGo"][data-v="man"]');
       await shot('students');
-      const pics=await page.evaluate(async()=>{
-        const sheets=await Promise.all(HS_OFFICE_SHEETS.map(async src=>{const img=new Image();img.src=src;await img.decode();return img.width;}));
-        const tags=[...document.querySelectorAll('.hso .hso-face')].map(e=>[getComputedStyle(e).backgroundImage.startsWith('url("data:image/webp;'),e.clientWidth,e.clientHeight]);
+      // Old -> new: the standalone file embeds WebPs, the release build
+      // extracts them. Verify the exact sheet URL and crop, and all three
+      // decoded files, including byte identity of the split release.
+      const pics=await page.evaluate(async split=>{
+        const images=await Promise.all(HS_OFFICE_SHEETS.map(async src=>{
+          const img=new Image();img.src=src;await img.decode();
+          return {w:img.naturalWidth,h:img.naturalHeight,url:img.src,src};
+        }));
+        const sheets=images.map(x=>[x.w,x.h,split?x.src:x.src.startsWith('data:image/webp;base64,')]);
+        const tags=[...document.querySelectorAll('.hso .hso-face')].map(e=>{
+          const s=getComputedStyle(e), k=images.findIndex(x=>s.backgroundImage==='url("'+x.url+'")');
+          return [k,e.clientWidth,e.clientHeight,s.backgroundPosition];
+        });
         return {sheets,tags};
-      });
-      assert.ok(pics.sheets.length===3&&pics.sheets.every(x=>x>900)&&pics.tags.length===6&&pics.tags.every(([b,w,h])=>b&&w>60&&h>60),JSON.stringify(pics));
+      },!!site);
+      assert.ok(pics.sheets.length===3&&pics.sheets.every(([w,h,v])=>w>900&&h>900&&v),JSON.stringify(pics.sheets));
+      assert.ok(pics.tags.length===6&&pics.tags.every(([k,w,h])=>(k===0||k===1)&&w>60&&h>60),JSON.stringify(pics.tags));
+      assert.equal(new Set(pics.tags.map(([k,,,at])=>k+' '+at)).size,6,'repeated applicant portrait');
+      if(site){
+        const original=fs.readFileSync(path.join(root,'src/ui/assets/00x_hs_office_data.js'),'utf8');
+        const bytes=[...original.matchAll(/data:image\/webp;base64,([a-z0-9+/=]+)/gi)].map(m=>Buffer.from(m[1],'base64'));
+        assert.equal(bytes.length,3);
+        pics.sheets.forEach(([,,src],i)=>{
+          assert.match(src,/^\.\/assets\/images\/[a-f0-9]+\.webp$/);
+          assert.ok(fs.readFileSync(path.join(site,src)).equals(bytes[i]),'wrong release image '+src);
+        });
+      }
       await ask('admit');await shot('confirm');await click('[data-a="hsoCancel"]');
       assert.equal(await page.evaluate(()=>hsDir().bud),init.bud);
       await ask('admit');await confirm();await ask('admit');await confirm();
@@ -199,6 +436,7 @@ const {startSiteServer}=require('./lib/site-server.cjs'),{openSiteGame}=require(
           A.hsdGo('staff');return ok;
         });
         assert.ok(check,'slot round trip');await shot('staff');
+        await click('.hsj-h [data-a="hsoGo"][data-v="man"]');
       }
       await tab('coach');
       await ask('release',name);await shot('release-review');await confirm();

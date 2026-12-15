@@ -97,12 +97,15 @@ function hs4Finish(d,tryout){
   const prestige=hsPrestigeAll(), picks=new Set(d.picks.filter(k=>k.pid>0).map(k=>k.pid));
   const U=amPipe().L, links=new Map(groups.map(([n])=>[n,hs4Connections(G.schools?.[n],prestige[n]??45)]));
   const programs=Object.values(amCols()).sort((a,b)=>a.lv-b.lv||a.n.localeCompare(b.n,'ko'));
-  const slots=hs4Vacancies(Object.values(U),programs,y), offers=[];
+  const slots=hs4Vacancies(Object.values(U),programs,y), offers=[], reports=[];
   function record(e,r,pro=false){
     const plan=pro?{path:'pro'}:hs4Choose(e,r,links.get(e.s),tryout.has(e.id),y);
     const row=[e.id,e.n,plan.path,null];
     (schools[e.s]||(schools[e.s]=[])).push(row);
     paths.set(e.id,plan.path);
+    // Keep the original ID to link a recommended reserve before enrollment
+    // gives that player a permanent college ID. No selection input is changed.
+    hsrLinkSenior(reports,e.s,e.id,row,y);
     if(plan.path==='college')offers.push({e,plan,row});
   }
   for(const id of new Set(d.cls)){
@@ -119,7 +122,11 @@ function hs4Finish(d,tryout){
     if(x.y!==y||x.how!=='고교 직행')continue;
     let p;
     try{ p=JSON.parse(x.pj); }catch(e){ continue; }
-    if(members.has(p?.school))(schools[p.school]||(schools[p.school]=[])).push([x.id,x.name,'overseas',x.club]);
+    if(members.has(p?.school)){
+      const row=[x.id,x.name,'overseas',x.club];
+      (schools[p.school]||(schools[p.school]=[])).push(row);
+      hsrLinkSenior(reports,p.school,x.id,row,y);
+    }
   }
   for(const [n,a] of groups){
     const lv=G.schools?.[n]?.lv??G.amHsLv?.[n]?.lv??55;
@@ -157,6 +164,7 @@ function hs4Finish(d,tryout){
     row[0]=id; row[3]=school.n; row[5]=plan.varsity?'team':'campus';
   }
   H.years[y]=schools;
+  hsrGraduate(reports,y);
   for(const yr in H.years)if(+yr<y-5)delete H.years[yr];
   _amRos=null; _hsPrC=null;
   amDraftRoutes(y);

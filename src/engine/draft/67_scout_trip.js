@@ -36,8 +36,16 @@ function tripSchools(k,y){ const S=G.amL&&G.amL.y===y?G.amL:null; if(k.startsWit
   const T=S&&S.tour[k]; if(T)return T.cur.filter(Boolean); if(k===AM_CROWN.k&&S)return amCrownField(S).map(r=>r.n); return amCollegeCup(k)?AREA.flatMap(a=>a.un):AREA.flatMap(a=>a.hs); }
 /* 출장 안: 그 주 대회마다 관심 선수 무게(집중 1.5·보통 1·참고 0.5) × 경기 날 수, 다른 스카우트와 겹치면 0.4배 */
 function tripPlanWeek(tid,w0,by){ by=by||obsBySchool(); const scs=clubAmScouts(tid); const F=obsFollowSet(tid), P=obsPriL(tid), y=dobj(w0).y; const out={}; const taken={};
-  const val=k=>{ let v=0, b=0; for(const n of tripSchools(k,y))for(const x of by[n]||[]){ if(F.has(x.id))v+=OBS_W[P[x.id]??1]; else b+=x.prospect?.08:.02; } return v+Math.min(1.2,b); }; /* 관심 밖 선수는 하루 세 경기만 보니 무게에 상한 */
-  for(const s of [...scs].sort((a,b)=>(b.skill||0)-(a.skill||0))){ const O=tripOptions(w0,s.region); let best=O[0], bs=.6; /* 학교 방문 기본 가치 */
+  const refs=hsrPlanRefs(tid,w0);
+  const val=k=>{
+    let v=0,b=0,asked=0;
+    for(const n of tripSchools(k,y)){
+      if(refs?.event[n])asked=Math.max(asked,refs.event[n]);
+      for(const x of by[n]||[]){ if(F.has(x.id))v+=OBS_W[P[x.id]??1]; else b+=x.prospect?.08:.02; }
+    }
+    return v+Math.min(1.2,b)+asked;
+  }; /* 관심 밖 선수는 하루 세 경기만 보니 무게에 상한 */
+  for(const s of [...scs].sort((a,b)=>(b.skill||0)-(a.skill||0))){ const O=tripOptions(w0,s.region); let best=O[0], bs=.6+(refs?.campus[s.region]&&!combineBusy(tid,s.id,w0+2)?refs.campus[s.region]:0); /* 학교 방문 기본 가치 */
     for(const o of O){ if(!o.days)continue; const v=val(o.k)*Math.min(1,o.days/2)*(taken[o.k]?.25:1)+(o.nat?.3:0)+(o.k.startsWith('wl:')&&amGroupReg(o.k.slice(3))===s.region?.3:0)+u01('trp'+w0+':'+tid+':'+s.id,o.k)*.2; if(v>bs){ bs=v; best=o; } }
     out[s.id]=best.k; if(best.days)taken[best.k]=1; }
   return out; }
@@ -58,8 +66,8 @@ function tripMigrate(){const w0=tripWk0(G.day),B=G.tripWkT=G.tripWkT||{};
     else G.tripWkLegacy=W;delete G.tripWk;}
   for(const tid in B)if(B[tid].w0<w0)delete B[tid];if(B[G.user]?.w0===w0)G.tripWk=B[G.user];return B;}
 /* 매주 월요일(모든 구단). 우리 구단은 팀장 맡기기면 그대로, 아니면 출장 안 메일 */
-function tripWeekly(day,force){ const w0=tripWk0(day); for(const t of G.teams||[]){ const tid=t.id; if(tid===G.user&&G.unemp)continue; if(!clubAmScouts(tid).length)continue; const P=tripPlanWeek(tid,w0);
-    if(tid!==G.user||tripAutoOn()){ tripApply(tid,P,w0); continue; }
+function tripWeekly(day,force){ const w0=tripWk0(day); for(const t of G.teams||[]){ const tid=t.id; if(!hsrActiveClub(tid))continue; if(!clubAmScouts(tid).length)continue; const P=tripPlanWeek(tid,w0);
+    if(tid!==G.user||G.unemp||tripAutoOn()){ tripApply(tid,P,w0); continue; }
     G.tripSeq=(G.tripSeq||0)+1; G.tripPend={tid,w0,id:G.tripSeq,P,crew:tripCrew(tid)}; const key=tripPendKey(G.tripPend); const sc=clubAmScouts(tid); const now=sc.filter(s=>tripOf(s)!==P[s.id]); /* 안마다 구단·주·번호·담당 명단을 붙인다. */
     if(!force&&now.length)mail('스카우트팀',`이번 주 출장 안: ${now.length}명 바꿈`,sc.map(s=>`${s.name}: ${tripName(tripOf(s))} → ${tripName(P[s.id])}`).join('\n')+'\n\n승인한 날부터 이번 주 일요일까지 적용합니다. 승인하지 않으면 유효한 기존 배정만 유지하며, 만료된 출장은 학교 방문으로 돌아갑니다.',{kind:'스카우트',acts:[{l:'이 안대로',a:'tripPlanGo',v:key},{l:'팀장에게 맡기기',a:'handOff',v:'scout'},{l:'바꾸기',a:'go',v:'staff:scouts'}]}); } } /* 팀장에게 맡기기: 권한 화면의 '스카우트 배치'(G.scoutAuto)를 켠다 — 배치와 출장을 함께 맡김(사용자 11-17) */
 /* 걸린 출장 안의 식별값(구단:주 시작일:번호). 옛 저장의 안은 구단·번호가 없다 */
@@ -81,17 +89,22 @@ function tripGoWhy(key){ const T=G.tripPend; key=key==null?'':String(key); const
 function tripPlanGo(key){ const why=tripGoWhy(key); if(why)return why; const T=G.tripPend; tripApply(G.user,T.P,T.w0); delete G.tripPend; return '팀장 출장 안대로 보냈습니다.'; }
 /* 지금 우리 구단에 걸린 출장 안(이전 구단 것은 없음으로 본다) */
 const tripPendNow=()=>!tripGoWhy()?G.tripPend:null;
-function tripSet(sid,k){ const s=clubAmScouts(G.user).find(x=>String(x.id)===String(sid)); if(!s)return '출장할 아마추어 스카우트가 없습니다.';const w0=tripWk0(G.day);if(!tripAllowed(k,s.region,w0))return '담당 권역 또는 이번 주 일정에 맞지 않는 출장입니다.';s.trip={k,from:G.day,to:w0+6,man:true,tid:G.user,reg:s.region};return `${s.name} 스카우트를 ${tripName(k)}(으)로 보냅니다. 이번 주 일요일까지입니다.`; }
+function tripSet(sid,k){ if(G.unemp)return '지금은 구단 업무를 볼 수 없습니다.'; const s=clubAmScouts(G.user).find(x=>String(x.id)===String(sid)); if(!s)return '출장할 아마추어 스카우트가 없습니다.';const w0=tripWk0(G.day);if(!tripAllowed(k,s.region,w0))return '담당 권역 또는 이번 주 일정에 맞지 않는 출장입니다.';s.trip={k,from:G.day,to:w0+6,man:true,tid:G.user,reg:s.region};return `${s.name} 스카우트를 ${tripName(k)}(으)로 보냅니다. 이번 주 일요일까지입니다.`; }
 /* 경기 날: 출장 중인 스카우트가 그 대회 경기를 본다(모든 구단 같은 식) */
-function tripWatchDaily(d){ if(!amTodayOk(d)||!_amToday.L.length)return; const games={}; for(const x of _amToday.L){ if(!x.ev)continue; (games[x.ev+'|'+x.gk]=games[x.ev+'|'+x.gk]||{ev:x.ev,L:[]}).L.push(x); }
+function tripWatchDaily(d){ if(!amTodayOk(d)||!_amToday.L.length&&!_amToday.refs?.length)return;
+  const games={}, today=_amToday.refs?_amToday.L.concat(_amToday.refs):_amToday.L;
+  for(const x of today){ if(!x.ev)continue; (games[x.ev+'|'+x.gk]=games[x.ev+'|'+x.gk]||{ev:x.ev,L:[]}).L.push(x); }
   const GL=Object.values(games); if(!GL.length)return;
-  for(const t of G.teams){ const tid=t.id; if(tid===G.user&&G.unemp)continue; const F=obsFollowSet(tid), P=obsPriL(tid); const seenBy={};
-    for(const s of clubAmScouts(tid)){ if(combineBusy(tid,s.id,d))continue; const k=tripOf(s); if(k==='sch'||k==='camp')continue; const mine=GL.filter(g=>g.ev===k); if(!mine.length)continue;
-      const pick=mine.map(g=>({g,v:g.L.reduce((a,x)=>a+(F.has(x.id)?OBS_W[P[x.id]??1]:0),0)+u01('tg'+d+':'+tid+':'+s.id,g.L[0].id)*.1})).sort((a,b)=>b.v-a.v).slice(0,TRIP_GAMES);
-      for(const {g} of pick)for(const x of g.L){ const o=x.kind==='e'?amPipe().L[x.id]:G.players[x.id]; if(!o)continue; const f=F.has(x.id); const key=s.id+':'+x.id; if(seenBy[key])continue; seenBy[key]=1;
+  for(const t of G.teams){ const tid=t.id; if(!hsrActiveClub(tid))continue; const F=obsFollowSet(tid), P=obsPriL(tid); const seenBy={};
+    for(const s of clubAmScouts(tid)){ if(combineBusy(tid,s.id,d))continue; const k=tripOf(s); if(k==='sch'||k==='camp')continue; const mine=GL.filter(g=>g.ev===k&&g.L.some(x=>x.kind!=='f'||x.tid===tid)); if(!mine.length)continue;
+      const pick=mine.map(g=>({g,v:g.L.reduce((a,x)=>x.kind==='f'&&x.tid!==tid?a:a+(F.has(x.id)?OBS_W[P[x.id]??1]:0)+hsrWeight(G.schools?.[x.sch],tid,d,x.id),0)+u01('tg'+d+':'+tid+':'+s.id,g.L[0].id)*.1})).sort((a,b)=>b.v-a.v).slice(0,TRIP_GAMES);
+      for(const {g} of pick)for(const x of g.L){
+        if(x.kind==='f'){hsrSeeDepth(x,tid,s,d,k);continue;}
+        const o=x.kind==='e'?amPipe().L[x.id]:G.players[x.id]; if(!o)continue; const f=F.has(x.id); const key=s.id+':'+x.id; if(seenBy[key])continue; seenBy[key]=1;
         obsAdd(o,tid,f?1+TRIP_PB[P[x.id]??1]:TRIP_OTHER); obsByAdd(o,tid,s.id,s);
+        if(G.schools?.[x.sch])hsrObserve(G.schools[x.sch],tid,s,d,tripName(k),x.id,x.b);
         if(hsDir()?.n===x.sch&&tripStand(x.b))hsoObserved(x.sch,tid,s,d,o.name||o.n,x.b,tripName(k));
-        if(tid!==G.user)continue; if(f)try{ obsLogGame(o,x,s.region,d,s,tripName(k)); }catch(e){}
+        if(tid!==G.user||G.unemp)continue; if(f)try{ obsLogGame(o,x,s.region,d,s,tripName(k)); }catch(e){}
         if(f||tripStand(x.b)){const B=G.tripWkT=G.tripWkT||{},w0=tripWk0(d),W=B[tid]?.w0===w0?B[tid]:(B[tid]={tid,w0,L:[]});G.tripWk=W;if(W.L.length<200)W.L.push([s.name,k,x.id,x.b,x.kind,s.id,tid]);} } } }
   try{ _dcc=null; }catch(e){} }
 /* 눈에 띈 경기: 투수 7탈삼진 이상·6이닝 무실점, 타자 3안타 이상·홈런 */

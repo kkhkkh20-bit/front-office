@@ -12,19 +12,32 @@
    Intakes before the system ran keep the old fixed 4+3 default members (AM_FN), so nobody already in a squad is removed.
    No main R() calls (hn / hsqU hashes only); walk-on applicants use withRng as before. */
 const HSI_Q=12, HSI_WO_MAX=3, HSI_WO_PER=3, HSI_P_N=5, HSI_CH_D=15;
+// A school without returning grades needs actual reserves. Count its named
+// freshmen once. Use a separate pair of saved counts so old cohorts retain
+// their exact seeded players, including the starting point for pitcher names.
+const HSI_FOUND_B=12, HSI_FOUND_P=6;
 const hsiOn=()=>hsoLive()||hsfOn()&&!!G.unemp;
 const hsiQI=()=>{ const H=G.hsq; return H&&H.qi&&H.qi.y===G.year?H.qi:null; };
 /* default (seeded) members per grade for one school and entry year: quota fill, else the old fixed numbers */
 function hsiFN(sch,ey,lvl,opening){
   const slots=(lvl==='hs'&&G.hsq?.fq?.[sch+'#'+ey])||AM_FN[lvl];
-  // A founding class must field a full lineup and five pitchers on its own.
-  return opening===ey?[Math.max(9,slots[0]),Math.max(5,slots[1])]:slots;
+  if(opening!==ey)return slots;
+  if(slots.length===4)return [slots[2],slots[3]];
+  return [Math.max(9,slots[0]),Math.max(5,slots[1])];
 }
 /* named first-years of a school for entry year Y (pipeline; walk-ons and released recruits included) */
 function hsiNamed(n,Y){ const out=[]; for(const e of Object.values(amPipe().L))if(!e.c&&e.s===n&&e.gy===Y+2&&!e.pm)out.push(e); return out.sort((a,b)=>String(a.id)<String(b.id)?-1:1); }
 /* default members = quota minus named first-years; pitchers first up to HSI_P_N of the grade */
 function hsiFill(n,Y){ const H=hsqStore(); H.fq=H.fq||{}; const L=hsiNamed(n,Y), g=Math.max(0,HSI_Q-L.length), nP=L.filter(e=>e.P).length, np=Math.min(g,Math.max(0,HSI_P_N-nP));
-  H.fq[n+'#'+Y]=[g-np,np]; _hsqMem=null; try{ _amRos=null; _amFE=null; }catch(e){} return H.fq[n+'#'+Y]; }
+  const k=n+'#'+Y, old=H.fq[k], slots=H.fq[k]=[g-np,np];
+  // Admission and walk-on choices still share the usual twelve places.
+  // On opening or re-entry only, the school recruits enough additional
+  // local students to carry substitutes through the first three seasons.
+  if(hsoLive()&&amFillY(n,Y)===Y&&(!old||old.length===4)){
+    const nB=L.length-nP;
+    slots.push(Math.max(slots[0],HSI_FOUND_B-nB),Math.max(slots[1],HSI_FOUND_P-nP));
+  }
+  _hsqMem=null; try{ _amRos=null; _amFE=null; }catch(e){} return slots; }
 /* squad size: named members + default members; grades from before the quota keep the old bench allowance (8 a squad, +-lv) */
 function hsiSquadN(n,named){
   const S=G.schools?.[n]; if(!S)return 99;
