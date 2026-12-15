@@ -45,3 +45,26 @@
   #app .hub-easy .hub-act .btn{padding-inline:var(--space-2)}
   #app .rsq-thumb{font-size:var(--fs-ctl)}
 }
+
+/* Keep recalculation next to the grades. The two blocks wrap independently
+   of the display size and at larger text scales. */
+#app .rse-recent{margin-bottom:var(--space-3);min-width:0;background:var(--bg);border-radius:var(--r)}
+#app .rse-recent summary{display:list-item;cursor:pointer;font-weight:700;color:var(--go-ink);padding:var(--space-2) var(--space-3);min-height:var(--h-touch);line-height:1.6}
+#app .rse-recent summary:focus-visible{outline:2px solid var(--go-ink)}
+#app .rse-recent [data-rse-compare]{min-width:0;padding:0 var(--space-3) var(--space-2)}
+#app .rse-recent p{line-height:1.6;margin:0 0 var(--space-2);word-break:keep-all;overflow-wrap:anywhere}
+#app .rse-recent-report{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,25em),1fr));gap:var(--space-3);font-variant-numeric:tabular-nums}
+#app .rse-recent-years{margin-bottom:var(--space-2)}
+#app .rse-recent-years>div{display:grid;grid-template-columns:1.35fr 1fr .75fr 1fr;text-align:right;gap:var(--space-1);line-height:1.5;align-items:center;padding-block:var(--space-1);border-bottom:var(--hairline) solid var(--line)}
+#app .rse-recent-years>div>:first-child{text-align:left}
+#app .rse-recent-years b,#app .rse-recent-checks b{color:var(--go-ink)}
+#app .rse-recent-checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16em),1fr));gap:var(--space-1);margin-bottom:var(--space-2)}
+#app .rse-recent-checks label{display:flex;align-items:center;gap:var(--space-2);min-height:var(--h-touch);padding-inline:var(--space-2);border-radius:var(--r);background:var(--panel);cursor:pointer}
+#app .rse-recent-checks label:has(:checked){box-shadow:inset 0 0 0 var(--hairline) var(--go-ink)}
+#app .rse-recent-checks input[type="checkbox"]{width:var(--fs-title);height:var(--fs-title);min-width:0;flex:none}
+#app .rse-recent-checks label span:last-child{margin-left:auto;white-space:nowrap}
+@media(max-width:430px){
+  #app .rse-recent [data-rse-compare]{padding-inline:var(--space-2)}
+  #app .rse-recent-years>div{grid-template-columns:1.17fr 1fr .74fr .95fr;overflow-wrap:anywhere}
+  #app .rse-recent .btn{min-height:var(--h-touch)}
+}

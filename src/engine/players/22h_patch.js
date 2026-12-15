@@ -258,6 +258,21 @@ function patchPayload(title,author,gameVersion){
     if(!savedStaff.has(row.p.id)&&patchImage(patchPhotoPath(row.p.id)))staff.push({key:row.key,values:{photo:true}});
   }
   for(const row of staff)attach(row.values,patchImage(patchPhotoPath(row.key.id)),'photos/staff-'+row.key.id);
+  // Owners and unattached managers do not occupy an active staff slot.
+  // They travel with a new-game workbook only, never as live staff edits.
+  const bookFaces=[];
+  const activeStaff=new Set(staff.map(row=>row.key.id));
+  const addFace=id=>{
+    if(id==null||activeStaff.has(id))return;
+    const path=patchPhotoPath(id), src=exlImageSrc(path);
+    if(!src)return;
+    const row={id};
+    attach(row,src,'photos/staff-'+id);
+    bookFaces.push(row);
+    activeStaff.add(id);
+  };
+  for(const t of G.teams)if(G.rosterSet?.owners?.includes(t.id))addFace(bossPeek(t.id).own.id);
+  for(const m of G.mmarket||[])if(m.rsCandidate)addFace(m.id);
   const abroad=[];
   for(const a of G.abroad||[]){
     if(!a.rsSource||a.end!=null||a.back)continue;
@@ -265,7 +280,7 @@ function patchPayload(title,author,gameVersion){
     attach(row,patchImage('p:'+a.id),'photos/p'+a.id);
     if(row.image)abroad.push(row);
   }
-  return {...(abroad.length?{abroad}:{}),manifest:{version:PATCH_VERSION,title:String(title||'프런트야구 패치').trim().slice(0,80),author:String(author||'').trim().slice(0,80),
+  return {...(abroad.length?{abroad}:{}),...(bookFaces.length?{bookFaces}:{}),manifest:{version:PATCH_VERSION,title:String(title||'프런트야구 패치').trim().slice(0,80),author:String(author||'').trim().slice(0,80),
     created:new Date().toISOString(),gameVersion:String(gameVersion),contents:[]},identity,players,staff,images};
 }
 function patchValidate(p){

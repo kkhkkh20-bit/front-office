@@ -294,6 +294,7 @@ function rseDetailView(s){
     for(const c of cols)done.add(c);
     if(!cols.length)return '';
     const fields=`<div class="rse-fields">${cols.map(c=>`<div class="rse-field${s.tab==='s'&&head[c]===EXL_SEASON_MIX[1]?' rse-mix-field':''}"><span>${esc(head[c])}${head[c]==='연봉'?' (백만 원)':''}</span><div>${rseInput(s,head,row,i,c)}</div></div>`).join('')}</div>`;
+    if(s.tab==='p'&&g==='ability')return `<fieldset><legend>${l}</legend>${rseRecentBox()}${fields}</fieldset>`;
     if(s.tab==='p'&&['pitch','dual','mind','extra','pick'].includes(g)){
       const help={pick:'지명 당시 구단과 순번을 기록합니다. 등록일과 FA 자격은 바뀌지 않습니다. 메이저 선호도는 0~100이며 비우면 성격을 따릅니다. 의향이 높고 해외 진출이 가까운 선수는 AI가 먼저 트레이드를 제안하지 않습니다.',pitch:RSE_PITCH_HINT,dual:'이도류는 주 포지션을 SP 또는 RP로 정하고 반대쪽 타격 능력을 넣습니다. 투수 전념이나 타자 전념도 반대쪽 능력을 보관합니다.',mind:RSE_MIND_HINT,extra:RSE_EXTRA_HINT}[g];
       return `<details class="rse-special" data-rse-special="${g}"${rseGroup(s)===g||g==='dual'&&row[head.indexOf('겸업 진로')]?' open':''}><summary>${l}</summary><p class="small muted">${help}</p>${fields}</details>`;

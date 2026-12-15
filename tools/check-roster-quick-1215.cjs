@@ -22,7 +22,10 @@ const {openSiteGame}=require('./lib/open-site-game.cjs');
       b.선수=[['이름','구단','생년월일','포지션','투타','지명 연도','지명 방식','충성심','메이저 선호도'],
         ['예구름',c,'2000-03-04','3B','우투우타',2019,'1차 지명',15,87]];
       for(let i=1;i<=46;i++)b.선수.push(['나'+String.fromCharCode(0xac00+i)+'별',c,'2004-03-06',i<20?'SP':i<25?'C':'CF','우투우타']);
-      b.기록=[];
+      b.기록=[['이름','구단','생년월일','구분','역할','리그','경기','타석','타수','안타','2루타','3루타','홈런','볼넷','사구','삼진','도루','도루실패']];
+      for(const [y,g,pa,ab,h,d,hr,bb,so] of [[2026,130,546,490,160,25,29,51,87],[2025,28,120,110,32,5,4,8,22],[2024,136,571,513,171,26,37,52,98],[2023,53,173,150,32,8,2,19,47]]){
+        b.기록.push(['예구름',c,'2000-03-04',y,'타자','1군',g,pa,ab,h,d,0,hr,bb,2,so,4,2]);
+      }
       b.수상=[RS_MEDAL_HEADERS,[2024,'MVP','','예구름','하늘','2000-03-04']];
       const H=b.구단[0];b.구단[1][H.indexOf('구단주')]='예여름';
       b.스태프=[['구단','보직','이름','보직 코드','작전','감독 경력'],[c,'감독','예겨울','mgr',71,'명문 감독']];
@@ -31,6 +34,7 @@ const {openSiteGame}=require('./lib/open-site-game.cjs');
     const snap=async label=>{
       for(const width of [1366,390,320]){
         await page.setViewportSize({width,height:width===1366?768:844});
+        if(label==='three')await page.locator('[data-rse-recent]').evaluate(el=>el.scrollIntoView({block:'start'}));
         const excess=await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth);
         assert.ok(excess<=1,label+' horizontal overflow '+width+' '+excess);
         if(shot){fs.mkdirSync(shot,{recursive:true});await page.screenshot({path:path.join(shot,label+'-'+width+'.png')});}
@@ -60,6 +64,33 @@ const {openSiteGame}=require('./lib/open-site-game.cjs');
       await button('rseUndo');
       assert.ok(await page.evaluate(()=>UI.rse.sheets.스태프.some(r=>r.includes('예하늘'))));
       await button('rseTab','p');await page.fill('[data-rsq-find]','예구름');await entry('예구름');
+      const report=page.locator('[data-rse-recent]');
+      const fields=()=>page.evaluate(()=>{
+        const sh=UI.rse.sheets.선수,row=sh.find(r=>r[sh[0].indexOf('이름')]==='예구름');
+        return ['컨택','파워','선구안','충성심','잠재력','세부 BABIP'].map(k=>row[sh[0].indexOf(k)]);
+      });
+      await set('컨택','31');
+      const previous=await fields();
+      await report.locator('summary').click();
+      await report.locator('[data-rse-grade]').first().waitFor();
+      assert.equal(await report.locator('.rse-recent-years>div').count(),4);
+      assert.ok((await report.innerText()).includes('2026년 50%')&&!(await report.innerText()).includes('2023'));
+      assert.deepEqual(await fields(),previous);
+      assert.equal(await report.locator('label').filter({hasText:'컨택'}).locator('input').isChecked(),false);
+      await snap('three');
+      await button('rseRecentAll');
+      const all=report.locator('[data-rse-grade]:enabled');
+      assert.equal(await all.count(),await report.locator('[data-rse-grade]:checked').count());
+      await button('rseRecentAll');
+      assert.ok(await page.locator('[data-a=rseRecentApply]').isDisabled());
+      await report.locator('label').filter({hasText:'컨택'}).click();
+      await button('rseRecentApply');
+      const applied=await fields();
+      assert.ok(applied[0]>31&&previous[0]===31);
+      assert.deepEqual(applied.slice(1),previous.slice(1));
+      await button('rseDetail','0');await button('rseUndo');
+      assert.deepEqual(await fields(),previous);
+      await entry('예구름');await set('컨택','');
       await page.locator('[data-rse-special=pick] summary').click();await set('메이저 선호도','98');
       await snap('history');await button('rseAwardAdd','gg');
       await snap('medals');

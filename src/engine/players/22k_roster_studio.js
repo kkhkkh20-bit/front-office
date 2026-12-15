@@ -190,7 +190,7 @@ function rsOmitPictures(payload,book){
   for(const obj of [identity.league,...identity.clubs,...staff.map(r=>r.values),...players.map(r=>r.values)]){
     delete obj.image; delete obj.photo;
   }
-  payload.images={}; delete payload.imageSmalls; delete payload.abroad;
+  payload.images={}; delete payload.imageSmalls; delete payload.abroad; delete payload.bookFaces;
   rsVisitImages(book,(row,c)=>{ row[c]=''; });
   const alias=book.선수?.[0]?.indexOf(RS_PICTURE_KEY)??-1;
   if(alias>=0)for(const row of book.선수.slice(1))row[alias]='';

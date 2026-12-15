@@ -23,6 +23,10 @@ const {openSiteGame}=require('./lib/open-site-game.cjs');
       book.선수=[['이름','생년월일','구단','포지션','투타','겸업 진로','겸업 수비 위치','겸업 컨택','겸업 잠재력'],
         ['예하늘','2008-01-05',team,'SP','좌투좌타','이도류','1B',42.5,70]];
       book.기록=[];
+      const hdr=book.구단[0];
+      for(const k of ['구단주','구단주 사진'])if(!hdr.includes(k))hdr.push(k);
+      book.구단[1][hdr.indexOf('구단주')]='예구름';book.구단[1][hdr.indexOf('구단주 사진')]='face.png';
+      book.스태프=[['구단','보직','보직 코드','이름','사진'],['무소속','감독 후보','candidate','예여름','face.png']];
       book.해외구단=[['리그','구단 번호','구단명'],['MLB',2,'하늘 종달새'],['AAA',2,'바다 파도'],['NPB',1,'호수 백조']];
       book.해외선수=[['이름','생년월일','리그','구단 번호','시작 등급','포지션','투타','이전 구단','현재 능력','사진'],
         ['예가람','2001-12-05','MLB',2,'AAA','SS','우투우타',team,53,'face.png']];
@@ -35,13 +39,16 @@ const {openSiteGame}=require('./lib/open-site-game.cjs');
       if(p.errors.length)throw Error('파일 검사 '+p.errors.slice(0,3).join());
       const snap=p=>{
         const g=JSON.parse(p.j),a=g.abroad.find(x=>x.name==='예가람'),b=Object.values(g.players).find(x=>x.name==='예하늘');
-        return [p.aliasN,p.abroadN,p.abroadStats,p.twoWay,b.tw?.r?.con,a.club,a.lines[0].h,!!patchImage('p:'+a.id,g),g.previewTake[0].rsPower.ranks.length];
+        return [p.aliasN,p.abroadN,p.abroadStats,p.twoWay,b.tw?.r?.con,a.club,a.lines[0].h,!!patchImage('p:'+a.id,g),g.previewTake[0].rsPower.ranks.length,
+          !!patchImage(patchPhotoPath(g.mmarket.find(m=>m.rsCandidate).id),g),!!patchImage(patchPhotoPath('own0'),g)];
       };
       const source=snap(p);
       const st=rsSt();st.preview=p;st.data=data;st.tab='lib';
       const out=[];
       for(const include of [true,false]){
         const bytes=(await hubPack({source:p,title:'가상 경력 연습',nick:'',include,cover:'none',local:true})).bytes;
+        const named=Object.keys(fflate.unzipSync(bytes)).filter(n=>n.startsWith('photos/'));
+        if(named.length!==(include?1:0))throw Error('사진 중복 또는 제외 '+named);
         const file=new File([bytes],'round.fopatch',{type:'application/zip'}), loaded=await rsReadFile(file);
         const result=rsApplyData(loaded,RS_WORLDS[2027]);
         if(result.errors.length)throw Error('공유 '+result.errors.slice(0,4).join());
@@ -51,8 +58,8 @@ const {openSiteGame}=require('./lib/open-site-game.cjs');
       return [source,...out];
     });
     console.log('round trip',info);
-    const exp=[3,1,1,1,42.5,'하늘 종달새',27,true,5];
-    assert.deepEqual(info,[exp,exp,exp.map((x,i)=>i===7?false:x)]);
+    const exp=[3,1,1,1,42.5,'하늘 종달새',27,true,5,true,true];
+    assert.deepEqual(info,[exp,exp,exp.map((x,i)=>[7,9,10].includes(i)?false:x)]);
     await page.evaluate(async()=>{await rsAddFile(globalThis.__rsTestFile);});
     await page.waitForFunction(()=>!!UI.rs?.sel&&!!UI.rs?.preview);
     const capture=async label=>{

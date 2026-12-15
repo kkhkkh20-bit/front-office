@@ -305,6 +305,7 @@ function rseTouched(s){
   s.dirty=true; s.stale=!!s.check; s.revision=(s.revision||0)+1;
   s.msg=''; s.bad=false;
   const old=document.querySelector('.rse-msg'); if(old)old.hidden=true;
+  const recent=document.querySelector('[data-rse-recent][open]'); if(recent)recent.open=false;
   const d=document.querySelector('[data-rse-dirty]'); if(d)d.textContent='저장 전';
   const u=document.querySelector('[data-a="rseUndo"]'); if(u)u.disabled=!s.undo.length;
   const c=document.querySelector('[data-rse-audit]'); if(c&&s.stale)c.textContent='변경 사항을 다시 검사해 주세요.';
@@ -357,6 +358,7 @@ Object.assign(A,{
   rseSort(v){ const s=UI.rse, c=+v; s.sort=s.sort&&s.sort.t===s.tab&&s.sort.c===c?(s.sort.d>0?{t:s.tab,c,d:-1}:null):{t:s.tab,c,d:1}; render(); },
   rsePg(v){ const s=UI.rse; s.page+=+v; render(); },
   rseUndo(){ const s=UI.rse, u=s&&s.undo.pop(); if(!u)return;
+    if(u.previousAuto)s.autoOff=u.previousAuto;
     if(u.addedImages)for(const name of u.addedImages)delete s.images[name];
     if(u.book){ Object.assign(s.sheets,u.book); s.club=u.club; s.move=u.move; }else if(u.rows)s.sheets[u.k]=u.rows; else if(u.traitRow)s.sheets[u.k][u.i]=u.traitRow; else{ const row=s.sheets[u.k][u.i]; if(row)row[u.c]=u.v; }
     s.tab=u.t; s.sel={}; rseTouched(s); s.msg='되돌렸습니다.'; s.bad=false; render(); },
