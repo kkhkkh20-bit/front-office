@@ -1,8 +1,12 @@
 /* ---------- 단장 프로필: 새 게임에서 이름·나이·출신·얼굴을 정하고, 사이드바 '단장 프로필'에서 본다 ---------- */
 // Discardable name and portrait suggestions must not affect a season.
-// Use a separate sequence so another click can refresh even within one tick.
+// As with the roster shuffle, use the world's first name when available.
+// A counter makes repeated clicks distinct without sampling the system clock.
 let gpPreviewIndex=0;
-function gpPreviewSeed(){ return rngHash('gm-profile-preview',Date.now(),++gpPreviewIndex); }
+function gpPreviewSeed(){
+  const w=UI.title?UI.world:G;
+  return rngHash('gm-profile-preview',w?.players?.[1]?.name,w?.year,w?.day,UI.title?UI.pickT:w?.user,++gpPreviewIndex);
+}
 function gpPreviewFace(){ return 'gm'+gpPreviewSeed()%1000000; }
 function gpDefault(){
   // genName reserves both today's names and the archive pool. Give it
