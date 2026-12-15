@@ -47,6 +47,7 @@ function rseUsedImages(s){ const out={};
     for(const r of sh.slice(1)){ const v=exlText(r?.[i]), src=v&&rseImg(s,v); if(src)out[dir+v.split(/[\\/]/).pop()]=src; } }
   return out; }
 function rseOpen(o){
+  if(UI.rs?.localRequest)rsCancelLocal(UI.rs);
   const s=UI.rse={images:{},hubParent:o.parent||null,tab:'p',club:o.tenure||'',pos:'',q:'',sort:null,page:0,sel:{},undo:[],back:o.back||'main',libId:o.libId||null,src:o.data||null,
     firstTool:o.tool,tableFile:o.tableFile,raw:!!o.raw,groups:o.tenure!=null?{p:'tenure'}:{},missing:false,sheets:null,check:null,stale:false,msg:'',bad:false,dirty:false,fail:false,fresh:!o.data,y:o.y||(o.back==='roster'&&!o.data?rsCreateYear():RS_Y0)};
   if(o.data&&o.data.sheets)s.y=rsSettings(o.data.sheets).y||RS_Y0;
@@ -96,7 +97,8 @@ function rseBuild(){
   const base=G, ns=_nmSet, nd=_nmDay;
   try{
     let j=w.j, p=null;
-    if(s.src){ p=rsApplyData(s.src,w); j=p.j; }
+    // The editor constructs its own world from the immutable preview string.
+    if(s.src){ p=rsReadyFile(s.src,w)||rsApplyData(s.src,w); j=p.j; }
     G=JSON.parse(j); worldReset(); if(!p)patchStartingStaff();
     const set=s.src&&s.src.sheets?rsSettings(s.src.sheets):null;
     const book=rosterSetWorkbook(set?set.title:p?.title||'새 로스터',set?set.author:p?.author||'',G.year,{ids:true,studio:true,seasonOnly:p?.seasonOnly});
@@ -317,12 +319,27 @@ Object.assign(A,{
   rseNew(){ rseOpen({back:'roster'}); },
   async rseLib(id,el){
     const r=rsSt(), assist=el?.dataset?.rseAssist==='1', tenure=el?.dataset?.rseTenure, copy=assist||tenure!=null;
-    try{ const rec=await rsLibGet(id); if(!rec)throw Error('로스터 파일을 찾을 수 없습니다.');
-      const data=await rsReadFile(new File([rec.bytes],rec.name));
-      if(UI.rs!==r||UI.sstep!=='roster'||copy&&r.sel!==id)return;
+    if(!UI.title||UI.sstep!=='roster'||r.deleting?.has(id)||r.hubUse||copy&&r.sel!==id)return;
+    rsCancelLocal(r);
+    const token={editId:id}, current=()=>UI.rs===r&&UI.title&&UI.sstep==='roster'&&r.req===token&&r.localRequest===token;
+    r.req=r.localRequest=token; r.msg='편집할 로스터를 열고 있습니다.'; r.bad=false;
+    render();
+    try{
+      const rec=await rsLibGet(id);
+      if(!current())return;
+      if(!rec)throw Error('로스터 파일을 찾을 수 없습니다.');
+      const data=r.sel===id&&rsSameFile(r.data,rec)?r.data:await rsReadFile(new File([rec.bytes],rec.name),null,rsImageProgress(r,token));
+      if(!current()||copy&&r.sel!==id)return;
       // The preview shortcut always starts a copy, even for an editable draft.
-      rseOpen({back:'roster',parent:hubSource(rec),libId:rec.editor&&!copy?id:null,raw:rec.editor,tool:assist?'ai':null,tenure,data}); }
-    catch(e){ r.msg=e.message||'파일을 열 수 없습니다.'; r.bad=true; render(); }
+      rseOpen({back:'roster',parent:hubSource(rec),libId:rec.editor&&!copy?id:null,raw:rec.editor,tool:assist?'ai':null,tenure,data});
+    }catch(e){ if(current()){ r.msg=e.message||'파일을 열 수 없습니다.'; r.bad=true; } }
+    finally{
+      if(r.localRequest===token){
+        r.localRequest=null; if(r.req===token)r.req=null;
+        if(!r.bad)r.msg='';
+        if(UI.rs===r&&UI.sstep==='roster')render();
+      }
+    }
   },
   rseTab(v){ const s=UI.rse; if(!s||s.tab===v)return; s.tab=v; s.page=0; s.sel={}; s.missing=false; if(v!=='p'&&s.pos&&s.pos!=='B'&&s.pos!=='P')s.pos=''; rseMatchPosition(s); render(); },
   rseSort(v){ const s=UI.rse, c=+v; s.sort=s.sort&&s.sort.t===s.tab&&s.sort.c===c?(s.sort.d>0?{t:s.tab,c,d:-1}:null):{t:s.tab,c,d:1}; render(); },

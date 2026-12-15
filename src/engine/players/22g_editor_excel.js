@@ -515,12 +515,21 @@ function exlApplyStats(game, rows, roster=game, clubIds, seasonOnly){
     return result;
   }
   clubIds??=exlLookup(roster.teams,t=>[tfull(t),tnick(t)]);
-  const byName=new Map(), groups=new Map();
-  for(const p of Object.values(roster.players)){
-    const key=JSON.stringify([p.name,p.team??null]);
-    if(!byName.has(key))byName.set(key,[]);
-    byName.get(key).push(p);
-  }
+  // Registration has finished. Resolve thousands of imported seasons
+  // against two stable lists without rescanning the league on every row.
+  const groups=new Map();
+  const catalog=(source,additions)=>{
+    const map=new Map();
+    for(const p of Object.values(source.players)){
+      if(additions&&roster.players[p.id])continue;
+      const key=JSON.stringify([p.name,p.team??null]);
+      if(!map.has(key))map.set(key,[]);
+      map.get(key).push(p);
+    }
+    return map;
+  };
+  const byName=catalog(roster,false);
+  let added;
   const y=(game.startY??game.rosterSet?.y??NEW_GAME_YEAR)-1;
   // kind: 올해 (= y), any earlier season year (owner 12-11: year-by-year history, 1982 on), or 통산 (1군 career, includes the listed 1군 seasons)
   const kindOf=k=>k==='올해'?String(y):k==='통산'?k:/^\d{4}$/.test(k)&&+k>=EXL_STAT_Y0&&+k<=y?k:null;
@@ -533,8 +542,8 @@ function exlApplyStats(game, rows, roster=game, clubIds, seasonOnly){
         .filter(p=>!v.birth||exlDate(v.birth)===exlBirth(p,roster.year));
     // Players registered by the same workbook are not in the roster snapshot yet.
     if(!matches.length&&v.id==null&&roster!==game&&(tid!=null||v.team==='소속 없음'))
-      matches=Object.values(game.players).filter(q=>!roster.players[q.id]&&q.name===v.name&&(q.team??null)===tid&&
-        (!v.birth||exlDate(v.birth)===exlBirth(q,game.year)));
+      matches=((added??=catalog(game,true)).get(JSON.stringify([v.name,tid]))||[])
+        .filter(q=>q.name===v.name&&(q.team??null)===tid&&(!v.birth||exlDate(v.birth)===exlBirth(q,game.year)));
     const p=matches.length===1?game.players[matches[0].id]:null;
     if(!p){error('일치하는 선수를 한 명으로 확인할 수 없습니다.');continue;}
     if(!groups.has(p.id))groups.set(p.id,{});
@@ -833,6 +842,19 @@ function exlFreeNo(p,tid){
   if(used.has(n)||claim.has(n))return false;
   p.no=n; p.noT=tid; return true;
 }
+// In a new roster, registration only appends one player. No existing
+// player or picture is edited before the last validation that can fail.
+// Keep their entries, but snapshot the player table and all market state.
+// In a running save keep the full checkpoint as before.
+function exlNewCheckpoint(roster){
+  if(!roster)return structuredClone(G);
+  const copy={...G,players:null};
+  if(G.patchImages)copy.patchImages=null;
+  const state=structuredClone(copy);
+  state.players=Array.isArray(G.players)?G.players.slice():{...G.players};
+  if(G.patchImages)state.patchImages=G.patchImages;
+  return state;
+}
 function exlPlayerNew(v,clubs,roster=false){
   const miss=EXL_NEW_NEED.filter(k=>v[k]==null);
   if(miss.length)return {err:'새 선수 등록에는 '+miss.map(k=>EXL_PLAY.find(c=>c[0]===k)[1]).join('·')+' 열이 필요합니다.'};
@@ -889,7 +911,7 @@ function exlPlayerNew(v,clubs,roster=false){
   const D=exlNewDefaults(isP,pos,role,foreign);
   const id=G.nextId, nextId=G.nextId;
   // Imports run through newForeign, which also touches league-wide bookkeeping; those rows roll back from a copy.
-  const checkpoint=foreign?structuredClone(G):null;
+  const checkpoint=foreign?exlNewCheckpoint(roster):null;
   const undo=()=>{
     if(checkpoint){G=checkpoint;return;}
     delete G.players[id]; apDirty();

@@ -10,10 +10,18 @@ function patchFileBytes(src){
 }
 const PATCH_LOGO_EDGE=256, PATCH_LOGO_SMALL=64;
 const PATCH_LOGO_HINT='권장 형식은 512px 이상의 정사각형 PNG이며, 배경은 투명하게 저장해 주세요.';
+// Compact PNG/WebP files already in memory still go through image
+// decoding, size checks and normalization. Avoid two Blob transfers per face.
+function patchArchiveImage(bytes,type){
+  if(bytes instanceof Uint8Array&&bytes.length*4/3+32<=PATCH_IMAGE_MAX&&/^image\/(png|webp)$/.test(type))
+    return {type,size:bytes.length,packed:bytes};
+  return new Blob([bytes],{type});
+}
 async function patchNormalizeImage(file,logo,keep=false,pair=false,budget=PATCH_IMAGE_MAX){
   if(file.size>PATCH_IMAGE_INPUT_MAX)throw Error('이미지 원본은 20MB까지 올릴 수 있습니다.');
   if(file.type&&!/^image\/(png|webp|jpeg|gif|svg\+xml)$/.test(file.type))throw Error('그림은 PNG·JPG·WebP·SVG로 올려 주세요.');
-  const url=URL.createObjectURL(file);
+  const packed=file.packed instanceof Uint8Array;
+  const url=packed?'data:'+file.type+';base64,'+btoa(String.fromCharCode(...file.packed)):URL.createObjectURL(file);
   try{
     const im=new Image();
     im.src=url;
@@ -39,8 +47,11 @@ async function patchNormalizeImage(file,logo,keep=false,pair=false,budget=PATCH_
     };
     let large;
     if(keep&&w===h&&w===out&&/^image\/(png|webp)$/.test(file.type)&&file.size*4/3+32<=PATCH_IMAGE_MAX){
-      const bytes=new Uint8Array(await file.arrayBuffer());
-      large='data:'+file.type+';base64,'+btoa(String.fromCharCode(...bytes));
+      if(packed)large=url;
+      else{
+        const bytes=new Uint8Array(await file.arrayBuffer());
+        large='data:'+file.type+';base64,'+btoa(String.fromCharCode(...bytes));
+      }
     }
     large??=encode(out,logo?.88:.82);
     // A small number of high-detail photographs can consume the team's entire
@@ -53,7 +64,7 @@ async function patchNormalizeImage(file,logo,keep=false,pair=false,budget=PATCH_
       if(large.length>budget)throw Error('사진 용량을 줄이지 못했습니다. 더 작은 사진을 고르거나 일부를 제외해 주세요.');
     }
     return pair?{large,small:out<=PATCH_LOGO_SMALL?large:encode(PATCH_LOGO_SMALL,.84)}:large;
-  }finally{URL.revokeObjectURL(url);}
+  }finally{if(!packed)URL.revokeObjectURL(url);}
 }
 async function patchWriteFile(payload,workbook){
   if(!globalThis.fflate)await exlLoad();
@@ -142,7 +153,7 @@ async function patchReadFile(file,onRead){
     if(!bytes||!ext||!name.includes('/'))continue;
     try{
       const club=clubImages.has(name);
-      const img=await patchNormalizeImage(new Blob([bytes],{type:'image/'+ext}),name.startsWith('logos/'),true,club);
+      const img=await patchNormalizeImage(patchArchiveImage(bytes,'image/'+ext),name.startsWith('logos/'),true,club);
       const src=club?img.large:img;
       if(!seen.has(src)){ seen.add(src); size+=src.length; }
       if(club&&img.small!==src){

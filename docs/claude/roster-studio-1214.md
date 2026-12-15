@@ -72,3 +72,11 @@ Open 선수 → 특성 추천, or use 특성 추천 in an individual trait picke
 - Treat old choices as selected first in both review modes. A full set or a conflict needs an explicit removal to enable the new choice. Existing rows require confirmation and identical or invalid rows are skipped. Show the memo controls and result above the sticky phone footer.
 - Reapply dependent manual editor grades in stable order, including zero. Preserve hundredths for the editor offset where rounding to a tenth would move a displayed tenth on every save. Check repeated copies, the in-game editor and the converted package before shipping.
 - Build and run ONLY="로스터 특성" JOBS=2 node tools/check-logic.js and node tools/check-roster-traits-1215.cjs. Use synthetic fixtures only. See also [the discussion board](roster-hub-1213.md).
+
+## Opening a verified copy (12-15)
+
+- The title preview holds a byte snapshot only for its live, verified player workbook within the portable file limit. Reopening the same record checks the bytes from local storage as well as its key, name and timestamp. A replaced file, a missing record or a failed preview follows the normal read or error path. The applied league is reusable only with the same season world. The editor parses a separate world and writes a separate workbook. Saving still reads the actual saved file before publication.
+- Compact archive PNG and WebP files use a data URL directly. They still pass through image decoding, geometry and size checks. A large image or a different format keeps the Blob path.
+- A foreign registration in a fresh roster may only append a player until validation is complete. If a future registration step writes to an existing player or image before it can fail, revisit exlNewCheckpoint. Running games use the full checkpoint. Both the editor and the simulation use the same pitch-adjusted natural ground-ball grade before applying the edited offset.
+
+Run `JOBS=2 ONLY="로스터 빠른 편집" node tools/check-logic.js`, `JOBS=2 ONLY="로스터 특성" node tools/check-logic.js` and `node tools/check-roster-reuse-1215.cjs` in addition to the library and shared-copy checks. The browser fixture tests an in-place byte change, a replacement by a second tab, an edit isolated from the preview, a malformed workbook and image parity.

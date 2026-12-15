@@ -298,7 +298,7 @@ function spoilSnapTake(day,tids){ const P={}; for(const t of tids)for(const p of
 function playDay(day){ return runStepsSync(playDayWork(day)); }
 function* playDayWork(day){
   try{ legTrack(); }catch(e){}
-  try{ if(dayGames(day).some(x=>x.includes(G.user)))posOnlyDaily(day); }catch(e){} /* cafe 12-15 주 포지션만: the manager reports an unfilled spot before the game (03a) */
+  try{ if(posOnlyOn(G.user)&&dayGames(day).some(x=>x.includes(G.user)))posOnlyDaily(day); }catch(e){} /* cafe 12-15 주 포지션만: the manager reports an unfilled spot before the game (03a) */
   yield* playDayGames(day);
   // Check on the same date, including debuts in the final regular game.
   try{ achFirstDaily(); }catch(e){}

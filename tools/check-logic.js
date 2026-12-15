@@ -33371,6 +33371,12 @@ T('[로스터 특성 12-15] 구종이나 포수 특성 변경 뒤에도 직접 �
   ok(playStyles(c).join()==='oppo,cthrow'&&near(rt2Val(c,'cs'),59.5)&&near(rt2Val(c,'pull'),31.4),'포수 특성·방향과 세부 성적 동시 적용');
   const high={...pit,rx:{gb:55}},low={...c,rx:{pull:-60}};
   ok(near(rt2Set(high,'gb',46.1),46.1)&&near(rt2Set(low,'pull',66.7),66.7),'상하한에서 수치를 변경해도 목표한 값과 일치');
+  for(const sign of [-1,1]){
+    const id=Array.from({length:4096},(_,i)=>i+1).find(i=>sign*hn('gb',i)>1.7);
+    const edge={id,isP:true,r:{},sty:[],rx:{gb:sign*40}};
+    ok(id&&near(rt2Val(edge,'gb'),sign===1?80:20),'기본 땅볼 성향이 범위 밖인 선수');
+    for(const target of [59.8,20,80,46.1])ok(near(rt2Set(edge,'gb',target),target),'상한과 하한의 땅볼 성향 재편집 '+target);
+  }
   const b=rosterSetWorkbook('롤백','',2027,{studio:true}), H=b.선수[0],cell=(name,k)=>b.선수.find(r=>r[H.indexOf('이름')]===name)[H.indexOf(k)];
   ok(near(cell('예한결','세부 땅볼 성향'),55.2)&&near(cell('예새찬','세부 도루 저지'),59.5)&&near(cell('예새찬','세부 당겨치기'),31.4),'수치가 다시 내보낸 표에도 유지됨');
   // At age 25 the arm adjustment includes -0.25 points. Rounding the
@@ -33447,6 +33453,44 @@ T('[카페 12-15b 병역·상무] 코치 의견대로 모두는 검토 의견이
 T('[카페 12-15b 병역·상무] 상무 지원 안내의 병역 관리 버튼은 병역 화면 키를 가리킨다',()=>{
   fresh(); G.day=dnum(G.year,3,2); const m=sangmuNotice(); ok(m,'안내 메일 생성');
   const a=(m.acts||[]).find(x=>x.l==='병역 관리'); ok(a&&a.a==='go'&&(a.v==='staff:mil'||a.v==='roster:mil'),'병역 관리 버튼 목적지 '+JSON.stringify(a));
+});
+T('[로스터 빠른 편집 12-15] 외국인 등록이 실패하면 기존 선수·시장·사진과 다음 번호까지 보존한다',()=>{
+  globalThis.__seed(121518);buildWorld({lite:true,year:2027});
+  for(const p of Object.values(G.players))if(p.team===0)p.team=null;
+  apDirty();
+  const team=tfull(0), clubs=new Map([[team,0]]), first=Object.values(G.players)[0];
+  const key='p:'+first.id, picture='data:image/png;base64,Rg==';
+  ok(!patchImageSet(key,picture)&&patchImage(key)===picture,'기존 선수 사진');
+  const v={name:'예솔빛',team,birth:'2002-08-01',pos:'SP',foreign:'용병'};
+  const before=JSON.stringify(G), next=G.nextId, rng=__rngState(), draws=__rngCalls();
+  for(const roster of [true,false]){
+    const wrong=exlPlayerNew({...v,school:'예시고'},clubs,roster);
+    ok(wrong.err?.includes('학교'),'등록 후 학교 검사 '+wrong.err);
+    const invalid=exlPlayerNew({...v,sal:'불명'},clubs,roster);
+    ok(invalid.err?.includes('연봉'),'등록 후 연봉 검사 '+invalid.err);
+    ok(JSON.stringify(G)===before&&G.nextId===next&&patchImage(key)===picture,'기존 선수, 시장과 사진 복구');
+    ok(__rngState()===rng&&__rngCalls()===draws,'외부 난수 보존');
+  }
+  const signed=exlPlayerNew(v,clubs,true);
+  ok(signed.p?.id===next&&G.players[next].team===0&&patchImage(key)===picture,'재시도와 정상 등록 '+signed.err);
+});
+T('[로스터 빠른 편집 12-15] 기록은 같은 명단에서 새로 등록한 동명이인의 구단과 생일을 함께 확인한다',()=>{
+  globalThis.__seed(121519);buildWorld({lite:true,year:2027});
+  for(const p of Object.values(G.players))if(p.team===0)p.team=null;
+  apDirty();
+  const team=tfull(0), clubs=new Map([[team,0]]), name='예가람';
+  const birth=['2002-08-01','2002-08-02','2002-08-03'];
+  const add=i=>exlPlayerNew({name,team,birth:birth[i],pos:'CF'},clubs,true).p;
+  const roster=structuredClone(G), a=add(0), b=add(1);
+  const write=(snapshot,...values)=>exlApplyStats(G,[exlHead(EXL_STAT_INPUT),...values.map(([date,pa])=>
+    exlRow(EXL_STAT_INPUT,{name,team,birth:date,kind:'올해',role:'타자',g:20,pa,ab:pa,h:10}))],snapshot,clubs,new Set());
+  const rejected=write(roster,['',30],[birth[2],40]);
+  ok(rejected.errors.length===2&&rejected.rows.length===0,'겹치는 이름과 엇갈린 생일 거부');
+  const saved=write(roster,[birth[1],70],[birth[0],65]);
+  ok(!saved.errors.length&&saved.rows.length===2&&a.hist.some(h=>h.pa===65)&&b.hist.some(h=>h.pa===70),'선수별 기록 분리 '+saved.errors);
+  const snapshot=structuredClone(G), c=add(2);
+  const mixed=write(snapshot,[birth[0],71],[birth[2],72]);
+  ok(!mixed.errors.length&&a.hist.some(h=>h.pa===71)&&c.hist.some(h=>h.pa===72)&&b.hist.some(h=>h.pa===70),'기존과 신규 선수 구분 '+mixed.errors);
 });
 T('[QC 12-15 경기 보관] 서스펜디드 경기 재개 전 떠난 타자·투수도 박스스코어와 직전 누계에 남는다',()=>{
   const {U:h,ai:a}=gpSetup(), day=G.day, y=G.year;
