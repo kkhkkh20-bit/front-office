@@ -75,6 +75,8 @@ async function checkFilteredArticle(page,width,height){
       closeSheets(); G.mail=[]; G.stops=[]; G.evs=[]; G.offers=[]; delete G.ibFold;
       UI.mf='default'; UI.mfPriority='all'; UI.mfFrom=null; UI.mfUnread=false; UI._ibFirst=true;
       UI.ibSel=UI.ibOpen=UI.mailFocus=null;
+      // Each mode replaces every mail. Do not inherit a tap on the previous fixture at the same coordinates.
+      UI._clk=null;
       const m=mail('운영팀','협상 결과 확인','검사용 협상 본문입니다.',{kind:'일반'});
       m.read=false;
       if(mode==='decision'){
