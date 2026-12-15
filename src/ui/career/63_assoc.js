@@ -69,8 +69,9 @@ function amNewLine(){ if(typeof amNewInfo!=='function')return ''; const I=amNewI
   return `<p class="small">새 야구부: 고교 ${I.hs}곳 · 대학 ${I.col}곳 개설(신입생 고교 +${pct(I.sH)}% · 대학 +${pct(I.sC)}%)${I.due?` · ${I.due}곳 개설 예정(${nx}년부터)`:''}${rec?` · 최근 ${rec}`:''}. 신입생이 졸업하는 3~4년 뒤부터 드래프트 후보가 늘어납니다.</p>`; }
 function expNextTxt(){ const E=G.exp||{}, pace=expPace();
   const uvT=V=>V&&V.ut!=null?` · 우리 구단 ${expUvTxt(V.u==='a'?null:V.u)}`:'', tal=V=>V?` (찬성 ${V.yes}${V.no!=null?` · 반대 ${V.no}`:''}${V.abs?` · 기권 ${V.abs}`:''}, 필요 ${V.need}${uvT(V)})`:''; /* 12-07: our ballot + tally */
-  if(E.stage==='talk'){ const vd=expVd(E); return `${esc(expCities(E))} 창단안 ${dobj(vd).y}년 ${dmd(vd)} 구단 표결${E.re?'(한 표 차 부결 뒤 재표결)':''}`+(!G.unemp&&E.uvT===G.user?` · 우리 구단 ${expUvTxt(E.uv)} 예정`:!G.unemp&&E.ask===G.user?` · <b class="warn">우리 구단 표 미정(${dmd(vd-1)}까지, 정하지 않으면 기권)</b>`:!G.unemp?` · ${dmd(vd-14)} 우리 구단 표결 안내`:''); }
-  if(E.stage==='approved')return `${esc(expCities(E))} 창단 ${E.man?'확정(수동)':'승인'+tal(E.votes)} · ${E.ay+1}시즌 1군 진입`;
+  const hd=E.stage==='talk'||E.stage==='approved'?expStatus().hold:null, hold=hd?` · <b class="warn">짝 도시 대기</b> ${hiI(hd+'. 짝 도시가 생기면 두 구단이 함께 들어오고, 한국시리즈가 끝날 때까지 없으면 1군 진입이 1년 미뤄집니다.')}`:''; /* 12-16 two leagues stage 3 */
+  if(E.stage==='talk'){ const vd=expVd(E); return `${esc(expCities(E))} 창단안 ${dobj(vd).y}년 ${dmd(vd)} 구단 표결${E.re?'(한 표 차 부결 뒤 재표결)':''}`+hold+(!G.unemp&&E.uvT===G.user?` · 우리 구단 ${expUvTxt(E.uv)} 예정`:!G.unemp&&E.ask===G.user?` · <b class="warn">우리 구단 표 미정(${dmd(vd-1)}까지, 정하지 않으면 기권)</b>`:!G.unemp?` · ${dmd(vd-14)} 우리 구단 표결 안내`:''); }
+  if(E.stage==='approved')return `${esc(expCities(E))} 창단 ${E.man?'확정(수동)':'승인'+tal(E.votes)} · ${E.ay+1}시즌 1군 진입`+hold;
   if(G.teams.length>=EXP_MAX)return `최대 ${EXP_MAX}구단이라 더 늘리지 않습니다`;
   if(typeof lg2ExpBlock==='function'&&lg2ExpBlock())return `${LG2_MUST}구단부터는 양대 리그로 나눈 뒤에 신생 구단이 들어옵니다(협회가 해마다 12월 12일 전환 표결)`;
   if(pace==='none')return '창단 속도 없음: 신생 구단을 만들지 않습니다';
