@@ -118,7 +118,7 @@ function rseWorldReady(y){ const s=UI.rse; if(!s)return;
   else if(!s.sheets&&s.y===y)rseBuild();
   else if(s.wantCheck===y){ s.wantCheck=null; rseRunCheck(); }
   render(); }
-const rseCheckOf=p=>({total:p.summary?.players||0,edit:p.edit||0,auto:p.auto||0,autoEst:p.autoEst||0,players:p.players,clubs:p.clubs||[],stats:p.stats,errors:p.errors||[],warnings:p.warnings||[],notes:p.notes||[]});
+const rseCheckOf=p=>({total:p.summary?.players||0,edit:p.edit||0,auto:p.auto||0,autoEst:p.autoEst||0,autoMatch:p.autoMatch||0,autoMix:p.autoMix||0,players:p.players,clubs:p.clubs||[],stats:p.stats,errors:p.errors||[],warnings:p.warnings||[],notes:p.notes||[]});
 /* sheets as written to the file; copies, because applying a file strips columns from what it is given */
 function rseOut(s){ const o={}; for(const k of ['로스터','구단','선수','기록','스태프','설명'])if(s.sheets[k])o[k]=s.sheets[k].map(r=>Array.isArray(r)?r.slice():r); return o; }
 function rseRunCheck(){
@@ -193,7 +193,7 @@ function rseSide(s){
     <div class="small row between"><span>시즌·통산 기록</span><b>${s.sheets.기록.length-1}행</b></div>
     <div class="rse-audit" data-rse-audit>
     ${s.stale?'<p class="small muted">변경 사항을 다시 검사해 주세요.</p>':!c?'<p class="small muted">검사하면 새 게임에서 건너뛸 항목과 선수단 구성을 확인할 수 있습니다.</p>':`
-    <p class="small">적용 후 ${c.total}명 · 추가 ${c.players}명 · 수정 ${c.edit}명</p>${c.auto?`<p class="small">능력치 자동 설정 ${c.auto}명 · 기록 참고 ${c.autoEst}명</p>`:''}
+    <p class="small">적용 후 ${c.total}명 · 추가 ${c.players}명 · 수정 ${c.edit}명</p>${rsAutoSummary(c)}
     ${c.errors.length?`<details class="bad" open><summary>건너뛸 항목 ${c.errors.length}건</summary>${rseErrors(c.errors,true)}</details>`:''}
     ${c.warnings.length?`<details open><summary>확인할 점 ${c.warnings.length}건</summary>${rseErrors(c.warnings)}</details>`:''}
     ${c.notes.length?`<details><summary>참고 ${c.notes.length}건</summary>${rseErrors(c.notes)}</details>`:''}

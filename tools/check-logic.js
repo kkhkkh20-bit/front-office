@@ -26959,11 +26959,19 @@ T('[로스터 파일 12-13] 에디터 패치 파일의 엑셀 사본(rsPatchBook
 });
 T('[로스터 공유소 12-13] 전력 비교(rosterBal)는 난수·저장을 건드리지 않고 기본 리그는 표준 균형, 한 구단 강화는 강화됨, 리그 전체 대폭 강화는 판타지. .fopatch로 시작한 게임은 래더·프런트컵 사유가 따로 나온다',()=>{ fresh();
   const s0=JSON.stringify(G), c0=__rngCalls(), b=rosterBal(G);
-  ok(b&&b.clubs===G.teams.filter(t=>!t.indie).length&&b.avg>0&&b.spread>=0&&b.stars>=0,'요약 '+JSON.stringify(b));
+  ok(b&&b.clubs===G.teams.length&&b.avg>0&&b.spread>=0&&b.stars>=0,'요약 '+JSON.stringify(b));
   ok(JSON.stringify(G)===s0&&__rngCalls()===c0,'전력 비교가 저장이나 주 난수를 바꿈');
   ok(rosterBalTag(b)==='std'&&rosterBalTag(b,b)==='std','기본 리그가 표준 균형이 아님 '+JSON.stringify(b)+' '+rosterBalTag(b));
   const g=JSON.parse(s0), tid=g.teams.find(t=>!t.indie).id;
   for(const p of Object.values(g.players))if(p.team===tid&&p.r)for(const k in p.r)if(typeof p.r[k]==='number')p.r[k]=Math.min(99,p.r[k]+12);
+  const p0=Object.values(g.players).find(p=>p.r&&!p.isP&&p.team===tid);
+  const pool={teams:[{id:0},{id:1,indie:true}],year:g.year,day:12,players:{}};
+  const copy=(team,v,more={})=>({...p0,team,ys:false,mil:null,joinY:g.year,r:Object.fromEntries(RS_AUTO_B.map(k=>[k,v])),...more});
+  pool.players=[copy(0,40),copy(1,50),copy(0,78,{mil:{from:5,until:30}}),copy(1,77,{ys:true}),copy(1,76,{joinY:g.year+1})];
+  const both=rosterBal(pool);
+  ok(both.clubs===2&&both.avg===45&&both.spread===10&&both.stars===0,'모기업 유무와 관계없이 등록 선수를 세고 복무·육성·다음 해 선수는 제외 '+JSON.stringify(both));
+  pool.day=30;
+  ok(rosterBal(pool).stars===1,'전역일에는 다시 포함');
   const one=rosterBal(g); ok(one.spread>b.spread+5&&rosterBalTag(one,b)==='boost','한 구단 강화 '+JSON.stringify(one)+' '+rosterBalTag(one,b));
   for(const p of Object.values(g.players))if(p.r)for(const k in p.r)if(typeof p.r[k]==='number')p.r[k]=Math.min(99,p.r[k]+15);
   const all=rosterBal(g); ok(rosterBalTag(all,b)==='fantasy'&&rosterBalTag(all)==='fantasy','리그 전체 강화 '+JSON.stringify(all));
@@ -30545,6 +30553,131 @@ T('[로스터 전력 12-15] 퓨처스와 1군 기록은 따로 환산하고 통�
   const val=n=>{const row=rows.find(a=>a[0]===n);return ovr({isP:true,r:Object.fromEntries(RS_AUTO_P.map(k=>[k,row[rows[0].indexOf(EDR_RL[k])]]))});};
   ok(Math.abs(val('한경기')-val('기록전'))<4&&val('한경기')<45,'적은 투구 이닝 '+val('한경기'));
   ok(val('주전')>val('이군')+4&&rows[5][4]===64,'리그·직접 제구 '+[val('주전'),val('이군')]);
+});
+T('[로스터 기준 12-15] 같은 성적은 열 구단 어디서나 같고 타석·출전·등판과 선발·구원의 표본을 연속적으로 반영한다',()=>{
+  const P=[['이름','구단','생년월일','포지션','연봉','잠재력','투타']], S=[['이름','구단','생년월일','구분','역할','리그','경기','타석','타수','안타','2루타','3루타','홈런','볼넷','삼진','도루']];
+  for(let i=0;i<10;i++){
+    const base=['가온'+i,'별'+i,'2000-02-01'];
+    P.push([...base,'CF',i*100,50+i,i%2?'우투좌타':'좌투우타']);
+    S.push([...base,2025,'타자','1군',125,446,400,116,24,2,12,40,80,12],[...base,2024,'타자','2군',38,110,100,32,8,0,4,10,15,5]);
+  }
+  const before=JSON.stringify(S), rng=__rngCalls();
+  const r=rsAutoRatings(P,S,2026), scores=rows=>rows.slice(1).map(a=>a.slice(7).join('/'));
+  ok(r.n===10&&new Set(scores(P)).size===1&&JSON.stringify(S)===before&&rng===__rngCalls(),'구단·성명·연봉·잠재력·손과 무관하고 원본 유지');
+  const all=rsStatLines(S,2026), only=new Map([...all].slice(0,1));
+  ok(rsLeague(all)['1군2025'].bat.avg===.29&&Object.keys(rsLeague(only)).length===0,'구단 하나를 리그 평균으로 쓰지 않는다');
+  const use=(n,g)=>rsUse([{pa:n,g,weight:1,recency:1,lvl:'1군'}],'CF').ready;
+  ok(RS_QUAL_PA===446&&Math.abs(use(446,125)-1)<1e-10&&use(445,125)<1&&use(446,125)-use(445,125)<.01,'규정 직전 타석의 절벽 방지');
+  ok(use(200,120)>use(200,55)&&use(25,25)<use(100,25),'같은 타석도 출전 기회를 구분');
+  const pitch=(pos,g,gs,outs,bf)=>rsUse([{isP:true,weight:1,recency:1,g,gs,outs,bf,lvl:'1군',skip:{}}],pos).ready;
+  ok(pitch('SP',28,26,432,615)===1&&pitch('SP',28,5,432,615)<1&&pitch('SP',28,26,431,615)>.99,'선발 144이닝·선발 등판 수');
+  ok(pitch('RP',55,0,165,225)===1&&pitch('RP',55,0,165,225)>pitch('SP',55,0,165,225)&&pitch('RP',20,0,165,225)<1,'불펜을 선발 이닝에 맞추지 않는다');
+  ok(pitch('RP',20,0,60,75)<pitch('RP',20,0,60,100),'상대 타자 수');
+});
+T('[로스터 기준 12-15] 좌우 차이는 확인된 시즌끼리만 계산하고 방향·표본·빈칸·명시적인 0과 수동 편집을 구분한다',()=>{
+  const side=(n,h,other=100)=>({weight:1,vs:{vLab:n,vLh:h,vRab:other,vRh:other*.2}});
+  const m=(lines,p=false)=>rsMatchGrades(lines,p,50), good=m([side(100,40)]), tiny=m([side(1,1)]), arm=m([side(100,40)],true);
+  ok(good.vl>good.vr+5&&arm.vl<arm.vr-5&&good.vl+good.vr===100,'좌상대 우수 타자와 피안타 많은 투수 '+JSON.stringify([good,arm]));
+  ok(tiny.vl-tiny.vr<2&&m([side(100,0)]).vl<50&&m([side(5,2)]).vl<good.vl,'한 타수와 실제 무안타, 작은 표본');
+  const no=m([{weight:1,vs:{vLab:90,vLh:50}},{weight:.5,vs:{vRab:120,vRh:10}}]);
+  ok(!no.paired&&no.vl===50&&no.vr===50,'다른 연도끼리 비교 금지');
+  const P=[['이름','구단','생년월일','포지션','컨택',exlRxLabel('vr')],['율','별','2000-03-01','LF',55,68],['빈','별','2001-01-01','RF','','']];
+  const S=[['이름','구단','구분','역할','경기','타석','타수','안타','좌 상대 타수','좌 상대 안타','우 상대 타수','우 상대 안타'],['율','별',2025,'타자',110,220,200,60,100,40,100,20]];
+  const a=rsAutoRatings(P,S,2026), val=(i,k)=>P[i][P[0].indexOf(exlRxLabel(k))];
+  ok(a.match===1&&P[1][4]===55&&val(1,'vr')===68&&val(1,'vl')>55,'직접 입력한 기본·한쪽 성적은 보존');
+  ok(val(2,'vr')===val(2,'vl')&&val(2,'vl')===P[2][4],'측정값 없는 자동 선수는 좌우 중립');
+  const names=rsInMap(['좌투수 상대 안타','vsR_AB','H_vs_LHP','BF','투수 사구','언더 상대 타수']);
+  ok(names.join('|')==='좌 상대 안타|우 상대 타수|좌 상대 안타|상대 타자 수|투수 사구|언더 상대 타수','표와 CSV 열 연결 '+names);
+});
+T('[로스터 기준 12-15] 이적 전후 두 줄은 한 시즌, 타석 수와 좌우 차이를 중복 계산하지 않는다',()=>{
+  const H=['이름','구단','구분','역할','리그','경기','타석','타수','안타','2루타','3루타','홈런','볼넷','삼진','도루','좌 상대 타수','좌 상대 안타','우 상대 타수','우 상대 안타'];
+  const base=['다온','달빛',2025,'타자','1군'], half=[62,250,220,64,13,1,6,24,38,11], vs=[112,42,328,86];
+  const one=[...base,...half.map(v=>2*v),...vs], a=[...base,...half,...vs], b=[...base,...half];
+  const calc=rows=>{
+    const P=[['이름','구단','포지션'],['다온','달빛','SS']];
+    rsAutoRatings(P,[H,...rows],2026);return P[1].slice(3).join('|');
+  };
+  ok(calc([a,b])===calc([one])&&calc([b,a])===calc([one]),'이적과 정렬 순서');
+  const partial=b.slice();partial[13]='';
+  ok(calc([partial,a])===calc([a,partial]),'이적 전 삼진 누락을 0으로 처리하지 않음');
+  const poor=[...base,...half];poor[8]=25;poor[9]=2;poor[11]=0;poor[13]=81;
+  ok(calc([b])!==calc([poor]),'같은 출장량이어도 타격 성적 반영');
+});
+T('[로스터 기준 12-15] 좌우 원자료를 경기 누계와 분리하고 시즌별로 다시 내보낸다. 중복·과다·통산 오입력은 거절한다',()=>{
+  fresh();
+  const one=pit=>Object.values(G.players).find(p=>p.team===G.user&&!!p.isP===pit&&!p.prospect);
+  const b=one(false), p=one(true), year=(G.startY??NEW_GAME_YEAR)-1, col=EXL_STAT_INPUT;
+  const write=(...rows)=>exlApplyStats(G,[exlHead(col),...rows.map(r=>exlRow(col,r))]);
+  const bat={id:b.id,kind:year,role:'타자',g:32,pa:102,ab:92,h:24,hr:3,bb:9,so:26,vLab:24,vLh:9,vLhr:2,vRab:64,vRh:15,vRhr:1,vUab:4,vUh:0};
+  const arm={id:p.id,kind:year,role:'투수',g:40,outs:'44.1',hld:7,ph:33,phr:4,bb:17,so:47,er:13,bfTotal:182,pitHbp:2,vLh:15,vLavg:'.250',vRh:18,vRavg:'.180'};
+  const counters=JSON.stringify([b.spl,b.splP,p.spl,p.splP]), rng=__rngCalls(), wr=write(bat,arm);
+  ok(!wr.err&&!wr.errors.length&&wr.rows.length===2,'두 선수 기록 '+JSON.stringify(wr.errors));
+  const lines=rsStatRows([b,p],year).filter(x=>x.kind===String(year));
+  const h=lines.find(x=>x.role==='투수'), t=lines.find(x=>x.role==='타자');
+  ok(h&&h.bfTotal===182&&h.pitHbp===2&&h.vLavg===.25&&h.vLab==null&&h.gs===''&&t.vUh===0&&t.vLh===9&&t.vLso==null,'빈칸·0·비율·상대 타자 수 유지 '+JSON.stringify(lines));
+  ok(!rsStatRows([b,p],year).some(x=>x.kind==='통산'&&(x.vLh!=null||x.bfTotal!=null)),'통산에서 제외');
+  const prev=JSON.stringify([b.hist,p.hist]);
+  for(const row of [{...bat,vLab:8},{...bat,vRh:17},{...bat,vLh:''},{...bat,vRso:65},{...bat,vLavg:'.375'},{...bat,kind:'통산'},{...arm,bfTotal:45},{...arm,vLavg:'.999',vLab:60},{...arm,vLab:60,vRab:100,vLhbp:3}]){
+    ok(write(row).errors.length>0,'잘못된 상대 성적 거절 '+JSON.stringify(row));
+  }
+  const dupe=write({...bat,club:tfull(0)},{...bat,club:tfull(1)});
+  ok(dupe.errors.some(v=>v.includes('중복')),'이적 시즌의 좌우 합계 중복 방지');
+  ok(JSON.stringify([b.hist,p.hist])===prev&&JSON.stringify([b.spl,b.splP,p.spl,p.splP])===counters&&rng===__rngCalls(),'실패하면 이력 보존, 새 게임 통계와 난수 분리');
+});
+T('[로스터 기준 12-15] 첫 캠프에 이적 전후 보직을 읽되 통산·2군·일반 저장·진행 후 경기 기록을 침범하지 않는다',()=>{
+  fresh();
+  const fake=i=>({isP:true,id:981000+i,hist:[]});
+  const line=(g,gs,sv,more={})=>({src:'import',y:G.year-1,lvl:'1군',t:0,g,gs,sv,er:1,outs:50,...more});
+  const p=fake(1);
+  p.hist=[line(9,0,8),line(9,0,8,{t:2}),line(30,30,0,{lvl:'퓨처스'}),line(90,90,0,{y2:G.year-1})];
+  ok(!roleKeep(p)&&!seasonCounts(p,G.year-1,'1군'),'기본 게임에서는 가져온 기록을 쓰지 않는다');
+  G.rosterSet={usageY:G.year};
+  const roll=rsLastPitchSeason(p);
+  ok(roll.g===18&&roll.sv===16&&roleKeep(p)==='cl'&&!seasonCounts(p,G.year-1,'1군'),'구단별 합계로 지난 시즌 마무리만 판정');
+  const sp=fake(2), rp=fake(3), omit=fake(4), current=fake(5);
+  sp.hist=[line(24,22,0)];rp.hist=[line(52,0,1)];omit.hist=[line(29,0,0,{impBlank:['gs']})];
+  current.hist=[...sp.hist,line(8,0,0,{src:undefined,y:G.year})];
+  ok(roleKeep(sp)==='sp'&&roleKeep(rp)==='rp'&&!roleKeep(omit)&&roleKeep(current)==='rp','보직·빈칸·시작 후 실제 등판 우선');
+  G.rosterSet.usageY--;
+  ok(!roleKeep(p),'다음 시즌은 새 경기 기록만 사용');
+});
+T('[로스터 기준 12-15] 최근 3년의 1군·2군 좌우 상대만 요청하고 원본과 수동 값을 지킨다',()=>{
+  const b=__rosterAiBook(), original=JSON.stringify(b), targets=[['예노을','해안 별','2003-04-12']];
+  const opt={y:2027,task:'records',missing:'splits',include:true,targets};
+  const S=rsAiWorksheet(opt).기록, H=S[0], text=rsAiPrompt(opt), cols=k=>H.indexOf(k);
+  ok(S.length===7&&S[1][cols('구분')]===2026&&S[6][cols('구분')]===2024&&S[6][cols('리그')]==='퓨처스'&&text.includes('좌투수')&&text.includes('우투수'),'3년을 리그별로 분리');
+  ok(cols('좌 상대 타수')>0&&cols('우 상대 안타')>0&&cols('언더 상대 홈런')>0&&cols('파워')<0&&!rsAiPrompt({...opt,missing:'career'}).includes('좌 상대 타수'),'기본 표와 세부 기록 분리');
+  const put=(r,values)=>{for(const [k,v] of Object.entries(values))r[cols(k)]=v;};
+  put(S[1],{경기:30,타석:90,타수:80,안타:22,'좌 상대 타수':20,'좌 상대 안타':8,'우 상대 타수':60,'우 상대 안타':14});
+  put(S[2],{경기:20,타석:70,타수:60,안타:25});
+  const r=rsAiPlan(b,S,opt);
+  ok(!r.errors.length&&r.records===2&&r.sheets.기록.some(row=>row[r.sheets.기록[0].indexOf('좌 상대 안타')]==8),'상대 자료 등록 '+r.errors);
+  ok(JSON.stringify(r.sheets.선수)===JSON.stringify(b.선수)&&JSON.stringify(b)===original,'선수와 원본 보존');
+  put(S[1],{'좌 상대 안타':16});
+  const bad=rsAiPlan(b,S,opt);
+  ok(!bad.sheets&&bad.errors.some(s=>s.includes('합계')),'시즌 합계가 다르면 적용 금지 '+bad.errors);
+  put(S[1],{'좌 상대 안타':8,구분:2023});
+  ok(rsAiPlan(b,S,opt).errors.some(s=>s.includes('최근 3개')),'요청 범위 밖 연도');
+});
+T('[로스터 기준 12-15] 시즌 구종을 평균 구속과 함께 옮기고 구사율은 100으로, 수동 목록·구속은 그대로',()=>{
+  const p=[['이름','구단','포지션','구종 1','평균 구속'],['시즌','새빛','SP','',''],['직접','새빛','RP','싱커',149],['구속','새빛','RP','',145]];
+  const mix='포심 38.5% 146.8, 체인지업 24.3% 129.5, 슬라이더 18.4% 133.3, 커터 7.9% 139.3, 커브 5.5% 113.9, 투심 5.3% 144.2';
+  const s=[['이름','구단','구분','역할','리그','경기','선발','이닝','시즌 구종'],...p.slice(1).map(r=>[r[0],r[1],2026,'투수','1군',27,27,170,mix])];
+  s.push(['시즌','새빛',2025,'투수','1군',22,10,90,'직구 50%, 스위퍼 50%']);
+  const a=rsAutoRatings(p,s,2027), get=(r,k)=>p[r][p[0].indexOf(k)];
+  ok(a.mix===2&&get(1,'평균 구속')===147&&get(1,'구종 1')==='체인지업'&&get(1,'구종 5')==='투심','구종별 구사율 순서');
+  ok(get(1,'직구 비율')+[1,2,3,4,5].reduce((n,k)=>n+get(1,'구종 '+k+' 비율'),0)===100,'반올림 합계');
+  ok(get(2,'구종 1')==='싱커'&&get(2,'평균 구속')===149&&!get(2,'구종 2')&&get(3,'평균 구속')===145,'수동 우선');
+  const errors=[], read=v=>exlSeasonMix(v,true,false,e=>errors.push(e));
+  const data=read('투심 80% 142km/h, 스플리터 20%');
+  ok(!errors.length&&exlMixText(data)==='투심 80% 142, 스플리터 20%'&&rsSeasonPitchGrades([{mix:data,bf:190,weight:1}])['직구 비율']===0,'포심 없는 투수와 구속 미입력');
+  for(const bad of ['직구 15%, 커브 20%','포심 40, 직구 60','직구 100 300','가짜 100%'])ok(!read(bad)&&errors.length,'오류 '+bad);
+  fresh();
+  const pit=Object.values(G.players).find(x=>x.team===G.user&&x.isP&&!x.prospect);
+  const col=EXL_STAT_INPUT, yr=(G.startY??NEW_GAME_YEAR)-1, row={id:pit.id,kind:yr,role:'투수',g:27,gs:27,outs:170,mix};
+  const w=exlApplyStats(G,[exlHead(col),exlRow(col,row)]);
+  const out=rsStatRows([pit],yr);
+  ok(!w.errors.length&&out.some(r=>r.kind===String(yr)&&r.mix===mix.replace('포심','직구'))&&!out.some(r=>r.kind==='통산'&&r.mix),'시즌별 비율·소수 구속 유지');
 });
 T('[로스터 코치 사진 12-15] 알 수 없는 구단 폴더는 동명이인에게 연결하지 않고 단독 사진과 정확한 구단만 쓴다',()=>{
   fresh();

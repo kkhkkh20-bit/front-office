@@ -73,6 +73,13 @@ function rsApplyCopy(data,w){
   }
   finally{ G=base; try{ worldReset(); }catch(x){} _nmSet=ns; _nmDay=nd; }
 }
+function rsAutoSummary(p){
+  const parts=[];
+  if(p.auto)parts.push('능력치 자동 설정 '+p.auto+'명','기록 참고 '+p.autoEst+'명');
+  if(p.autoMatch)parts.push('좌우 성적 반영 '+p.autoMatch+'명');
+  if(p.autoMix)parts.push('시즌 구종 반영 '+p.autoMix+'명');
+  return parts.length?`<p class="small">${parts.join(' · ')} ${hiI('빈 능력치만 계산합니다. 1군과 2군 기록을 구분하고 최근 시즌에 더 큰 비중을 둡니다. 타자는 경기와 타석, 선발은 선발 등판과 이닝, 불펜은 등판과 상대 타자 수도 봅니다. 같은 시즌에 좌우를 모두 상대한 기록이 적으면 차이를 줄입니다.')}</p>`:'';
+}
 function rsCompute(){
   const s=UI.rs, w=s&&RS_WORLDS[s.y];
   if(!s||!s.data||!w||!w.j)return;
@@ -187,7 +194,7 @@ function rsPreviewView(p,file){
     ${!hubClassic?launch:''}
     ${rsPhotoView(p.photo)}${rsClubList(p)}${rsFranchisePreview(s,p)}
     ${typeof rbView==='function'?rbView(p.bal,p.bal0,{base:'기본 리그',patch:p.patch||p.set?.origin}):''}
-    ${p.auto?`<p class="small">능력치 자동 설정 ${p.auto}명 · 기록 참고 ${p.autoEst}명 ${hiI('비어 있는 능력치만 추정합니다. 최근 시즌과 1군 출전량을 우선하고 퓨처스는 따로 계산합니다. 직접 적은 능력치와 기록은 유지합니다.')}</p>`:''}
+    ${rsAutoSummary(p)}
     <p class="small muted">${p.champ?`<b>${p.y-1}년 우승 ${esc(p.champ)}</b>${p.runner?' · 준우승 '+esc(p.runner):''}<br>`:''}지난 순위는 ${p.set?.season?.rank?'파일 기준':'게임 기준'} · 첫 지명은 ${p.order?'지정 순서':'지난 순위의 역순'}${p.titleN?' · 우승 연도 '+p.titleN+'개':''}</p>
     ${p.notes.length?`<details><summary>참고 ${p.notes.length}건</summary>${rseErrors(p.notes)}</details>`:''}
     ${rsSharePanel(s,p)}

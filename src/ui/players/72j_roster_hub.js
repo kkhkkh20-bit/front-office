@@ -91,7 +91,7 @@ function rbView(b,b0,o){
   o=o||{}; const ref=b0||RB_REF, lbl=b0?(o.base||'기본 리그'):'기본 리그 평균', sg=x=>x>0?'+'+x:String(x);
   const a=rbDv(b.avg), a0=rbDv(ref.avg), sp=rbSpread(b), sp0=rbSpread(ref);
   const cell=(k,v,w)=>`<span><i>${k}</i><b>${v}</b><em>${lbl} ${w}</em></span>`;
-  return `<div class="rb"><div class="rb-h"><b>전력 비교</b>${rbBadge(rosterBalTag(b,b0))}<button type="button" class="hi-i" data-tip="${esc('평균 종합: 구단마다 종합이 높은 '+RB_TOP+'명의 평균을 다시 리그 평균으로 냅니다. 특급 선수: 종합 '+rbDv(RB_STAR)+' 이상. 구단 전력 차: 가장 강한 구단과 가장 약한 구단의 차이입니다. 표준 균형·강화됨·판타지는 이 세 값을 '+lbl+'와 비교해 자동으로 정합니다.')}" aria-label="전력 비교 설명">?</button></div>
+  return `<div class="rb"><div class="rb-h"><b>전력 비교${b.clubs?' · '+b.clubs+'구단':''}</b>${rbBadge(rosterBalTag(b,b0))}<button type="button" class="hi-i" data-tip="${esc('모든 구단에서 복무 중이거나 육성 등록된 선수를 제외합니다. 구단마다 종합이 높은 '+RB_TOP+'명의 평균을 다시 리그 평균으로 냅니다. 특급 선수는 종합 '+rbDv(RB_STAR)+' 이상입니다. 구단 전력 차는 가장 강한 구단과 가장 약한 구단의 차이입니다. 표준 균형·강화됨·판타지는 이 세 값을 '+lbl+'와 비교해 자동으로 정합니다.')}" aria-label="전력 비교 설명">?</button></div>
     <div class="rb-row">${cell('평균 종합',a,`${a0} (${sg(a-a0)})`)}${cell('특급 선수',b.stars+'명',ref.stars+'명')}${cell('구단 전력 차',sp,String(sp0))}</div>
     ${o.patch?`<p class="rb-note">${esc(EDITED_PATCH_MSG)}</p>`:''}</div>`;
 }
