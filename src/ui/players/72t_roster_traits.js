@@ -22,7 +22,7 @@ function rseTraitOpen(s,one){
     const info=lookup(row); if(!info.name||!info.club||!info.pos)continue;
     const current=exlText(row[style]), exact=exlText(row[mode])==='직접', auto=exlText(row[mode])==='추천';
     const items=rsTraitRecords(info);
-    rows.push({i,info,current,exact,auto,blank:!current&&!exact,base:items,items,skip:new Set()});
+    rows.push({i,info,current,exact,auto,blank:!current&&!exact,base:items,items});
   }
   if(!rows.length){
     const msg='이름, 구단, 포지션을 채운 선수를 선택해 주세요.';
@@ -32,7 +32,7 @@ function rseTraitOpen(s,one){
   const ready=rows.some(r=>r.items.length);
   const t={type:'traits',step:0,rows,year,page:0,only:ready&&!one,one:!!one,
     scope:one?'선수 한 명':selected.length?'체크한 선수':'현재 명단',text:'',memo:!!one||!ready,issues:[],clear:false};
-  for(const r of rows)r.checked=r.items.length>0&&r.blank;
+  for(const r of rows)rseTraitPrepare(r);
   s.sty=null; s.styMsg=''; s.msg=''; s.tool=t;
   render(); window.scrollTo(0,0);
 }
@@ -74,14 +74,36 @@ function rseTraitMemoView(t,shown){
       ${rsAssistCopy(rseTraitPrompt(t,shown),'AI 요청문 복사',!n)}</details>
   </section>`;
 }
-function rseTraitActive(r){
-  return r.items.filter(x=>!r.skip.has(x.key));
+// Prior choices stay selected. A full or incompatible set needs a deliberate
+// removal before a new suggestion can be enabled, even for a bulk review.
+function rseTraitPrepare(r){
+  const parsed=edrStyParse({isP:r.info.isP,rsStyle:{ap:0}},r.current);
+  r.previous=parsed.err?[]:parsed.keys;
+  r.problem=parsed.err;
+  const keep=r.previous.map(key=>({key,weight:200}));
+  const chosen=rsTraitChoices([...keep,...r.items]).map(x=>x.key);
+  const existing=keep.map(x=>({...x,...r.items.find(a=>a.key===x.key),kept:true}));
+  const extra=r.items.filter(x=>!r.previous.includes(x.key));
+  r.options=r.items.length&&!r.problem?[...existing,...extra]:[];
+  r.skip=new Set(r.options.filter(x=>!chosen.includes(x.key)).map(x=>x.key));
+  r.checked=!!r.options.length&&r.blank;
+}
+function rseTraitActive(r){ return r.options.filter(x=>!r.skip.has(x.key)); }
+function rseTraitChange(r){
+  const active=rseTraitActive(r);
+  return !!active.length&&(active.length!==r.previous.length||active.some(x=>!r.previous.includes(x.key)));
+}
+function rseTraitBlock(r,key){
+  if(!r.skip.has(key))return '';
+  const keys=rseTraitActive(r).map(x=>x.key), pair=rsTraitConflict([...keys,key]);
+  if(pair)return '먼저 ‘'+PLAY_STYLE[pair.find(k=>k!==key)].l+'’ 선택을 해제하세요.';
+  return keys.length>=PLAY_STYLE_MAX?'네 자리가 모두 찼습니다. 한 개를 먼저 빼세요.':'';
 }
 function rseTraitPlan(t){
-  return t.rows.filter(r=>r.items.length?r.checked&&rseTraitActive(r).length:t.clear&&r.blank);
+  return t.rows.filter(r=>r.items.length?r.checked&&rseTraitChange(r):t.clear&&r.blank);
 }
 function rseTraitRow(r,t){
-  const f=r.info, n=rseTraitActive(r).length, title=f.name+' · '+f.club+' · '+(f.date||'생년월일 미입력');
+  const f=r.info, change=rseTraitChange(r), title=f.name+' · '+f.club+' · '+(f.date||'생년월일 미입력');
   const old=r.current||(r.exact?'없음':r.auto?'기록 추천':'게임이 정함');
   const notes=r.note?`<p class="small rst-source">${esc(r.note.memo)}${r.note.ref?' · 출처 '+esc(r.note.ref):' · 직접 입력한 메모'}${!r.hints?' · 연결된 표현 없음':''}</p>`:'';
   const edit=t.one?'':t.edit===r.i?`<div class="rst-inline">
@@ -89,17 +111,19 @@ function rseTraitRow(r,t){
         <div class="row"><button class="btn small primary" data-a="rseTraitReadOne" data-v="${r.i}">메모 반영</button>
         <button class="btn small" data-a="rseTraitInline" data-v="0">닫기</button>
         <span class="small muted">확인한 플레이만 적어 주세요. 메모는 저장되지 않습니다.</span></div></div>`:'';
-  const content=r.items.map(x=>{
-    const style=PLAY_STYLE[x.key], active=!r.skip.has(x.key);
-    return `<div class="rst-item"><button class="btn small" data-a="rseTraitToggle" data-v="${r.i}:${x.key}" aria-pressed="${active}" title="${esc(style.d)}">${esc(style.l)}</button>
-      <span>${x.why.startsWith('메모 · ')?'메모 · '+esc(style.d):esc(x.why)}${t.one&&!x.why.startsWith('메모 · ')?`<small>${esc(style.d)}</small>`:''}</span></div>`;
+  const content=r.options.map(x=>{
+    const style=PLAY_STYLE[x.key], active=!r.skip.has(x.key), block=rseTraitBlock(r,x.key);
+    const fromMemo=x.why?.startsWith('메모 · ');
+    const why=x.why&&!fromMemo?x.why:style.d;
+    return `<div class="rst-item"><button class="btn small" data-a="rseTraitToggle" data-v="${r.i}:${x.key}" aria-pressed="${active}" title="${esc(block||style.d)}"${block?' disabled':''}>${esc(style.l)}</button>
+      <span>${x.kept?'<b>기존</b> · ':''}${fromMemo?'메모 · ':''}${esc(why)}${t.one&&why!==style.d?`<small>${esc(style.d)}</small>`:''}${block?`<small class="warn">${esc(block)}</small>`:''}</span></div>`;
   }).join('');
   return `<article class="rst-row" data-rst-row="${r.i}">
-    <div class="rst-who"><label title="${esc(title)}"><input type="checkbox" data-rst-check="${r.i}" aria-label="${esc(title)} 추천 적용"${r.checked&&n?' checked':''}${n?'':' disabled'}>
+    <div class="rst-who"><label title="${esc(title)}"><input type="checkbox" data-rst-check="${r.i}" aria-label="${esc(title)} 추천 적용"${r.checked&&change?' checked':''}${change?'':' disabled'}>
       <span><b>${esc(f.name)}</b> · ${esc(f.pos)}<small>${esc(f.club)} · ${esc(f.date||'생년월일 미입력')}</small>
-      <small class="rst-before">현재 ${esc(old)}</small></span></label>
+      <small class="rst-before">현재 ${esc(old)}${r.options.length&&!change&&r.previous.length&&rseTraitActive(r).length?' · 변경 없음':''}</small></span></label>
       ${t.one||t.edit===r.i?'':`<button class="lnk" data-a="rseTraitInline" data-v="${r.i}" aria-label="${esc(f.name)} 플레이 메모 쓰기">${r.note?'메모 수정':'+ 메모'}</button>`}</div>
-    <div class="rst-proposals">${content||'<span class="muted">추천할 근거가 부족합니다.</span>'}${notes}${edit}</div>
+    <div class="rst-proposals">${content||(r.problem?`<span class="warn">${esc(r.problem)} 편집 표에서 확인하세요.</span>`:'<span class="muted">추천할 근거가 부족합니다.</span>')}${notes}${edit}</div>
   </article>`;
 }
 function rseTraitsView(s,t){
@@ -114,13 +138,13 @@ function rseTraitsView(s,t){
         <button class="btn small" data-a="rseTraitSelect" data-v="blank">빈칸만 선택</button>
         <button class="btn small" data-a="rseTraitSelect" data-v="all">추천 모두 선택</button>
         <button class="btn small" data-a="rseTraitSelect" data-v="none">선택 해제</button>`}
-      <span class="small muted">체크한 선수의 특성을 교체합니다. 특성을 누르면 하나씩 뺄 수 있습니다.</span></div>
+      <span class="small muted">기존 특성은 남겨 둡니다. 특성을 눌러 바꾸고 적용할 선수를 체크하세요.</span></div>
     <div class="rst-body ui-scroll">
       ${t.memo?rseTraitMemoView(t,shown):''}
       ${t.status?`<p class="rse-msg" role="status">${esc(t.status)}</p>`:''}
       <details class="rst-about"><summary>${t.year-3}~${t.year-1}년 기록으로 추천하는 기준</summary>
         <p>최근 시즌부터 100%, 65%, 38%를 반영합니다. 1군은 가중 합계 120타석 또는 27이닝부터 살핍니다. 부족하면 2군 200타석 또는 45이닝 이상에서 한 개까지 추천합니다.</p>
-        <p>삼진과 볼넷, 도루 시도, 선발 이닝, 구종 비율 등을 봅니다. 통산 합계와 중복 연도는 제외합니다. 메모에서 찾은 플레이가 우선이며 서로 맞지 않는 특성은 함께 넣지 않습니다. 최대 4개입니다.</p></details>
+        <p>삼진과 볼넷, 도루 시도, 선발 이닝, 구종 비율 등을 봅니다. 통산 합계와 중복 연도는 제외합니다. 빈자리에는 메모에서 찾은 플레이를 먼저 추천합니다. 서로 맞지 않는 특성은 함께 넣지 않습니다. 최대 4개입니다.</p></details>
       ${shown.map(r=>rseTraitRow(r,t)).join('')}
     </div>
     <div class="rsx-foot rst-footer">
@@ -144,7 +168,7 @@ function rseTraitAddMemo(r,note){
   const hints=note?rsTraitMemo(note.memo,r.info):[];
   r.note=note; r.hints=hints.length;
   r.items=rsTraitChoices([...hints,...r.base]);
-  r.skip.clear(); r.checked=!!r.items.length&&r.blank;
+  rseTraitPrepare(r);
   return hints.length;
 }
 function rseTraitTool(){ const t=UI.rse?.tool; return t?.type==='traits'?t:null; }
@@ -165,22 +189,31 @@ Object.assign(A,{
   },
   rseTraitSelect(v){
     const t=rseTraitTool(); if(!t)return;
-    for(const r of t.rows)r.checked=!!rseTraitActive(r).length&&(v==='all'||v==='blank'&&r.blank);
+    for(const r of t.rows)r.checked=rseTraitChange(r)&&(v==='all'||v==='blank'&&r.blank);
     if(v==='none')t.clear=false;
     rseTraitRefresh();
   },
   rseTraitToggle(v){
     const t=rseTraitTool(); if(!t)return;
     const [i,k]=v.split(':'), r=t.rows.find(a=>a.i===+i);
-    if(!r?.items.some(a=>a.key===k))return;
-    if(r.skip.has(k)){ r.skip.delete(k); r.checked=true; }
-    else{ r.skip.add(k); if(!rseTraitActive(r).length)r.checked=false; }
+    if(!r?.options.some(a=>a.key===k)||rseTraitBlock(r,k))return;
+    if(r.skip.has(k))r.skip.delete(k);
+    else r.skip.add(k);
+    r.checked=rseTraitChange(r);
     rseTraitRefresh();
   },
   rseTraitInline(v){
     const t=rseTraitTool(); if(!t)return;
     t.edit=+v; rseTraitRefresh();
-    if(t.edit)document.querySelector('[data-rst-inline]')?.focus();
+    if(!t.edit)return;
+    const field=document.querySelector('[data-rst-inline]'), form=field?.closest('.rst-inline');
+    if(!form)return;
+    field.focus({preventScroll:true});
+    const {top,bottom}=form.getBoundingClientRect();
+    const end=document.querySelector('.rst-footer')?.getBoundingClientRect().top??innerHeight;
+    const area=form.closest('.rst-body').getBoundingClientRect();
+    if(top<Math.max(0,area.top)||bottom>Math.min(innerHeight,end,area.bottom))
+      form.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'});
   },
   rseTraitReadOne(v){
     const t=rseTraitTool(); if(!t||+v!==t.edit)return;
@@ -211,6 +244,13 @@ Object.assign(A,{
     t.page=0; t.only=false; t.edit=0;
     t.rows.sort((a,b)=>Number(table.notes.has(b.i))-Number(table.notes.has(a.i)));
     render(); window.scrollTo(0,0);
+    if(t.one&&matched&&!t.issues.length){
+      const help=document.querySelector('.rst-ai'), result=document.querySelector('.rst-body>.rse-msg');
+      if(help)help.open=false;
+      const row=document.querySelector('.rst-row'), end=document.querySelector('.rst-footer');
+      if(row&&end&&row.getBoundingClientRect().bottom>end.getBoundingClientRect().top)
+        result?.scrollIntoView({block:'start',inline:'nearest',behavior:'instant'});
+    }
   },
   rseTraitApply(){
     const s=UI.rse,t=rseTraitTool(); if(!t)return;

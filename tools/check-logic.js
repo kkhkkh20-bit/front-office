@@ -29058,15 +29058,15 @@ T('[카페 12-14 뤼롱 → 대표 12-15] 코치 보직 전환: 지도·육성�
   const m=JSON.parse(JSON.stringify(c)); cRoleSet(m,'hc'); ok(m.role==='hc'&&m.sk===w.sk&&m.dv===w.dv&&!m.hm,'옮긴 값 '+JSON.stringify([m.sk,m.dv,m.hm]));
   const back=cRoleSkDv(m,'dc'); cRoleSet(m,'dc'); ok(m.sk===back.sk&&m.dv===back.dv&&!m.hm,'돌아온 값도 표 값 '+[m.sk,m.dv]);
   /* terms: 희망/좋아함 free, 괜찮음 +20% and .60, 싫어함 mostly refused, a minority at +30% and .50 */
-  const L={ok:[0,0],dis:[0,0]}; let nNo=0, nWill=0, up=0;
+  const L={ok:[0,0],dis:[0,0],like:[0,0]}; let nNo=0, nWill=0, up=0;
   for(const x of G.cmarket)for(const k of CKEYS){ if(k===x.role)continue; const T=cRoleTerms(x,k), p=cRolePref(x,k);
-    if(cRolePrefV(x,k)>=8||p==='like'){ ok(T.mp===0&&cRoleAcceptP(x,k,0)===1&&cRoleAccepts(x,k,0,G.user),'희망·좋아함은 조건 없이 수락'); continue; }
+    if(cRolePrefV(x,k)>=8){ ok(T.mp===0&&cRoleAcceptP(x,k,0)===1&&cRoleAccepts(x,k,0,G.user),'희망은 조건 없이 수락'); continue; } if(p==='like'){ ok(T.mp===0&&Math.abs(cRoleAcceptP(x,k,0)-.75)<1e-9&&cRoleAcceptP(x,k,.1)>.75,'좋아함은 웃돈 없이 .75'); L.like[0]+=cRoleAccepts(x,k,0,G.user)?1:0; L.like[1]++; continue; } /* old (FM first cut): liked always accepted; new (tune 12-15, coordinator: AI cross-role hires x4 too many): .75, no premium */
     if(p==='ok')ok(T.mp===.2&&cRoleAcceptP(x,k,.1)===0&&/20%/.test(cRoleWhy(x,k,.1))&&Math.abs(cRoleAcceptP(x,k,.2)-.6)<1e-9&&cRoleAcceptP(x,k,.3)>cRoleAcceptP(x,k,.2),'괜찮음 보직 조건');
     else if(T.no){ nNo++; ok(cRoleAcceptP(x,k,.3)===0&&/원하지 않습니다/.test(cRoleWhy(x,k,.3))&&!cRoleAccepts(x,k,.3,G.user),'싫어함 거절'); continue; }
     else { nWill++; ok(T.mp===.3&&cRoleAcceptP(x,k,.2)===0&&Math.abs(cRoleAcceptP(x,k,.3)-.5)<1e-9&&/30%/.test(cRoleWhy(x,k,.2)),'싫어함 일부는 +30%'); }
     const a=cRoleAccepts(x,k,T.mp,G.user), b=p==='ok'?L.ok:L.dis; b[0]+=a?1:0; b[1]++; ok(cRoleAccepts(x,k,T.mp,G.user)===a,'같은 달 같은 답'); if(cRoleAccepts(x,k,.3,G.user)<a)up++; }
   ok(nNo>nWill*1.5&&nWill>0,'싫어함은 대부분 거절, 일부만 큰 프리미엄 '+[nNo,nWill]); ok(up===0,'더 얹었는데 거절로 바뀜 '+up);
-  const rt=k=>L[k][0]/Math.max(1,L[k][1]); ok(L.ok[1]>=30&&rt('ok')>.45&&rt('ok')<.75,'괜찮음 수락률 '+rt('ok')+' n='+L.ok[1]); ok(L.dis[1]<10||rt('dis')>.3&&rt('dis')<.7,'싫어함(큰 프리미엄) 수락률 '+rt('dis')+' n='+L.dis[1]);
+  const rt=k=>L[k][0]/Math.max(1,L[k][1]); ok(L.like[1]>=30&&rt('like')>.6&&rt('like')<.9,'좋아함 수락률 '+rt('like')+' n='+L.like[1]); ok(L.ok[1]>=30&&rt('ok')>.45&&rt('ok')<.75,'괜찮음 수락률 '+rt('ok')+' n='+L.ok[1]); ok(L.dis[1]<10||rt('dis')>.3&&rt('dis')<.7,'싫어함(큰 프리미엄) 수락률 '+rt('dis')+' n='+L.dis[1]);
   ok(cRolePrefAdj(c,'dc')===0,'후보 보직 경쟁 점수 감점 없음');
   ok(__rngCalls()===r0&&__rngState()===s0,'보직 값·선호·수락 계산이 본게임 난수를 씀');
   /* user hire into a 괜찮음 role at +20%: refusal exactly when the shared roll says no; on yes he signs at the value the table showed */
@@ -33297,6 +33297,26 @@ T('[로스터 특성 12-15] 구종이나 포수 특성 변경 뒤에도 직접 �
   ok(near(rt2Set(high,'gb',46.1),46.1)&&near(rt2Set(low,'pull',66.7),66.7),'상하한에서 수치를 변경해도 목표한 값과 일치');
   const b=rosterSetWorkbook('롤백','',2027,{studio:true}), H=b.선수[0],cell=(name,k)=>b.선수.find(r=>r[H.indexOf('이름')]===name)[H.indexOf(k)];
   ok(near(cell('예한결','세부 땅볼 성향'),55.2)&&near(cell('예새찬','세부 도루 저지'),59.5)&&near(cell('예새찬','세부 당겨치기'),31.4),'수치가 다시 내보낸 표에도 유지됨');
+  // At age 25 the arm adjustment includes -0.25 points. Rounding the
+  // offset at the same precision as the Excel target used to drift by 0.1.
+  c.age=25; c.r.def=54.2; c.dsb={rng:0,arm:0,fld:0};
+  const grades={acc:54.2,dp:57.6,cs:53.6,arm:58.3,rea:60.4,rng:59.8};
+  let values=grades;
+  for(let i=0;i<8;i++){
+    c.rx={};
+    exlLateApply(c,{later:{rx:values}});
+    const row=exlDetailCells(c);
+    values=Object.fromEntries(Object.keys(grades).map(k=>[k,row['rx.'+k]]));
+    for(const [k,v] of Object.entries(grades))ok(values[k]===v,'사본 '+(i+1)+' '+k+' 수치 '+values[k]);
+  }
+  c.rx={arm:90};
+  ok(edrR1(rt2Set(c,'arm',54.2))===54.2,'가려진 송구 강도도 새 값으로 대체');
+  c.rx={}; c.age=26;
+  exlLateApply(c,{later:{rx:{arm:54.2}}});
+  ok(exlDetailCells(c)['rx.arm']===54.2,'보정 폭이 없는 직접 입력도 보존');
+  c.rx={}; c.dsb.arm=-.04;
+  exlLateApply(c,{later:{rx:{arm:54.2}}});
+  ok(Math.abs(rt2Val(c,'arm')-54.2)<.005,'표시는 같아도 명시한 실제 수치로 고정');
   ok(__rngCalls()===calls,'주 난수 보존');
 });
 T('[12-15 골든포지션검수] 시즌 중 후보는 실제 수비 기록과 팀 경기 수를 쓰고 보관된 투표·주 난수에 손대지 않는다',()=>{
@@ -33331,6 +33351,27 @@ T('[12-15 골든포지션검수] 압축된 동점 득표는 원래 수상자 순
   ok(ggBoard(y).length===2&&before===JSON.stringify(G.awards),'통합 목록 또는 기록 원본 변경');
 });
 
+T('[카페 12-15b 병역·상무] 코치 의견대로 모두는 검토 의견이 상무 추천·마지막 기회인 지원 가능 선수만 채운다',()=>{
+  fresh(); G.day=dnum(G.year,3,10); ok(sangmuWave()==='jun','상무 접수 기간 준비');
+  const mine=domPayOf(G.user).filter(p=>!p.foreign);
+  mine.slice(0,10).forEach((p,i)=>{ p.age=[27,24,25,26,23,21,22,24,25,26][i]; p.mil=null; });
+  const want=domPayOf(G.user).filter(p=>sangmuCanApply(p)&&['go','last'].includes(milAdvice(p).k)).map(p=>p.id).sort((a,b)=>a-b);
+  const other=domPayOf(G.user).filter(p=>sangmuCanApply(p)&&!['go','last'].includes(milAdvice(p).k)).map(p=>p.id);
+  ok(want.length>=1,'추천 선수 준비 '+want.length);
+  ok(JSON.stringify([...sangmuRecIds()].sort((a,b)=>a-b))===JSON.stringify(want),'추천 목록이 milAdvice와 다름');
+  const calls=__rngCalls(); const done=sangmuApplyRec();
+  ok(__rngCalls()===calls,'메인 R() 호출이 바뀜');
+  ok(JSON.stringify([...done].sort((a,b)=>a-b))===JSON.stringify(want),'일괄 지원 결과가 추천과 다름');
+  ok(want.every(id=>G.players[id].mil&&G.players[id].mil.app==='jun'),'추천 선수 지원 누락');
+  ok(other.every(id=>!(G.players[id].mil&&G.players[id].mil.app)),'보류·여유 의견 선수까지 지원함');
+  ok(sangmuRecIds().length===0&&sangmuApplyRec().length===0,'두 번 눌러도 추가 지원 없음');
+  ok(want.every(id=>sangmuCancel(id)===''),'일괄 지원도 선수별로 취소 가능');
+  G.day=dnum(G.year,5,10); ok(sangmuRecIds().length===0,'접수 기간 밖에는 추천 없음');
+});
+T('[카페 12-15b 병역·상무] 상무 지원 안내의 병역 관리 버튼은 병역 화면 키를 가리킨다',()=>{
+  fresh(); G.day=dnum(G.year,3,2); const m=sangmuNotice(); ok(m,'안내 메일 생성');
+  const a=(m.acts||[]).find(x=>x.l==='병역 관리'); ok(a&&a.a==='go'&&(a.v==='staff:mil'||a.v==='roster:mil'),'병역 관리 버튼 목적지 '+JSON.stringify(a));
+});
 T('[QC 12-15 경기 보관] 서스펜디드 경기 재개 전 떠난 타자·투수도 박스스코어와 직전 누계에 남는다',()=>{
   const {U:h,ai:a}=gpSetup(), day=G.day, y=G.year;
   for(const p of playersOf(a).filter(q=>!q.isP))addTo(lineFor(p,y,a,'1군'),{g:2,pa:7,ab:6,h:2,bb:1});

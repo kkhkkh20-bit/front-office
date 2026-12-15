@@ -123,12 +123,15 @@ function rt2Val(p,k){ const r=p.r||{};
   return null; }
 function rt2Applies(p,k){ const f=RT2_FIELDS.find(x=>x[0]===k); if(!f)return false; return f[3]==='a'||(f[3]==='p'?!!p.isP:f[3]==='c'?!p.isP&&p.pos==='C':!p.isP); }
 /* set field k of p to the internal value v (20-80). Returns the new offset; RNG-free */
-function rt2Set(p,k,v){ const cur=rt2Val(p,k); if(cur==null)return null; if(k==='adp'&&p.foreign&&p.adapt!=null){ p.adapt=Math.round(clamp(v,15,85)); return p.adapt; } let d=v-cur; const o=p.rx||(p.rx={});
+function rt2Set(p,k,v){ const cur=rt2Val(p,k); if(cur==null)return null; if(k==='adp'&&p.foreign&&p.adapt!=null){ p.adapt=Math.round(clamp(v,15,85)); return p.adapt; } const o=p.rx||(p.rx={});
   /* every offset is wired so one point of offset moves the shown value one point (inside the field's clamp) */
   // The unedited base can lie outside the displayed range. Subtracting a
-  // clipped display grade would leave the edited spray or ground-ball rate off.
-  const target=k==='pull'?v-50-10*hn('pull',p.id):k==='gb'?v-50-15*(hn('gb',p.id)+xpGb(p)):(o[k]||0)+d;
-  o[k]=Math.round(target*10)/10; if(!o[k])delete o[k]; if(!Object.keys(o).length)delete p.rx; _famM.delete(p); return rt2Val(p,k); }
+  // clipped display grade would leave a newly edited rating off.
+  const base=k==='pull'?50+10*hn('pull',p.id):k==='gb'?50+15*(hn('gb',p.id)+xpGb(p)):
+    DSUB_K.includes(k)?p.r.def+dsubOf(p)[k]-rxD(p,k):cur-rxD(p,k);
+  // The exported grade uses tenths. An age modifier can land on a half
+  // tenth, so rounding the offset to tenths too would push each copy up.
+  o[k]=Math.round((v-base)*100)/100; if(!o[k])delete o[k]; if(!Object.keys(o).length)delete p.rx; _famM.delete(p); return rt2Val(p,k); }
 const rt2Label=(k,p)=>{ const f=RT2_FIELDS.find(x=>x[0]===k); if(!f)return k; if(p&&p.isP&&(k==='vl'||k==='vr'))return k==='vl'?'좌타자 상대':'우타자 상대'; return f[1]; };
 /* editor columns (table group 세부, popup tab 세부 능력): fields of batters or pitchers; catcher-only fields stay locked for other batters */
 const rt2EdKeys=isP=>RT2_FIELDS.filter(f=>f[3]==='a'||(isP?f[3]==='p':f[3]!=='p')).map(f=>'rx.'+f[0]);

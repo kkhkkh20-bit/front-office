@@ -216,7 +216,7 @@ function gameSettingsView({psc,ivf,dif,ret,scl},col){
   let body;
   if(old){
     const legacy={
-      run:()=>advSetCard()+stopCard()+jobOfferCfgCard()+guideCfgCard(),
+      run:()=>advSetCard()+stopCard()+castDefCard()+jobOfferCfgCard()+guideCfgCard(),
       rule:()=>psc+ivf+dif+pace()+editor()+ret+trHintCfgCard(),
       view:()=>foSkinCard()+fullCard()+moneyViewCard()+menu()+decorPhotosCard()+scl+teamNameCard()+secretary()+cosmCard()+bdayCfgCard()
     };
@@ -226,7 +226,7 @@ function gameSettingsView({psc,ivf,dif,ret,scl},col){
     const groups={
       view:()=>pc?[foSkinPicker()+foRatingCard()+scl+moneyViewCard(),foBackground.card()+decorPhotosCard(),menu()+fullCard()]:[foSkinCard()],
       menu:()=>[menu()+scl+moneyViewCard()+fullCard()+decorPhotosCard()],
-      run:()=>[stopCard(),advSetCard()+jobOfferCfgCard()+guideCfgCard()+bdayCfgCard()],
+      run:()=>[stopCard()+castDefCard(),advSetCard()+jobOfferCfgCard()+guideCfgCard()+bdayCfgCard()],
       rule:()=>[psc+ivf+trHintCfgCard(),dif+pace()+ret],
       team:()=>[teamNameCard(pc),secretary()+cosmCard()+editor()]
     };
