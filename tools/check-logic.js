@@ -24967,8 +24967,11 @@ T('[12-12 roster-easy 에디터 표] 메이저 선호도 열을 붙여 넣고 �
   ok(pasted.set.map(x=>x.k).join()==='mor,mlbInterest,pers.pro'&&pend[p.id].mlbInterest===goal,'메이저 선호도 열과 양쪽 칸');
   ok(edtLocked({...p,foreign:1},'mlbInterest')&&!edtLocked(p,'mlbInterest'),'메이저 선호도 잠금 대상');
   ok(JSON.stringify(G)===save,'붙여 넣기가 적용 전에 저장을 수정함');
+  const bad=edtApply(tid,pend);
+  ok(bad.err&&bad.cell[p.id+'|pers.pro']&&!bad.cell[p.id+'|mlbInterest']&&JSON.stringify(G)===save,'성격 범위 오류만 표시하고 전체 거절');
+  edtSet(pend,p.id,'pers.pro','17');
   const r=edtApply(tid,pend);
-  ok(!r.err&&p.mlb===+goal&&p.rsMlb===+goal&&edtCell(p,'mlbInterest')===goal,'선호도 적용 '+r.err);
+  ok(!r.err&&p.pers.pro===17&&Math.round(p.mor)===71&&p.mlb===+goal&&p.rsMlb===+goal&&edtCell(p,'mlbInterest')===goal,'선호도 적용 '+r.err);
   const again={};
   edtPaste(again,view,p.id,'mlbInterest','자동');
   const a=edtApply(tid,again);
