@@ -2,7 +2,7 @@
 // Usage: node tools/check-roster-pan-1215.cjs [built site directory or index.html]
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const {reviewBrowser}=require('./ui-review-1213.cjs');
-const list='#app .roster-list > .tw:has(>table.rt-slot)';
+const list='#app .roster-list > :is(.tw,.ws-scroll):has(table.rt-slot)';
 
 function instrument(el){
   window.testPan={el,writes:[],samples:[]};
@@ -125,10 +125,11 @@ async function test(B){
       if(width===390){
         for(const view of ['classic','rate']){
           await page.evaluate(v=>{
-            UI.seg='pit';UI.rscope='all';UI.rlayout=v==='classic'?'table':'rate';
-            rosterClassic(v==='classic');render();
+            UI.seg='pit';UI.rscope='all';A.rviewMode(v);
           },view);
-          await settle(245);await page.locator(list).first().evaluate(instrument);
+          await settle(245);
+          assert.equal(await page.locator(list).count(),1,view+' scroll container');
+          await page.locator(list).evaluate(instrument);
           if(view==='classic')assert(await page.locator(list+' table.rt-classic').count());
           await reset(45,80);await drag('y',-105,-164);
           await reset(0,90);await drag('x',-163,102);

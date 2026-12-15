@@ -457,7 +457,8 @@ if(typeof addEventListener!=='undefined'&&typeof document!=='undefined'){ let x0
     const t=e.touches[0]; x0=t.clientX; y0=t.clientY;
     for(let el=e.target;el&&el.nodeType===1&&el!==document.documentElement;el=el.parentElement)if(can(el,'x')&&can(el,'y')){
       lock.push([el,el.scrollLeft,el.scrollTop]);
-      if(el.matches('#app .roster-list > .tw')&&matchMedia('(max-width:1099px)').matches&&el.querySelector('table.rt-slot')&&
+      /* 능력치 보기처럼 표 위에 안내가 있으면 .tw 대신 바깥 .ws-scroll이 움직인다. */
+      if(el.matches('#app .roster-list > :is(.tw,.ws-scroll)')&&matchMedia('(max-width:1099px)').matches&&el.querySelector('table.rt-slot')&&
         !e.target.closest('input,textarea,select,canvas,[contenteditable=true],.fdt-w'))roster=el;
     }
   },{passive:true});
