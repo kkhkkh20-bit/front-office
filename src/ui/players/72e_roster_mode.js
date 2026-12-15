@@ -79,7 +79,15 @@ function rsCompute(){
   try{ s.preview=rsApplyData(s.data,w); s.msg=''; s.bad=false; }
   catch(e){ console.error(e); s.msg='로스터를 적용하지 못했습니다. '+(e.message||''); s.bad=true; s.preview=null; }
 }
-async function rsReadFile(file,parsed=null){
+function rsImageProgress(s,use){
+  return (i,n)=>{
+    if(UI.rs!==s||!UI.title||UI.sstep!=='roster'||(s.req!==use&&s.hubUse!==use))return false;
+    if(n<25)return;
+    const el=document.querySelector('[data-rs-progress]');
+    if(el)el.textContent=i<n?'사진·로고 확인 중 '+(i+1)+' / '+n:use.fileOnly?'파일 준비 중':'명단 확인 중';
+  };
+}
+async function rsReadFile(file,parsed=null,onRead=null){
   if(file.size>(/\.zip$/i.test(file.name)?EXL_ZIP_MAX:24*1024*1024))throw Error('파일은 '+(/\.zip$/i.test(file.name)?'200':'24')+'MB까지 불러올 수 있습니다.');
   const codec=await exlLoad();
   if(/\.xlsx$/i.test(file.name)){
@@ -89,12 +97,12 @@ async function rsReadFile(file,parsed=null){
   if(/\.zip$/i.test(file.name))return exlReadBundle(file,{photosOnly:true});
   if(/\.fopatch$/i.test(file.name)){
     let patch;
-    try{ patch=parsed||await patchReadFile(file); }catch(e){ throw Error(String(e.message||'').replace(/패치/g,'로스터')); }
+    try{ patch=parsed||await patchReadFile(file,onRead); }catch(e){ throw Error(String(e.message||'').replace(/패치/g,'로스터')); }
     let sheets=null, img=null;
     const zip=await exlUnzip(new Uint8Array(await file.arrayBuffer()),n=>n==='data.xlsx'||EXL_IMG_RE.test(n)||/^(players|identity|staff)\.json$/.test(n));
     if(patch.manifest.roster===true&&!zip?.['data.xlsx'])throw Error('공유 파일 안에 선수단 명단이 없습니다. 원본을 다시 받아 주세요.');
     if(zip?.['data.xlsx']&&!codec)throw Error('선수단을 읽을 엑셀 도구를 불러오지 못했습니다. 다시 시도해 주세요.');
-    if(zip&&zip['data.xlsx']&&codec){ sheets=codec.read(zip['data.xlsx']); img=await exlBundleImages(sheets,zip,exlPatchAlias(zip)); }
+    if(zip&&zip['data.xlsx']&&codec){ sheets=codec.read(zip['data.xlsx']); img=await exlBundleImages(sheets,zip,exlPatchAlias(zip),parsed?null:patch.images); }
     return {patch,sheets,images:img?img.map:null,imageErrors:img?img.errors:[]};
   }
   throw Error('.xlsx, .zip 또는 .fopatch 로스터 파일을 골라 주세요.');
@@ -234,7 +242,7 @@ async function rsChoose(id,quick=false){
   try{
     const rec=await rsLibGet(id);
     if(!rec)throw Error('로스터 파일을 찾을 수 없습니다.');
-    const data=await rsReadFile(new File([rec.bytes],rec.name));
+    const data=await rsReadFile(new File([rec.bytes],rec.name),null,rsImageProgress(s,token));
     if(!current())return;
     await rsSelectData(s,rec,data);
   }catch(err){ if(current()){ s.localRequest=null; s.msg=err.message||'파일을 읽을 수 없습니다.'; s.bad=true; render(); } }
@@ -279,7 +287,13 @@ Object.assign(A,{
     if(!hubClassic){ UI.hub=null; return A.hubOpenTitle(); }
     rsClear(); UI.sstep='roster'; rsSt().tab='lib'; rsWorld(RS_Y0); render(); window.scrollTo(0,0);
   },
-  rsLocalPlay(v){ const s=rsSt(); if(s.tab==='lib'&&!s.localRequest)return rsChoose(v,true); },
+  rsLocalPlay(v){
+    const s=rsSt();
+    if(s.tab!=='lib'||s.localRequest)return;
+    const rec=s.lib?.find(r=>r.id===v);
+    if(rec&&s.sel===v&&s.loadedAt===rec.added&&rsCleanStart(s,s.preview))return rsLaunch(s.preview);
+    return rsChoose(v,true);
+  },
   rsLocalCancel(){ rsCancelLocal(rsSt()); render(); },
   rsPick(v){ rsChoose(v); },
   async rsDel(v){
@@ -373,7 +387,7 @@ async function rsAddFile(file,parsed=null,hubKey='',direct=false){
     const current=()=>UI.rs===s&&s.req===token&&UI.title&&UI.sstep==='roster';
     try{
       const table=/\.(csv|tsv|txt)$/i.test(file.name);
-      const data=table?null:await rsReadFile(file,parsed);
+      const data=table?null:await rsReadFile(file,parsed,rsImageProgress(s,token));
       if(!current())return;
       if(table||rsOtherWorkbook(data,file.name)){
         s.msg=''; s.localRequest=null; if(!hubClassic)s.tab=token.from==='lib'?'lib':'make';

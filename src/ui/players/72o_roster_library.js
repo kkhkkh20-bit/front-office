@@ -76,7 +76,7 @@ async function rsLibGet(id){
 }
 async function rsSelectData(s,rec,data){
   s.inspect=null; s.include=true; s.shareMsg=''; s.writing=false;
-  s.sel=rec.id; s.file=rec.title; s.data=data; s.y=rec.y||RS_Y0; s.msg=''; s.bad=false;
+  s.sel=rec.id; s.loadedAt=rec.added; s.file=rec.title; s.data=data; s.y=rec.y||RS_Y0; s.msg=''; s.bad=false;
   s.temp=!!rec.temporary;
   const w=rsWorld(s.y);
   if(w.j)rsCompute();
@@ -195,7 +195,7 @@ function rsLocalView(s){
     </section>
     ${detail?`<section class="card rs-card rs-result ui-scroll" aria-label="선택한 로스터">
       ${w?.busy?`<div class="small" role="status">${s.y}시즌 리그 준비 중 <b data-rspct>${Math.max(1,Math.round((s.pct||0)*100))}%</b></div>`:''}
-      ${s.msg?`<p class="small${s.bad?' bad':''}" role="status">${esc(s.msg)}</p>`:''}
+      ${s.msg?`<p class="small${s.bad?' bad':''}" role="status" data-rs-progress>${esc(s.msg)}</p>`:''}
       ${pending?'<button class="lnk" data-a="rsLocalCancel">취소</button>':''}
       ${s.temp?'<p class="small bad">이번 방문 동안만 보관합니다. 원본을 따로 보관해 주세요.</p>':''}
       ${s.preview?rsPreviewView(s.preview,s.file):''}
