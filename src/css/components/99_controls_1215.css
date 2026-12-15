@@ -68,6 +68,11 @@
     border-radius:var(--r)!important;background:linear-gradient(180deg,#ffffff06,#00000005) var(--fo-ctl-btn)!important;
     box-shadow:var(--fo-ctl-shadow)!important;color:var(--ink)!important;
   }
+  /* 12-16 (cafe 리아네트): a pressed toggle (관심 등) was one shade off the idle grey; brighter fill + focus ring + focus text so on/off reads at a glance */
+  :root[data-fo-buttons=modern] :is(#app,#sheet,#cfm) .tc-i:is(.on,[aria-pressed=true]){
+    background:linear-gradient(180deg,#ffffff1c,transparent) color-mix(in srgb,var(--fr-open) 38%,#667a94)!important;
+    color:var(--focus)!important;font-weight:700;box-shadow:inset 0 0 0 1px var(--focus),inset 0 1px #ffffff24!important;
+  }
   :root[data-fo-buttons=modern] :is(#app,#sheet,#cfm) select:not([multiple]){
     background-color:var(--fo-ctl-rail)!important;box-shadow:inset 0 0 0 1px var(--fo-ctl-edge)!important;
     color:var(--ink)!important;border-radius:var(--r)!important

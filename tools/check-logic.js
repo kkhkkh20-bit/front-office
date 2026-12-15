@@ -32949,9 +32949,12 @@ T('[투수 실점 기록 12-15] 투수 시즌 줄에 실제 경기 실점을 쌓
   let mark=0; for(const p of old){ const L=line(p); if(L.rx)mark++; ok(pitRuns(L)==null,'옛 줄 실점 - '+p.id); }
   ok(mark>=1,'옛 줄에 다시 등판하면 rx 표시');
   ok(pitRuns([{r:2},{r:1}])===3&&pitRuns([{r:2},{er:1}])==null&&pitRuns([])==null,'pitRuns 합산 규칙');
-  const p=old[0], before=JSON.stringify(G), rng=__rngCalls();
+  /* 12-16 (cafe 단장님입니다): the table shows runs counted since the update with *, still never estimated */
+  for(const q of old){ const L=line(q), x=pitRunsSeen(L); ok(L.rx?x&&x.v===L.r&&x.part&&pitRunsTxt(L)===L.r+'*':pitRunsTxt(L)==='-','업데이트 뒤 실점 표시 '+q.id); }
+  ok(JSON.stringify(pitRunsSeen([{r:2},{er:1}]))==='{"v":2,"part":true}'&&pitRunsSeen([{er:1}])==null&&pitRunsSeen([])==null&&pitRunsTxt([{r:2},{r:1}])===3,'pitRunsSeen 합산 규칙');
+  const p=old.find(q=>line(q).rx)||old[0], before=JSON.stringify(G), rng=__rngCalls();
   const F=eval(globalThis.__sheetSrc()), html=F.statTable0(p);
-  ok(html.includes('>실점<')&&html.includes('>자책<')&&html.includes('<td>-</td>'),'통산 표 실점·자책 열, 집계 전 줄 -');
+  ok(html.includes('>실점<')&&html.includes('>자책<')&&html.includes('<td>'+pitRunsTxt(line(p))+'</td>'),'통산 표 실점·자책 열, 집계 전부터 있던 줄은 업데이트 뒤 실점에 * (12-15: -)');
   ok(before===JSON.stringify(G)&&__rngCalls()===rng,'표시는 난수·상태 불변');
 });
 
