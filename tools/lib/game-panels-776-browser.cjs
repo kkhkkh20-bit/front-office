@@ -42,10 +42,23 @@ async function runPanels({page,width,out,check}){
   check(r.some(t=>t.includes('실책: 실책확인투수')),'779 actual box sheet includes pitcher error name');
   const error=page.locator('#sheet p.small').filter({hasText:'실책: 실책확인투수'});await error.scrollIntoViewIfNeeded();check(await error.isVisible(),'779 pitcher error line is visible');if(out)await page.screenshot({path:path.join(out,'panels-pitcher-error-'+width+'.png'),scale:'css'});
   r=await page.evaluate(()=>{
-    UI.game=null;UI.sheet=null;UI.cast=null;UI.castRet=null;G.live=null;G.res=null;G.games=[];G.ps=null;delete G.castHold;SPOIL_SNAP=null;G.day=G.cal.open+10;const [B,TA,C,D]=G.teams.slice(0,4).map(t=>t.id),rec={},tl={};for(const t of G.teams){rec[t.id]={w:0,l:0,t:0};tl[t.id]=[];}G.sea.rec=rec;G.sea.tl=tl;G.sea.rh=[];G.sea.ulog=[];G.last={y:G.year-1,order:G.teams.map(t=>({tid:t.id,w:70,l:74,t:0}))};const add=(h,a,hs,as)=>{for(const [id,op,s,opS,home] of [[h,a,hs,as,1],[a,h,as,hs,0]]){const r=s>opS?1:s<opS?-1:0;tl[id].push([r,s,opS,home,op,G.day-1]);rec[id][r>0?'w':r<0?'l':'t']++;}};add(TA,B,3,2);add(TA,C,1,0);add(D,TA,2,1);add(B,C,4,0);add(B,D,2,1);add(C,D,4,0);const snap=broadcastTeamFacts(G.day,TA,B),order=standingsNow().map(t=>t.tid);UI.it=UI.it||{};UI.it.stand='tbl';A.go('league:stand');render();const table=document.querySelector('main.content table.fx-st,main.content table.stt');if(!table)throw Error('actual league table route did not render');const rows=[...table.tBodies[0].rows].filter(tr=>tr.querySelector('[data-a="lteamGo"]')).map(tr=>({tid:+tr.querySelector('[data-a="lteamGo"]').dataset.v,rank:tr.querySelector('.ticker')?.textContent||tr.cells[0].textContent}));return {A:TA,B,rows,order,snapRanks:{A:snap.teams[TA].rank,B:snap.teams[B].rank},desktop:table.classList.contains('fx-st')};
+    UI.game=null;UI.sheet=null;UI.cast=null;UI.castRet=null;G.live=null;G.res=null;G.games=[];G.ps=null;delete G.castHold;SPOIL_SNAP=null;G.day=G.cal.open+10;
+    const [B,TA,C,D]=G.teams.slice(0,4).map(t=>t.id),rec=[],tl={};for(const t of G.teams){rec[t.id]={w:0,l:0,t:0};tl[t.id]=[];}G.sea.rec=rec;G.sea.tl=tl;G.sea.rh=[];G.sea.ulog=[];G.last={y:G.year-1,order:G.teams.map(t=>({tid:t.id,w:70,l:74,t:0}))};
+    const add=(h,a,hs,as)=>{for(const [id,op,s,opS,home] of [[h,a,hs,as,1],[a,h,as,hs,0]]){const r=s>opS?1:s<opS?-1:0;tl[id].push([r,s,opS,home,op,G.day-1]);rec[id][r>0?'w':r<0?'l':'t']++;}};add(TA,B,3,2);add(TA,C,1,0);add(D,TA,2,1);add(B,C,4,0);add(B,D,2,1);add(C,D,4,0);
+    const snap=broadcastTeamFacts(G.day,TA,B),order=standingsNow().map(t=>t.tid);UI.it=UI.it||{};UI.it.stand='tbl';A.go('league:stand');render();
+    const table=document.querySelector('main.content table.fx-st,main.content table.stt');
+    if(!table)throw Error('actual league table route did not render');
+    const desktop=table.classList.contains('fx-st');
+    const rows=[...table.tBodies[0].rows].filter(tr=>tr.querySelector('[data-a="lteamGo"]')).map(tr=>({
+      tid:+tr.querySelector('[data-a="lteamGo"]').dataset.v,
+      rank:(desktop?tr.cells[1]:tr.querySelector('.ticker')).textContent
+    }));
+    return {A:TA,B,rows,order,snapRanks:{A:snap.teams[TA].rank,B:snap.teams[B].rank},desktop};
   });
   check(r.rows.map(x=>x.tid).join(',')===r.order.join(',')&&r.order[0]===r.A&&r.snapRanks.A===1&&r.snapRanks.B===2,'780 actual league row order matches pregame h2h snapshot');
-  check(r.desktop?r.rows[0].rank==='1'&&r.rows[1].rank==='2':r.rows[0].rank==='1'&&r.rows[1].rank==='1','780 preserves existing desktop sequential / mobile joint rank labels');
+  // 12-14 old→new: the desktop table now includes a leading qualification
+  // column and uses the same shared rank labels as mobile. Order stays strict.
+  check(r.rows[0].rank==='1'&&r.rows[1].rank==='1','780 joint rank labels in the '+(r.desktop?'desktop':'mobile')+' table');
   if(out)await page.screenshot({path:path.join(out,'panels-league-rank-'+width+'.png'),scale:'css'});
 }
 module.exports={runPanels};
