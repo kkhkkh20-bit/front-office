@@ -34,7 +34,7 @@ function snapshot(game,prev,engine){
   assert.equal(year-startY,game.perfSeason,'January season number');
   const start=Math.max(startY,year-keep);
   const years=Array.from({length:year-start},(_,i)=>String(i+start));
-  const state={year,startY,players:new Map(),compared:0};
+  const state={year,startY,fields,players:new Map(),compared:0};
   for(const key of ['pitchY','batPY']){
     assert.deepEqual(Object.keys(game[key]),years,key+' retained years at '+year);
     state[key]={};
@@ -56,6 +56,81 @@ function snapshot(game,prev,engine){
   return state;
 }
 
+// Count every top-league season once. A retired player can still have a
+// shadow archive after returning. An early expansion slot can have no games.
+function clubHistory(game,fields,previous=null){
+  const {startY,year,tsArch,players}=game;
+  const years=Array.from({length:year-startY},(_,i)=>String(startY+i));
+  assert(years.length>0&&tsArch,'expected archived seasons');
+  assert.deepEqual(Object.keys(tsArch),years,'club archive years at '+year);
+  const totals=new Map(), hashes={}, tags=['b','p'];
+  function add(rows,pitching,archived){
+    const role=Number(!!pitching);
+    for(const h of rows||[]){
+      if(h.src==='import'||h.y<startY||h.y>=year||h.y2||(!archived&&h.lvl!=='1군'))continue;
+      const key=h.y+'/'+h.t+'/'+tags[role];
+      assert(tsArch[h.y]?.[h.t]?.g>0,'record outside the league '+key);
+      const a=totals.get(key)||{};
+      for(const k of fields[role]){
+        const n=h[k]??0;
+        assert(Number.isSafeInteger(n)&&n>=0,'invalid player stat '+key+'/'+k);
+        a[k]=(a[k]??0)+n;
+      }
+      totals.set(key,a);
+    }
+  }
+  for(const p of Object.values(players)){
+    add(p.hist,p.isP,false);
+    add(p.tw?.hist,!p.isP,false);
+  }
+  for(const [id,p] of Object.entries(game.arch||{})){
+    if(players[id])continue;
+    add(p.rows,p.isP,true);
+    add(p.tw?.rows,p.tw?.isP,true);
+  }
+  for(const r of Object.values(game.archRest||{}))add([r],r.isP,true);
+
+  let clubs=0, cells=0;
+  for(const y of years){
+    const history=game.history.filter(s=>s.y===+y);
+    assert.equal(history.length,1,'archived table '+y);
+    const order=history[0].order, ranks=new Map(order.map(r=>[r.tid,r]));
+    const active=tsArch[y].flatMap((t,id)=>t?.g?[id]:[]);
+    assert(active.length>0,'empty standings '+y);
+    assert.deepEqual(order.map(r=>r.tid).sort((a,b)=>a-b),active,'active clubs '+y);
+    const league={b:{},p:{}};
+    let scored=0, allowed=0, wins=0, losses=0;
+    const rows=[];
+    for(const id of active){
+      const x=tsArch[y][id], {w,l,t}=ranks.get(id), label=y+'/'+id;
+      assert.deepEqual([x.g,x.p.gs,x.p.w,x.p.l,x.b.r],[w+l+t,x.g,w,l,x.rs],'team totals '+label);
+      assert(x.p.er<=x.ra,'earned runs '+label);
+      scored+=x.rs;allowed+=x.ra;wins+=w;losses+=l;
+      const values=[id,w,l,t,x.rs,x.ra];
+      for(const [i,tag] of tags.entries()){
+        const key=label+'/'+tag;
+        for(const k of fields[i]){
+          const n=totals.get(key)?.[k]??0;
+          assert.equal(x[tag][k],n,'archived stat '+key+'/'+k);
+          league[tag][k]=(league[tag][k]??0)+n;
+          values.push(n);
+          cells++;
+        }
+      }
+      rows.push(values);
+      clubs++;
+    }
+    assert.equal(scored,allowed,'league runs '+y);
+    assert.equal(wins,losses,'league decisions '+y);
+    for(const k of ['pa','h','hr','so','bb','hbp']){
+      assert.equal(league.b[k],league.p[k==='pa'?'bf':k],'league totals '+y+'/'+k);
+    }
+    hashes[y]=digest(rows);
+    if(previous?.[y])assert.equal(hashes[y],previous[y],'rewritten archived season '+y);
+  }
+  return {hashes,clubs,cells};
+}
+
 if(require.main===module){
   const files=process.argv.slice(2);
   assert(files.length>=2,'Pass at least two consecutive January snapshots');
@@ -68,13 +143,16 @@ if(require.main===module){
       verify.equal(pitchLedgerTrim(),0,'January ledgers not already trimmed');
       return {fields:[Object.keys(ZB),Object.keys(ZP)],keep:PITCH_KEEP_Y};
     };`)(assert);
-  let prev=null,compared=0;
+  let prev=null,compared=0,archive=null;
   for(const file of files){
-    prev=snapshot(JSON.parse(fs.readFileSync(file,'utf8')),prev,engine);
+    const game=JSON.parse(fs.readFileSync(file,'utf8'));
+    prev=snapshot(game,prev,engine);
+    archive=clubHistory(game,prev.fields,archive?.hashes);
     compared+=prev.compared;
     const years=Object.keys(prev.pitchY);
-    console.log('PASS',path.basename(file),prev.year,prev.compared,'overlapping histories, pitch years',years[0],years.at(-1));
+    console.log('PASS',path.basename(file),prev.year,prev.compared,'overlapping histories, pitch years',years[0],years.at(-1),
+      archive.clubs,'club-years,',archive.cells,'archived stats');
   }
   console.log('PASS',files.length,'snapshots,',compared,'overlapping player histories');
 }
-module.exports={records,snapshot};
+module.exports={records,snapshot,clubHistory};
