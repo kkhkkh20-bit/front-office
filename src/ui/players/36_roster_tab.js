@@ -455,7 +455,7 @@ function rosterTable(groups,pit,context){
     }
     for(const p of arr)allR.push({p,g,pos:posf?posf(p):null});
   }
-  const rpC=new Map(); const rpv=p=>{ if(!rpC.has(p.id))rpC.set(p.id,scoutReport(p)); return rpC.get(p.id); };
+  const rpC=new Map(); const rpv=p=>{ if(!rpC.has(p.id))rpC.set(p.id,pub?leagueCurrentReport(p):scoutReport(p)); return rpC.get(p.id); };
   const val=x=>{ const p=x.p; switch(sk.k){ case 'name':return p.name; case 'no':{ const j=p.team!=null?(pub?noAt(p,p.team):jno(p)):null; return j==null?null:-Number(j); } case 'pos':return p.isP&&x.pos?x.pos:posLabel(p); case 'age':return p.age; case 'cur':return rpv(p).cur; case 'fut':return rpv(p).ofp??0; case 'mor':return p.mor??60; case 'cond':return p.team===G.user?condOf(p):null; case 'fat':return p.fat||0; case 'arm':return armRatio(p); case 'sal':return p.sal; case 'inj':return p.injOut||0; case 'velo':return reportVelocity(p,rpv(p))?.avg??null; case 'conf':return -(rpv(p).sd||99); default:{ if(sk.k.startsWith('t_'))return rTool(rpv(p),sk.k.slice(2),p); const v=rstat(p,sk.k,season,pub); return v==null?null:v; } } };
   const asc=sk&&pit&&['era','whip','l','bb9','fip','hra','r','er'].includes(sk.k);
   if(sk)allR.sort((a,b)=>{ const va=val(a),vb=val(b); if(va==null&&vb==null)return 0; if(va==null)return 1; if(vb==null)return -1; const c=typeof va==='string'?va.localeCompare(vb):va-vb; let s=sk.dir<0?-c:c; if(asc)s=-s; return s; });

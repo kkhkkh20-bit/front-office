@@ -91,7 +91,7 @@ function keyBar(p,rp,isFA,isFM){ if((p.fdPool&&G.fd)||fdHideNow(p))return fdKeyB
   return `<div class="kbar">${box(fg?'추정 등급':'현재',fg?fg.g:dvG(cur,rp.exact)??'?',fg?fg.c:cur!=null?rcol(cur):'var(--muted)',fg?'스카우트 추정 · 지명 후 공개':rp.exact?'현재 능력 확인됨':fsx&&cur!=null?`종합 추정 ${fsx.lo}~${fsx.hi} · ${fsx.l}`:'추정',fg?'':currentAbilityStars({...rp,cur})+(fsx&&aRiskPill(p)?' '+aRiskPill(p):''))}${fsx?box('올해 역할',esc(rp.role||(p.isP?(isSPr(p)?'선발':'불펜'):posLabel(p))),'var(--ink)','외국인은 올해 성적으로 평가'):box('잠재력',fg?(fg.up?'↑':'-'):pot!=null?potStars(potTierP(rp,p).st):'?',pot!=null?['','var(--muted)','var(--muted)','var(--ink)','#5aa9ff','#6fe39a','#ffd166'][potTierP(rp,p).n]:'var(--muted)',pot==null?(p.fdPool?(fg&&fg.up?'성장 여지 있음':'지명 후 공개'):'알 수 없음'):pot-(cur||0)>=8?'성장 여지 큼':pot-(cur||0)>=3?'조금 더 성장':p.age>=33?'하락 시작':p.age>=29?'전성기':'거의 완성','')}${box('연봉',p.prospect?'-':money(sal||0),'#e8ecf3',ct)}</div>${valueLine(p,rp)}`; }
 /* 현재 전력·잠재력 예상·구단 기여를 나눠 보여 준다. 우리 젊은 선수는 스카우트와 감독의 시각을 함께 */
 /* 타자 포지션 가치: 같은 종합 능력이라도 유격·포수·2루는 귀하고 1루·지명은 흔하다. 구단들이 트레이드·FA·연봉에서 이 값으로 본다 */
-function posValLine(p,rp){ if(p.isP||p.prospect||p.fdPool||hideOvr(p)||!p.r)return ''; rp=rp||scoutReport(p); if(!ovrMine(p)&&!(rp&&rp.exact))return ''; /* owner 12-12: built from the true overall, so only where our report is exact */ const b=posBest(p); const d=dv(b.v)-dvo(p);
+function posValLine(p,rp){ if(p.isP||p.prospect||p.fdPool||hideOvr(p)||!p.r)return ''; rp=rp||leagueCurrentReport(p); if(!ovrMine(p)&&!(rp&&rp.exact))return ''; /* owner 12-12: built from the true overall, so only where our report is exact */ const b=posBest(p); const d=dv(b.v)-dvo(p);
   return `<div class="pvline small"><span class="muted">포지션 가치</span> <b class="num">${dv(b.v)}</b> <span class="muted">${POSK[b.pos]||b.pos} 기준 · 종합보다 ${d>0?'+':''}${d}</span> <span class="i" title="종합 능력은 수비를 어느 자리든 같게 칩니다. 실제로는 유격·3루·2루·중견 수비가 실점을 훨씬 크게 바꾸고, 포수·유격·2루는 쓸 만한 선수가 드뭅니다. 구단들은 트레이드·FA·연봉에서 이 포지션 가치로 봅니다. 1루·지명타자로는 누구나 옮길 수 있어 가치가 낮습니다.">?</span></div>`; }
 function valueLine(p,rp){ if(p.prospect||p.fdPool||p.team==null)return ''; const L=[];
   const CW=clubWar(p,p.team,G.startY||0); const other=twOther(p), ys=other?[...new Set(CW.ys.concat(other.hist.filter(h=>h.t===p.team&&h.lvl==='1군'&&!h.y2&&h.y>=(G.startY||0)).map(h=>h.y)))]:CW.ys;
@@ -137,7 +137,7 @@ function fsBox(p,rp){ const f=fScout(p,rp); const st=[0,1,2,3].map(i=>`<i class=
 /* 선수 비교: 담은 2~3명을 같은 시즌·같은 군 기록과 같은 평가 기준으로 나란히. 추천 순위는 매기지 않는다 */
 function pcmpView(){ const P=(UI.pcmp||[]).map(id=>G.players[id]).filter(Boolean); if(P.length===2)return pcmp2View(P[0],P[1]); if(P.length===1)return pcmp1View(P[0]); /* owner 11-30: 1:1 정밀 비교 */ if(!P.length)return '<p class="small muted">선수 정보 위쪽의 \'비교에 담기\'로 2~3명을 담으세요.</p>';
   const y=UI.pcSea==='prev'?statY()-1:statY(), lv=UI.pcLvl==='퓨처스'?'퓨처스':'1군'; const anyP=P.some(p=>p.isP), anyB=P.some(p=>!p.isP);
-  const RP=new Map(P.map(p=>[p.id,scoutReport(p)])); const tl=(p,k)=>{ if(p.fdPool&&G.fd&&!G.fd.done){ const z=fdScoutTools(p).L.find(x=>x.k===k); return z?`<b style="color:${fdGc(z.g)}">${z.g}</b> <span class="small muted">${dv(z.raw)}</span>`:'-'; } /* 창단 드래프트 후보: 선수 정보와 같은 스카우트 추정(등급·숫자) */ const r=RP.get(p.id), v=rTool(r,k,p); return v==null?'-':rchipG(v,r.exact); };
+  const RP=new Map(P.map(p=>[p.id,leagueCurrentReport(p)])); const tl=(p,k)=>{ if(p.fdPool&&G.fd&&!G.fd.done){ const z=fdScoutTools(p).L.find(x=>x.k===k); return z?`<b style="color:${fdGc(z.g)}">${z.g}</b> <span class="small muted">${dv(z.raw)}</span>`:'-'; } /* 창단 드래프트 후보: 선수 정보와 같은 스카우트 추정(등급·숫자) */ const r=RP.get(p.id), v=rTool(r,k,p); return v==null?'-':rchipG(v,r.exact); };
   const H=p=>seasonTotal(p,y,lv); const small=(p,h)=>h&&(p.isP?(h.outs||0)<30:(h.pa||0)<60);
   const rows=[['구단 · 포지션 · 나이',p=>`${p.team!=null?esc(tshort(p.team)):'-'} · ${esc(posLabel(p))} · ${p.age}세`],['현재',p=>{ const cv=curView(p,RP.get(p.id)); return hideOvr(p)&&!cv.est?'?':`${rchipG(cv.v,cv.ex)}${cv.est?` <span class="small muted">${cv.lo}~${cv.hi}</span>`:''}`; }],['잠재력',p=>potChip(RP.get(p.id),p)],['평가 확신도',p=>(scoutSaved(RP.get(p.id))?'이적 당시 · ':'')+esc(RP.get(p.id).conf||'-')]];
   if(anyP)rows.push(['구위',p=>p.isP?tl(p,'stf'):'-'],['제구',p=>p.isP?tl(p,'ctl'):'-'],['체력',p=>p.isP?tl(p,'sta'):'-'],['구속',p=>{ const v=reportVelocity(p,RP.get(p.id)); return v?v.avg+'~'+v.max+'km':'-'; }]);
@@ -270,7 +270,7 @@ function sprayCard(p,selected){ const S=selected||(UI.sprP&&p.sprP?p.sprP:p.spr)
     <div class="spr-g"><svg class="spr-f" viewBox="0 0 340 206" role="img" aria-label="수비 위치별 타구 분포">${Object.keys(SPR_Z).map(wedge).join('')}<path class="spr-l" d="M${pt(180,-45)} L${cx} ${cy} L${pt(180,45)}"></path></svg><div class="tw">${tbl}</div></div>${mix}
     <p class="small muted keep">그림은 수비 위치별 타구 비중입니다. ${Z.P?.[0]||Z.C?.[0]?'투수·포수 쪽 타구는 표에만 표시합니다. ':''}${p.bt==='좌'?'좌타자라 당겨치면 1루·우익 쪽입니다.':p.bt==='양'?'양타자는 투수에 따라 타석이 바뀝니다.':'우타자라 당겨치면 3루·좌익 쪽입니다.'}</p></div>`; }
 function reportCard(p,noTools){
-  const rp=rpOwnView(p,scoutReport(p)); /* 우리가 지명한 선수는 기존 우리 선수와 같은 문구(58_pot_tier) */
+  const rp=rpOwnView(p,leagueCurrentReport(p)); /* 우리가 지명한 선수는 기존 우리 선수와 같은 문구(58_pot_tier) */
   if(hideOvr(p))return `<section class="card"><div class="row between"><h2 class="sec">스카우트 의견</h2><span class="small muted">${fdHideNow(p)?'우리 스카우트 추정':p.foreign&&p.team==null?`조사 단계 · ${fScout(p,rp).l}`:`${esc(rp.who)} · 정확도 ${rp.conf}${scEyeTag(p,rp)}`}</span></div>${p.foreign&&p.team==null?fsBox(p,rp):''}
     <div class="row">${(()=>{ const m=G.mgr[G.user]; if(!m||m.interim||G.unemp)return ''; const RL=mgrRolesOf(m).filter(x=>MROLE[x].bat?!p.isP:p.isP); const k=RL.find(x=>roleOk(p,x)); if(k)return `<span class="pill acc" title="${esc(`${m.name} 감독이 원하는 역할: ${MROLE[k].role}. ${roleTags(p,k)}. 기준: ${crTxt(k)}`)}">감독 야구에 맞음 · ${esc(MROLE[k].l)}</span>`;
       /* 맞지 않으면 가장 가까운 역할과 모자란 기준을 보여 준다(사용자 11-12: 기준을 직관적으로) */ const c=RL.map(x=>({x,s:roleShort(p,x)})).filter(o=>o.s<=12).sort((a,b)=>a.s-b.s)[0]; return c?`<span class="pill" title="${esc(`${m.name} 감독이 원하는 ${MROLE[c.x].l}의 기준: ${crTxt(c.x)}`)}">${esc(MROLE[c.x].l)}까지 ${esc(roleCheck(p,c.x).filter(o=>!o.ok).map(o=>o.pos?'포지션 다름':`${o.l} ${o.need-o.cur} 부족`).join(', '))}</span>`:''; })()}${(()=>{ const fv=ppFond(p,G.user); return fv&&p.team!==G.user?`<span class="pill good" title="단장이 언론 앞에서 데려오고 싶다고 말한 선수입니다. FA 때 우리 구단을 더 좋게 봅니다">우리 구단에 호감</span>`:''; })()}${p.team!=null&&team(p.team).cap===p.id?'<span class="pill good">주장</span>':''}${p.team!=null&&!p.foreign&&p.region&&team(p.team).region===p.region?`<span class="pill good" title="구단 연고 지역(${esc(p.region)}) 출신. 팬 인기가 더 오르고 FA·재계약 때 이 구단을 조금 더 원합니다">연고 출신</span>`:''}${p.team!=null&&isFranchise(p)?`<span class="pill acc">${esc(tshort(p.team))} 프랜차이즈 스타 · ${teamTenure(p,p.team).n}시즌</span>`:''}${fdHideNow(p)?`<span class="pill">예상 역할 ${esc(fdRole(p,fdEstOf(p)))}</span>`:`<span class="pill acc">${esc(rp.arch)}</span>${p.foreign?(rp.role?`<span class="pill">올해 예상 ${esc(rp.role)}</span>`:''):rp.role?`<span class="pill">장래 ${esc(rp.role)}</span>`:'<span class="pill">잠재력 판단 불가</span>'}<span class="pill ${rp.risk==='높음'?'bad':rp.risk==='낮음'?'good':''}">위험도 ${rp.risk}</span>`}${rp.eta?`<span class="pill">1군까지 약 ${rp.eta}년</span>`:''}</div>
@@ -446,7 +446,7 @@ function renderSheet0(){
   if(UI.sheet==null){ el.innerHTML=''; return; }
   if(UI.sheet!=null&&!G.players[UI.sheet]&&G.arch&&G.arch[UI.sheet]){ el.innerHTML=archSheet(G.arch[UI.sheet]); return; } /* 리그를 떠난 선수: 보관된 1군 기록 */
   const p=G.players[UI.sheet]; if(!p){UI.sheet=null; el.innerHTML=''; return;}
-  const rp=scoutReport(p); const h=curLine(p); const per=period();
+  const rp=leagueCurrentReport(p); const h=curLine(p); const per=period();
   const isFA=G.fa&&G.fa.open&&!G.fa.closed&&G.fa.pool.includes(p.id)&&p.team==null;
   const isFM=p.foreign&&p.team==null&&(G.fmarket||[]).includes(p.id);
   const d=G.draft; const canPick=p.prospect&&d&&!d.done&&!G.unemp&&d.picks[d.cur].tid===G.user;
@@ -530,7 +530,7 @@ function renderSheet0(){
 function posSheet(pos){
   const d=depth(G.user);
   if(pos==='P'){
-    const li=(p,role)=>`<button class="item" data-a="player" data-v="${p.id}"><span class="nm">${role} · ${esc(p.name)} <span class="small muted">${p.age}세</span></span><span class="sub">${esc(scoutReport(p).arch)} · ${statLine(curLine(p),p)}</span><span class="rt num">${money(p.sal)}</span></button>`;
+    const li=(p,role)=>`<button class="item" data-a="player" data-v="${p.id}"><span class="nm">${role} · ${esc(p.name)} <span class="small muted">${p.age}세</span></span><span class="sub">${esc(leagueCurrentReport(p).arch)} · ${statLine(curLine(p),p)}</span><span class="rt num">${money(p.sal)}</span></button>`;
     return `<div class="scrim" data-a="closeSheet"><div class="sheet gut" data-stop="1"><div class="sheet-head"><h2 class="sec">투수진</h2><button class="x" data-a="closeSheet" aria-label="닫기">×</button></div>
       <section class="card"><div class="eyebrow">선발 로테이션</div><div class="list">${d.sp.map((p,i)=>li(p,(i+1)+'선발')).join('')}</div></section>
       <section class="card"><div class="eyebrow">불펜</div><div class="list">${d.pen.map((p,i)=>li(p,i===0?'마무리':i<4?'필승조':'추격조')).join('')}</div></section></div></div>`;
@@ -540,7 +540,7 @@ function posSheet(pos){
   const all=playersOf(G.user).filter(p=>!p.isP);
   const cands=all.filter(ok).sort((a,b)=>(b===cur)-(a===cur)||posScore(b,pos)-posScore(a,pos)).slice(0,pos==='DH'?8:99);
   const others=pos==='DH'?[]:all.filter(p=>!ok(p));
-  const card=p=>{ const rp=scoutReport(p); const fitv=pos==='DH'?null:clamp(r5(defAt(p,pos)+hn('pf'+pos,p.id)*2),20,80);
+  const card=p=>{ const rp=leagueCurrentReport(p); const fitv=pos==='DH'?null:clamp(r5(defAt(p,pos)+hn('pf'+pos,p.id)*2),20,80);
     return pcard(p,{rp,on:cur&&cur.id===p.id,mark:role(p),sub:`${pos==='DH'?posLabel(p):p.pos===pos?'주 포지션':'서브 포지션'} · ${p.age}세 · ${hand(p)}`,
       tags:pos==='DH'?'':`<span class="pill">이 자리 수비 ${dvG(fitv)}</span>`,stat:`${bLine(p)}`,foot:`<span>${esc(useText(p))}</span><button class="tc-i" data-a="player" data-v="${p.id}">프로필</button>`}); };
   return `<div class="scrim" data-a="closeSheet"><div class="sheet gut" data-stop="1">
