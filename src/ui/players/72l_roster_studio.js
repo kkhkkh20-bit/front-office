@@ -147,7 +147,7 @@ function rseSetCell(s,i,c,v){
     if(s.club===old)s.club=v;
     if(s.move===old)s.move=v;
   }else if(s.tab==='p'&&['이름','구단','생년월일'].includes(field)){
-    rseSnapMany(s,['선수','기록','해외기록','수상']);
+    rseSnapMany(s,['선수','기록','해외기록','수상','수비기록']);
     if(field!=='구단')rseWorldLink(s,row,{[field]:v});
     rseMemberStats(s,[row],{[field]:v});
   }else{

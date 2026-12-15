@@ -68,3 +68,29 @@
   #app .rse-recent-years>div{grid-template-columns:1.17fr 1fr .74fr .95fr;overflow-wrap:anywhere}
   #app .rse-recent .btn{min-height:var(--h-touch)}
 }
+
+/* The imported entry ledger shares the draft view selector. */
+#app .rs-pick-card,#app [data-rs-pick-list]{display:flex;flex-direction:column;min-width:0;min-height:0;gap:var(--space-2)}
+#app .rs-pick-card{flex:1 1 auto;max-height:calc(100dvh - 13rem)}
+#app [data-rs-pick-list]{flex:1 1 auto}
+#app .rs-pick-filters{display:grid;gap:var(--space-2);grid-template-columns:repeat(3,minmax(0,1fr)) minmax(10em,2fr)}
+#app .rs-pick-filters :is(select,input){width:100%;min-width:0;min-height:var(--h-touch)}
+#app .rs-pick-head,#app .rs-pick-item{display:grid;grid-template-columns:1.35fr 2fr 1.4fr minmax(7rem,1.2fr);gap:var(--space-2);align-items:center;padding:var(--space-2)}
+#app .rs-pick-head{padding-block:0}
+#app .rs-pick-results{list-style:none;padding:0;margin:0;min-height:0;flex:1 1 auto;overflow:auto;overscroll-behavior:contain}
+#app .rs-pick-item{border-top:1px solid var(--line);font-variant-numeric:tabular-nums;line-height:1.45}
+#app .rs-pick-item>div{min-width:0;overflow-wrap:anywhere}
+#app .rs-pick-item small{display:block;font-size:var(--fs-ctl);color:var(--muted)}
+#app .rs-pick-item.mine{background:color-mix(in srgb,var(--acc) 7%,transparent)}
+#app .rs-pick-item .lnk{font-weight:700}
+#app .rs-pick-info{font-variant-numeric:tabular-nums}
+#app .rs-fd caption{text-align:left;padding-block:4px;white-space:normal}
+#app .pf-place .pf-games{font-size:var(--fs-ctl);color:inherit}
+@media(max-width:700px){
+ #app .rs-pick-card{max-height:none}
+ #app .rs-pick-head{display:none}
+ #app .rs-pick-filters{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #app .rs-pick-item{grid-template-columns:1fr 1.3fr;gap:var(--space-1) var(--space-2)}
+ #app .rs-pick-item>div:nth-child(3){grid-column:1;grid-row:2}
+ #app .rs-pick-results{max-height:58dvh;flex:auto}
+}

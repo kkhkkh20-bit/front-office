@@ -971,6 +971,7 @@ function exlPlayerNew(v,clubs,roster=false){
   exlLateApply(p,later);
   // Default potential follows the final ratings: a young player keeps some headroom.
   if(P.pot==null){ p.pot=exlDefPot(p,name,v.birth); exlPotAuto.add(id); }
+  else if(roster&&!p.foreign)p.potS=1; // A creator's supplied ceiling is already a final grade, including on workbook round trips.
   if(ht!=null)cosmSetBody(id,ht,wt);
   if(roster&&role)p.role=role;
   if(v.no!=null){ if(roster)playerNoWrite(p,+v.no); else setPlayerNo(id,v.no); }

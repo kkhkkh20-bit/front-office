@@ -16,7 +16,7 @@ function rslView(S){
   const s=rslState(S), p=s.preview, report=p?.report;
   if(!s.files&&!s.loading)rslList(S);
   const fields=[['players','선수 사진'],['staff','스태프 사진'],['logos','구단·리그 로고'],['clubs','리그·구단명, 구장, 색상'],['replace','기존 그림도 교체']];
-  if(edrAllowed())fields.push(['world','해외 구단명·선수·경력'],['two','이도류·겸업'],['career','지명·수상·메이저 선호도'],['mind','이전 로스터의 빈 성격 복구']);
+  if(edrAllowed())fields.push(['world','해외 구단명·선수·경력'],['two','이도류·겸업'],['career','지명·수상·메이저 선호도'],['field','수비 기록·보조 포지션 숙련'],['mind','이전 로스터의 빈 성격 복구']);
   return `<div class="rsl">
     <h3 class="edr-h">내 로스터에서 가져오기</h3>
     <p>기본 선택은 사진과 로고입니다. 국내 선수단을 통째로 바꾸려면 새 게임에서 로스터 모드를 선택하세요.</p>
@@ -27,6 +27,7 @@ function rslView(S){
     <div class="rsl-options">${fields.map(([k,l])=>`<label><input type="checkbox" data-rsl-opt="${k}"${s.opt[k]?' checked':''}${s.busy?' disabled':''}> ${l}</label>`).join('')}</div>
     <p class="small muted">선수는 이름과 생년월일, 스태프는 구단·보직·이름이 맞아야 합니다. 사진만 든 ZIP은 이름으로 한 명이 확인될 때만 연결합니다. 구단 정보는 구단 번호를 따릅니다.</p>
     ${s.opt.world||s.opt.two?'<p class="small">기존 선수의 계약·경기 기록·진로는 유지합니다. 같은 시즌의 새 해외 선수와 지난 기록, 진로가 없는 선수의 겸업만 추가합니다. 선수를 추가하거나 진로·기록을 고치면 에디터 사용으로 표시됩니다.</p>':''}
+    ${s.opt.field?'<p class="small">시작 시즌이 같고 이름·생일이 일치하는 선수에게 과거 수비 기록을 추가합니다. 기존 숙련이 더 높으면 유지합니다.</p>':''}
     ${s.opt.career?'<p class="small">시작 시즌이 같은 파일에서 빠진 이력과 선호도만 추가합니다. 계약과 FA 연수는 유지됩니다. 에디터 사용으로 표시됩니다.</p>':''}
     ${s.opt.mind?'<p class="small">시작 시즌과 소속·이름·생일이 같은 국내 선수 중 파일에서 비운 성격이 최초 생성값과 두 항목 이상 일치하면 일치한 항목만 보통으로 바꿉니다. 적용 대상 목록을 확인하세요. 에디터 사용으로 표시됩니다.</p>':''}
     ${s.msg?`<p role="status" class="${s.bad?'bad':'muted'}">${esc(s.msg)}</p>`:''}

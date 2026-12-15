@@ -26,6 +26,10 @@ const {openSiteGame}=require('./lib/open-site-game.cjs');
       for(const [y,g,pa,ab,h,d,hr,bb,so] of [[2026,130,546,490,160,25,29,51,87],[2025,28,120,110,32,5,4,8,22],[2024,136,571,513,171,26,37,52,98],[2023,53,173,150,32,8,2,19,47]]){
         b.기록.push(['예구름',c,'2000-03-04',y,'타자','1군',g,pa,ab,h,d,0,hr,bb,2,so,4,2]);
       }
+      b.지명이력=[RS_PICK_HEADERS,[2019,'새벽','2차 지명',2,18,'예바람','2000-01-20','SS','하늘고'],
+        [2019,'물결','육성선수','','','예물결','1999-11-17','C','바다고'],[2018,'새벽','2차 지명',1,7,'예누리','1999-02-02','투수','푸른고']];
+      b.수비기록=[RS_FIELD_HEADERS,['예구름','2000-03-04',2026,'하늘','CF',5,4,34,9,0,0],
+        ['예구름','2000-03-04',2025,'하늘','중견수',20,7,81,14,1,1],['예구름','2000-03-04',2026,'하늘','3B',124,116,'986.2',86,267,9]];
       b.수상=[RS_MEDAL_HEADERS,[2024,'MVP','','예구름','하늘','2000-03-04']];
       const H=b.구단[0];b.구단[1][H.indexOf('구단주')]='예여름';
       b.스태프=[['구단','보직','이름','보직 코드','작전','감독 경력'],[c,'감독','예겨울','mgr',71,'명문 감독']];
@@ -116,6 +120,27 @@ const {openSiteGame}=require('./lib/open-site-game.cjs');
       console.log('claimed',state);
       assert.deepEqual(state,[10,15,98,'2019년 1차 지명','2024 MVP/2026 골든글러브(3루수)','보통(기본)','예가을','예겨울',28,'강팀 감독']);
       await snap('started');
+      const field=await page.evaluate(()=>{
+        const p=domestic(0).find(q=>q.name==='예구름');
+        const t=document.createElement('div');t.innerHTML=fdTable(p);
+        const rows=[...t.querySelectorAll('.tot')].find(r=>r.textContent.includes('중견수'));
+        return [p?.rsField?.length,posExp(p,'CF'),rows?[...rows.cells].slice(3,6).map(c=>c.textContent):[]];
+      });
+      assert.deepEqual(field,[3,56,['25','11','115']]);
+      await page.evaluate(()=>A.rsPicksGo('2019'));
+      await page.waitForSelector('.rs-pick-item');
+      await snap('picks');
+      assert.equal(await page.locator('.rs-pick-item').count(),3);
+      assert.match(await page.locator('.rs-pick-card').innerText(),/전체 18순위/);
+      await page.selectOption('[data-rs-pick=club]','새벽');
+      assert.equal(await page.locator('.rs-pick-item').count(),1);
+      await page.selectOption('[data-rs-pick=y]','2018');
+      assert.match(await page.locator('.rs-pick-item').innerText(),/예누리/);
+      await button('rsPicksReset');await page.fill('[data-rs-pick=q]','예구름');
+      await page.click('.rs-pick-item [data-a=player]');
+      await page.waitForSelector('.pf-posfield');
+      await snap('field');
+      assert.match(await page.locator('.pf-posfield [title*="중견수"]').getAttribute('title'),/25경기/);
       assert.deepEqual(errors,[]);
       console.log('PASS quick file edit, candidate undo, biography, awards, independent copy and start');
     }catch(e){await fail();throw e;}

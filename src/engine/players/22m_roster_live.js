@@ -1,12 +1,12 @@
 /* Reuse a local roster on an existing career. Rebuild a strict subset of the
    payload using the destination's keys. No external player or staff ID is ever
    used to locate a person. All inspection runs on a copy, even on hard mode. */
-const RS_LIVE_DEFAULTS={players:true,staff:true,logos:true,clubs:false,replace:false,world:false,two:false,career:false,mind:false};
+const RS_LIVE_DEFAULTS={players:true,staff:true,logos:true,clubs:false,replace:false,world:false,two:false,career:false,field:false,mind:false};
 function rsLivePreview(data,opts={}){
   const opt={...RS_LIVE_DEFAULTS,...opts};
   const plan=exlDraft(()=>rsLiveCollect(data,opt));
   const p=patchPreview(plan.payload,null,{sameVersion:false});
-  if((opt.world||opt.two||opt.career||opt.mind)&&!p.errors.length){
+  if((opt.world||opt.two||opt.career||opt.field||opt.mind)&&!p.errors.length){
     const reason=edrWhy();
     if(reason)p.errors.push(reason);
     else exlDraft(base=>{
@@ -188,9 +188,9 @@ function rsLiveAdditions(data,opt,report,errors){
     rsWorldApply(source,names,res,data.images,true);
     report.abroadN=res.abroadN||0; report.aliasN=res.aliasN||0; report.abroadStats=res.abroadStats||0;
   }
-  if(!errors.length&&(opt.career||opt.mind))rsLiveProfiles(book,names,opt,report,errors);
+  if(!errors.length&&(opt.career||opt.field||opt.mind))rsLiveProfiles(book,names,opt,report,errors);
   if(errors.length)return;
-  const changes=[['겸업',report.two],['해외 선수',report.abroadN],['해외 기록',report.abroadStats],['지명',report.picks],['수상',report.medalN],['메이저 선호도',report.mlbCount],['성격 기본값',report.mindN]].filter(([,n])=>n);
+  const changes=[['겸업',report.two],['해외 선수',report.abroadN],['해외 기록',report.abroadStats],['지명',report.picks],['이력',report.pastN],['수비 기록',report.fieldN],['수상',report.medalN],['메이저 선호도',report.mlbCount],['성격 기본값',report.mindN]].filter(([,n])=>n);
   if(changes.length)edrCommit('player','로스터에서 '+changes.map(([l,n])=>l+' '+n).join(' · ')+' 반영',true);
   else if(report.aliasN)edrCommit('cosm','해외 구단명 '+report.aliasN+'곳 변경',false);
 }
@@ -212,7 +212,7 @@ function rsLegacyMind(p,birth,club,y){
 function rsLiveProfiles(book,names,opt,report,errors){
   const set=rsSettings(book),start=G.rosterSet?.y||G.startY||G.year;
   if(!set.kv?.has(RS_KEYS.y)||set.errors?.length||set.y!==start){
-    report.skip.push('지명·수상·선호도와 성격은 시작 시즌('+start+'년)이 같은 파일에서만 가져옵니다.');return;
+    report.skip.push('지명·수상·수비 기록·선호도와 성격은 시작 시즌('+start+'년)이 같은 파일에서만 가져옵니다.');return;
   }
   const sh=Array.isArray(book.선수)?book.선수:[],head=(sh[0]||[]).map(exlText);
   const get=(row,k)=>exlText(row?.[head.indexOf(k)]);
@@ -261,7 +261,15 @@ function rsLiveProfiles(book,names,opt,report,errors){
   if(opt.career&&!errors.length){
     const res={errors,notes:[]};
     rsApplyAwards(book.수상,res,true);
+    rsApplyPicks(book,res,true);
+    report.pastN=res.pastN||0;
     report.medalN=res.medalN||0;
+    report.skip.push(...res.notes);
+  }
+  if(opt.field&&!errors.length){
+    const res={errors,notes:[]};
+    rsApplyField(book,res,true);
+    report.fieldN=res.fieldN||0;
     report.skip.push(...res.notes);
   }
 }

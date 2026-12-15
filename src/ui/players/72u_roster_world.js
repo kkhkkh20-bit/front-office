@@ -84,16 +84,18 @@ function rseWorldLink(s,row,change){
       for(const k of ['이름','생년월일'])if(Object.hasOwn(change,k))r[c.indexOf(k)]=change[k];
     }
   }
-  const rows=s.sheets.해외기록;
-  if(!rows?.length)return;
+  for(const group of s.tab==='p'?['수비기록','해외기록']:['해외기록']){
+  const rows=s.sheets[group];
+  if(!rows?.length)continue;
   const h=rseHead(rseSheet(s)), cols=rseHead(rows);
   const same=r=>['이름','생년월일'].every(k=>!!row[h.indexOf(k)]&&exlText(row[h.indexOf(k)])===exlText(r[cols.indexOf(k)]));
-  if(!change)s.sheets.해외기록=rows.filter((r,i)=>!i||!same(r));
+  if(!change)s.sheets[group]=rows.filter((r,i)=>!i||!same(r));
   else for(const r of rows.slice(1))if(same(r))for(const [k,v] of Object.entries(change))r[cols.indexOf(k)]=v;
+  }
 }
 
 function rsWorldSummary(p){
-  const parts=[['이도류',p.twoWay,'명'],['겸업',p.two,'명'],['해외 구단',p.aliasN,'곳'],['해외 선수',p.abroadN,'명'],['해외 기록',p.abroadStats,'건'],['지명·입단',p.picks,'명'],['수상',p.medalN,'건'],['메이저 선호도',p.mlbCount,'명'],['감독 후보',p.candidates,'명'],['성격 기본값',p.mindN,'명']];
+  const parts=[['이도류',p.twoWay,'명'],['겸업',p.two,'명'],['해외 구단',p.aliasN,'곳'],['해외 선수',p.abroadN,'명'],['해외 기록',p.abroadStats,'건'],['지명·입단',p.picks,'명'],['지명 기반 잠재력',p.pickPot,'명'],['지명이력',p.pastN,'건'],['수비 기록',p.fieldN,'건'],['수상',p.medalN,'건'],['메이저 선호도',p.mlbCount,'명'],['감독 후보',p.candidates,'명'],['성격 기본값',p.mindN,'명']];
   const labels=parts.filter(([,n])=>n>0).map(([label,n,unit])=>label+' <b>'+n+'</b>'+unit);
   return labels.length?'<p class="small rs-bulk">'+labels.join(' · ')+'</p>':'';
 }

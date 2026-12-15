@@ -57,6 +57,7 @@ function rsTeamExtract(book,id,{pictures=false,staff=true}={}){
       out[sheet].push(r);
     }
   }
+  if(book.수비기록?.length>1)out.수비기록=[RS_FIELD_HEADERS.slice(),...rsTeamFields(book,out.선수)];
   if(out.선수.length<2)throw Error('선수가 있는 구단을 선택해 주세요.');
   out.설명=[['시트','열','설명'],[RS_SHEET,RS_PART_ID,'이 구단만 담은 파일입니다. 같은 시즌의 편집 표에서 구단 주고받기 → 파일에서 열기로 합치세요.']];
   return out;
@@ -147,6 +148,7 @@ function rsTeamBundle(book,inputs,opt){
   for(const r of out[RS_SHEET].slice(1))if([RS_KEYS.champ,RS_KEYS.runner].includes(r[0])||/^지명 \d+순위$/.test(r[0]))r[1]=remap(before,r[1]);
   // Sharing restrictions follow any team included from a .fopatch.
   if(sources.some(src=>src.patch)&&!dest.origin)rsMarkOrigin(out);
+  const replaced=new Set(), incoming=[];
   const nos=new Set(), ids=new Set(), people=new Map();
   let next=0;
   for(const sheet of ['선수','기록','스태프']){
@@ -195,7 +197,7 @@ function rsTeamBundle(book,inputs,opt){
         if(img>=0)row[img]=photo(row[img],part);
         if(id>=0&&!sameBase)row[id]='';
         track(row,true); keep.push(row);
-        if(sheet==='선수')result.players++;
+        if(sheet==='선수'){result.players++;replaced.add(row[team]);}
         else if(sheet==='기록')result.records++;
         else result.staff++;
       }
@@ -203,6 +205,26 @@ function rsTeamBundle(book,inputs,opt){
     out[sheet]=keep;
   }
   if(result.players!==result.teams.reduce((n,r)=>n+r.n,0))error('구단과 선수 수가 맞지 않습니다. 구단 이름을 확인해 주세요.');
+  if(book.수비기록?.length||sources.some(s=>s.sheets.수비기록?.length>1)){
+    const [head,...players]=out.선수, i=head.indexOf('구단');
+    const kept=[head,...players.filter(row=>!replaced.has(row[i]))];
+    for(const part of sources){
+      const [h,...rows]=part.sheets.선수, club=h.indexOf('구단');
+      const picked=[h,...rows.filter(row=>part.ids.has(part.after.get(exlText(row[club]))?.id))];
+      incoming.push(...rsTeamFields(part.sheets,picked));
+    }
+    out.수비기록=[RS_FIELD_HEADERS.slice(),...rsTeamFields(book,kept),...incoming];
+    result.fieldN=incoming.length;
+  }
   if(!result.errors.length)result.sheets=out;
   return result;
+}
+
+// Attach the selected players' fielding history without rewriting historical club names.
+function rsTeamFields(src,players){
+  if(!src.수비기록?.length)return [];
+  const [h,...rows]=src.수비기록;
+  const key=(r,cols)=>rsInKey(exlText(r[cols.indexOf('이름')]),'',rsInDate(r[cols.indexOf('생년월일')]));
+  const who=new Set(players.slice(1).map(r=>key(r,players[0])));
+  return rows.filter(r=>who.has(key(r,h))).map(r=>RS_FIELD_HEADERS.map(k=>r[h.indexOf(k)]??''));
 }

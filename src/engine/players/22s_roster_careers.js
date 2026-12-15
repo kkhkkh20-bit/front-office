@@ -26,6 +26,10 @@ const RS_CAREER_COLS=[
 function rsCareerGuide(){
   return [
     ['선수·해외선수','성격','신규 선수는 비워 둔 성격만 보통으로 시작합니다. 프로의식 10, 야망 11, 충성심 10, 다혈질 10입니다. 3~20을 직접 입력할 수 있습니다.'],
+    ['선수','지명과 잠재력','신규 국내 선수의 잠재력이 빈칸이면 나이와 최근 기록, 지명 후 경과 연수, 라운드·전체 순번으로 추정합니다. 직접 적은 잠재력과 현재 능력은 지명 순번으로 바뀌지 않습니다.'],
+    ['지명이력','명단 밖의 과거 지명','선수·해외선수에 없는 지명자도 드래프트 이력에 남깁니다. 선수가 생기거나 지명권이 바뀌지는 않습니다.'],
+    ['수비기록','이름 · 생년월일 · 연도 · 포지션 · 경기','시작 전 1군 정규시즌 수비입니다. 한 해 구단·포지션별 한 줄씩, 한 이닝과 두 아웃은 1.2로 적습니다. 모르는 수치는 비웁니다.'],
+    ['수비기록','선발 · 이닝 · 수비 숙련','최근 3년의 경기·선발·이닝을 반영합니다. 선수 시트의 위치별 경험(0~100)을 직접 적으면 그 값이 우선합니다.'],
     ['수상','연도 · 수상 · 부문','시작 전 시즌의 정규리그 MVP 또는 골든글러브. MVP의 부문은 비웁니다. 골든글러브는 '+RS_MEDAL_POS.join(', ')+' 중 하나입니다.'],
     ['수상','이름 · 수상 구단 · 생년월일','당시 구단명을 기록하세요. 선수 이름과 생일이 모두 일치할 때만 개인 수상 이력에 연결됩니다.'],
     ['구단','구단주 사진','구단주 이름과 함께 photos/ 안의 사진 파일명을 씁니다. 나이는 선택입니다.'],
@@ -45,6 +49,7 @@ function rsCareerRows(sheet,idMode){
     if(!r||!cols.some(([,j])=>exlText(r[j])))return;
     const val=h=>exlText(r[keys.get(h)]);
     out.push({line:i+2,id:idMode&&val('id')?+val('id'):null,name:val('이름'),birth:rsInDate(val('생년월일')),club:val('구단'),
+      emptyPot:!val('잠재력')&&!val('pot'),
       v:Object.fromEntries(cols.map(([k,j])=>[k,exlText(r[j])]))});
   });
   return out;
@@ -60,16 +65,60 @@ function rsReadCareer(v,p,year){
   if(draft&&!y&&!kind)return {err:'지명 연도나 지명 방식을 함께 입력해 주세요.'};
   return {draft:draft?{y,club,kind,round,no}:null,mlb};
 }
-function rsApplyCareer(rows,find,res){
+function rsApplyCareer(rows,find,res,baseIds){
   const seen=new Set();
   for(const o of rows){
     const p=find(o), info=p&&!seen.has(p.id)?rsReadCareer(o.v,p,G.year):{err:'지명 이력 또는 메이저 선호도를 넣을 선수를 한 명만 지정해 주세요.'};
     if(info.err){ res.errors.push('선수 '+o.line+'행('+o.name+'): '+info.err); continue; }
     seen.add(p.id);
-    if(info.draft){ p.rsDraft=info.draft; res.picks=(res.picks||0)+1; }
+    if(info.draft){
+      p.rsDraft=info.draft; res.picks=(res.picks||0)+1;
+      if(o.id==null&&o.emptyPot&&!baseIds?.has(p.id)){
+        const projection=rsDraftPotential(p,info.draft,G.year);
+        if(projection){ p.pot=projection.pot; p.potS=1; res.pickPot=(res.pickPot||0)+1; }
+      }
+    }
     if(info.mlb!=null){ p.mlb=p.rsMlb=info.mlb; res.mlbCount=(res.mlbCount||0)+1; }
     if(o.id!=null)res.edited.add('선수 '+o.line+'행');
   }
+}
+// The order is a prior for remaining upside only. An old territorial
+// selection is not an overall pick. Never give it an invented pick number.
+// The second phase followed the territorial selections. A late draft
+// number carries very little weight and never caps an established star.
+function rsPickSignal(d){
+  if(!d||/육성|신고|미지명|지명 외|자유계약|특별|외국인|테스트/.test(d.kind))return 0;
+  if(/1차|일차/.test(d.kind))return .88;
+  if(/우선/.test(d.kind))return .82;
+  if(!d.no&&!d.round)return 0;
+  const order=d.no||((d.round-1)*10+5);
+  return (/(2차|이차)/.test(d.kind)?.8:1)/(1+((order-1)/19)**1.35);
+}
+function rsDraftPotential(p,d,year){
+  if(!d?.y||p.foreign||d.y>year||p.age<16)return null;
+  const cur=ovr(p), ageLeft=rrClamp(27-p.age,0,8), elapsed=year-d.y;
+  const signal=rsPickSignal(d);
+  // Let the player's actual performance dominate as the draft recedes.
+  // A late pick can still develop, and an early selection can fall short.
+  const weight=rrClamp(1-elapsed/8,0,1)*rsUnit(ageLeft/5);
+  const base=Math.max(cur+.7*ageLeft,potShV(cur+2.10*ageLeft));
+  const scouting=54+16*signal;
+  const lift=signal===0?0:weight*(Math.max(0,scouting-base)*(.38+.59*signal)+1.2*signal);
+  const initial=exlAutoPot(cur,base+lift);
+  // Reuse the existing trend on a scratch copy. No name, birthday, team,
+  // or random draw enters the projection. Ignore tiny year-to-year swings.
+  const hist=(p.hist||[]).filter(h=>h.src==='import'&&!h.y2&&h.y<year&&h.y>=year-3);
+  const q={...p,hist,pot:initial}, volumes=new Map();
+  const lvl=hist.some(h=>h.lvl==='1군')?'1군':'퓨처스';
+  for(const h of hist)if(h.lvl===lvl){
+    const n=(p.isP?h.outs:h.pa)||0;
+    volumes.set(h.y,(volumes.get(h.y)||0)+n);
+  }
+  const depth=[...volumes.values()].sort((a,b)=>b-a)[1]||0;
+  const trust=rsUnit(depth/(p.isP?135:250))*(lvl==='1군'?1:RS_FARM_WEIGHT);
+  const trend=ageLeft?exlPotTrend(q)*trust:0;
+  const pot=exlAutoPot(cur,initial+trend);
+  return {pot,base:edrR1(base),lift:edrR1(lift),trend:edrR1(trend)};
 }
 function rsDraftText(p){
   const d=p?.rsDraft;
