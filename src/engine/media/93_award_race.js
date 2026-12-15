@@ -36,6 +36,21 @@ function awRaceDaily(){ const o=dobj(G.day); if(o.m<6||o.m>9)return; if(o.d===1)
 /* ---- 시상 전 예상: 실제 선정과 같은 기록 점수로 ---- */
 const GG_PK=['P','C','1B','2B','3B','SS','OF','DH'];
 const ggPosName=k=>k==='P'?'투수':k==='OF'?'외야수':POSK[k]||k;
+/* Public in-season projection. Two-way players appear once, by performance, with no voting tiebreak. */
+function ggRaceNow(y,lg=null){
+  const games=x=>tgp(awTeamOf(x.p,x.h,y),y)||0;
+  const rows=awRaceRows(y).filter(x=>lg==null||lg2Of(awTeamOf(x.p,x.h,y))===lg);
+  const full=ggSeasonRows(rows,awTwLg(awTwSides(y),y,lg),y).filter(x=>games(x)>0&&(x.h.g||x.h.outs||x.h.pa));
+  if(!full.length)return {};
+  const tit=awTitleHolders(y), pools=ggPositionPools(full,y,tit,games,x=>x.p.isP&&awRaceQual(x,y,tit));
+  const byPlayer=new Map(), out={};
+  for(const k of GG_PK)for(const x of pools[k]){
+    const c=ggCandidate(x,k), old=byPlayer.get(c.id);
+    if(!old||c.s>old.s)byPlayer.set(c.id,c);
+  }
+  for(const c of byPlayer.values())(out[c.pos]||(out[c.pos]=[])).push(c);
+  return out;
+}
 function awPredMvp(A){ const top=L=>[...(L||[])].sort((a,b)=>(b.b??b.s)-(a.b??a.s)||b.w-a.w||a.id-b.id)[0]||null; const m=top(A.cand.mvp), r=top(A.cand.roy); return {mvp:m?m.id:null,roy:r?r.id:null}; }
 function awPredGG(A){ const o={}; for(const k of GG_PK){ const C=A.cand.gg&&A.cand.gg[k]; if(!C||!C.length)continue; const L=[...C].sort((a,b)=>b.s-a.s||a.id-b.id).slice(0,k==='OF'?3:1).map(c=>c.id); o[k]=k==='OF'?L:L[0]; } return o; }
 function awPredict(k,y){ const A=G.awards&&G.awards[y]; if(!A||!A.pend||!A.pend[k]||!A.cand)return null; const P=A.pred=A.pred||{}; if(P[k])return P[k];
