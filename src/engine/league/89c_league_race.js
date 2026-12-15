@@ -1,0 +1,80 @@
+/* ===== League race helpers (two-league plan stage 0, owner 12-15) =====
+   One place that answers "where does this club stand in ITS pennant race": league (and division) rank, the postseason line, games behind.
+   Pure reads: no RNG, no stored state. Single league: every field equals the old overall values (cut = regularPlayoffPlaces, default 5).
+   rankOf() stays the OVERALL rank; callers that mean "the race" use these.
+   - raceInfo(tid, order?)   {split,dv,lg,lgN,div,divN,rank,idx,n,divRank,ovr,ovrN,cut,in,seed,gbTop,gbDiv,gbCut,cutTid,above,below,r10,label,short}; order may be rows {tid,w,l,t} or a plain id list (G.proj): then games-behind fields are null
+   - raceEq(tid, old, order?) single league: old as given; split: r10 (league place mapped on the 10-club scale: seeds 1..5, the rest 6..10)
+   - raceGroups(order, y?)   [{lg,div,name,rows,cut,seeds,lgSeeds}] for tables (1 / 2 / 4 groups)
+   - raceLock(tid)           'in' | 'out' | null: clinched / eliminated (sound bounds; null when not certain)
+   - psQualified(h,tid), seasonPlace(h,tid), pennantsOf(h): archived seasons (G.history rows); psRoundKeys(P): series order by format */
+const raceId=o=>(o&&typeof o==='object')?o.tid:o;
+function raceGb(a,b){ return a&&b&&a.w!=null&&b.w!=null?((a.w-b.w)-(a.l-b.l))/2:null; }
+/* default order: after the regular season the official order (tie games applied), in season today's standings */
+function raceOrder(){ const P=typeof G!=='undefined'&&G&&G.ps; return P&&P.order&&P.order.length&&!(P.y<G.year)?P.order:standingsNow(); }
+/* the order is final: no tie game pending, so list position is the official rank */
+function raceFinal(order){ const P=G.ps; return !!(P&&P.order===order&&P.order.length&&!(P.cur&&P.cur.regularTie)&&!(P.tbq&&P.tbq.length)); }
+function raceCutN(n){ return typeof regularPlayoffPlaces==='function'?regularPlayoffPlaces(n):Math.min(n,5); }
+function raceR10(seed,cut,k,m){ if(seed)return cut>1?1+Math.round((seed-1)*4/(cut-1)):1; return m>1?6+Math.round((k-1)*4/(m-1)):10; }
+let _raceC={k:null};
+function raceKey(){ const S=G.lg2, r=G.sea&&G.sea.rec||[]; let g=0; for(const x of r)if(x)g+=x.w*10007+x.l*101+(x.t||0); return [G.year,G.day,g,G.teams.length,S?[S.on?1:0,S.from,(S.names||[]).join('/'),S.D?Object.keys(S.D).length:0].join(','):''].join('|'); }
+/* whole-league table for one order: {split,dv,groups,by:{tid:info}} */
+function raceTable(order,y){
+  const dflt=!order; if(dflt){ const P=G.ps; if(!(P&&P.order&&P.order.length&&!(P.y<G.year))){ const k=raceKey(); if(_raceC.k===k&&_raceC.g===G)return _raceC.v; const v=raceTable(standingsNow(),y); if(y==null)_raceC={k,v,g:G}; return v; } order=P.order; }
+  const split=typeof lg2Split==='function'&&lg2Split(y), dv=split&&lg2DivOn(y), fin=raceFinal(order), rec=order.length>0&&typeof order[0]==='object';
+  const rows=order.map(o=>rec?o:{tid:o}), by={}, groups=[], ovrN=rows.length;
+  const T=(G.ps&&!(G.ps.y<G.year)&&G.ps.tbRes)||[], rk=(L,tid)=>{ const i=L.findIndex(o=>o.tid===tid); if(i<0||!rec||fin)return i+1; let j=i; while(j>0&&tieOf(L[j-1],L[i])&&!T.some(x=>[x.w,x.l].includes(L[j-1].tid)&&[x.w,x.l].includes(tid)))j--; return j+1; }; /* joint rank on equal win pct, except two clubs a tie game already separated (same as the screens' stRank) */
+  const pools=split?[0,1].map(i=>rows.filter(o=>lg2Of(o.tid)===i)):[rows];
+  pools.forEach((L,pi)=>{ const lg=split?pi:null, lgN=split?lg2Name(pi):'', lgS=lgN.replace(/\s*리그$/,'')||lgN, n=L.length, cut=split?(dv?4:Math.min(3,n)):raceCutN(n);
+    const seeds=dv?psDvSeeds(rows,pi):L.slice(0,cut).map(o=>o.tid), outs=L.filter(o=>!seeds.includes(o.tid)), row=t=>L.find(o=>o.tid===t);
+    const lastIn=row(seeds[seeds.length-1]), firstOut=outs[0]||null;
+    const D=dv?[0,1].map(d=>L.filter(o=>lg2Div(o.tid)===d)):null;
+    if(dv)D.forEach((R,d)=>groups.push({lg,div:d,name:lg2DivName(pi,d),rows:R,cut:1,seeds:seeds.filter(t=>lg2Div(t)===d),lgSeeds:seeds}));
+    else groups.push({lg,div:null,name:lgN,rows:L,cut,seeds,lgSeeds:seeds});
+    L.forEach((o,i)=>{ const tid=o.tid, sd=seeds.indexOf(tid)+1, isIn=sd>0, div=dv?lg2Div(tid):null, R=dv?D[div]:null, di=R?R.indexOf(o):-1;
+      let gbCut=null, cutTid=null;
+      if(isIn){ let c=firstOut; if(dv&&di===0&&R[1]){ const a=raceGb(o,R[1]), b=firstOut?raceGb(o,firstOut):null; if(!firstOut||(rec&&a>b))c=R[1]; } cutTid=c?c.tid:null; gbCut=c?raceGb(o,c):null; } /* a division leader holds its place by the division lead or by the wild-card line, whichever is wider */
+      else { let c=lastIn; if(dv&&R[0]&&R[0]!==o&&rec&&lastIn&&raceGb(R[0],o)<raceGb(lastIn,o))c=R[0]; cutTid=c?c.tid:null; gbCut=c?raceGb(c,o):null; }
+      if(gbCut!=null&&gbCut<0)gbCut=0;
+      const rank=rk(L,tid), divRank=R?rk(R,tid):null;
+      by[tid]={tid,split,dv,lg,lgN,div,divN:dv?lg2DivName(pi,div,true):'',rank,idx:i+1,n,divRank,ovr:rk(rows,tid),ovrN,cut,in:isIn,seed:sd||null,
+        gbTop:raceGb(L[0],o),gbDiv:R?raceGb(R[0],o):null,gbCut,cutTid,above:i>0?L[i-1].tid:null,below:i<n-1?L[i+1].tid:null,
+        r10:raceR10(sd,seeds.length,outs.indexOf(o)+1,outs.length),label:!split?`${rank}위`:dv?`${lg2DivName(pi,div)} ${divRank}위`:`${lgN} ${rank}위`,short:!split?`${rank}위`:dv?`${lgS} ${LG2_DIVN[div]} ${divRank}위`:`${lgS} ${rank}위`}; }); });
+  return {split,dv,groups,by}; }
+function raceInfo(tid,order){ return raceTable(order).by[tid]||null; }
+/* rank on the race scale: league rank when split, else the overall rankOf. Rank-movement baselines (G.dig.rk, UI.wkres.rk0) are stored on this scale */
+function raceRank(tid){ if(typeof lg2Split==='function'&&lg2Split()){ const r=raceInfo(tid); if(r)return r.rank; } return rankOf(tid); }
+function raceRankU(){ try{ return raceRank(G.user); }catch(e){ return 0; } }
+function raceEq(tid,old,order){ if(!(typeof lg2Split==='function'&&lg2Split()))return old; const r=raceInfo(tid,order); return r?r.r10:old; }
+function raceGroups(order,y){ return raceTable(order||raceOrder(),y).groups; }
+/* games still to play this season between participating clubs (postponed games included), per club */
+function raceRemain(){ const y=(G.sea&&G.sea.y)??G.year, ids=new Set(seaTeams(y).map(t=>t.id)), rem=[], add=(h,a)=>{ if(h!==a&&ids.has(h)&&ids.has(a)){ rem[h]=(rem[h]||0)+1; rem[a]=(rem[a]||0)+1; } };
+  for(const x of G.makeup||[])if(x.y===y)add(x.h,x.a); const S=G.cal&&G.cal.sched||{}; for(const d in S)if(+d>G.day)for(const m of S[d])add(m[0],m[1]); return rem; }
+/* clinch / elimination from records and games left only (win pct, draws excluded). A possible tie counts as "can still be caught" and "can still catch":
+   ties go to a tie game or head-to-head, so nothing is certain there.
+   Divisions (plan note): seeds = two division winners + the two best others.
+   in : nobody in my division can catch me, or (clubs that can catch me) - (divisions among them) <= 1
+   out: a division rival is surely ahead and (clubs surely ahead) - (divisions among them) >= 2 */
+function raceLockOf(tid,rows,rem,split,dv,cut){ const me=rows.find(o=>o.tid===tid); if(!me)return null; const lg=split?lg2Of(tid):null, L=split?rows.filter(o=>lg2Of(o.tid)===lg):rows, r=t=>rem[t]||0;
+  const hi=o=>[o.w+r(o.tid),o.w+o.l+r(o.tid)], lo=o=>[o.w,o.w+o.l+r(o.tid)], ge=(a,b)=>a[0]*Math.max(1,b[1])>=b[0]*Math.max(1,a[1]), gt=(a,b)=>a[0]*Math.max(1,b[1])>b[0]*Math.max(1,a[1]);
+  if(!L.some(o=>o.w+o.l+r(o.tid)>0))return null;
+  const C=L.filter(o=>o!==me&&ge(hi(o),lo(me))), A=L.filter(o=>o!==me&&gt(lo(o),hi(me)));
+  if(!dv)return C.length<=cut-1?'in':A.length>=cut?'out':null;
+  const d=lg2Div(tid), nd=S=>new Set(S.map(o=>lg2Div(o.tid))).size;
+  if(!C.some(o=>lg2Div(o.tid)===d)||C.length-nd(C)<=1)return 'in';
+  if(A.some(o=>lg2Div(o.tid)===d)&&A.length-nd(A)>=2)return 'out';
+  return null; }
+function raceLock(tid){ if(typeof G==='undefined'||!G||!G.sea)return null; const P=G.ps, post=!!(P&&P.order&&P.order.length&&!(P.y<G.year));
+  if(post){ if(P.lg2&&P.seedsL)return P.seedsL.some(s=>s.includes(tid))?'in':'out'; if(!P.lg2Pend&&raceFinal(P.order)&&P.seeds&&P.seeds.length)return P.seeds.includes(tid)?'in':'out'; }
+  else if(period()!=='season')return null;
+  const rows=post?P.order:standingsNow(), split=lg2Split(), dv=split&&lg2DivOn(), n=split?rows.filter(o=>lg2Of(o.tid)===lg2Of(tid)).length:rows.length;
+  return raceLockOf(tid,rows,post?[]:raceRemain(),split,dv,split?(dv?4:Math.min(3,n)):raceCutN(n)); }
+/* ---------- archived seasons (h = a G.history row). League membership is read from today's G.lg2.L (no code moves a club between leagues) ---------- */
+function psQualified(h,tid){ if(!h)return false; const S=h.ps&&h.ps.seedsL; if(S)return S.some(s=>(s||[]).includes(tid)); const i=(h.order||[]).findIndex(o=>raceId(o)===tid); return i>=0&&i<5; }
+function seasonPlace(h,tid){ if(!h||!h.order)return null; const ids=h.order.map(raceId), ovr=ids.indexOf(tid)+1; if(!ovr)return null; const ps=h.ps, split=!!(ps&&ps.lg2&&ps.seedsL), dv=!!(split&&ps.dv);
+  if(!split)return {split:false,dv:false,lg:null,lgN:'',rank:ovr,ovr,n:ids.length,in:psQualified(h,tid),title:ovr===1};
+  let lg=ps.seedsL.findIndex(s=>(s||[]).includes(tid)); if(lg<0)lg=lg2Of(tid); if(lg==null)return {split,dv,lg:null,lgN:'',rank:ovr,ovr,n:ids.length,in:false,title:false};
+  const mine=t=>ps.seedsL[lg].includes(t)||(!ps.seedsL[1-lg].includes(t)&&lg2Of(t)===lg), L=ids.filter(mine), rank=L.indexOf(tid)+1;
+  return {split,dv,lg,lgN:(ps.lgN&&ps.lgN[lg])||lg2Name(lg),rank,ovr,n:L.length,in:psQualified(h,tid),title:rank===1}; }
+function pennantsOf(h){ if(!h||!h.order||!h.order.length)return []; const ps=h.ps; if(!(ps&&ps.lg2&&ps.seedsL))return [{tid:raceId(h.order[0]),lg:null,lgN:''}];
+  return [0,1].filter(i=>ps.seedsL[i]&&ps.seedsL[i].length).map(i=>({tid:ps.seedsL[i][0],lg:i,lgN:(ps.lgN&&ps.lgN[i])||lg2Name(i)})); } /* seedsL[i][0] is the league's best record in both formats (with divisions the top division winner) */
+function psRoundKeys(P){ const r=P&&(P.res||P)||{}; if(P&&P.dv||r.dw1)return ['dw1','dw2','dw3','dw4','lc0','lc1','ks']; if(P&&P.lg2||r.cs1)return ['cs1','cs1b','cs2','cs2b','ks']; return ['wc','spo','po','ks']; }
