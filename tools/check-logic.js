@@ -4148,10 +4148,11 @@ T('[드래프트] 신인 드래프트 일괄 처리(주전감 이상만 지명)�
   potTierP=()=>({n:3}); try{ r=draftRestPick(); }finally{ potTierP=tp; } ok(r&&r.pass&&d.cur===c1+1&&pk2.pass&&!(pk2.pid>0),'2라운드 기준 미달인데 건너뛰지 않음'); });
 T('[공통 점검] 정원: 정식 인원은 선수 신분·합류일로 센다(육성선수를 보내면 상대 정식 인원은 그대로)',()=>{ fresh(); simTo(()=>period()==='season'&&G.day>=G.cal.open+5); const op=G.teams.find(t=>t.id!==G.user).id; let y=playersOf(G.user).find(q=>q.ys); if(!y){ const q=playersOf(G.user).find(x=>!x.foreign&&!x.faC&&x.sal<=100&&!x.e1); ok(q,'준비 실패'); ok(toYS(q.id)==='','준비 실패: 육성 전환'); y=q; }
   const n0=rosterN(op); const ev=evalTrade(op,[y.id],[],0); G.offers=[{id:'oY',from:op,give:[],get:[y.id],exp:G.day+7,day:G.day}]; const r=evOK(()=>answerOffer('oY',true)); ok(r&&r.ok,'준비 실패: 트레이드 '+(r&&r.msg)); ok(rosterN(op)===n0,'육성선수를 받았는데 상대 정식 인원이 '+n0+'→'+rosterN(op)); ok(ev.theirN===rosterN(op),'예상 정식 인원 '+ev.theirN+' / 실제 '+rosterN(op)); });
-T('[공통 점검] 보직: 코치 승격·맞교환 뒤 지도력·육성력은 원래 보직 값 × 보직 정합성 비율이다',()=>{ fresh(); const cp0=cRolePref; cRolePref=()=>'ok'; /* 12-02: promotion now honours the swap partner's refusal (Codex review). This test is about the recalculated ratings, so the partner agrees here; old: no refusal check existed */ try{ const C=G.coach[G.user]; /* 초기 감독 사단에 빈자리가 있어도 승격/맞교환 시나리오를 명시적으로 준비한다. */ if(!C.pc)C.pc=mkCoach('pc');if(!C.hc)C.hc=mkCoach('hc');const role=Object.keys(PROMO).find(k=>C[k]&&C[PROMO[k]]&&JSON.stringify(CDOM[k])!==JSON.stringify(CDOM[PROMO[k]])); /* 담당 분야가 다른 자리로 올라가는 경우 */ ok(role,'준비 실패: 승격할 자리 없음'); const c=C[role], old=C[PROMO[role]]; const b0={[c.id]:[c.role,c.sk,c.dv],[old.id]:[old.role,old.sk,old.dv]}; const fr={[c.id]:cRoleRatio(c,role,PROMO[role]),[old.id]:cRoleRatio(old,PROMO[role],role)}; const r=promoteCoach(role); ok(c.role===PROMO[role],'준비 실패: 승격 안 됨 '+r);
-  /* old (until 12-14): recomputed from the new role's attributes (coachSync). new (owner 12-14): home-role value x fit ratio (89e cRoleSet), home kept in c.hm */
-  const want=x=>{ const [,sk,dv]=b0[x.id], f=fr[x.id]; return [Math.round(clamp(sk*f,30,90)),Math.round(clamp(dv*f,30,90))]; };
-  for(const x of [c,old]){ ok(JSON.stringify([x.sk,x.dv])===JSON.stringify(want(x)),x.name+' '+CROLE[x.role].l+' 저장 '+[x.sk,x.dv]+' / 원래 값 × 비율 '+want(x)); ok(fr[x.id]<1?x.hm&&x.hm.r===b0[x.id][0]&&x.hm.sk===b0[x.id][1]:true,x.name+' 원래 보직 값이 저장되지 않음'); } } finally { cRolePref=cp0; } });
+T('[공통 점검] 보직: 코치 승격·맞교환 뒤 지도력·육성력은 표에 보였던 그 보직 값이다',()=>{ fresh(); const cp0=cRolePref; cRolePref=()=>'ok'; /* 12-02: promotion now honours the swap partner's refusal (Codex review). This test is about the recalculated ratings, so the partner agrees here; old: no refusal check existed */ try{ const C=G.coach[G.user]; /* 초기 감독 사단에 빈자리가 있어도 승격/맞교환 시나리오를 명시적으로 준비한다. */ if(!C.pc)C.pc=mkCoach('pc');if(!C.hc)C.hc=mkCoach('hc');const role=Object.keys(PROMO).find(k=>C[k]&&C[PROMO[k]]&&JSON.stringify(CDOM[k])!==JSON.stringify(CDOM[PROMO[k]])); /* 담당 분야가 다른 자리로 올라가는 경우 */ ok(role,'준비 실패: 승격할 자리 없음'); const c=C[role], old=C[PROMO[role]]; const b0={[c.id]:[c.role,c.sk,c.dv],[old.id]:[old.role,old.sk,old.dv]}; const fr={[c.id]:cRoleSkDv(c,PROMO[role]),[old.id]:cRoleSkDv(old,role)}; const r=promoteCoach(role); ok(c.role===PROMO[role],'준비 실패: 승격 안 됨 '+r);
+  /* old (12-14..12-15): home-role value x fit ratio, home kept in c.hm. new (owner 12-15 FM rule): the new role's own value (coachSync), exactly the
+     value the per-role table (cRoleSkDv) showed before the move; no home record */
+  const want=x=>[fr[x.id].sk,fr[x.id].dv];
+  for(const x of [c,old]){ ok(JSON.stringify([x.sk,x.dv])===JSON.stringify(want(x)),x.name+' '+CROLE[x.role].l+' 저장 '+[x.sk,x.dv]+' / 표 값 '+want(x)); ok(!x.hm,x.name+' 원래 보직 기록이 남음'); } } finally { cRolePref=cp0; } });
 T('[공통 점검] 시즌 구분: 겨울에 본 다음 시즌 외국인 총액·한도·국내 연봉이 달력 연도만 바뀐 같은 상태의 값과 같다',()=>{ fresh(); simTo(()=>G.rolled===G.year&&dobj(G.day).m===12); const S=JSON.stringify(G);
   for(const t of G.teams){ const f=foreignOf(t.id).find(p=>p.foreign==='용병'); if(f&&t.id===G.user){ f.ctT=f.team; f.opt={a:500,until:G.year,c:'x'}; } }
   const A=G.teams.map(t=>auditMoney(t.id)); const y=G.year; G.year=y+1; G.day=dnum(y+1,1,2); const B=G.teams.map(t=>auditMoney(t.id));
@@ -14199,14 +14200,14 @@ T('[카페 11-28 뤼롱] 코치 보직 자유 제안: 보직 선호는 능력에
   /* 타격에 강하면 타격 쪽 보직을, 투수 지도 쪽은 싫어한다 */
   const bat=M.filter(c=>c.role==='bc'&&cRoleFit(c,'bc')>cRoleFit(c,'pc')); const pit=M.filter(c=>c.role==='pc'&&cRoleFit(c,'pc')>cRoleFit(c,'bc')); ok(bat.length&&pit.length,'후보 부족');
   const sc=(L,k)=>avg(L.map(c=>cRolePrefV(c,k))); ok(sc(bat,'ab')>sc(bat,'pc')+5&&sc(pit,'bp')>sc(pit,'bc')+5,'능력에 맞는 보직 선호가 아님 '+[sc(bat,'ab'),sc(bat,'pc'),sc(pit,'bp'),sc(pit,'bc')].map(x=>x.toFixed(1)));
-  const C=G.coach[G.user]; /* 12-14: a cross-role offer can be turned down this month (cRoleAccepts); the signing cases pick an offer he accepts */ const find=(p,acc)=>{ for(const c of G.cmarket)for(const k of CKEYS)if(k!==c.role&&CROLE[k].g===1&&cRolePref(c,k)===p&&!c.res&&c.age<66&&cRolePrefV(c,k)<8&&(!acc||cRoleAccepts(c,k,acc[0],G.user)))return {c,k}; return null; };
-  const D=find('dislike'); ok(D,'싫어하는 보직 후보 없음'); D.c.gmFol={k:'me'}; const e1=hireCoach(D.c.id,2,{prem:.3,role:D.k}); ok(/원하지 않습니다/.test(e1)&&G.cmarket.includes(D.c)&&D.c.role!==D.k,'싫어하는 자리를 받음: '+e1);
+  const C=G.coach[G.user]; /* 12-14: a cross-role offer can be turned down this month (cRoleAccepts); the signing cases pick an offer he accepts */ const find=(p,acc)=>{ for(const c of G.cmarket)for(const k of CKEYS)if(k!==c.role&&CROLE[k].g===1&&(p==='no'?cRoleTerms(c,k).no:cRolePref(c,k)===p)&&!c.res&&c.age<66&&cRolePrefV(c,k)<8&&(!acc||cRoleAccepts(c,k,acc[0],G.user)))return {c,k}; return null; };
+  const D=find('no'); ok(D,'싫어하는 보직 후보 없음'); /* old: every 싫어함 refused; new (owner 12-15): most refuse (cRoleTerms.no), a hashed minority asks +30% */ D.c.gmFol={k:'me'}; const e1=hireCoach(D.c.id,2,{prem:.3,role:D.k}); ok(/원하지 않습니다/.test(e1)&&G.cmarket.includes(D.c)&&D.c.role!==D.k,'싫어하는 자리를 받음: '+e1);
   const O=find('ok',[.2]); ok(O,'괜찮은 보직 후보 없음'); O.c.gmFol={k:'me'}; const e2=hireCoach(O.c.id,2,{prem:.1,role:O.k}); ok(/20% 이상/.test(e2)&&G.cmarket.includes(O.c),'괜찮은 자리를 웃돈 없이 받음: '+e2); /* old: +10% minimum; new (owner 12-14): +20% (CRP_MKT_OK_PREM), so +10% is refused */
   const exp=cRoleSkDv(O.c,O.k), s0=O.c.sal; const e3=hireCoach(O.c.id,2,{prem:.2,role:O.k}); ok(e3==='','+20%에 계약 실패: '+e3); ok(C[O.k]===O.c&&O.c.role===O.k&&O.c.sk===exp.sk&&O.c.dv===exp.dv&&O.c.sal===cmPremSal({sal:s0},.2),'새 보직 능력·연봉으로 일하지 않음 '+[O.c.role,O.c.sk,exp.sk,O.c.sal]);
   const Lk=find('like',[0]); ok(Lk,'좋아하는 보직 후보 없음'); Lk.c.gmFol={k:'me'}; ok(hireCoach(Lk.c.id,1,{prem:0,role:Lk.k})===''&&C[Lk.k]===Lk.c,'좋아하는 자리는 요구 연봉에 계약');
   /* 경쟁 점수: 다른 보직 제안은 선호만큼 깎인다 */ const c=G.cmarket.find(x=>CKEYS.some(k=>k!==x.role&&cRolePref(x,k)==='ok')); const k=CKEYS.find(k=>k!==c.role&&cRolePref(c,k)==='ok'); const a=cmContest(c,[1]).rows[0].v, b=cmContest(c,[1],null,{1:k}).rows[0].v; ok(Math.abs(b-(a+((CM_TIER[k]||2)-(CM_TIER[c.role]||2))*14+cRolePrefAdj(c,k)))<1e-9&&cRolePrefAdj(c,k)===(cRolePrefV(c,k)>=8?0:-8),'경쟁 점수 '+[a,b]); /* old: ok -6; new (12-14): ok -8 (liked -3, 희망 보직 0) */
 });
-T('[카페 11-28 뤼롱] 코치 보직 자유 제안: AI 구단도 같은 규칙으로 다른 보직 코치를 데려온다(새 게임 세계에서는 꺼짐)',()=>{ fresh(); let n=0, bad=0; const o=cRoleSet; cRoleSet=(c,r)=>{ if(cRolePref(c,r)==='dislike')bad++; n++; o(c,r); };
+T('[카페 11-28 뤼롱] 코치 보직 자유 제안: AI 구단도 같은 규칙으로 다른 보직 코치를 데려온다(새 게임 세계에서는 꺼짐)',()=>{ fresh(); let n=0, bad=0; const o=cRoleSet; cRoleSet=(c,r)=>{ if(cRoleTerms(c,r).no)bad++; n++; o(c,r); }; /* old: any 싫어함 counted; new (owner 12-15): only a refused role */
   try{ G.aiTruth=1; for(let i=0;i<4;i++){ for(const t of G.teams)if(t.id!==G.user)t.coachHireM=null; for(const t of G.teams)if(t.id!==G.user){ const C=G.coach[t.id]; for(const k of ['ab','bp','r1','fr','fn','ic'])if(C[k]&&!(C[k].clan))C[k]=null; } cmAiMonthly(); } }finally{ cRoleSet=o; }
   ok(n>0,'AI 다른 보직 영입 없음'); ok(bad===0,'AI가 싫어하는 자리에 앉힘');
   for(const t of G.teams){ const C=G.coach[t.id]; for(const k of CKEYS)if(C[k])ok(C[k].role===k,'보직 키와 코치 보직 불일치 '+t.id+k); }
@@ -14421,11 +14422,11 @@ T('[카페 12-01 포스팅 보강 예산] 포스팅 수입은 흑자 조정에�
   const ai=G.teams.find(x=>x.id!==G.user&&!x.indie); ai.postIn=5000; ok(postFundEar(ai,y)===5000,'AI 포스팅도 같은 규칙'); delete ai.postIn; });
 T('[카페 12-01 현금과 상한 초과] 보유 현금이 상한 절반·상한 이상이면 구단주 한도와 결재 가능성이 오르고, 모든 구단 같은 규칙',()=>{ fresh(); const cap=capOf(sponSeason()); for(const t of [team(G.user),G.teams.find(x=>x.id!==G.user&&!x.indie)]){ const c0=t.cash; t.cash=0; const L0=capOwnerLim(t), P0=capOwnerP(t,.05); t.cash=Math.ceil(cap*.5); const L1=capOwnerLim(t); t.cash=cap; const L2=capOwnerLim(t), P2=capOwnerP(t,.05); t.cash=c0;
   ok(Math.abs(L1-L0-.05)<1e-9||L1===.30,'절반 +5%p'); ok(Math.abs(L2-L0-.10)<1e-9||L2===.30,'상한 +10%p'); ok(P2>P0||P2===.95,'결재 가능성'); } });
-T('[owner 12-01 코치 보직 변경] 계약 중인 코치: 좋아함은 그대로, 괜찮음은 10% 인상, 싫어함은 거절, 자리가 차 있으면 맞바꾼다',()=>{ fresh(); const C=G.coach[G.user]; const k=CKEYS.find(r=>C[r]&&coachActiveNow(C[r])); ok(k,'코치 준비'); const c=C[k];
+T('[owner 12-01 코치 보직 변경] 계약 중인 코치: 좋아함은 그대로, 괜찮음은 20% 인상, 싫어함은 대부분 거절, 자리가 차 있으면 맞바꾼다',()=>{ fresh(); const C=G.coach[G.user]; const k=CKEYS.find(r=>C[r]&&coachActiveNow(C[r])); ok(k,'코치 준비'); const c=C[k];
   const pick=p=>CKEYS.find(r=>r!==k&&cRolePref(c,r)===p&&(!C[r]||(coachActiveNow(C[r])&&!staffPending(C[r])&&cRolePref(C[r],k)!=='dislike')));
-  const dis=CKEYS.find(r=>r!==k&&cRolePref(c,r)==='dislike'); if(dis){ const T=coachMoveTerms(k,dis); ok(T.why&&T.why.includes('원하지 않습니다'),'싫어하는 보직이 거절되지 않음'); ok(typeof coachMove(k,dis)==='string'&&C[k]===c,'거절인데 옮겨짐'); }
+  const dis=CKEYS.find(r=>r!==k&&cRoleTerms(c,r).no); /* old: every 싫어함 refused; new (owner 12-15): a refused role (cRoleTerms.no), a hashed minority asks +30% */ if(dis){ const T=coachMoveTerms(k,dis); ok(T.why&&T.why.includes('원하지 않습니다'),'싫어하는 보직이 거절되지 않음'); ok(typeof coachMove(k,dis)==='string'&&C[k]===c,'거절인데 옮겨짐'); }
   const r=pick('ok')||pick('like'); ok(r,'옮길 보직 준비'); const p=cRolePref(c,r), s0=c.sal, old=C[r]||null; const res=coachMove(k,r); ok(res&&res.msg,'이동 실패: '+res); ok(C[r]===c&&c.role===r,'새 보직'); ok(old?C[k]===old&&old.role===k:C[k]==null,'맞바꿈·빈자리');
-  ok(p==='ok'?c.sal===round5(s0*1.1):c.sal===s0,'연봉 규칙'); ok(coachMoveTerms(r,k).why.includes('올해 이미'),'한 해 한 번'); });
+  ok(p==='ok'?c.sal===round5(s0*1.2):c.sal===s0,'연봉 규칙'); /* old: ok +10% (CRP_OK_PREM); new (owner 12-15): the market premium +20% for every offer */ ok(coachMoveTerms(r,k).why.includes('올해 이미'),'한 해 한 번'); });
 T('[owner 12-01 스카우트 지역 이해도] 고향 55에서 시작해 근무 3일에 1씩 오르고, 75 이상이면 그 지역 업무 능력 +1, 같은 능력이면 익숙한 사람을 쓴다',()=>{ fresh(); const s=G.scouts.find(x=>(x.role||'am')==='am'&&!x.nat); ok(s,'스카우트 준비'); const home=scHomeReg(s); ok(REG.includes(home),'고향 지역');
   for(const r of REG){ const v=scFam(s,r); ok(r===home||(v>=15&&v<=30+((s.famD&&s.famD[r])||0)/3+(s.region===r?scStint(s)/3:0)+1),'다른 지역 시작값 '+r+' '+v); }
   assignScout(s.id,'am',home); G.day+=SC_REASSIGN_DAYS; s.skill=3; s.since=G.day-40; ok(scFam(s,home)>=55+13&&scFam(s,home)<=55+14,'근무 40일 = 55+13: '+scFam(s,home)); s.since=G.day-120; ok(scFam(s,home)>=SC_FAM_HI,'120일이면 75 이상'); ok(effSkill(s)===4,'이해도 75 이상 +1: '+effSkill(s));
@@ -29006,53 +29007,58 @@ T('[QC 12-14 이적 평가] 이적 당시의 정확한 핵심 능력은 선수·
     ok(JSON.stringify(G)===snap&&__rngState()===seed&&__rngCalls()===rolls,'평가 조회로 게임·난수 변경');
   }
 });
-T('[카페 12-14 뤼롱] 코치 보직 전환: 지도·육성은 원래 값 × 보직 정합성 비율, 비선호 보직은 거절·연봉 프리미엄, 우리와 AI 같은 규칙',()=>{ fresh(); G.aiTruth=1;
+T('[카페 12-14 뤼롱 → 대표 12-15] 코치 보직 전환: 지도·육성은 그 보직 값(비율 감소 없음), 비선호 보직은 거절·연봉 프리미엄, 우리와 AI 같은 규칙',()=>{ fresh(); G.aiTruth=1;
   const mk=(r,s)=>withRng(rngHash('t1214',r,s),()=>mkCoach(r)); const c=mk('dc',1); c.sk=90; c.dv=80; c.name='수비';
   const r0=__rngCalls(), s0=__rngState();
-  const f=cRoleRatio(c,'dc','hc'), v=cRoleSkDv(c,'hc'), old=cRoleSkDv0(c,'hc');
-  ok(f>=.85&&f<=.95,'수석 비율 0.85~0.95 '+f); ok(v.sk===Math.round(90*f)&&v.dv===Math.round(80*f)&&v.hr==='dc','수비 90/80 -> 수석 '+[v.sk,v.dv]+' 비율 '+f);
-  ok(v.sk>=old.sk&&v.sk>=76,'예전 재계산보다 덜 떨어져야 함 '+[v.sk,old.sk]);
-  ok(cRoleRatio(c,'dc','ic')>=.92&&cRoleRatio(c,'dc','ic')<1,'같은 계열 수비->내야 수비 '+cRoleRatio(c,'dc','ic'));
-  const b=mk('bc',2); ok(cRoleRatio(b,'bc','pc')<=.84,'먼 보직 타격->투수 '+cRoleRatio(b,'bc','pc')); ok(cRoleRatio(mk('fp',3),'fp','pc')===1,'같은 일(2군 투수->투수)은 그대로');
-  for(const x of G.cmarket.slice(0,60))for(const k of CKEYS)if(k!==x.role){ const q=cRoleSkDv(x,k); ok(q.sk<=x.sk&&q.dv<=x.dv&&q.sk>=Math.floor(x.sk*.77)-1,'비율 범위 밖 '+x.role+'->'+k); }
-  /* move and move back: home values kept and restored */
-  const m=JSON.parse(JSON.stringify(c)); cRoleSet(m,'hc'); ok(m.role==='hc'&&m.sk===v.sk&&m.dv===v.dv&&m.hm&&m.hm.r==='dc'&&m.hm.sk===90,'옮긴 값 '+JSON.stringify([m.sk,m.dv,m.hm]));
-  cRoleSet(m,'ic'); ok(m.sk===Math.round(90*cRoleRatio(m,'dc','ic'))&&m.hm.r==='dc','두 번째 이동도 원래 보직에서 '+m.sk); cRoleSet(m,'dc'); ok(m.sk===90&&m.dv===80&&!m.hm,'원래 보직으로 돌아오면 원래 값 '+[m.sk,m.dv]);
-  /* preference: minimum premium and acceptance chance */
-  let L={like:[0,0],ok:[0,0]}, okP=0, likeP=0, up=0, n=0;
-  for(const x of G.cmarket)for(const k of CKEYS){ if(k===x.role||cRolePrefV(x,k)>=8)continue; const p=cRolePref(x,k); if(p==='dislike'){ ok(cRoleAcceptP(x,k,.3)===0,'싫어함은 거절'); continue; }
-    const mp=cRoleMinPrem(x,k); if(p==='ok'){ ok(mp===.2&&cRoleAcceptP(x,k,.1)===0&&/20%/.test(cRoleWhy(x,k,.1)),'괜찮음 보직은 +20% 이상'); okP=cRoleAcceptP(x,k,.2); } else { ok(mp===0,'좋아함 프리미엄 없음'); likeP=cRoleAcceptP(x,k,0); }
-    ok(cRoleAcceptP(x,k,.3)>cRoleAcceptP(x,k,mp)||cRoleAcceptP(x,k,mp)>=.95,'연봉을 얹으면 가능성이 커져야 함');
-    const a=cRoleAccepts(x,k,mp,G.user); L[p][0]+=a?1:0; L[p][1]++; ok(cRoleAccepts(x,k,mp,G.user)===a,'같은 달 같은 답'); if(cRoleAccepts(x,k,.3,G.user)<a)up++; }
-  ok(okP===.4&&likeP===.75,'수락 확률 '+[likeP,okP]); ok(up===0,'더 얹었는데 거절로 바뀜 '+up);
-  const rt=k=>L[k][0]/Math.max(1,L[k][1]); ok(L.like[1]>=30&&rt('like')>.6&&rt('like')<.9,'좋아함 수락률 '+rt('like')+' n='+L.like[1]); ok(L.ok[1]>=30&&rt('ok')>.25&&rt('ok')<.55,'괜찮음 수락률 '+rt('ok')+' n='+L.ok[1]);
-  ok(__rngCalls()===r0&&__rngState()===s0,'보직 비율·선호·수락 계산이 본게임 난수를 씀');
-  /* world build keeps the old recompute */ { const w0=WORLD_BUILD; WORLD_BUILD=1; try{ ok(JSON.stringify(cRoleSkDv(c,'hc'))===JSON.stringify(cRoleSkDv0(c,'hc')),'세계 생성 중에는 예전 계산'); } finally { WORLD_BUILD=w0; } }
-  /* user hire: refusal exactly when the shared roll says no; on yes the coach signs at home x ratio */
-  let hy=0, hn0=0; for(const x of G.cmarket.slice()){ if(hy>=2&&hn0>=1)break; const k=CKEYS.find(k=>k!==x.role&&cRolePref(x,k)==='like'&&cRolePrefV(x,k)<8&&!staffPending(G.coach[G.user][k]||null)); if(!k||coachHireWhy(G.user,x,{years:1,to:k}))continue;
-    const a=cRoleAccepts(x,k,0,G.user), want=cRoleSkDv(x,k), r=hireCoach(x.id,1,{role:k,prem:0,vac:true});
-    if(!a){ ok(/거절했습니다/.test(r)&&x.role!==k,'거절해야 함 '+r); hn0++; } else { ok(r===''&&x.role===k&&G.coach[G.user][k]===x&&x.sk===want.sk&&x.dv===want.dv,'영입 값 '+r+' '+[x.sk,want.sk]); hy++; } }
+  /* old (12-14): home value x fit ratio (0.77..1, never above home). new (owner 12-15 FM rule): every role shows and uses its own value from
+     his attributes (cRoleSkDv0 = coachSync formula); his current role shows his current values; another role may be higher */
+  const v=cRoleSkDv(c,'hc'), w=cRoleSkDv0(c,'hc'); ok(v.sk===w.sk&&v.dv===w.dv,'수석 값은 그 보직 계산값 '+[v.sk,v.dv,w.sk,w.dv]); ok(cRoleSkDv(c,'dc').sk===90&&cRoleSkDv(c,'dc').dv===80,'현재 보직은 현재 값');
+  let hi=0; for(const x of G.cmarket.slice(0,60))for(const k of CKEYS)if(k!==x.role){ const q=cRoleSkDv(x,k), q0=cRoleSkDv0(x,k); ok(q.sk===q0.sk&&q.dv===q0.dv,'비율이 남아 있음 '+x.role+'->'+k); if(q.sk+q.dv>x.sk+x.dv)hi++; }
+  ok(hi>0,'다른 보직이 더 높은 경우가 없음 (발굴 재미)');
+  /* move and move back: the shown value, no home record */
+  const m=JSON.parse(JSON.stringify(c)); cRoleSet(m,'hc'); ok(m.role==='hc'&&m.sk===w.sk&&m.dv===w.dv&&!m.hm,'옮긴 값 '+JSON.stringify([m.sk,m.dv,m.hm]));
+  const back=cRoleSkDv(m,'dc'); cRoleSet(m,'dc'); ok(m.sk===back.sk&&m.dv===back.dv&&!m.hm,'돌아온 값도 표 값 '+[m.sk,m.dv]);
+  /* terms: 희망/좋아함 free, 괜찮음 +20% and .60, 싫어함 mostly refused, a minority at +30% and .50 */
+  const L={ok:[0,0],dis:[0,0]}; let nNo=0, nWill=0, up=0;
+  for(const x of G.cmarket)for(const k of CKEYS){ if(k===x.role)continue; const T=cRoleTerms(x,k), p=cRolePref(x,k);
+    if(cRolePrefV(x,k)>=8||p==='like'){ ok(T.mp===0&&cRoleAcceptP(x,k,0)===1&&cRoleAccepts(x,k,0,G.user),'희망·좋아함은 조건 없이 수락'); continue; }
+    if(p==='ok')ok(T.mp===.2&&cRoleAcceptP(x,k,.1)===0&&/20%/.test(cRoleWhy(x,k,.1))&&Math.abs(cRoleAcceptP(x,k,.2)-.6)<1e-9&&cRoleAcceptP(x,k,.3)>cRoleAcceptP(x,k,.2),'괜찮음 보직 조건');
+    else if(T.no){ nNo++; ok(cRoleAcceptP(x,k,.3)===0&&/원하지 않습니다/.test(cRoleWhy(x,k,.3))&&!cRoleAccepts(x,k,.3,G.user),'싫어함 거절'); continue; }
+    else { nWill++; ok(T.mp===.3&&cRoleAcceptP(x,k,.2)===0&&Math.abs(cRoleAcceptP(x,k,.3)-.5)<1e-9&&/30%/.test(cRoleWhy(x,k,.2)),'싫어함 일부는 +30%'); }
+    const a=cRoleAccepts(x,k,T.mp,G.user), b=p==='ok'?L.ok:L.dis; b[0]+=a?1:0; b[1]++; ok(cRoleAccepts(x,k,T.mp,G.user)===a,'같은 달 같은 답'); if(cRoleAccepts(x,k,.3,G.user)<a)up++; }
+  ok(nNo>nWill*1.5&&nWill>0,'싫어함은 대부분 거절, 일부만 큰 프리미엄 '+[nNo,nWill]); ok(up===0,'더 얹었는데 거절로 바뀜 '+up);
+  const rt=k=>L[k][0]/Math.max(1,L[k][1]); ok(L.ok[1]>=30&&rt('ok')>.45&&rt('ok')<.75,'괜찮음 수락률 '+rt('ok')+' n='+L.ok[1]); ok(L.dis[1]<10||rt('dis')>.3&&rt('dis')<.7,'싫어함(큰 프리미엄) 수락률 '+rt('dis')+' n='+L.dis[1]);
+  ok(cRolePrefAdj(c,'dc')===0,'후보 보직 경쟁 점수 감점 없음');
+  ok(__rngCalls()===r0&&__rngState()===s0,'보직 값·선호·수락 계산이 본게임 난수를 씀');
+  /* user hire into a 괜찮음 role at +20%: refusal exactly when the shared roll says no; on yes he signs at the value the table showed */
+  let hy=0, hn0=0; for(const x of G.cmarket.slice()){ if(hy>=2&&hn0>=1)break; const k=CKEYS.find(k=>k!==x.role&&cRolePref(x,k)==='ok'&&cRolePrefV(x,k)<8&&!staffPending(G.coach[G.user][k]||null)); if(!k||coachHireWhy(G.user,x,{years:1,to:k}))continue;
+    const a=cRoleAccepts(x,k,.2,G.user), want=cRoleSkDv(x,k), s1=x.sal, r=hireCoach(x.id,1,{role:k,prem:.2,vac:true});
+    if(!a){ ok(/거절했습니다/.test(r)&&x.role!==k,'거절해야 함 '+r); hn0++; } else { ok(r===''&&x.role===k&&G.coach[G.user][k]===x&&x.sk===want.sk&&x.dv===want.dv&&x.sal===cmPremSal({sal:s1},.2),'영입 값 '+r+' '+[x.sk,want.sk,x.sal]); hy++; } }
   ok(hy>=1&&hn0>=1,'준비 실패: 수락·거절 사례 '+[hy,hn0]);
   /* AI: cross-role hires only after the same roll said yes for that club */
   const acc0=cRoleAccepts, set0=cRoleSet, said=new Map(); let ai=0, bad=0;
   cRoleAccepts=(x,k,p,tid)=>{ const v=acc0(x,k,p,tid); if(v)said.set(x.id+'|'+k,1); return v; }; cRoleSet=(x,k)=>{ if(!said.has(x.id+'|'+k))bad++; ai++; set0(x,k); };
   try{ for(let i=0;i<4;i++){ for(const t of G.teams)if(t.id!==G.user)t.coachHireM=null; for(const t of G.teams)if(t.id!==G.user){ const C=G.coach[t.id]; for(const k of ['ab','bp','r1','fr','fn','ic'])if(C[k]&&!(C[k].clan))C[k]=null; } cmAiMonthly(); } } finally { cRoleAccepts=acc0; cRoleSet=set0; }
   ok(ai>0&&bad===0,'AI 다른 보직 영입 '+ai+' · 수락 없이 앉힘 '+bad);
-  /* old save: a stored home value is re-applied with the current rule (idempotent); coaches without one are untouched */
-  const z=mk('dc',4); z.sk=90; z.dv=80; z.role='hc'; z.hm={r:'dc',sk:90,dv:80,f:.9}; const y=mk('dc',5); y.role='hc'; y.sk=55; y.dv=52; G.cmarket.push(z,y); const fz=cRoleRatio(z,'dc','hc'); z.sk=58; z.dv=55;
-  const q0=__rngCalls(); coachFill(); ok(z.sk===Math.round(90*fz)&&z.dv===Math.round(80*fz)&&z.hm.f===fz,'옛 저장 다시 계산 '+[z.sk,z.dv]); const snap=JSON.stringify([z,y]); coachFill(); ok(JSON.stringify([z,y])===snap&&y.sk===55&&!y.hm&&__rngCalls()===q0,'마이그레이션 멱등·난수 없음');
+  /* old save: old (12-14) re-applied the stored home value x ratio; new (owner 12-15): a coach saved while moved gets that role's own value back,
+     the home record is dropped (idempotent, no RNG); coaches without one are untouched */
+  const z=mk('dc',4); z.sk=90; z.dv=80; z.role='hc'; z.hm={r:'dc',sk:90,dv:80,f:.9}; z.sk=81; z.dv=72; const y=mk('dc',5); y.role='hc'; y.sk=55; y.dv=52; G.cmarket.push(z,y); const wz=cRoleSkDv0(z,'hc');
+  const q0=__rngCalls(); coachFill(); ok(z.sk===wz.sk&&z.dv===wz.dv&&!z.hm,'옛 저장 되돌림 '+[z.sk,z.dv,wz.sk,wz.dv]); const snap=JSON.stringify([z,y]); coachFill(); ok(JSON.stringify([z,y])===snap&&y.sk===55&&!y.hm&&__rngCalls()===q0,'마이그레이션 멱등·난수 없음');
 });
-T('[대표 12-15] 코치 빼 오기 승격 자리 선호: 괜찮음 -0.10·싫어함 -0.25 수락 확률, 같은 자리 영향 없음, 우리와 AI 같은 규칙, 본게임 난수 그대로',()=>{ fresh();
+T('[대표 12-15] 코치 빼 오기 승격 자리 선호: 괜찮음 -0.10·싫어함 -0.20 수락 확률, 거절하는 자리는 제의 불가, 같은 자리 영향 없음, 우리와 AI 같은 규칙, 본게임 난수 그대로',()=>{ fresh();
+  /* old (12-15 first cut): ok -.10, dislike -.25, no refusal. new (owner 12-15 FM rule, cRoleTerms): ok -.10 and +20% salary, willing dislike -.20 and
+     +30%, refused dislike cannot be poached into that seat (poachTerms.why, AI always refuses) */
   const tid=G.teams.find(t=>t.id!==G.user).id, TC=G.coach[tid], r0=__rngCalls(), s0=__rngState();
-  const B={0:[],.1:[],.25:[]}; let bad=0, same=0, nAi={0:[0,0],.1:[0,0],.25:[0,0]};
+  const B={0:[],.1:[],.2:[],1:[]}; let bad=0, same=0, nAi={0:[0,0],.1:[0,0],.2:[0,0],1:[0,0]};
   for(let i=0;i<240;i++){ const k=Object.keys(PROMO)[i%Object.keys(PROMO).length], to=PROMO[k]; if(!CKEYS.includes(k))continue; const x=withRng(rngHash('t1215p',k,i),()=>mkCoach(k)); x.clan=null; x.ob=null;
-    const pen=cRolePoachPen(x,to), pf=cRolePrefV(x,to)>=8?'wish':cRolePref(x,to); if(pen!==({wish:0,like:0,ok:.1,dislike:.25})[pf])bad++; if(cRolePoachPen(x,k)!==0)same++;
+    const T=cRoleTerms(x,to), pen=cRolePoachPen(x,to), pf=T.p; if(pen!==(T.no?1:({wish:0,like:0,ok:.1,dislike:.2})[pf]))bad++; if(cRolePoachPen(x,k)!==0)same++;
     const keep=TC[k]; TC[k]=x; try{ const T1=poachTerms(tid,k,k), T2=poachTerms(tid,k,to); B[pen].push(T2.chance);
-      if(T1.chance>.05&&T1.chance<.9&&T2.chance>.05&&T2.chance<.9&&Math.abs(T2.chance-T1.chance-(.25-pen))>1e-9)bad++; } finally { TC[k]=keep; }
-    const no=cRolePoachNo(x,to,tid); if(no!==cRolePoachNo(x,to,tid))bad++; if(pen===0&&no)bad++; nAi[pen][0]+=no?1:0; nAi[pen][1]++; }
+      if(T.no){ if(!T2.why||T2.chance!==0)bad++; } else if(T2.why||T2.sal!==round5(x.sal*Math.max(1.15,1+T.mp)))bad++;
+      else if(T1.chance>.05&&T1.chance<.9&&T2.chance>.05&&T2.chance<.9&&Math.abs(T2.chance-T1.chance-(.25-pen))>1e-9)bad++; } finally { TC[k]=keep; }
+    const no=cRolePoachNo(x,to,tid); if(no!==cRolePoachNo(x,to,tid))bad++; if(pen===0&&no)bad++; if(pen===1&&!no)bad++; nAi[pen][0]+=no?1:0; nAi[pen][1]++; }
   ok(bad===0&&same===0,'선호 감점 규칙 어긋남 '+[bad,same]);
-  const m=L=>L.length?avg(L):NaN; ok(B[.25].length>=8&&B[0].length>=8&&m(B[.25])<m(B[0])&&m(B[.1])<m(B[0]),'우리 수락 확률 좋아함 '+m(B[0]).toFixed(3)+' 괜찮음 '+m(B[.1]).toFixed(3)+' 싫어함 '+m(B[.25]).toFixed(3)+' n='+[B[0].length,B[.1].length,B[.25].length]);
-  const rt=k=>nAi[k][0]/Math.max(1,nAi[k][1]); ok(rt(0)===0&&rt(.25)>rt(0)&&nAi[.25][0]>0,'AI 거절률 '+[rt(0),rt(.1),rt(.25)]+' n='+[nAi[0][1],nAi[.1][1],nAi[.25][1]]);
+  const m=L=>L.length?avg(L):NaN; ok(B[0].length>=8&&m(B[.1])<m(B[0])&&(B[.2].length===0||m(B[.2])<m(B[0])),'우리 수락 확률 좋아함 '+m(B[0]).toFixed(3)+' 괜찮음 '+m(B[.1]).toFixed(3)+' 싫어함 '+m(B[.2]).toFixed(3)+' n='+[B[0].length,B[.1].length,B[.2].length,B[1].length]);
+  const rt=k=>nAi[k][0]/Math.max(1,nAi[k][1]); ok(rt(0)===0&&(nAi[1][1]===0||rt(1)===1)&&rt(.1)>0,'AI 거절률 '+[rt(0),rt(.1),rt(.2),rt(1)]+' n='+[nAi[0][1],nAi[.1][1],nAi[.2][1],nAi[1][1]]);
   ok(__rngCalls()===r0&&__rngState()===s0,'선호 감점·AI 판정이 본게임 난수를 씀');
   /* AI poach pass: a refusal leaves the coach where he is and spends no poach slot */
   const no0=cRolePoachNo, sc0=cmScore, pl0=stAiPlan, vr0=coachVacRound; let asked=0; G.day=KD(12,1); G.poachN={};
@@ -31972,6 +31978,24 @@ T('[공별 검증 12-15 구종] 구사율과 계투 슬롯에 따라 싱커·스
     ok(saved===JSON.stringify(p),'조회 중 편집값 변경 '+active);
   }
   ok(__rngCalls()===calls,'추가 구종 검사 주 난수');
+});
+T('[대표 12-15 코치 보직 FM] 보직별 표 값 = 옮긴 뒤 값, 비율 감소 없음, 보직 변경·승격도 같은 요구·거절, 본게임 난수 그대로',()=>{ fresh(); const r0=__rngCalls(), s0=__rngState(), C=G.coach[G.user];
+  /* the per-role table (cRolePrefList rows) is exactly cRoleSkDv and his current role shows his current values */
+  for(const x of G.cmarket.slice(0,40)){ for(const row of cRolePrefList(x)){ const v=cRoleSkDv(x,row.k); ok(row.sk===v.sk&&row.dv===v.dv,'표 값 '+x.id+row.k); if(row.own)ok(row.sk===x.sk&&row.dv===x.dv,'현재 보직 값'); const T=cRoleTerms(x,row.k); ok(row.cost===(T.no?'거절':T.mp?'연봉 +'+Math.round(T.mp*100)+'% 요구':''),'요구 표시 '+row.cost); } }
+  if(typeof cRoleGrid==='function'){ const x=G.cmarket[0], h=cRoleGrid(x,{}); for(const row of cRolePrefList(x))ok(h.includes(dv(row.sk)+'/'+dv(row.dv)),'화면 표에 값 없음 '+row.k); }
+  ok(__rngCalls()===r0&&__rngState()===s0,'표 계산이 본게임 난수를 씀');
+  /* role move of our own coach into an empty seat: table value, premium from the same terms, no ratio */
+  let done=0, refused=0;
+  for(const k of CKEYS){ const c=C[k]; if(!c||!coachActiveNow(c)||c.rmY===G.year||staffPending(c))continue;
+    for(const to of CKEYS){ if(to===k)continue; const T=cRoleTerms(c,to); if(T.no){ if(!refused){ const keep=C[to]; C[to]=null; try{ const M=coachMoveTerms(k,to); ok(M&&/원하지 않습니다/.test(M.why||''),'거절하는 보직으로 옮김 '+(M&&M.why)); refused++; } finally { C[to]=keep; } } continue; }
+      if(done>=3||cpFirstWhy(c,to))continue; const keep=C[to]; if(keep&&(staffPending(keep)||!coachActiveNow(keep)))continue; C[to]=null; const want=cRoleSkDv(c,to), s1=c.sal;
+      const r=coachMove(k,to); ok(r&&typeof r==='object','보직 이동 실패 '+r); ok(C[to]===c&&c.role===to&&c.sk===want.sk&&c.dv===want.dv&&!c.hm,'옮긴 값이 표와 다름 '+[c.sk,want.sk,c.dv,want.dv]);
+      ok(c.sal===(T.mp?round5(s1*(1+T.mp)):s1),'보직 이동 연봉 '+[c.sal,s1,T.mp]); C[k]=c; C[to]=keep; c.role=k; c.rmY=null; done++; break; } }
+  ok(done>=1,'준비 실패: 보직 이동 사례 '+done);
+  /* promotion asks the same premium (at least +15%) */
+  for(const k of Object.keys(PROMO)){ const c=C[k], to=PROMO[k]; if(!c)continue; const P=promoteTerms(k); if(!P)continue; const T=cRoleTerms(c,to); ok(P.sal===round5(c.sal*Math.max(1.15,1+T.mp)),'승격 연봉 '+k); if(T.no)ok(/원하지 않습니다/.test(P.why||''),'거절하는 승격 자리'); }
+  /* hashed minority of disliked roles: a fixed share, not main RNG */
+  const W=G.cmarket.map(cRoleDisWill), sh=W.filter(Boolean).length/W.length; ok(sh>.1&&sh<.5,'큰 프리미엄 성향 비율 '+sh); ok(JSON.stringify(G.cmarket.map(cRoleDisWill))===JSON.stringify(W),'성향이 매번 같아야 함');
 });
 
 
