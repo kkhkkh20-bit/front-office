@@ -33484,6 +33484,7 @@ T('[카페 12-15 공개 불만] 부상·재활·부상 복귀 뒤 콜업 대기 
   const t=G.teams.find(x=>x.id===G.user); const go=()=>{ p.grv={pt:8,up:6}; p.pd={st:0,d:-999}; delete p.listed; G.pdc=null; for(let i=0;i<40&&!(p.pd.st>=1);i++){ G.evs=[]; pdEscalate(t,[p]); } return p.pd.st>=1; };
   ok(!go(),'부상 복귀 대기 선수가 출전 공개 불만'); p.injOut=5; ok(grvInjWin(p)&&!go(),'부상자가 출전 공개 불만'); p.injOut=0;
   G.day+=40; ok(!grvInjWin(p),'기간이 지났는데 부상 기간'); ok(go(),'기간이 지난 출전 불만이 공개로 번지지 않음');
+});
 T('[로스터 해외 12-15] 예상 전력은 파일의 국내 1군 시즌만 합산하고 100타석·30이닝부터 재계약 선수를 온전히 반영한다',()=>{
   globalThis.__seed(151220);buildWorld({lite:true,year:2027});
   G.rosterSet={y:G.year};
