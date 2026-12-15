@@ -144,14 +144,20 @@ A.gpDelivery=v=>{
    card. Neither the hidden score nor an opponent from a future round can
    be inferred from the presence or text of these links. */
 function gpFallLinks(game,round){
-  if(game.hidden||G.unemp||![game.h,game.a].includes(G.user)||spoilG())return '';
-  const op=game.h===G.user?game.a:game.h, report=m=>m.gpBrief;
-  const own=G.mail.filter(m=>m.ctx?.tid===G.user&&report(m)?.op===op&&
-    report(m).playoff?.round===round&&report(m).playoff.year===G.year&&!ibSpoiled(m));
-  const next=own.find(m=>report(m).type==='pre'&&report(m).d===game.d&&gpSeriesContains(report(m)));
-  const prev=own.find(m=>report(m).type==='post'&&report(m).d<=game.d);
-  const link=(m,l)=>m?`<button class="btn small" type="button" data-a="gpBriefInbox" data-v="${esc(m.id)}">${report(m).playoff.no}차전 ${l}</button>`:'';
-  return next||prev?`<div class="gpx-fall-links">${link(next,'준비')}${link(prev,'복기')}</div>`:'';
+  if(game.hidden||G.unemp||!gpFallRound({round})||![game.h,game.a].includes(G.user)||spoilG())return '';
+  const op=game.h===G.user?game.a:game.h, no=game.i+1, last=game.p?no:no-1;
+  const own=G.mail.filter(m=>{
+    const q=m.gpBrief;
+    if(m.ctx?.tid!==G.user||q?.op!==op||q.d>game.d||ibSpoiled(m))return false;
+    /* Older saves have ordinary game mail. Reuse the existing message
+       only for this public fixture, without modifying historical data. */
+    return q.playoff?q.playoff.round===round&&q.playoff.year===G.year:!q.series&&q.d>G.cal.end;
+  });
+  const next=!game.p&&own.find(({gpBrief:q})=>q.type==='pre'&&q.d===game.d&&gpSeriesContains(q));
+  const prev=last>0&&own.find(({gpBrief:q,sgid})=>q.type==='post'&&(q.playoff?q.playoff.no===last:
+    G.games.some(g=>g.gid===sgid&&g.day===q.d&&g.kind===`${ROUNDK[round]} ${last}차전`)));
+  const link=(m,n,l)=>m?`<button class="btn small" type="button" data-a="gpBriefInbox" data-v="${esc(m.id)}">${n}차전 ${l}</button>`:'';
+  return next||prev?`<div class="gpx-fall-links">${link(next,no,'준비')}${link(prev,last,'복기')}</div>`:'';
 }
 function gpFallHeader(report){
   const p=report.playoff;

@@ -138,6 +138,24 @@ async function exercise(page,phone,tag){
       return leak;
     },first);
     assert.equal(hidden,false,'a hidden result leaked');
+    const legacy=await page.evaluate(()=>{
+      const messages=G.mail.filter(m=>m.gpBrief);
+      const before=messages.map(m=>m.gpBrief);
+      try{
+        for(const m of messages){
+          const {playoff,series,...old}=m.gpBrief;
+          m.gpBrief=old;
+        }
+        const node=document.createElement('div');
+        node.innerHTML=psMainCard();
+        const initial=[...node.querySelectorAll('.gpx-fall-links button')].map(el=>el.textContent);
+        const wrongRound=gpFallLinks(psMainData().g,'tb');
+        const other=G.teams.filter(t=>t.id!==G.user);
+        const otherClub=gpFallLinks({...psMainData().g,h:other[0].id,a:other[1].id},'po');
+        return {initial,wrongRound,otherClub};
+      }finally{messages.forEach((m,i)=>m.gpBrief=before[i]);}
+    });
+    assert.deepEqual(legacy,{initial:['2차전 준비','1차전 복기'],wrongRound:'',otherClub:''});
     await show('inbox');
     await screen('fall-inbox');
     assert.deepEqual(await links().allTextContents(),['2차전 준비','1차전 복기']);
