@@ -39435,6 +39435,67 @@ T('[12-16 연장 이적자금] 다른 선수의 복무 기간도 구단 합계 �
   ok(viewMemoOn(),'준비: 렌더링 캐시'); try{ verify(); verify(); } finally{ viewMemoOff(); }
   ok(__rngCalls()===n&&JSON.stringify([p,q,team(u).b3])===s,'반복 조회로 선수·예산·난수 변경');
 });
+/* Compare transfer funds at signing with the remaining payable days.
+   Keep top-40 salary room independent of the available transfer balance. */
+function unsigned1216(kind,ai=false){
+  __seed(1216); fresh();
+  G.entryY=G.year; setEntry(G.user); worldReset();
+  const u=G.user,tid=ai?G.teams.find(t=>t.id!==u&&!t.indie).id:u;
+  const from=G.teams.find(t=>t.id!==tid&&!t.indie).id;
+  const trial=kind.startsWith('try'),winter=kind==='try-winter',early=kind==='try-early';
+  if(winter){ G.day=tryDayD(G.year); G.last={...(G.last||{}),y:G.year,tid:u}; G.rolled=G.year; }
+  else G.day=early?dnum(G.year,9,30):trial?dnum(G.year,1,8):G.cal.open+79;
+  const p=newPlayer({age:27,isP:false,base:47,pot:54,team:null,pos:'LF'});
+  p.mil={done:true}; p.freeSince=G.year; p.freeDay=G.day; p.sal=500;
+  if(kind==='fa')p.faLeft={from,g:'B',prev:500,ask0:300,d0:G.day};
+  if(kind==='service')p.mil={unit:'현역',from:G.cal.open-15,until:G.day+12};
+  if(kind==='late'){ p.age=28; p.mil=null; }
+  const ys=early||kind==='try-ud'||kind==='try-indie';
+  if(trial){
+    const y=winter||early?G.year:G.year-1,T=tryInit(y);
+    if(early||kind==='try-ud'){ p.tryK='ud'; p.udY=y; p.age=19; }
+    if(kind==='try-indie'){ p.tryK='indie'; p.age=23; }
+    T.ids=[p.id]; if(!early)T.ran=tryDayD(y);
+  }
+  const r=b3Of(tid); r.gS+=40000; r.room+=40000; worldReset();
+  const sal=trial?trySal(p,ys):freeAsk(p,tid),fc=faLeftComp(p,tid),y=sponSeason();
+  const [a,b]=payWin(y),days=kind==='late'?14:b-G.day-(kind==='service'?12:0);
+  const pay=early?0:trial?sal:Math.round(sal*days/(b-a)),need=pay+fc;
+  const check=()=>trial?tryWhy(p,tid,ys):freeWhy(p,tid);
+  const sign=()=>trial?trySign(p.id,tid,ys):signFree(p.id,tid);
+  ok(isFree(p)||ys,'준비: 무적 선수'); ok(!check(),'준비: 자금 여유 '+check());
+  ok(early?tryNextY()&&tryCapSeason()>y:pay>0&&(trial||pay<sal),'준비: 계약 시기 '+[y,sal,pay,days]);
+  const budget=n=>{r.uS+=signFunds(tid)-n;worldReset();ok(signFunds(tid)===n,'준비: 잔액 '+signFunds(tid));};
+  const cash=team(from).cash,before=payYear(tid,y);
+  if(need){
+    budget(need-1);
+    const restore=JSON.stringify([p,r]),draws=__rngCalls(),why=check();
+    ok(why.includes('이적자금')&&why.includes(money(need)),'1 부족인데 견적이 다름 '+[need,sal,why]);
+    ok(sign()===why&&p.team==null&&signFunds(tid)===need-1,'잔액 부족 시 계약 또는 차감');
+    ok(cash===team(from).cash&&draws===__rngCalls()&&restore===JSON.stringify([p,r]),'거절 뒤 선수·재정·난수 변경');
+  }
+  budget(need);
+  const n=__rngCalls(),snapshot=JSON.stringify([p,r]);
+  const verify=()=>ok(!check(),'잔액을 맞춰도 거절 '+[need,check()]);
+  verify(); rosterMemoOn(); try{verify();verify();}finally{rosterMemoOff();}
+  ok(viewMemoOn(),'준비: 화면 캐시'); try{verify();verify();}finally{viewMemoOff();}
+  ok(n===__rngCalls()&&snapshot===JSON.stringify([p,r]),'견적 조회로 선수·예산·난수 변경');
+  const why=sign();
+  ok(!why&&p.team===tid&&p.sal===sal,'계약 실패 '+why);
+  ok(signFunds(tid)===0&&payYear(tid,y)-before===pay,'계약 뒤 잔액·연봉 '+[signFunds(tid),payYear(tid,y)-before,pay]);
+  if(fc)ok(team(from).cash===cash+fc&&!p.faLeft,'원소속 구단 보상금');
+  if(early)ok(p.joinY===y+1&&p.ys,'다음 해 입단 예정');
+  if(kind==='late')ok(p.mil?.from===G.day+14,'계약 뒤 입대일');
+}
+T('[12-16 국내 영입 잔액] 시즌 중 무적 선수 계약은 잔여 기간 연봉만 필요하다',()=>unsigned1216('free'));
+T('[12-16 국내 영입 잔액] 미계약 FA 영입은 보상금 전액과 잔여 연봉을 더한다',()=>unsigned1216('fa'));
+T('[12-16 국내 영입 잔액] 전역 예정 무적 선수의 복무 기간은 AI 구단도 지불하지 않는다',()=>unsigned1216('service',true));
+T('[12-16 국내 영입 잔액] 계약 2주 뒤 입대할 무적 선수는 그 기간의 연봉만 필요하다',()=>unsigned1216('late'));
+T('[12-16 국내 영입 잔액] 1월 트라이아웃 정식 계약은 첫해 연봉이 부족하면 거절한다',()=>unsigned1216('try'));
+T('[12-16 국내 영입 잔액] 독립리그 선수와 육성 계약할 때도 최소 연봉이 필요하다',()=>unsigned1216('try-indie'));
+T('[12-16 국내 영입 잔액] AI도 미지명 신인의 육성 계약으로 이적자금을 초과할 수 없다',()=>unsigned1216('try-ud',true));
+T('[12-16 국내 영입 잔액] 겨울 트라이아웃은 결산 뒤 열린 다음 해 예산으로 심사한다',()=>unsigned1216('try-winter'));
+T('[12-16 국내 영입 잔액] 결산 전 미지명 신인의 다음 해 계약은 올해 잔액을 쓰지 않는다',()=>unsigned1216('try-early'));
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
