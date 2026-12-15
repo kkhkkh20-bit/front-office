@@ -803,13 +803,14 @@ function exlPlayerNew(v,clubs,roster=false){
   if(pitch?.err)return fail(pitch.err);
   const later=exlLatePlan(p,P);
   if(later?.err)return fail(later.err);
+  // The first edit captures this new player's identity for future patch matching.
+  p.bd=+d[2]*100+ +d[3];
   const r=Object.keys(P).length?edrPlayer(id,P):{err:''};
   if(r.err)return fail(r.err);
   exlLateApply(p,later);
   exlPitchApply(p,pitch);
   // Default potential follows the final ratings: a young player keeps some headroom.
   if(P.pot==null){ p.pot=exlDefPot(p,name,v.birth); exlPotAuto.add(id); }
-  p.bd=+d[2]*100+ +d[3];
   if(ht!=null)cosmSetBody(id,ht,wt);
   if(roster&&role)p.role=role;
   if(v.no!=null){ if(roster)playerNoWrite(p,+v.no); else setPlayerNo(id,v.no); }

@@ -30,7 +30,7 @@ async function hubReq(method,path,o){ o=o||{};
   const h={}; let tok=''; try{ tok=ulNet().account().token||''; }catch(e){}
   if(o.auth&&tok)h.Authorization='Bearer '+tok;
   if(o.json!=null)h['Content-Type']='application/json';
-  let r; try{ r=await fetch('/api/v1'+path,{method,headers:h,body:o.json!=null?JSON.stringify(o.json):o.body,cache:'no-store',credentials:'same-origin'}); }
+  let r; try{ r=await fetch('/api/v1'+path,{method,headers:h,body:o.json!=null?JSON.stringify(o.json):o.body,signal:o.signal,cache:'no-store',credentials:'same-origin'}); }
   catch(e){ return {ok:false,status:0,offline:true,data:null}; }
   if(o.raw&&r.ok)return {ok:true,status:r.status,res:r};
   let data=null; try{ data=await r.json(); }catch(e){}
@@ -143,14 +143,14 @@ function hubEasyBar(s,tabs){
     ${!UI.title?'<button class="btn" data-a="hubPubOpen">공유소에 올리기</button>':''}
   </div>
   <div class="hub-help"><span>${help}</span>${hubViewSwitch()}</div>
-  ${work?`<div class="hub-work" role="status">${progress?`${r.y}시즌 리그를 준비하고 있습니다. <b data-rspct>${Math.max(1,Math.round((r.pct||0)*100))}%</b>`:esc(s.getting?'로스터를 받고 있습니다.':'명단을 확인하고 있습니다.')}
+  ${work?`<div class="hub-work" role="status"><span data-rs-progress>${progress?`${r.y}시즌 리그를 준비하고 있습니다. <b data-rspct>${Math.max(1,Math.round((r.pct||0)*100))}%</b>`:esc(s.getting?'로스터를 받고 있습니다.':'명단을 확인하고 있습니다.')}</span>
     <button class="lnk" data-a="hubCancel">취소</button></div>`:''}`;
 }
 function hubResetMenu(s){ s.extra=null; s.rep=null; s.delAsk=null; }
 function hubCancelUse(r){
   if(!r?.hubUse)return;
   r.req=null; r.hubUse=null; r.msg='';
-  if(UI.hub){ UI.hub.getting=null; UI.hub.getReq=null; UI.hub.msg=''; UI.hub.bad=false; }
+  if(UI.hub){ UI.hub.getReq?.controller?.abort(); UI.hub.getting=null; UI.hub.getReq=null; UI.hub.msg=''; UI.hub.bad=false; }
 }
 /* A public file is immutable for a given hub id. Local edits are separate copies.
    Re-selecting one never creates another library row or adds another download. */
@@ -204,8 +204,9 @@ function hubView(){ const s=hubSt(); return `<div class="hub${hubClassic?'':' hu
 /* ---------- download ---------- */
 async function hubGetFile(id){
   const s=hubSt(), it=(s.items||[]).concat(s.mine||[]).find(x=>x.id===id);
-  const req=s.getReq={}; s.getting=id; hubSay('로스터 파일을 받는 중입니다.');
-  const r=await hubReq('GET','/rosters/'+encodeURIComponent(id)+'/file',{raw:true});
+  const req=s.getReq={controller:typeof AbortController==='function'?new AbortController():null};
+  s.getting=id; hubSay('로스터 파일을 받는 중입니다.');
+  const r=await hubReq('GET','/rosters/'+encodeURIComponent(id)+'/file',{raw:true,signal:req.controller?.signal});
   let bytes=null;
   if(r.ok){ try{ bytes=new Uint8Array(await r.res.arrayBuffer()); }catch(e){ r.offline=true; } }
   if(UI.hub!==s||s.getReq!==req)return null;
@@ -365,7 +366,7 @@ Object.assign(A,{
       if(!active())return;
       const f=rec?new File([rec.bytes],rec.name):await hubGetFile(v);
       if(!active()||!f)return;
-      await patchReadFile(f);
+      await patchReadFile(f,rsImageProgress(r,use));
       const bytes=new Uint8Array(await f.arrayBuffer());
       if(!active())return;
       exlDownload(bytes,f.name,'application/octet-stream');

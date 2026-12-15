@@ -30070,6 +30070,10 @@ T('[로스터 경력 12-15] 짧은 기록과 현 구단 1군 시즌, 구단주, 
     ok(p&&p.svc===3&&franYrs(p,0)===7&&franOk(p,0)&&franId(0)===p.id,'FA 연수 독립과 자동 지정');
     ok(s&&milServing(s)&&dobj(s.mil.until).m===11&&s.mil.unit==='상무','11월 상무 전역 유지');
     ok(bossOf(0).own.name==='이하늘','구단주 적용');
+    for(const added of [p,s]){
+      const row=G.patchEdits?.players?.[added.id];
+      ok(row?.key.birth===exlBirth(added),'신규 선수의 공유 파일 식별 정보에도 입력한 생년월일 사용 '+added.name);
+    }
     const prospects=rsClubSummary().clubs[0].candidates;
     ok(prospects.some(c=>c.name===p.name&&c.years===7&&c.picked),'미리보기의 자동 지정과 재정 일치');
     return rosterSetWorkbook('왕복 확인','',y,{ids:true,studio:true,seasonOnly:r.seasonOnly});

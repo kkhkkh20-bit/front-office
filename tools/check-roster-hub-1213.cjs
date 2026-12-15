@@ -136,6 +136,35 @@ function fakeR2(){ const m=new Map(); return {m,
       await page.waitForFunction(()=>UI.hub?.sort==='new'&&!UI.hub.busy);
       await page.waitForFunction(()=>UI.hub&&UI.hub.items&&UI.hub.items.length>0&&!UI.hub.busy,null,{timeout:30000});
       await fit('title hub'); await shot('title-hub-list');
+      if(phone){
+        // Phone boards scroll with the page. A slow or unavailable last post must give visible feedback.
+        const original=await page.evaluate(()=>{
+          const list=UI.hub.items;
+          UI.hub.items=Array.from({length:12},(_,i)=>({...list[0],id:'r'+String(i+1).padStart(12,'0'),cover:false,title:'목록 확인 '+(i+1)}));
+          hubDraw();return list;
+        });
+        const last=page.locator('[data-a=hubPlay]').last(), url='**/api/v1/rosters/r000000000012/file';
+        const visible=async sel=>{
+          const b=await page.locator(sel).boundingBox();
+          assert.ok(b&&b.y>=0&&b.y+b.height<=height&&b.height>=44,sel+' within reach '+JSON.stringify(b));
+        };
+        let release;
+        const blocked=new Promise(resolve=>{ release=resolve; });
+        await page.route(url,async route=>{ await blocked; await route.abort().catch(()=>{}); },{times:1});
+        try{
+          const begun=page.waitForRequest(url);
+          await last.click();await begun;
+          const signal=await page.evaluateHandle(()=>UI.hub.getReq.controller.signal);
+          assert.ok(await page.evaluate(()=>scrollY>innerHeight));
+          await visible('[data-a=hubCancel]');await shot('title-long-download');
+          await page.locator('[data-a=hubCancel]').tap();
+          assert.ok(await signal.evaluate(s=>s.aborted),'cancel stops the file request');
+          assert.ok(await page.evaluate(()=>!UI.rs.hubUse&&!UI.hub.getting&&!UI.hub.bad&&scrollY>innerHeight));
+        }finally{ release(); }
+        await last.click();await page.locator('.hub-msg.bad').waitFor();
+        await visible('[data-a=hubRetry]');await shot('title-long-unavailable');
+        await page.evaluate(list=>{ UI.hub.items=list;hubSay('');window.scrollTo(0,0); },original);
+      }
       const downloads=()=>apiLog.filter(l=>l.includes('/rosters/'+mine.id+'/file')).length, count=downloads();
       await page.evaluate(h=>{ UI.title=true; UI.sstep='main'; UI.rs=null; location.hash=h; render(); },'#roster='+code);
       await page.locator('#app [data-a="hubOpenLink"]').click();
@@ -159,6 +188,22 @@ function fakeR2(){ const m=new Map(); return {m,
       const bytes=fs.readFileSync(await downloaded.path());
       const stored=await page.evaluate(async()=>Array.from((await rsLibGet(UI.rs.sel)).bytes));
       assert.ok(bytes.equals(Buffer.from(stored)),'portable copy is the original file');
+      const reused=await page.evaluate(async()=>{
+        const file=await rsLibGet(UI.rs.sel), norm=patchNormalizeImage;
+        let photos=0;
+        try{
+          patchNormalizeImage=async(...a)=>{ if(!a[1])photos++;return norm(...a); };
+          const f=new File([file.bytes],file.name),steps=[];
+          let cancelled=false;
+          try{ await patchReadFile(f,()=>false); }catch(e){ cancelled=e.message.includes('취소'); }
+          const stopped=cancelled&&photos===0;
+          const d=await rsReadFile(f,null,(i,n)=>{ steps.push([i,n]); });
+          return {n:Object.keys(d.patch.images).filter(x=>x.startsWith('photos/')).length,photos,stopped,steps,errors:d.imageErrors||[]};
+        }finally{ patchNormalizeImage=norm; }
+      });
+      assert.ok(reused.stopped&&reused.n>0&&reused.photos===reused.n&&!reused.errors.length,JSON.stringify(reused));
+      const total=reused.steps[0][1];
+      assert.ok(total>=reused.n&&reused.steps[0][0]===0&&reused.steps.at(-1)[0]===total,'progress covers the complete archive');
       assert.equal(await page.evaluate(()=>UI.sstep),'roster');
       await page.locator('.hub-it .btn',{hasText:'미리보기'}).first().click();
       assert.equal(downloads(),count+1,'the same immutable file is read from this device');
@@ -170,11 +215,13 @@ function fakeR2(){ const m=new Map(); return {m,
       assert.equal(await page.evaluate(()=>UI.rs.tab),'lib');
       assert.ok(await page.evaluate(()=>UI.rs.lib.some(r=>r.kind==='fopatch')),'kept in the roster library');
       assert.equal(await page.locator('[data-a=rsGo]:not([disabled])').count(),1,'new game from the downloaded roster');
+      await page.evaluate(()=>{ window.__checkedRoster=UI.rs.preview; });
       await page.locator('[data-a=rsLocalPlay]').first().click();
       await page.waitForFunction(()=>UI.sstep==='team',null,{timeout:120000});
       await page.locator('[data-a=tsGo][data-v=roster]').first().click();
       await page.waitForFunction(()=>UI.rs.tab==='lib'&&!UI.rsStart&&UI.sstep==='roster');
       assert.equal(downloads(),count+1,'playing the saved copy does not download it again');
+      assert.ok(await page.evaluate(()=>{ const same=UI.rs.preview===window.__checkedRoster;delete window.__checkedRoster;return same; }),'the displayed selection does not rebuild its world');
       assert.equal(await page.locator('.rs-prev .rb .rb-tag').count(),1,'balance block in the roster preview');
       assert.match(await page.locator('.rs-prev .rb-note').innerText(),/래더 등록과 프런트컵 신청을 할 수 없습니다/);
       assert.ok(await page.evaluate(()=>{ const g=JSON.parse(UI.rs.preview.j); return !!(g.edited&&g.edited.k.includes('patch')); }),'downloaded .fopatch world marked');

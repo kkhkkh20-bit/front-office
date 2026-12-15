@@ -103,7 +103,7 @@ async function patchWriteFile(payload,workbook){
   if(bytes.length>PATCH_FILE_MAX)throw Error('패치 파일은 24MB까지 저장할 수 있습니다.');
   return bytes;
 }
-async function patchReadFile(file){
+async function patchReadFile(file,onRead){
   if(!/\.fopatch$/i.test(file.name)||file.size>PATCH_FILE_MAX)throw Error('24MB 이하의 .fopatch 파일을 골라 주세요.');
   if(!globalThis.fflate)await exlLoad();
   if(!globalThis.fflate)throw Error('패치 압축 도구를 불러오지 못했습니다.');
@@ -129,7 +129,14 @@ async function patchReadFile(file){
   p.imageSmalls={};
   let size=0;
   const references=new Set([p.identity.league,...p.identity.clubs,...p.players.map(r=>r.values),...p.staff.map(r=>r.values)].map(o=>o?.image).filter(s=>typeof s==='string'));
+  const seen=new Set(),smallSeen=new Set(); let index=0;
+  const progress=()=>{
+    if(onRead&&onRead(index,references.size)===false)throw Error('파일 확인을 취소했습니다.');
+  };
   for(const name of references){
+    // A cancelled file must not keep decoding the rest of the league in the background.
+    if(index%25===0)progress();
+    index++;
     const bytes=Object.hasOwn(files,name)&&files[name];
     const ext=/\.(png|webp)$/.exec(name)?.[1];
     if(!bytes||!ext||!name.includes('/'))continue;
@@ -137,9 +144,9 @@ async function patchReadFile(file){
       const club=clubImages.has(name);
       const img=await patchNormalizeImage(new Blob([bytes],{type:'image/'+ext}),name.startsWith('logos/'),true,club);
       const src=club?img.large:img;
-      if(!Object.values(p.images).includes(src))size+=src.length;
+      if(!seen.has(src)){ seen.add(src); size+=src.length; }
       if(club&&img.small!==src){
-        if(!Object.values(p.imageSmalls).includes(img.small))size+=img.small.length;
+        if(!smallSeen.has(img.small)){ smallSeen.add(img.small); size+=img.small.length; }
         p.imageSmalls[name]=img.small;
       }
       if(size>PATCH_IMAGES_MAX)throw Error('패치 이미지 저장 한도('+PATCH_IMAGES_MAX/1e6+'MB)를 넘었습니다.');
@@ -149,6 +156,7 @@ async function patchReadFile(file){
       (p.imageErrors??=[]).push(name+' · '+e.message);
     }
   }
+  if(index)progress();
   return p;
 }
 const patchInput=(key,label,val='',type='text')=>'<label>'+label+'<input type="'+type+'" data-patch-field="'+key+'" value="'+esc(val)+'"></label>';
