@@ -33714,6 +33714,13 @@ T('[12-15 양대 리그 대진표] 보던 중계가 끝나기 전에는 그 차�
   ok(S.win===T[0]&&!S.live&&S.wa===3&&S.wb===2&&S.games[4].u===0&&S.games[3].u<0,'중계 뒤 결과·박스 연결: '+[S.win,S.wa,S.wb,S.games[4].u,S.games[3].u]);
   ok(N.live&&N.wa===0&&N.adv===T[3]&&Q.psl2S(D,'ks').a===T[0]&&H.includes('data-a="openGame" data-v="0"')&&H.includes('9:8'),'중계 뒤 다음 시리즈·차전 버튼');
   G.games=[]; ok(Q.psl2S(Q.psLg2Data(y),'cs2').games.every(x=>x.u<0)&&!Q.psBracket().includes('openGame'),'박스스코어가 없는 차전에 버튼'); });
+T('[카페 12-15 분석원 순서] 별이 같은 분석원은 그 역할 능력이 높은 순으로 100·60·30% 반영되고, 화면 순서와 실제 효과가 같다(우리·AI 같은 규칙)',()=>{ fresh(); stInit(); G.unemp=false; const r0=__rngCalls(), off=(a,r)=>staffProfile(a,'analyst').office[r]||0, role='vid';
+  const mk=(id,skill,since)=>({id,name:'분석'+id,age:40,skill,role,sal:100,since,car:'영상 편집 전문'}); let L=[]; for(let i=0;L.length<3&&i<400;i++){ const a=mk('an1215'+i,5,G.day-100); if(!L.some(b=>off(b,role)===off(a,role)))L.push(a); } L.sort((a,b)=>off(a,role)-off(b,role)); ok(L.length===3&&off(L[0],role)<off(L[1],role)&&off(L[1],role)<off(L[2],role),'준비 실패: 능력이 다른 5성 셋');
+  const want=[L[2],L[1],L[0]].map(a=>a.id).join(); ok(anaRank(L,role).map(a=>a.id).join()===want,'능력 순이 아님 '+anaRank(L,role).map(a=>off(a,role))); ok(L[0].id!==want.split(',')[0],'원래 명단 순서가 바뀜');
+  const ai=G.teams.find(t=>t.id!==G.user).id, q=(tid,M)=>{ if(tid===G.user)G.analysts=M; else G.lgStaff[tid].an=M; return anaRoleQuality(tid,role); };
+  for(const tid of [G.user,ai]){ const a=q(tid,L.slice()), b=q(tid,L.slice().reverse()); ok(a===b,'채용 순서에 따라 효과가 다름 '+tid+' '+a+' '+b); ok(anaPow(role,tid)===5+3+1.5,'별 합산이 달라짐 '+anaPow(role,tid)); }
+  const four=mk('an1215four',4,G.day-100), neu={...L[2],id:L[2].id,since:G.day-1}; ok(anaRank([four,L[0]],role)[0]===L[0],'별이 낮은 분석원이 먼저'); ok(anaRank([neu,four],role)[0]===four,'적응 중인 분석원이 먼저');
+  G.analysts=L.slice(); const h=anlView(), p=want.split(',').map(id=>h.indexOf('data-ana="'+id+'"')); ok(p[0]>0&&p[0]<p[1]&&p[1]<p[2],'화면 순서가 실제 반영 순서와 다름 '+p); ok(__rngCalls()===r0,'본 난수 사용'); });
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
