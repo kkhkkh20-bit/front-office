@@ -636,13 +636,23 @@ async function checkHomeLetters(all){
       ok(original.im===im&&original.cell===cell&&original.cs===cs,'Replaced native pose '+where);
       ok(photo?.mark?.initial===kit.stitch.letters,'Native mark missing '+where);
       if(!im.ok)await im.decode();
-      const before=new Uint32Array(capCell(im,cs,cell).d.data.buffer);
+      const source=capCell(im,cs,cell).d.data,before=new Uint32Array(source.buffer);
       const result=kitPhotoCanvas(im,cs,cell,photo);
-      const after=new Uint32Array(result.getContext('2d').getImageData(0,0,cs,cs).data.buffer);
+      const painted=result.getContext('2d').getImageData(0,0,cs,cs).data,after=new Uint32Array(painted.buffer);
       let changed=0,last=0;
       for(let p=0;p<before.length;p++)if(before[p]!==after[p]){changed++;last=p;}
       ok(changed>=8&&result.crestTop!=null,'Cap unchanged '+where);
       ok(last<cs*cs*(coach ? .30 : .37),'Changed pixels below cap '+where);
+      if(coach&&tid===TEAM_DEF.length+1){
+        // The old crown tips should not show beside the letter B.
+        const [x,y,w,h]=EXP_PORTRAIT_PATCHES['staff/'+cs][c][0];
+        for(let row=y;row<y+h;row++)for(let col=x-cs/64;col<x+w+cs/64;col++){
+          if(col>=x&&col<x+w)continue;
+          const i=4*(row*cs+col);
+          if(Math.min(source[i],source[i+1],source[i+2])>=96)
+            ok(Math.min(painted[i],painted[i+1],painted[i+2])<96,'Crown tip remained '+where);
+        }
+      }
       checked++;
     }
   }
