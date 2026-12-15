@@ -84,7 +84,7 @@ async function expandWorld(page){
       schList();amCols();amFillOpen(G.year);
       while(G.teams.length<20){
         const i=G.teams.length;
-        Object.assign(expInit(),{city:['전주','춘천','제주','울산','포항','성남','천안','청주','부천','안산'][i-10],nick:'확장'+i});
+        Object.assign(expInit(),{city:['전주','춘천','제주','울산','포항','성남','천안','청주','부천','안산'][i-10],nick:EXP_NICK[i-10]});
         expAddTeam();
       }
       amNewOpen(G.year+AM_NEW_YRS,true);
@@ -555,7 +555,7 @@ async function checkInitialCaps(){
   const stock=TEAM_DEF.map((_,i)=>kitDomestic(i));
   ok(stock.map(k=>k.stitch.letters).join('')==='CHSSSRBTWA','Founding club nickname initials');
   ok(new Set(stock.map(kitCapSource)).size===10,'Founding clubs need distinct cap lettering');
-  ok(EXP_NICK.map(n=>kitNameInitial(n)).join('')==='MBTHCKTSOP','Expansion name changed or used an unrelated slot');
+  ok(G.teams.slice(10).map(t=>kitDomestic(t.id).stitch.letters).join('')==='MBTHCKTSOP','Expansion name changed or used an unrelated slot');
   for(const name of [...EXP_NICK,...OVL_LGS.flatMap(lg=>OVL_C[lg].map(c=>c[1])),...foreignClubList('ABL').map(c=>c.split(' ').pop())])
     ok(KIT_NICK_INITIAL.has(name),'Missing English spelling for '+name);
   const alphabet=Array.from('ABCDEFGHIJKLMNOPQRSTUVWXYZ');
