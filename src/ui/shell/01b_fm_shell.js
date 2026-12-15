@@ -315,6 +315,7 @@ function secMenuScreen(){ try{ return UI.tab+':'+(SUBS[UI.tab]?curSub(UI.tab):''
 function secMenuOff(anchor){
   const m=document.querySelector('.sec-menu'); if(!m)return;
   m.dataset.screen=secMenuScreen();
+  m._menuAnchor=anchor;
   // Escape and menu commands close without an outside pointer event. Remove their listeners too,
   // or the next tap on this anchor gets mistaken for a request to close the previous menu.
   const off=ev=>{
@@ -333,13 +334,23 @@ function secMenuOff(anchor){
     removeEventListener('pointerdown',off,true); removeEventListener('scroll',off,true);
   };
 }
+let _secHov=null, _secHovT=0;
 function secMenuClose(){
+  // A click or Escape can finish before the pointer-over delay expires.
+  clearTimeout(_secHovT);
+  _secHovT=0;
+  _secHov=null;
   if(typeof document==='undefined')return;
   document.querySelectorAll('.sec-menu').forEach(m=>{m._detachMenu?.();m.remove();});
   document.removeEventListener('keydown',secMenuKey,true);
 }
 function secMenuKey(e){ const m=document.querySelector('.sec-menu'); if(!m)return; const L=[...m.querySelectorAll('button')], i=L.indexOf(document.activeElement);
-  if(e.key==='Escape'){ e.preventDefault(); secMenuClose(); } else if(e.key==='ArrowDown'||e.key==='ArrowUp'){ e.preventDefault(); const n=L[(i+(e.key==='ArrowDown'?1:-1)+L.length)%L.length]; n&&n.focus(); } }
+  if(e.key==='Escape'){
+    e.preventDefault(); e.stopPropagation();
+    const anchor=m._menuAnchor;
+    secMenuClose();
+    if(anchor?.isConnected)anchor.focus?.({preventScroll:true});
+  } else if(e.key==='ArrowDown'||e.key==='ArrowUp'){ e.preventDefault(); const n=L[(i+(e.key==='ArrowDown'?1:-1)+L.length)%L.length]; n&&n.focus(); } }
 function menuShow(anchor,items){ secMenuClose(); if(!anchor||!items||!items.length)return; if(anchor._menuShut&&Date.now()-anchor._menuShut<600){ anchor._menuShut=0; return; } const r=anchor.getBoundingClientRect(), m=document.createElement('div'); m.className='sec-menu'; m.setAttribute('role','menu');
   m.innerHTML=items.map(x=>x.sep?`<div class="sec-mh">${esc(x.l||'')}</div>`:`<button type="button" role="menuitemradio" aria-checked="${!!x.on}" data-a="${x.a}" data-v="${esc(x.v||'')}" class="${x.on?'on':''}">${esc(x.l)}</button>`).join('');
   document.body.append(m); const w=Math.max(180,m.offsetWidth); m.style.left=Math.max(4,Math.min(r.right-w,innerWidth-w-4))+'px'; m.style.top=Math.round(r.bottom+2)+'px'; if(innerWidth<700){ m.style.left='8px'; m.style.right='8px'; }
@@ -455,12 +466,23 @@ function fmTitleSync(){ const ctx=typeof document!=='undefined'&&document.queryS
   if(tabs){ sub.innerHTML=`<nav class="subtabs pf-subtabs" aria-label="선수 화면">${[...tabs.querySelectorAll('button')].map(b=>`<button data-a="ptab" data-v="${b.dataset.v}" class="${b.classList.contains('on')?'on':''}">${esc(b.textContent)}</button>`).join('')}</nav>`; document.documentElement.classList.add('fm-ptabs'); }
   else { if(sub.querySelector('.pf-subtabs'))sub.innerHTML=sub.dataset.orig; document.documentElement.classList.remove('fm-ptabs'); } }
 
-/* owner 12-05: on PC (mouse), hovering a ▾ folder tab opens its menu; leaving the tab and the menu closes it after a short delay. Phones keep tap-to-open */
-let _secHov=null, _secHovT=0;
+/* A short hover opens desktop folders. Touch uses the second row. */
 function secHovPC(){ try{ return innerWidth>=700&&matchMedia('(hover:hover) and (pointer:fine)').matches; }catch(e){ return false; } }
 document.addEventListener('pointerover',e=>{ if(e.pointerType&&e.pointerType!=='mouse'||!secHovPC())return; const t=e.target;
   if(t.closest&&t.closest('.sec-menu')){ clearTimeout(_secHovT); return; }
-  const b=t.closest&&t.closest('nav.sec-row button.has-menu'); if(!b){ if(_secHov){ clearTimeout(_secHovT); _secHovT=setTimeout(()=>{ if(_secHov){ _secHov=null; secMenuClose(); } },220); } return; }
-  clearTimeout(_secHovT); if(_secHov===b&&document.querySelector('.sec-menu'))return;
-  _secHovT=setTimeout(()=>{ try{ const dd=b.querySelector('.sec-dd'); if(!dd)return; const [k,i]=String(dd.dataset.v).split('|');
-    if(dd.dataset.a==='secfoldm')foldMenu(k,+i,b); else secMenuOpen(k,i,b); _secHov=b; const m=document.querySelector('.sec-menu'); if(m)m.classList.add('sec-hov'); }catch(err){} },120); });
+  const b=t.closest&&t.closest('nav.sec-row button.has-menu');
+  clearTimeout(_secHovT);
+  if(!b){
+    if(_secHov)_secHovT=setTimeout(secMenuClose,220);
+    return;
+  }
+  if(_secHov===b&&document.querySelector('.sec-menu'))return;
+  _secHovT=setTimeout(()=>{
+    if(!b.isConnected||!secHovPC()||!b.matches(':hover'))return;
+    const dd=b.querySelector('.sec-dd'); if(!dd)return;
+    const [k,i]=String(dd.dataset.v).split('|');
+    if(dd.dataset.a==='secfoldm')foldMenu(k,+i,b); else secMenuOpen(k,i,b);
+    const m=document.querySelector('.sec-menu');
+    if(m){ _secHov=b; m.classList.add('sec-hov'); }
+  },120);
+});

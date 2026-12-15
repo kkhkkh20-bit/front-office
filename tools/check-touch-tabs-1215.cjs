@@ -53,6 +53,44 @@ const {chromium}=require('playwright'),{startHtmlServer}=require('./lib/ui-serve
        await page.waitForFunction(()=>curSub('club')==='spon');
       }
       const reports=shell.filter({hasText:/^보고서$/});
+      if(!touch&&width===1366){
+       // Keep pointer-over, click and Escape in one task so a busy browser
+       // cannot move the pending hover to the other side of the keypress.
+       await page.mouse.move(600,680);
+       const races=[];
+       for(const action of ['pass','escape','navigate']){
+        await page.evaluate(()=>{A.go('club:fin');});
+        const immediate=await reports.evaluate((b,action)=>{
+         const over=el=>el.dispatchEvent(new PointerEvent('pointerover',{bubbles:true,pointerType:'mouse'}));
+         const arrow=b.querySelector('.sec-dd');
+         over(arrow);
+         if(action==='pass')over(document.querySelector('main.content'));
+         if(action==='navigate')A.go('club:info');
+         let opened=false;
+         if(action==='escape'){
+          arrow.click();
+          opened=!!document.querySelector('.sec-menu');
+          document.activeElement.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}));
+         }
+         return {opened,closed:!document.querySelector('.sec-menu')};
+        },action);
+        assert.deepEqual(immediate,{opened:action==='escape',closed:true},action+' immediate');
+        await page.waitForTimeout(260);
+        if(await page.locator('.sec-menu:visible').count())races.push(action);
+        await page.evaluate(()=>secMenuClose());
+       }
+       assert.deepEqual(races,[],'delayed menu after '+races.join(', '));
+       await page.evaluate(()=>A.go('club:fin'));
+       // Holding a real pointer over a connected tab must still work.
+       await reports.hover();
+       const hover=page.locator('.sec-menu.sec-hov');
+       await hover.waitFor({timeout:6000});
+       await hover.locator('button').first().hover();
+       await page.waitForTimeout(260);
+       assert.ok(await hover.isVisible(),'moving into the menu keeps it open');
+       await page.mouse.move(600,680);
+       await hover.waitFor({state:'detached',timeout:6000});
+      }
       await action(reports);
       const items=page.locator('nav.sec-row2:visible>button');
       await items.first().waitFor();
@@ -61,6 +99,8 @@ const {chromium}=require('playwright'),{startHtmlServer}=require('./lib/ui-serve
        await reports.locator('.sec-dd').click();
        await page.locator('.sec-menu>button').first().waitFor();
        await page.keyboard.press('Escape');
+       await page.waitForTimeout(240);
+       assert.ok(await reports.evaluate(b=>b===document.activeElement),'Escape returns focus to the tab');
       }else await action(reports);
       assert.equal(await page.locator('.sec-menu:visible').count(),0);
       await action(items.filter({hasText:/^구단별 재정$/}));
