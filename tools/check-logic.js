@@ -33618,6 +33618,53 @@ T('[QC 12-15 세부 편집] 기본값이 한계를 넘는 번트·구종별 대�
   ok(rt2Set(f,'adp',72)===72&&f.adapt===72&&!f.rx,'외국인 적응력은 실제 적응 값으로 편집');
   ok(__rngCalls()===calls,'세부 수치 편집 때 난수 소비');
 });
+T('[QC 12-15 투수 보직] 같은 날 상대가 같은 두 구단에 등판을 중복 집계하지 않는다',()=>{
+  fresh();const y=G.year,d=G.day,lg={y,C0:3};
+  const P=Object.values(G.players).filter(p=>p.isP).slice(0,2);
+  G.players=Object.fromEntries(P.map(p=>[p.id,p])); G.arch={}; G.archRest={};
+  G.sea.tl=[[[0,0,0,1,2,d]],[[0,0,0,0,2,d]],[[0,0,0,0,0,d],[0,0,0,1,1,d]]];
+  for(let i=0;i<2;i++){
+    const p=P[i],outs=6+i*3;
+    p.hist=[{y,t:i,lvl:'1군',gs:1,g:1,outs,bf:outs}];
+    p.gl={y,g:[[d,outs,outs,0,0,0,0,0,0,2,0,1]]};
+  }
+  const before=JSON.stringify(G),n=__rngCalls();
+  for(let i=0;i<2;i++){const R=cchRoles(i,lg);ok(R&&R.sp.g===1&&R.sp.outs===6+i*3&&!R.rp.g,'날짜와 상대만 같은 타 구단 등판 합산 '+i);}
+  ok(n===__rngCalls()&&JSON.stringify(G)===before,'조회가 상태를 변경');
+});
+T('[QC 12-15 투수 보직] 경기별 기록이 정리된 무소속·이도류 투수의 구단별 단일 보직은 시즌 기록으로 확인한다',()=>{
+  fresh();const y=G.year,d=G.day,lg={y,C0:3};
+  const p=Object.values(G.players).find(x=>!x.isP),q=Object.values(G.players).find(x=>x.isP);
+  G.players={[p.id]:p,[q.id]:q}; G.arch={};G.archRest={};
+  G.sea.tl=[[[0,0,0,1,2,d]],[[0,0,0,1,2,d+1]]];
+  p.team=null; p.tw={hist:[{y,t:0,lvl:'1군',g:2,gs:0,outs:8,bf:9,h:1,so:2,hld:1},{y,t:1,lvl:'1군',g:1,gs:1,outs:15,bf:18,w:1}]};
+  q.team=null; delete q.gl;q.hist=[{y,t:0,lvl:'1군',g:1,gs:1,outs:21,bf:25},{y,t:0,lvl:'퓨처스',g:1,gs:1,outs:13},{y,t:0,lvl:'1군',src:'import',g:2,outs:7}];
+  const a=cchRoles(0,lg),b=cchRoles(1,lg);
+  ok(a&&a.sp.outs===21&&a.rp.outs===8&&a.rp.hld===1&&a.rp.so===2&&a.sp.g===1&&a.rp.g===2,'무소속 선수 기록 누락');
+  ok(b&&b.sp.outs===15&&b.sp.w===1&&b.rp.g===0,'다른 구단의 보직이 섞임');
+});
+T('[QC 12-15 투수 보직] 선발·불펜을 모두 맡고 떠난 선수는 보관·재저장 뒤에도 두 보직의 실제 이닝을 보존한다',()=>{
+  fresh(); const y=G.year,d=G.day,lg={y,C0:3},p=Object.values(G.players).find(x=>x.isP&&x.team===G.user),tid=G.user,opp=(tid+1)%G.teams.length;
+  G.sea.tl=G.teams.map(()=>[]);
+  G.sea.tl[tid]=[[1,3,2,1,opp,d],[1,5,1,1,opp,d+1]];
+  G.arch={}; G.archRest={};
+  p.hist=[{y,t:tid,lvl:'1군',g:2,gs:1,outs:21,bf:28,h:5,hr:1,so:8,bb:2,er:3,r:3,w:1,sv:1}];
+  p.gl={y,g:[[d,24,18,7,2,4,1,2,2,opp,1,1],[d+1,4,3,1,0,1,0,1,1,opp,3,0]]};
+  const live=cchRoles(tid,lg);
+  ok(live&&live.sp.outs===18&&live.rp.outs===3&&live.sp.w===1&&live.rp.sv===1,'원래 기록이 다름');
+  const n=__rngCalls(); archPlayer(p); delete G.players[p.id];
+  G.arch=JSON.parse(JSON.stringify(G.arch)); G.sea=JSON.parse(JSON.stringify(G.sea));
+  const saved=JSON.stringify(G),R=cchRoles(tid,lg);
+  ok(R&&JSON.stringify(R)===JSON.stringify(live),'보관 뒤 선발·구원 기록 누락');
+  ok(n===__rngCalls()&&saved===JSON.stringify(G),'보관·읽기가 난수나 기록을 변경');
+});
+T('[QC 12-15 투수 보직] 원본 경기 기록 없는 옛 혼합 보직은 이닝을 추정하지 않고 미분류로 알린다',()=>{
+  fresh(); const y=G.year,d=G.day,lg={y,C0:3};
+  G.sea.tl=[[[1,4,1,1,1,d]]];G.players={};G.archRest={};
+  G.arch={7:{id:7,isP:true,rows:[{y,t:0,g:1,gs:1,outs:18,bf:20}]},8:{id:8,isP:false,rows:[],tw:{isP:true,rows:[{y,t:0,g:4,gs:1,outs:9,bf:14}]}}};
+  const R=cchRoles(0,lg);
+  ok(R&&R.sp.outs===18&&R.rp.outs===0&&R.unknown?.outs===9&&R.unknown.g===4,'옛 혼합 보직 이닝을 누락하거나 추정함');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
