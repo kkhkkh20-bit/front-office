@@ -39131,6 +39131,68 @@ T('[12-16 지역 팬] 사용자 구단과 AI 구단은 같은 규칙: 자리를 
   const t=team(X.id), to=Object.keys(G.pop.c).find(c=>!popClubs(c).length&&G.pop.c[c].pop>=40); t.city=to; ok(fmRatio(t.id)===1,'이전 직후 중립');
   FM_T.season(R,X.id,true); const F=G.fmap, i=F.c.indexOf(to); ok(F.h[t.id]===to&&F.s[t.id][i]>=FM_RELOC*fmRefShares(t.id)[to]*.99,'새 연고 기본 팬 '+F.s[t.id][i]); ok(F.c.every((c,j)=>sum(Object.keys(F.s).map(id=>F.s[id][j]))<=1+1e-9),'이전 뒤 파이');
   const v=fmView(t.id); ok(Number.isFinite(v.tot)&&v.tot>0,'이전 뒤 지도'); });
+/* Regional fan reports between settlement and the following season. */
+function fmCheckLayout1216(stage){
+  const rows=fanSeasonRows(), snap=JSON.stringify([G.fmap,G.pop,rows]), calls=__rngCalls();
+  const all=G.teams.map(t=>fmView(t.id));
+  for(const c of fmCities()){
+    const parts=all.map(v=>v.city[c].s), n=sum(parts);
+    ok(parts.every(p=>p>=0&&p<=1)&&n<=1+1e-9,stage+' '+c+' 점유 합 '+n);
+  }
+  G.teams.forEach((t,i)=>ok(Math.round(all[i].tot)===rows[t.id].fans,stage+' 추정 팬 '+t.id));
+  ok(JSON.stringify([G.fmap,G.pop,fanSeasonRows()])===snap&&__rngCalls()===calls,stage+' 읽기 부작용');
+}
+T('[12-16 지역 팬] 창단 직후와 추가 창단·저장 복원 뒤 각 도시 점유 합이 100%를 넘지 않는다',()=>{
+  fresh(); popInit(); fmInit();
+  const pool=ciCityPool().slice(0,2); ok(pool.length===2,'창단 후보 두 곳');
+  for(const x of pool){
+    const city=x.city||x; Object.assign(expInit(),{city,region:popReg(city),market:.9,nick:'창단검수'});
+    const id=withRng(rngHash('fan-join',city),()=>expAddTeam());
+    ok(fmRatio(id)===1,'신생 구단 중립'); fmCheckLayout1216('창단 '+city);
+  }
+  G=JSON.parse(JSON.stringify(G)); migrateDraft(); fmCheckLayout1216('저장 복원');
+  fmYear(G.year); fmCheckLayout1216('첫 갱신');
+});
+T('[12-16 지역 팬] 연고 이전 직후 각 도시 점유 합과 중립 시장·정산 전 분포가 유지된다',()=>{
+  fresh(); popInit(); fmInit();
+  const x=ciCityPool()[0], city=x.city||x, id=G.user, snap=JSON.stringify(G.fmap);
+  ok(clubRebrand(id,{city},'검수')&&team(id).city===city,'연고 이전');
+  ok(fmRatio(id)===1,'이전 직후 중립'); fmCheckLayout1216('연고 이전');
+  ok(JSON.stringify(G.fmap)===snap,'정산 전 조기 갱신');
+  G=JSON.parse(JSON.stringify(G)); migrateDraft(); fmCheckLayout1216('연고 복원');
+  fmYear(G.year); fmCheckLayout1216('연고 정산');
+});
+T('[12-16 지역 팬] 정산 뒤 연고 변경·창단·겨울 저장을 거쳐도 전년 대비는 정산 당시 팬 기록과 같다',()=>{
+  SR935_RESET(SR935()); popInit();
+  const y=G.year, view=G.teams.map(t=>fmView(t.id));
+  settlement(); const h=G.history.find(s=>s.y===y);
+  ok(h&&h.fanSeason,'정산 기록');
+  const [a,b]=ciCityPool(), to=a.city||a, city=b.city||b;
+  ok(clubRebrand(G.user,{city:to},'이전')&&team(G.user).city===to,'겨울 이전');
+  Object.assign(expInit(),{city,region:popReg(city),market:.9,nick:'겨울검수'});
+  const id=withRng(rngHash('fan-winter',city),()=>expAddTeam());
+  G=JSON.parse(JSON.stringify(G)); migrateDraft();
+  const calls=__rngCalls(); G.year++; popYear(y);
+  for(const [tid,v] of view.entries()){
+    const w=fmView(tid);
+    ok(w.qy===y&&w.prev===h.fanSeason[tid].fans,tid+' 정산 팬 '+h.fanSeason[tid].fans+' / 지도 '+w.prev);
+    for(const [c,x] of Object.entries(v.city))ok(Math.round(w.city[c].p)===Math.round(x.v),tid+' '+c+' 작년 도시 팬');
+    for(const x of v.sido)ok(Math.round(w.sido.find(s=>s.k===x.k).p)===Math.round(x.v),tid+' '+x.k+' 작년 지역 팬');
+  }
+  ok(fmView(id).prev==null,'정산 뒤 창단한 구단의 전년도 기록');
+  const state=JSON.stringify(G.fmap); popYear(y); fmYear(y);
+  ok(JSON.stringify(G.fmap)===state&&__rngCalls()===calls,'같은 해 두 번 처리 또는 주 난수 사용');
+});
+T('[12-16 지역 팬] 지역 분포를 저장하지 않은 겨울에도 인구 갱신 직전 팬 수로 비교한다',()=>{
+  fresh(); popInit(); const y=G.year, first=G.teams.map(t=>fmView(t.id)), rows=fanSeasonRows();
+  const calls=__rngCalls(); FM_T.season(G.user,G.teams.find(t=>t.id!==G.user).id);
+  for(const t of G.teams){
+    const v=fmView(t.id);
+    ok(v.qy===y&&v.prev===rows[t.id].fans,t.id+' 전년 팬 '+rows[t.id].fans+' / 지도 '+v.prev);
+    for(const [c,x] of Object.entries(first[t.id].city))ok(Math.round(v.city[c].p)===Math.round(x.v),t.id+' '+c+' 인구 갱신보다 앞선 팬 수');
+  }
+  ok(__rngCalls()===calls,'주 난수 사용');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
