@@ -10,10 +10,13 @@ const {chromium}=require('playwright'),{startSiteServer}=require('./lib/site-ser
     for(const [width,height] of [[1366,768],[390,844]].filter(([w])=>!process.env.STYLE_WIDTHS||process.env.STYLE_WIDTHS.split(',').includes(String(w)))){
       const page=await browser.newPage({viewport:{width,height},isMobile:width<1000,hasTouch:width<1000}),errors=[];
       page.on('pageerror',e=>errors.push(e.message));await page.route('https://**/*',r=>r.abort());
-      await page.goto(server.url);await page.waitForFunction(()=>typeof window.fronttimeOpen==='function');await page.evaluate(()=>window.fronttimeOpen());await page.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length>0);
-      // A fresh profile sees release notes above the first player sheet.
-      const news=page.locator('.tpn-w .tpn-ok');
-      if(await news.isVisible())await news.click();
+      await page.goto(server.url);await page.waitForFunction(()=>typeof window.fronttimeOpen==='function');
+      const notes=page.locator('.tpn-ok:visible');
+      if(await notes.count()){
+        if(width<1000)await notes.tap();else await notes.click();
+        await notes.waitFor({state:'hidden'});
+      }
+      await page.evaluate(()=>window.fronttimeOpen());await page.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length>0);
       const data=await page.evaluate(()=>{
         DEMO.on=false;withRng(1211,()=>{buildWorld({});claimTeam(6);});ovsWorldStart();wpsMigrate();
         G.tut={done:true,step:99};G.medSet=true;G.stops=[];G.evs=[];UI.title=false;UI.trimHidden=true;G.entryY=G.year;
@@ -31,6 +34,7 @@ const {chromium}=require('playwright'),{startSiteServer}=require('./lib/site-ser
       const lines=chips.locator('.trait-line');
       assert.ok(data.styles.length);
       assert.equal(await lines.count(),data.styles.length);
+      assert.deepEqual(await lines.locator('summary').allInnerTexts(),data.styles.map(x=>x.title));
       for(const {key,title,effect} of data.styles){
         const line=chips.locator('[data-k="play-style:'+data.id+':'+key+'"]');
         assert.equal(await line.locator('summary').innerText(),title);
@@ -57,7 +61,7 @@ const {chromium}=require('playwright'),{startSiteServer}=require('./lib/site-ser
       for(const value of expected)assert.ok(text.includes(value),'Missing actual play stat '+value);
       await stats.scrollIntoViewIfNeeded();await fit();
       await page.screenshot({path:path.join(out,'records-'+width+'.png')});
-      await page.evaluate(()=>{closeSheets();A.go('roster:gplan');const p=playersOf(G.user).find(p=>playStyles(p).includes('first')||playStyles(p).includes('cut'));UI.gpMenu=p.id;const D=gpDraft();D.pi[p.id]={ap:playStyles(p).includes('first')?0:2};render();});
+      await page.evaluate(()=>{closeSheets();A.go('roster:gplan');A.gpTab('off');const p=playersOf(G.user).find(p=>playStyles(p).includes('first')||playStyles(p).includes('cut'));UI.gpMenu=p.id;const D=gpDraft();D.pi[p.id]={ap:playStyles(p).includes('first')?0:2};render();});
       assert.match(await page.locator('.gpm-trait-warn:visible').innerText(),/성향과 맞지 않는 지시/);await fit();
       await page.screenshot({path:path.join(out,'instruction-'+width+'.png')});assert.deepEqual(errors,[],'browser errors');
       console.log('PASS '+width+'x'+height+' profile, explanation, real-match records, conflicting instruction, layout');await page.close();

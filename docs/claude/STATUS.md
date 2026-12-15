@@ -3,20 +3,19 @@
 2026-12-15 KST.
 
 - [Portraits](PORTRAITS.md) · [Caps 978](../cafe/2026-12-15-portraits-978.md) · [Gold](PORTRAITS.md#yellow-fabric) · `8eb192efc`.
-- [Editor](HANDOFF.md#editor-977) ✎ · Shift+F2. [Controls](HANDOFF.md#ui-981) · [FA](HANDOFF.md#fa-979).
-- [Broadcast](HANDOFF.md#2026-12-14-codex-match-release) · [Cafe](../cafe/2026-12-14-patch-notes.md).
+- [Editor](HANDOFF.md#editor-977) ✎ Shift+F2. [Controls](HANDOFF.md#ui-981) · [FA](HANDOFF.md#fa-979).
+- [Prep](HANDOFF.md#game-prep-1215) · [Broadcast](HANDOFF.md#2026-12-14-codex-match-release) · [Cafe](../cafe/2026-12-14-patch-notes.md).
 - [UI](UI-FRAME.md) · [pins](UI-QA-1214.md) · [draft](UI-NOTICE-1213.md) · [colours](HANDOFF.md#colours-1214) · [chart](HANDOFF.md#radar-1215).
-
-- [Pitch audit](pitch-audit-1214.md)
+- [Pitch](pitch-audit-1214.md)
 
 ## work
 
-- [Hub](roster-hub-1213.md) · [Roster & tenure](roster-studio-1214.md) · [Guide](roster-guide-1211.md).
+- [Hub](roster-hub-1213.md) · [Roster](roster-studio-1214.md) · [Guide](roster-guide-1211.md).
 - [Careers](perf-1214.md) · [Speed](speed-1214.md) · [Savant / 감독실](HANDOFF.md#savant-1214).
 
 ## ext-cut-1215-ready
 
-- 14_salary extHeld/extVolOk/extDoneNow: no offseason pay-cut extension while under contract (rare vet 20%/2y+), 1 per season, cut->mor. Test 연장삭감1215.
+- 14_salary extHeld/extVolOk/extDoneNow: no offseason cuts on live contracts (rare vet 20%/2y+), 1/season, cut->mor. Test 연장삭감1215.
 
 ## living-s3-1215-ready
 
