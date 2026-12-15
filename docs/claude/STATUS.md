@@ -1,10 +1,14 @@
 # Status
 
-2026-12-14 KST.
+2026-12-15 KST.
 
 - Global editor · Shift+F2.
 - [Broadcast](HANDOFF.md#2026-12-14-codex-match-release) · [Cafe](../cafe/2026-12-14-patch-notes.md).
 - [UI](UI-FRAME.md) · [pins](UI-QA-1214.md) · [draft](UI-NOTICE-1213.md) · [colours](HANDOFF.md#colours-1214).
+
+## codex-pitch-audit-1214
+
+- [Full pitch audit](pitch-audit-1214.md) · [earlier calibration](pitch-calib-1212.md). Default on through Futures. Only regular first-team games feed the pitch ledgers.
 
 ## work
 
@@ -96,8 +100,3 @@
 ## editor-bulk-1212-ready
 
 - 284746033 → 898159ef1. Single-club export and ID-only spreadsheet preview. Apply marks the save and excludes ladder play. Checks and captures in HANDOFF.md.
-
-## pitch-calib-1212-ready
-
-- [Pitch report](pitch-calib-1212.md) 7a5c7d85b → a4ad8b6b2. Full engine only, chase ×1.10 and whiff by strikes ×[1.25,1,.80]. No new main draws, UI, migration or patch note.
-

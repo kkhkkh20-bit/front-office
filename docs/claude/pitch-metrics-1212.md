@@ -1,5 +1,7 @@
 # Pitch metrics 12-12
 
+**Historical measurements.** The [December 14 audit](pitch-audit-1214.md) covers the new defaults, plate appearance coverage and changes to the percentile pools. Every ordinary plate appearance now uses the pitch engine through Futures. The season pitch ledgers still cover first-team regular games only.
+
 ## What is recorded
 In every 1군 regular-season plate appearance resolved by the pitch engine, each pitch is counted once on both sides. Only per-game totals are committed in applyGame (46f). The pitch list is not saved.
 - Pitcher (`G.pitchY[y][id]`): the original keys, plus `zone`, `zswings`, `zwhiffs`, `fouls`, `inplay`.
