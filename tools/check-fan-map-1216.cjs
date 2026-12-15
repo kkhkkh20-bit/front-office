@@ -56,9 +56,16 @@ const {chromium}=require('playwright'),{startHtmlServer}=require('./lib/ui-serve
     const initial=await pick.inputValue(),start=available.indexOf(initial);
     assert.ok(start>=0&&start+2<available.length,'two more clubs expected');
     await pick.focus();
-    await p.keyboard.press('ArrowDown');await p.keyboard.press('ArrowDown');
-    assert.equal(await pick.inputValue(),available[start+2],'consecutive arrow presses should keep selecting clubs');
-    assert.ok(await pick.evaluate(el=>document.activeElement===el),'the club selector keeps focus');
+    if(touch){
+     // iOS reopens the native picker on programmatic select focus.
+     await pick.selectOption(available[start+1]);
+     assert.equal(await pick.inputValue(),available[start+1]);
+     assert.ok(await pick.evaluate(el=>document.activeElement!==el),'avoid reopening the touch picker');
+    }else{
+     await p.keyboard.press('ArrowDown');await p.keyboard.press('ArrowDown');
+     assert.equal(await pick.inputValue(),available[start+2],'consecutive arrow presses should keep selecting clubs');
+     assert.ok(await pick.evaluate(el=>document.activeElement===el),'the desktop club selector keeps focus');
+    }
     await checkMap();
     const other=await pick.evaluate(el=>[...el.options].find(q=>!q.selected).value);
     await pick.selectOption(other);assert.equal(await pick.inputValue(),other);await checkMap();
@@ -84,7 +91,19 @@ const {chromium}=require('playwright'),{startHtmlServer}=require('./lib/ui-serve
      }
      UI.fanMapT=X;UI.fanMapR=null;mapCalls=0;mapBefore=mapSnapshot();render();
     });
-    await checkMap(true);assert.deepEqual(errors,[]);
+    await checkMap(true);
+    // The top-level attendance report and its cumulative count share the action value "total".
+    for(const label of ['관중 현황','경기당 평균','누적 관중']){
+     const button=root.getByRole('button',{name:label,exact:true});
+     await button.focus();await p.keyboard.press('Enter');
+     assert.ok(await button.evaluate(e=>e===document.activeElement),label+' keeps its own focus');
+    }
+    const year=root.locator('select[data-a="fanLeagueYear"]');
+    const prior=await year.evaluate(el=>el.options[1].value);
+    await year.focus();await year.selectOption(prior);
+    assert.equal(await year.inputValue(),prior);
+    assert.equal(await year.evaluate(el=>document.activeElement===el),!touch);
+    assert.deepEqual(errors,[]);
     console.log('PASS',width,'regional fan counts, club and year changes, row, focus and next tile');
    }catch(e){issues.push([width,e.message]);console.error('FAIL',width,e.stack);}
    finally{await ctx.close();}
