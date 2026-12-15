@@ -356,11 +356,12 @@ function projRating(tid,open){ const per=period(); if(!open&&(per==='season'||pe
     const yb=F.filter(x=>x.foreign==='용병').length, as=F.filter(x=>x.foreign==='아시아').length; return r+(Math.max(0,mx-yb)+Math.max(0,1-as))*FSLOT_V; };
   const full=rate(0); let any=false; PROJ_LENS=open?0:1; try{ any=foreignOf(tid).some(fUnproven); } finally { PROJ_LENS=0; } if(!any)return full;
   const empty=rate(1); return empty+(full-empty)*FNEW_W; } /* empty: 새 외국인 자리를 평균(FSLOT_V)으로 본 전력 */
-function teamRating(tid){
+function teamRating(tid,parts){
   const d=depth(tid);
   const off=avg(d.start.map(offV))*(Math.min(9,d.start.length)/9);
   const def=avg(FIELD.filter(k=>d.ln[k]).map(k=>defAt(d.ln[k],k)));
   const sp=avg(d.sp.map(spV))*(Math.min(5,d.sp.length)/5), pen=avg(d.pen.map(penV));
+  if(parts&&typeof parts==='object')Object.assign(parts,{off,def,sp,pen});
   return off*.4+(sp*.65+pen*.35)*.45+def*.15;
 }
 /* Team ability polygon (owner 12-06, read-only UI data): six axes from the same 1군 depth teamRating uses (lineup, rotation, bullpen).

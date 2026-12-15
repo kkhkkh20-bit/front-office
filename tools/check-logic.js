@@ -33465,6 +33465,87 @@ T('[카페 12-15b 병역·상무] 상무 지원 안내의 병역 관리 버튼�
   fresh(); G.day=dnum(G.year,3,2); const m=sangmuNotice(); ok(m,'안내 메일 생성');
   const a=(m.acts||[]).find(x=>x.l==='병역 관리'); ok(a&&a.a==='go'&&(a.v==='staff:mil'||a.v==='roster:mil'),'병역 관리 버튼 목적지 '+JSON.stringify(a));
 });
+T('[로스터 해외 12-15] 예상 전력은 파일의 국내 1군 시즌만 합산하고 100타석·30이닝부터 재계약 선수를 온전히 반영한다',()=>{
+  globalThis.__seed(151220);buildWorld({lite:true,year:2027});
+  G.rosterSet={y:G.year};
+  const h={src:'import',lvl:'1군',y:G.year-1,g:30,t:0}, p={foreign:'용병',hist:[]};
+  p.hist=[{...h,pa:99},{...h,lvl:'퓨처스',pa:500},{...h,lvl:'트리플A',pa:550},{...h,pa:300,y2:2024},{...h,pa:100,y:G.year}];
+  ok(fUnproven(p),'하위 리그·해외·통산·시작 후 편집 제외');
+  p.hist.push({...h,y:G.year-2,pa:1});
+  ok(!fUnproven(p),'여러 시즌 합계 100타석');
+  p.hist=[{...h,outs:89}];ok(fUnproven(p),'29이닝 2아웃');
+  p.hist[0].outs++;
+  ok(!fUnproven(p),'30이닝');
+  delete G.rosterSet;ok(fUnproven(p),'일반 게임에서 편집한 과거 기록');
+  p.hist.push({...h,src:undefined,outs:90});
+  ok(!fUnproven(p),'실제 진행 기록');
+});
+T('[로스터 해외 12-15] 이도류는 한 계약으로 시작하며 반대쪽 능력과 선택한 진로가 제작용 표에 남는다',()=>{
+  globalThis.__seed(151206);buildWorld({lite:true,year:2027});
+  const book=rosterSetSimpleTemplate(2027), club=tfull(0);
+  book.선수=[['이름','생년월일','구단','포지션','투타','겸업 진로','겸업 수비 위치','겸업 컨택','겸업 구위','겸업 잠재력'],
+    ['예해솔','2008-02-29',club,'SP','좌투좌타','이도류','1B',48.3,'',70],
+    ['예하늘','2008-01-08',club,'3B','우투우타','타자','','',46,64],
+    ['예한울','2008-04-17',club,'SP','우투좌타','','1B',47,'',71]];
+  book.기록=[];
+  const r=rosterSetApply(book), all=Object.values(G.players), sel=n=>all.find(p=>p.name===n&&p.team===0);
+  ok(!r.errors.length&&r.twoWay===1,'겸업 적용 '+r.errors.join());
+  const a=sel('예해솔'),b=sel('예하늘');
+  ok(all.filter(p=>p.name===a.name).length===1&&a.isP&&twIs(a)&&a.tw.r.con===48.3&&a.tw.pos==='1B'&&a.tw.pot===70&&twOvr2(a)>20&&G.twIds.includes(a.id),'이도류 능력 및 명단');
+  ok(!twIs(b)&&!b.isP&&b.tw.r.stf===46&&!sel('예한울').tw,'전념과 해제');
+  const out=rosterSetWorkbook('연습','',2027,{studio:true});
+  const read=exlStyJoin(exlStySplit(out));
+  const one=rsTwoRows(read.선수).find(p=>p.name===a.name);
+  ok(one?.values.twPath==='이도류'&&+one.values['twr.con']===48.3&&one.values.twField==='1B','엑셀 겸업 값 '+JSON.stringify(one));
+  const bad=rsTwoAttach(b,{values:{twPath:'이도류'}});
+  ok(bad.err&&!twIs(b),'야수 진로 오류는 자동 전환하지 않음');
+});
+T('[로스터 해외 12-15] 모구단과 산하 이름·소속·기록은 저장별로 분리하고 선수·사진을 재배포해도 중복시키지 않는다',()=>{
+  globalThis.__seed(151211);buildWorld({lite:true,year:2027});
+  const before=__rngCalls(), next=G.nextId, count=Object.keys(G.players).length, name='예가온', club=tfull(0), birth='2000-01-02';
+  const original=ovlNm('MLB',0),pic='data:image/png;base64,AA==';
+  const book={해외구단:[['리그','구단 번호','구단명'],['MLB',1,'하늘 다람쥐'],['AAA',1,'들꽃 패밀리'],['NPB',2,'도토리 클럽']],
+    해외선수:[['이름','생년월일','리그','구단 번호','시작 등급','포지션','투타','이전 구단','진출 구분','진출 시즌','계약 종료','국내 1군 시즌','현재 능력','잠재력','사진'],
+      [name,birth,'MLB',1,'AAA','SS','우투좌타',club,'포스팅',2025,2028,7,62,68,'test.png']],
+    해외기록:[['이름','생년월일','시즌','등급','구단 번호','소속','경기','타석','타수','안타'],
+      [name,birth,2024,'1군','',club,120,440,401,128],[name,birth,2026,'AAA',2,'',20,88,75,23],[name,birth,2026,'MLB',2,'',75,270,245,72]]};
+  const z={errors:[]};rsWorldApply(book,rsClubNames(book),z,{test:pic});
+  ok(!z.errors.length&&z.aliasN===3&&z.abroadN===1&&z.abroadStats===3,'해외 적용 '+z.errors.join());
+  const a=G.abroad.find(q=>q.name===name), p=JSON.parse(a.pj);
+  ok(p.id===a.id&&!G.players[p.id]&&p.age===27&&p.bd===102&&p.bt==='좌'&&p.svc===7&&p.hist[0].h===128&&p.hist[0].t===0&&a.from===0,'해외 커리어와 원소속');
+  ok(a.lines.length===1&&a.lines[0].c===1&&a.lines[0].x.lvl==='트리플A'&&a.lines[0].x.h===23&&rsWorldClub(a,'AAA',0)&&!rsWorldClub(a,'MLB',0),'올해 소속과 지난 시즌 기록을 분리');
+  ok(ovlNm('트리플A',0)==='들꽃 패밀리'&&ovlIdx('MLB','하늘 다람쥐')===0&&ovlIdx('MLB',original)===0&&rsWorldTargets('MLB',MLBT)[0]===a.club&&MLBT[0]===original,'구단 별칭');
+  ok(patchImage('p:'+p.id)===pic&&__rngCalls()===before&&G.nextId===next&&Object.keys(G.players).length===count,'국내 선수와 난수 유지');
+  const {X,ff}=globalThis.__xlsx1213(),copy=rsWorldBook(G),buffer=ff.unzipSync(X.write(copy));
+  ok(['해외선수','해외구단','해외기록'].every(k=>ff.strFromU8(buffer['xl/workbook.xml']).includes(k)),'해외 시트 기록');
+  ok(copy.해외선수?.[1]?.[0]===name&&copy.해외구단[1][2]===a.club&&copy.해외기록.length===4,'해외 엑셀 왕복 '+Object.keys(copy));
+  const save=structuredClone(G);
+  delete G.rsIntl;
+  ok(ovlNm('MLB',0)===original,'다른 저장에 이름이 번지지 않음');
+  G=save;
+  const err={errors:[]};rsWorldApply(book,rsClubNames(book),err,{test:pic});
+  ok(err.errors.some(e=>e.includes('이미'))&&G.abroad.filter(q=>q.name===name).length===1,'신규 중복 등록 거부');
+  const inv={errors:[]};rsWorldApply({해외구단:[book.해외구단[0],['MLB',2,'하늘 다람쥐'],['MLB',31,'숲'],['NPB',1,'<b>'],['__proto__',1,'보라']]},new Map(),inv);
+  ok(inv.errors.length===4&&!({}).보라,'구단 번호·중복·표시 검증 '+inv.errors);
+});
+T('[로스터 해외 12-15] 진행 게임은 선택한 항목만 추가하고 되돌리기·중복 방지·난이도 잠금을 지킨다',()=>{
+  globalThis.__seed(151214);buildWorld({lite:true,year:2027});G.user=0;G.cfg={...G.cfg,hard:false};
+  const p=Object.values(G.players).find(q=>q.team===0&&q.isP&&!q.tw), birth=exlBirth(p);
+  const data={sheets:{로스터:[[RS_KEYS.y,2027]],선수:[['이름','구단','생년월일','겸업 진로','겸업 파워'],[p.name,tfull(0),birth,'이도류',42]],
+    해외구단:[['리그','구단 번호','구단명'],['MLB',2,'파도 골든샌드']],
+    해외선수:[['이름','생년월일','리그','구단 번호','포지션','투타','현재 능력','진출 구분'],['예이든','2006-08-01','MLB',2,'RP','우투우타',43,'고교 직행']]}};
+  const keep=JSON.stringify(G), opt={two:true,world:true};
+  const off=rsLivePreview(data),on=rsLivePreview(data,opt);
+  ok(!off.delta.length&&JSON.stringify(G)===keep,'선택 전·미리보기는 원본 유지');
+  ok(!on.errors.length&&on.report.two===1&&on.report.abroadN===1&&on.report.aliasN===1,'추가 수 '+on.errors+' '+JSON.stringify(on.report));
+  ok(!patchApply(on).err&&twIs(G.players[p.id])&&G.edited?.n&&G.abroad.some(a=>a.name==='예이든')&&ovlNm('MLB',1)==='파도 골든샌드','선택한 내용만 적용');
+  const again=rsLivePreview(data,opt);
+  ok(!again.errors.length&&!again.delta.length&&again.report.skip.length===2,'중복 적용 보류 '+JSON.stringify(again.report));
+  ok(!rsLiveUndo({delta:on.delta,base:G,after:exlStateKey()}).err&&JSON.stringify(G)===keep,'되돌리기');
+  G.cfg.hard=true;
+  const hard=rsLivePreview(data,opt);
+  ok(hard.errors.length&&!hard.delta.length,'높은 난이도 적용 차단');
+});
 T('[로스터 빠른 편집 12-15] 외국인 등록이 실패하면 기존 선수·시장·사진과 다음 번호까지 보존한다',()=>{
   globalThis.__seed(121518);buildWorld({lite:true,year:2027});
   for(const p of Object.values(G.players))if(p.team===0)p.team=null;
