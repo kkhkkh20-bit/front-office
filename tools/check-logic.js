@@ -39374,6 +39374,35 @@ T('[12-16 트레이드 이적자금] 복무 중인 선수를 주거나 받을 �
     settle(b,cash);
   }
 });
+/* A partial service year can put an extension on either side of the club's rounding boundary. */
+function renewalService1216(days,short){
+  __seed(1216); fresh(); G.day=G.cal.open-10;
+  const u=G.user,y=sponSeason(),r=b3Of(u);
+  r.gS+=20000; r.room+=50000;
+  const p=domestic(u).find(p=>canExtend(p)&&!p.mil&&p.sal>50),annual=1000;
+  p.sal=80; p.e1=false;
+  const [start,end]=payWin(y),until=start+days;
+  p.mil={from:until-547,until,unit:'army'}; apDirty();
+  ok(milServing(p)&&canExtend(p)&&salNext(p)===80&&preSeason(y),'준비: 전역 예정 선수와 개막 전 연장');
+  const fraction=(end-until)/(end-start),need=Math.round(annual*fraction)-Math.round(p.sal*fraction);
+  const single=Math.round((annual-p.sal)*fraction);
+  ok(need===single+(short?1:-1),'준비: 계약 전후 연봉 합계의 반올림 차이 '+[need,single]);
+  const budget=need-Number(short);
+  r.uS+=signFunds(u)-budget; apDirty();
+  const base=payYear(u,y),state=()=>JSON.stringify([p.sal,p.extY,p.yrs,p.mil,p.extNext,r.uS,signFunds(u)]);
+  const snap=state(),n=__rngCalls(),q=b3RenewChange(p,annual,y);
+  ok(snap===state()&&__rngCalls()===n&&signFunds(u)===budget,'미리보기로 선수·예산·난수 변경');
+  if(short){
+    const refused=offerExtension(p.id,annual,4);
+    ok(!refused.ok&&refused.st==='owner'&&refused.msg.includes('100만 부족')&&snap===state(),'100만원 부족하면 연장 전 차단 '+[q,need,refused.st,signFunds(u)]);
+    r.uS--; apDirty();
+  }
+  const offer=offerExtension(p.id,annual,4);
+  ok(offer.ok&&offer.now&&p.sal===annual,'충분한 이적자금으로 연장 실패 '+[q,need,offer.msg]);
+  ok(q===need&&payYear(u,y)-base===need&&signFunds(u)===0,'연장 견적·구단 급여 차액·잔액 '+[q,need,payYear(u,y)-base,signFunds(u)]);
+}
+T('[12-16 연장 이적자금] 전역 예정 선수의 다년계약이 100만원 부족하면 서명 전에 막는다',()=>renewalService1216(69,true));
+T('[12-16 연장 이적자금] 전역 예정 선수의 다년계약이 잔액과 정확히 맞으면 승인한다',()=>renewalService1216(71,false));
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
