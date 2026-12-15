@@ -36028,6 +36028,51 @@ T('[QC 12-15 예상 대진] 단일 리그 시절을 조회한 뒤 개막 전 양
   ok(again===live&&options().join()===[y,G.year].join()&&again.includes('지난 시즌 정규시즌 순위 기준 예상 대진'),'지난 시즌 순위를 쓴 예상 대진으로 복귀 실패');
   ok(JSON.stringify(G)===before&&__rngCalls()===n,'시즌 조회 중 저장·난수 변동');
 });
+T('[QC 12-15 스타 관중] 창단 지명 뒤에는 지명 전 선수가 아닌 최종 명단으로 관중과 스타 데이를 계산한다',()=>{
+  DEMO.on=false;newGame(6);
+  const clubs=G.teams.map(t=>t.id);
+  for(const tid of clubs){starAttM(tid);visStarM(tid);promoStar(tid);}
+  fdStart();fdAdvance(false);
+  let steps=0;while(G.fd&&!G.fd.done&&steps++<500)fdAdvance(true);
+  ok(G.fd?.done,'창단 지명 완료');
+  const n=__rngCalls(),bad=[];
+  for(const tid of clubs){
+    const top=teamStar(tid).L[0],pick=top&&top.s>=15?top.p.id:null;
+    if(starAttM(tid)!==starAttendance(tid)||(promoStar(tid)?.p.id??null)!==pick)bad.push(tid);
+  }
+  const base=clubs.map(tid=>visStarX(tid)),mean=sum(base)/base.length;
+  const away=clubs.filter(tid=>Math.abs(visStarM(tid)-(1+base[tid])/(1+mean))>1e-10);
+  ok(!bad.length&&!away.length,'최종 명단과 불일치 홈·행사 '+bad+' 원정 '+away);
+  ok(__rngCalls()===n,'전망 조회 중 주 난수 소비');
+});
+T('[QC 12-15 스타 관중] 방출한 스타를 같은 날 행사에 올리거나 홈·원정 관중 전망에 반영하지 않는다',()=>{
+  fresh();const tid=G.user,p=domestic(tid).find(x=>!x.ys&&!x.foreign);
+  for(const q of playersOf(tid)){q.aw=[];q.hype=null;q.hstk=0;}
+  G.feats=[];G.abroad=[];p.aw=[G.year+' MVP'];
+  _saC={k:null,v:{}};_promoVC={k:null};_promoSC={k:null};
+  const home=starAttM(tid),away=visStarM(tid),other=visStarM(0);
+  ok(promoStar(tid)?.p===p&&home>1&&away>1,'스타 행사·관중 준비');
+  toFree(p,'구단 정리',0,true);
+  ok(p.team==null&&!teamStar(tid).L.length,'스타 방출');
+  const n=__rngCalls();
+  ok(!promoStar(tid)&&promoExecWhy(tid,'star'),'떠난 선수가 스타 데이에 남음');
+  ok(starAttM(tid)===1&&visStarM(tid)<away&&visStarM(0)>other,'홈·원정 관중과 리그 평균 갱신');
+  ok(__rngCalls()===n,'방출 뒤 관중 조회 중 주 난수 소비');
+});
+T('[QC 12-15 스타 관중] 언론 홍보 효과는 같은 날 홈·원정 관중 전망과 다시 불러온 전망에 동일하게 반영된다',()=>{
+  fresh();const tid=G.user,r=pressInit()[0];r.rel=90;
+  const p=domestic(tid).find(x=>!x.ys&&!x.foreign&&healthy(x));
+  for(const q of playersOf(tid)){q.aw=[];q.hype=null;q.hstk=0;}
+  G.feats=[];G.abroad=[];
+  _saC={k:null,v:{}};_promoVC={k:null};_promoSC={k:null};
+  const home=starAttM(tid),away=visStarM(tid);
+  const msg=pressPlay(r.id,'hype',p.id);
+  ok(p.hype?.v>0&&starAttendance(tid)>home,'홍보로 이름값 상승 '+msg);
+  const n=__rngCalls(),after=[starAttM(tid),visStarM(tid)];
+  ok(after[0]===starAttendance(tid)&&after[1]>away,'홍보 전 관중 효과가 남음');
+  G=JSON.parse(JSON.stringify(G));worldReset();
+  ok(starAttM(tid)===after[0]&&visStarM(tid)===after[1]&&__rngCalls()===n,'불러오기 전후 전망과 난수 보존');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
