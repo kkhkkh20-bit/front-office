@@ -149,7 +149,10 @@ function analysisPitchCard(p,y){
       key==='chase'?'존 밖 '+row.outside+'구 중 스윙 '+row.chases+'회':
       row.n+'구 중 루킹 스트라이크 '+row.called+'구 · 헛스윙 '+row.whiffs+'구';
     return analysisBar(label,value,rank,fmtPct,(rank==null?'비교 표본 부족 · ':'')+counts);
-  }).join('');
+  }).join('')+(()=>{ /* 12-15 zone%: in-zone pitches over located pitches; a style metric, higher ranks higher */
+    const value=pitchRowValue(row,'zone'), rank=pitchRowPercentile(peers,'zone',value), tip='존 안 투구 ÷ 전체 투구 · 200구 이상';
+    return analysisBar('존 비율',value,rank,fmtPct,value==null?'표본 부족 · '+tip:(rank==null?'비교 표본 부족 · ':'')+(row.zone+row.outside)+'구 중 존 안 '+row.zone+'구');
+  })();
   const fmt={velo:v=>v.toFixed(1),rpm:v=>Math.round(v),avg:fmt3};
   const cell=(key,name,type)=>{
     const value=pitchStatValue(type,key), rank=pitchStatPercentile(peers,key,value,name);
@@ -188,6 +191,9 @@ function playerAnalysisTab(p,action=''){
         '존 안 스윙 '+pt.zswings+'회 중 컨택 '+(pt.zswings-pt.zwhiffs)+'회';
       rows.push([k,l,base[k],dir,v=>v.toFixed(1)+'%',base[k]==null?'표본 부족 · '+sample+' 이상':counts]);
     }
+    /* 12-15 zone swing% and first-pitch swing% (style metrics: higher ranks higher) */
+    rows.push(['zsw','존 안 스윙률',base.zsw,1,v=>v.toFixed(1)+'%',base.zsw==null?'표본 부족 · 존 안 투구 100구 이상':'존 안 '+pt.zone+'구 중 스윙 '+pt.zswings+'회']);
+    rows.push(['fpsw','초구 스윙률',base.fpsw,1,v=>v.toFixed(1)+'%',base.fpsw==null?'표본 부족 · 타석 첫 공 50구 이상':'타석 첫 공 '+pt.fp+'구 중 스윙 '+pt.fpsw+'회']);
   }
   const pool=pctPeers(false,y).map(([q,line])=>{
     const d=playerAnalysis(q,y,line);

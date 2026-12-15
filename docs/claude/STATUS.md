@@ -13,6 +13,10 @@
 - [Hub](HANDOFF.md#roster-hub) · [Roster](roster-studio-1214.md) · [Guide](roster-guide-1211.md).
 - [Careers](perf-1214.md) · [Speed](speed-1214.md) · [Savant / 감독실](HANDOFF.md#savant-1214).
 
+## pitch-metrics-1215-ready
+
+- 46f type called/vmax, row fp/fpsw (not added to pre-existing season rows). Savant/rec new metrics. Test 투구 지표 12-15; STRIP same-output-strip-pitch-1215.
+
 ## ext-cut-1215-ready
 
 - 14_salary extHeld/extVolOk/extDoneNow: no offseason cuts on live contracts (rare vet 20%/2y+), 1/season, cut->mor. Test 연장삭감1215.

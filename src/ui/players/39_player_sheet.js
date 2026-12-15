@@ -164,12 +164,14 @@ function pctPitchTypes(p,y){ const season=G.pitchY?.[y]||{}, row=season[p.id], p
   const head=`<div class="pct-g" title="투구 엔진으로 치른 타석의 실제 투구를 구종별로 셉니다. ${y} 정규시즌 1군만 셉니다."><b>구종별 투구</b> <span class="small muted">실제 투구 ${row?row.n:0}구 · 백분위는 같은 구종을 던진 투수 15명 이상일 때</span></div>`;
   if(!row||!row.n)return head+'<p class="small muted keep">이 시즌에 보관된 구종별 투구 기록이 없습니다.</p>';
   const pc=v=>{ const t=(v-50)/50, a=[59,111,182],m=[178,178,178],b=[210,59,59]; return `rgb(${(t<0?a.map((x,i)=>Math.round(m[i]+(x-m[i])*-t)):b.map((x,i)=>Math.round(m[i]+(x-m[i])*t))).join(',')})`; };
-  const F={usage:v=>(v*100).toFixed(1)+'%',velo:v=>v.toFixed(1),whiff:v=>(v*100).toFixed(1)+'%',chase:v=>(v*100).toFixed(1)+'%',zone:v=>(v*100).toFixed(1)+'%'};
+  const F={usage:v=>(v*100).toFixed(1)+'%',velo:v=>v.toFixed(1),whiff:v=>(v*100).toFixed(1)+'%',chase:v=>(v*100).toFixed(1)+'%',zone:v=>(v*100).toFixed(1)+'%',csw:v=>(v*100).toFixed(1)+'%'};
   const cell=(name,k)=>{ const v=pitchTypeValue(row,name,k); if(v==null)return '<td class="ppt-na">표본 부족</td>'; const r=pitchTypePercentile(peers,name,k,v);
     return `<td><b>${F[k](v)}</b>${r==null?'<i class="ppt-pc off">비교 부족</i>':`<i class="ppt-pc" style="background:${pc(r)}">${r}</i>`}</td>`; };
+  const vmaxCell=name=>{ const v=pitchTypeMax(row,name); if(v==null)return '<td class="ppt-na">표본 부족</td>'; const r=pitchTypeMaxPercentile(peers,name,v);
+    return `<td><b>${v.toFixed(1)}</b>${r==null?'<i class="ppt-pc off">비교 부족</i>':`<i class="ppt-pc" style="background:${pc(r)}">${r}</i>`}</td>`; };
   const types=Object.entries(row.types||{}).sort(([,a],[,b])=>b.n-a.n);
-  return head+`<div class="ppt-w"><table class="ppt"><thead><tr><th scope="col">구종</th><th scope="col">비율</th><th scope="col">구속<span>km/h</span></th><th scope="col">헛스윙%</th><th scope="col">체이스<span>유도%</span></th><th scope="col">존%</th></tr></thead><tbody>${types.map(([name,t])=>`<tr><th scope="row">${esc(name)}<span>${t.n}구</span></th>${['usage','velo','whiff','chase','zone'].map(k=>cell(name,k)).join('')}</tr>`).join('')}</tbody></table></div>
-    <p class="small muted">비율은 전체 200구, 구속은 구종 50구, 헛스윙%는 스윙 40번, 체이스 유도%는 존 밖 공 60개, 존%는 100구부터 표시합니다. 숫자 옆 색 칸은 같은 구종 투수 사이 백분위입니다.</p>`; }
+  return head+`<div class="ppt-w"><table class="ppt"><thead><tr><th scope="col">구종</th><th scope="col">비율</th><th scope="col">구속<span>km/h</span></th><th scope="col">헛스윙%</th><th scope="col">체이스<span>유도%</span></th><th scope="col">존%</th><th scope="col">CSW%</th><th scope="col">최고<span>km/h</span></th></tr></thead><tbody>${types.map(([name,t])=>`<tr><th scope="row">${esc(name)}<span>${t.n}구</span></th>${['usage','velo','whiff','chase','zone','csw'].map(k=>cell(name,k)).join('')}${vmaxCell(name)}</tr>`).join('')}</tbody></table></div>
+    <p class="small muted">비율은 전체 200구, 구속은 구종 50구, 헛스윙%는 스윙 40번, 체이스 유도%는 존 밖 공 60개, 존%는 100구, CSW%(루킹 스트라이크+헛스윙 ÷ 투구)와 최고 구속은 그 구종 50구부터 표시합니다. 업데이트 전부터 이어진 시즌의 CSW%·최고 구속은 다음 시즌부터 셉니다. 숫자 옆 색 칸은 같은 구종 투수 사이 백분위입니다.</p>`; }
 /* 좌우 상대 비교(정규시즌 1군): 타자는 좌투수·우투수 상대, 투수는 좌타자·우타자 상대. 타석 수와 적은 표본을 함께 */
 function splLine(a){ if(!a||!a[0])return null; const [pa,ab,h,tb,bb,so,hr,hbp=0,sac=0]=a; const obp=(h+bb+hbp)/Math.max(1,pa-sac), slg=ab?tb/ab:0; return {pa,obp,slg,ops:obp+slg,kp:so/pa*100,bbp:bb/pa*100,hr}; }
 function splitCard(p){ const S=UI.splP&&p.splP?p.splP:p.spl; if(!S||(!S.L&&!S.R))return p.splP&&!UI.splP?'':'<p class="small muted">좌우 상대 기록은 이 업데이트 이후 1군 경기부터 쌓입니다.</p>';
