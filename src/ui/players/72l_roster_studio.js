@@ -1,7 +1,9 @@
 /* Roster editor helpers. The in-memory workbook is the only mutable draft. A linked
    edit and its dependent rows form one undo step, even across different sheets. */
 const RSE_GROUPS={
-  p:[['base','기본'],['ability','능력·특성'],['pitch','구종'],['mind','성격'],['extra','세부'],['contract','계약·병역'],['tenure','구단 경력'],['bio','신상'],['all','전체']],
+  x:[['base','소속·보직'],['contract','진출·계약'],['bio','신상·병역'],['ratings','능력'],['all','전체']],
+  z:[['base','기본'],['bat','타격'],['pitch','투구'],['all','전체']],
+  p:[['base','기본'],['ability','능력·특성'],['pitch','구종'],['dual','이도류'],['mind','성격'],['extra','세부'],['contract','계약·병역'],['tenure','구단 경력'],['bio','신상'],['all','전체']],
   c:[['base','구단·구장'],['look','색·유니폼'],['history','지난 시즌'],['all','전체']],
   f:[['base','기본'],['mgr','감독'],['coach','코치'],['scout','스카우트'],['all','전체']],
   s:[['base','공통'],['bat','타격'],['pitch','투구'],['match','좌우 상대'],['all','전체']]
@@ -12,17 +14,19 @@ const rseGroup=s=>s.groups?.[s.tab]||'base';
 function rseColumns(s,h){
   const g=rseGroup(s);
   let fields=null;
+  if(s.tab==='x'||s.tab==='z')fields=rseWorldFields(s.tab,g,h);
   if(s.tab==='p'){
     const base=['이름','사진','구단','포지션','등번호','생년월일','투타','키','몸무게','번호'];
     fields={
       base,ability:['이름','포지션','특성',RS_STYLE_MODE[1],...Object.values(EDR_RL),'잠재력'],
       pitch:['이름','포지션','구위',...EXL_PITCH_COLS.map(c=>c[1])],
+      dual:['이름','구단','포지션',...RS_TW_COLS.map(c=>c[1]),...h.filter(k=>k.startsWith('겸업 '))],
       mind:['이름',...EXL_PERSON_COLS.map(c=>c[1])],
       extra:['이름','포지션',...exlRxCols().map(c=>c[1]),...exlPxCols().map(c=>c[1])],
       contract:['이름','구단','등록','연봉','계약 남은 연수','다년 계약','FA 연수','현 구단 1군 시즌','병역','전역 연도','전역 월','외국인','외국인 재계약 연차','외국인 계약 마지막 시즌'],
       tenure:['이름',RS_FRAN_COL[1],'구단','생년월일','포지션'],
       bio:['이름','사진',RS_PICTURE_KEY,'생년월일','외국인','국적','출신 학교','학력','키','몸무게','투타'],
-      all:['이름','사진',...h.filter(k=>!k.startsWith('겸업'))]
+      all:['이름','사진',...h]
     }[g];
   }else if(s.tab==='c'){
     fields={base:['구단명','로고','약칭','구단주','표시 연고지','구장명','연고지','수용 인원'],
@@ -43,9 +47,12 @@ const RSE_VS_FIELD=new Map([...EXL_VS_INPUT,EXL_SEASON_MIX].map(([k,h])=>[h,k]))
 const RSE_RX_FIELD=new Map(exlRxCols().map(([k,h])=>[h,k.slice(3)]));
 const RSE_PX_FIELD=new Map(exlPxCols().map(([k,h])=>[h,k.slice(3)]));
 function rseLocked(s,h,c,row,head){
+  if(s.tab==='w')return h!=='구단명';
   if(s.tab==='p'){
     const pos=rsInPos(row[head.indexOf('포지션')]), isP=['P','SP','RP'].includes(pos);
     if(pos){
+      if(h==='겸업 수비 위치')return !isP;
+      if(h.startsWith('겸업 ')&&Object.values(EDR_RL).includes(h.slice(3)))return isP===['구위','제구','스태미나'].includes(h.slice(3));
       if(EXL_PITCH_HEADERS.has(h))return !isP;
       if(RSE_RX_FIELD.has(h))return !rt2Applies({pos,isP},RSE_RX_FIELD.get(h));
       if(RSE_PX_FIELD.has(h))return isP||pos===RSE_PX_FIELD.get(h);
@@ -93,7 +100,10 @@ function rseSetCell(s,i,c,v){
   const k=rseKey(s.tab), sh=s.sheets[k], h=rseHead(sh), field=h[c], row=sh[i];
   if(!row||rseLocked(s,field,c,row,h)||String(row[c]??'')===String(v))return;
   const old=exlText(row[c]);
-  if(s.tab==='p'&&field==='병역'&&(!v||RS_MIL.includes(v))&&!v.endsWith('복무 중')&&['전역 연도','전역 월'].some(k=>exlText(row[h.indexOf(k)]))){
+  if(s.tab==='x'&&['이름','생년월일'].includes(field)){
+    rseSnapMany(s,['해외선수','해외기록']);
+    rseWorldLink(s,row,{[field]:v});
+  }else if(s.tab==='p'&&field==='병역'&&(!v||RS_MIL.includes(v))&&!v.endsWith('복무 중')&&['전역 연도','전역 월'].some(k=>exlText(row[h.indexOf(k)]))){
     rseSnapMany(s,['선수']);
     for(const label of ['전역 연도','전역 월']){
       const j=h.indexOf(label);
@@ -119,7 +129,8 @@ function rseSetCell(s,i,c,v){
     const edit=document.querySelector('[data-rse="'+i+':'+j+'"]');
     if(edit)edit.value='';
   }else if(s.tab==='c'&&field==='구단명'&&old&&v){
-    rseSnapMany(s,['구단','선수','스태프','기록',RS_SHEET]);
+    rseSnapMany(s,['구단','선수','스태프','기록','해외선수','해외기록',RS_SHEET]);
+    rseWorldRenameClub(s,old,v);
     for(const name of ['선수','스태프','기록']){
       const rows=s.sheets[name], labels=rseHead(rows);
       for(const label of ['구단','그해 구단']){
@@ -131,7 +142,8 @@ function rseSetCell(s,i,c,v){
     if(s.club===old)s.club=v;
     if(s.move===old)s.move=v;
   }else if(s.tab==='p'&&['이름','구단','생년월일'].includes(field)){
-    rseSnapMany(s,['선수','기록']);
+    rseSnapMany(s,['선수','기록','해외기록']);
+    if(field!=='구단')rseWorldLink(s,row,{[field]:v});
     rseMemberStats(s,[row],{[field]:v});
   }else{
     s.undo.push({k,t:s.tab,i,c,v:row[c]??''});
@@ -156,7 +168,7 @@ const RSE_MIND_HINT='프로의식·야망·충성심·다혈질은 3~20, 사기�
 const RSE_EXTRA_HINT='세부 능력은 20~80, 보조 수비 위치 경험은 0~100으로 입력하세요. 빈칸은 자동으로 정합니다.';
 function rseFieldHint(s){
   return ({
-    p:{tenure:`국내 선수만 표시합니다. ${(rsSettings(s.sheets).y||s.y)-1}년까지 이 구단 1군에서 7시즌을 보냈다면 7을 적으세요. 비워 두면 연도별 1군 출전 기록을 셉니다.`,bio:'사진 파일명에 원본 이름이나 사진 번호를 입력하면 사진 한꺼번에에서 연결합니다.',pitch:RSE_PITCH_HINT,mind:RSE_MIND_HINT,extra:RSE_EXTRA_HINT,base:'번호는 사진을 연결할 때 씁니다. 등번호와 구분해 주세요.',ability:'20~80으로 입력합니다. 빈칸은 1군과 2군의 출전량·성적, 나이, 포지션으로 계산합니다. 기록의 좌우 상대 탭에서 상대별 성적도 넣을 수 있습니다.',contract:'연봉 1억 원은 100입니다. 현 구단 1군 시즌은 작년까지의 합계입니다. 비우면 연도별 기록을 셉니다. 7시즌부터 프랜차이즈 지정이 가능합니다.'},
+    p:{dual:'SP 또는 RP로 등록한 뒤 겸업 진로에 이도류를 고르세요. 한 명이 등판하지 않는 날 지명타자로도 나올 수 있습니다. 겸업 능력은 20~80이고 빈칸은 자동으로 채웁니다.',tenure:`국내 선수만 표시합니다. ${(rsSettings(s.sheets).y||s.y)-1}년까지 이 구단 1군에서 7시즌을 보냈다면 7을 적으세요. 비워 두면 연도별 1군 출전 기록을 셉니다.`,bio:'사진 파일명에 원본 이름이나 사진 번호를 입력하면 사진 한꺼번에에서 연결합니다.',pitch:RSE_PITCH_HINT,mind:RSE_MIND_HINT,extra:RSE_EXTRA_HINT,base:'번호는 사진을 연결할 때 씁니다. 등번호와 구분해 주세요.',ability:'20~80으로 입력합니다. 빈칸은 1군과 2군의 출전량·성적, 나이, 포지션으로 계산합니다. 기록의 좌우 상대 탭에서 상대별 성적도 넣을 수 있습니다.',contract:'연봉 1억 원은 100입니다. 현 구단 1군 시즌은 작년까지의 합계입니다. 비우면 연도별 기록을 셉니다. 7시즌부터 프랜차이즈 지정이 가능합니다.'},
     f:{base:'이름과 사진은 보직별로 적용됩니다. 감독·코치·스카우트 탭에서 능력치를 고칩니다.',mgr:'감독 능력은 0~100, 나이는 25~80입니다.',coach:'지도 능력은 0~100입니다.',scout:'등급은 1~5, 평가 보정은 −20~20입니다.'},
     s:{base:'구분에 시즌 연도 또는 통산을 입력합니다. 선수 표에서 이름을 바꾸면 기록도 함께 바뀝니다.',pitch:'이닝은 6, 6.1, 6.2처럼 씁니다. 시즌별로 경기와 이닝이 필요합니다. '+EXL_SEASON_MIX[2],bat:'시즌별로 경기와 타석이 필요합니다. 144경기 기준 규정타석은 446타석입니다.',match:EXL_VS_HELP+' 투수는 피안타를 안타 칸에 적습니다.'},
     c:{base:'구단명을 바꾸면 선수·스태프·기록도 함께 바뀝니다. 표시 연고지를 바꿔도 구단의 시장 규모와 일정은 유지됩니다.',look:'색을 눌러 고르거나 #RRGGBB를 적습니다. 유니폼을 비우면 기본 색을 씁니다.',history:'우승 연도는 쉼표로 나눕니다. 정보 탭에서 지난 시즌 우승팀과 지명 순서를 정합니다.'}
@@ -233,6 +245,15 @@ function rseInput(s,head,row,i,c){
     if(v&&!options.includes(v))options.push(v);
     return rsxSelect('data-rse="'+key+'"',options,v,name+' '+h);
   }
+  if(s.tab==='p'&&h==='겸업 진로'){
+    const pitch=['P','SP','RP'].includes(rsInPos(row[head.indexOf('포지션')]));
+    return rseWorldChoice(key,[['','사용 안 함'],...(pitch?['이도류','투수']:['타자'])],v,name+' '+h);
+  }
+  if(s.tab==='p'&&h==='겸업 수비 위치')return rseWorldChoice(key,[['','기본 1B'],...RSE_POS],v,name+' '+h);
+  if(rseWorldTab(s.tab)){
+    const select=rseWorldInput(s,head,row,h,key,v,name);
+    if(select)return select;
+  }
   if(s.tab==='p'&&h===RS_STYLE_MODE[1]){
     const modes=[['','기존 방식'],['직접','직접'],['추천','기록 추천']];
     if(v&&!modes.some(([k])=>k===v))modes.push([v,v]);
@@ -267,9 +288,9 @@ function rseDetailView(s){
     for(const c of cols)done.add(c);
     if(!cols.length)return '';
     const fields=`<div class="rse-fields">${cols.map(c=>`<div class="rse-field${s.tab==='s'&&head[c]===EXL_SEASON_MIX[1]?' rse-mix-field':''}"><span>${esc(head[c])}${head[c]==='연봉'?' (백만 원)':''}</span><div>${rseInput(s,head,row,i,c)}</div></div>`).join('')}</div>`;
-    if(s.tab==='p'&&['pitch','mind','extra'].includes(g)){
-      const help={pitch:RSE_PITCH_HINT,mind:RSE_MIND_HINT,extra:RSE_EXTRA_HINT}[g];
-      return `<details class="rse-special" data-rse-special="${g}"${rseGroup(s)===g?' open':''}><summary>${l}</summary><p class="small muted">${help}</p>${fields}</details>`;
+    if(s.tab==='p'&&['pitch','dual','mind','extra'].includes(g)){
+      const help={pitch:RSE_PITCH_HINT,dual:'이도류는 주 포지션을 SP 또는 RP로 정하고 반대쪽 타격 능력을 넣습니다. 투수 전념이나 타자 전념도 반대쪽 능력을 보관합니다.',mind:RSE_MIND_HINT,extra:RSE_EXTRA_HINT}[g];
+      return `<details class="rse-special" data-rse-special="${g}"${rseGroup(s)===g||g==='dual'&&row[head.indexOf('겸업 진로')]?' open':''}><summary>${l}</summary><p class="small muted">${help}</p>${fields}</details>`;
     }
     return `<fieldset><legend>${g==='all'?'그 외':l}</legend>${fields}</fieldset>`;
   }).join('');

@@ -324,7 +324,13 @@ function newPlayer(o){
   G.players[p.id]=p; apDirty(); if(!isP)dsubBase(p); /* 세부 수비 모양(난수 없음, 03b_def_sub) */ return p;
 }
 let PROJ_FX=0; /* 1이면 KBO 1군 실적이 없는 외국인을 빼고 본다(예상 전력의 외국인 불확실성, 03_depth projRating) */
-const fUnproven=p=>!!p&&!!p.foreign&&(()=>{ const L=(p.hist||[]).filter(h=>h.src!=='import'&&h.lvl==='1군'&&!h.y2); return sum(L.map(h=>h.pa||0))<100&&sum(L.map(h=>h.outs||0))<90; })(); /* KBO 1군 100타석·30이닝 미만 */
+const fUnproven=p=>!!p&&!!p.foreign&&(()=>{
+  // A roster's domestic seasons predate the simulation. Do not re-count
+  // imported career totals, farm games, overseas lines or a current-year edit.
+  const L=(p.hist||[]).filter(h=>h.lvl==='1군'&&!h.y2&&!h.agg&&
+    (h.src!=='import'||h.y<G?.rosterSet?.y));
+  return sum(L.map(h=>h.pa||0))<100&&sum(L.map(h=>h.outs||0))<90;
+})(); /* KBO 1군 100타석·30이닝 미만 */
 /* 그해 지급 비율: 군 복무 기간은 연봉을 주지 않는다. 입대·전역 날짜를 알면 그 해 복무하지 않는 기간 몫만(전역 예정일 기준으로 미리) */
 /* 연봉을 나눠 받는 기간(정규시즌): 복무 비율과 이적 비율이 같은 기준을 써야 한다(검수 11-07: 개막 전 전역 선수가 이적 여부에 따라 83.8%/100%) */
 const _payWinC=new Map();

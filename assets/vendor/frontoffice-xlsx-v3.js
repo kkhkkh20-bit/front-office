@@ -19,7 +19,7 @@
   };
   const index=s=>Array.from(s).reduce((n,c)=>n*26+c.charCodeAt(0)-64,0)-1;
 
-  const readable=name=>['구단','선수','기록','로스터','스태프'].includes(name);
+  const readable=name=>['구단','선수','기록','로스터','스태프','해외구단','해외선수','해외기록'].includes(name);
   const hasStatKind=(head=[])=>head.some(h=>/^(구분|kind)$/i.test(String(h??'').trim()));
 
   /* opts.lists {key:[values]} (12-13): a hidden 목록 sheet holds each list; header cells equal to the key or key+digit get an in-cell dropdown.

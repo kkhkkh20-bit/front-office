@@ -66,7 +66,7 @@ function rsFileList(s){
       <b>${esc(r.title)}</b><span>${r.author?esc(r.author)+' · ':''}${r.ver?'v'+esc(r.ver)+' · ':''}${r.y}시즌 · ${r.players?'선수 '+r.players+'명':'사진·구단 정보'}</span>
       <span>${r.editor?'내 작업':String(r.id).startsWith('hub-')?'공유소':'가져옴'} · ${esc(r.kind.toUpperCase())} · ${hubDay(r.added)}${r.temporary?' · 임시 보관':''}</span></button>
     ${!hubClassic?`<button class="btn primary rs-play" data-a="rsLocalPlay" data-v="${esc(r.id)}"${s.localRequest?' disabled':''}>시작하기</button>`:''}
-    <button class="btn small rs-ed" data-a="rseLib" data-v="${esc(r.id)}">${r.editor?'수정':'사본 편집'}</button>
+    <button class="btn small rs-ed" data-a="rseLib" data-v="${esc(r.id)}"${s.localRequest?.editId===r.id?' disabled':''}>${r.editor?'수정':'사본 편집'}</button>
     <button class="btn small rs-del" data-a="rsDel" data-v="${esc(r.id)}" aria-label="${esc(r.title)} 지우기">삭제</button></li>`).join('')}</ul>`;
 }
 async function rsLibGet(id){
@@ -75,8 +75,9 @@ async function rsLibGet(id){
   return rsStore('readonly',st=>st.get(id));
 }
 async function rsSelectData(s,rec,data){
+  rsRememberFile(data,rec);
   s.inspect=null; s.include=true; s.shareMsg=''; s.writing=false;
-  s.sel=rec.id; s.hubParent=hubSource(rec); s.loadedAt=rec.added; s.file=rec.title; s.data=data; s.y=rec.y||RS_Y0; s.msg=''; s.bad=false;
+  s.sel=rec.id; s.hubParent=hubSource(rec); s.file=rec.title; s.data=data; s.y=rec.y||RS_Y0; s.msg=''; s.bad=false;
   s.temp=!!rec.temporary;
   const w=rsWorld(s.y);
   if(w.j)rsCompute();

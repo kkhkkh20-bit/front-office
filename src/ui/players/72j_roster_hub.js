@@ -165,7 +165,7 @@ async function hubUseTitle(id,quick,edit=false){
     let saved=null;
     try{ saved=await rsLibGet(key); }catch(e){}
     if(!current())return;
-    if(saved&&r.sel===key&&r.preview){ r.hubParent=hubSource(saved); r.inspect=null; use.loaded=true; rsFinishHub(r); return; }
+    if(saved&&r.sel===key&&r.preview&&rsSameFile(r.data,saved)){ r.hubParent=hubSource(saved); r.inspect=null; use.loaded=true; rsFinishHub(r); return; }
     const file=saved?new File([saved.bytes],saved.name):await hubGetFile(id);
     if(!current())return;
     if(!file){ r.hubUse=null; hubDraw(); return; }

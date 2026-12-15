@@ -64,6 +64,26 @@ async function verify(app,w,h){
       assert.equal(s.layout,'tabs');
       current.push(...s.controls);
     }
+    if(desk){
+      // Check both sides of the taller control breakpoint. Resizing must
+      // leave every control available without scrolling or changing layout.
+      for(const [width,height] of [[1100,720],[1280,720],[1500,850]]){
+        await p.setViewportSize({width,height});
+        await settle(350);
+        const controls=[];
+        for(const k of ['view','run','rule','team']){
+          await choose(k);
+          const label=width+'x'+height+'-'+k;
+          const s=await seen(label);
+          assert.equal(s.active,'setg:'+k,label);
+          controls.push(...s.controls);
+        }
+        assert.deepEqual(controls,current,width+' controls changed after resize');
+      }
+      await p.setViewportSize({width:w,height:h});
+      await settle(350);
+      await choose('team');
+    }
     const tid=await p.evaluate(()=>G.user);
     const nick=`[data-tn="${tid}"][data-k=nick]`;
     const names=()=>p.evaluate(()=>[team(G.user).nick,G.secName||'']);

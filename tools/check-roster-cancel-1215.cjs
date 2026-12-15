@@ -50,6 +50,29 @@ require('./lib/roster-browser-1214.cjs')(async({page,click,wait,fit})=>{
     }finally{ proto.put=put; }
   }),[1,ids,0,false,null],'cancel during storage');
 
+  // A late file read cannot take over the screen after cancelling a copy
+  // or moving to another tab, even if the user already came back.
+  for(const cancel of [true,false]){
+    await page.evaluate(async()=>{
+      const p=holdPoint(), read=rsReadFile;
+      rsReadFile=async(...a)=>{p.stop();await p.open;return read(...a);};
+      window.editPending=A.rseLib('keep').finally(()=>{rsReadFile=read;});
+      window.continueEdit=p.release;
+      await Promise.race([p.hit,editPending.then(()=>{throw Error('no pending editor');})]);
+    });
+    if(cancel){
+      await fit('roster-cancel-edit');
+      await click('rsLocalCancel');
+    }else{
+      await click('rsTab','make');
+      await click('rsTab','lib');
+    }
+    assert.deepEqual(await page.evaluate(async()=>{
+      continueEdit();await editPending;
+      return [UI.sstep,UI.rs.tab,!!UI.rse,!!UI.rs.localRequest,!!UI.rs.msg,await libraryIds()];
+    }),['roster','lib',false,false,false,ids],'cancel pending copy '+cancel);
+  }
+
   // An older read must never launch the deleted file or block another start.
   assert.deepEqual(await page.evaluate(async()=>{
     const p=holdPoint(), read=File.prototype.arrayBuffer;
