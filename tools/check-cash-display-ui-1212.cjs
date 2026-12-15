@@ -48,10 +48,10 @@ async function phoneHeader(page) {
         // 12-14 (62afbbe9c): phone home debt alert → full three-line budget.
         // Keep checking the debt-only alert on the roster at every width.
         const budget=q('.hbud :is(.bud-s,.bud-alert)');
-        const controls=['.clubbtn','.hbud','.gsearch-toggle','.edr-top','.calbtn','.goset .continue','.advdrop'];
+        const controls=['.phone-back','.clubbtn','.hbud','.gsearch-toggle','.edr-top','.calbtn','.goset .continue','.advdrop'];
         const missed=controls.filter(sel=>{
           const e=q(sel), r=e?.getBoundingClientRect();
-          return !r||r.width<24||r.height<24||r.left<0||r.right>innerWidth+1||
+          return !r||r.width<(sel==='.phone-back'?29:24)||r.height<(sel==='.phone-back'?44:24)||r.left<0||r.right>innerWidth+1||
             !e.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
         });
         return {date:date.innerText, title:title.innerText, fits:fits(date)&&fits(title),
