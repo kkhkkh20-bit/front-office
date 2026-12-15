@@ -30226,6 +30226,9 @@ T('[QC 12-15 단장 일정] 유소년 대회 조회는 주간 기록 보존, 실
   const prior=S.wk={w:w-1,n:PL_WEEK};
   ok(personalGiveWhy('cup')===''&&S.wk===prior&&prior.w===w-1&&prior.n===PL_WEEK,'지난주 일정이 바뀜');
   ok(/선수를 골라/.test(personalActivity('meal',-1))&&S.wk===prior&&S.cash===cash,'잘못된 식사 상대가 지난주 일정 초기화');
+  const other=Object.values(G.players).find(p=>p.team!=null&&p.team!==G.user);
+  ok(other&&/선수를 골라/.test(personalActivity('meal',other.id))&&S.wk===prior&&S.cash===cash,'타 구단으로 간 선수 링크가 주간 기록 변경');
+  ok(/선수를 골라/.test(personalActivity('mil',undefined))&&S.wk.w===w&&S.wk.n===0&&S.cash===cash,'대상 없는 주간 일정 기록 변경');
   S.wk={w,n:PL_WEEK};
   ok(/이번 주/.test(personalActivity('meal',-1))&&S.wk.n===PL_WEEK&&S.cash===cash,'다른 일정에서 주간 한도 무시');
   ok(/이번 주/.test(personalGiveWhy('cup'))&&/이번 주/.test(personalGive('cup'))&&S.wk.n===PL_WEEK&&S.cash===cash&&!S.give.cup,'주간 한도 무시');
