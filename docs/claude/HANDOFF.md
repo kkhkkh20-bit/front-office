@@ -1441,3 +1441,9 @@ See also [staff opinions and manager conversations](#staff-talk-1214).
 - `0cd854d49` keeps a winter-only `sea.fanMapClose` alongside the existing season count. Older saves have a fallback. Regional history that was never stored cannot be reconstructed. There is no change to the team's financial market ratio or to the applied city shares before the next annual update.
 - [Trade checks](qc-1213.md#transfer-balances-and-salary-approval--dec-15-utc) cover the four failures reported on the stage 4 branch. [Career evidence](qc-1213.md#seasons-36-to-40-and-20-clubs--dec-15-utc) reaches January 2066 with 20 clubs. The [Korean title list](qc-1213-list.md) links each correction to its commit. Automatic deployment of `a493c45a1` was verified live.
 - Separate follow-up on `codex-qc-trade-balance-1216` covers actual balances after successive midseason trades and transfers of players in military service. Reproduce both discrepancies with `ONLY="12-16 트레이드 이적자금" node tools/check-logic.js` on `da8348f97`.
+
+## 2026-12-15 · codex-qc-1213 · Start screen and update retries
+
+- This separate merge on `c178b7afd` preserves its handling of changed release files. `143a6e791` bounds automatic title retries and the manifest request and resets the counter on a successful start. [Reproduction and verification](qc-1213.md#start-screen-and-update-retries--dec-15-utc) · [Korean title list](qc-1213-list.md).
+- Run `node tools/check-boot-retry-1216.cjs` on a freshly built site for the initial loader. Keep `tools/check-update-reload-1215.cjs` for save protection when updating an active career. The previous fan and league merge `bb57395b5` was verified on the live site.
+- The independently tested transfer and service-year payroll changes are still being integrated on `codex-qc-1213` and `codex-qc-renewal-pay-1216`. Check the later entries for their results.
