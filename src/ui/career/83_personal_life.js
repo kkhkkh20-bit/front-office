@@ -81,12 +81,13 @@ Object.assign(A,{plSort(v){ UI.plSort=v; if(UI.pg)UI.pg.personalTarget=0; render
    Same cooldowns, weekly cap, cost and wallet; render reads state only (no G.personal creation). */
 const PL_TALK_TIP='개인 생활 › 관계와 같은 활동입니다. 사비로 내고, 재사용 기간과 한 주 유료 일정 수를 함께 씁니다. 능력치·출전은 바뀌지 않습니다.';
 function plTalkKinds(p){ return ['chat','meal',p.injOut>0?'rehab':null,PERSONAL_ACT.mil&&typeof milServing==='function'&&milServing(p)?'mil':null].filter(k=>k&&PERSONAL_ACT[k]); }
+/* mm-fixed (54_list_tools): at 701-1099px .qacts scrolls sideways (overflow!=visible) and clipped the dropdown, so the menu looked dead (cafe 디오 12-15) */
 function plTalkMenu(p){
   if(!p||p.team!==G.user||G.unemp||p.foreign||p.joinY>G.year)return '';
   const S=G.personal||{cash:Math.max(0,G.myC?.earn||0),last:{}};
   const items=plTalkKinds(p).map(k=>{ const A0=PERSONAL_ACT[k], st=plActSt(S,k), fx=[A0.bond?`친밀도 ${plMag('bond',A0.bond)}`:'',...Object.entries(A0.fx||{}).map(([q,v])=>`${PL_FX_L[q]} ${plMag(q,v)}`)].filter(Boolean).join(' · ');
     return {a:'pTalk',v:`${k}:${p.id}`,l:A0.l,s:`${A0.cost?money(A0.cost):'무료'} · ${fx} · ${st[0]}`,off:st[1]!=='ok',title:`재사용 ${A0.days}일. ${PL_TALK_TIP}`}; });
-  return moreMenu(items,{label:'선수와 만나기',cls:'pl-talk',ico:`만나기 ${MM_CHEV}`});
+  return moreMenu(items,{label:'선수와 만나기',cls:'pl-talk mm-fixed',ico:`만나기 ${MM_CHEV}`});
 }
 function plTalkNote(p){ const m=UI.pTalkMsg; return m&&p&&m.id===p.id?`<p class="note pl-talk-note" role="status">${esc(m.t)}</p>`:''; }
 Object.assign(A,{pTalk(v){ const [k,id]=String(v).split(':'); const p=G.players[+id]; if(!p||!PERSONAL_ACT[k])return;
