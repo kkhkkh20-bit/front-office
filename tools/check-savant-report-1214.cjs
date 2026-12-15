@@ -206,6 +206,13 @@ async function check(app,width){
   assert.equal(await p.locator(stat('drs')).count(),1);
   if(phone){
     await p.reload({timeout:90000});
+    if(process.env.SITE){
+      // A website reload first returns to the lightweight title screen.
+      // The acknowledged release should stay dismissed on this second visit.
+      await p.waitForFunction(()=>typeof window.fronttimeOpen==='function');
+      assert.equal(await p.locator('.tpn-ok:visible').count(),0);
+      await p.evaluate(()=>window.fronttimeOpen());
+    }
     await p.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length>0,null,{timeout:90000});
     const next=await p.evaluate(seedReview);await p.evaluate(id=>A.player(id),next.bat);
     await click(tab);assert.equal(await text(toggle),'기존 분석');
