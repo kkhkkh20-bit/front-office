@@ -57,6 +57,11 @@ Object.assign(A,{
   confirmContracts(){ const r=confirmContracts(); UI.ctMsg=r||''; save(); render(); },
   holdPay(v){ UI.ctMsg=holdPay(+v); toast(UI.ctMsg); save(); render(); },
   holdMid(v){ UI.ctMsg=holdMid(+v); toast(UI.ctMsg); save(); render(); },
+  salListOrder(v){
+    if(!G.contract||G.contract.done||!['all','war','raise','foreign'].includes(v))return;
+    UI.salListOrder=v;
+    render();
+  },
   salOff(v){ const [id,a]=v.split(':'); UI.ctMsg=salOffer(+id,+a); save(); render(); },
   salOffAll(){ UI.ctMsg=salOfferAll(); save(); render(); },
   salArbAccept(v){ const C=G.contract; const n=C&&C.neg&&C.neg[+v]; const p=G.players[+v]; if(p&&p.team!==G.user){ toast(`${p.name}은(는) 이제 우리 선수가 아닙니다.`); render(); return; } if(n&&p&&n.st==='arb'){ n.st='ok'; p.newSal=n.arb.player; p.mor=clamp((p.mor??60)+2,0,100); UI.ctMsg=`${p.name}: 선수안 ${money(n.arb.player)}을 받아들여 연봉조정 신청이 취하됐습니다.`; } save(); render(); },

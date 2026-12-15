@@ -469,28 +469,41 @@ function finTable(f){
     <dt>관중</dt><dd>${Math.round(f.att/1e4)}만 명</dd>${f.supCap?`<dt>모기업 적자 보전 한도</dt><dd>${money(f.supCap)}${f.supCut?` <span class="small muted">(쌓인 현금 때문에 ${money(f.supCut)} 줄어든 한도)</span>`:''}</dd>`:''}<dt>시즌 후 보유 현금</dt><dd>${money(f.cash)}</dd></dl>${f.div||f.sweep||(f.exp||[]).some(x=>/조정|배당|회수/.test(x[0]))?`<p class="small muted">${FIN_RET_NOTE}</p>`:''}`;
 }
 /* 국내 선수 연봉 협상 표: 직전 성적 → 구단 산정안 → 선수 요구 → 단장 제시 */
-function salTalkView(ended){ salTalkInit(); const C=G.contract; const wk=Math.floor(G.day/7);
-  const L=ended.map(p=>({p,n:C.neg[p.id],b:salBasis(p)})).filter(x=>x.n).sort((a,b)=>({open:0,arb:1,ok:2}[a.n.st]-{open:0,arb:1,ok:2}[b.n.st])||((b.n.ask-b.n.off)-(a.n.ask-a.n.off)));
+function salTalkView(ended,order='all'){ salTalkInit(); const C=G.contract; const wk=Math.floor(G.day/7);
+  const rank={open:0,arb:1,ok:2};
+  const L=ended.map(p=>({p,n:C.neg[p.id],b:salBasis(p),pay:salNext(p)})).filter(x=>x.n);
+  L.sort((a,b)=>{
+    const group=rank[a.n.st]-rank[b.n.st];
+    if(group)return group;
+    if(order==='war')return Number(!!b.b.h)-Number(!!a.b.h)||b.b.war-a.b.war;
+    if(order==='raise')return (b.pay-b.p.sal)-(a.pay-a.p.sal);
+    return (b.n.ask-b.n.off)-(a.n.ask-a.n.off);
+  });
   const open=L.filter(x=>x.n.st==='open'), fresh=open.filter(x=>x.n.cur==null);
-  const row=({p,n,b})=>{ const d=(n.st==='ok'?p.newSal:(n.cur??n.off))-p.sal; const lock=n.wk===wk;
+  const row=({p,n,b,pay})=>{ const d=pay-p.sal; const lock=n.wk===wk;
+    const label=n.st==='ok'?'합의액':n.st==='arb'?'조정 구단안':n.cur==null?'구단 산정안':'제시액';
+    const growth=d?`${d>0?'+':''}${money(d)} (${d>0?'+':''}${p.sal?Math.round(d/p.sal*100):0}%)`:'동결';
     const mid=round5((Math.max(n.cur??n.off,n.off)+n.ask)/2);
-    const pfa=preFA(p); const shown=n.st==='ok'?p.newSal:(n.cur??n.off); const pc=pfa?preFAComp(p,shown):null; const prem=pfa?preFAPremium(p,n.off):0;
+    const pfa=preFA(p),pc=pfa?preFAComp(p,pay):null,prem=pfa?preFAPremium(p,n.off):0;
+    if(pc&&p.salCompCap?.y===sponSeason()){
+      const base=Math.min(pay,p.salCompCap.a);
+      pc.cash=Math.round(base*COMP[pc.g].cash);
+      pc.withP=Math.round(base*COMP[pc.g].withP);
+    }
     const st=n.mil?`<span class="pill">입대 · 연봉 동결 ${money(p.newSal)}</span>`:n.st==='ok'?`<span class="pill good">합의 ${money(p.newSal)}</span>`:n.st==='arb'?`<span class="pill warn">연봉조정 · 구단 ${money(n.arb.club)} / 선수 ${money(n.arb.player)}</span>`:n.cur==null?'<span class="pill">미제시</span>':`<span class="pill bad">미합의 · 요구 ${money(n.ask)}</span>`;
     const acts=n.st==='open'?(lock?`<span class="small muted">이번 주 협상 끝</span><button class="btn small primary" data-a="salOff" data-v="${p.id}:${n.ask}">요구 수용 ${money(n.ask)}</button>`:`${n.cur==null?`<button class="btn small" data-a="salOff" data-v="${p.id}:${n.off}">산정안 ${money(n.off)}</button>`:''}${n.ask>(n.cur??n.off)&&mid<n.ask?`<button class="btn small" data-a="salOff" data-v="${p.id}:${mid}">중간안 ${money(mid)}</button>`:''}<button class="btn small primary" data-a="salOff" data-v="${p.id}:${n.ask}">요구 수용 ${money(n.ask)}</button>${pfa&&prem>n.ask?`<button class="btn small" data-a="salOff" data-v="${p.id}:${prem}">예비 FA 대우 ${money(prem)}</button>`:''}`)
       :n.st==='arb'?`<button class="btn small primary" data-a="salArbAccept" data-v="${p.id}">선수안 수용 ${money(n.arb.player)}</button>`:'';
-    return `<div class="salr"><div class="salr-h"><button class="lnk" data-a="player" data-v="${p.id}"><b>${esc(p.name)}</b></button>${potChipP(p)}<span class="small muted">${posLabel(p)} · ${p.age}세 · ${p.svc}년차${(p.svc||0)>=ARB_SVC&&!(dobj(G.day).m<=3&&G.day>KD(1,10))?' · 조정 신청 가능':''} · ${hasAgent(p)?`협상 ${esc(agentOf(p).name)} 에이전트`:'본인 협상'}</span>${pfa?'<span class="pill acc">예비 FA</span>':''}${st}</div>
-      ${pfa?`<p class="small salr-fa">다음 시즌 뒤 FA입니다. 지금 연봉 순위로는 ${pc.g}등급 예상. 이 연봉(${money(shown)})이면 다른 구단이 데려갈 때 보상금 ${pc.withP?`${money(pc.withP)}+선수 1명 또는 `:''}${money(pc.cash)}을 받습니다. 연봉을 올리면 보상금이 커져 다른 구단이 쉽게 못 데려가고, 선수도 붙잡으려는 뜻으로 받아들입니다.</p>`:''}
-      <div class="salr-b"><span><i>직전 시즌</i><b>${b.h?(()=>{ const t=statLine(b.h,p); return /WAR/.test(t)?t:`${t} · WAR ${b.war.toFixed(1)}`; })():'1군 기록 없음'}</b><em>${b.band} · 인상 상한 +${b.cap}%</em></span><span><i>연봉</i><b class="num">${money(p.sal)} → ${money(n.st==='ok'?p.newSal:(n.cur??n.off))}</b><em class="${d>0?'warn':d<0?'good':''}">${d>=0?'+':''}${p.sal?Math.round(d/p.sal*100):0}% · 산정안 ${money(n.off)}</em></span></div>
-      <div class="row salr-a">${acts}${n.st==='open'&&!lock?`<button class="btn small" data-a="ngtOpen" data-v="sal:${p.id}">협상</button>`:''}<button class="btn small danger" data-a="relNow" data-v="${p.id}">방출</button></div></div>`; };
-  return `<div class="eyebrow">국내 선수 연봉 협상 · 미합의 ${open.length}명</div>
+    return `<div class="salr" data-renew-player="${p.id}"><div class="salr-h"><button class="lnk" data-a="player" data-v="${p.id}"><b>${esc(p.name)}</b></button>${potChipP(p)}<span class="small muted">${posLabel(p)} · ${p.age}세 · ${p.svc}년차${(p.svc||0)>=ARB_SVC&&!(dobj(G.day).m<=3&&G.day>KD(1,10))?' · 조정 신청 가능':''} · ${hasAgent(p)?`협상 ${esc(agentOf(p).name)} 에이전트`:'본인 협상'}</span>${pfa?'<span class="pill acc">예비 FA</span>':''}${st}</div>
+      ${pfa?`<p class="small salr-fa">다음 시즌 뒤 FA입니다. 지금 연봉 순위로는 ${pc.g}등급 예상. 지금 기준으로 다른 구단이 데려갈 때 보상금 ${pc.withP?`${money(pc.withP)}+선수 1명 또는 `:''}${money(pc.cash)}을 받습니다. 선수 요구액을 초과해 올려 준 금액은 보상금에 포함되지 않습니다.</p>`:''}
+      <div class="salr-b"><span><i>직전 시즌</i><b>${b.h?(()=>{ const t=statLine(b.h,p); return /WAR/.test(t)?t:`${t} · WAR ${b.war.toFixed(1)}`; })():'1군 기록 없음'}</b><em>${b.band}</em></span><span><i>기존 연봉 → ${label}</i><b class="num">${money(p.sal)} → ${money(pay)}</b><em class="${d>0?'warn':d<0?'good':''}">${growth}</em>${pay===n.off?'':`<em>구단 산정안 ${money(n.off)}</em>`}</span></div>
+      <div class="row salr-a">${acts}${n.st==='open'&&!lock?`<button class="btn small" data-a="ngtOpen" data-v="sal:${p.id}">금액 조정</button>`:''}<button class="btn small danger" data-a="relNow" data-v="${p.id}">방출</button></div></div>`; };
+  return `<div class="eyebrow">국내 선수 연봉 협상 · 미합의 ${open.length}명${order==='war'?' · 직전 시즌 WAR순':order==='raise'?' · 인상액순':''}</div>
     ${fresh.length?`<button class="btn primary block" data-a="salOffAll">구단 산정안으로 ${fresh.length}명에게 일괄 제시</button>`:''}
     <details class="frule"><summary class="small">연봉 산정 기준 보기</summary><div class="small">
-      <p><b>1. 직전 시즌 1군 WAR로 인상 폭 상한을 정합니다.</b> WAR 0 이하 동결, 0.5면 +20%, 1이면 +40%, 2이면 +80%, 3이면 +120%, 5 이상이면 +190%까지. 1군 표본이 적으면(타자 120타석, 투수 25이닝 미만) 15% 안에서만 움직입니다.</p>
-      <p><b>2. 같은 연차·능력의 보류권 기준액 쪽으로 맞춥니다.</b> FA 시장가의 3년 미만 18%, 6년 미만 30%, FA 직전 42%, FA 자격을 얻고도 신청하지 않은 선수 55%. 연차별 최고 기록(4년차 5억 등)을 넘지 않습니다.</p>
-      <p><b>3. 잘한 선수는 깎지 않습니다.</b> WAR 3 이상 15% 이상 인상, 2 이상 8% 이상 인상, 1 이상 동결 이상, 0 이상은 최대 15%까지만 삭감. 그보다 부진하면 더 깎습니다. 실제 한국 프로야구 규약의 삭감 제한은 2008년에 없어졌고, 구단 관행상 3억 미만은 최대 40%, 3억 이상은 최대 50%까지 깎습니다(예: 5억→2.5억).</p>
-      <p><b>예비 FA:</b> 다음 시즌 뒤 FA가 되는 선수입니다. 실제 구단들은 핵심 예비 FA의 마지막 보류 시즌 연봉을 크게 올리곤 합니다. 붙잡겠다는 신호이면서, 떠나면 받는 보상금(직전 연봉 × A등급 2배+선수 또는 3배, B등급 1배+선수 또는 2배, C등급 1.5배)을 키우는 계산입니다. 다른 구단도 핵심 예비 FA에게는 이렇게 합니다. 최저 연봉은 2027년부터 3,300만 원입니다.</p>
-      <p><b>4. 선수는 성적이 좋을수록, 야망이 클수록 산정안보다 더 원합니다.</b> 한 선수와는 한 주에 한 번 협상합니다. 거절하면 요구액을 조금씩 낮춥니다.</p>
-      <p><b>5. 연봉조정:</b> 1월 10일까지 합의하지 못한 3년차 이상 선수는 신청할 수 있고, 1월 20일 조정위원회가 구단안과 선수안 중 하나를 고릅니다. 실제 한국 프로야구에서 조정위원회까지 간 20건 중 선수가 이긴 것은 2번(2002 류지현, 2021 주권)입니다. 조정에서 진 선수는 기분이 크게 떨어집니다.</p></div></details>
+      <p><b>구단 산정안</b>은 기존 연봉과 직전 시즌 기여도(WAR)를 바탕으로 정합니다. 타자 120타석, 투수 25이닝 미만이면 2군 성적도 반영합니다. 연차와 나이, 포지션에 따라 같은 성적이어도 금액이 달라집니다.</p>
+      <p>기본 인상 폭은 WAR 1일 때 최대 40%, 2일 때 80%, 3일 때 120%입니다. 연차별 한도와 우승 프리미엄 등도 적용합니다. 보류 선수의 감액 한도는 기존 연봉 1억 미만 ${Math.round(salCutRate(50)*100)}%, 1억 이상 2억 미만 ${Math.round(salCutRate(100)*100)}%, 2억 이상 ${Math.round(salCutRate(200)*100)}%입니다. FA·다년계약 만료 직후에는 시장가를 기준으로 다시 산정할 수 있습니다.</p>
+      <p><b>금액 조정</b>에서 선수별로 제시액을 바꿀 수 있습니다. 이미 예산에 반영된 금액과의 차이만큼 이적자금이 바뀝니다. 일괄 제시는 아직 제시하지 않은 선수에게 각자의 구단 산정안을 보냅니다.</p>
+      <p>선수마다 요구액이 다릅니다. 협상은 주 1회 가능하며 요구액 수용은 바로 할 수 있습니다. 1월 10일까지 합의하지 못한 ${ARB_SVC}년차 이상 선수는 연봉조정을 신청할 수 있습니다. 1월 20일에 구단안과 선수안 중 하나로 결정됩니다.</p></div></details>
     <div class="salrs">${L.filter(x=>x.n.st!=='ok').map(row).join('')||'<p class="small muted">모든 국내 선수와 합의했습니다. 위의 "연봉 계약 확정"을 누르면 끝납니다.</p>'}</div>
     ${(()=>{ const ok=L.filter(x=>x.n.st==='ok'); return ok.length?`<details class="frule"><summary class="small">합의 완료 ${ok.length}명 · 합계 ${money(sum(ok.map(x=>x.p.newSal)))}</summary><div class="salok">${ok.map(({p,b})=>`<div class="salok-r"><button class="lnk" data-a="player" data-v="${p.id}">${esc(p.name)}</button><span class="small muted">${posLabel(p)} · WAR ${b.war.toFixed(1)}</span><span class="num">${money(p.sal)} → <b>${money(p.newSal)}</b></span></div>`).join('')}</div></details>`:''; })()}`; }
 function contractImportSummary(C,fEnd,f){
@@ -510,18 +523,23 @@ function contractView(){
   const ended=C.ended.map(id=>G.players[id]).filter(Boolean).sort((a,b)=>b.newSal-a.newSal);
   const fEnd=C.foreignEnd.map(id=>G.players[id]).filter(Boolean);
   const registration=fEnd.length?fReCapInfo():null;
-  salTalkInit(); const raise=sum(ended.map(p=>{ const n=C.neg&&C.neg[p.id]; return (n?(n.st==='ok'?p.newSal:(n.cur??n.off)):p.newSal)-p.sal; }));
+  salTalkInit();
+  const raise=sum(ended.map(p=>salNext(p)-p.sal));
+  const focused=ended.length&&['war','raise'].includes(UI.salListOrder);
+  const order=focused?UI.salListOrder:fEnd.length&&UI.salListOrder==='foreign'?'foreign':'all';
+  const views=[['all','전체'],...(ended.length?[['war','성적순'],['raise','인상액순']]:[]),...(fEnd.length?[['foreign','외국인']]:[])];
   return `
   <section class="card hero" data-k="연봉협상">
     <div class="eyebrow">연봉 협상</div><div class="lim-line">${limChip({...limDl(limWinter(1,10),{l:'연봉조정 신청 마감'})})}${limChip({...limDl(limWinter(1,31),{l:'연봉 계약 마감'})})}</div>
-    <p class="note" data-contract-funds>남은 이적자금 <b class="num">${money(signFunds(G.user))}</b> · 국내 연봉 ${money(payYear(G.user,sponSeason()))} 차감<br>구단 산정안과 현재 제시액을 반영했습니다. 합의하면 차액만 바뀝니다.</p>
-    <p>국내 ${ended.length}명은 연봉을 협상하고 외국인 ${fEnd.length}명은 재계약 여부를 정합니다. 1월 31일까지 계약하지 못한 선수는 구단의 마지막 제시액에 사인합니다. 다만 요구액과 차이가 크게 남은 선수는 사인하지 않고 미계약으로 남아 훈련·경기에 나갈 수 없습니다.</p>
-    <p class="small">국내 선수 인상 총액(현재 합의·제시 기준) <b class="num">${raise>=0?'+':''}${money(raise)}</b></p>
+    <p class="note" data-contract-funds>남은 이적자금 <b class="num">${money(signFunds(G.user))}</b> · 국내 연봉 ${money(payYear(G.user,sponSeason()))} 차감<br>국내 연봉 전년 대비 <b>${raise>0?'+':''}${money(raise)}</b> 반영 · 제시액을 바꾸면 차액만 반영됩니다.</p>
+    ${ended.length?`<div class="chips" role="group" aria-label="연봉 협상 보기" data-renew-orders>${views.map(([v,l])=>`<button type="button" data-a="salListOrder" data-v="${v}" aria-pressed="${order===v}" class="${order===v?'on':''}">${l}</button>`).join('')}</div>`:''}
+    ${order==='all'?`<p>국내 ${ended.length}명은 연봉을 협상하고 외국인 ${fEnd.length}명은 재계약 여부를 정합니다. 1월 31일까지 계약하지 못한 선수는 구단의 마지막 제시액에 사인합니다. 다만 요구액과 차이가 크게 남은 선수는 사인하지 않고 미계약으로 남아 훈련·경기에 나갈 수 없습니다.</p>
+    `:''}
     ${UI.ctMsg?`<div class="note ${/넘습니다|거절/.test(UI.ctMsg)?'bad':''}">${esc(UI.ctMsg)}</div>`:''}
     ${(()=>{ const V=confirmPreview(); return V&&V.hold.length?`<div class="note bad">지금 확정하면 사인 거부 예상 ${V.hold.length}명: ${V.hold.map(x=>`${esc(x.p.name)}(제시 ${money(x.to)} · 요구 ${money(x.ask)})`).join(', ')}</div>`:''; })()}
     <button class="btn primary block" data-a="confirmContracts">연봉 계약 확정</button>
-    ${fEnd.length?`<div class="eyebrow">외국인 재계약</div>${contractImportSummary(C,fEnd,registration)}<details class="frule"><summary class="small">외국인 재계약 규칙(요구액·보류권)</summary><p class="small muted">잘한 선수는 더 달라고 합니다(최대 1.7배). 일반 외국인 재계약에는 신규 계약의 개인 상한이 없습니다. 최대 ${registration.max}명의 보장액과 인센티브 합계는 ${usdT(registration.cap)} 이내여야 합니다. 우리가 재계약을 제안한 외국인은 국내 다른 구단과 협상할 수 없어서, 경쟁 상대는 해외 제안뿐입니다. 제안은 세 번까지이고 끝내 거절하면 선수는 해외로 떠나며 5년 동안 국내 다른 구단에 갈 수 없습니다. 재계약하지 않을 때 보류명단에서 빼 주면 자유계약이 되어 다른 구단이 데려갈 수 있습니다.</p></details><div class="list fre-l">${fEnd.map(p=>{const drop=C.foreignDrop.includes(p.id); return `<div class="item fre-i" style="cursor:default"><button class="nm lnk" data-a="player" data-v="${p.id}">${esc(p.name)} <span class="small muted">${posLabel(p)} · ${p.age}세</span></button><span class="sub">${statLine(curLine(p),p)}</span><span class="rt"><span class="num">${money(p.sal)} → <b>${money(p.newSal)}</b></span><br>${(()=>{ const N=(C.fre||{})[p.id]; return !drop&&!(N&&N.ok)?`<span class="small ${fReIdleOut(p)?'bad':'muted'}">그냥 두면: ${fReIdleOut(p)?'해외 제안이 더 좋아 떠납니다':`요구액 ${money(p.newSal)}으로 재계약`}</span><br><button class="btn small primary" data-a="foRe" data-v="${p.id}">재계약 협상</button> `:N&&N.ok?`<span class="pill good">합의${p.fInc?` · 인센티브 ${usdT(p.fInc)}`:''}</span> `:''; })()}${p.fleft?'<span class="pill bad">떠남 · 보류권 유지</span>':`<button class="btn small ${drop?'':'danger'}" data-a="fdrop" data-v="${p.id}">${drop?'재계약 제의로 변경':'재계약 안 함'}</button>${drop?` <button class="btn small" data-a="ffree" data-v="${p.id}">${(C.fFree||[]).includes(p.id)?'보류명단 제외(자유계약)':'보류권 유지(재계약 의사 통보·5년 묶음)'}</button>`:''}`}</span></div>`}).join('')}</div>`:''}
-    ${salTalkView(ended)}
+    ${!focused&&fEnd.length?`<div class="eyebrow">외국인 재계약</div>${contractImportSummary(C,fEnd,registration)}<details class="frule"><summary class="small">외국인 재계약 규칙(요구액·보류권)</summary><p class="small muted">잘한 선수는 더 달라고 합니다(최대 1.7배). 일반 외국인 재계약에는 신규 계약의 개인 상한이 없습니다. 최대 ${registration.max}명의 보장액과 인센티브 합계는 ${usdT(registration.cap)} 이내여야 합니다. 우리가 재계약을 제안한 외국인은 국내 다른 구단과 협상할 수 없어서, 경쟁 상대는 해외 제안뿐입니다. 제안은 세 번까지이고 끝내 거절하면 선수는 해외로 떠나며 5년 동안 국내 다른 구단에 갈 수 없습니다. 재계약하지 않을 때 보류명단에서 빼 주면 자유계약이 되어 다른 구단이 데려갈 수 있습니다.</p></details><div class="list fre-l">${fEnd.map(p=>{const drop=C.foreignDrop.includes(p.id); return `<div class="item fre-i" style="cursor:default"><button class="nm lnk" data-a="player" data-v="${p.id}">${esc(p.name)} <span class="small muted">${posLabel(p)} · ${p.age}세</span></button><span class="sub">${statLine(curLine(p),p)}</span><span class="rt"><span class="num">${money(p.sal)} → <b>${money(p.newSal)}</b></span><br>${(()=>{ const N=(C.fre||{})[p.id]; return !drop&&!(N&&N.ok)?`<span class="small ${fReIdleOut(p)?'bad':'muted'}">그냥 두면: ${fReIdleOut(p)?'해외 제안이 더 좋아 떠납니다':`요구액 ${money(p.newSal)}으로 재계약`}</span><br><button class="btn small primary" data-a="foRe" data-v="${p.id}">재계약 협상</button> `:N&&N.ok?`<span class="pill good">합의${p.fInc?` · 인센티브 ${usdT(p.fInc)}`:''}</span> `:''; })()}${p.fleft?'<span class="pill bad">떠남 · 보류권 유지</span>':`<button class="btn small ${drop?'':'danger'}" data-a="fdrop" data-v="${p.id}">${drop?'재계약 제의로 변경':'재계약 안 함'}</button>${drop?` <button class="btn small" data-a="ffree" data-v="${p.id}">${(C.fFree||[]).includes(p.id)?'보류명단 제외(자유계약)':'보류권 유지(재계약 의사 통보·5년 묶음)'}</button>`:''}`}</span></div>`}).join('')}</div>`:''}
+    ${order==='foreign'?'':salTalkView(ended,order)}
   </section>`;
 }
 

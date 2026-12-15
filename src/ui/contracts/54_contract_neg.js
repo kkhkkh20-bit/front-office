@@ -45,7 +45,8 @@ function ngtRows(N,D){ const p=G.players[N.id]; const T=N.T; const R=[];
   if(!ngtSim(N)){ const ys=N.k==='fa'?[1,2,3,4,5,6]:Array.from({length:EXT_YMAX},(_,i)=>i+1); /* 비FA 다년 1~10년(구단주 11-21: KBO에 기간 상한 없음). 베테랑은 1+1·2+1(구단 연장 옵션)도 흔하다 */ const ok=N.k==='fa'?T.years>=D.years:T.years>=extMinY(p);
     R.push(row('years','계약 기간',N.k==='fa'?'FA 기간은 길수록 선수가 좋아합니다'+ngtFaRqHint(N):'기간에 따라 요구액이 바뀝니다',{seg:1,h:ys.map(y=>`<button data-a="ngtSet" data-v="years:=${y}" class="${T.years===y?'on':''}">${y}년</button>`).join('')},N.k==='fa'?`<span class="pill ${ok?'good':'warn'}">요구 ${D.years}년</span>`:extMinY(p)?`<span class="pill ${ok?'good':'warn'}">최소 ${extMinY(p)}년</span>`:'',ok));
     if(N.k==='fa')R.push(mrow('bonus','계약금','계약할 때 한 번에 지급 · 상한에는 연평균으로 반영')); else R.push(`<div class="ngr ok"><div class="ngl"><b>계약금</b><i>비FA 다년계약은 계약금이 없습니다(규약상 신인·FA만). 연봉과 옵션으로 정합니다.</i></div></div>`); }
-  R.push(mrow('annual','연봉',N.k==='ret'?`${T.years||1}년 기준 요구 · 구단 애착이 높을수록 조금 덜 줘도 받아들입니다`:N.k==='sal'?`지금 ${money(p.sal)} · 구단 산정안 ${money((salNeg(N.id)||{}).off||p.sal)}`:'매 시즌 지급'));
+  const perf=N.k==='sal'?salBasis(p):null;
+  R.push(mrow('annual','연봉',N.k==='ret'?`${T.years||1}년 기준 요구 · 구단 애착이 높을수록 조금 덜 줘도 받아들입니다`:N.k==='sal'?`기존 ${money(p.sal)} · 구단 산정안 ${money(salNeg(N.id)?.off??p.sal)}<br>직전 시즌 ${perf.h?'WAR '+perf.war.toFixed(1):'1군 기록 없음'} · ${esc(perf.band)}`:'매 시즌 지급'));
   if(!ngtSim(N)){ const c=T.optC||optCrit(p), K=optKinds(p), oc=OPT_CRIT[c];
     R.push(`<div class="ngr ok${(N.lk||[]).includes('opt')?' lk':''}">${ngtLkBtn(N,'opt','옵션')}<div class="ngl"><b>옵션 (연간 최대)</b><i>${esc(oc[2])} 달성 때만 지급 · ${N.k==='ext'?'비FA 다년은 보통 총액의 10~30%':'보통 연봉의 10~20%'} · 선수는 보장액의 ${Math.round(optV({optC:c},D)*100)}% 가치로 봅니다</i></div><div class="ngc"><button class="ngb" data-a="ngtSet" data-v="opt:${-ngtStep(Math.max(T.opt||0,100))}" aria-label="옵션 내리기">−</button>${contractMoneyInput('ngt','opt','옵션',T.opt||0)}<button class="ngb" data-a="ngtSet" data-v="opt:${ngtStep(Math.max(T.opt||0,100))}" aria-label="옵션 올리기">+</button></div><div class="ngd"><span class="small muted">요구 없음</span></div><div class="ng-chips" role="group" aria-label="옵션 종류">${K.map(k=>`<button class="chip${k===c?' on':''}" data-a="ngtSet" data-v="optC:=${k}"><em>${OPT_GRP[OPT_CRIT[k][3]]}</em> ${esc(OPT_CRIT[k][2])}</button>`).join('')}</div></div>`);
     { const ys=T.years||1; R.push(row('cOpt','구단 연장 옵션','보장 기간 뒤 구단이 같은 연봉으로 더 쓸지 고릅니다 · 선수는 싫어해 연 3.5%씩 더 요구',{seg:1,h:[0,1,2].map(n=>`<button data-a="ngtSet" data-v="cOpt:=${n}" class="${(T.cOpt||0)===n?'on':''}">${n?'+'+n+'년':'없음'}</button>`).join('')},'<span class="small muted">요구 없음</span>',true));
@@ -156,7 +157,7 @@ function ngtWageStrip(N){
   const p=G.players[N.id];
   if(!p||p.foreign||!['sal','ext','ret'].includes(N.k))return '';
   const now=signFunds(G.user),delta=ngtWageDelta(N),bonus=N.T.bonus||0,left=now-delta-bonus;
-  const change=ngtSeasons(N)[0]!==sponSeason()?'다음 시즌부터 적용':`연봉 차액 ${delta>0?'+':''}${money(delta)}`;
+  const change=ngtSeasons(N)[0]!==sponSeason()?'다음 시즌부터 적용':`${N.k==='sal'?'예산 대비 ':''}연봉 차액 ${delta>0?'+':''}${money(delta)}`;
   return `<div class="ng-fin-check" role="status" aria-live="polite"><strong>${change}${bonus?` · 계약금 ${money(bonus)}`:''}</strong><span>이적자금 <b class="${left<0?'bad':''}">${money(now)} → ${left<0?money(-left)+' 부족':money(left)}</b></span></div>`;
 }
 function ngtBudgetRows(N,b,F){
