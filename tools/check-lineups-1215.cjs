@@ -148,6 +148,7 @@ async function run(){
       assert.equal(await el('.gp-farm-why').count(),0);
       await pick('gpFarmPick',id);
       assert.equal(await el('.gp-farm-row').count(),1);
+      assert.equal(await el('.gp-farm select').inputValue(),String(id));
       await openProfile('.gp-farm-player');
       await click('gpRequestUp',id);
       assert((await el('#cfm').innerText()).includes(name));
@@ -179,7 +180,10 @@ async function run(){
       assert.deepEqual(refused.plan,original.plan);
       assert.deepEqual(refused.ids,original.ids);
       assert.match(await el('.gp-call-status').innerText(),/않았습니다/);
+      assert((await el('.gp-call-status').innerText()).includes(name));
+      assert.equal(await el('.gp-farm select').inputValue(),String(id));
       const ok=await request(.001);
+      assert.equal(await el('.gp-farm select').inputValue(),'all');
       assert(ok.req.includes(id)&&ok.ids.includes(id));
       assert.equal(ok.ids.length,original.ids.length);
       const gone=original.ids.filter(a=>!ok.ids.includes(a));
@@ -200,6 +204,7 @@ async function run(){
       assert(await el('.gp-farm select').evaluate(t=>{const r=t.getBoundingClientRect();return r.top>86&&r.bottom<610;}),'mobile jump must reach the reserves');
       await shot('pitch-reserves-phone');
       await pick('gpFarmPick',down);
+      assert.equal(await el('.gp-farm select').inputValue(),String(down));
       await show('.gp-farm-why');await shot('pitch-disabled-phone');
       assert.equal(await el('.gp-farm-row').count(),1);
       assert.match(await el('.gp-farm-explain').innerText(),/10일/);
@@ -227,6 +232,20 @@ async function run(){
       await click('cfmOk');
       assert(await ev(id=>!G.players[id].e1,follow),'stale offer was not submitted');
       assert.equal(await ev(()=>G.mgr[G.user].rel),relation);
+      await pick('gpFarmPick','ready');
+      const lastRequest=el('.gp-farm button[data-a="gpRequestUp"]').last();
+      const lastName=await ev(id=>G.players[id].name,await lastRequest.getAttribute('data-v'));
+      await lastRequest.click();
+      await ev(()=>{window.__testRng=FO_RNG;FO_RNG=()=>.999;});
+      try{await click('cfmOk');}finally{await ev(()=>{FO_RNG=window.__testRng;delete window.__testRng;});}
+      await page.waitForFunction(name=>{
+        const n=document.querySelector('.gp-call-status');
+        if(!n||!n.innerText.includes(name))return false;
+        const r=n.getBoundingClientRect();
+        return n.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
+      },lastName);
+      assert.equal(await el('.gp-farm select').inputValue(),'ready');
+      await shot('callup-last-phone');
       assert(await ev(()=>{
         const entryY=G.entryY;
         try{G.entryY=G.year-1;return !gpReserves().includes('gpRequestUp');}

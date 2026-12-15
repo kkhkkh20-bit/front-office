@@ -25,7 +25,7 @@ function gpReserves(){
   const ready=all.filter(x=>!x.why), f=state?.tid===G.user?state.pick:null;
   const current=f==='ready'||all.some(x=>String(x.p.id)===f)?f:'all';
   const rows=current==='all'?all:current==='ready'?ready:all.filter(x=>String(x.p.id)===current);
-  const opt=(v,name)=>`<option value="${v}"${current===v?' selected':''}>${esc(name)}</option>`;
+  const opt=(v,name)=>`<option value="${v}"${current===String(v)?' selected':''}>${esc(name)}</option>`;
   const select=`<select data-list-action="gpFarmPick" aria-label="2군 투수 선택">${opt('all','전체 '+all.length+'명')}${opt('ready','등록 가능 '+ready.length+'명')}${all.map(({p,why})=>opt(p.id,p.name+' · '+p.age+'세'+(why?' · 등록 불가':''))).join('')}</select>`;
   const html=rows.map(({p,why})=>{
     const line=entLine(p,'퓨처스',G.year), stat=line?`ERA ${line.era.toFixed(2)} · ${ipStr(line.ip)}이닝`:'퓨처스 기록 없음';
@@ -93,11 +93,21 @@ Object.assign(A,{
       const text=reqEntry(p.id,true);
       if(p.e1)gpAfterCall(before,edited);
       const out=entry.find(x=>!x.e1);
-      const notice={day:G.day,added:!!p.e1,text:text+(out?' · '+out.name+' 말소':'')};
-      gpFarmUi.set(G,{tid:club,pick:p.e1?'all':gpFarmUi.get(G)?.pick,notice});
+      const reply=text.includes(p.name)?text:p.name+' · '+text;
+      const notice={day:G.day,added:!!p.e1,text:reply+(out?' · '+out.name+' 말소':'')};
+      const prev=gpFarmUi.get(G), pick=prev?.tid===club?prev.pick:'all';
+      gpFarmUi.set(G,{tid:club,pick:p.e1&&pick===String(p.id)?'all':pick,notice});
       UI.entMsg={id:p.id,t:text};
       UI.gpSel=null;UI.gpMenu=null;UI.gpRes=null;
       save();render();toast(notice.text);
+      // A request near the bottom can leave the response above the visible rows.
+      const result=document.querySelector('.gp-farm .gp-call-status');
+      if(result)requestAnimationFrame(()=>{
+        if(!result.isConnected)return;
+        const r=result.getBoundingClientRect();
+        if(!result.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)))
+          result.closest('.gp-farm').scrollIntoView({block:'start',inline:'nearest'});
+      });
     });
   }
 });
