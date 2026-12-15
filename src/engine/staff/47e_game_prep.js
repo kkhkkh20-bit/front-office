@@ -32,7 +32,7 @@ function gpBatterReady(p,day){
 /* Keep the agreed positions, protect the last backup catcher and never move
    a two-way DH onto the field. Only suggest an actual upgrade or a day off.
    Reorder the top two and cleanup hitter, keeping the other batters in order. */
-function gpBatPlan(line,h,day,coach,tid){
+function gpBatPlan(line,h,day,coach,tid,focus=''){
   if(line.length!==9||new Set(line.map(x=>x[0])).size!==9||line.some(([id])=>!G.players[id]))return null;
   const L=line.map(x=>[...x]), bench=actOf(tid).filter(p=>!p.isP&&gpBatterReady(p,day)&&!line.some(([id])=>id===p.id));
   const sub=[], available=new Set(bench), edge=p=>gpBatEdge(p,h)?2:0;
@@ -53,8 +53,9 @@ function gpBatPlan(line,h,day,coach,tid){
     const form=edge(p)+condOf(p)-Math.max(0,(p.fat||0)-40)*.15-(gpBatterReady(p,day)?0:40);
     const obp=b?.pa>=60?clamp((bRate(b).obp-.33)*45,-5,5):0;
     const eye=(r?.eye??50), con=(r?.con??50), pow=(r?.pow??50), spd=(r?.spd??50);
-    return {row,p,lead:eye*(.4+patience)+con*(.38-patience)+spd*.22+form+obp,
-      second:con*.46+eye*.29+pow*.25+form+obp,clean:pow*.64+con*.36+form};
+    const matchup=focus==='eye'?(eye-50)*.18:focus==='con'?(con-50)*.18:0;
+    return {row,p,lead:eye*(.4+patience)+con*(.38-patience)+spd*.22+form+obp+matchup,
+      second:con*.46+eye*.29+pow*.25+form+obp+matchup,clean:pow*.64+con*.36+form};
   });
   const take=key=>info.splice(info.reduce((best,x,i)=>x[key]>info[best][key]?i:best,0),1)[0];
   const four=take('clean'), one=take('lead'), two=take('second');
@@ -137,5 +138,5 @@ function gpPrepMeeting(current,h,game=gpNextMatch(),tid=G.user){
     :careful?'지난 경기에는 베이스에서 아웃이 많았습니다. 오늘은 주루부터 조정합시다.'
     :reliefUsed>=5&&day-last.day===1?`어제 불펜 ${reliefUsed}명이 던졌습니다. 연투할 선수를 먼저 짚어봅시다.`
     :approach);
-  return {game,hand,manager,items};
+  return {game,hand,manager,items,talk:gpRivalTalk(current,game,tid)};
 }

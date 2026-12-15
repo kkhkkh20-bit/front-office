@@ -27,6 +27,9 @@ function attrHelpList(){ return `<p class="small">${ratingKey()}</p><dl class="a
 /* ---------- 세부 능력치 · 레이더 · 성장 차트 ---------- */
 /* One scouted view for the attribute list, summary, chart and broadcast.
    Pitch selection and simulation still read the original engine profile. */
+/* Ratings S3 (12-15): the scout's 안목 step next to an estimate; the numbers and the meaning stay in the ? tooltip */
+function scEyeTag(p,rp,sep=' · '){ let e=null; try{ e=scEyeInfo(p,rp); }catch(x){} if(!e)return ''; const nm=rp.sc&&rp.sc.name?rp.sc.name+' 스카우트 ':'';
+  return `${sep}<span class="sc-eye">안목 ${esc(e.w)}</span> ${hiI(`${nm}안목${e.cur!=null?` · 현재 판단 ${dv(e.cur)} · 잠재 판단 ${dv(e.pot)}`:''}. 추정 오차 ±${Math.max(1,Math.round(dvSd(50,e.sd)))}. 안목(날카로움·좋음·보통·무딤)이 높을수록 추정 범위가 좁아지고, 같은 스카우트가 같은 반 시즌에 본 값은 바뀌지 않습니다. 경기와 다른 구단은 실제 능력으로 계산합니다.`)}`; }
 const reportDerived=(p,rp,k,v)=>clamp(v+rt2Fog(p,rp,k),20,80);
 const reportPitchName=k=>k==='직구'?k:k+' · '+{fb:'직구',brk:'변화',off:'오프'}[pitchFam(k)];
 function reportPlayerView(p,rp){
@@ -190,7 +193,7 @@ function detailCard(p){ const rp=scoutReport(p); if(hideOvr(p)||!rp.tools||!rp.t
     const gb=dd>=1?`<span class="gain" style="left:${w(o)}%;width:${Math.max(1,w(v)-w(o))}%"></span>`:dd<=-1?`<span class="loss" style="left:${w(v)}%;width:${Math.max(1,w(o)-w(v))}%"></span>`:'';
     return `<div class="dt"><span>${esc(l)}</span><span class="dtv">${rchipG(v,d.exact)}${ar}</span><span class="track"><span class="mid"></span><span class="now" style="width:${w(dd>=1?o:v)}%;--c:${rcol(v)}"></span>${gb}</span></div>`; })();
   const gr=growthSVG(p);
-  return `<section class="card"><div class="row between"><h2 class="sec">능력치</h2><span class="small muted">${rp.exact?'코치진 평가':'스카우트 추정'} ${hiI(`세부 항목은 핵심 능력치(${p.isP?'구위·제구·스태미나':'컨택·파워·선구안·주루·수비·체력'})에 선수마다 다른 모양을 더한 값이고, 경기 계산이 같은 값을 읽습니다. 100점 만점, 63이 1군 평균.${rp.exact?'':' 다른 구단 선수는 스카우트 추정이라 오차가 있습니다.'}`)}</span></div>
+  return `<section class="card"><div class="row between"><h2 class="sec">능력치</h2><span class="small muted">${rp.exact?'코치진 평가':'스카우트 추정'} ${hiI(`세부 항목은 핵심 능력치(${p.isP?'구위·제구·스태미나':'컨택·파워·선구안·주루·수비·체력'})에 선수마다 다른 모양을 더한 값이고, 경기 계산이 같은 값을 읽습니다. 100점 만점, 63이 1군 평균.${rp.exact?'':' 다른 구단 선수는 스카우트 추정이라 오차가 있습니다.'}`)}${scEyeTag(p,rp)}</span></div>
     <div class="dgrid"><div class="dradar">${radarSVG(d.radar,fut,false,null,d.exact)}<p class="small muted"><span class="lg" style="background:var(--acc)"></span>현재${fut?' <span class="lg" style="background:#e6b93b"></span>잠재력(점선)':''} · 점선 고리가 1군 평균(63)</p></div>
       <div class="dgroups">${d.groups.map(([h,L])=>`<div class="dg"><div class="eyebrow">${h}</div>${L.map(bar).join('')}</div>`).join('')}</div></div>
     ${RT?`<p class="small muted dleg"><i class="dar up">▲</i> 오른 항목 · <i class="dar dn">▼</i> 떨어진 항목 (${RT}, 막대의 밝은 부분이 오른 만큼)</p>`:''}

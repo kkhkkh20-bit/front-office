@@ -4,7 +4,7 @@
 
 - [Portraits](PORTRAITS.md) · [Caps 978](../cafe/2026-12-15-portraits-978.md) · [Gold](PORTRAITS.md#yellow-fabric) · `8eb192efc`.
 - [Shift+F2](HANDOFF.md#editor-977) [Controls](HANDOFF.md#ui-981) [FA](HANDOFF.md#fa-979).
-- [Prep](HANDOFF.md#game-prep-1215) · [Broadcast](HANDOFF.md#2026-12-14-codex-match-release) · [Cafe](../cafe/2026-12-14-patch-notes.md).
+- [Plan](HANDOFF.md#series-1215) · [Broadcast](HANDOFF.md#2026-12-14-codex-match-release) · [Cafe](../cafe/2026-12-14-patch-notes.md).
 - [UI](UI-FRAME.md) [pins](UI-QA-1214.md) [draft](UI-NOTICE-1213.md) [colours](HANDOFF.md#colours-1214) [chart](HANDOFF.md#radar-1215) [icon](HANDOFF.md#icon).
 - [Pitch](pitch-audit-1214.md)
 
@@ -12,6 +12,10 @@
 
 - [Hub](HANDOFF.md#roster-hub) · [Roster](roster-studio-1214.md) · [Guide](roster-guide-1211.md).
 - [Careers](perf-1214.md) · [Speed](speed-1214.md) · [Savant / 감독실](HANDOFF.md#savant-1214).
+
+## pitch-metrics-1215-ready
+
+- 46f type called/vmax, row fp/fpsw (not added to pre-existing season rows). Savant/rec new metrics. Test 투구 지표 12-15; STRIP same-output-strip-pitch-1215.
 
 ## ext-cut-1215-ready
 
@@ -66,7 +70,7 @@
 
 ## main-green-1212-ready
 
-- Baseline `2c87fde4a`, final main merge `d5ef9966e`. Build/static, 12-11 (133), load (35), engine comparison, and UI pass. [Regression report](main-green-1212.md).
+- [Regression](main-green-1212.md) 2c87fde4a → d5ef9966e. Build/static, 12-11 (133), load (35), engine and UI passed.
 
 
 ## long-save-crash-1212-ready
@@ -75,11 +79,11 @@
 
 ## kit-crest-1212-ready
 
-- UI 6ba6f7d6d on 525e42ea7. [Gallery and verification](kit-crest-1212/README.md). Requested checks passed. Extra 12-11 has three known failures.
+- [Gallery & checks](kit-crest-1212/README.md) 6ba6f7d6d on 525e42ea7 passed. Three known 12-11 failures.
 
 ## cash-display-1212-ready
 
-- Cash chip and finance cash row show available spending and clarify the FA/trade signing budget. Direct engine comparison passed.
+- Cash chip and finance row show spending room and FA/trade budgets. Engine comparison passed.
 
 ## war-drs-1212-ready
 
@@ -91,20 +95,20 @@
 
 ## sal-grv-ext-1212-ready
 
-- 187a92b6b → 0aaf65ad9. A signed raise immediately eases salary grievance for both user and AI. Mail explains the effect. Checks in HANDOFF.md.
+- 187a92b6b → 0aaf65ad9. Signed raises ease user/AI pay grievances at once. Mail explains. Checks in HANDOFF.md.
 
 ## delegate-defaults-1213-ready
 
-- [Easy delegation](delegate-defaults-1213.md) for draft, vacant manager and roster/YS limits. AI rules and keyed RNG. Blocks 22→0 in 3×5 seasons. Same-output passed. Other failures shared with main.
+- [Easy delegation](delegate-defaults-1213.md) draft, vacant manager, roster/YS. AI rules, keyed RNG. Blocks 22→0 in 3×5 seasons. Same output, failures match main.
 
 ## scout-lock-1212-ready
 
-- Inquiry counts + assignment locks. [Report](scout-lock-1212.md).
+- [Inquiry counts and assignment locks](scout-lock-1212.md).
 
 ## staff-world-1212-ready
 
-- Shared staff pool (training, school coaching, futures, promotions). [Report](staff-world-1212.md).
+- [Shared staff](staff-world-1212.md) training, school coaching, futures, promotions.
 
 ## editor-bulk-1212-ready
 
-- 284746033 → 898159ef1. Single-club export and ID-only spreadsheet preview. Apply marks the save and excludes ladder play. Checks and captures in HANDOFF.md.
+- 284746033 → 898159ef1. Single-club export, ID-only spreadsheet preview. Apply flags save, disables ladder. QA in HANDOFF.md.
