@@ -41,7 +41,10 @@ function archPlayer(p){ if(!p||!p.hist)return; const imported=p.hist.filter(h=>h
   if(p.amDep&&G.schoolFaces?.[p.amDep]!=null)amCopySchoolPhoto(p.amDep,p.id);
   if(hs5Live()){
     const n=hs5Origin(p);
-    if(n)A[p.id].hs5School=n;
+    if(n){
+      A[p.id].hs5School=n;
+      if(p.schH&&!p.hs4School)A[p.id].hs5Assigned=1;
+    }
   }
 }
 /* 보관 선수의 누락 PS 연도만 실제 시리즈 원기록에서 복구한다. 기존 합계와 정규시즌 행은 바꾸지 않는다. */

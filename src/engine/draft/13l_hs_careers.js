@@ -167,7 +167,7 @@ function hs4Finish(d,tryout){
   }
   H.years[y]=schools;
   hsrGraduate(reports,y);
-  for(const yr in H.years)if(+yr<y-5)delete H.years[yr];
+  hsalArchive(H,y);
   _amRos=null; _hsPrC=null;
   amDraftRoutes(y);
   return paths;

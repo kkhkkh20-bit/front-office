@@ -109,6 +109,7 @@ function colSeniorFate(p,y){
   if(f==='train'&&!cpTrainee(p,false,{force:1,s:p.hs4School||p.school}))f='indie';
   const Y=S.out[y]||(S.out[y]={}), o=Y[p.school]||(Y[p.school]={i:0,t:0,l:0,nm:[]});
   o[f[0]]++; if(o.nm.length<12)o.nm.push([p.name,f]);
+  hsalCollegeExit(p,y,f);
   return f; }
 /* old saves: keep only a well-formed store (idempotent, RNG-free); an absent store is built in play by colEnsure */
 function colMigrate(){

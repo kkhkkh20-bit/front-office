@@ -1,6 +1,7 @@
 # Status
 
 2026-12-15 KST.
+- [Schools](HANDOFF.md#schools-1215).
 
 - [Portraits](PORTRAITS.md) · [Caps](../cafe/2026-12-15-cap-initials.md) · `d4dd958b3`.
 - [Rumors](HANDOFF.md#rumors-1215).
