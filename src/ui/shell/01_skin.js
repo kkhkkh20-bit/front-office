@@ -53,6 +53,10 @@ function foSkinPalette({main,bg},club){
     'fr-hover':select('#333e4b',.20,.039),sf0:surface('#161e29',.42,.024),
     sf1:surface('#324051',.32,.047),sf2:select('#45566b',.24,.077),
     go:main,'go-hi':hover,'go-ink':darkInk?'#000000':white,
+    // Fade away from the text colour, including custom colours near the
+    // 4.5:1 crossover. A black overlay under dark text loses contrast.
+    'go-start':darkInk?mix(main,white,.1):mix(main,'#000000',.24),
+    'go-drop':darkInk?hover:mix(main,'#000000',.32),
     'go-edge':light(main)<.08?mix(main,white,.46):'transparent',
     'acc-btn':shade(main,.16),'acc-btn-hi':shade(hover,.182),focus:warm?'#fff1d8':mix(main,white,.76)
   };

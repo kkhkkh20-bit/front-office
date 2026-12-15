@@ -37,7 +37,7 @@ function clubPageSubRow(){ return clubPageTabsH(); } /* owner 12-04: the top-lef
 function extClubPage(){ const p=clubExtParse(); if(!p)return ''; const T=clubPageTabList(), tab=T?T.cur:'home';
   return clubPageHeadH()+(p.k==='ovs'?ovClubPageBody(String(UI.clubExt).slice(4),tab):schClubPageBody(p.n,tab)); }
 /* where the club was opened from: the page key plus any open card (player card, overseas card trail) */
-function clubPageFrom(){ const fr={nav:fmKey(),person:UI.person||null,sheet:UI.sheet,ptab:UI.ptab,trail:UI.ovCardTrail||null}; UI.clubFrom=(UI.clubFrom||[]).concat([fr]).slice(-20); }
+function clubPageFrom(){ const fr={nav:fmNavKey(),person:UI.person||null,sheet:UI.sheet,ptab:UI.ptab,trail:UI.ovCardTrail||null}; UI.clubFrom=(UI.clubFrom||[]).concat([fr]).slice(-20); }
 /* The school team page and the person card refer to the same coach. */
 const schCoachAvO=(n,c)=>({persona:'coach',pid:c.id,school:n,name:c.name,age:c.age,female:c.female});
 function schCoachAv(n,c){ return avImg(schCoachAvO(n,c),true); }
@@ -86,8 +86,10 @@ Object.assign(A,{
   amSch(v){ const n=String(v); if(!schList()[n]&&!amCols()[n])return toast('학교 정보가 없습니다.'); clubPageOpen('sch:'+n,'home'); },
   schTab(v){ if(!schPageName())return; UI.clubExtTab=clubPageTabList()?.list.some(([k])=>k===v)?v:'home'; render(); },
   clubBack(){ const L=UI.clubFrom||[], fr=L.pop();
-    if(!fr){ const p=clubExtOn()?clubExtParse():null; UI.clubInspect=null; UI.clubExt=null; return p&&p.k==='ovs'?A.tab('overseas'):A.go(p&&p.k==='sch'?'league:am':'league:stand'); }
-    fmGoKey(fr.nav); if(!fmOn())UI._navSkip=false;
+    // The club may have been reopened from history without its original card.
+    if(!fr&&fmHistoryBack())return;
+    if(!fr){ const p=clubExtOn()?clubExtParse():null; UI.clubInspect=null; UI.clubExt=null; UI._navSkip=true; return p&&p.k==='ovs'?A.tab('overseas'):A.go(p&&p.k==='sch'?'league:am':'league:stand'); }
+    fmGoKey(fr.nav);
     if(fr.person||fr.sheet!=null){ UI.person=fr.person; UI.sheet=fr.sheet; UI.ptab=fr.ptab; if(fr.trail)UI.ovCardTrail=fr.trail; renderSheet(); } },
   /* a school's player opens the amateur player view; its back button returns to the school page with the same back trail */
   amP(v){ const n=schPageName(), from=n?(UI.clubFrom||[]).slice():null, fr=from&&from[from.length-1];

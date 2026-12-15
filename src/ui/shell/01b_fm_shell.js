@@ -77,23 +77,36 @@ function fmKey(){ if(UI.tab==='club'&&UI.clubInspect!=null)return 'clubInspect:'
 function fmNavRec(){
   const H=UI.navH=UI.navH||[];
   if(UI.navI==null)UI.navI=-1;
-  const k=fmKey(), skip=UI._navSkip;
+  const k=fmNavKey(), skip=UI._navSkip;
   UI._navSkip=false;
   if(H[UI.navI]===k)return;
   UI.backExit=0;
-  if(skip){
+  if(skip&&UI.navI>=0){
     // A club page can restore its own caller via fmGoKey outside fmBack.
     const at=H.lastIndexOf(k,UI.navI);
-    if(at!==-1){UI.navI=at;return;}
+    if(at!==-1)UI.navI=at;
+    else H[UI.navI]=k; // Direct entry or an old caller beyond the history limit.
+    return;
   }
   H.length=UI.navI+1;
   H.push(k);
   if(H.length>40)H.shift();
   UI.navI=H.length-1;
 }
+function fmNavKey(){
+  // The table key deliberately has no sub-tab for an opponent. Remember
+  // which roster to reopen without changing the user's own roster setting.
+  const k=fmKey();
+  return k==='roster'&&UI.rosterTeam!=null?'roster:team:'+UI.rosterTeam:k;
+}
+function fmHistoryBack(){
+  if(!(UI.navI>0))return false;
+  fmGoKey(UI.navH[--UI.navI]);
+  return true;
+}
 function fmGoKey(k){ if(String(k).startsWith('clubX|')){ const [,ext,tab]=String(k).split('|'); UI.clubInspect=null; UI.clubExt=ext; UI.clubExtTab=tab||'home'; UI.tab='club'; UI._navSkip=true; closeSheets(); render(); return; }
   const [t,s,p]=k.split(':');
-  if(p&&t!=='clubInspect'){
+  if(p&&t!=='clubInspect'&&t!=='roster'){
     UI.it=UI.it||{};
     if(t==='staff'&&s==='scouts')UI.it.scoutpg=p;
     else if(t==='cfg'&&s==='set')UI.it.setg=p;
@@ -102,7 +115,19 @@ function fmGoKey(k){ if(String(k).startsWith('clubX|')){ const [,ext,tab]=String
       else{ delete UI.it.mg_club_owner; UI.ownView=p==='rec'?'rec':'main'; }
     }else if(MERGE[t]?.[s]?.includes(p))UI.it['mg_'+t+'_'+s]=p;
   }
-  if(t!=='clubInspect')UI.clubFrom=[]; UI.clubExt=null; if(t==='clubInspect'){ UI.clubInspect=+s; UI.clubInspectTab=p||'overview'; UI.clubInspectTabs=UI.clubInspectTabs||{}; UI.clubInspectTabs[s]=UI.clubInspectTab; UI.tab='club'; UI._navSkip=true; closeSheets(); render(); return; } UI.clubInspect=null; UI.tab=t; if(s){ if(t==='roster'){ UI.it=UI.it||{}; UI.it.roster=s; UI.rosterTeam=null; } else if(t==='league')UI.lseg=s; else { UI.sub=UI.sub||{}; UI.sub[t]=s; } } UI._navSkip=true; closeSheets(); render(); try{ scrollTo(0,0); }catch(e){} }
+  if(t!=='clubInspect')UI.clubFrom=[];
+  UI.clubExt=null;
+  if(t==='clubInspect'){ UI.clubInspect=+s; UI.clubInspectTab=p||'overview'; UI.clubInspectTabs=UI.clubInspectTabs||{}; UI.clubInspectTabs[s]=UI.clubInspectTab; UI.tab='club'; UI._navSkip=true; closeSheets(); render(); return; }
+  UI.clubInspect=null; UI.tab=t;
+  if(t==='roster'){
+    UI.rosterTeam=s==='team'&&p!=null?+p:null;
+    if(s&&s!=='team'){ UI.it=UI.it||{}; UI.it.roster=s; }
+  }else if(s){
+    if(t==='league')UI.lseg=s;
+    else{ UI.sub=UI.sub||{}; UI.sub[t]=s; }
+  }
+  UI._navSkip=true; closeSheets(); render(); try{ scrollTo(0,0); }catch(e){}
+}
 /* the top-left ‹ is live whenever it has somewhere to go (history, a detail page, a club page, an amateur page, the inbox return, another club's roster) */
 function fmBackOn(){ try{ return !!(UI.meet||UI.navI>0||document.documentElement.classList.contains('detail-page-open')||(typeof clubPageOn==='function'&&clubPageOn())||(UI.tab==='league'&&(UI.amP!=null||UI.amSch))||(UI.fromMail&&UI.tab!=='inbox')||(UI.tab==='roster'&&UI.rosterTeam!=null&&UI.rosterTeam!==G.user)); }catch(e){ return UI.navI>0; } }
 function fmPhoneBackOn(){return UI.tab!=='home'||fmBackOn();}
@@ -116,7 +141,11 @@ function fmBack(){ if(UI.meet){A.detailBack();return;}if(document.documentElemen
   if(typeof clubPageOn==='function'&&clubPageOn()&&A.clubBack){ A.clubBack(); return; }
   if(UI.tab==='league'&&(UI.amP!=null||UI.amSch)&&A.amBack){ A.amBack(); return; }
   if(UI.fromMail&&UI.tab!=='inbox'&&A.ibReturn){ A.ibReturn(); return; }
-  if(UI.tab==='roster'&&UI.rosterTeam!=null&&UI.rosterTeam!==G.user&&A.lteamGo){ A.lteamGo(String(G.user)); return; } const H=UI.navH||[]; if(!(UI.navI>0))return; UI.navI--; fmGoKey(H[UI.navI]); }
+  if(fmHistoryBack())return;
+  if(UI.tab==='roster'&&UI.rosterTeam!=null&&UI.rosterTeam!==G.user&&A.lteamGo){
+    UI._navSkip=true; A.lteamGo(String(G.user));
+  }
+}
 function fmFwd(){ const H=UI.navH||[]; if(UI.navI==null||UI.navI>=H.length-1)return; UI.navI++; fmGoKey(H[UI.navI]); }
 /* 카드가 세로로 길게 쌓이는 화면은 PC에서 두 칸으로(FM 대시보드처럼). 표가 넓은 화면에는 쓰지 않는다 */
 function fmCols(h){ return fmOn()?`<div class="fmcols">${h}</div>`:h; }
