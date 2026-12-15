@@ -123,6 +123,8 @@ function titlePatchNew(ui) {
 
 // Runs before the title buttons accept input.
 function prepareTitle(scripts, fontURL) {
+  // The title arrived. A later deploy needs its own retry allowance.
+  try { sessionStorage.removeItem('fbBootAuto'); } catch {}
   const shell = document.getElementById('site-title');
   const box = document.getElementById('boot-status');
   const message = document.getElementById('boot-message');
@@ -281,16 +283,35 @@ function prepareTitle(scripts, fontURL) {
     })();
     return flight;
   }
-  // A deploy replaces every hashed file, so a page opened just before it asks for files that are gone: reload for the new names.
-  const stale = () => fetch('release.json?t=' + Date.now(), {cache: 'no-store'}).then(r => r.ok ? r.json() : null).then(j => {
-    const b = document.querySelector('meta[name="fronttime-build"]');
-    return !!(j && j.build && b && b.content && j.build !== b.content);
-  }).catch(() => false);
+  // Check the manifest once per attempt. An unavailable or stalled manifest
+  // must not prevent a retry of the failed file on the current build.
+  async function stale() {
+    const build = document.querySelector('meta[name="fronttime-build"]')?.content;
+    if (!build || typeof AbortController !== 'function') return false;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 3000);
+    try {
+      const response = await fetch('release.json?t=' + Date.now(), {cache: 'no-store', signal: controller.signal});
+      const next = response.ok ? await response.json() : null;
+      return !!next?.build && next.build !== build;
+    } catch {
+      return false;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
   retry.addEventListener('click', async () => {
-    if (flight || executed || retryToken || await stale()) location.reload();
-    else {
+    if (retry.disabled || retry.hidden) return;
+    if (flight || executed || retryToken) return location.reload();
+    retry.disabled = true;
+    try {
+      const changed = await stale();
+      if (flight || executed || !shell.isConnected) return;
+      if (changed) return location.reload();
       retryToken = '?retry=' + Date.now();
       open();
+    } finally {
+      retry.disabled = false;
     }
   });
   shell.addEventListener('click', event => {
