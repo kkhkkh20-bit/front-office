@@ -37465,7 +37465,12 @@ T('[12-15 이적자금] 단장 취임 첫날부터 FA 공시·입찰·계약과 
   });
 });
 T('[12-15 이적자금] 상위 40명 밖 재계약·FA 유보·거래 부담과 과거 저장 재로드',()=>{
-  const {u,p,a}=faPortfolio15(),r=b3Of(u),t=team(u),Y=r.fy;
+  const {u,p,a}=faPortfolio15();
+  // The FA fixture advances to November without closing the season.
+  // Use the winter budget that actual post-settlement trades draw on.
+  G.last={...(G.last||{}),y:G.year,tid:u};
+  const r=b3Of(u),t=team(u),Y=r.fy;
+  ok(Y===G.year+1&&preSeason(Y)&&tradeOpen(),'준비: 겨울 이적자금과 거래 기간');
   G.fa.offers[p.id]=a;
   const offer=faOpenBids(u)[0];
   ok(offer&&offer.annual===600,'제안');
@@ -37474,7 +37479,9 @@ T('[12-15 이적자금] 상위 40명 밖 재계약·FA 유보·거래 부담과 
   q.sal++;apDirty();
   ok(signFunds(u)===s-1&&b3Left(u,'o')===o&&b3Left(u,'p')===p0,'상한 산정 밖 급여');
   const other=domestic(otherT()).find(x=>!x.foreign&&!x.ys&&!x.mil&&!x.draft&&x.sal>100);
+  other.newSal=other.sal+50; apDirty();
   const get=[other.id],cash=300,w=tradeSalChg([],get).yr;
+  ok(w===other.newSal&&tradeFunding(u,[],get,cash).wages===w,'겨울에는 합의한 다음 시즌 연봉을 전액 인수');
   ok(tradeCapPay(u)>=capInfo(u).pay&&tradeCapPay(u,get)>=capPayAs(u,get,[]),'진행 중인 제안 포함');
   r.gS+=w+cash-1-signFunds(u);
   ok(tradePayCheck([],get,u,r,cash)?.funds&&tradeFunding(u,[],get,cash).after===-1,'이적료와 인수 연봉 합산');
@@ -40537,6 +40544,164 @@ T('[로스터 구단주 12-16] 기존 게임의 구단주 사진은 소속과 �
   data.sheets.구단[1][2]+='가';
   ok(!rsLivePreview(data,{replace:true}).delta.length,'다른 구단주 제외');
 });
+/* A trade changes each club's rounded payroll, including salary already paid before prior moves. */
+function tradeBook1216(){
+  __seed(1216); fresh(); G.day=G.cal.open+19;
+  for(const t of G.teams){ const r=b3Of(t.id); r.gS+=40000; r.room+=40000; }
+  const U=G.user, others=G.teams.filter(t=>t.id!==U).map(t=>t.id);
+  const list=(t,dir)=>domestic(t).filter(p=>tradeEligible(p)&&!p.mil&&!p.prospect).sort((a,b)=>dir*(trueVal(b)-trueVal(a)));
+  const pair=i=>{ const A=others[i],p=list(U,1)[2],q=list(A,-1)[6];return {A,p,q,give:[p.id],get:[q.id]}; };
+  const quote=({A,p,q,give,get},cash)=>{
+    const state=()=>JSON.stringify([p.team,p.tLog,q.team,q.tLog,G.trades.length,team(U).b3,team(A).b3]);
+    const before=state(),n=__rngCalls(),x=tradeFunding(U,give,get,cash),y=tradeFunding(A,get,give,-cash);
+    ok(__rngCalls()===n&&state()===before,'거래 조회 중 난수·지출·이동 기록 변경');
+    return {x,y};
+  };
+  const settle=(z,cash)=>{
+    const {x,y}=quote(z,cash),r=proposeTrade(z.A,z.give,z.get,cash);
+    ok(r.ok&&z.p.team===z.A&&z.q.team===U,'거래 성사 '+r.msg);
+    ok(x.after===signFunds(U)&&y.after===signFunds(z.A),'양쪽 이적자금 예상과 실제 '+[x.after,signFunds(U),y.after,signFunds(z.A)]);
+  };
+  return {U,pair,quote,settle};
+}
+T('[12-16 트레이드 이적자금] 같은 시즌 두 번째 거래는 각 구단 연봉 합계의 반올림을 따르고 100만원 부족하면 거절한다',()=>{
+  const {U,pair,quote,settle}=tradeBook1216(),a=pair(0);
+  const first=(a.q.sal-a.p.sal)*tradeYrFrac(); settle(a,100);
+  G.day+=7;
+  const b=pair(1),next=(b.q.sal-b.p.sal)*tradeYrFrac();
+  const need=100+Math.round(first+next)-Math.round(first),alone=100+Math.round(next);
+  ok(need===alone+1&&need>1,'두 번 합계로 반올림하면 100만원 차이 '+[need,alone]);
+  const r=b3Of(U); r.uS+=signFunds(U)-alone;
+  const {x,y}=quote(b,100);
+  ok(x.need===need&&x.after===-1,'예상 이적자금에 반올림 누락 '+[need,x.need,x.after]);
+  ok(y.wages===Math.round(-next),'상대는 첫 거래 '+y.wages);
+  const len=G.trades.length,denied=proposeTrade(b.A,b.give,b.get,100);
+  ok(!denied.ok&&denied.funds&&denied.over===1&&G.trades.length===len&&signFunds(U)===alone,'100만원 부족한데 거래·차감 '+JSON.stringify(denied));
+  ok(b.p.team===U&&b.q.team===b.A,'거절 뒤 소속 유지');
+  r.uS--; settle(b,100); ok(signFunds(U)===0,'정확히 맞춘 뒤 잔액 '+signFunds(U));
+});
+T('[12-16 트레이드 이적자금] 복무 중인 선수를 주거나 받을 때 지급하지 않는 연봉은 양쪽 거래 견적과 결산에서 뺀다',()=>{
+  const {U,pair,quote,settle}=tradeBook1216();
+  for(const i of [0,1]){
+    G.day=G.cal.open+19+7*i;
+    const b=pair(i),absent=i?b.q:b.p;
+    absent.mil={from:G.cal.open-70,until:G.cal.end+140,unit:'army'}; absent.e1=false; apDirty();
+    ok(milServing(absent)&&tradeEligible(absent)&&payFrac(absent,G.year)===0,'준비: 정규시즌 전체 복무');
+    const cash=i?0:100,{x,y}=quote(b,cash);
+    ok(i?x.wages<0&&y.wages>0:x.wages>0&&y.wages<0,'복무 중인 선수의 지급 연봉이 잡힘 '+[x.wages,y.wages]);
+    if(!i)ok(x.wages===Math.round(b.q.sal*tradeYrFrac())&&y.wages===Math.round(-b.q.sal*tradeYrFrac()),'활동 선수만 지급');
+    settle(b,cash);
+  }
+});
+/* A partial service year can put an extension on either side of the club's rounding boundary. */
+function renewalService1216(days,short){
+  __seed(1216); fresh(); G.day=G.cal.open-10;
+  const u=G.user,y=sponSeason(),r=b3Of(u);
+  r.gS+=20000; r.room+=50000;
+  const p=domestic(u).find(p=>canExtend(p)&&!p.mil&&p.sal>50),annual=1000;
+  p.sal=80; p.e1=false;
+  const [start,end]=payWin(y),until=start+days;
+  p.mil={from:until-547,until,unit:'army'}; apDirty();
+  ok(milServing(p)&&canExtend(p)&&salNext(p)===80&&preSeason(y),'준비: 전역 예정 선수와 개막 전 연장');
+  const fraction=(end-until)/(end-start),need=Math.round(annual*fraction)-Math.round(p.sal*fraction);
+  const single=Math.round((annual-p.sal)*fraction);
+  ok(need===single+(short?1:-1),'준비: 계약 전후 연봉 합계의 반올림 차이 '+[need,single]);
+  const budget=need-Number(short);
+  r.uS+=signFunds(u)-budget; apDirty();
+  const base=payYear(u,y),state=()=>JSON.stringify([p.sal,p.extY,p.yrs,p.mil,p.extNext,r.uS,signFunds(u)]);
+  const snap=state(),n=__rngCalls(),q=b3RenewChange(p,annual,y);
+  ok(snap===state()&&__rngCalls()===n&&signFunds(u)===budget,'미리보기로 선수·예산·난수 변경');
+  if(short){
+    const refused=offerExtension(p.id,annual,4);
+    ok(!refused.ok&&refused.st==='owner'&&refused.msg.includes('100만 부족')&&snap===state(),'100만원 부족하면 연장 전 차단 '+[q,need,refused.st,signFunds(u)]);
+    r.uS--; apDirty();
+  }
+  const offer=offerExtension(p.id,annual,4);
+  ok(offer.ok&&offer.now&&p.sal===annual,'충분한 이적자금으로 연장 실패 '+[q,need,offer.msg]);
+  ok(q===need&&payYear(u,y)-base===need&&signFunds(u)===0,'연장 견적·구단 급여 차액·잔액 '+[q,need,payYear(u,y)-base,signFunds(u)]);
+}
+T('[12-16 연장 이적자금] 전역 예정 선수의 다년계약이 100만원 부족하면 서명 전에 막는다',()=>renewalService1216(69,true));
+T('[12-16 연장 이적자금] 전역 예정 선수의 다년계약이 잔액과 정확히 맞으면 승인한다',()=>renewalService1216(71,false));
+T('[12-16 연장 이적자금] 다른 선수의 복무 기간도 구단 합계 반올림에 포함한다',()=>{
+  __seed(1216); fresh(); G.day=G.cal.open-10;
+  const u=G.user,y=sponSeason(),[start,end]=payWin(y);
+  const [p,q]=domestic(u).filter(p=>canExtend(p)&&!p.mil&&!p.newSal&&p.sal>50);
+  const prep=(v,sal,days)=>{
+    const until=start+days;
+    v.sal=sal; v.mil={from:until-547,until,unit:'army'}; v.e1=false;
+    return (end-until)/(end-start);
+  };
+  const a=prep(p,80,69),b=prep(q,50,59); apDirty();
+  const annual=1000,need=Math.round(annual*a+q.sal*b)-Math.round(p.sal*a+q.sal*b);
+  ok(need!==Math.round(annual*a)-Math.round(p.sal*a),'준비: 개인별 반올림과 구단 합계 반올림이 달라야 함');
+  const n=__rngCalls(),s=JSON.stringify([p,q,team(u).b3]);
+  const verify=()=>ok(b3RenewChange(p,annual,y)===need&&b3RenewChange(p,annual,y+1)===0,'연장 전후의 구단 합계 차액');
+  verify();
+  rosterMemoOn(); try{ verify(); verify(); } finally{ rosterMemoOff(); }
+  ok(viewMemoOn(),'준비: 렌더링 캐시'); try{ verify(); verify(); } finally{ viewMemoOff(); }
+  ok(__rngCalls()===n&&JSON.stringify([p,q,team(u).b3])===s,'반복 조회로 선수·예산·난수 변경');
+});
+/* Compare transfer funds at signing with the remaining payable days.
+   Keep top-40 salary room independent of the available transfer balance. */
+function unsigned1216(kind,ai=false){
+  __seed(1216); fresh();
+  G.entryY=G.year; setEntry(G.user); worldReset();
+  const u=G.user,tid=ai?G.teams.find(t=>t.id!==u&&!t.indie).id:u;
+  const from=G.teams.find(t=>t.id!==tid&&!t.indie).id;
+  const trial=kind.startsWith('try'),winter=kind==='try-winter',early=kind==='try-early';
+  if(winter){ G.day=tryDayD(G.year); G.last={...(G.last||{}),y:G.year,tid:u}; G.rolled=G.year; }
+  else G.day=early?dnum(G.year,9,30):trial?dnum(G.year,1,8):G.cal.open+79;
+  const p=newPlayer({age:27,isP:false,base:47,pot:54,team:null,pos:'LF'});
+  p.mil={done:true}; p.freeSince=G.year; p.freeDay=G.day; p.sal=500;
+  if(kind==='fa')p.faLeft={from,g:'B',prev:500,ask0:300,d0:G.day};
+  if(kind==='service')p.mil={unit:'현역',from:G.cal.open-15,until:G.day+12};
+  if(kind==='late'){ p.age=28; p.mil=null; }
+  const ys=early||kind==='try-ud'||kind==='try-indie';
+  if(trial){
+    const y=winter||early?G.year:G.year-1,T=tryInit(y);
+    if(early||kind==='try-ud'){ p.tryK='ud'; p.udY=y; p.age=19; }
+    if(kind==='try-indie'){ p.tryK='indie'; p.age=23; }
+    T.ids=[p.id]; if(!early)T.ran=tryDayD(y);
+  }
+  const r=b3Of(tid); r.gS+=40000; r.room+=40000; worldReset();
+  const sal=trial?trySal(p,ys):freeAsk(p,tid),fc=faLeftComp(p,tid),y=sponSeason();
+  const [a,b]=payWin(y),days=kind==='late'?14:b-G.day-(kind==='service'?12:0);
+  const pay=early?0:trial?sal:Math.round(sal*days/(b-a)),need=pay+fc;
+  const check=()=>trial?tryWhy(p,tid,ys):freeWhy(p,tid);
+  const sign=()=>trial?trySign(p.id,tid,ys):signFree(p.id,tid);
+  ok(isFree(p)||ys,'준비: 무적 선수'); ok(!check(),'준비: 자금 여유 '+check());
+  ok(early?tryNextY()&&tryCapSeason()>y:pay>0&&(trial||pay<sal),'준비: 계약 시기 '+[y,sal,pay,days]);
+  const budget=n=>{r.uS+=signFunds(tid)-n;worldReset();ok(signFunds(tid)===n,'준비: 잔액 '+signFunds(tid));};
+  const cash=team(from).cash,before=payYear(tid,y);
+  if(need){
+    budget(need-1);
+    const restore=JSON.stringify([p,r]),draws=__rngCalls(),why=check();
+    ok(why.includes('이적자금')&&why.includes(money(need)),'1 부족인데 견적이 다름 '+[need,sal,why]);
+    ok(sign()===why&&p.team==null&&signFunds(tid)===need-1,'잔액 부족 시 계약 또는 차감');
+    ok(cash===team(from).cash&&draws===__rngCalls()&&restore===JSON.stringify([p,r]),'거절 뒤 선수·재정·난수 변경');
+  }
+  budget(need);
+  const n=__rngCalls(),snapshot=JSON.stringify([p,r]);
+  const verify=()=>ok(!check(),'잔액을 맞춰도 거절 '+[need,check()]);
+  verify(); rosterMemoOn(); try{verify();verify();}finally{rosterMemoOff();}
+  ok(viewMemoOn(),'준비: 화면 캐시'); try{verify();verify();}finally{viewMemoOff();}
+  ok(n===__rngCalls()&&snapshot===JSON.stringify([p,r]),'견적 조회로 선수·예산·난수 변경');
+  const why=sign();
+  ok(!why&&p.team===tid&&p.sal===sal,'계약 실패 '+why);
+  ok(signFunds(tid)===0&&payYear(tid,y)-before===pay,'계약 뒤 잔액·연봉 '+[signFunds(tid),payYear(tid,y)-before,pay]);
+  if(fc)ok(team(from).cash===cash+fc&&!p.faLeft,'원소속 구단 보상금');
+  if(early)ok(p.joinY===y+1&&p.ys,'다음 해 입단 예정');
+  if(kind==='late')ok(p.mil?.from===G.day+14,'계약 뒤 입대일');
+}
+T('[12-16 국내 영입 잔액] 시즌 중 무적 선수 계약은 잔여 기간 연봉만 필요하다',()=>unsigned1216('free'));
+T('[12-16 국내 영입 잔액] 미계약 FA 영입은 보상금 전액과 잔여 연봉을 더한다',()=>unsigned1216('fa'));
+T('[12-16 국내 영입 잔액] 전역 예정 무적 선수의 복무 기간은 AI 구단도 지불하지 않는다',()=>unsigned1216('service',true));
+T('[12-16 국내 영입 잔액] 계약 2주 뒤 입대할 무적 선수는 그 기간의 연봉만 필요하다',()=>unsigned1216('late'));
+T('[12-16 국내 영입 잔액] 1월 트라이아웃 정식 계약은 첫해 연봉이 부족하면 거절한다',()=>unsigned1216('try'));
+T('[12-16 국내 영입 잔액] 독립리그 선수와 육성 계약할 때도 최소 연봉이 필요하다',()=>unsigned1216('try-indie'));
+T('[12-16 국내 영입 잔액] AI도 미지명 신인의 육성 계약으로 이적자금을 초과할 수 없다',()=>unsigned1216('try-ud',true));
+T('[12-16 국내 영입 잔액] 겨울 트라이아웃은 결산 뒤 열린 다음 해 예산으로 심사한다',()=>unsigned1216('try-winter'));
+T('[12-16 국내 영입 잔액] 결산 전 미지명 신인의 다음 해 계약은 올해 잔액을 쓰지 않는다',()=>unsigned1216('try-early'));
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;

@@ -81,11 +81,28 @@ function domesticRosterWhy(tid,nextOnly=false){ return rosterFullMsg(tid,nextOnl
 /* 같은 금액·적용 시즌의 상한 검사를 화면·직접 계약·AI 후보 선정이 함께 사용한다. 조회는 결재 효과를 적용하지 않는다. */
 function domesticCapCheck(p,tid,sal,key,s=sponSeason()){ const X=WORLD_BUILD>0?{ids:new Set(),amt:0}:postCapOut(tid,s), sk=X.ids.size?X.ids:null; const after=capPayWith(tid,p.id,sal,s,sk).tot, before=capPayWith(tid,null,null,s,sk).tot; return postCapNote(tid===ME()?capOwnerCheck(after,before,s,key):aiCapTake(tid,after,before,s),X); } /* 12-15: pending postings count as leaving */
 function domesticCapWhy(c){ return c&&(c.hard||c.ok===false)?(c.msg||'구단주 허용 한도를 넘거나 긴축 중이라 이 연봉으로 계약할 수 없습니다.'):''; }
-/* Funds for an unsigned-player contract (review 12-05 #59/#60). Three budgets on (19d): the compensation to the old club comes from the 영입 예산 and the salary must fit the 연봉 예산,
-   the same split as the FA market (faFundsCheck). Old pool (world build, budgets off): the old combined check. Same rule for our club and AI; no RNG */
+/* The top-40 check uses the face salary. Transfer funds pay only the
+   change in this club's rounded payroll and any full cash compensation. */
+function milLateDue(p){ return milFree(p)&&p.age>=28&&!(p.mil&&p.mil.app); }
+function freeWageChange(p,tid,sal){
+  const y=sponSeason(),q={...p,team:tid,sal,joinY:undefined};
+  milInit(q);
+  const proof=milProofPlan(q,G.day);
+  if(proof)q.mil=proof.mil;
+  if(milLateDue(q))q.mil={unit:'현역',from:G.day+14,until:G.day+14+MIL_DAYS};
+  if(y===G.year)q.tLog=(p.tLog||[]).concat({y,d:G.day,f:null,t:tid,s:sal});
+  return payYear0(tid,y,apVals().map(v=>v.id===q.id?q:v))-payYear(tid,y);
+}
+function freeTransferWhy(p,tid,sal,fc=0){
+  const left=signFunds(tid);
+  // Most lists have ample funds. Only price the dated move near the limit.
+  if(left>=fc+sal)return '';
+  const need=fc+freeWageChange(p,tid,sal);
+  return need>0&&left<need?`이적자금 부족 · 올해 연봉${fc?'과 보상금':''}으로 ${money(need)}이 필요합니다.`:'';
+}
 function freeFundsWhy(p,tid,sal){ const fc=faLeftComp(p,tid), r3=b3Of(tid), cm=()=>`미계약 FA ${p.name}을(를) 데려오려면 원소속 구단 ${tshort(p.faLeft.from)}에 보상금 ${money(fc)}(${p.faLeft.g}등급)도 내야 합니다. 영입 예산이 모자랍니다.`;
   if(!r3)return fc>0&&signFunds(tid)<fc+sal?cm():''; if(fc>0&&signFunds(tid)<fc)return cm();
-  if(signFunds(tid)<fc+sal)return `이적자금 부족 · 올해 연봉${fc?'과 보상금':''}으로 ${money(fc+sal)}이 필요합니다.`;
+  const short=freeTransferWhy(p,tid,sal,fc); if(short)return short;
   const c=faSupportCap(p,sal,tid), A=b3Allow(tid,r3), before=capPayWith(tid,null,null,c.s).tot; return c.pay>A.p&&c.pay>before?`연봉 예산 초과 · 계약하면 연봉 총액이 ${money(c.pay)}로 올해 연봉 예산 ${money(A.p)}을 ${money(c.pay-A.p)} 넘습니다. 재정 화면에서 영입 예산을 연봉 예산으로 옮기거나 다른 선수를 정리하세요.`:''; }
 /* Unsigned-FA (p.faLeft) gate and settlement shared by every route that signs him (signFree, tryout trySign; review 12-05 #67/#68/#79): external-FA limit of the latest market
    (G.fa; his own club exempt), compensation from the 영입 예산 and salary against the 연봉 예산 (freeFundsWhy), then compensation paid, FA contract bookkeeping and the count. Every club the same; no RNG */
@@ -104,7 +121,7 @@ function signFree(id,tid){ if(tid==null&&userRole()!=='pro')return USER_ROLE_MSG
   if(tid===G.user)addLog(`무적 선수 ${p.name}(${posLabel(p)}, ${p.age}세)과(와) 연 ${money(sal)}에 계약했습니다.`); else if(ovr(p)>=50)wire('이적',`${tname(tid)}, 무적 선수 ${p.name} 영입`,{tid,ref:p.id});
   void yrs; return ''; }
 /* 소속 없이 해를 넘겨 새해 입대 검사(milNewYear)를 피한 28세 이상 미필: 새 구단에 들어가면 2주 뒤 현역(무적 계약·웨이버 양수) */
-function milLate(p,tid){ try{ milInit(p); milProofFix(p); if(milFree(p)&&p.age>=28&&!(p.mil&&p.mil.app)){ enlist(p,'현역',G.day+14); if(tid===G.user)mail('운영팀',`${p.name} 현역 입대 예정 · ${dmd(G.day+14)}`,`${p.name}은(는) 입대 연기 한도(28세)를 넘긴 미필 선수라 합류 2주 뒤 현역으로 입대합니다.`,{kind:'병역',ref:p.id}); } }catch(e){} }
+function milLate(p,tid){ try{ milInit(p); milProofFix(p); if(milLateDue(p)){ enlist(p,'현역',G.day+14); if(tid===G.user)mail('운영팀',`${p.name} 현역 입대 예정 · ${dmd(G.day+14)}`,`${p.name}은(는) 입대 연기 한도(28세)를 넘긴 미필 선수라 합류 2주 뒤 현역으로 입대합니다.`,{kind:'병역',ref:p.id}); } }catch(e){} }
 /* 새해: 2년 동안 계약하지 못한 선수, 38세 이상은 은퇴 */
 function freeYear(){ let n=0; for(const p of freeList()){ if(G.year-p.freeSince>=FREE_YEARS||(p.age>=RET_VET_AGE&&(WORLD_BUILD||retireVetRule(p))&&(p.freeDay==null||G.day-p.freeDay>=FREE_VET_DAYS))||ovr(p)<26||faLeftFringeOut(p)){ /* 11-20 노장 방출(사용자): 37세 이상(RET_VET_AGE, 35~36세는 예전처럼 무적 2년)은 방출·FA 미계약 뒤 FREE_VET_DAYS(약 넉 달) 넘게 아무도 데려가지 않았으면 새해에 은퇴한다(예전 38세 일괄). 그보다 늦게 풀린 노장은 다음 시즌 무적 시장에서 한 번 더 기다린다. 우리·AI 출신 같음 */ story(p,p.faLeft?'미계약 FA로 지내다 은퇴':'무적 선수로 지내다 은퇴','move'); if(p.faLeft){ wire('FA',`미계약 FA ${p.name}(${p.age}세)이(가) 새 팀을 찾지 못하고 은퇴했습니다.`,{ref:p.id}); if(p.faLeft.from===ME()&&!G.unemp)note('FA',`우리 구단 출신 미계약 FA ${p.name}이(가) 계약하지 못하고 은퇴했습니다.`); } let rec=null; try{ rec=retireRecord(p); }catch(e){} try{ obFromPlayer(p,rec); }catch(e){} if(Array.isArray(G.retired))G.retired.push({name:p.name,team:null,age:p.age}); dropP(p.id); n++; /* 정상 은퇴와 같이 통산 기록·명예의 전당 심사를 거친다 */ } } try{ freeIndie(); }catch(e){} return n; }
 /* 구단주 11-27 FA 미아: 1군 언저리 기량으로 FA를 신청했다가 계약하지 못한 30세 이상 미계약 FA는 FREE_VET_DAYS(약 넉 달) 넘게 아무도 데려가지 않으면 새해에 은퇴한다(원소속 구단 늦은 재계약·다른 구단 영입 기회는 그 전까지 faLeftAi·signFree). 29세 이하는 다른 무적 선수처럼 2년 기다린다 */

@@ -14,7 +14,11 @@ async function reveal(selector){await p.evaluate(selector=>workspaceReveal(selec
 const tried=new Set();for(let n=0;n<25&&await p.evaluate(()=>G.scouts.length<SCOUT_MAX);n++){const offers=p.locator('[data-a="hireScout"][data-v$=":0.2"]:visible');let next=null;for(let j=0;j<await offers.count();j++){const v=await offers.nth(j).getAttribute('data-v');if(!tried.has(v)){tried.add(v);next=offers.nth(j);break;}}if(!next)break;await next.click();if(await p.locator('#cfm [data-a="cfmOk"]').count())await p.locator('#cfm [data-a="cfmOk"]').click();}
 await p.evaluate(()=>A.go('cfg:auth'));await reveal('[data-a="handOff"][data-v="scout"]');if(!await p.evaluate(()=>G.scoutAuto))await p.locator('[data-a="handOff"][data-v="scout"]:visible').click();assert.equal(await p.evaluate(()=>G.scoutAuto),true,'scout delegation enabled by real control');report.scouts=await p.evaluate(()=>({n:G.scouts.length,delegated:G.scoutAuto,status:scoutWorkStatus()}));await p.evaluate(()=>A.stopCfg());await reveal('#stopCard');if(label!=='tablet'){const checks=p.locator('#stopCard input[data-a="stopTg"]');const keys=await checks.evaluateAll(es=>es.map(e=>e.dataset.v));for(const key of keys){const input=p.locator('#stopCard input[data-v="'+key+'"]');if(await input.isChecked())await input.uncheck();}}await p.evaluate(()=>A.go('home'));const initial=await p.evaluate(()=>({day:G.day,year:G.year}));report.start=initial;
 async function clearOverlays(){for(let n=0;n<8;n++){if(await p.locator('#cfm [data-a="cfmOk"]:visible').count()){log.push({confirm:await p.locator('#cfm h3').innerText()});await p.locator('#cfm [data-a="cfmOk"]').click();report.decisions++;await p.waitForFunction(()=>!UI.advRun,null,{timeout:120000});continue;}if(await p.locator('.wk-acts [data-a="wkClose"]:visible').count()){const state=await p.evaluate(()=>({games:G.dig?.games?.length||0,from:UI.wkres.from,to:UI.wkres.to}));assert.ok(state.games<=3,'기본 계속은 3경기 이내');log.push({result:state});await p.locator('.wk-acts [data-a="wkClose"]').click();report.batches++;continue;}if(await p.locator('[data-a="annClose"]:visible').count()){await p.locator('[data-a="annClose"]:visible').first().click();continue;}break;}}
-async function administrative(){const list=await p.evaluate(()=>{const acts=[];if(G.draft&&!G.draft.done){advanceDraft(false);acts.push('신인 드래프트 자동 지명');}for(const c of G.comp||[])if(c.stage!=='done'){compAuto(c);acts.push('보상 명단 기본안');}if(G.offers?.length&&G.unemp){answerOffer(G.offers[0].id,false);acts.push('야인 제안 거절');}if(G.contract&&!G.contract.done&&G.day>=KD(12,10)){const r=confirmContracts();acts.push('연봉 결산: '+r);}if(rosterN(G.user)>ROSTER_MAX){trimRoster(G.user,ROSTER_MAX);acts.push('선수단 정원 정리');}if(!G.unemp&&!G.mgr[G.user]){if(!G.mmarket.length)refreshMgrMarket();hireMgr(G.mmarket[0].id,2);acts.push('감독 후임 선임');}if(G.mgr?.[G.user]?.yrs===0){renewMgr(2);acts.push('감독 재계약');}if(acts.length){save();render();}return acts;});report.administration.push(...list);}
+async function administrative(){const list=await p.evaluate(()=>{const acts=[];if(G.draft&&!G.draft.done){advanceDraft(false);acts.push('신인 드래프트 자동 지명');}for(const c of G.comp||[])if(c.stage!=='done'){compAuto(c);acts.push('보상 명단 기본안');}if(G.offers?.length&&G.unemp){answerOffer(G.offers[0].id,false);acts.push('야인 제안 거절');}if(G.contract&&!G.contract.done&&G.day>=KD(12,10)){const C=G.contract,reason=confirmContracts();
+ if(C.done)acts.push('연봉 계약 완료');
+ else if(typeof reason==='string'&&reason.trim())acts.push('연봉 계약 보류 · '+reason);
+ else throw Error('계약 확정 뒤 완료 표시와 보류 사유가 모두 없습니다.');
+}if(rosterN(G.user)>ROSTER_MAX){trimRoster(G.user,ROSTER_MAX);acts.push('선수단 정원 정리');}if(!G.unemp&&!G.mgr[G.user]){if(!G.mmarket.length)refreshMgrMarket();hireMgr(G.mmarket[0].id,2);acts.push('감독 후임 선임');}if(G.mgr?.[G.user]?.yrs===0){renewMgr(2);acts.push('감독 재계약');}if(acts.length){save();render();}return acts;});report.administration.push(...list);}
 async function visitReports(i){
  await p.evaluate(()=>{closeSheets();A.go('roster');});
  const table=p.locator('.roster-list > :is(.tw,.ws-scroll):visible').filter({has:p.locator('tr[data-a="player"] .rtc-name')}).first();
@@ -65,6 +69,22 @@ let stalled=0,latest=initial.day;for(let i=0;i<turns;i++){await clearOverlays();
 await button.click();await p.waitForFunction(()=>!UI.advRun,null,{timeout:120000});await clearOverlays();const after=await p.evaluate(()=>({day:G.day,date:dstr(G.day),year:G.year,need:ibNeedList().length,selected:UI.ibSel,block:blocker()}));if(after.day>state.day){report.advances++;stalled=0;latest=after.day;log.push({turn:i,from:state.day,to:after.day,date:after.date});}else{report.reads++;const action=await p.evaluate(()=>{const m=G.mail.find(m=>m.id===UI.ibSel);if(!m)return null;const active=(m.acts||[]).map((a,index)=>({a,index})).filter(x=>!mailButtonStatus(m,x.a));const event=active.find(x=>x.a.a==='evPick'),iv=active.find(x=>x.a.a==='ivSkip'),no=active.find(x=>x.a.a==='offerNo'),choice=event||iv||no;return {id:m.id,subject:m.subj,oid:m.oid,choice:choice?m.id+':'+choice.index:null,actions:active.map(x=>[x.a.a,x.a.v])};});log.push({turn:i,read:action,date:after.date});if(action?.choice){const a=p.locator('.ibm [data-a="mailAct"][data-v="'+action.choice+'"]');if(await a.isVisible())await a.click();}else if(action?.oid){const no=p.locator('[data-a="offerNo"][data-v="'+action.oid+'"]');if(await no.isVisible())await no.click();}if(++stalled>12)throw Error('같은 날짜 반복: '+JSON.stringify({state,after,action}));}
 await p.waitForTimeout(520);if(i%25===0)console.log(label,'반복 플레이',i,after.date,'진행',report.advances,'소식',report.reads);}
 await clearOverlays();await visitReports(turns);report.end=await p.evaluate(()=>({day:G.day,date:dstr(G.day),year:G.year,record:G.sea.rec[G.user],lastYear:G.last?.y,lastRank:G.last?.order?.findIndex(t=>t.tid===G.user)+1,lastRecord:G.last?.order?.find(t=>t.tid===G.user),cash:team(G.user).cash,wallet:personalState().cash,scouts:scoutWorkStatus(),messages:ibNeedList().map(m=>m.subj)}));assert.ok(report.advances>=Math.min(10,turns/4));assert.deepEqual(errors,[]);
+// Short diagnostic runs may stop before settlement. Full-season jobs can
+// require the year boundary explicitly to catch an early end or a stalled save.
+if(process.env.PLAY_REQUIRE_YEAR==='1'){
+ assert.equal(report.end.year,initial.year+1,'다음 시즌 진입');
+ assert.equal(report.end.lastYear,initial.year,'직전 결산 연도');
+ assert.equal(report.end.lastRecord?.tid,tid,'결산 구단');
+ assert.equal(report.end.lastRecord.w+report.end.lastRecord.l+report.end.lastRecord.t,144,'정규시즌 경기 수');
+}
+function resumeDetails(){
+ const club=G.user, order=G.last?.order, rank=order?.findIndex(r=>r.tid===club);
+ const record=r=>r==null?null:[r.w,r.l,r.t];
+ return {slot:curSlot(),club,day:G.day,year:G.year,record:record(G.sea.rec[club]),
+   lastYear:G.last?.y??null,lastRank:rank>=0?rank+1:null,lastRecord:record(order?.[rank]),
+   cash:team(club).cash,wallet:personalState().cash};
+}
+const beforeContinue=await p.evaluate(resumeDetails);
 const saved=await p.evaluate(async()=>{
  const slot=curSlot(),club=G.user,day=G.day;
  if(!await saveCurrentConfirmed())throw Error('playthrough save was not committed');
@@ -78,6 +98,9 @@ assert.equal(await resume.getAttribute('data-v'),String(saved.slot),'continued s
 await resume.click();
 await p.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length&&(!UI.title||UI.slotMsg),null,{timeout:120000});
 assert.deepEqual(await p.evaluate(()=>({slot:curSlot(),club:G?.user,day:G?.day})),saved,'플레이 뒤 재접속 저장');
+const resumed=await p.evaluate(resumeDetails);
+assert.deepEqual(resumed,beforeContinue,'이어하기 후 당해·직전 성적, 구단 현금과 개인 자금');
+report.resumed=resumed;
 assert.deepEqual(errors,[],'page errors after resuming');
 console.log(label,'플레이 완료',JSON.stringify(report.end));}
 catch(e){report.failure=e.stack;report.errors=errors;failures.push(label+': '+e.message);await p.screenshot({path:path.join(out,label+'-failure.png'),scale:'css'}).catch(()=>{});const state=await p.evaluate(()=>JSON.stringify(G)).catch(()=>null);if(state)fs.writeFileSync(path.join(out,label+'-failure-save.json'),state);console.log(label,'플레이 실패',e.message);}finally{fs.writeFileSync(path.join(out,label+'-report.json'),JSON.stringify(report,null,2));reports.push(report);await context.close();}}
