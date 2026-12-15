@@ -15,6 +15,10 @@
 - [Hub](roster-hub-1213.md) [Stats](HANDOFF.md#roster-inputs) [Roster & traits](roster-studio-1214.md).
 - [Careers](perf-1214.md) · [Speed](speed-1214.md) · [Savant / 감독실](HANDOFF.md#savant-1214).
 
+## bracket-tree-1215-ready
+
+- 16_league psl2S/psl2Card/psl2View: two-league bracket as a tournament row (hidden-game rules as bkSeries), 06_home homeLg2Body per-league table. Test `12-15 양대 리그 대진표`. Classic home strip (46_dash stBand) still mixes leagues.
+
 ## pitch-metrics-1215-ready
 
 - 46f type called/vmax, row fp/fpsw (not added to pre-existing season rows). Savant/rec new metrics. Test 투구 지표 12-15; STRIP same-output-strip-pitch-1215.
