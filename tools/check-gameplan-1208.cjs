@@ -308,6 +308,9 @@ const {startHtmlServer}=require('./lib/ui-server.cjs');
       await page.locator('[data-a="gpLnAct"][data-v="undo"]').click();
       assert.deepEqual(await order(),ord0,'되돌리기 still restores after a drag');
       /* A held finger need not move while rows scroll past it. The sticky tabs and decision bar are outside the playable area. */
+      // All nine slots fit above the bottom edge at 390x844 after the redundant header is gone.
+      const shortBoard=phone&&width<600&&height>780;
+      if(shortBoard)await page.setViewportSize({width,height:780});
       if(phone)for(const up of [true,false]){
         const p=await page.evaluate(up=>{
           const wrap=document.querySelector('.gp-wrap');
@@ -336,12 +339,24 @@ const {startHtmlServer}=require('./lib/ui-server.cjs');
           }
           return samples;
         },p);
+        // CDP can acknowledge the command one frame before pointercancel is dispatched.
+        // Record the result synchronously after the game listener, and require cleanup in that event.
+        await page.evaluate(()=>{
+          window.qcBoardCancel=null;
+          document.addEventListener('pointercancel',()=>{
+            window.qcBoardCancel=[!!gpDndState()?.on,document.querySelectorAll('.gp-ghost,[data-gpt].over,[data-dnd]').length];
+          },{once:true,capture:true});
+        });
         await touch('touchCancel');
+        await page.waitForFunction(()=>window.qcBoardCancel!==null,undefined,{timeout:3500});
+        assert.deepEqual(await page.evaluate(()=>window.qcBoardCancel),[false,0]);
         assert.ok(samples.some(([d])=>(up?-d:d)>=p.h),'scroll at visible edge '+JSON.stringify(samples));
         assert.ok(samples.every(([,target,over])=>target===over),'hover follows the card under a stationary finger '+JSON.stringify(samples));
         assert.equal(await page.locator('.gp-ghost,[data-gpt].over,[data-dnd]').count(),0);
         assert.deepEqual(await order(),ord0,'cancelling the held drag preserves batting order');
       }
+      if(shortBoard)await page.setViewportSize({width,height});
+
       await page.evaluate(()=>A.gpTab('def'));
       const posOf=()=>page.evaluate(()=>Object.fromEntries(gpDraft().lnR.map(x=>[x[1],x[0]])));
       const pos0=await posOf();
