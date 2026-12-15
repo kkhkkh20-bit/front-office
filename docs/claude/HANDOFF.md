@@ -1285,3 +1285,8 @@ See also [staff opinions and manager conversations](#staff-talk-1214).
 
 - [Five-season replay and 47 two-load probes](qc-1213.md#suspended-game-replay-and-two-restores--dec-15-utc) · `360187f28`. The old raw 2046 save still flags the missing result. Use `check-season-totals-1215.cjs --history --reload` for load recovery. The independent rerun of the original faulty game kept one correct result with no exception and reached January 2047.
 - [Delegation and desktop settings](qc-1213.md#delegation-and-desktop-settings--dec-15-utc) · `da07d56d6`, `011c57d2b`, `4b5131df1`, `844a5c8e7`, `ec825b454`. Build, static, world/RNG, 332 unit tests, the six browser checks and rules `카페 11-21 야구화이팅` and `12-08 구단 비교` passed. Third audit and longer careers continue separately. Device and Safari tests remain open. [Titles](qc-1213-list.md) · [Rule snapshots](qc-1213-rules.md).
+
+## 2026-12-15 · codex-qc-1213 · Third audit complete
+
+- [5,080 rule titles and verified replays](qc-1213-rules.md#rule-audit-at-c2642affd) · `c2642affd` passed 5,067 on the original revision. All 13 exceptions passed separately. `be92dd57a` passed the 144-case follow-up. `9df21b7e9` fixed the mentor UI harness, 7/7 with `멘토위임 UI`.
+- [Evidence and remaining work](qc-1213.md#third-complete-rule-audit-and-comparison-screens--dec-15-utc) · `610122c79` passed club sorting at six widths, roster preview reuse/cancellation, rating colours and player tools. The 23 January club totals reconcile. A separate starter/relief chart discrepancy is being verified. [All titles](qc-1213-list.md).
