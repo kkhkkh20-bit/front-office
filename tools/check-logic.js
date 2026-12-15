@@ -29557,6 +29557,47 @@ T('[구단 운영 12-15 빠른 외국인 교체] 초반에 잘 치는 야수와 
   ok(!open(),'개막 맹타 중인 포수');
   Object.assign(h,{h:5,hr:0});ok(open()?.old===bat,'부진한 포수');
 });
+T('[구단 운영 12-15 인선] 감독 선임과 재계약은 높은 명성보다 운영·안목·장악력·휴식 관리와 예산을 중시한다',()=>{
+  const {t,tid}=clubWinter1215(), m=G.mgr[tid];
+  const a={...m,id:'earlyStar',age:55,interim:false,mmC:null,ob:null,preT:null,fame:91,tac:54,disc:37,rest:39,eye:36,sal:740};
+  const b={...a,id:'readyCoach',fame:35,tac:62,disc:71,rest:78,eye:80,sal:380};
+  G.mmarket=[a,b]; const n=__rngCalls();
+  ok(aiMgrPick(t,[a,b])===b&&__rngCalls()-n===2,'실무 능력 또는 후보별 난수');
+  const weak=aiMgrRenewChance(t,a);
+  ok(weak<aiMgrRenewChance(t,b),'만료 감독 비교');
+  b.preT=G.user;
+  ok(aiMgrRenewChance(t,a)>weak,'다른 구단 선임 예약자를 대안으로 계산');
+  t.plan.k='build';const dev=aiMgrSkill(t,b);
+  t.plan.k='win';ok(dev>aiMgrSkill(t,b),'재건 팀 안목');
+  G.cfg.soft=true;ok(aiMgrRenewChance(t,a)===.6,'쉬움 재계약 변경');
+});
+T('[구단 운영 12-15 인선] 같은 종합 능력이라면 2군 감독은 육성을, 1군은 지도를 우선해 실제 계약한다',()=>{
+  const {t,tid}=clubWinter1215(); t.plan.k='build';G.day=KD(2,1);
+  const cur={...mkCoach('fm'),sk:40,dv:40,yrs:0,sal:80,age:50,role:'fm',cs:G.year-1};
+  const a={...cur,id:7777001,sk:78,dv:58,res:tid},b={...a,id:7777002,sk:58,dv:78};
+  G.coach[tid].fm=cur;
+  for(const k of CKEYS)if(k!=='fm')G.coach[tid][k]={...cur,role:k,id:7777100+CKEYS.indexOf(k),sk:90,dv:90};
+  delete t.coachHireM;G.cmTaken=null;G.cmarket=[a,b];
+  ok(cmAiFitGain(t,{...a,role:'pc'},cur,'pc')>cmAiFitGain(t,{...b,role:'pc'},cur,'pc'),'1군 지도');
+  cmAiMonthly();
+  ok(G.coach[tid].fm===b&&G.cmarket.includes(a)&&!G.cmarket.includes(b)&&G.cmTaken.top===1,'육성 코치 채용과 횟수');
+});
+T('[구단 운영 12-15 인선] 고급 스카우트를 확보해 실제 명단에 넣고 국내 담당 공백, 연봉 상한, 월간 한도를 지킨다',()=>{
+  const {t,tid}=clubWinter1215(); const s=mkScout(3),e=mkScout(4);
+  Object.assign(s,{role:'am',region:REG[0],sal:75,since:G.day-400,trip:null});
+  Object.assign(e,{role:'am',sal:100,region:REG[0]});
+  G.lgStaff={[tid]:{sc:[s],an:[]}};G.stAiTop=null;
+  const test=()=>stAiUpgrade(t,'sc',[s],[e],.4);
+  ok(test()?.up===e,'한 등급 개선 누락');
+  e.region=REG[1];ok(!test(),'지역 공백');e.region=REG[0];e.sal=5000;ok(!test(),'인건비 초과');e.sal=100;
+  s.since=G.day;ok(!test(),'당해 신규 채용');s.since=G.day-400;
+  G.scoutMarketM=G.amarketM=G.year*100+dobj(G.day).m;G.scoutMarket=[e];G.amarket=[];
+  const staff=G.lgStaff[tid];
+  staff.sc.push(...Array.from({length:stAiPlan(t).tSc-1},(_,i)=>({...s,id:'saaa'+i,sal:10,skill:4,region:REG[1]})));
+  withRng(11,()=>stAiStaff());
+  ok(staff.sc.includes(e)&&!staff.sc.includes(s)&&G.scoutMarket.includes(s)&&!G.scoutMarket.includes(e),'시장 이동');
+  ok(!stAiTopOk(e)&&stAiPay(staff)<=stAiPlan(t).payMax,'월간 상한');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
