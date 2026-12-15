@@ -135,7 +135,7 @@
 **테스트**: 수동, 직접 제안, 한 표 차 재표결, 짝 없음, 취임일 전후.
 **위험**: 중간. `expand-region-1215`가 같은 파일을 수정 중이라 그 배포 뒤에 시작한다. `expVote`의 구단별 `R()`은 그대로 둔다.
 
-### 4단계: AI 구단의 시즌 운영
+### 4단계: AI 구단의 시즌 운영 (완료 12-16, `two-league-s4-1216-ready`)
 - `teamCtx`를 먼저 고친다. `contend`만 환산하고 `rk` 사용처를 확인한다. 영입·판매 기준이 함께 바로잡힌다.
 - `aiDeadlinePush`: 리그별로 구매·판매 구단을 뽑는다. `deadlineRumors`, `deadlineDecision`도 같은 기준.
 - `raceOut`은 `raceLock`과 `gbCut`을 쓴다. `mgrPush`, `aiVal`, `gmHeat`, `aiFoSwap`, `injTreatAi`, `allInPick`, `capRaceRank`, `aiTitleShot`, `rankNowT`·`uRank` 사용처, `aiPlanCtx`, `aiDevPolicy`, 선수 이적 요청을 옮긴다.
@@ -143,6 +143,22 @@
 
 **테스트**: 리그 2·3위가 판매 구단에 없음, 9월에 리그 3위 경쟁 구단이 유망주 운영으로 바뀌지 않음, 사용자 구단도 같은 판정. 기존 트레이드 테스트 통과.
 **위험**: 높음. 새 `R()` 호출은 넣지 않는다. 다만 이미 분리된 저장은 판단이 달라지므로 이후 전개가 달라진다. 이적 건수와 상한 초과 구단 수를 전후로 비교한다.
+
+**구현 메모(12-16)**
+- 도우미(`89c_league_race.js` 끝): `raceOn`, `raceLgRows(tid,order)`(분리 때 같은 리그 행만), `raceCutRow(tid,order)`(리그 마지막 시드 행, 단일은 `order[4]`), `raceIdx(tid,order)`(리그 안 엄격 순위), `raceEqT`(예외 없는 `raceEq`). 단일 리그에서는 모두 예전 값이다.
+- `teamCtx`: `contend`만 `raceEq`로 환산. `v.rk`는 합산 순위로 남겼다(밖에서 읽는 곳 없음).
+- 마감 매매는 `dlSide(row,i,S)` 하나로 판정한다(`buy`/`sell`/`in`/`out`, 사용자·AI 같은 판정, `aiDeadlinePush`만 우리 구단을 건너뜀).
+  - 분리: 진출권(시드) 구단은 팔지 않는다. 구매 = 시드 안, 리그 최고 승률이 아니고 r10 1~4, 리그 1위와 8경기 안. 판매 = 시드 밖이면서 r10 8 이상이거나 리그 마지막 시드와 8경기 이상.
+  - 8구단 리그에서는 리그 2위만 구매(r10 3), 리그 3위는 r10 5라 예전 5위처럼 구매하지 않는다. 구매 구단 수는 10구단 3팀 → 16구단 2팀.
+  - `deadlineRumors`: 분리 때 구매 = 시드 안, 판매 = 시드 밖 r10 7 이상. 문구는 `raceTxt`. `deadlineDecision`(사용자 이벤트): 분리 때 리그 순위와 진출선 경기 차 문구.
+- `raceOut`: 분리 때 `raceLock`이 있으면 그것, 없으면 후반(남은 경기 20% 미만)이고 시드 밖이며 `gbCut` 8 이상. `youthOn`이 이것을 써서 9월 리그 3위 구단은 유망주 기용으로 바뀌지 않는다.
+- `mgrPush`, `woWeek`(선수 이적 요청), `fOutOfRace`: `S[4]` 대신 `raceCutRow`, 순위는 `raceIdx`/`raceEqT`.
+- `raceEq` 환산: `aiVal`, `gmHeat`(지금과 `G.proj` 예상 둘 다), `aiFoSwap`, `aiImportRunIn`, `injTreatAi`, `allInPick`(`lastEq`), `aiDevPolicy`, `99_ai_parity` 자금 요청, `uRank` 사용처(`93_mgr_conflict` 셋, `36_relations` 둘, `38_poach_fagrade`, `67_cowatch` 건의 조건). 인터뷰 순위(`52_interviews`, `52b_iv_variety`)는 리그 순위.
+- `capRaceRank`: 분리 때 리그 안 엄격 순위. `capRaceTop()`이 1이라 상한 +20%p는 리그 1위 둘, +10%p(2위)는 없다(6절 결정). `aiTitleShot`도 리그 1위만.
+- `aiPlanCtx`: 분리 때 전력 순위는 리그 안 순위를 `raceR10`으로, 성적 순위는 `raceInfo().r10`(시즌 중) 또는 `seasonEq(G.last)`(시즌 뒤)로 바로 10구단 척도. 단일 리그는 예전 식 그대로(부동소수 계산 순서도 같음). 7월 계획 변경 기사 문구는 `r.short`.
+- 리그 안 경쟁: `domScores`(지난 시즌 정규 1위는 `pennantsOf`, 시즌 중 선두 차·시즌 밖 전력 차는 리그별), `rivSeason`(리그별 1·2위와 진출선 경계), `specialKind`(같은 리그끼리, r10 7 안·한쪽 5 안). `leaderGap`도 리그 선두.
+- 손대지 않음: `domLead`는 여전히 한 구단(리그별 독주 구단 둘은 아님). `aiRift`(87_ai_events, 예상 대비 부진)는 목록 밖이라 그대로. `08_switch_team` 일자리 순위, `90_mgr_scenes` 상대 문구는 다른 단계.
+- 테스트: `[12-16 양대리그 4단계]` 둘(마감 매매 판정·단일 리그 그대로, 9월 리그 3위의 raceOut·aiDevPolicy·상한 우대·독주).
 
 ### 5단계: 포스트시즌 주변 화면
 대진표 작업자의 결과(`psLg2Data`, `psLg2Pair`)를 재사용한다.
