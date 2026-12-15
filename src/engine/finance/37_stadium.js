@@ -238,7 +238,7 @@ function newStadAIPick(tid){ const t=team(tid), S=stadOf(tid), H=stadOccHist(S).
 function newStadXpWhy(tid){ const q=stadOf(tid).xq, X=q&&STADX_K[q.k]; if(!X)return ''; return q.stage==='build'?`${X.l} 공사가 끝난 뒤 신구장을 추진할 수 있습니다.`:q.stage==='ok'?`시와 합의한 ${X.l}이(가) 남아 있습니다. 착공해 마치거나 합의가 끝난(${dmdA(q.exp)}) 뒤 신구장을 추진할 수 있습니다.`:`시와 ${X.l}을(를) 협의하고 있습니다. 결과가 나온 뒤 신구장을 추진할 수 있습니다.`; } /* 검수 174: 증설 협의·합의·공사가 남아 있으면 신구장 협상을 열지 않는다(사람·AI 같은 규칙) */
 function newStadCan(){ const S=stadOf(G.user); return !S.proj&&!newStadXpWhy(G.user)&&G.year-stadBuilt(G.user)>=20&&!(S.retry&&G.year<S.retry); }
 function newStadTalk(){ const S=stadOf(G.user); { const w=newStadXpWhy(G.user); if(w&&!S.proj)return w; } if(!newStadOpen(G.user).length)return '지금 구장과 달라지는 규모가 없어 시가 신구장을 검토하지 않습니다. '+newStadLimTxt(G.user)+'.'; if(!newStadCan())return S.retry&&G.year<S.retry&&!S.proj?`신구장 협상은 ${S.retry}년에 다시 시도할 수 있습니다.`:'지금은 신구장 협상을 시작할 수 없습니다(개장 20년 이상 구장만).'; const t=team(G.user);
-  if(t.trust<45)return `구단주 신뢰(${t.trust})가 45 이상이어야 구단주가 지자체 협상을 허락합니다.`;
+  if(t.trust<45)return `구단주 신뢰(${ownerTrustText(t.trust)})가 45 이상이어야 구단주가 지자체 협상을 허락합니다.`;
   S.proj={stage:'talk',start:G.day,res:G.day+180}; addLog(`${team(G.user).city}시와 신구장 건립 협상을 시작했습니다. 결과는 ${dmd(G.day+180)}쯤 나옵니다.`);
   news('구단',`${tfull(t)}, 신구장 건립 추진`,`${stadName(G.user)} 개장 ${G.year-stadBuilt(G.user)}년. 구단이 ${t.city}시와 신구장 협상에 들어갔습니다.`,1); return ''; }
 /* 신구장 사업은 구단 몫이다: 단장이 떠나도 협상·공사는 그 구단(AI)이 이어서 마친다 */
