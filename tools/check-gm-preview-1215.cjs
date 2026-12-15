@@ -34,9 +34,9 @@ async function inspect(page,url,width){
   });
   const click=async selector=>{
     await page.evaluate(sel=>workspaceReveal(sel),selector);
-    const button=page.locator(selector+':visible').first();
-    await button.scrollIntoViewIfNeeded();
-    await button.click();
+    // The profile can redraw while a portrait is decoding. Let Locator.click
+    // scroll and resolve the live target in one retryable action.
+    await page.locator(selector+':visible').first().click();
   };
   const successor='[data-a="gmSuccAsk"]';
   await click(successor);
