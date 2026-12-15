@@ -39,7 +39,7 @@ const SHOTS=process.env.SHOTS||'';
    if(tab==='full'){ const f=await page.evaluate(()=>({tb:[...document.querySelectorAll('table.sf-full tbody')].map(b=>b.querySelectorAll('tr').length),cut:document.querySelectorAll('table.sf-full tr.cut').length,od:[...document.querySelectorAll('table.sf-full .sf-po b')].length}));
     const want=mode==='single'?[10]:mode==='split'?[8,8]:[5,5,5,5]; JSON.stringify(f.tb)===JSON.stringify(want)&&f.cut===want.length?good(`${w} ${mode} detail standings ${JSON.stringify(f.tb)}, lines ${f.cut}, odds cells ${f.od}`):bad(`${w} ${mode} detail standings ${JSON.stringify(f)}`); }
    if(tab==='chart'){ const c=await page.evaluate(()=>({n:document.querySelectorAll('.rchart-big .rc-l').length,t:(document.querySelector('.rchart-big')||{}).textContent||''}));
-    const want=mode==='single'?10:mode==='split'?8:10; c.n===want&&(mode==='single'?c.t.includes('가을야구권'):c.t.includes('순위'))?good(`${w} ${mode} rank chart: ${c.n} clubs`):bad(`${w} ${mode} rank chart ${c.n} ${c.t.slice(0,60)}`); } }
+    const want=mode==='single'?10:mode==='split'?8:10; c.n===want&&(mode==='single'?c.t.includes('가을야구권'):mode==='split'?c.t.includes('클라이맥스권'):!c.t.includes('가을야구권'))?good(`${w} ${mode} rank chart: ${c.n} clubs`):bad(`${w} ${mode} rank chart ${c.n} ${c.t.slice(0,60)}`); } }
   /* results, calendar, data lab, squad */
   for(const [go,tag] of [["A.go('league:score')",'score'],["A.calOpen()",'calendar'],["A.go('staff:data')",'data'],["A.go('roster')",'roster']]){ await page.evaluate(v=>{ eval(v); },go); t=await fit(tag); no5(tag,t); }
   /* odds: per league sums */
