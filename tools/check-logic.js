@@ -39325,6 +39325,19 @@ T('[12-16 양대리그 4단계] 지구제의 진출선은 자기 지구 선두�
   ok(arrange([64,62,60,52,45],[49,46,44,42,36])==='sell,true,8','진출선에 8경기 뒤짐');
   ok(arrange([64,62,60,58,44],[49,44,43,42,34])==='out,false,2','진출선에 2경기 뒤짐');
 });
+T('[로스터 구단주 12-16] 기존 게임의 구단주 사진은 소속과 이름이 맞을 때만 연결하고 직접 바꾼 사진을 보존한다',()=>{
+  fresh(); (G.cfg??={}).hard=true;
+  const id=G.user,o=bossPeek(id).own,k='P:own:'+o.id,src='data:image/png;base64,iVBORw0KGgo=',alt='data:image/png;base64,YWJj';
+  const data={sheets:{구단:[['id','구단명','구단주','구단주 사진'],[id,tfull(id),o.name,'face.png']]},images:{'face.png':src}};
+  const p=rsLivePreview(data);
+  ok(p.report.owners===1&&!p.errors.length&&!patchApply(p).err&&faceSVG({persona:'own',pid:o.id})===src,'사진 연결');
+  (G.cimg??={})[k]=alt;
+  ok(rsLivePreview(data).report.keep===1&&faceSVG({persona:'own',pid:o.id})===alt&&exlImageFiles()['photos/'+rsOwnerCells(id)[2]]===alt,'직접 변경 및 내보내기');
+  const next=rsLivePreview(data,{replace:true});
+  ok(!patchApply(next).err&&!G.cimg[k]&&!rsLiveUndo({base:G,after:exlStateKey(),delta:next.delta}).err&&G.cimg[k]===alt,'교체 및 복구');
+  data.sheets.구단[1][2]+='가';
+  ok(!rsLivePreview(data,{replace:true}).delta.length,'다른 구단주 제외');
+});
 /* A trade changes each club's rounded payroll, including salary already paid before prior moves. */
 function tradeBook1216(){
   __seed(1216); fresh(); G.day=G.cal.open+19;
