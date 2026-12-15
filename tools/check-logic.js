@@ -39403,6 +39403,25 @@ function renewalService1216(days,short){
 }
 T('[12-16 연장 이적자금] 전역 예정 선수의 다년계약이 100만원 부족하면 서명 전에 막는다',()=>renewalService1216(69,true));
 T('[12-16 연장 이적자금] 전역 예정 선수의 다년계약이 잔액과 정확히 맞으면 승인한다',()=>renewalService1216(71,false));
+T('[12-16 연장 이적자금] 다른 선수의 복무 기간도 구단 합계 반올림에 포함한다',()=>{
+  __seed(1216); fresh(); G.day=G.cal.open-10;
+  const u=G.user,y=sponSeason(),[start,end]=payWin(y);
+  const [p,q]=domestic(u).filter(p=>canExtend(p)&&!p.mil&&!p.newSal&&p.sal>50);
+  const prep=(v,sal,days)=>{
+    const until=start+days;
+    v.sal=sal; v.mil={from:until-547,until,unit:'army'}; v.e1=false;
+    return (end-until)/(end-start);
+  };
+  const a=prep(p,80,69),b=prep(q,50,59); apDirty();
+  const annual=1000,need=Math.round(annual*a+q.sal*b)-Math.round(p.sal*a+q.sal*b);
+  ok(need!==Math.round(annual*a)-Math.round(p.sal*a),'준비: 개인별 반올림과 구단 합계 반올림이 달라야 함');
+  const n=__rngCalls(),s=JSON.stringify([p,q,team(u).b3]);
+  const verify=()=>ok(b3RenewChange(p,annual,y)===need&&b3RenewChange(p,annual,y+1)===0,'연장 전후의 구단 합계 차액');
+  verify();
+  rosterMemoOn(); try{ verify(); verify(); } finally{ rosterMemoOff(); }
+  ok(viewMemoOn(),'준비: 렌더링 캐시'); try{ verify(); verify(); } finally{ viewMemoOff(); }
+  ok(__rngCalls()===n&&JSON.stringify([p,q,team(u).b3])===s,'반복 조회로 선수·예산·난수 변경');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
