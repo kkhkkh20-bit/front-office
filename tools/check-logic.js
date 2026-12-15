@@ -15266,8 +15266,9 @@ T('[OOTP2 12-02 매물 조건 제안] 지명권을 원하는 매물에 오는 �
 T('[OOTP2 12-02 매물 조건 현금] 현금을 원하는 매물에 오는 매물 제안은 현금만 담고(선수 없음), 조건 맞음이며 수락하면 현금이 들어온다',()=>{
   fresh();
   // Since 9f4181e47 a cash buyer also needs a willing seller. Keep all six original urgent listings.
-  // A profit-focused club can shed a backup's 1.5억 salary for cash within the valuation cap.
-  G=JSON.parse(JSON.stringify(G)); team(G.user).owner='profit'; worldReset();
+  // The neutral 1.9 offer fell just outside the seller's margin after the market update.
+  // A friendly buyer leaves room for both clubs. Still exercise the actual offers and ledger.
+  G=JSON.parse(JSON.stringify(G)); team(G.user).owner='profit'; team(8).rel=60; worldReset();
   const core=myCoreIds();
   const pool=domestic(G.user).filter(q=>!core.has(q.id)&&!q.ys&&!hasNtc(q)&&!(q.joinY>G.year)).sort((a,b)=>ovr(b)-ovr(a));
   const backup=pool.find(p=>p.pos==='2B'&&p.age===26&&p.sal===40);

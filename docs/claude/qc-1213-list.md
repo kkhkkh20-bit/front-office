@@ -325,3 +325,6 @@
 - [태블릿의 구단주 이력 화면 전환과 초기 로딩 대기 검사 수정](https://github.com/kkhkkh20-bit/front-office/commit/d8d22df31fc5e32994ff49292ba46b62f419bd47)
 - [과거 단일 리그와 올해 양대 리그 예상 대진 간 연도 전환 검사](https://github.com/kkhkkh20-bit/front-office/commit/c674384f4ec1d73b05a27d4cbee8296fbc31caa3)
 - [불펜 소진 시 교체 요청과 비상 투구를 실제 경기 함수로 검증](https://github.com/kkhkkh20-bit/front-office/commit/5be747ca24a0bf271243bb931c1cf91477a606ca)
+- [현금 매물 제안의 양 구단 수락·선수 이적·실제 입금 검사 보정](https://github.com/kkhkkh20-bit/front-office/commit/4064e79645b17ad4c4fed468b6b66aed24c126f6)
+- [투타·소속·난이도·에디터 설정별 정신 능력치 표시 검사](https://github.com/kkhkkh20-bit/front-office/commit/d721e449ec74114e5e1659b47167c6852051d506)
+- [장기 세이브의 대진표 연도·승패·박스스코어·미시청 결과 가림 검사](https://github.com/kkhkkh20-bit/front-office/commit/2045a5a9be7200c1d8a64331bb580cd380baedf5)

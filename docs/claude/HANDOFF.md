@@ -1358,3 +1358,7 @@ See also [staff opinions and manager conversations](#staff-talk-1214).
 - Both builds, static, syntax and 352 distinct rule cases passed across filters `우승 경쟁 12-15`, `12-06d 연봉`, `12-06d 왕조 연봉`, `FA 레이즈`, `독주`, `트레이드검수`, `샐러리캡`, `구단 AI 12-14`, `11-09b`, `12-11` and `구단 운영 12-15 유망주`. The first club run passed 98 of 101. Duplicate prospect fixture names caused three failures. `23696fb86` separated them and kept assertions intact. Reran the three failures using `현재 기량 기준에 못 미치는 고잠재`, `공시 중 선점·악성 계약` and `두 자리만 비어도 우수한`. All three passed.
 - The default world check still fails on the stale `dfe8b663` pin. Direct comparisons against `9fe230e10` and `bab87a6ff` both passed with full state `c0740254`, 1,511,372 main draws and the same next value.
 - The local Worker served all 13 requests including the exact engine. Wrangler dry-run passed. Production deploy stopped before upload without Worker credentials. Cloud network policy denies api.cloudflare.com and the live Worker. Check live release ancestry, deploy from the integrated tree and verify release.json when access is restored.
+
+## 2026-12-15 · codex-qc-1213 · Cash, reports and postseason checks
+
+- [Replays and browser checks](qc-1213.md#cash-offers-player-reports-and-postseason-links--dec-15-utc) · [Korean titles](qc-1213-list.md). These changes cover a valid cash offer fixture, mental scouting labels, postseason years, actual box-score navigation and broadcast masking. Production trade logic stays unchanged.
