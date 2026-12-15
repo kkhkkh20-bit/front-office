@@ -33526,6 +33526,22 @@ T('[QC 12-15 잠재력 하한] 로스터 자동 잠재력은 가중 평균을 �
   }
   ok(calls===__rngCalls(),'주 난수 소비');
 });
+T('[QC 12-15 땅볼 수치] 싱커와 타고난 성향이 범위를 벗어나도 직접 입력한 땅볼 수치를 유지한다',()=>{
+  const calls=__rngCalls();
+  for(const [id,ars,base] of [[2,null,26],[79,null,74],[1255,[{k:'싱커',q:0,u:55}],74]]){
+    const p={id,isP:true,ars,r:{},rx:{hold:2.5}};
+    ok(rt2Val(p,'gb')===base&&!('gb' in p.rx),'편집 전 성향 범위 '+id);
+    for(const x of [55.2,20,80,46.1,base]){
+      const got=rt2Set(p,'gb',x);
+      ok(Math.abs(got-x)<.006&&edrR1(rt2Val(p,'gb'))===x,'입력 '+id+' '+x+' → '+got);
+      ok(p.rx.hold===2.5&&JSON.stringify(p.ars)===JSON.stringify(ars),'다른 세부 성향과 구종 유지');
+      const copy=JSON.parse(JSON.stringify(p));
+      ok(edrR1(rt2Val(copy,'gb'))===x,'다시 읽기 '+id+' '+x);
+    }
+    ok(!('gb' in p.rx),'초기값으로 돌아오면 보정 없음');
+  }
+  ok(__rngCalls()===calls,'땅볼 수치 편집 때 난수 소비');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;

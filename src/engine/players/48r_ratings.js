@@ -125,9 +125,9 @@ function rt2Applies(p,k){ const f=RT2_FIELDS.find(x=>x[0]===k); if(!f)return fal
 /* set field k of p to the internal value v (20-80). Returns the new offset; RNG-free */
 function rt2Set(p,k,v){ const cur=rt2Val(p,k); if(cur==null)return null; if(k==='adp'&&p.foreign&&p.adapt!=null){ p.adapt=Math.round(clamp(v,15,85)); return p.adapt; } const o=p.rx||(p.rx={});
   /* every offset is wired so one point of offset moves the shown value one point (inside the field's clamp) */
-  // The unedited base can lie outside the displayed range. Subtracting a
-  // clipped display grade would leave a newly edited rating off.
-  const base=k==='pull'?50+10*hn('pull',p.id):k==='gb'?50+15*(hn('gb',p.id)+xpGb(p)):
+  // Invert the same baseline the simulation uses before the editor offset.
+  // Ground-ball tendency caps the natural pitch effect before adding rx.
+  const base=k==='pull'?50+10*hn('pull',p.id):k==='gb'?50+15*naturalGbT(p):
     DSUB_K.includes(k)?p.r.def+dsubOf(p)[k]-rxD(p,k):cur-rxD(p,k);
   // The exported grade uses tenths. An age modifier can land on a half
   // tenth, so rounding the offset to tenths too would push each copy up.
