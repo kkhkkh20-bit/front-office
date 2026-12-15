@@ -112,7 +112,11 @@ function faTrySign(p,offers,pr,hold,meeting){if(R()<pr&&!hold)faSign(p,offers,me
 
 /* 12-05b playtest: the outbid mail (faOutbidPing) arrived the same day the rival signed. A deal that would beat our live offer cannot close on the day we were first told
    we are behind (or on a day that warning repeats for new rival terms): we get that day to raise or step back. Deadline and report rounds wait one day too. No RNG */
-function faObHold(id,day){ if(G.unemp||WORLD_BUILD>0)return false; const n=G.fa&&G.fa.neg&&G.fa.neg[id]; return !!(n&&n.obD===day&&faOfferLive(id)); }
+function faObHold(id,day){ if(G.unemp||WORLD_BUILD>0)return false; const n=G.fa&&G.fa.neg&&G.fa.neg[id]; return !!(n&&n.obD===day&&!faHoldOver(id,day)&&faOfferLive(id)); }
+/* 12-15: rivals that outbid us every day (42d_ai_market star bids) renewed that day forever, past the agent's deadline (22 days in the rule test).
+   The waiting ends FA_HOLD_MAX days after the deadline, or after the decision date of a finished market check (faMkFin notes that date here, since a held day never reaches faMkDue). No RNG */
+const FA_HOLD_MAX=3;
+function faHoldOver(id,day){ const F=G.fa, dl=F.rz&&F.rz.dl?F.rz.dl[id]:null, mk=F.mk&&F.mk[id]; return dl!=null&&day>dl+FA_HOLD_MAX||!!(mk&&mk.done&&mk.need>0&&mk.round>=mk.need&&day>faMkFin(G.players[id],mk,day)+FA_MK_DECIDE+FA_HOLD_MAX); }
 function faDay(day){ _faPC={k:null,g:null,pay:new Map(),dep:new Map()}; try{ faDayRun(day); }finally{ _faPC=null; } } /* 입찰 캐시는 하루 입찰 동안만(01_rules faPC) */
 function faDelegateCanBid(p){
   const F=G.fa;

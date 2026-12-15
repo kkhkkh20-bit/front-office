@@ -30664,7 +30664,9 @@ T('[살아있는 야구계 3단계 12-15 대학] 대학 야구부 객체(감독�
   ok(__rngState()===r0&&__rngCalls()===c0,'주 난수 불변');
   delete amPipe().L[e.id];
 });
-const FA1215B=(f,m,ys,who)=>{const p=FAN_FA(true);G.fa.rzV=1;p.age=29;const id=p.id;const t1=G.teams.find(t=>t.id!==G.user).id,t2=G.teams.find(t=>t.id!==G.user&&t.id!==t1).id;
+/* 12-15: these two scenes fix one rival's terms, so other clubs' star bids (42d_ai_market, added 12-15) stay out of them */
+const FA1215B=(...a)=>{const s0=aiStarPursuit,s1=aiStarScout;aiStarPursuit=()=>false;aiStarScout=()=>false;try{return FA1215B0(...a);}finally{aiStarPursuit=s0;aiStarScout=s1;}};
+const FA1215B0=(f,m,ys,who)=>{const p=FAN_FA(true);G.fa.rzV=1;p.age=29;const id=p.id;const t1=G.teams.find(t=>t.id!==G.user).id,t2=G.teams.find(t=>t.id!==G.user&&t.id!==t1).id;
   G.day=KD(11,6);G.fa.openDay=G.day;if(f==='cap'){const w=Math.floor(Math.min(faWorth(team(t2),p,3)*1.12,vetValue(p,3))/5)*5;p.ask={annual:w,years:3};p.ask0=w;f=1;} /* rival already at its own ceiling: it cannot answer a raise */G.fa.ai[id]={[who?t1:t2]:{annual:Math.round(p.ask.annual*f/5)*5,years:3}};
   const D=termsDemand(p,'fa',{annual:faWantA(p),years:p.ask.years});ys=ys||D.years;const T0={...D,years:ys,annual:Math.round(D.annual*m)};faNegotiate(id,{annual:T0.annual,years:ys,terms:T0});
   const mk=agMk(p);mk.round=mk.need-1;mk.next=G.day+1;
@@ -30675,6 +30677,11 @@ const FA1215B=(f,m,ys,who)=>{const p=FAN_FA(true);G.fa.rzV=1;p.age=29;const id=p
   let a='';for(let k=0;k<3;k++){const c0=__rngCalls();a=faFinalAnswer(id,'keep',mk.final.turn);ok(__rngCalls()===c0,'최종 답변이 메인 난수를 씀');if(!a.includes('추가 입찰'))break;} /* a raise earns one rival response (faFinalCounter): keep again */
   for(let k=0;k<10&&p.team==null;k++){const d=G.day+1;G.day=d;faDay(d);if(faDecisionBlock())break;}
   return {p,mk,n,a,t2};};
+T('[카페 12-15c 폰세형 그립다] 다른 구단이 날마다 더 높게 불러도 답할 날은 마감 사흘 뒤까지만 이어진다 [FA협상검수]',()=>{
+  const {p,mk}=FA1215(false),F=G.fa,n=negOf(p.id),d0=G.day,c0=__rngCalls(),hold=d=>{n.obD=d;return faObHold(p.id,d);};
+  mk.done=false;faRzS().dl[p.id]=d0;ok(hold(d0)&&hold(d0+FA_HOLD_MAX)&&!hold(d0+FA_HOLD_MAX+1),'에이전트 마감 뒤에도 계속 미룸');
+  delete faRzS().dl[p.id];mk.done=true;mk.fin=d0;const e=d0+FA_MK_DECIDE+FA_HOLD_MAX;ok(hold(e)&&!hold(e+1),'시장 확인이 끝난 뒤에도 계속 미룸');
+  mk.done=false;ok(hold(e+1),'시장 확인 중인데 기다리지 않음');ok(__rngCalls()===c0&&F===G.fa,'주 난수를 씀');});
 T('[카페 12-15b 폰세형 그립다] 시장 확인 3/3 가장 좋음 → 요구대로 채우기 + 최종 확정이면 우리와 계약하고 결론이 남는다 [FA협상검수]',()=>{
   const {p,n,a}=FA1215B('cap',1,0,0);
   ok(a.includes('최종 입찰로 확정')&&!a.includes('밀려'),'앞선 조건인데 밀린다는 안내: '+a);
