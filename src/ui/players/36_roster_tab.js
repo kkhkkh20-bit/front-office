@@ -237,23 +237,23 @@ function statY(){ const per=period(); return per==='season'||per==='post'||(G.ca
 const RSEA_RECENT=[['w1',7,'최근 1주'],['w2',14,'최근 2주'],['m1',30,'최근 30일']];
 const rseaRecent=(season=UI.rsea)=>RSEA_RECENT.find(x=>x[0]===season)||null;
 function glLine(p,days){ const L=p.gl&&p.gl.y===G.year?p.gl.g||[]:[]; const g=L.filter(x=>x[0]>G.day-days&&x[0]<=G.day); if(!g.length)return null; const s=i=>g.reduce((a,x)=>a+(+x[i]||0),0);
-  if(p.isP)return {y:G.year,recent:true,lvl:'1군',g:g.length,bf:s(1),outs:s(2),so:s(3),bb:s(4),h:s(5),hr:s(6),er:s(7),r:s(8)};
+  if(p.isP)return {y:G.year,recent:true,lvl:'1군',g:g.length,bf:s(1),outs:s(2),so:s(3),bb:s(4),h:s(5),hr:s(6),er:s(7),r:g.every(x=>x[8]!=null)?s(8):null};
   const h=s(3),hr=s(7),tb=s(4); return {y:G.year,recent:true,lvl:'1군',g:g.length,pa:s(1),ab:s(2),h,d:Math.max(0,tb-h-3*hr),tr:0,hr,bb:s(5),so:s(6),hbp:s(8),sf:s(9),sh:s(10)}; }
 function statBasis(season=UI.rsea){ { const R=rseaRecent(season); if(R)return `${R[2]} 1군 성적`; } if(season==='car')return '통산 1군 성적'; const y=rSeaY(season); return y===G.year&&period()!=='off'?`${G.year} 1군 성적`:`${y} 성적`; }
 const RCOL_B=[['g','경기'],['pa','타석'],['ab','타수'],['avg','타율'],['obp','출루율'],['slg','장타율'],['ops','OPS'],['wrc','wRC+'],['hr','홈런'],['rbi','타점'],['sb','도루'],['bb','볼넷'],['so','삼진'],['bbk','볼삼비'],['war','WAR']];
-const RCOL_P=[['g','경기'],['gs','선발'],['ip','이닝'],['era','ERA'],['whip','WHIP'],['w','승'],['l','패'],['sv','세'],['hld','홀'],['so','탈삼진'],['bb','볼넷'],['k9','K/9'],['bb9','BB/9'],['war','WAR']];
+const RCOL_P=[['g','경기'],['gs','선발'],['ip','이닝'],['r','실점'],['er','자책'],['era','ERA'],['whip','WHIP'],['w','승'],['l','패'],['sv','세'],['hld','홀'],['so','탈삼진'],['bb','볼넷'],['k9','K/9'],['bb9','BB/9'],['war','WAR']];
 function rSeaY(season=UI.rsea){ return season==='prev'?statY()-1:statY(); }
 function carLine(p,lvl){ const hs=(p.hist||[]).filter(h=>h.src!=='import'&&h.lvl===lvl&&!h.y2); if(!hs.length)return null; const t=Object.assign({},hs[0]); for(const h of hs.slice(1))addTo(t,h); t.y=hs[hs.length-1].y; t.car=true; return t; }
 function rline(p,season=UI.rsea){ { const R=rseaRecent(season); if(R)return statY()===G.year?glLine(p,R[1]):null; } if(season==='car')return carLine(p,'1군')||carLine(p,'퓨처스'); const y=rSeaY(season); return seasonTotal(p,y,'1군')||seasonTotal(p,y,'퓨처스'); }
 function rstat(p,k,season=UI.rsea,readOnly=false){ const h=rline(p,season); if(!h)return null;
-  if(h.recent&&['war','wrc','rbi','sb','gs','w','l','sv','hld','r','cs'].includes(k))return null; /* 경기별 기록에 없는 값 */
+  if(h.recent&&['war','wrc','rbi','sb','gs','w','l','sv','hld','r','cs'].includes(k)&&!(p.isP&&k==='r'))return null; if(p.isP&&k==='r')return h.recent?h.r:pitRuns(h.car?(p.hist||[]).filter(x=>x.src!=='import'&&x.lvl===h.lvl&&!x.y2):seasonRows(p.hist||[],h.y,h.lvl,false,null,false)); /* 12-15 runs allowed: '-' when any row predates the counter */ /* 경기별 기록에 없는 값 */
   if(k==='war'){
     const base=twReal(p), other=twOther(base);
     if(other&&h.car)return sum(twRowsBoth(base).filter(([x])=>x.lvl===h.lvl&&!x.y2).map(([x,q])=>wOf(x,q)));
     if(other&&h.y!=null)return playerSeasonWar(base,h.y,h.lvl);
     return wOf(h,readOnly?{...p,pw:{...(p.pw||{})}}:p);
   }
-  if(p.isP){ const r=pRate(h); return {g:h.g||0,gs:h.gs||0,ip:h.outs,era:h.outs?r.era:null,whip:h.outs?r.whip:null,w:h.w||0,l:h.l||0,sv:h.sv||0,hld:h.hld||0,so:h.so,bb:h.bb,k9:h.outs?r.k9:null,bb9:h.outs?r.bb9:null,h:h.h||0,hra:h.hr||0,fip:fipOf(h)}[k]; }
+  if(p.isP){ const r=pRate(h); return {g:h.g||0,gs:h.gs||0,ip:h.outs,era:h.outs?r.era:null,whip:h.outs?r.whip:null,w:h.w||0,l:h.l||0,sv:h.sv||0,hld:h.hld||0,er:h.er||0,so:h.so,bb:h.bb,k9:h.outs?r.k9:null,bb9:h.outs?r.bb9:null,h:h.h||0,hra:h.hr||0,fip:fipOf(h)}[k]; }
   if(k==='wrc')return h.pa?wrcPlus(h,h.y):null; const r=bRate(h); return {g:h.g||0,pa:h.pa,ab:h.ab||0,avg:h.pa?r.avg:null,obp:h.pa?r.obp:null,slg:h.pa?r.slg:null,ops:h.pa?r.ops:null,hr:h.hr,rbi:h.rbi,sb:h.sb,bb:h.bb,so:h.so,bbk:h.so?h.bb/h.so:(h.bb?9:null),h:h.h||0,d:h.d||0,r:h.r||0,cs:h.cs||0}[k]; }
 function rfmt(k,v,p){ if(v==null)return '-';
   if(['avg','obp','slg','ops'].includes(k)){ const s=fmt3(v); if(k==='ops'){ const c=v>=.9?'var(--good)':v>=.78?'var(--r50)':v<.62?'var(--bad)':'inherit'; return `<b style="color:${c}">${s}</b>`; } return s; }
@@ -270,12 +270,12 @@ const RCOL_AB_P=[['t_stf','구위'],['t_ctl','제구'],['t_sta','체력'],['velo
 function rcolAll(pit){ return RBASE.map(([k,l])=>[k,k==='pos'&&pit?'역할':l]).concat(pit?RCOL_AB_P:RCOL_AB_B,pit?RCOL_P:RCOL_B,pit?RCOL_X_P:RCOL_X_B,[['ct','계약'],['org','입단'],['inj','부상']]); }
 const rTool=(rp,k,p)=>scoutToolValue(p,rp,(rp.tools||[]).find(x=>x.k===k));
 /* 휴대폰: 넘기기 전 첫 묶음에 종합·포지션·나이·잠재력이 함께 보이게 변화는 뒤로(카페 11-09b) */
-function rcolFull(pit){ return (typeof innerWidth!=='undefined'&&innerWidth<=TWP_W?['pos','cur','cond','fat','age','fut','mor']:['age','cur','fut','pos','mor','cond','fat']) /* owner 12-13 (FM squad list): identity → ability → position → state → stats → money; phones show position right after the name */.concat(pit?['g','gs','ip','w','l','sv','hld','era','whip','so','war']:['g','pa','ab','avg','obp','slg','ops','hr','rbi','sb','war'],['sal','ct']); }
+function rcolFull(pit){ return (typeof innerWidth!=='undefined'&&innerWidth<=TWP_W?['pos','cur','cond','fat','age','fut','mor']:['age','cur','fut','pos','mor','cond','fat']) /* owner 12-13 (FM squad list): identity → ability → position → state → stats → money; phones show position right after the name */.concat(pit?['g','gs','ip','w','l','sv','hld','era','r','er','whip','so','war']:['g','pa','ab','avg','obp','slg','ops','hr','rbi','sb','war'],['sal','ct']); }
 /* Device-local column state. The legacy desktop key and values stay intact. */
 /* The default view leads with the most useful stat families. Full columns
    remain available as the 상세 기록 preset. Never rewrite either saved list. */
 function rcolDef(pit){
-  const omit=pit?['gs','w','l','sv','hld']:['pa','obp','slg','rbi','sb'];
+  const omit=pit?['gs','w','l','sv','hld','r','er']:['pa','obp','slg','rbi','sb'];
   const keys=rcolFull(pit).filter(k=>!omit.includes(k));
   if(!rcolPhone())return keys;
   const first=['pos','age','cur','fut'];
@@ -451,7 +451,7 @@ function rosterTable(groups,pit,context){
   }
   const rpC=new Map(); const rpv=p=>{ if(!rpC.has(p.id))rpC.set(p.id,scoutReport(p)); return rpC.get(p.id); };
   const val=x=>{ const p=x.p; switch(sk.k){ case 'name':return p.name; case 'no':{ const j=p.team!=null?(pub?noAt(p,p.team):jno(p)):null; return j==null?null:-Number(j); } case 'pos':return p.isP&&x.pos?x.pos:posLabel(p); case 'age':return p.age; case 'cur':return rpv(p).cur; case 'fut':return rpv(p).ofp??0; case 'mor':return p.mor??60; case 'cond':return p.team===G.user?condOf(p):null; case 'fat':return p.fat||0; case 'arm':return armRatio(p); case 'sal':return p.sal; case 'inj':return p.injOut||0; case 'velo':return reportVelocity(p,rpv(p))?.avg??null; case 'conf':return -(rpv(p).sd||99); default:{ if(sk.k.startsWith('t_'))return rTool(rpv(p),sk.k.slice(2),p); const v=rstat(p,sk.k,season,pub); return v==null?null:v; } } };
-  const asc=sk&&pit&&['era','whip','l','bb9','fip','hra'].includes(sk.k);
+  const asc=sk&&pit&&['era','whip','l','bb9','fip','hra','r','er'].includes(sk.k);
   if(sk)allR.sort((a,b)=>{ const va=val(a),vb=val(b); if(va==null&&vb==null)return 0; if(va==null)return 1; if(vb==null)return -1; const c=typeof va==='string'?va.localeCompare(vb):va-vb; let s=sk.dir<0?-c:c; if(asc)s=-s; return s; });
   const sorting=sk?`<div class="row between rt-sort"><span class="small muted">${allR.length}명 · ${lab(sk.k)} 기준 정렬</span><button class="tc-i" data-a="${pub?'publicRosterSort':'rsort'}" data-v="">기본 배치로</button></div>`:'';
   const span=cells.length+(overview?3:4);
