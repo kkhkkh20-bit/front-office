@@ -158,8 +158,14 @@ function b3WageChange(tid,r){
 }
 function b3RenewChange(p,annual,year){
   if(year!==sponSeason()||p.foreign||p.joinY>year)return 0;
-  const prior=preSeason(year)?salNext(p):p.sal;
-  return Math.round((annual-prior)*payFrac(p,year));
+  const fraction=payFrac(p,year);
+  if(!fraction)return 0;
+  // Whole-season integer raises need no roster scan, including AI offer searches.
+  // For partial pay, compare the two rounded club totals used by b3WageChange.
+  const delta=annual-(preSeason(year)?salNext(p):p.sal);
+  if(fraction===1&&Number.isInteger(delta)&&!(p.tLog||[]).some(x=>x.y===year))return delta;
+  const tid=p.team;
+  return payYear0(tid,year,undefined,{id:p.id,annual})-payYear(tid,year);
 }
 function b3TransferLimit(tid,r){
   return Math.round(b3SigningLimit(r)-b3WageChange(tid,r));
