@@ -30563,6 +30563,27 @@ T('[로스터 코치 사진 12-15] 알 수 없는 구단 폴더는 동명이인�
   }
   ok(orig===JSON.stringify(G),'사진 확인은 저장한 경기를 바꾸지 않음');
 });
+T('[선수 만나기 장면 12-15] 같은 상태면 같은 대사, 상태에 따라 다른 화제, 효과·비용은 기존과 같고 주 난수·상태를 바꾸지 않는다',()=>{ fresh();
+  const PS=domestic(G.user).filter(q=>!(q.injOut>0)&&!milServing(q)); const a=PS[0], b=PS[1], c=PS[2]; personalState(G.user).cash=100;
+  const rng=__rngCalls(), sv=[a.grv,a.mor,b.injOut,c.mil], raw=JSON.stringify(G);
+  const s1=plTalkScene('chat',a), s2=plTalkScene('chat',a); ok(JSON.stringify(s1)===JSON.stringify(s2),'같은 상태 다른 대사');
+  ok(s1.lines.length>=3&&s1.lines.length<=5&&s1.place&&s1.choices.length===3,'장면 모양 '+JSON.stringify(s1));
+  ok(s1.lines.every(x=>x.t&&x.t.length>1),'빈 대사');
+  const e0=plTalkEnd(s1,0), e1=plTalkEnd(s1,1), e2=plTalkEnd(s1,2); ok(e0.length===2&&e1.length===2&&e2.length===2&&e0[0].t!==e1[0].t,'대답 단계');
+  ok(JSON.stringify(plTalkEnd(s1,1))===JSON.stringify(e1),'대답도 같은 상태 같은 문구');
+  a.grv={pt:8}; ok(plTalkScene('chat',a).topic==='grv_pt','출전 불만 화제'); a.grv={sal:8}; ok(plTalkScene('meal',a).topic==='grv_sal','연봉 불만 화제'); a.grv=undefined;
+  const m0=a.mor; a.mor=20; ok(plTalkScene('chat',a).topic==='low','기분 나쁨 화제'); a.mor=90; ok(['good','fam','home','hot'].includes(plTalkScene('chat',a).topic),'기분 좋음 화제'); a.mor=m0;
+  b.injOut=20; const r=plTalkScene('rehab',b); ok(r.topic==='inj'&&r.prob,'재활 화제');
+  c.mil={until:G.day+300,from:G.day,type:'상무'}; ok(milServing(c),'준비: 복무'); const mm=plTalkScene('mil',c); ok(mm.topic==='mil'&&/상무/.test(mm.place),'면회 장소 '+mm.place);
+  const ws=new Set(); for(const q of domestic(G.user).slice(0,30))for(const k of ['chat','meal'])ws.add(plTalkScene(k,q).lines.map(x=>x.t).join('|')); ok(ws.size>=10,'대사가 너무 같음 '+ws.size);
+  [a.grv,a.mor,b.injOut,c.mil]=sv; for(const [o,k] of [[a,'grv'],[b,'injOut'],[c,'mil']])if(o[k]===undefined)delete o[k]; ok(__rngCalls()===rng,'장면이 주 난수 사용'); const now=JSON.stringify(G); let i=0; while(i<now.length&&now[i]===raw[i])i++; ok(now===raw,'장면이 상태를 바꿈 '+raw.slice(i-80,i+40)+' / '+now.slice(i-80,i+40));
+  /* effect and cost exactly as personalActivity alone */
+  const twin=()=>{ const S=personalState(G.user); return JSON.stringify({c:S.cash,l:S.last,wk:S.wk,ct:S.contacts['pl:'+a.id]&&S.contacts['pl:'+a.id].bond,m:a.mor}); };
+  const keep=JSON.stringify(G.personal), m1=a.mor; plTalkScene('meal',a); const t1=personalActivity('meal',a.id); const after1=twin();
+  G.personal=JSON.parse(keep); a.mor=m1; const t2=personalActivity('meal',a.id); ok(twin()===after1&&t1===t2,'장면이 효과·비용을 바꿈');
+  const w=plTalkResult(30,34,60,61,'알아가는 중','친근한 사이'); ok(w[0]==='친밀도 꽤 올라감'&&w[1]==='선수 기분 조금 올라감'&&w[2]==='알아가는 중 → 친근한 사이','결과 단계 단어 '+w.join(','));
+  ok(plTalkResult(30,31,60,60.5)[0]==='친밀도 약간 올라감'&&!/[0-9%]/.test(plTalkResult(30,31,60,60.5).join('')),'숫자 표시');
+});
 
 /* Tactical staff meeting and per-game reports. Only accepted plans go to the engine. */
 function gpFixture1215(){
