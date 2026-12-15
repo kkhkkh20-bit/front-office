@@ -439,6 +439,11 @@ function resultBody0(){
 }
 /* 결산 요약(11-20): 보유 현금 전후와 적자를 누가 메웠는지, 회수·다음 시즌 한도 축소 이유, 우승 특별 자금. 옛 결산 기록(cash0 없음)은 표만 */
 function finSummary(f){ if(!f||f.cash0==null)return ''; const L=[], sup=f.support||0;
+  const op=f.opsClose;
+  if(op){
+    L.push(`정기 수입 · 예산 편성 때 ${money(op.base)} → 실제 ${money(op.actual)}`);
+    if(op.used>0)L.push(`추가 운영 예산 사용·전용 ${money(op.used)} · 실제 수입 증가로 충당 ${money(op.earned)}${op.short?` · 부족 ${money(op.short)} (위 현금에 반영됨)`:''}`);
+  }
   const relief=sum((f.inc||[]).filter(x=>/부채 정리/.test(x[0])).map(x=>x[1]));
   const investment=(f.inc||[]).some(x=>x[0]==='투자사 증자(부채 정리)');
   const cover=Math.max(0,sup-(investment?0:relief));

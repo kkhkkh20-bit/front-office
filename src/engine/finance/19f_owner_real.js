@@ -46,6 +46,7 @@ function ownerTransfer(tid,from,to,amt){
   r.mo=(r.mo||0)+(to==='o'?amt:0)-(from==='o'?amt:0);
   r.cx.net+=(to==='x'?amt:0)-(from==='x'?amt:0);
   r.cx.moves.push({d:G.day,from,to,amt,...(team(tid).indie?{free:1}:{})});
+  if(from==='o'||to==='o')b3RevenueDraw(tid);
   return '';
 }
 function ownerOpsMove(tid,delta){

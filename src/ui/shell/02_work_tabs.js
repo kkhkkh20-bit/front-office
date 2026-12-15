@@ -185,36 +185,50 @@ function devPage(){
   return dv.cur==='ovs'?`<section class="card ovs-page ws-own"><div class="row between"><h2 class="sec">선수 육성</h2><span class="small muted">해외 연수 ${(G.ovs||[]).length}명</span></div>${dv.bar}${ovsBody()}</section>`
     :campCard()+tpCard()+csec('선수 육성',dv.bar+trnListBody());
 }
-/* The annual marketing allocation is already part of b3Left. Only
-   the change consumes room. A sale projection cannot fund an increase. */
+/* Re-price only the two affected receipts. The current budget already
+   contains the old spend and the old advance. Projection never banks cash. */
 function marketingPlan(amount){
-  const t=team(G.user),base=G.marketing,delta=amount-base;
-  const ops=b3Left(t.id,'o')??0,room=finOpsAccess(t,ops).own;
-  const after=t.indie?Math.min(ops-delta,opsFunds(t.id,-delta,0)):ops-delta;
-  const a=finMarketingSales(base),b=finMarketingSales(amount);
-  const sales=b.ad+b.merch-a.ad-a.merch;
-  return {delta,room,after,sales,net:sales-delta,ok:delta<=0||delta<=room};
+  const t=team(G.user),r=b3Of(t.id),b=budget(),base=G.marketing,delta=amount-base;
+  const left=b3Left(t.id,'o')??0,room=finOpsAccess(t,left).own;
+  const a=finMarketingSales(base),next=finMarketingSales(amount);
+  const sales=next.ad+next.merch-a.ad-a.merch;
+  const now=b3Receipts(b.inc),p=b3Revenue(t.id,r,b)||b3RevenuePlan(now,now);
+  const revised=b3RevenuePlan(p.base,now+sales),change=revised.credit-p.credit;
+  const nextLeft=left+change-delta,opening=opsRevenueRoom(t,p.credit,base);
+  const funding=opsRevenueRoom(t,revised.credit,amount)-opening;
+  const after=t.indie?Math.min(nextLeft,opsFunds(t.id,change-delta,funding)):nextLeft;
+  const short=Math.max(0,delta-room-change);
+  const end=finProjectedClose(t,sponSeason(),{I:b.I+sales,E:b.E+delta,capital:b.capital,cash:b.cashBase,
+    cap:b.cap,ear:b.ear,loanRep:b.loanRep,levies:b.levies,pay:b.ci.pay}).returns.endCash;
+  return {delta,room,after,sales,net:sales-delta,change,short,end,limit:revised.limit,credit:revised.credit,
+    ok:delta<=0||short===0||change>=delta};
 }
 function marketingPreview(q){
   const change=v=>(v>0?'+':'')+money(v);
   const label=`${money(Math.abs(q.delta))} ${q.delta<0?'감액':'증액'} 시`;
-  if(!q.ok)return `<span class="warn">${label} 운영비 ${money(q.delta-q.room)} 부족</span><br>운영비 조정 후 늘릴 수 있습니다.`;
-  return `${label} · 운영비 <b>${q.after<0?money(-q.after)+' 부족':money(q.after)+' 남음'}</b>
-    <br>예상 매출 ${change(q.sales)} · 비용 뺀 이익 <b class="${q.net<0?'bad':'good'}">${change(q.net)}</b>`;
+  if(!q.ok)return `<span class="warn">${label} 운영비 ${money(q.short)} 부족</span><br>예상 수입 중 ${money(q.credit)} 반영 · 한도 ${money(q.limit)}`;
+  const note=q.sales!==q.change?` · 예산 반영 ${change(q.change)}`:'';
+  return `${label} · 운영비 <b class="${q.after<0?'warn':''}">${q.after<0?money(-q.after)+' 부족':money(q.after)+' 남음'}</b>
+    <br>예상 매출 ${change(q.sales)} · 예상 이익 ${change(q.net)}${note}
+    <br>결산 후 예상 현금 <b class="${q.end<0?'warn':''}">${money(q.end)}</b>`;
 }
 function marketingChange(amount){
   if(!G||G.unemp||proLocked()||period()!=='pre')return;
   if(!Number.isSafeInteger(amount)||amount<500||amount>6000||amount%100!==0||amount===G.marketing)return;
   const q=marketingPlan(amount);
   if(!q.ok){
-    render();toast(`운영비가 ${money(q.delta-q.room)} 부족합니다. 마케팅 예산은 그대로입니다.`);
+    render();toast(`운영비가 ${money(q.short)} 부족합니다. 마케팅 예산은 그대로입니다.`);
     return;
   }
-  G.marketing=amount;save();render();
+  b3RevenueStart(team(G.user),b3Of(G.user));
+  b3RevenueDraw(G.user);
+  G.marketing=amount;
+  b3RevenueDraw(G.user);
+  save();render();
 }
 function marketingBody(){
   const base=G.marketing,q=marketingPlan(base>=6000?base-100:base+100);
-  const tip='올해 운영비에서 이미 뺀 금액입니다. 개막 전까지 조정할 수 있습니다. 광고·상품 매출은 인기와 성적에 따라 달라지며 결산 때 반영됩니다. 모기업 지원과 회수 전 기준입니다.';
+  const tip=`개막 전까지 조정할 수 있습니다. 늘어난 예상 수입은 올해 운영비로 최대 ${money(q.limit)}까지 미리 쓸 수 있습니다. 실제 매출이 적으면 결산 때 적자가 날 수 있습니다. 예상 이익은 모기업 지원·회수 전 기준입니다.`;
   return `<div class="row between" data-hgrp><span class="small">연간 지출 · 운영비 반영 ${hiI(tip)}</span><b class="num" id="mktv">${money(base)}</b></div>
     <div class="row fin-mkt-control" style="gap:6px;align-items:center"><button class="btn small" data-a="mktStep" data-v="-100" aria-label="1억 줄이기"${base<=500?' disabled':''}>−1억</button><input type="range" id="mkt" min="500" max="6000" step="100" value="${base}" data-a="mkt" aria-label="마케팅 예산" style="flex:1;min-width:0"><button class="btn small" data-a="mktStep" data-v="100" aria-label="1억 늘리기"${base>=6000||!q.ok?' disabled':''}>+1억</button></div>
     <p class="sc-net-state fin-mkt-impact" id="mktimpact" aria-live="polite">${marketingPreview(q)}</p>`;

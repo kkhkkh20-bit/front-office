@@ -29625,6 +29625,85 @@ T('[12-15 결손 보전] 다른 인수·중간 출자와 승계 대출 구분, �
   };
   read();G=JSON.parse(data);read();
 });
+T('[12-15 예상 수입] 연간 기본비와 마케팅은 한 번만 빼고 전망 증액만 운영비에 반영한다',()=>{
+  fresh();
+  const id=G.user,t=team(id),r=b3Of(id),base=G.marketing;
+  b3RevenueStart(t,r);
+  const b=budget(),before=b3Left(id,'o'),s=b3Left(id,'s'),p=b3Left(id,'p'),cash=t.cash,now=b3Revenue(id,r);
+  ok(now&&now.limit===Math.floor(now.base/10),'정기 수입 한도');
+  const old=JSON.stringify(r);
+  for(let i=0;i<4;i++){
+    G.marketing=base+100;
+    const b1=budget(),inc=b1.I-b.I,c=b3Revenue(id,r);
+    ok(inc>0&&c.estimate-now.estimate===inc,'광고·상품 실수입 전망');
+    ok(c.credit===Math.min(now.limit,Math.max(0,c.estimate-now.base))&&b1.E-b.E===100,'기존 반영액 제외');
+    ok(b3Left(id,'o')===before-100+c.credit-now.credit,'운영비 증가분');
+    ok(b3Left(id,'s')===s&&b3Left(id,'p')===p&&t.cash===cash,'현금·영입·연봉 고정');
+    ok(sum(spendableParts(id).map(x=>x.v))===spendable(id),'조달 내역 합계');
+    G.marketing=base;
+    ok(b3Left(id,'o')===before&&JSON.stringify(r)===old,'되돌리기·조회 누적 없음');
+  }
+  const p0=b3Receipts([['입장 수입',200],['스폰서 계약',300],['광고 수입',50],['유니폼·상품 판매',40],['중계권 배분',5],['구장 부대 수입',5],['스폰서 성과 보너스',500],['포스팅',1000],['FA 보상금',400],['모기업 지원(적자 보전)',150],['프로모션 부대 수입',60],['포스트시즌 배당금',300]]);
+  ok(p0===600&&b3RevenuePlan(1000,9000).credit===100&&b3RevenuePlan(1000,900).credit===0,'비정기 수입과 과다 선사용 차단');
+});
+T('[12-15 예상 수입] 결산은 실제 수입으로만 충당하고 미사용 전망은 이월하지 않는다',()=>{
+  const close=(u,actual,credit=400,booked=0)=>{
+    const x={rev:{base:10000,estimate:10000+credit,credit,limit:1000,booked},o:{a:1500+credit,u,left:1500+credit-u},oP:{}};
+    const income=[['광고 수입',actual],['모기업 지원(적자 보전)',4000]];
+    const a=b3CloseRevenue(x,income),first=JSON.stringify(x);
+    ok(b3CloseRevenue(x,income)===a&&first===JSON.stringify(x),'재결산 불변');
+    ok(x.o.a-x.o.u===x.o.left&&x.oP.rev===a.earned,'확정 운영비 합계');
+    return [a,x.o.left];
+  };
+  const [free,untouched]=close(1200,11000);
+  ok(untouched===300&&free.used===0&&free.earned===0,'예상액 이월 제외');
+  const [full,covered]=close(1800,10400);
+  ok(full.used===300&&full.earned===300&&covered===0,'실제 증가액 중 사용액만 인정');
+  const [miss,left]=close(1800,10100);
+  ok(miss.short===200&&miss.earned===100&&left===-200,'부분 미달');
+  const [lost,gap]=close(1800,9300,0,300);
+  ok(lost.short===300&&gap===-300,'연말 전망 하락 전에 쓴 금액 보존');
+  const [plain,over]=close(1800,9300,0);
+  ok(plain.used===0&&plain.short===0&&over===-300,'일반 초과 지출을 선사용으로 바꾸지 않음');
+});
+T('[12-15 예상 수입] 독립구단의 실제 지출 뒤 매출 전망이 하락해도 영입비를 자동으로 빼지 않는다',()=>{
+  fresh();
+  const id=G.user,t=team(id),r=b3Of(id);
+  t.indie=true;t.cash=50000;
+  r.rev={base:b3Receipts(budget().inc),marketing:G.marketing};
+  r.rev.estimate=r.rev.base;
+  r.gO-=b3Left(id,'o');
+  const s=b3Left(id,'s'),base=G.marketing,cash=t.cash;
+  G.marketing+=500;
+  const inc=b3Revenue(id,r).credit,spare=b3Left(id,'o');
+  ok(inc>500&&spare===inc-500,'예상 수입 사용 가능');
+  ledgerMe('etc',spare);
+  ok(b3Left(id,'o')===0&&r.rev.booked===inc&&t.cash===cash,'실제 추가 지출 장부');
+  G.marketing=base;
+  const lost=b3Left(id,'o');
+  ok(lost===-spare&&b3RevenueGap(id,lost)===spare,'줄어든 예상 수입은 결산 대기');
+  ok(!b3IndieCover(id)&&b3Left(id,'s')===s,'선수 영입비 보호');
+  const row=b3Snap()[id],entry=b3CloseRevenue(row,budget().inc);
+  ok(entry.short===spare&&row.o.left===lost,'연말 한 번 정산');
+});
+T('[12-15 예상 수입] 기존 구단과 AI 같은 기준, 재로드·전용·반환 시 중복 없음',()=>{
+  fresh();
+  b3Daily(true);
+  const t=team(otherT()),id=t.id,r=t.b3;
+  delete r.rev;
+  const cash=t.cash,sign=b3Left(id,'s'),l=b3Left(id,'o');
+  b3Daily(true);
+  ok(r.rev?.base>0&&r.rev.base===r.rev.estimate&&b3Left(id,'o')===l,'편성 시 추가액 0');
+  const snap=JSON.stringify(G.teams.map(t=>t.b3.rev));
+  b3Daily(true);
+  ok(JSON.stringify(G.teams.map(t=>t.b3.rev))===snap,'두 번째 초기화 불변');
+  r.rev.estimate+=200;
+  ok(b3Left(id,'o')===l+200&&b3Left(id,'s')===sign&&t.cash===cash,'AI 같은 증액 규칙');
+  r.cx={d:G.day,base:0,used:0,net:0,moves:[]};t.trust=85;r.sign+=5000;
+  const s=b3Left(id,'s');
+  ok(!ownerTransfer(id,'o','x',100)&&ownerCapitalLeft(id)===100&&b3Left(id,'o')===l+100,'시설 전용');
+  ok(!ownerTransfer(id,'x','o',100)&&ownerCapitalLeft(id)===0&&b3Left(id,'o')===l+200&&b3Left(id,'s')===s&&t.cash===cash,'반환 전후 합계');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;

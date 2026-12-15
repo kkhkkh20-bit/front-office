@@ -45,7 +45,7 @@ function b3MeRun(tid){ return tid===G.user&&!G.unemp; }
 function b3ShareOf(t){ return t.id===G.user&&!G.unemp?B3_SIGN:(B3_PLAN_SH[planOf(t)]??B3_SIGN); }
 /* user's running costs committed for the fiscal year (spent + scheduled), from the same projection as the finance screen. Trade cash and capex overflow booked in 'etc' are not running costs */
 let _b3In=0; /* budget() must never call back into the 운영비 query (a planned-cost projection that checks funds would recurse) */
-function b3OpsNow(tid){ if(_b3In)throw new Error('b3OpsNow re-entered'); _b3In++; try{ return b3OpsNow0(tid); }finally{ _b3In--; } }
+function b3OpsNow(tid,b){ if(_b3In)throw new Error('b3OpsNow re-entered'); _b3In++; try{ return b3OpsNow0(tid,b); }finally{ _b3In--; } }
 /* 12-06o: the new-stadium contribution (신구장 분담금, 37_stadium newStadDue) is capex paid from cash with the parent's 70% (19d rule: capex stays on spendable).
    It was tagged as a running cost, so the user's 운영비 carried it (AI 운영비 never did) and a project started after the year's budget showed a 30~93억 운영비 deficit.
    Loan interest (대출 이자, 19b loanDue) is a financing cost, not a running cost: same treatment (AI 운영비 never carried it). Both stay in cash, the forecast and settlement */
@@ -53,7 +53,7 @@ const B3_CAPEX_L={'신구장 분담금':1,'대출 이자':1};
 /* 12-06o: promotion-day revenue pays back its own cost in 운영비 (same as the 12-04 merchandise offset), up to that cost; profit beyond it reaches the club at settlement.
    AI promotion costs are booked at settlement only (38_promotions promoSettle), never in the AI 운영비 ledger, so the rule is the same for every club */
 function b3PromoBack(b){ const c=(b.exp.find(x=>x[0]==='프로모션 데이 비용')||[])[1]||0, i=(b.inc.find(x=>x[0]==='프로모션 부대 수입')||[])[1]||0; return Math.max(0,Math.min(c,i)); }
-function b3OpsNow0(tid){ const b=budget(), S=G.spend||{}, tag=k=>sum(b.exp.filter(x=>x[2]===k&&!B3_CAPEX_L[x[0]]).map(x=>x[1])); return Math.round(tag('ops')+tag('mgr')-Math.min(S.trC||0,S.etc||0)-Math.min(S.etcCx||0,Math.max(0,(S.etc||0)-(S.trC||0)))+(S.opsP||0)-(S.sgnX||0)-(S.devRef||0)-Math.min((S.goods||0)+(S.merch||0),S.fan||0)-b3PromoBack(b)); } /* devRef: refunded running costs (fall league) come back to 운영비. Cafe 12-04 (리아네트): uniform/merch sales (S.goods/S.merch) pay back their making cost in 운영비 right away, capped at the marketing spend; profit beyond that reaches the club at settlement */
+function b3OpsNow0(tid,b=budget()){ const S=G.spend||{}, tag=k=>sum(b.exp.filter(x=>x[2]===k&&!B3_CAPEX_L[x[0]]).map(x=>x[1])); return Math.round(tag('ops')+tag('mgr')-Math.min(S.trC||0,S.etc||0)-Math.min(S.etcCx||0,Math.max(0,(S.etc||0)-(S.trC||0)))+(S.opsP||0)-(S.sgnX||0)-(S.devRef||0)-Math.min((S.goods||0)+(S.merch||0),S.fan||0)-b3PromoBack(b)); } /* devRef: refunded running costs (fall league) come back to 운영비. Cafe 12-04 (리아네트): uniform/merch sales (S.goods/S.merch) pay back their making cost in 운영비 right away, capped at the marketing spend; profit beyond that reaches the club at settlement */
 /* 12-06o: the same running costs line by line (finance screen breakdown). The adjustments of b3OpsNow0 are folded into the line they belong to, so the parts add up to b3OpsNow (±1 rounding). Read only, no RNG */
 function b3OpsParts(){ const b=budget(), S=G.spend||{}, M=new Map(), add=(l,v)=>{ if(v)M.set(l,(M.get(l)||0)+v); };
   for(const x of b.exp)if((x[2]==='ops'||x[2]==='mgr')&&!B3_CAPEX_L[x[0]])add(x[0],x[1]);
@@ -68,12 +68,87 @@ function b3Hold(t){ return (t.faBDue||0)+(typeof faCompReserve==='function'?faCo
 // spendable() has withheld it from cash. Build the gross allowance here,
 // then reserve it once in the signing row, just as for a later signing.
 function b3Pool(t){ const sp=spendable(t.id)+faCompReserve(t.id)-Math.max(0,champFundEarmark(t.id)-champFundReserve(t.id)); /* the unspent title FA fund comes in through b3GiftNext, not twice */ if(b3MeRun(t.id)||t.indie)return sp; const P=aiTradeParts(t.id); return sp-P.selfC+P.room; }
+/* The annual plan already relies on ordinary receipts. Only a rise over
+   that plan may increase discretionary spending. Keep one base per club
+   and fiscal year, even through price changes, a new GM or a reload.
+   Bonuses, posting fees, loans, support and event reimbursements either
+   have separate rules or are too uncertain to pledge. */
+const B3_FORECAST_SHARE=.10;
+const B3_RECEIPTS=new Set(['입장 수입','구장 부대 수입','중계권 배분','광고 수입','유니폼·상품 판매','스폰서 계약','스폰서','메인 스폰서']);
+function b3Receipts(inc){
+  return Math.round(sum(inc.filter(([name])=>B3_RECEIPTS.has(name)).map(x=>x[1])));
+}
+function b3RevenuePlan(base,estimate){
+  const limit=Math.floor(base*B3_FORECAST_SHARE);
+  return {base,estimate,limit,credit:clamp(estimate-base,0,limit)};
+}
+/* AI clubs review their operating plans on the same weekly tick as
+   staffing decisions. No daily simulation of every remaining fixture. */
+function b3AiReceipts(t,y){
+  const id=t.id,next=y>G.year,gate=stadProj(id,next);
+  const mk=G.mktT?.[id],ad=finMarketingSales(mk?.fy===y?mk.v:2000,y,next,id);
+  const sp=sponPay(id,y,{est:true});
+  return Math.round(gate.ticket+Math.max(0,gate.fnb)+gate.ad+gate.prem+broadcastShare(id,y)+ad.ad+ad.merch+sp.base+sp.ai+sp.main);
+}
+function b3RevenueStart(t,r,refresh=false){
+  if(!r||WORLD_BUILD||!G.cal?.sched||!Number.isFinite(G.startY)||G.fd&&!G.fd.done)return;
+  const me=b3MeRun(t.id);
+  if(r.rev&&(me||!refresh))return;
+  const estimate=me?b3Receipts(budget().inc):b3AiReceipts(t,r.fy);
+  if(!Number.isSafeInteger(estimate)||estimate<=0)return;
+  if(!r.rev){
+    const mk=G.mktT?.[t.id];
+    r.rev={base:estimate,estimate,marketing:me?G.marketing:mk?.fy===r.fy?mk.v:2000};
+  }
+  else r.rev.estimate=estimate;
+}
+function b3Revenue(tid,r,b){
+  if(!r?.rev||WORLD_BUILD||r.fy!==sponSeason())return null;
+  const now=b3MeRun(tid)?b3Receipts((b||budget()).inc):r.rev.estimate;
+  return {...b3RevenuePlan(r.rev.base,now),booked:r.rev.booked||0};
+}
+/* Remember only the spent or transferred part on real actions. Reading
+   the screen, or briefly raising a price, cannot create a carried claim.
+   A later loss of projected receipts waits for the season accounts. */
+function b3RevenueDraw(tid){
+  const t=team(tid),r=t?.b3;
+  if(!r?.rev||WORLD_BUILD||_b3Busy||_b3In||r.fy!==sponSeason())return;
+  const p=b3Revenue(tid,r);
+  if(!p||!p.credit&&!p.booked)return;
+  const need=Math.max(0,p.credit-b3Left(tid,'o'));
+  const booked=Math.min(need,Math.max(p.credit,p.booked));
+  if(booked)r.rev.booked=booked;
+  else if(p.booked)delete r.rev.booked;
+}
+function b3RevenueGap(tid,left){
+  const r=team(tid)?.b3;
+  if(!(left<0)||!r?.rev?.booked)return 0;
+  const p=b3Revenue(tid,r);
+  return p?Math.min(-left,Math.max(0,p.booked-p.credit)):0;
+}
+/* No extra cash posting. Settlement has already collected every line in
+   inc and paid every charge in exp. Reconcile only the operating limit.
+   Unused forecast headroom cannot become next winter's signing carry. */
+function b3CloseRevenue(x,inc){
+  if(!x?.rev||!x.o)return null;
+  if(x.opsClose)return x.opsClose;
+  const {base,estimate,credit,limit}=x.rev,actual=b3Receipts(inc);
+  const funded=x.o.a-credit;
+  const used=Math.min(Math.max(0,x.o.u-funded),Math.max(credit,x.rev.booked||0));
+  const earned=Math.min(used,b3RevenuePlan(base,actual).credit);
+  x.o={...x.o,a:funded+earned,left:funded+earned-x.o.u};
+  if(x.oP)x.oP.rev=earned;
+  x.opsClose={base,estimate,actual,limit,credit,used,earned,short:Math.max(0,used-earned)};
+  return x.opsClose;
+}
 function b3Make(t,fy,src){ const tid=t.id, EI=ecoIdx(fy), T=Math.max(0,Math.round(b3Pool(t))), free=Math.max(0,Math.round((t.cash||0)-b3Hold(t)));
   const D=T>0?Math.min(clamp(Math.round(T*B3_OPS_R),Math.round(B3_OPS_MIN*EI),Math.round(B3_OPS_MAX*EI)),Math.round(T*.3)):Math.min(Math.round(B3_OPS_MIN*EI),Math.round(free*.3)); /* at most 30% of the pool: a small (independent) club keeps most of it for signings */
   const rest=Math.max(0,T-D), sh=b3ShareOf(t), sign=Math.round(rest*sh), N=t.b3n&&t.b3n.fy===fy?t.b3n:null;
   const r={fy,src,d:G.day,T,D,sign,room:rest-sign,pay0:Math.round(capInfo(tid).pay),line:b3PayLine(t,fy),fab:b3FaBack(t),sh,mv:0,uS:0,uO:0,gS:0,gO:0,gain:0,
     carry:N?N.carry||0:0,cutS:N?N.cutS||0:0,cutP:N?N.cutP||0:0,cutO:N?N.cutO||0:0,R0:Math.round(((t.indie?19000:24000)+3000)*EI),oMe:null,nsx:0,lix:0};
-  if(N&&N.lean>0){ r.lean0=N.lean; r.leanU=N.leanU||0; r.lean=Math.min(r.lean0,b3LeanCap(r)); } if(N)delete t.b3n; { const Q=t.b3pre&&t.b3pre.fy===fy?t.b3pre:null; if(Q){ r.gS+=Q.s||0; r.gO+=Q.o||0; } if(t.b3pre&&t.b3pre.fy<=fy)delete t.b3pre; } t.b3=r; if(b3MeRun(tid)){ r.oMe=b3OpsNow(tid); try{ r.oL=b3OpsLines(); }catch(e){} } return r; }
+  if(N&&N.lean>0){ r.lean0=N.lean; r.leanU=N.leanU||0; r.lean=Math.min(r.lean0,b3LeanCap(r)); } if(N)delete t.b3n; { const Q=t.b3pre&&t.b3pre.fy===fy?t.b3pre:null; if(Q){ r.gS+=Q.s||0; r.gO+=Q.o||0; } if(t.b3pre&&t.b3pre.fy<=fy)delete t.b3pre; } t.b3=r; if(b3MeRun(tid)){ r.oMe=b3OpsNow(tid); try{ r.oL=b3OpsLines(); }catch(e){} }
+  b3RevenueStart(t,r);
+  return r; }
 /* the record for the current fiscal year; made on first use (daily tick right after settlement, or on load for old saves) */
 function b3Of(tid){ if(!b3On()||_b3Busy)return null; const t=team(tid); if(!t)return null; const fy=sponSeason(); if(t.b3&&t.b3.fy===fy)return t.b3;
   return b3Create(t,fy); }
@@ -111,8 +186,10 @@ function b3Daily(migrate=false){
   for(const t of G.teams){
     const r=b3Of(t.id);
     if(r)ownerCapitalInit(t,r);
+    b3RevenueStart(t,r,!migrate&&G.day%7===0);
     b3OpsCutMig(t); b3NsMig(t);
     if(migrate&&r?.cx)continue;
+    if(!migrate&&(b3MeRun(t.id)||G.day%7===0))b3RevenueDraw(t.id);
     if(t.indie)try{ b3IndieCover(t.id); }catch(e){}
     if(G.day%7===0){
       try{ b3AiOps(t,migrate); }catch(e){}
@@ -153,14 +230,19 @@ function b3Migrate(){
   }catch(e){}
 }
 function b3OpsBase(tid,r){ if(b3MeRun(tid)){ if(r.oMe==null){ r.oMe=b3OpsNow(tid)-r.uO; r.nsx=0; r.lix=0; } return r.oMe; } return r.R0; }
-function b3OpsUsed(tid,r){ return b3MeRun(tid)?b3OpsNow(tid):r.R0+r.uO; }
+function b3OpsUsed(tid,r,b){ return b3MeRun(tid)?b3OpsNow(tid,b):r.R0+r.uO; }
 function b3SigningLimit(r){ return r.sign+(r.fab||0)+r.carry+(r.lean||0)-r.cutS+r.gS+r.gain-r.mv-(r.mo||0)-(r.cx?r.cx.base+r.cx.net:0); }
 function b3PayrollLimit(r){ return Math.max(r.pay0,r.line||0)+r.room+r.mv-r.cutP+(r.gP||0); }
-function b3Allow(tid,r){ r=r||b3Of(tid); if(!r)return null; return {s:b3SigningLimit(r), p:b3PayrollLimit(r), o:b3OpsBase(tid,r)+r.D+r.gO-r.cutO+(r.mo||0)}; }
+function b3Allow(tid,r,b){
+  r=r||b3Of(tid); if(!r)return null;
+  const credit=b3Revenue(tid,r,b)?.credit||0;
+  return {s:b3SigningLimit(r), p:b3PayrollLimit(r), o:b3OpsBase(tid,r)+r.D+r.gO-r.cutO+(r.mo||0)+credit};
+}
 /* allowance / used / left for 's' (영입), 'p' (연봉), 'o' (운영) */
 function b3Row(tid,k,except){
   const r=b3Of(tid);if(!r)return null;
-  const A=b3Allow(tid,r),a=Math.round(A[k]);
+  const b=k==='o'&&b3MeRun(tid)?budget():undefined;
+  const a=Math.round(k==='s'?b3SigningLimit(r):k==='p'?b3PayrollLimit(r):b3Allow(tid,r,b).o);
   let used,held=0;
   if(k==='s'){
     used=r.uS+(typeof faCompReserve==='function'?faCompReserve(tid):0);
@@ -169,7 +251,7 @@ function b3Row(tid,k,except){
     used=capInfo(tid).pay;
     const pending=faOpenBids(tid,except);
     if(pending.length)held=Math.max(0,Math.round(capPayWith(tid,null,null,r.fy,null,pending).tot)-Math.round(used));
-  }else used=b3OpsUsed(tid,r);
+  }else used=b3OpsUsed(tid,r,b);
   const u=Math.round(used)+held;
   return held?{a,u,left:a-u,held}:{a,u,left:a-u};
 }
@@ -214,8 +296,10 @@ function b3OpsSet(tid,v){ const R0=b3OpsRange(tid); if(!R0)return '올해 예산
 function b3AiOps(t,migrate=false){
   const tid=t.id;
   if(b3MeRun(tid))return;
-  const o=b3Left(tid,'o');
-  if(o==null||o>=0)return;
+  const left=b3Left(tid,'o');
+  if(left==null||left>=0)return;
+  const o=left+b3RevenueGap(tid,left);
+  if(o>=0)return;
   if(!migrate&&!t.indie&&b3AiSeason(t)){
     // After opening day use the same split as the GM. Use uncommitted
     // acquisition money first, then spare payroll. A fine still costs
@@ -233,7 +317,7 @@ function b3AiOps(t,migrate=false){
 function b3IndieCover(tid,need=0){ const t=team(tid); if(!t||!t.indie)return 0; const r=b3Of(tid); if(!r)return 0; const o=b3Left(tid,'o'); if(o==null)return 0;
   // Use the same whole millions as the adjustment preview. A smaller
   // expense cannot tie up a full 1억, or strand the last part of a budget.
-  const short=Math.max(0,Math.ceil((+need||0)-o));
+  const short=Math.max(0,Math.ceil((+need||0)-o-b3RevenueGap(tid,o)));
   if(!short)return 0;
   const mv=Math.min(short,Math.max(0,b3Left(tid,'s')));
   if(!mv)return 0;
@@ -268,18 +352,21 @@ function b3SplitSet(tid,w){ const S=b3Split(tid); if(!S)return '올해 예산이
   const old=r.mv;
   r.mv=Math.round(old+x.p-S.p);
   if(r.cx){ const why=ownerOpsMove(tid,x.o-S.o); if(why){ r.mv=old; return why; } }
-  else r.mo=Math.round((r.mo||0)+(x.o-S.o));
+  else {r.mo=Math.round((r.mo||0)+(x.o-S.o));b3RevenueDraw(tid);}
   return r;
 }
 /* parent-company event (Nov 12) after the record was made: scale the owner's money the same way */
 function b3PcEv(t,m,cm){ const r=t.b3; if(!r||r.fy!==sponSeason()||!(m>0))return false; r.sign=Math.round(r.sign*m); if(r.fab)r.fab=Math.round(r.fab*m); r.room=Math.round(r.room*m); r.D=Math.round(r.D*m); if(cm>0&&r.line)r.line=Math.round(r.line*cm); r.pcm=m; return true; }
 /* settlement: snapshot every club before the books move, then carry/cut into next year */
-function b3Snap(){ const o={}; if(!b3On())return o; for(const t of G.teams){ const r=t.b3; if(!r||r.fy!==G.year)continue; try{ o[t.id]={s:b3Row(t.id,'s'),p:b3Row(t.id,'p'),o:b3Row(t.id,'o'),mo:t.indie?0:Math.max(0,r.mo||0)}; if(b3MeRun(t.id))try{ o[t.id].oL=b3OpsLines(); o[t.id].oL0=r.oL||null; o[t.id].oP={base:Math.round(b3OpsBase(t.id,r)),D:r.D,gO:r.gO||0,mo:r.mo||0,cutO:r.cutO||0}; }catch(e){} }catch(e){} } return o; }
+function b3Snap(){ const o={}; if(!b3On())return o; for(const t of G.teams){ const r=t.b3; if(!r||r.fy!==G.year)continue; try{ o[t.id]={s:b3Row(t.id,'s'),p:b3Row(t.id,'p'),o:b3Row(t.id,'o'),rev:b3Revenue(t.id,r),mo:t.indie?0:Math.max(0,r.mo||0)}; if(b3MeRun(t.id))try{ o[t.id].oL=b3OpsLines(); o[t.id].oL0=r.oL||null; o[t.id].oP={base:Math.round(b3OpsBase(t.id,r)),D:r.D,gO:r.gO||0,mo:r.mo||0,cutO:r.cutO||0}; }catch(e){} }catch(e){} } return o; }
 function b3Settle(t,y,snap){ const x=snap&&snap[t.id]; if(!x||!x.s||!x.p||!x.o)return null; const over=v=>v<-100?-v:0;
   const n={fy:y+1,carry:Math.round(Math.max(0,x.o.left)*B3_CARRY),cutS:over(x.s.left),cutP:over(x.p.left),cutO:over(x.o.left)};
   { const r0=t.b3&&t.b3.fy===y?t.b3:null, LN=b3LeanOf(t,x,r0); if(LN.v>0){ n.lean=LN.v; n.leanU=LN.u; n.leanSh=LN.sh; } }
   if(t.indie){ /* cafe 12-04: independent money is one pool. An overspend that the other budgets' money left or the cash after settlement paid for is not cut again
        next year (next year's budgets already come from that cash: cutting would count it twice and spiral). Only an uncovered overspend is cut, from 영입 (never 운영비) */
+    // An anticipated receipt that never arrived is already reflected in
+    // cash. Do not deduct that amount a second time from winter signings.
+    if(x.opsClose)n.cutO=Math.max(0,n.cutO-x.opsClose.short);
     const pos=['s','p','o'].reduce((a,k)=>a+Math.max(0,x[k].left),0), neg=n.cutS+n.cutP+n.cutO, unc=Math.round(Math.max(0,neg-pos-Math.max(0,t.cash||0)));
     n.cutS=unc>100?unc:0; n.cutP=0; n.cutO=0; if(neg>0&&!n.cutS)n.cov=Math.round(neg); } else if(n.cutO>0){ /* owner 12-05 (KBO-like): a parent company covers its club's running-cost overspend at settlement (the support it pays every year), so 운영비 is not cut next year and no deficit spiral. Only an overspend beyond the year's discretionary money costs owner trust */ const D0=t.b3&&t.b3.fy===y?t.b3.D||0:0; n.covO=n.cutO; n.cutO=0; if(n.covO>Math.max(1500,D0))n.penO=1; } n.pen=B3_PEN*([n.cutS,n.cutP,n.cutO].filter(v=>v>0).length+(n.penO?1:0)); if(x.mo>0){ n.mo=x.mo; n.pen+=B3_MO_PEN; } /* 영입 → 운영 move with the owner's OK */
   t.b3last={y,s:x.s,p:x.p,o:x.o,...n,...(x.oL?{oL:x.oL,oL0:x.oL0,oP:x.oP}:{})}; const cur=t.b3&&t.b3.fy===y+1?t.b3:null;

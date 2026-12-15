@@ -1,6 +1,6 @@
 /* A project needs both financing and spending authority. A loan adds funds,
    a budget transfer changes authority. Neither action starts construction. */
-const SPEND_TIP='보유 현금과 구단주 지원 여유에서 결산에 남겨 둘 돈을 빼면 조달 가능액입니다. 시설 예산이 확정되면 두 금액 중 적은 쪽까지 쓸 수 있습니다. 독립구단은 자체 자금만 씁니다. 완공 후 유지비는 운영비에서 냅니다. 포스팅 수입은 시설 예산에 자동으로 배정되지 않습니다.';
+const SPEND_TIP='조달 가능액은 보유 현금, 구단주 지원 여유와 추가 예상 수입을 반영하고 결산에 남겨 둘 돈을 뺀 금액입니다. 시설 예산이 확정되면 두 금액 중 적은 쪽까지 쓸 수 있습니다. 독립구단은 자체 자금만 씁니다. 완공 후 유지비는 운영비에서 냅니다. 포스팅 수입은 시설 예산에 자동으로 배정되지 않습니다.';
 
 /* One quote for a venue, a phone card and the final confirmation. Never
    accept a cost, a split, a team or a transfer amount from the button. */
@@ -40,7 +40,10 @@ function buildMovePlan(p,route){
   // project. Training upkeep starts on completion, so keep a full year.
   let upkeep=0;
   if(ops>0){
-    if(p.kind==='stad')upkeep=Math.max(0,stadOpsEstimate(p)?.delta||0);
+    if(p.kind==='stad'){
+      const q=stadOpsEstimate(p);
+      if(q)upkeep=Math.max(0,q.delta,q.before-q.after);
+    }
     else{
       const up=FACI[p.k].up;
       upkeep=Math.max(0,up[p.lv+1]-up[p.lv])+(route==='city'?Math.round(up[p.lv+1]*FAC_CITY.up):0);

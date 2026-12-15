@@ -21,12 +21,18 @@ function finBudgetTable({bud}){
     <tr><th scope="col">사용처</th><th scope="col">${t.indie?'남은 예산':'더 쓸 수 있는 예산'}</th><th scope="col">사용·확정</th><th scope="col">지출 예정</th><th scope="col">총예산</th></tr>
     </thead><tbody>${['s','o','p'].map(k=>row(bud.find(x=>x.k===k))).join('')}</tbody></table>`;
 }
+function finRevenueText(p){
+  if(!p)return '';
+  return `입장료·구장·중계권·광고·상품·스폰서 수입은 편성 때 ${money(p.base)}, 현재 예상 ${money(p.estimate)}입니다. 늘어난 예상 수입을 최대 ${money(p.limit)}(편성 때의 ${Math.round(B3_FORECAST_SHARE*100)}%)까지 미리 씁니다. 실제 수입이 적으면 결산 때 적자가 날 수 있습니다.`;
+}
 function finOpsBreakdown(usage){
   const o=usage.bud.find(x=>x.k==='o');
+  const rev=b3Revenue(G.user,b3Of(G.user));
   const lines=[...usage.parts].sort((a,b)=>b.sp-a.sp||b.pl-a.pl);
   const row=(l,u,r)=>`<tr><th scope="row">${esc(l)}</th><td>${money(u)}</td><td>${money(r)}</td><td>${money(u+r)}</td></tr>`;
   const result=o.left>=0?`<b>${money(o.left)}</b>${team(G.user).indie?' 남습니다.':' 더 쓸 수 있습니다.'}`:`<b class="bad">${money(-o.left)}</b> 부족합니다.`;
   return `<p class="fin-ops-total">연간 운영 예산 ${money(o.a)}에서 올해 지출 ${money(o.u+o.r)}을 빼면 ${result}</p>
+    ${rev?`<p class="fin-caption fin-revenue"><b>예상 수입 중 운영비에 추가 반영한 금액 ${money(rev.credit)}</b> · ${finRevenueText(rev)}</p>`:''}
     <p class="fin-caption">올해 지출은 이미 쓴 ${money(o.u)}과 앞으로 나갈 ${money(o.r)}입니다. 직원 급여·시설 유지비·마케팅비가 포함됩니다. 신구장 분담금과 대출 이자는 따로 결산합니다.</p>
     <table class="tbl fin-op-lines" aria-label="항목별 운영비 사용액과 예정액">
       <thead><tr><th scope="col">항목</th><th scope="col">쓴 돈</th><th scope="col">지출 예정</th><th scope="col">합계</th></tr></thead>
@@ -45,7 +51,9 @@ function finIndieOpsNote(t,o){
   const {available,limited,fromSign}=finOpsAccess(t,o.left);
   const cash=Math.round(t.cash||0);
   const label=fromSign>0?'영입 예산을 옮기면 최대':'지금 쓸 수 있는 운영비';
+  const credit=b3Revenue(t.id,t.b3)?.credit||0;
   const note=fromSign>0?`운영비가 모자라면 영입 예산에서 최대 ${money(fromSign)}을 자동으로 옮깁니다.${o.left<0?` 이 중 ${money(-o.left)}은 이미 초과한 운영비를 메웁니다.`:''} 옮긴 만큼 영입 잔액도 줄어듭니다.`:
+    credit?'지급 약정과 유보금을 뺀 현금에 올해 쓸 수 있는 추가 예상 수입을 반영했습니다.':
     limited&&cash>available?`보유 현금 ${money(cash)} 중 ${money(cash-available)}은 지급 약정과 유보금으로 남겨 둡니다.`:
     limited?'약정액과 유보금을 뺀 보유 현금까지만 결제할 수 있습니다.':
     '약정액과 유보금을 뺀 현금 안에서 운영비를 씁니다.';
@@ -102,8 +110,10 @@ function finSpendView(t,r,usage){
   const raw=ownerCapitalLeft(t.id),limited=work.approved!=null&&work.approved<work.funds;
   const amount=v=>v<0?`<strong class="bad">${money(-v)} 부족</strong>`:`<strong class="${v?'good':''}">${money(v)}</strong>`;
   const signNote=s.r>0?`제안·보상금 ${money(s.r)} 제외`:'보상금·트레이드 현금 포함';
-  const opNote=op.limited?'지급 약정과 유보금을 뺀 현금 기준':o.left<0?'올해 지출이 운영 예산을 넘었습니다.':'급여·유지비·마케팅비 차감';
-  const opInfo=`연간 운영 예산 ${money(o.a)}에서 이미 쓴 ${money(o.u)}과 남은 지출 예정액 ${money(o.r)}을 뺐습니다. 예상 매출은 결산 때 반영합니다.`;
+  const rev=b3Revenue(t.id,r);
+  const gap=b3RevenueGap(t.id,o.left);
+  const opNote=gap>0?'수입 전망 하락 · 결산 때 정산':op.limited?'지급 약정과 유보금을 뺀 한도':o.left<0?'올해 지출이 운영 예산을 넘었습니다.':'급여·유지비·마케팅비 차감';
+  const opInfo=`연간 운영 예산 ${money(o.a)}에서 이미 쓴 ${money(o.u)}과 남은 지출 예정액 ${money(o.r)}을 뺐습니다. ${finRevenueText(rev)}`;
   const opMore=op.fromSign>0?`<small>영입 예산을 옮기면 최대 ${money(op.available)}</small>`:'';
   const facNote=limited?`시설 예산 한도 적용`:
     raw!=null?`시설 예산 ${money(raw)} 중 조달 가능한 금액`:'시설 예산 확정 전 · 조달 가능액 기준';
@@ -118,12 +128,12 @@ function finSpendView(t,r,usage){
       </section>
       <section class="fin-purpose" aria-label="구단 운영">
         <div class="fin-section"><h3>구단 운영</h3>${b3PopBtn()}</div>
-        <div class="fin-allow" data-fund="o" data-hgrp><div>추가 운영비 ${hiI(opInfo)}<small>${opNote}</small>${opMore}</div>${amount(op.own)}</div>
+        <div class="fin-allow" data-fund="o" data-hgrp><div>추가 운영비 ${hiI(opInfo)}<small>${opNote}</small>${rev?.credit?`<small class="fin-credit">추가 예상 수입 ${money(rev.credit)} 포함</small>`:''}${opMore}</div>${amount(op.own)}</div>
         <div class="fin-allow" data-fund="x" data-hgrp><div>시설 투자 ${hiI(`조달 가능액 ${money(work.funds)}${raw!=null?` · 시설 예산 잔액 ${money(raw)}`:''} 중 지금 쓸 수 있는 금액입니다. 공사 후 유지비는 운영비에서 냅니다.`)}<small>${facNote} · ${button}</small></div>${amount(work.available)}</div>
       </section>
     </div>
     <div class="fin-bank"><span>보유 현금 <b class="num${cash<0?' bad':''}">${money(cash)}</b></span>
-      <small>${t.indie?'용도별 한도는 보유 현금과 지급 약정을 반영합니다.':'모기업 지원을 포함한 예산은 보유 현금보다 클 수 있습니다.'} 예산을 옮겨도 현금은 그대로입니다.</small>${hiI(SPEND_TIP)}</div>
+      <small>${t.indie?'운영비에는 예상 수입이 반영될 수 있습니다. 공사는 현금으로 냅니다.':'모기업 지원을 포함한 예산은 보유 현금보다 클 수 있습니다.'} 예산을 옮겨도 현금은 그대로입니다.</small>${hiI(SPEND_TIP)}</div>
     ${work.funds<=0?`<p class="fin-cash-w">시설 공사에 ${esc(spendWhy())}</p>`:''}
   </div>`;
 }
@@ -161,7 +171,7 @@ function finBudgetGuide(t,r){
   const risk=Math.round(b.endCash)<0?`결산 후 현금 ${money(-b.endCash)} 부족 예상`:
     sign<0?'영입 예산 초과':ops<0?'운영비 초과':pay<0?'연봉 예산 초과':L.tax>0?`경쟁균형세 ${money(L.tax)} 예상`:L.fee>0?`하한 부담금 ${money(L.fee)} 예상`:'';
   const access=finOpsAccess(t,ops);
-  const opsNote=!t.indie?'':access.limited?` 약정액과 유보금을 뺀 현금으로 지금은 ${money(access.available)}까지 쓸 수 있습니다.`:
+  const opsNote=!t.indie?'':access.limited?` 지급 약정과 유보금을 빼면 지금은 ${money(access.available)}까지 쓸 수 있습니다.`:
     ' 영입 예산을 운영비로 돌리면 그만큼 영입에 쓸 수 있는 돈도 줄어듭니다.';
   const row=(l,v,text)=>`<div><dt>${l} <b>${v}</b></dt><dd>${text}</dd></div>`;
   return `<details class="mfold fin-guide"><summary>예산 읽는 법${risk?` <b class="warn">· ${risk}</b>`:''}</summary>

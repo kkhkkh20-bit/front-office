@@ -18,6 +18,7 @@ function ledger(tid,key,amt,o){
   }
   // Read the actual shortfall only after the charge reaches the books.
   // The same signing money cannot finance another action before tomorrow.
+  if(!inc&&B3_OPS_KEYS[key]&&!_b3NoOps&&!WORLD_BUILD)b3RevenueDraw(tid);
   if(cover)b3IndieCover(tid);
   return me;
 }
@@ -115,11 +116,14 @@ function goalSupportBase(t,g,fy){ if(g.baseSup==null){const lock=G.bLocks&&G.bLo
 function goalSupportFix(){ if(!G)return; const fix=(tid,g)=>{ const t=(G.teams||[]).find(x=>x.id===tid); if(t&&g&&g.y===G.year&&g.baseSup==null&&Number.isFinite(g.sup))goalSupportBase(t,g,g.y); }; fix(G.user,G.goals); for(const [tid,c] of Object.entries(G.clubT||{}))if(c)fix(+tid,c.goals); }
 const MARKETING_REVENUE_M=1.6;
 /* Compare the same two rounded revenue lines as the season projection.
-   Neither change in projected sales is a credit to the operating budget. */
-function finMarketingSales(amount,EY=sponSeason(),settled=G.last&&G.last.y>=G.year){
-  const t=team(G.user);
-  const r=G.sea&&G.sea.rec&&!settled?G.sea.rec[G.user]:null; const wp=r&&r.w+r.l>=10?r.w/(r.w+r.l):.5;
-  return adMerch(G.user,(2200*ecoIdx(EY)+amount*MARKETING_REVENUE_M)*t.market*t.pop*(0.85+G.pr.fan/333)*(0.95+G.pr.press/1000)*(G.user===ME()&&HARD()?.9:G.user===ME()&&SOFT()?1.05:1),{wp,...(!settled&&G.ps&&G.ps.champ!=null?merchResOf(G.user,G.ps):{})});
+   The spending limit and the cash projection both use these sales. */
+function finMarketingSales(amount,EY=sponSeason(),settled=G.last&&G.last.y>=G.year,tid=G.user){
+  const t=team(tid),P=prOf(tid),me=tid===ME();
+  const r=!settled&&G.sea?.rec?.[tid],wp=r&&r.w+r.l>=10?r.w/(r.w+r.l):.5;
+  const base=(2200*ecoIdx(EY)+amount*MARKETING_REVENUE_M)*t.market*t.pop;
+  const appeal=P?(0.85+P.fan/333)*(0.95+P.press/1000):1;
+  return adMerch(tid,base*appeal*(me&&HARD()?.9:me&&SOFT()?1.05:1),
+    {wp,...(!settled&&G.ps?.champ!=null?merchResOf(tid,G.ps):{})});
 }
 function budget(){ return viewMemo('B'+G.user+':'+G.day+':'+(G.unemp?1:0),budget0); }
 /* The AI's operating accruals through the day before appointment are paid

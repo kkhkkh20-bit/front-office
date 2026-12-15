@@ -94,29 +94,45 @@ async function check(browser,url,w){
     await fit('funds');
     const plan=await page.evaluate(()=>{
       const o=finBudgetUse().bud.find(x=>x.k==='o'),q=marketingPlan(G.marketing+100);
-      return {ops:o.a-o.r-o.u,base:G.marketing,inc:budget().I,exp:budget().E,sales:q.sales,net:q.net,after:q.after};
+      return {ops:o.a-o.r-o.u,base:G.marketing,inc:budget().I,exp:budget().E,sales:q.sales,net:q.net,after:q.after,end:q.end};
     });
     assert.equal(plan.ops,522);
-    assert.equal(plan.after,422);
+    // 12-15: spend-only 4.22 → spend plus projected advertising and merchandise 6.23.
+    assert.equal(plan.sales,201);
+    assert.equal(plan.after,623);
     assert.equal(plan.net,plan.sales-100);
-    assert.match(await page.locator('#mktimpact').innerText(),/4\.22억 남음/);
+    assert.match(await page.locator('#mktimpact').innerText(),/6\.23억 남음/);
     await fit('marketing',page.locator('#mktimpact'));
     await act(btn('mktStep','100'));
-    assert.equal(await funds.locator('[data-fund="o"] strong').innerText(),'4.22억');
+    assert.equal(await funds.locator('[data-fund="o"] strong').innerText(),'6.23억');
+    assert.match(await funds.locator('[data-fund="o"]').innerText(),/추가 예상 수입 2\.01억 포함/);
+    assert.equal(await page.evaluate(()=>budget().endCash),plan.end);
+    await fit('advance',funds);
     assert.deepEqual(await page.evaluate(()=>[G.marketing,budget().I,budget().E,b3Left(G.user,'s'),team(G.user).cash]),
       [plan.base+100,plan.inc+plan.sales,plan.exp+100,37628,9586]);
     await act(btn('mktStep','-100'));
     assert.deepEqual(await state(),q.start);
-    const blocked=await page.evaluate(()=>{
-      const val=G.marketing,el=document.querySelector('#mkt');
-      el.value=val+600;
+    // More than 5.22 in expenses can be financed by higher contracted
+    // and forecast receipts. Reversing must undo the exact increment.
+    const change=async delta=>page.evaluate(delta=>{
+      const el=document.querySelector('#mkt');
+      el.value=G.marketing+delta;
       el.dispatchEvent(new Event('input',{bubbles:true}));
       const text=document.querySelector('#mktimpact').innerText;
       el.dispatchEvent(new Event('change',{bubbles:true}));
-      return [text,G.marketing];
-    });
+      return [text,G.marketing,b3Left(G.user,'o'),team(G.user).cash];
+    },delta);
+    const raised=await change(600);
+    assert.match(raised[0],/11\.27억 남음/);
+    assert.deepEqual(raised.slice(1),[plan.base+600,1127,9586]);
+    await change(-600);
+    assert.deepEqual(await state(),q.start);
+    // A low-revenue club cannot cover the increase even after the advance.
+    await page.evaluate(()=>{const t=team(G.user);window.savedMarket=t.market;t.market=.01;render();});
+    const blocked=await change(600);
     assert.match(blocked[0],/7,800만 부족/);
     assert.equal(blocked[1],plan.base);
+    await page.evaluate(()=>{team(G.user).market=window.savedMarket;render();});
     assert.deepEqual(await state(),q.start);
     assert.deepEqual(await page.evaluate(()=>{
       const table=document.createElement('div');table.innerHTML=bspCards(true);
@@ -174,7 +190,7 @@ async function check(browser,url,w){
     await fit('ready',start);
     await act(start);
     assert.match(await confirm.innerText(),/전광판·영상 6단계 공사/);
-    assert.match(await confirm.innerText(),/2036년 유지비 \+3,000만 · 운영 잔액 5\.22억 → 4\.92억/);
+    assert.match(await confirm.innerText(),/2036년 유지비 \+3,000만 · 예상 수입 반영 \+6,000만 · 운영 잔액 5\.22억 → 5\.52억/);
     await fit('start');
     await act(btn('cfmNo'));
     assert.deepEqual(await state(),moved);
@@ -193,7 +209,7 @@ async function check(browser,url,w){
       return {book:readBuild(),games:[homeGames(G.user,b.done,G.cal.end).length,stadHG(G.user)],job:[b.k,b.lv,b.c,b.done-b.st,b.b3fy],mail:G.mail.filter(x=>/결재 완료.*전광판/.test(x.subj)).length};
     });
     assert.deepEqual(paid.games,[18,72]);assert.deepEqual(paid.job,['vis',6,5500,210,2036]);assert.equal(paid.mail,1);
-    assert.deepEqual(paid.book,{...moved,cash:4086,funds:48918,ops:492,approved:0,available:0,capital:0,paid:5500,jobs:1});
+    assert.deepEqual(paid.book,{...moved,cash:4086,funds:48918,ops:552,approved:0,available:0,capital:0,paid:5500,jobs:1});
     assert.equal(await start.count(),0);
     const project=phone?page.locator('.stad-i').filter({hasText:'전광판·영상'}):root;
     assert.match(await project.innerText(),/6단계 공사 중/);
@@ -201,7 +217,7 @@ async function check(browser,url,w){
     await page.evaluate(()=>{A.go('club:fin');A.itab('fin:bud');});
     await fit('finance',page.locator('.fin-cash').first(),false);
     assert.equal(await page.locator('[data-fund="x"] strong').innerText(),'0원');
-    assert.equal(await page.locator('[data-fund="o"] strong').innerText(),'4.92억');
+    assert.equal(await page.locator('[data-fund="o"] strong').innerText(),'5.52억');
     assert.equal(await page.locator('[data-fund="s"] strong').innerText(),'348.84억');
     assert.deepEqual(await state(),paid.book);
     if(w===1366)await extra(page,btn,act,fit);
@@ -235,7 +251,7 @@ async function extra(page,btn,act,fit){
     r.gO++;
     request();A.cfmOk();
     ok(readBuild().ops===122&&readBuild().sign===original.sign&&r.cx.net===400&&!st.build.length&&t.cash===9586,'operations transfer is not a payment');
-    ok(stadOpsEstimate(project()).after===92,'new upkeep fits after transfer');
+    ok(stadOpsEstimate(project()).after===152,'new upkeep fits after transfer');
     reset(5000);
     ok(quote().from==='s'&&quote().upkeep===30,'do not exhaust the new maintenance reserve');
     reset(2749);

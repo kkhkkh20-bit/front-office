@@ -24,22 +24,23 @@ function buildApproval(p,route='cash'){
 function stadOpsEstimate(p){
   const {tid,k,lv}=p,t=team(tid),st=stadOf(tid);
   return viewMemoHold(()=>b3Quote(tid,()=>{
-    const before=b3Left(tid,'o');
-    if(before==null)return null;
+    const initial=b3Row(tid,'o');
+    if(!initial)return null;
+    const before=initial.left;
     const job={k,lv:lv+1,st:G.day,done:G.day+STAD_DAYS[lv+1]};
     t.stad={...st,lv:{...st.lv},build:[...(st.build||[]),job]};
     try{
-      const after=b3Left(tid,'o'),delta=before-after;
-      return {before,after,delta};
+      const final=b3Row(tid,'o'),after=final.left;
+      return {before,after,delta:final.u-initial.u,revenue:final.a-initial.a};
     }finally{t.stad=st;}
   }));
 }
 function stadOpsPreview(p){
   const estimate=stadOpsEstimate(p);
   if(!estimate)return '';
-  const {before,after,delta}=estimate;
+  const {before,after,delta,revenue}=estimate;
   const amount=delta===0?'변동 없음':`${delta>0?'+':''}${money(delta)}`;
-  return `${sponSeason()}년 유지비 ${amount} · 운영 잔액 ${money(before)} → ${money(after)}${after<0?' (예산 초과 예상)':''}`;
+  return `${sponSeason()}년 유지비 ${amount}${revenue?` · 예상 수입 반영 ${revenue>0?'+':''}${money(revenue)}`:''} · 운영 잔액 ${money(before)} → ${money(after)}${after<0?' (예산 초과 예상)':''}`;
 }
 function stadApproval(k,split){
   const p=buildProject('stad',k),route=split?'city':'cash';

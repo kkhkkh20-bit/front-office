@@ -39,6 +39,16 @@ function opsUnpaid(S){
   return Math.max(0,(S.etc||0)-(S.trC||0))+Math.max(0,S.dev||0)+
     Math.max(0,(S.fan||0)-(S.goods||0)-(S.merch||0));
 }
+/* Only the annual operating account can use predicted receipts. Hold
+   immediately payable obligations and any additional marketing expense.
+   Actual cash, FA holds and the salary cap do not change on a quote. */
+function opsRevenueRoom(t,credit,marketing){
+  const r=t.b3;
+  if(!r?.rev)return 0;
+  const mk=G.mktT?.[t.id];
+  marketing=marketing??(b3MeRun(t.id)?G.marketing:mk?.fy===r.fy?mk.v:2000);
+  return Math.max(0,credit-Math.max(0,marketing-r.rev.marketing)-Math.max(0,-(r.mo||0)));
+}
 function opsFunds(tid,refund=0,cashRefund=refund){
   const t=team(tid);
   if(!t)return 0;
@@ -49,7 +59,8 @@ function opsFunds(tid,refund=0,cashRefund=refund){
     if(tid===ME()&&!t.indie)return Math.max(0,x+refund);
     const booked=tid===ME()?opsUnpaid(G.spend||{}):0;
     const cash=sdCash(tid)-(t.indie?newStadDue(tid):0)-booked;
-    return Math.max(0,Math.min(x+refund,cash+cashRefund));
+    const advance=opsRevenueRoom(t,b3Revenue(tid,t.b3)?.credit||0);
+    return Math.max(0,Math.min(x+refund,cash+cashRefund+advance));
   }
   // Keep the pre-budget pool during world construction.
   const sp=spendable(tid);
@@ -57,17 +68,24 @@ function opsFunds(tid,refund=0,cashRefund=refund){
   const hold=(t.faBDue||0)+(typeof faCompReserve==='function'?faCompReserve(tid):0)+champFundReserve(tid)+loanHold(tid);
   return Math.max(0,sp,(t.cash||0)-hold)+refund;
 }
-function spendable(tid){ const t=team(tid); if(tid!==ME()||t.indie)return sdCash(tid)-(t.indie?newStadDue(tid):0); /* 독립구단은 결산 때 낼 신구장 분담금도 쓸 수 없는 돈(AI 포함, 검수 11-09zza) */ const b=budget(); return (t.cash||0)-(b.selfCL||0)+Math.min(b.roomGoal,b.roomCap)-(t.faBDue||0)-(typeof faCompReserve==='function'?faCompReserve(tid):0)-champFundReserve(tid)-loanHold(tid); }
+/* A renewed owner budget can already include part of the increase. Do
+   not count it again. The cash test for an independent stadium stays. */
+function spendForecast(t,b){
+  if(t.indie||t.id!==ME()||!t.b3?.rev)return 0;
+  return Math.min(Math.max(0,b.extra||0),b3Revenue(t.id,t.b3,b)?.credit||0);
+}
+function spendable(tid){ const t=team(tid); if(tid!==ME()||t.indie)return sdCash(tid)-(t.indie?newStadDue(tid):0); /* 독립구단은 결산 때 낼 신구장 분담금도 쓸 수 없는 돈(AI 포함, 검수 11-09zza) */ const b=budget(); return (t.cash||0)-(b.selfCL||0)+Math.min(b.roomGoal,b.roomCap)+spendForecast(t,b)-(t.faBDue||0)-(typeof faCompReserve==='function'?faCompReserve(tid):0)-champFundReserve(tid)-loanHold(tid); }
 /* cash-display 12-12 (cafe: 운영 75억 left but 쓸 수 있는 돈 0원): spendable() split into its terms for screens. Same terms, same order, so the sum equals spendable() exactly. Display only */
 function spendableParts(tid){ const t=team(tid), P=[], add=(k,l,v)=>P.push({k,l,v}), fc=typeof faCompReserve==='function'?faCompReserve(tid):0; add('cash','보유 현금',t.cash||0);
   if(tid!==ME()||t.indie){ if(tid===ME()){ const S=G.spend||{}; add('book','결산 장부 정산분',(S.compIn||0)+(S.coachCompIn||0)+(S.tradeIn||0)-(S.comp||0)-(S.rel||0)-(S.faB||0)-(S.trC||0)); } }
-  else { const b=budget(); add('self','결산 때 현금으로 메울 적자',-(b.selfCL||0)); add('room','예산 여유(구단주 지원)',Math.min(b.roomGoal,b.roomCap)); }
+  else { const b=budget(); add('self','결산 때 현금으로 메울 적자',-(b.selfCL||0)); add('room','예산 여유(구단주 지원)',Math.min(b.roomGoal,b.roomCap)); const inc=spendForecast(t,b); if(inc)add('forecast','추가 예상 수입',inc); }
   add('faB','FA 계약금 미지급',-(t.faBDue||0)); add('faComp','FA 보상금 유보',-fc); add('champ','특별 자금 반환금',-champFundReserve(tid)); add('loan','올해 대출 상환',-loanHold(tid));
   if(t.indie)add('stad','신구장 분담금',-newStadDue(tid)); return P; }
 /* one-line reason for a refusal: "쓸 수 있는 돈 0원 = 보유 현금 -178.44억 · 예산 여유 -7.44억 · 유보금 0원" */
 function spendWhy(tid=G.user){ const P=spendableParts(tid), tot=P.reduce((a,x)=>a+x.v,0), sm=v=>v<0?'-'+money(-v):money(v), g=k=>P.find(x=>x.k===k);
-  const rs=P.filter(x=>!['cash','book','self','room'].includes(x.k)&&x.v), rsv=-rs.reduce((a,x)=>a+x.v,0);
+  const rs=P.filter(x=>!['cash','book','self','room','forecast'].includes(x.k)&&x.v), rsv=-rs.reduce((a,x)=>a+x.v,0);
   const L=[`보유 현금 ${sm(g('cash').v)}`]; if(g('book')&&Math.round(g('book').v))L.push(`결산 장부 정산분 ${sm(g('book').v)}`); if(g('self')&&Math.round(g('self').v))L.push(`결산 때 현금으로 메울 적자 ${sm(g('self').v)}`); if(g('room'))L.push(`예산 여유 ${sm(g('room').v)}`);
+  if(g('forecast'))L.push(`추가 예상 수입 ${money(g('forecast').v)}`);
   L.push(`유보금 ${money(rsv)}${rs.length?`(${rs.map(x=>`${x.l} ${money(-x.v)}`).join(', ')})`:''}`);
   return `쓸 수 있는 돈 ${money(Math.max(0,tot))}${tot<0?`(합계 ${sm(tot)})`:''} = ${L.join(' · ')}`; }
 function spendRoom(){ const t=team(G.user); return t.indie?0:Math.max(0,spendable(G.user)-(t.cash||0)); } /* 그중 구단주 지원 여유(화면 안내용) */
