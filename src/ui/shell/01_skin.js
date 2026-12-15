@@ -236,7 +236,9 @@ function foSkinPicker(){
     <div class="fo-skins" role="group" aria-label="화면 스킨">${FO_SKINS.map(choice).join('')}</div>
     <div class="fo-custom-fields"${current==='custom'?'':' hidden'}>
       ${[['main','메인색'],['bg','배경색']].map(field).join('')}
-      <div class="row between"><span>밝은 배경은 읽기 편하게 어두워집니다.</span><button type="button" class="btn" data-a="foSkinFromTeam">${foSkinClub?'구단 색 가져오기':'기본 색 가져오기'}</button></div>
-      <p class="fo-custom-wall">배경색은 ‘스킨 기본’에서 보입니다.</p>
+      <div class="row between">
+        <span>밝은 배경은 읽기 편하게 어두워집니다.<span class="fo-custom-wall">배경색은 ‘스킨 기본’에서 보입니다.</span></span>
+        <button type="button" class="btn" data-a="foSkinFromTeam">${foSkinClub?'구단 색 가져오기':'기본 색 가져오기'}</button>
+      </div>
     </div>${foButtonPicker()}</section>`;
 }
