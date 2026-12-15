@@ -46,7 +46,7 @@ function ggNomineesView(){
   const pick=(a,lab,val,L)=>`<select data-list-action="${a}" aria-label="${lab}">${L.map(([v,t])=>`<option value="${v}"${val===v?' selected':''}>${esc(t)}</option>`).join('')}</select>`;
   const count=sum(all.map(g=>g.rows.length)), available=groups.some(g=>g.rows.length);
   const status=hidden?'결과 확인 전':!award?'예상 후보':shown?'수상 결과':'후보 확정';
-  const hint=hidden||field?'':partial?'보관된 기록만 표시합니다.':shown?'득표순':award?`기록순${award.days?.gg?' · '+awDateText(award.days.gg,y)+' 발표':''}`:'현재까지의 1군 기록 기준';
+  const hint=hidden?'':partial?'보관된 기록만 표시합니다.':field?'':shown?'득표순':award?`기록순${award.days?.gg?' · '+awDateText(award.days.gg,y)+' 발표':''}`:'현재까지의 1군 기록 기준';
   const filter=field?'':`${pick('ggcPos','포지션',focus,[['','포지션 전체'],...GG_PK.map(k=>[k,ggPosName(k)])])}
     ${G.unemp?'':`<button type="button" class="btn ggc-mine${mine?' on':''}" aria-pressed="${!!mine}" data-a="ggcMine">${mine?'✓ ':''}우리 구단</button>`}`;
   const note=hidden?'경기 결과를 확인한 뒤 후보를 볼 수 있습니다.':!available?(award?'이 시즌의 후보 기록이 남아 있지 않습니다.':'정규시즌 1군 기록이 쌓이면 포지션별 예상 후보가 표시됩니다.'):!count?'조건에 맞는 선수가 없습니다.':'';

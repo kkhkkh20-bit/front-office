@@ -76,8 +76,14 @@ async function run(){
     };
     const show=async(q,top=false)=>{
       const loc=el(q).first();
+      // Closing a player profile can restore its reading position on the next frame.
+      await ev(async()=>{
+        await document.fonts.ready;
+        await new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(ok)));
+      });
+      await loc.scrollIntoViewIfNeeded();
       await loc.evaluate((x,atTop)=>x.scrollIntoView({block:atTop?'start':'center',inline:'nearest',behavior:'instant'}),top);
-      await page.waitForTimeout(135);
+      await page.waitForTimeout(420);
       assert(await loc.evaluate(x=>{
         const r=x.getBoundingClientRect();
         const hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
@@ -150,7 +156,12 @@ async function run(){
       await click('cfmNo');
       assert.deepEqual(await pending(),original);
       await click('gpPv','sq');await click('gpAll','all');
-      await ev(id=>gpAct('up:'+id,'r:1'),id);
+      const origin=el('tr[data-gpd="up:'+id+'"] td.gt-slot');
+      await origin.scrollIntoViewIfNeeded();
+      const destination=el('.g-sp [data-gpt="r:1"]').first();
+      await origin.dragTo(destination);
+      await el('#cfm .cfm').waitFor();
+      assert((await el('#cfm').innerText()).includes(name),'dragging a reserve opens a request, never an immediate roster change');
       await click('cfmNo');
       assert.deepEqual(await pending(),original);
       await click('gpPv','av');
@@ -192,6 +203,27 @@ async function run(){
       await pick('gpFarmPick','all');
       await show('.gp-farm-row:last-child .gp-farm-player');
       await size(360,740);await show('.gp-farm select');await shot('pitch-small');
+      const counts=await el('.g-sp .fmc').evaluateAll(nodes=>{
+        const rows={};
+        for(const n of nodes){const y=Math.round(n.getBoundingClientRect().top);rows[y]=(rows[y]||0)+1;}
+        return Object.values(rows).sort((a,b)=>b-a);
+      });
+      assert.deepEqual(counts,[3,2]);
+      await show('.g-sp .fm-ll');await shot('pitch-small-rotation');
+      await size(390,844);await click('gpFarmJump');
+      await pick('gpFarmPick','ready');
+      await click('gpRequestUp');
+      const follow=await ev(()=>Number(document.querySelector('.gp-farm [data-a=gpRequestUp]').dataset.v));
+      const relation=await ev(()=>G.mgr[G.user].rel);
+      await ev(id=>{G.players[id].injOut=10;},follow);
+      await click('cfmOk');
+      assert(await ev(id=>!G.players[id].e1,follow),'stale offer was not submitted');
+      assert.equal(await ev(()=>G.mgr[G.user].rel),relation);
+      assert(await ev(()=>{
+        const entryY=G.entryY;
+        try{G.entryY=G.year-1;return !gpReserves().includes('gpRequestUp');}
+        finally{G.entryY=entryY;}
+      }),'no off-season registration');
       await size(1366,768);
       await ev(()=>{A.gpTab('off');});
       assert.equal(await el('.gp-farm').count(),0);
@@ -289,6 +321,18 @@ async function run(){
       await noOverlaps();await shot('gg-winners-narrow');
       await size(1366,768);
       await click('ggcField');
+      await ev(()=>{A.cerOpen(G.year+':gg');A.cerAll();});
+      await el('.cer-end .awb-list').waitFor();
+      await shot('gg-ceremony');
+      assert.equal(await el('.cer-end .awb-r').count(),10);
+      assert(await ev(()=>{
+        const b=q=>document.querySelector(q).getBoundingClientRect();
+        const votes=b('.cer-end .awb-list');
+        return votes.top>=b('.cer .sheet-head').bottom-1&&votes.bottom<=b('.cer-ft').top+1;
+      }),'vote table must not cover the title or close control');
+      await noOverlaps();await switchBothWays('gg','.cer-end .ggf-m','.cer-end .award-pitch');
+      await el('.cer .cer-ft [data-a="closeSheet"]').click();
+      await el('.cer:visible').waitFor({state:'hidden'});
       const past=await ev(()=>{
         const y=G.year-1,z=G.awards[G.year];
         const one={...z.gg.C,id:999999991,name:'아주 긴 이름을 가진 은퇴 선수'};

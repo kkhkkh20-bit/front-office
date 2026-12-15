@@ -174,3 +174,16 @@ button.award-player:is(:hover,:focus-visible) .award-caption{background:var(--pl
   .victory-stars{animation:victory-rise .45s .16s ease-out both}
 }
 @keyframes victory-rise{from{opacity:0;transform:translateY(var(--space-2))}to{opacity:1;transform:none}}
+
+/* Keep the results and vote table between the ceremony title and its close action. */
+@media(min-width:1100px){
+ .cer-end .awb-gg{grid-template-rows:minmax(0,1fr)}
+ .cer-end .awb-list{align-self:stretch;justify-content:safe center;min-width:0;overscroll-behavior:contain}
+ .cer-end .awb-r{grid-template-columns:4.1em var(--h-person-row) minmax(7em,1fr) minmax(0,1.3fr) minmax(8.4em,1fr) auto;flex:none;padding-block:var(--space-1)}
+ .cer-end .awb-r>.av{width:var(--h-person-row);height:var(--h-person-row)}
+ .cer-end .awb-fld:has(.award-pitch){overflow:auto;align-items:safe center;min-width:0}
+ .cer-end .awb-fld .ggf.award-pitch{width:100%;aspect-ratio:auto;height:auto;max-height:none}
+ .cer-end .awb-fld:has(.award-old){flex-direction:column;overflow:auto;justify-content:safe center}
+ .cer-end .awb-fld .award-old{width:100%;flex:none}
+ .cer-end .awb-fld .award-old+.ggf{width:100%;max-height:none;flex:none;height:auto}
+}

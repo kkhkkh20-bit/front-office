@@ -1,5 +1,7 @@
 /* Browsing the pitching staff never requests or commits a roster change. */
-let gpPitchCompact,gpCallGame;
+let gpPitchCompact;
+/* A pending filter or result belongs to one game and club. Never retain a closed league. */
+const gpFarmUi=new WeakMap();
 function gpPitchPacked(){
   if(gpPitchCompact==null)try{gpPitchCompact=localStorage.getItem('fo_pitch_board')==='packed';}catch(e){gpPitchCompact=false;}
   return gpPitchCompact;
@@ -11,7 +13,7 @@ function gpPitchSwitch(){
 function gpCallReason(p){
   if(!p||G.unemp||p.team!==G.user||!p.isP||p.e1)return '현재 2군 투수가 아닙니다.';
   if(!entryOn())return '1군 엔트리 운영 기간에 등록을 요청할 수 있습니다.';
-  if(!G.mgr[G.user])return '감독이 없습니다.';
+  if(!G.mgr?.[G.user])return '감독이 없습니다.';
   return psEntryLockWhy(G.user,p,true)||(!canUp(p)?upWhy(p):'');
 }
 function gpReserves(){
@@ -19,7 +21,8 @@ function gpReserves(){
   if(!entryOn())return `<section class="gp-farm"><header>${head}</header><p>1군 엔트리 운영 기간에 등록을 요청할 수 있습니다.</p></section>`;
   const all=playersOf(G.user).filter(p=>p.isP&&!p.e1&&!(p.joinY>G.year)).map(p=>({p,why:gpCallReason(p),value:ovr(p)}));
   all.sort((a,b)=>Number(!!a.why)-Number(!!b.why)||b.value-a.value||a.p.id-b.p.id);
-  const ready=all.filter(x=>!x.why), f=UI.gpFarmPick;
+  const state=gpFarmUi.get(G);
+  const ready=all.filter(x=>!x.why), f=state?.tid===G.user?state.pick:null;
   const current=f==='ready'||all.some(x=>String(x.p.id)===f)?f:'all';
   const rows=current==='all'?all:current==='ready'?ready:all.filter(x=>String(x.p.id)===current);
   const opt=(v,name)=>`<option value="${v}"${current===v?' selected':''}>${esc(name)}</option>`;
@@ -32,7 +35,7 @@ function gpReserves(){
       <div class="gp-farm-info"><span>${playerStateIcon(p,'cond')} 피로 ${Math.round(p.fat||0)}</span><small>${esc(stat)}</small></div>
       ${action}</div>`;
   }).join('');
-  const msg=UI.gpCallNote, result=gpCallGame===G&&msg&&msg.tid===G.user&&msg.day===G.day?`<p role="status" class="gp-call-status${msg.added?' registered':''}">${esc(msg.text)}</p>`:'';
+  const msg=state?.notice, result=msg&&state.tid===G.user&&msg.day===G.day?`<p role="status" class="gp-call-status${msg.added?' registered':''}">${esc(msg.text)}</p>`:'';
   return `<section class="gp-farm" tabindex="-1" aria-label="2군 투수 등록 요청"><header>${head}<span>등록 가능 ${ready.length}명</span>${select}</header>
     ${result}${html||'<p>해당하는 2군 투수가 없습니다.</p>'}</section>`;
 }
@@ -68,7 +71,11 @@ Object.assign(A,{
     list?.scrollIntoView({block:'start',inline:'nearest'});
     list?.focus({preventScroll:true});
   },
-  gpFarmPick(v){UI.gpFarmPick=v;render();},
+  gpFarmPick(v){
+    const prev=gpFarmUi.get(G);
+    gpFarmUi.set(G,{tid:G.user,pick:v,notice:prev?.tid===G.user?prev.notice:null});
+    render();
+  },
   gpRequestUp(v){
     if(UI.advRun||UI.cfm)return;
     const p=G.players[+v], why=gpCallReason(p);
@@ -84,11 +91,13 @@ Object.assign(A,{
     },()=>{
       if(UI.advRun||club!==G.user||G.players[p.id]!==p||before!==gpDraft()||gpCallReason(p)){toast('엔트리가 바뀌었습니다. 다시 확인해 주세요.');return;}
       const text=reqEntry(p.id,true);
-      if(p.e1){gpAfterCall(before,edited);UI.gpFarmPick='all';}
+      if(p.e1)gpAfterCall(before,edited);
       const out=entry.find(x=>!x.e1);
-      UI.entMsg={id:p.id,t:text};gpCallGame=G;UI.gpCallNote={day:G.day,tid:club,added:!!p.e1,text:text+(out?' · '+out.name+' 말소':'')};
+      const notice={day:G.day,added:!!p.e1,text:text+(out?' · '+out.name+' 말소':'')};
+      gpFarmUi.set(G,{tid:club,pick:p.e1?'all':gpFarmUi.get(G)?.pick,notice});
+      UI.entMsg={id:p.id,t:text};
       UI.gpSel=null;UI.gpMenu=null;UI.gpRes=null;
-      save();render();toast(UI.gpCallNote.text);
+      save();render();toast(notice.text);
     });
   }
 });
