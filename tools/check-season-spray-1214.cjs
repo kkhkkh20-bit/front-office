@@ -156,6 +156,9 @@ async function run(){
           })));
           throw err;
         });
+        // A season-end checkpoint may also trigger a four-second FA signing
+        // announcement. Let the app finish that render before measuring the card.
+        await page.locator('.stamp-w:visible').first().waitFor({state:'hidden',timeout:10000});
         for(const mode of ['hits','all']){
           const btn=card.locator('[data-a="analysisSpray"][data-v="'+mode+'"]');
           if(mode==='all')await btn.click({timeout:5000});
@@ -179,6 +182,11 @@ async function run(){
             const notice=document.getElementById('toast');
             return !notice||getComputedStyle(notice).opacity==='0';
           },null,{timeout:10000});
+          const visible=await card.locator('svg.an-field').evaluate(svg=>{
+            const r=svg.getBoundingClientRect();
+            return [.25,.5,.75].every(f=>svg.contains(document.elementFromPoint(r.x+r.width/2,r.y+f*r.height)));
+          });
+          assert.ok(visible,dev+' spray chart obscured by an overlay');
           await card.screenshot({path:path.join(dir,dev+'-'+row.id+'-'+mode+'.png'),animations:'disabled'});
         }
       }

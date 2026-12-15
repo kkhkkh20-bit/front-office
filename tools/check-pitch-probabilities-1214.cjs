@@ -5,8 +5,8 @@
    and the geometric series of fouls with two strikes. No games are played. */
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const engine=fs.readFileSync(process.env.ENGINE||path.resolve(__dirname,'../dist/engine.js'),'utf8');
-const {peSetup,peLimitTargets,peSolve,peReweight,pePitch,peFastballWhiff}=
-  new Function(engine+';return {peSetup,peLimitTargets,peSolve,peReweight,pePitch,peFastballWhiff};')();
+const {peSetup,peLimitTargets,peSolve,peReweight,pePitch,peFastballWhiff,PE,PE_SPIN,PE_VOFF,PE_VELO_CORRECTION}=
+  new Function(engine+';return {peSetup,peLimitTargets,peSolve,peReweight,pePitch,peFastballWhiff,PE,PE_SPIN,PE_VOFF,PE_VELO_CORRECTION};')();
 let seed=0x12141412;
 const random=()=>{seed=(Math.imul(1664525,seed)+1013904223)>>>0;return seed/4294967296;};
 const ability=()=>20+Math.floor(random()*61);
@@ -32,7 +32,9 @@ function forward(S,K,profile){
     for(let t=0;t<S.T;t++){
       const q=alt?alt.pitches[t]:{...pePitch(S,c,t,K.dz,K.mw),h:K.h};
       assert(Object.values(q).every(n=>Number.isFinite(n)&&n>=0&&n<=1),'Probability out of range at count '+c);
-      const wz=t?q.wz:meanMiss(q.wz,profile),wo=t?q.wo:meanMiss(q.wo,profile);
+      const fast=profile.pitches[t].name==='직구';
+      if(!profile.pitches[t].use)assert.equal(mix[t],0,'Disabled pitch in final selection');
+      const wz=fast?meanMiss(q.wz,profile):q.wz,wo=fast?meanMiss(q.wo,profile):q.wo;
       const mass=mix[t]*(1-q.h);
       ball+=mass*(1-q.z)*(1-q.so);
       strike+=mass*(q.z*(1-q.sz+q.sz*wz)+(1-q.z)*q.so*wo);
@@ -50,9 +52,21 @@ function forward(S,K,profile){
   return end;
 }
 let warm=null;
-for(let i=0;i<4096;i++){
-  const names=['직구','슬라이더','커브','체인지업','투심','포크'].slice(0,1+i%6);
+// Keep the original 4,096 cases and random draws. Rotate through every pitch
+// as a sole option or part of a mixed staff, including a disabled fastball.
+const all=Object.keys(PE.T);
+for(const k of ['직구','싱커','스플리터','너클볼','너클커브'])assert(all.includes(k),k);
+for(const table of [PE_SPIN,PE_VOFF,PE_VELO_CORRECTION]){
+  assert.deepEqual(Object.keys(table).sort(),[...all].sort());
+  assert(Object.values(table).every(Number.isFinite));
+}
+const legacyN=4096,extendedN=4096;
+for(let i=0;i<legacyN+extendedN;i++){
+  const j=i-legacyN;
+  const names=j<0?['직구','슬라이더','커브','체인지업','투심','포크'].slice(0,1+i%6):
+    Array.from({length:1+Math.floor(j/all.length)%7},(_,n)=>all[(j+n)%all.length]);
   const profile={velo:130+i%32,pitches:names.map(name=>({name,use:1+random()*89,value:ability()}))};
+  if(j>=0&&names.length>1&&j%3===0)profile.pitches[j%names.length].use=0;
   profile.max=Math.min(161,profile.velo+i%5);
   const b={id:100+i,bt:i%2?'우':'좌',r:{con:ability(),eye:ability(),pow:ability()},sty:[]};
   const p={id:10000+i,isP:true,th:i%2?'좌':'우',r:{ctl:ability(),stf:ability(),sta:ability()},sty:[]};
