@@ -10,9 +10,16 @@ const original=process.env.BASE_ENGINE&&fs.readFileSync(process.env.BASE_ENGINE,
 const seeds=process.argv.slice(2).map(Number);
 if(!seeds.length)seeds.push(112424);
 // a077bc36d with the same RNG as check-foreign-market-baseline-1124.cjs
-const reference={
+const prior={
   appointment:{timers:[false],hash:'9b34575c333c23c822cdb5aca730004a3ac4b86a3959550f9313c5f5fd606a12',calls:1415837,next:0.5386381356511265},
   preview:{timers:[true,false],hash:'7d05c46287859d1640fc23911bcdc732ba61803628de952b9da25b9926cf95d1',calls:1733277,next:0.6117582842707634}
+};
+// a077bc36d → 1e6faf1d7. New main has a different initial roster and
+// history. Both hashes below come from a separate clean build of main.
+// Timer fields, draw counts and the next draw are unchanged in both modes.
+const reference=original&&hash(original)==='90eb696c1ee21741d25c79fdbe1940bc96fcfafc18d2943d9815dfd8ec8dd4f8'?prior:{
+  appointment:{...prior.appointment,hash:'5e3bd479a4dbba207b35c3b5968c990b829ff3438a64be9bcbd844b3a7db1603'},
+  preview:{...prior.preview,hash:'41b9a31db9e08db0fbe3521e41231ef747f5f3494b88d1275fe316233af441a6'}
 };
 function simulate(source,mode,seed,updated){
   return new Function('hash','mode','value','updated',source+String.raw`

@@ -8,6 +8,7 @@ python tools/measure-savant-reference-1214.py path/to/statcast_bigquery-0.5.2.ta
 """
 
 import argparse
+import gzip
 import hashlib
 import io
 import json
@@ -211,10 +212,75 @@ def season(rows):
     }
 
 
+def saved_hitters(paths):
+    """Yield native first-team batter totals, one player per saved season."""
+    seen = set()
+    for path in paths:
+        m = re.fullmatch(r"seed-(\d+)-(\d+)\.json\.gz", path.name)
+        if not m or m.groups() in seen:
+            raise ValueError("Invalid or duplicate checkpoint " + path.name)
+        seen.add(m.groups())
+        year = int(m[2])
+        with gzip.open(path, "rt", encoding="utf-8") as f:
+            save = json.load(f)
+        if save["bxLg"][str(year)]["1군"].get("hardMin") != 153:
+            raise ValueError("Expected a 95 mph season in " + path.name)
+        for group in ("players", "arch"):
+            for idx, person in (save.get(group) or {}).items():
+                if not person or (group == "arch" and idx in save["players"]):
+                    continue
+                if person.get("fdPool"):
+                    continue
+                side = person.get("tw") if person.get("isP") else person
+                if not side or side.get("isP"):
+                    continue
+                if group == "players":
+                    rows = side.get("hist") or []
+                else:
+                    rows = [dict(h, lvl="1군") for h in side.get("rows") or []]
+                    rows.extend(side.get("preStats") or [])
+                lines = [
+                    h["qb"]
+                    for h in rows
+                    if h.get("lvl") == "1군"
+                    and h.get("y") == year
+                    and not h.get("y2")
+                    and not h.get("pre")
+                    and h.get("src") != "import"
+                    and h.get("qb")
+                ]
+                if lines:
+                    yield tuple(sum(q[i] for q in lines) for i in (0, 1, 4, 5))
+
+
+def contact_profile(records):
+    """Same 50 BBE minimum, weighted means and unweighted nearest ranks."""
+    rows = [r for r in records if r[0] >= 50]
+    if not rows:
+        raise ValueError("No hitter with at least 50 tracked batted balls")
+    result = {"hitters": len(rows), "bbe": sum(r[0] for r in rows)}
+    for i, name in enumerate(("evKmh", "hardPct", "barrelPct"), start=1):
+        scale = 1 if i == 1 else 100
+        rates = sorted(scale * r[i] / r[0] for r in rows)
+        total = sum(r[i] for r in rows)
+        result[name] = {
+            "sum": round(total, 3),
+            "weighted": round(scale * total / result["bbe"], 3),
+            "p10_p50_p90": [
+                round(rates[math.ceil(q * len(rows)) - 1], 2) for q in (0.1, 0.5, 0.9)
+            ],
+        }
+    return result
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("archive", type=Path)
-    p, b, t = reference(parser.parse_args().archive)
+    parser.add_argument(
+        "--saves", type=Path, nargs="+", help="seed-*-YEAR.json.gz checkpoints"
+    )
+    args = parser.parse_args()
+    p, b, t = reference(args.archive)
     data = {
         "archive": SHA,
         "engine": hashlib.sha256(ENGINE.read_bytes()).hexdigest(),
@@ -224,6 +290,21 @@ def main():
         "batters": season(b),
         "pitchers": season(t),
     }
+    if args.saves:
+        game = list(saved_hitters(args.saves))
+        data["cohort50"] = {
+            "gameAll": list(map(sum, zip(*game))),
+            "game": contact_profile(game),
+            "savant": contact_profile(
+                (
+                    r["attempts"],
+                    r["avg_hit_speed"] * 1.609344 * r["attempts"],
+                    r["ev95plus"],
+                    r["barrels"],
+                )
+                for r in b
+            ),
+        }
     print(json.dumps(data, sort_keys=True, indent=2))
 
 
