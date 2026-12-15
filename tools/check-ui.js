@@ -17,6 +17,8 @@ const FILE=(()=>{ if(process.env.HIDDEN==='0')return SRC_FILE; let h=fs.readFile
 const QUICK=process.env.QUICK==='1';
 if(process.env.UI_GAPS_ONLY==='1'){process.env.PHASE='after';process.env.STRICT='1';process.env.HTML=process.env.HTML||SRC_FILE;require('./lib/ui-gap-audit.cjs').runStandalone().catch(e=>{console.error(e);process.exitCode=1;}).finally(()=>{if(FILE!==SRC_FILE)fs.rmSync(FILE,{force:true});});}
 else (async()=>{ const serving=await startHtmlServer(FILE); let b; try{ b=await chromium.launch(process.env.CHROMIUM_EXECUTABLE_PATH?{executablePath:process.env.CHROMIUM_EXECUTABLE_PATH}:{}); const W=+process.env.W||1366; const ctx=await b.newContext({viewport:{width:W,height:W<600?844:(+process.env.H||768)},isMobile:W<600,hasTouch:W<600}); const pg=await ctx.newPage();
+  /* 일반 순회도 아래 간격 검사와 같이 로컬 게임에서만 진행한다. */
+  await ctx.route(/^https?:/,r=>new URL(r.request().url()).origin===new URL(serving.url).origin?r.continue():r.abort());
   const probs=[]; let where='부팅'; const seen=new Set();
   const add=(k,msg)=>{ const key=k+'|'+msg.slice(0,160); if(seen.has(key))return; seen.add(key); probs.push(`[${k}] ${where}: ${msg.slice(0,300)}`); };
   pg.on('pageerror',e=>add('예외',e.message+(e.stack?' @'+(e.stack.split('\n')[1]||'').trim():'')));
@@ -107,7 +109,8 @@ else (async()=>{ const serving=await startHtmlServer(FILE); let b; try{ b=await 
     await ev(()=>closeSheets()); };
   const space=async(label,n)=>{ for(let i=0;i<n;i++){ where=`${label} · 스페이스바 ${i+1}`; await ev(()=>{ G.live=null; G.res=null; closeSheets(); if(UI.tab!=='inbox')A.tab('inbox'); }); await pg.keyboard.press('Space'); await pg.waitForTimeout(250); await ev(()=>{ if(UI.cfm)UI.cfm=null; }); } };
   /* 막 누르기: 화면마다 보이는 버튼 몇 개를 무작위로 눌러 본다(되돌릴 수 없는 버튼은 뺀다). 시드 고정이라 같은 결과가 다시 나온다 */
-  const NO=new Set(['newgame','askNew','toTitle','resignGo','resignAsk','slotDel','slotNew','slotOver','impFile','expFile','retireGM','fireMgr','confirmFire','delete','readAll','hireMgr','tsGo','tsCont','gpStart','closeSheet','fdAutoN','calOpen']);
+  const NO=new Set(['newgame','askNew','toTitle','resignGo','resignAsk','slotDel','slotNew','slotOver','impFile','expFile','retireGM','fireMgr','confirmFire','delete','readAll','hireMgr','tsGo','tsCont','gpStart','closeSheet','fdAutoN','calOpen',
+    'ulQuit','ulSvDel','clDel','admLdDel','ldaDel','ldaDkDel','rhaDel']);
   let seed=+process.env.MSEED||12345, clicks=0; const rnd=()=>{ seed=(seed*1103515245+12345)&0x7fffffff; return seed/0x7fffffff; };
   const monkey=async(label,per)=>{ const list=(await ev(()=>{ const L=[]; for(const [k] of NAV){ for(const [s] of (SUBS[k]||[]))L.push(k+':'+s); } return L; }))||[];
     for(const t of list){ for(let i=0;i<per;i++){ await ev(t=>{ closeSheets(); UI.cfm=null; A.go(t); },t);
