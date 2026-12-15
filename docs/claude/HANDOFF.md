@@ -1335,3 +1335,7 @@ See also [staff opinions and manager conversations](#staff-talk-1214).
 
 - 2026-12-15, `work`. Production run 49551172988 verified `0013726acc9f`. Initial world and 1,511,372 main RNG calls match `609a3734a`. All 43 `11-09b` cases passed in the earlier integration. The Busan cafe 993 recreation passed at 1366/390/320 with 36 boundary checks. The original save is unavailable.
 - `c289be23a` fixes the 320px debt header overrun from integrating the phone back control. HTML build, static, `check-cash-display-ui-1212.cjs` (including back and progress targets) and `check-renewal-funds-1215.cjs` passed. No engine change. See [finance](#finance-1215).
+
+## 2026-12-15 · codex-qc-1213 · Owner warnings
+
+- [Owner warning evidence and pitching record checks](qc-1213.md#owner-warnings-and-legacy-pitching-checks--dec-15-utc) · [Korean titles](qc-1213-list.md). The warning text now follows season-end exceptions and the active threshold. Leave trust numeric for all decisions. Run `tools/check-owner-trust-1215.cjs` and `tools/check-ownership-ui.cjs` after changing these panels. Pitching roles on new saves should pass the strict check.
