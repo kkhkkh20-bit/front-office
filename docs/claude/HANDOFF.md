@@ -1079,6 +1079,11 @@ See also [staff opinions and manager conversations](#staff-talk-1214).
 - 2026-12-15 KST · `codex-roster-share-1215` · `8043e0fa7`, `27d17d6c0`, integrated main `1924e2fdb` in `af3c0c771`. The hub takes a checked roster straight to club selection. Warnings still stop there for review. Show the previous regular season and projected year separately. Imported ratings now weigh recent participation and separate major and minor league records. Reject ambiguous staff photo folders. No licensed data included.
 - Passed builds, packaging, static, foreign market baseline, new game and RNG, same-output, logic filters `로스터 전력 12-15`, `로스터 코치 사진 12-15`, `로스터 경력 12-15`, `로스터 제작 12-14`, `12-09r`, `11-09b`, `12-11`. Hub and title node tests and Chromium hub, assist, studio, tenure, collab, take-squad, start-view and bulk photo checks passed. Checked a full-size local file, club order, mobile controls and staff undo. Production publishing and downloads were not exercised against live user data.
 
+## Board-first roster mode
+
+- 2026-12-15 KST · `codex-roster-share-1215` · `59be57049` with main `113b982b6` in `567f1b531`. New Game opens the board in one step. 받고 시작 stores the item on device. 파일만 받기 preserves original bytes. 로스터 만들기 has the workbook tools. 내 로스터 offers replay, preview and editing. A full .fopatch chosen from the board goes directly to club selection after validation. Warnings keep a review step and the classic interface is still available.
+- Passed HTML, site, static, byte-identical engine, full new-game and RNG baseline, logic filters `로스터 전력 12-15`, `로스터 코치 사진 12-15`, `로스터 경력 12-15`, `로스터 제작 12-14`, `로스터 파일 12-13`, 11 Node tests, Chromium hub including byte comparison and local reuse, start view, studio, assist, collaboration, tenure and bulk portraits. Local 320/390/768/1366 layouts, invalid file, cancellation, clean direct file and board, back and replay passed. No public writes or real-data uploads to the game.
+
 ## Radar 1215
 
 - Owner chose version B for the player profile. `7f1ba7b43` and `4f3231527` leave five colour bands visible and join the six public values with a white line. Draw the spokes first. Clip both dashed reference strokes to the region outside the line. Keep the same plotted values, labels and scale for observed, estimated and saved grades.

@@ -113,11 +113,11 @@ function fakeR2(){ const m=new Map(); return {m,
       await fit('editor preview','.edr-body'); await shot('editor-download-preview');
       /* report: own item refused; delete own (two taps) */
       await page.locator('.hub-tabs button',{hasText:'로스터 공유소'}).click();
-      await page.locator('.hub-bar .seg button',{hasText:'내가 올린 것'}).click();
+      await page.locator('.hub-bar .seg button',{hasText:'내가 올린 글'}).click();
       await page.waitForFunction(()=>UI.hub.mine&&UI.hub.mine.length>0);
       /* ---- offline: message, no crash, file export still there ---- */
       offline=true;
-      await page.locator('.hub-bar .seg button',{hasText:'새 로스터'}).click();
+      await page.locator('.hub-bar .seg button',{hasText:'최신순'}).click();
       await page.waitForFunction(()=>UI.hub&&!UI.hub.busy&&UI.hub.bad);
       assert.match(await page.locator('.hub>.hub-msg').innerText(),/연결하지 못했습니다/);
       await shot('editor-offline');
@@ -125,8 +125,15 @@ function fakeR2(){ const m=new Map(); return {m,
       assert.equal(await page.locator('[data-a=patchSaveUI]').count(),1,'file export still offered');
       offline=false;
       /* ---- title screen: roster mode -> 공유소 -> 받기 -> preview -> publish from the preview ---- */
-      await page.evaluate(()=>{ try{ A.edrClose(); }catch(e){} G=null; UI.title=true; UI.hub=null; A.rsOpen(); });
-      await page.locator('.hub-tabs button',{hasText:'로스터 공유소'}).click();
+      await page.evaluate(()=>{ try{ A.edrClose(); }catch(e){} G=null; UI.title=true; UI.hub=null; A.tsGo('mode'); });
+      assert.equal(await page.locator('.start-gallery [data-a=rsOpen]').count(),1);
+      await page.locator('[data-a=rsOpen]').click();
+      assert.equal(await page.evaluate(()=>UI.rs.tab),'hub','board first');
+      assert.equal(await page.locator('[data-a=rsSimple],[data-a=rsQuick],[data-a=rseNew],[data-rs-year]').count(),0);
+      assert.equal(await page.locator('[data-a=rsTab][data-v=make]').count(),1);
+      assert.equal(await page.locator('[data-rs-file][data-rs-direct]').count(),1);
+      await page.locator('[data-hub-sort]').selectOption('new');
+      await page.waitForFunction(()=>UI.hub?.sort==='new'&&!UI.hub.busy);
       await page.waitForFunction(()=>UI.hub&&UI.hub.items&&UI.hub.items.length>0&&!UI.hub.busy,null,{timeout:30000});
       await fit('title hub'); await shot('title-hub-list');
       const downloads=()=>apiLog.filter(l=>l.includes('/rosters/'+mine.id+'/file')).length, count=downloads();
@@ -148,6 +155,11 @@ function fakeR2(){ const m=new Map(); return {m,
       await page.locator('[data-a=tsGo][data-v=roster]').first().click();
       await page.waitForFunction(()=>UI.rs.tab==='hub'&&!UI.rsStart&&UI.sstep==='roster');
       await page.locator('[data-a=hubExtra]').click();
+      const [downloaded]=await Promise.all([page.waitForEvent('download'),page.locator('[data-a=hubFile]').click()]);
+      const bytes=fs.readFileSync(await downloaded.path());
+      const stored=await page.evaluate(async()=>Array.from((await rsLibGet(UI.rs.sel)).bytes));
+      assert.ok(bytes.equals(Buffer.from(stored)),'portable copy is the original file');
+      assert.equal(await page.evaluate(()=>UI.sstep),'roster');
       await page.locator('.hub-it .btn',{hasText:'미리보기'}).first().click();
       assert.equal(downloads(),count+1,'the same immutable file is read from this device');
       assert.equal(await page.evaluate(()=>UI.rs.lib.length),1);
@@ -158,6 +170,11 @@ function fakeR2(){ const m=new Map(); return {m,
       assert.equal(await page.evaluate(()=>UI.rs.tab),'lib');
       assert.ok(await page.evaluate(()=>UI.rs.lib.some(r=>r.kind==='fopatch')),'kept in the roster library');
       assert.equal(await page.locator('[data-a=rsGo]:not([disabled])').count(),1,'new game from the downloaded roster');
+      await page.locator('[data-a=rsLocalPlay]').first().click();
+      await page.waitForFunction(()=>UI.sstep==='team',null,{timeout:120000});
+      await page.locator('[data-a=tsGo][data-v=roster]').first().click();
+      await page.waitForFunction(()=>UI.rs.tab==='lib'&&!UI.rsStart&&UI.sstep==='roster');
+      assert.equal(downloads(),count+1,'playing the saved copy does not download it again');
       assert.equal(await page.locator('.rs-prev .rb .rb-tag').count(),1,'balance block in the roster preview');
       assert.match(await page.locator('.rs-prev .rb-note').innerText(),/래더 등록과 프런트컵 신청을 할 수 없습니다/);
       assert.ok(await page.evaluate(()=>{ const g=JSON.parse(UI.rs.preview.j); return !!(g.edited&&g.edited.k.includes('patch')); }),'downloaded .fopatch world marked');
@@ -169,7 +186,8 @@ function fakeR2(){ const m=new Map(); return {m,
       await page.waitForTimeout(450);
       await page.locator('[data-a=hubViewMode][data-v=easy]').click();
       assert.equal(await page.evaluate(()=>localStorage.getItem('fo-hub-view')),'easy');
-      await page.locator('.hub-bar .btn',{hasText:'공유소에 올리기'}).click();
+      await page.locator('[data-a=rsTab][data-v=lib]').click();
+      await page.locator('[data-a=rsPublish]').click();
       await page.locator('.hub-form').waitFor();
       await page.locator('[data-hub-f=title]').fill('다시 올린 로스터'+(phone?' 폰':''));
       await page.locator('[data-hub-f=tag]').selectOption('fantasy');
