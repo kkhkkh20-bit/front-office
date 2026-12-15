@@ -32694,26 +32694,32 @@ T('[QC 12-15 타자 타석] 타자 기록 보충 미리보기도 타수 공란�
   }
   ok(JSON.stringify(book)===original,'원본 보존');
 });
-T('[카페 12-15b 병역·상무] 코치 의견대로 모두는 검토 의견이 상무 추천·마지막 기회인 지원 가능 선수만 채운다',()=>{
-  fresh(); G.day=dnum(G.year,3,10); ok(sangmuWave()==='jun','상무 접수 기간 준비');
-  const mine=domPayOf(G.user).filter(p=>!p.foreign);
-  mine.slice(0,10).forEach((p,i)=>{ p.age=[27,24,25,26,23,21,22,24,25,26][i]; p.mil=null; });
-  const want=domPayOf(G.user).filter(p=>sangmuCanApply(p)&&['go','last'].includes(milAdvice(p).k)).map(p=>p.id).sort((a,b)=>a-b);
-  const other=domPayOf(G.user).filter(p=>sangmuCanApply(p)&&!['go','last'].includes(milAdvice(p).k)).map(p=>p.id);
-  ok(want.length>=1,'추천 선수 준비 '+want.length);
-  ok(JSON.stringify([...sangmuRecIds()].sort((a,b)=>a-b))===JSON.stringify(want),'추천 목록이 milAdvice와 다름');
-  const calls=__rngCalls(); const done=sangmuApplyRec();
-  ok(__rngCalls()===calls,'메인 R() 호출이 바뀜');
-  ok(JSON.stringify([...done].sort((a,b)=>a-b))===JSON.stringify(want),'일괄 지원 결과가 추천과 다름');
-  ok(want.every(id=>G.players[id].mil&&G.players[id].mil.app==='jun'),'추천 선수 지원 누락');
-  ok(other.every(id=>!(G.players[id].mil&&G.players[id].mil.app)),'보류·여유 의견 선수까지 지원함');
-  ok(sangmuRecIds().length===0&&sangmuApplyRec().length===0,'두 번 눌러도 추가 지원 없음');
-  ok(want.every(id=>sangmuCancel(id)===''),'일괄 지원도 선수별로 취소 가능');
-  G.day=dnum(G.year,5,10); ok(sangmuRecIds().length===0,'접수 기간 밖에는 추천 없음');
+T('[투수 실점 기록 12-15] 투수 시즌 줄에 실제 경기 실점을 쌓고 실점≥자책·팀 투수 실점 합=팀 실점, 집계 전 줄은 -',()=>{
+  fresh(); const d=G.cal.open, y=G.year; G.day=d;
+  const [h,a]=G.cal.sched[d][0];
+  const line=p=>p.hist.find(x=>x.src!=='import'&&x.y===y&&x.lvl==='1군'&&!x.y2);
+  const g=simGame(d,h,a,false); applyGame(d,h,a,g,false);
+  let seen=0;
+  for(const k of ['h','a']){ const s=g.S[k], other=g.score[k==='h'?'a':'h'];
+    ok(s.pitchers.reduce((t,id)=>t+(s.box.get(typeof id==='object'?id.id:id).r||0),0)===other,'팀 투수 실점 합 = 팀 실점 '+k);
+    let tot=0;
+    for(const id0 of s.pitchers){ const id=typeof id0==='object'?id0.id:id0, p=G.players[id], x=s.box.get(id); if(!p||!p.isP)continue; const L=line(p);
+      ok(L&&L.r===(x.r||0)&&L.er===x.er&&!L.rx,'시즌 줄 실점 = 경기 실점 '+id); ok(L.r>=L.er,'실점 ≥ 자책 '+id); tot+=L.r; seen++;
+      ok(pitRuns(L)===L.r&&pitRuns([L])===L.r,'표 실점 값 '+id); }
+    ok(tot===other,'시즌 줄 실점 합 = 팀 실점 '+k); }
+  ok(seen>=2,'등판 투수 있음');
+  /* old save: a line that already had games before the counter keeps r out ('-'), never estimated */
+  const old=[]; for(const p of Object.values(G.players))if(p.isP&&(p.team===h||p.team===a)){ const L=line(p); if(L&&L.g){ delete L.r; delete L.rx; old.push(p); } }
+  ok(old.length>=2,'옛 줄 준비');
+  G.day=d+1; const g2=simGame(d+1,h,a,false); applyGame(d+1,h,a,g2,false);
+  let mark=0; for(const p of old){ const L=line(p); if(L.rx)mark++; ok(pitRuns(L)==null,'옛 줄 실점 - '+p.id); }
+  ok(mark>=1,'옛 줄에 다시 등판하면 rx 표시');
+  ok(pitRuns([{r:2},{r:1}])===3&&pitRuns([{r:2},{er:1}])==null&&pitRuns([])==null,'pitRuns 합산 규칙');
+  const p=old[0], before=JSON.stringify(G), rng=__rngCalls();
+  const F=eval(globalThis.__sheetSrc()), html=F.statTable0(p);
+  ok(html.includes('>실점<')&&html.includes('>자책<')&&html.includes('<td>-</td>'),'통산 표 실점·자책 열, 집계 전 줄 -');
+  ok(before===JSON.stringify(G)&&__rngCalls()===rng,'표시는 난수·상태 불변');
 });
-T('[카페 12-15b 병역·상무] 상무 지원 안내의 병역 관리 버튼은 병역 화면 키를 가리킨다',()=>{
-  fresh(); G.day=dnum(G.year,3,2); const m=sangmuNotice(); ok(m,'안내 메일 생성');
-  const a=(m.acts||[]).find(x=>x.l==='병역 관리'); ok(a&&a.a==='go'&&(a.v==='staff:mil'||a.v==='roster:mil'),'병역 관리 버튼 목적지 '+JSON.stringify(a));
 
 T('[12-15 갤러리] 이틀 연속 같은 선수의 10회말 끝내기를 구별하고 기록이 없으면 이름을 꾸미지 않는다',()=>{ fresh();
   const u=G.user,v=otherT(),bat=playersOf(u).find(p=>!p.isP),p={id:bat.id,n:bat.name,h:1,hr:0,rbi:1};
@@ -33269,6 +33275,27 @@ T('[로스터 특성 12-15] 구종이나 포수 특성 변경 뒤에도 직접 �
   const b=rosterSetWorkbook('롤백','',2027,{studio:true}), H=b.선수[0],cell=(name,k)=>b.선수.find(r=>r[H.indexOf('이름')]===name)[H.indexOf(k)];
   ok(near(cell('예한결','세부 땅볼 성향'),55.2)&&near(cell('예새찬','세부 도루 저지'),59.5)&&near(cell('예새찬','세부 당겨치기'),31.4),'수치가 다시 내보낸 표에도 유지됨');
   ok(__rngCalls()===calls,'주 난수 보존');
+});
+T('[카페 12-15b 병역·상무] 코치 의견대로 모두는 검토 의견이 상무 추천·마지막 기회인 지원 가능 선수만 채운다',()=>{
+  fresh(); G.day=dnum(G.year,3,10); ok(sangmuWave()==='jun','상무 접수 기간 준비');
+  const mine=domPayOf(G.user).filter(p=>!p.foreign);
+  mine.slice(0,10).forEach((p,i)=>{ p.age=[27,24,25,26,23,21,22,24,25,26][i]; p.mil=null; });
+  const want=domPayOf(G.user).filter(p=>sangmuCanApply(p)&&['go','last'].includes(milAdvice(p).k)).map(p=>p.id).sort((a,b)=>a-b);
+  const other=domPayOf(G.user).filter(p=>sangmuCanApply(p)&&!['go','last'].includes(milAdvice(p).k)).map(p=>p.id);
+  ok(want.length>=1,'추천 선수 준비 '+want.length);
+  ok(JSON.stringify([...sangmuRecIds()].sort((a,b)=>a-b))===JSON.stringify(want),'추천 목록이 milAdvice와 다름');
+  const calls=__rngCalls(); const done=sangmuApplyRec();
+  ok(__rngCalls()===calls,'메인 R() 호출이 바뀜');
+  ok(JSON.stringify([...done].sort((a,b)=>a-b))===JSON.stringify(want),'일괄 지원 결과가 추천과 다름');
+  ok(want.every(id=>G.players[id].mil&&G.players[id].mil.app==='jun'),'추천 선수 지원 누락');
+  ok(other.every(id=>!(G.players[id].mil&&G.players[id].mil.app)),'보류·여유 의견 선수까지 지원함');
+  ok(sangmuRecIds().length===0&&sangmuApplyRec().length===0,'두 번 눌러도 추가 지원 없음');
+  ok(want.every(id=>sangmuCancel(id)===''),'일괄 지원도 선수별로 취소 가능');
+  G.day=dnum(G.year,5,10); ok(sangmuRecIds().length===0,'접수 기간 밖에는 추천 없음');
+});
+T('[카페 12-15b 병역·상무] 상무 지원 안내의 병역 관리 버튼은 병역 화면 키를 가리킨다',()=>{
+  fresh(); G.day=dnum(G.year,3,2); const m=sangmuNotice(); ok(m,'안내 메일 생성');
+  const a=(m.acts||[]).find(x=>x.l==='병역 관리'); ok(a&&a.a==='go'&&(a.v==='staff:mil'||a.v==='roster:mil'),'병역 관리 버튼 목적지 '+JSON.stringify(a));
 });
 `;
 async function main(){
