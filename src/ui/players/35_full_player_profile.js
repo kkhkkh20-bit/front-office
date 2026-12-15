@@ -102,7 +102,7 @@ function playerProfileOverview(p,rp,h,tiles,injBox){
     if(own||rp.reveal)return `${rankBy(ovr)} / ${mates.length}위`;
     if(scoutSaved(rp))return '이적 당시 평가';
     if(rp.cur==null)return '평가 미확인';
-    const others=mates.filter(q=>q.id!==p.id).map(q=>scoutReport(q)).filter(r=>r?.cur!=null&&!scoutSaved(r));
+    const others=mates.filter(q=>q.id!==p.id).map(q=>leagueCurrentReport(q)).filter(r=>r?.cur!=null&&!scoutSaved(r));
     const n=1+others.length, rank=1+others.filter(r=>r.cur>rp.cur).length;
     return n===mates.length?`${rank} / ${n}위`:`평가 ${n}명 중 ${rank}위`;
   }

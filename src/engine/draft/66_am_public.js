@@ -4,9 +4,9 @@
    - 대회별 기록(주말리그 전반·후반, 전국대회, U-리그): 드래프트 후보와 우리 관심 저학년만 저장한다(저장 크기).
    - 소식: 구속(1·2학년 145km+, 졸업 학년 150km+, 그해 그 학년 최고를 넘을 때만), 대회 최우수 선수, 고교 홈런 선두, 3학년 부진.
      시즌마다 종류별 상한(amCap)으로 양을 묶는다 */
-const AM_V_LOW=145, AM_V_TOP=150, AM_SPK=['w1','w2','t0','t1','t2','t3','t4','ct','ul'];
+const AM_V_LOW=145, AM_V_TOP=150, AM_SPK=['w1','w2','t0','t1','t2','t3','t4','ct','ul','uc'];
 const AM_SP_N={w1:'주말리그 전반기',w2:'주말리그 후반기',ul:'대학 U-리그'};
-const amSpName=k=>AM_SP_N[k]||((AM_TOURS().concat([AM_COLT]).find(t=>t.k===k)||{}).n)||k;
+const amSpName=k=>AM_SP_N[k]||((amCups().find(t=>t.k===k)||{}).n)||k;
 let _amFolU=null;
 function amFolU(){ const d=G.day; if(_amFolU&&_amFolU.g===G&&_amFolU.d===d)return _amFolU.s; const s=G.user!=null&&!G.unemp?obsFollowSet(G.user):new Set(); _amFolU={g:G,d,s}; return s; }
 function amSplitAdd(x,y,k,b,isP){ const S=x.sp=x.sp||{}; const R0=S[y]=S[y]||{}; const a=R0[k]=R0[k]||(isP?[0,0,0,0,0,0]:[0,0,0,0,0,0,0,0]);

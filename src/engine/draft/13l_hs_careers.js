@@ -46,13 +46,17 @@ function hs4Vacancies(entries,programs,y,cap=HS4_COL_ROSTER){
   return new Map([...slots].map(([n,free])=>[n,clamp(Math.min(...free),0,HS4_COL_RECRUITS)]));
 }
 function hs4Program(offer,programs,slots){
-  const {e,plan}=offer;
+  const {e,plan}=offer, invite=plan.varsity&&amInviteFor(e);
+  // Varsity fit is an ordinal rank. Scale familiarity with the field so adding
+  // universities does not dilute a visit. This cannot bypass merit or capacity.
+  const familiarity=invite?Math.max(4,(programs.length-1)/3):0;
   const target=clamp(.30+plan.priority*.81+(plan.preference-.5)*.20,0,.99)*(programs.length-1);
   let best=null, bestValue=-Infinity;
   for(const [i,p] of programs.entries()){
     if(plan.varsity&&slots.get(p.n)<=0)continue;
     const fit=plan.varsity?i:-Math.abs(i-target);
-    const value=fit+(p.area===e.a?2.5:0);
+    const prog=plan.varsity&&colProg(p.n);
+    const value=fit+(p.area===e.a?2.5:0)+(invite?.h===p.n?familiarity:0)+(prog?((colPrestige(p.n)-55)/12+(amSupportOf(prog)?.grant?1.5:0)):0);
     if(value>bestValue){ best=p; bestValue=value; }
   }
   return best;
@@ -62,10 +66,12 @@ function hs4Program(offer,programs,slots){
 function hs4LimitRoster(T){
   let excess=T.B.length+T.P.length-HS4_COL_ROSTER;
   if(excess<=0)return;
+  // Keep enough of each group to field a team even with a lopsided intake.
+  const removable=(pool,kind)=>pool.length>(pool===T.B?9:4)?pool.findLastIndex(u=>u.kind===kind):-1;
   for(const kind of ['f','e','p']){
     while(excess>0){
       const pool=T.B.length>T.P.length?T.B:T.P, other=pool===T.B?T.P:T.B;
-      const i=pool.findLastIndex(u=>u.kind===kind), j=i<0?other.findLastIndex(u=>u.kind===kind):-1;
+      const i=removable(pool,kind), j=i<0?removable(other,kind):-1;
       if(i>=0)pool.splice(i,1); else if(j>=0)other.splice(j,1); else break;
       excess--;
     }
@@ -78,7 +84,7 @@ function hs4Entry(p){
 /* review8 12-12: a high-school senior who enters college keeps his real high-school game rows (hsY, apart from the college rows in y) and every
    club's scouting record (amObs, obsBy, obsView, obsD, obsDT, obsDTid: the fields amMat reads back), so the returnee card shows both and the
    college observations keep adding to what the clubs saw in high school. Deep copies (the high-school player object is removed after the draft). */
-const HS4_KEEP=['amObs','obsBy','obsView','obsD','obsDT','obsDTid','race'];
+const HS4_KEEP=['amObs','obsBy','obsView','obsD','obsDT','obsDTid','race','amFrom'];
 function hs4Keep(p){ const o={}; const cp=v=>v==null||typeof v!=='object'?v:JSON.parse(JSON.stringify(v));
   if(Array.isArray(p.amY)&&p.amY.length)o.hsY=cp(p.amY); for(const k of HS4_KEEP)if(p[k]!=null)o[k]=cp(p[k]); return o; }
 function hs4Filler(f,n,a){
@@ -93,12 +99,15 @@ function hs4Finish(d,tryout){
   const prestige=hsPrestigeAll(), picks=new Set(d.picks.filter(k=>k.pid>0).map(k=>k.pid));
   const U=amPipe().L, links=new Map(groups.map(([n])=>[n,hs4Connections(G.schools?.[n],prestige[n]??45)]));
   const programs=Object.values(amCols()).sort((a,b)=>a.lv-b.lv||a.n.localeCompare(b.n,'ko'));
-  const slots=hs4Vacancies(Object.values(U),programs,y), offers=[];
+  const slots=hs4Vacancies(Object.values(U),programs,y), offers=[], reports=[];
   function record(e,r,pro=false){
     const plan=pro?{path:'pro'}:hs4Choose(e,r,links.get(e.s),tryout.has(e.id),y);
     const row=[e.id,e.n,plan.path,null];
     (schools[e.s]||(schools[e.s]=[])).push(row);
     paths.set(e.id,plan.path);
+    // Keep the original ID to link a recommended reserve before enrollment
+    // gives that player a permanent college ID. No selection input is changed.
+    hsrLinkSenior(reports,e.s,e.id,row,y);
     if(plan.path==='college')offers.push({e,plan,row});
   }
   for(const id of new Set(d.cls)){
@@ -115,7 +124,11 @@ function hs4Finish(d,tryout){
     if(x.y!==y||x.how!=='고교 직행')continue;
     let p;
     try{ p=JSON.parse(x.pj); }catch(e){ continue; }
-    if(members.has(p?.school))(schools[p.school]||(schools[p.school]=[])).push([x.id,x.name,'overseas',x.club]);
+    if(members.has(p?.school)){
+      const row=[x.id,x.name,'overseas',x.club];
+      (schools[p.school]||(schools[p.school]=[])).push(row);
+      hsrLinkSenior(reports,p.school,x.id,row,y);
+    }
   }
   for(const [n,a] of groups){
     const lv=G.schools?.[n]?.lv??G.amHsLv?.[n]?.lv??55;
@@ -136,20 +149,34 @@ function hs4Finish(d,tryout){
     const source=G.players[e.id]?.amDep??e.id;
     amCopySchoolPhoto(source,id);
     const entry={...e,id,s:school.n,a:school.area,c:1,gy:y+HS4_COL_YEARS,hs4School:e.s,hs4Grad:y,r:{...e.r},y:[],gp:[],spl:1};
-    if(plan.varsity)U[id]=entry;
+    if(plan.varsity){
+      if(typeof e.id==='string'){
+        const original=amDepE(e.id,y);
+        if(original){
+          entry.hsY=original.y.map(r=>amRowObj(original,r));
+          entry.amObs={...original.amObs};
+          if(original.amFrom)entry.amFrom={...original.amFrom};
+        }
+        amFollowPromote(e.id,id);
+      }
+      U[id]=entry;
+      amInviteAdmission(e,entry);
+    }
     else (H.campus||(H.campus={}))[id]=entry;
     row[0]=id; row[3]=school.n; row[5]=plan.varsity?'team':'campus';
   }
   H.years[y]=schools;
-  for(const yr in H.years)if(+yr<y-5)delete H.years[yr];
+  hsrGraduate(reports,y);
+  hsalArchive(H,y);
   _amRos=null; _hsPrC=null;
+  amDraftRoutes(y);
   return paths;
 }
 function hs4GrowCollege(e,y,varsity=true){
   if(WORLD_BUILD||HSD_REPLAY||y<=e.hs4Grad||y>e.gy)return;
   withRng(rngHash('hs4-college-growth',y,e.id),()=>{
     const step=(clamp((e.pot-amOvr(!!e.P,e.r))/(e.gy-y+4),1,3.8)+N(0,.35))*(typeof colDevMul==='function'?colDevMul(e.s):1); /* college head coach teaching (91h) */
-    for(const k in e.r)e.r[k]=Math.round(clamp(e.r[k]+step*(varsity?1:.44)+N(0,.35),2,80)*10)/10;
+    for(const k in e.r)e.r[k]=Math.round(clamp(e.r[k]+step*(varsity?1:.44)+(varsity&&y>e.hs4Grad+1?amLocalGrow(e.s,y):0)+N(0,.35),2,80)*10)/10;
   });
 }
 function hs4DraftCandidates(y){
@@ -174,7 +201,10 @@ function hs4DraftCandidates(y){
       out.push(p); delete (academic?campus:L)[e.id];
     }finally{ G.nextId=next; }
   }
-  if(out.length)_amRos=null;
+  if(out.length){
+    _amRos=null;
+    for(const tid of Object.keys(G.amFw||{}))amFollowFix(+tid,out);
+  }
   return out;
 }
 function hs4CollegePrestige(){

@@ -10,8 +10,8 @@
    Coach styles (HS_STY): default policy and refused values are fixed (deterministic, no randomness):
      엄격형 {105, low, lg, win} refuses ace 90, fr high, bal dev  · 육성형 {90, high, bal, dev} refuses fr low, bal win
      데이터형 {90, mid, nat, mid} refuses ace 105, pri lg       · 자율형 {105, mid, bal, mid} refuses nothing
-   Active only while the user runs a program (like 13i intake) and never in world build or HSD replay; then every school follows it (parity).
-   Without a director the simulator keeps its earlier behavior, so new-game worlds and director-less saves are unchanged.
+   Every live school follows the same rules once the calendar has started (13w), including when the user runs a pro club.
+   World build, pre-season initialization and historical replay retain their earlier behavior.
    State: G.hsDir.pol={ace,fr,pri,bal,cid,mk,ask,ref} (lazy, no migration). One proposal a month. A new coach brings his own defaults
    (the stored agreement is tied to the coach id). No main R() calls. */
 const HSP_K=['ace','fr','pri','bal'];
@@ -26,7 +26,7 @@ const HSP_STY={
 };
 const HSP_D0={ace:105,fr:'mid',pri:'bal',bal:'mid'};
 const HSP_DEV=.3, HSP_ACE_INJ=.004;
-function amPolOn(){ return !(typeof WORLD_BUILD!=='undefined'&&WORLD_BUILD>0)&&!(typeof HSD_REPLAY!=='undefined'&&HSD_REPLAY>0)&&typeof G!=='undefined'&&!!G&&!!G.hsDir&&!!(G.schools||{})[G.hsDir.n]; }
+function amPolOn(){ return !(typeof WORLD_BUILD!=='undefined'&&WORLD_BUILD>0)&&!(typeof HSD_REPLAY!=='undefined'&&HSD_REPLAY>0)&&typeof G!=='undefined'&&!!G&&(!!G.hsDir&&!!(G.schools||{})[G.hsDir.n]||hsoLive()); }
 const hspSty=S=>S&&S.coach&&HSP_STY[S.coach.sty]?S.coach.sty:null;
 function hspDef(S){ const s=hspSty(S); return Object.assign({},HSP_D0,s?HSP_STY[s].d:{}); }
 function hspRefuses(sty,k,v){ const D=HSP_STY[sty]; return !!(D&&D.no[k]&&D.no[k].includes(v)); }

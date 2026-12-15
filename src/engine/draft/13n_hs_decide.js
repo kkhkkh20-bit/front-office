@@ -63,6 +63,6 @@ function hsnPromote(fid){ if(userRole()!=='hs')return '맡은 학교가 없습�
   const U=amPipe(); if(U.L[fid])return ''; const f=amFill(J.n,G.year,'hs',amLvOf(J.n)).find(x=>x.id===fid); if(!f)return '지금 명단에 없는 부원입니다.';
   const e0=amDepE(fid,G.year); if(!e0)return '지금 명단에 없는 부원입니다.'; const C=AMC.hs, gp=[]; for(let g=f.gr;g<3;g++)gp.push(Math.round((amFGrow(f.P0,g+1,C.fg)-amFGrow(f.P0,g,C.fg))*10)/10);
   const e=Object.assign({},e0,{y:e0.y.map(r=>r.slice()),r:Object.assign({},e0.r),amObs:Object.assign({},e0.amObs||{}),gp,pm:G.year}); delete e.dep; delete e.gr;
-  U.L[fid]=e; const F=amFS(), k=q.sch+'#'+q.ey; (F.cv[k]=F.cv[k]||[]).push((q.isP?'p':'b')+q.i);
+  hsoPromotion(hsDirSchool(),e); if(G.hsq?.p?.[fid]?.hOut)e.hOut=G.hsq.p[fid].hOut; U.L[fid]=e; const F=amFS(), k=q.sch+'#'+q.ey; (F.cv[k]=F.cv[k]||[]).push((q.isP?'p':'b')+q.i);
   _hsqMem=null; try{ _amRos=null; _amFE=null; _amFYR=null; }catch(x){} J.log.push({y:G.year,t:`일반 부원 ${e.n} 집중 관리 시작`}); return ''; }
 const hsnIsFill=id=>!!amFId(id)&&!amPipe().L[id];
