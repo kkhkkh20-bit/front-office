@@ -75,6 +75,16 @@ const {chromium}=require('playwright'),{startHtmlServer}=require('./lib/ui-serve
     assert.equal(await p.evaluate(()=>document.activeElement?.dataset.v),region,'Enter must keep the selected region focused');
     await p.keyboard.press('Tab');
     assert.ok(await next.evaluate(e=>e===document.activeElement),'Tab must move to the next map region');
+    // Recreate a fast second keyboard selection even on a heavily loaded runner.
+    // Retain the actual preceding click signature, render number and coordinates.
+    const nextRegion=await next.getAttribute('data-v');
+    await p.evaluate(()=>{
+     if(!UI._clk?.sig.startsWith('fanMapR|'))throw Error('expected first region click');
+     UI._clk.t=performance.now();
+    });
+    await p.keyboard.press('Enter');
+    assert.equal(await next.getAttribute('aria-pressed'),'true','quick second region must be activated');
+    assert.equal(await p.evaluate(()=>UI.fanMapR),nextRegion);
     await checkMap();
     const row=root.locator('.fm-rank tbody tr:not(.on)').last(),target=await row.getAttribute('data-v');
     await press(row.locator('th'));assert.equal(await root.locator('.fm-rank tr.on').getAttribute('data-v'),target);
@@ -96,6 +106,7 @@ const {chromium}=require('playwright'),{startHtmlServer}=require('./lib/ui-serve
     for(const label of ['관중 현황','경기당 평균','누적 관중']){
      const button=root.getByRole('button',{name:label,exact:true});
      await button.focus();await p.keyboard.press('Enter');
+     assert.equal(await p.evaluate(()=>UI.fanLeague),await button.getAttribute('data-v'),label+' changed the actual report');
      assert.ok(await button.evaluate(e=>e===document.activeElement),label+' keeps its own focus');
     }
     const year=root.locator('select[data-a="fanLeagueYear"]');
