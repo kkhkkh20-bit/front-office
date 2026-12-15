@@ -254,6 +254,8 @@ function* dayWork(sliced){ if(faDecisionBlock())return; if(!G.aiTruth&&!WORLD_BU
   if(day===KD(12,10)){ try{ capCouncil(); }catch(e){} }
   try{ assocDaily(day); }catch(e){} try{ kpaDaily(day); }catch(e){} /* players' association (68b_kpa) */ try{ lgrDaily(day); }catch(e){} try{ plogDaily(); }catch(e){} try{ expDaily(day); }catch(e){} try{ pwatchDaily(); }catch(e){} try{ devQDaily(); }catch(e){} try{ devRemindDaily(); }catch(e){} try{ limDaily(); }catch(e){ console.error(e); } /* deadline alerts D-7/D-1 (07l_limits) */ try{ gmHofDaily(day); }catch(e){} { const od=dobj(day); if(od.m===9&&od.d===1)try{ retireNotice(); }catch(e){} if(od.m===2&&od.d===1)try{ lastSeasonDecl(); }catch(e){} try{ retConsiderDaily(day); }catch(e){} } try{ tabDaily(day); }catch(e){} try{ ppDaily(); }catch(e){} try{ aiPressDaily(); }catch(e){} { const od=dobj(day); if(od.d===1&&od.m>=6&&od.m<=8)try{ mgrMidSeason(); }catch(e){} if(od.d===1)try{ unempStaff(); }catch(e){} if(od.d===1)try{ mplMonth(); }catch(e){} } try{ autoDaily(day); }catch(e){} /* 업무 맡기기 */ /* 협회: 협회장 선거 후보 발표(11/10)·실행위원회 소집(12/3)·이사회 선거(12/15) */
   if(day===KD(12,15)){ try{ milWarn(); }catch(e){} }
+  if(day===G.cal.open-7&&aiWinOn())for(const t of G.teams)aiSpringKeep(t);
+  if((day===KD(7,1)||day===KD(9,1))&&aiWinOn())for(const t of G.teams)aiPreFaKeep(t);
   if(day===KD(1,31)||day===G.cal.open-2)aiCapAll();
   if(sliced)yield;
   if(o.w===0){ try{ pwrWeek(); }catch(e){} } /* 주간 파워랭킹 */

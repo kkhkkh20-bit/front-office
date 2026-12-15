@@ -158,7 +158,7 @@ function aiOwnerFire(t,y,legacyTrust=null,prior=null){
   else replace();
 }
 function aiOwnerYear(h){ const ord=h.order||[]; const EI=ecoIdx(h.y);
-  for(const t of G.teams){ if(t.id===ME()||t.id===G.last?.tid&&t.ownerResult?.y===h.y)continue; if(t.indie){ const rank=G.year===h.y?rankOf(t.id):ord.findIndex(o=>(o.tid??o)===t.id)+1, e=ownerSeasonSettle(t,h.y,rank||null,h.fins?.[t.id],h.fanSeason?.[t.id]); if(e)t.trust=clamp((t.trust??55)+(e.v===2?ownerSeasonDelta(e,e.delta,ownerTitleSeason(e,t.id,h.champ)):e.delta),0,100); if(e?.v===2)aiOwnerFire(t,h.y); continue; } const f=h.fins&&h.fins[t.id]; const i=ord.findIndex(o=>(o.tid??o)===t.id), rk=i<0?5.5:i+1;
+  for(const t of G.teams){ if(t.id===ME()||t.id===G.last?.tid&&t.ownerResult?.y===h.y)continue; if(t.indie){ const rank=G.year===h.y?rankOf(t.id):ord.findIndex(o=>(o.tid??o)===t.id)+1, e=ownerSeasonSettle(t,h.y,rank||null,h.fins?.[t.id],h.fanSeason?.[t.id]); if(e)t.trust=clamp((t.trust??55)+(e.v===2?ownerSeasonDelta(e,e.delta,ownerTitleSeason(e,t.id,h.champ)):e.delta),0,100); if(h.champ===t.id&&aiRecruitOn(t.id))champGiftAi(t,h.y,financeHistoryOwner(t.id,h)); if(e?.v===2)aiOwnerFire(t,h.y); continue; } const f=h.fins&&h.fins[t.id]; const i=ord.findIndex(o=>(o.tid??o)===t.id), rk=i<0?5.5:i+1;
     const basis=financeHistoryOwner(t.id,h),owner=basis.owner,exp=AI_OWN_EXP[basis.plan||planOf(t)]||5, w=owner==='win'?1.3:owner==='profit'?.7:1; let d=clamp((exp-rk)*1.1*w,-6,6);
     if(h.champ===t.id)d+=5; else if(h.runner===t.id)d+=2;
     if(f){ d+=clamp((f.net+(f.back||0)-(f.capital||0))/2500,-3,3)*(owner==='profit'?1.5:1); if(f.supCap)d-=(f.support/f.supCap-.5)*3; }

@@ -13,11 +13,11 @@
    RNG: hashes only (rngHash('front',...)); no main R(), no withRng stream. Nothing during buildWorld; the store (G.frt) starts in the first winter
    (Nov 1 of the first season); older saves get empty departments on load (frtMigrate, idempotent, RNG-free) and are staffed the next winter.
    Parity: AI clubs and the delegated user ('fvac', default on) staff empty heads with the same rule (frtAutoTeam) and pay the same salaries
-   (AI: aiOpsCost line, user: G.spend.front). Manual hiring (incl. 팀원 and free OBs) is the deep-management option. */
+   (AI: aiOpsCost line, user: G.spend.front). AI assistants use the manual hire rules. The user's fvac delegation stays head-only. */
 const FRT_D={ops:{l:'운영팀',h:'운영팀장',d:'선수단 운영 · 연봉·계약 실무'},dev:{l:'육성팀',h:'육성팀장',d:'퓨처스 · 재활 선수 관리'},pr:{l:'홍보팀',h:'홍보팀장',d:'언론 대응 · 선수단 이미지'},mkt:{l:'마케팅팀',h:'마케팅팀장',d:'관중 · 상품 · 후원 영업'},intl:{l:'국제업무팀',h:'국제업무팀장',d:'외국인 선수 비자 · 통역 · 생활 적응'}};
 const FRT_K=['ops','dev','pr','mkt','intl'];
 const FRT_CAP={ops:{ask:.02,tol:.01},dev:{grow:.03,rehab:.05},pr:{soft:.15},mkt:{att:.015,merch:.03,spon:.02},intl:{adapt:.5}};
-const FRT_MKT_N=12, FRT_RET=67;
+const FRT_MKT_N=12, FRT_RET=67, FRT_MEMBER_MIN=49;
 const FRT_BG={ops:['구단 운영팀 공채 출신','선수단 매니저 출신','에이전시 계약 실무 출신'],dev:['퓨처스 운영 매니저 출신','체육학 석사 · 육성 기획 출신','재활센터 운영 출신'],pr:['스포츠지 기자 출신','방송사 야구 PD 출신','기업 홍보실 출신'],mkt:['광고대행사 출신','유통 기업 마케팅 출신','구단 티켓 영업 출신'],intl:['통역 출신','해외 구단 연수 · 국제 스카우트 출신','외국계 기업 인사팀 출신']};
 const frtU=(...a)=>rngHash('front',...a)/4294967296;
 const frtZ=(...a)=>{ const u=frtU(...a,'z1'), v=frtU(...a,'z2'); return Math.sqrt(-2*Math.log(Math.max(1e-9,u)))*Math.cos(2*Math.PI*v); };
@@ -59,8 +59,24 @@ function frtInit(){ if(typeof WORLD_BUILD!=='undefined'&&WORLD_BUILD)return null
   frtMktFill(); return S; }
 /* old saves (load): empty departments once the save is past its first season; idempotent, no RNG */
 function frtMigrate(){ if(!G||!G.teams||G.frt)return; const pastFirst=G.startY!=null?G.year>G.startY:(G.history||[]).length>0; if(pastFirst)frtInit(); }
-function frtMktFill(tag){ const S=G.frt; if(!S)return; const ids=new Set([...frtAll(),...S.mkt].map(c=>c.id)), mon=tag||S.mon||'0'; let i=0;
-  while(S.mkt.length<FRT_MKT_N&&i<60){ const c=mkFrtCand(`mkt:${mon}:${i++}`); if(ids.has(c.id))continue; ids.add(c.id); S.mkt.push(c); } }
+function frtMktFill(tag,members=false){
+  const S=G.frt; if(!S)return;
+  // After hiring heads, a full market can contain only low-impact
+  // candidates. Accept more applications during a hiring round, including
+  // after the last club, without removing anyone or rerolling a candidate.
+  const fit=c=>c.age<FRT_RET-1&&FRT_K.some(d=>frtAb(c,d)>=FRT_MEMBER_MIN);
+  let ready=members?S.mkt.filter(fit).length:0;
+  const more=()=>S.mkt.length<FRT_MKT_N||members&&ready<4&&S.mkt.length<2*FRT_MKT_N;
+  if(!more())return;
+  const ids=new Set([...frtAll(),...S.mkt].map(c=>c.id)), mon=tag||S.mon||'0';
+  const limit=aiWinOn()?Math.max(60,ids.size+2*FRT_MKT_N):60;
+  for(let i=0;more()&&i<limit;i++){
+    const c=mkFrtCand(`mkt:${mon}:${i}`);
+    if(ids.has(c.id))continue;
+    ids.add(c.id); S.mkt.push(c);
+    if(members&&fit(c))ready++;
+  }
+}
 function frtSal(tid){ const X=frtSeats(tid); if(!X)return 0; let s=0; for(const d of FRT_K){ const z=X[d]; if(z&&z.h)s+=z.h.sal||0; if(z&&z.s)s+=z.s.sal||0; } return s; }
 function frtSev(c){ return c?Math.round((c.sal||0)*Math.max(0,(c.yrs||0)-1)*.5+(c.sal||0)*.25):0; }
 /* ---- levels and effects (cached per day and change) ---- */
@@ -123,6 +139,47 @@ function frtAutoOn(tid){ return tid!==G.user||G.unemp?true:autoOn('fvac'); }
 function frtAutoTeam(tid){ const X=G.frt.t[tid]; if(!X)return []; const got=[]; if(FRT_K.some(d=>!(X[d]&&X[d].h)))frtMktFill(); /* every club picks from a full market (no order bias) */
   for(const d of FRT_K){ if(X[d]&&X[d].h)continue; let c=frtPick(tid,d); if(!c){ frtMktFill(); c=frtPick(tid,d); } if(!c)continue; frtPut(tid,d,'h',c,2,'공백 보강'); got.push([d,c]); }
   return got; }
+// All offices fill their heads from the common market first. The user
+// delegation covers heads only. A rival can also shop for two assistants
+// per monthly review. Price the actual extra effect, with the same cap,
+// background fit, contract and daily wage charge as a manual hire.
+function frtAiMembers(t){
+  const tid=t.id, X=frtSeats(tid);
+  if(!X||!aiRecruitOn(tid)||tid===G.user&&!G.unemp||planOf(t)==='tight')return 0;
+  const jobs=FRT_K.filter(d=>X[d]?.h&&!X[d].s&&frtShare(tid,d)<1);
+  if(!jobs.length)return 0;
+  const paid=sum(FRT_K.map(d=>X[d]?.s?.sal||0));
+  const cash=spendable(tid)-aiDevEscort(tid)-stadXpHold(tid);
+  let room=Math.min(200,Math.floor(Math.max(0,cash-300)*.09))-paid;
+  const minSal=frtSalOf(FRT_MEMBER_MIN,'s');
+  if(room<minSal)return 0;
+  const dev=planOf(t)==='build'||planOf(t)==='next';
+  const weight={dev:dev?1.5:1.15,ops:1.25,intl:1.15,mkt:1,pr:.85};
+  let hires=0;
+  while(hires<2&&jobs.length&&room>=minSal){
+    frtMktFill(null,true);
+    let best=null;
+    for(const d of jobs){
+      const base=frtAb(X[d].h,d);
+      for(const x of frtCands(tid,d,'s',false)){
+        if(x.ab<FRT_MEMBER_MIN||x.sal>room)continue;
+        const level=Math.round((base+(x.ab-45)*.25)*10)/10;
+        const gain=frtShareOfLv(level)-frtShareOfLv(base);
+        const score=gain*weight[d]/Math.sqrt(x.sal);
+        if(score>0&&(!best||score>best.score)&&!frtHireWhy(tid,d,'s',x.c,2))
+          best={d,c:x.c,score};
+      }
+    }
+    if(!best)break;
+    frtPut(tid,best.d,'s',best.c,2,'부서 보강');
+    room-=best.c.sal;
+    jobs.splice(jobs.indexOf(best.d),1);
+    hires++;
+  }
+  // Leave a full list of real, unseated candidates for the GM.
+  if(hires)frtMktFill(null,true);
+  return hires;
+}
 /* ---- daily: start in the first winter, ages (Jan 1), contracts (Nov 1), market (monthly), seat checks, auto fill ---- */
 function frtDaily(){ if(typeof WORLD_BUILD!=='undefined'&&WORLD_BUILD)return; const o=dobj(G.day);
   if(!G.frt){ if(o.m<11)return; frtInit(); } const S=G.frt; if(!S)return; for(const t of G.teams)if(!S.t[t.id])frtInit();
@@ -143,4 +200,7 @@ function frtDaily(){ if(typeof WORLD_BUILD!=='undefined'&&WORLD_BUILD)return; co
   if(S.fillM!==mk&&(S.fillY!=null||o.m>=11)){ S.fillM=mk; S.fillY=S.fillY??o.y;
     const n=G.teams.length, T=G.teams.map((_,i)=>G.teams[(i+mk)%n]); /* fill order rotates each month */
     for(const t of T){ if(!frtAutoOn(t.id))continue; const got=frtAutoTeam(t.id);
-      if(t.id===me&&got.length)try{ mail('운영팀',`프런트 부서장 ${got.length}명 임명`,`업무를 맡기신 대로 빈 부서장 자리를 채웠습니다(AI 구단과 같은 기준, 2년 계약).\n${got.map(([d,c])=>`${FRT_D[d].l}: ${c.name} · 능력 ${frtAb(c,d)} · 연 ${money(c.sal)}`).join('\n')}\n\n스태프 > 프런트에서 바꾸거나 팀원을 더할 수 있습니다.`,{kind:'운영',acts:[{l:'프런트',a:'go',v:'staff:front'}]}); }catch(e){} } } }
+      if(t.id===me&&got.length)try{ mail('운영팀',`프런트 부서장 ${got.length}명 임명`,`업무를 맡기신 대로 빈 부서장 자리를 채웠습니다(AI 구단과 같은 기준, 2년 계약).\n${got.map(([d,c])=>`${FRT_D[d].l}: ${c.name} · 능력 ${frtAb(c,d)} · 연 ${money(c.sal)}`).join('\n')}\n\n스태프 > 프런트에서 바꾸거나 팀원을 더할 수 있습니다.`,{kind:'운영',acts:[{l:'프런트',a:'go',v:'staff:front'}]}); }catch(e){} }
+    for(const t of T)if(aiRecruitOn(t.id))frtAiMembers(t);
+  }
+}

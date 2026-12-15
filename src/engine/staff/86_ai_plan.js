@@ -143,4 +143,43 @@ function roleHaveAs(tid,k){ const R0=MROLE[k]; return playersOf(tid).filter(p=>!
 /* 다른 구단도 우리와 같은 감독 시장(G.mmarket)에서 고른다(사용자 11-05: 상대 단장도 같은 일을 겪게). 시장 후보를 데려가면 목록에서 빠져 우리도 놓친다 */
 function aiMgrHire(t){ const M=(G.mmarket||[]).filter(m=>!m.ob&&m.preT==null); /* preT: signed in advance by another club (93_mgr_conflict mgrPreSign) */ const I=typeof ipMgrCands==='function'?ipMgrCands(t):[]; const C=M.concat([mkMgr(),mkMgr()],I); const n=aiMgrPick(t,C); if(I.includes(n)){ ipMgrTaken(t,n); return n; } /* 수석코치·2군 감독 내부 승격(74_internal_promo) */ if(M.includes(n)){ G.mmarket=G.mmarket.filter(x=>x!==n); if(n.cm)try{ cmMgrTaken(n,t.id); }catch(e){ console.error(e); } /* 91e */ if(!G.unemp)note('감독',`감독 후보 ${n.name}이(가) ${tname(t.id)} 감독이 됐습니다.`); } return n; }
 /* Keep the existing score draw for every seat, including a duplicate or a coach promised to another club. */
-function aiMgrPick(t,C){ const ab=t.gm?gmAbil(t.gm):null; const w=ab?ab.plan/100:.5; let best=C[0], bs=-1e9; for(const m of C){ const s=(m.fame||50)*.05+((m.tac||50)-50)*.08+aiMgrFit(t.id,m)*10*w+(m.mmC!=null?withRng(rngHash('mgr-pick',G.year,G.day,t.id,m.id),R):R())*1.5+(m.inner?1.3+(t.plan&&(t.plan.k==='build'||t.plan.k==='tight')?.8:0):0)+relHireBias(t.id,m,'mgr'); /* 단장이 좋아하는 사람은 조금 더, 싫어하는 사람은 피한다(84b_person_rels) */ /* 내부 인물은 팀을 알고 연봉 부담이 적다: 리빌딩·긴축 구단일수록 더 */ /* 경기 운영(tac)도 본다: 우리가 고르는 기준과 같게(검수 11-05) */ if(s>bs&&!cmMgrSkip(m,C)){ bs=s; best=m; } } return best; }
+// A manager's playing style changes the fit with the roster. It isn't a
+// skill. Compare game management, projection, discipline and rest separately.
+function aiMgrSkill(t,m){
+  const a=mgrAttr({...m}), pl=planOf(t), dev=pl==='build'||pl==='tight', race=pl==='win';
+  const tac=race?.47:dev?.28:.38, eye=dev?.35:race?.15:.23;
+  return (a.tac??50)*tac+(a.eye??50)*eye+(a.disc??50)*.18+(a.rest??50)*(1-tac-eye-.18);
+}
+function aiMgrValue(t,m){
+  const pl=planOf(t), cash=t.cash||0;
+  const cost=Math.max(0,(m.sal||0)-300)/(pl==='tight'||cash<1000?135:cash<3000?280:550);
+  const skill=aiMgrSkill(t,m);
+  return (skill-50)*.27+(m.fame??50)*(pl==='star'?.04:.016)-cost;
+}
+// At expiry, compare continuity with available, unsigned market candidates.
+// Reuse the existing renewal draw and let the normal hiring process choose.
+function aiMgrRenewChance(t,m){
+  if(!aiRecruitOn(t.id)||m.interim)return .6;
+  const here=aiMgrValue(t,m)+aiMgrFit(t.id,m)*4;
+  let best=-Infinity;
+  for(const c of G.mmarket||[]){
+    if(c.ob||c.preT!=null||c.age>=STAFF_RET_AGE||m.id===c.id||cmMgrSkip(c,G.mmarket))continue;
+    best=Math.max(best,aiMgrValue(t,c)+aiMgrFit(t.id,c)*4);
+  }
+  const title=G.last?.champ===t.id;
+  const adv=best===-Infinity?0:clamp(here-best,-8,5);
+  return clamp(.6+(aiMgrSkill(t,m)-54)*.012+adv*.07+(title?.22:0),title?.65:.08,.96);
+}
+function aiMgrPick(t,C){
+  const ab=t.gm?gmAbil(t.gm):null, w=ab?ab.plan/100:.5, active=aiRecruitOn(t.id);
+  let best=C[0], bs=-1e9;
+  for(const m of C){
+    const value=active?aiMgrValue(t,m):(m.fame||50)*.05+((m.tac||50)-50)*.08;
+    const fit=aiMgrFit(t.id,m)*10*w;
+    const roll=m.mmC!=null?withRng(rngHash('mgr-pick',G.year,G.day,t.id,m.id),R):R();
+    const inner=m.inner?1.3+(t.plan&&(t.plan.k==='build'||t.plan.k==='tight')?.8:0):0;
+    const s=value+fit+roll*1.5+inner+relHireBias(t.id,m,'mgr');
+    if(s>bs&&!cmMgrSkip(m,C)){bs=s;best=m;}
+  }
+  return best;
+}
