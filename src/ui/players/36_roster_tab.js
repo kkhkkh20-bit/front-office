@@ -135,7 +135,7 @@ function rosterView(){
       `<div class="depth-stack" data-wsl="포지션 배치도 · 부상">${field+FS.injC}</div><div class="depth-stack" data-wsl="1군 · 2군">${lists}</div>`;
     return headX+bar+switcher+content;
   }
-  if(it.cur==='gplan'&&own)return headX+bar+gpView(); /* 12-06g 경기 운영 계획 (46_game_plan) */
+  if(it.cur==='gplan'&&own)return headX+gpView(); /* 12-06g 경기 운영 계획 (46_game_plan) */
   if(it.cur==='plan'&&own)return headX+bar+(fmOn()?planFM():plannerCard()); /* PC: FM식 선수단 계획표(25_squad_glance.js) */
   if(it.cur==='mil'&&tid===G.user)return headX+bar+milView();
   if(it.cur==='sat'&&own)return headX+bar+satView();

@@ -264,7 +264,12 @@ function foldRow(mc,key){ const def=SEC_FOLD[key](), cur=SUBS[UI.tab]?curSub(UI.
     return `<button type="button" data-a="secfold" data-v="${esc(key+'|'+o.i)}" class="has-menu${lit?' on':''}" aria-haspopup="menu">${esc(o.x.l)}<i class="sec-dd" data-a="secfoldm" data-v="${esc(key+'|'+o.i)}" aria-label="${esc(o.x.l)} 화면 목록" role="button"></i></button>`; }).join('')}</nav>`; }
 function foldMenu(key,i,anchor){ const x=SEC_FOLD[key]()[i]; const mem=x&&foldMembers(x); if(!mem)return; const a=UI._foldAct||{};
   menuShow(anchor,mem.map((r,j)=>({a:'secgo',v:refEnc(r),l:r.l,on:a.key===key&&a.i===i&&a.j===j}))); }
-function secRow(mc){ const tab=UI.tab; _sr2=null; if(fmOn()&&tab==='roster'&&(UI.it&&UI.it.roster)==='gplan'&&(UI.rosterTeam??G.user)===G.user&&!clubPageOn())return null; /* owner 12-10: 경기 운영 row = its own 수비·공격·투수 tabs */ { const fk=secKeyOf(tab,SUBS[tab]?curSub(tab):''); if(SEC_FOLD[fk]&&!clubPageOn()&&!(tab==='roster'&&UI.rosterTeam!=null&&UI.rosterTeam!==G.user)){ const r=foldRow(mc,fk); return tab==='roster'&&!wide()&&typeof r==='string'&&typeof rEditBtn==='function'?r.replace(/<\/nav>$/,rEditBtn(' r-edit-m')+'</nav>'):r; } } if(!SUBS[tab]||clubPageOn())return null; const cur=curSub(tab), subs=fmSecSubs(tab,cur)||SUBS[tab].map(x=>x[0]);
+function secRow(mc){ const tab=UI.tab; _sr2=null;
+  // 경기 운영 owns its navigation. On smaller layouts the board already
+  // supplies the buttons, and a vacant manager slot shows only the hiring link.
+  if(tab==='roster'&&UI.it?.roster==='gplan'&&(UI.rosterTeam??G.user)===G.user&&!clubPageOn()
+     &&(fmOn()||mc.querySelector('.gp-wrap,.gp-nomgr')))return null;
+  { const fk=secKeyOf(tab,SUBS[tab]?curSub(tab):''); if(SEC_FOLD[fk]&&!clubPageOn()&&!(tab==='roster'&&UI.rosterTeam!=null&&UI.rosterTeam!==G.user)){ const r=foldRow(mc,fk); return tab==='roster'&&!wide()&&typeof r==='string'&&typeof rEditBtn==='function'?r.replace(/<\/nav>$/,rEditBtn(' r-edit-m')+'</nav>'):r; } } if(!SUBS[tab]||clubPageOn())return null; const cur=curSub(tab), subs=fmSecSubs(tab,cur)||SUBS[tab].map(x=>x[0]);
   const bars=fmTabBars(mc), isM=s=>(tab==='club'&&s==='owner')||(MERGE[tab]&&MERGE[tab][s]&&MERGE[tab][s].length>1);
   const navBar=isM(cur)?bars.find(b=>b.classList.contains('own-g')||b.querySelector(`:scope>button[data-v^="mg_${tab}_${cur}:"]`)):bars[0];
   if(navBar){ UI._pgReg=UI._pgReg||{}; (UI._pgOn=UI._pgOn||{})[tab+':'+cur]=(navBar.querySelector(':scope>button.on')||{dataset:{}}).dataset.v; UI._pgReg[tab+':'+cur]=[...navBar.querySelectorAll(':scope>button')].map(x=>({a:x.dataset.a,v:x.dataset.v||'',l:x.textContent.replace(/\s+/g,' ').trim()})); }
