@@ -33299,6 +33299,38 @@ T('[QC 12-15 경기 보관] 서스펜디드 경기 재개 전 떠난 타자·투
   ok(!G.players[b.id]&&!G.players[p.id]&&JSON.stringify([G.arch[b.id],G.arch[p.id]])===archived,'선수 복구 또는 기록 중복');
   ok(__rngCalls()===draws,'경기 보관 중 난수 소비');
 });
+T('[QC 12-15 누락 일정] 완료한 경기의 양 팀 기록이 일치하면 빠진 결과만 한 번 복원한다 [경력기록검수]',()=>{
+  const {U,op,d}=cr582_logs(), S=G.sea;
+  S.tl[U]=[[1,7,1,1,op,d-2,0,0,21],[-1,1,2,0,op,d-1,0,0],[-1,5,6,0,op,d,0,0,23]];
+  S.tl[op]=[[-1,1,7,0,U,d-2],[1,2,1,1,U,d-1],[1,6,5,1,U,d]];
+  S.rec[U]={w:1,l:2,t:0};
+  const start={gid:21,h:U,a:op,d:d-2,hs:7,as:1,res:'승',k:'개막전',rmk:d-4},end={gid:23,d,h:op,a:U,hs:6,as:5,res:'패',k:''};
+  const ps={gid:24,d,h:op,a:U,hs:4,as:5,res:'승',k:'준플레이오프 1차전'};
+  S.ulog=[start,end,ps]; G.res={i:0};
+  const rng=__rngCalls(), orig=JSON.stringify([S.ulog,S.tl,G.games,G.res]);
+  const mirror=S.tl[op][1];
+  for(const z of [null,[1,3,1,1,U,d-1],[1,2,1,0,U,d-1],[1,2,1,1,U,d]]){
+    S.tl[op][1]=z; userLogMigrate(); S.tl[op][1]=mirror;
+    ok(JSON.stringify([S.ulog,S.tl,G.games,G.res])===orig,'상대 기록이 불완전한데 복구함');
+  }
+  S.rec[U].w=2; userLogMigrate(); S.rec[U].w=1;
+  ok(JSON.stringify([S.ulog,S.tl,G.games,G.res])===orig,'경기 수가 맞지 않는데 복구함');
+  userLogMigrate(); const L=S.ulog, row=L[1];
+  ok(L.length===4&&L[0]===start&&L[2]===end&&L[3]===ps,'기존 경기 순서·메타 또는 포스트시즌 훼손');
+  ok(row.d===d-1&&row.h===op&&row.a===U&&row.hs===2&&row.as===1&&row.res==='패'&&!row.k,'누락 점수 복구');
+  ok(row.gid==null&&G.games.length===0&&G.res.i===0,'알 수 없는 상세 기록 생성 또는 중계 대기 변경');
+  const fixed=JSON.stringify([L,S.tl,G.games,G.res]); userLogMigrate();
+  ok(JSON.stringify([S.ulog,S.tl,G.games,G.res])===fixed&&__rngCalls()===rng,'두 번 복구 또는 난수 소비');
+});
+T('[QC 12-15 누락 일정] 당일 경기와 점수가 같은 더블헤더는 임의로 복구하지 않는다 [경력기록검수]',()=>{
+  const {U,op,d}=cr582_logs(), S=G.sea;
+  const first={gid:137,d,h:U,a:op,hs:3,as:1,res:'승',k:'',dh:1};
+  S.ulog=[]; S.tl[op]=[[-1,1,3,0,U,d]]; userLogMigrate(); ok(!S.ulog.length,'당일 결과를 미리 복구');
+  G.day=d+1; S.tl[U].push(S.tl[U][0].slice()); S.tl[op].push(S.tl[op][0].slice()); S.rec[U].w=2; S.ulog=[first];
+  userLogMigrate(); ok(S.ulog.length===1&&S.ulog[0]===first,'동일 점수 차전을 임의로 배정');
+  S.tl[op][1]=[-1,0,2,0,U,d]; S.tl[U][1]=[1,2,0,1,op,d,0,0,138,2]; userLogMigrate();
+  ok(S.ulog.length===2&&S.ulog[1].gid===138&&S.ulog[1].dh===2&&S.ulog[1].hs===2,'서로 다른 점수의 두 번째 경기 복구');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
