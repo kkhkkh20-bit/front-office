@@ -249,18 +249,22 @@ async function rsLibDel(id){
   const i=RS_MEM.indexOf(temp);
   if(i>=0)RS_MEM.splice(i,1);
 }
-async function rsLibLoad(){
-  const s=rsSt(), token={};
-  s.libToken=token;
+async function rsLibRows(previous,token){
   const all=await rsLibAll(token);
-  if(s!==UI.rs||s.libToken!==token)return;
   // A failed read cannot establish that the library is empty. Keep the last
   // confirmed file metadata, overlaid with this visit's temporary files.
   const rows=new Map();
-  if(token.failed)for(const r of s.lib||[])if(!r.temporary)rows.set(r.id,r);
+  if(token.failed)for(const r of previous||[])if(!r.temporary)rows.set(r.id,r);
   for(const {bytes,...r} of all)rows.set(r.id,r);
+  return [...rows.values()].sort((a,b)=>b.added-a.added);
+}
+async function rsLibLoad(){
+  const s=rsSt(), token={};
+  s.libToken=token;
+  const rows=await rsLibRows(s.lib,token);
+  if(s!==UI.rs||s.libToken!==token)return;
   s.libFailed=!!token.failed;
-  s.lib=[...rows.values()].sort((a,b)=>b.added-a.added);
+  s.lib=rows;
   if(UI.title&&UI.sstep==='roster')render();
 }
 /* what the list shows, read from the file without building a world */
@@ -306,10 +310,10 @@ async function rsChoose(id,quick=false){
     await rsSelectData(s,rec,data);
   }catch(err){ if(current()){ s.localRequest=null; s.msg=err.message||'파일을 읽을 수 없습니다.'; s.bad=true; render(); } }
 }
-function rsLibNotice(s){
+function rsLibNotice(s,retry='rsLibRetry'){
   if(!s.libFailed&&!s.deleteError)return '';
   return `<div class="rs-lib-notice" role="alert">
-    ${s.libFailed?'<span>저장된 로스터 목록을 불러오지 못했습니다.</span><button class="btn small" data-a="rsLibRetry">다시 읽기</button>':''}
+    ${s.libFailed?`<span>저장된 로스터 목록을 불러오지 못했습니다.</span><button class="btn small" data-a="${retry}">다시 읽기</button>`:''}
     ${s.deleteError?`<span>${esc(s.deleteError)}</span>`:''}
   </div>`;
 }
