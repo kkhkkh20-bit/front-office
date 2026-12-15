@@ -433,12 +433,21 @@ else (async()=>{ const serving=await startHtmlServer(FILE); let b; try{ b=await 
         C.pc={...candidate,age:45,yrs:2,jy:G.year,cs:G.year,prY:null,extY:null,sisAway:null,
           cpTrack:candidate.cpTrack?{...candidate.cpTrack,farm:G.year-1}:null};
         C.hc=null; UI.cprom=null; UI.it={...UI.it,mgrv:'cur'};
+        // The incumbent can refuse this promotion. Exercise the real terms
+        // and markup for both preferences without changing the saved coach.
+        const profile=staffProfile(C.pc,'coach');
+        C.pc.staff={...profile,identity:C.pc.id,pref:'hc'};
         const h=coachSlot('pc'), mb=mgrBody();
-        return {pro:/data-a="cpromAsk" data-v="pc"/.test(h)&&/수석코치(\(으\))?로 승격/.test(h),
+        const id='ui-contract-pc';
+        C.pc={...C.pc,id,role:'pc',staff:{...profile,identity:id,pref:'pc'},
+          ab:{...cAb(C.pc),com:30,ana:30,stf:90,sta:90,ctl:90}};
+        const refused=coachSlot('pc');
+        const denied=cRoleTerms(C.pc,'hc').no&&!refused.includes('data-a="cpromAsk"')&&refused.includes('data-a="extCoach"');
+        return {denied,pro:/data-a="cpromAsk" data-v="pc"/.test(h)&&/수석코치(\(으\))?로 승격/.test(h),
           ext:/data-a="extCoach" data-v="pc:1"/.test(h),mext:/연장/.test(mb)};
       }finally{ C.pc=coach; C.hc=head; UI.cprom=prev; UI.it.mgrv=mgrv; }
     });
-    if(!r||!r.pro||!r.ext||!r.mext)add('감독·코치 계약','코치 승격·연장 또는 감독 연장 버튼이 없음: '+JSON.stringify(r)); }
+    if(!r||!r.pro||!r.denied||!r.ext||!r.mext)add('감독·코치 계약','코치 승격 수락·거절 또는 코치·감독 연장 표시 오류: '+JSON.stringify(r)); }
   /* 야인이어도 단장 탭(경력·재임 기간 결산)은 볼 수 있다 */
   { where='야인 경력'; const r=await ev(()=>{ const u0=G.unemp, t0=UI.tab, c0=G.myC; G.unemp={y:G.year,msg:'점검',since:G.day,from:G.user}; G.myC=Object.assign({},c0||{},{tid:null,stints:[{tid:G.user,y0:G.year-1,y1:G.year,how:'경질'}],seas:[{y:G.year-1,tid:G.user,rank:4,w:75,l:64,ch:0}]}); UI.tab='me'; let h=''; try{ h=tabBody(); }finally{ G.unemp=u0; UI.tab=t0; G.myC=c0; } return {blk:/야인입니다/.test(h),car:/시즌별 경력/.test(h)}; });
     if(r&&(r.blk||!r.car))add('야인 경력','야인 상태에서 단장 경력 화면을 볼 수 없음: '+JSON.stringify(r)); }

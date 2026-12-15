@@ -65,11 +65,12 @@ function flCheck(x){ if(!x||!x.k||x.res)return x&&x.res||null; const me=G.user, 
 function fanLeakDaily(){ if(typeof WORLD_BUILD!=='undefined'&&WORLD_BUILD)return; const S=G.fanLeak; if(!S||S.v!==1)return; flSettle(S); }
 function flSettle(S){ for(const x of S.L){ if(!x.k||x.res)continue; const r=flCheck(x); if(r){ x.res=r; x.rd=Math.min(G.day,flDue(x)); } }
   S.L=S.L.filter(x=>x&&x.k); const open=S.L.filter(x=>!x.res).slice(0,16), done=S.L.filter(x=>x.res).slice(0,Math.max(0,FL_KEEP-open.length)); S.L=S.L.filter(x=>open.includes(x)||done.includes(x)); }
-/* rumours to show (newest first); makes this block's rumour on first read and settles old ones */
-function fanLeaks(){ if(typeof WORLD_BUILD!=='undefined'&&WORLD_BUILD)return []; if(G.user==null||G.unemp||!G.cal)return [];
-  const S=G.fanLeak&&G.fanLeak.v===1?G.fanLeak:(G.fanLeak={v:1,L:[]}), b=flBlock(G.day);
+/* Settle on copies when reading the board. flSettle changes both the list and individual rumours. */
+function fanLeaks(record=true){ if(typeof WORLD_BUILD!=='undefined'&&WORLD_BUILD)return []; if(G.user==null||G.unemp||!G.cal)return [];
+  const S=G.fanLeak?.v===1?{...G.fanLeak,L:G.fanLeak.L.map(x=>({...x}))}:{v:1,L:[]}, b=flBlock(G.day);
   if(S.b!==b&&!S.L.some(x=>x.b===b)){ S.b=b; let x=null; try{ x=flMake(b); }catch(e){ console.error(e); } if(x&&x.k)S.L.unshift(x); }
-  flSettle(S); return S.L.map(flThread).filter(Boolean); }
+  flSettle(S); if(record)G.fanLeak=S;
+  return S.L.map(flThread).filter(Boolean); }
 const FL_T={
   trdIn:['구단 관계자 말로는 {O}랑 {p} 트레이드 얘기 오간다던데','{O}에서 {p} 달라고 했다는 썰 있음','{p} 트레이드 카드로 거론된다는 얘기 들음','지인 피셜) {O}가 {p} 꽤 탐낸다더라'],
   trdBlk:['{O}가 {p} 트레이드 시장에 내놨다는 썰','{O} 쪽에서 {p} 정리하려 한다던데','{p} 곧 {O} 떠난다는 얘기 돈다','{O} 프런트가 {p} 카드 맞추는 중이라는 썰'],

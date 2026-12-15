@@ -10,7 +10,14 @@ function uniRow(tid,opt){
     return kitRow(kitDomestic(+tid),opt?.sz||84);
   }
   if(!hasAsset())return ''; const U=tid==='kr'?ASSET.nat:ASSET.uni[tid]; if(!U)return ''; const sz=(opt&&opt.sz)||84; const nm=tid==='kr'?'국가대표':(G&&G.teams&&G.teams[tid]?tname(tid):U.n); /* 구단 선택(게임 전)은 G가 없다 */
-  return `<div class="uni-row" aria-label="${esc(nm)} 유니폼과 모자">${[['h','홈 유니폼'],['a','원정 유니폼'],['c','모자']].map(([k,l])=>`<figure><img src="${U[k]}" width="${sz}" height="${sz}" alt="" loading="lazy" decoding="async"><figcaption>${l}</figcaption></figure>`).join('')}</div>`; }
+  // Retain the two original illustrated shirts, including before a new game.
+  const initial=tid!=='kr'&&kitCapMode==='initial';
+  const figure=([key,label])=>{
+    const art=initial&&key==='c'?kitCapArt(kitClothView(kitDomestic(+tid)),sz):
+      `<img src="${U[key]}" width="${sz}" height="${sz}" alt="" loading="lazy" decoding="async">`;
+    return `<figure>${art}<figcaption>${label}</figcaption></figure>`;
+  };
+  return `<div class="uni-row${initial?' kit-row':''}" aria-label="${esc(nm)} 유니폼과 모자">${[['h','홈 유니폼'],['a','원정 유니폼'],['c','모자']].map(figure).join('')}</div>`; }
 function compMark(k,sz){ if(!hasAsset()||!ASSET.comp[k])return ''; return `<img class="cmark" src="${ASSET.comp[k]}" width="${sz}" height="${sz}" alt="" decoding="async">`; }
 /* 에셋 v3(ASSET.v3): 시상식 무대·대진표 배경. v4(ASSET.v4): 트로피·상·대기록 실사 렌더(v3와 같은 manifest ID). 없으면 '' 또는 예전 그림으로 */
 /* CSS variables resolve relative URLs against the consuming stylesheet on the split site. */
@@ -449,7 +456,17 @@ function amPhotoMark(key){const k=amPhotoKit(key),cm=k&&clubLogoMark(k.tid);if(c
 function expPortraitHeal(data,cs,patch,mask){
   const [x,y,w,h]=patch;
   for(let row=y;row<y+h;row++){
-    const left=(row*cs+Math.max(0,x-1))*4, right=(row*cs+Math.min(cs-1,x+w))*4;
+    let left=(row*cs+Math.max(0,x-1))*4,right=(row*cs+Math.min(cs-1,x+w))*4;
+    if(mask){
+      // On angled caps an upper corner of the repair can be sky. Follow
+      // each side down to the nearest cloth before interpolating the row.
+      const end=(y+h)*cs*4;
+      while(left<end&&(mask[left/4]<.9||mask[left/4-1]<.9))left+=cs*4;
+      while(right<end&&(mask[right/4]<.9||mask[right/4+1]<.9))right+=cs*4;
+      if(left>=end)left=right;
+      if(right>=end)right=left;
+      if(left>=end)continue;
+    }
     for(let col=x;col<x+w;col++){
       if(mask&&mask[row*cs+col]<.9)continue;
       const j=(row*cs+col)*4, mix=(col-x+1)/(w+1);
@@ -514,11 +531,13 @@ function expPortraitCanvas(im,cs,cell,photo){
     if(!patch)continue;
     // The player's custom upload is a cap mark. Do not stamp it twice.
     if(photo.uniform?.upload&&patch===chest&&!photo.coach)continue;
-    const [x,y,w,h]=patch, size=Math.max(w,h)*(photo.uniform&&cap===patch?1.35:1.14);
-    const art=photo.uniform&&patch===cap?kitEmbroidery(photo.uniform,photo.mark):photo.mark;
+    const [x,y,w,h]=patch,head=photo.uniform&&patch===cap;
+    const art=head?kitEmbroidery(photo.uniform,photo.mark):photo.mark;
+    const frame=head&&kitPhotoStamp(cs,patch,k=>greenAt(k*4)>.65);
+    const size=frame?frame.size:Math.max(w,h)*1.14;
     if(art.fit){
-      if(patch===cap)canvas.crestTop=Math.max(0,Math.floor(y+(h-size)/2-cs/128));
-      drawContain(ctx,art,x+(w-size)/2,y+(h-size)/2,size,size);
+      if(patch===cap)canvas.crestTop=frame?frame.cropTop:Math.max(0,Math.floor(y+(h-size)/2-cs/128));
+      drawContain(ctx,art,frame?frame.left:x+(w-size)/2,frame?frame.top:y+(h-size)/2,size,size);
     } else ctx.drawImage(art,x+(w-size)/2,y+(h-size)/2,size,size);
   }
   return canvas;
@@ -650,8 +669,10 @@ function faceImageRefresh(){
   try{
     // Late portraits must not detach the scroller, cancel a pressed action
     // or clear a locally previewed venue. These screens use registered avatars.
+    // The gallery uses club badges. A late portrait from the article must leave
+    // the selected inning, keyboard focus and the open post chooser in place.
     const stableView=!UI.person&&!UI.meet&&(UI.tab==='roster'||document.querySelector(
-      '#app main.inbox-workspace,#app .trade-workspace,#app .campc,#app figure[data-venue],#app .fin-cash'));
+      '#app main.inbox-workspace,#app .trade-workspace,#app .campc,#app figure[data-venue],#app .fin-cash,#app .gal-x,#app .gal-m'));
     // Unapplied editor fields can live only in the DOM. A portrait can
     // arrive between two edits or after blur but before the Apply click.
     const editing=(UI.edr||UI.rse)&&document.querySelector('.edr-sheet,.edr-pp,.rse-wrap');
@@ -822,7 +843,7 @@ const capRgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
 function capSrcRgb(t){ const T=typeof FACE21!=='undefined'&&FACE21.teams||FACE6.v18&&FACE6.v18.teams||{}, k=T[String(t)]||(typeof FACE23!=='undefined'&&FACE23.teams[String(t)]); return k&&FOREIGN_CAP_PHOTO[k]||null; }
 function capTag(a,b,L,kit){ if(a.s!=='p'||!(a.r||a.l||kit?.custom)||!L.length)return; if(typeof portrait27Entry==='function'&&portrait27Entry(a))return; /* v27 portraits repaint from the club color already */
   const rgb=a.r?capRgb(a.r):null, src=capSrcRgb(a.t);
-  const logo=a.l?clubLogoMark(+String(a.l).split('~')[0]):kit?.custom?kitMark(kit):null;
+  const logo=kit?.custom?kitCapMark(kit):a.l?clubLogoMark(+String(a.l).split('~')[0]):null;
   const eyes=rgb&&portraitAgeGuide(a);
   let R=null;
   if(a.c<160&&+a.t!==CAP_REF_T){ try{ R=faceSheets({s:'p',t:CAP_REF_T,c:a.c,...(a.v?{v:a.v}:{})},b); }catch(e){ R=null; } }
@@ -830,7 +851,8 @@ function capTag(a,b,L,kit){ if(a.s!=='p'||!(a.r||a.l||kit?.custom)||!L.length)re
   const gate=ref=>({get ok(){ return (!ref||ref.ok)&&(!logo||logo.ok||logo.bad); }, get bad(){ return !!(ref&&ref.bad); }});
   for(const x of L){ if(x.photo)continue; const ref=a.c<160?(+a.t===CAP_REF_T?{im:x.im,cs:x.cs,cell:x.cell}:(R||[]).find(y=>y.cs===x.cs&&y.cell===x.cell&&y.im&&!y.im.bad)):null;
     if(ref){ x.photo={recap:1,rgb,logo,eyes,capKit:kit,ref:ref.im,rcs:ref.cs,rcell:ref.cell,mark:gate(ref.im===x.im?null:ref.im)}; continue; }
-    if(src)x.photo={recap:1,rgb,logo,eyes,capKit:kit,src,mark:gate(null)}; } }
+    if(src)x.photo={recap:1,rgb,logo,eyes,capKit:kit,src,mark:gate(null),
+      panel:kit&&x.cs===128?KIT_SMALL_PANELS[a.t+':'+a.c]:null}; } }
 const capCellXY=(im,cs,i)=>{ const P=im.pitch||(im.f6&&FACE6.pitch?FACE6.pitch[cs]:0), O=P?(im.off??FACE6.off):0; return [(i%10)*(P||cs)+O,Math.floor(i/10)*(P||cs)+O]; }
 function capCell(im,cs,i){ const c=document.createElement('canvas'); c.width=c.height=cs; const g=c.getContext('2d'); const [x,y]=capCellXY(im,cs,i); g.drawImage(im,x,y,cs,cs,0,0,cs,cs); return {c,g,d:g.getImageData(0,0,cs,cs)}; }
 /* reference mask: blue cap pixels of the reference club, logo hole filled per row, top 50% of the cell */
@@ -937,8 +959,9 @@ function capCrestBox(D,n,m,ct,guide){ const lum=i=>.2126*D[i]+.7152*D[i+1]+.0722
   }
   return best?best.b:null;
 }
-function capDrawCrest(g,logo,m,n,box){
-  const [x,y,w,h]=box, size=capCrestSize(w,h)*(logo.stitched ? .79 : 1), left=x+(w-size)/2, top=y+(h-size)/2;
+function capDrawCrest(g,logo,m,n,box,frame){
+  const [x,y,w,h]=box,size=frame?.size??capCrestSize(w,h);
+  const left=frame?.left??x+(w-size)/2,top=frame?.top??y+(h-size)/2;
   const lo=Math.max(0,Math.floor(left)), hi=Math.min(n,Math.ceil(left+size));
   // Clip the upload to the very same mask used to remove the old mark. This
   // also protects the background with opaque square or extreme-aspect logos.
@@ -951,7 +974,7 @@ function capDrawCrest(g,logo,m,n,box){
     }
   }
   g.clip();g.imageSmoothingQuality='high';drawContain(g,logo,left,top,size,size);g.restore();
-  g.canvas.crestTop=Math.max(0,Math.floor(top-n/128));
+  g.canvas.crestTop=frame?.cropTop??Math.max(0,Math.floor(top-n/128));
 }
 // A black cap and a pair of glasses can pass the same colour test.
 // End the dye above the brows, following the eye line and the curved
@@ -970,17 +993,20 @@ function capProtectEyes(m,n,[lx,ly,rx,ry],saturated){
   }
 }
 function capRecolorCanvas(im,cs,cell,photo){ const {c,g,d}=capCell(im,cs,cell); let m=null, ct=.22;
-  const hue=photo.src&&photo.rgb&&kitGold(photo.rgb)?capSourceHue(...photo.src):0;
+  const hue=photo.src&&(photo.panel?.patch||photo.rgb&&kitGold(photo.rgb))?capSourceHue(...photo.src):0;
   if(photo.ref){ const r=photo.ref===im&&photo.rcell===cell?d:capCell(photo.ref,photo.rcs,photo.rcell).d; m=capRefMask(r.data||r,cs); }
   else if(photo.src){
     m=capSelfMask(d.data,cs,photo.src,hue);ct=.35;
   }
-  if(!m)return null; const logo=photo.logo&&photo.logo.ok?photo.logo:null, box=logo?capCrestBox(d.data,cs,m,ct,capGuide(im,cell)):null;
+  if(!m)return null; const logo=photo.logo&&photo.logo.ok?photo.logo:null, box=logo?capCrestBox(d.data,cs,m,ct,photo.panel?.patch||capGuide(im,cell)):null;
   if(photo.eyes)capProtectEyes(m,cs,photo.eyes,hue);
   if(photo.rgb)capPaint(d.data,cs,m,photo.rgb,ct); else if(!box)return null;
   if(box)expPortraitHeal(d.data,cs,box,m); /* cover the club's own crest with the cap cloth around it */
   g.putImageData(d,0,0);
-  if(box)capDrawCrest(g,photo.capKit?kitEmbroidery(photo.capKit,logo):logo,m,cs,box);
+  if(box){
+    const frame=photo.capKit&&kitPhotoStamp(cs,box,k=>m[k]>.9,photo.panel?.width);
+    capDrawCrest(g,photo.capKit?kitEmbroidery(photo.capKit,logo):logo,m,cs,box,frame);
+  }
   return c; }
 function face8Src(c){ return faceCut({s:'f8',c}); }
 /* 비서 v19 작은 자리. undefined = 시트를 못 받음(v8 비서 사진으로 돌아감) */

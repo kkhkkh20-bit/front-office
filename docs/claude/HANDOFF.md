@@ -1196,3 +1196,63 @@ See also [staff opinions and manager conversations](#staff-talk-1214).
 
 - `2b99173f2` prevents impossible PA totals when a creator omits season AB. Preserve unknowns and aggregate by season and tier across clubs. Run `QC 12-15 타자 타석` and `QC 12-15 상대 타수`. `9963eeb18` checks every exported history cell against a re-import into a blank copy. Passed 139,083 rows from 25 generated saves. `ccbb1d5d3` checks queued signings before chart inspection.
 - [Reproduction, coverage and commands](qc-1213.md#batting-totals-and-season-checkpoints--dec-15-utc) · [Titles](qc-1213-list.md) · [Rule audits](qc-1213-rules.md).
+
+## 2026-12-15 · codex-qc-1213 · Confirm before refresh
+
+- `1c53e348d` protects the update notification and 3D fallback refresh against lost edits. Keep `saveCurrentConfirmed()` and the game and slot checks. A started write can still fail. Use `node tools/check-update-reload-1215.cjs` and `node tools/check-3d-fallback.cjs`. Verified on top of `d24baf3c8` with identical engine bytes.
+- [Failure reproduction and follow-ups](qc-1213.md#refresh-protection--dec-15-utc) · [Titles](qc-1213-list.md) · [Rule audits](qc-1213-rules.md).
+
+## 2026-12-15 · codex-qc-1213 · Transfer input
+
+- `b6be32d3c` preserves a typed transfer code and active selection through a redraw. `6ffdf5fbc` checks the actual storage help and offline availability. Transfer 20/20, integrated #691 4/4, HTTP Worker flow, 319 units, eight `저장복원검수` rules and world/RNG passed. File URL navigation is blocked in this Chromium. Run the default check on a file-enabled browser.
+- [Reproduction, exact commands and limits](qc-1213.md#transfer-code-entry--dec-15-utc) · [Titles](qc-1213-list.md) · [Rule audits](qc-1213-rules.md).
+
+## Gallery 1215
+
+- 2026-12-15 KST · `work` · `edf8f432b` · [Korean examples and public sources](../community/2026-12-15-gallery.md). The latest six club boxes supply article titles, gallery posts and links to scored half-innings. Club articles, the hub and the league share replies. The existing PR mail links back to hot posts. Hold results during the broadcast.
+- Daily chatter includes 30 original/follow-up pairs, 60 selectable posts and game questions. Reader exchanges live in memory per open career, outside saved data, PR and the simulation RNG. The daily update records polls and rumours. Viewing the board only reads them.
+- Both builds, static and full newGame/RNG vs `e7d929cce` passed (1,511,372 draws). Filters passed during the work — 갤러리 (7), 기사 댓글 (4), 팬 게시판 (2), 12-05k (10), 여론 투표 (1), 12-08 커뮤니티 (1), 11-09b (43) and 12-11 (135). News context (33), boundaries (8), context UI, gallery/list, league news and inbox checks passed.
+- `FULL_SEASON=1 node tools/check-fan-gallery-1215.cjs` checked 144 games with seed 121523. All 144 titles differed and 115 links in 104 games matched actual scoring frames. Late portrait loading had detached the selected comment. The gallery now keeps it in place and the chooser closes after posting. Chromium passed standalone and packaged (build `30255e1ef3957df6`, `SITE_DIR`) at 1366×768 and 390×844, plus long names in the standalone at 360, 412 and 1280 px.
+- Research used archived gallery data and a separate highlight-comment sample. No live feed, multiplayer, real-device or Safari verification. Local only, no push or deployment.
+
+## Rumors 1215
+
+- 2026-12-15 KST · `work` · `e0a42599b` · [Examples and archived sources](../community/2026-12-15-rumors.md) · [Earlier gallery work](#gallery-1215). Trade inquiries and submitted offers feed league and club news, interviews and separate gallery threads. Actual two- and three-club trades, AI deals and the first regular-season rematch bring the same fans back.
+- Blind Korean initials lead to a next-day reveal. Rival claims are judged independently for a review, contact or a move by a deadline. Public history covers 45 days, up to 18 tips. Three active writers retain two verdicts each through the offseason. Repeated targets only link to the old verdict after disclosure. Reader choices stay in the current session.
+- Both builds, static and newGame/RNG identity vs `6aad4bbd0` passed (1,511,372 draws). Rule filters during development passed — `12-15 이적설` (17), `갤러리` (7), `12-05k` (10), `팬 게시판` (2), `기사 댓글` (4), `리그 뉴스` (3), `트레이드 11-17` (3), `삼각 트레이드` (4), `AI끼리 트레이드` (2), `AI 트레이드` (1), `11-09b` (43), `12-11` (135). Updated the two-club filter test for an explicitly named third club while keeping all blind tips out of club filters.
+- `check-market-season-1215.cjs` with MARKET_BASE_ENGINE compared 387 days at seed 121523. Daily results, deals, 14 full state comparisons excluding community fields and boot time, and 3,262,424 draws matched. 81 blind tips, 41 two-name guesses, 30 disputes between sources, 16 recurring targets, 13 reunions and 294 distinct match headlines. See the guide for counts.
+- `check-market-community-1215.cjs` and `check-fan-gallery-1215.cjs` passed in Chromium on the standalone HTML and local web package `6d841ac9f83ec39c` at 1366×768 and 390×844. The phone test now opens the three-way proposal panel with the actual select. News comment context, boundaries and UI, gallery 1208 and list, league news 1124, inbox and trade 1213 passed. No live posting, device or Safari test, push or deployment.
+
+## Gallery release 1215
+
+- 2026-12-15 KST · `work` · integration `eddbef093` through `cae3e3053`, tests `0247b77cb`. Kept the new series briefing, mobile navigation, safe refresh, transfer UI and all existing patch entries.
+- Both local builds and static checks passed. Full new-game state and all 1,511,372 RNG calls matched the upstream engine. Passed filters `갤러리` (7), `12-15 이적설` (17), `11-09b` (43) and `12-11` (135). Later UI merges did not change these engine or rule sources.
+- A changed draft and score invalidated the fixed test IDs and innings. Chromium passed both community journeys on the new six-game save at 1366×768 and 390×844, including the current eighth inning, both historical home-run links and an accepted real counteroffer. Safari and physical devices remain unverified. Use the main deployment job’s release.json comparison for live confirmation.
+
+## Roster discussion board 1215
+
+- 2026-12-15 KST · `codex-roster-share-1215` · `5926cb554` merged through `fdf433827` as `8419c59a4`. [API, moderation and editor flow](roster-hub-1213.md). D1 starts lazily. Publishing remains opt-in and only visible parent posts can be linked. Copies never write to a parent. Use test-only local data, never upload real rosters as part of release checks.
+- Passed both builds and static, worker SQLite/R2 tests (11), hub (67 calls), thread and editor journeys (1366/390/320), file cancellation, deployment bundle, same-output and foreign-market checks. Passed filters 로스터 공유소, 로스터 제작 12-14 (27), 12-11 (135) and 11-09b (43). Rechecked builds, static, hub rule, 11-09b and full thread flow after integration.
+
+## Cap initials 1215
+
+- 2026-12-15 KST · `codex-cap-initials-1215` · `d4dd958b3`, `9e42c68c1`, `7fed0ef61`, integrated through `323efc0b6`. [Ten comparisons](../cafe/2026-12-15-cap-initials.png) and [rules](PORTRAITS.md). Unset `fronttime-cap-logo` uses the nickname initial A–Z. Keep explicit upload/auto choices, badges, native home uniforms and personal photos. Defer the v29 standalone additions until first use.
+- Passed both builds, static, split manifest and full starting world including 1,511,372 RNG calls. Across integration rounds the rule filters `11-09b`, `12-11`, `얼굴`, `로고`, `유니폼 12-14`, `남색 모자`, `구단 주색 변경`, `패치 12-12`, `패치 사진 12-12`, `특성 AI 가치 제외 12-12` passed.
+- Chromium standalone and split checks across this branch passed for uniforms (--all 3,259 × 2), careers, 352 face assignments in both modes, settings, logos, crops, sheet-face and match3d/state. Updated stale checks for WebP and composite PNG busts and decoded cap swatches. Additional QA covered 8,640 home player renders, 5,440 coach and graduate cells, 1,000 road renames and a `93a3f4e98` save at 684/390/1366. No physical iOS check or external café post.
+
+## 2026-12-15 · codex-qc-1213 · Tablet, inbox and long career
+
+- `862caa429` keeps recent subjects behind the spoiler gate, applies filters and reports the full decision count. `9706dc333` makes staff groups scroll separately on tablets. `512110195` exposes all Golden Glove seasons. See [inbox checks](qc-1213.md#tablet-and-inbox-checks--dec-15-utc), [career checks](qc-1213.md#long-career-continuity--dec-15-utc) and [award checks](qc-1213.md#golden-glove-season-access--dec-15-utc).
+- `d9da68fb7` records caught errors and fails the run. One TypeError from the long game is being replayed from season 16. Use the 21 January files with `tools/check-long-history-1215.cjs`. 19,905 overlapping records passed. 329 units, world/RNG, eight final rules, inbox and tablet checks passed at `b908b802f`. Verified with Chromium at emulated widths, no physical device or Safari. [Korean titles](qc-1213-list.md) · [Rule audits](qc-1213-rules.md).
+
+## Cap proportions 1215
+
+- 2026-12-15 KST · `codex-cap-proportion-1215` · `e56d8af63`. [Before and after](../cafe/2026-12-15-cap-proportions.png) and [sizing notes](PORTRAITS.md). Size the mark from crown width and visor clearance. Retain the old symbol box for removal. Apply the same proportions to drawn portraits, previews, 3D caps and helmets.
+- Both builds, static, split manifest, full starting world and RNG passed. Rule filters passed for `얼굴`, `로고`, `유니폼 12-14`, `남색 모자`, `구단 주색 변경`, `패치 사진 12-12` and `11-09b`.
+- Chromium checks across this branch covered uniforms --all (3,259 × 2 × 3), 5,440 staff and graduate home cells, 400 patch and upload pairs, 52 crest examples, logo cropping, sheet-face, face pipeline (352), A–Z on all three reported poses at 390px @3x, trade and roster saves, and match3d/state. A 390px 3D resize check failed once under load, then passed alone and on the integrated build. No physical iPhone check or external post.
+
+## Roster play styles 1215
+
+- 2026-12-15 KST · `codex-roster-share-1215` · `fe8aea645` on `056bd9af2`, then `7c13ea6ad` through `080f9bb21` (engine byte-identical). See [the creator guide](roster-studio-1214.md#play-style-review-12-15) and [remixes](roster-hub-1213.md#posts-and-discussion-2026-12-15).
+- Score on-field cues and completed-season records separately. Exact labels survive Excel, the in-game editor, hub copies and new games. Existing rows keep legacy behavior. Notes and source text stay in the local review. No real data, photos or user posts in builds, tests or fixtures.
+- Built index, engine, split site. Static, 70 roster, 15 editor, 135 `12-11`, 43 `11-09b`, fresh-game RNG, 3-seed/5-stage identical outputs, site checks passed. Browser suites: traits, threads (local worker + note → save → reload → publish → byte check → download), hub, studio, assist, collab, splits, tenure, import-list and cancel. 1366/390/320. No production write probe.

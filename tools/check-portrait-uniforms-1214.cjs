@@ -84,7 +84,7 @@ async function expandWorld(page){
       schList();amCols();amFillOpen(G.year);
       while(G.teams.length<20){
         const i=G.teams.length;
-        Object.assign(expInit(),{city:['전주','춘천','제주','울산','포항','성남','천안','청주','부천','안산'][i-10],nick:'확장'+i});
+        Object.assign(expInit(),{city:['전주','춘천','제주','울산','포항','성남','천안','청주','부천','안산'][i-10],nick:EXP_NICK[i-10]});
         expAddTeam();
       }
       amNewOpen(G.year+AM_NEW_YRS,true);
@@ -145,9 +145,12 @@ async function checkAllTeams(page){
       function add(fn,key){fns.push(()=>safe(fn));refs.push(key);}
       for(const k of group){
         ok(k.mark&&k.home!==k.away,'colours or mark missing '+k.key);
+        const cap=kitEmbroidery(k);
+        ok(/^[A-Z]$/.test(cap?.initial)&&cap.initial===k.stitch.letters,'Missing single initial '+k.key);
         const template=document.createElement('template');
         template.innerHTML=typeof k.key==='number'?uniRow(k.key):kitRow(k);
         ok(template.content.querySelectorAll('figure').length===3,'kit panel '+k.key);
+        ok(template.content.querySelector('.kit-cap image')?.getAttribute('href')===kitCapSource(kitClothView(k)),'Incorrect cap preview '+k.key);
         const art=template.content.querySelectorAll('img');
         ok(art.length>=2&&art[0].src!==art[1].src,'home and away kit '+k.key);
         for(const im of art){const pic=new Image();pic.src=im.getAttribute('src');shirts.push(pic.decode());}
@@ -546,9 +549,183 @@ async function checkCrestSampling(){
 // Café 978. Check the decoded trade-card portraits, not only SVG names
 // or the existence of a badge. A full roundel and the old parallel bands
 // could pass all of the transfer/colour tests.
+async function checkInitialCaps(){
+  const {ok,warm,pixels,safe}=kitAudit;
+  ok(kitCapMode==='initial','Clean browser should start with alphabet caps');
+  const stock=TEAM_DEF.map((_,i)=>kitDomestic(i));
+  ok(stock.map(k=>k.stitch.letters).join('')==='CHSSSRBTWA','Founding club nickname initials');
+  ok(new Set(stock.map(kitCapSource)).size===10,'Founding clubs need distinct cap lettering');
+  ok(G.teams.slice(10).map(t=>kitDomestic(t.id).stitch.letters).join('')==='MBTHCKTSOP','Expansion name changed or used an unrelated slot');
+  for(const name of [...EXP_NICK,...OVL_LGS.flatMap(lg=>OVL_C[lg].map(c=>c[1])),...foreignClubList('ABL').map(c=>c.split(' ').pop())])
+    ok(KIT_NICK_INITIAL.has(name),'Missing English spelling for '+name);
+  for(const [lg,c,expected] of [['MLB',0,'K'],['MLB',24,'I'],['AAA',9,'I'],['AAA',11,'W'],['NPB',3,'P'],['CPBL',1,'C'],['LMB',2,'I'],['ABL',1,'A']])
+    ok(kitOverseas(lg,c).stitch.letters===expected,'Wrong overseas initial '+lg+' '+c);
+  const alphabet=Array.from('ABCDEFGHIJKLMNOPQRSTUVWXYZ');
+  const samples=alphabet.map(letter=>{
+    const stitch=kitInitialSpec(letter.toLowerCase()+' club');
+    ok(stitch.letters===letter&&KIT_CAP_LETTERS[letter],'Missing alphabet path '+letter);
+    return kitCapSource({...stock[0],stitch});
+  });
+  ok(new Set(samples).size===26,'Two Latin letters produced the same artwork');
+  for(const [name,letter] of [['코메츠','C'],['라이온즈','L'],['나이츠','K'],['이글스','E'],['용산고','Y'],['덕수고','D'],['고려대','K'],
+    ['연세대','Y'],['  23 · blue','B'],['ｗiz','W'],['Étoiles','E'],['알파','A'],['한빛','H'],['기아','K'],['엘지','L'],['에스에스지','S']])
+    ok(kitNameInitial(name)===letter,'Wrong initial for '+name);
+  for(const t of G.teams){
+    const kit=kitClothView(kitDomestic(t.id)),art=safe(()=>castTeamArt(t.id));
+    ok(art.capLetter===kit.stitch.letters&&art.capMark===kitCapSource(kit)&&art.crest!==art.capMark,'3D cap and crest '+t.id);
+  }
+  const school=schoolGround('덕수고');
+  ok(school.capLetter==='D'&&school.capMark===kitCapSource(kitClothView(kitSchool('덕수고')))&&school.crest!==school.capMark,'School park lettering');
+  const t=team(7),old={...t};
+  const cv=document.createElement('canvas'),g=cv.getContext('2d');
+  cv.width=cv.height=96;g.fillStyle='#13fac1';g.fillRect(5,4,86,88);
+  const src=cv.toDataURL();
+  let pairs=0;
+  try{
+    t.logo={img:src,emb:'왕관',code:'ZZ'};
+    const refs=()=>[portraitProAddress(7,3),portraitProAddress(7,104),portraitProAddress(7,176),portraitProAddress(7,421),
+      face17Address({team:7},506),{s:'am',c:21,u:7},{s:'hsPortrait',t:7,c:169},
+      {s:'f7c',t:7,c:8},{s:'f7c',t:7,c:84},{s:'worldStaff',u:7,c:170},{s:'f8',u:7,c:5}];
+    const read=async letter=>{
+      const k=kitDomestic(7),art=castTeamArt(7);
+      ok(k.stitch.letters===letter&&kitEmbroidery(k).initial===letter,'Wrong nickname '+letter);
+      ok(k.mark===src&&art.crest===src&&badge(7,56).includes(src),'Editing the cap modified the badge');
+      ok(art.capMark===kitCapSource(k)&&art.capMark!==src,'Broadcast cap replaced by crest');
+      ok(kitDrawnCrest(k)&&kitCapArt(k,72).includes(art.capMark),'Drawn or preview initial missing');
+      return warm(refs().flatMap(a=>[false,true].map(big=>()=>safe(()=>faceCut(a,big)))));
+    };
+    const start=await read('T');
+    t.disp='대구 Comets';
+    const renamed=await read('C');
+    t.abbr='한빛';
+    const abbreviated=await read('H');
+    for(let i=0;i<start.length;i++){
+      const [a,b,c]=(await Promise.all([start[i],renamed[i],abbreviated[i]].map(pixels))).map(p=>new Uint32Array(p.buffer));
+      let x=0,y=0;
+      for(let j=0;j<a.length;j++){
+        if(a[j]===b[j]&&b[j]===c[j])continue;
+        ok(j<128*56,'Initial changed face or shirt '+i);
+        if(a[j]!==b[j])x++;
+        if(b[j]!==c[j])y++;
+      }
+      ok(x>=3&&y>=3,'No change on the cap '+i);
+      pairs+=2;
+    }
+    delete t.abbr;delete t.disp;
+    ok((await read('T')).every((s,i)=>s===start[i]),'Cached previous name after reset');
+  }finally{
+    for(const key of ['disp','abbr','logo'])if(Object.hasOwn(old,key))t[key]=old[key];else delete t[key];
+  }
+  return {clubs:G.teams.length,alphabet:samples.length,pairs};
+}
+// Same three people as the cap-size report. The H used to fill about
+// 30% of its cap, even when the C and S were already close to 19%.
+// Measure the final visible thread against independently reviewed crown
+// spans on a 128px grid (compact / detail), after the thumbnail crop.
+async function checkCapProportions(){
+  const {ok,warm,pixels,safe}=kitAudit;
+  const samples=[[0,421,69,69],[1,104,74,56],[2,699,72,72]];
+  const ratios=[];
+  for(const [id,c,small,large] of samples){
+    const a=portraitProAddress(id,c);
+    const photos=await warm([false,true].map(big=>()=>safe(()=>faceCut(a,big))));
+    for(const [j,src] of photos.entries()){
+      const data=await pixels(src);
+      let top=128,bottom=-1,ink=0;
+      for(let y=0;y<39;y++)for(let x=48;x<80;x++){
+        const k=4*(y*128+x);
+        if(Math.min(data[k],data[k+1],data[k+2])<150)continue;
+        top=Math.min(top,y);bottom=Math.max(bottom,y);ink++;
+      }
+      const ratio=(bottom-top+1)/(j?large:small);
+      ok(ink>25&&top>=3&&ratio>.155&&ratio<.227,'Cap ink or clearance '+[id,c,j,top,bottom,ink,ratio]);
+      ratios.push(ratio);
+    }
+  }
+  ok(Math.max(...ratios)-Math.min(...ratios)<.046,'Inconsistent cap lettering '+ratios);
+  // The same crown can carry an old shield or a thin lightning bolt.
+  // A different erasure rectangle must not zoom the face or the mark.
+  const cloth=k=>k%128>=34&&k%128<94;
+  const a=kitPhotoStamp(128,[55,15,18,16],cloth),b=kitPhotoStamp(128,[60,17,8,12],cloth);
+  ok(a.size===b.size&&a.top===b.top&&a.left===b.left&&a.cropTop===b.cropTop,'Old crest determined size or crop');
+  const low=kitCapFrame(80,64,14,16);
+  ok(low.size<16&&low.top>6&&low.top+low.size<22,'Overfilled a shallow crown');
+  // On these angled 128px poses, the bright wing or cloud previously
+  // survived next to the replacement. A solid dark mark exposes residue.
+  const swatch=document.createElement('canvas');swatch.width=swatch.height=64;
+  swatch.getContext('2d').fillRect(0,0,64,64);swatch.ok=swatch.fit=true;
+  for(const [tid,c,x,y,w,h] of [[2,167,62,10,16,12],[7,310,62,6,11,12]]){
+    const kit=kitDomestic(tid),addr=portraitProAddress(tid,c);
+    const {im,cs,cell,photo}=kitPhotoSheets(addr,false,kit).at(-1);
+    await im.decode();
+    ok(cs===128&&photo.recap,'Lost original compact pose '+c);
+    const capKit={...kit,stitch:null,upload:true,autoCap:false};
+    const result=capRecolorCanvas(im,cs,cell,{...photo,capKit,logo:swatch});
+    ok(result?.crestTop!=null,'No room for angled replacement '+c);
+    const data=result.getContext('2d').getImageData(x,y,w,h).data;
+    for(let i=0;i<data.length;i+=4)ok(Math.min(data[i],data[i+1],data[i+2])<150,'Old symbol still visible '+[tid,c,i]);
+  }
+  // The raised bill on this graduate exposes blue hair beneath the cap.
+  // A new letter must stay on the front in both resolutions.
+  for(const big of [false,true]){
+    const kit=kitForKey('MLB:0'),a={s:'am',c:157,t:FACE21.photo.source,u:kit.key};
+    const {im,cs,cell,photo}=kitPhotoSheets(a,big,kit)[0];
+    await im.decode();
+    const picture=kitPhotoCanvas(im,cs,cell,photo);
+    const data=picture.getContext('2d').getImageData(0,0,cs,cs).data;
+    let ink=0;
+    for(let y=0;y<.25*cs;y++)for(let x=Math.floor(.47*cs);x<.56*cs;x++){
+      const i=4*(y*cs+x);
+      if(Math.min(data[i],data[i+1],data[i+2])<150)continue;
+      ok(y<.154*cs,'Letter crossed the raised bill '+[cs,x,y]);ink++;
+    }
+    ok(ink>18,'Letter disappeared on raised bill '+cs);
+  }
+  return ratios.map(r=>Math.round(r*100));
+}
+// Check the native photo before any crop/resizing or JPEG/WebP encoding.
+// Switching to a generic source can change the player's expression as well
+// as the original jersey, even when the resulting cap looks correct.
+async function checkHomeLetters(all){
+  const {ok}=kitAudit;
+  let checked=0;
+  for(const coach of [true,false]){
+    const slots=all?Array.from({length:coach?60:200},(_,i)=>i):coach?[8,54]:[4,31,41,144];
+    const teams=TEAM_DEF.length+(coach?2:0);
+    for(let tid=0;tid<teams;tid++)for(const big of [false,true])for(const c of slots){
+      const a=coach?{s:'f7c',t:tid,c}:{s:'am',t:photoTeamKey(tid),c};
+      // Include the 128px fallback of the two v23 staff sheets.
+      const index=big?0:-1,original=faceSheets(a,big).at(index),kit=kitDomestic(tid);
+      const {im,cell,cs,photo}=kitPhotoSheets(a,big,kit).at(index);
+      const where=JSON.stringify([a,big]);
+      ok(original.im===im&&original.cell===cell&&original.cs===cs,'Replaced native pose '+where);
+      ok(photo?.mark?.initial===kit.stitch.letters,'Native mark missing '+where);
+      if(!im.ok)await im.decode();
+      const source=capCell(im,cs,cell).d.data,before=new Uint32Array(source.buffer);
+      const result=kitPhotoCanvas(im,cs,cell,photo);
+      const painted=result.getContext('2d').getImageData(0,0,cs,cs).data,after=new Uint32Array(painted.buffer);
+      let changed=0,last=0;
+      for(let p=0;p<before.length;p++)if(before[p]!==after[p]){changed++;last=p;}
+      ok(changed>=8&&result.crestTop!=null,'Cap unchanged '+where);
+      ok(last<cs*cs*(coach ? .30 : .37),'Changed pixels below cap '+where);
+      if(coach&&tid===TEAM_DEF.length+1){
+        // The old crown tips should not show beside the letter B.
+        const [x,y,w,h]=EXP_PORTRAIT_PATCHES['staff/'+cs][c][0];
+        for(let row=y;row<y+h;row++)for(let col=x-cs/64;col<x+w+cs/64;col++){
+          if(col>=x&&col<x+w)continue;
+          const i=4*(row*cs+col);
+          if(Math.min(source[i],source[i+1],source[i+2])>=96)
+            ok(Math.min(painted[i],painted[i+1],painted[i+2])<96,'Crown tip remained '+where);
+        }
+      }
+      checked++;
+    }
+  }
+  return checked;
+}
 async function checkTailoring(){
-  const {ok,warm,safe}=kitAudit,t=team(7),saved={...t},mode=kitAutoCap;
-  ok(!mode,'Uploaded logos must be the default on a clean browser');
+  const {ok,warm,safe}=kitAudit,t=team(7),saved={...t},mode=kitCapMode;
+  ok(mode==='upload','Run the full artwork regression in registered logo mode');
   const caps=new Set();
   for(let id=0;id<10;id++){
     const kit=kitDomestic(id),art=safe(()=>kitEmbroidery(kit));
@@ -574,7 +751,7 @@ async function checkTailoring(){
     const custom=await warm([()=>card(421,false),()=>card(421,true),()=>card(104,true),()=>card(176,true)]);
     const uploaded=kitDomestic(7);
     ok(kitEmbroidery(uploaded)===kitMark(uploaded)&&kitRow(uploaded).includes(upload),'Lost the uploaded roundel');
-    kitAutoCap=true;
+    kitCapMode='auto';
     const sources=await warm([()=>card(421,false),()=>card(421,true),()=>card(104,true),()=>card(176,true)]);
     ok(custom.every((u,i)=>u!==sources[i]),'Stale logo after switching cap mode');
     const k=kitDomestic(7),full=kitMark(k),glyph=kitEmbroidery(k,full);
@@ -614,7 +791,7 @@ async function checkTailoring(){
     t.logo={...t.logo,code:'PC'};
     const changed=await warm([()=>card(421,false),()=>card(421,true)]);
     ok(kitDomestic(7).stitch.letters==='PC'&&changed.every((s,i)=>s!==sources[i]),'Stale cap for same uploaded badge');
-    kitAutoCap=false;
+    kitCapMode='upload';
     const restored=await warm([()=>card(421,false),()=>card(421,true),()=>card(104,true),()=>card(176,true)]);
     ok(custom.every((u,i)=>u===restored[i]),'An abbreviation overrode an uploaded image');
     g.clearRect(0,0,96,96);g.fillStyle='#4df989';g.fillRect(18,10,16,74);g.fillRect(18,10,63,16);
@@ -622,7 +799,7 @@ async function checkTailoring(){
     await warm([()=>card(421,true)]);
     const simple=kitDomestic(7),mark=kitMark(simple);
     ok(kitEmbroidery(simple,mark)===mark,'Lost the custom single-colour cap glyph');
-    kitAutoCap=true;
+    kitCapMode='auto';
     ok(kitEmbroidery(kitDomestic(7),mark)===mark,'Automatic mode lost the single-colour glyph');
     t.logo={emb:'글자'};
     t.abbr='해오름';
@@ -631,7 +808,7 @@ async function checkTailoring(){
     ok(kitDomestic(7).stitch.shape===LOGO_EMB.indexOf('왕관'),'Editor symbol ignored');
     return {caps:caps.size,profiles,middle,maxBand};
   }finally{
-    kitAutoCap=mode;
+    kitCapMode=mode;
     for(const prop of ['logo','abbr'])if(Object.hasOwn(saved,prop))t[prop]=saved[prop];else delete t[prop];
   }
 }
@@ -707,7 +884,14 @@ async function checkGoldCloth(){
     }
     const kit=kitDomestic(7),preview=kitClothView(kit);
     ok(kit.cap==='#ffff00'&&team(7).logo.c1===kit.cap&&preview.mark===kit.mark,'recoloured swatch or badge');
-    ok(kitRow(kit).includes('fill="'+preview.cap+'"'),'different cap in kit preview');
+    const panel=document.createElement('template');panel.innerHTML=kitRow(kit);
+    const cap=panel.content.querySelector('.kit-cap'),surface=new Image();
+    surface.src=cap.style.backgroundImage.slice(5,-2);
+    ok(decodeURIComponent(surface.src).includes('fill="'+preview.cap+'"'),'different cap in kit preview');
+    await surface.decode();
+    const panelPixels=await pixels(surface.src),sampleAt=4*(128*56+69);
+    const [red,green,blue]=panelPixels.slice(sampleAt,sampleAt+3);
+    ok(red>180&&red-green>28&&green-blue>70,'cap preview lost the warm gold fabric');
     const sample=kitClothView({...kit,cap:'#efb734',home:'#EFB734',away:'#222244'});
     ok(sample.cap==='#f5ab20'&&sample.home===sample.cap&&sample.away==='#222244','matching shirt fabric');
     for(const cap of ['#ffff00','#efb734','#d0a060','#fff065']){
@@ -745,7 +929,7 @@ async function checkGoldCloth(){
         const list=kitPhotoSheets(a,big,k);
         capTag(a,big,list,k);
         const {im,cs:n,cell,photo}=list[0];
-        await Promise.all([im,photo.ref,photo.logo].filter(Boolean).map(im=>im.decode()));
+        await Promise.all([im,photo.ref,photo.logo].filter(x=>x instanceof HTMLImageElement).map(x=>x.decode()));
         const src=capCell(im,n,cell).d.data;
         const dst=capRecolorCanvas(im,n,cell,photo).getContext('2d').getImageData(0,0,n,n).data;
         const [lx,ly,rx,ry]=portraitAgeGuide(a).map(v=>v*n/1000),gap=rx-lx;
@@ -799,7 +983,7 @@ async function checkCatalogue(page,big){
       const source=kitPhotoSheets(a,big,base)[0];
       if(!source?.photo)throw Error('No kit for '+JSON.stringify(a));
       const {im,cs,cell,photo}=source;
-      await Promise.all([im,photo.cap,photo.jacket,photo.mark].filter(Boolean).map(x=>x.decode()));
+      await Promise.all([im,photo.cap,photo.jacket,photo.mark].filter(x=>x instanceof HTMLImageElement).map(x=>x.decode()));
       const [l,r,gold]=variants.map(uniform=>{
         const input={...photo,uniform};
         if(photo.expansion)input.expansion={pal:[uniform.cap,uniform.accent]};
@@ -871,11 +1055,18 @@ async function main(){
     await page.evaluate(setupAudit);
     log('team and uniform coverage',JSON.stringify(await checkAllTeams(page)));
     log('expansion, international, amateur and staff careers',await checkCareers(page,person));
+    log('automatic first letters, renames, caps and 3D art',await page.evaluate(checkInitialCaps));
+    log('letter height as a percentage of cap width (C, H, S)',await page.evaluate(checkCapProportions));
+    log('original staff and amateur home photos',await page.evaluate(checkHomeLetters,process.argv.includes('--all')));
+    // Old → new. The former default is still offered. Retain all of its
+    // pixel checks and the additional automatic logo classification tests.
+    await page.evaluate(()=>{kitCapMode='upload';});
     log('decoded cap, jersey and face pixels, edits, road and reset',await checkCloth(page));
     log('edited crests on previously clipped cap photos',await checkClippedCaps(page));
     log('filtered cap marks and clean backdrop',await page.evaluate(checkCrestSampling));
     log('cap silhouettes, edited initials, native photos and narrow pinstripes',await page.evaluate(checkTailoring));
     log('custom colour logos on caps, patch precedence and removal',await page.evaluate(checkClubCapImages));
+    await page.evaluate(()=>{kitCapMode='initial';});
     log('gold fabric, original marks and eye protection',await page.evaluate(checkGoldCloth));
     if(process.argv.includes('--all')){
       const small=await checkCatalogue(page,false),large=await checkCatalogue(page,true);
