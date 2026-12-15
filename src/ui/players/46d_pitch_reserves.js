@@ -35,7 +35,9 @@ function gpReserves(){
       <div class="gp-farm-info"><span>${playerStateIcon(p,'cond')} 피로 ${Math.round(p.fat||0)}</span><small>${esc(stat)}</small></div>
       ${action}</div>`;
   }).join('');
-  const msg=state?.notice, result=msg&&state.tid===G.user&&msg.day===G.day?`<p role="status" class="gp-call-status${msg.added?' registered':''}">${esc(msg.text)}</p>`:'';
+  const msg=state?.notice;
+  const result=msg&&state.tid===G.user&&msg.day===G.day
+    ?`<p role="status" class="gp-call-status${msg.moves?' registered':''}">${esc(msg.text)}${msg.moves?`<br>${esc(msg.moves)}`:''}</p>`:'';
   return `<section class="gp-farm" tabindex="-1" aria-label="2군 투수 등록 요청"><header>${head}<span>등록 가능 ${ready.length}명</span>${select}</header>
     ${result}${html||'<p>해당하는 2군 투수가 없습니다.</p>'}</section>`;
 }
@@ -93,16 +95,18 @@ Object.assign(A,{
       const text=reqEntry(p.id,true);
       if(p.e1)gpAfterCall(before,edited);
       const out=entry.find(x=>!x.e1);
-      const reply=text.includes(p.name)?text:p.name+' · '+text;
-      const notice={day:G.day,added:!!p.e1,text:reply+(out?' · '+out.name+' 말소':'')};
+      const reply=p.e1?`${G.mgr[club].name} 감독이 요청을 수락했습니다.`:text.includes(p.name)?text:p.name+' · '+text;
+      const moves=p.e1?`${p.name} 1군 등록${out?' · '+out.name+' 말소':''}`:'';
+      const notice={day:G.day,text:reply,moves};
       const prev=gpFarmUi.get(G), pick=prev?.tid===club?prev.pick:'all';
       gpFarmUi.set(G,{tid:club,pick:p.e1&&pick===String(p.id)?'all':pick,notice});
       UI.entMsg={id:p.id,t:text};
       UI.gpSel=null;UI.gpMenu=null;UI.gpRes=null;
-      save();render();toast(notice.text);
+      save();render();
       // A request near the bottom can leave the response above the visible rows.
       const result=document.querySelector('.gp-farm .gp-call-status');
-      if(result)requestAnimationFrame(()=>{
+      if(!result){toast(moves||reply);return;}
+      requestAnimationFrame(()=>{
         if(!result.isConnected)return;
         const r=result.getBoundingClientRect();
         if(!result.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)))

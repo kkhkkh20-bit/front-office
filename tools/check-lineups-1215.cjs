@@ -188,7 +188,9 @@ async function run(){
       assert.equal(ok.ids.length,original.ids.length);
       const gone=original.ids.filter(a=>!ok.ids.includes(a));
       assert.equal(gone.length,1);
-      assert((await el('.gp-call-status').innerText()).includes(await ev(id=>G.players[id].name,gone[0])));
+      const demoted=await ev(id=>G.players[id].name,gone[0]);
+      const notice=await el('.gp-call-status').innerText();
+      assert(notice.includes(`\n${name} 1군 등록 · ${demoted} 말소`),notice);
       assert.equal(await el(row(id)).count(),0);
       const assignments=[...ok.plan.rot,...Object.values(ok.plan.pen).flat()].filter(n=>n!=null);
       assert(assignments.includes(id)&&!assignments.includes(gone[0]));
