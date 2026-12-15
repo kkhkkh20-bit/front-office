@@ -69,6 +69,17 @@ async function exercise(page,phone,tag){
       if(q?.starts.length!==3||new Set(q.starts.map(x=>x.id)).size!==3)throw Error('invalid series '+JSON.stringify(q?.starts));
       return q.starts[0];
     },pre);
+    const original=await page.evaluate(()=>{
+      const s=gpSeriesLive(), first={...s.expected[0]};
+      Object.assign(s.expected[0],{id:0,name:'이전 선발'});
+      render();
+      return first;
+    });
+    assert.equal(await $('.gpb-hero .warn').textContent(),'예상 선발 변경');
+    await action('gpMatchup');await screen('series-change');
+    assert.match(await $('.gpx-starter .warn').textContent(),/이전 선발 → 현재 예상 /);
+    await close();
+    await page.evaluate(first=>{gpSeriesLive().expected[0]=first;render();},original);
     await action('gpBriefInbox');await action('mailJump',pre);
     await page.locator('.gpx-report').waitFor();await screen('series-inbox');
     assert.equal(await page.locator('.gpx-starter').count(),3);
@@ -105,6 +116,7 @@ async function exercise(page,phone,tag){
     await select('a','ban');await select('from',6);await click('keep');await click('apply');
     await action('gpPanel','summary');await action('gpSend');
     assert.equal(await page.evaluate(()=>G.gplan?.L?.situ?.length),3);
+    assert.ok(await page.evaluate(([x])=>G.gplan.L.situ.filter(r=>r.via==='series').length===1&&G.gplan.L.situ.some(r=>r.vs===x&&!r.via),[starter]),'edited starter rule must persist');
     const first=await page.evaluate(id=>{
       UI.fromMail=null;G.stops=[];G.evs=[];
       withRng(62681,()=>processDay());
@@ -131,6 +143,9 @@ async function exercise(page,phone,tag){
       const m=G.mail.filter(x=>x.gpBrief?.type==='post');
       if(m.length!==1||m[0].gpBrief.series?.games.length!==3)throw Error('missing final series '+JSON.stringify(m.map(x=>[x.subj,x.gpBrief?.series?.games.length])));
       const r=m[0];
+      const kept=G.gplan?.L?.situ||[];
+      if(kept.length!==2||kept.some(q=>q.via==='series')||!kept.some(q=>q.vs!=null&&!q.via)||!kept.some(q=>q.via==='penM'))throw Error('series quick calls expired incorrectly');
+      if(!r.gpBrief.rows.some(row=>row[0]==='상대 선발 공략'&&row[1].includes('구원')))throw Error('missing starter split');
       const parts=r.gpBrief.series.games, g=parts[0];
       const ids=G.gpLedger.games.map(q=>q.id).reverse();
       const detail=parts.find(q=>q.detail.reel.length);

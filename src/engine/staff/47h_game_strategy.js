@@ -15,6 +15,13 @@ const GP_BOOK_STYLES=[
 function gpStrategyCore(D){
   return {tac:tacFix(D.tac),pc:GP_PC.includes(D.pc)?D.pc:0,late:D.late?1:0,situ:gpSitFix(D.situ)};
 }
+/* The quick starter calls expire at the end of the series. A manual
+   starter rule can still be saved, carried over and reused indefinitely. */
+function gpBookCore(D){
+  const plan=gpStrategyCore(D);
+  plan.situ=plan.situ.filter(r=>r.via!=='series');
+  return plan;
+}
 function gpBooks(tid=G.user){
   const items=G.gpBooks?.[tid];
   return Array.isArray(items)?items.filter(v=>v?.id&&typeof v.name==='string'&&v.plan?.tac).slice(0,GP_BOOK_MAX):[];
@@ -23,7 +30,7 @@ function gpBookList(tid=G.user){
   return [...gpBooks(tid),...GP_BOOK_STYLES.map(q=>({id:q.id,name:q.name,note:q.note,builtin:true,plan:gpStrategyCore(q)}))];
 }
 function gpStrategyName(D,tid=G.user){
-  const current=gpStrategyCore(D);
+  const current=gpBookCore(D);
   const signature=JSON.stringify(current), books=gpBookList(tid);
   const named=books.find(q=>q.id===D._book&&JSON.stringify(q.plan)===signature)||books.find(q=>JSON.stringify(q.plan)===signature);
   if(named)return named.name;
@@ -47,7 +54,7 @@ function gpBookSave(D,name,include=false,id=null){
   if(at<0&&books.length>=GP_BOOK_MAX)return {err:`전술을 ${GP_BOOK_MAX}개 보관 중입니다. 기존 전술을 선택해 덮어쓸 수 있습니다.`};
   const err=gpCheck(D,G.user,new Set(include?GP_LINES:['tac','situ','pc','late'])).err[0];
   if(err)return {err};
-  const item={id:id||'u'+((G.gpBookSeq|0)+1),name,plan:gpStrategyCore(D)};
+  const item={id:id||'u'+((G.gpBookSeq|0)+1),name,plan:gpBookCore(D)};
   if(include)item.players=JSON.parse(JSON.stringify(Object.fromEntries(GP_BOOK_PLAYERS.map(k=>[k,D[k]]))));
   if(at<0){ G.gpBookSeq=(G.gpBookSeq|0)+1; books.push(item); }
   else books[at]=item;
@@ -136,7 +143,7 @@ function gpRivalDraft(D,choice,remove=false){
   if(!remove&&keep.filter(x=>x.k===r.k).length+rules.length>GP_SIT_MAX)return null;
   /* Retain the relative order of all manual rows. A named starter for
      this opponent already chosen by the user takes precedence. */
-  const at=keep.reduce((n,q,i)=>q.k===r.k&&q.op===r.op&&q.vs!=null&&!q.via?i+1:n,0);
+  const at=keep.reduce((n,q,i)=>q.k===r.k&&q.op===r.op&&q.vs!=null&&(!q.via||q.via==='series')?i+1:n,0);
   if(!remove)keep.splice(at,0,...rules);
   return {...D,situ:gpSitFix(keep)};
 }

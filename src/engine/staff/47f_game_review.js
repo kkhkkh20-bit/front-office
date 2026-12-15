@@ -224,13 +224,13 @@ function gpReviewMail(rec){
   gpRecordFacts(rec);
   return gpSeriesUpdate(rec);
 }
-function gpReviewSingle(rec){
+function gpReviewSingle(rec,change){
   const {facts,...report}=rec.gpReview;
   const home=rec.home===G.user, op=home?rec.away:rec.home;
   const score=home?rec.hs+'–'+rec.as:rec.as+'–'+rec.hs;
   const id=`gp-post-${G.user}-${rec.gid}`, game=rec.dh?' '+rec.dh+'차전':'';
   return gpBriefMail(id,'전력분석팀',`전술 복기 · ${tshort(op)}전${game} ${score} ${rec.res}`,
-    {...report,d:rec.day,op},[{l:'박스스코어',a:'gpReviewBox',v:id},{l:'다음 경기 준비',a:'gpPrepOpen',v:id}],rec.gid);
+    {...report,d:rec.day,op,...(change?{head:report.head+' / '+change}:{})},[{l:'박스스코어',a:'gpReviewBox',v:id},{l:'다음 경기 준비',a:'gpPrepOpen',v:id}],rec.gid);
 }
 
 /* A second game of a doubleheader and a new playoff matchup can also

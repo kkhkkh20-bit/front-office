@@ -86,19 +86,32 @@ function gpStarterReport(x,D,catcher){
   const approach=focus==='eye'?recent+`9이닝당 볼넷 ${rate.bb9.toFixed(1)}개입니다. 선구안 좋은 타자를 앞에 둡시다.`:
     focus==='con'?recent+`9이닝당 탈삼진 ${rate.k9.toFixed(1)}개입니다. 상위 타선은 컨택을 우선합시다.`:
     edge<4?gpHandText(x.hand)+' 상대로 반대 타석을 늘려 봅시다.':'상위 타선에 출루와 주력을 갖춘 타자를 둡시다.';
-  const rule=gpSitClean({k:'st',op:x.op,vs:p.id,arm:'sp',...(stay?{a:'ban'}:aggressive?{a:'more',score:'close',outs:'lt2'}:{a:'ban',outs:'two'})});
+  const rule=gpSitClean({k:'st',via:'series',op:x.op,vs:p.id,arm:'sp',...(stay?{a:'ban'}:aggressive?{a:'more',score:'close',outs:'lt2'}:{a:'ban',outs:'two'})});
   return {...base,id:p.id,name:p.name,mix:pitches.join(' · '),line,vs,read:approach+' '+run,edge,rule,focus};
 }
 function gpLedgerGames(){
   const l=G.gpLedger;
   return l?.tid===G.user&&l.y===G.year?l.games:[];
 }
+/* Preserve the first report. Use the date and doubleheader game number
+   for an advisory on a later visit, then compare with the actual starter
+   from the box score independently. No new mail or simulation stop. */
+function gpSeriesChange(x,op,d,dh,id,name,final=false){
+  if(x?.op!==op)return '';
+  const old=x.expected?.find(q=>q.d===d&&q.dh===(dh||0));
+  if(!old||old.id===id||old.id==null&&id==null)return '';
+  return (final?'예상 ':'최초 예상 ')+(old.name||'미정')+(final?' → 실제 ':' → 현재 예상 ')+(name||'미정');
+}
 function gpSeriesPreview(game,D){
   if(!game)return null;
   const dates=gpSeriesDates(game), rotation=gpSeriesRotation(game,dates);
   const catcher=depth(game.op).ln?.C;
   const pending=gpSeriesLive(), offset=gpSeriesSame(pending,dates[0])?pending.ids.length:0;
-  const starts=rotation.map((x,i)=>({...gpStarterReport(x,D,catcher),no:offset+i+1}));
+  const starts=rotation.map((x,i)=>{
+    const item=gpStarterReport(x,D,catcher);
+    const change=gpSeriesChange(pending,x.op,x.d,x.dh,item.id,item.name);
+    return {...item,no:offset+i+1,...(change?{change}:{})};
+  });
   return {op:game.op,round:gpSeriesRound(game),team:gpSeriesTeam(game.op,game.d,game.post),starts};
 }
 function gpSeriesTitle(s){
@@ -183,18 +196,35 @@ function gpOppStarter(rec){
 function gpSeriesGame(rec,x){
   const home=rec.home===G.user, score=home?rec.hs+'–'+rec.as:rec.as+'–'+rec.hs;
   const p=gpOppStarter(rec), {facts,...detail}=rec.gpReview;
-  const guess=x?.expected?.find(q=>q.d===rec.day&&q.dh===(rec.dh||0));
   const starter=p?`${p.n} · ${ipStr(p.outs)}이닝 ${p.h}피안타 ${p.r}실점 ${p.so}K ${p.bb}볼넷`:'선발 기록 없음';
-  const change=p&&guess?.id!=null&&guess.id!==p.id?'예상 '+guess.name+' → 실제 '+p.n:'';
+  const change=p?gpSeriesChange(x,home?rec.away:rec.home,rec.day,rec.dh,p.id,p.n,true):'';
   const title=`${dmd(rec.day)}${rec.dh?' DH '+rec.dh+'차전':''} · ${score} ${rec.res}`;
   return {gid:rec.gid,title,starter,change,detail};
 }
+/* Quick calls from the series sheet have a short lifetime, unlike
+   custom rules (including ones edited from a recommendation). Retire
+   them only after the last game has recorded its decisions. */
+function gpSeriesRetire(x){
+  const g=G.gplan, L=g?.L;
+  if(x.tid!==G.user||x.y!==G.year||g?.tid!==x.tid||!L?.situ)return;
+  const keep=L.situ.filter(r=>r.via!=='series'||r.op!==x.op);
+  if(keep.length===L.situ.length)return;
+  if(keep.length)L.situ=keep;
+  else{
+    delete L.situ;
+    if(g.review)g.review=g.review.filter(k=>k!=='situ');
+    if(!Object.keys(L).length)delete G.gplan;
+  }
+}
 function gpSeriesClose(x){
-  if(G.gpSeries===x)delete G.gpSeries;
+  if(G.gpSeries===x){
+    gpSeriesRetire(x);
+    delete G.gpSeries;
+  }
   if(!x.ids.length||x.mode==='game'||x.y!==G.year||x.tid!==G.user)return;
   const records=x.ids.map(id=>G.games.find(g=>g.gid===id)).filter(g=>g?.gpReview);
   if(!records.length)return;
-  if(records.length===1)return gpReviewSingle(records[0]);
+  if(records.length===1)return gpReviewSingle(records[0],gpSeriesGame(records[0],x).change);
   const end=records.at(-1), op=x.op, n=records.length, games=records.map(g=>gpSeriesGame(g,x));
   const seriesData=gpLedgerGames().filter(g=>x.ids.includes(g.id));
   const {totals:m,rules}=gpTrendTotals(seriesData,G.gpLedger);
@@ -202,7 +232,10 @@ function gpSeriesClose(x){
   const score=`${w}승 ${l}패 ${n-w-l}무`;
   const sum=mine=>records.reduce((a,g)=>a+(mine===(g.home===G.user)?g.hs:g.as),0);
   const plans=[...new Set(seriesData.map(g=>g.name))].join(' · ');
+  const starters=records.map(gpOppStarter).filter(Boolean);
+  const vs=k=>starters.reduce((a,p)=>a+(p[k]||0),0);
   const rows=[
+    ...(starters.length?[['상대 선발 공략',`${ipStr(vs('outs'))}이닝 · ${vs('h')}안타 ${vs('bb')}볼넷 ${vs('so')}삼진 / 선발 ${vs('r')}실점 · 구원 ${sum(true)-vs('r')}실점`]]:[]),
     ['도루',`${m.sb}/${m.st} 성공 · 도루 뒤 ${m.stR}득점`],
     ['희생번트',`${m.sac}/${m.bu} 성공 · 진루 주자 ${m.buR}득점`],
     ['대타·대주자',`대타 ${m.ph}타석 ${m.phOn}출루 · 대주자 ${m.pr}명 중 ${m.prR}홈인`],

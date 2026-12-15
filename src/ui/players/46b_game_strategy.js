@@ -3,7 +3,7 @@
 function gpToolBar(D,game){
   const name=gpStrategyName(D), busy=UI.advRun?' disabled':'';
   const n=D.situ.filter(r=>!r.off&&(r.op==null||!game||r.op===game.op)).length;
-  const picked=game?new Set(D.situ.filter(r=>!r.off&&r.op===game.op&&r.via).map(r=>r.via)).size:0;
+  const picked=game?new Set(D.situ.filter(r=>!r.off&&r.op===game.op&&r.via).map(r=>r.via==='series'?r.vs:r.via)).size:0;
   return `<div class="gps-tools">
     <div class="gps-plan"><b>${esc(name)}</b><span>${game?'이번 상대':'등록'} 지시 ${n}개</span></div>
     <div class="gps-links">${game?`<button type="button" class="btn small${picked?' on':''}" data-a="gpMatchup"${busy}>시리즈 회의${picked?' '+picked:''}</button>`:''}
@@ -26,7 +26,7 @@ function gpSituDiff(D,B){
     const rows=p=>p.situ.filter(r=>r.k===k);
     const old=rows(B), now=rows(D);
     if(JSON.stringify(now)===JSON.stringify(old))return [];
-    const show=r=>(r.off?'일시 정지 · ':'')+gpSitLabel(r);
+    const show=r=>(r.off?'일시 정지 · ':'')+(r.via==='series'?'이번 시리즈 · ':'')+gpSitLabel(r);
     return [...old.filter(r=>!now.some(a=>show(r)===show(a))).map(r=>'해제 · '+show(r)),...now.map((r,i)=>(i+1)+'순위 '+show(r))];
   });
 }
@@ -116,7 +116,7 @@ function gpRuleEditor(s){
       ${Object.entries(gpSitOptions(k)).filter(([key])=>r.vs==null||!['arm','hand'].includes(key)).map(([key,o])=>select(key,labels[key],o,r[key]||'any')).join('')}
       ${k==='hook'?select('pc','선발 투구 수',[[0,'투구 수 무관'],...[50,60,70,75,80,85,90,95,100,105,110].map(n=>[n,n+'구 이상'])],r.pc||0):''}
     </div>
-    <p class="gps-note">${GP_SIT_HINT[k]}${r.a==='young'?' 수비가 가능하고 3점 차 이상일 때 타격이 조금 약해도 먼저 검토합니다.':''}</p>
+    <p class="gps-note">${s.rows[s.at]?.via==='series'?'조건이나 지시를 바꾸면 다음 맞대결에도 유지합니다. ':''}${GP_SIT_HINT[k]}${r.a==='young'?' 수비가 가능하고 3점 차 이상일 때 타격이 조금 약해도 먼저 검토합니다.':''}</p>
     ${hidden?`<p class="warn">${hidden}순위 지시가 먼저 적용됩니다. 이 지시를 쓰려면 순서를 올리거나 조건을 좁혀 주세요.</p>`:''}
     ${gpToolError({...s,err:s.err||err})}
     ${gpToolFoot(gpToolButton('back','','목록')+gpToolButton('keep','',label,'primary',!!err),'선택한 조건을 모두 만족할 때')}
@@ -239,7 +239,7 @@ function gpBookView(s){
     return `<section class="gps-save">
       <h3>${item?'저장된 전술 덮어쓰기':'현재 초안을 새 전술로 저장'}</h3>
       <label class="gps-input"><span>전술 이름 · 최대 18자</span><input type="text" autocomplete="off" maxlength="18" class="ui-ctl" data-gps-name value="${esc(name)}" placeholder="예) 원정 한 점 승부"></label>
-      <div class="gps-note">${esc(gpBookBrief({plan:D}))} · 8개 팀 작전, 상황별 지시와 투수 운용을 저장합니다.</div>
+      <div class="gps-note">${esc(gpBookBrief({plan:gpBookCore(D)}))} · 8개 팀 작전, 상황별 지시와 투수 운용을 저장합니다.${D.situ.some(q=>q.via==='series')?' 이번 시리즈에만 쓰는 선발별 도루 지시는 제외합니다.':''}</div>
       <label class="gps-check"><input type="checkbox" data-gps-roster${s.players?' checked':''}><span>양쪽 타순·선발·불펜·대타·개인 지시와 수비 배치까지 저장</span></label>
       ${item?`<p class="warn">기존 ‘${title}’의 내용을 현재 초안으로 교체합니다.</p>`:''}
       ${gpToolError(s)}${gpToolFoot(btn('back','','취소')+btn('write','',item?'덮어쓰기':'저장','primary'),'실제 경기 운영은 바뀌지 않습니다.')}

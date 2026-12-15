@@ -5,7 +5,7 @@ function gpSeriesPill(s){
   return `<div class="gpx-tabs seg" role="group" aria-label="시리즈 회의">${tabs.map(([v,l])=>gpToolButton('view',v,l,v===s.panel?'on':'',false,`aria-pressed="${v===s.panel}"`)).join('')}</div>`;
 }
 function gpStarterPicked(D,r){
-  return !!r&&D.situ.some(q=>!q.off&&gpSitEqual(q,r));
+  return r&&D.situ.find(q=>!q.off&&gpSitEqual(q,r));
 }
 function gpSeriesDirty(s){
   return ['situ','lnR','lnL'].some(k=>!gpSame(k,s.D,s.next));
@@ -25,14 +25,16 @@ function gpSeriesOrderRow(s,q){
 function gpSeriesPanel(series,s=null,m=null){
   const cards=series.starts.map((q,i)=>{
     const chosen=s&&gpStarterPicked(s.next,q.rule);
+    const locked=!!chosen&&chosen.via!=='series';
     const fields=[q.mix?'주무기 '+q.mix:'',q.line,q.vs].filter(Boolean);
     const actions=s&&q.hand?`<div class="gpx-actions">
       ${gpToolButton('line',q.hand,(gpSeriesDirty(s)?'담고 ':'')+gpHandText(q.hand)+' 타순 보기','small')}
-      ${q.rule?gpToolButton('starter',i,(chosen?'✓ ':'＋ ')+GP_TAC.st[0]+' '+GP_SIT_ACT.st[q.rule.a],chosen?'on':'',false,`aria-pressed="${!!chosen}"`):''}
+      ${q.rule?gpToolButton('starter',i,locked?'기존 지시 적용 중':(chosen?'✓ ':'＋ ')+GP_TAC.st[0]+' '+GP_SIT_ACT.st[q.rule.a],chosen?'on':'',locked,`aria-pressed="${!!chosen}"`):''}
       </div>`:'';
     const picked=q.rule&&s?`<span class="gpx-when">${esc(gpSitLabel(q.rule))}</span>`:'';
     return `<article class="gpx-starter">
       <b>${esc(gpSeriesStarterTitle(q,i))}</b>
+      ${q.change?`<strong class="warn">선발 변경 · ${esc(q.change)}</strong>`:''}
       ${fields.map(t=>`<span>${esc(t)}</span>`).join('')}
       <p>${esc(q.read)}</p>${gpSeriesOrderRow(s,q)}${picked}${actions}
     </article>`;
@@ -54,7 +56,7 @@ function gpSeriesView(s){
   const disabled=!gpSeriesDirty(s);
   return gpSeriesPill(s)+gpSeriesPanel(s.series,s)+gpToolError(s)+gpToolFoot(
     gpToolButton('view','opinions','코치 의견 보기')+gpToolButton('apply','','초안에 담기','primary',disabled),
-    '타순은 좌·우투별로 공유합니다. 도루 지시는 지정한 선발을 상대할 때만 적용합니다.');
+    '타순은 좌·우투별로 공유합니다. 여기서 고른 도루 지시는 이번 시리즈의 지정 선발에게만 적용합니다.');
 }
 function gpSeriesAction(s,a,v){
   if(a==='view'){
@@ -79,7 +81,8 @@ function gpSeriesAction(s,a,v){
     const rule=s.series.starts[+v]?.rule;
     if(!rule)return;
     const picked=gpStarterPicked(s.next,rule);
-    const rest=s.next.situ.filter(q=>!gpSitEqual(q,rule));
+    if(picked&&picked.via!=='series')return;
+    const rest=s.next.situ.filter(q=>!(q.via==='series'&&q.op===rule.op&&q.vs===rule.vs));
     if(!picked&&rest.filter(q=>q.k==='st').length>=GP_SIT_MAX){
       s.err='도루 지시가 가득 찼습니다. 팀 작전에서 한 자리를 비워 주세요.';return;
     }

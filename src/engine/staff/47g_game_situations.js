@@ -20,7 +20,7 @@ const GP_SIT_OUT={any:'아웃 무관',none:'무사',one:'1아웃',two:'2아웃',
 const GP_SIT_BAT={any:'타순 무관',top:'1~2번',heart:'중심 타선 3~5번',bottom:'6~9번',tail:'7~9번',
   ...Object.fromEntries(Array.from({length:9},(_,i)=>['b'+(i+1),(i+1)+'번 타자']))};
 const GP_SIT_ARM={any:'투수 무관',sp:'선발 상대',rp:'불펜 상대'};
-const GP_SIT_VIA={runM:'감독 주루안',runC:'코치 주루안',penM:'감독 계투안',penC:'코치 계투안'};
+const GP_SIT_VIA={series:'이번 시리즈',runM:'감독 주루안',runC:'코치 주루안',penM:'감독 계투안',penC:'코치 계투안'};
 const GP_SIT_HINT={
   st:'주력과 빈 베이스를 확인합니다. 금지는 그린라이트보다 우선하며, 개인별 금지도 유지됩니다.',
   bu:'무사 1루 또는 1·2루에서 10회까지 검토합니다. 개인 번트 금지가 우선합니다.',
@@ -75,6 +75,7 @@ function gpSitClean(x){
     if(!GP_TAC_OFF.includes(r.k)||r.op==null||!Number.isInteger(x.vs)||x.vs<0||r.arm==='rp')return null;
     r.vs=x.vs;r.arm='sp';
   }
+  if(r.via==='series'&&(r.vs==null||r.k!=='st'))return null;
   if(x.off)r.off=1;
   return r;
 }

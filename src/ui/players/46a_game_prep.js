@@ -36,9 +36,10 @@ function gpPrepHero(game){
   const links=`<div class="gpb-links">${latest?`<button type="button" class="btn small" data-a="gpBriefInbox" data-v="${esc(latest.id)}">직전 복기</button>`:''}<button type="button" class="btn small" data-a="gpBriefInbox">전술 소식</button></div>`;
   if(!game)return `<header class="gpb-hero gpb-no-game">${badge(G.user,36)}<div><b>다음 경기 미정</b><div class="muted">현재 명단으로 미리 준비할 수 있습니다.</div></div>${links}</header>`;
   const {d,home,op,ours,theirs,double,ps}=game;
+  const changed=gpSeriesChange(gpSeriesLive(),op,d,double?1:0,theirs?.id,theirs?.name);
   const starter=(id,p)=>`<div class="gpb-sp">${badge(id,36)}<div><b>${esc(tshort(id))}</b><span>${p?esc(p.name)+' · '+gpHandText(p.th==='좌'?'L':'R'):'선발 미정'}</span></div></div>`;
   return `<header class="gpb-hero">
-    <div class="gpb-when"><b>${dmd(d)} ${WD[dobj(d).w]} · ${home?'홈':'원정'}</b><span>${ps?esc(ps)+' · ':''}${double?'첫 경기 ':''}예상 선발</span></div>
+    <div class="gpb-when"><b>${dmd(d)} ${WD[dobj(d).w]} · ${home?'홈':'원정'}</b><span>${ps?esc(ps)+' · ':''}${double?'첫 경기 ':''}${changed?`<strong class="warn" title="${esc(changed)}">예상 선발 변경</strong>`:'예상 선발'}</span></div>
     <div class="gpb-pair">${starter(G.user,ours)}<strong>VS</strong>${starter(op,theirs)}</div>${links}
   </header>`;
 }
