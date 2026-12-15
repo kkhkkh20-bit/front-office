@@ -650,8 +650,10 @@ function faceImageRefresh(){
   try{
     // Late portraits must not detach the scroller, cancel a pressed action
     // or clear a locally previewed venue. These screens use registered avatars.
+    // The gallery uses club badges. A late portrait from the article must leave
+    // the selected inning, keyboard focus and the open post chooser in place.
     const stableView=!UI.person&&!UI.meet&&(UI.tab==='roster'||document.querySelector(
-      '#app main.inbox-workspace,#app .trade-workspace,#app .campc,#app figure[data-venue],#app .fin-cash'));
+      '#app main.inbox-workspace,#app .trade-workspace,#app .campc,#app figure[data-venue],#app .fin-cash,#app .gal-x,#app .gal-m'));
     // Unapplied editor fields can live only in the DOM. A portrait can
     // arrive between two edits or after blur but before the Apply click.
     const editing=(UI.edr||UI.rse)&&document.querySelector('.edr-sheet,.edr-pp,.rse-wrap');

@@ -35,9 +35,10 @@ function fpMake(b,kind){ const me=G.user, d=b*FP_BLK, r=fRng('fp'+G.year+':'+b);
     if(!L.length)return null; const p=L[Math.floor(r()*Math.min(6,L.length))]; const velo=p.isP?amVmax(p):null; /* public: press rank, school, measured velocity */
     const sc=(26-p.press)/25+(velo&&velo>=150?.2:0)+hn('fp:pros',String(p.id))*.45; const r1=Math.round(clamp(30+sc*40,5,92)), bub=Math.round(clamp(28-sc*22,3,60)); return {b,k:kind,d,pid:p.id,r1,bub:Math.min(bub,100-r1),press:p.press}; }
   return null; }
-/* polls to show (newest first); makes this block's poll on first read */
-function fanPolls(){ if(G.user==null||G.unemp||!G.cal)return []; const b=fpBlock(G.day); const S=G.fanPoll&&G.fanPoll.v===1?G.fanPoll:(G.fanPoll={v:1,L:[]});
+/* Board previews use a private list. The daily press update freezes the poll in the save. */
+function fanPolls(record=true){ if(G.user==null||G.unemp||!G.cal)return []; const b=fpBlock(G.day); const S={v:1,L:G.fanPoll?.v===1?G.fanPoll.L.slice():[]};
   if(!S.L.some(x=>x.b===b)){ let p=null; for(let i=0;i<FP_KINDS.length&&!p;i++){ try{ p=fpMake(b,FP_KINDS[(b+i)%FP_KINDS.length]); }catch(e){ console.error(e); } } S.L.unshift(p||{b,k:null}); S.L=S.L.slice(0,FP_KEEP); }
+  if(record)G.fanPoll=S;
   return S.L.map(fpThread).filter(Boolean); }
 const FP_T={covet:['타팀 선수 중 누가 제일 탐나냐','솔직히 다른 팀에서 딱 한 명 데려온다면?','트레이드든 FA든 이 선수는 꼭 데려왔으면','타팀 선수 한 명 골라 봐라 (투표)'],
   fa:['이번 FA 우리 팀 {p} 무조건 잡아라','{p} FA 잡아야 됨? 찬반 ㄱㄱ','{p} 재계약 투표 갑니다','{p} 놓치면 진짜 큰일 남'],
@@ -45,7 +46,7 @@ const FP_T={covet:['타팀 선수 중 누가 제일 탐나냐','솔직히 다른
 const FP_C={covet:['{p} 무조건. 우리 {w} 보면 답 나옴','난 {p}. {O}에서 제일 아까운 선수','{p} 데려오면 {T} 가을야구 각','{p}지 뭘 고민함','{p} 유니폼 바로 산다 ㅋㅋ','{p}. 인기도 실력도 다 있음','{p} 한 표. 근데 몸값이 감당이 되나','{p} 보고 야구 보는 사람 많을 듯'],
   faYes:['{p} 못 잡으면 프런트 각오해라','{p} 없는 {T} 상상이 안 됨','{p} 유니폼 산 지 얼마 안 됐다고','돈 좀 써라 {p}는 잡아야지','{p} 잡고 우승 가자'],
   faNo:['{p} 나이 생각하면 장기계약은 무리','{p} 몸값 보고 결정해야지','솔직히 {p} 거품임','{p} 보내고 보상선수 받는 게 나을 수도'],
-  prosY:['{p} 직관 갔는데 공 끝 미쳤다','{p} 1라운드 아니면 이상한 거','{p} 오면 바로 1군 각','{p} 하이라이트 돌려 봤는데 물건'],
+  prosY:['{p} 직관 갔는데 공 끝이 달라 보이더라','{p} 1라운드 아니면 이상한 거','{p} 오면 바로 1군 각','{p} 하이라이트 돌려 봤는데 물건'],
   prosN:['{p} 아마 성적은 거품 낀 거','고교 때 잘한 애들 다 프로 와서 고생함','{p}는 몇 년 키워야 함','{p} 언론이 띄우는 거 아님?'],
   prosM:['{p} 일단 지켜보자','스카우트 평가 나와 봐야 앎','{p} 장단점이 확실한 듯']};
 function fpoCm(key,L,vv,tid,n){ const r=fRng(key), out=[], used=new Set(); for(let i=0;i<Math.min(n,L.length);i++){ let c=fPick(r,L); for(let a=0;a<6&&used.has(c);a++)c=fPick(r,L); if(used.has(c))continue; used.add(c); const t=fFill(c,vv); if(!t)continue; const like=Math.floor(Math.pow(r(),2.2)*200);
