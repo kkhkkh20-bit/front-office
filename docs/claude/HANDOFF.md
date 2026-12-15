@@ -1233,3 +1233,9 @@ See also [staff opinions and manager conversations](#staff-talk-1214).
 
 - 2026-12-15 KST · `codex-roster-share-1215` · `5926cb554` merged through `fdf433827` as `8419c59a4`. [API, moderation and editor flow](roster-hub-1213.md). D1 starts lazily. Publishing remains opt-in and only visible parent posts can be linked. Copies never write to a parent. Use test-only local data, never upload real rosters as part of release checks.
 - Passed both builds and static, worker SQLite/R2 tests (11), hub (67 calls), thread and editor journeys (1366/390/320), file cancellation, deployment bundle, same-output and foreign-market checks. Passed filters 로스터 공유소, 로스터 제작 12-14 (27), 12-11 (135) and 11-09b (43). Rechecked builds, static, hub rule, 11-09b and full thread flow after integration.
+
+## Cap initials 1215
+
+- 2026-12-15 KST · `codex-cap-initials-1215` · `d4dd958b3`, `9e42c68c1`, `7fed0ef61`, integrated through `323efc0b6`. [Ten comparisons](../cafe/2026-12-15-cap-initials.png) and [rules](PORTRAITS.md). Unset `fronttime-cap-logo` uses the nickname initial A–Z. Keep explicit upload/auto choices, badges, native home uniforms and personal photos. Defer the v29 standalone additions until first use.
+- Passed both builds, static, split manifest and full starting world including 1,511,372 RNG calls. Across integration rounds the rule filters `11-09b`, `12-11`, `얼굴`, `로고`, `유니폼 12-14`, `남색 모자`, `구단 주색 변경`, `패치 12-12`, `패치 사진 12-12`, `특성 AI 가치 제외 12-12` passed.
+- Chromium standalone and split checks across this branch passed for uniforms (--all 3,259 × 2), careers, 352 face assignments in both modes, settings, logos, crops, sheet-face and match3d/state. Updated stale checks for WebP and composite PNG busts and decoded cap swatches. Additional QA covered 8,640 home player renders, 5,440 coach and graduate cells, 1,000 road renames and a `93a3f4e98` save at 684/390/1366. No physical iOS check or external café post.

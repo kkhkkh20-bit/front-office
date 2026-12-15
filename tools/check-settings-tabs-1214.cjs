@@ -73,7 +73,8 @@ async function verify(app,w,h){
     // A directly uploaded badge and a roster patch share this browser-only
     // preference. Changing the cap must not edit the badge or save a name.
     const mode=v=>'[data-a=lgCapMode][data-v='+v+']';
-    assert.equal(await p.getAttribute(mode('upload'),'aria-pressed'),'true');
+    // Old → new. An untouched browser now shows the first Latin letter.
+    assert.equal(await p.getAttribute(mode('initial'),'aria-pressed'),'true');
     const img=await p.evaluate(id=>{
       const c=document.createElement('canvas');c.width=c.height=72;
       const g=c.getContext('2d');
@@ -86,6 +87,12 @@ async function verify(app,w,h){
     const toggle='[data-a=lgOpen][data-v="'+tid+'"]';
     const preview='.lg-ed .kit-cap image';
     await hit(toggle);
+    const letter=await p.getAttribute(preview,'href');
+    assert.equal(letter,await p.evaluate(id=>kitCapSource(kitClothView(kitDomestic(id))),tid));
+    assert.notEqual(letter,img);
+    assert.equal(await p.getAttribute('.lg-ed .bup','src'),img);
+    await seen('cap-initial',false);
+    await hit(mode('upload'));
     assert.equal(await p.getAttribute(preview,'href'),img);
     await seen('cap-upload',false);
     await hit(mode('auto'));
@@ -94,6 +101,9 @@ async function verify(app,w,h){
     assert.equal(await p.getAttribute('.lg-ed .bup','src'),img);
     await hit(mode('upload'));
     assert.equal(await p.getAttribute(preview,'href'),img);
+    await hit(mode('initial'));
+    assert.equal(await p.getAttribute(preview,'href'),letter);
+    assert.equal(await p.evaluate(()=>localStorage.getItem(KIT_CAP_KEY)),'initial');
     await hit(toggle);
     await p.evaluate(id=>patchImageSet('club:'+id,null),tid);
     await hit(mode('auto'));
@@ -163,7 +173,7 @@ async function verify(app,w,h){
     await p.reload({waitUntil:'domcontentloaded',timeout:90000});
     await p.waitForFunction(()=>typeof cfgLegacy==='function');
     assert(await p.evaluate(()=>cfgLegacy()),'legacy preference lost on reload');
-    assert(await p.evaluate(()=>kitAutoCap),'cap logo preference lost on reload');
+    assert.equal(await p.evaluate(()=>kitCapMode),'auto','cap logo preference lost on reload');
     assert.deepEqual(errors,[]);
     console.log('PASS',w,current.length,'controls, both layouts, drafts, shortcuts, colour and reload');
   }finally{await p.close();}
