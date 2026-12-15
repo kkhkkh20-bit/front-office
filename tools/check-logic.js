@@ -33490,6 +33490,7 @@ T('[12-15 광역 연고] 구단 없는 권역은 도시를 묶은 광역 후보(
   const L2=popExpScores(); ok(!L2.some(x=>x.wide==='강원')&&L2.some(x=>x.city==='춘천'),'창단 뒤 광역 후보');
   E=sp1207('base'); const A=popExpScores().find(x=>x.wide==='강원'); expPropose(A); ok(E.stage==='talk'&&E.city==='원주'&&E.wide==='강원'&&!E.inv&&!E.dir,'협회 자동 추진도 광역 후보 '+E.city);
   E.stage='idle'; expPropose(popExpScores().find(x=>!x.wide)); ok(!E.wide&&!E.wl&&!E.inv,'다음 창단에 광역 표식');
+});
 T('[로스터 해외 12-15] 예상 전력은 파일의 국내 1군 시즌만 합산하고 100타석·30이닝부터 재계약 선수를 온전히 반영한다',()=>{
   globalThis.__seed(151220);buildWorld({lite:true,year:2027});
   G.rosterSet={y:G.year};
