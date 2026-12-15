@@ -302,3 +302,5 @@
 - [오늘 위임 처리 묶음에서 원래 감독 요청을 찾아 되돌리는 검사](https://github.com/kkhkkh20-bit/front-office/commit/844a5c8e774d5603b0fb3fa2c3540bc1f0be1660)
 - [구단 비교표의 지난 시즌·로스터 입력·기본·예상 순위 구분 검사](https://github.com/kkhkkh20-bit/front-office/commit/ec825b45421cd9cd31706a5eff03eaf6e76f9b5e)
 - [PC 해상도 변경 후 설정 네 탭의 항목 누락·잘림·스크롤 검사](https://github.com/kkhkkh20-bit/front-office/commit/4b5131df198aa374da651fc78847c76020532e51)
+- [로스터 구단 비교표의 순위 정렬·모든 열·구단 선택·신인 지명 순서 검사](https://github.com/kkhkkh20-bit/front-office/commit/610122c79cf11cd44429e8a5a56d2666e6d268f3)
+- [소식함 첨부 자료를 포함한 멘토 위임·은퇴 행사 실비 표시 검사](https://github.com/kkhkkh20-bit/front-office/commit/9df21b7e9ef9b2ac1a096f11d367796d82963e61)
