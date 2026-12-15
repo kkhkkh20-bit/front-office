@@ -113,7 +113,7 @@ function rt2MindRows(p){
 function radarReference(){ return dv20()?dvKbo(pcInv(63)):63; }
 function radarKey(estimated,saved=false){
   const n=radarReference(), tip=(saved?'이적 시점에 저장된 평가입니다. ':'')+'바깥선에 가까울수록 높습니다. 점선은 1군 비교 기준 '+n+'입니다.'+(estimated?' 추정 범위는 중간값으로 그립니다.':'');
-  return `<span class="small keep pf-rd-key" title="${tip}"><i class="k1"></i>${saved?'이적 당시':estimated?'추정':'현재'}<i class="k3"></i>1군 ${n}</span>`;
+  return `<span class="small keep pf-rd-key${foRadarClassic?' rd-classic':''}" title="${tip}"><i class="k1"></i>${saved?'이적 당시':estimated?'추정':'현재'}<i class="k3"></i>1군 ${n}</span>`;
 }
 function radarField([label,v,,alias],rgLab,exact){
   const shown=String(alias??(rgLab?rgLab(v):dvG(v,exact))??'—');
@@ -134,8 +134,13 @@ function profileRadar(ax,rgLab,exact){
   });
   const ring=r=>axes.map(x=>x.xy(r).join(',')).join(' ');
   const guide=[100,80,60,40,20].map(v=>`<polygon points="${ring(v/100)}" class="rd-ring" fill="var(--chart-${v})"/>`).join('');
-  const spokes=axes.map(({xy})=>`<path d="M${cx} ${cy} L${xy(1).join(' ')}"/>`).join('');
-  const area=axes.every(x=>x.score!=null)?`<polygon class="rd-area" points="${axes.map(x=>x.point.join(',')).join(' ')}"/>`:'';
+  const spokes=`<g class="rd-spokes">${axes.map(({xy})=>`<path d="M${cx} ${cy} L${xy(1).join(' ')}"/>`).join('')}</g>`;
+  const points=axes.every(x=>x.score!=null)?axes.map(x=>x.point.join(',')).join(' '):'';
+  // Keep both reference strokes outside the player line. Native SVG scales
+  // with the viewBox. The id uses only the plotted, public coordinates.
+  const clipId=points&&!foRadarClassic?'rd-out-'+points.replace(/[., ]/g,'-'):'';
+  const clip=clipId?`<defs><clipPath id="${clipId}"><path clip-rule="evenodd" d="M0 0H276V246H0Z M${points}Z"/></clipPath></defs>`:'';
+  const area=points?`<polygon class="rd-area" points="${points}"/>`:'';
   const labels=axes.map(({label,shown,range,score,sx,sy,xy,point})=>{
     const pole=Math.abs(sx)<.01, x=pole?cx:cx+Math.sign(sx)*110;
     const y=pole?(sy<0?22:237):Math.round(cy+R*sy)-3;
@@ -144,14 +149,14 @@ function profileRadar(ax,rgLab,exact){
     const fit='textLength="52" lengthAdjust="spacingAndGlyphs"';
     const text=pole?`<text x="${x}" y="${y}" class="rd-n">${esc(label)}<tspan dx="6" ${val}>${esc(shown)}</tspan></text>`
       :`<text x="${x}" y="${y}" class="rd-n" ${label.length>=4?fit:''}>${esc(label)}</text><text x="${x}" y="${y+19}" ${val} ${shown.length>=6?fit:''}>${esc(shown)}</text>`;
-    const dot=range||score==null?'':`<circle cx="${px}" cy="${py}" r="3.2"/>`;
+    const dot=foRadarClassic&&!range&&score!=null?`<circle cx="${px}" cy="${py}" r="3.2"/>`:'';
     return `<g class="rd-axis"><title>${esc(label)} ${esc(shown)} · 1군 기준 ${ref}</title><path d="M${cx} ${cy} L${xy(1).join(' ')}"/>${dot}${text}</g>`;
   }).join('');
   const benchmark=ring(unit(ref));
   const summary=axes.map(x=>x.label+' '+x.shown).join(', ');
-  return `<svg class="radar rd-big" viewBox="0 0 276 246" text-anchor="middle" role="img" aria-label="능력 차트 · ${small?'20–80':'100점'} · 1군 기준 ${ref} · ${esc(summary)}">
-    ${guide}<polygon class="rd-ref-edge" points="${benchmark}"/><polygon class="rd-ref" points="${benchmark}"/>
-    ${area}<g class="rd-spokes">${spokes}</g>${labels}</svg>`;
+  return `<svg class="radar rd-big${foRadarClassic?' rd-classic':''}" viewBox="0 0 276 246" text-anchor="middle" role="img" aria-label="능력 차트 · ${small?'20–80':'100점'} · 1군 기준 ${ref} · ${esc(summary)}">
+    ${guide}${foRadarClassic?'':spokes}${clip}<g${clipId?` clip-path="url(#${clipId})"`:''}><polygon class="rd-ref-edge" points="${benchmark}"/><polygon class="rd-ref" points="${benchmark}"/></g>
+    ${area}${foRadarClassic?spokes:''}${labels}</svg>`;
 }
 function radarSVG(ax,showFut,big,rgLab,ex){
   if(big)return profileRadar(ax,rgLab,ex); /* No individual potential layer, owner 11-30. */

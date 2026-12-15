@@ -156,6 +156,12 @@ function foButtonPicker(){
 }
 /* A separate device preference, also available before a career is open. */
 const FO_RATING_KEY='fronttime-rating-colors';
+const FO_RADAR_CLASSIC_KEY='fronttime-radar-classic';
+let foRadarClassic=false;
+function foApplyRadarClassic(value){
+  foRadarClassic=value==='1';
+  for(const input of document.querySelectorAll('input[data-radar-classic]'))input.checked=foRadarClassic;
+}
 let foRatingLocalOnly=false;
 function foRatingStatus(){return foRatingLocalOnly?'지금 열린 창에만 적용':'이 기기에 저장';}
 function foApplyRating(value,sessionOnly=false){
@@ -178,7 +184,9 @@ function foRatingCard(){
   const small=dv20(), samples=small?[30,45,55,65,70]:[30,45,60,75,85];
   const option=(key,label,bands)=>`<button type="button" class="fo-rating-choice" data-a="foRatingChoose" data-v="${key}" aria-pressed="${bands===ratingPalette()}">
     <span>${label}${foChoiceMark()}</span><span class="fo-rating-preview" aria-hidden="true">${samples.map(n=>`<b style="color:${ratingInk(n,small,bands)}">${n}</b>`).join('')}</span></button>`;
-  return `<section class="card fo-rating-card"><header class="ui-bar"><h2>능력치 색상</h2><span class="fo-rating-note" role="status">${foRatingStatus()}</span></header>
+  return `<section class="card fo-rating-card"><header class="ui-bar"><h2>능력치 색상</h2>
+    <label class="chk fo-radar-classic"><input type="checkbox" data-radar-classic${foRadarClassic?' checked':''}>이전 차트</label>
+    <span class="fo-rating-note" role="status">${foRatingStatus()}</span></header>
     <div class="fo-rating-options" role="group" aria-label="선수와 스태프 능력치 색상">
       ${option('previous','이전 색 · 기본',FO_PREVIOUS_INKS)}${option('current','현재 색',FO_GRADES)}
     </div></section>`;
@@ -186,6 +194,14 @@ function foRatingCard(){
 if(typeof window!=='undefined'&&typeof document!=='undefined'){
   try{foApplyButtons(localStorage.getItem(FO_BUTTON_KEY));}catch(e){foApplyButtons(null);}
   try{foApplyRating(localStorage.getItem(FO_RATING_KEY));}catch(e){foApplyRating(null,true);}
+  try{foApplyRadarClassic(localStorage.getItem(FO_RADAR_CLASSIC_KEY));}catch(e){foApplyRadarClassic(null);}
+  document.addEventListener('change',e=>{
+    if(!e.target.matches?.('input[data-radar-classic]'))return;
+    const value=e.target.checked?'1':'0';
+    foApplyRadarClassic(value);
+    try{localStorage.setItem(FO_RADAR_CLASSIC_KEY,value);}
+    catch(e){toast('이전 차트를 지금 열린 창에만 적용했습니다.');}
+  });
   let initial='',unavailable=false;
   try{
     document.documentElement.dataset.foTone=localStorage.getItem(FO_TONE_KEY)==='full'?'full':'accent';
@@ -194,8 +210,10 @@ if(typeof window!=='undefined'&&typeof document!=='undefined'){
   }catch(e){unavailable=true;}
   foApplySkin(initial==='custom'&&!foSkinCustom?'team':initial,unavailable);
   window.addEventListener('storage',e=>{
-    if(![FO_SKIN_KEY,FO_SKIN_COLORS,FO_RATING_KEY,FO_TONE_KEY,FO_BUTTON_KEY,null].includes(e.key))return;
+    if(![FO_SKIN_KEY,FO_SKIN_COLORS,FO_RATING_KEY,FO_RADAR_CLASSIC_KEY,FO_TONE_KEY,FO_BUTTON_KEY,null].includes(e.key))return;
     if(e.storageArea&&e.storageArea!==window.localStorage)return;
+    if(e.key===FO_RADAR_CLASSIC_KEY||e.key===null)foApplyRadarClassic(e.newValue);
+    if(e.key===FO_RADAR_CLASSIC_KEY)return;
     if(e.key===FO_BUTTON_KEY||e.key===null)foApplyButtons(e.newValue);
     if(e.key===FO_BUTTON_KEY)return;
     if(e.key===FO_TONE_KEY||e.key===null){

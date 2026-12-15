@@ -188,7 +188,12 @@ function inspectFrame([route,variant]){
     const hero=one('.pc-hero .pf-fm-face'),photo=one('.av',hero);
     check(Math.abs(box(hero).width-box(photo).width)<2&&Math.abs(box(hero).height-box(photo).height)<2,'empty bands beside portrait');
     if(route==='staff:coachCard'){
-      check(all('.pc-attrs [data-cab]').length===21,'21 coaching abilities visible');
+      // The 21 base abilities and the head coach's seven additional
+      // ratings now share data-cab. Count each key once in its own panel.
+      const base=all('.pc-attrs [data-cab-group] [data-cab]').map(e=>e.dataset.cab);
+      const ratings=all('.pc-attrs [data-srt="coach"] [data-cab]').map(e=>e.dataset.cab);
+      check(base.length===21&&[...Object.keys(CAB),'str'].every(k=>base.includes(k)),'21 coaching abilities visible: '+base.join(','));
+      check(ratings.length===7&&['com','yng','teach','pro','pat','adapt','ana'].every(k=>ratings.includes('srt-'+k)),'head coach ratings: '+ratings.join(','));
       check(all('.pc-attrs [data-cab-group]').length===4,'four coaching groups');
     }else check(all('.pc-attrs .ui-metric [data-grade]').length>=4,'manager ability scores');
     check(!all('.pcx .radar').length,'staff display has no player radar');
