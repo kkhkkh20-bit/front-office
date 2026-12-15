@@ -21,13 +21,13 @@ const {startHtmlServer}=require('./lib/ui-server.cjs');
       UI.title=false;A.go('home');uiSaveSync();
       const old=G,player=playersOf(G.user)[0];
       const roots=()=>({
-        career:UI._atC?.g,season:UI._atS?.g,standings:UI._trk?.g,national:UI._ntP?.g,
+        archive:_chronGame,career:UI._atC?.g,season:UI._atS?.g,standings:UI._trk?.g,national:UI._ntP?.g,
         chart:UI.dsCurG,scouts:_covC?.g,fence:_fenceEffC?.g,rates:_lgR?.g,
         mail:_msMemo?.g,aliases:_tnA?.g,images:_imgC?.g,faces:FACE_VIEW_G,
         office:officeBook?.g,college:collegeBook?.g
       });
       const held=()=>Object.entries(roots()).filter(([,g])=>g===old).map(([k])=>k);
-      atCareer();atSeason(false,'all');projNow();ntProj('wbc');obsCoverage();
+      chronArchiveInit();atCareer();atSeason(false,'all');projNow();ntProj('wbc');obsCoverage();
       lgRates(false);tnAliasMap();fenceEffMemo('test',()=>17);
       const was=UI._rendering;
       try{UI._rendering=true;mailStatus(G.mail[0]||{});}finally{UI._rendering=was;}
@@ -66,7 +66,8 @@ const {startHtmlServer}=require('./lib/ui-server.cjs');
         selected,otherIntact,second,replacementIntact,ownPending,ownSaved};
     }));
     assert.deepEqual(errors,[]);
-    assert.ok(report.ready.length>=13,JSON.stringify(report));
+    assert.deepEqual(report.ready,['archive','career','season','standings','national','chart',
+      'scouts','fence','rates','mail','aliases','images','faces','office','college']);
     assert.deepEqual(report.stillHere,report.ready);
     assert.ok(report.sameView);
     assert.ok(report.pending&&report.second&&report.ownPending);
