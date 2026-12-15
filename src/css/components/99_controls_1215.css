@@ -111,6 +111,37 @@
   #app .top .tbar>.phone-back:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
   @media(max-width:699px){
     #app .top .tbar>.phone-back{flex-basis:var(--top-slot)}
-    #app .top .tbar:has(>.phone-back)>.club:not(.dclub){container:club-title / inline-size;min-width:0}
+    #app .top .tbar:has(>.phone-back)>.club:not(.dclub){container:club-title / inline-size}
+  }
+}
+
+/* Budget lines, date and advance menu share the header. Allow the utility
+   icons to yield width before the date, keeping their full-height touch area. */
+@media(max-width:699px){
+  #app .top .tbar:has(>.phone-back)>.club:not(.dclub){margin-inline:0;padding-inline:0;min-width:0}
+}
+@media(max-width:574px){
+  #app .top .tbar:has(>.phone-back):has(>.hbud){gap:clamp(0px,5vw - 16.5px,2px)}
+  #app .top .tbar:has(>.hbud)>.club:not(.dclub){min-width:clamp(50px,17vw - 4px,60px)}
+  #app .top .tbar:has(>.hbud)>.gsearch{margin-inline:0}
+  #app .top .tbar:has(>.hbud) .continue>.ico{display:none}
+  #app .top .tbar:has(>.hbud) .continue{padding-inline:var(--space-1)}
+  @layer frame{
+    #app .top .tbar:has(>.hbud)>:is(.gsearch,.mailbtn){
+      flex-shrink:1!important;min-width:calc(var(--h-ctl) - var(--space-1))!important
+    }
+    #app .top .tbar:has(>.hbud)>.gsearch>.gsearch-toggle{
+      width:100%!important;min-width:0!important;flex-basis:100%!important
+    }
+  }
+}
+@media(min-width:440px) and (max-width:574px){
+  #app .top .tbar:has(>.hbud) .continue .cl i{max-width:84px}
+}
+@media(max-width:365px){
+  #app .top>.gut:has(.tbar>.hbud){
+    --side:clamp(2px,10vw - 30px,6px);
+    padding-left:max(var(--side),env(safe-area-inset-left,0px));
+    padding-right:max(var(--side),env(safe-area-inset-right,0px));
   }
 }

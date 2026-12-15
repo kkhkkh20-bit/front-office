@@ -65,10 +65,14 @@ function fmSide(unread){ const ic=i=>ICO4[i]||ICO[i]||ICO2[i]||ICO3[i]||''; cons
 /* 뒤로·앞으로: 메뉴와 하위 탭 이동을 기억한다(최근 40개) */
 function fmKey(){ if(UI.tab==='club'&&UI.clubInspect!=null)return 'clubInspect:'+UI.clubInspect+':'+(UI.clubInspectTab||'overview'); if(typeof clubExtOn==='function'&&clubExtOn())return 'clubX|'+UI.clubExt+'|'+(UI.clubExtTab||'home'); /* overseas / school club page (16h_club_page.js) */ const t=UI.tab; if(t==='roster'&&(UI.rosterTeam==null||UI.rosterTeam===G.user))return 'roster:'+((UI.it||{}).roster||'list'); /* 12-06: sub-tab in the key so back steps through 선수 명단 > 포지션 진단 */ if(!SUBS[t])return t;
   const s=curSub(t), k=t+':'+s;
-  // A grouped phone tab can have its own destination (e.g. league statistics).
-  if(typeof MERGE==='undefined'||fmOn())return k;
+  // Device sizes can change on a foldable. Use one key for both shells.
+  if(k==='staff:scouts')return k+':'+(UI.it?.scoutpg||'focus');
+  if(k==='cfg:set')return k+':'+(UI.it?.setg||'view');
+  if(k==='club:owner')return k+':'+(UI.it?.mg_club_owner==='rel'?'rel':UI.ownView==='rec'?'rec':'main');
+  if(typeof MERGE==='undefined')return k;
   const options=MERGE[t]?.[s],child=UI.it?.['mg_'+t+'_'+s];
-  return options?.length>1?k+':'+(options.includes(child)?child:options.includes(s)?s:options[0]):k;
+  const fallback=k==='club:fans'?'hub':s;
+  return options?.length>1?k+':'+(options.includes(child)?child:options.includes(fallback)?fallback:options[0]):k;
 }
 function fmNavRec(){
   const H=UI.navH=UI.navH||[];
@@ -76,12 +80,12 @@ function fmNavRec(){
   const k=fmKey(), skip=UI._navSkip;
   UI._navSkip=false;
   if(H[UI.navI]===k)return;
+  UI.backExit=0;
   if(skip){
     // A club page can restore its own caller via fmGoKey outside fmBack.
     const at=H.lastIndexOf(k,UI.navI);
     if(at!==-1){UI.navI=at;return;}
   }
-  UI.backExit=0;
   H.length=UI.navI+1;
   H.push(k);
   if(H.length>40)H.shift();
@@ -89,7 +93,15 @@ function fmNavRec(){
 }
 function fmGoKey(k){ if(String(k).startsWith('clubX|')){ const [,ext,tab]=String(k).split('|'); UI.clubInspect=null; UI.clubExt=ext; UI.clubExtTab=tab||'home'; UI.tab='club'; UI._navSkip=true; closeSheets(); render(); return; }
   const [t,s,p]=k.split(':');
-  if(p&&MERGE[t]?.[s]?.includes(p)){ UI.it=UI.it||{}; UI.it['mg_'+t+'_'+s]=p; }
+  if(p&&t!=='clubInspect'){
+    UI.it=UI.it||{};
+    if(t==='staff'&&s==='scouts')UI.it.scoutpg=p;
+    else if(t==='cfg'&&s==='set')UI.it.setg=p;
+    else if(t==='club'&&s==='owner'){
+      if(p==='rel')UI.it.mg_club_owner=p;
+      else{ delete UI.it.mg_club_owner; UI.ownView=p==='rec'?'rec':'main'; }
+    }else if(MERGE[t]?.[s]?.includes(p))UI.it['mg_'+t+'_'+s]=p;
+  }
   if(t!=='clubInspect')UI.clubFrom=[]; UI.clubExt=null; if(t==='clubInspect'){ UI.clubInspect=+s; UI.clubInspectTab=p||'overview'; UI.clubInspectTabs=UI.clubInspectTabs||{}; UI.clubInspectTabs[s]=UI.clubInspectTab; UI.tab='club'; UI._navSkip=true; closeSheets(); render(); return; } UI.clubInspect=null; UI.tab=t; if(s){ if(t==='roster'){ UI.it=UI.it||{}; UI.it.roster=s; UI.rosterTeam=null; } else if(t==='league')UI.lseg=s; else { UI.sub=UI.sub||{}; UI.sub[t]=s; } } UI._navSkip=true; closeSheets(); render(); try{ scrollTo(0,0); }catch(e){} }
 /* the top-left ‹ is live whenever it has somewhere to go (history, a detail page, a club page, an amateur page, the inbox return, another club's roster) */
 function fmBackOn(){ try{ return !!(UI.meet||UI.navI>0||document.documentElement.classList.contains('detail-page-open')||(typeof clubPageOn==='function'&&clubPageOn())||(UI.tab==='league'&&(UI.amP!=null||UI.amSch))||(UI.fromMail&&UI.tab!=='inbox')||(UI.tab==='roster'&&UI.rosterTeam!=null&&UI.rosterTeam!==G.user)); }catch(e){ return UI.navI>0; } }
