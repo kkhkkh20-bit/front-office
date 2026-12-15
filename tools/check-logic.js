@@ -33763,6 +33763,32 @@ T('[QC 12-15 투수 보직] 원본 경기 기록 없는 옛 혼합 보직은 이
   const R=cchRoles(0,lg);
   ok(R&&R.sp.outs===18&&R.rp.outs===0&&R.unknown?.outs===9&&R.unknown.g===4,'옛 혼합 보직 이닝을 누락하거나 추정함');
 });
+T('[QC 12-15 투수 보직] 한 시즌 두 구단에서 선발·구원으로 뛴 이도류 선수의 0아웃 등판과 보관 기록',()=>{
+  fresh();const y=G.year,d=G.day,lg={y,C0:3};
+  const p=Object.values(G.players).find(x=>!x.isP),q=Object.values(G.players).find(x=>x.isP);
+  G.players={[p.id]:p};G.arch={};G.archRest={};G.sea.tl=G.teams.map(()=>[]);
+  p.hist=[]; p.tw={r:{...q.r},pot:q.pot,hist:[],v:{gl:{y,g:[]}}};
+  for(let i=0;i<2;i++){
+    const day=d+2*i,outs=9+3*i;
+    G.sea.tl[i]=[[0,3,4,1,2,day],[1,2,1,0,2,day+1]];
+    p.tw.hist.push({y,t:i,lvl:'1군',g:2,gs:1,outs,bf:outs+2,h:2,er:1,r:1,l:1});
+    p.tw.v.gl.g.push([day,outs+1,outs,0,0,1,0,0,0,2,0,1],[day+1,1,0,0,0,1,0,1,1,2,2,0]);
+  }
+  const read=()=>[cchRoles(0,lg),cchRoles(1,lg)],live=read();
+  for(let i=0;i<2;i++){ const R=live[i];ok(R&&R.sp.outs===9+3*i&&R.rp.g===1&&!R.rp.outs&&R.rp.er===1&&R.rp.l===1&&!R.unknown.g,'구단별 이도류 등판 누락 '+i); }
+  const calls=__rngCalls();archPlayer(p);delete G.players[p.id];G.arch=JSON.parse(JSON.stringify(G.arch));G.sea=JSON.parse(JSON.stringify(G.sea));
+  ok(G.arch[p.id]?.tw?.isP&&JSON.stringify(read())===JSON.stringify(live)&&__rngCalls()===calls,'이도류 보관 시 기록·난수 변동');
+});
+T('[QC 12-15 투수 보직] 일부만 남은 로그는 완전한 쪽으로 확인하고 두 쪽의 합이 원기록과 충돌하면 구분하지 않는다',()=>{
+  fresh(); const y=G.year,d=G.day,lg={y,C0:3},p=Object.values(G.players).find(x=>x.isP);
+  G.players={[p.id]:p};G.arch={};G.archRest={};G.sea.tl=[[[0,2,1,0,1,d],[0,2,1,1,1,d+1]]];
+  p.hist=[{y,t:0,lvl:'1군',g:2,gs:1,outs:21,bf:24,h:3,so:4}];
+  p.gl={y,g:[[d+1,4,3,0,0,1,0,0,0,1,0,0]]};
+  const R=cchRoles(0,lg);ok(R&&R.sp.outs===18&&R.sp.so===4&&R.rp.outs===3,'구원 기록으로 선발 합산 실패');
+  p.gl.g.unshift([d,17,15,4,0,2,0,0,0,1,0,1]);
+  const X=cchRoles(0,lg);ok(X?.unknown?.outs===21&&!X.sp.g&&!X.rp.g,'불일치한 원본으로 선발·구원 이닝을 추정');
+  cchKeepStarts(p);ok(!G.sea.roleStarts?.[p.id+':0'],'충돌한 기록 보존');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
