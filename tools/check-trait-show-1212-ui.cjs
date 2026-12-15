@@ -10,6 +10,16 @@ const output=process.argv[2]||path.join(os.tmpdir(),'trait-show-1212');
 const built=path.resolve(__dirname,'../index.html');
 const viewports=[[1366,768],[390,844]];
 
+// Counts and baseball situations (e.g. two strikes) are useful. Engine factors aren't.
+async function checkEffects(container,count){
+  const effects=await container.locator('.trait-effect').allTextContents();
+  assert.equal(effects.length,count);
+  for(const text of effects){
+    assert.ok(text.trim().length>10,'Missing trait explanation');
+    assert.doesNotMatch(text,/[×÷%°=+−±]|\d\.\d|\b[fm]\b|\d+(?:점|배)|필요 능력 평균|배수|계수|판정값/);
+  }
+}
+
 async function check(page,width,height){
   const errors=[];
   page.on('pageerror',e=>errors.push(e.message));
@@ -44,6 +54,7 @@ async function check(page,width,height){
   let traits=page.locator('#sheet .traits-player:visible');
   await traits.waitFor();
   assert.equal(await traits.locator('.trait-line').count(),sample.count);
+  await checkEffects(traits,sample.count);
   const line=traits.locator('.trait-line').first();
   await line.locator('summary').click();
   assert.equal(await line.locator('.trait-guide').isVisible(),true);
@@ -97,6 +108,10 @@ async function check(page,width,height){
   await body.waitFor();
   assert.ok(await page.getByText('다른 구단 선수는 발견한 특성만 리그 보유자 수에 포함합니다.',{exact:true}).isVisible());
   assert.equal(await body.locator('.trait-book-card').count(),40);
+  await checkEffects(body,40);
+  assert.match(await body.locator('#tb-steal .trait-effect').textContent(),/2아웃/);
+  assert.match(await body.locator('#tb-hiball .trait-effect').textContent(),/2스트라이크/);
+  assert.match(await body.locator('#tb-upper .trait-guide').textContent(),/당겨치기/);
   const publicCount=await page.evaluate(()=>[...document.querySelectorAll('.trait-book-card header span')].reduce((n,x)=>n+Number(x.textContent.match(/\d+/)[0]),0));
   const ownCount=await page.evaluate(()=>playersOf(G.user).filter(p=>!p.prospect).reduce((n,p)=>n+playStyles(p).length,0));
   assert.equal(publicCount,ownCount,'Initial book does not count hidden opponents');
