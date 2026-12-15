@@ -1422,3 +1422,9 @@ See also [staff opinions and manager conversations](#staff-talk-1214).
 
 - [Treatment edits and actual returns](qc-1213.md#injury-edits-and-pain-treatment--dec-15-utc) · [Navigation and drag tests](qc-1213.md#mobile-game-plan-and-all-star-controls--dec-15-utc) · [Preference paste checks](qc-1213.md#table-preferences-and-combined-verification--dec-15-utc) · [Korean titles](qc-1213-list.md). Pending pain treatment needs explicit recovery before deletion. Previously deleted rows remain unavailable.
 - Two adjacent deployments returned Cloudflare 10013. The existing workflow later verified the prior main `1f181d77b` at 18:28:38 UTC. Check the release of each newer main separately. Verification used local Chromium and generated saves.
+
+## 2026-12-15 · codex-qc-1213 · Workbook cells, update notices and January archives
+
+- [Blank cells](qc-1213.md#empty-workbook-cells-and-explicit-zeroes--dec-15-utc) preserve earlier totals. Explicit zeroes still apply. Already overwritten values require the original records. [Update notices](qc-1213.md#update-notices-in-a-running-game--dec-15-utc) preserve unsent form text and focus on arrival. A later release can notify a tab again after dismissal.
+- [35-season totals and bracket checks](qc-1213.md#season-35-and-archived-totals--dec-15-utc) · [Korean title index](qc-1213-list.md). The updated long-history checker requires the generated January data. Use the unmodified career for the next season. The simulated playoff participant was a separate local fixture.
+- Previous main `2f0821099` passed local verification. The [automatic promotion](https://github.com/kkhkkh20-bit/front-office/actions/runs/49616328541/job/152799173812) returned Cloudflare 10013. Verify the live commit in the workflow for the next main.
