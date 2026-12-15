@@ -103,7 +103,8 @@ dialog.list-sheet.gps-sheet{
 .gps-package>div,.gps-table>div{display:flex;justify-content:space-between;align-items:center;gap:var(--space-2);flex-wrap:wrap}
 .gps-table>div:nth-child(even){background:var(--panel)}
 .gps-table>div span,.gps-results span{color:var(--muted)}
-.gps-ranges,.gps-filters,.gps-results{grid-template-columns:repeat(3,minmax(0,1fr))}
+.gps-ranges,.gps-results{grid-template-columns:repeat(3,minmax(0,1fr))}
+.gps-filters{grid-template-columns:repeat(4,minmax(0,1fr))}
 .gps-wrap .gps-ranges{display:grid}
 .gps-ranges .btn{justify-content:center;padding-inline:var(--space-1)}
 .gps-results>div{display:grid;align-content:space-between;text-align:center;gap:var(--space-1)}
@@ -143,6 +144,7 @@ dialog.list-sheet.gps-sheet{
   .gps-wrap .gps-handle .btn{--h-ctl:var(--h-compact-touch);min-height:var(--h-ctl);padding-inline:var(--space-2)}
   .gps-mail>.btn{width:100%}
   .gps-filters,.gps-caption{gap:var(--space-1)}
+  .gps-filters{grid-template-columns:repeat(2,minmax(0,1fr))}
   .gps-wrap .gps-filters select,.gps-wrap .gps-ranges .btn{padding-inline:var(--space-1);font-size:var(--fs-ctl)}
   .gps-wrap .gps-results b{font-size:var(--fs-body)}
   .gps-input input[type=text]{font-size:var(--fs-rating)}
@@ -180,3 +182,44 @@ dialog.list-sheet.gps-sheet{
   .gps-event .btn{--h-ctl:var(--h-touch)}
   .gps-other>summary{min-height:var(--h-touch)}
 }
+
+/* Series scouting and expandable game reports share the inbox / dialog scroll. */
+.gpx-report,.gpx-team,.gpx-starter,.gpx-games,.gpx-delivery{display:grid;min-width:0;gap:var(--space-2);grid-template-columns:minmax(0,1fr);overflow-wrap:anywhere;word-break:keep-all}
+.gpx-tabs.seg,.gpx-actions,.gpx-delivery{display:flex;align-items:center;gap:var(--space-2);flex-wrap:wrap}
+.gpx-tabs.seg .btn{flex:1 1 auto}
+.gpx-report h3,.gpx-games h3{margin:0;font-size:var(--fs-title)}
+.gpb-report>.gpx-report,.gpx-games{margin-block:var(--space-3);line-height:1.5}
+.gpx-team{gap:0;border-block:var(--hairline) solid var(--line)}
+.gpx-team>div{display:grid;grid-template-columns:7.5em minmax(0,1fr);align-items:baseline;padding:var(--space-2);border-bottom:var(--hairline) solid var(--line)}
+.gpx-team>div:last-child{border:0}
+.gpx-team span,.gpx-games summary span,.gpx-starter>span,.gpx-delivery small{color:var(--muted)}
+.gpx-starter,.gpx-games details{border:var(--hairline) solid var(--line);border-radius:var(--r);background:var(--panel2);padding:var(--space-3)}
+.gpx-starter{border-left:var(--space-1) solid var(--fr-chip);gap:var(--space-1)}
+.gpx-starter>p{margin:0;color:var(--ink)}
+.gpx-starter>.gpx-when{margin-top:var(--space-1);color:var(--good)}
+.gpx-actions{margin-top:var(--space-1)}
+.gpx-actions>.btn{flex:1 1 auto}
+.gpx-games details{padding:0}
+.gpx-games summary{cursor:pointer;padding:var(--space-2) var(--space-3)}
+.gpx-games summary>span,.gpx-games summary>strong{display:block}
+.gpx-games details[open]>summary{background:var(--head)}
+.gpx-games details>div{padding:var(--space-2);background:var(--panel)}
+.gpx-delivery{border-top:var(--hairline) solid var(--line);margin-block:var(--space-3);padding-top:var(--space-2)}
+.gpx-delivery small{font-size:var(--fs-ctl)}
+.gpx-tabs.seg .btn,.gpx-actions .btn,.gpx-report .gps-cap .btn{white-space:normal;height:auto;line-height:1.4}
+.gpx-report>.gps-cap{align-items:baseline;flex-wrap:wrap}
+.gpx-report .gps-cap .btn{min-height:var(--h-ctl)}
+@media(max-width:699px){
+  .gpx-team>div{grid-template-columns:minmax(0,1fr);gap:var(--space-1);padding-inline:0}
+  .gpx-starter,.gpx-games summary{padding:var(--space-2)}
+  .gpx-delivery .seg button,.gpx-report .gps-cap .btn,.gpx-games .btn,.gpx-actions .btn,.gpx-tabs.seg .btn{min-height:var(--h-touch)}
+  .gpx-tabs.seg{gap:var(--space-1)}
+  .gpx-tabs.seg .btn{padding-inline:var(--space-1);font-size:var(--fs-ctl)}
+  .gpx-report>.gps-cap,.gpx-actions{align-items:stretch}
+  .gpx-report>.gps-cap .btn{width:100%}
+}
+
+.gpx-order{display:flex;gap:var(--space-2);align-items:center;padding-block:var(--space-2);border-block:var(--hairline) solid var(--line)}
+.gpx-order div{flex:1;display:grid;gap:var(--space-1);font-size:var(--fs-ctl)}
+.gpx-order div span{color:var(--muted)}
+.gpx-order .btn{white-space:normal;flex:none;max-width:48%;height:auto;line-height:1.4;min-height:var(--h-touch)}

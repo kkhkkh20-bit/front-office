@@ -8,7 +8,7 @@ const {startSiteServer}=require('./lib/site-server.cjs');
 const {openSiteGame}=require('./lib/open-site-game.cjs');
 const packaged=process.env.GP_SITE==='1';
 
-function startBoard(){
+function startBoard(mode='game'){
   DEMO.on=false;
   withRng(112724,()=>{buildWorld({lite:true});claimTeam(6);});
   ovsWorldStart();wpsMigrate();
@@ -18,6 +18,12 @@ function startBoard(){
   G.entryY=G.year;
   for(const t of G.teams)setEntry(t.id);
   roleSync(G.user);
+  if(mode==='series'){
+    const schedule=teamGames(G.user,G.cal.open,18);
+    const i=schedule.findIndex((g,i)=>g.op!==schedule[i-1]?.op&&g.op===schedule[i+1]?.op&&g.op===schedule[i+2]?.op&&g.op!==schedule[i+3]?.op&&g.d+2===schedule[i+2].d);
+    if(i<0)throw Error('no three-game series on calendar');
+    G.day=schedule[i].d-1;G.noRain=true;
+  }else G.gpMailMode='game';
   CUR_SLOT=1;slotRevSync(1);SLOT_NEW=true;localStorage.setItem(RP_CFG,'off');
   const m=gpPrepMail();
   A.gpPrepOpen();
@@ -26,7 +32,7 @@ function startBoard(){
 function inspect(){
   const issues=[], doc=document.scrollingElement;
   if(doc.scrollWidth>innerWidth+1||doc.scrollHeight>innerHeight+1)issues.push('page '+doc.scrollWidth+'x'+doc.scrollHeight);
-  for(const el of document.querySelectorAll('.gps-tools,.gps-sheet,.gps-wrap,.gps-sheet .list-sheet-body,.gps-sheet button,.gps-fields,.gps-foot,.gps-results,.gps-metric,.gps-mail,.gps-plan,.gps-opinion,.gps-when,.gps-links button')){
+  for(const el of document.querySelectorAll('.gps-tools,.gps-sheet,.gps-wrap,.gps-sheet .list-sheet-body,.gps-sheet button,.gps-fields,.gps-foot,.gps-results,.gps-metric,.gps-mail,.gps-plan,.gps-opinion,.gps-when,.gps-links button,.gpx-report,.gpx-games,.gpx-starter,.gpx-games button,.gpx-delivery,.gpx-delivery button')){
     if(!el.checkVisibility()||!el.clientWidth)continue;
     const rect=el.getBoundingClientRect(), id=el.dataset.cpick||el.className;
     if(rect.left<-.5||rect.right>innerWidth+.5||el.scrollWidth>el.clientWidth+1)issues.push([id,'width',el.clientWidth,el.scrollWidth]);
@@ -56,6 +62,118 @@ async function exercise(page,phone,tag){
     assert.deepEqual(await page.evaluate(inspect),[],tag+' '+name);
   };
   const close=()=>use($('[data-list-sheet-close]'));
+  if(process.env.GP_SERIES==='1'){
+    const pre=await page.evaluate(startBoard,'series');
+    const {id:starter,hand}=await page.evaluate(id=>{
+      const q=mailById(id)?.gpBrief?.series;
+      if(q?.starts.length!==3||new Set(q.starts.map(x=>x.id)).size!==3)throw Error('invalid series '+JSON.stringify(q?.starts));
+      return q.starts[0];
+    },pre);
+    await action('gpBriefInbox');await action('mailJump',pre);
+    await page.locator('.gpx-report').waitFor();await screen('series-inbox');
+    assert.equal(await page.locator('.gpx-starter').count(),3);
+    await action('gpDelivery','game');
+    assert.equal(await page.evaluate(()=>gpSeriesLive().mode==='series'&&gpMailMode()==='game'),true,'changed the open series');
+    await action('gpDelivery','series');
+    await action('gpMatchup',pre);await screen('series-club');
+    assert.equal(await page.locator('.gpx-starter').count(),3);
+    const sides=await page.evaluate(()=>{
+      const series=gpSeriesPreview(gpNextMatch(),gpDraft());
+      return Object.values(gpSeriesOrders(series,gpDraft())).map(x=>({hand:x.hand,line:x.line}));
+    });
+    const bat=sides.find(q=>q.hand===hand);
+    const order=$('.gps-sheet [data-cpick="order"][data-v="'+hand+'"]');
+    const changed=await order.isEnabled();
+    if(changed){
+      await use(order);
+      assert.equal(await order.getAttribute('aria-pressed'),'true');
+      await use(order);
+      assert.equal(await order.getAttribute('aria-pressed'),'false');
+      await use(order);
+    }
+    await click('starter',0);await click('starter',1);
+    await screen('series-starters');
+    assert.equal(await page.locator('[data-cpick=starter][aria-pressed=true]').count(),2);
+    await click('view','opinions');await click('adopt','penM');
+    await click('view','series');await click('line',hand);
+    assert.ok(await page.evaluate(([x,h])=>!G.gplan&&UI.gpH===h&&UI.gpPanel==='line'&&gpDraft().situ.length===3&&gpDraft().situ.some(q=>q.vs===x),[starter,hand]));
+    assert.deepEqual(await page.evaluate(h=>gpDraft()['ln'+h],hand),bat.line,'series batting order');
+    await action('gpPanel','tac');
+    await action('gpSituation','st');await click('edit',1);
+    await screen('series-direct');
+    assert.equal(await $('[data-gps=vs]').inputValue(),String(starter));
+    await select('a','ban');await select('from',6);await click('keep');await click('apply');
+    await action('gpPanel','summary');await action('gpSend');
+    assert.equal(await page.evaluate(()=>G.gplan?.L?.situ?.length),3);
+    const first=await page.evaluate(id=>{
+      UI.fromMail=null;G.stops=[];G.evs=[];
+      withRng(62681,()=>processDay());
+      A.gpBriefInbox(id);
+      return {games:G.gpLedger?.games.length,mail:G.mail.filter(m=>m.gpBrief).length,live:gpSeriesContains(mailById(id).gpBrief)};
+    },pre);
+    assert.deepEqual(first,{games:1,mail:1,live:true});
+    assert.equal(await page.locator('.gpx-games>details').count(),1);
+    await screen('series-active');
+    if(tag.startsWith('390')||tag.startsWith('1366')){
+      const save=await page.evaluate(async()=>{
+        if(!await saveCurrentConfirmed())throw Error(SAVE_ERR||'unconfirmed series');
+        return JSON.stringify(G.gpSeries);
+      });
+      if(packaged)await openSiteGame(page,page.url());
+      else{
+        await page.reload();
+        await page.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length>0,null,{timeout:45000});
+      }
+      assert.equal(await page.evaluate(()=>{UI.title=false;UI.patchClosed=true;UI.trimHidden=true;return JSON.stringify(G.gpSeries);}),save,'mid-series save');
+    }
+    const end=await page.evaluate(id=>{
+      for(let i=1;i<3;i++){G.stops=[];G.evs=[];G.res=null;withRng(62681+i,()=>processDay());}
+      const m=G.mail.filter(x=>x.gpBrief?.type==='post');
+      if(m.length!==1||m[0].gpBrief.series?.games.length!==3)throw Error('missing final series '+JSON.stringify(m.map(x=>[x.subj,x.gpBrief?.series?.games.length])));
+      const r=m[0];
+      const parts=r.gpBrief.series.games, g=parts[0];
+      const ids=G.gpLedger.games.map(q=>q.id).reverse();
+      const detail=parts.find(q=>q.detail.reel.length);
+      if(!detail||JSON.stringify(parts.map(x=>x.gid))!==JSON.stringify(ids))throw Error('series ids');
+      const token=r.id+'~'+detail.gid;
+      G.live={i:0,upto:0};spoilNews();
+      if(mailById(r.id)||gpSeriesMail(token)||gpMailGames(mailById(id)).length)throw Error('end result visible during live play');
+      delete G.live;spoilNews();
+      if(gpSeriesContains(mailById(id).gpBrief)||!gpSeriesMail(token)||gpSeriesMail(r.id+'~1000000'))throw Error('review permissions or pre status');
+      A.gpBriefInbox(r.id);
+      return {id:r.id,play:detail.gid,token,cue:detail.detail.reel[0]};
+    },pre);
+    await page.locator('.gpx-games>details').first().waitFor();
+    await screen('series-end');
+    assert.equal(await page.locator('.gpx-games>details').count(),3);
+    const detail=$('.gpx-games>details[data-k="gp-series:'+end.token+'"]');
+    await use(detail.locator('summary').first());
+    await screen('series-detail');
+    await action('gpReviewBox',end.token);
+    await page.locator('#sheet .gpb-box-review').waitFor();
+    assert.equal(await page.evaluate(()=>G.games[UI.game]?.gid),end.play);
+    await page.evaluate(()=>{closeSheets();render();});
+    if(tag.startsWith('1366')||tag.startsWith('390')){
+      if(!await detail.evaluate(el=>el.open))await use(detail.locator('summary').first());
+      await action('gpReplay',end.token);
+      await page.locator('.match-dashboard').waitFor();
+      assert.equal(await page.evaluate(()=>G.games[UI.cast.g].gid),end.play);
+      await action('castReturn');
+      await page.locator('.gpx-games').waitFor();
+    }
+    await action('gpAnalyze',end.id);
+    await screen('series-stats');
+    assert.equal(await page.locator('.gps-chart i').count(),3);
+    const actual=await page.evaluate(()=>G.gpLedger.games.at(-1).sp);
+    await select('sp',actual.id);
+    assert.match(await $('.gps-tip').innerText(),new RegExp(actual.n));
+    await screen('series-pitcher');
+    await select('sp','');
+    await click('review',end.token);
+    assert.equal(await detail.evaluate(el=>el.open),true);
+    assert.equal(await page.evaluate(()=>gpTrends(0).n),3);
+    return;
+  }
   const pre=await page.evaluate(startBoard);
   await screen('meeting');
   await action('gpAnalyze');
@@ -207,7 +325,7 @@ async function exercise(page,phone,tag){
         await page.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length>0,null,{timeout:35000});
         await exercise(page,phone,tag);
         assert.deepEqual(errors,[],tag+' browser errors');
-        console.log('PASS '+tag+' tactics, priorities, opponent advice, save/load and season analysis');
+        console.log('PASS '+tag+(process.env.GP_SERIES==='1'?' series scouting, reports and game replay':' tactics, priorities, opponent advice, save/load and season analysis'));
       }catch(e){
         if(process.env.GP_SHOTS)await page.screenshot({path:path.join(process.env.GP_SHOTS,tag+'-failed.png')});
         if(errors.length)console.error(errors.slice(0,3));

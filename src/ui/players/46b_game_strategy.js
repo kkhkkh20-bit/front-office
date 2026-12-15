@@ -6,7 +6,7 @@ function gpToolBar(D,game){
   const picked=game?new Set(D.situ.filter(r=>!r.off&&r.op===game.op&&r.via).map(r=>r.via)).size:0;
   return `<div class="gps-tools">
     <div class="gps-plan"><b>${esc(name)}</b><span>${game?'이번 상대':'등록'} 지시 ${n}개</span></div>
-    <div class="gps-links">${game?`<button type="button" class="btn small${picked?' on':''}" data-a="gpMatchup"${busy}>상대 맞춤${picked?' '+picked:''}</button>`:''}
+    <div class="gps-links">${game?`<button type="button" class="btn small${picked?' on':''}" data-a="gpMatchup"${busy}>시리즈 회의${picked?' '+picked:''}</button>`:''}
       <button type="button" class="btn small" data-a="gpLibrary"${busy}>전술 보관함</button>
       <button type="button" class="btn small" data-a="gpAnalyze"${busy}>누적 분석</button></div>
   </div>`;
@@ -94,9 +94,7 @@ function gpRuleWarning(r){
 }
 function gpRuleCovered(list,i){
   const r=list[i];
-  if(r.off)return false;
-  return list.slice(0,i).some(q=>!q.off&&(q.from||1)<=(r.from||1)&&(q.to||99)>=(r.to||99)&&(q.pc||0)<=(r.pc||0)
-    &&['op','on','score','outs','bat','hand','arm'].every(k=>q[k]==null||q[k]===r[k]));
+  return list.slice(0,i).findIndex(q=>gpSitCovers(q,r))+1;
 }
 function gpRuleEditor(s){
   const {edit:r,k}=s, change=s.at!=null;
@@ -104,16 +102,22 @@ function gpRuleEditor(s){
   const labels={score:'우리 팀 기준',on:'주자 상황',outs:'아웃',bat:GP_TAC_OFF.includes(k)?'우리 타순':'상대 타순',hand:GP_TAC_OFF.includes(k)?'상대 투수':'상대 타자',arm:'투수 구분'};
   const teams=[['any','모든 상대'],...G.teams.filter(t=>t.id!==G.user).map(t=>[t.id,tshort(t.id)+'전'])];
   const select=gpToolSelect, err=gpRuleWarning(r);
+  const vs=GP_TAC_OFF.includes(k)&&r.op!=null?depth(r.op).sp.map(p=>[p.id,p.name+' · '+gpHandText(p.th==='좌'?'L':'R')]):[];
+  if(r.vs!=null&&!vs.some(([id])=>id===r.vs))vs.push([r.vs,(G.players[r.vs]?.name||'기존 지정 투수')+' · 로테이션 밖']);
+  const at=s.at??s.rows.length;
+  const hidden=gpRuleCovered([...s.rows.slice(0,at),r],at);
   const action=GP_SIT_ACT[k][r.a], label=change?'지시 수정':'지시 추가';
   return `<div class="gps-editor">
     <div class="gps-rule-preview" aria-live="polite"><span>${esc(gpSitWhen(r))}</span><strong>→ ${GP_TAC[k][0]} ${esc(action)}</strong></div>
     <div class="gps-fields">
       ${select('a','지시',GP_SIT_ACT[k],r.a)}${select('op','적용 상대',teams,r.op??'any')}
+      ${vs.length?select('vs','지정 선발',[['any','모든 투수'],...vs],r.vs??'any'):''}
       ${select('from','시작 회',range,r.from||1)}${select('to','끝 회',[[0,'경기 종료'],...range],r.to||0)}
-      ${Object.entries(gpSitOptions(k)).map(([key,o])=>select(key,labels[key],o,r[key]||'any')).join('')}
+      ${Object.entries(gpSitOptions(k)).filter(([key])=>r.vs==null||!['arm','hand'].includes(key)).map(([key,o])=>select(key,labels[key],o,r[key]||'any')).join('')}
       ${k==='hook'?select('pc','선발 투구 수',[[0,'투구 수 무관'],...[50,60,70,75,80,85,90,95,100,105,110].map(n=>[n,n+'구 이상'])],r.pc||0):''}
     </div>
     <p class="gps-note">${GP_SIT_HINT[k]}${r.a==='young'?' 수비가 가능하고 3점 차 이상일 때 타격이 조금 약해도 먼저 검토합니다.':''}</p>
+    ${hidden?`<p class="warn">${hidden}순위 지시가 먼저 적용됩니다. 이 지시를 쓰려면 순서를 올리거나 조건을 좁혀 주세요.</p>`:''}
     ${gpToolError({...s,err:s.err||err})}
     ${gpToolFoot(gpToolButton('back','','목록')+gpToolButton('keep','',label,'primary',!!err),'선택한 조건을 모두 만족할 때')}
   </div>`;
@@ -131,7 +135,7 @@ function gpRuleView(s){
     const arrow=(n,label,text,disabled)=>btn(n,i,text,'gps-arrow',disabled,`aria-label="${i+1}순위 ${label}"`);
     return `<li class="gps-order${r.off?' muted':''}">
       <div><span class="gps-rank">${i+1}</span><span>${via?esc(via)+' · ':''}${esc(gpSitWhen(r))}</span><b>${esc(GP_SIT_ACT[k][r.a])}</b></div>
-      ${trouble?'<span class="warn">위 지시가 먼저 적용되어 이 지시는 실행되지 않습니다.</span>':''}
+      ${trouble?`<span class="warn">${trouble}순위가 먼저 적용되어 이 지시는 실행되지 않습니다.</span>`:''}
       <div class="gps-handle">${arrow('up','위로','↑',!i)}${arrow('down','아래로','↓',i===rows.length-1)}
       ${btn('toggle',i,r.off?'꺼짐':'켜짐',r.off?'':'on',false,`aria-pressed="${!r.off}"`)}${btn('edit',i,'수정')}${btn('remove',i,'삭제')}</div></li>`;
   }).join('');
@@ -149,8 +153,13 @@ function gpRuleAction(s,a,v){
   const {rows,k}=s, i=Number(v);
   if(a==='select'){
     const {key,v:value}=v;
-    if(value==='any'||value==='0'&&key!=='op')delete s.edit[key];
-    else s.edit[key]=['op','pc','from','to'].includes(key)?Number(value):value;
+    if(key==='op'&&s.edit.vs!=null){delete s.edit.vs;delete s.edit.arm;}
+    if(value==='any'||value==='0'&&!['op','vs'].includes(key))delete s.edit[key];
+    else s.edit[key]=['op','pc','from','to','vs'].includes(key)?Number(value):value;
+    if(key==='vs'){
+      if(s.edit.vs!=null){s.edit.arm='sp';delete s.edit.hand;}
+      else delete s.edit.arm;
+    }
     delete s.edit.via;
     return;
   }
@@ -190,7 +199,8 @@ function gpChoicePicked(D,x){
   return picked.length===x.rules.length&&x.rules.every((r,i)=>!picked[i].off&&gpSitLabel(picked[i])===gpSitLabel(r));
 }
 function gpMatchupView(s){
-  const {D,topics,next}=s;
+  if(s.panel==='series')return gpSeriesView(s);
+  const {topics,next}=s;
   const chats=topics.map(t=>{
     const picked=next.situ.filter(r=>r.via?.startsWith(t.key));
     const choices=t.options.map(x=>{
@@ -203,10 +213,11 @@ function gpMatchupView(s){
     return `<section class="gps-debate"><h3>${esc(t.title)}</h3><span class="gps-note">${esc(t.sub)}</span>
       <div class="gps-options">${choices}</div>${remove}</section>`;
   }).join('');
-  return `<p class="gps-note">주제마다 의견 하나를 고르세요. 이전에 고른 같은 주제의 제안을 교체하고 이 상대에게만 먼저 적용합니다. 직접 만든 지시는 남습니다.</p>
-    ${chats}${gpToolError(s)}${gpToolFoot(gpToolButton('apply','','초안에 담기','primary',gpSame('situ',D,next)),'팀 작전에서 순서와 조건을 바꿀 수 있습니다.') }`;
+  return gpSeriesPill(s)+`<p class="gps-note">주제마다 의견 하나를 고르세요. 이전에 고른 같은 주제의 제안을 교체하고 이 상대에게만 적용합니다. 지정 선발 지시가 우선이며 직접 만든 지시는 남습니다.</p>
+    ${chats}${gpToolError(s)}${gpToolFoot(gpToolButton('apply','','초안에 담기','primary',!gpSeriesDirty(s)),'팀 작전에서 순서와 조건을 바꿀 수 있습니다.') }`;
 }
 function gpMatchupAction(s,a,v){
+  if(['view','line','starter','order'].includes(a))return gpSeriesAction(s,a,v);
   if(a==='apply')return gpTakeDraft(s.D,s.next);
   const remove=a==='remove';
   const x=remove?s.topics.find(t=>t.key===v)?.options[0]:s.topics.flatMap(t=>t.options).find(q=>q.via===v);
@@ -311,27 +322,32 @@ function gpTrendView(s){
   const t=gpTrends(s.limit,s.filter,spoilG()), {n,totals:m,scope}=t, btn=gpToolButton, sel=gpToolSelect;
   const ranges=[[10,'최근 10경기'],[30,'최근 30경기'],[0,'시즌 전체']].map(([key,label])=>btn('range',key,label,s.limit===key?'on':'',false,`aria-pressed="${s.limit===key}"`)).join('');
   const names=[...new Set(scope.map(g=>g.name))], clubs=[...new Set(scope.map(g=>g.op))];
+  const arms=scope.filter(g=>g.sp&&(s.filter.op==null||s.filter.op===g.op)&&(!s.filter.hand||s.filter.hand===g.h));
+  const starters=[...new Map(arms.map(g=>[g.sp.id,g.sp.n+' · '+tshort(g.op)])).entries()];
   const filters=`<div class="gps-filters">
     ${sel('name','전술',[['','모든 전술'],...names.map((v,i)=>[i,v])],s.filter.name?names.indexOf(s.filter.name):'')}
     ${sel('op','상대',[['','모든 구단'],...clubs.map(id=>[id,tshort(id)])],s.filter.op??'')}
-    ${sel('hand','상대 선발',[['','좌·우투'],['L','좌투'],['R','우투']],s.filter.hand||'')}
+    ${sel('hand','투수 유형',[['','좌·우투'],['L','좌투'],['R','우투']],s.filter.hand||'')}
+    ${sel('sp','상대 선발',[['','모든 선발'],...starters],s.filter.sp??'')}
   </div>`;
   const header=`<div class="gps-ranges seg" role="group" aria-label="분석 기간">${ranges}</div>
     ${scope.length?filters:''}
     <div class="gps-note">${G.year}시즌 · 기록을 시작한 뒤 완료한 ${t.available}경기 중 ${n}경기. 정규시즌과 포스트시즌을 포함합니다.</div>`;
   if(!n)return header+`<div class="gps-empty"><h3>${scope.length?'조건에 맞는 경기가 없습니다.':'아직 복기한 경기가 없습니다.'}</h3>
     ${scope.length?btn('clear','','조건 지우기'):'<p>다음 경기가 끝나면 작전 횟수와 득점 연결, 불펜 소모를 확인할 수 있습니다. 업데이트 전 경기는 제외합니다.</p>'}</div>`;
+  const sum=k=>t.games.reduce((n,g)=>n+(g.sp?.[k]||0),0);
+  const vs=s.filter.sp==null?'':`<div class="gps-tip"><div><b>${esc(t.games[0].sp.n)} 상대 ${n}경기</b><p>선발 ${ipStr(sum('outs'))}이닝 · ${sum('h')}피안타 ${sum('r')}실점 · ${sum('so')}탈삼진 ${sum('bb')}볼넷</p><span class="gps-note">아래 작전 수치는 불펜 등판 후까지 포함한 경기 전체 기록입니다.</span></div></div>`;
   const a=t.advice, suggestion=gpMgr(G.user)?btn('adjust',a.k,GP_TAC[a.k][0]+' 지시 검토','small'):'';
   const recent=t.games.slice(0,30).reverse(), high=Math.max(1,...recent.map(g=>g.m.penPc));
   const bars=recent.map(g=>`<i style="height:${Math.max(2,Math.round(g.m.penPc*100/high))}%" title="${dmd(g.d)} · ${esc(tshort(g.op))}전 ${g.m.penPc}구"></i>`).join('');
   const rules=t.rules.map(r=>`<div><span>${esc(r.label)}</span><b>${r.ban?`금지 적용 ${r.n}회`:`조건 ${r.n} · 실행 ${r.used}`}</b>${r.metric?.[2]?`<small>${esc(gpSitOutcome(r.metric))}</small>`:''}</div>`).join('');
   const styles=t.styles.map(z=>`<div><b>${esc(z.name)} · ${z.n}경기</b><span>${z.w}승 ${z.l}패 ${z.n-z.w-z.l}무 · 도루 ${z.sb}/${z.st} · 불펜 ${(z.penPc/z.n).toFixed(1)}구/경기</span></div>`).join('');
   const past=t.games.slice(0,5).map(g=>{
-    const m=G.mail.find(q=>q.gpBrief?.type==='post'&&q.sgid===g.id&&q.ctx?.tid===G.user&&!ibSpoiled(q));
+    const id=gpMailForGame(g.id);
     const text=`${dmd(g.d)} ${tshort(g.op)}전 · ${g.name} · 도루 ${g.m.sb}/${g.m.st} · 불펜 ${g.m.penPc}구`;
-    return m?btn('review',m.id,text+' ›','gps-quick'):`<span>${esc(text)}</span>`;
+    return id?btn('review',id,text+' ›','gps-quick'):`<span>${esc(text)}</span>`;
   }).join('');
-  return `${header}
+  return `${header}${vs}
     <div class="gps-results"><div><span>전적</span><b>${m.w}승 ${m.l}패 ${n-m.w-m.l}무</b></div>
       <div><span>경기당 불펜</span><b>${(m.penN/n).toFixed(1)}명</b></div><div><span>평균 구원 투구 수</span><b>${(m.penPc/n).toFixed(1)}구</b></div></div>
     <div class="gps-tip"><div><b>${esc(a.who)}</b><p>${esc(a.text)}</p></div>${suggestion}</div>
@@ -350,8 +366,9 @@ function gpTrendAction(s,a,v){
   if(a==='clear'){s.filter={};return 'top';}
   if(a==='select'){
     const {key,v:value}=v;
+    if(key==='op'||key==='hand')delete s.filter.sp;
     if(value==='')delete s.filter[key];
-    else if(key==='op')s.filter.op=+value;
+    else if(key==='op'||key==='sp')s.filter[key]=+value;
     else if(key==='hand')s.filter.hand=value;
     else if(key==='name'){
       const scope=gpTrends(s.limit,{},spoilG()).scope;
@@ -382,8 +399,8 @@ function gpBriefExtra(report,m){
   if(report.type==='post')return `<div class="gps-mail"><button type="button" class="btn" data-a="gpAnalyze" data-v="${esc(m.id)}">누적 분석 · 10경기 / 30경기 / 시즌</button></div>`;
   if(!report.matchups?.length)return '';
   const topics=report.matchups.map(t=>`<div><b>${esc(t.title)}</b>${t.lines.map(line=>`<span>${esc(line)}</span>`).join('')}</div>`).join('');
-  const next=report.d===G.day+1&&gpNextMatch()?.op===report.op;
-  return `<div class="gps-mail">${topics}${next?`<button type="button" class="btn" data-a="gpMatchup" data-v="${esc(m.id)}">상대 맞춤 의견 고르기</button>`:''}</div>`;
+  const next=gpSeriesContains(report)&&gpNextMatch()?.op===report.op;
+  return `<div class="gps-mail">${topics}${next?`<button type="button" class="btn" data-a="gpMatchup" data-v="${esc(m.id)}" data-opinions>상대 맞춤 의견 고르기</button>`:''}</div>`;
 }
 Object.assign(A,{
   gpDetailed(){
@@ -402,11 +419,13 @@ Object.assign(A,{
     if(!game)return toast('다음 상대가 정해진 뒤 회의를 엽니다.');
     if(v){
       const m=mailById(v);
-      if(m?.gpBrief?.type!=='pre'||m.ctx?.tid!==G.user||ibSpoiled(m)||m.gpBrief.op!==game.op||m.gpBrief.d!==game.d)return;
+      if(m?.gpBrief?.type!=='pre'||m.ctx?.tid!==G.user||ibSpoiled(m)||m.gpBrief.op!==game.op||!gpSeriesContains(m.gpBrief))return;
       A.gpPrepOpen(v);
     }
-    const D=gpDraft(), topics=gpRivalTalk(D,game);
-    gpToolOpen(tshort(game.op)+'전 · 상대 맞춤 회의',{D,next:D,topics},gpMatchupView,gpMatchupAction,el);
+    const D=gpDraft(), topics=gpRivalTalk(D,game), series=gpSeriesPreview(game,D);
+    const orders=gpSeriesOrders(series,D);
+    const panel=el?.hasAttribute('data-opinions')?'opinions':'series';
+    gpToolOpen(tshort(game.op)+'전 · 시리즈 회의',{D,next:D,topics,series,panel,orders},gpMatchupView,gpMatchupAction,el);
   },
   gpAnalyze(v,el){
     if(UI.advRun||spoilG()||G.unemp)return;

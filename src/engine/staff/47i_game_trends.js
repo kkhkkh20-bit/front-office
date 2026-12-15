@@ -90,7 +90,7 @@ function gpRecordFacts(rec){
     if(i<0)i=labels.push(label)-1;
     return [i,...values];
   });
-  const game={id:rec.gid,d:rec.day,op:rec.home===tid?rec.away:rec.home,h:f.hand,name:f.name,m:{...f.m},calls};
+  const game={id:rec.gid,d:rec.day,op:rec.home===tid?rec.away:rec.home,h:f.hand,name:f.name,sp:gpOppStarter(rec),m:{...f.m},calls};
   G.gpLedger={tid,y:year,labels,games:[game,...games]};
 }
 function gpTrends(limit=10,filter={},watch=null){
@@ -98,7 +98,11 @@ function gpTrends(limit=10,filter={},watch=null){
   const all=!G.unemp&&ledger?.y===G.year&&ledger.tid===G.user?ledger.games:[];
   const visible=all.filter(g=>!watch||g.d<watch.day||g.d===watch.day&&watch.gid!=null&&g.id<watch.gid);
   const scope=visible.slice(0,limit===10||limit===30?limit:undefined);
-  const games=scope.filter(g=>(!filter.name||g.name===filter.name)&&(filter.op==null||filter.op===g.op)&&(!filter.hand||g.h===filter.hand));
+  const games=scope.filter(g=>(!filter.name||g.name===filter.name)&&(filter.op==null||filter.op===g.op)&&(!filter.hand||g.h===filter.hand)&&(filter.sp==null||g.sp?.id===filter.sp));
+  const result=gpTrendTotals(games,ledger);
+  return {games,scope,available:visible.length,n:games.length,...result,advice:gpTrendAdvice(games.length,result.totals)};
+}
+function gpTrendTotals(games,ledger){
   const totals={}, styles=new Map(), rules=new Map();
   for(const g of games){
     for(const [k,n] of Object.entries(g.m))totals[k]=(totals[k]||0)+n;
@@ -115,8 +119,7 @@ function gpTrends(limit=10,filter={},watch=null){
       }
     }
   }
-  return {games,scope,available:visible.length,n:games.length,totals,styles:[...styles.values()],
-    rules:[...rules.values()].sort((a,b)=>b.n-a.n),advice:gpTrendAdvice(games.length,totals)};
+  return {totals,styles:[...styles.values()],rules:[...rules.values()].sort((a,b)=>b.n-a.n)};
 }
 function gpTrendAdvice(n,m){
   if(!n)return null;

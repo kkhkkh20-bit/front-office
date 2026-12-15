@@ -102,7 +102,7 @@ function gpRivalTalk(D,game,tid=G.user){
   const runC=wait?{a:'ban',arm:'sp'}:risk?{a:'ban',outs:'two'}:{a:'more',arm:theirs?'sp':'rp',outs:'lt2',score:'close'};
   const choices=(k,topic,M,C)=>[M,C].map(([who,text,row],i)=>{
     const via=topic+(i?'C':'M');
-    const rule=gpSitClean({k,op,via,...row}), rules=[rule];
+    const rule=gpSitClean({k,op,via,...row,...(row.arm==='sp'&&theirs?{vs:theirs.id}:{})}), rules=[rule];
     if(via==='runC'&&wait&&push)rules.push(gpSitClean({k,op,via,arm:'rp',score:'tight',a:'more'}));
     return {who,text,via,rule,rules};
   });
@@ -134,5 +134,6 @@ function gpRivalDraft(D,choice,remove=false){
   const keep=list.filter(x=>x.via?.slice(0,-1)!==r.via.slice(0,-1));
   const rules=choice.rules||[r];
   if(!remove&&keep.filter(x=>x.k===r.k).length+rules.length>GP_SIT_MAX)return null;
-  return {...D,situ:gpSitFix(remove?keep:[...rules,...keep])};
+  const specific=keep.filter(q=>q.k===r.k&&q.vs!=null&&!q.via);
+  return {...D,situ:gpSitFix(remove?keep:[...specific,...rules,...keep.filter(q=>!specific.includes(q))])};
 }

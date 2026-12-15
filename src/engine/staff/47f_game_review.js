@@ -181,7 +181,7 @@ function gpReviewMake(rec,s){
 function gpBriefMail(id,from,subject,report,actions,sgid){
   if(G.mail.some(m=>m.id===id))return;
   const {head,rows,follow}=report;
-  const body=[head,...rows.map(([name,text])=>name+' · '+text),...(report.matchups||[]).map(x=>x.title+' · '+x.lines.join(' / ')),follow].join('\n');
+  const body=[head,...gpSeriesBody(report.series),...(report.series?.games||[]).map(g=>[g.title,g.starter,g.change].filter(Boolean).join(' / ')),...rows.map(([name,text])=>name+' · '+text),...(report.matchups||[]).map(x=>x.title+' · '+x.lines.join(' / ')),follow].join('\n');
   const m=mail(from,subject,body,{id,kind:'경기',cat:'info',importance:'reference',acts:actions});
   if(m.id!==id)return;
   m.gpBrief=report;
@@ -189,7 +189,9 @@ function gpBriefMail(id,from,subject,report,actions,sgid){
   return m;
 }
 function gpPrepMail(){
-  if(WORLD_BUILD||G.unemp||G._away||!G.cal||!gpMgr(G.user))return;
+  if(WORLD_BUILD||G.unemp||G._away||!G.cal)return;
+  gpSeriesOpenDay();
+  if(!gpMgr(G.user))return;
   const d=G.day+1;
   if(d<G.cal.open||d<=G.cal.end&&!G.cal.sched[d]&&!G.makeup?.length)return;
   if(d>G.cal.end&&G.ps?.done)return;
@@ -198,18 +200,31 @@ function gpPrepMail(){
   const {op,theirs,ours,home,double,hand}=game, tid=G.user, m=gpMgr(tid);
   const id=`gp-pre-${tid}-${d}-${op}`;
   if(G.mail.some(x=>x.id===id))return;
-  const prep=gpPrepMeeting(gplDefault(),hand,game);
+  const {x,send}=gpSeriesPrepare(game);
+  if(!send)return;
+  const D=gplDefault(), prep=gpPrepMeeting(D,hand,game);
+  const series=x.mode==='series'?gpSeriesPreview(game,D):null;
   const head=`${home?'홈':'원정'}${game.ps?' · '+game.ps:''}${double?' · 두 경기 중 첫 경기 기준':''} / 예상 선발 ${ours?.name||'미정'} vs ${theirs?theirs.name+'('+gpHandText(hand)+')':'미정'}`;
   const rows=[[m.name+(m.interim?' 감독대행':' 감독'),prep.manager],
     ...prep.items.map(x=>[(x.person?x.person.name+' ':'')+x.role,x.title+' / '+x.why])];
   const matchups=prep.talk.map(t=>({title:t.title+' · '+t.sub,lines:t.options.map(x=>x.who+' “'+x.text+'” '+x.rules.map(gpSitLabel).join(' / '))}));
-  return gpBriefMail(id,'감독실',`경기 준비 · ${dmd(d)} ${tshort(op)}전`,
-    {type:'pre',d,op,head,rows,matchups,follow:'경기 준비에서 최신 명단으로 제안을 검토하세요. 감독과 합의하면 다음 경기부터 적용합니다.'},
+  const subject=series&&series.starts.length>1?`시리즈 준비 · ${tshort(op)} ${gpSeriesTitle(series)} · ${dmd(d)}부터`:`경기 준비 · ${dmd(d)} ${tshort(op)}전`;
+  const mail=gpBriefMail(id,'감독실',subject,
+    {type:'pre',d,op,head,rows,matchups,...(series?{series}:{}),follow:'경기 준비에서 최신 명단으로 제안을 검토하세요. 감독과 합의하면 다음 경기부터 적용합니다.'},
     [{l:'경기 준비 열기',a:'gpPrepOpen',v:id}]);
+  if(mail&&series){
+    x.pre=d;
+    x.expected=series.starts.map(({id,d,dh,name})=>({id,d,dh,name}));
+  }
+  return mail;
 }
 function gpReviewMail(rec){
   if(WORLD_BUILD||G.unemp||G._away||!rec.gpReview||rec.gid==null||![rec.home,rec.away].includes(G.user))return;
+  if(gpLedgerGames().some(g=>g.id===rec.gid))return;
   gpRecordFacts(rec);
+  return gpSeriesUpdate(rec);
+}
+function gpReviewSingle(rec){
   const {facts,...report}=rec.gpReview;
   const home=rec.home===G.user, op=home?rec.away:rec.home;
   const score=home?rec.hs+'–'+rec.as:rec.as+'–'+rec.hs;

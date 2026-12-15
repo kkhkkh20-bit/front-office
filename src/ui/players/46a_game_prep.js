@@ -7,7 +7,7 @@ function gpActiveTab(){
   if(GP_BOARD_TABS.some(([k])=>k===UI.gpTab))return UI.gpTab;
   /* Surface tomorrow's meeting on first use. Keep an explicit choice on
      this device, including the original field view, ahead of this default. */
-  return G.mail?.some(m=>m.gpBrief?.type==='pre'&&m.ctx?.tid===G.user&&m.gpBrief.d===G.day+1&&!ibSpoiled(m))?'prep':'def';
+  return G.mail?.some(m=>m.gpBrief?.type==='pre'&&m.ctx?.tid===G.user&&gpSeriesContains(m.gpBrief)&&!ibSpoiled(m))?'prep':'def';
 }
 function gpChooseTab(v){
   UI.gpTab=GP_BOARD_TABS.some(([k])=>v===k)?v:'def';
@@ -250,8 +250,12 @@ function gpReelLinks(m){
 function gpBriefHTML(report,m){
   const stats=report.keyStats?`<div class="gpb-score">${report.keyStats.map(([label,value])=>`<div><span>${esc(label)}</span><strong>${esc(value)}</strong></div>`).join('')}</div>`:'';
   const replay=m&&report.type==='post'?gpReelLinks(m):'';
+  const extra=m&&!m.part&&m.ctx?.tid===G.user&&!G.unemp&&!ibSpoiled(m)&&!spoilG();
+  const series=extra&&report.series?.starts?gpSeriesPanel(report.series,null,m):'';
+  const details=extra?gpSeriesDetails(m):'';
+  const mode=extra?gpDeliveryControls():'';
   const rows=report.decisions?.length?report.rows.slice(0,-report.decisions.length):report.rows;
-  return `<div class="gpb-report">${stats}<p>${esc(report.head)}</p>${replay}${gpDecisionRows(report,m)}${report.type==='post'?gpBriefExtra(report,m):''}<dl>${rows.map(([title,value])=>`<div><dt>${esc(title)}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl>${report.type==='pre'?gpBriefExtra(report,m):''}<p>${esc(report.follow)}</p></div>`;
+  return `<div class="gpb-report">${stats}<p>${esc(report.head)}</p>${series}${details}${replay}${gpDecisionRows(report,m)}${report.type==='post'&&extra?gpBriefExtra(report,m):''}<dl>${rows.map(([title,value])=>`<div><dt>${esc(title)}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl>${report.type==='pre'?gpBriefExtra(report,m):''}<p>${esc(report.follow)}</p>${mode}</div>`;
 }
 Object.assign(A,{
   gpPrepOpen(v){
@@ -295,13 +299,14 @@ Object.assign(A,{
   gpBriefInbox(v){
     UI.mf='tactics'; UI.mfPriority='all'; UI.mfFrom=null; UI.mfUnread=false;
     UI.ibSel=null; UI.ibOpen=null; UI.mailFocus=null; UI._ibFirst=true;
-    const m=v&&mailById(v);
+    const m=v&&mailById(String(v).split('~')[0]);
+    UI.gpPart=v&&String(v).includes('~')?v:null;
     if(m?.gpBrief&&!ibSpoiled(m))return A.openMail(m.id);
     A.go('inbox');
   },
   gpReplay(v){
     if(UI.cast||UI.castRet||G.castHold||G.live||UI.advRun||spoilG())return toast('진행 중인 경기를 마친 뒤 다시 볼 수 있습니다.');
-    const [id,chapter]=String(v).split('|'), m=mailById(id), i=gpReelGame(m);
+    const [id,chapter]=String(v).split('|'), m=gpSeriesMail(id), i=gpReelGame(m);
     if(i<0)return toast('이 경기의 중계 기록이 남아 있지 않습니다.');
     /* The broadcast's edited recap ends on the final play. Keep the mail
        selected beneath it, with no live-game cursor or change to the save. */
@@ -313,7 +318,7 @@ Object.assign(A,{
     render();
   },
   gpReviewBox(v){
-    const m=mailById(v);
+    const m=gpSeriesMail(v);
     if(!m?.gpBrief||m.sgid==null||ibSpoiled(m)||G.unemp||m.ctx?.tid!==G.user)return;
     const i=G.games.findIndex(g=>g.gid===m.sgid);
     if(i<0)return toast('이 경기의 박스스코어는 보관 기간이 지났습니다.');
