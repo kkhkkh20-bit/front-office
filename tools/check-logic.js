@@ -28382,7 +28382,7 @@ T('[구단 AI 12-14] [공격 운영 12-15] 특급 FA라도 보상금·연봉 예
   ok(!aiFaChase(A,p,4)&&n===__rngCalls(),'중복 주전 보강 또는 주 난수');
 });
 
-function clubYouth1215(){
+function clubWaiver1215(){
   const c=club1214(),{A,B,tid,add}=c;
   G.cfg.hard=true; G.day=G.cal.open+14; G.rolled=null;
   const p=add('SP',40,B.id); Object.assign(p,{age:21,sal:MIN_SAL,pot:66,yrs:1});
@@ -28391,7 +28391,7 @@ function clubYouth1215(){
   return {...c,p};
 }
 T('[구단 AI 12-14] [공격 운영 12-15] 현재 기량 기준에 못 미치는 고잠재 방출 선수도 실제 웨이버 순위와 계약을 따라 영입한다',()=>{
-  fresh(); const {A,B,p,tid}=clubYouth1215(),w=p.wv,calls=__rngCalls();
+  fresh(); const {A,B,p,tid}=clubWaiver1215(),w=p.wv,calls=__rngCalls();
   ok(w?.ok&&wvBar(tid)>ovr(p)&&wvWants(tid,p,w),'유망주 양수 신청 없음');
   ok(!wvWants(B.id,p,w)&&!wvWants(G.user,p,w),'방출 구단 또는 사용자로 자동 신청');
   const salary=w.c.sal; G.day=w.end;
@@ -28401,7 +28401,7 @@ T('[구단 AI 12-14] [공격 운영 12-15] 현재 기량 기준에 못 미치는
   ok(__rngCalls()===calls,'새 판단이 주 난수 사용');
 });
 T('[구단 AI 12-14] [공격 운영 12-15] 공시 중 선점·악성 계약·성장 여지 없는 선수는 피하고 무적 전환 뒤 합법적으로 영입한다',()=>{
-  fresh();const {p,A,B,tid}=clubYouth1215(),w=p.wv;
+  fresh();const {p,A,B,tid}=clubWaiver1215(),w=p.wv;
   ok(aiReleasedValue(A,p,w)>0&&!freeList().includes(p),'공시 중 무적 접근');
   const price=w.c.sal;w.c.sal=1000;ok(!wvWants(tid,p,w),'과도한 잔여 연봉');w.c.sal=price;
   const pot=p.pot;p.pot=43;ok(!wvWants(tid,p,w),'성장 여지 없음');p.pot=pot;
@@ -28478,7 +28478,7 @@ T('[구단 AI 12-14] [공격 운영 12-15] 계약 기간이 다른 경쟁 제안
   ok(!Number.isFinite(bid(1000))&&bid(1005)===1005&&__rngCalls()===call,'동률을 우세한 금액으로 판단');
 });
 T('[구단 AI 12-14] [공격 운영 12-15] 두 자리만 비어도 우수한 방출 유망주는 잡고 마지막 한 자리와 외국인 몫은 남긴다',()=>{
-  fresh();const {A,p,tid,add}=clubYouth1215();
+  fresh();const {A,p,tid,add}=clubWaiver1215();
   for(const t of G.teams)if(t!==A)t.plan={k:'tight'};
   p.wv.ok=false;G.day=p.wv.end;wvDaily();
   for(let i=domesticRegN(tid);i<ROSTER_MAX-2;i++)add('RP',38);
