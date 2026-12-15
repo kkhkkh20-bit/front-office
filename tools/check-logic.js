@@ -24944,8 +24944,9 @@ T('[12-12 roster-easy 에디터 표] 엑셀에서 복사한 여러 칸을 붙여
   const tid=G.user, L=edtRows(tid,'B'), view={ids:L.map(p=>p.id),cols:edtCols('B',tid).map(c=>c[0])};
   /* old: name..edu,ratings,pot,sal,yrs,injury columns -> new (owner 12-12 "almost every value"): grouped columns 기본/능력/성격/몸/특성/계약/기록 */
   /* 12-13: old '...,pos,hand,...,pot,mor,...' -> new: editor-pop 서브 포지션 (subPos) after pos, ratings-1213 세부 rx.* after pot */
-  ok(L.length>3&&view.cols.join()==='name,team,age,no,pos,subPos,hand,school,edu,nat,r.con,r.pow,r.eye,r.spd,r.def,r.vit,pot,rx.bab,rx.avk,rx.gap,rx.bunt,rx.pull,rx.pffb,rx.pfbrk,rx.pfoff,rx.vl,rx.vr,rx.sb,rx.br,rx.rng,rx.rea,rx.fld,rx.arm,rx.acc,rx.dp,rx.blk,rx.cs,rx.cmp,rx.cns,rx.big,rx.adp,rx.rec,mor,pers.pro,pers.amb,pers.loy,pers.temp,injNow,injDays,injClear,inj,fat,styFix,sty,sal,yrs,multi,copt,svc,rsy,fEnd,mil,milY,recNow,clrStats','표 열 순서: '+view.cols.join());
-  ok(edtCols('B',tid,'pers').map(c=>c[0]).join()==='name,mor,pers.pro,pers.amb,pers.loy,pers.temp'&&edtCols('P',tid,'abil').map(c=>c[0]).join()==='name,r.stf,r.ctl,r.sta,pot','그룹 칩별 열');
+  /* 12-15: the domestic MLB preference field follows morale in both views. */
+  ok(L.length>3&&view.cols.join()==='name,team,age,no,pos,subPos,hand,school,edu,nat,r.con,r.pow,r.eye,r.spd,r.def,r.vit,pot,rx.bab,rx.avk,rx.gap,rx.bunt,rx.pull,rx.pffb,rx.pfbrk,rx.pfoff,rx.vl,rx.vr,rx.sb,rx.br,rx.rng,rx.rea,rx.fld,rx.arm,rx.acc,rx.dp,rx.blk,rx.cs,rx.cmp,rx.cns,rx.big,rx.adp,rx.rec,mor,mlbInterest,pers.pro,pers.amb,pers.loy,pers.temp,injNow,injDays,injClear,inj,fat,styFix,sty,sal,yrs,multi,copt,svc,rsy,fEnd,mil,milY,recNow,clrStats','표 열 순서: '+view.cols.join());
+  ok(edtCols('B',tid,'pers').map(c=>c[0]).join()==='name,mor,mlbInterest,pers.pro,pers.amb,pers.loy,pers.temp'&&edtCols('P',tid,'abil').map(c=>c[0]).join()==='name,r.stf,r.ctl,r.sta,pot','그룹 칩별 열');
   const [a,b]=[L[0],L[1]], save=JSON.stringify(G), rng=__rngState(), calls=__rngCalls(), pend={};
   const pa=a.pos==='LF'?'RF':'LF', pb=b.pos==='RF'?'LF':'RF', r=edtPaste(pend,view,a.id,'age',\`\${a.age+1}\\t7\\t\${pa}\\n\${b.age+2}\\t8\\t\${pb}\\r\\n\`);
   ok(r.set.length===6&&r.skip===0,'6칸 붙여 넣기: '+JSON.stringify(r));
@@ -24956,6 +24957,23 @@ T('[12-12 roster-easy 에디터 표] 엑셀에서 복사한 여러 칸을 붙여
   ok(r3.skip>=3,'표 밖·고칠 수 없는 칸은 건너뜀: '+JSON.stringify(r3));
   ok(edtParse('1\\t2\\r\\n3\\t4\\n').length===2&&edtParse('').length===0,'TSV 줄 나누기');
   ok(JSON.stringify(G)===save&&__rngState()===rng&&__rngCalls()===calls,'붙여 넣기는 저장·주 난수를 바꾸지 않음');
+});
+T('[12-12 roster-easy 에디터 표] 메이저 선호도 열을 붙여 넣고 외국인 잠금과 자동 복원을 확인한다',()=>{
+  fresh(); G.cfg=G.cfg||{}; delete G.cfg.hard;
+  const tid=G.user, p=edtRows(tid,'B').find(x=>!x.foreign);
+  const view={ids:[p.id],cols:edtCols('B',tid,'pers').map(x=>x[0])}, pend={}, save=JSON.stringify(G), calls=__rngCalls();
+  const goal=edtCell(p,'mlbInterest')==='95'?'94':'95';
+  const pasted=edtPaste(pend,view,p.id,'mor','71\\t'+goal+'\\t65');
+  ok(pasted.set.map(x=>x.k).join()==='mor,mlbInterest,pers.pro'&&pend[p.id].mlbInterest===goal,'메이저 선호도 열과 양쪽 칸');
+  ok(edtLocked({...p,foreign:1},'mlbInterest')&&!edtLocked(p,'mlbInterest'),'메이저 선호도 잠금 대상');
+  ok(JSON.stringify(G)===save,'붙여 넣기가 적용 전에 저장을 수정함');
+  const r=edtApply(tid,pend);
+  ok(!r.err&&p.mlb===+goal&&p.rsMlb===+goal&&edtCell(p,'mlbInterest')===goal,'선호도 적용 '+r.err);
+  const again={};
+  edtPaste(again,view,p.id,'mlbInterest','자동');
+  const a=edtApply(tid,again);
+  ok(!a.err&&p.mlb==null&&p.rsMlb==null&&edtCell(p,'mlbInterest')==='자동','선호도 자동 복원 '+a.err);
+  ok(isEdited()&&editedBlock()&&calls===__rngCalls(),'편집 표시와 주 난수');
 });
 T('[12-12 roster-easy 에디터 표] 틀린 칸이 하나라도 있으면 아무것도 적용하지 않고 칸별 이유를 돌려주며, 고친 뒤에는 한 번에 적용되고 편집 표시가 붙는다',()=>{
   fresh(); G.cfg=G.cfg||{}; delete G.cfg.hard;
