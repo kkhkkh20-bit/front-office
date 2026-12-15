@@ -72,6 +72,45 @@ const save=fs.readFileSync(process.argv[2]);
       await page.evaluate(()=>A.itab('fin:bud'));
       const end=await page.evaluate(()=>G.teams.map(t=>[t.id,t.cash,t.b3?.cx?.net,t.b3?.uS]));
       assert.deepEqual(end,state,'views changed money');
+      // A first January after expansion contains more table rows than last
+      // year's standings. An appended club has no old finish, even in a league.
+      const prior=await page.evaluate(()=>{
+        const S=standOrder(),h=G.history?.[G.history.length-1];
+        if(S.live||!h?.order||h.y!==G.year-1)return null;
+        const user=G.user,ids=h.order.map(x=>x.tid??x),rows=[];
+        try{
+          for(const t of G.teams){
+            G.user=t.id;
+            const want=ids.indexOf(t.id)+1||null;
+            const row=goalRankCell({rank:3});
+            const lg=goalRankCell({rank:3,lg:1});
+            rows.push([t.id,want,ibdRank(t.id),row.cur,lg.cur,row.detail,lg.detail]);
+          }
+        }finally{ G.user=user; }
+        let club=null,mail=null,detail=null;
+        if(G.goals?.rank&&!G.unemp){
+          const d=document.createElement('div');d.innerHTML=ibdPR(true);mail=d.textContent;
+          detail=goalRankCell(G.goals).detail;
+          if(fmOn()){
+            A.go('club:info');A.itab('clubppl:pr');
+            club=document.querySelector('.fx-prs .fx-facts')?.innerText||'';
+          }
+        }
+        return {rows,club,mail,detail};
+      });
+      if(prior){
+        assert.equal(prior.rows.length,20);
+        for(const [id,want,rank,cur,league,detail,lgDetail] of prior.rows){
+          assert.deepEqual([rank,cur],[want,want],'previous place of club '+id);
+          assert.equal(detail,want?'지난 시즌 '+want+'위':'지난 시즌 기록 없음');
+          if(!want)assert.deepEqual([league,lgDetail],[null,'지난 시즌 기록 없음']);
+        }
+        if(prior.detail){
+          assert.ok(prior.mail.includes(prior.detail));
+          if(!phone)assert.ok(prior.club.includes(prior.detail));
+        }
+        console.log('PASS',width,'previous ranks, newcomers',prior.rows.filter(x=>x[1]===null).length);
+      }
       assert.deepEqual(errors,[]);
       console.log('PASS',width,'20 clubs, cap, last books and media rights, final row reachable');
       await ctx.close();
