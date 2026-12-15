@@ -42,9 +42,9 @@ async function swipe(page,selector){const loc=page.locator(selector).first();awa
  await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await page.waitForTimeout(180);
 }finally{await cdp.detach();}}
 
-async function drag(page,x,y,dx,dy,mid){const cdp=await page.context().newCDPSession(page);try{await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
+async function drag(page,x,y,dx,dy,mid,end='touchEnd'){const cdp=await page.context().newCDPSession(page);try{await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
  for(let i=1;i<=10;i++){await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x+dx*i/10,y:y+dy*i/10}]});if(i===5&&mid)await page.evaluate(mid);await page.waitForTimeout(20);}
- await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await page.waitForTimeout(150);}finally{await cdp.detach();}}
+ await cdp.send('Input.dispatchTouchEvent',{type:end,touchPoints:[]});await page.waitForTimeout(150);}finally{await cdp.detach();}}
 /* 끌기 축 잠금(41_guard_boot.js): Chromium은 스스로 한 축으로 잠그므로, iOS처럼 다른 축이 같이 밀린 상황을 끌기 중간에 직접 만들고 되돌려지는지 본다.
    또 끝에서 더 당기는 세로 끌기는 막고(튕김), 움직일 수 있는 쪽은 그대로 두는지, 휴대폰 세로에서 목록을 내리면 위 줄이 접히는지(ws-up) 본다 */
 async function axisLock(page,base,label,phone){
@@ -59,6 +59,25 @@ async function axisLock(page,base,label,phone){
  await page.waitForTimeout(1000);/* 손을 뗀 뒤 관성 잠금(0.9초)이 풀린 다음 */await page.evaluate(()=>{const d=document.querySelector('#axt');d.scrollTop=0;window.__pv=[];});await drag(page,140,200,0,120);
  r=await page.evaluate(()=>window.__pv);assert.ok(r.length&&r.at(-1)===true,label+' 위 끝에서 더 당기면 막음 '+JSON.stringify(r));
  await page.evaluate(()=>{window.__pv=[];});await drag(page,140,300,0,-120);r=await page.evaluate(()=>({pv:window.__pv,t:document.querySelector('#axt').scrollTop}));assert.ok(!r.pv.some(Boolean)&&r.t>60,label+' 움직일 수 있는 쪽은 그대로 '+JSON.stringify(r));
+ // An OS interruption sends touchcancel without a following touchend.
+ // Switch axes using the keyboard. A fresh touchstart would hide a stale lock.
+ const region=page.locator('#axt');
+ for(const vertical of [true,false]){
+  await region.evaluate(d=>{
+   d.tabIndex=0;d.focus();d.scrollLeft=d.scrollTop=300;
+   d.dataset.cancelled='';d.addEventListener('touchcancel',()=>{d.dataset.cancelled='yes';},{once:true});
+  });
+  await drag(page,140,240,vertical?-12:-120,vertical?-120:-12,null,'touchCancel');
+  await page.waitForTimeout(1000);
+  const position=()=>region.evaluate(d=>({left:d.scrollLeft,top:d.scrollTop,cancelled:d.dataset.cancelled}));
+  const before=await position();
+  assert.equal(before.cancelled,'yes',label+' 터치 취소 이벤트');
+  assert.ok(vertical?before.top>330:before.left>330,label+' 취소 전 이동 '+JSON.stringify(before));
+  await region.press(vertical?'ArrowRight':'ArrowDown');
+  await page.waitForTimeout(450);
+  const after=await position();
+  assert.ok(vertical?after.left>before.left:after.top>before.top,label+' 터치 취소 후 반대 축 스크롤 '+JSON.stringify({before,after}));
+ }
  await page.evaluate(()=>document.querySelector('#axt').remove());
  // 12-12부터 휴대폰 선수 명단도 넓은 표다. 명단 안에서만 가로로 움직이고 세로 위치와 페이지는 유지한다.
  for(const route of ['roster','league:stand','trade:market','transfer:fa','league:score']){

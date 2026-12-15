@@ -19,6 +19,7 @@ const {chromium}=require('playwright'),{startSiteServer}=require('./lib/site-ser
    const fit=async w=>{ const m=await page.evaluate(()=>({sw:document.documentElement.scrollWidth,cw:document.documentElement.clientWidth,sh:document.documentElement.scrollHeight,ch:document.documentElement.clientHeight}));
      assert.ok(m.sw<=m.cw+1,`${w} ${width}: horizontal overflow ${m.sw}>${m.cw}`); if(width>=1100)assert.ok(m.sh<=m.ch+1,`${w} ${width}: PC page scroll ${m.sh}>${m.ch}`); };
    await page.evaluate(()=>A.rsOpen());
+   await page.click('[data-a="rsTab"][data-v="make"]');
    await page.waitForFunction(()=>RS_WORLDS[RS_Y0]&&RS_WORLDS[RS_Y0].j,null,{timeout:300000});
    /* ---- 양식 받기 ---- */
    await page.evaluate(()=>{ window.__dl=null; exlDownload=(b,n)=>{ window.__dl={b:Array.from(b),n}; }; });
@@ -60,9 +61,9 @@ const {chromium}=require('playwright'),{startSiteServer}=require('./lib/site-ser
    await shot('photos-only'); await fit('photos-only');
    /* ---- guide ---- */
    await page.click('[data-a="rsGuide"]');
-   /* old→new: the targeted worksheet adds a sixteenth step and team import now supports export. Check headings, worksheet and club hand-off routes in both guides. */
+   /* old→new: the targeted worksheet and tenure guide add steps for club affinity and the franchise exception. Check headings, worksheet and club hand-off routes in both guides. */
    const guide=await page.locator('.rs-guide-ov li b').allTextContents();
-   assert.deepEqual(guide,['양식 받기','AI로 만들기','대상 선수만 엑셀로 받기','AI 답변 확인','명단과 기록 채우기','기존 선수에 더하기','한 선수의 통산·시즌 기록','시즌 기록과 병역',
+   assert.deepEqual(guide,['양식 받기','AI로 만들기','대상 선수만 엑셀로 받기','AI 답변 확인','명단과 기록 채우기','기존 선수에 더하기','한 선수의 통산·시즌 기록','구단 호감','프랜차이즈 예외','시즌 기록과 병역',
      '게임 안에서 보완하기','따로 작업한 파일 합치기','지난 우승팀 정하기','리그 꾸미기','구단별로 합치기','사진 넣기','검사하고 시작하기','공유하기']);
    const help=await page.locator('.rs-guide-ov').innerText();
    assert.ok(help.includes('Shift+F2')&&help.includes('도구 → 새 게임용 로스터 저장 → 내 로스터에 사본 저장'));

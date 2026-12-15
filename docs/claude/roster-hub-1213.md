@@ -10,11 +10,11 @@ Owner 12-13: publish/download `.fopatch` rosters inside the app.
 - Reports: one per player; 3 reports hide the item (`hidden=1`) until admin review. Admin "다시 공개" clears reports; "내림" sets `hidden=2`. `DELETE /player` removes the player's uploads and reports.
 
 ## Client (`src/ui/players/72j_roster_hub.js`, CSS `92_roster_hub_1213.css`)
-- New game › 로스터 모드: tabs 내 로스터 파일 / 로스터 공유소. 받기 -> `rsAddFile` (library) -> preview -> 구단 고르기. 올리기 packs the previewed world (patchPayload + `rosterSetWorkbook(ids)`).
-- Editor › 파일 받기: tabs 파일 / 로스터 공유소; '공유소에 올리기' next to '패치 파일로 저장'. 받기 -> `patchOpenFile` -> 패치 적용. 올리기 = patchPayload + `rsSeasonBook(exlWorkbook())` (same as the file export with 엑셀 사본; drops the workbook if > 20 MB).
+- New game › 로스터 모드 → 받고 시작 validates the file, stores a local copy keyed by public item ID and opens the team picker on a clean import. Warnings and 더보기 → 미리보기 show the review screen. 더보기 → 파일만 받기 downloads a portable copy. 내 로스터 replays the local file or shows a preview when the user selects its title. 로스터 만들기 separates the season and workbook controls from browsing. 올리기 packs the previewed world (patchPayload + `rosterSetWorkbook(ids)`).
+- Editor › 파일 받기: tabs 파일 / 로스터 공유소; '공유소에 올리기' next to '패치 파일로 저장'. 적용 전 확인 → `patchOpenFile` -> 패치 적용. 올리기 = patchPayload + `rsSeasonBook(exlWorkbook())` (same as the file export with 엑셀 사본; drops the workbook if > 20 MB).
 - 패치로 새 게임 links to the hub. Ladder admin page has a 로스터 공유소 검토 panel.
 - Offline/503/static file: message only; file export/import untouched.
-- [Creator workflow](roster-studio-1214.md) adds links on public items. The fragment `#roster=FO-r` plus 12 hex digits only exposes a public ID. Both title screens show 공유 로스터 보기 for valid links. The first click requests public metadata. 받기 remains a separate action. The link generator omits the query and any existing fragment, and hub search accepts same-origin links.
+- [Creator workflow](roster-studio-1214.md) adds links on public items. The fragment `#roster=FO-r` plus 12 hex digits only exposes a public ID. Both title screens show 공유 로스터 보기 for valid links. The first click requests public metadata. Opening the roster remains a separate action. The link generator omits the query and any existing fragment, and hub search accepts same-origin links.
 
 ## .fopatch start block + balance (owner 12-13 follow-up)
 - New game started from any `.fopatch` (patch new-game `patchApplyUI` title branch, roster mode `rsApplyData` with `data.patch`) gets `markEdited('patch')`; `editedBlock()` then returns one-line `EDITED_PATCH_MSG` (ladder/cup screens already show editedBlock). Applying a patch to the current save is unchanged: cosmetic-only stays eligible, rating/contract edits mark as before. Old games started from a .fopatch before this change are not marked (no reliable marker).
