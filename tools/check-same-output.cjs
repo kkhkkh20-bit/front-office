@@ -40,12 +40,17 @@ if(FULL){ runTo('seasonEnd',()=>G.ps&&G.ps.done,400); runTo('newYear',()=>G.year
 return {stages:out,next:R()};`;
 function runEngine(file,seed){ const src=fs.readFileSync(file,'utf8'); return new Function('SEED','HASH','FULL','NEW_GAME_ONLY','STRIP',src+RUNNER)(seed,sha,FULL,NEW_GAME_ONLY,STRIP_FN); }
 function runAll(file){ const res={}; for(const s of SEEDS){ const t=Date.now(); try{ res[s]=runEngine(file,s); }catch(e){ res[s]={error:String(e&&e.message||e).slice(0,200)}; } console.log(`seed ${s}: ${res[s].error?'ERROR '+res[s].error:res[s].stages.map(x=>x.stage+' '+x.hash).join(' · ')} (${((Date.now()-t)/1000).toFixed(0)}s)`); } return res; }
-function diff(a,b){ const bad=[]; for(const s of SEEDS){ const A=a[s],B=b[s]; if(!A||!B){ bad.push(`seed ${s}: missing in ${A?'baseline':'current'}`); continue; } if(A.error||B.error){ if(LEGEND_CHECK||NEW_GAME_ONLY||A.error!==B.error)bad.push(`seed ${s}: error differs (${A.error||'-'} vs ${B.error||'-'})`); continue; }
-    if(LEGEND_CHECK&&A.stages.length!==B.stages.length){bad.push(`seed ${s}: stage count differs`);continue;}
-    const n=Math.min(A.stages.length,B.stages.length); for(let i=0;i<n;i++){ const x=A.stages[i],y=B.stages[i]; const prePlay=['newGame','foundingDraft','setup'].includes(x.stage);
+function diff(a,b){ const bad=[]; for(const s of SEEDS){ const A=a[s],B=b[s]; if(!A||!B){ bad.push(`seed ${s}: missing in ${A?'baseline':'current'}`); continue; }
+    // Matching exceptions and matching prefixes provide no evidence about
+    // a failed seed or an omitted checkpoint, in any comparison mode.
+    if(A.error||B.error){ bad.push(`seed ${s}: run failed (current: ${A.error||'-'}, reference: ${B.error||'-'})`); continue; }
+    if(!Array.isArray(A.stages)||!Array.isArray(B.stages)||!A.stages.length||A.stages.length!==B.stages.length){
+      bad.push(`seed ${s}: stage count differs or missing (${A.stages?.length??'-'} vs ${B.stages?.length??'-'})`); continue;
+    }
+    for(let i=0;i<A.stages.length;i++){ const x=A.stages[i],y=B.stages[i]; const prePlay=['newGame','foundingDraft','setup'].includes(x.stage);
       // The feature changes coverage and fan opinion once days advance.
       if(x.stage!==y.stage||((!LEGEND_CHECK||prePlay)&&x.hash!==y.hash)||x.calls!==y.calls||x.day!==y.day||x.year!==y.year){ bad.push(`seed ${s}: first difference at stage "${x.stage}" (day ${x.day}/${y.day}, calls ${x.calls}/${y.calls}, hash ${x.hash}/${y.hash})`); break; } }
-    if(!bad.some(m=>m.startsWith(`seed ${s}:`))&&A.stages.length===B.stages.length&&A.next!==B.next)bad.push(`seed ${s}: next RNG value differs`); }
+    if(!bad.some(m=>m.startsWith(`seed ${s}:`))&&A.next!==B.next)bad.push(`seed ${s}: next RNG value differs`); }
   return bad; }
 console.log(`same-output: ${path.relative(ROOT,ENGINE)} · seeds ${SEEDS.join(',')} · ${NEW_GAME_ONLY?'new game only':FULL?'full (first season + winter)':'quick (40 days after opening)'}`);
 const cur=runAll(ENGINE);
