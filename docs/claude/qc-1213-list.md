@@ -201,3 +201,6 @@
 - [자동 저장 대기 시간·탭 숨김 직후 실제 저장값 검사](https://github.com/kkhkkh20-bit/front-office/commit/85bbfbc56621da168e031d21ebe9057a4438e746)
 - [관찰 명단의 분류·포지션·관찰 0회 복합 필터와 선수 상세 검사](https://github.com/kkhkkh20-bit/front-office/commit/03acd0fc5b2b4b8693079a6537f6d356cb06ec9b)
 - [해외 관찰 명단 15명·은퇴 보관·선수별 사진 연결 검사](https://github.com/kkhkkh20-bit/front-office/commit/25bfadbb6d34cbcb94948130bb7b3a76c8db36da)
+- [의무진 후보·영입·해임 검사 진입 오류](https://github.com/kkhkkh20-bit/front-office/commit/54c64536757b249035ae3fe4874bf4d0808aebab)
+- [선수 피로·휴식·부상 시즌 검사 실행 오류](https://github.com/kkhkkh20-bit/front-office/commit/7c6aa5e79e9edbe2083aae85254c452523aca2c8)
+- [유망주 5시즌 추적 검사 실행 오류](https://github.com/kkhkkh20-bit/front-office/commit/7c6aa5e79e9edbe2083aae85254c452523aca2c8)
