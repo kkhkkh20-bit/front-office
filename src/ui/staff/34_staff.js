@@ -193,7 +193,7 @@ function analystAssignment(a,rank){
     <div class="an-id">
       ${avImg({persona:'staff',role:'ana',pid:a.id,name:a.name,age:a.age})}
       <div class="an-identity"><div>${staffNameLink(a,'analyst')} ${sfStars(a.skill)}</div><span${ageTip?` class="an-age" title="${ageTip}"`:''}>${a.age}세 · 연 ${money(a.sal)}</span></div>
-      <div class="an-contribution">${weight?`<b title="역할 안에서의 반영 비율">반영 ${weight}</b>`:'<b class="warn">상위 3명 외</b>'}${state}</div>
+      <div class="an-contribution">${weight?`<b title="별이 높은 순, 같으면 이 역할 능력이 높은 순으로 100·60·30% 반영합니다. 적응 중에는 별을 절반으로 봅니다.">반영 ${weight}</b>`:'<b class="warn">상위 3명 외</b>'}${state}</div>
     </div>
     <div class="an-fields" aria-label="분야별 능력">${skills}</div>
     <div class="an-fit"><span class="${high?'an-best':''}">${match}</span><span title="${esc(anlTraitTip(a))}">희망 · ${esc(prefLabel)}</span></div>
@@ -208,7 +208,7 @@ function anlView(){
   const fields=[['opp','실점 억제'],['trk','평가 오차 '+effWord(1-E.sdm,.2,.1)+' 줄임'],['vid','타격 공략']];
   const longGroup=fields.some(([k])=>team.filter(a=>a.role===k).length>ANA_TOP);
   const columns=fields.map(([key,label])=>{
-    const people=team.filter(a=>a.role===key).sort((a,b)=>anaNow(b)-anaNow(a));
+    const people=anaRank(team,key);
     const power=(anaPow(key)*anaRoleQuality(G.user,key)).toFixed(1);
     const count=people.length;
     return `<section class="an-group${count>ANA_TOP?' an-crowded':''}" data-role="${key}" data-anrole="${key}" tabindex="-1" aria-label="${AROLE[key].l}">
@@ -223,7 +223,7 @@ function anlView(){
       <div class="ui-tools">
         <button type="button" class="btn${UI.anReport?' on':''}" data-a="anlReport" aria-pressed="${!!UI.anReport}">${UI.anReport?'배치로 돌아가기':'분석 보고'}</button>
         <details class="analyst-role-help"><summary class="ui-ctl">역할 설명</summary>
-          <div class="list"><p>${anaRuleTxt()}. 새로 오거나 역할을 바꾼 분석원은 30일 동안 효과가 절반입니다. 아래의 역할 버튼을 누르거나 분석원을 다른 역할로 끌어 옮길 수 있습니다.</p>
+          <div class="list"><p>${anaRuleTxt()}. 순서는 자동으로 정해지며 별이 높은 순, 별이 같으면 그 역할 능력이 높은 순입니다. 새로 오거나 역할을 바꾼 분석원은 30일 동안 효과가 절반입니다. 아래의 역할 버튼을 누르거나 분석원을 다른 역할로 끌어 옮길 수 있습니다.</p>
           ${fields.map(([k])=>`<p><b>${AROLE[k].l}</b> ${esc(AROLE[k].d)}</p>`).join('')}</div>
         </details>
         <button class="btn" data-a="smkGo" data-v="an" title="분석원 자유 계약 후보 ${available}명">스태프 시장 ${available}명</button>
