@@ -28511,6 +28511,92 @@ T('[구단 AI 12-14] [공격 운영 12-15] 7월 특급 활약은 통상 한도�
     ok(__rngCalls()===calls,'선제 협상이 주 난수 사용');
   }finally{seasonWar=war;extDemandAll=demand;}
 });
+T('[구단 AI 12-14] [공격 운영 12-15] 특급 FA의 4년 경쟁안은 3년을 고집하지 않고 선수 요구 기간 안에서 실제로 경신한다',()=>{
+  fresh();const {p,tid}=clubAuction1215();
+  const F=G.fa,I=faRzS().it[p.id][tid], u=F.offers[p.id], offers=F.ai[p.id];
+  offers[tid].years=I.y=3;I.w=950;I.out=1;
+  const c=__rngCalls();
+  ok(faRzEq(u,3)>I.w&&faRzEq(u,4)<I.w,'기간 경쟁 준비');
+  faRzDaily(p,G.day);
+  const b=offers[tid];
+  ok(b.years===4&&b.annual===935&&offScore(b)>offScore(u)&&I.rd===G.day&&!I.out,'계약 기간 경쟁 누락');
+  ok(faRzS().n[p.id]===1&&b.annual<=I.w&&__rngCalls()===c,'중복 인상 또는 자체 한도 초과');
+  u.annual=940;G.day++;faRzDaily(p,G.day);
+  ok(offers[tid]===b&&faRzS().n[p.id]===1,'기간을 바꿔 이틀 제한 우회');
+});
+T('[구단 AI 12-14] [공격 운영 12-15] FA 기간 맞추기는 노장·예산 초과·단기 희망·이미 제시한 연봉 감액을 피한다',()=>{
+  fresh();const {p,A,tid,r}=clubAuction1215(), u=G.fa.offers[p.id];
+  const b=G.fa.ai[p.id][tid];
+  b.annual=945;b.years=3;
+  const match=()=>aiFaMatchTerm(A,p,u,3,950), c=__rngCalls();
+  ok(match()?.annual===945,'기존 연봉보다 낮춤');
+  p.ask.years=3;ok(!match(),'선수 희망 기간 초과');p.ask.years=4;
+  u.years=3;ok(!match(),'경쟁 팀도 제안하지 않은 연장');u.years=4;
+  p.age=32;ok(!match(),'35세까지 장기 보장');p.age=28;
+  const s=r.sign;r.sign=1;ok(!match(),'보상금 생략');r.sign=s;
+  ok(!aiFaMatchTerm(A,p,u,3,940)&&__rngCalls()===c,'연봉 한도 또는 주 난수');
+});
+T('[구단 AI 12-14] [공격 운영 12-15] FA 직전 특급 활약은 새해에도 평가하고 오래 부진한 선수의 한 해 반짝에는 신중하다',()=>{
+  fresh();const {p}=clubAuction1215(), old=seasonWar, oldExp=faExpWar;
+  for(const k in p.r)if(k!=='vit')p.r[k]=56;
+  G.fa.y0=G.year-1;const c=__rngCalls();
+  try{
+    seasonWar=(q,y)=>y===G.fa.y0?3.8:0;
+    faExpWar=()=>2.5;ok(aiFaImpact(p),'해를 넘긴 FA의 직전 시즌 누락');
+    faExpWar=()=>1.1;ok(!aiFaImpact(p),'짧은 표본 하나로 추격');
+    faExpWar=()=>2.5;seasonWar=()=>1.3;
+    ok(!aiFaImpact(p)&&__rngCalls()===c,'평범한 선수까지 과열');
+  }finally{seasonWar=old;faExpWar=oldExp;}
+});
+T('[구단 AI 12-14] [공격 운영 12-15] 평가액은 충분해도 3년안 최저 인상액이 연봉 예산을 넘으면 4년안을 검토한다',()=>{
+  fresh();const {p,tid,r}=clubAuction1215(), F=G.fa;
+  const I=faRzS().it[p.id][tid], b=F.ai[p.id], n=__rngCalls();
+  b[tid].years=I.y=3;I.w=1200;r.line=capPayNext(tid)+950;
+  ok(faAiOk(tid,p,b[tid])&&!faAiOk(tid,p,{annual:980,years:3})&&
+     faAiOk(tid,p,{annual:935,years:4}),'기간별 가용 예산 준비');
+  faRzDaily(p,G.day);
+  ok(b[tid].years===4&&b[tid].annual===935&&I.rd===G.day&&faAiOk(tid,p,b[tid]),'예산 안에서 가능한 장기 제안 누락');
+  ok(n===__rngCalls(),'주 난수 소비');
+});
+function clubReport1215(){
+  const c=clubAuction1215(), {p,tid}=c;
+  const agents=agInit();
+  p.agId=+Object.keys(agents).find(k=>agents[k].act!==false);
+  agentOf(p).style='auction';
+  const F=G.fa, bids=F.ai[p.id], I=faRzS().it[p.id][tid];
+  const review=()=>withRng(1,()=>agShopTick0(p,{need:3,next:G.day,round:0},bids,G.day,false));
+  return {...c,F,bids,I,review};
+}
+T('[구단 AI 12-14] [공격 운영 12-15] 에이전트 보고 때 예산 밖으로 가격을 올려 유효한 기존 제안을 잃지 않는다',()=>{
+  fresh(); const {p,r,tid,bids,I,review}=clubReport1215();
+  const cap=r.line,c=__rngCalls(), prev=bids[tid];
+  r.line=capPayNext(tid)+910;
+  ok(faAiOk(tid,p,prev)&&!faAiOk(tid,p,{annual:935,years:4}),'예산 경계 준비');
+  review();faPruneAi(p.id);
+  ok(bids[tid]?.annual===900&&bids[tid].years===4&&I.rd==null,'허수 제안 또는 기존 입찰 손실');
+  r.line=cap;review();
+  ok(bids[tid].annual>930&&bids[tid].annual<=I.w&&I.rd===G.day&&faAiOk(tid,p,bids[tid]),'자금 여유에도 경쟁 포기');
+  ok(__rngCalls()===c&&faRzS().n[p.id]===1,'보고 인상 중복 또는 주 난수');
+});
+T('[구단 AI 12-14] [공격 운영 12-15] 시장 보고와 일일 경매가 동일한 이틀 간격과 한도를 사용한다',()=>{
+  fresh();const {p,tid,F,bids,I,review}=clubReport1215();
+  const n=__rngCalls(),u=F.offers[p.id];
+  I.w=950;review();
+  const a=bids[tid].annual;ok(a>930&&a<=950&&I.rd===G.day,'보고 평가액 초과');
+  I.w=1200;u.annual=1000;G.day++;faRzDaily(p,G.day);
+  ok(bids[tid].annual===a,'보고 다음날 재입찰');
+  G.day++;faRzDaily(p,G.day);const b=bids[tid].annual;
+  ok(b>1000&&I.rd===G.day,'일일 경매 재입찰 누락');
+  u.annual=1100;G.day++;review();
+  ok(bids[tid].annual===b&&faRzS().n[p.id]===2&&__rngCalls()===n,'시장 보고를 이용한 재입찰 또는 주 난수');
+});
+T('[구단 AI 12-14] [공격 운영 12-15] 일일 FA 재입찰도 에이전트 협상 결렬 기간에는 쉬고 기존 제안을 유지한다',()=>{
+  fresh();const {p,tid}=clubAuction1215(), bid=G.fa.ai[p.id][tid];
+  ctFold(bid);const d=bid.fold,n=__rngCalls();
+  faRzDaily(p,G.day);ok(G.fa.ai[p.id][tid].annual===900&&!faRzS().n[p.id],'결렬 기간 무시');
+  G.day=d;faRzDaily(p,G.day);
+  ok(G.fa.ai[p.id][tid].annual>930&&G.fa.ai[p.id][tid].rounds===1&&__rngCalls()===n,'협상 재개 실패');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;

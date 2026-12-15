@@ -8,11 +8,19 @@ function faWarCap(t,p){ const e=faExpWar(p); if(e==null)return null; return Math
 // Extra competition for an impact free agent is a club decision. A high
 // compensation grade alone is not evidence of performance. Do not feed this
 // bidding premium back into the market's calculation of the player's ask.
+function aiFaImpact(p){
+  const o=ovr(p);
+  if(o>=62)return true;
+  if(o<54)return false;
+  const career=faExpWar(p);
+  // A big platform year still needs support from a multi-season estimate.
+  // Use the same completed season when negotiations run into January.
+  return career>=3||o>=60&&career>=2||career>=2.25&&seasonWar(p,G.fa?.y0??G.year)>=3.5;
+}
 function aiFaChase(t,p,years=p?.ask?.years){
   if(!t||!p||!aiRecruitOn(t.id)||!faRzOn()||p.team!=null||p.foreign||p.faFrom==null||
      !p.ask||!years||p.age+years-1>36||t.cash<0)return 0;
-  const o=ovr(p);
-  if(o<54||o<62&&!(faExpWar(p)>=3))return 0;
+  if(!aiFaImpact(p))return 0;
   const own=p.faFrom===t.id, plan=planOf(t);
   if(plan==='tight'||plan==='build'&&!own&&p.age>=29)return 0;
   const fit=aiFaFit(t.id,p);

@@ -215,7 +215,23 @@ function agShopTick0(p,mk,ai,day,rj){ const F=G.fa; const id=p.id;if(faFinalReco
   const ranked=[...offs,...(uo?[{tid:G.user,...uo}]:[])].sort((a,b)=>offScore(b)-offScore(a));
   const mainTop=ranked.find(o=>!o.auto);
   const raise=(o,top0)=>{
-    const t=team(o.tid); if(!t||!top0||top0.tid===o.tid)return; if(R()<(faTgt(t,p)?.9:ag.style==='auction'?.6:.45)){ const A0=ai[o.tid]; if(offScore(A0)>=faWantFor(p,o.tid)*.97)ctReset(A0); /* 요구를 채운 제안은 사용자처럼 라운드가 끝난 것으로 본다 */ const g=ctGate(A0,ctRoundsMax(ag)); if(g){ if(g!=='cool')ctFold(A0); return; } /* AI 구단의 인상도 사용자와 같은 라운드·기간 한도(계약 1단계): 한도를 넘기면 접고, 걸어 둔 제안만 남는다 */ const cap=Math.min(faWorth(t,p,o.years)*1.12,vetValue(p,o.years)); /* 구단주가 찍은 선수는 거의 늘 따라 올린다 */ const na=round5(Math.min(cap,Math.max(o.annual,top0.annual*(top0.years>o.years?1.04:1.01)*rnd(1,1.05)))); if(na>o.annual){ ctStep(A0); ai[o.tid].annual=na; if(top0.years>o.years&&R()<.5)ai[o.tid].years=Math.min(o.years+1,top0.years); ai[o.tid].annual=Math.min(ai[o.tid].annual,vetValue(p,ai[o.tid].years)); } } };
+    const t=team(o.tid);
+    if(!t||!top0||top0.tid===o.tid)return;
+    if(R()>=(faTgt(t,p)?.9:ag.style==='auction'?.6:.45))return;
+    const A0=ai[o.tid];
+    if(offScore(A0)>=faWantFor(p,o.tid)*.97)ctReset(A0);
+    const g=ctGate(A0,ctRoundsMax(ag));
+    if(g){if(g!=='cool')ctFold(A0);return;}
+    const cap=Math.min(faWorth(t,p,o.years)*1.12,vetValue(p,o.years));
+    const na=round5(Math.min(cap,Math.max(o.annual,top0.annual*(top0.years>o.years?1.04:1.01)*rnd(1,1.05))));
+    if(na>o.annual){
+      // Keep the historical term draw in the same branch, before checking
+      // whether this proposal can replace the current live offer.
+      const years=top0.years>o.years&&R()<.5?Math.min(o.years+1,top0.years):o.years;
+      if(faRzOn()&&!p.foreign&&aiRecruitOn(t.id))return aiFaReportRaise(t,p,A0,top0,na,years,day);
+      ctStep(A0); A0.years=years; A0.annual=Math.min(na,vetValue(p,years));
+    }
+  };
   for(const o of offs){
     if(o.auto)withRng(rngHash('delegateFaAgent',G.year,day,id,o.tid),()=>withDelegateAiOffice(()=>raise(o,ranked[0])));
     else raise(o,mainTop);
