@@ -35160,6 +35160,11 @@ T('[12-15 영입 경쟁] 시즌 중 1순위가 보류권으로 막혀도 다음 
   const held=sign(false,80),q=sign(false,72);
   G.fRes=[{tid:G.user,pid:held.id,until:G.year+1}];
   G.sea.repl[tid]=0;const start=G.sea.fspend[tid]||0;
+  // 12-15: presumed winner in an open race → funded public bidder,
+  // then exclusive scout access to isolate the fallback and its ledger.
+  const open=foRivals(q,false,0,{tid,up:h.id});
+  ok(open.length>1&&open.some(x=>x.tid===tid&&x.up===h.id),'공개 시장에서 교체 제안 누락');
+  clubLead1215(q,tid);
   // 12-15: ask paid in full → actual winning guarantee + separate incentive.
   const quoted=foRivals(q,false,0,{tid,up:h.id})[0],fr=remainFrac(tid);
   ok(quoted&&quoted.tid===tid,'준비한 제안의 승자가 아님');

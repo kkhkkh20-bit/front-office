@@ -1,5 +1,13 @@
 # Rival front offices and player markets
 
+## Production integration, December 15
+
+Commit `e18402d67` merges the earlier club work with the live market. Each open FA bid reserves its first annual salary, signing bonus and maximum compensation against the transfer budget. The salary cap still uses the annual salary and prorated bonus. Raising one bid replaces its own reservation. Other live offers keep their negotiated splits across a reload. A change to the roster triggers a fresh check of positional needs.
+
+A club with a full foreign roster can compete in the same auction as a club with a vacancy. The winner pays the closing terms. Losing a bid leaves the incumbent and replacement allowance intact. A private scout report can give its club an early opportunity. Public candidates can attract competing bids.
+
+The measurements below describe the revisions named in each section. Championship odds on the integrated release remain unmeasured.
+
 ## Spending and roster decisions
 
 The tax payroll uses the top 40 eligible domestic contracts under the usual rules for bonuses, franchise players and dead money. The salary allocation, signing funds, compensation and club cash impose separate constraints. Foreign salaries do not use domestic cap room. A cheap, controlled roster can win with cap space left over. The policy spends when it finds an upgrade or a player worth retaining.
