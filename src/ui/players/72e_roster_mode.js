@@ -241,7 +241,7 @@ function rsFinishHub(s){
   if(!p&&!s.bad)return; // waiting for the season worker
   s.hubUse=null;
   if(!p){ hubSay(s.msg||'파일을 다시 확인해 주세요.',true); return; }
-  if(s.sel!=='hub-'+use.id)return;
+  if(s.sel!==(use.key||'hub-'+use.id))return;
   if(use.edit){
     if(p.errors?.length){ s.tab='lib'; s.bad=true; s.msg='일부 항목을 읽지 못했습니다. 사본을 만들기 전에 확인해 주세요.'; render(); rsShowSelected(); return; }
     rseOpen({back:'roster',data:s.data,parent:s.hubParent,simple:use.edit==='quick'}); return;
@@ -376,6 +376,11 @@ function rsFinishLocal(s){
   if(!use||use.editId||s.req!==use||UI.rs!==s||s.tab!=='lib'||!UI.title||UI.sstep!=='roster')return;
   if(!p&&!s.bad)return;
   s.localRequest=null;
+  if(p&&use.compose){
+    if(!p.errors.length&&p.j)A.rsPublish();
+    else{ s.bad=true; s.msg='검사 오류를 고친 뒤 다시 올려 주세요.'; render(); rsShowSelected(); }
+    return;
+  }
   if(p&&use.editFile){
     if(!p.errors.length&&s.data){ rseOpen({back:'roster',data:s.data,simple:true}); return; }
     s.msg='일부 항목을 읽지 못했습니다. 수정 전에 아래 내용을 확인해 주세요.'; s.bad=true;
@@ -386,11 +391,11 @@ function rsFinishLocal(s){
     else{ s.msg='시작 전에 아래 내용을 확인해 주세요.'; render(); rsShowSelected(); }
   }
 }
-async function rsChoose(id,quick=false){
+async function rsChoose(id,quick=false,compose=false){
   const s=rsSt(), token={}, previous=s.sel===id?s.data:null;
   if(s.deleting?.has(id))return;
   s.deleteError='';
-  if(!s.hubUse){ rsCancelLocal(s); s.tab='lib'; s.localRequest=token; token.quick=quick; }
+  if(!s.hubUse){ rsCancelLocal(s); s.tab='lib'; s.localRequest=token; token.quick=quick; token.compose=compose; }
   s.req=token; s.temp=false; s.inspect=null; s.sel=id; s.preview=null; s.data=null; s.msg='파일을 확인하고 있습니다.'; s.bad=false; render();
   const current=()=>UI.rs===s&&s.req===token&&UI.title&&UI.sstep==='roster';
   try{
@@ -578,6 +583,7 @@ async function rsAddFile(file,parsed=null,hubKey='',direct=false){
         return;
       }
       if(!data.patch&&!data.photos?.length&&!['선수','구단','기록','스태프','로스터'].some(n=>(data.sheets?.[n]||[]).length))throw Error('로스터 시트를 찾지 못했습니다. 다른 게임의 표는 ‘선수 표 가져오기’로 여세요.');
+      token.compose=direct==='post';
       token.editFile=direct==='edit';
       const rec={id:hubKey||'r'+Date.now().toString(36)+Math.floor(Math.random()*1e6).toString(36),...rsFileMeta(data,file),added:Date.now(),bytes:new Uint8Array(await file.arrayBuffer())};
       if(!current())return;

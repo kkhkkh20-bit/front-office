@@ -164,3 +164,37 @@
   #app .rs-pick-intro .rs-power .tbl :is(th,td){padding-inline:var(--space-1)}
   #app .rs-pick-intro .rs-power summary{min-height:var(--h-touch);align-content:center}
 }
+
+/* Compact bulletin list. The attachment, description and discussion live in the post. */
+#app .hub .hb-pin{display:flex;align-items:baseline;gap:var(--space-2);background:var(--panel2);padding:var(--space-2);line-height:1.5;word-break:keep-all;overflow-wrap:anywhere}
+#app .hub-easy .hub-help>span{flex:1}
+#app .hb-pin b{color:var(--go-ink);white-space:nowrap}
+#app .hub-easy .hb-head,#app .hub-easy .hub-quick.hb-row{
+ display:grid;grid-template-columns:minmax(0,1fr) minmax(18em,31%) 17em;
+ gap:var(--space-2);align-items:center;padding:var(--space-1) var(--space-2);min-width:0
+}
+#app .hub-easy .hb-head{background:var(--panel2);min-height:var(--h-ctl)}
+#app .hb-head>span{text-align:center}
+#app .hb-data{display:grid;grid-template-columns:minmax(0,1fr) 6em 5em;gap:var(--space-1);align-items:center}
+#app .hb-data span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#app .hb-data span:last-child{text-align:right}
+#app .hb-main{min-width:0;overflow-wrap:anywhere}
+#app .hb-main .hub-post-title{white-space:normal;text-align:left;max-width:100%;overflow-wrap:anywhere}
+#app .hub-easy .hb-row .hub-extra{grid-column:1/-1}
+#app .hb-row .hub-act{gap:var(--space-1);justify-content:flex-end}
+#app .hub-easy .hb-row .hub-act .btn{padding-inline:var(--space-1)}
+#app .hub-replace{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2);background:var(--panel2);padding:var(--space-2);overflow-wrap:anywhere}
+#app .hub-replace :is(b,p,label:not(.btn),span){flex-basis:100%;margin:0}
+#app .hub-replace select{max-width:100%;min-width:0;min-height:var(--h-touch)}
+#app .hub-replace .rs-add{position:relative;overflow:hidden}
+@media(max-width:950px){
+ #app .hub-easy .hb-head{display:none}
+ #app .hub-easy .hub-quick.hb-row{grid-template-columns:minmax(0,1fr) auto;gap:var(--space-1);padding:var(--space-2) 0}
+ #app .hb-row .hb-data{grid-column:1;font-size:var(--fs-ctl)}
+ #app .hub-easy .hb-row .hub-act{grid-column:2;grid-row:1/3;display:flex;flex-wrap:wrap}
+ #app .hub-easy .hb-row:not(.expanded) .hub-act{flex-direction:column;align-items:stretch}
+ #app .hub-easy .hb-row:not(.expanded) .hub-act [data-a=hubQuickEdit]{display:none}
+ #app .hub-easy .hb-row.expanded .hub-act{grid-column:1/-1;grid-row:auto;justify-content:flex-start}
+ #app .hb-row .hb-data{grid-template-columns:minmax(0,1fr) auto auto;gap:var(--space-2)}
+ #app .hb-row .hb-data span:last-child:before{content:"↓ "}
+}

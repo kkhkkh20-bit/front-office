@@ -162,7 +162,7 @@ function rsHome(s){
   const nav=`<div class="rs-entry">
     <div class="rs-direct" role="group" aria-label="파일과 제작">${file}${edit}${make?'<button class="btn" data-a="rsGuide">만드는 법</button>':'<button class="btn rs-make" data-a="rsTab" data-v="make">새로 만들기</button>'}</div>
     <div class="seg itabs hub-tabs" role="group" aria-label="로스터 목록">
-      <button class="${board?'on':''}" data-a="rsTab" data-v="hub" aria-pressed="${board}">로스터 공유소</button>
+      <button class="${board?'on':''}" data-a="rsTab" data-v="hub" aria-pressed="${board}">로스터 게시판</button>
       <button class="${tab==='lib'?'on':''}" data-a="rsTab" data-v="lib" aria-pressed="${tab==='lib'}">내 로스터${n?' '+n:''}</button>
     </div></div>`;
   const body=board?`<section class="card rs-card hub-panel ui-scroll" aria-label="공유 게시판">${hubView()}</section>`:
