@@ -27,7 +27,8 @@ function capOwnerImpact(t,over,cap,n){
 const FIN_PS_GATE={low:128,high:162};
 function finPsPayment(t,ps,owner,pool){
   const id=t.id,rest=pool*.8;
-  let share=ps.first===id?Math.round(pool*.2):0;
+  const F=ps.firsts&&ps.firsts.length>1?ps.firsts:null; /* two leagues: each league's regular-season winner gets an equal part of the 20% (10% each, plan 6) */
+  let share=F?(F.includes(id)?Math.round(pool*.2/F.length):0):ps.first===id?Math.round(pool*.2):0;
   if(ps.champ===id)share+=Math.round(rest*.5);
   if(ps.runner===id)share+=Math.round(rest*.24);
   if(ps.poLose===id)share+=Math.round(rest*.14);
@@ -41,6 +42,7 @@ function finPsPayment(t,ps,owner,pool){
 function finPsPreview(t,P,owner){
   const r=P.res,losers=P.lg2?psL2Losers(r):{poLose:r.po?.[1],spoLose:r.spo?.[1],wcLose:r.wc?.[1]};
   const ps={...losers,first:P.order?.[0]?.tid,champ:P.champ,runner:P.runner};
+  if(P.lg2&&P.seedsL){ const F=pennantsOf({order:P.order,ps:{lg2:1,seedsL:P.seedsL,lgN:P.lgN}}).map(x=>x.tid); if(F.length>1)ps.firsts=F; }
   const {low,high}=FIN_PS_GATE;
   const at=v=>finPsPayment(t,ps,owner,Math.round(Math.round(v*100)*.6));
   return {...at((low+high)/2),min:at(low).total,max:at(high).total};

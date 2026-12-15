@@ -28,7 +28,7 @@ function rivalK(t,dtid){ if(!t||t.id===dtid||t.id===ME())return 0; const pl=plan
   return clamp(k+despOf(t)*.2,0,1.2); }
 /* 벼랑 끝(0~1): 단장 자리가 위태롭다(지난 시즌 순위·재임 기간), 가을야구 가뭄, 구단주 신뢰 하락. AI 구단만 */
 function despOf(t){ if(!t||t.id===ME()||t.indie)return 0; const H=(G.history||[]).filter(h=>h&&h.order&&h.y<G.year+1).slice(-3); if(!H.length)return 0;
-  const rkIn=h=>{ const i=h.order.findIndex(o=>(o.tid??o)===t.id); return i<0?6:i+1; }; const r1=rkIn(H[H.length-1]); const g=t.gm; const ten=g&&g.since!=null?G.year-g.since:0;
+  const rkIn=h=>{ const i=h.order.findIndex(o=>(o.tid??o)===t.id); return i<0?6:seasonEq(h,t.id,i+1); }; /* two leagues: league place on the 10-club scale, so >5 still means no postseason (plan stage 2) */ const r1=rkIn(H[H.length-1]); const g=t.gm; const ten=g&&g.since!=null?G.year-g.since:0;
   let d=.45*gmHot(t); if(!d&&r1>=8&&ten>=1)d=.2; const dr=H.filter(h=>rkIn(h)>5).length; d+=dr>=3?.3:dr>=2?.15:0; if((t.trust??55)<40)d+=.2;
   return clamp(d,0,1); }
 /* 군비 경쟁: 독주 구단이 있으면 상위권 경쟁 구단이 우승 도전 문턱을 낮춘다(계획 점수 rk에 더할 값) */
@@ -72,7 +72,7 @@ function domRumor(seller,buyer){ if(R()>=.35)return; try{ wire('루머',`${tshor
  한 시즌만 더 못하면 잘리는 단장은 벼랑 끝(despOf)이 돼 올인·웃돈·마감 보강으로 승부를 건다 */
 function gmExpRank(t){ const pl=planOf(t); return pl==='win'||pl==='star'?5:pl==='next'?6:planYears(t)<3?8:6; }
 function gmBadRun(t){ const g=t&&t.gm; if(!g||g.interim)return 0; const H=(G.history||[]).filter(h=>h&&h.order&&h.y>g.since&&h.y<=G.year).sort((a,b)=>b.y-a.y); const lim=gmExpRank(t); let n=0;
-  for(const h of H){ const rk=h.order.findIndex(o=>(o.tid??o)===t.id)+1; if(!rk||rk<=lim)break; n++; } return n; }
+  for(const h of H){ const rk0=h.order.findIndex(o=>(o.tid??o)===t.id)+1, rk=rk0?seasonEq(h,t.id,rk0):rk0; if(!rk||rk<=lim)break; n++; } return n; }
 function gmPatience(t){ return (t.owner==='win'?2:3)+(planOf(t)==='build'&&planYears(t)<3?1:0); }
 /* 지난 시즌 순위 */
 function domRk0(tid){ const o=(G.last&&G.last.order)||[]; const i=o.findIndex(x=>(x.tid??x)===tid); return i<0?6:i+1; }
@@ -81,7 +81,7 @@ function gmHot(t){ const g=t&&t.gm; if(!g||g.interim||t.id===ME())return 0; cons
 /* 시즌 뒤 단장 경질 판정(gmTurnover가 부른다). 성적 경질이면 run(못한 시즌 수)을 돌려준다 */
 function gmFireCheck(t,g,ten){ if(expYr(t.id))return g.age>=64&&R()<.35?{age:1}:null; if(ten>=2){ const run=gmBadRun(t), N=gmPatience(t);
     if(run>=N&&R()<.85)return {run}; if(run>=N-1&&(t.trust??55)<35&&R()<.3)return {run};
-    const rk=domRk0(t.id); if(rk>=9&&run>=1&&R()<.25)return {run:Math.max(1,run)}; } /* 꼴찌권이면 인내심이 남아 있어도 잘릴 수 있다 */
+    const rk=lastEq(t.id,domRk0(t.id)); if(rk>=9&&run>=1&&R()<.25)return {run:Math.max(1,run)}; } /* 꼴찌권이면 인내심이 남아 있어도 잘릴 수 있다 */
   return g.age>=64&&R()<.35?{age:1}:null; }
 /* 개혁 단장: 못한 기간이 길수록 구단주가 능력을 더 따지고 돈을 더 쓴다. 후보는 새 인물·내부 승격·다른 구단에서 물러난 단장·OB */
 function gmReformPick(t,run){ const C=[]; const n=3+Math.min(3,run||0); for(let i=0;i<n;i++)C.push(mkGM(t.id)); try{ C[0]=ipGM(t,C[0]); }catch(e){}
