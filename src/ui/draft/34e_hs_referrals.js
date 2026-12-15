@@ -5,13 +5,34 @@ const hsrDate=d=>dobj(d).y===G.year?dmd(d):dobj(d).y+'년 '+dmd(d);
 const hsrFlag=r=>`<span class="hsr-state ${r.state==='ask'||r.state==='sent'?'warn':r.state==='met'?'good':''}">${HSR_STATES[r.state]}</span>`;
 const hsrSelected=(list,k,id)=>list.find(x=>hsrSame(x[k],id))||list[0];
 const hsrField=(a,n,opts,v)=>`<label class="hsr-field"><b>${n}</b>${amDeskSelect(a,n,opts,v)}</label>`;
+// Only count the current domestic roster. Schools can compare public
+// positions, never an internal depth chart or a scout's draft preferences.
+const hsrPosition=p=>p.isP?'투수':Object.hasOwn(POSK,p.pos)?POSK[p.pos]:'';
+function hsrPositionCounts(p,club){
+  const label=hsrPosition(p);
+  if(!label)return null;
+  const row={label,regular:0,development:0,service:0};
+  for(const x of club){
+    if(x.foreign||x.prospect||x.retired||x.joinY>G.year)continue;
+    if(p.isP?!x.isP:x.isP||x.pos!==p.pos)continue;
+    if(milServing(x))row.service++;
+    else if(x.ys)row.development++;
+    else row.regular++;
+  }
+  return row;
+}
+function hsrPositionLine(row){
+  if(!row)return '';
+  const tip='오늘 이 구단에 소속된 국내 선수를 주 포지션으로 셉니다. 투수는 선발과 불펜을 합칩니다. 군 복무자는 별도로 표시하고, 부상자는 소속 인원에 포함합니다. 구단의 지명 계획과는 다를 수 있습니다.';
+  return `<small class="hsr-count">국내 ${row.label} · 정식 ${row.regular}명 · 육성 ${row.development}명 · 군 복무 ${row.service}명 ${hiI(tip)}</small>`;
+}
 function hsrDraftView(s,rows){
   if(rows.length>=HSR_LIMIT)return hsoNote('올해 두 명의 선수를 소개했습니다. 각 구단의 답변과 관찰 결과를 확인하세요.');
   const candidates=hsrPeople(s), clubs=hsrClubs(s);
   const p=hsrSelected(candidates,'id',UI.hsrPlayer), c=hsrSelected(clubs,'tid',UI.hsrClub);
   const note=hsoNote('공식전에 출전하고 선수·보호자가 동의한 부원을 한 해 두 명까지 소개합니다. 선수당 한 번입니다.');
   if(!p)return note+hsoNote('올해 등록한 부원이 없습니다.');
-  let body=note+hsrField('hsrPlayer','소개할 부원',candidates.map(x=>[x.id,x.gr+'학년 · '+x.n+' · '+x.pos+(x.why?' · 보류':'')]),p.id);
+  let body=note+hsrField('hsrPlayer','소개할 부원',candidates.map(x=>[x.id,x.gr+'학년 · '+x.n+' · '+(hsrPosition(x)||x.pos)+(x.why?' · 보류':'')]),p.id);
   body+=hsoRow(`<b>${esc(p.n)}</b> <small>${esc(p.line||'올해 공식전 기록 없음')}</small>`,p.why?'':`<span class="good">자료 공유 동의</span>`);
   if(p.why)body+=hsoNote(esc(p.why));
   const a=hsrSelected(p.strengths,'k',UI.hsrSkill);
@@ -20,9 +41,14 @@ function hsrDraftView(s,rows){
       <b>${esc(a.txt)}</b><small>올해 공식 기록 · 연습경기 제외</small></div>`;
   }
   if(!c)return body+hsoNote('지금은 연락할 담당자가 없습니다. 스카우트가 학교를 방문하거나 동문이 입단하면 이곳에서 구단을 확인하세요.');
-  body+=hsrField('hsrClub','연락할 구단',clubs.map(x=>[x.tid,tshort(x.tid)+' · '+x.reasons[0]]),c.tid);
+  const counts=new Map(clubs.map(x=>[x.tid,hsrPositionCounts(p,rosterFilter(x.tid,()=>true))]));
+  const choices=clubs.map(x=>{
+    const d=counts.get(x.tid);
+    return [x.tid,tshort(x.tid)+' · '+(d?'정식 '+d.label+' '+d.regular+'명':x.reasons[0])];
+  });
+  body+=hsrField('hsrClub','연락할 구단',choices,c.tid);
   body+=`<div class="hso-lead">${hsoArt('visit')}<div><b>${esc(tshort(c.tid))} · ${esc(c.who)} 스카우트</b>
-    <small>${esc(c.reasons.join(' · '))}</small></div></div>`;
+    <small>${esc(c.reasons.join(' · '))}</small></div></div>${hsrPositionLine(counts.get(c.tid))}`;
   const field=c.direct?dmd(c.d)+'에 우리 학교를 직접 본 스카우트에게 전달 · 2일 내 회신':'최근 28일 이내에 직접 본 담당자에게만 가능합니다.';
   for(const [mode,label,help] of [['field','현장 어필',field],['letter','추천서 보내기','구단 스카우트팀에 공식 기록 전달 · 5일 내 회신']]){
     const why=hsrCan(s,p,c,mode,a?.k), send=mode==='field'?c.who+' 스카우트에게':tshort(c.tid)+' 구단에';
@@ -46,7 +72,7 @@ function hsrInterviewPrompt(s,r){
     <div class="ui-tools">${hsoButton('meet',r.key,'면담 사양',r.n+' 선수의 면담을 사양합니다. 관찰 기록은 유지합니다.','','no')}
       ${hsoButton('meet',r.key,'면담 확정',dmd(d||G.day)+' · '+r.n+' 선수와 '+r.ob.n+' 스카우트가 '+HSR_TOPICS[topic]+'에 관해 이야기합니다.',why,topic,d||'')}</div></div>`;
 }
-function hsrLetter(s,r,club=false){
+function hsrLetter(s,r,club=false,roster){
   const old=r.y!==G.year;
   const name=r.outcome?amDeskPlayers(r.outcome.id,r.n):old?esc(r.n):amDeskPlayers(r.id,r.n);
   const details=[hsrDate(r.d)+' · '+hsrLabel(r)+' · '+r.via+' · '+r.sc+' 스카우트'];
@@ -69,7 +95,8 @@ function hsrLetter(s,r,club=false){
   const actions=old?'':club?hsrReplyView(r):hsrInterviewPrompt(s,r);
   const where=club?r.sch:tshort(r.tid);
   return `<article class="hsr-letter" data-letter="${esc(r.key)}">
-    <div class="hsr-top"><b>${esc(where)} · ${name} <small>${r.g}학년 · ${esc(r.pos)}</small></b>${hsrFlag(r)}</div>
+    <div class="hsr-top"><b>${esc(where)} · ${name} <small>${r.g}학년 · ${esc(hsrPosition(r)||r.pos)}</small></b>${hsrFlag(r)}</div>
+    ${club&&r.state==='sent'&&roster?hsrPositionLine(hsrPositionCounts(r,roster)):''}
     <div class="hsr-line"><span class="hso-job">${HSR_ATTR[r.k]}</span> ${esc(r.txt)}</div>
     <small>${esc(r.line)}</small>
     <ol class="hsr-track">${details.map(t=>'<li>'+esc(t)+'</li>').join('')}</ol>${dialogue}${actions}
@@ -100,7 +127,8 @@ function hsrClubView(){
   if(!hsrOffice())return '';
   const all=hsrInbox(), n=all.filter(x=>x.state==='sent').length;
   const legend=hsoNote('학교에서 동의를 받아 보낸 공식전 기록입니다. 우선 관찰은 기존 출장과 학교 방문 일정에 반영합니다. 회신 기한에 담당 스카우트가 미결 건을 판단합니다.');
-  const rows=all.length?`<div class="hsr-inbox">${all.map(r=>hsrLetter(G.schools[r.sch],r,true)).join('')}</div>`:
+  const roster=n?rosterFilter(ME(),()=>true):null;
+  const rows=all.length?`<div class="hsr-inbox">${all.map(r=>hsrLetter(G.schools[r.sch],r,true,roster)).join('')}</div>`:
     hsoNote('아직 우리 구단에 들어온 추천서가 없습니다. 연고, 동문, 지도자 근무, 교류나 관찰 이력이 있는 고교에서 선수를 소개할 수 있습니다.');
   return `<div class="hso">${csec('우리 구단에 온 추천서',legend+rows,'검토 중 '+n+' · 올해 '+all.length+'명')}</div>`;
 }

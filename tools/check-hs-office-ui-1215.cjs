@@ -103,6 +103,18 @@ const {startSiteServer}=require('./lib/site-server.cjs'),{openSiteGame}=require(
       await shot('pro-inbox');
       const received=await page.locator('.hsr-inbox').innerText();
       assert.ok(received.includes(rec.name)&&received.includes(rec.school));
+      const split=await page.evaluate(()=>{
+        const members=[{pos:'C',injOut:8},{pos:'C',ys:true},{pos:'C',ys:true,mil:{from:G.day,until:G.day+100}},
+          {pos:'C',mil:{from:G.day-200,until:G.day}},{pos:'C',foreign:1},{pos:'C',prospect:true},
+          {pos:'C',joinY:G.year+1},{pos:'C',retired:true},{pos:'SS'}, {isP:true,pos:'SP'},{isP:true,pos:'RP',ys:true}];
+        const r=hsrInbox().find(r=>r.state==='sent');
+        const expected=domPayOf(ME()).filter(p=>!p.ys&&!p.retired&&!p.prospect&&(r.isP?p.isP:!p.isP&&p.pos===r.pos)).length;
+        return {expected,c:hsrPositionCounts({pos:'C'},members),p:hsrPositionCounts({isP:true},members),unknown:hsrPositionCounts({},members)};
+      });
+      assert.deepEqual(split.c,{label:'포수',regular:2,development:1,service:1});
+      assert.deepEqual(split.p,{label:'투수',regular:1,development:1,service:0});
+      assert.equal(split.unknown,null);
+      assert.ok((await page.locator('.hsr-letter .hsr-count').first().innerText()).includes('정식 '+split.expected+'명'));
       await click('[data-a="hsrReply"][data-v="pass"]');await click('[data-a="hsrCancel"]');
       assert.equal(await page.evaluate(()=>hsrInbox()[0].state),'sent');
       await click('[data-a="hsrReply"][data-v="watch"]');await click('[data-a="hsrConfirm"]');
@@ -218,6 +230,23 @@ const {startSiteServer}=require('./lib/site-server.cjs'),{openSiteGame}=require(
         throw Error('no two-consent interview case');
       });
       assert.equal(await page.locator('.aml-bar [data-a="amDesk"][data-v="refs"]').count(),0);
+      const catcher=await page.evaluate(tid=>{
+        const s=hsDirSchool(), p=hsrPeople(s).find(x=>x.pos==='C');
+        if(!p)throw Error('missing school catcher');
+        const contacts=hsrClubs(s).map(x=>x.tid);
+        const n=domPayOf(tid).filter(p=>!p.retired&&!p.prospect&&dplanG(p)==='C');
+        const regular=n.filter(x=>!x.ys).length, development=n.filter(x=>x.ys).length;
+        const service=Object.values(G.players).filter(x=>x.team===tid&&!x.foreign&&!x.retired&&!x.prospect&&!(x.joinY>G.year)&&milServing(x)&&dplanG(x)==='C').length;
+        return {id:p.id,contacts,regular,development,service};
+      },intro.tid);
+      await page.selectOption('select[data-a="hsrPlayer"]',String(catcher.id));
+      await page.selectOption('select[data-a="hsrClub"]',String(intro.tid));
+      assert.deepEqual(await page.locator('select[data-a="hsrClub"] option').evaluateAll(L=>L.map(e=>+e.value)),catcher.contacts);
+      assert.ok((await page.locator('select[data-a="hsrClub"] option:checked').innerText()).includes('정식 포수 '+catcher.regular+'명'));
+      const counts=page.locator('[data-office="ref"] .hsr-count').first();
+      assert.ok((await counts.innerText()).includes('국내 포수 · 정식 '+catcher.regular+'명 · 육성 '+catcher.development+'명 · 군 복무 '+catcher.service+'명'));
+      await counts.evaluate(e=>e.scrollIntoView({block:'center'}));
+      await shot('catchers');
       await page.selectOption('select[data-a="hsrPlayer"]',String(intro.p));
       await page.selectOption('select[data-a="hsrClub"]',String(intro.tid));
       await click('[data-a="hsrSkill"][data-v="'+intro.k+'"]');
