@@ -33789,6 +33789,29 @@ T('[QC 12-15 투수 보직] 일부만 남은 로그는 완전한 쪽으로 확�
   const X=cchRoles(0,lg);ok(X?.unknown?.outs===21&&!X.sp.g&&!X.rp.g,'불일치한 원본으로 선발·구원 이닝을 추정');
   cchKeepStarts(p);ok(!G.sea.roleStarts?.[p.id+':0'],'충돌한 기록 보존');
 });
+T('[QC 12-15 구단주 신뢰] 경고 메일은 실제 평가 기준과 읽기 쉬운 신뢰 값을 쓴다',()=>{
+  fresh();const t=team(G.user);delete t.born;G.gmJoin=null;G.fd=null;
+  for(const [v,floor] of [[1,12],[2,20]]){
+    t.trust=30.8-24;t.ownerPlan={v,y:G.year};G.trW=null;G.mail=[];
+    const tr=t.trust;ownerTrustWatch();
+    const m=G.mail.find(x=>x.subj.includes('경고')&&x.subj.includes('구단주 신뢰'));
+    ok(m&&m.subj.endsWith('신뢰 6.8')&&m.body.includes('6.8')&&!m.body.includes('999999')&&!m.body.includes('00000001'),'경고에 부동소수점 오차 노출 '+m?.subj);
+    ok(m.body.includes(floor+' 미만이면 경질')&&t.trust===tr,'경고 기준·신뢰 값 변동 '+v);
+  }
+});
+T('[QC 12-15 구단주 신뢰] 창단 유예와 재정 사고·시즌 뒤 취임 안내는 결산 조건과 일치한다',()=>{
+  fresh();const t=team(G.user);G.gmJoin=null;t.ownerPlan={v:2,y:G.year};
+  t.born=G.year;t.cash=0;
+  const n=__rngCalls(),initial=JSON.stringify(G);
+  const rule=ownerFireNotice(t);
+  ok(rule.includes('창단')&&rule.includes('유예')&&!rule.includes('미만이면 경질'),'창단 유예 누락');
+  ok(n===__rngCalls()&&initial===JSON.stringify(G),'안내 중 상태 변경');
+  t.cash=-1e12;ok(expFinDisaster(G.user)&&ownerFireNotice(t).includes('20 미만이면 경질'),'재정 사고로 유예가 풀렸는데 잘못 안내');
+  G.gmJoin={tid:t.id,psDone:true,y:G.year};
+  ok(ownerFireNotice(t).includes('부임')&&!ownerFireNotice(t).includes('미만이면 경질'),'시즌 뒤 부임한 단장에 경질 경고');
+  G.gmJoin=null;delete t.born;t.ownerPlan.y--;
+  ok(ownerFireNotice(t).includes('12 미만이면 경질'),'지난 평가안 기준이 다음 시즌에 남음');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
