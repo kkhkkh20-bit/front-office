@@ -90,4 +90,4 @@ function plTalkMenu(p){
 }
 function plTalkNote(p){ const m=UI.pTalkMsg; return m&&p&&m.id===p.id?`<p class="note pl-talk-note" role="status">${esc(m.t)}</p>`:''; }
 Object.assign(A,{pTalk(v){ const [k,id]=String(v).split(':'); const p=G.players[+id]; if(!p||!PERSONAL_ACT[k])return;
-  UI.personalTarget=p.id; UI.pTalkMsg={id:p.id,t:personalActivity(k,p.id)}; save(); render(); }});
+  UI.personalTarget=p.id; UI.pTalkMsg={id:p.id,t:personalActivity(k,p.id)}; save(); render(); if(typeof toast==='function'&&typeof document!=='undefined'&&!document.querySelector('.pl-talk-note')?.offsetParent)toast(UI.pTalkMsg.t); }}); /* PC (FM tabs) hides the profile head row, so the result also shows as a toast */

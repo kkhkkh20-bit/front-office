@@ -48,3 +48,5 @@
 :is(#app,#sheet,body) .pl-talk>.mmenu-b{gap:4px;white-space:nowrap}
 .pl-talk .mmenu-ico{fill:none}
 .pl-talk-note{margin:4px 0 0}
+/* a mask on the scrolling action row clips the fixed phone sheet: drop the fade while its menu is open */
+:is(#app,#sheet,body) .qacts:has(>.mmenu.open){-webkit-mask-image:none!important;mask-image:none!important}
