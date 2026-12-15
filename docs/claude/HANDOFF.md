@@ -1149,3 +1149,7 @@ See also [staff opinions and manager conversations](#staff-talk-1214).
 ## 2026-12-15 · codex-qc-1213 · Pitcher availability
 
 - [Checks and reproduction](qc-1213.md#bullpen-availability-in-player-views--dec-15-utc) · [Titles](qc-1213-list.md). Player views and pitching plans use private manager memos. `f96857359` passed a fresh league and a 2038 file at 1366 and 390 px. `39fda1ced` passed game preparation and replay checks with WebGL both off and on. Main engine identical to `ccdf5ece7`. Keep `tools/check-bullpen-preview-1215.cjs` for future report changes.
+
+## 2026-12-15 · codex-qc-1213 · Roster imports and earned runs
+
+- [Evidence and commands](qc-1213.md#roster-import-recovery-and-earned-runs--dec-15-utc) · [Titles](qc-1213-list.md). `22830d71e` adds retry in table, club and in-game library pickers. `7c0fc41d3` adjusts two world checks for the new school metadata. All five game fingerprints stayed the same. The 5,080-rule audit of `c2642affd` is in progress. Keep checking the emergency-registration seed and the real-stat scope note in player analysis.

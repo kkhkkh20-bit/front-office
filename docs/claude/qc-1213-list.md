@@ -19,6 +19,9 @@
 - [첫 겨울 세이브를 불러올 때 전년도 신인이 중복 생성되는 오류](https://github.com/kkhkkh20-bit/front-office/commit/38365fccfc9a17280edc39a9c4c6c05b2698daab)
 - [구버전 저장 복구 시 이후 경기의 난수 순서가 바뀌는 오류](https://github.com/kkhkkh20-bit/front-office/commit/ce97d646d31b97a9345ca191d30a17eca0043fcc)
 - [창단·구단명 변경 후 이어하기의 구단명 표시](https://github.com/kkhkkh20-bit/front-office/commit/1cc918d47f46dd74ee69bb270be81616594eea32)
+- [선수 표를 가져올 때 보관함 읽기에 실패하면 명단 선택란이 사라지는 오류](https://github.com/kkhkkh20-bit/front-office/commit/22830d71ece4b57002b0202be20048a10f767b41)
+- [구단 주고받기에서 보관함을 읽지 못하면 같은 시즌 명단이 없다고 나오는 오류](https://github.com/kkhkkh20-bit/front-office/commit/22830d71ece4b57002b0202be20048a10f767b41)
+- [게임 중 에디터에서 보관함 읽기 실패를 파일 없음으로 표시하는 오류](https://github.com/kkhkkh20-bit/front-office/commit/22830d71ece4b57002b0202be20048a10f767b41)
 
 ## 선수·스카우트·구종
 
@@ -216,3 +219,5 @@
 - [로스터 저장소 연결 종료·삭제 실패·목록 재시도 검사](https://github.com/kkhkkh20-bit/front-office/commit/09baf278f679285c71605fdd3110fda2a20639cb)
 - [소식함 마지막 안 읽은 소식·필터·트레이드 결정 요청 열기 검사](https://github.com/kkhkkh20-bit/front-office/commit/25ace97d4ac1cef70f9194cb77a9a59acf571f3b)
 - [불펜 가용 표시와 실제 등판 판정·조회 전후 저장값 대조](https://github.com/kkhkkh20-bit/front-office/commit/f96857359471754e943caddcdf81f9740252dafc)
+- [로스터 가져오기 세 화면의 목록 복구와 입력값·임시 파일 유지 검사](https://github.com/kkhkkh20-bit/front-office/commit/22830d71ece4b57002b0202be20048a10f767b41)
+- [출신 학교·지역 정보 추가에 따른 정상 경기와 실책 경기의 초기 세이브 비교값 갱신](https://github.com/kkhkkh20-bit/front-office/commit/7c0fc41d354b5ba3e787c802bc36568f4096a37b)

@@ -367,7 +367,7 @@
 #app .rs-home .rs-menu .hub-tabs{flex:0 1 auto;margin:0;min-width:0}
 #app .rs-home .rs-menu .rs-add{flex:none;margin:0}
 #app .rs-home .rs-menu .hub-tabs button{margin:0;min-width:0}
-#app .rs-lib-notice{display:flex;flex-shrink:0;align-items:center;flex-wrap:wrap;gap:var(--space-2);color:var(--bad);font-size:var(--ui-body);overflow-wrap:anywhere}
+:is(#app,#sheet) .rs-lib-notice{display:flex;flex-shrink:0;align-items:center;flex-wrap:wrap;gap:var(--space-2);color:var(--bad);font-size:var(--ui-body);overflow-wrap:anywhere}
 #app .rs-home .rs-make{font-weight:700}
 #app .rs-home :is(.rs-make,.rs-methods button):hover{border-color:var(--focus);background:var(--panel2);color:var(--ink)}
 #app .rs-home :is(.rs-methods button,.rs-pick):focus-visible{outline:var(--hairline) solid var(--focus);outline-offset:calc(-1 * var(--space-1))}
