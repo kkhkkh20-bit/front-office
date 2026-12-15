@@ -36,9 +36,14 @@ function inspectFrame([route,variant]){
     const c=getComputedStyle(el).color;el.remove();return c;
   };
   const inks=Object.fromEntries(FO_GRADES.map(([k,,ink])=>[k,color(ink)]));
+  /* 12-14 old→new: the site defaults to eight display colours while
+     data-grade still has five values. Check both against the public score. */
+  const palette=ratingUsePrevious?FO_PREVIOUS_INKS.map(([normal,small,ink])=>[dv20()?small:normal,color(ink)]):null;
+  const expectedInk=(n,k)=>palette?palette.find(([min])=>n>=min)?.[1]:inks[k];
   for(const e of all('.rc[data-grade],.ui-metric .pf-score[data-grade]')){
-    const k=e.dataset.grade;
-    check(transparent(e)&&getComputedStyle(e).color===inks[k],'ink '+e.className+' '+e.textContent+' / '+k);
+    const k=e.dataset.grade,n=ratingMid(e.textContent.trim());
+    if(palette)check(n!=null&&+k===ratingBand(n)[0],'grade '+e.className+' '+e.textContent+' / '+k);
+    check(transparent(e)&&getComputedStyle(e).color===expectedInk(n,k),'ink '+e.className+' '+e.textContent+' / '+k);
   }
   if(route==='roster:mil'){
     const scroller=one('.mil-roster-scroll');
@@ -266,7 +271,7 @@ function inspectFrame([route,variant]){
       const scores=keys.map(k=>dv(staffOfficeV(a,'analyst',k))),assigned=scores[keys.indexOf(role)];
       check(a.role===role&&active.dataset.field===role&&all('.an-field.assigned',node).length===1,'wrong assigned marker');
       check(!!node.querySelector('.an-best')===(assigned===Math.max(...scores)),'wrong best skill');
-      check(+one('b',active).textContent===assigned&&getComputedStyle(one('b',active)).color===inks[ratingBand(assigned)[0]],'wrong skill score or grade');
+      check(+one('b',active).textContent===assigned&&getComputedStyle(one('b',active)).color===expectedInk(assigned,ratingBand(assigned)[0]),'wrong skill score or grade');
       separate(all('.an-actions button',node),'analyst actions');
       for(const btn of all('.an-actions button',node)){
         check(btn.offsetHeight===ctl,'control height '+btn.offsetHeight);
