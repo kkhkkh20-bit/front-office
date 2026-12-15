@@ -213,6 +213,35 @@ const {startSiteServer}=require('./lib/site-server.cjs'),{openSiteGame}=require(
         return !extra.schoolRoute&&UI.amPathKind==='missing';
       }),true);
       assert.equal(await page.locator('[data-a="amPathKind"][data-v="all"]').getAttribute('aria-pressed'),'true');
+      // A skipped territorial turn must not look like a shortage in the
+      // ordinary rounds. Use a different league size from the current one.
+      const draftSplit=await page.evaluate(()=>{
+        const y=G.year, keep=G.dlog[y], pools=G.amPools, teams=11, regular=teams*DRAFT_ROUNDS;
+        window.__returnLog=()=>{G.dlog[y]=keep;G.amPools=pools;render();};
+        const row=(i,rd,no,terr=0)=>({id:990000+i,nm:'학교선수'+i,t:G.user,rd,no,pos:'포수',terr,schoolRoute:{hs:AREA[0].hs[0]}});
+        const ordered=Array.from({length:regular},(_,i)=>row(i,Math.floor(i/teams)+1,i%teams+1));
+        const early=Array.from({length:teams-1},(_,i)=>row(regular+i,0,i+2,1));
+        G.dlog[y]=[...early,...ordered];
+        const r={y,teams,slots:regular+teams,picked:regular+early.length};
+        G.amPools=[r];
+        const invalid=[amPickUsage({...r,teams:undefined}),amPickUsage({...r,picked:r.picked-1}),amPickUsage({...r,slots:regular-1})];
+        const before=JSON.stringify([G.dlog[y],G.amPools]);render();
+        if(JSON.stringify([G.dlog[y],G.amPools])!==before)throw Error('draft summary changed the archive');
+        return {regular,teams,invalid};
+      });
+      assert.deepEqual(draftSplit.invalid,['','','']);
+      const usage=await page.locator('.aml-usage').innerText();
+      assert.ok(usage.includes('1~11라운드 121/121')&&usage.includes('우선·연고 지명 10/11')&&usage.includes('건너뛴 순번 1개'),usage);
+      assert.equal(await pathCount('all'),'전체 131');
+      assert.match(await page.locator('.aml-drafted').first().innerText(),/연고 지명/);
+      await page.locator('.aml-usage').evaluate(e=>e.scrollIntoView({block:'center'}));
+      await shot('territorial-turn');
+      await page.evaluate(()=>{
+        const k=G.dlog[G.year][0];k.terr=0;k.no=1;render();
+      });
+      assert.match(await page.locator('.aml-drafted').first().innerText(),/우선지명 1순위/);
+      await page.evaluate(()=>{window.__returnLog();delete window.__returnLog;});
+      assert.equal(await page.locator('.aml-usage').count(),0);
       const nameLabel=page.locator('.aml-drafted>div:first-child>b').first();
       // Measure text lines independently from the link's minimum touch height.
       const lines=await nameLabel.evaluate(b=>{

@@ -387,6 +387,21 @@ function amPathSlice(rows){
   const nav=pages>1?`<div class="ui-tools"><button class="btn small" data-a="amPathPage" data-v="${page-1}"${page?'':' disabled'}>이전</button><span>${page+1} / ${pages}</span><button class="btn small" data-a="amPathPage" data-v="${page+1}"${page===pages-1?' disabled':''}>다음</button></div>`:'';
   return {items:rows.slice(page*size,(page+1)*size),nav};
 }
+/* The saved pool counts every slot, including opportunistic local picks.
+   Use the archived league size. Current membership can differ by many clubs.
+   Omit the split on incomplete saves instead of inferring a reason for a pass. */
+function amPickUsage(r){
+  if(!r?.teams||r.picked==null||!r.slots)return '';
+  const ordered=r.teams*DRAFT_ROUNDS, extra=r.slots-ordered, skipped=r.slots-r.picked;
+  if(extra<0||skipped<0||!extra&&!skipped)return '';
+  const log=G.dlog?.[r.y];
+  if(!log||log.length!==r.picked||log.some(x=>!Number.isInteger(x.rd)||x.rd<0||x.rd>DRAFT_ROUNDS))return '';
+  const early=log.filter(x=>x.rd===0).length, main=r.picked-early;
+  if(main>ordered||early>extra)return '';
+  const intro=hiI('그해 전체 드래프트의 지명 인원과 순번 수입니다. 1라운드 앞에 신생 구단 우선지명과 연고 지명이 있을 수 있습니다. 연고 지명은 해당 권역 선수만 뽑을 수 있으며, 구단이 건너뛸 수 있습니다.');
+  return `<div class="aml-row aml-usage"><span>1~${DRAFT_ROUNDS}라운드 ${main}/${ordered} ${intro}</span>
+    ${extra?`<span>우선·연고 지명 ${early}/${extra}</span>`:''}${skipped?`<b>건너뛴 순번 ${skipped}개</b>`:''}</div>`;
+}
 function amPathView(){
   const years=Object.keys(G.dlog||{}).map(Number).sort((a,b)=>b-a).filter(y=>G.dlog[y]?.length);
   const varsity=amVarsityPaths();
@@ -409,7 +424,7 @@ function amPathView(){
   const {items,nav}=amPathSlice(paths);
   const rows=items.map(x=>{
     const h=x.hs?amLnkS(x.hs):'', u=x.un?amLnkS(x.un):'';
-    const college=x.campus?' (일반 진학)':'', pick=x.terr?'연고 지명':x.rd+'R '+x.no+'순위';
+    const college=x.campus?' (일반 진학)':'', pick=x.terr?'연고 지명':x.rd===0?dpkTxt(x):x.rd+'R '+x.no+'순위';
     const before=x.before?amLnkS(x.before)+' → ':'';
     const club=`<span>${badge(x.t,20)}<b>${esc(tshort(x.t,y))}</b></span>`;
     const debut=x.debut?`<span class="aml-debut">첫 1군 · ${x.debut.y}년 ${dmd(x.debut.d)} ${esc(tshort(x.debut.t,x.debut.y))} 대 ${esc(tshort(x.debut.opp,x.debut.y))}</span>`:'';
@@ -419,7 +434,7 @@ function amPathView(){
   const msg=k==='missing'?'출신 학교 기록이 없는 지명자입니다. 전체 지명 인원에 포함됩니다.':
     k==='watch'?'지명 당시 우리 구단이 지켜보던 선수입니다.':
     '고교부터 추적에는 고교를 졸업하고 대학 야구부에서 뛴 지명자가 표시됩니다.';
-  const body=`<div class="aml-row">${filters}${nav}</div><p class="aml-hint">${msg}</p>
+  const body=`${amPickUsage(G.amPools?.find(r=>r.y===y))}<div class="aml-row">${filters}${nav}</div><p class="aml-hint">${msg}</p>
     <div class="aml-paths">${rows||emptyState('해당하는 지명자가 없습니다.')}</div>`;
   const switchTo=varsity.length?`<button class="lnk" data-a="amPathYear" data-v="-1">대학 진학생 ${varsity.length}명 ›</button>`:'';
   return csec('프로 가는 길',body,`<div class="ui-tools">${switchTo}${select}</div>`);
@@ -568,7 +583,7 @@ function amPoolSummary(regs){
   if(r){
     const result=r.picked!=null?'실제 지명 '+r.picked+'명':'순번당 후보 '+(r.total/Math.max(1,r.slots)).toFixed(2)+'명';
     info=`<div class="aml-row"><b>${r.y}년 전체 후보 ${r.total}명</b><span>${r.basic?'기본 ':''}지명 순번 ${r.slots}개</span></div>
-      <div class="aml-row"><span>고교 ${r.hs}명 · 대학 ${r.un}명${r.other?' · 기타 '+r.other+'명':''}</span><b>${result}</b></div>`;
+      <div class="aml-row"><span>고교 ${r.hs}명 · 대학 ${r.un}명${r.other?' · 기타 '+r.other+'명':''}</span><b>${result}</b></div>${amPickUsage(r)}`;
     const extra=[r.campus?'대학 일반 진학 '+r.campus+'명':'',r.other?'기타 '+r.other+'명':''].filter(Boolean);
     const groups=r.roles?[['투수',r.roles.P],['포수',r.roles.C],['내야수',r.roles.IF],['외야수',r.roles.OF]]:[['투수',r.pitchers],['야수',r.varsity-r.pitchers]];
     const positions=groups.map(([label,n])=>`<span>${label} ${n}명</span>`).join(' · ');
