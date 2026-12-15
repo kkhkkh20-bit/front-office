@@ -11,10 +11,10 @@ const EV_GM=new Set(['gmRenew','cmt','asEl']); /* 단장 계약·협회 표결: 
 const EV_NAME={lead:'기강 문제',pt:'출전 기회 면담',call:'콜업 여론',press:'연패 기자회견',vet:'베테랑 제안',fan:'팬 행사',slump:'부진 선수 면담',ret:'은퇴 행사'};
 /* 나중에 일상 결정에 넣은 종류(사용자 'ddddddd' 11-17: 일상 결정을 맡겼는데 응원가·기념 유니폼 제안이 시뮬을 멈춤).
    예전 저장에서 일상 결정을 모두 맡긴 단장은 따로 정하지 않아도 함께 맡긴 것으로 본다. 직접 가져오면 false로 남긴다 */
-const EV_LATE=new Set(['memo','song']); EV_NAME.memo='기념 유니폼 제작 제안'; EV_NAME.song='응원가 제작 제안';
+const EV_LATE=new Set(['memo','song','flower']); EV_NAME.memo='기념 유니폼 제작 제안'; EV_NAME.song='응원가 제작 제안'; EV_NAME.flower='기록 축하'; /* cafe 12-16 리아네트: record congratulations can be delegated with a default (EV_POL.flower) */
 /* 종류별 비서 기준(국사왕 11-18: 일상 결정을 맡기면 멘토 제안을 늘 거절). G.evPol[k]: yes 자동 승낙 · judge 자동 판단 · no 자동 거절 · self 직접 결정(맡겨도 소식함 결정으로 남김).
    정하지 않았으면 일상 결정 위임(G.deleg)을 따르고, 맡긴 경우 자동 판단으로 처리한다. 결과 계산은 손으로 고를 때와 같다 */
-const EV_POL={vet:[['yes','자동 승낙'],['judge','자동 판단'],['no','자동 거절'],['self','직접 결정']]};
+const EV_POL={vet:[['yes','자동 승낙'],['judge','자동 판단'],['no','자동 거절'],['self','직접 결정']],flower:[['big','늘 꽃다발'],['judge','자동 판단'],['msg','늘 축하 메시지'],['self','직접 결정']]};
 function evPolOf(k){ const v=G&&G.evPol&&G.evPol[k]; return EV_POL[k]&&EV_POL[k].some(o=>o[0]===v)?v:null; }
 /* 비서가 고르는 선택지: 종류마다 기준(autoPick)이 있으면 그 판단, 없으면 기본안 */
 function evAutoIdx(e){ const h=e&&EVH[e.k]; if(h&&h.autoPick){ let i=null; try{ i=h.autoPick(e,evPolOf(e.k)||'judge'); }catch(err){ i=null; } if(Number.isInteger(i)&&i>=0&&i<e.opts.length)return i; } return e.def; }
