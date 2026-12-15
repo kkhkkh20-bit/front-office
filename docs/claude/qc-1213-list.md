@@ -60,6 +60,13 @@
 - [한국시리즈 MVP와 기타 수상이 있어도 트로피 진열장이 비어 보이는 오류](https://github.com/kkhkkh20-bit/front-office/commit/74196c8a264d91e6ada6cb382ff5c481b4d8c2fd)
 - [포스트시즌에만 출전한 선수의 소속 구단·연도 누락](https://github.com/kkhkkh20-bit/front-office/commit/74196c8a264d91e6ada6cb382ff5c481b4d8c2fd)
 - [포스트시즌 기록이 있는 선수에게 전체 무기록으로 안내하는 오류](https://github.com/kkhkkh20-bit/front-office/commit/74196c8a264d91e6ada6cb382ff5c481b4d8c2fd)
+- [PC 의무실에서 빠진 복귀 후 실전 회복 선수와 복무 중 부상 선수 표시](https://github.com/kkhkkh20-bit/front-office/commit/218d3758df3ab23977aa6d29afe203c4a8837d2c)
+- [의무실에서 치료와 회복이 겹친 선수는 한 명으로 집계하고 입단 예정 선수 제외](https://github.com/kkhkkh20-bit/front-office/commit/218d3758df3ab23977aa6d29afe203c4a8837d2c)
+- [실전 회복을 마치기 전 100%로 표시되는 오류 수정](https://github.com/kkhkkh20-bit/front-office/commit/218d3758df3ab23977aa6d29afe203c4a8837d2c)
+- [성장 한도 대기로 가려진 다른 부상의 실전 회복률 표시](https://github.com/kkhkkh20-bit/front-office/commit/218d3758df3ab23977aa6d29afe203c4a8837d2c)
+- [최근 30일 복귀 기록이 8건에서 잘리던 오류와 중복 인원 집계 수정](https://github.com/kkhkkh20-bit/front-office/commit/218d3758df3ab23977aa6d29afe203c4a8837d2c)
+- [선수와 의무실 화면을 열 때 과거 부상 기록과 병원 효과가 바뀌는 오류 수정](https://github.com/kkhkkh20-bit/front-office/commit/218d3758df3ab23977aa6d29afe203c4a8837d2c)
+- [치료 기록이 비어 있는 선수의 모바일 진통제 치료 표시 복구](https://github.com/kkhkkh20-bit/front-office/commit/54a3f080b8bf0315a10b19d75312cdf8b08d57ec)
 
 ## 선수단·인사·계약
 
@@ -189,6 +196,7 @@
 - [PC 진행·알림 설정에서 관전 기본값이 화면 아래로 밀리는 오류](https://github.com/kkhkkh20-bit/front-office/commit/4b5131df198aa374da651fc78847c76020532e51)
 - [720p 구단·인물 설정에서 목록 아래에 불필요한 스크롤이 생기는 오류](https://github.com/kkhkkh20-bit/front-office/commit/4b5131df198aa374da651fc78847c76020532e51)
 - [다른 저장본이나 같은 이름으로 다시 만든 차트에 덮어쓰기 확인이 이어지는 오류 수정](https://github.com/kkhkkh20-bit/front-office/commit/11b6e1e3820a6620c14e23a8f47c7fbf14bb2a4d)
+- [PC 화면을 태블릿이나 휴대폰 너비로 줄일 때 작동하지 않는 탭이 남는 오류 수정](https://github.com/kkhkkh20-bit/front-office/commit/bc686ca15bbc3d25248c3ec87e8a46ff2d47b6c7)
 
 ## 검사 도구·회귀 검사
 
@@ -350,3 +358,18 @@
 - [창단 지명·방출·홍보에 따른 구단별 관중 변화 재현 검사](https://github.com/kkhkkh20-bit/front-office/commit/5df3c8c8549d48f128db0c8dc54a83a229abb14c)
 - [두 버전이 같은 시점에 오류로 멈춰도 경기 결과가 같다고 판정하는 검사 수정](https://github.com/kkhkkh20-bit/front-office/commit/d3c0a3ce4a3a13cce0444906e388d91f7957bae8)
 - [저장된 비교 기준에서 일부 진행 단계가 빠지면 실패로 처리](https://github.com/kkhkkh20-bit/front-office/commit/d3c0a3ce4a3a13cce0444906e388d91f7957bae8)
+- [다섯 화면 너비에서 의무실 메뉴 전환·선수 링크·기록 보존 검사](https://github.com/kkhkkh20-bit/front-office/commit/28320b594d6001cdd219bc2c0c4a4266beb837d7)
+- [외국인 재계약 총액 초과 자동 결별 시 1월 31일 통지와 선수명 검사 보강](https://github.com/kkhkkh20-bit/front-office/commit/53565d914ce24acf0f40abab3618cda42f5d0907)
+- [의무실의 현재 부상·실전 회복·출장 정지·복귀 기록 대조 검사](https://github.com/kkhkkh20-bit/front-office/commit/c403962f3b5f6b7b8b968f5f3f990520932447ee)
+- [부상 기록 조회와 치료 확정의 구분 및 실전 회복률 경계 검사](https://github.com/kkhkkh20-bit/front-office/commit/218d3758df3ab23977aa6d29afe203c4a8837d2c)
+- [부상 이력 누락 시 치료·회복 동시 표시와 타 구단 비공개 검사](https://github.com/kkhkkh20-bit/front-office/commit/54a3f080b8bf0315a10b19d75312cdf8b08d57ec)
+- [실제 시즌 WAR를 적용한 영구결번 선정 기준 검사](https://github.com/kkhkkh20-bit/front-office/commit/35592bd5f15290dba806856d00d89b22bd2056aa)
+- [선수 사진 출력 함수 전체를 사용하는 얼굴 사진 경로 검사](https://github.com/kkhkkh20-bit/front-office/commit/35592bd5f15290dba806856d00d89b22bd2056aa)
+- [식비와 시설별 최대 단계 검사 기준 갱신](https://github.com/kkhkkh20-bit/front-office/commit/de9479bc17985e2bb42e378672b285a80da2f885)
+- [FA 재자격 충족·미충족과 시즌 전 보류 구분 검사](https://github.com/kkhkkh20-bit/front-office/commit/de9479bc17985e2bb42e378672b285a80da2f885)
+- [단장 유산 화면의 실제 도움말 표시 검사 복구](https://github.com/kkhkkh20-bit/front-office/commit/de9479bc17985e2bb42e378672b285a80da2f885)
+- [면담 직전 예산 부족과 정확한 비용의 1회 차감 검사](https://github.com/kkhkkh20-bit/front-office/commit/d11ae9b1f3738f34a42d0a7f7dcded3088c05e77)
+- [트레이드 양측 재원과 연말·연초 재이적 제한 검사](https://github.com/kkhkkh20-bit/front-office/commit/d11ae9b1f3738f34a42d0a7f7dcded3088c05e77)
+- [감독 AI 운영 지침과 구단 상품 비용 상계 한도 검사](https://github.com/kkhkkh20-bit/front-office/commit/d11ae9b1f3738f34a42d0a7f7dcded3088c05e77)
+- [트레이드 제안의 양측 평가·동일 조합 거절·재접촉 기한 검사](https://github.com/kkhkkh20-bit/front-office/commit/b486b27a35cd3b34028b7cf92a718f8bcd251dc3)
+- [트레이드 매물 가산액과 최소 요구액 적용 순서 검사](https://github.com/kkhkkh20-bit/front-office/commit/b486b27a35cd3b34028b7cf92a718f8bcd251dc3)
