@@ -60,7 +60,7 @@ function castRecapState(games,index,week){
 }
 function castRecapNext(games,index){
   const recap=castRecapState(games,index,true);
-  UI.cast={g:games[index],recap,k:recap.edit.scenes[0].s,play:true,pre:0,spd:UI.castSpd||1,mode:'key'};
+  UI.cast={g:games[index],recap,k:recap.edit.scenes[0].s,play:true,pre:0,spd:UI.castSpd||castDef().spd,mode:'key'};
   render();
 }
 function castRecapReturn(c){

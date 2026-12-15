@@ -55,7 +55,7 @@ function edrRevealRep(p,r){ const cur=Math.round(ovr(p)), ofp=Math.max(cur,Math.
   const tools=Object.keys(p.r||{}).map(k=>{ const c=Math.round(p.r[k]); return {k,cur:c,fut:p.age<=26?clamp(Math.round(c+(ofp-cur)*.9),c,80):c}; });
   return {...r,cur,ofp,tools,sd:0,conf:'숨은 값',exact:true,unseen:false,reveal:true,who:'에디터 · 숨은 값 보기'}; }
 /* every hidden value of a player, for the editor card (display only) */
-function edrHidden(p){ const pe=edrPersOf(p), fixed=p.isP?[]:playStyleFixed(p), all=playStyles(p);
+function edrHidden(p){ const pe=edrPersOf(p), fixed=edrStyFixed(p), all=playStyles(p);
   return {ovr:Math.round(ovr(p)),pot:Math.round(p.pot??0),r:{...p.r},pers:pe,mor:Math.round(p.mor??62),inj:edrInjV(p),fat:Math.round(p.fat||0),
     sty:all.filter(k=>PLAY_STYLE[k]).map(k=>({k,l:PLAY_STYLE[k].l,fixed:fixed.includes(k)})),adapt:p.foreign&&p.adapt!=null?Math.round(p.adapt):null}; }
 const EDR_PERS={pro:['프로의식','훈련 성장 속도·자율 훈련, 기복과 승부처 집중, 사고(지각·논란) 위험',3,20],amb:['야망','큰 계약·주전 욕심, 불만과 이적 요구, 성장 의지',3,20],
@@ -84,7 +84,7 @@ function exlStyJoin(sheets){ if(!sheets||typeof sheets!=='object')return sheets;
   return out; }
 /* Excel helpers (owner 12-13 bulk): dropdown lists, number ranges and one-line notes keyed by the column header, for every xlsx download */
 function exlXlsxRules(){ const L={}, R={}, team=(()=>{ try{ return typeof G!=='undefined'&&G&&G.teams?G.teams.map(t=>exlTeamName(t.id)):TEAM_DEF.filter(d=>!d.exp).map(d=>tfull(d)); }catch(e){ return []; } })();
-  L['특성']=edrStyLabels(); if(team.length){ L['구단']=[...team,'소속 없음']; L['그해 구단']=team; }
+  L['특성']=edrStyLabels(); L['특성 적용']=['직접','추천']; if(team.length){ L['구단']=[...team,'소속 없음']; L['그해 구단']=team; }
   Object.assign(L,{'포지션':['SP','RP','C','1B','2B','3B','SS','LF','CF','RF','DH'],'투타':['우투우타','좌투좌타','우투좌타','좌투우타','우투양타','좌투양타'],'외국인':['용병','아시아'],
     '국적':['미국','도미니카공화국','베네수엘라','쿠바','멕시코','푸에르토리코','콜롬비아','파나마','니카라과','캐나다','일본','대만','호주'],'학력':['고졸','대졸'],
     '병역':['군필','미필','면제','상무 복무 중','현역 복무 중','사회복무 중'],'등록':['정식','육성'],'다년 계약':['Y','N'],'역할':['타자','투수'],'리그':['1군','퓨처스'],'삭제':['Y']});
@@ -94,9 +94,9 @@ function exlXlsxRules(){ const L={}, R={}, team=(()=>{ try{ return typeof G!=='u
   rg('전역 월',1,12); rg('현 구단 1군 시즌',0,46); rg('FA 연수',0,20); rg('외국인 재계약 연차',0,20); rg('계약 남은 연수',1,8); rg('구단 옵션',0,3); rg('지난 시즌 순위',1,20);
   try{ rg('부상 체질',EDR_INJ_MIN,EDR_INJ_MAX); for(const [l,,lo,hi] of Object.values(EDR_PERS))rg(l,lo,hi); }catch(e){}
   exlDetailRules(L,rg);
-  const help=[]; try{ help.push(...EXL_BULK,...exlPlayerCols(),...RS_MIL_COLS,RS_MONTH_COL,RS_FRAN_COL,RS_STY_COL,...EXL_CLUB); }catch(e){}
+  const help=[]; try{ help.push(...EXL_BULK,...exlPlayerCols(),...RS_MIL_COLS,RS_MONTH_COL,RS_FRAN_COL,RS_STY_COL,RS_STYLE_MODE,...EXL_CLUB); }catch(e){}
   for(const c of help){ const [,l,h]=c||[]; if(l&&h&&!(R[l]&&R[l].note))(R[l]??={}).note=h; }
-  (R['특성']??={}).note='목록에서 특성을 하나 고릅니다. 특성1~특성4 칸에 하나씩, 고정 특성 포함 4개까지. 비우면 게임이 정하고, 없음이면 고정 특성만 남습니다.';
+  (R['특성']??={}).note='특성1~특성4에 하나씩 고릅니다. 로스터의 특성 적용을 직접으로 두면 고른 특성만 적용합니다. 기존 방식에서는 고정 특성을 포함해 4개까지입니다.';
   return {lists:L,rules:R}; }
 const EDR_STY_MAX=()=>typeof PLAY_STYLE_MAX!=='undefined'?PLAY_STYLE_MAX:4;
 /* personality without writing it (initPers fills a missing one from a hash; same values) */
@@ -111,6 +111,10 @@ function edrMilSet(p,label,y){
   if(!G.contract?.done&&G.contract?.neg?.[p.id]?.mil)milNegBack(p,previous);
   return r;
 }
+/* Imported explicit axes remain editable. Players on the original path still
+   have the same immutable, derived tendencies in all editor surfaces. */
+const edrStyFixed=p=>p.isP||p.rsStyle?[]:playStyleFixed(p);
+const edrStyValues=p=>p.rsStyle?playStyles(p):Array.isArray(p.sty)?p.sty:playStyles(p).filter(k=>!edrStyFixed(p).includes(k));
 /* trait text: labels or keys split by , · / ; '없음' or blank = none. Returns {keys, err} */
 /* cafe 12-15: a two-way player's other-side traits live in the same p.sty list (playStyles keeps only the side being viewed: twView/twFlat).
    Parsed against that side (twFlat) so its own fixed traits and role apply. */
@@ -121,9 +125,9 @@ function edrTwStyParse(p,v){ const q=edrTwSide(p); if(!q)return {keys:[],err:'�
 function edrStyParse(p,v){ const raw=Array.isArray(v)?v:String(v??'').split(/[,·\/;]/); const keys=[];
   for(let t of raw){ t=String(t).trim(); if(!t||t==='없음')continue; const k=Object.keys(PLAY_STYLE).find(x=>x===t||PLAY_STYLE[x].l===t); if(!k)return {keys,err:`‘${t}’ 특성을 찾을 수 없습니다.`};
     if(!!PS_PIT[k]!==!!p.isP)return {keys,err:`${PLAY_STYLE[k].l}은(는) ${PS_PIT[k]?'투수':'타자'} 특성입니다.`}; if(!keys.includes(k))keys.push(k); }
-  const fixed=p.isP?[]:playStyleFixed(p), dup=keys.filter(k=>fixed.includes(k)); if(dup.length)return {keys,err:`${dup.map(k=>PLAY_STYLE[k].l).join('·')}은(는) 숨은 값으로 정해지는 고정 특성입니다.`};
+  const fixed=edrStyFixed(p), dup=keys.filter(k=>fixed.includes(k)); if(dup.length)return {keys,err:`${dup.map(k=>PLAY_STYLE[k].l).join('·')}은(는) 숨은 값으로 정해지는 고정 특성입니다.`};
   const cl=keys.find(k=>playStyleClash(fixed,k)); if(cl)return {keys,err:`${PLAY_STYLE[cl].l}은(는) 고정 특성과 맞지 않습니다.`};
-  for(const [a,b] of [['upper','level'],['contact','free'],['gbp','fbp'],['nibble','attack']])if(keys.includes(a)&&keys.includes(b))return {keys,err:`${PLAY_STYLE[a].l}과(와) ${PLAY_STYLE[b].l}은(는) 함께 가질 수 없습니다.`};
+  for(const [a,b] of p.rsStyle?RS_STYLE_PAIRS:[['upper','level'],['contact','free'],['gbp','fbp'],['nibble','attack']])if(keys.includes(a)&&keys.includes(b))return {keys,err:`${PLAY_STYLE[a].l}과(와) ${PLAY_STYLE[b].l}은(는) 함께 가질 수 없습니다.`};
   const room=EDR_STY_MAX()-fixed.length; if(keys.length>room)return {keys,err:`특성은 고정 특성 포함 ${EDR_STY_MAX()}개까지입니다(넣을 수 있는 수 ${room}개).`};
   return {keys,err:''}; }
 /* range / format check of the fields above (also used by the club sheet and the editor table) */
@@ -167,6 +171,10 @@ function edrPlayer(id,P){ const why=edrWhy(); if(why)return {err:why,n:0,txt:''}
   if(P.name!=null&&String(P.name).trim()!==p.name){ const e=typeof cosmNameErr==='function'?cosmNameErr(P.name):''; if(e)return bad(e); const nm=String(P.name).trim(); A.push(()=>{ const old=p.name; const e2=setPlayerName(p.id,nm); if(!e2)cos.push(`이름 ${old}→${p.name}`); }); }
   if(P.r&&typeof P.r==='object')for(const k in P.r){ if(!p.r||!(k in p.r))return bad('이 선수에게 없는 능력치입니다.'); const x=edrNum(P.r[k]); if(isNaN(x))return bad('능력치에 숫자를 넣어 주세요.'); const v=clamp(edrR1(x),20,80); if(v!==p.r[k]){ const o=p.r[k]; A.push(()=>{ p.r[k]=v; if(p.prospect&&p.amR&&Object.hasOwn(p.amR,k)){ p.amR[k]=v; _amRos=_hsqMem=null; } ch.push(`${EDR_RL[k]||k} ${o}→${v}`); }); } }
   if(P.rx&&typeof P.rx==='object')for(const k in P.rx){ if(!rt2Applies(p,k))return bad('이 선수에게 없는 세부 능력입니다.'); const x=edrNum(P.rx[k]); if(isNaN(x))return bad('세부 능력에 숫자를 넣어 주세요.'); const v=clamp(edrR1(x),20,80), o=rt2Val(p,k); /* ratings-1213 (48r): offsets on the derived value */
+    if(k==='pull'&&p.rsStyle&&P.sty==null&&Math.abs(v-50)>=11.5){
+      const others=playStyles(p).filter(key=>key!=='pull'&&key!=='oppo');
+      if(others.length>=EDR_STY_MAX()||others.includes('spray'))return bad('타구 방향을 바꾸려면 특성에 자리를 비우고 전방향 타격을 해제해 주세요.');
+    }
     if(Math.abs(v-o)>=.05)A.push(()=>{ const n=rt2Set(p,k,v); ch.push(`${rt2Label(k,p)} ${dv(o)}→${dv(n)}`); }); }
   if(P.pot!=null){ const x=edrNum(P.pot); if(isNaN(x))return bad('잠재력에 숫자를 넣어 주세요.'); const v=clamp(edrR1(x),20,80); if(Math.abs(v-(p.pot||0))>=.05){ const o=p.pot; A.push(()=>{ p.pot=v; if(p.potB!=null&&p.potB>v)p.potB=v; ch.push(`잠재력 ${edrR1(o||0)}→${v}`); }); } }
   if(P.twr&&typeof P.twr==='object'){ const T=p.tw&&p.tw.r; if(!T)return bad('투타겸업 선수가 아닙니다.'); for(const k in P.twr){ if(!(k in T))return bad('이 선수에게 없는 능력치입니다.'); const x=edrNum(P.twr[k]); if(isNaN(x))return bad('능력치에 숫자를 넣어 주세요.'); const v=clamp(edrR1(x),20,80); if(v!==T[k]){ const o=T[k]; A.push(()=>{ T[k]=v; ch.push(`${p.isP?'타자':'투수'} ${EDR_RL[k]||k} ${o}→${v}`); }); } } } /* cafe 12-07: the other side of a two-way player */
@@ -201,8 +209,7 @@ function edrPlayer(id,P){ const why=edrWhy(); if(why)return {err:why,n:0,txt:''}
   if(P.pop!=null){ const n=Math.round(+P.pop), o=Math.round(p.pop||0); if(n!==o)A.push(()=>{ p.pop=n; ch.push(`인기 ${o}→${n}`); }); }
   if(P.px){ const E={...pexpOf(p)}; let d=false; for(const [q,v] of Object.entries(P.px)){ const n=Math.round(+v); if(n!==(E[q]||0)){ d=true; if(n)E[q]=n; else delete E[q]; } } if(d)A.push(()=>{ p.pexp=E; ch.push('포지션 경험 '+Object.entries(E).map(([q,v])=>POSK[q]+' '+v).join(', ')); }); }
   if(P.twsty!=null){ const r=edrTwStyParse(p,P.twsty); if(r.err)return bad(r.err); const want=r.keys, cur=edrTwStyKeys(p); if(want.join()!==cur.join()){ const side=!p.isP; A.push(()=>{ const keep=(Array.isArray(p.sty)?p.sty:playStyles(p)).filter(k=>PLAY_STYLE[k]&&!!PS_PIT[k]!==side); p.sty=[...keep,...want]; ch.push(`${p.isP?'타자':'투수'} 특성 ${want.map(k=>PLAY_STYLE[k].l).join('·')||'없음'}`); }); } }
-  if(P.sty!=null){ const tw=!!(p.tw&&p.tw.r), mine=k=>!tw||!!PS_PIT[k]===!!p.isP; /* two-way: the other side's traits in p.sty stay (cafe 12-15) */
-    const want=edrStyParse(p,P.sty).keys, cur=(Array.isArray(p.sty)?p.sty:playStyles(p).filter(k=>!playStyleFixed(p).includes(k))).filter(mine); if(want.join()!==cur.join()){ A.push(()=>{ p.sty=[...want,...(Array.isArray(p.sty)?p.sty.filter(k=>!mine(k)):[])]; ch.push(`특성 ${want.map(k=>PLAY_STYLE[k].l).join('·')||'없음'}`); }); } }
+  if(P.sty!=null){ const tw=!!(p.tw&&p.tw.r), mine=k=>!tw||!!PS_PIT[k]===!!p.isP; /* two-way: the other side's traits in p.sty stay (cafe 12-15) */ const want=edrStyParse(p,P.sty).keys, cur=edrStyValues(p).filter(mine); if(want.join()!==cur.join()||p.rsStyle&&P.rx?.pull!=null&&Math.abs(edrNum(P.rx.pull)-rt2Val(p,'pull'))>=.05){ A.push(()=>{ const other=tw&&Array.isArray(p.sty)?p.sty.filter(k=>!mine(k)):[]; if(p.rsStyle)rsStyleExact(p,want); else p.sty=want; if(other.length)p.sty=[...p.sty,...other]; ch.push(`특성 ${want.map(k=>PLAY_STYLE[k].l).join('·')||'없음'}`); }); } }
   if(P.mil!=null||P.milY!=null){ const lab=P.mil??edrMilLabel(p), y=P.milY??''; const c=rsMilCells(p); if(lab!==c.mil||(lab.endsWith('복무 중')&&String(y)!==String(c.milY))){ A.push(()=>{ const r=edrMilSet(p,lab,y); if(r.ch)ch.push(`병역 ${c.mil||'없음'}→${lab}${lab.endsWith('복무 중')?`(${y}년 전역)`:''}`); }); } }
   if(P.clrStats){ const L=(p.hist||[]).filter(h=>h.y===G.year&&h.src!=='import'); if(L.length)A.push(()=>{ p.hist=p.hist.filter(h=>!(h.y===G.year&&h.src!=='import')); ch.push(`${G.year} 시즌 기록 ${L.length}줄 지움`); }); }
   /* phase 2 (owner 12-08): contracts. Salary for domestic and foreign players; the editor may break the salary cap / foreign caps (rules), the result carries a warning (edrCapWarn) */

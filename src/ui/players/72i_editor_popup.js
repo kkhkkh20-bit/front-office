@@ -84,7 +84,7 @@ function ppRow(P,p,k){ const l=edtLabel(k), h=k==='rsTenure'?edrFranWhy(p)||edtH
 function styPickHtml(o){ const on=new Set(o.on||[]), fx=new Set(o.fixed||[]), n=on.size+fx.size, full=n>=PLAY_STYLE_MAX;
   return `<div class="sty-pick"><p class="sty-cnt">${n}/${PLAY_STYLE_MAX}개 골랐습니다${full?' · 가득 찼습니다. 하나를 빼야 다른 특성을 고를 수 있습니다.':''}</p>${EDR_STY_GROUPS.map(([g,L])=>`<div class="sty-g"><div class="sty-gh">${esc(g)}${EDR_STY_NOTE[g]?` <span class="sty-gn">${esc(EDR_STY_NOTE[g])}</span>`:''}</div><div class="sty-cs">${L.filter(k=>PLAY_STYLE[k]).map(k=>{ const f=fx.has(k), a=on.has(k), role=o.isP==null||!!PS_PIT[k]===!!o.isP, dis=f||!role||(!a&&full);
     return `<button type="button" class="sty-c${a||f?' on':''}${f?' fx':''}" data-a="${o.act}" data-v="${k}" aria-pressed="${a||f}"${dis?' disabled':''} title="${esc((f?'고정 특성 · ':!role?(PS_PIT[k]?'투수 특성 · ':'타자 특성 · '):'')+(PLAY_STYLE[k].d||''))}">${esc(PLAY_STYLE[k].l)}${f?' · 고정':''}</button>`; }).join('')}</div></div>`).join('')}</div>`; }
-const ppStyOn=p=>{ const fixed=p.isP?[]:playStyleFixed(p); return (Array.isArray(p.sty)?p.sty:playStyles(p)).filter(k=>PLAY_STYLE[k]&&!fixed.includes(k)); };
+const ppStyOn=p=>{ const fixed=edrStyFixed(p); return edrStyValues(p).filter(k=>PLAY_STYLE[k]&&!fixed.includes(k)); };
 function ppDraftStyles(P,p){
   const value=P.pend[p.id]?.sty;
   return value==null?ppStyOn(p):edrStyParse(p,value).keys;
@@ -93,8 +93,8 @@ function ppDraftStyles(P,p){
 function ppTwDraft(P,p){ const v=P.pend[p.id]?.twsty; return v==null?edrTwStyKeys(p):edrTwStyParse(p,v).keys; }
 function ppTwHtml(P,p){ if(!(p.tw&&p.tw.r))return '<div class="pp-g">투타겸업 선수가 아닙니다.</div>'; const q=edrTwSide(p), fixed=q.isP?[]:playStyleFixed(q);
   return `<div class="pp-g">${p.isP?'타자':'투수'}로 뛸 때 쓰는 값입니다.</div>${PP_KEYS.tw(p).map(k=>ppRow(P,p,k)).join('')}<div class="pp-g">${p.isP?'타자':'투수'} 특성</div>${styPickHtml({on:ppTwDraft(P,p),fixed,isP:q.isP,act:'ppTwSty'})}`; }
-function ppStyHtml(P,p){ const fixed=p.isP?[]:playStyleFixed(p);
-  return `<div class="pp-g">특성을 고른 뒤 적용을 누르세요. 다시 누르면 선택을 취소합니다. 고정 특성은 바꿀 수 없습니다.</div>${styPickHtml({on:ppDraftStyles(P,p),fixed,isP:p.isP,act:'ppSty'})}`; }
+function ppStyHtml(P,p){ const fixed=edrStyFixed(p);
+  return `<div class="pp-g">특성을 고른 뒤 적용을 누르세요. 다시 누르면 선택을 취소합니다.${fixed.length?' 고정 특성은 바꿀 수 없습니다.':''}</div>${styPickHtml({on:ppDraftStyles(P,p),fixed,isP:p.isP,act:'ppSty'})}`; }
 /* 구종 tab: draft {velo,fbU,list:[{k,g,u}]} in display grades; applied with edrArsenal on 확인 */
 /* UI grades are rounded on both display scales. A usage-only change must
    keep the pitch's unrounded offset. Validate against the pending stuff too. */
@@ -221,7 +221,7 @@ Object.assign(A,{
   ppArsDel(i){ const P=UI.edrPP; if(!P||!P.ars)return; P.ars.list.splice(+i,1); P.arsChg=true; ppDraw(); },
   ppArsUp(i){ const P=UI.edrPP; if(!P||!P.ars||!(+i>0))return; const L=P.ars.list, x=L.splice(+i,1)[0]; L.splice(+i-1,0,x); P.arsChg=true; ppDraw(); },
   ppPx(v){ const P=UI.edrPP; if(!P)return; const [k,n]=String(v).split('|'), p=G.players[P.id]; if(!p||!k.startsWith('px.'))return; edtSet(P.pend,p.id,k,String(+n)); delete P.cell[p.id+'|'+k]; P.hint=edtHint(k); ppDraw(); },
-  ppSty(k){ const P=UI.edrPP; if(!P||!PLAY_STYLE[k])return; const p=G.players[P.id]; if(!p)return; const fixed=p.isP?[]:playStyleFixed(p), cur=ppDraftStyles(P,p), had=cur.includes(k);
+  ppSty(k){ const P=UI.edrPP; if(!P||!PLAY_STYLE[k])return; const p=G.players[P.id]; if(!p)return; const fixed=edrStyFixed(p), cur=ppDraftStyles(P,p), had=cur.includes(k);
     const L=had?cur.filter(x=>x!==k):[...cur,k];
     if(L.length+fixed.length>PLAY_STYLE_MAX){ P.msg=`특성은 고정 특성 포함 ${PLAY_STYLE_MAX}개까지입니다. 하나를 빼고 고르세요.`; P.bad=true; ppDraw(); return; }
     const value=L.length?L.map(x=>PLAY_STYLE[x].l).join(', '):'없음';

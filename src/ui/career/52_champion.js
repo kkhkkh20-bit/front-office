@@ -25,11 +25,13 @@ const CM_STEP=[['moment','마지막 아웃','마지막 아웃이 잡히자 선�
 const CM_WO=['moment','끝내기','타석에서 방망이가 결승점을 뽑아낸 순간, 더그아웃의 선수들이 그라운드로 쏟아져 나왔습니다.'];
 function champMomentDraw(){ document.getElementById('champMoment')?.remove(); const M=UI.cm; if(!M)return; const [g,h,cap]=M.i===0&&champWo(M.y)?CM_WO:CM_STEP[M.i], last=M.i===CM_STEP.length-1;
   const el=document.createElement('div'); el.id='champMoment'; el.className='champ-moment'; el.setAttribute('role','dialog'); el.setAttribute('aria-label','우승 순간');
-  el.innerHTML=`<div class="cm-box"><span class="cm-eye">${M.y} 한국시리즈 우승 · ${esc(tname(G.user))}</span><img src="${champPic(g,M.y)}" width="1600" height="900" alt="${esc(h)}" decoding="async">
+  if(!awardClassic("champ"))el.innerHTML=champGallery(M,g,h,cap,last);
+  else el.innerHTML=`<div class="cm-box"><span class="cm-eye">${M.y} 한국시리즈 우승 · ${esc(tname(G.user))}</span><img src="${champPic(g,M.y)}" width="1600" height="900" alt="${esc(h)}" decoding="async">
     <div class="cm-cap"><b>${esc(h)}</b><p>${esc(cap)}</p></div><div class="cm-nav"><span class="cm-dots">${CM_STEP.map((_,i)=>`<i class="${i===M.i?'on':''}"></i>`).join('')}</span>
-    <button class="btn" data-a="champMomClose">닫기</button><button class="btn primary" data-a="champMomNext">${last?'마치기':'다음'}</button></div></div>`;
+    ${awardSwitcher("champ")}<button class="btn" data-a="champMomClose">닫기</button><button class="btn primary" data-a="champMomNext">${last?'마치기':'다음'}</button></div></div>`;
   el.querySelector('img').onerror=function(){ this.style.display='none'; }; document.body.appendChild(el); }
 Object.assign(A,{ champMoment(v){ sceneProbe(); if(SCENE_OK!==true)return; UI.cm={y:+v||G.year,i:0}; champMomentDraw(); },
+  champMomPick(v){ if(UI.cm&&CM_STEP[+v]){UI.cm.i=+v;champMomentDraw();} },
   champMomNext(){ if(UI.cm&&++UI.cm.i>=CM_STEP.length)UI.cm=null; champMomentDraw(); }, champMomClose(){ UI.cm=null; champMomentDraw(); } });
 /* 구단 명성 카드(구단·재정 → 구단주 탭 맨 위) */
 function prestigeCard(){ const v=clubPrestige(G.user); const L=G.teams.map(t=>({t:t.id,v:clubPrestige(t.id)})).sort((a,b)=>b.v-a.v); const i=L.findIndex(x=>x.t===G.user); const P=clubPrestigeParts(G.user).filter(x=>x[0]!=='기본'&&Math.abs(x[1])>=.5);

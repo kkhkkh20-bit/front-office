@@ -8,9 +8,10 @@ const trt=(p,k,s)=>hn('dt'+k,p.id)*(s||4);
 
 /* Preferred plays are derived on demand. Positive values mean patience at the
    plate or pull on contact, depending on the axis. World generation uses neither. */
+const plateOf=b=>b?.rsStyle&&WORLD_BUILD===0?b.rsStyle.ap*1.25:trt(b,'approach',1);
 function batterPlatePreference(b){
   if(WORLD_BUILD>0)return 0;
-  const patience=trt(b,'approach',1);
+  const patience=plateOf(b);
   return Math.abs(patience)>=1.15?Math.sign(patience):0;
 }
 function batterSprayPreference(pull){

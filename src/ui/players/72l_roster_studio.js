@@ -15,7 +15,7 @@ function rseColumns(s,h){
   if(s.tab==='p'){
     const base=['이름','사진','구단','포지션','등번호','생년월일','투타','키','몸무게','번호'];
     fields={
-      base,ability:['이름','포지션','특성',...Object.values(EDR_RL),'잠재력'],
+      base,ability:['이름','포지션','특성',RS_STYLE_MODE[1],...Object.values(EDR_RL),'잠재력'],
       pitch:['이름','포지션','구위',...EXL_PITCH_COLS.map(c=>c[1])],
       mind:['이름',...EXL_PERSON_COLS.map(c=>c[1])],
       extra:['이름','포지션',...exlRxCols().map(c=>c[1]),...exlPxCols().map(c=>c[1])],
@@ -148,6 +148,7 @@ function rseMatchPosition(s){
 function rseFieldGroups(s){
   const groups=RSE_GROUPS[s.tab];
   return groups?`<div class="rse-groups"><div class="seg itabs" aria-label="표시할 항목">${groups.map(([id,l])=>`<button data-a="rseGroup" data-v="${id}" class="${rseGroup(s)===id?'on':''}" aria-pressed="${rseGroup(s)===id}">${l}</button>`).join('')}</div>
+    ${s.tab==='p'?'<button class="btn small" data-a="rseTraitList">특성 추천</button>':''}
     ${['p','f'].includes(s.tab)?`<label class="rse-missing small"><input type="checkbox" data-rse-f="missing"${s.missing?' checked':''}> 사진 없는 사람만</label>`:''}</div>`:'';
 }
 const RSE_PITCH_HINT='직구 외에 최대 6개까지 넣습니다. 완성도는 구위에서 ±20 이내입니다. 비율 합계는 100으로 맞춥니다. 빈 구종은 게임이 정합니다.';
@@ -231,6 +232,11 @@ function rseInput(s,head,row,i,c){
     const options=[['','선택'],...PITCHES_ALL,'없음',...(h==='구종 1'?['자동']:[])];
     if(v&&!options.includes(v))options.push(v);
     return rsxSelect('data-rse="'+key+'"',options,v,name+' '+h);
+  }
+  if(s.tab==='p'&&h===RS_STYLE_MODE[1]){
+    const modes=[['','기존 방식'],['직접','직접'],['추천','기록 추천']];
+    if(v&&!modes.some(([k])=>k===v))modes.push([v,v]);
+    return rsxSelect('data-rse="'+key+'"',modes,v,name+' '+h);
   }
   if(s.tab==='p'&&h==='특성')return `<button type="button" class="btn small rse-sty" data-a="rseSty" data-v="${key}" aria-label="${label} 고르기">${esc(String(v))||'고르기'}</button>`;
   const width=({'사진 파일명':12,'이름':6,'구단':8,'구단명':9,'그해 구단':8,'구장명':12,'값':22,'생년월일':7.6,'투타':4.8,'약칭':5,'항목':10,'우승 연도':16,'출신 학교':9})[h]||(rseColorField(h)?6.8:h.length>3?5:3.8);

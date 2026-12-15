@@ -1,0 +1,64 @@
+/* Board posts share the scroll container with the list on both title and editor screens. */
+#app .hub :is(.hub-post-title,.hub-talk-link){
+  font-family:inherit;font-weight:700;text-align:start;min-width:0;height:auto;min-height:var(--h-ctl);
+  white-space:normal;overflow-wrap:anywhere;background:transparent;border:0;padding:0;color:var(--ink);cursor:pointer
+}
+#app .hub .hub-talk-link{font-size:var(--fs-ctl);color:var(--focus);white-space:nowrap}
+#app .hub :is(.hub-post-title,.hub-talk-link):is(:hover,:focus-visible){text-decoration:underline;text-underline-offset:.2em}
+#app .hub-thread,#app .hub-article,#app .hub-discussion,#app .hub-compose,#app .hub-compose label,
+#app .hub-discussion ol,#app .hub-comment{display:grid;gap:var(--space-2);min-width:0;grid-template-columns:minmax(0,1fr);margin:0;padding:0}
+#app .hub-thread{gap:var(--space-3);align-content:start;overflow-wrap:anywhere;max-width:100%;font-size:var(--fs-body)}
+#app .hub-thread :is(h3,h4,p){margin:0;padding:0;line-height:1.55;white-space:normal;word-break:normal;overflow-wrap:anywhere}
+#app .hub-thread h3{font-size:var(--fs-title)}
+#app .hub-thread h4{font-size:var(--fs-body)}
+#app .hub :is(.hub-thread-bar,.hub-thread-acts,.hub-by,.hub-inline,.hub-compose-bar,.hub-meter){
+  display:flex;align-items:center;gap:var(--space-2);flex-wrap:wrap;min-width:0
+}
+#app .hub-thread-bar>:last-child:not(:first-child),#app .hub-inline{margin-inline-start:auto}
+#app .hub :is(.hub-compose-bar,.hub-meter,.hub-by){color:var(--muted);font-size:var(--fs-ctl)}
+#app .hub-by b{color:var(--ink)}
+#app .hub :is(.hub-compose-bar,.hub-meter)>:first-child{margin-inline-end:auto}
+#app .hub-post-head{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:var(--space-3)}
+#app .hub-post-head .hub-cv{--hub-art:var(--h-touch)}
+#app .hub-thread .hub-article{padding-block:var(--space-3);border-block:var(--hairline) solid var(--line)}
+#app .hub-thread .hub-article>.hub-prose{padding-block:var(--space-2);line-height:1.75}
+#app .hub-thread .hub-prose,#app .rha .hub-prose{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55;max-width:78ch}
+#app .hub-lineage{display:flex;align-items:baseline;flex-wrap:wrap;gap:var(--space-2);padding:var(--space-2);font-size:var(--fs-ctl);overflow-wrap:anywhere;background:var(--panel2);border-radius:var(--r-sm);min-width:0}
+#app .hub-lineage .hub-related{min-width:0;max-width:100%;white-space:normal;text-align:start;overflow-wrap:anywhere;height:auto}
+#app .hub-lineage .hub-related span{color:var(--muted)}
+#app .hub-compose{padding:var(--space-2);background:var(--panel2);border-radius:var(--r);font-size:var(--fs-ctl)}
+#app .hub :is(.hub-grid,.hub-compose) textarea{
+  width:100%;min-width:0;max-width:100%;box-sizing:border-box;resize:vertical;padding:var(--space-2);
+  min-height:calc(var(--h-ctl)*2);max-height:40vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;
+  background:var(--bg);color:var(--ink);line-height:1.55;font-family:inherit;font-size:var(--fs-body);border-radius:var(--r-sm);border:var(--hairline) solid var(--line)
+}
+#app .hub :is(.hub-grid,.hub-compose) textarea:focus{outline:var(--hairline) solid var(--focus)}
+#app .hub-discussion ol{list-style:none;gap:0}
+#app .hub-discussion .hub-comment{padding-block:var(--space-3);border-block-end:var(--hairline) solid var(--line)}
+#app .hub-thread .lnk{font-size:var(--fs-ctl);min-height:var(--h-ctl)}
+#app .hub-thread :is(.lnk,.btn):disabled{opacity:.55;cursor:default}
+#app .hub-thread :is(h3,h4,.hub-comment){scroll-margin-block:var(--space-3)}
+#app .rha .hub-prose{flex-basis:100%;min-width:0}
+@media (max-width:700px){
+  #app .hub-post-head{grid-template-columns:auto minmax(0,1fr);gap:var(--space-2)}
+  #app .hub-thread-acts{grid-column:1/-1}
+  #app .hub-thread-acts .btn{flex:1 1 auto}
+  #app .hub :is(.hub-post-title,.hub-talk-link),#app .hub-thread :is(.btn,.lnk){min-height:var(--h-touch)}
+  #app .hub-thread .hub-by{gap:var(--space-1) var(--space-2)}
+  #app .hub-thread .hub-inline{gap:var(--space-3)}
+}
+#app .hub .hub-grid{grid-template-columns:repeat(6,minmax(0,1fr));gap:var(--space-3)}
+#app .hub .hub-grid>label:not(.btn){grid-column:span 2;align-self:start}
+#app .hub .hub-grid>label:nth-child(-n+2){grid-column:span 3}
+#app .hub .hub-grid>.hub-wide:not(.btn){grid-column:1/-1}
+#app .hub .hub-grid :is(input:not([type=file]),select){border:var(--hairline) solid var(--line);border-radius:var(--r-sm);background:var(--bg);color:var(--ink)}
+#app .hub .hub-fa{justify-self:end}
+#app .hub .hub-fa .btn{min-width:8em}
+@media(max-width:700px){
+  #app .hub .hub-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-2)}
+  #app .hub .hub-grid>label:not(.btn){grid-column:auto}
+  #app .hub .hub-grid>label:nth-child(-n+2){grid-column:1/-1}
+  #app .hub .hub-form :is(.btn,input:not([type=checkbox],[type=file]),select){min-height:var(--h-touch)}
+  #app .hub .hub-fa{justify-self:stretch}
+  #app .hub .hub-fa .btn{width:100%}
+}

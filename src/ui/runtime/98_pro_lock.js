@@ -10,7 +10,7 @@ const PRO_GM_ACTS=['talk','keepP','listP','fireMgr','hireMgr','renewMgr','setHos
   'autoTrim','blkBatch','blkOff','blkOn','blkSwap','blkUrg','capex','cfireAsk','coachMove','coachSlot','corePick','cpromAsk','cvac2','enlist','extCoach','extCoachAll',
   'extMgr','fireAsst','fireCoach','fromYS','toYS','gmAuto','gmPlan','gmPlanBulk','hireAsst','hireCoach','noTrade','offerAsk','offerCounter','offerRevert','promoteCoach',
   'reqDown','reqUp','retNo','sangmu','setPol','sponAcc','sponCnt','sponPitch','sponRej','stRenew','stRenewAll','trimSel','trimYsUp','wishTalk','ysBatch','ysNow','ysRelBatch',
-  'tcash','tcounter','tpick','tpropose','tpartner','treset','tside','tradePick','extNgt','extOpen',
+  'galInquire','tcash','tcounter','tpick','tpropose','tpartner','treset','tside','tradePick','extNgt','extOpen',
   'extA','extAcc','extOffer','faAccept','faBid','faFinalDrop','faFinalKeep','faMatch','faRaise','offA','offer','unoffer','poach','protSubmit','compPick','signFree',
   'trySign','toTrade','toTradeGive','ownAsk','ownerBudgetMove','mkt','injDelegTg','evDelegOff','stadBuild','stadPrice','smkGo'];
 const PRO_LOCK_MSG='맡은 프로 구단이 없어 할 수 없습니다. 고교 운영 이사·야인 동안에는 프로 구단 선수와 계약을 다룰 수 없습니다.'; /* same text as USER_ROLE_MSG (07_gm_career) */

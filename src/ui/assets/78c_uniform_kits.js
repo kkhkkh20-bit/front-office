@@ -4,8 +4,12 @@
 // This is a browser display preference. It must never travel with a roster,
 // a save or a patch. Read it once, not for every thumbnail in the list.
 const KIT_CAP_KEY='fronttime-cap-logo';
-let kitAutoCap=false;
-try{kitAutoCap=localStorage.getItem(KIT_CAP_KEY)==='auto';}catch(e){}
+const KIT_CAP_MODES=['initial','upload','auto'];
+let kitCapMode='initial';
+try{
+  const saved=localStorage.getItem(KIT_CAP_KEY);
+  if(KIT_CAP_MODES.includes(saved))kitCapMode=saved;
+}catch(e){}
 const KIT_SCHOOL_COLORS=[
   ['#14355b','#efb733'],['#6f2133','#f0c899'],['#173e35','#eac55b'],['#17447f','#c9e2f7'],
   ['#252d39','#ed5549'],['#8c2734','#f1e8db'],['#234f66','#f4a153'],['#323361','#a4c9ea'],
@@ -19,7 +23,7 @@ function kitSchool(n){
   const [cap,body]=SCHOOL_PORTRAIT_KITS[n]||[];
   const primary=cap||p, home=body||white||['#f4f0e8','#e3ebf1','#eceff2',p][(seed>>>9)%4];
   const mark=badge?.l||schoolMonogram(n,primary,a);
-  return {key:'sch:'+n,name:n,cap:primary,accent:a,home,away:kitRoad(home,primary,a),pattern:(seed>>>16)&7,mark};
+  return {key:'sch:'+n,name:n,cap:primary,accent:a,home,away:kitRoad(home,primary,a),pattern:(seed>>>16)&7,mark,stitch:kitInitialSpec(n)};
 }
 function kitRoad(home,cap,accent){
   if(Math.abs(cLum(home)-cLum(cap))>.28)return cap;
@@ -37,7 +41,7 @@ function kitAustralian(c){
   if(!club||!KIT_AU[c]||!Number.isInteger(c))return null;
   const [code,cap,accent,home,pattern]=KIT_AU[c],key=lg+':'+c,name=club.split(' ').pop();
   const mark=clubVectorArt({nick:name,logo:{code}},key,'mini',{cap,accent,pattern});
-  return {key,name,cap,accent,home,pattern,mark,stitch:{letters:code},away:kitRoad(home,cap,accent)};
+  return {key,name,cap,accent,home,pattern,mark,stitch:kitInitialSpec(name)||{letters:code},away:kitRoad(home,cap,accent)};
 }
 function kitOverseas(lg,c){
   lg=ovlKey(lg);
@@ -46,7 +50,7 @@ function kitOverseas(lg,c){
   if(!b||!club||!Number.isInteger(c))return null;
   const [cap,accent,home]=b.col;
   return {key,name:club[1],cap,accent,home,away:kitRoad(home,cap,accent),
-    pattern:clubUniformPattern(c+OVL_LGS.indexOf(lg)*3),mark:b.l};
+    pattern:clubUniformPattern(c+OVL_LGS.indexOf(lg)*3),mark:b.l,stitch:kitInitialSpec(club[1])};
 }
 function kitDomestic(id){
   const t=G?.teams?.[id]||TEAM_DEF[id],e=expKit(id);
@@ -60,15 +64,19 @@ function kitDomestic(id){
   // The profile badge also switches to clubVectorArt on palette edits.
   // A cap-only colour edit can keep the native home photograph.
   const vector=!!(edited||logo.c1||logo.c2);
-  const custom=!!(vector||edit.homeColor||edit.awayColor||upload);
+  // The earliest photographs include the original club's artwork. Replace
+  // it even if the user has never opened the team editor.
+  const name=t?tnick(t):EXP_NICK[id-TEAM_DEF.length]||e.key,initial=kitInitialSpec(name,t);
+  const custom=!!(initial||vector||edit.homeColor||edit.awayColor||upload);
   const stock=tpBase(t)||e?.pal;
   const shirtEdit=!!(kitAway(id)?edit.awayColor:edit.homeColor||logo.c2&&accent.toLowerCase()!==stock?.[1]?.toLowerCase());
+  const homeLetter=!!initial&&!shirtEdit&&cap.toLowerCase()===stock?.[0]?.toLowerCase();
   // A player-edited name or symbol must not leave the old club's letter on the cap.
-  const mark=upload||(vector?kitEditedMark(t,id):badge?.l||badge?.s),stitch=kitStitchSpec(t,id);
-  const autoCap=!!upload&&kitAutoCap;
+  const mark=upload||(vector?kitEditedMark(t,id):badge?.l||badge?.s),stitch=initial||kitStitchSpec(t,id);
+  const autoCap=!!upload&&kitCapMode==='auto';
   const version=JSON.stringify([upload?[clubLogoTok(upload),autoCap]:badge?.n,stitch,vector&&[tnick(t),logo.emb,logo.c3],shirtEdit]);
-  return {key:id,name:t?tnick(t):e.key,cap,accent,home,away,jacket:kitColor(edit.homeColor,cap),pattern:clubUniformPattern(id),
-    mark,custom,shirtEdit,stitch,version,upload:!!upload,autoCap};
+  return {key:id,name,cap,accent,home,away,jacket:kitColor(edit.homeColor,cap),pattern:clubUniformPattern(id),
+    mark,custom,shirtEdit,homeLetter,stitch,version,upload:!!upload,autoCap};
 }
 function kitEditedMark(t,id){
   const emb=t.logo?.emb;
@@ -118,12 +126,21 @@ function kitClothView(kit){
 }
 function kitVersion(kit){
   if(!kit)return '';
-  return JSON.stringify([kit.key,kit.cap,kit.accent,kit.home,kit.away,kit.jacket,kit.pattern,kit.version,kitAway(kit.key)]);
+  return JSON.stringify([kit.key,kit.cap,kit.accent,kit.home,kit.away,kit.jacket,kit.pattern,kit.version,kit.stitch?.initial,kitAway(kit.key)]);
 }
 function kitMark(kit){
   if(!kit?.mark)return null;
   if(kit.upload)return clubLogoMark(kit.key);
   return faceImg('kit:'+JSON.stringify([kit.key,kit.version,kit.cap,kit.accent]),kit.mark);
+}
+// A cap-only layer never needs to wait for the badge to decode. Jacket
+// pockets and jersey patches keep the actual club artwork from kitMark.
+function kitCapMark(kit){
+  return kit.stitch?.initial?kitEmbroidery(kit):kitMark(kit);
+}
+function kitCapSource(kit){
+  const im=kitEmbroidery(kit);
+  return im?.toDataURL?(im.capURL??=im.toDataURL()):im?.src;
 }
 // The drawn avatar is an SVG image. Embed the same cap glyph so it also
 // works when the site serves the badge separately.
@@ -135,30 +152,55 @@ function kitDrawnCrest(kit){
   const c=document.createElement('canvas');c.width=c.height=56;
   try{
     drawContain(c.getContext('2d'),im,0,0,56,56);
-    im.drawnCrest=`<image href="${c.toDataURL('image/webp',.92)}" x="166" y="106" width="68" height="68"/>`;
+    const {left,top,size}=kitCapFrame(256,200,140);
+    im.drawnCrest=`<image href="${c.toDataURL('image/webp',.92)}" x="${left}" y="${top}" width="${size}" height="${size}"/>`;
   }catch(e){im.drawnCrest='';}
   return im.drawnCrest;
 }
-/* The front mark is a separate image: a standalone SVG image cannot load a
-   relative badge URL when the split site extracts the original WebPs. */
+// One shaded six-panel crown at every preview size. Keep the gradients
+// local to the embedded artwork, even if several clubs share a palette.
+const KIT_CAP_SURFACES=new Map();
+function kitCapSurface(p,peak){
+  const key=p+peak;
+  if(KIT_CAP_SURFACES.has(key))return KIT_CAP_SURFACES.get(key);
+  const dome='M38 96C39 65 57 37 94 36C132 36 156 63 158 99Q155 114 116 115Q63 114 38 96Z';
+  const bill='M39 94C11 100 4 113 11 122C31 138 68 143 91 143Q116 143 130 127Q136 119 136 110Z';
+  const seam='M94 37Q71 53 73 108M94 37C124 48 133 75 132 112M94 37Q46 46 44 100';
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180">
+    <defs>
+      <radialGradient id="d" cx=".55" cy=".08" r=".9"><stop stop-color="#fff" stop-opacity=".32"/><stop offset=".46" stop-color="#fff" stop-opacity=".04"/><stop offset=".68" stop-color="#110b18" stop-opacity=".06"/><stop offset="1" stop-color="#040718" stop-opacity=".51"/></radialGradient>
+      <linearGradient id="b" x2=".28" y2=".97"><stop stop-color="#080a13" stop-opacity=".73"/><stop offset=".64" stop-color="#171221" stop-opacity=".12"/><stop offset="1" stop-color="#fff" stop-opacity=".16"/></linearGradient>
+      <pattern id="t" width="2.1" height="2.1" patternUnits="userSpaceOnUse"><path d="M0 2.1 2.1 0" stroke="#fff" stroke-opacity=".085" stroke-width=".63"/></pattern>
+    </defs>
+    <ellipse cx="86" cy="142" rx="68" ry="4.5" opacity=".19"/>
+    <path d="${bill}" fill="#100f19" transform="translate(0 3.5)"/>
+    <path d="${bill}" fill="${peak}" stroke="${peak}" stroke-width="2"/>
+    <path d="${bill}" fill="url(#b)"/>
+    <g fill="none" stroke="#100f19" stroke-opacity=".24" stroke-width=".62" stroke-dasharray="1.6 .5">
+      ${Array.from({length:6},(_,i)=>`<path d="M${13+i*3} ${119-i*3}Q${41+i*2} ${138-i*3} 94 ${140-i*3}Q${114-i*2} ${140-i*3} ${127-i} ${126-i*2}"/>`).join('')}
+    </g>
+    <path d="${dome}" fill="#161624" opacity=".55" transform="translate(-.5 2.8)"/>
+    <path d="${dome}" fill="${p}" stroke="#151826" stroke-opacity=".65"/>
+    <path d="${dome}" fill="url(#d)"/><path d="${dome}" fill="url(#t)"/>
+    <g fill="none"><path d="${seam}" stroke="#050610" stroke-width="1.2" opacity=".28"/><path d="${seam}" transform="translate(1.2)" stroke="#fff" stroke-dasharray="1.3 .6" stroke-width=".72" opacity=".24"/>
+      <path d="M39 94Q62 111 116 112Q150 111 157 99" stroke="#fff" stroke-opacity=".2" stroke-dasharray="1.2 .6" stroke-width=".7"/></g>
+    <g stroke="#fff" stroke-opacity=".26" stroke-width="1" fill="#090813" fill-opacity=".59"><circle cx="58" cy="64" r="1.7"/><circle cx="111" cy="64" r="1.9"/><circle cx="144" cy="70" r="1.7"/></g>
+    <ellipse cx="94" cy="36" rx="4.3" ry="3.1" fill="${p}" stroke="#151826" stroke-opacity=".5"/><ellipse cx="94" cy="35.3" rx="3.8" ry="2" fill="#fff" opacity=".21"/>
+  </svg>`;
+  const surface='data:image/svg+xml,'+encodeURIComponent(svg);
+  if(KIT_CAP_SURFACES.size>=64)KIT_CAP_SURFACES.delete(KIT_CAP_SURFACES.keys().next().value);
+  KIT_CAP_SURFACES.set(key,surface);
+  return surface;
+}
 function kitCapArt(kit,size){
-  const p=kit.cap,a=kit.accent,peak=kit.pattern%3===1&&Math.abs(cLum(p)-cLum(a))>.22?a:p;
-  // The preview can use the original data URL before the first image load.
-  const im=kitEmbroidery(kit);
-  const src=im?.toDataURL?(im.capURL??=im.toDataURL()):im?.src;
-  return `<svg class="kit-cap" xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 100 100" aria-hidden="true">
-    <ellipse cx="49" cy="79" rx="43" ry="4" fill="#0a101d" opacity=".24"/>
-    <path fill="${p}" stroke="#0e192b" d="M14 61Q12 20 51 18Q86 19 89 54L87 66Q46 57 14 61"/>
-    <path fill="#fff" opacity=".14" d="M15 59Q15 21 52 19Q23 27 29 57ZM53 20Q67 27 65 57H61Q66 30 53 20Z"/>
-    <path fill="#0d1325" opacity=".32" d="M56 19Q83 27 72 62L87 66Q93 25 56 19Z"/>
-    <path fill="none" stroke="#101723" opacity=".4" d="M15 59Q14 28 51 19M25 57Q21 29 51 19Q72 28 66 59M51 19Q88 27 83 63"/>
-    <ellipse cx="51" cy="18" rx="4" ry="2" fill="${p}" stroke="#152136"/>
-    <g fill="#142034" stroke="#fff" stroke-opacity=".3"><circle cx="27" cy="34" r="1.25"/><circle cx="72" cy="34" r="1.25"/></g>
-    <path fill="#101929" d="M6 72Q12 57 19 56Q67 51 87 66L56 79Q24 84 6 72"/>
-    <path fill="${peak}" stroke="#101b2d" d="M14 57Q59 50 84 65Q64 79 38 79Q14 78 6 72Q3 68 14 57Z"/>
-    <path fill="none" stroke="#fff" stroke-opacity=".34" d="M9 70Q31 82 57 74L79 65M15 58Q50 54 76 63"/>
-    <path fill="none" stroke="#101826" stroke-opacity=".38" stroke-dasharray="1.6 1.2" d="M10 68Q35 80 75 64M11 66Q30 76 69 63"/>
-    ${src?`<image href="${esc(src)}" x="32" y="27" width="25" height="25" preserveAspectRatio="xMidYMid meet"/>`:''}</svg>`;
+  const p=kit.cap,a=kit.accent,stock=typeof kit.key==='number'&&TEAM_DEF[kit.key]&&!kit.shirtEdit;
+  const peak=!stock&&kit.pattern%3===1&&Math.abs(cLum(p)-cLum(a))>.22?a:p;
+  const surface=kitCapSurface(p,peak),src=kitCapSource(kit);
+  // The front panel spans x=38..158 in this view. Tilt the artwork
+  // around the seam centre, keeping the bill out of the width estimate.
+  const side=120*KIT_CAP_STAMP;
+  return `<svg class="kit-cap" xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 180 180" aria-hidden="true" style="background:center / contain no-repeat url(&quot;${surface}&quot;)">
+    ${src?`<image href="${esc(src)}" x="${-side/2}" y="${-side/2}" width="${side}" height="${side}" transform="matrix(.93 .15 -.14 1 77 75)" preserveAspectRatio="xMidYMid meet"/>`:''}</svg>`;
 }
 function kitRow(kit,size=104){
   if(!kit)return '';

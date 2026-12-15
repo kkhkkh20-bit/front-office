@@ -45,3 +45,17 @@ Object.assign(A,{
   /* 시상·레이스 기사에서: 리그 → 역사 → 시상, 그 해 */
   awOpen(v){ const y=+v; closeSheets(); UI.hy=awardHistoryYears().includes(y)?y:null; UI.it=UI.it||{}; UI.it.histv='aw'; A.go('league:hist'); }
 });
+/* 골든글러브 후보 (cafe 12-15, 라쿤): 기록·통계 > 골든글러브 후보. ggBoard (93_award_race) reads the existing candidate lists; this only draws them. */
+function ggCandRow(c,done){ const p=awP(c.id), link=!!(G.players[c.id]||(G.arch&&G.arch[c.id])), face=p?avImg(p):`<span class="av ini">${esc(c.name.slice(0,1))}</span>`;
+  const x=done?(c.win?'수상':`${c.v}표`):`WAR ${c.w}`, cls=`ggb-r${c.win?' win':''}${c.t===G.user&&!G.unemp?' me':''}`;
+  const inner=`${face}<span class="ggb-n"><b>${esc(c.name)}</b><span>${badge(c.t,14)} ${esc(tshort(c.t))}</span><em>${esc(c.line||'')}</em></span><span class="ggb-x">${x}</span>`;
+  return link?`<button type="button" class="${cls}" data-a="player" data-v="${c.id}">${inner}</button>`:`<div class="${cls}">${inner}</div>`; }
+function ggCandView(switcher){ const ys=ggBoardYears().filter(y=>y!==G.year||!pitchStatsHidden(y)); if(!ys.length)return `<div class="ws-scroll" tabindex="0">${csec('골든글러브 후보','<p class="muted">정규시즌이 끝나면 포지션별 후보를 발표합니다.</p>',switcher)}</div>`;
+  const y=ys.includes(UI.ggY)?UI.ggY:ys[0], B=ggBoard(y), done=B.length&&B[0].done;
+  const tip='정규시즌이 끝난 뒤 기록(WAR·주요 기록·수비 지표)으로 고른 포지션별 후보입니다. 시상식 전에는 기록 점수 순, 시상식 뒤에는 득표 순으로 보여 줍니다. 외야수는 3명이 받습니다. 이름을 누르면 선수 정보를 엽니다.';
+  const season=ys.length>6
+    ?`<select data-a="ggYear" aria-label="골든글러브 후보 시즌">${ys.map(v=>`<option value="${v}"${v===y?' selected':''}>${v} 시즌</option>`).join('')}</select>`
+    :ys.length>1?`<div class="chips" role="group" aria-label="시즌">${ys.map(v=>`<button type="button" data-a="ggYear" data-v="${v}" class="${v===y?'on':''}">${v}</button>`).join('')}</div>`:'';
+  const head=`<div class="ggb-ctl">${season}${switcher}<span class="small">${done?'시상 완료':'시상 전 · 기록 점수 순'}</span><button type="button" class="hi-i" data-tip="${esc(tip)}" aria-label="골든글러브 후보 설명">i</button></div>`;
+  const grid=`<div class="ggb-grid">${B.map(b=>`<section class="ggb-pos" aria-label="${esc(b.lg+' '+b.label)}"><h3>${esc((b.lg?b.lg+' ':'')+b.label)}<small>${b.cands.length}명${b.seats>1?` · ${b.seats}명 수상`:''}</small></h3>${b.cands.map(c=>ggCandRow(c,b.done)).join('')}</section>`).join('')}</div>`;
+  return `<div class="ws-scroll gg-board" tabindex="0">${csec(`${y} 골든글러브 후보`,grid,head)}</div>`; }

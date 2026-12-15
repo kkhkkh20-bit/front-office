@@ -22,6 +22,9 @@
 - [선수 표를 가져올 때 보관함 읽기에 실패하면 명단 선택란이 사라지는 오류](https://github.com/kkhkkh20-bit/front-office/commit/22830d71ece4b57002b0202be20048a10f767b41)
 - [구단 주고받기에서 보관함을 읽지 못하면 같은 시즌 명단이 없다고 나오는 오류](https://github.com/kkhkkh20-bit/front-office/commit/22830d71ece4b57002b0202be20048a10f767b41)
 - [게임 중 에디터에서 보관함 읽기 실패를 파일 없음으로 표시하는 오류](https://github.com/kkhkkh20-bit/front-office/commit/22830d71ece4b57002b0202be20048a10f767b41)
+- [새 업데이트 알림에서 저장 실패 후에도 새로고침해 미저장 진행이 사라지는 오류](https://github.com/kkhkkh20-bit/front-office/commit/1c53e348dbb9a8080051fb610de63d859c5f70ed)
+- [3D 중계 파일 오류 화면에서 저장 확인 없이 게임이 다시 열리는 오류](https://github.com/kkhkkh20-bit/front-office/commit/1c53e348dbb9a8080051fb610de63d859c5f70ed)
+- [기기 옮기기 화면 갱신 시 입력 중인 코드와 커서 위치가 사라지는 오류](https://github.com/kkhkkh20-bit/front-office/commit/b6be32d3c7328fb48c64b605ea5fd596ebf6008f)
 
 ## 선수·스카우트·구종
 
@@ -89,6 +92,7 @@
 - [팀 기록 OPS와 타구 분석 기본 정렬이 첫 클릭에 바뀌지 않는 오류](https://github.com/kkhkkh20-bit/front-office/commit/1d3b8f8f879d5fcfedf976763b121a8c41d29944)
 - [구원투수 상세·요약을 열면 경기 엔진의 당일 투수 운용 기록이 바뀌는 오류](https://github.com/kkhkkh20-bit/front-office/commit/f96857359471754e943caddcdf81f9740252dafc)
 - [경기 계획표의 불펜 가용 목록 조회가 경기용 투수 운용 기록을 덮어쓰는 오류](https://github.com/kkhkkh20-bit/front-office/commit/f96857359471754e943caddcdf81f9740252dafc)
+- [골든글러브 후보 화면에서 최근 여섯 시즌보다 오래된 연도를 열 수 없는 오류](https://github.com/kkhkkh20-bit/front-office/commit/512110195b12ec489b5adbfe0936c6519325c36d)
 
 ## 메일·학교·팬
 
@@ -102,6 +106,10 @@
 - [모바일 팬 순위표의 구단명·관중·팬 수 겹침](https://github.com/kkhkkh20-bit/front-office/commit/c37b5affb756dc716a104abd961e64cf43cd5521)
 - [만료된 팬 투표 메일 연결과 화면 회전 후 투표 링크](https://github.com/kkhkkh20-bit/front-office/commit/12afcaca8ec7bdcf0f60a22a19ed3aa838b82087)
 - [고교 신입생 영입 확률의 학교 명성 반영 안내](https://github.com/kkhkkh20-bit/front-office/commit/bdc2a56814b4312e4cc364fac4ac3e8e2c220f25)
+- [중계가 끝나기 전에 최근 소식에 경기 결과가 노출되는 오류](https://github.com/kkhkkh20-bit/front-office/commit/862caa429bcba4a4058264032029c99ffb901986)
+- [보낸이·분류·읽음 필터와 최근 소식 목록이 일치하지 않는 오류](https://github.com/kkhkkh20-bit/front-office/commit/862caa429bcba4a4058264032029c99ffb901986)
+- [최근 소식에서 하루치 위임 내역이 개별 메일로 다시 표시되는 오류](https://github.com/kkhkkh20-bit/front-office/commit/862caa429bcba4a4058264032029c99ffb901986)
+- [결정할 일이 일곱 건 이상이어도 여섯 건으로 표시되는 오류](https://github.com/kkhkkh20-bit/front-office/commit/862caa429bcba4a4058264032029c99ffb901986)
 
 ## 조작·화면·에디터
 
@@ -140,6 +148,8 @@
 - [투수의 좌우 피안타·피타율로 계산한 타수가 시즌 상대 타자 수를 넘는 로스터 저장 오류](https://github.com/kkhkkh20-bit/front-office/commit/6f082c747b78d479c1b634767106733a7d45745f)
 - [기존 탈삼진과 새 사구보다 상대 타자 수가 적어도 기록 보충 미리보기를 통과하는 오류](https://github.com/kkhkkh20-bit/front-office/commit/bf7718041524d5c6f744ffea5b1acbc12485b1c0)
 - [시즌 타수가 빈칸이면 좌우·언더 상대 타수와 볼넷·사구·희생플라이 합계가 타석을 넘는 오류](https://github.com/kkhkkh20-bit/front-office/commit/2b99173f2183927decf9088c59d7ef27ffd84750)
+- [태블릿 소식함에서 메일 선택 전 오른쪽 요약이 비어 있는 문제](https://github.com/kkhkkh20-bit/front-office/commit/862caa429bcba4a4058264032029c99ffb901986)
+- [태블릿 관계도에서 긴 직원 목록 때문에 다른 그룹이 아래로 밀리는 문제](https://github.com/kkhkkh20-bit/front-office/commit/9706dc3337dc364ef791914427458bbd639513ce)
 
 ## 검사 도구·회귀 검사
 
@@ -236,3 +246,14 @@
 - [이적 전후 타자 기록 합산과 타석 한도·미리보기 검사](https://github.com/kkhkkh20-bit/front-office/commit/2b99173f2183927decf9088c59d7ef27ffd84750)
 - [연속 FA 영입 알림 순서와 자동 닫힘 후 타구 분포 검사](https://github.com/kkhkkh20-bit/front-office/commit/ccbb1d5d3a476e332c4dd207f21412b66a896daa)
 - [저장 파일의 시즌·통산 기록을 새 로스터로 옮긴 뒤 모든 항목 대조](https://github.com/kkhkkh20-bit/front-office/commit/9963eeb18f64fcef3db3b1dff7c190774da369ed)
+- [새로고침 시 저장 실패·탭 충돌·연속 터치·저장 확인 중 편집과 재시도 검사](https://github.com/kkhkkh20-bit/front-office/commit/1c53e348dbb9a8080051fb610de63d859c5f70ed)
+- [기기 옮기기 코드 입력·선택 범위·재시도 대기 종료와 입력 삭제 검사](https://github.com/kkhkkh20-bit/front-office/commit/b6be32d3c7328fb48c64b605ea5fd596ebf6008f)
+- [기기 옮기기 서버 보관 도움말과 오프라인 사용 제한 검사](https://github.com/kkhkkh20-bit/front-office/commit/6ffdf5fbc29e6e0baad7e8acfdb38a1e362e1cfb)
+- [선수 상세 화면의 중첩된 패널을 빈 공간으로 잘못 판정하는 검사 수정](https://github.com/kkhkkh20-bit/front-office/commit/8916f688e17e89dd494491b67c562b09b68cfa77)
+- [소식함 중계 결과·결정 건수·관계도 마지막 행과 선수 화면 터치 검사](https://github.com/kkhkkh20-bit/front-office/commit/8916f688e17e89dd494491b67c562b09b68cfa77)
+- [위임 메일 묶음과 최근 소식 바로가기 연결 검사](https://github.com/kkhkkh20-bit/front-office/commit/3eb8d65ab6fa9414a8a7fe6500212ca4d6af4a8b)
+- [소식함 검사 사례 간 이전 클릭 기록이 다음 검사를 막는 문제](https://github.com/kkhkkh20-bit/front-office/commit/cdedaa577665fbc49a48e79adfd2998b154bd85e)
+- [수석코치 승격 수락·거절과 계약 연장 버튼 분리 검사](https://github.com/kkhkkh20-bit/front-office/commit/f30b17923c61c6d956983a6744f2ffc3c00bbdef)
+- [장기 진행 오류 발생 시 검사 실패 처리와 게임 날짜·코드 위치 기록](https://github.com/kkhkkh20-bit/front-office/commit/d9da68fb7380763cb35fd213b0720ace32172b67)
+- [시즌별 투타 전향·퓨처스 누적 기록과 투구 상세 기록 20년 보존 검사](https://github.com/kkhkkh20-bit/front-office/commit/54e260afa385cb98cd069ee7f551427aacf585c0)
+- [골든글러브 후보 전체 연도·마지막 행·은퇴 선수 정보와 시상 전 득표 비공개 검사](https://github.com/kkhkkh20-bit/front-office/commit/b908b802f77eab0c8d121634689716fd6f4ce2a8)
