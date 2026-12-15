@@ -1,6 +1,6 @@
 /* Phone regression click-through (owner 12-04 "오류 위주로 빨리 잡자"). Worlds: may (in season), fa (11/20, FA market open), pre (2/10, camp).
    Sizes: 390x844 and 384x798 with touch (tap), plus 1366x768 (click) for may and fa. For every side-menu section:
-   - tap every shell tab and every ▾ menu item: the screen must change (or the item was already current)
+   - tap every shell tab and its pages (second row on touch, ▾ menu on desktop): the screen must change (or the item was already current)
    - tap every phone jump chip: its card comes into view
    - in-card controls (.in-ctl chips/selects): choosing another option changes the screen
    - first player row opens the player card; the back button returns to the same screen
@@ -38,7 +38,7 @@ const SETUP={
   const tap=async(sel,n,what)=>{await settle();const l=vis(sel).nth(n);try{ for(let t=0;t<3;t++){ const c0=await page.evaluate(()=>window.__clicks);if(touch)await l.tap({timeout:t?2500:4000});else await l.click({timeout:4000});await page.waitForTimeout(60);if(!touch||await page.evaluate(c=>window.__clicks>c,c0))break;await page.waitForTimeout(400); } }catch(e){bad(tag+' '+what+': cannot be tapped ('+e.message.split(String.fromCharCode(10))[0].slice(0,60)+' / '+[...new Set(e.message.split(String.fromCharCode(10)).filter(l=>/intercept|stable|visible|outside|detached|scroll/.test(l)).map(l=>l.trim().slice(0,90)))].slice(-2).join(' / ')+')');return false;}await page.waitForTimeout(90);return true;};
   const sig=()=>page.evaluate(()=>{const m=document.querySelector('#app main.content'),s=document.querySelector('.ws-stack');const h=m?m.innerHTML:'';let x=0;for(let i=0;i<h.length;i+=7)x=(x*31+h.charCodeAt(i))|0;return [UI.tab,JSON.stringify(UI.sub||{}),JSON.stringify(UI.it||{}),h.length,x,s?s.scrollTop:0,UI.sheet,document.querySelectorAll('.sec-menu>button').length,[...document.querySelectorAll('.fm-sub button.on,nav.sec-row>button.on')].map(b=>b.textContent).join('/')].join('|');});
   const overflow=async where=>{const o=await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth);if(o>1)bad(tag+' '+where+': horizontal overflow '+o+'px');};
-  const labels=sel=>page.evaluate(sel=>[...document.querySelectorAll(sel)].filter(e=>e.getClientRects().length&&!e.disabled).map(e=>({t:e.textContent.replace(/\s+/g,' ').trim().slice(0,24),on:e.classList.contains('on')||e.getAttribute('aria-current')==='true'||e.getAttribute('aria-pressed')==='true',dd:!!e.querySelector('.sec-dd')})),sel);
+  const labels=sel=>page.evaluate(sel=>[...document.querySelectorAll(sel)].filter(e=>e.getClientRects().length&&!e.disabled).map(e=>({t:e.textContent.replace(/\s+/g,' ').trim().slice(0,24),on:e.classList.contains('on')||e.getAttribute('aria-current')==='true'||e.getAttribute('aria-pressed')==='true',a:e.dataset.a,v:e.dataset.v,dd:!!e.querySelector('.sec-dd')})),sel);
   const ROW='.fm-sub nav.subtabs:not(.pf-subtabs)>button,main.content nav.sec-row>button';
   const side=(await page.evaluate(()=>FM_SIDE.flat().map(x=>x[0]))).filter(k=>!process.env.ONLY||process.env.ONLY.split(',').some(o=>k.includes(o)));
   const open=k=>page.evaluate(k=>{closeSheets();UI.clubInspect=null;UI.clubExt=null;const [a,t,s]=k.split(':');if(a==='go')A.go(t+':'+s);else A.tab(t);},k);
@@ -48,11 +48,31 @@ const SETUP={
    /* shell tabs and their ▾ menus */
    const row=await labels(ROW);
    for(let i=0;i<row.length;i++){ const b=await sig();await tap(ROW,i,k+' tab '+row[i].t);checks++; /* a folder tab may open its ▾ menu (that counts as a change) */
+    if(row[i].a==='edrRosTog'){
+     // Editing opens a separate acknowledgement, outside main. Dismiss it
+     // without enabling edits before testing the normal player-card route.
+     const dismiss='#edr-menu[role="dialog"] .edr-dd-ack [data-a="edrMenuClose"]';
+     if(await vis(dismiss).count()!==1)bad(tag+' '+k+' missing roster editor notice');
+     else await tap(dismiss,0,k+' close editor notice');
+     if(await page.evaluate(()=>!!(UI.edrMenu||edrAcked()||edrRosOn()||document.querySelector('#edr-menu'))))bad(tag+' '+k+' roster notice did not cancel');
+     await overflow(k+' editor notice');continue;
+    }
     const a1=await sig();await closeMenu();
     if(!row[i].on&&a1===b)bad(tag+' '+k+' tab "'+row[i].t+'": nothing changed'+(process.env.DEBUG?' '+b+' '+JSON.stringify(await page.evaluate(()=>window.__cl.slice(-4))):''));
     await overflow(k+' tab '+row[i].t);
-    if(row[i].dd&&size!==384){ /* 384: tabs, chips, rows and scroll only (▾ menus and in-card controls are covered at 390) */ const DD=ROW.split(',').map(x=>x+' .sec-dd').join(',');const ddn=(await labels(ROW)).slice(0,i).filter(x=>x.dd).length;
-     await tap(DD,ddn,k+' ▾ of '+row[i].t);const items=await labels('.sec-menu>button');
+    if(row[i].dd&&touch){
+     // Touch devices hide the arrow. Check the actual member buttons.
+     const child='nav.sec-row2>button[data-a="secgo"]',items=await labels(child);
+     if(items.length<2)bad(tag+' '+k+' no second row for '+row[i].t);
+     for(const it of items){
+      const current=await labels(child),j=current.findIndex(x=>x.v===it.v);
+      if(j<0){bad(tag+' '+k+' missing member '+it.t+' of '+row[i].t);continue;}
+      const b2=await sig();await tap(child,j,k+' '+row[i].t+' › '+it.t);checks++;
+      if(!current[j].on&&(await sig())===b2)bad(tag+' '+k+' member "'+it.t+'": nothing changed');
+      await overflow(k+' › '+it.t);
+     }
+    }else if(row[i].dd){ const DD=ROW.split(',').map(x=>x+' .sec-dd').join(',');const ddn=(await labels(ROW)).slice(0,i).filter(x=>x.dd).length;
+     await tap(DD,ddn,k+' ▾ of '+row[i].t);const items=await labels('.sec-menu>button');if(!items.length)bad(tag+' '+k+' empty menu for '+row[i].t);
      for(let j=0;j<items.length;j++){ if(j){await tap(DD,ddn,k+' ▾ of '+row[i].t);}
       const b2=await sig();await tap('.sec-menu>button',j,k+' ▾ '+row[i].t+' › '+items[j].t);checks++;
       if(!items[j].on&&(await sig())===b2)bad(tag+' '+k+' ▾ '+row[i].t+' › "'+items[j].t+'": nothing changed');
@@ -105,6 +125,6 @@ const SETUP={
   const pure=await page.evaluate(()=>{const a=JSON.stringify(G);render();return a===JSON.stringify(G);});if(!pure)bad(tag+': render changed the save');
   if(errors.length)bad(tag+' page errors: '+[...new Set(errors)].slice(0,4).join(' | '));
   console.log('done '+tag+' ('+((Date.now()-t0)/1000|0)+'s)');await ctx.close(); }
- }catch(e){fails++;console.error('FAIL setup: '+e.stack);}finally{if(browser)await browser.close();srv.close&&srv.close();}
+ }catch(e){fails++;console.error('FAIL setup: '+e.stack);}finally{if(browser)await browser.close();if(srv.close)await srv.close();fs.unlinkSync(file);fs.rmdirSync(dir);}
  console.log(fails?`phone regress 1204: ${fails} failed (${checks} checks)`:`phone regress 1204: all passed (${checks} checks)`);process.exit(fails?1:0);
 })();
