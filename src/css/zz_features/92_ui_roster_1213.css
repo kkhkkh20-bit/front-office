@@ -342,6 +342,9 @@
 @media(max-width:1099px){
  #app table.rt-slot.rt-classic{--rt-row:calc(var(--h-touch) + var(--space-1));--fs-body:var(--fs-title)}
  @layer frame{
+  /* Only the unchosen axis is closed. The browser keeps its own drag and inertia. */
+  #app .roster-list>.tw[data-roster-pan=x]{overflow-y:hidden!important}
+  #app .roster-list>.tw[data-roster-pan=y]{overflow-x:hidden!important}
   #app .roster-list table.rt-slot tr.rt-break>td{border-top:2px solid var(--muted)!important}
  }
 }
