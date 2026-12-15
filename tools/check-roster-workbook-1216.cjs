@@ -80,5 +80,30 @@ require('./lib/roster-browser-1214.cjs')(async({page,click,wait})=>{
     }finally{globalThis.Worker=Native;delete RS_WORLDS[2026];}
   });
   assert.deepEqual(cases,[true,true,true,'current',true]);
-  console.log('PASS workbook text, dates, formulas, XML checks, row cancellation, worker reuse and stale replies');
+  const inputs=await page.evaluate(async()=>{
+    const b=rosterSetSimpleTemplate(RS_Y0), c=await exlLoad();
+    const name=tfull(JSON.parse(RS_WORLDS[RS_Y0].j).teams[0]);
+    b.선수=[['이름','구단','생년월일','포지션','투타']];
+    b.기록=[b.기록[0]];
+    for(let i=1;i<=47;i++)b.선수.push(['나'+String.fromCharCode(0xac00+i)+'별',name,'2004-03-06',i<20?'SP':i<25?'C':'CF','우투우타']);
+    const bytes=c.write(b), zip=fflate.zipSync({'data.xlsx':bytes});
+    // A short club roster must remain in preview even from the start button.
+    const short={...b,선수:b.선수.slice(0,2)};
+    await rsAddFile(new File([c.write(short)],'short.xlsx'),null,'',true);
+    return [Array.from(bytes),Array.from(zip),UI.sstep,UI.rs.preview?.warnings?.length>0,!UI.rsStart];
+  });
+  assert.deepEqual(inputs.slice(2),['roster',true,true]);
+  for(const [name,body] of [['league.xlsx',inputs[0]],['league.zip',inputs[1]]]){
+    await click('rsTab','hub');
+    const [dialog]=await Promise.all([page.waitForEvent('filechooser'),page.locator('label:has([data-rs-direct])').first().click()]);
+    // The board can refresh between opening the native file picker and returning.
+    await page.evaluate(()=>render());
+    await dialog.setFiles({name,mimeType:'application/octet-stream',buffer:Buffer.from(body)});
+    await wait(()=>UI.sstep==='team'||UI.rs?.bad||UI.rs?.preview&&!UI.rs?.localRequest&&UI.rs?.tab==='lib');
+    const status=await page.evaluate(()=>[UI.sstep,!!UI.rsStart,UI.rs?.preview?.errors,UI.rs?.preview?.warnings,UI.rs?.msg]);
+    assert.deepEqual(status.slice(0,4),['team',true,[],[]],name+': '+JSON.stringify(status).slice(0,230));
+    await click('tsGo','roster');
+    await wait(()=>UI.sstep==='roster'&&!UI.rsStart);
+  }
+  console.log('PASS workbook dates and text, XML checks, cancellation, worker reuse, preview warnings and direct XLSX/ZIP starts');
 }).catch(e=>{console.error(e);process.exitCode=1;});
