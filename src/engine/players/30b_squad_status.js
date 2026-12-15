@@ -128,7 +128,7 @@ function sqWhy(p){ const d=sqDef(p), k=sqOf(p); if(!k)return ''; if(d!=null&&d>S
   return ''; }
 /* hoarded: the league-level floor lifts this player's expectation above his club status */
 function sqHoard(p){ const k=p&&sqOf(p); return !!k&&sqLgFloor(p)>sqExp0(p,k); }
-function sqAvail(p){ return healthy(p)&&!isAway(p)&&!(p.boy>G.day)&&!p.hold&&!(p.joinY>G.year)&&!(typeof milServing==='function'&&milServing(p)); }
+function sqAvail(p){ return healthy(p)&&!grvInjWin(p)&&!isAway(p)&&!(p.boy>G.day)&&!p.hold&&!(p.joinY>G.year)&&!(typeof milServing==='function'&&milServing(p)); }
 function sqTrack(p){ const tid=p.team, y=G.year, gp=teamGP(tid), h=seasonTotalT(p,y,'1군',tid)||{}; const T=p.sqU;
   if(!T||T.tid!==tid||T.y!==y){ p.sqU={tid,y,gp,pa:h.pa||0,outs:h.outs||0,g:h.g||0,n:0,s:0}; return; }
   const dg=gp-T.gp; if(dg<=0)return;
@@ -221,7 +221,7 @@ function sqPubChem(tid){ if(!sqOn())return 0; let n=0; for(const p of playersOf(
 function sqUpB(tid,p){ const U=p.sqUp; return U&&!p.e1&&U.tid===tid&&U.until>=G.day?14:0; }
 /* weekly promise checks (call-up, trade); playing-time promises go through playPromFinish -> pdPromKept/pdPromBroken */
 function sqPromWeek(p){ const U=p.sqUp;
-  if(U){ if(U.tid!==p.team)delete p.sqUp; else if(p.e1){ delete p.sqUp; sqKept(p,'up'); } else if(G.day>=U.until){ if(!healthy(p)||isAway(p))U.until=G.day+7; else { delete p.sqUp; sqBroken(p,'up'); } } }
+  if(U){ if(U.tid!==p.team)delete p.sqUp; else if(p.e1){ delete p.sqUp; sqKept(p,'up'); } else if(G.day>=U.until){ if(!healthy(p)||isAway(p)||grvInjWin(p))U.until=G.day+7; else { delete p.sqUp; sqBroken(p,'up'); } } }
   const X=p.sqTr;
   if(X){ if(X.tid!==p.team){ delete p.sqTr; sqStat().k++; } else if(G.day>=X.until){ delete p.sqTr; if(p.listed||p.aiListed){ p.mor=clamp((p.mor??60)-3,0,100); grvAdd(p,'prom',2); sqStat().s++; } else sqBroken(p,'trade'); } } }
 /* contract status promise: our deals (role 0) and AI deals (what the player asks) */

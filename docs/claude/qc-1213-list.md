@@ -82,6 +82,10 @@
 - [단장 사진을 바꾸면 이후 경기 난수가 달라지는 오류](https://github.com/kkhkkh20-bit/front-office/commit/983ce07d14c98ecb6ca1e336bf103cf76b12c5e3)
 - [같은 리그를 생성해도 창단 단장 사진이 달라지는 오류](https://github.com/kkhkkh20-bit/front-office/commit/b5d0fd41db3a2cbf9266725131386a02612ebdc3)
 - [단장 화면 조회·이적한 선수와의 식사 신청 시 주간 일정 기록이 바뀌는 오류](https://github.com/kkhkkh20-bit/front-office/commit/a9ee6a996210e78dea65f0c2e8101a996dfdca8f)
+- [구단주 경고·월간 보고·시즌 결산·경질 안내의 긴 소수점 표시](https://github.com/kkhkkh20-bit/front-office/commit/9fad8b1e5d651d5410fc790bb63074aaceae6c1c)
+- [관계도와 구단주 카드에서 경질 기준이 항상 12로 표시되던 오류](https://github.com/kkhkkh20-bit/front-office/commit/9fad8b1e5d651d5410fc790bb63074aaceae6c1c)
+- [창단 유예·재정 사고·시즌 종료 후 부임 시 경질 안내 오류](https://github.com/kkhkkh20-bit/front-office/commit/9fad8b1e5d651d5410fc790bb63074aaceae6c1c)
+- [구단주 이력·예산·계약·구장 승인 화면의 신뢰도 표시 통일](https://github.com/kkhkkh20-bit/front-office/commit/9fad8b1e5d651d5410fc790bb63074aaceae6c1c)
 
 ## 경기·일정·기록
 
@@ -105,6 +109,8 @@
 - [시즌 중 이탈한 투수의 구단별 선발·구원 기록 유실](https://github.com/kkhkkh20-bit/front-office/commit/02fae4dbbe9ad07f52cd7cd821091c0d5bb7c231)
 - [옛 저장본에서 보직을 알 수 없는 이닝의 미분류 표시](https://github.com/kkhkkh20-bit/front-office/commit/02fae4dbbe9ad07f52cd7cd821091c0d5bb7c231)
 - [경기별 기록과 시즌 합계가 다를 때 잘못된 보직별 이닝 표시](https://github.com/kkhkkh20-bit/front-office/commit/9a432e9ea6f0d236a0b013925dbf58ec727229fe)
+- [단일 리그 시절 대진표를 보면 올해 양대 리그 예상 대진이 사라지던 오류](https://github.com/kkhkkh20-bit/front-office/commit/e70cf5169c6eefb641c79c83231153bddc3c523a)
+- [개막 전 양대 리그 예상 대진의 순위 기준 안내 오류](https://github.com/kkhkkh20-bit/front-office/commit/e70cf5169c6eefb641c79c83231153bddc3c523a)
 
 ## 메일·학교·팬
 
@@ -313,3 +319,12 @@
 - [두 구단에서 뛴 이도류 투수의 무아웃 구원·기록 불일치 검사](https://github.com/kkhkkh20-bit/front-office/commit/0bce106b2529aad117143fb3ac2bebb571bb3d76)
 - [구단별 ERA·FIP 원기록과 리그 이닝 가중 평균 대조](https://github.com/kkhkkh20-bit/front-office/commit/ddaad8b2a152e732962efe3e7368be0d8788365b)
 - [개막 전후 순위와 현행 WAR 산식에 따른 영구결번 기준 검사](https://github.com/kkhkkh20-bit/front-office/commit/a57b5cfc80acb5e30f773231ad7c10ba1944edd7)
+- [경고 메일과 시즌 결산의 경질 기준·예외 조건 대조 검사](https://github.com/kkhkkh20-bit/front-office/commit/24a087769e22f867b7c4e407e48bef47c1cc24bf)
+- [화면 너비 3종에서 구단주 신뢰도와 경질 안내 5가지 상황 검사](https://github.com/kkhkkh20-bit/front-office/commit/6a798073b799b3e638d78cf4ba6bc4cd82e04fef)
+- [구단별 선발·구원 원기록과 이적·보관·미분류 기록의 저장 전후 대조 검사](https://github.com/kkhkkh20-bit/front-office/commit/801f8cf5834c8df084472348744173b8b9eb1122)
+- [태블릿의 구단주 이력 화면 전환과 초기 로딩 대기 검사 수정](https://github.com/kkhkkh20-bit/front-office/commit/d8d22df31fc5e32994ff49292ba46b62f419bd47)
+- [과거 단일 리그와 올해 양대 리그 예상 대진 간 연도 전환 검사](https://github.com/kkhkkh20-bit/front-office/commit/c674384f4ec1d73b05a27d4cbee8296fbc31caa3)
+- [불펜 소진 시 교체 요청과 비상 투구를 실제 경기 함수로 검증](https://github.com/kkhkkh20-bit/front-office/commit/5be747ca24a0bf271243bb931c1cf91477a606ca)
+- [현금 매물 제안의 양 구단 수락·선수 이적·실제 입금 검사 보정](https://github.com/kkhkkh20-bit/front-office/commit/4064e79645b17ad4c4fed468b6b66aed24c126f6)
+- [투타·소속·난이도·에디터 설정별 정신 능력치 표시 검사](https://github.com/kkhkkh20-bit/front-office/commit/d721e449ec74114e5e1659b47167c6852051d506)
+- [장기 세이브의 대진표 연도·승패·박스스코어·미시청 결과 가림 검사](https://github.com/kkhkkh20-bit/front-office/commit/2045a5a9be7200c1d8a64331bb580cd380baedf5)
