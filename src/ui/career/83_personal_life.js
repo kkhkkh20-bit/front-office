@@ -89,6 +89,17 @@ function plTalkMenu(p){
     return {a:'pTalk',v:`${k}:${p.id}`,l:A0.l,s:`${A0.cost?money(A0.cost):'무료'} · ${fx} · ${st[0]}`,off:st[1]!=='ok',title:`재사용 ${A0.days}일. ${PL_TALK_TIP}`}; });
   return moreMenu(items,{label:'선수와 만나기',cls:'pl-talk mm-fixed',ico:`만나기 ${MM_CHEV}`});
 }
-function plTalkNote(p){ const m=UI.pTalkMsg; return m&&p&&m.id===p.id?`<p class="note pl-talk-note" role="status">${esc(m.t)}</p>`:''; }
+/* the one-line note stays as the summary after the talk window is closed (never both at once) */
+function plTalkNote(p){ const m=UI.pTalkMsg; return m&&p&&m.id===p.id&&!UI.meet?`<p class="note pl-talk-note" role="status">${esc(m.t)}</p>`:''; }
+/* Talk window (owner 12-15: "감독 대화창처럼"): a successful act opens the same 면담 window as the manager/player meetings (53_meeting meetPage),
+   with the place, face, lines from engine 83b plTalkScene (read before the act), 3 answers (words only, same effect) and the result line after
+   the answer, like a manager scene. 면담 마치기/back closes it and returns to the player screen. A refused act shows only the short reason. */
 Object.assign(A,{pTalk(v){ const [k,id]=String(v).split(':'); const p=G.players[+id]; if(!p||!PERSONAL_ACT[k])return;
-  UI.personalTarget=p.id; UI.pTalkMsg={id:p.id,t:personalActivity(k,p.id)}; save(); render(); if(typeof toast==='function'&&typeof document!=='undefined'&&!document.querySelector('.pl-talk-note')?.offsetParent)toast(UI.pTalkMsg.t); }}); /* PC (FM tabs) hides the profile head row, so the result also shows as a toast */
+  const S0=G.personal, last0=S0&&S0.last?S0.last[k]:undefined, sc=typeof plTalkScene==='function'?plTalkScene(k,p):null;
+  const b0=friendshipScore(p), m0=p.mor??60, l0=friendshipLabel(p);
+  UI.personalTarget=p.id; UI.pTalkMsg={id:p.id,t:personalActivity(k,p.id)};
+  const done=!!(G.personal&&G.personal.last&&G.personal.last[k]===G.day&&last0!==G.day);
+  save(); if(done&&sc&&typeof meetOpen==='function'){ meetOpen('pl',p.id); const M=UI.meet; if(M&&M.k==='pl'&&M.id===p.id){
+      M.pt={sc,end:null,res:plTalkResult(b0,friendshipScore(p),m0,p.mor??60,l0,friendshipLabel(p)),tired:/자주 만나/.test(UI.pTalkMsg.t)?'자주 만나 새 이야기는 줄었음':''};
+      const S=sc.lines.map(x=>x.w==='nar'?{w:'sys',t:p.name+', '+x.t}:{w:x.w,t:x.t}); M.log=M.log.some(x=>x.w==='me')?[...M.log,...S]:S; M.logCount=-1; render(); } return; }
+  render(); if(typeof toast==='function'&&typeof document!=='undefined'&&!document.querySelector('.pl-talk-note')?.offsetParent)toast(UI.pTalkMsg.t); }}); /* PC (FM tabs) hides the profile head row, so a refusal also shows as a toast */

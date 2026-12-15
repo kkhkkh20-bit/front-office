@@ -315,6 +315,7 @@
       "src/engine/media/95_kbo_news.js",
       "src/engine/media/95c_league_cal.js",
       "src/engine/career/83_personal_life.js",
+      "src/engine/career/83b_player_talk.js",
       "src/engine/career/84_person_network.js",
       "src/engine/career/84b_person_rels.js",
       "src/engine/career/84c_person_rels_pl.js",
