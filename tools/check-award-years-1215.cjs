@@ -68,7 +68,19 @@ async function checkYear(p,year,width){
     await initialize(p,!!save);
     const years=await p.evaluate(()=>ggBoardYears());
     assert(years.length>6,'use a career with more than six sets of candidates');
+    // The default also offers in-season projections and years with only archived winners.
+    const modern=p.locator('select[data-list-action="ggcYear"]');
+    const switcher=p.locator('button[data-a="awardStyle"][data-v="ggList"]');
+    await modern.waitFor();
+    const available=await modern.evaluate(el=>[...el.options].map(o=>Number(o.value)));
+    assert.deepEqual(available.filter(y=>years.includes(y)),years);
+    await modern.selectOption(String(years.at(-1)));
+    await p.locator('.ggc-person').first().waitFor();
+    assert.equal(await modern.inputValue(),String(years.at(-1)));
+    await switcher.tap();
     const picker=p.locator('select[data-a="ggYear"]');
+    await checkYear(p,years.at(-1),1366);
+    await picker.selectOption(String(years[0]));
     for(const [width,height] of [[1366,768],[390,844],[320,690],[1024,768]]){
       await p.setViewportSize({width,height});await p.waitForTimeout(220);
       await p.evaluate(()=>{closeSheets();UI.ggY=null;UI.it.mg_league_stat='gg';A.go('league:stat');});
@@ -97,6 +109,7 @@ async function checkYear(p,year,width){
       await checkYear(p,years[0],1024);
       await p.evaluate(()=>{G.awards={};render();});
       assert.match(await p.locator('#app').innerText(),/정규시즌이 끝나면 포지션별 후보/);
+      await switcher.tap();await modern.waitFor();
       console.log('PASS six years, one year and no candidates');
     }
     assert.deepEqual(errors,[]);

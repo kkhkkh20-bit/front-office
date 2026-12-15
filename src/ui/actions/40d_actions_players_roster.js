@@ -129,6 +129,7 @@ Object.assign(A,{
   offerMore(v){ UI.blkMsg={id:v,t:offerMore(v)}; save(); render(); },
   offerRevert(v){ UI.blkMsg={id:v,t:offerRevert(v)}; save(); render(); },
   sangmu(v){ UI.milMsgD=G.day; UI.milMsg=sangmuApply(+v)||`${G.players[+v].name} 상무 지원을 마쳤습니다. 합격자는 ${sangmuWave()==='dec'?'10월 15일':'4월 15일'}에 발표됩니다.`; save(); render(); },
+  sangmuRec(){ UI.milMsgD=G.day; const ok=sangmuApplyRec(); UI.milMsg=ok.length?`코치 의견대로 ${ok.length}명(${ok.map(id=>G.players[id].name).join(', ')}) 상무 지원을 마쳤습니다. 합격자는 ${sangmuWave()==='dec'?'10월 15일':'4월 15일'}에 발표됩니다.`:'코치가 상무 지원을 권한 선수가 없습니다.'; save(); render(); }, /* cafe 12-15b: bulk apply by staff advice */
   enlist(v){ UI.milMsgD=G.day; UI.milMsg=enlistNow(+v)||`${G.players[+v].name} 현역 입대를 예약했습니다(2주 뒤 입대, 그 전까지 취소 가능).`; save(); render(); },
   sangmuCancel(v){ UI.milMsgD=G.day; UI.milMsg=sangmuCancel(+v)||`${G.players[+v].name} 상무 지원을 취소했습니다.`; save(); render(); },
   enlistCancel(v){ UI.milMsgD=G.day; UI.milMsg=enlistCancel(+v)||`${G.players[+v].name} 입대 예약을 취소했습니다.`; save(); render(); },
