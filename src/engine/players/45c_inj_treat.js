@@ -67,7 +67,7 @@ function injRangeTxt(days,w=1){ if(!(days>0))return '곧 복귀'; const s=x=>1-(
   if(days<70){ const a=Math.max(1,Math.min(Math.floor(days/7),Math.floor(days*s(.8)/7))), b=Math.max(a+1,Math.ceil(days/7),Math.ceil(days*t(1.2)/7)); return `${a}~${b}주`; }
   if(days>=240)return `${Math.min(Math.floor(days/30),Math.round(days*s(.85)/30))}~${Math.max(Math.ceil(days/30),Math.round(days*t(1.15)/30))}개월`; return `${Math.max(1,Math.min(Math.floor(days/30),Math.floor(days*s(.85)/30)))}~${Math.max(Math.ceil(days/30),Math.ceil(days*t(1.2)/30))}개월`; }
 /* treatment status chip */
-function injTrStatus(p,h){ if(!h)return ''; const act=p.injOut>0&&h===injEpisode(p)&&h.bk==null; if(p.pain&&p.pain.id===h.id)return INJ_TR_S.pain;
+function injTrStatus(p,h){ if(!h)return ''; const act=p.injOut>0&&h===injEpisode(p,true)&&h.bk==null; if(p.pain&&p.pain.id===h.id)return INJ_TR_S.pain;
   if(act&&h.d!=null&&G.day-h.d>Math.max(7,(h.days||0)*.5))return INJ_TR_S.rehab; return INJ_TR_S[h.tr]||INJ_TR_S.doc; }
 /* role in the squad */
 function injRoleTxt(p){ if(p.team==null)return ''; let reg=false; try{ reg=isRegular(p); }catch(e){} let top=false; try{ const L=Object.values(G.players).filter(q=>q.team===p.team&&q.isP===p.isP).sort((a,b)=>ovr(b)-ovr(a)||a.id-b.id); top=L.slice(0,3).some(q=>q.id===p.id); }catch(e){}
@@ -75,10 +75,10 @@ function injRoleTxt(p){ if(p.team==null)return ''; let reg=false; try{ reg=isReg
 /* one sentence for the medical list */
 function injInfoTxt(p,h){ if(!h)return ''; const o=h.d!=null?dobj(h.d):null, dt=o?`${o.m}월 ${o.d}일 `:'', g=h.g, nm=injName(h.k);
   const where=g&&g.o!=null?`${tshort(g.o)}전 ${g.f}-${g.a} ${g.f>g.a?'승리':g.f<g.a?'패배':'무승부'} 경기에서 `:h.cz==='camp'?'스프링캠프에서 ':h.cz==='trn'?'훈련 중 ':'';
-  const how=injCauseTxt(p,h), act=p.injOut>0&&h===injEpisode(p)&&h.bk==null, st=injTrStatus(p,h);
+  const how=injCauseTxt(p,h), act=p.injOut>0&&h===injEpisode(p,true)&&h.bk==null, st=injTrStatus(p,h);
   const now=act?(st==='전문의'?'현재 전문의 치료 중':st==='재활 중'?'현재 재활 중':'현재 치료 중'):p.pain&&p.pain.id===h.id?'진통제를 맞고 출전 중':'복귀';
   const lead=/^(퓨처스 )?경기 중 부상$/.test(how)?(where?`${dt}${where.replace(/에서 $/,'')} 중 부상`:`${dt}${how}`):`${dt}${where}${how}`;
   return `${lead}. ${nm} 진단, ${now}.${act?` ${injRangeTxt(p.injOut,medRangeW(p.team))} 결장 예상.`:''}`; }
 /* our first-team injured list and its league rank (mail bottom, medical page) */
-function injSquadNow(tid){ return Object.values(G.players).filter(q=>q.team===tid&&(q.injOut>0||q.pain)&&!milServing(q)); }
+function injSquadNow(tid){ return Object.values(G.players).filter(q=>q.team===tid&&!(q.joinY>G.year)&&(q.injOut>0||q.pain)&&!milServing(q)); }
 function injLeagueRank(tid){ const n=t=>injSquadNow(t).length, me=n(tid); const all=G.teams.map(t=>n(t.id)); return {n:me,rank:1+all.filter(x=>x>me).length,teams:all.length}; }

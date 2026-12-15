@@ -11,15 +11,22 @@
   const esc=s=>String(s).replace(/[&<>"'\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,c=>
     ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'})[c]||'');
   const elements=(node,name)=>Array.from(node.getElementsByTagNameNS('*',name));
-  const first=(node,name)=>elements(node,name)[0];
+  const first=(node,name)=>{
+    const child=node.firstElementChild;
+    return child?.localName===name?child:node.getElementsByTagNameNS('*',name)[0];
+  };
   const column=n=>{
     let s='';
     for(n++;n>0;n=Math.floor((n-1)/26))s=String.fromCharCode(65+(n-1)%26)+s;
     return s;
   };
-  const index=s=>Array.from(s).reduce((n,c)=>n*26+c.charCodeAt(0)-64,0)-1;
+  const index=s=>{
+    let n=0;
+    for(let i=0;i<s.length;i++)n=n*26+s.charCodeAt(i)-64;
+    return n-1;
+  };
 
-  const readable=name=>['구단','선수','기록','로스터','스태프','해외구단','해외선수','해외기록','수상'].includes(name);
+  const readable=name=>['구단','선수','기록','로스터','스태프','해외구단','해외선수','해외기록','수상','수비기록','지명이력','구단연혁','구단인물'].includes(name);
   const hasStatKind=(head=[])=>head.some(h=>/^(구분|kind)$/i.test(String(h??'').trim()));
 
   /* opts.lists {key:[values]} (12-13): a hidden 목록 sheet holds each list; header cells equal to the key or key+digit get an in-cell dropdown.
@@ -79,7 +86,9 @@
     });
     return fflate.zipSync(parts,{level:3});
   }
-  function read(bytes,opts={}){
+  // The title screen can return control to the browser between batches.
+  // Synchronous callers consume the same iterator, including all XML and size checks.
+  function* readSteps(bytes,opts={}){
     let size=0;
     const unpack=(wanted)=>fflate.unzipSync(bytes,{filter:part=>{
       if(!wanted(part.name))return false;
@@ -123,13 +132,23 @@
       paths.get(Array.from(sheet.attributes).find(a=>a.localName==='id')?.value)]);
     const readablePaths=new Set(sheets.filter(([name])=>opts.table||readable(name)).map(([,path])=>path));
     const files=unpack(n=>n===sharedPath||readablePaths.has(n));
-    const plain=node=>Array.from(node.children).map(e=>e.localName==='t'?e.textContent:
-      e.localName==='r'?(first(e,'t')?.textContent||''):'').join('');
+    const plain=node=>{
+      let text='';
+      for(let e=node.firstElementChild;e;e=e.nextElementSibling){
+        if(e.localName==='t')text+=e.textContent;
+        else if(e.localName==='r')text+=first(e,'t')?.textContent||'';
+      }
+      return text;
+    };
     const shared=sharedPath?elements(parse(files,sharedPath),'si').map(plain):[];
-    return Object.fromEntries(sheets.map(([name,path])=>{
-      if(!path||(!opts.table&&!readable(name)))return [name,[]];
-      const rows=[];
-      for(const row of elements(parse(files,path),'row')){
+    const result=[];
+    for(const [name,path] of sheets){
+      if(!path||(!opts.table&&!readable(name))){ result.push([name,[]]); continue; }
+      const rows=[], list=elements(parse(files,path),'row');
+      let n=0;
+      for(const row of list){
+        if(!(n%96))yield {name,n,total:list.length};
+        n++;
         const r=row.hasAttribute('r')?Number(row.getAttribute('r'))-1:rows.length;
         if(!Number.isInteger(r)||r<0||r>=20000)throw Error('엑셀은 시트당 20,000행까지 불러올 수 있습니다.');
         const cells=[];
@@ -137,8 +156,16 @@
           const col=/^[A-Z]{1,3}/.exec(cell.getAttribute('r')||'');
           const c=col?index(col[0]):cells.length;
           if(c>=256)continue;
-          const type=cell.getAttribute('t'), val=first(cell,'v')?.textContent;
-          if(type==='inlineStr')cells[c]=first(cell,'is')?plain(first(cell,'is')):'';
+          const type=cell.getAttribute('t');
+          if(type==='inlineStr'){
+            const value=first(cell,'is');
+            cells[c]=value?plain(value):'';
+            continue;
+          }
+          const val=first(cell,'v')?.textContent;
+          // No cached value is a blank, even when a writer emitted <v/>.
+          // A real zero is meaningful both as a stat and a shared-string index.
+          if((!type||type==='n'||type==='s')&&!val?.trim())cells[c]='';
           else if(type==='s')cells[c]=shared[Number(val)]??'';
           else if(type==='e')cells[c]=val||'#오류';
           else if(type==='d')cells[c]=(val||'').slice(0,10);
@@ -150,10 +177,19 @@
           }else cells[c]=val??'';
         }
         rows[r]=cells;
-        if(!opts.table&&r===0&&name==='기록'&&!hasStatKind(cells)&&cells.includes('연도')&&cells.includes('리그'))return [name,[cells]];
+        if(!opts.table&&r===0&&name==='기록'&&!hasStatKind(cells)&&cells.includes('연도')&&cells.includes('리그')){ rows.length=1; break; }
       }
-      return [name,Array.from(rows,row=>row||[])];
-    }));
+      const values=Array.from(rows,row=>row||[]);
+      result.push([name,values]);
+      yield {name,n,total:list.length,rows:values};
+    }
+    return Object.fromEntries(result);
   }
-  globalThis.FrontOfficeXlsx={read,write};
+  function read(bytes,opts){
+    const steps=readSteps(bytes,opts);
+    let item;
+    do{ item=steps.next(); }while(!item.done);
+    return item.value;
+  }
+  globalThis.FrontOfficeXlsx={read,readSteps,write};
 })();

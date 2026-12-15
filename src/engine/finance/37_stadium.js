@@ -63,15 +63,23 @@ function attOf(h,a,day,noise,ordinal,ringOrdinal){ const t=team(h), S=stadOf(h),
   if(noise===null){ /* 기대 관중: 3점 가우스-에르미트 근사로 매진 상한까지 반영 */ const z=1.732*.2; return Math.round(base*(Math.min(rc,f*Math.exp(-z))/6+Math.min(rc,f)*2/3+Math.min(rc,f*Math.exp(z))/6)); }
   const n=Math.exp(N(0,.2)); return Math.min(cap,Math.round(base*f*n)); } /* 수요는 원래 좌석(base) 기준, 상한은 지금 좌석(cap). 증설이 없으면 base=cap이라 예전과 같다 */
 /* 스타 효과(사용자 11-09: 스타가 관중을 부른다): 구단 상위 3명 스타 파워 합이 클수록 수요 최대 +5%, 정규시즌 중 대기록 도전(시즌 42홈런·180안타 이상, 25경기 연속 안타 이상)이면 +8% 더.
-   근거: 실제 리그에서 스타 신드롬과 우승이 겹친 구단이 구단 최다 관중을 기록한 해가 있지만 리그 전체도 역대 최다(1천만 명대)라 스타 몫만 떼어 낼 수 없다. 그래서 수치는 보수적 게임 설정(실측 근거 없음). 하루 한 번만 계산한다 */
+   근거: 실제 리그에서 스타 신드롬과 우승이 겹친 구단이 구단 최다 관중을 기록한 해가 있지만 리그 전체도 역대 최다(1천만 명대)라 스타 몫만 떼어 낼 수 없다. 그래서 수치는 보수적 게임 설정(실측 근거 없음). 하루 단위로 계산하고 선수 이동이나 홍보가 있으면 다시 계산한다 */
 let _saC={k:null,v:{}};
 function starAttendance(tid,visitor=false){
   const {top,milestone}=clubStarReport(tid);
   if(visitor)return Math.min(.04,top.v/2500)+(milestone ? .03 : 0);
   return (1+Math.min(.05,top.v/2000))*(milestone?1.08:1);
 }
+// A founding draft can redistribute players without logging a transfer.
+// Keep both sides and the league-wide visitor average on the same roster.
+function starDrawKey(){
+  const day=G.year+':'+G.day;
+  if(WORLD_BUILD>0)return day;
+  const draft=G.fd;
+  return day+':'+(G.mvN||0)+':'+(draft?(draft.done?'done':draft.cur):'');
+}
 function starAttM(h){
-  const k=G.year+':'+G.day;
+  const k=starDrawKey();
   if(_saC.k!==k||_saC.g!==G)_saC={k,g:G,v:{}};
   if(_saC.v[h]==null)_saC.v[h]=starAttendance(h);
   return _saC.v[h];
@@ -317,7 +325,7 @@ function fanSeasonRows(){
   const A=G.sea.fanRegular||fanAttendanceRows();
   return Object.fromEntries(G.teams.map(t=>{
     const c=popCity(t.city);
-    const fans=c?Math.round(10000*popFans(c)/Math.pow(Math.max(1,popClubs(t.city).length),.6)):null;
+    const fans=c?Math.round(fan30Base(t)):null; /* 12-16: includes the regional fan ratio (88d) */
     return [t.id,{...A[t.id],fans}];
   }));
 }

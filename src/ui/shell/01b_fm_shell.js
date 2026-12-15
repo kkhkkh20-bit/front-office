@@ -264,7 +264,12 @@ function foldRow(mc,key){ const def=SEC_FOLD[key](), cur=SUBS[UI.tab]?curSub(UI.
     return `<button type="button" data-a="secfold" data-v="${esc(key+'|'+o.i)}" class="has-menu${lit?' on':''}" aria-haspopup="menu">${esc(o.x.l)}<i class="sec-dd" data-a="secfoldm" data-v="${esc(key+'|'+o.i)}" aria-label="${esc(o.x.l)} 화면 목록" role="button"></i></button>`; }).join('')}</nav>`; }
 function foldMenu(key,i,anchor){ const x=SEC_FOLD[key]()[i]; const mem=x&&foldMembers(x); if(!mem)return; const a=UI._foldAct||{};
   menuShow(anchor,mem.map((r,j)=>({a:'secgo',v:refEnc(r),l:r.l,on:a.key===key&&a.i===i&&a.j===j}))); }
-function secRow(mc){ const tab=UI.tab; _sr2=null; if(fmOn()&&tab==='roster'&&(UI.it&&UI.it.roster)==='gplan'&&(UI.rosterTeam??G.user)===G.user&&!clubPageOn())return null; /* owner 12-10: 경기 운영 row = its own 수비·공격·투수 tabs */ { const fk=secKeyOf(tab,SUBS[tab]?curSub(tab):''); if(SEC_FOLD[fk]&&!clubPageOn()&&!(tab==='roster'&&UI.rosterTeam!=null&&UI.rosterTeam!==G.user)){ const r=foldRow(mc,fk); return tab==='roster'&&!wide()&&typeof r==='string'&&typeof rEditBtn==='function'?r.replace(/<\/nav>$/,rEditBtn(' r-edit-m')+'</nav>'):r; } } if(!SUBS[tab]||clubPageOn())return null; const cur=curSub(tab), subs=fmSecSubs(tab,cur)||SUBS[tab].map(x=>x[0]);
+function secRow(mc){ const tab=UI.tab; _sr2=null;
+  // 경기 운영 owns its navigation. On smaller layouts the board already
+  // supplies the buttons, and a vacant manager slot shows only the hiring link.
+  if(tab==='roster'&&UI.it?.roster==='gplan'&&(UI.rosterTeam??G.user)===G.user&&!clubPageOn()
+     &&(fmOn()||mc.querySelector('.gp-wrap,.gp-nomgr')))return null;
+  { const fk=secKeyOf(tab,SUBS[tab]?curSub(tab):''); if(SEC_FOLD[fk]&&!clubPageOn()&&!(tab==='roster'&&UI.rosterTeam!=null&&UI.rosterTeam!==G.user)){ const r=foldRow(mc,fk); return tab==='roster'&&!wide()&&typeof r==='string'&&typeof rEditBtn==='function'?r.replace(/<\/nav>$/,rEditBtn(' r-edit-m')+'</nav>'):r; } } if(!SUBS[tab]||clubPageOn())return null; const cur=curSub(tab), subs=fmSecSubs(tab,cur)||SUBS[tab].map(x=>x[0]);
   const bars=fmTabBars(mc), isM=s=>(tab==='club'&&s==='owner')||(MERGE[tab]&&MERGE[tab][s]&&MERGE[tab][s].length>1);
   const navBar=isM(cur)?bars.find(b=>b.classList.contains('own-g')||b.querySelector(`:scope>button[data-v^="mg_${tab}_${cur}:"]`)):bars[0];
   if(navBar){ UI._pgReg=UI._pgReg||{}; (UI._pgOn=UI._pgOn||{})[tab+':'+cur]=(navBar.querySelector(':scope>button.on')||{dataset:{}}).dataset.v; UI._pgReg[tab+':'+cur]=[...navBar.querySelectorAll(':scope>button')].map(x=>({a:x.dataset.a,v:x.dataset.v||'',l:x.textContent.replace(/\s+/g,' ').trim()})); }
@@ -285,7 +290,15 @@ function secRow(mc){ const tab=UI.tab; _sr2=null; if(fmOn()&&tab==='roster'&&(UI
    so the shell-row logic (fmTabBars, hover menus, check-tab-row-stable ROW) never sees it. PC: sticky strip at the top of .fmmain; phones: chip row under the section row */
 let _sr2=null;
 function sec2Html(){ return _sr2&&_sr2.length>1?`<nav class="sec-row2" aria-label="${esc(TITLE[UI.tab]||'')} 하위 화면">${_sr2.map(x=>`<button type="button" data-a="secgo" data-v="${esc(x.v)}" class="${x.on?'on':''}"${x.on?' aria-current="page"':''}>${esc(x.l)}</button>`).join('')}</nav>`:''; }
-function fmHoistTabs(app){ try{ { const m=document.querySelector('.sec-menu'); if(m&&m.dataset.screen!==secMenuScreen())secMenuClose(); } const mc=app.querySelector('main.content'); app.querySelectorAll('nav.sec-row2').forEach(n=>n.remove()); _sr2=null; if(!mc||clubPageOn()||UI.meet||UI.cast)return;
+function fmHoistTabs(app){ try{
+  // Touch and desktop pages can have different inner tabs. Keep the menu
+  // while navigating in one layout, but never reuse it across a breakpoint.
+  const desktop=fmOn();
+  if(UI._pgDesktop!==desktop){
+    UI._pgDesktop=desktop; UI._pgReg={}; UI._pgOn={};
+    secMenuClose();
+  }
+  { const m=document.querySelector('.sec-menu'); if(m&&m.dataset.screen!==secMenuScreen())secMenuClose(); } const mc=app.querySelector('main.content'); app.querySelectorAll('nav.sec-row2').forEach(n=>n.remove()); _sr2=null; if(!mc||clubPageOn()||UI.meet||UI.cast)return;
   if(!fmOn()){ const tb=app.querySelector('.top .club b'); if(tb){ let f=13; while(tb.scrollWidth>tb.clientWidth+1&&f>10.5){ f-=.5; tb.style.fontSize=f+'px'; } } /* phone title fits on one line, whole (owner 12-04) */
     const html=secRow(mc); if(html==null){ fmTabBars(mc).forEach(secCtl); return; } const nav=[...mc.querySelectorAll('nav.subtabs')].find(n=>!n.closest('.card,.fbox')); const h=html.replace('subtabs sec-row','subtabs sec-row ph-hoist'); if(nav)nav.outerHTML=h; else mc.insertAdjacentHTML('afterbegin',h); { const s2=sec2Html(), r=s2&&mc.querySelector('nav.ph-hoist'); if(r)r.insertAdjacentHTML('afterend',s2); } return; }
   const sub=app.querySelector('.fm-sub'); if(!sub)return;

@@ -4,6 +4,21 @@
    - 게임 화면에 들어왔을 때 아직 안 본 패치가 있으면 한 번 띄운다(본 기록은 이 기기의 브라우저에만 남는다).
    - 처음 화면과 게임 설정에서 언제든 다시 볼 수 있다 */
 const PATCH=[
+  {id:'2026-12-16-fan-map',d:'12월 16일',t:'팬이 지역마다 나뉘고, 오래 잘하는 구단은 전국으로 팬이 퍼집니다',items:[
+    '연고 도시가 작은 구단으로 몇 년 연속 우승해도 팬이 거의 늘지 않았습니다. 이제 도시마다 정해진 야구 팬을 여러 구단이 나눠 가지고, 시즌이 끝날 때마다 그 몫이 조금씩 움직입니다. 여러 시즌 이어진 가을야구와 우승, 인기 스타 선수가 있으면 가까운 시·도부터 전국으로 팬이 넓어지고, 다른 구단 팬과 응원팀이 없던 팬이 옮겨 옵니다. 우승 한 번으로는 조금만 늘고, 몇 시즌을 꾸준히 잘해야 크게 늡니다.',
+    '반대로 오랜 부진과 연고 이전은 팬을 줄입니다. 그래도 연고 도시의 기본 팬은 남습니다. 늘어난 팬은 추정 팬과 시장 규모에 더해져 관중과 광고·상품 수입이 함께 오릅니다. 큰 시장 구단이 끝없이 커지지 않도록 상한이 있고, 모든 구단에 같은 규칙을 씁니다.',
+    '리그 > 관중·팬 현황 > 지역별 팬에서 볼 수 있습니다. 구단을 고르면 시·도 지도의 밝기로 팬이 많은 곳을 보여 주고, 옆에 시·도 순위와 비중, 지난 시즌 대비 증감이 나옵니다. 시·도를 누르면 그 안의 도시별 팬과 그 도시 야구 팬 중 우리 몫(점유)을 볼 수 있습니다.']},
+  {id:'2026-12-16-roster-home',d:'12월 16일',t:'로스터에서 홈구장과 구단 역사를 담고, 선수의 지명과 수비 이력을 볼 수 있습니다',items:[
+    '구단 편집에서 구장 전경을 넣어 보세요. 선수단을 넘겨 볼 때와 단장을 소개할 때 고른 구단의 홈구장이 배경에 나옵니다.',
+    '구단 연혁과 레전드·영구결번을 직접 편집할 수 있습니다. 구단별 우승과 전신 구단 이름은 역사에 남고, 영구결번은 등번호 배정에서 빠집니다.',
+    '신인 드래프트의 지명·입단 이력에서 연도, 구단과 전체 순번을 찾아볼 수 있습니다. 잠재력을 비운 새 국내 선수는 지명 순번과 남은 성장 기간도 고려합니다.',
+    '수비기록 시트로 포지션별 출장·선발·이닝을 넣을 수 있습니다. 최근 3년 출전 기록으로 보조 포지션 숙련을 계산합니다.',
+    '해외 진출 경로에 따라 복귀 협상이 달라집니다. FA를 앞두고 좋은 시즌을 보낸 선수에게는 일본 구단도 관심을 보일 수 있습니다.'
+  ]},
+  {id:'2026-12-15-roster-three',d:'12월 15일',t:'최근 3년 성적으로 로스터 능력치를 비교하고 고를 수 있습니다',items:[
+    '로스터 모드에서 선수를 고른 뒤 능력·특성의 ‘최근 3년 성적으로 계산’을 펼치세요. 시즌별 출전량과 표본 비중을 확인하고 바꾸고 싶은 값만 적용할 수 있습니다.',
+    '같은 출전량이면 시작 직전 시즌부터 50%·30%·20%를 반영합니다. 타석이나 상대 타자 수가 적은 시즌의 영향은 작아집니다. 빈 능력치를 자동으로 채울 때도 같은 기준을 씁니다.'
+  ]},
   {id:'2026-12-16-two-league-owner',d:'12월 16일',t:'양대 리그에서 구단주 목표와 성과 보상을 리그 순위로 따집니다',items:[
     '양대 리그가 된 뒤 새로 받는 구단주 순위 목표는 "북부 리그 3위 이내"처럼 우리 리그 순위로 정해집니다. 구단주 화면, 월간 보고, 받은 편지의 목표 순위도 리그 순위로 나옵니다. 이미 진행 중인 시즌의 목표는 그 시즌이 끝날 때까지 통합 순위 그대로 채점합니다.',
     '단장 성과급, 단장 명성, 스폰서 가을야구 보너스, 구단주에게 한 가을야구 약속은 실제로 가을야구에 나갔는지로 판정합니다. 통합 순위가 낮아도 리그 3위 안(지구제는 시드 4팀)에 들면 받습니다.',
@@ -4368,10 +4383,34 @@ Object.assign(A,{ patchOk(){ patchMark(); UI.patchClosed=true; render(); }, patc
   pnOpen(v){ UI.pnOpen=v; render(); }, pnBack(){ UI.pnOpen=null; render(); }, pnPg(v){ UI.pnPg=Math.max(1,+v||1); render(); }, pnMo(v){ UI.pnMo=v||'all'; UI.pnPg=1; render(); },
   pnQ(){ const el=document.getElementById('pnQ'); UI.pnQ=el?el.value.trim():''; UI.pnPg=1; render(); }, pnQc(){ UI.pnQ=''; UI.pnPg=1; render(); } });
 /* Open tabs learn about a new deploy (owner 12-12): site build only (meta fronttime-build). Every 10 min and when the tab comes back, read release.json; on change show a small chip. Never auto-reload (unsaved state). */
-const UPD={me:null,last:0};
+const UPD={me:null,last:0,seq:0,version:'',dismissed:''};
 function updMine(){ if(UPD.me)return UPD.me; const m=n=>{ try{ const e=document.querySelector('meta[name="'+n+'"]'); return e&&e.content||''; }catch(x){ return ''; } }; return UPD.me={c:m('fronttime-commit'),b:m('fronttime-build')}; }
-function updCheck(force){ const me=updMine(); if(!me.b||UI.updNew)return; const now=Date.now(); if(!force&&now-UPD.last<60000)return; UPD.last=now;
-  fetch('release.json?t='+now,{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{ if(!j)return; const diff=me.c&&j.commit?j.commit!==me.c:!!(j.build&&j.build!==me.b); if(diff&&!UI.updNew){ UI.updNew=true; if(G)render(); } }).catch(()=>{}); }
+function updCheck(force){
+  const me=updMine();
+  if(!me.b)return;
+  const now=Date.now();
+  if(!force&&now-UPD.last<60000)return;
+  UPD.last=now;
+  const seq=++UPD.seq;
+  return fetch('release.json?t='+now,{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{
+    if(!j||seq!==UPD.seq)return;
+    const byCommit=me.c&&j.commit, value=byCommit||j.build;
+    if(typeof value!=='string'||!value)return;
+    const different=value!==(byCommit?me.c:me.b);
+    UPD.version=different?(byCommit?'commit:':'build:')+value:'';
+    UI.updNew=different;
+    UI.updHide=different&&UPD.dismissed===UPD.version;
+    updRefreshChip();
+  }).catch(()=>{});
+}
+// Rebuilding the whole shell here discards pasted codes, focus and selection.
+function updRefreshChip(){
+  const host=document.getElementById('app');
+  if(!host)return;
+  const old=host.querySelector('.upd-chip');
+  if(!G||UI.title||!UI.updNew||UI.updHide){old?.remove();return;}
+  if(!old)host.insertAdjacentHTML('beforeend',updChip());
+}
 function updChip(){ if(!UI.updNew||UI.updHide)return ''; return `<div class="upd-chip" role="status"><span>새 업데이트가 있습니다</span><button class="btn small" data-a="updReload">새로고침</button><button class="btn small text" data-a="updHide">닫기</button></div>`; }
 try{ if(updMine().b&&typeof fetch==='function'){ setInterval(()=>updCheck(true),600000); addEventListener('focus',()=>updCheck()); document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible')updCheck(); }); } }catch(e){}
 // A pagehide flush can start an IndexedDB write without confirming it.
@@ -4379,8 +4418,8 @@ try{ if(updMine().b&&typeof fetch==='function'){ setInterval(()=>updCheck(true),
 async function reloadSavedGame(notes=false){
   if(UPD.reloading)return;
   if(UI.advRun){ toast('날짜 진행이 끝난 뒤 새로고침해 주세요.'); return; }
-  const g=G,n=curSlot(),title=!!UI.title;
-  const current=()=>G===g&&curSlot()===n&&!!UI.title===title&&!UI.advRun&&(!notes||!UI.updHide);
+  const g=G,n=curSlot(),title=!!UI.title,version=UPD.version;
+  const current=()=>G===g&&curSlot()===n&&!!UI.title===title&&!UI.advRun&&(!notes||!UI.updHide&&UPD.version===version);
   UPD.reloading=true;
   try{
     let saved=!g;
@@ -4401,7 +4440,7 @@ async function reloadSavedGame(notes=false){
     location.reload();
   }finally{UPD.reloading=false;}
 }
-Object.assign(A,{ updReload(){return reloadSavedGame(true);}, updHide(){ UI.updHide=true; render(); } });
+Object.assign(A,{ updReload(){return reloadSavedGame(true);}, updHide(){ UPD.dismissed=UPD.version; UI.updHide=true; updRefreshChip(); } });
 /* owner 12-14: after the update chip's 새로고침, open the patch notes once (unseen entries, or the newest one when everything was already seen) */
 const UPD_PN_KEY='fronttime-upd-pn';
 try{ if(sessionStorage.getItem(UPD_PN_KEY)){ sessionStorage.removeItem(UPD_PN_KEY); UI.pnAfterUpd=1; } }catch(e){}

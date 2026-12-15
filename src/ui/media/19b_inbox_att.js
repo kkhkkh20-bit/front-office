@@ -4,7 +4,7 @@ const ibdRow=(l,v)=>`<div class="pf-fact"><span>${l}</span><b>${v}</b></div>`;
 const ibdSec=(t,body,cls='')=>`<section class="ibd-sec ${cls}"><h3>${t}</h3>${body}</section>`;
 const ibdTxt=m=>(m.subj||'')+'\n'+(m.body||'');
 const ibdRec=tid=>{ const r=(G.sea&&G.sea.rec&&G.sea.rec[tid])||{w:0,l:0,t:0}; return `${r.w}승 ${r.l}패${r.t?' '+r.t+'무':''}`; };
-const ibdRank=tid=>{ const S=standOrder(), o=S.order||[]; const i=o.findIndex(x=>(x.tid??x)===tid); if(i<0)return null; try{ if(S.live&&period()==='season')return tieRank(o,tid); }catch(e){} return i+1; }; /* 시즌 중 동률은 순위표·상단과 같은 공동 순위(검수 11-08) */
+const ibdRank=(tid,S=standOrder())=>{ if(!S.live)return priorStandRank(tid); const o=S.order||[]; const i=o.findIndex(x=>(x.tid??x)===tid); if(i<0)return null; try{ if(S.live&&period()==='season')return tieRank(o,tid); }catch(e){} return i+1; }; /* 시즌 중 동률은 순위표·상단과 같은 공동 순위(검수 11-08) */
 const ibdRankT=(tid,short)=>{ const rk=ibdRank(tid); return uiRaceTxt(tid,rk?rk+'위':'',null,null,short); }; /* two-league plan stage 1: the club's league (division) place as text; single league: the old 'N위' */
 /* 남의 선수는 스카우트가 아는 만큼만(모르면 '?') */
 function ibdOvr(p){ if(!p||hideOvr(p))return null; if(p.team===G.user)return ovr(p); const r=scoutReport(p); return r&&r.cur!=null?r.cur:null; }
@@ -99,10 +99,10 @@ function ibdOpp(tid,label){ const T=teamStats(G.year), me=T.find(x=>x.tid===tid)
   return ibdSec(`${label} <em>${badge(tid,14)} ${esc(tshort(tid))}</em>`,`${ibdRow('순위',rk?(standOrder().live?ibdRankT(tid):`지난 시즌 ${rk}위`)+' · '+ibdRec(tid):ibdRec(tid))}${ibdRow('최근 10경기',l10.n?`${l10.w}승 ${l10.l}패${l10.t?' '+l10.t+'무':''}`:'경기 전')}${gp?ibdRow('팀 OPS',`${fmt3(me.ops)} (${rankIn(T,tid,'ops')}위)`)+ibdRow('팀 평균자책점',`${me.era.toFixed(2)} (${rankIn(T,tid,'era',true)}위)`)+ibdRow('홈런',`${me.hr}개 (${rankIn(T,tid,'hr')}위)`):''}${ibdRow('올해 맞대결',h.w+h.l+h.t?`우리 ${h.w}승 ${h.l}패${h.t?' '+h.t+'무':''}`:'아직 없음')}${ibdRow('다음 맞대결',nx.length?nx.map(x=>dmd(x.d)+(x.home?'(홈)':'(원정)')).join(', '):'일정 없음')}${label==='다음 상대'?bondRivRow(tid):''}${tid!==G.user&&!G.unemp?`<details class="trad-cmp"><summary>우리 팀과 전력 비교</summary>${teamRadarH(tid,G.user)}</details>`:''}<button class="btn small" data-a="lteam" data-v="${tid}">구단 선수단 보기 ›</button>`); }
 function ibdStand(){ const {order,live}=standOrder(); if(!order||!order.length)return '';
   if(live&&typeof lg2Split==='function'&&lg2Split()&&order[0].w!=null)return raceGroups(order).map(g=>ibdStand1(g.rows,g.cut,`${esc(g.name)} 순위`)).join(''); /* two-league plan stage 1: one table per league (division) with its own line */
-  return ibdStand1(order,5,'순위'); }
-function ibdStand1(order,cut,title){ const top=order[0], gb=x=>((top.w-x.w)+(x.l-top.l))/2;
-  return ibdSec(title,`<table class="ibd-t ibd-st"><thead><tr><th></th><th>구단</th><th>승</th><th>패</th><th>무</th><th>승차</th><th>최근 10</th></tr></thead><tbody>${order.map((x,i)=>{ const t=x.tid??x, r=x.w!=null?x:(G.sea.rec[t]||{w:0,l:0}), L=l10Of(t);
-    return `<tr class="${t===G.user?'me':''}${i===cut-1?' cut':''}"><td>${i+1}</td><td>${badge(t,14)} ${esc(tnick(t))}</td><td>${r.w}</td><td>${r.l}</td><td>${r.t||0}</td><td>${i?gb(r).toFixed(1):'-'}</td><td>${L.n?L.w+'-'+L.l:'-'}</td></tr>`; }).join('')}</tbody></table>`,'ibd-wide'); }
+  return ibdStand1(order,5,'순위',live); }
+function ibdStand1(order,cut,title,live=true){ const top=order[0], gb=x=>((top.w-x.w)+(x.l-top.l))/2;
+  return ibdSec(title,`<table class="ibd-t ibd-st"><thead><tr><th></th><th>구단</th><th>승</th><th>패</th><th>무</th><th>승차</th><th>최근 10</th></tr></thead><tbody>${order.map((x,i)=>{ const t=x.tid??x, rank=live?i+1:priorStandRank(t), r=x.w!=null?x:(G.sea.rec[t]||{w:0,l:0}), L=l10Of(t);
+    return `<tr class="${t===G.user?'me':''}${i===cut-1?' cut':''}"><td>${rank??'-'}</td><td>${badge(t,14)} ${esc(tnick(t))}</td><td>${r.w}</td><td>${r.l}</td><td>${r.t||0}</td><td>${i&&rank!=null?gb(r).toFixed(1):'-'}</td><td>${L.n?L.w+'-'+L.l:'-'}</td></tr>`; }).join('')}</tbody></table>`,'ibd-wide'); }
 function ibdNext(n){ const L=nextGames(n); if(!L.length)return '';
   return ibdSec('다가오는 경기',L.map(x=>`<div class="ibd-gm"><span>${dmd(x.d)} ${WD[dobj(x.d).w]}</span><span class="pill">${x.ps?esc(x.ps):x.home?'홈':'원정'}</span><b>${badge(x.op,14)} ${esc(tshort(x.op))}</b><em>${ibdRankT(x.op,1)}</em></div>`).join('')); }
 /* 자리별 리그 순위: 1위가 가장 긴 막대 */
@@ -110,9 +110,15 @@ function ibdSlots(tid){ const R=slotRanks(tid), n=G.teams.length;
   return ibdSec('자리별 전력 순위',`<div class="ibd-bars ibd-slot">${PSLOTS.map(k=>{ const r=R[k].rank; return `<div><span>${SLOTK[k]}</span><i class="${r<=3?'good':r>=n-2?'bad':''}" style="width:${Math.round((n+1-r)/n*100)}%"></i><b>${r}위</b></div>`; }).join('')}</div><p class="small muted">리그 ${n}개 구단 중 같은 자리 주전 비교</p>`); }
 function ibdGauge(l,v,goal){ v=Math.round(v); return `<div class="ibd-gg"><span>${l}</span><div><i style="width:${clamp(v,0,100)}%" class="${goal!=null?(v>=goal?'good':'bad'):''}"></i>${goal!=null?`<u style="left:${clamp(goal,0,100)}%" title="목표 ${goal}"></u>`:''}</div><b>${v}${goal!=null?`<em>/${goal}</em>`:''}</b></div>`; }
 /* "목표 순위" on the goal's own scale (plan stage 2): a goal with lg:1 is a league rank, so the current place is the league rank too. Single league: the old overall rank */
-function goalRankCell(g){ const S=standOrder(), rk=ibdRank(G.user); let cur=rk; if(g.lg&&rk)try{ cur=S.live?goalPlace(G.user,1,rk):goalPlace(G.user,1,rk,G.history[G.history.length-1]); }catch(e){} return {goal:`${goalTxt(g.lg,G.user,g.rank)} 이내`,cur:cur||null,live:S.live}; }
-function ibdPR(owner){ const g=G.goals||{}, t=team(G.user), GC=g.rank?goalRankCell(g):null, rk=GC&&GC.cur, log=(G.ownerLog||[]).slice(0,5);
-  const a=ibdSec('여론·신뢰',`${ibdGauge('팬 여론',G.pr.fan,g.fan)}${ibdGauge('언론 논조',G.pr.press,null)}${t.trust!=null?ibdGauge('구단주 신뢰',t.trust,null):''}${owner&&g.rank?ibdRow('목표 순위',`${GC.goal} · ${GC.live?`지금 ${rk||'-'}위`:`지난 시즌 ${rk||'-'}위`}`)+(g.sup!=null?ibdRow('적자 보전 목표',Math.round(g.sup*100)+'% 이하'):''):''}<p class="small muted">${g.fan!=null?'세로 선은 구단주 목표':''}</p>`);
+function goalRankCell(g){
+  const S=standOrder(), rk=ibdRank(G.user,S);
+  const cur=goalPlace(G.user,g.lg,rk,S.live?null:G.history?.[G.history.length-1]);
+  const when=S.live?'지금':S.y===G.year?'정규시즌':'지난 시즌';
+  const detail=cur?when+' '+cur+'위':when+' 기록 없음';
+  return {goal:`${goalTxt(g.lg,G.user,g.rank)} 이내`,cur:cur||null,live:S.live,detail};
+}
+function ibdPR(owner){ const g=G.goals||{}, t=team(G.user), GC=g.rank?goalRankCell(g):null, log=(G.ownerLog||[]).slice(0,5);
+  const a=ibdSec('여론·신뢰',`${ibdGauge('팬 여론',G.pr.fan,g.fan)}${ibdGauge('언론 논조',G.pr.press,null)}${t.trust!=null?ibdGauge('구단주 신뢰',t.trust,null):''}${owner&&g.rank?ibdRow('목표 순위',`${GC.goal} · ${GC.detail}`)+(g.sup!=null?ibdRow('적자 보전 목표',Math.round(g.sup*100)+'% 이하'):''):''}<p class="small muted">${g.fan!=null?'세로 선은 구단주 목표':''}</p>`);
   return owner&&log.length?a+ibdSec('구단주 평가 기록',log.map(x=>ibdRow(`${x.m}월`,`${esc(x.mood)} · 신뢰 ${ownerTrustText(x.trust)} (${x.delta>=0?'+':''}${x.delta})`)).join('')):a; }
 function ibdFin(){ let b; try{ b=budget(); }catch(e){ return ''; } const top=(L,n)=>[...L].filter(x=>x[1]>0).sort((x,y)=>y[1]-x[1]).slice(0,n), mx=Math.max(1,...b.inc.map(x=>x[1]),...b.exp.map(x=>x[1]));
   const bars=(L,c)=>`<div class="ibd-bars ibd-money">${L.map(x=>`<div><span>${esc(x[0])}</span><i class="${c}" style="width:${Math.round(x[1]/mx*100)}%"></i><b>${money(x[1])}</b></div>`).join('')}</div>`;

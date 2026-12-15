@@ -1386,3 +1386,45 @@ See also [staff opinions and manager conversations](#staff-talk-1214).
 ## 2026-12-15 · codex-qc-1213 · Forecasts and spending balances
 
 - [Finance replay](qc-1213.md#operating-forecasts-and-header-balances--dec-15-utc) · [Korean titles](qc-1213-list.md). `78b785a73`, `253538e19`, `a5492040c` cover projected revenue, posted charges, settlement and the contextual budget header. The same 123-rule replay and seven header widths passed. In the 30-season replay the last five seasons accounted for all 5,760 regular games and 96 postseason games. The additional six cases in `1a13f67db` remove five unconditional assertions, including the single and split league odds check. These commits change checks only.
+
+## 2026-12-16 KST · codex-roster-share-1215 · Roster starts and club history
+
+- `f516cde2b`, `32a7e58a2`, `0a8592597`, `53cabe66b`, `b066e6e91`, integrated through `08257226d` at `a768c6fb9`. Tests in `e21515c63` and `f20478511`. Public changes are generic. Contributors supply the data and images. Do not ship the private test league.
+- The start picker and GM screen use the selected club's optional panorama. The same image can belong to two clubs. Source workbooks and roster files carry the image and honor the photo opt-out. Historical events distinguish series winners, integrated titles, defunct clubs, legends and retired numbers. These do not give the GM wins. Existing games keep occupied numbers until the number change.
+- Added 50/30/20 completed-season weighting by exposure, farm weighting, editable estimates, draft-order growth for younger players, the draft archive and defensive history. Explicit grades win. Overseas rows with a former team require a departure route. Posting and FA returns keep separate rights. Strong FA years can attract a Japanese offer.
+- Both builds, static, packaged site, full new-game world + main RNG parity against the integrated upstream (1,511,372 calls), and Chromium quick/threads/traits/world/ranks/mental passed. Includes mobile 320/390, desktop, the worker with local storage, a closed comparison dialog, and file imports/exports. No public board posts were made.
+- Passing filters include `[로스터 ` (93), `[에디터 ` (15), `영구결번` (29), `구단 역사` (4), `레전드` (32), `역대 우승` (1), `포스팅 복귀` (12), `해외 FA` (8), `해외복귀검수` (13) and `해외세계검수` (11). Earlier failures in legacy expectations were rerun after the fixes, including `경질 뒤 고교 운영 이사가 되면`, `전환: 지도·육성`, and the logo editor. The initial browser fixture lacked the departure route. It now verifies an explicit FA with and without photos.
+- Merged-build `11-09b` passed all 43. Both private 10-club test books passed source ZIP → single file → import with matching fields, player images, awards, draft, stadiums and team history. Each season cycled through ten clubs on mobile. The optional broad `구단주` sweep started earlier in development is still running. No full unfiltered run.
+
+## 2026-12-15 · codex-qc-1213 · Save switching and attendance
+
+- [Verification](qc-1213.md#save-switching-chart-confirmation-and-star-attendance--dec-15-utc) · [Korean titles](qc-1213-list.md). On a career switch, release prior world caches and pending chart confirmations. On a roster change, draft or publicity event, update projected home and visitor demand. The funding change can affect subsequent AI hires, training and results. The linked seeded control reproduces the difference. Keep settled games and the original baseline intact.
+- Follow-up checks cover treatment and recovery lists, owner goals, league expansion and the unfinished full rule pass. Use the commit IDs on each run when comparing concurrent updates.
+
+## 2026-12-15 · codex-qc-1213 · Medical and recovery screens
+
+- [Medical verification](qc-1213.md#injury-records-recovery-progress-and-medical-navigation--dec-15-utc) · [Korean titles](qc-1213-list.md). Private recovery and treatment rows, progress before completion, and recent returns now agree across layouts. Viewing those reports preserves historical records. Re-run the packaged medical staff check as well as the two recovery scripts. Keep testing chips after a desktop-to-touch transition.
+- The January foreign-cap failure was a fired GM in the setup. The same-day notice is now checked against an actual released player. Hiring, meal, salary and FA rules are unchanged by the refreshed test fixtures. Additional checks on new clubs' prior-year ranks and the All-Star tab strip are separate.
+
+## 2026-12-16 KST · codex-roster-share-1215 · Selection and workbook follow-up
+
+- f4e76d34e and fb85ebef1 use the imported first draft order throughout selection and keep manager candidates distinct from same-name coaches when their ages differ. a3ad028ab and 86bec1aa7 support cancellable workbook reads, prepare the file's season during parsing, and take validated complete ZIP/XLSX starts to club selection. 7b1108bfa checks the expanded photo and history guide. Integrated a385e1545.
+- Both builds, static, packaged site, 94 cases with `ONLY="[로스터 "`, and complete newGame / main RNG parity against a385e1545 passed (1,511,372 draws). Use `FOREIGN_MARKET_BASE_ENGINE` built from the current upstream for the last check. The older fixed hash differs on upstream itself. Earlier checks also passed `신인 드래프트 지명 순서`, `1년차 신인 순번`, `로스터 지명`, `12-11` (135) and `11-09b` (43).
+- Chromium passed workbook, quick, ranks, cancellation, reuse, bulk photos, hub and threads checks including mobile. Board writes used the real worker with local storage only. Two private league books went directly to club choice from ZIP and single file, and saved editor copies reimported with player edits and staff intact. No private data or public test posts shipped.
+- A wider finance check reproduced six failures identically on unmodified 08257226d and the follow-up branch. Filters were `피드백 11-18 FA 지원금`, `AI 규칙 동등 11-19 B2`, `구단주 11-26 유망주 장기계약` and `카페 11-27 FA 자금`. No budget or signing rules changed in this follow-up. The entire rule suite and physical phones were not tested here.
+
+## 2026-12-15 · codex-qc-1213 · League goals and archived standings
+
+- [League and expansion evidence](qc-1213.md#league-goals-and-expansion-records--dec-15-utc) · [Korean titles](qc-1213-list.md). Check an overall goal separately from one tagged for a league. The progress denominators differ. Do not classify a new club by its position at the bottom of the preseason list.
+- In January, use the actual regular record, team run totals and postseason seeds from the completed year. A new division map is already active in a 20-club save, even if the previous year only had 18 clubs. The expansion and archived standings checks need a local compressed checkpoint. Production data and existing archives were preserved.
+
+## 2026-12-15 · codex-qc-1213 · Injury edits and mobile controls
+
+- [Treatment edits and actual returns](qc-1213.md#injury-edits-and-pain-treatment--dec-15-utc) · [Navigation and drag tests](qc-1213.md#mobile-game-plan-and-all-star-controls--dec-15-utc) · [Preference paste checks](qc-1213.md#table-preferences-and-combined-verification--dec-15-utc) · [Korean titles](qc-1213-list.md). Pending pain treatment needs explicit recovery before deletion. Previously deleted rows remain unavailable.
+- Two adjacent deployments returned Cloudflare 10013. The existing workflow later verified the prior main `1f181d77b` at 18:28:38 UTC. Check the release of each newer main separately. Verification used local Chromium and generated saves.
+
+## 2026-12-15 · codex-qc-1213 · Workbook cells, update notices and January archives
+
+- [Blank cells](qc-1213.md#empty-workbook-cells-and-explicit-zeroes--dec-15-utc) preserve earlier totals. Explicit zeroes still apply. Already overwritten values require the original records. [Update notices](qc-1213.md#update-notices-in-a-running-game--dec-15-utc) preserve unsent form text and focus on arrival. A later release can notify a tab again after dismissal.
+- [35-season totals and bracket checks](qc-1213.md#season-35-and-archived-totals--dec-15-utc) · [Korean title index](qc-1213-list.md). The updated long-history checker requires the generated January data. Use the unmodified career for the next season. The simulated playoff participant was a separate local fixture.
+- Previous main `2f0821099` passed local verification. The [automatic promotion](https://github.com/kkhkkh20-bit/front-office/actions/runs/49616328541/job/152799173812) returned Cloudflare 10013. Verify the live commit in the workflow for the next main.

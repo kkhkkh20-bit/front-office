@@ -12,7 +12,7 @@ function obInit(){ if(G.ob)return; G.ob=[]; G.obFace=G.obFace||{}; G.obSeq=G.obS
     else if(ob.path==='front'||ob.path==='scout'){ const tid=ob.team!==G.user?ob.team:pick(G.teams.filter(t=>t.id!==G.user)).id; ob.alt={k:'front',tid,t:`${tshort(tid)} ${ob.path==='scout'?'스카우트':'프런트'}`}; } }
   // 우리 구단 첫 레전드에게는 영구결번이 있을 수도 있다
   const mineOB=G.ob.filter(o=>o.team===G.user).sort((a,b)=>b.war-a.war)[0];
-  if(mineOB&&mineOB.war>=retWarT()&&mineOB.ys>=10&&!(G.retNos||[]).length){ mineOB.no=1+Math.floor(u01('jno',mineOB.fid)*99); (G.retNos=G.retNos||[]).push({name:mineOB.name,no:mineOB.no,y:mineOB.retY,ob:mineOB.id}); mineOB.retNo=true; } }
+  if(mineOB&&!rsHasHeritage(G,G.user)&&mineOB.war>=retWarT()&&mineOB.ys>=10&&!(G.retNos||[]).length){ mineOB.no=1+Math.floor(u01('jno',mineOB.fid)*99); (G.retNos=G.retNos||[]).push({name:mineOB.name,no:mineOB.no,y:mineOB.retY,ob:mineOB.id}); mineOB.retNo=true; } }
 /* 지도자 능력(지도력 sk·육성력 dv): 선수 경력(WAR·포수 출신)과 성격(프로의식·충성심)으로. 은퇴 OB와 플레잉코치(99c_playing_coach)가 같은 식을 쓴다.
    nz(표준편차, 항목): 잡음. 없으면 난수(N) — 순서는 지도력 다음 육성력 */
 function obSkDv(war,cat,P,nz){ war=Number.isFinite(+war)?+war:0; nz=nz||((sd)=>N(0,sd)); const sk=Math.round(clamp(44+Math.min(10,war*.3)+(cat?4:0)+P.pro*.35+nz(4,'sk'),32,72)); const dv=Math.round(clamp(44+P.pro*.5+P.loy*.15+nz(5,'dv'),32,72)); return {sk,dv}; }

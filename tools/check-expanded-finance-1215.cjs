@@ -100,7 +100,10 @@ const close=(season,cash)=>{
 };
 const old=ids.map(id=>finClubId(id,y)),names=ids.map(id=>tfull(team(id)));
 const frozen=()=>JSON.stringify([G.lg2,G.teams.map(t=>[t.id,t.city,t.born,t.loans,t.capOver]),G.cal.sched,
-  ids.map(id=>playersOf(id).map(p=>[p.id,p.team,p.contract,p.sal,p.extNext])),G.mgr,G.comp,G.myC]);
+  // Simulated closings cross enlistments, returns and joining dates. Check
+  // every signed player, including those away from the active roster.
+  ids.map(id=>Object.values(G.players).filter(p=>p&&p.team===id)
+    .map(p=>[p.id,p.team,p.contract,p.sal,p.extNext,p.joinY,p.mil,p.ntFrom,p.ntAway])),G.mgr,G.comp,G.myC]);
 const capital=G.ownership.capital.length,contracts=frozen();
 close(y,{17:-3000,18:-3000,19:-3000});
 finReviewAnnual(y);finReviewAnnual(y);

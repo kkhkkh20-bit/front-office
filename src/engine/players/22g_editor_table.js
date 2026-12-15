@@ -29,7 +29,7 @@ function edtUnDv(v){ v=+v; if(!Number.isFinite(v))return NaN; if(dv20())return c
 /* players in table order (OVR high first). tid 'fa' = free agents */
 function edtRoster(tid){ return tid===EDT_FA?Object.values(G.players).filter(p=>isFree(p)):exlBulkRoster(tid); }
 function edtRows(tid,g){ return edtRoster(tid).filter(p=>p.r&&!!p.isP===(g==='P')).sort((a,b)=>ovr(b)-ovr(a)||a.id-b.id); }
-const edtHurt=p=>(p.injOut||0)>0;
+const edtHurt=p=>p.injOut>0||!!p.pain;
 /* secondary positions = fielding positions with experience 50+ (78_positions: 50 = can play there) */
 const edtSubPos=p=>p.isP?'':Object.entries(pexpOf(p)).filter(([k,v])=>k!==p.pos&&POS_F.includes(k)&&v>=50).sort((a,b)=>b[1]-a[1]).map(([k])=>POSK[k]).join('·');
 function edtCell(p,k){ if(k==='mlbInterest')return p.foreign?'':p.rsMlb!=null?String(p.mlb):'자동'; if(k.startsWith('rx.')){ const v=rt2Applies(p,k.slice(3))?rt2Val(p,k.slice(3)):null; return v==null?'':String(dv(v)); } if(edtIsR(k)){ const v=k==='pot'?p.pot:k==='twpot'?p.tw?.pot:k.startsWith('twr.')?p.tw?.r?.[k.slice(4)]:p.r?.[k.slice(2)]; return v==null?'':String(dv(v)); }
@@ -40,10 +40,10 @@ function edtCell(p,k){ if(k==='mlbInterest')return p.foreign?'':p.rsMlb!=null?St
     const n=franYrs(p,p.team);
     return k==='rsCount'?n+'시즌':n>=FRAN_YRS?FRAN_YRS+'시즌 충족':(FRAN_YRS-n)+'시즌 부족';
   }
-  if(k==='team')return p.team==null?EDT_FA:String(p.team); if(k==='inj')return String(edrInjV(p)); if(k==='injDays')return edtHurt(p)?String(p.injOut):'';
+  if(k==='team')return p.team==null?EDT_FA:String(p.team); if(k==='inj')return String(edrInjV(p)); if(k==='injDays')return p.injOut>0?String(p.injOut):'';
   if(k==='pop')return String(Math.round(p.pop||0)); if(k.startsWith('px.'))return p.isP?'':String(pexpOf(p)[k.slice(3)]||0);
   if(k==='subPos')return edtSubPos(p); /* 12-13: read-only list; edited per position in the player window (px.*) */
-  if(k==='injClear'||k==='clrStats')return ''; if(k==='injNow')return edtHurt(p)?injNow(p):'';
+  if(k==='injClear'||k==='clrStats')return ''; if(k==='injNow')return p.injOut>0?injNow(p):edrInjState(p);
   if(k==='styFix')return (edrStyFixed(p)).map(x=>PLAY_STYLE[x].l).join(', ');
   if(k==='recNow'){ const n=(p.hist||[]).filter(h=>h.y===G.year&&h.src!=='import').reduce((a,h)=>a+(h.g||0),0); return n?n+'경기':''; }
   return exlText(exlBulkCells(p)[k]); }
@@ -54,7 +54,7 @@ function edtLocked(p,k){ if(!p)return true;
   if(k==='rsCount'||k==='rsState')return true; if(k==='twpot'||k==='twsty')return !p.tw?.r; if(k.startsWith('twr.'))return p.tw?.r?.[k.slice(4)]==null; if(k.startsWith('rx.'))return !rt2Applies(p,k.slice(3)); if(k==='subPos'||k==='injNow'||k==='styFix'||k==='recNow')return true; if(k.startsWith('px.')&&(p.isP||k.slice(3)===p.pos))return true;
   if(k==='clrStats')return !(p.hist||[]).some(h=>h.y===G.year&&h.src!=='import'); if((k==='mil'||k==='milY'||k==='svc')&&p.foreign)return true;
   if((k==='rsy'||k==='fEnd')&&(!p.foreign||p.team==null))return true; if((k==='multi'||k==='copt')&&(p.foreign||p.team==null))return true; if(k==='nat'&&!p.foreign)return true; if(k.startsWith('r.')&&p.r?.[k.slice(2)]==null)return true; if((k==='school'||k==='edu')&&p.foreign)return true;
-  if((k==='injDays'||k==='injClear')&&!edtHurt(p))return true; if(p.team==null&&['no','sal','yrs'].includes(k))return true;
+  if((k==='injDays'&&!(p.injOut>0))||(k==='injClear'&&!edtHurt(p)))return true; if(p.team==null&&['no','sal','yrs'].includes(k))return true;
   if(k==='yrs'&&(p.foreign||!p.faC))return true; if(k==='pos'&&p.isP)return true; if(k==='team'&&(p.foreign||p.prospect||p.fdPool))return true; return false; }
 const EDT_LOCK_WHY={yrs:'다년 계약 선수만 고칠 수 있습니다.',school:'국내 선수만 넣습니다.',edu:'국내 선수만 넣습니다.',pos:'투수의 포지션은 바꿀 수 없습니다.',
   injDays:'지금 다친 선수만 고칠 수 있습니다.',clrStats:'올해 기록이 없습니다.',mil:'외국인 선수는 병역이 없습니다.',milY:'외국인 선수는 병역이 없습니다.',svc:'외국인 선수는 FA 연수가 없습니다.',
