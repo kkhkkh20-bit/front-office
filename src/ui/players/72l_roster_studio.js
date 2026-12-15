@@ -237,8 +237,11 @@ function rseInput(s,head,row,i,c){
   const autoKey=s.auto&&JSON.stringify([name,exlDate(exlText(row[head.indexOf('생년월일')]))]);
   const au=s.tab==='p'&&String(v)!==''&&Object.values(EDR_RL).includes(h)&&s.auto?.[autoKey]&&!s.autoOff?.[autoKey+'|'+h];
   const color=rseColorField(h)?`<input type="color" value="${/^#[\da-f]{6}$/i.test(String(v))?v:'#202c3c'}" data-rse-color="${key}" aria-label="${label} 고르기">`:'';
-  const auto=s.tab==='p'&&String(v)===''&&(h===RS_FRAN_COL[1]||h===exlRxLabel('vl')||h===exlRxLabel('vr')||[...RS_AUTO_B,...RS_AUTO_P].some(k=>h===EDR_RL[k]));
+  // The native placeholder must still be there when a filled input is cleared without a redraw.
+  const auto=s.tab==='p'&&(h===RS_FRAN_COL[1]||h===exlRxLabel('vl')||h===exlRxLabel('vr')||[...RS_AUTO_B,...RS_AUTO_P].some(k=>h===EDR_RL[k]));
   const attr=`data-rse="${key}" aria-label="${label}" autocomplete="off" spellcheck="false"${auto?' placeholder="자동"':''}`;
+  // Preserve line breaks in a pasted repertoire, including after further edits.
+  if(s.tab==='s'&&h===EXL_SEASON_MIX[1])return `<textarea ${attr} rows="${s.detail?3:2}" class="rse-mix" placeholder="직구 60% 147.3, 슬라이더 40% 133.5" title="${esc(EXL_SEASON_MIX[2])}">${esc(String(v))}</textarea>`;
   if(s.tab==='m'&&row[0]===RS_KEYS.desc)return `<textarea ${attr} maxlength="300" rows="2">${esc(String(v))}</textarea>`;
   const decimal=EXL_PITCH_HEADERS.has(h)||RSE_RX_FIELD.has(h)||Object.values(EDR_RL).includes(h)||['잠재력','WAR','이닝'].includes(h);
   const mode=decimal?'decimal':typeof v==='number'||['등번호','키','몸무게','연봉','전역 연도','전역 월','현 구단 1군 시즌'].includes(h)?'numeric':'';
@@ -257,7 +260,7 @@ function rseDetailView(s){
     const cols=rseColumns({...s,groups:{[s.tab]:g}},head).filter(c=>!done.has(c)&&!rseLocked(s,head[c],c,row,head));
     for(const c of cols)done.add(c);
     if(!cols.length)return '';
-    const fields=`<div class="rse-fields">${cols.map(c=>`<div class="rse-field"><span>${esc(head[c])}${head[c]==='연봉'?' (백만 원)':''}</span><div>${rseInput(s,head,row,i,c)}</div></div>`).join('')}</div>`;
+    const fields=`<div class="rse-fields">${cols.map(c=>`<div class="rse-field${s.tab==='s'&&head[c]===EXL_SEASON_MIX[1]?' rse-mix-field':''}"><span>${esc(head[c])}${head[c]==='연봉'?' (백만 원)':''}</span><div>${rseInput(s,head,row,i,c)}</div></div>`).join('')}</div>`;
     if(s.tab==='p'&&['pitch','mind','extra'].includes(g)){
       const help={pitch:RSE_PITCH_HINT,mind:RSE_MIND_HINT,extra:RSE_EXTRA_HINT}[g];
       return `<details class="rse-special" data-rse-special="${g}"${rseGroup(s)===g?' open':''}><summary>${l}</summary><p class="small muted">${help}</p>${fields}</details>`;
