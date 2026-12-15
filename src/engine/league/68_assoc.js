@@ -24,13 +24,45 @@ const asEmp=()=>!G.unemp&&G.user!=null;
 
 /* ---------- 실행위원회: 경쟁균형세 상한 ---------- */
 function asSnap(){ const A=asInit(); const cap=capOf(G.year); A.snap={y:G.year,r:G.teams.map(t=>capPay(t.id)/cap)}; } /* 반올림해 저장하면 89.99%가 90%로 소집 요건을 채웠다(검수 11-06) */
-function cmtRatio(t){ const A=asInit(); return A.snap&&A.snap.y===G.year?A.snap.r[t.id]:capPay(t.id)/capOf(G.year); }
+function cmtRatio(t){ const A=asInit(); return A.snap?.y===G.year&&Number.isFinite(A.snap.r?.[t.id])?A.snap.r[t.id]:capPay(t.id)/capOf(G.year); }
 function cmtNear(){ return G.teams.filter(t=>cmtRatio(t)>=CMT_TH||(t.capOver||0)>0); }
 /* 구단이 바라는 인상 폭: 상한에 붙을수록, 우승을 노릴수록, 구단주가 성적파일수록 높다. 돈이 없거나 수익파 구단주면 낮다 */
 function cmtIdeal(t){ const r=cmtRatio(t); let x=(r-.82)*.4; let c={}; try{ c=teamCtx(t); }catch(e){}
   x+=t.owner==='win'?.01:t.owner==='profit'?-.015:0; if(t.indie)x-=.025; if(t.cash<0)x-=.01; if(c.contend)x+=.005;
   const tr=gmTrait(t.id); if(tr==='gambler')x+=.01; if(tr==='miser')x-=.015; try{ x+=kpaCapBias(); }catch(e){} /* players' association cap campaign (68b_kpa) */ return clamp(x,0,.1); }
 const cmtSnap=x=>CMT_OPT.reduce((b,o)=>Math.abs(o-x)<Math.abs(b-x)?o:b,0);
+
+/* A vote can only raise the cap by an existing ballot step. Check the
+   rounded result, not just the starting level. Never cut a cap in an old
+   save. Recurring receipts constrain growth, they do not trigger a raise
+   or feed the price index. Apply after the board vote to preserve voting. */
+const CMT_INCOME_SHARE=.40;
+function cmtLimits(y){
+  const cap=capOf(y-1), base=capOf(2026), g=cap/base;
+  const prev=G.assoc?.cmt?.find(c=>c&&c.held&&c.y===y-1);
+  const income=WORLD_BUILD>0?null:finLeagueIncome(y-1);
+  const absolute=Math.floor(base*1.8), budget=income==null?null:Math.floor(income*CMT_INCOME_SHARE);
+  let reason=g>=1.5?'level':prev?.fin>=.03?'recent':null, lim=reason ? .02 : .05;
+  const step=ceiling=>CMT_OPT.reduce((best,x)=>Math.round(cap*(1+x))<=ceiling?x:best,0);
+  if(step(absolute)<lim){ lim=step(absolute); reason='maximum'; }
+  if(budget!=null&&step(budget)<lim){ lim=step(budget); reason='income'; }
+  return {y,cap,g:Math.round(g*100)/100,income,budget,lim,reason};
+}
+function cmtReason(L){
+  if(L.reason==='income')return `구단별 2년 평균 반복 수입의 중앙값 중 ${Math.round(CMT_INCOME_SHARE*100)}%(${moneyY(L.budget,L.y)}) 이내`;
+  if(L.reason==='maximum')return '2026년 상한의 1.8배 이내';
+  if(L.reason==='level')return '2026년 상한의 1.5배 이상';
+  if(L.reason==='recent')return '직전 인상률 3% 이상';
+  return '기본 인상 한도';
+}
+function cmtLimitText(L){
+  const rule=L.lim?`인상률은 최대 ${Math.round(L.lim*100)}%입니다`:'상한은 동결됩니다';
+  return `${L.y}년 ${rule}${L.reason?`(${cmtReason(L)})`:''}.`;
+}
+function cmtOption(o,L){
+  const rate=Math.min(o,L.lim), cap=Math.round(L.cap*(1+rate));
+  return {l:pctTxt(o),fx:`${o>rate?`한도 적용 시 ${pctTxt(rate)} · `:''}상한 ${moneyY(cap,L.y)}, 하한 ${moneyY(floorForCap(cap),L.y)}`};
+}
 
 /* 12월 3일: 소집 요건을 보고 통지한다 */
 function cmtCall(){ const y=G.year+1; if(y<=2028)return; const A=asInit(); if(A.cur&&A.cur.y===y)return;
@@ -40,14 +72,14 @@ function cmtCall(){ const y=G.year+1; if(y<=2028)return; const A=asInit(); if(A.
   cmtAsk(); }
 /* 표결 안내: 소집 통지 때 무직이었다가 표결 전에 취임해도 받는다(검수 11-09zzd) */
 function cmtAsk(){ const A=asInit(), C=A.cur; if(!C||!C.on||!asEmp()||C.uvT!=null||C.ask===G.user||G.day>=KD(12,10))return; C.ask=G.user; const y=C.y; const near=C.near.map(id=>team(id));
-  const cap=capOf(G.year); const hint=G.teams.filter(t=>t.id!==G.user&&(t.rel??50)>=60).map(t=>`${tshort(t.id)} ${gmOf(t.id).name} 단장: ${pctTxt(cmtSnap(cmtIdeal(t)))} 쪽`);
+  const cap=capOf(G.year), limits=cmtLimits(y); const hint=G.teams.filter(t=>t.id!==G.user&&(t.rel??50)>=60).map(t=>`${tshort(t.id)} ${gmOf(t.id).name} 단장: ${pctTxt(cmtSnap(cmtIdeal(t)))} 쪽`);
   const sit=`올 시즌 연봉이 상한의 90% 이상이었거나 상한을 넘긴 구단이 ${near.length}곳(${near.map(t=>tshort(t.id)).join(', ')})이라 12월 10일 실행위원회(단장 회의)가 열립니다. 안건은 ${y}년 경쟁균형세 상한입니다.
 현재 상한 ${money(cap)} · 우리 구단 시즌 연봉 상한 대비 ${cmtPct(cmtRatio(team(G.user)))}.
-상한이 오르면 하한도 같은 비율로 오릅니다. 리그 수입은 그대로라 상한에 여유가 많은 구단에는 부담만 늘 수 있습니다.
+상한과 하한은 함께 오릅니다. 상한 인상으로 구단 수입이나 선수 몸값이 자동으로 오르지는 않습니다. ${cmtLimitText(limits)}
 과반이 지지한 안을 이사회(사장단)에 올립니다. 과반이 없으면 상위 두 안으로 결선 투표를 합니다.
 ${hint.length?`친분 있는 단장들에게 들은 분위기:\n${hint.join('\n')}`:'미리 속내를 들을 만큼 가까운 단장은 없습니다.'}`;
   evNew('cmt',`실행위원회 소집: ${y}년 상한 조정 표결`,sit,
-    CMT_OPT.map(o=>({l:pctTxt(o),fx:o?`상한 ${money(Math.round(cap*(1+o)))}, 하한 ${money(Math.round(floorOf(G.year)*(1+o)))}`:`상한 ${money(cap)} 유지`})).concat([{l:'기권',fx:'표를 던지지 않습니다.'}]),
+    CMT_OPT.map(o=>cmtOption(o,limits)).concat([{l:'기권',fx:'표를 던지지 않습니다.'}]),
     {from:ASSOC.s,exp:Math.max(1,KD(12,9)-G.day),def:CMT_OPT.length}); }
 EVH.cmt={ pick(e,i){ const A=asInit(); if(!A.cur)return ''; A.cur.uv=i<CMT_OPT.length?CMT_OPT[i]:null; A.cur.uvT=G.user; return A.cur.uv==null?'이번 표결은 기권합니다.':`12월 10일 회의에서 "${pctTxt(A.cur.uv)}"에 표를 던집니다.`; } };
 
@@ -75,18 +107,18 @@ function capCouncil(){ const y=G.year+1; if(y<=2028)return; G.capY=G.capY||{}; i
   if(res>0&&!keep){ const i=CMT_OPT.indexOf(res);
     if(H.stance==='tight'&&res>=.05&&R()<.35){ fin=CMT_OPT[i-1]; adj='down'; }
     else if(H.stance==='grow'&&res<=.03&&R()<.35){ fin=CMT_OPT[i+1]; adj='up'; } }
-  /* owner 11-26: AI clubs now fill their cap, so the council meets most years. Inflation brake (no RNG): after a raise of 3%+ the next year allows at most 2%;
-     above 1.5x the 2026 cap at most 2%, above 1.8x frozen */
-  let brake=null; { const g=cap/capOf(2026), prev=(A.cmt||[]).find(c=>c&&c.held&&c.y===y-1), lim=g>=1.8?0:g>=1.5?.02:(prev&&(prev.fin||0)>=.03?.02:.05); if(fin>lim){ brake={from:fin,to:lim,g:Math.round(g*100)/100}; fin=lim; } }
+  const L=cmtLimits(y), board=fin;
+  const brake=fin>L.lim?{from:fin,to:L.lim,g:L.g,reason:L.reason,...(L.reason==='income'?{budget:L.budget}:{})}:null;
+  if(brake)fin=brake.to;
   G.capY[y]=Math.round(cap*(1+fin));
   const rec={y,n:C.near.length,held:true,vote,t1,run,res,fin,adj,brake,head:H.name,uv:userVotes?C.uv:undefined,uvT:userVotes?vt:undefined,sw:swayed};
   A.cmt.unshift(rec); A.cmt.length=Math.min(A.cmt.length,15); A.cur=null;
   const t1s=CMT_OPT.filter(o=>t1[o]).map(o=>`${pctTxt(o)} ${t1[o]}표`).join(', ');
   const runs=run?` 과반이 없어 상위 두 안으로 결선을 치렀습니다: ${pctTxt(run.a)} ${run.ca}표, ${pctTxt(run.b)} ${run.cb}표.${run.tie?' 결선에서도 과반이 없어 이사회에 올릴 안이 없었고 상한은 동결됩니다.':''}`:'';
-  const adjs=run&&run.tie?'':adj?` 이사회에서 ${H.name} ${ASSOC.head}(${AS_STANCE[H.stance].l})의 의견으로 ${pctTxt(fin)}로 ${adj==='down'?'낮춰':'올려'} 의결했습니다.`:' 이사회는 실행위원회 안을 그대로 의결했습니다.'; const brk=brake?` 다만 상한이 너무 빨리 오르지 않도록 ${brake.g>=1.8?'누적 인상 한도(2026년의 1.8배)에 닿아 동결':brake.g>=1.5?'누적 인상이 2026년의 1.5배를 넘어 최대 2%로':'직전 해 큰 인상에 이어 최대 2%로'} 조정했습니다.`:'';
+  const adjs=run&&run.tie?'':adj?` 이사회에서 ${H.name} ${ASSOC.head}(${AS_STANCE[H.stance].l})의 의견으로 ${pctTxt(board)}로 ${adj==='down'?'낮춰':'올려'} 의결했습니다.`:' 이사회는 실행위원회 안을 그대로 의결했습니다.'; const brk=brake?` ${cmtLimitText(L)} 최종 결정은 ${pctTxt(fin)}입니다.`:'';
   news('리그',`${ASSOC.s} 이사회, ${y}년 경쟁균형세 상한 ${fin?`${money(G.capY[y])}으로 ${Math.round(fin*100)}% 인상`:'동결'}`,`실행위원회 1차 표결: ${t1s}.${runs}${adjs}${brk} 하한은 ${money(floorOf(y))}입니다.`,0);
-  if(userVotes&&vt===G.user&&asEmp()){ const my=C.uv==null?'우리 구단은 기권했습니다.':`우리 구단은 ${pctTxt(C.uv)}에 표를 던졌고 ${C.uv===fin?'최종안과 같습니다':C.uv===res?'실행위원회는 통과했지만 이사회에서 조정됐습니다':'다른 안이 채택됐습니다'}.`;
-    note('일정',`${y}년 경쟁균형세 상한이 ${money(G.capY[y])}으로 정해졌습니다(${pctTxt(fin)}). 1차 표결: ${t1s}.${runs}${adjs} ${my}${swayed.length?` 친분 덕에 ${swayed.map(tshort).join(', ')}이(가) 우리 안에 표를 보탰습니다.`:''} 구단별 표는 리그 > 협회에서 볼 수 있습니다.`); } }
+  if(userVotes&&vt===G.user&&asEmp()){ const my=C.uv==null?'우리 구단은 기권했습니다.':`우리 구단은 ${pctTxt(C.uv)}에 표를 던졌고 ${C.uv===fin?'최종안과 같습니다':C.uv===res?'실행위원회를 통과한 뒤 조정됐습니다':'다른 안이 채택됐습니다'}.`;
+    note('일정',`${y}년 경쟁균형세 상한이 ${money(G.capY[y])}으로 정해졌습니다(${pctTxt(fin)}). 1차 표결: ${t1s}.${runs}${adjs}${brk} ${my}${swayed.length?` 친분 덕에 ${swayed.map(tshort).join(', ')}이(가) 우리 안에 표를 보탰습니다.`:''} 구단별 표는 리그 > 협회에서 볼 수 있습니다.`); } }
 
 /* ---------- 협회장 선거 ---------- */
 function asPref(t,c){ let x=.03; try{ x=cmtIdeal(t); }catch(e){} return -Math.abs(AS_STANCE[c.stance].v-x)*30+(c.inc?.3:0)+(c.nz||0); }

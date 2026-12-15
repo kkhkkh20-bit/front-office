@@ -4,7 +4,7 @@
    but say why, wherever they are triggered from (player page, roster, FA, trade, contracts, inbox decision buttons via mailAct).
    Engine paths used by AI/auto (unempAuto declining offers, events) call engine functions directly and are not affected. */
 const PRO_GM_ACTS=['talk','keepP','listP','fireMgr','hireMgr','renewMgr','setHosp','setIntl','franSet','loanGo','loanPay','loanSet','spendLoan','medOk',
-  'anaFire','anaHire','buildFacItem','buyBus','camp','cmKeep','cmLet','combineBook','combinePick','confirmContracts','fdrop','ffree','fneg','holdMid','holdPay',
+  'anaFire','anaHire','buildFacItem','buildBudgetMove','facFund','buyBus','camp','cmKeep','cmLet','combineBook','combinePick','confirmContracts','fdrop','ffree','fneg','holdMid','holdPay',
   'relAsk','relQuick','release','relNow','relBatch','salArbAccept','salOff','salOffAll','stAccNo','stAccOut','stAccSel','stBidDrop','stKeep','stLet','stPo',
   'stfAsk','stfGo','stfPick','ysQuick','pick','autoPick','passPick','offerYes',
   'autoTrim','blkBatch','blkOff','blkOn','blkSwap','blkUrg','capex','cfireAsk','coachMove','coachSlot','corePick','cpromAsk','cvac2','enlist','extCoach','extCoachAll',

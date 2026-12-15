@@ -11,11 +11,21 @@ function grvOf(p){ return p.grv||(p.grv={}); }
 function grvAdd(p,k,v){ if(!p||!GRV_L[k])return; const g=grvOf(p); g[k]=clamp(Math.round(((g[k]||0)+v)*10)/10,0,30); if(v>=2){ (p.grvL=p.grvL||[]).unshift({d:G.day,k,v:Math.round(v*10)/10}); if(p.grvL.length>8)p.grvL.length=8; } }
 function grvCut(p,f,k){ const g=p.grv; if(!g)return; for(const x in g)if(!k||x===k)g[x]=Math.round(g[x]*f*10)/10; }
 /* 성격이 불만을 키운다: 야망·다혈질은 키우고, 충성·프로의식은 누른다. 에이전트가 있으면 조금 더 시끄럽다 */
-function grvHeat(p){ if(!p||!p.grv)return 0; initPers(p); const s=sum(Object.values(p.grv)); const P=p.pers; let agt=false; try{ agt=hasAgent(p); }catch(e){}
+function grvHeat(p,M){ if(!p||!p.grv)return 0; initPers(p); const s=M?sum(Object.keys(p.grv).filter(k=>!M[k]).map(k=>p.grv[k])):sum(Object.values(p.grv)); const P=p.pers; let agt=false; try{ agt=hasAgent(p); }catch(e){}
   const k=1+(P.amb-10)*.06+(P.temp-10)*.05-(P.loy-10)*.05-(P.pro-10)*.03+(agt?.1:0); return Math.round(s*clamp(k,.4,1.8)*10)/10; }
-function grvTop(p){ const g=p.grv||{}; let b=null; for(const k in g)if(g[k]>0&&(!b||g[k]>g[b]))b=k; return b; }
+function grvTop(p,M){ const g=p.grv||{}; let b=null; for(const k in g)if(g[k]>0&&!(M&&M[k])&&(!b||g[k]>g[b]))b=k; return b; }
+/* 12-15 (cafe): grievances that stay private (mood, meetings) and never go public, every club alike.
+   'sal' after a new deal this season or last winter (FA contract incl. re-signing, extension, a voluntary cut) or after he turned down
+   an extension to test the market; playing time ('pt','up','demo') while injured, in rehab, or on the 2nd team after an injury until
+   GRV_INJ_D days past both his return and the re-registration cooldown. */
+const GRV_INJ_D=14;
+function grvSalDeal(p){ if(!p)return false; if(p.extNext)return true; if(p.extY!=null&&p.extY>=G.year)return true; if(p.faC&&p.lastFA!=null&&p.lastFA>=G.year-1)return true;
+  const X=p.extLast; return !!(X&&X.st==='market'&&X.d!=null&&G.day-X.d<330); }
+function grvInjWin(p){ if(!p)return false; if(p.injOut>0||p.frehab)return true; if(p.e1)return false; const H=p.injHist, h=H&&H.length?H[H.length-1]:null; if(!h||h.bk==null||h.d==null)return false;
+  if(!(p.downDay!=null&&p.downDay>=h.d-1))return false; return G.day<Math.max(h.bk,p.downDay+10)+GRV_INJ_D; }
+function grvMute(p){ const s=grvSalDeal(p), i=grvInjWin(p); if(!s&&!i)return null; const M={}; if(s)M.sal=1; if(i)M.pt=M.up=M.demo=1; return M; }
 /* 2군에서 1군을 원하는 선수(팀 공통 규칙): 2군에서 잘하고, 1군 같은 자리와 견줄 만하고, 욕심이 있거나 나이가 찼거나 1군에서 뛰던 선수 */
-function wantUp(p){ if(!p||p.team==null||p.e1||p.prospect||p.ys||p.foreign||period()!=='season')return null; if(!healthy(p)||isAway(p)||(p.joinY>G.year)||(p.boy>G.day))return null; if(p.downDay!=null&&G.day-p.downDay<10)return null; initPers(p);
+function wantUp(p){ if(!p||p.team==null||p.e1||p.prospect||p.ys||p.foreign||period()!=='season')return null; if(!healthy(p)||isAway(p)||(p.joinY>G.year)||(p.boy>G.day))return null; if(p.downDay!=null&&G.day-p.downDay<10)return null; if(grvInjWin(p))return null; initPers(p);
   const h=seasonTotal(p,G.year,'퓨처스'); const was=(()=>{ const a=seasonTotal(p,G.year-1,'1군'); return !!a&&(p.isP?(a.outs||0)>=150:(a.pa||0)>=250); })();
   const good=!!h&&(p.isP?(h.outs>=45&&pRate(h).era<=3.4):(h.pa>=50&&bRate(h).ops>=.8)); if(!good&&!(was&&h&&(p.isP?h.outs>=30:h.pa>=40)))return null;
   if(!(p.pers.amb>=11||p.age>=24||was))return null; let gap=0; try{ const sl=slotRanks(p.team)[pSlot(p)]; const worst=sl&&sl.ps&&sl.ps.length?Math.min(...sl.ps.map(q=>ovr(q))):0; gap=ovr(p)-worst; }catch(e){} if(gap<-5)return null;
@@ -45,7 +55,7 @@ function pdWeek(){ if(G.gameOver)return; const per=period(); if(per!=='season'&&
         if(r){ if(g.pt&&!sqOn())g.pt=Math.max(0,g.pt-1.5); if(g.demo)g.demo=Math.max(0,g.demo-1); } /* while the game runs, playing time is judged against squad status (30b_squad_status) */
         else if(!sqOn()&&healthy(p)&&!isAway(p)&&!(p.joinY>G.year)){ if(star)grvAdd(p,'pt',1.8); else if(p.e1&&p.age>=26&&ovr(p)>=46&&p.pers.amb>=11)grvAdd(p,'pt',.6); }
         const w=wantUp(p); if(w){ p.upW=(p.upW||0)+1; if(p.upW>=3)grvAdd(p,'up',1+(p.upW>=6?.6:0)); if(t.id===G.user&&!G.unemp)pdUpVoice(p,w); } else if(p.e1&&p.upW){ p.upW=0; if(g.up)g.up=Math.round(g.up*.4*10)/10; }
-        if(p._e1w&&!p.e1&&healthy(p)&&p.downDay!=null&&G.day-p.downDay<=7&&ovr(p)>=50&&!(p.boy>G.day))grvAdd(p,'demo',2.5+(star?1.5:0));
+        if(p._e1w&&!p.e1&&healthy(p)&&!grvInjWin(p)&&p.downDay!=null&&G.day-p.downDay<=7&&ovr(p)>=50&&!(p.boy>G.day))grvAdd(p,'demo',2.5+(star?1.5:0));
         p._e1w=!!p.e1; }
       if(p.boy>G.day)boy=p; }
     /* 번지는 불만: 시위 중인 선수, 불만 가득한 주장 */
@@ -56,12 +66,12 @@ function pdWeek(){ if(G.gameOver)return; const per=period(); if(per!=='season'&&
   pdBoyDaily(true); }
 /* 단계 오르기: 언론 플레이(열기 10) → 트레이드 요구(열기 16, 발언 3주 뒤) → 시위(요구가 묵살되면) */
 function pdEscalate(t,L){ const me=t.id===G.user&&!G.unemp; if(me&&!G.mgr[G.user])return; /* 야인일 때 옛 구단은 AI 규칙으로(코드 리뷰 11-13) */ const c=pdCnt(t.id);
-  const C=L.filter(p=>!p.ys&&healthy(p)&&!(p.boy>G.day)&&!(p.joinY>G.year)).map(p=>({p,h:grvHeat(p)})).filter(x=>x.h>=10).sort((a,b)=>b.h-a.h);
+  const C=L.filter(p=>!p.ys&&healthy(p)&&!(p.boy>G.day)&&!(p.joinY>G.year)).map(p=>({p,h:grvHeat(p,grvMute(p))})).filter(x=>x.h>=10).sort((a,b)=>b.h-a.h);
   for(const {p,h} of C){ const D=p.pd||(p.pd={st:0,d:-999}); if(G.day-D.d<21)continue; if(p.listed||p.aiListed&&p.aiWhy==='mood')continue;
     if(D.st>=1&&h>=16&&G.day-D.d>=21&&c.dm<1&&postTradeRisk(p)<2){ /* 12-06d review (parity): one formal demand a season per club, user and AI */ if(me&&evOpen().some(e=>e.k==='pdem'||e.k==='pboy'))continue; c.dm++; D.st=2; D.d=G.day; pdDemand(p); return; }
     if(D.st===0&&c.st<3&&R()<.55){ /* 12-06d review (parity): three public statements a season per club, user and AI */ if(me&&evOpen().some(e=>e.k==='pmed'||e.k==='pdem'||e.k==='pboy'))continue; c.st++; D.st=1; D.d=G.day; pdStatement(p); return; } } }
 /* 1단계: 언론 플레이 */
-function pdStatement(p){ const k=grvTop(p)||'pt', me=p.team===G.user, tn=tshort(p.team); initPers(p); let agt=false; try{ agt=hasAgent(p)&&p.pers.amb>=13&&R()<.4; }catch(e){}
+function pdStatement(p){ const k=grvTop(p,grvMute(p))||'pt', me=p.team===G.user, tn=tshort(p.team); initPers(p); let agt=false; try{ agt=hasAgent(p)&&p.pers.amb>=13&&R()<.4; }catch(e){}
   const via=agt?'에이전트 측':p.pers.temp>=14?'개인 SNS':'측근';
   const title=`${tn} ${p.name}, ${via==='개인 SNS'?'SNS에 의미심장한 글':`${via} 통해 ${GRV_L[k]} 불만`}`;
   news('선수',title,`${p.name}(${posLabel(p)}, ${p.age}세)이(가) ${via}을(를) 통해 불만을 드러냈습니다. ${pdSay(p,k)} 구단 대응이 주목됩니다.`,me?-2:0,{ref:p.id,tid:p.team});
@@ -93,7 +103,7 @@ EVH.pmed={ pick(e,i){ const p=evP(e.data.pid); if(!p||p.team!==G.user)return '�
     relPlGm(p,G.user,'ign',-4); evFollow(10,'pmed',{pid:p.id,ev:e.id}); return `대응하지 않았습니다. ${p.name}의 다음 행동을 지켜봐야 합니다.`; },
   follow(d,tid){ if(G.unemp||tid!==G.user)return; const p=evP(d.pid); if(!p||p.team!==G.user)return; if(grvHeat(p)>=12&&R()<.5){ news('선수',`${p.name}, 계속되는 불만… "구단 대답이 없다"`,`${p.name}이(가) 구단이 아무 답을 주지 않는다며 재차 불만을 드러냈다는 소식입니다.`,-1,{ref:p.id}); grvAdd(p,'crit',1.5); evResult(d.ev,`${p.name}이(가) 다시 불만을 드러냈습니다.`); } else evResult(d.ev,`${p.name}은(는) 일단 말을 아끼고 있습니다.`); } };
 /* 2단계: 공식 트레이드 요구 */
-function pdDemand(p){ if(!p.foreign)woMark(p,'demand'); const me=p.team===G.user,k=grvTop(p)||'pt',foreign=!!p.foreign;news('선수',`${tshort(p.team)} ${p.name}, ${foreign?'출전·거취 설명':'공식 트레이드'} 요구`,`${p.name}이(가) 구단에 ${foreign?'출전 계획과 거취에 대한 설명을 공식 요청':'트레이드를 공식 요청'}했습니다. ${pdSay(p,k)}`,me?-3:0,{ref:p.id,tid:p.team});
+function pdDemand(p){ if(!p.foreign)woMark(p,'demand'); const me=p.team===G.user,k=grvTop(p,grvMute(p))||'pt',foreign=!!p.foreign;news('선수',`${tshort(p.team)} ${p.name}, ${foreign?'출전·거취 설명':'공식 트레이드'} 요구`,`${p.name}이(가) 구단에 ${foreign?'출전 계획과 거취에 대한 설명을 공식 요청':'트레이드를 공식 요청'}했습니다. ${pdSay(p,k)}`,me?-3:0,{ref:p.id,tid:p.team});
   if(!me){ pdAiReact(p,2); return; } pdIvAsk(p);
   const O=[foreign?['replace','외국인 교체를 검토한다','외국인 영입 화면에서 후보와 잔여 연봉을 확인한 뒤 교체를 결정합니다.']:['list','요구를 받아들여 트레이드를 추진한다','선수는 일단 돌아서지만 다른 구단은 급매로 봅니다.'],['promise','한 달 안에 출전을 보장하겠다고 약속한다','감독을 설득해야 합니다. 약속이 깨지면 시위로 번집니다.'],['talk',foreign?'통역과 함께 출전 계획을 설명한다':'직접 만나 남으라고 설득한다','충성심·관계·주장의 영향에 따라 성패가 갈립니다.'],['disc','벌금·출장 정지로 다스린다','기강은 서지만 다혈질 선수는 더 크게 반발할 수 있습니다.'],['wait','못 들은 척 기다린다','열흘 뒤에도 불만이 크면 훈련에 나오지 않을 수 있습니다.']];
   evNew('pdem',`${p.name}의 ${foreign?'출전·거취 설명':'트레이드'} 요구`,`${p.name}(${posLabel(p)}, ${p.age}세, ${squadRole(p)||'선수'})이(가) ${foreign?'통역을 통해 출전 계획과 거취에 대한 설명을 공식 요청':'에이전트를 통해 트레이드를 공식 요구'}했습니다.\n\n${pdSay(p,k)}\n\n쌓인 불만: ${pdGrvTxt(p)} · ${evLine(p)}`,O.map(o=>({l:o[1],fx:o[2]})),{ref:p.id,face:p.id,from:p.name,data:{pid:p.id,ks:O.map(o=>o[0])},def:O.length-1,exp:5}); }

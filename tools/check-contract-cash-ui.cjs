@@ -35,8 +35,10 @@ for(const vp of [{width:1366,height:800,pc:true},{width:390,height:844}]){
    report.scrollIntoView({block:'end',behavior:'instant'});
    const de=document.scrollingElement,rep=report.getBoundingClientRect(),sh=s.closest('.ngt').getBoundingClientRect();
    const mid=pane.getBoundingClientRect(),foot=document.querySelector('#sheet .ng-acts').getBoundingClientRect();
+   const cy=s.getBoundingClientRect(),cashIn=cy.top>=mid.top-1&&cy.bottom<=mid.bottom+1&&cy.left>=0&&cy.right<=innerWidth+1&&s.contains(document.elementFromPoint(cy.left+cy.width/2,cy.top+cy.height/2));
+   const footerIn=foot.top>=mid.bottom-1&&foot.bottom<=innerHeight+1;
    const exp=[...new Set(ctCashYears(T,ngtSeasons(UI.ngt)[0]).map(x=>money(x.v)))];
-   return {sum,li,note,exp,m:{b:money(T.bonus),a:money(T.annual),o:money(T.opt),c:money(T.annual+Math.round(T.bonus/3))},pageScroll:de.scrollHeight-innerHeight,hScroll:de.scrollWidth-innerWidth,repIn:rep.bottom<=innerHeight+1&&rep.bottom<=mid.bottom+1&&mid.bottom<=foot.top+1,
+   return {sum,li,note,exp,cashIn,footerIn,m:{b:money(T.bonus),a:money(T.annual),o:money(T.opt),c:money(T.annual+Math.round(T.bonus/3))},pageScroll:de.scrollHeight-innerHeight,hScroll:de.scrollWidth-innerWidth,repIn:rep.bottom<=innerHeight+1&&rep.bottom<=mid.bottom+1&&mid.bottom<=foot.top+1,
     sheetIn:sh.top>=-1&&sh.bottom<=innerHeight+1&&mid.top>=sh.top-1&&foot.bottom<=innerHeight+1};
  });
  const tag=vp.pc?'PC':'휴대폰';
@@ -50,7 +52,7 @@ for(const vp of [{width:1366,height:800,pc:true},{width:390,height:844}]){
   ok(r.li.filter(x=>x.includes('상한 반영 '+r.m.c)).length===3,tag+' 계약 시즌마다 상한 반영액을 따로 적음');
   ok(/합의 때 바로 지급/.test(r.note),tag+' 계약금 지급 시점 안내');
   ok(r.hScroll<=1,tag+' 가로 스크롤 없음 '+r.hScroll);
-  if(vp.pc){ ok(r.pageScroll<=1,'PC 페이지 전체 스크롤 없음 '+r.pageScroll); ok(r.sheetIn&&r.repIn,'PC 협상 창·보고서가 화면 안'); }
+  if(vp.pc){ ok(r.pageScroll<=1,'PC 페이지 전체 스크롤 없음 '+r.pageScroll); ok(r.sheetIn&&r.repIn,'PC 협상 창·보고서가 화면 안'); ok(r.cashIn&&r.footerIn,'PC 펼친 지출 내역과 제안 버튼이 화면 안'); }
  }
  if(process.env.SHOT)await p.screenshot({path:process.env.SHOT+'-'+vp.width+'.png'});
  ok(errs.length===0,tag+' 페이지 오류 없음 '+errs.join('|')); await ctx.close(); }
