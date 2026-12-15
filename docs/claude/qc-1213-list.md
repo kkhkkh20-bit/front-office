@@ -25,6 +25,7 @@
 - [새 업데이트 알림에서 저장 실패 후에도 새로고침해 미저장 진행이 사라지는 오류](https://github.com/kkhkkh20-bit/front-office/commit/1c53e348dbb9a8080051fb610de63d859c5f70ed)
 - [3D 중계 파일 오류 화면에서 저장 확인 없이 게임이 다시 열리는 오류](https://github.com/kkhkkh20-bit/front-office/commit/1c53e348dbb9a8080051fb610de63d859c5f70ed)
 - [기기 옮기기 화면 갱신 시 입력 중인 코드와 커서 위치가 사라지는 오류](https://github.com/kkhkkh20-bit/front-office/commit/b6be32d3c7328fb48c64b605ea5fd596ebf6008f)
+- [구버전 세이브에서 보충된 선수의 출신 학교가 두 번째 로드에서야 채워지는 오류](https://github.com/kkhkkh20-bit/front-office/commit/7cce94a0da8d5e4796a64d9187f9dbe660ba72ba)
 
 ## 선수·스카우트·구종
 
@@ -161,6 +162,10 @@
 - [싱커와 타고난 성향이 겹치면 로스터·에디터에서 직접 입력한 땅볼 수치가 바뀌는 오류](https://github.com/kkhkkh20-bit/front-office/commit/1798318f9a2c0ff00144b18fa6dae3da3172df5d)
 - [로스터에 잠재력을 비워 두면 반올림으로 현재 능력보다 낮게 추정되는 오류](https://github.com/kkhkkh20-bit/front-office/commit/b9741785a86e9dd27c6bcfda28d4abcfa33153e4)
 - [최근 성적에 따른 자동 잠재력 보정이 현재 능력 하한을 밑도는 오류](https://github.com/kkhkkh20-bit/front-office/commit/b9741785a86e9dd27c6bcfda28d4abcfa33153e4)
+- [번트 능력이 상한·하한에 있는 선수의 첫 편집값 오류](https://github.com/kkhkkh20-bit/front-office/commit/71234669363564869855c2b421061c7e9aefacc2)
+- [직구·변화구·오프스피드 대응 수치가 처음 입력한 값과 달라지는 오류](https://github.com/kkhkkh20-bit/front-office/commit/71234669363564869855c2b421061c7e9aefacc2)
+- [퀵모션·회복 능력의 범위 끝에서 새 세부 수치가 어긋나는 오류](https://github.com/kkhkkh20-bit/front-office/commit/71234669363564869855c2b421061c7e9aefacc2)
+- [국내 선수의 적응력 편집 시 성격 보정으로 목표값을 벗어나는 오류](https://github.com/kkhkkh20-bit/front-office/commit/71234669363564869855c2b421061c7e9aefacc2)
 
 ## 검사 도구·회귀 검사
 
@@ -283,3 +288,5 @@
 - [무작위 화면 검사에서 리그 포기·서버 기록 삭제 동작 제외와 외부 접속 차단](https://github.com/kkhkkh20-bit/front-office/commit/ed44b08b4ae46eefa9d1d7dbaac5b84d538507b3)
 - [땅볼 성향의 기본값 범위와 상하한 입력·다시 불러오기 검사](https://github.com/kkhkkh20-bit/front-office/commit/1798318f9a2c0ff00144b18fa6dae3da3172df5d)
 - [래더 포기·서버 기록 삭제 취소 시 리그와 경력 기록 보존 검사](https://github.com/kkhkkh20-bit/front-office/commit/ed44b08b4ae46eefa9d1d7dbaac5b84d538507b3)
+- [구버전 로스터 첫 복원에서 보충된 모든 선수의 출신 학교·재저장·난수 검사](https://github.com/kkhkkh20-bit/front-office/commit/7cce94a0da8d5e4796a64d9187f9dbe660ba72ba)
+- [세부 능력 7종의 초기 경계·반복 편집·저장 후 재확인과 외국인 적응력 보호 검사](https://github.com/kkhkkh20-bit/front-office/commit/71234669363564869855c2b421061c7e9aefacc2)
