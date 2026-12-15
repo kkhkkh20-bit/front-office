@@ -8,7 +8,7 @@
 
 ## work
 
-- [Club AI](club-ai-1214.md) `bcfc1b064`. Markets, payroll, staff, player development, health, owner gifts and expansion draft. Local only.
+- [Club AI](club-ai-1214.md) `d8be0715f`. Bids, roster gaps, title defense, trade prices, staff, development, health, owner gifts and expansion draft. Local only.
 - [Long careers and autosave](perf-1214.md) `d401224a3`.
 
 ## hs-improve-1213-ready
