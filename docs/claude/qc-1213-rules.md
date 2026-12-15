@@ -39,3 +39,37 @@ The audit uses the repository’s rule entry point and exact registered titles. 
 | 4541 | 4 | Asian quota profile on re-entry | `아시아쿼터 유형 12-12` | [88e69ae62](https://github.com/kkhkkh20-bit/front-office/commit/88e69ae62c79589b1faa4ffc538874a4d84a50bc) |
 
 Completed Dec 14 at 11:27 UTC. All 32 official shard lists were covered. The 45 sequential groups included focused checks and the remaining titles from those shards. Five titles appeared in two focused groups. The 4,827 individual results therefore represent 4,822 distinct tests. All 24 original exceptions have at least one passing replay. The table gives one such revision per title.
+
+## Rule audit at `c2fa5fa42`
+
+- Snapshot [c2fa5fa42](https://github.com/kkhkkh20-bit/front-office/commit/c2fa5fa42ccbe120e7322341870c0e7b77b968a7). The ordered registry contains 4,927 unique titles. SHA-256 of the original newline-terminated list is `b077355007d8d8209556c6afa62a89a05458696afa7b8e0f0961be49e1719351`.
+- Covered 4,927 unique titles. 4,905 passed on the snapshot and 22 failed. Each row below identifies a passing replay of the same title on a later revision. The original result remains recorded even if the setup or the underlying game changed.
+- Row numbers start at 1 in the output of `RULE_SHARD=1/1 RULE_SHARD_LIST=1 node tools/check-logic.js`. Shard numbers refer to that snapshot’s 32-way partition. Focused filters can overlap. Each title counts once.
+- To repeat one case, build the linked revision in a separate worktree, then run `RULE_CACHE=0 JOBS=1 ONLY="<filter>" node tools/check-logic.js`. Some filters select several tests. Match the original title. A replay identifies a tested revision, which may include multiple earlier fixes.
+
+| Row | Shard | Check | Filter | Passed at |
+|---:|---:|---|---|---|
+| 385 | 13 | [검수 11-18 #547 달력] 가을야구 취소일은 원래 날짜 상세에 취소와 이동일을 표시한다 [시리즈달력검수] | `#547 달력` | [4a2323b6a](https://github.com/kkhkkh20-bit/front-office/commit/4a2323b6a76011f50a3ed4052780df1e32b14015) |
+| 575 | 17 | [검수 11-18 #664] 실제 관찰 화면 상세 선택은 분류와0회필터에 포함된 선수만 쓴다 [관심명단검수] | `실제 관찰 화면 상세 선택` | [03acd0fc5](https://github.com/kkhkkh20-bit/front-office/commit/03acd0fc5b2b4b8693079a6537f6d356cb06ec9b) |
+| 1114 | 23 | [검수 11-18 #952 정규·PS] 실제시리즈기록뒤은퇴보관하면보관선수카드의포스트시즌1경기가유지된다 [우승보관948검수] | `검수 11-18 #952` | [a979285fb](https://github.com/kkhkkh20-bit/front-office/commit/a979285fb9811f71eb81e99023aa3833f7e830a8) |
+| 1120 | 29 | [검수 11-18 #952 독립복사] PS보관은현역후속변경과분리되고PS전용선수의카드조회·보관보호는순수하다 [우승보관948검수] | `검수 11-18 #952` | [a979285fb](https://github.com/kkhkkh20-bit/front-office/commit/a979285fb9811f71eb81e99023aa3833f7e830a8) |
+| 1639 | 7 | [밸런스] 규정 타석 wRC+ 분포가 실제 KBO 비율에 가깝다(2026 KBO 1위 175·5위 149·10위 140·20위 125·30위 110, 사용자 2026-11-01 22:37·22:58) | `규정 타석 wRC+ 분포` | [d918bca73](https://github.com/kkhkkh20-bit/front-office/commit/d918bca735c771d2dec7fe04bbf73ecf9f99f436) |
+| 2114 | 2 | [검수 11-08g] 경기일: 한 경기 오류는 다음 경기일에 치르고, 입대·전역 당일 인원과 로스터 상한을 미리 검사 | `경기일: 한 경기 오류` | [89d57db26](https://github.com/kkhkkh20-bit/front-office/commit/89d57db264ce83ce68d9061bb96812123dd9a66b) |
+| 2219 | 25 | [검수 11-09k] 연기 경기: 최종일에 미룬 경기를 치르기 전에는 순위·시드를 확정하지 않고, 휴식일 우리 연기 경기도 경기 전 검사 | `연기 경기: 최종일` | [89d57db26](https://github.com/kkhkkh20-bit/front-office/commit/89d57db264ce83ce68d9061bb96812123dd9a66b) |
+| 2352 | 4 | [검수 11-09zn] AI 구단은 단기 부상 야수가 1군 자리를 차지해도 2군에서 올려 건강한 야수 9명을 맞추고, 못 맞추면 경기를 미룬다 | `AI 구단은 단기 부상 야수` | [1717e219b](https://github.com/kkhkkh20-bit/front-office/commit/1717e219b894886e48cb29f6926d1d1b2ad0965a) |
+| 3031 | 29 | [카페 11-18 지명권 트레이드] 미래 지명권: 그다음 드래프트 지명권도 오가고, 순번·시간 불확실성만큼 싸며, 구단당 2장까지만 내준다(우리·AI 같은 함수) | `카페 11-18 지명권 트레이드` | [a979285fb](https://github.com/kkhkkh20-bit/front-office/commit/a979285fb9811f71eb81e99023aa3833f7e830a8) |
+| 3067 | 29 | [검수 #1033] 자동추천보드의선수창관심추가뒤화면없이도추천1순위를실제지명한다 [드래프트보드후속검수] | `드래프트보드후속검수` | [7a6870eea](https://github.com/kkhkkh20-bit/front-office/commit/7a6870eea1141dfe528730aadb1ced256e0a0fa7) |
+| 3068 | 2 | [검수 #1034] 이직구단은기본수동순서와자동꺼짐을사용하고원구단자동설정을복원한다 [드래프트보드후속검수] | `드래프트보드후속검수` | [7a6870eea](https://github.com/kkhkkh20-bit/front-office/commit/7a6870eea1141dfe528730aadb1ced256e0a0fa7) |
+| 3069 | 6 | [검수 #1035] 정렬되돌리기는구단을바꾸어도전구단의공유후보순서를적용하지않는다 [드래프트보드후속검수] | `드래프트보드후속검수` | [7a6870eea](https://github.com/kkhkkh20-bit/front-office/commit/7a6870eea1141dfe528730aadb1ced256e0a0fa7) |
+| 3070 | 7 | [검수 #1040] 지난연도되돌리기는새해자동정렬설정과보드순서를바꾸지않는다 [드래프트보드후속검수] | `드래프트보드후속검수` | [7a6870eea](https://github.com/kkhkkh20-bit/front-office/commit/7a6870eea1141dfe528730aadb1ced256e0a0fa7) |
+| 3071 | 3 | [검수 #1033 순수조회] 추천순·자동보드순서·지명1순위조회는저장과본게임난수를바꾸지않는다 [드래프트보드후속검수] | `드래프트보드후속검수` | [7a6870eea](https://github.com/kkhkkh20-bit/front-office/commit/7a6870eea1141dfe528730aadb1ced256e0a0fa7) |
+| 3072 | 4 | [검수 #1034 저장정리] 옛자동설정은현재구단에유지하고불명되돌리기를버리며구단별상태정리는멱등이다 [드래프트보드후속검수] | `드래프트보드후속검수` | [7a6870eea](https://github.com/kkhkkh20-bit/front-office/commit/7a6870eea1141dfe528730aadb1ced256e0a0fa7) |
+| 3073 | 7 | [검수 #1034 전체불러오기] 실제migrateDraft를반복해도구단·시즌스코프와전체저장이같다 [드래프트보드후속검수] | `드래프트보드후속검수` | [7a6870eea](https://github.com/kkhkkh20-bit/front-office/commit/7a6870eea1141dfe528730aadb1ced256e0a0fa7) |
+| 3074 | 8 | [검수 #1033 고정칸] 추천정렬과수동이동은관심현역선수칸을유지하며자동해제는보이는순서를보존한다 [드래프트보드후속검수] | `드래프트보드후속검수` | [7a6870eea](https://github.com/kkhkkh20-bit/front-office/commit/7a6870eea1141dfe528730aadb1ced256e0a0fa7) |
+| 3075 | 30 | [검수 #1034 실제사임] 사임뒤B부임과A복귀는각구단보드·자동설정·되돌리기를격리한다 [드래프트보드후속검수] | `드래프트보드후속검수` | [7a6870eea](https://github.com/kkhkkh20-bit/front-office/commit/7a6870eea1141dfe528730aadb1ced256e0a0fa7) |
+| 3076 | 5 | [검수 #1034 실제이직] 실제A에서B로옮겼다가돌아와도두구단보드와유효되돌리기를각각복원한다 [드래프트보드후속검수] | `드래프트보드후속검수` | [7a6870eea](https://github.com/kkhkkh20-bit/front-office/commit/7a6870eea1141dfe528730aadb1ced256e0a0fa7) |
+| 3077 | 9 | [검수 #1033 AI대조] 사용자보드의자동추천순서는AI실제지명과난수순서를바꾸지않는다 [드래프트보드후속검수] | `드래프트보드후속검수` | [7a6870eea](https://github.com/kkhkkh20-bit/front-office/commit/7a6870eea1141dfe528730aadb1ced256e0a0fa7) |
+| 3078 | 31 | [검수 #1033 수동3일] 수동보드순서는필터·관찰변경·실제3일진행·저장복원뒤에도유지한다 [드래프트보드후속검수] | `드래프트보드후속검수` | [7a6870eea](https://github.com/kkhkkh20-bit/front-office/commit/7a6870eea1141dfe528730aadb1ced256e0a0fa7) |
+| 3149 | 20 | [멘토위임 UI #1052] 완료 소식은 실제 은퇴 행사 비용을 표시한다 | `멘토위임 UI #1052` | [209bd6a0f](https://github.com/kkhkkh20-bit/front-office/commit/209bd6a0f8a53c788e88c20e6e74b11f2121198c) |
+
+Completed Dec 15 at 04:24 UTC. The run checked all 32 official lists, using the ordered registry from this revision. The 22 replays preserve the original test titles. The following release `c2642affd` has its own 5,080-title registry and separate results.

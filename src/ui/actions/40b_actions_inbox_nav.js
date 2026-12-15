@@ -1,12 +1,12 @@
 /* 동작(이어서): 소식함·메일·화면 이동·메뉴·진행 */
 Object.assign(A,{
-  openMail(v){ if(!v)return; const m=ibEntry(v); if(!m||ibSpoiled(m))return; v=m.id; ibMarkRead(m); if(!mailFilter(ibFilterKey()).some(x=>x.id===v)){ UI.mf='all'; UI.mfPriority='all'; } UI.mailFocus=v; UI.tab='inbox'; closeSheets(); save(); render(); },
-  mailJump(v){ if(!v)return;if(UI.cast&&!castPark())A.castClose(true); /* 중계 위에서 다른 화면·진행을 누르면 중계를 닫고 간다(사용자 제보 11-06: 경기 끝난 중계에서 '계속'을 눌러도 화면이 그대로) */  const m=ibEntry(v); if(!m||ibSpoiled(m))return; v=m.id; ibMarkRead(m); if(!mailFilter(ibFilterKey()).some(x=>x.id===v)){ UI.mf='all'; UI.mfPriority='all'; UI.mfFrom=null; UI.mfUnread=false; } /* Codex long play 12-02: reading removed it from the must-do filter and the body vanished */ UI.ibSel=v; UI._ibToCur=true; UI._ibDay=G.day; if(!ibWide()){ if(!UI.ibOpen)UI.ibY=window.scrollY; UI.ibOpen=v; } UI.tab='inbox'; save(); render(); if(!ibWide())window.scrollTo(0,0); },
+  openMail(v){ if(!v)return; const m=ibEntry(v); if(!m||ibSpoiled(m))return; v=m.id; ibRevealMail(m); UI.mailFocus=v; UI.tab='inbox'; closeSheets(); save(); render(); },
+  mailJump(v){ if(!v)return;if(UI.cast&&!castPark())A.castClose(true); /* 중계 위에서 다른 화면·진행을 누르면 중계를 닫고 간다(사용자 제보 11-06: 경기 끝난 중계에서 '계속'을 눌러도 화면이 그대로) */  const m=ibEntry(v); if(!m||ibSpoiled(m))return; v=m.id; ibRevealMail(m); UI.ibSel=v; UI._ibToCur=true; UI._ibDay=G.day; if(!ibWide()){ if(!UI.ibOpen)UI.ibY=window.scrollY; UI.ibOpen=v; } UI.tab='inbox'; save(); render(); if(!ibWide())window.scrollTo(0,0); },
   ibBack(){ UI.ibOpen=null; render(); },
   phoneBack(){ UI.backExit=0; foAppBack(); },
   ibMore(){ UI.ibN=(UI.ibN||80)+80; UI._ibLS=0; UI._ibEnd=false; render(); },
-  ibDecideGo(){ const m=ibDecideList()[0]; if(!m)return toast('결정할 일이 없습니다.'); UI.mf='default'; const F=ibFolds(); if(F[m.day])delete F[m.day]; A.mailJump(m.id); },
-  ibUnreadGo(){ const m=ibUnreadOrder()[0]; if(!m)return toast('안 읽은 소식이 없습니다.'); UI.mf='default'; const F=ibFolds(); if(F[m.day])delete F[m.day]; A.mailJump(m.id); },
+  ibDecideGo(){ const m=ibDecideList()[0]; if(!m)return toast('결정할 일이 없습니다.'); UI.mf='default'; const F=G.ibFold; if(F?.[m.day])delete F[m.day]; A.mailJump(m.id); },
+  ibUnreadGo(){ const m=ibUnreadOrder()[0]; if(!m)return toast('안 읽은 소식이 없습니다.'); UI.mf='default'; const F=G.ibFold; if(F?.[m.day])delete F[m.day]; A.mailJump(m.id); },
   ibReturn(){ if(!fmOn()&&UI.navH?.includes('inbox'))UI._navSkip=true; const m=ibEntry(UI.fromMail); UI.fromMail=null; UI.tab='inbox'; UI.mf='all'; UI.mfPriority='all'; UI.mfFrom=null; UI.mfUnread=false; if(m){ UI.ibSel=m.id; UI._ibToCur=true; if(!ibWide())UI.ibOpen=m.id; } closeSheets(); render(); },
   inbox(){ UI.fromMail=null; UI.tab='inbox'; UI._ibFirst=true; UI.ibOpen=null; closeSheets(); render(); },
   ibFold(v){ const F=ibFolds(); const d=+v; if(F[d])delete F[d]; else F[d]=true; save(); render(); },
