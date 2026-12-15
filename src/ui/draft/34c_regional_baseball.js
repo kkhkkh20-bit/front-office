@@ -395,9 +395,15 @@ function amPathView(){
   const y=open?-1:years.includes(UI.amPathYear)?UI.amPathYear:years[0];
   const select=amDeskSelect('amPathYear','진학·지명 기록',[...(varsity.length?[[-1,'현재 대학 야구부']]:[]),...years.map(y=>[y,y+'년 드래프트'])],y);
   if(open)return amVarsityView(varsity,select);
-  const all=amProPicks(y), k=UI.amPathKind||'all';
-  const test=(x,v)=>v==='via'?x.hs&&x.un&&!x.campus:v==='hs'?x.hs&&!x.un:v==='col'?x.un:v==='watch'?x.watched?.includes(ME()):true;
-  const options=[['all','전체'],['hs','고졸'],['col','대졸'],['via','고교부터 추적'],...(ME()>=0?[['watch','관심']]:[])];
+  // Include every recorded pick. A returning player or an older draft may
+  // have no known school. Never assign one just to make the counts agree.
+  const linked=new Map(amProPicks(y).map(x=>[x.id,x]));
+  const all=G.dlog[y].map(x=>linked.get(x.id)||x);
+  const unknown=x=>!x.hs&&!x.un, missing=all.filter(unknown).length;
+  const test=(x,v)=>v==='via'?x.hs&&x.un&&!x.campus:v==='hs'?x.hs&&!x.un:v==='col'?x.un:v==='missing'?unknown(x):v==='watch'?x.watched?.includes(ME()):true;
+  const options=[['all','전체'],['hs','고졸'],['col','대졸'],['via','고교부터 추적'],
+    ...(missing?[['missing','학교 미확인']]:[]),...(ME()>=0?[['watch','관심']]:[])];
+  const k=options.some(([v])=>v===UI.amPathKind)?UI.amPathKind:'all';
   const filters=amDeskSeg('amPathKind',options.map(([v,l])=>[v,l+' '+all.filter(x=>test(x,v)).length]),k);
   const paths=all.filter(x=>test(x,k)).sort((a,b)=>Number(!!test(b,'via'))-Number(!!test(a,'via'))||a.rd-b.rd||a.no-b.no);
   const {items,nav}=amPathSlice(paths);
@@ -408,9 +414,11 @@ function amPathView(){
     const club=`<span>${badge(x.t,20)}<b>${esc(tshort(x.t,y))}</b></span>`;
     const debut=x.debut?`<span class="aml-debut">첫 1군 · ${x.debut.y}년 ${dmd(x.debut.d)} ${esc(tshort(x.debut.t,x.debut.y))} 대 ${esc(tshort(x.debut.opp,x.debut.y))}</span>`:'';
     return `<div class="aml-path aml-drafted"><div><b>${amDeskPlayers(x.id,x.nm)}</b> <span>${esc(x.pos||'')}</span></div>
-      <div>${before}${h}${h&&u?' → ':''}${u}${college}</div><div>${club}<span>${pick}</span>${debut}</div></div>`;
+      <div>${unknown(x)?'<span>학교 미확인</span>':before+h+(h&&u?' → ':'')+u+college}</div><div>${club}<span>${pick}</span>${debut}</div></div>`;
   }).join('');
-  const msg=all.length?'고교부터 추적은 고교 졸업 후 대학 야구부에서 뛴 기록이 있는 지명자입니다. 관심에는 지명 당시 우리 구단이 지켜보던 선수가 남습니다.':'이 연도의 학교 기록이 없습니다.';
+  const msg=k==='missing'?'출신 학교 기록이 없는 지명자입니다. 전체 지명 인원에 포함됩니다.':
+    k==='watch'?'지명 당시 우리 구단이 지켜보던 선수입니다.':
+    '고교부터 추적에는 고교를 졸업하고 대학 야구부에서 뛴 지명자가 표시됩니다.';
   const body=`<div class="aml-row">${filters}${nav}</div><p class="aml-hint">${msg}</p>
     <div class="aml-paths">${rows||emptyState('해당하는 지명자가 없습니다.')}</div>`;
   const switchTo=varsity.length?`<button class="lnk" data-a="amPathYear" data-v="-1">대학 진학생 ${varsity.length}명 ›</button>`:'';

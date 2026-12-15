@@ -191,6 +191,28 @@ const {startSiteServer}=require('./lib/site-server.cjs'),{openSiteGame}=require(
       assert.ok(await page.locator('.aml-star').count());
       await go('path');await shot('routes');
       assert.match(await page.locator('.aml-debut').innerText(),/첫 1군/);
+      // The school path view must agree with the actual draft even if the
+      // second player has left the league and has no recorded institution.
+      await page.evaluate(()=>{
+        G.dlog[G.year].push({id:987614321,nm:'박승일',t:G.user,rd:9,no:5,pos:'포수'});
+        render();
+      });
+      const pathCount=k=>page.locator('[data-a="amPathKind"][data-v="'+k+'"]').innerText();
+      assert.equal(await pathCount('all'),'전체 2');
+      assert.equal(await pathCount('hs'),'고졸 0');
+      assert.equal(await pathCount('col'),'대졸 1');
+      assert.equal(await pathCount('via'),'고교부터 추적 1');
+      assert.equal(await pathCount('missing'),'학교 미확인 1');
+      await click('[data-a="amPathKind"][data-v="missing"]');
+      assert.equal(await page.locator('.aml-drafted').count(),1);
+      assert.match(await page.locator('.aml-drafted').innerText(),/박승일[\s\S]*학교 미확인[\s\S]*9R 5순위/);
+      assert.equal(await page.locator('.aml-drafted button').count(),0);
+      await shot('unknown-school');
+      assert.equal(await page.evaluate(()=>{
+        const extra=G.dlog[G.year].pop();render();
+        return !extra.schoolRoute&&UI.amPathKind==='missing';
+      }),true);
+      assert.equal(await page.locator('[data-a="amPathKind"][data-v="all"]').getAttribute('aria-pressed'),'true');
       const nameLabel=page.locator('.aml-drafted>div:first-child>b').first();
       // Measure text lines independently from the link's minimum touch height.
       const lines=await nameLabel.evaluate(b=>{
