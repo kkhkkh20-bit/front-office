@@ -32148,6 +32148,57 @@ T('[시리즈전술1215] 특정 선발의 실제 등판, 대체 선발과 동명
   G.day=d+15;gpSeriesOpenDay();
   ok(pre.read&&!G.mail.find(x=>x.id==='ask').read,'새 소식 없는 날 오래된 보고서 또는 처리할 업무 변경');
 });
+T('[시리즈전술1215] 회의에서 담은 일회성 지시만 연전 종료 후 비우고 수동·스태프 지시와 전술 보관함을 보존한다',()=>{
+  fresh();const {U,opp}=gpFixture1215(), d=G.cal.open;
+  for(let i=0;i<3;i++)G.cal.sched[d+i]=[[U,opp]];
+  G.cal.sched[d+3]=[[opp,U]];
+  const start=gpPrepMail().gpBrief.series.starts, D=gplDefault(), quick=start.map(q=>q.rule);
+  const manual=gpSitClean({k:'st',op:opp,vs:start[0].id,a:'ban',from:8});
+  ok(quick.every(q=>q.via==='series')&&manual&&!manual.via,'부적절한 연전 지시 구분');
+  const preset=gpBookLoad(D,gpBookList().find(q=>q.id==='small'));
+  const plan={...preset,situ:gpSitFix([...quick,manual,...preset.situ])};
+  const coach=gpRivalTalk(D,gpNextMatch())[0].options[0], final=gpRivalDraft(plan,coach);
+  ok(final.situ[0].vs===start[0].id&&final.situ[3].from===8&&final.situ[4].via==='runM','직접 지시 또는 선발별 지시보다 코치 결정 우선');
+  const book=gpBookSave(final,'이번 대결');
+  ok(!book.err&&book.item.plan.situ.length===final.situ.length-3&&!book.item.plan.situ.some(q=>q.via==='series'),'보관함에 일회성 지시 섞임');
+  ok(gpStrategyName(final)==='이번 대결'&&gpStrategyName({...preset,situ:gpSitFix([...quick,...preset.situ])})==='스몰볼','일회성 지시로 원래 전술 이름 분실');
+  ok(!gpSubmit(final).err.length,'연전 지시 합의 실패');
+  const after=JSON.stringify(book.item.plan.situ);
+  let hits=0,runs=0,outs=0;
+  for(let i=0;i<3;i++){
+    G.day=d+i;
+    const rec=gameRecord(G.day,U,opp,simGame(G.day,U,opp,false),'정규시즌');
+    keepGame(rec);
+    const p=rec.box.a.pit[0];hits+=p.h;runs+=p.r;outs+=p.outs;
+    if(i<2)ok(G.gplan.L.situ.filter(q=>q.via==='series').length===3,'연전 중 지시 만료');
+  }
+  const result=G.mail.find(m=>m.gpBrief?.type==='post').gpBrief;
+  const split=result.rows.find(q=>q[0]==='상대 선발 공략')[1];
+  ok(split.includes(ipStr(outs)+'이닝')&&split.includes(hits+'안타')&&split.includes('선발 '+runs+'실점'),'상대 선발 기록 합산 불일치');
+  ok(JSON.stringify(G.gplan.L.situ)===after&&JSON.stringify(book.item.plan.situ)===after,'직접 지시나 동료 의견 또는 보관함 훼손');
+  ok(gpLedgerGames().length===3&&gpTrends(0).styles[0].name==='이번 대결','전술 누적 기록 소실');
+});
+T('[시리즈전술1215] 선발 변경을 사전 보고와 구분하여 표시하고 단일 경기 및 매 경기 수신에서도 임시 지시는 만료된다',()=>{
+  fresh();const {U,opp}=gpFixture1215(), d=G.cal.open;
+  G.cal.sched[d]=[[U,opp]];G.cal.sched[d+1]=[[opp,U]];G.cal.sched[d+2]=[];
+  const first=gpPrepMail().gpBrief, freeze=JSON.stringify(first), q=first.series.starts[0];
+  const D=gplDefault();D.situ=[q.rule];
+  ok(!gpSubmit(D).err.length,'일회성 지시 합의 실패');
+  team(opp).rot=depth(opp).sp.findIndex(p=>p.id!==q.id);
+  const next=gpNextMatch(), a=gpSeriesPreview(next,gplDefault()).starts[0];
+  ok(a.id!==q.id&&a.change.includes(q.name)&&a.change.includes(a.name)&&JSON.stringify(first)===freeze,'처음 회의 덮어쓰기 또는 변경 누락');
+  ok(!gpSeriesChange(gpSeriesLive(),opp,d,2,a.id,a.name)&&!gpSeriesChange(gpSeriesLive(),U,d,0,a.id,a.name),'경기 번호나 상대가 다른 선발 비교');
+  G.day=d;keepGame(gameRecord(d,U,opp,simGame(d,U,opp,false),'정규시즌'));
+  const rec=G.mail.find(m=>m.gpBrief?.type==='post');
+  ok(!G.gplan&&!gpSeriesLive()&&rec.gpBrief.head.includes('예상 '+q.name+' → 실제 '),'단일 경기 선발 교체 누락 또는 만료 실패');
+  G.gpMailMode='game';
+  const daily=gpPrepMail(), sheet=gpSeriesPreview(gpNextMatch(),gplDefault());
+  ok(!daily.gpBrief.series&&gpSeriesLive().mode==='game','매 경기 수신 오류');
+  const B=gplDefault();B.situ=[sheet.starts[0].rule];B.pc=80;
+  ok(!gpSubmit(B).err.length,'매 경기 모드 합의 실패');
+  G.day++;keepGame(gameRecord(G.day,opp,U,simGame(G.day,opp,U,false),'정규시즌'));
+  ok(G.gplan.L.pc===80&&!G.gplan.L.situ&&!G.gplan.review.includes('situ')&&!gpSeriesLive(),'매 경기 수신 시 임시 지시 잔류');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
