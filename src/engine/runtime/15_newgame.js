@@ -1,8 +1,8 @@
 const NEW_GAME_YEAR=2026;
 /* ===== 새 게임 ===== */
 /* 시작 세계(지난 시즌 2025 사전 경기 포함)를 만드는 동안에는 경기 후반 불 끄기 교체(06_game lateFire)와 사회복무요원 전환(20_military milSocOk)을 쓰지 않는다: 새 게임 시작 세계와 난수 흐름이 두 규칙 추가 전과 같게 */
-let WORLD_BUILD=0;
-function buildWorld(opts){ _psSeen.clear(); /* traits 12-12: forget rolls shown in the previous world */ WORLD_BUILD++; MIL_SOC_OFF++; try{ return buildWorld0(opts); } finally{ WORLD_BUILD--; MIL_SOC_OFF--; } }
+let WORLD_BUILD=0, WORLD_WINTER=0;
+function buildWorld(opts){ WORLD_BUILD++; MIL_SOC_OFF++; try{ return buildWorld0(opts); } finally{ WORLD_BUILD--; MIL_SOC_OFF--; } }
 function buildWorld0(opts){ const lite=!!(opts&&opts.lite); const Y0=opts&&opts.year||NEW_GAME_YEAR, Y1=Y0-1; /* Y0: first season (roster mode may start later); the default stays NEW_GAME_YEAR */ /* lite: 지난 시즌(2025) 경기를 치르지 않은 가벼운 세계(대회·유저 래더 경기장용. 커리어는 쓰지 않음) */ const userTid=0; worldReset();
   G={ver:4,year:Y0,day:0,user:userTid,teams:[],players:{},nextId:1,history:[],log:[],lg:{},lineup:{},mail:[],stops:[],games:[],offers:[],mgr:{},mmarket:[],med:{prev:1,hosp:'none'},spend:{scout:0,mgr:0,med:0,hosp:0,dev:0,intl:0,fac:0},intl:{us:1,la:0,jp:0,tw:0,au:0},fac:{lv:2,build:null},devProg:[],ovs:[],tut:{step:0,done:false},tutFlags:{},
      scouts:[],scoutMarket:[],marketing:2000,draft:null,fa:null,trades:[],last:null,gameOver:null,contract:null,fmarket:[],live:null}; try{ amNewSync(); }catch(e){} /* school list back to base (a previous save may have added programs) */ syncMinSal(); /* 최저 연봉은 연도에 따른 전역 값: 2027년 이후 저장을 불러온 뒤 새 게임을 만들면 33(2027년 값)이 남아 2026년 세계의 연봉·생성이 달라졌다 */
@@ -91,7 +91,14 @@ function worldPay(Y0,Y1){
    from the world (withRng), so building it never moves the main R() stream, and the same pre world always gives the same winter world.
    G.winS marks the world: {y: first season, ks: [champion, runner-up], d: start day}. */
 const WIN_MAX_DAYS=150;
-function worldWinter(Y0,tick){ ovsPlateHold++; try{return withoutTraitIntel(()=>worldWinter0(Y0,tick));}finally{ovsPlateHold--;} }
+/* The pre-appointment playoffs used the selective pitch engine and live
+   game physics. WORLD_BUILD would also disable that physics and change the
+   previous champion, the winter roster and even the appointment date. */
+function worldWinter(Y0,tick){
+  ovsPlateHold++; WORLD_WINTER++;
+  try{return withoutTraitIntel(()=>worldWinter0(Y0,tick));}
+  finally{WORLD_WINTER--; ovsPlateHold--;}
+}
 function worldWinter0(Y0,tick){ Y0=Y0||NEW_GAME_YEAR; const Y1=Y0-1; if(!G||G.year!==Y1||G.winS)return false; const seed=rngHash('winter1212',Y0,G.players[1]&&G.players[1].name);
   withRng(seed,()=>{ worldPay(Y0,Y1); sqDepthFill(Y0); G.unemp={y:Y1,msg:'',since:G.day,from:G.user,k:'world'}; let n=0;
     try{ while(n++<WIN_MAX_DAYS){ if(tick&&!(n%4))try{ tick(Math.min(1,n/45)); }catch(e){} try{ psCatchUp(G.day+1); }catch(e){} unempAuto(); processDay(); if(G.last&&G.last.y===Y1&&G.ps&&G.ps.done&&G.ps.finDay!=null&&G.day>G.ps.finDay)break; } }

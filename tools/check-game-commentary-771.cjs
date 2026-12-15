@@ -29,11 +29,19 @@ const {runPanels}=require('./lib/game-panels-776-browser.cjs');
     const plan=cContactPlan(g,1,cBefore(g,1)),fielder=cFielders(g,0,1).find(f=>f.pos===plan.opos);
     return {base:pbpCallBase(g,1).c,live:pbpCall(g,1).c,chip:paK(x)[0],plan,target:cOutTarget(g,1),fielderKey:fielder?'d'+fielder.id:null};
    };
-   window.__gcAnimate=async()=>{
+   window.__gcAnimate=async mode=>{
     const oldBall=cBall,oldSleep=cSleep,oldPlace=cPlace,calls=[],places=[];
+    // 12-14: standalone result chip → manager event on the live dashboard.
+    // Exercise the original panel's chip on the same animation as well.
+    let panel;
+    if(mode==='out'&&!document.getElementById('cs-abr')){
+     panel=document.createElement('section');panel.hidden=true;
+     panel.innerHTML=abPanel(G.games[UI.cast.g],1);document.body.append(panel);
+    }
     cBall=async(a,z)=>{calls.push(z);};cSleep=async()=>{};cPlace=(el,pt)=>{places.push({k:el.dataset.k,pt});return oldPlace(el,pt,0);};
-    try{await cAnim(1);return {calls,places,cap:document.querySelector('#cs-cap')?.textContent,comment:document.querySelector('#md-comment')?.textContent,chip:document.querySelector('#cs-abr')?.textContent,sw:[...document.querySelectorAll('.cc.sw')].length};}
-    finally{cBall=oldBall;cSleep=oldSleep;cPlace=oldPlace;}
+    try{await cAnim(1);return {calls,places,cap:document.querySelector('#cs-cap')?.textContent,comment:document.querySelector('#md-comment')?.textContent,
+     chip:document.querySelector('#cs-abr')?.textContent,event:document.querySelector('#cs-mgr .cs-mgr-list li b')?.textContent,sw:document.querySelectorAll('.cc.sw').length};}
+    finally{panel?.remove();cBall=oldBall;cSleep=oldSleep;cPlace=oldPlace;}
    };
   });
   for(const mode of ['fc','hit','out','force','gb']){
@@ -42,9 +50,9 @@ const {runPanels}=require('./lib/game-panels-776-browser.cjs');
    if(mode==='hit')check(/번트/.test(r.base+' '+r.live)&&r.plan.gb&&!r.plan.arc,'772 '+width+' bunt hit has rolling bunt geometry');
    if(mode==='out')check(/번트 실패/.test(r.chip)&&/번트/.test(r.base),'773 '+width+' batter-out bunt typed in native chip');
    if(mode==='gb')check(/유격수/.test(r.base)&&r.plan.opos==='SS'&&r.plan.gb,'775 '+width+' stored SS groundball remains SS');
-   const a=await page.evaluate(()=>__gcAnimate());
+   const a=await page.evaluate(mode=>__gcAnimate(mode),mode);
    if(mode==='force'||mode==='gb')check(a.places.some(p=>p.k===r.fielderKey&&Math.abs(p.pt[0]-r.plan.spot[0])<.01&&Math.abs(p.pt[1]-r.plan.spot[1])<.01),'actual canonical fielder moves '+width+' '+mode);
-   if(mode==='out')check(/번트 실패/.test(a.chip),'773 '+width+' actual result chip shows failed bunt');
+   if(mode==='out')check(a.event==='번트 실패'&&a.chip==='번트 실패','773 '+width+' dashboard event and matchup chip show failed bunt');
    if(mode==='force')check(a.calls.some(p=>p[0]===32&&p[1]===73)&&!a.calls.some(p=>p[0]===68&&p[1]===73),'774 '+width+' actual2D animation resolves3B only');
    if(mode==='hit')check(a.sw===0&&/번트/.test(a.comment||a.cap),'772 '+width+' actual animation avoids full swing and renders bunt call');
    if(mode==='fc')check(!/실책/.test(a.comment||a.cap),'771 '+width+' native rendered FC call has noerror');
