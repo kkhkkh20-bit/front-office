@@ -232,6 +232,13 @@ function ovsInquire(tid,id){ const t=ovqTarget(id), why=ovqWhy(tid,id); if(!t)re
 /* AI 구단: 영입이 필요한 자리에 공개 기록이 좋은 KBO 출신 옛 외국인을 가끔 문의한다(해시, 주 1회). 계약은 시장에서 다른 후보와 같은 점수(fScoreBy)로 고른다 */
 function ovqAiScore(a){ const l=(a.lines||[]).slice(-1)[0]; return ovsKboWar(a.id)+(l?Math.max(0,ovsVal(l,!!a.isP))*.5:0); } /* 모두가 보는 공개 기록: KBO 시즌당 WAR + 지난 해외 시즌 가치 */
 function ovqAiWeek(){ return kwBatch(ovqAiWeek0); }
+// The inquiry takes place after weekly reports. Register the lead now so
+// next week can produce a first report if the club remains interested.
+function aiImportAsk(tid,id){
+  const result=ovsInquire(tid,id), p=result.p;
+  if(!result.why&&p?.inq?.tid===tid&&p.inq.d===G.day)aiImportTrack(tid,p);
+  return result;
+}
 // A filled roster can still use the same international inquiry process as
 // the user. Keep one inquiry for an injury and space new searches out.
 function aiImportInquiry(t){
@@ -250,8 +257,8 @@ function ovqAiWeek0(){ if(WORLD_BUILD)return 0; const me=ME(); let n=0; for(cons
     const intro=Object.values(agcBook(t.id)).flatMap(st=>Object.keys(st.intro||{}))
       .map(wpsGet).filter(Boolean).map(e=>agcFit(e,t.id,nd,agcLink(e.i,t.id))).filter(Boolean)
       .sort((a,b)=>b.score-a.score||String(a.e.i).localeCompare(String(b.e.i)));
-    if(intro.length){const r=ovsInquire(t.id,intro[0].e.i);if(r.p&&!r.why){n++;continue;}}
-    if(!C.length){const W=[...(G.wps?.L||[]),...ovrAll()].filter(e=>{const q=ovqTarget(e.i);return q&&q.k==='wps'&&q.kind===nd.kind&&(nd.isP==null||!!e.P===nd.isP)&&!ovqWhy(t.id,e.i);}).map(e=>({e,s:Math.max(0,...wpsLines(e).map(h=>ovsVal(h,!!e.P))),w:kboWillOf(e).v})).filter(x=>x.s>=OVQ.aiMin||ovqRosterQuote(x.e)>=(ovqRosterKind(x.e)==='아시아'?asiaCap():fNewCap())*.85).sort((a,b)=>b.s*(.7+b.w/200)-a.s*(.7+a.w/200)||a.e.i-b.e.i); /* owner 11-25: AI also prefers players willing to come (same willingness the user sees) */if(W.length){const r=ovsInquire(t.id,W[0].e.i);if(r.p&&!r.why)n++;}continue;} const r=ovsInquire(t.id,C[0].a.id); if(r.p&&!r.why)n++; } return n; }
+    if(intro.length){const r=aiImportAsk(t.id,intro[0].e.i);if(r.p&&!r.why){n++;continue;}}
+    if(!C.length){const W=[...(G.wps?.L||[]),...ovrAll()].filter(e=>{const q=ovqTarget(e.i);return q&&q.k==='wps'&&q.kind===nd.kind&&(nd.isP==null||!!e.P===nd.isP)&&!ovqWhy(t.id,e.i);}).map(e=>({e,s:Math.max(0,...wpsLines(e).map(h=>ovsVal(h,!!e.P))),w:kboWillOf(e).v})).filter(x=>x.s>=OVQ.aiMin||ovqRosterQuote(x.e)>=(ovqRosterKind(x.e)==='아시아'?asiaCap():fNewCap())*.85).sort((a,b)=>b.s*(.7+b.w/200)-a.s*(.7+a.w/200)||a.e.i-b.e.i); /* owner 11-25: AI also prefers players willing to come (same willingness the user sees) */if(W.length){const r=aiImportAsk(t.id,W[0].e.i);if(r.p&&!r.why)n++;}continue;} const r=aiImportAsk(t.id,C[0].a.id); if(r.p&&!r.why)n++; } return n; }
 function ovqWeek(){ try{ wpsKboFaSign(); }catch(e){} try{ ovrLifecycleWeek(); }catch(e){} try{ r40Week(); }catch(e){} /* 40-man rules (35l) */ try{ ovwSync(); }catch(e){} try{ ovqAiWeek(); }catch(e){} try{ wkDigestWeek(); }catch(e){} }
 /* ===== 저장 정리(해외 활성화 8-7): G.abroad가 시즌마다 커진다. 난수 없이 몇 번 불러도 같은 결과 =====
    - 돌아오거나(back) 은퇴한(end) 기록의 보관본(pj)·능력 사본(fr)·진행 중 줄(cur)은 다시 쓰지 않는다(돌아온 선수는 G.players에 있다).

@@ -1,6 +1,8 @@
 // The front office plans around the next playable roster. A demotion, short injury
 // or national-team call-up is not a vacancy. Do not edit player.team to try a move.
-function aiRecruitOn(tid){ return aiWinOn()&&tid!=null&&tid!==ME(); }
+// The championship before a winter appointment runs processDay outside
+// buildWorld. Its temporary vacancy is still part of the starting world.
+function aiRecruitOn(tid){ return aiWinOn()&&G.unemp?.k!=='world'&&tid!=null&&tid!==ME(); }
 
 function aiRecruitReady(p,day,tid,year=dobj(day).y){
   return !p.ys&&!p.prospect&&!p.fleft&&!(p.joinY>year)&&!milOn(p,day)&&

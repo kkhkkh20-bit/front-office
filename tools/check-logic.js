@@ -28643,6 +28643,314 @@ T('[구단 AI 12-14] [잔류 합의 12-15] 이적을 원하는 매물의 뜻을 
     ok(!aiPreFaKeep(A)&&A.aiKeepMid.ids.includes(p.id)&&!p.extNext&&p.aiListed&&p.aiWhy==='deadline'&&!aiKeepingMid(A,p),'거절 후 매물 해제 또는 보호 적용');
   }finally{seasonWar=war;extJudge=judge;}
 });
+T('[구단 AI 12-14] [집중 스카우트 12-15] 파견 스카우트 실력을 반영하고 한 명만 두 배로 조사한다',()=>{
+  fresh(); const {tid,q,hire}=clubSearch1215(), second=hire('SP',60), r=origOf(q);
+  const scout={id:705010,role:'intl',skill:4,region:r,since:G.day-45};
+  (G.lgStaff=G.lgStaff||{})[tid]={sc:[scout]};
+  G.fwAI={};G.fwatchT={};G.scAway={};G.scgFocus=second.id;
+  G.fwatch=[{id:second.id,k:11,since:G.day-7}];
+  const calls=__rngCalls(), get=p=>G.fwAI[tid].find(w=>w.id===p.id);
+  fwAiWeek();
+  ok(get(q).k===0&&get(second).k===0,'조사 전부터 파악도 부여');
+  const rate=3+intlLv(r,tid)*3+2*scout.skill;
+  ok(fwatchRate(second,tid)===rate&&fwatchRate(q,tid,q.id)===rate*2,'파견 직원 또는 사용자 집중 분리');
+  G.day+=7;fwAiWeek();
+  const top=G.fwAI[tid][0], next=G.fwAI[tid][1];
+  ok(top.k===2*rate&&next.k===rate,'전체에 배수 적용 또는 집중 누락');
+  top.k=100;G.day+=7;fwAiWeek();
+  ok(G.fwAI[tid].find(w=>w.id===top.id).k===100&&G.fwAI[tid].find(w=>w.id===next.id).k===3*rate,'완료한 선수에게 계속 집중');
+  ok(G.fwatch[0].k===11&&G.scgFocus===second.id&&__rngCalls()===calls,'사용자 조사 또는 주 난수 변경');
+});
+T('[구단 AI 12-14] [집중 스카우트 12-15] 담당자가 적응 중인 지역은 중단하고 쉬움은 기존 보고 속도를 유지한다',()=>{
+  fresh(); const {tid,q}=clubSearch1215(), r=origOf(q);
+  const scout={id:705011,role:'intl',skill:5,region:r,since:G.day-40,moveD:G.day-1};
+  (G.lgStaff=G.lgStaff||{})[tid]={sc:[scout]};
+  G.fwAI={[tid]:[{id:q.id,since:G.day-7,k:8}]};G.fwatchT={};G.scAway={[tid]:{[r]:G.day}};
+  q.scRanges={[tid]:{locked:1}};
+  const calls=__rngCalls();
+  fwAiWeek();
+  ok(fwatchRate(q,tid,q.id)===0&&G.fwAI[tid][0].k===8&&q.scRanges[tid],'적응 중에 새 정보 수집');
+  G.cfg.hard=false; G.cfg.soft=true;delete scout.moveD;
+  const need=fNeed,top=fTop3;
+  try{
+    fNeed=i=>i===tid?{kind:'용병',isP:true}:null;
+    fTop3=()=>[q];
+    fwAiWeek();
+    ok(G.fwAI[tid][0].k===8+3+intlLv(r,tid)*3,'쉬움에서도 집중 배수 또는 담당자 보너스 부여');
+    ok(!q.scRanges[tid]&&calls===__rngCalls(),'재개 뒤 보고 동결이나 난수 변경');
+  }finally{fNeed=need;fTop3=top;}
+});
+T('[구단 AI 12-14] [집중 스카우트 12-15] 적응 기간과 개막 첫 달에 교체를 보류해도 유력 후보는 미리 조사한다',()=>{
+  fresh(); const {tid,starter,q}=clubSearch1215();
+  G.day=G.cal.open+8;starter.fjD=G.day-3;
+  const calls=__rngCalls();
+  ok(!aiImportPlan(tid)&&!aiImportInquiry(team(tid))&&!aiImportPursue(tid),'개막 직후 교체 또는 문의');
+  fwAiWeek();
+  ok(G.fwAI?.[tid]?.some(w=>w.id===q.id),'개막 첫 달 조사 공백');
+  G.day=G.cal.open+48;starter.fjD=G.day-6;
+  ok(aiImportWatch(tid).includes(q)&&!aiImportOpportunity(tid,[q]),'계약 직후 교체 또는 후보 누락');
+  ok(q.team==null&&starter.team===tid&&calls===__rngCalls(),'관찰이 이적 또는 난수에 개입');
+});
+T('[구단 AI 12-14] [집중 스카우트 12-15] 문의로 발굴한 선수는 다음 주부터 조사하고 명단이 차면 기존 후보를 보호한다',()=>{
+  fresh(); const {tid,q}=clubSearch1215();
+  const a=ovq5Rec(-6101); Object.assign(a.lines[0],{h:170,hr:36});
+  const b=ovq5Rec(-6102); Object.assign(b.lines[0],{h:180,hr:42});
+  G.abroad=[a,b];G.ovsInq=null;G.fwAI={};G.fwatchT={};
+  const calls=__rngCalls(), r=aiImportAsk(tid,a.id);
+  ok(!r.why&&r.p.inq.tid===tid&&G.fwAI[tid].length===1&&G.fwAI[tid][0].k===0,'문의 당일 등록 또는 사전 파악도');
+  aiImportAsk(tid,a.id);
+  ok(G.fwAI[tid].length===1&&ovqUsed(tid)===1,'재문의로 중복 등록');
+  setOvr(r.p,60);G.day+=7;fwAiWeek();
+  ok(fwatchKT(tid,r.p.id)>0&&q.team==null,'첫 주 조사 누락');
+  const watch=G.fwAI[tid];
+  while(watch.length<FW_AI.max)watch.push({id:-7100-watch.length,k:70,since:G.day-21});
+  const old=JSON.stringify(watch), other=aiImportAsk(tid,b.id);
+  ok(!other.why&&JSON.stringify(G.fwAI[tid])===old&&ovqUsed(tid)===2&&calls===__rngCalls(),'정원 초과 등록 또는 주 난수 변경');
+});
+T('[구단 AI 12-14] [집중 스카우트 12-15] 오차가 큰 평가는 공개 기록으로 보완하고 보통에서 실제 능력은 보지 않는다',()=>{
+  fresh(); const {tid,q,hire}=clubSearch1215(), low=hire('SP',48), est=fCandEst;
+  G.cfg.hard=false; G.day=KD(1,2);
+  const calls=__rngCalls();
+  try{
+    fCandEst=(t,p)=>({m:58,ms:5,rc:{m:p===q?49:64,sd:3}});
+    ok(aiImportGrade(tid,low)>aiImportGrade(tid,q)&&aiImportOrder(tid,[q,low])[0]===low,'공개 기록 대신 실제 능력으로 순위 결정');
+    ok(aiImportWait(tid,q)&&!aiImportWait(tid,low),'불확실한 1월 계약 보류 누락');
+    fCandEst=()=>({m:58,ms:1.5,rc:{m:49,sd:3}});
+    ok(aiImportGrade(tid,q)===58,'충분히 관찰한 선수를 기록으로 이중 보정');
+    G.cfg.hard=true;
+    ok(aiImportGrade(tid,q)===ovr(q)&&__rngCalls()===calls,'기존 어려움 평가 또는 주 난수 변경');
+  }finally{fCandEst=est;}
+});
+T('[구단 AI 12-14] [집중 스카우트 12-15] 겨울 초반에는 약한 계약을 미루고 우수한 선발과는 바로 경쟁한다',()=>{
+  fresh();const {tid,hire}=clubImport1214();
+  G.day=KD(1,3);
+  const q=hire('SP',51);
+  const calls=__rngCalls();aiForeignDailyBid(tid,1);
+  ok(aiImportWait(tid,q)&&q.team==null&&!foRivalTeams(q).includes(tid)&&__rngCalls()===calls+1,'약한 후보와 성급한 계약 또는 참여 난수 변경');
+  const sp=hire('SP',63);sp.fsrc='scout';sp.fknow=[tid];sp.fpub=G.day+7;
+  ok(!aiImportWait(tid,sp)&&foRivalTeams(sp).includes(tid),'주요 선발 경쟁 누락');
+  aiForeignDailyBid(tid,1);
+  ok(sp.team===tid&&q.team==null,'우수 선발을 조사 중이라는 이유로 놓침');
+  G.day=KD(1,29);ok(!aiImportWait(tid,q),'일괄 충원 직전까지 계약 보류');
+  G.day=KD(1,2); G.cfg.hard=false;G.cfg.soft=true;
+  ok(!aiImportWait(tid,q)&&!aiImportWait(G.user,q),'쉬움 또는 사용자 제안에 개입');
+});
+T('[구단 AI 12-14] [집중 스카우트 12-15] 결산 뒤 현금이 생긴 우승 도전 팀은 유료 정보망을 보강하고 같은 시즌에는 이중 집행하지 않는다',()=>{
+  fresh();const {tid,A,add}=club1214();
+  G.day=KD(12,1);G.last={y:G.year};G.scNet={};
+  (G.lgStaff=G.lgStaff||{})[tid]={sc:[]};
+  for(const role of ['SP','LF']){
+    const p=add(role,56);
+    p.foreign='용병';p.fy=scNetYear();p.sal=850;
+  }
+  A.cash=4000;A.scoutSd=9;delete A.loans;
+  const calls=__rngCalls(),y=scNetYear(),old=JSON.stringify(G.intl);
+  scNetTick();
+  const book=scNetRecord(tid,y),spent=book.marketReview;
+  ok(book.lv.us===2&&book.lv.la===1&&spent===210&&scNetSeasonCost(tid,y)===spent,'우선순위, 연간 약정 또는 실제 회계 비용 누락');
+  ok(spent<=A.cash*.06&&A.cash===4000,'여유 자금 초과 또는 결산 전 이중 차감');
+  const same=JSON.stringify(book);A.cash+=7000;scNetTick();
+  ok(same===JSON.stringify(book)&&!scNetRecord(G.user,y).marketReview&&old===JSON.stringify(G.intl)&&calls===__rngCalls(),'같은 겨울 재집행 또는 사용자·난수 변경');
+});
+T('[구단 AI 12-14] [집중 스카우트 12-15] 담당자 파견분과 대출을 반영하고 수동 설정이나 쉬움은 바꾸지 않는다',()=>{
+  fresh();const {tid,A}=club1214();
+  G.day=KD(12,1);G.last={y:G.year};G.scNet={};
+  (G.lgStaff=G.lgStaff||{})[tid]={sc:[{id:601,role:'intl',region:'us',skill:4,moveD:G.day}]};
+  A.cash=6000;A.loans=[{bal:5600}];A.scoutSd=9;
+  const calls=__rngCalls(),book=scNetEnsure(tid,scNetYear());
+  ok(!aiImportNetwork(A,book)&&!book.lv.us,'부채를 빼지 않고 해외망 확대');
+  A.loans=[];book.manual=1;ok(!aiImportNetwork(A,book),'전임 단장 수동 약정 침범');
+  delete book.manual;G.cfg.soft=true;ok(!aiImportNetwork(A,book)&&!book.lv.us,'쉬움에 개입');G.cfg.soft=false;
+  ok(aiImportNetwork(A,book)>0&&book.lv.us===2&&book.lv.la===2&&book.lv.jp===1,'담당자 파견을 또 구매하거나 중남미 조사 누락');
+  ok(calls===__rngCalls(),'투자 검토 중 주 난수 변경');
+});
+T('[구단 AI 12-14] [집중 스카우트 12-15] 보통에서도 직접 발굴한 비공개 선수를 조사해 공개 전에 실제 등록한다',()=>{
+  fresh();const {tid}=clubImport1214();
+  G.cfg.hard=false;team(tid).scoutSd=3.5;G.day=KD(1,21);
+  G.fwAI={};G.fwatchT={};G.scAway={};
+  const calls=__rngCalls();
+  const q=withRng(121505,()=>newForeign('용병',{src:'scout',finder:tid,flv:fScoutLv(tid),isP:true,reg:'us'}));
+  G.fmarket.push(q.id);
+  ok(!fAiHard()&&fInfo(tid,q).mine&&fKnows(tid,q)&&!fKnows(G.user,q)&&q.fpub>G.day+7,'비공개 기간 또는 발굴 구단 구분 오류');
+  fwAiWeek(); G.day+=7;fwAiWeek();
+  ok(fwatchKT(tid,q.id)>0&&G.teams.every(t=>t.id===tid||!fwatchKT(t.id,q.id)),'발굴한 선수를 놓치거나 다른 구단에 공개');
+  ok(fTop3(tid,fNeed(tid)).includes(q)&&foRivals(q).every(x=>x.tid===tid),'직접 발굴 후보 순위 또는 비공개 경쟁 처리');
+  withRng(121506,()=>aiForeignDailyBid(tid,1));
+  ok(q.team===tid&&q.fjD<q.fpub&&!G.fmarket.includes(q.id)&&q.sal>0&&__rngCalls()===calls,'비공개 기간 계약·연봉·난수 처리');
+});
+T('[구단 AI 12-14] [집중 스카우트 12-15] 1월 2일에 시작하는 첫해도 첫 입찰 전에 정보망을 준비한다',()=>{
+  fresh();const {tid,A}=club1214();
+  G.day=KD(1,3);G.startY=G.year;G.scNet={};G.last=null;
+  (G.lgStaff=G.lgStaff||{})[tid]={sc:[]};
+  A.cash=4000;A.scoutSd=9;delete A.loans;
+  const bid=aiForeignDailyBid,calls=__rngCalls();
+  let ready=false;
+  try{
+    aiForeignDailyBid=id=>{if(id===tid)ready=intlNet('us',tid)===3&&intlNet('la',tid)===1;};
+    aiForeignDaily();
+    ok(ready&&scNetRecord(tid,G.year)?.marketReview>0&&!scNetRecord(G.user,G.year),'첫 입찰 뒤 검토 또는 사용자 설정 침범');
+    const before=JSON.stringify(G.scNet);
+    G.day++;aiForeignDaily();
+    ok(before===JSON.stringify(G.scNet)&&calls===__rngCalls(),'다음 날 재집행 또는 주 난수 변경');
+  }finally{aiForeignDailyBid=bid;}
+});
+T('[구단 AI 12-14] [집중 스카우트 12-15] 11월 제안과 비공개 발굴은 미리 조사하되 12월 전에는 계약하지 않는다',()=>{
+  fresh();const {tid,q,hire}=clubSearch1215();
+  G.day=KD(11,15);G.last={y:G.year};G.ps=null;
+  G.fwatchT={};G.fwAI={};G.scAway={}; G.fRes=[];
+  q.fge=1;
+  const hidden=hire('SP',70), bat=hire('CF',61);
+  hidden.fsrc='scout';hidden.fknow=[G.user];hidden.fpub=G.day+35;
+  bat.fsrc='scout';bat.fknow=[tid];bat.fpub=G.day+28;
+  const calls=__rngCalls();
+  fwAiWeek();
+  const list=G.fwAI[tid].map(w=>w.id);
+  ok(list.includes(q.id)&&list.includes(bat.id)&&!list.includes(hidden.id),'사전 제안·자체 발굴 누락 또는 타 구단 비공개 후보 유출');
+  G.day+=7;fwAiWeek();
+  const k=fwatchKT(tid,q.id);
+  ok(k>0&&fwatchKT(tid,bat.id)>0&&!fwatchKT(tid,hidden.id),'개장 전 파악도 또는 구단별 접근 오류');
+  ok(!foreignOpen()&&!aiImportOpportunity(tid,[q])&&!aiImportPursue(tid)&&signForeign(tid,q.id)&&q.team==null,'개장 전 계약');
+  G.day=KD(12,1); fgnEarlySwap();
+  ok(!q.fge&&G.fmarket.includes(q.id)&&fwatchKT(tid,q.id)===k&&__rngCalls()===calls,'개장 때 조사 결과 소실 또는 난수 변경');
+});
+T('[구단 AI 12-14] [집중 스카우트 12-15] 평범한 겨울 첫인상은 한 번 더 조사하고 다음 보고를 받으면 입찰을 재개한다',()=>{
+  fresh();const {tid,hire}=clubImport1214();
+  G.cfg.hard=false;G.day=KD(1,4);G.fwAI={};G.fwatchT={};G.scAway={};
+  G.scNet={};scNetEnsure(tid,G.year).lv.us=1;
+  (G.lgStaff=G.lgStaff||{})[tid]={sc:[]};
+  const q=hire('SP',57), est=fCandEst, calls=__rngCalls();
+  try{
+    fCandEst=()=>({m:57,ms:4,rc:{m:57,sd:3}});
+    aiForeignDailyBid(tid,1);
+    ok(q.team==null&&G.fwAI[tid].some(w=>w.id===q.id&&w.k===0)&&__rngCalls()===calls+1,'보고 전 계약 또는 후속 조사 누락');
+    G.day+=7;fwAiWeek();
+    ok(fwatchKT(tid,q.id)>0&&!aiImportWait(tid,q),'파악도 상승 뒤에도 계속 미룸');
+    withRng(121507,()=>aiForeignDailyBid(tid,1));
+    ok(q.team===tid&&!G.fmarket.includes(q.id),'첫 조사 뒤 실제 계약 누락');
+  }finally{fCandEst=est;}
+});
+T('[구단 AI 12-14] [집중 스카우트 12-15] 투수와 타자가 동시에 필요하면 특급 타자부터 영입하고 남은 선발 자리를 지킨다',()=>{
+  fresh();const {tid,hire}=clubImport1214();
+  G.day=KD(1,8);
+  const bat=hire('CF',68), arm=hire('SP',55);
+  bat.fsrc='scout';bat.fknow=[tid];bat.fpub=G.day+10;
+  const calls=__rngCalls();
+  ok(fNeed(tid)?.isP===null&&aiForeignPick(tid)===bat,'약한 선발만 기다리며 타자를 놓침');
+  withRng(121511,()=>aiForeignDailyBid(tid,1));
+  ok(bat.team===tid&&fNeed(tid)?.isP===true&&arm.team==null,'타자 영입 또는 다음 선발 수요');
+  const other=hire('CF',71);
+  ok(aiForeignPick(tid)===arm&&!foRivalTeams(other).includes(tid)&&__rngCalls()===calls,'이미 채운 자리 중복 보강 또는 주 난수 변경');
+});
+T('[구단 AI 12-14] [집중 스카우트 12-15] 첫 외국인 계약이 실패해도 부채와 보장액을 남길 여유가 있을 때만 추가 지출한다',()=>{
+  fresh();const {tid,hire,old}=clubImport1214();
+  G.day=KD(3,1);
+  const p=hire('SP',49,tid), t=team(tid), debt=loanDebt;
+  for(const x of [old,p]){x.fjD=G.day-35;x.sal=1100;x.fy=G.year;}
+  G.fDead={y:G.year,by:{}};t.cash=3000;
+  const calls=__rngCalls();
+  try{
+    loanDebt=()=>0;
+    ok(aiImportAvailable(t,p,false)&&!aiImportAvailable(t,old,false),'부진 선수와 준수한 선수를 같이 교체');
+    loanDebt=()=>500;
+    ok(!aiImportAvailable(t,p,false),'상환액 누락');
+    loanDebt=()=>0;
+    G.fDead.by[tid]=350;
+    ok(!aiImportAvailable(t,p,false)&&!aiImportAvailable(t,p,false,true)&&__rngCalls()===calls,'보장액 중복 또는 주 난수 변경');
+  }finally{loanDebt=debt;}
+});
+T('[구단 AI 12-14] [집중 스카우트 12-15] 취임 직전 배경 시즌은 건드리지 않고 취임·이직 뒤부터 움직인다',()=>{
+  fresh();const {tid,q}=clubSearch1215();
+  G.day=KD(11,12);
+  G.unemp={k:'world',from:G.user,since:G.day}; G.fwAI={};
+  const calls=__rngCalls();
+  ok(aiWinOn()&&!aiRecruitOn(tid)&&!aiImportPreview(tid).length,'취임 전 구단 운영 개입');
+  aiImportTrack(tid,q);
+  ok(!G.fwAI[tid],'취임 전 관찰 명단 변경');
+  G.unemp=null;
+  ok(aiRecruitOn(tid)&&!aiRecruitOn(G.user),'취임 직후 구단 구분');
+  G.unemp={k:'fire',from:G.user,since:G.day};
+  ok(aiRecruitOn(tid)&&aiRecruitOn(G.user)&&__rngCalls()===calls,'실제 야인 기간 누락 또는 주 난수 변경');
+});
+function clubScouts1215(){
+  const {tid,A}=club1214();
+  const sc=[5,4,5,2,3,3].map((skill,i)=>({id:709920+i,skill,name:'스카우트'+i,role:'am',
+    region:REG[Math.floor(i/2)],since:G.day-180}));
+  (G.lgStaff=G.lgStaff||{})[tid]={sc};
+  G.amFw={[tid]:[]};G.amPr={[tid]:{}};G.scNet={};G.last=null;A.scoutSd=9;
+  return {tid,A,sc};
+}
+T('[구단 AI 12-14] [집중 스카우트 12-15] 겨울에 주력 국내 담당자는 남기고 중복 배치된 스카우트를 미국으로 파견한다',()=>{
+  fresh();const {tid,A,sc}=clubScouts1215();
+  G.day=KD(11,1);
+  const calls=__rngCalls(),before=JSON.stringify(G.scouts);
+  scNetTick();
+  const first=sc[1],book=scNetRecord(tid,scNetYear());
+  ok(intlScoutFor('us',tid)===first&&sc[0].region===REG[0]&&sc[2].region===REG[1],'해외 담당자 누락 또는 국내 주력 이동');
+  ok(scAdapting(first)&&scMoveWhy(first)&&clubAmScouts(tid).length===5,'적응, 이동 제한 또는 국내 배치');
+  aiImportDispatch(A,book);
+  ok(sc.filter(s=>s.role==='intl').length===1,'같은 날 두 차례 이동');
+  G.day+=28;
+  ok(!scAdapting(first)&&scMoveWhy(first)&&intlLv('us',tid)===1,'4주 뒤 실효 단계 또는 8주 이동 제한');
+  aiImportDispatch(A,book);
+  ok(intlScoutFor('la',tid)&&clubAmScouts(tid).length===4&&REG.every(r=>clubAmScouts(tid).some(s=>s.region===r)),'중남미와 국내 전 권역을 함께 보지 못함');
+  ok(before===JSON.stringify(G.scouts)&&__rngCalls()===calls,'사용자 스카우트 또는 주 난수 변경');
+});
+T('[구단 AI 12-14] [집중 스카우트 12-15] 담당자 이동 제한과 국내 집중 관찰 정원, 수동 설정, 쉬움을 지킨다',()=>{
+  fresh();const {tid,A,sc}=clubScouts1215();
+  G.day=KD(3,1); G.startY=G.year;
+  const book=scNetEnsure(tid,G.year),calls=__rngCalls();
+  const none=()=>!sc.some(s=>s.role==='intl');
+  G.amFw[tid]=Array.from({length:obsCap(tid)-OBS_CAP_K+1},(_,i)=>'f'+(5000+i));
+  G.amPr[tid]=Object.fromEntries(G.amFw[tid].map(id=>[id,2]));
+  scNetTick();ok(none()&&obsFocusIds(tid).length===G.amFw[tid].length,'집중 관찰 명단 축소');
+  G.amFw[tid]=[];G.amPr[tid]={};book.manual=1;
+  aiImportDispatch(A,book);ok(none(),'수동 설정 침범');
+  delete book.manual;G.cfg.soft=true;
+  aiImportDispatch(A,book);ok(none(),'쉬움에 개입');
+  G.cfg.soft=false;
+  for(const s of sc)s.moveD=G.day-10;
+  aiImportDispatch(A,book);ok(none(),'배정 변경일 무시');
+  sc[1].moveD=G.day-60; sc[1].trip={k:'sch',man:1,from:G.day-1,to:G.day+5,tid};
+  aiImportDispatch(A,book);ok(none(),'직접 배정된 직원 차출');
+  delete sc[1].trip.man;scNetTick();
+  ok(intlScoutFor('us',tid)===sc[1]&&calls===__rngCalls(),'창단 구단의 캠프 파견 또는 주 난수 변경');
+});
+T('[구단 AI 12-14] [집중 스카우트 12-15] 창단 첫해는 학교 방문 기본 일정 중에도 국내 공백부터 메우고 여유 인원을 해외로 보낸다',()=>{
+  fresh();const {tid,sc}=clubScouts1215();
+  G.day=KD(3,1);G.startY=G.year;
+  for(const s of sc){
+    s.region=REG[0];
+    s.trip={k:'sch',from:G.day-1,to:G.day+1,tid,reg:s.region};
+    ok(tripValid(s,G.day,tid),'기본 일정 준비 실패');
+  }
+  const calls=__rngCalls();scNetTick();
+  const am=clubAmScouts(tid);
+  ok(am.length===5&&REG.every(r=>am.some(s=>s.region===r))&&am.some(s=>s.skill===5&&s.region===REG[0]),'국내 권역 누락 또는 기존 최고 담당자 부재');
+  const away=intlScoutFor('us',tid);
+  ok(away&&scAdapting(away)&&!away.trip&&__rngCalls()===calls,'미국 파견, 출장 종료 또는 주 난수');
+});
+T('[구단 AI 12-14] [집중 스카우트 12-15] 3월 첫날까지 이어지는 2월 자동 전지훈련 방문도 기본 일정이다',()=>{
+  fresh();const {tid,A,sc}=clubScouts1215();
+  G.day=KD(2,28);
+  const book=scNetEnsure(tid,G.year),calls=__rngCalls();
+  for(const s of sc){
+    s.trip={k:'camp',from:tripWk0(G.day),to:tripWk0(G.day)+6,tid,reg:s.region};
+    ok(tripValid(s,G.day,tid),'전지훈련 주간 준비 실패');
+  }
+  aiImportDispatch(A,book);
+  ok(intlScoutFor('us',tid)===sc[1]&&clubAmScouts(tid).length===5&&calls===__rngCalls(),'기본 방문 일정 때문에 해외 파견 누락');
+});
+T('[구단 AI 12-14] [집중 스카우트 12-15] 다음 시즌 외국인 공석이 둘 이상이면 첫 계약 전에 현지 사무소를 우선 확보한다',()=>{
+  fresh();const {tid,A,add}=club1214();
+  G.day=KD(12,1);G.last={y:G.year};G.scNet={};
+  A.cash=4000;A.scoutSd=9;delete A.loans;
+  (G.lgStaff=G.lgStaff||{})[tid]={sc:[]};
+  const book=scNetEnsure(tid,scNetYear());
+  const p=add('SP',57);p.foreign='용병';p.fy=scNetYear();p.sal=1000;
+  const calls=__rngCalls(),cost=aiImportNetwork(A,book);
+  ok(book.lv.us===3&&book.lv.la===1&&cost===380&&cost===scNetSeasonCost(tid,scNetYear()),'공석 수, 정보망 단가 또는 지역 우선순위');
+  ok(cost<=A.cash*.1&&A.cash===4000&&!aiImportNetwork(A,book)&&__rngCalls()===calls,'자금 초과, 재집행 또는 주 난수 사용');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;

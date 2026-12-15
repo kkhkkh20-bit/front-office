@@ -368,12 +368,16 @@ function fwatchIntent(id){ return fwatchOn(id)||(typeof ovwOn==='function'&&ovwO
 function fwatchToggle(id){ if(fwatchIntent(id)){ G.fwNo=[...new Set([...(G.fwNo||[]),id])]; G.fwatch=(G.fwatch||[]).filter(x=>String(x.id)!==String(id)); if(typeof ovwForget==='function')ovwForget(id); return '관찰 명단에서 뺐습니다.'; }
   { const full=fwatchFullWhy(); if(full)return full; } G.fwNo=(G.fwNo||[]).filter(x=>String(x)!==String(id)); (G.fwatch=G.fwatch||[]).push({id,since:G.day,k:0}); if(typeof ovwForget==='function')ovwForget(id); return '관찰 명단에 올렸습니다. 매주 스카우트 보고가 쌓여 평가가 정확해집니다.'; }
 /* 파악 완료(100%)까지 남은 주: 지금의 망·파견 인력으로 다음 주에 늘어날 양을 쓴다. dk는 지난 보고 기록이다. */
-function fwatchRate(p){ const r=origOf(p), isc=intlScoutFor(r); if(!scNewForeignInfo(G.user,r))return 0; return (3+intlLv(r)*3+(isc&&!scAdapting(isc)?isc.skill*2:0))*(p&&G.scgFocus===p.id?2:1); } /* 집중 스카우트 x2 (owner 11-30) */
+function fwatchRate(p,tid=G.user,focus=tid===G.user?G.scgFocus:null){
+  const r=origOf(p), isc=intlScoutFor(r,tid);
+  if(!scNewForeignInfo(tid,r))return 0;
+  return (3+intlLv(r,tid)*3+(isc&&!scAdapting(isc)?isc.skill*2:0))*(p&&focus===p.id?2:1);
+} /* 집중 스카우트 x2 (owner 11-30) */
 function fwatchEta(w){ if(!w||w.k>=100)return 0; const p=G.players[w.id], rate=p?fwatchRate(p):0; return rate>0?Math.ceil((100-w.k)/rate):null; }
 function fwatchK(id){ const w=(G.fwatch||[]).find(x=>x.id===id); return w?w.k:0; }
 /* ===== AI 구단 관찰 명단과 관찰 소문(사용자 11-17: 해외 활성화 3-3) =====
    AI 구단도 우리처럼 관찰 명단을 둔다: 영입이 필요한 자리(fNeed)의 상위 후보, 시즌 중에는 교체할 만한 후보를 4명까지. 같은 정보(공개 기록·자기 스카우트 추정)로 고르고,
-   매주 파악도가 우리와 같은 식(3 + 스카우트망 단계×3)으로 오른다. 난수를 쓰지 않는다(본게임 난수 순서 그대로).
+   Normal and hard use the same regional scout and single focused assignment as the GM. No new random draws.
    소문: 어느 구단이든 3주 넘게 지켜본 후보는 '다른 구단 관심'이 붙는다. 우리 관찰도 AI 관찰도 같은 규칙으로 몸값(요구액 인상·경쟁 제시액)에 실린다.
    예전: 우리 관찰만 경쟁 구단 하나로 쳤고(foRivals), 그보다 전에는 AI가 우리 관찰 후보에 +2점·계약 확률 1.8배를 줬다(한쪽만, 1-2에서 지움) */
 const FW_AI={max:4,long:21};
@@ -385,17 +389,53 @@ function fWatchers(q){ const id=q&&q.id, out=[], d0=G.day-FW_AI.long; if(id==nul
 
 /* 보는 구단(viewer)을 뺀 소문 구단 수: 우리 화면은 viewer=우리, AI 판단은 viewer=그 구단 */
 function fRumorN(q,viewer){ const v=viewer??ME(); return fWatchers(q).filter(t=>t!==v).length; }
+// A lead encountered between reports can join the watch list at zero
+// knowledge. A full list waits for the regular review before dropping anyone.
+function aiImportTrack(tid,p){
+  if(!aiRecruitOn(tid)||!p||p.team!=null||!fKnows(tid,p))return;
+  const old=fwatchTeam(tid);
+  if(old.length<FW_AI.max&&!old.some(w=>w.id===p.id))
+    (G.fwAI=G.fwAI||{})[tid]=[...old,{id:p.id,since:G.day,k:0}];
+}
+
+// Agency previews and private finds are available for observation in the
+// fall. Track both arms and bats before decisions on renewals are final.
+// This list is never passed to a signing function.
+function aiImportPreview(tid){
+  if(!aiRecruitOn(tid)||period()!=='off'||G.day<KD(10,1)||G.day>=KD(12,1))return [];
+  const leads=[];
+  for(const id of G.fmarket||[]){
+    const q=G.players[id];
+    if(!q||q.team!=null||q.foreign!=='용병'||!fKnows(tid,q)||foHeld(q))continue;
+    const rights=foResFor(q);
+    if(rights&&rights.tid!==tid)continue;
+    const grade=aiImportGrade(tid,q);
+    if(grade<50)continue;
+    const score=grade+(q.isP&&isSPr(q)?2:0)+(q.fsrc==='scout'&&q.fknow?.[0]===tid?1:0);
+    leads.push({q,score});
+  }
+  const ranked=leads.sort((a,b)=>b.score-a.score||a.q.id-b.q.id).map(x=>x.q);
+  const other=ranked.find(p=>p.isP!==ranked[0].isP);
+  return other?[ranked[0],other,...ranked.slice(1).filter(p=>p!==other)]:ranked;
+}
 function fwAiWeek(){ const W=G.fwAI=G.fwAI||{}, me=ME(); delete W[me]; const M=new Set(G.fmarket||[]), sea=period()==='season', open=foreignOpen()&&(!sea||G.day<=foreignDL());
   for(const t of G.teams){ if(t.id===me)continue; const old=fwatchTeam(t.id).filter(w=>M.has(w.id)&&G.players[w.id]&&G.players[w.id].team==null); let C=[];
     if(open){ const nd=fNeed(t.id); if(nd)C=fTop3(t.id,nd); /* 영입 후보 상위 3명(계약할 수 있는 후보만): AI가 실제로 고르는 목록 그대로 */
       if(aiRecruitOn(t.id)&&(!nd||nd.up))C.push(...aiImportWatch(t.id));
       else if(!nd&&sea&&fReplLeft(t.id,'용병')>0){ const w=foreignOf(t.id).filter(x=>x.foreign==='용병').sort((a,b)=>ovr(a)-ovr(b))[0]; /* 시즌 중: 가장 약한 용병보다 나아 보이는 같은 유형 후보(aiForeignReview와 같은 비교) */
         if(w)C=(G.fmarket||[]).map(id=>G.players[id]).filter(x=>x&&x.team==null&&x.foreign==='용병'&&x.isP===w.isP&&fKnows(t.id,x)&&!foHeld(x)&&fScoreBy(t.id,x)>ovr(w)+3).sort((a,b)=>fScoreBy(t.id,b)-fScoreBy(t.id,a)).slice(0,2); } }
+    else C=aiImportPreview(t.id);
     const ids=[...new Set(C.map(x=>x.id))].slice(0,FW_AI.max), lv=Math.min(2,Math.floor(fScoutLv(t.id)||0));
+    // Focus on the best returning lead that can actually get a report. Never
+    // spend the weekly assignment on a new name or an already complete file.
+    const scouting=aiRecruitOn(t.id);
+    const focus=scouting&&ids.find(id=>old.some(w=>w.id===id&&w.k<100)&&
+      scNewForeignInfo(t.id,origOf(G.players[id])));
     const L=ids.map(id=>{ const w=old.find(x=>x.id===id); if(w){
       const r=origOf(G.players[id]);
       if(scNewForeignInfo(t.id,r)){
-        w.k=clamp(w.k+3+(scRulesOn()?intlLv(r,t.id):lv)*3,0,100);
+        const rate=scouting?fwatchRate(G.players[id],t.id,focus??null):3+(scRulesOn()?intlLv(r,t.id):lv)*3;
+        w.k=clamp(w.k+rate,0,100);
         traitObserve(G.players[id],t.id,'scout');
         const p=G.players[id]; if(p.scRanges)delete p.scRanges[t.id];
       }
