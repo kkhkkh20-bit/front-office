@@ -6,6 +6,13 @@ const list='#app .roster-list > .tw:has(>table.rt-slot)';
 
 function instrument(el){
   window.testPan={el,writes:[],samples:[]};
+  el.addEventListener('touchstart',e=>{
+    if(e.touches.length!==1)return;
+    testPan.move=null;testPan.writes=[];testPan.samples=[];
+  },{passive:true});
+  el.addEventListener('touchmove',()=>{
+    if(!testPan.move)testPan.move=[el.scrollLeft,el.scrollTop,testPan.samples.length];
+  },{capture:true,passive:true});
   for(const key of ['scrollLeft','scrollTop']){
     const d=Object.getOwnPropertyDescriptor(Element.prototype,key);
     Object.defineProperty(el,key,{
@@ -18,12 +25,12 @@ function instrument(el){
   el.addEventListener('scroll',()=>testPan.samples.push([el.scrollLeft,el.scrollTop]),{passive:true});
 }
 function read(){
-  const {el,writes,samples}=testPan,s=getComputedStyle(el),r=el.getBoundingClientRect();
+  const {el,writes,samples,move}=testPan,s=getComputedStyle(el),r=el.getBoundingClientRect();
   return {
     x:el.scrollLeft,y:el.scrollTop,maxX:el.scrollWidth-el.clientWidth,maxY:el.scrollHeight-el.clientHeight,
     lock:el.dataset.rosterPan||'',overflow:[s.overflowX,s.overflowY],sheet:!!UI.sheet,
     connected:el.isConnected,pageX:scrollX,top:r.top,over:document.documentElement.scrollWidth-innerWidth,
-    writes,samples
+    writes,samples,move
   };
 }
 
@@ -38,14 +45,11 @@ async function test(B){
     await page.waitForFunction(()=>!testPan.el.dataset.rosterPan,null,{timeout:3500});
     await page.evaluate(([x,y])=>{testPan.el.scrollTo(x,y);},[x,y]);
     await settle(135);
-    await page.evaluate(()=>{testPan.writes=[];testPan.samples=[];});
-    return state();
   }
 
-  async function drag(axis,dx,dy,{first,stop='End',quick=false}={}){
+  async function drag(axis,dx,dy,{first,stop='End',quick=false,edge=false,fling=false}={}){
     const px=dx<0?287:93,py=Math.round((await state()).top+358);
     await touch('Start',[px,py]);
-    await page.evaluate(()=>{testPan.writes=[];testPan.samples=[];});
     const start=await state();
     const [fx,fy]=first||[dx/2,dy/2];
     for(let i=1;i<=14;i++){
@@ -64,13 +68,24 @@ async function test(B){
       await touch('Cancel');
     }else await touch(stop);
     if(!quick)await page.waitForFunction(()=>!testPan.el.dataset.rosterPan,null,{timeout:3500});
-    const end=await state(),drift=Math.abs(end[other]-start[other]);
+    const end=await state();
     const corrections=end.writes.filter(([k])=>k===['scrollLeft','scrollTop'][index]);
-    const peak=Math.max(drift,...end.samples.map(a=>Math.abs(a[index]-start[other])));
+    // A new finger may land between compositor frames. Only the end of the
+    // previous leftward fling can precede the first move. Never snap back.
+    let pinned=start[other],samples=end.samples;
+    if(fling){
+      const [x,,at]=end.move;
+      assert.equal(other,'x');
+      const tail=[...samples.slice(0,at).map(a=>a[0]),x];
+      assert(tail.every((v,i)=>!i||v<=tail[i-1]),'previous fling reversed');
+      assert(x<=start.x&&end.x<=x,'jumped back to the previous touchstart');
+      pinned=x;samples=samples.slice(at);
+    }
+    const peak=Math.max(Math.abs(end[other]-pinned),...samples.map(a=>Math.abs(a[index]-pinned)));
     assert(end.connected&&!end.sheet&&end.over<=1&&end.pageX===0,'page moved or opened a player');
     assert(peak<=1&&corrections.length<=2,JSON.stringify({axis,dx,dy,peak,corrections}));
     const distance=Math.abs(start[axis]-end[axis]);
-    assert(distance>20,JSON.stringify({axis,dx,dy,start:start[axis],end:end[axis]}));
+    assert(edge?distance<=1:distance>20,JSON.stringify({axis,dx,dy,start:start[axis],end:end[axis]}));
     console.log('PASS',page.viewportSize().width,axis,[dx,dy],stop,{distance,peak,writes:corrections.length});
     return end;
   }
@@ -88,10 +103,15 @@ async function test(B){
       await reset(x,120);await drag('y',-151,-149);
       await reset(0,120);await drag('x',-170,-96);
       await reset(x,120);await drag('x',-146,-175,{first:[-86,-29],stop:'Cancel'});
+      // A rightward pull on the first column and a downward pull at the top must not leak.
+      await reset(0,145);await drag('x',150,-96,{edge:true});
+      await reset(x,0);await drag('y',-96,156,{edge:true});
       if(width===390){
         await reset(x,120);await drag('x',-132,-73,{stop:'Pinch'});
-        await reset(x,120);await drag('x',155,94,{quick:true});
-        await drag('y',-87,-172);
+        for(let i=0;i<3;i++){
+          await reset(x,120);await drag('x',155,94,{quick:true});
+          await drag('y',-87,-172,{fling:true});
+        }
         await reset(x,165);await drag('y',99,154);
         await reset(0,125);await drag('x',-174,-108);
       }
@@ -102,6 +122,20 @@ async function test(B){
       await page.goBack({waitUntil:'commit'});await settle(280);
       assert(await page.evaluate(()=>!UI.sheet&&fmKey()==='roster:list'),'return to roster');
       console.log('PASS',width,'player and back');
+      if(width===390){
+        for(const view of ['classic','rate']){
+          await page.evaluate(v=>{
+            UI.seg='pit';UI.rscope='all';UI.rlayout=v==='classic'?'table':'rate';
+            rosterClassic(v==='classic');render();
+          },view);
+          await settle(245);await page.locator(list).first().evaluate(instrument);
+          if(view==='classic')assert(await page.locator(list+' table.rt-classic').count());
+          await reset(45,80);await drag('y',-105,-164);
+          await reset(0,90);await drag('x',-163,102);
+          console.log('PASS',width,view,'pitchers');
+        }
+        await page.evaluate(()=>{rosterClassic(false);UI.rlayout='table';});
+      }
     }
     assert.deepEqual(errors,[]);
   }finally{await page.close();}

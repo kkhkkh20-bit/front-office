@@ -490,7 +490,13 @@ if(typeof addEventListener!=='undefined'&&typeof document!=='undefined'){ let x0
     if(!ax){
       if(Math.max(mx,my)<8)return;
       ax=mx>my*(roster?1.1:1)?'x':'y'; /* 대각선에 가까운 선수 탐색은 세로 우선 */
-      if(roster)roster.dataset.rosterPan=ax;
+      if(roster){
+        /* 바로 다시 밀면 touchstart 뒤에도 직전 관성이 한 프레임 더 간다.
+           새 방향을 정한 순간의 위치에 고정해야 표가 직전 위치로 되튀지 않는다. */
+        const pos=lock.find(([el])=>el===roster);
+        if(ax==='y')pos[1]=roster.scrollLeft; else pos[2]=roster.scrollTop;
+        roster.dataset.rosterPan=ax;
+      }
     }
     if(!e.cancelable)return;
     if(e.target.closest&&e.target.closest('input,textarea,canvas,.fdt-w'))return; /* 슬라이더·3D·드래프트 표(자체 처리)는 그대로 */
