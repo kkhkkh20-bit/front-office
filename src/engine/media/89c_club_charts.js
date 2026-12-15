@@ -83,8 +83,9 @@ function cchRoleRest(h,line){
   const rest=cchRoleLine();
   for(const k of CCH_ROLE_KEYS){
     const n=(k==='r'?(h.r??h.er):h[k])||0;
-    const v=line[k]||0;
-    if(!Number.isSafeInteger(v)||v<0||v>n&&k!=='r')return null;
+    const v=line[k]??0;
+    if(!Number.isSafeInteger(n)||n<0||!Number.isSafeInteger(v)||v<0)return null;
+    if(v>n&&!(k==='r'&&(h.r==null||h.rx)))return null;
     // Older rows can lack total runs allowed. Never infer extra earned runs.
     rest[k]=Math.max(0,n-v);
   }
@@ -105,10 +106,17 @@ function cchStarts(p,h,H){
     const d=r[10];
     if(d===1)o.w++;else if(d===2)o.l++;else if(d===3)o.sv++;else if(d===4)o.hld++;
   }
-  // A complete side suffices. An old log with both sides missing does not.
-  if(sp.g===h.gs&&cchRoleRest(h,sp))return sp;
-  if(rp.g===h.g-h.gs)return cchRoleRest(h,rp);
-  return null;
+  // One complete side suffices only if the other side agrees with it.
+  // Old rows have no total runs allowed, so use earned runs for that check.
+  const starts=sp.g===h.gs;
+  if(!starts&&rp.g!==h.g-h.gs)return null;
+  const other=starts?rp:sp,rest=cchRoleRest(h,starts?sp:rp);
+  if(!rest)return null;
+  for(const k of CCH_ROLE_KEYS){
+    if(k==='r'&&(h.r==null||h.rx))continue;
+    if(other[k]>rest[k]||(other.g===rest.g&&other[k]!==rest[k]))return null;
+  }
+  return starts?sp:rest;
 }
 /* Before dropping a game log, save just the starts of a mixed stint.
    The season object is replaced at the year boundary. No permanent log. */
@@ -120,7 +128,9 @@ function cchKeepStarts(p){
   for(const h of H){
     if(!(h.gs>0&&h.gs<h.g))continue;
     const sp=cchStarts(p,h,H);
-    if(sp)(G.sea.roleStarts??={})[p.id+':'+h.t]=sp;
+    const key=p.id+':'+h.t;
+    if(sp)(G.sea.roleStarts??={})[key]=sp;
+    else if(G.sea.roleStarts)delete G.sea.roleStarts[key];
   }
 }
 function cchRoles(tid,L){
