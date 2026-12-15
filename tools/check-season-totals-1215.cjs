@@ -2,14 +2,38 @@
    SNAP_POST=1 SEASONS=2 SNAP=1,2 OUT=<dir> node tools/perf-long-save-1204.cjs
    node tools/check-season-totals-1215.cjs --history <dir>/long-1-post.json <dir>/long-2-post.json
    With --history, use a newly simulated postseason with per-game scores and its January report.
+   Add --reload to run both files through the current dist/engine.js twice before checking.
    Omit --history to check a season before the following January has been saved. */
 'use strict';
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const {parseArgs}=require('node:util');
-const {values,positionals}=parseArgs({allowPositionals:true,options:{history:{type:'boolean'}}});
-assert.ok(positionals.length,'Pass at least one long-<n>-post.json file');
-const read=file=>JSON.parse(fs.readFileSync(file,'utf8'));
+// The legacy roster and calendar can be repaired on the first load. A second
+// load must be byte-stable, leave the results intact and use no main draws.
+function checkpointLoader(source){
+  const restore=new Function('verifyCheckpoint',source+`
+    DEMO.on=false;
+    return (game,label)=>{
+      let draws=0;
+      G=game;worldReset();
+      FO_RNG=()=>{draws++;return .5;};
+      migrateDraft();
+      verifyCheckpoint.equal(draws,0,label+' used the main RNG');
+      return G;
+    };`)(assert);
+  const digest=s=>require('node:crypto').createHash('sha256').update(s).digest('hex');
+  const scores=g=>digest(JSON.stringify([g.year,g.day,g.user,g.sea?.rec,g.sea?.tl,
+    g.games?.map(b=>[b.gid,b.day,b.home,b.away,b.hs,b.as])]));
+  return (game,label)=>{
+    const original=scores(game);
+    const first=restore(game,label);
+    assert.equal(scores(first),original,label+' changed dates, teams or scores');
+    const saved=JSON.stringify(first);
+    const again=restore(JSON.parse(saved),label);
+    assert.equal(digest(JSON.stringify(again)),digest(saved),label+' changed on second load');
+    return again;
+  };
+}
 
 // The postseason starts in the first file. The following January has both
 // the completed bracket and the independent season summary shown to the GM.
@@ -163,7 +187,15 @@ function verify(g,january){
   }
   console.log(`PASS ${y} · ${ids.length} clubs · ${games} games · ${runs} runs · ${homers} HR`+(january?' · history · '+postseason+' postseason games':''));
 }
-for(const file of positionals){
-  if(values.history)assert.match(file,/-post\.json$/);
-  verify(read(file),values.history?read(file.replace(/-post\.json$/,'.json')):null);
+
+if(require.main===module){
+  const {values,positionals}=parseArgs({allowPositionals:true,options:{history:{type:'boolean'},reload:{type:'boolean'}}});
+  assert.ok(positionals.length,'Pass at least one long-<n>-post.json file');
+  const restore=values.reload?checkpointLoader(fs.readFileSync(require('node:path').resolve(__dirname,'../dist/engine.js'),'utf8')):g=>g;
+  const read=file=>restore(JSON.parse(fs.readFileSync(file,'utf8')),file);
+  for(const file of positionals){
+    if(values.history)assert.match(file,/-post\.json$/);
+    verify(read(file),values.history?read(file.replace(/-post\.json$/,'.json')):null);
+  }
 }
+module.exports={checkpointLoader};
