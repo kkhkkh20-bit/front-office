@@ -182,7 +182,7 @@ function rsPhotoView(r){
     ${r.staff.length?`<details><summary>스태프 사진 ${r.staff.length}장(아직 쓰지 않음)</summary>${li(r.staff)}</details>`:''}</div>`;
 }
 function rsSteps(cur){ return `<ol class="fdsteps">${['로스터 파일','확인','구단 선택'].map((l,i)=>`<li class="${i+1<cur?'done':i+1===cur?'on':''}"><b>${i+1}</b><span>${l}</span></li>`).join('')}</ol>`; }
-function rsCanStart(p){ return !!(p.players||p.clubs.length||p.title||p.ids||(p.photo&&(p.photo.linked||p.photo.logos||p.photo.staffLinked))); }
+function rsCanStart(p){ return !!(p.aliasN||p.abroadN||p.abroadStats||p.twoWay||p.players||p.clubs.length||p.title||p.ids||(p.photo&&(p.photo.linked||p.photo.logos||p.photo.staffLinked))); }
 function rsLaunch(p){
   if(UI.rs?.localRequest)rsCancelLocal(UI.rs);
   if(!UI.rsStart)UI.rsStart={original:UI.world,originalJ:UI.worldJ};
@@ -220,6 +220,7 @@ function rsPreviewView(p,file){
       ${s.sel&&!p.errors.length&&s.data?.sheets?.선수?.length>1?`<button class="btn small" data-a="rseLib" data-v="${esc(s.sel)}" data-rse-assist="1">AI로 사본 보충</button>`:''}</div>
     ${p.desc?`<p class="rs-desc">${esc(p.desc)}</p>`:''}
     <div class="rs-num"><span><b>${a.players}</b><i>전체 선수</i></span><span><b>${a.photos}</b><i>선수 사진</i></span><span><b>${a.staff}</b><i>스태프 사진</i></span><span><b>${a.logos} / ${a.clubs.length}</b><i>구단 로고</i></span></div>
+    ${rsWorldSummary(p)}
     ${p.ids?`<p class="small rs-bulk">기본 명단에서 수정 <b>${p.edit}</b>명 · 추가 <b>${p.players}</b>명 · 삭제 <b>${p.removed}</b>명 · 기록 반영 ${p.stats}명</p>`:''}
     ${p.errors.length?`<details class="bad" open><summary>건너뛴 항목 ${p.errors.length}건</summary>${rseErrors(p.errors)}</details>`:''}
     ${p.warnings?.length?`<details${s.msg?' open':''}><summary>확인할 점 ${p.warnings.length}건 (시작할 수 있습니다)</summary>${rseErrors(p.warnings)}</details>`:''}

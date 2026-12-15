@@ -11,7 +11,7 @@ function ovsDetach(p){ delete G.players[p.id]; apDirty(); p.id=ovsNid(); return 
 /* 새 게임 한 번: 시작 세계와 따로 씨앗을 둔 난수로 해외파·후보군을 만든다 */
 function ovsWorldStart(){ if(!G||G.ovsW)return; G.ovsW=1; const n0=G.nextId;
   const seed=rngHash('ovs3',G.year,Object.keys(G.players).length,...G.teams.map(t=>Math.round((t.scoutSd||0)*1e6)));
-  try{ withRng(seed,()=>{ try{ ovsSeedKr(); ovsPregen(); }catch(e){} try{ ovpInit(); ovpPregen(); }catch(e){} }); }finally{ G.nextId=n0; } }
+  try{ withRng(seed,()=>{ try{ if(!G.rsIntl?.players?.length)ovsSeedKr(); ovsPregen(); }catch(e){} try{ ovpInit(); ovpPregen(); }catch(e){} }); }finally{ G.nextId=n0; } }
 /* ----- 3-1 시작 해외파 ----- */
 /* k: 종류 · lg: 계약 리그 · age·o: 나이·국내 능력 범위 · ago: 떠난 지(해외 시즌 수) · rem·amt: 남은 계약 연수(올해 포함)·연봉(만 달러) · p: 나올 확률 */
 const OVS_SEED=[{k:'star',lg:'MLB',age:[29,31],o:[66,69],ago:[2,3],rem:[3,4],amt:[1100,1700],how:'포스팅'},

@@ -258,7 +258,14 @@ function patchPayload(title,author,gameVersion){
     if(!savedStaff.has(row.p.id)&&patchImage(patchPhotoPath(row.p.id)))staff.push({key:row.key,values:{photo:true}});
   }
   for(const row of staff)attach(row.values,patchImage(patchPhotoPath(row.key.id)),'photos/staff-'+row.key.id);
-  return {manifest:{version:PATCH_VERSION,title:String(title||'프런트야구 패치').trim().slice(0,80),author:String(author||'').trim().slice(0,80),
+  const abroad=[];
+  for(const a of G.abroad||[]){
+    if(!a.rsSource||a.end!=null||a.back)continue;
+    const row={id:a.id};
+    attach(row,patchImage('p:'+a.id),'photos/p'+a.id);
+    if(row.image)abroad.push(row);
+  }
+  return {...(abroad.length?{abroad}:{}),manifest:{version:PATCH_VERSION,title:String(title||'프런트야구 패치').trim().slice(0,80),author:String(author||'').trim().slice(0,80),
     created:new Date().toISOString(),gameVersion:String(gameVersion),contents:[]},identity,players,staff,images};
 }
 function patchValidate(p){
