@@ -41,6 +41,8 @@ function schoolGround(n){
   const venue={kind:'school',name:n+' 야구장',facilities,dome:false,
     turf:!!fc.turf,lights:!!fc.light,area:S.area};
   const club={school:true,tid:'school:'+n,home:n,name:n,primary,secondary,
+    capMark:kit?.stitch?.initial?kitCapSource(kitClothView(kit)):null,
+    capLetter:kit?.stitch?.letters,
     crest:kit?.mark||schoolMonogram(n,primary,secondary),pattern:kit?.pattern||0};
   return {...club,name:venue.name,venue,visitor:club};
 }

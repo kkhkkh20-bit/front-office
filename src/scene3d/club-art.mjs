@@ -14,9 +14,9 @@ export function syncClubArt(s,park,kits,letters){
  const teams=s.clubArt||(s.clubArt=new Map());
  for(const team of [park,park.visitor]){
   if(!team)continue;
-  const {tid,crest,mark,kit,capMark,pattern,primary,secondary,school}=team,old=teams.get(tid);
-  if(old&&old.crest===crest&&old.mark===mark&&old.kit===kit&&old.capMark===capMark&&old.primary===primary&&old.secondary===secondary&&old.pattern===pattern&&old.school===school)continue;
-  const assets={tid,crest,mark,kit,capMark,pattern,primary,secondary,school,version:(old?.version||0)+1};
+  const {tid,crest,mark,kit,capMark,capLetter,pattern,primary,secondary,school}=team,old=teams.get(tid);
+  if(old&&old.crest===crest&&old.mark===mark&&old.kit===kit&&old.capMark===capMark&&old.capLetter===capLetter&&old.primary===primary&&old.secondary===secondary&&old.pattern===pattern&&old.school===school)continue;
+  const assets={tid,crest,mark,kit,capMark,capLetter,pattern,primary,secondary,school,version:(old?.version||0)+1};
   teams.set(tid,assets);
   const load=src=>{
    if(!isClubImage(src)||typeof Image==='undefined')return null;
@@ -33,7 +33,7 @@ export function syncClubArt(s,park,kits,letters){
    return ref;
   };
   assets.badge=load(crest);
-  assets.cap=load(kits?.[mark]||capMark)||assets.badge;
+  assets.cap=capLetter?load(capMark):load(kits?.[mark]||capMark)||assets.badge;
   if(kit){assets.home=load(kit.h);assets.away=load(kit.a);}
  }
 }
@@ -192,7 +192,8 @@ export function jerseySheet(s,t,inkColor,edge,light){
 }
 export function mark(s,t,bg){
  const {art,id}=identity(s,t);
- const code=(t.code||t.club||'').slice(-1);
+ // The first frame can precede the team's PNG decode.
+ const code=art?.capLetter||(t.code||t.club||'').slice(-1);
  const color=new Color(bg);
  const fg=color.r*.22+color.g*.7+color.b*.08>.58?'#132139':'#fffffc';
  return ink(s,JSON.stringify(['hat',...id,bg]),256,256,(g,image)=>{
