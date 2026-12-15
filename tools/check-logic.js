@@ -30133,6 +30133,7 @@ T('[12-15 능력치 S2] AI 고용 동등: AI·맡긴 우리 구단 코치·의�
   ok(checked>0,'비교한 자리 없음');
   for(const tid of G.teams.map(t=>t.id).slice(0,4))for(const k of MEDKEYS){ const L=(G.medSt.mkt||[]).filter(c=>c.role===k&&!medHireWhy(tid,c,2)); if(!L.length)continue; const p=medAiPick(tid,k,1e9,-1), top=Math.max(...L.map(medDom)); ok(p&&medDom(p)===top,'의료진 AI 영입이 중점 평균 1위가 아님 '+tid+k); }
   ok(__rngCalls()===r0,'주 난수 변화');
+});
 T('[살아있는 야구계 3단계 12-15 대학] 대학 야구부 객체(감독·명단·명성), 감독 교체는 공용 지도자 풀, 미지명 4학년 해시 진로 (사용자·AI 같은 규칙, 주 난수 불변)',()=>{
   fresh(); schList(); amPipe(); const y=G.year; const r0=__rngState(), c0=__rngCalls();
   WORLD_BUILD++; try{ ok(colEnsure()===null&&!G.col,'세계 생성 중에는 꺼짐'); }finally{ WORLD_BUILD--; }
