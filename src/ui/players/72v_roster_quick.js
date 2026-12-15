@@ -122,3 +122,106 @@ A.rseAwardAdd=function(k){
   if(s.simple){ A.rseDetail('1'); return; }
   s.msg='맨 위에 수상을 추가했습니다. 연도와 당시 구단, 부문을 확인해 주세요.';s.bad=false;render();rseScrollTo(1,true);
 };
+
+/* Defer the league-wide sample pass until this panel is opened. Compute
+   with the same import function, on copies, and never refresh chosen
+   values silently when the player, the year, or the sheet changes. */
+function rseRecentBox(){
+  return '<details data-rse-recent class="rse-recent"><summary>최근 3년 성적으로 계산</summary><div data-rse-compare></div></details>';
+}
+function rseRecentValues(s){
+  const P=s.sheets.선수, i=s.detail, h=rseHead(P), row=P[i], get=k=>exlText(row[h.indexOf(k)]);
+  const pos=rsInPos(get('포지션')), isP=['SP','RP','P'].includes(pos), y=rsSettings(s.sheets).y;
+  if(!pos||!get('이름')||!get('구단'))return {msg:'이름과 소속 구단, 포지션을 먼저 정해 주세요.'};
+  const source=rsRatingSource(P,s.sheets.기록,y), lines=source(row,isP);
+  if(!lines.length)return {msg:`${y-3}~${y-1}년 ${isP?'등판':'타격'} 기록이 없습니다. 아래 시즌 기록에서 이름·구단·생년월일을 확인하거나 기록을 추가하세요.`};
+  const main=(isP?RS_AUTO_P:RS_AUTO_B).map(k=>EDR_RL[k]);
+  const left=[exlRxLabel('vl'),exlRxLabel('vr')], parts=isP?[]:[exlRxLabel('bab','BABIP'),exlRxLabel('avk','삼진 회피')];
+  const keys=main.concat(left,parts);
+  const tmp=[h.slice(),row.slice()];
+  for(const k of keys)if(h.includes(k))tmp[1][h.indexOf(k)]='';
+  tmp[1][h.indexOf('포지션')]=pos;
+  const result=rsAutoRatings(tmp,null,y,()=>lines);
+  const choices=[];
+  for(const label of keys){
+    const c=h.indexOf(label), value=tmp[1][tmp[0].indexOf(label)];
+    if(c<0||!Number.isFinite(value)||left.includes(label)&&!result.match||rseLocked(s,label,c,row,h))continue;
+    const current=get(label), same=current!==''&&+current===value;
+    choices.push({label:label.replace(/^세부 /,''),c,value,current,same});
+  }
+  return {i,y,isP,choices,lines:rsRatingBreakdown(lines),rev:s.revision||0};
+}
+function rseRecentHtml(a){
+  if(a.msg)return `<p class="small muted">${esc(a.msg)}</p>`;
+  const {isP,lines,choices}=a;
+  // Apportion tenths so ordinary rounded percentages still add to 100.
+  const shares=lines.map(t=>Math.floor(1000*t.share)), fractions=lines.map((t,i)=>({i,f:t.share*1000-shares[i]}));
+  if(lines.some(t=>t.units))for(const {i} of fractions.sort((a,b)=>b.f-a.f).slice(0,1000-shares.reduce((a,b)=>a+b,0)))shares[i]++;
+  const rows=lines.map((t,i)=>{
+    const label=t.y?t.y+' '+t.lvl:'1군 통산';
+    const size=isP?Math.floor(t.outs/3)+(t.outs%3?'.'+(t.outs%3):'')+'이닝':t.n+'타석';
+    const rate=t.rate==null?'—':t.rate.toFixed(isP?2:3).replace(/^0\./,'.');
+    const share=t.share>0&&!shares[i]?'&lt;0.1%':shares[i]/10+'%';
+    return `<div><span>${label}</span><span>${size}</span><span>${rate}</span><b>${share}</b></div>`;
+  }).join('');
+  const changed=choices.filter(v=>!v.same);
+  const checks=choices.map(t=>`<label class="${t.same?'muted':''}"><input type="checkbox" data-rse-grade="${t.c}"${t.same?' disabled':!t.current?' checked':''}>
+      <span>${esc(t.label)}</span><span>${esc(t.current||'빈칸')} → <b>${t.value}</b></span></label>`).join('');
+  return `<div class="rse-recent-report">
+      <div>
+        <div class="rse-recent-years small"><div class="muted"><span>시즌</span><span>${isP?'이닝':'타석'}</span><span>${isP?'ERA':'타율'}</span><span>표본 비중</span></div>${rows}</div>
+        <p class="small muted">${a.y-1}년 50% · ${a.y-2}년 30% · ${a.y-3}년 20%. ${isP?'상대 타자 수':'타석 수'}를 곱하고 퓨처스는 42%로 줄여 표본 비중을 구합니다. 항목별로 기록이 적을수록 포지션 평균에 가까워집니다.</p>
+        ${lines.some(t=>!t.y)?'<p class="small muted">연도별 1군 기록이 없어 통산 중 일부만 참고했습니다.</p>':''}
+      </div>
+      <div>
+        <p class="small">현재 → 추천 <span class="muted">20~80 기준 · 국내 기록만 반영</span></p>
+        <div class="rse-recent-checks small">${checks}</div>
+        ${changed.length?`<p class="small muted">선택한 값만 바뀝니다. ${choices.some(q=>q.label==='BABIP')?'표시 컨택에는 BABIP와 삼진 회피도 쓰입니다. ':''}잠재력·성격·특성은 유지합니다.</p>
+          <div class="row between"><button type="button" class="btn small" data-a="rseRecentAll">전체 선택</button><button type="button" class="btn small primary" data-a="rseRecentApply">선택 적용</button></div>`:'<p class="small muted">현재 능력치가 추천값과 같습니다.</p>'}
+      </div>
+    </div>`;
+}
+function rseRecentCount(el){
+  const checks=el.querySelectorAll('[data-rse-grade]:enabled'), n=el.querySelectorAll('[data-rse-grade]:checked').length;
+  const btn=el.querySelector('[data-a="rseRecentApply"]');
+  if(!btn)return;
+  el.querySelector('[data-a="rseRecentAll"]').textContent=n===checks.length?'전체 해제':'전체 선택';
+  btn.disabled=!n; btn.textContent=n?n+'개 적용':'선택 적용';
+}
+if(typeof document!=='undefined'){
+  document.addEventListener('toggle',e=>{
+    const el=e.target,s=UI.rse;
+    if(!el.matches?.('[data-rse-recent]')||!el.isConnected||!el.open||s?.tab!=='p'||!s.detail)return;
+    const a=rseRecentValues(s);
+    el.rseReport=a;
+    el.querySelector('[data-rse-compare]').innerHTML=rseRecentHtml(a);
+    rseRecentCount(el);
+  },true);
+  document.addEventListener('change',e=>{
+    if(e.target.matches?.('[data-rse-grade]'))rseRecentCount(e.target.closest('[data-rse-recent]'));
+  });
+}
+Object.assign(A,{
+  rseRecentAll(){
+    const el=document.querySelector('[data-rse-recent][open]'); if(!el)return;
+    const on=!!el.querySelector('[data-rse-grade]:enabled:not(:checked)');
+    for(const t of el.querySelectorAll('[data-rse-grade]:enabled'))t.checked=on;
+    rseRecentCount(el);
+  },
+  rseRecentApply(){
+    const el=document.querySelector('[data-rse-recent][open]'), a=el?.rseReport, s=UI.rse;
+    if(!a?.choices||s?.tab!=='p'||s.saving||s.detail!==a.i||a.rev!==(s.revision||0))return;
+    const selected=a.choices.filter(t=>!t.same&&el.querySelector('[data-rse-grade="'+t.c+'"]:checked'));
+    if(!selected.length)return;
+    const P=s.sheets.선수, row=P[a.i], h=rseHead(P), f=k=>exlText(row[h.indexOf(k)]);
+    const key=JSON.stringify([f('이름'),exlDate(f('생년월일'))]);
+    s.undo.push({k:'선수',t:'p',i:a.i,traitRow:row.slice(),previousAuto:{...s.autoOff}});
+    if(s.undo.length>RSE_UNDO)s.undo.shift();
+    for(const t of selected){
+      row[t.c]=t.value;
+      (s.autoOff??={})[key+'|'+h[t.c]]=1;
+    }
+    rseTouched(s);s.msg=f('이름')+' 선수의 능력치 '+selected.length+'개를 적용했습니다. 목록에서 되돌릴 수 있습니다.';
+    render();
+  }
+});
