@@ -39246,6 +39246,35 @@ T('[12-16 지역 팬] 지역 분포를 저장하지 않은 겨울에도 인구 �
   }
   ok(__rngCalls()===calls,'주 난수 사용');
 });
+T('[12-16 양대리그 4단계] 지구제의 진출선은 자기 지구 선두와 마지막 와일드카드 중 따라잡을 수 있는 자리다 [양대리그]',()=>{
+  __seed(1215); fresh(); LG2ADD(16); LG2ON(); LG2PAIR(); LG2PAIR(); G.cal=buildCalendar(G.year);
+  ok(lg2DivOn(),'20구단 지구제');
+  const U=G.user,k=lg2Of(U),d=lg2Div(U);
+  const home=lg2DivTeams(k,d).map(t=>t.id).filter(t=>t!==U),other=lg2DivTeams(k,1-d).map(t=>t.id);
+  home.splice(3,0,U);
+  const arrange=(east,west)=>{
+    RACEREC((lg,i,tid)=>lg!==k?59-2*i:home.includes(tid)?east[home.indexOf(tid)]:west[other.indexOf(tid)]);
+    G.day=KD(8,20);
+    const S=standingsNow(),r=raceInfo(U),i=S.findIndex(o=>o.tid===U),line=raceCutRow(U,S);
+    ok(r.dv&&!r.in&&r.idx===4&&r.r10===6&&r.cutTid===home[2],'같은 지구에 상위 네 팀, 마지막 와일드카드는 그중 3위');
+    ok(line&&line.tid===r.cutTid&&raceGb(line,S[i])===r.gbCut,'진출선 '+[line&&line.tid,r.cutTid,raceGb(line,S[i]),r.gbCut]);
+    ok(raceCutRow(other[1],S).tid===other[0],'다른 지구 2위는 자기 지구 선두를 추격');
+    ok(raceCutRow(home[2],S).tid===home[2],'마지막 와일드카드 보유 팀도 다른 지구 선두와 비교하지 않음');
+    const state=JSON.stringify([G.sea.rec,G.lg2]),n=__rngCalls(),side=dlSide(S[i],i,S),f=fOutOfRace(U);
+    G.user=other[1];
+    ok(dlSide(S[i],i,S)===side&&fOutOfRace(U)===f,'사용자와 AI의 진출선 판정 일치');
+    G.user=U;
+    for(const row of S){
+      const info=raceInfo(row.tid,S),b=raceCutRow(row.tid,S);
+      if(!info.in)ok(b.tid===info.cutTid&&Math.max(0,raceGb(b,row))===info.gbCut,'탈락권의 실제 진출선 '+row.tid);
+      else ok(dlSide(row,S.indexOf(row),S)!=='sell'&&!fOutOfRace(row.tid),'진출권 구단은 매각·탈락 판정 제외 '+row.tid);
+    }
+    ok(__rngCalls()===n&&JSON.stringify([G.sea.rec,G.lg2])===state,'순위·지구·주 난수 보존');
+    return [side,f,r.gbCut].join();
+  };
+  ok(arrange([64,62,60,52,45],[49,46,44,42,36])==='sell,true,8','진출선에 8경기 뒤짐');
+  ok(arrange([64,62,60,58,44],[49,44,43,42,34])==='out,false,2','진출선에 2경기 뒤짐');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
