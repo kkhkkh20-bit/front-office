@@ -38587,6 +38587,26 @@ T('[로스터 진출 12-15] 일본 구단은 해당 FA 시즌의 1군 실적을 
   ok(record?.club==='벚꽃 야구단'&&record.how==='해외 FA'&&record.from===G.user&&!G.players[yes.id]&&pool.join()===String(no.id),'계약을 수락한 선수만 이동');
   ok(__rngCalls()===calls,'일본 관심·새 제안은 별도 난수');
 });
+T('[로스터 전경 12-15] 같은 구장 사진의 두 구단, 새 게임 사본과 사진 제외',()=>{
+  DEMO.on=false;const y=2027,w=withRng(7108,()=>worldForPick(null,y));
+  G=structuredClone(w);worldReset();
+  const b=rosterSetSimpleTemplate(y),h=b.구단[0], pic='data:image/webp;base64,AA==';
+  ok(h.includes('구장 전경'),'간편 양식');
+  b.구단[1][h.indexOf('구장 전경')]='home.webp';
+  b.구단[2][h.indexOf('구장 전경')]='home.webp';
+  delete b.선수; delete b.기록;
+  withRng(85,()=>{
+    patchStartingStaff();const r=rosterSetApply(b,{home:pic});
+    ok(!r.errors.length&&r.parkN===2,'구장 적용 '+r.errors);
+    ok(patchImage('park:0')===pic&&patchImage('park:1')===pic&&!patchImage('park:2'),'공유 구장');
+    const book=rosterSetWorkbook('연습','',y,{studio:true}), payload=patchPayload('연습','','1');
+    const ph=book.구단[0].indexOf('구장 전경');
+    ok(ph>=0&&book.구단[1][ph]==='park-0.webp'&&book.구단[2][ph]==='park-1.webp','다시 편집');
+    ok(payload.bookParks.length===2&&payload.bookParks.every(p=>payload.images[p.image]===pic),'파일 첨부');
+    rsOmitPictures(payload,book);
+    ok(!payload.bookParks&&book.구단.slice(1).every(c=>!c[ph])&&!Object.keys(payload.images).length&&patchImage('park:0')===pic,'사진 제외는 사본만');
+  });
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;

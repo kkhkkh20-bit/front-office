@@ -31,7 +31,7 @@ function rseColumns(s,h){
       all:['이름','사진',...h]
     }[g];
   }else if(s.tab==='c'){
-    fields={base:['구단명','로고','약칭','구단주','구단주 사진','구단주 나이','표시 연고지','구장명','연고지','수용 인원'],
+    fields={base:['구단명','로고','약칭','구단주','구단주 사진','구단주 나이','표시 연고지','구장명','구장 전경','연고지','수용 인원'],
       look:['구단명','로고','주색','보조색','홈 유니폼','원정 유니폼'],
       history:['구단명','지난 시즌 순위','지난 시즌 승','지난 시즌 패','지난 시즌 무','우승 연도']}[g];
   }else if(s.tab==='f'){
@@ -194,7 +194,7 @@ function rseShowRow(s,t,i){
 function rseCount(s){
   const count=(sheet,col)=>{ const rows=s.sheets[sheet], j=rows[0].indexOf(col);
     return [rows.length-1,rows.slice(1).filter(r=>r[j]&&rseImg(s,r[j])).length]; };
-  return [['구단주',...count('구단','구단주 사진')],['선수',...count('선수','사진')],['스태프',...count('스태프','사진')],['구단',...count('구단','로고')]];
+  return [['구단주',...count('구단','구단주 사진')],['선수',...count('선수','사진')],['스태프',...count('스태프','사진')],['구단',...count('구단','로고')],['구장',...count('구단','구장 전경')]];
 }
 function rseSideStatus(s){
   return rseCount(s).map(([label,total,n])=>`<div class="rse-coverage"><span>${label} ${label==='구단'?'로고':'사진'}</span><b>${n} <small>/ ${total}</small></b><progress max="${total||1}" value="${n}"></progress></div>`).join('');
@@ -235,8 +235,8 @@ function rseInput(s,head,row,i,c){
   if(img){
     const src=rseImg(s,v), title=esc((s.tab==='m'?'리그 로고':h)+(src?' 바꾸기':' 올리기'));
     const badgeId=exlText(row[head.indexOf('id')]);
-    const empty=String(v)?'<span>?</span>':s.tab==='c'&&/^\d+$/.test(badgeId)?`<span class="rse-def">${badge(+badgeId,24,null)}</span>`:'<span>+</span>';
-    return `<label class="rse-ph" title="${title}">${src?`<img src="${esc(src)}" alt="">`:empty}<input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" data-rse-img="${key}" aria-label="${label} 올리기"></label>${String(v)?`<button class="lnk small rse-imgx" data-a="rseImgDel" data-v="${key}" aria-label="${label} 지우기">×</button>`:''}${s.tab==='m'?`<span class="small muted"> ${title}</span>`:''}`;
+    const empty=String(v)?'<span>?</span>':s.tab==='c'&&h==='로고'&&/^\d+$/.test(badgeId)?`<span class="rse-def">${badge(+badgeId,24,null)}</span>`:'<span>+</span>';
+    return `<label class="rse-ph${h==='구장 전경'?' rse-park':''}" title="${title}">${src?`<img src="${esc(src)}" alt="">`:empty}<input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" data-rse-img="${key}" aria-label="${label} 올리기"></label>${String(v)?`<button class="lnk small rse-imgx" data-a="rseImgDel" data-v="${key}" aria-label="${label} 지우기">×</button>`:''}${s.tab==='m'?`<span class="small muted"> ${title}</span>`:''}`;
   }
   if(s.tab==='m'&&c===1&&row[0]===RS_KEYS.y)return rsYearPicker('data-rse-season',v,'시작 시즌 변경');
   if(s.tab==='m'&&c===1&&[RS_KEYS.champ,RS_KEYS.runner].includes(row[0])){

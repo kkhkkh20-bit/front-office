@@ -260,6 +260,12 @@ function patchPayload(title,author,gameVersion){
   for(const row of staff)attach(row.values,patchImage(patchPhotoPath(row.key.id)),'photos/staff-'+row.key.id);
   // Owners and unattached managers do not occupy an active staff slot.
   // They travel with a new-game workbook only, never as live staff edits.
+  const bookParks=[];
+  for(const t of G.teams){
+    const row={id:t.id};
+    attach(row,patchImage('park:'+t.id),'photos/park-'+t.id);
+    if(row.image)bookParks.push(row);
+  }
   const bookFaces=[];
   const activeStaff=new Set(staff.map(row=>row.key.id));
   const addFace=id=>{
@@ -280,7 +286,7 @@ function patchPayload(title,author,gameVersion){
     attach(row,patchImage('p:'+a.id),'photos/p'+a.id);
     if(row.image)abroad.push(row);
   }
-  return {...(abroad.length?{abroad}:{}),...(bookFaces.length?{bookFaces}:{}),manifest:{version:PATCH_VERSION,title:String(title||'프런트야구 패치').trim().slice(0,80),author:String(author||'').trim().slice(0,80),
+  return {...(abroad.length?{abroad}:{}),...(bookFaces.length?{bookFaces}:{}),...(bookParks.length?{bookParks}:{}),manifest:{version:PATCH_VERSION,title:String(title||'프런트야구 패치').trim().slice(0,80),author:String(author||'').trim().slice(0,80),
     created:new Date().toISOString(),gameVersion:String(gameVersion),contents:[]},identity,players,staff,images};
 }
 function patchValidate(p){

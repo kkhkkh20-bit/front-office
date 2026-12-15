@@ -17,7 +17,7 @@ function patchArchiveImage(bytes,type){
     return {type,size:bytes.length,packed:bytes};
   return new Blob([bytes],{type});
 }
-async function patchNormalizeImage(file,logo,keep=false,pair=false,budget=PATCH_IMAGE_MAX){
+async function patchNormalizeImage(file,logo,keep=false,pair=false,budget=PATCH_IMAGE_MAX,park=false){
   if(file.size>PATCH_IMAGE_INPUT_MAX)throw Error('이미지 원본은 20MB까지 올릴 수 있습니다.');
   if(file.type&&!/^image\/(png|webp|jpeg|gif|svg\+xml)$/.test(file.type))throw Error('그림은 PNG·JPG·WebP·SVG로 올려 주세요.');
   const packed=file.packed instanceof Uint8Array;
@@ -30,6 +30,21 @@ async function patchNormalizeImage(file,logo,keep=false,pair=false,budget=PATCH_
     // an SVG without its own size draws at any size
     if((!w||!h)&&file.type==='image/svg+xml')w=h=512;
     if(!w||!h||w*h>24000000)throw Error('이미지 해상도가 너무 큽니다.');
+    if(park){
+      if(keep&&packed&&w<=1440&&h<=1080&&url.length<=budget)return url;
+      // A ballpark is landscape, not a headshot. Keep its aspect ratio and
+      // downsample from the original until it fits the same image allowance.
+      const canvas=document.createElement('canvas'),g=canvas.getContext('2d');
+      for(const [edge,q] of [[1440,.82],[1280,.72],[1120,.68],[960,.62],[840,.59],[720,.55],[600,.53],[480,.52],[360,.49],[256,.44],[128,.42]]){
+        const scale=Math.min(1,edge/w,edge*.75/h);
+        canvas.width=Math.max(1,Math.round(w*scale));
+        canvas.height=Math.max(1,Math.round(h*scale));
+        g.imageSmoothingQuality='high';g.drawImage(im,0,0,canvas.width,canvas.height);
+        const src=canvas.toDataURL('image/webp',q);
+        if(/^data:image\/(webp|png);base64,/.test(src)&&src.length<=budget)return src;
+      }
+      throw Error('구장 전경의 크기를 줄이지 못했습니다. 다른 사진을 선택해 주세요.');
+    }
     const edge=logo?Math.max(w,h):Math.min(w,h);
     const out=logo&&file.type==='image/svg+xml'?PATCH_LOGO_EDGE:Math.min(edge,logo?PATCH_LOGO_EDGE:160);
     const encode=(n,quality)=>{
@@ -76,9 +91,10 @@ async function patchWriteFile(payload,workbook){
   const paths=new Map(), files=Object.create(null);
   const logoPaths=new Set(), photoPaths=new Map();
   const named=new Set();
-  if(workbook&&payload.bookFaces?.length)rsVisitImages(workbook,(row,c)=>{ if(row[c])named.add(exlImageKey(row[c])); });
+  if(workbook&&(payload.bookFaces?.length||payload.bookParks?.length))rsVisitImages(workbook,(row,c)=>{ if(row[c])named.add(exlImageKey(row[c])); });
+  const parks=(payload.bookParks||[]).filter(o=>named.has(exlImageKey(o.image)));
   const faces=(payload.bookFaces||[]).filter(o=>named.has(exlImageKey(o.image)));
-  for(const o of [identity.league,...identity.clubs,...players.map(r=>r.values),...staff.map(r=>r.values),...faces,...(workbook?.해외선수?payload.abroad||[]:[])]){
+  for(const o of [identity.league,...identity.clubs,...players.map(r=>r.values),...staff.map(r=>r.values),...faces,...parks,...(workbook?.해외선수?payload.abroad||[]:[])]){
     if(!o.image)continue;
     const path=o.image;
     let src=images[path];
@@ -86,7 +102,7 @@ async function patchWriteFile(payload,workbook){
     try{ data=patchFileBytes(src); }
     catch(e){
       const bytes=Uint8Array.from(atob(src.split(',')[1]),c=>c.charCodeAt(0));
-      src=await patchNormalizeImage(new Blob([bytes]),path.startsWith('logos/'));
+      src=await patchNormalizeImage(new Blob([bytes]),path.startsWith('logos/'),false,false,PATCH_IMAGE_MAX,parks.includes(o));
       data=patchFileBytes(src);
     }
     const logo=path.startsWith('logos/');
@@ -109,6 +125,7 @@ async function patchWriteFile(payload,workbook){
     for(const r of players)if(r.values?.image&&r.key?.id!=null)ren['p'+r.key.id]=r.values.image;
     for(const a of payload.abroad||[])if(a.image)ren['p'+a.id]=a.image;
     for(const f of faces)ren[exlImageKey('staff-'+f.id)]=f.image;
+    for(const park of parks)ren['park-'+park.id]=park.image;
     for(const c of identity.clubs)if(c.image)ren['club-'+c.id]=c.image;
     for(const r of staff)if(r.values?.image&&r.key?.id!=null)ren['staff-'+r.key.id]=r.values.image;
     files['data.xlsx']=codec.write(exlImageRename(workbook,ren));

@@ -91,7 +91,22 @@ function takeSquadRows(world,x){
     return {p,games:h?.g||0,line,star:x.top.some(q=>q.id===p.id)};
   }).sort((a,b)=>b.star-a.star||b.games-a.games||b.p.sal-a.p.sal||a.p.id-b.p.id);
 }
+// Only locally decoded roster photos from the pending start may reach a CSS URL.
+function rsPickPark(tid){
+  const world=pickWorld(), team=world?.teams?.[tid];
+  if(!team||UI.smode!=='take')return null;
+  const image=patchImage('park:'+tid,world);
+  if(!/^data:image\/(?:webp|png|jpeg);base64,[A-Za-z0-9+/]+=*$/.test(image))return null;
+  return {image,name:team.stad?.name||STAD_NM[tid]||'홈구장'};
+}
+function rsSquadPark(tid){
+  const dialog=LIST_SHEET.dialog, park=rsPickPark(tid);
+  dialog.classList.toggle('has-park',!!park);
+  if(park)dialog.style.setProperty('--rs-park','url("'+park.image+'")');
+  else dialog.style.removeProperty('--rs-park');
+}
 function takeSquadBody(world,x,pit){
+  const park=rsPickPark(x.tid);
   const rows=takeSquadRows(world,x), teamName=esc(tfull(pickTeam(x.tid)));
   const roster=rows.filter(({p})=>!!p.isP===pit);
   const rank=UI.weakS?nTeams():x.proj;
@@ -99,7 +114,7 @@ function takeSquadBody(world,x,pit){
   const strengths=list=>list.map(([k,r])=>esc(SLK[k]||k)+' '+r+'위').join(' · ');
   const tabs=[false,true].map((v,i)=>`<button class="btn" data-cpick="part" data-v="${i}" aria-pressed="${v===pit}">${v?'투수':'야수'} ${rows.filter(({p})=>!!p.isP===v).length}</button>`).join('');
   return `<div class="tp-squad-head"><button class="btn" data-cpick="club" data-v="-1" aria-label="이전 구단">‹</button>
-    <strong>${badge(x.tid,30,pickWorld())} ${teamName}</strong><button class="btn" data-cpick="club" data-v="1" aria-label="다음 구단">›</button></div>
+    <strong>${badge(x.tid,30,pickWorld())} <span>${teamName}${park?`<small>${esc(park.name)}</small>`:''}</span></strong><button class="btn" data-cpick="club" data-v="1" aria-label="다음 구단">›</button></div>
     <div class="tp-overview"><b>${rsRankLabel('proj')} ${rank}위</b><span>${rsRankLabel('prev')} ${x.prev}위</span><span>신인 ${rsDraftRank(x)}순위</span></div>
     ${UI.weakS?'<p class="small warn">꼴찌 시작 적용 전 명단입니다. 취임할 때 선수 구성이 달라집니다.</p>':`<div class="tp-strength"><span>강점 <b>${strengths(x.best)}</b></span><span>약점 <b>${strengths(x.worst)}</b></span></div>`}
     <div class="tp-parts">${tabs}</div>
@@ -126,6 +141,8 @@ function tpSquad(v,button){
     if(action==='part')pit=value==='1';
     if(action==='club')index=(index+Number(value)+clubs.length)%clubs.length;
     listSheetBody(body());
+    if(action==='club')rsSquadPark(clubs[index].tid);
   },()=>button);
   LIST_SHEET.dialog.classList.add('tp-squad');
+  rsSquadPark(clubs[index].tid);
 }

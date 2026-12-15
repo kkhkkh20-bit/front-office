@@ -38,6 +38,12 @@ const {openSiteGame}=require('./lib/open-site-game.cjs');
     const snap=async label=>{
       for(const width of [1366,390,320]){
         await page.setViewportSize({width,height:width===1366?768:844});
+        if(label==='park'){
+          await page.evaluate(()=>listSheetClose());
+          await page.click('.tp-club[data-v="0"]');
+          await page.waitForSelector('.tp-squad.has-park');
+          assert.ok(await page.locator('.tp-squad').evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+        }
         if(label==='three')await page.locator('[data-rse-recent]').evaluate(el=>el.scrollIntoView({block:'start'}));
         const excess=await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth);
         assert.ok(excess<=1,label+' horizontal overflow '+width+' '+excess);
@@ -61,7 +67,21 @@ const {openSiteGame}=require('./lib/open-site-game.cjs');
       await page.fill('[data-rsq-find]','예구름');
       assert.equal(await page.locator('.rsq-entry').count(),1);
       await snap('list');
-      await button('rseTab','c');await entry('예여름');await set('구단주','예가을');await button('rseDetail','0');
+      await button('rseTab','c');await entry('예여름');await set('구단주','예가을');await set('구장명','별자리 야구장');
+      const park=await page.evaluate(()=>{
+        const c=document.createElement('canvas');c.width=960;c.height=540;
+        const g=c.getContext('2d'),a=g.createLinearGradient(0,0,0,540);
+        a.addColorStop(0,'#5094be');a.addColorStop(.33,'#ffdcac');a.addColorStop(.34,'#234160');a.addColorStop(1,'#073044');
+        g.fillStyle=a;g.fillRect(0,0,960,540);
+        for(const [x,y,col] of [[540,276,'#329560'],[346,198,'#b8874d'],[284,155,'#57a347']]){
+          g.fillStyle=col;g.beginPath();g.moveTo(480,464);g.ellipse(480,464,x,y,0,-2.49,-.65);g.fill();
+        }
+        return c.toDataURL().split(',')[1];
+      });
+      const pickFile=page.locator('.rse-park [data-rse-img]').first();
+      await pickFile.setInputFiles({name:'park.png',mimeType:'image/png',buffer:Buffer.from(park,'base64')});
+      await page.waitForSelector('.rse-park img');
+      await button('rseDetail','0');
       await button('rseTab','f');await button('rseAddCandidate');
       await set('이름','예하늘');await set('감독 경력','강팀 감독');await set('작전','28');
       await snap('candidate');await button('rseDropCandidate');
@@ -110,7 +130,19 @@ const {openSiteGame}=require('./lib/open-site-game.cjs');
       },original);
       assert.deepEqual(saved,[true,true,true,true,'list']);
       await page.click('.tp-club[data-v="0"]');
+      await page.waitForSelector('.tp-squad.has-park');
+      assert.equal(await page.locator('.tp-squad-head small').textContent(),'별자리 야구장');
+      await page.click('[data-cpick=club][data-v="1"]');
+      assert.equal(await page.locator('.tp-squad.has-park,.tp-squad-head small').count(),0);
+      await page.click('[data-cpick=club][data-v="-1"]');
+      assert.match(await page.locator('.tp-squad-head').evaluate(e=>getComputedStyle(e).backgroundImage),/data:image/);
+      await snap('park');
+      await page.evaluate(()=>listSheetClose());
+      await page.click('.tp-club[data-v="0"]');
       await page.click('[data-cpick=choose][data-v="0"]');
+      await page.waitForSelector('.tp-gm-park');
+      assert.equal(await page.locator('.tp-gm-park .ts-h small').textContent(),'별자리 야구장');
+      await snap('parkGM');
       await page.fill('#gp-name','단장');await page.click('[data-a=gpStart]');
       await page.waitForFunction(()=>!UI.title&&G?.players&&!document.querySelector('[data-a=gpStart]'));
       const state=await page.evaluate(()=>{

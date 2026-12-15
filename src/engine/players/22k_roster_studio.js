@@ -3,7 +3,7 @@
 const RS_KIT=[['displayCity','표시 연고지'],['homeColor','홈 유니폼'],['awayColor','원정 유니폼']];
 // Owner names belong to new roster starts. A mid-career cosmetic overlay
 // must not replace a live executive.
-const RS_CLUB_EXTRAS=[...RS_KIT,['ownerName','구단주'],['ownerAge','구단주 나이'],['ownerPhoto','구단주 사진']];
+const RS_CLUB_EXTRAS=[...RS_KIT,['ownerName','구단주'],['ownerAge','구단주 나이'],['ownerPhoto','구단주 사진'],['parkPhoto','구장 전경']];
 const rsOwnerErr=v=>cosmNameErr(v)||(cosmNameClean(v)!==exlText(v).replace(/\s+/g,' ')?'이름에 사용할 수 없는 문자가 있습니다.':'');
 const rsOwnerExport=tid=>G.rosterSet?.owners?.includes(tid)?bossPeek(tid).own.name:'';
 const RS_SLOT='보직 코드';
@@ -39,11 +39,16 @@ function rsStudioIdentity(sheets,set,names,images,res){
     const get=l=>exlText(row?.[head.indexOf(l)]), id=get('id');
     const fields=Object.fromEntries(RS_KIT.map(([k,l])=>[k,get(l)]).filter(([,v])=>v));
     const owner=get('구단주'), photo=get('구단주 사진'), age=rsWorldNum(get('구단주 나이'),18,110);
-    if(!owner&&age==null&&!photo&&!Object.keys(fields).length)return;
+    const park=get('구장 전경');
+    if(!owner&&age==null&&!photo&&!park&&!Object.keys(fields).length)return;
     const tid=id?(/^\d+$/.test(id)?+id:null):names.get(get('구단명'));
     let err=!owner&&(photo||age!=null)?'나이와 사진을 넣으려면 구단주 이름을 입력해 주세요.':
       Number.isNaN(age)?'구단주 나이는 18~110 사이 정수입니다.':tid==null||seen.has(tid)||!G.teams[tid]?'구단 번호를 확인해 주세요.':
       owner&&rsOwnerErr(owner)?'구단주 · '+rsOwnerErr(owner):patchClubEdit(tid,fields);
+    if(!err&&park){
+      err=exlImagePut('park:'+tid,park,images);
+      if(!err&&!EXL_IMAGE_OFF.includes(park))res.parkN=(res.parkN||0)+1;
+    }
     if(!err&&owner){
       const own=bossOf(tid).own;
       own.name=cosmNameClean(owner);
@@ -175,7 +180,7 @@ function rsMarkOrigin(book){
 function rsVisitImages(book,visit){
   const league=rsLeagueLogo(book);
   if(league)visit(league,1);
-  for(const [sheet,column] of [['구단','로고'],['구단','구단주 사진'],['선수','사진'],['스태프','사진'],['해외선수','사진']]){
+  for(const [sheet,column] of [['구단','로고'],['구단','구단주 사진'],['구단','구장 전경'],['선수','사진'],['스태프','사진'],['해외선수','사진']]){
     const rows=book[sheet], c=rows?.[0]?.indexOf(column)??-1;
     if(c>=0)for(const row of rows.slice(1))visit(row,c);
   }
@@ -190,7 +195,7 @@ function rsOmitPictures(payload,book){
   for(const obj of [identity.league,...identity.clubs,...staff.map(r=>r.values),...players.map(r=>r.values)]){
     delete obj.image; delete obj.photo;
   }
-  payload.images={}; delete payload.imageSmalls; delete payload.abroad; delete payload.bookFaces;
+  payload.images={}; delete payload.imageSmalls; delete payload.abroad; delete payload.bookFaces; delete payload.bookParks;
   rsVisitImages(book,(row,c)=>{ row[c]=''; });
   const alias=book.선수?.[0]?.indexOf(RS_PICTURE_KEY)??-1;
   if(alias>=0)for(const row of book.선수.slice(1))row[alias]='';

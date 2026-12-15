@@ -37,13 +37,13 @@ function rseMergeMeta(gen,mine,resolved){
 /* Pictures (owner 12-11): the 사진 (선수) and 로고 (구단) cells name files in s.images ({file name: data URL}). A file with
    pictures is saved and exported as one .zip (the workbook plus photos/ and logos/), which roster mode reads back. */
 const rseImg=(s,v)=>{ const k=exlImageKey(v); if(!k)return ''; if(Object.hasOwn(s.images||{},v))return s.images[v]; if(Object.hasOwn(s.images||{},exlImageRef(v)))return s.images[exlImageRef(v)]; for(const [n,src] of Object.entries(s.images||{}))if(exlImageKey(n)===k)return src; return ''; };
-const rseImgCol=(s,h,row)=>(s.tab==='m'&&h==='값'&&row?.[0]===RS_KEYS.logo)||((s.tab==='p'||s.tab==='f'||s.tab==='x')&&h==='사진')||(s.tab==='c'&&(h==='로고'||h==='구단주 사진'));
+const rseImgCol=(s,h,row)=>(s.tab==='m'&&h==='값'&&row?.[0]===RS_KEYS.logo)||((s.tab==='p'||s.tab==='f'||s.tab==='x')&&h==='사진')||(s.tab==='c'&&(h==='로고'||h==='구단주 사진'||h==='구장 전경'));
 function rseImageMap(s){ const o={}; for(const [n,src] of Object.entries(s.images||{})){ o[exlImageRef(n)]=src; if(!(exlImageKey(n) in o))o[exlImageKey(n)]=src; } return o; }
 /* pictures the sheets still name, by their path in the zip */
 function rseUsedImages(s){ const out={};
   const logo=exlText(rsLeagueLogo(s.sheets)?.[1]);
   if(logo&&rseImg(s,logo))out['logos/'+logo.split(/[\\/]/).pop()]=rseImg(s,logo);
-  for(const [sheet,label,dir] of [['선수','사진','photos/'],['구단','로고','logos/'],['구단','구단주 사진','photos/'],['스태프','사진','photos/'],['해외선수','사진','photos/']]){ const sh=s.sheets[sheet]||[], i=rseHead(sh).indexOf(label); if(i<0)continue;
+  for(const [sheet,label,dir] of [['선수','사진','photos/'],['구단','로고','logos/'],['구단','구단주 사진','photos/'],['구단','구장 전경','photos/'],['스태프','사진','photos/'],['해외선수','사진','photos/']]){ const sh=s.sheets[sheet]||[], i=rseHead(sh).indexOf(label); if(i<0)continue;
     for(const r of sh.slice(1)){ const v=exlText(r?.[i]), src=v&&rseImg(s,v); if(src)out[dir+v.split(/[\\/]/).pop()]=src; } }
   return out; }
 function rseOpen(o){
@@ -456,13 +456,21 @@ if(typeof document!=='undefined'){
       const v=el.value.toUpperCase(); rseSetCell(s,i,c,v); el.nextElementSibling.value=v; return;
     }
     if(el.matches('[data-rse-img]')){ const file=el.files&&el.files[0]; if(!file)return; const [i,c]=el.dataset.rseImg.split(':').map(Number), k=rseKey(s.tab), sh=s.sheets[k], row=sh&&sh[i]; if(!row)return;
-      const tab=s.tab, badge=tab==='c'&&rseHead(sh)[c]==='로고', active=()=>UI.rse===s&&UI.title&&UI.sstep==='rsedit'&&s.sheets[k]===sh&&sh[i]===row&&s.tab===tab&&!s.tool;
+      const tab=s.tab, park=tab==='c'&&rseHead(sh)[c]==='구장 전경', badge=tab==='c'&&rseHead(sh)[c]==='로고', active=()=>UI.rse===s&&UI.title&&UI.sstep==='rsedit'&&s.sheets[k]===sh&&sh[i]===row&&s.tab===tab&&!s.tool;
       const put=src=>{ if(!active())return;
-        const name=(badge||tab==='m'?'logo-':'photo-')+Date.now().toString(36)+(s.imgN=(s.imgN||0)+1)+(/^data:image\/png/.test(src)?'.png':'.webp');
+        const name=(park?'park-':badge||tab==='m'?'logo-':'photo-')+Date.now().toString(36)+(s.imgN=(s.imgN||0)+1)+(/^data:image\/png/.test(src)?'.png':'.webp');
         s.images[name]=src; s.undo.push({k,t:tab,i,c,v:row[c]??''}); if(s.undo.length>RSE_UNDO)s.undo.shift();
-        while(row.length<c)row.push(''); row[c]=name; rseTouched(s); s.msg=(badge||tab==='m'?'로고':'사진')+'을 넣었습니다. 저장하면 사진과 함께 .zip 파일로 남습니다.'; s.bad=false; };
+        while(row.length<c)row.push(''); row[c]=name; rseTouched(s); s.msg=(park?'구장 전경':badge||tab==='m'?'로고':'사진')+'을 넣었습니다. 저장하면 사진과 함께 .zip 파일로 남습니다.'; s.bad=false; };
       try{ el.value=''; }catch(x){}
       /* club logos: shared crop + logo touch-up step (logoCrop, 71b_photo_edit.js); the 64px list copy is rebuilt when the set is loaded */
+      if(park){
+        try{
+          const src=await patchNormalizeImage(file,false,false,false,PATCH_IMAGE_MAX,true);
+          if(!active())return;
+          put(src);s.msg='구장 전경을 넣었습니다. 이 구단을 고를 때 배경으로 표시됩니다.';
+        }catch(e){if(!active())return;s.msg=e.message||'사진을 읽지 못했습니다.';s.bad=true;}
+        render();return;
+      }
       if(tab==='m'){ logoCrop(file,{pair:false,title:'리그 로고 자르기',done:src=>{ put(src); render(); }}); return; }
       if(badge){ logoCrop(file,{pair:false,title:(exlText(row[rseHead(sh).indexOf('구단명')])||'구단')+' 로고 자르기',done:src=>{ put(src); render(); }}); return; }
       if(file.size>PATCH_IMAGE_INPUT_MAX){ s.msg='20MB 이하의 사진을 선택해 주세요.'; s.bad=true; render(); return; }
