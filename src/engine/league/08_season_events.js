@@ -52,7 +52,7 @@ function closeRegularSeason(day){
     delete G.pendingSeasonEnd;
   }catch(e){ console.error('정규시즌 종료 처리 실패, 다음 날 재시도',e); }
 }
-function seasonEnd(){ try{ bxSeasonEnd(); }catch(e){ console.error(e); } for(const p of Object.values(G.players))if(p.team==null&&p.gl)delete p.gl; /* 소속 없는 선수의 경기별 기록은 지운다(저장 크기, 코드 리뷰 11-13) */
+function seasonEnd(){ try{ bxSeasonEnd(); }catch(e){ console.error(e); } for(const p of Object.values(G.players))if(p.team==null&&p.gl){ if(p.isP)cchKeepStarts(p); delete p.gl; } /* 소속 없는 선수의 경기별 기록은 지운다(저장 크기, 코드 리뷰 11-13) */
   updateLg(G.year); try{ rainSeasonEnd(); }catch(e){} try{ warFreeze(G.year); }catch(e){} /* 정규시즌 끝: 시상·기록과 같은 WAR로 고정(마무리캠프 능력 변화로 바뀌지 않게, 검수 11-08) */ try{ _pjC={}; projFit(true); projFit(false); }catch(e){} /* 올 시즌 능력→성적 식을 시즌 끝 상태로 남긴다(다음 시즌 초 예측용) */ try{ cOptAsk(); }catch(e){} /* 구단 연장 옵션 결정(스토브리그 전) */
   const st=standingsNow(); if(typeof lg2Split==='function'&&lg2Split()){ const q=WORLD_BUILD?[]:regularTiePlan(st); if(q.length)return psLg2TieStart(st,q); if(!WORLD_BUILD)teamMeetingReview(G.year,st); return psLg2Start(st); } /* 12-10 two leagues: each league's climax series; a tie for a league's 1st or 3rd place is played first (tiebreak-1212), division ties keep the standings order */
   if(!WORLD_BUILD){
