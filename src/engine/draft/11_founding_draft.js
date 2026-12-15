@@ -159,6 +159,9 @@ function fdFinish0(){ const F=G.fd; if(!F||F.done)return; /* 남은 선수 자�
   F.pool=[]; F.done=true; for(const p of Object.values(G.players)){ delete p.fdPool; delete p.fdFrom; } try{ if(G.agV===2)agCapFix(); }catch(e){} /* 창단 드래프트로 소속이 바뀌면 에이전트 구단당 3명 정리 */ try{ tbTakeSnap(); }catch(e){}
   for(const t of G.teams){ if(rosterN(t.id)>ROSTER_MAX)trimRoster(t.id,ROSTER_MAX); } try{ aiCapAll(); }catch(e){} try{ fdStrengthen(); }catch(e){} try{ fdAiPayFill(); }catch(e){} try{ foundDefaults(); }catch(err){}
   /* 외국인은 먼저 계약하지 않는다: 1월 시장에서 값을 불러 경쟁한다(foRivals·aiForeignDaily) */
+  // A club may have been quoted a budget while the computer was
+  // filling the roster. Its opening payroll is the completed draft.
+  for(const t of G.teams)if(t.b3?.fy===sponSeason())t.b3.wage0=payYear(t.id,t.b3.fy);
   planSup(); G.tsug=null; try{ G.tgrow=[]; ovrSnap(); growSnap(); }catch(e){}
   const mine=F.picks.filter(x=>x.tid===G.user&&x.pid).map(x=>G.players[x.pid]).filter(Boolean); const ci=capInfo(G.user);
   try{ G.proj=G.teams.map(x=>({id:x.id,r:projRating(x.id)+hn('proj'+G.year,x.id)*.7})).sort((p,q)=>q.r-p.r).map(x=>x.id); const pr=G.proj.indexOf(G.user)+1;

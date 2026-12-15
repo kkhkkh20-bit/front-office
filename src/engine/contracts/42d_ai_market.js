@@ -31,9 +31,11 @@ function aiCoreRoom(t,p,years){
   return b3Quote(id,()=>{
     const r=b3Of(id);
     if(!r||r.fy!==sy)return 0;
-    const base=capPayWith(id,null,null,sy).tot,limit=b3PayrollLimit(r);
+    const bids=faOpenBids(id),funds=signFunds(id);
+    const base=capPayWith(id,null,null,sy,null,bids).tot,limit=b3PayrollLimit(r);
     const fits=a=>{
-      const pay=capPayWith(id,p.id,a,sy).tot;
+      if(b3RenewChange(p,a,sy)>Math.max(0,funds))return false;
+      const pay=capPayWith(id,p.id,a,sy,null,bids).tot;
       return pay<=limit&&!aiCapTake(id,pay,base,sy)?.hard;
     };
     let lo=0,hi=1+Math.floor(Math.min(faTop(),vetExtLimit(p,years))/5);

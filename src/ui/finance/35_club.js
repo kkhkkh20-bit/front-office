@@ -329,8 +329,9 @@ function tradeView(intro=''){
   const lostP=[...tr.give.filter(id=>!(ok(G.players[id])&&G.players[id].team===G.user)),...tr.get.filter(id=>!(ok(G.players[id])&&G.players[id].team===tr.tid))];
   tr.give=tr.give.filter(id=>!lostP.includes(id)); tr.get=tr.get.filter(id=>!lostP.includes(id));
   const gv=tr.give.map(id=>G.players[id]), gt=tr.get.map(id=>G.players[id]);
-  const dPay=tradeSalChg(tr.give,tr.get).d; /* 겨울엔 다음 시즌 연봉 기준(결재 문서와 같게) */
-  const capAfter=capPayAs(G.user,tr.get||[],tr.give||[]), cap=capOf(sponSeason()); /* 엔진과 같이 상위 40명을 다시 고른다 */
+  const transfer=tradeFunding(G.user,tr.give,tr.get,tr.cash||0), dPay=transfer.wages; /* 겨울엔 다음 시즌 연봉 기준(결재 문서와 같게) */
+  const afterLabel=transfer.after<0?money(-transfer.after)+' 부족':money(transfer.after);
+  const capAfter=tradeCapPay(G.user,tr.get||[],tr.give||[]), cap=capOf(sponSeason()); /* 엔진과 같이 상위 40명을 다시 고른다 */
   const thAfter=capPayAs(tr.tid,tr.give||[],tr.get||[]), th0=capInfo(tr.tid).pay, thT=aiCapTake(tr.tid,thAfter,th0), my0=capInfo(G.user).pay; /* 상대 쪽 상한 영향(소프트캡: 넘기면 세금만큼 값을 더 요구, 한도를 넘으면 거절) */
   const myN=rosterN(G.user)-tr.give.filter(tradeCntN).length+tr.get.filter(tradeCntN).length, thN=rosterN(tr.tid)+tr.give.filter(tradeCntN).length-tr.get.filter(tradeCntN).length; /* 엔진·확인창과 같은 정식 선수 기준(육성·복무 제외, 검수 11-08c) */
   { const P=pkNorm(tr.pk), hm=pkHeldF(G.user), ht=pkHeldF(tr.tid), same=P.y===pkYear(); tr.pk={give:same?P.give.filter(k=>hm.includes(k)):[],get:same?P.get.filter(k=>ht.includes(k)):[],y:pkYear()}; /* 지명권 보유가 바뀌었으면 뺀다 */
@@ -345,7 +346,7 @@ function tradeView(intro=''){
       <div><div class="eyebrow">보냄 · ${gv.length}명</div>${gv.map(p=>tmini(p,'give',tr.tid)).join('')||'<button class="btn small tempty" data-a="tsideGo" data-v="give">우리 선수에서 고르기</button>'}</div>
       <div><div class="eyebrow">받음 · ${gt.length}명</div>${gt.map(p=>tmini(p,'get',tr.tid)).join('')||'<button class="btn small tempty" data-a="tsideGo" data-v="get">상대 선수에서 고르기</button>'}</div>
     </div>
-    ${trFitPanel(tr)}<dl class="tsum"><div><dt>연봉 변화</dt><dd class="num" style="color:${dPay>0?'var(--warn)':dPay<0?'var(--good)':'inherit'}">${dPay>=0?'+':''}${money(dPay)}</dd></div><div><dt>트레이드 후 캡 ${hiI(capRuleTxt())}</dt><dd class="num" style="color:${capAfter>cap?'var(--bad)':'inherit'}">${money(capAfter)} / ${money(cap)}</dd></div><div><dt>상대 캡</dt><dd class="num" style="color:${thT&&thT.hard?'var(--bad)':thAfter>cap?'var(--warn)':'inherit'}">${money(thAfter)} / ${money(cap)}</dd></div><div><dt>영입 예산</dt><dd class="num">${money(Math.max(0,signFunds(G.user)))}</dd></div><div><dt>로스터</dt><dd class="num">우리 ${myN} · 상대 ${thN}</dd></div></dl>
+    ${trFitPanel(tr)}<dl class="tsum"><div><dt>올해 연봉 차액</dt><dd class="num" style="color:${dPay>0?'var(--warn)':dPay<0?'var(--good)':'inherit'}">${dPay>=0?'+':''}${money(dPay)}</dd></div><div><dt>트레이드 후 캡 ${hiI(capRuleTxt())}</dt><dd class="num" style="color:${capAfter>cap?'var(--bad)':'inherit'}">${money(capAfter)} / ${money(cap)}</dd></div><div><dt>상대 캡</dt><dd class="num" style="color:${thT&&thT.hard?'var(--bad)':thAfter>cap?'var(--warn)':'inherit'}">${money(thAfter)} / ${money(cap)}</dd></div><div><dt>거래 후 이적자금</dt><dd class="num${transfer.after<0?' bad':''}">${afterLabel}</dd></div><div><dt>로스터</dt><dd class="num">우리 ${myN} · 상대 ${thN}</dd></div></dl>
     ${(()=>{ const d=capDeadRel(G.user); return d>0?`<p class="small muted tcap-dead">트레이드 후 캡에는 방출 선수 잔여 연봉 ${money(d)}이 포함됩니다. 시즌 중 방출한 선수의 그해 연봉은 그 시즌 상한 합계에 남고(웨이버로 다른 구단이 데려가면 빠짐), 다음 시즌 합계에서는 빠집니다.</p>`:''; })()}
     ${(gv.length||gt.length)&&(capAfter>cap&&capAfter>my0||thT)?`<p class="small muted tcap-n">${capAfter>cap&&capAfter>my0?`우리: 상한 ${esc(capStateTxt(capAfter))}. `:''}${thT?(thT.hard?`상대: 구단주 허용 한도(${money(thT.lim)})를 넘어 받을 수 없습니다.`:`상대: 상한을 넘겨 세금 약 ${money(thT.tax)}를 내야 해 그만큼 값을 더 요구합니다.`):''}</p>`:''}
     ${mood?`<div class="tmood"><div class="row between"><span class="small muted">상대 단장 반응 예상</span><b style="color:${mood.c}">${mood.l}</b></div><p class="small" style="margin:2px 0">${mood.s}</p><div class="tbarm"><span style="width:${mood.w}%;background:${mood.c}"></span><i></i></div><p class="small muted">관계 ${relLabel(t.rel)} 기준 예측입니다. ${mood.sd>3.5?'관계가 낮아 오차가 큽니다.':'비교적 정확합니다.'}</p>${gt.some(p=>tradeUrgent(tr.tid,p))?`<p class="small muted">급매 선수는 싸게 데려올 수 있습니다. ${hiI('급매 선수는 일반 매물보다 낮게 평가하고, 거절 이력이나 거래 횟수에 따른 웃돈도 붙이지 않습니다. 함께 받는 일반 선수·지명권·현금은 따로 평가합니다. 받는 선수가 모두 급매이면 같은 구단과 연간 2건, 30일 간격 제한이 풀립니다. 월별 협상 횟수는 남아 있어야 합니다. 맞대결 기간에는 두 번 더 협상할 수 있고, 유효한 역제안은 예외입니다. 선수 옆 금액은 연봉이며 이적료가 아닙니다.')}</p>`:''}</div>`:''}
@@ -381,7 +382,7 @@ function tradeView(intro=''){
     const content=review?board:`<div class="trade-pick-set" data-pg="${pageKey}">${poolBody}</div>`;
     return `<section class="card trade-phone-desk" data-ws-fixed data-wsl="트레이드 협상" data-ws-key="${review?'review'+tr.tid:pageKey}">
       <header class="ui-bar trade-basket"><b>${badge(t.id,16)} ${esc(tnick(t))}</b>${tools}</header>
-      <div class="trade-phone-flow">${intro}${strip}${content}</div></section>`;
+      <div class="trade-phone-flow">${!review&&(gv.length||gt.length||tr.cash)?`<div class="row between small muted" data-trade-funds><span>연봉 차액 ${dPay>0?'+':''}${money(dPay)}</span><span>거래 후 이적자금 <b class="${transfer.after<0?'bad':'good'}">${afterLabel}</b></span></div>`:''}${intro}${strip}${content}</div></section>`;
   }
   const poolCard=`<section class="card">${poolBody}</section>`;
   const both=tradeBoth(tr,ok); /* owner 12-01 (농구 FM류 트레이드 화면 참고): PC는 양쪽 선수단을 나란히, 자세히 고르기는 버튼으로 */
@@ -513,7 +514,8 @@ function contractView(){
   return `
   <section class="card hero" data-k="연봉협상">
     <div class="eyebrow">연봉 협상</div><div class="lim-line">${limChip({...limDl(limWinter(1,10),{l:'연봉조정 신청 마감'})})}${limChip({...limDl(limWinter(1,31),{l:'연봉 계약 마감'})})}</div>
-    <p>국내 선수 ${ended.length}명은 직전 시즌 성적으로 구단이 산정한 연봉안을 단장이 제시하고, 외국인 ${fEnd.length}명은 재계약 여부를 정합니다. 1월 31일까지 계약하지 못한 선수는 구단의 마지막 제시액에 사인합니다. 다만 요구액과 차이가 크게 남은 선수는 사인하지 않고 미계약으로 남아 훈련·경기에 나갈 수 없습니다.</p>
+    <p class="note" data-contract-funds>남은 이적자금 <b class="num">${money(signFunds(G.user))}</b> · 국내 연봉 ${money(payYear(G.user,sponSeason()))} 차감<br>구단 산정안과 현재 제시액을 반영했습니다. 합의하면 차액만 바뀝니다.</p>
+    <p>국내 ${ended.length}명은 연봉을 협상하고 외국인 ${fEnd.length}명은 재계약 여부를 정합니다. 1월 31일까지 계약하지 못한 선수는 구단의 마지막 제시액에 사인합니다. 다만 요구액과 차이가 크게 남은 선수는 사인하지 않고 미계약으로 남아 훈련·경기에 나갈 수 없습니다.</p>
     <p class="small">국내 선수 인상 총액(현재 합의·제시 기준) <b class="num">${raise>=0?'+':''}${money(raise)}</b></p>
     ${UI.ctMsg?`<div class="note ${/넘습니다|거절/.test(UI.ctMsg)?'bad':''}">${esc(UI.ctMsg)}</div>`:''}
     ${(()=>{ const V=confirmPreview(); return V&&V.hold.length?`<div class="note bad">지금 확정하면 사인 거부 예상 ${V.hold.length}명: ${V.hold.map(x=>`${esc(x.p.name)}(제시 ${money(x.to)} · 요구 ${money(x.ask)})`).join(', ')}</div>`:''; })()}

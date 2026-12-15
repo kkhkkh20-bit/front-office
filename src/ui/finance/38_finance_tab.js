@@ -22,7 +22,7 @@ function bspCards(home){
   const t=team(G.user);
   if(home){
     const ops=finOpsAccess(t,b3Left(t.id,'o')),work=finBuildRoom(t.id);
-    const rows=[['선수 영입',b3Left(t.id,'s'),'계약금·보상금·트레이드 현금'],['추가 운영비',ops.own,'남은 급여·유지비 등을 뺀 금액'],['시설 투자',work.available,'조달 가능액과 시설 예산 중 적은 금액']]
+    const rows=[['남은 이적자금',b3Left(t.id,'s'),'기존 연봉 차감 · 첫해 연봉과 계약금·보상금·이적료에 사용'],['추가 운영비',ops.own,'남은 급여·유지비 등을 뺀 금액'],['시설 투자',work.available,'조달 가능액과 시설 예산 중 적은 금액']]
       .map(([l,v,tip])=>`<tr title="${tip}"><th scope="row">${l}</th><td class="num ${v<0?'bad':'good'}"><b>${v<0?money(-v)+' 부족':money(v)}</b></td></tr>`).join('');
     return `<div class="b3 b3-home"><table class="b3t"><thead><tr><th>사용처</th><th>지금 남은 금액</th></tr></thead><tbody>${rows}</tbody></table></div>`;
   }
@@ -182,7 +182,7 @@ function budgetCards(){ const b=budget(); const t=team(G.user); const m=G.mgr[G.
     <div><span class="eyebrow">아시아쿼터 (1명)</span><b>${as.length?`${usdT(b.aUsed)}`:'비어 있음'}</b><span class="small muted">1명당 ${Math.round(mvAdj(asiaCap())/USD)}만 달러 이하</span></div>
     <div><span class="eyebrow">감독</span><b>${m?`${esc(m.name)} 연 ${money(m.sal)}`:'빈자리'}</b><span class="small muted">${m&&!m.interim?`잔여 ${Math.max(0,m.yrs)}년 · 경질하면 정산금 ${money(pay)}`:'감독대행 체제'}${mm.length?` · 후보 연봉 ${money(Math.min(...mm))}~${money(Math.max(...mm))}`:''}</span></div>
     <div><span class="eyebrow">상위 40명 산정액 · 샐러리캡${finCapPending(sponSeason())?'(잠정)':''}</span><b>${money(b.ci.pay)} / ${money(b.ci.cap)}</b><i class="bar"><em class="${b.ci.over?'bad':''}" style="width:${Math.min(100,b.ci.pay/b.ci.cap*100)}%"></em></i><span class="small muted">${esc(capStateTxt(b.ci.pay))} ${hiI(capRuleTxt())}</span>${sponSeason()>=2027?`<span class="small keep">${finFloorText(b.levies,b.ci.floor)}</span>`:''}</div>
-  </div><p class="small muted">한도는 계약 규정입니다. 국내 FA 영입은 계약금과 보상금을 영입 예산에서, 상위 40명 산정액을 연봉 예산에서 확인합니다. 상한을 넘기면 별도 제재가 있습니다.</p></section>
+  </div><p class="small muted">한도는 계약 규정입니다. 국내 FA는 첫해 연봉·계약금·보상금을 이적자금에서 뺍니다. 연봉 한도는 상위 40명 산정액을 기준으로 확인합니다. 상한을 넘기면 별도 제재가 있습니다.</p></section>
   <section class="card"><h2 class="sec">어디에 쓰고 어디서 버나</h2><div class="eyebrow">연간 예상 지출</div>${[...b.exp].sort((x,y)=>y[1]-x[1]).map(x=>row(x[0],x[1],emax,'ex')).join('')}${hqUp?`<p class="small muted">훈련 시설 유지비에 스카우트 본부 포함 · 연 ${money(hqUp)}</p>`:''}
     <div class="eyebrow">수입 (연간 예상${b.inc.some(x=>/포스트시즌 배당/.test(x[0]))?', 포스트시즌 배당 포함':', 포스트시즌 배당 제외'})</div>${b.inc.map(x=>row(x[0],x[1],imax,'in')).join('')}${(()=>{ const S=G.spend||{}, v=(S.stad||0)+(S.facB||0), o=S.opsP||0, gi=typeof grantCashIn==='function'?grantCashIn():0; return (gi>0?`<p class="small">구단주 적자 보전금(재정 적자 메우기 승인, 보유 현금에 바로 들어감, 위 수입과 결산 수입에는 넣지 않음): <b class="num good">+${money(Math.round(gi))}</b></p>`:'')+(v>0?`<p class="small muted">시설·구장 공사비(보유 현금에서 낸 투자, 위 지출과 결산 비용에는 넣지 않음): <b class="num">${money(Math.round(v))}</b></p>`:'')+(o>0?`<p class="small muted">보유 현금에서 바로 낸 지출(보조금 반환·지역 야구 교실·거부권 포기 대가 등, 위 지출과 결산 비용에는 넣지 않음): <b class="num">${money(Math.round(o))}</b></p>`:''); })()}</section>`; /* 검수 11-08: 배당 포함 여부, 현금 공사비 추적 */
 }

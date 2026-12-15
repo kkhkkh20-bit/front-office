@@ -90,8 +90,11 @@ function b3AiReceipts(t,y){
   const sp=sponPay(id,y,{est:true});
   return Math.round(gate.ticket+Math.max(0,gate.fnb)+gate.ad+gate.prem+broadcastShare(id,y)+ad.ad+ad.merch+sp.base+sp.ai+sp.main);
 }
+/* A takeover begins in the preceding autumn. Only a founding draft
+   sets startY. Never use the synthetic season as a played year. */
+function finFirstYear(){ return G?.startY??G?.winS?.y; }
 function b3RevenueStart(t,r,refresh=false){
-  if(!r||WORLD_BUILD||!G.cal?.sched||!Number.isFinite(G.startY)||G.fd&&!G.fd.done)return;
+  if(!r||WORLD_BUILD||!G.cal?.sched||!Number.isFinite(finFirstYear())||G.fd&&!G.fd.done)return;
   const me=b3MeRun(t.id);
   if(r.rev&&(me||!refresh))return;
   const estimate=me?b3Receipts(budget().inc):b3AiReceipts(t,r.fy);
@@ -141,12 +144,46 @@ function b3CloseRevenue(x,inc){
   x.opsClose={base,estimate,actual,limit,credit,used,earned,short:Math.max(0,used-earned)};
   return x.opsClose;
 }
+/* The opening budget is already net of the existing roster. From
+   then on reserve only the change in actual domestic payroll, including
+   players below the top 40. A cap bonus share is never a second payment.
+   On legacy saves the roster on load is already funded. */
+function b3WageStart(t,r){
+  if(!r||r.wage0!=null||WORLD_BUILD||G.fd&&!G.fd.done||G.unemp?.k==='world')return;
+  if(!Number.isFinite(finFirstYear())&&G.user==null)return;
+  r.wage0=payYear(t.id,r.fy);
+}
+function b3WageChange(tid,r){
+  return r.wage0==null?0:payYear(tid,r.fy)-r.wage0;
+}
+function b3RenewChange(p,annual,year){
+  if(year!==sponSeason()||p.foreign||p.joinY>year)return 0;
+  const prior=preSeason(year)?salNext(p):p.sal;
+  return Math.round((annual-prior)*payFrac(p,year));
+}
+function b3TransferLimit(tid,r){
+  return Math.round(b3SigningLimit(r)-b3WageChange(tid,r));
+}
+function b3WinterStart(){
+  if(!G.winS||G.winS.y!==G.year+1||WORLD_BUILD)return;
+  for(const t of G.teams){
+    const r=b3Of(t.id);
+    if(!r)continue;
+    b3WageStart(t,r);
+    b3RevenueStart(t,r);
+    if(b3MeRun(t.id)&&r.oMe==null){
+      b3OpsBase(t.id,r);
+      r.oL=b3OpsLines();
+    }
+  }
+}
 function b3Make(t,fy,src){ const tid=t.id, EI=ecoIdx(fy), T=Math.max(0,Math.round(b3Pool(t))), free=Math.max(0,Math.round((t.cash||0)-b3Hold(t)));
   const D=T>0?Math.min(clamp(Math.round(T*B3_OPS_R),Math.round(B3_OPS_MIN*EI),Math.round(B3_OPS_MAX*EI)),Math.round(T*.3)):Math.min(Math.round(B3_OPS_MIN*EI),Math.round(free*.3)); /* at most 30% of the pool: a small (independent) club keeps most of it for signings */
   const rest=Math.max(0,T-D), sh=b3ShareOf(t), sign=Math.round(rest*sh), N=t.b3n&&t.b3n.fy===fy?t.b3n:null;
   const r={fy,src,d:G.day,T,D,sign,room:rest-sign,pay0:Math.round(capInfo(tid).pay),line:b3PayLine(t,fy),fab:b3FaBack(t),sh,mv:0,uS:0,uO:0,gS:0,gO:0,gain:0,
     carry:N?N.carry||0:0,cutS:N?N.cutS||0:0,cutP:N?N.cutP||0:0,cutO:N?N.cutO||0:0,R0:Math.round(((t.indie?19000:24000)+3000)*EI),oMe:null,nsx:0,lix:0};
   if(N&&N.lean>0){ r.lean0=N.lean; r.leanU=N.leanU||0; r.lean=Math.min(r.lean0,b3LeanCap(r)); } if(N)delete t.b3n; { const Q=t.b3pre&&t.b3pre.fy===fy?t.b3pre:null; if(Q){ r.gS+=Q.s||0; r.gO+=Q.o||0; } if(t.b3pre&&t.b3pre.fy<=fy)delete t.b3pre; } t.b3=r; if(b3MeRun(tid)){ r.oMe=b3OpsNow(tid); try{ r.oL=b3OpsLines(); }catch(e){} }
+  b3WageStart(t,r);
   b3RevenueStart(t,r);
   return r; }
 /* the record for the current fiscal year; made on first use (daily tick right after settlement, or on load for old saves) */
@@ -185,6 +222,7 @@ function b3Daily(migrate=false){
   if(!b3On())return;
   for(const t of G.teams){
     const r=b3Of(t.id);
+    b3WageStart(t,r);
     if(r)ownerCapitalInit(t,r);
     b3RevenueStart(t,r,!migrate&&G.day%7===0);
     b3OpsCutMig(t); b3NsMig(t);
@@ -236,17 +274,17 @@ function b3PayrollLimit(r){ return Math.max(r.pay0,r.line||0)+r.room+r.mv-r.cutP
 function b3Allow(tid,r,b){
   r=r||b3Of(tid); if(!r)return null;
   const credit=b3Revenue(tid,r,b)?.credit||0;
-  return {s:b3SigningLimit(r), p:b3PayrollLimit(r), o:b3OpsBase(tid,r)+r.D+r.gO-r.cutO+(r.mo||0)+credit};
+  return {s:b3TransferLimit(tid,r), p:b3PayrollLimit(r), o:b3OpsBase(tid,r)+r.D+r.gO-r.cutO+(r.mo||0)+credit};
 }
 /* allowance / used / left for 's' (영입), 'p' (연봉), 'o' (운영) */
 function b3Row(tid,k,except){
   const r=b3Of(tid);if(!r)return null;
   const b=k==='o'&&b3MeRun(tid)?budget():undefined;
-  const a=Math.round(k==='s'?b3SigningLimit(r):k==='p'?b3PayrollLimit(r):b3Allow(tid,r,b).o);
+  const a=Math.round(k==='s'?b3TransferLimit(tid,r):k==='p'?b3PayrollLimit(r):b3Allow(tid,r,b).o);
   let used,held=0;
   if(k==='s'){
     used=r.uS+(typeof faCompReserve==='function'?faCompReserve(tid):0);
-    held=faCashHeld(tid,except);
+    held=faTransferHeld(tid,except);
   }else if(k==='p'){
     used=capInfo(tid).pay;
     const pending=faOpenBids(tid,except);

@@ -77,7 +77,8 @@ withRng(1214,()=>{
   for(const years of [1,2,3,4,5,6]){
    for(const bonus of new Set([0,5,601,800,Math.max(0,B.sign-comp),Math.max(0,B.sign-comp+1)])){
     // Check either side of the exact salary limit as well as broad bids.
-    const m=finAnnualLimit(B,Math.round(bonus/years)),each=new Set([min,100,500,Math.max(min,m),Math.max(min,m+1),13500]);
+    // Old cap-only maximum → include upfront fees in the first season.
+    const m=finAnnualLimit(B,Math.round(bonus/years),bonus+comp),each=new Set([min,100,500,Math.max(min,m),Math.max(min,m+1),13500]);
     for(const annual of each){
       const terms={years,annual,bonus,opt:0};
       const q=finOfferPlan(B,{...terms,comp});
@@ -91,8 +92,8 @@ withRng(1214,()=>{
       assert.equal(q.maxPay,m,'max annual');
       assert.equal(q.total+comp,sum(q.schedule.map(x=>x.out)),'cash outlays');
       assert.equal(Math.floor(q.leftP),Math.round(B.limit)-Math.round(q.approvalPay),'rounding');
-      if(m>=min&&annual===m)assert.ok(q.capRoom>=0&&!q.shortP,'max salary fits');
-      if(annual===m+1)assert.ok(q.capRoom<0||q.shortP,'one million over');
+      if(m>=min&&annual===m)assert.ok(q.capRoom>=0&&!q.shortP&&!q.shortS,'max salary fits');
+      if(annual===m+1)assert.ok(q.capRoom<0||q.shortP||q.shortS,'one million over');
       if(q.split){
         const z=finOfferPlan(B,{...terms,...q.split,comp});
         assert.equal(z.total,q.total,'split guarantee');

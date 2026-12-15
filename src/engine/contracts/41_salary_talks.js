@@ -28,7 +28,7 @@ function salTalkInit(){ const C=G.contract; if(!C)return; if(C.neg){ salMilFix()
 function salNeg(id){ const C=G.contract; if(!C)return null; salTalkInit(); return C.neg&&C.neg[id]||null; }
 /* 단장이 금액을 제시한다. 한 선수에게는 한 주에 한 번. 요구액에 가까우면 받아들이고, 아니면 요구액을 조금 낮춰 답한다 */
 /* 연봉 협상의 상한 결재: 구단 산정안까지는 보류 선수에게 줘야 하는 돈이라 결재가 없고, 산정안보다 더 주는 몫만 본다(13_roster capOwnerCheck) */
-function salCapCheck(p,n,amt){ if(!p||!n||!(amt>n.off))return null; const s=sponSeason(); return capOwnerCheck(capPayWith(G.user,p.id,amt,s).tot,capPayWith(G.user,p.id,n.off,s).tot,s,'sal'+p.id); }
+function salCapCheck(p,n,amt){ if(!p||!n||!(amt>n.off))return null; const s=sponSeason(); const bids=faOpenBids(G.user); return capOwnerCheck(capPayWith(G.user,p.id,amt,s,null,bids).tot,capPayWith(G.user,p.id,n.off,s,null,bids).tot,s,'sal'+p.id); }
 function salOffer(id,amt,force){ const C=G.contract; const p=G.players[id]; const n=salNeg(id); if(!C||C.done||!p||!n)return '협상 대상이 아닙니다.'; if(n.st!=='open')return `${p.name}와(과)는 이미 ${n.st==='ok'?'합의했습니다':'연봉조정 중입니다'}.`;
   amt=Math.max(MIN_SAL,Math.round(+amt)); if(!Number.isSafeInteger(amt))return '올바른 연봉을 입력하세요.'; const wk=Math.floor(G.day/7); if(!force&&n.wk===wk&&amt<n.ask)return `${agWho(p)}: 이번 주에는 더 이야기하지 않겠습니다. 다음 주에 다시 만나시죠.`;
   const cc=salCapCheck(p,n,amt); if(cc&&!cc.ok)return cc.msg; /* 산정안보다 더 줘서 상한을 넘기면 구단주 결재(이번 주 제시 기회는 그대로) */

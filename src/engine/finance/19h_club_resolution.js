@@ -62,20 +62,20 @@ function finClubReview(tid){
 // An ordinary annual draw cannot bypass a binding league review. The draw
 // still ends when the selected club qualifies, without changing its odds.
 function finReviewEntry(id,y){
-  if(WORLD_BUILD>0||G.last?.y!==y||!(y>=G.startY))return null;
+  if(WORLD_BUILD>0||G.last?.y!==y||!(y>=finFirstYear()))return null;
   const gap=finGapAtClose(G.last.fins?.[id]?.cash);
   if(gap==null||gap<FIN_REVIEW.watch)return null;
   // A recapitalised predecessor's default never counts against a buyer.
   const s=G.ownership?.clubs?.[id];
   const newOwner=s?.reviewResult?.y===y-1||G.ownership?.capital?.some(c=>c.tid===id&&(c.fy??c.y)===y);
-  const prev=newOwner||y===G.startY?null:finGapAtClose(finSeasonBook(y-1)?.fins?.[id]?.cash);
+  const prev=newOwner||y===finFirstYear()?null:finGapAtClose(finSeasonBook(y-1)?.fins?.[id]?.cash);
   return gap>=FIN_REVIEW.acute||prev>=FIN_REVIEW.watch?{gap,prev}:null;
 }
 /* Run the ordinary ownership lottery on its existing main stream. The
    independent review is mandatory for every qualifying club, even with
    another team for sale. Wire, mail and identity use only a keyed stream. */
 function finReviewAnnual(y){
-  if(WORLD_BUILD>0||!G.ownership||G.last?.y!==y||!G.last.fins||y<G.startY)return;
+  if(WORLD_BUILD>0||!G.ownership||G.last?.y!==y||!G.last.fins||y<finFirstYear())return;
   for(const t of G.teams){
     const id=t.id,s=G.ownership.clubs[id],f=G.last.fins[id];
     if(!s||s.pending||s.reviewResult?.y===y||!f)continue;

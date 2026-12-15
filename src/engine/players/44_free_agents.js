@@ -57,6 +57,7 @@ function domesticCapWhy(c){ return c&&(c.hard||c.ok===false)?(c.msg||'구단주 
    the same split as the FA market (faFundsCheck). Old pool (world build, budgets off): the old combined check. Same rule for our club and AI; no RNG */
 function freeFundsWhy(p,tid,sal){ const fc=faLeftComp(p,tid), r3=b3Of(tid), cm=()=>`미계약 FA ${p.name}을(를) 데려오려면 원소속 구단 ${tshort(p.faLeft.from)}에 보상금 ${money(fc)}(${p.faLeft.g}등급)도 내야 합니다. 영입 예산이 모자랍니다.`;
   if(!r3)return fc>0&&signFunds(tid)<fc+sal?cm():''; if(fc>0&&signFunds(tid)<fc)return cm();
+  if(signFunds(tid)<fc+sal)return `이적자금 부족 · 올해 연봉${fc?'과 보상금':''}으로 ${money(fc+sal)}이 필요합니다.`;
   const c=faSupportCap(p,sal,tid), A=b3Allow(tid,r3), before=capPayWith(tid,null,null,c.s).tot; return c.pay>A.p&&c.pay>before?`연봉 예산 초과 · 계약하면 연봉 총액이 ${money(c.pay)}로 올해 연봉 예산 ${money(A.p)}을 ${money(c.pay-A.p)} 넘습니다. 재정 화면에서 영입 예산을 연봉 예산으로 옮기거나 다른 선수를 정리하세요.`:''; }
 /* Unsigned-FA (p.faLeft) gate and settlement shared by every route that signs him (signFree, tryout trySign; review 12-05 #67/#68/#79): external-FA limit of the latest market
    (G.fa; his own club exempt), compensation from the 영입 예산 and salary against the 연봉 예산 (freeFundsWhy), then compensation paid, FA contract bookkeeping and the count. Every club the same; no RNG */

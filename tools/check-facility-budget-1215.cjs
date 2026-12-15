@@ -89,7 +89,9 @@ async function check(browser,url,w){
       const bounds=await num.boundingBox();
       assert.ok(bounds&&bounds.y>=0&&bounds.y+bounds.height<=heights[w]-(phone?48:0),key+' below the fold '+JSON.stringify(bounds));
     }
-    assert.match(await funds.locator('[data-fund="o"]').innerText(),/급여·유지비·마케팅비 차감/);
+    assert.match(await funds.locator('[data-fund="p"]').innerText(),/이 중 국내 FA 1명 연봉/);
+    const used=await page.evaluate(()=>{const o=finBudgetUse().bud.find(x=>x.k==='o');return money(o.u+o.r);});
+    assert.ok((await funds.locator('[data-fund="o"]').innerText()).includes('코치 연봉·유지비·마케팅 등 '+used+' 차감'));
     assert.match(await funds.locator('[data-fund="x"]').innerHTML(),/조달 가능액 544\.48억/);
     await fit('funds');
     const plan=await page.evaluate(()=>{
@@ -137,7 +139,7 @@ async function check(browser,url,w){
     assert.deepEqual(await page.evaluate(()=>{
       const table=document.createElement('div');table.innerHTML=bspCards(true);
       return [...table.querySelectorAll('tbody tr')].map(x=>[...x.cells].map(c=>c.textContent));
-    }),[['선수 영입','376.28억'],['추가 운영비','5.22억'],['시설 투자','27.56억']]);
+    }),[['남은 이적자금','376.28억'],['추가 운영비','5.22억'],['시설 투자','27.56억']]);
     assert.deepEqual(await state(),q.start);
     await page.evaluate(()=>{UI.invSel='stad:vis';A.go('club:inv');});
     if(phone)await act(page.locator('nav.stk-jump').getByRole('button',{name:'구장 시설',exact:true}));
@@ -308,16 +310,17 @@ async function extra(page,btn,act,fit){
     request('other');A.buildBudgetMove('stad:missing:cash');A.buildBudgetMove('fac:toString:cash');
     ok(!UI.cfm&&!r.cx.net,'invalid route or project');
     const oldFa=G.fa,player=domestic(tid)[0],id=player.id;
-    const hold=b3Left(tid,'s')-499;
+    // Old bonus-only hold → release the old salary, reserve the new salary and bonus.
+    G.players[id]={...player,team:null,faFrom:tid};apDirty();
+    const hold=b3Left(tid,'s')-400-499;
     G.fa={cap:2,y0:G.year-1,pool:[id],offers:{[id]:{annual:400,terms:{annual:400,bonus:hold,years:2}}}};
-    G.players[id]={...player,team:null,faFrom:tid};
     ok(quote().from==='o'&&quote().amt===492&&quote().gap===500,'split only uncommitted funds if neither source is sufficient');
     r.gO-=522;
     ok(faCashHeld(tid)===hold&&b3Left(tid,'s')===499&&!quote().amt,'live FA holds cannot finance construction');
     request();
     ok(!UI.cfm&&!r.cx.net,'no transfer from committed money');
     r.gO+=522;
-    G.players[id]=player;G.fa=oldFa;
+    G.players[id]=player;G.fa=oldFa;apDirty();
     const indie=t.indie;
     reset();t.indie=true;t.trust=10;t.cash=2749;
     ok(!project().ways.city.ok&&!quote('city')&&!quote(),'transfer cannot fix missing cash');

@@ -132,12 +132,19 @@
 #sheet .ng-fin-check strong{margin-right:auto;color:var(--ink)}
 #sheet .ng-fin-check b{color:var(--ink)}
 #sheet .ng-fin-check b.bad{color:var(--bad)}
+#sheet .ng-fin-check b.good{color:var(--good)}
+#sheet .ng-fin-check strong small{font-size:var(--fs-ctl);color:var(--muted);font-weight:400;margin-inline-start:var(--space-2)}
+#sheet .ng-fin-check .ng-transfer{color:var(--ink);font-weight:600}
 @media(max-width:699px){
  #sheet .sheet.ngt .ng-fin-check{
   display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-1);text-align:center
  }
  #sheet .ng-fin-check strong{display:block;grid-column:1/-1;text-align:start}
+ #sheet .ng-fin-check strong small{display:block;margin-inline-start:0}
+ #sheet .sheet.ngt .ng-fin-check:has(.ng-transfer){grid-template-columns:1.5fr 1fr 1fr}
  #sheet .ng-fin-check b{display:block}
+ #sheet .ng-fin-check>span:only-of-type{grid-column:1/-1;text-align:start}
+ #sheet .ng-fin-check>span:only-of-type b{display:inline}
 }
 
 #app .fin-policy-links{display:flex;align-items:start;justify-content:space-between;gap:var(--space-2);flex-wrap:wrap}

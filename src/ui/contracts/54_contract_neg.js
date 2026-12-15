@@ -127,7 +127,7 @@ function ngtMsgs(N,D,ag){ const p=G.players[N.id]; let L=[];
 /* Show the same maximum cash compensation and the same salary assessment
    that faFundsCheck will use when an offer is submitted. */
 function ngtFinOffer(N,p){
-  const bonus=N.T.bonus||0, comp=faCompMax(p,G.user), need=bonus+comp;
+  const annual=N.T.annual,bonus=N.T.bonus||0,comp=faCompMax(p,G.user),need=annual+bonus+comp;
   const avg=N.T.annual+Math.round(bonus/Math.max(1,N.T.years||1));
   const s=ngtSeasons(N)[0], PX=postCapOut(G.user,s);
   const bids=faOpenBids(G.user,p.id),W=capPayWith(G.user,p.id,avg,s,PX.ids.size?PX.ids:null,bids);
@@ -135,19 +135,34 @@ function ngtFinOffer(N,p){
   const limit=r&&r.fy===s?b3PayrollLimit(r):null;
   // Settlement includes pending postings. The owner alone may assume departure.
   const counted=PX.ids.size?capPayWith(G.user,p.id,avg,s,null,bids):W;
-  return {bonus,comp,need,PX,W,counted,left,limit,bids};
+  return {annual,bonus,comp,need,PX,W,counted,left,limit,bids};
 }
 function ngtFinStrip(F){
   if(F?.limit==null||F.left==null)return '';
   const pending=F.counted!==F.W;
-  const line=(label,v,neg)=>`<span>${label} <b class="${v<0?'bad':''}">${money(Math.abs(v))} ${v<0?neg:'여유'}</b></span>`;
-  return `<div class="ng-fin-check" role="status" aria-live="polite" title="영입 예산에서 계약금 ${money(F.bonus)}과 최대 현금 보상 ${money(F.comp)}을 차감합니다.">
-    <strong>계약 후 예상${F.bids?.length?` · 다른 FA 제안 ${F.bids.length}건 포함`:''}${F.need>0?` · 영입 예산에서 최대 ${money(F.need)} 사용`:''}</strong>${line('영입 예산',F.left-F.need,'부족')}${line(pending?'연봉 예산(심사)':'연봉 예산',Math.floor(F.limit-F.W.tot),'부족')}${line(pending?'상한(잔류 시)':'상한',Math.floor(F.counted.cap-F.counted.tot),'초과')}</div>`;
+  const line=(label,v,neg)=>`<span title="${money(Math.abs(v))} ${v<0?neg:'여유'}">${label} <b class="${v<0?'bad':''}">${v<0?money(-v)+' '+neg:'이내'}</b></span>`;
+  const after=F.left-F.need;
+  const bill=`연봉 ${money(F.annual)} + 계약금 ${money(F.bonus)} + 최대 보상금 ${money(F.comp)}`;
+  return `<div class="ng-fin-check" role="status" aria-live="polite" title="첫해 ${bill}">
+    <strong>첫해 ${money(F.need)} 사용 <small>${bill}</small>${F.bids?.length?` · 다른 제안 ${F.bids.length}건 반영`:''}</strong><span class="ng-transfer">계약 후 이적자금 <b class="${after<0?'bad':'good'}">${after<0?money(-after)+' 부족':money(after)}</b></span>${line(pending?'연봉 한도(심사)':'연봉 한도',Math.floor(F.limit-F.W.tot),'부족')}${line(pending?'상한(잔류 시)':'상한',Math.floor(F.counted.cap-F.counted.tot),'초과')}</div>`;
+}
+function ngtWageDelta(N){
+  const p=G.players[N.id],s=sponSeason();
+  if(!p||p.foreign||ngtSeasons(N)[0]!==s)return 0;
+  if(N.k==='fa'||N.k==='ret')return N.T.annual;
+  return b3RenewChange(p,N.T.annual,s);
+}
+function ngtWageStrip(N){
+  const p=G.players[N.id];
+  if(!p||p.foreign||!['sal','ext','ret'].includes(N.k))return '';
+  const now=signFunds(G.user),delta=ngtWageDelta(N),bonus=N.T.bonus||0,left=now-delta-bonus;
+  const change=ngtSeasons(N)[0]!==sponSeason()?'다음 시즌부터 적용':`연봉 차액 ${delta>0?'+':''}${money(delta)}`;
+  return `<div class="ng-fin-check" role="status" aria-live="polite"><strong>${change}${bonus?` · 계약금 ${money(bonus)}`:''}</strong><span>이적자금 <b class="${left<0?'bad':''}">${money(now)} → ${left<0?money(-left)+' 부족':money(left)}</b></span></div>`;
 }
 function ngtBudgetRows(N,b,F){
-  const bonus=N.T.bonus||0, comp=F?.comp??0, need=bonus+comp;
-  const s=F?F.left:b3Left(G.user,'s'), left=s??b.roomGoal, lab=s==null?'예산 여유':'영입 예산 남음';
-  const details=[bonus?`계약금 ${money(bonus)}`:'계약금 없음',comp?`최대 현금 보상 ${money(comp)}`:'',
+  const bonus=N.T.bonus||0, comp=F?.comp??0, annual=F?.annual??ngtWageDelta(N), need=bonus+comp+annual;
+  const s=F?F.left:b3Left(G.user,'s'), left=s??b.roomGoal, lab=s==null?'예산 여유':'현재 이적자금';
+  const details=[annual?`${F?'첫해 연봉':'연봉 차액'} ${money(annual)}`:'',bonus?`계약금 ${money(bonus)}`:'계약금 없음',comp?`최대 현금 보상 ${money(comp)}`:'',
     need>0?left<need?`${money(need-left)} 부족`:`계약 후 ${money(left-need)} 남음`:''].filter(Boolean);
   const limit=F?.limit;
   const sign=`<div><i>${lab}</i><b class="num">${money(left)}</b><em class="${need>0&&need>left?'bad':''}">${details.join(' · ')}</em></div>`;
@@ -170,7 +185,7 @@ function ngtReport(N,D,F){ const p=G.players[N.id]; const T=N.T; const b=budget(
     <div><i>지금 연봉 · 계약</i><b class="num">${money(p.sal)}</b><em>${esc(ctText(p))}</em></div>${stars}
     <div><i>직전 시즌</i><b>${sb.h?`WAR ${sb.war.toFixed(1)}`:'1군 기록 없음'}</b><em>${esc(sb.band)} · 산정안 인상 기준 +${sb.cap}%</em></div>
     <div><i>인상률</i><b class="num ${d>0?'warn':''}">${d>=0?'+':''}${p.sal?Math.round(d/p.sal*100):0}%</b><em>${money(p.sal)} → ${money(T.annual)}</em></div>
-    <div><i>예산 여유(구단주 목표 기준)</i><b class="num">${money(b.roomGoal)}</b><em>${dobj(G.day).m<=3&&G.day>KD(1,10)?'1월 31일 마감 · 미합의면 구단 마지막 제시액으로 확정':(p.svc||0)>=ARB_SVC?'1월 10일까지 안 되면 연봉조정 신청 가능':'연봉조정 신청 대상 아님'}</em></div>
+    <div><i>현재 이적자금</i><b class="num">${money(signFunds(G.user))}</b><em>${dobj(G.day).m<=3&&G.day>KD(1,10)?'1월 31일 마감 · 미합의면 구단 마지막 제시액으로 확정':(p.svc||0)>=ARB_SVC?'1월 10일까지 안 되면 연봉조정 신청 가능':'연봉조정 신청 대상 아님'}</em></div>
     ${cc?`<div><i>${cc.hard?'구단주 허용 한도 초과':'구단주 결재 필요'}</i><b class="num ${cc.hard?'bad':'warn'}">${cc.hard?'승인 불가':`승인 가능성 ${capPLabel(cc.p)}`}</b><em>${cc.s}시즌 상위 40명 연봉이 상한을 ${money(cc.over)} 넘습니다</em></div>`:''}</div></aside>`; }
   const [s0]=ngtSeasons(N); const PX=F?.PX; const W=F?.counted??capPayWith(G.user,p.id,p.foreign?null:capAvg,s0); const over=W.tot-W.cap;
   const cc=(F?F.W.tot>F.W.cap:over>0)?ngtCapC(N):null; const X=over>0?capTaxEst(over,G.user,s0):null;
@@ -227,7 +242,7 @@ function ngtSheet(){ const N=UI.ngt; const p=G.players[N.id]; if(!p)return ''; c
     </div>
     ${N.k==='fa'&&!closed&&G.day>=G.fa.openDay?faRivalHtml(p,false):''}
     <div class="ng-acts">
-      ${ngtFinStrip(F)}
+      ${F?ngtFinStrip(F):ngtWageStrip(N)}
       ${closed?`<span class="note bad small">에이전트가 협상을 끝냈습니다. ${esc(ngtReopenTxt(N,{st:'closed'}))}</span>`:''}
       <button class="btn" data-a="ngtDemand"${closed?' disabled':''}>요구대로 채우기</button>${N.k==='fa'&&!closed&&G.day>=G.fa.openDay&&(()=>{ try{ const V=faRivalView(p.id); return V&&!V.dBeats; }catch(e){ return false; } })()?'<button class="btn" data-a="ngtBeat" title="요구 묶음 모양 그대로, 다른 구단 최고 조건보다 앞서는 금액으로 채웁니다(결재·예산은 제안할 때 확인)">다른 구단 넘기기</button>':''}${N.k==='fa'&&G.fa.offers[p.id]?'<button class="btn danger" data-a="ngtWithdraw">제안 철회</button>':''}
       <button class="btn ng-close" data-a="ngtClose">닫기</button>

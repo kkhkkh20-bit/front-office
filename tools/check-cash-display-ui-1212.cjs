@@ -37,7 +37,8 @@ async function phoneHeader(page) {
       assert.match(state.budgetLabel,/현금\s*-178\.44억/,why);
       assert.equal(state.budgetKind,tab==='roster:list'?'bud-alert':'bud-s',why);
       if(tab!=='roster:list'){
-        assert.match(state.budget,/영입/,why);
+        // Old 영입 label → 이적, matching the single transfer balance.
+        assert.match(state.budget,/이적/,why);
         assert.match(state.budget,/운영/,why);
       }
       assert.ok(state.fitsBudget,why);

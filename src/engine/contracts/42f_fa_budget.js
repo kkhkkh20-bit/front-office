@@ -28,6 +28,11 @@ function faOpenBids(tid,except){
 function faCashHeld(tid,except){
   return sum(faOpenBids(tid,except).map(x=>x.cash));
 }
+/* The transfer budget covers this season only. Cash held for the
+   bank still excludes payroll, which is paid through settlement. */
+function faTransferHeld(tid,except){
+  return sum(faOpenBids(tid,except).map(x=>x.annual+x.cash));
+}
 function faCapPledges(tid,pid,amount,s,skip){
   const bids=faOpenBids(tid,pid);
   return capPayWith(tid,pid,amount,s,skip,bids);

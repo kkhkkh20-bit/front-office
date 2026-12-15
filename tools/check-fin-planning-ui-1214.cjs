@@ -147,7 +147,8 @@ assert.ok(widths.length,'select at least one finance viewport');
           if(!c)throw Error('missing spending header');
           const vis=[...c.querySelectorAll('.bud-f,.bud-m,.bud-s')].find(s=>s.offsetWidth);
           return {amounts:[...vis.querySelectorAll('b')].slice(0,3).map(b=>b.textContent),
-            expected:['s','o'].map(k=>money(b3Left(G.user,k))).concat(money(Math.round(team(G.user).cash)))};
+            // Old three-figure header → only warn on negative cash.
+            expected:['s','o'].map(k=>money(b3Left(G.user,k))).concat(team(G.user).cash<0?[money(Math.round(team(G.user).cash))]:[])};
         });
         assert.deepEqual(header.amounts,header.expected,width+' do not round up spendable amounts');
       };
@@ -418,15 +419,16 @@ assert.ok(widths.length,'select at least one finance viewport');
       await latePortrait(field('bonus'),true);
       await field('comp').fill('12.00');
       const over=await snapshot();
-      assert.deepEqual([over.total,over.charge,over.s],[3870,3201,-201]);
-      assert.match(await page.locator('.fin-verdict').innerText(),/영입 예산 2.01억 부족/);
+      // Old signing-only check → first-season salary is reserved too.
+      assert.deepEqual([over.total,over.charge,over.s],[3870,3201,-824]);
+      assert.match(await page.locator('.fin-verdict').innerText(),/이적자금 8.24억 부족/);
       assert.ok(await page.locator('.fin-verdict').evaluate(e=>getComputedStyle(e).color!==getComputedStyle(e.querySelector('p')).color));
       assert.equal(await page.locator('.fin-years tbody tr:first-child td').first().innerText(),'38.24억');
       assert.equal(await page.locator('.fin-years tbody tr:last-child td').first().innerText(),'6.23억');
       const shift=page.locator('.fin-verdict [data-b3-shift]');
-      assert.equal(await shift.getAttribute('data-b3-shift'),'-201');
+      assert.equal(await shift.getAttribute('data-b3-shift'),'-824');
       await shift.click();
-      assert.equal(await preview.locator('[data-b3="ls"]').innerText(),'32.01억');
+      assert.equal(await preview.locator('[data-b3="ls"]').innerText(),'38.24억');
       assert.match(await preview.innerText(),/확인하면 실제 예산만 조정/);
       await inBudgetPanel('offer-move');
       await pop('cancel').click();
@@ -434,8 +436,8 @@ assert.ok(widths.length,'select at least one finance viewport');
       await click('finDraftEdit','split');
       const moved=await snapshot();
       assert.equal(moved.total,over.total);assert.equal(moved.pay,over.pay);assert.equal(moved.s,0);
-      assert.equal(await field('bonus').inputValue(),'18.00');
-      assert.equal(await page.locator('.fin-years tbody tr:last-child td').first().innerText(),'6.9억');
+      assert.equal(await field('bonus').inputValue(),'7.65');
+      assert.equal(await page.locator('.fin-years tbody tr:last-child td').first().innerText(),'10.35억');
       await click('finGate','-10');const lo=await snapshot();
       await click('finGate','10');const hi=await snapshot();
       assert.ok(hi.ticket>0&&lo.ticket<0&&hi.pay===lo.pay);
@@ -581,7 +583,7 @@ assert.ok(widths.length,'select at least one finance viewport');
           const label=getComputedStyle(e,'::after'),b=e.getBoundingClientRect();
           const rows=Array.from(e.querySelectorAll('.bud-s i'),i=>i.getBoundingClientRect());
           return {label:label.content,inFlow:label.position==='static',room:rows[0].top-b.top-parseFloat(label.lineHeight),
-            within:rows[2].bottom<=b.bottom+1&&b.top>=0&&b.bottom<=e.closest('.top').getBoundingClientRect().bottom+1};
+            within:rows.length>=2&&rows.at(-1).bottom<=b.bottom+1&&b.top>=0&&b.bottom<=e.closest('.top').getBoundingClientRect().bottom+1};
         });
         assert.ok(chip.label.includes('2026년 가치')&&chip.inFlow&&chip.room>=-1&&chip.within,JSON.stringify(chip));
       }
@@ -591,7 +593,7 @@ assert.ok(widths.length,'select at least one finance viewport');
           const {d,p,o}=_b3pv;
           const header=Array.from(document.querySelectorAll('.chipn.bud :is(.bud-s,.bud-f,.bud-m)')).find(x=>x.offsetWidth);
           const numbers=Array.from(header.querySelectorAll('b'),b=>b.textContent).slice(0,3);
-          const balances=mvRun(()=>[d.L.s,d.L.o,team(G.user).cash].map(v=>money(v)));
+          const balances=mvRun(()=>[d.L.s,d.L.o,...(team(G.user).cash<0?[team(G.user).cash]:[])].map(v=>money(v)));
           if(JSON.stringify(numbers)!==JSON.stringify(balances)||!header.closest('button').getAttribute('aria-label')?.includes('2026년 가치'))
             throw Error('popup refreshed header with different prices '+JSON.stringify({numbers,balances}));
           return [['p',p],['s',d.pool-p-o],['o',o]].map(([k,n])=>{
@@ -662,8 +664,8 @@ assert.ok(widths.length,'select at least one finance viewport');
       const report=await page.locator('#sheet .ng-rep').textContent();
       assert.ok(report.includes('최대 현금 보상 '+estimate.comp)&&report.includes('계약 후 연봉 예산')&&report.includes(estimate.left),report);
       const strip=page.locator('#sheet .ng-fin-check');
-      assert.match(await strip.innerText(),/계약 후 예상/);
-      assert.match(await strip.innerText(),/영입 예산에서 최대 25억 사용/);
+      assert.match(await strip.innerText(),/계약 후 이적자금/);
+      assert.match(await strip.innerText(),/첫해 31억 사용/);
       await fit('negotiation');
       const salary=page.locator('#sheet [data-money="ngt:annual"]');
       await salary.click();
@@ -691,7 +693,10 @@ assert.ok(widths.length,'select at least one finance viewport');
       },estimate.id);
       assert.ok(expected.diff>0,'posting should release budget for approval only');
       assert.match(await strip.innerText(),/잔류 시/);
-      assert.deepEqual((await strip.locator('b').allTextContents()).slice(1),[expected.pay,expected.cap]);
+      // Old three balances → keep both policy amounts on demand and show shortfalls.
+      const limits=strip.locator('span[title]');
+      assert.deepEqual(await limits.evaluateAll(xs=>xs.map(x=>x.title)),[expected.pay,expected.cap]);
+      assert.deepEqual((await strip.locator('b').allTextContents()).slice(1),[expected.pay,expected.cap].map(x=>x.endsWith('여유')?'이내':x));
       await fit('posting');
 
       // Existing offers reserve money only once. Revising this player
@@ -699,19 +704,19 @@ assert.ok(widths.length,'select at least one finance viewport');
       const pledged=await page.evaluate(id=>{
         G.posting=[];
         const t=team(G.user),F=G.fa,home=G.players[id].faFrom;
-        const cash=signFunds(G.user),due=2500;
+        const cash=signFunds(G.user),due=3100;
         const q=newPlayer({age:27,isP:true,base:60,pot:66,team:home});
         q.team=null;q.faFrom=home;q.faGrade='B';q.faPrevSal=300;
         q.ask={annual:700,years:3};q.ask0=700;F.pool.push(q.id);F.ai[q.id]={};
         F.offers[q.id]={annual:700,years:3,terms:{annual:500,years:3,bonus:600,opt:0}};
-        const held=600+faCompMax(q,G.user),before=t.cash;
+        const held=500+600+faCompMax(q,G.user),before=t.cash;
         UI.ngt.T.annual=600;render();
         const x=ngtFinOffer(UI.ngt,G.players[id]);
         return {id:q.id,held,due,before,cash,free:signFunds(G.user),forThis:x.left,amount:money(held)};
       },estimate.id);
       assert.equal(pledged.cash-pledged.held,pledged.free);
       assert.equal(pledged.forThis,pledged.free+pledged.due);
-      assert.match(await strip.innerText(),/다른 FA 제안 1건 포함/);
+      assert.match(await strip.innerText(),/다른 제안 1건 반영/);
       await fit('two-offers');
       await page.evaluate(id=>{UI.ngt=null;closeSheets();A.finFromFa(id);},estimate.id);
       await page.locator('[data-fin-plan]').waitFor();
@@ -726,7 +731,7 @@ assert.ok(widths.length,'select at least one finance viewport');
       });
       assert.equal(held.held,pledged.held+pledged.due);
       assert.equal(held.left,pledged.free);assert.equal(held.cash,pledged.before);
-      assert.ok((await page.locator('[data-fund="s"] small').innerText()).includes(held.value));
+      assert.ok((await page.locator('[data-fund="s"] small').first().innerText()).includes(held.value));
       await showLedger();
       assert.ok((await page.locator('[data-budget="s"] [data-part="held"]').innerText()).includes(held.value));
       await verifyHeader();await fit('two-budget');

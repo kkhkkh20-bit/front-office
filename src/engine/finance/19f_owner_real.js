@@ -3,12 +3,12 @@ const OWNER_MOVE_TRUST=35 /* owner 12-14: no yearly count on owner-approved move
 const OWNER_OCC={win:.62,pr:.68,profit:.60}, OWNER_SUPPORT={win:1,pr:.90,profit:.80};
 const OWNER_GOAL_DELTA=[-5,-3,-1,1,2], OWNER_GOAL_MIN=3, OWNER_GOAL_BONUS=500;
 
-function ownerRealOn(){ return !WORLD_BUILD&&Number.isFinite(G?.startY); }
+function ownerRealOn(){ return !WORLD_BUILD&&Number.isFinite(finFirstYear()); }
 function ownerCapitalInit(t,r){
-  if(!ownerRealOn()||!G.cal||G.year===G.startY&&G.day<G.cal.open||r.cx)return;
+  if(!ownerRealOn()||!G.cal||(G.year<finFirstYear()||G.year===finFirstYear()&&G.day<G.cal.open)||r.cx)return;
   // New capital authority cannot spend FA-only support or an open award.
   // Neither the cash gate nor the signing budget may use that money.
-  const available=Math.max(0,b3SigningLimit(r)-(r.fab||0)-r.uS-faCompReserve(t.id));
+  const available=Math.max(0,b3TransferLimit(t.id,r)-(r.fab||0)-r.uS-faCompReserve(t.id)-faTransferHeld(t.id));
   const base=Math.max(0,Math.round(Math.min(available*.10,2500*ecoIdx(r.fy),Math.max(0,t.cash-b3Hold(t)))));
   r.cx={d:G.day,base,net:0,used:0,moves:[]};
 }

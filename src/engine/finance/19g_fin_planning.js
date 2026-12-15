@@ -96,10 +96,10 @@ function finPayrollMargin(f,legacy=false){
   return income-costs-foreign;
 }
 function finPayrollBase(t,fy){
-  if(WORLD_BUILD>0||t.indie||G.startY==null||G.last?.y!==fy-1||fy<=G.startY||fNewBonus(t.id,fy))return null;
+  if(WORLD_BUILD>0||t.indie||finFirstYear()==null||G.last?.y!==fy-1||fy<=finFirstYear()||fNewBonus(t.id,fy))return null;
   const last=G.last.fins?.[t.id], net=finPayrollMargin(last);
   if(net==null)return null;
-  const prev=fy-2>=G.startY?finPayrollMargin(finSeasonBook(fy-2)?.fins[t.id]):null;
+  const prev=fy-2>=finFirstYear()?finPayrollMargin(finSeasonBook(fy-2)?.fins[t.id]):null;
   // Retain two thirds of the latest change, damp a single boom or bad year.
   return prev==null?net:(prev+2*net)/3;
 }
@@ -112,7 +112,7 @@ function finDebtCredit(debt,room,restrained){
 }
 function finNeglectOffset(t,y,debt,cap,support,relief){
   if(!(debt>0)||support>=cap||t.id===ME()||t.indie||WORLD_BUILD>0||
-     G.startY==null||y<=G.startY||G.last?.y!==y-1||fNewBonus(t.id,y))return 0;
+     finFirstYear()==null||y<=finFirstYear()||G.last?.y!==y-1||fNewBonus(t.id,y))return 0;
   const margin=finPayrollMargin(G.last.fins?.[t.id],true);
   if(margin==null)return 0;
   const line=b3AffordableLine(margin,cap,capOf(y));
@@ -141,7 +141,7 @@ function finNeglectDue(t,y,offset,deferred){
    because it has league cap room that its owner has not funded. */
 function finActiveBudget(t){
   const r=t.b3;
-  return WORLD_BUILD<=0&&r&&r.fy===sponSeason()&&r.fy>G.startY?r:null;
+  return WORLD_BUILD<=0&&r&&r.fy===sponSeason()&&r.fy>finFirstYear()?r:null;
 }
 function finBidPayroll(t){
   const r=finActiveBudget(t);
@@ -167,7 +167,7 @@ function finBidTarget(t,goal,cap){
    both years of regular receipts. A new franchise or a damaged old ledger
    cannot drag the league median down by contributing a zero. */
 function finLeagueSamples(last,local=false){
-  if(!(last-1>=G.startY))return [];
+  if(!(last-1>=finFirstYear()))return [];
   const a=finSeasonBook(last-1)?.fins, b=finSeasonBook(last)?.fins;
   if(!a||!b)return [];
   const samples=[];
@@ -234,7 +234,10 @@ function finMarketBid(t,p,bid){
   const r=finActiveBudget(t);
   if(!r||p.foreign)return bid;
   const comp=faCompMax(p,t.id),other=faOpenBids(t.id,p.id);
-  if(comp>0&&comp>Math.round(b3SigningLimit(r))-Math.round(r.uS+faCompReserve(t.id))-sum(other.map(x=>x.cash)))return 0;
+  const funds=b3TransferLimit(t.id,r)-Math.round(r.uS+faCompReserve(t.id))-sum(other.map(x=>x.cash+x.annual))-comp;
+  if(funds<minSalOf(r.fy))return 0;
+  if(Math.max(bid,round5(bid))>funds)bid=Math.floor(funds/5)*5;
+  if(bid<minSalOf(r.fy))return 0;
   // Market clearing rounds a quote to the nearest five million. A raw
   // bid just under an owner's line must not set a price over that line.
   const limit=b3PayrollLimit(r), tested=Math.max(bid,round5(bid));
@@ -263,14 +266,15 @@ function finDumpFits(t,p){
    pending award is a budget hold, not a second charge to this year's books. */
 function finOfferLimits(tid,y,r,except){
   const bids=faOpenBids(tid,except),held=sum(bids.map(x=>x.cash));
-  const reserved=faCompReserve(tid),sign=Math.round(b3SigningLimit(r))-Math.round(r.uS+reserved)-held;
+  const reserved=faCompReserve(tid),wages=sum(bids.map(x=>x.annual));
+  const sign=b3TransferLimit(tid,r)-Math.round(r.uS+reserved)-held-wages;
   const current=capPayWith(tid,null,null,y,null,bids),post=postCapOut(tid,y);
   const review=post.ids.size?capPayWith(tid,null,null,y,post.ids,bids):current;
   return {tid,y,sign,reserved,limit:b3PayrollLimit(r),current,review,post:post.amt,bids,held};
 }
-function finAnnualLimit({limit,current,review},share=0){
+function finAnnualLimit({limit,current,review,sign=Infinity},share=0,upfront=0){
   if(current.base>current.cap||review.base>limit)return 0;
-  return Math.max(0,Math.floor(Math.min(current.room,review.room+limit-review.cap)-share));
+  return Math.max(0,Math.floor(Math.min(sign-upfront,current.room-share,review.room+limit-review.cap-share)));
 }
 // Only the calculator assumes the other offers are all accepted.
 // The accounting forecast continues to reflect signed obligations only.
@@ -311,17 +315,18 @@ function finOfferPlan(B,{annual,years,bonus,comp,gate=0}){
   const pay=current.base+marginal(current), approvalPay=review.base+marginal(review);
   const approval=capApprovalRange(t,approvalPay,review.base,y);
   const hard=!!approval&&approval.pay>approval.lim, small=!!approval&&!hard&&capApprovalSmall(approval);
-  const maxPay=finAnnualLimit(B,share);
+  const maxPay=finAnnualLimit(B,share,charge);
   const levies=capLevies(tid,{...b.ci,pay},y,b.cashBase);
   const impact=capOwnerImpact(t,levies.taxable,b.ci.cap,levies.n);
   const delta=annual+charge+levies.tax+levies.fee-b.levies.tax-b.levies.fee;
   const ticket=Math.round((b.ticketLeft||0)*gate/100);
   const close=finProjectedClose(t,y,{I:b.I+ticket,E:b.E+delta,capital:b.capital,cash:b.cashBase,
     cap:b.cap,ear:b.ear,loanRep:b.loanRep,levies,pay});
-  const leftS=sign-charge, leftP=limit-approvalPay;
+  const first=annual+charge, leftS=sign-first, leftP=limit-approvalPay;
   // Move the uncovered amount (or the whole bonus if already funded).
   // Whole millions keep both the guarantee and the cap charge unchanged.
-  const raise=leftS<0?Math.ceil(-leftS/years):Math.floor(bonus/years);
+  // One year of the increase is still due this season.
+  const raise=years<=1?0:leftS<0?Math.ceil(-leftS/(years-1)):Math.floor(bonus/years);
   const rest=bonus-raise*years;
   const split=raise>0&&rest>=0?{annual:annual+raise,bonus:rest}:null;
   const schedule=[{y,cap:current.cap,pay,out:annual+charge}];
@@ -329,14 +334,14 @@ function finOfferPlan(B,{annual,years,bonus,comp,gate=0}){
     schedule.push({y:row.y,cap:row.cap,pay:row.base+Math.max(0,amount-row.k40),out:annual});
   }
   return {annual,years,bonus,comp,total,charge,share,amount,pay,approvalPay,approval,hard,small,maxPay,levies,impact,delta,ticket,close,schedule,
-    leftS,leftP,split,shortS:charge>0&&leftS<0,shortP:leftP<0,capRoom:b.ci.cap-pay,end:close.returns.endCash};
+    first,leftS,leftP,split,shortS:leftS<0,shortP:leftP<0,capRoom:b.ci.cap-pay,end:close.returns.endCash};
 }
 
 /* A league comparison is public information only. The active cap is public.
    Revenue, parent payments, cash and debt come from the last CLOSED ledger,
    never the current cash, private budget, plan or trust of another club. */
 function finLeagueRows(){
-  const y=sponSeason(), h=y<=G.startY?null:finSeasonBook(y-1);
+  const y=sponSeason(), h=y<=finFirstYear()?null:finSeasonBook(y-1);
   return G.teams.map(t=>{
     const tid=t.id, f=h?.fins?.[tid], ci=capInfo(tid);
     const parent=Array.isArray(f?.inc)?sum(f.inc.filter(x=>finCatI(x[0])==='par').map(x=>x[1])):null;

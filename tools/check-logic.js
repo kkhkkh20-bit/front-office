@@ -15063,7 +15063,8 @@ T('[올스타 12-02 옛 저장] 옛 4명 더비·중계 기록 없는 올스타�
 T('[예산 12-02 합계] 세 예산은 그해 기준 가용액(T)을 운영 재량·영입·연봉 여유로 나눈 것이고 운영 재량은 15억~60억(경제 지수)이다',()=>{ fresh(); for(const t of G.teams){ const r=b3Of(t.id); ok(r&&r.fy===sponSeason(),'예산 기록 없음 '+t.id); const EI=ecoIdx(r.fy); ok(r.sign+r.room===Math.max(0,r.T-r.D),'영입+연봉 여유가 남은 몫과 다름 '+t.id+' '+JSON.stringify(r)); ok(r.D<=Math.round(B3_OPS_MAX*EI)&&r.D>=0,'운영 재량 범위 '+r.D); if(r.T>0)ok(r.D===Math.min(Math.max(Math.round(r.T*B3_OPS_R),Math.round(B3_OPS_MIN*EI)),Math.round(B3_OPS_MAX*EI),Math.round(r.T*.3))||r.pcm,'운영 재량 = 12%(15억~60억), 총액의 30% 이하 '+r.D+' / '+r.T); const A=b3Allow(t.id,r); ok(Math.round(A.s)===r.sign+(r.fab||0)&&Math.round(A.p)===Math.max(r.pay0,r.line)+r.room,'처음 예산이 나눈 몫과 다름 '+t.id); ok(t.indie?r.line===0:r.line>0,'구단주 연봉 기준선 '+t.id); }
   const u=b3Of(G.user); ok(u.sh===B3_SIGN,'사용자 기본 비율'); const s=b3Row(G.user,'s'), p=b3Row(G.user,'p'), o=b3Row(G.user,'o'); ok(s&&p&&o&&s.left===s.a-s.u&&p.left===p.a-p.u&&o.left===o.a-o.u,'예산·사용·남음 계산'); ok(Math.abs(o.left-u.D)<=1,'처음 운영비 남음은 운영 재량 '+o.left+' '+u.D); });
 T('[예산 12-02 슬라이더] 영입 1억을 옮기면 연봉 예산이 1억 늘고, 옮길 수 있는 폭은 넘겨 주는 쪽의 남은 돈까지다',()=>{ fresh(); const r=b3Of(G.user); r.sign=3000; r.room=1000; r.uS=0; const s0=b3Allow(G.user).s, p0=b3Allow(G.user).p; b3Move(G.user,100); ok(b3Allow(G.user).s===s0-100&&b3Allow(G.user).p===p0+100,'1억 이동이 1:1이 아님'); b3Move(G.user,999999); ok(b3Left(G.user,'s')>=0&&b3Left(G.user,'s')<100,'영입 남은 돈보다 많이 옮김 '+b3Left(G.user,'s')); b3Set(G.user,-999999); ok(r.mv===-1000,'연봉 → 영입은 돈으로 받은 연봉 여유까지만(구단주 연봉 기준선은 현금이 아님) '+r.mv); r.line=0; r.pay0=Math.round(capInfo(G.user).pay); b3Set(G.user,0); b3Set(G.user,-999999); ok(b3Left(G.user,'p')>=0&&r.mv>=-1000,'연봉 남은 돈보다 많이 되돌림 '+b3Left(G.user,'p')); b3Set(G.user,0); ok(r.mv===0&&b3Allow(G.user).s===s0,'원위치'); });
-T('[예산 12-02 영입 게이트] FA 계약금·보상금·트레이드 현금·2차 드래프트 양도금은 영입 예산 남은 돈으로 판정한다',()=>{ fresh(); const r=b3Of(G.user); const other=G.teams.find(t=>t.id!==G.user); const p=playersOf(other.id).find(q=>!q.foreign); p.faFrom=other.id; r.sign=200; r.fab=0; r.room=999999; r.uS=0; ok(signFunds(G.user)===b3Left(G.user,'s'),'signFunds가 영입 예산이 아님'); const f=faFundsCheck(p,{annual:500,years:2,terms:{annual:500,bonus:500}},G.user); ok(f&&f.funds&&!f.pay&&/영입 예산/.test(f.msg),'영입 예산보다 큰 계약금이 통과 '+(f&&f.msg)); r.sign=900; ok(!faFundsCheck(p,{annual:500,years:2,terms:{annual:500,bonus:500}},G.user),'영입 예산 안의 계약금이 막힘');
+// Old bonus-only budget → the first salary is also due in year one.
+T('[예산 12-02 영입 게이트] FA 계약금·보상금·트레이드 현금·2차 드래프트 양도금은 영입 예산 남은 돈으로 판정한다',()=>{ fresh(); const r=b3Of(G.user); const other=G.teams.find(t=>t.id!==G.user); const p=playersOf(other.id).find(q=>!q.foreign); p.faFrom=other.id; r.sign=200; r.fab=0; r.room=999999; r.uS=0; ok(signFunds(G.user)===b3Left(G.user,'s'),'signFunds가 영입 예산이 아님'); const f=faFundsCheck(p,{annual:500,years:2,terms:{annual:500,bonus:500}},G.user); ok(f&&f.funds&&!f.pay&&f.need===1000&&/이적자금/.test(f.msg),'영입 예산보다 큰 계약금이 통과 '+(f&&f.msg)); r.sign=1000; ok(!faFundsCheck(p,{annual:500,years:2,terms:{annual:500,bonus:500}},G.user),'영입 예산 안의 계약금이 막힘');
   const u0=r.uS, a0=r.gain; tradeCashPay(G.user,other.id,300); ok(r.uS===u0+300,'트레이드 현금이 영입 사용에 없음'); const ro=b3Of(other.id); ok(ro.gain>=150,'받은 트레이드 현금의 절반이 영입 예산으로 안 돌아옴'); ledger(G.user,'comp',200); ok(r.uS===u0+500,'양도금·보상금이 영입 사용에 없음'); r.uS=r.sign+50; ok(/양도금/.test((sdWhy(G.user,1,null)||{}).t||'')||Math.max(rosterN(G.user),rosterProj(G.user))>=ROSTER_MAX,'영입 예산이 바닥인데 2차 드래프트 양도금이 통과'); void a0; });
 T('[예산 12-02 연봉] FA 연봉은 연봉 예산 안이어야 하고 트레이드로 받는 연봉도 같은 예산으로 판정한다',()=>{ fresh(); const r=b3Of(G.user); const other=G.teams.find(t=>t.id!==G.user); const p=playersOf(other.id).find(q=>!q.foreign); p.faFrom=other.id; r.sign=99999; r.room=0; r.cutP=0; r.line=0; r.pay0=Math.round(capInfo(G.user).pay); const o={annual:3000,years:3,terms:{annual:3000,bonus:0}}; const f=faFundsCheck(p,o,G.user); ok(f&&f.pay&&/연봉 예산/.test(f.msg),'연봉 예산을 넘는 FA 연봉이 통과 '+(f&&f.msg)); r.room=99999; ok(!faFundsCheck(p,o,G.user),'연봉 예산 안의 FA가 막힘');
   r.room=0; const big=playersOf(other.id).filter(q=>!q.foreign).sort((a,b)=>b.sal-a.sal)[0]; const c=tradeOwnerCheck([],[big.id],0); ok(c&&c.over>0,'연봉 예산을 넘는 트레이드 연봉이 판정에 없음 '+JSON.stringify(c)); r.room=999999; ok(!tradeOwnerCheck([],[big.id],0),'연봉 예산 안 트레이드가 막힘'); });
@@ -15998,8 +15999,12 @@ const FREE_1205=()=>{ const p=newPlayer({age:27,isP:false,base:65,pot:65,team:nu
 T('[12-05b 예산 #59] 무적 선수 계약도 연봉 예산을 본다(남은 연봉 예산 0이면 거절, AI도 같은 규칙)',()=>{ const {U,A}=B3_1205(); const S=b3Split(U); b3SplitSet(U,{p:0,o:S.o}); worldReset(); const p=FREE_1205(); ok(isFree(p),'준비 실패: 무적 선수 아님');
   const left0=b3Row(U,'p').left; const why=freeWhy(p,U); ok(why.includes('연봉 예산'),'연봉 예산이 없는데 계약 가능: '+why); const r=signFree(p.id,U); ok(p.team==null&&b3Row(U,'p').left===left0,'연봉 예산을 넘겨 계약됨 '+r);
   const rA=b3Of(A); const ask=freeAsk(p,A), before=capPayWith(A,null,null,sponSeason()).tot; rA.cutP=(rA.cutP||0)+Math.max(0,b3Allow(A,rA).p-before); ok(freeWhy(p,A).includes('연봉 예산'),'AI 구단은 연봉 예산 없이 계약 가능: '+freeWhy(p,A)+' '+ask); });
-T('[12-05b 예산 #60] 미계약 FA는 보상금만 영입 예산에서, 연봉은 연봉 예산에서 본다',()=>{ const {U,A}=B3_1205(); const p=FREE_1205(); p.faLeft={from:A,g:'B',prev:500,d0:G.day,ask0:600}; const fc=faLeftComp(p,U); ok(fc>0,'준비 실패: 보상금 없음'); const r=b3Of(U); r.uS=b3Allow(U,r).s-fc; worldReset();
-  ok(signFunds(U)===fc,'준비 실패: 영입 예산 '+signFunds(U)+' / '+fc); const why=freeWhy(p,U); ok(!why.includes('보상금')&&!why.includes('영입 예산'),'보상금만큼 영입 예산이 있는데 연봉까지 영입 예산에서 요구: '+why);
+T('[12-05b 예산 #60] 미계약 FA의 첫해 연봉과 보상금 모두 이적자금에 반영한다',()=>{ const {U,A}=B3_1205(); const p=FREE_1205(); p.faLeft={from:A,g:'B',prev:500,d0:G.day,ask0:600}; const fc=faLeftComp(p,U); ok(fc>0,'준비 실패: 보상금 없음'); const r=b3Of(U); r.uS=b3Allow(U,r).s-fc; worldReset();
+  ok(signFunds(U)===fc,'준비 실패: 영입 예산 '+signFunds(U)+' / '+fc); // Old compensation-only budget → salary and compensation must both fit.
+  const why=freeWhy(p,U),pay=freeAsk(p,U);
+  ok(why.includes('이적자금')&&why.includes('보상금'),'미계약 FA 첫해 비용 누락 '+why);
+  r.uS-=pay;worldReset();ok(!freeFundsWhy(p,U,pay),'첫해 연봉과 보상금 합계 거절');
+  r.uS+=pay;
   r.uS+=5; worldReset(); ok(freeWhy(p,U).includes('보상금'),'보상금이 모자라는데 통과'); });
 T('[12-05b 예산 #61] 해외 연수 신청은 운영비(참가비 + 출발 때 동행비)를 확인한다: 운영비 0이면 거절, 바로 하나, 일괄은 남은 만큼만',()=>{ const {U}=B3_1205(); G.day=dnum(G.year,9,15); worldReset(); G.ovs=[]; const L=domestic(U).filter(p=>ovsElig(p,'us')&&!isAway(p)&&!ovsEnlBlock(p,'us')); ok(L.length>=2,'준비 실패: 보낼 선수 부족');
   const r=b3Of(U); r.cutO=(r.cutO||0)+b3Allow(U,r).o-b3OpsUsed(U,r); worldReset(); const o0=b3Row(U,'o').left; const why=setOvs(L[0].id,'us'); ok(why.includes('운영비'),'운영비 0인데 신청됨: '+why); ok(!(G.ovs||[]).length&&b3Row(U,'o').left===o0,'거절했는데 예약·지출이 남음');
@@ -27847,7 +27852,8 @@ T('[12-14 재정] 국내 외부 FA의 연봉·계약금·보상금과 상위 40�
     const a=annual+Math.round(1001/years);
     ok(P.amount===a&&P.total===years*annual+1001&&P.charge===1751,'계약금 분할 또는 보상금 합산');
     ok(P.pay===capPayWith(id,null,a,B.y).tot&&P.approvalPay===faSupportCap({id:null},a,id).pay,'40위 교체액 또는 결재 산정');
-    ok(P.leftS===B.sign-1751&&P.leftP===B.limit-P.approvalPay,'영입·연봉 예산 잔액');
+    // Old bonus and compensation → reserve the first year of salary as well.
+    ok(P.leftS===B.sign-1751-annual&&P.first===1751+annual&&P.leftP===B.limit-P.approvalPay,'영입·연봉 예산 잔액');
     ok(P.delta===annual+1751+P.levies.tax+P.levies.fee-B.b.levies.tax-B.b.levies.fee,'지출 이중 계상');
     ok(P.schedule.length===years&&P.schedule[0].pay===P.pay&&P.schedule[0].out===annual+1751,'첫해 영입 지출');
     ok(sum(P.schedule.map(x=>x.out))===P.total+750,'연도별 보장금·보상금 합계');
@@ -27857,10 +27863,10 @@ T('[12-14 재정] 국내 외부 FA의 연봉·계약금·보상금과 상위 40�
     }
     if(P.maxPay>=minSalOf(B.y)){
       const fit=finOfferPlan(B,{...arg,annual:P.maxPay}),one=finOfferPlan(B,{...arg,annual:P.maxPay+1});
-      ok(!fit.shortP&&fit.capRoom>=0&&(one.shortP||one.capRoom<0),'연봉 조정 경계');
+      ok(!fit.shortS&&!fit.shortP&&fit.capRoom>=0&&(one.shortS||one.shortP||one.capRoom<0),'연봉 조정 경계');
     }
   }
-  const arg={annual:600,years:3,bonus:1001,comp:700},B1={...B,sign:1000},P=finOfferPlan(B1,arg);
+  const arg={annual:600,years:3,bonus:1001,comp:700},B1={...B,sign:1800},P=finOfferPlan(B1,arg);
   const split=finOfferPlan(B1,{...arg,...P.split});
   ok(P.shortS&&!split.shortS&&split.total===P.total&&P.pay===split.pay&&split.leftS<3,'보장액 유지 계약금 조정');
   ok(!finOfferPlan({...B,sign:699},arg).split,'현금 보상금까지 삭감함');
@@ -27989,7 +27995,10 @@ T('[12-14 재정] FA 가격에는 미결 보상금과 연봉 예산 안에서 �
   r.gP=(r.gP||0)+20000;
   ok(finMarketBid(t,p,2000)===0&&faFundsCheck(p,{annual:2000,years:2,terms:{annual:2000,bonus:0}},id)?.funds,'보상금 부족 구단이 경쟁');
   r.uS--;
-  ok(finMarketBid(t,p,2000)===2000,'영입 예산과 같은 보상금 거절');
+  // Old compensation-only boundary → salary and compensation share the budget.
+  ok(finMarketBid(t,p,2000)===0,'보상금만 있고 첫해 연봉 없음');
+  r.uS-=2000;
+  ok(finMarketBid(t,p,2000)===2000,'첫해 연봉과 보상금 합계 거절');
   const target=faSupportCap(p,975,id).pay;
   r.cutP+=b3PayrollLimit(r)-target;
   const before=JSON.stringify(t.b3),n=__rngCalls(),price=finMarketBid(t,p,2000);
@@ -28195,7 +28204,7 @@ T('[12-14 재정] 세 예산의 사용·확정과 지출 예정은 겹치지 않
     const plan=finOfferPlan(finOfferBase(b),{annual:top,years:1,comp:0,bonus:0});
     const extra=capPayWith(id,null,top+1,B.y);
     ok(plan.maxPay===top&&plan.capRoom>=0&&!plan.shortP,'예산표의 외부 FA 한도');
-    ok(extra.tot>extra.cap||faSupportCap({id:null},top+1,id).pay>B.limit,'표시 한도보다 100만 원 더 지급 가능');
+    ok(top+1>B.sign||extra.tot>extra.cap||faSupportCap({id:null},top+1,id).pay>B.limit,'표시 한도보다 100만 원 더 지급 가능');
   }
   ok(JSON.stringify(G)===saved&&__rngCalls()===n,'첫 화면으로 저장·난수 변경');
   G.comp[0].stage='done';r.uS+=990;
@@ -29360,7 +29369,8 @@ function faPortfolio15(){
 }
 T('[12-15 FA 예산] 다른 선수 제안은 묶고 같은 선수 재제시는 대체, 거절·철회·시장 종료 때 즉시 복구',()=>{
   const {p,q,u,a,b}=faPortfolio15(),F=G.fa;
-  const base=signFunds(u),c1=1000+faCompMax(p,u),c2=600+faCompMax(q,u);
+  // Old cash-only hold → first-season salary plus all upfront cash.
+  const base=signFunds(u),c1=600+1000+faCompMax(p,u),c2=500+600+faCompMax(q,u);
   F.offers[p.id]=a;F.offers[q.id]=b;
   const h=JSON.stringify(G),rng=__rngState();
   ok(signFunds(u)===base-c1-c2&&signFunds(u,q.id)===base-c1,'제안 중복');
@@ -29374,12 +29384,12 @@ T('[12-15 FA 예산] 다른 선수 제안은 묶고 같은 선수 재제시는 �
   delete F.offers[q.id];ok(signFunds(u)===base,'철회');
   delete F.offers[p.id].rej;F.closed=true;ok(signFunds(u)===base,'종료');
   F.closed=false;F.outN[u]=F.cap;ok(signFunds(u)===base,'외부 영입 한도 소진');
-  F.outN[u]=0;p.team=u;ok(signFunds(u)===base,'계약 확정 후 중복');
+  F.outN[u]=0;p.team=u;p.sal=600;apDirty();ok(signFunds(u)===base-600,'계약 확정 후 중복');
 });
 T('[12-15 FA 예산] 두 번째 선수의 계약금과 최대 현금보상, 첫 선수의 약정을 빼고 100만 원 차이로 판정',()=>{
   const {p,q,u,a,b}=faPortfolio15(),F=G.fa,r=b3Of(u);
   F.offers[p.id]=a;
-  const c2=600+faCompMax(q,u);
+  const c2=500+600+faCompMax(q,u);
   r.sign+=c2-1-signFunds(u);
   const gate=faFundsCheck(q,b,u);
   ok(gate?.funds&&gate.cash===c2-1&&gate.need===c2,'미결 예산 차단');
@@ -29703,6 +29713,84 @@ T('[12-15 예상 수입] 기존 구단과 AI 같은 기준, 재로드·전용·�
   const s=b3Left(id,'s');
   ok(!ownerTransfer(id,'o','x',100)&&ownerCapitalLeft(id)===100&&b3Left(id,'o')===l+100,'시설 전용');
   ok(!ownerTransfer(id,'x','o',100)&&ownerCapitalLeft(id)===0&&b3Left(id,'o')===l+200&&b3Left(id,'s')===s&&t.cash===cash,'반환 전후 합계');
+});
+
+T('[12-15 이적자금] 단장 취임 첫날부터 FA 공시·입찰·계약과 기존 연봉 합의·확정까지 한 번만 차감',()=>{
+  DEMO.on=false;
+  withRng(993,()=>{
+    newGame(1,{real:true});
+    G.tut={done:true,step:99};G.medSet=true;
+    const id=G.user,t=team(id),r=t.b3,sy=sponSeason();
+    ok(finFirstYear()===G.winS.y&&sy===G.year+1,'첫 시즌의 기준');
+    ok(G.teams.every(a=>a.b3?.wage0===payYear(a.id,sy)&&a.b3.rev?.base>0),'구단별 급여·수입 편성');
+    const ops=finBudgetUse().bud.find(x=>x.k==='o');
+    ok(ops.r>0&&ops.left===ops.a-ops.r-ops.u&&ops.left===b3Left(id,'o'),'연간 예정액 선반영');
+    let day=0;
+    while(G.rolled!==G.year&&day++<40){
+      G.stops=[];G.live=null;G.res=null;
+      for(const e of G.evs||[])if(!e.done)try{evPick(e.id,e.def??0,true);}catch(x){e.done=true;}
+      advance('day');
+    }
+    const p=G.fa.pool.map(i=>G.players[i]).find(a=>a&&!a.foreign&&a.team==null&&a.faFrom!==id&&a.faGrade==='C');
+    ok(p&&!faRosterFull(id),'실제 첫 겨울 FA 준비');
+    const terms={annual:600,bonus:800,opt:0,years:4},o={tid:id,annual:800,years:4,terms};
+    const comp=faCompMax(p,id),need=600+800+comp,cash=t.cash;
+    const start=signFunds(id),P=finOfferPlan(finOfferBase(),{...terms,comp});
+    ok(!faUserBlock(p,o)&&P.leftS===start-need&&P.total===3200,'첫해 부담과 4년 보장 총액');
+    G.fa.offers[p.id]=o;
+    ok(signFunds(id)===P.leftS&&signFunds(id,p.id)===start&&t.cash===cash,'제안은 유보');
+    faSign(p,[o]);
+    ok(p.team===id&&signFunds(id)===P.leftS&&!faTransferHeld(id),'실제 계약 중복 차감');
+    ok(b3Left(id,'s')===finOfferBase().sign&&b3Row(id,'p').u===Math.round(capInfo(id).pay),'계약 뒤 원장 일치');
+    // Open the real renewal routine directly, isolating it from unrelated daily events.
+    contractStart();apDirty();
+    const q=G.contract.ended.map(i=>G.players[i]).find(v=>v.team===id&&!v.foreign&&!v.mil&&v.newSal>=50&&salNeg(v.id).st==='open');
+    const n=salNeg(q.id),amt=n.ask+50,before=signFunds(id),prior=salNext(q);
+    const oldOps=b3Left(id,'o'),oldBank=t.cash;
+    salOffer(q.id,amt,true);
+    ok(n.st==='ok'&&signFunds(id)===before-(amt-prior),'인상 차액');
+    ok(oldOps===b3Left(id,'o')&&oldBank===t.cash,'운영비·현금 이중 차감');
+    const agreed=signFunds(id);
+    confirmContracts(true);
+    ok(G.contract.done&&signFunds(id)===agreed,'일괄 확정 뒤 같은 잔액');
+  });
+});
+T('[12-15 이적자금] 상위 40명 밖 재계약·FA 유보·거래 부담과 과거 저장 재로드',()=>{
+  const {u,p,a}=faPortfolio15(),r=b3Of(u),t=team(u),Y=r.fy;
+  G.fa.offers[p.id]=a;
+  const offer=faOpenBids(u)[0];
+  ok(offer&&offer.annual===600,'제안');
+  const q=domestic(u).filter(x=>!x.foreign&&!x.extNext&&!x.mil&&!x.newSal&&!(x.joinY>Y)).sort((x,y)=>x.sal-y.sal)[0];
+  const s=signFunds(u),o=b3Left(u,'o'),p0=b3Left(u,'p');
+  q.sal++;apDirty();
+  ok(signFunds(u)===s-1&&b3Left(u,'o')===o&&b3Left(u,'p')===p0,'상한 산정 밖 급여');
+  const other=domestic(otherT()).find(x=>!x.foreign&&!x.ys&&!x.mil&&!x.draft&&x.sal>100);
+  const get=[other.id],cash=300,w=tradeSalChg([],get).yr;
+  ok(tradeCapPay(u)>=capInfo(u).pay&&tradeCapPay(u,get)>=capPayAs(u,get,[]),'진행 중인 제안 포함');
+  r.gS+=w+cash-1-signFunds(u);
+  ok(tradePayCheck([],get,u,r,cash)?.funds&&tradeFunding(u,[],get,cash).after===-1,'이적료와 인수 연봉 합산');
+  r.gS++;
+  ok(!tradePayCheck([],get,u,r,cash)?.funds&&tradeFunding(u,[],get,cash).after===0,'이적자금과 같은 거래');
+  const away=other.team,opp=b3Of(away),out=[q.id],cost=tradeSalChg([],out).yr+cash;
+  opp.gS+=cost-1-signFunds(away);
+  ok(tradeFundsShort(away,[],out,cash)?.over===1,'상대도 100만원 초과 시 거절');
+  opp.gS++;
+  ok(!tradeFundsShort(away,[],out,cash)&&tradeFunding(away,[],out,cash).after===0,'상대도 연봉과 현금 합계만큼 가능');
+  opp.gS-=cost;
+  ok(!tradeFundsShort(away,get,[],w)&&tradeFunding(away,get,[],w).after===0,'내보내는 선수의 연봉만큼 현금 부담 가능');
+  delete r.wage0;
+  const n=__rngCalls();
+  b3Daily(true);
+  const value=signFunds(u),base=r.wage0;
+  ok(base===payYear(u,Y),'기존 저장의 연봉 재차감 방지');
+  b3Daily(true);
+  ok(t.b3.wage0===base&&value===signFunds(u)&&n===__rngCalls(),'기존 저장 두 번째 처리');
+});
+T('[12-15 이적자금] 이전 시즌 순위가 없거나 20구단일 때 스폰서 평가',()=>{
+  const rank=(n,i)=>sponRankValue({order:Array.from({length:n},(_,tid)=>({tid}))},i);
+  ok(sponRankValue(null,0)===0&&sponRankValue({y:2025},1)===0&&rank(1,0)===0&&rank(10,30)===0,'순위 미정 시 중립');
+  ok(rank(10,0)===.135&&rank(10,9)===-.135&&rank(20,0)===rank(10,0)&&rank(20,19)===rank(10,9),'리그 규모에 관계없는 1위·최하위');
+  ok(rank(20,9)>0&&rank(20,10)<0,'중간 순위 선형 배분');
 });
 `;
 async function main(){

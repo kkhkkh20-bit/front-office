@@ -22,13 +22,20 @@ function sponBeforeJoin(tid){ if(tid===ME()||!G.cal||G.day<G.cal.end||G.last&&G.
   (G.sponT=G.sponT||{})[tid]={c:{},off:[],hist:[],nid:1,initPending:1,earned:{y:G.year,ai,main}}; }
 function sponSeason(){ return G.last&&G.last.y>=G.year?G.year+1:G.year; } /* 결산이 끝났으면 다음 시즌 계약 */
 /* 스폰서 가치: 1.0이 리그 평균 */
+/* The original ten-team scale runs from +.135 to -.135. Keep those
+   endpoints for an expanded league. A legacy financial summary may
+   have no standings, in which case no rank is inferred. */
+function sponRankValue(h,tid){
+  const order=h?.order, i=Array.isArray(order)?order.findIndex(o=>o?.tid===tid):-1;
+  return i<0||order.length<2?0:(4.5-9*i/(order.length-1))*.03;
+}
 function sponVal(tid){ tid=tid??G.user; const t=team(tid); let v=.45+t.market*.3+clamp(t.pop,0,1.6)*.25;
-  const h=G.history&&G.history.length?G.history[G.history.length-1]:null; if(h){ const i=h.order.findIndex(o=>o.tid===tid); if(i>=0)v+=(4.5-i)*.03; if(h.champ===tid)v+=.12; }
+  const h=G.history&&G.history.length?G.history[G.history.length-1]:null; if(h){ v+=sponRankValue(h,tid); if(h.champ===tid)v+=.12; }
   { const P=prOf(tid); if(P)v+=(P.fan-55)/250+(P.press-50)/400; } /* 떠난 구단도 그 구단 여론으로(검수 11-09zza) */
   try{ v+=Math.min(.25,teamStar(tid).v*.004); }catch(e){}
   return clamp(v,.55,1.9); }
-function sponValParts(){ const t=team(G.user); const h=G.history&&G.history.length?G.history[G.history.length-1]:null; const i=h?h.order.findIndex(o=>o.tid===G.user):-1; let st=0; try{ st=Math.min(.25,teamStar(G.user).v*.004); }catch(e){}
-  return [['시장 규모',t.market*.3-.3],['구단 인기',clamp(t.pop,0,1.6)*.25-.25],['지난 시즌 성적',h&&i>=0?(4.5-i)*.03+(h.champ===G.user?.12:0):0],['팬 여론',G.pr?(G.pr.fan-55)/250:0],['언론 논조',G.pr?(G.pr.press-50)/400:0],['스타 선수',st]]; }
+function sponValParts(){ const t=team(G.user); const h=G.history&&G.history.length?G.history[G.history.length-1]:null; const rank=sponRankValue(h,G.user); let st=0; try{ st=Math.min(.25,teamStar(G.user).v*.004); }catch(e){}
+  return [['시장 규모',t.market*.3-.3],['구단 인기',clamp(t.pop,0,1.6)*.25-.25],['지난 시즌 성적',rank+(h?.champ===G.user?.12:0)],['팬 여론',G.pr?(G.pr.fan-55)/250:0],['언론 논조',G.pr?(G.pr.press-50)/400:0],['스타 선수',st]]; }
 function sponMake(slot,o){ o=o||{}; if(!SPON_SLOT[slot])return null; /* 12-14: retired 12-13 slots get no new offers */ const x=sponMake0(slot,o); const y=o.y??sponFirstTerms().y0;
   if(sponV2On(y)&&SPON2[slot])withRng(rngHash('spon','mk',o.tid??G.user,slot,G.day,x.id),()=>sponV2Fill(x,o.tid??G.user,Object.assign({},o,{S:o.S||G.spon,y}))); /* v2 terms; the main draws above stay as they were */
   return x; }
