@@ -8,6 +8,17 @@ if(clubAiGroup!=='all'){
   // Keep the delegated human seat on the same policy in both assignments.
   aiRecruitOn=tid=>enabled(tid)&&(G.unemp||tid!==G.user)&&tid%2===(clubAiGroup==='odd'?1:0);
 }
+// Set CLUB_AI_HARD=1 before both runs for a hard league. Apply the setting
+// after generation, the same point at which a new career chooses difficulty.
+if(process.env.CLUB_AI_HARD==='1'){
+  const initial=newGame;
+  newGame=function(...args){
+    const result=initial.apply(this,args);
+    G.cfg={...G.cfg,hard:true,soft:false};
+    if(!HARD()||SOFT())throw Error('Hard difficulty not set');
+    return result;
+  };
+}
 const clubSamples=new Map();
 function clubSample(year=G.year){
   if(!clubSamples.has(year))clubSamples.set(year,{group:clubAiGroup,snap:[],moves:[],actions:[]});
@@ -22,6 +33,13 @@ processDay=function(...args){
       const tid=t.id,d=depth(tid);
       return {tid,pl:planOf(t),lv:aiWinLv(t),rating:round(teamRating(tid)),cap:capPay(tid),
         cash:Math.round(t.cash),toPayroll:t.b3?.fy===G.year?t.b3.mv||0:0,
+        ...(G.day===G.cal.open?{
+          network:{us:intlLv('us',tid),la:intlLv('la',tid),cost:scNetSeasonCost(tid,G.year),
+            added:scNetRecord(tid,G.year)?.marketReview||0},
+          imports:foreignOf(tid).filter(clubRegularImport).map(p=>({
+            id:p.id,score:dv(ovr(p)),joined:p.fjD,slot:pSlot(p)
+          }))
+        }:{}),
         foreign:foreignOf(tid).map(p=>player(p,pSlot(p))),
         bat:Object.fromEntries(Object.entries(d.ln).map(([k,p])=>[k,player(p,k)])),
         sp:d.sp.map(p=>player(p,'SP')),rp:d.pen.slice(0,4).map(p=>player(p,'RP'))};
@@ -41,7 +59,11 @@ mvLog=function(type,p,from,to,...args){
   }
   return clubMove.call(this,type,p,from,to,...args);
 };
-function measurementSeason(){ return clubSamples.get(G.year-1); }
+function measurementSeason(){
+  const r=clubSamples.get(G.year-1);
+  if(r)r.through=G.day-1;
+  return r;
+}
 
 // Keep the event log outside G. Auction years match the original market, so
 // a December raise and its January contract count in the same winter.
@@ -145,7 +167,8 @@ faBidUp=clubOtherRaises(faBidUp,'final');
 ovsInquire=function(tid,id){
   const result=clubInquiry.apply(this,arguments);
   if(!WORLD_BUILD&&result.p?.inq?.tid===tid&&result.p.inq.d===G.day&&!result.why)
-    observe(()=>clubAction(tid,'inquiry',result.p.id,{full:result.p.foreign==='용병'&&
+    observe(()=>clubAction(tid,'inquiry',result.p.id,{foreign:result.p.foreign,
+      score:dv(ovr(result.p)),full:result.p.foreign==='용병'&&
       fStayOf(tid).filter(p=>p.foreign==='용병').length>=fMaxYB(tid)}));
   return result;
 };
@@ -194,5 +217,162 @@ if(typeof aiImportPursue==='function'){
         signed:pick.q.team===tid,season:period()==='season',gain:ovr(pick.q)-ovr(pick.old)}));
       return result;
     }finally{search=prior;}
+  };
+}
+
+// Read the same pre-signing report in both builds, then record the medical
+// result, the source of the lead and any actual competitive offers. Never
+// expose the observed ability to the decision code.
+function clubRegularImport(p){ return p?.foreign==='용병'&&!p.ftmp; }
+const clubSignImport=signForeign, clubFindImports=scoutFindWeek, clubWatchImports=fwAiWeek;
+const clubContest=foAiContest, clubBidders=foRivals, clubEnd=seasonEnd;
+let clubAuction=null;
+foAiContest=function(tid,q){
+  const previous=clubAuction;
+  clubAuction={id:q.id,bids:[]};
+  try{return clubContest.apply(this,arguments);}
+  finally{clubAuction=previous;}
+};
+foRivals=function(q){
+  const bids=clubBidders.apply(this,arguments);
+  if(q&&clubAuction?.id===q.id)clubAuction.bids=bids.map(b=>b.tid);
+  return bids;
+};
+signForeign=function(tid,id){
+  const p=G.players[id];
+  if(WORLD_BUILD||tid===ME()||!clubRegularImport(p)||p.team!=null)
+    return clubSignImport.apply(this,arguments);
+  const record=observe(()=>{
+    const watch=fwatchTeam(tid).find(w=>w.id===id);
+    const own=p.fsrc==='scout'&&p.fknow?.[0]===tid;
+    return {source:p.fsrc||'other',own,private:own&&G.day<p.fpub,
+      ...(p.fRegional?{regional:true}:{}),
+      watched:!!watch,knowledge:watch?.k||0,bids:clubAuction?.id===id?clubAuction.bids:[],
+      estimate:dv(fAiEst(tid,p)),before:dv(ovr(p)),season:period()==='season'};
+  });
+  const result=clubSignImport.apply(this,arguments);
+  if(!result&&p.team===tid&&clubRegularImport(p))observe(()=>{
+    clubAction(tid,'import',id,{...record,score:dv(ovr(p)),slot:pSlot(p),salary:p.sal});
+  });
+  return result;
+};
+scoutFindWeek=function(){
+  const before=new Set(G.fmarket||[]);
+  const result=clubFindImports.apply(this,arguments);
+  if(!WORLD_BUILD)observe(()=>{
+    for(const id of G.fmarket||[]){
+      if(before.has(id))continue;
+      const p=G.players[id];
+      if(clubRegularImport(p)&&p.fsrc==='scout')
+        clubAction(p.fknow?.[0],'find',id,{score:dv(ovr(p)),until:p.fpub,
+          ...(p.fRegional?{regional:true}:{})});
+    }
+  });
+  return result;
+};
+fwAiWeek=function(){
+  const result=clubWatchImports.apply(this,arguments);
+  if(!WORLD_BUILD)observe(()=>{
+    for(const t of G.teams)for(const w of G.fwAI?.[t.id]||[]){
+      const p=G.players[w.id];
+      if(!clubRegularImport(p))continue;
+      const log=clubSample().watch??={};
+      const k=t.id+'/'+w.id+'/'+w.since;
+      const row=log[k]??={tid:t.id,id:w.id,day:w.since,k:0,weeks:0};
+      row.k=Math.max(row.k,w.k);
+      row.weeks++;
+    }
+  });
+  return result;
+};
+// Follow the opening occupants through the end of the regular season.
+// Include players who left, using only the work done for their opening team.
+seasonEnd=function(){
+  const result=clubEnd.apply(this,arguments);
+  if(!WORLD_BUILD)observe(()=>{
+    for(const c of clubSample().snap[0]?.clubs||[])for(const x of c.imports||[]){
+      const p=G.players[x.id]||(G.arch?.[x.id]&&archP(G.arch[x.id]))||
+        retired.get(G.year)?.find(r=>r.id===x.id)?.player;
+      const h=p&&seasonTotalT(p,G.year,'1군',c.tid);
+      x.war=p?warOf(h,p):null;
+      x.games=h?.g||0;
+    }
+  });
+  return result;
+};
+
+// Optional 12-15 winter audit. Observe calendar dates and the league trade
+// archive in addition to regular-season acquisitions. One search can inspect
+// many packages. It can also fail before a seller sees a proposal.
+if(process.env.CLUB_AI_OFFICE==='1'){
+  const market=aiTradeTry, final=aiTradeFinal, review=aiDevDaily, observed=measurementSeason;
+  const enter=processDay, employers=new Map();
+  processDay=function(){
+    if(!WORLD_BUILD)employers.set(G.day,G.unemp?null:G.user);
+    return enter.apply(this,arguments);
+  };
+  const office=()=>clubSample().office??={searches:0,swaps:0,agreed:0,checks:0,approved:0,dates:[]};
+  const human=tid=>!G.unemp&&tid===G.user;
+  aiTradeTry=function(tid,o){
+    if(WORLD_BUILD||human(tid)||human(o?.partner))return market.apply(this,arguments);
+    const w=office();
+    w.searches++;
+    if(o?.swap)w.swaps++;
+    const result=market.apply(this,arguments);
+    if(result===true)w.agreed++;
+    return result;
+  };
+  aiTradeFinal=function(a,b){
+    const result=final.apply(this,arguments);
+    if(!WORLD_BUILD&&!human(a.id)&&!human(b.id)){
+      const w=office();
+      w.checks++;
+      if(result.ok)w.approved++;
+    }
+    return result;
+  };
+  function status(t){
+    const id=t.id, b=t.b3, r=t.devPlan?.y===G.year?t.devPlan:null;
+    const paid=G.ovsAi?.y===G.year?G.ovsAi:null;
+    return {id,cash:Math.floor(t.cash),operations:b?Math.floor(opsFunds(id)):null,
+      authority:b?Math.floor(b3Left(id,'o')):null,signing:b?Math.floor(signFunds(id)):null,
+      remaining:Math.floor(spendable(id)),reserve:Math.floor(aiDevReserve(t)),buffer:aiBuffer(t),
+      limit:r?.limit||0,used:r?.spent||0,booked:OVSK.reduce((n,k)=>n+(paid?.[k]?.[id]?.length||0),0),
+      fall:fallDecision(id)?.k||null,academy:acadLv(id),
+      eligible:domestic(id).filter(p=>ovsElig(p)).length,
+      seats:OVSK.reduce((n,k)=>n+ovsLim(OVS[k],id),0)};
+  }
+  aiDevDaily=function(){
+    if(WORLD_BUILD)return review.apply(this,arguments);
+    const d=dobj(G.day), m=d.m*100+d.d;
+    if(![901,1001,1010,1101,1110,1120,1130,1201,1210].includes(m))return review.apply(this,arguments);
+    const clubs=G.teams.filter(t=>!human(t.id)), before=observe(()=>clubs.map(status));
+    const result=review.apply(this,arguments);
+    observe(()=>office().dates.push({m,before,after:clubs.map(status)}));
+    return result;
+  };
+  measurementSeason=function(){
+    const x=observed.apply(this,arguments),y=G.year-1;
+    if(!x)return x;
+    observe(()=>{
+      const w=x.office??={dates:[]};
+      const moves=(G.lgTrades||[]).filter(t=>t.y===y);
+      w.trades=moves.map(t=>({a:t.a,b:t.b,d:t.d,swap:!!t.sw,players:(t.ag||[]).length+(t.bg||[]).length,
+        user:employers.has(t.d)?employers.get(t.d):G.unemp?null:G.user}));
+      const A=G.ovsAi?.y===y?G.ovsAi:null;
+      const league=G.campA?.y===y?G.campA.league?.results:null;
+      w.clubs=G.teams.filter(t=>!human(t.id)).map(t=>{
+        const id=t.id, lists=OVSK.map(k=>A?.[k]?.[id]||[]), ids=lists.flat();
+        const members=lists.map(list=>list.filter(i=>G.players[i]?.team===id).length);
+        const seats=OVSK.map(k=>ovsLim(OVS[k],id));
+        const staff=FRT_K.map(d=>frtSeat(id,d,'s')).filter(Boolean);
+        const billed=t.devPlan?.y===y?t.devPlan.actions.filter(a=>a.k==='overseas'):[];
+        return {id,seats,members,nominal:ids.length,repeats:ids.length-new Set(ids).size,
+          registrations:billed.length,committed:billed.reduce((s,a)=>s+a.c,0),fall:league?.[id]?.n||0,
+          heads:FRT_K.filter(d=>frtSeat(id,d,'h')).length,staff:staff.length,
+          wages:staff.reduce((s,c)=>s+c.sal,0),front:frtSal(id)};
+      });
+    });
+    return x;
   };
 }

@@ -21,7 +21,7 @@ const core=c=>[...Object.values(c.bat),...c.sp,...c.rp.slice(0,4)];
 function read(file){
   const result=JSON.parse(fs.readFileSync(file,'utf8'));
   assert(result.complete,'Incomplete report '+file);
-  const seasons=[], years=[], pools=[];
+  const seasons=[], years=[], pools=[], appointments=[], winters=[];
   if(result.seeds)assert.deepEqual(result.runs.map(r=>r.seed),result.seeds,'Missing or reordered seeds');
   let noEmployer=0;
   for(const run of result.runs||[result]){
@@ -46,11 +46,38 @@ function read(file){
       }
       continue;
     }
+    // A winter appointment can add imports in November or December of
+    // the previous year. Include those deals as sources for the first
+    // opening roster. Keep calendar-year activity in full seasons only.
+    const ap=run.appointment;
+    if(ap){
+      assert.equal(ap.year,run.initialYear-1);
+      assert(ap.extension&&Number.isInteger(ap.day),'Missing appointment winter snapshot');
+      appointments.push([run.seed,ap.year,ap.day]);
+    }
+    const previous=(ap?.extension.actions||[]).filter(a=>a.day>=ap.day);
     const snapshots=run.rows.flatMap(r=>r.extension.snap);
+    const through=run.rows.at(-1).extension.through;
+    const sources=new Map(previous.concat(run.rows.flatMap(r=>r.extension.actions||[]))
+      .filter(x=>x.kind==='import').map(x=>[[x.tid,x.id,x.day].join('/'),x]));
+    const imports=run.rows.flatMap(r=>r.extension.moves)
+      .filter(m=>m.type==='외국인'&&m.foreign==='용병'&&!m.temporary).sort((a,b)=>a.day-b.day);
+    // The first deal in the next 30 days can be won by any club, including
+    // the human. Exclude the last incomplete window, even if someone signs.
+    const destination=x=>x.day+30>through?undefined:
+      imports.find(m=>m.id===x.id&&m.day>=x.day&&m.day<=x.day+30)?.to??null;
+    // Include a discovery only when the entire exclusive interval can
+    // be observed. A club may have no vacancy or no legal signing date.
+    const claim=x=>{
+      if(!Number.isInteger(x.until)||x.until<=x.day||x.until-1>through)return;
+      const first=imports.find(m=>m.id===x.id&&m.day>=x.day&&m.day<x.until);
+      return !!first&&first.to===x.tid&&first.user!==x.tid;
+    };
     assert(snapshots.every((s,i)=>!i||s.day>snapshots[i-1].day),'Unordered snapshots');
     for(const r of run.rows){
       const {group='all',snap,moves,pool,actions}=r.extension;
       if(pool)pools.push({pool,actions,contracts:r.fa.contracts});
+      if(r.extension.office)winters.push({seed:run.seed,year:r.year,w:r.extension.office});
       assert(snap.length&&snap.every(s=>!s.soft&&s.hard===snap[0].hard),'Expected non-easy season snapshots');
       const users=new Set([...snap,...moves].map(s=>s.user));
       for(const record of r.regular.teams){
@@ -86,7 +113,7 @@ function read(file){
         seasons.push({seed:run.seed,year:r.year,tid,group,hard:snap[0].hard,
           yearOne:r.year===run.initialYear,wins:record.w,losses:record.l,first:record.rank===1,
           topFive:record.rank<=5,champion:r.champion===tid,cash:fin.cash,cap:fin.capRatio,
-          debt:fin.debt,net:fin.settlement?.net,tax:fin.settlement?.tax,
+          debt:fin.debt,net:fin.settlement?.net,tax:fin.settlement?.tax,expenses:fin.settlement?.exp,
           opening:clubs[0].rating,rating:mean(clubs,c=>c.rating),plan:clubs[0].pl,
           openingCap:clubs[0].cap/fin.cap,winNow:clubs[0].lv===2||clubs[0].pl==='win',
           underused:clubs[0].cash>=3000&&clubs[0].cap<.8*fin.cap,
@@ -94,7 +121,12 @@ function read(file){
           bats:mean(clubs,c=>sum(Object.values(c.bat).map(p=>p[3]))/9),
           rotation:mean(clubs,c=>sum(c.sp.map(p=>p[3]))/Math.max(5,c.sp.length)),
           bullpen:mean(clubs,c=>sum(c.rp.slice(0,4).map(p=>p[3]))/4),
+          network:clubs[0].network,
+          imports:clubs[0].imports?.map(p=>({...p,deal:sources.get([tid,p.id,p.joined].join('/'))})),
+          watch:Object.values(r.extension.watch||{}).filter(x=>x.tid===tid),
           actions:r.extension.actions?.filter(x=>x.tid===tid).map(x=>({...x,
+            ...(x.kind==='inquiry'?{destination:destination(x)}:{}),
+            ...(x.kind==='find'?{claimed:claim(x)}:{}),
             market:[run.seed,r.year,x.id].join('/'),
             won:x.kind==='raise'&&r.fa.contracts.some(c=>c.id===x.id&&c.to===tid&&c.day>=x.day)})),
           recruits,swaps,healthySwaps:healthKnown?healthySwaps:null});
@@ -102,7 +134,39 @@ function read(file){
     }
   }
   assert.equal(new Set(seasons.map(key)).size,seasons.length,'Duplicate team-seasons');
-  return {seasons,years:years.sort(),noEmployer,engine:result.engineSha256,team:result.team,pools};
+  assert(!appointments.length||appointments.length===(result.runs?.length||1),'Mixed start modes');
+  return {seasons,years:years.sort(),noEmployer,engine:result.engineSha256,team:result.team,pools,appointments,winters};
+}
+// Winter attendance and front office staffing are measured on January 1,
+// outside the matched opening-day sample. Do not count already transferred
+// players as attendees or mistake the fall league for a January course.
+function winterReport(run){
+  if(!run.winters.length)return;
+  assert.equal(run.winters.length,run.years.length,'Missing winter');
+  const years=run.winters.map(({seed,year,w})=>{
+    const L=w.clubs;
+    const rivals=w.trades.filter(t=>t.a!==t.user&&t.b!==t.user);
+    const courses=name=>['abl','us','jpl','cnd','kac'].map((k,i)=>sum(L.map(t=>t[name][i])));
+    const totals=k=>sum(L.map(t=>t[k]));
+    assert.equal(totals('repeats'),0,'Duplicated attendee in '+year+' seed '+seed);
+    const occupied=courses('members'), seats=courses('seats');
+    assert(L.every(c=>c.members.every((n,i)=>n<=c.seats[i])),'Training beyond capacity');
+    return {seed,year,clubs:L.length,searches:w.searches,regularDeals:w.agreed,finalChecks:w.checks,
+      passed:w.approved,trades:rivals.length,swapDeals:rivals.filter(t=>t.swap).length,
+      heads:totals('heads'),staff:totals('staff'),staffWages:totals('wages'),
+      fallClubs:L.filter(c=>c.fall>0).length,fallPlayers:totals('fall'),
+      commitments:totals('committed'),registered:totals('registrations'),
+      occupied,attending:sum(occupied),places:sum(seats),noCourse:L.filter(t=>!sum(t.members)).length};
+  });
+  const totals=k=>sum(years.map(t=>t[k]));
+  return {seasons:years.length,clubSeasons:totals('clubs'),departments:totals('clubs')*5,
+    heads:totals('heads'),staff:totals('staff'),annualStaffWages:round(totals('staffWages')/totals('clubs')),
+    fallClubs:totals('fallClubs'),fallPlayers:totals('fallPlayers'),noCourse:totals('noCourse'),
+    registered:totals('registered'),attending:totals('attending'),places:totals('places'),
+    occupancy:round(totals('attending')/totals('places')),commitments:totals('commitments'),
+    programs:Object.fromEntries(['abl','us','jpl','cnd','kac'].map((k,i)=>[k,sum(years.map(t=>t.occupied[i]))])),
+    searches:totals('searches'),regularDeals:totals('regularDeals'),trades:totals('trades'),
+    swapDeals:totals('swapDeals'),annualTrades:mean(years,t=>t.trades),years};
 }
 function payroll(g){
   return {n:g.length,opening:mean(g,t=>t.openingCap),closing:mean(g,t=>t.cap),
@@ -157,6 +221,63 @@ function activity(a){
     weeklyFreeSignings:count(added,x=>!x.claim&&x.prospect)
   };
 }
+function scouting(a){
+  if(!a.length||!a.every(t=>t.imports&&t.actions))return;
+  const events=a.flatMap(t=>t.actions), all=k=>events.filter(x=>x.kind===k);
+  const count=(g,p)=>g.filter(p).length;
+  const market=all('import'), roster=a.flatMap(t=>t.imports);
+  const observed=all('find').filter(x=>x.claimed!==undefined);
+  const war=roster.filter(x=>Number.isFinite(x.war));
+  const own=war.filter(x=>x.deal?.own), early=own.filter(x=>x.deal.private);
+  const regional=war.filter(x=>x.deal?.regional);
+  const net=a.map(t=>t.network).filter(Boolean);
+  const inquiries=all('inquiry').filter(x=>x.foreign==='용병');
+  const watch=a.flatMap(t=>t.watch);
+  function outcomes(list){
+    const complete=list.filter(x=>x.destination!==undefined);
+    return {made:list.length,observed:complete.length,own:count(complete,x=>x.destination===x.tid),
+      other:count(complete,x=>x.destination!=null&&x.destination!==x.tid)};
+  }
+  function quality(list){
+    assert(list.every(x=>Number.isFinite(x.score)),'Missing import score');
+    return {n:list.length,mean:mean(list,x=>x.score),below55:count(list,x=>x.score<55),
+      atLeast65:count(list,x=>x.score>=65),atLeast70:count(list,x=>x.score>=70),
+      peak:list.length?Math.max(...list.map(x=>x.score)):null};
+  }
+  return {
+    clubSeasons:a.length,network:{sample:net.length,usAtLeast2:count(net,n=>n.us>=2),
+      laAtLeast2:count(net,n=>n.la>=2),cost:mean(net,n=>n.cost),
+      upgraded:count(net,n=>n.added>0),extra:sum(net.map(n=>n.added))},
+    discoveries:quality(all('find')),
+    regional:{found:quality(all('find').filter(x=>x.regional)),
+      signed:quality(market.filter(x=>x.regional)),
+      own:quality(market.filter(x=>x.regional&&x.own)),
+      exclusive:quality(market.filter(x=>x.regional&&x.private)),
+      openingSeasons:regional.length,openingWAR:mean(regional,x=>x.war),war3:count(regional,x=>x.war>=3)},
+    exclusiveWindows:{observed:observed.length,signed:count(observed,x=>x.claimed),
+      atLeast70:count(observed,x=>x.score>=70),signed70:count(observed,x=>x.score>=70&&x.claimed)},
+    watchSpells:watch.length,
+    researched:count(watch,w=>w.k>0),levelTwo:count(watch,w=>w.k>=34),
+    inquiries:outcomes(inquiries),fullRoster:outcomes(inquiries.filter(x=>x.full)),
+    signings:quality(market),directFinds:quality(market.filter(x=>x.own)),
+    // A player may sign more than once. Report distinct club-seasons as well.
+    signed70:count(a,t=>t.actions.some(x=>x.kind==='import'&&x.score>=70)),
+    exclusive:quality(market.filter(x=>x.private)),competed:quality(market.filter(x=>x.bids.length>=2)),
+    watched:quality(market.filter(x=>x.watched)),withReports:quality(market.filter(x=>x.knowledge>0)),
+    inSeason:quality(market.filter(x=>x.season)),forecastError:mean(market,x=>Math.abs(x.before-x.estimate)),
+    opening:quality(roster),opening65:count(a,t=>t.imports.some(x=>x.score>=65)),
+    opening70:count(a,t=>t.imports.some(x=>x.score>=70)),
+    openingTwo70:count(a,t=>count(t.imports,x=>x.score>=70)>=2),
+    knownWAR:war.length,openingWAR:mean(war,x=>x.war),below1:count(war,x=>x.war<1),
+    war3:count(war,x=>x.war>=3),war5:count(war,x=>x.war>=5),
+    clubWar3:count(a,t=>t.imports.some(x=>x.war>=3)),
+    topWar3:count(war,x=>x.score>=70&&x.war>=3),topWar5:count(war,x=>x.score>=70&&x.war>=5),
+    topWAR:mean(war.filter(x=>x.score>=70),x=>x.war),
+    ownOpening:{seasons:own.length,war:mean(own,x=>x.war),war3:count(own,x=>x.war>=3),
+      exclusiveSeasons:early.length,exclusiveWAR:mean(early,x=>x.war),
+      exclusiveWar3:count(early,x=>x.war>=3),exclusiveWar5:count(early,x=>x.war>=5)}
+  };
+}
 function report(a){
   const wins=sum(a.map(t=>t.wins)), losses=sum(a.map(t=>t.losses));
   const stats={teamSeasons:a.length,wins,losses,winRate:round(wins/(wins+losses)),
@@ -173,12 +294,30 @@ function report(a){
     openingCap:mean(a,t=>t.openingCap),under70:a.filter(t=>t.cap<.7).length,
     under80:a.filter(t=>t.cap<.8).length,atLeast90:a.filter(t=>t.cap>=.9).length,
     swaps:swaps.length,down5:swaps.filter(x=>x<=-5).length,swapGain:mean(swaps,x=>x)});
-  // End-of-season cash is a balance, distinct from this season's profit/loss.
+  // Cash is sampled just before offseason(). This may differ from the
+  // settlement snapshot and from the season's profit/loss. Count even a
+  // fractional negative balance and report its size separately.
   const settled=a.filter(t=>Number.isFinite(t.net)&&Number.isFinite(t.tax));
   stats.finance={settled:settled.length,net:mean(settled,t=>t.net),
     losses:settled.filter(t=>t.net<0).length,tax:sum(settled.map(t=>t.tax)),
+    grossLoss:round(sum(settled.map(t=>Math.max(0,-t.net)))),
+    cashShortfall:round(sum(a.map(t=>Math.max(0,-t.cash)))),
+    belowOneMillion:a.filter(t=>t.cash<0&&t.cash>-1).length,
     inDebt:a.filter(t=>t.debt>0).length};
+  // Compare the actual annual bills, including paid guarantees. A network
+  // with zero cost can be absent from the expense list. Keep its season.
+  // The foreign salary line also includes Asian and temporary contracts.
+  const paid=settled.filter(t=>Array.isArray(t.expenses)&&
+    ['국내 선수 연봉','외국인 선수 연봉'].every(k=>t.expenses.some(([s])=>s===k)));
+  const expense=(t,...lines)=>sum(t.expenses.filter(([s])=>lines.includes(s)).map(([,v])=>v));
+  if(paid.length)stats.finance.annualBills={
+    n:paid.length,domestic:mean(paid,t=>expense(t,'국내 선수 연봉')),
+    foreign:mean(paid,t=>expense(t,'외국인 선수 연봉')),
+    internationalScouting:mean(paid,t=>expense(t,'해외 스카우트망')),
+    foreignAndNetwork:mean(paid,t=>expense(t,'외국인 선수 연봉','해외 스카우트망'))
+  };
   stats.activity=activity(a);
+  stats.scouting=scouting(a);
   stats.winNow=payroll(a.filter(t=>t.winNow));
   stats.next=payroll(a.filter(t=>t.plan==='next'));
   stats.roomAtOpening=payroll(a.filter(t=>t.underused));
@@ -196,6 +335,7 @@ function report(a){
 const [aRun,bRun]=files.map(read);
 assert.deepEqual(aRun.years,bRun.years,'Use identical seeds and years in both reports');
 assert.equal(aRun.team,bRun.team,'Different initial user clubs');
+assert.deepEqual(aRun.appointments,bRun.appointments,'Different initial winter appointments');
 if(mixed)assert.equal(aRun.engine,bRun.engine,'Use the same engine and extension on both sides');
 const left=aRun.seasons, right=bRun.seasons, control=[], policy=[];
 const index=new Map(right.map(t=>[key(t),t]));
@@ -234,6 +374,9 @@ console.log(JSON.stringify({mixed,user,seasonsPerRun:aRun.years.length,matched:c
   ...(user?{}:{sharedAim:{winNow:sharedAim(t=>t.winNow),next:sharedAim(t=>t.plan==='next')}}),
   excluded:[left.length+aRun.noEmployer-control.length,right.length+bRun.noEmployer-policy.length],
   control:report(control),policy:report(policy),bySeed,
+  ...(!mixed&&aRun.winters.length&&bRun.winters.length?{winter:{control:winterReport(aRun),policy:winterReport(bRun)}}:{}),
+  ...(aRun.appointments.length?{appointments:aRun.appointments,firstSeason:{
+    control:report(control.filter(t=>t.yearOne)),policy:report(policy.filter(t=>t.yearOne))}}:{}),
   ...(!mixed&&!user&&aRun.pools.length&&bRun.pools.length?{auctions:{control:auction(aRun),policy:auction(bRun)}}:{}),
   ...(user?{allEmployers:{control:report(left),policy:report(right),unemployed:[aRun.noEmployer,bRun.noEmployer]}}:{}),
   afterFirstWinter:{control:afterWinter(control),policy:afterWinter(policy)}},null,2));
