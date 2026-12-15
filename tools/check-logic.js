@@ -20297,8 +20297,15 @@ T('[12-11 인구 추세] 새 게임 설정 인구 추세(현실적 감소·안�
   delete G.cfg.popTr; ok(tot.dec<tot.flat&&tot.flat<tot.grow,'전국 인구 '+JSON.stringify(tot));
   G.pop=JSON.parse(save); ok(['의정부','아산','여수','구미','진주','서귀포'].every(n=>G.pop.c[n]),'새 후보 도시 없음');
   const sc=()=>Object.fromEntries(popExpScores().filter(x=>!POP_X.has(x.city)).map(x=>[x.city,x.score])), s1=sc();
-  for(const n of POP_X)delete G.pop.c[n]; const s0=sc(); ok(JSON.stringify(s0)===JSON.stringify(s1),'기존 후보 점수가 바뀜');
+  // 12-15: individual cities only → cities plus provincial candidates.
+  // Removing Seogwipo removes Jeju's two-city bid. Every other candidate,
+  // including the Gangwon combination, must keep its exact score and order.
+  const added=popExpScores().filter(x=>x.wide&&x.cities.some(n=>POP_X.has(n)));
+  ok(added.length===1&&added[0].wide==='제주'&&added[0].cities.includes('서귀포'),'서귀포를 포함한 제주 광역 후보 누락');
+  const legacy={...s1}; delete legacy[added[0].city];
+  for(const n of POP_X)delete G.pop.c[n]; const s0=sc(); ok(JSON.stringify(s0)===JSON.stringify(legacy),'기존 후보 점수가 바뀜');
   const r=__rngCalls(); popInit(); ok(__rngCalls()===r&&[...POP_X].every(n=>G.pop.c[n]),'옛 저장에 새 도시를 넣을 때 난수 사용'); const j=JSON.stringify(G.pop); popInit(); ok(JSON.stringify(G.pop)===j,'두 번 불러오기 결과가 다름');
+  ok(JSON.stringify(sc())===JSON.stringify(s1)&&__rngCalls()===r,'도시 복구 후 광역 후보·기존 점수·난수 불일치');
   ok(amCityArea('여수')==='광주·전남'&&amCityArea('진주')==='부산·울산·경남'&&lg2Lat({city:'서귀포'})<34,'새 도시 권역·위치');
 });
 T('[12-11 유소년 참여] 창단 구단이 생기면 그 연고 권역 유소년 참여가 늘어 5년(대학 6년)에 걸쳐 학년 인원이 구단 수/10배까지 늘고(늘어난 몫은 그 권역 학교), 10구단 세계는 그대로, 주 난수는 쓰지 않는다 [유소년참여]',()=>{ fresh();
