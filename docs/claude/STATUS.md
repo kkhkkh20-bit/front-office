@@ -50,7 +50,7 @@
 
 ## codex-qc-1213
 
-- [Fixes](qc-1213-list.md) · [QC](qc-1213.md) · [Rules](qc-1213-rules.md).
+- [Fixes](qc-1213-list.md) [QC](qc-1213.md) [Rules](qc-1213-rules.md)
 
 ## cash-flat-1213-ready
 

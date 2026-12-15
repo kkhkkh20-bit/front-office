@@ -4383,10 +4383,34 @@ Object.assign(A,{ patchOk(){ patchMark(); UI.patchClosed=true; render(); }, patc
   pnOpen(v){ UI.pnOpen=v; render(); }, pnBack(){ UI.pnOpen=null; render(); }, pnPg(v){ UI.pnPg=Math.max(1,+v||1); render(); }, pnMo(v){ UI.pnMo=v||'all'; UI.pnPg=1; render(); },
   pnQ(){ const el=document.getElementById('pnQ'); UI.pnQ=el?el.value.trim():''; UI.pnPg=1; render(); }, pnQc(){ UI.pnQ=''; UI.pnPg=1; render(); } });
 /* Open tabs learn about a new deploy (owner 12-12): site build only (meta fronttime-build). Every 10 min and when the tab comes back, read release.json; on change show a small chip. Never auto-reload (unsaved state). */
-const UPD={me:null,last:0};
+const UPD={me:null,last:0,seq:0,version:'',dismissed:''};
 function updMine(){ if(UPD.me)return UPD.me; const m=n=>{ try{ const e=document.querySelector('meta[name="'+n+'"]'); return e&&e.content||''; }catch(x){ return ''; } }; return UPD.me={c:m('fronttime-commit'),b:m('fronttime-build')}; }
-function updCheck(force){ const me=updMine(); if(!me.b||UI.updNew)return; const now=Date.now(); if(!force&&now-UPD.last<60000)return; UPD.last=now;
-  fetch('release.json?t='+now,{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{ if(!j)return; const diff=me.c&&j.commit?j.commit!==me.c:!!(j.build&&j.build!==me.b); if(diff&&!UI.updNew){ UI.updNew=true; if(G)render(); } }).catch(()=>{}); }
+function updCheck(force){
+  const me=updMine();
+  if(!me.b)return;
+  const now=Date.now();
+  if(!force&&now-UPD.last<60000)return;
+  UPD.last=now;
+  const seq=++UPD.seq;
+  return fetch('release.json?t='+now,{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{
+    if(!j||seq!==UPD.seq)return;
+    const byCommit=me.c&&j.commit, value=byCommit||j.build;
+    if(typeof value!=='string'||!value)return;
+    const different=value!==(byCommit?me.c:me.b);
+    UPD.version=different?(byCommit?'commit:':'build:')+value:'';
+    UI.updNew=different;
+    UI.updHide=different&&UPD.dismissed===UPD.version;
+    updRefreshChip();
+  }).catch(()=>{});
+}
+// Rebuilding the whole shell here discards pasted codes, focus and selection.
+function updRefreshChip(){
+  const host=document.getElementById('app');
+  if(!host)return;
+  const old=host.querySelector('.upd-chip');
+  if(!G||UI.title||!UI.updNew||UI.updHide){old?.remove();return;}
+  if(!old)host.insertAdjacentHTML('beforeend',updChip());
+}
 function updChip(){ if(!UI.updNew||UI.updHide)return ''; return `<div class="upd-chip" role="status"><span>새 업데이트가 있습니다</span><button class="btn small" data-a="updReload">새로고침</button><button class="btn small text" data-a="updHide">닫기</button></div>`; }
 try{ if(updMine().b&&typeof fetch==='function'){ setInterval(()=>updCheck(true),600000); addEventListener('focus',()=>updCheck()); document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible')updCheck(); }); } }catch(e){}
 // A pagehide flush can start an IndexedDB write without confirming it.
@@ -4394,8 +4418,8 @@ try{ if(updMine().b&&typeof fetch==='function'){ setInterval(()=>updCheck(true),
 async function reloadSavedGame(notes=false){
   if(UPD.reloading)return;
   if(UI.advRun){ toast('날짜 진행이 끝난 뒤 새로고침해 주세요.'); return; }
-  const g=G,n=curSlot(),title=!!UI.title;
-  const current=()=>G===g&&curSlot()===n&&!!UI.title===title&&!UI.advRun&&(!notes||!UI.updHide);
+  const g=G,n=curSlot(),title=!!UI.title,version=UPD.version;
+  const current=()=>G===g&&curSlot()===n&&!!UI.title===title&&!UI.advRun&&(!notes||!UI.updHide&&UPD.version===version);
   UPD.reloading=true;
   try{
     let saved=!g;
@@ -4416,7 +4440,7 @@ async function reloadSavedGame(notes=false){
     location.reload();
   }finally{UPD.reloading=false;}
 }
-Object.assign(A,{ updReload(){return reloadSavedGame(true);}, updHide(){ UI.updHide=true; render(); } });
+Object.assign(A,{ updReload(){return reloadSavedGame(true);}, updHide(){ UPD.dismissed=UPD.version; UI.updHide=true; updRefreshChip(); } });
 /* owner 12-14: after the update chip's 새로고침, open the patch notes once (unseen entries, or the newest one when everything was already seen) */
 const UPD_PN_KEY='fronttime-upd-pn';
 try{ if(sessionStorage.getItem(UPD_PN_KEY)){ sessionStorage.removeItem(UPD_PN_KEY); UI.pnAfterUpd=1; } }catch(e){}

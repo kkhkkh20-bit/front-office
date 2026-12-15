@@ -163,7 +163,10 @@
             continue;
           }
           const val=first(cell,'v')?.textContent;
-          if(type==='s')cells[c]=shared[Number(val)]??'';
+          // No cached value is a blank, even when a writer emitted <v/>.
+          // A real zero is meaningful both as a stat and a shared-string index.
+          if((!type||type==='n'||type==='s')&&!val?.trim())cells[c]='';
+          else if(type==='s')cells[c]=shared[Number(val)]??'';
           else if(type==='e')cells[c]=val||'#오류';
           else if(type==='d')cells[c]=(val||'').slice(0,10);
           else if(val!=null&&(!type||type==='n')&&Number.isFinite(+val)){

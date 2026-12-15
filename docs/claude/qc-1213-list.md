@@ -29,6 +29,8 @@
 - [여러 저장본을 연속으로 열 때 이전 선수단·구단 데이터가 메모리에 쌓이는 오류 수정](https://github.com/kkhkkh20-bit/front-office/commit/fc9856a85dda85f369ca67eede55eb846d611474)
 - [구단 연대기 색인에 이전 게임이 남는 오류 수정](https://github.com/kkhkkh20-bit/front-office/commit/4a57f51518986c90913b625de60831e6765861b9)
 - [저장본 전환 때 사진·통계·스카우트 화면의 이전 게임 데이터 해제](https://github.com/kkhkkh20-bit/front-office/commit/11b6e1e3820a6620c14e23a8f47c7fbf14bb2a4d)
+- [업데이트 알림이 뜨거나 닫힐 때 저장 코드와 팀 카드 입력이 지워지는 오류 수정](https://github.com/kkhkkh20-bit/front-office/commit/8de6b09249a4d8834655f4c6b25c496c81a1d649)
+- [업데이트 알림을 한 번 닫으면 다음 버전도 표시되지 않는 오류 수정](https://github.com/kkhkkh20-bit/front-office/commit/8de6b09249a4d8834655f4c6b25c496c81a1d649)
 
 ## 선수·스카우트·구종
 
@@ -213,6 +215,8 @@
 - [진통제 출전 선수의 치료 기록 보호와 회복 후 예정된 재결장 방지](https://github.com/kkhkkh20-bit/front-office/commit/d008dd3553073bd071c872a3263c938f03b2ce17)
 - [선수 편집·표·빠른 회복·일괄 변경에서 진통제 치료 상태와 회복 선택 통일](https://github.com/kkhkkh20-bit/front-office/commit/d008dd3553073bd071c872a3263c938f03b2ce17)
 - [휴대폰 경기 운영 화면과 감독 공석 안내에 남던 선수단 메뉴 제거](https://github.com/kkhkkh20-bit/front-office/commit/33a69afe06494260fad04e6ee63cda79c769060c)
+- [로스터 엑셀의 빈 숫자 칸과 계산 결과가 없는 수식이 기존 기록을 0으로 덮어쓰는 오류 수정](https://github.com/kkhkkh20-bit/front-office/commit/dfeeb56ce6a1f3d515f4cc79691229f484ae40f7)
+- [엑셀의 빈 공유 문자열 칸에 첫 번째 문자열이 잘못 입력되는 오류 수정](https://github.com/kkhkkh20-bit/front-office/commit/dfeeb56ce6a1f3d515f4cc79691229f484ae40f7)
 
 ## 검사 도구·회귀 검사
 
@@ -401,3 +405,8 @@
 - [경기 운영 중복 메뉴와 감독 공석 시 선임 버튼 검사](https://github.com/kkhkkh20-bit/front-office/commit/a766f42ed06a85daede8b41665521e5583b8b30d)
 - [타순 드래그 취소 이벤트에서 강조·잔상·타순 복구를 즉시 검사](https://github.com/kkhkkh20-bit/front-office/commit/e0c0af1ac258a549845bfe313805d4bf9ad52519)
 - [에디터 표의 메이저 선호도 붙여넣기·인접 칸 오류·외국인 잠금·자동 복원 검사](https://github.com/kkhkkh20-bit/front-office/commit/73749b4dbc0052e037d02b122a7e4e335d64437b)
+- [엑셀 빈칸·수식·직접 입력한 0의 구분과 기존 투수 기록 보존 검사](https://github.com/kkhkkh20-bit/front-office/commit/7398d41401c9ba540286da1788159827afb0e119)
+- [현역·은퇴·투타 겸업 선수의 기록과 구단별 30개 통계·순위·리그 합계 대조](https://github.com/kkhkkh20-bit/front-office/commit/28b47a61c51ef7c9f686d848543efb987e66fb6d)
+- [저장본 사이에서 과거 시즌의 구단·선수 기록이 함께 바뀌는 오류 검출](https://github.com/kkhkkh20-bit/front-office/commit/28b47a61c51ef7c9f686d848543efb987e66fb6d)
+- [업데이트 중 입력 포커스·선택 영역·중복 알림·늦은 응답·버전 복귀 검사](https://github.com/kkhkkh20-bit/front-office/commit/8d9af9f3d9b4ac1413c4959b19e4b158492b7c1c)
+- [저장 확인 중 닫은 알림이 새 버전을 자동으로 불러오지 않는지 검사](https://github.com/kkhkkh20-bit/front-office/commit/8f7ed5739c473462f5057fe6f46b08687b30ed6d)
