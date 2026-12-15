@@ -1,10 +1,37 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path');
 const {buildSite,MAX_ASSET_BYTES}=require('../build-site.cjs');
 const root=path.resolve(__dirname,'../..');
+function checkAppIcons(site,html,standalone){
+ const {createHash}=require('node:crypto');
+ const read=name=>fs.readFileSync(path.join(site,name));
+ const png=(file,size)=>{
+  const data=fs.readFileSync(path.join(root,'assets/app',file));
+  assert.equal(data.toString('ascii',1,4),'PNG');
+  assert.deepEqual([data.readUInt32BE(16),data.readUInt32BE(20)],[size,size],file);
+  assert.equal(data[25],2,file+' must be opaque RGB');
+  return data;
+ };
+ const hash=data=>createHash('sha256').update(data).digest('hex').slice(0,12);
+ const {icons}=JSON.parse(read('manifest.webmanifest'));
+ for(const [size,purpose,name] of [[192,'any','icon-192'],[512,'any','icon-512'],[512,'maskable','icon-maskable-512']]){
+  const data=png(name+'.png',size),src='icons/'+name+'.'+hash(data)+'.png';
+  assert.ok(icons.some(i=>i.purpose===purpose&&i.sizes===size+'x'+size&&i.type==='image/png'&&i.src===src),name);
+  assert.deepEqual(read(src),data);
+  if(purpose==='any')assert.deepEqual(read('icons/'+name+'.png'),data);
+ }
+ for(const [rel,file,size] of [['icon','favicon.png',64],['apple-touch-icon','apple-touch-icon.png',180]]){
+  const data=png(file,size),src='assets/images/'+hash(data)+'.png';
+  const link=new RegExp('<link rel="'+rel+'"[^>]*href="([^"]+)"');
+  assert.equal(html.match(link)?.[1],'./'+src);
+  assert.deepEqual(read(src),data);
+  assert.equal(standalone.match(link)?.[1],'data:image/png;base64,'+data.toString('base64'));
+ }
+}
 test('Cloudflare 배포 파일은 25 MiB 이하이고 버전별 모델·라이선스·새로고침 정책을 포함한다',()=>{
  const before=fs.readFileSync(path.join(root,'index.html'));const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'front-office-site-'));try{const {release}=buildSite({root,out:path.join(tmp,'site')}),html=fs.readFileSync(path.join(tmp,'site/index.html'),'utf8');
   assert.deepEqual(fs.readFileSync(path.join(root,'index.html')),before,'사이트 빌드는 단독 다운로드 파일을 바꾸지 않는다');
   const standalone=before.toString('utf8');
+  checkAppIcons(path.join(tmp,'site'),html,standalone);
   assert.match(standalone,/<template id="fo-pack-match3d">[A-Za-z0-9+/=]+<\/template>/);
   assert.match(standalone,/<template id="fo-pack-PORTRAITS27">/);
   assert.doesNotMatch(standalone,/<script id="match3d">/);

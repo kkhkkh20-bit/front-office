@@ -6,7 +6,7 @@ function rsSt(){ return UI.rs??={}; }
 // A selected file owns its season. The creation picker affects only new drafts and templates.
 const rsCreateYear=()=>UI.rs?.newYear||RS_Y0;
 const rsYearPicker=(attr,y,label)=>rsxSelect(attr,Array.from({length:RS_YMAX-RS_YMIN+1},(_,i)=>[String(i+RS_YMIN),(i+RS_YMIN)+'시즌']),String(y),label);
-function rsClear(){ if(UI.rs?.hubUse)hubCancelUse(UI.rs); UI.rs=null; }
+function rsClear(){ if(UI.rs?.hubUse)hubCancelUse(UI.rs); if(UI.rs?.localRequest)rsCancelLocal(UI.rs); UI.rs=null; }
 function rsRestore(){ const s=UI.rsStart; if(!s)return; UI.world=s.original; UI.worldJ=s.originalJ; UI.rsStart=null; }
 /* names used while building the roster world (genName avoids repeats), as the normal world does at its start */
 function rsNameSet(){ const s=UI.rsStart; if(!s)return; worldReset(); _nmSet=s.nm?new Set(s.nm):null; _nmDay=s.nd??null; }
@@ -198,16 +198,71 @@ function rsPreviewView(p,file){
 const RS_MEM=[]; let RS_DBP=null;
 function rsDbOk(){ try{ return typeof indexedDB==='object'&&!!indexedDB&&typeof indexedDB.open==='function'; }catch(e){ return false; } }
 function rsDb(){ if(RS_DBP)return RS_DBP; RS_DBP=new Promise((res,rej)=>{ try{ const r=indexedDB.open('fronttime-rosters',1); r.onupgradeneeded=()=>{ try{ r.result.createObjectStore('files',{keyPath:'id'}); }catch(e){} }; r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); }catch(e){ rej(e); } }); RS_DBP.catch(()=>{ RS_DBP=null; }); return RS_DBP; }
-async function rsStore(mode,fn){ const db=await rsDb(); return new Promise((res,rej)=>{ const t=db.transaction('files',mode), q=fn(t.objectStore('files')); t.oncomplete=()=>res(q&&q.result); t.onerror=t.onabort=()=>rej(t.error||Error('저장소 오류')); }); }
-async function rsLibAll(){
+async function rsStore(mode,fn){
+  const db=await rsDb();
+  return new Promise((res,rej)=>{
+    let t;
+    try{ t=db.transaction('files',mode); }
+    catch(e){ if(e.name==='InvalidStateError')RS_DBP=null; throw e; } // Reopen a closed handle on retry.
+    const q=fn(t.objectStore('files'));
+    t.oncomplete=()=>res(q&&q.result);
+    t.onerror=t.onabort=()=>rej(t.error||Error('저장소 오류'));
+  });
+}
+async function rsLibAll(state){
   const all=new Map();
-  if(rsDbOk())try{ for(const rec of await rsStore('readonly',st=>st.getAll()))all.set(rec.id,rec); }catch(e){}
+  if(rsDbOk()){
+    try{ for(const rec of await rsStore('readonly',st=>st.getAll()))all.set(rec.id,rec); }
+    catch(e){ if(state)state.failed=true; }
+  }else if(state)state.failed=true;
   for(const rec of RS_MEM)all.set(rec.id,rec);
   return [...all.values()];
 }
-async function rsLibPut(rec){ if(rsDbOk())try{ await rsStore('readwrite',st=>st.put(rec)); const old=RS_MEM.findIndex(r=>r.id===rec.id); if(old>=0)RS_MEM.splice(old,1); return true; }catch(e){ if(/quota/i.test(String(e&&e.name||e)))throw Error('브라우저 저장 공간이 부족합니다. 쓰지 않는 로스터 파일을 지워 주세요.'); } const k=RS_MEM.findIndex(r=>r.id===rec.id); if(k>=0)RS_MEM.splice(k,1); rec.temporary=true; RS_MEM.push(rec); return false; }
-async function rsLibDel(id){ const i=RS_MEM.findIndex(r=>r.id===id); if(i>=0)RS_MEM.splice(i,1); if(rsDbOk())try{ await rsStore('readwrite',st=>st.delete(id)); }catch(e){} }
-async function rsLibLoad(){ const s=rsSt(),token={}; s.libToken=token; try{ const all=await rsLibAll(); if(s!==UI.rs||s.libToken!==token)return; s.lib=all.map(({bytes,...r})=>r).sort((a,b)=>b.added-a.added); }catch(e){ s.lib=[]; } if(UI.title&&UI.sstep==='roster')render(); }
+async function rsLibPut(rec,current=()=>true,token=null){
+  if(rsDbOk())try{
+    await rsStore('readwrite',st=>{
+      if(!current())return;
+      const q=st.put(rec);
+      if(token)token.abortWrite=()=>{ try{ st.transaction.abort(); }catch(e){ /* already committed */ } };
+      return q;
+    });
+    if(!current())return false;
+    const old=RS_MEM.findIndex(r=>r.id===rec.id);
+    if(old>=0)RS_MEM.splice(old,1);
+    return true;
+  }catch(e){
+    if(/quota/i.test(String(e&&e.name||e)))throw Error('브라우저 저장 공간이 부족합니다. 쓰지 않는 로스터 파일을 지워 주세요.');
+  }finally{ if(token)delete token.abortWrite; }
+  // Cancelling an IndexedDB transaction must never create a temporary copy.
+  if(!current())return false;
+  const k=RS_MEM.findIndex(r=>r.id===rec.id);
+  if(k>=0)RS_MEM.splice(k,1);
+  rec.temporary=true; RS_MEM.push(rec);
+  return false;
+}
+async function rsLibDel(id){
+  const temp=RS_MEM.find(r=>r.id===id);
+  if(rsDbOk()){
+    try{ await rsStore('readwrite',st=>st.delete(id)); }
+    catch(e){ if(!temp)throw e; } // A temporary copy can be discarded with the database offline.
+  }else if(!temp)throw Error('저장소를 열지 못했습니다.');
+  const i=RS_MEM.indexOf(temp);
+  if(i>=0)RS_MEM.splice(i,1);
+}
+async function rsLibLoad(){
+  const s=rsSt(), token={};
+  s.libToken=token;
+  const all=await rsLibAll(token);
+  if(s!==UI.rs||s.libToken!==token)return;
+  // A failed read cannot establish that the library is empty. Keep the last
+  // confirmed file metadata, overlaid with this visit's temporary files.
+  const rows=new Map();
+  if(token.failed)for(const r of s.lib||[])if(!r.temporary)rows.set(r.id,r);
+  for(const {bytes,...r} of all)rows.set(r.id,r);
+  s.libFailed=!!token.failed;
+  s.lib=[...rows.values()].sort((a,b)=>b.added-a.added);
+  if(UI.title&&UI.sstep==='roster')render();
+}
 /* what the list shows, read from the file without building a world */
 function rsFileMeta(data,file){
   const set=data.sheets?rsSettings(data.sheets):{title:'',author:'',y:RS_Y0};
@@ -221,6 +276,7 @@ function rsFileMeta(data,file){
 function rsCleanStart(s,p){ return !!p&&!s.temp&&!p.errors.length&&!p.warnings?.length&&rsCanStart(p); }
 function rsCancelLocal(s){
   if(!s.localRequest)return;
+  s.req?.abortWrite?.();
   s.req=null; s.localRequest=null; s.msg=''; s.bad=false;
   if(!s.preview){ s.data=null; s.sel=null; }
 }
@@ -236,23 +292,35 @@ function rsFinishLocal(s){
 }
 async function rsChoose(id,quick=false){
   const s=rsSt(), token={};
-  if(!s.hubUse){ s.tab='lib'; s.localRequest=token; token.quick=quick; }
+  if(s.deleting?.has(id))return;
+  s.deleteError='';
+  if(!s.hubUse){ rsCancelLocal(s); s.tab='lib'; s.localRequest=token; token.quick=quick; }
   s.req=token; s.temp=false; s.inspect=null; s.sel=id; s.preview=null; s.data=null; s.msg='파일을 확인하고 있습니다.'; s.bad=false; render();
   const current=()=>UI.rs===s&&s.req===token&&UI.title&&UI.sstep==='roster';
   try{
     const rec=await rsLibGet(id);
+    if(!current())return;
     if(!rec)throw Error('로스터 파일을 찾을 수 없습니다.');
     const data=await rsReadFile(new File([rec.bytes],rec.name),null,rsImageProgress(s,token));
     if(!current())return;
     await rsSelectData(s,rec,data);
   }catch(err){ if(current()){ s.localRequest=null; s.msg=err.message||'파일을 읽을 수 없습니다.'; s.bad=true; render(); } }
 }
+function rsLibNotice(s){
+  if(!s.libFailed&&!s.deleteError)return '';
+  return `<div class="rs-lib-notice" role="alert">
+    ${s.libFailed?'<span>저장된 로스터 목록을 불러오지 못했습니다.</span><button class="btn small" data-a="rsLibRetry">다시 읽기</button>':''}
+    ${s.deleteError?`<span>${esc(s.deleteError)}</span>`:''}
+  </div>`;
+}
 function rsLibView(s){
   const lib=s.lib;
   if(!lib)return '<p class="small muted">목록을 불러오는 중입니다.</p>';
+  const notice=hubClassic?rsLibNotice(s):'';
+  if(!lib.length&&(s.libFailed||s.deleteError))return notice;
   if(!lib.length&&!hubClassic)return '<div class="rs-empty"><b>이 기기에 저장된 로스터가 없습니다.</b><p class="small muted">공유소에서 받은 로스터와 직접 만든 로스터가 여기에 모입니다. 기기에 저장한 파일은 ‘파일 열기’로 선택하세요.</p></div>';
   if(!lib.length)return '<div class="rs-empty"><b>아직 저장한 로스터가 없습니다</b><p class="small muted">다른 사람이 만든 .fopatch, .xlsx, .zip 파일은 ‘파일 열기’로 엽니다. 일반 엑셀·CSV·TSV는 선수 표 가져오기로 연결됩니다. 저장한 로스터는 이 브라우저에 보관됩니다.</p></div>';
-  return `<div class="row between rs-search"><b>보관함 ${lib.length}</b><input type="search" data-rs-q aria-label="내 로스터 검색" placeholder="제목·제작자·시즌" value="${esc(s.q||'')}"></div><div data-rs-list>${rsFileList(s)}</div>`;
+  return notice+`<div class="row between rs-search"><b>보관함 ${lib.length}</b><input type="search" data-rs-q aria-label="내 로스터 검색" placeholder="제목·제작자·시즌" value="${esc(s.q||'')}"></div><div data-rs-list>${rsFileList(s)}</div>`;
 }
 function rsTitleView(){
   const s=rsSt(), year=rsCreateYear(), wy=s.data&&!s.preview?s.y:year, w=RS_WORLDS[wy], busy=w&&w.busy&&!w.j;
@@ -289,17 +357,36 @@ Object.assign(A,{
   },
   rsLocalPlay(v){
     const s=rsSt();
-    if(s.tab!=='lib'||s.localRequest)return;
+    if(s.tab!=='lib'||s.localRequest||s.deleting?.has(v))return;
     const rec=s.lib?.find(r=>r.id===v);
     if(rec&&s.sel===v&&s.loadedAt===rec.added&&rsCleanStart(s,s.preview))return rsLaunch(s.preview);
     return rsChoose(v,true);
   },
   rsLocalCancel(){ rsCancelLocal(rsSt()); render(); },
   rsPick(v){ rsChoose(v); },
+  rsLibRetry(){ return rsLibLoad(); },
   async rsDel(v){
-    const s=rsSt(), rec=s.lib?.find(r=>r.id===v); if(!rec||!confirm('‘'+rec.title+'’을 이 브라우저의 목록에서 지울까요? 진행 중인 게임에는 영향을 주지 않습니다.'))return;
+    const s=rsSt(), rec=s.lib?.find(r=>r.id===v);
+    if(!rec||s.deleting?.has(v)||!confirm('‘'+rec.title+'’을 이 브라우저의 목록에서 지울까요? 진행 중인 게임에는 영향을 주지 않습니다.'))return;
+    (s.deleting??=new Set()).add(v);
+    s.deleteError='';
+    if(s.sel===v)rsCancelLocal(s);
+    try{
+      await rsLibDel(v);
+    }catch(e){
+      if(s===UI.rs){
+        s.deleteError='로스터를 지우지 못했습니다. 잠시 후 다시 시도해 주세요.';
+        if(UI.title&&UI.sstep==='roster'){
+          render();
+          document.querySelector('.rs-lib-notice')?.scrollIntoView({block:'nearest'});
+        }
+      }
+      return;
+    }finally{ s.deleting.delete(v); }
+    if(s!==UI.rs)return;
     if(s.sel===v){ s.req=null; s.sel=null; s.inspect=null; s.preview=null; s.data=null; s.msg=''; s.temp=false; }
-    await rsLibDel(v); if(s===UI.rs)await rsLibLoad();
+    if(s.lib)s.lib=s.lib.filter(r=>r.id!==v);
+    await rsLibLoad();
   },
   rsGuide(){ UI.rsGuide=!UI.rsGuide; render(); },
   /* 양식 받기 (owner 12-11): the Excel form, an empty 사진/<club>/ folder per club, 로고/ and 사용법.txt in one zip */
@@ -380,7 +467,7 @@ function rsOtherWorkbook(data,name){
 async function rsAddFile(file,parsed=null,hubKey='',direct=false){
     const s=rsSt(), token={};
     if(!hubKey){
-      const from=s.tab; hubCancelUse(s); s.tab='lib'; s.localRequest=token; token.from=from;
+      const from=s.tab; hubCancelUse(s); rsCancelLocal(s); s.deleteError=''; s.tab='lib'; s.localRequest=token; token.from=from;
     }
     s.req=token; s.sel=null; s.inspect=null; s.preview=null; s.data=null; s.temp=false;
     s.msg='파일을 확인하고 있습니다.'; s.bad=false; render();
@@ -397,7 +484,8 @@ async function rsAddFile(file,parsed=null,hubKey='',direct=false){
       if(!data.patch&&!data.photos?.length&&!['선수','구단','기록','스태프','로스터'].some(n=>(data.sheets?.[n]||[]).length))throw Error('로스터 시트를 찾지 못했습니다. 다른 게임의 표는 ‘선수 표 가져오기’로 여세요.');
       token.quick=direct&&data.patch?.manifest?.roster===true;
       const rec={id:hubKey||'r'+Date.now().toString(36)+Math.floor(Math.random()*1e6).toString(36),...rsFileMeta(data,file),added:Date.now(),bytes:new Uint8Array(await file.arrayBuffer())};
-      await rsLibPut(rec);
+      if(!current())return;
+      await rsLibPut(rec,current,token);
       if(UI.rs!==s)return;
       await rsLibLoad();
       if(current()){ s.q=''; await rsSelectData(s,rec,data); }
