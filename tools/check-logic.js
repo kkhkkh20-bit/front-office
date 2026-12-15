@@ -18796,7 +18796,16 @@ T('[12-08 커뮤니티] (owner 12-08) 야구 갤러리: 리그·구단 보드, �
   if(bul){ const T=bul.tbl; ok(T[1][T[1].length-1]===String(g0.as)&&T[2][T[2].length-1]===String(g0.hs),'[12-08 커뮤니티] 불판 점수표가 실제 경기와 다름');
     for(const h of ((g0.pg&&g0.pg.hr)||[])){ const hp=G.players[h[1]]; if(hp)ok(bul.cm.some(c=>c.t.includes(hp.name)),'[12-08 커뮤니티] 불판에 실제 홈런 타자 없음 '+hp.name); }
     const ours=g0.home===me?'h':'a'; for(let i=0;i<g0.line[ours].length;i++){ const half=i*2+(ours==='h'?1:0); if(+g0.line[ours][i]>0)ok(bul.cm.some(c=>c.half===half),'[12-08 커뮤니티] 득점 이닝에 댓글 없음 '+i); } }
-  ok(galFilter(L,'bul','all').every(q=>q.bul)&&galFilter(L,'best','all').every(q=>q.best)&&galFilter(L,'ours','all').every(q=>q.tid===me||q.op===me),'[12-08 커뮤니티] 탭 필터');
+  ok(galFilter(L,'bul','all').every(q=>q.bul)&&galFilter(L,'best','all').every(q=>q.best),'[12-08 커뮤니티] 탭 필터');
+  // Old → new: keep the two-club rule and also require every publicly named
+  // third party (a competing tip, a different destination or a three-way deal).
+  for(const X of [L,LG,LO]){
+    const ours=galFilter(X,'ours','all'), pair=q=>q.tid===me||q.op===me;
+    const secondary=q=>q.desk&&!q.blind&&q.clubs?.length>2&&q.clubs.slice(2).includes(me);
+    const expected=X.filter(q=>pair(q)||secondary(q));
+    ok(ours.length===expected.length&&ours.every((q,i)=>q===expected[i]&&!q.blind),
+      '[12-08 커뮤니티] 우리 구단 탭 누락·다른 구단 또는 미공개 제보 노출');
+  }
   ok(L.some(q=>q.head==='뉴스'&&q.title.includes(p.name)&&q.title.includes('이탈')),'[12-08 커뮤니티] 부상 글 없음');
   ok(L.some(q=>q.id==='iv99123'&&q.title.includes('결과로 말하겠습니다')),'[12-08 커뮤니티] 단장 인터뷰 반응 글 없음');
   if(g0.home===me)ok(L.some(q=>q.title.startsWith('직관 후기')&&q.body.includes('12,345')&&q.w.gonik==='liv'),'[12-08 커뮤니티] 직관 후기(관중)');
@@ -18816,7 +18825,7 @@ T('[12-08b 갤러리 뻘글] (owner 12-08b) 하나의 야구 갤러리: 전 구�
   ok(LG.some(q=>q.tid===me&&!q.nz),'[12-08b 갤러리 뻘글] 메인 보드에 우리 구단 글'); const LM=galPosts(me,[]); ok(LM.filter(q=>q.nz).every(q=>q.tid===me),'[12-08b 갤러리 뻘글] 구단 보드는 그 구단 팬 글만');
   const cm=N.flatMap(q=>q.cm||[]); ok(cm.filter(c=>['ㅇㅇ','ㄹㅇ','ㅋㅋㅋ','반박시 니말맞','3줄요약 좀'].includes(c.t)).length>=10,'[12-08b 갤러리 뻘글] 짧은 댓글 체인');
   const fights=N.filter(q=>(q.cm||[]).filter(c=>c.fight).length>=4); ok(fights.length>=1&&fights.every(q=>{ const F=q.cm.filter(c=>c.fight); return F.every(c=>c.gonik)&&new Set(F.map(c=>c.nick)).size===2&&new Set(F.map(c=>c.tid)).size===2; }),'[12-08b 갤러리 뻘글] 고닉 싸움 '+fights.length);
-  const txt=JSON.stringify(N); ok(!txt.includes('KBO')&&!/undefined|NaN|\\{[A-Z]+\\}/.test(txt),'[12-08b 갤러리 뻘글] 깨진 글·KBO'); ok(((txt.match(/ㅅㅂ/g)||[]).length)<=Math.max(3,N.length*.06),'[12-08b 갤러리 뻘글] 욕이 너무 많음');
+  const txt=JSON.stringify(N); ok(!txt.includes('KBO')&&!/undefined|NaN|\\{[A-Z]+\\}/.test(txt),'[12-08b 갤러리 뻘글] 깨진 글·KBO'); ok(!txt.includes('ㅅㅂ'),'[12-08b 갤러리 뻘글] 욕설');
   ok(new Set(LG.map(q=>q.no)).size===LG.length,'[12-08b 갤러리 뻘글] 글 번호 중복'); ok(LG.every((q,i)=>!i||LG[i-1].d>q.d||LG[i-1].d===q.d&&LG[i-1].hm>=q.hm),'[12-08b 갤러리 뻘글] 시각순 정렬');
   const gameV=galnVol(G.day); let offD=null; for(let d=G.cal.end+40;d<G.cal.end+120;d++){ offD=d; break; } const sv=G.cal; ok(gameV.n>galnVol(offD).n||galnVol(offD).off===false,'[12-08b 갤러리 뻘글] 비시즌이 더 한산하지 않음 '+gameV.n+'/'+galnVol(offD).n); ok(galnVol(offD).fill>gameV.fill,'[12-08b 갤러리 뻘글] 비시즌 뻘글 비율');
   const src=__src1122('src/engine/media/81f_gallery_noise.js'); ok(!/[^.\\w]R\\(\\)/.test(src),'[12-08b 갤러리 뻘글] 뻘글 엔진이 주 난수 R()를 부름'); });
@@ -32685,6 +32694,443 @@ T('[QC 12-15 타자 타석] 타자 기록 보충 미리보기도 타수 공란�
     else ok(r.sheets&&!r.errors.length,'90타석 이내 '+JSON.stringify(r.errors));
   }
   ok(JSON.stringify(book)===original,'원본 보존');
+});
+
+T('[12-15 갤러리] 이틀 연속 같은 선수의 10회말 끝내기를 구별하고 기록이 없으면 이름을 꾸미지 않는다',()=>{ fresh();
+  const u=G.user,v=otherT(),bat=playersOf(u).find(p=>!p.isP),p={id:bat.id,n:bat.name,h:1,hr:0,rbi:1};
+  const game=(d,gid)=>({gid,day:d,home:u,away:v,hs:3,as:2,line:{a:[0,0,0,2,0,0,0,0,0,0],h:[1,0,0,0,0,1,0,0,0,1]},box:{h:{bat:[p]},a:{bat:[]}},pg:{hr:[],gw:[19,p.id,'SF',99]},res:'승'});
+  G.day=G.cal.open+8; const g=game(G.day,42),prev=game(G.day-1,41);
+  G.games=[g,prev]; const snap=JSON.stringify(G),calls=__rngCalls(),L=galGameEditions(),a=L[0].article,t=L[0].thread;
+  ok(a.scene==='again'&&a.t.includes(p.n)&&a.t.includes('이틀 연속')&&a.t.includes('10회말')&&a.t.includes('희생플라이'),'연속 끝내기 '+a.t);
+  const jumps=a.cm.flatMap(c=>c.jump?.halves||[]);
+  ok(jumps.length===1&&jumps[0]===19&&a.cm.find(c=>c.jump).jump.bul===a.bul&&galBul(u,g).cm.some(c=>c.half===19),'오늘 경기의 10회말로 이동');
+  ok(L[1].article.scene==='walk','어제 기사에 오늘 결과 스포'); ok(t.articleId===a.id&&a.postId==='fb:'+t.id&&a.bul===t.bulId,'기사와 두 글 연결');
+  ok(newsComments(a).every((c,i,C)=>!c.re||(c.parent<i&&C[c.parent].nick===c.to))&&t.cm.some(c=>c.author&&c.re),'답글/글쓴이');
+  ok(galGameEditions(G.day).length===1&&galGameEditions(G.day)[0].article.d===G.day-1,'중계 중 결과 노출');
+  ok(JSON.stringify(L)===JSON.stringify(galGameEditions())&&__rngCalls()===calls&&JSON.stringify(G)===snap,'같은 기록 표출이 상태/난수/내용을 변경');
+  const no=galGameStory({...g,pg:{hr:[],gw:null}}).article;
+  ok(no.t.includes('끝내기')&&!no.t.includes(p.n)&&!no.t.includes('안타')&&no.ref==null,'기록 없는 끝내기 타자 추정');
+  const x=galGameStory({...g,pg:{},line:{h:[0,0,3,0,0,0,0,0,'X'],a:[0,0,0,0,0,0,0,0,2]}}).article;
+  ok(!x.t.includes('끝내기'),'9회말 X가 끝내기로 나옴');
+  ok(!x.cm.some(c=>c.jump?.halves.includes(17)),'9회말 X로 가는 댓글 링크');
+  ok(!galGameStory({...g,line:null})&&!galGameStory({...g,hs:10})&&!galGameStory({...g,away:u}),'부족한 기록에 기사 작성');
+});
+T('[12-15 갤러리] 무승부·역전·안타 역전·더블헤더의 점수와 링크가 일치한다',()=>{fresh();
+  G.day=G.cal.open+32;const u=G.user,v=otherT(),x={gid:31,day:G.day,home:v,away:u,hs:0,as:0,line:{a:Array(11).fill(0),h:Array(11).fill(0)},pg:{hr:[]},res:'무'};
+  const dr=galGameStory(x); ok(dr.article.scene==='draw'&&dr.article.t.includes('11이닝')&&/무승부/.test(dr.article.b),'0:0 무승부 누락');
+  ok(!/패배|승리|졌|이겼|끝내기/.test(JSON.stringify(dr)),'무승부를 승패로 표현'); ok(galBul(u,x).mood==='mix','무승부 불판');
+  const y={...x,gid:32,dh:2,hs:7,as:6,line:{a:[0,0,0,0,6,0,0,0,0],h:[0,0,0,1,0,1,0,0,5]},res:'패'};
+  G.games=[y,{...x,dh:1}]; const E=galGameEditions(),a=E[0].article;
+  ok(E.length===2&&a.scene==='walk'&&a.t.includes('2:6')&&a.t.includes('7:6')&&a.t.includes('역전')&&E[0].thread.body.includes('6:7 패'),'역전 끝내기 점수 방향');
+  ok(a.id!==E[1].article.id&&a.bul!==E[1].article.bul&&a.postId!==E[1].article.postId,'같은 날 두 경기 연결 충돌');
+  const past=[{...x,dh:1,gid:null},{...y,gid:null}]; const ids=past.map(g=>galGameStory(g).article.bul);
+  ok(ids[0]!==ids[1]&&past.every((g,i)=>galBul(u,g).id===ids[i]),'옛 더블헤더 불판 연결 충돌');
+  const end={...x,hs:1,line:{a:Array(9).fill(0),h:[1,0,0,0,0,0,0,0]}};
+  const bul=galBul(u,end);ok(bul.tbl[2][9]==='X'&&!bul.cm.some(c=>c.inn==='9회말'),'건너뛴 홈 공격을 복원함');
+  const z=galGameStory({...x,hs:2,as:3,line:{a:[1,0,2,0,0,0,0,0,0],h:[0,0,0,0,1,0,0,1,0]},box:{a:{bat:[{h:4}]},h:{bat:[{h:10}]}}});
+  ok(z.article.scene==='hits'&&z.article.t.includes('4:10')&&z.article.t.includes('3:2'),'안타와 점수 혼동');
+});
+T('[12-15 갤러리] 뻘글 원글과 후기가 같은 작성자로 오가고 욕설·빈칸·반복 답글이 없다',()=>{ fresh(); G.day=G.cal.open+18;
+  const r0=__rngCalls(),snap=JSON.stringify(G); _galC=null;
+  const a=galPosts('lg',[]),b=galPosts(G.user,[]),L=galFilter(a,'chat','all');
+  ok(L.length>10&&L.every(q=>q.nz==='fill')&&L.some(q=>!q.cm.length),'뻘글 필터와 무댓글');
+  const F=L.filter(q=>q.original&&q.tid===G.user);ok(F.length===3,'최근 사흘 후기 수 '+F.length);
+  for(const q of F){const p=L.find(x=>x.id===q.original);ok(p&&p.follow===q.id&&p.d===q.d&&q.hm>p.hm&&p.w.nick===q.w.nick,'글쓴이와 시각');ok(p.cm[0].nick===q.cm[0].nick&&q.cm[1].author&&q.cm[1].nick===q.w.nick,'대화 상대 연속성');ok(b.find(x=>x.id===q.id)?.title===q.title,'구단 필터와 메인 글 불일치');}
+  const lines=[GAL_FOLLOW,GAL_STARTERS,GALN_FILL,GALN_BALL,GALN_LOSS,GALN_DRAW,GALN_WIN,GALN_FIGHT,GALN_STOP,GALN_SHORT,
+    FB,FB_ADD,FB_GEN,FB_RE,FB_RETDISC,GAL_V,NEWS_REACTIONS,NEWS_TOPICS,NEWS_SHORT,NEWS_RE_CAT,NEWS_RE,NEWS_FORM,
+    FP_T,FP_C,FL_T,FL_B,FL_C];
+  const t1=galCm('side1','win','pos',{T:'우리'},8,G.user,[{nick:'고정팬',tid:G.user,t:'오늘은 하이라이트만 다섯 번'}]);
+  const t2=fComments('side2','loss','neg',{T:'저쪽'},8,otherT(),0);
+  const both=fGroupReplies(t1.concat(t2));
+  ok(both.some(c=>c.re)&&both.every((c,i)=>!c.re||c.parent<i&&!both[c.parent].re&&c.to===both[c.parent].nick),'고닉 추가·양측 댓글 통합 뒤 답글 대상');
+  const updates=new Set(),starters=new Set();
+  for(let k=0;k<30;k++){
+    const opts=galStarters(G.day-k);
+    ok(opts.length===2&&opts.every(x=>x.title&&x.lines.length===3&&x.lines.every(l=>l[1])&&x.lines[0][0]===x.lines[2][0]&&x.lines[1][2]===0&&x.lines[2][2]===1),'내 글의 대화 순서');
+    for(const o of opts)starters.add(o.title);
+    const M=galnDay(G.day-k);
+    const u=M.find(q=>q.tid===G.user&&q.original);ok(u&&u.replies.length===2&&u.replies[0][0]!==u.replies[1][0]&&u.replies.every(([ask,answer])=>ask&&answer),'선택지와 작성자 답글');
+    updates.add(u.title);
+    lines.push(M);ok(new Set(M.map(q=>q.title)).size===M.length,'같은 날 제목 중복');
+    for(const p of M)for(const [i,c] of p.cm.entries())if(c.re)ok(c.parent<i&&c.to===p.cm[c.parent].nick,'답글 대상');
+  }
+  ok(updates.size===30,'우리 구단의 뻘글 후기가 30일 안에 반복됨');
+  ok(starters.size===60,'한 달 안에 같은 글 선택지 반복');
+  ok(!/ㅅㅂ|ㅆㅂ|ㅈㄹ|ㅂㅅ|ㅈㄴ|시발|씨발|병신|지랄|새끼|존나|꺼져|미쳤냐/.test(JSON.stringify(lines)),'욕설/비하 발견');
+  ok(!/undefined|NaN|\\{[A-Z]+\\}/.test(JSON.stringify(L)),'뻘글 본문 빈칸');
+  ok(__rngCalls()===r0&&JSON.stringify(G)===snap,'뻘글 표시가 난수/저장 변경');
+});
+
+T('[12-15 갤러리] 타자·투수 기록과 현재 구단 명단이 달라도 당시 경기의 주인공을 인용한다',()=>{fresh();
+  const tid=G.user,op=otherT(),id=playersOf(tid).find(b=>!b.isP).id,name='기록속타자';
+  const bat={id,n:name,h:4,d:1,tr:1,hr:1,ab:4,rbi:5};
+  const g={home:tid,away:op,day:G.day,gid:300,hs:5,as:1,box:{h:{bat:[bat]},a:{bat:[{h:2}]}},line:{a:[0,0,0,0,1,0,0,0,0],h:[0,1,0,0,0,4,0,0,'X']},pg:{hr:[[11,id,4,1]],gw:[3,id,'1B',1]}};
+  const r0=__rngCalls(),snap=JSON.stringify(G),story=galGameStory(g);
+  ok(story.article.scene==='cycle'&&story.article.t.includes(name)&&story.article.ref===id,'사이클링 히트 식별');
+  ok(galBul(tid,g).cm.some(c=>c.t.includes(name)),'당시 박스스코어의 타자명');
+  ok(story.thread.replies.length===2&&story.thread.replies[0][1].includes('6회말'),'해당 경기의 질문과 답변');
+  const starter={id:999,n:'기록속투수',outs:27,so:10,r:1};
+  const comp=galGameStory({...g,box:{...g.box,h:{bat:[{...bat,tr:0}],pit:[starter]}}});
+  ok(comp.article.scene==='complete'&&comp.article.t.includes('완투승')&&!comp.article.t.includes('완봉승'),'완투와 완봉 구분');
+  const absent=G.teams.find(t=>t.id!==tid&&t.id!==op).id;ok(!galGameStory(g,absent),'다른 구단에 자기 구단 경기 오인');
+  ok(JSON.stringify(G)===snap&&__rngCalls()===r0,'기사 표시가 상태나 난수 변경');
+});
+// Stories and their paper trail are bounded, public and separate from valuation.
+const galFixture1215=()=>{
+  fresh(); G.day=G.cal.open+8;
+  const me=G.user,[a,b,c]=G.teams.map(t=>t.id).filter(t=>t!==me);
+  const pick=t=>domestic(t).find(p=>!p.retired&&!p.prospect&&tradeEligible(p,{tid:t}));
+  return {me,a,b,c,p:pick(a),alt:pick(b),us:pick(me)};
+};
+T('[12-15 이적설] 명시적인 영입 문의만 남고 정식 제안 전에도 기사·선수 인터뷰·양 팀 팬 반응을 읽는다',()=>{
+  const {me,a,b,p,us}=galFixture1215(), day=G.day, calls=__rngCalls();
+  const first=JSON.stringify(G);
+  ok(!galDeskAsk(b,p.id)&&!galDeskAsk(me,us.id)&&!galDeskAsk(a,0)&&!G.galDesk,'잘못된 문의');
+  const saveWorld=WORLD_BUILD;try{WORLD_BUILD=1;galDeskDaily();galTipDaily();galDeskAsk(a,p.id);}finally{WORLD_BUILD=saveWorld;}
+  ok(first===JSON.stringify(G),'조회·무효 문의·월드 생성 중 저장 변경');
+  const q=galDeskAsk(a,p.id);
+  ok(q&&q.pid===p.id&&q.a===me&&q.b===a&&galDeskAsk(a,p.id)===q&&G.galDesk.length===1,'같은 관심 중복');
+  const {galDesk,...rest}=G; ok(JSON.stringify(rest)===first,'문의가 협상 횟수나 선수 상태를 바꿈');
+  const before=JSON.stringify(G), news=galDeskFeed().filter(x=>x.thread.links.includes(q.id));
+  ok(news.length===2&&news[0].article.desk==='voice'&&news[1].article.desk==='ask','제안 전 기사 두 단계');
+  for(const {article:n,thread:t} of news){
+    ok(n.t.includes(p.name)&&n.ref===p.id&&n.postId===t.id&&t.articleId===n.id&&n.related.length===1,'선수·게시판·기사 연결');
+    ok(newsComments(n)===n.cm&&n.cm!==t.cm&&t.cm.some(z=>z.tid===a)&&t.cm.some(z=>z.tid===me),'두 구단과 기사 댓글');
+    ok(t.cm.every((z,i,A)=>!z.re||z.parent<i&&z.to===A[z.parent].nick),'답글 상대');
+    ok(!/pot|trueVal|연봉 상한|친분|제시하신 값/.test(JSON.stringify(n)),'내부 평가 노출');
+    for(const board of ['lg',me,a,b])ok(galPosts(board,[]).some(y=>y.id===t.id)===(board!==b),'보드 '+board);
+  }
+  ok(galDeskFeed(day).every(e=>e.article.d<day)&&galPosts('lg',[],day).every(t=>t.d<day),'중계 전 정보 노출');
+  ok(JSON.stringify(G)===before&&__rngCalls()===calls,'접촉·조회가 상태나 주 난수를 변경');
+  const original=galDeskLead(q), old=team(a).abbr, articles=JSON.stringify([galDeskLead(q),galDeskVoice(q)]);
+  team(a).abbr='별빛';
+  ok(galDeskLead(q).article.t===original.article.t&&galDeskLead(q).thread.title===original.thread.title,'구단명 변경으로 당시 기사 수정');
+  ok(articles===JSON.stringify([galDeskLead(q),galDeskVoice(q)]),'매각 뒤 인터뷰·영입 기사·댓글 닉네임이 바뀜');
+  if(old==null)delete team(a).abbr; else team(a).abbr=old;
+  G.day=tradeDL()+1;ok(!galDeskAsk(a,p.id),'마감 후 문의');G.day=day;G.unemp={since:day};
+  ok(!galDeskAsk(a,p.id),'야인 문의');
+});
+T('[12-15 이적설] 실거래 협상에서 역제안을 받은 날의 첫 보도와 최종 이적이 같은 사건으로 묶인다',()=>{
+  const {me,a,p}=galFixture1215();
+  const bad=proposeTrade(a,[p.id],[p.id],0);
+  ok(!bad.ok&&!G.galDesk,'검증 실패로 소문 발생');
+  const start=JSON.stringify(G);let done=false;
+  for(let i=0;i<40&&!done;i++){
+    G=JSON.parse(start);const x=T1117prop(i);if(!x)continue;
+    const r=proposeTrade(x.tid,x.give,x.get,0);
+    if(!r.counters?.length)continue;
+    const c=r.counters.find(o=>o.get.includes(x.get[0]));if(!c)continue;
+    const q=galDeskLive(me,x.tid,x.get[0]), row=galDeskFeed().find(z=>z.article.desk==='counter');
+    ok(q&&row&&q.steps.length===1&&row.article.links.includes(q.id),'역제안 소식 누락');
+    const before=JSON.stringify(q), dup=proposeTrade(x.tid,x.give,x.get,0);
+    ok(dup.dup&&before===JSON.stringify(q),'중복 제안 기사');
+    const back=JSON.stringify(G);
+    ok(galDeskDecline({...x,counters:r.counters})&&galDeskFeed().some(z=>z.article.desk==='drop'),'수정안 철회');
+    G=JSON.parse(back);
+    const yes=proposeTrade(x.tid,c.give,c.get,c.cash||0,c.pk);ok(yes.ok,'실제 역제안 수락');
+    const group=galDeskFeed().filter(e=>e.thread.links.includes(q.id)), tags=group.map(e=>e.thread.desk);
+    ok(tags.includes('counter')&&tags.includes('ask')&&tags.includes('voice')&&tags[0]==='trade'&&!tags.includes('drop'),'당일 단계 순서 '+tags);
+    const t=group[0].thread;ok(t.related.length>=3&&t.clubs.includes(me)&&t.clubs.includes(x.tid)&&t.replies.length>1,'거래 평가와 앞선 글');
+    G.day+=12;ok(!galDeskFeed().some(z=>z.article.links.includes(q.id)&&z.article.desk==='quiet'),'성사 후 무소식 오보');
+    done=true;
+  }
+  ok(done,'실제 역제안 사례 없음');
+});
+T('[12-15 이적설] 다른 두 구단의 지명권·현금과 삼각 거래에서 실제 받은 구단만 팬 토론에 연결한다',()=>{
+  const {me,a,b,c,p,alt,us}=galFixture1215(), d=G.day;
+  const x={d,a:b,b:a,ag:[p.id],an:[p.name],bg:[alt.id],bn:[alt.name,'지명권 3라운드','현금 '+money(350)],cash:350};
+  G.lgTrades=[x]; G.trades=[];
+  const first=galDeskFeed().find(e=>e.article.desk==='trade');
+  ok(first&&first.thread.clubs.length===2&&first.article.b.includes(tnick(a))&&first.article.b.includes('지명권 3라운드')&&first.article.b.split('현금').length===2,'현금 중복이나 지명권 누락');
+  const id=first.thread.id;
+  for(const t of [a,b,c,me,'lg'])ok(galPosts(t,null).some(f=>f.id===id)===[a,b,'lg'].includes(t),'타 구단 거래 게시판 '+t);
+  ok(first.thread.cm.filter(w=>w.re).length>=3&&first.thread.cm.every(w=>[a,b].includes(w.tid)),'같은 팬끼리만 대화');
+  G.lgTrades[0]={...x,ag:[us.id],an:['다른선수']};
+  ok(!galPosts('lg',null).some(f=>f.id===id),'길이 고정된 거래 장부 캐시');
+  const y={me,d,with:a,gi:[alt.id],go:[us.id],get:[alt.name],give:[us.name],tri:{b,legs:[
+    {f:me,t:a,id:us.id,n:us.name},{f:a,t:b,id:p.id,n:p.name},{f:b,t:me,id:alt.id,n:alt.name}],cash:{[a]:120,[b]:200}}};
+  G.trades=[y];G.lgTrades=[];
+  const q=galDeskTrade(y,false), tre=galDeskFeed().find(e=>e.article.desk==='trade');
+  ok(q.sides[0].tid===me&&q.sides[1].tid===b&&q.sides[2].tid===a&&q.sides[2].players[0].id===us.id,'삼각 받는 구단');
+  ok(q.sides[1].extra[0]==='현금 '+money(200)&&q.sides[2].extra[0]==='현금 '+money(120),'삼각 현금 방향');
+  ok(tre.thread.clubs.length===3&&new Set(tre.thread.cm.map(z=>z.tid)).size===3&&tre.thread.replies.length===3,'삼각 토론');
+  const sale=galDeskTrade({d,me,with:a,gi:[],go:[us.id],give:[us.name],cash:-300},false);
+  ok(sale.a===a&&sale.b===me&&sale.sides[1].extra[0]==='현금 '+money(300),'선수만 파는 쪽 현금 방향');
+});
+T('[12-15 이적설] 초성 글은 선수 키와 소속을 숨기고, 다음 날 실명과 실제 후보가 풀리며 원문은 바뀌지 않는다',()=>{
+  const {a,b,p,alt}=galFixture1215(), day=G.day;
+  p.name='김지훈';alt.name='강재현';
+  const r0=__rngCalls(), q={n:1,d:day,due:day+3,fa:false,b:a,pid:p.id,nm:p.name,pos:posLabel(p),
+    picks:[{a:b,by:0,fresh:true},{a:G.user,by:1,fresh:true}],...galTipCodeBook(p,[p,alt],galRng('clue'))};
+  G.galTips={v:1,n:1,next:3,cast:[0,1,2],L:[q]};
+  const before=JSON.stringify(G), X=galTipEditions(), f=X[0], raw=JSON.stringify(f);
+  ok(q.code==='ㄱㅈㅎ'&&q.guesses.length===2&&q.guesses.every(g=>galInitials(g.name)===q.code),'실제 동초성 후보');
+  ok(X.length===1&&f.thread.title.includes(q.code)&&f.article.t.includes(q.code)&&[p,alt].every(o=>f.thread.cm.some(c=>c.t.includes(o.name))),'초성 풀이 논쟁');
+  ok(!f.article.t.includes(p.name)&&!f.thread.title.includes(p.name)&&f.article.ref==null&&f.thread.ref==null&&f.article.tid==null&&f.thread.clubs.length===0,'카드나 구단 키가 정답을 공개');
+  ok(f.thread.cm.some(c=>c.nick===galTipName(1))&&f.thread.w.nick===galTipName(0),'서로 다른 썰쟁이');
+  ok(JSON.stringify(G)===before&&__rngCalls()===r0,'초성 조회 부작용');
+  G.day++;const all=galTipEditions();
+  ok(JSON.stringify(all[0])===raw&&all[1].article.t.includes(p.name)&&all[1].thread.ref===p.id,'원문과 실명 공개');
+  ok(galTipEditions(G.day).length===1,'미래 풀이 노출');
+  const mine=galFilter(galPosts('lg',null),'ours','all').filter(z=>z.tip);
+  ok(mine.length===1&&mine[0].id===all[1].thread.id&&mine[0].clubs[2]===G.user&&mine[0].tid!==G.user&&mine[0].op!==G.user,'두 번째 제보자가 우리 구단 지목');
+  for(const club of G.teams){
+    const rows=galPosts(club.id,null).filter(z=>z.tip);
+    ok(!rows.some(z=>z.blind)&&rows.length===([a,b,G.user].includes(club.id)?1:0),'실명 공개 뒤 세 구단만 표시 '+club.id);
+  }
+  G.day=q.due;galTipSettle(q);
+  ok(!q.res&&galTipTable().every(z=>z.wait===1),'기한 마지막 날의 제안·계약 기회를 닫으면 안 됨');
+  G.day++;galTipSettle(q);
+  ok(q.res.every(o=>o.k==='miss')&&galTipVerdict(q).thread.cm.some(c=>c.t.includes('썰자이')),'틀린 관심설 정정 및 논란');
+  ok(galTipTable(G.day).every(z=>z.wait===1&&!z.miss)&&galTipTable().every(z=>z.miss===1),'검증 전후 전적 표시');
+  const state=JSON.stringify(G.galTips);galTipSettle(q);
+  ok(state===JSON.stringify(G.galTips)&&JSON.stringify(galTipEditions()[0])===raw&&__rngCalls()===r0,'중복 판정·원글 변경·주 난수 사용');
+});
+T('[12-15 이적설] 같은 선수를 다시 지목해도 초성 글은 전 보도로 이어지지 않고 이름을 밝힌 뒤에만 재탕 공방이 열린다',()=>{
+  const {me,a,b,p}=galFixture1215(), d=G.day;
+  const old={n:1,d:d-24,due:d-21,rd:d-20,b:a,pid:p.id,nm:p.name,pos:posLabel(p),look:true,
+    picks:[{a:b,by:0}],code:galInitials(p.name),guesses:[],res:[{k:'miss',why:'denied'}]};
+  const q={n:2,d,due:d+3,b:a,pid:p.id,nm:p.name,pos:old.pos,look:true,picks:[{a:b,by:0,
+    past:{n:1,d:old.d,name:p.name,by:0,k:'miss'}}],code:old.code,guesses:[],previous:galTipPrevious([old],p.id)};
+  G.galTips={v:1,n:2,next:3,cast:[0,1,2],L:[q,old]};
+  const find=k=>galDeskFeed().find(e=>e.thread.tip?.n===2&&e.thread.desk===k)?.thread;
+  const before=find('blind');
+  ok(!before.tip.past&&!before.tip.previous&&!before.related.length&&!JSON.stringify(before).includes(p.name),'원글의 옛 이름·링크로 정답 노출');
+  G.day++;
+  const answer=find('decode'), link=answer.related.find(x=>x.label==='이 선수의 지난 썰');
+  ok(link?.id===galTipVerdict(old).thread.id&&answer.cm.some(c=>c.t.includes('날짜만')),'같은 선수와 구단의 지난 제보 원문');
+  const other=galTipDecode({...q,picks:[{a:me,by:1}]}).article.t;
+  ok(other.includes(tnick(b))&&other.includes(tnick(me))&&other.includes(p.name),'달라진 구단 비교');
+  G.day+=23;const late=find('decode');
+  ok(!late.related.some(x=>x.id===link.id)&&late.title===answer.title&&JSON.stringify(late.cm)===JSON.stringify(answer.cm),'오래된 링크 제거와 당시 대화 보존');
+});
+T('[12-15 이적설] 검토·문의·이적 예고의 근거를 분리하고 실제 이적이 있을 때만 예고 적중 처리한다',()=>{
+  const {me,a,b,c,p}=galFixture1215(), day=G.day;
+  const plain={n:1,b:a,nm:p.name,pos:posLabel(p),pid:p.id,d:day,due:day+3,code:galInitials(p.name),picks:[{a:me,by:0}]};
+  const set=(opts)=>{const q={...plain,...opts};galTipSettle(q);return q;};
+  const real=galDeskAsk(a,p.id); galDeskReply(real,'pass');
+  const calls=__rngCalls();galTipWatch(b,a,p.id);galTipWatch(b,a,p.id);
+  ok(G.galWatch.length===1,'같은 구단 같은 날 한번');
+  G.day+=3;
+  ok(!set({move:true}).res,'기한 당일 오전에 조기 오보 판정');
+  G.day++;
+  ok(set({}).res[0].why==='contact','거절된 협상도 문의 사실은 맞음');
+  ok(set({move:true}).res[0].why==='late','문의한 사실만으로 이적 예고 적중 불가');
+  const picks=[{a:b,by:1}];
+  ok(set({look:true,picks}).res[0].why==='look'&&set({picks}).res[0].why==='denied','관심과 직접 접촉 분리');
+  ok(set({picks,n:4}).res[0].k==='unproven','근거 부족은 거짓 확정이 아님');
+  G.lgTrades=[{d:G.day,a:b,b:a,ag:[p.id],bg:[]}];
+  ok(set({move:true,picks}).res[0].k==='miss','기한 밖 거래 무효');
+  G.lgTrades[0].d=plain.due;
+  const two=set({move:true,picks:[{a:b,by:1},{a:c,by:2}]});
+  ok(two.res[0].why==='moved'&&two.res[1].why==='elsewhere','두 구단 중 실제 행선지');
+  ok(galTipVerdict(two).article.b.includes(tnick(b))&&calls===__rngCalls(),'검증 보도와 난수');
+});
+T('[12-15 이적설] 두 번째 선수와 두 번째 검토 대상도 제보 근거로 남기고 실제 문의와 구별한다',()=>{
+  const {me,a,b,c,p}=galFixture1215(), d=G.day;
+  const other=domestic(a).find(x=>x.id!==p.id&&tradeEligible(x,{tid:a}));
+  const head={b:a,d,due:d+3,pid:p.id,nm:p.name,pos:posLabel(p),code:galInitials(p.name),guesses:[]};
+  const look={...head,n:1,look:true,picks:[{a:b,by:1},{a:c,by:2}]};
+  const call={...head,n:2,picks:[{a:b,by:1},{a:me,by:0}]};
+  G.galTips={v:1,n:2,L:[call,look],cast:[0,1,2],next:3};
+  const r=__rngCalls();
+  galTipWatch(b,a,other.id);galTipWatch(b,a,p.id);
+  galTipWatch(c,a,other.id,[other.id,p.id]);
+  ok(!G.galWatch.some(w=>w.pid===p.id)&&look.seen[0]===d&&look.seen[1]===d&&!call.seen,'같은 날 검토한 다른 후보와 문의 구분');
+  G.day=d+3;galDeskAttempt(a,[],[other.id,p.id]);G.day++;
+  galTipSettle(call);galTipSettle(look);
+  ok(look.res.every(x=>x.why==='look')&&call.res[0].why==='denied'&&call.res[1].why==='contact','복수 대상 실제 제안에서 두 번째 선수 누락');
+  ok(__rngCalls()===r,'제보 근거 기록 주 난수');
+});
+T('[12-15 이적설] 새 썰쟁이와 구단별 게시판 분쟁은 시드를 고정해 이어지고 최근 기록만 보관한다',()=>{
+  const {me,a,b}=galFixture1215(), day=G.day, start=JSON.stringify(G), r=__rngCalls();
+  const play=()=>{
+    G.offers=[];G.lgTrades=[];G.trades=[];G.galWatch=[];
+    for(let i=0;i<65;i++){ G.day=day+i;galTipDaily();galTipDaily(); }
+    return JSON.stringify(G.galTips);
+  };
+  const state=play(), L=galTips();
+  ok(L.length>7&&G.galTips.L.length<=18&&new Set(L.map(q=>q.d)).size===L.length,'중복·기록 상한');
+  ok(L.some(q=>q.picks.some(x=>x.fresh&&x.old!=null))&&galTipTable().length>3,'반복 오보 뒤 새 고닉');
+  const ed=galDeskFeed(), ids=new Set(ed.map(x=>x.article.id));
+  ok(ed.length===ids.size&&ed.every(x=>x.thread.related.every(e=>ids.has(e.articleId))),'중복 없는 원글 연결');
+  const text=JSON.stringify(ed);
+  ok(!/undefined|NaN|ㅅㅂ|ㅂㅅ|씨발|욕설|새끼|병신|KBO/.test(text),'빈칸·욕설·리그명');
+  const oldNames=G.teams.map(t=>t.abbr);
+  const quotes=()=>JSON.stringify(L.map(q=>[galTipBlind(q),galTipDecode(q),q.res&&galTipVerdict(q)]));
+  const printed=quotes();
+  G.teams.forEach(t=>{t.abbr='별빛'+t.id;});
+  ok(printed===quotes(),'구단 매각 뒤 원문 초성과 소속팀이 바뀜');
+  G.teams.forEach((t,i)=>{if(oldNames[i]==null)delete t.abbr;else t.abbr=oldNames[i];});
+  const lg=galFilter(galPosts('lg',null),'duel','갤 분쟁'), first=lg.find(p=>!p.retort&&p.tid!==me&&p.op!==me);
+  const other=lg.find(p=>p.id===first?.duelLink);
+  ok(first&&other&&other.duelLink===first.id&&other.w.nick===first.cm[0].nick&&other.cm[0].nick===first.w.nick,'타 구단끼리 원글과 반박');
+  ok([first.tid,first.op].every(tid=>galPosts(tid,[]).some(p=>p.id===other.id))&&!galPosts(me,[]).some(p=>p.id===other.id),'관련 양쪽에만 게시');
+  G=JSON.parse(start);ok(state===play()&&r===__rngCalls(),'같은 날짜·시드 전개와 주 난수');
+});
+T('[12-15 이적설] 거래 공백이 45일을 넘어도 단골 제보자는 첫 글을 다시 쓰지 않고 연속 오보의 책임이 이어진다',()=>{
+  const {me,a,b,c,p}=galFixture1215(), d=G.day;
+  const old=n=>({n,d:d-120+n*4,due:d-117+n*4,rd:d-116+n*4,pid:p.id,nm:p.name,b:a,
+    picks:[{a:b,by:0},{a:c,by:1}],res:[{k:'miss',why:'late'},{k:'hit',why:'contact'}]});
+  G.galTips={v:1,n:2,cast:[0,1,2],next:3,L:[old(2),old(1)]};
+  ok(!galTips().length&&!galTipTable().length,'만료 원글은 목록과 성적표 밖');
+  const r=__rngCalls();galTipDaily();
+  const q=galTips()[0], x=q.picks[0];
+  ok(x.old===0&&x.by===3&&x.fresh&&x.past?.n===2,'마감 전 마지막 두 번 빗나간 제보자 교체');
+  ok(galTipBlind(q).thread.cm.some(c=>c.t.includes(galTipName(0))&&c.t.includes('닉만')),'봄에 겨울의 오보 추궁');
+  const book=JSON.parse(JSON.stringify(G.galTips)), still=galTipLineup(book,1);
+  ok(still.by===1&&!still.fresh&&book.form[1].length===2&&!book.form[0],'기존 단골과 새 얼굴 구분');
+  ok(Object.keys(book.form).length<=3&&galTipTable().every(z=>!z.hit&&!z.miss&&z.wait===1),'오래된 실적 재가산');
+  ok(__rngCalls()===r,'옛 글 기억 주 난수');
+});
+T('[12-15 이적설] 맞대결 글에 그날까지의 상대 전적과 더블헤더 순서만 쓰고 숨긴 결과를 공개하지 않는다',()=>{
+  const {me,a,b}=galFixture1215(), day=G.day;
+  const row=[-1,2,4,1,b,day,2,0];
+  G.sea.tl=G.teams.map(()=>[]);G.sea.tl[a]=[[1,6,3,1,b,day-1,1,0],row,[1,8,0,1,b,day,1,0]];
+  const first=galDerbyGame({home:a,row,idx:1,no:1}), next=galDerbyGame({home:a,row:G.sea.tl[a][2],idx:2,no:2});
+  ok(first.article.id!==next.article.id&&first.article.b.includes('1승 1패')&&next.article.b.includes('2승 1패'),'더블헤더');
+  ok(!first.thread.clubs.includes(me)&&first.thread.cm.some(c=>c.tid===a)&&first.thread.cm.some(c=>c.tid===b),'다른 두 팀 팬 대화');
+  ok(!galDerbyEditions(day).some(x=>x.article.d>=day),'날짜 가림');
+  G.sea.tl[a]=[row];
+  const more=galDerbyGame({home:a,row,idx:0,no:1});
+  ok(more.article.t.includes('홈런 2방')&&!more.article.t.includes('안타')&&more.article.b.includes(tnick(a)+' 2:4 '+tnick(b)),'팀 기록 6·7열은 홈런이며 홈·원정 순서 유지');
+  const off=G.cal.end+12;G.day=off;G.ps={done:true};
+  const talk=galDerbyEditions().find(x=>x.article.desk==='winter');
+  ok(talk&&!talk.thread.clubs.includes(me)&&talk.article.t.includes(String(G.year+1)),'스토브리그 타 구단끼리 전망 논쟁');
+});
+T('[12-15 이적설] FA 행선지 소문은 실제 계약 결과와 맞춰 보고 낡은 저장은 읽을 때 필드를 만들지 않는다',()=>{
+  const {me,a,b,p}=galFixture1215();
+  delete G.galDesk;delete G.galTips;const json=JSON.stringify(G);galDeskFeed();
+  ok(JSON.stringify(G)===json,'구 저장 조회');
+  G.day=G.cal.end+42;G.ps={done:true};p.team=null;p.faFrom=a;
+  G.fa={open:true,pool:[p.id],offers:{},ai:{[p.id]:{[b]:{annual:999999}}},results:[]};
+  const q=galDeskAdd('fa',b,a,p), day=G.day;
+  const first=galMarketEditions().find(e=>e.article.desk==='fa');
+  ok(first&&!JSON.stringify(first).includes('999999'),'FA 제안 액수 노출');
+  G.day++;G.fa.results=[{id:p.id,day:G.day,from:a,to:me,years:3}];
+  const sign=galMarketEditions().find(e=>e.article.desk==='sign');
+  ok(sign&&sign.article.t.includes(tnick(me))&&sign.article.clubs.includes(me)&&sign.article.b.includes('3년')&&sign.thread.links.includes(q.id),'다른 행선지');
+  ok(!galMarketEditions(day+1).some(e=>e.article.desk==='sign'),'계약 전 결과 숨김');
+});
+
+T('[12-15 이적설] 검증 전 초성으로 소속을 역추적할 수 없고 공개 후엔 문의·거래 기사와 원글이 왕복한다',()=>{
+  const {me,a,b,p,us}=galFixture1215(), d=G.day, id=p.id;
+  const q={n:11,d,due:d+3,b:a,nm:p.name,pid:id,pos:posLabel(p),picks:[{a:me,by:0},{a:b,by:1}],code:galInitials(p.name),guesses:[]};
+  G.galTips={v:1,n:11,L:[q],cast:[0,1,2],next:3};
+  const lead=galDeskAsk(a,id), blind='desk:tip:11:blind', tip=()=>galDeskFeed().find(e=>e.article.id===blind);
+  const t=tip().thread, original=t.body;
+  ok(!t.related.length&&t.ref==null&&!t.clubs.length,'문의 기사로 답 노출');
+  galTipRemember(q);
+  ok(q.seen[0]===d&&!JSON.stringify(tip()).includes('seen'),'접촉 이력은 내부 판정 전용');
+  G.day++;galTipSettle(q);
+  ok(!q.res&&!tip().thread.related.some(x=>x.tag==='ask'),'검증 전 연결 금지');
+  G.trades=[{d:G.day,me,with:a,gi:[id],go:[us.id],get:[p.name],give:[us.name]}];galTipSettle(q);
+  const L=galDeskFeed(), post=tip().thread;
+  ok(q.res[0].why==='contact'&&q.res[0].to===me&&q.res[1].k==='unproven','문의와 실제 거래 구분');
+  ok(original===post.body&&post.blind&&post.ref==null,'원문 보존');
+  for(const k of ['ask','trade']){
+    const other=L.find(e=>e.article.desk===k&&e.article.links.includes(lead.id));
+    ok(other&&post.related.some(z=>z.id===other.thread.id)&&other.article.related.some(z=>z.articleId===blind),'증빙 기사 왕복 '+k);
+  }
+  ok(!galDeskFeed(G.day).find(e=>e.article.id===blind).thread.related.length,'같은 날 중계에 가린 결과 노출');
+});
+T('[12-15 이적설] 만료된 FA 제안은 진짜 접촉 이력으로만 남고 나중에 다른 구단과 계약해도 오보로 바뀌지 않는다',()=>{
+  const {me,a,b,p}=galFixture1215(), d=G.day;
+  p.team=null;p.faFrom=a;G.fa={open:true,pool:[p.id],offers:{},ai:{[p.id]:{[b]:{annual:903232}}},results:[]};
+  const q={n:2,fa:true,d,due:d+3,b:a,nm:p.name,pid:p.id,pos:posLabel(p),picks:[{a:b,by:0}],code:galInitials(p.name),guesses:[]};
+  galTipRemember(q);
+  const restored=JSON.parse(JSON.stringify(q));
+  delete G.fa.ai[p.id];G.day+=2;G.fa.results=[{id:p.id,day:G.day,from:a,to:me,years:2}];
+  galTipSettle(restored);
+  const x=galTipVerdict(restored);
+  ok(restored.res[0].why==='contact'&&restored.res[0].to===me&&x.article.desk==='hit','문의를 부인한 오보');
+  ok(!JSON.stringify(x).includes('903232')&&x.article.b.includes('타진'),'보도에 내부액 노출 또는 사실 누락');
+  const transfer={...q,move:true};galTipSettle(transfer);
+  ok(transfer.res[0].why==='elsewhere','잘못된 행선지 썰 적중 처리');
+});
+
+T('[12-15 이적설] 세 글자뿐인 FA 썰에 잔류를 주장한 반박자가 원소속팀과의 실제 계약으로 적중한다',()=>{
+  const {a,b,p}=galFixture1215(), d=G.day;
+  p.name='김종환';p.team=null;p.faFrom=a;
+  G.fa={open:true,pool:[p.id],offers:{},ai:{},results:[]};
+  const q={d,due:d+5,n:1,fa:true,move:true,b:a,nm:p.name,pid:p.id,pos:posLabel(p),code:galInitials(p.name),
+    guesses:[],picks:[{a:b,by:1},{a,by:2}]};
+  while(q.n<100&&galTipBlind(q).thread.title!==q.code)q.n++;
+  G.galTips={v:1,n:q.n,L:[q],cast:[0,1,2],next:3};
+  const start=galTipBlind(q), orig=JSON.stringify(start);
+  ok(q.n<100&&start.thread.title==='ㄱㅈㅎ'&&start.article.t.includes('잔류')&&!start.article.t.includes(p.name),'초성만 쓴 원글');
+  ok(start.thread.cm.some(c=>c.nick===galTipName(2)&&c.t.includes('잔류')),'반박 댓글');
+  G.day+=2;
+  G.fa.results.push({id:p.id,from:a,to:a,day:G.day,years:3});
+  galTipSettle(q);
+  const v=galTipVerdict(q), report=galTipTable();
+  ok(q.res[0].why==='elsewhere'&&q.res[1].why==='moved'&&report[0].miss===1&&report[1].hit===1,'이적설과 잔류설 독립 판정');
+  ok(v.article.t.includes('잔류')&&v.article.t.includes(galTipName(2))&&v.thread.cm.some(c=>c.nick===galTipName(2)&&c.t.includes('잔류')),'잔류 기사와 반박자 재등장');
+  ok(!v.article.b.includes(tnick(a)+'행')&&orig===JSON.stringify(galTipBlind(q)),'잔류를 이적으로 표시하거나 원글 변경');
+});
+T('[12-15 이적설] 겨울에 거래한 타 구단끼리 처음 만나면 당시 고닉과 원댓글이 돌아오며 박스스코어는 실제 출전한 쪽만 읽는다',()=>{
+  const {a,b,p,alt}=galFixture1215(), d=G.day, t={d:d-65,a,b,ag:[alt.id],bg:[p.id],an:[alt.name],bn:[p.name]};
+  G.lgTrades=[t];G.sea.tl=G.teams.map(()=>[]);
+  G.sea.tl[a]=[[-1,2,4,0,b,d,0,1]];G.sea.tl[b]=[[1,4,2,1,a,d,1,0]];
+  const game={home:b,away:a,day:d,hs:4,as:2,gid:1};
+  G.games=[game];
+  const before=JSON.stringify(G), calls=__rngCalls(), L=galDeskFeed();
+  const original=L.find(x=>x.article.desk==='trade'), reunion=L.find(x=>x.article.desk==='reunion');
+  ok(reunion&&original&&reunion.thread.w.nick===original.thread.w.nick&&reunion.thread.cm[0].nick===original.thread.cm[0].nick,'양쪽 고닉 유지');
+  ok(reunion.thread.body.includes(original.thread.cm[0].t)&&reunion.article.related.some(z=>z.articleId===original.article.id),'원문 인용과 거래 링크');
+  ok(!L.some(e=>e.article.desk==='match'&&e.article.clubs.includes(a))&&reunion.article.ref==null&&!reunion.article.b.includes('안타'),'타 구단 개인 기록 날조 또는 중복 보도');
+  ok(!galDeskFeed(d).some(e=>e.article.desk==='reunion')&&JSON.stringify(G)===before&&calls===__rngCalls(),'공개 전 결과 노출 또는 조회 부작용');
+  const bat={id:alt.id,n:alt.name,ab:4,h:2,hr:1};game.box={h:{bat:[bat]},a:{bat:[]}};
+  const deal=galDeskTrade(t,true), g=galFirstMeeting(deal,Infinity);
+  ok(!galMeetingPlayer(deal,g),'반대편 선수로 나온 기록');
+  game.box.h.bat=[];game.box.a.bat=[bat];
+  const story=galMeetingEdition(deal,g,original);
+  ok(story.article.ref===alt.id&&story.article.t.includes('4타수 2안타 1홈런')&&story.article.t.includes(tnick(a)+' 2:4 '+tnick(b)),'원정 선수 및 점수');
+  game.box.a.bat=[];game.box.h.pit=[{id:p.id,outs:5,r:0}];
+  ok(galMeetingPlayer(deal,g).stat==='아웃 5개, 무실점','홈팀 투수 성적');
+  G.sea.tl[a].unshift([1,3,1,1,b,d-7,0,0]);
+  ok(!galFirstMeeting(deal,Infinity),'재대결을 첫 경기로 잘못 표시');
+  G.sea.tl[a].shift();ok(!galFirstMeeting({...deal,d},Infinity),'거래 시각이 불분명한 당일 경기');
+});
+
+T('[12-15 이적설] 시즌과 겨울의 갤 분쟁은 각각 다른 소재를 돌리고 원글과 반박에 같은 두 사람이 등장한다',()=>{
+  galFixture1215();
+  const all=[...GAL_DISPUTES,...GAL_SEASON_DISPUTES,...GAL_WINTER_DISPUTES];
+  ok(all.length>=44&&all.every(r=>r.length===9&&r.every(t=>t.trim()))&&new Set(all.flatMap(r=>[r[0],r[5]])).size===2*all.length,'제목·본문·대화 누락');
+  const calls=__rngCalls();
+  for(const [base,bank] of [[G.cal.open,GAL_SEASON_DISPUTES],[G.cal.open-60,GAL_WINTER_DISPUTES]]){
+    const seen=new Set();
+    for(let i=0;i<30;i++){
+      G.day=base+i;
+      const topic=galDisputeTopic(G.day), [a,b]=galDisputePosts();
+      ok(!seen.has(topic)&&a.title===topic[0]&&b.title===topic[5],'같은 달 글이 반복되거나 원글 불일치');
+      ok(a.duelLink===b.id&&a.cm[0].nick===b.w.nick&&b.cm[0].nick===a.w.nick,'반박 관계');
+      ok(a.tid!==a.op&&a.op===b.tid&&a.tid===b.op,'다른 구단 방문');
+      ok(a.cm[3].nick===b.cm[3].nick&&a.cm[3].tid===b.cm[3].tid&&a.cm[3].t!==b.cm[3].t,'구경하던 팬도 반박 글에 재등장');
+      ok(a.replies[1][0]!==b.replies[1][0],'원글과 반박에 같은 끼어들기 선택지');
+      seen.add(topic);
+    }
+    ok(bank.every(t=>seen.has(t)),'시기별 주제 누락');
+  }
+  ok(__rngCalls()===calls,'팬 반박이 주 난수 변경');
+});
+
+T('[12-15 이적설] 두 팀의 누적 득실과 전적이 어긋난 경우, 원정팀 상대 연승과 한 점 차 전적을 구분한다',()=>{
+  const {a,b}=galFixture1215(), d=G.day;
+  G.sea.tl=G.teams.map(()=>[]);
+  const story=(scores)=>{
+    const L=scores.map(([x,y],i)=>[Math.sign(x-y),x,y,1,b,d-(scores.length-i-1)*3,0,0]);
+    G.sea.tl[a]=L;
+    return galDerbyGame({home:a,row:L.at(-1),idx:L.length-1,no:1});
+  };
+  const edge=story([[7,0],[1,2],[2,3]]);
+  ok(edge.article.t.includes('점수 합계는 5:10')&&edge.article.t.includes('승수는 '+tnick(b))&&edge.thread.body.includes('2승 1패'),'원정팀 기준 누적 점수');
+  const hot=story([[0,1],[1,3],[1,4]]);
+  ok(hot.article.t.includes('3연승')&&hot.article.t.includes(tnick(b))&&hot.article.b.includes('3승 0패'),'맞대결 연승');
+  const close=story([[2,1],[3,4],[5,4]]);
+  ok(close.article.t.includes('3번째 접전')&&close.thread.cm.some(c=>c.t.includes('2승 1패')),'한 점 차 경기');
+  const first=story([[5,2],[6,4],[1,3]]);
+  ok(first.article.t.includes('시즌 첫 승')&&first.article.t.includes(tnick(b)),'시즌 첫 승');
 });
 T('[12-15 골든포지션검수] 시즌 중 후보는 실제 수비 기록과 팀 경기 수를 쓰고 보관된 투표·주 난수에 손대지 않는다',()=>{
   fresh(); const y=G.year; G.day=KD(6,5); const tid=G.user;
