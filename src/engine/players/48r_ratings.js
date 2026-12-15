@@ -53,7 +53,7 @@ const pbBlk=c=>RT2_ON()&&c?clamp(1-blkOff(c)*.03,.6,1.4):1;
 const mvT=p=>trt(p,'mv')+rxD(p,'mv');
 const quickV=p=>clamp(50+rtH('qk',p,8)+rxD(p,'qk'),20,80); /* time to the plate (slide step) */
 /* --- mental (hidden; screens show them through the scout/coach read) --- */
-function bigOf(p){ return RT2_ON()?clamp(hn('rt2big',p.id)*.8+(persV(p,'pro')-12)/8*.2-(persV(p,'temp')-12)/8*.2+rxD(p,'big')/12,-2.2,2.2):0; } /* postseason only */
+function bigOf(p){ return RT2_ON()?clamp(clamp(hn('rt2big',p.id)*.8+(persV(p,'pro')-12)/8*.2-(persV(p,'temp')-12)/8*.2,-2.2,2.2)+rxD(p,'big')/12,-2.5,2.5):0; } /* cafe 12-15: editor offset on top of the clamped natural value (see mentalOf) */ /* postseason only */
 const bigRt=p=>Math.round(clamp(50+bigOf(p)*12,20,85));
 function adaptRt(p){ if(p.foreign&&p.adapt!=null)return p.adapt; return Math.round(clamp(50+hn('rt2adp',p.id)*8+(persV(p,'pro')-12)*.8+rxD(p,'adp'),20,85)); }
 /* a new club: the first 30 days after a trade/FA move cost a player with low adaptability up to 2 points (foreign players use their own adaptation) */

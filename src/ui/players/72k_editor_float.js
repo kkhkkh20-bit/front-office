@@ -203,9 +203,9 @@ Object.assign(A,{
     const r=edrRetNo(tid,{del:no}); flSay(r,r.txt||''); },
   flClubPre(v){ const F=UI.edrFl; if(!F||edrLockWhy()||!edrAcked())return;
     if(edrDraftDirty()){ toast('구단 변경을 먼저 적용해 주세요.'); return; }
-    const note=v==='even'?'모든 구단의 선수 능력치를 리그 평균 쪽으로 절반씩 조정합니다.':`${tnick(F.tid)} 선수들의 능력치와 잠재력을 3씩 올립니다.`;
+    const age=!UI.edrAgeOff, note=(v==='even'?'모든 구단의 선수 능력치를 리그 평균 쪽으로 절반씩 조정합니다.':`${tnick(F.tid)} 선수들의 능력치와 잠재력을 ${age?'평균 ':''}3씩 ${v==='cut'?'내립니다':'올립니다'}.`)+(age?' 나이·성장 여유에 따라 선수마다 폭이 다릅니다.':'');
     if(!confirm(note+' 편집 표시가 남습니다. 적용할까요?'))return;
-    const r=edrClubPreset(v,F.tid); flSay(r,r.txt||''); },
+    const r=edrClubPreset(v,F.tid,{age}); flSay(r,r.txt||''); },
   flUndo(){ if(edrLockWhy()||!edrMayLeave())return; const r=edrUndoLast(); if(UI.edrFl)flSay(r,r.err?'':`되돌렸습니다: ${r.label}`); else { toast(r.err||`되돌렸습니다: ${r.label}`); if(!r.err)edrFlAfter(); } }
 });
 /* roster toggle on: a click on a roster table player opens the window instead of the player page */

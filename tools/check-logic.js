@@ -32695,6 +32695,80 @@ T('[QC 12-15 타자 타석] 타자 기록 보충 미리보기도 타수 공란�
   }
   ok(JSON.stringify(book)===original,'원본 보존');
 });
+T('[카페 12-15 에디터 차등] 나이별 차등 일괄 조정은 선수마다 폭이 다르고 최고값에 뭉치지 않으며 결정적이다',()=>{
+  fresh(); G.cfg=G.cfg||{}; delete G.cfg.hard; EDR_UNDO.delete(G);
+  const tid=G.user, L=edtRows(tid,'B').filter(p=>!p.foreign).slice(0,10), ids=L.map(p=>p.id), rng=__rngCalls();
+  const run=(v,age)=>{ const pend={}; edtBulk(pend,ids,{k:'r.con',mode:'add',v,age}); return ids.map(id=>+(pend[id]&&pend[id]['r.con']!=null?pend[id]['r.con']:edtCell(G.players[id],'r.con'))); };
+  const before=ids.map(id=>+edtCell(G.players[id],'r.con')), hi=dv(80);
+  const flat=run('40',false), diff=run('40',true);
+  ok(flat.filter(x=>x===hi).length>=3,'old uniform +40 piles players on the ceiling (setup check): '+JSON.stringify(flat));
+  ok(diff.filter(x=>x>=hi).length<=1&&new Set(diff).size>=ids.length-1,'age split: no pile on the ceiling '+JSON.stringify(diff));
+  const steps=diff.map((x,i)=>Math.round((x-before[i])*10)/10); ok(new Set(steps).size>=4,'steps differ per player '+JSON.stringify(steps));
+  ok(JSON.stringify(run('40',true))===JSON.stringify(diff),'same input, same result');
+  const small=run('2',true), dsm=small.map((x,i)=>x-before[i]); ok(dsm.every(d=>d>=0)&&Math.abs(dsm.reduce((a,b)=>a+b,0)/dsm.length-2)<.6,'mean step near the typed step '+JSON.stringify(dsm));
+  const down=run('-3',true); ok(down.every((x,i)=>x<=before[i])&&new Set(down.map((x,i)=>Math.round((x-before[i])*10))).size>=3,'lowering also differs');
+  const p=L[0], y={...p,age:21}, v={...p,age:35};
+  ok(edrAgeW(y,3,'t')>edrAgeW(v,3,'t')*2&&edrAgeW(v,-3,'t')>edrAgeW(y,-3,'t')*2,'raise: growth years more; lower: veterans more');
+  ok(JSON.stringify(run('5',false))===JSON.stringify(before.map(x=>Math.min(hi,Math.round((x+5)*10)/10))),'without the option the old uniform step is unchanged');
+  const ai=G.teams.find(t=>t.id!==G.user).id, P=Object.values(G.players).filter(x=>x.team===ai&&!x.prospect), b0=P.map(x=>x.r[Object.keys(x.r)[0]]);
+  const r=edrClubPreset('boost',ai,{age:true}); ok(r.ok&&r.txt.includes('차등'),'약팀 보강 with the age split '+r.txt);
+  const st=P.map((x,i)=>Math.round((x.r[Object.keys(x.r)[0]]-b0[i])*10)/10); ok(new Set(st).size>=4&&Math.abs(st.reduce((a,b)=>a+b,0)/st.length-3)<1,'club steps differ, mean about 3 '+JSON.stringify(st.slice(0,8)));
+  ok(edrUndoLast().ok&&P.every((x,i)=>x.r[Object.keys(x.r)[0]]===b0[i]),'undo restores');
+  const lowP=P.filter(x=>!x.isP).slice(0,3); for(const x of lowP){ x.r.con=21; } /* setup: players near the floor */ const c0=P.map(x=>x.r.con);
+  const rc=edrClubPreset('cut',ai,{age:true}); ok(rc.ok&&rc.txt.includes('전력 감소'),'전력 감소 '+rc.txt);
+  const sc=P.map((x,i)=>x.r.con!=null?Math.round((x.r.con-c0[i])*10)/10:null).filter(x=>x!=null); ok(sc.every(d=>d<=0)&&new Set(sc).size>=4&&Math.abs(sc.reduce((a,b)=>a+b,0)/sc.length+3)<1,'cut steps differ, mean about -3 '+JSON.stringify(sc.slice(0,8)));
+  ok(lowP.every(x=>x.r.con>20&&x.r.con<21)&&new Set(lowP.map(x=>x.r.con)).size>=2,'near the floor: down a little, above 20, not piled '+lowP.map(x=>x.r.con).join(','));
+  ok(edrUndoLast().ok&&P.every((x,i)=>x.r.con===c0[i]),'cut undo');
+  ok(edrClubPreset('cut',ai).ok&&lowP.every(x=>x.r.con===20),'without the split the old clamp at 20'); edrUndoLast();
+  ok(__rngCalls()===rng,'no main R() draw');
+});
+T('[카페 12-15 정신 능력 편집] 큰 경기·꾸준함·승부처를 96까지 올리고 다른 세부 능력도 화면 범위 끝까지 간다',()=>{
+  fresh(); G.cfg=G.cfg||{}; delete G.cfg.hard; EDR_UNDO.delete(G); const rng=__rngCalls();
+  const b=edtRows(G.user,'B').find(p=>p.pos==='C')||edtRows(G.user,'B')[0], pt=edtRows(G.user,'P')[0], bad=[];
+  for(const k of ['cmp','cns','big']){ const r=edrPlayer(b.id,{rx:{[k]:edtUnDv(96)}}); ok(!r.err,'edit '+k+' '+(r.err||'')); ok(dv(rt2Val(b,k))>=96,k+' reaches 96: '+dv(rt2Val(b,k))); }
+  ok(mentalRt(b)>=79&&consRt(b)>=79&&bigRt(b)>=79,'derived ratings follow');
+  for(const p of [b,pt])for(const f of RT2_FIELDS){ const k=f[0]; if(!rt2Applies(p,k))continue; for(const want of [95,30]){ edrPlayer(p.id,{rx:{[k]:edtUnDv(want)}}); const got=dv(rt2Val(p,k)); if(Math.abs(got-want)>1)bad.push(p.name+' '+k+' '+want+'->'+got); } }
+  ok(!bad.length,'every detailed rating reaches 30 and 95: '+bad.join(', '));
+  ok(__rngCalls()===rng,'no main R() draw');
+});
+T('[카페 12-15 주 포지션만] 켜면 수비 자리에 주·서브 포지션 선수만, 빈자리는 대체하고 감독이 보고한다. 끄면 그대로, AI 불변',()=>{
+  fresh(); const tid=G.user, t=G.teams[tid], rng=__rngCalls(); delete t.posOnly;
+  const sig=ln=>JSON.stringify(Object.entries(ln).map(([k,p])=>[k,p.id]));
+  const ai=G.teams.find(x=>x.id!==tid).id, base=sig(makeLineup(tid)), aiBase=sig(makeLineup(ai));
+  t.posOnly=1; makeLineup(tid); delete t.posOnly; ok(sig(makeLineup(tid))===base,'flag off again: same lineup as before');
+  const pool=actOf(tid).filter(p=>!p.isP&&healthy(p)), of=pool.filter(p=>['LF','CF','RF'].includes(p.pos)), fb=pool.filter(p=>p.pos==='1B'||subsOf(p).includes('1B'));
+  ok(of.length>=2&&fb.length>=1,'setup: outfielders and a 1B');
+  const star=of[0]; star.r.con=80; star.r.pow=80; star.r.eye=80; star.pexp={...pexpOf(star),'1B':30}; /* setup: an outfield bat that would push to 1B */
+  for(const q of fb){ q.r.con=25; q.r.pow=25; q.r.eye=25; }
+  t.posOnly=1; ok(posOnlyOn(tid),'on for the user club');
+  const ln=makeLineup(tid); ok(Object.entries(ln).every(([pos,p])=>posOnlyOk(p,pos)),'every fielding spot main/sub position: '+Object.entries(ln).map(([k,p])=>k+':'+p.pos).join(' '));
+  ok(ln['1B']&&ln['1B'].pos!=='LF'&&ln['1B'].pos!=='CF'&&ln['1B'].pos!=='RF','no outfielder at 1B');
+  const u=pool.find(p=>p.pos==='2B')||pool.find(p=>!['C','SS'].includes(p.pos)); u.pexp={...pexpOf(u),SS:60}; ok(posOnlyOk(u,'SS')&&posOnlyOk(u,'DH'),'utility: registered secondary position and DH allowed'); u.pexp={...pexpOf(u),SS:0}; ok(!posOnlyOk(u,'SS')||u.pos==='SS','no SS experience: not allowed');
+  for(const p of pool)if(p.pos==='SS'){ p.pos='2B'; } for(const p of pool){ const e={...pexpOf(p)}; e.SS=0; p.pexp=e; } /* setup: nobody can play SS */
+  const ln2=makeLineup(tid); ok(!!ln2.SS,'spot still filled');
+  const gaps=posOnlyGaps(Object.entries(ln2).map(([k,p])=>[p.id,k])); ok(gaps.some(g=>g.pos==='SS'),'gap reported for SS');
+  const n0=G.mail.length; posOnlyDaily(G.day); const m=G.mail.find(x=>x.subj==='주 포지션 공백 보고'); ok(m&&m.body.includes('유격수')&&m.body.includes(ln2.SS.name),'manager report names the stand-in '+(m&&m.body));
+  const n1=G.mail.length; posOnlyDaily(G.day); ok(G.mail.length===n1&&n1>n0,'one report per change');
+  G.teams[ai].posOnly=1; ok(sig(makeLineup(ai))===aiBase&&!posOnlyOn(ai),'AI clubs ignore the flag'); delete G.teams[ai].posOnly;
+  delete t.posOnly; ok(!posOnlyOn(tid)&&posOnlyPen(tid,star,'1B')===0,'off: no penalty');
+  ok(__rngCalls()===rng,'no main R() draw');
+});
+T('[카페 12-15 이도류 에디터] 투수 이도류의 타자 능력치·잠재력·타자 특성을 고치고 투수 특성은 남는다',()=>{
+  fresh(); G.cfg=G.cfg||{}; delete G.cfg.hard; EDR_UNDO.delete(G); const rng=__rngCalls();
+  const p=edtRows(G.user,'P').find(x=>!x.foreign); p.tw={m:'two',r:{con:40,pow:40,eye:40,spd:40,def:40,vit:40},pot:50,pos:'1B',hist:[],v:{}}; /* setup: a two-way pitcher */
+  const mine=playStyles(p).slice(), pend={};
+  ok(!edtLocked(p,'twr.con')&&!edtLocked(p,'twpot')&&!edtLocked(p,'twsty'),'two-way cells open');
+  const q=edtRows(G.user,'P').find(x=>x!==p&&!x.tw); ok(edtLocked(q,'twr.con')&&edtLocked(q,'twsty'),'locked for a one-way pitcher');
+  edtSet(pend,p.id,'twr.con',String(dv(60))); edtSet(pend,p.id,'twpot',String(dv(66))); const bt=Object.keys(PLAY_STYLE).find(k=>!PS_PIT[k]&&!edrTwStyParse(p,PLAY_STYLE[k].l).err); ok(!!bt,'a free batting trait'); edtSet(pend,p.id,'twsty',PLAY_STYLE[bt].l);
+  ok(edtErr(p,'twsty',PLAY_STYLE.gbp.l)!=='','pitcher trait refused on the batting side');
+  const r=edtApply(G.user,pend); ok(!r.err,'apply '+(r.err||'')+' '+JSON.stringify(r.cell||{})+JSON.stringify(r.row||{})+JSON.stringify((r.errors||[]).slice(0,3)));
+  ok(Math.abs(p.tw.r.con-60)<=.6&&Math.abs(p.tw.pot-66)<=.6,'batting rating and potential '+p.tw.r.con+' '+p.tw.pot);
+  ok(playStyles(twView(p)).includes(bt),'batting trait on the batting view');
+  ok(JSON.stringify(playStyles(p))===JSON.stringify(mine),'pitching traits unchanged');
+  const pt=Object.keys(PLAY_STYLE).find(k=>PS_PIT[k]&&!mine.includes(k)); const r2=edrPlayer(p.id,{sty:[...mine,pt].slice(-PLAY_STYLE_MAX).map(k=>PLAY_STYLE[k].l).join(', ')}); ok(!r2.err,'main-side edit '+(r2.err||''));
+  ok(playStyles(twView(p)).includes(bt),'main-side trait edit keeps the batting trait');
+  ok(__rngCalls()===rng,'no main R() draw');
+});
 T('[투수 실점 기록 12-15] 투수 시즌 줄에 실제 경기 실점을 쌓고 실점≥자책·팀 투수 실점 합=팀 실점, 집계 전 줄은 -',()=>{
   fresh(); const d=G.cal.open, y=G.year; G.day=d;
   const [h,a]=G.cal.sched[d][0];

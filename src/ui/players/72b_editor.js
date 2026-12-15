@@ -93,8 +93,8 @@ function edrClubMoneyView(tid,t,num){ const M=edrClubMoney(tid), gl=G.goals&&G.g
     <div class="edr-money-ro"><b>샐러리캡 여유 ${money(M.room)}</b>${hint(`올해 상한 ${money(M.cap)} − 국내 선수 연봉 ${money(M.pay)}. 선수 연봉을 고치면 바뀝니다.`)}</div></div>
     <h3 class="edr-h">시설 단계</h3>${FS?`<div class="edr-grid2">${FACK.map(k=>`<div>${num('fac.'+k,facLvN(FS.it[k],k),`${FACI[k].l}(0~${facMax(k)})`)}${hint(esc(FACI[k].d||''))}</div>`).join('')}</div>`:hint('이 구단의 시설 정보가 아직 없습니다.')}
     <h3 class="edr-h">영구결번</h3>${edrRetNoView(tid)}
-    <h3 class="edr-h">구단 설정</h3><div class="row edr-pre"><button class="btn" data-a="edrClubPresetA" data-v="even">${EDR_CPRESETS.even}</button><button class="btn" data-a="edrClubPresetA" data-v="boost">${esc(tnick(tid))} ${EDR_CPRESETS.boost}</button>${last?`<button class="btn" data-a="edrUndoA">되돌리기: ${esc(last.label)}</button>`:''}</div>
-    ${hint('전력 평준화: 모든 구단 능력치를 리그 평균 쪽으로 절반 당깁니다. 약팀 보강: 이 구단 선수 능력치를 모두 +3 합니다. 되돌리기는 게임을 다시 불러오기 전까지 쓸 수 있습니다.')}`; }
+    <h3 class="edr-h">구단 설정</h3><div class="row edr-pre"><button class="btn" data-a="edrClubPresetA" data-v="even">${EDR_CPRESETS.even}</button><button class="btn" data-a="edrClubPresetA" data-v="boost">${esc(tnick(tid))} ${EDR_CPRESETS.boost}</button><button class="btn" data-a="edrClubPresetA" data-v="cut">${esc(tnick(tid))} ${EDR_CPRESETS.cut}</button>${edrAgeBtn()}${last?`<button class="btn" data-a="edrUndoA">되돌리기: ${esc(last.label)}</button>`:''}</div>
+    ${hint('전력 평준화: 모든 구단 능력치를 리그 평균 쪽으로 절반 당깁니다. 약팀 보강·전력 감소: 이 구단 선수 능력치를 평균 +3·−3 합니다. 되돌리기는 게임을 다시 불러오기 전까지 쓸 수 있습니다.')}`; }
 function edrPriceSel(t){ const cur=t.stad?t.stad.price:1; return `<label>티켓 가격<select data-edr="price" data-o="${cur}">${PRICE.map((x,i)=>`<option value="${i}"${i===cur?' selected':''}>${esc(x.l)}</option>`).join('')}</select></label>`; }
 function edrSheet(){ const S=edrSt(); const ack=!!(G.cfg&&G.cfg.edrAck), why=edrWhy();
   /* roster-easy 12-12: home cards + 더 보기 replace the nine-tab row (72g_editor_easy) */
