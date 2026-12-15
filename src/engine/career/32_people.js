@@ -118,7 +118,7 @@ function offseasonMgr(){
 }
 /* 감독 중도 재계약: 계약 중 언제든 1~3년 연장(남은 계약 합계 최대 5년), 한 해 한 번. 감독은 명성·성적·관계를 보고 연봉 인상을 요구한다.
    관계 30 미만이면 응하지 않는다. 연장하면 감독은 안정감에 관계 +5, 대신 경질할 때 정산금(남은 연봉)이 커진다 */
-function mgrExtTerms(add){ const m=G.mgr[G.user]; if(!m||m.interim)return null; mgrFix(m); const per=period(); const r=G.sea&&G.sea.rec&&G.sea.rec[G.user]; const rk=(per==='season'||per==='post')&&r&&r.w+r.l>=20?uRank():null;
+function mgrExtTerms(add){ const m=G.mgr[G.user]; if(!m||m.interim)return null; mgrFix(m); const per=period(); const r=G.sea&&G.sea.rec&&G.sea.rec[G.user]; const rk=(per==='season'||per==='post')&&r&&r.w+r.l>=20?raceEq(G.user,uRank()):null; /* two leagues: league place on the 10-club scale (plan stage 2) */
   const up=Math.max(.02,.04*add+(m.fame>=70?.06:0)+(rk!=null&&rk<=3?.05:0)-(rk!=null&&rk>=8?.03:0)+(m.rel<50?.04:0)); const sal=round5(m.sal*(1+up)); const yrs=Math.max(0,m.yrs)+add; let why='';
   if((m.age||0)>=STAFF_RET_AGE)why=`${m.name} 감독(${m.age}세)이 "이번 계약을 끝으로 물러나겠습니다"라며 연장을 고사합니다. 계약이 끝나면 은퇴합니다.`; else if(G.mgrPre&&G.mgrPre.tid===G.user)why=`후임 감독과 이미 다음 시즌 계약을 맺어 ${m.name} 감독과는 연장하지 않습니다.`; else if(m.extY===G.year)why=`${m.name} 감독과는 올해 이미 계약을 손봤습니다. 다음 해에 다시 이야기할 수 있습니다.`; else if((m.age||0)>=STAFF_RET_AGE-4&&add>1)why=`${m.name} 감독(${m.age}세)은 은퇴를 생각하고 있어 1년만 연장합니다.`; else if(yrs>5)why='감독 계약은 남은 기간 합계 최대 5년까지입니다.'; else if(m.rel<30)why=`${m.name} 감독이 "지금은 계약 이야기를 할 때가 아닙니다"라며 응하지 않습니다. 관계부터 풀어야 합니다.`;
   return {m,add,sal,yrs,why,up,rk,sev0:mgrSevPay(m).pay,sev1:mgrSevPay(Object.assign({},m,{sal,yrs})).pay}; } /* 정산금은 실제 경질과 같은 계산(mgrSevPay) */

@@ -15,7 +15,7 @@ const EXP_NICK_FALLBACK='뉴오비츠';
    성적 때문에 신뢰가 크게 깎이거나 단장(사용자·AI)·AI 감독이 성적으로 경질되지 않는다. 자금이 바닥나는 재정 사고는 유예와 상관없이 책임을 묻는다 */
 const EXP_GRACE=rule('expGrace');
 function expYr(tid,y){ const t=tid!=null&&typeof G!=='undefined'&&G&&G.teams?G.teams[tid]:null; if(!t||!t.born)return 0; const n=(y??G.year)-t.born+1; return n>=0&&n<=EXP_GRACE?Math.max(1,n):0; } /* 창단 n년차(유예 중일 때만, 아니면 0) */
-function expGraceRank(tid,y){ const n=expYr(tid,y); if(!n)return null; const N=G.teams.length; return n===1?N:n===2?N-1:N-2; } /* 1년차는 순위 목표 없음(N위), 2년차 탈꼴찌, 3년차 뒤에서 셋째 */
+function expGraceRank(tid,y){ const n=expYr(tid,y); if(!n)return null; const N=goalN(tid); /* two leagues: the league's club count (plan stage 2) */ return n===1?N:n===2?N-1:N-2; } /* 1년차는 순위 목표 없음(N위), 2년차 탈꼴찌, 3년차 뒤에서 셋째 */
 function expGraceTxt(tid,y){ const n=expYr(tid,y); return n?`창단 ${n}년차 유예(${EXP_GRACE}년차까지): 구단주가 성적보다 기반을 봅니다. 성적으로는 경질되지 않습니다.`:''; }
 /* longrun 12-12 (expansion clubs finished 11/11/10th at .320 and .373 using 21-42% of the cap): the founding parent backs the club for its grace seasons on top of the normal
    support limit (NC/KT parents put in founding capital, not only yearly cover). Fiscal season n (1 = the founding winter and first 1군 season): EXP_FUND[n] × economy index.

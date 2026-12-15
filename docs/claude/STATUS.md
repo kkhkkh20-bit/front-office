@@ -16,9 +16,9 @@
 - [Hub](roster-hub-1213.md) [Stats](HANDOFF.md#roster-inputs) [Roster & traits](roster-studio-1214.md).
 - [Careers](perf-1214.md) · [Speed](speed-1214.md) · [Savant / 감독실](HANDOFF.md#savant-1214).
 
-## two-league-s1-1215-ready
+## two-league-s2-1216-ready
 
-- [Plan](TWO-LEAGUE-PLAN.md) stages 0+1 done: 89c_league_race, playoffOdds per league, uiRace screens. Tests `12-15 양대리그`, check-two-league-race-1215-ui. Next: stage 2.
+- [Plan](TWO-LEAGUE-PLAN.md) stage 2 done; carries the s1 merge (s1 not in main). 89c goalPlace/psMade, ps.firsts. Tests `12-16 양대리그 2단계`. Next: stage 4 (cap bonus there).
 
 ## bracket-tree-1215-ready
 

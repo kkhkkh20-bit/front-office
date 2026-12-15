@@ -74,7 +74,7 @@ function cwBadF(){ return foreignOf(G.user).filter(p=>{ const h=seasonTotal(p,G.
 function cwHomeAtt(){ const A=G.sea&&G.sea.att&&G.sea.att[G.user]; const cap=stadCap(G.user); if(!A||!A.n)return {n:0,avg:0,ratio:0,so:0,cap}; const a=Math.round(A.sum/A.n); return {n:A.n,avg:a,ratio:a/cap,so:A.so||0,cap}; }
 function cwNextHome(from,to){ for(let d=from;d<=to;d++){ const gs=G.cal.sched[d]; if(gs&&gs.some(m=>m[0]===G.user))return d; } return null; }
 function cwGb(a,b){ return ((a.w-b.w)+(b.l-a.l))/2; }
-function cwRaceOn(){ const st=standingsNow(); const i=st.findIndex(x=>x.tid===G.user); if(i<0)return false; const me=st[i];
+function cwRaceOn(){ if(lg2Split()){ const r=raceInfo(G.user); return !!r&&((r.gbCut!=null&&r.gbCut<=2)||(r.idx<=3&&r.gbTop!=null&&r.gbTop<=2)); } /* two leagues: the league's postseason line and league lead (plan stage 2) */ const st=standingsNow(); const i=st.findIndex(x=>x.tid===G.user); if(i<0)return false; const me=st[i];
   if(i<=4&&st[5]&&cwGb(me,st[5])<=2)return true; if(i>4&&cwGb(st[4],me)<=2)return true; if(i<=2&&Math.abs(cwGb(st[0],me))<=2)return true; return false; }
 
 /* ---------- 초대: 하루 처리에서 ---------- */
@@ -195,7 +195,7 @@ function cwMod(S){ S=S||G.cwS; if(!S)return 0; return S.ms>0?(S.tags.some(x=>x==
 /* 기존 승인 규칙은 신뢰에 선형으로 비례한다(ownOdds: 신뢰 80당 100%p, capexOdds: 70당 100%p). 보정만큼 신뢰를 잠깐 얹어 기존 함수를 그대로 부르고,
    함수가 바꾼 신뢰(반려 -1 등)만 남긴다 */
 function cwWithMod(scale,mod,fn){ const t=team(G.user); const b=t.trust, sh=mod*scale; t.trust=b+sh; let r; try{ r=fn(); }finally{ t.trust=clamp(b+(t.trust-(b+sh)),0,100); } return r; }
-function cwFireOdds(S){ const m=G.mgr[G.user]; const t=team(G.user); const rk=uRank(); return clamp(.3+(t.trust-50)/100+(rk>=7?.2:rk>=6?.1:0)+({win:.08,pr:0,profit:-.1}[t.owner]||0)-(m&&m.yrs>=2?.08:0)+cwMod(S)+cwRapMod(),.05,.9); }
+function cwFireOdds(S){ const m=G.mgr[G.user]; const t=team(G.user); const rk=raceEq(G.user,uRank()); return clamp(.3+(t.trust-50)/100+(rk>=7?.2:rk>=6?.1:0)+({win:.08,pr:0,profit:-.1}[t.owner]||0)-(m&&m.yrs>=2?.08:0)+cwMod(S)+cwRapMod(),.05,.9); }
 function cwFacPick(){ if(typeof FACI==='undefined'||!G.fac||!G.fac.it)return null; if(Object.keys(G.fac.bld||{}).length>=2)return null; const L=Object.keys(FACI).filter(k=>(G.fac.it[k]||0)<facMax(k)&&!(G.fac.bld||{})[k]).map(k=>({k,c:FACI[k].c[(G.fac.it[k]||0)+1]})); return L.sort((a,b)=>b.c-a.c)[0]||null; }
 function cwCapexLeft(){ const S=capexState(); return S.last.fac==null||G.day-S.last.fac>=60; }
 /* 건의할 수 있는 일: [키, 제목, 설명(승인 가능성 포함), 막힘 사유] */
