@@ -56,6 +56,10 @@ async function check(browser,url,width){
     const dismiss=async()=>{ if(mobile)await close.tap();else await close.click(); };
     const chip=page.locator('#app .upd-chip');
     assert.equal(await chip.count(),1);
+    const rect=await chip.boundingBox();
+    assert(rect&&rect.x>=0&&rect.y>=0&&rect.x+rect.width<=width+1&&rect.y+rect.height<=page.viewportSize().height+1,
+      'update controls fit '+width);
+    if(process.env.SHOT)await page.screenshot({path:path.join(process.env.SHOT,'save-update-'+width+'.png')});
     await field.fill('닫기 전 원래 입력을 유지해 주세요');
     await dismiss();
     const retained=await field.inputValue();
@@ -88,6 +92,26 @@ async function check(browser,url,width){
     });
     assert.deepEqual(sequence,[0,0,1,1,0],'late reply, build-only notice and release rollback');
     assert.equal(await card.inputValue(),'FT1:QC-only');
+    const pending=await page.evaluate(async()=>{
+      await poll({commit:'cccccccccccc',build:'third'});
+      const save=saveCurrentConfirmed;
+      let acknowledge,entered;
+      const started=new Promise(resolve=>{entered=resolve;});
+      try{
+        saveCurrentConfirmed=()=>new Promise(resolve=>{acknowledge=resolve;entered();});
+        const request=A.updReload();
+        await Promise.race([started,request]);
+        if(!acknowledge)throw Error('Did not reach the save check');
+        A.updHide();
+        await poll({commit:'dddddddddddd',build:'fourth'});
+        acknowledge(true);
+        await request;
+        return [UPD.reloading,sessionStorage.getItem(UPD_PN_KEY),
+          document.querySelectorAll('#app .upd-chip').length,document.querySelector('#tc-in')?.value];
+      }finally{saveCurrentConfirmed=save;}
+    });
+    assert.deepEqual(pending,[false,null,1,'FT1:QC-only'],'previous approval must not trigger a reload for a later release');
+    await dismiss();
     assert.deepEqual(errors,[]);
     console.log('PASS',width,'focus, selection, save and team card text, dismissal and next release');
   }finally{await page.close();}
