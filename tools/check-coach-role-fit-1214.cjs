@@ -20,11 +20,11 @@ const OUT=process.env.COACH_FIT_OUT||path.join(os.tmpdir(),'coach-fit-1214');
   await t('offered role detail',async()=>{
    const fx=await page.evaluate(()=>{closeSheets();const c=G.cmarket.find(x=>x.role==='dc'&&!x.res&&x.age<66)||G.cmarket.find(x=>!x.res&&x.age<66);c.name='오래수비하던코치';c.gmFol={k:'me'};
      const k=['hc','ic','pc','bc'].find(k=>k!==c.role&&!cRoleTerms(c,k).no)||CKEYS.find(k=>k!==c.role&&!cRoleTerms(c,k).no);UI.cmRole={id:c.id,k};UI.cmPrem=cRoleMinPrem(c,k);A.globalSearchCandidate('coach:'+c.id);const v=cRoleSkDv(c,k);
-     return {id:c.id,k,big:[dv(v.sk),dv(v.dv)],home:[dv(c.sk),dv(c.dv)],hl:CROLE[c.role].l,rows:cRolePrefList(c).map(r=>dv(r.sk)+'/'+dv(r.dv))};});
+     return {id:c.id,k,big:[dv(v.sk),dv(v.dv)],home:[dv(c.sk),dv(c.dv)],hl:CROLE[c.role].l,rows:cRolePrefList(c).map(r=>r.l+dv(r.sk)+'/'+dv(r.dv))};});
    await page.waitForTimeout(400);
    const r=await page.evaluate(()=>{const keys=[...document.querySelectorAll('.pc-keys > div')].map(d=>d.innerText.replace(/\s+/g,' '));const cand=document.querySelector('.pc-cand');return {keys,cand:cand?cand.textContent:'',chips:cand?[...cand.querySelectorAll('.cmr-c')].map(x=>x.textContent):[],help:!!(cand&&cand.querySelector('[data-tip],.hq,[data-a="hq"]')),all:document.body.innerText};});
    assert.ok(r.keys.length>=2&&r.keys[0].includes(String(fx.big[0]))&&r.keys[0].includes(fx.hl)&&r.keys[0].includes(String(fx.home[0])),'big = offered role, small = current role '+JSON.stringify([r.keys,fx]));
-   assert.ok(r.chips.length===fx.rows.length&&fx.rows.every((v,i)=>r.chips[i].includes(v)),'per-role table values '+JSON.stringify([r.chips.slice(0,4),fx.rows.slice(0,4)]));
+   assert.ok(r.chips.length===fx.rows.length&&fx.rows.every(v=>r.chips.some(x=>x.startsWith(v))),'per-role table values '+JSON.stringify([r.chips.slice(0,4),fx.rows.slice(0,4)]));
    assert.ok(r.help,'help button');
    assert.ok(/받아들일 가능성|틀림없이/.test(r.cand),'acceptance word');
    assert.ok(!/낮아짐/.test(r.cand),'no ratio step word');
