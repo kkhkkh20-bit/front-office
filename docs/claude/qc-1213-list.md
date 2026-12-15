@@ -133,6 +133,8 @@
 - [지난 시즌 양대리그·지구별 가을야구 진출팀과 진출 기준 복구](https://github.com/kkhkkh20-bit/front-office/commit/8652542759cedf1d731fd369e507fb6d00e18f3f)
 - [개막 전 포스트시즌 카드의 허위 순위·승차 제거와 해당 시즌 대진표 연결](https://github.com/kkhkkh20-bit/front-office/commit/8652542759cedf1d731fd369e507fb6d00e18f3f)
 - [지난 시즌 상세 순위의 경기당 득실점과 득실 차 복구 및 미보관 항목 구분](https://github.com/kkhkkh20-bit/front-office/commit/8652542759cedf1d731fd369e507fb6d00e18f3f)
+- [20구단 지구제에서 AI가 다른 지구 선두를 포스트시즌 진출 기준으로 삼는 오류 수정](https://github.com/kkhkkh20-bit/front-office/commit/1702cdd34eeb0b01b08621cf6a02b6363f94b31b)
+- [승패 기록이 없는 예상 순위에서 지구별 진출 경쟁 상대가 달라지는 오류 수정](https://github.com/kkhkkh20-bit/front-office/commit/a067a8e215f84365f777c98d307380eaf868d965)
 
 ## 메일·학교·팬
 
@@ -155,6 +157,9 @@
 - [언론 홍보 직후와 저장본 재접속 후의 관중 전망 불일치 수정](https://github.com/kkhkkh20-bit/front-office/commit/c0a2292286e3d26cf4f4bbb6b899f6ad7573ca2b)
 - [지역별 팬 지도 선택 뒤 Tab 키가 홈·뒤로 가기로 이동하는 오류 수정](https://github.com/kkhkkh20-bit/front-office/commit/0125d33eb0f8ed083af54eb7a04f09e76d1368da)
 - [팬 지도에서 연달아 고른 두 번째 지역이나 관중 보고서 선택이 무시되는 오류 수정](https://github.com/kkhkkh20-bit/front-office/commit/93518442a2f491bc86ff73bc23f4dc8e44426ce5)
+- [창단·연고 이전 직후 도시별 구단 팬 점유율 합계가 100%를 넘는 오류 수정](https://github.com/kkhkkh20-bit/front-office/commit/0cd854d49c76646e7021ee57cf2b5ad1c3b0fe85)
+- [인구 갱신 뒤 팬 지도에 표시되는 전년 대비 증감과 결산 기록 불일치 수정](https://github.com/kkhkkh20-bit/front-office/commit/0cd854d49c76646e7021ee57cf2b5ad1c3b0fe85)
+- [시즌 결산 뒤 창단한 구단에 전년도 팬 수가 표시되는 오류 수정](https://github.com/kkhkkh20-bit/front-office/commit/0cd854d49c76646e7021ee57cf2b5ad1c3b0fe85)
 
 ## 조작·화면·에디터
 
@@ -225,6 +230,7 @@
 - [Esc로 닫은 탭 메뉴가 다시 열리고 키보드 포커스가 사라지는 오류 수정](https://github.com/kkhkkh20-bit/front-office/commit/db146f06a2ca267ba4d40bf9a45467e94d39b9fb)
 - [휴대폰 유망주 표의 중복 열 계산 제거](https://github.com/kkhkkh20-bit/front-office/commit/817a4d527dab3c6ff7651f79b7b5c055dd94faba)
 - [휴대폰·태블릿 시설 현황에서 화면 밖 그림 처리 지연 개선](https://github.com/kkhkkh20-bit/front-office/commit/2699175f3550e7f946a8ed6e88df22a6a806d692)
+- [코치진 메뉴에서 훈련장으로 이동할 때 잔여 예산이 사라지는 오류 수정](https://github.com/kkhkkh20-bit/front-office/commit/3e7897ba7395dadcc8b6f5d5d14e88e30880c78a)
 
 ## 검사 도구·회귀 검사
 
@@ -436,3 +442,21 @@
 - [탭 통과·Esc·화면 이동 뒤 메뉴가 뒤늦게 열리는 오류 재현](https://github.com/kkhkkh20-bit/front-office/commit/71c8b4b4d2821856d834402df991f9da6e4b3cd6)
 - [타자 9명의 동일 조건 타구 5만 4천 쌍으로 중견수 수비 효과 검증](https://github.com/kkhkkh20-bit/front-office/commit/650fc3b26d2996acccedee3ea95350e34e8a18f6)
 - [FA 영입 후 예상 수입에 따른 운영비 변동과 첫해 이적자금 대조](https://github.com/kkhkkh20-bit/front-office/commit/bf058fa09cb44bc00304d1e9865943ba2ae66b49)
+- [지구 우승과 와일드카드 경쟁에 따른 사용자·AI의 매각 판단 검사](https://github.com/kkhkkh20-bit/front-office/commit/bc1f8335c132cd31bc2a6dbe46ab16dec35dca56)
+- [예상 순위의 진출 경쟁 상대와 경기 차 미표시 검사](https://github.com/kkhkkh20-bit/front-office/commit/a067a8e215f84365f777c98d307380eaf868d965)
+- [이적자금이 없는 구단의 트레이드 거절 금액과 선수 유지 검사](https://github.com/kkhkkh20-bit/front-office/commit/b9706132b5634d18fc1cd4bc64b564ae4313db29)
+- [연봉 차액과 현금 지급 뒤 같은 이적자금 재사용 차단 검사](https://github.com/kkhkkh20-bit/front-office/commit/b9706132b5634d18fc1cd4bc64b564ae4313db29)
+- [AI 구단의 이적자금 부족과 구단주 연봉 한도 승인 구분 검사](https://github.com/kkhkkh20-bit/front-office/commit/b9706132b5634d18fc1cd4bc64b564ae4313db29)
+- [사인 앤 트레이드의 첫해 연봉·이적료와 일반 FA 보상금 구분 검사](https://github.com/kkhkkh20-bit/front-office/commit/b9706132b5634d18fc1cd4bc64b564ae4313db29)
+- [훈련장 진입 경로별 예산 표시와 코치진·부채 경고 전환 검사](https://github.com/kkhkkh20-bit/front-office/commit/4392174ca5f683acfcc12334b8af412da26964d7)
+- [부상 교체 전용 난수와 주 난수 상태 보존 검사](https://github.com/kkhkkh20-bit/front-office/commit/1a8ef2da624fb64461a4b523e47839f4fc1c83d8)
+- [FA 시장 상단과 협상실의 개막 정원 수치 대조 검사](https://github.com/kkhkkh20-bit/front-office/commit/9edcf2f31a7c410e47b087e577aa3f600044e568)
+- [시작 화면을 거친 포스트시즌 소식·경기 결과 숨김 검사](https://github.com/kkhkkh20-bit/front-office/commit/9edcf2f31a7c410e47b087e577aa3f600044e568)
+- [에디터 첫 로딩과 피로·사기·부상 일괄 변경 응답 검사 분리](https://github.com/kkhkkh20-bit/front-office/commit/9edcf2f31a7c410e47b087e577aa3f600044e568)
+- [선수 만나기·더보기·연장 협상 버튼의 터치 범위와 키보드 이동 검사](https://github.com/kkhkkh20-bit/front-office/commit/8b6a8628829e840d0bfc56dcbcd082a90bcc583b)
+- [수상·해외 리그·불펜·팬 지도·포스트시즌 검사에서 대형 저장을 읽을 때 브라우저 연결이 끊기는 오류 수정](https://github.com/kkhkkh20-bit/front-office/commit/b1cf5ee479798a8bff608718853e45a2355c6503)
+- [창단·연고 이전·겨울 저장 복원 전후의 도시별 팬 점유율 합계 검사](https://github.com/kkhkkh20-bit/front-office/commit/edcc850acbfe3e056ef88a86a3738a7167f4ca2b)
+- [시즌 결산 자료와 구단·시도·도시별 전년 팬 수 대조 검사](https://github.com/kkhkkh20-bit/front-office/commit/edcc850acbfe3e056ef88a86a3738a7167f4ca2b)
+- [20구단 장기 저장에서 팬 기록·지역 선택·전년 증감·다시 열기 검사](https://github.com/kkhkkh20-bit/front-office/commit/3639ff1b957c5b1364fe76ed362f0c3fccbe923d)
+- [첫 확장 직후 신생 구단과 기존 10개 구단의 팬 비교 표시 검사](https://github.com/kkhkkh20-bit/front-office/commit/2060832402a3ab52e7b3b67c625b45f4090b5fa6)
+- [전년도 팬 비교 자료를 제외한 시즌 전체 저장·시장 규모·난수 일치 검사](https://github.com/kkhkkh20-bit/front-office/commit/07c5e508aa8a07374de18885484be575fba89a35)
