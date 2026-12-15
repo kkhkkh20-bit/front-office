@@ -35989,6 +35989,28 @@ T('[QC 12-15 예상 대진] 단일 리그 시절을 조회한 뒤 개막 전 양
   ok(again===live&&options().join()===[y,G.year].join()&&again.includes('지난 시즌 정규시즌 순위 기준 예상 대진'),'지난 시즌 순위를 쓴 예상 대진으로 복귀 실패');
   ok(JSON.stringify(G)===before&&__rngCalls()===n,'시즌 조회 중 저장·난수 변동');
 });
+T('[QC 12-15 저장 전환] 같은 날짜의 다른 저장을 열면 이전 구단·선수·관중 캐시에서 게임 전체를 놓는다',()=>{
+  fresh();
+  const original=G,tid=G.user,t=team(tid),sch=AREA[0].hs[0];
+  t.cap=-1;
+  captainOf(tid);sqAutoCalc(tid);sqRlMap(tid);sqTgMap(tid);
+  const f=amFill(sch,G.year,'hs',amLvOf(sch))[0];
+  amDepE(f.id);affMemo();starAttM(tid);visStarM(tid);frtLv(tid,'scout');
+  const caches=()=>({captain:_capC.get(tid),squad:_sqMemo.get(tid),roles:_sqRl.get(tid),targets:_sqTg.get(tid),
+    amateur:_amFE,affinity:_affM,attendance:_saC,visitors:_promoVC,...(frtOn()?{office:_frtC}:{})});
+  const held=()=>Object.keys(caches()).filter(k=>caches()[k]?.g===original);
+  const initial=caches();
+  ok(held().length===Object.keys(initial).length,'준비되지 않은 캐시 '+Object.keys(initial).filter(k=>initial[k]?.g!==original));
+  worldReset();
+  ok(Object.keys(initial).every(k=>initial[k]===caches()[k]),'동일한 게임을 조회할 때는 계산값 보존');
+  const other={...original},before=JSON.stringify(other),calls=__rngCalls();
+  try{
+    G=other;worldReset();
+    ok(!held().length,'이전 게임을 계속 참조하는 캐시 '+held());
+    ok(__rngCalls()===calls&&JSON.stringify(G)===before,'캐시 정리로 저장 내용이나 난수 변경');
+    ok(affMemo().g===G&&starAttM(tid)===initial.attendance.v[tid]&&_saC.g===G,'새 게임의 캐시 재계산');
+  }finally{G=original;worldReset();}
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
