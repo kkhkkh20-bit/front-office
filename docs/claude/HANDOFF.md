@@ -1290,6 +1290,11 @@ See also [staff opinions and manager conversations](#staff-talk-1214).
 
 - 2026-12-15 KST. `d1351a09e` integrated through `6caf1421b`. Creators can set a two-way path on one domestic player, supply overseas aliases, affiliations, photos and history, and review rank components. Prior imported domestic top-level seasons now count for the 100 PA or 30 IP projection threshold. Existing games have separate opt-ins for two-way entries and overseas imports. No personal roster data is part of this build.
 - Built and passed static checks plus a full new-game and RNG comparison with the pre-change engine. Final merged rule filters passed for rosters (76), overseas returns (24), replacing imports (10), returning foreign players (3), two-way players (32), predictions (2) and club comparison (1). The editor, owner goals, registration and history filters passed before integration. Ordinary games matched on three seeds at five checkpoints. Chromium verified the editor, sharing, threads, style proposals, cancellation, copies and a new synthetic round trip with affiliations and both roles at 1366, 390 and 320 px. Repeated the round trip after merging. Native mobile browser validation remains open.
+
+## 2026-12-15 · codex-qc-1213 · Third audit complete
+
+- [5,080 rule titles and verified replays](qc-1213-rules.md#rule-audit-at-c2642affd) · `c2642affd` passed 5,067 on the original revision. All 13 exceptions passed separately. `be92dd57a` passed the 144-case follow-up. `9df21b7e9` fixed the mentor UI harness, 7/7 with `멘토위임 UI`.
+- [Evidence and remaining work](qc-1213.md#third-complete-rule-audit-and-comparison-screens--dec-15-utc) · `610122c79` passed club sorting at six widths, roster preview reuse/cancellation, rating colours and player tools. The 23 January club totals reconcile. A separate starter/relief chart discrepancy is being verified. [All titles](qc-1213-list.md).
 ## Finance 1215
 
 - 2026-12-15, branch `work`, `9fe230e10..7618b0bd8`. Seasonal accounts, live FA reservations and top-40 limits, coach and import bidding, extensions and supervised sales or replacement. Replacement retains the league slot, schedule and contracts. No deployment.
