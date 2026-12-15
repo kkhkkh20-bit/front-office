@@ -1422,10 +1422,25 @@ T('[검수 11-18 자책 메타] 네 번트 결과와 정상 야수선택·실책
   let fc=null;for(let s=1;s<=200&&!fc;s++){__seed(s);const g=ge765Game(['BB',{o:'OUT',t:'GB'}]);fc=g.pbp.find(z=>typeof z[1]==='number'&&z[0]===0&&z[18]?.fc);}ok(fc&&gamePA(fc).fc&&!gamePA(fc).error&&gamePA(fc).outBase===2,'정상 야수선택을 실책으로 분류');const e=ge765Game([{o:'OUT',error:true}]).pbp.find(z=>typeof z[1]==='number'&&z[0]===0);ok(gamePA(e).error&&!gamePA(e).fc,'실책을 야수선택으로 분류');const sf=ge765Game(['3B',{o:'OUT',t:'FB'}]).pbp.filter(z=>typeof z[1]==='number'&&z[0]===0)[1];ok(gamePA(sf).sf===1&&gamePA(sf).ab===0,'희생플라이 타수');const before=JSON.stringify([fc,e,sf]),rng=__rngState();for(let i=0;i<3;i++){gamePA(fc);gamePA(e);gamePA(sf);}ok(JSON.stringify([fc,e,sf])===before&&__rngState()===rng,'의미 조회 상태·난수 변경');});
 function ge765Hash(j){let h=2166136261;for(let i=0;i<j.length;i++){h^=j.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
 function ge765RngWorld(){const old=buildWorld,now=Date.now;__seed(765001);try{Date.now=()=>1795003200000;buildWorld=opts=>old({...opts,lite:true});return ge765World();}finally{buildWorld=old;Date.now=now;}}
+// 87f1999f1 and 998abb61d added revenue and payroll to four opening budgets.
+// Check the complete current world AND the previous comparison world. All
+// three clean games and both error games still use the original fingerprints.
+function ge765WorldHash(){
+  const raw=JSON.stringify(G), current=ge765Hash(raw);
+  ok(current===1224005838,'창단 세계 변경 (기준 수입·연봉 포함) '+current);
+  ok(__rngCalls()===210814&&__rngState()===-2138810913,'창단 세계 난수 순서 변경');
+  const old=JSON.parse(raw);
+  for(const i of [0,4,5,7]){
+    const r=old.teams[i].b3;
+    delete r.rev;
+    delete r.wage0;
+  }
+  return ge765Hash(JSON.stringify(old));
+}
 function ge765Fingerprint(g){const normalize=z=>[...Array(9)].map((_,i)=>z[i]).concat([z[9]||0,z[10]||[],z[11]||[],z[12]||0,z[13]||0,z[14]||[],z[16]||0,z[17]||'']);const j=JSON.stringify([g.score,g.line,g.dec,g.pbp.map(normalize),['h','a'].map(k=>[g.S[k].pitchers,[...g.S[k].box]]),__rngState()]);let h=2166136261;for(let i=0;i<j.length;i++){h^=j.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
-T('[검수 11-18 자책 난수 호환] 실책 없는 정상 경기의 기존 결과·박스·로그와 주 난수 흐름을 유지한다',()=>{ge765RngWorld();const seqs=[['BB','HBP','1B','HR'],['3B',{o:'OUT',t:'FB'},'2B','1B',{o:'OUT',t:'GB'}],['BB','BB',{o:'OUT',t:'GB'},'2B','HR']],got=[ge765Hash(JSON.stringify(G))];for(let i=0;i<seqs.length;i++){__seed([18,29,101][i]);got.push(ge765Fingerprint(ge765Game(seqs[i])));}/* 11-19 성장 상한(+5)·성적 보상으로 세계가 달라져 기준값 갱신 */ /* [2322877399,1110575513,690656528,266401240] → [1148612796,351889546,3137510924,3571445116]: 창단 세계(첫 값)의 선수 능력이 달라 고정 타구 순서 경기 지문도 함께 바뀜 *//* 11-20 정년 완화·상단 분포 조정으로 세계가 달라져 기준값 갱신 */ /* [1148612796,351889546,3137510924,3571445116] → [3853673606,3466082844,1533299292,579522705] */ const expected=/* 11-24 quote migration: only61 sal/ask/fprice fields in23 unsigned ordinary candidates differ from final423; all other G fields and210814 world RNG calls match exactly. Match/RNG fingerprints below stay unchanged. *//* 11-26 deep MLB/AAA/NPB rosters (G.ovr v2): [3246043523,…] → [1577121049,…]. Only G.ovr differs from main; G without ovr hashes 2270936177 on both, main RNG state/calls (210814) identical, CPBL/LMB people byte-identical; game fingerprints unchanged. */ /* 1577121049,725945028,2455600683,4127600443 → 663094622,4008192338,308766018,3606104318 (75ad16263: new world, pitch and fielding simulation since November) */ /* 02b0bafcf: world 663094622 → 2311056376. Removing only new school/schH on 520 players and school/schH/area/areaH on 20 OB restores the exact c2fa5fa42 JSON. Same 210814 RNG calls and unchanged game hashes. */ [2311056376,4008192338,308766018,3606104318] /* 11-23 대타·이닝 중 대량 실점 교체·백업 나눠 쓰기로 각본 경기의 실제 진행이 달라져 갱신(세계 값·첫 값 그대로): [1800636774,3466082844,1533299292,579522705] → [1800636774,725945028,2455600683,4127600443] */; /* 11-22 트레이드 날짜 키 trD→trDay(경기 결과 동일, 세계 JSON 첫 값만): [3853673606,…] → [1800636774,…] */ /* 11-19 3차 갱신: #258(생년월일)이 선수·해외 주목 선수에 월일(bd)을 저장해 고정 세계 JSON 해시(첫 값)만 바뀜. 주 난수 211864회·상태 1154911425 그대로, bd 항목을 빼고 잰 해시는 앞 기준값 1898699847 그대로, 경기 지문 세 개 그대로 */ /* 11-19 2차 갱신: #254(AI 규칙 동등·트레이드)로 창단 세계에서 AI 보강 트레이드가 실제로 일어나 고정 세계 해시(첫 값)와 선수 구성이 바뀜. 직전 병합(ca932dcd)까지는 앞 기준값 통과 */ /* 기준값 갱신(11-19): fd81502d 브랜치 세계에서 만든 값이 PR #202에서 검수 430~785 묶음과 합쳐지며 세계(첫 값)·경기 지문이 함께 바뀌었다. #202 병합 직후(33350dee)와 지금의 경기 지문 세 개가 같음을 확인 *//* Added G.ovr changes only the world JSON fingerprint. Omitting that one field reproduces main166885867; all normal/error game and RNG fingerprints remain identical (actual base/current controls,11-23). */if(!expected)console.log('GE765_BASE_ORACLE '+JSON.stringify(got));else ok(JSON.stringify(got)===JSON.stringify(expected),'기존 정상 경기 또는 주 난수 순서 변경 '+got);});
+T('[검수 11-18 자책 난수 호환] 실책 없는 정상 경기의 기존 결과·박스·로그와 주 난수 흐름을 유지한다',()=>{ge765RngWorld();const seqs=[['BB','HBP','1B','HR'],['3B',{o:'OUT',t:'FB'},'2B','1B',{o:'OUT',t:'GB'}],['BB','BB',{o:'OUT',t:'GB'},'2B','HR']],got=[ge765WorldHash()];for(let i=0;i<seqs.length;i++){__seed([18,29,101][i]);got.push(ge765Fingerprint(ge765Game(seqs[i])));}/* 11-19 성장 상한(+5)·성적 보상으로 세계가 달라져 기준값 갱신 */ /* [2322877399,1110575513,690656528,266401240] → [1148612796,351889546,3137510924,3571445116]: 창단 세계(첫 값)의 선수 능력이 달라 고정 타구 순서 경기 지문도 함께 바뀜 *//* 11-20 정년 완화·상단 분포 조정으로 세계가 달라져 기준값 갱신 */ /* [1148612796,351889546,3137510924,3571445116] → [3853673606,3466082844,1533299292,579522705] */ const expected=/* 11-24 quote migration: only61 sal/ask/fprice fields in23 unsigned ordinary candidates differ from final423; all other G fields and210814 world RNG calls match exactly. Match/RNG fingerprints below stay unchanged. *//* 11-26 deep MLB/AAA/NPB rosters (G.ovr v2): [3246043523,…] → [1577121049,…]. Only G.ovr differs from main; G without ovr hashes 2270936177 on both, main RNG state/calls (210814) identical, CPBL/LMB people byte-identical; game fingerprints unchanged. */ /* 1577121049,725945028,2455600683,4127600443 → 663094622,4008192338,308766018,3606104318 (75ad16263: new world, pitch and fielding simulation since November) */ /* 02b0bafcf: world 663094622 → 2311056376. Removing only new school/schH on 520 players and school/schH/area/areaH on 20 OB restores the exact c2fa5fa42 JSON. Same 210814 RNG calls and unchanged game hashes. */ [2311056376,4008192338,308766018,3606104318] /* 11-23 대타·이닝 중 대량 실점 교체·백업 나눠 쓰기로 각본 경기의 실제 진행이 달라져 갱신(세계 값·첫 값 그대로): [1800636774,3466082844,1533299292,579522705] → [1800636774,725945028,2455600683,4127600443] */; /* 11-22 트레이드 날짜 키 trD→trDay(경기 결과 동일, 세계 JSON 첫 값만): [3853673606,…] → [1800636774,…] */ /* 11-19 3차 갱신: #258(생년월일)이 선수·해외 주목 선수에 월일(bd)을 저장해 고정 세계 JSON 해시(첫 값)만 바뀜. 주 난수 211864회·상태 1154911425 그대로, bd 항목을 빼고 잰 해시는 앞 기준값 1898699847 그대로, 경기 지문 세 개 그대로 */ /* 11-19 2차 갱신: #254(AI 규칙 동등·트레이드)로 창단 세계에서 AI 보강 트레이드가 실제로 일어나 고정 세계 해시(첫 값)와 선수 구성이 바뀜. 직전 병합(ca932dcd)까지는 앞 기준값 통과 */ /* 기준값 갱신(11-19): fd81502d 브랜치 세계에서 만든 값이 PR #202에서 검수 430~785 묶음과 합쳐지며 세계(첫 값)·경기 지문이 함께 바뀌었다. #202 병합 직후(33350dee)와 지금의 경기 지문 세 개가 같음을 확인 *//* Added G.ovr changes only the world JSON fingerprint. Omitting that one field reproduces main166885867; all normal/error game and RNG fingerprints remain identical (actual base/current controls,11-23). */if(!expected)console.log('GE765_BASE_ORACLE '+JSON.stringify(got));else ok(JSON.stringify(got)===JSON.stringify(expected),'기존 정상 경기 또는 주 난수 순서 변경 '+got);});
 function ge765Physical(g){const P=g.pbp.map(z=>[...Array(9)].map((_,i)=>z[i]).concat([z[9]||0,z[10]||[],z[12]||0,z[13]||0,z[14]||[],z[16]||0,z[17]||''])),B=['h','a'].map(k=>[g.S[k].pitchers,[...g.S[k].box].map(([id,x])=>{const y={...x};delete y.er;return [id,y];})]);const j=JSON.stringify([g.score,g.line,g.dec,P,B,__rngState()]);let h=2166136261;for(let i=0;i<j.length;i++){h^=j.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
-T('[검수 11-18 자책 오류 난수] 자책 재판정만 달라지는 실책 경기에서도 실제 경기 진행과 주 난수 소비는 같다',()=>{ge765RngWorld();const seqs=[['3B',{o:'OUT',error:true},'BB','BB','BB','BB'],['3B',{o:'OUT',error:true},'BB','BB',{o:'OUT',t:'FB'}]],got=[ge765Hash(JSON.stringify(G))];for(let i=0;i<seqs.length;i++){__seed([901,902][i]);got.push(ge765Physical(ge765Game(seqs[i])));}/* 11-19 성장 상한(+5)·성적 보상으로 세계가 달라져 기준값 갱신 */ /* [2322877399,1430852347,888927379] → [1148612796,3042993819,3255903632] */const /* 11-20 정년 완화·상단 분포 조정으로 세계가 달라져 기준값 갱신 */ /* [1148612796,3042993819,3255903632] → [3853673606,3238603945,1058284101] */ expected=/* 11-24 quote migration: only61 sal/ask/fprice fields in23 unsigned ordinary candidates differ from final423; all other G fields and210814 world RNG calls match exactly. Match/RNG fingerprints below stay unchanged. *//* 11-26 overseas depth (MLB/AAA/NPB ~30 per club, separately seeded pass): only G.ovr.L differs, so the world hash moves 3246043523 -> 1577121049; both match/RNG fingerprints are unchanged (verified on the overseas-only commit 8255e20). */ /* 1577121049,35300435,1877274860 → 663094622,1329918276,900504052 (75ad16263: new world, pitch and fielding simulation since November) */ /* 02b0bafcf: world 663094622 → 2311056376. Removing only new school/schH on 520 players and school/schH/area/areaH on 20 OB restores the exact c2fa5fa42 JSON. Same 210814 RNG calls and unchanged game hashes. */ [2311056376,1329918276,900504052]; /* 11-24 regular-SP inning threshold3→4: after identical6PA/25pc/3R/2ER, pen87 now retains SP2 until6IP99pc instead of replacing him at0IP25pc. Only physical case1 changes3433599026→35300435; world/case2/ER logs stay identical. Reversing only blowHook q in both engines reproduces both oracles exactly. */ /* 11-23 이닝 중 대량 실점 교체(한 이닝 4실점이면 타석 사이 교체): 각본의 4볼넷 이닝에서 투수가 바뀌어 실제 경기 값 갱신, 세계 값(첫 값) 그대로: [1800636774,3238603945,1058284101] → [1800636774,3433599026,1877274860] */ /* 11-22 트레이드 날짜 키 trD→trDay(경기 결과 동일, 세계 JSON 첫 값만): [3853673606,…] → [1800636774,…] */ /* 11-19 3차 갱신: 위와 같은 이유(#258 생년월일 bd 저장, 첫 값만) */ /* 11-19 2차 갱신: 위와 같은 이유(#254 병합 28d1fc80부터 세계 변경) */ /* 기준값 갱신(11-19): 위와 같은 이유. 33350dee와 지금 값이 같음 *//* Added G.ovr changes only the world JSON fingerprint. Omitting that one field reproduces main166885867; all normal/error game and RNG fingerprints remain identical (actual base/current controls,11-23). */if(!expected)console.log('GE765_ERROR_ORACLE '+JSON.stringify(got));else ok(JSON.stringify(got)===JSON.stringify(expected),'실책 재구성이 실제 결과/주 난수까지 변경 '+got);});
+T('[검수 11-18 자책 오류 난수] 자책 재판정만 달라지는 실책 경기에서도 실제 경기 진행과 주 난수 소비는 같다',()=>{ge765RngWorld();const seqs=[['3B',{o:'OUT',error:true},'BB','BB','BB','BB'],['3B',{o:'OUT',error:true},'BB','BB',{o:'OUT',t:'FB'}]],got=[ge765WorldHash()];for(let i=0;i<seqs.length;i++){__seed([901,902][i]);got.push(ge765Physical(ge765Game(seqs[i])));}/* 11-19 성장 상한(+5)·성적 보상으로 세계가 달라져 기준값 갱신 */ /* [2322877399,1430852347,888927379] → [1148612796,3042993819,3255903632] */const /* 11-20 정년 완화·상단 분포 조정으로 세계가 달라져 기준값 갱신 */ /* [1148612796,3042993819,3255903632] → [3853673606,3238603945,1058284101] */ expected=/* 11-24 quote migration: only61 sal/ask/fprice fields in23 unsigned ordinary candidates differ from final423; all other G fields and210814 world RNG calls match exactly. Match/RNG fingerprints below stay unchanged. *//* 11-26 overseas depth (MLB/AAA/NPB ~30 per club, separately seeded pass): only G.ovr.L differs, so the world hash moves 3246043523 -> 1577121049; both match/RNG fingerprints are unchanged (verified on the overseas-only commit 8255e20). */ /* 1577121049,35300435,1877274860 → 663094622,1329918276,900504052 (75ad16263: new world, pitch and fielding simulation since November) */ /* 02b0bafcf: world 663094622 → 2311056376. Removing only new school/schH on 520 players and school/schH/area/areaH on 20 OB restores the exact c2fa5fa42 JSON. Same 210814 RNG calls and unchanged game hashes. */ [2311056376,1329918276,900504052]; /* 11-24 regular-SP inning threshold3→4: after identical6PA/25pc/3R/2ER, pen87 now retains SP2 until6IP99pc instead of replacing him at0IP25pc. Only physical case1 changes3433599026→35300435; world/case2/ER logs stay identical. Reversing only blowHook q in both engines reproduces both oracles exactly. */ /* 11-23 이닝 중 대량 실점 교체(한 이닝 4실점이면 타석 사이 교체): 각본의 4볼넷 이닝에서 투수가 바뀌어 실제 경기 값 갱신, 세계 값(첫 값) 그대로: [1800636774,3238603945,1058284101] → [1800636774,3433599026,1877274860] */ /* 11-22 트레이드 날짜 키 trD→trDay(경기 결과 동일, 세계 JSON 첫 값만): [3853673606,…] → [1800636774,…] */ /* 11-19 3차 갱신: 위와 같은 이유(#258 생년월일 bd 저장, 첫 값만) */ /* 11-19 2차 갱신: 위와 같은 이유(#254 병합 28d1fc80부터 세계 변경) */ /* 기준값 갱신(11-19): 위와 같은 이유. 33350dee와 지금 값이 같음 *//* Added G.ovr changes only the world JSON fingerprint. Omitting that one field reproduces main166885867; all normal/error game and RNG fingerprints remain identical (actual base/current controls,11-23). */if(!expected)console.log('GE765_ERROR_ORACLE '+JSON.stringify(got));else ok(JSON.stringify(got)===JSON.stringify(expected),'실책 재구성이 실제 결과/주 난수까지 변경 '+got);});
 
 
 function gc771Fixture(o='OUT',mode='fc'){fresh();const H=G.user,A=otherT(),bat=domestic(A).find(p=>!p.isP&&!p.foreign),r1=domestic(A).find(p=>!p.isP&&p!==bat),r2=domestic(A).find(p=>!p.isP&&p!==bat&&p!==r1),pit=domestic(H).find(p=>p.isP),box=t=>({bat:domestic(t).filter(p=>!p.isP).slice(0,9).map((p,i)=>({id:p.id,n:p.name,pos:['C','1B','2B','3B','SS','LF','CF','RF','DH'][i],o:i})),pit:domestic(t).filter(p=>p.isP).map(p=>({id:p.id,n:p.name,pos:'P'}))}),pre=[0,r1.id,pit.id,'BB',0,[r1.id,mode==='force'?r2.id:0,0],0,0,0],row=[0,bat.id,pit.id,o,1,mode==='out'?[r1.id,0,0]:mode==='force'?[bat.id,r1.id,0]:[bat.id,0,0],0,0,0];if(mode==='fc')row[14]=[{id:r1.id,from:1,to:2,result:'out'}];if(mode==='force'){row[14]=[{id:r2.id,from:2,to:3,result:'out'}];row[16]=r2.id;}if(mode!=='fc')row[15]={v:1,pitches:[{t:'직구',v:140,x:.5,y:.5,b:0,s:0,res:'번트'}]};row[17]='GB:SS';return {g:{day:1000,home:H,away:A,box:{h:box(H),a:box(A)},pbp:[pre,row],line:{h:[0],a:[0]},hs:0,as:0},x:row,U:eval(globalThis.__gameCommentaryUISrc())};}
@@ -10497,11 +10512,37 @@ T('[검수 11-17 #303] 더블헤더 응원단 효과: 경기마다 따로 남아
     ok(Math.abs(cheerAtt(d)-e1)<1e-12,'경기 밖 날짜 조회가 2경기 값으로 덮임');
     RAIN_GI={day:d,h:U,a:op,i:1,dh:true}; ok(Math.abs(cheerAtt(d)-e1)<1e-12,'1경기 관중 계산이 2경기 효과를 씀'); } finally{ RAIN_GI=keep; }
   G.day=d+1; cheerGame(d+1,U); ok(Object.keys(S.last.g).length===1,'다음 날에 지난 경기 기록이 남음'); });
-T('[검수 11-17 #304] 스타 데이: 경기 날 내세울 스타가 없으면 열지 않고 취소·환불 알림을 보내며 비용·효과가 없다',()=>{ fresh(); simTo(()=>period()==='season'&&G.day>=G.cal.open+3); const U=G.user, P=promoOf(U); const H=homeGames(U,G.day+2,G.cal.end); const [d,a]=H[0];
-  G.day=d; _promoSC={k:G.year+':'+G.day,g:G,v:{[U]:null}}; ok(promoBook(U,H[3][0],'star').includes('스타'),'스타 없는데 새 예약이 열림');
-  P.bk[d]={k:'star',a}; ok(promoAttM(U,a,d)===1,'스타 없는 스타 데이에 관중 효과'); const cost0=P.cost, n0=P.log.length, newMail=mailCheckpoint();
-  promoGame(d,U,a,{att:10000,cap:20000,so:false}); ok(P.cost===cost0&&P.log.length===n0&&!P.bk[d],'스타 없는 스타 데이에 비용이 잡힘'); ok(newMail().some(m=>m.subj.includes('스타 데이 취소')&&m.body.includes('환불')),'취소·환불 알림이 없음');
-  /* 스타가 있으면 그대로 열린다 */ const p=playersOf(U)[0]; _promoSC={k:G.year+':'+G.day,g:G,v:{[U]:{p,s:40}}}; P.bk[d]={k:'star',a}; ok(promoAttM(U,a,d)>1,'스타가 있는데 효과가 없음'); promoGame(d,U,a,{att:10000,cap:20000,so:false}); ok(P.log.length===n0+1&&P.cost>cost0,'스타가 있는데 열리지 않음'); _promoSC={k:null}; });
+T('[검수 11-17 #304] 스타 데이: 경기 날 내세울 스타가 없으면 열지 않고 취소·환불 알림을 보내며 비용·효과가 없다',()=>{
+  fresh(); simTo(()=>period()==='season'&&G.day>=G.cal.open+3);
+  const U=G.user,P=promoOf(U),H=homeGames(U,G.day+2,G.cal.end);
+  const [d,a]=H[0],[later,b]=H.find(x=>x[0]>d);
+  const [p,q]=domestic(U).filter(x=>!x.ys&&!x.foreign);
+  // A private cache entry tied to the old date-only key bypassed real eligibility.
+  for(const x of playersOf(U)){x.aw=[];x.hype=null;x.hstk=0;}
+  G.feats=[];G.abroad=[];p.aw=[G.year+' MVP'];promoStarReset();
+  ok(promoStar(U)?.p===p,'행사 준비: 스타 없음');
+  for(const day of [d,later]){
+    promoBook(U,day,'star');
+    ok(P.bk[day]?.k==='star','스타가 있는데 예약 실패');
+  }
+  G.day=d;
+  ok(promoAttM(U,a,d)>1,'방출 전 스타 데이 효과가 없음');
+  toFree(p,'구단 정리',0,true);
+  ok(!promoStar(U)&&promoBook(U,H[3][0],'star').includes('스타')&&!P.bk[H[3][0]],'스타 없는데 새 예약이 열림');
+  ok(promoAttM(U,a,d)===1,'스타 없는 스타 데이에 관중 효과');
+  const cost0=P.cost,n0=P.log.length,newMail=mailCheckpoint();
+  promoGame(d,U,a,{att:10000,cap:20000,so:false});
+  ok(P.cost===cost0&&P.log.length===n0&&!P.bk[d],'스타 없는 스타 데이에 비용이 잡힘');
+  ok(newMail().filter(m=>m.subj.includes('스타 데이 취소')&&m.body.includes('환불')).length===1,'취소·환불 알림 누락 또는 중복');
+  // Keep the second reservation, with a different real star at the next home game.
+  G.day=later;q.aw=[G.year+' MVP'];promoStarReset();
+  ok(promoStar(U)?.p===q&&promoAttM(U,b,later)>1,'스타가 있는데 효과가 없음');
+  promoGame(later,U,b,{att:10000,cap:20000,so:false});
+  ok(P.log.length===n0+1&&P.log[n0].sp===q.name&&P.cost>cost0&&!P.bk[later],'스타가 있는데 열리지 않음');
+  const cost=P.cost;
+  promoGame(later,U,b,{att:10000,cap:20000,so:false});
+  ok(P.log.length===n0+1&&P.cost===cost,'스타 데이 비용 또는 기록 중복');
+});
 T('[검수 11-17 #305] 행사 예약은 날짜가 아니라 그 경기(상대)에 붙는다: 같은 날 먼저 치른 다른 상대의 미룬 경기에 붙지 않는다(옛 예약 수리)',()=>{ fresh(); simTo(()=>period()==='season'&&G.day>=G.cal.open+3); const U=G.user, P=promoOf(U); const [d,a]=homeGames(U,G.day+2,G.cal.end)[0]; const y=G.teams.find(t=>t.id!==U&&t.id!==a).id;
   ok(promoBook(U,d,'kids').includes('잡았'),'예약 실패'); ok(P.bk[d].a===a,'예약에 상대가 없음'); ok(promoAttM(U,y,d)===1,'다른 상대 경기에 행사 효과'); ok(promoAttM(U,a,d)>1,'예약한 경기에 효과가 없음');
   const st={att:10000,cap:20000,so:false}, n0=P.log.length, c0=P.cost; promoGame(d,U,y,st); ok(P.bk[d]&&!P.bk[d].done&&P.log.length===n0&&P.cost===c0,'미룬 다른 상대 경기에 행사가 붙음'); promoGame(d,U,a,st); ok(P.log.length===n0+1&&P.log[P.log.length-1].a===a,'예약한 경기에 행사가 열리지 않음');
@@ -38800,6 +38841,80 @@ T('[로스터 이력 12-16] 감독 후보와 나이가 다른 동명이인 코�
   const copy=G.mmarket.find(q=>q.rsCandidate&&q.name===p.name);
   ok(!res.errors.length&&coach.p.name===p.name&&coach.p.age===40&&copy&&copy.age===60&&copy.rsCareer===p.career&&copy.tac===72,'보직과 후보 재적용 '+res.errors);
   ok(before===__rngCalls(),'주 난수 유지');
+});
+T('[QC 12-15 저장 전환] 같은 날짜의 다른 저장을 열면 이전 구단·선수·관중 캐시에서 게임 전체를 놓는다',()=>{
+  fresh();
+  const original=G,tid=G.user,t=team(tid),sch=AREA[0].hs[0],cap=t.cap;
+  t.cap=-1;
+  captainOf(tid);t.cap=cap;sqAutoCalc(tid);sqRlMap(tid);sqTgMap(tid);
+  const f=amFill(sch,G.year,'hs',amLvOf(sch))[0];
+  amDepE(f.id);affMemo();starAttM(tid);visStarM(tid);frtLv(tid,'scout');
+  const caches=()=>({captain:_capC.get(tid),squad:_sqMemo.get(tid),roles:_sqRl.get(tid),targets:_sqTg.get(tid),
+    amateur:_amFE,affinity:_affM,attendance:_saC,visitors:_promoVC,...(frtOn()?{office:_frtC}:{})});
+  const held=()=>Object.entries(caches()).filter(([,c])=>c?.g===original).map(([k])=>k);
+  chronArchiveInit();
+  const initial=caches(),ids=_chronIds,sources=_chronSources;
+  ok(_chronGame===original&&ids&&sources,'구단 연대기 색인 준비');
+  ok(held().length===Object.keys(initial).length,'준비되지 않은 캐시 '+Object.keys(initial).filter(k=>initial[k]?.g!==original));
+  worldReset();
+  ok(_chronIds===ids&&_chronSources===sources&&Object.keys(initial).every(k=>initial[k]===caches()[k]),'동일한 게임을 조회할 때는 계산값 보존');
+  const other={...original},before=JSON.stringify(other),calls=__rngCalls();
+  try{
+    G=other;worldReset();
+    ok(!held().length,'이전 게임을 계속 참조하는 캐시 '+held());
+    ok(!_chronGame&&!_chronIds&&!_chronSources,'이전 구단 연대기 색인이 저장 전체를 계속 참조함');
+    ok(__rngCalls()===calls&&JSON.stringify(G)===before,'캐시 정리로 저장 내용이나 난수 변경');
+    ok(affMemo().g===G&&starAttM(tid)===starAttendance(tid)&&_saC.g===G&&_saC!==initial.attendance,'새 게임의 캐시 재계산');
+    const archive=JSON.stringify([G.clubHist,G.chron,G.chronN]);
+    chronArchiveInit();
+    ok(_chronGame===G&&_chronIds!==ids&&_chronSources!==sources&&JSON.stringify([G.clubHist,G.chron,G.chronN])===archive&&__rngCalls()===calls,'구단 연대기 재색인 중 중복·순번·난수 변경');
+  }finally{G=original;worldReset();}
+});
+T('[QC 12-15 스타 관중] 창단 지명 뒤에는 지명 전 선수가 아닌 최종 명단으로 관중과 스타 데이를 계산한다',()=>{
+  __seed(998177408); /* January draft that redistributes several stars */
+  DEMO.on=false;newGame(6);
+  const clubs=G.teams.map(t=>t.id);
+  for(const tid of clubs){starAttM(tid);visStarM(tid);promoStar(tid);}
+  fdStart();fdAdvance(false);
+  let steps=0;while(G.fd&&!G.fd.done&&steps++<500)fdAdvance(true);
+  ok(G.fd?.done,'창단 지명 완료');
+  const n=__rngCalls(),bad=[];
+  for(const tid of clubs){
+    const top=teamStar(tid).L[0],pick=top&&top.s>=15?top.p.id:null;
+    if(starAttM(tid)!==starAttendance(tid)||(promoStar(tid)?.p.id??null)!==pick)bad.push(tid);
+  }
+  const base=clubs.map(tid=>visStarX(tid)),mean=sum(base)/base.length;
+  const away=clubs.filter(tid=>Math.abs(visStarM(tid)-(1+base[tid])/(1+mean))>1e-10);
+  ok(!bad.length&&!away.length,'최종 명단과 불일치 홈·행사 '+bad+' 원정 '+away);
+  ok(__rngCalls()===n,'전망 조회 중 주 난수 소비');
+});
+T('[QC 12-15 스타 관중] 방출한 스타를 같은 날 행사에 올리거나 홈·원정 관중 전망에 반영하지 않는다',()=>{
+  fresh();const tid=G.user,p=domestic(tid).find(x=>!x.ys&&!x.foreign);
+  for(const q of playersOf(tid)){q.aw=[];q.hype=null;q.hstk=0;}
+  G.feats=[];G.abroad=[];p.aw=[G.year+' MVP'];
+  _saC={k:null,v:{}};_promoVC={k:null};_promoSC={k:null};
+  const home=starAttM(tid),away=visStarM(tid),other=visStarM(0);
+  ok(promoStar(tid)?.p===p&&home>1&&away>1,'스타 행사·관중 준비');
+  toFree(p,'구단 정리',0,true);
+  ok(p.team==null&&!teamStar(tid).L.length,'스타 방출');
+  const n=__rngCalls();
+  ok(!promoStar(tid)&&promoExecWhy(tid,'star'),'떠난 선수가 스타 데이에 남음');
+  ok(starAttM(tid)===1&&visStarM(tid)<away&&visStarM(0)>other,'홈·원정 관중과 리그 평균 갱신');
+  ok(__rngCalls()===n,'방출 뒤 관중 조회 중 주 난수 소비');
+});
+T('[QC 12-15 스타 관중] 언론 홍보 효과는 같은 날 홈·원정 관중 전망과 다시 불러온 전망에 동일하게 반영된다',()=>{
+  fresh();const tid=G.user,r=pressInit()[0];r.rel=90;
+  const p=domestic(tid).find(x=>!x.ys&&!x.foreign&&healthy(x));
+  for(const q of playersOf(tid)){q.aw=[];q.hype=null;q.hstk=0;}
+  G.feats=[];G.abroad=[];
+  _saC={k:null,v:{}};_promoVC={k:null};_promoSC={k:null};
+  const home=starAttM(tid),away=visStarM(tid);
+  const msg=pressPlay(r.id,'hype',p.id);
+  ok(p.hype?.v>0&&starAttendance(tid)>home,'홍보로 이름값 상승 '+msg);
+  const n=__rngCalls(),after=[starAttM(tid),visStarM(tid)];
+  ok(after[0]===starAttendance(tid)&&after[1]>away,'홍보 전 관중 효과가 남음');
+  G=JSON.parse(JSON.stringify(G));worldReset();
+  ok(starAttM(tid)===after[0]&&visStarM(tid)===after[1]&&__rngCalls()===n,'불러오기 전후 전망과 난수 보존');
 });
 `;
 async function main(){

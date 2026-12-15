@@ -29,8 +29,12 @@ function promoHomeOpp(tid,d){ const c=G.cal; if(!c||!c.sched||d<c.open||d>c.end)
 /* 예약이 붙은 경기: 날짜만이 아니라 상대까지(같은 날 미룬 다른 상대 경기에 붙지 않게, #305). 옛 예약(상대 없음)은 그날 아무 경기 */
 const promoFor=(B,a,d,h,ordinal)=>{ if(!B||B.done||B.a!=null&&a!=null&&B.a!==a)return false; if(d==null||h==null)return true;if(ordinal!=null)return gmGameMatches(B,d,h,a,ordinal); const gi=typeof RAIN_GI==='object'&&RAIN_GI; if(gi&&gi.day===d&&gi.h===h&&gi.a===a)return gmGameMatches(B,d,h,a,gi.i||1); return !B.gk||B.gk.d===d&&B.gk.h===h&&B.gk.a===a; };
 function promoUsed(tid){ const P=promoOf(tid); return P?P.log.length+Object.values(P.bk).filter(b=>!b.done).length:0; }
-let _promoSC={k:null}; const promoStarReset=()=>{ _promoSC={k:null}; }; /* a hype raises fame the same day: drop the day cache so Star Day can be booked (cafe review 11-22) */
-function promoStar(tid){ const k=G.year+':'+G.day; if(_promoSC.k!==k||_promoSC.g!==G)_promoSC={k,g:G,v:{}}; if(tid in _promoSC.v)return _promoSC.v[tid]; const x=teamStar(tid).L[0]; return _promoSC.v[tid]=x&&x.s>=15?x:null; } /* 하루 한 번만 잰다(추천 예약이 수천 번 묻는다) */
+let _promoSC={k:null};
+const promoStarReset=()=>{
+  _promoSC={k:null};
+  if(!WORLD_BUILD){ _saC={k:null,v:{}}; _promoVC={k:null}; }
+}; /* a hype raises fame the same day: drop the day cache so Star Day can be booked (cafe review 11-22) */
+function promoStar(tid){ const k=starDrawKey(); if(_promoSC.k!==k||_promoSC.g!==G)_promoSC={k,g:G,v:{}}; if(tid in _promoSC.v)return _promoSC.v[tid]; const x=teamStar(tid).L[0]; return _promoSC.v[tid]=x&&x.s>=15?x:null; } /* 같은 날 선수단이 바뀌지 않으면 한 번만 잰다(추천 예약이 수천 번 묻는다) */
 function promoCheerLv(tid){ return fanCheerLv(tid); } /* 구단 팬 운영 상태 하나로: 떠난 구단도 남긴 응원단 단계(56_fan_ops, 검수 11-17 #297) */
 /* 이 행사를 그날 열 수 있는지: ''면 가능, 아니면 이유 */
 function promoWhyNot(tid,d,k){ const E=PROMO_EV[k]; if(!E)return '없는 행사입니다.'; if(k==='fire'&&stadOf(tid).dome)return '돔구장에서는 불꽃놀이를 할 수 없습니다.';
@@ -82,7 +86,7 @@ function promoAttM(h,a,day,ordinal){ if(_promoOff||(typeof _stY!=='undefined'&&_
 /* 원정 스타가 부르는 관중: 원정 팀 상위 3명 이름값(최대 +4%)과 대기록 도전(+3%). 리그 평균으로 나눠 리그 전체 관중은 그대로 */
 let _promoVC={k:null};
 function visStarX(tid){ return starAttendance(tid,true); }
-function visStarM(a){ if(_visOff||a==null||!G.teams||!G.teams[a])return 1; const k=G.year+':'+G.day; if(_promoVC.k!==k||_promoVC.g!==G){ const X=pofHold(()=>G.teams.map(t=>visStarX(t.id))); _promoVC={k,g:G,X,mean:X.reduce((s,v)=>s+v,0)/X.length}; } const x=_promoVC.X[a]; return x==null?1:(1+x)/(1+_promoVC.mean); }
+function visStarM(a){ if(_visOff||a==null||!G.teams||!G.teams[a])return 1; const k=starDrawKey(); if(_promoVC.k!==k||_promoVC.g!==G){ const X=pofHold(()=>G.teams.map(t=>visStarX(t.id))); _promoVC={k,g:G,X,mean:X.reduce((s,v)=>s+v,0)/X.length}; } const x=_promoVC.X[a]; return x==null?1:(1+x)/(1+_promoVC.mean); }
 /* 기대값(예약 화면·추천·다른 구단 선택): 늘어날 관중, 표값, 행사 수입, 비용, 팬 여론, 손익 */
 function promoEst(tid,d,k,a,gk){ if(a==null)a=promoHomeOpp(tid,d); if(a==null)return null; const E=PROMO_EV[k], S=stadOf(tid), P=promoOf(tid);
   const keep=P.bk[d], game=gmGamePick(d,tid,true,a), key=gk&&gk.d===d&&gk.h===tid&&gk.a===a?gk:keep?.gk&&keep.gk.d===d&&keep.gk.h===tid&&keep.gk.a===a?keep.gk:game?gmGameKey(d,tid,a,game.ordinal):null; P.bk[d]={k,a,...(key?{gk:key}:{})}; let w0,w1; try{ w1=attOf(tid,a,d,null,key?.i); _promoOff=true; w0=attOf(tid,a,d,null,key?.i); } finally{ _promoOff=false; if(keep)P.bk[d]=keep; else delete P.bk[d]; }
