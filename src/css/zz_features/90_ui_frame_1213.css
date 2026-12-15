@@ -844,7 +844,7 @@ nav.bnav button::before,nav.bnav button.on::before{content:none!important;backgr
  .cfg-column .stop-r:last-child{border:0}
  .cfg-column .stop-r .hi-i{margin-left:auto}
  .cfg-grid :is(.small.keep,.sc-net-state){font-size:var(--fs-body);line-height:1.55}
- .cfg-grid.cfg-rule>.cfg-column>.card,.cfg-run>.cfg-column:last-child>.card,.cfg-team>.cfg-column:last-child>.card{row-gap:var(--space-3);padding-bottom:var(--space-4)}
+ .cfg-grid.cfg-rule>.cfg-column>.card,.cfg-team>.cfg-column:last-child>.card{row-gap:var(--space-3);padding-bottom:var(--space-4)}
  .cfg-grid.cfg-rule>.cfg-column{gap:var(--space-4)}
  .cfg-grid.cfg-rule p{margin-block:var(--space-1)}
  .cfg-team .tn-r button{width:100%}
@@ -852,7 +852,7 @@ nav.bnav button::before,nav.bnav button.on::before{content:none!important;backgr
  .cfg-team-pages{margin-left:auto}
  .cfg-grid.cfg-view{grid-template-columns:repeat(3,minmax(0,1fr))}
  .cfg-grid.cfg-team{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
- .cfg-team .tn-l{gap:var(--space-1);margin-top:var(--space-1)}
+ .cfg-team .tn-l{gap:var(--space-1);margin-block:0}
  .cfg-team .tn-r,.cfg-team-head{display:grid;grid-template-columns:28px 50px minmax(0,1fr) minmax(0,1.5fr) minmax(0,.65fr) 52px;gap:var(--space-2)}
  .cfg-team-head{font-size:var(--fs-ctl);color:var(--muted);margin-top:var(--space-2)}
  .cfg-team-head span:first-child{grid-column:span 2}
@@ -868,7 +868,8 @@ nav.bnav button::before,nav.bnav button.on::before{content:none!important;backgr
  .cfg-column{gap:var(--space-3)}
  .cfg-team .tn-r input{padding-block:var(--space-2)}
  .cfg-column .stop-r{min-height:var(--h-touch)}
- .cfg-grid.cfg-rule>.cfg-column>.card,.cfg-run>.cfg-column:last-child>.card,.cfg-team>.cfg-column:last-child>.card{row-gap:var(--space-4)}
+ .cfg-grid.cfg-rule>.cfg-column>.card,.cfg-team>.cfg-column:last-child>.card{row-gap:var(--space-4)}
+ .cfg-run>.cfg-column:last-child>.card{row-gap:var(--space-3);padding-bottom:var(--space-4)}
  .cfg-grid.cfg-rule p{margin-block:var(--space-2);max-width:66ch}
  .cfg-team .tn-l{gap:var(--space-2)}
 }

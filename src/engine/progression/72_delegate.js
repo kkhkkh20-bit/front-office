@@ -228,7 +228,7 @@ function autoNow(k){ const C=G.contract; const out=[];
   if(k==='ev'||k==='mgr'||k==='inv'){ let nd=0,nv=0; for(const e of [...(G.evs||[])]){ if(e.done)continue; if((k==='ev'&&!EV_KEY.has(e.k)&&!evOwn(e)&&EV_NAME[e.k]&&evDelegOn(e.k))||(k==='mgr'&&(e.k==='mreq'||e.k==='mpick'))||(e.k==='gmInv'&&autoOn('inv'))){ e.deleg=true; evPick(e.id,e.k==='gmInv'&&G.auto&&G.auto.inv==='yes'?0:evAutoIdx(e),true); if(e.void)nv++; else if(e.done)nd++; } } out.push(nd?`걸려 있던 결정 ${nd}건도 처리했습니다`:''); /* 12-15: no '0건' noise in the confirmation */ if(nv)out.push(`${nv}건은 대상이 떠나 효력을 잃어 처리하지 않았습니다`); }
   if(C&&!C.done&&autoOn('sal')&&G.day>=KD(1,5)&&dobj(G.day).m<=2)autoConfirm();
   return out.filter(Boolean).join('. '); }
-function handOff(k){ autoSet(k,true); const r=autoNow(k); const a=AUTO_AREAS.find(x=>x[0]===k); return `이제 ${a?a[1]:'이 업무'}은(는) ${AUTO_WHO[k]||'비서'}이(가) 처리합니다.${r?' '+r+'.':''}`; }
+function handOff(k){ autoSet(k,true); const r=autoNow(k); const a=AUTO_AREAS.find(x=>x[0]===k); return `이제 ${a?a[1]:'이 업무'}은(는) ${AUTO_WHO[k]||'비서'}이(가) 처리합니다.${r?' '+r+'.':''} 설정 › 업무 권한 또는 스태프 화면에서 되돌릴 수 있습니다.`; }
 function evOverrideText(){return Object.keys(EV_POL).filter(k=>evPolOf(k)&&evPolOf(k)!=='self').map(k=>`${EV_NAME[k]} ${EV_POL[k].find(x=>x[0]===evPolOf(k))[1]}`).join(' · ');}
 function takeBack(k){ autoSet(k,false); const a=AUTO_AREAS.find(x=>x[0]===k),ex=k==='ev'?evOverrideText():''; return `이제 ${a?a[1]:'이 업무'}은(는) 단장이 직접 합니다.${ex?` 개별 기준은 유지됩니다: ${ex}. 결정별 비서 기준에서 직접 결정으로 바꿀 수 있습니다.`:''}`; }
 /* 소식함에서 바로 위임(사용자 11-17: '수신함에서 즉석해서 위임하기 버튼', 어려운 사람은 비서를 통해 쉽게).

@@ -1280,3 +1280,8 @@ See also [staff opinions and manager conversations](#staff-talk-1214).
 
 - 2026-12-15 KST. `51be27066` integrated through `e930825c0`. Reuse verified preview content for opening a copy, retain independent editor data, and index player identity for bulk changes. Cancellation still restores the market, registrations and photos.
 - Build and static checks passed. The roster, editor, registration and history checks passed (72, 15, 135 and 43). The two new targeted checks and 43 history checks passed on the final merge. Three seeds matched across five stages through day 40. Desktop and narrow-screen checks used the real workbook worker and local board fixtures. Check a stored same-ID replacement when changing the preview cache.
+
+## 2026-12-15 · codex-qc-1213 · Save replay and delegation settings
+
+- [Five-season replay and 47 two-load probes](qc-1213.md#suspended-game-replay-and-two-restores--dec-15-utc) · `360187f28`. The old raw 2046 save still flags the missing result. Use `check-season-totals-1215.cjs --history --reload` for load recovery. The independent rerun of the original faulty game kept one correct result with no exception and reached January 2047.
+- [Delegation and desktop settings](qc-1213.md#delegation-and-desktop-settings--dec-15-utc) · `da07d56d6`, `011c57d2b`, `4b5131df1`, `844a5c8e7`, `ec825b454`. Build, static, world/RNG, 332 unit tests, the six browser checks and rules `카페 11-21 야구화이팅` and `12-08 구단 비교` passed. Third audit and longer careers continue separately. Device and Safari tests remain open. [Titles](qc-1213-list.md) · [Rule snapshots](qc-1213-rules.md).

@@ -18783,11 +18783,22 @@ T('[12-08 구단 비교] (owner 12-08) 구단 고르기 비교값은 엔진 값(
   const r0=__rngCalls(); const c=clubCmpOf(G.user), t=team(G.user); ok(__rngCalls()===r0,'[12-08 구단 비교] 주 난수를 씀');
   ok(c.att>0&&c.att===stadProj(G.user).avg,'[12-08 구단 비교] 평균 관중 예상: '+c.att); ok(c.seats===stadCap(G.user)&&c.seats>0,'[12-08 구단 비교] 좌석');
   ok(c.pop===Math.round(t.pop*100)&&c.sub===Math.round(30000*t.pop),'[12-08 구단 비교] 인기·구독자'); ok(c.ops>0,'[12-08 구단 비교] 운영비');
-  const UIx={}, F=new Function('UI','esc','badge','tnick','TEAM_DEF',__w1202Src('src/ui/shell/01f_club_cmp.js',['pickWorld','pickTeam','cmpEok','cmpMan','clubCmpCols','clubCmpUse','clubCmpTable'])+';return clubCmpTable;')(UIx,x=>String(x),()=>'',d=>d.nick,[{nick:'가'},{nick:'나'}]);
+  const UIx={}, F=new Function('UI','esc','badge','tnick','TEAM_DEF','rsRankPref',
+    __w1202Src('src/ui/shell/01f_club_cmp.js',['pickWorld','pickTeam','pickNew','cmpEok','cmpMan','rsFileRanks','rsRankLabel','rsRankKey','clubCmpCols','clubCmpUse','clubCmpTable'])+
+    ';return clubCmpTable;')(UIx,x=>String(x),()=>'',d=>d.nick,[{nick:'가'},{nick:'나'}],'');
   const L=[{tid:0,prev:1,proj:2,room:100,fin:{I:1000,sup:500},cmp:{pop:100,fan:55,att:12000,seats:20000,sub:30000,ops:3000}},{tid:1,prev:2,proj:1,room:-50,fin:{I:900,sup:500},cmp:{pop:100,fan:55,att:9000,seats:17000,sub:30000,ops:3200}}];
   const h=F(L,false,x=>x.fin); ok(h.includes('평균 관중')&&h.includes('1.2만명')&&h.includes('연간 예산'),'[12-08 구단 비교] 다른 값 항목이 표에 없음');
   ok(!h.includes('구단 인기')&&!h.includes('팬 여론')&&!h.includes('채널 구독자'),'[12-08 구단 비교] 모두 같은 값 항목이 표에 남음');
-  ok(h.includes('class="num top">1.2만명'),'[12-08 구단 비교] 1위 칸 표시 없음'); });
+  ok(h.includes('class="num top">1.2만명'),'[12-08 구단 비교] 1위 칸 표시 없음');
+  ok(h.includes('>지난 시즌</th>')&&h.includes('>예상</th>'),'기본 리그 순위 제목');
+  // Use the real rank helpers with no stored sort preference, both with and without file rankings.
+  UIx.rsStart={fileRanks:true}; UIx.world={year:2031,rosterSet:{}};
+  const assigned=F(L,false,x=>x.fin);
+  ok(assigned.includes('aria-sort="ascending" title="로스터에 입력한 정규시즌 순위">2030 정규</th>')&&assigned.includes('>2031 예상</th>'),'입력한 정규시즌과 다음 시즌 예상 순위 구분');
+  UIx.world.rosterSet.defaultRanks=true;
+  const defaults=F(L,false,x=>x.fin);
+  ok(defaults.includes('>2030 기본</th>')&&defaults.includes('aria-sort="ascending" title="선수단 전력으로 계산한 시즌 전 예상 순위">2031 예상</th>'),'순위가 없는 로스터는 예상 순위 기준');
+  ok(__rngCalls()===r0,'구단 비교표 순위 표시가 주 난수를 씀'); });
 T('[12-08 단장 출신] (owner 12-08) 단장 출신 8가지: 시작 값 미리 보기와 실제 적용이 같고, 우리 구단만 한 번, 주 난수 없음. 예전 4가지 효과·자동 후임 출신 목록 그대로, 새 게임 세계는 출신을 모른다',()=>{
   ok(['star','player','backup','corp','data','scout','agent','press'].every(k=>GM_BG[k]&&GM_BGD[k]&&GM_BGX[k]),'[12-08 단장 출신] 출신 8가지');
   ok(GM_BGX.player.fan===3&&GM_BGX.player.mgr===5&&GM_BGX.corp.trust===5&&GM_BGX.scout.gms===5&&GM_BGX.data.press===3&&GM_BGX.data.ana===10,'[12-08 단장 출신] 예전 출신 효과가 바뀜');
