@@ -123,9 +123,11 @@ function gpSitChoose(s,k,c,half,track=true){
   }
   return x?.r.a;
 }
-function gpSitUsed(s,k){
+function gpSitUsed(s,k,index){
   const x=s.gpNow?.[k];
-  if(x&&x.n>x.used)x.used++;
+  if(!x||x.used>=x.n)return;
+  x.used++;
+  if(Number.isInteger(index))(x.plays??=[]).push(index);
 }
 const gpSitAction=(s,k)=>s?.gpNow?.[k]?.r.a;
 function gpLevel(s,k){
@@ -136,7 +138,7 @@ function gpLevel(s,k){
 }
 /* Resolve against the established field board first. Only the '평소' row
    may be replaced. Individual offsets still belong to that row. */
-function gpSitField(fs,style,C,commit){
+function gpSitField(fs,style,C,commit,index){
   const original=gpFieldResolve(fs.gpField,style,C), x=fs.gpNow?.al;
   if(!x)return original;
   const F=fs.gpField||GP_FIELD_AUTO;
@@ -146,7 +148,7 @@ function gpSitField(fs,style,C,commit){
   }
   const a=x.r.a, rule=a==='hold'||a==='line'?gpFieldRule('base',{sp:a}):gpFieldPreset(a);
   const pos=gpFieldResolve({rules:[rule]},style,C);
-  if(commit)gpSitUsed(fs,'al');
+  if(commit)gpSitUsed(fs,'al',index);
   return {...pos,index:original.index,players:original.players};
 }
 

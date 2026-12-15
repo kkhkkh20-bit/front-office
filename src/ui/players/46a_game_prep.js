@@ -250,7 +250,8 @@ function gpReelLinks(m){
 function gpBriefHTML(report,m){
   const stats=report.keyStats?`<div class="gpb-score">${report.keyStats.map(([label,value])=>`<div><span>${esc(label)}</span><strong>${esc(value)}</strong></div>`).join('')}</div>`:'';
   const replay=m&&report.type==='post'?gpReelLinks(m):'';
-  return `<div class="gpb-report">${stats}<p>${esc(report.head)}</p>${replay}<dl>${report.rows.map(([title,value])=>`<div><dt>${esc(title)}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl>${gpBriefExtra(report,m)}<p>${esc(report.follow)}</p></div>`;
+  const rows=report.decisions?.length?report.rows.slice(0,-report.decisions.length):report.rows;
+  return `<div class="gpb-report">${stats}<p>${esc(report.head)}</p>${replay}${gpDecisionRows(report,m)}${report.type==='post'?gpBriefExtra(report,m):''}<dl>${rows.map(([title,value])=>`<div><dt>${esc(title)}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl>${report.type==='pre'?gpBriefExtra(report,m):''}<p>${esc(report.follow)}</p></div>`;
 }
 Object.assign(A,{
   gpPrepOpen(v){

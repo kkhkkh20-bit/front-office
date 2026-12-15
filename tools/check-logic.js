@@ -31717,6 +31717,215 @@ T('[공별 검증 12-15 구종] 구사율과 계투 슬롯에 따라 싱커·스
   }
   ok(__rngCalls()===calls,'추가 구종 검사 주 난수');
 });
+
+T('[전술설계1215] 이전 저장의 빈 지시, 초안과 합의, 우선순위, 감독 교체와 재시작은 분리된다',()=>{
+  fresh(); const {U,opp,m}=gpFixture1215(), r=__rngCalls(); G.day=G.cal.open+2;
+  const D=gplDefault(U);delete D.situ;
+  ok(!gpChanged(D).size&&gpSame('situ',D,{situ:[]})&&!G.gpLedger&&!G.gpBooks,'빈 줄이 과거 저장을 바꿈');
+  const x={k:'st',a:'ban',score:'down3'}, y={k:'st',a:'more',from:7,score:'tie'};
+  D.situ=[y,x,{k:'cl',a:'early',from:8,bat:'heart',op:opp}];
+  ok(gpOdds(D).length===1&&gpOdds(D)[0].k==='situ'&&!G.gplan,'초안을 경기 전에 적용');
+  ok(!gpSubmit(D).err.length&&G.gplan.L.situ.length===3,'정상 합의 실패');
+  D.situ[0].a='ban';ok(gplDefault().situ[0].a==='more','합의와 초안 객체가 공유됨');
+  const old=JSON.stringify(G.gplan.L.situ), cur=gplDefault();
+  cur.situ=[...cur.situ,...Array.from({length:5},()=>x)];
+  ok(gpSubmit(cur).res==='err'&&JSON.stringify(G.gplan.L.situ)===old,'상한을 넘겨도 지시가 조용히 잘림');
+  ok(gpSitFix([{k:'st',a:'bad'},{k:'bu',a:'ban',on:'full'},{k:'st',a:'more',from:9,to:3},{k:'tostring',a:'more'}]).length===0,'잘못된 저장 조건을 무조건으로 해석');
+  const id=m.id;m.id+=17;ok(!gplDefault().situ.length,'새 감독이 전임자 합의를 사용');m.id=id;
+  const clear=gplDefault();clear.situ=[];ok(gpOdds(clear)[0].back&&!gpSubmit(clear).err.length&&!G.gplan,'감독안 복원 실패');
+  ok(__rngCalls()===r,'본게임 난수 변경');
+});
+T('[전술설계1215] 회·점수·주자·아웃·타순·손·상대 선발과 구원 조건이 실제 공격팀 기준으로 모두 맞아야 한다',()=>{
+  fresh(); const {U,opp}=gpFixture1215(), r=__rngCalls();
+  const batter={id:44,bt:'양'}, p={id:1,th:'좌'};
+  const bs={tid:U,idx:12,order:Array(9).fill(batter),tac:{st:0},gpPI:{22:{st:2}}};
+  const fs={tid:opp,cur:p,curIsSP:false,box:new Map([[1,{pc:89}]])};
+  const on=[{id:22},null,null], c=gpSitContext(bs,fs,8,1,on,0,true);
+  const rule={k:'st',a:'ban',from:7,to:9,score:'tie',on:'first',outs:'lt2',bat:'heart',hand:'L',arm:'rp',op:opp};
+  ok(gpSitMatches(rule,c),'8회 동점 1루 4번 좌완 불펜 조건 누락');
+  for(const patch of [{inn:6},{inn:10},{lead:-1},{mask:3},{outs:2},{slot:6},{hand:'R'},{arm:'sp'},{op:U}])
+    ok(!gpSitMatches(rule,{...c,...patch}),'조건이 빠져도 실행 '+JSON.stringify(patch));
+  const dc=gpSitContext(bs,fs,8,1,on,-1,false);
+  ok(dc.lead===1&&dc.hand==='R'&&gpSitMatches({score:'up1',pc:85,bat:'b4'},dc)&&!gpSitMatches({score:'down1'},dc),'수비 팀 점수나 스위치 타자 방향 오류');
+  gpSitStart(bs,fs,[{k:'st',a:'more',off:1},rule,{k:'st',a:'more'}]);
+  gpSitTurn('st',bs,fs,8,1,on,0,15,null);
+  ok(gpStM(bs,on[0])===0&&bs.gpSitu.st[0].n===1&&bs.gpSitu.st[1].n===0,'금지와 그린라이트 우선순위');
+  gpSitTurn('st',bs,fs,8,1,on,-3,15,null);
+  ok(gpStM(bs,on[0])>=TAC_ST[2],'다음 상황에서 이전 지시가 남음');
+  bs.gpPI[22].st=0;ok(gpStM(bs,on[0])===0,'개인 금지 무시');
+  gpSitTurn('st',bs,fs,8,1,on,0,15,{sd:bs,cur:{st:2},so:{run:'m'}});
+  ok(!bs.gpNow.st&&bs.gpSitu.st[0].n===1&&__rngCalls()===r,'직접 조작을 자동 지시로 집계');
+});
+T('[전술설계1215] 포수 송구와 선발 견제를 함께 읽고 선택한 상대에게만 적용하며 직접 지시를 보존한다',()=>{
+  fresh(); const {U}=gpFixture1215(), game=gpNextMatch(), D=gplDefault();
+  const c=depth(game.op).ln.C; c.r.def=15;
+  for(const [id] of D['ln'+game.hand]){const p=G.players[id];if(!p.isP)p.r.spd=75;}
+  const p=Object.values(G.players).find(q=>q.isP&&q.r&&gpBatteryRead(null,q).delivery>=4);
+  ok(p,'견제 강점이 있는 투수 필요');game.theirs=p;
+  D.situ=[{k:'st',a:'ban',score:'down3'}];
+  const before=JSON.stringify(G),r=__rngCalls(), topics=gpRivalTalk(D,game);
+  const [M,C]=topics[0].options;
+  ok(topics.length===2&&M.text.includes(c.name)&&M.text.includes('약합니다')&&C.text.includes(p.name)&&C.rules.length===2,'상대 배터리별 근거와 두 대안 누락');
+  const A=gpRivalDraft(D,M), B=gpRivalDraft(A,C);
+  ok(A.situ[0].via==='runM'&&B.situ[0].via==='runC'&&B.situ[0].arm==='sp'&&B.situ[1].arm==='rp'&&B.situ.at(-1).score==='down3','의견 교체 시 우선순위 오류');
+  ok(gpSame('situ',B,gpRivalDraft(B,C))&&gpSame('situ',D,gpRivalDraft(B,C,true)),'같은 의견을 두 번 반영하거나 해제할 때 변경 손실');
+  const others=G.teams.find(t=>![U,game.op].includes(t.id));
+  const us={tid:U};gpSitStart(us,{tid:others.id},B.situ);
+  ok(us.gpSitu.st.length===1&&!us.gpSitu.st[0].r.via,'다른 상대에게도 회의안이 적용됨');
+  const full={...D,situ:Array(5).fill(D.situ[0])};
+  ok(!gpRivalDraft(full,C)&&full.situ.length===5,'회의안이 직접 지시를 밀어냄');
+  ok(before===JSON.stringify(G)&&r===__rngCalls(),'안건 열람이나 초안 변경으로 게임이 바뀜');
+  const mail0=gpPrepMail();ok(mail0.gpBrief.matchups.length===2&&mail0.gpBrief.rows.length===5&&mail0.body.includes('도루')&&mail0.body.includes('승부처'),'다음 경기 상대 회의 누락');
+});
+T('[전술설계1215] 전술 보관함은 네 가지 기본안, 구단별 저장, 타순 선택 복원과 엔트리 이탈을 구분한다',()=>{
+  fresh(); const {U,opp}=gpFixture1215(), r=__rngCalls(), D=gplDefault();
+  const books=gpBookList();
+  ok(books.length===4&&books.every(q=>gpStrategyName(gpBookLoad(D,q))===q.name),'기본 전술 이름');
+  const P=gpBookLoad(D,books.find(q=>q.id==='pen'));P.lnR=P.lnR.slice().reverse();
+  const saved=gpBookSave(P,'  후반 승부  ',true).item;
+  ok(saved.name==='후반 승부'&&saved.players&&!gpBookFit(saved)&&!G.gplan&&!gpBooks(opp).length,'구단 분리 또는 초안 저장');
+  const first=P.lnR[0][0], book=JSON.stringify(saved), snap=gpBookLoad(D,saved,true), tactics=gpBookLoad(D,saved,false);
+  ok(tactics.lnR[0][0]===D.lnR[0][0]&&snap.lnR[0][0]===first&&snap.pc===90,'선택한 범위 밖 복원');
+  snap.lnR[0][0]=null;snap.situ[0].a='more';P.pen.su.reverse();
+  ok(JSON.stringify(saved)===book,'보관함과 현재 타순·지시가 공유됨');
+  const player=G.players[first];player.team=opp;player.e1=0;
+  ok(gpBookFit(saved)&&!gpBookLoad(D,saved,true)&&gpBookLoad(D,saved).pc===90,'이적한 선수 복원 또는 전술까지 차단');
+  player.team=U;player.e1=1;
+  ok(gpBookSave(D,'후반 승부').err&&gpBookSave(D,' ').err&&gpBookSave(D,'스몰볼').err,'중복·공백 이름 허용');
+  const replaced=gpBookSave(D,'새 이름',false,saved.id).item;
+  ok(replaced.id===saved.id&&gpBooks().length===1&&!replaced.players,'선택한 전술 덮어쓰기');
+  for(let i=1;i<GP_BOOK_MAX;i++)ok(gpBookSave(D,'개인 전술 '+i).item,'전술 저장 '+i);
+  ok(gpBookSave(D,'상한 초과').err&&gpBookRemove(saved.id)&&gpBooks().length===GP_BOOK_MAX-1,'상한과 삭제');
+  ok(__rngCalls()===r&&!G.gplan,'보관함이 난수 또는 합의를 변경');
+});
+T('[전술설계1215] 육성 대타와 개인 1순위, 마지막 포수, 수비 조건의 우선순위를 지킨다',()=>{
+  fresh(); const {U,opp}=gpFixture1215(); G.day=G.cal.open+2;
+  const build=()=>{
+    const s=withRng(333,()=>gameSide(U,G.day,false)), i=s.order.findIndex(p=>s.posOf[p.id]==='DH');
+    s.idx=i;const b=s.order[i], bench=s.bench.filter(p=>!p.isP&&!isC(p)&&healthy(p));
+    ok(i>=0&&bench.length>=2,'지명타자와 벤치 필요');
+    const [young,veteran]=bench;young.age=22;veteran.age=31;
+    s.bench=[veteran,young];s.box.set(b.id,{...bz(),ab:3,h:0});
+    b.r={...b.r,con:30,eye:30,pow:30};young.r={...b.r,con:60,eye:60,pow:60};veteran.r={...b.r,con:75,eye:75,pow:75};
+    s.tac=tacFix({});s.gpNow={ph:{r:{a:'young'}}};
+    return {s,young,veteran,i};
+  };
+  const f=build();ok(phSub(f.s,7,4,{th:'우'})&&f.s.order[f.i]===f.young,'경기 후반 젊은 대타 우선 누락');
+  const g=build();g.s.php={R:g.veteran.id};ok(phSub(g.s,7,3,{th:'우'})&&g.s.order[g.i]===g.veteran,'대타 1순위 무시');
+  const fs={tid:U,gpField:{rules:[gpFieldRule('dp',{id:'dp'}),gpFieldRule('base')]}};
+  gpSitStart(fs,{tid:opp},[{k:'al',a:'deep'}]);
+  gpSitChoose(fs,'al',{inn:8,op:opp,lead:1,slot:3},14);
+  const C=gpFieldContext(f.young,{th:'우'},8,0,[f.young,null,null],1,false,false);
+  ok(gpSitField(fs,1,C,true,0).axes.id==='dp'&&fs.gpNow.al.skip,'수비 탭 규칙을 덮어씀');
+  C.base=[null,null,null];ok(gpSitField(fs,1,C,true,1).axes.od==='deep','기본 배치의 상황 지시 누락');
+});
+T('[전술설계1215] 합의 없는 경기에 다른 상대 지시가 끼어들지 않고 실제 장면·난수와 기록이 같다',()=>{
+  fresh(); const {U,opp}=gpFixture1215();G.day=G.cal.open+2;
+  const state=JSON.stringify(G), other=G.teams.find(t=>![U,opp].includes(t.id)).id;
+  const run=use=>{
+    G=JSON.parse(state);worldReset();
+    const D=gplDefault();D.pc=90;
+    if(use)D.situ=Object.entries(GP_SIT_SAMPLES).map(([k,s])=>({k,...s[0],op:other}));
+    gpSubmit(D);
+    return withRng(135704,()=>{
+      const g=simGame(G.day,U,opp,false);
+      ok(!g.S.h.gpSitu&&!g.S.a.gpSitu,'다른 상대 또는 AI에 지시가 적용됨');
+      return JSON.stringify([g.score,g.pbp,g.line,g.ev,[...g.S.h.box],[...g.S.a.box],R()]);
+    });
+  };
+  ok(run(false)===run(true),'상황을 만나지 않은 경기의 결과 또는 난수가 바뀜');
+});
+T('[전술설계1215] 실제 홈·원정 경기에서 다섯 가지 금지와 선발 60구 교체, 수비 배치, 마무리 조기 등판 결과까지 일치한다',()=>{
+  fresh(); const {U,opp}=gpFixture1215();G.day=G.cal.open+2;
+  const D=gplDefault();for(const p of actOf(U))if(!p.isP){p.r.spd=80;D.pi[p.id]={st:2};}
+  D.tac={...D.tac,st:2,bu:2,pr:2,ph:2,ibb:2};
+  D.situ=['st','bu','ph','pr','ibb'].map(k=>({k,a:'ban'})).concat([{k:'al',a:'deep'},{k:'hook',pc:60,a:'now'},{k:'cl',a:'early',from:7,bat:'heart'}]);
+  ok(!gpSubmit(D).err.length,'유효한 여덟 작전 합의');
+  let changes=0,early=0,met=0;
+  for(let i=0;i<10;i++){
+    const h=i%2?U:opp,a=h===U?opp:U, me=h===U?'h':'a',away=me==='a'?'h':'a';
+    const raw=withRng(20261215+i,()=>simGame(G.day,h,a,false)),s=raw.S[me];
+    const g=gameRecord(G.day,h,a,raw,'정규시즌'), q=g.gpReview, f=q.facts.m, x=g.box[me];
+    ok(!raw.S[away].gpSitu&&q.decisions.length===8,'유저 구단에만 합의');
+    ok(!f.st&&!f.bu&&!f.ph&&!f.pr&&!f.ibb&&x.bat.every(b=>!b.sb&&!b.cs&&!b.sh),'금지 위반');
+    ok(f.al===g.box[away].bat.reduce((n,b)=>n+b.pa,0),'수비 적용 타석 누락');
+    const hook=s.gpSitu.hook[0], cl=s.gpSitu.cl[0];
+    met+=s.gpSitu.st[0].n;
+    if(hook.used){changes++;ok(hook.used===1&&x.pit[0].pc>=60&&x.pit[0].pc<80&&g.pbp[hook.plays[0]][1]==='PC','선발 교체 시점 오류');}
+    if(cl.used){
+      const idx=cl.plays[0],pc=g.pbp[idx],half=pc[0];
+      const slot=g.pbp.slice(0,idx).filter(p=>p[0]%2===half%2&&typeof p[1]==='number').length%9+1;
+      ok(half>=12&&slot>=3&&slot<=5&&pc[1]==='PC'&&pc[2]===s.pen[0].id,'상대 중심 타선이 아닌 시점에 조기 투입');
+      early++;
+    }
+    ok(new Set(x.pit.map(p=>p.id)).size===x.pit.length&&x.pit[0].pc>0,'투수 중복 또는 첫 타자 전 교체');
+    ok(f.penPc===x.pit.slice(1).reduce((n,p)=>n+p.pc,0)&&q.decisions.every(r=>r[2]==null||q.reel.includes(r[2])&&g.pbp[r[2]]),'불펜 소모나 장면 연결');
+    keepGame(g);gpReviewMail(g);
+  }
+  ok(changes>0&&early>0&&met>0&&gpTrends().n===10,'교체·조기 기용을 실제로 검증하지 못함 '+[changes,early,met]);
+});
+T('[전술설계1215] 벤치·구원 지시는 휴식과 직접 조작을 우선하고 조기 교체 실패를 다른 선수 강제 투입으로 바꾸지 않는다',()=>{
+  fresh(); const {U,opp}=gpFixture1215();G.day=G.cal.open+2;
+  const D=gplDefault(), c=G.players[D.pen.cl]; c.lastApp=G.day;
+  D.situ=[{k:'cl',from:6,a:'early'},{k:'hook',from:1,a:'now'}];
+  gpSubmit(D);
+  const g=withRng(5191,()=>simGame(G.day,U,opp,false)), s=g.S.h;
+  ok(!s.pitchers.includes(c.id)&&s.gpSitu.cl[0].used===0&&s.gpSitu.cl[0].skip,'등판 불가한 마무리 투입 또는 사유 누락');
+  ok(s.box.get(s.sp.id).bf>0,'타자도 마주치지 않고 내려간 선발');
+  const fs={tid:opp,cur:{th:'우'},box:new Map()},bs={tid:U,order:[{bt:'좌'}],idx:0};
+  gpSitStart(bs,fs,[{k:'pr',a:'more'},{k:'ph',a:'young'}]);
+  for(const k of ['pr','ph'])gpSitTurn(k,bs,fs,8,0,[{},null,null],0,15,{sd:bs,so:{sub:'m'}});
+  ok(!bs.gpNow.pr&&!bs.gpNow.ph&&!bs.gpSitu.ph[0].n,'직접 교체를 상황별 자동 기용으로 집계');
+});
+T('[전술설계1215] 실제 플레이별 득점과 성공은 적용된 지시 한 줄에만 집계하고 명령 장면을 재생한다',()=>{
+  fresh();const {U,opp}=gpFixture1215();G.day=G.cal.open+2;
+  const D=gplDefault();for(const p of actOf(U))if(!p.isP)p.r.spd=85;
+  D.situ=[{k:'st',a:'more',arm:'sp'},{k:'st',a:'more',arm:'rp'},{k:'bu',a:'more'},{k:'pr',a:'more'},{k:'ph',a:'more'},{k:'ibb',a:'more'}];
+  gpSubmit(D);
+  let used=0;
+  for(let i=0;i<8;i++){
+    const raw=withRng(740003+i,()=>simGame(G.day,U,opp,false)), rec=gameRecord(G.day,U,opp,raw,'정규시즌');
+    const q=rec.gpReview,m=q.facts.m, calls=gpSitReview(raw.S.h,rec);
+    const total=(k,j)=>calls.filter(x=>x.metric?.[0]===k).reduce((n,x)=>n+x.metric[j],0);
+    ok(total('st',2)===m.st&&total('st',1)===m.sb&&total('st',3)===m.stR,'도루 지시별 홈인 불일치');
+    ok(total('bu',2)===m.bu&&total('bu',1)===m.sac&&total('bu',3)===m.buR,'희생번트 득점 불일치');
+    ok(total('ph',1)===m.phOn&&total('ph',3)===m.phR&&total('pr',1)===m.prR,'대타·대주자 결과 불일치');
+    ok(total('ibb',2)===m.ibbNext&&total('ibb',1)===m.ibbZero,'고의4구 후속 타석 불일치');
+    if(m.st){used++;ok(q.decisions.some(([n,u,j])=>j!=null&&u>0&&q.cues[j].includes('도루')),'지시와 장면 연결 실패');}
+    keepGame(rec);
+  }
+  const t=gpTrends(0);
+  ok(used>0&&t.rules.filter(q=>q.metric?.[0]==='st').reduce((n,q)=>n+q.metric[1],0)===t.totals.sb,'시즌 도루 성공 누락');
+});
+T('[전술설계1215] 박스 25경기 보존과 별개로 최근 10·30경기와 시즌, 동시 경기 노출·중복·구단·연도를 구분한다',()=>{
+  fresh();const {U,opp}=gpFixture1215();G.day=G.cal.open+40;
+  const old=G.games.slice(), r=__rngCalls(), base=G.cal.open;
+  for(let i=0;i<36;i++){
+    const facts={tid:U,y:G.year,name:i%2?'A':'B',hand:i%2?'R':'L',m:{st:2,sb:1,penN:3,penPc:50+i,w:1,l:0},calls:[['도루',2,2,0,'st',1,2,0]]};
+    const rec={gid:100+i,home:U,away:opp,day:base+Math.floor(i/2),gpReview:{facts}};
+    gpRecordFacts(rec);gpRecordFacts(rec);
+  }
+  const x=gpTrends(),z=gpTrends(30),all=gpTrends(0);
+  ok(x.n===10&&z.n===30&&all.n===36&&x.totals.st===20&&z.totals.sb===30&&all.totals.penPc===2430,'10·30·시즌 분모와 실적');
+  ok(z.rules[0].metric[1]===30&&z.rules[0].metric[2]===60&&z.advice.k==='st','성과와 조언');
+  ok(gpTrends(30,{name:'A',op:opp,hand:'R'}).n===15&&!gpTrends(10,{name:'A',hand:'L'}).n,'기간을 자른 뒤 전술별 필터');
+  ok(gpTrends(0,{}, {day:base+17,gid:134}).n===34&&gpTrends(0,{}, {day:base+17,gid:135}).n===35,'같은 날 두 번째 경기 노출');
+  const data=JSON.stringify({gpLedger:G.gpLedger});
+  ok(JSON.stringify(svcOpen(JSON.parse(svcPack(data,true))))===data&&G.games.length===old.length,'세이브 왕복과 기존 박스 보존');
+  G.user=opp;ok(!gpTrends().n,'이직 후 이전 팀 노출');G.user=U;G.year++;ok(!gpTrends().n,'지난해 누적 이월');
+  ok(r===__rngCalls(),'분석 조회가 난수 소비');
+});
+T('[전술설계1215] 비로 멈춘 경기의 지시와 전술 이름을 재개 시 보존하고 확정 뒤 한 번만 기록한다',()=>{
+  fresh();const {U,opp}=gpFixture1215();G.day=G.cal.open+2;
+  const D=gpBookLoad(gplDefault(),gpBookList().find(x=>x.id==='power'));gpSubmit(D);
+  const first=simGame(G.day,U,opp,false,{halt:{inn:3}});
+  ok(first.susp&&!G.gpLedger,'중단 경기를 미리 기록');
+  const snap=JSON.parse(JSON.stringify(first.snap));G.day++;gpClear();gpSubmit(gpBookLoad(gplDefault(),gpBookList().find(x=>x.id==='small')));
+  const resumed=simGame(G.day,U,opp,false,{resume:snap}), s=resumed.S.h;
+  ok(s.tac.st===0&&s.gpTrace.name==='장타 중심'&&s.gpSitu.bu[0].r.a==='ban'&&!s.tacN.bu,'재개 때 새 계획에 섞임');
+  const rec=gameRecord(G.day,U,opp,resumed,'정규시즌');keepGame(rec);gpReviewMail(rec);
+  ok(gpTrends(0).n===1&&gpTrends(0).games[0].name==='장타 중심'&&gplDefault().tac.st===2,'재개 경기 중복 또는 다음 계획 손실');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;

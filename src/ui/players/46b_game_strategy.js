@@ -203,7 +203,7 @@ function gpMatchupView(s){
     return `<section class="gps-debate"><h3>${esc(t.title)}</h3><span class="gps-note">${esc(t.sub)}</span>
       <div class="gps-options">${choices}</div>${remove}</section>`;
   }).join('');
-  return `<p class="gps-note">주제마다 한 명의 안을 고릅니다. 선택한 지시는 해당 상대에게만 가장 먼저 적용되며 이전에 고른 같은 주제의 제안을 교체합니다. 직접 만든 지시는 남습니다.</p>
+  return `<p class="gps-note">주제마다 의견 하나를 고르세요. 이전에 고른 같은 주제의 제안을 교체하고 이 상대에게만 먼저 적용합니다. 직접 만든 지시는 남습니다.</p>
     ${chats}${gpToolError(s)}${gpToolFoot(gpToolButton('apply','','초안에 담기','primary',gpSame('situ',D,next)),'팀 작전에서 순서와 조건을 바꿀 수 있습니다.') }`;
 }
 function gpMatchupAction(s,a,v){
@@ -257,7 +257,7 @@ function gpBookView(s){
   const custom=books.filter(q=>!q.builtin), count=custom.length;
   return `<section><div class="gps-cap"><h3>내 전술 · ${count}/${GP_BOOK_MAX}</h3>${btn('new','','현재 초안 저장','primary',count>=GP_BOOK_MAX)}</div>
     ${s.msg?`<p class="good" role="status">${esc(s.msg)}</p>`:''}
-    ${count?`<div class="gps-books">${cards(custom)}</div>`:'<p class="gps-note">이 구단에서 쓰고 싶은 초안을 이름을 붙여 보관하세요.</p>'}</section>
+    ${count?`<div class="gps-books">${cards(custom)}</div>`:'<p class="gps-note">초안에 이름을 붙여 두면 이 구단에서 다시 불러올 수 있습니다.</p>'}</section>
     <section><h3>기본 전술</h3><div class="gps-books">${cards(books.filter(q=>q.builtin))}</div></section>
     <p class="gps-note">전술을 누르면 변경 사항을 먼저 확인합니다. 감독과 합의하기 전까지 실제 경기에는 반영되지 않습니다.</p>`;
 }
@@ -324,7 +324,7 @@ function gpTrendView(s){
   const a=t.advice, suggestion=gpMgr(G.user)?btn('adjust',a.k,GP_TAC[a.k][0]+' 지시 검토','small'):'';
   const recent=t.games.slice(0,30).reverse(), high=Math.max(1,...recent.map(g=>g.m.penPc));
   const bars=recent.map(g=>`<i style="height:${Math.max(2,Math.round(g.m.penPc*100/high))}%" title="${dmd(g.d)} · ${esc(tshort(g.op))}전 ${g.m.penPc}구"></i>`).join('');
-  const rules=t.rules.map(r=>`<div><span>${esc(r.label)}</span><b>${r.ban?`금지 적용 ${r.n}회`:`조건 ${r.n} · 실행 ${r.used}`}</b></div>`).join('');
+  const rules=t.rules.map(r=>`<div><span>${esc(r.label)}</span><b>${r.ban?`금지 적용 ${r.n}회`:`조건 ${r.n} · 실행 ${r.used}`}</b>${r.metric?.[2]?`<small>${esc(gpSitOutcome(r.metric))}</small>`:''}</div>`).join('');
   const styles=t.styles.map(z=>`<div><b>${esc(z.name)} · ${z.n}경기</b><span>${z.w}승 ${z.l}패 ${z.n-z.w-z.l}무 · 도루 ${z.sb}/${z.st} · 불펜 ${(z.penPc/z.n).toFixed(1)}구/경기</span></div>`).join('');
   const past=t.games.slice(0,5).map(g=>{
     const m=G.mail.find(q=>q.gpBrief?.type==='post'&&q.sgid===g.id&&q.ctx?.tid===G.user&&!ibSpoiled(q));
@@ -363,6 +363,19 @@ function gpTrendAction(s,a,v){
     listSheetClose(); A.gpDetailed();
     gpRuleOpen(v,document.querySelector(`[data-a="gpSituation"][data-v="${v}"]`));return false;
   }
+}
+function gpDecisionRows(report,m){
+  const keys=report.decisions;
+  if(!keys?.length)return '';
+  const canReplay=m&&gpReelGame(m)>=0, offset=report.rows.length-keys.length;
+  const rows=keys.map(([n,used,scene],i)=>{
+    const [title,text]=report.rows[offset+i];
+    const replay=scene!=null&&canReplay?`<button type="button" class="btn small" data-a="gpReplay" data-v="${esc(m.id)}|${scene}">장면 보기</button>`:'';
+    return {n,used,html:`<div class="gps-event"><div><b>${esc(title.replace(/^상황 · /,''))}</b><span>${esc(text)}</span></div>${replay}</div>`};
+  }).sort((a,b)=>b.used-a.used||b.n-a.n);
+  const met=rows.filter(q=>q.n), show=met.slice(0,3), rest=rows.slice(show.length);
+  const more=rest.length?`<details class="gps-other"><summary>${show.length?'다른 지시':'해당 상황이 없었던 지시'} ${rest.length}개</summary>${rest.map(q=>q.html).join('')}</details>`:'';
+  return `<section class="gps-events"><h3>상황별 지시 · ${keys.length}개 중 ${met.length}개 조건 충족</h3>${show.map(q=>q.html).join('')}${more}</section>`;
 }
 function gpBriefExtra(report,m){
   if(!m||m.ctx?.tid!==G.user||G.unemp||ibSpoiled(m)||spoilG())return '';

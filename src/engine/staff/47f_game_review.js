@@ -137,7 +137,7 @@ function gpReviewMake(rec,s){
     return log.length?[p.n+' '+log.join(', ')]:[];
   });
   if(pi.length)add('선수별 지시',pi.join(' / '));
-  const calls=gpSitReview(s);
+  const calls=gpSitReview(s,rec);
   for(const x of calls)add('상황 · '+x.label,x.text);
   const facts=gpGameFacts(rec,s,{steals,sb,bunts,sacs,buntHits,pinch,sp,relievers,field,calls});
   const plan=T.agreed.length?'합의 적용 · '+T.agreed.map(k=>GP_LBL[k]).join(', '):'감독 기본 운영';
@@ -154,6 +154,7 @@ function gpReviewMake(rec,s){
     if(!Number.isInteger(i)||!plays[i]||reel.size>=7||reel.has(i))return;
     reel.add(i); cues[i]=label;
   };
+  for(const x of calls.filter(q=>q.scene>=0).slice(0,3))addPlay(x.scene,x.cue);
   const markers={ph:'대타 기용',st:'도루 시도',bu:'번트 시도',pr:'대주자',pc:'투구 한도',late:'필승조',cl:'마무리',hook:'선발 교체',ibb:'고의4구 뒤'};
   for(const [key,label] of Object.entries(markers)){
     const e=events(key)[0];
@@ -171,7 +172,8 @@ function gpReviewMake(rec,s){
     steals.length?['도루 성공',`${sb}/${steals.length}회`]:bunts.length?['희생 성공',`${sacs.length}/${bunts.length}회`]:['1·2번 득점',`${totals('r')}점`],
     T.cap&&sp?[`선발 한도 ${T.cap}구`,`${sp.pc}구`]:['불펜 실점',`${relievers.reduce((n,p)=>n+p.r,0)}점`]
   ];
-  return {type:'post',rows,keyStats,facts,head:[T.name!=='감독 기본'?T.name:'',plan,hand].filter(Boolean).join(' / '),follow,reel:[...reel].sort((a,b)=>a-b),cues};
+  const decisions=calls.map(x=>[x.n,x.used,reel.has(x.scene)?x.scene:null]);
+  return {type:'post',rows,keyStats,facts,...(decisions.length?{decisions}:{}),head:[T.name!=='감독 기본'?T.name:'',plan,hand].filter(Boolean).join(' / '),follow,reel:[...reel].sort((a,b)=>a-b),cues};
 }
 
 /* Non-blocking reports. Stable IDs outside mailSeq keep existing decision
