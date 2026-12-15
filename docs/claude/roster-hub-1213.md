@@ -31,3 +31,5 @@ Owner 12-13: publish/download `.fopatch` rosters inside the app.
 - `PUT rosters/ID` edits body only. `POST rosters/ID/comments`, `PUT` or `DELETE .../comments/CID` and `POST .../comments/CID/report` require the device account. Limit each comment to 500 characters. Three distinct reports take a comment out of public views until moderation under `admin/rosters/comments`.
 - A library record keeps the source post ID through saving, copying, closing and reopening. Uploading remains explicit. The server resolves public author and title by ID, never from user-submitted labels. Editing an exported file on another device does not provide verified ancestry. Deleting the original removes its discussion, leaving independent copies playable.
 - Run `node tools/check-roster-threads-1215.cjs` after building. The browser test keeps all posts in a local, disposable instance.
+
+See also the [creator guide](roster-guide-1211.md) and [data entry notes](HANDOFF.md#roster-inputs).
