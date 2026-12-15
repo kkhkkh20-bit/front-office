@@ -86,3 +86,20 @@ test('wrangler 설정: Worker는 /api/*만 먼저 받고 정적 파일은 ./site
  assert.deepEqual(cfg.assets,{directory:'./site',binding:'ASSETS',run_worker_first:['/api/*']});
  assert.ok(!cfg.kv_namespaces||cfg.kv_namespaces.every(k=>k.binding==='SAVE_KV'&&/^[0-9a-f]{32}$/.test(k.id)),'가짜 KV id를 넣지 않는다');
 });
+
+test('기기 옮기기는 HTTP(S)에서만 서버를 확인하고 파일로 연 게임에서는 숨긴다',()=>{
+  const src=fs.readFileSync(path.join(root,'src/ui/shell/01c_transfer.js'),'utf8');
+  for(const protocol of ['file:','data:','http:','https:']){
+    const ctx={A:{},location:{protocol},fetch(){assert.fail('offline cards cannot contact the server');}};
+    vm.runInNewContext(src,ctx);
+    const online=protocol==='http:'||protocol==='https:';
+    assert.equal(ctx.xfAvail(),online,protocol);
+    if(!online){
+      ctx.xfProbe();
+      assert.equal(ctx.transferCard(),'',protocol);
+    }
+    delete ctx.fetch;
+    assert.equal(ctx.xfAvail(),false);
+    assert.equal(ctx.transferCard(),'');
+  }
+});
