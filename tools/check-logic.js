@@ -38968,6 +38968,59 @@ T('[QC 12-15 의료] 과거 부상 조회는 기록을 쓰지 않고 실제 치�
   ok(injEpisode(p)===last&&p.injId==='inj:'+p.id+':'+(G.day-2)+':1'&&last.id===p.injId&&p.injB==null,'실제 치료의 과거 저장 보정이 깨짐');
   ok(__rngCalls()===calls,'부상 번호 보정 난수');
 });
+T('[QC 12-15 치료 편집] 부상 이력의 삭제 거절과 뒤늦은 검증 오류가 이전 기록과 키를 바꾸지 않는다',()=>{
+  const {p}=IJ1206(), before=__rngCalls(), id='inj:'+p.id+':'+(G.day-40)+':0';
+  p.injHist=[{y:G.year,d:G.day-40,days:4,bk:G.day-36,k:'ham1'},{y:G.year,d:G.day-30,days:5,bk:G.day-25,k:'ham1'}];
+  const keep=JSON.stringify(p.injHist);
+  for(const patch of [{injDel:['없는기록']},{injDel:[id],injChr:{'없는부위':true}}]){
+    ok(edrPlayer(p.id,patch).err,'잘못된 항목 거절');
+    ok(JSON.stringify(p.injHist)===keep,'거절된 편집이 식별자 없는 기록을 변경함');
+  }
+  const r=edrPlayer(p.id,{injDel:[id]});
+  ok(!r.err&&p.injHist.length===1&&p.injHist[0].d===G.day-30,'선택한 이력만 삭제 '+r.err);
+  ok(p.injHist[0].id==='inj:'+p.id+':'+(G.day-30)+':1','남은 이력의 원래 키 보존');
+  ok(before===__rngCalls(),'편집이 주 난수 사용');
+});
+T('[QC 12-15 치료 편집] 과거 세이브에서 복귀 예정일이 빠진 현재 부상은 회복 없이 삭제할 수 없다',()=>{
+  const {p}=IJ1206(), calls=__rngCalls();
+  injStart(p,{days:30,k:'ham1'});
+  const h=injEpisode(p);delete h.ret;
+  const keep=JSON.stringify(p.injHist);
+  ok(edrPlayer(p.id,{injDel:[h.id]}).err&&p.injOut===30&&JSON.stringify(p.injHist)===keep,'치료 중인 이력이 사라짐');
+  const r=edrPlayer(p.id,{injDel:[h.id],injClear:true});
+  ok(!r.err&&p.injHist.length===0&&!p.injOut,'회복과 삭제 '+r.err);
+  ok(calls===__rngCalls(),'편집이 주 난수 사용');
+});
+T('[QC 12-15 치료 편집] 진통제 출전은 복귀가 아니며 치료 이력 삭제에는 회복 선택이 필요하다',()=>{
+  const {p}=IJ1206(), calls=__rngCalls();
+  injStart(p,{days:14,k:'ham1'});
+  const h=injEpisode(p);
+  injTreatApply(p,'pain',h.id,G.user);
+  ok(p.pain&&p.pain.id===h.id&&!p.injOut,'진통제 치료 시작');
+  const end=p.pain.end,keep=JSON.stringify([p.injHist,p.pain]);
+  ok(!medOverview(G.user).back.some(x=>x.p===p),'진통제 치료 시작을 실제 복귀로 집계함');
+  ok(edrPlayer(p.id,{injDel:[h.id]}).err&&JSON.stringify([p.injHist,p.pain])===keep,'진통제 치료 이력이 사라짐');
+  ok(!edtLocked(p,'injClear')&&edtLocked(p,'injDays')&&edtCell(p,'injNow').includes('진통제'),'치료 중 회복 가능, 결장 기간 편집 불가');
+  const r=edrPlayer(p.id,{injClear:true,injDel:[h.id]});
+  ok(!r.err&&!p.pain&&!p.injOut&&p.injHist.length===0,'치료 해제와 이력 정리 '+r.err);
+  G.day=end;
+  ok(!injPainTick(p)&&!p.injOut,'회복 처리 뒤 예전 결장 일정 재발');
+  ok(calls===__rngCalls(),'편집이 주 난수 사용');
+});
+T('[QC 12-15 치료 편집] 실제 진통제 치료 종료와 이후 재활 복귀는 한 번만 집계한다',()=>{
+  const {p}=IJ1206();
+  injStart(p,{days:12,k:'ham1'});
+  const h=injEpisode(p);
+  injTreatApply(p,'pain',h.id,G.user);
+  G.day=p.pain.end;
+  ok(injPainTick(p)&&p.injOut>0&&!p.pain,'치료 뒤 결장 시작');
+  const follow=injEpisode(p);
+  ok(follow!==h&&follow.from===h.id,'후속 치료 이력');
+  const r=edrPlayer(p.id,{injClear:true});
+  ok(!r.err&&!p.injOut&&follow.bk===G.day,'후속 치료 회복 '+r.err);
+  const returns=medOverview(G.user).back.filter(x=>x.p===p);
+  ok(returns.length===1&&returns[0].d===0,'실제 복귀까지 제외함');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;

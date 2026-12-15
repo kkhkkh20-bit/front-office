@@ -38,13 +38,13 @@ function edrCtView(p){ if(p.team==null)return '<p class="small muted">소속 구
     +`<label>구단 옵션${edrSel('copt',co,[0,1,2,3].map(y=>[y,y?y+'년':'없음']))}</label>`+(p.pOut&&!p.pOut.used?`<label class="chk"><input type="checkbox" data-edr="poutOff">옵트아웃 조항 삭제(${p.pOut.y}시즌 뒤)</label>`:'')
     +edrNumIn('svc',p.svc||0,`FA 등록 연수(자격 ${faSvc(p)}년)`)+edrCapLine(p); }
 /* 12-10 injury section: proneness, current injury (recover / days left), chronic part flags, history records to delete */
-function edrInjView(p){ const H=injRecords(p).filter(h=>h&&h.id); const g=injGlass(p);
+function edrInjView(p){ const H=edrInjHistory(p); const g=injGlass(p);
   const parts=[...new Set([...injChronicParts(p),...H.filter(h=>h.d!=null&&!injPartInferred(h)).map(h=>injPartOf(h,p))].filter(x=>x&&x!=='몸'))], other=edrInjParts().filter(x=>!parts.includes(x));
-  const cur=(p.injOut||0)>0?`<label class="chk"><input type="checkbox" data-edr="injClear">부상 회복(${esc(injNow(p))})</label>${edrNumIn('injDays',p.injOut,'남은 부상 기간(일)')}`:'<span class="small muted">지금 다친 곳 없음</span>';
+  const cur=(p.injOut||0)>0?`<label class="chk"><input type="checkbox" data-edr="injClear">부상 회복(${esc(injNow(p))})</label>${edrNumIn('injDays',p.injOut,'남은 부상 기간(일)')}`:p.pain?`<label class="chk"><input type="checkbox" data-edr="injClear">부상 회복(${esc(edrInjState(p))})</label>`:'<span class="small muted">지금 다친 곳 없음</span>';
   const dg=durGrade(p.inj??.14);
   const chr=`<fieldset class="edr-subs edr-chr"><legend>만성 부위</legend>${parts.map(pt=>`<label class="chk"><input type="checkbox" data-edr-chr="${esc(pt)}" data-o="${injChronic(p,pt)?1:0}"${injChronic(p,pt)?' checked':''}>${esc(pt)}</label>`).join('')||'<span class="small muted">기록된 부위 없음</span>'}<label>다른 부위 만성 지정<select data-edr="chrAdd" data-o=""><option value="">고르지 않음</option>${other.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('')}</select></label></fieldset>`;
-  const L=[...H].reverse().slice(0,40), open=h=>h.bk==null&&h.ret>G.day&&(p.injOut||0)>0;
-  const hist=`<div class="edr-ih">${L.map(h=>`<label class="chk"><input type="checkbox" data-edr-del="${esc(String(h.id))}">${esc(`${h.y??''}년 ${h.k?injName(h.k):'부상'} · ${h.days||0}일 · ${injPartOf(h,p)}${injPartInferred(h)?'(추정)':''}${h.chr?' · 만성':''}${open(h)?' · 치료 중':''}`)}</label>`).join('')||'<span class="small muted">부상 기록이 없습니다.</span>'}</div>${H.length>L.length?`<p class="small muted">최근 ${L.length}건만 보입니다.</p>`:''}`;
+  const L=[...H].reverse().slice(0,40);
+  const hist=`<div class="edr-ih">${L.map(h=>`<label class="chk"><input type="checkbox" data-edr-del="${esc(String(h.id))}">${esc(`${h.y??''}년 ${h.k?injName(h.k):'부상'} · ${h.days||0}일 · ${injPartOf(h,p)}${injPartInferred(h)?'(추정)':''}${h.chr?' · 만성':''}${h.edrActive?' · 치료 중':''}`)}</label>`).join('')||'<span class="small muted">부상 기록이 없습니다.</span>'}</div>${H.length>L.length?`<p class="small muted">최근 ${L.length}건만 보입니다.</p>`:''}`;
   return `<h3 class="edr-h">부상 ${g.lv?`<span class="pill ${g.lv>=2?'bad':'warn'}">${INJ_GLASS_L[g.lv]}</span>`:''}</h3><div class="edr-grid2">${edrNumIn('inj',edrInjV(p),`부상 체질(${EDR_INJ_MIN}~${EDR_INJ_MAX}, 지금 ${dg[0]})`)}${cur}</div>${chr}<p class="small muted edr-wide">부상 체질은 낮을수록 튼튼합니다(보통 14 안팎, 24 넘으면 잔부상 체질). 지울 부상 기록에 표시하면 재발 위험·만성 판정·유리몸 평가에서 빠집니다.</p>${hist}`; }
 function edrPView(S){ const p=G.players[S.id]; if(!p)return '<p class="small muted">선수를 찾을 수 없습니다.</p>';
   const K=p.isP?EDR_PK:EDR_BK, rk=K.filter(k=>p.r&&p.r[k]!=null);
