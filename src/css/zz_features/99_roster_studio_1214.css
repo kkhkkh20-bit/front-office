@@ -71,6 +71,9 @@
 #app .rse-form legend{font-weight:700;padding-inline:var(--space-2);font-size:var(--fs-title)}
 #app .rse-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(11em,1fr));gap:var(--space-3)}
 #app .rse-field{min-width:0}
+#app .rse-field.rse-mix-field{grid-column:1/-1}
+#app .rse-wrap textarea.rse-mix{min-width:0;line-height:1.5;white-space:pre-wrap;text-align:start;vertical-align:middle}
+#app .rse-t textarea.rse-mix{width:min(22em,66vw)}
 #app .rse-field>span{display:block;font-size:var(--fs-ctl);color:var(--muted);margin-bottom:var(--space-1)}
 #app .rse-field>div{display:flex;gap:var(--space-1);align-items:center}
 #app .rse-field :is(input[data-rse],.rse-sty){flex:1;min-width:0;max-width:100%;height:var(--h-toolbar);overflow:hidden;text-overflow:ellipsis}
@@ -367,6 +370,7 @@
 #app .rs-home .rs-menu .hub-tabs{flex:0 1 auto;margin:0;min-width:0}
 #app .rs-home .rs-menu .rs-add{flex:none;margin:0}
 #app .rs-home .rs-menu .hub-tabs button{margin:0;min-width:0}
+:is(#app,#sheet) .rs-lib-notice{display:flex;flex-shrink:0;align-items:center;flex-wrap:wrap;gap:var(--space-2);color:var(--bad);font-size:var(--ui-body);overflow-wrap:anywhere}
 #app .rs-home .rs-make{font-weight:700}
 #app .rs-home :is(.rs-make,.rs-methods button):hover{border-color:var(--focus);background:var(--panel2);color:var(--ink)}
 #app .rs-home :is(.rs-methods button,.rs-pick):focus-visible{outline:var(--hairline) solid var(--focus);outline-offset:calc(-1 * var(--space-1))}

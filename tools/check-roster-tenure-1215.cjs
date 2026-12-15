@@ -103,6 +103,10 @@ require('./lib/roster-browser-1214.cjs')(async({page,click,wait,fit,download,q,o
   }
   await page.setViewportSize({width:1366,height:768});
   await page.waitForTimeout(240);
+  const service=await cell(focused,'현 구단 1군 시즌');
+  assert.ok(!await service.evaluate(el=>el.matches(':placeholder-shown')),'manual service remains visible');
+  await service.fill('');
+  assert.ok(await service.evaluate(el=>el.matches(':placeholder-shown')),'clearing shows automatic service before blur');
   await fill(await cell(focused,'현 구단 1군 시즌'),'6');
   await click('rseSavePreview');
   await page.waitForFunction(id=>UI.rs?.preview&&UI.rs.sel!==id&&UI.sstep==='roster',saved);

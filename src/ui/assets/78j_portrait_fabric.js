@@ -40,8 +40,11 @@ function kitStitchSpec(t,id){
   const emb=l.emb,shape=emb?LOGO_EMB.indexOf(emb):-1;
   if(shape>=0&&KIT_STITCH_PATH[shape])return {shape};
   if(l.code)return {letters:l.code};
-  if(emb!=='글자'&&TEAM_DEF[id]&&nick===TEAM_DEF[id].nick)return {shape:id};
-  if(emb!=='글자'&&(id===10||id===11)&&!t?.disp&&!t?.abbr)return {shape:id};
+  // The editor's text-only badge uses the first two characters when the
+  // owner leaves its code empty. Keep those characters on the cap as well.
+  if(emb==='글자')return {letters:Array.from(nick||t.code||'BC').slice(0,2).join('')};
+  if(TEAM_DEF[id]&&nick===TEAM_DEF[id].nick)return {shape:id};
+  if((id===10||id===11)&&!t?.disp&&!t?.abbr)return {shape:id};
   if(id>=10&&!t?.disp&&!t?.abbr&&t?.city){
     const city=t.patchIdentity?.displayCity||t.city;
     return {letters:(kitCapInitial(city)+kitCapInitial(nick)).slice(0,2)};
@@ -49,8 +52,8 @@ function kitStitchSpec(t,id){
   const first=name.split(/\s+/)[0];
   return {letters:kitCapInitial((t?.abbr||first===t?.city)?nick:first)};
 }
-// A simple, user-supplied cap glyph still takes precedence. An entire
-// multi-colour club seal with a rim and lettering doesn't fit the panel.
+// Only the optional legacy automatic mode classifies uploads. The default
+// uses the same artwork as the club badge regardless of colours or detail.
 function kitSingleThread(mark){
   if(mark.singleThread!=null)return mark.singleThread;
   const d=markPixels(mark);
@@ -72,7 +75,11 @@ function kitSingleThread(mark){
 }
 function kitEmbroidery(kit,mark){
   if(!kit?.mark||typeof document==='undefined')return null;
-  if(kit.upload&&mark?.ok&&kitSingleThread(mark))return mark;
+  if(kit.upload){
+    const image=mark||kitMark(kit);
+    // Never cache a substitute monogram while the actual image is loading.
+    if(image&&!image.bad&&(!kit.autoCap||!image.ok||kitSingleThread(image)))return image;
+  }
   const {shape,letters}=kit.stitch||{},[lg,id]=String(kit.key).split(':');
   const label=letters||(lg==='sch'?kit.name[0]:KIT_CITY_LETTERS[lg]?.split(' ')[id])||kitCapInitial(kit.name);
   const ink=cLum(kit.cap)>.64?'#182339':shape===6?'#ffce47':'#f4f3ec';

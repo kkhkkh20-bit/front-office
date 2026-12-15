@@ -20,6 +20,10 @@ const savantReport=(()=>{
     whiff:['헛스윙 유도율',pct,'상대 타자의 스윙 중 헛스윙 비율입니다.'],
     chase:['체이스율',pct,'스트라이크 존 밖으로 던진 공에 상대 타자가 스윙한 비율입니다.'],
     csw:['CSW%',pct,'추적한 투구 중 타자가 지켜본 스트라이크와 헛스윙의 비율입니다.'],
+    vmax:['직구 최고 구속',speed,'그 시즌 직구 중 가장 빠른 공의 구속입니다. 직구 50구부터 비교합니다.'],
+    zone:['존 비율',pct,'던진 공 중 스트라이크 존 안에 들어간 비율입니다. 좋고 나쁨보다 승부 성향을 보여 주며, 높을수록 백분위가 높습니다.'],
+    zsw:['존 안 스윙률',pct100,'스트라이크 존 안에 온 공에 스윙한 비율입니다. 적극성을 보여 주며, 높을수록 백분위가 높습니다.'],
+    fpsw:['초구 스윙률',pct100,'타석의 첫 공에 스윙한 비율입니다. 성향 지표이며, 높을수록 백분위가 높습니다.'],
     whiffR:['헛스윙률',pct100,'스윙 중 헛스윙 비율입니다. 낮을수록 좋습니다.'],
     chaseR:['볼 스윙률',pct100,'스트라이크 존 밖에 온 공에 스윙한 비율입니다. 낮을수록 좋습니다.'],
     zc:['존 안 컨택률',pct100,'존 안에서 스윙해 파울을 포함해 배트에 맞힌 비율입니다.'],
@@ -36,10 +40,11 @@ const savantReport=(()=>{
     drs:['DRS',bxSg,'같은 포지션의 리그 평균과 비교해 수비로 막은 실점입니다. 수비 범위, 실책, 병살, 송구와 도루 저지를 반영합니다.']
   };
   const seasonKeys=pit=>pit?['era','whip','kpp','bbpp']:['ops','obp','iso','kp','bbp'];
-  const pitchKeys=pit=>pit?['velo','whiff','chase','csw']:['whiffR','chaseR','zc'];
+  const BAT_EXTRA={zsw:['존 안 투구','구'],fpsw:['타석 첫 공','구']};
+  const pitchKeys=pit=>pit?['velo','vmax','whiff','chase','csw','zone']:['whiffR','chaseR','zc','zsw','fpsw'];
   const ballKeys=pit=>pit?['ev','hh','brl','gb','xba','xslg','xwoba']:['ev','evM','hh','brl','sw','xba','xslg','xwoba'];
   const label=(k,pit)=>pit&&fields[k][3]||fields[k][0];
-  const unit=k=>['velo','ev','evM'].includes(k)?'km/h':'';
+  const unit=k=>['velo','vmax','ev','evM'].includes(k)?'km/h':'';
   const valid=Number.isFinite;
   const played=(p,h)=>h&&!h.pre&&(p.isP?h.outs||h.bf:h.pa);
   const blocked=y=>{const g=spoilG();return !!(g&&spoilYear(g)===y&&!/차전/.test(g.kind||''));};
@@ -62,7 +67,7 @@ const savantReport=(()=>{
       const note=pc==null?(empty==='비교 부족'?`비교 대상 ${size}명 · 15명부터 표시`:empty):`${size}명 중 ${pc}백분위`;
       m[k]={value,pc,raw:v,label:label(k,pit),unit:unit(k),empty,tip:`${name(p,y)}　${value}${valid(v)?unit(k):''}\n${detail} · ${note}`};
     }
-    for(const k of [...seasonKeys(pit),...(pit?[]:[...pitchKeys(false),'oaa','drs'])]){
+    for(const k of [...seasonKeys(pit),...(pit?[]:[...pitchKeys(false).filter(k=>!BAT_EXTRA[k]),'oaa','drs'])]){
       let detail=sample+' (기준 '+gate+')', reason=qual?'':'표본 부족';
       const v=stats[k], bk={whiffR:'whiff',chaseR:'chase',zc:'zc'}[k];
       if(bk){
@@ -82,9 +87,24 @@ const savantReport=(()=>{
       add(k,v,balls>=40?bxRank(peers,k,v,dir):null,peers.filter(q=>valid(q[k])).length,
         `추적 타구 ${count(balls)}개 (기준 40개)`,!balls?'기록 없음':balls<40?'표본 부족':'');
     }
+    if(!pit){
+      /* 12-15 zone swing% and first-pitch swing%: ranked among the same pool's batters (50 PA), from the batter pitch ledger */
+      const pool=pctPool(false,y);
+      for(const k of pitchKeys(false))if(BAT_EXTRA[k]){
+        const v=stats[k], [what,unitN]=BAT_EXTRA[k], [,den,min]=BAT_PITCH_METRICS[k];
+        const vals=pool.map(q=>q[k]).filter(valid);
+        add(k,v,qual&&valid(v)?leaguePercentile(vals,v,1):null,vals.length,`${what} ${count(pitch?den(pitch):0)}${unitN} · ${min}${unitN}와 50타석부터 비교`,!n?'기록 없음':!valid(v)||!qual?'표본 부족':'');
+      }
+    }
     if(pit){
       const all=Object.values(G.pitchY?.[y]||{});
-      for(const k of pitchKeys(true)){
+      for(const k of pitchKeys(true))if(k==='vmax'||k==='zone'){
+        const v=k==='vmax'?pitchTypeMax(pitch,'직구'):pitchRowValue(pitch,'zone');
+        const vals=all.map(r=>k==='vmax'?pitchTypeMax(r,'직구'):pitchRowValue(r,'zone')).filter(valid);
+        const rank=k==='vmax'?pitchTypeMaxPercentile(all,'직구',v):pitchRowPercentile(all,'zone',v);
+        const amt=k==='vmax'?pitch?.types?.['직구']?.n:(pitch?.zone||0)+(pitch?.outside||0), min=k==='vmax'?PITCH_VMAX_MIN:PITCH_ROW_METRICS.zone[2];
+        add(k,v,rank,vals.length,`${k==='vmax'?'직구':'추적 투구'} ${count(amt)}구 (기준 ${min}구)`,!n?'기록 없음':!valid(v)?'표본 부족':'');
+      }else{
         const fast=k==='velo', get=r=>fast?pitchTypeValue(r,'직구',k):pitchStatValue(r,k);
         const v=get(pitch), size=all.filter(r=>valid(get(r))).length;
         const [den,threshold]=PITCH_STAT_METRICS[k], min=fast?PITCH_TYPE_METRICS.velo[2]:threshold;
@@ -136,10 +156,10 @@ const savantReport=(()=>{
       const pc=pitchTypePercentile(peers,type,k,v);
       return `<td>${fields[k][1](v)}${valid(pc)?`<span class="sv-dot" style="background:${color(pc)}" aria-label="${pc}백분위">${pc}</span>`:''}</td>`;
     };
-    const help=`같은 구종을 던져 기준을 채운 투수가 15명 이상이면 수치 옆에 백분위를 붙입니다. 구속은 ${PITCH_TYPE_METRICS.velo[2]}구, 헛스윙률은 스윙 ${PITCH_TYPE_METRICS.whiff[2]}회, 체이스율은 존 밖 투구 ${PITCH_TYPE_METRICS.chase[2]}구부터 표시합니다. 기준에 못 미치면 —로 표시합니다.`;
+    const help=`같은 구종을 던져 기준을 채운 투수가 15명 이상이면 수치 옆에 백분위를 붙입니다. 구사율은 전체 ${PITCH_TYPE_METRICS.usage[2]}구, 구속은 ${PITCH_TYPE_METRICS.velo[2]}구, 헛스윙률은 스윙 ${PITCH_TYPE_METRICS.whiff[2]}회, 체이스율은 존 밖 투구 ${PITCH_TYPE_METRICS.chase[2]}구, 존 비율은 ${PITCH_TYPE_METRICS.zone[2]}구, CSW%는 ${PITCH_TYPE_METRICS.csw[2]}구부터 표시합니다. 기준에 못 미치면 —로 표시합니다.\n\nCSW%는 루킹 스트라이크와 헛스윙을 더해 그 구종 투구 수로 나눈 값입니다. 업데이트 전부터 이어진 시즌은 CSW%를 다음 시즌부터 셉니다.`;
     return `<section class="sv-group"><div class="sv-heading"><h3>구종별 비교 ${hiI(help)}</h3><span>색상 칸은 같은 구종의 백분위</span></div>
-      <div class="tw"><table class="sv-pitches" aria-label="구종별 투구 기록과 백분위"><thead><tr><th scope="col">구종</th><th scope="col">투구</th><th scope="col">구속 <small>km/h</small></th><th scope="col">헛스윙</th><th scope="col">체이스</th></tr></thead>
-      <tbody>${types.map(([type,t])=>`<tr><th scope="row">${esc(type)}</th><td>${count(t.n)}</td>${['velo','whiff','chase'].map(k=>cell(type,k)).join('')}</tr>`).join('')}</tbody></table></div></section>`;
+      <div class="tw"><table class="sv-pitches" aria-label="구종별 투구 기록과 백분위"><thead><tr><th scope="col">구종</th><th scope="col">투구 <small>구사율</small></th><th scope="col">구속 <small>km/h</small></th><th scope="col">헛스윙</th><th scope="col">체이스</th><th scope="col">존</th><th scope="col">CSW</th></tr></thead>
+      <tbody>${types.map(([type,t])=>`<tr><th scope="row">${esc(type)}</th><td>${count(t.n)}${valid(pitchTypeValue(x.pitch,type,'usage'))?`<small> ${pct(pitchTypeValue(x.pitch,type,'usage'))}</small>`:''}</td>${['velo','whiff','chase','zone','csw'].map(k=>cell(type,k)).join('')}</tr>`).join('')}</tbody></table></div></section>`;
   }
   function identity(x){
     const {p,h,y}=x, tid=h.t;

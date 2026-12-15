@@ -12,7 +12,7 @@ const PCT_QB_MIN=25;
 function pctQb(h,i){ const q=h&&h.qb; if(!q||!(q[0]>=PCT_QB_MIN))return null; return i===1?q[1]/q[0]:q[4]/q[0]*100; }
 /* pitch metrics 12-12: batter whiff%, chase% and zone contact% from the season's real pitches (46f G.batPY, pitch-engine plate appearances).
    Index 4 = 2 marks these rows. Below the sample minimum they are null, and the card falls back to the rating-based estimate (whiff/chase). */
-function pctPt(p,h){ const id=p.id??p.arch?.id, row=h&&h.y!=null&&id!=null&&(!h.lvl||h.lvl==='1군')?batPitchRow(id,h.y):null, v=k=>{ const x=batPitchValue(row,k); return x==null?null:x*100; }; return {whiffR:v('whiff'),chaseR:v('chase'),zc:v('zc')}; }
+function pctPt(p,h){ const id=p.id??p.arch?.id, row=h&&h.y!=null&&id!=null&&(!h.lvl||h.lvl==='1군')?batPitchRow(id,h.y):null, v=k=>{ const x=batPitchValue(row,k); return x==null?null:x*100; }; return {whiffR:v('whiff'),chaseR:v('chase'),zc:v('zc'),zsw:v('zsw'),fpsw:v('fpsw')}; } /* 12-15 zsw/fpsw: Savant card and analysis only, not PCT_B rows */
 function pctVals(p,h){ const T=(p.arch?null:trackOf(p))||{}; if(p.isP){ const r=h&&h.outs?pRate(h):null; return {era:r&&r.era,whip:r&&r.whip,kpp:h&&h.bf?h.so/h.bf*100:null,bbpp:h&&h.bf?h.bb/h.bf*100:null,k9:r&&r.k9,bb9:r&&r.bb9,hr9:h&&h.outs?(h.hr||0)*27/h.outs:null,velo:T.velo,rpm:T.rpm,whiff:T.whiff,csw:T.csw,gb:T.gb}; }
   const r=h&&h.pa?bRate(h):null; return {ops:r&&r.ops,obp:r&&r.obp,iso:r&&r.slg-r.avg,bbp:h&&h.pa?h.bb/h.pa*100:null,kp:h&&h.pa?h.so/h.pa*100:null,ev:pctQb(h,1),hh:pctQb(h,4),...pctPt(p,h),...pctDef(h),whiff:T.whiff,chase:T.chase,run:T.run}; }
 let _pctC={k:null}, _bxPool={k:null};

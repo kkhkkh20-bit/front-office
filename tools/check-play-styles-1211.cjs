@@ -23,8 +23,7 @@ const {openSiteGame}=require('./lib/open-site-game.cjs');
         A.player(String(p.id));A.ptab('abil');
         return {id:p.id,styles:playStyles(p).map(k=>({key:k,title:TRAIT_TEXT[k][0],effect:TRAIT_TEXT[k][1]}))};
       });
-      // 12-14 old→new: the trait guide replaced the old chips. Match every key,
-      // title and numerical explanation.
+      // A profile must show the public explanation without appending a player's fit.
       const chips=page.locator('.pf-screen .traits-player:visible').first();
       await chips.waitFor();
       const lines=chips.locator('.trait-line');
@@ -35,7 +34,7 @@ const {openSiteGame}=require('./lib/open-site-game.cjs');
       for(const {key,title,effect} of data.styles){
         const line=chips.locator('[data-k="play-style:'+data.id+':'+key+'"]');
         assert.equal(await line.locator('summary').innerText(),title);
-        assert.ok((await line.locator('.trait-effect').textContent()).includes(effect));
+        assert.equal(await line.locator('.trait-effect').textContent(),effect,key);
       }
       const fit=async()=>{const d=await page.evaluate(()=>({w:innerWidth,h:innerHeight,sw:document.documentElement.scrollWidth,sh:document.documentElement.scrollHeight}));assert.ok(d.sw<=d.w+1,'horizontal overflow '+JSON.stringify(d));if(width>1000)assert.ok(d.sh<=d.h+1,'PC page scroll '+JSON.stringify(d));};
       await chips.scrollIntoViewIfNeeded();await fit();await page.screenshot({path:path.join(out,'profile-'+width+'.png')});

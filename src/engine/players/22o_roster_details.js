@@ -25,7 +25,7 @@ function exlDetailRules(lists,rg){
   rg('평균 구속',...EDR_VELO); rg('직구 비율',0,100,1); rg('인기(명성)',0,100);
   for(let i=1;i<=EDR_ARS_MAX;i++){
     const label='구종 '+i;
-    lists[label]=[...PITCHES,'없음',...(i===1?['자동']:[])];
+    lists[label]=[...PITCHES_ALL,'없음',...(i===1?['자동']:[])];
     rg(label+' 완성도',0,100,1); rg(label+' 비율',0,100,1);
   }
   for(const [,name] of exlRxCols())rg(name,20,80,1);
@@ -126,4 +126,7 @@ function exlLateApply(p,plan){
   if(!plan)return;
   const r=edrPlayer(p.id,plan.later);
   if(r.err)throw Error(r.err);
+  // A target can coincide with the generated platoon offset. Keep explicit
+  // zero offsets too, so exporting then changing a player ID retains the grade.
+  for(const k of ['vl','vr'])if(plan.later.rx?.[k]!=null)(p.rx??={})[k]??=0;
 }

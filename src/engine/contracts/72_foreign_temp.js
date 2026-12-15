@@ -5,7 +5,7 @@
    - 원 선수가 돌아오면 대체 선수를 내보내거나, 대체 선수를 정식 계약하고 원 선수를 내보낸다(교체 1회 차감).
    - 8월 15일까지 정식 계약한 선수만 포스트시즌에 나가므로 대체 계약은 정규시즌 끝에 끝난다.
    shortcut: 일반 외국인만 대상(아시아쿼터 대체는 세칙 확인 전이라 뺐다), 세칙이 확인되면 넓힌다 */
-const F_TMP_DAYS=42, F_TMP_MON=10*USD;
+const F_TMP_DAYS=rule('fTmpDays'), F_TMP_MON=rule('fTmpMonUsd')*USD;
 const fTmpMonthlyCap=()=>Math.round(F_TMP_MON*fEcoK());
 const fTmpFee=q=>Math.min(fTmpMonthlyCap(),round5(Math.min(q.ask,fNewCap())/6)); /* 한 달 지급액(시즌 6개월 기준 환산) */
 /* 처음 받은 진단 일수: 42일 진단 메일을 받은 다음 날 41일로 줄어 막히지 않게(검수 11-06). 규정은 진단 기준이다 */

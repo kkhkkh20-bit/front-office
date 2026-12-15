@@ -143,7 +143,7 @@ function rseAiInput(s,t){
       ${partial?`<div class="rsa-targets">
         ${choice('scope','내 명단',[['','모든 구단'],...rsInClubs(s.sheets).clubs])}
         ${a.task==='tenure'?choice('missing','요청할 경력',[['','직접 입력한 시즌 수가 없는 국내 선수'],['tenureAll','국내 선수 전체 · 직접 입력한 값 포함']]):''}
-        ${a.task==='records'?choice('missing','요청할 기록',[['',a.y-1+'년과 통산'],['career','통산 미입력 선수만'],['careerSeasons','시즌 기록은 있고 통산만 빈 선수'],['last',a.y-1+'년 미입력 선수만'],['careerAll','통산만 · 기존 기록 포함'],['lastAll',a.y-1+'년만 · 기존 기록 포함']]):''}
+        ${a.task==='records'?choice('missing','요청할 기록',[['',a.y-1+'년과 통산'],['splits','최근 3년 · 1군·2군, 좌우 상대, 구종'],['career','통산 미입력 선수만'],['careerSeasons','시즌 기록은 있고 통산만 빈 선수'],['last',a.y-1+'년 미입력 선수만'],['careerAll','통산만 · 기존 기록 포함'],['lastAll',a.y-1+'년만 · 기존 기록 포함']]):''}
         ${a.task==='records'&&a.missing==='career'&&n===0?'<p class="small muted">내보낸 표에는 시즌 합계가 이미 통산으로 들어갈 수 있습니다. 확인하려면 ‘통산만 · 기존 기록 포함’을 고르세요.</p>':''}
         ${s.tab==='p'&&Object.values(s.sel).some(Boolean)?toggle('selected','편집 표에서 선택한 선수만') :''}
         ${toggle('include','요청문에 이름·구단·생년월일 넣기')}
@@ -288,8 +288,8 @@ Object.assign(A,{
       if(!el.isConnected||UI.rse!==s||s.tool!==t||a.targets!==targets||!a.include||t.step!==0)return;
       if(!codec)throw Error('엑셀 도구를 불러오지 못했습니다. 요청문을 복사해 주세요.');
       const records=a.task==='records', period=rsAiPeriod(a.missing);
-      const title=records?(period==='career'?'통산':period==='last'?(a.y-1)+'년':'시즌과통산'):a.task==='tenure'?'현구단1군시즌':'등록병역';
-      const lists=records?{리그:['1군']}:a.task==='tenure'?{}:{등록:RSE_LISTS.등록,병역:RSE_LISTS.병역,'전역 연도':[a.y,a.y+1],'전역 월':Array.from({length:12},(_,i)=>i+1)};
+      const title=records?(a.missing==='splits'?'최근3년-좌우상대':period==='career'?'통산':period==='last'?(a.y-1)+'년':'시즌과통산'):a.task==='tenure'?'현구단1군시즌':'등록병역';
+      const lists=records?{리그:a.missing==='splits'?['1군','퓨처스']:['1군']}:a.task==='tenure'?{}:{등록:RSE_LISTS.등록,병역:RSE_LISTS.병역,'전역 연도':[a.y,a.y+1],'전역 월':Array.from({length:12},(_,i)=>i+1)};
       const name=['로스터',a.scope,title,targets.length+'명',a.chunk==='all'?'':(+a.chunk+1)+'차'].filter(Boolean).join('-').replace(/[\\/:*?"<>|]/g,'_');
       const rules=a.task==='tenure'?{[RS_FRAN_COL[1]]:{min:0,max:a.y-EXL_STAT_Y0,note:RS_FRAN_COL[2]}}:{};
       const bytes=codec.write(rsAiWorksheet(a),{lists,rules,roster:true});

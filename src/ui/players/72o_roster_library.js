@@ -187,10 +187,10 @@ function rsMakeView(s){
 function rsLocalView(s){
   const w=s.data&&!s.preview&&RS_WORLDS[s.y], pending=s.localRequest;
   const detail=s.preview||s.msg||pending;
-  return `<div class="rs-grid${detail?'':' rs-only-list'}">
+  return `${rsLibNotice(s)}<div class="rs-grid${detail?'':' rs-only-list'}">
     <section class="card rs-card ui-scroll" aria-label="내 로스터">
       ${rsLibView(s)}
-      <p class="small muted">로스터 이름을 누르면 명단이 보입니다.</p>
+      ${s.lib?.length?'<p class="small muted">로스터 이름을 누르면 명단이 보입니다.</p>':''}
       <div class="row between"><button class="lnk" data-a="rsGuide">사용법</button><button class="lnk" data-a="tsGo" data-v="fopatch">패치 파일로 시작</button></div>
     </section>
     ${detail?`<section class="card rs-card rs-result ui-scroll" aria-label="선택한 로스터">

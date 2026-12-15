@@ -2,7 +2,7 @@
    기준은 직전 시즌 성적이다. 구단은 1군 WAR로 인상 폭 상한을 정하고(newSalary), 같은 연차·능력 보류권 선수의 기준액 쪽으로 맞춘다.
    실제 KBO 연봉조정: 1984년 이후 신청 98건 중 조정위원회까지 간 20건에서 선수가 이긴 것은 2번(2002 류지현, 2021 주권)뿐이다.
    조정위원회는 구단안과 선수안 중 하나만 고른다. 게임에서는 1월 10일 신청 마감, 1월 20일 결정으로 둔다 */
-const ARB_SVC=3;
+const ARB_SVC=rule('arbSvc');
 function salBasis(p){ const yh=G.contract&&G.contract.y!=null?G.contract.y:(dobj(G.day).m<=2?G.year-1:G.year);
   const hh=seasonTotal(p,yh,'1군'); const enough=hh&&(p.isP?hh.outs>=75:hh.pa>=120); const war=hh?warOf(hh,p):0;
   const cap=!enough?15:war<=0?0:Math.round(clamp(war*.4,.03,1.9)*100); /* 표본이 적으면 newSalary처럼 1군·2군 기여로 최대 +15%(사용자 피드백 11-05: 상한 +0%인데 인상) */

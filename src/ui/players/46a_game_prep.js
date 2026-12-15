@@ -7,7 +7,7 @@ function gpActiveTab(){
   if(GP_BOARD_TABS.some(([k])=>k===UI.gpTab))return UI.gpTab;
   /* Surface tomorrow's meeting on first use. Keep an explicit choice on
      this device, including the original field view, ahead of this default. */
-  return G.mail?.some(m=>m.gpBrief?.type==='pre'&&m.ctx?.tid===G.user&&m.gpBrief.d===G.day+1&&!ibSpoiled(m))?'prep':'def';
+  return G.mail?.some(m=>m.gpBrief?.type==='pre'&&m.ctx?.tid===G.user&&gpSeriesContains(m.gpBrief)&&!ibSpoiled(m))?'prep':'def';
 }
 function gpChooseTab(v){
   UI.gpTab=GP_BOARD_TABS.some(([k])=>v===k)?v:'def';
@@ -36,9 +36,10 @@ function gpPrepHero(game){
   const links=`<div class="gpb-links">${latest?`<button type="button" class="btn small" data-a="gpBriefInbox" data-v="${esc(latest.id)}">직전 복기</button>`:''}<button type="button" class="btn small" data-a="gpBriefInbox">전술 소식</button></div>`;
   if(!game)return `<header class="gpb-hero gpb-no-game">${badge(G.user,36)}<div><b>다음 경기 미정</b><div class="muted">현재 명단으로 미리 준비할 수 있습니다.</div></div>${links}</header>`;
   const {d,home,op,ours,theirs,double,ps}=game;
+  const changed=gpSeriesChange(gpSeriesLive(),op,d,double?1:0,theirs?.id,theirs?.name);
   const starter=(id,p)=>`<div class="gpb-sp">${badge(id,36)}<div><b>${esc(tshort(id))}</b><span>${p?esc(p.name)+' · '+gpHandText(p.th==='좌'?'L':'R'):'선발 미정'}</span></div></div>`;
   return `<header class="gpb-hero">
-    <div class="gpb-when"><b>${dmd(d)} ${WD[dobj(d).w]} · ${home?'홈':'원정'}</b><span>${ps?esc(ps)+' · ':''}${double?'첫 경기 ':''}예상 선발</span></div>
+    <div class="gpb-when"><b>${dmd(d)} ${WD[dobj(d).w]} · ${home?'홈':'원정'}</b><span>${ps?esc(ps)+' · ':''}${double?'첫 경기 ':''}${changed?`<strong class="warn" title="${esc(changed)}">예상 선발 변경</strong>`:'예상 선발'}</span></div>
     <div class="gpb-pair">${starter(G.user,ours)}<strong>VS</strong>${starter(op,theirs)}</div>${links}
   </header>`;
 }
@@ -106,7 +107,7 @@ function gpPrepTactics(D,base,sp){
   const dis=UI.advRun?' disabled':'';
   const control=k=>{
     const [name,options]=GP_TAC[k], v=D.tac[k], orig=base.tac[k];
-    return `<div class="gpb-control"><b>${name}${v!==orig?`<small>기존 ${options[orig]}</small>`:''}</b><div class="seg" role="group" aria-label="${name}">${options.map((l,i)=>`<button type="button" class="${v===i?'on':''}" aria-pressed="${v===i}" data-a="gpTac" data-v="${k}:${i}"${dis}>${l}</button>`).join('')}</div><small>${labels[k]}</small></div>`;
+    return `<div class="gpb-control"><b><span>${name}${v!==orig?`<small>기존 ${options[orig]}</small>`:''}</span>${gpRowButton(D,k)}</b><div class="seg" role="group" aria-label="${name}">${options.map((l,i)=>`<button type="button" class="${v===i?'on':''}" aria-pressed="${v===i}" data-a="gpTac" data-v="${k}:${i}"${dis}>${l}</button>`).join('')}</div><small>${gpRuleSummary(D,k,labels[k])}</small></div>`;
   };
   const late=[D.pen.su[0],D.pen.su[1],D.pen.cl].map(id=>gpP(id)?.name||'미정').join(' → ');
   const personal=sp&&D.pi?.[sp.id]?.pc;
@@ -127,6 +128,7 @@ function gpPrepChanges(D,base,odds,chk){
   const names=(ids,empty='미정')=>[ids].flat().filter(id=>id!=null).map(id=>gpP(id)?.name||empty).join(', ')||empty;
   const roleChange=(title,a,b,empty)=>JSON.stringify(a)===JSON.stringify(b)?[]:[title+' '+names(a,empty)+' → '+names(b,empty)];
   const changes=k=>{
+    if(k==='situ')return gpSituDiff(D,base);
     if(k==='tac')return Object.keys(GP_TAC).filter(q=>D.tac[q]!==base.tac[q]).map(q=>{
       const [l,a]=GP_TAC[q]; return l+' '+a[base.tac[q]]+' → '+a[D.tac[q]];
     });
@@ -227,7 +229,7 @@ function gpPrepView(D,chk,odds,g,m){
     ${gpPrepNav()}${gpPrepHero(game)}
     <div class="gpb-main">
       ${gpPrepLineup(D,base,hand,game,chk.warn)}
-      <section class="gpb-staff" aria-label="작전 회의와 팀 작전">${tabs}<div class="gpb-detail gpb-${panel}-scroll">${support}</div></section>
+      <section class="gpb-staff" aria-label="작전 회의와 팀 작전">${tabs}<div class="gpb-detail gpb-${panel}-scroll">${['staff','tac'].includes(panel)?gpToolBar(D,game):''}${support}</div></section>
     </div>
     ${gpPrepFoot(D,chk,odds,g,m,game)}
   </div>`;
@@ -249,7 +251,12 @@ function gpReelLinks(m){
 function gpBriefHTML(report,m){
   const stats=report.keyStats?`<div class="gpb-score">${report.keyStats.map(([label,value])=>`<div><span>${esc(label)}</span><strong>${esc(value)}</strong></div>`).join('')}</div>`:'';
   const replay=m&&report.type==='post'?gpReelLinks(m):'';
-  return `<div class="gpb-report">${stats}<p>${esc(report.head)}</p>${replay}<dl>${report.rows.map(([title,value])=>`<div><dt>${esc(title)}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl><p>${esc(report.follow)}</p></div>`;
+  const extra=m&&!m.part&&m.ctx?.tid===G.user&&!G.unemp&&!ibSpoiled(m)&&!spoilG();
+  const series=extra&&report.series?.starts?gpSeriesPanel(report.series,null,m):'';
+  const details=extra?gpSeriesDetails(m):'';
+  const mode=extra?gpDeliveryControls():'';
+  const rows=report.decisions?.length?report.rows.slice(0,-report.decisions.length):report.rows;
+  return `<div class="gpb-report">${gpFallHeader(report)}${stats}<p>${esc(report.head)}</p>${gpFallTotals(report,m,extra)}${series}${details}${replay}${gpDecisionRows(report,m)}${report.type==='post'&&extra?gpBriefExtra(report,m):''}<dl>${rows.map(([title,value])=>`<div><dt>${esc(title)}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl>${report.type==='pre'?gpBriefExtra(report,m):''}<p>${esc(report.follow)}</p>${mode}</div>`;
 }
 Object.assign(A,{
   gpPrepOpen(v){
@@ -293,13 +300,14 @@ Object.assign(A,{
   gpBriefInbox(v){
     UI.mf='tactics'; UI.mfPriority='all'; UI.mfFrom=null; UI.mfUnread=false;
     UI.ibSel=null; UI.ibOpen=null; UI.mailFocus=null; UI._ibFirst=true;
-    const m=v&&mailById(v);
+    const m=v&&mailById(String(v).split('~')[0]);
+    UI.gpPart=v&&String(v).includes('~')?v:null;
     if(m?.gpBrief&&!ibSpoiled(m))return A.openMail(m.id);
     A.go('inbox');
   },
   gpReplay(v){
     if(UI.cast||UI.castRet||G.castHold||G.live||UI.advRun||spoilG())return toast('진행 중인 경기를 마친 뒤 다시 볼 수 있습니다.');
-    const [id,chapter]=String(v).split('|'), m=mailById(id), i=gpReelGame(m);
+    const [id,chapter]=String(v).split('|'), m=gpSeriesMail(id), i=gpReelGame(m);
     if(i<0)return toast('이 경기의 중계 기록이 남아 있지 않습니다.');
     /* The broadcast's edited recap ends on the final play. Keep the mail
        selected beneath it, with no live-game cursor or change to the save. */
@@ -311,7 +319,7 @@ Object.assign(A,{
     render();
   },
   gpReviewBox(v){
-    const m=mailById(v);
+    const m=gpSeriesMail(v);
     if(!m?.gpBrief||m.sgid==null||ibSpoiled(m)||G.unemp||m.ctx?.tid!==G.user)return;
     const i=G.games.findIndex(g=>g.gid===m.sgid);
     if(i<0)return toast('이 경기의 박스스코어는 보관 기간이 지났습니다.');

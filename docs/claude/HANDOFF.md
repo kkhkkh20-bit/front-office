@@ -1132,3 +1132,62 @@ See also [staff opinions and manager conversations](#staff-talk-1214).
 - After integrating pitch and FA changes through `fad0ad9a5`, `5f675b09a` passed the 83 focused rules, 318 units, world, all 15 comparison points and both GM and play-style browser checks at 1366 and 390 px. A pre-update season continued for 35 games with matching totals of 18,287 pitches. See [reproduction details](qc-1213.md#checks-after-the-pitch-and-fa-updates) and [Korean titles](qc-1213-list.md).
 - `54c645367` and `7c6aa5e79` restore the medical staff UI test and normal, fixture and five-season measurements. Use the exports from `tools/lib/headless-season.cjs` for headless setups. See [commands and tested revisions](qc-1213.md#repaired-medical-staff-and-season-tests--dec-15-utc).
 - `dbd281c99` integrates `6fa747459`. Three initial worlds and next draws match, all 318 units and 10 focused checks pass, and the 1366/390 roster flow passed 68 local API requests. [Shared QC history](qc-1213.md#roster-sharing-integration--dec-15-utc) · [184 Korean titles](qc-1213-list.md).
+
+## Icon
+
+- 2026-12-15 KST · `app-icon-1215-ready` · `7f0b1983e`, `0f4612c49`, `5a09a2e92`. The owner chose the embroidered 프 for the app and tab. Run `node tools/make-app-icons.cjs` with ImageMagick to export the five PNGs from `assets/app/icon-source.png`. Keep the cafe badge and title wordmark independent.
+- The single file embeds the tab and Apple artwork. The site and web manifest reference hashed icons and retain the old 192/512 paths, scope and start URL. The tab crops only cloth. The embroidery fits inside 37.6% of the maskable width from the centre.
+- Passed 12-11 (135) and 11-09b (43) on the builder. Merged `c2642affd` and passed both builds, static, fresh-world and RNG comparison, 패치 12-12 (1), 패치 사진 12-12 (1), 11-09b (43) and five site/title tests.
+- Chromium checked 1366×768 and 390×844, standalone icons, installability and a same-profile update from `6fa747459`. The previous and new icon bytes differ and local storage survived. No physical launcher test.
+
+## 2026-12-15 · codex-qc-1213 · Library and inbox recovery
+
+- [Reproduction and checks](qc-1213.md#library-and-inbox-recovery--dec-15-utc) · [Korean titles](qc-1213-list.md) · [Second full audit with replay commits](qc-1213-rules.md#rule-audit-at-c2fa5fa42). Of 4,927 titles at `c2fa5fa42`, 4,905 passed there and 22 passed on documented replays. The next registry is `c2642affd`, 5,080 titles.
+- Roster imports now stop at a cancelled write. Library failures preserve recoverable data and allow retry. Inbox rows and shortcuts reveal the requested article after marking it read. Re-run `tools/check-roster-cancel-1215.cjs` and `tools/check-inbox-1213.cjs`. Integrated `a005f4d4b` at `e5ae64c2e`. Both builds, site, static, 318 units, 32 focused rules and both browser tests passed. The production engine is unchanged.
+- The 16-team expansion career reached Jan 2038. The last four years passed regular and postseason reconciliation. The 12-season file passed the packer and all 34 available redraw comparisons. First entry into player views wrote manager cache data, under separate investigation.
+
+## 2026-12-15 · codex-qc-1213 · Pitcher availability
+
+- [Checks and reproduction](qc-1213.md#bullpen-availability-in-player-views--dec-15-utc) · [Titles](qc-1213-list.md). Player views and pitching plans use private manager memos. `f96857359` passed a fresh league and a 2038 file at 1366 and 390 px. `39fda1ced` passed game preparation and replay checks with WebGL both off and on. Main engine identical to `ccdf5ece7`. Keep `tools/check-bullpen-preview-1215.cjs` for future report changes.
+
+## 2026-12-15 · codex-qc-1213 · Roster imports and earned runs
+
+- [Evidence and commands](qc-1213.md#roster-import-recovery-and-earned-runs--dec-15-utc) · [Titles](qc-1213-list.md). `22830d71e` adds retry in table, club and in-game library pickers. `7c0fc41d3` adjusts two world checks for the new school metadata. All five game fingerprints stayed the same. The 5,080-rule audit of `c2642affd` is in progress. Keep checking the emergency-registration seed and the real-stat scope note in player analysis.
+
+## Series 1215
+
+- 2026-12-15 KST · `codex-tactics-1215` · `ca3e186f0`, `2881d306b`, `844b4458b`, `7e8bdd310`, `49fdb8731`, `3d799e86a`, `eb7b2290f`. Extends [game prep](#game-prep-1215). 소식함 → 전술 → 옵션 selects regular series or daily delivery starting next series. Our playoff games always get important prep and review mail without stopping play. The last review includes the round totals.
+- 경기 운영 → 경기 준비 → 시리즈 회의 offers batting orders by opposing hand and temporary steal instructions by starter. Only agreed plans affect games. Keep manual orders when clearing temporary instructions at series end. Four presets, 12 club slots and six conditions per tactic. First match wins. Preserve individual restrictions, pitching rest and live controls.
+- Keep the original forecast by playoff game number when dates shift. Old saves get official standings and the first measured game, with no backfill. Keep live spoiler checks on all nested links. The season ledger is independent of the 25 boxes and eight play logs.
+- Both builds, static and 318 unit checks passed. Passed 전술 (42, including 시리즈전술1215, 전술설계1215 and 전술회의1215), 12-11 (135), 11-09b (43), PS원자 (8), 자책 난수 호환 and 자책 오류 난수. Integrated through 5588e4c8c and checked 규칙 분리 0단계, 선수 만나기 장면, 능력치 S3 and 투구 지표. Full opening state and all 1,511,372 RNG calls matched. Compared 24 regular and 10 playoff games with unchanged plans, play, other mail and RNG. A calendar run with 54 temporary orders gave 58 regular report pairs in 144 games, five playoff pairs and two round totals. All seven starter changes matched the boxes. Also compared the four presets and two custom plans over 192 games.
+- `GP_SITE=1 node tools/check-game-strategy-1215.cjs` checks individual delivery. Add `GP_SERIES=1` for regular series or `GP_FALL=1` for playoffs. Chromium passed six sizes, 57 playoff card checks, 19 packaged routes and the five-width frame review. Verified 3D replays at 1366 and 390 px. Both widths loaded real IndexedDB saves from `a005f4d4b` in regular and playoff series, retaining old batting orders, a pitch cap and prior mail through a second reload. No physical phone or Safari checks. The WebKit download was blocked.
+
+## Traits
+
+- 2026-12-15 KST · `traits-text-1215-ready` · `f96ab8de3`. Profiles and the Settings catalogue share 40 plain-language effects. Keep triggers, trade-offs and synergies visible. Leave formulas, fit values and coefficients out of the UI and guide media. Retired two formula images from the Dec 12 note and updated its cafe draft.
+- Both builds, static and site checks passed. Engine bytes, new-game state and RNG matched `43cfacd5a`. Passed `[특성` (8), `패치 12-12` (1), `패치 사진 12-12` (1), `12-11` (135), `11-09b` (43) and five site/title tests.
+- Chromium passed `check-trait-show-1212-ui.cjs` and `check-play-styles-1211.cjs` at 1366 and 390 px, including actual game records. Profile ↔ book links and opponent discovery also passed at 360 px. All 40 previous texts failed the new guard. No physical phone or Safari test.
+
+## 2026-12-15 · codex-qc-1213 · Player meeting notices and pitch-mode checks
+
+- [Evidence and commands](qc-1213.md#player-meetings-pitch-modes-and-calendar-stops--dec-15-utc) · [Titles](qc-1213-list.md). `d215c8e6f` expires yesterday's player meeting result and cooldown notice. Current-day messages and the shell's repeated-tap protection stay in place.
+- `c33ecd422` retains both original and new foreign registration checks. `bfcf5b509` covers original and full-pitch ladder series, a real agent stop and two complete weeks. Keep the old controls. The 5,080-title audit at `c2642affd` is still in progress. The first four failures have separate cold passing replays. Do not count later scenarios in that snapshot.
+
+## Roster inputs
+
+- 2026-12-15 KST · `codex-roster-share-1215` · `75ecd7605` and `adf8c78dc`, integrated at `09e88178f`. Creator workbooks, AI requests and profiles now carry seasonal workloads, opponent splits, pitch shares and speeds. The estimator respects the level, season, role and sample size. Manual values take priority. The first camp uses prior pitching roles and relief workloads only for applicable roster starts. See [creator guide](roster-guide-1211.md). No third-party rosters or images are bundled.
+- Both builds, static and split site passed. Against `origin/main` at `fa8046d5f`, the full new-game state and RNG matched, as did same-output through opening +40 for seeds 11/22/33. Use a current base engine to compare gameplay. The archived November fixture already differs upstream.
+- The passing logic filters included `로스터 기준 12-15` (8), `로스터 전력 12-15` (2), `로스터 AI 12-14` (14), `로스터 제작 12-14` (27), `로스터 공유소 12-13` (1), `로스터 경력 12-15` (6), `로스터 현재 경력 12-15` (2), `투수 정보` (6), `[보직]` (1), `구종 추가 12-14` (2), `QC 12-14 구종` (4), `12-09r` (6), `12-11` (135), `11-09b` (43). The full unfiltered suite was skipped.
+- Chromium checks during integration passed for `check-roster-{splits-1215,assist-1214,studio-1214,collab-1214,import-list-1215,cancel-1215,tenure-1215}.cjs` plus profile and records pages on desktop and mobile. Both sample years opened and reloaded for all ten team choices. No live hub writes or physical-device testing.
+- 2026-12-15 KST · `codex-roster-share-1215` · `4a9a6a724`. The repeat tenure test on `47627ec05` caught a missing automatic-value hint when clearing an existing count. Restored it without changing stored values. The season pitch mix now accepts line breaks in both the table and a full-width detail field. Passed both builds, static, site, identical engine bytes, main new-game state and RNG, `로스터 기준 12-15` (8), `check-roster-tenure-1215` and `check-roster-splits-1215` with three lines at 1366, 390 and 320 px. Local hub with mock storage and `ROSTER_STRESS=1` assist checks also passed during this round. No live test submissions.
+
+## Cap uploads
+
+- 2026-12-15 KST · `codex-portrait-logo-1215` · code `d2be075eb`, [comparison and cafe draft](../cafe/2026-12-15-cap-uploads.md) `3f175b1b3`, integration `36ebded1d`. A detailed upload used to be replaced by initials. Registered artwork now wins by default for every domestic club. The browser-only automatic option retains the old selection rule. The editor shows the cap and honours patch priority. Keep complete uploaded portraits intact.
+- Passed both builds, static, identical engine bytes and full start-world/RNG comparison (1,511,372 calls). Rules passed for `11-09b` (43), `12-11` (135), `얼굴` (16), `로고` (12), `유니폼 12-14` (3), `남색 모자`, `구단 주색 변경`, `패치 12-12`, `패치 사진 12-12` and upstream `겨울 리뷰 12-02 FA 결정 기한` (one each).
+- Chromium passed `check-portrait-uniforms-1214.cjs --all` (3,259 cells per size, 400 colour swaps), split-site uniforms and careers, cap anchors including the ten reviewed fallback poses, settings tabs/drafts, logo crop, FA and FACE21. Checked previous saves, patch removal, 20 simultaneous logos, 320–1536 px and blocked preference writes. Test artwork only. No reporter assets, physical iOS test or public cafe post.
+
+## 2026-12-15 · codex-qc-1213 · Partial pitching records
+
+- `6f082c747`, `bf7718041` validate implicit AB and season counts before updating roster history. Keep unknown optional values blank, and check split totals over all clubs for the same season and tier. Reproduce with `ONLY='QC 12-15 상대 타수' RULE_CACHE=0 JOBS=1 node tools/check-logic.js`. `feb8dccbf` tests clearing service years on a copy with the upstream automatic hint.
+- Integrated `93a3f4e98`, checked engine identity, 318 units, 64 distinct rules, browser paths, 16 seasons and the next January save. [Evidence and commands](qc-1213.md#roster-season-totals-and-partial-edits--dec-15-utc) · [Titles](qc-1213-list.md) · [Rule audits](qc-1213-rules.md).

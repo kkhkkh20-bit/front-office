@@ -36,6 +36,27 @@ const SIZES=[[1366,768],[1920,1080],[1024,768],[1093,614],[390,844]];
         if(!(note&&vis(note))&&!toastEl)console.log('talk-debug',JSON.stringify({note:!!note,np:note&&note.parentElement&&note.parentElement.className,toast:t&&t.className+'|'+t.textContent}));
         return {msg:UI.pTalkMsg&&UI.pTalkMsg.t,note:vis(note)?note.textContent:'',toast:toastEl?toastEl.textContent:''}; });
         assert.ok(r.msg&&(r.note.includes(r.msg)||r.toast.includes(r.msg)),n+' result not shown '+JSON.stringify(r)); if(want)assert.ok(want.test(r.msg),n+' unexpected result '+r.msg); return r.msg; };
+      /* player-talk2 (owner: "감독 대화창처럼"): a successful act opens the same 면담 window as manager meetings (.meet-page): place in the heading,
+         face, lines, 3 answer options; an answer adds GM line + reply + one result line in stage words; 면담 마치기 returns to the player screen */
+      const scene=async (n,pid)=>{ await page.locator('.meet-page').waitFor({state:'visible'});
+        const r=await page.evaluate(()=>{ const d=document.querySelector('.meet-page');
+          const top=e=>{ const q=e.getBoundingClientRect(), x=q.left+q.width/2, y=q.top+q.height/2, h=document.elementFromPoint(x,y); return !!h&&e.contains(h); };
+          return {pt:!!(UI.meet&&UI.meet.pt),head:d.querySelector('.meet-heading .eyebrow').textContent,face:!!d.querySelector('.meet-heading .mt-h .av,.meet-heading .mt-h img,.meet-heading .mt-h svg'),
+            lines:d.querySelectorAll('.mt-log .mt-l').length,ch:d.querySelectorAll('.mt-opts [data-v^="pt:"]').length,chTop:[...d.querySelectorAll('.mt-opts [data-v^="pt:"]')].every(top)}; });
+        assert.ok(r.pt&&r.face&&r.lines>=2&&r.ch===3&&r.chTop,n+' talk window '+JSON.stringify(r)); assert.ok(!/선수 면담실/.test(r.head),n+' place '+r.head);
+        await fit(n+' scene'); await shot(n+'-scene');
+        // On phones the answer can land under the previous tap. Let the
+        // shell's 400 ms protection expire before deliberately choosing it.
+        await page.waitForFunction(()=>!UI._clk||performance.now()-UI._clk.t>=410);
+        await page.locator('.mt-opts [data-v="pt:1"]').click();
+        const r2=await page.evaluate(()=>{ const S=[...document.querySelectorAll('.meet-page .mt-log .mt-sys')], last=S[S.length-1]; return {lines:document.querySelectorAll('.meet-page .mt-log .mt-l').length,ch:document.querySelectorAll('.mt-opts [data-v^="pt:"]').length,res:last?last.textContent:''}; });
+        assert.ok(r2.lines===r.lines+2&&r2.ch===0,n+' answer step '+JSON.stringify(r2)); assert.ok(/친밀도/.test(r2.res)&&!/[0-9%]/.test(r2.res),n+' result line '+r2.res);
+        await fit(n+' answer'); await shot(n+'-answer');
+        await page.locator('.meet-page [data-a="meetClose"]').first().click(); await page.waitForFunction(id=>!UI.meet&&UI.sheet===id,pid);
+        const msg=await page.evaluate(()=>UI.pTalkMsg&&UI.pTalkMsg.t); assert.ok(msg,n+' summary kept'); await fit(n+' closed'); return msg; };
+      const nextTo=async n=>{ const r=await page.evaluate(()=>{ const t=[...document.querySelectorAll('.pl-talk')].find(e=>e.offsetParent); if(!t)return null; const prev=t.previousElementSibling, b=t.getBoundingClientRect();
+        return {prev:prev&&prev.dataset?prev.dataset.v:null,cls:prev&&prev.className,x:[Math.round(b.left),Math.round(b.right)],vw:innerWidth}; });
+        assert.ok(r,n+' no talk button'); assert.equal(r.prev,'bond',n+' 만나기 not next to 면담 '+JSON.stringify(r)); assert.ok(r.x[0]>=0&&r.x[1]<=r.vw,n+' 만나기 off screen '+JSON.stringify(r)); };
       const setup=async kind=>page.evaluate(kind=>{ DEMO.on=false; newGame(6); G.cfg=G.cfg||{}; G.cfg.edrAck=true; G.tut={done:true,step:99}; G.medSet=true; UI.title=false;
         if(kind==='fresh')personalState().cash=50; else { delete G.personal; if(G.myC)G.myC.earn=0; }
         UI.sheet=null; UI.tab='roster'; render(); },kind);
@@ -48,16 +69,30 @@ const SIZES=[[1366,768],[1920,1080],[1024,768],[1093,614],[390,844]];
 
       /* 1) fresh game, cash 50: paid act runs, turns off, and pressing it again says why */
       await setup('fresh'); const pid=await openFromList('fresh');
-      await fit('profile'); await shot('profile');
+      await fit('profile'); await shot('profile'); await nextTo('profile');
       await openMenu('fresh'); await fit('menu'); await shot('menu');
       await page.locator('.pl-talk.open .mmenu-i[data-v^="meal:"]').first().click();
-      const m1=await seen('fresh meal');
+      const m1=await scene('meal',pid);
       const r=await page.evaluate(id=>({last:G.personal.last.meal===G.day,t:UI.personalTarget===id}),pid);
       assert.ok(r.last&&r.t,'meal ran: '+JSON.stringify(r));
       await openMenu('fresh again');
       assert.ok(await page.locator('.pl-talk.open .mmenu-i.act-off[data-v^="meal:"]').count()===1,'meal now on cooldown');
       await fit('after'); await shot('after');
       await page.locator('.pl-talk.open .mmenu-i[data-v^="meal:"]').first().click({force:true}); await seen('cooldown reason',/다시 할 수|꽉 찼|잔액/);
+
+      const notes=await page.evaluate(id=>{
+        const start=G.day, before=G.personal.cash, p=G.players[id];
+        const same=plTalkNote(p).includes(UI.pTalkMsg.t);
+        const at=offset=>{
+          closeSheets(); G.day=start+offset; render(); A.player(id);
+          const box=document.createElement('div'); box.innerHTML=plTalkMenu(p);
+          const meal=box.querySelector('.mmenu-i[data-v^="meal:"]');
+          return [!!plTalkNote(p),!!document.querySelector('.pl-talk-note'),meal?.classList.contains('act-off')];
+        };
+        const next=at(1),ready=at(PERSONAL_ACT.meal.days);
+        return [same,next,ready,before===G.personal.cash&&G.personal.last.meal===start];
+      },pid);
+      assert.deepEqual(notes,[true,[false,false,true],[false,false,false],true],'old meal cooldown cannot follow a player into a new day');
 
       /* 2) progressed save: no G.personal, no salary earned yet. Paid meal is off and says why, free chat works */
       await setup('progressed');
@@ -68,11 +103,11 @@ const SIZES=[[1366,768],[1920,1080],[1024,768],[1093,614],[390,844]];
           const d0=G.day; advance('day'); if(G.day===d0)break; }
           delete G.personal; if(G.myC)G.myC.earn=0; UI.sheet=null; UI.tab='roster'; render(); });
         console.log(width,'season day',await page.evaluate(()=>dmd(G.day)+' '+period())); }
-      await openFromList('progressed');
+      const pid2=await openFromList('progressed');
       await openMenu('progressed'); await shot('progressed-menu');
       assert.ok(await page.locator('.pl-talk.open .mmenu-i.act-off[data-v^="meal:"]').count()===1,'meal off without cash');
       await page.locator('.pl-talk.open .mmenu-i[data-v^="meal:"]').first().click({force:true}); await seen('no cash reason',/잔액/);
-      await openMenu('progressed chat'); await page.locator('.pl-talk.open .mmenu-i[data-v^="chat:"]').first().click(); const m2=await seen('progressed chat');
+      await openMenu('progressed chat'); await page.locator('.pl-talk.open .mmenu-i[data-v^="chat:"]').first().click(); const m2=await scene('chat',pid2);
       await fit('progressed'); await shot('progressed-after');
 
       assert.deepEqual(errors,[],'page errors');
