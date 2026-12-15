@@ -280,7 +280,9 @@
 .rd-big :is(.rd-ref-edge,.rd-ref){fill:none;stroke-dasharray:4 4;stroke-linejoin:round;pointer-events:none}
 .rd-big .rd-ref-edge{stroke:var(--chart-ink);stroke-width:3;stroke-opacity:.52}
 .rd-big .rd-ref{stroke:var(--chart-ref);stroke-width:1.6}
-.rd-big .rd-area{fill:var(--chart-area);fill-opacity:1;stroke:var(--chart-ink);stroke-linejoin:round;stroke-width:3.2}
+.rd-big .rd-area{fill:rgba(255,251,205,.07);stroke:var(--chart-line);stroke-linejoin:round;stroke-width:3.2}
+.rd-big.rd-classic{--chart-grid:#e3f6f8}
+.rd-big.rd-classic .rd-area{fill:var(--chart-area);stroke:var(--chart-ink)}
 .rd-big .rd-axis circle{fill:#f9f8e5;stroke:var(--chart-ink);stroke-width:1.8}
 .rd-big .rd-axis path{stroke:transparent;stroke-width:12;pointer-events:stroke}
 .rd-big .rd-axis:hover path{stroke:var(--chart-ref);stroke-opacity:.8;stroke-width:1.8}
@@ -289,7 +291,8 @@
 .rd-big .rd-axis:hover .rd-n{fill:var(--ink);font-weight:800}
 .rd-big .rd-axis .rd-v{font-size:calc(1.2 * var(--fs-title));font-weight:800;font-variant-numeric:tabular-nums}
 .rd-big .rd-axis .rd-v.rd-rg{font-size:var(--fs-title)}
-.pf-rd-key i.k1{height:var(--space-2);border:1px solid #8bc9d2;border-radius:var(--r-sm);background:var(--chart-area)}
+.pf-rd-key i.k1{border-color:var(--chart-line)}
+.pf-rd-key.rd-classic i.k1{height:var(--space-2);border:1px solid #8bc9d2;border-radius:var(--r-sm);background:var(--chart-area)}
 .pf-rd-key i.k3{border-color:var(--chart-ref)}
 @layer frame {
  #sheet .pf-board .pf-radar>.ui-bar{gap:var(--space-1)!important;margin-bottom:var(--space-1)!important}

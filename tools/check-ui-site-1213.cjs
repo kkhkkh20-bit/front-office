@@ -7,7 +7,7 @@ const {inspectFrame,checkBounds}=require('./check-ui-frame-1213.cjs');
 const routes=[
   'roster:status','player:bat','staff:coachCard','staff:managerCard',
   'staff:coachMarket','staff:smkt','league:wire','trade:market',
-  'staff:anl9','staff:map','gp:def','inbox',
+  'staff:anl9','staff:map','gp:prep','gp:def','inbox',
   'staff:front','staff:frontOffice','staff:frontCandidates','club:indoor','club:seat','club:bus'
 ];
 
