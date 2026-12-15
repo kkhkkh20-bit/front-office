@@ -16,16 +16,24 @@ function amGroupReg(g){ return /서울|경기·강원/.test(g)?'수도권':/충�
 /* 그 주에 열리는 대회(출장 후보) */
 function tripOptions(w0,reg){ const y=dobj(w0).y, m=dobj(w0).m, w1=w0+6, out=[]; const S=G.amL&&G.amL.y===y?G.amL:null;
   const win=m===12||m<=2; out.push({k:win?'camp':'sch',n:win?'동계 전지훈련(학교 방문 두 배)':'학교 방문',days:0});
-  for(const t of AM_TOURS().concat([AM_COLT])){ const [a,b]=amTourSpan(y,t); const T=S&&S.tour[t.k]; if(b<w0||a>w1||(T&&T.ch))continue; const n=Math.min(b,w1)-Math.max(a,w0)+1; out.push({k:t.k,n:t.n,days:n,nat:1}); }
+  for(const t of amCups()){
+    const [a,b]=amTourSpan(y,t), T=S&&S.tour[t.k];
+    if(b<w0||a>w1||T?.ch)continue;
+    const n=t.k===AM_CROWN.k?amCrownDates(y).filter(d=>d>=w0&&d<=w1).length:Math.min(b,w1)-Math.max(a,w0)+1;
+    if(n)out.push({k:t.k,n:t.n,days:n,nat:1});
+  }
   const lgD=S&&S.lgD?S.lgD:amLeagueDays(y,false), clD=S&&S.clD?S.clD:amLeagueDays(y,true);
   const nL=lgD.filter(d=>d>=w0&&d<=w1).length, nC=clD.filter(d=>d>=w0&&d<=w1).length;
   if(nL)for(const [g] of amGroups())if(!reg||amGroupReg(g)===reg)out.push({k:'wl:'+g,n:`주말리그 ${g}조`,days:nL});
-  if(nC)for(const [g] of amColGroups())out.push({k:'ul:'+g,n:`대학 ${g}`,days:nC});
+  if(nC)for(const [g,L] of amColGroups()){
+    const days=clD.slice(0,2*(L.length+L.length%2-1)).filter(d=>d>=w0&&d<=w1).length;
+    if(days)out.push({k:'ul:'+g,n:`대학 ${g}`,days});
+  }
   return out; }
 const tripName=k=>!k||k==='sch'?'학교 방문':k==='camp'?'동계 전지훈련':k.startsWith('wl:')?`주말리그 ${k.slice(3)}조`:k.startsWith('ul:')?`대학 ${k.slice(3)}`:amSpName(k);
 /* 출장 대회에 나오는 학교: 대회는 아직 남은 학교, 리그는 조 학교 */
 function tripSchools(k,y){ const S=G.amL&&G.amL.y===y?G.amL:null; if(k.startsWith('wl:'))return ((amGroups().find(x=>x[0]===k.slice(3))||[])[1])||[]; if(k.startsWith('ul:'))return ((amColGroups().find(x=>x[0]===k.slice(3))||[])[1])||[];
-  const T=S&&S.tour[k]; if(T)return T.cur.filter(Boolean); return k==='ct'?AREA.flatMap(a=>a.un):AREA.flatMap(a=>a.hs); }
+  const T=S&&S.tour[k]; if(T)return T.cur.filter(Boolean); if(k===AM_CROWN.k&&S)return amCrownField(S).map(r=>r.n); return amCollegeCup(k)?AREA.flatMap(a=>a.un):AREA.flatMap(a=>a.hs); }
 /* 출장 안: 그 주 대회마다 관심 선수 무게(집중 1.5·보통 1·참고 0.5) × 경기 날 수, 다른 스카우트와 겹치면 0.4배 */
 function tripPlanWeek(tid,w0,by){ by=by||obsBySchool(); const scs=clubAmScouts(tid); const F=obsFollowSet(tid), P=obsPriL(tid), y=dobj(w0).y; const out={}; const taken={};
   const val=k=>{ let v=0, b=0; for(const n of tripSchools(k,y))for(const x of by[n]||[]){ if(F.has(x.id))v+=OBS_W[P[x.id]??1]; else b+=x.prospect?.08:.02; } return v+Math.min(1.2,b); }; /* 관심 밖 선수는 하루 세 경기만 보니 무게에 상한 */
@@ -36,7 +44,7 @@ function tripPlanWeek(tid,w0,by){ by=by||obsBySchool(); const scs=clubAmScouts(t
 function tripPlan4(tid,d){ const w0=tripWk0(d??G.day), by=obsBySchool(); return [0,1,2,3].map(i=>({w0:w0+i*7,P:tripPlanWeek(tid,w0+i*7,by)})); }
 const tripCrew=tid=>JSON.stringify(clubAmScouts(tid).map(s=>[String(s.id),s.role||'am',s.region]).sort((a,b)=>a[0].localeCompare(b[0])));
 function tripStaffTid(s){if(!s)return null;if(!G.unemp&&(G.scouts||[]).some(x=>x.id===s.id))return G.user;for(const [tid,L] of Object.entries(G.lgStaff||{}))if((L.sc||[]).some(x=>x.id===s.id))return +tid;return null;}
-function tripAllowed(k,reg,w0){if(!REG.includes(reg))return false;if(k==='sch')return true;if(!k)return false;const t=AM_TOURS().concat([AM_COLT]).find(x=>x.k===k);if(t){const [a,b]=amTourSpan(dobj(w0).y,t);return a<=w0+6&&b>=w0;}return tripOptions(w0,reg).some(o=>o.k===k);}
+function tripAllowed(k,reg,w0){if(!REG.includes(reg))return false;if(k==='sch')return true;if(!k)return false;if(k===AM_CROWN.k)return amCrownDates(dobj(w0).y).some(d=>d>=w0&&d<w0+7);const t=amCups().find(x=>x.k===k);if(t){const [a,b]=amTourSpan(dobj(w0).y,t);return a<=w0+6&&b>=w0;}return tripOptions(w0,reg).some(o=>o.k===k);}
 function tripValid(s,day=G.day,tid=tripStaffTid(s)){const T=s?.trip;return !!(T&&(s.role||'am')==='am'&&REG.includes(s.region)&&T.from<=day&&T.to>=day&&(T.tid==null||T.tid===tid)&&(T.reg==null||T.reg===s.region)&&tripAllowed(T.k,s.region,tripWk0(day)));}
 const tripManual=s=>!!(tripValid(s)&&s.trip.man);
 function tripApply(tid,P,w0){if(w0!==tripWk0(G.day))return 0;let n=0;for(const s of clubAmScouts(tid)){if(!Object.prototype.hasOwnProperty.call(P,s.id)||!tripAllowed(P[s.id],s.region,w0))continue;if(tid===G.user&&tripManual(s))continue;s.trip={k:P[s.id],from:Math.max(w0,G.day),to:w0+6,tid,reg:s.region};n++;}return n;}

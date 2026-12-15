@@ -1,7 +1,7 @@
 /* ===== 스카우트 › 출장 일정 (스카우트 2단계) =====
    위 한 줄: 앞으로 4주 대회 달력. 아래: 아마추어 스카우트마다 4주 출장(이번 주는 실제 출장, 다음 주부터 팀장 안).
    이번 주 칸의 [다음 대회 ▾]를 누르면 그 주 고를 수 있는 대회가 칩으로 펼쳐진다 */
-function tripCalLine(w0){ const y=dobj(w0).y, L=[]; for(const t of AM_TOURS().concat([AM_COLT])){ const [a,b]=amTourSpan(y,t); if(b<w0||a>w0+27)continue; L.push(`${dmd(a)}~${dmd(b)} ${t.n}`); }
+function tripCalLine(w0){ const y=dobj(w0).y, L=[]; for(const t of amCups()){ const [a,b]=amTourSpan(y,t); if(b<w0||a>w0+27)continue; L.push(`${dmd(a)}~${dmd(b)} ${t.n}`); }
   const S=G.amL&&G.amL.y===y?G.amL:null, lg=(S&&S.lgD?S.lgD:amLeagueDays(y,false)).filter(d=>d>=w0&&d<=w0+27).length; if(lg)L.unshift(`주말리그 ${lg}일`);
   const m=dobj(w0).m; if(m===12||m<=2)L.unshift('동계 전지훈련(제주·남해)'); return L.length?L.join(' · '):'대회가 없는 기간입니다. 학교 방문으로 저학년을 봅니다'; }
 function tripBox(){ if(G.unemp)return ''; const sc=clubAmScouts(G.user); if(!sc.length)return '<p class="small muted">아마추어 스카우트가 없어 출장을 보낼 수 없습니다.</p>';

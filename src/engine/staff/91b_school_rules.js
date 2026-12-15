@@ -72,10 +72,10 @@ function schAiFarm(t){ if(schWB())return 0; const A0=areaDef(teamArea(t.id)); if
 function schDonate(S,amt,who,why){ if(!S||!(amt>0))return; amt=Math.round(amt); S.fund=(S.fund||0)+amt; (S.don=S.don||[]).unshift({y:G.year,d:G.day,amt,who,why}); if(S.don.length>6)S.don.length=6;
   try{ wire('아마',`${who}, 모교 ${S.n}에 ${money(amt)} 기부(${why})`); }catch(e){}
   try{ const J=hsDir(); if(J&&J.n===S.n&&G.unemp){ S.fund=Math.max(0,S.fund-amt); hsdBook('in','don',amt); mail(S.n,`${who} 동문, 모교에 ${money(amt)} 기부`,`${why}. 기부금 ${money(amt)}이 야구부 계좌에 들어왔습니다.`,{kind:'경력'}); } }catch(e){} }
-const schAbSchool=rec=>{ try{ const p=JSON.parse(rec.pj||'null'); return p&&p.school||null; }catch(e){ return null; } };
+const schAbSchool=rec=>{ try{ const p=JSON.parse(rec.pj||'null'); return p&&(p.hs4School||p.school)||null; }catch(e){ return null; } };
 function schDonScan(){ if(schWB()||!G.schools)return; const first=!G.schDonK, K=G.schDonK=G.schDonK||{}, SL=G.schools; const give=first?()=>{}:schDonate; /* first scan only marks what already happened (no gifts for pre-existing contracts) */
-  for(const p of Object.values(G.players)){ if(p.foreign||p.prospect||!p.school||!SL[p.school])continue;
-    if(p.faC&&p.lastFA!=null&&p.lastFA>=G.year-1&&p.team!=null){ const tot=(p.sal||0)*(p.cyrs||p.yrs||1); const k='fa'+p.id+':'+p.lastFA; if(tot>=4000&&!K[k]){ K[k]=1; give(SL[p.school],clamp(tot*.01,30,200),p.name,`FA 계약 총 ${money(tot)}`); } } }
+  for(const p of Object.values(G.players)){ const origin=p.hs4School||p.school; if(p.foreign||p.prospect||!origin||!SL[origin])continue;
+    if(p.faC&&p.lastFA!=null&&p.lastFA>=G.year-1&&p.team!=null){ const tot=(p.sal||0)*(p.cyrs||p.yrs||1); const k='fa'+p.id+':'+p.lastFA; if(tot>=4000&&!K[k]){ K[k]=1; give(SL[origin],clamp(tot*.01,30,200),p.name,`FA 계약 총 ${money(tot)}`); } } }
   for(const r of G.abroad||[]){ if(r.foreign||r.y<G.year-1)continue; const k='ab'+r.id+':'+r.y; if(K[k])continue; const sn=schAbSchool(r), S=sn&&SL[sn]; K[k]=1; if(!S||first)continue;
     const tot=typeof usd==='function'?usd((r.amt||0)*(r.yrs||1)):0; const direct=r.how==='고교 직행'||r.how==='대졸 직행';
     if(direct&&r.how==='고교 직행'){ S.lsb={y:r.y,until:r.y+SCH_LS_BAN,who:r.name}; try{ wire('아마',`${S.n}, ${r.name} 해외 직행으로 ${SCH_LS_BAN}년간 리그 지원 중단`); }catch(e){}
@@ -83,8 +83,13 @@ function schDonScan(){ if(schWB()||!G.schools)return; const first=!G.schDonK, K=
     if(tot>0)give(S,clamp(tot*.02,20,300),r.name,`${r.lg} 진출`); }
   for(const ob of G.ob||[]){ if(!ob.school||!SL[ob.school]||ob.fame<72||ob.retY==null||ob.retY<G.year-1)continue; const k='ob'+ob.id; if(K[k])continue; K[k]=1; give(SL[ob.school],50,ob.name,'은퇴 기념'); } }
 /* ---------- 7% league support at the draft ---------- */
+// The program director's notice and equipment ledger use the same eligibility and per-pick rounding.
+function schDraftCredit(p){
+  if(!p.draft||p.draft.y!==G.year||p.draft.tid==null||p.college||!p.school)return 0;
+  return Math.round((p.draft.bonus||0)*SCH_LS_RATE);
+}
 function schDraftLs(){ if(schWB()||!G.schools)return 0; const D=G.draft; if(!D||!D.done||D.y!==G.year||G.schLsY===G.year)return 0; G.schLsY=G.year; let n=0;
-  for(const p of Object.values(G.players)){ if(!p.draft||p.draft.y!==G.year||p.draft.tid==null||p.college||!p.school)continue; const S=G.schools[p.school]; if(!S)continue; const amt=Math.round((p.draft.bonus||0)*SCH_LS_RATE); if(!(amt>0))continue;
+  for(const p of Object.values(G.players)){ const amt=schDraftCredit(p); if(!(amt>0))continue; const S=G.schools[p.school]; if(!S)continue;
     if(S.ls&&S.ls.y!==G.year)S.ls=null; const L=S.ls||(S.ls={y:G.year,amt:0,lost:0,n:0}); if(schLsBan(S)){ L.lost+=amt; continue; } L.amt+=amt; L.n++; S.eqc=(S.eqc||0)+amt; n++;
     try{ const J=hsDir(); if(J&&J.n===S.n&&G.unemp)hsdEqCredit(amt,`${p.name} 지명 계약금 7%`); }catch(e){} }
   return n; }

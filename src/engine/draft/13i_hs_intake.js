@@ -16,15 +16,28 @@ const HSI_Q=12, HSI_WO_MAX=3, HSI_WO_PER=3, HSI_P_N=5, HSI_CH_D=15;
 const hsiOn=()=>hsfOn()&&!!G.unemp;
 const hsiQI=()=>{ const H=G.hsq; return H&&H.qi&&H.qi.y===G.year?H.qi:null; };
 /* default (seeded) members per grade for one school and entry year: quota fill, else the old fixed numbers */
-function hsiFN(sch,ey,lvl){ if(lvl==='hs'){ const F=G.hsq&&G.hsq.fq, v=F&&F[sch+'#'+ey]; if(v)return v; } return AM_FN[lvl]; }
+function hsiFN(sch,ey,lvl,opening){
+  const slots=(lvl==='hs'&&G.hsq?.fq?.[sch+'#'+ey])||AM_FN[lvl];
+  // A founding class must field a full lineup and five pitchers on its own.
+  return opening===ey?[Math.max(9,slots[0]),Math.max(5,slots[1])]:slots;
+}
 /* named first-years of a school for entry year Y (pipeline; walk-ons and released recruits included) */
 function hsiNamed(n,Y){ const out=[]; for(const e of Object.values(amPipe().L))if(!e.c&&e.s===n&&e.gy===Y+2&&!e.pm)out.push(e); return out.sort((a,b)=>String(a.id)<String(b.id)?-1:1); }
 /* default members = quota minus named first-years; pitchers first up to HSI_P_N of the grade */
 function hsiFill(n,Y){ const H=hsqStore(); H.fq=H.fq||{}; const L=hsiNamed(n,Y), g=Math.max(0,HSI_Q-L.length), nP=L.filter(e=>e.P).length, np=Math.min(g,Math.max(0,HSI_P_N-nP));
   H.fq[n+'#'+Y]=[g-np,np]; _hsqMem=null; try{ _amRos=null; _amFE=null; }catch(e){} return H.fq[n+'#'+Y]; }
 /* squad size: named members + default members; grades from before the quota keep the old bench allowance (8 a squad, +-lv) */
-function hsiSquadN(n,named){ const S=(G.schools||{})[n]; if(!S)return 99; const Y=G.year; let g=0,old=0; for(let gr=1;gr<=3;gr++){ const v=G.hsq&&G.hsq.fq&&G.hsq.fq[n+'#'+(Y-gr+1)]; if(v)g+=v[0]+v[1]; else { g+=AM_FN.hs[0]+AM_FN.hs[1]; old++; } }
-  return Math.round(named+g+old*(8+((S.lv||55)-55)*.2)/3); }
+function hsiSquadN(n,named){
+  const S=G.schools?.[n]; if(!S)return 99;
+  const Y=G.year,opening=S.fill?amFillY(n,Y):null;
+  let g=0,old=0;
+  for(let ey=Y;ey>=Y-2;ey--){
+    if(opening!=null&&ey<opening)continue;
+    const slots=hsiFN(n,ey,'hs',opening);
+    g+=slots[0]+slots[1];
+    if(slots===AM_FN.hs)old++;
+  }
+  return Math.round(named+g+amIncoming(n,Y).filter(m=>!amFConv(n,m.ey,!!m.P,m.j)).length+old*(8+((S.lv||55)-55)*.2)/3); }
 const hsiAiV=e=>e.pot+hn('hsiAi',e.id)*4;
 const hsiMyV=e=>{ try{ return amEstU(e,G.user).v; }catch(x){ return e.pot; } };
 /* a recruit over quota enrolls elsewhere: the area school he values most with a place this year (never the director's school) */

@@ -118,10 +118,10 @@ const hsdSeed=S=>S.acct!=null?Math.round(S.acct):Math.round(15+(S.lv||55)*.5+u01
 const schFeeOf=S=>40+5*Math.floor(u01('sfee',S.n)*3)+((S.lv||55)>=65?5:0);
 const hsdCoachSal=rep=>Math.round(50+rep*.6); /* 6.8천만~1.05억 */
 function hsDirTake(n,app){ const w=app?hsDirAppWhy(n):hsDirWhy(n); if(w)return w; const S=schList()[n]; schFac(S);
-  const bud=hsdSeed(S); S.fund=0; delete S.acct;
+  const bud=hsdSeed(S)+(S.acct!=null&&S.aidAcct?S.fund||0:0); S.fund=0; delete S.acct; delete S.aidAcct;
   G.hsDir={n,y0:G.year,d0:G.day,bud,cr:{},log:[{y:G.year,t:'운영 이사 부임'}],yIn:G.year,fee:schFeeOf(S),ast:2,astSal:HSD_AST0,dis:30,lg:{y:G.year,m:{}},prj:{bld:[],apY:{},apOk:[]},offs:[],wv:[],spm:[]};
   if(S.coach){ if(!S.coach.sal)S.coach.sal=hsdCoachSal(S.coach.rep||50); S.coach.cy=G.year; } G.hsdOpen=null; G.hsdCand=null; if(G.hsdRej)delete G.hsdRej[n];
-  try{ const J=G.hsDir, L=G.amL; if(L&&L.y===G.year&&L.tour)for(const k in L.tour){ const T=L.tour[k]; if(T&&T.ch&&k!=='ct')J.cr[G.year+':'+k]=-1; } const D=G.draft; if((D&&D.done&&D.y===G.year)||dobj(G.day).m>=9)J.cr['d'+G.year]=-1; }catch(e){} /* results decided before taking the job are not credited (-1 = seen) */
+  try{ const J=G.hsDir, L=G.amL; if(L&&L.y===G.year&&L.tour)for(const k in L.tour){ const T=L.tour[k]; if(T&&T.ch&&!amCollegeCup(k))J.cr[G.year+':'+k]=-1; } const D=G.draft; if((D&&D.done&&D.y===G.year)||dobj(G.day).m>=9)J.cr['d'+G.year]=-1; }catch(e){} /* results decided before taking the job are not credited (-1 = seen) */
   try{ wire('아마',`프로 단장 출신 ${meName()||'단장'}, ${n} 야구부 운영 이사로`); }catch(e){}
   try{ mail(n,`${n} 야구부 운영 이사 부임`,`${n} 야구부 운영을 맡았습니다. 학교 계좌 ${money(bud)} · 학부모 회비 월 ${G.hsDir.fee}만 원. 리그 › 고교·대학 › 내 학교에서 회비·지도자·시설·전지훈련·신입생 영입을 정합니다. 경기와 기용은 감독이 합니다.`,{kind:'경력'}); }catch(e){}
   return ''; }
@@ -135,9 +135,9 @@ function hsdEqCredit(amt,why){ const J=hsDir(); if(!J)return; try{ mail(J.n,`장
 function hsdSquad(n){ const S=(G.schools||{})[n]; if(!S)return 0; const Y=G.year; let k=0; for(const e of Object.values(amPipe().L))if(!e.c&&e.s===n&&!e.pm){ const g=amGrade(e,Y); if(g>=1&&g<=3)k++; } /* e.pm: a promoted default member still fills his default slot (13n) */
   for(const id of G.draftClass||[]){ const p=G.players[id]; if(p&&p.prospect&&!p.college&&p.school===n&&p.team==null)k++; }
   return clamp(hsiSquadN(n,k),26,48); } /* named members + default members (21 + bench 8 before the intake quota; 12 a grade under it, 13i_hs_intake) */
-function hsdTitles(n,yrs){ let c=0; for(const h of G.amH||[])if(h.y>=G.year-yrs)for(const x of Object.values(h.ch||{}))if(x&&x[0]===n)c++; const L=G.amL; if(L&&L.y===G.year&&L.tour&&!(G.amH||[]).some(h=>h.y===G.year))for(const k in L.tour){ const T=L.tour[k]; if(T&&k!=='ct'&&T.ch===n)c++; } return c; }
-function hsdPros(n){ let c=0; for(const p of Object.values(G.players))if(p.school===n&&p.team!=null&&!p.prospect&&!p.retired)c++; return c; }
-function hsdDrafted(n,yrs){ let c=0; for(const p of Object.values(G.players))if(p.school===n&&!p.college&&p.draft&&p.draft.tid!=null&&p.draft.y>G.year-yrs)c++; return c; }
+function hsdTitles(n,yrs){ let c=0; for(const h of G.amH||[])if(h.y>=G.year-yrs)for(const x of Object.values(h.ch||{}))if(x&&x[0]===n)c++; const L=G.amL; if(L&&L.y===G.year&&L.tour&&!(G.amH||[]).some(h=>h.y===G.year))for(const k in L.tour){ const T=L.tour[k]; if(T&&!amCollegeCup(k)&&T.ch===n)c++; } return c; }
+function hsdPros(n){ let c=0; for(const p of Object.values(G.players))if((p.school===n||p.hs4School===n)&&p.team!=null&&!p.prospect&&!p.retired)c++; return c; }
+function hsdDrafted(n,yrs){ let c=0; for(const p of Object.values(G.players))if((p.hs4School||(!p.college&&p.school))===n&&p.draft&&p.draft.tid!=null&&p.draft.y>G.year-yrs)c++; return c; }
 const hsdAlumN=S=>Math.round(40+(S.lv||55)*.8+hsPrestige(S.n)*1.2+Math.min(25,hsdPros(S.n))*4+hsdTitles(S.n,3)*10); /* prestige (91b hsPrestige) */
 const hsdAlumY=S=>Math.round(hsdAlumN(S)*12)/100;
 function hsdWaived(){ const J=hsDir(); if(!J)return 0; const U=amPipe().L; return (J.wv||[]).filter(x=>{ if(x.y1<G.year)return false; const e=U[x.id], p=G.players[x.id]; return e?e.s===J.n:!!p&&p.prospect&&p.school===J.n; }).length; }
@@ -238,7 +238,7 @@ function hsdNewYear(Y){ const J=hsDir(), S=hsDirSchool(); if(!J||!S||J.yIn===Y)r
   const P=J.lgP; if(P&&P.y===Y-1){ const ti=Object.values(P.i).reduce((a,b)=>a+b,0), to=Object.values(P.o).reduce((a,b)=>a+b,0);
     try{ mail(S.n,`${Y-1} 야구부 결산`,`수입 ${money(ti)} · 지출 ${money(to)} · 잔액 ${money(J.bud)}. 학부모 불만 ${J.dis}.${J.bud<0?' 학교운영위원회가 적자 해소 계획을 요구합니다.':''}`,{kind:'경력'}); }catch(e){} } }
 function hsDirRec(S,n){ S=S||G.amL; if(!S||!S.rec)return null; for(const g in S.rec)if(S.rec[g]&&S.rec[g][n])return S.rec[g][n]; return null; }
-function hsDirTours(S,n){ S=S||G.amL; const out=[]; if(!S||!S.tour)return out; for(const k in S.tour){ const T=S.tour[k]; if(!T||k==='ct')continue; const alive=(T.cur||[]).includes(n); if(!alive&&!T.rd.some(r=>r.some(x=>x[0]===n||x[1]===n)))continue; out.push({k,n:T.n,res:T.ch===n?'우승':T.ru===n?'준우승':T.ch?'탈락':alive?'진행 중':'탈락'}); } return out; }
+function hsDirTours(S,n){ S=S||G.amL; const out=[]; if(!S||!S.tour)return out; for(const k in S.tour){ const T=S.tour[k]; if(!T||amCollegeCup(k))continue; const alive=(T.cur||[]).includes(n); if(!alive&&!T.rd.some(r=>r.some(x=>x[0]===n||x[1]===n)))continue; out.push({k,n:T.n,res:T.ch===n?'우승':T.ru===n?'준우승':T.ch?'탈락':alive?'진행 중':'탈락'}); } return out; }
 /* review 12-05h: facility builds already funded when a director leaves stay with the school (G.hsdPb [{n,k,dd}]) and finish on schedule; a new director of that school takes them over */
 function hsdPbDaily(){ const B=G.hsdPb; if(!B||!B.length)return; const J=hsDir();
   for(const b of [...B]){ const S=(G.schools||{})[b.n]; if(!S){ G.hsdPb=G.hsdPb.filter(x=>x!==b); continue; }
@@ -250,14 +250,14 @@ function hsDirDaily(o){ if(WORLD_BUILD<=0&&G.hsdPb)hsdPbDaily(); const J=hsDir()
   if(!G.unemp){ hsDirLeave('pro'); return; }
   J.offs=(J.offs||[]).filter(x=>G.day-x.d<=30); /* expire offers daily (30-day answer window) */
   if(o&&o.d===1)hsdMonth(o); hsdPrjDaily(); if(o&&o.m>=9&&o.d===1)try{ hsdMs(); }catch(e){ console.error(e); } /* autumn middle-school list (13e_hs_recruit) */
-  const L=G.amL; if(L&&L.y===G.year&&L.tour)for(const k in L.tour){ const T=L.tour[k]; if(!T||!T.ch||k==='ct')continue; const key=G.year+':'+k; if(J.cr[key])continue; const w=T.ch===J.n?2:T.ru===J.n?1:0; if(!w)continue; J.cr[key]=w;
+  const L=G.amL; if(L&&L.y===G.year&&L.tour)for(const k in L.tour){ const T=L.tour[k]; if(!T||!T.ch||amCollegeCup(k))continue; const key=G.year+':'+k; if(J.cr[key])continue; const w=T.ch===J.n?2:T.ru===J.n?1:0; if(!w)continue; J.cr[key]=w;
     const add=w===2?5:2; G.rep=clamp((G.rep??40)+add,0,100); J.log.push({y:G.year,t:`${T.n} ${w===2?'우승':'준우승'}`});
     try{ wire('아마',`${J.n}, ${T.n} ${w===2?'우승':'준우승'}`); }catch(e){}
     try{ mail(J.n,`${T.n} ${w===2?'우승':'준우승'}`,`${T.n}에서 ${w===2?'우승':'준우승'}했습니다. 명성 +${add}(지금 ${Math.round(G.rep)}). 동문회 후원과 후원 제안이 늘고 학부모 불만이 줄며, 감독 재계약 요구액이 오릅니다.`,{kind:'경력'}); }catch(e){}
     if(u01('hsdTo',J.n+':'+key)<(w===2?.7:.35))hsdOfferRoll('t'+k); }
-  const D=G.draft; if(D&&D.done&&D.y===G.year&&!J.cr['d'+G.year]){ const P=Object.values(G.players).filter(p=>p.school===J.n&&p.draft&&p.draft.y===G.year&&p.draft.tid!=null); J.cr['d'+G.year]=P.length||-1;
+  const D=G.draft; if(D&&D.done&&D.y===G.year&&!J.cr['d'+G.year]){ const P=Object.values(G.players).filter(p=>(p.hs4School||p.school)===J.n&&p.draft&&p.draft.y===G.year&&p.draft.tid!=null); J.cr['d'+G.year]=P.length||-1;
     if(P.length){ const add=Math.min(6,Math.round(P.length*1.5)); G.rep=clamp((G.rep??40)+add,0,100); J.log.push({y:G.year,t:`제자 ${P.length}명 프로 지명`});
-      try{ mail(J.n,`제자 ${P.length}명 프로 지명`,`${P.map(p=>`${p.name}(${tshort(p.draft.tid)} ${dpkTxt(p.draft)})`).join(', ')}. 명성 +${add}. 계약금 7%가 장비 지원으로 들어옵니다.`,{kind:'경력'}); }catch(e){} } }
+      try{ mail(J.n,`제자 ${P.length}명 프로 지명`,`${P.map(p=>`${p.name}(${tshort(p.draft.tid)} ${dpkTxt(p.draft)})`).join(', ')}. 명성 +${add}. ${amDraftAidText(S,P)}`,{kind:'경력'}); }catch(e){} } }
   if(o&&o.m===9&&o.d===2&&L&&L.y===G.year&&!J.cr['s'+G.year]){ J.cr['s'+G.year]=1; const r=hsDirRec(L,J.n), tr=hsDirTours(L,J.n).filter(x=>x.res!=='탈락');
     try{ mail(J.n,`${G.year} 시즌 정리`,`주말리그 ${r?`${r[0]}승 ${r[1]}패${r[2]?` ${r[2]}무`:''}`:'기록 없음'}${tr.length?` · ${tr.map(x=>x.n+' '+x.res).join(', ')}`:''}. 9~12월에 중학교 3학년 영입(12월 말 결정)과 동계 전지훈련을, 12월에 감독 재계약을 정합니다.${(()=>{ try{ const x=hsnSeason(J,G.year); return x.length?'\n\n선택과 결과\n'+x.map(t=>'· '+t).join('\n'):''; }catch(e){ return ''; } })()}`,{kind:'경력'}); }catch(e){} }
   if(o&&o.m===12&&o.d===1&&S.coach&&!S.coach.tmp&&!(J.rn&&J.rn.y===G.year)){ const dem=hsdDemand(); J.rn={y:G.year,dem,st:0};

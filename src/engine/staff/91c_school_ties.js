@@ -60,8 +60,10 @@ const schTieStarAw=(p,yrs)=>(p.aw||[]).filter(a=>{ const y=parseInt(String(a),10
 let _stAlC=null;
 /* active pro alumni per high school: {n: all, st: star count, L: stars sorted} (cached per day) */
 function schTieAlumni(){ if(_stAlC&&_stAlC.g===G&&_stAlC.d===G.day)return _stAlC.m; const m={}, SL=G.schools||{};
-  for(const p of Object.values(G.players||{})){ if(!p||p.foreign||p.prospect||p.college||p.retired||p.team==null||!p.school||!SL[p.school])continue;
-    const o=m[p.school]||(m[p.school]={n:0,st:0,L:[]}); o.n++; if(schTieStarAw(p,3)>0){ o.st++; o.L.push(p); } }
+  for(const p of Object.values(G.players||{})){
+    const n=p?.hs4School||(!p?.college&&p?.school);
+    if(!p||p.foreign||p.prospect||p.retired||p.team==null||!n||!SL[n])continue;
+    const o=m[n]||(m[n]={n:0,st:0,L:[]}); o.n++; if(schTieStarAw(p,3)>0){ o.st++; o.L.push(p); } }
   for(const k in m)m[k].L.sort((a,b)=>schTieStarAw(b,3)-schTieStarAw(a,3)||(a.id<b.id?-1:1));
   _stAlC={g:G,d:G.day,m}; return m; }
 /* prestige points from star alumni (91b hsPrestigeAll): 2.5 per star, cap 10. Off in world build */

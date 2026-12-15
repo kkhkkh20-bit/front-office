@@ -30,7 +30,7 @@ function hsNoProCard(){ return G.unemp?csec('설정',hsNoProLine()):''; }
 function hsdFinView(J,S){ const m=dobj(G.day).m, lg=J.lg&&J.lg.y===G.year?J.lg:{m:{}}, cur=lg.m[m]||{i:{},o:{}}, yr=hsdLgSum(lg), P=J.lgP&&J.lgP.y===G.year-1?J.lgP:null;
   const sq=hsSquadN(S.n), sqB=hsdSquad(S.n), aluN=hsdAlumN(S), feeY=Math.round(J.fee*sqB*12)/100; /* audit 12-13: shown count = hsSquadN; fee billing keeps hsdSquad */
   const seg=(act,vals,cur,lab)=>`<div class="seg hsd-seg" role="group">${vals.map(v=>`<button data-a="${act}" data-v="${v}" class="${cur===v?'on':''}">${lab(v)}</button>`).join('')}</div>`;
-  const pol=`<section class="card"><h2 class="sec">회비·코치 ${hiI(`학부모 회비: 부원 1인 월 회비. 높을수록 수입이 늘지만 학부모 불만이 오르고 중학생이 덜 옵니다(낮은 학교로 몰림).\n코치: 1년 계약, 1인 연 ${hsdM(J.astSal)}. 1명마다 겨울 성장 +${HSD_AST_G}.\n교육청 지원 연 ${hsdM(HSD_EDU)}(코치 1명 인건비 일부). 동문회 정기 후원: 회원 1인 월 1만 원.\n식비·대회·숙소: 부원 1인 월 ${HSD_OPS*100}만 원(버스가 있으면 15% 적게).`)}</h2>
+  const pol=`<section class="card"><div class="row between">${amLocalLink(S.n)}</div><h2 class="sec">회비·코치 ${hiI(`학부모 회비: 부원 1인 월 회비. 높을수록 수입이 늘지만 학부모 불만이 오르고 중학생이 덜 옵니다(낮은 학교로 몰림).\n코치: 1년 계약, 1인 연 ${hsdM(J.astSal)}. 1명마다 겨울 성장 +${HSD_AST_G}.\n교육청 지원 연 ${hsdM(HSD_EDU)}(코치 1명 인건비 일부). 동문회 정기 후원: 회원 1인 월 1만 원.\n식비·대회·숙소: 부원 1인 월 ${HSD_OPS*100}만 원(버스가 있으면 15% 적게).`)}</h2>
     <div class="hsd-row"><span>회비 <b>월 ${J.fee}만</b> <span class="small muted">· 부원 ${sq}명${sqB!==sq?`(회비 ${sqB}명분)`:''} · 연 ${hsdM(feeY)}</span></span>${seg('hsdFee',HSD_FEES,J.fee,v=>v)}</div>
     <div class="hsd-row"><span>코치 <b>${J.ast}명</b> <span class="small muted">· 1인 ${hsdM(J.astSal)}</span></span>${seg('hsdAst',[0,1,2,3],J.ast,v=>v)}</div>
     <div class="hsd-row"><span>동문회 ${aluN}명 <span class="small muted">· 연 ${hsdM(hsdAlumY(S))}</span></span><span class="small">장비 지원 잔액 ${hsdM(S.eqc||0)}${schLsBan(S)?` · <span class="bad">리그 지원 중단 ~${S.lsb.until-1}</span>`:''}</span></div></section>`;
@@ -242,7 +242,7 @@ function schSupportBody(S){ if(!S)return ''; const fc=schFac(S), tx=schFacTxt(S)
     <p class="small">${ban?`<span class="bad">리그 지원 중단 ~${S.lsb.until-1}</span> <span class="muted">(${esc(S.lsb.who)} 해외 직행)</span>`:`리그 지원 ${G.year}: ${L?`${money(L.amt)} (${L.n}명)`:'-'}`}${farm.length?` · 팜 지원 ${esc(farm.join(', '))}`:''}${btn}</p>
     ${(S.don||[]).length?`<p class="small muted">${S.don.slice(0,3).map(d=>`${d.y} ${esc(d.who)} ${money(d.amt)}(${esc(d.why)})`).join(' · ')}</p>`:''}`; }
 const schSupportHelp=()=>`학교 명성: 전력·최근 전국대회 성적·프로 졸업생 수와 수준·최근 지명. 신입생 선호·동문 후원·후원 제안에 들어갑니다.
-시설: 겨울 성장(전국 평균과 견준 만큼)·부상·신입생 선호에 들어갑니다. 노후되면 효과 절반.\n리그 지원: 지명된 졸업생 계약금의 7%를 장비로 받습니다. 졸업생이 해외 구단과 바로 계약하면 ${SCH_LS_BAN}년 동안 리그 지원과 프로 팜 지원을 받지 못합니다.\n프로 팜 지원: 연고 권역 학교, 구단마다 한 해 ${SCH_FARM_MAX}곳, ${money(SCH_FARM_COST)}. 장비·코치 파견으로 겨울 성장 +${SCH_FARM_G}, 친분 +12, 그 학교 후보 평가 오차가 줄어듭니다. AI 구단도 같은 규칙.`;
+시설: 겨울 성장(전국 평균과 견준 만큼)·부상·신입생 선호에 들어갑니다. 노후되면 효과 절반.\n리그는 고졸 지명자의 계약금 ${Math.round(SCH_LS_RATE*100)}%에 해당하는 장비비를 출신 고교에 지원합니다. 고교 졸업 후 해외 구단과 바로 계약하면 ${SCH_LS_BAN}년 동안 리그 지원과 프로 팜 지원을 받지 못합니다.\n${amDebutAidText()}\n프로 팜 지원: 연고 권역 학교, 구단마다 한 해 ${SCH_FARM_MAX}곳, ${money(SCH_FARM_COST)}. 장비·코치 파견으로 겨울 성장 +${SCH_FARM_G}, 친분 +12, 그 학교 후보 평가 오차가 줄어듭니다. AI 구단도 같은 규칙.`;
 function schSupportCard(S){ return S?csec(`명성·시설·지원 ${hiI(schSupportHelp())}`,schSupportBody(S)):''; } /* owner 12-03: body split out for the club page cards */
 /* school screen card: club ties (91c_school_ties). Our relation, closest clubs, this year's ties, alumni, clinic / practice-game buttons */
 const SCH_TIE_K={c:'클리닉',p:'연습경기',v:'졸업생 방문'};

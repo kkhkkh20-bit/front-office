@@ -44,7 +44,7 @@ function hsqMembersAll(){ if(_hsqMem&&_hsqMem.g===G&&_hsqMem.d===G.day&&_hsqMem.
   for(const n in out)out[n].sort((a,b)=>String(a.id)<String(b.id)?-1:1); _hsqMem={g:G,d:G.day,y:Y,k:hsqDk(),m:out}; return out; }
 const hsqMembers=n=>hsqMembersAll()[n]||[];
 /* squad count without the 26..48 display clamp of hsdSquad (review 12-06: the clamp hid overflow) */
-function hsqSquadRaw(n){ const M=hsqMembers(n); return hsiSquadN(n,M.length-M.filter(x=>x.k==='e'&&x.o.pm).length); } /* promoted default members (13n) keep their default slot */ /* 12-06h: default members follow the intake quota (13i) */
+function hsqSquadRaw(n){ const M=hsqMembers(n); return hsiSquadN(n,M.length-M.filter(x=>x.k==='e'&&x.o.pm&&!x.o.amFrom).length); } /* promoted default members (13n) keep their default slot */ /* 12-06h: default members follow the intake quota (13i) */
 const hsqRoom=n=>hsqSquadRaw(n)<HSQ_SQ_MAX;
 /* cafe 12-13: the squad count split into what the 부원 tab lists: named members, default (일반) members from amFill, and the unnamed bench the count formula adds; named+fill+bench === hsqSquadRaw(n) */
 /* audit 12-13 (owner "부원 수 하나로"): the one squad number every screen shows = named + 일반 + bench (hsqSquadRaw, no 26~48 clamp).
@@ -202,4 +202,4 @@ function hsqAppealX(n){ if(!hsfOn())return null; const J=hsDir(), v=hsqPx(n,G.ye
 const hsqScoutPlus=()=>{ const J=hsDir(); return J?Math.min(3,Math.floor(hsqPx(J.n,G.year)/3)):0; };
 /* pro alumni count per school, memo per day (freshman appeal: 프로 동문) */
 let _hsqPro=null;
-function hsqProN(n){ if(!_hsqPro||_hsqPro.g!==G||_hsqPro.d!==G.day){ const m={}; for(const p of Object.values(G.players))if(p.school&&p.team!=null&&!p.prospect&&!p.retired)m[p.school]=(m[p.school]||0)+1; _hsqPro={g:G,d:G.day,m}; } return _hsqPro.m[n]||0; }
+function hsqProN(n){ if(!_hsqPro||_hsqPro.g!==G||_hsqPro.d!==G.day){ const m={}; for(const p of Object.values(G.players))if(p.school&&p.team!=null&&!p.prospect&&!p.retired){const sch=p.hs4School||p.school; m[sch]=(m[sch]||0)+1;} _hsqPro={g:G,d:G.day,m}; } return _hsqPro.m[n]||0; }

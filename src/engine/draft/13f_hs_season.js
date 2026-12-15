@@ -112,7 +112,7 @@ function hsfScoutBand(J,Y,rk){ const e=hsfU('scE1',J.n,Y)+hsfU('scE2',J.n,Y)-1, 
   return lo<=1?`잠재력 상위 ${hi}명 안`:`잠재력 ${lo}~${hi}번째`; }
 /* ---------- 에이스 연투 논란 (national tournament, our school in the last four) ---------- */
 function hsfAce(J){ const R0=amRosters(G.year)[J.n]; if(!R0||!R0.P.length)return null; return R0.P.filter(u=>u.kind!=='f').sort((a,b)=>b.sv-a.sv||(String(a.id)<String(b.id)?-1:1))[0]||null; }
-function hsfAceDaily(J,Y){ const L=G.amL; if(!L||L.y!==Y||!L.tour)return; for(const k in L.tour){ if(k==='ct')continue; const T=L.tour[k]; if(!T)continue; const id='ace'+Y+k, E=hsfEv(id);
+function hsfAceDaily(J,Y){ const L=G.amL; if(!L||L.y!==Y||!L.tour)return; for(const k in L.tour){ if(amCollegeCup(k))continue; const T=L.tour[k]; if(!T)continue; const id='ace'+Y+k, E=hsfEv(id);
     if(!E&&!T.ch&&(T.cur||[]).includes(J.n)&&(T.cur||[]).length<=4&&(T.cur||[]).length>=2){ const u=hsfAce(J); if(!u)continue; hsfEvNew(id,{k:'ace',tk:k,ace:u.id,an:u.src.n||u.src.name});
       hsfAsk(id,'ace',`${T.n} 4강입니다. 에이스 ${u.src.n||u.src.name}가 이번 대회에서 많이 던졌습니다. 투구 수 제한은 지키고 있지만 연투를 두고 말이 나옵니다. 남은 경기에서 어떻게 할까요?`); continue; }
     if(E&&!E.done&&T.ch){ E.done=1; if(E.c===-1)E.c=1; if(E.c===1){ const x=(L.rest||{})[E.ace]; const heavy=!!x&&x[1]>=G.day-3; if(heavy&&hsfU('aceN',J.n,id)<.5){ hsfDis(4); hsfLog(`${T.n} 에이스 연투 혹사 논란`,-1); try{ wire('아마',`${T.n} 결승권 고교 에이스 연투… 혹사 논란 다시`); }catch(e){} } } } } }
