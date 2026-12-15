@@ -106,7 +106,7 @@ function gpPrepTactics(D,base,sp){
   const dis=UI.advRun?' disabled':'';
   const control=k=>{
     const [name,options]=GP_TAC[k], v=D.tac[k], orig=base.tac[k];
-    return `<div class="gpb-control"><b>${name}${v!==orig?`<small>기존 ${options[orig]}</small>`:''}</b><div class="seg" role="group" aria-label="${name}">${options.map((l,i)=>`<button type="button" class="${v===i?'on':''}" aria-pressed="${v===i}" data-a="gpTac" data-v="${k}:${i}"${dis}>${l}</button>`).join('')}</div><small>${labels[k]}</small></div>`;
+    return `<div class="gpb-control"><b><span>${name}${v!==orig?`<small>기존 ${options[orig]}</small>`:''}</span>${gpRowButton(D,k)}</b><div class="seg" role="group" aria-label="${name}">${options.map((l,i)=>`<button type="button" class="${v===i?'on':''}" aria-pressed="${v===i}" data-a="gpTac" data-v="${k}:${i}"${dis}>${l}</button>`).join('')}</div><small>${gpRuleSummary(D,k,labels[k])}</small></div>`;
   };
   const late=[D.pen.su[0],D.pen.su[1],D.pen.cl].map(id=>gpP(id)?.name||'미정').join(' → ');
   const personal=sp&&D.pi?.[sp.id]?.pc;
@@ -127,6 +127,7 @@ function gpPrepChanges(D,base,odds,chk){
   const names=(ids,empty='미정')=>[ids].flat().filter(id=>id!=null).map(id=>gpP(id)?.name||empty).join(', ')||empty;
   const roleChange=(title,a,b,empty)=>JSON.stringify(a)===JSON.stringify(b)?[]:[title+' '+names(a,empty)+' → '+names(b,empty)];
   const changes=k=>{
+    if(k==='situ')return gpSituDiff(D,base);
     if(k==='tac')return Object.keys(GP_TAC).filter(q=>D.tac[q]!==base.tac[q]).map(q=>{
       const [l,a]=GP_TAC[q]; return l+' '+a[base.tac[q]]+' → '+a[D.tac[q]];
     });
@@ -227,7 +228,7 @@ function gpPrepView(D,chk,odds,g,m){
     ${gpPrepNav()}${gpPrepHero(game)}
     <div class="gpb-main">
       ${gpPrepLineup(D,base,hand,game,chk.warn)}
-      <section class="gpb-staff" aria-label="작전 회의와 팀 작전">${tabs}<div class="gpb-detail gpb-${panel}-scroll">${support}</div></section>
+      <section class="gpb-staff" aria-label="작전 회의와 팀 작전">${tabs}<div class="gpb-detail gpb-${panel}-scroll">${['staff','tac'].includes(panel)?gpToolBar(D,game):''}${support}</div></section>
     </div>
     ${gpPrepFoot(D,chk,odds,g,m,game)}
   </div>`;
@@ -249,7 +250,7 @@ function gpReelLinks(m){
 function gpBriefHTML(report,m){
   const stats=report.keyStats?`<div class="gpb-score">${report.keyStats.map(([label,value])=>`<div><span>${esc(label)}</span><strong>${esc(value)}</strong></div>`).join('')}</div>`:'';
   const replay=m&&report.type==='post'?gpReelLinks(m):'';
-  return `<div class="gpb-report">${stats}<p>${esc(report.head)}</p>${replay}<dl>${report.rows.map(([title,value])=>`<div><dt>${esc(title)}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl><p>${esc(report.follow)}</p></div>`;
+  return `<div class="gpb-report">${stats}<p>${esc(report.head)}</p>${replay}<dl>${report.rows.map(([title,value])=>`<div><dt>${esc(title)}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl>${gpBriefExtra(report,m)}<p>${esc(report.follow)}</p></div>`;
 }
 Object.assign(A,{
   gpPrepOpen(v){

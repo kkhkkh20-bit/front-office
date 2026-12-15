@@ -9,7 +9,8 @@ function gpTraceStart(S){
   const hand=opp.sp?.th==='좌'?'L':'R', line=L?.['ln'+hand];
   const planned=line?.map(([id,pos])=>[id,pos,G.players[id]?.name||'빈자리']);
   const rules=s.gpField?.rules?.slice(0,-1).map((r,i)=>[`${i+1}순위 ${GP_FIELD_CONDITIONS[r.condition]}`,0])||[];
-  s.gpTrace={hand,planned,cap:gpCapOf(s),tac:{...s.tac},events:[],scored:[],field:{},rules,
+  const name=L?gpStrategyName({...L,tac:s.tac,_book:G.gplan?.book},s.tid):'감독 기본';
+  s.gpTrace={hand,planned,name,cap:gpCapOf(s),tac:{...s.tac},events:[],scored:[],field:{},rules,
     agreed:L?Object.keys(L).filter(k=>k!==(hand==='L'?'lnR':'lnL')):[]};
 }
 /* Count the resolved formation, not just announcements: the same formation
@@ -136,6 +137,9 @@ function gpReviewMake(rec,s){
     return log.length?[p.n+' '+log.join(', ')]:[];
   });
   if(pi.length)add('선수별 지시',pi.join(' / '));
+  const calls=gpSitReview(s);
+  for(const x of calls)add('상황 · '+x.label,x.text);
+  const facts=gpGameFacts(rec,s,{steals,sb,bunts,sacs,buntHits,pinch,sp,relievers,field,calls});
   const plan=T.agreed.length?'합의 적용 · '+T.agreed.map(k=>GP_LBL[k]).join(', '):'감독 기본 운영';
   const hand=opp.pit[0]?.n?`상대 선발 ${opp.pit[0].n} · ${gpHandText(T.hand)}`:'';
   const follow=mismatches.length?'예정과 달랐던 자리는 출전 상태와 휴식 규칙부터 확인합시다.'
@@ -167,7 +171,7 @@ function gpReviewMake(rec,s){
     steals.length?['도루 성공',`${sb}/${steals.length}회`]:bunts.length?['희생 성공',`${sacs.length}/${bunts.length}회`]:['1·2번 득점',`${totals('r')}점`],
     T.cap&&sp?[`선발 한도 ${T.cap}구`,`${sp.pc}구`]:['불펜 실점',`${relievers.reduce((n,p)=>n+p.r,0)}점`]
   ];
-  return {type:'post',rows,keyStats,head:[plan,hand].filter(Boolean).join(' / '),follow,reel:[...reel].sort((a,b)=>a-b),cues};
+  return {type:'post',rows,keyStats,facts,head:[T.name!=='감독 기본'?T.name:'',plan,hand].filter(Boolean).join(' / '),follow,reel:[...reel].sort((a,b)=>a-b),cues};
 }
 
 /* Non-blocking reports. Stable IDs outside mailSeq keep existing decision
@@ -175,7 +179,7 @@ function gpReviewMake(rec,s){
 function gpBriefMail(id,from,subject,report,actions,sgid){
   if(G.mail.some(m=>m.id===id))return;
   const {head,rows,follow}=report;
-  const body=[head,...rows.map(([name,text])=>name+' · '+text),follow].join('\n');
+  const body=[head,...rows.map(([name,text])=>name+' · '+text),...(report.matchups||[]).map(x=>x.title+' · '+x.lines.join(' / ')),follow].join('\n');
   const m=mail(from,subject,body,{id,kind:'경기',cat:'info',importance:'reference',acts:actions});
   if(m.id!==id)return;
   m.gpBrief=report;
@@ -196,17 +200,20 @@ function gpPrepMail(){
   const head=`${home?'홈':'원정'}${game.ps?' · '+game.ps:''}${double?' · 두 경기 중 첫 경기 기준':''} / 예상 선발 ${ours?.name||'미정'} vs ${theirs?theirs.name+'('+gpHandText(hand)+')':'미정'}`;
   const rows=[[m.name+(m.interim?' 감독대행':' 감독'),prep.manager],
     ...prep.items.map(x=>[(x.person?x.person.name+' ':'')+x.role,x.title+' / '+x.why])];
+  const matchups=prep.talk.map(t=>({title:t.title+' · '+t.sub,lines:t.options.map(x=>x.who+' “'+x.text+'” '+x.rules.map(gpSitLabel).join(' / '))}));
   return gpBriefMail(id,'감독실',`경기 준비 · ${dmd(d)} ${tshort(op)}전`,
-    {type:'pre',d,op,head,rows,follow:'경기 준비에서 최신 명단으로 제안을 검토하세요. 감독과 합의하면 다음 경기부터 적용합니다.'},
+    {type:'pre',d,op,head,rows,matchups,follow:'경기 준비에서 최신 명단으로 제안을 검토하세요. 감독과 합의하면 다음 경기부터 적용합니다.'},
     [{l:'경기 준비 열기',a:'gpPrepOpen',v:id}]);
 }
 function gpReviewMail(rec){
   if(WORLD_BUILD||G.unemp||G._away||!rec.gpReview||rec.gid==null||![rec.home,rec.away].includes(G.user))return;
+  gpRecordFacts(rec);
+  const {facts,...report}=rec.gpReview;
   const home=rec.home===G.user, op=home?rec.away:rec.home;
   const score=home?rec.hs+'–'+rec.as:rec.as+'–'+rec.hs;
   const id=`gp-post-${G.user}-${rec.gid}`, game=rec.dh?' '+rec.dh+'차전':'';
   return gpBriefMail(id,'전력분석팀',`전술 복기 · ${tshort(op)}전${game} ${score} ${rec.res}`,
-    {...rec.gpReview,d:rec.day,op},[{l:'박스스코어',a:'gpReviewBox',v:id},{l:'다음 경기 준비',a:'gpPrepOpen',v:id}],rec.gid);
+    {...report,d:rec.day,op},[{l:'박스스코어',a:'gpReviewBox',v:id},{l:'다음 경기 준비',a:'gpPrepOpen',v:id}],rec.gid);
 }
 
 /* A second game of a doubleheader and a new playoff matchup can also

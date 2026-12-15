@@ -137,5 +137,5 @@ function gpPrepMeeting(current,h,game=gpNextMatch(),tid=G.user){
     :careful?'지난 경기에는 베이스에서 아웃이 많았습니다. 오늘은 주루부터 조정합시다.'
     :reliefUsed>=5&&day-last.day===1?`어제 불펜 ${reliefUsed}명이 던졌습니다. 연투할 선수를 먼저 짚어봅시다.`
     :approach);
-  return {game,hand,manager,items};
+  return {game,hand,manager,items,talk:gpRivalTalk(current,game,tid)};
 }

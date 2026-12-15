@@ -130,7 +130,7 @@ function playStyleEvent(side,p,k,n=1){
   let x=M.get(p.id); if(!x)M.set(p.id,x={}); x[k]=(x[k]||0)+n;
 }
 function playStyleSteal(s,r,value,pi){
-  if(!playStyleHas(r,'steal')||pi===0||pi===2||s?.tac?.st===0)return value;
+  if(!playStyleHas(r,'steal')||pi===0||pi===2||gpLevel(s,'st')===0)return value;
   let small=50; try{ small=mgrOf(s.tid)?.small??50; }catch(e){}
   return value*(1.26+clamp(small,0,100)*.0016);
 }
