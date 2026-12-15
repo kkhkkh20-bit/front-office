@@ -44,6 +44,24 @@ async function verify(app,w,h){
     await p.locator('.fo-rating-card').scrollIntoViewIfNeeded();await settle();
   };
   const button=k=>p.locator('[data-a=foRatingChoose][data-v='+k+']');
+  const classicChart=p.locator('.fo-rating-card input[data-radar-classic]');
+  const switchChart=async on=>{
+    if(w<700)await classicChart.locator('..').tap();
+    else{await classicChart.focus();await p.keyboard.press('Space');}
+    assert.equal(await classicChart.isChecked(),on);
+    assert.equal(await p.evaluate(()=>localStorage.getItem(FO_RADAR_CLASSIC_KEY)),on?'1':'0');
+  };
+  const radar=async classic=>{
+    await go('player:bat');
+    const el=p.locator('.pf-radar .rd-big').first();
+    await el.scrollIntoViewIfNeeded();
+    const poly=el.locator('.rd-area');
+    assert.deepEqual(await poly.evaluate(e=>[e.points.length,getComputedStyle(e).stroke]),[6,classic?'rgb(20, 43, 52)':'rgb(255, 255, 255)']);
+    assert.equal(await el.locator('.rd-axis circle:visible').count(),classic?6:0);
+    assert.equal(await el.locator('clipPath').count(),classic?0:1);
+    await snap(classic?'radar-classic':'radar-line');
+    return [await poly.getAttribute('points'),await el.locator('.rd-ref').getAttribute('points'),await el.getAttribute('aria-label')];
+  };
   const pick=async k=>{
     const b=button(k);
     if(w<700)await b.tap();else{await b.focus();await p.keyboard.press('Enter');}
@@ -74,6 +92,7 @@ async function verify(app,w,h){
   try{
     await settings();await checkSettings();
     assert.equal(await p.evaluate(()=>localStorage.getItem(FO_RATING_KEY)),null);
+    assert.equal(await classicChart.isChecked(),false);
     assert.equal(await button('previous').getAttribute('aria-pressed'),'true');
     await p.evaluate(checkPalette,true);await snap('setting-previous');
     await p.evaluate(()=>{window.__ratingsWorld=JSON.stringify(G);});
@@ -84,6 +103,12 @@ async function verify(app,w,h){
     await settle();
     assert.deepEqual(await p.evaluate(()=>[foSkin(),localStorage.getItem(FO_RATING_KEY),ratingUsePrevious]),['gold','previous',true]);
     await p.evaluate(()=>A.foSkinChoose('team'));await pick('current');
+    // White outline and previous filled chart must plot the same report.
+    const line=await radar(false);
+    await settings();await switchChart(true);
+    assert.deepEqual(await radar(true),line);
+    await settings();await switchChart(false);
+    assert.deepEqual(await radar(false),line);
     const routes=['roster:list','player:bat','staff:coachMarket','staff:coachCard'];
     const ref={};
     for(const r of routes){ref[r]=await screen(r);await snap(r.replace(':','-')+'-current');}
@@ -123,10 +148,12 @@ async function verify(app,w,h){
     await settings();await checkSettings();await pick('current');await pick('previous');
     await p.evaluate(()=>{UI.title=true;UI.sstep='settings';render();});await settle();
     assert.equal(await button('previous').getAttribute('aria-pressed'),'true');
+    await switchChart(true);
     await pick('current');
     await p.reload({timeout:90000});
     await p.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length>0,null,{timeout:90000});
     assert.equal(await p.evaluate(()=>ratingUsePrevious),false,'explicit current choice lost after reload');
+    assert.equal(await p.evaluate(()=>foRadarClassic),true,'chart view choice lost after reload');
     await p.evaluate(()=>A.foRatingChoose('previous'));
     await p.reload({timeout:90000});
     await p.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length>0,null,{timeout:90000});
@@ -139,6 +166,7 @@ async function verify(app,w,h){
       changes('previous');if(!ratingUsePrevious)throw Error('unseen tab choice');
       window.dispatchEvent(new StorageEvent('storage',{key:null,newValue:null}));
       if(!ratingUsePrevious)throw Error('cleared storage');
+      if(foRadarClassic)throw Error('previous chart survived a storage clear');
       const put=Storage.prototype.setItem;
       try{
         Storage.prototype.setItem=function(){throw Error('blocked')};
