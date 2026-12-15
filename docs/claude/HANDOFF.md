@@ -1450,6 +1450,8 @@ See also [staff opinions and manager conversations](#staff-talk-1214).
 
 - 2026-12-16 codex-roster-share-1215 6920955e2. Owner titles only in dialogue, no meeting rule changes. Owner portraits match club and incumbent on live imports, preserve manual edits and export them. Passed build, static, site, full newGame/RNG against bb57395b5, ONLY="로스터 구단주", check-meeting.cjs (four viewports). Full suite not run.
 
+### Search
+2026-12-16 all-player-search-1216-ready f65766e14. Full pro directory via magnifier or league stats. Same-league current grades in UI only, potential still scouted. Build, static, 12-11, 11-09b, scouting and directory tests. Mobile Chromium emulation, no physical device.
 ## Schools 1215
 
 - 2026-12-16 KST · work · 760dee931 through 1e7489efc plus alumni follow-up. Schools, U-league finals, regional aid, staff, practice, referrals, draft supply, school alumni and legends. See docs/design/{regional-baseball,hs-office}-1215.md.

@@ -1,0 +1,109 @@
+/* The full list has one scroll owner. On small panels the same cells form
+   a second line of biographical details and an aligned row of grades. */
+#app main.ws-frame>.pdir.ws-own{
+  flex:1 1 0;min-width:0;min-height:0;display:flex;flex-direction:column;
+  container:players / inline-size;overflow:hidden;padding:0;gap:0;
+}
+#app .pdir .pd-bar{padding-block:var(--space-1);gap:var(--space-1)}
+#app .pdir .pd-bar h2{white-space:nowrap;margin-inline-end:var(--space-2)}
+.pd-count{font-size:var(--ui-caption);font-weight:500;color:var(--muted);font-variant-numeric:tabular-nums}
+.pd-bar :is(input,select),.pd-filters :is(input,select){
+  min-width:0;box-sizing:border-box;min-height:var(--h-ctl);font:inherit;
+  background-color:var(--panel);color:var(--ink);border:1px solid var(--fr-line);border-radius:var(--r);
+  padding-block:var(--space-1);padding-inline:var(--space-2);
+}
+#app .pdir .pd-search{flex:1 1 120px;width:0;min-width:105px;max-width:310px;margin-inline-start:auto}
+#app .pd-bar select{width:100%;max-width:176px;appearance:none}
+.pd-pick{position:relative;display:flex;min-width:0}
+.pd-pick:after{content:"";position:absolute;right:10px;top:calc(50% - 4px);width:var(--space-1);height:var(--space-1);border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);pointer-events:none}
+.pd-order{display:none}
+.pd-actions{display:flex;gap:var(--space-1)}
+.pd-actions button{white-space:nowrap}
+.pd-summary:not(:empty){font-size:var(--ui-caption);padding:var(--space-1) var(--space-2);line-height:1.45;background:var(--panel);color:var(--ink);border-bottom:1px solid var(--fr-line);word-break:keep-all}
+#app .pdir .pd-list{min-height:0;min-width:0;flex:1 1 auto;overflow:auto;overscroll-behavior:contain;padding:0;margin:0;max-height:none;scrollbar-width:thin}
+#app .pdir :is(table,thead,tbody,th,td){display:block;min-width:0}
+#app .pdir table{width:100%;font-size:var(--ui-body);font-variant-numeric:tabular-nums}
+/* Let the browser skip layout for offscreen rows without cutting off the list or native find. */
+#app .pdir tr{
+  display:grid;align-items:center;border-bottom:1px solid var(--fr-line);
+  grid-template-columns:minmax(130px,1.95fr) minmax(76px,1.1fr) minmax(68px,.9fr) minmax(55px,.8fr) minmax(49px,.8fr) minmax(64px,.9fr) minmax(56px,.9fr) minmax(84px,1.1fr) var(--pd-grades,4.8fr)
+}
+#app .pdir[data-kind="bat"]{--pd-grades:repeat(6,minmax(39px,.8fr))}
+#app .pdir[data-kind="pit"]{--pd-grades:repeat(3,minmax(52px,1.1fr)) minmax(87px,1.5fr)}
+#app .pdir tbody [data-rowtap]{content-visibility:auto;contain-intrinsic-block-size:auto 38px}
+#app .pdir thead{position:sticky;top:0;z-index:2;background:var(--head)}
+#app .pdir :is(th,td){
+  text-align:center;padding:var(--space-1);height:auto;white-space:normal;
+  overflow-wrap:anywhere;border:0;
+}
+#app .pdir th{position:static;width:auto;color:var(--muted);background:var(--head);padding-block:0;font-size:var(--ui-caption)}
+#app .pdir th button{display:flex;align-items:center;justify-content:center;gap:var(--space-1);height:100%;width:100%;padding:0;min-height:var(--h-bar);font:inherit;font-weight:600;line-height:1.25;border:none;background:transparent;color:inherit;cursor:pointer}
+#app .pdir th button span{font-size:var(--fs-ctl)}
+#app .pdir th:is(:hover,[aria-sort="ascending"],[aria-sort="descending"]){color:var(--ink);background:var(--fr-chip)}
+#app .pdir [data-rowtap]{cursor:pointer}
+#app .pdir [data-rowtap]:is(:hover,:focus-visible){background:var(--fr-chip)}
+#app .pdir .pd-name button{justify-content:flex-start;padding-inline-start:var(--space-2)}
+#app .pd-name>div{display:flex;align-items:center;gap:var(--space-2);padding-inline-start:var(--space-1);text-align:start;line-height:1.25;word-break:keep-all}
+.pdir .pd-face{display:flex;flex:none;width:var(--h-bar);height:var(--h-bar);background:var(--panel2);border-radius:var(--r)}
+#app .pd-face .av{width:100%;height:100%;object-fit:cover;margin:0}
+#app .pdir td:is(.pd-club,.pd-scope,.pd-hand){font-size:var(--ui-caption);color:var(--muted)}
+#app .pdir .pd-pot .pst{font-size:var(--ui-body);letter-spacing:0}
+.pd-missing,.pd-est,.pd-velo small,.pd-ability small{font-size:var(--ui-caption);font-weight:400;color:var(--muted)}
+.pd-est{margin-inline-end:var(--space-1)}
+.pd-ability>div{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));align-items:center}
+.pd-ability>div>span{display:flex;align-items:baseline;justify-content:center;gap:var(--space-1)}
+.pd-ability>div>span:last-child:nth-child(4){grid-column:span 3;justify-content:start;padding-inline-start:var(--space-2)}
+.pd-ability>div>span>span:first-child,.pd-detail>span:first-child{font-size:var(--ui-caption);color:var(--muted)}
+.pd-detail>span:first-child{display:none}
+#app .pdir .pd-empty td{grid-column:1/-1;padding:var(--space-4);text-align:center;color:var(--muted)}
+@container players (max-width:1110px){
+  .pd-ability>div>span{flex-direction:column;align-items:center;gap:0}
+  .pd-ability>div>span:last-child:nth-child(4){padding:0}
+}
+@container players (max-width:849px){
+  #app main .pdir.ws-own>header.ui-bar.pd-bar{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));align-items:center;gap:var(--space-1)}
+  #app .pd-bar h2{grid-column:1/7}
+  #app .pd-bar .seg{grid-column:7/-1;justify-self:end}
+  #app .pdir .pd-search,#app .pd-bar select{max-width:none;margin:0;min-width:0;width:100%}
+  #app .pd-bar .pd-search{grid-column:1/8}
+  #app .pd-bar .pd-actions{grid-area:2/8/3/-1}
+  #app .pd-bar .pd-actions button{flex:1}
+  #app .pd-bar .pd-pick{display:flex;grid-column:span 4}
+  #app .pdir tbody [data-rowtap]{content-visibility:visible;contain-intrinsic-block-size:none}
+  #app .pdir :is(table,thead,tbody,tr,td,th){min-width:0;height:auto}
+  #app .pdir tr{display:grid;grid-template-columns:repeat(24,minmax(0,1fr));padding:var(--space-1) var(--space-2);align-items:center;border-bottom:1px solid var(--fr-line)}
+  #app .pdir thead tr{padding-block:0}
+  #app .pdir .pd-list tr :is(td,th){position:static;border:0;padding:0;height:auto}
+  #app .pdir th:not(.pd-name,.pd-pot,.pd-cur){display:none}
+  #app .pdir tr :is(.pd-name,.pd-cur,.pd-pot){width:auto;grid-row:1}
+  #app .pdir .pd-name{grid-column:1/13}
+  #app .pd-name>div{padding-inline-start:36px;position:relative;line-height:20px}
+  .pdir .pd-face{position:absolute;left:0;top:4px}
+  #app .pdir .pd-list td.pd-club{padding-inline-start:36px}
+  #app .pdir tbody tr{position:relative}
+  #app .pdir .pd-cur{grid-column:13/19}
+  #app .pdir .pd-pot{grid-column:19/-1}
+  #app .pdir .pd-club{grid-column:1/9;text-align:start}
+  #app .pdir .pd-position{grid-column:9/13}
+  #app .pdir .pd-scope{grid-column:13/17}
+  #app .pdir .pd-age{grid-column:17/20}
+  #app .pdir .pd-hand{grid-column:20/-1}
+  #app .pdir td:is(.pd-position,.pd-age){font-size:var(--ui-caption);color:var(--muted)}
+  #app .pdir td.pd-ability{grid-column:1/-1}
+  #app .pdir td.pd-detail{grid-column:span 4}
+  #app .pdir td.pd-detail:last-child:nth-child(12){grid-column:span 12}
+  .pd-detail>span:first-child{display:block}
+  .pd-ability>div,.pdir td.pd-detail{line-height:1.2}
+
+}
+@container players (min-width:420px) and (max-width:849px){
+  .pd-ability>div>span{flex-direction:row;gap:var(--space-1)}
+  .pd-detail>span:first-child{display:inline;margin-right:var(--space-1)}
+}
+.pd-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-3);font-size:var(--ui-body)}
+.pd-filters label{display:flex;flex-direction:column;gap:var(--space-1);min-width:0;color:var(--muted)}
+.pd-filters :is(input,select){min-height:var(--h-compact-touch);width:100%;background-color:var(--panel2)}
+.pd-filters input:disabled{opacity:.5}
+.pd-filters p{grid-column:1/-1;color:var(--muted);font-size:var(--ui-caption);margin:0;line-height:1.5}
+.pd-filters>div:last-child{grid-column:1/-1;display:flex;gap:var(--space-2)}
+.pd-filters .btn{flex:1}
