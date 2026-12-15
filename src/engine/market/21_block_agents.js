@@ -89,6 +89,10 @@ function faBeatFloor(r,beats){ return beats?Math.max(r,.9):r; }
    요구를 채웠는지·얼마나 모자란지(rw)는 그대로 판정하고, 다른 구단 조건에 밀리는 것만으로는 역제안(0.9) 대역까지만 내려간다: 분위기 급락·결렬 없이 에이전트가 '다른 구단을 넘는 조건'으로 역제안한다.
    AI 구단 입찰도 요구 대비 비율로만 친분·라운드를 센다(faDayRun). 사용자 = AI 같은 규칙 */
 function faRivalR(sU,sR){ return sR>0?Math.max(.9,sU/(sR*1.01)):9; }
+/* cafe 12-15b (폰세형 그립다): an offer that meets the ask and already beats every rival bid (faScore >=, the market report's 'best') is accepted
+   as it stands. The 1% rival margin of faRivalR used to put it in the counter band: mood -2 lowered our own faScore under the rival's and the
+   final decision signed the rival right after the report called our offer best. Same rule in the preview */
+function faMeetR(rw,r,beats){ return beats&&rw>=1?Math.max(r,rw):r; }
 function faBand(r){ return r>=1?'ok':r>=.9?'counter':r>=.75?'far':'bad'; }
 function faMoodHit(band,ag){ const h=ag&&ag.style==='hard'; return band==='ok'?8:band==='counter'?-2:band==='far'?(h?-13:-10):(h?-30:-25); }
 /* 원소속 구단 유예(운영 결정 2026-11-17, 카페 제보: 세 번 낮게 불렀다가 프랜차이즈 스타를 잃음): 원소속 구단과의 협상이 결렬될 상황이면
@@ -109,7 +113,7 @@ function faPreview(id,o){ const F=G.fa, p=G.players[id]; if(!F||!p||!o||!p.ask)r
     const ex=n.fold!=null; const rd=ex?0:(n.rounds||0), d0=ex?null:n.d0; if((d0!=null&&G.day-d0>CT_ROUND_DAYS&&rd>0)||rd>=RM)return {st:'fold',mood:mood0,after:clamp(mood-5,0,100),brk:false,warn:false,nAI}; }
   if(c0&&!isCtr&&ag.size==='big'&&offScore(o)<offScore(c0)*.97)mood=clamp(mood-6,0,100);
   let beats=false, sU0=0, sR0=0; try{ const L=Object.entries((F.ai&&F.ai[id])||{}).filter(([k,x])=>x&&faAiOk(+k,p,x)).map(([k,x])=>({tid:+k,annual:x.annual,years:x.years})), rv=faBestOf(p,L); if(rv){ const X=faScoreParts(p,{tid:G.user,...o}); const sU=X.money*X.home*(n0?(n0.deal?1.06:n0.hot?1.02:1):1)*(.9+mood/500)*X.rel*X.deal*X.appeal*X.dom*X.hard; sU0=sU; sR0=faScore(p,rv); beats=sU>=sR0; } }catch(e){} /* 실제 판정(faNegotiate)과 같은 바닥: 다른 구단 최고 조건보다 나으면 '결렬 위험'으로 겁주지 않는다 */
-  const r=faBeatFloor(Math.min(offScore(o)/(faWantFor(p,G.user)*.97),sR0>0?faRivalR(sU0,sR0):9),beats); const st=faBand(r); /* 엔진(faNegotiate)과 같은 판정: 다른 구단 최고 조건에 밀리면 '수락 가능'이 아니라 '역제안 예상' */ const hit=faMoodHit(st,ag); const after=clamp(mood+hit,0,100); const brk=after<FA_CLOSE_MOOD;
+  const rw0=offScore(o)/(faWantFor(p,G.user)*.97), r=faMeetR(rw0,faBeatFloor(Math.min(rw0,sR0>0?faRivalR(sU0,sR0):9),beats),beats); const st=faBand(r); /* 엔진(faNegotiate)과 같은 판정: 다른 구단 최고 조건에 밀리면 '수락 가능'이 아니라 '역제안 예상' */ const hit=faMoodHit(st,ag); const after=clamp(mood+hit,0,100); const brk=after<FA_CLOSE_MOOD;
   return {st,r,mood:mood0,hit:after-mood0,after,brk,grace:brk&&faGraceOk(p,G.user),warn:brk||st==='bad',nAI}; }
 /* 예상 반응 한 줄: 수락 가능 / 역제안 예상 / 분위기 하락(−10) / 결렬 위험(분위기 −25, 지금 분위기 X → 결렬) */
 function faPreviewTxt(P){ if(!P)return ''; if(P.st==='closed')return '협상 결렬 상태'; if(P.st==='cool')return '협상 중단 중'; if(P.st==='fold')return `협상 횟수 초과 · 이번 제안은 받지 않고 접습니다(분위기 −5)`;
@@ -132,7 +136,8 @@ function faNegotiate(id,o){ const F=G.fa; const p=G.players[id]; if(!F||F.closed
   const lk=Array.isArray(o.lock)?o.lock.filter(k=>typeof k==='string').slice(0,8):[];
   const T=o.terms?{...o.terms}:null; if(T)delete T.ov; const D=T?termsDemand(p,'fa',{annual:faWantA(p),years:p.ask.years}):null; if(T)o={annual:Math.round(termsVal(T,D)),years:T.years,terms:T};
   if(faOutBlocked(G.user,p))return {msg:`이번 겨울 다른 구단 FA는 ${faCapN()}명까지만 영입할 수 있습니다(${ASSOC.s} 규약 제173조). 이미 ${faOutN(G.user)}명을 데려왔습니다.`};
-  if(faRosterFull(G.user))return {msg:`${p.name}에게 제안할 수 없습니다. ${rosterFullMsg(G.user)}`}; /* 역제안 수락·사인 관문과 같은 정원 검사(제보 11-19) */
+  if(faRosterFull(G.user))return {msg:`${p.name}에게 제안할 수 없습니다. ${rosterFullMsg(G.user)}`};
+  { const w=faWoWhy(p,G.user); if(w)return {msg:`${agTag(ag)}: ${w} 다른 구단 제안을 보겠습니다.`}; } /* 12-15b: he never re-signs here (faScore -1); say so before any round or mood changes */ /* 역제안 수락·사인 관문과 같은 정원 검사(제보 11-19) */
   { const cc=faCapCheck(p,o); if(cc&&!cc.ok)return {msg:cc.msg,owner:true}; } /* 구단주 결재가 안 나면 에이전트에게 내밀지 못한다(협상 횟수·분위기 그대로) */
   { const cc=faFundsCheck(p,o); if(cc)return {msg:cc.msg,owner:true,funds:true}; }
   const RM=agRoundsMax(p); /* 오래 팀을 찾지 못한 FA(시장 개장 45일 뒤, 마지막 협상 14일 뒤): 에이전트가 협상을 다시 연다(요구액도 그동안 내려갔다) */
@@ -152,10 +157,11 @@ function faNegotiate(id,o){ const F=G.fa; const p=G.players[id]; if(!F||F.closed
   faPruneAi(id); const ai=Object.values(F.ai[id]||{});
   const want=faWantFor(p,G.user); const mk=agMk(p); const shop=mk&&!mk.done;
   /* 요구 기준과 다른 구단 최고 제안(원소속 정·친분까지 반영한 점수)을 모두 넘어야 한다 */
-  const rv=faBestOf(p,Object.entries(F.ai[id]||{}).map(([tid,x])=>({tid:+tid,annual:x.annual,years:x.years}))); const rw=offScore(o)/(want*.97); const sU=faScore(p,{tid:G.user,...o}), sR=rv?faScore(p,rv):0; const beats=!!rv&&sU>=sR; const r0=faBeatFloor(Math.min(rw,rv?sU/(sR*1.01):9),beats), r=faBeatFloor(Math.min(rw,rv?faRivalR(sU,sR):9),beats); /* r0: 옛 판정(난수 흐름 보존용), r: 다른 구단에 밀리는 것만으로는 역제안 대역 아래로 내려가지 않는다(faRivalR) */ let t; /* 다른 구단이 실제로 낸 가장 좋은 조건보다 나은 제안은 요구에 못 미쳐도 거절·모욕으로 보지 않는다(faBeatFloor) */
+  const rv=faBestOf(p,Object.entries(F.ai[id]||{}).map(([tid,x])=>({tid:+tid,annual:x.annual,years:x.years}))); const rw=offScore(o)/(want*.97); const sU=faScore(p,{tid:G.user,...o}), sR=rv?faScore(p,rv):0; const beats=!!rv&&sU>=sR; const r0=faBeatFloor(Math.min(rw,rv?sU/(sR*1.01):9),beats), rOld=faBeatFloor(Math.min(rw,rv?faRivalR(sU,sR):9),beats), r=faMeetR(rw,rOld,beats); /* r0: 옛 판정(난수 흐름 보존용), r: 다른 구단에 밀리는 것만으로는 역제안 대역 아래로 내려가지 않는다(faRivalR) */ let t; /* 다른 구단이 실제로 낸 가장 좋은 조건보다 나은 제안은 요구에 못 미쳐도 거절·모욕으로 보지 않는다(faBeatFloor) */
   const prevO=F.offers[id]; delete n.cutO; F.offers[id]={annual:o.annual,years:o.years,...(T?{terms:T}:{}),...(lk.length?{lock:lk}:{})}; if(r<.9)F.offers[id].rej=true; /* 선수가 거절한 조건(역제안도 없음)은 그대로 계약되지 않는다 */
   const seed=id*31+(n.log.length||0); const ctx=agCtxTxt(p,ai.length,faDL()); let res='no';
   const band=faBand(r), hit=faMoodHit(band,ag); /* 분위기 변화는 제안 전 경고(faPreview)와 같은 표 */
+  if(r>=1&&faBand(rOld)==='counter'&&r0>=.9)rnd(1,1.03); /* 12-15b: this offer used to take the counter branch's single main draw; kept so main R() calls stay unchanged */
   if(r>=1){ n.hot=true; n.counter=null; n.mood=clamp(n.mood+hit,0,100); res='wait'; ctReset(n); /* 요구를 채우면 이번 협상 라운드는 끝 */
     t=`${agSay(ag,'ok',seed)} ${shop?`다만 선수가 시장 반응을 끝까지 보고 싶어 합니다(시장 확인 ${mk.round}/${mk.need}라운드). ${mk.next?dsh(mk.next):'며칠 뒤'}에 다시 말씀드리겠습니다.`:ai.length?'다른 구단 제안과 비교해 곧 답을 드리겠습니다.':'큰 변수가 없으면 사인할 것 같습니다.'}`;
     agOfferRel(ag,r,G.user,p.name,p.id); }
@@ -193,7 +199,7 @@ function faAgentPing(id){ const n=negOf(id); const p=G.players[id]; const w0=n.w
    상대 조건이 바뀔 때마다 다시 알린다. 난수 없음(주 난수 흐름 불변). 대어(시장 보고 라운드)도 보고 사이에 다른 구단이 올리면 알린다 */
 function faOutbidPing(id,n,p,quiet){ const F=G.fa, mo=F&&F.offers[id]; if(!p||!mo||mo.rej||n.closed||G.unemp||!faOfferLive(id))return; const ai=Object.entries(F.ai[id]||{}).filter(([tid,o])=>o&&+tid!==G.user).map(([tid,o])=>({tid:+tid,annual:o.annual,years:o.years})).filter(o=>!faOutBlocked(o.tid,p)&&!faRosterFull(o.tid)&&!faFundsCheck(p,o,o.tid)&&faAiCapOk(o.tid,p,o)); /* 사인 관문(faSignRun)과 같은 거름(난수 쓰는 faInterest는 빼고) */ const rv=faBestOf(p,ai); if(!rv){ delete n.obK; return; }
   const mine={tid:G.user,annual:mo.annual,years:mo.years,...(mo.terms?{terms:mo.terms}:{})}; if(faScore(p,mine)>=faScore(p,rv)){ delete n.obK; return; } const k=[rv.tid,rv.annual,rv.years,mo.annual,mo.years].join(':'); if(n.obK===k)return; n.obK=k; n.obD=G.day; /* 12-05b: the day we were told we are behind (faObHold gives us that day to answer) */ if(quiet)return;
-  const ag=agNeg(p), why=faLostWhy(p,mine,rv,true)||(()=>{ const need=Math.ceil(mo.annual*faScore(p,rv)/Math.max(1,faScore(p,mine))/5)*5; return mo.terms?'':` ${mo.years}년 계약이면 연 ${money(need)} 이상이어야 앞섭니다.`; })(); const t=`지금은 ${tname(rv.tid)} 제안(${rv.years}년 연 ${money(rv.annual)})이 우리 제안보다 앞섭니다.${why}`;
+  const ag=agNeg(p), wo=faWoWhy(p,G.user), why=wo?' '+wo:faLostWhy(p,mine,rv,true)||(()=>{ const need=Math.ceil(mo.annual*faScore(p,rv)/Math.max(1,faScore(p,mine))/5)*5; return mo.terms?'':` ${mo.years}년 계약이면 연 ${money(need)} 이상이어야 앞섭니다.`; })(); const t=`지금은 ${tname(rv.tid)} 제안(${rv.years}년 연 ${money(rv.annual)})이 우리 제안보다 앞섭니다.${why}`;
   n.log.push({d:G.day,w:ag.self?'선수':'에이전트',t}); mail(ag.self?p.name:`${ag.name} 에이전트`,`${p.name} 건: 다른 구단 제안이 앞서고 있습니다`,`${t}\n\n조건을 올리지 않으면 선수가 그쪽과 계약할 수 있습니다.`,{imp:true,kind:'FA',ref:id,acts:[{l:'선수 보기',a:'player',v:id}]}); }
 function faAgentPing0(id,n,p){ /* 대어는 시장 보고 라운드로 알린다 */ faPruneAi(id); const ai=Object.values(G.fa.ai[id]||{}); if(!ai.length)return; const b=ai.sort((a,c)=>offScore(c)-offScore(a))[0];
   if(offScore(b)>offScore(G.fa.offers[id])){ n.warned=true; const ag=agNeg(p); const mo=G.fa.offers[id]; const ea=round5(b.annual*rnd(.97,1.03)); const why=b.years>mo.years&&b.annual<=mo.annual?'연봉은 비슷하지만 계약 기간이 더 깁니다':'조건이 더 좋습니다'; const cmp=`다른 구단 약 ${b.years}년 총 ${money(ea*b.years)}(연 ${money(ea)}) / 우리 ${mo.terms?termsTxt(mo.terms,true):`${mo.years}년 총 ${money(mo.annual*mo.years)}(연 ${money(mo.annual)})`}`; /* 세부 조건은 환산값이 아니라 실제 연봉·계약금·옵션으로(검수 11-08) */

@@ -30444,6 +30444,42 @@ T('[살아있는 야구계 3단계 12-15 대학] 대학 야구부 객체(감독�
   ok(__rngState()===r0&&__rngCalls()===c0,'주 난수 불변');
   delete amPipe().L[e.id];
 });
+const FA1215B=(f,m,ys,who)=>{const p=FAN_FA(true);G.fa.rzV=1;p.age=29;const id=p.id;const t1=G.teams.find(t=>t.id!==G.user).id,t2=G.teams.find(t=>t.id!==G.user&&t.id!==t1).id;
+  G.day=KD(11,6);G.fa.openDay=G.day;if(f==='cap'){const w=Math.floor(Math.min(faWorth(team(t2),p,3)*1.12,vetValue(p,3))/5)*5;p.ask={annual:w,years:3};p.ask0=w;f=1;} /* rival already at its own ceiling: it cannot answer a raise */G.fa.ai[id]={[who?t1:t2]:{annual:Math.round(p.ask.annual*f/5)*5,years:3}};
+  const D=termsDemand(p,'fa',{annual:faWantA(p),years:p.ask.years});ys=ys||D.years;const T0={...D,years:ys,annual:Math.round(D.annual*m)};faNegotiate(id,{annual:T0.annual,years:ys,terms:T0});
+  const mk=agMk(p);mk.round=mk.need-1;mk.next=G.day+1;
+  for(let k=0;k<6&&!(mk.final&&mk.final.state==='pending');k++){const d=G.day+1;G.day=d;faDay(d);}
+  const n=negOf(id),rep=(n.log.filter(l=>String(l.t||'').startsWith('시장 보고')).pop()||{}).t||'';
+  ok(rep.includes('우리 제안이 가장 좋음')&&mk.final&&mk.final.state==='pending','준비: 시장 보고 3/3 가장 좋음 + 최종 답변 대기 '+rep);
+  const D2=termsDemand(p,'fa',{annual:faWantA(p),years:p.ask.years});faNegotiate(id,{annual:D2.annual,years:D2.years,terms:{...D2}}); /* 요구대로 채우기 */
+  let a='';for(let k=0;k<3;k++){const c0=__rngCalls();a=faFinalAnswer(id,'keep',mk.final.turn);ok(__rngCalls()===c0,'최종 답변이 메인 난수를 씀');if(!a.includes('추가 입찰'))break;} /* a raise earns one rival response (faFinalCounter): keep again */
+  for(let k=0;k<10&&p.team==null;k++){const d=G.day+1;G.day=d;faDay(d);if(faDecisionBlock())break;}
+  return {p,mk,n,a,t2};};
+T('[카페 12-15b 폰세형 그립다] 시장 확인 3/3 가장 좋음 → 요구대로 채우기 + 최종 확정이면 우리와 계약하고 결론이 남는다 [FA협상검수]',()=>{
+  const {p,n,a}=FA1215B('cap',1,0,0);
+  ok(a.includes('최종 입찰로 확정')&&!a.includes('밀려'),'앞선 조건인데 밀린다는 안내: '+a);
+  ok(p.team===G.user,'요구를 채우고 확정한 가장 좋은 제안인데 계약 안 됨: '+p.team);
+  ok(n.log.some(l=>String(l.t||'')==='결론: 단장님 제안으로 계약했습니다.'),'결론 없음');});
+T('[카페 12-15b 폰세형 그립다] 요구대로 채우기로 시장 보고 때보다 낮아진 조건을 확정하면, 확정할 때와 계약할 때 밀린 까닭을 분명히 알린다 [FA협상검수]',()=>{
+  const {p,mk,n,a,t2}=FA1215B(.85,1.15,4);
+  ok(p.team!=null&&p.team!==G.user,'준비: 낮아진 조건이 경쟁 구단에 밀리는 장면 '+p.team);
+  ok(a.includes('밀려')&&a.includes(tname(p.team))&&a.includes('시장 보고 때 걸어 두신 조건'),'확정 때 밀린다는 안내 없음: '+a);
+  const L=n.log.filter(l=>String(l.t||'').startsWith('결론:')).pop();
+  ok(L&&L.t.includes(tname(p.team))&&L.t.includes('앞섰습니다')&&L.t.includes('시장 보고 때 걸어 두신 조건'),'결론에 까닭 없음: '+JSON.stringify(L));});
+T('[카페 12-15b 폰세형 그립다] 시장 보고·최종 답변·결정이 같은 판정을 쓰고 동점이면 우리 제안 [FA협상검수]',()=>{
+  const p=FAN_FA(true);const t2=G.teams.find(t=>t.id!==G.user&&t.id!==p.faFrom).id;const mine={tid:G.user,annual:800,years:3};
+  const sm=faScore(p,mine);const S=faMkStand(p,mine,[mine,{tid:t2,annual:800,years:3}]);ok(S.sm===sm&&S.best&&S.best.tid===t2,'판정 값');
+  ok(S.ahead===(sm>=S.sb),'같은 기준(>=)');
+  const L=(G.fa.offers[p.id]=mine,faMkOffers(p));ok(L[0].tid===G.user,'결정일 후보에서 우리 제안이 먼저(동점은 우리)');});
+T('[카페 12-15b 폰세형 그립다 저장] 트레이드를 요구했던 우리 FA는 우리와 다시 계약하지 않고, 협상·결정 때 그 까닭을 바로 알린다 [FA협상검수]',()=>{
+  const p=FAN_FA(true);const id=p.id;G.day=KD(11,6);G.fa.openDay=G.day;p.wantOut={tid:G.user,d:G.day-60,k:'demand'};
+  const r=faNegotiate(id,{annual:p.ask.annual*2,years:p.ask.years});ok(r.msg.includes('트레이드를 요구')&&!G.fa.offers[id],'협상에서 까닭 없음/제안이 걸림: '+r.msg);
+  ok(faUserBlock(p,{tid:G.user,annual:900,years:3}).includes('트레이드를 요구'),'사인 관문·시장 보고가 같은 까닭을 못 읽음');
+  /* old save: the offer was already standing and the agent had said yes */
+  G.fa.offers[id]={annual:p.ask.annual*2,years:p.ask.years};const n=negOf(id);n.hot=true;const s0=(G.stops||[]).length;
+  for(let k=0;k<5&&p.team==null;k++){const d=G.day+1;G.day=d;faDay(d);}
+  ok(p.team!==G.user,'트레이드 요구 선수가 원소속 구단과 계약');
+  const T2=JSON.stringify((G.stops||[]).slice(s0))+JSON.stringify(n.log);ok(T2.includes('트레이드를 요구')&&!T2.includes('이상이어야 앞섭니다'),'옛 저장의 걸린 제안에 까닭 안내 없음 '+p.team+' '+JSON.stringify(G.fa.offers[id])+' '+dstr(G.day)+' '+JSON.stringify((G.stops||[]).slice(s0).map(x=>x.body||x.t||x)).slice(0,400));});
 T('[QC 12-15 대학 후임] 물러난 감독은 자신의 빈자리에 바로 복귀하지 않고 다른 대학과 이후 공석에는 지원한다',()=>{
   fresh(); schList(); amPipe();
   const y=G.year, state=__rngState(), calls=__rngCalls();
