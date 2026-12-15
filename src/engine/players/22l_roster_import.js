@@ -28,7 +28,7 @@ const RS_IN_NATIONS={
 };
 const rsInNorm=v=>exlText(v).normalize('NFKC').replace(/[\s._()/\-]/g,'').toLowerCase();
 const rsInColumns=()=>[...exlPlayerCols().filter(([k])=>!['id','del','photo','twpot'].includes(k)&&!k.startsWith('twr.')).map(c=>c[1]),
-  '투구손','타격손',RS_PICTURE_KEY,'등록',...RS_MIL_COLS.map(c=>c[1]),RS_MONTH_COL[1],RS_FRAN_COL[1],'특성',...rsStatCols().slice(3).map(c=>c[1]).filter(l=>l!=='역할')];
+  '투구손','타격손',RS_PICTURE_KEY,'등록',...RS_MIL_COLS.map(c=>c[1]),RS_MONTH_COL[1],RS_FRAN_COL[1],'특성',RS_STYLE_MODE[1],...rsStatCols().slice(3).map(c=>c[1]).filter(l=>l!=='역할')];
 function rsInMap(header){
   const dict=new Map();
   for(const k of rsInColumns())for(const v of [k,...(RS_IN_ALIAS[k]||'').split('|')])if(v)dict.set(rsInNorm(v),k);

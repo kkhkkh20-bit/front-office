@@ -97,6 +97,7 @@
       "src/engine/players/22g_editor_profile.js",
       "src/engine/players/22h_patch.js",
       "src/engine/players/22i_roster_set.js",
+      "src/engine/players/22q_roster_traits.js",
       "src/engine/players/22j_editor_quick.js",
       "src/engine/players/22k_editor_world.js",
       "src/engine/players/22j_photo_bulk.js",
@@ -634,6 +635,7 @@
       "src/ui/players/72q_roster_clubs.js",
       "src/ui/players/72r_roster_assist.js",
       "src/ui/players/72s_roster_threads.js",
+      "src/ui/players/72t_roster_traits.js",
       "src/ui/players/72k_editor_float.js",
       "src/ui/players/72l_editor_finder.js",
       "src/ui/players/72m_editor_review.js",
@@ -855,6 +857,7 @@
       "src/css/zz_features/99_ui_facilities_1213.css",
       "src/css/zz_features/99_roster_studio_1214.css",
       "src/css/zz_features/99_roster_threads_1215.css",
+      "src/css/zz_features/99_roster_traits_1215.css",
       "src/css/zz_features/99_award_scenes.css",
       "src/css/components/99_controls_1215.css"
     ],

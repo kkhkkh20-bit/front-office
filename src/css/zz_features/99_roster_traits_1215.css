@@ -1,0 +1,48 @@
+/* Roster trait review. The list owns its scroll area on desktop. */
+#app .rse-wrap .rst-body{min-height:0;min-width:0;overflow:auto;overscroll-behavior:contain;overflow-wrap:anywhere;border:var(--hairline) solid var(--line);border-radius:var(--r);background:var(--panel)}
+#app .rst-notes{display:grid;gap:var(--rs-gap);padding:var(--rs-pad)}
+#app .rst-notes textarea{display:block;min-width:0;max-width:100%;width:100%;box-sizing:border-box;resize:vertical}
+#app .rst-body summary{cursor:pointer;font-weight:600;min-height:var(--h-ctl);line-height:var(--h-ctl)}
+#app .rst-about{background:var(--panel2);color:var(--muted);padding:var(--space-1) var(--rs-pad)}
+#app .rst-about p,#app .rst-ai p{padding-bottom:var(--space-2);line-height:1.6}
+#app .rst-tools .small.muted{flex:1 1 24em}
+#app .rst-row{display:grid;grid-template-columns:minmax(13em,26%) minmax(0,1fr);gap:var(--rs-gap);padding:var(--space-2) var(--rs-pad);border-top:var(--hairline) solid var(--line);align-items:center}
+#app .rst-row:has(input:checked){background:color-mix(in srgb,var(--acc) 7%,var(--panel))}
+#app .rst-row label,#app .rst-footer label{display:flex;align-items:center;gap:var(--space-2);cursor:pointer;min-width:0}
+#app .rst-row label span{min-width:0}
+#app .rst-row input,#app .rst-footer input{flex:none;width:var(--fs-body);height:var(--fs-body);accent-color:var(--acc);margin:0}
+#app .rst-row small{display:block;color:var(--muted);font-size:var(--fs-body);line-height:1.5}
+#app .rst-item{display:flex;gap:var(--rs-gap);align-items:center}
+#app .rst-item .btn{flex:none;min-width:9em}
+#app .rst-item .btn[aria-pressed=true]{border-color:var(--acc);color:var(--ink);background:color-mix(in srgb,var(--acc) 14%,var(--panel))}
+#app .rst-item .btn[aria-pressed=false]{color:var(--muted);text-decoration:line-through}
+#app .rst-proposals{display:grid;min-width:0;gap:var(--space-1)}
+#app .rst-source{border-inline-start:var(--hairline) solid var(--acc);padding-inline-start:var(--space-2);color:var(--muted)}
+#app .rst-save{margin-inline-start:auto}
+@media (max-width:899px){
+  #app .rse-wrap .rst-body{overflow:visible;flex:none}
+  #app .rst-row{grid-template-columns:minmax(0,1fr)}
+  #app .rst-row label,#app .rst-footer label,#app .rst-body summary{min-height:var(--h-touch)}
+  #app .rst-item{align-items:flex-start;flex-wrap:wrap;gap:var(--space-1)}
+  #app .rst-item span{flex:1 1 12em;align-self:center}
+  #app .rst-tools .small.muted{flex-basis:100%}
+  #app .rst-footer{position:sticky;bottom:0;padding-block:var(--space-2);background:var(--bg);border-top:var(--hairline) solid var(--line);z-index:2}
+  #app .rst-pages{flex:1 0 auto}
+  #app .rst-footer label{order:-1;flex-basis:100%}
+  #app .rse-wrap :is(.rst-head,.rst-body,.rst-tools,.rst-footer) .btn{min-height:var(--h-touch)}
+}
+
+#app .rst-who{min-width:0}
+#app .rst-who .lnk{color:var(--acc-hi);margin-inline-start:calc(var(--fs-body) + var(--space-2));font-size:var(--fs-body);min-height:var(--h-ctl)}
+#app .rst-inline{min-width:0;display:grid;gap:var(--space-1)}
+#app .rst-footer .btn{white-space:nowrap;min-width:max-content;padding-inline:var(--space-2)}
+#app .rst-save .primary{min-width:6em}
+#app .rst-footer label{min-width:0}
+#app .rst-ai label{display:flex;align-items:center;gap:var(--space-2);margin-bottom:var(--space-1)}
+@media(max-width:899px){
+  #app .rst-who{display:flex;align-items:center;justify-content:space-between;gap:var(--space-1)}
+  #app .rst-who .lnk{min-height:var(--h-touch);margin:0;flex-shrink:0}
+  #app .rst-footer .btn{padding-inline:var(--space-1)}
+  #app .rst-save .primary{min-width:5.3em}
+  #app .rse-wrap .rst-footer :is(.rst-pages,.rst-save){gap:var(--space-1)}
+}

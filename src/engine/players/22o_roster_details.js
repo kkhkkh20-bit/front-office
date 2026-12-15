@@ -126,7 +126,7 @@ function exlLateApply(p,plan){
   if(!plan)return;
   const r=edrPlayer(p.id,plan.later);
   if(r.err)throw Error(r.err);
-  // A target can coincide with the generated platoon offset. Keep explicit
+  // A target can coincide with the generated value. Keep explicit
   // zero offsets too, so exporting then changing a player ID retains the grade.
-  for(const k of ['vl','vr'])if(plan.later.rx?.[k]!=null)(p.rx??={})[k]??=0;
+  for(const k of ['vl','vr','gb','pull','cs'])if(plan.later.rx?.[k]!=null)(p.rx??={})[k]??=0;
 }
