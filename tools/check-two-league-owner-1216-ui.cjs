@@ -20,16 +20,17 @@ const SHOTS=process.env.SHOTS||'';
       for(const t of G.teams){ if(t.born>G.year)t.born=G.year; G.sea.rec[t.id]=G.sea.rec[t.id]||{w:0,l:0,t:0}; } G.cal=buildCalendar(G.year); }
     G.day=G.cal.open-1; G.evs=[]; let k=0; while(G.day<G.cal.open+34&&k++<80){ G.stops=[]; G.live=null; G.res=null; G.evs=(G.evs||[]).filter(e=>e.done); try{ processDay(); }catch(e){ return {err:String(e&&e.stack||e).slice(0,300)}; } }
     G.stops=[]; G.live=null; G.res=null; UI.wkres=null; if(!G.goals||G.goals.y!==G.year)return {err:'no goals'}; save(); render();
-    return {n:G.teams.length,split:lg2Split(),day:G.day-G.cal.open,lg:G.goals.lg||0,plan:!!team(G.user).ownerPlan,ovr:rankOf(G.user),lr:lg2Split()?raceInfo(G.user).rank:rankOf(G.user),lgN:lg2Split()?lg2Name(lg2Of(G.user)):''}; },mode);
+    return {n:G.teams.length,split:lg2Split(),day:G.day-G.cal.open,lg:G.goals.lg||0,lgOk:!!G.goals.lg===lg2Split()&&!!(team(G.user).ownerPlan||{}).lg===lg2Split(),plan:!!team(G.user).ownerPlan,ovr:rankOf(G.user),lr:lg2Split()?raceInfo(G.user).rank:rankOf(G.user),lgN:lg2Split()?lg2Name(lg2Of(G.user)):''}; },mode);
   if(info.err||info.split!==(mode!=='single')||info.day<25){ bad(`${w} ${mode}: setup ${JSON.stringify(info)}`); await ctx.close(); srv.close&&srv.close(); continue; }
   good(`${w} ${mode}: ${info.n} clubs, day ${info.day}, overall ${info.ovr}, league ${info.lr}, goal lg ${info.lg}`);
+  info.lgOk?good(`${w} ${mode}: the goal set on opening day ${mode==='single'?'has no lg':'carries lg:1 (goal and owner plan)'}`):bad(`${w} ${mode}: opening-day goal lg flag wrong`);
   const fit=async tag=>{ await page.waitForTimeout(250); const m=await page.evaluate(()=>({sw:document.documentElement.scrollWidth,cw:document.documentElement.clientWidth,sh:document.documentElement.scrollHeight,ch:document.documentElement.clientHeight,t:document.body.innerText}));
    if(m.sw>m.cw+1)bad(`${w} ${mode} ${tag}: horizontal overflow ${m.sw}>${m.cw}`); else good(`${w} ${mode} ${tag}: no horizontal overflow`);
    if(w>=1100){ if(m.sh>m.ch+1)bad(`${w} ${mode} ${tag}: page scroll ${m.sh}>${m.ch}`); else good(`${w} ${mode} ${tag}: no page scroll`); }
    if(SHOTS){ fs.mkdirSync(SHOTS,{recursive:true}); await page.screenshot({path:path.join(SHOTS,`owner-${w}-${mode}-${tag}.png`)}); } return m.t; };
   for(const kind of mode==='single'?['old']:['old','lg']){
-   /* the world was founded as one league, so its goal has no lg ("old"); "lg" rewrites it the way setGoals/ownerPlanFor store a goal made after the split */
-   const st=await page.evaluate(kind=>{ const t=team(G.user); if(kind==='lg'){ G.goals.lg=1; G.goals.rank=3; if(t.ownerPlan){ t.ownerPlan.lg=1; t.ownerPlan.rank=3; } } save(); const s=goalStatus(); return {goal:goalTxt(G.goals.lg,G.user,G.goals.rank),cur:s.rank.cur,max:goalDownMax(G.goals)}; },kind);
+   /* "old": a goal without lg (a save whose season began before the split); "lg": the goal as setGoals/ownerPlanFor store it after the split (the split world's own opening-day goal already carries lg:1) */
+   const st=await page.evaluate(kind=>{ const t=team(G.user); if(kind==='lg'){ G.goals.lg=1; G.goals.rank=3; if(t.ownerPlan){ t.ownerPlan.lg=1; t.ownerPlan.rank=3; } } else { delete G.goals.lg; if(t.ownerPlan)delete t.ownerPlan.lg; } save(); const s=goalStatus(); return {goal:goalTxt(G.goals.lg,G.user,G.goals.rank),cur:s.rank.cur,max:goalDownMax(G.goals)}; },kind);
    const wantCur=kind==='lg'?info.lr:info.ovr; st.cur===wantCur?good(`${w} ${mode} ${kind}: goal "${st.goal} 이내", current ${st.cur}`):bad(`${w} ${mode} ${kind}: goalStatus current ${st.cur} want ${wantCur}`);
    const pre=mode==='single'?'':kind==='lg'?info.lgN+' ':'통합 ';
    if(mode!=='single'&&!st.goal.startsWith(pre))bad(`${w} ${mode} ${kind}: goal text "${st.goal}" lacks "${pre}"`);
@@ -39,8 +40,11 @@ const SHOTS=process.env.SHOTS||'';
    row.includes(st.goal+' 이내')&&row.includes(st.cur+'위')?good(`${w} ${mode} ${kind} owner goal row: ${row}`):bad(`${w} ${mode} ${kind} owner goal row "${row}" want "${st.goal} 이내" and ${st.cur}위`);
    if(w>=1100){ await page.evaluate(()=>{ UI.ownView='rec'; A.go('club:owner'); }); await fit('owner-rec-'+kind); await page.evaluate(()=>{ UI.ownView='main'; }); }
    /* club page, 팬·여론 tab */
-   await page.evaluate(()=>{ A.go('club'); A.itab('clubppl:pr'); }); t=await fit('club-pr-'+kind);
-   const cell=await page.evaluate(()=>{ const f=[...document.querySelectorAll('.fx-prs .fx-facts > *')].find(x=>x.textContent.includes('목표 순위')); return f?f.innerText.replace(/\s+/g,' '):''; });
+   await page.evaluate(()=>{ UI.it=UI.it||{}; UI.it.clubppl='pr'; A.go('club:info'); }); t=await fit('club-pr-'+kind);
+   let cell=await page.evaluate(()=>{ const f=document.querySelector('.fx-prs .fx-facts'); return f?f.innerText.replace(/\s+/g,' '):''; });
+   if(!cell){ /* the phone layout does not open this page from the menu: render the same clubFm() into the view and check it there */
+    cell=await page.evaluate(()=>{ const host=document.querySelector('#view')||document.querySelector('main')||document.body, d=document.createElement('div'); d.id='lg2ownprobe'; d.innerHTML=clubFm(); host.prepend(d); const f=d.querySelector('.fx-prs .fx-facts'); if(f)f.scrollIntoView(); return f?f.innerText.replace(/\s+/g,' '):''; });
+    await fit('club-pr-probe-'+kind); await page.evaluate(()=>{ const d=document.getElementById('lg2ownprobe'); if(d)d.remove(); window.scrollTo(0,0); }); }
    cell.includes(st.goal+' 이내')&&cell.includes('지금 '+st.cur+'위')?good(`${w} ${mode} ${kind} club 목표 순위: ${cell}`):bad(`${w} ${mode} ${kind} club 목표 순위 "${cell}" want "${st.goal} 이내 · 지금 ${st.cur}위"`);
    /* inbox block (rendered by ibdPR): same text */
    const ib=await page.evaluate(()=>{ const d=document.createElement('div'); d.innerHTML=ibdPR(true); return d.innerText.replace(/\s+/g,' '); });
