@@ -70,7 +70,7 @@ function quickActs(p,hasExtensionButton=false){
   } else if(p.team==null&&!p.foreign&&!p.fdPool&&!(p.joinY>G.year)){ /* 카페 부올 11-26: FA·무소속 국내 선수도 관심 선수로(계약하면 pwatchDaily가 소식함으로 알림) */
     const on=(G.pwatch||[]).includes(p.id); M.push({a:'pwatch',v:p.id,l:on?'관심 해제':'관심 선수',on});
   }
-  const all=actModeAll(); if(!all)M.push({a:'pEditOpen',v:p.id,l:'이름·얼굴 바꾸기'}); /* 간단히 모드 ⋯ 메뉴(모두 보이기는 이름 옆 '고치기') */ const html=actionBar(main,M.filter(x=>x&&x!==main),{label:'더보기',all}); /* 설정 › 선수 화면 버튼: 모두 보이기(기본)·간단히 */
+  const all=actModeAll(); if(!all)M.push({a:'pEditOpen',v:p.id,l:'이름·얼굴 바꾸기'}); /* 간단히 모드 ⋯ 메뉴(모두 보이기는 이름 옆 '고치기') */ const html=actionBar(main,M.filter(x=>x&&x!==main),{label:'더보기',all,cls:'mm-fixed'}); /* 설정 › 선수 화면 버튼: 모두 보이기(기본)·간단히 */
   const talk=typeof plTalkMenu==='function'?plTalkMenu(p):''; /* 만나기: personal-life talk acts (cafe 디오 12-15) */
   return html||talk?`<div class="qacts${all?' qacts-all':''}">${html}${talk}</div>`:''; }
 
