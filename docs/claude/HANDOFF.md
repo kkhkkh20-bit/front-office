@@ -1406,6 +1406,13 @@ See also [staff opinions and manager conversations](#staff-talk-1214).
 - [Medical verification](qc-1213.md#injury-records-recovery-progress-and-medical-navigation--dec-15-utc) · [Korean titles](qc-1213-list.md). Private recovery and treatment rows, progress before completion, and recent returns now agree across layouts. Viewing those reports preserves historical records. Re-run the packaged medical staff check as well as the two recovery scripts. Keep testing chips after a desktop-to-touch transition.
 - The January foreign-cap failure was a fired GM in the setup. The same-day notice is now checked against an actual released player. Hiring, meal, salary and FA rules are unchanged by the refreshed test fixtures. Additional checks on new clubs' prior-year ranks and the All-Star tab strip are separate.
 
+## 2026-12-16 KST · codex-roster-share-1215 · Selection and workbook follow-up
+
+- f4e76d34e and fb85ebef1 use the imported first draft order throughout selection and keep manager candidates distinct from same-name coaches when their ages differ. a3ad028ab and 86bec1aa7 support cancellable workbook reads, prepare the file's season during parsing, and take validated complete ZIP/XLSX starts to club selection. 7b1108bfa checks the expanded photo and history guide. Integrated a385e1545.
+- Both builds, static, packaged site, 94 cases with `ONLY="[로스터 "`, and complete newGame / main RNG parity against a385e1545 passed (1,511,372 draws). Use `FOREIGN_MARKET_BASE_ENGINE` built from the current upstream for the last check. The older fixed hash differs on upstream itself. Earlier checks also passed `신인 드래프트 지명 순서`, `1년차 신인 순번`, `로스터 지명`, `12-11` (135) and `11-09b` (43).
+- Chromium passed workbook, quick, ranks, cancellation, reuse, bulk photos, hub and threads checks including mobile. Board writes used the real worker with local storage only. Two private league books went directly to club choice from ZIP and single file, and saved editor copies reimported with player edits and staff intact. No private data or public test posts shipped.
+- A wider finance check reproduced six failures identically on unmodified 08257226d and the follow-up branch. Filters were `피드백 11-18 FA 지원금`, `AI 규칙 동등 11-19 B2`, `구단주 11-26 유망주 장기계약` and `카페 11-27 FA 자금`. No budget or signing rules changed in this follow-up. The entire rule suite and physical phones were not tested here.
+
 ## 2026-12-15 · codex-qc-1213 · League goals and archived standings
 
 - [League and expansion evidence](qc-1213.md#league-goals-and-expansion-records--dec-15-utc) · [Korean titles](qc-1213-list.md). Check an overall goal separately from one tagged for a league. The progress denominators differ. Do not classify a new club by its position at the bottom of the preseason list.

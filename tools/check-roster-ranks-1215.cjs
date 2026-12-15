@@ -4,12 +4,18 @@ const assert=require('node:assert/strict');
 // Small screens may paginate the expanded table, even for the selection buttons.
 require('./lib/roster-browser-1214.cjs')(async({page,click,wait,fit})=>{
   page.setDefaultTimeout(15000);
-  const boot=async file=>{
-    const summary=await page.evaluate(file=>{
+  const boot=async (file,custom=false)=>{
+    const summary=await page.evaluate(({file,custom})=>{
       const sheets=rosterSetSimpleTemplate(RS_Y0),clubs=sheets.구단;
       const k=clubs[0].indexOf('지난 시즌 순위');
       if(k<0)throw Error('missing rank field: '+clubs[0]);
       for(let i=1;i<clubs.length;i++)clubs[i][k]=file?clubs.length-i:'';
+      if(file){
+        // Regular season winner finishes second in the final. Optional custom order wins over both.
+        const put=(k,v)=>sheets.로스터.find(r=>r[0]===k)[1]=v;
+        put(RS_KEYS.champ,clubs.at(-2)[1]); put(RS_KEYS.runner,clubs.at(-1)[1]);
+        if(custom)for(let i=1;i<clubs.length;i++)put(rsPick(i),clubs[clubs.length-i][1]);
+      }
       const p=rsApplyData({sheets},RS_WORLDS[RS_Y0]);
       if(p.errors.length)throw Error(p.errors.slice(0,4));
       UI.rs.preview=p;
@@ -17,12 +23,31 @@ require('./lib/roster-browser-1214.cjs')(async({page,click,wait,fit})=>{
       const w=UI.world;
       const list=w.previewTake.map(({tid,prev,proj})=>({tid,prev,proj}));
       return {list,year:w.year,order:w.rosterSet.order,has:rsFileRanks(),start:!!UI.rsStart};
-    },file);
+    },{file,custom});
     assert.equal(summary.has,file);
     assert.ok(summary.start&&summary.list.length>1);
     if(file)assert.deepEqual(summary.list.slice().sort((a,b)=>a.tid-b.tid).map(x=>x.prev),
       summary.list.map((_,i)=>summary.list.length-i),'uploaded order');
     await wait(()=>document.querySelectorAll('.rs-comparison tbody tr').length===UI.world.previewTake.length);
+    if(file){
+      const found=await page.evaluate(()=>{
+        const w=UI.world, gm=tid=>{
+          const node=document.createElement('div');
+          node.innerHTML=gpFirstDraft(tid);
+          return node.textContent;
+        };
+        return w.previewTake.slice().sort((a,b)=>a.tid-b.tid).map(x=>[rsDraftRank(x),gm(x.tid),x.rsPick2]);
+      });
+      const expected=found.map((_,i)=>i+1);
+      if(custom)expected.reverse();
+      else expected.splice(-2,2,found.length,found.length-1);
+      for(const [i,k] of expected.entries()){
+        assert.equal(found[i][0],k,'roster card '+i);
+        assert.equal(found[i][2],k,'second round '+i);
+        assert.match(found[i][1],new RegExp('드래프트 '+k+'순위'),'GM screen '+i);
+        assert.match(found[i][1],custom?/로스터에 지정한 순서/:/최종 순위의 역순/);
+      }
+    }
     return summary;
   };
   const checkOrder=async (w,k)=>{
@@ -96,6 +121,7 @@ require('./lib/roster-browser-1214.cjs')(async({page,click,wait,fit})=>{
     console.log('PASS',width,'club order, comparison columns and selection');
   }
   await page.setViewportSize({width:1366,height:768});
+  await boot(true,true);
   const fallback=await boot(false);
   await checkOrder(fallback,'proj');
   await fit('no-ranks');

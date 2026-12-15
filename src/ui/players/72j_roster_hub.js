@@ -150,7 +150,7 @@ function hubEasyBar(s,tabs){
 function hubResetMenu(s){ s.extra=null; s.rep=null; s.delAsk=null; }
 function hubCancelUse(r){
   if(!r?.hubUse)return;
-  r.req?.abortWrite?.();
+  r.req?.abortWrite?.(); r.req?.abortWarm?.();
   r.req=null; r.hubUse=null; r.msg='';
   if(UI.hub){ UI.hub.getReq?.controller?.abort(); UI.hub.getting=null; UI.hub.getReq=null; UI.hub.msg=''; UI.hub.bad=false; }
 }

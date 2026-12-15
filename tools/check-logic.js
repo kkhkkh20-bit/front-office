@@ -38845,6 +38845,26 @@ T('[로스터 연혁 12-15] 저장 중 역사 추가는 현역 번호를 당장 
   ok(!rsLiveUndo({base:G,after:exlStateKey(),delta:on.delta}).err&&JSON.stringify(G)===before,'취소');
   G.cfg.hard=true;ok(rsLivePreview(data,opt).errors.length,'난이도 잠금');
 });
+T('[로스터 이력 12-16] 감독 후보와 나이가 다른 동명이인 코치가 함께 저장돼도 두 사람을 분리하고 중복 후보는 막는다',()=>{
+  fresh(); DEMO.on=false; patchStartingStaff();
+  const coach=patchStaffRows().find(r=>r.kind==='coach');
+  coach.p.name='예솔빛'; coach.p.age=40;
+  const before=__rngCalls(),p={slot:'candidate',club:'무소속',role:'감독 후보',name:'예솔빛',career:'은하 감독',age:'60',tac:'72'};
+  const add=v=>{const res={errors:[]};rsCandidates([{v,line:8}],null,res);return res;};
+  ok(add({...p,age:''}).errors.length===1&&add({...p,age:'40'}).errors.length===1,'나이가 없거나 같은 경우');
+  const added=add(p),m=G.mmarket.find(q=>q.rsCandidate&&q.name===p.name);
+  ok(!added.errors.length&&m&&m.age===60&&m.tac===72&&m.id!==coach.p.id,'보직과 별도 후보 '+added.errors);
+  ok(add(p).errors.length===1&&G.mmarket.filter(q=>q.name===p.name).length===1,'동일 후보 중복 방지');
+  const rows=rsStaffSheet(),h=rows[0],keep=rows.slice(1).filter(r=>r[h.indexOf('이름')]===p.name);
+  ok(keep.length===2,'동명이인이 한 명으로 합쳐짐');
+  G.mmarket=G.mmarket.filter(q=>q!==m);
+  coach.p.name='예하늘'; coach.p.age=45;
+  const res={errors:[],notes:[]};
+  rsStudioStaff([h,...keep.slice().reverse()],rsClubNames({}),null,res);
+  const copy=G.mmarket.find(q=>q.rsCandidate&&q.name===p.name);
+  ok(!res.errors.length&&coach.p.name===p.name&&coach.p.age===40&&copy&&copy.age===60&&copy.rsCareer===p.career&&copy.tac===72,'보직과 후보 재적용 '+res.errors);
+  ok(before===__rngCalls(),'주 난수 유지');
+});
 T('[QC 12-15 저장 전환] 같은 날짜의 다른 저장을 열면 이전 구단·선수·관중 캐시에서 게임 전체를 놓는다',()=>{
   fresh();
   const original=G,tid=G.user,t=team(tid),sch=AREA[0].hs[0],cap=t.cap;

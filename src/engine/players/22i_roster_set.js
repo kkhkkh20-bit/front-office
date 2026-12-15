@@ -1017,7 +1017,10 @@ function rosterSetPreview(W){
   const rank=key=>[...explain].map(([id,o])=>[id,1+[...explain.values()].filter(q=>q[key]>o[key]).length]);
   const ranks=axes.map(k=>new Map(rank(k)));
   const rsPower=tid=>({ranks:ranks.map(m=>m.get(tid)),newcomers:explain.get(tid).newcomers});
-  return worldPreview().map(x=>{ const o=P0.get(x.tid)||{}; return {...x,rsPower:rsPower(x.tid),room:o.room==null?null:o.room+((o.pay||0)-(x.pay||0)),fin:o.fin,ownN:o.ownN,cmp:o.cmp}; });
+  // Resolve the first draft from the imported world, including the postseason and any custom order.
+  const order=draftOrders();
+  return worldPreview().map(x=>{ const o=P0.get(x.tid)||{}; return {...x,rsPower:rsPower(x.tid),
+    rsPick1:order?order.r1.indexOf(x.tid)+1:0,rsPick2:order?order.r2.indexOf(x.tid)+1:0,room:o.room==null?null:o.room+((o.pay||0)-(x.pay||0)),fin:o.fin,ownN:o.ownN,cmp:o.cmp}; });
 }
 /* All seasons by club and level, plus each first-team career when available. */
 const rsStatCols=()=>EXL_STAT_INPUT.filter(([k])=>k!=='id');

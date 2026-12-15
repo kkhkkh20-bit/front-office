@@ -27,7 +27,7 @@ const {chromium}=require('playwright'),{startSiteServer}=require('./lib/site-ser
    await page.waitForFunction(()=>window.__dl,null,{polling:250});
    const tpl=await page.evaluate(()=>{ const z=globalThis.fflate.unzipSync(Uint8Array.from(window.__dl.b)); return {n:window.__dl.n,keys:Object.keys(z),txt:new TextDecoder().decode(z['사용법.txt'])}; });
    const clubDirs=tpl.keys.filter(k=>/^사진\/[^/]+\/$/.test(k));
-   assert.ok(tpl.n==='로스터-양식.zip'&&tpl.keys.includes('로스터-양식.xlsx')&&tpl.keys.includes('로고/')&&clubDirs.length>=10&&/1\. 양식 받기/.test(tpl.txt),`template zip ${JSON.stringify(tpl.keys.slice(0,6))} ${clubDirs.length}`);
+   assert.ok(tpl.n==='로스터-양식.zip'&&tpl.keys.includes('로스터-양식.xlsx')&&tpl.keys.includes('로고/')&&clubDirs.length>=10&&/1\. 바로 시작하기/.test(tpl.txt)&&/3\. 양식 받기/.test(tpl.txt),`template zip ${JSON.stringify(tpl.keys.slice(0,6))} ${clubDirs.length}`);
    /* ---- Excel + pictures: 번호, club folder, name, same name, unknown, logo ---- */
    const zip=await page.evaluate(async ()=>{
     const codec=await exlLoad(), z=globalThis.fflate.unzipSync(Uint8Array.from(window.__dl.b)), book=codec.read(z['로스터-양식.xlsx']);
@@ -61,10 +61,10 @@ const {chromium}=require('playwright'),{startSiteServer}=require('./lib/site-ser
    await shot('photos-only'); await fit('photos-only');
    /* ---- guide ---- */
    await page.click('[data-a="rsGuide"]');
-   /* old→new: the targeted worksheet and tenure guide add steps for club affinity and the franchise exception. Check headings, worksheet and club hand-off routes in both guides. */
+   /* Pin the order of all sections, including start/edit and stadium setup. */
    const guide=await page.locator('.rs-guide-ov li b').allTextContents();
-   assert.deepEqual(guide,['양식 받기','AI로 만들기','대상 선수만 엑셀로 받기','AI 답변 확인','명단과 기록 채우기','기존 선수에 더하기','한 선수의 통산·시즌 기록','구단 호감','프랜차이즈 예외','시즌 기록과 병역',
-     '게임 안에서 보완하기','따로 작업한 파일 합치기','지난 우승팀 정하기','리그 꾸미기','구단별로 합치기','사진 넣기','검사하고 시작하기','공유하기']);
+   assert.deepEqual(guide,['바로 시작하기','원본을 두고 수정하기','양식 받기','AI로 만들기','대상 선수만 엑셀로 받기','AI 답변 확인','명단과 기록 채우기','선수 특성 추천','특성을 엑셀로 정하기','기존 선수에 더하기','한 선수의 통산·시즌 기록','구단 호감','프랜차이즈 예외','시즌 기록과 병역',
+     '게임 안에서 보완하기','따로 작업한 파일 합치기','지난 우승팀 정하기','선수 이력과 성격','지난 수상 기록','리그 꾸미기','홈구장 사진과 구단 역사','구단별로 합치기','사진 넣기','검사하고 시작하기','수정본 올리기','공유하기']);
    const copy=await page.locator('.rs-guide-ov li p').allTextContents();
    assert.equal(copy.length,guide.length);
    assert.ok(copy.every(t=>t.trim()),'each heading has instructions');
@@ -72,7 +72,7 @@ const {chromium}=require('playwright'),{startSiteServer}=require('./lib/site-ser
    assert.deepEqual(numbered,guide.map((heading,i)=>(i+1)+'. '+heading+' - '+copy[i]),'onscreen and ZIP guides agree');
    const help=await page.locator('.rs-guide-ov').innerText();
    assert.ok(help.includes('Shift+F2')&&help.includes('도구 → 새 게임용 로스터 저장 → 내 로스터에 사본 저장'));
-   for(const label of ['구단 호감','현 구단 1군 시즌','프랜차이즈 지정','대상 선수만 엑셀로 받기','작업 엑셀 받기','시즌 기록은 있고 통산만 빈 선수','담당 구단 파일 받기','파일에서 열기','예시준_20010406.jpg'])
+   for(const label of ['구장 전경','레전드·영구결번','파일로 시작','사본 수정','구단 호감','현 구단 1군 시즌','프랜차이즈 지정','대상 선수만 엑셀로 받기','작업 엑셀 받기','시즌 기록은 있고 통산만 빈 선수','담당 구단 파일 받기','파일에서 열기','예시준_20010406.jpg'])
      assert.ok(help.includes(label)&&tpl.txt.includes(label),'missing club/worksheet guide route '+label);
    for(const label of ['AI로 사본 보충','통산 미입력 선수만','AI 요청문 복사','AI 결과 파일 열기','수정 요청 복사','링크 복사','적용 안내 복사','기록 붙여넣기','작업용 엑셀 받기','내 로스터에 사본 저장','선수 사기도 가져오기','검색 결과만 선택','지난 시즌 우승','구단 주고받기','사진 한꺼번에','공유 파일 받기'])
      assert.ok(help.includes(label),'missing guide route '+label);
