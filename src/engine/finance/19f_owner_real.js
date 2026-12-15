@@ -94,6 +94,14 @@ function ownerRatingDelta(met,raw){
   if(met<=1)return clamp((met===0?-24:-18)+adjustment,-25,-10);
   return clamp(adjustment-3,-9,2);
 }
+// Display only. Keep the original trust value for all decisions and saves.
+function ownerTrustText(v){ return Number.isFinite(v)?String(Math.round(v*100)/100):'—'; }
+function ownerFireNotice(t){
+  if(gmJoinedAfterSeason(t.id))return '시즌 종료 뒤 부임해 이번 결산의 경질 평가에서 제외됩니다.';
+  const ex=expYr(t.id);
+  if(ex&&!expFinDisaster(t.id))return expGraceTxt(t.id)+' 다만 구단 자금이 바닥나는 재정 사고는 책임을 묻습니다.';
+  return (ex?'재정 사고로 창단 유예가 적용되지 않습니다. ':'')+'시즌 결산 때 신뢰가 '+ownerFireFloor(t)+' 미만이면 경질됩니다.';
+}
 function ownerFireFloor(t,y=G.year){
   return t.ownerPlan?.y===y&&t.ownerPlan.v===2?20:12;
 }
