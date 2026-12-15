@@ -56,6 +56,54 @@ spy(()=>{for(const id of F.pool){
   const p=G.players[id];if(!p||p.foreign||p.team!=null)continue;
   market.push({...classify(p),home:p.faFrom,grade:p.faGrade,ask:p.ask?.annual,years:p.ask?.years});
 }});
+const exposure=[];
+// Recompute exposure from raw proposals independently of the holds in
+// the game. Include every live candidate, honoring external signing limits.
+// A club-day must fit both the signing budget and one joint top 40.
+function measureOffers(day){
+  if(F.closed)return;
+  for(const t of G.teams){
+    const tid=t.id;
+    if(tid===ME())continue;
+    const live=Object.entries(F.ai).flatMap(([pid,book])=>{
+      const p=G.players[pid],a=book?.[tid];
+      if(!p||p.team!=null||p.foreign||!a||a.rej||!F.pool.includes(p.id))return [];
+      if(p.faFrom!==tid&&faOutN(tid)>=faCapLimit(F))return [];
+      const b=a.terms||aiFaSplit(p,a),bonus=b.bonus||0;
+      const pay=(b.annual||0)+Math.round(bonus/Math.max(1,a.years||1));
+      const comp=p.faFrom===tid?0:Math.round((p.faPrevSal??p.sal??0)*(COMP[p.faGrade]?.cash||0));
+      return [{pid:p.id,pay,bonus,comp:a.snt?Math.max(0,Math.round(a.snt.ret||0)):comp}];
+    });
+    if(!live.length)continue;
+    const s=sponSeason(),post=postCapOut(tid,s),X=post.ids.size?post.ids:null;
+    const y0=sponSeason(),nxt=s>y0||preSeason(s),pool=nxt?domPayNext(tid,s):domPayOf(tid);
+    const add=new Map(live.map(v=>[v.pid,v.pay]));
+    const cb=q=>q.capB&&q.ctT===q.team&&q.capB.until>=G.year?q.capB.a:0;
+    const val=q=>add.has(q.id)?add.get(q.id):nxt?salNext(q)+capBAt(q,s):q.sal+cb(q);
+    const fid=franFromPayroll(tid,pool,val,nxt?s:null,X,[...add.keys()]),L=[];
+    for(const p of pool){
+      if(add.has(p.id)||X?.has(p.id)||(nxt?p.draft?.y===s-1:isRookie(p)))continue;
+      L.push(capAmt(p,tid,val(p),fid));
+    }
+    L.push(...capDeadA(tid,nxt?s:G.year));
+    for(const x of live){
+      const p=G.players[x.pid];
+      if(nxt?p.draft?.y===s-1||milCapOut(p,s):isRookie(p)||milServing(p))continue;
+      L.push(x.pay*(x.pid===fid?.5:1));
+    }
+    const pay=sum(L.sort((a,b)=>b-a).slice(0,40)),now=capPayWith(tid,null,null,s,X).tot;
+    if(live.length===1)assert.equal(pay,capPayWith(tid,live[0].pid,live[0].pay,s,X).tot);
+    const r=team(tid).b3,allow=r?.fy===s?b3Allow(tid,r):null,limit=allow?.p??null;
+    const cash=allow?Math.round(allow.s)-Math.round(r.uS+faCompReserve(tid)):spendable(tid);
+    const need=sum(live.map(v=>v.bonus+v.comp)),cap=!!aiCapTake(tid,pay,now,s)?.hard;
+    if(typeof faOpenBids==='function'&&limit!=null){
+      assert.equal(faCashHeld(tid),need,'raw offers must match signing holds');
+      assert.equal(faCapPledges(tid,null,null,s,X).tot,pay,'combined top 40');
+    }
+    const over=need>cash&&need>0||limit!=null&&pay>limit||cap;
+    exposure.push({tid,day,count:live.length,cash,need,pay,limit,cap,over,ids:live.map(v=>v.pid)});
+  }
+}
 function reply(){
   for(let i=0;i<150;i++){
     const a=faFinalWait();
@@ -71,7 +119,7 @@ function reply(){
   throw Error('unanswered decision');
 }
 for(let i=0;i<21&&!F.closed;i++){
-  G.day=F.openDay+i;reply();faDay(G.day);reply();
+  G.day=F.openDay+i;reply();faDay(G.day);reply();spy(()=>measureOffers(i));
   for(const [id,book] of Object.entries(F.ai))for(const [tid,o] of Object.entries(book)){
     if(!o)continue;
     const prev=offers.findLast(x=>x.id===+id&&x.tid===+tid);
@@ -84,9 +132,10 @@ for(const x of market){
   x.competitive=A.filter(b=>b.kind==='raise').length;
   x.raised=A.filter(b=>b.was&&b.kind==='raise').length;
   x.signed=p?.team!=null;
+  x.winner=x.signed?p.team:null;
   x.value=x.signed?p.sal+(p.capB?.a||0):null;
 }
-return {seed,year,ext,market,bids,invites,offers,neg,oversight};
+return {seed,year,ext,market,bids,invites,offers,neg,oversight,exposure};
 `;
 const run=new Function('snapshot','seed','assert',fs.readFileSync(engine,'utf8')+'\n'+body),rows=[];
 for(const file of fs.readdirSync(dir).sort()){

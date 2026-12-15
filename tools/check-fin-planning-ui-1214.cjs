@@ -24,7 +24,7 @@ const widths=[[1366,768],[390,844],[320,640]];
           const clips=Array.from(document.querySelectorAll('.fin-pad,.fin-fields,.fin-preview,.fin-numbers th,.fin-numbers td,.fin-left,.fin-stats,.fin-league .ui-bar,.fin-free,.fin-balances td,.fin-balances th,.fin-example,.fin-close,.fin-op-lines th,.fin-op-lines td,.fin-ops-body .b3ot td,.fo-bud,.fo-bud .fo-t td,.fo-pay .ui-scroll,.fo-cash'))
             .filter(e=>e.clientWidth&&e.scrollWidth>e.clientWidth+1).map(e=>[e.className,e.scrollWidth,e.clientWidth,e.innerText.slice(0,20)]);
           return {x:d.scrollWidth-d.clientWidth,y:d.scrollHeight-d.clientHeight,root:root?root.scrollWidth-root.clientWidth:0,clips,
-            stale:/NaN|undefined|Infinity/.test(document.querySelector('main')?.innerText||'')};
+            stale:(document.querySelector('main')?.innerText||'').match(/.{0,48}(?:NaN|undefined|Infinity).{0,48}/g)};
         });
         const msg=width+' '+tag+' '+JSON.stringify(m);
         assert.ok(m.x<=1&&(phone||m.y<=1)&&m.root<=1&&!m.clips.length&&!m.stale,msg);
@@ -510,8 +510,8 @@ const widths=[[1366,768],[390,844],[320,640]];
         assert.equal(await page.locator('.fin-club-list .fcl-book:visible').count(),0);
         assert.ok(await page.locator('.fin-club-list .fcl-cap:visible').count()>0);
       }
-      await page.locator('.fin-inflation summary').click();
-      assert.match(await page.locator('.fin-inflation').innerText(),/동결·2%·3%·5%/);
+      await page.locator('.fin-inflation:not([data-fin-resolution]) summary').click();
+      assert.match(await page.locator('.fin-inflation:not([data-fin-resolution])').innerText(),/동결·2%·3%·5%/);
       const caps=await page.evaluate(()=>{
         const keep={year:G.year,caps:G.capY};
         try{
@@ -667,6 +667,49 @@ const widths=[[1366,768],[390,844],[320,640]];
       assert.match(await strip.innerText(),/잔류 시/);
       assert.deepEqual((await strip.locator('b').allTextContents()).slice(1),[expected.pay,expected.cap]);
       await fit('posting');
+
+      // Existing offers reserve money only once. Revising this player
+      // excludes his original offer but retains the other live offer.
+      const pledged=await page.evaluate(id=>{
+        G.posting=[];
+        const t=team(G.user),F=G.fa,home=G.players[id].faFrom;
+        const cash=signFunds(G.user),due=2500;
+        const q=newPlayer({age:27,isP:true,base:60,pot:66,team:home});
+        q.team=null;q.faFrom=home;q.faGrade='B';q.faPrevSal=300;
+        q.ask={annual:700,years:3};q.ask0=700;F.pool.push(q.id);F.ai[q.id]={};
+        F.offers[q.id]={annual:700,years:3,terms:{annual:500,years:3,bonus:600,opt:0}};
+        const held=600+faCompMax(q,G.user),before=t.cash;
+        UI.ngt.T.annual=600;render();
+        const x=ngtFinOffer(UI.ngt,G.players[id]);
+        return {id:q.id,held,due,before,cash,free:signFunds(G.user),forThis:x.left,amount:money(held)};
+      },estimate.id);
+      assert.equal(pledged.cash-pledged.held,pledged.free);
+      assert.equal(pledged.forThis,pledged.free+pledged.due);
+      assert.match(await strip.innerText(),/다른 FA 제안 1건 포함/);
+      await fit('two-offers');
+      await page.evaluate(id=>{UI.ngt=null;closeSheets();A.finFromFa(id);},estimate.id);
+      await page.locator('[data-fin-plan]').waitFor();
+      const intro=await page.locator('[data-fin-intro]').innerText();
+      assert.ok(intro.includes('다른 FA 제안 1건')&&intro.includes(pledged.amount),intro);
+      assert.equal(await page.evaluate(()=>finDrafts.get(G).base.sign),pledged.forThis);
+      await fit('two-calculator');
+      await page.evaluate(()=>{A.itab('fin:bud');});
+      const held=await page.evaluate(()=>{
+        const a=finBudgetUse().bud.find(x=>x.k==='s');
+        return {held:a.r,cash:team(G.user).cash,value:money(a.r),left:a.left};
+      });
+      assert.equal(held.held,pledged.held+pledged.due);
+      assert.equal(held.left,pledged.free);assert.equal(held.cash,pledged.before);
+      assert.ok((await page.locator('[data-budget="s"] [data-part="held"]').innerText()).includes(held.value));
+      await verifyHeader();await fit('two-budget');
+      const restored=await page.evaluate(id=>{
+        G.fa.offers[id].rej=true;render();
+        const cash=signFunds(G.user);
+        delete G.fa.offers[id];G.fa.pool=G.fa.pool.filter(x=>x!==id);
+        delete G.fa.ai[id];return cash;
+      },pledged.id);
+      assert.equal(restored,pledged.cash);
+      await verifyHeader();
       const total=await page.evaluate(()=>{
         G.posting=[];
         UI.ngt=null;closeSheets();

@@ -43,9 +43,15 @@ function finContractCap(tid,y,rows){
   if(y<sponSeason())return capPay(tid);
   return finCommittedPool(tid,y,rows).base;
 }
-function finCommittedPool(tid,y,rows){
+function finCommittedPool(tid,y,rows,bids){
   const amounts=new Map(rows.filter(r=>!r.neg&&r.v[y]!=null).map(r=>[r.p.id,r.v[y]]));
   const pool=domPayNext(tid,y).filter(p=>amounts.has(p.id));
+  for(const b of bids||[]){
+    const p=G.players[b.pid];
+    if(!p||milCapOut(p,y))continue;
+    amounts.set(b.pid,b.charge);
+    if(!pool.includes(p))pool.push(p);
+  }
   const value=p=>amounts.get(p.id), fid=franFromPayroll(tid,pool,value,y);
   const counted=pool.filter(p=>p.draft?.y!==y-1).map(p=>capAmt(p,tid,value(p),fid));
   const top=counted.concat(capDeadA(tid,y)).sort((a,b)=>b-a).slice(0,40);
@@ -63,7 +69,7 @@ function finBudgetUse(r3=b3Of(G.user)){
   const paid=G.hoL?.[fyNow()+':'+G.user]?.exp;
   const prior=finPredecessorOps(team(G.user),sponSeason());
   const rs=b3Row(G.user,'s'), rp=b3Row(G.user,'p'), ro=b3Row(G.user,'o');
-  const cr=Math.round(faCompReserve(G.user));
+  const cr=Math.round(faCompReserve(G.user))+(rs.held||0);
   for(const [l,v] of lines){
     const f=FOUT_SPENT[l], booked=Math.round((f?+f(S)||0:0)+(paid?.[l]||0)+(prior[l]||0));
     // A previous year's fee refunded today reduces spending to date. It
@@ -82,7 +88,7 @@ function finBudgetUse(r3=b3Of(G.user)){
   const osp=sum(parts.map(x=>x.sp));
   const bud=[
     {k:'s',l:'영입 예산',a:rs.a,u:rs.u-cr,r:cr,left:rs.left},
-    {k:'p',l:'연봉 예산',a:rp.a,u:rp.u,r:0,left:rp.left},
+    {k:'p',l:'연봉 예산',a:rp.a,u:rp.u-(rp.held||0),r:rp.held||0,left:rp.left},
     {k:'o',l:'운영비',a:ro.a,u:osp,r:ro.u-osp,left:ro.left}
   ];
   return {bud,dept,parts,lines};

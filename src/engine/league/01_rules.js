@@ -364,10 +364,36 @@ function tradeRetainedPay(tid,y,nx,outIds,amt,fid){
 function capPayNext(tid){ const y=sponSeason(), pool=domPayNext(tid,y), fid=franFromPayroll(tid,pool,p=>salNext(p)+capBAt(p,y),y); const s=pool.filter(p=>!(p.draft&&p.draft.y===y-1)).map(p=>capAmt(p,tid,salNext(p)+capBAt(p,y),fid)).concat(capDeadA(tid,y)).sort((a,b)=>b-a).slice(0,40); return sum(s); }
 /* 계약 하나를 바꿨을 때의 상한 합계: 실제 샐러리캡과 같은 방식(선수별 금액 정렬 → 상위 40명). s는 계약이 적용되는 시즌.
    지금 시즌(sponSeason)이면 지금 연봉 기준, 그 뒤 시즌이면 다음 시즌 기준(합의한 다음 시즌 계약·재계약 중 금액, 그 시즌까지 남는 계약금 상한 반영) */
-function capPayWith(tid,pid,amt,s,skip){ const y0=sponSeason(); s=s??y0; const nxt=s>y0||preSeason(s); const cb=q=>q.capB&&q.ctT===q.team&&q.capB.until>=G.year?q.capB.a:0; const pool=nxt?domPayNext(tid,s):domPayOf(tid); const fid=franFromPayroll(tid,pool,q=>q.id===pid&&amt!=null?amt /* 새 계약 금액에 이미 새 계약금 반영액이 들어 있다: 옛 계약금은 새 계약이 대신한다(검수 11-09zzb) */:nxt?salNext(q)+capBAt(q,s):q.sal+cb(q),nxt?s:null,skip?.size?skip:null,pid!=null?[pid]:null); /* 예외 선수는 바뀐 금액(계약금 연 반영액 포함)으로 다시 고른다(검수 11-09s·11-09y) */ /* 개막 전이면 합의한 인상분까지 */ const L=[];
-  for(const p of pool){ if(p.id===pid||skip&&skip.has(p.id))continue; if(nxt){ if(p.draft&&p.draft.y===s-1)continue; L.push(capAmt(p,tid,salNext(p)+capBAt(p,s),fid)); } else { if(isRookie(p))continue; L.push(capAmt(p,tid,p.sal+(p.capB&&p.ctT===p.team&&p.capB.until>=G.year?p.capB.a:0),fid)); } }
-  L.push(...capDeadA(tid,nxt?s:G.year)); /* 방출·계약금 남은 몫(capPay와 같게) */
-  const so=[...L].sort((a,b)=>b-a); const base=sum(so.slice(0,40)), k40=so.length>=40?so[39]:0; const pp=pid!=null?G.players[pid]:null; if(amt!=null&&!(pp&&!nxt&&isRookie(pp))&&!(pp&&nxt&&pp.draft&&pp.draft.y===s-1)&&!(pp&&(nxt?milCapOut(pp,s):milServing(pp)))) /* 복무 선수는 기존 합계와 같은 기준으로(검수 11-09zk) */L.push(pid!=null&&pid===fid?amt*.5:amt); /* 예외 선수가 없을 때(null===null) 외부 선수가 반값으로 잡혔다(검수 11-09zzb) */ /* 신인 제외 조건은 바꾸려는 선수에게도 똑같이(검수 11-06) */ const tot=sum(L.sort((a,b)=>b-a).slice(0,40)); const room0=capOf(s)-base+k40; return {tot,base,cap:capOf(s),s,room:pid!=null&&pid===fid?room0*2:room0}; } /* 프랜차이즈 예외 선수는 보수의 절반만 들어가니 쓸 수 있는 연봉은 두 배(검수 11-06) */ /* room: 이 선수 금액으로 쓸 수 있는 최대(40번째 선수를 밀어내는 몫 포함) */
+function capPayWith(tid,pid,amt,s,skip,bids){
+  const y0=sponSeason();s=s??y0;
+  const nxt=s>y0||preSeason(s);
+  const cb=q=>q.capB&&q.ctT===q.team&&q.capB.until>=G.year?q.capB.a:0;
+  const pool=nxt?domPayNext(tid,s):domPayOf(tid);
+  // Every bid, including the one being revised, has one cap charge.
+  // Select the franchise discount on the combined roster exactly once.
+  const other=bids?.length?new Map(bids.filter(x=>x.pid!==pid).map(x=>[x.pid,x.charge])):null;
+  const incoming=pid!=null?[pid]:[];
+  if(other)incoming.push(...other.keys());
+  const value=q=>q.id===pid&&amt!=null?amt:other?.get(q.id)??(nxt?salNext(q)+capBAt(q,s):q.sal+cb(q));
+  const fid=franFromPayroll(tid,pool,value,nxt?s:null,skip?.size?skip:null,incoming.length?incoming:null);
+  const L=[];
+  for(const p of pool){
+    if(p.id===pid||other?.has(p.id)||skip?.has(p.id))continue;
+    if(nxt?p.draft?.y===s-1:isRookie(p))continue;
+    L.push(capAmt(p,tid,value(p),fid));
+  }
+  L.push(...capDeadA(tid,nxt?s:G.year));
+  const append=(id,charge)=>{
+    const p=id!=null?G.players[id]:null;
+    if(charge==null||p&&(nxt?p.draft?.y===s-1||milCapOut(p,s):isRookie(p)||milServing(p)))return;
+    L.push(id!=null&&id===fid?charge*.5:charge);
+  };
+  if(other)for(const [id,charge] of other)append(id,charge);
+  const so=[...L].sort((a,b)=>b-a),base=sum(so.slice(0,40)),k40=so[39]??0;
+  append(pid,amt);
+  const tot=sum(L.sort((a,b)=>b-a).slice(0,40)),room0=capOf(s)-base+k40;
+  return {tot,base,cap:capOf(s),s,room:pid!=null&&pid===fid?room0*2:room0};
+}
 /* 포스팅 신청이 걸려 있는(결과 발표 전) 선수: FA 영입 결재의 상한 합계에서는 떠날 선수로 본다(구단주 승인, 카페 11-19 천국의다리: 11월 초 FA가 열리는데 포스팅 결과는 12월 중순이라, 그 사이 영입 결재가 모두 막혔다). 사용자·AI 같은 규칙.
    돌아오면(무산) 그 시즌 그만큼의 초과는 경쟁균형세·구단주 제재에서 뺀다(capPostAllow) */
 function postPendOn(p){ return !!p&&p.team!=null&&(G.posting||[]).some(x=>x.pid===p.id&&x.y===G.year&&!x.done&&!x.void&&x.tid===p.team); }

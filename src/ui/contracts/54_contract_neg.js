@@ -130,19 +130,19 @@ function ngtFinOffer(N,p){
   const bonus=N.T.bonus||0, comp=faCompMax(p,G.user), need=bonus+comp;
   const avg=N.T.annual+Math.round(bonus/Math.max(1,N.T.years||1));
   const s=ngtSeasons(N)[0], PX=postCapOut(G.user,s);
-  const W=capPayWith(G.user,p.id,avg,s,PX.ids.size?PX.ids:null);
-  const left=b3Left(G.user,'s'), r=team(G.user).b3;
+  const bids=faOpenBids(G.user,p.id),W=capPayWith(G.user,p.id,avg,s,PX.ids.size?PX.ids:null,bids);
+  const left=b3Left(G.user,'s',p.id), r=team(G.user).b3;
   const limit=r&&r.fy===s?b3PayrollLimit(r):null;
   // Settlement includes pending postings. The owner alone may assume departure.
-  const counted=PX.ids.size?capPayWith(G.user,p.id,avg,s):W;
-  return {bonus,comp,need,PX,W,counted,left,limit};
+  const counted=PX.ids.size?capPayWith(G.user,p.id,avg,s,null,bids):W;
+  return {bonus,comp,need,PX,W,counted,left,limit,bids};
 }
 function ngtFinStrip(F){
   if(F?.limit==null||F.left==null)return '';
   const pending=F.counted!==F.W;
   const line=(label,v,neg)=>`<span>${label} <b class="${v<0?'bad':''}">${money(Math.abs(v))} ${v<0?neg:'여유'}</b></span>`;
   return `<div class="ng-fin-check" role="status" aria-live="polite" title="영입 예산에서 계약금 ${money(F.bonus)}과 최대 현금 보상 ${money(F.comp)}을 차감합니다.">
-    <strong>계약 후 예상${F.need>0?` · 영입 예산에서 최대 ${money(F.need)} 사용`:''}</strong>${line('영입 예산',F.left-F.need,'부족')}${line(pending?'연봉 예산(심사)':'연봉 예산',Math.floor(F.limit-F.W.tot),'부족')}${line(pending?'상한(잔류 시)':'상한',Math.floor(F.counted.cap-F.counted.tot),'초과')}</div>`;
+    <strong>계약 후 예상${F.bids?.length?` · 다른 FA 제안 ${F.bids.length}건 포함`:''}${F.need>0?` · 영입 예산에서 최대 ${money(F.need)} 사용`:''}</strong>${line('영입 예산',F.left-F.need,'부족')}${line(pending?'연봉 예산(심사)':'연봉 예산',Math.floor(F.limit-F.W.tot),'부족')}${line(pending?'상한(잔류 시)':'상한',Math.floor(F.counted.cap-F.counted.tot),'초과')}</div>`;
 }
 function ngtBudgetRows(N,b,F){
   const bonus=N.T.bonus||0, comp=F?.comp??0, need=bonus+comp;

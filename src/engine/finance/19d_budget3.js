@@ -158,8 +158,22 @@ function b3SigningLimit(r){ return r.sign+(r.fab||0)+r.carry+(r.lean||0)-r.cutS+
 function b3PayrollLimit(r){ return Math.max(r.pay0,r.line||0)+r.room+r.mv-r.cutP+(r.gP||0); }
 function b3Allow(tid,r){ r=r||b3Of(tid); if(!r)return null; return {s:b3SigningLimit(r), p:b3PayrollLimit(r), o:b3OpsBase(tid,r)+r.D+r.gO-r.cutO+(r.mo||0)}; }
 /* allowance / used / left for 's' (영입), 'p' (연봉), 'o' (운영) */
-function b3Row(tid,k){ const r=b3Of(tid); if(!r)return null; const A=b3Allow(tid,r), a=Math.round(A[k]), u=Math.round(k==='s'?r.uS+(typeof faCompReserve==='function'?faCompReserve(tid):0):k==='p'?capInfo(tid).pay:b3OpsUsed(tid,r)); return {a,u,left:a-u}; }
-function b3Left(tid,k){ const x=b3Row(tid,k); return x?x.left:null; }
+function b3Row(tid,k,except){
+  const r=b3Of(tid);if(!r)return null;
+  const A=b3Allow(tid,r),a=Math.round(A[k]);
+  let used,held=0;
+  if(k==='s'){
+    used=r.uS+(typeof faCompReserve==='function'?faCompReserve(tid):0);
+    held=faCashHeld(tid,except);
+  }else if(k==='p'){
+    used=capInfo(tid).pay;
+    const pending=faOpenBids(tid,except);
+    if(pending.length)held=Math.max(0,Math.round(capPayWith(tid,null,null,r.fy,null,pending).tot)-Math.round(used));
+  }else used=b3OpsUsed(tid,r);
+  const u=Math.round(used)+held;
+  return held?{a,u,left:a-u,held}:{a,u,left:a-u};
+}
+function b3Left(tid,k,except){const x=b3Row(tid,k,except);return x?x.left:null;}
 function b3Use(tid,k,amt){ if(!amt)return; const r=b3Of(tid); if(!r)return; if(k==='s')r.uS=Math.round(r.uS+amt); else r.uO=Math.round(r.uO+amt); }
 /* a running cost paid in cash earlier (e.g. by the previous GM) comes back as cash: give the 운영비 back too */
 function b3OpsBack(tid,amt){ const r=b3Of(tid); if(!r||!amt)return; if(b3MeRun(tid)){ b3OpsBase(tid,r); r.oMe=Math.round(r.oMe+amt); } else r.uO=Math.round(r.uO-amt); }
@@ -183,7 +197,7 @@ function b3Led(tid,key,amt,inc){
 /* a signing spend paid from cash through the operating ledger (NTC waiver, school-player promise): counts on 영입, kept out of 운영비 */
 function b3SignPay(tid,cost,me){ if(!cost)return 0; try{ b3Use(tid,'s',cost); }catch(e){} if(me&&G.spend)G.spend.sgnX=(G.spend.sgnX||0)+cost; _b3NoOps++; try{ return ledgerPay(tid,'opsP',cost,{me}); }finally{ _b3NoOps--; } }
 /* gates used by the spend sites. Before the record exists (world build) they fall back to the old pools */
-function signFunds(tid){ const x=b3Left(tid,'s'); return x==null?spendable(tid):x; }
+function signFunds(tid,except){const x=b3Left(tid,'s',except);return x==null?spendable(tid)-faCashHeld(tid,except):x;}
 function payLeft(tid){ const x=b3Left(tid,'p'); return x==null?Infinity:x; }
 /* FM-style slider: amt>0 moves 영입 → 연봉 (1억 for 1억), amt<0 back. Bounded by what is left on the giving side */
 function b3MoveRange(tid){ const r=b3Of(tid); if(!r)return null; const s=Math.max(0,b3Left(tid,'s')), p=Math.max(0,b3Left(tid,'p')); return {lo:Math.min(r.mv,Math.max(r.mv-p,-r.room)),hi:r.mv+s,mv:r.mv}; } /* 연봉 → 영입 only gives back money-backed room (the owner's payroll line is not cash) */

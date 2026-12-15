@@ -7,14 +7,14 @@ function finBudgetTable({bud}){
   const row=({k,l,u,r,left,a})=>{
     const desc=k==='s'?'계약금·보상금·트레이드 현금':k==='o'?'직원·캠프·시설 유지':'상위 40명 · 계약금 연간 몫 포함';
     const spent=k==='o'?'쓴 돈':k==='p'?'산정액':'사용·확정';
-    const held=k==='o'?'남은 고정비':k==='p'?'예약':'미결 보상';
+    const held=k==='o'?'남은 고정비':k==='p'?'제안 중':'제안·보상';
     const remain=left<0?money(-left)+' 부족':money(left);
     const percent=clamp(left/Math.max(1,a)*100,0,100);
     const cell=(label,v,key)=>`<td class="num fin-part" data-part="${key}"><span>${label}</span><b>${v}</b></td>`;
     return `<tr data-budget="${k}">
       <th scope="row">${l}<span>${desc}</span></th>
       <td class="num fin-free ${left<0?'bad':left>0?'good':''}"><b>${remain}</b><i aria-hidden="true"><u style="width:${percent.toFixed(2)}%"></u></i></td>
-      ${cell(spent,money(u),'used') + cell(held,k==='p'?'–':money(r),'held') + cell('총예산',money(a),'total')}
+      ${cell(spent,money(u),'used') + cell(held,k==='p'&&!r?'–':money(r),'held') + cell('총예산',money(a),'total')}
     </tr>${k==='o'&&t.indie?finIndieOpsNote(t,{left}):''}`;
   };
   return `<table class="b3t fin-balances" aria-label="올해 예산별 사용액과 남은 예산"><thead>
@@ -87,7 +87,7 @@ function finBudgetExample(t,r){
   const why=max<minSalOf(r.fy)?'':max<Math.floor(L.current.room)?'연봉 예산이 먼저 찹니다. ':
     replaced>0?`기존 40위 산정액 ${money(replaced)}이 빠져 상한 여유 ${money(room)}보다 큽니다. `:'';
   return `<div class="fin-example"><div>${guide}
-    <span>${why}계약금 0원 기준${extra}. 현금 보상금은 영입 예산에서 냅니다.</span>
+    <span>${L.bids.length?`진행 중인 FA 제안 ${L.bids.length}건을 반영했습니다. `:''}${why}계약금 0원 기준${extra}. 현금 보상금은 영입 예산에서 냅니다.</span>
     ${finCapPending(r.fy)?`<span>${finCapPendingNote(r.fy)}</span>`:''}
     ${restriction?`<span class="fin-restriction">${restriction}</span>`:''}
     </div><div class="fin-quick"><button type="button" class="btn primary small" data-a="itab" data-v="fin:plan">영입 계산기</button>${b3PopBtn()}</div>
@@ -118,9 +118,9 @@ function finPlayoffEstimate(b){
 }
 function finBudgetGuide(t,r){
   const b=budget(), ci=b.ci, L=b.levies;
-  const pay=Math.round(b3PayrollLimit(r))-Math.round(ci.pay), cap=Math.floor(ci.cap-ci.pay);
+  const pay=b3Left(t.id,'p'),cap=Math.floor(ci.cap-ci.pay);
   const left=v=>v>=0?money(v)+' 남음':money(-v)+' 초과';
-  const reserve=faCompReserve(t.id), sign=Math.round(b3SigningLimit(r))-Math.round(r.uS+reserve);
+  const reserve=faCompReserve(t.id),sign=signFunds(t.id),pending=faCashHeld(t.id);
   const adjust=sign>0&&pay<0?`예산 조정에서 영입 예산 중 ${money(Math.min(sign,-pay))}을 연봉으로 옮기면 초과액이 줄어듭니다. 샐러리캡은 그대로입니다.`:
     `구단이 정한 상위 40명 한도입니다. 4년간 연봉 ${money(500)}, 계약금 ${money(800)}이면 매년 산정액은 ${money(700)}입니다. 계약금은 첫해에 한 번만 지급합니다.`;
   const ops=b3Left(t.id,'o');
@@ -132,7 +132,7 @@ function finBudgetGuide(t,r){
   const row=(l,v,text)=>`<div><dt>${l} <b>${v}</b></dt><dd>${text}</dd></div>`;
   return `<details class="mfold fin-guide"><summary>예산 읽는 법${risk?` <b class="warn">· ${risk}</b>`:''}</summary>
     <div class="fin-guide-in">
-      <dl>${row('영입 예산',left(sign),`FA 계약금과 보상금, 트레이드 현금에 씁니다.${reserve?` 미결 보상금 ${money(reserve)}은 이미 빼 두었습니다.`:''}`)}
+      <dl>${row('영입 예산',left(sign),`FA 계약금과 보상금, 트레이드 현금에 씁니다.${reserve?` 미결 보상금 ${money(reserve)}은 이미 빼 두었습니다.`:''}${pending?` 다른 FA 제안에 ${money(pending)}을 확보했습니다. 거절되거나 철회하면 다시 쓸 수 있습니다.`:''}`)}
         ${row('운영비',left(ops),'직원 급여와 시설 유지비 등 아직 나가지 않은 고정비를 미리 뺐습니다.'+opsNote)}
         ${row('연봉 예산',left(pay),adjust)}
         ${row('샐러리캡',left(cap),`리그 상한은 ${money(ci.cap)}입니다. 상위 40명에 새로 들면 밀려난 선수의 산정액만큼 덜 늘어납니다. 초과하면 경쟁균형세가 생길 수 있습니다. ${finFloorText(L,ci.floor)}`)}
@@ -162,14 +162,14 @@ function finFaLine(p,b){
   const x=finFaAmounts(p);
   if(!x)return `<p class="small keep">${faRoomTxt(b)} · 상한 ${esc(capStateTxt(b.ci.pay))}</p>`;
   const {annual,years,bonus,comp,label,canCopy}=x;
-  const need=bonus+comp, left=b3Left(G.user,'s');
+  const need=bonus+comp,left=b3Left(G.user,'s',p.id);
   const F=ngtFinOffer({k:'fa',T:{annual,bonus,years}},p);
   const short=left!=null&&need>0?need-left:0, pay=F.limit==null?0:F.W.tot-F.limit;
   const costs=[`연봉 ${money(annual)}`,bonus?`계약금 ${money(bonus)}`:'',comp?`최대 현금 보상 ${money(comp)}`:''].filter(Boolean);
   const locks=[finFaRestriction(G.user,p.faFrom!==G.user),short>0?`영입 예산 ${money(short)} 부족`:'',pay>0?`연봉 예산 ${money(pay)} 부족`:''].filter(Boolean);
   return `<div class="note small fin-fa-line"><div><b>${label} · 첫해 ${money(annual+need)}</b>
     <div>${costs.join(' + ')} · 옵션·세금 별도</div>
-    ${locks.length?`<b class="bad">${locks.join(' · ')}</b>`:`<span class="muted">${faRoomTxt(b)} · 상한 ${esc(capStateTxt(b.ci.pay))}</span>`}</div>
+    ${locks.length?`<b class="bad">${locks.join(' · ')}</b>`:`<span class="muted">${left!=null?`계약 후 영입 예산 ${money(left-need)}`:faRoomTxt(b)} · 상한 ${esc(capStateTxt(b.ci.pay))}</span>`}</div>
     ${canCopy?`<button type="button" class="btn small" data-a="finFromFa" data-v="${p.id}">이 조건 계산</button>`:''}</div>`;
 }
 A.finPayView=v=>{
@@ -210,9 +210,10 @@ function finLink(k,text){
 }
 function finOfferIntro(d){
   const src=d.source;
-  return src?`<p><b>${esc(src.name)}</b> · ${src.label} 기준으로 금액을 가져왔습니다. 전 시즌을 뛰는 조건이며, 옵션과 복무 기간은 제외합니다. 여기서 바꾼 조건은 제시되지 않습니다.</p>
+  const plan=d.base?.bids?.length?`<p>다른 FA 제안 ${d.base.bids.length}건이 모두 성사된다고 가정합니다. 계약금과 최대 보상금 ${money(d.base.held)}을 미리 뺐습니다.</p>`:'';
+  return plan+(src?`<p><b>${esc(src.name)}</b> · ${src.label} 기준으로 금액을 가져왔습니다. 전 시즌을 뛰는 조건이며, 옵션과 복무 기간은 제외합니다. 여기서 바꾼 조건은 제시되지 않습니다.</p>
     <button type="button" class="btn small" data-a="go" data-v="transfer:fa">FA 시장으로</button>`:
-    '<p>외부 선수 한 명을 한 시즌 내내 기용한다고 가정합니다. 계산만으로는 계약이나 예산이 바뀌지 않습니다.</p>';
+    '<p>외부 선수 한 명을 한 시즌 내내 기용한다고 가정합니다. 계산만으로는 계약이나 예산이 바뀌지 않습니다.</p>');
 }
 function finOfferActions(d,P){
   if(!P)return '';
@@ -224,11 +225,11 @@ function finOfferActions(d,P){
 }
 function finOfferView(){
   if(G.unemp)return '<section class="card">구단을 맡고 있을 때 사용할 수 있습니다.</section>';
-  const base=finOfferBase();
+  let d=finDrafts.get(G);
+  if(!d||d.tid!==G.user||d.y!==sponSeason())d=finMakeDraft();
+  const base=finOfferBase(null,d.source?.pid);
   if(!base)return '<section class="card">올해 예산이 정해지면 계산할 수 있습니다.</section>';
   base.restriction=finFaRestriction(base.tid);
-  let d=finDrafts.get(G);
-  if(!d||d.tid!==G.user||d.y!==base.y)d=finMakeDraft();
   d.base=base;
   const result=finDraftRead(d);
   const input=([k,label])=>`<label>${label}<span><input type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="${esc(d[k])}" data-fin-field="${k}" aria-label="${label} (억 원)" aria-invalid="${!!result.errors[k]}"><i>억</i></span></label>`;
@@ -431,7 +432,7 @@ Object.assign(A,{
     let d=finDrafts.get(G);
     if(!d||d.y!==sponSeason()||d.tid!==G.user)return;
     if(v==='reset'){
-      const base=d.base;
+      const base=d.source?.pid!=null?finOfferBase():d.base;
       d=finMakeDraft();
       d.base=base;
     }else{
@@ -448,7 +449,7 @@ Object.assign(A,{
   finFromFa(v){
     const p=G.players[+v], x=finFaAmounts(p);
     if(!x?.canCopy)return;
-    finMakeDraft(x,{name:p.name,label:x.label});
+    finMakeDraft(x,{pid:p.id,name:p.name,label:x.label});
     UI.it=UI.it||{}; UI.it.fin='plan';
     A.go('club:fin');
   },

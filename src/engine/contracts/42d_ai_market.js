@@ -118,6 +118,7 @@ function aiStarQuote(t,p,rec,mine,best,grade){
   const spans=[first];
   if(best&&first<limit)spans.push(first+1);
   if(!mine&&first>2)spans.push(first-1);
+  if(!mine&&first>=4)spans.push(2);
   let alt=null;
   for(const years of spans){
     const wanted=best?faRzEq(best,years):Math.min(ask,base);
@@ -145,6 +146,18 @@ function aiStarQuote(t,p,rec,mine,best,grade){
     if(!mine&&(!alt||offScore(quote)>offScore(alt)))alt=quote;
   }
   return alt;
+}
+// Give a good fit one early look before smaller offers tie up the
+// signing budget. This is an invitation, not a contract or a raise.
+function aiStarScout(t,p,day){
+  if(!faRzOn()||p.foreign||!p.ask)return false;
+  const since=day-G.fa.openDay;
+  if(since<0||since>2||since!==Math.floor(u01('star-scout-day:'+G.year+':'+t.id,p.id)*3))return false;
+  const grade=aiCoreGrade(p);
+  if(!grade||!aiStarPlan(t,p,grade))return false;
+  if(faTgt(t,p))return true;
+  const push=p.faFrom===t.id||planOf(t)==='win'||planOf(t)==='star'||t.mode==='contend';
+  return u01('star-watch:'+G.year+':'+t.id,p.id)<(grade===2?.68:.40)+(push?.22:0);
 }
 function aiStarPursuit(t,p,rec,mine,best,grade,day,ev){
   if(!grade||!rec||mine?.terms||mine?.fold>day||rec.rd!=null&&day-rec.rd<2)return false;

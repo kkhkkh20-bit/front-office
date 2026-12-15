@@ -217,12 +217,12 @@ function finRightsBalance(y,deal){
 function finMarketBid(t,p,bid){
   const r=finActiveBudget(t);
   if(!r||p.foreign)return bid;
-  const comp=faCompMax(p,t.id);
-  if(comp>0&&comp>Math.round(b3SigningLimit(r))-Math.round(r.uS+faCompReserve(t.id)))return 0;
+  const comp=faCompMax(p,t.id),other=faOpenBids(t.id,p.id);
+  if(comp>0&&comp>Math.round(b3SigningLimit(r))-Math.round(r.uS+faCompReserve(t.id))-sum(other.map(x=>x.cash)))return 0;
   // Market clearing rounds a quote to the nearest five million. A raw
   // bid just under an owner's line must not set a price over that line.
   const limit=b3PayrollLimit(r), tested=Math.max(bid,round5(bid));
-  if(finBidPayroll(t)+tested<=limit)return bid;
+  if(!other.length&&finBidPayroll(t)+tested<=limit)return bid;
   const fits=v=>faSupportCap(p,v,t.id).pay<=limit;
   if(fits(tested))return bid;
   let lo=0, hi=Math.ceil(tested/5);
@@ -245,27 +245,43 @@ function finDumpFits(t,p){
 /* Full-season, ordinary external domestic FA. Keep the contract dry run out
    of G. Cash assumes maximum compensation was ultimately paid. An existing
    pending award is a budget hold, not a second charge to this year's books. */
-function finOfferLimits(tid,y,r){
-  const reserved=faCompReserve(tid), sign=Math.round(b3SigningLimit(r))-Math.round(r.uS+reserved);
-  const current=capPayWith(tid,null,null,y), post=postCapOut(tid,y);
-  const review=post.ids.size?capPayWith(tid,null,null,y,post.ids):current;
-  return {tid,y,sign,reserved,limit:b3PayrollLimit(r),current,review,post:post.amt};
+function finOfferLimits(tid,y,r,except){
+  const bids=faOpenBids(tid,except),held=sum(bids.map(x=>x.cash));
+  const reserved=faCompReserve(tid),sign=Math.round(b3SigningLimit(r))-Math.round(r.uS+reserved)-held;
+  const current=capPayWith(tid,null,null,y,null,bids),post=postCapOut(tid,y);
+  const review=post.ids.size?capPayWith(tid,null,null,y,post.ids,bids):current;
+  return {tid,y,sign,reserved,limit:b3PayrollLimit(r),current,review,post:post.amt,bids,held};
 }
 function finAnnualLimit({limit,current,review},share=0){
   if(current.base>current.cap||review.base>limit)return 0;
   return Math.max(0,Math.floor(Math.min(current.room,review.room+limit-review.cap)-share));
 }
-function finOfferBase(b){
+// Only the calculator assumes the other offers are all accepted.
+// The accounting forecast continues to reflect signed obligations only.
+function finBidForecast(b,limits){
+  const {tid,y,bids,current,held}=limits;
+  if(!bids.length)return b;
+  const t=team(tid),pay=current.base,ci={...b.ci,pay},levies=capLevies(tid,ci,y,b.cashBase);
+  const E=b.E+held+sum(bids.map(x=>x.annual))+levies.tax+levies.fee-b.levies.tax-b.levies.fee;
+  const p=finProjectedClose(t,y,{I:b.I,E,capital:b.capital,cash:b.cashBase,
+    cap:b.cap,ear:b.ear,loanRep:b.loanRep,levies,pay});
+  const q=p.returns;
+  return {...b,E,ci,levies,operatingSupport:p.operatingSupport,relief:p.relief,
+    divEst:q.div,backEst:q.back,sweepEst:q.sweep,endCash:q.endCash};
+}
+function finOfferBase(b,except){
   if(!G||G.unemp)return null;
   b=b??budget();
   const tid=G.user, t=team(tid), y=sponSeason(), r=t.b3;
   if(!r||r.fy!==y)return null;
   // Cache the future commitments once per render. All keystrokes reuse them.
+  const limits=finOfferLimits(tid,y,r,except);
   const future=[], {rows}=payFutureRows(tid,true,6+Math.max(0,y-ctSeason()));
   for(let year=y+1;year<=y+5;year++){
-    future.push({y:year,cap:capOf(year),...finCommittedPool(tid,year,rows)});
+    const continuing=limits.bids.filter(x=>y+x.years>year);
+    future.push({y:year,cap:capOf(year),...finCommittedPool(tid,year,rows,continuing)});
   }
-  return {b,...finOfferLimits(tid,y,r),future};
+  return {b:finBidForecast(b,limits),...limits,future};
 }
 function finOfferPlan(B,{annual,years,bonus,comp,gate=0}){
   if(!B||![annual,years,bonus,comp].every(v=>Number.isSafeInteger(v)&&v>=0)||

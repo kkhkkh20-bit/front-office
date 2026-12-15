@@ -29257,6 +29257,104 @@ T('[12-15 코치 재입찰] 다른 구단 코치 이적은 원 소속 보상금�
   ok(G.coach[A].pc===mine&&mine.sal===rr.sal&&b3Of(A).uO===x.need,'확정 운영비');
   ok(team(A).cash===before-comp-x.sev&&G.spend.coachCompIn===log+comp,'보상금은 원 구단에 한 번만 이체');
 });
+
+/* A live FA quote has a hold, never a payment. Tests use the actual
+   cap and cash gates. There is no parallel balance inside the save. */
+function faPortfolio15(){
+  const {p,t,r,home}=market15Club();
+  const q=newPlayer({age:28,isP:true,base:61,pot:68,team:home.id});
+  q.team=null;q.faFrom=home.id;q.faGrade='B';q.faPrevSal=210;q.sal=210;
+  q.ask={annual:660,years:3};q.ask0=660;G.fa.pool.push(q.id);G.fa.ai[q.id]={};
+  const u=G.user,old=b3Of(u);
+  Object.assign(old,{sign:20000,uS:0,room:12000,line:10000,pay0:capPay(u),cutP:0,gP:0,mv:0});
+  const a={annual:850,years:4,terms:{annual:600,years:4,bonus:1000,opt:0}};
+  const b={annual:700,years:3,terms:{annual:500,years:3,bonus:600,opt:0}};
+  return {p,q,t,r,u,a,b};
+}
+T('[12-15 FA 예산] 다른 선수 제안은 묶고 같은 선수 재제시는 대체, 거절·철회·시장 종료 때 즉시 복구',()=>{
+  const {p,q,u,a,b}=faPortfolio15(),F=G.fa;
+  const base=signFunds(u),c1=1000+faCompMax(p,u),c2=600+faCompMax(q,u);
+  F.offers[p.id]=a;F.offers[q.id]=b;
+  const h=JSON.stringify(G),rng=__rngState();
+  ok(signFunds(u)===base-c1-c2&&signFunds(u,q.id)===base-c1,'제안 중복');
+  ok(!faFundsCheck(p,a,u)&&!faFundsCheck(q,b,u),'한도 내 제안 거부');
+  const x=faOpenBids(u);
+  ok(x.length===2&&x[0].charge===850&&x[1].charge===700,'계약금 연간 반영액');
+  const s=finBudgetUse().bud.find(k=>k.k==='s'),P=finBudgetUse().bud.find(k=>k.k==='p');
+  ok(s.u===0&&s.r===c1+c2&&s.a-s.u-s.r===s.left&&P.r>0&&P.a-P.u-P.r===P.left,'회계 표시');
+  ok(h===JSON.stringify(G)&&rng===__rngState(),'조회 변경');
+  F.offers[p.id].rej=true;ok(signFunds(u)===base-c2,'거절');
+  delete F.offers[q.id];ok(signFunds(u)===base,'철회');
+  delete F.offers[p.id].rej;F.closed=true;ok(signFunds(u)===base,'종료');
+  F.closed=false;F.outN[u]=F.cap;ok(signFunds(u)===base,'외부 영입 한도 소진');
+  F.outN[u]=0;p.team=u;ok(signFunds(u)===base,'계약 확정 후 중복');
+});
+T('[12-15 FA 예산] 두 번째 선수의 계약금과 최대 현금보상, 첫 선수의 약정을 빼고 100만 원 차이로 판정',()=>{
+  const {p,q,u,a,b}=faPortfolio15(),F=G.fa,r=b3Of(u);
+  F.offers[p.id]=a;
+  const c2=600+faCompMax(q,u);
+  r.sign+=c2-1-signFunds(u);
+  const gate=faFundsCheck(q,b,u);
+  ok(gate?.funds&&gate.cash===c2-1&&gate.need===c2,'미결 예산 차단');
+  r.sign++;
+  ok(!faFundsCheck(q,b,u),'동일 금액 거부');
+  F.offers[q.id]=b;
+  ok(signFunds(u)===0&&!faFundsCheck(q,b,u)&&!faFundsCheck(p,a,u),'같은 제안 재검사');
+  const plus={...b,terms:{...b.terms,bonus:601}};
+  ok(faFundsCheck(q,plus,u)?.funds,'같은 선수 인상 한도');
+  const B=finOfferBase(null,q.id),C=finOfferPlan(B,{annual:500,years:3,bonus:600,comp:faCompMax(q,u)});
+  ok(B.bids.length===1&&B.sign===c2&&C.leftS===0&&!C.shortS,'계산기 중복');
+  ok(C.approvalPay===faSupportCap(q,700,u).pay&&C.pay===faCapPledges(u,q.id,700,B.y).tot,'계산기 상한');
+  ok(C.schedule[2].pay>B.future[1].base,'3년 차 부담');
+  const saved=JSON.stringify(F);G.fa=JSON.parse(saved);
+  ok(signFunds(u)===0&&faOpenBids(u).length===2&&saved===JSON.stringify(G.fa),'다시 불러온 협상');
+});
+T('[12-15 FA 예산] 두 계약 합산 시 상위 40명에서 빠지는 두 연봉, 연봉 예산 경계와 실제 계약 일치',()=>{
+  const {p,q,t,r}=faPortfolio15(),F=G.fa,id=t.id,y=sponSeason();
+  const x={annual:605,years:3},z={annual:735,years:4};
+  F.ai[p.id][id]=x;
+  const first=aiFaSplit(p,x),cash=first.bonus+faCompMax(p,id);
+  ok(faCashHeld(id)===cash,'자동 계약금 분리');
+  const together=faCapPledges(id,q.id,735,y),one=capPayWith(id,q.id,735,y);
+  ok(together.tot>one.tot&&together.tot===capPayWith(id,p.id,605,y,null,[{pid:q.id,charge:735}]).tot,'40인 합산');
+  r.room+=Math.floor(together.tot)-1-b3PayrollLimit(r);
+  ok(faFundsCheck(q,z,id)?.pay&&!faFundsCheck(p,x,id),'연봉 예산 초과');
+  const ev=[];
+  ok(!faRzOfferSet(q,t,735,4,G.day,'raise',ev)&&!F.ai[q.id][id]&&!ev.length,'무리한 가격 인상');
+  r.room+=2;
+  ok(!faFundsCheck(q,z,id)&&faRzOfferSet(q,t,735,4,G.day,'raise',ev),'한도 안의 재입찰');
+  const left=signFunds(id),reservation=faCashHeld(id);
+  const total=faCapPledges(id,null,null,y).tot;
+  ok(total===together.tot&&reservation>cash,'체결 전 합산');
+  const n=__rngCalls();
+  p.team=id;p.sal=x.annual;apDirty();aiFaBonus(p,x);b3Use(id,'s',faCompMax(p,id));
+  ok(signFunds(id)===left&&faCashHeld(id)===reservation-cash,'현금 이중 적용');
+  ok(faCapPledges(id,null,null,y).tot===total&&n===__rngCalls(),'계약 후 연봉 합계');
+});
+
+T('[12-15 FA 예산] 특급 목표 선수는 초반 3일 중 하루만 추가 검토, 실제 제안 때 약정·영입비 재확인',()=>{
+  const {p,t,r}=market15Club(),id=t.id,F=G.fa,old=faInterest;
+  F.openDay=G.day;
+  const n=__rngCalls(),dates=[-1,0,1,2,3,4].map(x=>G.day+x).filter(d=>aiStarScout(t,p,d));
+  ok(dates.length===1&&dates[0]>=G.day&&dates[0]<=G.day+2&&n===__rngCalls(),'검토 날짜·난수');
+  const d=dates[0],I=F.rz.it[p.id];
+  delete I[id];
+  try{
+    faInterest=()=>0;
+    faAiInitial(p,t,d,true,null);
+    ok(!I[id],'이적 불가');
+    faInterest=()=>1e-9;
+    faAiInitial(p,t,d,true,null);
+    ok(I[id]?.d===d&&I[id]?.y&&!F.ai[p.id]?.[id]&&__rngCalls()===n+1,'관심만 표시');
+    r.uS=b3SigningLimit(r);
+    ok(signFunds(id)===0&&faBidAmounts(id,p,{annual:600,years:4}).cash>0,'계약금 및 보상금 소진 조건');
+    ok(!faRzOfferSet(p,t,600,4,d,'open',[]),'영입 예산 무시');
+    t.faBDue=t.cash;
+    ok(!aiStarScout(t,p,d),'미지급액');
+    t.faBDue=0;t.plan={k:'tight'};
+    ok(!aiStarScout(t,p,d),'긴축');
+  }finally{faInterest=old;}
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
