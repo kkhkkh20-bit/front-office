@@ -35782,6 +35782,25 @@ T('[12-15 이적자금] 이전 시즌 순위가 없거나 20구단일 때 스폰
   ok(rank(10,0)===.135&&rank(10,9)===-.135&&rank(20,0)===rank(10,0)&&rank(20,19)===rank(10,9),'리그 규모에 관계없는 1위·최하위');
   ok(rank(20,9)>0&&rank(20,10)<0,'중간 순위 선형 배분');
 });
+T('[12-15 이적자금] 감액 한도에 미달해 거절된 제시액은 이적자금으로 쓸 수 없다',()=>{
+  DEMO.on=false;
+  withRng(993,()=>{
+    newGame(1,{real:true});
+    G.day=KD(12,2);G.rolled=G.year;contractStart();
+    const u=G.user;
+    ok(preSeason(sponSeason())&&b3Of(u).wage0!=null,'첫 겨울 급여 편성');
+    const p=G.contract.ended.map(id=>G.players[id]).find(q=>q&&q.team===u&&!q.faC&&!q.extNext&&!q.ys&&!q.foreign&&!q.mil&&!(q.joinY>G.year)&&salNeg(q.id)?.st==='open');
+    p.sal=300;p.newSal=300;
+    const n=Object.assign(salNeg(p.id),{off:300,ask:350,cur:null,st:'open',wk:-1});
+    apDirty();
+    const start=signFunds(u),floor=salCutFloor(p);
+    ok(floor===180,'3억의 감액 하한');
+    salOffer(p.id,MIN_SAL,true);
+    ok(n.st==='open'&&n.cur===MIN_SAL,'헐값 제안 거절');
+    ok(salNext(p)===floor&&signFunds(u)===start+300-floor,'삭감 가능분까지만 반영');
+    ok(confirmPreview().hold.some(x=>x.p===p&&x.to===floor),'확정 미리보기 일치');
+  });
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;

@@ -153,13 +153,14 @@ function ngtWageDelta(N){
   const p=G.players[N.id],s=sponSeason();
   if(!p||p.foreign||ngtSeasons(N)[0]!==s)return 0;
   if(N.k==='fa'||N.k==='ret')return N.T.annual;
-  return b3RenewChange(p,N.T.annual,s);
+  return b3RenewChange(p,N.k==='sal'?Math.max(N.T.annual,salCutFloor(p)):N.T.annual,s);
 }
 function ngtWageStrip(N){
   const p=G.players[N.id];
   if(!p||p.foreign||!['sal','ext','ret'].includes(N.k))return '';
   const now=signFunds(G.user),delta=ngtWageDelta(N),bonus=N.T.bonus||0,left=now-delta-bonus;
-  const change=ngtSeasons(N)[0]!==sponSeason()?'다음 시즌부터 적용':`${N.k==='sal'?'예산 대비 ':''}연봉 차액 ${delta>0?'+':''}${money(delta)}`;
+  const floor=N.k==='sal'?salCutFloor(p):0;
+  const change=ngtSeasons(N)[0]!==sponSeason()?'다음 시즌부터 적용':N.T.annual<floor?`감액 한도 미달 · 최소 ${money(floor)} 반영`:`${N.k==='sal'?'예산 대비 ':''}연봉 차액 ${delta>0?'+':''}${money(delta)}`;
   return `<div class="ng-fin-check" role="status" aria-live="polite"><strong>${change}${bonus?` · 계약금 ${money(bonus)}`:''}</strong><span>이적자금 <b class="${left<0?'bad':''}">${money(now)} → ${left<0?money(-left)+' 부족':money(left)}</b></span></div>`;
 }
 function ngtBudgetRows(N,b,F){
