@@ -53,6 +53,10 @@ function foSkinPalette({main,bg},club){
     'fr-hover':select('#333e4b',.20,.039),sf0:surface('#161e29',.42,.024),
     sf1:surface('#324051',.32,.047),sf2:select('#45566b',.24,.077),
     go:main,'go-hi':hover,'go-ink':darkInk?'#000000':white,
+    // Fade away from the text colour, including custom colours near the
+    // 4.5:1 crossover. A black overlay under dark text loses contrast.
+    'go-start':darkInk?mix(main,white,.1):mix(main,'#000000',.24),
+    'go-drop':darkInk?hover:mix(main,'#000000',.32),
     'go-edge':light(main)<.08?mix(main,white,.46):'transparent',
     'acc-btn':shade(main,.16),'acc-btn-hi':shade(hover,.182),focus:warm?'#fff1d8':mix(main,white,.76)
   };
@@ -125,6 +129,31 @@ function foSkinFromTeam(){
   foSkinCustom=foSkinClub||FO_SKIN_BLUE;
   foSkinChoose('custom');
 }
+/* The control finish belongs to the device, not to the skin or save slot. */
+const FO_BUTTON_KEY='fronttime-button-style';
+function foButtonStyle(){
+  return document.documentElement.dataset.foButtons==='classic'?'classic':'modern';
+}
+function foApplyButtons(value){
+  document.documentElement.dataset.foButtons=value==='classic'?'classic':'modern';
+  for(const b of document.querySelectorAll('[data-a="foButtonsChoose"]')){
+    const on=b.dataset.v===foButtonStyle();
+    b.setAttribute('aria-pressed',String(on));
+    b.classList.toggle('on',on);
+  }
+}
+function foButtonsChoose(value){
+  if(value!=='modern'&&value!=='classic')return;
+  foApplyButtons(value);
+  try{localStorage.setItem(FO_BUTTON_KEY,value);}
+  catch(e){toast('버튼 스타일을 지금 열린 창에만 적용했습니다.');}
+}
+function foButtonPicker(){
+  const option=(key,text)=>`<button type="button" data-a="foButtonsChoose" data-v="${key}" class="${foButtonStyle()===key?'on':''}" aria-pressed="${foButtonStyle()===key}">${text}</button>`;
+  return `<div class="row between fo-button-picker"><b>버튼 스타일</b><div class="seg" role="group" aria-label="버튼 스타일">
+    ${option('modern','새 버튼')}${option('classic','기존 버튼')}
+  </div></div>`;
+}
 /* A separate device preference, also available before a career is open. */
 const FO_RATING_KEY='fronttime-rating-colors';
 let foRatingLocalOnly=false;
@@ -155,6 +184,7 @@ function foRatingCard(){
     </div></section>`;
 }
 if(typeof window!=='undefined'&&typeof document!=='undefined'){
+  try{foApplyButtons(localStorage.getItem(FO_BUTTON_KEY));}catch(e){foApplyButtons(null);}
   try{foApplyRating(localStorage.getItem(FO_RATING_KEY));}catch(e){foApplyRating(null,true);}
   let initial='',unavailable=false;
   try{
@@ -164,8 +194,10 @@ if(typeof window!=='undefined'&&typeof document!=='undefined'){
   }catch(e){unavailable=true;}
   foApplySkin(initial==='custom'&&!foSkinCustom?'team':initial,unavailable);
   window.addEventListener('storage',e=>{
-    if(![FO_SKIN_KEY,FO_SKIN_COLORS,FO_RATING_KEY,FO_TONE_KEY,null].includes(e.key))return;
+    if(![FO_SKIN_KEY,FO_SKIN_COLORS,FO_RATING_KEY,FO_TONE_KEY,FO_BUTTON_KEY,null].includes(e.key))return;
     if(e.storageArea&&e.storageArea!==window.localStorage)return;
+    if(e.key===FO_BUTTON_KEY||e.key===null)foApplyButtons(e.newValue);
+    if(e.key===FO_BUTTON_KEY)return;
     if(e.key===FO_TONE_KEY||e.key===null){
       document.documentElement.dataset.foTone=e.newValue==='full'?'full':'accent';
       if(e.key===FO_TONE_KEY)return foApplySkin(foSkin());
@@ -204,7 +236,9 @@ function foSkinPicker(){
     <div class="fo-skins" role="group" aria-label="화면 스킨">${FO_SKINS.map(choice).join('')}</div>
     <div class="fo-custom-fields"${current==='custom'?'':' hidden'}>
       ${[['main','메인색'],['bg','배경색']].map(field).join('')}
-      <div class="row between"><span>밝은 배경은 읽기 편하게 어두워집니다.</span><button type="button" class="btn" data-a="foSkinFromTeam">${foSkinClub?'구단 색 가져오기':'기본 색 가져오기'}</button></div>
-      <p class="fo-custom-wall">배경색은 ‘스킨 기본’에서 보입니다.</p>
-    </div></section>`;
+      <div class="row between">
+        <span>밝은 배경은 읽기 편하게 어두워집니다.<span class="fo-custom-wall">배경색은 ‘스킨 기본’에서 보입니다.</span></span>
+        <button type="button" class="btn" data-a="foSkinFromTeam">${foSkinClub?'구단 색 가져오기':'기본 색 가져오기'}</button>
+      </div>
+    </div>${foButtonPicker()}</section>`;
 }

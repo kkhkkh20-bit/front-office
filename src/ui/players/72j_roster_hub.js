@@ -53,7 +53,7 @@ async function hubLoad(more){
   const s=hubSt();
   if(!hubOk()){ s.items=s.items||[]; hubSay('로스터 공유소는 웹 게임 주소에서 열립니다. 파일로 저장·불러오기는 그대로 쓸 수 있습니다.',true); return; }
   const token=++s.req, page=more?s.page+1:0;
-  s.busy=true; if(!more)s.msg=''; hubDraw();
+  s.busy=true; if(!more){ s.msg=''; s.items=[]; s.more=false; hubResetMenu(s); } hubDraw();
   const q=new URLSearchParams({sort:s.sort,page:String(page)}); if(s.q)q.set('q',s.q);
   const code=/^(?:fo-)?(r[0-9a-f]{12})$/i.exec(s.q.trim())?.[1].toLowerCase();
   const r=await hubReq('GET',code?'/rosters/'+code:'/rosters?'+q);
@@ -68,8 +68,9 @@ async function hubLoad(more){
 async function hubMine(){
   const s=hubSt(); let signed=false; try{ signed=ulNet().signedIn(); }catch(e){}
   if(!signed||!hubOk()){ s.mine=[]; return; }
-  const r=await hubReq('GET','/rosters/mine',{auth:true});
-  if(s!==UI.hub)return;
+  const req=s.mineReq={}, r=await hubReq('GET','/rosters/mine',{auth:true});
+  if(s!==UI.hub||req!==s.mineReq)return;
+  if(s.sort==='mine'&&!r.ok){ s.msg=hubErr(r,'내 목록을 받지'); s.bad=true; }
   s.mine=r.ok&&r.data&&Array.isArray(r.data.items)?r.data.items:s.mine||[];
   hubDraw();
 }
@@ -90,38 +91,126 @@ function rbView(b,b0,o){
     ${o.patch?`<p class="rb-note">${esc(EDITED_PATCH_MSG)}</p>`:''}</div>`;
 }
 function hubBalBadge(it){ const b=it&&it.bal; if(!b||typeof rosterBalTag!=='function')return ''; return rbBadge(rosterBalTag({avg:b.a,stars:b.s,spread:b.d})); }
+/* Two destinations, one validate-before-use path. The editor always goes to its patch
+   preview. A fresh game may skip the file screen, never the club / GM / slot screens. */
+let hubClassic=false;
+try{ hubClassic=localStorage.getItem('fo-hub-view')==='classic'; }catch(e){}
+function hubViewSwitch(){
+  return `<button class="lnk hub-switch" data-a="hubViewMode" data-v="${hubClassic?'easy':'classic'}">${hubClassic?'간편 보기':'기존 보기'}</button>`;
+}
+function hubLaunchTitle(){
+  return `<div class="gut"><div class="wrap rs-wrap hub-wrap">
+    <button class="lnk tsback" data-a="tsGo" data-v="mode">← 시작 방식</button>
+    <div class="row between rs-title"><h2 class="ts-h">로스터 공유소</h2>
+      <button class="btn" data-a="rsTab" data-v="lib">내 로스터 파일</button></div>
+    <section class="card rs-card hub-panel ui-scroll">${hubView()}</section>
+  </div></div>`;
+}
+function hubBusyText(s,id){
+  if(s.getting===id)return '받는 중…';
+  const r=UI.title&&UI.rs;
+  if(r?.hubUse?.id!==id)return '';
+  return r.data&&RS_WORLDS[r.y]?.busy?'리그 준비 중…':'확인 중…';
+}
+function hubEasyItem(it,mine,state,report){
+  const s=hubSt(), id=esc(it.id), shown=!it.state||it.state==='shown', open=s.extra===it.id||s.rep===it.id;
+  const local=UI.title&&UI.rs?.lib?.some(r=>r.id==='hub-'+it.id);
+  const busy=hubBusyText(s,it.id), disabled=s.getting||UI.title&&UI.rs?.hubUse?' disabled':'';
+  const info=[it.author,it.season?it.season+'시즌':'',it.players?'선수 '+it.players+'명':'',it.photos?'사진 '+it.photos+'장':''].filter(Boolean).map(esc).join(' · ');
+  const action=UI.title?'구단 고르기':'적용 전 확인';
+  return `<li class="hub-it hub-quick${open?' expanded':''}">
+    <span class="hub-cv">${hubCover(it)}</span>
+    <div class="hub-tx"><b class="hub-t">${esc(it.title)}</b>${it.tag?`<span class="hub-tag">${esc(hubTag(it.tag))}</span>`:''}${state}${local?'<span class="hub-saved">보관 중</span>':''}
+      <span class="hub-m">${info}</span>${it.desc?`<span class="hub-d">${esc(it.desc)}</span>`:''}</div>
+    <div class="hub-act">${shown?`<button class="btn primary" data-a="${UI.title?'hubPlay':'hubGet'}" data-v="${id}"${disabled}>${busy||action}</button>`:''}
+      <button class="btn hub-options" data-a="hubExtra" data-v="${id}" aria-expanded="${!!open}" aria-label="${esc(it.title)} ${open?'접기':'더보기'}">${open?'접기':'더보기'}</button></div>
+    ${open?`<div class="hub-extra">
+      <span class="hub-m">${esc([hubDay(it.created),'구단 '+it.clubs+'개',hubMB(it.bytes),'받기 '+it.downloads+'회'].join(' · '))} ${hubBalBadge(it)}</span>
+      ${shown?`${UI.title?`<button class="btn" data-a="hubGet" data-v="${id}"${disabled}>${local?'미리보기':'받기 · 미리보기'}</button>`:''}
+        ${hubInviteAddress(it.id)?`<button class="btn" data-a="hubLink" data-v="${id}">링크 복사</button>`:''}
+        <button class="btn" data-a="hubCopy" data-v="${id}">코드 복사</button>`:''}
+      ${mine?`<button class="btn" data-a="hubDel" data-v="${id}">${s.delAsk===it.id?'정말 지우기':'지우기'}</button>`:`<button class="btn" data-a="hubRepAsk" data-v="${id}">신고</button>`}
+    </div>${report}`:''}
+  </li>`;
+}
+function hubEasyBar(s,tabs){
+  const r=UI.title&&UI.rs, work=r?.hubUse;
+  const progress=work&&r.data&&RS_WORLDS[r.y]?.busy;
+  const help=UI.title?'선택한 로스터는 ‘내 로스터 파일’에 저장됩니다. 래더·프런트컵 참여는 제한됩니다.':'먼저 변경 내용을 확인합니다. 적용을 누르기 전까지 지금 게임은 그대로입니다.';
+  return `<div class="hub-bar">
+    <div class="seg itabs" role="group" aria-label="정렬">${tabs}</div>
+    <span class="hub-find"><input type="search" data-hub-q value="${esc(s.q)}" placeholder="제목·공유 코드·링크" aria-label="제목 또는 공유 코드 검색" maxlength="512">
+      <button class="btn" data-a="hubFind">찾기</button>${s.q?'<button class="lnk" data-a="hubClear">전체 보기</button>':''}</span>
+    ${!UI.title||r?.preview?'<button class="btn" data-a="hubPubOpen">공유소에 올리기</button>':''}
+  </div>
+  <div class="hub-help"><span>${help}</span>${hubViewSwitch()}</div>
+  ${work?`<div class="hub-work" role="status">${progress?`${r.y}시즌 리그를 준비하고 있습니다. <b data-rspct>${Math.max(1,Math.round((r.pct||0)*100))}%</b>`:esc(s.getting?'로스터를 받고 있습니다.':'명단을 확인하고 있습니다.')}
+    <button class="lnk" data-a="hubCancel">취소</button></div>`:''}`;
+}
+function hubResetMenu(s){ s.extra=null; s.rep=null; s.delAsk=null; }
+function hubCancelUse(r){
+  if(!r?.hubUse)return;
+  r.req=null; r.hubUse=null; r.msg='';
+  if(UI.hub){ UI.hub.getting=null; UI.hub.getReq=null; UI.hub.msg=''; UI.hub.bad=false; }
+}
+/* A public file is immutable for a given hub id. Local edits are separate copies.
+   Re-selecting one never creates another library row or adds another download. */
+async function hubUseTitle(id,quick){
+  const r=UI.rs, s=hubSt(), item=(s.items||[]).concat(s.mine||[]).find(x=>x.id===id);
+  if(!UI.title||UI.sstep!=='roster'||r?.tab!=='hub'||!item||item.state&&item.state!=='shown'||s.getting||r.hubUse)return;
+  const use=r.hubUse={id,quick}, key='hub-'+id;
+  const current=()=>UI.title&&UI.sstep==='roster'&&UI.rs===r&&r.tab==='hub'&&r.hubUse===use&&UI.hub===s;
+  s.msg=''; s.bad=false; hubResetMenu(s); hubDraw();
+  try{
+    let saved=null;
+    try{ saved=await rsLibGet(key); }catch(e){}
+    if(!current())return;
+    if(saved&&r.sel===key&&r.preview){ r.inspect=null; use.loaded=true; rsFinishHub(r); return; }
+    const file=saved?new File([saved.bytes],saved.name):await hubGetFile(id);
+    if(!current())return;
+    if(!file){ r.hubUse=null; hubDraw(); return; }
+    s.msg=''; use.loaded=true;
+    if(saved)await rsChoose(key);
+    else await rsAddFile(file,null,key);
+    if(current())rsFinishHub(r);
+  }catch(e){ if(current()){ hubCancelUse(r); hubSay(e.message||'로스터를 열지 못했습니다.',true); } }
+}
+
 function hubItem(it,mine){
   const s=hubSt(), state=mine&&it.state&&it.state!=='shown'?`<span class="hub-st">${it.state==='review'?'신고로 숨김 · 검토 대기':'운영자가 내림'}</span>`:'';
   const meta=[esc(it.author),it.season?it.season+'시즌':'',`구단 ${it.clubs}`,`선수 ${it.players}`,`사진 ${it.photos}`,`받기 ${it.downloads}`,hubDay(it.created),hubMB(it.bytes)].filter(Boolean).join(' · ');
   const rep=s.rep===it.id?`<div class="hub-rep" role="group" aria-label="신고 이유">${HUB_REASONS.map(([k,l])=>`<button class="btn" data-a="hubReport" data-v="${esc(it.id)}:${k}">${l}</button>`).join('')}<button class="btn" data-a="hubRepAsk" data-v="">취소</button></div>`:'';
+  if(!hubClassic)return hubEasyItem(it,mine,state,rep);
   return `<li class="hub-it"><span class="hub-cv">${hubCover(it)}</span><div class="hub-tx"><b class="hub-t">${esc(it.title)}</b><span class="hub-tag">${esc(hubTag(it.tag))}</span>${hubBalBadge(it)}${state}
     <span class="hub-m">${meta}</span>${it.desc?`<span class="hub-d">${esc(it.desc)}</span>`:''}</div>
     <div class="hub-act">${!it.state||it.state==='shown'?`<button class="btn primary" data-a="hubGet" data-v="${esc(it.id)}"${s.getting?' disabled':''}>${s.getting===it.id?'받는 중':'받기'}</button><button class="btn" data-a="hubCopy" data-v="${esc(it.id)}">코드 복사</button>${hubInviteAddress(it.id)?`<button class="btn" data-a="hubLink" data-v="${esc(it.id)}">링크 복사</button>`:''}`:''}${mine?`<button class="btn" data-a="hubDel" data-v="${esc(it.id)}">${s.delAsk===it.id?'정말 지우기':'지우기'}</button>`:`<button class="btn" data-a="hubRepAsk" data-v="${esc(it.id)}">신고</button>`}</div>${rep}</li>`;
 }
 function hubListView(){
   const s=hubSt();
-  if(s.items==null&&!s.busy)setTimeout(()=>{ if(hubSt().items==null&&!hubSt().busy)hubLoad(false); },0);
+  if(s.sort!=='mine'&&s.items==null&&!s.busy)setTimeout(()=>{ if(UI.hub===s&&s.sort!=='mine'&&s.items==null&&!s.busy)hubLoad(false); },0);
   const mineTab=s.sort==='mine', mineIds=hubMineIds();
   const rows=mineTab?(s.mine||[]):(s.items||[]);
   const tabs=[['pop','인기순'],['new','새 로스터'],['mine','내가 올린 것']].map(([k,l])=>`<button class="${s.sort===k?'on':''}" data-a="hubSort" data-v="${k}" aria-pressed="${s.sort===k}">${l}</button>`).join('');
-  const empty=s.busy&&!rows.length?'목록을 받는 중입니다.':mineTab?'아직 공유소에 올린 로스터가 없습니다.':s.q?'찾는 제목의 로스터가 없습니다.':'아직 올라온 로스터가 없습니다.';
-  return `<div class="hub-bar"><div class="seg itabs" role="group" aria-label="정렬">${tabs}</div><button type="button" class="hi-i" data-tip="${esc(HUB_HELP)}" aria-label="로스터 공유소 설명">?</button>
+  const empty=(s.busy||mineTab&&s.mine==null)&&!rows.length?'목록을 받는 중입니다.':mineTab?'아직 공유소에 올린 로스터가 없습니다.':s.q?'찾는 제목의 로스터가 없습니다.':'아직 올라온 로스터가 없습니다.';
+  const bar=hubClassic?`<div class="hub-bar"><div class="seg itabs" role="group" aria-label="정렬">${tabs}</div><button type="button" class="hi-i" data-tip="${esc(HUB_HELP)}" aria-label="로스터 공유소 설명">?</button>
       <span class="hub-find"><input type="search" data-hub-q value="${esc(s.q)}" placeholder="제목·공유 코드·링크" aria-label="제목 또는 공유 코드 검색" maxlength="512"><button class="btn" data-a="hubFind">찾기</button></span>
-      <button class="btn" data-a="hubPubOpen">공유소에 올리기</button></div>
-    ${s.msg?`<p class="hub-msg${s.bad?' bad':''}" role="status">${esc(s.msg)}</p>`:''}
-    ${rows.length?`<ul class="hub-list">${rows.map(it=>hubItem(it,mineTab||mineIds.has(it.id))).join('')}</ul>`:`<p class="hub-empty">${esc(empty)}</p>`}
+      <button class="btn" data-a="hubPubOpen">공유소에 올리기</button>${hubViewSwitch()}</div>`:hubEasyBar(s,tabs);
+  return `${bar}
+    ${s.msg&&!(UI.title&&UI.rs?.hubUse)?`<p class="hub-msg${s.bad?' bad':''}" role="status">${esc(s.msg)}${s.bad?' <button class="lnk" data-a="hubRetry">다시 조회</button>':''}</p>`:''}
+    ${rows.length?`<ul class="hub-list">${rows.map(it=>hubItem(it,mineTab||mineIds.has(it.id))).join('')}</ul>`:s.bad?'':`<p class="hub-empty">${esc(empty)}</p>`}
     ${!mineTab&&s.more?`<button class="btn hub-more" data-a="hubMore"${s.busy?' disabled':''}>더 보기</button>`:''}`;
 }
-function hubView(){ const s=hubSt(); return `<div class="hub">${s.view==='pub'&&s.form?hubFormView(s.form):hubListView()}</div>`; }
+function hubView(){ const s=hubSt(); return `<div class="hub${hubClassic?'':' hub-easy'}">${s.view==='pub'&&s.form?hubFormView(s.form):hubListView()}</div>`; }
 
 /* ---------- download ---------- */
 async function hubGetFile(id){
   const s=hubSt(), it=(s.items||[]).concat(s.mine||[]).find(x=>x.id===id);
-  s.getting=id; hubSay('로스터 파일을 받는 중입니다.');
+  const req=s.getReq={}; s.getting=id; hubSay('로스터 파일을 받는 중입니다.');
   const r=await hubReq('GET','/rosters/'+encodeURIComponent(id)+'/file',{raw:true});
   let bytes=null;
   if(r.ok){ try{ bytes=new Uint8Array(await r.res.arrayBuffer()); }catch(e){ r.offline=true; } }
-  s.getting=null;
+  if(UI.hub!==s||s.getReq!==req)return null;
+  s.getting=null; s.getReq=null;
   if(!bytes){ hubSay(hubErr(r,'파일을 받지'),true); return null; }
   if(it)it.downloads=(it.downloads|0)+1;
   return new File([bytes],String(it&&it.title||'로스터').replace(/[\\/:*?"<>|]/g,'_').slice(0,60)+'.fopatch');
@@ -237,7 +326,7 @@ async function hubPublish(){
     const r=await hubReq('POST','/rosters',{body:fd,auth:true});
     if(UI.hub!==s)return;
     if(!r.ok||!r.data||!r.data.item)throw Error(hubErr(r,'올리지'));
-    f.busy=false; s.form=null; s.view='list'; s.sort='mine';
+    f.busy=false; s.form=null; s.view='list'; s.sort='mine'; s.mineReq=null; s.q=''; hubResetMenu(s);
     s.mine=[r.data.item].concat((s.mine||[]).filter(x=>x.id!==r.data.item.id)); s.items=null;
     hubSay('공유소에 올렸습니다. 공유 코드 FO-'+r.data.item.id+'를 전달하세요.');
   }catch(e){ f.busy=false; if(s===UI.hub&&f===s.form)hubFormSay(e.message||'올리지 못했습니다.',true); }
@@ -256,9 +345,20 @@ function rhAdminHtml(){
 }
 
 Object.assign(A,{
-  hubSort(v){ const s=hubSt(); s.sort=v; s.rep=null; s.delAsk=null; if(v==='mine'){ s.mine=null; hubMine(); hubDraw(); } else hubLoad(false); },
+  hubViewMode(v){
+    if(UI.title)hubCancelUse(UI.rs);
+    hubClassic=v==='classic'; try{ localStorage.setItem('fo-hub-view',hubClassic?'classic':'easy'); }catch(e){}
+    hubResetMenu(hubSt()); hubDraw();
+  },
+  hubExtra(v){ const s=hubSt(), open=s.extra!==v; hubResetMenu(s); if(open)s.extra=v; hubDraw(); },
+  hubPlay(v){ return hubUseTitle(v,true); },
+  hubCancel(){ hubCancelUse(UI.rs); hubDraw(); },
+  hubRetry(){ if(hubSt().sort==='mine')A.hubSort('mine'); else hubLoad(false); },
+  hubClear(){ hubSt().q=''; A.hubSort('pop'); },
+  hubSort(v){ if(UI.title)hubCancelUse(UI.rs); const s=hubSt(); s.sort=v; hubResetMenu(s); if(v==='mine'){ s.req++; s.busy=false; s.bad=false; s.msg=''; s.q=''; s.mine=null; hubMine(); hubDraw(); } else hubLoad(false); },
   hubMore(){ hubLoad(true); },
   hubFind(){
+    if(UI.title)hubCancelUse(UI.rs);
     const s=hubSt(), q=document.querySelector('[data-hub-q]')?.value.trim()||'';
     if(/^https?:\/\//i.test(q)){
       let code='';
@@ -299,13 +399,14 @@ Object.assign(A,{
     catch(e){ hubSay('공유소 검색창에 이 코드를 입력하세요. '+code); }
   },
   async hubGet(v){
-    const title=UI.title, src=title?UI.rs:UI.edr, g=G;
+    if(UI.title)return hubUseTitle(v,false);
+    if(hubSt().getting)return;
+    const src=UI.edr, g=G;
     const file=await hubGetFile(v);
-    if(!file||title!==UI.title||(title?(src!==UI.rs||UI.sstep!=='roster'||src?.tab!=='hub'):src!==UI.edr||g!==G||src?.hubTab!=='hub'))return;
-    if(UI.title){ const rs=rsSt(); rs.tab='lib'; hubSay(''); await rsAddFile(file); return; }
+    if(!file||UI.title||src!==UI.edr||g!==G||src?.hubTab!=='hub')return;
     const S=edrSt(); S.hubTab='file'; hubSay(''); await patchOpenFile(file);
   },
-  hubPubOpen(){ hubPubOpen(); },
+  hubPubOpen(){ if(UI.title)hubCancelUse(UI.rs); hubPubOpen(); },
   hubPubClose(){ const s=hubSt(); s.view='list'; s.form=null; hubDraw(); },
   hubPublish(){ hubPublish(); },
   /* editor tab switch (파일 / 로스터 공유소) and the editor's '공유소에 올리기' */
@@ -316,9 +417,9 @@ Object.assign(A,{
   },
   edrHubPub(){ const S=edrSt(); S.hubTab='hub'; hubPubOpen(); edrRedraw(); },
   /* title screen: roster mode tabs, and the link from 패치로 새 게임 */
-  rsTab(v){ const s=rsSt(); s.tab=v==='hub'?'hub':'lib';
+  rsTab(v){ const s=rsSt(); hubCancelUse(s); s.tab=v==='hub'?'hub':'lib'; if(s.tab==='lib')rsWorld(rsCreateYear());
     if(UI.hub?.form&&UI.hub.form.source!==s.preview){ UI.hub.form=null; UI.hub.view='list'; } render(); },
-  hubOpenTitle(){ A.rsOpen(); rsSt().tab='hub'; render(); },
+  hubOpenTitle(){ rsClear(); UI.sstep='roster'; const s=hubSt(); s.form=null; s.view='list'; rsSt().tab='hub'; if(hubClassic)rsWorld(RS_Y0); render(); window.scrollTo(0,0); },
   rhaLoad(){ RHA.st=''; render(); },
   async rhaHide(v){ const [id,h]=String(v).split(':'); const {r,j}=await ldaApi('/api/v1/admin/rosters/'+encodeURIComponent(id),{method:'PUT',body:JSON.stringify({hide:h==='1'})}).catch(()=>({r:{ok:false},j:{}})); RHA.msg=r.ok?'':j.message||'바꾸지 못했습니다.'; RHA.st=''; render(); },
   async rhaDel(v){ if(!confirm('이 로스터를 공유소에서 지웁니다.'))return; const {r,j}=await ldaApi('/api/v1/admin/rosters/'+encodeURIComponent(v),{method:'DELETE'}).catch(()=>({r:{ok:false},j:{}})); RHA.msg=r.ok?'':j.message||'지우지 못했습니다.'; RHA.st=''; render(); },
