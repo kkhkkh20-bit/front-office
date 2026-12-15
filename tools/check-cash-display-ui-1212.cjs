@@ -3,6 +3,34 @@
    Checks: PC no page scroll, 390px no horizontal overflow, no page errors, rendering leaves G unchanged. SHOT=<dir> saves screenshots. */
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const {chromium}=require('playwright'),{startHtmlServer}=require('./lib/ui-server.cjs');
+// Tablet home has no subhead. Through 979px the full chip belongs in the bar.
+// At 980px it becomes alert-only. Desktop starts at 1100px.
+async function tabletHeader(page) {
+  for(const width of [699,700,768,979,980,1024,1099,1100]){
+    await page.setViewportSize({width,height:900});
+    await page.evaluate(()=>{ A.go('home'); render(); });
+    const chip=page.locator('#app .chipn.bud[data-v="club:fin"]:visible');
+    await chip.first().waitFor({state:'visible',timeout:5000});
+    assert.equal(await chip.count(),1,'duplicate budget at '+width);
+    const state=await chip.evaluate(async el=>{
+      await document.fonts.ready;
+      const r=el.getBoundingClientRect();
+      return {alert:!!el.querySelector('.bud-alert'),text:el.innerText,label:el.getAttribute('aria-label'),
+        fit:el.scrollWidth<=el.clientWidth+1&&el.scrollHeight<=el.clientHeight+1&&
+          document.documentElement.scrollWidth<=innerWidth+1&&r.left>=0&&r.right<=innerWidth+1,
+        hit:el.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2))};
+    });
+    const why=width+' '+JSON.stringify(state);
+    assert.equal(state.alert,width>=980,why);
+    assert.match(state.text,/현금\s*-178/,why);
+    assert.match(state.label,/현금\s*-178\.44억/,why);
+    assert.ok(state.fit&&state.hit,why);
+    if(width===768||width===1024){
+      await chip.click();
+      assert.ok(await page.evaluate(()=>UI.tab==='club'&&UI.sub.club==='fin'),'finance link at '+width);
+    }
+  }
+}
 // A third budget line used to leave only 10px for both the date and the current page at 320px.
 async function phoneHeader(page) {
   await page.evaluate(()=>{ G.day=dnum(G.year,10,28); });
@@ -94,7 +122,7 @@ async function phoneHeader(page) {
    const fin=await page.evaluate(()=>document.querySelector('.fin-cash')?.innerText||''); assert.match(fin,/보유 현금\s*-178\.44억/); assert.match(fin,/시설 공사 가용/);
    await keepTarget('.fin-cash');
    if(width<1100)await page.locator('.fin-cash').first().scrollIntoViewIfNeeded(); await fit('finance'); await shot('finance');
-   if(width===390)await phoneHeader(page);
+   if(width===390){await phoneHeader(page);await tabletHeader(page);}
    assert.deepEqual(errors,[],'page errors: '+errors.join(' | '));
    console.log(`ok ${width}: chip "${chip.t.replace(/\s+/g,' ')}"`); await context.close();
   }

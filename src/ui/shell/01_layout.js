@@ -95,12 +95,15 @@ function render0(){if(UI.tab==='league'&&UI.lseg==='ovs'){UI.tab='overseas';UI.l
 /* CSS 변수는 값이 바뀔 때만 쓴다: 같은 값을 다시 써도 화면 전체 스타일을 다시 계산해 다음 위치 읽기가 배치를 처음부터 다시 했다(성능 11-18) */
 function cssVarSet(el,k,v){ if(!el)return; if(v==null){ if(el.style.getPropertyValue(k)!=='')el.style.removeProperty(k); return; } if(el.style.getPropertyValue(k)!==v)el.style.setProperty(k,v); }
 /* UI audit 12-10 item 9: on phones the budget chip sits in the top bar (two short lines) instead of its own row under it */
-function hBud(){ if(wide()||!G||G.unemp||clubPageOn())return ''; const m=metaChips(true).match(/<button class="chipn lk bud"[\s\S]*?<\/button>/); return m?m[0].replace('class="chipn lk bud"',`class="chipn lk bud hbud${moneyRealPref()?' mvreal':''}"`).replace(' title="',moneyRealPref()?` title="금액은 ${MV_BASE_Y}년 가치 기준입니다. `:' title="'):''; } /* real-value marker on phones (owner 12-11): the separate chip does not fit the phone header */
+/* Tablet home hides its subhead until the desktop shell starts at 1100 px.
+   Use the same header slot as phones. metaChips still decides full budget vs alert. */
+function topBudgetSlot(){ return !wide()||(!fmOn()&&UI.tab==='home'); }
+function hBud(){ if(!topBudgetSlot()||!G||G.unemp||clubPageOn())return ''; const m=metaChips(true).match(/<button class="chipn lk bud"[\s\S]*?<\/button>/); return m?m[0].replace('class="chipn lk bud"',`class="chipn lk bud hbud${moneyRealPref()?' mvreal':''}"`).replace(' title="',moneyRealPref()?` title="금액은 ${MV_BASE_Y}년 가치 기준입니다. `:' title="'):''; } /* real-value marker on phones (owner 12-11): the separate chip does not fit the phone header */
 function metaFit(){ if(typeof document==='undefined')return; const app=document.getElementById('app'); if(!app)return; const m=app.querySelector('.subhead.notitle>.meta'); const w=m&&m.offsetWidth; cssVarSet(app,'--metaw',w?(w+8)+'px':null); }
 if(typeof addEventListener!=='undefined'){ let t=0; addEventListener('resize',()=>{ clearTimeout(t); t=setTimeout(()=>{ try{ metaFit(); }catch(e){} },160); }); }
 /* 위 예산 여유 칩을 그 자리에서 다시 쓴다: 코치 연수·인물 카드 영입처럼 창(시트)만 다시 그리는 지출에도 바로 바뀌게(카페 11-18). 첫 호출은 방금 그린 값을 기억만 한다 */
 function metaSync(){ if(typeof document==='undefined'||!G||UI.title||G.gameOver)return; const m=document.querySelector('#app .fm-meta,#app .subhead>.meta'); if(!m||clubPageOn())return; const h=metaChips(true); if(m._mh===undefined){ m._mh=h; return; } if(m._mh===h)return; m._mh=h; [...m.children].filter(e=>!e.classList.contains('helpbtn')).forEach(e=>e.remove()); const hb=m.querySelector('.helpbtn'); if(hb)hb.insertAdjacentHTML('beforebegin',h); else m.insertAdjacentHTML('beforeend',h); metaFit(); const row=document.querySelector('#app .tbar');
-  if(row&&!wide()&&!draftFocusOn()){
+  if(row&&topBudgetSlot()&&!draftFocusOn()){
     const tb=row.querySelector(':scope>.hbud'),n=hBud();
     if(tb)tb.outerHTML=n;
     else if(n)row.querySelector(':scope>.club')?.insertAdjacentHTML('afterend',n);
