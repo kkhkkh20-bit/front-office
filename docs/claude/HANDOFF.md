@@ -1382,3 +1382,7 @@ See also [staff opinions and manager conversations](#staff-talk-1214).
 
 - Reproduced the same `12-11 인구 추세` failure on the pre-AI production engine `dfb8d22ef`. Removing Seogwipo eliminates the combined Jeju entry added by regional expansion. The other 20 entries retain their scores and order.
 - The focused check now requires exactly that change, then requires the complete original table and unchanged RNG after migration. The failed title passed on its original seed. Across the integration checks and targeted reruns, 353 distinct titles passed. This follow-up only changes the test and handoff.
+
+## 2026-12-15 · codex-qc-1213 · Forecasts and spending balances
+
+- [Finance replay](qc-1213.md#operating-forecasts-and-header-balances--dec-15-utc) · [Korean titles](qc-1213-list.md). `78b785a73`, `253538e19`, `a5492040c` cover projected revenue, posted charges, settlement and the contextual budget header. The same 123-rule replay and seven header widths passed. In the 30-season replay the last five seasons accounted for all 5,760 regular games and 96 postseason games. The additional six cases in `1a13f67db` remove five unconditional assertions, including the single and split league odds check. These commits change checks only.
