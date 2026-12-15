@@ -1135,7 +1135,7 @@ See also [staff opinions and manager conversations](#staff-talk-1214).
 
 ## Icon
 
-- 2026-12-15 KST · `app-icon-1215-ready` · `7f0b1983e`. The F and baseball artwork is independent of the cafe badge. Use `node tools/make-app-icons.cjs` with ImageMagick for offline exports from `assets/app/icon-source.png`. The release needs only the five generated PNGs. The title and game UI stay unchanged.
-- Both the tab and Apple links are embedded in the single file and hashed on the site. The manifest points at versioned 192 and 512 images and a 512 maskable icon. Keep the two old URLs available to cached manifests. Keep start URL and scope stable.
-- Passed both builds, static, site and title tests (5), 12-11 (135), and complete new-game state and RNG against clean main. Chrome picked the new icon and reported no installability errors in a fresh local profile. Five PNGs decoded at 1366 and 390 with no page overflow. The mark stayed inside a radius of 39.2% of the maskable image width. No physical device test.
-- Locally merged `3df306712` in `e10099c55`. Passed both builds, static, site, RNG, 11-09b (43), 12-11 투구 엔진 (7), 패치 12-12 and 패치 사진 12-12. Rechecked #981 in Chromium including the 2.5 s exit warning and a change from 344 to 768 px. Icon A remains local while the owner considers designs A–E. No change to the live icon.
+- 2026-12-15 KST · `app-icon-1215-ready` · `7f0b1983e`, `0f4612c49`, `5a09a2e92`. The owner chose the embroidered 프 for the app and tab. Run `node tools/make-app-icons.cjs` with ImageMagick to export the five PNGs from `assets/app/icon-source.png`. Keep the cafe badge and title wordmark independent.
+- The single file embeds the tab and Apple artwork. The site and web manifest reference hashed icons and retain the old 192/512 paths, scope and start URL. The tab crops only cloth. The embroidery fits inside 37.6% of the maskable width from the centre.
+- Passed 12-11 (135) and 11-09b (43) on the builder. Merged `c2642affd` and passed both builds, static, fresh-world and RNG comparison, 패치 12-12 (1), 패치 사진 12-12 (1), 11-09b (43) and five site/title tests.
+- Chromium checked 1366×768 and 390×844, standalone icons, installability and a same-profile update from `6fa747459`. The previous and new icon bytes differ and local storage survived. No physical launcher test.
