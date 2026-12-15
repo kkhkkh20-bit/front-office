@@ -1172,3 +1172,10 @@ See also [staff opinions and manager conversations](#staff-talk-1214).
 
 - [Evidence and commands](qc-1213.md#player-meetings-pitch-modes-and-calendar-stops--dec-15-utc) · [Titles](qc-1213-list.md). `d215c8e6f` expires yesterday's player meeting result and cooldown notice. Current-day messages and the shell's repeated-tap protection stay in place.
 - `c33ecd422` retains both original and new foreign registration checks. `bfcf5b509` covers original and full-pitch ladder series, a real agent stop and two complete weeks. Keep the old controls. The 5,080-title audit at `c2642affd` is still in progress. The first four failures have separate cold passing replays. Do not count later scenarios in that snapshot.
+
+## Roster inputs
+
+- 2026-12-15 KST · `codex-roster-share-1215` · `75ecd7605` and `adf8c78dc`, integrated at `09e88178f`. Creator workbooks, AI requests and profiles now carry seasonal workloads, opponent splits, pitch shares and speeds. The estimator respects the level, season, role and sample size. Manual values take priority. The first camp uses prior pitching roles and relief workloads only for applicable roster starts. See [creator guide](roster-guide-1211.md). No third-party rosters or images are bundled.
+- Both builds, static and split site passed. Against `origin/main` at `fa8046d5f`, the full new-game state and RNG matched, as did same-output through opening +40 for seeds 11/22/33. Use a current base engine to compare gameplay. The archived November fixture already differs upstream.
+- The passing logic filters included `로스터 기준 12-15` (8), `로스터 전력 12-15` (2), `로스터 AI 12-14` (14), `로스터 제작 12-14` (27), `로스터 공유소 12-13` (1), `로스터 경력 12-15` (6), `로스터 현재 경력 12-15` (2), `투수 정보` (6), `[보직]` (1), `구종 추가 12-14` (2), `QC 12-14 구종` (4), `12-09r` (6), `12-11` (135), `11-09b` (43). The full unfiltered suite was skipped.
+- Chromium checks during integration passed for `check-roster-{splits-1215,assist-1214,studio-1214,collab-1214,import-list-1215,cancel-1215,tenure-1215}.cjs` plus profile and records pages on desktop and mobile. Both sample years opened and reloaded for all ten team choices. No live hub writes or physical-device testing.

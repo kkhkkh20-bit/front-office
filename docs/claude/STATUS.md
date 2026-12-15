@@ -10,7 +10,7 @@
 
 ## work
 
-- [Hub](HANDOFF.md#roster-hub) · [Roster](roster-studio-1214.md) · [Guide](roster-guide-1211.md).
+- [Hub](HANDOFF.md#roster-hub) [Stats](HANDOFF.md#roster-inputs) [Roster](roster-studio-1214.md) [Guide](roster-guide-1211.md).
 - [Careers](perf-1214.md) · [Speed](speed-1214.md) · [Savant / 감독실](HANDOFF.md#savant-1214).
 
 ## pitch-metrics-1215-ready
