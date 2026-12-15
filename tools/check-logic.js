@@ -33248,6 +33248,26 @@ T('[로스터 특성 12-15] 구종이나 포수 특성 변경 뒤에도 직접 �
   ok(near(rt2Set(high,'gb',46.1),46.1)&&near(rt2Set(low,'pull',66.7),66.7),'상하한에서 수치를 변경해도 목표한 값과 일치');
   const b=rosterSetWorkbook('롤백','',2027,{studio:true}), H=b.선수[0],cell=(name,k)=>b.선수.find(r=>r[H.indexOf('이름')]===name)[H.indexOf(k)];
   ok(near(cell('예한결','세부 땅볼 성향'),55.2)&&near(cell('예새찬','세부 도루 저지'),59.5)&&near(cell('예새찬','세부 당겨치기'),31.4),'수치가 다시 내보낸 표에도 유지됨');
+  // At age 25 the arm adjustment includes -0.25 points. Rounding the
+  // offset at the same precision as the Excel target used to drift by 0.1.
+  c.age=25; c.r.def=54.2; c.dsb={rng:0,arm:0,fld:0};
+  const grades={acc:54.2,dp:57.6,cs:53.6,arm:58.3,rea:60.4,rng:59.8};
+  let values=grades;
+  for(let i=0;i<8;i++){
+    c.rx={};
+    exlLateApply(c,{later:{rx:values}});
+    const row=exlDetailCells(c);
+    values=Object.fromEntries(Object.keys(grades).map(k=>[k,row['rx.'+k]]));
+    for(const [k,v] of Object.entries(grades))ok(values[k]===v,'사본 '+(i+1)+' '+k+' 수치 '+values[k]);
+  }
+  c.rx={arm:90};
+  ok(edrR1(rt2Set(c,'arm',54.2))===54.2,'가려진 송구 강도도 새 값으로 대체');
+  c.rx={}; c.age=26;
+  exlLateApply(c,{later:{rx:{arm:54.2}}});
+  ok(exlDetailCells(c)['rx.arm']===54.2,'보정 폭이 없는 직접 입력도 보존');
+  c.rx={}; c.dsb.arm=-.04;
+  exlLateApply(c,{later:{rx:{arm:54.2}}});
+  ok(Math.abs(rt2Val(c,'arm')-54.2)<.005,'표시는 같아도 명시한 실제 수치로 고정');
   ok(__rngCalls()===calls,'주 난수 보존');
 });
 `;
