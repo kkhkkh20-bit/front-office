@@ -5,15 +5,21 @@ const root=path.resolve(__dirname,'..');
 const [engine,seed,seasons,policy='baseline']=process.argv.slice(2);
 assert.ok(engine&&Number.isInteger(+seed)&&+seasons>0,'usage: node tools/check-fatigue-season-1211.cjs ENGINE SEED SEASONS [baseline|normal|active|minimal]');
 assert.ok(['baseline','normal','active','minimal'].includes(policy));
-const guard=fs.readFileSync(path.join(__dirname,'check-same-output.cjs'),'utf8');
-const normalSetup=guard.split('const RUNNER=String.raw'+String.fromCharCode(96))[1].split('const y0=G.year;')[0];
+const {rng,measure:campaign}=require('./lib/headless-season.cjs');
 const fixture=process.env.FATIGUE_FIXTURE==='1';
-const setup=fixture?normalSetup.slice(0,normalSetup.indexOf('DEMO.on=false;'))+String.raw`
+const setup=fixture?String.raw`
+${rng}
 DEMO.on=false;
 buildWorld({lite:true});
 G.user=6;
 for(const t of G.teams)setEntry(t.id);
-`:normalSetup;
+`:campaign+String.raw`
+const runTo=(name,done,limit)=>{
+  for(let i=0;!done();i++){
+    if(i>=limit||!step())throw Error(name+' stopped at '+dmd(G.day)+' '+(blocker()||''));
+  }
+};
+`;
 const measure=String.raw`
 for(let i=0;i<SEASONS;i++){
   const year=G.year;
@@ -98,7 +104,7 @@ for(let i=0;i<SEASONS;i++){
   }else runTo('next year',()=>G.year>year,420);
 }
 `;
-new Function('SEED','HASH','NEW_GAME_ONLY','SEASONS','POLICY','FIXTURE','REPORT',
+new Function('SEED','SEASONS','POLICY','FIXTURE','REPORT',
   fs.readFileSync(path.resolve(root,engine),'utf8')+setup+measure)(
-  +seed,()=>'',false,+seasons,policy,fixture,row=>console.log(JSON.stringify(row)));
+  +seed,+seasons,policy,fixture,row=>console.log(JSON.stringify(row)));
 
