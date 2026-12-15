@@ -32593,6 +32593,31 @@ T('[QC 12-15 상대 타수] 투수의 피타율과 피안타로 가능한 정수
   }
   ok(counters===JSON.stringify([p.spl,p.splP])&&rng===__rngCalls(),'경기 누계와 난수 보존');
 });
+T('[QC 12-15 상대 타수] 보충한 투수 기록을 미리 볼 때 남겨 둔 탈삼진과 새 사구도 상대 타자 수에 포함한다',()=>{
+  const b=__rosterAiBook(), original=JSON.stringify(b);
+  const opt={y:2027,task:'records',missing:'splits',include:true,targets:[['온별솔','해안 별','2000-10-10']]};
+  const review=values=>{
+    const rows=rsAiWorksheet(opt).기록, head=rows[0];
+    for(const [k,v] of Object.entries({경기:22,이닝:'123.2',...values})){
+      ok(head.includes(k),'기록 양식 '+k);
+      rows[1][head.indexOf(k)]=v;
+    }
+    return rsAiPlan(b,rows,opt);
+  };
+  for(const data of [{'상대 타자 수':0},{'상대 타자 수':80},{'상대 타자 수':120,'투수 사구':11},
+    {'상대 타자 수':410,'좌 상대 안타':15,'좌 상대 피타율':'.025'}]){
+    const r=review(data);
+    ok(!r.sheets&&r.errors.some(x=>x.includes('상대 타자 수')),'미리보기에서 차단 '+JSON.stringify(data));
+  }
+  for(const data of [{'상대 타자 수':121,'투수 사구':11},{'투수 사구':4},
+    {'상대 타자 수':410,'좌 상대 안타':15,'좌 상대 피타율':'.185'}]){
+    const r=review(data);
+    ok(!r.errors.length&&r.sheets,'경계·공란·반올림 허용 '+JSON.stringify(r.errors));
+    const [head,...rows]=r.sheets.기록, line=rows.find(a=>a[head.indexOf('생년월일')]==='2000-10-10'&&+a[head.indexOf('구분')]===2026);
+    ok(line&&+line[head.indexOf('삼진')]===110,'편집 전 탈삼진 유지');
+  }
+  ok(original===JSON.stringify(b),'미리보기 원본 보존');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;

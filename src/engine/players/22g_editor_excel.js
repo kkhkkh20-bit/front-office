@@ -171,6 +171,11 @@ function exlMatchData(v,isP,total,error){
 function exlCheckMatches(seasons,isP){
   const by=new Map();
   for(const s of seasons){
+    const {h,label}=s, m=h.impMatch;
+    // Per-stint totals are checked even when neither side was supplied.
+    // A preview may combine new cells with a partial existing season.
+    if(m?.bfTotal!=null&&m.bfTotal<(h.h||0)+(h.bb||0)+(m.pitHbp||0)+(h.so||0))
+      return label+'의 상대 타자 수가 피안타·볼넷·사구·삼진 합보다 작습니다.';
     const key=s.h.y+'|'+s.h.lvl;
     if(!by.has(key))by.set(key,[]);
     by.get(key).push(s);
@@ -567,12 +572,7 @@ function exlApplyStats(game, rows, roster=game, clubIds, seasonOnly){
     const mix=exlSeasonMix(v.mix,p.isP,kind==='통산',msg=>{ error(msg); pair.invalid=true; });
     if(mix)h.impMix=mix;
     const match=exlMatchData(v,p.isP,kind==='통산',msg=>{ error(msg); pair.invalid=true; });
-    if(match){
-      if(match.bfTotal!=null&&match.bfTotal<h.h+h.bb+(match.pitHbp||0)+h.so){
-        error('상대 타자 수가 피안타·볼넷·사구·삼진 합보다 작습니다.'); pair.invalid=true; continue;
-      }
-      h.impMatch=match;
-    }
+    if(match)h.impMatch=match;
     pair[slot]={h,label,fields,blanks,v};
   }
   const retained=new Set(), coveredNames=new Set();
