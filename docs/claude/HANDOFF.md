@@ -1201,3 +1201,8 @@ See also [staff opinions and manager conversations](#staff-talk-1214).
 
 - `1c53e348d` protects the update notification and 3D fallback refresh against lost edits. Keep `saveCurrentConfirmed()` and the game and slot checks. A started write can still fail. Use `node tools/check-update-reload-1215.cjs` and `node tools/check-3d-fallback.cjs`. Verified on top of `d24baf3c8` with identical engine bytes.
 - [Failure reproduction and follow-ups](qc-1213.md#refresh-protection--dec-15-utc) · [Titles](qc-1213-list.md) · [Rule audits](qc-1213-rules.md).
+
+## 2026-12-15 · codex-qc-1213 · Transfer input
+
+- `b6be32d3c` preserves a typed transfer code and active selection through a redraw. `6ffdf5fbc` checks the actual storage help and offline availability. Transfer 20/20, integrated #691 4/4, HTTP Worker flow, 319 units, eight `저장복원검수` rules and world/RNG passed. File URL navigation is blocked in this Chromium. Run the default check on a file-enabled browser.
+- [Reproduction, exact commands and limits](qc-1213.md#transfer-code-entry--dec-15-utc) · [Titles](qc-1213-list.md) · [Rule audits](qc-1213-rules.md).
