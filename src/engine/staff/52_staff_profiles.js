@@ -25,7 +25,7 @@ function staffOfficeV0(s,kind,key){const P=staffProfile(s,kind);return clamp(25+
 function scSpecStep(s,key){return !!(s&&s.spec&&(key==='pitch'||key==='bat')&&(s.spec==='P')===(key==='pitch')&&(s.skill||0)<5);}
 function staffOfficeV(s,kind,key){const v=staffOfficeV0(s,kind,key);if(kind!=='scout'||!scSpecStep(s,key))return v;return clamp(Math.max(v+11,staffOfficeV0(s,kind,key==='pitch'?'bat':'pitch')+1),20,90);}
 function staffScoutFactor(s,p,tid){if(!G.coach)return 1;const P=staffProfile(s,'scout'),key=p?.isP?'pitch':'bat',type=P.office[key]||0,pot=P.office.potential||0;return clamp((1-(type*(p?.prospect ? .45 : .8)+pot*(p?.prospect ? .55 : .2))/200)/staffQuality(s,'scout',tid??G.user),.88,1.12);}
-function anaRoleQuality(tid,role){if(!G.coach)return 1;const L=tid===G.user&&!G.unemp?anaList():(G.lgStaff?.[tid]?.an||[]),S=L.filter(s=>s.role===role).sort((a,b)=>anaNow(b)-anaNow(a));let sumV=0,w=0;S.slice(0,3).forEach((s,i)=>{const z=[1,.6,.3][i]*anaNow(s);sumV+=z*(1+(staffProfile(s,'analyst').office[role]||0)/200)*staffQuality(s,'analyst',tid);w+=z;});return w?clamp(sumV/w,.9,1.1):1;}
+function anaRoleQuality(tid,role){if(!G.coach)return 1;const L=tid===G.user&&!G.unemp?anaList():(G.lgStaff?.[tid]?.an||[]),S=anaRank(L,role);let sumV=0,w=0;S.slice(0,3).forEach((s,i)=>{const z=[1,.6,.3][i]*anaNow(s);sumV+=z*(1+(staffProfile(s,'analyst').office[role]||0)/200)*staffQuality(s,'analyst',tid);w+=z;});return w?clamp(sumV/w,.9,1.1):1;}
 function staffOwned(kind,id){const L=kind==='coach'?Object.values(coachesOf(G.user)).concat(G.coachX||[]):kind==='scout'?G.scouts:kind==='analyst'?anaList():[];return (L||[]).find(s=>s&&s.id===id);}
 /* 일괄 처리도 단일 면담과 같은 조건을 실행 시 다시 확인한다. */
 function staffTalkCheck(kind,id,topic,expectedTid=G.user){

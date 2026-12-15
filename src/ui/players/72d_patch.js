@@ -10,10 +10,18 @@ function patchFileBytes(src){
 }
 const PATCH_LOGO_EDGE=256, PATCH_LOGO_SMALL=64;
 const PATCH_LOGO_HINT='권장 형식은 512px 이상의 정사각형 PNG이며, 배경은 투명하게 저장해 주세요.';
-async function patchNormalizeImage(file,logo,keep=false,pair=false,budget=PATCH_IMAGE_MAX){
+// Compact PNG/WebP files already in memory still go through image
+// decoding, size checks and normalization. Avoid two Blob transfers per face.
+function patchArchiveImage(bytes,type){
+  if(bytes instanceof Uint8Array&&bytes.length*4/3+32<=PATCH_IMAGE_MAX&&/^image\/(png|webp)$/.test(type))
+    return {type,size:bytes.length,packed:bytes};
+  return new Blob([bytes],{type});
+}
+async function patchNormalizeImage(file,logo,keep=false,pair=false,budget=PATCH_IMAGE_MAX,park=false){
   if(file.size>PATCH_IMAGE_INPUT_MAX)throw Error('이미지 원본은 20MB까지 올릴 수 있습니다.');
   if(file.type&&!/^image\/(png|webp|jpeg|gif|svg\+xml)$/.test(file.type))throw Error('그림은 PNG·JPG·WebP·SVG로 올려 주세요.');
-  const url=URL.createObjectURL(file);
+  const packed=file.packed instanceof Uint8Array;
+  const url=packed?'data:'+file.type+';base64,'+btoa(String.fromCharCode(...file.packed)):URL.createObjectURL(file);
   try{
     const im=new Image();
     im.src=url;
@@ -22,6 +30,21 @@ async function patchNormalizeImage(file,logo,keep=false,pair=false,budget=PATCH_
     // an SVG without its own size draws at any size
     if((!w||!h)&&file.type==='image/svg+xml')w=h=512;
     if(!w||!h||w*h>24000000)throw Error('이미지 해상도가 너무 큽니다.');
+    if(park){
+      if(keep&&packed&&w<=1440&&h<=1080&&url.length<=budget)return url;
+      // A ballpark is landscape, not a headshot. Keep its aspect ratio and
+      // downsample from the original until it fits the same image allowance.
+      const canvas=document.createElement('canvas'),g=canvas.getContext('2d');
+      for(const [edge,q] of [[1440,.82],[1280,.72],[1120,.68],[960,.62],[840,.59],[720,.55],[600,.53],[480,.52],[360,.49],[256,.44],[128,.42]]){
+        const scale=Math.min(1,edge/w,edge*.75/h);
+        canvas.width=Math.max(1,Math.round(w*scale));
+        canvas.height=Math.max(1,Math.round(h*scale));
+        g.imageSmoothingQuality='high';g.drawImage(im,0,0,canvas.width,canvas.height);
+        const src=canvas.toDataURL('image/webp',q);
+        if(/^data:image\/(webp|png);base64,/.test(src)&&src.length<=budget)return src;
+      }
+      throw Error('구장 전경의 크기를 줄이지 못했습니다. 다른 사진을 선택해 주세요.');
+    }
     const edge=logo?Math.max(w,h):Math.min(w,h);
     const out=logo&&file.type==='image/svg+xml'?PATCH_LOGO_EDGE:Math.min(edge,logo?PATCH_LOGO_EDGE:160);
     const encode=(n,quality)=>{
@@ -39,8 +62,11 @@ async function patchNormalizeImage(file,logo,keep=false,pair=false,budget=PATCH_
     };
     let large;
     if(keep&&w===h&&w===out&&/^image\/(png|webp)$/.test(file.type)&&file.size*4/3+32<=PATCH_IMAGE_MAX){
-      const bytes=new Uint8Array(await file.arrayBuffer());
-      large='data:'+file.type+';base64,'+btoa(String.fromCharCode(...bytes));
+      if(packed)large=url;
+      else{
+        const bytes=new Uint8Array(await file.arrayBuffer());
+        large='data:'+file.type+';base64,'+btoa(String.fromCharCode(...bytes));
+      }
     }
     large??=encode(out,logo?.88:.82);
     // A small number of high-detail photographs can consume the team's entire
@@ -53,7 +79,7 @@ async function patchNormalizeImage(file,logo,keep=false,pair=false,budget=PATCH_
       if(large.length>budget)throw Error('사진 용량을 줄이지 못했습니다. 더 작은 사진을 고르거나 일부를 제외해 주세요.');
     }
     return pair?{large,small:out<=PATCH_LOGO_SMALL?large:encode(PATCH_LOGO_SMALL,.84)}:large;
-  }finally{URL.revokeObjectURL(url);}
+  }finally{if(!packed)URL.revokeObjectURL(url);}
 }
 async function patchWriteFile(payload,workbook){
   if(!globalThis.fflate)await exlLoad();
@@ -64,7 +90,11 @@ async function patchWriteFile(payload,workbook){
   const {manifest,identity,players,staff,images}=payload;
   const paths=new Map(), files=Object.create(null);
   const logoPaths=new Set(), photoPaths=new Map();
-  for(const o of [identity.league,...identity.clubs,...players.map(r=>r.values),...staff.map(r=>r.values)]){
+  const named=new Set();
+  if(workbook&&(payload.bookFaces?.length||payload.bookParks?.length))rsVisitImages(workbook,(row,c)=>{ if(row[c])named.add(exlImageKey(row[c])); });
+  const parks=(payload.bookParks||[]).filter(o=>named.has(exlImageKey(o.image)));
+  const faces=(payload.bookFaces||[]).filter(o=>named.has(exlImageKey(o.image)));
+  for(const o of [identity.league,...identity.clubs,...players.map(r=>r.values),...staff.map(r=>r.values),...faces,...parks,...(workbook?.해외선수?payload.abroad||[]:[])]){
     if(!o.image)continue;
     const path=o.image;
     let src=images[path];
@@ -72,7 +102,7 @@ async function patchWriteFile(payload,workbook){
     try{ data=patchFileBytes(src); }
     catch(e){
       const bytes=Uint8Array.from(atob(src.split(',')[1]),c=>c.charCodeAt(0));
-      src=await patchNormalizeImage(new Blob([bytes]),path.startsWith('logos/'));
+      src=await patchNormalizeImage(new Blob([bytes]),path.startsWith('logos/'),false,false,PATCH_IMAGE_MAX,parks.includes(o));
       data=patchFileBytes(src);
     }
     const logo=path.startsWith('logos/');
@@ -93,6 +123,9 @@ async function patchWriteFile(payload,workbook){
     const ren=Object.create(null);
     if(identity.league.image)ren.league=identity.league.image;
     for(const r of players)if(r.values?.image&&r.key?.id!=null)ren['p'+r.key.id]=r.values.image;
+    for(const a of payload.abroad||[])if(a.image)ren['p'+a.id]=a.image;
+    for(const f of faces)ren[exlImageKey('staff-'+f.id)]=f.image;
+    for(const park of parks)ren['park-'+park.id]=park.image;
     for(const c of identity.clubs)if(c.image)ren['club-'+c.id]=c.image;
     for(const r of staff)if(r.values?.image&&r.key?.id!=null)ren['staff-'+r.key.id]=r.values.image;
     files['data.xlsx']=codec.write(exlImageRename(workbook,ren));
@@ -142,7 +175,7 @@ async function patchReadFile(file,onRead){
     if(!bytes||!ext||!name.includes('/'))continue;
     try{
       const club=clubImages.has(name);
-      const img=await patchNormalizeImage(new Blob([bytes],{type:'image/'+ext}),name.startsWith('logos/'),true,club);
+      const img=await patchNormalizeImage(patchArchiveImage(bytes,'image/'+ext),name.startsWith('logos/'),true,club);
       const src=club?img.large:img;
       if(!seen.has(src)){ seen.add(src); size+=src.length; }
       if(club&&img.small!==src){

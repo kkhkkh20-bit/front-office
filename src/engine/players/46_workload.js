@@ -7,7 +7,7 @@ function mgrPush(tid,starterLimit=false,memo=null){ if(tid==null)return 50; cons
   /* 선발 목표는 본래 성향으로 계산한 뒤 100구 상한을 적용한다. 혹사 금지의 arm35 보정까지 다시 빼면 목표와 교체 여유가 겹쳐 너무 일찍 내려간다. 불펜 운용은 기존 실효 성향을 유지한다. */
   const c=memo||(G._push&&G._push.d===G.day?G._push:(G._push={d:G.day,v:{}})), effective=mgrArmEff(m), arm=starterLimit?m.arm:effective, ck=starterLimit?tid+':starter':tid, key=String(m.id??m.name)+':'+arm; c.k=c.k||{}; if(c.v[ck]!=null&&c.k[ck]===key)return c.v[ck]; c.k[ck]=key;
   let v=arm; try{ v+=-teamLean(tid)*10; }catch(e){}
-  if(period()==='season'&&G.day>=KD(8,15)){ try{ const S=standingsNow(); const pct=x=>x.w/Math.max(1,x.w+x.l); const i=S.findIndex(x=>x.tid===tid); const cut=S[4]; if(i>=0&&cut){ const gb=((cut.w-S[i].w)+(S[i].l-cut.l))/2; if(Math.abs(gb)<=3||i<=1)v+=8; void pct; } }catch(e){} }
+  if(period()==='season'&&G.day>=KD(8,15)){ try{ const S=standingsNow(); const pct=x=>x.w/Math.max(1,x.w+x.l); const i=raceIdx(tid,S)-1, cut=raceCutRow(tid,S), me=S.find(x=>x.tid===tid); /* two leagues (plan stage 4): league place and the league's last seed; one league = S[4] as before */ if(i>=0&&cut){ const gb=((cut.w-me.w)+(me.l-cut.l))/2; if(Math.abs(gb)<=3||i<=1)v+=8; void pct; } }catch(e){} }
   if(G.ps&&period()==='post')v+=15;
   return c.v[ck]=clamp(Math.round(v),15,100); }
 function pushText(v){ return v>=72?"필승조를 매일 붙이고 3·4연투도 시키는 강행군":v>=55?"접전이면 3연투·멀티이닝도 시키는 편":v>=40?"연투는 이틀까지가 원칙":"연투를 피하고 투구 수를 엄격히 관리"; }

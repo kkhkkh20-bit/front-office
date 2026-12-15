@@ -23,7 +23,7 @@ Object.assign(A,{
   openGame(v){ const sg=spoilG(); if(sg&&G.games[+v]===sg){ if(UI.cast&&G.games[UI.cast.g]===sg){ A.castView('data'); return; } toast('중계를 마친 뒤에 박스스코어를 볼 수 있습니다.'); return; } /* 중계 중에는 어느 화면에서도 최종 박스스코어를 열지 않는다(검수 11-06) */ UI.sheet=null; UI.posSheet=null; UI.game=+v; UI.gtab='box'; renderSheet(); },
   offerYes(v){ const r=answerOffer(v,true); if(!(G.offers||[]).some(x=>x.id===v))offerMailDone(v); /* 불발돼 받은 목록에 남은 제안은 메일도 그대로(검수 11-09v) */ if(!r.ok)UI._cfmWhy=r.msg; note('트레이드',r.msg); G.stops=G.stops.filter(s=>s.oid!==v); /* 이 제안 알림만 정리 */ save(); render(); },
   offerNo(v){ offerMailDone(v); answerOffer(v,false); G.stops=G.stops.filter(s=>s.oid!==v); save(); render(); },
-  buildFacItem(v){ UI.facMsg=buildFacItem(v)||null; save(); render(); },
+  buildFacItem(v){ UI.facMsg=buildFacItem(v)||null; if(UI._cfmPass)UI._cfmWhy=UI.facMsg; save(); render(); },
   invSel(v,el){
     const y=el?.closest('.fvx-tiles')?.scrollTop||0;
     UI.invSel=v; UI.facMsg=null; UI.stadMsg=null; render();
@@ -57,6 +57,13 @@ Object.assign(A,{
   confirmContracts(){ const r=confirmContracts(); UI.ctMsg=r||''; save(); render(); },
   holdPay(v){ UI.ctMsg=holdPay(+v); toast(UI.ctMsg); save(); render(); },
   holdMid(v){ UI.ctMsg=holdMid(+v); toast(UI.ctMsg); save(); render(); },
+  salListOrder(v){
+    if(!G.contract||G.contract.done||!['all','war','raise','foreign','risk'].includes(v))return;
+    UI.salListOrder=v;
+    render();
+    const list=document.querySelector('.tf-sal [data-renew-list]');
+    if(list)list.scrollTop=0;
+  },
   salOff(v){ const [id,a]=v.split(':'); UI.ctMsg=salOffer(+id,+a); save(); render(); },
   salOffAll(){ UI.ctMsg=salOfferAll(); save(); render(); },
   salArbAccept(v){ const C=G.contract; const n=C&&C.neg&&C.neg[+v]; const p=G.players[+v]; if(p&&p.team!==G.user){ toast(`${p.name}은(는) 이제 우리 선수가 아닙니다.`); render(); return; } if(n&&p&&n.st==='arb'){ n.st='ok'; p.newSal=n.arb.player; p.mor=clamp((p.mor??60)+2,0,100); UI.ctMsg=`${p.name}: 선수안 ${money(n.arb.player)}을 받아들여 연봉조정 신청이 취하됐습니다.`; } save(); render(); },
@@ -88,7 +95,7 @@ Object.assign(A,{
   dbAuto(){ const S=dbSortOf(); if(S.auto)dbAutoApply(draftRanked()); S.auto=!S.auto; if(S.auto){ const nx=dbRankOrder(draftRanked()); if(nx.join()!==(G.shortlist||[]).join()){ draftBoardRemember(S,G.shortlist||[]); G.shortlist=nx; } } toast(S.auto?'자동 정렬 유지를 켰습니다. 스카우트 추천순을 계속 따릅니다.':'자동 정렬 유지를 껐습니다. 지금 순서를 그대로 둡니다.'); save(); render(); },
   dchk(v){ const [id,k]=v.split(':'); const m=dmemoOf(+id); const r=rchkAsk(+id,k); const q=rchkOf(+id,k), i=m.chk.indexOf(k); if(q&&i<0)m.chk.push(k); if(!q&&i>=0)m.chk.splice(i,1); toast(r); save(); render(); }, /* 재확인 칩: 실제 요청(64_scout_obs rchkAsk) */
   dplan(v){ const [g,r]=String(v).split(':'); const P=dplanOf(); if(+r)P[g]=+r; else delete P[g]; save(); render(); },
-  star(v){G.shortlist=G.shortlist||[]; const id=+v,p=G.players[id]; if(p&&p.prospect&&p.team==null)amFollow(id,!obsFollowSet(G.user).has(id)); else {const i=G.shortlist.indexOf(id); i>=0?G.shortlist.splice(i,1):G.shortlist.push(id); if(i>=0&&amFollowing(G.user,id))amFollow(id,false);} save(); render(); renderSheet();}, /* 후보 관심은 아마추어 명단과 같은 80명을 쓴다 */
+  star(v){G.shortlist=G.shortlist||[]; const id=+v,p=G.players[id]; if(p&&p.prospect&&p.team==null)amUserFollow(id,!obsFollowSet(G.user).has(id)); else {const i=G.shortlist.indexOf(id); i>=0?G.shortlist.splice(i,1):G.shortlist.push(id); if(i>=0&&amFollowing(G.user,id))amUserFollow(id,false);} save(); render(); renderSheet();}, /* 후보 관심은 아마추어 명단과 같은 80명을 쓴다 */
   combinePick(v){ UI.combineFocus=+v; (UI.pg=UI.pg||{})['cb-draft']=0; A.dpick('combine'); },
   combineBook(v){
     if(G.unemp)return;

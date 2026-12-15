@@ -1,6 +1,6 @@
 /* 단장의 압박: 예상보다 성적이 나쁘거나 승부사 기질이면 트레이드로 살길을 찾는다 (0~1) */
 function gmHeat(tid){ const t=team(tid); let h=gmTrait(tid)==='gambler'?.25:0; const per=period();
-  if(per==='season'&&G.cal&&G.day>G.cal.open+20&&G.proj){ const st=standingsNow(); const rk=st.findIndex(x=>x.tid===tid)+1; const pr=G.proj.indexOf(tid)+1; if(pr>0)h+=clamp((rk-pr)/5,0,.6); if(rk>=8)h+=.15; }
+  if(per==='season'&&G.cal&&G.day>G.cal.open+20&&G.proj){ const st=standingsNow(); const rk0=st.findIndex(x=>x.tid===tid)+1, pr0=G.proj.indexOf(tid)+1, rk=raceEq(tid,rk0), pr=pr0>0?raceEq(tid,pr0,G.proj):0; /* two leagues (plan stage 4): league place now and in the preseason projection, both on the 10-club scale */ if(pr>0)h+=clamp((rk-pr)/5,0,.6); if(rk>=8)h+=.15; }
   const g=t.gm; if(g&&G.year-g.since>=3)h+=.1; return clamp(h,0,1); }
 function aiTradeReason(A,B,give,get,cash=0,pk=null){
   if(WORLD_BUILD>0)return '';
@@ -10,7 +10,10 @@ function aiTradeReason(A,B,give,get,cash=0,pk=null){
   if(save>=Math.max(500,oldPay*.25)&&(planOf(A)==='tight'||aiStrapped(A)))return '연봉 부담 절감';
   const lateral=give.length===1&&get.length===1&&pSlot(give[0])===pSlot(get[0])&&Math.abs(ovr(give[0])-ovr(get[0]))<=3&&Math.abs(give[0].age-get[0].age)<=2;
   if(lateral)return null;
-  if(get.some(p=>needScore(A.id,p)>0&&slotGain(pSlot(p),p)>=slotBase(A.id,pSlot(p))+2))return '약한 포지션 보강';
+  if(aiRecruitOn(A.id)){
+    const board=aiTradeBoard(A.id);
+    if(get.some(p=>aiRecruitReady(p,G.day+projBack(),A.id)&&aiRecruitFit(board,p,seenDelta(A,p)).gain>=2))return '약한 포지션 보강';
+  }else if(get.some(p=>needScore(A.id,p)>0&&slotGain(pSlot(p),p)>=slotBase(A.id,pSlot(p))+2))return '약한 포지션 보강';
   if(get.some(p=>p.listed||p.aiListed||(!startersOf(B.id).has(p.id)&&needScore(B.id,p)<=0)))return '상대 구단의 여유 자원 영입';
   const out=sum(give.map(p=>tval(A,p,'out')))+cashVal(A,cash)+sum((pk?.give||[]).map(k=>pkVal(A,k)));
   const inc=stackIn(get.map(p=>tval(A,p,'in')))+sum((pk?.get||[]).map(k=>pkVal(A,k)));
@@ -33,11 +36,11 @@ function aiOffer(){ return slotsHold(aiOfferRun); } /* 리그 자리표 열쇠�
 function aiOfferRun(){ const ts=G.teams.filter(x=>x.id!==G.user&&!tradeCool(x.id)) /* 막 거래한 구단은 30일 동안 새 제안을 하지 않는다 */.map(t=>({t,w:gmHeat(t.id)+R()*.8})).sort((a,b)=>b.w-a.w).slice(0,3);
   for(const x of ts){ if(aiOfferFrom(x.t))return true; } return false; }
 function aiOfferFrom(t){if(!offerContactOk(t.id))return false; const U=team(G.user);
-  const mine=domestic(G.user).filter(p=>tradeEligible(p,{foreign:false,ys:false,recent:false})&&!p.noTrade&&offerContactOk(t.id,p.id)) /* 단장이 '트레이드 불가'로 정한 선수는 다른 구단이 묻지 않는다(커뮤니티 11-12) */.map(p=>({p,v:tval(t,p,'in')})).filter(x=>x.v>(x.p.listed?1.5:3)).sort((a,b)=>b.v-a.v).slice(0,8);
+  const mine=domestic(G.user).filter(p=>tradeEligible(p,{foreign:false,ys:false,recent:false})&&!p.noTrade&&postOpenToTrade(p)&&offerContactOk(t.id,p.id)) /* 단장이 '트레이드 불가'로 정한 선수는 다른 구단이 묻지 않는다(커뮤니티 11-12) */.map(p=>({p,v:tval(t,p,'in')})).filter(x=>x.v>(x.p.listed?1.5:3)).sort((a,b)=>b.v-a.v).slice(0,8);
   if(!mine.length)return false; const listed=mine.filter(x=>x.p.listed); const tg=listed.length&&R()<.7?pick(listed):pick(mine);
   const tgU=tval(U,tg.p,'out'); // 우리가 그 선수를 내줄 때 느끼는 가치
   const core=new Set(domestic(t.id).map(p=>({p,v:tval(t,p,'out')})).sort((a,b)=>b.v-a.v).slice(0,3).map(x=>x.p.id));
-  let pool=domestic(t.id).filter(p=>!core.has(p.id)&&tradeEligible(p,{foreign:false,joinY:false,faLock:false,recent:false})).map(p=>({p,v:tval(t,p,'out'),u:tval(U,p,'in')})).filter(x=>x.v>0&&x.u>.3).sort((a,b)=>a.v-b.v);
+  let pool=domestic(t.id).filter(p=>!core.has(p.id)&&postOpenToTrade(p)&&tradeEligible(p,{foreign:false,joinY:false,faLock:false,recent:false})).map(p=>({p,v:tval(t,p,'out'),u:tval(U,p,'in')})).filter(x=>x.v>0&&x.u>.3).sort((a,b)=>a.v-b.v);
   /* 운영 전략: 유망주 수집·긴축 구단은 스물일곱 넘은 선수를 내놓고(어린 선수는 지킨다), 우승 도전 구단은 주전 대신 어린 선수를 내놓는다 */
   const pl=planOf(t); { const f=pl==='build'||pl==='tight'?pool.filter(x=>x.p.age>=27):pl==='win'?pool.filter(x=>x.p.age<=26||!startersOf(t.id).has(x.p.id)):pool; if(f.length)pool=f; }
   { const D=domTradeTax(t,G.user,true); if(D.refuse)pool=pool.filter(x=>!startersOf(t.id).has(x.p.id)); } /* 독주 견제: 우리가 독주하면 우승 경쟁 구단은 주전을 제안하지 않는다(86b_dynasty) */

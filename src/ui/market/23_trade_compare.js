@@ -108,7 +108,7 @@ function allStrength(){ const k=G.day+':'+G.games.length+':'+G.year; if(_psC.k==
 function pct(v){ return v==null?'-':v>=.995?'99%+':v<=.005&&v>0?'1% 미만':v===0?'0%':Math.round(v*100)+'%'; }
 function raceCard(){
   const per=period(); const {order,live,y}=standOrder(); const odds=playoffOdds(); const top=order[0];
-  if(!live||!odds)return csec(live&&per==='season'?`${G.year} 현재 순위`:`${y} 정규시즌 최종 순위`,`<div class="tw">${standingsTable(order)}</div>${live&&per==='season'?'<p class="small muted">가을야구 확률은 팀당 20경기를 치른 뒤부터 계산합니다.</p>':''}`);
+  if(!live||!odds)return csec(live&&per==='season'?`${G.year} 현재 순위`:`${y} 정규시즌 최종 순위`,`<div class="tw">${standingsTable(order,live)}</div>${live&&per==='season'?'<p class="small muted">가을야구 확률은 팀당 20경기를 치른 뒤부터 계산합니다.</p>':''}`);
   const om=new Map(odds.map(o=>[o.tid,o]));
   const zone=o=>{ const x=om.get(o.tid); return x.first>=.15?'선두 경쟁':x.ps>=.08?'가을야구 경쟁':'하위권'; };
   const groups=['선두 경쟁','가을야구 경쟁','하위권'].map(z=>[z,order.filter(o=>zone(o)===z)]).filter(g=>g[1].length);
@@ -123,7 +123,7 @@ function powerMap(){
   const sell=t=>{ const o=om.get(t.id); if(!live||!o)return t.mode==='contend'?'우승 도전':'리빌딩'; return o.ps>=.6?'영입 쪽(우승 도전)':o.ps<=.1?'판매 쪽(정리)':'관망'; };
   return `<section class="card"><div class="row between"><h2 class="sec">구단별 전력 지도</h2><span class="small muted">포지션별 주전 평가 · 구단 이름을 누르면 선수단</span></div>
     <div class="tw"><table class="pmap"><thead><tr><th class="stk">구단</th>${live?'<th>순위</th><th>가을야구</th>':''}${keys.map(k=>`<th>${lab(k)}</th>`).join('')}<th>트레이드 성향</th><th>담당 스카우트</th></tr></thead><tbody>
-    ${order.map((o,i)=>{ const t=team(o.tid); const cv=coverOf(o.tid); const x=om.get(o.tid); return `<tr class="${o.tid===G.user?'me':''}"><td class="stk"><button class="lnk tname" data-a="lteamGo" data-v="${o.tid}">${badge(o.tid,16)}${tshort(o.tid)}</button></td>${live?`<td>${i+1}</td><td>${x?pct(x.ps):'-'}</td>`:''}${keys.map(k=>cell(S[o.tid][k])).join('')}<td class="tx">${o.tid===G.user?'-':sell(t)}</td><td class="tx">${o.tid===G.user?'-':cv.sc?esc(cv.sc.name):'<span class="muted">없음</span>'}</td></tr>`; }).join('')}
+    ${order.map((o,i)=>{ const t=team(o.tid); const cv=coverOf(o.tid); const x=om.get(o.tid); return `<tr class="${o.tid===G.user?'me':''}"><td class="stk"><button class="lnk tname" data-a="lteamGo" data-v="${o.tid}">${badge(o.tid,16)}${tshort(o.tid)}</button></td>${live?`<td>${uiRaceTxt(o.tid,i+1,order,live,1)}</td><td>${x?pct(x.ps):'-'}</td>`:''}${keys.map(k=>cell(S[o.tid][k])).join('')}<td class="tx">${o.tid===G.user?'-':sell(t)}</td><td class="tx">${o.tid===G.user?'-':cv.sc?esc(cv.sc.name):'<span class="muted">없음</span>'}</td></tr>`; }).join('')}
     </tbody></table></div>
     <p class="small muted">색이 진할수록 강합니다. 담당 스카우트가 있는 지역 구단은 선수 잠재력까지 보입니다. 트레이드 성향은 가을야구 확률로 짐작한 것입니다.</p></section>`; }
 
@@ -132,7 +132,7 @@ function powerMap(){
 /* act {l,a,v} (12-06y): one button inside the toast (e.g. open the full list); the toast stays clickable a little longer */
 function toast(t,act){ let el=document.getElementById('toast'); if(!el){ el=document.createElement('div'); el.id='toast'; el.setAttribute('role','status'); document.body.appendChild(el); } el.textContent=t; try{ josaFix(el); }catch(e){}
   if(act&&act.a){ const b=document.createElement('button'); b.className='btn small'; b.dataset.a=act.a; if(act.v!=null)b.dataset.v=String(act.v); b.textContent=act.l||'열기'; el.appendChild(document.createTextNode(' ')); el.appendChild(b); }
-  el.classList.toggle('toast-error',!!act?.error); el.classList.toggle('act',!!(act&&act.a)); el.classList.add('on'); clearTimeout(toast._t); toast._t=setTimeout(()=>el.classList.remove('on','act'),act&&act.a?5000:2400); }
+  el.classList.toggle('toast-error',!!act?.error); el.classList.toggle('act',!!(act&&act.a)); el.classList.add('on'); clearTimeout(toast._t); toast._t=setTimeout(()=>el.classList.remove('on','act'),Math.max(act&&act.a?5000:2400,Math.min(7000,String(t).length*80))); } /* cafe 12-15: longer confirmations stay readable (~80ms/char, max 7s) */
 /* 설명 문단은 기본으로 보인다. 익숙해지면 ? 버튼으로 숨긴다 */
 function helpOn(){ try{ return localStorage.getItem('danjang-help')==='1'; }catch(e){ return false; } } /* 기본은 설명을 접고 ⓘ로 */
 /* 설명 문단은 화면에서 접고 ⓘ로 바꾼다: 같은 카드의 제목 옆에 ⓘ 하나, 누르면 말풍선. '?' 버튼을 켜면 예전처럼 펼쳐 보인다 */
@@ -169,31 +169,73 @@ function mergeHints(root){ if(!root)return; const G2=new Map(); root.querySelect
 function tipShow(el){ let b=document.getElementById('tipb'); if(!b){ b=document.createElement('div'); b.id='tipb'; b.setAttribute('role','tooltip'); document.body.appendChild(b); }
   if(b._for===el&&b.classList.contains('on')){ tipHide(); return; } b._for=el; if(el.matches('.rating-guide'))b.innerHTML=ratingPanel();
   else b.textContent=el.dataset.tip||el.getAttribute('title')||'';
-  b.classList.add('on');
-  const z=uiZ(); const r=el.getBoundingClientRect(); b._anchor=r; const W=Math.min(320,innerWidth/z-24); b.style.maxWidth=W+'px'; const bw=Math.min(W,b.offsetWidth)*z,bh=b.offsetHeight*z; let x=r.left+r.width/2-bw/2; x=Math.max(12,Math.min(innerWidth-bw-12,x)); const below=r.bottom+bh+16<innerHeight; /* 화면 좌표는 확대 배율로 나눠 스타일 px로 */
-  b.style.left=(x+scrollX)/z+'px'; const y=Math.max(8,Math.min(innerHeight-bh-8,below?r.bottom+8:r.top-bh-8));
-  b.style.top=(y+scrollY)/z+'px'; b.classList.toggle('up',!below); b.style.setProperty('--ax',(r.left+r.width/2-x)/z+'px'); }
+  clearTimeout(b._leave);b.classList.add('on');
+  const z=uiZ(),r=el.getBoundingClientRect(),W=Math.min(320,innerWidth/z-24);
+  b._anchor=r;b.style.maxWidth=W+'px';b.style.maxHeight='';b.style.left='0px';
+  const above=r.top-16,under=innerHeight-r.bottom-16;
+  let bh=b.offsetHeight*z,below=under>bh;
+  // A long hint must not cover its own button, or it steals the hover.
+  if(el.matches('.hi-i')&&!below&&above<bh){
+    below=under>above;
+    b.style.maxHeight=Math.max(48,Math.floor(Math.max(above,under)/z))+'px';
+    bh=b.offsetHeight*z;
+  }
+  const bw=Math.min(W,b.offsetWidth)*z;
+  const x=Math.max(12,Math.min(innerWidth-bw-12,r.left+r.width/2-bw/2));
+  const y=Math.max(8,Math.min(innerHeight-bh-8,below?r.bottom+8:r.top-bh-8));
+  b.style.left=(x+scrollX)/z+'px';b.style.top=(y+scrollY)/z+'px';
+  b.classList.toggle('up',!below);b.style.setProperty('--ax',(r.left+r.width/2-x)/z+'px');
+  b.scrollTop=0;b.scrollLeft=0;
+}
 /* help-q 12-13 (owner): labels stay the bare term; the explanation goes into a small '?' (hover on PC, tap on phone). hqLab sub: string = all in the tip, {v,t} = v stays visible (values, warnings that need action) */
 function hq(t,l){ t=String(t==null?'':t).replace(/<[^>]*>/g,'').trim(); return t?`<button type="button" class="hi-i hq" data-tip="${esc(t)}" aria-label="${l?esc(l)+' ':''}설명 보기">?</button>`:''; }
 function hqLab(l,sub){ const o=!sub?{}:typeof sub==='object'?sub:{t:sub}; return `<b>${l}${hq(o.t,String(l).replace(/<[^>]*>/g,''))}</b>${o.v?`<i>${o.v}</i>`:''}`; }
 function tipHide(){
   const b=document.getElementById('tipb');
   if(!b?.classList.contains('on'))return false;
-  b.classList.remove('on'); b._for=null; b._anchor=null; return true;
+  clearTimeout(b._leave);b.classList.remove('on'); b._for=null; b._anchor=null; return true;
 }
 if(typeof document!=='undefined'){
   document.addEventListener('click',e=>{
     const t=e.target.closest&&e.target.closest('.rating-guide,.hi-i,.fdt .ti,.ptier[data-tip],.pill[data-tip],.gl[data-tip],.trtag[data-tip]');
-    if(t){ e.preventDefault(); e.stopPropagation(); if(!t._hov)tipShow(t); return; } /* help-q: a '?' opened by hover stays open on click */
+    if(t){ e.preventDefault(); e.stopPropagation(); if(!t._hov||document.getElementById('tipb')?._for!==t)tipShow(t); return; } /* help-q: a '?' opened by hover stays open on click */
     if(!(e.target.closest&&e.target.closest('#tipb')))tipHide();
   },true);
-  // help-q 12-13: on PC (fine pointer) hovering a '?' opens the same bubble; leaving it closes it. Phones keep tap.
-  { const hv=()=>typeof matchMedia==='function'&&matchMedia('(hover:hover) and (pointer:fine)').matches;
-    document.addEventListener('mouseover',e=>{ if(!hv())return; const t=e.target.closest&&e.target.closest('.hi-i'); if(!t||t._hov)return; const b=document.getElementById('tipb'); t._hov=1; if(!(b&&b._for===t&&b.classList.contains('on')))tipShow(t); });
-    document.addEventListener('mouseout',e=>{ const t=e.target.closest&&e.target.closest('.hi-i'); if(!t||!t._hov||(e.relatedTarget&&t.contains(e.relatedTarget)))return; t._hov=0; const b=document.getElementById('tipb'); if(b&&b._for===t)tipHide(); }); }
+  // Give a pointer time to cross the small gap and scroll a long hint.
+  // A delayed close belongs only to the original trigger, never the next one.
+  {
+    const hv=()=>typeof matchMedia==='function'&&matchMedia('(hover:hover) and (pointer:fine)').matches;
+    document.addEventListener('mouseover',e=>{
+      if(!hv())return;
+      const t=e.target.closest?.('.hi-i'),b=document.getElementById('tipb');
+      if(b?.contains(e.target)){clearTimeout(b?._leave);return;}
+      if(!t||t._hov)return;
+      clearTimeout(b?._leave);t._hov=1;
+      if(b?._for!==t||!b.classList.contains('on'))tipShow(t);
+    });
+    document.addEventListener('mouseout',e=>{
+      const t=e.target.closest?.('.hi-i'),b=document.getElementById('tipb'),next=e.relatedTarget?.nodeType?e.relatedTarget:null;
+      if(t?._hov){
+        if(t.contains(next))return;
+        t._hov=0;
+        if(b?._for!==t)return;
+      }else if(!hv()||!b?._for?.matches('.hi-i')||!b.contains(e.target))return;
+      const owner=b._for;
+      if(b.contains(next)||owner.contains(next))return;
+      clearTimeout(b?._leave);
+      b._leave=setTimeout(()=>{if(b._for===owner)tipHide();},240);
+    });
+  }
   // Close only the hint, leaving any parent sheet or selection in place.
   document.addEventListener('keydown',e=>{
-    if(e.key==='Escape'&&!e.isComposing&&tipHide()){ e.preventDefault(); e.stopImmediatePropagation(); }
+    if(e.isComposing)return;
+    if(e.key==='Escape'&&tipHide()){ e.preventDefault(); e.stopImmediatePropagation(); return; }
+    const b=document.getElementById('tipb');
+    if(b?._for!==e.target||!e.target.matches?.('.hi-i')||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return;
+    const end=b.scrollHeight-b.clientHeight;
+    if(end<=10)return; // Allow for the decorative arrow.
+    const dy={ArrowDown:32,ArrowUp:-32,PageDown:b.clientHeight-32,PageUp:32-b.clientHeight,Home:-end,End:end}[e.key];
+    if(typeof dy==='number'){e.preventDefault();e.stopImmediatePropagation();b.scrollTop+=dy;}
   },true);
   // The list now scrolls inside the frame. Ignore other panels and the
   // tooltip's own scroll area, including long help on a landscape phone.

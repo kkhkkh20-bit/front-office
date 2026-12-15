@@ -31,7 +31,7 @@ function seriesTag(G0){ if(!G0||G0.length<2)return ''; const op=g=>g.home===G.us
   if(w===n&&n>=3)return '스윕 승, 위닝 시리즈!'; if(l===n&&n>=3)return '스윕 패, 루징 시리즈…'; if(w>l)return '위닝 시리즈!'; if(l>w)return '루징 시리즈…'; return '시리즈 균형'; }
 function wkResSheet(){ const R=UI.wkres; const gs=wkGames(R.from,R.to); if(!gs.length){ UI.wkres=null; return ''; }
   const w=gs.filter(x=>x.g.res==='승').length, l=gs.filter(x=>x.g.res==='패').length, t=gs.length-w-l;
-  const st=(()=>{ try{ return standingsNow(); }catch(e){ return []; } })(); const ri=st.findIndex(x=>x.tid===G.user), rk=tieRank(st,G.user); const me=st[ri], top=st[0];
+  const st0=(()=>{ try{ return standingsNow(); }catch(e){ return []; } })(), RI=typeof lg2Split==='function'&&lg2Split()?raceInfo(G.user,st0):null, st=RI?st0.filter(x=>lg2Of(x.tid)===RI.lg):st0; /* two-league plan stage 1: rank, leader and gap inside the user's league */ const ri=st.findIndex(x=>x.tid===G.user), rk=tieRank(st,G.user); const me=st[ri], top=st[0];
   const gb=me&&top&&rk>1?Math.max(0,((top.w-me.w)+(me.l-top.l))/2):0; /* 경기 수 차이로 순위와 경기 차가 엇갈려도 음수로 쓰지 않는다(검수 11-09l) */ const o2=st[ri?0:1]; const post=gs.some(x=>/차전/.test(x.g.kind||''));
   const {hot,cold}=wkPlayers(gs);
   const rkLine=post?'':R.rk0&&rk?(rk<R.rk0?`${R.rk0}위 → <b class="good">${rk}위</b>`:rk>R.rk0?`${R.rk0}위 → <b class="bad">${rk}위</b>`:`${rk}위 유지`):rk?`${rk}위`:'';
@@ -47,7 +47,7 @@ function wkResSheet(){ const R=UI.wkres; const gs=wkGames(R.from,R.to); if(!gs.l
   const sr=G.sea&&G.sea.rec&&G.sea.rec[G.user]; const stale=gs[gs.length-1].g.day<G.day-1; /* 다시 연 지난 요약: 순위·부상은 오늘 기준임을 밝힌다(검수 11-07) */
   return `<div class="scrim" data-a="wkClose"><div class="sheet gut wkres" data-stop="1" role="dialog" aria-label="경기 결과">
     <div class="sheet-head"><div><div class="eyebrow">경기 결과 · ${dmd(gs[0].g.day)}${gs.length>1?` ~ ${dmd(gs[gs.length-1].g.day)}`:''} · ${gs.length}경기</div><h2 class="sec">${title} · ${w}승 ${l}패${t?` ${t}무`:''}</h2></div><button class="x" data-a="wkClose" aria-label="닫기">×</button></div>
-    ${!post&&sr?`<div class="wk-sum">${stale?`<span class="muted">${dmd(G.day)} 현재 기준</span>`:''}<span>시즌 <b>${sr.w}승 ${sr.l}패${sr.t?` ${sr.t}무`:''}</b></span>${rkLine?`<span>순위 ${rkLine}</span>`:''}${rk>1?`<span>1위와 <b>${gb}</b>경기 차</span>`:rk===1&&o2?(tieOf(me,o2)?'<span><b>공동 1위</b></span>':`<span>2위와 <b>${Math.max(0,((me.w-o2.w)+(o2.l-me.l))/2)}</b>경기 차</span>`):''}</div>`:''}
+    ${!post&&sr?`<div class="wk-sum">${stale?`<span class="muted">${dmd(G.day)} 현재 기준</span>`:''}<span>시즌 <b>${sr.w}승 ${sr.l}패${sr.t?` ${sr.t}무`:''}</b></span>${rkLine?`<span>${RI?esc(RI.lgN)+' ':''}순위 ${rkLine}</span>`:''}${rk>1?`<span>1위와 <b>${gb}</b>경기 차</span>`:rk===1&&o2?(tieOf(me,o2)?'<span><b>공동 1위</b></span>':`<span>2위와 <b>${Math.max(0,((me.w-o2.w)+(o2.l-me.l))/2)}</b>경기 차</span>`):''}</div>`:''}
     ${R.n>gs.length?`<p class="small muted">보관 기간(최근 경기)이 지나 ${R.n}경기 중 ${gs.length}경기만 남아 있습니다. 전체 결과는 리그 → 일정·결과에서 볼 수 있습니다.</p>`:''}
     ${post?'':castWeekCard(gs)}
     <div class="wk-list">${gs.map(row).join('')}</div>

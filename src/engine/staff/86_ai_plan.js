@@ -52,13 +52,17 @@ function aiPlanApply(t,nw,why){ return aiPlanSet(t,{contend:'win',mid:'next',reb
 function aiPlanCtx(t,mid,rate){ const n=G.teams.length; rate=rate||G.teams.map(x=>({id:x.id,r:teamRating(x.id)})).sort((a,b)=>b.r-a.r); const rkS=rate.findIndex(x=>x.id===t.id)+1; let rkL=rkS;
   if(mid){ const st=standingsNow(); const i=st.findIndex(x=>x.tid===t.id); if(i>=0)rkL=i+1; } else { const o=(G.last&&G.last.order)||[]; const i=o.findIndex(x=>(x.tid??x)===t.id); if(i>=0)rkL=i+1; }
   const top=domestic(t.id).filter(p=>!p.ys).sort((a,b)=>ovr(b)-ovr(a)).slice(0,12); const age=top.length?top.reduce((a,p)=>a+p.age,0)/top.length:28;
-  let rk=(mid?rkL*.65+rkS*.35:rkS*.6+rkL*.4)*10/n; rkL=rkL*10/n;
+  /* two leagues (plan stage 4): strength rank inside the club's league and the league place, both on the 10-club scale (raceR10: the league's playoff seeds spread over 1-5).
+     Standings mid-season = raceInfo; offseason = last season's league place when that season was split. One league: the old overall ranks x10/n (same arithmetic) */
+  let S10=null, L10=null, rkT=null; if(raceOn()){ const lg=lg2Of(t.id), rl=rate.filter(x=>lg2Of(x.id)===lg), k=rl.findIndex(x=>x.id===t.id)+1, nl=rl.length, cut=lg2DivOn()?4:Math.min(3,nl); if(k>0)S10=raceR10(k<=cut?k:0,cut,k-cut,nl-cut); if(mid){ const r=raceInfo(t.id); if(r){ L10=r.r10; rkT=r.short; } } }
+  if(!mid){ const v=seasonEq(G.last,t.id,null); if(v!=null)L10=v; }
+  let rk; if(S10==null&&L10==null){ rk=(mid?rkL*.65+rkS*.35:rkS*.6+rkL*.4)*10/n; rkL=rkL*10/n; } else { const s10=S10??rkS*10/n, l10=L10??rkL*10/n; rk=mid?l10*.65+s10*.35:s10*.6+l10*.4; rkL=l10; }
   /* 구단 설계가 서툰 단장은 자기 전력을 실제보다 높게 본다(무리한 우승 도전·늦은 리빌딩). 구단·연도로 고정된 값이라 난수 흐름을 건드리지 않는다 */
   const ab=t.gm?gmAbil(t.gm):null; if(ab&&!mid&&u01('plm'+G.year,t.id*13+7)<(1-ab.plan/100)*.35)rk-=2;
   let arms=0, desp=0; try{ arms=domArms(t,rk); desp=despOf(t); }catch(e){}
   /* longrun 12-12: over budget = the season closed with negative cash and the payroll is over 105% of what last season's books can carry (19d b3PayAfford). Off before the first played settlement */
   let over=false; if(!mid&&!t.indie)try{ const f=G.last&&G.last.fins&&G.last.fins[t.id], A=b3PayAfford(t,sponSeason()); over=!!(f&&f.cash<0&&Number.isFinite(A)&&capPay(t.id)>A*1.05); }catch(e){}
-  return {rk,rkL,rkS,age,cash:t.cash||0,owner:t.owner,tr:gmTrait(t.id),mid:!!mid,arms,desp,over,allInY:!!(t.allInY&&sponSeason()-t.allInY<=1)}; }
+  return {rk,rkL,rkS,rkT,age,cash:t.cash||0,owner:t.owner,tr:gmTrait(t.id),mid:!!mid,arms,desp,over,allInY:!!(t.allInY&&sponSeason()-t.allInY<=1)}; }
 /* owner 11-29 ("AI does not spend = does not really play"): long runs had 5 of 9 AI clubs rebuilding at once from the 2030s, each holding payroll at 42-64% of the cap.
    At most AI_BUILD_MAX AI clubs may START a rebuild while others are in one; a club already in its first three rebuild seasons keeps going. A club refused a new rebuild
    takes the 'next' plan (or 'star') and its title window moves to two seasons out, so the window does not push it back into a rebuild next year. Our club is not counted.
@@ -71,7 +75,7 @@ function aiPlanYear(mid,quiet){ const rate=G.teams.map(x=>({id:x.id,r:teamRating
   for(const t of G.teams){ if(t.id===ME())continue; const had=!!(t.plan&&AIPLAN[t.plan.k]); const c=aiPlanCtx(t,mid,rate); const free=!had||(!mid&&!!t.plan.free); if(had&&!mid)delete t.plan.free; /* 새 단장은 시즌이 끝난 뒤 계획을 새로 짠다 */
     const k0=aiPlanChoose(c,had?t.plan.k:null,planYears(t),free,had?t.plan.prev:null), k=aiBuildCap(t,c,aiWinFollow(t,c,k0,mid,free)); /* owner 11-26: the plan follows the club's title window */
     let cause=null; if(k===k0&&k==='win'&&had&&t.plan.k!=='win'&&(c.arms>0||c.desp>=.3)&&aiPlanChoose({...c,arms:0,desp:0},t.plan.k,planYears(t),free,t.plan.prev)!=='win'){ cause=c.arms>0?'arms':'desp'; domLog(cause); } /* 견제·벼랑 끝 때문에 우승 도전으로 바꾼 구단 */
-    aiPlanSet(t,k,cause||(mid?`${Math.round(c.rkL)}위`:''),quiet||!had); } }
+    aiPlanSet(t,k,cause||(mid?c.rkT||`${Math.round(c.rkL)}위`:''),quiet||!had); } }
 /* 시즌 뒤 FA 시장이 열리기 직전(FA 공시)과 7월 1일에 다시 본다 */
 /* ===== Title window (owner 11-26): every AI club aims at its own title season, like a real front office ("win in 3 years") =====
    t.titleWin={s: first title season, n: window length 1-3, e: season it was last evaluated, why, ps: previous s}. Evaluated once a year with the offseason plan (aiPlanOff);
@@ -143,4 +147,43 @@ function roleHaveAs(tid,k){ const R0=MROLE[k]; return playersOf(tid).filter(p=>!
 /* 다른 구단도 우리와 같은 감독 시장(G.mmarket)에서 고른다(사용자 11-05: 상대 단장도 같은 일을 겪게). 시장 후보를 데려가면 목록에서 빠져 우리도 놓친다 */
 function aiMgrHire(t){ const M=(G.mmarket||[]).filter(m=>!m.ob&&m.preT==null); /* preT: signed in advance by another club (93_mgr_conflict mgrPreSign) */ const I=typeof ipMgrCands==='function'?ipMgrCands(t):[]; const C=M.concat([mkMgr(),mkMgr()],I); const n=aiMgrPick(t,C); if(I.includes(n)){ ipMgrTaken(t,n); return n; } /* 수석코치·2군 감독 내부 승격(74_internal_promo) */ if(M.includes(n)){ G.mmarket=G.mmarket.filter(x=>x!==n); if(n.cm)try{ cmMgrTaken(n,t.id); }catch(e){ console.error(e); } /* 91e */ if(!G.unemp)note('감독',`감독 후보 ${n.name}이(가) ${tname(t.id)} 감독이 됐습니다.`); } return n; }
 /* Keep the existing score draw for every seat, including a duplicate or a coach promised to another club. */
-function aiMgrPick(t,C){ const ab=t.gm?gmAbil(t.gm):null; const w=ab?ab.plan/100:.5; let best=C[0], bs=-1e9; for(const m of C){ const s=(m.fame||50)*.05+((m.tac||50)-50)*.08+aiMgrFit(t.id,m)*10*w+(m.mmC!=null?withRng(rngHash('mgr-pick',G.year,G.day,t.id,m.id),R):R())*1.5+(m.inner?1.3+(t.plan&&(t.plan.k==='build'||t.plan.k==='tight')?.8:0):0)+relHireBias(t.id,m,'mgr'); /* 단장이 좋아하는 사람은 조금 더, 싫어하는 사람은 피한다(84b_person_rels) */ /* 내부 인물은 팀을 알고 연봉 부담이 적다: 리빌딩·긴축 구단일수록 더 */ /* 경기 운영(tac)도 본다: 우리가 고르는 기준과 같게(검수 11-05) */ if(s>bs&&!cmMgrSkip(m,C)){ bs=s; best=m; } } return best; }
+// A manager's playing style changes the fit with the roster. It isn't a
+// skill. Compare game management, projection, discipline and rest separately.
+function aiMgrSkill(t,m){
+  const a=mgrAttr({...m}), pl=planOf(t), dev=pl==='build'||pl==='tight', race=pl==='win';
+  const tac=race?.47:dev?.28:.38, eye=dev?.35:race?.15:.23;
+  return (a.tac??50)*tac+(a.eye??50)*eye+(a.disc??50)*.18+(a.rest??50)*(1-tac-eye-.18);
+}
+function aiMgrValue(t,m){
+  const pl=planOf(t), cash=t.cash||0;
+  const cost=Math.max(0,(m.sal||0)-300)/(pl==='tight'||cash<1000?135:cash<3000?280:550);
+  const skill=aiMgrSkill(t,m);
+  return (skill-50)*.27+(m.fame??50)*(pl==='star'?.04:.016)-cost;
+}
+// At expiry, compare continuity with available, unsigned market candidates.
+// Reuse the existing renewal draw and let the normal hiring process choose.
+function aiMgrRenewChance(t,m){
+  if(!aiRecruitOn(t.id)||m.interim)return .6;
+  const here=aiMgrValue(t,m)+aiMgrFit(t.id,m)*4;
+  let best=-Infinity;
+  for(const c of G.mmarket||[]){
+    if(c.ob||c.preT!=null||c.age>=STAFF_RET_AGE||m.id===c.id||cmMgrSkip(c,G.mmarket))continue;
+    best=Math.max(best,aiMgrValue(t,c)+aiMgrFit(t.id,c)*4);
+  }
+  const title=G.last?.champ===t.id;
+  const adv=best===-Infinity?0:clamp(here-best,-8,5);
+  return clamp(.6+(aiMgrSkill(t,m)-54)*.012+adv*.07+(title?.22:0),title?.65:.08,.96);
+}
+function aiMgrPick(t,C){
+  const ab=t.gm?gmAbil(t.gm):null, w=ab?ab.plan/100:.5, active=aiRecruitOn(t.id);
+  let best=C[0], bs=-1e9;
+  for(const m of C){
+    const value=active?aiMgrValue(t,m):(m.fame||50)*.05+((m.tac||50)-50)*.08;
+    const fit=aiMgrFit(t.id,m)*10*w;
+    const roll=m.mmC!=null?withRng(rngHash('mgr-pick',G.year,G.day,t.id,m.id),R):R();
+    const inner=m.inner?1.3+(t.plan&&(t.plan.k==='build'||t.plan.k==='tight')?.8:0):0;
+    const s=value+fit+roll*1.5+inner+relHireBias(t.id,m,'mgr');
+    if(s>bs&&!cmMgrSkip(m,C)){bs=s;best=m;}
+  }
+  return best;
+}

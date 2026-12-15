@@ -174,7 +174,8 @@ function fakeR2(){ const m=new Map(); return {m,
       await fit('title invite');await shot('title-invite');
       await page.evaluate(()=>history.replaceState(null,'',location.pathname));
       // 기존 받기 동작은 더보기 안에서 원본을 보관하고 미리보기를 연다.
-      assert.equal(await page.locator('.hub-quick .btn').count(),2,'one primary and its disclosure');
+      assert.deepEqual(await page.locator('.hub-quick .hub-act .btn').evaluateAll(buttons=>buttons.map(b=>[b.dataset.a,b.classList.contains('primary'),b.textContent.trim()])),
+        [['hubPlay',true,'받고 시작'],['hubQuickEdit',false,'사본 수정'],['hubExtra',false,'더보기']],'one main start action, copy edit and more');
       await page.locator('[data-a=hubPlay]').click();
       await page.waitForFunction(()=>UI.sstep==='team'||UI.rs?.tab==='lib'||UI.hub?.bad,null,{timeout:180000});
       const prepared=await page.evaluate(()=>[UI.sstep,UI.rs.preview?.errors,UI.rs.preview?.warnings,UI.rs.lib.length,UI.hub?.msg]);

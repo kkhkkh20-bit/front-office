@@ -2,6 +2,36 @@
 const crypto=require('node:crypto'),esbuild=require('esbuild');
 const {titlePatchNew,titleMarkup,titleCupProbe,titleNotices,prepareTitle}=require('./site-title.cjs');
 const hash=data=>crypto.createHash('sha256').update(data).digest('hex').slice(0,12);
+// This runs inline, even if the title script itself has disappeared during a release.
+// Count slow reloads as one chain. A fresh navigation can start over after a minute.
+function titleLoadFailed(){
+  const box=document.getElementById('boot-status'),message=document.getElementById('boot-message');
+  document.getElementById('site-title').inert=true;
+  box.hidden=false;
+  try{
+    const now=Date.now();
+    let state;
+    try{state=JSON.parse(sessionStorage.getItem('fbBootAuto'));}catch{}
+    const age=now-state?.t;
+    const chain=Number.isSafeInteger(state?.n)&&state.n>0&&
+      ((age>=0&&age<60000)||performance.getEntriesByType('navigation')[0]?.type==='reload');
+    const n=chain?state.n+1:1;
+    if(n<=3){
+      const data=JSON.stringify({n,t:now});
+      sessionStorage.setItem('fbBootAuto',data);
+      if(sessionStorage.getItem('fbBootAuto')===data){
+        message.textContent='새 버전을 받는 중…';
+        setTimeout(()=>location.reload(),1200*n);
+        return;
+      }
+    }
+  }catch{ /* Without a persistent counter, offer an explicit retry. */ }
+  box.dataset.failed='1';
+  message.textContent='시작 화면 파일을 받지 못했습니다.';
+  const button=document.getElementById('boot-retry');
+  button.hidden=false;
+  button.onclick=()=>location.reload();
+}
 function splitWebsite(html,titleCSS){
  const files=[],seen=new Set(),add=(filename,data)=>{data=Buffer.from(data);if(!seen.has(filename)){files.push({filename,data});seen.add(filename);}return './'+filename;};
  const separateImages=text=>text.replace(/data:image\/(png|jpeg|webp|svg\+xml);base64,([A-Za-z0-9+/=]+)/g,(_,type,base64)=>{const data=Buffer.from(base64,'base64');return add(`assets/images/${hash(data)}.${type==='jpeg'?'jpg':type==='svg+xml'?'svg':type}`,data);});
@@ -49,6 +79,8 @@ function splitWebsite(html,titleCSS){
  const fontURL=headSource.match(/<link rel="stylesheet" href="(https:\/\/fonts\.googleapis\.com[^"]+)"/)?.[1]||'';
  const head=headSource.replace(/<link[^>]+href="https:\/\/fonts\.(?:googleapis|gstatic)\.com[^"]*"[^>]*>\s*/g,'');
  const titleScript=compile('title',`(${prepareTitle})(${JSON.stringify(onMenu)},${JSON.stringify(fontURL)});${titleExtras}`);
+ const fallback=esbuild.transformSync('('+titleLoadFailed+')()',{target:'es2020',minify:true,charset:'utf8'}).code.trim()
+   .replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
  const document=head+`<style>${critical}</style><link rel="stylesheet" href="${titleURL}" media="print" onload="this.media='all'"><script>${bootTele}</script>
 </head><body><div id="site-title">${title}</div><noscript><p>게임을 시작하려면 자바스크립트를 켜 주세요.</p></noscript><div id="app" hidden></div><div id="sheet"></div>
 <div id="boot-status" class="fb-loading" hidden>
@@ -63,7 +95,7 @@ function splitWebsite(html,titleCSS){
     <button id="boot-retry" type="button" hidden>다시 시도</button>
   </div>
 </div>
-<script defer src="${titleScript}" onerror="document.getElementById('site-title').inert=true;document.getElementById('boot-status').hidden=false;document.getElementById('boot-status').dataset.failed='1';document.getElementById('boot-message').textContent='시작 화면 파일을 받지 못했습니다.';const button=document.getElementById('boot-retry');button.hidden=false;button.onclick=()=>location.reload()"></script></body></html>\n`;
+<script defer src="${titleScript}" onerror="${fallback}"></script></body></html>\n`;
  return {document,files,lazy3d:matchURL.slice(2),eager:[titleURL.slice(2),titleScript.slice(2)],onMenu:onMenu.map(x=>x.url.slice(2))};
 }
 module.exports={splitWebsite};

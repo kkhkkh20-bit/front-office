@@ -222,7 +222,7 @@ function inboxView(){
   if(!W){ if(UI.ibOpen&&ids.includes(UI.ibOpen)){ const m=order[ids.indexOf(UI.ibOpen)];
       return `<div class="ibx-mback"><button class="btn small" data-a="ibBack">◀ 목록</button><span class="small muted">${(ibCatL().find(c=>c[0]===f)||IB_CAT[0])[1]}</span></div>${mailCard(m,nav).replace(/<\/article>\s*$/,ibAtt(m)+'</article>')}`; }
     UI.ibOpen=null; return bar+front+`<div class="ibx-lw">${opt}<nav class="ibx-list m" aria-label="소식 목록">${rows}</nav></div>`; }
-  const pane=si>=0?(fmOn()?`<div class="ibx-fm">${mailCard(order[si],nav).replace(/<\/article>\s*$/,ibAtt(order[si])+'</article>')}</div>`:mailCard(order[si],nav)):(hero||fmOn())?(hero||ibDash(need)):`<section class="card ibx-guide"><p>${need?`확인할 소식이 <b>${need}건</b> 있습니다.`:'새로 확인할 소식이 없습니다.'}</p><p class="small muted">소식을 고르세요 ${hiI('스페이스바를 누르면 확인할 소식부터 안 읽은 소식을 차례로 열고, 다 읽으면 진행합니다.')}</p>${need?'<button class="btn primary" data-a="ibNeedGo">확인할 소식 열기</button>':''}</section>`;
+  const pane=si>=0?(fmOn()?`<div class="ibx-fm">${mailCard(order[si],nav).replace(/<\/article>\s*$/,ibAtt(order[si])+'</article>')}</div>`:mailCard(order[si],nav)):(hero||ibDash(need,list,DL));
   return bar+`<div class="ibx"><div class="ibx-lw">${opt}<nav class="ibx-list" aria-label="소식 목록">${rows}</nav><button class="ibx-up" data-a="ibTop" hidden>맨 위로 ↑</button></div><div class="ibx-read">${pane}</div></div>`;
 }
 /* PC(FM식): 목록 칸 위에 보낸 사람 큰 얼굴, 소식 본문 아래에 첨부 자료 상자들(관련 선수·능력·기록·같은 사람의 소식) */
@@ -245,17 +245,19 @@ function ibAtt(m){ if(m.items||m.gpBrief)return ''; const pid=ibPid(m), p=pid!=n
   try{ S.push(...ibKindAtt(m,pid)); }catch(e){ console.warn('소식 자료',e); }
   /* '○○의 다른 소식'·'같은 분류 최근 소식' 목록은 칸만 길게 만들어 뺐다(사용자 11-16). 다른 소식은 왼쪽 목록에서 본다 */
   return S.length?`<div class="ibd-att" data-n="${S.length}">${S.join('')}</div>`:''; }
-/* PC(FM식): 소식을 고르기 전 오른쪽은 빈 안내 대신 요약 상자들 */
-function ibDash(need){ const N=ibNeedList().slice(0,6), D=ibDecideList().slice(0,6); /* '분류별 안 읽음' 상자는 위 탭 숫자와 같은 내용이라 뺐다(UI 검수 2026-11-15 1-5) */
+// Keep action queues global. Recent subjects follow the visible, spoiler-safe list.
+function ibDash(need,list,decisions){
+  const N=ibNeedList().slice(0,6);
+  const guide=fmOn()?'':`<div class="small muted ibs-guide">소식을 고르세요 ${hiI('스페이스바를 누르면 확인할 소식부터 안 읽은 소식을 차례로 열고, 다 읽으면 진행합니다.')}</div>`;
   const li=(x,decision=false)=>{
     const due=decision?ibDue(x):null;
     return `<button class="ibs-li" data-a="mailJump" data-v="${x.id}"><span class="ibs-date">${dmd(x.day)}</span><span class="ibs-from">${esc(x.from)}</span><b>${esc(x.subj)}${due!=null?` <span class="warn">D-${Math.max(0,due-G.day)}</span>`:''}</b></button>`;
   };
   const block=(title,n,L,empty,act='',decision=false)=>`<section class="card ibs-box"><header class="ui-bar"><h3>${title}${n!=null?` <em>${n}건</em>`:''}</h3>${act}</header>${L.length?L.map(x=>li(x,decision)).join(''):`<p class="small muted">${empty}</p>`}</section>`;
   const next=need?'<div class="ui-tools"><button class="btn primary small" data-a="ibNeedGo">확인할 소식 차례로 열기</button></div>':'';
-  return `<div class="ibx-dash ui-scroll ws-own">${block('확인할 소식',need,N,'새로 확인할 소식이 없습니다.',next)}
-    ${block('결정할 일',D.length,D,'답을 기다리는 일이 없습니다.','',true)}
-    ${block('최근 소식',null,G.mail.slice(0,8),'최근 소식이 없습니다.')}</div>`; }
+  return `<div class="ibx-dash ui-scroll ws-own">${guide}${block('확인할 소식',need,N,'새로 확인할 소식이 없습니다.',next)}
+    ${block('결정할 일',decisions.length,decisions.slice(0,6),'답을 기다리는 일이 없습니다.','',true)}
+    ${block('최근 소식',null,list.slice(0,8),'최근 소식이 없습니다.')}</div>`; }
 /* 묶인 같은 소식도 함께 읽음으로(검수 11-09za: 줄을 열어도 숨은 소식이 안 읽음으로 남음) */
 function ibReadDup(id){ for(const d of ((UI._ibDup||{})[id]||[])){ const q=G.mail.find(x=>x.id===d); if(q)q.read=true; } }
 /* 고른 소식을 목록에서 보이게: 칸 밖이면 가운데 쯤으로 옮기고 잠깐 빛낸다 */
@@ -297,15 +299,15 @@ const digWin=gs=>gs.filter(g=>g.res==='승').length>gs.length/2;
 function digestMail(){ const D=G.dig; if(!D||!D.games||!D.games.length)return;
   const gs=[...new Set(D.games)].flatMap(d=>G.games.filter(g=>g.day===d&&(g.home===G.user||g.away===G.user)).reverse()); /* 더블헤더는 두 경기 모두(검수 11-09k) */
   if(!gs.length||!gs.some(g=>g.res))return; /* 우천 취소 등으로 치른 경기가 없으면 '0승 0패' 정리를 보내지 않는다(플레이테스트 3) */
-  const w=gs.filter(g=>g.res==='승').length, l=gs.filter(g=>g.res==='패').length; const rk=userRank(); const gd=gs.map(g=>g.day), d0=Math.min(...gd), d1=Math.max(...gd), span=d0===d1?dsh(d0):`${dsh(d0)}~${dsh(d1)}`; /* 하루짜리는 '6/12~6/12' 대신 '6/12' */
+  const w=gs.filter(g=>g.res==='승').length, l=gs.filter(g=>g.res==='패').length; const rk=userRank(), rkT=typeof uiRaceTxt==='function'?uiRaceTxt(G.user,rk+'위'):rk+'위'; const gd=gs.map(g=>g.day), d0=Math.min(...gd), d1=Math.max(...gd), span=d0===d1?dsh(d0):`${dsh(d0)}~${dsh(d1)}`; /* 하루짜리는 '6/12~6/12' 대신 '6/12' */
   const L=gs.map(g=>{ const home=g.home===G.user; const ms=home?g.hs:g.as, os=home?g.as:g.hs; let k=null; try{ k=gmKey(g); }catch(e){} return `${dsh(g.day)} ${home?'vs':'@'} ${tshort(home?g.away:g.home)} ${g.res} ${ms}:${os}${k&&k.gw?` · 결승 ${k.gw}`:''}${k&&k.dec?` · ${k.dec}`:''}`; });
   const rows=[]; for(const d of wkPlayerTotals(gs.map(g=>({g})))){ const p=G.players[d.id]; if(!p||!!p.isP!==d.isP)continue;
     if(p.isP){ if(d.outs<3)continue; const era=d.er*27/d.outs; rows.push({p,sc:(d.outs/3)*(4.5-era)/9+d.w*.3+d.sv*.3,t:`${ipStr(d.outs)}이닝 ${d.er}자책`}); }
     else { if(d.pa<5)continue; const ops=d.ab?obpOf(d)+(d.h+d.d+2*d.tr+3*d.hr)/d.ab:0; rows.push({p,sc:(ops-.72)*d.pa/10+d.hr*.2,t:`${d.pa}타석 ${d.h}안타${d.hr?` ${d.hr}홈런`:''} OPS ${fmt3(ops)}`}); } }
   rows.sort((a,b)=>b.sc-a.sc); const hot=rows.filter(x=>x.sc>0).slice(0,3), cold=rows.filter(x=>x.sc<0).slice(-2).reverse();
   const A=digAnalysis(gs);
-  const body=[`[진행 결과] ${gs.length}경기 ${w}승 ${l}패 · 지금 ${rk}위. ${A.core}`, A.act?`[검토할 행동] ${A.act}`:'', `[판단 근거] ${A.base}`, hot.length?`잘한 선수: ${hot.map(x=>`${x.p.name}(${x.t})`).join(', ')}`:'', cold.length?`부진한 선수: ${cold.map(x=>`${x.p.name}(${x.t})`).join(', ')}`:'', '[경기별 상세]',...L].filter(Boolean).join('\n');
-  const m=mail('전력분석팀',`${span} 경기 정리: ${w}승 ${l}패 · 지금 ${rk}위`,body,{kind:'경기',acts:[{l:'경기 결과 보기',a:'wkOpen',v:`${D.from}:${D.to}:${gs.length}`},{l:'순위 보기',a:'go',v:'league:stand'}]});
+  const body=[`[진행 결과] ${gs.length}경기 ${w}승 ${l}패 · 지금 ${rkT}. ${A.core}`, A.act?`[검토할 행동] ${A.act}`:'', `[판단 근거] ${A.base}`, hot.length?`잘한 선수: ${hot.map(x=>`${x.p.name}(${x.t})`).join(', ')}`:'', cold.length?`부진한 선수: ${cold.map(x=>`${x.p.name}(${x.t})`).join(', ')}`:'', '[경기별 상세]',...L].filter(Boolean).join('\n');
+  const m=mail('전력분석팀',`${span} 경기 정리: ${w}승 ${l}패 · 지금 ${rkT}`,body,{kind:'경기',acts:[{l:'경기 결과 보기',a:'wkOpen',v:`${D.from}:${D.to}:${gs.length}`},{l:'순위 보기',a:'go',v:'league:stand'}]});
   return m; }
 
 /* 옵션 ▾ menu items (one level, the current choices marked) */

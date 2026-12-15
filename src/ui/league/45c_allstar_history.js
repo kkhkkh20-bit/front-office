@@ -16,12 +16,23 @@ function asgEventCard(A,y=A&&A.y){ if(y==null)return ''; const V=(G.asVote||{})[
     parts.push(`<details class="asg-ev"><summary class="eyebrow">팬 투표 ${phase}차 중간 발표 (${dmd(v.d)})</summary><div class="asg-vote">${ASG_SIDES.map(side=>`<div><b>${side}</b>${(v.top[side]||[]).map(([slot,id,votes,name,t])=>{ const p=G.players[id],a=G.arch&&G.arch[id],nm=typeof name==='string'&&name?name:p?.name||a?.name||`이름 기록 없음 (#${id})`,tid=t!=null?t:null; return `<p class="small">${asgSlotName(slot)} ${asgWho(id,nm,tid)} <span class="muted num">${votes.toLocaleString()}표</span></p>`; }).join('')}</div>`).join('')}</div></details>`); }
   return parts.length?`<section class="card asg-evs"><div class="row between"><h2 class="sec">${y} 올스타 행사</h2></div>${parts.join('')}</section>`:''; }
 /* 리그 → 역사 → 시상·올스타 역대 */
-function awardHistView(){ const R=awardHistoryRows(); if(!R.length)return csec('시상·올스타 역대','<p class="small muted">첫 올스타·시상이 끝나면 해마다 쌓입니다.</p>');
+function awardHistView(){ const R=[...awardHistoryRows(),...rsAwardHistory()]; if(!R.length)return csec('시상·올스타 역대','<p class="small muted">첫 올스타·시상이 끝나면 해마다 쌓입니다.</p>');
   const nm=(x,y)=>x?`${G.players[x.id]||(G.arch&&G.arch[x.id])?`<button class="lnk" data-a="player" data-v="${x.id}">${esc(x.name)}</button>`:esc(x.name||'')}${x.t!=null&&G.teams[x.t]?` <span class="muted">${esc(tshort(x.t,y))}</span>`:''}`:'<span class="muted">-</span>';
   const ggN=k=>k.startsWith('OF')?'외야수':k==='P'?'투수':POSK[k];
-  const row=(o,i)=>`<details class="awh-y"${i===0?' open':''}><summary><b class="awh-yr">${o.y}</b><span>MVP ${nm(o.mvp,o.y)}</span><span>신인왕 ${nm(o.roy,o.y)}</span><span>한국시리즈 MVP ${nm(o.ps&&o.ps.ks,o.y)}</span><span>올스타전 ${o.as&&o.as.game?`${o.as.game.hs}:${o.as.game.as}${o.as.game.mvp?` · MVP ${esc(o.as.game.mvp.n)}`:''}`:o.as?'명단 발표':'-'}</span></summary>
+  const row=(o,i)=>o.rs?rsAwardHistoryView(o,i):`<details class="awh-y"${i===0?' open':''}><summary><b class="awh-yr">${o.y}</b><span>MVP ${nm(o.mvp,o.y)}</span><span>신인왕 ${nm(o.roy,o.y)}</span><span>한국시리즈 MVP ${nm(o.ps&&o.ps.ks,o.y)}</span><span>올스타전 ${o.as&&o.as.game?`${o.as.game.hs}:${o.as.game.as}${o.as.game.mvp?` · MVP ${esc(o.as.game.mvp.n)}`:''}`:o.as?'명단 발표':'-'}</span></summary>
     <div class="awh-b">${o.gg?`<div><div class="eyebrow">골든글러브</div>${o.gg.map(x=>`<p class="small${x.t===G.user?' me':''}"><b>${ggN(x.k)}</b> ${nm(x,o.y)}</p>`).join('')}</div>`:''}
     ${o.ps?`<div><div class="eyebrow">포스트시즌 시리즈 MVP</div>${['wc','spo','po','ks'].filter(k=>o.ps[k]).map(k=>`<p class="small"><b>${esc(ROUNDK[k])}</b> ${nm(o.ps[k],o.y)}</p>`).join('')}</div>`:''}
     ${o.as?`<div><div class="eyebrow">올스타 베스트12 ${o.as.hrd?`· 홈런 더비 ${esc(o.as.hrd[1])}`:''}</div>${ASG_SIDES.map(s=>`<p class="small"><b>${s}</b> ${(o.as.st[s]||[]).map(x=>`${asgSlotName(x.slot)} ${esc(x.name)}`).join(' · ')||'-'}</p>`).join('')}<button class="btn small" data-a="leagueEvents" data-v="${o.y}">올스타 명단</button></div>`:''}
     ${o.mvp||o.gg?`<div><button class="btn small" data-a="awOpen" data-v="${o.y}">시상 결과</button></div>`:''}</div></details>`;
   return csec('시상·올스타 역대',`<p class="small muted">해마다 MVP·신인왕·골든글러브·포스트시즌 MVP·올스타(베스트12·올스타전·홈런 더비). 이 업데이트 전 시즌은 남아 있는 기록만 보입니다.</p><div class="awh">${R.map(row).join('')}</div>`); }
+
+// Imported honours retain their historical club even after a move or rebrand.
+function rsAwardHistoryView(o,i){
+  const who=x=>{
+    const link=x.id!=null&&(G.players[x.id]||G.arch?.[x.id]);
+    return (link?`<button class="lnk" data-a="player" data-v="${x.id}">${esc(x.name)}</button>`:esc(x.name))+(x.club?` <span class="muted">${esc(x.club)}</span>`:'');
+  };
+  return `<details class="awh-y"${i===0?' open':''}><summary><b class="awh-yr">${o.y}</b><span>${o.mvps.length?'리그 MVP '+o.mvps.map(who).join(' · '):'리그 MVP 미입력'}</span><span>골든글러브 ${o.gg.length}명</span><span class="muted">시작 전 기록</span></summary>
+    <div class="awh-b"><div><div class="eyebrow">리그 MVP</div>${o.mvps.map(x=>`<p class="small">${who(x)}</p>`).join('')||'미입력'}</div>
+    <div><div class="eyebrow">골든글러브</div>${o.gg.map(x=>`<p class="small"><b>${esc(x.pos)}</b> ${who(x)}</p>`).join('')||'미입력'}</div></div></details>`;
+}

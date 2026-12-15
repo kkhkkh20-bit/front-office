@@ -89,6 +89,34 @@ require('./lib/roster-browser-1214.cjs')(async({page,act,click,q,wait,fit,loadTi
     const name=q('[data-rse="1:'+first+'"]');
     const oldName=await name.inputValue();
     await name.fill('가상투수'); await name.blur();
+    // A private scouting note should survive as a confirmed style only.
+    const marker='local-only-scouting-0541';
+    await page.evaluate(()=>{ UI.rse.sel={1:true}; render(); });
+    await click('rseTraitList');
+    const {chosen,keyToAdd,kept,replace}=await page.evaluate(()=>{
+      const {info,previous}=UI.rse.tool.rows[0];
+      const keys=info.isP?['gbp','fbp','mix','kArtist','workhorse','pickoff','fbPref']:['oppo','run','steal','bunt','iron','tagup','headfirst'];
+      const keyToAdd=keys.find(k=>!previous.includes(k)&&!rsTraitConflict([...previous,k]));
+      const kept=previous.slice(), replace=kept.length===PLAY_STYLE_MAX?kept.pop():null;
+      return {chosen:PLAY_STYLE[keyToAdd].l,keyToAdd,kept:kept.map(k=>PLAY_STYLE[k].l),replace};
+    });
+    await click('rseTraitInline','1');
+    await q('[data-rst-inline]').fill(chosen+'. '+marker);
+    await click('rseTraitReadOne','1');
+    if(replace){
+      assert.ok(await act('rseTraitToggle','1:'+keyToAdd).isDisabled());
+      await click('rseTraitToggle','1:'+replace);
+      await click('rseTraitToggle','1:'+keyToAdd);
+    }
+    await click('rseTraitSelect','all');
+    await click('rseTraitApply');
+    const style=(fromFile=false)=>page.evaluate(file=>{
+      const sh=file?UI.rs.data.sheets.선수:UI.rse.sheets.선수;
+      return ['특성','특성 적용'].map(k=>sh[1][sh[0].indexOf(k)]||'');
+    },fromFile);
+    const expected=await style();
+    for(const label of [chosen,...kept])assert.ok(expected[0].split(', ').includes(label),label);
+    assert.equal(expected[1],'직접');
     await click('rseSave');
     await wait(()=>!UI.rse.saving&&UI.rse.libId);
     const copyKey=await page.evaluate(()=>UI.rse.libId);
@@ -100,17 +128,23 @@ require('./lib/roster-browser-1214.cjs')(async({page,act,click,q,wait,fit,loadTi
     await click('rseLib',copyKey); await wait(()=>UI.rse?.sheets);
     assert.equal(await name.inputValue(),'가상투수');
     assert.equal(await page.evaluate(()=>UI.rse.hubParent.id),original);
+    assert.deepEqual(await style(),expected);
     await fit('post-copy');
     await click('rsePost'); await wait(()=>UI.hub?.form||UI.rse?.bad);
     assert.match(await q('.hub-form .hub-lineage').innerText(),/로스터제작팀/);
     assert.equal(await q('[data-hub-f=tag]').inputValue(),'fiction');
     assert.equal(published,1);
     await click('hubPublish'); assert.match(await q('.hub-form .hub-msg').innerText(),/확인하고 체크/);
-    await q('[data-hub-f=desc]').fill('선수 한 명의 이름 수정');
+    await q('[data-hub-f=desc]').fill('선수 한 명의 이름과 특성 수정');
     const copy=await publish();
     assert.notEqual(copy,original);
     assert.equal(published,2);
     assert.deepEqual(files.get(key),orig);
+    const {unzipSync}=require('../vendor/fflate.min.js');
+    const bundle=unzipSync(new Uint8Array(files.get('rosters/'+copy+'.fopatch')));
+    for(const bytes of [...Object.values(bundle),...Object.values(unzipSync(bundle['data.xlsx']))]){
+      assert.equal(Buffer.from(bytes).includes(marker),false);
+    }
     await click('hubPost',copy); await ready();
     assert.match(await q('.hub-lineage').innerText(),/푸른 구장 기록판/);
     await fit('post-derived');
@@ -119,16 +153,32 @@ require('./lib/roster-browser-1214.cjs')(async({page,act,click,q,wait,fit,loadTi
     await click('hubBackPost'); await ready();
     await click('hubGet',copy); await wait(()=>UI.rs?.tab==='lib'&&UI.rs.preview);
     assert.equal(await page.evaluate(()=>UI.rs.data.sheets.선수.some(row=>row.includes('가상투수'))),true);
+    assert.deepEqual(await style(true),expected);
     await click('rsPick','hub-'+original); await wait(()=>UI.rs?.preview);
     await click('rseLib','hub-'+original); await wait(()=>UI.rse?.sheets);
+    assert.equal(await page.evaluate(()=>UI.rse.simple),true);
+    await q('[data-rsq-find]').fill(oldName);
+    await fit('quick-list');
+    await click('rseDetail','1');
     assert.equal(await name.inputValue(),oldName);
+    await click('rseDetail','0');
     await click('rseBack'); await click('rsTab','hub');
     if(await act('hubBackList').count())await click('hubBackList');
     await click('hubViewMode','classic');
     await click('hubPost',copy); await ready();
     await fit('post-classic');
     await click('hubBackList');
-    console.log('PASS real worker, editable post, guest, offline drafts, comments, local copy, restart, republish, attribution and original integrity, 1366/390/320');
+    await click('hubViewMode','easy');
+    await click('hubQuickEdit',copy); await wait(()=>UI.rse?.sheets);
+    assert.deepEqual(await page.evaluate(()=>[UI.rse.simple,UI.rse.hubParent?.id,!!UI.rse.libId]),[true,copy,false]);
+    await q('[data-rsq-find]').fill('가상투수');
+    await click('rseDetail','1');
+    assert.equal(await name.inputValue(),'가상투수');
+    await click('rseDetail','0');
+    await click('rseSimple','off');
+    await click('rseSimple','on');
+    assert.equal(await page.evaluate(()=>UI.rse.simple),true);
+    console.log('PASS real worker, editable post, guest, offline drafts, comments, local copy, restart, private note redaction, republished style, attribution and original integrity, 1366/390/320');
   }catch(e){
     console.error(logs.slice(-12),await page.evaluate(()=>[UI.sstep,UI.hub?.view,UI.hub?.msg,UI.hub?.form?.msg,UI.rse?.msg,UI.rs?.msg]));
     throw e;

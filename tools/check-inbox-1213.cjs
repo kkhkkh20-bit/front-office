@@ -75,6 +75,8 @@ async function checkFilteredArticle(page,width,height){
       closeSheets(); G.mail=[]; G.stops=[]; G.evs=[]; G.offers=[]; delete G.ibFold;
       UI.mf='default'; UI.mfPriority='all'; UI.mfFrom=null; UI.mfUnread=false; UI._ibFirst=true;
       UI.ibSel=UI.ibOpen=UI.mailFocus=null;
+      // Each mode replaces every mail. Do not inherit a tap on the previous fixture at the same coordinates.
+      UI._clk=null;
       const m=mail('운영팀','협상 결과 확인','검사용 협상 본문입니다.',{kind:'일반'});
       m.read=false;
       if(mode==='decision'){
@@ -145,14 +147,24 @@ async function run(){
         const normal=mail('프런트','구단 방문 안내','다음 주 방문자 일정을 확인합니다.',{kind:'일반'});
         const urgent=mail('구단주실','구단주 신뢰 경고','성적 목표와 예산안을 다시 확인합니다.',{kind:'구단주'});
         const offer=mail('부단장','트레이드 제안 · 내일까지','입단 조건을 확인합니다.',{kind:'트레이드',deadline:G.day+1,delegated:true});
+        G.teams[G.user].patchIdentity={...G.teams[G.user].patchIdentity,homeColor:'#ffffff'};
         UI.title=false; closeSheets(); A.inbox();
         return {summary1:summary1.id,summary2:summary2.id,summary3:summary3.id,reference:reference.id,normal:normal.id,urgent:urgent.id,offer:offer.id};
       });
       const row=id=>page.locator('.ibr[data-mid="'+id+'"]');
-      const summary=page.getByRole('button',{name:/오늘 위임 처리 3건/});
+      const summary=page.locator('.ibx-list').getByRole('button',{name:/오늘 위임 처리 3건/});
+      const recent=page.locator('.ibx-dash .ibs-box:last-child');
       const filter=key=>page.locator('[data-a=mfPriority][data-v='+key+']');
       await summary.waitFor();
       assert.equal(await summary.count(),1);
+      if(width===1366){
+        const shortcut=recent.getByRole('button',{name:/오늘 위임 처리 3건/});
+        assert.equal(await shortcut.count(),1);
+        assert.equal(await shortcut.getAttribute('data-v'),await summary.getAttribute('data-v'));
+        for(const id of [ids.summary1,ids.summary2,ids.summary3]){
+          assert.equal(await recent.locator('[data-v="'+id+'"]').count(),0,'individual delegated message in the recent list');
+        }
+      }else assert.equal(await recent.count(),0);
       assert.equal(await row(ids.summary1).count(),0);
       assert.equal(await row(ids.offer).count(),1);
       assert.equal(await page.evaluate(()=>ibImportantUnread()),2);
@@ -175,6 +187,8 @@ async function run(){
       assert.equal(await page.evaluate(ids=>[ids.summary1,ids.summary2,ids.summary3].every(id=>mailById(id).read),ids),true);
       await filter('important').click();
       assert.equal(await row(ids.urgent).count(),1);
+      assert.equal(await row(ids.urgent).locator('img.av').evaluate(img=>getComputedStyle(img).boxShadow),'none',
+        'A white home uniform must not draw a stripe below the sender portrait');
       assert.equal(await row(ids.normal).count(),0);
       assert.equal(await summary.count(),0);
       await filter('normal').click();

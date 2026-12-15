@@ -27,8 +27,8 @@ function woSalRaise(p,pay){
   grvCut(p,Math.max(0,Math.min(p.sal/pay,(salGrievance-.1)/salGrievance)),'sal');
 }
 /* weekly (pdWeek, season): heal or clear marks, add the contract and direction grievances, and the dressing-room drag */
-function woWeek(t,L,reg){ if(!woOn())return; let S=null; try{ S=standingsNow(); }catch(e){} const row=S&&S.find(x=>x.tid===t.id), g=row?row.w+row.l:0, rk=S?S.indexOf(row)+1:9;
-  const fifth=S&&S[4], gb5=row&&fifth?((fifth.w-row.w)+(row.l-fifth.l))/2:0, out=g>=50&&row&&row.w/g<.44&&gb5>=7;
+function woWeek(t,L,reg){ if(!woOn())return; let S=null; try{ S=standingsNow(); }catch(e){} const row=S&&S.find(x=>x.tid===t.id), g=row?row.w+row.l:0, rk0=S?S.indexOf(row)+1:9, rk=rk0>0?raceEqT(t.id,rk0):rk0; /* two leagues (plan stage 4): league place on the 10-club scale, the gap to the league's last seed */
+  const fifth=S&&(row?raceCutRow(t.id,S):S[4]), gb5=row&&fifth?((fifth.w-row.w)+(row.l-fifth.l))/2:0, out=g>=50&&row&&row.w/g<.44&&gb5>=7;
   let drag=0;
   for(const p of L){ const w=p.wantOut;
     if(w&&w.tid!==t.id){ delete p.wantOut; continue; }
@@ -46,11 +46,30 @@ function woFaLeft(p,from,to){ if(!woActive(p,from)||to===from)return; woEvent('f
   if(core)news('선수',`${p.name}, 끝내 ${tshort(from)}와 결별`,`트레이드를 요구했던 ${p.name}이(가) FA 시장에서 ${tshort(from)}의 잔류 제안을 뿌리치고 ${tshort(to)} 유니폼을 입었습니다.`,from===G.user&&!G.unemp?-2:0,{ref:p.id,tid:from}); }
 /* extension refused because he wants out (user and AI the same) */
 function woExtNo(p,tid){ if(!woActive(p,tid))return false; woEvent('extNo',p); return true; }
-/* winner's ask: core players of last season's top clubs ask for more (salary talks, extensions, FA). Bounded: +10% at most, +15% with domPrem */
+// Credit only the player's own work for this club. A recent acquisition,
+// a one-off title, or a title earned elsewhere does not change the quote.
+// Use the last completed season even when negotiations run into January.
+function winRepeatShare(p){
+  if(!p||p.foreign||p.team==null||!aiWinOn()||G.unemp?.k==='world'||!p.hist?.length)return 0;
+  const h=winAskY(), tid=p.team;
+  if(!h||h.champ!==tid||h.y<G.year-1)return 0;
+  const previous=(G.history||[]).filter(q=>q?.champ===tid&&q.y<h.y&&q.y>=h.y-2);
+  if(!previous.length)return 0;
+  const value=y=>{
+    const s=seasonTotalT(p,y,'1군',tid);
+    return s&&(p.isP?s.outs>=75:s.pa>=120)?warOf(s,p):0;
+  };
+  const now=value(h.y);
+  if(!(now>=2)||!previous.some(q=>value(q.y)>=1.5))return 0;
+  return clamp((now-1)/2,0,1);
+}
+// The team assessment and the player's demand share one 15% ceiling.
+// An extension starts from market value without a separate team premium.
 function winAskY(){ const H=(G.history||[]).filter(h=>h&&h.champ!=null&&h.y<=G.year); return H.length?H[H.length-1]:null; }
 let _waC={k:null,g:null,m:null};
 function winAskMul(p,dom){ if(!woOn()||!p||p.foreign)return 1; const k=G.year+':'+G.day+':'+(G.history||[]).length; if(_waC.k!==k||_waC.g!==G)_waC={k,g:G,m:new Map()}; let b0=_waC.m.get(p.id); if(b0==null){ b0=winAskBase(p); _waC.m.set(p.id,b0); }
-  const m=1+b0, d=dom||1; return Math.min(m,Math.max(1,1.15/d)); }
+  const m=1+b0+(dom==null?.05*winRepeatShare(p):0), d=dom||1;
+  return Math.min(m,Math.max(1,1.15/d)); }
 function winAskBase(p){ const h=winAskY(); if(!h)return 0; let s=null; try{ s=seasonTotal(p,h.y,'1군'); }catch(e){} if(!s||s.t==null)return 0;
   const war=warOf(s,p); const share=clamp((war-1)/2,0,1); if(!(share>0))return 0; const tid=s.t;
   const fin=hh=>{ if(!hh)return 0; if(hh.champ===tid)return .06; const o=hh.order||[]; const i=o.findIndex(x=>(x.tid??x)===tid); return i===0?.04:i===1||hh.runner===tid?.03:0; };

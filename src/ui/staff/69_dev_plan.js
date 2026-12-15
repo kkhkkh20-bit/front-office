@@ -146,21 +146,23 @@ const PF_TURF=POS_FIELD.replace(/(id="|#)pf([gesf])(?=[")])/g,'$1pf-map-$2');
 const PF_ZONES={CF:[50,12],LF:[18,27],RF:[82,27],SS:[32,49],'2B':[68,49],'3B':[18,70],'1B':[82,70],C:[50,87]};
 function posFieldBox(p,rp){
   const view=positionReportPlayer(p,rp), hid=!view, v=view&&versOf(view), labels=[];
+  const past={};
+  for(const r of p.rsField||[])if(POS_F.includes(r.pos))past[r.pos]=(past[r.pos]||0)+r.g;
   const spots=POS_F.map(k=>{
     const [x,y]=PF_ZONES[k],main=p.pos===k,e=posExp(p,k),ok=main||e>=50;
     const val=ok&&!hid?dvG(clamp(r5(defAt(view,k)+hn('pf'+k,p.id)*2),20,80)):null;
     const detail=val!=null?'수비 '+val:hid?'평가 미확인':e>0?'익히는 중 '+Math.round(e):'경험 없음';
-    const tip=POSK[k]+(main?' (주 포지션)':'')+' · '+detail;
+    const tip=POSK[k]+(main?' (주 포지션)':'')+' · '+detail+(past[k]?' · 시작 전 '+past[k]+'경기':'');
     labels.push(tip);
     return `<span class="pf-place${main?' is-main':''}${ok?' ready':''}" style="--px:${x}%;--py:${y}%" title="${esc(tip)}">
-      ${POSS[k]}${val!=null?`<b style="color:${ratingTextInk(val)}">${val}</b>`:''}</span>`;
+      ${POSS[k]}${val!=null?`<b style="color:${ratingTextInk(val)}">${val}</b>`:past[k]?`<b class="pf-games">${past[k]}경기</b>`:''}</span>`;
   }).join('');
   return `<section class="card pf-posfield">
     <div class="row between"><h3>${navIco('target')}수비 위치</h3><span class="small muted">다재다능 ${hid?'?':dvGrade(v)}</span></div>
     <div class="pf-diamond" role="img" aria-label="${esc(labels.join(', '))}">
       <svg viewBox="0 0 300 222" aria-hidden="true" preserveAspectRatio="none">${PF_TURF}</svg>${spots}
     </div>
-    <p class="small muted keep">${p.use&&p.use.y===G.year&&p.use.g?'1군 '+esc(useText(p))+' · ':''}흰 테두리가 주 포지션</p>
+    <p class="small muted keep">${p.use&&p.use.y===G.year&&p.use.g?'1군 '+esc(useText(p))+' · ':''}흰 테두리가 주 포지션${p.rsField?.length?' · 시작 전 출장은 아래 수비 탭':''}</p>
   </section>`;
 }
 function posCard(p,info,rp){

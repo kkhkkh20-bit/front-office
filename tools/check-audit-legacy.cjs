@@ -1,11 +1,16 @@
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const root=path.resolve(__dirname,'..'),engine=require('./build.cjs').build({root,write:false}).engine,ui=fs.readFileSync(path.join(root,'src/ui/career/64b_legacy.js'),'utf8');
-new Function('assert','A','UI','esc','csec','badge',engine+'\n'+ui+`
+// old→new: lgClubView now links the career thresholds from a help button.
+const menu=fs.readFileSync(path.join(root,'src/ui/shell/03_menu.js'),'utf8');
+const start=menu.indexOf('function hiI('),end=menu.indexOf('function tipRest(',start);
+assert.ok(start>=0&&end>start,'help renderer');
+const help=menu.slice(start,end);
+new Function('assert','A','UI','esc','csec','badge',engine+'\n'+help+'\n'+ui+`
 {
 DEMO.on=false;newGame(6);myCInit();G.gmP={name:'검수 단장',age:55,y0:G.year};G.gmSince=G.year;const base=JSON.stringify(G),reset=()=>{G=JSON.parse(base);worldReset();};
 const finals=()=>{G.day=dnum(G.year,10,31);const U=G.user,ids=[U,...G.teams.map(t=>t.id).filter(t=>t!==U)];G.ps={done:true,finDay:G.day,seeds:ids.slice(0,5),order:ids.map(tid=>({tid})),champ:U,runner:ids[1],res:{wc:[ids[3],ids[4]],spo:[ids[2],ids[3]],po:[ids[1],ids[2]],ks:[U,ids[1]]},days:[]};for(const [i,tid]of ids.entries()){G.sea.rec[tid]={w:90-i*3,l:54+i*3,t:0};team(tid).trust=90;team(tid).cash=100000;}return U;};
 // #1: real settlement, with/without rendering; read-only queries must not create a cache.
-const results=[];for(const view of [false,true]){reset();const U=finals();G.gmJoin={y:G.year,tid:U,w:50,l:40};const before=JSON.stringify(G);if(view){lgClubView();assert.equal(JSON.stringify(G),before,'레거시 조회는 세이브를 쓰지 않음');}settlement();const r=G.gmRec.L.find(x=>x.u&&x.k===legMeK()&&x.t===U&&x.y1===G.year);assert.ok(r);assert.equal(r.w,40);assert.equal(r.l,14);results.push([r.w,r.l,r.c]);}assert.deepEqual(results[0],results[1]);console.log('#1 readonly 화면과 실제 결산의 부임 후 승패 일치 통과');
+const results=[];for(const view of [false,true]){reset();const U=finals();G.gmJoin={y:G.year,tid:U,w:50,l:40};const before=JSON.stringify(G);if(view){const card=lgClubView();assert.match(card,/구단이 공로를 기리는 방법/);assert.match(card,/data-tip="한 구단에서/);assert.equal(JSON.stringify(G),before,'레거시 조회는 세이브를 쓰지 않음');}settlement();const r=G.gmRec.L.find(x=>x.u&&x.k===legMeK()&&x.t===U&&x.y1===G.year);assert.ok(r);assert.equal(r.w,40);assert.equal(r.l,14);results.push([r.w,r.l,r.c]);}assert.deepEqual(results[0],results[1]);console.log('#1 readonly 화면과 실제 결산의 부임 후 승패 일치 통과');
 // #2: the completed champion's outgoing AI GM keeps the season, incoming player gets none.
 reset();const old=G.user;const U=finals(),target=G.ps.runner;G.ps.champ=target;const former={...team(target).gm};assert.ok(former.id);switchTeam(target);settlement();const r=G.gmRec.L.find(x=>x.k===former.id&&x.t===target&&x.y1===G.year);assert.ok(r);assert.equal(r.c,1);assert.equal(r.w,87);assert.equal(r.l,57);assert.ok(!G.gmRec.L.some(x=>x.u&&x.t===target&&x.y1===G.year));console.log('#2 시즌 종료 후 이직해도 전임 성적·우승 귀속 통과');
 // #3~6: offers belong to a person and team; exactly 15 seasons, corporate teams only.

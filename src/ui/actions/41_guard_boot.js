@@ -7,8 +7,54 @@ function spendSplitLines(c){ const t=team(G.user); if(!t||t.indie||!(c>0))return
 const pnm=id=>{ const p=G.players[id]; return p?`${p.name}(${posLabel(p)}, ${p.age}세, ${money(p.sal)})`:''; };
 function tradeDoc(tid,give,get,cash,pk){ cash=Math.round(cash||0); pk=pkNorm(pk); give=give.filter(id=>G.players[id]); get=get.filter(id=>G.players[id]); if(!give.length&&!get.length)return null;
   const ra=roomAfter(give,get), cw=catcherLeftWhy(G.user,give,get); /* 치명 실수 경고(사용자 11-21): 포수를 모두 내보내는 트레이드 */
-  const sc=tradeSalChg(give,get); const cp0=capInfo(G.user).pay /* 겨울엔 다음 시즌 기준(cp1과 같게, 검수 11-09v) */, cp1=capPayAs(G.user,get,give), cap=capOf(sponSeason()); if(cash){ ra.after-=cash; } /* 얹는 현금도 예산 여유에서 나간다 */
-  return {subj:`${tshort(tid)}와(과) 트레이드`,kind:'트레이드',lines:[`보내는 선수: ${give.map(pnm).join(', ')||'없음'}`,`받는 선수: ${get.map(pnm).join(', ')||'없음'}`,pk.give.length?`보내는 지명권: ${pk.give.map(pkName).join(', ')}`:'',pk.get.length?`받는 지명권: ${pk.get.map(pkName).join(', ')}`:'',`${cash>0?`현금 ${money(cash)} 얹음 · `:cash<0?`현금 ${money(-cash)} 받음 · `:''}${sc.nx?'다음 시즌 연봉':'연봉'} ${sc.d>=0?'+':''}${money(sc.d)}/년 · 예산 여유 ${money(ra.before)} → ${money(ra.after)}`,Math.abs(ra.dI)>=10?`예산 여유 변화 = 올해 지출 ${ra.dE>=0?'+':'-'}${money(Math.abs(ra.dE))}, 예상 수입 ${ra.dI>=0?'+':'-'}${money(Math.abs(ra.dI))} (전력이 바뀌면 관중·광고 수입 전망도 바뀝니다)`:'',tradeRosterTxt(give,get),(()=>{ const P=ysRoomPlan(tid,get,give); return P.need&&P.ok?`육성선수: ${ysRoomTxt(P)}`:''; })(),cp1>cap&&cp1>cp0?`샐러리캡: 상위 40명 연봉 ${money(cp1)} / 상한 ${money(cap)} · ${capStateTxt(cp1)} (시즌 끝까지 넘으면 결산 때 냅니다)`:''],cw,ok:cw?'그래도 제안':undefined,warn:(cw?`이 트레이드로 ${cw} `:'')+'상대가 받아들이면 바로 성사되고 되돌릴 수 없습니다.',chk:()=>(G.trades||[]).length}; }
+  const sc=tradeSalChg(give,get), funds=tradeFunding(G.user,give,get,cash||0); const cp0=tradeCapPay(G.user) /* 겨울엔 다음 시즌 기준(cp1과 같게, 검수 11-09v) */, cp1=tradeCapPay(G.user,get,give), cap=capOf(sponSeason()); if(cash){ ra.after-=cash; } /* 얹는 현금도 예산 여유에서 나간다 */
+  return {subj:`${tshort(tid)}와(과) 트레이드`,kind:'트레이드',lines:[`보내는 선수: ${give.map(pnm).join(', ')||'없음'}`,`받는 선수: ${get.map(pnm).join(', ')||'없음'}`,pk.give.length?`보내는 지명권: ${pk.give.map(pkName).join(', ')}`:'',pk.get.length?`받는 지명권: ${pk.get.map(pkName).join(', ')}`:'',`${cash>0?`현금 ${money(cash)} 얹음 · `:cash<0?`현금 ${money(-cash)} 받음 · `:''}${sc.nx?'다음 시즌 연봉':'연봉'} ${sc.d>=0?'+':''}${money(sc.d)}/년 · 이적자금 ${money(funds.before)} → ${money(funds.after)}`,Math.abs(ra.dI)>=10?`결산 전망 변화 · 올해 지출 ${ra.dE>=0?'+':'-'}${money(Math.abs(ra.dE))}, 예상 수입 ${ra.dI>=0?'+':'-'}${money(Math.abs(ra.dI))} (전력이 바뀌면 관중·광고 수입 전망도 바뀝니다)`:'',tradeRosterTxt(give,get),(()=>{ const P=ysRoomPlan(tid,get,give); return P.need&&P.ok?`육성선수: ${ysRoomTxt(P)}`:''; })(),cp1>cap&&cp1>cp0?`샐러리캡: 상위 40명 연봉 ${money(cp1)} / 상한 ${money(cap)} · ${capStateTxt(cp1)} (시즌 끝까지 넘으면 결산 때 냅니다)`:''],cw,ok:cw?'그래도 제안':undefined,warn:(cw?`이 트레이드로 ${cw} `:'')+'상대가 받아들이면 바로 성사되고 되돌릴 수 없습니다.',chk:()=>(G.trades||[]).length}; }
+/* Recheck a quoted payment before running it, including after a club,
+   date or budget change while the confirmation dialog was open. */
+function buildApproval(p,route='cash'){
+  const game=G, day=G.day, t=team(p.tid), cash=t.cash;
+  return ()=>{
+    if(G!==game||proLocked()||G.user!==p.tid||G.day!==day||team(p.tid)!==t||t.cash!==cash)return false;
+    const next=buildProject(p.kind,p.k);
+    return next?.ways[route].ok&&next.lv===p.lv&&next.c===p.c&&next.room.available===p.room.available;
+  };
+}
+/* Use the same season forecast as the operating balance. The completed
+   home schedule can make this year's increase smaller than a full year. */
+function stadOpsEstimate(p){
+  const {tid,k,lv}=p,t=team(tid),st=stadOf(tid);
+  return viewMemoHold(()=>b3Quote(tid,()=>{
+    const initial=b3Row(tid,'o');
+    if(!initial)return null;
+    const before=initial.left;
+    const job={k,lv:lv+1,st:G.day,done:G.day+STAD_DAYS[lv+1]};
+    t.stad={...st,lv:{...st.lv},build:[...(st.build||[]),job]};
+    try{
+      const final=b3Row(tid,'o'),after=final.left;
+      return {before,after,delta:final.u-initial.u,revenue:final.a-initial.a};
+    }finally{t.stad=st;}
+  }));
+}
+function stadOpsPreview(p){
+  const estimate=stadOpsEstimate(p);
+  if(!estimate)return '';
+  const {before,after,delta,revenue}=estimate;
+  const amount=delta===0?'변동 없음':`${delta>0?'+':''}${money(delta)}`;
+  return `${sponSeason()}년 유지비 ${amount}${revenue?` · 예상 수입 반영 ${revenue>0?'+':''}${money(revenue)}`:''} · 운영 잔액 ${money(before)} → ${money(after)}${after<0?' (예산 초과 예상)':''}`;
+}
+function stadApproval(k,split){
+  const p=buildProject('stad',k),route=split?'city':'cash';
+  if(!p?.ways[route].ok)return null;
+  const {c,lv,label}=p,due=p.ways[route].due;
+  const pay=split?`공사비 ${money(c)} 중 구단 ${money(due)} · 지자체 ${money(c-due)}`:`공사비 ${money(c)} · ${capexTxt()}`;
+  return {checkBuild:buildApproval(p,route),noMail:split,kind:'구장',
+    chk:()=>stadOf(p.tid).build?.some(x=>x.k===k&&x.lv===lv+1)?1:0,
+    subj:`${label} ${lv+1}단계 ${split?'지자체 분담 협의':'공사'}`,
+    lines:[pay,...spendSplitLines(due),`공사 ${STAD_DAYS[lv+1]}일 · 유지비 연 +${money(STAD_UP[lv+1]-STAD_UP[lv])}`,
+      stadOpsPreview(p),split?`협의가 결렬되면 공사비는 나가지 않습니다. 다시 협의하려면 ${STAD_CITY_GAP}일을 기다려야 합니다.`:''],
+    warn:split?'분담이 성사되면 구단 부담금을 내고 바로 공사를 시작합니다.':'공사비는 바로 나가고 되돌릴 수 없습니다.',
+    ok:split?'분담 협의':'공사 시작'};
+}
 const GUARD={
   /* 카페 11-19: 지명 건너뛰기는 너무 쉽게 눌렸다. 이번 지명은 확인 창 1단계, 남은 지명 전부는 확인 버튼이 2초 뒤에 켜지는 확인 창. 저장·자동 진행 로직은 그대로(확인 뒤 원래 동작) */
   passPick(){ const d=G.draft, pk=d&&!d.done&&d.picks[d.cur]; if(!pk||pk.tid!==G.user)return null; if(draftColMust(G.user))return null; /* 막히는 건너뛰기는 확인 창 없이 바로 안내(A.passPick toast) */ const left=d.picks.slice(d.cur).filter(x=>x.tid===G.user).length;
@@ -17,8 +63,9 @@ const GUARD={
     return {head:'신인 드래프트',kind:'드래프트',noMail:true,armMs:2000,subj:live?`남은 우리 지명 ${left}번을 모두 건너뛸까요?`:`드래프트가 열리면 우리 지명 ${left}번을 모두 건너뛰도록 정할까요?`,ok:`건너뛰기 ${left}번`,no:'취소',lines:[...(live&&(()=>{ const S=draftColState(G.user); return S&&!S.ok&&S.avail; })()?['리그 대졸 의무 지명: 대졸 선수를 아직 뽑지 않아 마지막 지명 1번은 대졸 선수로 자동 지명합니다.']:!live?['리그 대졸 의무 지명: 대졸 선수를 1명 이상 뽑아야 해 마지막 지명 1번은 대졸 선수로 자동 지명합니다.']:[]),`${live?'지금부터 끝까지':'올해 드래프트에서'} 우리 순번 ${left}개를 모두 비웁니다. 신인은 한 명도 들어오지 않습니다.`,live?"진행 중에는 '그만두고 직접 고르기'로 멈출 수 있지만, 이미 지나간 순번은 되살릴 수 없습니다.":"드래프트 전에는 '해제'로 되돌릴 수 있습니다. 드래프트가 열리면 바로 적용됩니다."],warn:'지명권은 되돌릴 수 없습니다. 확인 버튼은 2초 뒤에 켜집니다.'}; },
   enlist(v){ const p=G.players[+v]; if(!p||!milFree(p))return null; const d=depth(G.user); const role=[...d.start].some(x=>x.id===p.id)?'주전':d.sp.some(x=>x.id===p.id)?'선발 로테이션':d.pen.slice(0,4).some(x=>x.id===p.id)?'필승조':p.e1?'1군 백업':'2군';
     const from=G.day+14, to=from+MIL_DAYS; return {subj:`${p.name} 현역 입대`,kind:'병역',lines:[`${posLabel(p)} · ${p.age}세 · 지금 ${role}`,`입대 ${dmd(from)} · 전역 예정 ${dmd(to)}(1년 6개월)`,'복무 중에는 로스터·연봉 총액에서 빠지고, 1군 기록이 없어 FA 연차로 치지 않습니다.','입대일 전까지는 병역 화면에서 예약을 취소할 수 있습니다.']}; },
-  signFc(v){ const p=G.players[+v]; if(!p||foreignCheck(G.user,p))return null; const [a,b]=roomWith(()=>{ const t0=p.team,s0=p.sal; const S=G.sea&&G.sea.fspend; const f0=S?S[G.user]:undefined; p.team=G.user; p.sal=p.ask; if(S&&(period()==='season'||G.day>=G.cal.open))S[G.user]=(f0||0)+Math.round(p.ask*remainFrac()); return ()=>{p.team=t0;p.sal=s0; if(S){ if(f0===undefined)delete S[G.user]; else S[G.user]=f0; } }; }); const bb=budget();
-    return {subj:`외국인 선수 ${p.name} 계약`,kind:'외국인',lines:[`${p.nat||''} · ${posLabel(p)} · ${p.age}세`,`연봉 ${money(p.ask)} (${Math.round(mvAdj(p.ask)/USD)}만 달러)`,`외국인 배정 예산 남은 ${money(bb.fRoom)} → ${money(Math.max(0,bb.fRoom-p.ask))}`,`예산 여유 ${money(a)} → ${money(b)}`],warn:'계약하면 되돌릴 수 없습니다. 방출해도 계약은 정리해야 합니다.'}; },
+  signFc(v){ const p=G.players[+v]; if(!p||foreignCheck(G.user,p))return null;
+    const F={g:p.ask,i:0};
+    return {subj:`외국인 선수 ${p.name} 계약`,kind:'외국인',lines:[`${p.nat||''} · ${posLabel(p)} · ${p.age}세`,`연봉 ${money(p.ask)} (${usdT(p.ask)})`,foYearCostText(F),foRegistrationText(F,p),'외국인 연봉은 영입 예산·운영비와 별도로 결산합니다.'],warn:'계약하면 되돌릴 수 없습니다. 방출해도 보장액은 남습니다.'}; },
   signF(v){ return GUARD.signFc(v); },
   tsugGo(v){ const [src,i]=v.split(':'); const x=(src==='k'?UI._tsugK:src==='f'?UI._find:src==='r'?((UI._rec&&UI._rec.list)||[]):UI._tsug||[])[+i]; if(!x||!tsugValid(x))return null; return tradeDoc(x.tid,x.give,[x.id]); },
   mktGo(v){ const x=(UI._mkt||[])[+v]; const m=UI.findM; if(!x||m==null)return null; return tradeDoc(x.tid,[m],x.give); },
@@ -40,15 +87,15 @@ const GUARD={
     const comp=p.faGrade==='C'?`보상금 ${money(Math.round(ps*1.5))}`:`보호 ${g.prot}명 밖 선수 1명 + ${money(ps*g.withP)}, 또는 선수 없이 ${money(ps*g.cash)} (상대 구단 선택)`;
     return {subj:`FA ${p.name} 우선 제안 수락`,kind:'FA',lines:[`${posLabel(p)} · ${p.age}세 · ${p.faGrade}등급 · 원소속 ${tshort(p.faFrom)}`,`${o.years}년 · 연 ${money(o.annual)} · 총 ${money(o.annual*o.years)}`,`보상: ${comp}`,`정원: ${rosterSumTxt(G.user)}`],warn:'결재하면 바로 계약되고 되돌릴 수 없습니다.'}; },
   faLL(v){ const id=+v; if(agLastLookBlock(id))return null; const p=G.players[id]; const mk=G.fa&&G.fa.mk&&G.fa.mk[id]; if(!p||!mk||!mk.ll)return null; return {subj:`${p.name} 라스트 룩`,kind:'FA',lines:[`${mk.ll.years}년 · 연 ${money(mk.ll.annual)} · 총 ${money(mk.ll.annual*mk.ll.years)}`,p.faFrom===G.user?'우리 구단 FA 잔류':`보상 대상: ${p.faGrade}등급 · 원소속 ${tshort(p.faFrom)}`,`정원: ${rosterSumTxt(G.user)}`],warn:'결재하면 바로 계약됩니다.'}; },
-  signFree(v){ const p=G.players[+v]; if(!p||G.unemp||freeWhy(p,G.user))return null; return {subj:`무적 선수 ${p.name} 계약`,kind:'선수',lines:[`${posLabel(p)} · ${p.age}세 · ${ovrSeenTxt(p)}${(()=>{ try{ const rp=scoutReport(p), T=rp.ofp!=null?potTierP(rp,p):null; return T?` · 잠재력 ${T.s}`:''; }catch(e){ return ''; } })()}`,`1년 · 연 ${money(freeAsk(p))}`,`정원: ${rosterSumTxt(G.user)}`,`계약하면 지금 ${rosterN(G.user)+1}명 · 다음 개막 ${rosterProj(G.user)+1}명 / 한도 ${ROSTER_MAX}명이 됩니다.`,...(()=>{ try{ const s=sponSeason(), cc=capOwnerCheck(capPayWith(G.user,p.id,freeAsk(p),s).tot,capPayWith(G.user,null,null,s).tot,s,'free'+p.id); return cc?[`샐러리캡: ${capOwnerTxt(cc)}`]:[]; }catch(e){ return []; } })()],warn:'계약하면 바로 등록됩니다.',chk:()=>G.players[+v]?.team===G.user?1:0}; },
+  signFree(v){ const p=G.players[+v]; if(!p||G.unemp||freeWhy(p,G.user))return null; return {subj:`무적 선수 ${p.name} 계약`,kind:'선수',lines:[`${posLabel(p)} · ${p.age}세 · ${ovrSeenTxt(p)}${(()=>{ try{ const rp=scoutReport(p), T=rp.ofp!=null?potTierP(rp,p):null; return T?` · 잠재력 ${T.s}`:''; }catch(e){ return ''; } })()}`,`1년 · 연 ${money(freeAsk(p))}`,`정원: ${rosterSumTxt(G.user)}`,`계약하면 지금 ${rosterN(G.user)+1}명 · 다음 개막 ${rosterProj(G.user)+1}명 / 한도 ${ROSTER_MAX}명이 됩니다.`,...(()=>{ try{ const cc=domesticCapCheck(p,G.user,freeAsk(p),'free'+p.id); return cc?[`샐러리캡: ${capOwnerTxt(cc)}`]:[]; }catch(e){ return []; } })()],warn:'계약하면 바로 등록됩니다.',chk:()=>G.players[+v]?.team===G.user?1:0}; },
   offer(v){ const id=+v; const p=G.players[id]; if(!p||!G.fa||p.faFrom===G.user||G.fa.offers[id]||faOutBlocked(G.user,p))return null; const o=UI.offer&&UI.offer.id===id?UI.offer:p.ask; const g=COMP[p.faGrade]; const ps=p.faPrevSal||0;
     const comp=p.faGrade==='C'?`보상금 ${money(Math.round(ps*1.5))}`:`보호 ${g.prot}명 밖 선수 1명 + ${money(ps*g.withP)}, 또는 선수 없이 ${money(ps*g.cash)} (상대 구단 선택)`;
     return {subj:`FA ${p.name} 영입 제안`,kind:'FA',lines:[`${posLabel(p)} · ${p.age}세 · ${p.faGrade}등급 · 원소속 ${tshort(p.faFrom)}`,`제시 ${o.years}년 · 연 ${money(o.annual)} · 총 ${money(o.annual*o.years)}`,`계약하면 보상: ${comp}`,`정원: ${rosterSumTxt(G.user)}`,'보상금은 올해 결산 지출로 잡혀 예산 여유가 그만큼 줄어듭니다.'],warn:'선수가 받아들이면 바로 계약되고 되돌릴 수 없습니다. 첫 제안 때만 묻습니다.'}; },
   personalCollect(v){ const X=typeof PL_COLL!=='undefined'&&PL_COLL[v]; if(!X||personalCollectWhy(v))return null; return {head:'개인 지갑',subj:`${X.l}: ${money(X.cost)}`,kind:'개인',noMail:true,lines:[`개인 잔액 ${pmoney(personalState().cash)} → ${pmoney(personalState().cash-X.cost)}`,'기록으로만 남고 다른 효과는 없습니다.'],warn:'개인 돈이 바로 나가고 되돌릴 수 없습니다.',ok:'구입하기'}; },
   personalGive(v){ const X=typeof PL_GIVE!=='undefined'&&PL_GIVE[v]; if(!X||personalGiveWhy(v))return null; const c=personalGiveCost(v); if(c<1000)return null; return {head:'개인 지갑',subj:`${X.l}: ${money(c)}`,kind:'개인',noMail:true,lines:[`개인 잔액 ${pmoney(personalState().cash)} → ${pmoney(personalState().cash-c)}`,X.d],warn:'개인 돈이 바로 나가고 되돌릴 수 없습니다. 구단 돈은 쓰지 않습니다.',ok:'기부하기'}; }, /* 10억 이상 사비 기부는 한 번 더 묻는다 */
-  buildFacItem(v){ facInit(); const D=FACI[v]; if(!D)return null; const lv=G.fac.it[v]||0; if(lv>=facMax(v)||G.fac.bld[v])return null; const c=D.c[lv+1]; return {subj:`${D.l} 공사: ${D.lv[lv+1]}`,kind:'시설',lines:[`공사비 ${money(c)} · ${capexTxt()}`,...spendSplitLines(c),`공사 기간 ${D.days[lv+1]}일 · 완공 후 유지비 연 ${money(D.up[lv+1])}`,D.d],warn:'시작하면 되돌릴 수 없습니다.',ok:'공사 시작'}; },
-  stadBuild(v){ const S=stadOf(G.user); const it=STAD_ITEMS.find(x=>x.k===v); if(!it)return null; const lv=S.lv[v]; if(lv>=STAD_MAX||(S.build||[]).some(b=>b.k===v))return null; const per=period(); if(per==='season'||per==='post')return null;
-    const c=STAD_COST[lv+1]; if(spendable(G.user)<c)return null; return {subj:`${it.l} ${lv+1}단계 공사`,kind:'구장',lines:[`공사비 ${money(c)} · ${capexTxt()}`,...spendSplitLines(c),`공사 ${STAD_DAYS[lv+1]}일 · 유지비 연 +${money(STAD_UP[lv+1]-STAD_UP[lv])}`],warn:'공사비는 바로 나가고 되돌릴 수 없습니다.',ok:'공사 시작'}; },
+  buildFacItem(v){ facInit(); const p=buildProject('fac',v); if(!p?.ways.cash.ok)return null; const {lv,c}=p,D=FACI[v]; return {checkBuild:buildApproval(p),chk:()=>G.fac.bld[v]?.lv===lv+1?1:0,subj:`${D.l} 공사: ${D.lv[lv+1]}`,kind:'시설',lines:[`공사비 ${money(c)} · ${capexTxt()}`,...spendSplitLines(c),`공사 기간 ${D.days[lv+1]}일 · 완공 후 유지비 연 ${money(D.up[lv+1])}`,D.d],warn:'시작하면 되돌릴 수 없습니다.',ok:'공사 시작'}; },
+  stadBuild(v){ return stadApproval(v,false); },
+  capex(v){ const [kind,k]=String(v).split(':'); return kind==='stad'?stadApproval(k,true):null; },
   protSubmit(v){ if(G.unemp)return null; const c=(G.comp||[]).find(x=>x.id===v); if(!c)return null; const g=COMP[c.grade]; const ids=protOf(c); if(ids.length>g.prot)return null; const out=compPool(G.user).filter(q=>!ids.includes(q.id)).sort((a,b)=>ovr(b)-ovr(a)).slice(0,4);
     return {subj:`보호선수 ${ids.length}명 명단 제출`,kind:'FA',lines:[`${tshort(c.from)}이(가) 명단 밖에서 1명을 데려가거나 보상금을 받습니다.`,`명단 밖 주요 선수: ${out.map(q=>`${q.name}(${posLabel(q)}, ${dvo(q)})`).join(', ')||'없음'}`],warn:'제출하면 바꿀 수 없습니다.'}; },
   jobYes(v){const j=jobGet(v);if(!j||j.done||G.day>=j.exp)return null;const tid=j.tid,t=team(tid),o=G.last&&G.last.order?G.last.order.findIndex(x=>x.tid===tid)+1:0;return {subj:`${tfull(t)} 단장 취임`,kind:'경력',lines:[j.terms?`제시 조건: 연봉 ${money(j.terms.sal)}, ${j.terms.yrs}년`:'제시 조건은 제의 소식에서 확인해 주세요.',`지난 시즌 ${o||'-'}위 · ${needText(tid)}`,...jobBrief(tid),'선수단·감독·코치진·재정은 이 구단 것을 그대로 이어받습니다.'],warn:'취임하면 되돌릴 수 없습니다.'}; },
@@ -57,7 +104,7 @@ const GUARD={
     if(e.k==='expGm'&&i===0){ const E=G.exp||{}; return {subj:'창단 단장 수락',kind:'경력',lines:[G.unemp?`한국시리즈가 끝난 다음 날 ${tfull(E)} 단장으로 부임합니다.`:`한국시리즈가 끝난 다음 날 ${tname(G.user)}을(를) 떠나 ${tfull(E)} 단장으로 부임합니다.`,G.unemp?'':'지금 구단과의 단장 계약은 그날 끝납니다.','그 전에는 단장 정보나 소식함에서 수락을 취소할 수 있습니다.'].filter(Boolean),warn:'부임한 뒤에는 되돌릴 수 없습니다.',ok:'수락합니다'}; } /* 카페 11-17: 창단 수락인 줄 모르고 눌렀다 */
     if(e.k!=='gmRenew')return null; const tr=team(G.user)?team(G.user).trust:50;
     if(i===2)return {subj:'단장 재계약 거절',kind:'경력',lines:[`${tname(G.user)}과(와)의 계약이 이번 시즌으로 끝납니다.`,'구단을 떠나 야인이 되고, 명성에 따라 다른 구단 제의를 기다립니다.'],warn:'거절하면 되돌릴 수 없습니다.'};
-    if(i===1&&tr<55)return {subj:'단장 연봉 인상 요구',kind:'경력',lines:[`구단주 신뢰 ${tr}: 신뢰가 낮으면 구단주가 제안을 거두고 계약이 끝날 수 있습니다.`],warn:'제안이 거둬지면 구단을 떠나게 됩니다.'};
+    if(i===1&&tr<55)return {subj:'단장 연봉 인상 요구',kind:'경력',lines:[`구단주 신뢰 ${ownerTrustText(tr)}: 신뢰가 낮으면 구단주가 제안을 거두고 계약이 끝날 수 있습니다.`],warn:'제안이 거둬지면 구단을 떠나게 됩니다.'};
     return null; },
   expGmCancel(){ const E=G.exp; if(!expGmCanCancel())return null; return {subj:'창단 단장 수락 취소',kind:'경력',lines:[`${tfull(E)} 창단 단장은 ${E.parent}이(가) 다른 사람에게 맡깁니다.`,G.unemp?'야인으로 남습니다.':`${tname(G.user)} 단장으로 그대로 남고, 지금 계약도 그대로입니다.`,`${E.parent}과(와)의 관계가 조금 상합니다(명성 -1).`],warn:'취소하면 이번 창단 단장 제안은 다시 받을 수 없습니다.',ok:'수락 취소'}; },
   retireGM(){ return G.unemp?{subj:'단장 경력 마치기',kind:'경력',lines:[`단장 명성 ${G.rep} · 야인 ${Math.floor((G.day-(G.unemp.since??G.day))/30)}개월`],warn:'경력을 마치면 이 게임은 끝납니다. 새 게임은 시작 화면에서 할 수 있습니다.'}:null; },
@@ -71,8 +118,8 @@ const GUARD={
     return {subj:`남은 ${n}번 지명을 자동으로`,kind:'드래프트',lines:[`우리 남은 지명 ${n}번을 스카우트 추천대로 뽑습니다.`,'관심 선수(★)가 남아 있으면 먼저 고릅니다.','끝나면 지명 결과를 소식함으로 보고합니다.'],warn:'자동 지명은 되돌릴 수 없습니다.'}; },
   fdPick(v){ const p=G.players[+v]; const M=fdMoney(); if(!p||!M||p.sal<=M.room-M.W)return null;
     return {subj:`${p.name} 지명: 연봉 한도 확인`,kind:'드래프트',lines:[`${p.name} 연봉 ${money(p.sal)} · ${tContract(p)}`,`지명 후 국내 연봉 ${money(M.spent+p.sal)} / 한도 ${money(M.lim)}`,`남은 지명 ${Math.max(0,M.left-1)}번과 자동 배분 ${M.autoN}명(약 ${money(M.W)})을 더하면 한도를 넘을 수 있습니다.`,M.capBound?'샐러리캡을 넘기면 시즌 끝에 초과분의 30%를 경쟁균형세로 냅니다. 구단주 신뢰도 초과 폭만큼 떨어지고, 다음 시즌 모기업 지원 한도가 초과분의 절반만큼 줄어듭니다.':'재정 여력을 넘기면 적자가 나고 구단주 신뢰가 떨어집니다.',...(M.spent+p.sal>capOf(G.year)*1.1?[`지명하면 상한을 ${money(M.spent+p.sal-capOf(G.year))} 넘습니다(상한의 ${Math.round((M.spent+p.sal)/capOf(G.year)*100)}%).`]:[])],warn:'그래도 지명하려면 결재하세요.'}; },
-  hireCoach(v){ const [id,y,pr,rl]=v.split(':'); const c0=(G.cmarket||[]).find(x=>x.id===id); if(!c0)return null; const to=rl&&CROLE[rl]?rl:c0.role; const c=to===c0.role?c0:Object.assign({},c0,{role:to},cRoleSkDv(c0,to)); /* 89e 다른 보직 제안: 그 보직 기준 지도·육성 */ const old=(G.coach[G.user]||{})[c.role]; const b=budget(); const P=+pr||0;
-    return {subj:`${CROLE[c.role].l} ${c.name} 영입${to!==c0.role?` (${CROLE[c0.role].l} 후보, 보직 ${CRP_L[cRolePref(c0,to)]})`:''}`,kind:'코치',lines:[`계약 ${y}년 · 연봉 ${money(cmPremSal(c,P))}${P?` (요구 연봉 ${money(c.sal)} +${Math.round(P*100)}%)`:''}`,old?`지금 ${CROLE[c.role].l} ${old.name}은(는) 계약을 끝내고 나갑니다. 잔여 연봉 정산 ${money(coachSev(old))}.`:'빈자리를 채웁니다.',...(ctStartS()>G.year?[`${ctStartS()}시즌부터 합류합니다. 그전까지 이 자리는 빈자리로 계산합니다(능력이 떨어진 것이 아닙니다). 합류하면 지도 ${dv(effC(c,G.user,'sk',1))} · 육성 ${dv(effC(c,G.user,'dv',1))}로 일합니다.`]:[]),...(to!==c0.role?[`${CROLE[to].l}(으)로 일하면 지도 ${dv(c.sk)} · 육성 ${dv(c.dv)} (${CROLE[c0.role].l}에서는 ${dv(c0.sk)} · ${dv(c0.dv)}).`]:[]),`예산 여유 ${money(b.roomGoal)}`],warn:'계약하면 기간 동안 연봉이 나갑니다.'}; },
+  hireCoach(v){ const [id,y,pr,rl]=v.split(':'); const c0=(G.cmarket||[]).find(x=>x.id===id); if(!c0)return null; const to=rl&&CROLE[rl]?rl:c0.role; const c=to===c0.role?c0:Object.assign({},c0,{role:to},cRoleSkDv(c0,to)); /* 89e 다른 보직 제안: 그 보직 기준 지도·육성 */ const old=(G.coach[G.user]||{})[c.role]; const P=+pr||0;
+    return {subj:`${CROLE[c.role].l} ${c.name} 영입${to!==c0.role?` (${CROLE[c0.role].l} 후보, 보직 ${CRP_L[cRolePref(c0,to)]})`:''}`,kind:'코치',lines:[`계약 ${y}년 · 연봉 ${money(cmPremSal(c,P))}${P?` (요구 연봉 ${money(c.sal)} +${Math.round(P*100)}%)`:''}`,old?`지금 ${CROLE[c.role].l} ${old.name}은(는) 계약을 끝내고 나갑니다. 잔여 연봉 정산 ${money(coachSev(old))}.`:'빈자리를 채웁니다.',...(ctStartS()>G.year?[`${ctStartS()}시즌부터 합류합니다. 그전까지 이 자리는 빈자리로 계산합니다(능력이 떨어진 것이 아닙니다). 합류하면 지도 ${dv(effC(c,G.user,'sk',1))} · 육성 ${dv(effC(c,G.user,'dv',1))}로 일합니다.`]:[]),...(to!==c0.role?[`${CROLE[to].l}(으)로 일하면 지도 ${dv(c.sk)} · 육성 ${dv(c.dv)} (${CROLE[c0.role].l}에서는 ${dv(c0.sk)} · ${dv(c0.dv)}).`]:[]),...cmBidLines(c0,to,P)],warn:'계약하면 기간 동안 연봉이 나갑니다.'}; },
   hireScout(v){ const s=scoutMkt().find(x=>x.id===v); if(!s)return null; return {subj:`스카우트 ${s.name} 영입`,kind:'스카우트',lines:[`능력 ${s.skill} · ${s.region} 출신`,`연봉 ${money(s.sal||0)}`,`고용 ${scCount()+1}/${scoutMax()}명`,'아직 아무도 맡지 않은 업무가 있으면 그 자리에 먼저 배치합니다.'],warn:'처음 30일은 적응 기간입니다.'}; },
   anaHire(v){ const a=anaMarket().find(x=>x.id===v); if(!a)return null; return {subj:`분석원 ${a.name} 영입`,kind:'전력분석',lines:[`${AROLE[a.role].l} · 능력 ${a.skill}`,`연봉 ${money(a.sal)}`,`고용 ${anaList().length+1}/${ANA_MAX}명`],warn:'처음 30일은 적응 기간이라 효과가 절반입니다.'}; },
   buyBus(v){ const B=BUS[+v]; if(!B||+v<=busLv())return null; const t=team(G.user); return {subj:`구단 버스 교체: ${B.l}`,kind:'시설',lines:[`구입비 ${money(B.c)} · ${capexTxt()}`,`유지비 연 ${money(B.up)}`,`원정 경기 피로 ${B.f>0?'+':''}${Math.round(B.f*100)}%`],warn:t.indie?'구입비는 현금에서 바로 나갑니다.':'구입비는 현금에서 먼저 나가고, 모자란 몫은 결산 때 구단주 지원으로 메웁니다.'}; },
@@ -154,7 +201,7 @@ function cfmChanges(d){
 }
 function cfmRenderMv(){ let el=document.getElementById('cfm'); if(!el){ el=document.createElement('div'); el.id='cfm'; document.body.appendChild(el); }
   const c=UI.cfm; if(!c){ const was=!!el.querySelector('[role="dialog"]'); el.innerHTML=''; if(was)cfmFocusBack(); return; } const d=c.doc; const fin=cfmFocusIn(el);
-  el.innerHTML=`<div class="cfm-w${d.changes?' cfm-review':''}"><div class="cfm" role="dialog" aria-modal="true" aria-labelledby="cfm-t" tabindex="-1"><div class="cfm-h"><span>${d.changes?navIco('search'):''}${esc(d.head||'결재 요청')}</span><span>${d.head?'':'운영팀 · '}${G?dsh(G.day):''}</span></div><h3 id="cfm-t">${esc(d.subj)}</h3>${d.changes?cfmChanges(d):`<ul>${d.lines.filter(Boolean).map(l=>`<li>${esc(l)}</li>`).join('')}</ul>`}${d.warn?`<p class="cfm-x">${esc(d.warn)}</p>`:''}<div class="cfm-b">${d.primaryNo?`<button class="btn" data-a="cfmOk">${esc(d.ok||'진행(결재)')}</button><button class="btn primary" data-a="cfmNo">${esc(d.no||'취소')}</button>`:`<button class="btn" data-a="cfmNo">${esc(d.no||'취소')}</button><button class="btn primary" data-a="cfmOk">${esc(d.ok||'진행(결재)')}</button>`}</div></div></div>`;
+  el.innerHTML=`<div class="cfm-w${d.changes?' cfm-review':''}"><div class="cfm" role="dialog" aria-modal="true" aria-labelledby="cfm-t" tabindex="-1"><div class="cfm-h"><span>${d.changes?navIco('search'):''}${esc(d.head||'결재 요청')}</span><span>${d.head?'':'운영팀 · '}${G?dsh(G.day):''}</span></div><h3 id="cfm-t">${esc(d.subj)}</h3>${d.changes?cfmChanges(d):`<ul>${d.lines.filter(Boolean).map(l=>`<li>${esc(l)}</li>`).join('')}</ul>`}${d.warn?`<p class="cfm-x">${esc(d.warn)}</p>`:''}<div class="cfm-b${d.buildMove||d.checkBuild?' cfm-build':''}">${d.primaryNo?`<button class="btn" data-a="cfmOk">${esc(d.ok||'진행(결재)')}</button><button class="btn primary" data-a="cfmNo">${esc(d.no||'취소')}</button>`:`<button class="btn" data-a="cfmNo">${esc(d.no||'취소')}</button><button class="btn primary" data-a="cfmOk">${esc(d.ok||'진행(결재)')}</button>`}</div></div></div>`;
   try{ josaFix(el); }catch(e){} if(d.armMs){ const b=el.querySelector('[data-a="cfmOk"]'), t0=Date.now(), ok=d.ok||'진행(결재)'; b.disabled=true; b.setAttribute('aria-disabled','true'); const tick=()=>{ if(UI.cfm!==c||!b.isConnected)return; const left=Math.ceil((d.armMs-(Date.now()-t0))/1000); if(left>0){ b.textContent=`${ok} (${left}초)`; setTimeout(tick,200); } else { b.disabled=false; b.removeAttribute('aria-disabled'); b.textContent=ok; } }; tick(); } /* 되돌릴 수 없는 일괄 처리: 확인 버튼을 잠깐 잠근다(카페 11-19) */ fin(); }
 /* 길게 진행(플레이테스트 3: 시즌 한 번에 시리즈 단위 70번 클릭): 1주일 · 한 달 · 다음 주요 일정 전날까지. 중요한 소식·결정이 생기면 그 전에 멈춘다 */
 function advKeyList(){ const c=G.cal||{}, d=G.day, y=G.year, L=[]; const add=(n,t)=>{ if(Number.isFinite(n)&&n-1>d&&!L.some(x=>x[0]===n))L.push([n,t]); };
@@ -184,7 +231,9 @@ function saveConfirm(doc,run){
   cfmRender();
 }
 A.cfmNo=function(){ const c=UI.cfm; UI.cfm=null; cfmRender(); if(c&&c.doc&&c.doc.noGo)c.doc.noGo(); };
-A.cfmOk=function(){ const c=UI.cfm; if(!c)return; UI.cfm=null; cfmRender(); if(c.run)return c.run(); if(c.doc.onOk)c.doc.onOk(); const n0=c.doc.chk?c.doc.chk():null; UI._cfmWhy=null; UI._cfmPass=c.doc; const s0=G.mailSeq||0; try{ A[c.k](c.v); }finally{ UI._cfmPass=false; }
+A.cfmOk=function(){ const c=UI.cfm; if(!c)return; UI.cfm=null; cfmRender(); if(c.run)return c.run();
+  if(c.doc.checkBuild&&!c.doc.checkBuild()){ render(); toast('공사 조건이나 예산이 바뀌었습니다. 다시 확인해 주세요.'); return; }
+  if(c.doc.onOk)c.doc.onOk(); const n0=c.doc.chk?c.doc.chk():null; UI._cfmWhy=null; UI._cfmPass=c.doc; const s0=G.mailSeq||0; try{ A[c.k](c.v); }finally{ UI._cfmPass=false; }
   if(c.doc.noMail){ save(); return; } const done=c.doc.chk?c.doc.chk()>n0:true; const B=cfmBundle(s0);
   const m=mail('운영팀',`결재 ${done?'완료':'(불발)'}: ${c.doc.subj}`,c.doc.lines.filter(Boolean).join('\n')+(c.doc.chk&&!done?`\n\n${UI._cfmWhy||'상대 구단이 받아들이지 않아 성사되지 않았습니다.'}`:'')+B.txt,{kind:'결재',acts:B.acts}); m.read=!B.n; save(); };
 /* 결재 한 번으로 여러 부서가 따로 보낸 소식(선임 안내·사단 합류·인기 상승 등)은 결재 완료 소식 하나로 묶는다.
@@ -255,7 +304,7 @@ document.addEventListener('click',e=>{
     const navigation=['hsalOpen','hsalLegend','hsalShow','hsalGroup','hsalPage','hsalClear','hsalFind','hsoGo','amDesk','amArea','amTrendSpan','amPick','amPathKind','amPathPage','amInning','amMatchKind','amMatchPick','amInviteGo','phoneBack','invSel','invPreview','secgo','secfold','secfoldm','ovGo', /* 12-04: shell tab row and its ▾ menus are navigation; a quick second tab tap was dropped */'ovlClub','ovlPlayer','ovlPerson','ovClubKind','publicRosterMode','publicRosterSort','lrec','stxSort','lsort','injSort','rseSort','ulDsSort','rcolPick','advStop','tab','sub','go','retiredGo','trophyGo','retT','atT','itab','ovsPick','ovsList','ovsFlt','ovsBulkOpen','ovsBulkClose','ovsBulkTog','ovsCenter','protOpt','cpPos','peopleStep','relGo','pgGo','ptab','cardFlip','cardNext','cardPrev','cardHome','stopTg','advAskTog','crole','csort','coachSlot','coachFind','smkGo','smkK','smkSrc','findPos','findTeam','findSort','tside','tpool','tsideGo','dpick','jumpTo','tradePick','tradeReview','tpartner','tradeGm','toTrade','toTradeGive','networkOpen','networkPerson','networkRecruit','networkFilter','networkSearch','networkReset','networkPage','coachStudyOpen','coachStudyProgram','coachStudyFocus','relBulkMode','relBulkToggle','relBulkAll','relBulkClear','relBulkTopic','freePage','freeSort','freeReset','fbarTog','fbarReset','fbqClear','freeOpt','gpTap','gpSplit','gpSort', /* The original and its follow-up share a link position. Replies remain guarded. */'galJump','galArticle','galHub','galMoment',
       /* A report can place the series link under the preceding mail row.
          These only navigate. Delivery settings and submissions stay guarded. */
-      'gpBriefInbox','gpMatchup','gpPrepOpen','gpPanel','gpTab','gpSituation','gpAnalyze','gpLibrary','gpDetailed','gpReviewBox'].includes(a);
+      'fanMapR','fanLeague','gpBriefInbox','gpMatchup','gpPrepOpen','gpPanel','gpTab','gpSituation','gpAnalyze','gpLibrary','gpDetailed','gpReviewBox'].includes(a);
     // The view switch may appear directly under the report's discussion button.
     // Only navigation is exempt. Answers, visits and requests stay guarded.
     const topicNav=a==='meetDo'&&/^(?:desk:(mode|go|drill):|room:choose$)/.test(el.dataset.v||'');
@@ -278,7 +327,7 @@ document.addEventListener('change',e=>{ const el=e.target.closest('[data-a]'); i
 function selApply(el,e){ const a=el.dataset.a;
   if(a&&a.startsWith('lad')&&(el.tagName==='SELECT'||el.tagName==='INPUT')&&A[a]){A[a](el.value,el,e);return;}
   if(a&&/^ul[A-Z]/.test(a)&&el.tagName==='SELECT'&&A[a]){A[a](el.value,el,e);return;} /* 유저 래더 덱 고치기(src/ui/uladder) */
-  if((a==='admSort'||a==='fanLeagueYear')&&el.tagName==='SELECT'&&A[a]){A[a](el.value,el,e);return;}
+  if((a==='admSort'||a==='fanLeagueYear'||a==='fanMapT'||a==='ggYear')&&el.tagName==='SELECT'&&A[a]){A[a](el.value,el,e);return;}
   if((a==='troF'||a==='stalkT'||a==='mvF'||a==='amF'||['hsalYear','hsalSort','amArea','amPick','amKind','amPathYear','amMatchPick','amTrendArea','hsoCoach','hsoPro','hsoStudent','hsoSeries','hsoPledgePro','hsrPlayer','hsrClub'].includes(a)||a==='hsdF'||a==='hsqFo'||a==='hsqGF'||a==='hsfPlanM'||a==='hs3Task'||a==='mfFrom'||a==='secsel')&&el.tagName==='SELECT'&&A[a]){A[a](el.value,el,e);return;} /* 받은 트레이드 제안 세부 필터(권한 탭) */ /* 프런트컵 관리자 접수 목록 정렬·검색 */ /* 단장 대전 구단 만들기(src/ui/ladder) */
   if((a==='tcashR'||a==='tcashN')&&el.tagName==='INPUT'){ const lo=+el.min, hi=+el.max, v=a==='tcashN'?Math.round((+el.value||0)*10)*10:Math.round(+el.value||0); A.tcash(clamp(v,lo*(a==='tcashN'?100:1),hi*(a==='tcashN'?100:1))); return; } /* cafe 12-05 (날두날두맥도날두): trade cash by bar or typed amount in 0.1억 steps */
   if(a==='playerTab'){A.ptab(el.value);return;}
@@ -341,20 +390,37 @@ document.addEventListener('input',e=>{ const el=e.target.closest('[data-a]'); if
   if(el.dataset.a==='offA')A.offA(el.dataset.v,el);
   if(el.dataset.a==='extA')A.extA(el.dataset.v,el);
   if(el.dataset.a==='tcashR'){ const v=+el.value, n=document.querySelector('input[data-a=tcashN]'), l=document.getElementById('tcashL'); if(n)n.value=v/100; if(l)l.textContent=v>0?'주기':v<0?'받기':''; }
-  if(el.dataset.a==='mkt'){ const o=document.getElementById('mktv'); if(o)o.textContent=money(+el.value); } });
+  if(el.dataset.a==='mkt'){
+    const o=document.getElementById('mktv'),note=document.getElementById('mktimpact'),amount=+el.value;
+    if(o)o.textContent=money(amount);
+    if(note)note.innerHTML=marketingPreview(marketingPlan(amount===G.marketing?amount+(amount>=6000?-100:100):amount));
+  } });
 /* owner 12-04 예산 조정 ▾ panel (38_finance_tab b3PopHtml): one pool split 연봉 | 영입 | 운영 in 1% steps. Drag or arrow keys only preview (G untouched, no page render);
    확인 applies once through b3SplitSet; 취소, Esc or a click outside discards */
 let _b3drag=null, _b3pv=null; /* _b3pv: pending preview of the open panel {bar,d,p,o,hit} (p = 연봉 share, o = 운영 share of the pool) */
-function b3BarPaint(bar,d,p,o,hit){ const s=b3BarState(d,p,o,hit), q=k=>bar.querySelector(k), pc=v=>clamp(v,0,100).toFixed(2)+'%', T=Math.max(1,d.pool), on=d.pool>0;
+// The popup and its drag handlers run outside the normal render pass.
+function b3BarPaint(bar,d,p,o,hit){ return mvRun(()=>b3BarPaintView(bar,d,p,o,hit)); }
+function b3BarPaintView(bar,d,p,o,hit){ const s=b3BarState(d,p,o,hit), q=k=>bar.querySelector(k), pc=v=>clamp(v,0,100).toFixed(2)+'%', T=Math.max(1,d.pool), on=d.pool>0;
   q('.b3-p').style.width=pc(s.x1); const bs=q('.b3-s'); bs.style.left=pc(s.x1); bs.style.width=pc(s.x2-s.x1); const bo=q('.b3-o'); bo.style.left=pc(s.x2); bo.style.right='0';
   const za=q('.b3no-a'), zb=q('.b3no-b'), A0=100-d.oHi/T*100, B0=100-d.oLo/T*100; /* right handle cannot go left of A0 (owner cap) nor right of B0 */
   za.style.left='0'; za.style.width=pc(on?A0:0); za.style.display=on&&A0>.2?'':'none'; zb.style.left=pc(B0); zb.style.right='0'; zb.style.display=on&&B0<99.8?'':'none';
   const L=b3BarRange(d,'l',p,o), R=b3BarRange(d,'r',p,o), hl=q('.b3h-l'), hr=q('.b3h-r'), P=v=>Math.round(v/T*100);
   const hs=(h,x,ok,mn,mx,now,txt)=>{ h.style.left=pc(x); h.classList.toggle('off',!ok); h.setAttribute('tabindex',ok?'0':'-1'); if(ok)h.removeAttribute('aria-disabled'); else h.setAttribute('aria-disabled','true'); h.setAttribute('aria-valuemin',mn); h.setAttribute('aria-valuemax',mx); h.setAttribute('aria-valuenow',now); h.setAttribute('aria-valuetext',txt); };
   bar.classList.toggle('b3ov',on&&(s.x2-s.x1)/100*(q('.b3track').offsetWidth||300)<20); /* cafe 12-07: handles on top of each other are drawn side by side (연봉 left, 운영 right) so each can be grabbed */
-  hs(hl,s.x1,on&&L[1]>L[0],0,P(L[1]),P(p),s.lt); hs(hr,s.x2,on&&R[1]>R[0],100-P(R[1]),100-P(R[0]),100-P(o),s.rt); /* values are bar positions in %: right handle right = less 운영 */
+  hs(hl,s.x1,on&&L[1]>L[0],0,P(L[1]),P(p),s.lt); hs(hr,s.x2,on&&R[1]>R[0],P(d.pool-R[1]),P(d.pool-R[0]),P(d.pool-o),s.rt); /* values are bar positions in %: right handle right = less 운영 */
   const set=(k,v)=>{ const e=q(`[data-b3="${k}"]`); if(e)e.textContent=v; };
-  set('pp',s.pp+'%'); set('ps',s.ps+'%'); set('po',s.po+'%'); for(const k of ['p','s','o']){ set('a'+k,s.a[k]); set('l'+k,s.l[k]); } set('hint',s.hint); set('chg',s.chg); set('cap',s.cap); }
+  set('pp',s.pp+'%'); set('ps',s.ps+'%'); set('po',s.po+'%'); for(const k of ['p','s','o']){ set('a'+k,s.a[k]); set('l'+k,s.l[k]); } set('hint',s.hint); set('chg',s.chg); set('cap',s.cap);
+  const left={p:p-d.p,s:d.pool-p-o-d.s,o:o-d.o};
+  for(const k of ['p','s','o'])q('[data-b3="l'+k+'"]').classList.toggle('bad',d.L[k]+left[k]<0);
+  if(q('.fin-cover')){
+    const gap=b3BarGap(d,p,o), btn=q('[data-b3pop="fill"]');
+    set('gap',gap?'합계 '+money(gap)+' 부족':'부족한 예산 없음');
+    if(btn){
+      const fill=b3CoverSplit(d);
+      btn.textContent=p===fill.p&&o===fill.o?'되돌리기':fill.rest?'가능한 만큼 채우기':'부족분 맞추기';
+    }
+  }
+}
 /* a bar position (% of the pool, snapped to whole %) to the wanted share of the dragged handle */
 function b3BarAt(d,k,pct){ const a=clamp(Math.round(pct),0,100), T=d.pool; return k==='l'?Math.round(T*a/100):T-Math.round(T*a/100); }
 /* k 'l': wanted 연봉 share, k 'r': wanted 운영 share (may push the 연봉 handle, b3BarMove) */
@@ -362,14 +428,49 @@ function b3PvSet(k,v){ const P=_b3pv; if(!P)return; const m=b3BarMove(P.d,k,P.p,
 function b3PopOff(e){ const t=e.target; if(t&&t.closest&&(t.closest('.b3pop')||t.closest('.b3adj')||t.closest('.tip,.gtip,[role="tooltip"]')))return; b3PopClose(); }
 function b3PopClose(){ document.querySelectorAll('.b3pop').forEach(p=>p.remove()); _b3pv=null; _b3drag=null; document.querySelectorAll('.b3adj[aria-expanded="true"]').forEach(b=>b.setAttribute('aria-expanded','false'));
   removeEventListener('pointerdown',b3PopOff,true); removeEventListener('scroll',b3PopOff,true); }
-function b3PopOpen(btn){ b3PopClose(); try{ secMenuClose(); }catch(e){} const html=b3PopHtml(); if(!html||!btn)return; const w=document.createElement('div'); w.innerHTML=html; const p=w.firstElementChild; document.body.append(p);
-  const bar=p.querySelector('.b3bar'), d=JSON.parse(bar.dataset.b3bar); _b3pv={bar,d,p:d.p,o:d.o,hit:null}; b3BarPaint(bar,d,d.p,d.o,null);
+function b3PopOpen(btn){ b3PopClose(); try{ secMenuClose(); }catch(e){} if(!btn)return;
+  const shift=Number(btn.dataset.b3Shift||0), d=b3BarData();
+  if(!d)return;
+  if(!Number.isSafeInteger(shift)||shift>d.s||-shift>d.p){ toast('예산이 바뀌었습니다. 남은 금액을 다시 확인하세요.'); return; }
+  const w=document.createElement('div');
+  w.innerHTML=mvRun(()=>b3PopHtml(d,!!shift));
+  const p=w.firstElementChild, bar=p.querySelector('.b3bar');
+  document.body.append(p);
+  _b3pv={bar,d,p:d.p+shift,o:d.o,hit:null,tid:G.user,y:sponSeason()};
+  b3BarPaint(bar,d,d.p+shift,d.o,null);
   const r0=btn.getBoundingClientRect(), Z=+(document.documentElement.style.zoom||1)||1, VW=innerWidth/Z, VH=innerHeight/Z, r={right:r0.right/Z,top:r0.top/Z,bottom:r0.bottom/Z}; /* cafe 12-05 (마스터쉐프): big screens zoom the page (appZoom), so fixed boxes are placed in zoomed px */ if(innerWidth<700){ p.style.left='8px'; p.style.right='8px'; p.style.width='auto'; } else { const pw=p.offsetWidth; p.style.left=Math.max(8,Math.min(r.right-pw,VW-pw-8))+'px'; }
-  const h=p.offsetHeight, below=r.bottom+4, up=r.top-4-h; p.style.top=Math.round(below+h<=VH-8||up<8?Math.max(8,Math.min(below,VH-h-8)):up)+'px'; /* under the button; above it when there is no room below (PC right column) */
+  // The three mobile rows make the button sit halfway down the screen.
+  // Center once so dragging a handle never shifts it when the hint wraps.
+  const h=p.offsetHeight, below=r.bottom+4, up=r.top-4-h;
+  const top=innerWidth<700?Math.max(8,(VH-h)/2):
+    below+h<=VH-8||up<8?Math.max(8,Math.min(below,VH-h-8)):up;
+  p.style.top=Math.round(top)+'px';
   btn.setAttribute('aria-expanded','true'); const f=p.querySelector('.b3h:not(.off)')||p.querySelector('[data-b3pop="cancel"]'); if(f)f.focus({preventScroll:true});
   setTimeout(()=>{ if(!document.querySelector('.b3pop'))return; addEventListener('pointerdown',b3PopOff,true); addEventListener('scroll',b3PopOff,true); },0); }
-function b3PopApply(){ const P=_b3pv; if(!P)return; const {d,p,o}=P; b3PopClose(); if(p===d.p&&o===d.o)return; const r=b3SplitSet(G.user,{p,o}); if(typeof r==='string')toast(r); save(); render(); }
-document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-b3pop]'); if(!b)return; e.preventDefault(); if(b.dataset.b3pop==='ok')b3PopApply(); else b3PopClose(); });
+function b3PopFill(){
+  const P=_b3pv;
+  if(!P)return;
+  const next=b3CoverSplit(P.d);
+  if(!next)return;
+  const x=P.p===next.p&&P.o===next.o?P.d:next;
+  P.p=x.p; P.o=x.o; P.hit=null;
+  b3BarPaint(P.bar,P.d,P.p,P.o,null);
+}
+function b3PopApply(){
+  const P=_b3pv;
+  if(!P)return;
+  const {d,p,o}=P;
+  b3PopClose();
+  if(p===d.p&&o===d.o)return;
+  // A pending approval is only valid for the budget that was previewed.
+  if(P.tid!==G.user||G.unemp||P.y!==sponSeason()||JSON.stringify(d)!==JSON.stringify(b3BarData())){
+    toast('예산이 바뀌었습니다. 남은 금액을 다시 확인하세요.'); return;
+  }
+  const r=b3SplitSet(G.user,{p,o});
+  if(typeof r==='string'){ toast(r); return; }
+  save(); render();
+}
+document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-b3pop]'); if(!b)return; e.preventDefault(); if(b.dataset.b3pop==='ok')b3PopApply(); else if(b.dataset.b3pop==='fill')b3PopFill(); else b3PopClose(); });
 document.addEventListener('pointerdown',e=>{ const h=e.target.closest&&e.target.closest('.b3pop .b3h'); if(!h||h.classList.contains('off')||!_b3pv)return; const P=_b3pv, bar=P.bar;
   e.preventDefault(); try{ h.setPointerCapture(e.pointerId); }catch(err){} h.focus({preventScroll:true}); const k=h.dataset.b3h;
   const o=bar.querySelector('.b3h-'+(k==='l'?'r':'l')), cx=el=>{ const b=el.getBoundingClientRect(); return b.left+b.width/2; }, both=o&&!o.classList.contains('off')&&Math.abs(cx(o)-cx(h))<10; /* handles on top of each other: the first move direction picks the one that can move */

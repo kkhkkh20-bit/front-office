@@ -132,7 +132,7 @@ function winterNameFix(){ const W=G&&G.winS, P=W&&W.pred, nm=meName(); if(!P||!n
   for(const n of G.news||[])if(n.id===P.nid){ n.t=f(n.t); n.b=f(n.b); }
   for(const w of G.wire||[])if(w.k==='단장'&&w.d===P.d)w.t=f(w.t); }
 function winterOwnerMail(tid){ const t=team(tid), P=winPrev(tid), own=bossOf(tid).own.name, ty=t.owner||'win', L=[];
-  L.push(`${own} 회장입니다. ${tname(tid)} 단장을 맡아 주셔서 고맙습니다. 한국시리즈가 끝났고, 이제 겨울 준비가 단장님 몫입니다.`);
+  L.push(`${own} 구단주입니다. ${tname(tid)} 단장을 맡아 주셔서 고맙습니다. 한국시리즈가 끝났고, 이제 겨울 준비가 단장님 몫입니다.`);
   L.push(P.champ?`지난 시즌 우리는 우승했습니다. 쉽게 얻은 결과가 아니니 이 전력을 지키는 일이 먼저입니다.`:P.runner?`지난 시즌 한국시리즈까지 갔지만 마지막에 졌습니다. 한 걸음이 모자랐습니다.`:P.ps?`지난 시즌 정규시즌 ${P.rk}위로 가을야구에 나갔지만 일찍 끝났습니다.`:P.rk>0?`지난 시즌 정규시즌 ${P.rk}위에 그쳐 가을야구에 나가지 못했습니다.`:'');
   const top=P.champ||P.runner||(P.ps&&P.rk<=2);
   L.push(ty==='win'?(top?'올해도 우승 경쟁을 기대합니다. 가을야구는 기본으로 보겠습니다.':P.ps?'올해는 가을야구에서 더 높이 올라가 주길 바랍니다.':'올해는 가을야구 복귀를 첫 목표로 봅니다.')
@@ -299,7 +299,7 @@ function claimTeam(userTid,austK){ const W=G.winS&&G.winS.y===G.year+1?G.winS:nu
   planSup(); try{ ovrSnap(); growSnap(); rhSnap(); rmSnap(true); }catch(e){}
   try{ const b=budget(); const ci=capInfo(userTid); if(b.roomGoal<0||ci.over>0){ team(userTid).tight=G.year;
     mail('운영팀','재정 압박 구단입니다',`${W?'다음 시즌':'올해'} 예상 지출이 구단주가 정한 지원 한도를 ${money(-Math.min(0,b.roomGoal))} 넘습니다.${ci.over>0?` 연봉 총액(${money(ci.pay)})이 샐러리캡(${money(ci.cap)})도 ${money(ci.over)} 넘어 경쟁균형세가 붙습니다.`:''}\n\n이 구단의 첫 과제는 연봉 정리입니다. 고액 연봉 선수를 트레이드하거나, 외국인 선수 몸값을 낮추거나, 구단주에게 지원을 요청할 수 있습니다. 한도를 넘긴 채 시즌을 마치면 구단주 신뢰가 떨어집니다.`,{kind:'재정',acts:[{l:'재정 보기',a:'go',v:'club:fin'}]}); } }catch(e){}
-  if(W){ G.tut={step:0,done:false,win:W.y}; G.guideY=W.y; try{ winterArrive(userTid,pred); }catch(e){ console.error(e); } sendTut(); } else { sendTut(); tutTick(); } G.stops=[];
+  if(W){ G.tut={step:0,done:false,win:W.y}; G.guideY=W.y; try{ winterArrive(userTid,pred); }catch(e){ console.error(e); } sendTut(); b3WinterStart(); } else { sendTut(); tutTick(); } G.stops=[];
 }
 /* ===== 꼴찌팀으로 시작 (owner 11-27, cafe request): opt-in for 단장 취임 (take over). Off by default, so the default new game is unchanged.
    Story: last winter the club sold its stars. Before claimTeam the chosen club swaps its best regulars 1-for-1 with clearly weaker players of the

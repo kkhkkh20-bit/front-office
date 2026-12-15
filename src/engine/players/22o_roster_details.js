@@ -126,7 +126,14 @@ function exlLateApply(p,plan){
   if(!plan)return;
   const r=edrPlayer(p.id,plan.later);
   if(r.err)throw Error(r.err);
-  // A target can coincide with the generated platoon offset. Keep explicit
-  // zero offsets too, so exporting then changing a player ID retains the grade.
-  for(const k of ['vl','vr'])if(plan.later.rx?.[k]!=null)(p.rx??={})[k]??=0;
+  // Set explicit values even if the generated grade rounded to the same
+  // tenth. Process dependent grades after range/arm, in canonical order.
+  if(!plan.later.rx)return;
+  for(const [k] of RT2_FIELDS){
+    if(plan.later.rx[k]==null)continue;
+    const v=edrR1(+plan.later.rx[k]);
+    if((p.rx?.[k]==null||['rea','acc','dp','cs'].includes(k))&&rt2Val(p,k)!==v)rt2Set(p,k,v);
+    // Preserve explicit matches to the generated grade on the next export.
+    if(k!=='adp'||!p.foreign||p.adapt==null)(p.rx??={})[k]??=0;
+  }
 }

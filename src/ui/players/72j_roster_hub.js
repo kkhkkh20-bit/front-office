@@ -120,6 +120,7 @@ function hubEasyItem(it,mine,state,report){
     <div class="hub-tx">${hubPostTitle(it)}${it.tag?`<span class="hub-tag">${esc(hubTag(it.tag))}</span>`:''}${state}${local?'<span class="hub-saved">보관 중</span>':''}
       <span class="hub-m">${info}</span>${it.desc?`<span class="hub-d">${esc(it.desc)}</span>`:''}</div>
     <div class="hub-act">${shown?`<button class="btn primary" data-a="${UI.title?'hubPlay':'hubGet'}" data-v="${id}"${disabled}>${busy||action}</button>`:''}
+      ${shown&&UI.title?`<button class="btn" data-a="hubQuickEdit" data-v="${id}"${disabled}>사본 수정</button>`:''}
       <button class="btn hub-options" data-a="hubExtra" data-v="${id}" aria-expanded="${!!open}" aria-label="${esc(it.title)} ${open?'접기':'더보기'}">${open?'접기':'더보기'}</button></div>
     ${open?`<div class="hub-extra">
       <span class="hub-m">${esc([hubDay(it.created),'구단 '+it.clubs+'개',hubMB(it.bytes),'받기 '+it.downloads+'회'].join(' · '))} ${hubBalBadge(it)}</span>
@@ -135,7 +136,7 @@ const HUB_ORDER=[['pop','인기순'],['new','최신순'],['mine','내가 올린 
 function hubEasyBar(s,tabs){
   const r=UI.title&&UI.rs, work=r?.hubUse;
   const progress=work&&r.data&&RS_WORLDS[r.y]?.busy;
-  const help=UI.title?'제목을 누르면 소개와 댓글을 보고 사본을 편집할 수 있습니다. 래더·프런트컵에는 참여할 수 없습니다.':'먼저 변경 내용을 확인합니다. 적용을 누르기 전까지 지금 게임은 그대로입니다.';
+  const help=UI.title?'제목에서 소개·댓글 확인 · 래더와 프런트컵 제외':'먼저 변경 내용을 확인합니다. 적용을 누르기 전까지 지금 게임은 그대로입니다.';
   return `<div class="hub-bar">
     ${UI.title?`<select data-hub-sort aria-label="게시글 정렬 및 필터">${HUB_ORDER.map(([k,l])=>`<option value="${k}"${k===s.sort?' selected':''}>${l}</option>`).join('')}</select>`:`<div class="seg itabs" role="group" aria-label="정렬">${tabs}</div>`}
     <span class="hub-find"><input type="search" data-hub-q value="${esc(s.q)}" placeholder="제목·코드·링크" aria-label="제목 또는 공유 코드 검색" maxlength="512">
@@ -149,7 +150,7 @@ function hubEasyBar(s,tabs){
 function hubResetMenu(s){ s.extra=null; s.rep=null; s.delAsk=null; }
 function hubCancelUse(r){
   if(!r?.hubUse)return;
-  r.req?.abortWrite?.();
+  r.req?.abortWrite?.(); r.req?.abortWarm?.();
   r.req=null; r.hubUse=null; r.msg='';
   if(UI.hub){ UI.hub.getReq?.controller?.abort(); UI.hub.getting=null; UI.hub.getReq=null; UI.hub.msg=''; UI.hub.bad=false; }
 }
@@ -165,7 +166,7 @@ async function hubUseTitle(id,quick,edit=false){
     let saved=null;
     try{ saved=await rsLibGet(key); }catch(e){}
     if(!current())return;
-    if(saved&&r.sel===key&&r.preview){ r.hubParent=hubSource(saved); r.inspect=null; use.loaded=true; rsFinishHub(r); return; }
+    if(saved&&r.sel===key&&r.preview&&rsSameFile(r.data,saved)){ r.hubParent=hubSource(saved); r.inspect=null; use.loaded=true; rsFinishHub(r); return; }
     const file=saved?new File([saved.bytes],saved.name):await hubGetFile(id);
     if(!current())return;
     if(!file){ r.hubUse=null; hubDraw(); return; }
@@ -367,6 +368,7 @@ Object.assign(A,{
   },
   hubExtra(v){ const s=hubSt(), open=s.extra!==v; hubResetMenu(s); if(open)s.extra=v; hubDraw(); },
   hubPlay(v){ return hubUseTitle(v,true); },
+  hubQuickEdit(v){ return hubUseTitle(v,false,'quick'); },
   async hubFile(v){
     // The board also offers a portable copy without selecting a world or opening an editor.
     const r=UI.rs, s=hubSt(), it=hubById(s,v);

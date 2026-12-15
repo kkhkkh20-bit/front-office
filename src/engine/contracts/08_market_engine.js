@@ -12,7 +12,16 @@ function mktDepth(tid){ const k=mktKey(); if(_mkD.k!==k||_mkD.g!==G)_mkD={k,g:G,
 /* 선수의 시장 능력: 최근 성적과 능력을 섞고(성적 60%) 포지션 가치를 더한다(faWorth 기존 기준과 같다) */
 function mktBase(p){ const pf=perfOvr(p,3); return (pf==null?ovr(p):pf*.6+ovr(p)*.4); }
 /* 추가 승수: 그 구단 지금 주전(같은 자리)과 견준다. 야수는 자기 자리와 지명타자 중 큰 쪽, 선발은 5선발, 불펜은 필승조 4명 중 가장 약한 선수와 견준다 */
-function mktWins(t,p){ const d=mktDepth(t.id); const adj=mktBase(p)-ovr(p); let gain=0, own=0;
+function mktWins(t,p){
+  if(aiRecruitOn(t.id)&&p.team==null&&!p.foreign&&(p.faFrom!=null||p.faLeft)){
+    const fit=aiFaFit(t.id,p);
+    const quality=Math.max(0,(fit.value-MKT.repl)*aiJobRate(fit.k));
+    // Upgrading a starter also moves the previous regular to the bench or
+    // bullpen. Count only his depth value, never the new starter twice.
+    const reserve=Math.max(0,quality-Math.max(0,fit.wins))*MKT.depth;
+    return Math.max(0,fit.wins)+reserve;
+  }
+  const d=mktDepth(t.id); const adj=mktBase(p)-ovr(p); let gain=0, own=0;
   if(p.isP){ const sp=isSPr(p); if(sp){ const L=d.sp.filter(x=>x.id!==p.id).slice(0,5).map(spV); const inc=L.length>=5?Math.min(...L):42; const v=spV(p)+adj; gain=Math.max(0,v-inc)*MKT.sp; own=Math.max(0,v-MKT.repl)*MKT.sp; }
     else { const L=d.pen.filter(x=>x.id!==p.id).slice(0,4).map(penV); const inc=L.length>=4?Math.min(...L):42; const v=penV(p)+adj; gain=Math.max(0,v-inc)*MKT.rp; own=Math.max(0,v-MKT.repl)*MKT.rp; } }
   else { const at=k=>{ const q=d.ln&&d.ln[k]; return q&&q.id!==p.id?posScore(q,k):40; }; const vp=posScore(p,p.pos)+adj, vd=offV(p)+adj; gain=Math.max(0,vp-at(p.pos),vd-at('DH'))*MKT.hit; own=Math.max(0,vp-MKT.repl)*MKT.hit; }
@@ -47,7 +56,12 @@ function mktPricePreview(p){
   const mood=G.faMkt?.[y]??FA_MKT_MIN; /* Use the existing minimum until a market is actually opened. */
   return mktClear(mktBids(p,fa,mood),fa?mktSupply(p):1);
 }
-function mktBids(p,fa,mood){ return G.teams.filter(t=>mktBidOk(t,p,fa)).map(t=>mktBid(t,p,fa,mood)).sort((a,b)=>b-a); }
+function mktBids(p,fa,mood){
+  return G.teams.filter(t=>mktBidOk(t,p,fa)).map(t=>{
+    const bid=mktBid(t,p,fa,mood);
+    return fa?finMarketBid(t,p,bid):bid;
+  }).filter(v=>v>0).sort((a,b)=>b-a);
+}
 function mktClear(L,m){ m=Math.max(1,m|0);
   /* 수요·공급 청산(구단주 원칙 11-19): 비슷한 FA가 m명이면 모든 구단의 지불 의사 가운데 (m+1)번째가 값이 된다(m=1이면 예전처럼 두 번째, 1위 값의 70% 아래로는 안 내려감).
      원하는 구단이 공급보다 적으면 가장 낮은 지불 의사가 값이다(예전의 '그 값의 70%' 추가 할인은 없앴다: 값이 낮으면 구단이 더 붙어 올라가는 것은 입찰 경쟁(09_stoveleague faBidUp)이 한다).

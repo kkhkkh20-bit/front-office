@@ -25,7 +25,7 @@
 .gps-mail>.btn{justify-self:start;white-space:normal;line-height:1.4}
 /* Native shared sheet owns scroll, focus return, Escape and the backdrop. */
 dialog.list-sheet.gps-sheet{
-  width:min(680px,calc(100% - 2 * var(--space-4)));max-height:90vh;max-height:90dvh;
+  width:min(680px,calc(100% - 2 * var(--space-4)));max-height:calc(90vh / var(--z,1));max-height:calc(90dvh / var(--z,1));
   --gps-pad:var(--space-4);font-size:var(--fs-body);color:var(--ink);background:var(--panel)
 }
 .gps-sheet .list-sheet-head{background:var(--head);padding:var(--space-2) var(--gps-pad)}
@@ -151,10 +151,10 @@ dialog.list-sheet.gps-sheet{
   .gps-wrap .gps-quick{font-size:var(--fs-body)}
 }
 @media(max-width:600px){
-  dialog.list-sheet.gps-sheet{width:100%;--gps-pad:var(--space-3);max-height:92dvh}
+  dialog.list-sheet.gps-sheet{width:100%;--gps-pad:var(--space-3);max-height:calc(92dvh / var(--z,1))}
 }
 @media(max-height:540px){
-  dialog.list-sheet.gps-sheet{max-height:96dvh;--gps-pad:var(--space-2)}
+  dialog.list-sheet.gps-sheet{max-height:calc(96dvh / var(--z,1));--gps-pad:var(--space-2)}
   .gps-sheet .list-sheet-head{padding-block:var(--space-1)}
   .gps-foot{position:static}
 }

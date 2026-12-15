@@ -259,6 +259,23 @@ function prepSides(){ if(_saveGStage){ rdgStampSafe(); return false; } try{ if(t
 function rdgStampSafe(){ try{ if(G)rdgStamp(G); }catch(e){} }
 /* 직접 넣은 사진(G.cimg·cimgO, base64 수백 KB~수 MB)은 거의 바뀌지 않는다: 사진 묶음 JSON은 바뀔 때만 다시 만들고, 나머지만 문자열화해 뒤에 잇는다(성능 11-18, IndexedDB로 가는 큰 세이브).
    사진이 작으면(256KB 미만) 예전처럼 한 번에. 사진 키가 JSON 맨 뒤로 갈 뿐 내용은 같다 */
+/* uiSaveSync runs on actual career changes, outside save formatting and
+   temporary engine previews. Keep the photo revision and DOM token sequences
+   monotone, so pending work can never match a previous slot by accident. */
+function dropPriorScreenCaches(){
+  const stale=c=>c?.g&&c.g!==G;
+  for(const k of ['_atC','_atS','_trk','_ntP'])if(stale(UI[k]))UI[k]=null;
+  if(stale(_covC))_covC=null;
+  if(stale(_fenceEffC))_fenceEffC={};
+  if(stale(_lgR))_lgR={k:null};
+  if(stale(_msMemo))_msMemo={g:null,r:null,m:null};
+  if(stale(_tnA))_tnA={k:null,re:null,m:null};
+  if(stale(_imgC))_imgC={g:null,v:_imgC.v,o:{},s:'',t:{}};
+  if(stale(officeBook))officeBook=null;
+  if(stale(collegeBook))collegeBook=null;
+  if(FACE_VIEW_G!==G){ FACE_VIEWS.clear(); FACE_VIEW_KEYS.clear(); FACE_VIEW_G=null; }
+}
+
 const IMG_KS=['cimg','cimgO','patchImages']; let _imgC={g:null,v:0,o:{},s:'',t:{}};
 function imgBig(){ if(!G)return false; let n=0; for(const k of IMG_KS){ const M=G[k]; if(M&&typeof M==='object')for(const x in M){ const v=M[x]; n+=typeof v==='string'?v.length:0; } } return n>=262144; }
 /* the photo texts, rebuilt only when a photo changed (t: text per key, s: the joined tail of the save text) */
@@ -741,7 +758,7 @@ const TITLE={cal:'캘린더',home:'홈',inbox:'소식함',roster:'선수단',tra
 function moneyShort(v){ v=mvAdj(v); const n=v<0, a=Math.abs(Math.round(v)); const s=a>=10000?Math.round(a/100)+'억':a>=100?(Math.round(a/10)/10)+'억':money0(a); return (n?'-':'')+s; }
 /* summary strip: games behind a live (spoiler-hidden) game are left out, like myRec/myRank. Click = standings */
 function sumStrip(r){ let L=typeof tlOf==='function'?tlOf(G.user):[]; const sg=spoilG(); if(sg&&!/차전/.test(sg.kind||''))L=L.slice(0,-1); const rd=L.reduce((a,x)=>a+(x[1]||0)-(x[2]||0),0); let sk=''; if(L.length){ const v=Math.sign(L[L.length-1][0]); let n=0; for(let i=L.length-1;i>=0&&Math.sign(L[i][0])===v;i--)n++; sk=v>0?n+'연승':v<0?n+'연패':''; }
-  const rk=myRank(), rec=`${r.w}승 ${r.t?r.t+'무 ':''}${r.l}패`; return `<button class="chipn lk sumst" data-a="go" data-v="league:stand" title="${esc(`${rk}위 · ${rec} · 득실차 ${rd>=0?'+':''}${rd}${sk?' · '+sk:''} · 누르면 순위표`)}" aria-label="${esc(`${rk}위, ${rec}, 득실차 ${rd}${sk?', '+sk:''}. 누르면 순위표`)}"><b class="ss-rk">${rk}위</b><span class="ss-rec">${rec}</span>${L.length?`<span class="ss-rd ${rd>=0?'pos':'neg'}">득실 ${rd>=0?'+':''}${rd}</span>`:''}${sk?`<span class="ss-sk ${sk.endsWith('승')?'w':'l'}">${sk}</span>`:''}</button>`; }
+  const rk0=myRank(), rk=rk0==='-'?'-위':uiRaceTxt(G.user,rk0+'위'), rkS=rk0==='-'?'-위':uiRaceTxt(G.user,rk0+'위',null,null,1) /* two-league plan stage 1: league (division) place */, rec=`${r.w}승 ${r.t?r.t+'무 ':''}${r.l}패`; return `<button class="chipn lk sumst" data-a="go" data-v="league:stand" title="${esc(`${rk} · ${rec} · 득실차 ${rd>=0?'+':''}${rd}${sk?' · '+sk:''} · 누르면 순위표`)}" aria-label="${esc(`${rk}, ${rec}, 득실차 ${rd}${sk?', '+sk:''}. 누르면 순위표`)}"><b class="ss-rk">${rkS}</b><span class="ss-rec">${rec}</span>${L.length?`<span class="ss-rd ${rd>=0?'pos':'neg'}">득실 ${rd>=0?'+':''}${rd}</span>`:''}${sk?`<span class="ss-sk ${sk.endsWith('승')?'w':'l'}">${sk}</span>`:''}</button>`; }
 /* Keep the row about the current task. The finance page still owns the
    full statement and its legacy spending restrictions. Never suppress debt. */
 function showHeaderBudget(){
@@ -751,7 +768,10 @@ function showHeaderBudget(){
   if(UI.tab==='trade'||UI.tab==='transfer')return true;
   const sub=UI.sub?.[UI.tab];
   return UI.tab==='club'&&['fin','inv','ops','fans','spon'].includes(sub)||
-    UI.tab==='staff'&&['smkt','scouts'].includes(sub)||
+    /* Training now lives under Staff. Its remembered tab can be active
+       after a direct link or a switch within the training group. */
+    UI.tab==='staff'&&(['smkt','scouts'].includes(sub)||
+      curSub('staff')==='train'&&UI.it?.mg_staff_train==='camp')||
     UI.tab==='train'&&sub==='camp';
 }
 function headerBudgetAlert(cash,over){
@@ -759,17 +779,25 @@ function headerBudgetAlert(cash,over){
   const detail=over.length?over.join('·')+' 예산 초과':'';
   const label=(cash<0?'현금 -'+money(-cash):'예산 초과');
   const hint=[cash<0?label:'',detail,'예산은 올해 쓰기로 정한 한도입니다. 재정 화면에서 확인하세요.'].filter(Boolean).join(' · ');
-  // Keep the full balance available to assistive tech and the finance link.
-  // Allow the debt caption and amount to stack beside the date on small phones.
-  const content=cash<0?`현금 <b>-${esc(wide()?money(-cash):moneyShort(-cash))}</b>`:esc(label);
-  return `<button class="chipn lk bud" data-a="go" data-v="club:fin" title="${esc(hint)}" aria-label="${esc(hint)}"><span class="bud-alert">${content}</span></button>`;
+  // The same precise debt appears in the header, accessible name and ledger.
+  // Allow the caption and amount to stack beside the date on small phones.
+  const content=cash<0?`현금 <b>-${esc(money(-cash))}</b>`:esc(label);
+  return `<button class="chipn lk bud" data-a="go" data-v="club:mkt" title="${esc(hint)}" aria-label="${moneyRealOn()?MV_BASE_Y+'년 가치 기준. ':''}${esc(hint)}"><span class="bud-alert">${content}</span></button>`;
 }
-function metaChips(context=false){ const t=team(G.user); const per=period(); const ci=capInfo(G.user); const r=myRec(); const c=[];
+// After a sheet action the header can refresh without a full render.
+// Always format its three balances using the selected price basis.
+function metaChips(context=false){ return mvRun(()=>metaChipsView(context)); }
+function metaChipsView(context){ const t=team(G.user); const per=period(); const ci=capInfo(G.user); const r=myRec(); const c=[];
   if((per==='season'||per==='post')&&!wide())c.push(sumStrip(r)); /* owner 12-13: PC top bar drops rank/record (home and standings show them); phones keep it. 12-11 owner (UI reference mockup 1): rank · record · run difference · streak strip (old: "w-l · n위" chip) */
-  if(!G.unemp&&b3Of(G.user)){ const b=budget(), sm=v=>v>=0?money(v):'-'+money(-v), sk=v=>v>=0?moneyShort(v):'-'+moneyShort(-v), S3=b3Left(G.user,'s'), P3=b3Left(G.user,'p'), O3=b3Left(G.user,'o'), sw=b.sweepEst>0&&(per!=='off'||!(G.last&&G.last.y>=G.year))?b.sweepEst:0, col=v=>v>0?'var(--good)':'var(--bad)', C=Math.round(t.cash||0), cc=C>=0?'var(--good)':'var(--bad)', av=Math.max(0,spendable(G.user)); /* owner 12-02 three budgets (19d): the two numbers the GM spends from; cash-display 12-12 (cafe): 보유 현금 added, since construction pays from cash, not 운영비 */
+  if(!G.unemp&&b3Of(G.user)){ const b=budget(), sm=v=>v>=0?money(v):'-'+money(-v), left=v=>v>=0?money(v)+' 남음':money(-v)+' 부족', S3=b3Left(G.user,'s'), P3=b3Left(G.user,'p'), O3=b3Left(G.user,'o'), sw=b.sweepEst>0&&(per!=='off'||!(G.last&&G.last.y>=G.year))?b.sweepEst:0, col=v=>v>0?'var(--good)':v<0?'var(--bad)':'inherit', C=Math.round(t.cash||0), cc=C>=0?'var(--good)':'var(--bad)', av=finBuildRoom().available; /* owner 12-02 three budgets (19d): the two numbers the GM spends from; cash-display 12-12 (cafe): 보유 현금 added, since construction pays from cash, not 운영비 */
     if(context&&!showHeaderBudget())return c.join('')+headerBudgetAlert(C,[S3<0&&'영입',O3<0&&'운영',P3<0&&'연봉'].filter(Boolean));
     if(typeof moneyViewChip==='function')c.push(moneyViewChip());
-    c.push(`<button class="chipn lk bud" data-a="go" data-v="club:fin" title="올해 예산(구단주가 시즌을 시작할 때 정함). 영입 예산 ${sm(S3)} 남음: FA 계약금·보상금, 트레이드 현금, 2차 드래프트 양도금. 연봉 예산 ${sm(P3)} 남음: 선수 연봉 총액 한도까지. 운영비 ${sm(O3)} 남음: 캠프·코치 연수·팬 행사·직원 등 1년 운영 비용. 보유 현금 ${sm(C)}: 실제 잔고. 예산은 올해 쓰기로 정한 한도이고 보유 현금과 다릅니다. 시설·구장 공사는 예산이 아니라 시설 공사 가용 자금(지금 ${money(av)})으로 냅니다.${sw?` 지금 그대로면 결산 때 쌓인 현금 중 ${money(sw)}를 모기업이 회수합니다.`:''} 누르면 재정 화면." aria-label="영입 예산 ${sm(S3)} 남음, 운영비 ${sm(O3)} 남음, 보유 현금 ${sm(C)}, 누르면 재정 화면"><span class="bud-f">영입 <b style="color:${col(S3)}">${sm(S3)}</b> · 운영 <b style="color:${col(O3)}">${sm(O3)}</b> 남음 · 현금 <b style="color:${cc}">${sm(C)}</b>${sw?`<em class="small bud-sw" style="font-style:normal;color:var(--warn)"> · 회수 예정 ${money(sw)}</em>`:''}</span><span class="bud-m" aria-hidden="true">영입 <b style="color:${col(S3)}">${sk(S3)}</b> · 운영 <b style="color:${col(O3)}">${sk(O3)}</b> · 현금 <b style="color:${cc}">${sk(C)}</b>${sw?'<em class="small" style="font-style:normal;color:var(--warn)"> ⚠</em>':''}</span><span class="bud-s" aria-hidden="true"><i>영입 <b style="color:${col(S3)}">${sk(S3)}</b></i><i>운영 <b style="color:${col(O3)}">${sk(O3)}</b>${sw?'<em style="font-style:normal;color:var(--warn)">⚠</em>':''}</i><i>현금 <b style="color:${cc}">${sk(C)}</b></i></span></button>`); }
+    const access=finOpsAccess(t,O3);
+    const indieRoom=t.indie?` 독립구단이${access.fromSign>0?' 영입 예산을 옮겨':''} 지금 쓸 수 있는 운영비는 ${money(access.available)}입니다.${access.limited?' 상단에는 약정액과 유보금을 뺀 지금의 결제 한도를 표시합니다.':''}`:'';
+    const ops=`<b style="color:${access.limited?'var(--warn)':col(O3)}">${sm(access.own)}</b>`;
+    // Two actionable balances. A negative bank balance is still an alert.
+    const bank=C<0?`현금 <b style="color:${cc}">${sm(C)}</b>`:'';
+    c.push(`<button class="chipn lk bud" data-a="go" data-v="club:mkt" title="남은 이적자금 ${left(S3)}. 기존 국내 연봉과 진행 중인 제안은 미리 뺐습니다. 새 계약의 첫해 연봉·계약금·보상금과 트레이드 현금에 씁니다. 운영비 ${left(O3)}. 직원 급여와 시설 유지비 등 남은 고정비를 뺀 잔액입니다.${indieRoom} 연봉 예산 ${left(P3)}. 상위 40명 산정액 기준입니다. 예산은 올해 쓰기로 정한 한도이고 보유 현금 ${sm(C)}은 실제 잔고입니다. 시설·구장 공사는 조달 가능액과 시설 예산 잔액 중 더 적은 금액(지금 ${money(av)})까지 쓸 수 있습니다.${sw?` 지금 그대로면 결산 때 쌓인 현금 중 ${money(sw)}를 모기업이 회수합니다.`:''} 누르면 재정 화면." aria-label="${moneyRealOn()?MV_BASE_Y+'년 가치 기준. ':''}남은 이적자금 ${left(S3)}, 추가 운영비 ${left(O3)}.${indieRoom} 보유 현금 ${sm(C)}${sw?`, 결산 회수 예정 ${money(sw)}`:``}, 올해 예산 열기"><span class="bud-f">이적자금 <b style="color:${col(S3)}">${sm(S3)}</b> · 추가 운영비 ${ops}${access.limited?' 가능':O3>=0&&S3>=0?' 남음':''}${bank?' · '+bank:''}${sw?`<em class="small bud-sw" style="font-style:normal;color:var(--warn)"> · 회수 예정 ${money(sw)}</em>`:''}</span><span class="bud-m" aria-hidden="true">이적 <b style="color:${col(S3)}">${sm(S3)}</b> · 운영 ${ops}${bank?' · '+bank:''}${sw?'<em class="small" style="font-style:normal;color:var(--warn)"> ⚠</em>':''}</span><span class="bud-s" aria-hidden="true"><i>이적 <b style="color:${col(S3)}">${sm(S3)}</b></i><i>운영 ${ops}</i>${bank||sw?`<i>${bank}${sw?'<em style="font-style:normal;color:var(--warn)">회수 예정</em>':''}</i>`:''}</span></button>`); }
   else if(!G.unemp){ const b=budget(); const buy=Math.max(0,Math.round(spendable(G.user))), cash=t.cash||0; const R=G.buySeen; if(!R||R.y!==G.year){ G.buySeen={y:G.year,v:buy,d:G.day,dv:0}; } else if(R.d!==G.day){ const dv=buy-R.v; G.buySeen={y:G.year,v:buy,d:G.day,dv:Math.abs(dv)>=5000?dv:0}; } const dv=G.buySeen.dv||0;
     /* owner 11-26 (FM-style): the chip shows what limits actions now: 영입 가능액 (spendable: one-off spending such as trade cash, FA bonus/compensation, facilities) and 보유 현금 (actual money).
        예산 여유 (owner target, judged at settlement) moved to the tooltip and the finance screen. A projected season-end reserve sweep shows as 회수 예정 so it is never a surprise (cafe 카르텔 11-26). */
@@ -777,7 +805,7 @@ function metaChips(context=false){ const t=team(G.user); const per=period(); con
     const bdn=(()=>{ try{ const t=team(G.user); if(!t||t.indie)return ''; const sp=spendable(G.user), lh=loanHold(G.user), rs=(t.faBDue||0)+(typeof faCompReserve==='function'?faCompReserve(G.user):0)+champFundReserve(G.user), cash=t.cash||0, def=cash-lh-rs-sp; return ` 계산: 보유 현금 ${sm(cash)}${def>0?` − 올해 예상 적자·목표 초과 ${money(def)}`:def<0?` + 구단주 지원 여유 ${money(-def)}`:''}${lh?` − 올해 대출 상환 ${money(lh)}`:''}${rs?` − 보상금 등 유보 ${money(rs)}`:''} = ${sm(sp)}. 캠프·코치 연수 같은 운영비는 보유 현금에서 냅니다(지금 ${money(opsFunds(G.user))}).`; }catch(e){ return ''; } })(); /* owner 12-02: show why 영입 가능액 is what it is */
     if(context&&!showHeaderBudget())return c.join('')+headerBudgetAlert(cash,[]);
     if(typeof moneyViewChip==='function')c.push(moneyViewChip());
-    c.push(`<button class="chipn lk bud" data-a="go" data-v="club:fin" title="영입 가능액 = 지금 한 번에 쓸 수 있는 돈(트레이드 현금·FA 계약금·보상금·시설 공사 등)${b.indie?': 독립구단은 보유 현금만(약정분·신구장 분담금 제외)':': 보유 현금 + 구단주 지원 목표 안의 여유 - 약정분. 목표를 넘겨 쓴 돈과 결산 때 구단 현금으로 메울 적자도 미리 뺍니다(결산 때 낼 돈도 쓰는 즉시 줄어듦)'}.${bdn} 보유 현금 = 실제 가진 돈. 예산 여유 ${sm(b.roomGoal)}는 구단주가 정한 올해 지출 목표까지 남은 폭으로, 결산 때 이 목표를 지켰는지로 평가받습니다(음수여도 돈이 없다는 뜻은 아님). 연봉 상한까지 남은 금액은 재정 화면에 따로 있습니다.${sw?` 지금 그대로면 결산 때 쓰지 않고 쌓인 현금 중 ${money(sw)}를 모기업이 회수합니다. 결산 전에 쓰면 회수액이 줄어듭니다.`:''} 누르면 재정 화면." aria-label="영입 가능액 ${money(buy)}, 보유 현금 ${sm(cash)}${sw?`, 결산 회수 예정 ${money(sw)}`:''}, 누르면 재정 화면"><span class="bud-f">영입 가능액 <b style="color:${buy>0?'var(--good)':'var(--bad)'}">${money(buy)}</b>${dv?`<em class="small" style="font-style:normal;color:${dv>0?'var(--good)':'var(--bad)'}"> ${dv>0?'▲':'▼'}${money(Math.abs(dv))}</em>`:''}<span class="bud-cash"> · 보유 현금 <b style="color:${cash>=0?'var(--good)':'var(--bad)'}">${sm(cash)}</b></span>${sw?`<em class="small bud-sw" style="font-style:normal;color:var(--warn)"> · 회수 예정 ${money(sw)}</em>`:''}</span><span class="bud-m" aria-hidden="true">영입 <b style="color:${buy>0?'var(--good)':'var(--bad)'}">${moneyShort(buy)}</b> · 현금 <b style="color:${cash>=0?'var(--good)':'var(--bad)'}">${moneyShort(cash)}</b>${sw?'<em class="small" style="font-style:normal;color:var(--warn)"> ⚠</em>':''}</span><span class="bud-s" aria-hidden="true"><i>영입 <b style="color:${buy>0?'var(--good)':'var(--bad)'}">${moneyShort(buy)}</b></i><i>현금 <b style="color:${cash>=0?'var(--good)':'var(--bad)'}">${moneyShort(cash)}</b>${sw?'<em style="font-style:normal;color:var(--warn)">⚠</em>':''}</i></span></button>`); } void ci;
+    c.push(`<button class="chipn lk bud" data-a="go" data-v="club:mkt" title="영입 가능액 = 지금 한 번에 쓸 수 있는 돈(트레이드 현금·FA 계약금·보상금·시설 공사 등)${b.indie?': 독립구단은 보유 현금만(약정분·신구장 분담금 제외)':': 보유 현금 + 구단주 지원 목표 안의 여유 - 약정분. 목표를 넘겨 쓴 돈과 결산 때 구단 현금으로 메울 적자도 미리 뺍니다(결산 때 낼 돈도 쓰는 즉시 줄어듦)'}.${bdn} 보유 현금 = 실제 가진 돈. 예산 여유 ${sm(b.roomGoal)}는 구단주가 정한 올해 지출 목표까지 남은 폭으로, 결산 때 이 목표를 지켰는지로 평가받습니다(음수여도 돈이 없다는 뜻은 아님). 연봉 상한까지 남은 금액은 재정 화면에 따로 있습니다.${sw?` 지금 그대로면 결산 때 쓰지 않고 쌓인 현금 중 ${money(sw)}를 모기업이 회수합니다. 결산 전에 쓰면 회수액이 줄어듭니다.`:''} 누르면 재정 화면." aria-label="영입 가능액 ${money(buy)}, 보유 현금 ${sm(cash)}${sw?`, 결산 회수 예정 ${money(sw)}`:''}, 누르면 재정 화면"><span class="bud-f">영입 가능액 <b style="color:${buy>0?'var(--good)':'var(--bad)'}">${money(buy)}</b>${dv?`<em class="small" style="font-style:normal;color:${dv>0?'var(--good)':'var(--bad)'}"> ${dv>0?'▲':'▼'}${money(Math.abs(dv))}</em>`:''}<span class="bud-cash"> · 보유 현금 <b style="color:${cash>=0?'var(--good)':'var(--bad)'}">${sm(cash)}</b></span>${sw?`<em class="small bud-sw" style="font-style:normal;color:var(--warn)"> · 회수 예정 ${money(sw)}</em>`:''}</span><span class="bud-m" aria-hidden="true">영입 <b style="color:${buy>0?'var(--good)':'var(--bad)'}">${moneyShort(buy)}</b> · 현금 <b style="color:${cash>=0?'var(--good)':'var(--bad)'}">${moneyShort(cash)}</b>${sw?'<em class="small" style="font-style:normal;color:var(--warn)"> ⚠</em>':''}</span><span class="bud-s" aria-hidden="true"><i>영입 <b style="color:${buy>0?'var(--good)':'var(--bad)'}">${moneyShort(buy)}</b></i><i>현금 <b style="color:${cash>=0?'var(--good)':'var(--bad)'}">${moneyShort(cash)}</b>${sw?'<em style="font-style:normal;color:var(--warn)">⚠</em>':''}</i></span></button>`); } void ci;
   return c.join(''); }
 function blkLink(b){ if(/^건강한/.test(b))return '<button data-a="rosterRecovery">국내 무적 선수 보충</button><button data-a="tab" data-v="roster">선수단·육성선수 확인</button>';if(b.includes('창단'))return '<button data-a="tab" data-v="home">드래프트로</button>'; if(G.draft&&!G.draft.done)return '<button data-a="goWork" data-v="신인드래프트">드래프트로</button>'; if(b.includes('감독'))return '<button data-a="goWork" data-v="감독">감독 후보</button>'; if(G.live)return '<button data-a="tab" data-v="home">경기 보기</button>'; if(b.includes('로스터'))return '<button data-a="tab" data-v="roster">선수단</button>'; if(b.includes('보상'))return '<button data-a="go" data-v="transfer:fa">FA 보상 처리</button>'; if(/FA .*(최종 입찰|라스트|답해)/.test(b))return '<button data-a="go" data-v="transfer:fa">FA 협상으로</button>'; /* cafe 11-28 괴즐케사: the FA final-reply blocker had no way in */ return ''; }
 

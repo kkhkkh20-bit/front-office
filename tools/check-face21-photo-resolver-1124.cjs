@@ -11,7 +11,12 @@ const selector=process.env.PORTRAIT_UI_SOURCE?fs.readFileSync(process.env.PORTRA
 // Load the same address helpers that the UI bundle includes after the cropper.
 const road=read('src/ui/assets/78c_uniform_kits.js');
 const addresses=road.slice(road.indexOf('function kitAway('),road.indexOf('function kitVersion('))+['78_portraits27.js','78e_portrait_people.js'].map(f=>read('src/ui/assets/'+f)).join('\n');
-const av=read('src/ui/shell/02_work_tabs.js').split('\n').find(l=>l.startsWith('function avImg('));
+// old→new: the avatar renderer now spans several lines and adds live-photo
+// metadata. Keep the complete production function in the selector check.
+const tabs=read('src/ui/shell/02_work_tabs.js');
+const start=tabs.indexOf('function avImg('),end=tabs.indexOf('const PERSONA=',start);
+assert.ok(start>=0&&end>start,'avatar renderer boundaries');
+const av=tabs.slice(start,end);
 const result=new Function('assert','assetExists',engine+'\nconst A={},UI={cast:null}; const document={addEventListener(){}};\n'+data+'\n'+selector+'\n'+addresses+'\n'+av+'\n'+read('src/ui/players/72_cosmetic.js')+String.raw`
 return (()=>{
  let checks=0; const eq=(a,b,msg)=>{assert.deepEqual(a,b,msg);checks++;},ok=(v,msg)=>{assert.ok(v,msg);checks++;};

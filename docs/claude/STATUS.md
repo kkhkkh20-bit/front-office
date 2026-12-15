@@ -1,9 +1,10 @@
 # Status
 
-2026-12-15 KST.
-- [Schools](HANDOFF.md#schools-1215).
+2026-12-15 KST. [AI](club-ai-1214.md)
 
-- [Portraits](PORTRAITS.md) · [Caps](../cafe/2026-12-15-cap-initials.md) · `d4dd958b3`.
+- [Sender photos](HANDOFF.md#sender-photos-1215)
+- [Awards](HANDOFF.md#gg-1215)
+- [Portraits](PORTRAITS.md) · [Caps](../cafe/2026-12-15-cap-initials.md) · `e56d8af63`.
 - [Rumors](HANDOFF.md#rumors-1215).
 - [Shift+F2](HANDOFF.md#editor-977) [Controls](HANDOFF.md#ui-981) [FA](HANDOFF.md#fa-979).
 - [Plan](HANDOFF.md#series-1215) · [Broadcast](HANDOFF.md#2026-12-14-codex-match-release) · [Cafe](../cafe/2026-12-14-patch-notes.md).
@@ -12,8 +13,16 @@
 
 ## work
 
-- [Hub](roster-hub-1213.md) [Stats](HANDOFF.md#roster-inputs) [Roster](roster-studio-1214.md).
+- [Hub](roster-hub-1213.md) [Stats](HANDOFF.md#roster-inputs) [Roster & traits](roster-studio-1214.md).
 - [Careers](perf-1214.md) · [Speed](speed-1214.md) · [Savant / 감독실](HANDOFF.md#savant-1214).
+
+## two-league-s2-1216-ready
+
+- [Plan](TWO-LEAGUE-PLAN.md) stage 2 done; carries the s1 merge (s1 not in main). 89c goalPlace/psMade, ps.firsts. Tests `12-16 양대리그 2단계`. Next: stage 4 (cap bonus there).
+
+## bracket-tree-1215-ready
+
+- 16_league psl2S/psl2View, 06_home homeLg2Body. Test `12-15 양대 리그 대진표`.
 
 ## pitch-metrics-1215-ready
 
@@ -35,17 +44,13 @@
 
 - 13n_hs_decide roles, squad, mail, promotions. [QC](qc-1213.md) eligibility.
 
-## staff-ui-1213-ready
-
-- 34f_analyst_board, 93_staff_ui_1213.
-
 ## fopatch-skip-1213-ready
 
 - [Editor .fopatch](fopatch-skip-1213.md).
 
 ## codex-qc-1213
 
-- [Fixes](qc-1213-list.md) · [QC](qc-1213.md) · [Rules](qc-1213-rules.md).
+- [Fixes](qc-1213-list.md) [QC](qc-1213.md) [Rules](qc-1213-rules.md)
 
 ## cash-flat-1213-ready
 
@@ -85,7 +90,7 @@
 
 ## cash-display-1212-ready
 
-- Cash chip and finance row show spending room and FA/trade budgets. Engine comparison passed.
+- [Finances and renewals](HANDOFF.md#finance-1215).
 
 ## war-drs-1212-ready
 
@@ -103,14 +108,4 @@
 
 - [Easy delegation](delegate-defaults-1213.md) draft, vacant manager, roster/YS. AI rules, keyed RNG. Blocks 22→0 in 3×5 seasons. Same output, failures match main.
 
-## scout-lock-1212-ready
-
-- [Inquiry counts and assignment locks](scout-lock-1212.md).
-
-## staff-world-1212-ready
-
-- [Shared staff](staff-world-1212.md) training, school coaching, futures, promotions.
-
-## editor-bulk-1212-ready
-
-- 284746033 → 898159ef1. Single-club export, ID-only spreadsheet preview. Apply flags save, disables ladder. QA in HANDOFF.md.
+- [Scouting, staff and editor notes](HANDOFF.md#scout-lock-1212-ready)

@@ -14,7 +14,7 @@ function ppPresetRows(p,k){
   add('나이',p.age,values.age);
   add('잠재력',p.pot,values.pot,true);
   for(const [key,to] of Object.entries(values.r||{}))add(EDR_RL[key],p.r[key],to,true);
-  if(values.injClear)add('부상',p.injOut+'일 남음','회복');
+  if(values.injClear)add('부상',edrInjState(p)+(p.injOut>0?' 남음':''),'회복');
   add('피로',Math.round(p.fat||0),values.fat);
   if(values.pers)add(edtLabel('pers.pro'),edrPersOf(p).pro,values.pers.pro);
   return rows;

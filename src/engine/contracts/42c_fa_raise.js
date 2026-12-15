@@ -30,8 +30,18 @@ function faRzPerWar(p){ const a=p.age, af=a<=27?1.2:a<=29?1.1:a<=30?1:a<=31?.92:
 function faRzAskAdj(p,mkt){ if(p.foreign||p.team!=null||!faRzOn()||!(G.fa.pool||[]).includes(p.id))return mkt; const e=faExpWar(p); if(e==null)return mkt;
   return clamp(e*faRzPerWar(p)*.6+mkt*.4,mkt*.75,mkt*1.35); }
 /* ---- Club valuation: normal/easy read the player through their scouts (fixed error per club/winter/player); hard after the first day sees the truth ---- */
-function faRzW(t,p,rec){ if(rec&&rec.wd!=null&&G.day-rec.wd<7)return Math.min(rec.w,vetValue(p,rec.y??p.ask.years)); let w=faWorth(t,p); if(!(HARD()&&G.aiTruth)){ const sd=clamp(.05*(t.scoutSd||6)/6,.025,.09); w*=1+clamp(hn('rzW'+t.id+':'+(G.fa.y0??G.year),p.id),-2,2)*sd; }
-  w=Math.min(round5(w),vetValue(p,rec?.y??p.ask.years)); if(rec){ rec.w=w; rec.wd=G.day; } return w; }
+function faRzW(t,p,rec){
+  // A new signing, departure or compensation pick can close or reopen the job
+  // on the same day. Honor a legacy quote on its issue date.
+  const live=aiRecruitOn(t.id), stamp=G.mvN||0;
+  if(rec&&rec.wd!=null&&G.day-rec.wd<7&&(!live||rec.wmv===stamp||rec.wmv==null&&rec.wd===G.day))
+    return aiStarValue(t,p,rec,Math.min(rec.w,salCeil(),vetValue(p,rec.y??p.ask.years)));
+  const quote={};
+  let w=faWorth(t,p,rec?.y,quote); if(!(HARD()&&G.aiTruth)){ const sd=clamp(.05*(t.scoutSd||6)/6,.025,.09); w*=1+clamp(hn('rzW'+t.id+':'+(G.fa.y0??G.year),p.id),-2,2)*sd; }
+  w=Math.min(round5(w),vetValue(p,rec?.y??p.ask.years),salCeil()); if(rec){ rec.w=w; rec.wd=G.day; if(live){rec.wmv=stamp;rec.wFit=quote.fit||0;} }
+  return aiStarValue(t,p,rec,w);
+}
+
 function faRzEq(o,y){ return offScore(o)/(1+.06*(y-1)); } /* annual at y years worth the same as offer o (offScore) */
 function faRzLog(id,t){ const Z=faRzS(); const L=Z.log[id]=Z.log[id]||[]; L.push({d:G.day,t}); if(L.length>8)L.splice(0,L.length-8); }
 function faRzUserIn(p){ if(G.unemp||G.user==null)return false; const Z=faRzS(), I=Z.it[p.id]||{}; return !!I[G.user]||faOfferLive(p.id)||p.faFrom===G.user; }
@@ -39,29 +49,121 @@ function faRzBest(p,ex){ const F=G.fa, ai=F.ai[p.id]||{}; const L=Object.entries
   let b=null; for(const o of L)if(!b||offScore(o)>offScore(b))b=o; return b; }
 /* interest registration by an AI club (faDayRun interest roll passed): the bid it computed becomes its private plan, nothing public yet */
 function faRzInterest(p,t,B,day){ const Z=faRzS(); const I=Z.it[p.id]=Z.it[p.id]||{}; if(I[t.id])return; I[t.id]={d:day,y:B.years,a:B.annual}; faRzW(t,p,I[t.id]); }
-function faRzOfferSet(p,t,a,y,day,kind,ev){ const F=G.fa, ai=F.ai[p.id]||(F.ai[p.id]={}); const prev=ai[t.id], years=Math.max(prev?.years||0,y); const o={annual:Math.min(round5(a),vetValue(p,years)),years}; if(!faAiCapOk(t.id,p,o)||faFundsCheck(p,o,t.id))return false;
-  ai[t.id]=prev?{...prev,...o}:o; if(delegateAiOffice&&t.id===G.user)ai[t.id].auto=true; const B=ai[t.id];
+function faRzOfferSet(p,t,a,y,day,kind,ev){ const F=G.fa, ai=F.ai[p.id]||(F.ai[p.id]={}); const prev=ai[t.id], years=Math.max(prev?.years||0,y); const o={annual:Math.min(round5(a),salCeil(),vetValue(p,years)),years}; if(prev&&(prev.terms||offScore(o)<=offScore(prev)))return false; if(!faAiCapOk(t.id,p,o)||!aiFaBidFunds(t.id,p,o,true))return false;
+  ai[t.id]=prev?{...prev,...o}:o;
+  aiHoldPayment(t.id,p,ai[t.id]); if(delegateAiOffice&&t.id===G.user)ai[t.id].auto=true; const B=ai[t.id];
   if(!prev){ const r=offScore(B)/(faWantFor(p,t.id)*.97); agOfferRel(agentOf(p),r,t.id,p.name,p.id); if(r<1){ B.rounds=1; B.d0=day; } }
   const Z=faRzS(); if(Z.st[p.id]==null)Z.st[p.id]=day; if(kind==='raise'){ Z.n[p.id]=(Z.n[p.id]||0)+1; Z.lr[p.id]={d:day,tid:t.id,a:B.annual,y:B.years}; } else if(!Z.lr[p.id]||Z.lr[p.id].d<day)Z.lr[p.id]={d:day,tid:t.id,a:B.annual,y:B.years,o:1};
   faRzLog(p.id,`${tname(t.id)} ${kind==='raise'?'조건 올림':'첫 제시'}: ${faRzVague(B)}`); ev.push({tid:t.id,a:B.annual,y:B.years,kind}); return true; }
+// At the end of an auction the best offer may be only one salary step
+// below our ceiling. A contender can still bid that last step. Check both
+// budgets before making a smaller raise, including the compensation bill.
+const aiFaNextStep=eq=>(Math.floor((eq+1e-7)/5)+1)*5;
+function aiFaCounter(t,p,best,y,W,chase){
+  const eq=faRzEq(best,y), step=rnd(1.02,1.06);
+  if(!chase)return eq*step;
+  return aiFaCounterPrice(t,p,eq,y,W,eq*(step+.02));
+}
+function aiFaCounterPrice(t,p,eq,y,W,wanted){
+  const high=Math.floor(Math.min(W,salCeil(),vetValue(p,y))/5)*5;
+  const first=aiFaNextStep(eq);
+  if(first>high)return Infinity;
+  const bid=Math.min(high,Math.max(first,round5(wanted)));
+  const canPay=annual=>{
+    const offer={annual,years:y};
+    return faAiCapOk(t.id,p,offer)&&aiFaBidFunds(t.id,p,offer);
+  };
+  if(canPay(bid))return bid;
+  // If even the smallest increase is unfunded, the longer term can still
+  // compete at a lower annual cost. Check both budgets again at that term.
+  return first<bid&&canPay(first)?first:Infinity;
+}
+// A three-year bidder can lose to a four-year offer despite valuing the
+// player more per year. Match at most one extra year if the rival and the
+// player both want that term. Never cut our annual amount to win on length.
+function aiFaMatchTerm(t,p,best,y,W){
+  const years=y+1;
+  if(p.age+years-1>34||years>(p.age<=29?5:4)||!(best.years>=years&&p.ask?.years>=years)||
+     !aiFaChase(t,p,years))return null;
+  const prev=G.fa.ai[p.id]?.[t.id];
+  const annual=Math.max(prev?.annual||0,aiFaNextStep(faRzEq(best,years)));
+  if(annual>Math.min(W,salCeil(),vetValue(p,years)))return null;
+  const offer={annual,years};
+  return faAiOk(t.id,p,offer,true)?offer:null;
+}
+function aiFaRaise(t,p,best,y,W,chase,chance,rec,day,ev){
+  let annual=aiFaCounter(t,p,best,y,W,chase), years=y;
+  if(annual>W){
+    const longer=chase&&aiFaMatchTerm(t,p,best,y,W);
+    if(!longer){
+      if(!rec.out){
+        rec.out=1;
+        const msg=G.fa.ai[p.id]?.[t.id]?'더 올리지 않음':chase?'조건 한도에 도달':'관심 접음(평가액 초과)';
+        faRzLog(p.id,tname(t.id)+': '+msg);
+      }
+      return;
+    }
+    ({annual,years}=longer);
+  }
+  if(R()>=(chase?1:chance))return;
+  const prev=G.fa.ai[p.id]?.[t.id], repeat=prev&&aiRecruitOn(t.id);
+  if(repeat){
+    if(offScore(prev)>=faWantFor(p,t.id)*.97)ctReset(prev);
+    const gate=ctGate(prev,ctRoundsMax(agentOf(p)));
+    if(gate){if(gate!=='cool')ctFold(prev);return;}
+  }
+  if(!faRzOfferSet(p,t,annual,years,day,'raise',ev))return;
+  if(repeat)ctStep(G.fa.ai[p.id][t.id]);
+  rec.rd=day;
+  if(chase){rec.y=years;delete rec.out;}
+}
+// The agent's report can also revise an existing offer. A paper raise that
+// cannot be funded would erase a valid standing bid at the next pruning.
+function aiFaReportRaise(t,p,prev,best,amount,term,day){
+  const Z=faRzS(), I=Z.it[p.id]||(Z.it[p.id]={});
+  const rec=I[t.id]||{d:day,y:prev.years};
+  if(rec.rd!=null&&day-rec.rd<2)return;
+  const W=faRzW(t,p,rec), y=prev.years;
+  let bid;
+  if(aiFaChase(t,p,y)){
+    const annual=aiFaCounterPrice(t,p,faRzEq(best,y),y,W,amount);
+    bid=annual<=W?{annual,years:y}:aiFaMatchTerm(t,p,best,y,W);
+  }else{
+    const limit=Math.floor(Math.min(salCeil(),W,vetValue(p,term))/5)*5;
+    bid={annual:Math.min(amount,limit),years:term};
+  }
+  if(!bid||bid.annual<prev.annual||offScore(bid)<=offScore(prev)||!faAiOk(t.id,p,bid,true))return;
+  if(!faRzOfferSet(p,t,bid.annual,bid.years,day,'raise',[]))return;
+  ctStep(G.fa.ai[p.id][t.id]);
+  rec.y=bid.years;rec.rd=day;delete rec.out;
+  I[t.id]=rec;
+}
 /* daily step per unsigned FA (after the interest rolls): openings, raises, agent deadline, relay to us, press leaks */
 function faRzDaily(p,day){ const F=G.fa, Z=faRzS(), id=p.id; if(p.foreign)return; const ai=F.ai[id]||(F.ai[id]={}); const I=Z.it[id]=Z.it[id]||{}; const U=G.unemp?null:G.user; const ev=[];
   for(const k of Object.keys(I)){ if(+k===U)continue; if(!ai[k]&&!faAiOk(+k,p,null))delete I[k]; } /* clubs that can no longer sign him drop out */
   { const uo=U!=null&&faOfferLive(id)?F.offers[id]:null, us=uo?offScore(uo):0; if(uo&&us>(Z.uo[id]||0)+1e-6){ if(Z.uo[id]!=null||Z.st[id]!=null){ Z.lr[id]={d:day,tid:U,a:uo.annual,y:uo.years}; } if(Z.st[id]==null)Z.st[id]=day; if(!I[U])I[U]={d:day,u:1}; } if(uo)Z.uo[id]=us; else delete Z.uo[id]; } /* our own raise also gives rivals two days to answer */
   withRng(rngHash('faRz',id,day),()=>{
-    const ag=agentOf(p), sty=ag?ag.style:'self';
+    const ag=agentOf(p), sty=ag?ag.style:'self',grade=aiCoreGrade(p);
     const run=(k,offer,fn)=>{
       if(+k!==U)return fn();
       if(faDelegateBid(p,offer))return withRng(rngHash('delegateFaRaise',G.year,day,id,U,!!ai[k]),()=>withDelegateAiOffice(fn));
     };
-    for(const k of Object.keys(I))if(!ai[k])run(k,I[k],()=>{ const t=team(+k); if(!t)return; const rec=I[k]; const W=faRzW(t,p,rec), tg=faTgt(t,p), best=faRzBest(p,+k), y=clamp(rec.y||p.ask.years,1,6);
+    for(const k of Object.keys(I))if(!ai[k])run(k,I[k],()=>{ const t=team(+k); if(!t)return; const rec=I[k],best=faRzBest(p,+k);
+      const y=clamp(rec.y||p.ask.years,1,6), chase=aiFaChase(t,p,y);
+      if((!best||!chase)&&aiStarPursuit(t,p,rec,null,best,grade,day,ev))return;
+      const W=faRzW(t,p,rec), tg=faTgt(t,p);
       if(!best){ const gap=p.ask.annual/Math.max(1,W), wait=day-rec.d; let pr=gap<=1?.5:gap<=1.1?.25:gap<=1.25&&wait>=10?.12:0; if(tg)pr+=gap<=1.35?.2:0; /* the ask is above what we think he is worth: wait for it to fall */
+        if(chase&&gap<=1.1)pr=Math.max(pr,chase>=.13?1:.85);
         if(pr>0&&R()<pr){ const a=gap<=1?Math.max(W*rnd(.8,.9),Math.min(W,p.ask.annual*rnd(.92,1))):W*rnd(.86,.94); faRzOfferSet(p,t,a,y,day,'open',ev); } } /* opening price: near the ask, never under 80% of the club's own value (old bid rule), never above it; under a high ask it leaves room to raise */
-      else { const need=faRzEq(best,y)*rnd(1.02,1.06); if(need<=W&&R()<(tg?.8:.6)){ if(faRzOfferSet(p,t,need,y,day,'raise',ev))rec.rd=day; } else if(need>W&&!rec.out){ rec.out=1; faRzLog(id,`${tname(t.id)}: 관심 접음(평가액 초과)`); } } });
+      else aiFaRaise(t,p,best,y,W,chase,tg?.8:.6,rec,day,ev);
+    });
     for(const k of Object.keys(ai))run(k,ai[k],()=>{ const t=team(+k), o=ai[k]; if(!t||!o)return; const best=faRzBest(p,+k); if(!best||offScore(o)>=offScore(best))return;
-      const rec=I[k]||(I[k]={d:day}); if(rec.rd!=null&&day-rec.rd<2)return; const W=faRzW(t,p,rec), need=faRzEq(best,o.years)*rnd(1.02,1.06);
-      if(need>W){ if(!rec.out){ rec.out=1; faRzLog(id,`${tname(t.id)}: 더 올리지 않음`); } return; }
-      if(R()<(faTgt(t,p)?.95:sty==='auction'?.85:.75)&&faRzOfferSet(p,t,need,o.years,day,'raise',ev))rec.rd=day; }); /* owner 11-27: clubs still willing answer sooner, so the market stays a bidding war while it ends earlier */
+      const rec=I[k]||(I[k]={d:day}); if(rec.rd!=null&&day-rec.rd<2||o.terms||o.fold>day)return;
+      const chase=aiFaChase(t,p,o.years);
+      if(!chase&&aiStarPursuit(t,p,rec,o,best,grade,day,ev))return;
+      const W=faRzW(t,p,rec);
+      aiFaRaise(t,p,best,o.years,W,chase,faTgt(t,p)?.95:sty==='auction'?.85:.75,rec,day,ev);
+    }); /* owner 11-27: clubs still willing answer sooner, so the market stays a bidding war while it ends earlier */
     const live=Object.keys(ai).length+(U!=null&&faOfferLive(id)?1:0);
     if(Z.dl[id]==null&&Z.st[id]!=null&&live>=1&&(sty==='hard'||sty==='fast'||agTier(p)==='star'&&sty==='auction')&&R()<.25){ Z.dl[id]=day+ri(4,7); faRzLog(id,`에이전트: ${dsh(Z.dl[id])}까지 최종 조건을 받겠다`); if(U!=null&&faRzUserIn(p))faRzTell(p,`${p.name} 건: ${dsh(Z.dl[id])}까지 답을 주십시오`,`${p.name} 측은 ${dsh(Z.dl[id])}까지 들어온 조건 가운데 가장 나은 곳과 계약하겠다고 합니다. 그 전에 조건을 올리거나 더하실지 정해 주십시오.${faRzStand(p)}`,true); }
     if(ev.length&&U!=null&&faRzUserIn(p))faRzRelay(p,ev);

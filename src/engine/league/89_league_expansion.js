@@ -15,7 +15,7 @@ const EXP_NICK_FALLBACK='뉴오비츠';
    성적 때문에 신뢰가 크게 깎이거나 단장(사용자·AI)·AI 감독이 성적으로 경질되지 않는다. 자금이 바닥나는 재정 사고는 유예와 상관없이 책임을 묻는다 */
 const EXP_GRACE=rule('expGrace');
 function expYr(tid,y){ const t=tid!=null&&typeof G!=='undefined'&&G&&G.teams?G.teams[tid]:null; if(!t||!t.born)return 0; const n=(y??G.year)-t.born+1; return n>=0&&n<=EXP_GRACE?Math.max(1,n):0; } /* 창단 n년차(유예 중일 때만, 아니면 0) */
-function expGraceRank(tid,y){ const n=expYr(tid,y); if(!n)return null; const N=G.teams.length; return n===1?N:n===2?N-1:N-2; } /* 1년차는 순위 목표 없음(N위), 2년차 탈꼴찌, 3년차 뒤에서 셋째 */
+function expGraceRank(tid,y){ const n=expYr(tid,y); if(!n)return null; const N=goalN(tid); /* two leagues: the league's club count (plan stage 2) */ return n===1?N:n===2?N-1:N-2; } /* 1년차는 순위 목표 없음(N위), 2년차 탈꼴찌, 3년차 뒤에서 셋째 */
 function expGraceTxt(tid,y){ const n=expYr(tid,y); return n?`창단 ${n}년차 유예(${EXP_GRACE}년차까지): 구단주가 성적보다 기반을 봅니다. 성적으로는 경질되지 않습니다.`:''; }
 /* longrun 12-12 (expansion clubs finished 11/11/10th at .320 and .373 using 21-42% of the cap): the founding parent backs the club for its grace seasons on top of the normal
    support limit (NC/KT parents put in founding capital, not only yearly cover). Fiscal season n (1 = the founding winter and first 1군 season): EXP_FUND[n] × economy index.
@@ -37,15 +37,30 @@ const EXP_MIN=5;
    A club that passes starts small (t.dir: market x0.88 fading over five seasons in popMkt, popularity .8 instead of .9). A failed vote blocks direct proposals for 3 seasons.
    Automatic expansion (base/fast) keeps the old bar; the user's proposal follows the same vote rules as any club's (expVoteP) */
 const EXP_DIR_MIN=2;
+/* 12-15 stadium pledge on a direct proposal (cafe: 강원). The founding parent and the host city sign a ballpark deal: the candidate's stadium readiness st rises
+   by EXP_INV[lv].st for the score (so the vote is easier and a city just under EXP_DIR_MIN can be proposed), capped under EXP_MIN (a pledge never turns a vote into a manual
+   confirmation). Paid only if the club is founded: expAddTeam takes the cost from the new club's opening cash (x ecoIdx) and opens a newer park. A failed vote costs nothing.
+   Not the user's club money and not the owner's: the new club's parent carries it, so the user's club and the AI clubs face the same rule. */
+const EXP_INV=[null,{l:'약간',st:.1,c:1500,age:8},{l:'조금',st:.2,c:3000,age:4},{l:'꽤',st:.3,c:5000,age:0}];
+function expInvSd(x,lv){ const I=EXP_INV[lv|0]; if(!I||x.sd>=EXP_MIN)return x.sd; const s=Math.round((x.fans*Math.min(1,x.st+I.st)*x.room+x.bb)*10)/10; return Math.max(x.sd,Math.min(EXP_MIN-.1,s)); }
+function expInvCost(lv){ const I=EXP_INV[lv|0]; return I?Math.round(I.c*(typeof ecoIdx==='function'?ecoIdx():1)):0; }
 function expNeed(E,N){ const q=E&&E.dir?2/3+.04*Math.max(0,EXP_MIN-(E.score||0)):2/3; return Math.ceil(N*q-1e-9); }
-function expDirCands(){ if(expPace()!=='manual')return []; const ok=new Set(expManCands().map(x=>x.city)); return G.teams.length>=EXP_MAX||(typeof lg2ExpBlock==='function'&&lg2ExpBlock())?[]:popExpScores().filter(x=>!ok.has(x.city)&&x.sd>=EXP_DIR_MIN).sort((a,b)=>b.sd-a.sd||(a.city<b.city?-1:1)); }
+function expDirCands(lv){ lv=EXP_INV[lv|0]?lv|0:0; if(expPace()!=='manual')return []; const ok=new Set(expManCands().map(x=>x.city)); return G.teams.length>=EXP_MAX||(typeof lg2ExpBlock==='function'&&lg2ExpBlock())?[]:popExpScores().filter(x=>!ok.has(x.city)).map(x=>lv?{...x,sd0:x.sd,sd:expInvSd(x,lv)}:x).filter(x=>x.sd>=EXP_DIR_MIN).sort((a,b)=>b.sd-a.sd||(a.city<b.city?-1:1)); }
+/* 12-15b two leagues (owner: two clubs at a time): the user names one city, the game picks its partner so both leagues stay equal, both on one vote.
+   Partner = expPairOf's rule (best candidate at the association's bar); under the bar, the best direct score (sd) at or over EXP_DIR_MIN. A partner never shares a
+   province-wide candidate's region. null: single league (no partner needed); false: no partner or over EXP_MAX. Pure read. */
+function expDirPair(x){ if(!(typeof lg2PairExp==='function'&&lg2PairExp()))return null; if(!x||G.teams.length+2>EXP_MAX)return false; const clash=q=>q.city===x.city||((q.wide||x.wide)&&q.region===x.region);
+  const L=popExpScores().filter(q=>!clash(q)), bar=expBar(), b=L.find(q=>q.score>=bar); if(b)return b; return L.filter(q=>q.sd>=EXP_DIR_MIN).sort((a,b)=>b.sd-a.sd||(a.city<b.city?-1:1))[0]||false; }
+const expDirPairScore=q=>q.score>=expBar()?q.score:q.sd;
 function expDirVd(){ return G.day<dnum(G.year,6,1)?dnum(G.year,6,30):dnum(G.year+1,6,30); }
-function expDirWhy(city){ const E=expInit(); if(expPace()!=='manual')return '창단 속도가 수동일 때만 제안할 수 있습니다.'; if(G.gameOver)return '게임이 끝났습니다.'; if(G.teams.length>=EXP_MAX)return `최대 ${EXP_MAX}구단입니다.`;
-  if(E.stage!=='idle')return '이미 창단이 진행 중입니다.'; if(typeof lg2PairExp==='function'&&lg2PairExp())return '양대 리그는 두 구단씩 창단해 직접 제안을 받지 않습니다.'; if(E.cool&&E.cool>G.year)return `직접 제안이 부결돼 ${E.cool}년부터 다시 제안할 수 있습니다.`;
-  if(city!=null&&!expDirCands().some(x=>x.city===city))return `직접 제안은 후보 점수와 야구 기반을 더해 ${EXP_DIR_MIN}점 이상인 도시만 할 수 있습니다.`; return ''; }
-function expDirGo(city){ const w=expDirWhy(city); if(w)return w; const x=expDirCands().find(q=>q.city===city), vd=expDirVd(); expPropose({...x,score:x.sd},{man:true,vd}); const E=G.exp; E.dir=1; const N=G.teams.length, need=expNeed(E,N);
-  news('리그',`${E.city} 신생 구단 창단 직접 제안`,`${E.parent}이(가) ${E.city}를 연고로 하는 신생 구단 창단을 신청했습니다. 협회 기준에 못 미치는 작은 시장이라 ${dobj(vd).y}년 ${dmd(vd)} 구단 표결에서 ${N}개 구단 중 ${need}곳 이상이 찬성해야 합니다. 승인되면 첫 몇 시즌은 팬과 시장이 작게 시작합니다.`,1,{});
-  return `${E.city} 창단안을 ${dobj(vd).y}년 ${dmd(vd)} 구단 표결에 올렸습니다(찬성 ${need}/${N} 필요).`; }
+function expDirWhy(city,lv){ const E=expInit(); if(expPace()!=='manual')return '창단 속도가 수동일 때만 제안할 수 있습니다.'; if(G.gameOver)return '게임이 끝났습니다.'; if(G.teams.length>=EXP_MAX)return `최대 ${EXP_MAX}구단입니다.`;
+  if(E.stage!=='idle')return '이미 창단이 진행 중입니다.'; if(typeof lg2PairExp==='function'&&lg2PairExp()&&G.teams.length+2>EXP_MAX)return `최대 ${EXP_MAX}구단입니다(양대 리그는 두 구단씩).`; if(E.cool&&E.cool>G.year)return `직접 제안이 부결돼 ${E.cool}년부터 다시 제안할 수 있습니다.`;
+  if(city!=null&&!expDirCands(lv).some(x=>x.city===city))return `직접 제안은 후보 점수와 야구 기반(구장 투자 포함)을 더해 ${EXP_DIR_MIN}점 이상인 도시만 할 수 있습니다.`;
+  if(city!=null&&expDirPair(expDirCands(lv).find(x=>x.city===city))===false)return `양대 리그는 두 구단씩 창단합니다. 함께 들어올 짝 도시(직접 제안 ${EXP_DIR_MIN}점 이상)가 없습니다.`; return ''; }
+function expDirGo(city,lv){ lv=EXP_INV[lv|0]?lv|0:0; const w=expDirWhy(city,lv); if(w)return w; const x=expDirCands(lv).find(q=>q.city===city), vd=expDirVd(); const pr=expDirPair(x)||null; expPropose({...x,score:x.sd},{man:true,vd,pair:pr?{...pr,score:expDirPairScore(pr)}:null}); const E=G.exp; E.dir=1; if(lv)E.inv={lv,c:expInvCost(lv)}; if(E.pair)E.score=Math.min(E.score,E.pair.score); /* the weaker city sets the vote bar */
+  const invT=E.inv?` 창단 기업과 ${E.city}시가 구장 투자 협약(${EXP_INV[lv].l}, ${Math.round(E.inv.c/100)}억, 승인되면 창단 구단이 부담)을 맺었습니다.`:'', prT=E.pair?` 양대 리그라 ${E.pair.parent}의 ${E.pair.wl||E.pair.city} 구단이 함께 한 안건으로 표결에 오릅니다(리그마다 한 구단).`:''; const N=G.teams.length, need=expNeed(E,N);
+  news('리그',`${expCities(E)} 신생 구단 창단 직접 제안`,`${E.parent}이(가) ${E.wl||E.city}를 연고로 하는 신생 구단 창단을 신청했습니다.${invT}${prT} 협회 기준에 못 미치는 작은 시장이라 ${dobj(vd).y}년 ${dmd(vd)} 구단 표결에서 ${N}개 구단 중 ${need}곳 이상이 찬성해야 합니다. 승인되면 첫 몇 시즌은 팬과 시장이 작게 시작합니다.`,1,{});
+  return `${E.wl||E.city}${E.pair?`·${E.pair.wl||E.pair.city}(짝 자동 선정)`:''} 창단안을 ${dobj(vd).y}년 ${dmd(vd)} 구단 표결에 올렸습니다(찬성 ${need}/${N} 필요).`; }
 function expPace(){ const v=typeof G!=='undefined'&&G&&G.cfg&&G.cfg.expPace; return EXP_PACE[v]&&v!=='base'?v:'base'; }
 function expAuto(){ const v=expPace(); return v==='base'||v==='fast'; }
 function expBar(n){ n=n??G.teams.length; return Math.max(n>=16?4:6,POP_TH-Math.max(0,n-11)); } /* 11·12구단 10점, 13구단 9, 14구단 8, 15구단 7, 16구단 6, 17·18구단(16구단에서 두 구단) 5, 19·20구단 4 (owner 12-10: long saves reach 16-20) */
@@ -87,17 +102,17 @@ function expDaily(day){ const E=expInit(); const o=dobj(day); { const nx=G.cfg&&
   try{ expFound(); }catch(e){ console.error(e); } /* 12-12: the new club and its GM start the day after the Korean Series */
   if(o.m===11&&o.d===20&&E.stage==='approved'&&E.ay===G.year)expDraft();
   if(o.m===12&&o.d===1&&E.sd&&!E.sd.fin)expSdFin(); } /* 12-08: the new club's open picks/posts fall to its front office */
-function expPropose(cand,opt){ opt=opt||{}; const E=expInit(); const P=cand||popExpPick(true); if(!P)return; const ci=CI_CITY.find(x=>x.city===P.city); const c={city:P.city,region:P.region||(ci&&ci.region)||popReg(P.city),market:ci?ci.market:popMktOf(P.city)}; /* market constant: CI_CITY's, else the model value for a one-club city */
+function expPropose(cand,opt){ opt=opt||{}; const E=expInit(); const P=cand||popExpPick(true); if(!P)return; const W=P.wide?P:null, pc=W?W.rep:P.city; const ci=CI_CITY.find(x=>x.city===pc); const c={city:pc,region:W?W.wide:P.region||(ci&&ci.region)||popReg(pc),market:W?popMktOfFans(W.fans):ci?ci.market:popMktOf(pc)}, cn=W?W.city:pc; /* 12-15 province-wide candidate: home ballpark in the largest city, market from the summed fans */ /* market constant: CI_CITY's, else the model value for a one-club city */
   const used=new Set(G.teams.map(t=>t.nick)); const nick=withRng(rngHash('expNick',G.year,c.city),()=>pick(EXP_NICK.filter(n=>!used.has(n))))||EXP_NICK_FALLBACK; const par=(typeof ownershipParent==='function'?ownershipParent({id:G.teams.length,indie:false},7).name:'새 기업');
-  for(const k of ['protection','protectAsked','protSnap','userGm','gmAsk','gmBack','votes','comp','ay','uv','uvT','ask','vd','re','man','pre','preM','gmD','pre2','pair','dir'])delete E[k]; /* 지난 창단의 단장 수락·표결이 다음 창단으로 넘어가지 않게(검수 11-17 #158) */
+  for(const k of ['protection','protectAsked','protSnap','userGm','gmAsk','gmBack','votes','comp','ay','uv','uvT','ask','vd','re','man','pre','preM','gmD','pre2','pair','dir','wide','wl','inv'])delete E[k]; /* 지난 창단의 단장 수락·표결이 다음 창단으로 넘어가지 않게(검수 11-17 #158) */
   const vd=opt.vd??dnum(G.year+1,6,30);
-  Object.assign(E,{stage:'talk',y0:G.year,city:c.city,region:c.region,market:c.market,nick,parent:par,score:P.score,vd});
+  Object.assign(E,{stage:'talk',y0:G.year,city:c.city,region:c.region,market:c.market,nick,parent:par,score:P.score,vd,...(W?{wide:W.wide,wl:W.city}:{})});
   if(opt.pair){ const q=opt.pair, ci2=CI_CITY.find(x=>x.city===q.city); withRng(rngHash('expPairProp',G.year,q.city),()=>{ const nick2=pick(EXP_NICK.filter(n=>!used.has(n)&&n!==nick))||'뉴웨이브', par2=typeof ownershipParent==='function'?ownershipParent({id:G.teams.length+1,indie:false},7).name:'새 기업';
-    E.pair={city:q.city,region:q.region||(ci2&&ci2.region)||popReg(q.city),market:ci2?ci2.market:popMktOf(q.city),nick:nick2,parent:par2,score:q.score}; }); } /* owner 12-10: one club per league after the split; RNG on a keyed stream */
+    E.pair=q.wide?{city:q.rep,region:q.wide,market:popMktOfFans(q.fans),nick:nick2,parent:par2,score:q.score,wide:q.wide,wl:q.city}:{city:q.city,region:q.region||(ci2&&ci2.region)||popReg(q.city),market:ci2?ci2.market:popMktOf(q.city),nick:nick2,parent:par2,score:q.score}; }); } /* owner 12-10: one club per league after the split; RNG on a keyed stream */
   if(opt.man)return;
   const when=dobj(vd).y===G.year?`올해 ${dmd(vd)}`:`내년 ${dmd(vd)}`;
-  news('리그',`${ASSOC.s}, ${expNth(E,G.teams.length)} 창단 추진${opt.alt?`(차점 도시 ${c.city})`:''}`,`${par}이(가) ${c.city}를 연고로 하는 신생 구단 창단을 신청했습니다.${E.pair?` 양대 리그가 같은 수를 유지하도록 ${E.pair.parent}의 ${E.pair.city} 구단과 함께 표결합니다.`:''}${(()=>{ const q=popCity(c.city); return q?` ${c.city}는 인구 약 ${Math.round(q.pop)}만 명, 야구 팬 ${Math.round(q.fan*100)}%(협회 창단 후보 점수 ${opt.alt?'차점':'상위'} 도시).`:''; })()} ${when} 구단 표결로 승인 여부를 정합니다.`,2,{});
-  if(!G.unemp)mail(ASSOC.s,`${expNth(E,G.teams.length)} 창단 추진 안내`,`${c.city} 연고, ${par} 운영 예정.${E.pair?` ${E.pair.city} 연고, ${E.pair.parent} 운영 예정(두 구단을 한 안건으로 표결, 리그마다 한 구단).`:''} ${when} 구단 표결(3분의 2 찬성). 승인되면 그해 11월 특별지명(구단마다 보호 20명 밖 1명, 보상금 10억)을 거쳐 다음 시즌 1군에 들어옵니다.`,{kind:'리그'}); }
+  news('리그',`${ASSOC.s}, ${expNth(E,G.teams.length)} 창단 추진${opt.alt?`(차점 도시 ${c.city})`:''}`,`${par}이(가) ${cn}를 연고로 하는 신생 구단 창단을 신청했습니다.${E.pair?` 양대 리그가 같은 수를 유지하도록 ${E.pair.parent}의 ${E.pair.city} 구단과 함께 표결합니다.`:''}${(()=>{ if(W)return ` ${W.wide} 여러 도시를 묶은 광역 연고로, 홈구장은 ${W.rep}에 둡니다(협회 창단 후보 점수 ${opt.alt?'차점':'상위'}).`; const q=popCity(c.city); return q?` ${c.city}는 인구 약 ${Math.round(q.pop)}만 명, 야구 팬 ${Math.round(q.fan*100)}%(협회 창단 후보 점수 ${opt.alt?'차점':'상위'} 도시).`:''; })()} ${when} 구단 표결로 승인 여부를 정합니다.`,2,{});
+  if(!G.unemp)mail(ASSOC.s,`${expNth(E,G.teams.length)} 창단 추진 안내`,`${cn} 연고, ${par} 운영 예정.${E.pair?` ${E.pair.city} 연고, ${E.pair.parent} 운영 예정(두 구단을 한 안건으로 표결, 리그마다 한 구단).`:''} ${when} 구단 표결(3분의 2 찬성). 승인되면 그해 11월 특별지명(구단마다 보호 20명 밖 1명, 보상금 10억)을 거쳐 다음 시즌 1군에 들어옵니다.`,{kind:'리그'}); }
 /* 12-07 user ballot. State on G.exp: ask (user tid asked), uv ('y'|'n'|null abstain), uvT (user tid that answered). RNG-free. */
 const EXP_UV={y:'찬성',n:'반대'}; const expUvTxt=v=>EXP_UV[v]||'기권';
 function expAsk(){ const E=expInit(), vd=expVd(E); if(E.stage!=='talk'||vd==null||!asEmp()||E.uvT===G.user||E.ask===G.user||G.day>=vd||G.day<vd-14)return; E.ask=G.user;
@@ -132,7 +147,7 @@ function expVote(){ const E=expInit(); const N=G.teams.length, cashOk=avg(G.team
   try{ if(typeof kpaAfterVote==='function')kpaAfterVote('exp',kv,null,`${E.city} 신생 구단 창단안`); }catch(e){}
   for(const k of ['uv','uvT','ask'])delete E[k];
   if(yes<need){ const short=need-yes, bar=expBar(N), city=E.city; E.hist.push({y:G.year,city,ok:false,yes,need});
-    const still=(popExpScores().find(x=>x.city===city)||{}).score>=bar;
+    const still=(popExpScores().find(x=>x.city===(E.wl||city))||{}).score>=bar;
     if(short===1&&!E.re&&still&&expAuto()){ E.re=1; E.y0=G.year; E.vd=dnum(G.year+1,6,30); news('리그',`${city} 신생 구단 창단안 한 표 차 부결`,`${tally}(필요 ${need}).${mine}${noTxt} 한 표 차라 ${G.year+1}년 ${dmd(E.vd)} 다시 표결합니다.`,1,{}); return; }
     const alt=expAuto()&&!E.pair&&E.xv!==G.year&&G.day<dnum(G.year,8,1)?popExpScores().find(x=>x.city!==city&&x.score>=bar):null;
     if(alt){ news('리그',`${city} 신생 구단 창단안 부결`,`${tally}(필요 ${need}).${mine}${noTxt} 협회는 차점 도시 ${alt.city} 창단안을 8월 31일 표결에 올립니다.`,1,{}); expPropose(alt,{vd:dnum(G.year,8,31),alt:true}); E.xv=G.year; return; }
@@ -174,8 +189,9 @@ function faceTMigrate(){ if(typeof G==='undefined'||!G||!G.teams)return 0; let n
 function expKitMigrate(){ if(typeof G==='undefined'||!G||!G.teams)return 0; let n=0; for(let i=TEAM_DEF.length;i<G.teams.length;i++){ const t=G.teams[i], k=expKit(i); if(t&&k&&t.hue!==k.hue){ t.hue=k.hue; n++; } } return n; }
 /* 새 구단 만들기 */
 function expLegacyHue(id){ return Math.round(u01('expHue',id)*360); }
-function expAddTeam(){ const E=expInit(), id=G.teams.length; const t={id,city:E.city,nick:E.nick,code:E.city.slice(0,2),hue:expKit(id)?expKit(id).hue:expLegacyHue(id),market:E.market||.88,mkt0:E.market||.88,region:E.region||'충청',cash:4000,pop:E.dir?.8:.9,...(E.dir?{dir:{y:G.year+1,s:E.score}}:{}),trust:60,rel:50,owner:'pr',mode:'rebuild',scoutSd:rnd(4,9),capOver:0,expW:.5,rot:0,fac:2,born:G.year+1};
-  G.teams.push(t); try{ if(!(WORLD_BUILD>0))aiPlanSet(t,'next','',true); }catch(e){} /* longrun 12-12: an AI-run new club starts on the 'next' plan (regulars aged 25-30, short veterans) instead of rebuild mode: since AI_BUILD_MAX=0 no club keeps rebuilding after its first plan review anyway, but the founding winter's FA market was shut to it */ try{ popClubJoined(E.city); if(G.pop&&G.pop.w>0||t.dir)t.market=popMkt(t); }catch(e){} const S=stadOf(id); S.name=`${E.city} 야구장`; S.cap=17000; S.built=G.year-ri(5,25); S.dim={lf:98,cf:121,rf:98,wl:3,wc:3,wr:3};
+function expAddTeam(){ const E=expInit(), id=G.teams.length; const t={id,city:E.city,nick:E.nick,code:E.city.slice(0,2),hue:expKit(id)?expKit(id).hue:expLegacyHue(id),market:E.market||.88,mkt0:E.market||.88,region:E.region||'충청',cash:4000,pop:E.dir?.8:.9,...(E.dir?{dir:{y:G.year+1,s:E.score}}:{}),trust:60,rel:50,owner:'pr',mode:'rebuild',scoutSd:rnd(4,9),capOver:0,expW:.5,rot:0,fac:2,born:G.year+1,...(E.wide?{wide:E.wide}:{})};
+  if(E.inv&&E.inv.c&&E.stage==='approved')t.cash-=E.inv.c; /* 12-15 stadium pledge paid by the founding club */
+  G.teams.push(t); try{ if(!(WORLD_BUILD>0))aiPlanSet(t,'next','',true); }catch(e){} /* longrun 12-12: an AI-run new club starts on the 'next' plan (regulars aged 25-30, short veterans) instead of rebuild mode: since AI_BUILD_MAX=0 no club keeps rebuilding after its first plan review anyway, but the founding winter's FA market was shut to it */ try{ popClubJoined(E.city); if(G.pop&&G.pop.w>0||t.dir)t.market=popMkt(t); }catch(e){} const S=stadOf(id); S.name=`${E.city} 야구장`; S.cap=17000; S.built=G.year-ri(5,25); if(E.inv&&EXP_INV[E.inv.lv])S.built=Math.max(S.built,G.year-EXP_INV[E.inv.lv].age); S.dim={lf:98,cf:121,rf:98,wl:3,wc:3,wr:3};
   G.mgr[id]=mkMgr(); G.mgr[id].yrs=3; try{ coachInit(); }catch(e){} if(G.sea&&G.sea.rec&&!G.sea.rec[id])G.sea.rec[id]={w:0,l:0,t:0}; try{ ownershipInit(); }catch(e){} try{ if(G.lgStaff&&!G.lgStaff[id]){ G.lgStaff[id]=stMakeTeam(t); stSync(id); } }catch(e){} /* 스카우트·분석원 */
   try{ if(G.lg2&&G.lg2.on)lg2Join(id); }catch(e){} /* 12-10 two leagues: the new club's league */ try{ faceTeamOf(id); }catch(e){} try{ amGrowPlan(id,G.year); }catch(e){} /* 12-08 virtuous cycle: new school programs open over the next seasons (13_amateur_league) */ try{ chron('found',`${tfull(E)} 창단 · ${G.year+1}시즌 1군 진입`,null,id,{source:'found:'+id}); }catch(e){} return id; }
 /* 모기업은 창단 추진 기사에 나온 이름 하나로(검수 11-17 #159: 기사는 E.parent, 운영 화면은 ownershipParent(g=0)라 이름이 달랐다) */
@@ -193,7 +209,13 @@ function expMigrate(){ const E=G&&G.exp; if(!E)return; if(E.stage==='done')E.sta
 const EXP_PROTECT_N=rule('expProtectN');
 /* cafe 12-14 (same rule as the 2nd-year draft, 94 protLate): this winter's FA contracts (re-signed or new) are exempt, and a player who joined after the club submitted its 20 is not draftable;
    neither takes a protection slot. AI clubs' lists are made on the draft day, so only the FA rule reaches them. No RNG */
-function expProtectPool(tid,day=G.day){ const E=G.exp, snap=E&&E.stage==='approved'&&E.ay===G.year&&E.protSnap?E.protSnap[tid]:null; return domestic(tid).filter(p=>!p.prospect&&!(p.joinY>G.year)&&!(p.mil&&p.mil.until>day)&&!(p.lastFA!=null&&p.lastFA>=G.year)&&!protLate(snap,p)); }
+// A national call-up changes availability through Nov 19. The contract stays
+// with this club, including in the immutable list captured at submission.
+function expProtectPool(tid,day=G.day){
+  const E=G.exp, snap=E?.stage==='approved'&&E.ay===G.year?E.protSnap?.[tid]:null;
+  return domPayOf(tid).filter(p=>!p.prospect&&!(p.mil&&p.mil.until>day)&&
+    !sisFlAwayOn(p)&&!(p.lastFA!=null&&p.lastFA>=G.year)&&!protLate(snap,p));
+}
 function expProtectRank(tid,pool){ const t=team(tid), V=new Map(pool.map(p=>[p,protVal(t,p)])); return pool.slice().sort((a,b)=>V.get(b)-V.get(a)||a.id-b.id); } /* cafe 12-14 (히프라시스): ranked by aiVal (salary surplus) it left 30-something stars unprotected while protecting 35-41 OVR kids; use the same on-field protection value as FA compensation (protVal). Deterministic, no RNG */
 function expProtectEnd(E){ return dnum(E.ay,11,19); }
 function expProtectAsk(){ const E=G.exp;
@@ -252,8 +274,8 @@ function expFill(tid,n,off){ off=off||0; let i=0; const made=[]; while(domestic(
   withRng(rngHash('expfill1212',tid,G.year),()=>{ for(let j=0;j<drop.length;j++)expFillMk(tid,i+j,!wrongP); }); }
 function expSdNews(tid){ const E=expInit(); news('리그',`${tshort(tid)} 특별지명 결과`,`구단마다 보호선수 20명 밖에서 1명씩 지명했습니다(보상금 구단당 10억, ${E.parent} 창단 출자금으로 지급).\n`+(E.sdL||[]).join('\n'),2,{tid}); }
 /* owner 12-10 pair founding: the second club is created on a keyed stream (the main RNG sees one founding, as before) and drafts as an AI club */
-function expAddPair(E){ const q=E.pair; if(!q)return null; const keep={city:E.city,nick:E.nick,market:E.market,region:E.region,parent:E.parent};
-  Object.assign(E,{city:q.city,nick:q.nick,market:q.market,region:q.region,parent:q.parent}); try{ return withRng(rngHash('expPair',G.year,q.city),()=>expAddTeam()); } finally{ Object.assign(E,keep); } }
+function expAddPair(E){ const q=E.pair; if(!q)return null; const keep={city:E.city,nick:E.nick,market:E.market,region:E.region,parent:E.parent,wide:E.wide,inv:E.inv};
+  Object.assign(E,{city:q.city,nick:q.nick,market:q.market,region:q.region,parent:q.parent,wide:q.wide,inv:undefined}); /* the stadium pledge is the named city's, not the partner's */ try{ return withRng(rngHash('expPair',G.year,q.city),()=>expAddTeam()); } finally{ Object.assign(E,keep); } }
 function expPairDraft(E,tid2,prot){ return withRng(rngHash('expPairDraft',G.year,tid2),()=>expPairDraft0(E,tid2,prot)); }
 function expPairDraft0(E,tid2,prot){ const keep=E.sdL||[]; E.sdL=[]; const pool2=expSdPool(tid2,prot||{}), t2=team(tid2); let off=0; for(const x of pool2){ const old=x.c.map(id=>G.players[id]).filter(Boolean).sort((a,b)=>aiVal(t2,b)-aiVal(t2,a))[0], now=G.players[x.c[0]]; off+=(old&&old.isP?1:0)-(now&&now.isP?1:0); } /* same pitcher off-count as the AI special pick (review 10) */ for(const x of pool2)expSdTake(tid2,x.o,x.c[0]); withRng(rngHash('expPairFill',G.year,tid2),()=>expFill(tid2,50,off));
   news('리그',`${tshort(tid2)} 특별지명 결과`,`구단마다 보호선수 20명 밖에서 1명씩 지명했습니다(보상금 구단당 10억, ${E.pair.parent} 창단 출자금으로 지급).\n`+E.sdL.join('\n'),2,{tid:tid2}); E.sdL=keep; }

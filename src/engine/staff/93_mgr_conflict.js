@@ -23,7 +23,7 @@ function mcfReact(m,push){ mgrFix(m); const M=mmem(m); let a=.62-(m.ego-50)/70+(
   const u=u01('mcfr'+G.day+':'+(M.forced+M.slight),m.id||m.name); return u<a?'ok':u<a+(1-a)*.55?'half':'no'; }
 /* 감독의 당장 성적 압박(하루 한 번 계산): 계약 마지막 해·우승 경쟁·연패면 유망주를 덜 쓴다. 육성형이거나 가을야구가 멀어지면 압박이 없다 */
 function mcfStake(){ const S=mcf(); if(S.stk&&S.stk.d===G.day)return S.stk.v; const m=G.mgr[G.user]; let v=0;
-  if(m&&!m.interim){ mgrAttr(m); const youthT=(m.youth||50)>=62; let out=false, ct=false; try{ const r=uRank(), g=teamGP(G.user); out=g>=60&&r>=8; ct=teamCtx(team(G.user)).contend; }catch(e){} if(!youthT&&!out)v=(m.yrs<=1?1:0)+(ct?1:0)+(team(G.user).trust<35?.5:0); }
+  if(m&&!m.interim){ mgrAttr(m); const youthT=(m.youth||50)>=62; let out=false, ct=false; try{ const r=raceEq(G.user,uRank()), g=teamGP(G.user); out=g>=60&&r>=8; ct=teamCtx(team(G.user)).contend; }catch(e){} if(!youthT&&!out)v=(m.yrs<=1?1:0)+(ct?1:0)+(team(G.user).trust<35?.5:0); }
   S.stk={d:G.day,v}; return v; }
 /* 기용 가산(우리 구단만): 단장과 합의한 기용(fav, 마지못해 받았으면 절반) + 감독의 '검증된 선수' 선호 */
 function mcfB(tid,p){ if(tid!==G.user||!p||G.unemp||!G.mcf)return 0; const S=mcfLive(); if(!S)return 0; /* 전임 감독과 한 기용 합의는 대행·후임에게 넘어가지 않는다(#246) */ let v=0; const f=S.fav&&S.fav[p.id]; if(f&&f.until>=G.day)v+=f.v*(f.half?.5:1);
@@ -148,21 +148,21 @@ function mcfMediaPick(e,i){ const m=G.mgr[G.user]; const S=mcf(); if(!m||m.inter
 function mgrFireAsk(){ const m=G.mgr[G.user]; if(!m||m.interim)return {k:'no',msg:'경질할 감독이 없습니다.'}; const S=mcf(); const t=team(G.user); const per=period();
   if(S.fire&&S.fire.k==='ok'&&G.day<=S.fire.until)return S.fire; if(S.fire&&S.fire.k==='cond'&&!S.fire.done&&S.fire.y===G.year&&period()==='season')return S.fire; if(S.fire&&S.fire.k==='cond'&&!S.fire.done){ S.fire.done=true; } /* 시즌이 끝나면 조건부 승인은 만료(코드 리뷰 11-13: 해를 넘겨 영구히 걸림) */
   const tries=(S.fireN&&S.fireN.y===G.year)?S.fireN.n:0; S.fireN={y:G.year,n:tries+1};
-  const r=(G.sea&&G.sea.rec&&G.sea.rec[G.user])||{w:0,l:0}; const g=r.w+r.l, wp=g?r.w/g:.5; const gAll=g+(r.t||0), rem=Math.max(0,seasonG()-gAll); const rk=uRank(); const hd=m.hD!=null?G.day-m.hD:999; const ow=t.owner;
+  const r=(G.sea&&G.sea.rec&&G.sea.rec[G.user])||{w:0,l:0}; const g=r.w+r.l, wp=g?r.w/g:.5; const gAll=g+(r.t||0), rem=Math.max(0,seasonG()-gAll); const rk=raceEqT(G.user,uRank()); /* two leagues: 10-club scale (plan stage 4) */ const hd=m.hD!=null?G.day-m.hD:999; const ow=t.owner;
   let s=(t.trust-50)/100+(per!=='season'?.25:0)+(g>=20&&wp<.45?.3:0)+(g>=20&&rk>=8?.2:0)-(g>=20&&rk<=3?.45:0)-((m.fame||0)>=70?.2:0)-(hd<150?.3:0)-tries*.15-((m.yrs||0)*(m.sal||0)>=3000&&ow==='profit'?.2:0)+(ow==='win'&&wp<.45?.1:0)+((mmem(m).slight+mmem(m).forced)>=4?.1:0);
   if(t.indie)s+=.1; const B=bossOf(G.user);
-  if(s>=.35){ S.fire={k:'ok',day:G.day,until:G.day+14,msg:`${B.own.name} 회장이 경질에 동의했습니다. 14일 안에 결정하세요.`}; return S.fire; }
+  if(s>=.35){ S.fire={k:'ok',day:G.day,until:G.day+14,msg:`${B.own.name} 구단주가 경질에 동의했습니다. 14일 안에 결정하세요.`}; return S.fire; }
   if(s>=.05&&per==='season'&&rem>=5){ const n=Math.min(10,rem), mw=Math.floor(n*.4); /* 남은 경기보다 긴 조건은 걸지 않는다(#250: 132경기 리그). 무승부도 경기로 센다(#249) */
-    S.fire={k:'cond',y:G.year,day:G.day,g0:gAll,gt:1,w0:r.w,n,maxW:mw,msg:`${B.own.name} 회장: "앞으로 ${n}경기를 보겠어요. 그 사이 ${mw}승 이하면 동의할게요." 조건부 승인입니다.`}; return S.fire; }
-  t.trust=clamp(t.trust-(tries?2:1),0,100); S.fire={k:'no',day:G.day,done:true,msg:`${B.own.name} 회장이 반대했습니다. "${hd<150?'데려온 지 얼마나 됐다고 또 바꾸자는 거예요.':(m.fame||0)>=70?'팬들이 좋아하는 감독이에요. 명분이 없어요.':rk<=3?'이기고 있는 감독을 왜 잘라요.':'지금 바꾼다고 달라질 게 없어요.'}" 구단주 신뢰 하락.`}; return S.fire; }
+    S.fire={k:'cond',y:G.year,day:G.day,g0:gAll,gt:1,w0:r.w,n,maxW:mw,msg:`${B.own.name} 구단주: "앞으로 ${n}경기를 보겠어요. 그 사이 ${mw}승 이하면 동의할게요." 조건부 승인입니다.`}; return S.fire; }
+  t.trust=clamp(t.trust-(tries?2:1),0,100); S.fire={k:'no',day:G.day,done:true,msg:`${B.own.name} 구단주가 반대했습니다. "${hd<150?'데려온 지 얼마나 됐다고 또 바꾸자는 거예요.':(m.fame||0)>=70?'팬들이 좋아하는 감독이에요. 명분이 없어요.':rk<=3?'이기고 있는 감독을 왜 잘라요.':'지금 바꾼다고 달라질 게 없어요.'}" 구단주 신뢰 하락.`}; return S.fire; }
 function mgrFireOk(){ const S=mcfLive(); return !!(S&&S.fire&&S.fire.k==='ok'&&G.day<=S.fire.until); } /* 동의는 그 감독 경질에 대한 것: 후임에게 넘어가지 않는다(#245) */
 /* 조건부 승인 판정: 그날 경기를 치른 뒤 본다(07_daily, #248: 마지막 경기로 채운 조건도 시즌 안에 판정). 무승부도 한 경기(#249) */
 function mcfDaily(){ const S=mcfLive(); if(!S||!S.fire||S.fire.k!=='cond'||S.fire.done)return; const F=S.fire; const B=bossOf(G.user); if(F.y!=null&&F.y!==G.year){ F.done=true; return; }
   const r=(G.sea&&G.sea.rec&&G.sea.rec[G.user])||{w:0,l:0}; const g=r.w+r.l+(F.gt?(r.t||0):0); const n=F.n||10, mw=F.maxW??4;
   if(g-F.g0<n){ if(period()!=='season'){ F.done=true; mail('구단주실','감독 경질 조건부 승인 만료',`정규시즌이 끝나 ${n}경기 조건을 채우지 못했습니다(${g-F.g0}경기). 경질하려면 다시 요청하세요.`,{kind:'구단주'}); } return; }
   F.done=true; const w=r.w-F.w0;
-  if(w<=mw){ S.fire={k:'ok',day:G.day,until:G.day+14,msg:`조건(${n}경기 ${mw}승 이하)이 채워져 ${B.own.name} 회장이 경질에 동의했습니다. 14일 안에 결정하세요.`}; mail('구단주실','감독 경질 동의',S.fire.msg,{imp:true,kind:'구단주',acts:[{l:'감독 화면',a:'go',v:'staff:mgr'}]}); }
-  else mail('구단주실','감독 경질 보류',`${n}경기 ${w}승. ${B.own.name} 회장: "그 정도면 감독을 바꿀 이유가 없어요." 경질 요청이 보류됐습니다.`,{kind:'구단주'}); }
+  if(w<=mw){ S.fire={k:'ok',day:G.day,until:G.day+14,msg:`조건(${n}경기 ${mw}승 이하)이 채워져 ${B.own.name} 구단주가 경질에 동의했습니다. 14일 안에 결정하세요.`}; mail('구단주실','감독 경질 동의',S.fire.msg,{imp:true,kind:'구단주',acts:[{l:'감독 화면',a:'go',v:'staff:mgr'}]}); }
+  else mail('구단주실','감독 경질 보류',`${n}경기 ${w}승. ${B.own.name} 구단주: "그 정도면 감독을 바꿀 이유가 없어요." 경질 요청이 보류됐습니다.`,{kind:'구단주'}); }
 /* 새 감독 선임 = 현 감독 경질: 구단주 동의(또는 빈자리·대행)가 있어야 결재로 넘어간다(#244) */
 /* 계약이 끝난 감독(시즌 넘긴 뒤 남은 계약 0년, 은퇴 예정 포함): 후임 선임은 경질이 아니라 교대다(카페 11-23 부올) */
 function mgrDone(cur){ return !!(cur&&!cur.interim&&(cur.yrs||0)<=0&&G.rolled===G.year&&!(cur.cs!=null&&cur.cs>G.year)); }
@@ -190,12 +190,12 @@ function mgrPreInstall(){ const P=G.mgrPre; if(!P)return; delete G.mgrPre; const
 }
 
 /* ---------- 구단주의 간섭 ---------- */
-function ownMeddle(){ const t=team(G.user); if(t.indie||!G.cal||G.day<G.cal.open+40)return; const B=bossOf(G.user); if(t.ownMed&&t.ownMed.y===G.year)return; /* 간섭은 구단 기록: 감독이 바뀌어도 같은 시즌에 다시 내리지 않는다(#253) */ if((G.evf||[]).some(f=>f.k==='owncut'&&(f.tid??G.user)===G.user))return; const rk=uRank();
+function ownMeddle(){ const t=team(G.user); if(t.indie||!G.cal||G.day<G.cal.open+40)return; const B=bossOf(G.user); if(t.ownMed&&t.ownMed.y===G.year)return; /* 간섭은 구단 기록: 감독이 바뀌어도 같은 시즌에 다시 내리지 않는다(#253) */ if((G.evf||[]).some(f=>f.k==='owncut'&&(f.tid??G.user)===G.user))return; const rk=raceEqT(G.user,uRank()); /* two leagues: 10-club scale (plan stage 4) */
   /* 비용 절감 요구: 성적 나쁘고 신뢰 낮을 때. 수익형·긴축 구단주가 더 잘한다 */
-  if(rk>=7&&t.trust<48&&!expYr(G.user)&&R()<(t.owner==='profit'?.35:.15)){ t.ownMed={y:G.year,k:'cut'}; evNew('owncut',`${B.own.name} 회장의 비용 절감 지시`,`${B.own.name} 회장: "성적도 안 나는데 돈은 돈대로 나가고 있어요. 비용을 줄이세요."`,[{l:'고액 선수를 정리하겠습니다',fx:'30일 안에 상위 연봉 합계를 5% 이상 줄이면 신뢰가 오르고, 못 하면 크게 떨어집니다'},{l:'지원 삭감을 받아들이겠습니다',fx:'올해 모기업 지원 한도가 줄어듭니다'},{l:'지금 줄이면 시즌을 포기하는 겁니다',fx:'구단주 신뢰 하락. 회장이 물러설 수도 있습니다'}],{from:'구단주실',def:1,exp:5,data:{pay0:capPay(G.user)}}); return; }
+  if(rk>=7&&t.trust<48&&!expYr(G.user)&&R()<(t.owner==='profit'?.35:.15)){ t.ownMed={y:G.year,k:'cut'}; evNew('owncut',`${B.own.name} 구단주의 비용 절감 지시`,`${B.own.name} 구단주: "성적도 안 나는데 돈은 돈대로 나가고 있어요. 비용을 줄이세요."`,[{l:'고액 선수를 정리하겠습니다',fx:'30일 안에 상위 연봉 합계를 5% 이상 줄이면 신뢰가 오르고, 못 하면 크게 떨어집니다'},{l:'지원 삭감을 받아들이겠습니다',fx:'올해 모기업 지원 한도가 줄어듭니다'},{l:'지금 줄이면 시즌을 포기하는 겁니다',fx:'구단주 신뢰 하락. 구단주가 물러설 수도 있습니다'}],{from:'구단주실',def:1,exp:5,data:{pay0:capPay(G.user)}}); return; }
   /* 아끼는 선수 기용 요구: 홍보형 구단주가 인기 선수·연고 선수를 밀어 달라고 한다 */
   if(t.owner==='pr'&&R()<.2){ const c=ownFavCand(G.user); if(!c)return; const p=c.p; t.ownMed={y:G.year,k:'fav'};
-    evNew('ownfav',`${B.own.name} 회장의 기용 요구`,`${B.own.name} 회장: "${p.name} 선수, ${c.why} 경기에 좀 나오게 하세요."`,[{l:'감독에게 전하겠습니다',fx:'감독에게 기용을 지시합니다. 감독이 반발할 수 있습니다'},{l:'기용은 감독 몫입니다',fx:'구단주 신뢰 조금 하락'}],{from:'구단주실',def:0,exp:5,data:{pid:p.id}}); } }
+    evNew('ownfav',`${B.own.name} 구단주의 기용 요구`,`${B.own.name} 구단주: "${p.name} 선수, ${c.why} 경기에 좀 나오게 하세요."`,[{l:'감독에게 전하겠습니다',fx:'감독에게 기용을 지시합니다. 감독이 반발할 수 있습니다'},{l:'기용은 감독 몫입니다',fx:'구단주 신뢰 조금 하락'}],{from:'구단주실',def:0,exp:5,data:{pid:p.id}}); } }
 /* cafe 12-09: the president pushed an OVR-30 rookie as a "fan favorite" (players have no pop field, so any hometown kid passed).
    Only plausible names: famous (fame), hometown + some fame, strong 퓨처스 line, recent 1st-round pick of ours, or a big-money signing.
    Never far below the 1군 bench level. No candidate -> no request. Deterministic (the R() roll above is unchanged). */
@@ -208,11 +208,11 @@ function ownFavCand(tid){ const t=team(tid); let d; try{ d=depth(tid); }catch(e)
     L.push({p:q,why,s:ovr(q)+fm*.15+(prod?6:0)+(sg?5:0)+(dr?4:0)}); }
   L.sort((a,b)=>b.s-a.s||a.p.id-b.p.id); return L[0]||null; }
 function ownCutPick(e,i){ const t=team(G.user); const B=bossOf(G.user);
-  if(i===0){ evFollow(30,'owncut',{pay0:e.data.pay0}); return '30일 뒤 회장이 연봉 합계를 다시 봅니다.'; }
+  if(i===0){ evFollow(30,'owncut',{pay0:e.data.pay0}); return '30일 뒤 구단주가 연봉 합계를 다시 봅니다.'; }
   if(i===1){ const amt=round5(800*ecoIdx(sponSeason())); t.ownCut={y:sponSeason(),amt}; return `올해 모기업 지원 한도 ${money(amt)} 삭감.`; }
-  t.trust=clamp(t.trust-4,0,100); if(R()<.4)return `${B.own.name} 회장: "...그럼 결과로 보여 주세요." 회장이 물러섰습니다. 구단주 신뢰 하락.`; const amt=round5(500*ecoIdx(sponSeason())); t.ownCut={y:sponSeason(),amt}; return `회장이 물러서지 않았습니다. 지원 한도 ${money(amt)} 삭감, 구단주 신뢰 하락.`; }
+  t.trust=clamp(t.trust-4,0,100); if(R()<.4)return `${B.own.name} 구단주: "...그럼 결과로 보여 주세요." 구단주가 물러섰습니다. 구단주 신뢰 하락.`; const amt=round5(500*ecoIdx(sponSeason())); t.ownCut={y:sponSeason(),amt}; return `구단주가 물러서지 않았습니다. 지원 한도 ${money(amt)} 삭감, 구단주 신뢰 하락.`; }
 function ownCutFollow(d,tid){ tid=tid??G.user; const t=team(tid); if(!t)return; const kept=capPay(tid)<=d.pay0*.95;
-  if(tid!==G.user||G.unemp){ trustUp(t,kept?1.5:-6,'ev'); return; } /* owner 12-03: kept +1.5 (was +3), same for AI */ /* 단장이 떠난 구단도 회장은 같은 기준으로 본다(#254): 소식은 지금 구단에만 */ const B=bossOf(G.user); if(kept){ trustUp(t,1.5,'ev'); mail('구단주실','비용 절감 확인',`${B.own.name} 회장: "약속을 지켰군요." 구단주 신뢰 상승.`,{kind:'구단주'}); } else { t.trust=clamp(t.trust-6,0,100); mail('구단주실','비용 절감 약속 불이행',`${B.own.name} 회장: "말만 하고 줄인 게 없어요." 구단주 신뢰 크게 하락.`,{imp:true,kind:'구단주'}); } }
+  if(tid!==G.user||G.unemp){ trustUp(t,kept?1.5:-6,'ev'); return; } /* owner 12-03: kept +1.5 (was +3), same for AI */ /* 단장이 떠난 구단도 구단주는 같은 기준으로 본다(#254): 소식은 지금 구단에만 */ const B=bossOf(G.user); if(kept){ trustUp(t,1.5,'ev'); mail('구단주실','비용 절감 확인',`${B.own.name} 구단주: "약속을 지켰군요." 구단주 신뢰 상승.`,{kind:'구단주'}); } else { t.trust=clamp(t.trust-6,0,100); mail('구단주실','비용 절감 약속 불이행',`${B.own.name} 구단주: "말만 하고 줄인 게 없어요." 구단주 신뢰 크게 하락.`,{imp:true,kind:'구단주'}); } }
 function ownFavPick(e,i){ const t=team(G.user); const p=G.players[e.data.pid]; const m=G.mgr[G.user];
   if(i===1){ t.trust=clamp(t.trust-2,0,100); return '구단주 신뢰 조금 하락.'; }
   trustUp(t,.5,'ev'); /* owner 12-03: was +1 */ if(!p||!m||m.interim)return '구단주 신뢰 조금 상승.'; const S=mcf(); const r=mcfOrder(m,1); if(r==='no')return `구단주 신뢰 조금 상승. 하지만 ${m.name} 감독이 "위에서 선수를 정해 주는 건 받아들일 수 없다"며 거절했습니다. 감독 관계 악화.`;

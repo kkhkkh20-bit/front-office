@@ -22,13 +22,21 @@ function sponBeforeJoin(tid){ if(tid===ME()||!G.cal||G.day<G.cal.end||G.last&&G.
   (G.sponT=G.sponT||{})[tid]={c:{},off:[],hist:[],nid:1,initPending:1,earned:{y:G.year,ai,main}}; }
 function sponSeason(){ return G.last&&G.last.y>=G.year?G.year+1:G.year; } /* 결산이 끝났으면 다음 시즌 계약 */
 /* 스폰서 가치: 1.0이 리그 평균 */
+/* The original ten-team scale runs from +.135 to -.135. Keep those
+   endpoints for an expanded league. A legacy financial summary may
+   have no standings, in which case no rank is inferred. */
+function sponRankValue(h,tid){
+  const order=h?.order, i=Array.isArray(order)?order.findIndex(o=>o?.tid===tid):-1;
+  if(i>=0&&h.ps?.seedsL){ const e=seasonEq(h,tid,null); if(e!=null)return (5.5-e)*.03; } /* two leagues: league place on the 10-club scale, same ±0.135 range (plan stage 2) */
+  return i<0||order.length<2?0:(4.5-9*i/(order.length-1))*.03;
+}
 function sponVal(tid){ tid=tid??G.user; const t=team(tid); let v=.45+t.market*.3+clamp(t.pop,0,1.6)*.25;
-  const h=G.history&&G.history.length?G.history[G.history.length-1]:null; if(h){ const i=h.order.findIndex(o=>o.tid===tid); if(i>=0)v+=(4.5-i)*.03; if(h.champ===tid)v+=.12; }
+  const h=G.history&&G.history.length?G.history[G.history.length-1]:null; if(h){ v+=sponRankValue(h,tid); if(h.champ===tid)v+=.12; }
   { const P=prOf(tid); if(P)v+=(P.fan-55)/250+(P.press-50)/400; } /* 떠난 구단도 그 구단 여론으로(검수 11-09zza) */
   try{ v+=Math.min(.25,teamStar(tid).v*.004); }catch(e){}
   return clamp(v,.55,1.9); }
-function sponValParts(){ const t=team(G.user); const h=G.history&&G.history.length?G.history[G.history.length-1]:null; const i=h?h.order.findIndex(o=>o.tid===G.user):-1; let st=0; try{ st=Math.min(.25,teamStar(G.user).v*.004); }catch(e){}
-  return [['시장 규모',t.market*.3-.3],['구단 인기',clamp(t.pop,0,1.6)*.25-.25],['지난 시즌 성적',h&&i>=0?(4.5-i)*.03+(h.champ===G.user?.12:0):0],['팬 여론',G.pr?(G.pr.fan-55)/250:0],['언론 논조',G.pr?(G.pr.press-50)/400:0],['스타 선수',st]]; }
+function sponValParts(){ const t=team(G.user); const h=G.history&&G.history.length?G.history[G.history.length-1]:null; const rank=sponRankValue(h,G.user); let st=0; try{ st=Math.min(.25,teamStar(G.user).v*.004); }catch(e){}
+  return [['시장 규모',t.market*.3-.3],['구단 인기',clamp(t.pop,0,1.6)*.25-.25],['지난 시즌 성적',rank+(h?.champ===G.user?.12:0)],['팬 여론',G.pr?(G.pr.fan-55)/250:0],['언론 논조',G.pr?(G.pr.press-50)/400:0],['스타 선수',st]]; }
 function sponMake(slot,o){ o=o||{}; if(!SPON_SLOT[slot])return null; /* 12-14: retired 12-13 slots get no new offers */ const x=sponMake0(slot,o); const y=o.y??sponFirstTerms().y0;
   if(sponV2On(y)&&SPON2[slot])withRng(rngHash('spon','mk',o.tid??G.user,slot,G.day,x.id),()=>sponV2Fill(x,o.tid??G.user,Object.assign({},o,{S:o.S||G.spon,y}))); /* v2 terms; the main draws above stay as they were */
   return x; }
@@ -62,7 +70,7 @@ function sponIncome(y){ const S=G.spon; if(!S)return 0; y=y??sponSeason(); const
    o: {S: 계약서(생략하면 sponBook), ps: 결산 때 포스트시즌 결과, settle: 결산 여부, champ: 전망용 우승 구단, est: 전망} */
 function sponHardF(tid){ return tid===ME()&&HARD()?.9:tid===ME()&&SOFT()?1.05:1; } /* 쉬움: 우리 스폰서 +5% */
 function sponBook(tid){ return tid===ME()?(G.spon||null):sponLeft(tid); }
-function sponPSIn(tid,y,settle){ const P=settle?G.ps:(G.sea&&G.sea.y===y?G.ps:null); if(P&&P.seeds&&P.seeds.length){ const si=P.seeds.indexOf(tid); if(si<0)return false; const c=P.cur&&P.cur.round==='tb'?[P.tbPos,...(P.tbq||[]).map(q=>q[0])]:[]; return !c.some(k=>(si===k||si===k+1)&&k+1>=4); } /* 5위 결정전(4·5번 자리)이 남았으면 두 팀 모두 아직 진출 전. 1위 결정전 두 팀은 결과와 관계없이 진출(psSeedsNow와 같은 결정전 목록) */
+function sponPSIn(tid,y,settle){ const P=settle?G.ps:(G.sea&&G.sea.y===y?G.ps:null); if(P&&P.lg2&&P.order&&P.order.length)return raceLock(tid)==='in'; /* two leagues: league seeds; a league tie game still pending is not in yet (plan stage 2) */ if(P&&P.seeds&&P.seeds.length){ const si=P.seeds.indexOf(tid); if(si<0)return false; const c=P.cur&&P.cur.round==='tb'?[P.tbPos,...(P.tbq||[]).map(q=>q[0])]:[]; return !c.some(k=>(si===k||si===k+1)&&k+1>=4); } /* 5위 결정전(4·5번 자리)이 남았으면 두 팀 모두 아직 진출 전. 1위 결정전 두 팀은 결과와 관계없이 진출(psSeedsNow와 같은 결정전 목록) */
   if(settle||y!==G.year)return false; try{ return psClinched(tid); }catch(e){ return false; } } /* 정규시즌 중에는 수학적 확정만 */
 /* 계약 한 건의 실제 정수 지급액. 이력·장부·메일·화면은 같은 반올림 단위를 쓴다. */
 function sponBasePaid(tid,c,y,cut=false){ if(c.paidYear===y&&Number.isFinite(c.paidY))return c.paidY; const f=cut?(c.cutF||0):c.y0===y?(c.first??1):1; return Math.round(c.amt*clamp(f,0,1)*sponHardF(tid)); }
@@ -73,7 +81,7 @@ function sponPay(tid,y,o){ o=o||{}; const t=team(tid); const S=o.S!==undefined?o
   if(S&&S.earned&&S.earned.y===y){const e=S.earned,r={base:0,bonus:0,ai:Math.round(e.ai),main:Math.round(e.main),aiBonus:Math.round((e.ai+e.main)*((inPS?.18:0)+(won?.36:0))),hard:false,inPS,L};r.tot=r.ai+r.main+r.aiBonus;return r;}
   if(S){ for(const k in (S.c||{})){ const c=S.c[k]; if(!(c.y0<=y&&c.until>=y))continue; const eff=c.y0===y?(c.first??1):1; live.set(k,clamp(eff,0,1)); base+=sponBasePaid(tid,c,y); if(!(eff>0))continue; /* 올해 효력이 없는 계약(시즌 뒤 계약)은 올해 성과 보너스도 없다 */
       const bf=c.y0===y&&c.bf!=null?c.bf:1; if(inPS&&c.ps&&!(c.psNo&&c.y0===y)){ const v=sponBonusPaid(tid,c,y,'ps'); bonus+=v; if(v)L.push(`${c.co} 가을야구 보너스 ${money(v)}${bf<1?' (계약 기간 비율)':''}`); } if(won&&c.champ){ const v=sponBonusPaid(tid,c,y,'champ'); bonus+=v; if(v)L.push(`${c.co} 우승 보너스 ${money(v)}${bf<1?' (계약 기간 비율)':''}`); }
-      if(o.settle&&c.attB&&c.att&&sponAttNow(tid)>=c.att){ const v=Math.round(c.attB*bf*sponHardF(tid)); bonus+=v; if(v)L.push(`${c.co} 관중 보너스 ${money(v)} (시즌 관중 ${sponAttGoal(c.att)} 이상)`); } }
+      if(c.attB&&c.att&&(o.settle?sponAttNow(tid):o.earnedAtt)>=c.att){ const v=sponBonusPaid(tid,c,y,'attB'); bonus+=v; if(v)L.push(`${c.co} 관중 보너스 ${money(v)} (시즌 관중 ${sponAttGoal(c.att)} 이상)`); } }
     for(const c of (S.cutL||[]))if(c.until===y){ cut0.push(c); const v=sponBasePaid(tid,c,y,true); base+=v; if(v>0)L.push(`${c.co}: 해지(${dsh(c.cut.d)}) 전까지 몫 ${money(v)}`); const e=sponBonusPaid(tid,c,y,'cut'); if(e>0){ bonus+=e; L.push(`${c.co}: 해지 전에 얻은 성과 보너스 ${money(e)}`); } } } /* 해지 전에 확정된 보너스는 받은 것으로(#283) */
   if(!mine){ const cutF=k=>1-clamp((live.get(k)||0)+sum(cut0.filter(x=>x.slot===k).map(x=>x.cutF||0)),0,1); /* 해지된 자리는 해지 뒤 기간만 기본 후원 */
     const V2=sponV2On(y), B=V2?sponAiBookFor(tid,y,!!o.settle):null; /* v2: each empty slot is the AI front office's own contract (G.sponAI) */
@@ -172,11 +180,21 @@ function sponPitchMake0(S,slot,tid){ S.off=(S.off||[]).filter(o=>o.exp>=G.day); 
 /* 단장이 떠난 구단의 영업(돈은 이미 냈다)도 예정일에 결과를 낸다: 제안은 그 구단 계약서에 남아 돌아오면 볼 수 있다(검수 11-06) */
 function sponPitchOld(){ const L=Object.assign({},G.sponT||{}); if(G.unemp&&G.spon&&G.unemp.from!=null)L[G.unemp.from]=G.spon;for(const tid in L){const S=L[tid];if(!S||!S.pitch)continue;for(const x of S.pitch){if(x.done)continue;if(!SPON_SLOT[x.slot]){sponPitchEnd(S,x,null,'gone',+tid);continue;}const c=S.c&&S.c[x.slot],closed=c&&c.until>=sponSeason();if(x.due>G.day){if(closed||sponPitchFull(S,x.slot))sponPitchEnd(S,x,closed?c.co:null,closed?'contract':'full',+tid);continue;}if(closed){sponPitchEnd(S,x,c.co,'contract',+tid);continue;}S.off=(S.off||[]).filter(z=>z.exp>=G.day);const full=sponPitchFull(S,x.slot),win=sponR(x.slot,'pw',+tid,x.slot,x.day,G.day)<sponPitchP(+tid,x.rep??50);if(full){if(win)sponPitchMake(S,x.slot,+tid);sponPitchEnd(S,x,null,'full',+tid);}else{x.done=true;if(win)sponPitchMake(S,x.slot,+tid);}}S.pitch=S.pitch.filter(x=>!x.done||G.day-x.day<30);}}
 /* 가을야구 확정(수학적): 남은 경기를 다 져도 우리 승률 이상을 아직 낼 수 있는 구단이 4곳 이하면 5위 안이 확정. 순위는 승률(무승부 제외)이라 승수만 보지 않는다. 동률은 보수적으로 위협으로 센다(검수 11-09zn) */
-function psClinched(tid){ const R=G.sea&&G.sea.rec,teams=seaTeams(); if(!R||!R[tid]||!teams.some(t=>t.id===tid))return false; const gp=r=>r.w+r.l+(r.t||0), N=seasonG(); const me=R[tid], lo=me.w/Math.max(1,me.w+me.l+Math.max(0,N-gp(me)));
+function psClinched(tid){ const R=G.sea&&G.sea.rec,teams=seaTeams(); if(!R||!R[tid]||!teams.some(t=>t.id===tid))return false; if(lg2Split())return raceLock(tid)==='in'; /* two leagues: clinched inside the league (plan stage 2, 89c raceLock) */ const gp=r=>r.w+r.l+(r.t||0), N=seasonG(); const me=R[tid], lo=me.w/Math.max(1,me.w+me.l+Math.max(0,N-gp(me)));
   return teams.filter(t=>{ const r=R[t.id]; if(t.id===tid||!r)return false; const left=Math.max(0,N-gp(r)); return (r.w+left)/Math.max(1,r.w+r.l+left)>=lo; }).length<=4; }
 
 /* 결산 전 예상: 가을야구·우승 성과 보너스(결산 sponSettle과 같은 기준, 상태는 바꾸지 않는다) */
-function sponBonusEst(y,champ){ const S=G.spon; if(!S)return 0; const r=sponPay(G.user,y,{S,champ,est:true}); return r.bonus+r.aiBonus; } /* 결산 sponSettle과 같은 sponPay: 지난 시즌 포스트시즌은 다음 시즌 전망에 넣지 않고(검수 11-09zn), 결정전이 남은 자리는 진출 전(11-17 #282), 정규시즌 중 수학적 확정이면 바로(11-09i), 하드 모드 감액 포함(11-17 #277) */
+function sponBonusEst(y,champ){
+  const S=G.spon; if(!S)return 0;
+  // Only spectators already admitted count. Never turn projected attendance
+  // into income or reuse last season's gate in the next budget. A completed
+  // schedule can use the same legacy attendance fallback as settlement.
+  const current=WORLD_BUILD<=0&&y===G.year&&y===sponSeason()&&(G.sea?.y??y)===y;
+  const earnedAtt=!current?0:G.day>=G.cal?.end&&G.ps?.champ!=null?
+    sponAttNow(G.user):G.sea?.att?.[G.user]?.sum||0;
+  const r=sponPay(G.user,y,{S,champ,est:true,earnedAtt});
+  return r.bonus+r.aiBonus;
+} /* 결산 sponSettle과 같은 sponPay: 지난 시즌 포스트시즌은 다음 시즌 전망에 넣지 않고(검수 11-09zn), 결정전이 남은 자리는 진출 전(11-17 #282), 정규시즌 중 수학적 확정이면 바로(11-09i), 하드 모드 감액 포함(11-17 #277) */
 
 /* 옛 저장 수리(불러올 때, 여러 번 불러도 같은 결과, 검수 11-17):
    #284 시작 전에 해지돼 '2027~2026'처럼 거꾸로 저장된 계약은 원래 기간(사라진 금액÷연 금액)으로 되돌리고 '시작 전 해지'로 이력에 둔다.

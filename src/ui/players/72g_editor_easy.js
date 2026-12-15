@@ -84,7 +84,7 @@ function edtBulkPanel(T,g,tid,L){ const sel=L.filter(p=>T.sel?.[p.id]).length, a
   const C=T.cp??={src:'',grp:'abil'}; if(!L.some(p=>String(p.id)===String(C.src)))C.src=L[0]?String(L[0].id):'';
   const label=edrStack()[0]?.label||'', undo=/^표 편집/.test(label)?label:'', dis=sel?'':' disabled';
   return `<details class="edt-bk"${sel||T.bkOpen?' open':''} data-edt-bk><summary><b>여러 선수 한꺼번에 고치기</b> · 선택 <span data-edt-n>${sel}</span>명</summary><div class="row edt-bkh"><button class="btn small" data-a="edtSelAll" data-v="all">보이는 ${L.length}명 모두 선택</button><button class="btn small" data-a="edtSelAll" data-v="none">선택 해제</button><span class="edt-g">Shift를 누르고 누르면 사이 선수를 한꺼번에 고릅니다.</span></div>
-    <div class="row edt-bkr"><label>항목 <select data-edr="bk.k">${opts}</select></label><label>방법 <select data-edr="bk.mode">${modes.map(m=>`<option value="${m}"${B.mode===m?' selected':''}>${EDT_MODES[m]}</option>`).join('')}</select></label>${val}<button class="btn small" data-a="edtBulkGo" data-edt-need${dis}>선택한 선수에 넣기</button></div>
+    <div class="row edt-bkr"><label>항목 <select data-edr="bk.k">${opts}</select></label><label>방법 <select data-edr="bk.mode">${modes.map(m=>`<option value="${m}"${B.mode===m?' selected':''}>${EDT_MODES[m]}</option>`).join('')}</select></label>${val}${(B.mode==='add'||B.mode==='pct')&&edtIsR(B.k)?edrAgeBtn():''}<button class="btn small" data-a="edtBulkGo" data-edt-need${dis}>선택한 선수에 넣기</button></div>
     <div class="row edt-bkr"><label>기준 선수 <select data-edr="cp.src">${L.map(p=>`<option value="${p.id}"${String(C.src)===String(p.id)?' selected':''}>${esc(p.name)}</option>`).join('')}</select></label><label>복사할 값 <select data-edr="cp.grp">${Object.entries(EDT_COPY).map(([k,l])=>`<option value="${k}"${C.grp===k?' selected':''}>${l}</option>`).join('')}</select></label><button class="btn small" data-a="edtCopyGo" data-edt-need${dis}>선택한 선수에 복사</button></div>
     <p class="edt-g">넣거나 복사한 값은 아래 ‘바뀐 칸’에 바뀌기 전 → 후로 쌓입니다. 확인하고 적용을 누르세요.${undo?` <button class="btn small" data-a="edtUndoLast">마지막 적용 되돌리기 · ${esc(undo)}</button>`:''}</p></details>`; }
 function edtView(S,o){ o=o||{}; const T=edtSt(S); if(o.tid!=null)T.tid=o.tid;
@@ -176,7 +176,7 @@ Object.assign(A,{
   edtFClr(){ const S=UI.edr; if(!S)return; edtSt(S).f={}; edrRedraw(); },
   edtBulkGo(){ const S=UI.edr; if(!S)return; const T=edtSt(S), ids=(T.ids||[]).filter(id=>T.sel?.[id]), B=T.bk||{}; if(!ids.length){ S.msg='먼저 선수를 고르세요.'; S.bad=true; edrRedraw(); return; }
     if(String(B.v??'').trim()===''){ S.msg='넣을 값을 적어 주세요.'; S.bad=true; edrRedraw(); return; }
-    const r=edtBulk(T.pend,ids,B); for(const id of ids){ delete T.row[id]; delete T.cell[id+'|'+B.k]; }
+    const r=edtBulk(T.pend,ids,{...B,age:!UI.edrAgeOff}); for(const id of ids){ delete T.row[id]; delete T.cell[id+'|'+B.k]; }
     S.msg=`${edtLabel(B.k)}: ${r.n}명에게 넣었습니다.${r.skip.length?` ${r.skip.length}명은 건너뛰었습니다(${r.skip.slice(0,3).map(x=>x.name+' · '+x.why).join(', ')}${r.skip.length>3?' 등':''}).`:''} 아래 바뀐 칸을 확인하고 적용을 누르세요.`; S.bad=!r.n; edrRedraw(); },
   edtCopyGo(){ const S=UI.edr; if(!S)return; const T=edtSt(S), ids=(T.ids||[]).filter(id=>T.sel?.[id]), C=T.cp||{}; if(!ids.length){ S.msg='먼저 선수를 고르세요.'; S.bad=true; edrRedraw(); return; }
     const src=G.players[+C.src]; if(!src){ S.msg='기준 선수를 고르세요.'; S.bad=true; edrRedraw(); return; } const r=edtCopy(T.pend,+C.src,ids,C.grp);

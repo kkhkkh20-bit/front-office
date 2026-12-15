@@ -63,15 +63,23 @@ function attOf(h,a,day,noise,ordinal,ringOrdinal){ const t=team(h), S=stadOf(h),
   if(noise===null){ /* 기대 관중: 3점 가우스-에르미트 근사로 매진 상한까지 반영 */ const z=1.732*.2; return Math.round(base*(Math.min(rc,f*Math.exp(-z))/6+Math.min(rc,f)*2/3+Math.min(rc,f*Math.exp(z))/6)); }
   const n=Math.exp(N(0,.2)); return Math.min(cap,Math.round(base*f*n)); } /* 수요는 원래 좌석(base) 기준, 상한은 지금 좌석(cap). 증설이 없으면 base=cap이라 예전과 같다 */
 /* 스타 효과(사용자 11-09: 스타가 관중을 부른다): 구단 상위 3명 스타 파워 합이 클수록 수요 최대 +5%, 정규시즌 중 대기록 도전(시즌 42홈런·180안타 이상, 25경기 연속 안타 이상)이면 +8% 더.
-   근거: 실제 리그에서 스타 신드롬과 우승이 겹친 구단이 구단 최다 관중을 기록한 해가 있지만 리그 전체도 역대 최다(1천만 명대)라 스타 몫만 떼어 낼 수 없다. 그래서 수치는 보수적 게임 설정(실측 근거 없음). 하루 한 번만 계산한다 */
+   근거: 실제 리그에서 스타 신드롬과 우승이 겹친 구단이 구단 최다 관중을 기록한 해가 있지만 리그 전체도 역대 최다(1천만 명대)라 스타 몫만 떼어 낼 수 없다. 그래서 수치는 보수적 게임 설정(실측 근거 없음). 하루 단위로 계산하고 선수 이동이나 홍보가 있으면 다시 계산한다 */
 let _saC={k:null,v:{}};
 function starAttendance(tid,visitor=false){
   const {top,milestone}=clubStarReport(tid);
   if(visitor)return Math.min(.04,top.v/2500)+(milestone ? .03 : 0);
   return (1+Math.min(.05,top.v/2000))*(milestone?1.08:1);
 }
+// A founding draft can redistribute players without logging a transfer.
+// Keep both sides and the league-wide visitor average on the same roster.
+function starDrawKey(){
+  const day=G.year+':'+G.day;
+  if(WORLD_BUILD>0)return day;
+  const draft=G.fd;
+  return day+':'+(G.mvN||0)+':'+(draft?(draft.done?'done':draft.cur):'');
+}
 function starAttM(h){
-  const k=G.year+':'+G.day;
+  const k=starDrawKey();
   if(_saC.k!==k||_saC.g!==G)_saC={k,g:G,v:{}};
   if(_saC.v[h]==null)_saC.v[h]=starAttendance(h);
   return _saC.v[h];
@@ -108,7 +116,7 @@ function stadProj(tid,next){ const S=stadOf(tid); const c=G.cal; if(!next&&c&&c.
   const v=stadYr(S); let yr=v; if(A.pn!=null){ const hg=stadHG(tid), left=Math.max(0,hg-A.pn); yr={prem:A.pm+v.prem*left/hg,ad:A.ad+v.ad*left/hg,up:A.up+v.up*left/hg}; } /* 치른 경기는 그때 단계, 남은 경기는 지금 단계 */
   if(c&&c.sched)for(const b of (S.build||[])){ const l0=S.lv[b.k]; if(!(b.lv>l0))continue; S.lv[b.k]=b.lv; const v2=stadYr(S); S.lv[b.k]=l0; const m=homeGames(tid,Math.max(b.done,G.day+1,c.open),c.end).length/stadHG(tid); yr={prem:yr.prem+(v2.prem-v.prem)*m,ad:yr.ad+(v2.ad-v.ad)*m,up:yr.up+(v2.up-v.up)*m}; } /* 공사 중인 시설은 완공 뒤 홈경기 몫만큼(검수 11-08) */
   { const q=S.xq, X=q&&STADX_K[q.k]; if(c&&c.sched&&X&&q.stage==='build')yr={...yr,up:yr.up+X.up*homeGames(tid,Math.max(q.done,G.day+1,c.open),c.end).length/stadHG(tid)}; } /* 공사 중인 증설: 좌석이 늘어나는 완공 뒤 홈경기 몫만큼 유지비(검수 170) */
-  return {att,n,avg:n?Math.round(att/n):0,ticket:Math.round(tkDone+rest*tkNow),fnb:Math.round(fbDone+restFb),prem:Math.round(yr.prem),ad:Math.round(yr.ad),up:Math.round(yr.up)}; }
+  return {att,n,avg:n?Math.round(att/n):0,ticket:Math.round(tkDone+rest*tkNow),ticketLeft:Math.round(rest*tkNow),fnb:Math.round(fbDone+restFb),prem:Math.round(yr.prem),ad:Math.round(yr.ad),up:Math.round(yr.up)}; }
 /* 구장 공사 시작 가능 기간: 정규시즌이 끝난 뒤부터 2월 말까지(3월은 개막 준비) */
 function stadWindow(){ const per=period(); if(per==='season'||per==='post')return false; return !(per==='pre'&&dobj(G.day).m>=3); }
 /* 담장 공사(사용자 요청 11-11): 좌·중·우 담장 거리와 높이를 바꾼다. 홈런 지수(parkHRM)로 실제 경기의 홈런·담장 맞는 2루타가 달라진다.
@@ -238,7 +246,7 @@ function newStadAIPick(tid){ const t=team(tid), S=stadOf(tid), H=stadOccHist(S).
 function newStadXpWhy(tid){ const q=stadOf(tid).xq, X=q&&STADX_K[q.k]; if(!X)return ''; return q.stage==='build'?`${X.l} 공사가 끝난 뒤 신구장을 추진할 수 있습니다.`:q.stage==='ok'?`시와 합의한 ${X.l}이(가) 남아 있습니다. 착공해 마치거나 합의가 끝난(${dmdA(q.exp)}) 뒤 신구장을 추진할 수 있습니다.`:`시와 ${X.l}을(를) 협의하고 있습니다. 결과가 나온 뒤 신구장을 추진할 수 있습니다.`; } /* 검수 174: 증설 협의·합의·공사가 남아 있으면 신구장 협상을 열지 않는다(사람·AI 같은 규칙) */
 function newStadCan(){ const S=stadOf(G.user); return !S.proj&&!newStadXpWhy(G.user)&&G.year-stadBuilt(G.user)>=20&&!(S.retry&&G.year<S.retry); }
 function newStadTalk(){ const S=stadOf(G.user); { const w=newStadXpWhy(G.user); if(w&&!S.proj)return w; } if(!newStadOpen(G.user).length)return '지금 구장과 달라지는 규모가 없어 시가 신구장을 검토하지 않습니다. '+newStadLimTxt(G.user)+'.'; if(!newStadCan())return S.retry&&G.year<S.retry&&!S.proj?`신구장 협상은 ${S.retry}년에 다시 시도할 수 있습니다.`:'지금은 신구장 협상을 시작할 수 없습니다(개장 20년 이상 구장만).'; const t=team(G.user);
-  if(t.trust<45)return `구단주 신뢰(${t.trust})가 45 이상이어야 구단주가 지자체 협상을 허락합니다.`;
+  if(t.trust<45)return `구단주 신뢰(${ownerTrustText(t.trust)})가 45 이상이어야 구단주가 지자체 협상을 허락합니다.`;
   S.proj={stage:'talk',start:G.day,res:G.day+180}; addLog(`${team(G.user).city}시와 신구장 건립 협상을 시작했습니다. 결과는 ${dmd(G.day+180)}쯤 나옵니다.`);
   news('구단',`${tfull(t)}, 신구장 건립 추진`,`${stadName(G.user)} 개장 ${G.year-stadBuilt(G.user)}년. 구단이 ${t.city}시와 신구장 협상에 들어갔습니다.`,1); return ''; }
 /* 신구장 사업은 구단 몫이다: 단장이 떠나도 협상·공사는 그 구단(AI)이 이어서 마친다 */
@@ -317,7 +325,7 @@ function fanSeasonRows(){
   const A=G.sea.fanRegular||fanAttendanceRows();
   return Object.fromEntries(G.teams.map(t=>{
     const c=popCity(t.city);
-    const fans=c?Math.round(10000*popFans(c)/Math.pow(Math.max(1,popClubs(t.city).length),.6)):null;
+    const fans=c?Math.round(fan30Base(t)):null; /* 12-16: includes the regional fan ratio (88d) */
     return [t.id,{...A[t.id],fans}];
   }));
 }

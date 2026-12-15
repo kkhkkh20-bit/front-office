@@ -131,7 +131,9 @@ function rivTradeAdj(tid,actor,outV,bench){ if(!affOn()||tid==null||actor==null|
   const v=Math.max(.3,outV)*Math.min(.25,(sc-35)/200); return {sc,v,refuse:sc>=RIV_HOT&&(!!bench||outV<1.5)}; }
 /* season end: close pennant races (title race and the last postseason spot) and postseason series */
 function rivSeason(y){ if(!affOn())return; const H=(G.history||[]).find(h=>h&&h.y===y), O=H&&H.order||[]; const gb=(a,b)=>((a.w-b.w)+(b.l-a.l))/2;
-  for(const i of [0,4]){ const a=O[i], b=O[i+1]; if(a&&b&&gb(a,b)<=3)rivEv(a.tid,b.tid,'race'); }
+  const ps=H&&H.ps; if(ps&&ps.lg2&&ps.seedsL){ for(const i of [0,1]){ const S=ps.seedsL[i]||[], L=O.filter(o=>{ const s=seasonPlace(H,o.tid); return s&&s.lg===i; }), I=L.filter(o=>S.includes(o.tid)), X=L.filter(o=>!S.includes(o.tid)); /* two leagues (plan stage 4): the league's first-place race and its playoff line */
+    for(const [a,b] of [[L[0],L[1]],[I[I.length-1],X[0]]])if(a&&b&&gb(a,b)<=3)rivEv(a.tid,b.tid,'race'); } }
+  else for(const i of [0,4]){ const a=O[i], b=O[i+1]; if(a&&b&&gb(a,b)<=3)rivEv(a.tid,b.tid,'race'); }
   const R0=G.ps&&G.ps.res; if(R0)for(const k of Object.keys(R0)){ const x=R0[k]; if(Array.isArray(x)&&x[0]!=null&&x[1]!=null)rivEv(x[0],x[1],'ps'); } }
 /* season-end hook (relsSeason, once a year) */
 function affSeason(y){ if(!affOn())return; try{ rivSeason(y); }catch(e){} try{ affDevYear(y); }catch(e){} try{ affStoreAll(); }catch(e){} }

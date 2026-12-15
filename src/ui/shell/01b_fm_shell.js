@@ -199,7 +199,7 @@ const SEC_FOLD={
  league:()=>[SR('순위','stand'),SP('일정·결과','score'),SF('기록·통계',[SP('기록','rec'),...MERGE.league.stat.map(k=>SP(secLabel('league',k),'stat','itab','mg_league_stat:'+k))]),SF('뉴스',[SP('리그 뉴스','wire'),SP('해외 뉴스','world')]),SF('협회',MERGE.league.assoc.map(k=>SP(secLabel('league',k),'assoc','itab','mg_league_assoc:'+k))),SF('대표팀·올스타',[SP('국가대표','nt'),SP('올스타','asg')]),SF('역사',MERGE.league.hist.map(k=>SP(secLabel('league',k),'hist','itab','mg_league_hist:'+k)))],
  overseas:()=>[SF('순위·결과',[SP('순위','','ovGo','h:stand'),SP('경기 결과','','ovGo','h:games'),SP('포스트시즌','','ovGo','h:ps')]),SP('구단·선수단','','ovGo','h:clubs'),SF('선수',[SP('주요 선수','','ovGo','h:pl'),SP('세계 선수','','ovGo','v:world'),SP('주목 선수','','ovGo','v:top')]),SF('기록',[SP('기록 순위','','ovGo','h:rec'),SP('우승·역대','','ovGo','h:hist')]),SF('국내 리그 출신',[SP('진출 선수','','ovGo','v:alum'),SP('진출 기록','','ovGo','v:moves')])],
  'league:am':()=>[SP('요약','am','itab','amhub:sum'),SP('지역 야구','am','itab','amhub:local'),SF('대회',[SP('주말리그','am','itab','amhub:lg'),SP('전국대회','am','itab','amhub:tour')]),SF('기록',[SP('기록','am','itab','amhub:rec'),SP('수상','am','itab','amhub:aw')]),SF('선수·학교',[SP('유망주','am','itab','amhub:ply'),SP('학교','am','itab','amhub:sch')]),SP('대학','am','itab','amhub:col'),SP(typeof hsDir==='function'&&hsDir()?'내 학교':'운영 이사','am','itab','amhub:dir')],
- 'club:fin':()=>[SP('올해 예산','fin','itab','fin:bud'),SP('재정 전망','fin','itab','fin:out'),SF('보고서',[SP('재정 보고서','fin','itab','fin:rep'),SP('수입·지출','fin','itab','fin:flow'),SP('지난 결산','fin','itab','fin:last')]),SF('연봉·한도',[SP('한도·캡','fin','itab','fin:lim'),SP('향후 연봉','fin','itab','fin:fut'),SP('약정 지출','fin','itab','fin:cmt')]),SP('대출','fin','itab','fin:loan'),SF('수입원',[...(fmOn()?[SP('선수 홍보','fin','itab','fin:star')]:[]),SP('스폰서','spon')])]};
+ 'club:fin':()=>[SP('올해 예산','fin','itab','fin:bud'),SP('영입 계산기','fin','itab','fin:plan'),SP('재정 전망','fin','itab','fin:out'),SF('보고서',[SP('재정 보고서','fin','itab','fin:rep'),SP('구단별 재정','fin','itab','fin:clubs'),SP('수입·지출','fin','itab','fin:flow'),SP('지난 결산','fin','itab','fin:last')]),SF('연봉·한도',[SP('한도·캡','fin','itab','fin:lim'),SP('향후 연봉','fin','itab','fin:fut'),SP('약정 지출','fin','itab','fin:cmt')]),SP('대출','fin','itab','fin:loan'),SF('수입원',[...(fmOn()?[SP('선수 홍보','fin','itab','fin:star')]:[]),SP('스폰서','spon')])]};
 function secKeyOf(tab,cur){ const S=FM_SEC[tab]; if(S)for(const k in S)if(S[k].includes(cur))return tab+':'+k; return tab; }
 function foldMembers(x){ if(x.m)return x.m; if(x.r){ const R=(UI._pgReg||{})['league:'+x.r]||(UI._pgReg||{})[UI.tab+':'+x.r]; return R?R.map(y=>SP(y.l,x.r,y.a,y.v)):[SP(x.l,x.r)]; } return null; }
 /* owner 12-06 (설정 › 상위 탭 보기): 'flat' = every page of a SEC_FOLD section is a plain top tab (pre-12-04); a merged page group (통계·협회·역사) and an
@@ -245,7 +245,11 @@ function screenRows(q){ const n=x=>String(x).normalize('NFKC').toLocaleLowerCase
   return L.map((x,i)=>{ const last=n(x.path[x.path.length-1]); const sc=last===q?0:last.includes(q)?1:n(x.path.join('')).includes(q)?2:-1; return {x,i,sc}; }).filter(o=>o.sc>=0)
    .sort((a,b)=>a.sc-b.sc||a.x.path.length-b.x.path.length||a.i-b.i).slice(0,12)
    .map(({x})=>({key:'screen:'+x.path.join('›'),name:x.path[x.path.length-1],label:'화면'+(x.path.length>1?' · '+x.path.slice(0,-1).join(' › '):''),a:x.a,v:x.v,screen:1})); }
-function foldRow(mc,key){ const def=SEC_FOLD[key](), cur=SUBS[UI.tab]?curSub(UI.tab):'', on={};
+// Only the mouse layout opens a popup. Touch users see the folder's
+// member pages in a second row or go straight to its single destination.
+function secPopupAttr(){ return secHovPC()?' aria-haspopup="menu"':''; }
+function foldRow(mc,key){
+  const popup=secPopupAttr(); const def=SEC_FOLD[key](), cur=SUBS[UI.tab]?curSub(UI.tab):'', on={};
   const bars=fmTabBars(mc); [...bars,...document.querySelectorAll('#app .fm-sub nav.subtabs')].forEach(b=>b.querySelectorAll('button.on[data-v]').forEach(x=>{ const [k,v]=String(x.dataset.v).split(':'); if(x.dataset.a==='itab'&&v!=null)on[k]=v; }));
   if(UI.tab==='overseas'){ const it=UI.it||{}, v=it.ovlv&&it.ovlv!=='avail'?it.ovlv:'stand'; on.__ov=v==='stand'?'h:'+(it.ovlh||'stand'):'v:'+v; }
   /* the current page's own strip is remembered for R() folders (순위 ▾) */
@@ -259,17 +263,22 @@ function foldRow(mc,key){ const def=SEC_FOLD[key](), cur=SUBS[UI.tab]?curSub(UI.
   if(tabFlat()){ const T=UI.tab; _sr2=null; return `<nav class="subtabs sec-row flat-row" aria-label="${esc(TITLE[T]||'')} 화면">${foldFlat(T,key,def,foldMembers).map(e=>{ const lit=!!act&&act.i===e.i&&(e.js==null||e.js.includes(act.j));
       if(!e.s)return `<button type="button" data-a="secgo" data-v="${esc(refEnc(e.r))}" class="${lit?'on':''}">${esc(e.r.l)}</button>`;
       const it=secItems(T,e.s), menu=!!(it&&it.length>1); if(lit&&e.m.length>1)_sr2=e.m.map((r,k)=>({v:refEnc(r),l:r.l,on:e.js[k]===act.j})); /* phones have no ▾ menu: the lit group's pages stay reachable in the second row */
-      return `<button type="button" data-a="secgo" data-v="${esc([T,e.s,'',''].join('|'))}" class="${lit?'on':''}${menu?' has-menu':''}"${menu?' aria-haspopup="menu"':''}>${esc(e.l)}${menu?`<i class="sec-dd" data-a="secmenu" data-v="${esc(T+'|'+e.s)}" aria-label="하위 화면" role="button"></i>`:''}</button>`; }).join('')}</nav>`; }
+      return `<button type="button" data-a="secgo" data-v="${esc([T,e.s,'',''].join('|'))}" class="${lit?'on':''}${menu?' has-menu':''}"${menu?popup:''}>${esc(e.l)}${menu?`<i class="sec-dd" data-a="secmenu" data-v="${esc(T+'|'+e.s)}" aria-label="하위 화면" role="button"></i>`:''}</button>`; }).join('')}</nav>`; }
   return `<nav class="subtabs sec-row fold-row" aria-label="${esc(TITLE[UI.tab]||'')} 화면">${items.map(o=>{ const lit=act&&act.i===o.i; if(!o.mem)return `<button type="button" data-a="secgo" data-v="${esc(refEnc(o.x))}" class="${lit?'on':''}">${esc(o.x.l)}</button>`;
-    return `<button type="button" data-a="secfold" data-v="${esc(key+'|'+o.i)}" class="has-menu${lit?' on':''}" aria-haspopup="menu">${esc(o.x.l)}<i class="sec-dd" data-a="secfoldm" data-v="${esc(key+'|'+o.i)}" aria-label="${esc(o.x.l)} 화면 목록" role="button"></i></button>`; }).join('')}</nav>`; }
+    return `<button type="button" data-a="secfold" data-v="${esc(key+'|'+o.i)}" class="has-menu${lit?' on':''}"${popup}>${esc(o.x.l)}<i class="sec-dd" data-a="secfoldm" data-v="${esc(key+'|'+o.i)}" aria-label="${esc(o.x.l)} 화면 목록" role="button"></i></button>`; }).join('')}</nav>`; }
 function foldMenu(key,i,anchor){ const x=SEC_FOLD[key]()[i]; const mem=x&&foldMembers(x); if(!mem)return; const a=UI._foldAct||{};
   menuShow(anchor,mem.map((r,j)=>({a:'secgo',v:refEnc(r),l:r.l,on:a.key===key&&a.i===i&&a.j===j}))); }
-function secRow(mc){ const tab=UI.tab; _sr2=null; if(fmOn()&&tab==='roster'&&(UI.it&&UI.it.roster)==='gplan'&&(UI.rosterTeam??G.user)===G.user&&!clubPageOn())return null; /* owner 12-10: 경기 운영 row = its own 수비·공격·투수 tabs */ { const fk=secKeyOf(tab,SUBS[tab]?curSub(tab):''); if(SEC_FOLD[fk]&&!clubPageOn()&&!(tab==='roster'&&UI.rosterTeam!=null&&UI.rosterTeam!==G.user)){ const r=foldRow(mc,fk); return tab==='roster'&&!wide()&&typeof r==='string'&&typeof rEditBtn==='function'?r.replace(/<\/nav>$/,rEditBtn(' r-edit-m')+'</nav>'):r; } } if(!SUBS[tab]||clubPageOn())return null; const cur=curSub(tab), subs=fmSecSubs(tab,cur)||SUBS[tab].map(x=>x[0]);
+function secRow(mc){ const tab=UI.tab; _sr2=null;
+  // 경기 운영 owns its navigation. On smaller layouts the board already
+  // supplies the buttons, and a vacant manager slot shows only the hiring link.
+  if(tab==='roster'&&UI.it?.roster==='gplan'&&(UI.rosterTeam??G.user)===G.user&&!clubPageOn()
+     &&(fmOn()||mc.querySelector('.gp-wrap,.gp-nomgr')))return null;
+  { const fk=secKeyOf(tab,SUBS[tab]?curSub(tab):''); if(SEC_FOLD[fk]&&!clubPageOn()&&!(tab==='roster'&&UI.rosterTeam!=null&&UI.rosterTeam!==G.user)){ const r=foldRow(mc,fk); return tab==='roster'&&!wide()&&typeof r==='string'&&typeof rEditBtn==='function'?r.replace(/<\/nav>$/,rEditBtn(' r-edit-m')+'</nav>'):r; } } if(!SUBS[tab]||clubPageOn())return null; const cur=curSub(tab), subs=fmSecSubs(tab,cur)||SUBS[tab].map(x=>x[0]);
   const bars=fmTabBars(mc), isM=s=>(tab==='club'&&s==='owner')||(MERGE[tab]&&MERGE[tab][s]&&MERGE[tab][s].length>1);
   const navBar=isM(cur)?bars.find(b=>b.classList.contains('own-g')||b.querySelector(`:scope>button[data-v^="mg_${tab}_${cur}:"]`)):bars[0];
   if(navBar){ UI._pgReg=UI._pgReg||{}; (UI._pgOn=UI._pgOn||{})[tab+':'+cur]=(navBar.querySelector(':scope>button.on')||{dataset:{}}).dataset.v; UI._pgReg[tab+':'+cur]=[...navBar.querySelectorAll(':scope>button')].map(x=>({a:x.dataset.a,v:x.dataset.v||'',l:x.textContent.replace(/\s+/g,' ').trim()})); }
   const onV=navBar?(navBar.querySelector(':scope>button.on')||{}).dataset:null, exp=s=>subs.length===1||(subs.length===2&&s===subs[0]);
-  const row=[]; for(const s of subs){ const it=secItems(tab,s);
+  const popup=secPopupAttr(), row=[]; for(const s of subs){ const it=secItems(tab,s);
     if(exp(s)&&it){ it.forEach((x,k)=>row.push({s,a:x.a,v:x.v,l:x.l,on:s===cur&&(onV?onV.v===x.v:k===0)})); continue; }
     row.push({s,l:((SUBS[tab].find(x=>x[0]===s)||[])[1])||secLabel(tab,s),menu:!!it,on:s===cur}); } /* a tab is named by its section page (팬·언론), its menu by the member pages */
   bars.forEach(b=>{ if(b===navBar)b.remove(); else secCtl(b); });
@@ -280,12 +289,20 @@ function secRow(mc){ const tab=UI.tab; _sr2=null; if(fmOn()&&tab==='roster'&&(UI
     const labels={market:'선수 찾기',sell:'선수 제안',block:'받은 제안'};
     for(const x of row)if(!x.a&&labels[x.s])x.short=labels[x.s];
   }
-  return `<nav class="subtabs sec-row" aria-label="${esc(TITLE[tab]||'')} 화면">${row.map(x=>`<button type="button" data-a="secgo" data-v="${esc([tab,x.s,x.a||'',x.v||''].join('|'))}" class="${x.on?'on':''}${x.menu?' has-menu':''}"${x.menu?' aria-haspopup="menu"':''}${x.short?' title="'+esc(x.l)+'"':''}>${esc(x.short||x.l)}${x.menu?'<i class="sec-dd" data-a="secmenu" data-v="'+esc(tab+'|'+x.s)+'" aria-label="하위 화면" role="button"></i>':''}</button>`).join('')}</nav>`; }
+  return `<nav class="subtabs sec-row" aria-label="${esc(TITLE[tab]||'')} 화면">${row.map(x=>`<button type="button" data-a="secgo" data-v="${esc([tab,x.s,x.a||'',x.v||''].join('|'))}" class="${x.on?'on':''}${x.menu?' has-menu':''}"${x.menu?popup:''}${x.short?' title="'+esc(x.l)+'"':''}>${esc(x.short||x.l)}${x.menu?'<i class="sec-dd" data-a="secmenu" data-v="'+esc(tab+'|'+x.s)+'" aria-label="하위 화면" role="button"></i>':''}</button>`).join('')}</nav>`; }
 /* owner 12-05 ("하위 화면 찾기 어렵다"): FM-style second row = the member pages of the active folder / ▾ tab, current one lit. Not a .subtabs/.sec-row nav,
    so the shell-row logic (fmTabBars, hover menus, check-tab-row-stable ROW) never sees it. PC: sticky strip at the top of .fmmain; phones: chip row under the section row */
 let _sr2=null;
 function sec2Html(){ return _sr2&&_sr2.length>1?`<nav class="sec-row2" aria-label="${esc(TITLE[UI.tab]||'')} 하위 화면">${_sr2.map(x=>`<button type="button" data-a="secgo" data-v="${esc(x.v)}" class="${x.on?'on':''}"${x.on?' aria-current="page"':''}>${esc(x.l)}</button>`).join('')}</nav>`:''; }
-function fmHoistTabs(app){ try{ { const m=document.querySelector('.sec-menu'); if(m&&m.dataset.screen!==secMenuScreen())secMenuClose(); } const mc=app.querySelector('main.content'); app.querySelectorAll('nav.sec-row2').forEach(n=>n.remove()); _sr2=null; if(!mc||clubPageOn()||UI.meet||UI.cast)return;
+function fmHoistTabs(app){ try{
+  // Touch and desktop pages can have different inner tabs. Keep the menu
+  // while navigating in one layout, but never reuse it across a breakpoint.
+  const desktop=fmOn();
+  if(UI._pgDesktop!==desktop){
+    UI._pgDesktop=desktop; UI._pgReg={}; UI._pgOn={};
+    secMenuClose();
+  }
+  { const m=document.querySelector('.sec-menu'); if(m&&m.dataset.screen!==secMenuScreen())secMenuClose(); } const mc=app.querySelector('main.content'); app.querySelectorAll('nav.sec-row2').forEach(n=>n.remove()); _sr2=null; if(!mc||clubPageOn()||UI.meet||UI.cast)return;
   if(!fmOn()){ const tb=app.querySelector('.top .club b'); if(tb){ let f=13; while(tb.scrollWidth>tb.clientWidth+1&&f>10.5){ f-=.5; tb.style.fontSize=f+'px'; } } /* phone title fits on one line, whole (owner 12-04) */
     const html=secRow(mc); if(html==null){ fmTabBars(mc).forEach(secCtl); return; } const nav=[...mc.querySelectorAll('nav.subtabs')].find(n=>!n.closest('.card,.fbox')); const h=html.replace('subtabs sec-row','subtabs sec-row ph-hoist'); if(nav)nav.outerHTML=h; else mc.insertAdjacentHTML('afterbegin',h); { const s2=sec2Html(), r=s2&&mc.querySelector('nav.ph-hoist'); if(r)r.insertAdjacentHTML('afterend',s2); } return; }
   const sub=app.querySelector('.fm-sub'); if(!sub)return;
@@ -298,6 +315,7 @@ function secMenuScreen(){ try{ return UI.tab+':'+(SUBS[UI.tab]?curSub(UI.tab):''
 function secMenuOff(anchor){
   const m=document.querySelector('.sec-menu'); if(!m)return;
   m.dataset.screen=secMenuScreen();
+  m._menuAnchor=anchor;
   // Escape and menu commands close without an outside pointer event. Remove their listeners too,
   // or the next tap on this anchor gets mistaken for a request to close the previous menu.
   const off=ev=>{
@@ -316,13 +334,23 @@ function secMenuOff(anchor){
     removeEventListener('pointerdown',off,true); removeEventListener('scroll',off,true);
   };
 }
+let _secHov=null, _secHovT=0;
 function secMenuClose(){
+  // A click or Escape can finish before the pointer-over delay expires.
+  clearTimeout(_secHovT);
+  _secHovT=0;
+  _secHov=null;
   if(typeof document==='undefined')return;
   document.querySelectorAll('.sec-menu').forEach(m=>{m._detachMenu?.();m.remove();});
   document.removeEventListener('keydown',secMenuKey,true);
 }
 function secMenuKey(e){ const m=document.querySelector('.sec-menu'); if(!m)return; const L=[...m.querySelectorAll('button')], i=L.indexOf(document.activeElement);
-  if(e.key==='Escape'){ e.preventDefault(); secMenuClose(); } else if(e.key==='ArrowDown'||e.key==='ArrowUp'){ e.preventDefault(); const n=L[(i+(e.key==='ArrowDown'?1:-1)+L.length)%L.length]; n&&n.focus(); } }
+  if(e.key==='Escape'){
+    e.preventDefault(); e.stopPropagation();
+    const anchor=m._menuAnchor;
+    secMenuClose();
+    if(anchor?.isConnected)anchor.focus?.({preventScroll:true});
+  } else if(e.key==='ArrowDown'||e.key==='ArrowUp'){ e.preventDefault(); const n=L[(i+(e.key==='ArrowDown'?1:-1)+L.length)%L.length]; n&&n.focus(); } }
 function menuShow(anchor,items){ secMenuClose(); if(!anchor||!items||!items.length)return; if(anchor._menuShut&&Date.now()-anchor._menuShut<600){ anchor._menuShut=0; return; } const r=anchor.getBoundingClientRect(), m=document.createElement('div'); m.className='sec-menu'; m.setAttribute('role','menu');
   m.innerHTML=items.map(x=>x.sep?`<div class="sec-mh">${esc(x.l||'')}</div>`:`<button type="button" role="menuitemradio" aria-checked="${!!x.on}" data-a="${x.a}" data-v="${esc(x.v||'')}" class="${x.on?'on':''}">${esc(x.l)}</button>`).join('');
   document.body.append(m); const w=Math.max(180,m.offsetWidth); m.style.left=Math.max(4,Math.min(r.right-w,innerWidth-w-4))+'px'; m.style.top=Math.round(r.bottom+2)+'px'; if(innerWidth<700){ m.style.left='8px'; m.style.right='8px'; }
@@ -438,12 +466,23 @@ function fmTitleSync(){ const ctx=typeof document!=='undefined'&&document.queryS
   if(tabs){ sub.innerHTML=`<nav class="subtabs pf-subtabs" aria-label="선수 화면">${[...tabs.querySelectorAll('button')].map(b=>`<button data-a="ptab" data-v="${b.dataset.v}" class="${b.classList.contains('on')?'on':''}">${esc(b.textContent)}</button>`).join('')}</nav>`; document.documentElement.classList.add('fm-ptabs'); }
   else { if(sub.querySelector('.pf-subtabs'))sub.innerHTML=sub.dataset.orig; document.documentElement.classList.remove('fm-ptabs'); } }
 
-/* owner 12-05: on PC (mouse), hovering a ▾ folder tab opens its menu; leaving the tab and the menu closes it after a short delay. Phones keep tap-to-open */
-let _secHov=null, _secHovT=0;
+/* A short hover opens desktop folders. Touch uses the second row. */
 function secHovPC(){ try{ return innerWidth>=700&&matchMedia('(hover:hover) and (pointer:fine)').matches; }catch(e){ return false; } }
 document.addEventListener('pointerover',e=>{ if(e.pointerType&&e.pointerType!=='mouse'||!secHovPC())return; const t=e.target;
   if(t.closest&&t.closest('.sec-menu')){ clearTimeout(_secHovT); return; }
-  const b=t.closest&&t.closest('nav.sec-row button.has-menu'); if(!b){ if(_secHov){ clearTimeout(_secHovT); _secHovT=setTimeout(()=>{ if(_secHov){ _secHov=null; secMenuClose(); } },220); } return; }
-  clearTimeout(_secHovT); if(_secHov===b&&document.querySelector('.sec-menu'))return;
-  _secHovT=setTimeout(()=>{ try{ const dd=b.querySelector('.sec-dd'); if(!dd)return; const [k,i]=String(dd.dataset.v).split('|');
-    if(dd.dataset.a==='secfoldm')foldMenu(k,+i,b); else secMenuOpen(k,i,b); _secHov=b; const m=document.querySelector('.sec-menu'); if(m)m.classList.add('sec-hov'); }catch(err){} },120); });
+  const b=t.closest&&t.closest('nav.sec-row button.has-menu');
+  clearTimeout(_secHovT);
+  if(!b){
+    if(_secHov)_secHovT=setTimeout(secMenuClose,220);
+    return;
+  }
+  if(_secHov===b&&document.querySelector('.sec-menu'))return;
+  _secHovT=setTimeout(()=>{
+    if(!b.isConnected||!secHovPC()||!b.matches(':hover'))return;
+    const dd=b.querySelector('.sec-dd'); if(!dd)return;
+    const [k,i]=String(dd.dataset.v).split('|');
+    if(dd.dataset.a==='secfoldm')foldMenu(k,+i,b); else secMenuOpen(k,i,b);
+    const m=document.querySelector('.sec-menu');
+    if(m){ _secHov=b; m.classList.add('sec-hov'); }
+  },120);
+});

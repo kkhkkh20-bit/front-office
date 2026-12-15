@@ -1,0 +1,225 @@
+# 양대 리그 일관화 구현 계획 (기준 f3d9610da, 코드 읽기만 함)
+
+## 1. 진단
+
+- 일정·결정전·시드·클라이맥스·지구제 엔진은 리그별로 맞게 돈다. 문제는 그 결과를 읽는 쪽이다. `standingsNow()`와 `rankOf()`는 전 구단 합산 순위이고, 호출부마다 `st[4]`, `rk<=5`, `slice(0,5)`를 따로 쓴다.
+- 그래서 세 가지가 함께 틀린다.
+  - **화면**: 합친 표, 없는 5위 선
+  - **판단**: 구단주 목표, 단장 상여, AI 구단의 마감일 판매
+  - **기록**: 가을야구 횟수, 정규시즌 1위
+- 합산이 맞는 것은 그대로 둔다: 드래프트 역순, `kboFinalOrder`, 2차 드래프트, 웨이버, FA 등급, 연봉 상한, 시장 규모, 리그 전체 기록.
+
+**고치지 않는 것(검증에서 기각)**
+- `mgrMidSeason`, `titleBoard`·`seasonTitles`: 현재 규칙이 의도대로다.
+- `raceCard`·`standingsTable`: 도달할 수 없는 코드다(순위 탭 목록에 `race`가 없다). 나중에 삭제만 한다.
+- 정정(1단계 구현 중 확인): `dashTiles`·`stBand`·`nextCard`·`miniStand`는 `homeView`가 `G.live`(중계 중인 경기)일 때 옛 홈 배치로 그리므로 도달한다. 1단계에서 리그 기준으로 고쳤다.
+
+**검증 상태**: 감사 지적에는 모두 판정이 있다. 감사가 "확인 못 함"으로 남긴 항목은 **미검증**이며 8단계에 모았다.
+
+## 2. 0단계: 공용 도우미
+
+새 파일 `src/engine/league/89c_league_race.js`를 만들고 `src/modules.json`에서 `89b_two_leagues.js` 바로 뒤에 넣는다. 모두 순수 읽기이며 난수와 저장이 없다. 아래 이름은 현재 `src`에 없다.
+
+기존 `lg2Split`, `lg2Of`, `lg2DivOn`, `lg2Div`, `psDvSeeds`, `tieRank`를 그대로 쓴다.
+
+**`raceInfo(tid, order?)`**
+- `order`를 생략하면 정규시즌 뒤에는 `G.ps.order`(결정전 반영), 시즌 중에는 `standingsNow()`를 쓴다.
+- `G.proj` 같은 구단 번호 배열도 받는다. 이때 경기 차는 `null`이다.
+
+| 필드 | 뜻 |
+|---|---|
+| `split, dv` | 양대 리그 / 지구제 여부 |
+| `lg, lgN, div, divN` | 리그·지구 번호와 이름(단일이면 null, '') |
+| `rank, idx, n` | 리그 안 공동 순위, 엄격 순위, 리그 구단 수 |
+| `divRank` | 지구 순위(없으면 null) |
+| `ovr, ovrN` | 합산 순위, 전체 구단 수 |
+| `cut, in, seed` | 진출 자리 수(5·3·4), 현재 진출권 여부, 시드 |
+| `gbTop, gbDiv` | 리그·지구 선두와의 경기 차 |
+| `gbCut` | 밖이면 마지막 진출 자리까지의 차, 안이면 첫 탈락 구단에 앞선 차(항상 0 이상, 방향은 `in`) |
+| `cutTid, above, below` | 경계 상대, 리그 안 바로 위·아래 구단 |
+| `r10` | 10구단 기준 환산 순위 |
+| `label` | `북부 리그 3위`, `북부 리그 동부 지구 2위` |
+
+**나머지 함수**
+
+- `raceEq(tid, old, order?)`
+  - 단일 리그면 `old`를 그대로 돌려주고, 분리 뒤에만 `r10`을 준다.
+  - `r10`은 진출권을 1~5, 탈락권을 6~10에 펼친다(8구단 리그: 1→1, 2→3, 3→5, 4→6, 6→8, 8→10). 지구제는 시드 4팀이 1~5다.
+  - 기존 `rk<=5`, `rk>=8` 문턱을 그대로 쓸 수 있어 단일 리그 결과가 바뀌지 않는다.
+- `raceGroups(order, y?)`: `[{lg, div, name, rows, cut, seeds}]`. 표를 그리는 화면용.
+- `raceLock(tid)`: `'in'|'out'|null`. 수학적 확정·탈락.
+- `psQualified(h, tid)`: `h.ps.seedsL`이 있으면 그것으로, 없으면 기존 5위 안.
+- `seasonPlace(h, tid)`: `{split, dv, lg, lgN, rank, ovr, n, in, title}`.
+- `pennantsOf(h)`: `[{tid, lg, lgN}]`. 단일 리그는 한 개.
+- `psRoundKeys(P)`: 형식별 시리즈 순서(`wc,spo,po,ks` / `cs1,cs1b,cs2,cs2b,ks` / `dw1~4,lc0,lc1,ks`).
+
+**지구제 확정 계산 주의**: 감사 제안인 "같은 리그 3구단 이하면 확정"은 틀릴 수 있다. 한 지구에 상위 4팀이 몰리면 4위는 탈락한다.
+- **확정**: 같은 지구에서 추격 가능한 구단이 없거나, 리그 추격 구단이 2 이하이거나, 3이면서 다른 지구 구단이 섞인 경우.
+- **탈락**: 지구 1위가 불가능하고, 확실히 앞선 비(非)지구 1위 구단이 2 이상인 경우.
+
+**`rankOf` 버그 수정**(`07_daily.js:104`)
+- `P.regularTieOrder||P.lg2`면 `i+1`을 돌려준다. 결정전 두 구단만 리그 순위로 바뀌는 문제가 없어지고, 진행 중인 옛 저장도 변환 없이 맞는다.
+- `rankOf`는 계속 **합산 순위**로 두고 필요한 호출부만 옮긴다.
+
+**캐시**: 선수마다 부르는 곳이 있으므로 날짜와 누적 경기 수를 키로 잡는다. `G.ps.order`일 때는 캐시하지 않는다.
+
+**테스트(`[양대리그]` 묶음)**
+- 8+8, 9+9, 10+10 지구제에서 필드 값과 합산 1위가 아닌 리그 1위
+- 단일 10·11·14·15구단에서 `raceEq`가 원래 값 그대로
+- 결정전 뒤 `rankOf` 척도 통일
+- `raceLock`을 남은 경기 전수 계산과 대조
+
+**위험**: 낮음. `check-same-output`이 `PASS same output`이어야 한다.
+
+## 3. 배포 단계
+
+0단계는 1단계와 함께 나간다. 각 단계는 따로 배포할 수 있다. 화면 단계는 1366x768과 390px 캡처를 확인한다.
+
+### 1단계: 매일 보는 순위와 진출 확률 (완료 12-15, `two-league-s1-1215-ready`)
+홈 순위표(`homeStandingPanel`)와 포스트시즌 대진표 화면은 다른 작업자 몫이므로 건드리지 않는다.
+
+- `23_notes_odds.js` `playoffOdds`
+  - 모의 순위를 리그별로 나눠 상위 3팀(지구제는 `psDvSeeds`)을 센다.
+  - 결정전은 리그별 1·3위에 적용하고 지구제는 생략한다. `first`는 리그 1위다.
+  - 난수는 자체 `mulberry`라 본 난수와 무관하다. 리그·지구 소속을 캐시 키에 넣는다.
+  - 분석팀 보고, `powerMap`, `dataFM`, 구단주 동반 관전의 확률이 함께 맞아진다.
+- 상대·우리 순위를 `raceInfo().label`로: `sumStrip`, `ibdRank`, `meBrief`, `homeSchedPanel`, `wkResSheet`, `digestMail`, `calFM`, `teamCard`, `tradeView`, `broadcastTeamFacts`(리그 정보 함께 저장).
+- 표와 선을 `raceGroups`로: `standFull`, `scoreFm`, `apStandHtml`, `ibdStand`, `miniStand`, `lrView`, `rankChart`, `teamStatusBox`, `dataFM` 추이.
+- `rk0`을 저장하는 곳(`UI.wkres`, `G.dig.rk`)도 같은 척도로 바꾼다.
+
+**테스트**: 약한 리그 3위의 확률이 강한 리그 4위보다 높게 나오는 배치, 리그별 진출 확률 합계 3(지구제 4), 주요 화면에 "5위" 문구 없음.
+**위험**: 중간. 화면이 많아 두 작업자 브랜치를 먼저 합친 뒤 시작한다.
+
+### 2단계: 구단주 평가와 돈 (완료 12-16, `two-league-s2-1216-ready`)
+사용자와 AI 구단에 같은 함수를 쓴다.
+
+- `goalRankOf`, `setGoals`, `goalTalk`, `goalStatus`, `ownerPlanFor`, `ownerSeasonStatus`, `ownerSeasonSettle`
+  - 분리 뒤 새 목표는 리그 순위로 세우고 `G.goals`와 `ownerPlan`에 `lg:1`을 남긴다.
+  - **`lg`가 없는 기존 목표는 그 시즌 끝까지 합산 순위로 채점한다.** 진행 중인 저장의 약속이 바뀌지 않는다.
+  - `projected`, `previous`, `n`, 창단 유예 순위(`expGraceRank`)도 같은 척도로 바꾼다.
+- `ownerDash`의 "8위" 고정값을 엔진 한도로 바꾼다.
+- `ownerTitleSeason`: 리그 1위도 인정한다.
+- 실제 진출 여부로 판정: `myCBonus`, `gmPersonalBonus`, `repSeason`, `opPromSettle`의 가을야구 약속. 옛 약속은 저장된 `tgt`가 5면 가을야구 약속으로 읽는다.
+- `psClinched`는 `raceLock`을 쓴다. `sponTerms`는 문구만 고친다.
+- `raceEq`로 환산: `aiOwnerYear`, `gmExpRank` 사용처, `gmFireCheck`, `despOf`, `mgrFireWant`, `ownOddsT`, `ownWhy`, `cwRaceOn`, `cwFireOdds`, `facLastRank`, `sponVal`, `sponPrefFit`, `clubPrestigeParts`, `gmConRenew`, `mgrExtTerms`, `ownerTrustOutlook`. 지난 시즌 순위는 `seasonPlace`로 읽는다.
+
+**테스트**: 합산 8위·리그 3위 구단의 상여, 평판 +3, 약속 이행. 합산 5위·리그 4위는 반대. 사용자와 AI 결과 동일. `lg` 없는 저장의 채점 유지. `11-09b` 통과.
+**위험**: 높음. 신뢰와 해고로 이어진다. 16·20구단 여러 시즌에서 해고 빈도를 단일 리그와 비교한다.
+
+**구현 메모(12-16)**
+- 도우미는 `89c_league_race.js` 끝에 있다: `raceTxt`, `seasonEq`, `seasonTxt`, `lastEq`, `goalLg`, `goalN`, `goalList`, `goalPlace`, `goalPre`, `goalTxt`, `psMade`. `seasonPlace`는 `r10`도 돌려준다.
+- 순위 목표는 호출부가 지금처럼 합산 순위를 넘기고, `ownerSeasonStatus`·`goalStatus`·`goalYearEnd`·`ownerMonth`가 목표의 `lg`를 보고 `goalPlace`로 바꾼다. 지구제도 목표는 리그 순위(지구 순위 아님)다.
+- `ownerTitleSeason`은 `goals.rank.lgTop`(리그 1위)을 본다. 합산 순위로 채점 중인 옛 목표도 리그 1위면 인정한다.
+- 구단주 약속(`opPromiseOf`): 분리 뒤에는 리그 1위 구단이 "리그 1위"(`tgt:1,lg:1`), 그 밖은 "가을야구 진출"(`tgt:5,lg:1`)을 약속한다. `opPromSettle(tid,y,rk,h)`는 분리 시즌의 `tgt 5`를 실제 진출로, `lg` 없는 `tgt 3`은 합산 순위로 읽는다.
+- 배당: 결산 `ps.firsts`(리그 1위 둘)가 있으면 `finPsPayment`가 20%를 똑같이 나눈다. `G.last.ps`에만 남고 `G.history`에는 넣지 않는다(`pennantsOf`로 다시 구할 수 있다).
+- 낮춰 요청 한도는 `goalDownMax(g)`(목표 척도의 구단 수 - 1) 하나로 통일했다. 단일 10구단에서는 구단주 화면 단추가 8위에서 9위로 넓어져 엔진·메일과 같아졌다.
+- `lg` 없는 옛 목표는 분리 중에 "통합 N위"로 적는다.
+
+**정정**
+- 작업 지시에 적힌 "0+1단계는 main에 배포됐다"는 틀렸다. 12-16 작업 시작 때 `origin/main`에 `89c_league_race.js`가 없어 `two-league-s1-1215-ready`를 이 브랜치에 병합했다. 이 브랜치를 배포하면 0+1단계도 함께 나간다.
+- `psClinched`: 단일 리그는 기존 계산을 그대로 두고 분리 때만 `raceLock`을 쓴다(단일 리그 결과 불변). `sponPSIn`도 양대 리그 포스트시즌에서는 `raceLock`으로 읽는다(결과는 예전 `P.seeds` 판정과 같고, 리그 결정전이 남은 동안만 `raceLock` 계산을 쓴다).
+- `gmExpRank` 사용처는 `gmBadRun`, `mgrFireOff`(→`mgrFireWant`)였다. `gmExpRank` 자체는 10구단 척도 그대로다.
+- `sponVal`은 `sponRankValue`, `ownerDash`의 "8위"는 목표 상의 단추였다.
+- 연봉 상한 우대(6절, `capRaceRank`)는 4단계 목록에 있어 이번에 손대지 않았다. 4단계에서 한다.
+- 남긴 것: `scnSettle`(시나리오)와 편집기 목표 순위는 8단계 미검증 항목이라 그대로다. `myCRecord`의 순위·진출 기록은 6단계.
+- 미실시: "16·20구단 여러 시즌 해고 빈도 비교"는 돌리지 않았다. 규칙 시험(합산 8위·리그 3위, 합산 5위·리그 4위)과 분리 시즌 결산 한 번으로만 확인했다.
+
+
+### 3단계: 홀수 창단으로 양대 리그가 풀리는 문제
+단일 구단 창단이 진행 중일 때 분리가 가결되면 15구단이 되어 `lg2Split()`이 거짓이 되고, 한 표로 돌아간다.
+
+- `89_league_expansion.js` `expVote`, `expManGo`, `expDirGo`, `expFound`, `expDraft` 직전과 `lg2Council` 가결 직후에 공용 검사 `expPairFix()`를 둔다.
+- 짝 도시가 있으면 `E.pair`를 붙이고, 없으면 창단을 미루고 이유를 소식과 `expStatus`에 적는다. 이미 부임한 창단 단장이나 들어온 구단이 있으면 되돌리지 않는다.
+- 이미 15구단인 옛 저장은 그대로 둔다. 다음 한 구단이 작은 리그로 들어오면 복구된다.
+
+**테스트**: 수동, 직접 제안, 한 표 차 재표결, 짝 없음, 취임일 전후.
+**위험**: 중간. `expand-region-1215`가 같은 파일을 수정 중이라 그 배포 뒤에 시작한다. `expVote`의 구단별 `R()`은 그대로 둔다.
+
+### 4단계: AI 구단의 시즌 운영 (완료 12-16, `two-league-s4-1216-ready`)
+- `teamCtx`를 먼저 고친다. `contend`만 환산하고 `rk` 사용처를 확인한다. 영입·판매 기준이 함께 바로잡힌다.
+- `aiDeadlinePush`: 리그별로 구매·판매 구단을 뽑는다. `deadlineRumors`, `deadlineDecision`도 같은 기준.
+- `raceOut`은 `raceLock`과 `gbCut`을 쓴다. `mgrPush`, `aiVal`, `gmHeat`, `aiFoSwap`, `injTreatAi`, `allInPick`, `capRaceRank`, `aiTitleShot`, `rankNowT`·`uRank` 사용처, `aiPlanCtx`, `aiDevPolicy`, 선수 이적 요청을 옮긴다.
+- 리그 안 경쟁으로: `domScores`, `rivSeason`, `specialKind`.
+
+**테스트**: 리그 2·3위가 판매 구단에 없음, 9월에 리그 3위 경쟁 구단이 유망주 운영으로 바뀌지 않음, 사용자 구단도 같은 판정. 기존 트레이드 테스트 통과.
+**위험**: 높음. 새 `R()` 호출은 넣지 않는다. 다만 이미 분리된 저장은 판단이 달라지므로 이후 전개가 달라진다. 이적 건수와 상한 초과 구단 수를 전후로 비교한다.
+
+**구현 메모(12-16)**
+- 도우미(`89c_league_race.js` 끝): `raceOn`, `raceLgRows(tid,order)`(분리 때 같은 리그 행만), `raceCutRow(tid,order)`(리그 마지막 시드 행, 단일은 `order[4]`), `raceIdx(tid,order)`(리그 안 엄격 순위), `raceEqT`(예외 없는 `raceEq`). 단일 리그에서는 모두 예전 값이다.
+- `teamCtx`: `contend`만 `raceEq`로 환산. `v.rk`는 합산 순위로 남겼다(밖에서 읽는 곳 없음).
+- 마감 매매는 `dlSide(row,i,S)` 하나로 판정한다(`buy`/`sell`/`in`/`out`, 사용자·AI 같은 판정, `aiDeadlinePush`만 우리 구단을 건너뜀).
+  - 분리: 진출권(시드) 구단은 팔지 않는다. 구매 = 시드 안, 리그 최고 승률이 아니고 r10 1~4, 리그 1위와 8경기 안. 판매 = 시드 밖이면서 r10 8 이상이거나 리그 마지막 시드와 8경기 이상.
+  - 8구단 리그에서는 리그 2위만 구매(r10 3), 리그 3위는 r10 5라 예전 5위처럼 구매하지 않는다. 구매 구단 수는 10구단 3팀 → 16구단 2팀.
+  - `deadlineRumors`: 분리 때 구매 = 시드 안, 판매 = 시드 밖 r10 7 이상. 문구는 `raceTxt`. `deadlineDecision`(사용자 이벤트): 분리 때 리그 순위와 진출선 경기 차 문구.
+- `raceOut`: 분리 때 `raceLock`이 있으면 그것, 없으면 후반(남은 경기 20% 미만)이고 시드 밖이며 `gbCut` 8 이상. `youthOn`이 이것을 써서 9월 리그 3위 구단은 유망주 기용으로 바뀌지 않는다.
+- `mgrPush`, `woWeek`(선수 이적 요청), `fOutOfRace`: `S[4]` 대신 `raceCutRow`, 순위는 `raceIdx`/`raceEqT`.
+- `raceEq` 환산: `aiVal`, `gmHeat`(지금과 `G.proj` 예상 둘 다), `aiFoSwap`, `aiImportRunIn`, `injTreatAi`, `allInPick`(`lastEq`), `aiDevPolicy`, `99_ai_parity` 자금 요청, `uRank` 사용처(`93_mgr_conflict` 셋, `36_relations` 둘, `38_poach_fagrade`, `67_cowatch` 건의 조건). 인터뷰 순위(`52_interviews`, `52b_iv_variety`)는 리그 순위.
+- `capRaceRank`: 분리 때 리그 안 엄격 순위. `capRaceTop()`이 1이라 상한 +20%p는 리그 1위 둘, +10%p(2위)는 없다(6절 결정). `aiTitleShot`도 리그 1위만.
+- `aiPlanCtx`: 분리 때 전력 순위는 리그 안 순위를 `raceR10`으로, 성적 순위는 `raceInfo().r10`(시즌 중) 또는 `seasonEq(G.last)`(시즌 뒤)로 바로 10구단 척도. 단일 리그는 예전 식 그대로(부동소수 계산 순서도 같음). 7월 계획 변경 기사 문구는 `r.short`.
+- 리그 안 경쟁: `domScores`(지난 시즌 정규 1위는 `pennantsOf`, 시즌 중 선두 차·시즌 밖 전력 차는 리그별), `rivSeason`(리그별 1·2위와 진출선 경계), `specialKind`(같은 리그끼리, r10 7 안·한쪽 5 안). `leaderGap`도 리그 선두.
+- 손대지 않음: `domLead`는 여전히 한 구단(리그별 독주 구단 둘은 아님). `aiRift`(87_ai_events, 예상 대비 부진)는 목록 밖이라 그대로. `08_switch_team` 일자리 순위, `90_mgr_scenes` 상대 문구는 다른 단계.
+- 테스트: `[12-16 양대리그 4단계]` 둘(마감 매매 판정·단일 리그 그대로, 9월 리그 3위의 raceOut·aiDevPolicy·상한 우대·독주).
+- 전후 비교(8+8 관전 세계, 시드 1, 분리 3시즌 2026~28, 결산 직후 측정): 리그 내 이적 건수 18/13/18(합 49) → 16/14/16(합 46), 마감 보강 시도 2/1/4 → 2/2/2, 연봉 상한 초과 구단 1/1/2(합 4) → 1/3/3(합 7), 상한 110% 초과 0 → 0. 두 세계는 첫 분리 시즌부터 갈라져 차이에 우연이 섞인다. 시드 2는 시간 관계로 못 돌렸다. 상한 초과 증가는 리그 1위 두 구단의 +20%p 우대(6절 결정) 영향으로 보이며 다음 배포 뒤 장기 관찰 대상이다.
+- `check-same-output`: origin/main 엔진과 직접 비교 PASS. 저장된 기준 파일은 origin/main 자체도 newGame 단계부터 FAIL이라 낡았다(이 브랜치는 기준 파일을 다시 쓰지 않았다).
+- `ONLY="트레이드"`의 실패 4건(11-08b 둘, 11-19 B2, 12-02 사인 앤 트레이드)은 이 변경 전 기준(08257226d)에서도 같은 실패다.
+
+**4단계 후속 검수(12-16)**
+
+- 20구단에서 진출권 밖의 팀은 자기 지구 1위와 마지막 와일드카드 중 가까운 쪽을 따라간다. 다른 지구에서 우승한 팀은 추격 대상에서 빠진다. 경기차가 없고 예상 순위만 있을 때도 같은 기준을 쓴다. 실제 순위·기록은 유지되며 이후 AI 판단은 달라질 수 있다. `1702cdd34` · `a067a8e21` · [검증 기록](qc-1213.md#division-races-and-the-last-wild-card--dec-15-utc)
+- 위에서 실패했던 트레이드 검사 4건은 `b9706132b`에서 영입 예산과 현행 이적자금, 연봉 한도, 구단주 승인 조건을 분리해 재현했다. 실제 자금과 거절 후 선수 소속까지 확인했다. [검증 기록](qc-1213.md#transfer-balances-and-salary-approval--dec-15-utc)
+
+### 5단계: 포스트시즌 주변 화면
+대진표 작업자의 결과(`psLg2Data`, `psLg2Pair`)를 재사용한다.
+
+- `homePsPanel`, `psMainData`, `ibPsLadder`, `psBody`, `resultBody0`, `scoreFm`의 사다리를 `psRoundKeys`로 돌린다.
+- 보류 중계 가림(`awardPsPublic`, `psLg2Pair`)과 결정전 기간(`lg2Pend`) 표시. 대진표 브랜치에 들어 있으면 뺀다.
+- `regularTieFinish`: `lg2Pend` 동안 `P.seeds`를 비운다.
+- `psFinishSeries`, `psOutNews`: 3승 3패로 끝난 이유(1위의 1승 안고 시작, 상위 시드)를 적는다.
+- `mdPsRun`과 리그 일정 소식에 새 시리즈를 추가한다.
+
+**테스트**: 전 라운드에서 대진·승수 일치, 보류 경기 결과 미노출, 라운드 이름 빈칸 없음.
+**위험**: 중간.
+
+### 6단계: 기록과 경력
+- `psQualified`, `seasonPlace`, `pennantsOf`로: `clubSeasonResult`, `teamAllTime`, `histView`, `clubFm0`, `trophyOf`, `yearbookView`, `seasonSummary`, `gmRecord`, `titleYears`, `truckFire`, `finalStandRows` 표시, `achCheck`의 통합 우승·첫 선두.
+- `myCRecord`에 리그, 리그 순위, 진출 여부를 저장한다. 옛 기록은 `G.history`에서 읽는다.
+- `histSnapSeason`이 저장한 감독 가을야구 횟수는 분리 시즌만 다시 세는 변환을 한 번 한다(난수 없음, 두 번 돌려도 같음).
+- `psRecView`, `awbPS`에 새 시리즈를 추가한다. `psRoundOf`는 현재 이름 대신 시즌별 `lgN`과 비교해 개명 뒤에도 맞게 한다.
+- 옛 시즌 소속은 현재 `G.lg2.L`로 읽는다(분리 뒤 소속을 옮기는 코드는 없다). 앞으로를 위해 보관 기록에 소속을 함께 남긴다.
+
+**테스트**: 단일·클라이맥스·지구제 시즌이 섞인 저장, 개명 뒤 기록, 변환 두 번 실행.
+**위험**: 중간.
+
+### 7단계: 문구와 지구제 시상
+- 감독·구단주 대사: `mgrSit`, `mgrScnCtx`, `mcfPlan`, `mcfStake`, `own_top`.
+- 기사·팬: `prAfterGame`, `prMonth`, `fanThreads`, `fanCtxState`, `newsBankFromText`, `galStandTbl`, `ivImportant`, `mdMgrGoal`, 95c 막판 순위 특집.
+- `regularTitleDaily`를 리그별 1위에 적용하고 "한국시리즈 직행" 문구를 뺀다.
+- 지구제 시상은 `awSets`로 통일한다: `cerStages`, `awardHistView`, `awPredict`, `awRaceNews`, `awbRace`, `awLabels`, `resultBody0`.
+- 올스타 편 이름, 협회 화면의 "10개 구단", `standLg2` 도움말, `standDv` 와일드카드 경기 차.
+- `allTeams`·`allMeta`는 조건을 유지하고 "서로 다른 10개 구단"으로 문구만 고친다.
+
+**테스트**: 분리 저장에서 문구 검색("5위", "5강", "나눔"), 두 번째 리그 수상자 표시.
+**위험**: 낮음. 새 소식은 `withRng`로 감싼다.
+
+### 8단계: 미검증 항목 확인과 정리
+- **미검증**
+  - 자리별 전력 순위 문턱(`slotRanks` 5·6·8)의 16~20구단 영향
+  - 편집기의 목표 순위(`22f_editor.js:415`)
+  - `28c_scenarios.js` 순위 조건이 분리 뒤에도 쓰이는지
+  - `broadcastShare`, 중계 실시간 문구, `84_national`, `92_futures`, 협회 파일
+  - 클라이맥스 시리즈 MVP 저장 경로
+  - 퓨처스 "북부리그"와 이름 혼동
+- 확인된 것만 고치고 도달 불가능한 홈 코드를 삭제한다.
+
+## 4. 공통 검증
+- 매 단계: 빌드, `check-static`, `ONLY="양대리그"`, `ONLY="11-09b"`, `ONLY="12-11"`, `check-same-output`.
+- `check-same-output`은 단일 리그만 본다. 14구단(7+7), 16구단, 20구단 지구제, 이미 분리된 저장(시즌 중·클라이맥스 중·겨울)을 고정 시드로 만들어 1단계부터 쓴다.
+
+## 5. 사용자 결정 사항
+1. **정규시즌 1위 배당 20%를 두 리그가 나눌까?** 추천: 10%씩. 지금은 합산 1위만 받는다. 총액이 그대로라 리그 전체 수입은 늘지 않는다.
+2. **우승 경쟁 구단의 연봉 상한 초과 허용을 리그별로 줄까?** 추천: 리그 1위 +20%p는 두 팀 모두, 2위 +10%p는 없앤다. 두 1위가 같은 대우를 받고, 전체 초과 폭은 30%p에서 40%p로만 는다. 2위까지 주면 60%p다.
+3. **지구제부터 타격왕·홈런왕도 리그별로 뽑을까?** 추천: 통합 유지. 기록 순위는 하나가 이해하기 쉽고 역대 기록과도 이어진다. 화면에는 "양 리그 통합"이라고 적는다.
+
+## 6. 오케스트레이터 결정 (12-15)
+- 5번의 세 항목은 추천안으로 진행한다. 배당 10%씩, 상한 +20%p는 리그 1위 두 팀, 타이틀은 통합 유지.
+- 순서: 0+1단계 → 2 → 4 → 3(`expand-region-1215b` 배포 뒤) → 5 → 6 → 7 → 8. 단계마다 따로 배포한다.

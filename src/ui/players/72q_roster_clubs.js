@@ -208,7 +208,7 @@ Object.assign(A,{
     const s=UI.rse,t=s.tool,p=t.plan;
     if(t.step!==2||!p?.sheets||p.errors.length)return;
     if(!confirm(p.teams.map(c=>c.old).join(', ')+'의 기존 선수 '+p.removed+'명과 기록을 교체할까요?'))return;
-    rseSnapMany(s,['선수','기록','스태프','구단',RS_SHEET]);
+    rseSnapMany(s,['선수','기록','스태프','구단','수비기록','구단연혁','구단인물',RS_SHEET]);
     // All bundle paths are newly allocated. Undo can release these blobs
     // without touching the images still needed by previous snapshots.
     s.undo[s.undo.length-1].addedImages=Object.keys(p.images);

@@ -215,7 +215,26 @@ function agShopTick0(p,mk,ai,day,rj){ const F=G.fa; const id=p.id;if(faFinalReco
   const ranked=[...offs,...(uo?[{tid:G.user,...uo}]:[])].sort((a,b)=>offScore(b)-offScore(a));
   const mainTop=ranked.find(o=>!o.auto);
   const raise=(o,top0)=>{
-    const t=team(o.tid); if(!t||!top0||top0.tid===o.tid)return; if(R()<(faTgt(t,p)?.9:ag.style==='auction'?.6:.45)){ const A0=ai[o.tid]; if(offScore(A0)>=faWantFor(p,o.tid)*.97)ctReset(A0); /* 요구를 채운 제안은 사용자처럼 라운드가 끝난 것으로 본다 */ const g=ctGate(A0,ctRoundsMax(ag)); if(g){ if(g!=='cool')ctFold(A0); return; } /* AI 구단의 인상도 사용자와 같은 라운드·기간 한도(계약 1단계): 한도를 넘기면 접고, 걸어 둔 제안만 남는다 */ const cap=Math.min(faWorth(t,p,o.years)*1.12,vetValue(p,o.years)); /* 구단주가 찍은 선수는 거의 늘 따라 올린다 */ const na=round5(Math.min(cap,Math.max(o.annual,top0.annual*(top0.years>o.years?1.04:1.01)*rnd(1,1.05)))); if(na>o.annual){ ctStep(A0); ai[o.tid].annual=na; if(top0.years>o.years&&R()<.5)ai[o.tid].years=Math.min(o.years+1,top0.years); ai[o.tid].annual=Math.min(ai[o.tid].annual,vetValue(p,ai[o.tid].years)); } } };
+    const t=team(o.tid);
+    if(!t||!top0||top0.tid===o.tid)return;
+    if(R()>=(faTgt(t,p)?.9:ag.style==='auction'?.6:.45))return;
+    const A0=ai[o.tid];
+    if(offScore(A0)>=faWantFor(p,o.tid)*.97)ctReset(A0);
+    const g=ctGate(A0,ctRoundsMax(ag));
+    if(g){if(g!=='cool')ctFold(A0);return;}
+    const cap=Math.min(faWorth(t,p,o.years)*1.12,vetValue(p,o.years));
+    const na=round5(Math.min(cap,Math.max(o.annual,top0.annual*(top0.years>o.years?1.04:1.01)*rnd(1,1.05))));
+    if(na>o.annual){
+      // Keep the historical term draw in the same branch, before checking
+      // whether this proposal can replace the current live offer.
+      const years=top0.years>o.years&&R()<.5?Math.min(o.years+1,top0.years):o.years;
+      if(faRzOn()&&!p.foreign&&aiRecruitOn(t.id))return aiFaReportRaise(t,p,A0,top0,na,years,day);
+      const annual=Math.min(na,vetValue(p,years),WORLD_BUILD?Infinity:salCeil());
+      const quote={...A0,annual,years};
+      if(!WORLD_BUILD&&(annual<=o.annual||!faAiCapOk(o.tid,p,quote)||faFundsCheck(p,quote,o.tid)))return;
+      ctStep(A0);A0.annual=annual;A0.years=years;
+    }
+  };
   for(const o of offs){
     if(o.auto)withRng(rngHash('delegateFaAgent',G.year,day,id,o.tid),()=>withDelegateAiOffice(()=>raise(o,ranked[0])));
     else raise(o,mainTop);
@@ -261,7 +280,7 @@ function agMatchOffer(id){ const p=G.players[id]; { const n0=G.fa&&G.fa.neg&&G.f
    보여 주는 값만 계산한다: 난수·상태를 바꾸지 않는다. 협상이 결렬됐으면 null(agMatchOffer와 같은 조건) */
 function faRivalView(id){ const F=G.fa, p=G.players[id]; if(!F||!p||!F.ai||p.team!=null)return null; const mo=agMatchOffer(id); if(!mo)return null;
   const L=Object.entries(F.ai[id]||{}).map(([tid,o])=>({tid:+tid,annual:o.annual,years:o.years})).filter(o=>faAiOk(o.tid,p,o)); const rv=faBestOf(p,L); if(!rv)return null;
-  const sp=aiFaSplit(p,rv); const M=faScoreParts(p,{tid:G.user,annual:rv.annual,years:rv.years}), B=faScoreParts(p,rv); const ag=agNeg(p);
+  const sp=aiFaPayment(p,rv); const M=faScoreParts(p,{tid:G.user,annual:rv.annual,years:rv.years}), B=faScoreParts(p,rv); const ag=agNeg(p);
   const D=termsDemand(p,'fa',{annual:faWantA(p),years:p.ask.years}), dv=Math.round(termsVal(D,D)); const dBeats=faScore(p,{tid:G.user,annual:dv,years:D.years})>=faScore(p,rv)*1.01;
   return {tid:rv.tid,named:!ag.self&&agRel(ag)>=60,own:rv.tid===p.faFrom,years:rv.years,avg:rv.annual,tot:rv.annual*rv.years,bonus:sp.bonus,sal:sp.annual,need:mo.annual,needY:mo.years,why:faWhyW(M,B),dem:dv,demY:D.years,dBeats}; }
 /* '다른 구단 넘기기' 묶음: 요구 묶음 모양(역할·거부권·계약금 비중) 그대로, 다른 구단 최고 조건 기간에 맞춰 앞서는 환산 연봉까지 올린다.

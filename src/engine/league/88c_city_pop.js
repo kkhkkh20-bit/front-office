@@ -40,11 +40,13 @@ function popReg(city,t){ const c=popCity(city); if(c)return c.r; const r=t&&t.re
 function popClubs(city){ return (typeof G!=='undefined'&&G&&G.teams?G.teams:[]).filter(t=>t.city===city); }
 const popFans=c=>c?c.pop*c.fan:0;
 /* market model for one club: city fans shared by the clubs in that city */
-function popMktModel(tid){ const t=team(tid), c=t&&popCity(t.city); if(!c)return t?(t.mkt0??t.market??1):1; const n=Math.max(1,popClubs(t.city).length); return clamp(.47+.14*Math.log(Math.max(1,popFans(c)/Math.pow(n,.6))),.7,1.35); }
-function popMktOf(city){ const c=popCity(city); const ms=(typeof G!=='undefined'&&G&&G.pop&&G.pop.ms)||0; return c?Math.round(clamp(.47+.14*Math.log(Math.max(1,popFans(c)))-ms,.7,1.35)*100)/100:.88; }
+function popMktModel(tid){ const t=team(tid), c=t&&popCity(t.city); if(!c)return t?(t.mkt0??t.market??1):1; if(t.wide)return clamp(.47+.14*Math.log(Math.max(1,popWideFans(t.wide,t.id))),.7,1.35); const n=Math.max(1,popClubs(t.city).length); return clamp(.47+.14*Math.log(Math.max(1,popFans(c)/Math.pow(n,.6))),.7,1.35); }
+function popMktOf(city){ const c=popCity(city); return c?popMktOfFans(popFans(c)):.88; }
+function popMktOfFans(f){ const ms=(typeof G!=='undefined'&&G&&G.pop&&G.pop.ms)||0; return Math.round(clamp(.47+.14*Math.log(Math.max(1,f))-ms,.7,1.35)*100)/100; }
 function popBlendW(y){ const s=(typeof G!=='undefined'&&G&&G.startY)||2026; return clamp(.1+.01*(y-s-1),.1,1); }
 /* t.market from the stored blend weight; RNG-free so load repairs (ciMigrate) can call it */
-function popMkt(t){ const P=typeof G!=='undefined'&&G&&G.pop; const b=t.mkt0??t.market, f=popDirMk(t); if(!P||!(P.w>0))return f<1?Math.round(b*f*1000)/1000:b; return Math.round(((1-P.w)*b+P.w*clamp(popMktModel(t.id)-(P.ms||0),.7,1.35))*f*1000)/1000; }
+/* 12-16 regional fan map (88d): fmMktApply x the club's fan ratio (1 = unchanged) */
+function popMkt(t){ const P=typeof G!=='undefined'&&G&&G.pop; const b=t.mkt0??t.market, f=popDirMk(t); if(!P||!(P.w>0)){ if(fmMk(t)!==1)return Math.round(fmMktApply(t,b*f)*1000)/1000; return f<1?Math.round(b*f*1000)/1000:b; } return Math.round(fmMktApply(t,((1-P.w)*b+P.w*clamp(popMktModel(t.id)-(P.ms||0),.7,1.35))*f)*1000)/1000; }
 /* 12-14 a club founded by a direct (under-the-bar) proposal starts small: market x0.88 in its first 1군 season, back to x1 over five seasons (t.dir.y = first season). Every other club 1 */
 function popDirMk(t,y){ if(!t||!t.dir)return 1; y=y??(typeof G!=='undefined'&&G?G.year:t.dir.y); return 1-.12*clamp((t.dir.y+5-y)/5,0,1); }
 /* growth anchor: if population growth lifts the league-average model above REF+ROOM, every club's model drops by the excess (relative markets kept, money level kept) */
@@ -64,6 +66,7 @@ function popTrApply(){ const c=G.cfg, v=c&&c.popTrNext; if(!v)return; if(v==='gr
 function popNat(yrs){ const m=popTrMode(), k=Math.min(yrs,60)/60; return m==='flat'?0:m==='dec'?-(.003+.004*k):m==='boom'?.006+.002*k:POP_NAT0+POP_NAT1*k; }
 /* yearly drift: y = the season that just ended (called right after G.year++) */
 function popYear(y){ if(typeof WORLD_BUILD!=='undefined'&&WORLD_BUILD)return; const P=popInit(); if(!P||(P.y!=null&&P.y>=y))return; const s=G.startY||2026, yrs=Math.max(0,y-s);
+  const priorFans=fmPrevious(y); /* earlier winter saves have no settlement snapshot */
   if(!Object.keys(P.dec).length){ const D={}; for(const n in P.c)D[n]=P.c[n].pop; P.dec[y-1]=D; } /* starting snapshot (before the first drift) */
   popTrApply(); /* 12-14 a trend chosen in the save applies from this drift on */
   const nat=popNat(yrs), boom=popTrMode()==='boom', fT=boom?.06*Math.min(yrs,30)/30:0; /* 12-08 owner: mild national growth (was an ageing decline steepening to -0.7%/yr) */ const H=(G.history||[]).find(h=>h.y===y), ord=H&&H.order?H.order.map(x=>x.tid):[], N=G.teams.length;
@@ -75,6 +78,7 @@ function popYear(y){ if(typeof WORLD_BUILD!=='undefined'&&WORLD_BUILD)return; co
     c.st=C.length?1:Math.round(Math.min(.9,c.st+(.002+.006*e3)*(c.pop>=50?1:.5)*(boom?1.5:1))*1000)/1000;
     c.h=(c.h||[]).concat([[y,c.pop,c.fan]]).slice(-11); }); }
   if(y%10===0){ const D={}; for(const n in P.c)D[n]=P.c[n].pop; P.dec[y]=D; }
+  try{ fmYear(y,priorFans); }catch(e){ console.error(e); } /* 12-16 regional fan map (88d): fan shares move once a season, before markets are set */
   P.y=y; popMarketAll(); }
 /* 10-season (or shorter) trend for a city: {pop,fan,dp (pop % change), df (fan %p change), yrs} */
 function popTrend(city){ const c=popCity(city); if(!c)return null; const h=c.h||[], o=h[0]; return {pop:c.pop,fan:c.fan,st:c.st,r:c.r,dp:o?(c.pop/o[1]-1)*100:0,df:o?(c.fan-o[2])*100:0,yrs:o?h[h.length-1][0]-o[0]:0}; }
@@ -86,7 +90,21 @@ const popBaseWord=b=>b>=2?'크게':b>=1.5?'꽤':b>=1?'조금':b>0?'약간':'없�
 /* expansion candidates: cities without a club (and not a pending relocation target), best first */
 function popExpScores(){ const boom=popTrMode()==='boom', P=popGet(), used=new Set((typeof G!=='undefined'&&G&&G.teams?G.teams:[]).map(t=>t.city)); for(const t of G.teams||[])if(t.ciPend&&t.ciPend.city)used.add(t.ciPend.city);
   const regF={}, regN={}; for(const n in P.c){ const c=P.c[n]; if(POP_X.has(n)&&!used.has(n))continue; regF[c.r]=(regF[c.r]||0)+popFans(c); } /* 12-11: the added cities count toward regional room only once they host a club (expansion pace unchanged) */ for(const t of G.teams||[]){ const r=popReg(t.city,t); if(r)regN[r]=(regN[r]||0)+1; }
-  return Object.keys(P.c).filter(n=>!used.has(n)).map(n=>{ const c=P.c[n], room=clamp((regF[c.r]||0)/((regN[c.r]||0)+1)/60,.3,1.5), bb=popBase(n), s0=popFans(c)*c.st*room; return {city:n,region:c.r,fans:popFans(c),st:c.st,room,bb,score:Math.round((s0+(boom?bb:0))*10)/10,sd:Math.round((s0+bb)*10)/10}; }).sort((a,b)=>b.score-a.score||(a.city<b.city?-1:1)); }
+  const one=(city,r,fans,st,bb,x)=>{ const room=clamp((regF[r]||0)/((regN[r]||0)+1)/60,.3,1.5), s0=fans*st*room; return {city,region:r,fans,st,room,bb,score:Math.round((s0+(boom?bb:0))*10)/10,sd:Math.round((s0+bb)*10)/10,...x}; };
+  const L=Object.keys(P.c).filter(n=>!used.has(n)).map(n=>{ const c=P.c[n]; return one(n,c.r,popFans(c),c.st,popBase(n)); });
+  for(const r of POP_REG){ const W=popWideCities(P,r,used); if(!W)continue; const rep=W[0]; L.push(one(popWideLabel(r,W),r,popWideFans0(P,W),P.c[rep].st,Math.min(2,sum(W.map(popBase))),{wide:r,rep,cities:W})); }
+  return L.sort((a,b)=>b.score-a.score||(a.city<b.city?-1:1)); }
+/* 12-15 province-wide candidate (cafe: 강원 could never found a club, each city alone is too small). A region with no club (and no pending relocation into it) and 2+ cities
+   gets one combined candidate: every city's fans x POP_WIDE_K (fans spread over distant cities), stadium readiness of the largest city (rep, the club's home ballpark),
+   regional room as for its cities, baseball base summed (cap 2). Key/label '강원(원주·춘천·강릉)'; the club's home city is rep and t.wide=region (market from the summed fans).
+   Pure read. Same list for the association's automatic pick and the user's manual/direct choice. */
+const POP_WIDE_K=.75;
+function popWideCities(P,r,used){ if((typeof G!=='undefined'&&G&&G.teams?G.teams:[]).some(t=>popReg(t.city,t)===r))return null; const L=Object.keys(P.c).filter(n=>P.c[n].r===r);
+  if(L.length<2||L.some(n=>used.has(n)))return null; return L.sort((a,b)=>P.c[b].pop-P.c[a].pop||(a<b?-1:1)); }
+const popWideLabel=(r,W)=>`${r}(${W.join('·')})`;
+function popWideFans0(P,W){ return Math.round(sum(W.map(n=>popFans(P.c[n])))*POP_WIDE_K*100)/100; }
+/* a province-wide club's fans: its region's cities that host no other club */
+function popWideFans(r,tid){ const P=popGet(); return popWideFans0(P,Object.keys(P.c).filter(n=>P.c[n].r===r&&!popClubs(n).some(t=>t.id!==tid))); }
 /* the association's pick: best candidate at or above the threshold; within 10% of the best, a hash-weighted pick (deterministic). force: best even under the threshold (tests, old callers) */
 function popExpPick(force,th){ th=th??POP_TH; const L=popExpScores(); if(!L.length)return null; const best=L[0]; if(best.score<th&&!force)return null;
   const close=L.filter(x=>x.score>=best.score*.9&&(force||x.score>=th)); if(close.length<2)return best;

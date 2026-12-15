@@ -29,7 +29,7 @@ function lineupChoices(tid,bats){
         value+=credit*DWR0[pos]*mf;
       }
       const pen=cHere&&pos==='C'&&p.pos!=='C'?400:posFitPen(p,pos,profile);
-      score.push(value+bonus-pen+(typeof posAskB==='function'?posAskB(tid,p,pos):0));
+      score.push(value+bonus-pen-posOnlyPen(tid,p,pos)+(typeof posAskB==='function'?posAskB(tid,p,pos):0));
     }
     const prev=byId.get(p.id);
     if(prev)prev.score=score;
@@ -77,3 +77,26 @@ function promFloor(tid,ln,bats,used,score){
     used.add(q.id);
   }
 }
+
+/* ===== cafe 12-15 '주 포지션만' (user club lineup setting, like the rest policy: G.teams[tid].posOnly=1, set from the game plan screen) =====
+ The manager fills each fielding spot only with a player whose main position or registered secondary position (experience 50+, subsOf) it is;
+ DH is open to anyone. Done as a large score penalty in the lineup search (lineupChoices), the rest-day replacement (06_game gameSide) and the
+ plan lineup's fallback (47d gpLnApply), so a spot with nobody fit still gets the best available player and the game never stops.
+ posOnlyDaily reports such a spot to the GM (manager's mail, once per change). AI clubs, other managers' logic and the world build are untouched
+ (posOnlyOn is false for them). No main R(): the report reads the lineup inside withRng and mails through withRng. Old saves: no flag = off. */
+const POS_ONLY_PEN=300;
+function posOnlyOn(tid){ return !WORLD_BUILD&&!!G&&tid!=null&&tid===G.user&&!G.unemp&&!!G.teams&&!!G.teams[tid]&&G.teams[tid].posOnly===1; }
+function posOnlyOk(p,pos){ return !p||pos==='DH'||p.pos===pos||subsOf(p).includes(pos); }
+function posOnlyPen(tid,p,pos){ return posOnlyOn(tid)&&!posOnlyOk(p,pos)?POS_ONLY_PEN:0; }
+/* fielding spots held by a player out of position: [{pos,p}] for lineup rows [[id,pos]] */
+function posOnlyGaps(rows){ const out=[]; for(const [id,pos] of rows||[]){ const p=id!=null&&G.players[id]; if(p&&!p.isP&&!posOnlyOk(p,pos))out.push({pos,p}); } return out; }
+function posOnlyRows(tid){ const g=typeof gpCur==='function'&&gpOn()?gpCur(tid):null, out=[];
+  if(g&&g.L)for(const k of ['lnR','lnL'])if(Array.isArray(g.L[k]))out.push(...g.L[k]);
+  if(!out.length){ const d=depth(tid); for(const k in d.ln)out.push([d.ln[k].id,k]); }
+  const seen=new Set(); return out.filter(([id,pos])=>{ const k=id+':'+pos; if(seen.has(k))return false; seen.add(k); return true; }); }
+function posOnlyText(gaps){ return gaps.map(x=>`${POSK[x.pos]||x.pos} ${x.p.name}(${POSK[x.p.pos]||x.p.pos})`).join(', '); }
+function posOnlyDaily(day){ const tid=G&&G.user; if(!posOnlyOn(tid))return; const t=G.teams[tid];
+  let gaps; try{ gaps=withRng(rngHash('posOnly',G.year,day),()=>posOnlyGaps(posOnlyRows(tid))); }catch(e){ return; }
+  const sig=gaps.map(x=>x.pos+':'+x.p.id).sort().join(','); if(sig===(t.posOnlyW||''))return; t.posOnlyW=sig; if(!sig)return;
+  const m=G.mgr&&G.mgr[tid], who=m?`${m.name} 감독`:'감독';
+  try{ withRng(rngHash('posOnlyM',G.year,day,sig),()=>mail('감독실','주 포지션 공백 보고',`${who}: "주 포지션만 쓰라는 지시를 받았지만 ${[...new Set(gaps.map(x=>POSK[x.pos]||x.pos))].join('·')} 자리를 맡을 선수가 1군에 없습니다. 경기는 미룰 수 없어 ${posOnlyText(gaps)}을(를) 그 자리에 내보내겠습니다. 엔트리를 바꾸시거나 지시를 조정해 주십시오."`,{kind:'감독',acts:[{l:'경기 운영 계획',a:'go',v:'roster:gplan'}]})); }catch(e){} }

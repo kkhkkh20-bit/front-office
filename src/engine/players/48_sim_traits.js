@@ -8,9 +8,10 @@ const trt=(p,k,s)=>hn('dt'+k,p.id)*(s||4);
 
 /* Preferred plays are derived on demand. Positive values mean patience at the
    plate or pull on contact, depending on the axis. World generation uses neither. */
+const plateOf=b=>b?.rsStyle&&WORLD_BUILD===0?b.rsStyle.ap*1.25:trt(b,'approach',1);
 function batterPlatePreference(b){
   if(WORLD_BUILD>0)return 0;
-  const patience=trt(b,'approach',1);
+  const patience=plateOf(b);
   return Math.abs(patience)>=1.15?Math.sign(patience):0;
 }
 function batterSprayPreference(pull){
@@ -49,7 +50,8 @@ function xpGb(p){ if(!p.xpt&&!p.ars&&!p.addP)return 0; return (xpHas(p,'싱커')
 function knShare(p){ if(!p||(!p.ars&&!p.xpt)||!xpHas(p,'너클볼'))return 0;
   return Array.isArray(p.ars)?clamp((pitchUseOf(p,'너클볼')||0)/70,0,1):1; }
 const knWP=p=>1+1.5*knShare(p), knPB=p=>1+4*knShare(p); /* knuckleballers: wild pitches x2.5, passed balls x5 (MLB knuckleball catchers) */
-function gbT(p){ return clamp(hn('gb',p.id)+rxD(p,'gb')/15+xpGb(p),-1.6,1.6); } /* +면 땅볼형 */
+function naturalGbT(p){ return clamp(hn('gb',p.id)+xpGb(p),-1.6,1.6); }
+function gbT(p){ return clamp(naturalGbT(p)+rxD(p,'gb')/15,-2,2); } /* cafe 12-15: editor offset on top of the clamped natural value (shown 20~80 internal), see mentalOf */ /* +면 땅볼형 */
 /* 삼진 회피(세부 능력): 경기 계산의 삼진 확률과 같은 비중(컨택 .7·선구 .3, 11-15)과 삼진 성향 */
 function kAvoidV(p){ return p.r.con*.7+p.r.eye*.3+trt(p,'k'); }
 /* 구종: 상세 화면과 같은 규칙으로 고른다 */
@@ -126,8 +128,10 @@ const OF0=50, CA0=55, IF0=52;
    기복(일관성): 경기마다의 컨디션 흔들림과 몇 주 단위 슬럼프·상승세의 폭. 프로의식이 높을수록 기복이 적다.
    포수 리드: 포수 수비·리드 감각·블로킹이 투수 전원의 안정감(투구 결과)에 더해진다. 같은 투수와 많이 호흡을 맞출수록 조금 더 좋아진다(배터리 호흡) */
 const persV=(p,k)=>p.pers&&p.pers[k]!=null?p.pers[k]:12;
-function mentalOf(p){ return clamp(hn('dtmen',p.id)*.8+(persV(p,'pro')-12)/8*.35-(persV(p,'temp')-12)/8*.25+rxD(p,'cmp')/12,-2.2,2.2); }
-function consOf(p){ return clamp(hn('dtcons',p.id)*.7+(persV(p,'pro')-12)/8*.6+rxD(p,'cns')/12,-2,2); }
+/* cafe 12-15 (editor stuck at 90/87): the natural value keeps its old clamp; an editor offset (rx) goes on top, up to +-2.5 (= internal 20~80 on
+   screen). Unedited players (no rx) are unchanged */
+function mentalOf(p){ return clamp(clamp(hn('dtmen',p.id)*.8+(persV(p,'pro')-12)/8*.35-(persV(p,'temp')-12)/8*.25,-2.2,2.2)+rxD(p,'cmp')/12,-2.5,2.5); }
+function consOf(p){ return clamp(clamp(hn('dtcons',p.id)*.7+(persV(p,'pro')-12)/8*.6,-2,2)+rxD(p,'cns')/12,-2.5,2.5); }
 const volF=p=>clamp(1-.22*consOf(p),.55,1.5)*(p.isP?1+.35*knShare(p):1); /* knuckleball: a wider swing from game to game */
 const mentalRt=p=>Math.round(clamp(50+mentalOf(p)*12,20,85)), consRt=p=>Math.round(clamp(50+consOf(p)*12,20,85)); /* 화면용 0~100 */
 function catLead(c){ return c?c.r.def*.55+(50+trt(c,'lead',7))*.3+(50+blkOff(c))*.15+Math.min(4,Math.max(0,(c.age||25)-24)*.4):50; } /* 수비 55% · 리드 감각 30% · 블로킹 15% · 경험(나이) */

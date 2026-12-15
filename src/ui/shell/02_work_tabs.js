@@ -56,7 +56,11 @@ function campCard(){
     <div class="seg">${Object.entries(CAMP).map(([k,l])=>`<button data-a="camp" data-v="${k}" class="${G.camp.focus===k?'on':''}">${l}</button>`).join('')}</div>
     <p class="small muted">${{balance:'젊은 선수 성장과 부상 방지를 조금씩 챙깁니다.',skill:'젊은 선수 기술이 집중적으로 늘고, 투수가 새 구종을 익힐 기회가 많습니다.',fitness:'올 시즌 부상 위험이 줄어듭니다.',game:'4월까지 경기 감각이 올라갑니다.'}[G.camp.focus]}</p></section>`;
 }
-function avImg(o,big){ const kit=o?.team==null?null:G?.teams?.[o.team]?.patchIdentity; const g=UI.cast&&G?.games?.[UI.cast.g]; const color=(g?.away===o?.team?kit?.awayColor:kit?.homeColor); const accent=color?' style="box-shadow:inset 0 -3px '+color+',0 2px '+color+'"':''; const src=o&&o.img?o.img:big?faceBust(faceSVG(o)):faceSVG(o); /* o.img: 단장이 갤러리에서 넣은 사진 */ /* 큰 자리는 가슴까지 */ const nm=o==='sec'?secName():(o.name||'?'),photo=typeof faceViewAttrs==='function'?faceViewAttrs(o,big):''; return src?`<img class="av${big?' big':''}"${photo}${accent} src="${src}" alt="">`:`<span class="av ini${big?' big':''}"${photo}>${esc(nm.slice(0,1))}</span>`; }
+function avImg(o,big){
+  const src=o&&o.img?o.img:big?faceBust(faceSVG(o)):faceSVG(o); /* o.img: 단장이 갤러리에서 넣은 사진 */ /* 큰 자리는 가슴까지 */
+  const nm=o==='sec'?secName():(o.name||'?'),photo=typeof faceViewAttrs==='function'?faceViewAttrs(o,big):'';
+  return src?`<img class="av${big?' big':''}"${photo} src="${src}" alt="">`:`<span class="av ini${big?' big':''}"${photo}>${esc(nm.slice(0,1))}</span>`;
+}
 const PERSONA={'구단주실':['own',63,false],'재무팀':['staff',41,false],'홍보팀':['staff',36,true],'마케팅팀':['staff',33,true],'운영팀':['staff',44,false],'스카우트팀장':['staff',53,false],'전력분석팀':['staff',31,false],'팀 닥터 · 의무팀':['doc',49,false],'육성팀':['staff',47,false],'에이전트':['agent',45,false],'코칭스태프':['coach',50,false],'선수단':['coach',50,false],'프런트':['staff',38,false],'재정':['staff',41,false],'엔트리':['coach',50,false],'도전과제':['staff',35,true],'단장 노트':['staff',34,true],'스카우트':['staff',53,false],'외국인':['staff',44,false],'해외':['staff',44,false],'감독':['coach',50,false]}; /* 부서 이름만 있는 발신자도 실사 얼굴(사용자 11-08: 프런트가 글자로 나옴) */
 /* owner 12-13 (mobile-fix 1): staff senders ('감독', '2군 감독', '<name> 감독/코치', '<name> 스카우트') show that person's face, not a letter tile.
    Pure lookup by name over our manager, coaches and scouts (then other clubs' managers/coaches); null when nobody matches. */
@@ -168,10 +172,11 @@ function mgrBody(){
 /* 지금 빠져 있거나 복귀 뒤 실전으로 기량을 되찾는 중인 우리 선수 */
 function injNowList(){ const L=[]; for(const p of Object.values(G.players)){ if(p.team!==G.user||p.joinY>G.year)continue; const I=p.injK&&INJ[p.injK], sv=milServing(p)?p.mil.unit+' 복무 중 · ':''; /* 육성선수·상무 복무 선수도 의무 명단에(검수 11-09zy) */
     if(p.injOut>0)L.push({p,st:'out',t:`${sv}${I?I.part+' ':''}부상 · 복귀까지 ${p.injOut}일(${dmd(G.day+p.injOut)} 예상)`,n:p.injOut});
-    else { const fx=(p.injFx||[]).find(injFxOpen); if(fx)L.push({p,st:'rec',t:`${sv}${p.susp>G.day?'출장 정지 중':p.frehab?'외국인 재등록 대기':p.hold?'연봉 미계약으로 출전 불가':'출전 가능'} · ${fx.n||'부상'} 뒤 ${(fx.got||0)>=fx.need?'실전량은 채움 · 한 해 성장 한도에 걸려 남은 기량은 다음 해에 되찾음':`실전 회복 중 ${Math.round((fx.got||0)/fx.need*100)}%(뛰면서 기량을 되찾음)`}`,n:-1}); } }
+    else { const open=(p.injFx||[]).filter(injFxOpen), fx=open.find(x=>(x.got||0)<x.need)||open[0]; if(fx)L.push({p,st:'rec',t:`${sv}${p.susp>G.day?'출장 정지 중':p.frehab?'외국인 재등록 대기':p.hold?'연봉 미계약으로 출전 불가':'출전 가능'} · ${fx.n||'부상'} 뒤 ${(fx.got||0)>=fx.need?'실전량은 채움 · 한 해 성장 한도에 걸려 남은 기량은 다음 해에 되찾음':`실전 회복 중 ${injFxPct(fx)}%(뛰면서 기량을 되찾음)`}`,n:-1}); } }
   return L.sort((a,b)=>b.n-a.n); }
+function medStatusList(IL){ return `<div class="list">${IL.map(x=>`<button class="item" data-a="player" data-v="${x.p.id}"><span class="nm">${esc(x.p.name)} <span class="small muted">${posLabel(x.p)} · ${x.p.age}세</span> ${x.st==='out'?'<span class="pill bad">이탈</span>':x.st==='pain'?'<span class="pill warn">치료 중</span>':'<span class="pill warn">회복 중</span>'}</span><span class="sub">${esc(x.t)}</span></button>`).join('')}</div>`; }
 function medBody(){ const IL=injNowList();
-  return `<div class="eyebrow">지금 부상 · 회복 중 ${IL.length}명</div>${IL.length?`<div class="list">${IL.map(x=>`<button class="item" data-a="player" data-v="${x.p.id}"><span class="nm">${esc(x.p.name)} <span class="small muted">${posLabel(x.p)} · ${x.p.age}세</span> ${x.st==='out'?'<span class="pill bad">이탈</span>':'<span class="pill warn">회복 중</span>'}</span><span class="sub">${esc(x.t)}</span></button>`).join('')}</div>`:'<p class="small muted">지금 빠져 있는 선수가 없습니다.</p>'}
+  return `<div class="eyebrow">지금 부상 · 회복 중 ${IL.length}명</div>${IL.length?medStatusList(IL):'<p class="small muted">지금 빠져 있는 선수가 없습니다.</p>'}
   <div class="eyebrow">부상 방지 프로그램</div>
   <div class="chips prevc">${PREV.map((x,i)=>`<button data-a="setPrev" data-v="${i}" class="${G.med.prev===i?'on':''}">${x.l}<small>${x.c?`연 ${money(x.c)}`:'비용 없음'}</small></button>`).join('')}</div>
   <p class="small muted">연 ${money(PREV[G.med.prev].c)} · ${PREV[G.med.prev].m<1?`경기 중 부상 위험 ${effWord(1-PREV[G.med.prev].m,.25,.15)} 감소`:'부상 위험 그대로'}</p>
@@ -185,18 +190,62 @@ function devPage(){
   return dv.cur==='ovs'?`<section class="card ovs-page ws-own"><div class="row between"><h2 class="sec">선수 육성</h2><span class="small muted">해외 연수 ${(G.ovs||[]).length}명</span></div>${dv.bar}${ovsBody()}</section>`
     :campCard()+tpCard()+csec('선수 육성',dv.bar+trnListBody());
 }
+/* Re-price only the two affected receipts. The current budget already
+   contains the old spend and the old advance. Projection never banks cash. */
+function marketingPlan(amount){
+  const t=team(G.user),r=b3Of(t.id),b=budget(),base=G.marketing,delta=amount-base;
+  const left=b3Left(t.id,'o')??0,room=finOpsAccess(t,left).own;
+  const a=finMarketingSales(base),next=finMarketingSales(amount);
+  const sales=next.ad+next.merch-a.ad-a.merch;
+  const now=b3Receipts(b.inc),p=b3Revenue(t.id,r,b)||b3RevenuePlan(now,now);
+  const revised=b3RevenuePlan(p.base,now+sales),change=revised.credit-p.credit;
+  const nextLeft=left+change-delta,opening=opsRevenueRoom(t,p.credit,base);
+  const funding=opsRevenueRoom(t,revised.credit,amount)-opening;
+  const after=t.indie?Math.min(nextLeft,opsFunds(t.id,change-delta,funding)):nextLeft;
+  const short=Math.max(0,delta-room-change);
+  const end=finProjectedClose(t,sponSeason(),{I:b.I+sales,E:b.E+delta,capital:b.capital,cash:b.cashBase,
+    cap:b.cap,ear:b.ear,loanRep:b.loanRep,levies:b.levies,pay:b.ci.pay}).returns.endCash;
+  return {delta,room,after,sales,net:sales-delta,change,short,end,limit:revised.limit,credit:revised.credit,
+    ok:delta<=0||short===0||change>=delta};
+}
+function marketingPreview(q){
+  const change=v=>(v>0?'+':'')+money(v);
+  const label=`${money(Math.abs(q.delta))} ${q.delta<0?'감액':'증액'} 시`;
+  if(!q.ok)return `<span class="warn">${label} 운영비 ${money(q.short)} 부족</span><br>예상 수입 중 ${money(q.credit)} 반영 · 한도 ${money(q.limit)}`;
+  const note=q.sales!==q.change?` · 예산 반영 ${change(q.change)}`:'';
+  return `${label} · 운영비 <b class="${q.after<0?'warn':''}">${q.after<0?money(-q.after)+' 부족':money(q.after)+' 남음'}</b>
+    <br>예상 매출 ${change(q.sales)} · 예상 이익 ${change(q.net)}${note}
+    <br>결산 후 예상 현금 <b class="${q.end<0?'warn':''}">${money(q.end)}</b>`;
+}
+function marketingChange(amount){
+  if(!G||G.unemp||proLocked()||period()!=='pre')return;
+  if(!Number.isSafeInteger(amount)||amount<500||amount>6000||amount%100!==0||amount===G.marketing)return;
+  const q=marketingPlan(amount);
+  if(!q.ok){
+    render();toast(`운영비가 ${money(q.short)} 부족합니다. 마케팅 예산은 그대로입니다.`);
+    return;
+  }
+  b3RevenueStart(team(G.user),b3Of(G.user));
+  b3RevenueDraw(G.user);
+  G.marketing=amount;
+  b3RevenueDraw(G.user);
+  save();render();
+}
 function marketingBody(){
-  return `<div class="row between"><span class="small">올 시즌 예산</span><b class="num" id="mktv">${money(G.marketing)}</b></div>
-    <div class="row" style="gap:6px;align-items:center"><button class="btn small" data-a="mktStep" data-v="-100" aria-label="1억 줄이기">−1억</button><input type="range" id="mkt" min="500" max="6000" step="100" value="${G.marketing}" data-a="mkt" aria-label="마케팅 예산" style="flex:1"><button class="btn small" data-a="mktStep" data-v="100" aria-label="1억 늘리기">+1억</button></div>
-    <p class="sc-net-state">예산 1억 원마다 광고·상품 수입 산정 기준액에 ${money(100*MARKETING_REVENUE_M)}을 더합니다. 실제 수입에는 시장 규모·인기·여론이 반영됩니다. 홈 승률 직접 보정은 0%p입니다.</p>
-    <p class="small muted">구단 전체의 연간 홍보비입니다. 광고·상품 수입과 인기에 영향을 줍니다. 개막 전에만 바꿀 수 있고, 비용은 시즌 결산 때 나갑니다. 구단주 화면의 선수별 추가 홍보와는 별도입니다.</p>`;
+  const base=G.marketing,q=marketingPlan(base>=6000?base-100:base+100);
+  const tip=`개막 전까지 조정할 수 있습니다. 늘어난 예상 수입은 올해 운영비로 최대 ${money(q.limit)}까지 미리 쓸 수 있습니다. 실제 매출이 적으면 결산 때 적자가 날 수 있습니다. 예상 이익은 모기업 지원·회수 전 기준입니다.`;
+  return `<div class="row between" data-hgrp><span class="small">연간 지출 · 운영비 반영 ${hiI(tip)}</span><b class="num" id="mktv">${money(base)}</b></div>
+    <div class="row fin-mkt-control" style="gap:6px;align-items:center"><button class="btn small" data-a="mktStep" data-v="-100" aria-label="1억 줄이기"${base<=500?' disabled':''}>−1억</button><input type="range" id="mkt" min="500" max="6000" step="100" value="${base}" data-a="mkt" aria-label="마케팅 예산" style="flex:1;min-width:0"><button class="btn small" data-a="mktStep" data-v="100" aria-label="1억 늘리기"${base>=6000||!q.ok?' disabled':''}>+1억</button></div>
+    <p class="sc-net-state fin-mkt-impact" id="mktimpact" aria-live="polite">${marketingPreview(q)}</p>`;
 }
 function capCard(ci){
   const pct=Math.min(100,ci.pay/ci.cap*100), fl=ci.floor/ci.cap*100;
   return `<section class="card team-cap">
-    <div class="row between"><h2 class="sec">샐러리캡</h2><span class="pill ${ci.over?'bad':'good'}">${ci.over?'초과 '+money(ci.over):'여유 '+money(ci.cap-ci.pay)}</span></div>
+    <div class="row between"><h2 class="sec">샐러리캡</h2><span class="pill ${ci.over?'bad':'good'}">${ci.over?'초과 '+money(ci.over):'여유 '+money(Math.floor(ci.cap-ci.pay))}</span></div>
     <div class="bar"><i class="${ci.over?'over':''}" style="width:${pct}%"></i>${ci.floor?`<b style="left:${fl}%"></b>`:''}</div>
-    <p class="small muted">상위 40명 합계 ${money(ci.pay)} · 상한 ${money(ci.cap)}${ci.floor?` · 하한 ${money(ci.floor)}`:''} ${hiI('외국인과 신인을 뺀 연봉 상위 40명 기준입니다.'+(ci.floor?'':' 하한은 2027년부터 적용됩니다.')+' 넘기면 초과분의 30%, 2년 연속이면 50%를 야구발전기금으로 냅니다. 3년 연속이면 초과분 전액을 내고 다음 해 1라운드 지명 순서가 9단계 내려갑니다.'+((y=>y>2028&&!(G.capY&&G.capY[y])?' '+y+'년 상한은 아직 정해지지 않은 예상치입니다.':'')(sponSeason())))}</p>
+    <p class="small muted">상위 40명 합계 ${money(ci.pay)} · 상한 ${money(ci.cap)}${ci.floor?` · 하한 ${money(ci.floor)}`:''} ${hiI('외국인과 신인을 뺀 연봉 상위 40명 기준입니다.'+(ci.floor?'':sponSeason()<2027?' 하한은 2027년부터 적용됩니다.':' 신생 구단은 하한 적용을 유예합니다.')+' 넘기면 초과분의 30%, 2년 연속이면 50%를 야구발전기금으로 냅니다. 3년 연속이면 초과분 전액을 내고 다음 해 1라운드 지명 순서가 9단계 내려갑니다.'+((y=>y>2028&&!(G.capY&&G.capY[y])?' '+y+'년 상한은 아직 정해지지 않은 예상치입니다.':'')(sponSeason())))}</p>
+    <p class="small keep">${esc(capStateTxt(ci.pay))} · ${finFloorText(budget().levies,ci.floor)}</p>
+    <button type="button" class="btn small" data-a="itab" data-v="fin:plan">영입 계산기</button>
   </section>`;
 }
 function scoutBody(){

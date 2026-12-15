@@ -48,8 +48,39 @@ let fails=0;const bad=m=>{fails++;console.error('FAIL '+m);},good=m=>console.log
    /* inbox buttons */
    await p.evaluate(()=>{A.tab('inbox');});await p.waitForTimeout(400);
    (await p.$('.ibx-og .ibx-q-all'))?good(w+' 모두 읽음 button'):bad(w+' no 모두 읽음 button');
-   /* budget chip */
-   for(const k of ['staff:train','transfer:draft','club:fin']){ await p.evaluate(k=>{UI.fromMail=false;A.go(k);},k);await p.waitForTimeout(250); const v=await p.evaluate(()=>{/* UI audit 12-10 old->new: on phones the chip moved from the row under the top bar into the top bar (.tbar>.hbud) */return [...document.querySelectorAll('.tbar>.hbud,.subhead .bud')].some(b=>b.getClientRects().length>0&&getComputedStyle(b).display!=='none');}); v?good(w+' budget chip '+k):bad(w+' budget chip hidden '+k); }
+   /* Header policy 12-13 old -> new. Coaching has no normal budget chip.
+      The paid training ground keeps both balances, including its nested
+      staff route. A real deficit must still be visible outside it. */
+   const budgetRoute=async action=>{
+     await p.evaluate(action=>{
+       UI.fromMail=false;
+       if(action.startsWith('mg_'))A.itab(action);
+       else A.go(action);
+     },action);
+     await p.waitForTimeout(250);
+   };
+   const visibleBudget=()=>p.evaluate(()=>[...document.querySelectorAll('.tbar>.hbud,.subhead .bud')]
+     .filter(b=>b.getClientRects().length&&getComputedStyle(b).display!=='none')
+     .map(b=>({text:b.innerText,action:b.dataset.v,right:b.getBoundingClientRect().right})));
+   const checkBudget=async(k,expect)=>{
+     await budgetRoute(k);
+     const chips=await visibleBudget();
+     const ok=expect?chips.length===1&&chips[0].action==='club:mkt'&&/이적/.test(chips[0].text)&&/운영/.test(chips[0].text)&&chips[0].right<=w+1:chips.length===0;
+     ok?good(w+' budget '+k):bad(w+' budget '+k+' '+JSON.stringify(chips));
+   };
+   await checkBudget('staff:train',false);
+   await checkBudget('mg_staff_train:camp',true);
+   if(!await p.locator('.cp-level').count())bad(w+' training ground not open');
+   await checkBudget('mg_staff_train:dev',false);
+   await checkBudget('train:camp',true);
+   await checkBudget('mg_staff_train:tc',false);
+   await checkBudget('staff:camp',true);
+   await checkBudget('staff:coach',false);
+   const cash=await p.evaluate(()=>{const t=team(G.user),cash=t.cash;t.cash=-100;render();return cash;});
+   const debt=await visibleBudget();
+   debt.length===1&&/현금/.test(debt[0].text)&&debt[0].action==='club:mkt'?good(w+' budget alert'):bad(w+' debt '+JSON.stringify(debt));
+   await p.evaluate(cash=>{team(G.user).cash=cash;render();},cash);
+   for(const k of ['transfer:draft','club:fin'])await checkBudget(k,true);
    /* black band */
    await p.evaluate(()=>{A.go('staff:train');});await p.waitForTimeout(300);
    await p.evaluate(()=>{document.documentElement.style.setProperty('--app-h','700px');});await p.waitForTimeout(1500);

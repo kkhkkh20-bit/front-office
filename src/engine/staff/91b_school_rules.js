@@ -62,12 +62,13 @@ function schFarmWhy(S,tid){ tid=tid??G.user; if(!S)return '학교가 없습니�
 function schFarmDo(S,tid){ (S.farm=S.farm&&typeof S.farm==='object'?S.farm:{})[tid]=G.year; schAdd(S,12,tid); S.eqc=(S.eqc||0)+10;
   try{ const J=hsDir(); if(J&&J.n===S.n)hsdEqCredit(10,`${tshort(tid)} 팜 지원 장비`); }catch(e){} }
 function schFarm(n){ if(G.unemp)return '구단을 맡고 있지 않습니다.'; const S=schList()[n], w=schFarmWhy(S,G.user); if(w)return w;
+  const short=schOpsWhy(G.user,SCH_FARM_COST); if(short)return short;
   ledgerMe('etc',SCH_FARM_COST); schFarmDo(S,G.user); try{ _dcc=null; }catch(e){}
   try{ wire('아마',`${tshort(G.user)}, ${S.n} 팜 지원(장비·코치 파견)`,{tid:G.user}); }catch(e){} return ''; }
 /* AI: after the Apr 1 gifts, the 2 strongest home-area schools if cash allows (same limits as the user) */
 function schAiFarm(t){ if(schWB())return 0; const A0=areaDef(teamArea(t.id)); if(!A0||!G.schools)return 0; let n=0;
   const L=A0.hs.map(x=>G.schools[x]).filter(S=>S&&!schFarmWhy(S,t.id)).sort((a,b)=>b.lv-a.lv||(a.n<b.n?-1:1));
-  for(const S of L){ if(n>=2||(t.cash||0)<150)break; ledger(t.id,'etc',SCH_FARM_COST); schFarmDo(S,t.id); n++; } return n; }
+  for(const S of L){ if(n>=2||(t.cash||0)<150||schOpsWhy(t.id,SCH_FARM_COST))break; ledger(t.id,'etc',SCH_FARM_COST); schFarmDo(S,t.id); n++; } return n; }
 /* ---------- donations to the alma mater ---------- */
 function schRecordGift(S,amt,who,why,pid){
   const a=S.don||(S.don=[]);

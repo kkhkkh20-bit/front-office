@@ -12,7 +12,7 @@ Object.assign(IV_TOPIC,{rumor:'트레이드 루머',callup:'유망주 콜업',ls
 const ivNx=(k,d)=>IV_NX.has(k)||!!(d&&d.nx);
 function ivR(...k){ return withRng(rngHash('iv',...k),()=>{ const f=FO_RNG; return ()=>f(); }); }
 function ivCtx(d){ const me=G.user, r=G.sea&&G.sea.rec&&G.sea.rec[me], L=((G.sea&&G.sea.tl)||[])[me]||[], l10=L.slice(-10), P=d&&d.pid!=null?G.players[d.pid]:null, m=G.mgr&&G.mgr[me];
-  let rk=0; try{ rk=period()==='season'?uRank():0; }catch(e){} const t=(G.trades||[]).slice(-1)[0], nm=id=>G.players[id]?G.players[id].name:'';
+  let rk=0; try{ rk=period()==='season'?(raceOn()?raceIdx(G.user,standingsNow()):uRank()):0; /* two leagues: league place (plan stage 4) */ }catch(e){} const t=(G.trades||[]).slice(-1)[0], nm=id=>G.players[id]?G.players[id].name:'';
   return {rec:r&&(r.w+r.l)?`${r.w}승 ${r.l}패`:'',g:r?r.w+r.l:0,w10:l10.filter(x=>x[0]>0).length,l10:l10.filter(x=>x[0]<0).length,n10:l10.length,rd:L.reduce((s,x)=>s+(x[1]||0)-(x[2]||0),0),rk,
     st:(()=>{ try{ return galStreak(me); }catch(e){ return 0; } })(),nm:P?P.name:'',mn:m&&!m.interim?m.name+' 감독':'감독',T:tshort(me),
     tin:t?(t.gi||[]).map(nm).filter(Boolean)[0]||'':'',tout:t?(t.go||[]).map(nm).filter(Boolean)[0]||'':'',n:d&&d.n,y:G.year}; }
