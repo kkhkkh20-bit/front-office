@@ -58,6 +58,11 @@ const {startHtmlServer}=require('./lib/ui-server.cjs');
         await page.evaluate(tab=>A.gpTab(tab),tab);
         await page.locator('.gp-'+tab).waitFor();
         await checkLayout(tab);
+        // 경기 운영 has its own main-menu entry and one set of board buttons.
+        assert.equal(await page.locator('main.content nav.sec-row:visible,.rt-tabs:visible').count(),0,tab+' has unrelated roster navigation');
+        const board=page.locator('button[data-a="gpTab"]:visible');
+        assert.deepEqual(await board.evaluateAll(bs=>bs.map(b=>b.dataset.v)),['prep','def','off','pit']);
+        assert.deepEqual(await board.evaluateAll(bs=>bs.filter(b=>b.classList.contains('on')).map(b=>b.dataset.v)),[tab]);
         /* owner 12-11: on a portrait phone the 수비·공격·투수 switch is the first row of the page, and the board selects show full labels */
         if(width<700){
           const top=await page.evaluate(()=>{ const w=document.querySelector('.gp-wrap'), t=document.querySelector('.gp-phtabs [data-a="gpTab"]'); if(w)w.scrollTop=0;
