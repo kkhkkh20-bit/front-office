@@ -12846,8 +12846,18 @@ T('[타구 물리 11-24] 인플레이 타구는 타구 속도·발사각·방향
   const calls=on=>{ BPH=on; __seed(5); const c0=__rngCalls(); const o=[]; try{ for(let i=0;i<300;i++)o.push(bipResolve(b,p,.30,qb,qp,fs)); }finally{ BPH=0; } return [__rngCalls()-c0,o]; };
   const c1=calls(1), c0=calls(0); ok(c1[0]===c0[0],'물리 타구가 본 난수 호출 수를 바꿈: '+c0[0]+' → '+c1[0]); ok(c1[1].join()!==c0[1].join(),'물리 타구가 결과에 쓰이지 않음');
   const cfQ=fielderAt(fs,'CF'); ok(cfQ,'준비 실패: 중견수 없음'); const cfx=d=>{ const q2={...cfQ,r:{...cfQ.r,def:cfQ.r.def+d}}; return {...fs,order:fs.order.map(z=>z===cfQ?q2:z)}; };
-  const hits=(f,bb)=>{ let h=0; for(let i=0;i<6000;i++)if(bpPlay(bb||b,p,.30,qb,qp,f,rngHash('t1124',i)).res!=='OUT')h++; return h/6000; };
-  const lo=hits(cfx(-25)), hi=hits(cfx(25)); ok(lo-hi>=.004,'중견수 수비 범위가 안타를 줄이지 않음: '+lo.toFixed(3)+' → '+hi.toFixed(3));
+  // The leadoff hitter changes with the roster. Compare the entire order,
+  // using a distinct block per hitter and identical ball seeds in each pair.
+  const order=g.S.a.order, per=6000, total=order.length*per, weak=cfx(-25), strong=cfx(25), before=__rngCalls();
+  ok(order.length===9&&new Set(order.map(x=>x.id)).size===9,'준비 실패: 타순에 서로 다른 타자 9명이 필요함');
+  let lo=0,hi=0;
+  for(let j=0;j<order.length;j++)for(let i=0;i<per;i++){
+    const seed=rngHash('t1124',j*per+i);
+    if(bpPlay(order[j],p,.30,qb,qp,weak,seed).res!=='OUT')lo++;
+    if(bpPlay(order[j],p,.30,qb,qp,strong,seed).res!=='OUT')hi++;
+  }
+  ok(__rngCalls()===before,'중견수 수비 비교가 본 난수 호출 수를 바꿈');
+  ok((lo-hi)/total>=.004,'중견수 수비 범위가 안타를 줄이지 않음: '+lo+'/'+total+' → '+hi+'/'+total);
   const ifh=sp=>{ const bb={...b,r:{...b.r,spd:sp}}; let n=0; for(let i=0;i<6000;i++){ const r=bpPlay(bb,p,.30,qb,qp,fs,rngHash('t1124',i)); if(r.ifh)n++; } return n; }; const s0=ifh(30), s1=ifh(85); ok(s1>s0*1.3,'빠른 타자의 내야안타가 늘지 않음: '+s0+' → '+s1);
   WORLD_BUILD++; let gw; try{ gw=simGame(G.day,pr[0],pr[1],false); }finally{ WORLD_BUILD--; } ok(!gw.pbp.some(r=>Array.isArray(r)&&r[20]),'세계 만들기 경기에 물리 타구가 쓰임'); });
 T('[구단주 11-24 리그 뉴스] AI 구단 경기(연승·한 경기 3홈런·연속 안타)가 리그 뉴스로 나오고 우리 소식함·기사·여론은 그대로, 본 난수 없음 [AI 동등]',()=>{ fresh(); simTo(()=>period()==='season'&&G.day>=G.cal.open+3);
