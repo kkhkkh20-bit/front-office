@@ -45,6 +45,9 @@ const SIZES=[[1366,768],[1920,1080],[1024,768],[1093,614],[390,844]];
             lines:d.querySelectorAll('.mt-log .mt-l').length,ch:d.querySelectorAll('.mt-opts [data-v^="pt:"]').length,chTop:[...d.querySelectorAll('.mt-opts [data-v^="pt:"]')].every(top)}; });
         assert.ok(r.pt&&r.face&&r.lines>=2&&r.ch===3&&r.chTop,n+' talk window '+JSON.stringify(r)); assert.ok(!/선수 면담실/.test(r.head),n+' place '+r.head);
         await fit(n+' scene'); await shot(n+'-scene');
+        // On phones the answer can land under the previous tap. Let the
+        // shell's 400 ms protection expire before deliberately choosing it.
+        await page.waitForFunction(()=>!UI._clk||performance.now()-UI._clk.t>=410);
         await page.locator('.mt-opts [data-v="pt:1"]').click();
         const r2=await page.evaluate(()=>{ const S=[...document.querySelectorAll('.meet-page .mt-log .mt-sys')], last=S[S.length-1]; return {lines:document.querySelectorAll('.meet-page .mt-log .mt-l').length,ch:document.querySelectorAll('.mt-opts [data-v^="pt:"]').length,res:last?last.textContent:''}; });
         assert.ok(r2.lines===r.lines+2&&r2.ch===0,n+' answer step '+JSON.stringify(r2)); assert.ok(/친밀도/.test(r2.res)&&!/[0-9%]/.test(r2.res),n+' result line '+r2.res);
@@ -76,6 +79,20 @@ const SIZES=[[1366,768],[1920,1080],[1024,768],[1093,614],[390,844]];
       assert.ok(await page.locator('.pl-talk.open .mmenu-i.act-off[data-v^="meal:"]').count()===1,'meal now on cooldown');
       await fit('after'); await shot('after');
       await page.locator('.pl-talk.open .mmenu-i[data-v^="meal:"]').first().click({force:true}); await seen('cooldown reason',/다시 할 수|꽉 찼|잔액/);
+
+      const notes=await page.evaluate(id=>{
+        const start=G.day, before=G.personal.cash, p=G.players[id];
+        const same=plTalkNote(p).includes(UI.pTalkMsg.t);
+        const at=offset=>{
+          closeSheets(); G.day=start+offset; render(); A.player(id);
+          const box=document.createElement('div'); box.innerHTML=plTalkMenu(p);
+          const meal=box.querySelector('.mmenu-i[data-v^="meal:"]');
+          return [!!plTalkNote(p),!!document.querySelector('.pl-talk-note'),meal?.classList.contains('act-off')];
+        };
+        const next=at(1),ready=at(PERSONAL_ACT.meal.days);
+        return [same,next,ready,before===G.personal.cash&&G.personal.last.meal===start];
+      },pid);
+      assert.deepEqual(notes,[true,[false,false,true],[false,false,false],true],'old meal cooldown cannot follow a player into a new day');
 
       /* 2) progressed save: no G.personal, no salary earned yet. Paid meal is off and says why, free chat works */
       await setup('progressed');
