@@ -265,6 +265,16 @@ async function run(){
         await click('awardStyle',k);
         assert(await el(modern).first().isVisible(),'new '+k);
       };
+      const latePortrait=async selector=>{
+        assert(await ev(q=>{
+          const img=document.querySelector(q+' img[data-face-view]');
+          const src=img?.getAttribute('src');
+          if(!src)return false;
+          img.removeAttribute('src');
+          faceImageRefresh();
+          return img.isConnected&&img.getAttribute('src')===src;
+        },selector),'late portrait did not fill in place on '+selector);
+      };
       await ev(()=>A.go('league:stat'));
       await click('secmenu','league|stat');
       await click('secgo','league|stat|itab|mg_league_stat:gg');
@@ -337,6 +347,7 @@ async function run(){
       await ev(()=>{A.cerOpen(G.year+':gg');A.cerAll();});
       await el('.cer-end .awb-list').waitFor();
       await shot('gg-ceremony');
+      await latePortrait('.cer-end .award-pitch');
       assert.equal(await el('.cer-end .awb-r').count(),10);
       assert(await ev(()=>{
         const b=q=>document.querySelector(q).getBoundingClientRect();
@@ -390,6 +401,7 @@ async function run(){
       });
       assert(waiting);assert.equal(await el('.victory-stars li').count(),5);
       await shot('champion');
+      await latePortrait('#champScene');
       await switchBothWays('champ','.cs-card','.victory');
       assert(!await ev(()=>G.champScene.seen));
       await size(390,844);await shot('champion-phone');

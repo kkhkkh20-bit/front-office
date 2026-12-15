@@ -669,7 +669,9 @@ function faceImageRefresh(){
     const profile=UI.sheet!=null&&document.querySelector('#sheet .pf-screen [data-face-view]');
     // A portrait can arrive mid-keystroke, before the amount is committed.
     const negotiating=(UI.ngt||UI.negWin)&&document.querySelector('#sheet :is(.ngt,.negw) [data-face-view]');
-    if(editing||profile||negotiating||UI.sheet==null&&(UI.tab==='staff'||stableView||document.querySelector('#app .st-list,#app [data-roster-mode="entry"]')))faceViewRefresh();
+    // The championship poster lives outside #app. A normal redraw keeps its old portraits.
+    const award=(G?.champScene&&!G.champScene.seen||UI.cer)&&document.querySelector('#champScene [data-face-view],.cer [data-face-view]');
+    if(editing||profile||negotiating||award||UI.sheet==null&&(UI.tab==='staff'||stableView||document.querySelector('#app .st-list,#app [data-roster-mode="entry"]')))faceViewRefresh();
     else render(); /* perf 12-07: render() already redraws an open sheet (render0 -> renderSheet); the second renderSheet here drew it twice */
   }catch(e){}
   faceCastRefresh();
