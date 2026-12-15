@@ -109,6 +109,8 @@
 - [시즌 중 이탈한 투수의 구단별 선발·구원 기록 유실](https://github.com/kkhkkh20-bit/front-office/commit/02fae4dbbe9ad07f52cd7cd821091c0d5bb7c231)
 - [옛 저장본에서 보직을 알 수 없는 이닝의 미분류 표시](https://github.com/kkhkkh20-bit/front-office/commit/02fae4dbbe9ad07f52cd7cd821091c0d5bb7c231)
 - [경기별 기록과 시즌 합계가 다를 때 잘못된 보직별 이닝 표시](https://github.com/kkhkkh20-bit/front-office/commit/9a432e9ea6f0d236a0b013925dbf58ec727229fe)
+- [단일 리그 시절 대진표를 보면 올해 양대 리그 예상 대진이 사라지던 오류](https://github.com/kkhkkh20-bit/front-office/commit/e70cf5169c6eefb641c79c83231153bddc3c523a)
+- [개막 전 양대 리그 예상 대진의 순위 기준 안내 오류](https://github.com/kkhkkh20-bit/front-office/commit/e70cf5169c6eefb641c79c83231153bddc3c523a)
 
 ## 메일·학교·팬
 
@@ -321,3 +323,5 @@
 - [화면 너비 3종에서 구단주 신뢰도와 경질 안내 5가지 상황 검사](https://github.com/kkhkkh20-bit/front-office/commit/6a798073b799b3e638d78cf4ba6bc4cd82e04fef)
 - [구단별 선발·구원 원기록과 이적·보관·미분류 기록의 저장 전후 대조 검사](https://github.com/kkhkkh20-bit/front-office/commit/801f8cf5834c8df084472348744173b8b9eb1122)
 - [태블릿의 구단주 이력 화면 전환과 초기 로딩 대기 검사 수정](https://github.com/kkhkkh20-bit/front-office/commit/d8d22df31fc5e32994ff49292ba46b62f419bd47)
+- [과거 단일 리그와 올해 양대 리그 예상 대진 간 연도 전환 검사](https://github.com/kkhkkh20-bit/front-office/commit/c674384f4ec1d73b05a27d4cbee8296fbc31caa3)
+- [불펜 소진 시 교체 요청과 비상 투구를 실제 경기 함수로 검증](https://github.com/kkhkkh20-bit/front-office/commit/5be747ca24a0bf271243bb931c1cf91477a606ca)

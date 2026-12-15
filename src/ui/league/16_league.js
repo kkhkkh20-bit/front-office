@@ -170,12 +170,20 @@ function bkDet(D,k){ const x=BK_R.find(r=>r[0]===k), s=bkSeries(D,x), nm=t=>`${b
   const gl=L?`<h4>차전별 결과</h4><div class="bk-gr">${L.map(g=>{ const tg=g.u>=0?'button':'span', o=g.w==null?'t':[g.h,g.a].includes(me)?(g.w===me?'w':'l'):'';
     return `<${tg}${g.u>=0?` data-a="openGame" data-v="${g.u}"`:''} class="bk-g ${g.p?o:'yet'}"${g.p?` title="${esc(bkName(D,g.a))} ${g.p.as} : ${g.p.hs} ${esc(bkName(D,g.h))}(원정 : 홈)"`:''}><i>${g.i+1}차전</i><span>${dmd(g.d)} · ${esc(stadNameAt(g.h,g.d))}</span>${g.p?bkRes(g,16,D):`<b class="muted">${g.hidden?'중계 후 공개':g.st==='now'?'다음 경기':'예정'}</b>`}</${tg}>`; }).join('')}</div>${L.some(g=>g.st==='past'&&!g.p)?'<p class="small muted">이 시리즈는 점수가 남지 않은 차전이 있습니다(우리 구단 경기만 기록된 저장).</p>':''}${L.some(g=>g.u>=0)?'<p class="small muted">우리 경기는 눌러서 박스스코어를 봅니다.</p>':''}`:'';
   return `<section class="bk-box bk-det"><h3>${ROUNDK[k]}</h3>${b}${gl}${k==='wc'?'<p class="small muted">4위는 1승을 안고 시작해 한 번만 이기거나 비겨도 올라갑니다. 칸의 숫자는 실제로 이긴 경기 수입니다.</p>':''}</section>`; }
-function psBracket(){ { const D2=psLg2Pick(); if(D2)return psBracketLg2(D2); }
-  const ys=bkYears(), so=standOrder(), projOk=!G.ps&&so.live, def=G.ps?psYearOf(G.ps):projOk||!ys.length?G.year:ys[ys.length-1];
-  const y=UI.psY!=null&&(ys.includes(UI.psY)||(projOk&&UI.psY===G.year))?UI.psY:def, D=bkData(y), R=D.res||{};
+// The selected year determines the bracket format, not which years the user can select.
+function bkYearMenu(){
+  const ys=bkYears(),opts=ys.map(v=>[v,String(v)]);
+  const projected=!G.ps&&!ys.includes(G.year)&&((typeof lg2Split==='function'&&lg2Split())||standOrder().live);
+  if(projected)opts.push([G.year,G.year+' 예상']);
+  const def=G.ps?psYearOf(G.ps):projected||!ys.length?G.year:ys[ys.length-1];
+  return {y:opts.some(([y])=>y===UI.psY)?UI.psY:def,opts};
+}
+function psBracket(){
+  const {y,opts}=bkYearMenu(), dual=psLg2Data(y);
+  if(dual)return psBracketLg2({...dual,opts,sel:y});
+  const D=bkData(y), R=D.res||{};
   const visibleKS=bkSeries(D,BK_R[3]).r;
   const sel=BK_R.some(r=>r[0]===UI.psSel)?UI.psSel:D.hiddenK|| (D.cur&&BK_R.some(r=>r[0]===D.cur.round)?D.cur.round:visibleKS?'ks':'wc');
-  const opts=ys.map(v=>[v,v+'']); if(projOk)opts.push([G.year,G.year+' 예상']);
   const st=D.tbHid&&D.tbHid.length?'순위 결정전 진행 중 · 끝나면 시드가 정해집니다':D.proj?(D.live?'지금 순위대로라면 이렇게 붙습니다(예상 대진)':'지난 시즌 정규시즌 순위 기준 예상 대진'):visibleKS?`${bkName(D,visibleKS[0])} 우승 · 준우승 ${bkName(D,visibleKS[1])}`:D.hiddenK?`${ROUNDK[D.hiddenK]} 진행 중`:D.cur?(D.cur.round==='tb'?'순위 결정전 진행 중 · 끝나면 시드가 정해집니다':`${ROUNDK[D.cur.round]} 진행 중`):'포스트시즌';
   const head=`<div class="bk-hd"><span class="eyebrow">가을야구 대진표</span><h2>${D.y} 포스트시즌</h2><p>${esc(st)}</p>${opts.length>1?optRow('psY',y,opts):''}<div class="bk-sum">${BK_R.map(x=>{ const s=bkSeries(D,x), r=s.r; return `<div class="${[s.hi,s.lo].includes(G.user)?'me':''}"><i>${BK_S[x[0]]||'한국시리즈'}</i><span>${r?`${badge(r[0],16)} ${esc(bkName(D,r[0]))} ${bkAdvT(D,x[0],r)?bkAdvT(D,x[0],r):`${r[2]}승 ${r[3]}패로 ${esc(bkName(D,r[1]))} 꺾음`}`:s.c?`${esc(bkName(D,s.c.hi))} ${s.c.wh??'?'} : ${s.c.wl??'?'} ${esc(bkName(D,s.c.lo))} · 진행 중`:`${s.hi!=null?esc(bkName(D,s.hi)):'TBD'} 대 ${s.lo!=null?esc(bkName(D,s.lo)):'TBD'}${D.proj?' (예상)':''}`}</span></div>`; }).join('')}</div></div>`;
   { const TB=(D.y===G.year&&G.ps&&G.ps.tbRes)||(D.res&&D.res.tbRes)||[]; const live=D.y===G.year&&G.ps&&G.ps.cur&&G.ps.cur.round==='tb'?G.ps.cur:null; D.tbHtml=TB.length||live?`<section class="bk-box"><h3>순위 결정전</h3>${TB.map(x=>(D.tbHid||[]).includes(x)?`<p>${x.pos}위 결정전 · ${badge(x.h,16)} ${esc(bkName(D,x.h))} 대 ${badge(x.h===x.w?x.l:x.w,16)} ${esc(bkName(D,x.h===x.w?x.l:x.w))} · ${dmd(x.d)} · 중계 후 공개</p>`:`<p>${x.pos}위 결정전 · ${badge(x.w,16)} ${esc(bkName(D,x.w))} 승리 · ${badge(x.l,16)} ${esc(bkName(D,x.l))}${x.p?` · ${esc(bkName(D,x.w))} ${Math.max(...x.p)}:${Math.min(...x.p)}`:''}${x.d!=null?` · ${dmd(x.d)}`:''}</p>`).join('')}${live?`<p>${live.regularTie?esc(regularTieName(live.regularTie)):`${G.ps.tbPos+1}위 결정전`} 진행 중 · ${badge(live.hi,16)} ${esc(bkName(D,live.hi))} 대 ${badge(live.lo,16)} ${esc(bkName(D,live.lo))} · ${dmd(live.days[live.gi]??live.days[0])}</p>`:''}</section>`:''; }
@@ -210,9 +218,7 @@ function psLg2Data(y){ const P=G.ps; if(P&&psYearOf(P)===y){ if(!P.lg2)return nu
     return {y,res:P.res||{},cur:P.done?null:P.cur,days:P.days||{},seedsL:H?(P.seedsL||[]).map(L=>L.map(t=>t===H.w||t===H.l?null:t)):P.seedsL,seedHid:H?[H.w,H.l]:null,order:P.order,lgN:P.lgN,dv:P.dv,now:true}; }
   const h=histList().find(x=>x.y===y&&x.ps&&x.ps.ks)||(G.last&&G.last.y===y&&G.last.ps&&G.last.ps.ks?{order:G.last.order,ps:G.last.ps}:null);
   if(h)return h.ps.lg2?{y,res:h.ps,days:h.ps.days||{},seedsL:h.ps.seedsL,order:h.order,lgN:h.ps.lgN,dv:h.ps.dv}:null;
-  if(y===G.year&&!P&&typeof lg2Split==='function'&&lg2Split()){ const so=standOrder(), dv=lg2DivOn(); return {y,res:{},days:{},dv:dv?1:0,seedsL:[0,1].map(i=>dv?psDvSeeds(so.order,i):so.order.filter(o=>lg2Of(o.tid)===i).slice(0,3).map(o=>o.tid)),order:so.order,lgN:[lg2Name(0),lg2Name(1)],proj:true}; } return null; }
-function psLg2Pick(){ const ys=bkYears(), projOk=!G.ps&&typeof lg2Split==='function'&&lg2Split(), def=G.ps?psYearOf(G.ps):projOk||!ys.length?G.year:ys[ys.length-1];
-  const y=UI.psY!=null&&(ys.includes(UI.psY)||(projOk&&UI.psY===G.year))?UI.psY:def, D=psLg2Data(y); if(!D)return null; D.opts=ys.map(v=>[v,v+'']); if(projOk)D.opts.push([G.year,G.year+' 예상']); D.sel=y; return D; }
+  if(y===G.year&&!P&&typeof lg2Split==='function'&&lg2Split()){ const so=standOrder(), dv=lg2DivOn(); return {y,res:{},days:{},dv:dv?1:0,seedsL:[0,1].map(i=>dv?psDvSeeds(so.order,i):so.order.filter(o=>lg2Of(o.tid)===i).slice(0,3).map(o=>o.tid)),order:so.order,lgN:[lg2Name(0),lg2Name(1)],proj:true,live:so.live}; } return null; }
 /* 12-15 tournament view. One series = one card; psl2S gives its two clubs in fixed slots (a = upper seed side / first league), wins, state and the game list.
    Series are played one after another (psl2Order). While a game is being watched (bkHiddenGame) that game's score and winner, the series result it decided and every later series stay hidden.
    wa/wb are real wins; `adv` is the club that starts one win up (shown wins add it). u = G.games index when the box score is still stored, else -1 (never rebuilt). */
@@ -247,7 +253,7 @@ function psl2Card(D,k,lg,pos){ const s=psl2S(D,k), i=s.lg, shown=s.win!=null||s.
   return `<section class="bk-box psl2-c pt-c ${pos}${s.live?' live':s.win!=null?' done':''}"><header><h3>${ttl}</h3><i>${s.win!=null?'종료':s.live?'진행 중':D.proj?'예상':'대기'}</i></header><p class="pt-rule">${rule}${s.adv!=null?' '+hiI(PSL2_ADV_T):''}</p>${row(s.a,s.wa,0)}${row(s.b,s.wb,1)}${gm}</section>`; }
 /* PC: one row, first league's rounds from the left, the Korean Series in the middle, the second league mirrored on the right. Below 1100px the cards stack in playing order (DOM order). */
 function psl2View(D,lg,note){ const dv=!!D.dv, ks=psl2S(D,'ks'), hk=psl2HidK(D), on=k=>psl2S(D,k).win!=null?' on':'', C=(k,pos)=>psl2Card(D,k,lg,pos), j=(k,pos)=>`<i class="pt-j ${pos}${on(k)}" aria-hidden="true"></i>`;
-  const st=D.seedHid?'순위 결정전 진행 중 · 끝나면 시드가 정해집니다':D.proj?(dv?'지금 순위대로라면 이렇게 붙습니다(예상 대진)':'지금 리그 순위대로라면 이렇게 붙습니다(예상 대진)'):ks.win!=null?`${bkName(D,ks.win)} 우승 · 준우승 ${bkName(D,ks.win===ks.a?ks.b:ks.a)}`:hk?`${ROUNDK[hk]} 진행 중`:D.cur?`${ROUNDK[D.cur.round]} 진행 중`:'';
+  const st=D.seedHid?'순위 결정전 진행 중 · 끝나면 시드가 정해집니다':D.proj?(!D.live?'지난 시즌 정규시즌 순위 기준 예상 대진':dv?'지금 순위대로라면 이렇게 붙습니다(예상 대진)':'지금 리그 순위대로라면 이렇게 붙습니다(예상 대진)'):ks.win!=null?`${bkName(D,ks.win)} 우승 · 준우승 ${bkName(D,ks.win===ks.a?ks.b:ks.a)}`:hk?`${ROUNDK[hk]} 진행 중`:D.cur?`${ROUNDK[D.cur.round]} 진행 중`:'';
   const heads=`<b class="pt-h pt-h0">${esc(lg[0])}</b><b class="pt-h pt-hk">한국시리즈</b><b class="pt-h pt-h1">${esc(lg[1])}</b>`;
   const pair=(a,b,pos)=>`<div class="pt-pair ${pos}"><div class="pt-pw${on(a)}">${C(a,'')}</div><div class="pt-pw${on(b)}">${C(b,'')}</div><s class="${psl2S(D,a).win!=null&&psl2S(D,b).win!=null?'on':''}" aria-hidden="true"></s></div>`;
   const grid=dv?`<div class="pt-grid pt-g7">${heads}${pair('dw1','dw2','pt-a1')}${pair('dw3','dw4','pt-a7 pt-rev')}${C('lc0','pt-a2')}${C('lc1','pt-a6')}${C('ks','pt-a4 pt-ks')}${j('lc0','pt-a3')}${j('lc1','pt-a5')}</div>`
