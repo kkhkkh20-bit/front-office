@@ -134,6 +134,12 @@ function exlSeasonMix(v,isP,total,error){
 }
 const exlMixText=list=>list.map(([k,u,v])=>k+' '+u+'%'+(v==null?'':' '+v)).join(', ');
 const EXL_STAT_INPUT=[...EXL_STAT_ID,...EXL_STAT_COMMON,...EXL_STAT_B,...EXL_STAT_P,...EXL_STAT_WAR,EXL_STAT_CS,...EXL_VS_INPUT,EXL_SEASON_MIX];
+// Keep missing AB blank. Rounded averages can represent several integer counts.
+const EXL_AVG_EPS=.000501;
+function exlMatchMinAB(m,side){
+  const k='v'+side, h=m[k+'h']??0, avg=m[k+'avg'];
+  return m[k+'ab']??Math.max(h+(m[k+'so']||0),avg>0?Math.ceil(h/(avg+EXL_AVG_EPS)):0);
+}
 function exlMatchData(v,isP,total,error){
   let data=null;
   for(const [k,label] of EXL_VS_INPUT){
@@ -152,8 +158,9 @@ function exlMatchData(v,isP,total,error){
     const get=k=>data['v'+side+k], ab=get('ab'), h=get('h'), av=get('avg');
     if(!Object.keys(data).some(k=>k.startsWith('v'+side)))continue;
     if(h==null||ab==null&&av==null){ error(label+' 상대 '+(isP?'피안타와 타수 또는 피타율':'타수와 안타')+'을 함께 입력하세요.'); return null; }
-    if(ab!=null&&h+(get('so')||0)>ab||(get('d')||0)+(get('tr')||0)+(get('hr')||0)>h||
-       av!=null&&(av===0&&h>0||av>0&&h===0||ab!=null&&(!ab||Math.abs(h/ab-av)>.000501))){
+    const n=exlMatchMinAB(data,side);
+    if(h+(get('so')||0)>n||(get('d')||0)+(get('tr')||0)+(get('hr')||0)>h||
+       av!=null&&(av===0&&h>0||av>0&&h===0||ab===0||n>0&&Math.abs(h/n-av)>EXL_AVG_EPS)){
       error(label+' 상대 타수·안타·장타·삼진과 타율이 맞는지 확인해 주세요.'); return null;
     }
   }
@@ -176,8 +183,17 @@ function exlCheckMatches(seasons,isP){
     if(lines.length>1)return lines[1].label+'의 좌우 상대 기록이 중복됩니다. 시즌 합계를 한 행에만 넣어 주세요.';
     const {h,label}=lines[0], m=h.impMatch;
     const sum=key=>['L','R','U'].reduce((n,c)=>n+(m['v'+c+key]||0),0);
-    const faced=sum('ab')+sum('bb')+sum('hbp');
     const full=isP?list.every(s=>s.h.impMatch?.bfTotal!=null):true;
+    let faced=sum('ab')+sum('bb')+sum('hbp');
+    if(isP&&full){
+      // Season walks and hit batters still take a plate appearance when their
+      // handedness is missing. Count the two views of the same events once.
+      const total=k=>list.reduce((n,s)=>n+(s.h[k]||0),0);
+      const hitBy=list.reduce((n,s)=>n+(s.h.impMatch?.pitHbp||0),0);
+      const ab=exlMatchMinAB(m,'L')+exlMatchMinAB(m,'R')+Math.max(0,total('h')-sum('h'));
+      faced=Math.max(ab,total('h')+Math.max(total('so'),sum('so')))+
+        Math.max(sum('bb'),total('bb'))+Math.max(sum('hbp'),hitBy);
+    }
     if(full&&faced>list.reduce((n,s)=>n+(isP?s.h.impMatch.bfTotal:s.h.pa),0))
       return label+'의 상대별 타수·볼넷·사구 합계가 시즌 '+(isP?'상대 타자 수':'타석')+'보다 큽니다.';
     if(isP&&list.every(s=>s.h.impMatch?.pitHbp!=null)&&sum('hbp')>list.reduce((n,s)=>n+s.h.impMatch.pitHbp,0))

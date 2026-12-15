@@ -32574,6 +32574,25 @@ T('[시리즈전술1215] 한국시리즈 도중부터 집계하면 공식 전적
   ok(post.playoff.finished&&x.keyStats[0][1]===s.wh+'승 '+s.wl+'패'&&x.firstNo===5&&x.head.includes('5차전부터'),'공식 시리즈 전적이나 전술 집계 범위 오류');
   ok(x.earlier.length===ids.length-1&&x.earlier[0].gid===ids[0]&&gpTrends(0).n===ids.length&&x.keyStats[2][1]===gpTrends(0).totals.penPc+'구','집계 전 경기로 잘못 연결 또는 소모량 중복');
 });
+T('[QC 12-15 상대 타수] 투수의 피타율과 피안타로 가능한 정수 타수만 허용하고 한 시즌 상대 타자 수를 넘지 않는다',()=>{
+  fresh();
+  const one=pit=>Object.values(G.players).find(p=>p.team===G.user&&!!p.isP===pit&&!p.prospect);
+  const p=one(true), year=(G.startY??NEW_GAME_YEAR)-1, col=EXL_STAT_INPUT;
+  const write=(...rows)=>exlApplyStats(G,[exlHead(col),...rows.map(r=>exlRow(col,r))]);
+  const arm={id:p.id,kind:year,role:'투수',g:40,outs:'44.1',hld:7,ph:33,phr:4,bb:17,so:47,er:13,bfTotal:182,pitHbp:2,vLh:15,vLavg:'.250',vRh:18,vRavg:'.180'};
+  const counters=JSON.stringify([p.spl,p.splP]), rng=__rngCalls();
+  for(const part of [{},{vLab:60,vRab:100},{vLavg:'.025',bfTotal:708},{vLh:0,vLavg:'0',vLso:15},{bfTotal:''}]){
+    const wr=write({...arm,...part});
+    ok(!wr.err&&!wr.errors.length&&wr.rows.length===1,'유효한 반올림·0·공란 '+JSON.stringify(wr.errors));
+  }
+  const prev=JSON.stringify(p.hist);
+  for(const part of [{vLavg:'.050'},{vLavg:'.901'},{vLavg:'.750',vLso:9},{vLab:60,vRab:100,bfTotal:171},{vLavg:'.025',bfTotal:707}]){
+    const wr=write({...arm,...part});
+    ok(wr.errors.length>0,'불가능한 타수 거절 '+JSON.stringify(part));
+    ok(prev===JSON.stringify(p.hist),'거절한 기록으로 선수 이력 변경');
+  }
+  ok(counters===JSON.stringify([p.spl,p.splP])&&rng===__rngCalls(),'경기 누계와 난수 보존');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
