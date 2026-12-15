@@ -27,8 +27,8 @@ function woSalRaise(p,pay){
   grvCut(p,Math.max(0,Math.min(p.sal/pay,(salGrievance-.1)/salGrievance)),'sal');
 }
 /* weekly (pdWeek, season): heal or clear marks, add the contract and direction grievances, and the dressing-room drag */
-function woWeek(t,L,reg){ if(!woOn())return; let S=null; try{ S=standingsNow(); }catch(e){} const row=S&&S.find(x=>x.tid===t.id), g=row?row.w+row.l:0, rk=S?S.indexOf(row)+1:9;
-  const fifth=S&&S[4], gb5=row&&fifth?((fifth.w-row.w)+(row.l-fifth.l))/2:0, out=g>=50&&row&&row.w/g<.44&&gb5>=7;
+function woWeek(t,L,reg){ if(!woOn())return; let S=null; try{ S=standingsNow(); }catch(e){} const row=S&&S.find(x=>x.tid===t.id), g=row?row.w+row.l:0, rk0=S?S.indexOf(row)+1:9, rk=rk0>0?raceEqT(t.id,rk0):rk0; /* two leagues (plan stage 4): league place on the 10-club scale, the gap to the league's last seed */
+  const fifth=S&&(row?raceCutRow(t.id,S):S[4]), gb5=row&&fifth?((fifth.w-row.w)+(row.l-fifth.l))/2:0, out=g>=50&&row&&row.w/g<.44&&gb5>=7;
   let drag=0;
   for(const p of L){ const w=p.wantOut;
     if(w&&w.tid!==t.id){ delete p.wantOut; continue; }

@@ -750,7 +750,7 @@ function aiForeignFill(tid){
    - 장기 부상(45일 넘게)은 바꾼다.
    - 부진·태업: 바꾼다. 다만 8월부터 가을야구가 멀고(8위 아래) 교체 카드가 하나만 남았으면 아껴 둔다.
    - 기록은 괜찮지만 시장에 확실히 나은 후보(추정 +10 이상)가 있으면: 경쟁 중이고 교체 카드가 둘 다 남았을 때만 바꾼다(하나는 부상 대비) */
-function aiFoSwap(tid,p,bad,up,q){ if(p.injOut>45)return true; const left=F_REPL_MAX-((G.sea.repl&&G.sea.repl[tid])||0); let rk=null; try{ const st=standingsNow(); rk=st.findIndex(x=>x.tid===tid)+1||null; }catch(e){}
+function aiFoSwap(tid,p,bad,up,q){ if(p.injOut>45)return true; const left=F_REPL_MAX-((G.sea.repl&&G.sea.repl[tid])||0); let rk=null; try{ const st=standingsNow(); rk=st.findIndex(x=>x.tid===tid)+1||null; if(rk)rk=raceEq(tid,rk); /* two leagues: 10-club scale (plan stage 4) */ }catch(e){}
   const early=G.day<=G.cal.open+60, race=early||rk==null||rk<=7, late=G.day>=KD(8,1);
   if(bad)return !(late&&!race&&left<=1); return !!(up&&q&&race&&(left>=2?fScoreBy(tid,q)>=ovr(p)+8:left>=1&&G.day<KD(7,1)&&fScoreBy(tid,q)>=ovr(p)+12)); } /* owner 11-30: AI keeps trying to upgrade imports (+8 with two swaps left, +12 with the last one before July) */
 /* Check every occupied role each winter week, with one funded switch at

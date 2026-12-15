@@ -102,6 +102,7 @@ function debutDue(p){ if(p.d1g||p.foreign||p.age>26||p.ys)return false; const y0
   if((p.hist||[]).some(h=>h.lvl==='1군'&&(h.g||0)>0)){ p.d1g=1; return false; } return true; }
 /* out of the postseason race: no way into the top 5 even winning out (win%, ties excluded, as psClinched), or 8+ games behind 5th with <20% left */
 function raceOut(tid){ const R=G.sea&&G.sea.rec; if(!R||!R[tid])return false; const teams=seaTeams(); if(teams.length<=5)return false; const N=seasonG(), gp=r=>r.w+r.l+(r.t||0), me=R[tid], left=Math.max(0,N-gp(me));
+  if(raceOn()){ const lk=raceLock(tid); if(lk)return lk==='out'; const ri=raceInfo(tid); return !!(ri&&!ri.in&&left<N*.2&&ri.gbCut>=8); } /* two leagues (plan stage 4): eliminated from the league's seeds (raceLock), or late and 8+ games behind the league's last seed */
   const hi=(me.w+left)/Math.max(1,me.w+me.l+left); const above=teams.filter(t=>{ const r=R[t.id]; if(t.id===tid||!r)return false; return r.w/Math.max(1,r.w+r.l+Math.max(0,N-gp(r)))>hi; }).length; if(above>=5)return true;
   const pct=r=>r.w/Math.max(1,r.w+r.l), others=teams.filter(t=>t.id!==tid&&R[t.id]).map(t=>R[t.id]).sort((a,b)=>pct(b)-pct(a)), fifth=others[4]; if(!fifth)return false;
   const gb=((fifth.w-me.w)+(me.l-fifth.l))/2; return left<N*.2&&gb>=8; }

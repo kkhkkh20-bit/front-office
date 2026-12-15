@@ -289,6 +289,7 @@ function specialKind(day,hid,aid){
   const rec=G.sea&&G.sea.rec&&G.sea.rec[G.user];if(day>=G.cal.open&&rec&&rec.w+rec.l+(rec.t||0)===0)return '개막전'; /* 우천 뒤 실제 첫 경기만 개막전이다. DH 두 번째는 이미 경기 수가 있다(검수 11-18 #541). */
   const o=dobj(day);
   if(o.m>=9){ const st=standingsNow(); const ia=st.findIndex(x=>x.tid===hid), ib=st.findIndex(x=>x.tid===aid); const gb=(a,b)=>Math.abs((a.w-a.l)-(b.w-b.l))/2;
+    if(raceOn()){ if(ia<0||ib<0||lg2Of(hid)!==lg2Of(aid))return null; const ra=raceEq(hid,ia+1), rb=raceEq(aid,ib+1); if(Math.max(ra,rb)<=7&&gb(st[ia],st[ib])<=1.5&&Math.min(ra,rb)<=5)return '순위 경쟁'; return null; } /* two leagues (plan stage 4): a race inside one league, places on the 10-club scale */
     if(Math.max(ia,ib)<=6&&gb(st[ia],st[ib])<=1.5&&Math.min(ia,ib)<=4)return '순위 경쟁'; }
   return null;
 }

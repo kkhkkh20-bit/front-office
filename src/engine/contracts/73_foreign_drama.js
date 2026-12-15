@@ -20,7 +20,7 @@ function fAdaptMonthly(){ const per=period(); if(per!=='season'&&per!=='pre')ret
     p.adapt=Math.round(clamp(p.adapt+d,15,85)); fKfit(p); if(p.kfit<0)p.kfit=Math.round((p.kfit+Math.min(.2,-p.kfit*.04)*(p.adapt/60))*10)/10; } }
 /* ===== 사건 ===== */
 const FD_T={home:'향수병',clash:'불화',slack:'태업 의혹',fake:'몸 상태 호소'};
-function fOutOfRace(tid){ try{ const st=standingsNow(); const i=st.findIndex(x=>x.tid===tid); const r5=st[4]; const me=st[i]; if(!me||!r5||G.day<KD(7,1))return false; return ((r5.w-me.w)+(me.l-r5.l))/2>=8; }catch(e){ return false; } }
+function fOutOfRace(tid){ try{ const st=standingsNow(); const i=st.findIndex(x=>x.tid===tid); const me=st[i], r5=me?raceCutRow(tid,st):st[4]; /* two leagues: the league's last seed (plan stage 4) */ if(!me||!r5||G.day<KD(7,1))return false; return ((r5.w-me.w)+(me.l-r5.l))/2>=8; }catch(e){ return false; } }
 function fDramaRisk(p){ initPers(p); fPers(p); const ad=p.adapt??50; return .009+Math.max(0,50-ad)*.0006+Math.max(0,p.pers.temp-11)*.0012+Math.max(0,10-p.pers.loy)*.0006+Math.max(0,55-(p.mor??60))*.0006+(fOutOfRace(p.team)?.004:0); }
 function fDramaType(p){ const ad=p.adapt??50, mor=p.mor??60, out=fOutOfRace(p.team);
   const W={home:(ad<45?3:1)+(G.day>KD(8,1)?.8:0),clash:(mor<55?2:.5)+(p.pers.temp>=13?1.5:0),slack:(mor<50?2:.4)+(out?2:0)+(p.sal>=800?.6:0),fake:(p.pers.pro<=8?2:.5)+(p.pers.temp>=13?.8:0)};

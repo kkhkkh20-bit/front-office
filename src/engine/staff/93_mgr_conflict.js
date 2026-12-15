@@ -23,7 +23,7 @@ function mcfReact(m,push){ mgrFix(m); const M=mmem(m); let a=.62-(m.ego-50)/70+(
   const u=u01('mcfr'+G.day+':'+(M.forced+M.slight),m.id||m.name); return u<a?'ok':u<a+(1-a)*.55?'half':'no'; }
 /* 감독의 당장 성적 압박(하루 한 번 계산): 계약 마지막 해·우승 경쟁·연패면 유망주를 덜 쓴다. 육성형이거나 가을야구가 멀어지면 압박이 없다 */
 function mcfStake(){ const S=mcf(); if(S.stk&&S.stk.d===G.day)return S.stk.v; const m=G.mgr[G.user]; let v=0;
-  if(m&&!m.interim){ mgrAttr(m); const youthT=(m.youth||50)>=62; let out=false, ct=false; try{ const r=uRank(), g=teamGP(G.user); out=g>=60&&r>=8; ct=teamCtx(team(G.user)).contend; }catch(e){} if(!youthT&&!out)v=(m.yrs<=1?1:0)+(ct?1:0)+(team(G.user).trust<35?.5:0); }
+  if(m&&!m.interim){ mgrAttr(m); const youthT=(m.youth||50)>=62; let out=false, ct=false; try{ const r=raceEq(G.user,uRank()), g=teamGP(G.user); out=g>=60&&r>=8; ct=teamCtx(team(G.user)).contend; }catch(e){} if(!youthT&&!out)v=(m.yrs<=1?1:0)+(ct?1:0)+(team(G.user).trust<35?.5:0); }
   S.stk={d:G.day,v}; return v; }
 /* 기용 가산(우리 구단만): 단장과 합의한 기용(fav, 마지못해 받았으면 절반) + 감독의 '검증된 선수' 선호 */
 function mcfB(tid,p){ if(tid!==G.user||!p||G.unemp||!G.mcf)return 0; const S=mcfLive(); if(!S)return 0; /* 전임 감독과 한 기용 합의는 대행·후임에게 넘어가지 않는다(#246) */ let v=0; const f=S.fav&&S.fav[p.id]; if(f&&f.until>=G.day)v+=f.v*(f.half?.5:1);
@@ -148,7 +148,7 @@ function mcfMediaPick(e,i){ const m=G.mgr[G.user]; const S=mcf(); if(!m||m.inter
 function mgrFireAsk(){ const m=G.mgr[G.user]; if(!m||m.interim)return {k:'no',msg:'경질할 감독이 없습니다.'}; const S=mcf(); const t=team(G.user); const per=period();
   if(S.fire&&S.fire.k==='ok'&&G.day<=S.fire.until)return S.fire; if(S.fire&&S.fire.k==='cond'&&!S.fire.done&&S.fire.y===G.year&&period()==='season')return S.fire; if(S.fire&&S.fire.k==='cond'&&!S.fire.done){ S.fire.done=true; } /* 시즌이 끝나면 조건부 승인은 만료(코드 리뷰 11-13: 해를 넘겨 영구히 걸림) */
   const tries=(S.fireN&&S.fireN.y===G.year)?S.fireN.n:0; S.fireN={y:G.year,n:tries+1};
-  const r=(G.sea&&G.sea.rec&&G.sea.rec[G.user])||{w:0,l:0}; const g=r.w+r.l, wp=g?r.w/g:.5; const gAll=g+(r.t||0), rem=Math.max(0,seasonG()-gAll); const rk=uRank(); const hd=m.hD!=null?G.day-m.hD:999; const ow=t.owner;
+  const r=(G.sea&&G.sea.rec&&G.sea.rec[G.user])||{w:0,l:0}; const g=r.w+r.l, wp=g?r.w/g:.5; const gAll=g+(r.t||0), rem=Math.max(0,seasonG()-gAll); const rk=raceEqT(G.user,uRank()); /* two leagues: 10-club scale (plan stage 4) */ const hd=m.hD!=null?G.day-m.hD:999; const ow=t.owner;
   let s=(t.trust-50)/100+(per!=='season'?.25:0)+(g>=20&&wp<.45?.3:0)+(g>=20&&rk>=8?.2:0)-(g>=20&&rk<=3?.45:0)-((m.fame||0)>=70?.2:0)-(hd<150?.3:0)-tries*.15-((m.yrs||0)*(m.sal||0)>=3000&&ow==='profit'?.2:0)+(ow==='win'&&wp<.45?.1:0)+((mmem(m).slight+mmem(m).forced)>=4?.1:0);
   if(t.indie)s+=.1; const B=bossOf(G.user);
   if(s>=.35){ S.fire={k:'ok',day:G.day,until:G.day+14,msg:`${B.own.name} 회장이 경질에 동의했습니다. 14일 안에 결정하세요.`}; return S.fire; }
@@ -190,7 +190,7 @@ function mgrPreInstall(){ const P=G.mgrPre; if(!P)return; delete G.mgrPre; const
 }
 
 /* ---------- 구단주의 간섭 ---------- */
-function ownMeddle(){ const t=team(G.user); if(t.indie||!G.cal||G.day<G.cal.open+40)return; const B=bossOf(G.user); if(t.ownMed&&t.ownMed.y===G.year)return; /* 간섭은 구단 기록: 감독이 바뀌어도 같은 시즌에 다시 내리지 않는다(#253) */ if((G.evf||[]).some(f=>f.k==='owncut'&&(f.tid??G.user)===G.user))return; const rk=uRank();
+function ownMeddle(){ const t=team(G.user); if(t.indie||!G.cal||G.day<G.cal.open+40)return; const B=bossOf(G.user); if(t.ownMed&&t.ownMed.y===G.year)return; /* 간섭은 구단 기록: 감독이 바뀌어도 같은 시즌에 다시 내리지 않는다(#253) */ if((G.evf||[]).some(f=>f.k==='owncut'&&(f.tid??G.user)===G.user))return; const rk=raceEqT(G.user,uRank()); /* two leagues: 10-club scale (plan stage 4) */
   /* 비용 절감 요구: 성적 나쁘고 신뢰 낮을 때. 수익형·긴축 구단주가 더 잘한다 */
   if(rk>=7&&t.trust<48&&!expYr(G.user)&&R()<(t.owner==='profit'?.35:.15)){ t.ownMed={y:G.year,k:'cut'}; evNew('owncut',`${B.own.name} 회장의 비용 절감 지시`,`${B.own.name} 회장: "성적도 안 나는데 돈은 돈대로 나가고 있어요. 비용을 줄이세요."`,[{l:'고액 선수를 정리하겠습니다',fx:'30일 안에 상위 연봉 합계를 5% 이상 줄이면 신뢰가 오르고, 못 하면 크게 떨어집니다'},{l:'지원 삭감을 받아들이겠습니다',fx:'올해 모기업 지원 한도가 줄어듭니다'},{l:'지금 줄이면 시즌을 포기하는 겁니다',fx:'구단주 신뢰 하락. 회장이 물러설 수도 있습니다'}],{from:'구단주실',def:1,exp:5,data:{pay0:capPay(G.user)}}); return; }
   /* 아끼는 선수 기용 요구: 홍보형 구단주가 인기 선수·연고 선수를 밀어 달라고 한다 */

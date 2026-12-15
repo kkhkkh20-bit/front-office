@@ -242,7 +242,7 @@ function aiImportRunIn(tid,p,q,h){
   const gap=left>1?6:8;
   if(fScoreBy(tid,q)<ovr(p)+gap||fAiEst(tid,q)<ovr(p)+gap)return false;
   const t=team(tid),rank=standingsNow().findIndex(r=>r.tid===tid)+1;
-  if(!rank||rank>5||planOf(t)==='tight'||!aiMarketReady(t))return false;
+  if(!rank||raceEqT(tid,rank)>5||planOf(t)==='tight'||!aiMarketReady(t))return false; /* two leagues: in a league playoff place (plan stage 4) */
   return aiCashFree(t)>=Math.round(Math.min(fNewCap(),q.ask)*remainFrac(tid));
 }
 

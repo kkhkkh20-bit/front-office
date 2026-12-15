@@ -97,3 +97,13 @@ function goalPre(lg,tid){ const i=lg?lg2Of(tid):null; return i!=null?lg2Name(i)+
 function goalTxt(lg,tid,rank){ return `${goalPre(lg,tid)}${rank}위`; }
 /* did the club really play in the postseason (or hold a seed) of this season: ps = settlement ps object or live G.ps, order = final order. Single league: top 5 as before */
 function psMade(ps,order,tid){ const P=typeof G!=='undefined'&&G&&G.ps, S=(ps&&ps.seedsL)||(P&&P.lg2&&P.seedsL&&!(P.y<G.year)&&(P===ps||P.order===order)?P.seedsL:null); return psQualified({ps:S?{seedsL:S}:null,order},tid); } /* callers that pass only {champ,runner} with the live order still read the live league seeds */
+/* ---------- stage 4: AI season decisions (plan stage 4). With one league every helper gives the old overall answer ---------- */
+function raceOn(){ return typeof lg2Split==='function'&&lg2Split(); }
+/* rows a club races against: its own league when split (order kept), else the whole order */
+function raceLgRows(tid,order){ if(!raceOn())return order; const lg=lg2Of(tid); return lg==null?order:order.filter(o=>lg2Of(raceId(o))===lg); }
+/* the last playoff place of the club's race (order[4] with one league). Divisions: the seed with the worst record */
+function raceCutRow(tid,order){ if(!raceOn())return order[4]; const lg=lg2Of(tid); if(lg==null)return order[4]; const L=raceLgRows(tid,order); if(!lg2DivOn())return L[Math.min(3,L.length)-1]||null; const S=psDvSeeds(order,lg); return L.filter(o=>S.includes(raceId(o))).pop()||null; }
+/* strict place in the club's race (league when split, else overall), 0 when absent */
+function raceIdx(tid,order){ return raceLgRows(tid,order).findIndex(o=>raceId(o)===tid)+1; }
+/* raceEq that never throws (callers outside a try) */
+function raceEqT(tid,old){ try{ return raceEq(tid,old); }catch(e){ return old; } }

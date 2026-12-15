@@ -3,7 +3,7 @@
    their surplus to the next generation, and contenders keep a smaller share.
    WORLD_BUILD never creates this state or changes its legacy decisions. */
 function aiDevYear(){ const d=dobj(G.day); return d.y-(d.m<9?1:0); }
-function aiDevPolicy(t){ const pl=planOf(t)||'next',weak=rankNowT(t.id)>=7;
+function aiDevPolicy(t){ const pl=planOf(t)||'next',weak=raceEqT(t.id,rankNowT(t.id))>=7; /* two leagues: league place on the 10-club scale (plan stage 4) */
   const build=pl==='build'||(weak&&pl!=='win'&&pl!=='tight'), wl=typeof aiWinLv==='function'?aiWinLv(t):0; /* owner 11-26: a club in (or just before) its title window spends more of its surplus now (86_ai_plan) */
   return {pl,build,wl,share:pl==='tight'?.18:build?.7:wl===2?.6:wl===1||pl==='next'?.5:.35,
     youth:pl==='tight'?1:build?4:pl==='next'?3:2,program:pl==='tight'?3:build?16:wl===2?14:pl==='next'?12:8}; }

@@ -38562,6 +38562,35 @@ T('[12-16 양대리그 2단계] 분리 리그에서 구단주 대화·월간 보
   const yEnd=goalYearEnd(rankOf(X),null); ok(yEnd.lines.some(l=>l.includes('순위 목표('+nm+' 3위 이내) 달성')),'연말 목표 문구 '+yEnd.lines.join('/'));
   G.last={y,order,ps,tid:X}; G.history.push({...h,fins:{}}); const tr=G.teams.map(t=>t.trust); aiOwnerYear(G.history[G.history.length-1]); ok(G.teams.every(t=>Number.isFinite(t.trust)),'AI 구단주 결산');
   mgrFireOff(); ok(!G.news.some(n=>/시즌 (8|9|1\\d)위/.test(n.b||n.body||'')&&/감독/.test(n.t||n.title||'')),'감독 경질 기사에 합산 순위가 없다'); });
+T('[12-16 양대리그 4단계] 마감 매매 구단은 리그별: 리그 2위(합산 7위)는 구매, 리그 1~3위는 판매 구단이 아니고 리그 6~8위는 판다. 사용자 구단도 같은 판정, 단일 리그는 예전 기준 그대로 [양대리그] [트레이드]',()=>{
+  const W=S2WORLD(), {M,N,X}=W, S=standingsNow(), sd=tid=>{ const i=S.findIndex(r=>r.tid===tid); return dlSide(S[i],i,S); }, c0=__rngCalls();
+  ok(rankOf(M[1])===7&&rankOf(X)===8&&raceInfo(X).rank===3&&raceInfo(M[1]).rank===2,'배치: 리그 2위 합산 7위, 사용자 리그 3위 합산 8위');
+  ok(sd(M[1])==='buy'&&sd(N[1])==='buy','리그 2위는 구매 '+[sd(M[1]),sd(N[1])]);
+  ok([M[0],M[1],X,N[0],N[1],N[2]].every(t=>sd(t)!=='sell'),'리그 1~3위는 판매 구단이 아니다 '+[M[0],M[1],X,N[0],N[1],N[2]].map(sd));
+  ok(sd(X)==='in'&&sd(N[2])==='in','리그 3위는 사용자·AI 모두 진출권 '+[sd(X),sd(N[2])]);
+  ok([M[5],M[6],M[7],N[5],N[6],N[7]].every(t=>sd(t)==='sell'),'리그 6~8위는 판매 '+[M[5],M[6],M[7],N[5],N[6],N[7]].map(sd));
+  ok(sd(M[3])==='out'&&sd(N[3])==='sell','리그 4위: 3위와 2경기 차는 관망, 8경기 차는 판매 '+[sd(M[3]),sd(N[3])]);
+  ok(raceCutRow(X,S).tid===X&&raceCutRow(N[5],S).tid===N[2]&&raceIdx(X,S)===3&&raceLgRows(X,S).length===8,'리그 진출선·리그 순위 도우미');
+  team(X).mode=team(N[2]).mode='normal'; team(M[1]).mode='normal';
+  ok(teamCtx(team(M[1])).contend&&teamCtx(team(X)).contend===teamCtx(team(N[2])).contend&&!teamCtx(team(M[5])).contend,'경쟁 구단: 리그 2위(합산 7위)는 경쟁, 리그 3위는 사용자·AI 같은 판정');
+  ok(__rngCalls()===c0,'판정은 본 난수를 쓰지 않는다');
+  G.day=tradeDL()-1; G.dlPush=null; const n=aiDeadlinePush(); ok(Number.isFinite(n)&&n>=0&&G.dlPush&&G.dlPush.done.length===2&&[M[1],N[1]].every(t=>G.dlPush.done.includes(t)),'마감 보강은 리그 2위 둘이 시도 '+JSON.stringify(G.dlPush&&G.dlPush.done));
+  __seed(1217); fresh(); G.cal=buildCalendar(G.year); G.teams.forEach((t,i)=>{ G.sea.rec[t.id]={w:80-2*i,l:20+2*i,t:0}; }); G.ps=null; G.sea.tl=[]; G.day=G.cal.open+70; const S1=standingsNow(), sides=S1.map((r,i)=>dlSide(r,i,S1)).join();
+  ok(!lg2Split()&&sides==='in,buy,buy,buy,in,out,out,sell,sell,sell','단일 리그는 예전 기준(2~4위 구매, 8위 아래 판매) '+sides);
+  ok(S1.every((r,i)=>raceIdx(r.tid,S1)===i+1&&raceCutRow(r.tid,S1)===S1[4]&&raceLgRows(r.tid,S1)===S1),'단일 리그 도우미는 합산 그대로'); });
+T('[12-16 양대리그 4단계] 9월 리그 3위 경쟁 구단(합산 8위)은 유망주 운영으로 바뀌지 않는다: raceOut·aiDevPolicy가 리그 기준이고 사용자·AI 같은 판정. 리그 안 독주, 연봉 상한 +20%p는 리그 1위 둘만 [양대리그]',()=>{
+  const W=S2WORLD(), {M,N,X}=W; for(const t of [...M,...N]){ const w=Math.round(G.sea.rec[t].w*1.3); G.sea.rec[t]={w,l:130-w,t:0}; } G.day=KD(9,10); const c0=__rngCalls();
+  ok(period()==='season'&&rankOf(X)===8&&raceInfo(X).rank===3&&raceInfo(X).in,'배치: 9월, 사용자 리그 3위 합산 8위');
+  ok(!raceOut(X)&&!raceOut(N[2])&&!raceOut(M[1]),'리그 진출권 구단은 탈락 판정이 아니다(사용자·AI 같음) '+[raceOut(X),raceOut(N[2]),raceOut(M[1])]);
+  ok(raceOut(M[7])&&raceOut(N[7]),'리그 최하위는 탈락 판정 '+[raceOut(M[7]),raceOut(N[7])]);
+  for(const t of [M[1],M[6],N[2]])team(t).plan={k:'next',y:G.year};
+  ok(!aiDevPolicy(team(X)).build&&!aiDevPolicy(team(M[1])).build&&!aiDevPolicy(team(N[2])).build,'리그 2·3위는 유망주 운영으로 바뀌지 않는다');
+  ok(aiDevPolicy(team(M[6])).build,'리그 7위는 유망주 운영');
+  for(const t of [M[0],M[1],N[0],N[1]]){ const o=team(t); o.owner='win'; o.cash=1000; o.indie=false; }
+  ok(capRaceBonus(team(N[0]))===.2&&capRaceBonus(team(M[0]))===.2&&capRaceBonus(team(N[1]))===0&&capRaceBonus(team(M[1]))===0,'연봉 상한 우대는 리그 1위 둘만 '+[N[0],M[0],N[1],M[1]].map(t=>capRaceBonus(team(t))));
+  ok(!aiTitleShot(team(N[1]))&&!aiTitleShot(team(M[1])),'리그 2위는 우승 승부수가 아니다');
+  const D=domScores(); ok(D[M[0]]>=1&&domLead().tid===M[0]&&D[N[0]]>0&&D[N[0]]<1,'독주는 리그 안 2위와의 차이 '+[D[M[0]],D[N[0]]]);
+  ok(__rngCalls()===c0,'판정은 본 난수를 쓰지 않는다'); });
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;

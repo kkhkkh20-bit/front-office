@@ -102,7 +102,7 @@ function supportCap(t){ return t.indie?0:Math.max(0,Math.round(16000*ecoIdx(spon
    AI 구단의 상한 감각: 지난해 넘은 구단은 2회 연속을 피하려고 더 아낀다(실제로 초과 다음 해 FA 영입을 포기한 사례가 있다). 가끔 한 구단은 세금을 감수하고 우승에 올인한다 */
 function aiCapMul(t){ if(!t||t.id===ME())return 1; const pc=pcCapMul(t); /* parent-company event (19_budget, owner 11-26) */ if(t.allIn===sponSeason())return (t.capOver>=2?1.02:1.12)*pc; return (t.capOver>=1?.97:1)*pc; }
 /* FA 시장이 열릴 때 올인 구단을 고른다: 구단주가 우승형·현금 여유·전력 상위·최근 3년 올인 없음·연속 초과 2회 미만. 한 해 한 구단(독주 구단이 있으면 두 구단까지) */
-function allInPick(){ const sy=sponSeason(); const ord=(G.last&&G.last.order)||[]; const rk=id=>{ const i=ord.findIndex(o=>(o.tid??o)===id); return i<0?6:i+1; };
+function allInPick(){ const sy=sponSeason(); const ord=(G.last&&G.last.order)||[]; const rk=id=>{ const i=ord.findIndex(o=>(o.tid??o)===id); return i<0?6:lastEq(id,i+1); }; /* two leagues: last season's league place on the 10-club scale (plan stage 4) */
   /* 독주 견제(86b_dynasty): 한 구단이 달아나면 상위권 경쟁 구단이, 자리가 위태로운 단장은 빚을 져서라도 올인한다(한 해 두 구단까지). 독주 구단 자신은 올인하지 않는다 */
   let L=null; try{ L=domLead(); }catch(e){} const max=L?2:1;
   for(let n=G.teams.filter(t=>t.allIn===sy).length;n<max;n++)if(!allInPick1(sy,rk,L))break; } /* 독주 구단이 있으면 두 번째 구단도 같은 기준으로 한 번 더 뽑는다(검수 11-14: 두 구단까지라면서 한 구단만 뽑았다) */
@@ -144,8 +144,9 @@ function aiCapTake(tid,pay,before,s){ const t=team(tid); if(!t||tid===ME())retur
 /* owner 11-30 ("a club that can win should break the cap, 110% or 130%"): an AI club in a real title race gets a much bigger overrun from its owner (AI plan; our club keeps the plain limit):
    from June 1 in the season, 1st place +20%p and 2nd +10%p; over the winter a club in its title window (aiWinLv 2) +8%p. Profit-first owners give half, PR owners 80%. Ceiling 30%. Off in world build */
 let _capRace={k:''};
-function capRaceRank(tid){ if(WORLD_BUILD||!G||!G.sea||period()!=='season'||G.day<KD(6,1))return 0; const k=G.year+':'+G.day+':'+((G.sea.tl&&G.sea.tl.length)||0); if(_capRace.k!==k||_capRace.g!==G){ let st=[]; try{ st=standingsNow(); }catch(e){} _capRace={k,g:G,m:Object.fromEntries(st.map((x,i)=>[x.tid,i+1]))}; } return _capRace.m[tid]||0; }
-function capRaceBonus(t){ if(WORLD_BUILD||!t||t.indie||t.id===ME())return 0; /* owner 11-30: an AI club plan only; our owner keeps the plain limit (the user can still ask to go over) */ const rk=capRaceRank(t.id); let b=rk===1?.20:rk===2?.10:0; if(!b&&period()!=='season'&&t.id!==ME()){ try{ if(aiWinLv(t)===2)b=.08; }catch(e){} } return b*(t.owner==='profit'?.5:t.owner==='pr'?.8:1); }
+function capRaceRank(tid){ if(WORLD_BUILD||!G||!G.sea||period()!=='season'||G.day<KD(6,1))return 0; const k=G.year+':'+G.day+':'+((G.sea.tl&&G.sea.tl.length)||0); if(_capRace.k!==k||_capRace.g!==G){ let st=[]; try{ st=standingsNow(); }catch(e){} const sp=raceOn(); _capRace={k,g:G,sp,m:Object.fromEntries(st.map((x,i)=>[x.tid,sp?raceIdx(x.tid,st):i+1]))}; } return _capRace.m[tid]||0; } /* two leagues (plan stage 4): strict league place */
+function capRaceTop(){ return _capRace.sp?1:2; } /* places that count as the title race: owner 12-15, with two leagues only the two league leaders (+20%p), no +10%p for 2nd */
+function capRaceBonus(t){ if(WORLD_BUILD||!t||t.indie||t.id===ME())return 0; /* owner 11-30: an AI club plan only; our owner keeps the plain limit (the user can still ask to go over) */ const rk=capRaceRank(t.id); let b=rk===1?.20:rk===2&&capRaceTop()>1?.10:0; if(!b&&period()!=='season'&&t.id!==ME()){ try{ if(aiWinLv(t)===2)b=.08; }catch(e){} } return b*(t.owner==='profit'?.5:t.owner==='pr'?.8:1); }
 /* 쌓인 현금(카페 12-01 pjunon: "돈이 남는데 구단주가 세금 내기 싫다고 막는다"): 보유 현금이 상한의 절반 이상이면 +5%p, 상한 이상이면 +10%p, 결재 가능성도 +.10/+.20. 모든 구단 같은 규칙, 세계 생성 중에는 끈다 */
 function capCashLv(t){ if(WORLD_BUILD>0||!t||t.indie)return 0; const c=t.cash||0, cap=capOf(sponSeason()); return c>=cap?2:c>=cap*.5?1:0; }
 function capOwnerLim(t){ return Math.min(.30,(t.owner==='win'&&t.trust>=70?.15:.10)+capRaceBonus(t)+capCashLv(t)*.05); }
