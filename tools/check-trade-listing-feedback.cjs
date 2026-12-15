@@ -25,9 +25,49 @@ test('general low-value and cash-only valuation retains original minimum cumulat
 test('expired/future/missing-date/wrong-team/copied/withdrawn listings never get active urgent exemption',()=>{const p=list(target());if(typeof tradeUrgent!=='function')throw Error('missing active urgent predicate');assert.ok(tradeUrgent(0,p));for(const age of [43,-1]){p.aiLd=G.day-age;assert.equal(tradeUrgent(0,p),false);hist();assert.deepEqual(quote(p),quote(p,oldEvalTrade));}delete p.aiLd;assert.equal(tradeUrgent(0,p),false);p.aiLd=G.day;assert.equal(tradeUrgent(1,p),false);assert.equal(tradeUrgent(0,{...p}),false);p.aiListed=false;assert.equal(tradeUrgent(0,p),false);});
 test('42-day listing is active and 43-day stale flag receives no new exemption',()=>{const p=list(target());p.aiLd=G.day-42;const a=quote(p);hist();close(quote(p).required,a.required);p.aiLd=G.day-43;assert.deepEqual(quote(p),quote(p,oldEvalTrade));});
 test('normal-to-urgent hides existing anchor without deleting it and downgrade restores it',()=>{const p=list(target(),false),nt=negTurn(0);nt.ask={[p.id]:{m:.2,until:G.day+7}};hist();const before=quote(p);p.aiUrg=true;const u=quote(p);close(u.required,quote(p,()=>{const save=G.trades,ask=nt.ask;G.trades=[];nt.ask={};try{return evalTrade(0,[],[p.id],0);}finally{G.trades=save;nt.ask=ask;}}).required);assert.equal(nt.ask[p.id].m,.2);p.aiUrg=false;assert.deepEqual(quote(p),before);});
-test('mixed ordinary player keeps its own cumulative and anchor premium',()=>{const p=list(target()),q=domestic(0).find(q=>q.id!==p.id&&!q.ys);q.aiListed=false;q.aiUrg=false;const get=[p.id,q.id],fresh=evalTrade(0,[],get,0);hist();const e=evalTrade(0,[],get,0),residual=e.outV-quote(p).outV;close(e.need-fresh.need,Math.max(1.5,residual)*.62);negTurn(0).ask={[p.id]:{m:.25,until:G.day+7},[q.id]:{m:.04,until:G.day+7}};close(evalTrade(0,[],get,0).need-e.need,residual*.04);});
-test('incoming draft pick value keeps its cumulative premium beside urgent player',()=>{const p=list(target()),pk={get:[pkHeld(0).find(k=>k.startsWith('2:'))],give:[],y:pkYear()},a=evalTrade(0,[],[p.id],0,pk);hist();const b=evalTrade(0,[],[p.id],0,pk);close(b.need-a.need,Math.max(1.5,pkVal(team(0),pk.get[0])*pkKeep(team(0))*pkHoard(ME(),pk.get[0],pk.give))*.62); /* 받는 지명권 값은 evalTrade와 같이 보유 가중(pkKeep·pkHoard, 11-13 지명권 값 보정)까지 */});
-test('cash received keeps its cumulative premium beside urgent player',()=>{const p=list(target()),a=evalTrade(0,[],[p.id],-100);hist();close(evalTrade(0,[],[p.id],-100).need-a.need,Math.max(1.5,cashCost(team(0),-100))*.62);});
+// A listed player's discount can place the initial counteroffer below
+// the 3% minimum for the other assets. Check the gross surcharge here,
+// then check the exact change in the quote above the minimum as well.
+const repeatPremium=(fresh,repeated,regular,hard)=>{
+  assert.equal(repeated.parts.bench,false);
+  const expected=Math.max(1.5,regular)*.62;
+  close(fresh.parts.repV,0);
+  close(repeated.parts.rep,.62);
+  close(repeated.parts.repV,expected);
+  const change=repeated.need-fresh.need;
+  if(hard||regular<=0||fresh.need>regular*.03+1e-8)close(change,expected);
+  else {
+    close(fresh.need,regular*.03);
+    assert.ok(change>0&&change<=expected+1e-8,'surcharge above the minimum');
+  }
+};
+for(const hard of [false,true]){
+  const suffix=hard?' (hard)':'';
+  test('mixed ordinary player keeps its own cumulative and anchor premium'+suffix,()=>{
+    const p=list(target()),q=domestic(0).find(q=>q.id!==p.id&&!q.ys);
+    q.aiListed=false;q.aiUrg=false;G.cfg={...G.cfg,hard};
+    const get=[p.id,q.id],fresh=evalTrade(0,[],get,0);
+    hist();
+    const e=evalTrade(0,[],get,0),residual=e.outV-quote(p).outV;
+    repeatPremium(fresh,e,residual,hard);
+    negTurn(0).ask={[p.id]:{m:.25,until:G.day+7},[q.id]:{m:.04,until:G.day+7}};
+    close(evalTrade(0,[],get,0).need-e.need,residual*.04);
+  });
+  test('incoming draft pick value keeps its cumulative premium beside urgent player'+suffix,()=>{
+    const p=list(target()),pk={get:[pkHeld(0).find(k=>k.startsWith('2:'))],give:[],y:pkYear()};
+    G.cfg={...G.cfg,hard};
+    const a=evalTrade(0,[],[p.id],0,pk);
+    hist();
+    const b=evalTrade(0,[],[p.id],0,pk);
+    repeatPremium(a,b,pkVal(team(0),pk.get[0])*pkKeep(team(0))*pkHoard(ME(),pk.get[0],pk.give,pk.get),hard);
+  });
+  test('cash received keeps its cumulative premium beside urgent player'+suffix,()=>{
+    const p=list(target());G.cfg={...G.cfg,hard};
+    const a=evalTrade(0,[],[p.id],-100);
+    hist();
+    repeatPremium(a,evalTrade(0,[],[p.id],-100),cashCost(team(0),-100),hard);
+  });
+}
 test('core protection and prospect multi-player stacking remain original rules',()=>{const p=target(),give=domestic(G.user).sort((a,b)=>ovr(a)-ovr(b)).slice(0,3).map(p=>p.id);assert.deepEqual(evalTrade(0,give,[p.id],0),oldEvalTrade(0,give,[p.id],0));list(p);assert.deepEqual(evalTrade(0,give,[p.id],0),oldEvalTrade(0,give,[p.id],0));});
 test('two completed same-club deals block ordinary player but all-urgent remains existing exception',()=>{const p=target();hist();assert.equal(tradeCool(0,[p.id]).cap,true);list(p);assert.equal(tradeCool(0,[p.id]),null);const q=domestic(0).find(q=>q.id!==p.id);assert.ok(tradeCool(0,[p.id,q.id]));});
 test('monthly negotiation cap is 3/4/5 by relationship, not two',()=>{for(const [rel,cap]of [[20,3],[50,4],[75,5]]){team(0).rel=rel;assert.equal(negInfo(0).cap,cap);}assert.equal(NEG_MONTH,4);assert.equal(TRADE_MAX_SAME,2);});

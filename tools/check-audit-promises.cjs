@@ -17,11 +17,55 @@ check('#46 changing good filter handles existing bad offer',()=>{const p=players
 check('#47 injury prevents stale role request',()=>{G.day=KD(6,1);G.entryY=G.year;const p=ourBat();p.ctT=G.user;p.roleProm={t:'B',l:'주전 보장',until:G.year};p.injOut=45;const m=G.mgr[G.user],rel=m.rel,mor=p.mor;assert.match(mgrUseAsk(p.id,'role').sys,/부상/);assert.equal(p.roleProm.ok,undefined);assert.equal(m.rel,rel);assert.equal(p.mor,mor);assert.ok(!useCands().includes(p));});
 check('#48 reregistration lock prevents role and alternative promises',()=>{G.day=KD(6,1);G.entryY=G.year;const p=ourBat();p.ctT=G.user;p.roleProm={t:'B',l:'주전 보장',until:G.year};p.e1=false;p.downDay=G.day;for(const choice of ['role','alt'])assert.match(mgrUseAsk(p.id,choice).sys,/10일/);assert.equal(p.roleProm.ok,undefined);assert.equal(p.promise,undefined);assert.ok(!useCands().includes(p));});
 check('#49 respect relationship reward once per manager season',()=>{const m=G.mgr[G.user];m.rel=55;playersOf(G.user).filter(p=>!useUnavailable(p)).slice(0,4).forEach(p=>mgrUseAsk(p.id,'respect'));assert.equal(m.rel,56);});
-check('#50 truck cash checks and exactly one cash payment',()=>{const t=team(G.user);t.indie=true;t.cash=0;const e=evNew('truck','감사 재현','시위',[{l:'사과'},{l:'간담회'},{l:'무대응'}],{data:{F:{fan:[3,5,-4],own:[0,0,-1],cost:400}},def:2});const spend=G.spend.etc||0;assert.match(evPick(e.id,1),/현금이 부족/);assert.equal(e.done,false);assert.equal(G.spend.etc||0,spend);t.cash=400;G.spend.fan=1;assert.match(evPick(e.id,1),/현금이 부족/);G.spend.fan=0;G.spend.etc=spend+1;assert.match(evPick(e.id,1),/현금이 부족/);G.spend.etc=spend;assert.doesNotMatch(evPick(e.id,1),/현금이 부족/);assert.equal(e.done,true);assert.equal(t.cash,0);assert.equal(G.spend.etc||0,spend);});
+// The pre-budget branch is used while creating the world. Restore the budget guard even if a check fails.
+function beforeBudget(run){
+  const busy=_b3Busy;
+  try{_b3Busy=1;assert.equal(b3Of(G.user),null);run();}finally{_b3Busy=busy;}
+}
+check('#50 annual operations budget charges the meeting once',()=>{
+  const t=team(G.user);t.indie=true;t.cash=50000;
+  const r=b3Of(G.user);
+  const e=evNew('truck','감사 재현','시위',[{l:'사과'},{l:'간담회'},{l:'무대응'}],{data:{F:{fan:[3,5,-4],own:[0,0,-1],cost:400}},def:2});
+  const spend=JSON.stringify(G.spend),cash=t.cash,ops=G.spend.opsP||0,used=r.uO,etc=G.spend.etc||0;
+  r.cutO+=b3OpsFungible(t.id)-399;
+  assert.equal(opsFunds(t.id),399);
+  assert.match(evPick(e.id,1),/운영비가 부족/);
+  assert.equal(e.done,false);assert.equal(t.cash,cash);assert.equal(JSON.stringify(G.spend),spend);
+  r.cutO--;
+  assert.equal(opsFunds(t.id),400);
+  assert.match(evPick(e.id,1),/팬 대표/);assert.equal(e.done,true);
+  assert.equal(t.cash,cash-400);assert.equal(G.spend.opsP,ops+400);assert.equal(r.uO,used+400);
+  assert.match(evPick(e.id,1),/이미 정한/);
+  assert.equal(t.cash,cash-400);assert.equal(G.spend.opsP,ops+400);assert.equal(r.uO,used+400);assert.equal(G.spend.etc||0,etc);
+});
+check('#50 pre-budget cash checks and exactly one cash payment',()=>beforeBudget(()=>{const t=team(G.user);t.indie=true;t.cash=0;const e=evNew('truck','감사 재현','시위',[{l:'사과'},{l:'간담회'},{l:'무대응'}],{data:{F:{fan:[3,5,-4],own:[0,0,-1],cost:400}},def:2});const spend=G.spend.etc||0;assert.match(evPick(e.id,1),/현금이 부족/);assert.equal(e.done,false);assert.equal(G.spend.etc||0,spend);t.cash=400;G.spend.fan=1;assert.match(evPick(e.id,1),/현금이 부족/);G.spend.fan=0;G.spend.etc=spend+1;assert.match(evPick(e.id,1),/현금이 부족/);G.spend.etc=spend;assert.doesNotMatch(evPick(e.id,1),/현금이 부족/);assert.equal(e.done,true);assert.equal(t.cash,0);assert.equal(G.spend.etc||0,spend);}));
 check('extra: promise from another club is void',()=>{G.pledges=[{k:'sign',tid:target().team,pid:target().id,until:G.day+2}];const fan=G.pr&&G.pr.fan;ppDaily();assert.equal(G.pledges[0].void,true);if(fan!=null)assert.equal(G.pr.fan,fan);});
 check('extra: future entrant and national duty cannot receive role promises',()=>{const p=ourBat();p.joinY=G.year+1;assert.match(mgrUseAsk(p.id,'alt').sys,/다음 시즌/);delete p.joinY;p.mil={from:G.day,until:G.day+100};assert.match(mgrUseAsk(p.id,'alt').sys,/군 복무/);});
-check('extra: truck does not reserve trade payment twice',()=>{const t=team(G.user);t.indie=true;t.cash=800;G.spend.etc=400;G.spend.trC=400;G.spend.fan=0;const e={data:{F:{cost:400,fan:[3,5,-4]}}};assert.equal(truckCostWhy(e,1),'');assert.doesNotMatch(EVH.truck.pick(e,1),/현금이 부족/);assert.equal(t.cash,400);assert.match(truckCostWhy(e,1),/현금이 부족/);});
+check('extra: truck does not reserve trade payment twice before budgeting',()=>beforeBudget(()=>{const t=team(G.user);t.indie=true;t.cash=800;G.spend.etc=400;G.spend.trC=400;G.spend.fan=0;const e={data:{F:{cost:400,fan:[3,5,-4]}}};assert.equal(truckCostWhy(e,1),'');assert.doesNotMatch(EVH.truck.pick(e,1),/현금이 부족/);assert.equal(t.cash,400);assert.match(truckCostWhy(e,1),/현금이 부족/);}));
 check('extra: received offer transfers pick ownership once',()=>{for(const p of Object.values(G.players)){p.sal=MIN_SAL;delete p.capB;delete p.ntc;}G.draft=null;const received=target(),sent=ourBat(),tid=received.team,y=pkYear(),give='2:'+G.user,get='2:'+tid;const off={id:'audit-picks',from:tid,give:[received.id],get:[sent.id],exp:G.day+3,pk:{y,give:[give],get:[get]}};assert.equal(pkOwner(y,2,G.user),G.user);assert.equal(pkOwner(y,2,tid),tid);G.offers=[off];const result=acceptOk(off.id);assert.equal(result.ok,true,result.msg);assert.equal(pkOwner(y,2,G.user),tid);assert.equal(pkOwner(y,2,tid),G.user);assert.equal(received.team,G.user);assert.equal(sent.team,tid);const ownership=JSON.stringify(G.pkOwn),trades=G.trades.length;assert.equal(answerOffer(off.id,true).ok,false);assert.equal(JSON.stringify(G.pkOwn),ownership);assert.equal(G.trades.length,trades);});
-check('extra: unfunded received cash offers leave players and money unchanged',()=>{const received=target(),sent=ourBat(),tid=received.team;team(G.user).indie=true;team(G.user).cash=0;team(tid).cash=0;for(const cash of [-3000,3000]){const off={id:'audit-unfunded-'+cash,from:tid,give:[received.id],get:[sent.id],cash,exp:G.day+3};G.offers=[off];const ledger=JSON.stringify(G.spend),trades=G.trades.length,trust=team(G.user).trust;const result=answerOffer(off.id,true);assert.equal(result.ok,false);assert.match(result.msg,/현금 여유가 부족/);assert.equal(received.team,tid);assert.equal(sent.team,G.user);assert.equal(team(G.user).cash,0);assert.equal(team(tid).cash,0);assert.equal(JSON.stringify(G.spend),ledger);assert.equal(G.trades.length,trades);assert.equal(team(G.user).trust,trust);}});
-console.log('17 focused audit checks passed');
+check('extra: both clubs need transfer funds before accepting an offer',()=>{
+  const received=target(),sent=ourBat(),me=G.user,tid=received.team;
+  for(const p of [received,sent]){p.sal=MIN_SAL;delete p.capB;delete p.ntc;}
+  for(const id of [me,tid]){
+    const t=team(id);t.cash=0;t.indie=true;
+    const r=b3Of(id);
+    r.uS+=signFunds(id);
+    assert.equal(signFunds(id),0);
+  }
+  for(const cash of [-3000,3000]){
+    const off={id:'audit-unfunded-'+cash,from:tid,give:[received.id],get:[sent.id],cash,exp:G.day+3};
+    G.offers=[off];
+    const ledger=JSON.stringify(G.spend),trades=G.trades.length,trust=team(me).trust;
+    const result=answerOffer(off.id,true);
+    assert.equal(result.ok,false);
+    if(cash<0)assert.equal(result.msg,tshort(tid)+'의 이적자금이 부족합니다.');
+    else assert.match(result.msg,/^우리 구단 이적자금 .* 부족/);
+    assert.equal(received.team,tid);assert.equal(sent.team,me);
+    assert.equal(team(me).cash,0);assert.equal(team(tid).cash,0);
+    assert.equal(JSON.stringify(G.spend),ledger);assert.equal(G.trades.length,trades);assert.equal(team(me).trust,trust);
+    assert.equal(signFunds(me),0);assert.equal(signFunds(tid),0);
+  }
+});
+check('extra: pre-budget unfunded received cash offers leave players and money unchanged',()=>beforeBudget(()=>{const received=target(),sent=ourBat(),tid=received.team;team(G.user).indie=true;team(G.user).cash=0;team(tid).cash=0;for(const cash of [-3000,3000]){const off={id:'audit-unfunded-'+cash,from:tid,give:[received.id],get:[sent.id],cash,exp:G.day+3};G.offers=[off];const ledger=JSON.stringify(G.spend),trades=G.trades.length,trust=team(G.user).trust;const result=answerOffer(off.id,true);assert.equal(result.ok,false);assert.match(result.msg,/현금 여유가 부족/);assert.equal(received.team,tid);assert.equal(sent.team,G.user);assert.equal(team(G.user).cash,0);assert.equal(team(tid).cash,0);assert.equal(JSON.stringify(G.spend),ledger);assert.equal(G.trades.length,trades);assert.equal(team(G.user).trust,trust);}}));
+console.log('19 focused audit checks passed');
 `)(assert);}finally{Math.random=random;}
