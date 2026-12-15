@@ -7,13 +7,17 @@ const {startSiteServer}=require('./lib/site-server.cjs'),{openSiteGame}=require(
 const site=process.env.SITE_DIR;
 const HEADLESS=require('./lib/headless-season.cjs'),root=path.resolve(__dirname,'..'),out=process.env.OUT;
 function season(){
+  if(process.env.SIX_GAME_SAVE&&process.env.FULL_SEASON!=='1')return fs.readFileSync(process.env.SIX_GAME_SAVE,'utf8');
   const engine=fs.readFileSync(path.join(root,'dist/engine.js'),'utf8');
   const autostart='const mark=()=>{}, finish=()=>null, NEW_GAME_ONLY=false;';
   return new Function('SEED','full','assert',engine+HEADLESS.rng+autostart+HEADLESS.play+String.raw`
     let guard=600,sample=null,links=0,linkedGames=0;
     const stories=new Map(),titles=new Set(),scenes=new Set(),posts=new Set();
     while(--guard&&G.day<=G.cal.end+1&&step()){
-      if(!sample&&(G.games||[]).length>=6)sample=JSON.stringify(G);
+      if(!sample&&(G.games||[]).length>=6&&G.games[0].day===G.day){
+        const current=galGameEditions()[0];
+        if(current?.thread.hot&&current.article.scene!=='again'&&current.article.cm.some(c=>/\d+회[초말]/.test(c.t)))sample=JSON.stringify(G);
+      }
       if(!full){if(sample)break;continue;}
       const start=calls;
       for(const {article:a,thread:t} of galGameEditions()){
@@ -44,7 +48,7 @@ function season(){
       }
       assert.equal(calls,start,'Reading postgame coverage changed the simulation RNG');
     }
-    assert.ok(sample,'No six-game fixture');
+    assert.ok(sample,'No hot game with an inning reference after six games');
     if(full){
       assert.equal(stories.size,144);
       console.log('PASS regular season',JSON.stringify({games:stories.size,titles:titles.size,posts:posts.size,scenes:scenes.size,linkedGames,links}));
@@ -96,6 +100,24 @@ async function exercise(browser,url,state,width,height){
     assert.equal(await actions.count(),0);
   };
   const openId=()=>page.locator('main .gal-post').getAttribute('data-post',{timeout:3500});
+  const checkInnings=async(bul,halves,label)=>{
+    const seek=page.locator('main .fcms [data-a=galMoment]');
+    const labels=halves.map(h=>String(1+Math.floor(h/2))+'회'+(h%2?'말':'초'));
+    assert.ok(labels.length,'Expected a link to a scoring inning');
+    assert.deepEqual(await seek.allTextContents(),labels.map(s=>s+' 불판 ›'));
+    for(let i=0;i<halves.length;i++){
+      if(i)await click('.gal-related [data-a=galArticle]');
+      await seek.nth(i).click();await shot(label+(i?'-'+i:''));
+      assert.equal(await openId(),bul);
+      const target=page.locator('main .gal-post .fcm:focus');
+      assert.equal(await target.count(),1);
+      assert.ok(await target.evaluate(el=>{faceImageRefresh();return el.isConnected&&document.activeElement===el;}));
+      assert.equal(await target.getAttribute('data-half'),String(halves[i]));
+      assert.equal(await target.locator('.gal-inn').textContent(),labels[i]);
+      assert.ok(await target.evaluate(el=>{const r=el.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight;}));
+    }
+    console.log('PASS',width,label,labels.join(', '));
+  };
   try{
     const first=await page.evaluate(state=>{
       DEMO.on=false; G=JSON.parse(state);worldReset();G.tut={done:true,step:99};
@@ -113,7 +135,7 @@ async function exercise(browser,url,state,width,height){
         !galPosts('lg',galBaseOf('lg'),fanBefore()).some(q=>q.id===a.bul||q.id===a.postId)&&!hubNews(30).includes(a.id);
       G.live=null;
       A.go('club:hub');
-      return {clean,cross,stable,hidden,filtered,article:a.id,post:a.postId,bul:a.bul,news:a.cm.map(c=>c.t),board:t.cm.map(c=>c.t)};
+      return {clean,cross,stable,hidden,filtered,article:a.id,post:a.postId,bul:a.bul,line:G.games[0].line,news:a.cm.map(c=>c.t),board:t.cm.map(c=>c.t)};
     },state);
     for(const field of ['clean','cross','stable','hidden','filtered'])assert.ok(first[field],field);
     await shot('hub');
@@ -130,16 +152,12 @@ async function exercise(browser,url,state,width,height){
     assert.equal(await openId(),first.bul);assert.ok(await page.locator('.gal-inn').count()>=4);
     await click('.gal-related [data-a=galArticle]');await shot('article');
     assert.equal(await page.locator(btn).getAttribute('aria-expanded'),'true');assert.deepEqual(await texts(),first.news);
-    const seek=page.locator('main .fcms [data-a=galMoment]');
-    assert.deepEqual(await seek.allTextContents(),['5회초 불판 ›','7회초 불판 ›']);
-    await seek.last().click();await shot('timestamp');
-    assert.equal(await openId(),first.bul);
-    const target=page.locator('main .gal-post .fcm:focus');
-    assert.equal(await target.count(),1);
-    assert.ok(await target.evaluate(el=>{faceImageRefresh();return el.isConnected&&document.activeElement===el;}));
-    assert.equal(await target.getAttribute('data-half'),'12');
-    assert.equal(await target.locator('.gal-inn').textContent(),'7회초');
-    assert.ok(await target.evaluate(el=>{const r=el.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight;}));
+    // The current simulation can score in different frames. Derive the expected
+    // links from the comment text and the raw lines, independently of c.jump.
+    const refs=first.news.flatMap(text=>Array.from(text.matchAll(/(\d+)회([초말])/g),m=>
+      2*(Number(m[1])-1)+Number(m[2]==='말')).sort((a,b)=>a-b));
+    const scored=[...new Set(refs)].filter(h=>first.line[h%2?'h':'a'][Math.floor(h/2)]>0);
+    await checkInnings(first.bul,scored,'timestamp');
     await page.evaluate(()=>A.go('league:wire'));await shot('league');
     assert.equal(await page.locator(btn).getAttribute('aria-expanded'),'true');
     await click(btn);assert.equal(await page.locator(btn).getAttribute('aria-expanded'),'false');
@@ -213,6 +231,20 @@ async function exercise(browser,url,state,width,height){
     await click('.ibm-acts [data-a=mailAct][data-v="'+msg.id+':0"]');
     await shot('from-mail');assert.equal(await openId(),first.post);assert.equal(await page.locator('.gal-reply .re').count(),1);
     await page.evaluate(()=>A.go('club:media'));await shot('neighbor');
+    // Keep the earlier 6–1 box as a separate two-link regression even when the
+    // live seed now features two homers in the same half of the eighth.
+    const replay=await page.evaluate(()=>{
+      const g={day:G.day,gid:9006,home:G.user,away:G.teams.find(t=>t.id!==G.user).id,hs:1,as:6,res:'패',
+        line:{h:[0,1,0,0,0,0,0,0,0],a:[0,0,0,0,3,0,2,0,1]},
+        box:{a:{bat:[{id:288,n:'최은우',h:2,hr:2,rbi:4},{id:645,n:'맷 리드',h:1,hr:1,rbi:1}]}},
+        pg:{hr:[[8,288,3,1],[12,288,1,2],[12,645,1,1]]}};
+      G.games=[g];UI.nco={};
+      const a=galGameEditions()[0].article;
+      A.galArticle(a.id);
+      return {scene:a.scene,bul:galBulId(g,G.user)};
+    });
+    assert.equal(replay.scene,'multiHR');
+    await checkInnings(replay.bul,[8,12],'two-homers');
     console.log('PASS news, replies, innings, chat, local posts, inbox, spoiler gate, adjacent page '+width+'x'+height);
   }catch(e){
     if(out)await page.screenshot({path:path.join(out,'failed-'+width+'.png')});
