@@ -36029,7 +36029,7 @@ T('[QC 12-15 예상 대진] 단일 리그 시절을 조회한 뒤 개막 전 양
   ok(JSON.stringify(G)===before&&__rngCalls()===n,'시즌 조회 중 저장·난수 변동');
 });
 T('[QC 12-15 스타 관중] 창단 지명 뒤에는 지명 전 선수가 아닌 최종 명단으로 관중과 스타 데이를 계산한다',()=>{
-  DEMO.on=false;newGame(6);
+  __seed(998177408); /* five teams change their home draw on this January draft */  DEMO.on=false;newGame(6);
   const clubs=G.teams.map(t=>t.id);
   for(const tid of clubs){starAttM(tid);visStarM(tid);promoStar(tid);}
   fdStart();fdAdvance(false);
