@@ -38555,6 +38555,35 @@ T('[QC 12-15 스타 관중] 언론 홍보 효과는 같은 날 홈·원정 관�
   G=JSON.parse(JSON.stringify(G));worldReset();
   ok(starAttM(tid)===after[0]&&visStarM(tid)===after[1]&&__rngCalls()===n,'불러오기 전후 전망과 난수 보존');
 });
+T('[QC 12-15 의료] 실전 회복량이 하나라도 부족하면 선수 카드와 요약 모두 99%까지 표시한다',()=>{
+  fresh();
+  const p=playersOf(G.user).find(q=>!q.isP);
+  p.injOut=0; p.susp=0; p.injHist=[]; delete p.pain;
+  const fx={n:'수술',need:300,got:299,y:G.year,L:{con:2},P:{},ap:{}};
+  p.injFx=[fx];
+  const calls=__rngCalls(), before=JSON.stringify(G), form=()=>medOverview(G.user).form.find(x=>x.p===p);
+  ok(form()?.d===99&&form().t.includes('99%'),'요약이 끝나지 않은 회복을 완료로 표시');
+  ok(injFxText(p).some(x=>x.open&&x.t.includes('99%')),'선수 카드 진척률');
+  ok(JSON.stringify(G)===before&&__rngCalls()===calls,'조회로 원본이나 난수가 바뀜');
+  fx.got=300; fx.hold=1;
+  ok(!form()&&injFxText(p).some(x=>x.open&&x.t.includes('성장 한도')),'성장 한도 보류와 실전량 부족 구분');
+  delete fx.hold;
+  ok(!form()&&!injFxText(p).some(x=>x.open),'완료 뒤에는 회복 목록에서 제외');
+});
+T('[QC 12-15 의료] 과거 부상 조회는 기록을 쓰지 않고 실제 치료는 기존 순서대로 현재 부상을 확정한다',()=>{
+  fresh();
+  const [p,future]=playersOf(G.user), calls=__rngCalls();
+  future.joinY=G.year+1; future.injOut=3;
+  p.injOut=7; p.injK='elbowInf'; p.injB=2; p.injId='past';
+  p.injHist=[{id:'past',bk:G.day-50},{d:G.day-2,k:p.injK,days:9}];
+  const before=JSON.stringify(G), last=p.injHist[1];
+  ok(injEpisode(p,true)===last,'현재 부상 조회');
+  ok(injTrStatus(p,last)&&injInfoTxt(p,last).includes('결장 예상'),'현재 부상 안내');
+  ok(injSquadNow(G.user).includes(p)&&!injSquadNow(G.user).includes(future),'입단 전 선수 제외');
+  ok(JSON.stringify(G)===before&&__rngCalls()===calls,'조회 때 번호나 병원 보정이 바뀜');
+  ok(injEpisode(p)===last&&p.injId==='inj:'+p.id+':'+(G.day-2)+':1'&&last.id===p.injId&&p.injB==null,'실제 치료의 과거 저장 보정이 깨짐');
+  ok(__rngCalls()===calls,'부상 번호 보정 난수');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
