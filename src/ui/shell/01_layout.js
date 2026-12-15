@@ -273,6 +273,9 @@ let _uiG; function uiSaveSync(){
   if(UI.cast||UI.castRet){ try{ CT.tok++; CT.run=false; }catch(e){} } UI.cast=null; UI.castRet=null; UI._castHold=0; UI.cwAfter=null; UI.cwAuto=null; UI.cw=null; UI.game=null; UI.sheet=null; UI.posSheet=null; UI.fromMail=null; UI._ibJumpSig=null; UI._spoilD=null; try{ SPOIL_SNAP=null; }catch(e){}
   UI.trade={tid:null,give:[],get:[],msg:'',seg:'bat',side:'get',sort:'cur'}; UI.findM=null; UI.findT=null; UI._mkt=null; UI._tsug=null; UI._tsugK=null; UI._find=null; UI._rec=null; UI.gmRes=null; UI.deskMsg=null; UI.deskOk=null; /* 트레이드 작업안은 그 게임 것: 새 게임·다른 슬롯에서 옛 상대 구단(이제 우리 구단일 수 있음)·선수 번호가 남아 트레이드 화면이 그려지지 않았다(제보 11-15: 새로 시작 뒤 트레이드 버튼 무반응) */
   for(const k of ['obsSel','obsPos','tripSel','clubInspect','clubExt','clubFrom','amRet','leagueTeam','rosterTeam','faSel','scSel','amP','amSch','person','personMsg','teamSh','offer','ext','talkMsg','confirmRel','personalTarget','personalAgent','personalGmTarget','personalAt','coachStudy','mgrCandidate','entMsg','actRes','actFail','_msgDay','overAsk','delAsk','confLoad','confDrop','calSel','calYM','calTgt'])UI[k]=null; /* 달력에서 고른 날·보던 달·'이 날까지 진행' 목표일도 그 게임 것(374162b5부터 달력을 다시 열 때 고른 날을 지키므로, 다른 게임의 날짜가 남지 않게) */
+  if(typeof dropPriorScreenCaches==='function')dropPriorScreenCaches();
+  UI.dsCurG=UI.dsCur=UI.dsSel=UI.dsOver=UI.dsOverChart=null;
+  UI.dsSaveOn=false;
   // Player IDs and comparison years belong to the outgoing league.
   if(UI._svCompare){ UI._svCompare=null; UI.analysisY=null; }
   for(const k of Object.keys(UI))if(/Msg2?$/.test(k)&&k!=='impMsg'&&k!=='slotMsg')UI[k]=null;
