@@ -169,8 +169,35 @@ def measure(path):
     full = Counter()
     for s in by_year.values():
         full.update(s)
+
+    # Include all reconciled games in the 144-game era, like the overall
+    # rate. Also report only complete seasons (2019 lacks one box score).
+    def qualified_rates(complete):
+        return sorted(
+            100 * c[74] / c["pa"]
+            for year, roster in players.items()
+            if year >= 2015 and (not complete or by_year[year]["games"] == 720)
+            for c in roster.values()
+            if c["pa"] >= 446
+        )
+
+    rates = qualified_rates(False)
+    complete = qualified_rates(True)
+    if (len(complete), sum(x >= 4 for x in complete)) != (216, 6):
+        raise ValueError("Complete seasons do not match the reference")
     return {
         "archive": SHA,
+        "qualifiedFoulOuts": {
+            "hitters": len(rates),
+            "completeSeasons": {
+                "hitters": len(complete),
+                "atLeast4Pct": sum(x >= 4 for x in complete),
+            },
+            "atLeast4Pct": sum(x >= 4 for x in rates),
+            "p10_p50_p90": [
+                round(rates[math.ceil(q * len(rates)) - 1], 2) for q in (0.1, 0.5, 0.9)
+            ],
+        },
         "years": dict(sorted(by_year.items())),
         "totals": full,
         "qualified": {

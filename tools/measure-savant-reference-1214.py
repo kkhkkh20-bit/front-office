@@ -212,7 +212,7 @@ def season(rows):
     }
 
 
-def saved_hitters(paths):
+def saved_hitters(paths, foul_rates):
     """Yield native first-team batter totals, one player per saved season."""
     seen = set()
     for path in paths:
@@ -239,16 +239,20 @@ def saved_hitters(paths):
                 else:
                     rows = [dict(h, lvl="1군") for h in side.get("rows") or []]
                     rows.extend(side.get("preStats") or [])
-                lines = [
-                    h["qb"]
+                stints = [
+                    h
                     for h in rows
                     if h.get("lvl") == "1군"
                     and h.get("y") == year
                     and not h.get("y2")
                     and not h.get("pre")
                     and h.get("src") != "import"
-                    and h.get("qb")
                 ]
+                pa = sum(h.get("pa", 0) for h in stints)
+                if pa >= 446:
+                    caught = save["batPY"][str(year)][idx]["foulOuts"]
+                    foul_rates.append(100 * caught / pa)
+                lines = [h["qb"] for h in stints if h.get("qb")]
                 if lines:
                     yield tuple(sum(q[i] for q in lines) for i in (0, 1, 4, 5))
 
@@ -291,7 +295,18 @@ def main():
         "pitchers": season(t),
     }
     if args.saves:
-        game = list(saved_hitters(args.saves))
+        rates = []
+        game = list(saved_hitters(args.saves, rates))
+        rates.sort()
+        data["qualifiedFoulOuts"] = {
+            "hitters": len(rates),
+            "atLeast4Pct": sum(x >= 4 for x in rates),
+            "p10_p50_p90": [
+                round(rates[math.ceil(q * len(rates)) - 1], 2) for q in (0.1, 0.5, 0.9)
+            ]
+            if rates
+            else [],
+        }
         data["cohort50"] = {
             "gameAll": list(map(sum, zip(*game))),
             "game": contact_profile(game),
