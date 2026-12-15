@@ -723,8 +723,9 @@ nav.bnav button::before,nav.bnav button.on::before{content:none!important;backgr
 .fo-custom-fields:not([hidden]){
  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:0 var(--space-2) var(--space-2);gap:var(--space-2);
 }
-.fo-custom-fields>.row,.fo-custom-wall{grid-column:1/-1;margin:0;line-height:1.5;font-size:var(--fs-ctl);color:var(--muted)}
+.fo-custom-fields>.row{grid-column:1/-1;margin:0;line-height:1.5;font-size:var(--fs-ctl);color:var(--muted)}
 .fo-custom-fields .row>span{flex:1;min-width:9em}
+.fo-custom-wall{display:block}
 :root:not([data-fo-bg]) .fo-custom-wall{display:none}
 .fo-skin-field,.fo-skin-field label{display:flex;align-items:center;gap:var(--space-1);min-width:0;flex-wrap:wrap}
 .fo-skin-field label{flex:1;min-width:5em;font-size:var(--fs-body);white-space:nowrap}

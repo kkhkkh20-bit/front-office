@@ -3,10 +3,11 @@ Object.assign(A,{
   openMail(v){ if(!v)return; const m=ibEntry(v); if(!m||ibSpoiled(m))return; v=m.id; ibMarkRead(m); if(!mailFilter(ibFilterKey()).some(x=>x.id===v)){ UI.mf='all'; UI.mfPriority='all'; } UI.mailFocus=v; UI.tab='inbox'; closeSheets(); save(); render(); },
   mailJump(v){ if(!v)return;if(UI.cast&&!castPark())A.castClose(true); /* 중계 위에서 다른 화면·진행을 누르면 중계를 닫고 간다(사용자 제보 11-06: 경기 끝난 중계에서 '계속'을 눌러도 화면이 그대로) */  const m=ibEntry(v); if(!m||ibSpoiled(m))return; v=m.id; ibMarkRead(m); if(!mailFilter(ibFilterKey()).some(x=>x.id===v)){ UI.mf='all'; UI.mfPriority='all'; UI.mfFrom=null; UI.mfUnread=false; } /* Codex long play 12-02: reading removed it from the must-do filter and the body vanished */ UI.ibSel=v; UI._ibToCur=true; UI._ibDay=G.day; if(!ibWide()){ if(!UI.ibOpen)UI.ibY=window.scrollY; UI.ibOpen=v; } UI.tab='inbox'; save(); render(); if(!ibWide())window.scrollTo(0,0); },
   ibBack(){ UI.ibOpen=null; render(); },
+  phoneBack(){ UI.backExit=0; foAppBack(); },
   ibMore(){ UI.ibN=(UI.ibN||80)+80; UI._ibLS=0; UI._ibEnd=false; render(); },
   ibDecideGo(){ const m=ibDecideList()[0]; if(!m)return toast('결정할 일이 없습니다.'); UI.mf='default'; const F=ibFolds(); if(F[m.day])delete F[m.day]; A.mailJump(m.id); },
   ibUnreadGo(){ const m=ibUnreadOrder()[0]; if(!m)return toast('안 읽은 소식이 없습니다.'); UI.mf='default'; const F=ibFolds(); if(F[m.day])delete F[m.day]; A.mailJump(m.id); },
-  ibReturn(){ const m=ibEntry(UI.fromMail); UI.fromMail=null; UI.tab='inbox'; UI.mf='all'; UI.mfPriority='all'; UI.mfFrom=null; UI.mfUnread=false; if(m){ UI.ibSel=m.id; UI._ibToCur=true; if(!ibWide())UI.ibOpen=m.id; } closeSheets(); render(); },
+  ibReturn(){ if(!fmOn()&&UI.navH?.includes('inbox'))UI._navSkip=true; const m=ibEntry(UI.fromMail); UI.fromMail=null; UI.tab='inbox'; UI.mf='all'; UI.mfPriority='all'; UI.mfFrom=null; UI.mfUnread=false; if(m){ UI.ibSel=m.id; UI._ibToCur=true; if(!ibWide())UI.ibOpen=m.id; } closeSheets(); render(); },
   inbox(){ UI.fromMail=null; UI.tab='inbox'; UI._ibFirst=true; UI.ibOpen=null; closeSheets(); render(); },
   ibFold(v){ const F=ibFolds(); const d=+v; if(F[d])delete F[d]; else F[d]=true; save(); render(); },
   ibFoldOld(){
@@ -57,7 +58,9 @@ Object.assign(A,{
   go(v){ slotPromptClear(); UI.rPair=null; UI.tcPhone=null; UI.clubInspect=null; UI.clubExt=null; UI.clubFrom=[]; v=String(v);if(v==='roster:traits')v='cfg:traits';if(UI.cast&&!castPark())A.castClose(true); /* 중계 위에서 다른 화면·진행을 누르면 중계를 닫고 간다(사용자 제보 11-06: 경기 끝난 중계에서 '계속'을 눌러도 화면이 그대로) */  UI.it=UI.it||{}; if(v==='club:uld'||v==='uld')v='uld:lobby'; /* 예전 자리(구단 › 유저 래더) → 래더 로비(사용자 11-17) */ if(v==='league:news')v='club:news'; if(v==='league:fans')v='club:fans'; if(v==='staff:mil'||v==='roster:mil'){ UI.it.roster='mil'; UI.rosterTeam=null; if(UI.tab==='roster'){ closeSheets(); render(); window.scrollTo(0,0); return; } return A.tab('roster'); } /* cafe 12-08: on the roster page tab('roster') meant '정리 종료' and dropped back to the list */ if(v==='club:set'||v==='club:auth')v='cfg:'+v.split(':')[1]; if(v==='train'||v==='train:camp'||v==='train:dev'||v==='train:lead')v='staff:'+(v.split(':')[1]||'camp'); else if(v==='staff:fac'||v==='train:fac'){ UI.it.inv='train'; v='club:inv'; } else if(v==='club:stad'){ UI.it.inv='home'; v='club:inv'; } else if(v==='club:bus'){ UI.it.inv='bus'; v='club:inv'; } if(v==='scout'||v==='scout:draft')v='transfer:draft'; else if(v==='scout:scouts')v='staff:scouts'; else if(v==='scout:intl'){ UI.it=UI.it||{}; UI.it.fview='net'; v='transfer:foreign'; }
     { const [t0,s0]=String(v).split(':'); const par=ALIAS[t0]&&ALIAS[t0][s0]; UI.it=UI.it||{}; if(par){ if(par===s0)delete UI.it['mg_'+t0+'_'+par]; else UI.it['mg_'+t0+'_'+par]=s0; } } /* 묶음 탭 자체로 가면 그 탭의 기본 안쪽 화면(PC 구단 정보는 개요) */
     { const IG={'club:mkt':['club:fin','fin','bud'],'club:cap':['club:fin','fin','lim'] /* 샐러리캡·프랜차이즈 지정 */,'league:abroad':['league:hist','histv','abroad'],'league:teams':['league:stand','stand','map'],'trade:find':['trade:market','mkv','find'],'trade:req':['trade:market','mkv','req'],'transfer:watch':['transfer:foreign','fview','watch'],'transfer:net':['transfer:foreign','fview','net'],'league:find':['trade:market','mkv','find']}; if(IG[v]){ UI.it=UI.it||{}; UI.it[IG[v][1]]=IG[v][2]; v=IG[v][0]; } }
-    if(v==='staff:mil')v='roster:mil'; /* cafe 12-07: 병역 관리 lives under 선수단 now; old mail/todo buttons pointed at staff:mil */ if(v==='roster:plan'||v==='roster:gplan'||v==='roster:mil')UI.rosterTeam=null; /* 선수단 계획은 우리 구단만 */
+    if(v==='staff:mil')v='roster:mil'; /* cafe 12-07: 병역 관리 lives under 선수단 now; old mail/todo buttons pointed at staff:mil */
+    /* Explicit squad shortcuts open our roster. Opponents use lteamRos or their own history entry. */
+    if(v==='roster'||v==='roster:list'||v==='roster:plan'||v==='roster:gplan'||v==='roster:mil')UI.rosterTeam=null;
     if(v==='staff:pact'||v==='staff:mreq'){ UI.it=UI.it||{}; UI.it.mgrv='rel'; v='staff:mgr'; }
     if(v==='league:ovs')v='overseas'; if(v==='league:find')v='trade:find'; if(v==='trade:fa')v='transfer:fa'; if(v==='transfer:trade')v='trade:table'; if(v==='transfer:block')v='trade:offers'; const [t,s]=v.split(':'); closeSheets(); UI.tab=t; if(t==='roster'&&s){ UI.it=UI.it||{}; UI.it.roster=s; } if(s){ if(t==='league')UI.lseg=s; else {UI.sub=UI.sub||{}; UI.sub[t]=s;} } render(); window.scrollTo(0,0); },
   sub(v){ A.go(v); },
@@ -119,7 +122,7 @@ Object.assign(A,{ ovGo(v){ const [k,x]=String(v).split(':'); UI.it=UI.it||{}; if
   secmenu(v,el){ const [tab,s]=String(v).split('|'); if(!secHovPC())return; secMenuOpen(tab,s,el&&el.closest?el.closest('button'):null); },
   rosterStart(v){ try{ localStorage.setItem(ROSTER_START_KEY,ROSTER_START_OPTS.some(x=>x[0]===v)?v:'list'); }catch(e){} render(); }, /* 설정 > 선수단 첫 화면 (12-06, per device) */
   moneyView(v){ moneyRealSet(v==='real'); render(); }, /* 설정 › 금액 표시 (owner 12-11, per device, display only) */
-  foSkinChoose,foSkinTone,foSkinFromTeam,foRatingChoose,
+  foSkinChoose,foSkinTone,foSkinFromTeam,foRatingChoose,foButtonsChoose,
   cfgLayout:setCfgLayout,
   moneyCfg(){
     UI.it=Object.assign(UI.it||{},{setg:fmOn()||cfgLegacy()?'view':'menu'});
