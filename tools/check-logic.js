@@ -14892,7 +14892,8 @@ T('[검증 12-02 해외 에이전시] 쓸 수 있는 돈이 미팅 비용보다 
 T('[검증 12-02 해외 몰아 치르기] 경기 단위 시즌판이 있으면 남은 경기를 몰아 치러도 날짜는 그대로이고, 구단마다 리그 경기 수를 채우며, 본게임 난수를 쓰지 않는다',()=>{ fresh(); if(!G.ovl)ovlInit(); const keep=G.day; G.day=Math.min(G.day,KD(3,20)); ovgDaily();
   for(const lg of OVL_LGS){ const L=G.ovl[lg], gm=L&&L.cur&&L.cur.gm; ok(!!gm,lg+' 경기 단위 시즌판 없음'); if(!gm)continue; const d0=G.day, r0=__rngState(), n=OVL_C[lg].length; ovgFinish(lg,L);
     ok(G.day===d0,lg+' 몰아 치른 뒤 날짜가 바뀜'); ok(__rngState()===r0,lg+' 몰아 치르기가 본게임 난수를 씀');
-    const gp=gm.W.map((w,i)=>w+gm.Lo[i]); if(n%2===0)ok(gp.every(x=>x===OVL_G[lg]),lg+' 구단마다 경기 수 '+Math.min(...gp)+'~'+Math.max(...gp)+' (기대 '+OVL_G[lg]+')'); else ok(Math.max(...gp)<=OVL_G[lg]&&Math.min(...gp)>0,lg+' 경기 수 범위');
+    /* old→new: a twelve-inning draw counts as a completed game. */
+    const gp=gm.W.map((w,i)=>w+gm.Lo[i]+(gm.T?.[i]||0)); if(n%2===0)ok(gp.every(x=>x===OVL_G[lg]),lg+' 구단마다 경기 수 '+Math.min(...gp)+'~'+Math.max(...gp)+' (기대 '+OVL_G[lg]+')'); else ok(Math.max(...gp)<=OVL_G[lg]&&Math.min(...gp)>0,lg+' 경기 수 범위');
     ok(sum(gm.W)===sum(gm.Lo),lg+' 승패 합 불일치'); const w0=JSON.stringify(gm.W); ovgFinish(lg,L); ok(JSON.stringify(gm.W)===w0&&G.day===d0,lg+' 두 번 불러 경기가 더 치러짐'); }
   G.day=keep; });
 T('[검증 12-02 동부·서부 바꾸기] 미국으로 새로 보내면 한쪽을 맡는다. 쪽을 바꾼 날은 새 쪽도 덜 알고 적응 기간이 지나야 제대로 안다. 같은 날 되돌리기는 거절',()=>{ fresh(); const K=(l,h)=>wkKnow(G.user,l,h);
@@ -24477,11 +24478,13 @@ T('[ovs-league1-1212 해외 리그] 5개 리그 경기 합과 타자·투수 기
   const all=[...G.ovr.L,...G.wps.L].map(p=>p.cu).concat(G.abroad.map(p=>p.plate),G.ovp.L.map(p=>p.plate),(G.fmarket||[]).map(id=>G.players[id]?.ovPlateLive)).filter(p=>p?.sim);
   for(const lg of OVL_LGS){
     const gm=G.ovl[lg].cur.gm;
-    ok(gm.stat===1&&gm.W.every((w,c)=>w+gm.Lo[c]===OVL_G[lg]),lg+' 경기 수');
+    /* old→new: include draws, pitcher batting lines and unearned automatic runners. */
+    ok(gm.stat===1&&gm.W.every((w,c)=>w+gm.Lo[c]+(gm.T?.[c]||0)===OVL_G[lg]),lg+' 경기 수');
     ok(sum(gm.W)===sum(gm.Lo)&&sum(gm.RS)===sum(gm.RA),lg+' 승패 또는 득실점');
     gm.tot.forEach((t,c)=>{
-      const L=all.filter(p=>ovlKey(p.l||p.lvl)===lg&&p.c===c),B=L.filter(p=>p.pa),P=L.filter(p=>p.bf);
-      ok(sum(B.map(p=>p.r))===gm.RS[c]&&sum(P.map(p=>p.er))===gm.RA[c],lg+' 타자 득점·투수 자책 '+c);
+      const L=all.filter(p=>ovlKey(p.l||p.lvl)===lg&&p.c===c),B=L.flatMap(p=>p.bat?[p.bat]:p.pa?[p]:[]),P=L.filter(p=>p.bf);
+      ok(sum(B.map(p=>p.r))===gm.RS[c]&&sum(P.map(p=>p.r))===gm.RA[c],lg+' 타자 득점·투수 실점 '+c);
+      ok(P.every(p=>p.er+(p.ue||0)===p.r&&(!p.ue||lg==='MLB'||lg==='AAA')),lg+' 투수 자책·승부치기 비자책 '+c);
       ok(sum(B.map(p=>p.pa))===t[0]&&sum(P.map(p=>p.outs))===t[12],lg+' 타석·이닝 합 '+c);
       ok(t[0]===t[1]+t[6]+t[7]+t[11]&&t[2]>=t[3]+t[4]+t[5],lg+' 타석 분류 '+c);
     });
@@ -35970,6 +35973,351 @@ T('[QC 12-15 예상 대진] 단일 리그 시절을 조회한 뒤 개막 전 양
   Q.UI.psY=G.year;Q.UI.psOptions=null;const again=Q.psBracket();
   ok(again===live&&options().join()===[y,G.year].join()&&again.includes('지난 시즌 정규시즌 순위 기준 예상 대진'),'지난 시즌 순위를 쓴 예상 대진으로 복귀 실패');
   ok(JSON.stringify(G)===before&&__rngCalls()===n,'시즌 조회 중 저장·난수 변동');
+});
+function ovgmFixture(){
+  DEMO.on=false;buildWorld({lite:true});claimTeam(6);ovlInit();wpsMigrate();ovsWorldStart();
+  G.gmP={name:'김해외',age:40,ay0:G.year};G.startY=G.year;G.day=ovgWin()[0]-1;
+}
+T('[해외 단장 12-15] 네 리그 78개 구단에 단장 한 명씩, 사용자 취임과 이직·사임·국내 복귀, 월급 중복 방지',()=>{
+  ovgmFixture();
+  const before=JSON.stringify(G),id=ovgmOffice('MLB',0).id,main=__rngState(),calls=__rngCalls();
+  ok(!G.ovgm&&before===JSON.stringify(G),'단장 미리보기는 읽기 전용');
+  ovgDaily();const all=()=>Object.values(G.ovgm.clubs).flat();
+  ok(all().length===78&&all().every(o=>o.n&&o.id&&!o.user)&&new Set(all().map(o=>o.id)).size===78,'AI 단장 정원');
+  ok(ovgmSlot('MLB',0).id===id&&ovsStaff('MLB',0).gm.n===ovgmOffice('MLB',0).n,'인물 일치');
+  G.rep=80;const otherGms=G.teams.map(t=>t.gm),oldJobs=(G.jobs||[]).length;
+  ok(!!ovgmTake('LMB',0)&&!!ovgmTake('MLB',-1)&&!G.unemp,'취임 불가 구단 거절');
+  let prev;
+  for(const lg of OVGM_LEAGUES){
+    ok(ovgmTake(lg,0)===''&&ovgmOwn(lg,0)&&all().filter(o=>o.user).length===1,lg+' 취임');
+    ok(G.unemp&&G.user===6&&team(6).gm&&ovgmSlot(lg,0).n==='김해외'&&!!ovgmTake(lg,0),lg+' 국내 권한 이관과 중복 거절');
+    ok(ovgmPolicy(lg,0,'youth')===''&&!!ovgmPolicy(lg,1,'win')&&!!ovgmPolicy(lg,0,'win',true),lg+' 단장 결정 권한');
+    if(prev)ok(!ovgmSlot(prev,0).user&&ovgmSlot(prev,0).serial===2,prev+' 후임 자동 임명');
+    prev=lg;
+  }
+  ok(!G.mail.some(m=>m.subj==='단장직에서 물러났습니다')&&(G.jobs||[]).length===oldJobs&&G.teams.every((t,c)=>c===G.user||t.gm===otherGms[c]),'즉시 이직 때 야인 안내·국내 단장 교체 금지');
+  G.day=dnum(G.year,4,1);const cash=personalState().cash,sal=ovgmSlot('CPBL',0).sal;
+  ovgmPay();ovgmPay();ok(ovgmJob().earn===sal/12&&personalState().cash===cash+sal/12,'단장 월급');
+  const saved=JSON.stringify(G);G=JSON.parse(saved);worldReset();ovgmInit();ovgmPay();
+  ok(ovgmOwn('CPBL',0)&&JSON.stringify(G)===saved,'저장 직후 취임·월급 보존');
+  ok(ovgmLeave()===''&&!!ovgmLeave()&&!ovgmJob()&&G.unemp&&all().every(o=>!o.user),'자진 사임');
+  ok(ovgmTake('NPB',1)===''&&ovgmOwn('NPB',1),'다시 취임');
+  ok(__rngState()===main&&__rngCalls()===calls,'취임·인사에서 주 난수를 씀');
+  switchTeam(3);ok(!ovgmJob()&&!G.ovgm.job&&!G.unemp&&G.user===3&&!ovgmSlot('NPB',1).user,'국내 복귀 후임');
+});
+T('[해외 단장 12-15] 경기 일정과 홈·원정, 지구 대진, 리그별 경기·등록 규정',()=>{
+  ovgmFixture();const before=__rngCalls();ovgDaily();
+  for(const lg of OVGM_LEAGUES){
+    const days=ovgmSchedule(lg),n=OVL_C[lg].length,groups=ovsPlateGroups(lg,G.year);
+    ok(days.length===OVL_G[lg]&&days.every(d=>new Set(d.flat()).size===n&&d.length===n/2),lg+' 중복 대진');
+    for(let c=0;c<n;c++){
+      const opp=days.map(d=>d.find(x=>x.includes(c))),home=opp.filter(p=>p[0]===c).length,div=OVL_C[lg][c][2];
+      const foes=opp.map(([a,b])=>a===c?b:a),same=foes.filter(i=>OVL_C[lg][i][2]===div);
+      ok(Math.abs(2*home-days.length)<=1,lg+' 홈 배분 '+c);
+      if(lg==='MLB')ok(same.length===52&&ovgmRegional(lg,Math.floor(div/3),foes).length===114&&new Set(foes).size===29,'미국 지구 경기');
+      if(lg==='MLB'){
+        const inter=opp.filter(([a,b])=>Math.floor(a/15)!==Math.floor(b/15));
+        ok(inter.length===48&&inter.filter(p=>p[0]===c).length===24,'교류전 홈 배분');
+        const other=inter.map(p=>p[0]===c?p[1]:p[0]);
+        const next=ovgmSchedule('MLB',G.year+1);
+        for(const f of new Set(other)){
+          const series=inter.filter(p=>p.includes(f));
+          if(c%15===f%15)ok(series.length===6&&series.filter(x=>x[0]===c).length===3,'라이벌 6경기');
+          else{
+            const park=series[0][0],following=next.flat().filter(p=>p.includes(c)&&p.includes(f));
+            ok(series.length===3&&series.every(p=>p[0]===park)&&following.length===3&&following.every(p=>p[0]!==park),'교류전 개최지 교대');
+          }
+        }
+      }
+      if(lg==='AAA')ok(ovgmRegional(lg,Math.floor(div/2),foes).length===150,'산하 리그 교차 경기');
+      if(lg==='NPB')ok(same.length===125&&new Set(foes).size===11,'일본 교류전');
+      if(lg==='CPBL')for(const f of new Set(foes))ok(foes.filter(i=>i===f).length===24&&foes.slice(0,60).filter(i=>i===f).length===12,'대만 전후기');
+      const {active,registered,limit}=ovgmSelect(lg,c,groups[c]),imports=L=>L.filter(p=>ovgmImport(p,limit));
+      ok(active.length<=limit.active&&new Set(active.map(p=>p.id)).size===active.length&&active.filter(p=>!p.p).length>=9,lg+' 출전 정원 '+c);
+      if(lg==='MLB')ok(active.filter(p=>p.p).length<=13&&r40Count(c)<=40,'미국 투수·40인 정원');
+      else ok(registered.length<=limit.registered&&registered.length>=active.length,lg+' 등록 정원');
+      if(limit.native)ok(imports(active).length<=limit.foreign&&imports(registered).length<=limit.imports,lg+' 외국인 정원');
+      if(lg==='NPB')for(const p of [false,true])ok(imports(active).filter(e=>!!e.p===p).length<=3&&imports(registered).filter(e=>!!e.p===p).length<=4,'일본 투타 정원');
+    }
+  }
+  ok(ovgmLimits('MLB',dnum(G.year,9,1)).active===28&&ovgmLimits('MLB',dnum(G.year,9,1)).pitch===14,'9월 정원');
+  ok(!ovgmUsesDH('NPB',0,2026)&&ovgmUsesDH('NPB',0,2027)&&ovgmUsesDH('NPB',6,2026),'일본 지명타자');
+  ok(ovgmTax(24400)===0&&ovgmTax(25400)===200&&ovgmTax(25400,1)===300&&ovgmTax(25400,2)===500,'누진 사치세');
+  ok(__rngCalls()===before,'일정·명단 조회 난수');
+});
+T('[해외 단장 12-15] 기용 지시와 승격·강등, 교환·연장 가격 및 마감일 재검증, AI 구단 자율 운영',()=>{
+  ovgmFixture();ovgDaily();const main=__rngCalls();
+  ok(!ovgmTake('MLB',0),'취임');
+  const lg='MLB',c=0,people=ovsPlateGroups(lg,G.year)[c],t=ovgmField(lg,c,people,0);
+  const bat=t.roster.pool.find(p=>!p.p&&!t.bat.includes(p));
+  ok(!ovgmAssign(lg,c,bat.id,'focus')&&ovgmLineup(lg,c).batting.some(b=>b.id===bat.id),'우선 기용');
+  ok(!ovgmAssign(lg,c,bat.id,'reserve')&&!r40Active(c).has(String(bat.id)),'명단 제외');
+  ok(!ovgmAssign(lg,c,bat.id,'auto')&&!!ovgmAssign(lg,1,bat.id,'focus'),'위임과 잘못된 권한');
+  const {up,down}=ovgmCallOptions(lg,c)[0],off=ovgmSlot('MLB',c);
+  ok(!ovgmCall(lg,c,up.i,down.i)&&up.lg==='MLB'&&down.lg==='AAA'&&r40On40(up)&&r40Count(c)<=40,'40인 승격');
+  ok(!!ovgmCall(lg,c,up.i,down.i)&&ovgmSlot('AAA',c).promoted===1,'중복 승격 거부');
+  const {a,b}=ovgmTradeOptions(lg,c)[0],orig=b.c;
+  ok(!ovgmTrade(lg,c,a.i,b.i)&&a.c===orig&&b.c===c&&!!ovgmTrade(lg,c,a.i,b.i),'맞교환');
+  const player=ovgmCompact().find(e=>ovgmExtendOffer(lg,c,e)?.ok),years=player.ct.y,budget=off.budget;
+  off.budget=0;ok(!!ovgmExtend(lg,c,player.i)&&player.ct.y===years,'예산 초과 거절');
+  off.budget=budget;ok(!ovgmExtend(lg,c,player.i)&&player.ct.y>years&&!!ovgmExtend(lg,c,player.i),'연장과 중복 거절');
+  const first=ovgWin()[0];let count=0;
+  for(let i=0;i<45;i++){G.day=first+i;ovgDaily();if(i%7===0){count+=ovgmWeek();ok(!ovgmWeek(),'같은 주 중복 결정');}}
+  ok(count>0&&off.deal===first-1&&off.month==null,'AI 자율 운영과 사용자 결정 보호');
+  G.day=dnum(G.year,8,1);ok(!ovgmTradeOptions('MLB',0).length&&!ovgmWindow('NPB')&&ovgmWindow('CPBL'),'리그별 거래 마감');
+  ok(__rngCalls()===main,'거래·AI 운영이 주 난수 사용');
+});
+T('[해외 단장 12-15] 분할 시즌 진출 조건과 대만 우승팀 1승 우대, 정규시즌과 포스트시즌 분리, 계약 평가',()=>{
+  ovgmFixture();ovgDaily();ok(!ovgmTake('NPB',0),'일본 취임');
+  const start=__rngCalls(),counts={MLB:12,AAA:4,NPB:6,CPBL:3};
+  for(const lg of OVGM_LEAGUES){
+    const L=G.ovl[lg],C=L.cur,gm=C.gm,day=G.day;
+    ovgFinish(lg,L);const reg=JSON.stringify([gm.W,gm.Lo,gm.T,gm.RS,gm.RA,gm.tot]);
+    const end=ovgWin()[1];ovgmPostThrough(lg,C,end);
+    ok(gm.ps.po.length===counts[lg]&&new Set(gm.ps.po).size===counts[lg]&&gm.ps.ch==null,lg+' 진출 자격');
+    if(ovgmSplit(lg))ok(ovgmHalves(lg,gm).every(h=>h.gp===OVL_G[lg]/2),lg+' 전후기 길이');
+    if(lg==='NPB')ok(gm.ps.series.filter(s=>s.adv).length===2,'일본 1위 1승 부여');
+    if(lg==='CPBL'){
+      const copy=JSON.parse(JSON.stringify(gm)),second=ovgmHalves(lg,copy)[1].order;
+      for(const sweep of [true,false]){
+        copy.half.order=second.slice();if(!sweep)copy.half.order.reverse();
+        const ps=ovgmBracket(lg,copy,G.year);
+        ok(ps.series[0].adv===Number(!sweep)&&ps.series[1].adv===Number(sweep),'통합 우승 1승 배분');
+      }
+    }
+    ovgmPostThrough(lg,C,end+5);const saved=JSON.parse(JSON.stringify(C));
+    ovgmPostThrough(lg,C,end+50);ovgmPostThrough(lg,saved,end+50);
+    ok(G.day===day&&JSON.stringify(saved.gm.ps)===JSON.stringify(gm.ps)&&!ovgmPostThrough(lg,C,end+60),lg+' 저장 복원 대진·중복');
+    ok(JSON.stringify([gm.W,gm.Lo,gm.T,gm.RS,gm.RA,gm.tot])===reg,lg+' 가을야구 기록 분리');
+    const champ=gm.ps.ch,h=withRng(1,()=>ovlClose(lg,L,G.year));
+    ok(h.ch===champ&&h.br.length===OVL_BR_N[lg]&&h.post.every(g=>g.length)&&h.board.length===OVL_C[lg].length,lg+' 우승·정산');
+    const board=JSON.stringify(G.ovgm);ovgmReview(lg,h);ok(JSON.stringify(G.ovgm)===board,lg+' 평가 중복');
+  }
+  ok(__rngCalls()===start,'가을야구 주 난수');
+});
+T('[해외 단장 12-15] 겨울에 직접 해외 취임, 국내 구단과 기존 시즌 유지, 새 경기 규정은 다음 개막 전부터',()=>{
+  DEMO.on=false;buildWorld({lite:true});
+  const home=team(0),gm=home.gm,players=foreignOf(0).map(p=>p.id);
+  claimTeam(0,undefined,true);G.startY=G.year;G.gmP={name:'김해외',age:41,y0:G.year,bg:'corp'};
+  const main=__rngCalls();
+  ok(!ovgmBegin('AAA',0)&&ovgmOwn('AAA',0)&&!G.myC.stints.length&&userRole()==='overseas','경력 시작');
+  ok(home.gm&&(!gm||home.gm===gm)&&players.every(id=>G.players[id].team===0),'국내 선수·단장 보존');
+  ok(!!ovgmBegin('MLB',1)&&ovgmOwn('AAA',0),'같은 시작 거부');
+  ok(__rngCalls()===main,'시작 보조 난수');
+  ovgmFixture();ovgStart();
+  G.day=ovgWin()[0]+10;
+  const old=G.ovl.NPB.cur.gm;ovgPlayDay('NPB',G.ovl.NPB);
+  const lines=JSON.stringify(old);
+  ovgmPrepare();ok(!old.rules&&JSON.stringify(old)===lines,'이미 진행 중인 시즌 유지');
+  ok(!ovgmTake('NPB',0)&&ovgmOwn('NPB',0)&&!old.rules,'기존 시즌에서도 이직');
+  G.day=dnum(G.year,11,1);withRng(7,()=>ovlSeasonEnd());
+  G.year++;G.day=dnum(G.year,1,1);withRng(8,()=>ovlNewYear());ovgDaily();
+  ok(OVGM_LEAGUES.every(lg=>ovgmSeason(lg))&&ovgmOwn('NPB',0),'새 시즌 전환');
+});
+T('[해외 단장 12-15] 주간 진행과 월별 일정·팀 기록 정합성, 다음 경기와 우승일의 단장 스냅샷',()=>{
+  ovgmFixture();ovgDaily();ok(!ovgmTake('AAA',0),'취임');
+  const lg='AAA',L=G.ovl[lg],gm=L.cur.gm,main=__rngCalls();
+  const expected=ovgmCalendarRows(lg,0,G.year,gm);
+  ok(ovgmNextDay()===expected[0].d,'개막일');
+  G.day=expected[20].d;ovgDaily();
+  ok(ovgmGP(gm)===21&&ovgmNextDay()===expected[21].d&&ovgDaily()===0,'생략한 날짜 보충');
+  const end=ovgWin()[1];G.day=end;ovgmThrough(lg,L,G.day);ovgmPostThrough(lg,L.cur,G.day);
+  const incumbent=ovgmSlot(lg,0).id;
+  G.day=end+6;ovgmPostThrough(lg,L.cur,G.day);
+  ok(gm.ps.ch!=null&&gm.board[0].id===incumbent&&ovgmFirstYear(lg)===G.year+1,'우승일 단장 평가');
+  ok(!ovgmTake(lg,1)&&ovgmSlot(lg,1).sy===G.year+1,'우승 후 새 계약');
+  const before=JSON.stringify(G.ovgm);const h=withRng(9,()=>ovlClose(lg,L,G.year));
+  ok(h.board[0].id===incumbent&&h.board[1].id!==incumbent&&JSON.stringify(G.ovgm)===before,'이전 성적 가로채기·중복 평가');
+  for(let c=0;c<h.w.length;c++){
+    const rows=ovgmCalendarRows(lg,c,G.year,h),reg=rows.filter(x=>!x.post);
+    ok(reg.length===150&&reg.every(x=>x.inn>=9&&x.for!==x.against),'일정과 이닝');
+    ok(reg.filter(x=>x.for>x.against).length===h.w[c]&&reg.reduce((s,r)=>s+r.for,0)===h.rs[c]&&reg.reduce((s,r)=>s+r.against,0)===h.ra[c],'팀 성적 일치 '+c);
+    ok(rows.some(x=>x.post)===h.po.includes(c)&&new Set(rows.map(x=>x.d)).size===rows.length,'가을야구 일정 '+c);
+  }
+  ok(__rngCalls()===main,'승인·일정·평가 난수');
+});
+T('[해외 단장 12-15] 40인 한도와 옵션 소진·5회 강등, 웨이버 공시와 중복 이동 거절',()=>{
+  ovgmFixture();ovgDaily();ok(!ovgmTake('MLB',0),'미국 취임');
+  G.day=dnum(G.year,5,10);
+  const c=0,main=__rngCalls(),players=ovgmCompact();
+  const pool=players.filter(e=>e.lg==='AAA'&&e.c===0&&ovgmReady(e));
+  for(const e of pool)if(r40Count(c,players)<40)e.r40=1;
+  ok(r40Count(c,players)===40,'40인 한도 도달');
+  const opts=()=>ovgmCallOptions('MLB',0);
+  const pairs=opts();
+  ok(pairs.length&&pairs.every(x=>r40On40(x.up)||x.dfa),'40인에 빈자리 필요');
+  const {up,down}=pairs[0];down.ogOptions={y:G.year,n:5};
+  ok(opts().some(p=>p.up===up&&p.down===down&&p.dfa),'6번째는 양도 지명');
+  ok(!ovgmCall('MLB',c,up.i,down.i)&&down.dfa&&!r40On40(down)&&r40On40(up),'웨이버 공시');
+  ok(!opts().some(p=>p.down===up||p.up===down)&&!ovgmMovable(down),'재이동 불가');
+  const next=opts()[0];next.down.opy=[G.year-3,G.year-2,G.year-1];
+  ok(opts().find(p=>p.up===next.up&&p.down===next.down).dfa,'옵션 3년 소진');
+  ok(r40Dfa(next.down,'검증')&&next.down.lg==='AAA'&&!r40Dfa(next.down,'중복'),'시즌 중 양도 지명');
+  ok(__rngCalls()===main,'웨이버 난수');
+});
+T('[해외 단장 12-15] 목표 달성 계약 연장·부진 경질, 해외 단장 경력·즉시 후임, 평가 메일',()=>{
+  ovgmFixture();ovgDaily();ok(!ovgmTake('CPBL',0),'대만 취임');
+  const o=ovgmSlot('CPBL',0),main=__rngCalls();
+  o.end=G.year;o.goal='post';
+  const win={y:G.year,w:[76,70,65,55,50,44],po:[0,1,2],ch:0};
+  ovgmReview('CPBL',win);
+  ok(win.board[0].met&&win.board[0].decision==='재계약'&&o.end===G.year+3&&ovgmOwn('CPBL',0),'재계약');
+  o.trust=25;o.goal='even';
+  const loss={y:G.year+1,w:[40,80,75,70,50,45],po:[1,2,3],ch:1};
+  ovgmReview('CPBL',loss);
+  ok(!loss.board[0].met&&loss.board[0].decision==='경질'&&!ovgmJob()&&G.unemp,'경질');
+  const stats=G.ovgm.history[0].record;
+  ok(stats.seasons===2&&stats.w===116&&stats.l===124&&stats.titles===1&&stats.po===1&&stats.met===1,'퇴임 뒤 구단별 평가 실적 보존');
+  ok(G.ovgm.history[0].reason==='경질'&&!ovgmSlot('CPBL',0).user&&ovgmSlot('CPBL',0).n!==o.n,'후임과 경력');
+  ok(G.stops.some(m=>m.kind==='경력'&&m.subj.includes('경질')),'경질 시 멈춤');
+  ok(__rngCalls()===main,'평가 난수');
+});
+T('[해외 단장 12-15] 겨울 협상 잔류·영입 경쟁, 보류 예산과 철회·마감·재개 시 계약 중복 방지',()=>{
+  ovgmFixture();ovgDaily();ok(!ovgmTake('CPBL',0),'대만 취임');
+  const lg='CPBL',main=__rngCalls(),o=ovgmSlot(lg,0);
+  G.day=dnum(G.year,11,2);
+  const e=ovrAll().find(e=>e.lg===lg&&e.c===1&&e.a>=24&&e.a<=35&&e.rr&&ovgmMovable(e)&&!G.players?.[e.i]);
+  const {i:id}=e,ct=e.ct.amt;
+  o.budget=ovgmSlot(lg,1).budget=100000;
+  ovgmWinterOpen(new Map([[id,lg+':1']]));
+  const m=G.ovgm.market,base=ovgmFinance(lg,0).left;
+  ok(m.pool[id]&&!ovgmMovable(e)&&!ovgmTradeOptions(lg,1).some(x=>x.a.i===id),'협상 선수 거래 잠금');
+  ok(!!ovgmWinterBid(lg,0,id,99)&&!!ovgmWinterBid(lg,1,id,115)&&!!ovgmWinterBid(lg,0,id,115,true),'권한과 요율');
+  ok(!ovgmWinterBid(lg,0,id,105)&&ovgmFinance(lg,0).left===base-Math.ceil(ct*1.05),'예약 금액');
+  ok(!ovgmWinterBid(lg,0,id,0)&&ovgmFinance(lg,0).left===base,'철회 복원');
+  o.budget=0;ok(!!ovgmWinterBid(lg,0,id,130),'예산 초과 거부');o.budget=100000;
+  ok(!ovgmWinterBid(lg,1,id,105,true)&&!ovgmWinterBid(lg,0,id,130),'잔류·영입 제안');
+  G=JSON.parse(JSON.stringify(G));worldReset();G.day=m.deadline;
+  ok(!!ovgmWinterBid(lg,0,id,0),'마감 후 철회 불가');
+  ovgmWinterTick();
+  const signed=wpsGet(id);
+  ok(!G.ovgm.market&&signed.c===0&&signed.ct.amt===Math.ceil(ct*1.30)&&!ovgmFinance(lg,0).reserved,'경쟁 계약');
+  const log=JSON.stringify(signed.moves);ovgmWinterTick();
+  ok(JSON.stringify(signed.moves)===log&&ovgmCompact().filter(p=>p.i===id).length===1,'중복 계약 방지');
+  ok(__rngCalls()===main,'협상 난수');
+});
+T('[해외 단장 12-15] 단장의 40인 보호·양도 지명, 웨이버 신청·철회·7일째 승계와 재검증',()=>{
+  ovgmFixture();ovgDaily();ok(!ovgmTake('MLB',0),'취임');
+  const main=__rngCalls(),c=0,all=r40People();
+  const bench=()=>all.find(e=>e.lg==='AAA'&&r40On40(e)&&ovgmFortyReady(e,c));
+  if(r40Count(c)>=40)ok(!ovgmFortyAction(c,bench().i,false),'공간 확보');
+  const p=all.find(e=>e.lg==='AAA'&&!r40On40(e)&&ovgmFortyReady(e,c)&&!e.opy?.length);
+  const count=r40Count(c);
+  ok(!!ovgmFortyAction(1,p.i,true)&&!ovgmFortyAction(c,p.i,true)&&r40Count(c)===count+1,'담당 구단만 보호');
+  ok(!!ovgmFortyAction(c,p.i,true)&&!ovgmFortyAction(c,p.i,false)&&p.dfa&&!r40On40(p),'보호 해제는 웨이버');
+  ok(!!ovgmClaim(c,p.i,true),'자기 구단 영입 신청 금지');
+  const e=all.find(x=>x.lg==='MLB'&&x.c===1&&ovgmReady(x)&&!G.players?.[x.i]);
+  e.a=34;const original=e.ct.amt,old=ovgmSlot('MLB',c).budget;
+  ok(r40Dfa(e,'검증'),'상대 구단 공시');
+  ovgmSlot('MLB',c).budget=0;ok(!!ovgmClaim(c,e.i,true),'예산 부족');
+  ovgmSlot('MLB',c).budget=old+original*3;
+  ok(!ovgmClaim(c,e.i,true)&&!!ovgmClaim(c,e.i,true)&&!ovgmClaim(c,e.i,false),'신청·철회');
+  ok(!ovgmClaim(c,e.i,true),'재신청');
+  G.day+=6;ovgmWaiversDue();ok(e.dfa&&e.c===1,'7일 전에는 보류');
+  G.day++;ovgmWaiversDue();
+  ok(!e.dfa&&e.c===0&&e.lg==='AAA'&&r40On40(e)&&e.ct.amt===original&&r40Count(c)<=40,'계약 승계');
+  ok(!!ovgmClaim(c,e.i,true)&&__rngCalls()===main,'마감 후 거부와 주 난수');
+});
+T('[해외 단장 12-15] 유효한 해외 영입 동의만 이동 보류, 문의가 끝나면 원 선수의 이력과 관찰 기록을 유지하고 승격',()=>{
+  ovgmFixture();ovgDaily();ok(!ovgmTake('MLB',0),'취임');
+  const pair=ovgmCallOptions('MLB',0).find(x=>!G.players[x.up.i]&&!x.dfa);
+  const e=pair.up,ct=JSON.stringify(e.ct),main=__rngCalls(),tools=JSON.stringify(e.r);
+  const p=G.players[e.i]={id:e.i,team:null,ovRecruit:{lg:e.lg,c:e.c,ct,window:'trial'}};
+  e.kop={id:'trial',start:G.day-1,end:G.day+3,lg:e.lg,c:e.c,ct,consent:1};
+  ok(!ovgmMovable(e)&&!!ovgmCall('MLB',0,e.i,pair.down.i),'유효한 영입 동의 보호');
+  e.kop.end=G.day-1;
+  ok(ovgmMovable(e)&&!ovgmCall('MLB',0,e.i,pair.down.i)&&e.lg==='MLB','동의 만료 뒤 승격');
+  ok(ovqRecruitStale(p)==='move'&&G.players[e.i]===p&&JSON.stringify(e.r)===tools&&__rngCalls()===main,'원 선수와 문의 기록 분리');
+});
+T('[해외 단장 12-15] 해외 현직도 국내 단장직 제의를 끌 수 있고 이직으로는 풀리지 않으며 사임 후 남은 제의 복원',()=>{
+  ovgmFixture();ovgDaily();ok(!ovgmTake('NPB',0),'일본 취임');
+  const main=__rngCalls();jobMuteSet(true);
+  const j=withRng(17,()=>jobOffer(3,true,{sal:500,yrs:2}));
+  ok(jobMuted()&&j.hid&&j.muted&&!!jobAnswer(j.id,true),'해외 현직에게 제의 숨김');
+  ok(!ovgmTake('AAA',1)&&j.hid&&jobMuted(),'해외 구단 간 이직');
+  ok(!ovgmLeave()&&!jobMuted()&&!j.hid&&!j.muted&&!j.done&&G.mail.some(m=>m.ctx?.jobId===j.id),'사임 후 남은 제의');
+  ok(__rngCalls()===main,'이직·제의 공개 난수');
+});
+T('[해외 단장 12-15] 먼저 진출한 구단의 다음 날짜와 홈 어드밴티지, 일본 결승 개최지 교대',()=>{
+  ovgmFixture();ovgDaily();ok(!ovgmTake('MLB',0),'미국 취임');
+  const end=ovgWin()[1],ps={lg:'MLB',y:G.year,order:[1,0],po:[0,1],series:[
+    {winner:0},{},{a:-1,b:-2,need:4,offset:23,games:[]}
+  ]};
+  G.day=end+18;G.ovl.MLB.cur.gm.ps=ps;
+  const final=ps.series[2];
+  ok(!ovgmResolveSeries(ps,final)&&final.a===0&&final.b<0&&ovgmNextDay()===end+23,'승자 대기 우선 배정');
+  ps.series[1].winner=1;
+  ok(ovgmResolveSeries(ps,final)&&ovgmPostHost(final)===1,'결승은 연간 상위 구단 홈');
+  const hosts=[];for(let i=0;i<7;i++){hosts.push(ovgmPostHost(final));final.games.push([]);}
+  ok(hosts.join(',')==='1,1,0,0,0,1,1','결승 2-3-2');
+  for(const y of [2026,2027]){
+    const s={a:0,b:6,need:4,games:[]};
+    ok(ovgmResolveSeries({lg:'NPB',y,series:[s]},s)&&s.a===6*(y%2),'일본 개최지 '+y);
+  }
+});
+T('[해외 단장 12-15] 비시즌에도 같은 40인·기용 명단, 연장 계약 선수는 겨울 보강 뒤에도 남는다',()=>{
+  ovgmFixture();ovgDaily();ok(!ovgmTake('MLB',0),'취임');
+  const main=__rngCalls();
+  G.day=dnum(G.year,11,10);G.ovr.y=G.year;delete G.ovl.MLB.cur;
+  const c=0,lg='MLB',o=ovgmSlot(lg,c);
+  const bat=ovgmExpectedField(lg,c).bat.find(p=>p.k===0&&ovgmFortyReady(p.e,c));
+  ok(r40Active(c).has(String(bat.id))&&!!ovgmFortyAction(c,bat.id,false),'현역 제외 선행');
+  ok(!ovgmAssign(lg,c,bat.id,'reserve')&&!r40Active(c).has(String(bat.id))&&!ovrClubLineup(lg,c).batting.some(p=>p.id===bat.id),'겨울 기용 명단 일치');
+  ok(!ovgmFortyAction(c,bat.id,false)&&bat.e.dfa,'겨울 양도 지명');
+  const e=ovrAll().find(e=>e.lg===lg&&e.c===c&&e.P&&e.ro==='RP'&&ovgmMovable(e));
+  e.ct.y=1;e.a=27;e.dp=1;o.budget=50000;
+  for(const k in e.r)e.r[k]=20;
+  const before=e.ct.amt;
+  ok(!ovgmExtend(lg,c,e.i)&&e.ogEnd===G.year+3&&ovgmKeepDeal(e),'겨울 연장 보장 기간');
+  for(let i=0;i<6;i++)G.ovr.L.push({...e,i:G.ovr.nid++,n:'깊이'+i,ogEnd:undefined,ogLock:undefined,r:{stf:58,ctl:57,sta:48},ct:{y:1,amt:100}});
+  withRng(55,()=>{ovrFill(G.year);ovrDepth(G.year,undefined,undefined,false,true);});
+  ok(ovrAll().includes(e)&&!e.out&&e.ct.amt>before,'초과 전력 정리 뒤에도 유지');
+  G.year=e.ogEnd;ok(!ovgmKeepDeal(e),'만료 뒤에는 보장 종료');
+  ok(__rngCalls()===main,'겨울 기용과 계약 처리 난수');
+});
+T('[해외 단장 12-15] 부상으로 야수가 모자라면 등록 투수가 타격을 맡고 타격 기록은 분리한다',()=>{
+  ovgmFixture();ovgDaily();
+  const lg='NPB',C=G.ovl[lg].cur,c=1,groups=ovsPlateGroups(lg,G.year),native=groups[c].filter(p=>p.k===0&&ovgmNation(p)==='일본');
+  const bats=native.filter(p=>!p.p),arms=native.filter(p=>p.p);
+  ok(bats.length>=8&&arms.length>=6,'일본 구단 명단 준비');
+  const main=__rngCalls();
+  for(const n of [8,7]){
+    groups[c]=[...bats.slice(0,n),...arms];
+    const t=ovgmField(lg,c,groups[c],C.gm.sp[c]);
+    ok(t.bat.length===9&&new Set(t.bat.map(p=>p.id)).size===9&&t.bat.at(-1).id===t.sp.id,'결원 보완');
+    ok(t.bat.every(p=>t.roster.active.some(q=>q.id===p.id))&&t.spots.get(t.sp.id)==='P','등록 명단 밖 출전 금지');
+    const extra=t.bat.filter(p=>p.k===-2);
+    ok(extra.length===9-n&&extra.every(p=>p.id===t.sp.id||!t.arms.includes(p.arm)),'등판하지 않는 예비 야수');
+    withRng(n,()=>ovgmGame(lg,C,groups,c,6));
+    ok(extra.every(p=>p.arm.e.cu?.bat?.pa>0&&p.arm.e.cu.pa==null),'투수 타격 기록 분리');
+  }
+  ok(__rngCalls()===main,'대체 타자 추가 난수');
+});
+T('[해외 단장 12-15] 날짜 진행에 해외 구단의 경기 점수와 해당 지구의 순위를 표시하고 기록을 바꾸지 않는다',()=>{
+  ovgmFixture();ovgDaily();ok(!ovgmTake('AAA',2),'취임');
+  const j=ovgmJob(),d=ovgmNextDay(),main=__rngCalls();
+  ok(!ovgmRunTable(j).length&&!ovgmRunGame(j,d-1)&&ovgmRunGame(j,d).for==null,'개막 전 정보');
+  G.day=d;ovgDaily();
+  const before=JSON.stringify(G),game=ovgmRunGame(j,d),table=ovgmRunTable(j),gm=G.ovl.AAA.cur.gm;
+  ok(game.for===gm.RS[j.c]&&game.against===gm.RA[j.c]&&game.for!==game.against,'당일 경기');
+  ok(table.length===10&&table.some(r=>r.tid===j.c&&r.w===gm.W[j.c])&&table.every(r=>OVL_C.AAA[r.tid][2]===OVL_C.AAA[j.c][2]),'지구별 순위');
+  ok(before===JSON.stringify(G)&&__rngCalls()===main,'진행 상황 읽기');
+});
+T('[해외 단장 12-15] 시즌 도중에 취임·이직하면 실제로 맡은 기간만 경력으로 집계한다',()=>{
+  ovgmFixture();ovgDaily();const lg='CPBL',L=G.ovl[lg],gm=L.cur.gm,main=__rngCalls();
+  const days=ovgmCalendarRows(lg,0,G.year,gm),gp=r=>r.w+r.l+r.t;
+  G.day=days[11].d;ovgmThrough(lg,L,G.day);ok(!ovgmTake(lg,0),'중도 취임');
+  ok(!ovgmTenure(ovgmJob()),'취임 전에 치른 경기 제외');
+  G.day=days[19].d;ovgmThrough(lg,L,G.day);
+  const before=JSON.stringify(G.ovgm),playing=ovgmTenure(ovgmJob());
+  ok(gp(playing)===8&&JSON.stringify(G.ovgm)===before,'진행 중 조회는 읽기 전용');
+  ok(!ovgmTake(lg,1)&&gp(G.ovgm.history[0].record)===8,'첫 구단 경력');
+  G.day=days.at(-1).d;ovgmThrough(lg,L,G.day);
+  G.day+=40;ovgmPostThrough(lg,L.cur,G.day);
+  const current=ovgmJob();
+  ok(gp(current.record)===100&&gp(ovgmTenure(current))===100&&ovgmGP(gm,1)===120,'개인 100경기와 팀 120경기');
+  ok(!ovgmLeave()&&gp(G.ovgm.history[0].record)===100&&gp(G.ovgm.history[1].record)===8,'이중 집계 방지');
+  ok(__rngCalls()===main,'경력 집계 난수');
 });
 `;
 async function main(){

@@ -35,11 +35,23 @@ function r40Plan(c){ const k=G.year+':'+G.day+':'+ovrAll().length; if(!R40_PLAN|
   for(const e of L){ if(S.size>=room&&!must(e))break; if(S.size>=R40.max-big.length)break; S.add(e.i); }
   R40_PLAN.m.set(c,S); return S; }
 /* Korean / former-league players abroad on the club's 40-man (r40AbrStatus 26인/40인) take a slot too. */
-function r40AbrN(c){ let n=0; for(const a of G.abroad||[]){ if(a.back||a.end!=null||ovlKey(a.lg)!=='MLB'||a.ci!==c)continue; const h=a.cur&&a.cur.y===G.year?a.cur:(a.lines||[]).slice(-1)[0]; const s=r40AbrStatus(a,h); if(s&&s.k!=='mi')n++; } return n; }
+function r40AbrN(c){
+  if(ovgmRosterMode('MLB')){
+    let count=0;
+    for(const a of G.abroad||[])if(!a.back&&a.end==null&&ovlKey(a.lg)==='MLB'&&a.ci===c)count++;
+    for(const e of G.ovp?.L||[])if(ovsPlateKey(e.l)==='MLB'&&ovsPlatePoolClub(e,'MLB')===c)count++;
+    for(const id of G.fmarket||[]){
+      const p=G.players[id];if(!p||p.team!=null||p.ovRecruit||p.inq)continue;
+      const src=ovsPlateMarketClub(p);
+      if(ovsPlateKey(src.l)==='MLB'&&src.c===c)count++;
+    }
+    return count;
+  }
+  let n=0; for(const a of G.abroad||[]){ if(a.back||a.end!=null||ovlKey(a.lg)!=='MLB'||a.ci!==c)continue; const h=a.cur&&a.cur.y===G.year?a.cur:(a.lines||[]).slice(-1)[0]; const s=r40AbrStatus(a,h); if(s&&s.k!=='mi')n++; } return n; }
 function r40Count(c,P=r40People()){ return P.filter(e=>e.c===c&&r40On40(e)).length+r40AbrN(c); }
 /* 26-man active roster from the club's real weekly lineup; abroad Korean players on the club count too. */
 let R40_ACT=null;
-function r40Active(c){ const L=ovrClubLineup('MLB',c), k=G.year+':'+G.day+':'+L.pool; if(!R40_ACT)R40_ACT=new Map(); const hit=R40_ACT.get(c); if(hit&&hit.k===k)return hit.s;
+function r40Active(c){ if(ovgmRosterMode('MLB'))return new Set(ovgmLineup('MLB',c).pool.split(',').filter(Boolean)); const L=ovrClubLineup('MLB',c), k=G.year+':'+G.day+':'+L.pool; if(!R40_ACT)R40_ACT=new Map(); const hit=R40_ACT.get(c); if(hit&&hit.k===k)return hit.s;
   const people=ovrLineupPeople('MLB',c).filter(e=>!r40Free(e)&&!e.dfa), by=new Map(people.map(e=>[e.i,e])), S=new Set();
   const bat=e=>(e.r.con||0)*.4+(e.r.pow||0)*.4+(e.r.eye||0)*.2, pit=e=>(e.r.stf||0)*.45+(e.r.ctl||0)*.35+(e.r.sta||0)*.2;
   for(const r of [...L.batting,...L.rotation,...L.bullpen.slice(0,8)])if(by.has(r.id))S.add(r.id);
@@ -54,11 +66,15 @@ function r40Status(e){ if(!r40Big(e))return null;
   if(e.dfa)return {k:'dfa',l:'DFA',cls:'bad',t:`${dmd(e.dfa.d)} 양도 지명 · 40인 명단에서 빠져 웨이버 공시 중(${R40.dfaD}일). 다른 구단이 데려가지 않으면 마이너 이관 또는 방출`};
   if(e.rel&&r40Free(e))return {k:'rel',l:'방출',cls:'warn',t:`${dmd(e.rel.d)} ${ovlNm(e.rel.lg||'AAA',e.rel.c)}에서 방출 · 자유계약 선수(영입 문의 가능)`};
   if(r40Free(e))return {k:'fa',l:'FA',cls:'acc',t:'계약이 끝난 자유계약 선수'};
-  if(e.lg==='MLB'){ let on=false; try{ on=r40Active(e.c).has(String(e.i)); }catch(x){} return on?{k:'a26',l:'26인',cls:'good',t:'빅리그 26인 현역 명단 · '+optT}:{k:'r40',l:'40인',cls:'acc',t:'40인 명단(26인 현역 밖 대기) · '+optT}; }
+  if(e.lg==='MLB'){ let on=false; try{ on=r40Active(e.c).has(String(e.i)); }catch(x){} const count=ovgmSeason('MLB')?ovgmLimits('MLB').active:26; return on?{k:'a26',l:count+'인',cls:'good',t:'빅리그 '+count+'인 현역 명단 · '+optT}:{k:'r40',l:'40인',cls:'acc',t:'40인 명단('+count+'인 현역 밖 대기) · '+optT}; }
   if(r40On40(e))return {k:'r40',l:'40인',cls:'acc',t:'40인 명단 · 트리플A로 옵션 강등 · '+optT};
   return {k:'mi',l:'마이너',cls:'',t:e.outr?`${e.outr}년 40인 명단에서 빠져 마이너 이관(아웃라이트)`:'40인 명단 밖 마이너 계약 선수 · 빅리그에 오르려면 40인 명단에 들어가야 함'}; }
 /* Korean / former-league players abroad (G.abroad): status from their club and this season's level. */
-function r40AbrStatus(a,h){ if(!a||a.back||a.end!=null||ovlKey(a.lg)!=='MLB')return null; const lv=ovlKey(h?.lvl||'');
+function r40AbrStatus(a,h){ if(!a||a.back||a.end!=null||ovlKey(a.lg)!=='MLB')return null; if(ovgmRosterMode('MLB')&&a.ci!=null){
+    const count=ovgmLimits('MLB').active;
+    return r40Active(a.ci).has(String(a.id))?{k:'a26',l:count+'인',cls:'good',t:'빅리그 '+count+'인 현역 명단'}:{k:'r40',l:'40인',cls:'acc',t:'40인 명단 · 현역 밖 대기'};
+  }
+  const lv=ovlKey(h?.lvl||'');
   if(lv==='MLB')return {k:'a26',l:'26인',cls:'good',t:'빅리그 26인 현역 명단'};
   if(lv==='AAA')return a.from!=null||a.foreign?{k:'r40',l:'40인',cls:'acc',t:'보장 계약 · 40인 명단에 남아 트리플A로 옵션 강등'}:{k:'mi',l:'마이너',cls:'',t:'마이너 계약 · 40인 명단 밖에서 성장 중'};
   return a.from!=null?{k:'r40',l:'40인',cls:'acc',t:'보장 계약 · 40인 명단'}:{k:'mi',l:'마이너',cls:'',t:'마이너 계약 선수'}; }
@@ -72,18 +88,35 @@ function r40Relocate(e,lg,c,why){ const f=ovlFrac(G.year);
   (e.moves=e.moves||[]).push({y:G.year,d:G.day,from,fc,to:lg,tc:c,why}); if(e.moves.length>12)e.moves.splice(0,e.moves.length-12);
   if(G.ovr)delete G.ovr.lineups; R40_ACT=null; return true; }
 function r40Dfa(e,why){ if(e.dfa||r40Free(e))return false; e.dfa={y:G.year,d:G.day,c:e.c,lg:e.lg,why}; delete e.r40;
-  if(e.lg==='MLB')r40Relocate(e,'AAA',e.c,'양도 지명(DFA) · 웨이버 공시'); e.fl=e.lg;
+  if(e.lg==='MLB'){
+    // Designation itself is the waiver transaction. Once flagged, the player
+    // cannot be moved by the general swap path.
+    OVR_WAIVER_MOVE++;
+    try{r40Relocate(e,'AAA',e.c,'양도 지명(DFA) · 웨이버 공시');}finally{OVR_WAIVER_MOVE--;}
+  }
+  e.fl=e.lg;
+  if(ovgmSlot('MLB',e.c)&&ovgmLive())ovgmLog(ovgmSlot('MLB',e.c),e.n+' 양도 지명 · '+why);
   r40News(e,`${e.n}, ${ovlNm('MLB',e.dfa.c)} 양도 지명(DFA) · ${why}`,6); return true; }
 /* Waivers: worse-record clubs claim first. A club claims a player better than its weakest same-role 40-man member. */
 function r40Waiver(e,P){ const c0=e.dfa.c, n=OVL_C.MLB.length, recM=new Map(), rec=c=>{ if(recM.has(c))return recM.get(c); let v=0; try{ const r=ovlTeamRec('MLB',c,G.year); v=r?r.w-r.l:0; }catch(x){ v=0; } recM.set(c,v); return v; }; /* perf 12-08: each club's record once per waiver (the sort compared by rebuilding the whole MLB table, ~300 times); the table is pure and nothing changes during the sort */
   const order=[...Array(n).keys()].filter(c=>c!==c0).sort((a,b)=>rec(a)-rec(b)||rngHash('fm-wo',e.dfa.d,a)-rngHash('fm-wo',e.dfa.d,b));
-  if(e.a>33)return null; const role=ovrRole(e), s=r40Score(e);
-  for(const c of order){ const mine=P.filter(p=>p.c===c&&p!==e&&r40On40(p)&&ovrRole(p)===role); if(!mine.length)continue;
+  if(e.a>33&&!e.dfa.claims?.length)return null; const role=ovrRole(e), s=r40Score(e);
+  for(const c of order){
+    if(G.ovgm&&e.dfa.claims?.includes(c)&&!ovgmClaimWhy(c,e,P))return c;
+    if(e.a>33||G.ovgm&&ovgmOwn('MLB',c))continue;
+    const mine=P.filter(p=>p.c===c&&p!==e&&r40On40(p)&&ovrRole(p)===role); if(!mine.length)continue;
+    if(G.ovgm&&ovgmClaimWhy(c,e,P))continue;
     const weak=Math.min(...mine.map(r40Score)); if(s>=weak+1&&r40H('fm-claim',e.i,e.dfa.d,c)<R40.claimP)return c; }
   return null; }
-function r40Release(e,why){ const c=e.c,lg=e.lg; { const f=ovlFrac(G.year); if(e.cu&&e.cu.y===G.year&&f>0&&f<1){ ovrSaveObserved(e,f); e.ose=f; } } /* 12-05 review #83: the stint ends here (35g ovrObserved) */ delete e.dfa; delete e.r40; e.ct={...(e.ct||{amt:0}),y:0}; e.fa=1; delete e.kop; e.rel={y:G.year,d:G.day,c,lg,why};
+function r40Release(e,why){ const c=e.c,lg=e.lg; { const f=ovlFrac(G.year); if(e.cu&&e.cu.y===G.year&&f>0&&f<1){ ovrSaveObserved(e,f); e.ose=f; } } /* 12-05 review #83: the stint ends here (35g ovrObserved) */ delete e.dfa; delete e.r40; delete e.ogEnd; delete e.ogLock; e.ct={...(e.ct||{amt:0}),y:0}; e.fa=1; delete e.kop; e.rel={y:G.year,d:G.day,c,lg,why};
   r40News(e,`${e.n}, ${ovlNm('MLB',c)}에서 방출 · 자유계약 선수(${why})`,7); }
-function r40Resolve(e,P){ const c0=e.dfa.c, c=r40Waiver(e,P);
+function r40Resolve(e,P){
+  const dfa=e.dfa;if(!dfa)return null;
+  const outcome=r40ResolveNow(e,P);
+  if(G.ovgm)ovgmWaiverResult(e,dfa,outcome);
+  return outcome;
+}
+function r40ResolveNow(e,P){ const c0=e.dfa.c, c=r40Waiver(e,P);
   if(c!=null){ let mv=false; OVR_WAIVER_MOVE++; try{ mv=r40Relocate(e,'AAA',c,'웨이버 클레임 · 기존 계약 승계'); }finally{ OVR_WAIVER_MOVE--; } if(mv){ delete e.dfa; e.r40=1; e.fl=e.lg; r40News(e,`${e.n}, 웨이버 클레임으로 ${ovlNm('MLB',c0)}에서 ${ovlNm('MLB',c)} 이적 · 40인 명단`,6); return 'claim'; } }
   if(e.outr||r40MlbYears(e)>=R40.relMlbY||e.a>=R40.relAge){ r40Release(e,e.outr?'두 번째 마이너 이관 거부':'마이너 이관 거부'); return 'rel'; }
   delete e.dfa; delete e.r40; e.outr=G.year; e.fl=e.lg; r40News(e,`${e.n}, 웨이버 통과 · ${ovlNm('AAA',c0)} 마이너 이관(40인 명단 제외)`,5); return 'out'; }
@@ -105,7 +138,9 @@ function r40Sync(P=r40People()){ let n=0;
   return n; }
 /* Over the 40-man limit: the club designates its least valuable AAA 40-man people (then big-league bench) for assignment. */
 function r40Trim(P=r40People(),why='40인 명단 정원 초과'){ let n=0;
-  for(let c=0;c<OVL_C.MLB.length;c++){ const on=P.filter(e=>e.c===c&&r40On40(e)); let over=on.length+r40AbrN(c)-R40.max; if(over<=0)continue; let act=null; try{ act=r40Active(c); }catch(x){ act=new Set(); }
+  const byClub=OVL_C.MLB.map(()=>[]);
+  for(const e of P)if(r40On40(e)&&byClub[e.c])byClub[e.c].push(e);
+  for(let c=0;c<OVL_C.MLB.length;c++){ const on=byClub[c]; let over=on.length+r40AbrN(c)-R40.max; if(over<=0)continue; let act=null; try{ act=r40Active(c); }catch(x){ act=new Set(); }
     const L=on.filter(e=>e.lg==='AAA'||!act.has(String(e.i))).sort((a,b)=>(a.lg==='MLB')-(b.lg==='MLB')||r40Score(a)-r40Score(b)||b.a-a.a||a.i-b.i);
     for(const e of L){ if(over<=0)break; if(r40Dfa(e,why)){ over--; n++; } } }
   return n; }
@@ -117,7 +152,9 @@ function r40SignFree(P){ let n=0; const wk=Math.floor(G.day/7), nC=OVL_C.MLB.len
     if((e.a>=R40.retAge&&kwPlay(e)<=R40.retPlay||e.a>=37||F>=90&&e.a>=35&&mo>=6)&&mo>=R40.retMo){ if(r40H('fm-retire',e.i,wk)<R40.retP){ r40Retire(e); n++; } continue; }
     if(e.a>=37)continue; const fame=F>=55; /* was big-league games 150+ or star flag; now the fame engine */ /* famous players hold out for a big-league job: fewer minor deals, so Korea interest can grow with time unsigned */
     if(r40H('fm-sign',e.i,wk)>=(fame?R40.signFameP:R40.signP))continue;
-    const c=rngHash('fm-sign-club',e.i,wk)%nC; if(!r40Relocate(e,'AAA',c,'방출 뒤 마이너 계약'))continue;
+    const c=rngHash('fm-sign-club',e.i,wk)%nC;
+    if(G.ovgm&&ovgmOwn('AAA',c))continue;
+    if(!r40Relocate(e,'AAA',c,'방출 뒤 마이너 계약'))continue;
     e.ct=withRng(rngHash('fm-sign-ct',e.i,G.day),()=>({y:1,amt:ri(15,60),mi:1})); delete e.fa; delete e.rel; delete e.r40; e.fl=e.lg; n++;
     r40News(e,`${e.n}, ${ovlNm('AAA',c)}과 마이너 계약`,4); }
   return n; }

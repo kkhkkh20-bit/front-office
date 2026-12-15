@@ -15,7 +15,7 @@ function personalLifeUp(){ if(G.unemp)return '지금은 할 수 없습니다.'; 
   S.cash-=N.cost; S.spent+=N.cost; S.life=lv+1; const ind=team(G.user).indie; if(!ind)cwRapAdd('own',LIFE_FX.own); const text=`생활 등급: ${N.l}.${ind?' 모기업이 없는 구단이라 구단주 친밀도는 그대로입니다.':` 구단주가 "단장이 체면은 서야지" 합니다. 구단주 친밀도 상승.`}`; /* 독립구단은 친밀도를 올리지 않으므로 안내도 빼기(검수 11-09zc) */ S.history.unshift({day:G.day,text,amount:-N.cost}); S.history.length=Math.min(S.history.length,40); return text; }
 function personalState(tid=G.user){if(tid!==G.user)return aiPersonalState(tid);if(!G.personal)G.personal={cash:Math.max(0,G.myC?.earn||0),spent:0,advance:{},settled:{},months:{},last:{},contacts:{},history:[],study:0};const S=G.personal;for(const k of ['advance','settled','months','last','contacts'])S[k]=S[k]||{};S.history=S.history||[];return S;}
 function personalSalary(amount,why){const S=personalState();S.cash+=amount;S.history.unshift({day:G.day,text:why,amount});S.history.length=Math.min(S.history.length,40);}
-function personalMonthlyPay(){if(G.unemp)return;const C=myCInit();if(!C||C.tid!==G.user)return;const S=personalState(),o=dobj(G.day),month=o.y+':'+o.m,key=month+':'+C.tid,year=fyNow(),ak=year+':'+C.tid;
+function personalMonthlyPay(){if(ovgmJob())return ovgmPay();if(G.unemp)return;const C=myCInit();if(!C||C.tid!==G.user)return;const S=personalState(),o=dobj(G.day),month=o.y+':'+o.m,key=month+':'+C.tid,year=fyNow(),ak=year+':'+C.tid;
   if(S.settled[year]||year<C.y0||year>C.y1)return;const paid=S.advance[ak]??S.advance[year]??0;
   if(S.months[key]||S.months[month]&&paid>0)return;const amount=Math.max(0,Math.min(Math.round(C.sal/12),C.sal-paid));if(amount){S.months[key]=amount;S.advance[ak]=paid+amount;delete S.advance[year];personalSalary(amount,'단장 월급');}}
 function personalSettle(amount){const S=personalState(),year=fyNow();if(S.settled[year])return;const ak=year+':'+(myCInit()||{}).tid,advance=S.advance[ak]??S.advance[year]??0;S.settled[year]=true;personalSalary(Math.max(0,amount-advance),'단장 연봉 잔액 정산');for(const k in S.advance)if(k===String(year)||k.startsWith(year+':'))delete S.advance[k];}
@@ -245,9 +245,9 @@ function personalFoundUp0(){ if(G.unemp)return '지금은 할 수 없습니다.'
   const text=`${U.l}: 이제 해마다 장학생 ${F.lv}명에게 장학금을 줍니다(매년 1월 ${money(U.year)})${rv?'. 단장 평판이 조금 올랐습니다':''}.`; personalLog(S,text,-U.cost); return text; }
 /* 생활비: 야인이면 생활 등급별 월 생활비, 현직이면 등급 유지비(원룸은 0). 지갑이 바닥나면 0에서 멈추고(게임 오버 없음) 제의 연봉이 10% 낮게 들어온다 */
 const LIVE_UNEMP=[1,2,4,6],LIVE_UP=[0,1,1,2];
-const personalBroke=()=>!!G.unemp&&!!G.personal&&G.personal.cash<=0;
+const personalBroke=()=>!!G.unemp&&!ovgmJob()&&!!G.personal&&G.personal.cash<=0;
 function personalMonth(){const S=personalState(),o=dobj(G.day);if(S.inv)plMarket(); /* 예전 재테크가 뽑던 시장 흐름 한 번(본 난수 흐름 유지, 결과는 쓰지 않는다) */if(o.m===1)foundYear(S);try{plHeatMonth(S);plBondDecay(S);}catch(e){}
- const c=(G.unemp?LIVE_UNEMP:LIVE_UP)[S.life||0]||0,pay=Math.min(c,Math.max(0,S.cash));if(c){S.cash-=pay;S.spent+=pay;/* 유지비·생활비도 누적 사용에(검수 11-09zc) */personalLog(S,(G.unemp?'야인 생활비':'생활 등급 유지비')+(pay<c?`(${money(c)} 중 잔액만큼만 냈습니다)`:''),-pay);}
+ const c=(G.unemp&&!ovgmJob()?LIVE_UNEMP:LIVE_UP)[S.life||0]||0,pay=Math.min(c,Math.max(0,S.cash));if(c){S.cash-=pay;S.spent+=pay;/* 유지비·생활비도 누적 사용에(검수 11-09zc) */personalLog(S,(G.unemp&&!ovgmJob()?'야인 생활비':'생활 등급 유지비')+(pay<c?`(${money(c)} 중 잔액만큼만 냈습니다)`:''),-pay);}
  if(personalBroke()&&!S.brokeMail){S.brokeMail=1;mail('야인','생활비가 바닥났습니다','개인 잔액이 0원입니다. 게임이 끝나지는 않지만, 구단들이 사정을 알고 단장직 제의 연봉을 최대 10% 낮춰 부릅니다.',{kind:'경력'});}if(S.cash>0)S.brokeMail=0;}
 
 /* 단체 안부는 기존 gmContact('call')의 무료 통화·인당 14일 조건을 그대로 쓴다. */

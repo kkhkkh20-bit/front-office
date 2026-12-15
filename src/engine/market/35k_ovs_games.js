@@ -1,10 +1,6 @@
-/* ===== 해외 리그 경기 단위 진행 (owner 12-01 "실제 단장이 되게 하진 않더라도 구현은: 메이저·일본·트리플A") =====
-   예전: 시즌 시작 때 구단 '전력 값'(L.s)으로 최종 승수를 한 번에 정하고 진행률로 나눠 보여 줬다(선수 구성이 성적과 무관).
-   지금(새 시즌부터): 시즌 기간(3/27~9/28)에 리그별 경기 수만큼 경기일을 고르게 두고, 경기일마다 모든 구단이 경기한다.
-   - 전력: 그 구단의 실제 라인업(타선 9명)·선발 로테이션(순번대로)·불펜 상위 4명의 능력(wpsOvr).
-   - 점수: 리그 평균 득점 × (공격 - 상대 투수) 보정, 홈 이점. 동점이면 연장(전력 차로 한 점).
-   - 순위표·시즌 마감은 실제 승패(L.cur.gm). 마감 때 구단 전력 값(L.s)도 선수단 기준으로 바꿔 포스트시즌이 실제 전력을 따른다.
-   난수: 본게임 R() 없음(withRng(rngHash('ovg',…))). 세계 생성 중에는 하지 않고, 이미 개막한 예전 저장의 그 시즌은 예전 방식으로 마친다 */
+/* Game dates and season rollover. Old seasons keep their own simulation and
+   draws. A fresh managed season uses the same dates but its own scheduled
+   opponents, lineups and separate postseason. Never upgrade a played season. */
 const OVG_RPG={MLB:4.4,AAA:5.0,NPB:3.8,CPBL:5.2,LMB:5.6};
 const OVG_KEEP=2; /* 최근 경기일 결과 보관(화면 스코어보드) */
 function ovgWin(y=G.year){ return [dnum(y,3,27),dnum(y,9,28)]; } /* y: that season's year (a stale season closed after the year rolled over must use its own window) */
@@ -33,6 +29,49 @@ function ovgPlayDay(lg,L){ const gm=L.cur.gm; if(gm.d===G.day||!ovgIsGameDay(lg,
   gm.last.unshift({d:G.day,g:out}); if(gm.last.length>OVG_KEEP)gm.last.length=OVG_KEEP; return out.length; }
 /* 선수단 기준 전력 값(L.s, 천분율): 마감 때 포스트시즌·다음 해 예상에 쓴다 */
 function ovgStrS(lg){ const n=OVL_C[lg].length, v=[...Array(n).keys()].map(c=>ovgStr(ovgTeam(lg,c))), m=avg(v); return v.map(x=>Math.round(clamp((x-m)*.012,-.15,.15)*1000)); }
-function ovgDaily(){ if(WORLD_BUILD>0||!G.ovl||G.ovl.v!==2||OVL_LGS.some(l=>!G.ovl[l]))return 0; /* 예전 저장은 해외 리그 확장(ovlInit)을 마친 다음 날부터 */ ovgStart(); let n=0; for(const lg of OVL_LGS){ const L=G.ovl[lg]; if(L&&L.cur&&L.cur.y===G.year&&L.cur.gm)try{ n+=ovgPlayDay(lg,L); }catch(e){ console.error(e); } } return n; }
+function ovgmPrepare(){
+  if(WORLD_BUILD>0||!G.ovl||G.ovl.v!==2||OVL_LGS.some(l=>!G.ovl[l]))return 0;
+  ovgStart();
+  if(ovgmLive()&&ovgmInit()){
+    for(const lg of OVGM_LEAGUES){
+      const gm=G.ovl[lg].cur?.gm;
+      // Never retrofit a running save, even if it already used plate appearances.
+      if(gm?.stat===1&&!gm.rules&&gm.d<0&&G.day<=ovgWin()[0]){
+        gm.rules=1;gm.scores=[];gm.T=gm.W.map(()=>0);gm.hh=gm.W.map(()=>gm.W.map(()=>0));
+      }
+    }
+    ovgmDaily();
+  }
+  return true;
+}
+// A restored calendar or an accelerated advance may cross several game days.
+// Replay only missing dates, in order, with the original day as their seed.
+function ovgmThrough(lg,L,through){
+  const gm=L.cur.gm,[a,b]=ovgWin(L.cur.y);
+  const start=Math.max(a,gm.d+1),end=Math.min(b,through);
+  if(start>end)return 0;
+  if(start===end&&end===G.day)return ovgPlayDay(lg,L);
+  const original=G.day;let n=0;
+  try{
+    for(let d=start;d<=end;d++){
+      G.day=d;n+=ovgPlayDay(lg,L);
+    }
+  }finally{G.day=original;}
+  return n;
+}
+function ovgDaily(){
+  if(!ovgmPrepare())return 0;
+  let n=0;
+  for(const lg of OVL_LGS){
+    const L=G.ovl[lg];
+    if(L.cur?.y===G.year&&L.cur.gm){
+      if(L.cur.gm.rules===1&&ovgmLive()){
+        n+=ovgmThrough(lg,L,G.day);
+        n+=ovgmPostThrough(lg,L.cur,G.day);
+      }else n+=ovgPlayDay(lg,L);
+    }
+  }
+  return n;
+}
 /* 남은 경기일 몰아 치르기(마감이 경기일보다 먼저 올 때) */
 function ovgFinish(lg,L){ const gm=L&&L.cur&&L.cur.gm; if(!gm)return; const [a,b]=ovgWin(L.cur.y), d0=G.day; if(gm.d>=b)return; _ovgC={k:'',g:G,m:{}}; /* one roster-strength pass for the whole catch-up, not one per day */ try{ for(let d=Math.max(a,gm.d+1);d<=b;d++){ G.day=d; _ovgC.k=G.year+':'+d; ovgPlayDay(lg,L); } }finally{ G.day=d0; _ovgC.k=G.year+':'+d0; } }

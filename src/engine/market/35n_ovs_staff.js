@@ -6,7 +6,7 @@
    - Overseas club staffs (manager, pitching/hitting coach, scout) are derived from fixed hashes of league/club/role/era: natives are never stored.
      A G.fob holding a slot replaces the native there.
    All draws are seededRand/hash (no main R()). Off while the new-game world is built. Record: {i,p,n,k,lg,P,ps,t,ys,w,ry,a,j,h,o?}; j {r,lg,c,y} | {r:'agc',a,y} | {r:'kr',y} | null. */
-const FOB_ROLE={mgr:'감독',pc:'투수코치',bc:'타격코치',sc:'스카우트',agc:'에이전트'};
+const FOB_ROLE={gm:'단장',mgr:'감독',pc:'투수코치',bc:'타격코치',sc:'스카우트',agc:'에이전트'};
 const OVS_STF_R=['mgr','pc','bc','sc'];
 const OVS_STF_NAT={MLB:['us','us','us','la','ve'],AAA:['us','us','la','ve'],NPB:['jp'],CPBL:['tw'],LMB:['la','la','ve']};
 const FOB_MAX=140, FOB_RET_AGE=67, FOB_HOME_P=.6;
@@ -24,6 +24,8 @@ function ovsNative(lg,ci,r,y){ const T=3+Math.floor(fobU('T',lg,ci,r)*4), off=Ma
 const fobAt=(lg,ci,r)=>(G.fob||[]).find(f=>f.j&&f.j.lg===lg&&f.j.c===ci&&f.j.r===r)||null;
 /* the four staff of a club: natives unless one of our ex-players holds the job */
 function ovsStaff(lg,ci,y=G.year){ lg=ovlKey(lg); const out={}; if(!OVL_C[lg]||!(ci>=0))return out;
+  const gm=ovgmOffice(lg,ci,y);
+  if(gm&&ovgmLive())out.gm={n:gm.n,sy:gm.sy,a:gm.user?meAge()||y-gm.by:y-gm.by,id:gm.id,policy:gm.policy};
   for(const r of OVS_STF_R){ const f=y===G.year?fobAt(lg,ci,r):null; out[r]=f?{n:f.n,a:f.a,sy:f.j.y,fo:f.i}:ovsNative(lg,ci,r,y); } return out; }
 function fobJobTxt(j){ if(!j)return ''; if(j.r==='kr')return '국내 복귀'; if(j.r==='agc'){ const a=agcDef(j.a); return `${a?a.n:'해외 에이전시'} 에이전트`; } return `${ovlNm(j.lg,j.c)} ${FOB_ROLE[j.r]||''}`; }
 function fobLog(f,t){ (f.h=f.h||[]).push([G.year,t]); if(f.h.length>5)f.h.splice(0,f.h.length-5); }

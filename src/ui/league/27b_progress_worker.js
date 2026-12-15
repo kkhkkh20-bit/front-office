@@ -200,7 +200,7 @@ function advWorkerStart(R){
   // Avoid a round trip for one day and short series. A pending retry may
   // reference the page's replay tape, which must remain on this thread.
   const p=R.plan;
-  if(!(p.mode==='week'||p.mode==='month'||p.mode==='fa'||p.mode==='date'&&p.target-R.from>=7)
+  if(!(p.mode==='week'||p.mode==='month'||p.mode==='fa'||(p.mode==='date'||p.mode==='ovNext')&&p.target-R.from>=7)
     ||navigator.deviceMemory<=2||!Object.isExtensible(G)
     ||Object.keys(G).some(k=>!Object.getOwnPropertyDescriptor(G,k).configurable)
     ||typeof Worker==='undefined'||typeof Blob==='undefined'||!URL.createObjectURL

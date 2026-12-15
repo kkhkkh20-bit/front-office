@@ -1,0 +1,81 @@
+/* The shell (or an external club's scrollport) owns vertical movement. */
+.ovgm,.ovgm-stack,.ovgm-grid{
+  display:grid;gap:var(--space-2);align-content:start;align-items:start;
+  min-width:0;min-height:0;grid-template-columns:minmax(0,1fr);
+}
+.ovgm-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.ovgm .card,.ovgm-panel,.ovgm-banner{margin:0;min-width:0}
+.ovgm .ui-bar,.ovgm-panel .ui-bar{justify-content:space-between;flex-wrap:wrap;gap:var(--space-2)}
+.ovgm :is(p,ul,dl),.ovgm-panel p{margin:var(--space-2) 0;line-height:1.5;font-size:var(--fs-body)}
+.ovgm :is(p,ul,dl):last-child{margin-bottom:0}
+.ovgm small,.ovgm-panel small{display:block;color:var(--muted);font-size:var(--fs-ctl);line-height:1.45}
+.ovgm :is(.lnk,.ui-tools),.ovgm-panel :is(.lnk,.ui-tools){white-space:normal;overflow-wrap:anywhere;min-width:0}
+.ovgm .lnk{text-align:left}
+.ovgm .ui-tools{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2)}
+.ovgm :is(.pgr,select),.ovgm-nav .seg{margin:0}
+.ovgm-nav{padding:var(--space-2) 0;max-width:100%}
+.ovgm-nav .seg,.ovgm-panel>.seg{display:flex;flex-wrap:wrap;width:fit-content;gap:var(--space-1);max-width:100%}
+.ovgm-nav .seg button,.ovgm-panel>.seg button{white-space:nowrap}
+.ovgm-prof{max-width:40rem}
+.ovgm-banner .ovgm-nav{padding:var(--space-2) 0 0;border-top:var(--hairline) solid var(--line)}
+.ovgm-banner .ui-bar{padding-block:var(--space-1)}
+.ovgm-banner .ui-bar h2{margin:0;font-size:var(--fs-lead);line-height:1.4}
+.ovgm-detail{display:flex;align-items:center;gap:var(--space-1) var(--space-4);flex-wrap:wrap;padding:var(--space-2) 0;color:var(--muted);font-size:var(--fs-body)}
+.ovgm-detail b,.ovgm-facts dd{color:var(--ink)}
+.ovgm-detail .pgr{margin-left:auto}
+.ovgm-emblem{display:flex;align-items:center;gap:var(--space-2);min-width:0;line-height:1.4}
+.ovgm-emblem>div{min-width:0}
+.ovgm-emblem>.club-identity{flex:none}
+.ovgm-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-2);padding:var(--space-2);background:var(--panel2);border:var(--hairline) solid var(--line);border-radius:var(--r)}
+.ovgm-facts dt,.ovgm time{color:var(--muted);font-size:var(--fs-ctl);font-variant-numeric:tabular-nums}
+.ovgm-facts dd{margin:0;font-weight:700}
+.ovgm-rules summary{color:var(--acc);cursor:pointer;font-size:var(--fs-body);padding-block:var(--space-1)}
+.ovgm-rules[open]{border-top:var(--hairline) solid var(--line);padding-top:var(--space-2)}
+.ovgm-events{list-style:none;padding:0}
+.ovgm-events li,.ovgm-fixture,.ovgm-dir,.ovgm-event,.ovgm-person,.ovgm-pair{
+  display:grid;gap:var(--space-2);align-items:center;grid-template-columns:auto minmax(0,1fr);
+  font-size:var(--fs-body);padding:var(--space-2) 0;line-height:1.5;
+}
+.ovgm-events li+li,.ovgm-fixture+.ovgm-fixture,.ovgm-dir+.ovgm-dir,.ovgm-event+.ovgm-event,.ovgm-person+.ovgm-person,.ovgm-pair+.ovgm-pair{border-top:var(--hairline) solid var(--line)}
+.ovgm-fixture{grid-template-columns:5.5em 5em minmax(0,1fr) auto}
+.ovgm-fixture time{white-space:nowrap}
+.ovgm-fixture>div{display:flex;gap:var(--space-1);align-items:center;min-width:0}
+.ovgm-dir,.ovgm-person,.ovgm-pair{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) auto}
+.ovgm-person .seg{margin:0;white-space:nowrap}
+.ovgm-pair{grid-template-columns:repeat(2,minmax(0,1fr)) minmax(7em,auto)}
+.ovgm-pair>div:last-child{text-align:right}
+.ovgm-dir.me{background:var(--info-bg)}
+.ovgm-dir .lnk,.ovgm-person .lnk,.ovgm-pair .lnk{font-weight:650}
+.ovgm-event{grid-template-columns:minmax(0,1fr)}
+.ovgm-panel select{max-width:100%}
+@media(max-width:960px){
+  .ovgm-grid{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:700px){
+  .ovgm-detail{gap:var(--space-1) var(--space-2)}
+  .ovgm-person,.ovgm-pair{grid-template-columns:minmax(0,1fr) auto;gap:var(--space-1)}
+  .ovgm-person .seg,.ovgm-pair>div:nth-child(2){grid-column:1/-1;justify-self:start}
+  .ovgm-person .seg button{min-height:var(--h-compact-touch)}
+  .ovgm-pair> :last-child{grid-row:1/3;grid-column:2;align-self:center}
+  .ovgm-pair>div:nth-child(2){grid-column:1;grid-row:2}
+  .ovgm-dir{grid-template-columns:minmax(0,1fr) auto}
+  .ovgm-dir>span{grid-column:1;font-size:var(--fs-ctl);color:var(--muted)}
+  .ovgm-dir>span small{display:inline;margin-left:var(--space-2)}
+  .ovgm-dir>.btn{grid-column:2;grid-row:1/3}
+  .ovgm-fixture{grid-template-columns:auto auto minmax(0,1fr) auto;gap:var(--space-1)}
+  .ovgm-fixture .club-identity{display:none}
+  .ovgm-nav .seg button{flex:1 1 auto}
+}
+
+main.content>.ovgm.ws-own{width:100%;overflow:auto;overscroll-behavior:contain;flex:1 1 auto;min-height:0}
+.ovgm-grid>.ovgm-panel:only-child{grid-column:1/-1}
+.ovgm-fixture.me{background:var(--info-bg)}
+.ovgm-panel .ui-tools label{display:inline-flex;align-items:center;min-width:0;gap:var(--space-1)}
+.ovgm-panel .ui-tools label select{min-width:0}
+.ovgm .ui-bar h2{overflow-wrap:anywhere}
+.ch-sched .ovgm{grid-column:1/-1}
+@media(max-width:700px){
+  .ovgm-forty>span{grid-column:1;grid-row:2}
+  .ovgm-forty> :last-child{grid-column:2;grid-row:1/3}
+  .ovgm-detail>.seg{display:flex;flex-wrap:wrap;max-width:100%;gap:var(--space-1)}
+}

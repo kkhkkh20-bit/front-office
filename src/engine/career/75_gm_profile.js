@@ -83,6 +83,7 @@ function gmSuccInfo(){ const P=G.gmP||{}, C=G.myC||{}; const from=Math.min(G.yea
   return {name:P.name||'단장',face:P.face||null,female:!!P.female,mod:P.mod||null,bg:P.bg||null,tid:G.user,from,to:G.year,age:meAge(),champ:H.filter(h=>h.champ===G.user).length,seas:H.length,rep:G.rep??50}; }
 function gmSucceed(np,why){ if(G.user==null||!G.gmP)return '지금은 넘길 수 없습니다.'; const wasU=!!G.unemp; if(!wasU&&(period()==='season'||period()==='post'))return '시즌이 끝난 뒤(10월 말~3월)에 넘길 수 있습니다.';
   if(!np||!np.name||String(np.name).length<2)return '후임 이름을 두 글자 이상 적어 주세요.';
+  if(G.ovgm?.job)ovgmLeave('세대 교체');
   gmClubMigrate(); /* 구형 저장의 전임 경기 수도 새 사람을 만들기 전에 구단에 남긴다. */
   try{ legStadEnd(); }catch(e){} /* 전임의 이름을 기리는 제안은 새 사람에게 넘기지 않는다. */
   const r0=G.sea&&G.sea.rec&&G.sea.rec[G.user], over=myCOver(); try{ myCEnd('세대 교체'); }catch(e){} /* 전임 몫(그해 승패·연봉·성과급·이미 받은 월급)을 먼저 닫는다(검수 11-09zb) */ myCRenewClose(); /* 전임에게 온 재계약 제안은 후임이 받을 수 없다 */

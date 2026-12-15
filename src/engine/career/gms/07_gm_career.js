@@ -44,24 +44,24 @@ function jobMigrate(){
   if(closed.size)G.stops=(G.stops||[]).filter(m=>!closed.has(m.id));
   try{myCStartMigrate();}catch(e){}
 }
-/* audit 12-13 (owner "역할 경계 하나로"): one role rule for user-only actions. 'pro' = runs a pro club; 'hs' = out of a pro job and running a
+/* audit 12-13 (owner "역할 경계 하나로"): one role rule for user-only actions. 'pro' = domestic club, 'overseas' = overseas club; 'hs' = out of a pro job and running a
    high-school program (13c); 'none' = out of a job. G.user keeps pointing at the old club while unemployed (AI runs it), so user-only pro actions
    (release, trade, contracts, talks, UI 98_pro_lock) ask userRole()==='pro' and HS director actions ask userRole()==='hs'. AI/auto paths that name
    a club explicitly (signFree(id,tid), trims in unempAuto) are not user actions and stay unaffected. */
-function userRole(){ if(typeof G==='undefined'||!G)return 'none'; if(!G.unemp)return 'pro'; return G.hsDir?'hs':'none'; }
+function userRole(){ if(typeof G==='undefined'||!G)return 'none'; if(!G.unemp)return 'pro'; return G.hsDir?'hs':ovgmJob()?'overseas':'none'; }
 const USER_ROLE_MSG='맡은 프로 구단이 없어 할 수 없습니다. 고교 운영 이사·야인 동안에는 프로 구단 선수와 계약을 다룰 수 없습니다.';
-function proRoleWhy(){ return userRole()==='pro'?'':USER_ROLE_MSG; }
+function proRoleWhy(){ const role=userRole(); return role==='pro'?'':role==='overseas'?'국내 구단의 계약과 인사는 해당 구단 단장이 담당합니다.':USER_ROLE_MSG; }
 function jobOffer(tid,fired,terms,exp0){ jobMigrate();const t=team(tid); terms={...(terms||myCOffer(tid,fired))}; if(personalBroke()){ const s=Math.max(GMC_MIN,Math.round(terms.sal*.9/10)*10); if(s<terms.sal)terms={...terms,sal:s,broke:terms.sal}; } /* 하한에 걸려 그대로면 낮췄다고 하지 않는다(검수 11-09zc). broke=원래 금액 */ /* 야인 생활비가 바닥나면 구단이 사정을 알고 10% 낮춰 부른다(11-09) */for(const old of G.jobs||[])if(old.tid===tid&&!old.done)jobClose(old,'새 조건의 제의가 와 이전 제의는 종료됐습니다.');const j={id:'job:'+(G.jobSeq=(G.jobSeq||0)+1),tid,day:G.day,exp:G.day+(fired?20:exp0?20:12),fired:!!fired,done:false,terms,exp0:!!exp0,who:legMeK()};G.jobs.push(j);
   if(hsNoPro()){ j.hid=1; return j; } /* cafe 12-06h review: 'no pro offers' (13c hsNoPro) only hides the offer; firing, interim GM, terms draws and the expiry (= an ignored offer) stay as they are */
   if(jobMuted()){ j.hid=1; j.muted=1; return j; } /* owner 12-12 setting: same hide-only pattern for an employed GM */
   return jobMail(j); }
 function jobMail(j){ const tid=j.tid,t=team(tid),terms=j.terms,exp0=j.exp0;
   mail(`${tfull(t)} 구단주실`,`${tfull(t)} 단장직 제의`,`${tfull(t)} 구단주실입니다. 단장님의 운영을 지켜봐 왔습니다. 저희 구단의 새 단장을 맡아 주실 수 있겠습니까?${exp0?' 계약이 끝나는 때라 미리 연락드립니다.':''}\n제시 조건: 연봉 ${money(terms.sal)}, ${terms.yrs}년${terms.broke?` (생활비가 바닥난 사정을 알고 평소 ${money(terms.broke)}보다 낮게 불렀습니다)`:''}${!G.unemp&&G.myC&&G.myC.tid!=null&&G.myC.sal?` (지금 연봉 ${money(G.myC.sal)})`:''}\n${tname(tid)} · 지난 시즌 ${G.last&&G.last.order?G.last.order.findIndex(o=>o.tid===tid)+1:'-'}위 · ${needText(tid)}\n${G.unemp?`수락하면 바로 ${tfull(t)}를 맡아 단장 경력을 다시 시작합니다.`:`수락하면 바로 ${tfull(t)}를 맡게 되고, 지금 구단과는 작별합니다.`}\n${jobBrief(tid).join(' · ')}`,
-    {imp:true,kind:'경력',acts:[{l:`수락: ${tfull(t)}(으)로 이동`,a:'jobYes',v:j.id},{l:'거절',a:'jobNo',v:j.id},...(G.unemp?[]:[{l:'앞으로 제의 받지 않기',a:'jobMute',v:j.id}])]});const m=G.mail.find(m=>m.ctx?.jobId===j.id);if(m)j.mid=m.id;return j; }
+    {imp:true,kind:'경력',acts:[{l:`수락: ${tfull(t)}(으)로 이동`,a:'jobYes',v:j.id},{l:'거절',a:'jobNo',v:j.id},...(G.unemp&&!ovgmJob()?[]:[{l:'앞으로 제의 받지 않기',a:'jobMute',v:j.id}])]});const m=G.mail.find(m=>m.ctx?.jobId===j.id);if(m)j.mid=m.id;return j; }
 /* owner 12-12 (cafe): setting '다른 구단 단장 제의 받기' (G.noJobOffer=1 means OFF). OFF hides new offers to an employed GM only. The offer is still generated
    (same myCOffer main R() draws, same pending/expiry that firing, interim GM and unemployed-offer logic check), so firing, owner trust, AI and RNG are identical ON vs OFF.
    An unemployed GM always gets offers (the only way back). */
-function jobMuted(){ return !!(typeof G!=='undefined'&&G&&G.noJobOffer&&!G.unemp); }
+function jobMuted(){ return !!(typeof G!=='undefined'&&G&&G.noJobOffer&&(!G.unemp||ovgmJob())); }
 function jobMuteSet(on){ if(on)G.noJobOffer=1; else delete G.noJobOffer; return ''; }
 /* fired while a muted offer is still pending: show it now, an unemployed GM gets offers */
 function jobUnmute(){ if(hsNoPro())return; for(const j of G.jobs||[])if(!j.done&&j.muted&&G.day<j.exp){ delete j.hid; delete j.muted; try{ jobMail(j); }catch(e){} } }

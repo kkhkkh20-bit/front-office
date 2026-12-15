@@ -239,7 +239,7 @@ function meAxes(){ const T=meTradeStats(), seas=((G.myC&&G.myC.seas)||[]).filter
   return R; }
 function meProfileView(){ const P=G.gmP, C=G.unemp?null:(()=>{ try{ return myCInit(); }catch(e){ return null; } })(), age=meAge(), nick=meNick(), rep=G.rep??50, R=meAxes(), real=R.filter(x=>x.p!=null);
   const btns=`<span class="cimg-b"><label class="btn small" title="갤러리 사진으로 바꾸기">사진<input type="file" accept="image/*" data-meimg hidden></label>${P.img?'<button class="btn small" data-a="meImgDel">원래대로</button>':''}<button class="btn small" data-a="gpEdit">고치기</button></span>`;
-  const hero=personHero({av:meAv(),tid:G.unemp?null:G.user,btns,eyebrow:G.unemp?'야인':`${tname(G.user)} 단장${C&&C.y0?` · ${C.y0}년부터`:''}`,name:P.name,sub:`${age}세 · ${esc(GM_BG[P.bg]||'')}`,
+  const hero=personHero({av:meAv(),tid:G.unemp?null:G.user,btns,eyebrow:ovgmJob()?ovgmClubTitle(ovgmJob())+' 단장':G.unemp?'야인':`${tname(G.user)} 단장${C&&C.y0?` · ${C.y0}년부터`:''}`,name:P.name,sub:`${age}세 · ${esc(GM_BG[P.bg]||'')}`,
     pills:`${nick?`<span class="pill acc">별명: ${esc(nick)}</span>`:''}${GMV[P.voice]?`<span class="pill">말투 · ${esc(GMV[P.voice].l)}</span>`:''}`,
     keys:[['명성',String(rep),esc(repLabel(rep))],...(G.unemp?[]:[['구단주 신뢰',String(Math.round(team(G.user).trust)),'']])],sum:{t:GM_BG[P.bg]||'',d:GM_BGD[P.bg]?GM_BGD[P.bg]+'.':''}});
   const radar=real.length>=3?personRadar(R.map(x=>x.p!=null?wordAx(x.l,x.p,x.w):wordAx(x.l,50,'기록 없음')),'실적으로 봅니다. 기록이 쌓일수록 정확해집니다.','실적 차트'):'';
