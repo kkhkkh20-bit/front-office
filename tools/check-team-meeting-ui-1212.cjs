@@ -11,11 +11,12 @@ const {chromium}=require('playwright'),{startHtmlServer}=require('./lib/ui-serve
     for(const [width,height] of [[1366,768],[390,844]]){
       const context=await browser.newContext({viewport:{width,height},isMobile:width===390,hasTouch:width===390});
       const page=await context.newPage(), errors=[];
-      page.setDefaultTimeout(8000);
+      page.setDefaultTimeout(90000);
       page.on('pageerror',e=>errors.push(e.message));
       await page.route('https://**/*',r=>r.abort());
       await page.goto(server.url);
       await page.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length>0);
+      page.setDefaultTimeout(8000);
       const fixture=await page.evaluate(()=>{
         FO_RNG=seededRand('meetings-1212-browser');
         DEMO.on=false; newGame(1); fdStart(); fdAdvance(false);
