@@ -22,3 +22,15 @@ function fmMapView(seg){
   const sum=`<div class="fm-sum"><span>전체 팬 <b>${fmt(V.tot)}명</b></span><span>연고 ${home} <b>${pc((S[home]?S[home].v:0)/tot)}</b></span><span>전년 대비 <b class="${has?cl(V.tot-V.prev):''}">${has?sg(V.tot-V.prev)+'명':'–'}</b></span></div>`;
   return `<div class="row wrapr">${seg||""}${pick}</div><h3>지역별 팬 · ${esc(tshort(tid))} ${help}</h3>${sum}<div class="fm-grid"><div class="fm-mapw"><div class="fm-map" role="group" aria-label="시·도별 팬 지도">${tiles}</div>${key}</div><div class="fm-col"><h4>시·도 순위</h4>${rkT}</div><div class="fm-col"><h4>${sel} 도시별</h4>${cityT}</div></div>`;
 }
+
+// Report buttons are recreated on selection. Keep keyboard navigation on
+// the same button. The report and its cumulative view both use "total".
+// Native pickers use the existing desktop and touch behavior in selApply.
+function fanReportRender(el,event){
+  const keep=event?.detail===0&&el===document.activeElement&&el?.matches('.fan-league button');
+  render();
+  if(!keep||document.activeElement!==document.body)return;
+  const controls=document.querySelectorAll('#app main .fan-league button[data-a]');
+  const next=[...controls].find(q=>q.dataset.a===el.dataset.a&&q.dataset.v===el.dataset.v&&q.textContent===el.textContent);
+  if(next)next.focus({preventScroll:true});
+}
