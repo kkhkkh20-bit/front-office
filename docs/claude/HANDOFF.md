@@ -1405,3 +1405,8 @@ See also [staff opinions and manager conversations](#staff-talk-1214).
 
 - [Medical verification](qc-1213.md#injury-records-recovery-progress-and-medical-navigation--dec-15-utc) · [Korean titles](qc-1213-list.md). Private recovery and treatment rows, progress before completion, and recent returns now agree across layouts. Viewing those reports preserves historical records. Re-run the packaged medical staff check as well as the two recovery scripts. Keep testing chips after a desktop-to-touch transition.
 - The January foreign-cap failure was a fired GM in the setup. The same-day notice is now checked against an actual released player. Hiring, meal, salary and FA rules are unchanged by the refreshed test fixtures. Additional checks on new clubs' prior-year ranks and the All-Star tab strip are separate.
+
+## 2026-12-15 · codex-qc-1213 · League goals and archived standings
+
+- [League and expansion evidence](qc-1213.md#league-goals-and-expansion-records--dec-15-utc) · [Korean titles](qc-1213-list.md). Check an overall goal separately from one tagged for a league. The progress denominators differ. Do not classify a new club by its position at the bottom of the preseason list.
+- In January, use the actual regular record, team run totals and postseason seeds from the completed year. A new division map is already active in a 20-club save, even if the previous year only had 18 clubs. The expansion and archived standings checks need a local compressed checkpoint. Production data and existing archives were preserved.
