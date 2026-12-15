@@ -85,13 +85,14 @@ try{
   await p.waitForFunction(()=>UI.world&&!UI.worldBusy,null,{timeout:600000,polling:200});
   const r=await p.evaluate(()=>{ const sk=(k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.keys(v).sort().reduce((o,x)=>(o[x]=v[x],o),{}):v;
    const w=JSON.stringify(Object.assign({},UI.world,{amBootMs:0}),sk), rs=self.__rs, rc=self.__rc, used=!!UI.worldJ; self.__rs=4242;
-   A.smode('fd'); A.fdPk(3); A.start(2); const n=document.getElementById('gp-name'); if(n)n.value='씨앗단장'; A.gpStart(); return {w,rs,rc,used}; });
+   A.smode('fd'); A.fdPk(3); A.start(2); const profile={name:UI.gp.name,face:UI.gp.face,choices:[...UI.gp7.L]}; const n=document.getElementById('gp-name'); if(n)n.value='씨앗단장'; A.gpStart(); return {w,rs,rc,used,profile}; });
   await p.waitForFunction(()=>!UI.title,null,{timeout:60000});
   const g=await p.evaluate(()=>{ const sk=(k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.keys(v).sort().reduce((o,x)=>(o[x]=v[x],o),{}):v; return {g:JSON.stringify(Object.assign({},G,{amBootMs:0}),sk),rs:self.__rs}; });
-  await ctx.close(); const h=x=>crypto.createHash('sha1').update(x).digest('hex').slice(0,12); return {w:h(r.w),rs:r.rs,rc:r.rc,used:r.used,g:h(g.g),grs:g.rs}; };
+  await ctx.close(); const h=x=>crypto.createHash('sha1').update(x).digest('hex').slice(0,12); return {w:h(r.w),rs:r.rs,rc:r.rc,used:r.used,profile:r.profile,g:h(g.g),grs:g.rs}; };
  const A1=await run(false), A2=await run(true); R.seed={worker:A1,main:A2};
  ok(A1.used&&!A2.used,'씨앗 비교: 한쪽은 Worker, 한쪽은 화면 스레드로 만듦');
  ok(A1.w===A2.w&&A1.rs===A2.rs&&A1.rc===A2.rc,`같은 씨앗이면 Worker 세계·난수 흐름이 화면 스레드와 같음 ${JSON.stringify([A1,A2])}`);
+ ok(A1.profile.choices.length>0&&A1.profile.choices.includes(A1.profile.face)&&JSON.stringify(A1.profile)===JSON.stringify(A2.profile),'완성된 동일 세계에서 단장 추천 이름·얼굴·사진 후보 일치');
  ok(A1.g===A2.g&&A1.grs===A2.grs,`같은 씨앗이면 시작 뒤 게임 상태도 같음 ${A1.g} ${A2.g}`);
 }catch(e){ ok(false,'진행 실패: '+(e&&e.stack||e)); }
 console.log(JSON.stringify(R)); await b.close(); await server.close(); })();
