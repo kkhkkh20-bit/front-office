@@ -136,6 +136,35 @@ function fakeR2(){ const m=new Map(); return {m,
       await page.waitForFunction(()=>UI.hub?.sort==='new'&&!UI.hub.busy);
       await page.waitForFunction(()=>UI.hub&&UI.hub.items&&UI.hub.items.length>0&&!UI.hub.busy,null,{timeout:30000});
       await fit('title hub'); await shot('title-hub-list');
+      if(phone){
+        // Phone boards scroll with the page. A slow or unavailable last post must give visible feedback.
+        const original=await page.evaluate(()=>{
+          const list=UI.hub.items;
+          UI.hub.items=Array.from({length:12},(_,i)=>({...list[0],id:'r'+String(i+1).padStart(12,'0'),cover:false,title:'목록 확인 '+(i+1)}));
+          hubDraw();return list;
+        });
+        const last=page.locator('[data-a=hubPlay]').last(), url='**/api/v1/rosters/r000000000012/file';
+        const visible=async sel=>{
+          const b=await page.locator(sel).boundingBox();
+          assert.ok(b&&b.y>=0&&b.y+b.height<=height&&b.height>=44,sel+' within reach '+JSON.stringify(b));
+        };
+        let release;
+        const blocked=new Promise(resolve=>{ release=resolve; });
+        await page.route(url,async route=>{ await blocked; await route.abort().catch(()=>{}); },{times:1});
+        try{
+          const begun=page.waitForRequest(url);
+          await last.click();await begun;
+          const signal=await page.evaluateHandle(()=>UI.hub.getReq.controller.signal);
+          assert.ok(await page.evaluate(()=>scrollY>innerHeight));
+          await visible('[data-a=hubCancel]');await shot('title-long-download');
+          await page.locator('[data-a=hubCancel]').tap();
+          assert.ok(await signal.evaluate(s=>s.aborted),'cancel stops the file request');
+          assert.ok(await page.evaluate(()=>!UI.rs.hubUse&&!UI.hub.getting&&!UI.hub.bad&&scrollY>innerHeight));
+        }finally{ release(); }
+        await last.click();await page.locator('.hub-msg.bad').waitFor();
+        await visible('[data-a=hubRetry]');await shot('title-long-unavailable');
+        await page.evaluate(list=>{ UI.hub.items=list;hubSay('');window.scrollTo(0,0); },original);
+      }
       const downloads=()=>apiLog.filter(l=>l.includes('/rosters/'+mine.id+'/file')).length, count=downloads();
       await page.evaluate(h=>{ UI.title=true; UI.sstep='main'; UI.rs=null; location.hash=h; render(); },'#roster='+code);
       await page.locator('#app [data-a="hubOpenLink"]').click();
