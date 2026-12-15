@@ -371,7 +371,7 @@ function finOfferResult(d,{P,errors},open){
   const stats=finStats([[P.years+'년 보장 총액',money(P.total)],['첫해 추가 지출',(P.delta>0?'+':'')+money(P.delta)],['결산 후 현금',money(P.end),Math.round(P.end)<0?'bad':'']]);
   return `<section class="card">
     <header class="ui-bar"><h2>계약 전후 비교</h2><div class="ui-tools fin-caption">${moneyRealOn()?'2026년 가치':'명목 금액'} · 결산 예상</div></header>
-    <div class="fin-pad">${finVerdict(B,P)}${stats}${finCompare(B,P)}
+    <div class="fin-pad">${finVerdict(B,P)}${finReviewSummary(B.tid,P.end,true)}${stats}${finCompare(B,P)}
       <p class="fin-caption">${B.b.ticketLeft>0?`남은 입장 수입 ${money(B.b.ticketLeft+P.ticket)} · `:''}첫해 지출은 연봉과 계약금 전액, 보상금, 세금·부담금 변화를 합한 금액입니다.</p>
       <p class="fin-caption">선택한 입장 수입 외에는 현재 수입 전망을 씁니다. 계약 뒤 관중·광고·상품 수입이 바뀌면 예상 현금도 달라집니다.</p>
       ${finPlayoffEstimate(B.b)}
@@ -519,7 +519,7 @@ function finLeagueView(){
     const book=h?actual(r.own,'income')+actual(r.recurring,'income')+actual(r.parent,'income')+
       actual(r.cash,'book',r.cash<0?'bad':'')+actual(r.debt,'book')+actual(r.tax,'book'):'';
     return `<tr class="${!G.unemp&&r.tid===G.user?'me':''}">
-      <th scope="row">${finTeamLink(r.tid)}</th>
+      <th scope="row">${finTeamLink(r.tid)}${finReviewBadge(r.tid)}</th>
       <td class="fcl-cap"><div class="fcl-gauge"><span class="fin-meter" aria-hidden="true"><i style="width:${clamp(rate,0,100)}%"></i></span><b class="${shade}">${finCapUsage(r.pay,r.cap)}</b></div></td>
       <td class="fcl-cap">${moneyY(r.pay,y)}</td><td class="fcl-cap ${r.over?'bad':''}">${moneyY(Math.floor(r.cap-r.pay),y)}</td>
       <td class="fcl-cap ${under?'warn':''}">${under?moneyY(r.floor-r.pay,y)+' 미달':r.floor?'충족':floor?'유예':'–'}</td>
@@ -537,6 +537,7 @@ function finLeagueView(){
         <table class="tbl"><thead><tr><th scope="col">구단</th>${headers}</tr></thead><tbody>${rows}</tbody></table>
       </div>
     </section>
+    ${finReviewLeague()}
     ${finInflation(y)}
   </div>`;
 }

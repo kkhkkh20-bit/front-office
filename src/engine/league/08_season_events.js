@@ -510,7 +510,7 @@ function ownershipView(tid){
   const s=G.ownership&&G.ownership.clubs[tid],p=s?s.parent:ownershipParent(t),B=(G.boss&&G.boss[tid])||ownershipPreviewBoss(t),q=s&&s.pending;
   const fy=sponSeason(),future=s&&s.support.filter(x=>x.fy>fy).sort((a,b)=>a.fy-b.fy)[0];
   const history=s?s.history.map(x=>JSON.parse(JSON.stringify(x))):(G.rescues||[]).filter(x=>x.tid===tid).map((x,i)=>({id:'legacy-rescue:'+i,y:x.y,d:Number.isFinite(x.d)?x.d:null,kind:'legacy',title:x.k==='re'?'운영 법인 변경 기록':'구단 매각 기록',text:`${x.old||'전임'} → ${x.nw||'후임'} (과거 기록: 모기업·정확한 일자 정보 없음)`,from:x.old||'',to:x.nw||''}));
-  const key=q?q.stage:'stable';return {parent:p.name,parentId:p.id,parentMode:p.mode,owner:B.own.name,ownerId:B.own.id,stageKey:key,stage:ownStageL(key,t),detail:q?q.detail:'유효 계약·구단 기록을 유지하며 운영합니다.',policy:(OWNER[t.owner]||{}).label||({win:'성적 우선',pr:'홍보 우선',profit:'재정 우선'}[t.owner]),supportPct:ownershipSupportPct(t,fy),nextSupportPct:future?future.pct:ownershipSupportPct(t,fy),effectiveYear:future?future.fy:fy,history};
+  const review=s?.review,key=q?q.stage:review?review.stage:'stable';return {parent:p.name,parentId:p.id,parentMode:p.mode,owner:B.own.name,ownerId:B.own.id,stageKey:key,stage:review&&!q?finReviewStage(review):ownStageL(key,t),detail:q?q.detail:review?finReviewDetail(review):'유효 계약·구단 기록을 유지하며 운영합니다.',policy:(OWNER[t.owner]||{}).label||({win:'성적 우선',pr:'홍보 우선',profit:'재정 우선'}[t.owner]),supportPct:ownershipSupportPct(t,fy),nextSupportPct:future?future.pct:ownershipSupportPct(t,fy),effectiveYear:future?future.fy:fy,history};
 }
 function ownershipInit(){
   const O=G.ownership=G.ownership||{v:1,since:G.year,seq:0,clubs:{},capital:[]};
@@ -526,7 +526,7 @@ function ownershipSetSupport(tid,pct,fy){const s=G.ownership.clubs[tid],t=team(t
   if(G.bLocks&&G.bLocks[tid]&&G.bLocks[tid].fy===fy)delete G.bLocks[tid];if(G.bLock&&G.bLock.tid===tid&&G.bLock.fy===fy)delete G.bLock;
 }
 function ownershipFY(q){return Math.max(q.fy||0,sponSeason(),['season','post'].includes(period())?G.year+1:G.year);}
-function ownershipSnapshot(tid){const t=team(tid),s=G.ownership.clubs[tid],B=bossOf(tid),fy=sponSeason(),next=s.support.filter(x=>x.fy>fy).sort((a,b)=>a.fy-b.fy)[0];return {parent:s.parent.name,parentId:s.parent.id,owner:B.own.name,ownerId:B.own.id,ceo:B.ceo.name,ceoId:B.ceo.id,policy:t.owner,stageKey:s.pending?s.pending.stage:'stable',supportPct:ownershipSupportPct(t,fy),nextSupportPct:next?next.pct:ownershipSupportPct(t,fy),effectiveYear:next?next.fy:fy,cash:t.cash};}
+function ownershipSnapshot(tid){const t=team(tid),s=G.ownership.clubs[tid],B=bossOf(tid),fy=sponSeason(),next=s.support.filter(x=>x.fy>fy).sort((a,b)=>a.fy-b.fy)[0];return {parent:s.parent.name,parentId:s.parent.id,owner:B.own.name,ownerId:B.own.id,ceo:B.ceo.name,ceoId:B.ceo.id,policy:t.owner,stageKey:s.pending?.stage||s.review?.stage||'stable',supportPct:ownershipSupportPct(t,fy),nextSupportPct:next?next.pct:ownershipSupportPct(t,fy),effectiveYear:next?next.fy:fy,cash:t.cash};}
 function ownershipRecord(tid,kind,title,text,from,to,capital){const O=G.ownership,s=O.clubs[tid],x={id:'ownership:'+(++O.seq),y:G.year,d:G.day,kind,title,text,from:JSON.parse(JSON.stringify(from||ownershipSnapshot(tid))),to:JSON.parse(JSON.stringify(to||ownershipSnapshot(tid)))};if(capital)x.capital=JSON.parse(JSON.stringify(capital));if(x.from.nextSupportPct!==x.to.nextSupportPct)x.text+=` ${x.to.effectiveYear} 회계연도 기본 지원 한도: ${x.from.nextSupportPct}% → ${x.to.nextSupportPct}%.`;s.history.push(x);chron('owner',title+' · '+x.text,null,tid,{source:x.id});wire('구단',tname(tid)+' · '+title,{tid});
   if(tid===G.user&&!G.unemp)mail('구단주실',title,x.text,{imp:true,kind:'구단주',acts:[{l:'구단 운영 현황',a:'go',v:'club:owner'}]});return x;
 }
@@ -534,6 +534,7 @@ function ownershipCapital(tid,id,amount,source){const O=G.ownership;if(O.capital
   t.cash+=amt;hoBook(tid,[[source+'(일회성 출자)',amt]],[]);const x={id,tid,y:G.year,d:G.day,fy:fyNow(),amount:amt,cashBefore:before,cashAfter:t.cash,source};O.capital.push(x);return x;
 }
 function ownershipReplace(tid,q,buyer){
+  if(q.decision&&(!buyer||G.ownership?.clubs?.[tid]?.review?.id!==q.id))return;
   const O=G.ownership,s=O.clubs[tid],t=team(tid),from=ownershipSnapshot(tid),old=JSON.parse(JSON.stringify(bossOf(tid))),g=++s.generation,seed=q.seed+':'+g;
   const age=45+Math.floor(u01(seed,'own-age')*16),own={name:nameH(seed+'own'),id:'own'+tid+':'+g,age,ageY:G.year,bornY:G.year-age,rap:30};
   const ca=41+Math.floor(u01(seed,'ceo-age')*17),ceo=buyer&&!G.boss[tid].ceo.self?{name:nameH(seed+'ceo'),id:'ceo'+tid+':'+g,age:ca,ageY:G.year,bornY:G.year-ca,rap:30,car:'신임 운영 법인 대표'}:G.boss[tid].ceo;
@@ -546,8 +547,12 @@ function ownershipReplace(tid,q,buyer){
   if(typeof ownershipPeopleChanged==='function')ownershipPeopleChanged(tid,old,G.boss[tid],{ownerChanged:true,ceoChanged:buyer});
   const fy=ownershipFY(q),pct={win:110,pr:100,profit:90}[t.owner];ownershipSetSupport(tid,pct,fy);
   if(fy===G.year&&G.cal&&G.day<G.cal.open&&!(G.last&&G.last.y>=G.year))t.finOwner={y:G.year,owner:t.owner,ownerId:own.id,plan:planOf(t)};
-  const capital=buyer?ownershipCapital(tid,q.id+':buyer',Math.max(1500*ecoIdx(),-t.cash+1500*ecoIdx()),'인수기업 운영자금'):null;
+  // Closed books remain final. The new operator funds the shortfall and
+  // a working reserve ONCE in the next fiscal ledger. Loans stay payable.
+  const needed=q.decision?Math.ceil(Math.round(FIN_REVIEW.buffer*ecoIdx(fy))-t.cash):Math.max(1500*ecoIdx(),-t.cash+1500*ecoIdx());
+  const capital=buyer?ownershipCapital(tid,q.id+':buyer',needed,q.replacement?'후속 구단 운영자금':'인수기업 운영자금'):null;
   s.lastEventY=G.year;s.pending=null;s.debtYears=0;t.debtY=0;
+  if(q.decision)return finReviewRegister(t,q,from,capital);
   const to=ownershipSnapshot(tid);
   ownershipRecord(tid,buyer?'acquired':'succeeded',buyer?'새 운영 주체의 구단 인수 완료':'신임 구단주 취임',`${buyer?from.parent+' → '+s.parent.name+' · ':''}${from.owner} → ${own.name}. ${fy}시즌부터 ${t.indie?'투자사 운영(모기업 지원 없음)':OWNER[t.owner].label+' · 기본 지원 한도 '+pct+'%'}. 기존 단장·감독·선수 계약, 연고·이름·상징과 모든 기록을 승계합니다.${capital?' 일회성 운영자금 '+money(capital.amount)+' 출자.':''}`,from,to,capital);
   if(buyer)try{ ciOnSale(tid); }catch(e){} /* 새 운영 주체의 이름 변경·연고 이전(87_club_identity) */
@@ -560,6 +565,7 @@ function ownershipStart(tid,kind,opts={}){
   if(kind==='succession'&&(age<72||G.year-s.ownerSince<8||G.year-(O.lastSuccessionY??-Infinity)<2))return false;
   if(kind==='acquisition'&&(s.parent.health<50||t.cash<-2000*ecoIdx()||G.year-s.parent.since<10||G.year-(O.lastAcquisitionY??-Infinity)<10||G.year-(O.lastMajorY??-Infinity)<4))return false;
   if(kind==='crisis'&&(!(s.parent.health<=60||s.debtYears>=2)||G.year-(O.lastCrisisY??-Infinity)<20||G.year-(O.lastMajorY??-Infinity)<4))return false;
+  if(s.review||finReviewEntry(tid,G.year))return !!opts.annualDraw;
   const from=ownershipSnapshot(tid);
   const seed=opts.seed||('ownership:'+tid+':'+G.year+':'+G.day+':'+O.seq),v=seededRand(seed+':resolution')();
   const q={id:'episode:'+(++O.seq),kind,seed,stage:kind==='crisis'?'watch':kind,started:G.day,nextD:G.day+(kind==='succession'?14:kind==='acquisition'?35:21),fy:Math.max(G.year+1,sponSeason()),outcome:opts.outcome|| (v<.65?'sale':v<.9?'recovery':'league')};
@@ -567,7 +573,7 @@ function ownershipStart(tid,kind,opts={}){
   s.pending=q;s.lastEventY=G.year;if(kind==='crisis'){O.lastCrisisY=G.year;O.lastMajorY=G.year;ownershipSetSupport(tid,65,ownershipFY(q));}else if(kind==='acquisition'){O.lastAcquisitionY=G.year;O.lastMajorY=G.year;}else O.lastSuccessionY=G.year;
   ownershipRecord(tid,kind,ownStageL(q.stage,t),q.detail,from,ownershipSnapshot(tid));return true;
 }
-function ownershipDaily(){const O=G.ownership;if(!O)return;for(const t of G.teams){const s=O.clubs[t.id],q=s&&s.pending;if(!q||G.day<q.nextD)continue;
+function ownershipDaily(){const O=G.ownership;if(!O)return;finReviewDaily();for(const t of G.teams){const s=O.clubs[t.id],q=s&&s.pending;if(!q||G.day<q.nextD)continue;
     if(q.kind!=='crisis'){ownershipReplace(t.id,q,q.kind==='acquisition');continue;}
     const from=ownershipSnapshot(t.id),fy=ownershipFY(q);
     if(q.stage==='watch'){q.stage='restructure';q.detail=ownCrisisTxt('restructure',t);q.nextD=G.day+28;ownershipSetSupport(t.id,50,fy);}
@@ -589,9 +595,13 @@ function clubRescue(y){
   const O=ownershipInit();if(O.lastAnnual!=null&&y<=O.lastAnnual)return;O.lastAnnual=y;
   for(const t of G.teams){const s=O.clubs[t.id],B=bossOf(t.id);for(const k of ['own','ceo'])B[k].age=Math.max(18,G.year-B[k].bornY);s.debtYears=t.cash<-4000*ecoIdx()?s.debtYears+1:0;t.debtY=s.debtYears;
     s.parent.health=clamp(s.parent.health+(R()-.5)*5-(s.debtYears>=2?2:0),20,95);ownershipCeoRetire(t.id);}
+  ownershipOrdinaryEvents(O);
+  finReviewAnnual(y);
+}
+function ownershipOrdinaryEvents(O){
   if(Object.values(O.clubs).some(s=>s.pending))return;
   /* 기업 사건은 리그 전체에서 한 번 추첨한다. 재정 조건·구단/리그 간격도 함께 적용한다. */
-  if(R()<.015){const eligible=G.teams.filter(t=>{const s=O.clubs[t.id];return (s.parent.health<=60||s.debtYears>=2)&&G.year-(s.lastEventY??-Infinity)>=15;});if(eligible.length&&ownershipStart(eligible[Math.floor(R()*eligible.length)].id,'crisis'))return;}
-  if(R()<.02){const eligible=G.teams.filter(t=>{const s=O.clubs[t.id];return s.parent.health>=50&&t.cash>=-2000*ecoIdx()&&G.year-s.parent.since>=10&&G.year-(s.lastEventY??-Infinity)>=15;});if(eligible.length&&ownershipStart(eligible[Math.floor(R()*eligible.length)].id,'acquisition'))return;}
-  for(const t of [...G.teams].sort((a,b)=>bossOf(b.id).own.age-bossOf(a.id).own.age)){const s=O.clubs[t.id],age=bossOf(t.id).own.age;if(age<72||G.year-s.ownerSince<8||G.year-(s.lastEventY??-Infinity)<15)continue;const p=age>=84?1:age>=78?.35:.12;if(R()<p&&ownershipStart(t.id,'succession'))break;}
+  if(R()<.015){const eligible=G.teams.filter(t=>{const s=O.clubs[t.id];return (s.parent.health<=60||s.debtYears>=2)&&G.year-(s.lastEventY??-Infinity)>=15;});if(eligible.length&&ownershipStart(eligible[Math.floor(R()*eligible.length)].id,'crisis',{annualDraw:true}))return;}
+  if(R()<.02){const eligible=G.teams.filter(t=>{const s=O.clubs[t.id];return s.parent.health>=50&&t.cash>=-2000*ecoIdx()&&G.year-s.parent.since>=10&&G.year-(s.lastEventY??-Infinity)>=15;});if(eligible.length&&ownershipStart(eligible[Math.floor(R()*eligible.length)].id,'acquisition',{annualDraw:true}))return;}
+  for(const t of [...G.teams].sort((a,b)=>bossOf(b.id).own.age-bossOf(a.id).own.age)){const s=O.clubs[t.id],age=bossOf(t.id).own.age;if(age<72||G.year-s.ownerSince<8||G.year-(s.lastEventY??-Infinity)<15)continue;const p=age>=84?1:age>=78?.35:.12;if(R()<p&&ownershipStart(t.id,'succession',{annualDraw:true}))break;}
 }

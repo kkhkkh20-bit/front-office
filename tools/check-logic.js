@@ -28645,6 +28645,141 @@ T('[12-14 재정] [결산일치] 같은 장부로 실제 결산하면 관중 보
   ok(a.postseason.min<=ps&&ps<=a.postseason.max,'배당과 우승 보너스가 예상 범위를 벗어남');
   ok(settlement()===paid&&team(tid).cash===cash,'같은 결산을 재호출해 추가 정산됨');
 });
+
+/* Resolution is a consequence of a closed ledger. Run the same functions
+   that handle settlement and date changes, including the official history. */
+const review15Book=(y,balances)=>{
+  G.year=y;G.day=dnum(y,10,31);G.cal=buildCalendar(y);
+  const fins={};
+  for(const t of G.teams){
+    const cash=Object.hasOwn(balances,t.id)?balances[t.id]:9000;
+    if(Number.isFinite(cash))t.cash=cash;
+    fins[t.id]={cash,profit:-50000,net:-50000};
+  }
+  G.last={y,d:G.day,fins,tid:G.user};
+  (G.history=G.history||[]).push(JSON.parse(JSON.stringify(G.last)));
+};
+const review15Init=()=>{fresh();ownershipInit();G.startY=G.year;G.history=[];return G.year;};
+T('[12-15 경영 심사] 흑자 여부와 분리하고 명목 현금의 1억·5억·30억 경계 한 칸까지 판정',()=>{
+  for(const [n,limit] of [[100,500],[499,500],[500,500],[713,713],[2999,2999],[3000,3000],[13000,3000]]){
+    const q={limit:finReviewLimit(n)};
+    ok(q.limit===limit,'기준 '+n);
+    for(const [cash,r] of [[100,'recovered'],[0,'recovered'],[-99,'recovered'],[-100,'sold'],[1-limit,'sold'],[-limit,'replaced'],[-4000,'replaced'],[Infinity,null],[NaN,null],[null,null]])
+      ok(finReviewResult(q,cash)===r,'경계 '+n+' / '+cash);
+  }
+});
+T('[12-15 경영 심사] 결산 확정 전·프리시즌·누락 장부·한 해 소액 부족과 빌드 시 평가는 없음',()=>{
+  const y=review15Init(),c=G.ownership.clubs;
+  review15Book(y,{0:-99,1:-100,2:-2999,3:-3000,4:NaN,5:-500,7:-110,8:-500});
+  delete G.last.fins[5];G.history.at(-1).fins[5]=null;
+  WORLD_BUILD++;try{finReviewAnnual(y);}finally{WORLD_BUILD--;}
+  finReviewAnnual(y+1);ok(!Object.values(c).some(s=>s.review),'시기 오류');
+  const before=__rngCalls();finReviewAnnual(y);
+  ok(__rngCalls()===before&&c[3].review?.due===y+1&&Object.values(c).filter(s=>s.review).length===1,'첫해 심각한 부족만');
+  const history=c[3].history.length;finReviewAnnual(y);
+  ok(c[3].history.length===history,'같은 결산 중복');
+  review15Book(y+1,{0:-100,1:-100,2:-99,3:-99,4:-300,5:-400,7:NaN,8:0});
+  finReviewAnnual(y+1);
+  ok(c[1].review?.previousGap===100&&c[3].reviewResult.stage==='recovered'&&Object.values(c).filter(s=>s.review).length===1,'연속 결산');
+  ok(!G.ownership.capital.length,'회복에 보조금');
+});
+T('[12-15 경영 심사] 다른 구단 인수와 병행, 당해 중복 불가, 7월 공모 단 한 번과 저장 후 같은 판정',()=>{
+  const y=review15Init(),c=G.ownership.clubs;
+  G.ownership.since=y-9;c[4].parent.health=51;
+  ok(ownershipStart(4,'crisis',{seed:'test:pending'}),'기존 위기');
+  review15Book(y,{1:-3500,2:-3000,3:-5000,4:-4000});
+  finReviewAnnual(y);
+  ok(!c[4].review&&c[4].pending&&c[1].review&&c[2].review&&c[3].review,'다른 구단 처리');
+  G.year=y+1;G.cal=buildCalendar(G.year);G.day=dnum(G.year,6,30);
+  c[4].pending.nextD=G.day+160;
+  ownershipDaily();ok(ownershipView(1).stageKey==='review','공모 조기');
+  G.day++;const rng0=__rngCalls();ownershipDaily();ownershipDaily();
+  ok(c[1].history.filter(h=>h.kind==='tender').length===1&&c[3].review.stage==='tender'&&__rngCalls()===rng0,'누락 또는 중복 공모');
+  ok(!G.ownership.capital.length,'중간 출자');
+  review15Book(y+1,{1:-3000,2:-2999,3:-99,4:-3000});
+  const str=JSON.stringify(G),run=()=>{
+    const n=__rngCalls();finReviewAnnual(y+1);const first=JSON.stringify([G.ownership,G.rescues,G.tnames,G.hoL]);
+    finReviewAnnual(y+1);finReviewDaily();
+    ok(n===__rngCalls()&&JSON.stringify([G.ownership,G.rescues,G.tnames,G.hoL])===first,'중복 결산이나 난수');
+    return first;
+  };
+  const first=run();ok(c[1].reviewResult.stage==='replaced'&&c[2].reviewResult.stage==='sold'&&c[3].reviewResult.stage==='recovered'&&!c[4].reviewResult,'동시 판정');
+  G=JSON.parse(str);worldReset();ok(run()===first,'저장 판정 불일치');
+});
+T('[12-15 경영 심사] 1억 미만이 된 뒤 동일 운영자, 매각은 기존 구단과 역사 유지, 새 운영자는 전임자 적자에서 분리',()=>{
+  const y=review15Init(),c=G.ownership.clubs,old=ownershipSnapshot(1),buyer=ownershipSnapshot(2),name=tshort(2);
+  review15Book(y,{1:-400,2:-1499});finReviewAnnual(y);
+  review15Book(y+1,{1:-600,2:-1700});finReviewAnnual(y+1);
+  ok(!ownershipStart(1,'succession')&&c[1].review.limit===600&&c[2].review.limit===1700,'판정 기간 중 별도 승계');
+  review15Book(y+2,{1:-99,2:-1699});finReviewAnnual(y+2);
+  ok(ownershipSnapshot(1).ownerId===old.ownerId&&ownershipSnapshot(1).parentId===old.parentId&&team(1).cash===-99,'관리 해제');
+  ok(ownershipSnapshot(2).ownerId!==buyer.ownerId&&ownershipSnapshot(2).parentId!==buyer.parentId&&c[2].reviewResult.stage==='sold','인수자');
+  ok(!c[2].successors&&finClubId(2,y+2)===finClubId(2,y+3)&&tshort(2)===name&&G.ownership.capital.length===1,'기존 정체성');
+  review15Book(y+3,{2:-120});finReviewAnnual(y+3);
+  ok(!c[2].review&&!finClubReview(2),'전임자 이력 중복');
+  review15Book(y+4,{2:-300});finReviewAnnual(y+4);
+  ok(c[2].review?.opened===y+4,'새 운영자 실적 누락');
+});
+
+
+T('[12-15 경영 심사] 파산 후 다음 시즌 참가권·구단 연혁 분리, 계약·부채·제재·일정 승계, 출자 한 번',()=>{
+  const y=review15Init(),id=G.user,t=team(id),s=G.ownership.clubs[id],old=tshort(id),operator=ownershipSnapshot(id);
+  const p=playersOf(id).find(x=>!x.foreign);
+  p.extNext={annual:355,years:3};t.loans=[{id:'bk',src:'bank',amt:900,bal:600,rate:.04,n:3,y1:y+2,from:G.day,d:G.day,y,accI:0}];
+  t.capOver=2;t.pickPen=y+2;t.floorUnder=1;
+  review15Book(y,{[id]:-4000});finReviewAnnual(y);
+  const caseId=s.review.id;
+  review15Book(y+1,{[id]:-3100});
+  const frozen=()=>JSON.stringify([G.teams.map(u=>u.id),G.cal,t.city,t.born,t.loans,t.capOver,t.pickPen,t.floorUnder,G.comp,G.myC,t.mgr,playersOf(id).map(u=>[u.id,u.team,u.sal,u.extNext,u.contract]),G.history,G.last]);
+  const before=frozen(),prev=finClubId(id,y+1),amt=Math.round(1500*ecoIdx(y+2))+3100;
+  finReviewAnnual(y+1);
+  ok(before===frozen()&&p.extNext.annual===355&&loanDebt(id)===600&&expYr(id,y+2)===0,'구단 승계 과정에서 원장·계약 변경');
+  ok(s.history.slice(-4).map(h=>h.kind).join(',')==='review,tender,bankrupt,successor','순서');
+  ok(s.successors.length===1&&s.successors[0].oldClubId===prev&&finClubId(id,y+1)===prev&&finClubId(id,y+2)!==prev,'참가권 구분');
+  ok(tshort(id,y+1)===old&&tnameOn(id,G.day-1)===old&&tshort(id,y+2)!==old&&tshort(id)===s.reviewResult.name,'기록 구단명');
+  ok(ownershipSnapshot(id).ownerId!==operator.ownerId&&ownershipSnapshot(id).parentId!==operator.parentId&&s.reviewResult.gap===3100&&s.reviewResult.debt===600,'새 운영자');
+  ok(financeCapitalYear(id,y+1)===0&&financeCapitalYear(id,y+2)===amt&&G.hoL[(y+2)+':'+id].net===amt&&t.cash===amt-3100,'출자는 다음 기수에 한 번');
+  const result=JSON.stringify([s,G.rescues,G.hoL,G.ownership.capital,G.tnames,G.boss]);
+  ownershipReplace(id,{id:caseId,seed:caseId,fy:y+2,decision:s.reviewResult,replacement:{nick:'중복'}},true);
+  finReviewAnnual(y+1);ownershipInit();
+  ok(result===JSON.stringify([s,G.rescues,G.hoL,G.ownership.capital,G.tnames,G.boss]),'재등록');
+});
+T('[12-15 경영 심사] 동시 파산은 서로 다른 이름, 미리 예약한 창단명과 패치 이름 보존, 독립구단 지원 제한',()=>{
+  const y=review15Init(),a=G.teams.map(t=>t.id),all=Object.fromEntries(a.map(id=>[id,-4000]));
+  team(a[0]).patchIdentity={displayCity:'패치 연고'};
+  const orig=G.teams.map(t=>tshort(t.id)),id=a[3],t=team(id);t.indie=true;
+  t.logo={code:'ZZ',custom:true};
+  const reserved=finSuccessorName(team(a[0]),y+2).nick;
+  G.exp={stage:'talk',nick:reserved,pair:{nick:'예정'}};
+  review15Book(y,all);finReviewAnnual(y);
+  review15Book(y+1,all);finReviewAnnual(y+1);
+  const names=G.teams.map(t=>t.nick);
+  ok(!names.includes(reserved)&&new Set(names).size===a.length&&a.every((i,j)=>tshort(i,y+1)===orig[j]&&tshort(i)!==orig[j]),'동시 등록·예약 이름');
+  ok(ownershipSupportPct(t,y+2)===0&&t.logo.code==='ZZ'&&t.indie,'독립구단·사용자 패치');
+  ok(a.every(i=>G.ownership.clubs[i].successors.length===1)&&G.ownership.capital.length===a.length,'동시 참가');
+});
+T('[12-15 경영 심사] 실제 결산에서 지원과 상환을 마친 장부 사용, 새 구단 자금과 직전 연도 손익 분리',()=>{
+  const id=f486_setup(true),y=G.year,s=G.ownership.clubs[id],t=team(id);
+  t.cash=-150000;
+  s.review={id:'review:'+id+':'+(y-1),opened:y-1,due:y,initialGap:3000,limit:3000,stage:'review'};
+  G.startY=y-1;
+  withRng(24861,()=>settlement());
+  const f=G.last.fins[id],r=s.reviewResult;
+  ok(f.cash<=-3000&&r?.stage==='replaced'&&r.gap===finGapAtClose(f.cash),'실제 결산 판정 '+f.cash);
+  ok(G.history.find(h=>h.y===y)?.fins[id].cash===f.cash&&t.cash===f.cash+r.amount&&finClubReview(id).stage==='replaced','출자 후 원장 변조');
+  ok(financeCapitalYear(id,y)===0&&financeCapitalYear(id,y+1)===r.amount,'원장 연도');
+  const old=JSON.stringify(G.ownership);clubRescue(y);ok(JSON.stringify(G.ownership)===old,'결산 중복');
+});
+
+
+T('[12-15 경영 심사] 같은 해 임의 매각 추첨이 의무 심사를 무효화할 수 없다',()=>{
+  const y=review15Init(),s=G.ownership.clubs[1];
+  G.ownership.since=y-9;s.parent.health=40;
+  review15Book(y,{1:-5000});
+  ok(!ownershipStart(1,'crisis')&&ownershipStart(1,'crisis',{annualDraw:true})&&!s.pending,'임의 위기 이중 착수');
+  finReviewAnnual(y);
+  ok(s.review?.stage==='review'&&!s.pending,'의무 심사');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;

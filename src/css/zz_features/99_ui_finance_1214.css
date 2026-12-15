@@ -354,3 +354,19 @@
  }
  #app .top .tbar>.hbud.mvreal>.bud-s{line-height:12px}
 }
+/* A confirmed club review and an estimated outcome have separate labels. */
+#app .fin-review-mark{display:block;font-size:var(--fs-ctl);line-height:1.3;max-width:10em;white-space:normal;overflow-wrap:anywhere}
+@media(max-width:700px){#app .fin-review-mark{max-width:7em}}
+#app .fin-review-line{
+ background:var(--sf1);padding:var(--space-2);line-height:1.45;font-size:var(--fs-ctl);
+ overflow-wrap:anywhere;white-space:normal;word-break:keep-all;border-inline-start:3px solid var(--info)
+}
+#app .fin-review-line[data-fin-risk="replaced"]{border-color:var(--bad)}
+#app .fin-review-line summary{cursor:pointer;color:var(--info);white-space:normal}
+#app .fin-review-line p{margin-top:var(--space-1)}
+#app .fin-review-list{margin:0;padding:0;list-style:none;display:grid;gap:var(--space-2)}
+#app .fin-review-list p{font-size:var(--fs-ctl);color:var(--muted)}
+@media(min-width:1100px){
+ #app .fin-d:has(.fin-review-line[open]){grid-template-rows:minmax(0,1fr) auto;grid-template-areas:"sum sum bud" "rule rule bud"}
+ #app .fin-d:has(.fin-review-line[open]) :is(.fmd-cash,.fmd-room){display:none}
+}
