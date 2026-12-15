@@ -50,7 +50,7 @@ function ibmLegend(){ return `<div class="bmap-lg"><span><i class="cur"></i>현�
 function ibmParts(S){ return `<div class="bmap-parts" role="group" aria-label="부위 목록">${Object.keys(IBM_SPOTS).map(pt=>{ const s=S[pt]||{}, c=s.cur?'cur':s.past?'past':'none'; return `<button type="button" class="bmap-pt ${c}${s.chr?' chr':''}" data-a="ibmPart" data-v="${pt}" aria-label="${esc(s.tip||pt)}">${esc(pt)}</button>`; }).join('')}</div>`; }
 function ibmWrap(S,info,def){ return `<div class="bmap">${ibmSvg(S)}<div class="bmap-side">${ibmLegend()}<div class="bmap-info" aria-live="polite">${def}</div>${Object.entries(info).map(([pt,h])=>`<div class="bmap-d" data-part="${pt}" hidden>${h}</div>`).join('')}</div>${ibmParts(S)}</div>`; }
 /* one player: history per part, recurrence risk and chronic mark */
-function injBodyMap(p){ const S={}, info={}, act=p.injOut>0?injEpisode(p):null, date=h=>{ if(h.d==null)return `${h.y}년`; const o=dobj(h.d); return `${o.y}.${o.m}.${o.d}`; };
+function injBodyMap(p){ const S={}, info={}, act=p.injOut>0?injEpisode(p,true):null, date=h=>{ if(h.d==null)return `${h.y}년`; const o=dobj(h.d); return `${o.y}.${o.m}.${o.d}`; };
   for(const pt of Object.keys(IBM_SPOTS)){ const E=(p.injHist||[]).filter(h=>h&&injPartOf(h,p)===pt), cur=!!(act&&injPartOf(act,p)===pt&&act.bk==null), chr=injChronic(p,pt), rk=injPartRisk(p,pt);
     const onlyEst=E.length>0&&E.every(injPartInferred); /* records without a diagnosis: part is estimated (추정) and not used for recurrence */
     S[pt]={cur,past:E.length>0,chr,est:onlyEst,tip:`${pt}${E.length?` · 부상 ${E.length}회`:''}${onlyEst?' · 부위 추정':''}${chr?' · 만성':''}`};
@@ -59,7 +59,7 @@ function injBodyMap(p){ const S={}, info={}, act=p.injOut>0?injEpisode(p):null, 
   return ibmWrap(S,info,def); }
 /* squad: currently injured, injured within a year, chronic parts across the roster */
 function injSquadMap(tid){ const S={}, who={}, ps=ownedOf(tid);
-  for(const p of ps){ const act=p.injOut>0?injEpisode(p):null, chs=new Set(injChronicParts(p));
+  for(const p of ps){ const act=p.injOut>0?injEpisode(p,true):null, chs=new Set(injChronicParts(p));
     for(const h of p.injHist||[]){ if(!h||h.d==null)continue; const pt=injPartOf(h,p), W=who[pt]=who[pt]||{cur:[],past:[],chr:[]}, s=S[pt]=S[pt]||{};
       if(act===h&&h.bk==null){ s.cur=(s.cur||0)+1; if(!W.cur.includes(p))W.cur.push(p); } else if(G.day-h.d<=365){ s.past=(s.past||0)+1; if(!W.past.includes(p))W.past.push(p); } }
     for(const pt of chs){ const W=who[pt]=who[pt]||{cur:[],past:[],chr:[]}; (S[pt]=S[pt]||{}).chr=(S[pt].chr||0)+1; if(!W.chr.includes(p))W.chr.push(p); } }

@@ -39,7 +39,7 @@ function render(players){
   // old→new: medFM keeps the old markup as a fallback, but actual PC builds use
   // the injury table. Exercise both with the production recovery predicate.
   const make=live=>new Function('G','h',`const {${Object.keys(helpers).join(',')}}=h;\n${health}\n${common}\n${desktop}\n${live?table:''}
-    return {injNowList,medBody,medFM,injFxText,medOverview,publicList:()=>injMedTable(G.user,true)};`)(G,helpers);
+    return {injNowList,medBody,medFM,injFxText,medOverview,publicList:()=>injMedTable(G.user,true,injNowList())};`)(G,helpers);
   const before=JSON.stringify(G),api=make(false),phone=api.medBody(),pc=api.medFM(),actual=make(true);
   const live=actual.medFM(),publicList=actual.publicList();
   helpers.UI.mdTab='dept';
@@ -80,6 +80,14 @@ test('the tab counts unique injured, pain-treatment and recovering players alrea
   assert.doesNotMatch(r.live,/검증선수[89]/);
   const pc=r.live.replace(/<div class="imt-cds">.*?(?=<div class="eyebrow">)/s,'');
   assert.equal((pc.match(/실전 회복 중 20%/g)||[]).length,2,'one progress reading per recovering player in desktop rows');
+});
+test('a treatment flag with a missing history still has a private status but no invented event',()=>{
+  const r=render([player(12,{pain:{id:'lost'}})]);
+  assert.match(r.live,/부상·신체도 · 1명/);
+  assert.match(r.live,/검증선수12/);
+  assert.match(r.live,/진통제 치료 중/);
+  assert.doesNotMatch(r.publicList,/진통제 치료 중/);
+  assert.deepEqual(r.G.players[12].injHist,[]);
 });
 test('the 30-day heading counts people, and the list retains all their return records',()=>{
   const returned=(id,d)=>({id:'back'+id,y:2026,d:d-5,bk:d,days:5,k:'elbow',tid:1});

@@ -125,7 +125,7 @@ function playerProfileOverview(p,rp,h,tiles,injBox){
 /* ---------- 부상 탭(카페 날두날두맥도날두 11-27): 선수 한 명의 누적 부상 기록과 몸 상태 요약 ----------
    Records (date, days out, body part, diagnosis, club) are public like a real injured list, so every club's player shows them (the 기록 tab already did).
    Body type (부상 체질) follows medReport: own players exact, other clubs/candidates are our medical staff's estimate (hospital grade noise + note). */
-function injRow(p,h){ const act=p.injOut>0&&h===injEpisode(p)&&h.bk==null, end=h.bk??(act?G.day:h.ret??(h.d!=null?h.d+(h.days||0):null)), out=h.d!=null&&end!=null?Math.max(0,end-h.d):(h.days||0);
+function injRow(p,h){ const act=p.injOut>0&&h===injEpisode(p,true)&&h.bk==null, end=h.bk??(act?G.day:h.ret??(h.d!=null?h.d+(h.days||0):null)), out=h.d!=null&&end!=null?Math.max(0,end-h.d):(h.days||0);
   return {h,act,out,left:act?p.injOut:0,part:injPartOf(h,p),name:h.k?injName(h.k):'부상',surg:!!(INJ[h.k]||{}).surg,t:injTm(p,h)}; }
 function injSummary(p){ const key=h=>h.d??dnum(h.y??G.year,1,1), R=[...(p.injHist||[])].sort((a,b)=>key(a)-key(b)).map(h=>injRow(p,h)), /* by date: old saves may hold year-only records out of order */ y0=G.year-2, R3=R.filter(r=>(r.h.y??G.year)>=y0);
   const days=A=>A.reduce((a,r)=>a+r.out,0), parts={}; for(const r of R)if(r.part!=='-')parts[r.part]=(parts[r.part]||0)+1;
