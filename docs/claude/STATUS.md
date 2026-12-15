@@ -2,6 +2,8 @@
 
 2026-12-15 KST.
 
+- [Club AI](club-ai-1214.md) · payroll, trade, scouting and player development.
+
 - [Sender photos](HANDOFF.md#sender-photos-1215)
 - [Awards](HANDOFF.md#gg-1215)
 - [Portraits](PORTRAITS.md) · [Caps](../cafe/2026-12-15-cap-initials.md) · `e56d8af63`.

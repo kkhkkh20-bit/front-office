@@ -193,7 +193,13 @@ function expMigrate(){ const E=G&&G.exp; if(!E)return; if(E.stage==='done')E.sta
 const EXP_PROTECT_N=rule('expProtectN');
 /* cafe 12-14 (same rule as the 2nd-year draft, 94 protLate): this winter's FA contracts (re-signed or new) are exempt, and a player who joined after the club submitted its 20 is not draftable;
    neither takes a protection slot. AI clubs' lists are made on the draft day, so only the FA rule reaches them. No RNG */
-function expProtectPool(tid,day=G.day){ const E=G.exp, snap=E&&E.stage==='approved'&&E.ay===G.year&&E.protSnap?E.protSnap[tid]:null; return domestic(tid).filter(p=>!p.prospect&&!(p.joinY>G.year)&&!(p.mil&&p.mil.until>day)&&!(p.lastFA!=null&&p.lastFA>=G.year)&&!protLate(snap,p)); }
+// A national call-up changes availability through Nov 19. The contract stays
+// with this club, including in the immutable list captured at submission.
+function expProtectPool(tid,day=G.day){
+  const E=G.exp, snap=E?.stage==='approved'&&E.ay===G.year?E.protSnap?.[tid]:null;
+  return domPayOf(tid).filter(p=>!p.prospect&&!(p.mil&&p.mil.until>day)&&
+    !sisFlAwayOn(p)&&!(p.lastFA!=null&&p.lastFA>=G.year)&&!protLate(snap,p));
+}
 function expProtectRank(tid,pool){ const t=team(tid), V=new Map(pool.map(p=>[p,protVal(t,p)])); return pool.slice().sort((a,b)=>V.get(b)-V.get(a)||a.id-b.id); } /* cafe 12-14 (히프라시스): ranked by aiVal (salary surplus) it left 30-something stars unprotected while protecting 35-41 OVR kids; use the same on-field protection value as FA compensation (protVal). Deterministic, no RNG */
 function expProtectEnd(E){ return dnum(E.ay,11,19); }
 function expProtectAsk(){ const E=G.exp;

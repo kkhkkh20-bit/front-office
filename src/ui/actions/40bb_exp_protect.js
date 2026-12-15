@@ -16,7 +16,7 @@ function expProtectOpen(id){
     <div class="exp-protect-list" aria-label="지명 대상 선수">
       ${pool.map((p,i)=>`<label class="exp-protect-player">
         <input type="checkbox" value="${i}" ${i<EXP_PROTECT_N?'checked':''}>
-        <span><b>${esc(p.name)}</b><small>${esc(posLabel(p))} · ${p.age}세 · 능력 ${dv(ovr(p))}</small><small class="exp-protect-rat">${expProtectRat(p)}</small></span>
+        <span><b>${esc(p.name)}</b><small>${esc(posLabel(p))} · ${p.age}세 · 능력 ${dv(ovr(p))}${p.ntAway>G.day&&p.ntFrom<=G.day?' · 대표팀 차출':''}</small><small class="exp-protect-rat">${expProtectRat(p)}</small></span>
         <span class="exp-protect-status"></span>
       </label>`).join('')}
     </div>

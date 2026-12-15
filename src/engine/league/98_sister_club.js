@@ -137,7 +137,7 @@ function coachStudyAi(day){const o=dobj(day);if(o.m!==11||o.d!==2||period()!=='o
   const f=coachStudyFunds(t.id),pl=planOf(t),abroad=['jp','us'].filter(k=>{const P=coachStudyProgram(k,t.id);return P&&(P.partner||(f>=3000&&pl!=='tight'))&&f>=P.cost+1500&&!coachStudyCheck(pick.c.id,k,pick.focus,t.id,P.cid,true);}).sort((a,b)=>(coachStudyProgram(b,t.id).partner?1:0)-(coachStudyProgram(a,t.id).partner?1:0));
   const k=abroad[0]||'dom';coachStudySend(pick.c.id,k,pick.focus,t.id,k==='dom'?undefined:coachStudyProgram(k,t.id).cid,true);}}
 /* 선수 정보 교환: 관계 50 이상 자매구단이 외국인 후보를 귀띔한다(12_foreign.js scoutFindWeek에서 매주). 우리 스카우트가 찾은 후보로 들어가고 평가 오차가 더 작다 */
-function sisLeadWeek(found){ if(G.unemp||(G.fmarket||[]).length>=46)return; for(const c of ['jp','us']){ if(G.fmarket.length>=46)break; const cid=sisMine(G.user,c); if(!cid)continue; const rel=sisRel(G.user,cid); if(rel<50||R()>=.05+(rel-50)/500)continue;
+function sisLeadWeek(found){ if(G.unemp||fScoutPoolCount()>=46)return; for(const c of ['jp','us']){ if(fScoutPoolCount()>=46)break; const cid=sisMine(G.user,c); if(!cid)continue; const rel=sisRel(G.user,cid); if(rel<50||R()>=.05+(rel-50)/500)continue;
     const q=newForeign(c==='jp'?'아시아':'용병',{src:'scout',finder:G.user,flv:3,reg:c}); q.fsis=cid; G.fmarket.push(q.id); if(found)found.push(q);
     mail(OCL_BY[cid].n,`자매구단 정보: ${q.name}(${posLabel(q)})`,`${OCL_BY[cid].n} 프런트가 ${c==='jp'?'일본 리그':'마이너리그'}에서 눈여겨본 선수를 알려 왔습니다. 오래 지켜본 구단의 정보라 평가가 비교적 정확합니다. 외국인 시장에서 확인하세요.`,{kind:'외국인',ref:q.id}); } }
 /* 캠프 시작: 캠프지가 겹치는 구단과 관계 +5. 경기 관계 +2는 97에서 실제 경기 완료 때만 정산한다. */
