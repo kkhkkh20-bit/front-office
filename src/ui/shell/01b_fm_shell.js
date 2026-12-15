@@ -245,7 +245,11 @@ function screenRows(q){ const n=x=>String(x).normalize('NFKC').toLocaleLowerCase
   return L.map((x,i)=>{ const last=n(x.path[x.path.length-1]); const sc=last===q?0:last.includes(q)?1:n(x.path.join('')).includes(q)?2:-1; return {x,i,sc}; }).filter(o=>o.sc>=0)
    .sort((a,b)=>a.sc-b.sc||a.x.path.length-b.x.path.length||a.i-b.i).slice(0,12)
    .map(({x})=>({key:'screen:'+x.path.join('›'),name:x.path[x.path.length-1],label:'화면'+(x.path.length>1?' · '+x.path.slice(0,-1).join(' › '):''),a:x.a,v:x.v,screen:1})); }
-function foldRow(mc,key){ const def=SEC_FOLD[key](), cur=SUBS[UI.tab]?curSub(UI.tab):'', on={};
+// Only the mouse layout opens a popup. Touch users see the folder's
+// member pages in a second row or go straight to its single destination.
+function secPopupAttr(){ return secHovPC()?' aria-haspopup="menu"':''; }
+function foldRow(mc,key){
+  const popup=secPopupAttr(); const def=SEC_FOLD[key](), cur=SUBS[UI.tab]?curSub(UI.tab):'', on={};
   const bars=fmTabBars(mc); [...bars,...document.querySelectorAll('#app .fm-sub nav.subtabs')].forEach(b=>b.querySelectorAll('button.on[data-v]').forEach(x=>{ const [k,v]=String(x.dataset.v).split(':'); if(x.dataset.a==='itab'&&v!=null)on[k]=v; }));
   if(UI.tab==='overseas'){ const it=UI.it||{}, v=it.ovlv&&it.ovlv!=='avail'?it.ovlv:'stand'; on.__ov=v==='stand'?'h:'+(it.ovlh||'stand'):'v:'+v; }
   /* the current page's own strip is remembered for R() folders (순위 ▾) */
@@ -259,9 +263,9 @@ function foldRow(mc,key){ const def=SEC_FOLD[key](), cur=SUBS[UI.tab]?curSub(UI.
   if(tabFlat()){ const T=UI.tab; _sr2=null; return `<nav class="subtabs sec-row flat-row" aria-label="${esc(TITLE[T]||'')} 화면">${foldFlat(T,key,def,foldMembers).map(e=>{ const lit=!!act&&act.i===e.i&&(e.js==null||e.js.includes(act.j));
       if(!e.s)return `<button type="button" data-a="secgo" data-v="${esc(refEnc(e.r))}" class="${lit?'on':''}">${esc(e.r.l)}</button>`;
       const it=secItems(T,e.s), menu=!!(it&&it.length>1); if(lit&&e.m.length>1)_sr2=e.m.map((r,k)=>({v:refEnc(r),l:r.l,on:e.js[k]===act.j})); /* phones have no ▾ menu: the lit group's pages stay reachable in the second row */
-      return `<button type="button" data-a="secgo" data-v="${esc([T,e.s,'',''].join('|'))}" class="${lit?'on':''}${menu?' has-menu':''}"${menu?' aria-haspopup="menu"':''}>${esc(e.l)}${menu?`<i class="sec-dd" data-a="secmenu" data-v="${esc(T+'|'+e.s)}" aria-label="하위 화면" role="button"></i>`:''}</button>`; }).join('')}</nav>`; }
+      return `<button type="button" data-a="secgo" data-v="${esc([T,e.s,'',''].join('|'))}" class="${lit?'on':''}${menu?' has-menu':''}"${menu?popup:''}>${esc(e.l)}${menu?`<i class="sec-dd" data-a="secmenu" data-v="${esc(T+'|'+e.s)}" aria-label="하위 화면" role="button"></i>`:''}</button>`; }).join('')}</nav>`; }
   return `<nav class="subtabs sec-row fold-row" aria-label="${esc(TITLE[UI.tab]||'')} 화면">${items.map(o=>{ const lit=act&&act.i===o.i; if(!o.mem)return `<button type="button" data-a="secgo" data-v="${esc(refEnc(o.x))}" class="${lit?'on':''}">${esc(o.x.l)}</button>`;
-    return `<button type="button" data-a="secfold" data-v="${esc(key+'|'+o.i)}" class="has-menu${lit?' on':''}" aria-haspopup="menu">${esc(o.x.l)}<i class="sec-dd" data-a="secfoldm" data-v="${esc(key+'|'+o.i)}" aria-label="${esc(o.x.l)} 화면 목록" role="button"></i></button>`; }).join('')}</nav>`; }
+    return `<button type="button" data-a="secfold" data-v="${esc(key+'|'+o.i)}" class="has-menu${lit?' on':''}"${popup}>${esc(o.x.l)}<i class="sec-dd" data-a="secfoldm" data-v="${esc(key+'|'+o.i)}" aria-label="${esc(o.x.l)} 화면 목록" role="button"></i></button>`; }).join('')}</nav>`; }
 function foldMenu(key,i,anchor){ const x=SEC_FOLD[key]()[i]; const mem=x&&foldMembers(x); if(!mem)return; const a=UI._foldAct||{};
   menuShow(anchor,mem.map((r,j)=>({a:'secgo',v:refEnc(r),l:r.l,on:a.key===key&&a.i===i&&a.j===j}))); }
 function secRow(mc){ const tab=UI.tab; _sr2=null;
@@ -274,7 +278,7 @@ function secRow(mc){ const tab=UI.tab; _sr2=null;
   const navBar=isM(cur)?bars.find(b=>b.classList.contains('own-g')||b.querySelector(`:scope>button[data-v^="mg_${tab}_${cur}:"]`)):bars[0];
   if(navBar){ UI._pgReg=UI._pgReg||{}; (UI._pgOn=UI._pgOn||{})[tab+':'+cur]=(navBar.querySelector(':scope>button.on')||{dataset:{}}).dataset.v; UI._pgReg[tab+':'+cur]=[...navBar.querySelectorAll(':scope>button')].map(x=>({a:x.dataset.a,v:x.dataset.v||'',l:x.textContent.replace(/\s+/g,' ').trim()})); }
   const onV=navBar?(navBar.querySelector(':scope>button.on')||{}).dataset:null, exp=s=>subs.length===1||(subs.length===2&&s===subs[0]);
-  const row=[]; for(const s of subs){ const it=secItems(tab,s);
+  const popup=secPopupAttr(), row=[]; for(const s of subs){ const it=secItems(tab,s);
     if(exp(s)&&it){ it.forEach((x,k)=>row.push({s,a:x.a,v:x.v,l:x.l,on:s===cur&&(onV?onV.v===x.v:k===0)})); continue; }
     row.push({s,l:((SUBS[tab].find(x=>x[0]===s)||[])[1])||secLabel(tab,s),menu:!!it,on:s===cur}); } /* a tab is named by its section page (팬·언론), its menu by the member pages */
   bars.forEach(b=>{ if(b===navBar)b.remove(); else secCtl(b); });
@@ -285,7 +289,7 @@ function secRow(mc){ const tab=UI.tab; _sr2=null;
     const labels={market:'선수 찾기',sell:'선수 제안',block:'받은 제안'};
     for(const x of row)if(!x.a&&labels[x.s])x.short=labels[x.s];
   }
-  return `<nav class="subtabs sec-row" aria-label="${esc(TITLE[tab]||'')} 화면">${row.map(x=>`<button type="button" data-a="secgo" data-v="${esc([tab,x.s,x.a||'',x.v||''].join('|'))}" class="${x.on?'on':''}${x.menu?' has-menu':''}"${x.menu?' aria-haspopup="menu"':''}${x.short?' title="'+esc(x.l)+'"':''}>${esc(x.short||x.l)}${x.menu?'<i class="sec-dd" data-a="secmenu" data-v="'+esc(tab+'|'+x.s)+'" aria-label="하위 화면" role="button"></i>':''}</button>`).join('')}</nav>`; }
+  return `<nav class="subtabs sec-row" aria-label="${esc(TITLE[tab]||'')} 화면">${row.map(x=>`<button type="button" data-a="secgo" data-v="${esc([tab,x.s,x.a||'',x.v||''].join('|'))}" class="${x.on?'on':''}${x.menu?' has-menu':''}"${x.menu?popup:''}${x.short?' title="'+esc(x.l)+'"':''}>${esc(x.short||x.l)}${x.menu?'<i class="sec-dd" data-a="secmenu" data-v="'+esc(tab+'|'+x.s)+'" aria-label="하위 화면" role="button"></i>':''}</button>`).join('')}</nav>`; }
 /* owner 12-05 ("하위 화면 찾기 어렵다"): FM-style second row = the member pages of the active folder / ▾ tab, current one lit. Not a .subtabs/.sec-row nav,
    so the shell-row logic (fmTabBars, hover menus, check-tab-row-stable ROW) never sees it. PC: sticky strip at the top of .fmmain; phones: chip row under the section row */
 let _sr2=null;
@@ -311,6 +315,7 @@ function secMenuScreen(){ try{ return UI.tab+':'+(SUBS[UI.tab]?curSub(UI.tab):''
 function secMenuOff(anchor){
   const m=document.querySelector('.sec-menu'); if(!m)return;
   m.dataset.screen=secMenuScreen();
+  m._menuAnchor=anchor;
   // Escape and menu commands close without an outside pointer event. Remove their listeners too,
   // or the next tap on this anchor gets mistaken for a request to close the previous menu.
   const off=ev=>{
@@ -329,13 +334,23 @@ function secMenuOff(anchor){
     removeEventListener('pointerdown',off,true); removeEventListener('scroll',off,true);
   };
 }
+let _secHov=null, _secHovT=0;
 function secMenuClose(){
+  // A click or Escape can finish before the pointer-over delay expires.
+  clearTimeout(_secHovT);
+  _secHovT=0;
+  _secHov=null;
   if(typeof document==='undefined')return;
   document.querySelectorAll('.sec-menu').forEach(m=>{m._detachMenu?.();m.remove();});
   document.removeEventListener('keydown',secMenuKey,true);
 }
 function secMenuKey(e){ const m=document.querySelector('.sec-menu'); if(!m)return; const L=[...m.querySelectorAll('button')], i=L.indexOf(document.activeElement);
-  if(e.key==='Escape'){ e.preventDefault(); secMenuClose(); } else if(e.key==='ArrowDown'||e.key==='ArrowUp'){ e.preventDefault(); const n=L[(i+(e.key==='ArrowDown'?1:-1)+L.length)%L.length]; n&&n.focus(); } }
+  if(e.key==='Escape'){
+    e.preventDefault(); e.stopPropagation();
+    const anchor=m._menuAnchor;
+    secMenuClose();
+    if(anchor?.isConnected)anchor.focus?.({preventScroll:true});
+  } else if(e.key==='ArrowDown'||e.key==='ArrowUp'){ e.preventDefault(); const n=L[(i+(e.key==='ArrowDown'?1:-1)+L.length)%L.length]; n&&n.focus(); } }
 function menuShow(anchor,items){ secMenuClose(); if(!anchor||!items||!items.length)return; if(anchor._menuShut&&Date.now()-anchor._menuShut<600){ anchor._menuShut=0; return; } const r=anchor.getBoundingClientRect(), m=document.createElement('div'); m.className='sec-menu'; m.setAttribute('role','menu');
   m.innerHTML=items.map(x=>x.sep?`<div class="sec-mh">${esc(x.l||'')}</div>`:`<button type="button" role="menuitemradio" aria-checked="${!!x.on}" data-a="${x.a}" data-v="${esc(x.v||'')}" class="${x.on?'on':''}">${esc(x.l)}</button>`).join('');
   document.body.append(m); const w=Math.max(180,m.offsetWidth); m.style.left=Math.max(4,Math.min(r.right-w,innerWidth-w-4))+'px'; m.style.top=Math.round(r.bottom+2)+'px'; if(innerWidth<700){ m.style.left='8px'; m.style.right='8px'; }
@@ -451,12 +466,23 @@ function fmTitleSync(){ const ctx=typeof document!=='undefined'&&document.queryS
   if(tabs){ sub.innerHTML=`<nav class="subtabs pf-subtabs" aria-label="선수 화면">${[...tabs.querySelectorAll('button')].map(b=>`<button data-a="ptab" data-v="${b.dataset.v}" class="${b.classList.contains('on')?'on':''}">${esc(b.textContent)}</button>`).join('')}</nav>`; document.documentElement.classList.add('fm-ptabs'); }
   else { if(sub.querySelector('.pf-subtabs'))sub.innerHTML=sub.dataset.orig; document.documentElement.classList.remove('fm-ptabs'); } }
 
-/* owner 12-05: on PC (mouse), hovering a ▾ folder tab opens its menu; leaving the tab and the menu closes it after a short delay. Phones keep tap-to-open */
-let _secHov=null, _secHovT=0;
+/* A short hover opens desktop folders. Touch uses the second row. */
 function secHovPC(){ try{ return innerWidth>=700&&matchMedia('(hover:hover) and (pointer:fine)').matches; }catch(e){ return false; } }
 document.addEventListener('pointerover',e=>{ if(e.pointerType&&e.pointerType!=='mouse'||!secHovPC())return; const t=e.target;
   if(t.closest&&t.closest('.sec-menu')){ clearTimeout(_secHovT); return; }
-  const b=t.closest&&t.closest('nav.sec-row button.has-menu'); if(!b){ if(_secHov){ clearTimeout(_secHovT); _secHovT=setTimeout(()=>{ if(_secHov){ _secHov=null; secMenuClose(); } },220); } return; }
-  clearTimeout(_secHovT); if(_secHov===b&&document.querySelector('.sec-menu'))return;
-  _secHovT=setTimeout(()=>{ try{ const dd=b.querySelector('.sec-dd'); if(!dd)return; const [k,i]=String(dd.dataset.v).split('|');
-    if(dd.dataset.a==='secfoldm')foldMenu(k,+i,b); else secMenuOpen(k,i,b); _secHov=b; const m=document.querySelector('.sec-menu'); if(m)m.classList.add('sec-hov'); }catch(err){} },120); });
+  const b=t.closest&&t.closest('nav.sec-row button.has-menu');
+  clearTimeout(_secHovT);
+  if(!b){
+    if(_secHov)_secHovT=setTimeout(secMenuClose,220);
+    return;
+  }
+  if(_secHov===b&&document.querySelector('.sec-menu'))return;
+  _secHovT=setTimeout(()=>{
+    if(!b.isConnected||!secHovPC()||!b.matches(':hover'))return;
+    const dd=b.querySelector('.sec-dd'); if(!dd)return;
+    const [k,i]=String(dd.dataset.v).split('|');
+    if(dd.dataset.a==='secfoldm')foldMenu(k,+i,b); else secMenuOpen(k,i,b);
+    const m=document.querySelector('.sec-menu');
+    if(m){ _secHov=b; m.classList.add('sec-hov'); }
+  },120);
+});
