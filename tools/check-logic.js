@@ -10497,11 +10497,37 @@ T('[검수 11-17 #303] 더블헤더 응원단 효과: 경기마다 따로 남아
     ok(Math.abs(cheerAtt(d)-e1)<1e-12,'경기 밖 날짜 조회가 2경기 값으로 덮임');
     RAIN_GI={day:d,h:U,a:op,i:1,dh:true}; ok(Math.abs(cheerAtt(d)-e1)<1e-12,'1경기 관중 계산이 2경기 효과를 씀'); } finally{ RAIN_GI=keep; }
   G.day=d+1; cheerGame(d+1,U); ok(Object.keys(S.last.g).length===1,'다음 날에 지난 경기 기록이 남음'); });
-T('[검수 11-17 #304] 스타 데이: 경기 날 내세울 스타가 없으면 열지 않고 취소·환불 알림을 보내며 비용·효과가 없다',()=>{ fresh(); simTo(()=>period()==='season'&&G.day>=G.cal.open+3); const U=G.user, P=promoOf(U); const H=homeGames(U,G.day+2,G.cal.end); const [d,a]=H[0];
-  G.day=d; _promoSC={k:G.year+':'+G.day,g:G,v:{[U]:null}}; ok(promoBook(U,H[3][0],'star').includes('스타'),'스타 없는데 새 예약이 열림');
-  P.bk[d]={k:'star',a}; ok(promoAttM(U,a,d)===1,'스타 없는 스타 데이에 관중 효과'); const cost0=P.cost, n0=P.log.length, newMail=mailCheckpoint();
-  promoGame(d,U,a,{att:10000,cap:20000,so:false}); ok(P.cost===cost0&&P.log.length===n0&&!P.bk[d],'스타 없는 스타 데이에 비용이 잡힘'); ok(newMail().some(m=>m.subj.includes('스타 데이 취소')&&m.body.includes('환불')),'취소·환불 알림이 없음');
-  /* 스타가 있으면 그대로 열린다 */ const p=playersOf(U)[0]; _promoSC={k:G.year+':'+G.day,g:G,v:{[U]:{p,s:40}}}; P.bk[d]={k:'star',a}; ok(promoAttM(U,a,d)>1,'스타가 있는데 효과가 없음'); promoGame(d,U,a,{att:10000,cap:20000,so:false}); ok(P.log.length===n0+1&&P.cost>cost0,'스타가 있는데 열리지 않음'); _promoSC={k:null}; });
+T('[검수 11-17 #304] 스타 데이: 경기 날 내세울 스타가 없으면 열지 않고 취소·환불 알림을 보내며 비용·효과가 없다',()=>{
+  fresh(); simTo(()=>period()==='season'&&G.day>=G.cal.open+3);
+  const U=G.user,P=promoOf(U),H=homeGames(U,G.day+2,G.cal.end);
+  const [d,a]=H[0],[later,b]=H.find(x=>x[0]>d);
+  const [p,q]=domestic(U).filter(x=>!x.ys&&!x.foreign);
+  // A private cache entry tied to the old date-only key bypassed real eligibility.
+  for(const x of playersOf(U)){x.aw=[];x.hype=null;x.hstk=0;}
+  G.feats=[];G.abroad=[];p.aw=[G.year+' MVP'];promoStarReset();
+  ok(promoStar(U)?.p===p,'행사 준비: 스타 없음');
+  for(const day of [d,later]){
+    promoBook(U,day,'star');
+    ok(P.bk[day]?.k==='star','스타가 있는데 예약 실패');
+  }
+  G.day=d;
+  ok(promoAttM(U,a,d)>1,'방출 전 스타 데이 효과가 없음');
+  toFree(p,'구단 정리',0,true);
+  ok(!promoStar(U)&&promoBook(U,H[3][0],'star').includes('스타')&&!P.bk[H[3][0]],'스타 없는데 새 예약이 열림');
+  ok(promoAttM(U,a,d)===1,'스타 없는 스타 데이에 관중 효과');
+  const cost0=P.cost,n0=P.log.length,newMail=mailCheckpoint();
+  promoGame(d,U,a,{att:10000,cap:20000,so:false});
+  ok(P.cost===cost0&&P.log.length===n0&&!P.bk[d],'스타 없는 스타 데이에 비용이 잡힘');
+  ok(newMail().filter(m=>m.subj.includes('스타 데이 취소')&&m.body.includes('환불')).length===1,'취소·환불 알림 누락 또는 중복');
+  // Keep the second reservation, with a different real star at the next home game.
+  G.day=later;q.aw=[G.year+' MVP'];promoStarReset();
+  ok(promoStar(U)?.p===q&&promoAttM(U,b,later)>1,'스타가 있는데 효과가 없음');
+  promoGame(later,U,b,{att:10000,cap:20000,so:false});
+  ok(P.log.length===n0+1&&P.log[n0].sp===q.name&&P.cost>cost0&&!P.bk[later],'스타가 있는데 열리지 않음');
+  const cost=P.cost;
+  promoGame(later,U,b,{att:10000,cap:20000,so:false});
+  ok(P.log.length===n0+1&&P.cost===cost,'스타 데이 비용 또는 기록 중복');
+});
 T('[검수 11-17 #305] 행사 예약은 날짜가 아니라 그 경기(상대)에 붙는다: 같은 날 먼저 치른 다른 상대의 미룬 경기에 붙지 않는다(옛 예약 수리)',()=>{ fresh(); simTo(()=>period()==='season'&&G.day>=G.cal.open+3); const U=G.user, P=promoOf(U); const [d,a]=homeGames(U,G.day+2,G.cal.end)[0]; const y=G.teams.find(t=>t.id!==U&&t.id!==a).id;
   ok(promoBook(U,d,'kids').includes('잡았'),'예약 실패'); ok(P.bk[d].a===a,'예약에 상대가 없음'); ok(promoAttM(U,y,d)===1,'다른 상대 경기에 행사 효과'); ok(promoAttM(U,a,d)>1,'예약한 경기에 효과가 없음');
   const st={att:10000,cap:20000,so:false}, n0=P.log.length, c0=P.cost; promoGame(d,U,y,st); ok(P.bk[d]&&!P.bk[d].done&&P.log.length===n0&&P.cost===c0,'미룬 다른 상대 경기에 행사가 붙음'); promoGame(d,U,a,st); ok(P.log.length===n0+1&&P.log[P.log.length-1].a===a,'예약한 경기에 행사가 열리지 않음');
