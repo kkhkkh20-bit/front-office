@@ -39,7 +39,9 @@ The older navy school and international sets have a blue-grey backdrop. `portrai
 
 [Compare studio players against finished club photographs](../cafe/2026-12-15-portraits-978.png) or [follow the same player through a club edit](../cafe/2026-12-15-portraits-978-edit.png). The 44 px insets use the list render. The larger images use the profile render.
 
-`78j_portrait_fabric.js` draws a short mark on the front panel of the photographed cap. Keep the complete badge in `kit.mark` for club screens and chest patches. `kitStitchSpec` resolves stock symbols, editor symbols, short codes and name initials. Expansion clubs can use the city and nickname. School caps use the school initial and overseas clubs use city letters. `kitSingleThread` preserves simple uploaded glyphs. It uses colour variance and horizontal runs, so individual artwork near the thresholds may need visual review. Neither operation writes a logo or a new property to the save.
+`78j_portrait_fabric.js` draws the front mark. With no uploaded file, `kitStitchSpec` resolves stock symbols, editor symbols, short codes and name initials. Expansion clubs can use the city and nickname. School caps use the school initial and overseas clubs use city letters. Keep the complete badge in `kit.mark` for club screens and chest patches.
+
+[Custom club logos](../cafe/2026-12-15-cap-uploads.md) default to 등록 로고 for all domestic teams. `clubLogoSrc` resolves the patch before the settings upload. Pass the original, aspect-fitted mark through `kitEmbroidery` for both resolutions, the club kit preview, drawn avatars and field staff. No image complexity test in this mode. The earlier automatic behaviour remains available under 게임 설정 → 구단·인물 → 모자 로고 → 자동 선택. Only that option uses `kitSingleThread` to substitute a short cap mark for a detailed upload. Keep this browser preference (`fronttime-cap-logo`) out of saves and shared rosters. Include it in the kit version for uploaded images so changing the display does not require a cache reset.
 
 For a new neutral sheet, measure the crown and visor with `kitCapProfile`. Keep any reviewed per-player mark anchor. Apply light and texture inside the existing cap matte. The source supplies the face, hair, brim and shadows. This is a static portrait with material shading. Keep the finished home photographs for the native players when only names or cap graphics change. Continue using the checked alternate poses for clipped crowns.
 
@@ -89,6 +91,8 @@ node tools/check-portrait-careers-1214.cjs
 SITE_DIR=site node tools/check-portrait-careers-1214.cjs
 node tools/check-portrait-uniforms-1214.cjs --all
 SITE_DIR=site node tools/check-portrait-uniforms-1214.cjs --all
+node tools/check-settings-tabs-1214.cjs
+node tools/check-logo-crop-1212.cjs
 node tools/check-face-pipeline.cjs
 node tools/check-sheet-face-1118.cjs
 ```

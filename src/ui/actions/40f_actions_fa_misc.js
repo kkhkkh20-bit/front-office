@@ -195,6 +195,14 @@ Object.assign(A,{
   async impPaste(){ const el=document.getElementById('impCode'); let t=''; try{ if(navigator.clipboard&&navigator.clipboard.readText)t=await navigator.clipboard.readText(); }catch(e){ t=''; } if(t&&el){ el.value=t.trim(); toast('붙여 넣었습니다. 코드로 불러오기를 누르세요.'); } else { if(el)el.focus(); toast('브라우저가 붙여넣기를 막았습니다. 칸을 눌러 Ctrl+V(휴대폰은 길게 눌러 붙여넣기)로 넣어 주세요.'); } },
   bkLater(){ if(G){ G.bkAt=G.day-30; save(); } render(); },
   lgOpen(v){ tnKeep(); const id=+v; UI.lgEdit=UI.lgEdit===id?null:id; UI.lgMsg=''; render(); },
+  lgCapMode(v){
+    const auto=v==='auto';
+    if((!auto&&v!=='upload')||kitAutoCap===auto)return;
+    tnKeep();
+    kitAutoCap=auto;
+    try{localStorage.setItem(KIT_CAP_KEY,v);}catch(e){toast('모자 로고 설정을 지금 열린 창에만 적용했습니다.');}
+    render();
+  },
   lgEmb(v){ const i=v.indexOf(':'); const tid=+v.slice(0,i), k=v.slice(i+1); lgApply(tid,{emb:k},''); },
   lgImgDel(v){ lgApply(+v,{img:null},'로고 이미지를 지웠습니다.'); },
   lgReset(v){ lgApply(+v,null,'기본 로고로 되돌렸습니다.'); },
