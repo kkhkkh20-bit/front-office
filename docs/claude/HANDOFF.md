@@ -1275,3 +1275,8 @@ See also [staff opinions and manager conversations](#staff-talk-1214).
 - `1798318f9` fixes the sinker and ground-ball rating conflict in `492c5a09b`. `b9741785a` protects blank potential estimates. `a2181c241` exposes every stored overseas standings year. `c9e147263` restores the tablet budget link and debt warnings. See [test changes](qc-1213.md#inbox-pitching-samples-and-roster-estimates--dec-15-utc) and the [Korean list](qc-1213-list.md). The full rule audits use fixed revisions. Check updated cases against the latest build separately.
 
 - Same batch, [first load and first edit](qc-1213.md#first-load-and-first-edit--dec-15-utc). `7cce94a0d` makes r68 roster replenishment and school filling finish on the same load. `712346693` fixes the seven remaining detailed fields discovered in the first-edit probe. The 141,954-write replay passed and all 330 unit cases passed. Restore the original value manually only if a prior, already saved edit had lost its target.
+
+## Roster preview copies 1215
+
+- 2026-12-15 KST. `51be27066` integrated through `e930825c0`. Reuse verified preview content for opening a copy, retain independent editor data, and index player identity for bulk changes. Cancellation still restores the market, registrations and photos.
+- Build and static checks passed. The roster, editor, registration and history checks passed (72, 15, 135 and 43). The two new targeted checks and 43 history checks passed on the final merge. Three seeds matched across five stages through day 40. Desktop and narrow-screen checks used the real workbook worker and local board fixtures. Check a stored same-ID replacement when changing the preview cache.

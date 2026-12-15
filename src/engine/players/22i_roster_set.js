@@ -759,7 +759,21 @@ function rosterSetApply(sheets,images=null){
   }
   rsStudioIdentity(sheets,set,names,images,res);
   delete G.excelUndo;
-  const find=o=>o.id!=null?G.players[o.id]:Object.values(G.players).find(q=>q.name===cosmNameClean(o.name)&&q.team!=null&&q.team===names.get(o.club)&&exlBirth(q)===o.birth);
+  // Names, birthdays and clubs are stable across the following passes.
+  // Preserve the original lookup order, including namesakes.
+  let people;
+  const find=o=>{
+    if(o.id!=null)return G.players[o.id];
+    if(!people){
+      people=new Map();
+      for(const q of Object.values(G.players))if(q.team!=null){
+        if(!people.has(q.name))people.set(q.name,[]);
+        people.get(q.name).push(q);
+      }
+    }
+    const team=names.get(o.club);
+    return people.get(cosmNameClean(o.name))?.find(q=>q.team===team&&exlBirth(q)===o.birth);
+  };
   // claimTeam rolls morale for every rostered player. Keep the ordinary draws,
   // restoring only the players whose morale the file actually supplies.
   if(moraleRows.length)G.rosterSet.moraleIds=moraleRows.map(find).filter(Boolean).map(p=>p.id);
