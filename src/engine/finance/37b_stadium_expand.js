@@ -55,7 +55,7 @@ function stadXpWhy(tid,k){ const X=STADX_K[k]; if(!X)return '없는 공사입니
   if(S.xpRetry>G.day)return `시와 다시 협의하려면 ${dmd(S.xpRetry)}까지 기다려야 합니다.`;
   const D=stadXpDem(tid); if(!D)return '증설 명분이 될 관중 기록이 아직 없습니다(홈 36경기 이상 또는 지난 시즌 기록).';
   if(!stadXpDemOk(D))return `좌석 점유율 ${stadXpPct(D.occ)}%, 매진 ${D.so}회로는 시가 증설을 검토하지 않습니다. 점유율 85% 이상이거나 매진이 잦아야 합니다.`;
-  if(t.trust<STADX_RULE.trust)return `구단주 신뢰(${t.trust})가 ${STADX_RULE.trust} 이상이어야 구단주가 증설을 허락합니다.`;
+  if(t.trust<STADX_RULE.trust)return `구단주 신뢰(${ownerTrustText(t.trust)})가 ${STADX_RULE.trust} 이상이어야 구단주가 증설을 허락합니다.`;
   const cc=stadXpCost(k).club; if(spendable(tid)<cc)return `구단 부담분 ${money(cc)}을(를) 낼 여력이 없어 구단주가 미룹니다(${tid===ME()?spendWhy(tid):'쓸 수 있는 돈 '+money(Math.max(0,spendable(tid)))}).`;
   return ''; }
 function stadXpOdds(tid){ const t=team(tid), D=stadXpDem(tid)||{occ:.8,so:0,n:1}; return clamp(.3+(cityRel(tid)-50)/100+((t.trust??50)-50)/150+((t.market||1)-1)*.4+(D.occ-STADX_RULE.occ)*2+Math.min(.5,D.so/Math.max(1,D.n))*.3,.1,.85); }

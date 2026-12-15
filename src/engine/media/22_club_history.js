@@ -556,7 +556,11 @@ function awardsCompact(){ const A=G.awards; if(!A)return; for(const y in A){ if(
 
 /* 구단 역대 기록·기록 도전 데이터(화면은 27_history) */
 function teamAllTime(){ const H=(G.history||[]).filter(h=>Array.isArray(h.order)&&h.order.length&&h.order[0].w!=null); const R={};
-  for(const h of H)h.order.forEach((o,i)=>{ const r=R[o.tid]=R[o.tid]||{tid:o.tid,ys:0,w:0,l:0,t:0,ps:0,ch:[],ru:0,best:null,first:h.y,last:h.y};
+  for(const h of H)h.order.forEach((o,i)=>{
+    const past=!finCurrentSeason(o.tid,h.y);
+    const key=past?finClubId(o.tid,h.y):o.tid;
+    const r=R[key]=R[key]||{tid:o.tid,ys:0,w:0,l:0,t:0,ps:0,ch:[],ru:0,best:null,first:h.y,last:h.y};
+    if(past)r.former=key;
     r.ys++; r.w+=o.w||0; r.l+=o.l||0; r.t+=o.t||0; if(i<5)r.ps++; if(h.champ===o.tid)r.ch.push(h.y); if(h.runner===o.tid)r.ru++; r.last=h.y;
     const pct=(o.w||0)/Math.max(1,(o.w||0)+(o.l||0)); if(!r.best||pct>r.best.pct)r.best={pct,y:h.y,w:o.w,l:o.l,t:o.t||0,rk:i+1}; });
   return {n:H.length,rows:Object.values(R).filter(r=>G.teams[r.tid]).sort((a,b)=>b.ch.length-a.ch.length||b.w/Math.max(1,b.w+b.l)-a.w/Math.max(1,a.w+a.l))}; }

@@ -78,18 +78,27 @@ function sprcOdds(tid,lvl,k){ const D=(lvl===1?SPRC1:SPRC2)[k]; if(!D)return {q:
 /* 같은 장부의 예약은 지출 취소, 이직·결산을 거친 예약은 돈을 낸 구단 현금으로 환급. */
 function sprcRefund(tid,P,lvl){ const old=P['c'+lvl]||0,back=Math.round(old*.7),pay=P['pay'+lvl]; if(!back)return 0; let led=0;
   if(pay&&pay.mode==='ledger'&&pay.ep===G.spEp&&tid===ME()){ led=Math.min(back,G.spend.etc||0); if(led)ledgerMe('etc',-led); }
-  if(back>led)ledger(tid,'etc',-(back-led),{me:false,ho:[[['캠프 예약 환급',back-led]],[]]}); return back; }
+  if(back>led){
+    const cash=back-led;
+    ledger(tid,'etc',-cash,{me:false,ho:[[['캠프 예약 환급',cash]],[]]});
+    // Previous GM paid in cash. Restore the current GM's operating
+    // authority too. AI balances already reflect the negative charge.
+    if(b3MeRun(tid))b3OpsBack(tid,cash);
+  }
+  return back;
+}
 function sprcCharge(tid,P,lvl,k,c){ const user=ledger(tid,'etc',c,{ho:c?'스프링캠프 예약':null}); P['s'+lvl]=k; P['c'+lvl]=c; P['pay'+lvl]={tid,ep:G.spEp,mode:user?'ledger':'cash'}; P.c=(P.c1||0)+(P.c2||0); }
 /* 예약: 성공하면 비용을 내고 자리를 잡는다. 이미 잡은 자리를 바꾸면 위약금 30%를 뺀 나머지를 돌려받는다 */
 /* Cash a camp booking may use. An independent club pays from cash, and its earlier bookings sit unpaid in the etc ledger until settlement, so they are taken out here like fan events and sponsor sales (cafe review 11-22: 6.6억 then 2.2억 both booked on 7억). Parent-company clubs' etc is covered by the owner budget, unchanged */
-function sprcFree(tid){ const c=opsFunds(tid); /* owner 12-02: camps are running costs, paid from the 운영비 budget (opsFunds, 19d) */ if(tid!==ME()||!team(tid).indie||b3Of(tid))return c; const S=G.spend||{}; return c-(S.fan||0)-Math.max(0,(S.etc||0)-(S.trC||0)); }
+function sprcFree(tid,refund=0){ const c=opsFunds(tid,refund); /* owner 12-02: camps are running costs, paid from the 운영비 budget (opsFunds, 19d) */ if(tid!==ME()||!team(tid).indie||b3Of(tid))return c; const S=G.spend||{}; return c-(S.fan||0)-Math.max(0,(S.etc||0)-(S.trC||0)); }
 function sprcBook(lvl,k){ if(G.unemp)return '구단을 맡고 있지 않습니다.'; if(!sprcOpen())return '캠프 장소는 11월부터 1월 24일까지 정합니다.'; lvl=+lvl; const D=(lvl===1?SPRC1:SPRC2)[k]; if(!D)return '없는 장소입니다.';
   const P=sprcPlan(G.user), key=lvl===1?'s1':'s2'; if(P[key]===k)return ''; if(sprcTaken(lvl,k)>=sprcSl(lvl,k)&&!sisSite(G.user,lvl,k))return `${D.l}은(는) 이미 다른 구단으로 꽉 찼습니다.`; /* 자매구단이 자리를 마련해 준다 */
   const f=P.fail[lvl+k]; if(f!=null&&G.day-f<7)return `${D.l} 측과 협상이 결렬된 지 얼마 안 됐습니다. ${7-(G.day-f)}일 뒤 다시 시도할 수 있습니다.`;
-  const o=sprcOdds(G.user,lvl,k),old=P[key]&&P['c'+lvl]||0; if(sprcFree(G.user)+Math.round(old*.7)<o.c)return `캠프 예약 자금이 부족합니다(${money(o.c)} 필요, 쓸 수 있는 운영비 ${money(Math.max(0,sprcFree(G.user)))}).${team(G.user).indie?'':' 재정 › 예산 조정 ▾에서 영입 예산을 운영비로 옮길 수 있습니다(구단주 승인 한도 안).'}`;
+  const o=sprcOdds(G.user,lvl,k),old=P[key]&&P['c'+lvl]||0, free=sprcFree(G.user,Math.round(old*.7)); if(free<o.c)return `캠프 예약 자금이 부족합니다(${money(o.c)} 필요, ${old?'환급 후 ':''}쓸 수 있는 운영비 ${money(Math.max(0,free))}).${team(G.user).indie?'':' 재정 › 예산 조정 ▾에서 영입 예산을 운영비로 옮길 수 있습니다(구단주 승인 한도 안).'}`;
   if(R()>=o.q){ P.fail[lvl+k]=G.day; return `${D.l} 예약 협상이 결렬됐습니다. 현지 측이 다른 구단과 먼저 이야기 중이라고 합니다. 7일 뒤 다시 시도하거나 다른 곳을 잡으세요.`; }
+  const club=team(G.user),mo=club.b3?.mo||0;
   const back=sprcRefund(G.user,P,lvl); sprcCharge(G.user,P,lvl,k,o.c); if(P.s1&&P.s2)P.pgN=Math.min(P.pgN,sprcPgCap(P));
-  let mvd=0; try{ mvd=b3IndieCover(G.user); }catch(e){} /* cafe 12-04: independent club, 운영비 short -> covered from 영입 money left at once */
+  const mvd=club.indie?Math.max(0,(club.b3?.mo||0)-mo):0;
   addLog(`스프링캠프 ${lvl}차 장소: ${D.l} 예약(추가 비용 ${money(o.c)}${old?`, 이전 예약 위약금 ${money(old-back)}`:''}).${mvd?` 운영비가 모자라 영입 예산 ${money(mvd)}을(를) 운영비로 옮겼습니다(독립구단은 세 예산이 모두 구단 현금이라 자유롭게 옮깁니다).`:''}`); return ''; }
 function sprcSetInt(k){ if(!SPRC_INT[k])return '없는 강도입니다.'; if(!sprcOpen())return '훈련 강도는 캠프 시작 전에 정합니다.'; sprcPlan(G.user).int=k; return ''; }
 function sprcSetPg(n,lv){ if(!sprcOpen())return '연습경기는 캠프 시작 전에 잡습니다.'; const P=sprcPlan(G.user); if(n!=null&&n!==''){ if(!SPRC_PGN.includes(+n)&&+n!==sprcPgCap(P))return '선택할 수 없는 경기 수입니다.'; if(!P.s1||!P.s2)return '먼저 1·2차 캠프 장소를 정하세요.'; if(+n>sprcPgCap(P))return `지금 장소에서는 최대 ${sprcPgCap(P)}경기까지 가능합니다.`; P.pgN=+n; } if(lv&&SPRC_LV[lv])P.pgLv=lv; return ''; }

@@ -119,7 +119,10 @@ function cchPitTab(D,tid){ const M=D.m; if(!M)return cchNone('비교할 시즌 �
   const tiles=`<div class="cch-tiles">${['era','fip','xfip','eram','fipm','kbb','hr9','lob','whip'].map((k,i)=>cchTile(M[k],i<2)).join('')}</div>`;
   const R=D.roles; let roles=cchNone('선발·불펜 구분은 이번 시즌 경기 기록에서만 나옵니다.');
   if(R){ const row=(l,f,k,dir)=>{ const a=R.sp[k], b=R.rp[k]; return `<div class="cch-rr"><span>${l}</span><b class="${a!=null&&b!=null&&(dir>0?a>b:a<b)?'up':''}">${cchF(a,f)}</b><b class="${a!=null&&b!=null&&(dir>0?b>a:b<a)?'up':''}">${cchF(b,f)}</b></div>`; };
-    roles=cchStack('이닝 비중',[{v:R.sp.outs,c:CCH_C1,l:'선발'},{v:R.rp.outs,c:CCH_C2,l:'불펜'}],`선발 ${ipStr(R.sp.outs)}이닝 · 불펜 ${ipStr(R.rp.outs)}이닝`)
+    const parts=[{v:R.sp.outs,c:CCH_C1,l:'선발'},{v:R.rp.outs,c:CCH_C2,l:'불펜'}];
+    if(R.unknown?.g)parts.push({v:R.unknown.outs,c:CCH_C3,l:'미분류'});
+    roles=cchStack('이닝 비중',parts,parts.map(x=>x.l+' '+ipStr(x.v)+'이닝').join(' · '))
+      +(R.unknown?.g?`<p class="small muted keep">미분류 ${ipStr(R.unknown.outs)}이닝 · ${R.unknown.g}회 등판은 보직별 기록이 없어 아래 비교에서 제외했습니다.</p>`:'')
       +`<div class="cch-rt"><div class="cch-rr h"><span></span><b style="color:${CCH_C1}">선발</b><b style="color:${CCH_C2}">불펜</b></div>${row('평균자책점','f2','era',-1)}${row('FIP','f2','fip',-1)}${row('K−BB%','p1','kbb',1)}${row('WHIP','f2','whip',-1)}<div class="cch-rr"><span>이닝</span><b>${ipStr(R.sp.outs)}</b><b>${ipStr(R.rp.outs)}</b></div><div class="cch-rr"><span>승-패</span><b>${R.sp.w}-${R.sp.l}</b><b>${R.rp.w}-${R.rp.l}</b></div><div class="cch-rr"><span>세이브 · 홀드</span><b>-</b><b>${R.rp.sv} · ${R.rp.hld}</b></div></div>`; }
   const fd=D.field, field=`<div class="cch-tiles c3">${['der','fpct','e'].map(k=>cchTile(M[k])).join('')}</div>`+(fd&&fd.length?cchDumb(fd.map(x=>({l:x.l,v:x.v,lg:x.lg,f:'r3',t:`${x.l} 수비율 ${cchPctS(x.v)} (리그 ${cchPctS(x.lg)}) · 실책 ${x.e} · 수비 기회 ${x.ch}`}))):'');
   const X=D.lg.mix, BB=['땅볼','라인드라이브','뜬공','내야 뜬공'], BC=[CCH_C1,CCH_C3,CCH_C2,'#9887ef'];

@@ -1,4 +1,25 @@
 /* ---------- 역사·시상 ---------- */
+// A rebrand keeps every total. A replacement club shares a league
+// slot with its predecessor, not its titles or seasons played.
+function histFranchiseTitles(H){
+  const rows=[];
+  for(const t of G.teams){
+    const byClub=new Map();
+    for(const h of H){
+      if(h.champ!==t.id&&h.runner!==t.id)continue;
+      const key=finClubId(t.id,h.y);
+      let x=byClub.get(key);
+      if(!x){
+        x={t,c:[],r:0,past:!finCurrentSeason(t.id,h.y)};
+        byClub.set(key,x);rows.push(x);
+      }
+      x.y=h.y;
+      if(h.champ===t.id)x.c.push(h.y);
+      if(h.runner===t.id)x.r++;
+    }
+  }
+  return rows.sort((a,b)=>b.c.length-a.c.length||b.r-a.r);
+}
 function histView(){
   const ys=[...new Set([...Object.keys(G.awards||{}),...Object.keys(G.psMvp||{}),...awardHistoryRows().filter(r=>r.ps).map(r=>r.y)].map(Number).filter(Number.isInteger))].sort((a,b)=>b-a); const y=ys.includes(+UI.hy)?+UI.hy:ys[0];
   const A=y?(G.awards||{})[y]:null;
@@ -8,7 +29,7 @@ function histView(){
   const all=careerBoard(); /* 현역·FA·무적·해외·은퇴를 한 기준으로(검수 11-09zp) */ const open=x=>G.players[x.id]||(G.arch&&G.arch[x.id]);
   const board=(label,f,fmt,flt)=>`<div class="ldr"><div class="eyebrow">${label}</div>${all.filter(flt||(()=>true)).sort((a,b)=>f(b)-f(a)).slice(0,8).map((x,i)=>`<div class="ldr-r"><i>${i+1}</i><span>${open(x)?`<button class="lnk" data-a="player" data-v="${x.id}">${esc(x.dn||x.name)}</button>`:esc(x.dn||x.name)} <span class="small muted">${x.act?tshort(x.t):x.lab}</span></span><b class="num">${fmt(f(x))}</b></div>`).join('')}</div>`;
   const hof=hofList();
-  const champs=G.history.filter(h=>h.champ===G.user).map(h=>h.y);
+  const champs=G.history.filter(h=>h.champ===G.user&&finCurrentSeason(G.user,h.y)).map(h=>h.y);
   const hv=inTabs('histv',[['sum','지난 시즌'],['lore','시작 전 구단 역사'],['aw','시상'],['awhist','시상·올스타 역대'],['tro','우승 트로피'],['ret','영구결번'],['events','올스타·라이벌'],['inc','사건·징계'],['ldr','통산 순위'],['hof','명예의 전당'],['teams','구단 역대'],['champs','우승팀'],['psrec','포스트시즌 기록'],['mgrs','역대 감독'],['mile','기록 도전'],['grec','한 경기 기록'],['abroad','해외파'],['book','리그 연감']],'sum');
   if(hv.cur==='lore')return hv.bar+clubLoreRoom();
   if(hv.cur==='book')return hv.bar+yearbookView();
@@ -25,11 +46,11 @@ function histView(){
   if(hv.cur==='tro')return hv.bar+trophyRoom();
   if(hv.cur==='ret')return hv.bar+retiredNumberRoom();
   if(hv.cur==='sum'&&fmOn()){ /* PC(FM식): 연도별 요약 표 | 역대 우승·우리 구단 연혁 | 최근 시상·통산 WAR */
-    const me=G.user, HH=histList().filter(h=>h.champ!=null), cnt=G.teams.map(t=>({t,c:HH.filter(h=>h.champ===t.id).map(h=>h.y),r:HH.filter(h=>h.runner===t.id).length})).filter(x=>x.c.length||x.r).sort((a,b)=>b.c.length-a.c.length||b.r-a.r), mx=Math.max(1,...cnt.map(x=>x.c.length));
-    const champ=fxBox('fxh-ch',fxHead('역대 한국시리즈 우승',`${HH.length}시즌 · ${HH.length?HH[0].y+'~'+HH[HH.length-1].y:''}`),cnt.map((x,i)=>`<div class="fx-odd${x.t.id===me?' me':''}" title="${x.c.join(', ')}"><span>${i+1}</span>${badge(x.t.id,16)}<b>${esc(tnick(x.t))}</b><p class="fx-bar"><i style="width:${x.c.length?Math.max(2,x.c.length/mx*100):0}%"></i></p><em>${x.c.length}회</em></div><p class="fx-none fx-yrs">${x.c.length?'우승 '+x.c.join(' · '):''}${x.r?`${x.c.length?' · ':''}준우승 ${x.r}회`:''}</p>`).join('')||'<p class="fx-none">아직 기록이 없습니다.</p>');
-    const so=standOrder(), MY=histList().filter(h=>G.startY==null||h.y>=G.startY).map(h=>{ const i=h.order.findIndex(o=>o.tid===me); return {y:h.y,rk:i+1,fr:kboFinalRank(h,me)||i+1,o:h.order[i],ps:h.champ===me?'우승':h.runner===me?'준우승':i>=0&&i<5?'가을야구':''}; }).filter(x=>x.rk>0);
-    const cur=so.live?{y:G.year,rk:so.order.findIndex(o=>o.tid===me)+1,o:so.order.find(o=>o.tid===me),ps:'진행 중'}:null, ML=cur?[...MY,cur]:MY, n=G.teams.length;
-    const mine=fxBox('fxh-me',fxHead(`${esc(tshort(me))} 연혁`,G.startY!=null?`${G.startY}년 창단`:''),(ML.length>=2?`<h4>정규시즌 순위 추이</h4>${fmArea(ML.map(x=>({v:n+1-x.rk,l:String(x.y)})),'var(--team-hi)',v=>Math.round(n+1-v)+'위',null,null,{lo:1,hi:n})}`:'')+(ML.length?`<table class="fx-t fx-ntt"><thead><tr><th>연도</th><th>최종</th><th>정규</th><th>승-패-무</th><th>가을야구</th></tr></thead><tbody>${[...ML].reverse().map(x=>`<tr><td>${x.y}</td><td>${x.fr?x.fr+'위':'-'}</td><td>${x.rk}위</td><td>${x.o?`${x.o.w}-${x.o.l}-${x.o.t||0}`:'-'}</td><td>${x.ps||'-'}</td></tr>`).join('')}</tbody></table>`:'<p class="fx-none">첫 시즌을 마치면 순위가 쌓입니다.</p>'),fxBtn('go','club:chron','구단 연대기'));
+    const me=G.user, HH=histList().filter(h=>h.champ!=null), cnt=histFranchiseTitles(HH), mx=Math.max(1,...cnt.map(x=>x.c.length));
+    const champ=fxBox('fxh-ch',fxHead('역대 한국시리즈 우승',`${HH.length}시즌 · ${HH.length?HH[0].y+'~'+HH[HH.length-1].y:''}`),cnt.map((x,i)=>`<div class="fx-odd${!x.past&&x.t.id===me?' me':''}" title="${x.c.join(', ')}"><span>${i+1}</span>${x.past?'<span>전신</span>':badge(x.t.id,16)}<b>${esc(x.past?tshort(x.t.id,x.y):tnick(x.t))}</b><p class="fx-bar"><i style="width:${x.c.length?Math.max(2,x.c.length/mx*100):0}%"></i></p><em>${x.c.length}회</em></div><p class="fx-none fx-yrs">${x.c.length?'우승 '+x.c.join(' · '):''}${x.r?`${x.c.length?' · ':''}준우승 ${x.r}회`:''}</p>`).join('')||'<p class="fx-none">아직 기록이 없습니다.</p>');
+    const so=standOrder(),from=finClubEra(me)?.fromYear??G.startY,MY=histList().filter(h=>from==null||h.y>=from).map(h=>{ const i=h.order.findIndex(o=>o.tid===me); return {y:h.y,rk:i+1,fr:kboFinalRank(h,me)||i+1,o:h.order[i],ps:h.champ===me?'우승':h.runner===me?'준우승':i>=0&&i<5?'가을야구':''}; }).filter(x=>x.rk>0);
+    const cur=so.live&&finCurrentSeason(me,G.year)?{y:G.year,rk:so.order.findIndex(o=>o.tid===me)+1,o:so.order.find(o=>o.tid===me),ps:'진행 중'}:null, ML=cur?[...MY,cur]:MY, n=G.teams.length;
+    const mine=fxBox('fxh-me',fxHead(`${esc(tshort(me))} 연혁`,from!=null?`${from}년 창단`:''),(ML.length>=2?`<h4>정규시즌 순위 추이</h4>${fmArea(ML.map(x=>({v:n+1-x.rk,l:String(x.y)})),'var(--team-hi)',v=>Math.round(n+1-v)+'위',null,null,{lo:1,hi:n})}`:'')+(ML.length?`<table class="fx-t fx-ntt"><thead><tr><th>연도</th><th>최종</th><th>정규</th><th>승-패-무</th><th>가을야구</th></tr></thead><tbody>${[...ML].reverse().map(x=>`<tr><td>${x.y}</td><td>${x.fr?x.fr+'위':'-'}</td><td>${x.rk}위</td><td>${x.o?`${x.o.w}-${x.o.l}-${x.o.t||0}`:'-'}</td><td>${x.ps||'-'}</td></tr>`).join('')}</tbody></table>`:'<p class="fx-none">첫 시즌을 마치면 순위가 쌓입니다.</p>'),fxBtn('go','club:chron','구단 연대기'));
     const sh=A&&awShown(A,'mvp'), face=(l,x)=>x?`<button class="fx-pl"${G.players[x.id]?` data-a="player" data-v="${x.id}"`:''}>${G.players[x.id]?avImg(G.players[x.id]):''}<span><i>${l}</i><b>${esc(x.name)}</b><em>${esc(tshort(x.t))} · ${esc(x.line)}</em></span></button>`:'';
     const awb=fxBox('fxh-aw',fxHead(y?`${y} 시상`:'시상',sh?'MVP·신인왕·골든글러브':y?'발표 전':'첫 시즌 뒤'),sh?`<div class="fx-pls">${face('MVP',A.mvp)}${face('신인왕',A.roy)}</div>${awShown(A,'gg')?`<h4>골든글러브</h4>${['P','C','1B','2B','3B','SS','OF0','OF1','OF2','DH'].filter(k=>A.gg[k]).map(k=>`<div class="fx-li${A.gg[k].t===me?' me':''}"><b>${ggName(k)}</b><span>${esc(A.gg[k].name)} · ${esc(tshort(A.gg[k].t))}</span></div>`).join('')}`:`<p class="fx-none">${dmd(KD(12,9))} 골든글러브 시상식에서 발표합니다.</p>`}`:`<p class="fx-none">${y?`${dmd(KD(11,24))} 시상식에서 발표합니다.`:'첫 시즌이 끝나면 시상 결과가 쌓입니다.'}</p>`,fxBtn('itab','histv:aw','시상'));
     const W=[...all].sort((a,b)=>b.war-a.war).slice(0,10);
@@ -46,25 +67,39 @@ function histView(){
 
 /* ===== 우승 트로피 진열장: 리그 역사(G.history)의 한국시리즈 우승·준우승·정규시즌 1위를 연도별 트로피로 =====
    옛 저장도 G.history만 있으면 그대로 그린다. 우리 구단과 상대 구단을 같은 모양으로 보여 준다 */
-function trophyOf(tid){ const H=histList().filter(h=>h.order); /* 12-04: the start season's derived postseason (histDisp) */ const ys=f=>H.filter(f).map(h=>h.y);
+function trophyOf(tid){ const H=histList().filter(h=>h.order&&finCurrentSeason(tid,h.y)); /* 12-04: the start season's derived postseason (histDisp) */ const ys=f=>H.filter(f).map(h=>h.y);
   return {c:ys(h=>h.champ===tid),r:ys(h=>h.runner===tid),f:ys(h=>h.order[0]&&h.order[0].tid===tid),y0:H.length?H[0].y:null,y1:H.length?H[H.length-1].y:null}; }
-function trophyPlayedOf(tid,cutoff){ const T=trophyOf(tid); if(cutoff==null)return T; const H=(G.history||[]).filter(h=>h.order&&h.y>cutoff), after=ys=>ys.filter(y=>y>cutoff); return {c:after(T.c),r:after(T.r),f:after(T.f),y0:H.length?H[0].y:null,y1:H.length?H[H.length-1].y:null}; }
+function trophyPlayedOf(tid,cutoff){ const T=trophyOf(tid); if(cutoff==null)return T; const H=(G.history||[]).filter(h=>h.order&&h.y>cutoff&&finCurrentSeason(tid,h.y)), after=ys=>ys.filter(y=>y>cutoff); return {c:after(T.c),r:after(T.r),f:after(T.f),y0:H.length?H[0].y:null,y1:H.length?H[H.length-1].y:null}; }
 function retiredNumbers(tid){ const L=[...playerReservedNos(tid)].sort((a,b)=>a.no-b.no); return `<section class="retired-numbers" aria-label="${esc(tname(tid))} 영구결번"><h3>영구결번 <span class="small muted">${L.length}명</span></h3>${L.length?`<div class="row wrapr">${L.map(r=>`<div class="retired-number"><b>${r.no}</b>${r.preset?`<button type="button" class="lnk" data-a="clubLore" data-v="${esc(r.pid)}">${esc(r.name)}</button>`:`<span>${esc(r.name)}</span>`}<small>${r.preset?'시작 전 지정':r.y+'년 지정'}${r.disc?' · 구단 지정':''}</small></div>`).join('')}</div>`:'<p class="small muted">아직 지정된 영구결번이 없습니다.</p>'}</section>`; }
-function trophyCase(tid,compact){ const lore=clubLoreFor(tid); if(lore)return trophyLoreCase(tid,compact,lore); const T=trophyPlayedOf(tid,G.clubLore?.cutoff), last=T.c.length?T.c[T.c.length-1]:null;
+function trophyFormer(tid){
+  const current=finClubEra(tid);
+  if(!current)return '';
+  const old=G.ownership.clubs[tid].successors.filter(x=>x.fromYear<=current.fromYear);
+  const lore=clubLoreFor(tid);
+  const H=histList().filter(h=>h.champ===tid&&(G.clubLore?.cutoff==null||h.y>G.clubLore.cutoff));
+  const rows=old.map((x,i)=>{
+    const years=H.filter(h=>h.y<x.fromYear&&(!i||h.y>=old[i-1].fromYear)).map(h=>h.y);
+    if(!i&&lore)years.push(...lore.titles.filter(t=>t.kind==='ks').map(t=>t.y));
+    const list=[...new Set(years)].sort((a,b)=>a-b);
+    return `<p class="small muted keep">${esc(x.old)} · ${x.fromYear-1}년까지 우승 ${list.length}회${list.length?' ('+list.join(' · ')+')':''}</p>`;
+  });
+  return `<details class="mfold" data-former-titles><summary>전신 구단 기록 · ${current.fromYear}년 창단 전</summary>${rows.join('')}</details>`;
+}
+function trophyCase(tid,compact){ const lore=finClubEra(tid)?null:clubLoreFor(tid); if(lore)return trophyLoreCase(tid,compact,lore); const T=trophyPlayedOf(tid,G.clubLore?.cutoff), last=T.c.length?T.c[T.c.length-1]:null;
   let streak=0; if(last!=null&&last===T.y1)for(let y=last;T.c.includes(y);y--)streak++;
   const note=T.y0==null?'아직 끝난 시즌이 없습니다.':last==null?`${T.y0}년 기록 이후 아직 우승이 없습니다.`:last===T.y1?(streak>=2?`${streak}년 연속 우승 · 디펜딩 챔피언`:'디펜딩 챔피언'):`마지막 우승 ${last}년 · ${T.y1-last}시즌째 무관`;
   const shelf=[...T.c.map(y=>[y,'c']),...T.r.map(y=>[y,'r']),...T.f.map(y=>[y,'f'])].sort((a,b)=>b[0]-a[0]||'cfr'.indexOf(a[1])-'cfr'.indexOf(b[1]));
   const ic=k=>cupImg(k,compact?30:38), lab={c:'우승',r:'준우승',f:'정규 1위'};
-  return `<div class="trc${tid===G.user?' me':''}${compact?' sm':''}"><div class="trc-h">${badge(tid,compact?22:28)}<b>${esc(tname(tid))}</b><span class="num">우승 ${T.c.length} · 준우승 ${T.r.length} · 정규 1위 ${T.f.length}</span></div><p class="trc-n">${note}</p>${compact?'':trophyYears(tid)}<div class="trc-s">${shelf.length?shelf.map(([y,k])=>`<span class="trc-t ${k}" title="${y} ${k==='f'?'정규시즌 1위':'한국시리즈 '+lab[k]}">${ic(k)}<i>${y}</i><em>${lab[k]}</em></span>`).join(''):'<span class="trc-e">진열장이 비어 있습니다</span>'}</div>${retiredNumbers(tid)}</div>`; }
+  return `<div class="trc${tid===G.user?' me':''}${compact?' sm':''}"><div class="trc-h">${badge(tid,compact?22:28)}<b>${esc(tname(tid))}</b><span class="num">우승 ${T.c.length} · 준우승 ${T.r.length} · 정규 1위 ${T.f.length}</span></div><p class="trc-n">${note}</p>${trophyFormer(tid)}${compact?'':trophyYears(tid)}<div class="trc-s">${shelf.length?shelf.map(([y,k])=>`<span class="trc-t ${k}" title="${y} ${k==='f'?'정규시즌 1위':'한국시리즈 '+lab[k]}">${ic(k)}<i>${y}</i><em>${lab[k]}</em></span>`).join(''):'<span class="trc-e">진열장이 비어 있습니다</span>'}</div>${retiredNumbers(tid)}</div>`; }
 /* Historical titles remain view-only; the initial world simulation is not a played season. */
 function trophyLoreCase(tid,compact,lore){ const T=trophyPlayedOf(tid,lore.cutoff), before=(lore.titles||[]).filter(x=>x.kind==='ks').map(x=>x.y), league=(lore.titles||[]).filter(x=>x.kind==='league').map(x=>x.y), all=[...before,...T.c].sort((a,b)=>a-b), last=all.at(-1), y1=T.y1;
   let streak=0; if(last!=null&&last===y1)for(let y=last;all.includes(y);y--)streak++;
   const note=last==null?'아직 한국시리즈 우승이 없습니다.':last===y1?(streak>=2?`${streak}년 연속 우승 · 디펜딩 챔피언`:'디펜딩 챔피언'):`마지막 한국시리즈 우승 ${last}년`, shelf=[...before.map(y=>[y,'c',true]),...league.map(y=>[y,'l',true]),...T.c.map(y=>[y,'c',false]),...T.r.map(y=>[y,'r',false]),...T.f.map(y=>[y,'f',false])].sort((a,b)=>b[0]-a[0]||'clrf'.indexOf(a[1])-'clrf'.indexOf(b[1])), lab={c:'한국시리즈 우승',l:'전·후기 통합우승',r:'한국시리즈 준우승',f:'정규시즌 1위'};
   return `<div class="trc${tid===G.user?' me':''}${compact?' sm':''}"><div class="trc-h">${badge(tid,compact?22:28)}<b>${esc(tname(tid))}</b><span class="num">한국시리즈 우승 ${all.length}${league.length?' · 전·후기 통합우승 '+league.length:''}</span></div><p class="trc-n small">한국시리즈: 시작 전 ${before.length}회 · 플레이 중 ${T.c.length}회</p><p class="trc-n">${note}</p><p class="trc-n small">플레이 중 준우승 ${T.r.length}회 · 정규시즌 1위 ${T.f.length}회</p>${compact?'':trophyYears(tid,lore.cutoff)}<div class="trc-s">${shelf.length?shelf.map(([y,k,preset])=>`<span class="trc-t ${k}" title="${y} ${lab[k]} · ${preset?'시작 전':'플레이 중'}">${cupImg(k==='l'?'c':k,compact?30:38)}<i>${y}</i><em>${lab[k]}</em>${preset?'<small class="small muted">시작 전</small>':''}</span>`).join(''):'<span class="trc-e">진열장이 비어 있습니다</span>'}</div>${retiredNumbers(tid)}</div>`; }
 /* 연도별 최종 순위(KBO: 한국시리즈 우승 1위·준우승 2위, 카페 11-21)와 가을야구 결과(최근 8시즌) */
-function trophyYears(tid,cutoff=G.clubLore?.cutoff){ const H=histList().filter(h=>h.order&&(cutoff==null||h.y>cutoff)).slice(-8).reverse(); if(!H.length)return '';
+function trophyYears(tid,cutoff=G.clubLore?.cutoff){ const H=histList().filter(h=>h.order&&finCurrentSeason(tid,h.y)&&(cutoff==null||h.y>cutoff)).slice(-8).reverse(); if(!H.length)return '';
   return `<div class="trc-y">${H.map(h=>{ const i=h.order.findIndex(o=>o.tid===tid), r=clubSeasonResult(h,tid); return `<span class="${h.champ===tid?'c':r?'p':''}"><i>${h.y}</i><b>${kboFinalRank(h,tid)||i+1}위</b><em>${r||'-'}</em></span>`; }).join('')}</div>`; }
-function trophyRoom(){ const count=x=>x.T.c.length+(x.lore?x.lore.titles.filter(t=>t.kind==='ks').length:0), L=G.teams.map(t=>({t,T:trophyPlayedOf(t.id,G.clubLore?.cutoff),lore:clubLoreFor(t.id)})).sort((a,b)=>(b.t.id===G.user)-(a.t.id===G.user)||count(b)-count(a)||b.T.r.length-a.T.r.length||b.T.f.length-a.T.f.length);
+function trophyRoom(){ const count=x=>x.T.c.length+(x.lore?x.lore.titles.filter(t=>t.kind==='ks').length:0), L=G.teams.map(t=>({t,T:trophyPlayedOf(t.id,G.clubLore?.cutoff),lore:finClubEra(t.id)?null:clubLoreFor(t.id)})).sort((a,b)=>(b.t.id===G.user)-(a.t.id===G.user)||count(b)-count(a)||b.T.r.length-a.T.r.length||b.T.f.length-a.T.f.length);
   return `<div class="trc-page ws-own"><p class="small muted">${L.some(x=>x.lore)?'새 게임의 기존 구단은 시작 전 역사와 플레이 중 기록을 함께 표시합니다. 전·후기 통합우승은 한국시리즈 우승과 구분합니다.':'이 리그에서 치른 시즌만 집계합니다.'} 금색 트로피는 한국시리즈 우승, 은색 트로피는 준우승, 야구공 방패 트로피는 정규시즌 1위입니다.</p><div class="trc-room">${L.map(x=>trophyCase(x.t.id)).join('')}</div></div>`; }
 
 /* 전체 구단 결번은 트로피 진열장과 별도로, 기록이 있는 구단부터 바로 보여 준다. */
@@ -88,7 +123,7 @@ function gmHofSec(){ const H=(G.gmHof||[]).slice().sort((a,b)=>b.y-a.y||b.c-a.c)
    가을야구는 그해 순위 5위 안(실제 와일드카드 결정전 포함 KBO 방식), 우승·준우승은 한국시리즈 결과. 옛 저장도 G.history만 있으면 그린다 */
 function teamAllTimeView(){ const T=teamAllTime(); if(!T.n)return csec('구단 역대 기록','<p class="small muted">첫 시즌을 마치면 구단별 통산 기록이 쌓입니다.</p>');
   const pct=r=>(r.w/Math.max(1,r.w+r.l)).toFixed(3).replace(/^0/,'');
-  const rows=T.rows.map((r,i)=>`<tr class="${r.tid===G.user?'me':''}"><td>${i+1}</td><td class="stk">${badge(r.tid,14)} ${esc(tshort(r.tid))}</td><td>${r.ys}</td><td>${r.w}-${r.l}-${r.t}</td><td>${pct(r)}</td><td>${r.ps}</td><td title="${r.ch.join(', ')}">${r.ch.length}${r.ch.length?` <span class="small muted">(${r.ch[r.ch.length-1]})</span>`:''}</td><td>${r.ru}</td><td>${r.best?`${r.best.y} ${r.best.w}-${r.best.l}-${r.best.t} (${r.best.rk}위)`:'-'}</td></tr>`).join('');
+  const rows=T.rows.map((r,i)=>`<tr class="${!r.former&&r.tid===G.user?'me':''}"><td>${i+1}</td><td class="stk">${r.former?'전신':badge(r.tid,14)} ${esc(r.former?tshort(r.tid,r.last):tshort(r.tid))}</td><td>${r.ys}</td><td>${r.w}-${r.l}-${r.t}</td><td>${pct(r)}</td><td>${r.ps}</td><td title="${r.ch.join(', ')}">${r.ch.length}${r.ch.length?` <span class="small muted">(${r.ch[r.ch.length-1]})</span>`:''}</td><td>${r.ru}</td><td>${r.best?`${r.best.y} ${r.best.w}-${r.best.l}-${r.best.t} (${r.best.rk}위)`:'-'}</td></tr>`).join('');
   return csec('구단 역대 기록',`<p class="small muted">이 리그 ${T.n}시즌(정규시즌) 기준. 가을야구는 정규시즌 5위 안, 우승·준우승은 한국시리즈 결과입니다. 괄호는 마지막 우승 연도.</p><div class="tw"><table class="sqt"><thead><tr><th>#</th><th class="stk">구단</th><th>시즌</th><th>통산 승-패-무</th><th>승률</th><th>가을야구</th><th>우승</th><th>준우승</th><th>최고 시즌</th></tr></thead><tbody>${rows}</tbody></table></div>`); }
 
 /* ===== 기록 도전(OOTP Milestone Watch 참고): KBO에서 의미 있게 보는 통산 이정표에 가까운 현역 선수.

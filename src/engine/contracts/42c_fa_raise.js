@@ -30,8 +30,8 @@ function faRzPerWar(p){ const a=p.age, af=a<=27?1.2:a<=29?1.1:a<=30?1:a<=31?.92:
 function faRzAskAdj(p,mkt){ if(p.foreign||p.team!=null||!faRzOn()||!(G.fa.pool||[]).includes(p.id))return mkt; const e=faExpWar(p); if(e==null)return mkt;
   return clamp(e*faRzPerWar(p)*.6+mkt*.4,mkt*.75,mkt*1.35); }
 /* ---- Club valuation: normal/easy read the player through their scouts (fixed error per club/winter/player); hard after the first day sees the truth ---- */
-function faRzW(t,p,rec){ if(rec&&rec.wd!=null&&G.day-rec.wd<7)return Math.min(rec.w,vetValue(p,rec.y??p.ask.years)); let w=faWorth(t,p); if(!(HARD()&&G.aiTruth)){ const sd=clamp(.05*(t.scoutSd||6)/6,.025,.09); w*=1+clamp(hn('rzW'+t.id+':'+(G.fa.y0??G.year),p.id),-2,2)*sd; }
-  w=Math.min(round5(w),vetValue(p,rec?.y??p.ask.years)); if(rec){ rec.w=w; rec.wd=G.day; } return w; }
+function faRzW(t,p,rec){ if(rec&&rec.wd!=null&&G.day-rec.wd<7)return aiStarValue(t,p,rec,Math.min(rec.w,salCeil(),vetValue(p,rec.y??p.ask.years))); let w=faWorth(t,p); if(!(HARD()&&G.aiTruth)){ const sd=clamp(.05*(t.scoutSd||6)/6,.025,.09); w*=1+clamp(hn('rzW'+t.id+':'+(G.fa.y0??G.year),p.id),-2,2)*sd; }
+  w=Math.min(round5(w),salCeil(),vetValue(p,rec?.y??p.ask.years)); if(rec){ rec.w=w; rec.wd=G.day; } return aiStarValue(t,p,rec,w); }
 function faRzEq(o,y){ return offScore(o)/(1+.06*(y-1)); } /* annual at y years worth the same as offer o (offScore) */
 function faRzLog(id,t){ const Z=faRzS(); const L=Z.log[id]=Z.log[id]||[]; L.push({d:G.day,t}); if(L.length>8)L.splice(0,L.length-8); }
 function faRzUserIn(p){ if(G.unemp||G.user==null)return false; const Z=faRzS(), I=Z.it[p.id]||{}; return !!I[G.user]||faOfferLive(p.id)||p.faFrom===G.user; }
@@ -39,7 +39,7 @@ function faRzBest(p,ex){ const F=G.fa, ai=F.ai[p.id]||{}; const L=Object.entries
   let b=null; for(const o of L)if(!b||offScore(o)>offScore(b))b=o; return b; }
 /* interest registration by an AI club (faDayRun interest roll passed): the bid it computed becomes its private plan, nothing public yet */
 function faRzInterest(p,t,B,day){ const Z=faRzS(); const I=Z.it[p.id]=Z.it[p.id]||{}; if(I[t.id])return; I[t.id]={d:day,y:B.years,a:B.annual}; faRzW(t,p,I[t.id]); }
-function faRzOfferSet(p,t,a,y,day,kind,ev){ const F=G.fa, ai=F.ai[p.id]||(F.ai[p.id]={}); const prev=ai[t.id], years=Math.max(prev?.years||0,y); const o={annual:Math.min(round5(a),vetValue(p,years)),years}; if(!faAiCapOk(t.id,p,o)||faFundsCheck(p,o,t.id))return false;
+function faRzOfferSet(p,t,a,y,day,kind,ev){ const F=G.fa, ai=F.ai[p.id]||(F.ai[p.id]={}); const prev=ai[t.id], years=Math.max(prev?.years||0,y); const o={annual:Math.min(round5(a),salCeil(),vetValue(p,years)),years}; if(prev&&offScore(o)<=offScore(prev))return false; if(!faAiCapOk(t.id,p,o)||faFundsCheck(p,o,t.id))return false;
   ai[t.id]=prev?{...prev,...o}:o; if(delegateAiOffice&&t.id===G.user)ai[t.id].auto=true; const B=ai[t.id];
   if(!prev){ const r=offScore(B)/(faWantFor(p,t.id)*.97); agOfferRel(agentOf(p),r,t.id,p.name,p.id); if(r<1){ B.rounds=1; B.d0=day; } }
   const Z=faRzS(); if(Z.st[p.id]==null)Z.st[p.id]=day; if(kind==='raise'){ Z.n[p.id]=(Z.n[p.id]||0)+1; Z.lr[p.id]={d:day,tid:t.id,a:B.annual,y:B.years}; } else if(!Z.lr[p.id]||Z.lr[p.id].d<day)Z.lr[p.id]={d:day,tid:t.id,a:B.annual,y:B.years,o:1};
@@ -49,17 +49,21 @@ function faRzDaily(p,day){ const F=G.fa, Z=faRzS(), id=p.id; if(p.foreign)return
   for(const k of Object.keys(I)){ if(+k===U)continue; if(!ai[k]&&!faAiOk(+k,p,null))delete I[k]; } /* clubs that can no longer sign him drop out */
   { const uo=U!=null&&faOfferLive(id)?F.offers[id]:null, us=uo?offScore(uo):0; if(uo&&us>(Z.uo[id]||0)+1e-6){ if(Z.uo[id]!=null||Z.st[id]!=null){ Z.lr[id]={d:day,tid:U,a:uo.annual,y:uo.years}; } if(Z.st[id]==null)Z.st[id]=day; if(!I[U])I[U]={d:day,u:1}; } if(uo)Z.uo[id]=us; else delete Z.uo[id]; } /* our own raise also gives rivals two days to answer */
   withRng(rngHash('faRz',id,day),()=>{
-    const ag=agentOf(p), sty=ag?ag.style:'self';
+    const ag=agentOf(p), sty=ag?ag.style:'self',grade=aiCoreGrade(p);
     const run=(k,offer,fn)=>{
       if(+k!==U)return fn();
       if(faDelegateBid(p,offer))return withRng(rngHash('delegateFaRaise',G.year,day,id,U,!!ai[k]),()=>withDelegateAiOffice(fn));
     };
-    for(const k of Object.keys(I))if(!ai[k])run(k,I[k],()=>{ const t=team(+k); if(!t)return; const rec=I[k]; const W=faRzW(t,p,rec), tg=faTgt(t,p), best=faRzBest(p,+k), y=clamp(rec.y||p.ask.years,1,6);
+    for(const k of Object.keys(I))if(!ai[k])run(k,I[k],()=>{ const t=team(+k); if(!t)return; const rec=I[k],best=faRzBest(p,+k);
+      if(aiStarPursuit(t,p,rec,null,best,grade,day,ev))return;
+      const W=faRzW(t,p,rec), tg=faTgt(t,p), y=clamp(rec.y||p.ask.years,1,6);
       if(!best){ const gap=p.ask.annual/Math.max(1,W), wait=day-rec.d; let pr=gap<=1?.5:gap<=1.1?.25:gap<=1.25&&wait>=10?.12:0; if(tg)pr+=gap<=1.35?.2:0; /* the ask is above what we think he is worth: wait for it to fall */
         if(pr>0&&R()<pr){ const a=gap<=1?Math.max(W*rnd(.8,.9),Math.min(W,p.ask.annual*rnd(.92,1))):W*rnd(.86,.94); faRzOfferSet(p,t,a,y,day,'open',ev); } } /* opening price: near the ask, never under 80% of the club's own value (old bid rule), never above it; under a high ask it leaves room to raise */
       else { const need=faRzEq(best,y)*rnd(1.02,1.06); if(need<=W&&R()<(tg?.8:.6)){ if(faRzOfferSet(p,t,need,y,day,'raise',ev))rec.rd=day; } else if(need>W&&!rec.out){ rec.out=1; faRzLog(id,`${tname(t.id)}: 관심 접음(평가액 초과)`); } } });
     for(const k of Object.keys(ai))run(k,ai[k],()=>{ const t=team(+k), o=ai[k]; if(!t||!o)return; const best=faRzBest(p,+k); if(!best||offScore(o)>=offScore(best))return;
-      const rec=I[k]||(I[k]={d:day}); if(rec.rd!=null&&day-rec.rd<2)return; const W=faRzW(t,p,rec), need=faRzEq(best,o.years)*rnd(1.02,1.06);
+      const rec=I[k]||(I[k]={d:day}); if(rec.rd!=null&&day-rec.rd<2)return;
+      if(aiStarPursuit(t,p,rec,o,best,grade,day,ev))return;
+      const W=faRzW(t,p,rec), need=faRzEq(best,o.years)*rnd(1.02,1.06);
       if(need>W){ if(!rec.out){ rec.out=1; faRzLog(id,`${tname(t.id)}: 더 올리지 않음`); } return; }
       if(R()<(faTgt(t,p)?.95:sty==='auction'?.85:.75)&&faRzOfferSet(p,t,need,o.years,day,'raise',ev))rec.rd=day; }); /* owner 11-27: clubs still willing answer sooner, so the market stays a bidding war while it ends earlier */
     const live=Object.keys(ai).length+(U!=null&&faOfferLive(id)?1:0);
