@@ -300,7 +300,7 @@ function settlementCore(){
     const AT=G.sea.att&&G.sea.att[t.id]; const S=stadOf(t.id); const SPj=stadProj(t.id); const att=SPj.att||Math.round(1e6*t.market*(.62+t.pop*.38+(wp-.5)*1.4)*fanM);
     const MK=G.mktT&&G.mktT[t.id], mkt=t.id===ME()?G.marketing:MK&&MK.fy===y?MK.v:2000; /* 야인 기간 전 소속 구단은 AI 구단과 같은 방식(스폰서·마케팅)으로 결산한다. 그해 단장이 정해 두고 떠난 마케팅 예산은 그해 결산까지 유지(검수 11-09h) */
     const HO=G.hoL&&G.hoL[y+':'+t.id]; if(HO)t.cash-=HO.net; /* 이직 때 먼저 넣은 현금은 되돌리고 아래 명세로 다시 넣는다(검수 11-09h) */
-    const ci=capInfo(t.id), charges=capLevies(t.id,ci,y), {tax,fee:flo,distress:dis}=charges;
+    const ci=capInfo(t.id), charges=capLevies(t.id,ci,y), {tax,fee:flo,distress:dis,covered}=charges;
     t.capOver=charges.taxable>0?charges.n:0;
     if(charges.pen)t.pickPen=y+1;
     if(y>=2027&&!charges.waived)t.floorUnder=charges.under>0?charges.floorN:0;
@@ -340,14 +340,15 @@ function settlementCore(){
     /* 구단 보유 현금이 30억을 넘으면 적자의 일부(초과분의 절반까지)를 먼저 자체 자금으로 메운다.
        아직 쓰지 않은 우승 포상 FA 특별 자금(champFundEarmark)은 영입용으로 묶인 돈이라 보유 현금에서 뺀다(유보금 회수 기준과 같게, 11-20) */
     const ear=champFundEarmark(t.id), cash0=t.cash;
-    const {selfC,operatingSupport}=finCover(t,gap,t.cash,ear,supCap,dis);
+    const {selfC,operatingSupport}=finCover(t,gap,t.cash+covered,ear,supCap,dis);
     if(!t.indie&&gap-selfC>0){ support=operatingSupport; inc.push(['모기업 지원(적자 보전)',support]); }
     if(selfC>0)fins_self[t.id]=Math.round(selfC);
     /* Deficit support pays this year's operating loss. Debt recovery also reduces prior negative cash.
        Every club uses the same recovery formula; founding-world eligibility stays unchanged. */
     const preRelief=sum(inc.map(x=>x[1]))-sum(exp.map(x=>x[1]));
-    const relief=financeDebtRelief(t,y,t.cash,preRelief,support,supCap,capital);
-    const neglectOffset=finNeglectOffset(t,y,capital-(t.cash+preRelief),supCap,support,relief);
+    const relief=financeDebtRelief(t,y,t.cash+covered,preRelief,support,supCap,capital);
+    const originalRoll=covered?finReviewRollCash(t,y,charges,gap,cash0,LD.rep,capital,ear,supCap):null;
+    const neglectOffset=covered?0:finNeglectOffset(t,y,capital-(t.cash+preRelief),supCap,support,relief);
     if(relief>0){inc.push([t.indie?'투자사 증자(부채 정리)':'모기업 지원(부채 정리)',relief]);support+=t.indie?0:relief;}
     // Credit the newly eligible user relief after the existing neglect draw, preserving its legacy call condition.
     const deferredRelief=!(WORLD_BUILD>0)&&t.id===ME()?relief:0;
@@ -356,7 +357,7 @@ function settlementCore(){
        예전에는 흑자가 모두 구단 현금으로 쌓여 수십 년 플레이에서 한 해 수백억 흑자·현금이 생겼다 */
     if(LD.rep>0)t.cash-=LD.rep; loanSettle(t,y,G.day,LD); /* principal leaves cash before the surplus return and reserve sweep (budget() endCash does the same) */
     const supB=supBoostCalc(t,y,inc,exp,capital,support); /* 재정 성과 증액: 흑자 반납 전 영업 흑자 기준(19_budget) */
-    const returns=financeCashReturns(t.id,y,t.cash,sum(inc.map(x=>x[1]))-sum(exp.map(x=>x[1])),{relief,capital,ear,inc,owner:ownerBasis.owner});
+    const returns=financeCashReturns(t.id,y,t.cash,sum(inc.map(x=>x[1]))-sum(exp.map(x=>x[1])),{relief,capital,covered,ear,inc,owner:ownerBasis.owner});
     if(returns.back>0){exp.push([t.indie?`투자사 배당(시즌 흑자의 ${Math.round(returns.rate*100)}%)`:`모기업 광고·후원 조정(흑자의 ${Math.round(returns.rateEff*100)}%)`,returns.back]);t._back=returns.back;}
     const net=sum(inc.map(x=>x[1]))-sum(exp.map(x=>x[1]));
     t.cash+=net-deferredRelief;
@@ -364,14 +365,14 @@ function settlementCore(){
     /* 독립구단 투자사 배당(12-04): 결산 뒤 현금에서 다음 시즌 운영 준비금을 남기고 넘는 몫의 일부, 올해 영업 이익 한도(indieDivCalc, 19_budget) */
     const div=returns.div;if(div>0){t.cash-=div;if(t.id!==ME())wire('구단',`${tfull(t)} 투자사, 배당 ${money(div)} 회수`,{tid:t.id});}
     /* 유보금 상한(11-12, 재정 시뮬 11-13에 60억·60%로 조임: 잘 굴러가는 구단은 해마다 60~90억이 남아 100억 넘는 현금을 늘 들고 있었다): 모기업 구단도 현금이 60억(경제 지수 반영)을 넘으면 넘은 돈의 60%를 모기업이 회수한다(실제 구단은 수백억을 쌓아 두지 않는다) */
-    const sweep=returns.sweep;if(sweep>0){const T=Math.round(RES_CAP*EI)+ear+(returns.postEar||0)+capital;t.cash-=sweep;if(t.id===ME()&&!G.unemp)mail('구단주실',`모기업, 구단 유보금 ${money(sweep)} 회수`,`구단 보유 현금이 ${money(t.cash+sweep)}으로 유보금 상한 ${money(T)}을(를) 넘었습니다. 모기업이 넘은 돈의 ${Math.round(RES_RATE*100)}%(상한의 두 배를 넘은 몫은 ${Math.round((RES_RATE+RES_HI_R)*100)}%), ${money(sweep)}를 회수했습니다. 남은 현금은 ${money(t.cash)}입니다.\n\n${FIN_RET_NOTE}`,{kind:'구단주'});}
+    const sweep=returns.sweep;if(sweep>0){const T=Math.round(RES_CAP*EI)+ear+(returns.postEar||0)+capital-covered;t.cash-=sweep;if(t.id===ME()&&!G.unemp)mail('구단주실',`모기업, 구단 유보금 ${money(sweep)} 회수`,`구단 보유 현금이 ${money(t.cash+sweep)}으로 유보금 상한 ${money(T)}을(를) 넘었습니다. 모기업이 넘은 돈의 ${Math.round(RES_RATE*100)}%(상한의 두 배를 넘은 몫은 ${Math.round((RES_RATE+RES_HI_R)*100)}%), ${money(sweep)}를 회수했습니다. 남은 현금은 ${money(t.cash)}입니다.\n\n${FIN_RET_NOTE}`,{kind:'구단주'});}
     /* 모기업 지원 조정: 구단에 쓰지 않은 돈이 쌓여 있으면, 다음 시즌 모기업 지원 한도를 그만큼 줄인다(돈을 가져가지는 않는다).
        50억(경제 지수 반영)을 넘는 부분의 35~60%, 수익형 구단주가 가장 많이 줄인다. 쌓인 돈은 구단이 그대로 쓸 수 있다 */
     let cut0=t.supCut&&t.supCut.y===y?t.supCut.amt:0, cutN=null;
     if(!t.indie){ t.supCut=null; const C=finSupCutCalc(t,y,t.cash,ear,fins_self[t.id]||0); if(C.amt>0){ const cut=C.amt; t.supCut={y:y+1,amt:cut}; cutN=C;
       if(t.id===ME())mail('구단주실',`다음 시즌 모기업 지원 한도 ${money(cut)} 축소`,`구단 보유 현금이 ${money(t.cash)}${C.ear>0?`(아직 쓰지 않은 우승 포상 FA 특별 자금 ${money(C.ear)}은 빼고 ${money(t.cash-C.ear)})`:''}으로 ${money(C.th)}을(를) 넘었습니다. 모기업은 "구단에 쓰지 않은 돈이 있으니 그만큼 지원을 줄이겠다"며 ${y+1}시즌 지원 한도를 ${money(cut)} 줄입니다.${C.self>0?` 올해 구단 현금으로 적자 ${money(C.self)}을(를) 메운 만큼은 덜 줄였습니다.`:''} 돈을 가져가지는 않습니다. 쌓인 돈은 시설 투자나 선수 영입에 그대로 쓸 수 있습니다.`,{kind:'구단주'}); } else if(C.raw>0)cutN=C; }
     /* 시설 관리: 빚이 크면 유지·보수를 미뤄 시설 하나가 한 단계 낡는다(30%) */
-    if(finNeglectDue(t,y,neglectOffset,deferredRelief))try{ facNeglect(t); }catch(e){}
+    if(finNeglectDue(t,y,covered?originalRoll-t.cash:neglectOffset,deferredRelief))try{ facNeglect(t); }catch(e){}
     t.cash+=deferredRelief;
     const AL=aiLoanYear(t); /* AI: borrow only to lift deep negative cash, prepay when flush (19b). After the R() above so its condition is unchanged */
     t.pop=clamp(1+(t.pop-1)*.85+(wp-.5)*.5+(mkt-2000)/45000+(ps.champ===t.id?.06:0)+(G.mgr[t.id]&&G.mgr[t.id].fame>=70?.03:0)+localStarPop(t.id),.7,1.45);
@@ -379,7 +380,7 @@ function settlementCore(){
     // Apply the next-year cut after the reserve cut. Record the score once,
     // while this season's roster, exemption and overrun streak are still known.
     const capPen=t.id!==ME()&&charges.taxable>0?capOverOwner(t,y,ci):0;
-    fins[t.id]={att,inc,exp,net,...(capPen?{capPen}:{}),cash:t.cash,cash0,ear,...(returns.postEar?{postEar:returns.postEar}:{}),loanInt:LD.int,loanRep:LD.rep,...(AL.take?{loanNew:AL.take}:{}),...(AL.pre?{loanPre:AL.pre}:{}),debt:loanDebt(t.id),ownRev:Math.round(sum(inc.filter(x=>finCatI(x[0])!=='par').map(x=>x[1]))),stShare:Math.round(finTicketShare(t.id)*1000)/1000,merch:AM.M,...(supB>0?{supB}:{}),tax,support,supCap,supCut:cut0,selfC:fins_self[t.id]||0,div,...(returns.divI?{divI:returns.divI}:{}),sweep,back:t._back||0,capital,...(()=>{ const CF=champFundAll().find(F=>(F.tid??G.user)===t.id&&F.y===y); return CF?{champF:{amt:CF.amt||0,open:!CF.used&&!CF.done,half:CF.assessed??Math.round((CF.amt||0)/2)}}:{}; })(),...(cutN?{cutN:{amt:cutN.amt,raw:cutN.raw,self:cutN.self,th:cutN.th,basis:cutN.basis}}:{}),...ownerBasis}; delete t._back;
+    fins[t.id]={att,inc,exp,net,...(capPen?{capPen}:{}),cash:t.cash,cash0,ear,...(returns.postEar?{postEar:returns.postEar}:{}),loanInt:LD.int,loanRep:LD.rep,...(AL.take?{loanNew:AL.take}:{}),...(AL.pre?{loanPre:AL.pre}:{}),debt:loanDebt(t.id),ownRev:Math.round(sum(inc.filter(x=>finCatI(x[0])!=='par').map(x=>x[1]))),stShare:Math.round(finTicketShare(t.id)*1000)/1000,merch:AM.M,...(supB>0?{supB}:{}),tax,support,supCap,supCut:cut0,selfC:fins_self[t.id]||0,div,...(returns.divI?{divI:returns.divI}:{}),sweep,back:t._back||0,capital,...(covered?{covered}:{}),...(()=>{ const CF=champFundAll().find(F=>(F.tid??G.user)===t.id&&F.y===y); return CF?{champF:{amt:CF.amt||0,open:!CF.used&&!CF.done,half:CF.assessed??Math.round((CF.amt||0)/2)}}:{}; })(),...(cutN?{cutN:{amt:cutN.amt,raw:cutN.raw,self:cutN.self,th:cutN.th,basis:cutN.basis}}:{}),...ownerBasis}; delete t._back;
   }
   if(G.hoL)for(const k of Object.keys(G.hoL))if(+k.split(':')[0]<=y)delete G.hoL[k];
   const u=team(G.user),lateGM=gmJoinedAfterSeason(G.user,y); const uo=order.find(x=>x.tid===G.user); const wp=uo.w/Math.max(1,uo.w+uo.l);

@@ -46,7 +46,17 @@ function fgeClear(){ if(!foreignOpen())return; for(const id of G.fmarket||[]){ c
 /* ---------- inbox alerts (user club, once per cycle) ---------- */
 function fgnAl(){ const cy=fgnCy(); if(!G.fgAl||G.fgAl.cy!==cy)G.fgAl={cy,wk:{}}; return G.fgAl; }
 const fgnAgIds=()=>(G.fmarket||[]).filter(id=>{ const q=G.players[id]; return q&&q.team==null&&q.fsrc!=='scout'&&fKnows(G.user,q); }).map(String);
-function fgnSlots(tid=G.user){ const fs=fStayOf(tid), yb=fs.filter(p=>p.foreign==='용병'), cap=fCap(tid), tot=sum(yb.map(fCommit)); return {yb:yb.length,ybMax:fMaxYB(tid),as:fs.filter(p=>p.foreign==='아시아').length,room:Math.max(0,cap-tot),cap}; }
+// The pending winter roster already includes the raises, cuts, drops and
+// next year's renewal allowance that foreignCheck will use. Do not cap it
+// a second time at last year's room. Keep the signed amount for overruns.
+function fgnSlots(tid=G.user){
+  const fs=fStayOf(tid),yb=fs.filter(p=>p.foreign==='용병');
+  const C=G.contract;
+  const re=tid===G.user&&C&&!C.done&&C.y!=null?fReCapInfo():null;
+  const cap=re?.cap??fCap(tid),tot=re?.tot??sum(yb.map(fCommit));
+  return {yb:re?.n??yb.length,ybMax:re?.max??fMaxYB(tid),as:fs.filter(p=>p.foreign==='아시아').length,
+    room:Math.max(0,cap-tot),cap,tot,renewing:!!re};
+}
 const fgnUsd=v=>`${Math.round(mvAdj(v)/USD)}만 달러`;
 function fgnMail(k,from,subj,body){ const m=mail(from,subj,body,{kind:'외국인',acts:[{l:'외국인 시장',a:'go',v:'transfer:foreign'}]}); if(m&&m.subj===subj)m.fgA=k; return m; }
 function fgnAlertDaily(){ if(WORLD_BUILD||G.unemp||G.user==null||!G.cal)return 0; const A=fgnAl(), L=fgnCal(), at=k=>L.find(x=>x.k===k).d, d=G.day, per=period(); let n=0;

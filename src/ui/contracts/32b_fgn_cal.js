@@ -1,7 +1,15 @@
 /* fgn-guide 12-12: one-line foreign signing calendar on top of the foreign screen (both layouts). Dates and rules come from fgnCal (73b_fgn_guide.js).
    Tapping a segment shows what can be done in that stretch; below: slots, remaining total cap, and the count-limited actions (in-season replacements,
    overseas inquiries) with their reset. Display only. */
-function fgnCountsTxt(){ const S=fgnSlots(), per=period(), L=[`외국인 ${S.yb}/${S.ybMax}`,`아시아쿼터 ${S.as}/1`,`남은 총액 한도 ${fgnUsd(S.room)}`];
+function fgnCountsTxt(){ const S=fgnSlots(), per=period(), L=[`외국인 ${S.yb}/${S.ybMax}`,`아시아쿼터 ${S.as}/1`,(S.tot>S.cap?`일반 총액 한도 ${usdT(S.tot-S.cap)} 초과`:`일반 총액 여유 ${usdT(S.room)}(${money(S.room)})`)+(S.renewing?' · 재계약 반영':'')];
+  if(foreignOpen()){
+    const asia=UI.ff?.t==='asia',kind=asia?'아시아':'용병';
+    const full=asia?S.as>=1:S.yb>=S.ybMax;
+    if(!full&&(per!=='season'||fReplLeft(G.user,kind)>0)){
+      const limit=asia?asiaCap():Math.min(S.room,fNewCap());
+      L.push(`${asia?'아시아쿼터':'일반'} 신규 1명 최대 ${money(limit)}`);
+    }
+  }
   if(per==='season'&&G.day<=foreignDL())L.push(`남은 교체 일반 ${fReplLeft(G.user,'용병')}/${fReplMax('용병')} · 아시아 ${fReplLeft(G.user,'아시아')}/${fReplMax('아시아')} · 다음 시즌 초기화`);
   if(foreignOpen()){ const q=ovqLimitInfo(); L.push(`남은 해외 문의 ${q.left}/${q.max} · 초기화 ${q.reset}`); }
   return L; }

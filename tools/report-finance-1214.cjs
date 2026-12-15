@@ -58,6 +58,10 @@ function deals(rows){
     p90:q(rows,x=>x.aav,.9),max:q(rows,x=>x.aav,1),realMean:mean(rows,x=>x.real),realMedian:q(rows,x=>x.real),realP90:q(rows,x=>x.real,.9),
     shareOfCapMeanPct:mean(rows,x=>100*x.aav/x.cap),shareOfCapMaxPct:q(rows,x=>100*x.aav/x.cap,1)};
 }
+// The winter observer can already see the frozen price base for 2029+.
+// ecoCap still uses the applicable year's own fixed cap through 2028.
+// Apply the same rule to opening pay and the next year's FA contracts.
+const priceIndex=(year,cap,frozen)=>Math.max(1,(year<=2028?cap:(frozen??15873))/14397);
 function summarize(report){
   const teams=[],markets=[],seasons=[],warnings=[];
   for(const run of report.runs){
@@ -66,12 +70,12 @@ function summarize(report){
     warnings.push(...(run.engineWarnings||[]));
     for(const season of run.rows){
       const {year,finance,extension:{books,decision,eco},fa}=season, cap=finance.teams[0].cap;
-      const price=(eco||Math.min(cap,15873))/14397;
+      const price=priceIndex(year,cap,eco);
       assert.ok(fa?.closed&&Number.isFinite(price)&&price>0&&books.length>0,'missing data '+seed+' '+year);
       const d=decision?.y===year+1?decision:null;
       const following=run.rows.find(r=>r.year===year+1);
       const contractCap=following?.finance.teams[0].cap??(year===2026?15117:year===2027?15873:Math.round(cap*(1+(d?.fin||0))));
-      const contractPrice=(year<2028?contractCap:eco??15873)/14397;
+      const contractPrice=priceIndex(year+1,contractCap,eco);
       // Opening salaries are independent of winter FA eligibility or the
       // top-40 rules. Track real payroll and roster size together. Measure
       // differences within each actual season before pooling different seeds.

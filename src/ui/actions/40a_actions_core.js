@@ -169,5 +169,6 @@ homeTasks(){UI.homePanel='work';UI.homePage=0;UI.homeFocus={view:'work',index:0}
   dhy(v){ UI.dhy=+v; render(); },
   dealOpen(v){ UI.dealOpen=+v; render(); },
   stadPrice(v){ stadOf(G.user).price=+v; save(); render(); },
-  stadBuild(v){ UI.stadMsg=stadStart(v); save(); render(); },
+  buildBudgetMove(v){ buildBudgetRequest(v); },
+  stadBuild(v){ UI.stadMsg=stadStart(v); if(UI._cfmPass)UI._cfmWhy=UI.stadMsg; save(); render(); },
 };

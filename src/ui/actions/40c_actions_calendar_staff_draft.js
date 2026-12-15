@@ -23,7 +23,7 @@ Object.assign(A,{
   openGame(v){ const sg=spoilG(); if(sg&&G.games[+v]===sg){ if(UI.cast&&G.games[UI.cast.g]===sg){ A.castView('data'); return; } toast('중계를 마친 뒤에 박스스코어를 볼 수 있습니다.'); return; } /* 중계 중에는 어느 화면에서도 최종 박스스코어를 열지 않는다(검수 11-06) */ UI.sheet=null; UI.posSheet=null; UI.game=+v; UI.gtab='box'; renderSheet(); },
   offerYes(v){ const r=answerOffer(v,true); if(!(G.offers||[]).some(x=>x.id===v))offerMailDone(v); /* 불발돼 받은 목록에 남은 제안은 메일도 그대로(검수 11-09v) */ if(!r.ok)UI._cfmWhy=r.msg; note('트레이드',r.msg); G.stops=G.stops.filter(s=>s.oid!==v); /* 이 제안 알림만 정리 */ save(); render(); },
   offerNo(v){ offerMailDone(v); answerOffer(v,false); G.stops=G.stops.filter(s=>s.oid!==v); save(); render(); },
-  buildFacItem(v){ UI.facMsg=buildFacItem(v)||null; save(); render(); },
+  buildFacItem(v){ UI.facMsg=buildFacItem(v)||null; if(UI._cfmPass)UI._cfmWhy=UI.facMsg; save(); render(); },
   invSel(v,el){
     const y=el?.closest('.fvx-tiles')?.scrollTop||0;
     UI.invSel=v; UI.facMsg=null; UI.stadMsg=null; render();

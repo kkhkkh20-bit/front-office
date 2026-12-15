@@ -27,6 +27,47 @@ function cmBidLines(c,to,prem){
   const x=cmBidView(c,to,prem);
   return x.rows.slice(1).map(([l,v])=>l+' '+v).concat(x.why?[x.why]:[]);
 }
+// The league counts the full package against the registration limit.
+// Cash for a mid-season deal is paid only for the remaining games.
+function foTotalRoom(){
+  const {cap,tot}=fgnSlots();
+  return cap-tot;
+}
+function foTotalSummary(used,cap){
+  return usdT(used).replace(' 달러','')+' / '+usdT(cap);
+}
+function foRosterTerms(p){
+  const C=G.contract,sy=C&&!C.done&&C.y!=null?C.y+1:null;
+  const negotiating=sy&&C.foreignEnd?.includes(p.id)&&!(p.fCtY>=sy);
+  const offer=negotiating?fReRoster(G.user,sy,C).find(x=>x.id===p.id):null;
+  const contract=offer||p,total=fCommit(contract,sy),pay=contract.sal||0;
+  const tag=offer?'재계약안':p.rsy?`재계약 ${p.rsy}년차`:'첫 계약';
+  const body=total>pay?`보장 ${money(pay)} + 인센티브 ${money(total-pay)}`:money(pay);
+  return {total,label:tag+' · '+body,pending:!!offer};
+}
+function foBudgetView(b=budget()){
+  // The payroll expense is the greater of committed pay and the forecast
+  // allocation. The gap is uncommitted. This includes released guarantees.
+  const total=b.fR||0,left=b.fRoom||0,expense=b.exp.find(r=>r[2]==='for')?.[1]||0;
+  const used=Math.max(0,expense-left),over=total?Math.max(0,used-total):0;
+  return {used,left,total,over};
+}
+function foBudgetExplain(){
+  return '외국인 연봉은 영입 예산·운영비와 별도로 결산합니다. 배정액은 아시아쿼터까지 포함한 연봉 예상액입니다. 배정액을 넘겨도 등록 한도 안에서는 제안할 수 있습니다. 방출 후에도 보장액은 남습니다.';
+}
+function foRegistrationLine(F,p){
+  if(p.foreign==='아시아')return ['등록 구분','아시아쿼터 1명 · 일반 총액과 별도'];
+  const before=foTotalRoom(),after=before-F.g-F.i;
+  const show=x=>x<0?money(-x)+' 초과':money(x);
+  return ['일반 외국인 총액 여유',`${show(before)} → ${show(after)}`,after<0?'bad':''];
+}
+function foRegistrationText(F,p){
+  const [label,amount]=foRegistrationLine(F,p);
+  return label+' '+amount;
+}
+function foCostPeriod(){
+  return sponSeason()===G.year?'올해':sponSeason()+'년';
+}
 function foYearCost(F){
   const fr=period()==='season'?remainFrac():1;
   const pay=Math.round(F.g*fr),opt=Math.round(F.i*fr);
@@ -34,13 +75,14 @@ function foYearCost(F){
 }
 function foYearCostText(F){
   const {pay,opt}=foYearCost(F);
-  return `올해 보장액 ${money(pay)}${opt?' · 인센티브 달성 시 최대 '+money(pay+opt):''}`;
+  return `${foCostPeriod()} 보장액 ${money(pay)}${opt?' · 인센티브 달성 시 최대 '+money(pay+opt):''}`;
 }
-function foBidNote(F,room,bids,known,err){
+function foBidNote(F,room,bids,known,err,p){
   const {pay,opt}=foYearCost(F);
   const rows=[
     ['제안 한도 · 보장과 인센티브 합계',`${usdT(room)} · ${money(room)}`],
-    ['올해 보장액'+(opt?' · 인센티브 달성 시':''),opt?`${money(pay)} · 최대 ${money(pay+opt)}`:money(pay),err?'bad':'']
+    foRegistrationLine(F,p),
+    [foCostPeriod()+' 보장액'+(opt?' · 인센티브 달성 시':''),opt?`${money(pay)} · 최대 ${money(pay+opt)}`:money(pay),err?'bad':'']
   ];
   if(known){
     const best=bids[0];

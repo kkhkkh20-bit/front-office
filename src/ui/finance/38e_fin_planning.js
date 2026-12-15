@@ -136,6 +136,7 @@ function finBudgetGuide(t,r){
         ${row('운영비',left(ops),'직원 급여와 시설 유지비 등 아직 나가지 않은 고정비를 미리 뺐습니다.'+opsNote)}
         ${row('연봉 예산',left(pay),adjust)}
         ${row('샐러리캡',left(cap),`리그 상한은 ${money(ci.cap)}입니다. 상위 40명에 새로 들면 밀려난 선수의 산정액만큼 덜 늘어납니다. 초과하면 경쟁균형세가 생길 수 있습니다. ${finFloorText(L,ci.floor)}`)}
+        ${row('일반 외국인 총액',left(foTotalRoom()),foBudgetExplain())}
         ${row('결산 후 예상 현금',money(b.endCash),`${t.indie?'모기업 지원 없이 수입과 보유 현금으로 운영합니다.':'영입 예산은 모기업이 지원할 수 있는 금액도 반영해 지금 가진 현금보다 클 수 있습니다. 결산 때 모기업이 적자를 일부 지원하거나 남은 돈을 회수합니다.'} 지출 예산이 남아도 현금이 부족할 수 있습니다.${b.loanRep?` 대출 원금 ${money(b.loanRep)} 상환을 반영했습니다.`:''}`)}
       </dl>
       ${finPlayoffEstimate(b)}

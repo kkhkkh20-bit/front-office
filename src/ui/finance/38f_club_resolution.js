@@ -32,7 +32,7 @@ function finReviewSummary(tid,cash,offer=false){
     if(offer)return '';
     const re=q.stage==='replaced';
     const change=q.stage==='recovered'?'기존 운영 주체가 계속 맡습니다.':
-      `${re?esc(q.old)+' → '+esc(q.name)+' · ':''}일회성 출자 ${money0(q.amount)} · 승계 대출 ${money0(q.debt)}`;
+      `${re?esc(q.old)+' → '+esc(q.name)+' · ':''}${finReviewPayment(q)} · 승계 대출 ${money0(q.debt)}`;
     return `<div class="fin-review-line" data-fin-result="${q.stage}"><b>${finReviewLabel(q)}</b> · ${change} <button class="lnk" data-a="go" data-v="club:owner">경영 이력</button></div>`;
   }
   if(!offer)cash=budget().endCash;
@@ -56,7 +56,7 @@ function finReviewLeague(){
     const q=finClubReview(t.id);
     if(!q)continue;
     const detail=q.due?finReviewDetail(q):q.stage==='recovered'?`${q.y}년 결산 후 현금 부족액이 1억 원 미만으로 줄었습니다.`:
-      `${q.stage==='replaced'?q.y+'년 결산은 '+q.old+'의 기록입니다. '+q.name+'이 참가권을 승계했습니다. ':''}${q.from} → ${q.to}. 일회성 출자 ${money0(q.amount)}, 승계 대출 ${money0(q.debt)}.`;
+      `${q.stage==='replaced'?q.y+'년 결산은 '+q.old+'의 기록입니다. '+q.name+'이 참가권을 승계했습니다. ':''}${q.from} → ${q.to}. ${finReviewPayment(q)}, 승계 대출 ${money0(q.debt)}.`;
     lines.push(`<li><b>${esc(tname(t.id))} · ${finReviewLabel(q)}</b><p>${esc(detail)}</p></li>`);
   }
   return `<section class="card fin-inflation" data-fin-resolution>

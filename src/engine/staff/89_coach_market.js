@@ -35,7 +35,13 @@ const CM_CONTEST_SD=6;
 /* 연봉 얹기(카페 11-23 일고회장: 하위권 구단은 위상에 밀려 코치를 못 데려온다, 연봉으로 붙을 수 없다). 어느 구단이든 후보 요구 연봉에 0·10·20·30%를 얹어 제안할 수 있다(같은 규칙).
    일반 월간 영입과 별도 육성 보강은 운영비 안에서 경쟁 상대가 앞설 때만 연봉을 올린다. 경쟁 점수는 각 구단이 실제로 제시한 연봉으로 본다(stScore: 요구 대비 10% = 12점, 위상 10점 차이 ≈ 6점) */
 const CM_PREM=[0,.1,.2,.3];
-const cmPremSal=(c,prem)=>round5((c.sal||0)*(1+(CM_PREM.includes(prem)?prem:0)));
+// Only an added premium is negotiated in five-million steps. With no
+// premium, the same asking price must reach the quote, budget and hire.
+const cmPremSal=(c,prem)=>{
+  const ask=c.sal||0;
+  if(!prem||!CM_PREM.includes(prem))return WORLD_BUILD?round5(ask):ask;
+  return round5(ask*(1+prem));
+};
 function cmContest(c,tids,offer,roles){ const key=G.year*100+dobj(G.day).m; const rows=tids.map(tid=>{ const rl=roles&&roles[tid]||c.role; const v=cmScore(c,tid,offer&&offer[tid]!=null?offer[tid]:c.sal,rl,false)+cRolePrefAdj(c,rl); /* 89e: an offer for another role carries the coach's preference */ return {tid,v,s:v+withRng(rngHash('cmContest',c.id,key,tid),()=>N(0,CM_CONTEST_SD))}; }); const w=rows.slice().sort((a,b)=>b.s-a.s||a.tid-b.tid)[0]; return {win:w?w.tid:null,rows}; }
 /* AI 구단이 시장 코치와 계약한다(월간 영입·경쟁 승리 공통 절차) */
 function cmAiTake(tid,c,cur,sal){ const C=G.coach[tid]; cmBidBook(tid,c.role,sal??c.sal); G.cmarket=G.cmarket.filter(x=>x!==c); if(cur)coachRelease(tid,cur); /* 계약 중인 코치를 바꾸면 AI도 잔여 연봉 절반을 정산한다(검수 11-09zv #11) */
@@ -51,10 +57,20 @@ function cmUserContest(c,prem,to){ if(!c||G.unemp||!G.coach)return ''; prem=CM_P
   // Work out the counterfactual before the winner replaces its incumbent
   // and changes the coach's asking salary. Never recommend an unfunded bid.
   const need=CM_PREM.find(x=>x>prem&&cmBidFunds(G.user,to||c.role,cmPremSal(c,x)).ok&&cmMyRace(c,x,to,riv).win===G.user);
+  // The winning club will replace c.sal with its own bid. Quote a viable
+  // alternative against the original asking salary, including rounding.
+  const counter=need==null?null:cmPremSal(c,need);
   withRng(rngHash('cmTake',c.id,G.year*100+dobj(G.day).m,w),()=>cmTakeWinner(c,r.winner));
   (G.cmLost=G.cmLost||[]).push({d:G.day,id:c.id,name:c.name,role:c.role,tid:w,sal:c.sal,raises:r.winner.raises});
   if(G.cmLost.length>20)G.cmLost.shift();
-  const msg=`${c.name} 코치는 같은 날 제안한 ${tname(w)}을(를) 골랐습니다. ${why}. 우리 제안 연 ${money(mySal)}${prem?`(요구 연봉 +${Math.round(prem*100)}%)`:''} · ${tshort(w)} 연 ${money(c.sal)}${r.winner.raises?`(${r.winner.raises}회 인상)`:''} 조건에서 코치가 본 선호 점수는 ${tshort(w)} ${Math.round(ot.s)} · 우리 ${Math.round(me.s)}였습니다.${need!=null?` 연봉을 ${Math.round(need*100)}% 얹었다면 우리를 골랐을 것입니다.`:prem<.3?' 남은 운영비 안에서는 조건을 더 올려도 이기기 어려웠습니다.':''}`; addLog(msg); try{ wire('코치',`${tshort(w)}, ${CROLE[c.role].l}(으)로 ${c.name} 영입 · ${tshort(G.user)}과(와) 경쟁`,{tid:w}); }catch(e){} return msg; }
+  const rival=`${tshort(w)} 연 ${money(c.sal)}${r.winner.raises?`(${r.winner.raises}회 인상)`:''}`;
+  const mine=`우리 제안 연 ${money(mySal)}${prem?`(요구 연봉 +${Math.round(prem*100)}%)`:''}`;
+  const hint=counter!=null
+    ?` 상대의 재입찰까지 고려하면 당시 운영비로 연 ${money(counter)}(요구 연봉 +${Math.round(need*100)}%)을 제시해 영입할 수 있었습니다. 우리 제안보다 연 ${money(counter-mySal)} 더 듭니다.`
+    :prem<.3?' 남은 운영비 안에서는 조건을 더 올려도 이기기 어려웠습니다.':'';
+  const msg=`${c.name} 코치는 ${tname(w)}의 ${CROLE[c.role].l} 제안을 선택했습니다. ${why}. ${mine} · ${rival}. 선호 점수는 ${tshort(w)} ${Math.round(ot.s)}점 · 우리 ${Math.round(me.s)}점입니다.${hint}`;
+  addLog(msg); try{ wire('코치',`${tshort(w)}, ${CROLE[c.role].l} 자리에 ${c.name} 영입 · 경쟁 구단 ${tshort(G.user)}`,{tid:w}); }catch(e){} return msg;
+}
 /* 매달 1일: AI 구단 코치 영입. 비시즌에 활발하고, 리그 전체에서 한 달에 스타급(지도+육성 128 이상)은 두 명까지만 */
 function cmAiMonthly(){ if(CRP_MEMO)return cmAiMonthly0(); CRP_MEMO=new WeakMap(); try{ return cmAiMonthly0(); } finally{ CRP_MEMO=null; } } /* perf 12-07: role preferences are read once per coach for the whole pass (89e) */
 function cmAiMonthly0(){ if(!G.coach||!G.cmarket)return []; const m=dobj(G.day).m, off=m>=11||m<=2, xr=!WORLD_BUILD&&!!G.aiTruth; /* xr: cross-role offers (89e), off during world build so the new-game world is unchanged */ const moved=[]; let top=!WORLD_BUILD&&G.cmTaken?.m===G.year*100+m?G.cmTaken.top:0;

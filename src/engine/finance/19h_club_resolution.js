@@ -3,6 +3,16 @@
    loan instalment and support. A loss, a forecast or an unpaid loan balance
    by itself cannot start proceedings. The league slot is never removed. */
 const FIN_REVIEW={watch:100,failure:500,acute:3000,buffer:1500};
+// An insolvency buyer funds two things in one ledger entry. The portion
+// applied to the predecessor's negative balance has already done its job.
+// Ordinary takeover funds and the remaining working reserve stay protected.
+// Derive this from the immutable transaction, even after the GM changes.
+function finReviewCovered(tid,y){
+  const q=G.ownership?.clubs?.[tid]?.reviewResult;
+  if(WORLD_BUILD>0||!q||q.y+1!==y||!(q.amount>0))return 0;
+  const c=G.ownership.capital?.find(x=>x.tid===tid&&x.fy===y&&x.id===q.id+':buyer');
+  return c&&c.cashBefore<0?Math.min(c.amount,-c.cashBefore):0;
+}
 function finGapAtClose(cash){
   return Number.isFinite(cash)?Math.max(0,-Math.round(cash)):null;
 }
@@ -157,6 +167,10 @@ function finSuccessorName(t,year){
 /* The successor assumes the same league slot. The seller's
    restricted grants, penalties, debt, roster and staff are never reset.
    Registration at settlement avoids a vacant club on a scheduled game day. */
+function finReviewPayment(q){
+  const balance=q.balance??(q.amount-q.gap);
+  return `일회성 출자 ${money0(q.amount)} 중 이전 결손 보전 ${money0(q.gap)} · 출자 직후 현금 ${money0(balance)}`;
+}
 function finReviewRegister(t,q,from,capital){
   const id=t.id,s=G.ownership.clubs[id],r=q.decision,y=r.y,fy=y+1,re=q.replacement;
   const old=re?tshort(id,y):tfull(t),prevId=finClubId(id,y);
@@ -170,11 +184,11 @@ function finReviewRegister(t,q,from,capital){
   }
   const name=tfull(t),debt=loanDebt(id);
   delete s.review;
-  s.reviewResult={...r,old,name,debt,amount:capital?.amount||0,from:from.parent,to:s.parent.name};
+  s.reviewResult={...r,old,name,debt,amount:capital?.amount||0,balance:capital?.cashAfter,from:from.parent,to:s.parent.name};
   const title=re?`${name} 창단 · ${fy}시즌 참가 승인`:`${old} 매각 완료 · 기존 구단 유지`;
   const deal=re?`${old}의 참가권을 ${name}에 배정했습니다. 연고와 선수단을 이어받고, ${y}시즌까지의 성적은 당시 구단 이름으로 남습니다. 창단 특별지명이나 상한 유예는 없습니다.`:
     `현금 부족액 ${money0(r.gap)}이 매각 구간에 해당해 기존 구단을 인수합니다. 이름과 연고, 기록은 유지합니다.`;
-  const paid=capital?` ${fy}년 일회성 출자 ${money0(capital.amount)}.`:'';
+  const paid=capital?` ${fy}년 ${finReviewPayment(s.reviewResult)}.`:'';
   ownershipRecord(id,re?'successor':'acquired',title,
     `${deal} 운영 주체 ${from.parent} → ${s.parent.name}. 구단주 ${from.owner} → ${bossOf(id).own.name}.${paid} 유효한 단장·감독·선수 계약과 대출 잔액 ${money0(debt)}, 미결 보상 및 제재를 승계합니다.`,from,ownershipSnapshot(id),capital);
   (G.rescues=G.rescues||[]).push({y,d:G.day,tid:id,k:re?'re':'sale',old:from.owner,nw:bossOf(id).own.name,

@@ -3,10 +3,13 @@
    Read both streaks BEFORE the settlement increments them. */
 function capLevies(tid,ci,y=sponSeason(),cash){
   const t=team(tid), over=Math.max(0,ci.pay-ci.cap), tax=capTaxEst(over,tid,y);
-  const distress=finDistress(t,y,cash), under=y>=2027?Math.max(0,(ci.floor||0)-ci.pay):0;
+  // Settlement unwinds the handover ledger first. Restore only the deficit
+  // already paid by a buyer before assessing distress and payroll waivers.
+  const covered=finReviewCovered(tid,y);
+  const distress=finDistress(t,y,(cash??t?.cash??0)+covered), under=y>=2027?Math.max(0,(ci.floor||0)-ci.pay):0;
   const floorN=(t.floorUnder||0)+1, waived=distress&&under>0;
   const fee=waived?0:Math.round(under*floorRate(floorN));
-  return {...tax,over,under,floorN,waived,fee,distress};
+  return {...tax,over,under,floorN,waived,fee,distress,covered};
 }
 
 /* Trust is the component of the owner's evaluation, before the season rating.
@@ -50,11 +53,12 @@ function finCover(t,gap,cash,ear,cap,distress){
   return {selfC,operatingSupport:t.indie?0:distress?need:Math.min(need,cap)};
 }
 function finProjectedClose(t,y,{I,E,capital,cash,cap,ear,loanRep,levies,pay}){
-  const {selfC,operatingSupport}=finCover(t,E-I+capital,cash,ear,cap,levies.distress);
+  const covered=levies.covered||0;
+  const {selfC,operatingSupport}=finCover(t,E-I+capital,cash+covered,ear,cap,levies.distress);
   const net=I+operatingSupport-E;
-  const relief=financeDebtRelief(t,y,cash,net,operatingSupport,cap,capital,pay);
+  const relief=financeDebtRelief(t,y,cash+covered,net,operatingSupport,cap,capital,pay);
   const support=operatingSupport+(t.indie?0:relief);
-  const returns=financeCashReturns(t.id,y,cash-loanRep,net+relief,{capital,relief,ear,owner:financeSeasonOwner(t.id,y).owner});
+  const returns=financeCashReturns(t.id,y,cash-loanRep,net+relief,{capital,covered,relief,ear,owner:financeSeasonOwner(t.id,y).owner});
   return {selfC,operatingSupport,relief,support,returns};
 }
 
@@ -113,6 +117,18 @@ function finNeglectOffset(t,y,debt,cap,support,relief){
   if(margin==null)return 0;
   const line=b3AffordableLine(margin,cap,capOf(y));
   return finDebtCredit(debt,cap-support,capPay(t.id)<=line)-relief;
+}
+// Only for the first settlement after a supervised sale. Preserve the
+// historical main-stream roll even if the cleared debt changes the floor
+// levy or the support cap. Surplus returns cannot push cash below zero.
+function finReviewRollCash(t,y,charges,gap,cash,principal,capital,ear,cap){
+  const oldDistress=finDistress(t,y,cash);
+  const fee=oldDistress?0:Math.round(charges.under*floorRate(charges.floorN));
+  const prior=gap-charges.fee+fee;
+  const {operatingSupport:s}=finCover(t,prior,cash,ear,cap,oldDistress);
+  const net=capital-prior+s;
+  const relief=t.id===ME()?0:financeDebtRelief(t,y,cash,net,s,cap,capital);
+  return cash-principal+net+relief+finNeglectOffset(t,y,prior-s,cap,s,relief);
 }
 function finNeglectDue(t,y,offset,deferred){
   const due=t.cash+deferred<-3000;

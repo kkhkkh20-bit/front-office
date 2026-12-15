@@ -136,7 +136,7 @@ function foBidPlan(tid,up){
     const salary=foreignCommitSalary(p,y);
     if(salary==null||p.ftmp)continue;
     const renewing=G.contract&&!G.contract.done&&p.team===G.user&&G.contract.foreignEnd?.includes(p.id);
-    const inc=renewing?p.fInc||0:Math.max(0,fCommit(p,y)-(p.sal||0));
+    const inc=renewing?p.fInc||0:fActiveOpt(p,y)?.a||0;
     if(p.foreign==='아시아')asia=Math.max(asia,salary+inc);
     guaranteed+=salary;
     if(p.id!==up||optEarnedNow(p))incentives+=inc;
