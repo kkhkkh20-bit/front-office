@@ -29214,11 +29214,41 @@ T('[카페 12-14 뤼롱 → 대표 12-15] 코치 보직 전환: 지도·육성�
     const a=cRoleAccepts(x,k,.2,G.user), want=cRoleSkDv(x,k), s1=x.sal, r=hireCoach(x.id,1,{role:k,prem:.2,vac:true});
     if(!a){ ok(/거절했습니다/.test(r)&&x.role!==k,'거절해야 함 '+r); hn0++; } else { ok(r===''&&x.role===k&&G.coach[G.user][k]===x&&x.sk===want.sk&&x.dv===want.dv&&x.sal===cmPremSal({sal:s1},.2),'영입 값 '+r+' '+[x.sk,want.sk,x.sal]); hy++; } }
   ok(hy>=1&&hn0>=1,'준비 실패: 수락·거절 사례 '+[hy,hn0]);
-  /* AI: cross-role hires only after the same roll said yes for that club */
-  const acc0=cRoleAccepts, set0=cRoleSet, said=new Map(); let ai=0, bad=0;
-  cRoleAccepts=(x,k,p,tid)=>{ const v=acc0(x,k,p,tid); if(v)said.set(x.id+'|'+k,1); return v; }; cRoleSet=(x,k)=>{ if(!said.has(x.id+'|'+k))bad++; ai++; set0(x,k); };
-  try{ for(let i=0;i<4;i++){ for(const t of G.teams)if(t.id!==G.user)t.coachHireM=null; for(const t of G.teams)if(t.id!==G.user){ const C=G.coach[t.id]; for(const k of ['ab','bp','r1','fr','fn','ic'])if(C[k]&&!(C[k].clan))C[k]=null; } cmAiMonthly(); } } finally { cRoleAccepts=acc0; cRoleSet=set0; }
-  ok(ai>0&&bad===0,'AI 다른 보직 영입 '+ai+' · 수락 없이 앉힘 '+bad);
+  /* old→new: every setter call counted as a transfer → same-role winners must
+     preserve the coach. For a real transfer require prior consent to the
+     winning club, position and salary, even if another club also bid. */
+  const acc0=cRoleAccepts, set0=cRoleSet, take0=cmAiTake, said=new Map(), pending=new Map();
+  let ai=0, bad=0;
+  cRoleAccepts=(x,k,p,tid)=>{
+    const v=acc0(x,k,p,tid);
+    if(v){
+      if(!said.has(x))said.set(x,new Set());
+      said.get(x).add([tid,k,cmPremSal(x,p)].join('|'));
+    }
+    return v;
+  };
+  cRoleSet=(x,k)=>{
+    if(k===x.role){
+      const before=JSON.stringify(x);
+      set0(x,k);
+      if(before!==JSON.stringify(x)||cRoleAcceptP(x,k,0)!==1)bad++;
+      return;
+    }
+    if(pending.has(x))bad++;
+    pending.set(x,new Set(said.get(x)));
+    set0(x,k);
+    if(x.role!==k)bad++;
+  };
+  cmAiTake=(tid,x,cur,sal)=>{
+    if(pending.has(x)){
+      if(!pending.get(x).has([tid,x.role,sal??x.sal].join('|')))bad++;
+      ai++; pending.delete(x);
+    }
+    said.delete(x);
+    return take0(tid,x,cur,sal);
+  };
+  try{ for(let i=0;i<4;i++){ for(const t of G.teams)if(t.id!==G.user)t.coachHireM=null; for(const t of G.teams)if(t.id!==G.user){ const C=G.coach[t.id]; for(const k of ['ab','bp','r1','fr','fn','ic'])if(C[k]&&!(C[k].clan))C[k]=null; } said.clear(); cmAiMonthly(); } } finally { cRoleAccepts=acc0; cRoleSet=set0; cmAiTake=take0; }
+  ok(ai>0&&bad===0&&!pending.size,'AI 다른 보직 영입 '+ai+' · 조건 불일치 '+bad+' · 미확인 '+pending.size);
   /* old save: old (12-14) re-applied the stored home value x ratio; new (owner 12-15): a coach saved while moved gets that role's own value back,
      the home record is dropped (idempotent, no RNG); coaches without one are untouched */
   const z=mk('dc',4); z.sk=90; z.dv=80; z.role='hc'; z.hm={r:'dc',sk:90,dv:80,f:.9}; z.sk=81; z.dv=72; const y=mk('dc',5); y.role='hc'; y.sk=55; y.dv=52; G.cmarket.push(z,y); const wz=cRoleSkDv0(z,'hc');
