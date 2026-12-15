@@ -81,9 +81,10 @@ function rsCompute(){
 }
 function rsImageProgress(s,use){
   return (i,n)=>{
-    if(n<25||UI.rs!==s||!UI.title||UI.sstep!=='roster'||(s.req!==use&&s.hubUse!==use))return;
+    if(UI.rs!==s||!UI.title||UI.sstep!=='roster'||(s.req!==use&&s.hubUse!==use))return false;
+    if(n<25)return;
     const el=document.querySelector('[data-rs-progress]');
-    if(el)el.textContent='사진 확인 중 '+i+' / '+n;
+    if(el)el.textContent=i<n?'사진·로고 확인 중 '+(i+1)+' / '+n:use.fileOnly?'파일 준비 중':'명단 확인 중';
   };
 }
 async function rsReadFile(file,parsed=null,onRead=null){

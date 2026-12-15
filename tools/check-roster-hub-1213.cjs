@@ -164,11 +164,17 @@ function fakeR2(){ const m=new Map(); return {m,
         let photos=0;
         try{
           patchNormalizeImage=async(...a)=>{ if(!a[1])photos++;return norm(...a); };
-          const d=await rsReadFile(new File([file.bytes],file.name));
-          return {n:Object.keys(d.patch.images).filter(x=>x.startsWith('photos/')).length,photos,errors:d.imageErrors||[]};
+          const f=new File([file.bytes],file.name),steps=[];
+          let cancelled=false;
+          try{ await patchReadFile(f,()=>false); }catch(e){ cancelled=e.message.includes('취소'); }
+          const stopped=cancelled&&photos===0;
+          const d=await rsReadFile(f,null,(i,n)=>{ steps.push([i,n]); });
+          return {n:Object.keys(d.patch.images).filter(x=>x.startsWith('photos/')).length,photos,stopped,steps,errors:d.imageErrors||[]};
         }finally{ patchNormalizeImage=norm; }
       });
-      assert.ok(reused.n>0&&reused.photos===reused.n&&!reused.errors.length,JSON.stringify(reused));
+      assert.ok(reused.stopped&&reused.n>0&&reused.photos===reused.n&&!reused.errors.length,JSON.stringify(reused));
+      const total=reused.steps[0][1];
+      assert.ok(total>=reused.n&&reused.steps[0][0]===0&&reused.steps.at(-1)[0]===total,'progress covers the complete archive');
       assert.equal(await page.evaluate(()=>UI.sstep),'roster');
       await page.locator('.hub-it .btn',{hasText:'미리보기'}).first().click();
       assert.equal(downloads(),count+1,'the same immutable file is read from this device');

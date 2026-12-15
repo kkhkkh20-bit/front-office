@@ -130,8 +130,13 @@ async function patchReadFile(file,onRead){
   let size=0;
   const references=new Set([p.identity.league,...p.identity.clubs,...p.players.map(r=>r.values),...p.staff.map(r=>r.values)].map(o=>o?.image).filter(s=>typeof s==='string'));
   const seen=new Set(),smallSeen=new Set(); let index=0;
+  const progress=()=>{
+    if(onRead&&onRead(index,references.size)===false)throw Error('파일 확인을 취소했습니다.');
+  };
   for(const name of references){
-    if(onRead&&++index%25===1)onRead(index,references.size);
+    // A cancelled file must not keep decoding the rest of the league in the background.
+    if(index%25===0)progress();
+    index++;
     const bytes=Object.hasOwn(files,name)&&files[name];
     const ext=/\.(png|webp)$/.exec(name)?.[1];
     if(!bytes||!ext||!name.includes('/'))continue;
@@ -151,6 +156,7 @@ async function patchReadFile(file,onRead){
       (p.imageErrors??=[]).push(name+' · '+e.message);
     }
   }
+  if(index)progress();
   return p;
 }
 const patchInput=(key,label,val='',type='text')=>'<label>'+label+'<input type="'+type+'" data-patch-field="'+key+'" value="'+esc(val)+'"></label>';
