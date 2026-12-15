@@ -50,7 +50,7 @@ const widths=[[1366,768],[390,844],[320,640]];
             const cash=t.cash=balances[t.id]??2000;
             fins[t.id]={ownRev:42000,cash,debt:0,net:-3000,inc:[['입장 수입',42000]],exp:[['선수단',45000]],tax:0};
           }
-          G.last={y:G.year,d:G.day,tid,fins,order};
+          G.last={y:G.year,d:G.day,tid,fins,order,champ:tid,runner:0};
           (G.history=G.history||[]).push(G.last);
           finReviewAnnual(G.year);
         };
@@ -118,6 +118,26 @@ const widths=[[1366,768],[390,844],[320,640]];
       const row=page.locator('.fin-club-list tbody tr').filter({has:page.locator('[data-v="'+data.tid+'"]')});
       assert.match(await row.innerText(),/대체 창단/);assert.match(await row.innerText(),/-31억/);assert.ok((await row.innerText()).includes(data.old));
       await fit('closed');
+      const records=await page.evaluate(()=>{
+        const id=G.user,y=G.last.y;
+        const title=trophyOf(id),card=tcData(),T=teamAllTime();
+        const former=T.rows.filter(r=>r.tid===id&&r.former);
+        const W=histFranchiseTitles(histList().filter(h=>h.champ!=null));
+        A.go('league:hist');A.itab('histv:tro');
+        return {champs:title.c,card:card.champs,years:former.flatMap(x=>x.ch),y,
+          past:W.some(x=>x.past&&x.t.id===id&&x.c.includes(y))};
+      });
+      assert.deepEqual(records.champs,[]);assert.deepEqual(records.card,[]);
+      assert.ok(records.past&&records.years.includes(records.y));
+      const past=page.locator('.trc.me [data-former-titles]').first();
+      await past.locator('summary').click();
+      const archived=await past.innerText();
+      assert.ok(archived.includes(data.old)&&archived.includes(String(records.y)),archived);
+      assert.match(await page.locator('.trc.me .trc-h').first().innerText(),/우승 0/);
+      await fit('trophy');
+      await page.evaluate(()=>A.itab('histv:teams'));
+      await page.getByText('전신 '+data.old,{exact:true}).first().waitFor();
+      await fit('records');
       const privateInfo=await page.evaluate(()=>{G.unemp={from:G.user};return finReviewSummary(G.user,-3200,true)+finReviewSummary(G.user);});
       assert.equal(privateInfo,'');
       await ctx.close();

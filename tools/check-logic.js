@@ -29355,6 +29355,47 @@ T('[12-15 FA 예산] 특급 목표 선수는 초반 3일 중 하루만 추가 �
     ok(!aiStarScout(t,p,d),'긴축');
   }finally{faInterest=old;}
 });
+T('[12-15 구단 기록] 같은 참가권에 두 차례 파산해도 전신 우승과 왕조가 새 구단 기록에 붙지 않는다',()=>{
+  const y=review15Init(),id=G.user,s=G.ownership.clubs[id],old=tshort(id);
+  const season=(i,cash)=>{
+    review15Book(y+i,{[id]:cash});
+    const order=G.teams.map(t=>({tid:t.id,w:t.id===id?90+i:72,l:54,t:0}));
+    const h=G.history[G.history.length-1];
+    Object.assign(h,{champ:id,runner:order.find(t=>t.tid!==id).tid,order});
+    Object.assign(G.last,{champ:h.champ,runner:h.runner,order});
+    finReviewAnnual(y+i);
+  };
+  for(let i=0;i<5;i++)season(i,i>=3?-3400:5000);
+  const first=tshort(id);
+  ok(first!==old&&s.successors?.length===1&&finClubEra(id)?.fromYear===y+5,'첫 창단');
+  ok(!finCurrentSeason(id,y+4)&&finCurrentSeason(id,y+5),'첫해 경계');
+  ok(!clubPrestigeParts(id).some(x=>x[0].includes('우승')),'전신 우승을 현 명성으로 사용');
+  season(5,-4000);season(6,-3500);
+  ok(s.successors.length===2&&s.successors[1].oldClubId===s.successors[0].clubId&&finClubEra(id)?.fromYear===y+7,'두 번째 창단');
+  ok(tshort(id,y+4)===old&&tshort(id,y+5)===first&&tshort(id,y+6)===first&&tshort(id)!==first,'옛 이름');
+  for(let i=7;i<12;i++)season(i,3000);
+  const state=JSON.stringify([s,G.history,G.last]),rng=__rngState();
+  const R=teamAllTime().rows.filter(r=>r.tid===id).sort((a,b)=>a.first-b.first);
+  ok(R.length===3&&R.map(r=>r.ys).join(',')==='5,2,5'&&R.map(r=>r.ch.length).join(',')==='5,2,5','전적이 합쳐짐');
+  ok(R[0].former===finClubId(id,y)&&R[1].former===finClubId(id,y+5)&&!R[2].former&&R[2].w===495,'귀속');
+  const W=legWins5().top.filter(r=>r.t===id);
+  ok(W.length===2&&W.every(x=>[y,y+7].includes(x.y0)),'전신을 걸친 5년 구간');
+  ok(state===JSON.stringify([s,G.history,G.last])&&rng===__rngState(),'기록 조회가 상태를 변경');
+});
+T('[12-15 구단 기록] 단순 인수는 이름과 우승 기록 및 명성을 그대로 유지',()=>{
+  const y=review15Init(),id=G.user,s=G.ownership.clubs[id],name=tshort(id);
+  for(const [a,cash] of [[y,-3500],[y+1,-300]]){
+    review15Book(a,{[id]:cash});
+    const h=G.history[G.history.length-1];
+    h.champ=id;h.order=G.teams.map(t=>({tid:t.id,w:72,l:72,t:0}));
+    finReviewAnnual(a);
+  }
+  const r=teamAllTime().rows.filter(x=>x.tid===id);
+  ok(s.reviewResult&&s.reviewResult.stage!=='replaced'&&tshort(id)===name&&!finClubEra(id),'매각이 창단으로 기록');
+  ok(r.length===1&&r[0].ch.join(',')===[y,y+1].join(',')&&!r[0].former&&finCurrentSeason(id,y),'인수 전 기록 누락');
+});
+
+
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;

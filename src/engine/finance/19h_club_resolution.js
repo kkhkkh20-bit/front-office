@@ -27,10 +27,20 @@ function finReviewDetail(q){
 /* The archived licence identifies the operator that fielded this team in
    a particular season. The stable slot identifies payroll, schedule, stats
    and obligations. A normal takeover changes only the operating company. */
-function finClubId(tid,y=sponSeason()){
+/* A sale or a new nickname keeps the franchise. Bankruptcy followed by
+   a re-founding starts a fresh record in the SAME league slot next season.
+   Always use the season of the achievement, not the GM or the current year. */
+function finClubEra(tid,y=sponSeason()){
   const list=G.ownership?.clubs?.[tid]?.successors;
-  if(list)for(let i=list.length-1;i>=0;i--)if(list[i].fromYear<=y)return list[i].clubId;
-  return 'club:'+tid;
+  if(list)for(let i=list.length-1;i>=0;i--)if(list[i].fromYear<=y)return list[i];
+  return null;
+}
+function finClubId(tid,y=sponSeason()){
+  return finClubEra(tid,y)?.clubId??'club:'+tid;
+}
+function finCurrentSeason(tid,y){
+  const era=finClubEra(tid);
+  return !era||y>=era.fromYear;
 }
 function finClubReview(tid){
   const s=G.ownership?.clubs?.[tid];
