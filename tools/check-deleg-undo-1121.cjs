@@ -33,14 +33,23 @@ const OUT=process.env.DU_OUT||'';
     assert.match(toast,/설정 › 업무 권한 또는 스태프 화면에서 되돌릴 수 있습니다/,`${w}: 위임 알림에 되돌릴 곳 안내 없음: ${toast.slice(0,120)}`);
     assert.ok(await page.evaluate(()=>autoOn('mgr')),`${w}: 위임이 켜지지 않음`);
     /* 2) 소식함 되돌리기 */
-    await page.evaluate(m=>{ render(); if(!document.querySelector('#m-'+m+' .ibm-undo')){ A.go('inbox'); UI.ibF='all'; render(); A.mailJump(m); render(); } },mid); await page.waitForTimeout(300);
-    const ub=page.locator(`#m-${mid} .ibm-undo button[data-a="takeBack"][data-v="mgr"]`);
+    // The original decision is now a row of the daily delegation summary.
+    const row=await page.evaluate(m=>{
+      A.mailJump(m);
+      const summary=ibEntry(m);
+      return {id:summary.id,index:summary.items?.findIndex(x=>x.id===m)??-1,subject:mailById(m).subj};
+    },mid);
+    assert.ok(row.index>=0,`${w}: 위임 처리 묶음에 원래 감독 요청이 없음`);
+    const item=page.locator(`#m-${row.id} .ibx-summary-items>li`).nth(row.index);
+    assert.ok((await item.locator('b').first().innerText()).includes(row.subject),`${w}: 위임 소식 제목이 다름`);
+    const ub=item.locator('.ibm-undo button[data-a="takeBack"][data-v="mgr"]');
     await ub.waitFor({state:'visible'}).catch(()=>{}); assert.ok(await ub.isVisible(),`${w}: 처리된 소식에 '직접 처리로 되돌리기'가 없음`);
     assert.match(await ub.innerText(),/직접 처리로 되돌리기/);
     await ub.scrollIntoViewIfNeeded(); if(OUT)await page.screenshot({path:path.join(OUT,`undo-mail-${w}.png`)});
     await noOverflow('소식함'); await page.waitForTimeout(800); await ub.click();
     assert.equal(await page.evaluate(()=>autoOn('mgr')),false,`${w}: 소식함 되돌리기 뒤에도 감독 요청 위임 유지`);
-    assert.equal(await page.locator(`#m-${mid} .ibm-undo`).count(),0,`${w}: 되돌린 뒤에도 링크가 남음`);
+    assert.ok(await item.isVisible(),`${w}: 되돌린 뒤 원래 소식이 사라짐`);
+    assert.equal(await item.locator('.ibm-undo').count(),0,`${w}: 되돌린 뒤에도 링크가 남음`);
     /* 3) 스태프 › 감독 카드 */
     await page.evaluate(()=>{ handOff('mgr'); const e=G.evs.find(x=>x.k==='mreq'&&x.deleg&&x.done); e.pick=1; /* 감독 관계를 낮춘 기본안을 비서가 고른 기록 */ UI.it=Object.assign(UI.it||{},{mgrv:'rel'}); A.go('staff:mgr'); render(); });
     const card=page.locator('#delegUndo'); await card.waitFor({state:'visible'}).catch(()=>{});
