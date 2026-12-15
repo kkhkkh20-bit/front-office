@@ -143,7 +143,7 @@ function hubEasyBar(s,tabs){
     ${!UI.title?'<button class="btn" data-a="hubPubOpen">공유소에 올리기</button>':''}
   </div>
   <div class="hub-help"><span>${help}</span>${hubViewSwitch()}</div>
-  ${work?`<div class="hub-work" role="status">${progress?`${r.y}시즌 리그를 준비하고 있습니다. <b data-rspct>${Math.max(1,Math.round((r.pct||0)*100))}%</b>`:esc(s.getting?'로스터를 받고 있습니다.':'명단을 확인하고 있습니다.')}
+  ${work?`<div class="hub-work" role="status"><span data-rs-progress>${progress?`${r.y}시즌 리그를 준비하고 있습니다. <b data-rspct>${Math.max(1,Math.round((r.pct||0)*100))}%</b>`:esc(s.getting?'로스터를 받고 있습니다.':'명단을 확인하고 있습니다.')}</span>
     <button class="lnk" data-a="hubCancel">취소</button></div>`:''}`;
 }
 function hubResetMenu(s){ s.extra=null; s.rep=null; s.delAsk=null; }
@@ -365,7 +365,7 @@ Object.assign(A,{
       if(!active())return;
       const f=rec?new File([rec.bytes],rec.name):await hubGetFile(v);
       if(!active()||!f)return;
-      await patchReadFile(f);
+      await patchReadFile(f,rsImageProgress(r,use));
       const bytes=new Uint8Array(await f.arrayBuffer());
       if(!active())return;
       exlDownload(bytes,f.name,'application/octet-stream');

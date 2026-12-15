@@ -159,6 +159,16 @@ function fakeR2(){ const m=new Map(); return {m,
       const bytes=fs.readFileSync(await downloaded.path());
       const stored=await page.evaluate(async()=>Array.from((await rsLibGet(UI.rs.sel)).bytes));
       assert.ok(bytes.equals(Buffer.from(stored)),'portable copy is the original file');
+      const reused=await page.evaluate(async()=>{
+        const file=await rsLibGet(UI.rs.sel), norm=patchNormalizeImage;
+        let photos=0;
+        try{
+          patchNormalizeImage=async(...a)=>{ if(!a[1])photos++;return norm(...a); };
+          const d=await rsReadFile(new File([file.bytes],file.name));
+          return {n:Object.keys(d.patch.images).filter(x=>x.startsWith('photos/')).length,photos,errors:d.imageErrors||[]};
+        }finally{ patchNormalizeImage=norm; }
+      });
+      assert.ok(reused.n>0&&reused.photos===reused.n&&!reused.errors.length,JSON.stringify(reused));
       assert.equal(await page.evaluate(()=>UI.sstep),'roster');
       await page.locator('.hub-it .btn',{hasText:'미리보기'}).first().click();
       assert.equal(downloads(),count+1,'the same immutable file is read from this device');
@@ -170,11 +180,13 @@ function fakeR2(){ const m=new Map(); return {m,
       assert.equal(await page.evaluate(()=>UI.rs.tab),'lib');
       assert.ok(await page.evaluate(()=>UI.rs.lib.some(r=>r.kind==='fopatch')),'kept in the roster library');
       assert.equal(await page.locator('[data-a=rsGo]:not([disabled])').count(),1,'new game from the downloaded roster');
+      await page.evaluate(()=>{ window.__checkedRoster=UI.rs.preview; });
       await page.locator('[data-a=rsLocalPlay]').first().click();
       await page.waitForFunction(()=>UI.sstep==='team',null,{timeout:120000});
       await page.locator('[data-a=tsGo][data-v=roster]').first().click();
       await page.waitForFunction(()=>UI.rs.tab==='lib'&&!UI.rsStart&&UI.sstep==='roster');
       assert.equal(downloads(),count+1,'playing the saved copy does not download it again');
+      assert.ok(await page.evaluate(()=>{ const same=UI.rs.preview===window.__checkedRoster;delete window.__checkedRoster;return same; }),'the displayed selection does not rebuild its world');
       assert.equal(await page.locator('.rs-prev .rb .rb-tag').count(),1,'balance block in the roster preview');
       assert.match(await page.locator('.rs-prev .rb-note').innerText(),/래더 등록과 프런트컵 신청을 할 수 없습니다/);
       assert.ok(await page.evaluate(()=>{ const g=JSON.parse(UI.rs.preview.j); return !!(g.edited&&g.edited.k.includes('patch')); }),'downloaded .fopatch world marked');
