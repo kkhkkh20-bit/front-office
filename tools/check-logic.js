@@ -33131,6 +33131,19 @@ T('[12-15 이적설] 두 팀의 누적 득실과 전적이 어긋난 경우, 원
   const first=story([[5,2],[6,4],[1,3]]);
   ok(first.article.t.includes('시즌 첫 승')&&first.article.t.includes(tnick(b)),'시즌 첫 승');
 });
+function pen1215(ai,sv,hld,no,keep){if(!keep)fresh();G.fd=null;const tid=ai?G.teams.find(t=>t.id!==G.user).id:G.user;const p=domestic(G.user).find(p=>p.isP&&!p.prospect&&p.retY==null);p.hist=[];p.svc=0;p.aw=[];p.fr=null;p.age=38;p.pw={};p.team=tid;p.no=no;p.noT=tid;p.noBy={};p.noLk=null;
+  for(let i=1;i<=10;i++)p.hist.push({y:G.year-i,lvl:'1군',t:tid,pos:'P',g:60,outs:180,er:22,h:55,bb:20,so:60,bf:250,sv,hld});return p;}
+T('[불펜명전1215] 통산 300세이브 불펜은 명예의 전당·영구결번 후보에 오른다(WAR 기준 미달)',()=>{const p=pen1215(false,31,0,47);ok(careerOfAll(p).war<38,'준비: WAR 기준 미달 '+careerOfAll(p).war);ok(hofWatch().find(x=>x.p.id===p.id)?.met,'현역 명전 예정 충족 누락');
+  const r=retireRecord(p);ok(r.hof,'310세이브 명전 누락');ok(hofWhy(r).includes('통산 310세이브'),'명전 근거 '+hofWhy(r));ok((G.legends||[]).includes(r),'레전드 기록 누락');
+  ok(retNoCands().some(x=>x.r===r),'영구결번 후보 누락 '+JSON.stringify(r.retByTeam));ok(retPenWhy(r.mine).includes('310세이브'),'결번 근거 '+JSON.stringify(r.mine));ok(retireNumber('p'+p.id).includes('47번'),'결번 지정 실패');});
+T('[불펜명전1215] 200홀드도 명예의 전당, 기준 미달(290세이브·190홀드)은 후보가 아니다 [명예 결번]',()=>{let p=pen1215(false,0,21,48);let r=retireRecord(p);ok(r.hof&&hofWhy(r).includes('통산 210홀드'),'210홀드 명전 '+hofWhy(r));
+  p=pen1215(false,29,19,49,true);r=retireRecord(p);ok(!r.hof,'290세이브·190홀드가 명전');ok(!retNoCands().some(x=>x.r===r),'기준 미달 결번 후보');ok(!hofWatch().find(x=>x.p.id===p.id)?.met,'미달 현역이 명전 예정');});
+T('[불펜명전1215] AI 구단 불펜도 같은 기준으로 명예의 전당·영구결번 [명예 결번]',()=>{const p=pen1215(true,31,0,57),V=p.team;const r=retireRecord(p);ok(r.hof,'AI 310세이브 명전 누락');
+  const row=retNosOf(V).find(x=>x.pid===p.id);ok(row&&row.no===57&&row.sv===310&&!row.disc,'AI 결번 누락 '+JSON.stringify(retNosOf(V)));const q=pen1215(true,29,19,58,true);retireRecord(q);ok(!retNosOf(V).some(x=>x.pid===q.id),'AI 기준 미달 결번');});
+T('[불펜명전1215] 골든글러브 후보 화면 자료는 실제 후보 계산과 같다 [골든]',()=>{const {y}=ch615_base();ch615_seed();const A=seasonAwards(y);G.awards=G.awards||{};G.awards[y]=A;ok(ggBoardYears().includes(y),'후보 연도 누락');
+  const chk=done=>{const B=ggBoard(y);for(const k in A.cand.gg){const b=B.find(x=>x.pos===k&&!x.lg);ok(b,'포지션 누락 '+k);const ids=A.cand.gg[k].map(c=>c.id).sort().join(),bids=b.cands.map(c=>c.id).sort().join();ok(ids===bids,k+' 후보 불일치');
+    const W=done?(k==='OF'?[0,1,2].map(i=>A.gg['OF'+i]?.id):[A.gg[k]?.id]).filter(v=>v!=null).sort().join():'';ok(b.cands.filter(c=>c.win).map(c=>c.id).sort().join()===W,k+' 수상 표시 '+done);if(!done)ok(b.cands.every(c=>c.v==null),'시상 전 득표 노출');}};
+  chk(false);A.pend.gg=false;chk(true);});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;

@@ -14,7 +14,7 @@ function measureGaps(){
   const box=rect(el), end=Math.min(box.b,innerHeight-12), cols=[...new Set(R.map(x=>Math.round(x.l)))].sort((a,b)=>a-b);let worst=0,column=0;
   for(const [ci,left] of cols.entries()){
    const intervals=[];
-   for(const [i,r] of R.entries())if(left>=r.l-2&&left<r.r-4){const e=kids[i];const nodes=(e.matches('.card')||!legacy&&visualPanel(e))?[e]:[...e.children];for(const n of nodes.length?nodes:[e]){const b=rect(n);let bottom=b.b;if((n.matches('.card')||visualPanel(n))&&n.children.length){const last=[...n.children].filter(x=>getComputedStyle(x).display!=='none').at(-1);if(last)bottom=Math.min(bottom,rect(last).b+12);}intervals.push([b.t,bottom]);}}
+   for(const [i,r] of R.entries())if(left>=r.l-2&&left<r.r-4){const e=kids[i];const nodes=(e.matches('.card')||!legacy&&visualPanel(e))?[e]:flatten(e);for(const n of nodes.length?nodes:[e]){const b=rect(n);let bottom=b.b;if((n.matches('.card')||visualPanel(n))&&n.children.length){const last=flatten(n).filter(x=>getComputedStyle(x).display!=='none').at(-1);if(last)bottom=Math.min(bottom,rect(last).b+12);}intervals.push([b.t,bottom]);}}
    intervals.sort((a,b)=>a[0]-b[0]);let cursor=Math.max(box.t,0),gap=0;for(const [t,b] of intervals){if(t>end)break;gap=Math.max(gap,Math.min(t,end)-cursor);cursor=Math.max(cursor,b);}gap=Math.max(gap,end-cursor);if(gap>0)out.push({container:el.className,column:ci+1,gap:Math.round(gap),ratio:gap/innerHeight*100});
   }
 
