@@ -84,7 +84,7 @@ globalThis.__obsUiSrc=()=>{
   return s.slice(from,end);
 };
 globalThis.__sc659CompareSrc=()=>{const R=path.join(__dirname,'..','src/ui')+'/',a=fs.readFileSync(R+'draft/32_amateur_view.js','utf8'),b=fs.readFileSync(R+'staff/33d_obs_watch.js','utf8');return 'function draftPool(){return (G.draftClass||[]).map(id=>G.players[id]).filter(p=>p&&p.prospect&&p.team==null);}'+'\n'+a.slice(a.indexOf('function amRecYear('),a.indexOf('function amPlyPage('))+'\n'+b.slice(b.indexOf('function obsRecVsEval('),b.indexOf('function obsDetail('))+'\n;({obsRecVsEval})';};
-globalThis.__psBracketReviewSrc=()=>{const s=fs.readFileSync(process.env.PS_BRACKET_UI||path.join(__dirname,'..','src/ui/league/16_league.js'),'utf8');return "const UI={}; const esc=s=>String(s).replace(/[&<>\"]/g,''); const spoilG=()=>G._bracketHidden||null; const badge=(t,z)=>'<i data-t='+t+'></i>'; const tpal=()=>['red','white','black']; const champTrophyImg=()=>''; const optRow=()=>''; const v3=()=>''; const hiI=()=>''; const standOrder=()=>({order:G.ps?.order||G.history[0]?.order||[],live:false}); "+s.slice(s.indexOf('function psLadder('),s.indexOf('/* ===== 시즌 구간',s.indexOf('function psLadder('))>0?s.indexOf('/* ===== 시즌 구간',s.indexOf('function psLadder(')):s.indexOf('/* 순위·가을야구 규칙',s.indexOf('function psLadder(')))+"\n;({UI,psLadder,psBracket,bkData,bkSeries,bkGames,bkHid,bkDet,bkYears,psYearOf,psl2S:typeof psl2S==='function'?psl2S:null,psLg2Data:typeof psLg2Data==='function'?psLg2Data:null})";};
+globalThis.__psBracketReviewSrc=()=>{const s=fs.readFileSync(process.env.PS_BRACKET_UI||path.join(__dirname,'..','src/ui/league/16_league.js'),'utf8');return "const UI={}; const esc=s=>String(s).replace(/[&<>\"]/g,''); const spoilG=()=>G._bracketHidden||null; const badge=(t,z)=>'<i data-t='+t+'></i>'; const tpal=()=>['red','white','black']; const champTrophyImg=()=>''; const optRow=(a,v,opts)=>{if(a==='psY')UI.psOptions=opts;return '';}; const v3=()=>''; const hiI=()=>''; const standOrder=()=>({order:G.ps?.order||G.history[0]?.order||[],live:false}); "+s.slice(s.indexOf('function psLadder('),s.indexOf('/* ===== 시즌 구간',s.indexOf('function psLadder('))>0?s.indexOf('/* ===== 시즌 구간',s.indexOf('function psLadder(')):s.indexOf('/* 순위·가을야구 규칙',s.indexOf('function psLadder(')))+"\n;({UI,psLadder,psBracket,bkData,bkSeries,bkGames,bkHid,bkDet,bkYears,psYearOf,psl2S:typeof psl2S==='function'?psl2S:null,psLg2Data:typeof psLg2Data==='function'?psLg2Data:null})";};
 
 globalThis.__ib1128Src=()=>"const window={addEventListener(){}},document={addEventListener(){}};const UI={open:{},mf:'all'},esc=x=>String(x??''),badge=()=>'',spoilG=()=>null,mailStatus=m=>globalThis.__ms1128?globalThis.__ms1128(m):null;"+fs.readFileSync(path.join(__dirname,'..','src/ui/media/19_inbox.js'),'utf8')+"\n;({UI,ibUnr,ibUnreadOrder,ibPinned})";
 globalThis.__psSpoilerReviewSrc=()=>{const read=(kind,rel)=>fs.readFileSync(path.join(__dirname,'..',rel),'utf8'),i=read('inbox','src/ui/media/19_inbox.js'),p=read('player','src/ui/players/39_player_sheet.js'),c=read('calendar','src/ui/league/27_calendar.js'),l=read('league','src/ui/league/16_league.js');const first=c.indexOf('function calGames(')>=0?c.indexOf('function calGames('):c.indexOf('function calGame(');return "const window={addEventListener(){}},document={addEventListener(){}};const UI={open:{},mf:'all'},esc=x=>String(x??''),badge=()=>'',mailStatus=()=>null,calEvents=()=>[],promoBox=()=>'',spoilG=()=>G._ps709Hidden||null;"+i+'\n'+p.slice(p.indexOf('function psTable('),p.indexOf('/* 통산 기록 범위'))+'\n'+p.slice(p.indexOf('function spoilMaskKeys('),p.indexOf('/* 창을 다시 그려도 키보드'))+'\n'+c.slice(first,c.indexOf('function calView('))+'\n'+c.slice(c.indexOf('function calDetail('),c.indexOf('/* 다가오는 주요 일정'))+'\n'+l.slice(l.indexOf('function standRules('),l.indexOf('function standFm('))+"\n;({UI,mailFilter,mailCard,ibNeedList,ibUnreadOrder,spoilMask,psTable,calGame,calDetail,standRules})";};
@@ -14493,7 +14493,24 @@ T('[단장 노트 묶기 11-30] 같은 권역 연속 출장은 마지막 날 한
   const n=()=>G.mail.filter(m=>m.from==='단장 노트'&&String(m.subj||'').includes('관전')).length; const n0=n(); for(let k=0;k<3;k++){ G.day++; try{ gmPlanDaily(); }catch(e){ throw e; } if(k===0)ok(n()===n0||G.mail.some(m=>String(m.subj||'').includes('관전')&&m.body&&m.body.includes('눈여겨본')),'출장 중간에 노트가 옴'); } ok(n()<=n0+2&&n()>=n0+1,'출장 마지막 날 노트가 오지 않음: '+(n()-n0)); ok(!G.gmTripAcc,'모아 둔 관전 노트가 남음'); });
 T('[엔진 리뷰 11-30] 고의4구는 중계에서 투구 없이, 좌우 교체 시도는 불펜이 비면 기록 없이 실패, 타순 보정은 10번째 타자부터',()=>{ fresh(); const p=domestic(G.user).find(q=>!q.isP), q=domestic(G.user).find(q=>q.isP); const row=[0,p.id,q.id,'BB']; row[18]={ibb:1}; const g={day:G.day,home:G.user,away:G.teams[1].id,pbp:[row],box:{h:{bat:[],pit:[]},a:{bat:[],pit:[]}}}; ok(legacyPitchSequence(g,0).length===0,'고의4구에 가짜 투구');
   const row2=[0,p.id,q.id,'BB']; const g2={...g,pbp:[row2]}; ok(legacyPitchSequence(g2,0).length>=4,'보통 볼넷은 투구 재현');
-  const src=__src1122('src/engine/matches/06_game.js'); ok(src.includes('ttoPen(p,WORLD_BUILD>0?xp.bf:xp.bf-1)')&&!src.includes('ttoPen(p,xp.bf)'),'타순 보정이 한 타자 일찍'); ok(src.includes('if((fire||want)&&!av.length)return false;')||src.includes('if((fire||want||gpF)&&!av.length)return false;'),'불펜이 빈 좌우 교체가 비상 계속 투구를 남김'); ok(src.includes("inn>=(WORLD_BUILD>0?7:6)&&!(MG&&mgMan(MG,bs,'sub'))"),'대주자 호출부가 7회부터'); });
+  const src=__src1122('src/engine/matches/06_game.js'); ok(src.includes('ttoPen(p,WORLD_BUILD>0?xp.bf:xp.bf-1)')&&!src.includes('ttoPen(p,xp.bf)'),'타순 보정이 한 타자 일찍');
+  /* Old → new: the early return also covers an explicit order. Exercise
+     the actual nested function instead of matching the list of reasons. */
+  const start=src.indexOf('function bringIn('),end=src.indexOf('function half(',start);
+  ok(start>=0&&end>start,'투수 교체 함수 범위');
+  const day=G.day,ps=false,psx=null,ev=[],pbp=[],VAR=true,lim=()=>30; /* Fixed pitch limit for the exhausted staff. */
+  const change=eval('('+src.slice(start,end).trim()+')');
+  const used=new Set(actOf(G.user).map(x=>x.id));used.add(q.id);
+  const side={tid:G.user,cur:q,sp:q,curIsSP:false,pen:[],used,box:new Map([[q.id,{pc:40}]])};
+  const draws=__rngCalls();
+  for(const args of [[null,'좌'],[null,'우'],['sv'],[null,null,true],[null,null,false,false,'cl']]){
+    ok(change(side,8,0,14,1,...args)===false,'빈 불펜에서 교체 성공 '+args);
+    ok(!side.armEmergency&&!ev.length&&!pbp.length&&side.cur===q,'불펜이 빈 선택 교체가 기록을 남김 '+args);
+  }
+  ok(__rngCalls()===draws,'교체 실패가 주 난수를 사용');
+  ok(change(side,8,0,14,1)===false&&side.armEmergency?.length===1&&ev.length===1&&side.armEmergency[0].id===q.id,'실제 불펜 소진은 비상 계속 투구 기록 필요');
+  ok(change(side,8,0,14,1)===false&&side.armEmergency.length===1&&ev.length===1,'같은 투수의 비상 계속 투구 중복');
+  ok(src.includes("inn>=(WORLD_BUILD>0?7:6)&&!(MG&&mgMan(MG,bs,'sub'))"),'대주자 호출부가 7회부터'); });
 T('[엔진 리뷰 11-30 b] 자동 고의4구는 0구 정상 타석, 고의4구가 확정되면 스퀴즈는 무시, 폭투는 가상 이닝에서 그 주자를 한 베이스',()=>{ const row=[0,1,2,'BB']; row[18]={ibb:1}; const q=storedPitchSequence(row); ok(Array.isArray(q)&&q.length===0,'고의4구가 누락(null)으로 보임');
   });
 T('[스카우트 배치판 11-30] 해외는 리그 단위·현지 이해도, 타구단은 구단 전담, 현지인 스카우트는 본게임 난수를 쓰지 않는다',()=>{ fresh(); G.day=KD(4,11); const s=G.scouts[0], s2=G.scouts[1];
@@ -35940,6 +35957,19 @@ T('[QC 12-15 구단주 신뢰] 창단 유예와 재정 사고·시즌 뒤 취임
   ok(ownerFireNotice(t).includes('부임')&&!ownerFireNotice(t).includes('미만이면 경질'),'시즌 뒤 부임한 단장에 경질 경고');
   G.gmJoin=null;delete t.born;t.ownerPlan.y--;
   ok(ownerFireNotice(t).includes('12 미만이면 경질'),'지난 평가안 기준이 다음 시즌에 남음');
+});
+T('[QC 12-15 예상 대진] 단일 리그 시절을 조회한 뒤 개막 전 양대 리그 예상 대진으로 복귀할 수 있다',()=>{
+  __seed(1212);fresh();LG2ADD(16);LG2ON();G.cal=buildCalendar(G.year);G.day=G.cal.open-1;
+  const y=G.year-1,T=G.teams.map(t=>t.id),order=T.map((tid,i)=>({tid,w:90-i,l:54+i,t:0}));
+  G.ps=null;G.last=null;G.history=[{y,order,champ:T[0],runner:T[1],ps:{ks:[T[0],T[1],4,2]}}];
+  const before=JSON.stringify(G),n=__rngCalls(),Q=eval(__psBracketReviewSrc());
+  const options=()=>(Q.UI.psOptions||[]).map(o=>o[0]);
+  const live=Q.psBracket();ok(live.includes('예상')&&options().join()===[y,G.year].join(),'올해 예상·지난 대진 선택 누락');
+  Q.UI.psY=y;Q.UI.psOptions=null;const old=Q.psBracket();
+  ok(old.includes(y+' 포스트시즌')&&options().join()===[y,G.year].join(),'단일 리그로 이동하니 올해 양대 리그 예상 선택지가 사라짐');
+  Q.UI.psY=G.year;Q.UI.psOptions=null;const again=Q.psBracket();
+  ok(again===live&&options().join()===[y,G.year].join()&&again.includes('지난 시즌 정규시즌 순위 기준 예상 대진'),'지난 시즌 순위를 쓴 예상 대진으로 복귀 실패');
+  ok(JSON.stringify(G)===before&&__rngCalls()===n,'시즌 조회 중 저장·난수 변동');
 });
 `;
 async function main(){
