@@ -13,7 +13,7 @@ const EXP_NICK_FALLBACK='뉴오비츠';
 /* 창단 유예(카페 11-13: 창단 첫해 구단주 목표 7위·3주 5할 지시로 1년 만에 경질). 실제 KBO도 NC(2013)·KT(2015)에 몇 해 시간을 줬다.
    1군 첫 시즌부터 3시즌(창단 겨울 포함)은 구단주 목표를 낮추고(1년차 순위 부담 없음 → 2년차 탈꼴찌 → 3년차 뒤에서 셋째), 단기 승률 지시를 내리지 않으며,
    성적 때문에 신뢰가 크게 깎이거나 단장(사용자·AI)·AI 감독이 성적으로 경질되지 않는다. 자금이 바닥나는 재정 사고는 유예와 상관없이 책임을 묻는다 */
-const EXP_GRACE=3;
+const EXP_GRACE=rule('expGrace');
 function expYr(tid,y){ const t=tid!=null&&typeof G!=='undefined'&&G&&G.teams?G.teams[tid]:null; if(!t||!t.born)return 0; const n=(y??G.year)-t.born+1; return n>=0&&n<=EXP_GRACE?Math.max(1,n):0; } /* 창단 n년차(유예 중일 때만, 아니면 0) */
 function expGraceRank(tid,y){ const n=expYr(tid,y); if(!n)return null; const N=G.teams.length; return n===1?N:n===2?N-1:N-2; } /* 1년차는 순위 목표 없음(N위), 2년차 탈꼴찌, 3년차 뒤에서 셋째 */
 function expGraceTxt(tid,y){ const n=expYr(tid,y); return n?`창단 ${n}년차 유예(${EXP_GRACE}년차까지): 구단주가 성적보다 기반을 봅니다. 성적으로는 경질되지 않습니다.`:''; }
@@ -190,7 +190,7 @@ function expMigrate(){ const E=G&&G.exp; if(!E)return; if(E.stage==='done')E.sta
    outside each club's 20 protected by Nov 30 and hires the manager/coaches by Dec 1; what is left open then falls to the club's front office
    (pick = best by aiVal as before, manager = the one drawn at founding, coaches from the vacancy market). An AI GM decides at once on Nov 20, as before.
    A user GM arrives the day after the Korean Series (expFound, 12-12; old saves on Nov 20). RNG: protection/picks are aiVal sorts (no RNG); the filler and the founding manager are drawn on Nov 20 as before. */
-const EXP_PROTECT_N=20;
+const EXP_PROTECT_N=rule('expProtectN');
 /* cafe 12-14 (same rule as the 2nd-year draft, 94 protLate): this winter's FA contracts (re-signed or new) are exempt, and a player who joined after the club submitted its 20 is not draftable;
    neither takes a protection slot. AI clubs' lists are made on the draft day, so only the FA rule reaches them. No RNG */
 function expProtectPool(tid,day=G.day){ const E=G.exp, snap=E&&E.stage==='approved'&&E.ay===G.year&&E.protSnap?E.protSnap[tid]:null; return domestic(tid).filter(p=>!p.prospect&&!(p.joinY>G.year)&&!(p.mil&&p.mil.until>day)&&!(p.lastFA!=null&&p.lastFA>=G.year)&&!protLate(snap,p)); }
