@@ -5,10 +5,29 @@ function faExpWar(p){ const y0=G.year; const by={}; let pa=0; for(const h of (p.
   if(pa<350)return null; const ys=Object.keys(by).map(Number).sort((a,b)=>b-a).slice(0,3); const W=[6,3,1]; let s=0,w=0; ys.forEach((y,i)=>{ s+=by[y]*W[i]; w+=W[i]; }); let e=w?s/w:0; e=e*.85+1*.15; /* FA 시즌·최근 해에 무게(카페 11-13: 최근 2년 스텝업한 선수가 3년 평균으로 헐값이 됐다) */ if(p.age>=31)e*=Math.max(.5,1-(p.age-30)*.07); return Math.max(0,e); }
 /* AI가 내는 연봉 상한: 기대 WAR × WAR당 시장가(5.5억, 실제 KBO FA 연평균은 대략 WAR당 5~6억: 안치홍 4년 72억·채은성 6년 90억) × 물가, 우승 경쟁 구단은 15% 더 */
 function faWarCap(t,p){ const e=faExpWar(p); if(e==null)return null; return Math.max(MIN_SAL*2,round5(e*550*ecoIdx(sponSeason())*(t.mode==='contend'?1.15:1))); }
+// Extra competition for an impact free agent is a club decision. A high
+// compensation grade alone is not evidence of performance. Do not feed this
+// bidding premium back into the market's calculation of the player's ask.
+function aiFaChase(t,p,years=p?.ask?.years){
+  if(!t||!p||!aiRecruitOn(t.id)||!faRzOn()||p.team!=null||p.foreign||p.faFrom==null||
+     !p.ask||!years||p.age+years-1>36||t.cash<0)return 0;
+  const o=ovr(p);
+  if(o<54||o<62&&!(faExpWar(p)>=3))return 0;
+  const own=p.faFrom===t.id, plan=planOf(t);
+  if(plan==='tight'||plan==='build'&&!own&&p.age>=29)return 0;
+  const fit=aiFaFit(t.id,p);
+  if(fit.wins<(own?.65:1.15))return 0;
+  const chase=own||plan==='win'||faTgt(t,p)||aiWinLv(t)===2;
+  const room=aiPayrollPlan(t);
+  if(!chase&&(!room?.push||room.room<p.ask.annual*.9))return 0;
+  return (chase?.13:.08)+(fit.wins>=2.5?.05:0)+(room?.push||0)*.04;
+}
 function faWorth(t,p,years){
   const base=faWorthBase(t,p), factor=traitMarketMul(p,t.id);
   const worth=factor===1?base:Math.min(salCeil(),round5(base*factor));
-  return Math.min(worth,vetValue(p,years??p.ask?.years));
+  const chase=aiFaChase(t,p,years);
+  const limit=chase?Math.min(salCeil(),round5(worth*(1+chase))):worth;
+  return Math.min(limit,vetValue(p,years??p.ask?.years));
 }
 /* review9 12-12 (team meetings): one formula for every club, the user's included: the market engine's AI valuation (faWorthBase's domestic branch) */
 function faWorthAll(t,p,years){ const base=round5(Math.min(salCeil(),mktWTP(t,p,true)*(typeof planFaMul==='function'?planFaMul(t,p,true):1))), factor=traitMarketMul(p,t.id); return Math.min(factor===1?base:Math.min(salCeil(),round5(base*factor)),vetValue(p,years??p.ask?.years)); }
@@ -197,8 +216,9 @@ function faAiInitial(p,t,day,rz,meeting){
       agOfferRel(agentOf(p),r,t.id,p.name,id);
       if(r<1){ bid.rounds=1; bid.d0=day; }
     }
-  }else if(rz&&p0>0&&!own&&aiRecruitOn(t.id)&&since>=0&&since%7===0&&
-           rosterMemo('faPriority:'+t.id,()=>faMeetingRoll(rngHash('faPriority',day,t.id),()=>aiFaPriorities(t)),faPC()?.dep).includes(id)){
+  }else if(rz&&p0>0&&aiRecruitOn(t.id)&&since>=0&&since%7===0&&
+           (aiFaChase(t,p)&&faWorth(t,p)>=p.ask.annual*.9&&faAiOk(t.id,p,p.ask)||
+            !own&&rosterMemo('faPriority:'+t.id,()=>faMeetingRoll(rngHash('faPriority',day,t.id),()=>aiFaPriorities(t)),faPC()?.dep).includes(id))){
     faMeetingRoll(rngHash('faPriorityTerms',day,t.id,id),()=>faRzInterest(p,t,p.ask,day));
   }else if(meeting&&teamMeetingAiBonus('fa',t.id,p)>0){
     const p1=faMeetingRoll(rngHash('faMeetIt',G.year,day,t.id,id),()=>dm(faInterest(t,p,false,true)));

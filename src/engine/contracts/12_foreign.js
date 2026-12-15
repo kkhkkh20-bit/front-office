@@ -420,7 +420,7 @@ function releaseForeign(id){ const p=G.players[id]; if(!p)return; if(p.team!=nul
 /* 외국인 시장은 10개 구단이 함께 쓴다. 구단마다 스카우트 오차를 안고 후보를 평가한다 */
 function fNeed(tid){ const fs=fStayOf(tid); const yb=fs.filter(x=>x.foreign==='용병'); if(yb.length<fMaxYB(tid)&&fReplLeft(tid)>0){ const needP=yb.filter(x=>x.isP).length<2, needB=yb.filter(x=>!x.isP).length<1; return {kind:'용병',isP:needP?true:needB?false:null}; } if(!fs.some(x=>x.foreign==='아시아')&&fReplLeft(tid,'아시아')>0)return {kind:'아시아',isP:null};
   /* 겨울 교체(사용자 피드백 11-05: AI가 약한 외국인을 그대로 두고, 시장 상위 후보는 경쟁 없이 우리에게 왔다): 자리가 다 찼어도 가장 약한 선수가 54 미만이면 더 나은 후보를 노린다 */
-  if(tid!==ME()&&period()!=='season'&&period()!=='post'&&yb.length>=fMaxYB(tid)&&team(tid).cash>-2000){ const w=yb.slice().sort((a,b)=>ovr(a)-ovr(b))[0]; if(w&&ovr(w)<54)return {kind:'용병',isP:w.isP,up:w.id,upO:ovr(w)}; }
+  if(tid!==ME()&&period()!=='season'&&period()!=='post'&&yb.length>=fMaxYB(tid)&&team(tid).cash>-2000){ const w=yb.slice().sort((a,b)=>ovr(a)-ovr(b))[0]; if(w&&ovr(w)<54&&(!aiRecruitOn(tid)||aiImportAvailable(team(tid),w,false)))return {kind:'용병',isP:w.isP,up:w.id,upO:ovr(w)}; }
   return null; }
 /* 후보 점수: 자기 추정과 몸값만 본다. 예전에는 우리 관찰 후보에 +2점을 얹어 관찰할수록 후보를 먼저 빼앗겼다(해외 활성화 1-2: AI 관찰은 우리에게 같은 효과가 없어 한쪽만이었다) */
 function fScoreBy(tid,q,estimate=fAiEst(tid,q)){ return estimate+(traitMarketMul(q,tid)-1)*50-q.ask/(fAiHard()?800:600)+fPosNeed(tid,q)+teamMeetingAiBonus('foreign',tid,q)*2; } /* foreign meeting direction (53b) */ /* owner 11-26: hard AI pays more readily for a better foreign player */
@@ -487,15 +487,22 @@ function aiImportExchange(tid,p,sign){
     if(!done){ undo(); apDirty(); worldReset(); }
   }
 }
-function aiForeignSign(tid,q,why,T){
+function aiForeignSign(tid,q,why,T,swap=T?.swap){
   const c=q.fneg&&q.fneg.cut, nd=fNeed(tid);
-  const up=c&&c.tid===tid?foUp(tid,q):nd&&nd.up&&fAiEst(tid,q)>=nd.upO+6?nd.up:null;
+  const targeted=swap!=null&&aiRecruitOn(tid);
+  if(targeted){
+    const p=G.players[swap];
+    if(!p||p.team!==tid||p.foreign!=='용병'||p.isP!==q.isP||
+       !aiImportAvailable(team(tid),p,period()==='season'))return '지금은 선택한 외국인 선수를 교체할 수 없습니다.';
+  }
+  const up=c&&c.tid===tid?foUp(tid,q):targeted?swap:nd&&nd.up&&fAiEst(tid,q)>=nd.upO+6?nd.up:null;
   const sign=()=>T?signForeignT(tid,q.id,T.g,T.i):signForeign(tid,q.id);
   let err;
   if(up&&G.players[up]){
     const w=G.players[up], a0=q.ask;
     try{
       if(T)q.ask=T.g+T.i;
+      else if(targeted&&period()==='season')q.ask=Math.min(q.ask,fNewCap());
       const e=foreignCheck(tid,q,w.id);
       if(e)return e;
     }finally{ q.ask=a0; }
@@ -515,7 +522,13 @@ function aiForeignDaily(){if(!WORLD_BUILD)fMarketPriceFix(); if(!foreignOpen()||
 function aiForeignDailyBid(tid,pr){
   if(!fNeed(tid))return;
   const q=aiForeignPick(tid);
-  if(!q||R()>=pr)return;
+  if(!q)return;
+  const roll=R();
+  if(roll>=pr){
+    // Act on a strong new arrival before another team takes him. Keep the
+    // normal participation draw and the watch-list response window below.
+    if(!aiRecruitOn(tid)||q.foreign!=='용병'||fAiEst(tid,q)<58||roll>=.65)return;
+  }
   const go=()=>{
     if(tid!==ME()){
       if(foCutIn(tid,q))return;
@@ -531,7 +544,8 @@ function aiForeignDailyBid(tid,pr){
     }
     foAiContest(tid,q);
   };
-  if(fAiYB(tid,q))fAsYB(q,go); else go();
+  if(roll>=pr)withRng(rngHash('importEarly',G.day,tid,q.id),go);
+  else if(fAiYB(tid,q))fAsYB(q,go); else go();
 }
 /* 트리플A 옵트아웃 후보(해외 활성화 2-2): 6월 1일~7월 10일 매주 2~3명. 실제로 MLB 경력 베테랑의 마이너 계약에는 6월 1일·7월 1일 옵트아웃이 흔하고(노사협약 XX(B) 선수는 6월 1일, 날짜는 계약마다 달라 불확실),
    KBO 시즌 중 교체 외국인이 이 무렵에 몰린다. 올해 트리플A 기록(p.now)을 그 주까지 채워서 낸다. 같은 시장이라 AI 교체 판단(aiForeignReview)도 같은 후보를 본다 */
@@ -572,9 +586,8 @@ function aiForeignFill(tid){
 function aiFoSwap(tid,p,bad,up,q){ if(p.injOut>45)return true; const left=F_REPL_MAX-((G.sea.repl&&G.sea.repl[tid])||0); let rk=null; try{ const st=standingsNow(); rk=st.findIndex(x=>x.tid===tid)+1||null; }catch(e){}
   const early=G.day<=G.cal.open+60, race=early||rk==null||rk<=7, late=G.day>=KD(8,1);
   if(bad)return !(late&&!race&&left<=1); return !!(up&&q&&race&&(left>=2?fScoreBy(tid,q)>=ovr(p)+8:left>=1&&G.day<KD(7,1)&&fScoreBy(tid,q)>=ovr(p)+12)); } /* owner 11-30: AI keeps trying to upgrade imports (+8 with two swaps left, +12 with the last one before July) */
-/* owner 11-30: AI clubs keep looking for better imports in winter, not only when their weakest is under 54. Each winter week a club with a full regular-import roster
-   (and positive cash) checks the market: a same-role candidate it estimates at least 5 above its weakest import, that passes the same foreignCheck after the release, replaces him.
-   Dead money for a contract that runs into next season must stay under 30% of cash. Weekly 35% per club, seeded per club/day; off in world build. */
+// Review all occupied roles weekly. Easy and the delegated human seat keep
+// the earlier probabilistic review of the lowest-rated incumbent.
 function aiForeignUpgrade(){ if(WORLD_BUILD||!foreignOpen()||period()==='season'||period()==='post')return 0; let n=0;
   for(const t of G.teams)if(t.id!==ME())n+=aiForeignUpgradeClub(t);
   n+=delegatedForeignRun('upgrade',tid=>aiForeignUpgradeClub(team(tid)))||0;
@@ -582,6 +595,7 @@ function aiForeignUpgrade(){ if(WORLD_BUILD||!foreignOpen()||period()==='season'
 }
 function aiForeignUpgradeClub(t){
   const tid=t.id;
+  if(aiRecruitOn(tid)&&!(tid===G.user&&!G.unemp))return aiImportPursue(tid);
   if((t.cash||0)<=0||fNeed(tid))return 0;
   const yb=fStayOf(tid).filter(x=>x.foreign==='용병');
   if(yb.length<fMaxYB(tid))return 0;
@@ -593,6 +607,90 @@ function aiForeignUpgradeClub(t){
       if(aiImportExchange(tid,w,()=>signForeign(tid,q.id))){ if(!aiRecruitOn(tid))aiForeignFill(tid); return 0; }
       wire('외국인',`${tname(tid)}이(가) 외국인 ${nm} 대신 ${q.name}(${posLabel(q)})을(를) 데려왔습니다.`,{tid,ref:q.id}); return 1; });
 }
+// Reserve a month for adaptation. In winter the guaranteed cost of all
+// departed imports counts together, including the daily low-grade route.
+function aiImportAvailable(t,p,mid){
+  const y=sponSeason();
+  if(p.ftmp||p.frehab||p.injOut>0||p.fMulti>=y||p.fjD>G.day-28)return false;
+  if(!mid)return (foreignCommitSalary(p,y)||0)+fDeadOf(t.id,y)<=t.cash*.30;
+  const h=seasonCounts(p,G.year,'1군');
+  return !h||!(p.isP?h.outs>=90&&pRate(h).era<=4:h.pa>=120&&bRate(h).ops>=.800);
+}
+
+function aiImportPlan(tid){
+  if(!aiRecruitOn(tid)||tid===G.user&&!G.unemp||!foreignOpen())return null;
+  const t=team(tid), mid=period()==='season', left=fReplLeft(tid);
+  if(!t||!(t.cash>0)||!left||planOf(t)==='tight'||mid&&G.day<=G.cal.open+30)return null;
+  const all=fStayOf(tid).filter(p=>p.foreign==='용병');
+  if(all.length<fMaxYB(tid))return null;
+  const incumbents=all.filter(p=>aiImportAvailable(t,p,mid));
+  if(!incumbents.length)return null;
+  const race=planOf(t)==='win'||aiWinLv(t)===2||mid&&teamCtx(t).contend;
+  if(mid&&left===1&&!race)return null;
+  const margin=mid&&left===1?(G.day<KD(7,1)?9:7):race?4:5;
+  return {incumbents,mid,left,race,margin};
+}
+
+// Keep evaluating candidates close to the signing threshold as scouting
+// improves. The watch list cannot discover a private candidate by itself.
+function aiImportWatch(tid){
+  const plan=aiImportPlan(tid);
+  if(!plan)return [];
+  const {incumbents,margin}=plan, day=G.day+projBack(), year=dobj(day).y;
+  return (G.fmarket||[]).map(id=>G.players[id]).filter(q=>{
+    if(!q||q.team!=null||q.foreign!=='용병'||q.fge||foHeld(q)||!fKnows(tid,q)||
+       !aiRecruitReady(q,day,tid,year))return false;
+    const estimate=fAiEst(tid,q);
+    return incumbents.some(p=>p.isP===q.isP&&estimate>=ovr(p)+margin-2&&!foreignCheck(tid,q,p.id));
+  }).map(q=>({q,s:fScoreBy(tid,q)})).sort((a,b)=>b.s-a.s||a.q.id-b.q.id)
+    .slice(0,FW_AI.max).map(x=>x.q);
+}
+
+// Look at every occupied job. A negotiated player may receive rival bids
+// but cannot be signed directly during the GM's response window.
+function aiImportOpportunity(tid,list,negotiating=false){
+  if(!list.length)return null;
+  const plan=aiImportPlan(tid);
+  if(!plan)return null;
+  const {incumbents,mid,left,race,margin}=plan;
+  const season=sponSeason(), day=G.day+projBack(), year=dobj(day).y, pool=[];
+  for(const q of list){
+    if(!q||q.team!=null||q.foreign!=='용병'||q.fge||!fKnows(tid,q)||
+       !negotiating&&foHeld(q)||!aiRecruitReady(q,day,tid,year))continue;
+    const estimate=fAiEst(tid,q);
+    if(estimate>=52)pool.push({q,estimate});
+  }
+  if(!pool.length)return null;
+  let best=null;
+  for(const old of incumbents){
+    const dead=mid?0:foreignCommitSalary(old,season)||0;
+    const o=ovr(old), options=pool.filter(x=>x.q.isP===old.isP&&x.estimate>=o+margin);
+    if(!options.length)continue;
+    const board=aiRecruitBoard(tid,old.id), base=Math.max(0,aiRecruitFit(board,old).wins);
+    for(const {q,estimate} of options){
+      const gain=aiRecruitFit(board,q,0,estimate).wins-base;
+      if(gain<(mid&&left===1?1.25:.65))continue;
+      const price=mid?Math.min(q.ask,fNewCap()):q.ask;
+      if(foreignCheck(tid,price===q.ask?q:{...q,ask:price},old.id))continue;
+      const score=gain+(estimate-o)*.055-(price+dead)/Math.max(1,capOf(season))*(race?3:5);
+      if(score>.2&&(!best||score>best.score||score===best.score&&q.id<best.q.id))
+        best={old,q,score};
+    }
+  }
+  return best;
+}
+
+function aiImportPursue(tid){
+  return withRng(rngHash('importSearch',G.day,tid),()=>{
+    const target=aiImportOpportunity(tid,(G.fmarket||[]).map(id=>G.players[id]));
+    if(!target)return 0;
+    const {old,q}=target;
+    if(foCutIn(tid,q,old.id))return 0;
+    foAiContest(tid,q,old.id);
+    return q.team===tid?1:0;
+  });
+}
+
 // A rough first month is not enough to spend a replacement. Compare both
 // players against the same roster, after removing the incumbent. Long injuries
 // use the temporary list first (aiForeignTemp), then the best legal cover.
@@ -646,5 +744,6 @@ function aiForeignReview(tid){
       }
       const signed=foreignOf(tid).some(x=>x.foreign==='용병'&&!before.has(x.id)); wire('외국인',signed?`${tname(tid)}이(가) 외국인 선수 ${nm}을(를) 교체했습니다.`:`${tname(tid)}이(가) 외국인 선수 ${nm}을(를) 방출했습니다.`,{tid}); return; }
   }
+  if(aiRecruitOn(tid))aiImportPursue(tid);
 }
 

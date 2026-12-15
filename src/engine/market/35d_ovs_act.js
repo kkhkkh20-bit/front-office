@@ -232,7 +232,20 @@ function ovsInquire(tid,id){ const t=ovqTarget(id), why=ovqWhy(tid,id); if(!t)re
 /* AI 구단: 영입이 필요한 자리에 공개 기록이 좋은 KBO 출신 옛 외국인을 가끔 문의한다(해시, 주 1회). 계약은 시장에서 다른 후보와 같은 점수(fScoreBy)로 고른다 */
 function ovqAiScore(a){ const l=(a.lines||[]).slice(-1)[0]; return ovsKboWar(a.id)+(l?Math.max(0,ovsVal(l,!!a.isP))*.5:0); } /* 모두가 보는 공개 기록: KBO 시즌당 WAR + 지난 해외 시즌 가치 */
 function ovqAiWeek(){ return kwBatch(ovqAiWeek0); }
-function ovqAiWeek0(){ if(WORLD_BUILD)return 0; const me=ME(); let n=0; for(const t of G.teams){ if(t.id===me)continue; const nd=fNeed(t.id); if(!nd||nd.up)continue; if(ovqWindowWhy(t.id,nd.kind))continue; if(ovqH('ovqAi',t.id,G.day)>=OVQ.aiP)continue;
+// A filled roster can still use the same international inquiry process as
+// the user. Keep one inquiry for an injury and space new searches out.
+function aiImportInquiry(t){
+  if(!aiRecruitOn(t.id)||ovqUsed(t.id)>=OVQ.per-1)return null;
+  const plan=aiImportPlan(t.id);
+  if(!plan||G.ovsInq?.L?.some(r=>r.tid===t.id&&G.day-r.d<28))return null;
+  const w=plan.incumbents.filter(p=>p.fBad||ovr(p)<=(plan.race?58:55))
+    .sort((a,b)=>Number(!!b.fBad)-Number(!!a.fBad)||ovr(a)-ovr(b)||a.id-b.id)[0];
+  return w?{kind:'용병',isP:w.isP}:null;
+}
+function ovqAiWeek0(){ if(WORLD_BUILD)return 0; const me=ME(); let n=0; for(const t of G.teams){
+    if(t.id===me||ovqH('ovqAi',t.id,G.day)>=OVQ.aiP||ovqUsed(t.id)>=OVQ.per)continue;
+    const need=fNeed(t.id), nd=need&&!need.up?need:aiImportInquiry(t);
+    if(!nd||ovqWindowWhy(t.id,nd.kind))continue;
     const C=(G.abroad||[]).filter(a=>a.foreign===nd.kind&&!a.cand&&!a.back&&a.end==null&&a.fr&&(nd.isP==null||!!a.isP===nd.isP)&&!ovqWhy(t.id,a.id)).map(a=>({a,s:ovqAiScore(a)})).filter(x=>x.s>=OVQ.aiMin).sort((x,y)=>y.s-x.s||String(x.a.id).localeCompare(String(y.a.id)));
     const intro=Object.values(agcBook(t.id)).flatMap(st=>Object.keys(st.intro||{}))
       .map(wpsGet).filter(Boolean).map(e=>agcFit(e,t.id,nd,agcLink(e.i,t.id))).filter(Boolean)

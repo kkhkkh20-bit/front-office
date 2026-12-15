@@ -96,6 +96,56 @@ function faLeftAi0(){ const L=freeList().filter(p=>p.faLeft).sort((a,b)=>ovr(b)-
     let best=null; for(const t of G.teams){ if(t.id===ME()||t.id===F.from||freeWhy(p,t.id))continue; let w=0; try{ w=faWorth(t,p); }catch(e){ continue; } const s=w-freeAsk(p,t.id)-faLeftComp(p,t.id)/2; if(s>0&&(!best||s>best.s))best={t,s}; }
     if(best)signFree(p.id,best.t.id); } }
 /* 매달 1일: 부상자가 많거나 자리가 빈 AI 구단은 쓸 만한 무적 선수를 데려간다 */
+// A released prospect can be worth a roster place before he can beat a
+// veteran. Use the same age limit and scouting error as the trade desk.
+// A waiver inherits the existing contract, including a pending extension.
+function aiReleasedValue(t,p,w){
+  if(!p||p.team!=null||p.foreign||p.prospect||p.ys||p.faLeft||p.age>25||
+     !t||!aiRecruitOn(t.id)||t.id===G.user&&!G.unemp||t.cash<0)return 0;
+  const from=w?.from??p.relT;
+  if(from==null||from===t.id||p.relBan?.[t.id]>G.day||planOf(t)==='tight'||
+     !aiRecruitReady(p,G.day+projBack(),t.id))return 0;
+  const current=ovr(p)+seenDelta(t,p), scout=potAI(p)+potSeenD(t,p);
+  const rebuild=planOf(t)==='build'||planOf(t)==='next';
+  const bar=(rebuild?51:53)+Math.max(0,p.age-22);
+  if(!(scout>=bar&&scout-current>=6&&current>=(p.age<=22?32:36)))return 0;
+  const c=w?.c, cost=c?Math.max(c.sal||0,c.extNext?.annual||0)+
+    (c.capB?.a||0)+Math.round((c.extNext?.terms?.bonus||0)/Math.max(1,c.extNext?.years||1)):freeAsk(p,t.id);
+  if(!(cost<=Math.max(MIN_SAL*3,capOf(sponSeason())*.012))||
+     c&&(c.yrs>2||c.extNext?.years>2||c.ntc||c.pOut||c.postC))return 0;
+  return scout-bar+Math.min(10,(current-30)*.35)+(25-p.age)*.65-cost/Math.max(50,MIN_SAL*2);
+}
+
+// Waiver priority is resolved by wvDaily. Revisit the unsigned pool weekly
+// after that process. Leave room for the next draft and an injury replacement.
+function aiReleasedWeek(){
+  if(!aiWinOn()||!freeOpen())return 0;
+  const pool=freeList().filter(p=>p.relT!=null&&p.age<=25&&!p.faLeft&&!p.foreign&&
+    !p.ys&&!p.prospect&&G.day-(p.relD??p.freeDay??-1e6)<=365);
+  if(!pool.length)return 0;
+  const bids=[];
+  for(const t of G.teams){
+    if(!aiRecruitOn(t.id)||t.id===G.user&&!G.unemp||t.cash<0||
+       t.aiYouth?.y===G.year&&(t.aiYouth.n>=2||t.aiYouth.d===G.day))continue;
+    const picks=pool.map(p=>({t,p,value:aiReleasedValue(t,p)})).filter(x=>x.value>0);
+    if(!picks.length)continue;
+    // Preserve at least one open slot and any vacancies still needed for
+    // imports. A highly rated prospect can use one of the other two places.
+    const room=ROSTER_MAX-domesticRegN(t.id);
+    if(room<=Math.max(1,fMaxYB(t.id)+1-fStayOf(t.id).length))continue;
+    for(const pick of picks)if(room>3||pick.value>=(room===3?7:10))bids.push(pick);
+  }
+  // Do not give the lowest club ID first choice every week.
+  const signed=new Set();
+  for(const {t,p} of bids.sort((a,b)=>b.value-a.value||a.p.id-b.p.id||hn('released'+G.day,a.t.id)-hn('released'+G.day,b.t.id))){
+    if(signed.has(t.id)||p.team!=null||freeWhy(p,t.id))continue;
+    if(withRng(rngHash('released',G.day,t.id,p.id),()=>signFree(p.id,t.id)))continue;
+    t.aiYouth={y:G.year,n:(t.aiYouth?.y===G.year?t.aiYouth.n:0)+1,d:G.day};
+    signed.add(t.id);
+  }
+  return signed.size;
+}
+
 // Rate affordable help by the job the player could win, including an
 // outstanding FA compensation bill. Monthly depth hires also need injuries,
 // a short side of the roster, or the existing clear upgrade over the bench.

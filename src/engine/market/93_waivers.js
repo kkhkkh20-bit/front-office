@@ -20,7 +20,9 @@ function wvOrder(){ const ord=(G.last&&G.last.order)||[]; const prv=id=>{ const 
 function wvBar(tid){ const own=domestic(tid).filter(q=>!q.ys).map(ovr).sort((a,b)=>b-a); return (own[Math.min(own.length-1,30)]||35)+2; }
 /* 군보류 양수는 현재·개막 정원에 실제로 더해지는 자리만 심사한다. */
 function wvRosterFits(tid,p){ const counts=d=>!p.ys&&!(p.joinY>dobj(d).y)&&!milOn(p,d)&&!(p.frehab&&p.frehab!=='hold'); return rosterN(tid)+(counts(G.day)?1:0)<=ROSTER_MAX&&rosterProj(tid)+(counts(rosterOpenDay())?1:0)<=ROSTER_MAX; }
-function wvWants(tid,p,w){ if(tid===w.from||!wvRosterFits(tid,p))return false; /* 한 자리만 있어도 신청(우리와 같은 기준, 검수 11-07) */ if(!(ovr(p)>=wvBar(tid)&&p.age<=34))return false; const ks=Object.keys(w.c||{}), sv=ks.map(k=>[k,p[k]]); try{ for(const k of ks)if(w.c[k]!==undefined)p[k]=w.c[k]; if(aiVal(team(tid),p)<1)return false; /* 가치도 이어받을 다년계약으로(검수 11-09g: 방출로 지워진 계약 표지로 평가) */ return wvCapAi(tid,p); } finally{ for(const [k,v] of sv)p[k]=v; } } /* 상한은 이어받을 계약으로 계산(검수 11-07: 방출로 지워진 싼 연봉으로 계산해 상한을 넘겨 영입) */ /* 상위 40명 기준(안 들어가면 합계 그대로) */
+function wvWants(tid,p,w){ if(tid===w.from||!wvRosterFits(tid,p))return false; /* 한 자리만 있어도 신청(우리와 같은 기준, 검수 11-07) */ const ready=ovr(p)>=wvBar(tid)&&p.age<=34;
+  if(!ready&&!(aiReleasedValue(team(tid),p,w)>0))return false;
+  const ks=Object.keys(w.c||{}), sv=ks.map(k=>[k,p[k]]); try{ for(const k of ks)if(w.c[k]!==undefined)p[k]=w.c[k]; if(aiVal(team(tid),p)<1)return false; /* 가치도 이어받을 다년계약으로(검수 11-09g: 방출로 지워진 계약 표지로 평가) */ return wvCapAi(tid,p); } finally{ for(const [k,v] of sv)p[k]=v; } } /* 상한은 이어받을 계약으로 계산(검수 11-07: 방출로 지워진 싼 연봉으로 계산해 상한을 넘겨 영입) */ /* 상위 40명 기준(안 들어가면 합계 그대로) */
 /* AI 구단 상한 판단(이어받을 계약 기준): 처음 신청할 때와 우선권을 정하는 날 모두. 사람이 신청하고 이직해 AI가 된 구단의 신청도 이 기준으로 다시 본다(검수 11-17 #192) */
 function wvCapAi(tid,p){ return capPayAs(tid,[p.id],[])<=capOf(sponSeason())*aiCapMul(team(tid)); }
 function wvList(){ return Object.values(G.players).filter(p=>p.wv&&p.team==null); }

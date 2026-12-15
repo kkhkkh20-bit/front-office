@@ -42,9 +42,24 @@ function foListErr(q){ const e=foListErr0(q); return e&&foYBOk(q)?'':e; }
 function foRefuseKind(e){ e=e||''; return /한국행을 생각하지 않/.test(e)?'kor':/보장 계약|계약 해제|바이아웃|무상 방출/.test(e)?'ct':/검토 기간이 아닙니다|검토 기한/.test(e)?'win':/명단에서 빠져/.test(e)?'gone':/소속이 바뀌|계약이 바뀌|기회가 끝|다시 문의해야/.test(e)?'chg':/확인할 수 없어/.test(e)?'unk':''; }
 /* 경쟁 구단 제안(가장 강한 순) */
 /* 경쟁 구단 제시액: 관심 구단이 많을수록 값이 오른다(실제 KBO: S급 신규 외국인은 대부분 상한 100만 달러 근처). 3주 넘게 지켜본 구단(우리·AI 같은 규칙, 사용자 11-17 관찰 소문)도 관심 구단으로 센다. 예전: 우리가 관찰만 하면 한 곳 더 */
-function foRivals(q,includeUser=false){ const cap=foCap(q); let T=foRivalTeams(q,includeUser), R=[]; const Wt=fWatchers(q); for(const tid of foEliteTeams(q,includeUser))if(!T.includes(tid))T.push(tid); /* owner 11-25: an elite-rated candidate draws every club with a matching need */
+function foRivals(q,includeUser=false,pursuit){ const cap=foCap(q); let T=foRivalTeams(q,includeUser), R=[]; const Wt=fWatchers(q); for(const tid of foEliteTeams(q,includeUser))if(!T.includes(tid))T.push(tid); /* owner 11-25: an elite-rated candidate draws every club with a matching need */
+  // A club with all slots occupied can still challenge a bid for a top
+  // import. Carry its intended departure through pricing and registration.
+  const swaps=new Map();
+  if(foEliteOn(q)&&aiWinOn()){
+    for(const t of G.teams){
+      const tid=t.id;
+      if(tid===G.user&&!G.unemp||q.fneg?.cut?.tid===tid||!aiRecruitOn(tid))continue;
+      const swap=tid===pursuit?.tid?pursuit.swap:
+        (!T.includes(tid)||fNeed(tid)?.up)&&fKnows(tid,q)&&foEliteBid(tid,q)>0?
+          aiImportOpportunity(tid,[q],true)?.old.id:null;
+      if(swap==null)continue;
+      swaps.set(tid,swap);
+      if(!T.includes(tid))T.push(tid);
+    }
+  }
   for(let g=0;g<10;g++){ const n=new Set([...T,...Wt]).size; const up=1+.07*Math.max(0,n-1);
-    R=T.map(tid=>{ const tot=Math.min(cap,Math.max(Math.round(q.ask*up*(1+.03*hn('fr'+tid,q.id))),foEliteBid(tid,q))); /* value bid for elite-rated candidates (owner 11-25) */ { const a0=q.ask; q.ask=tot; const e=foreignCheck(tid,q,foUp(tid,q)); q.ask=a0; if(e)return null; } /* 제시 총액으로 계약할 수 없는 구단은 경쟁자가 아니다(검수 11-09b) */ const g=Math.round(tot*.85/USD)*USD, i=Math.max(0,tot-g); const A=foAppeal(q,tid); return {tid,g,i,f:A.f,parts:A.parts,v:foVal(g,i)*A.f}; }).filter(Boolean);
+    R=T.map(tid=>{ const tot=Math.min(cap,Math.max(Math.round(q.ask*up*(1+.03*hn('fr'+tid,q.id))),foEliteBid(tid,q))); /* value bid for elite-rated candidates (owner 11-25) */ { const a0=q.ask; q.ask=tot; const e=foreignCheck(tid,q,swaps.get(tid)??foUp(tid,q)); q.ask=a0; if(e)return null; } /* 제시 총액으로 계약할 수 없는 구단은 경쟁자가 아니다(검수 11-09b) */ const g=Math.round(tot*.85/USD)*USD, i=Math.max(0,tot-g); const A=foAppeal(q,tid); return {tid,g,i,f:A.f,parts:A.parts,v:foVal(g,i)*A.f,...(swaps.has(tid)?{swap:swaps.get(tid)}:{})}; }).filter(Boolean);
     if(R.length===T.length)break; T=R.map(r=>r.tid); } /* 감당 못 해 빠진 구단은 다른 구단 제시액도 올리지 않는다: 남은 구단 수로 다시 계산(검수 11-09zl) */
   return R.sort((a,b)=>b.v-a.v); }
 /* 선수가 받아들이는 기준: 요구액을 보통 구단에서 보장 85% + 인센티브 15%로 받는 정도 */

@@ -28244,6 +28244,273 @@ T('[구단 AI 12-14 서스펜디드] 재개 전에 상대가 방출한 타자의
   const old=box();
   ok(old?.pa===pa&&old.pre===undefined&&__rngCalls()===calls,'보관 누락 시 경기 전체 소실 또는 난수 소비');
 });
+
+// An occupied foreign roster, expiring core player, auction and real waiver
+// window. Keep the actual market, agent, budget and ownership checks enabled.
+function clubSearch1215(){
+  const c=clubImport1214(),{tid,old,hire}=c;
+  delete old.fBad;
+  G.sea.y=G.year; G.fDead=null; G.formY=G.year;
+  const bat=hire('C',54,tid), starter=hire('SP',55,tid);
+  const asian=hire('RP',56,tid);
+  asian.foreign='아시아';
+  const q=hire('SP',61);
+  return {...c,bat,starter,asian,q};
+}
+T('[구단 AI 12-14] [공격 운영 12-15] 겨울에는 가장 약한 외국인이 야수여도 두 번째 선발 보강을 매주 검토한다',()=>{
+  fresh(); const {tid,old,starter,bat,q}=clubSearch1215();
+  G.day=G.cal.open-14;
+  const t=team(tid), before=t.cash, calls=__rngCalls();
+  ok(!fNeed(tid)&&!foreignCheck(tid,q,starter.id),'가득 찬 용병 명단 준비');
+  ok(aiImportOpportunity(tid,[q])?.old===starter,'최약 야수에만 집중');
+  ok(aiForeignUpgradeClub(t)===1&&q.team===tid&&old.team===tid&&bat.team===tid&&!G.players[starter.id],'선발 교체 실패');
+  ok(fStayOf(tid).filter(p=>p.foreign==='용병').length===3&&!fReplUsed(tid)&&t.cash===before&&fDeadOf(tid,G.year)===starter.sal,'겨울 교체권·보장액 불일치');
+  ok(!aiForeignUpgradeClub(t)&&calls===__rngCalls(),'중복 계약 또는 주 난수');
+});
+T('[구단 AI 12-14] [공격 운영 12-15] 특급 외국인 협상에 이미 자리를 채운 구단도 참가하고 실제 교체 대상을 같이 정한다',()=>{
+  fresh(); const {tid,starter,q,hire}=clubSearch1215();
+  const other=hire('SP',65);
+  other.fpkg=1; other.fsrc='scout'; other.fpub=G.day+7; other.fknow=[tid]; other.ask=foCap(other);
+  const calls=__rngCalls(),r=foRivals(other).find(x=>x.tid===tid);
+  ok(r?.swap===starter.id&&r.g+r.i<=foCap(other)&&r.g+r.i>=foPackageMin(other),'추가 입찰 또는 교체 대상 누락');
+  ok(starter.team===tid&&other.team==null&&q.team==null&&calls===__rngCalls(),'가격 조회 중 이적 또는 난수');
+  ok(!withRng(rngHash('pursue1215',tid),()=>aiForeignSign(tid,other,'',r))&&other.team===tid&&other.sal===r.g,'경쟁 입찰 조건 미반영');
+  ok(fReplUsed(tid)===1&&!G.players[starter.id],'등록 또는 교체 횟수');
+});
+T('[구단 AI 12-14] [공격 운영 12-15] 시즌 중 교체는 활약 중인 선수와 마지막 교체권을 보호하고 새 후보가 나오면 재검토한다',()=>{
+  fresh(); const {tid,starter,q}=clubSearch1215();
+  const h=lineFor(starter,G.year,tid,'1군'); Object.assign(h,{g:9,gs:9,outs:144,er:16});
+  ok(!aiImportOpportunity(tid,[q]),'잘 던지는 선발을 교체');
+  h.er=25; G.sea.repl[tid]=1;
+  ok(!aiImportOpportunity(tid,[q]),'부상 대비 마지막 카드까지 소폭 보강에 사용');
+  G.sea.repl[tid]=0;
+  ok(aiImportOpportunity(tid,[q])?.old.id===starter.id,'일반 선발 개선을 놓침');
+  const calls=__rngCalls(); aiForeignReview(tid);
+  ok(q.team===tid&&fReplUsed(tid)===1&&calls===__rngCalls(),'보강을 확인하고도 미계약 또는 주 난수');
+});
+T('[구단 AI 12-14] [공격 운영 12-15] 외국인 보강은 탐색 권리·협상 기한·보장액·적응 기간·교체 마감을 지킨다',()=>{
+  fresh(); const {tid,starter,q}=clubSearch1215();
+  const t=team(tid); G.day=G.cal.open-10;
+  t.cash=500; ok(!aiImportOpportunity(tid,[q]),'겨울 방출 비용 무시'); t.cash=20000;
+  q.fsrc='scout'; q.fknow=[G.user]; q.fpub=G.day+20;
+  ok(!aiImportOpportunity(tid,[q]),'비공개 선수'); q.fknow.push(tid);
+  q.fneg={dl:G.day+1}; ok(!aiImportOpportunity(tid,[q]),'사용자 협상 중 선점'); delete q.fneg;
+  starter.fjD=G.day-4; ok(!aiImportOpportunity(tid,[q]),'계약 직후 교체'); delete starter.fjD;
+  G.cfg.hard=false; G.cfg.soft=true; ok(SOFT()&&!aiImportOpportunity(tid,[q]),'쉬움에 개입'); G.cfg.soft=false; G.cfg.hard=true;
+  G.day=foreignDL()+1; ok(!aiImportOpportunity(tid,[q]),'교체 마감 뒤 영입');
+});
+
+function clubCloser1215(){
+  const c=spring1214(), {p,tid}=c;
+  G.day=KD(7,1); p.svc=faSvc(p)-1;
+  Object.assign(lineFor(p,G.year,tid,'1군'),{g:82,pa:345,ab:300,h:101,d:17,tr:1,hr:20,bb:38,hbp:5,so:42,sf:2});
+  return c;
+}
+T('[구단 AI 12-14] [공격 운영 12-15] 이번 겨울 FA가 될 활약 중인 주전을 시즌 중 실제 협상으로 우선 확보한다',()=>{
+  fresh(); const {p,A,tid}=clubCloser1215();
+  const war=seasonWar,sal=p.sal, cash=A.cash, pay=capPay(tid),calls=__rngCalls();
+  try{
+    seasonWar=(q,y)=>q===p?3.5:war(q,y);
+    ok(aiPreFaKeep(A)===1,'FA 1년 전 합의 없음');
+    const next=JSON.stringify(p.extNext);
+    ok(p.extNext.years===5&&p.extNext.annual>=MIN_SAL&&p.sal===sal&&!p.faC,'금년 연봉·계약이 덮임');
+    ok(cash===A.cash&&pay===capPay(tid)&&salNext(p)===p.extNext.annual&&capPayWith(tid,null,null,G.year+1).tot<=capOf(G.year+1),'금년·이듬해 장부');
+    ok(!aiPreFaKeep(A)&&next===JSON.stringify(p.extNext)&&calls===__rngCalls(),'재실행 또는 주 난수');
+    G.day=KD(9,1); aiPreFaKeep(A);
+    ok(next===JSON.stringify(p.extNext),'같은 선수 재협상');
+    const amount=p.extNext.annual;
+    extNextApply(p,G.year+1);
+    ok(p.faC&&p.ext&&p.sal===amount&&p.yrs===5&&!p.extNext,'이듬해 계약 적용');
+  }finally{seasonWar=war;}
+});
+T('[구단 AI 12-14] [공격 운영 12-15] FA가 멀거나 표본이 작으면 기다리고 기존 옵션·거절·예산과 수동 구단을 지킨다',()=>{
+  fresh();const {p,A,tid}=clubCloser1215(), war=seasonWar;
+  try{
+    seasonWar=()=>3.2; const h=lineFor(p,G.year,tid,'1군');
+    p.svc--;ok(!aiPreFaKeep(A),'2년 전 계약');p.svc++;
+    h.pa=50;ok(!aiPreFaKeep(A),'작은 표본');h.pa=345;
+    p.cOpt={used:false};ok(!aiPreFaKeep(A),'옵션 소멸');delete p.cOpt;
+    p.extCounter={annual:1800,years:4};ok(!aiPreFaKeep(A),'미결 역제안 소멸');delete p.extCounter;
+    A.cash=-1;ok(!aiPreFaKeep(A),'적자');A.cash=20000;
+    G.cfg.soft=true;ok(!aiPreFaKeep(A),'쉬움');G.cfg.soft=false;
+    const user=G.user;G.user=tid;ok(!withDelegateAiOffice(()=>aiPreFaKeep(A)),'위임하지 않은 재계약');G.user=user;
+    const r=A.b3;A.b3={...r,fy:G.year+1,pay0:3,line:3};
+    ok(!aiPreFaKeep(A)&&!p.extNext,'배정된 이듬해 예산 초과');A.b3=r;
+    const judge=extJudge;
+    try{
+      extJudge=()=>({st:'no',d:1000});
+      ok(!aiPreFaKeep(A)&&A.aiKeepMid.ids.includes(p.id)&&!p.extNext,'선수의 거절 무시');
+    }finally{extJudge=judge;}
+    G.day=KD(9,1);ok(!aiPreFaKeep(A)&&!p.extNext,'같은 선수에게 한 시즌에 두 차례 선제 협상');
+  }finally{seasonWar=war;}
+});
+
+function clubAuction1215(){
+  const c=clubBid1214(),{p,tid,A}=c;
+  p.age=28;
+  for(const k in p.r)if(k!=='vit')p.r[k]=64;
+  G.fa.offers[p.id]={annual:930,years:4};
+  G.fa.ai[p.id][tid]={annual:900,years:4};
+  faRzInterest(p,A,p.ask,G.day);
+  return c;
+}
+T('[구단 AI 12-14] [공격 운영 12-15] 특급 FA는 유저에게 밀리면 올리고 이틀 뒤 다시 경쟁하되 자기 평가액에서 멈춘다',()=>{
+  fresh(); const {p,A,tid}=clubAuction1215();
+  const id=p.id,F=G.fa,I=faRzS().it[id][tid], calls=__rngCalls();
+  ok(aiFaChase(A,p)>0&&I.w>=1100,'특급 FA 경쟁 준비');
+  faRzDaily(p,G.day);const first=F.ai[id][tid].annual;
+  ok(first>930&&I.rd===G.day&&F.rz.n[id]===1,'첫 레이즈');
+  F.offers[id].annual=first+10;G.day++;faRzDaily(p,G.day);
+  ok(F.ai[id][tid].annual===first&&F.rz.n[id]===1,'이틀 제한 무시');
+  G.day++;faRzDaily(p,G.day);const last=F.ai[id][tid].annual;
+  ok(last>first+10&&last<=I.w&&F.rz.n[id]===2,'재입찰 누락');
+  F.offers[id].annual=I.w+5;G.day+=2;faRzDaily(p,G.day);
+  ok(F.ai[id][tid].annual===last&&I.out&&F.rz.n[id]===2&&calls===__rngCalls(),'한도 또는 주 난수');
+});
+T('[구단 AI 12-14] [공격 운영 12-15] 특급 FA라도 보상금·연봉 예산·상한을 지키고 중복 자원과 고령 장기 계약은 추격하지 않는다',()=>{
+  fresh(); const {p,A,tid,r,add}=clubAuction1215();
+  const I=faRzS().it[p.id][tid], n=__rngCalls();
+  I.w=935; const maxLine=r.line;
+  r.line=capPayNext(tid)+901;
+  faRzDaily(p,G.day); ok(G.fa.ai[p.id][tid].annual===900,'연봉 예산 초과');
+  r.line=maxLine;r.sign=10;faRzDaily(p,G.day);
+  ok(G.fa.ai[p.id][tid].annual===900,'보상금 생략');
+  r.sign=8000;faRzDaily(p,G.day);ok(G.fa.ai[p.id][tid].annual===935,'한 칸 남은 제시액 미사용');
+  p.age=34; ok(!aiFaChase(A,p,5),'노장 장기 계약 경쟁');p.age=28;
+  G.cfg.soft=true;ok(!aiFaChase(A,p,4),'쉬움');G.cfg.soft=false;
+  add('C',73);add('1B',74); worldReset();
+  ok(!aiFaChase(A,p,4)&&n===__rngCalls(),'중복 주전 보강 또는 주 난수');
+});
+
+function clubYouth1215(){
+  const c=club1214(),{A,B,tid,add}=c;
+  G.cfg.hard=true; G.day=G.cal.open+14; G.rolled=null;
+  const p=add('SP',40,B.id); Object.assign(p,{age:21,sal:MIN_SAL,pot:66,yrs:1});
+  clubPay1214(A,5000,3000);
+  toFree(p,'방출');
+  return {...c,p};
+}
+T('[구단 AI 12-14] [공격 운영 12-15] 현재 기량 기준에 못 미치는 고잠재 방출 선수도 실제 웨이버 순위와 계약을 따라 영입한다',()=>{
+  fresh(); const {A,B,p,tid}=clubYouth1215(),w=p.wv,calls=__rngCalls();
+  ok(w?.ok&&wvBar(tid)>ovr(p)&&wvWants(tid,p,w),'유망주 양수 신청 없음');
+  ok(!wvWants(B.id,p,w)&&!wvWants(G.user,p,w),'방출 구단 또는 사용자로 자동 신청');
+  const salary=w.c.sal; G.day=w.end;
+  const winner=wvOrder().find(id=>id!==G.user&&wvWants(id,p,w)&&!wvPayWhy(id,p));
+  wvDaily();
+  ok(winner!=null&&p.team===winner&&!p.wv&&p.sal===salary&&G.wvLog[0].pid===p.id,'양수 우선권 또는 계약 승계');
+  ok(__rngCalls()===calls,'새 판단이 주 난수 사용');
+});
+T('[구단 AI 12-14] [공격 운영 12-15] 공시 중 선점·악성 계약·성장 여지 없는 선수는 피하고 무적 전환 뒤 합법적으로 영입한다',()=>{
+  fresh();const {p,A,B,tid}=clubYouth1215(),w=p.wv;
+  ok(aiReleasedValue(A,p,w)>0&&!freeList().includes(p),'공시 중 무적 접근');
+  const price=w.c.sal;w.c.sal=1000;ok(!wvWants(tid,p,w),'과도한 잔여 연봉');w.c.sal=price;
+  const pot=p.pot;p.pot=43;ok(!wvWants(tid,p,w),'성장 여지 없음');p.pot=pot;
+  G.cfg.hard=false;G.cfg.soft=true;ok(SOFT()&&!wvWants(tid,p,w)&&!aiReleasedWeek(),'쉬움 공시');G.cfg.soft=false;G.cfg.hard=true;
+  w.ok=false;G.day=w.end;wvDaily();
+  ok(p.team==null&&!p.wv&&isFree(p),'자유계약 전환');
+  const ask=freeAsk(p,tid), calls=__rngCalls();
+  for(const t of G.teams)if(t!==A)t.plan={k:'tight'};
+  const n=aiReleasedWeek();
+  ok(n===1&&p.team===tid&&p.sal===ask&&p.team!==B.id&&!p.wv&&p.freeSince==null,'저비용 영입 실패');
+  ok(aiRosterGuard(tid).has(p.id)&&!aiReleasedWeek()&&__rngCalls()===calls,'영입 직후 방출 또는 이중 영입');
+});
+T('[구단 AI 12-14] [공격 운영 12-15] 자리를 채워도 다른 포지션까지 관찰하고 해외에 직접 문의하되 부상용 기회를 남긴다',()=>{
+  fresh(); const {tid,q,hire}=clubSearch1215(), t=team(tid);
+  const hidden=hire('SP',70); hidden.fsrc='scout';hidden.fknow=[G.user];hidden.fpub=G.day+12;
+  const a=ovq5Rec(-6100); Object.assign(a.lines[0],{h:170,hr:36});
+  G.abroad=[a];G.ovsInq=null;G.fwAI={};G.fwatchT={};
+  const calls=__rngCalls(), id=G.nextId, pr=OVQ.aiP;
+  try{
+    fwAiWeek();
+    ok(G.fwAI[tid].some(w=>w.id===q.id)&&!G.fwAI[tid].some(w=>w.id===hidden.id),'공개 선발 관찰 실패 또는 비공개 후보 관찰');
+    ok(!fNeed(tid)&&aiImportInquiry(t)?.isP===false&&ovqAiScore(a)>=OVQ.aiMin&&!ovqWhy(tid,a.id),'해외 문의 준비 실패');
+    OVQ.aiP=1;
+    ovqAiWeek();
+    ok(G.players[a.id]?.inq?.tid===tid&&G.fmarket.includes(a.id)&&ovqUsed(tid)===1,'공개 성적이 좋은 해외 선수 문의 누락');
+    ok(!aiImportInquiry(t)&&G.nextId===id&&__rngCalls()===calls,'연속 문의 또는 주 난수·새 선수 번호 변경');
+    G.day+=28;ok(aiImportInquiry(t),'4주 뒤 미검토');
+    G.ovsInq.n[tid]=OVQ.per-1;ok(!aiImportInquiry(t),'마지막 문의 소진');
+  }finally{OVQ.aiP=pr;}
+});
+T('[구단 AI 12-14] [공격 운영 12-15] 외국인 교체 경쟁 중 관찰한 선수는 유저의 사흘 기한을 보장하고 오래된 교체 제안도 재검사한다',()=>{
+  fresh(); const {tid,q,starter}=clubSearch1215();
+  q.fpkg=1;q.ask=foCap(q);q.fpub=G.day+7;q.fsrc='scout';q.fknow=[tid,G.user];
+  G.fwatch=[{id:q.id,since:G.day-7,k:10}];
+  const calls=__rngCalls(), s=starter.id;
+  ok(!aiImportPursue(tid)&&q.fneg?.cut?.up===s&&q.fneg.dl===G.day+3,'관찰 개입 기한 누락');
+  const offer=foRivals(q).find(r=>r.tid===tid);
+  ok(offer&&q.team==null&&G.players[s].team===tid,'관찰 기한 중 영입');
+  G.day+=3;foDaily();
+  ok(q.team==null&&foHeld(q)&&!aiImportPursue(tid)&&!fReplUsed(tid),'기한 당일 선점');
+  ok(__rngCalls()===calls,'후보 탐색 중 주 난수');
+  G.day++;foDaily();
+  ok(q.team===tid&&!G.players[s]&&fReplUsed(tid)===1,'기한 뒤 교체 누락');
+  const f=foreignOf(tid).find(x=>x.foreign==='아시아');
+  const copy={...q,team:null,id:q.id+100000,foreign:'용병'};delete copy.fneg;
+  ok(aiForeignSign(tid,copy,'',offer,s)&&aiForeignSign(tid,copy,'',offer,f.id),'이미 나간 선수 또는 다른 종류 교체');
+  ok(q.team===tid&&f.team===tid&&fReplUsed(tid)===1,'거절 뒤 구단 변경');
+});
+T('[구단 AI 12-14] [공격 운영 12-15] 매일 보는 겨울 대체 후보도 최근 계약과 앞선 방출 보장액을 지킨다',()=>{
+  fresh(); const {tid,starter}=clubSearch1215();
+  G.day=G.cal.open-10; setOvr(starter,46);
+  ok(fNeed(tid)?.up===starter.id,'일일 교체 준비');
+  starter.fjD=G.day-6; ok(!fNeed(tid),'금방 계약한 선수 방출');delete starter.fjD;
+  G.fDead={y:sponSeason(),by:{[tid]:Math.floor(team(tid).cash*.3)}};
+  ok(!fNeed(tid)&&!aiImportOpportunity(tid,G.fmarket.map(id=>G.players[id])),'지난 교체의 잔여 연봉 누락');
+});
+T('[구단 AI 12-14] [공격 운영 12-15] 겨울의 후속 다년계약은 시즌 중 합의로 사용한 이듬해 연봉 여유를 재사용하지 않는다',()=>{
+  fresh();const {A,tid,p,add,r}=clubCloser1215(), q=add('3B',64),y=G.year+1;
+  G.day=KD(11,11);p.extNext={annual:1000,years:4};
+  const current=capPay(tid), next=capPayWith(tid,null,null,y).tot, ask=extDemandAll(q,4,tid);
+  A.b3={...r,fy:y,line:current+ask,pay0:current};
+  const neg=aiExtNeg,calls=__rngCalls();let n=0;
+  try{
+    aiExtNeg=()=>{n++;return {a:ask};};
+    ok(next>current+q.sal&&!aiFallExtension(A,q,4,ask,ask)&&n===0,'동일 연봉 여유 재사용');
+    A.b3.line=next+ask;
+    ok(aiFallExtension(A,q,4,ask,ask)?.a===ask&&n===1&&calls===__rngCalls(),'충분한 예산에서 막힘');
+  }finally{aiExtNeg=neg;}
+});
+T('[구단 AI 12-14] [공격 운영 12-15] 계약 기간이 다른 경쟁 제안에 동률로 재입찰하지 않는다',()=>{
+  fresh();const {A,p,tid}=clubAuction1215(), call=__rngCalls();
+  const best={annual:1120,years:1};
+  const bid=cap=>withRng(rngHash('counter',tid),()=>aiFaCounter(A,p,best,3,cap,.1));
+  ok(!Number.isFinite(bid(1000))&&bid(1005)===1005&&__rngCalls()===call,'동률을 우세한 금액으로 판단');
+});
+T('[구단 AI 12-14] [공격 운영 12-15] 두 자리만 비어도 우수한 방출 유망주는 잡고 마지막 한 자리와 외국인 몫은 남긴다',()=>{
+  fresh();const {A,p,tid,add}=clubYouth1215();
+  for(const t of G.teams)if(t!==A)t.plan={k:'tight'};
+  p.wv.ok=false;G.day=p.wv.end;wvDaily();
+  for(let i=domesticRegN(tid);i<ROSTER_MAX-2;i++)add('RP',38);
+  ok(domesticRegN(tid)===ROSTER_MAX-2&&aiReleasedValue(A,p)>=10,'구단 정원 준비');
+  ok(!aiReleasedWeek()&&p.team==null,'외국인 영입 정원을 잠금');
+  for(const [i,q] of domestic(tid).slice(-4).entries())q.foreign=i<3?'용병':'아시아';
+  worldReset();
+  const q=add('3B',39,G.teams.find(t=>t!==A&&t.id!==G.user).id);
+  q.age=21;toFree(q,'방출',0,true);
+  const pot=p.pot;p.pot=54;q.pot=53;
+  ok(aiReleasedValue(A,p)>0&&!aiReleasedWeek(),'마지막 두 자리를 보통 후보에게 사용');
+  p.pot=pot;q.pot=62;
+  ok(aiReleasedWeek()===1&&p.team===tid&&domesticRegN(tid)===ROSTER_MAX-1,'유망주 영입 실패');
+  G.day+=7;ok(aiReleasedValue(A,q)>=10&&!aiReleasedWeek()&&q.team==null,'마지막 자리마저 소진');
+});
+T('[구단 AI 12-14] [공격 운영 12-15] 7월 특급 활약은 통상 한도를 넘어도 협상하고 9월에는 남은 일정만 반영한다',()=>{
+  fresh(); const {p,A,tid}=clubCloser1215(), war=seasonWar, demand=extDemandAll;
+  const floor=faTop(), limit=salCeil(), calls=__rngCalls();
+  let ask=round5(floor+160);
+  try{
+    seasonWar=(q,y)=>q===p?3.5:war(q,y);
+    extDemandAll=(q,y,t)=>q===p?ask:demand(q,y,t);
+    const target=()=>aiPreFaTarget(A,p,aiRecruitBoard(tid));
+    ok(ask<limit&&target()?.max>=ask,'통상 한도를 넘는 특급 선수를 포기');
+    G.day=KD(9,1);ok(!target(),'9월에도 반 시즌만 치른 것으로 판단');
+    G.day=KD(7,1);const normal=ask;ask=limit+5;
+    ok(!aiPreFaKeep(A)&&!p.extNext,'한 선수 연평균 상한 초과');
+    ask=normal;
+    ok(aiPreFaKeep(A)===1&&p.extNext.annual>floor&&p.extNext.annual<=limit,'특급 선수 실제 협상 실패');
+    ok(__rngCalls()===calls,'선제 협상이 주 난수 사용');
+  }finally{seasonWar=war;extDemandAll=demand;}
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;

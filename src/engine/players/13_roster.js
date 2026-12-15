@@ -15,6 +15,7 @@ function aiRosterGuard(tid,board){
   if(!aiRecruitOn(tid))return null;
   board=board||aiRecruitBoard(tid);
   const keep=new Set([...board.core,...trProsCore(team(tid))]);
+  for(const p of domestic(tid))if(p.age<=25&&p.relT!=null&&p.mvD>=G.day-90)keep.add(p.id);
   const active=playersOf(tid).filter(p=>!p.ys&&healthy(p));
   for(const k of ['C','SS','CF','SP']){
     const eligible=active.filter(p=>k==='SP'?p.isP&&(isSP(p)||isSPr(p)):!p.isP&&aiBatRoles(p).includes(k))

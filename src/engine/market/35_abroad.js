@@ -388,7 +388,8 @@ function fRumorN(q,viewer){ const v=viewer??ME(); return fWatchers(q).filter(t=>
 function fwAiWeek(){ const W=G.fwAI=G.fwAI||{}, me=ME(); delete W[me]; const M=new Set(G.fmarket||[]), sea=period()==='season', open=foreignOpen()&&(!sea||G.day<=foreignDL());
   for(const t of G.teams){ if(t.id===me)continue; const old=fwatchTeam(t.id).filter(w=>M.has(w.id)&&G.players[w.id]&&G.players[w.id].team==null); let C=[];
     if(open){ const nd=fNeed(t.id); if(nd)C=fTop3(t.id,nd); /* 영입 후보 상위 3명(계약할 수 있는 후보만): AI가 실제로 고르는 목록 그대로 */
-      else if(sea&&fReplLeft(t.id,'용병')>0){ const w=foreignOf(t.id).filter(x=>x.foreign==='용병').sort((a,b)=>ovr(a)-ovr(b))[0]; /* 시즌 중: 가장 약한 용병보다 나아 보이는 같은 유형 후보(aiForeignReview와 같은 비교) */
+      if(aiRecruitOn(t.id)&&(!nd||nd.up))C.push(...aiImportWatch(t.id));
+      else if(!nd&&sea&&fReplLeft(t.id,'용병')>0){ const w=foreignOf(t.id).filter(x=>x.foreign==='용병').sort((a,b)=>ovr(a)-ovr(b))[0]; /* 시즌 중: 가장 약한 용병보다 나아 보이는 같은 유형 후보(aiForeignReview와 같은 비교) */
         if(w)C=(G.fmarket||[]).map(id=>G.players[id]).filter(x=>x&&x.team==null&&x.foreign==='용병'&&x.isP===w.isP&&fKnows(t.id,x)&&!foHeld(x)&&fScoreBy(t.id,x)>ovr(w)+3).sort((a,b)=>fScoreBy(t.id,b)-fScoreBy(t.id,a)).slice(0,2); } }
     const ids=[...new Set(C.map(x=>x.id))].slice(0,FW_AI.max), lv=Math.min(2,Math.floor(fScoutLv(t.id)||0));
     const L=ids.map(id=>{ const w=old.find(x=>x.id===id); if(w){

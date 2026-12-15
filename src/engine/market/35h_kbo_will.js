@@ -105,7 +105,10 @@ function foEliteBid(tid,q){ if(!foEliteOn(q))return 0; const est=fAiEst(tid,q); 
 function foEliteTeams(q,includeUser=false){ if(!foEliteOn(q))return []; const L=[]; for(const t of G.teams){ if((!includeUser&&t.id===G.user)||!fKnows(t.id,q))continue; const nd=fNeed(t.id); if(!nd||nd.kind!==q.foreign||(nd.isP!=null&&nd.isP!==q.isP))continue; if(foEliteBid(t.id,q)>0)L.push(t.id); } return L; }
 /* AI signing of an elite-rated candidate is a real contest: every interested club bids (foRivals) and the player picks the
    best money x appeal offer, exactly the rule the user's offers face. Others sign at the ask as before. */
-function foAiContest(tid,q){ if(!foEliteOn(q))return aiForeignSign(tid,q); const R0=foRivals(q,tid===ME()?delegatedForeign():delegatedForeignActive()); if(!R0.length)return aiForeignSign(tid,q);
+function foAiContest(tid,q,swap){
+  if(!foEliteOn(q))return aiForeignSign(tid,q,'',null,swap);
+  const R0=foRivals(q,tid===ME()?delegatedForeign():delegatedForeignActive(),swap==null?null:{tid,swap});
+  if(!R0.length)return aiForeignSign(tid,q,'',null,swap);
   /* review 12-13 parity: an active delegated user club bids in a contest an AI club opens too (manual-negotiation hold respected); its signing runs on the delegated stream */
   for(const r of R0){ if(r.tid===G.user&&tid!==G.user)withRng(rngHash('delegated-foreign','contest',G.year,G.day,G.user,q.id),()=>aiForeignSign(r.tid,q,'',r)); else aiForeignSign(r.tid,q,'',r); if(q.team===r.tid)return ''; } return '경쟁 구단 모두 계약 조건을 맞추지 못했습니다.'; }
 /* Elite via direct scouting: at season end (inside wpsSeasonEnd's own hashed stream) a veteran whose MLB/NPB deal just ended
