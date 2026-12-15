@@ -137,7 +137,7 @@ const SCN_L16_N=6, SCN_L16_RD=2, SCN_L16_PROT=15, SCN_L16_COMP=500;
 /* the six clubs that would join this world: best expansion cities one by one (popExpScores re-scored after each, as a new club fills its region) */
 function scnL16Plan(){ if(!G||!G.teams||G.l16||G.teams.length+SCN_L16_N>16)return []; const add=[], stubs=[], nk=new Set(G.teams.map(t=>t.nick)), par=new Set();
   try{ for(const id in (G.ownership&&G.ownership.clubs)||{}){ const s=G.ownership.clubs[id]; if(s&&s.parent)par.add(s.parent.name); } }catch(e){}
-  try{ for(let k=0;k<SCN_L16_N;k++){ const c=popExpScores()[0]; if(!c)break; const id=G.teams.length, ci=CI_CITY.find(x=>x.city===c.city);
+  try{ for(let k=0;k<SCN_L16_N;k++){ const c=popExpScores().filter(x=>!x.wide)[0]; if(!c)break; /* 12-15: province-wide candidates stay out of the scenario world (unchanged) */ const id=G.teams.length, ci=CI_CITY.find(x=>x.city===c.city);
       const nick=EXP_NICK.find(n=>!nk.has(n))||EXP_NICK_FALLBACK+(k+1); nk.add(nick);
       let g=7, pn=ownershipParent({id,indie:false},g).name; while(par.has(pn)&&g<40){ g++; pn=ownershipParent({id,indie:false},g).name; } par.add(pn);
       const x={id,city:c.city,region:c.region||(ci&&ci.region)||popReg(c.city),market:ci?ci.market:popMktOf(c.city),nick,parent:pn,score:c.score,code:c.city.slice(0,2)};
