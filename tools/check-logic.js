@@ -5318,9 +5318,10 @@ T('[공통 점검] 엔진에 잡힌 우리 포스트시즌 경기는 캘린더�
     const plan=gmPlans()[G.day+2]={k:'attend',x:'owner',done:false};
     G.ps.cur={round:'spo',hi:others[0].id,lo:others[1].id,days:[G.day+2],homes:[others[0].id],gi:0}; G.day+=1;
     const newMail=mailCheckpoint(), reminders=()=>newMail().filter(m=>/내일 직관/.test(m.subj));
-    gmPlanDaily(); ok(!plan.warned&&!reminders().length,'사라진 경기 직관 알림');
-    G.ps.cur=live; gmPlanDaily(); const sent=reminders();
-    ok(plan.warned&&sent.length===1&&sent[0].id===plan.mid,'열리는 경기의 전날 알림 누락 또는 중복');
+    gmPlanDaily(); ok(plan.done&&plan.miss&&!plan.warned&&!reminders().length,'사라진 경기 직관 알림');
+    G.ps.cur=live; const booked=gmPlans()[G.day+1]={k:'attend',x:'owner',done:false};
+    gmPlanDaily(); gmPlanDaily(); const sent=reminders();
+    ok(booked.warned&&sent.length===1&&sent[0].id===booked.mid,'열리는 경기의 전날 알림 누락 또는 중복');
   } finally{ period=pr; } });
 T('[검수 11-06q] 같은 날 구단주 동행을 다시 잡아도 한도 초과가 아니다',()=>{ ok(String(gmPlanSet||'').includes('+dd!==+d'),''); });
 T('[공통 점검] 같은 시즌 종료 세이브를 이직 전후로 결산해도 그 구단의 기존 스폰서 계약액이 같다',()=>{ fresh(); simTo(()=>G.cal&&G.day>G.cal.end&&!G.last); sponInit(); const S=JSON.stringify(G); const old=G.user;
