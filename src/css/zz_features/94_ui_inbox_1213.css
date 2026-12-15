@@ -18,6 +18,13 @@
 #app .ibs-li:hover{background:var(--fr-hover)}
 #app .ibx-read .ibm-status{box-shadow:none;border:1px solid var(--fr-line);background:var(--panel2)}
 #app .ibx-dash .ibs-box>p{margin:var(--space-2);line-height:var(--h-tag)}
+@media(min-width:720px) and (max-width:1099px){
+ #app .ibx-read:has(>.ibx-dash){overflow:hidden}
+ #app .ibx-dash{display:grid;height:100%;min-height:0}
+ #app .ibx-dash .ibs-li{background:transparent;text-align:left;color:inherit;cursor:pointer}
+ #app .ibx-dash .ibs-li:hover{background:var(--fr-hover)}
+ #app .ibx-dash .ibs-li>span{color:var(--muted)}
+}
 @layer frame {
  #app .ibx-priority{
    padding:0!important;margin:0!important;
