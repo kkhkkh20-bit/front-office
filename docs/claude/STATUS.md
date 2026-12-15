@@ -1,7 +1,8 @@
 # Status
 
-2026-12-15 KST.
+2026-12-16 KST.
 
+- [Overseas GMs](overseas-gms-1215.md)
 - [Sender photos](HANDOFF.md#sender-photos-1215)
 - [Awards](HANDOFF.md#gg-1215)
 - [Portraits](PORTRAITS.md) · [Caps](../cafe/2026-12-15-cap-initials.md) · `e56d8af63`.

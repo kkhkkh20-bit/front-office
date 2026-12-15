@@ -1343,3 +1343,10 @@ See also [staff opinions and manager conversations](#staff-talk-1214).
 ## 2026-12-15 · codex-qc-1213 · Postseason year selection
 
 - [Bracket evidence and empty-bullpen rerun](qc-1213.md#bracket-years-and-bullpen-checks--dec-15-utc) · [Korean titles](qc-1213-list.md). Check both directions when changing the postseason selector. In a pre-opening two-league career with single-league history, open an old single-league year and return to the current projection. `QC 12-15 예상 대진` covers that path.
+
+## 2026-12-16 KST · codex-overseas-gms-1215 · Overseas GMs
+
+- [Rules, save boundaries and checks](overseas-gms-1215.md). `eabdadf2e` and `a5f6a2bf9` enable AI and direct GM appointments for 78 clubs, league calendars and playoffs, trades, staff, tactics and drafts. Triple-A shares picks with its parent. Running legacy seasons finish under their prior rules. `ec99c8e23` and `10b770f49` cover fast progress, portraits and resume.
+- Build, static, pre-appointment world and next RNG draw against `c6ae9899e` passed. Standalone and packaged GM UI and speed checks passed, plus adjacent desktop/mobile pages, all 98 club rosters, historical tables, domestic appointments and portrait careers. Full careers passed for MLB ×2, AAA, NPB and CPBL, plus an 11-season overseas simulation and the 2026 to 2027 upgrade in `59a9851c6`.
+- Passed filters include `해외 단장 12-15` (17), `해외 운영 12-15` (14), `11-09b` (43), `12-11` (135), `스카우트` (131), `보직` (52) and `코치` (216). The last two initially counted 21 same-role hires as transfers in both builds. `da21ac341` checks the actual winning terms and caught deliberate club and salary mismatches. `a21f3b8da` records the independent world and roster references.
+- Other passing filters were `야인`, `job-offer-1212`, `해외 리그`, `ovs-league1-1212`, `해외 몰아`, `해외 대진표`, `외국인 OB`, `메이저 40인`, `해외 복귀`, `외국인 교체`, `역수출` and `공별`. The overseas ecosystem check passed all 14. Verification used filtered rule runs and local builds. No full unfiltered run or live deployment.
