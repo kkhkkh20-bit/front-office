@@ -1727,9 +1727,21 @@ T('[검수 11-18 #864 정상RNG] 정상 임시 등록·원 선수 복귀·정식
       else ok(!G.players[f.o.id]&&G.players[f.q.id]===f.q&&!f.q.ftmp&&G.sea.repl[f.t]===1&&same(),'정상 전환 결과·교체횟수·기존RNG 변화 '+__rngState());
     }
   };
-  const off=RT2_OFF;
-  try{ RT2_OFF=off+1; check(-429470883,189804); }finally{ RT2_OFF=off; }
-  ok(RT2_ON(),'세부 능력 기본 모드'); check(-354622589,190266);
+  // d60618fe4, 4fc314cc4: this lite world has no startY. The newly generated sinkers
+  // change simPit for the second overseas pitcher. Disabling just new-pitch assignment
+  // recovers both old states. Keep both controls and both live paths, including call counts.
+  const off=RT2_OFF, xp=XP_OFF;
+  const legacyRatings=(state,calls)=>{
+    try{ RT2_OFF=off+1; check(state,calls); }finally{ RT2_OFF=off; }
+  };
+  ok(RT2_ON()&&!xp,'세부 능력·새 구종 기본 모드');
+  try{
+    XP_OFF=xp+1;
+    legacyRatings(-429470883,189804);
+    check(-354622589,190266);
+  }finally{ XP_OFF=xp; }
+  legacyRatings(-1502233338,190929);
+  check(-140984804,191183);
 });
 
 /* 889~892 READONLY: 경기별 확정·실패 재처리·구 저장의 결과 기저·관전 예약의 같은 라운드. */
