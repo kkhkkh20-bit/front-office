@@ -1,6 +1,6 @@
 
-/* Make the three spendable balances the first numbers a GM sees. Amounts
-   are the same rows used in the monthly outlook and the contract review.
+/* The expandable ledger uses the same rows as the monthly outlook and
+   the contract review.
    Spent and reserved are mutually exclusive, including an open FA award. */
 function finBudgetTable({bud}){
   const t=team(G.user);
@@ -26,8 +26,8 @@ function finOpsBreakdown(usage){
   const lines=[...usage.parts].sort((a,b)=>b.sp-a.sp||b.pl-a.pl);
   const row=(l,u,r)=>`<tr><th scope="row">${esc(l)}</th><td>${money(u)}</td><td>${money(r)}</td><td>${money(u+r)}</td></tr>`;
   const result=o.left>=0?`<b>${money(o.left)}</b>${team(G.user).indie?' 남습니다.':' 더 쓸 수 있습니다.'}`:`<b class="bad">${money(-o.left)}</b> 부족합니다.`;
-  return `<p class="fin-ops-total">총예산 ${money(o.a)}에서 쓴 돈 ${money(o.u)}과 지출 예정액 ${money(o.r)}을 빼면 ${result}</p>
-    <p class="fin-caption">쓴 돈은 지금까지 장부에 반영한 비용입니다. 남은 급여와 유지비 등은 지출 예정에 포함합니다. 신구장 분담금과 대출 이자는 따로 결산합니다.</p>
+  return `<p class="fin-ops-total">연간 운영 예산 ${money(o.a)}에서 올해 지출 ${money(o.u+o.r)}을 빼면 ${result}</p>
+    <p class="fin-caption">올해 지출은 이미 쓴 ${money(o.u)}과 앞으로 나갈 ${money(o.r)}입니다. 직원 급여·시설 유지비·마케팅비가 포함됩니다. 신구장 분담금과 대출 이자는 따로 결산합니다.</p>
     <table class="tbl fin-op-lines" aria-label="항목별 운영비 사용액과 예정액">
       <thead><tr><th scope="col">항목</th><th scope="col">쓴 돈</th><th scope="col">지출 예정</th><th scope="col">합계</th></tr></thead>
       <tbody>${lines.map(x=>row(x.l,x.sp,x.pl)).join('')}</tbody>
@@ -79,18 +79,52 @@ function finCapUsage(pay,cap){
 function finBudgetExample(t,r){
   const L=finOfferLimits(t.id,r.fy,r), max=finAnnualLimit(L);
   const restriction=finFaRestriction(t.id);
-  const guide=max>=minSalOf(r.fy)?`국내 외부 FA 1명 가정 · 상한 내 연봉 <b>${money(max)}</b>까지`:
-    L.current.base>L.current.cap?'이미 상한을 넘었습니다.':L.review.base>L.limit?'연봉 예산을 먼저 조정하세요.':'최저 연봉만큼의 여유가 없습니다.';
+  const guide=L.current.base>L.current.cap?'이미 상한을 넘었습니다.':L.review.base>L.limit?'연봉 예산을 먼저 조정하세요.':'최저 연봉만큼의 여유가 없습니다.';
   const extra=moneyRealOn()&&max>=minSalOf(r.fy)?` · 실제 입력 ${money0(max)}`:'';
   // A franchise discount can leave half a million in the ledger. Offers are whole millions.
   const room=Math.floor(L.current.cap-L.current.base), replaced=Math.floor(L.current.room)-room;
   const why=max<minSalOf(r.fy)?'':max<Math.floor(L.current.room)?'연봉 예산이 먼저 찹니다. ':
     replaced>0?`기존 40위 산정액 ${money(replaced)}이 빠져 상한 여유 ${money(room)}보다 큽니다. `:'';
-  return `<div class="fin-example"><div>${guide}
-    <span>${L.bids.length?`진행 중인 FA 제안 ${L.bids.length}건을 반영했습니다. `:''}${why}계약금 0원 기준${extra}. 현금 보상금은 영입 예산에서 냅니다.</span>
-    ${finCapPending(r.fy)?`<span>${finCapPendingNote(r.fy)}</span>`:''}
-    ${restriction?`<span class="fin-restriction">${restriction}</span>`:''}
-    </div><div class="fin-quick"><button type="button" class="btn primary small" data-a="itab" data-v="fin:plan">영입 계산기</button>${b3PopBtn()}</div>
+  return `<div class="fin-allow fin-salary" data-fund="p" data-hgrp><div>국내 FA 1명 연봉 ${hiI((why||'')+'계약금은 계약 기간으로 나눠 매년 상위 40명 산정액에 포함합니다. 보상금은 영입 예산에서 냅니다.')}
+      <small>계약금 0원 · 샐러리캡 반영${extra}</small>
+      ${L.bids.length?`<small>진행 중인 FA 제안 ${L.bids.length}건 반영</small>`:''}
+      ${finCapPending(r.fy)?`<small>${finCapPendingNote(r.fy)}</small>`:''}
+    </div><span class="fin-ceiling">${max>=minSalOf(r.fy)?`<b>${money(max)}</b>까지`:guide}</span>
+    ${restriction?`<small class="warn fin-restriction">${restriction}</small>`:''}
+  </div>`;
+}
+
+/* Two GM decisions up front. The allocation table is still available
+   in the ledger. The salary illustration never adds to signing funds. */
+function finSpendView(t,r,usage){
+  const s=usage.bud.find(x=>x.k==='s'),o=usage.bud.find(x=>x.k==='o');
+  const op=finOpsAccess(t,o.left),work=finBuildRoom(t.id),cash=Math.round(t.cash||0);
+  const raw=ownerCapitalLeft(t.id),limited=work.approved!=null&&work.approved<work.funds;
+  const amount=v=>v<0?`<strong class="bad">${money(-v)} 부족</strong>`:`<strong class="${v?'good':''}">${money(v)}</strong>`;
+  const signNote=s.r>0?`제안·보상금 ${money(s.r)} 제외`:'보상금·트레이드 현금 포함';
+  const opNote=op.limited?'지급 약정과 유보금을 뺀 현금 기준':o.left<0?'올해 지출이 운영 예산을 넘었습니다.':'급여·유지비·마케팅비 차감';
+  const opInfo=`연간 운영 예산 ${money(o.a)}에서 이미 쓴 ${money(o.u)}과 남은 지출 예정액 ${money(o.r)}을 뺐습니다. 예상 매출은 결산 때 반영합니다.`;
+  const opMore=op.fromSign>0?`<small>영입 예산을 옮기면 최대 ${money(op.available)}</small>`:'';
+  const facNote=limited?`시설 예산 한도 적용`:
+    raw!=null?`시설 예산 ${money(raw)} 중 조달 가능한 금액`:'시설 예산 확정 전 · 조달 가능액 기준';
+  const button=limited?'<button type="button" class="lnk" data-a="go" data-v="club:owner" data-owner-budget="1">예산 옮기기</button>':
+    '<button type="button" class="lnk" data-a="go" data-v="club:inv">시설 보기</button>';
+  return `<div class="fin-cash fin-spend">
+    <div class="fin-purposes">
+      <section class="fin-purpose" aria-label="선수 영입">
+        <div class="fin-section"><h3>선수 영입</h3><button type="button" class="btn small primary" data-a="itab" data-v="fin:plan">영입 계산기</button></div>
+        <div class="fin-allow" data-fund="s"><div>계약금·이적료 잔액<small>${signNote}</small></div>${amount(s.left)}</div>
+        ${finBudgetExample(t,r)}
+      </section>
+      <section class="fin-purpose" aria-label="구단 운영">
+        <div class="fin-section"><h3>구단 운영</h3>${b3PopBtn()}</div>
+        <div class="fin-allow" data-fund="o" data-hgrp><div>추가 운영비 ${hiI(opInfo)}<small>${opNote}</small>${opMore}</div>${amount(op.own)}</div>
+        <div class="fin-allow" data-fund="x" data-hgrp><div>시설 투자 ${hiI(`조달 가능액 ${money(work.funds)}${raw!=null?` · 시설 예산 잔액 ${money(raw)}`:''} 중 지금 쓸 수 있는 금액입니다. 공사 후 유지비는 운영비에서 냅니다.`)}<small>${facNote} · ${button}</small></div>${amount(work.available)}</div>
+      </section>
+    </div>
+    <div class="fin-bank"><span>보유 현금 <b class="num${cash<0?' bad':''}">${money(cash)}</b></span>
+      <small>${t.indie?'용도별 한도는 보유 현금과 지급 약정을 반영합니다.':'모기업 지원을 포함한 예산은 보유 현금보다 클 수 있습니다.'} 예산을 옮겨도 현금은 그대로입니다.</small>${hiI(SPEND_TIP)}</div>
+    ${work.funds<=0?`<p class="fin-cash-w">시설 공사에 ${esc(spendWhy())}</p>`:''}
   </div>`;
 }
 

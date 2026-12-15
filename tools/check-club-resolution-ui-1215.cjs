@@ -21,8 +21,8 @@ const widths=[[1366,768],[390,844],[320,640]];
         await page.evaluate(async()=>{await document.fonts.ready;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));});
         const m=await page.evaluate(()=>{
           const d=document.scrollingElement,root=document.querySelector('.fin-lab,.fin-league');
-          const clips=Array.from(document.querySelectorAll('.fin-review-line,.fin-review-mark,.fin-review-list,.fin-pad,.fin-fields,.fin-preview,.fin-numbers th,.fin-numbers td,.fin-left,.fin-stats,.fin-league .ui-bar,.fin-free,.fin-balances td,.fin-balances th,.fin-example,.fin-close,.fin-op-lines th,.fin-op-lines td,.fin-ops-body .b3ot td,.fo-bud,.fo-bud .fo-t td,.fo-pay .ui-scroll,.fo-cash'))
-            .filter(e=>e.clientWidth&&e.scrollWidth>e.clientWidth+1).map(e=>[e.className,e.scrollWidth,e.clientWidth,e.innerText.slice(0,20)]);
+          const clips=Array.from(document.querySelectorAll('.fin-review-line,.fin-review-mark,.fin-review-list,.fin-pad,.fin-fields,.fin-preview,.fin-numbers th,.fin-numbers td,.fin-left,.fin-stats,.fin-league .ui-bar,.fin-free,.fin-balances td,.fin-balances th,.fin-allow,.fin-section,.fin-close,.fin-op-lines th,.fin-op-lines td,.fin-ops-body .b3ot td,.fo-bud,.fo-bud .fo-t td,.fo-pay .ui-scroll,.fo-cash'))
+            .filter(e=>e.checkVisibility()&&e.clientWidth&&e.scrollWidth>e.clientWidth+1).map(e=>[e.className,e.scrollWidth,e.clientWidth,e.innerText.slice(0,20)]);
           return {x:d.scrollWidth-d.clientWidth,y:d.scrollHeight-d.clientHeight,root:root?root.scrollWidth-root.clientWidth:0,clips,
             stale:/NaN|undefined|Infinity/.test(document.querySelector('main')?.innerText||'')};
         });

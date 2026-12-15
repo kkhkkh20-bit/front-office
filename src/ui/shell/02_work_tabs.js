@@ -185,11 +185,39 @@ function devPage(){
   return dv.cur==='ovs'?`<section class="card ovs-page ws-own"><div class="row between"><h2 class="sec">선수 육성</h2><span class="small muted">해외 연수 ${(G.ovs||[]).length}명</span></div>${dv.bar}${ovsBody()}</section>`
     :campCard()+tpCard()+csec('선수 육성',dv.bar+trnListBody());
 }
+/* The annual marketing allocation is already part of b3Left. Only
+   the change consumes room. A sale projection cannot fund an increase. */
+function marketingPlan(amount){
+  const t=team(G.user),base=G.marketing,delta=amount-base;
+  const ops=b3Left(t.id,'o')??0,room=finOpsAccess(t,ops).own;
+  const after=t.indie?Math.min(ops-delta,opsFunds(t.id,-delta,0)):ops-delta;
+  const a=finMarketingSales(base),b=finMarketingSales(amount);
+  const sales=b.ad+b.merch-a.ad-a.merch;
+  return {delta,room,after,sales,net:sales-delta,ok:delta<=0||delta<=room};
+}
+function marketingPreview(q){
+  const change=v=>(v>0?'+':'')+money(v);
+  const label=`${money(Math.abs(q.delta))} ${q.delta<0?'감액':'증액'} 시`;
+  if(!q.ok)return `<span class="warn">${label} 운영비 ${money(q.delta-q.room)} 부족</span><br>운영비 조정 후 늘릴 수 있습니다.`;
+  return `${label} · 운영비 <b>${q.after<0?money(-q.after)+' 부족':money(q.after)+' 남음'}</b>
+    <br>예상 매출 ${change(q.sales)} · 비용 뺀 이익 <b class="${q.net<0?'bad':'good'}">${change(q.net)}</b>`;
+}
+function marketingChange(amount){
+  if(!G||G.unemp||proLocked()||period()!=='pre')return;
+  if(!Number.isSafeInteger(amount)||amount<500||amount>6000||amount%100!==0||amount===G.marketing)return;
+  const q=marketingPlan(amount);
+  if(!q.ok){
+    render();toast(`운영비가 ${money(q.delta-q.room)} 부족합니다. 마케팅 예산은 그대로입니다.`);
+    return;
+  }
+  G.marketing=amount;save();render();
+}
 function marketingBody(){
-  return `<div class="row between"><span class="small">올 시즌 예산</span><b class="num" id="mktv">${money(G.marketing)}</b></div>
-    <div class="row" style="gap:6px;align-items:center"><button class="btn small" data-a="mktStep" data-v="-100" aria-label="1억 줄이기">−1억</button><input type="range" id="mkt" min="500" max="6000" step="100" value="${G.marketing}" data-a="mkt" aria-label="마케팅 예산" style="flex:1"><button class="btn small" data-a="mktStep" data-v="100" aria-label="1억 늘리기">+1억</button></div>
-    <p class="sc-net-state">예산 1억 원마다 광고·상품 수입 산정 기준액에 ${money(100*MARKETING_REVENUE_M)}을 더합니다. 실제 수입에는 시장 규모·인기·여론이 반영됩니다. 홈 승률 직접 보정은 0%p입니다.</p>
-    <p class="small muted">구단 전체의 연간 홍보비입니다. 광고·상품 수입과 인기에 영향을 줍니다. 개막 전에만 바꿀 수 있고, 비용은 시즌 결산 때 나갑니다. 구단주 화면의 선수별 추가 홍보와는 별도입니다.</p>`;
+  const base=G.marketing,q=marketingPlan(base>=6000?base-100:base+100);
+  const tip='올해 운영비에서 이미 뺀 금액입니다. 개막 전까지 조정할 수 있습니다. 광고·상품 매출은 인기와 성적에 따라 달라지며 결산 때 반영됩니다. 모기업 지원과 회수 전 기준입니다.';
+  return `<div class="row between" data-hgrp><span class="small">연간 지출 · 운영비 반영 ${hiI(tip)}</span><b class="num" id="mktv">${money(base)}</b></div>
+    <div class="row fin-mkt-control" style="gap:6px;align-items:center"><button class="btn small" data-a="mktStep" data-v="-100" aria-label="1억 줄이기"${base<=500?' disabled':''}>−1억</button><input type="range" id="mkt" min="500" max="6000" step="100" value="${base}" data-a="mkt" aria-label="마케팅 예산" style="flex:1;min-width:0"><button class="btn small" data-a="mktStep" data-v="100" aria-label="1억 늘리기"${base>=6000||!q.ok?' disabled':''}>+1억</button></div>
+    <p class="sc-net-state fin-mkt-impact" id="mktimpact" aria-live="polite">${marketingPreview(q)}</p>`;
 }
 function capCard(ci){
   const pct=Math.min(100,ci.pay/ci.cap*100), fl=ci.floor/ci.cap*100;

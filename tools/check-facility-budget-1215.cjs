@@ -62,7 +62,7 @@ async function check(browser,url,w){
       const issues=await page.evaluate(()=>{
         const d=document.scrollingElement,issues=[];
         if(d.scrollWidth>d.clientWidth+1||d.scrollHeight>d.clientHeight+1)issues.push('page overflow');
-        for(const x of document.querySelectorAll('.fvx-db,.sph,.sph-stad,.sph button,.fvx-btn button,.sph-stad button,.venue-card,.venue-card .tc-ft,.venue-card .tc-ft>.pill,.cfm,.cfm button,.fin-cash')){
+        for(const x of document.querySelectorAll('.fin-spend,.fin-section,.fin-allow,.fin-allow strong,.fin-mkt-impact,.fin-mkt-control,.fin-ledger,.fvx-db,.sph,.sph-stad,.sph button,.fvx-btn button,.sph-stad button,.venue-card,.venue-card .tc-ft,.venue-card .tc-ft>.pill,.cfm,.cfm button,.fin-cash')){
           if(!x.offsetWidth)continue;
           if(x.scrollWidth>x.clientWidth+1||x.matches('button')&&x.scrollHeight>x.clientHeight+1)issues.push([x.className,x.innerText.slice(0,42),x.scrollWidth-x.clientWidth,x.scrollHeight-x.clientHeight]);
           if(/NaN|undefined|Infinity|그리지 못했습니다/.test(x.innerText))issues.push('bad text '+x.innerText.slice(0,42));
@@ -80,6 +80,50 @@ async function check(browser,url,w){
         await page.screenshot({path:path.join(process.env.SHOT,`build-${tag}-${w}.png`),animations:'disabled'});
       }
     };
+    await page.evaluate(()=>{A.go('club:fin');A.itab('fin:bud');});
+    const funds=page.locator('.fin-spend');
+    assert.deepEqual(await funds.locator('h3').allTextContents(),['선수 영입','구단 운영']);
+    for(const [key,label] of [['s','376.28억'],['o','5.22억'],['x','27.56억']]){
+      const num=funds.locator('[data-fund="'+key+'"] strong');
+      assert.equal(await num.innerText(),label);
+      const bounds=await num.boundingBox();
+      assert.ok(bounds&&bounds.y>=0&&bounds.y+bounds.height<=heights[w]-(phone?48:0),key+' below the fold '+JSON.stringify(bounds));
+    }
+    assert.match(await funds.locator('[data-fund="o"]').innerText(),/급여·유지비·마케팅비 차감/);
+    assert.match(await funds.locator('[data-fund="x"]').innerHTML(),/조달 가능액 544\.48억/);
+    await fit('funds');
+    const plan=await page.evaluate(()=>{
+      const o=finBudgetUse().bud.find(x=>x.k==='o'),q=marketingPlan(G.marketing+100);
+      return {ops:o.a-o.r-o.u,base:G.marketing,inc:budget().I,exp:budget().E,sales:q.sales,net:q.net,after:q.after};
+    });
+    assert.equal(plan.ops,522);
+    assert.equal(plan.after,422);
+    assert.equal(plan.net,plan.sales-100);
+    assert.match(await page.locator('#mktimpact').innerText(),/4\.22억 남음/);
+    await fit('marketing',page.locator('#mktimpact'));
+    await act(btn('mktStep','100'));
+    assert.equal(await funds.locator('[data-fund="o"] strong').innerText(),'4.22억');
+    assert.deepEqual(await page.evaluate(()=>[G.marketing,budget().I,budget().E,b3Left(G.user,'s'),team(G.user).cash]),
+      [plan.base+100,plan.inc+plan.sales,plan.exp+100,37628,9586]);
+    await act(btn('mktStep','-100'));
+    assert.deepEqual(await state(),q.start);
+    const blocked=await page.evaluate(()=>{
+      const val=G.marketing,el=document.querySelector('#mkt');
+      el.value=val+600;
+      el.dispatchEvent(new Event('input',{bubbles:true}));
+      const text=document.querySelector('#mktimpact').innerText;
+      el.dispatchEvent(new Event('change',{bubbles:true}));
+      return [text,G.marketing];
+    });
+    assert.match(blocked[0],/7,800만 부족/);
+    assert.equal(blocked[1],plan.base);
+    assert.deepEqual(await state(),q.start);
+    assert.deepEqual(await page.evaluate(()=>{
+      const table=document.createElement('div');table.innerHTML=bspCards(true);
+      return [...table.querySelectorAll('tbody tr')].map(x=>[...x.cells].map(c=>c.textContent));
+    }),[['선수 영입','376.28억'],['추가 운영비','5.22억'],['시설 투자','27.56억']]);
+    assert.deepEqual(await state(),q.start);
+    await page.evaluate(()=>{UI.invSel='stad:vis';A.go('club:inv');});
     if(phone)await act(page.locator('nav.stk-jump').getByRole('button',{name:'구장 시설',exact:true}));
     else await act(btn('invSel','stad:vis'));
     await move.waitFor();
@@ -156,7 +200,9 @@ async function check(browser,url,w){
     await fit('paid',project.locator('.note.warn,.row.between').first());
     await page.evaluate(()=>{A.go('club:fin');A.itab('fin:bud');});
     await fit('finance',page.locator('.fin-cash').first(),false);
-    assert.match(await page.locator('.fin-cash').first().innerText(),/시설 공사 가용\s*0원/);
+    assert.equal(await page.locator('[data-fund="x"] strong').innerText(),'0원');
+    assert.equal(await page.locator('[data-fund="o"] strong').innerText(),'4.92억');
+    assert.equal(await page.locator('[data-fund="s"] strong').innerText(),'348.84억');
     assert.deepEqual(await state(),paid.book);
     if(w===1366)await extra(page,btn,act,fit);
     assert.deepEqual(errors,[]);
@@ -168,13 +214,30 @@ async function extra(page,btn,act,fit){
   const result=await page.evaluate(()=>{
     const tid=G.user,t=team(tid),r=t.b3,st=stadOf(tid),checks=[];
     const ok=(x,why)=>{if(!x)throw new Error(why+' '+JSON.stringify(readBuild()));checks.push(why);};
+    const mo=r.mo||0;
     const reset=(base=0)=>{
+      r.mo=mo;
       t.cash=9586;t.trust=80;st.build=[];st.lv.vis=5;delete t.stadCityD;
       r.cx={d:G.day,base,used:0,net:0,moves:[]};
     };
     const project=()=>buildProject('stad','vis');
     const quote=(route='cash')=>buildMovePlan(project(),route);
     const request=(route='cash')=>A.buildBudgetMove('stad:vis:'+route);
+    reset(5100);
+    const original=readBuild();
+    ok(quote().from==='o'&&quote().upkeep===30&&quote().amt===400,'use discretionary operations first');
+    request();
+    ok(UI.cfm?.doc.lines.some(x=>x.includes('운영비 잔액 5.22억 → 1.22억')),'show operations before and after');
+    A.cfmNo();
+    ok(JSON.stringify(readBuild())===JSON.stringify(original),'cancel leaves all three balances untouched');
+    request();r.gO--;A.cfmOk();
+    ok(!r.cx.net,'operations change invalidates consent');
+    r.gO++;
+    request();A.cfmOk();
+    ok(readBuild().ops===122&&readBuild().sign===original.sign&&r.cx.net===400&&!st.build.length&&t.cash===9586,'operations transfer is not a payment');
+    ok(stadOpsEstimate(project()).after===92,'new upkeep fits after transfer');
+    reset(5000);
+    ok(quote().from==='s'&&quote().upkeep===30,'do not exhaust the new maintenance reserve');
     reset(2749);
     ok(!project().ways.city.ok&&quote('city').amt===1,'one unit short on the club share');
     request('city');A.cfmOk();
@@ -232,9 +295,12 @@ async function extra(page,btn,act,fit){
     const hold=b3Left(tid,'s')-499;
     G.fa={cap:2,y0:G.year-1,pool:[id],offers:{[id]:{annual:400,terms:{annual:400,bonus:hold,years:2}}}};
     G.players[id]={...player,team:null,faFrom:tid};
+    ok(quote().from==='o'&&quote().amt===492&&quote().gap===500,'split only uncommitted funds if neither source is sufficient');
+    r.gO-=522;
     ok(faCashHeld(tid)===hold&&b3Left(tid,'s')===499&&!quote().amt,'live FA holds cannot finance construction');
     request();
     ok(!UI.cfm&&!r.cx.net,'no transfer from committed money');
+    r.gO+=522;
     G.players[id]=player;G.fa=oldFa;
     const indie=t.indie;
     reset();t.indie=true;t.trust=10;t.cash=2749;

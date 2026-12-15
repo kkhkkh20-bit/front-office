@@ -1,5 +1,5 @@
 /* cash-display 12-12 (cafe: top bar said 운영 75억 left, construction said 쓸 수 있는 돈 0원). With club cash set to -178.44억:
-   top budget chip shows 현금 (red), facility refusal explains spendable() parts with ways out, finance shows 보유 현금 / 시설 공사 가용.
+   top budget chip shows 현금 (red), facility refusal explains spendable() parts with ways out, finance shows 보유 현금 / 시설 투자.
    Checks: PC no page scroll, 390px no horizontal overflow, no page errors, rendering leaves G unchanged. SHOT=<dir> saves screenshots. */
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const {chromium}=require('playwright'),{startHtmlServer}=require('./lib/ui-server.cjs');
@@ -89,7 +89,7 @@ async function phoneHeader(page) {
    const chip=await page.evaluate(()=>{ const e=[...document.querySelectorAll('.chipn.bud')].find(x=>x.getBoundingClientRect().width>0); return e?{t:e.innerText,title:e.getAttribute('title')}:null; });
    assert.ok(chip&&/현금\s*-178/.test(chip.t),'top chip has no 현금: '+(chip&&chip.t)); assert.match(chip.title,/예산은 올해 쓰기로 정한 한도/);
    await shot('topbar');
-   const same=await page.evaluate(()=>{ const fl=(o,pre,acc)=>{ if(o&&typeof o==='object'){ for(const k of Object.keys(o))fl(o[k],pre+'.'+k,acc); } else acc[pre]=o; return acc; }, a=fl(JSON.parse(JSON.stringify(G)),'',{}); metaChips(); spendHelp(1000,{hints:['x']}); spendHelp(null); finCashLine(team(G.user)); spendWhy(); capexTxt(); const c=fl(JSON.parse(JSON.stringify(G)),'',{}); return Object.keys({...a,...c}).every(k=>a[k]===c[k]); }); /* values only: key order may move */ assert.ok(same,'new display functions changed G');
+   const same=await page.evaluate(()=>{ const fl=(o,pre,acc)=>{ if(o&&typeof o==='object'){ for(const k of Object.keys(o))fl(o[k],pre+'.'+k,acc); } else acc[pre]=o; return acc; }, a=fl(JSON.parse(JSON.stringify(G)),'',{}); metaChips(); spendHelp(1000,{hints:['x']}); spendHelp(null); finSpendView(team(G.user),b3Of(G.user),finBudgetUse()); spendWhy(); capexTxt(); const c=fl(JSON.parse(JSON.stringify(G)),'',{}); return Object.keys({...a,...c}).every(k=>a[k]===c[k]); }); /* values only: key order may move */ assert.ok(same,'new display functions changed G');
    const k=await page.evaluate(()=>{ const k=FACK.find(x=>!facCanStart(G.user,x)); UI.invSel='fac:'+k; UI.it=Object.assign(UI.it||{},{inv:'train'}); UI.facMsg=buildFacItem(k)||null; A.go('club:inv'); return k; });
    assert.ok(k,'no facility can start');
    const fac=await page.evaluate(()=>document.body.innerText); assert.match(fac,/쓸 수 있는 돈 0원/); assert.match(fac,/보유 현금 -178\.44억/); assert.match(fac,/시설 공사 가용 자금/);
@@ -97,7 +97,9 @@ async function phoneHeader(page) {
    await keepTarget('.sph.short');
    if(width<1100)await page.locator('.sph.short').first().scrollIntoViewIfNeeded(); await fit('facility'); await shot('facility');
    await page.evaluate(()=>{ UI.facMsg=null; UI.it=Object.assign(UI.it||{},{fin:'bud'}); A.go('club:fin'); });
-   const fin=await page.evaluate(()=>document.querySelector('.fin-cash')?.innerText||''); assert.match(fin,/보유 현금\s*-178\.44억/); assert.match(fin,/시설 공사 가용/);
+   // 12-15: facility financing → immediately usable capital in the operations panel.
+   const fin=await page.evaluate(()=>document.querySelector('.fin-cash')?.innerText||''); assert.match(fin,/보유 현금\s*-178\.44억/); assert.match(fin,/시설 투자/);
+   assert.equal(await page.locator('[data-fund="x"] strong').innerText(),'0원');
    await keepTarget('.fin-cash');
    if(width<1100)await page.locator('.fin-cash').first().scrollIntoViewIfNeeded(); await fit('finance'); await shot('finance');
    if(width===390)await phoneHeader(page);

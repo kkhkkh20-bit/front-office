@@ -2,7 +2,8 @@
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const {chromium}=require('playwright'),{startHtmlServer}=require('./lib/ui-server.cjs');
-const widths=[[1366,768],[390,844],[320,640]];
+const widths=[[1366,768],[390,844],[320,640]].filter(([w])=>!process.env.WIDTHS||process.env.WIDTHS.split(',').includes(String(w)));
+assert.ok(widths.length,'select at least one finance viewport');
 (async()=>{
   const server=await startHtmlServer(path.resolve(__dirname,'../index.html'));
   let browser;
@@ -21,8 +22,8 @@ const widths=[[1366,768],[390,844],[320,640]];
         await page.evaluate(async()=>{await document.fonts.ready;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));});
         const m=await page.evaluate(()=>{
           const d=document.scrollingElement,root=document.querySelector('.fin-lab,.fin-league');
-          const clips=Array.from(document.querySelectorAll('.fin-pad,.fin-fields,.fin-preview,.fin-numbers th,.fin-numbers td,.fin-left,.fin-stats,.fin-league .ui-bar,.fin-free,.fin-balances td,.fin-balances th,.fin-example,.fin-close,.fin-op-lines th,.fin-op-lines td,.fin-ops-body .b3ot td,.fo-bud,.fo-bud .fo-t td,.fo-pay .ui-scroll,.fo-cash'))
-            .filter(e=>e.clientWidth&&e.scrollWidth>e.clientWidth+1).map(e=>[e.className,e.scrollWidth,e.clientWidth,e.innerText.slice(0,20)]);
+          const clips=Array.from(document.querySelectorAll('.fin-pad,.fin-fields,.fin-preview,.fin-numbers th,.fin-numbers td,.fin-left,.fin-stats,.fin-league .ui-bar,.fin-free,.fin-balances td,.fin-balances th,.fin-allow,.fin-section,.fin-close,.fin-op-lines th,.fin-op-lines td,.fin-ops-body .b3ot td,.fo-bud,.fo-bud .fo-t td,.fo-pay .ui-scroll,.fo-cash'))
+            .filter(e=>e.checkVisibility()&&e.clientWidth&&e.scrollWidth>e.clientWidth+1).map(e=>[e.className,e.scrollWidth,e.clientWidth,e.innerText.slice(0,20)]);
           return {x:d.scrollWidth-d.clientWidth,y:d.scrollHeight-d.clientHeight,root:root?root.scrollWidth-root.clientWidth:0,clips,
             stale:(document.querySelector('main')?.innerText||'').match(/.{0,48}(?:NaN|undefined|Infinity).{0,48}/g)};
         });
@@ -98,7 +99,23 @@ const widths=[[1366,768],[390,844],[320,640]];
         });
         assert.equal(trials,375);
       }
+      // 12-15: visible three-row ledger → two decision panels and a
+      // collapsible itemized ledger. Check both surfaces independently.
+      let firstBudget=true;
       const verifyBudget=async(outlook=false)=>{
+        const detail=page.locator('.fin-ledger');
+        if(!outlook){
+          // Later visits preserve the user's scroll position, including
+          // the open ledger. Only the first visit starts at the top.
+          if(!firstBudget)await page.locator('.fin-spend').evaluate(el=>el.scrollIntoView({block:'start',behavior:'instant'}));
+          firstBudget=false;
+          for(const k of ['s','o','x']){
+            const b=await page.locator('[data-fund="'+k+'"] strong').boundingBox();
+            assert.ok(b&&b.y>=0&&b.y+b.height<=height-48,width+' '+k+' is out of view '+JSON.stringify(b));
+          }
+          if(!await detail.evaluate(el=>el.open))await detail.locator('summary').click();
+          await fit('ledger');
+        }
         assert.deepEqual(await page.locator('.fin-balances [data-budget]').evaluateAll(L=>L.map(e=>e.dataset.budget)),
           ['s','o','p'],width+' budget order matches annual and monthly views');
         const rows=await page.evaluate(()=>{
@@ -118,8 +135,9 @@ const widths=[[1366,768],[390,844],[320,640]];
           assert.deepEqual(x.display,x.actual,width+' budget '+x.k);
           assert.equal(x.total,x.sum);
           if(phone)assert.ok(x.gap>=4&&x.pad>=4,width+' overlapping budget text '+JSON.stringify(x));
-          if(!outlook)assert.ok(x.freeBottom<=height-48,width+' '+x.k+' below the fold');
+          if(!outlook)assert.ok(x.freeBottom>0,width+' '+x.k+' ledger is hidden');
         }
+        if(!outlook)await detail.locator('summary').click();
       };
       await fit('budget');
       await verifyBudget();
@@ -162,8 +180,8 @@ const widths=[[1366,768],[390,844],[320,640]];
         const B=finOfferBase(),P=finOfferPlan(B,{annual:500,bonus:0,comp:0,years:1});
         return P.maxPay>=minSalOf(B.y)?money(P.maxPay):null;
       });
-      if(example)assert.equal(await page.locator('.fin-example b').innerText(),example);
-      assert.equal(await page.locator('.fin-example .b3adj:visible').count(),1);
+      if(example)assert.equal(await page.locator('[data-fund="p"] .fin-ceiling b').innerText(),example);
+      assert.equal(await page.locator('.fin-purpose .b3adj:visible').count(),1);
       const guide=page.locator('details.fin-guide');
       await guide.locator('summary').click();
       assert.match(await guide.innerText(),/상위 40명/);
@@ -174,8 +192,12 @@ const widths=[[1366,768],[390,844],[320,640]];
       assert.match(await page.locator('.fin-preview').innerText(),/현재 수입 전망.*계약 뒤 관중·광고·상품 수입/);
       const chip=page.locator('.chipn.bud:visible').first();
       await chip.click();
-      await page.locator('.fin-balances:visible').waitFor();
-      assert.equal(await page.evaluate(()=>UI.it.fin),'bud','the header should always open the three budgets');
+      await page.locator('.fin-spend:visible').waitFor();
+      assert.equal(await page.evaluate(()=>UI.it.fin),'bud','the header should always open the spending overview');
+      const showLedger=async()=>{
+        const el=page.locator('.fin-ledger');
+        if(!await el.evaluate(e=>e.open))await el.locator('summary').click();
+      };
       for(const cash of [20,67000]){
         const canPay=await page.evaluate(cash=>{
           const t=team(G.user);window.originalClub={indie:t.indie,cash:t.cash};
@@ -183,6 +205,7 @@ const widths=[[1366,768],[390,844],[320,640]];
           const v=Math.floor(opsFunds(t.id)),left=b3Left(t.id,'o');
           return {amount:money(v),room:v-left};
         },cash);
+        await showLedger();
         assert.equal(await page.locator('.fin-indie-ops b').innerText(),canPay.amount);
         // A cash ceiling binds immediately. No amount from the adjacent
         // signing balance may appear twice in the small header.
@@ -209,12 +232,14 @@ const widths=[[1366,768],[390,844],[320,640]];
         r.gO+=5-b3Left(t.id,'o');
         render();
       });
+      await showLedger();
       assert.equal(await independentLine.locator('b').innerText(),'4,800만','five million of operations plus 43 of eligible signing room');
       assert.match(await independentLine.innerText(),/4,300만/);
       assert.match(await page.evaluate(()=>coachStudyBudget(38)),/3,300만 자동 이동 · 영입 예산 4,300만 → 1,000만/);
       await verifyHeader();
       await fit('indie-small');
       await page.evaluate(()=>{ledgerMe('etc',38);render();});
+      await showLedger();
       assert.equal(await independentLine.locator('b').innerText(),'1,000만');
       assert.equal(await page.locator('[data-budget="s"] .fin-free b').first().innerText(),'1,000만');
       assert.equal(await page.locator('[data-budget="o"] .fin-free b').first().innerText(),'0원');
@@ -229,6 +254,7 @@ const widths=[[1366,768],[390,844],[320,640]];
         t.cash+=170-sdCash(t.id)+newStadDue(t.id);
         render();
       });
+      await showLedger();
       assert.equal(await independentLine.locator('b.warn').innerText(),'5,000만');
       assert.equal(await chip.locator('span:visible b').nth(1).textContent(),'5,000만');
       assert.match(await chip.getAttribute('aria-label'),/운영비는 5,000만/);
@@ -270,13 +296,13 @@ const widths=[[1366,768],[390,844],[320,640]];
         t.cash=81000;
         r.cx={base:600,used:120,net:0,d:G.day,moves:[]};
         render();
-        const shown=document.querySelector('.fin-cash')?.innerText||'';
+        const shown=document.querySelector('[data-fund="x"] strong')?.innerText||'';
         const explanation=spendHelp(550);
         if(cap)r.cx=cap;else delete r.cx;
         t.cash=cash;
         return {shown,explanation};
       });
-      assert.match(facility.shown,/시설 공사 가용\s*4\.8억/);
+      assert.equal(facility.shown,'4.8억');
       assert.match(facility.explanation,/시설 예산 전용 요청/);
       assert.doesNotMatch(facility.explanation,/대출 · 남은 한도|구단주에게 자금 요청/);
       await page.evaluate(()=>{
@@ -309,7 +335,7 @@ const widths=[[1366,768],[390,844],[320,640]];
       if(process.env.SHOT)await page.waitForFunction(()=>!document.querySelector('#toast.on'));
       await fit('adjust');
       // 4.75 cannot be reached in 1% steps of this 45억 pool.
-      const adjust=()=>page.locator('.fin-example .b3adj').click();
+      const adjust=()=>page.locator('.fin-purpose .b3adj').click();
       const start=await moneyState(),preview=page.locator('.b3pop');
       assert.deepEqual(start.slice(0,3),[3000,-475,1500]);
       await adjust();await pop('fill').click();
@@ -700,6 +726,8 @@ const widths=[[1366,768],[390,844],[320,640]];
       });
       assert.equal(held.held,pledged.held+pledged.due);
       assert.equal(held.left,pledged.free);assert.equal(held.cash,pledged.before);
+      assert.ok((await page.locator('[data-fund="s"] small').innerText()).includes(held.value));
+      await showLedger();
       assert.ok((await page.locator('[data-budget="s"] [data-part="held"]').innerText()).includes(held.value));
       await verifyHeader();await fit('two-budget');
       const restored=await page.evaluate(id=>{

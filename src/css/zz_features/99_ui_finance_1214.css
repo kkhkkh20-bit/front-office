@@ -199,7 +199,7 @@
 #app .fin-balances thead th:first-child,#app .fin-balances th[scope="row"]{width:29%}
 #app .fin-balances thead th:nth-child(2){width:22%;color:var(--ink)}
 #app .fin-balances th[scope="row"]{font-size:var(--fs-body);color:var(--ink)}
-#app .fin-balances th span,#app .fin-part span,#app .fin-example span{
+#app .fin-balances th span,#app .fin-part span{
  display:block;font-size:var(--fs-ctl);font-weight:400;color:var(--muted)
 }
 #app .fin-balances .fin-free{background:var(--sf1)}
@@ -220,14 +220,6 @@
 #app .fin-indie-ops b.warn{color:var(--warn)}
 #app .fin-part b{font-weight:500}
 #app .fin-part span{display:none}
-#app .fin-example,#app .fin-quick{display:flex;align-items:center;gap:var(--space-2)}
-#app .fin-example{
- padding:var(--space-2);justify-content:space-between;flex-wrap:wrap;
- font-size:var(--fs-body);line-height:1.4;word-break:keep-all;overflow-wrap:anywhere;background:var(--sf1)
-}
-#app .fin-example>div:first-child{flex:1 1 300px;min-width:0}
-#app .fin-quick{flex-wrap:wrap}
-#app .fin-example b{color:var(--ink)}
 #app .fin-balances tr[data-budget="s"] .fin-part[data-part="held"] span,
 #app .fin-balances tr[data-budget="o"] .fin-part[data-part="held"] span{display:block}
 #app .fin-d .fin-cash{margin-top:0}
@@ -249,8 +241,6 @@
  #app .b3 .fin-balances .fin-part[data-part="used"]{justify-items:start}
  #app .b3 .fin-balances .fin-part[data-part="held"]{justify-items:center}
  #app .fin-part span{display:block}
- #app .fin-quick{order:-1;flex:1 0 100%}
- #app .fin-quick button{flex:1}
  #app .fin-balances tr[data-budget="p"] td[data-part="held"]{visibility:hidden}
 }
 @media(min-width:1100px){
@@ -299,7 +289,7 @@
  #app .fo-bud .fin-balances .fin-free b{font-size:var(--fs-body)}
  #app .fo-bud .fin-balances tr[data-budget] td[data-part="held"] span{display:none}
 }
-#app .fin-example .fin-restriction{color:var(--warn);font-weight:600;margin-top:var(--space-1)}
+#app .fin-allow .fin-restriction{color:var(--warn);font-weight:600;margin-top:var(--space-1)}
 
 /* The frame can lay out two or three panels at the same viewport width.
    Adapt to the actual panel so totals cannot disappear under a card edge. */
@@ -393,4 +383,48 @@
     width:100%;max-width:100%;white-space:normal
   }
   :is(#app,#sheet) .chips.cm-premiums button{width:100%;white-space:normal;height:auto;min-height:var(--h-ctl)}
+}
+
+/* The GM chooses between recruiting and running the club. The yearly
+   payroll line remains in the ledger and never competes with cash. */
+@layer frame {
+ #app .fin-by-use .fin-spend{display:block;margin:0;padding:0;min-width:0;background:none;white-space:normal;color:var(--ink);font:400 var(--fs-body)/1.4 var(--f-ui);word-break:keep-all;overflow-wrap:anywhere}
+ #app .fin-spend .fin-purposes,#app .fin-spend .fin-bank{flex:1 1 100%}
+ #app .fin-purposes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-3)}
+ #app .fin-purpose{min-width:0;display:grid;grid-template-rows:auto 1fr 1fr;align-content:start;padding-inline:var(--space-3);background:var(--sf1);border:1px solid var(--fr-line);border-radius:var(--r)}
+ #app .fin-section,#app .fin-allow,#app .fin-bank{display:flex;flex-wrap:wrap;gap:var(--space-1) var(--space-2);align-items:center;justify-content:space-between;min-width:0;padding-block:var(--space-2)}
+ #app .fin-section h3{font-size:var(--fs-rating);line-height:1.35;font-weight:700;margin:0;color:var(--ink)}
+ #app .fin-section .btn{margin:0;min-height:var(--h-ctl);font-size:var(--fs-ctl)}
+ #app .fin-allow{border-top:1px solid var(--fr-line)}
+ #app .fin-allow>div{flex:1 1 152px;min-width:0;font-weight:600}
+ #app .fin-allow strong,#app .fin-ceiling{margin-inline-start:auto;text-align:end;color:var(--ink);max-width:100%;font-size:var(--fs-body);font-variant-numeric:tabular-nums}
+ #app .fin-allow strong{font-size:var(--fs-lead);letter-spacing:-.025em}
+ #app .fin-allow strong.good{color:var(--good)}
+ #app .fin-allow strong.bad{color:var(--bad)}
+ #app .fin-allow .fin-ceiling b{font-size:var(--fs-rating);font-weight:600}
+ #app .fin-allow small,#app .fin-bank small{display:block;text-wrap:balance;font:400 var(--fs-ctl)/1.4 var(--f-ui);color:var(--muted);margin-top:2px}
+ #app .fin-mkt-impact{font-size:var(--fs-ctl);line-height:1.45;word-break:keep-all}
+ #app .fin-allow .lnk{display:inline-block;color:var(--link,#82c7ff);text-decoration:underline;text-underline-offset:3px;margin-inline-start:var(--space-1);font:500 var(--fs-ctl)/1.4 var(--f-ui);min-height:0;height:auto;padding:0}
+ #app .fin-allow .fin-restriction{flex:1 0 100%}
+ #app .fin-bank{justify-content:flex-start;padding-bottom:0}
+ #app .fin-bank small{margin:0;flex:1 1 260px}
+ #app .fin-bank .num{font-size:var(--fs-body)}
+ #app .fin-by-use .fin-how{margin-top:var(--space-1)}
+ #app .fin-by-use .fin-how summary{min-height:var(--h-ctl);line-height:var(--h-ctl);padding-block:0}
+ @media(min-width:1100px){
+   #app .fin-d:has(.fin-ledger[open]){grid-template-rows:minmax(0,1fr) auto;grid-template-areas:"sum sum bud" "rule rule bud"}
+   #app .fin-d:has(.fin-ledger[open]) :is(.fmd-cash,.fmd-room){display:none}
+ }
+ @media(max-width:759px){
+   #app .fin-purposes{grid-template-columns:minmax(0,1fr);gap:var(--space-2)}
+   #app .fin-purpose{padding-inline:var(--space-2);grid-template-rows:auto auto auto}
+   #app .fin-section{padding-block:var(--space-1)}
+   #app .fin-section .btn{min-height:var(--h-touch)!important}
+   #app .fin-allow>.fin-ceiling{max-width:100%}
+   #app .fin-allow>div{flex-basis:124px}
+   #app .fin-allow .lnk{display:inline-flex;min-height:var(--h-compact-touch);align-items:center}
+   #app .fin-bank small{order:3;flex:1 1 100%}
+   #app .fin-by-use .fin-how{gap:0 var(--space-3)}
+   #app .fin-by-use .fin-how summary{line-height:1.45;padding-block:var(--space-2)}
+ }
 }

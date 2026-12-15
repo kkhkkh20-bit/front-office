@@ -15,26 +15,27 @@ function moneyView(){
   if(it.cur==='last')return it.bar+(f?`<section class="card"><h2 class="sec">${G.last.y} 결산${lme!==G.user?` · ${esc(tname(lme))}`:''}</h2>${finTable(f)}</section>`:'<section class="card"><p class="small muted">첫 시즌을 마치면 결산이 올라옵니다.</p></section>')+`<section class="card"><h2 class="sec">재임 기록</h2>${hs.length?`<div class="tw"><table><thead><tr><th>시즌</th><th>성적</th><th>순위</th><th>순이익</th><th>신뢰</th></tr></thead><tbody>${hs.map(h=>`<tr><td>${h.y}</td><td>${h.user.w}-${h.user.l}${h.user.t?'-'+h.user.t:''}</td><td>${h.user.rank}</td><td>${moneyY(h.user.net,h.y)}</td><td>${h.user.trust}</td></tr>`).join('')}</tbody></table></div>`:'<p class="small muted">첫 시즌을 마치면 기록이 쌓입니다.</p>'}</section>`;
   { const parts=budgetCards().split('<section class="card'); return it.bar+'<div class="fin-stack">'+bsp+finMonthCard()+parts.filter(x=>x&&!x.includes('어디에 쓰고 어디서 버나')&&!x.includes('용도별 한도')).map(x=>'<section class="card'+x).join('')+csec('마케팅 예산',period()==='pre'?marketingBody():`<p>올 시즌 마케팅 예산 <b class="num">${money(G.marketing)}</b></p><p class="small muted">마케팅 예산은 개막 전(스프링캠프 기간)에만 바꿀 수 있습니다.</p>`)+'</div>'; } /* 휴대폰: 카드마다 칩으로 나누지 않고 한 화면에 이어서 스크롤(사용자 요청 11-09) */
 }
-/* The home card combines used and reserved in its compact table. The
-   finance screen shows both explicitly, from the same b3Row balances. */
+/* Both surfaces show spendable balances after annual commitments. */
 function bspCards(home){
   const r3=b3Of(G.user);
   if(!r3)return bspCardsOld(home);
   const t=team(G.user);
   if(home){
-    const rows=[['영입 예산','s','계약금·보상금·트레이드 현금'],['운영비','o','직원 급여·캠프 등 남은 기간의 고정비를 미리 뺍니다.'],['연봉 예산','p','상위 40명 기준 · 계약금은 계약 기간으로 나눠 반영합니다.']]
-      .map(([l,k,tip])=>{
-        const x=b3Row(G.user,k);
-        return `<tr title="${tip}"><th scope="row">${l}</th><td class="num">${money(x.a)}</td><td class="num">${money(x.u)}</td><td class="num ${x.left<0?'bad':'good'}"><b>${money(x.left)}</b></td></tr>`;
-      }).join('');
-    return `<div class="b3 b3-home"><table class="b3t"><thead><tr><th></th><th>예산</th><th>사용·예정</th><th>남음</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+    const ops=finOpsAccess(t,b3Left(t.id,'o')),work=finBuildRoom(t.id);
+    const rows=[['선수 영입',b3Left(t.id,'s'),'계약금·보상금·트레이드 현금'],['추가 운영비',ops.own,'남은 급여·유지비 등을 뺀 금액'],['시설 투자',work.available,'조달 가능액과 시설 예산 중 적은 금액']]
+      .map(([l,v,tip])=>`<tr title="${tip}"><th scope="row">${l}</th><td class="num ${v<0?'bad':'good'}"><b>${v<0?money(-v)+' 부족':money(v)}</b></td></tr>`).join('');
+    return `<div class="b3 b3-home"><table class="b3t"><thead><tr><th>사용처</th><th>지금 남은 금액</th></tr></thead><tbody>${rows}</tbody></table></div>`;
   }
   const usage=finBudgetUse(r3);
   const L=t.b3last&&t.b3last.y===r3.fy-1?t.b3last:null, extra=[r3.carry?`작년 남은 운영비에서 영입 +${money(r3.carry)}`:'',r3.lean>0?`작년에 아낀 영입·연봉 예산 ${money(r3.leanU||0)}의 ${Math.round(100*(r3.lean0||0)/Math.max(1,r3.leanU||0))}%를 영입 +${money(r3.lean)}${r3.lean<(r3.lean0||0)?`(상한: 영입 기본 예산의 ${Math.round(B3_LEAN_CAP*100)}%)`:''}`:'',r3.cutS||r3.cutP||r3.cutO?`작년 초과로 ${[r3.cutS?`영입 -${money(r3.cutS)}`:'',r3.cutP?`연봉 -${money(r3.cutP)}`:'',r3.cutO?`운영 -${money(r3.cutO)}`:''].filter(Boolean).join(' · ')}`:'',r3.gS+r3.gO>0?`영입·운영 예산 추가분 ${money(r3.gS+r3.gO)}`:r3.gS+r3.gO<0?`영입·운영 예산 조정 ${money(r3.gS+r3.gO)}`:'',r3.gain?`선수 판매 몫 +${money(r3.gain)}`:'',L&&L.cov?`작년 초과 ${money(L.cov)}는 남은 예산·현금으로 메워 깎지 않음(독립구단)`:'',L&&L.covO?`작년 운영비 초과 ${money(L.covO)}는 모기업이 메워 깎지 않음`:(r3.cutO0?`작년 운영비 초과 ${money(r3.cutO0)}는 모기업이 메워 돌려받음`:''),t.indie&&(r3.mo||0)>0?`영입 → 운영 ${money(r3.mo)}`:''].filter(Boolean); void L;
-  return `<div class="b3">${finBudgetTable(usage)}${finReviewSummary(t.id)}${finBudgetExample(t,r3)}<div class="fin-how">${finBudgetGuide(t,r3)}${b3OpsDetail(r3,t,usage)}</div>${extra.length?`<p class="small b3-n keep">${extra.join(' · ')}</p>`:''}${finCashLine(t)}</div>`; }
-/* cash-display 12-12: 보유 현금 / 시설 공사 가용 as a visible row (was a small muted note under the table) */
-function finCashLine(t){ const c=Math.round(t.cash||0), {available:av,approved,funds}=finBuildRoom(t.id), m=v=>v<0?'-'+money(-v):money(v);
-  return `<div class="fin-cash"><span>보유 현금 <b class="num" style="color:${c>=0?'var(--good)':'var(--bad)'}">${m(c)}</b></span><span>시설 공사 가용 <b class="num" style="color:${av>0?'var(--good)':'var(--bad)'}">${money(Math.max(0,av))}</b></span>${hiI(SPEND_TIP)}${approved!=null&&approved<funds?`<button class="lnk" data-a="go" data-v="club:owner">시설 예산 한도 · 예산 옮기기</button>`:''}${funds<=0?`<p class="fin-cash-w">시설 공사에 ${esc(spendWhy())}</p>`:''}</div>`; }
+  return `<div class="b3 fin-by-use">${finSpendView(t,r3,usage)}${finReviewSummary(t.id)}
+    <div class="fin-how">
+      <details class="mfold fin-ledger"><summary>예산 사용 내역</summary>
+        ${finBudgetTable(usage)}${extra.length?`<p class="small b3-n keep">${extra.join(' · ')}</p>`:''}
+      </details>
+      ${b3OpsDetail(r3,t,usage)}${finBudgetGuide(t,r3)}
+    </div></div>`;
+}
 /* owner 12-04 (FM 예산 조정, 100분위): '예산 조정 ▾' opens an anchored panel. The bar is ONE pool = the three budgets' unspent money (b3Split), split 연봉 | 영입 | 운영
    by two handles in 1% steps. Dragging only previews; 확인 applies through b3SplitSet, 취소/Esc/outside discards. The owner cap on the net move into 운영 is drawn as shaded no-go zones.
    Wiring (drag, keys, open/close, apply) is in 41_guard_boot (b3Pop*). Positions are % of the pool from the bar's left edge */

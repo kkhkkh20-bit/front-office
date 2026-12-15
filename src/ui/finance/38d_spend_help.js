@@ -34,14 +34,28 @@ function buildMovePlan(p,route){
   if(!way?.open||way.ok||WORLD_BUILD||!Object.hasOwn(BUILD_WAY,route))return null;
   const {tid}=p,t=team(tid),r=t.b3,raw=ownerCapitalLeft(tid);
   if(raw==null||!r.cx||r.fy!==sponSeason())return null;
-  const gap=Math.ceil(way.due-raw),sign=b3Left(tid,'s');
-  // Use the true balance even after a cut leaves a negative amount. Ask
-  // once per move and show the remainder if the owner's limit applies.
-  const amt=t.indie?gap:Math.min(gap,ownerMoveCap(r));
-  const why=ownerTransferCheck(tid,'s','x',amt||gap);
+  const gap=Math.ceil(way.due-raw),sign=b3Left(tid,'s'),ops=b3Left(tid,'o');
+  if(ops==null||sign==null)return null;
+  // Never transfer money earmarked for ongoing expenses or the new
+  // project. Training upkeep starts on completion, so keep a full year.
+  let upkeep=0;
+  if(ops>0){
+    if(p.kind==='stad')upkeep=Math.max(0,stadOpsEstimate(p)?.delta||0);
+    else{
+      const up=FACI[p.k].up;
+      upkeep=Math.max(0,up[p.lv+1]-up[p.lv])+(route==='city'?Math.round(up[p.lv+1]*FAC_CITY.up):0);
+    }
+  }
+  const spare=Math.max(0,finOpsAccess(t,ops).own-upkeep);
+  // Prefer a single approval. Only split across sources if neither
+  // can cover the whole gap, with a separate consent for each source.
+  const from=spare>=gap||sign<gap&&spare>0?'o':'s';
+  const room=from==='o'?spare:Math.max(0,sign);
+  const amt=Math.min(room,gap,t.indie?gap:ownerMoveCap(r));
+  const why=ownerTransferCheck(tid,from,'x',amt||gap);
   if(why)return {why};
-  if(sign<gap)return {why:`옮길 수 있는 영입 예산은 ${money(Math.max(0,sign))}입니다. 다른 예산도 필요합니다.`};
-  return {amt,gap,sign,raw,due:way.due};
+  if(spare+Math.max(0,sign)<gap)return {why:`고정비와 유지비를 남기면 운영비 ${money(spare)}, 영입 예산 ${money(Math.max(0,sign))}까지 옮길 수 있습니다.`};
+  return {amt,gap,sign,ops,from,upkeep,raw,due:way.due};
 }
 function buildMoveButtons(p){
   if(!p)return '';
@@ -51,7 +65,7 @@ function buildMoveButtons(p){
     if(!q)continue;
     if(q.why){ blocks.add(q.why); continue; }
     const label=q.amt<q.gap?`먼저 ${money(q.amt)}`:money(q.amt);
-    items.push(`<button class="btn small" data-a="buildBudgetMove" data-v="${p.kind}:${p.k}:${route}">${BUILD_WAY[route]} · 영입에서 ${label} 옮기기</button>`);
+    items.push(`<button class="btn small" data-a="buildBudgetMove" data-v="${p.kind}:${p.k}:${route}">${BUILD_WAY[route]} · ${q.from==='o'?'운영비':'영입'}에서 ${label} 옮기기</button>`);
   }
   return items.join('')||[...blocks].map(s=>`<span class="sph-x">${esc(s)}</span>`).join('');
 }
@@ -64,23 +78,25 @@ function buildBudgetRequest(v){
   const stale=()=>{ render(); toast('공사 조건이나 예산이 바뀌었습니다. 다시 확인해 주세요.'); };
   if(!q?.amt)return stale();
   const game=G, day=G.day, fy=sponSeason(), {tid}=p, t=team(tid), x=t.b3.cx, free=!!t.indie;
-  const {amt,raw,gap,sign,due}=q;
+  const {amt,raw,gap,sign,due,ops,from,upkeep}=q;
+  const useOps=from==='o';
   saveConfirm(mvRun(()=>({
     head:free?'시설 예산 옮기기':'시설 예산 전용 요청',buildMove:true,primaryNo:false,
     subj:`${p.label} ${p.lv+1}단계 · ${BUILD_WAY[route]}`,
     lines:[`구단 부담 ${money(due)} · 시설 예산 ${money(gap)} 부족`,
-      `영입 예산 잔액 ${money(sign)} → ${money(sign-amt)}`,
+      useOps?`운영비 잔액 ${money(ops)} → ${money(ops-amt)}`:`영입 예산 잔액 ${money(sign)} → ${money(sign-amt)}`,
       `시설 예산 잔액 ${money(raw)} → ${money(raw+amt)}`,
-      gap>amt?`한 번에 ${money(amt)}까지 옮길 수 있어 ${money(gap-amt)}을 더 옮겨야 합니다.`:'',
+      gap>amt?`추가로 ${money(gap-amt)}을 더 옮겨야 합니다.${useOps&&ops-upkeep===amt?' 영입 예산은 따로 확인합니다.':''}`:'',
+      useOps&&upkeep?`${p.kind==='stad'?'올해 예상':'완공 후 연간'} 유지비 증가분 ${money(upkeep)}을 남겨 둡니다.`:'',
       route!=='cash'?'분담이 성사돼야 공사를 시작합니다. 협의가 결렬되면 옮긴 예산은 시설 예산에 남습니다.':'',
-      '보유 현금과 운영 예산은 그대로입니다.'],
+      useOps?'보유 현금과 영입 예산은 그대로입니다.':'보유 현금과 운영 예산은 그대로입니다.'],
     warn:'예산만 옮깁니다. 공사는 시설 화면에서 따로 시작하세요.',
     ok:`${money(amt)} ${free?'옮기기':'전용 요청'}`
   })),()=>{
     if(G!==game||proLocked()||G.user!==tid||G.day!==day||sponSeason()!==fy||team(tid)!==t||t.b3?.cx!==x||!!t.indie!==free)return stale();
     const next=buildProject(kind,k), now=buildMovePlan(next,route);
-    if(!now?.amt||next.lv!==p.lv||next.c!==p.c||now.amt!==amt||now.sign!==sign||now.raw!==raw||now.due!==due)return stale();
-    const why=ownerTransfer(tid,'s','x',amt);
+    if(!now?.amt||next.lv!==p.lv||next.c!==p.c||now.from!==from||now.ops!==ops||now.upkeep!==upkeep||now.amt!==amt||now.sign!==sign||now.raw!==raw||now.due!==due)return stale();
+    const why=ownerTransfer(tid,from,'x',amt);
     if(why){ toast(why); return; }
     UI.facMsg=UI.stadMsg=null;
     save(); render(); toast(mvRun(()=>`시설 예산으로 ${money(amt)} 옮겼습니다.${gap>amt?' 남은 부족액 '+money(gap-amt):''}`));

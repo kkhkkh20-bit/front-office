@@ -21,19 +21,25 @@ function buildApproval(p,route='cash'){
 }
 /* Use the same season forecast as the operating balance. The completed
    home schedule can make this year's increase smaller than a full year. */
-function stadOpsPreview(p){
+function stadOpsEstimate(p){
   const {tid,k,lv}=p,t=team(tid),st=stadOf(tid);
   return viewMemoHold(()=>b3Quote(tid,()=>{
     const before=b3Left(tid,'o');
-    if(before==null)return '';
+    if(before==null)return null;
     const job={k,lv:lv+1,st:G.day,done:G.day+STAD_DAYS[lv+1]};
     t.stad={...st,lv:{...st.lv},build:[...(st.build||[]),job]};
     try{
       const after=b3Left(tid,'o'),delta=before-after;
-      const amount=delta===0?'변동 없음':`${delta>0?'+':''}${money(delta)}`;
-      return `${sponSeason()}년 유지비 ${amount} · 운영 잔액 ${money(before)} → ${money(after)}${after<0?' (예산 초과 예상)':''}`;
+      return {before,after,delta};
     }finally{t.stad=st;}
   }));
+}
+function stadOpsPreview(p){
+  const estimate=stadOpsEstimate(p);
+  if(!estimate)return '';
+  const {before,after,delta}=estimate;
+  const amount=delta===0?'변동 없음':`${delta>0?'+':''}${money(delta)}`;
+  return `${sponSeason()}년 유지비 ${amount} · 운영 잔액 ${money(before)} → ${money(after)}${after<0?' (예산 초과 예상)':''}`;
 }
 function stadApproval(k,split){
   const p=buildProject('stad',k),route=split?'city':'cash';
@@ -339,7 +345,11 @@ document.addEventListener('input',e=>{ const el=e.target.closest('[data-a]'); if
   if(el.dataset.a==='offA')A.offA(el.dataset.v,el);
   if(el.dataset.a==='extA')A.extA(el.dataset.v,el);
   if(el.dataset.a==='tcashR'){ const v=+el.value, n=document.querySelector('input[data-a=tcashN]'), l=document.getElementById('tcashL'); if(n)n.value=v/100; if(l)l.textContent=v>0?'주기':v<0?'받기':''; }
-  if(el.dataset.a==='mkt'){ const o=document.getElementById('mktv'); if(o)o.textContent=money(+el.value); } });
+  if(el.dataset.a==='mkt'){
+    const o=document.getElementById('mktv'),note=document.getElementById('mktimpact'),amount=+el.value;
+    if(o)o.textContent=money(amount);
+    if(note)note.innerHTML=marketingPreview(marketingPlan(amount===G.marketing?amount+(amount>=6000?-100:100):amount));
+  } });
 /* owner 12-04 예산 조정 ▾ panel (38_finance_tab b3PopHtml): one pool split 연봉 | 영입 | 운영 in 1% steps. Drag or arrow keys only preview (G untouched, no page render);
    확인 applies once through b3SplitSet; 취소, Esc or a click outside discards */
 let _b3drag=null, _b3pv=null; /* _b3pv: pending preview of the open panel {bar,d,p,o,hit} (p = 연봉 share, o = 운영 share of the pool) */
