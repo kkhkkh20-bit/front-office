@@ -9,7 +9,7 @@ const out=process.env.PUBLIC_ROSTER_OUT||'/tmp/public-rosters-1124',results=[];
   for(const width of (process.env.PUBLIC_ROSTER_WIDTHS?process.env.PUBLIC_ROSTER_WIDTHS.split(',').map(Number):[1366,1920,390,320])){
    const context=await browser.newContext({viewport:{width,height:width===1920?1080:width<700?844:768},isMobile:width<600,hasTouch:width<600}),page=await context.newPage(),errors=[];
    page.setDefaultTimeout(15000);page.on('pageerror',e=>errors.push(e.message));await page.route('https://**/*',r=>r.abort());
-   await page.goto(server.url);await page.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length);
+   await page.goto(server.url,{waitUntil:'domcontentloaded',timeout:60000});await page.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length);
    const fixture=await page.evaluate(()=>{
     DEMO.on=false;withRng(112424,()=>{buildWorld({lite:true});claimTeam(6);});
     ovsWorldStart();wpsMigrate();
@@ -18,7 +18,8 @@ const out=process.env.PUBLIC_ROSTER_OUT||'/tmp/public-rosters-1124',results=[];
     A.go('roster:list');UI.seg='bat';UI.rscope='all';UI.rsea='car';UI.rpos={bat:'IF',pit:'all'};UI.rlayout='table';render();
     const sc=G.scouts[0];if(sc){sc.role='pro';sc.region=teamScoutReg(0);sc.skill=5;}
     // Session-only → device-local public presets. Only the public:pit key should change.
-    const own=JSON.stringify([UI.seg,UI.rscope,UI.rsea,UI.rpos,UI.rlayout,UI.rview,{...UI.rcols,'public:pit':publicRosterColumns('pit','pay')}]);
+    const {'public:pit':priorPit,...rest}=rcolLoad();
+    const own=JSON.stringify([UI.seg,UI.rscope,UI.rsea,UI.rpos,UI.rlayout,UI.rview,rest]);
     A.teamInspect(0);A.teamInspectTab('roster');
     return {mil:p.id,own,year:G.year,foreign:ovClubPlayers('MLB',0,G.year).length};
    });
@@ -28,7 +29,15 @@ const out=process.env.PUBLIC_ROSTER_OUT||'/tmp/public-rosters-1124',results=[];
     const target={id:900000001,name:'사진 표시 검증',team:0,age:25},source=document.querySelector('[data-public-roster] img.av')?.getAttribute('src');if(!source)throw Error('No real rendered portrait source');
     const read=()=>new DOMParser().parseFromString(clubProfileAvatar(target),'text/html').querySelector('img')?.getAttribute('src');
     const old=G.cimg;G.cimg={...(old||{}),[cimgKey(target)]:source};let before=JSON.stringify(G),custom=read()===source,pure=before===JSON.stringify(G);if(old===undefined)delete G.cimg;else G.cimg=old;
-    const key=faceKey(target),prior=FACEC.get(key);FACEC.set(key,source);before=JSON.stringify(G);const cached=read()===source;pure=pure&&before===JSON.stringify(G);if(prior===undefined)FACEC.delete(key);else FACEC.set(key,prior);
+    // Player ID key → race, uniform and crest specific cache entry. Warm
+    // this exact fallback avatar, then prove the read uses the cached image.
+    before=JSON.stringify(G);
+    const warm=read(), prefix=faceKey(target)+':';
+    const key=[...FACEC.keys()].find(k=>k.startsWith(prefix)&&FACEC.get(k)===warm);
+    if(!key||!warm||warm===source)throw Error('Missing distinct fallback portrait in the current cache');
+    FACEC.set(key,source);
+    const cached=read()===source;
+    FACEC.set(key,warm);pure=pure&&before===JSON.stringify(G);
     return {ops:ovClubRosterStat(row,'ops'),expected:fmt3(bRate(line).ops),custom,cached,pure};
    });
    assert.equal(records.ops,records.expected,'compact zero fields restore the same public OPS as the player card');assert.ok(records.custom&&records.cached&&records.pure,'retained custom/cached portraits stay visible without save mutation');
@@ -50,9 +59,10 @@ const out=process.env.PUBLIC_ROSTER_OUT||'/tmp/public-rosters-1124',results=[];
    // Check the new key explicitly, then compare every pre-existing control.
    const ownAfter=await page.evaluate(()=>{
     const {'public:pit':pub,...rest}=UI.rcols;
-    return {pub,expected:publicRosterColumns('pit','pay'),own:JSON.stringify([UI.seg,UI.rscope,UI.rsea,UI.rpos,UI.rlayout,UI.rview,rest])};
+    return {pub,saved:JSON.parse(localStorage.getItem(rcolStorage()))['public:pit'],expected:publicRosterColumns('pit','pay'),own:JSON.stringify([UI.seg,UI.rscope,UI.rsea,UI.rpos,UI.rlayout,UI.rview,rest])};
    });
    assert.deepEqual(ownAfter.pub,ownAfter.expected,'only the public pitcher key stores the salary preset');
+   assert.deepEqual(ownAfter.saved,ownAfter.expected,'pitcher preset persists to the active device key');
    assert.equal(ownAfter.own,fixture.own,'other club controls do not change our roster controls');
    assert.equal(await page.evaluate(()=>JSON.stringify(G)===_publicBefore),true,'public list filtering has no save mutation');
    const row=pub.locator('.rt tbody [data-a="player"]').first(),id=await row.getAttribute('data-v');await row.click();
@@ -85,8 +95,8 @@ const out=process.env.PUBLIC_ROSTER_OUT||'/tmp/public-rosters-1124',results=[];
    assert.equal(await page.locator('.fm-sub [data-v$="roster:sal"],.subtabs [data-v$="roster:sal"],.fm-sub [data-v$="roster:st"],.subtabs [data-v$="roster:st"]').count(),0,'salary and growth retain their compact selectors');
    // 12-04 the old itab controls now live on the shell's section row.
    const rosterTab=k=>page.locator('nav.subtabs [data-a="secgo"][data-v$="|roster:'+k+'"]:visible').first();
-   // List/cards/growth -> list/abilities/cards/growth. Entry remains a separate tab.
-   assert.deepEqual(await page.locator('[data-list-action="rviewMode"] option').evaluateAll(es=>es.map(e=>e.value)),['table','rate','card','growth'],'view selector keeps ability view while entry has its own tab');
+   // List/abilities/cards/growth → list/classic/abilities/cards/growth. Entry remains a separate tab.
+   assert.deepEqual(await page.locator('[data-list-action="rviewMode"] option').evaluateAll(es=>es.map(e=>e.value)),['table','classic','rate','card','growth'],'view selector keeps ability view while entry has its own tab');
    await rosterTab('ent').click();await page.locator('[data-roster-mode="entry"]').waitFor();
    assert.equal(await page.evaluate(()=>UI.it.roster),'ent','native entry tab remains the selected route');
    assert.equal(await page.locator('[data-a="seg"]:visible').count(),0,'entry view does not duplicate the native player switch');
