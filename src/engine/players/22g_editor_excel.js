@@ -188,27 +188,27 @@ function exlCheckMatches(seasons,isP){
     if(lines.length>1)return lines[1].label+'의 좌우 상대 기록이 중복됩니다. 시즌 합계를 한 행에만 넣어 주세요.';
     const {h,label}=lines[0], m=h.impMatch;
     const sum=key=>['L','R','U'].reduce((n,c)=>n+(m['v'+c+key]||0),0);
-    const full=isP?list.every(s=>s.h.impMatch?.bfTotal!=null):true;
-    let faced=sum('ab')+sum('bb')+sum('hbp');
-    if(isP&&full){
-      // Season walks and hit batters still take a plate appearance when their
-      // handedness is missing. Count the two views of the same events once.
-      const total=k=>list.reduce((n,s)=>n+(s.h[k]||0),0);
-      const hitBy=list.reduce((n,s)=>n+(s.h.impMatch?.pitHbp||0),0);
-      const ab=exlMatchMinAB(m,'L')+exlMatchMinAB(m,'R')+Math.max(0,total('h')-sum('h'));
-      faced=Math.max(ab,total('h')+Math.max(total('so'),sum('so')))+
-        Math.max(sum('bb'),total('bb'))+Math.max(sum('hbp'),hitBy);
+    const total=k=>list.reduce((n,s)=>n+(s.h[k]||0),0);
+    const hitBy=isP?list.reduce((n,s)=>n+(s.h.impMatch?.pitHbp||0),0):total('hbp');
+    if(!isP||list.every(s=>s.h.impMatch?.bfTotal!=null)){
+      // Splits can omit a side or a category. Unassigned hits need their own
+      // AB, but walks and hit batters reported in both views count only once.
+      const splitAB=isP?exlMatchMinAB(m,'L')+exlMatchMinAB(m,'R'):sum('ab');
+      const hits=Math.max(total('h'),sum('h'));
+      const ab=Math.max(isP?0:total('ab'),splitAB+hits-sum('h'),hits+Math.max(total('so'),sum('so')));
+      const faced=ab+Math.max(sum('bb'),total('bb'))+Math.max(sum('hbp'),hitBy)+(isP?0:total('sf'));
+      const limit=isP?list.reduce((n,s)=>n+s.h.impMatch.bfTotal,0):total('pa');
+      if(faced>limit)return label+(isP?'의 상대별 타수·볼넷·사구 합계가 시즌 상대 타자 수보다 큽니다.':
+        '의 상대 기록에 필요한 타수와 볼넷·사구·희생플라이의 합이 시즌 타석보다 큽니다.');
     }
-    if(full&&faced>list.reduce((n,s)=>n+(isP?s.h.impMatch.bfTotal:s.h.pa),0))
-      return label+'의 상대별 타수·볼넷·사구 합계가 시즌 '+(isP?'상대 타자 수':'타석')+'보다 큽니다.';
-    if(isP&&list.every(s=>s.h.impMatch?.pitHbp!=null)&&sum('hbp')>list.reduce((n,s)=>n+s.h.impMatch.pitHbp,0))
+    if(isP&&list.every(s=>s.h.impMatch?.pitHbp!=null)&&sum('hbp')>hitBy)
       return label+'의 좌우 상대 사구 합계가 시즌 투수 사구보다 큽니다.';
     for(const [k,title] of Object.entries(EXL_VS_KEYS)){
       if(isP&&['ab','d','tr','hbp'].includes(k))continue;
       const key=isP&&k==='h'?'ph':isP&&k==='hr'?'phr':k;
       if(list.some(s=>s.v[key]==null))continue;
       const n=sum(k);
-      if(n>list.reduce((a,s)=>a+(s.h[k]||0),0))return label+'의 좌우·언더 상대 '+title+' 합계가 시즌 기록보다 큽니다.';
+      if(n>total(k))return label+'의 좌우·언더 상대 '+title+' 합계가 시즌 기록보다 큽니다.';
     }
   }
   return '';
