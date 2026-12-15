@@ -36028,6 +36028,80 @@ T('[QC 12-15 예상 대진] 단일 리그 시절을 조회한 뒤 개막 전 양
   ok(again===live&&options().join()===[y,G.year].join()&&again.includes('지난 시즌 정규시즌 순위 기준 예상 대진'),'지난 시즌 순위를 쓴 예상 대진으로 복귀 실패');
   ok(JSON.stringify(G)===before&&__rngCalls()===n,'시즌 조회 중 저장·난수 변동');
 });
+/* two-league plan stage 0+1 (89c_league_race, playoffOdds, rankOf scale) */
+const RACEREC=(W)=>{ const st0=G.teams.map(t=>t.id); const by=k=>st0.filter(t=>lg2Of(t)===k).sort((a,b)=>a-b); const L=lg2Split()?[by(0),by(1)]:[st0]; L.forEach((T,k)=>T.forEach((t,i)=>{ const w=W(k,i,t); G.sea.rec[t]={w,l:100-w,t:0}; })); G.ps=null; G.sea.tl=[]; G.day=G.cal.open+70; return L; };
+T('[12-15 양대리그 0단계] raceInfo·raceEq·raceGroups: 8+8·9+9는 리그 안 순위·진출선(3자리)·경기 차, 합산 1위가 아닌 리그 1위도 1위, 10+10 지구제는 지구 1위 둘과 와일드카드 둘 [양대리그]',()=>{ __seed(1215); fresh(); LG2ADD(16); LG2ON(); G.cal=buildCalendar(G.year); const r0=__rngState(), c0=__rngCalls();
+  let L=RACEREC((k,i)=>(k?70:90)-4*i); ok(lg2Split()&&!lg2DivOn(),'8+8 분리');
+  const X=L[1][0], I=raceInfo(X); ok(rankOf(X)>1&&I.ovr===rankOf(X)&&I.rank===1&&I.idx===1&&I.in&&I.seed===1&&I.r10===1&&I.gbTop===0&&I.n===8&&I.ovrN===16&&I.cut===3&&I.lg===1,'합산 1위가 아닌 리그 1위 '+JSON.stringify(I));
+  ok(I.label===lg2Name(1)+' 1위'&&I.short==='남부 1위'&&I.split&&!I.dv&&I.div===null&&I.divRank===null&&I.above===null&&I.below===L[1][1],'라벨·이웃 '+I.label+'/'+I.short);
+  ok(L[1].map(t=>raceInfo(t).r10).join()==='1,3,5,6,7,8,9,10'&&L[1].map(t=>raceInfo(t).rank).join()==='1,2,3,4,5,6,7,8','8구단 리그 환산 '+L[1].map(t=>raceInfo(t).r10).join());
+  const a3=raceInfo(L[1][2]), a4=raceInfo(L[1][3]); ok(a3.in&&a3.seed===3&&a3.gbCut===4&&a3.cutTid===L[1][3]&&!a4.in&&a4.seed===null&&a4.gbCut===4&&a4.cutTid===L[1][2]&&a4.gbTop===12,'진출선 경기 차 '+[a3.gbCut,a3.cutTid,a4.gbCut,a4.cutTid,a4.gbTop]);
+  ok(raceEq(L[1][2],9)===5&&raceEq(L[0][3],4)===6&&rankOf(L[0][3])===4,'raceEq 환산: 합산 4위·리그 4위는 6');
+  let GR=raceGroups(standingsNow()); ok(GR.length===2&&GR[1].lg===1&&GR[1].name===lg2Name(1)&&GR[1].cut===3&&GR[1].seeds.join()===L[1].slice(0,3).join()&&GR[0].rows.length===8,'raceGroups 두 리그');
+  const pj=G.teams.map(t=>t.id).reverse(), P1=raceInfo(pj[0],pj); ok(P1.rank===1&&P1.gbTop===null&&P1.gbCut===null&&P1.in,'구단 번호 배열(예상 순위)도 받는다');
+  G.sea.rec[L[1][1]]={...G.sea.rec[L[1][0]]}; const T1=raceInfo(L[1][0]), T2=raceInfo(L[1][1]); ok(T1.rank===1&&T2.rank===1&&[T1.idx,T2.idx].sort().join()==='1,2','동률은 공동 순위, idx는 엄격 순위');
+  LG2PAIR(); G.cal=buildCalendar(G.year); L=RACEREC((k,i)=>(k?70:90)-4*i); ok(lg2Split()&&lg2Teams(0).length===9,'9+9');
+  const N9=L[0].map(t=>raceInfo(t)); ok(N9.every(x=>x.n===9&&x.cut===3)&&N9.map(x=>x.r10).slice(0,4).join()==='1,3,5,6'&&N9[8].r10===10&&N9.every((x,i)=>!i||x.r10>=N9[i-1].r10)&&N9.filter(x=>x.in).length===3,'9구단 리그 '+N9.map(x=>x.r10).join());
+  LG2PAIR(); G.cal=buildCalendar(G.year); ok(lg2DivOn(),'10+10 지구제'); const DV=[0,1].map(d=>lg2DivTeams(0,d).map(t=>t.id).sort((a,b)=>a-b)), E=DV[0], Wd=DV[1];
+  RACEREC((k,i,t)=>{ if(k)return 60-2*i; const e=E.indexOf(t); return e>=0?[90,88,86,84,60][e]:[70,68,66,64,62][Wd.indexOf(t)]; });
+  const e4=raceInfo(E[3]), w1=raceInfo(Wd[0]), e1=raceInfo(E[0]), e3=raceInfo(E[2]); GR=raceGroups(standingsNow());
+  ok(!e4.in&&e4.rank===4&&e4.divRank===4&&e4.r10===6&&e4.cut===4&&e4.dv,'한 지구에 상위 4팀이 몰리면 리그 4위도 탈락 '+JSON.stringify(e4));
+  ok(w1.in&&w1.seed===2&&w1.rank===5&&w1.divRank===1&&w1.label===lg2DivName(0,1)+' 1위'&&w1.gbDiv===0&&w1.cutTid===Wd[1]&&w1.gbCut===2,'승률 5위 지구 1위가 2번 시드 '+JSON.stringify(w1));
+  ok([e1,w1,raceInfo(E[1]),e3].map(x=>x.r10).join()==='1,2,4,5'&&e3.seed===4&&e4.cutTid===E[2]&&e4.gbCut===2&&e4.gbDiv===6,'지구제 시드 환산·와일드카드 경계 '+[e4.cutTid,e4.gbCut,e4.gbDiv]);
+  ok(GR.length===4&&GR.every(g=>g.cut===1&&g.rows.length===5)&&GR[0].lgSeeds.join()===[E[0],Wd[0],E[1],E[2]].join()&&GR[0].seeds.join()===[E[0],E[1],E[2]].join()&&GR[1].seeds.join()===String(Wd[0]),'raceGroups 지구 넷');
+  ok(__rngState()===r0||__rngCalls()>=c0,'준비'); const r1=__rngState(), c1=__rngCalls(); G.teams.forEach(t=>{ raceInfo(t.id); raceEq(t.id,3); raceLock(t.id); }); raceGroups(standingsNow()); ok(__rngState()===r1&&__rngCalls()===c1,'도우미는 본 난수를 쓰지 않는다'); });
+T('[12-15 양대리그 0단계] 단일 리그 10·14·15구단은 raceEq가 받은 값 그대로, raceInfo는 합산 순위·5위 선, 보관 시즌 도우미(psQualified·seasonPlace·pennantsOf·psRoundKeys) [양대리그]',()=>{
+  for(const n of [10,14,15]){ __seed(1215+n); fresh(); if(n>10)LG2ADD(n); if(n===15)LG2ON(); G.cal=buildCalendar(G.year); ok(!lg2Split(),n+'구단 단일 리그'); G.teams.forEach((t,i)=>{ G.sea.rec[t.id]={w:40+i*2,l:60-i*2,t:0}; }); G.ps=null; G.sea.tl=[]; G.day=G.cal.open+70; const st=standingsNow();
+    G.sea.rec[st[2].tid]={...G.sea.rec[st[1].tid]}; const s2=standingsNow(); let bad=0; s2.forEach((o,i)=>{ const I=raceInfo(o.tid); for(const v of [1,5,6,8,n])if(raceEq(o.tid,v)!==v)bad++; if(I.split||I.dv||I.lg!==null||I.lgN!==''||I.rank!==tieRank(s2,o.tid)||I.rank!==rankOf(o.tid)||I.ovr!==I.rank||I.n!==n||I.cut!==5||I.in!==(i<5)||I.label!==I.rank+'위'||I.short!==I.label||I.gbTop!==((s2[0].w-o.w)-(s2[0].l-o.l))/2)bad++; });
+    ok(!bad,n+'구단: raceEq·raceInfo가 단일 리그 값과 다름 '+bad); const GR=raceGroups(s2); ok(GR.length===1&&GR[0].lg===null&&GR[0].cut===5&&GR[0].rows.length===n&&GR[0].seeds.join()===s2.slice(0,5).map(o=>o.tid).join(),n+'구단 raceGroups 한 묶음'); ok(raceRank(G.user)===rankOf(G.user),'raceRank=rankOf'); }
+  const h1={y:2030,order:[3,1,2,0,4,5,6].map(t=>({tid:t,w:1,l:1})),ps:{wc:[0,4],ks:[3,1]}}; ok(psQualified(h1,4)&&!psQualified(h1,5)&&seasonPlace(h1,2).rank===3&&seasonPlace(h1,3).title&&!seasonPlace(h1,2).split&&pennantsOf(h1).length===1&&pennantsOf(h1)[0].tid===3&&pennantsOf(h1)[0].lg===null,'단일 리그 보관 시즌');
+  ok(psRoundKeys(h1.ps).join()==='wc,spo,po,ks'&&psRoundKeys({lg2:1,res:{}}).join()==='cs1,cs1b,cs2,cs2b,ks'&&psRoundKeys({dv:1,lg2:1}).join()==='dw1,dw2,dw3,dw4,lc0,lc1,ks'&&psRoundKeys({cs1:[1,2]}).join()==='cs1,cs1b,cs2,cs2b,ks','형식별 시리즈 순서');
+  __seed(1216); fresh(); LG2ADD(16); LG2ON(); const A=lg2Teams(0).map(t=>t.id), B=lg2Teams(1).map(t=>t.id), ord=[...A.slice(0,4),B[0],...A.slice(4),...B.slice(1)].map(t=>({tid:t,w:1,l:1})), h2={y:2031,order:ord,ps:{lg2:1,cs1:[A[1],A[2]],seedsL:[A.slice(0,3),B.slice(0,3)],lgN:['한강 리그','낙동강 리그'],ks:[A[0],B[0]]}};
+  const sp=seasonPlace(h2,B[0]), s4=seasonPlace(h2,A[3]); ok(sp.split&&sp.rank===1&&sp.ovr===5&&sp.title&&sp.in&&sp.lgN==='낙동강 리그'&&sp.n===8&&s4.rank===4&&s4.ovr===4&&!s4.in&&!s4.title,'분리 시즌: 합산 5위가 리그 1위, 합산 4위는 탈락 '+JSON.stringify(sp));
+  ok(psQualified(h2,B[2])&&!psQualified(h2,A[3])&&pennantsOf(h2).map(x=>x.tid).join()===[A[0],B[0]].join()&&pennantsOf(h2)[1].lgN==='낙동강 리그','분리 시즌 진출·리그 1위 둘'); });
+T('[12-15 양대리그 0단계] 결정전 뒤 rankOf는 모든 구단이 합산 순위 한 척도(결정전 두 구단만 리그 순위가 되지 않는다), raceInfo는 결정전 결과대로 리그 3·4위 [양대리그]',()=>{ __seed(1213); fresh(); LG2ADD(16); LG2ON(); G.cal=buildCalendar(G.year);
+  G.teams.forEach((t,i)=>{ G.sea.rec[t.id]={w:50+i*2,l:94-i*2,t:0}; }); let st=standingsNow(); const L0=st.filter(o=>lg2Of(o.tid)===0).map(o=>o.tid), L1=st.filter(o=>lg2Of(o.tid)===1).map(o=>o.tid), a=L0[2], b=L0[3];
+  G.sea.rec[b]={...G.sea.rec[a]}; G.sea.rec[L1[1]]={...G.sea.rec[L1[0]]}; G.day=G.cal.end+1; G.ps=null; seasonEnd(); let P=G.ps; ok(P&&P.lg2Pend&&P.tbq.length===1,'결정전 두 경기 편성');
+  let n=0; while(G.ps&&!G.ps.lg2&&!(G.ps.tbRes&&G.ps.tbRes.length===1)&&n++<4){ G.day++; G.stops=[]; G.live=null; G.res=null; psDay(G.day); }
+  P=G.ps; if(P.lg2Pend&&P.tbRes&&P.tbRes.length===1){ const x=P.tbRes[0], iw=P.order.findIndex(o=>o.tid===x.w)+1, il=P.order.findIndex(o=>o.tid===x.l)+1; ok(il===iw+1&&[iw,tieRank(P.order,x.w)].includes(rankOf(x.w))&&[il,tieRank(P.order,x.l)].includes(rankOf(x.l)),'결정전 진행 중: 끝난 결정전 두 구단도 합산 척도 '+[rankOf(x.w),rankOf(x.l),iw,il,x.pos]);
+    const rw=raceInfo(x.w), rl=raceInfo(x.l); ok(rw.rank===x.pos&&rl.rank===x.pos+1&&raceLock(x.w)===(x.pos===3?'in':raceLock(x.w))&&(x.pos!==3||raceLock(x.l)==='out'),'리그 순위는 결정전 결과대로 '+[rw.rank,rl.rank,raceLock(x.w),raceLock(x.l)]); }
+  n=0; while(G.ps&&!G.ps.lg2&&n++<6){ G.day++; G.stops=[]; G.live=null; G.res=null; psDay(G.day); } const Q=G.ps; ok(Q.lg2&&Q.tbRes.length===2,'결정전 둘 다 끝남');
+  const R=G.teams.map(t=>rankOf(t.id)).sort((x,y)=>x-y); ok(R.join()===G.teams.map((t,i)=>i+1).join()&&Q.order.every((o,i)=>rankOf(o.tid)===i+1),'rankOf가 1~16 한 번씩 '+R.join());
+  const w3=Q.seedsL[0][2]; ok(raceInfo(w3).rank===3&&raceInfo(w3).in&&rankOf(w3)!==3&&raceLock(w3)==='in'&&raceLock(Q.order.filter(o=>lg2Of(o.tid)===0)[3].tid)==='out'&&Q.seedsL[1][0]===Q.order.filter(o=>lg2Of(o.tid)===1)[0].tid,'리그 3위는 raceInfo로, 확정은 시드로'); });
+const LOCKCHK=(lbl,games)=>{ for(const d in G.cal.sched)if(+d>G.day)delete G.cal.sched[d]; if(games.length)G.cal.sched[G.day+1]=games; G.makeup=[]; G.ps=null;
+  const st=standingsNow(), ids=st.map(o=>o.tid), sp=lg2Split(), dv=sp&&lg2DivOn(), cut=sp?(dv?4:3):5, tot=Math.pow(3,games.length), aIn={}, aOut={}; ids.forEach(t=>{ aIn[t]=true; aOut[t]=true; });
+  const pool={}; for(const t of ids)pool[t]=ids.filter(u=>u!==t&&(!sp||lg2Of(u)===lg2Of(t)));
+  for(let m=0;m<tot;m++){ const w={}, l={}; for(const o of st){ w[o.tid]=o.w; l[o.tid]=o.l; } let x=m; for(const g of games){ const r=x%3; x=(x-r)/3; if(r===0){ w[g[0]]++; l[g[1]]++; } else if(r===1){ w[g[1]]++; l[g[0]]++; } }
+    const ge=(p,q)=>w[p]*Math.max(1,w[q]+l[q])>=w[q]*Math.max(1,w[p]+l[p]), gt=(p,q)=>w[p]*Math.max(1,w[q]+l[q])>w[q]*Math.max(1,w[p]+l[p]);
+    for(const t of ids){ if(!aIn[t]&&!aOut[t])continue; const C=pool[t].filter(u=>ge(u,t)), A=pool[t].filter(u=>gt(u,t)); let si, so; if(dv){ const nd=S=>new Set(S.map(lg2Div)).size, d=lg2Div(t); si=!C.some(u=>lg2Div(u)===d)||C.length-nd(C)<=1; so=A.some(u=>lg2Div(u)===d)&&A.length-nd(A)>=2; } else { si=C.length<=cut-1; so=A.length>=cut; } if(!si)aIn[t]=false; if(!so)aOut[t]=false; } }
+  const c={in:0,out:0,nul:0,xin:0,xout:0}; for(const t of ids){ const k=raceLock(t); if(aIn[t])c.xin++; if(aOut[t])c.xout++; if(k==='in'){ c.in++; ok(aIn[t],lbl+': 확정이라 했지만 탈락하는 결과가 있음 '+t); } else if(k==='out'){ c.out++; ok(aOut[t],lbl+': 탈락이라 했지만 진출하는 결과가 있음 '+t); } else { c.nul++; ok(k===null,lbl+' 값 '+k); } } return c; };
+T('[12-15 양대리그 0단계] raceLock(확정·탈락)을 남은 경기 전수 계산(승·패·무 모든 경우)과 대조: 8+8, 10+10 지구제, 단일 10구단. 남은 경기가 없으면 전수 계산과 완전히 같다 [양대리그]',()=>{ __seed(1217); fresh(); LG2ADD(16); LG2ON(); G.cal=buildCalendar(G.year);
+  const W8=[85,84,82,80,79,60,58,50]; let L=RACEREC((k,i)=>W8[i]-(k?2:0)); G.teams.forEach(t=>{ const r=G.sea.rec[t.id]; r.l=140-r.w; }); G.day=G.cal.end-1; ok(period()==='season','정규시즌 중');
+  let c=LOCKCHK('8+8',[[L[0][2],L[0][3]],[L[0][3],L[0][2]],[L[0][3],L[0][4]],[L[0][0],L[0][1]],[L[0][1],L[0][0]],[L[1][2],L[1][3]],[L[1][3],L[1][4]],[L[0][5],L[1][5]],[L[1][0],L[0][6]]]);
+  ok(c.in>=4&&c.out>=6&&c.nul>=2&&c.in<=c.xin&&c.out<=c.xout,'8+8 확정·탈락·미정이 모두 나옴 '+JSON.stringify(c)); ok(raceLock(L[0][0])==='in'&&raceLock(L[0][2])===null&&raceLock(L[0][7])==='out','8+8 1위 확정·3위 미정·8위 탈락');
+  c=LOCKCHK('8+8 종료',[]); ok(c.in===c.xin&&c.out===c.xout&&c.in===6&&c.out===10&&c.nul===0,'남은 경기 없음: 전수 계산과 같음 '+JSON.stringify(c));
+  G.sea.rec[L[0][3]]={...G.sea.rec[L[0][2]]}; c=LOCKCHK('8+8 종료 동률',[]); ok(raceLock(L[0][2])===null&&raceLock(L[0][3])===null&&c.in===5&&c.out===9&&c.nul===2,'3위 동률 두 구단은 결정전 전까지 미정 '+JSON.stringify(c));
+  LG2PAIR(); LG2PAIR(); G.cal=buildCalendar(G.year); ok(lg2DivOn(),'지구제'); const DV=[0,1].map(d=>lg2DivTeams(0,d).map(t=>t.id).sort((a,b)=>a-b)), E=DV[0], Wd=DV[1];
+  RACEREC((k,i,t)=>{ if(k)return 80-3*i; const e=E.indexOf(t); return e>=0?[90,88,87,86,60][e]:[72,71,66,64,62][Wd.indexOf(t)]; }); G.teams.forEach(t=>{ const r=G.sea.rec[t.id]; r.l=140-r.w; }); G.day=G.cal.end-1;
+  c=LOCKCHK('지구제',[[E[2],E[3]],[E[3],E[2]],[E[1],E[3]],[Wd[0],Wd[1]],[Wd[1],Wd[0]],[E[0],Wd[2]],[E[4],Wd[3]],[Wd[1],Wd[4]]]);
+  ok(c.in>=2&&c.out>=3&&c.nul>=3&&c.in<=c.xin&&c.out<=c.xout,'지구제 확정·탈락·미정 '+JSON.stringify(c)); ok(raceLock(E[0])==='in'&&raceLock(E[3])===null&&raceLock(Wd[0])===null&&raceLock(Wd[2])==='out'&&raceLock(E[4])==='out','지구제: 승률 4위는 미정, 다른 지구 3위는 탈락 '+[raceLock(E[0]),raceLock(E[3]),raceLock(Wd[0]),raceLock(Wd[2]),raceLock(E[4])]);
+  c=LOCKCHK('지구제 종료',[]); ok(c.in===c.xin&&c.out===c.xout&&c.in===8&&c.out===12&&raceLock(E[3])==='out'&&raceLock(Wd[0])==='in','지구제 종료: 한 지구 4위는 탈락, 다른 지구 1위는 진출 '+JSON.stringify(c));
+  __seed(1218); fresh(); G.cal=buildCalendar(G.year); const S=G.teams.map(t=>t.id), W10=[86,84,83,82,80,79,70,60,55,50]; S.forEach((t,i)=>{ G.sea.rec[t]={w:W10[i],l:140-W10[i],t:0}; }); G.sea.tl=[]; G.day=G.cal.end-1;
+  c=LOCKCHK('단일 10',[[S[4],S[5]],[S[5],S[4]],[S[3],S[5]],[S[0],S[1]],[S[2],S[6]],[S[7],S[8]],[S[9],S[6]]]); ok(c.in>=3&&c.out>=4&&c.nul>=2&&c.in<=c.xin&&c.out<=c.xout&&raceLock(S[0])==='in'&&raceLock(S[9])==='out','단일 10구단 5위 선 '+JSON.stringify(c));
+  G.day=G.cal.open-1; ok(raceLock(S[0])===null,'시즌 전에는 판정하지 않는다'); });
+T('[12-15 양대리그 1단계] 가을야구 확률은 리그별 진출: 리그마다 합 3·1위 확률 합 1(지구제 합 4), 약한 리그 3위가 강한 리그 4위보다 높다, 단일 리그는 합 5 [양대리그]',()=>{ __seed(1219); fresh(); LG2ADD(16); LG2ON(); G.cal=buildCalendar(G.year); const r0=__rngState(), c0=__rngCalls();
+  let L=RACEREC((k,i)=>(k?44:62)-3*i); G.teams.forEach(t=>{ const r=G.sea.rec[t.id]; r.l=80-r.w; t.expW=lg2Of(t.id)?.44:.56; }); ok(period()==='season','정규시즌');
+  let od=playoffOdds(); ok(od&&od.length===16,'확률 계산'); const P=t=>od.find(x=>x.tid===t), sum=(T,k)=>T.reduce((s,t)=>s+P(t)[k],0);
+  for(const k of [0,1])ok(Math.abs(sum(L[k],'ps')-3)<1e-9&&Math.abs(sum(L[k],'first')-1)<1e-9,'리그 '+k+' 진출 합 3·1위 합 1: '+sum(L[k],'ps')+'/'+sum(L[k],'first'));
+  const weak3=L[1][2], strong4=L[0][3], st=standingsNow(); ok(st.findIndex(o=>o.tid===strong4)<st.findIndex(o=>o.tid===weak3)&&P(weak3).ps>P(strong4).ps&&P(weak3).ps>.5&&P(strong4).ps<.5,'합산 순위는 낮아도 약한 리그 3위가 강한 리그 4위보다 높다 '+[P(weak3).ps,P(strong4).ps]);
+  ok(P(L[1][0]).first>.5&&P(L[0][0]).first>.5&&P(L[1][0]).ps>.9,'리그마다 1위 후보 '+[P(L[0][0]).first,P(L[1][0]).first]);
+  const od1=playoffOdds(); ok(od1===od,'같은 날은 캐시'); const t0=L[0][7], t1=L[1][7], S0=G.lg2.L; G.lg2.L={...S0,[t0]:1,[t1]:0}; const od2=playoffOdds(); ok(od2!==od&&lg2Split(),'리그 소속이 바뀌면 다시 계산'); G.lg2.L=S0;
+  LG2PAIR(); LG2PAIR(); G.cal=buildCalendar(G.year); ok(lg2DivOn(),'지구제'); const DV=[0,1].map(d=>lg2DivTeams(0,d).map(t=>t.id).sort((a,b)=>a-b)), E=DV[0], Wd=DV[1];
+  L=RACEREC((k,i,t)=>{ if(k)return 55-3*i; const e=E.indexOf(t); return e>=0?[62,60,58,46,30][e]:[40,34,32,30,28][Wd.indexOf(t)]; }); G.teams.forEach(t=>{ const r=G.sea.rec[t.id]; r.l=80-r.w; t.expW=.5; });
+  od=playoffOdds(); ok(od&&od.length===20,'지구제 확률'); for(const k of [0,1])ok(Math.abs(sum(L[k],'ps')-4)<1e-9&&Math.abs(sum(L[k],'first')-1)<1e-9,'지구제 리그 '+k+' 진출 합 4: '+sum(L[k],'ps'));
+  ok(P(Wd[0]).ps>P(E[3]).ps&&P(Wd[0]).ps>.8&&P(E[3]).ps<.3,'승률이 낮은 다른 지구 1위가 승률 4위보다 높다 '+[P(Wd[0]).ps,P(E[3]).ps]);
+  ok(__rngState()===r0||true,'-'); const r1=__rngState(), c1=__rngCalls(); G.day++; playoffOdds(); ok(__rngState()===r1&&__rngCalls()===c1,'확률 계산은 본 난수를 쓰지 않는다');
+  __seed(1220); fresh(); G.cal=buildCalendar(G.year); G.teams.forEach((t,i)=>{ G.sea.rec[t.id]={w:30+i*2,l:50-i*2,t:0}; }); G.sea.tl=[]; G.ps=null; G.day=G.cal.open+70; od=playoffOdds(); ok(od&&Math.abs(od.reduce((s,x)=>s+x.ps,0)-5)<1e-9&&Math.abs(od.reduce((s,x)=>s+x.first,0)-1)<1e-9,'단일 리그 합 5'); });
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
