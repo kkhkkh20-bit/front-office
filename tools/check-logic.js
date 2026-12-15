@@ -33544,6 +33544,25 @@ T('[QC 12-15 땅볼 수치] 싱커와 타고난 성향이 범위를 벗어나도
   }
   ok(__rngCalls()===calls,'땅볼 수치 편집 때 난수 소비');
 });
+T('[QC 12-15 세부 편집] 기본값이 한계를 넘는 번트·구종별 대응·퀵모션·회복·적응력을 처음부터 정확히 고친다',()=>{
+  const calls=__rngCalls();
+  const ids={bunt:[17,2],pffb:[1,2],pfbrk:[2,1],pfoff:[2,1],qk:[25550,5270],rec:[790352],adp:[31479,2983]};
+  const bad=[];
+  for(const [k,L] of Object.entries(ids))for(const [j,id] of L.entries()){
+    const v=j?80:20,p={id,isP:k==='qk',r:{con:v,pow:v,eye:v,spd:v},pers:{pro:j?20:1},rx:{hold:1.25}};
+    const edge=j&&k==='adp'?85:v;
+    ok(rt2Val(p,k)===edge,'경계 표본 '+k+' '+id);
+    for(const x of [53,20,80,49]){
+      const n=rt2Set(p,k,x);
+      if(Math.abs(n-x)>.006||edrR1(rt2Val(JSON.parse(JSON.stringify(p)),k))!==x)bad.push(k+' '+id+' '+x+' → '+n);
+      ok(p.rx.hold===1.25&&p.r.con===v,'다른 값 보존 '+k);
+    }
+  }
+  ok(!bad.length,bad.join(', '));
+  const f={isP:true,foreign:'용병',adapt:62,r:{}};
+  ok(rt2Set(f,'adp',72)===72&&f.adapt===72&&!f.rx,'외국인 적응력은 실제 적응 값으로 편집');
+  ok(__rngCalls()===calls,'세부 수치 편집 때 난수 소비');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
