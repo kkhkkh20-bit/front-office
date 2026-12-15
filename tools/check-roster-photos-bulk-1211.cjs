@@ -19,6 +19,7 @@ const {chromium}=require('playwright'),{startSiteServer}=require('./lib/site-ser
    const fit=async w=>{ const m=await page.evaluate(()=>({sw:document.documentElement.scrollWidth,cw:document.documentElement.clientWidth,sh:document.documentElement.scrollHeight,ch:document.documentElement.clientHeight}));
      assert.ok(m.sw<=m.cw+1,`${w} ${width}: horizontal overflow ${m.sw}>${m.cw}`); if(width>=1100)assert.ok(m.sh<=m.ch+1,`${w} ${width}: PC page scroll ${m.sh}>${m.ch}`); };
    await page.evaluate(()=>A.rsOpen());
+   await page.click('[data-a="rsTab"][data-v="make"]');
    await page.waitForFunction(()=>RS_WORLDS[RS_Y0]&&RS_WORLDS[RS_Y0].j,null,{timeout:300000});
    /* ---- 양식 받기 ---- */
    await page.evaluate(()=>{ window.__dl=null; exlDownload=(b,n)=>{ window.__dl={b:Array.from(b),n}; }; });

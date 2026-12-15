@@ -66,6 +66,7 @@ require('./lib/roster-browser-1214.cjs')(async({server,context,page,act,click,wa
       console.log('PASS uploaded workbook → career-only copy keeps both a blank result and a title supplied solely by year');
       console.log('PASS ZIP → career-only copy preserves both photo assignments, pitches, salary and personality');
     }
+    if(await page.evaluate(()=>UI.rs.tab!=='make'))await click('rsTab','make');
     await click('rsQuick','ai'); await wait(()=>UI.rse?.tool?.ai);
     const before=await page.evaluate(()=>{
       const b=UI.rse.sheets;
@@ -280,7 +281,7 @@ require('./lib/roster-browser-1214.cjs')(async({server,context,page,act,click,wa
     assert.deepEqual(await page.evaluate(()=>[UI.rs.preview.errors,UI.rs.preview.champ,UI.rs.preview.runner]),[[],club,'서울 달마루']);
     await q('.rsa-share summary').click();
     const instruction=await contents();
-    assert.ok(['.fopatch','파일 추가','구단 고르기','래더','프런트컵'].every(k=>instruction.includes(k))&&!instruction.includes(labels[0]));
+    assert.ok(['.fopatch','파일 열기','구단 고르기','래더','프런트컵'].every(k=>instruction.includes(k))&&!instruction.includes(labels[0]));
     await fit('share');
     const pack=await download(()=>click('rsShare'));
     assert.ok(pack.name.endsWith('.fopatch')&&pack.buffer.length>1000);
@@ -308,7 +309,7 @@ require('./lib/roster-browser-1214.cjs')(async({server,context,page,act,click,wa
     await page.evaluate(async()=>{ for(const r of await rsLibAll())await rsLibDel(r.id); });
     await loadTitle(true);
     await page.evaluate(()=>{DEMO.on=false; A.tsGo('mode');});
-    await click('rsOpen');await wait(()=>RS_WORLDS[RS_Y0]?.j&&UI.rs?.lib?.length===0);
+    await click('rsOpen');await click('rsTab','lib');await wait(()=>UI.rs?.lib?.length===0);
     await q('[data-rs-file]').setInputFiles(pack);
     await wait(()=>UI.rs?.preview?.patch||UI.rs?.bad);
     assert.deepEqual(await page.evaluate(()=>UI.rs.preview.errors),[]);
