@@ -36,6 +36,26 @@ const SIZES=[[1366,768],[1920,1080],[1024,768],[1093,614],[390,844]];
         if(!(note&&vis(note))&&!toastEl)console.log('talk-debug',JSON.stringify({note:!!note,np:note&&note.parentElement&&note.parentElement.className,toast:t&&t.className+'|'+t.textContent}));
         return {msg:UI.pTalkMsg&&UI.pTalkMsg.t,note:vis(note)?note.textContent:'',toast:toastEl?toastEl.textContent:''}; });
         assert.ok(r.msg&&(r.note.includes(r.msg)||r.toast.includes(r.msg)),n+' result not shown '+JSON.stringify(r)); if(want)assert.ok(want.test(r.msg),n+' unexpected result '+r.msg); return r.msg; };
+      /* player-talk2: a successful act opens the scene window (place, face, lines, 3 answers, result words), fully on screen and on top;
+         an answer adds two lines and removes the answers; 닫기 removes it and the one-line note becomes the summary */
+      const scene=async n=>{ await page.locator('#pltk [role="dialog"]').waitFor({state:'visible'});
+        const r=await page.evaluate(()=>{ const d=document.querySelector('#pltk .pltk'), b=d.getBoundingClientRect(), vw=innerWidth, vh=innerHeight;
+          const top=e=>{ const q=e.getBoundingClientRect(), x=q.left+q.width/2, y=q.top+q.height/2, h=document.elementFromPoint(x,y); return !!h&&e.contains(h); };
+          return {inView:b.left>=0&&b.top>=0&&b.right<=vw+0.5&&b.bottom<=vh+0.5,box:[b.left,b.top,b.right,b.bottom].map(Math.round),place:d.querySelector('.pltk-head .muted').textContent,
+            face:!!d.querySelector('.pltk-head .av,.pltk-head img,.pltk-head svg'),lines:d.querySelectorAll('.pltk-log .mt-l').length,ch:d.querySelectorAll('.pltk-ch .btn').length,
+            res:d.querySelector('.pltk-res').textContent,num:/[0-9]|%/.test(d.querySelector('.pltk-res').textContent.replace('결과','')),btnTop:[...d.querySelectorAll('.pltk-ch .btn,.pltk-b .btn')].every(top),note:!!document.querySelector('.pl-talk-note')}; });
+        assert.ok(r.inView,n+' scene clipped '+JSON.stringify(r.box)); assert.ok(r.place&&r.face&&r.lines>=2&&r.ch===3,n+' scene shape '+JSON.stringify(r));
+        assert.ok(/친밀도/.test(r.res)&&!r.num,n+' result words '+r.res); assert.ok(r.btnTop,n+' scene buttons covered'); assert.ok(!r.note,n+' note shown with the window open');
+        await fit(n+' scene'); await shot(n+'-scene');
+        const l0=r.lines; await page.locator('#pltk .pltk-ch .btn').nth(1).click();
+        const r2=await page.evaluate(()=>({lines:document.querySelectorAll('#pltk .pltk-log .mt-l').length,ch:document.querySelectorAll('#pltk .pltk-ch .btn').length}));
+        assert.ok(r2.lines===l0+2&&r2.ch===0,n+' answer step '+JSON.stringify(r2)); await shot(n+'-answer');
+        await page.locator('#pltk .pltk-b .btn').click(); await page.waitForFunction(()=>!UI.pTalk&&!document.querySelector('#pltk [role="dialog"]'));
+        const msg=await page.evaluate(()=>UI.pTalkMsg&&UI.pTalkMsg.t); assert.ok(msg,n+' summary kept'); return msg; };
+      /* 만나기 sits right after 면담 and is on screen without scrolling the action row */
+      const nextTo=async n=>{ const r=await page.evaluate(()=>{ const t=[...document.querySelectorAll('.pl-talk')].find(e=>e.offsetParent); if(!t)return null; const prev=t.previousElementSibling, b=t.getBoundingClientRect();
+        return {prev:prev&&prev.dataset?prev.dataset.v:null,cls:prev&&prev.className,x:[Math.round(b.left),Math.round(b.right)],vw:innerWidth}; });
+        assert.ok(r,n+' no talk button'); assert.equal(r.prev,'bond',n+' 만나기 not next to 면담 '+JSON.stringify(r)); assert.ok(r.x[0]>=0&&r.x[1]<=r.vw,n+' 만나기 off screen '+JSON.stringify(r)); };
       const setup=async kind=>page.evaluate(kind=>{ DEMO.on=false; newGame(6); G.cfg=G.cfg||{}; G.cfg.edrAck=true; G.tut={done:true,step:99}; G.medSet=true; UI.title=false;
         if(kind==='fresh')personalState().cash=50; else { delete G.personal; if(G.myC)G.myC.earn=0; }
         UI.sheet=null; UI.tab='roster'; render(); },kind);
@@ -48,10 +68,10 @@ const SIZES=[[1366,768],[1920,1080],[1024,768],[1093,614],[390,844]];
 
       /* 1) fresh game, cash 50: paid act runs, turns off, and pressing it again says why */
       await setup('fresh'); const pid=await openFromList('fresh');
-      await fit('profile'); await shot('profile');
+      await fit('profile'); await shot('profile'); await nextTo('profile');
       await openMenu('fresh'); await fit('menu'); await shot('menu');
       await page.locator('.pl-talk.open .mmenu-i[data-v^="meal:"]').first().click();
-      const m1=await seen('fresh meal');
+      const m1=await scene('meal');
       const r=await page.evaluate(id=>({last:G.personal.last.meal===G.day,t:UI.personalTarget===id}),pid);
       assert.ok(r.last&&r.t,'meal ran: '+JSON.stringify(r));
       await openMenu('fresh again');
@@ -72,7 +92,7 @@ const SIZES=[[1366,768],[1920,1080],[1024,768],[1093,614],[390,844]];
       await openMenu('progressed'); await shot('progressed-menu');
       assert.ok(await page.locator('.pl-talk.open .mmenu-i.act-off[data-v^="meal:"]').count()===1,'meal off without cash');
       await page.locator('.pl-talk.open .mmenu-i[data-v^="meal:"]').first().click({force:true}); await seen('no cash reason',/잔액/);
-      await openMenu('progressed chat'); await page.locator('.pl-talk.open .mmenu-i[data-v^="chat:"]').first().click(); const m2=await seen('progressed chat');
+      await openMenu('progressed chat'); await page.locator('.pl-talk.open .mmenu-i[data-v^="chat:"]').first().click(); const m2=await scene('chat');
       await fit('progressed'); await shot('progressed-after');
 
       assert.deepEqual(errors,[],'page errors');

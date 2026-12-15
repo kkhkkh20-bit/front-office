@@ -50,3 +50,14 @@
 .pl-talk-note{margin:4px 0 0}
 /* a mask on the scrolling action row clips the fixed phone sheet: drop the fade while its menu is open */
 :is(#app,#sheet,body) .qacts:has(>.mmenu.open){-webkit-mask-image:none!important;mask-image:none!important}
+/* player meeting scene window (83_personal_life plTalkRender): full-screen layer, the log scrolls inside, never the page */
+#pltk .cfm-w{inset:0;z-index:95}
+#pltk .pltk{width:min(480px,100%);max-height:calc(100dvh - 32px);grid-template-rows:auto auto minmax(0,1fr) auto auto auto;overflow:hidden}
+.pltk-head{display:flex;gap:10px;align-items:center;min-width:0}.pltk-head .av{width:48px;height:48px;flex:none}.pltk-head h3{margin:0}
+.pltk-log{display:flex;flex-direction:column;gap:10px;overflow-y:auto;min-height:0;padding:4px 2px;overscroll-behavior:contain}
+.pltk-log .mt-l{max-width:92%}.pltk-log .mt-l>div{min-width:0}.pltk-log .mt-l small{display:block;font-size:var(--ui-micro,11px);color:var(--muted);margin:0 4px 3px}
+.pltk-nar{margin:0;align-self:center;font-size:var(--ui-caption,12px);color:var(--muted);font-style:italic;text-align:center}
+.pltk-ch{display:flex;flex-wrap:wrap;gap:6px}.pltk-ch .btn{flex:1 1 auto}
+.pltk-res{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.pltk-res .eyebrow{display:inline-flex;align-items:center;gap:4px;margin-right:2px}
+.pltk-b{display:flex;justify-content:flex-end}.pltk-b .btn{min-width:96px;min-height:36px}
+@media(max-width:420px){ #pltk .cfm-w{padding:8px} #pltk .pltk{max-height:calc(100dvh - 16px)} .pltk-ch .btn{flex:1 1 100%} }

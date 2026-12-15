@@ -15,9 +15,10 @@ function actModeCard(){ const all=actModeAll(); return `<section class="card"><h
 /* 대표 동작 1개 + 나머지는 ⋯(간단히). 모두 보이기면 나머지도 보통 버튼으로 나란히. 항목이 하나뿐이면 메뉴 없이 그 버튼만 */
 function actionBar(main,rest,o){ o=o||{}; const R=(rest||[]).filter(Boolean); if(!main&&R.length===1){ main=R[0]; R.length=0; } if(!main&&!R.length)return '';
   if(o.all){ const bt=(x,pri)=>`<button class="btn small${pri?' primary act-main':' act-sub'}${x.danger?' danger':''}${x.off?' act-off':''}"${x.off?' aria-disabled="true"':''} data-a="${esc(x.a)}" data-v="${esc(String(x.v??''))}"${x.title?` title="${esc(x.title)}"`:''}${x.on!=null?` aria-pressed="${!!x.on}"`:''}${x.disabled?' disabled':''}>${esc(x.l)}</button>`;
-    return (main?bt(main,!main.plain):'')+R.map(x=>bt(x,false)).join(''); }
+    const at=o.after&&o.afterIf?R.findIndex(o.afterIf):-1; /* o.after: extra html right after the first item matching o.afterIf (else right after main) */
+    return (main?bt(main,!main.plain):'')+(at<0?o.after||'':'')+R.map((x,i)=>bt(x,false)+(i===at?o.after:'')).join(''); }
   const b=main?`<button class="btn small${main.plain?'':' primary'} act-main" data-a="${esc(main.a)}" data-v="${esc(String(main.v??''))}"${main.title?` title="${esc(main.title)}"`:''}>${esc(main.l)}</button>`:'';
-  return b+moreMenu(R,o); }
+  return b+(o.after||'')+moreMenu(R,o); }
 let _mmSeq=0;
 function mmOpenNow(){ return document.querySelector('.mmenu.open'); }
 function mmClose(m,focus){ m=m||mmOpenNow(); if(!m)return; m.classList.remove('open','up','left'); const b=m.querySelector('.mmenu-b'), p=m.querySelector('.mmenu-p'); if(b)b.setAttribute('aria-expanded','false'); if(p)p.hidden=true; document.documentElement.classList.remove('mmenu-sheet-open'); if(focus&&b&&b.isConnected)b.focus({preventScroll:true}); }

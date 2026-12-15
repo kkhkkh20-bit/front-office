@@ -89,6 +89,31 @@ function plTalkMenu(p){
     return {a:'pTalk',v:`${k}:${p.id}`,l:A0.l,s:`${A0.cost?money(A0.cost):'무료'} · ${fx} · ${st[0]}`,off:st[1]!=='ok',title:`재사용 ${A0.days}일. ${PL_TALK_TIP}`}; });
   return moreMenu(items,{label:'선수와 만나기',cls:'pl-talk mm-fixed',ico:`만나기 ${MM_CHEV}`});
 }
-function plTalkNote(p){ const m=UI.pTalkMsg; return m&&p&&m.id===p.id?`<p class="note pl-talk-note" role="status">${esc(m.t)}</p>`:''; }
+/* the one-line note stays as the summary once the scene window is closed (never both at once) */
+function plTalkNote(p){ const m=UI.pTalkMsg; return m&&p&&m.id===p.id&&!UI.pTalk?`<p class="note pl-talk-note" role="status">${esc(m.t)}</p>`:''; }
+/* Scene window (owner 12-15): a successful act opens place + face + lines (engine 83b plTalkScene, read before the act), one answer step
+   (words only, same effect), and the result in stage words. A refused act shows only the short reason (note or toast), no window. */
+const PL_TALK_RES_TIP='만나기 효과는 친밀도와 선수 기분뿐입니다. 고른 대답과 상관없이 같습니다. 능력치·출전은 바뀌지 않습니다.';
+function plTalkRender(){ if(typeof document==='undefined')return; let el=document.getElementById('pltk'); if(!el){ el=document.createElement('div'); el.id='pltk'; document.body.appendChild(el); }
+  const T=UI.pTalk, p=T&&G&&G.players[T.id];
+  if(!T||!p||T.g!==G){ if(T)UI.pTalk=null; const was=!!el.firstChild; el.innerHTML=''; if(was&&typeof cfmFocusBack==='function')cfmFocusBack(); return; }
+  const fin=typeof cfmFocusIn==='function'?cfmFocusIn(el):null, sc=T.sc, A0=PERSONAL_ACT[sc.k], av=avImg(p);
+  const line=x=>x.w==='nar'?`<p class="pltk-nar">${esc(p.name)}, ${esc(x.t)}</p>`:`<div class="mt-l ${x.w}">${x.w==='them'?`<span class="mt-av">${av}</span>`:''}<div><small>${x.w==='them'?esc(p.name):'단장'}</small><p>${esc(x.t)}</p></div></div>`;
+  const log=[...sc.lines,...(T.end!=null?plTalkEnd(sc,T.end):[])].map(line).join('');
+  const ch=T.end==null?`<div class="pltk-ch" role="group" aria-label="대답 고르기">${sc.choices.map((l,i)=>`<button class="btn small" data-a="pTalkPick" data-v="${i}">${esc(l)}</button>`).join('')}</div>`:'';
+  const res=`<div class="pltk-res"><span class="eyebrow">결과${typeof hq==='function'?hq(PL_TALK_RES_TIP,'결과'):''}</span>${T.res.map(t=>`<span class="pill">${esc(t)}</span>`).join('')}${T.tired?`<span class="pill">${esc(T.tired)}</span>`:''}</div>`;
+  el.innerHTML=`<div class="cfm-w pltk-w" data-a="pTalkX"><div class="cfm pltk" role="dialog" aria-modal="true" aria-labelledby="pltk-t" tabindex="-1" data-stop="1"><div class="cfm-h"><span>${esc(A0?A0.l:'만나기')}</span><span>${dsh(G.day)}</span></div>
+    <div class="pltk-head">${av}<div><h3 id="pltk-t">${esc(p.name)}</h3><span class="small muted">${esc(sc.place)}</span></div></div>
+    <div class="pltk-log" role="log">${log}</div>${ch}${res}<div class="pltk-b"><button class="btn${T.end==null?'':' primary'}" data-a="pTalkX">닫기</button></div></div></div>`;
+  try{ josaFix(el); }catch(e){} const lg=el.querySelector('.pltk-log'); if(lg)lg.scrollTop=lg.scrollHeight; if(fin)fin(); }
 Object.assign(A,{pTalk(v){ const [k,id]=String(v).split(':'); const p=G.players[+id]; if(!p||!PERSONAL_ACT[k])return;
-  UI.personalTarget=p.id; UI.pTalkMsg={id:p.id,t:personalActivity(k,p.id)}; save(); render(); if(typeof toast==='function'&&typeof document!=='undefined'&&!document.querySelector('.pl-talk-note')?.offsetParent)toast(UI.pTalkMsg.t); }}); /* PC (FM tabs) hides the profile head row, so the result also shows as a toast */
+  const S0=G.personal, last0=S0&&S0.last?S0.last[k]:undefined, sc=typeof plTalkScene==='function'?plTalkScene(k,p):null;
+  const b0=friendshipScore(p), m0=p.mor??60, l0=friendshipLabel(p);
+  UI.personalTarget=p.id; UI.pTalkMsg={id:p.id,t:personalActivity(k,p.id)};
+  const done=!!(G.personal&&G.personal.last&&G.personal.last[k]===G.day&&last0!==G.day);
+  if(done&&sc)UI.pTalk={g:G,id:p.id,sc,end:null,res:plTalkResult(b0,friendshipScore(p),m0,p.mor??60,l0,friendshipLabel(p)),tired:/자주 만나/.test(UI.pTalkMsg.t)?'자주 만나 새 이야기는 줄었음':''};
+  save(); render(); if(UI.pTalk){ plTalkRender(); return; }
+  if(typeof toast==='function'&&typeof document!=='undefined'&&!document.querySelector('.pl-talk-note')?.offsetParent)toast(UI.pTalkMsg.t); }, /* PC (FM tabs) hides the profile head row, so a refusal also shows as a toast */
+  pTalkPick(v){ const T=UI.pTalk; if(!T||T.end!=null)return; const i=+v; if(!(i>=0&&i<3))return; T.end=i; plTalkRender(); },
+  pTalkX(v,el,e){ if(e&&e.target&&e.target.closest&&e.target.closest('[data-stop]')&&!(el&&el.matches&&el.matches('button')))return; if(!UI.pTalk)return; UI.pTalk=null; plTalkRender(); render(); }});
+if(typeof document!=='undefined')document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&UI.pTalk){ e.preventDefault(); e.stopImmediatePropagation(); A.pTalkX(); } },true);
