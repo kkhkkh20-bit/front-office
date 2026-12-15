@@ -3,7 +3,7 @@
    directly in the header, including on non-spending screens. */
 const assert=require('node:assert/strict'),path=require('node:path'),{chromium}=require('playwright'),{startHtmlServer}=require('./lib/ui-server.cjs');
 const SCREENS=['staff:coach','staff:train','staff:smkt','staff:scouts','staff:data','staff:med','club:inv','club:fin','club:spon','roster:depth','roster:list','transfer:fa','transfer:foreign','transfer:contract','trade:market','trade:block'];
-const SIZES=[[1600,900],[1366,768],[1024,768],[768,1024],[390,844]];
+const SIZES=[[1600,900],[1366,768],[1024,768],[768,1024],[390,844],[320,640],[430,932]];
 const quiet=new Set(['staff:coach','staff:train','staff:data','staff:med','roster:depth','roster:list']);
 (async()=>{const server=await startHtmlServer(path.resolve(__dirname,'../index.html'));let b;const errors=[];
 try{b=await chromium.launch(process.env.CHROMIUM_EXECUTABLE_PATH?{executablePath:process.env.CHROMIUM_EXECUTABLE_PATH}:{});const p=await b.newPage({viewport:{width:1366,height:768}});p.on('pageerror',e=>errors.push(e.message));await p.goto(server.url);await p.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length>0);
@@ -20,13 +20,15 @@ const chip=()=>p.evaluate(()=>{
   const r=e.getBoundingClientRect(),at=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
   const shown=[...e.querySelectorAll(':scope>span')].find(s=>s.offsetWidth&&getComputedStyle(s).display!=='none');
   const row=document.querySelector('#app main.content :is(.ws-tab-row,.subtabs,.ibx-tabs)'),rr=row?.getBoundingClientRect();
+  const bar=e.closest('.tbar')?.getBoundingClientRect();
+  const offset=bar?(r.top+r.bottom-bar.top-bar.bottom)/2:null;
   const t=team(G.user),cash=Math.round(t.cash||0),sign=b3Left(G.user,'s'),ops=b3Left(G.user,'o');
   const pay=t.indie?Math.min(ops,Math.max(0,Math.floor(opsFunds(G.user)))):ops;
   const format=v=>v<0?'-'+money(-v):money(v);
   const full=[sign,pay,...(cash<0?[cash]:[])].map(format).join('|');
   const bank='현금 '+format(cash);
   const accessible=[e.title,e.getAttribute('aria-label')].every(s=>s&&s.includes(bank));
-  return {n:visible.length,r:[r.left,r.top,r.right,r.bottom].map(Math.round),hit:!!(at&&e.contains(at)),link:e.dataset.v,
+  return {n:visible.length,offset,r:[r.left,r.top,r.right,r.bottom].map(Math.round),hit:!!(at&&e.contains(at)),link:e.dataset.v,
     txt:[...shown.querySelectorAll('b')].map(x=>x.textContent).join('|'),kind:shown.className,full,cash:format(cash),accessible,
     inTop:!!e.closest('.tbar'),inFm:!!e.closest('.fm-meta'),inSub:!!e.closest('.subhead'),
     over:document.documentElement.scrollWidth>innerWidth+1,W:innerWidth,H:innerHeight,
@@ -58,8 +60,12 @@ for(const [w,h] of SIZES){
       assert.equal(c.kind,alert?'bud-alert':w<700?'bud-s':w<980?'bud-m':'bud-f',m);
       assert.equal(c.txt,alert?'-178.44억':c.full,'이적·운영 잔액과 음수 현금 표시 '+m);
       assert(c.accessible,'재정 설명과 접근성 이름에 현금 잔액 '+m);
-      if(!positions.has(c.kind))positions.set(c.kind,c.r);
-      assert.deepEqual(c.r,positions.get(c.kind),'같은 형태는 같은 자리 '+m);
+      // The phone title can wrap above the date. Keep the same horizontal
+      // slot and hit area, centered inside the actual header on each page.
+      if(w<700)assert.ok(c.offset!=null&&Math.abs(c.offset)<=1,'머리줄 세로 가운데 '+m);
+      const pos=w<700?[c.r[0],c.r[2],c.r[3]-c.r[1]]:c.r;
+      if(!positions.has(c.kind))positions.set(c.kind,pos);
+      assert.deepEqual(pos,positions.get(c.kind),'같은 형태는 같은 자리 '+m);
     }
   }
   await p.evaluate(v=>{team(G.user).cash=v;render();},normal);
@@ -94,4 +100,4 @@ for(const [w,h] of [[1366,768],[768,1024]]){await p.setViewportSize({width:w,hei
  const after=await chip();assert.equal(after.txt,after.full,w+' 연수 후 머리줄 잔액 갱신');
  console.log(w,'코치 연수 뒤 잔액 갱신',receipt.line,c2.txt);
 }
-}finally{await b?.close();await server.close();}assert.equal(errors.length,0,errors.join('\n'));console.log('예산 여유 칩: 5개 크기 · 돈 쓰는 화면 같은 자리 · 지출 뒤 바로 갱신 통과');})().catch(e=>{console.error(e.message);process.exitCode=1;});
+}finally{await b?.close();await server.close();}assert.equal(errors.length,0,errors.join('\n'));console.log('예산 여유 칩: '+SIZES.length+'개 크기 · 돈 쓰는 화면 같은 자리 · 지출 뒤 바로 갱신 통과');})().catch(e=>{console.error(e.message);process.exitCode=1;});
