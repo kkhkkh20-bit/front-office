@@ -27,6 +27,9 @@ function attrHelpList(){ return `<p class="small">${ratingKey()}</p><dl class="a
 /* ---------- 세부 능력치 · 레이더 · 성장 차트 ---------- */
 /* One scouted view for the attribute list, summary, chart and broadcast.
    Pitch selection and simulation still read the original engine profile. */
+/* Ratings S3 (12-15): the scout's 안목 step next to an estimate; the numbers and the meaning stay in the ? tooltip */
+function scEyeTag(p,rp,sep=' · '){ let e=null; try{ e=scEyeInfo(p,rp); }catch(x){} if(!e)return ''; const nm=rp.sc&&rp.sc.name?rp.sc.name+' 스카우트 ':'';
+  return `${sep}<span class="sc-eye">안목 ${esc(e.w)}</span> ${hiI(`${nm}안목${e.cur!=null?` · 현재 판단 ${dv(e.cur)} · 잠재 판단 ${dv(e.pot)}`:''}. 추정 오차 ±${Math.max(1,Math.round(dvSd(50,e.sd)))}. 안목(날카로움·좋음·보통·무딤)이 높을수록 추정 범위가 좁아지고, 같은 스카우트가 같은 반 시즌에 본 값은 바뀌지 않습니다. 경기와 다른 구단은 실제 능력으로 계산합니다.`)}`; }
 const reportDerived=(p,rp,k,v)=>clamp(v+rt2Fog(p,rp,k),20,80);
 const reportPitchName=k=>k==='직구'?k:k+' · '+{fb:'직구',brk:'변화',off:'오프'}[pitchFam(k)];
 function reportPlayerView(p,rp){
@@ -113,7 +116,7 @@ function rt2MindRows(p){
 function radarReference(){ return dv20()?dvKbo(pcInv(63)):63; }
 function radarKey(estimated,saved=false){
   const n=radarReference(), tip=(saved?'이적 시점에 저장된 평가입니다. ':'')+'바깥선에 가까울수록 높습니다. 점선은 1군 비교 기준 '+n+'입니다.'+(estimated?' 추정 범위는 중간값으로 그립니다.':'');
-  return `<span class="small keep pf-rd-key" title="${tip}"><i class="k1"></i>${saved?'이적 당시':estimated?'추정':'현재'}<i class="k3"></i>1군 ${n}</span>`;
+  return `<span class="small keep pf-rd-key${foRadarClassic?' rd-classic':''}" title="${tip}"><i class="k1"></i>${saved?'이적 당시':estimated?'추정':'현재'}<i class="k3"></i>1군 ${n}</span>`;
 }
 function radarField([label,v,,alias],rgLab,exact){
   const shown=String(alias??(rgLab?rgLab(v):dvG(v,exact))??'—');
@@ -134,8 +137,13 @@ function profileRadar(ax,rgLab,exact){
   });
   const ring=r=>axes.map(x=>x.xy(r).join(',')).join(' ');
   const guide=[100,80,60,40,20].map(v=>`<polygon points="${ring(v/100)}" class="rd-ring" fill="var(--chart-${v})"/>`).join('');
-  const spokes=axes.map(({xy})=>`<path d="M${cx} ${cy} L${xy(1).join(' ')}"/>`).join('');
-  const area=axes.every(x=>x.score!=null)?`<polygon class="rd-area" points="${axes.map(x=>x.point.join(',')).join(' ')}"/>`:'';
+  const spokes=`<g class="rd-spokes">${axes.map(({xy})=>`<path d="M${cx} ${cy} L${xy(1).join(' ')}"/>`).join('')}</g>`;
+  const points=axes.every(x=>x.score!=null)?axes.map(x=>x.point.join(',')).join(' '):'';
+  // Keep both reference strokes outside the player line. Native SVG scales
+  // with the viewBox. The id uses only the plotted, public coordinates.
+  const clipId=points&&!foRadarClassic?'rd-out-'+points.replace(/[., ]/g,'-'):'';
+  const clip=clipId?`<defs><clipPath id="${clipId}"><path clip-rule="evenodd" d="M0 0H276V246H0Z M${points}Z"/></clipPath></defs>`:'';
+  const area=points?`<polygon class="rd-area" points="${points}"/>`:'';
   const labels=axes.map(({label,shown,range,score,sx,sy,xy,point})=>{
     const pole=Math.abs(sx)<.01, x=pole?cx:cx+Math.sign(sx)*110;
     const y=pole?(sy<0?22:237):Math.round(cy+R*sy)-3;
@@ -144,14 +152,14 @@ function profileRadar(ax,rgLab,exact){
     const fit='textLength="52" lengthAdjust="spacingAndGlyphs"';
     const text=pole?`<text x="${x}" y="${y}" class="rd-n">${esc(label)}<tspan dx="6" ${val}>${esc(shown)}</tspan></text>`
       :`<text x="${x}" y="${y}" class="rd-n" ${label.length>=4?fit:''}>${esc(label)}</text><text x="${x}" y="${y+19}" ${val} ${shown.length>=6?fit:''}>${esc(shown)}</text>`;
-    const dot=range||score==null?'':`<circle cx="${px}" cy="${py}" r="3.2"/>`;
+    const dot=foRadarClassic&&!range&&score!=null?`<circle cx="${px}" cy="${py}" r="3.2"/>`:'';
     return `<g class="rd-axis"><title>${esc(label)} ${esc(shown)} · 1군 기준 ${ref}</title><path d="M${cx} ${cy} L${xy(1).join(' ')}"/>${dot}${text}</g>`;
   }).join('');
   const benchmark=ring(unit(ref));
   const summary=axes.map(x=>x.label+' '+x.shown).join(', ');
-  return `<svg class="radar rd-big" viewBox="0 0 276 246" text-anchor="middle" role="img" aria-label="능력 차트 · ${small?'20–80':'100점'} · 1군 기준 ${ref} · ${esc(summary)}">
-    ${guide}${area}<g class="rd-spokes">${spokes}</g>
-    <polygon class="rd-ref-edge" points="${benchmark}"/><polygon class="rd-ref" points="${benchmark}"/>${labels}</svg>`;
+  return `<svg class="radar rd-big${foRadarClassic?' rd-classic':''}" viewBox="0 0 276 246" text-anchor="middle" role="img" aria-label="능력 차트 · ${small?'20–80':'100점'} · 1군 기준 ${ref} · ${esc(summary)}">
+    ${guide}${foRadarClassic?'':spokes}${clip}<g${clipId?` clip-path="url(#${clipId})"`:''}><polygon class="rd-ref-edge" points="${benchmark}"/><polygon class="rd-ref" points="${benchmark}"/></g>
+    ${area}${foRadarClassic?spokes:''}${labels}</svg>`;
 }
 function radarSVG(ax,showFut,big,rgLab,ex){
   if(big)return profileRadar(ax,rgLab,ex); /* No individual potential layer, owner 11-30. */
@@ -174,7 +182,7 @@ function growthSVG(p){ let ex=ovrMine(p); if(!ex)try{ ex=!!scoutReport(p).exact;
 /* 측정 데이터(트래킹): 능력치를 모르는 선수도 볼 수 있는 객관적 수치 */
 function trackCard(p){ if(p.prospect)return ''; const T=trackOf(p); if(!T)return ''; const it=(l,v,sub)=>`<div class="kb"><span>${l}</span><b>${v}</b>${sub?`<i>${sub}</i>`:''}</div>`;
   const L=p.isP?[it('직구 평균',T.velo+'km/h','경기 계산 공통 구속'),it('직구 최고 상한',T.vmax+'km/h','평균 구속 기반 환산')]
-    :[it('평균 타구속도',T.ev+'km',`최고 ${T.evmax}km`),it('강한 타구',T.hh+'%','150km 이상'),it('헛스윙률',T.whiff+'%'),it('볼 스윙률',T.chase+'%'),it('1루 도달',T.run.toFixed(2)+'초'),it('송구 속도',T.arm+'km')];
+    :[it('평균 타구속도',T.ev+'km/h',`최고 ${T.evmax}km/h`),it('강한 타구',T.hh+'%','능력 환산 추정'),it('헛스윙률',T.whiff+'%'),it('볼 스윙률',T.chase+'%'),it('1루 도달',T.run.toFixed(2)+'초'),it('송구 속도',T.arm+'km')];
   return `<section class="card"><div class="row between"><h2 class="sec">능력 환산 추정값</h2><span class="small muted">경기 기록이 아닌 핵심 능력 환산 추정</span></div><div class="trk">${L.join('')}</div></section>`; }
 function detailCard(p){ const rp=scoutReport(p); if(hideOvr(p)||!rp.tools||!rp.tools.length)return ''; const shown=rp.exact?{...rp,tools:rp.tools.map(t=>({...t,cur:scoutToolValue(p,rp,t)}))}:rp; const d=detailOf(p,shown,true); const fut=false; /* owner 11-30: no per-ability potential (radar layer off) */
   /* 능력치 변화(FM 화살표): 우리 선수는 약 6개월 전 능력과 비교해 오른 항목은 ▲와 막대의 밝은 부분, 떨어진 항목은 ▼ */
@@ -185,7 +193,7 @@ function detailCard(p){ const rp=scoutReport(p); if(hideOvr(p)||!rp.tools||!rp.t
     const gb=dd>=1?`<span class="gain" style="left:${w(o)}%;width:${Math.max(1,w(v)-w(o))}%"></span>`:dd<=-1?`<span class="loss" style="left:${w(v)}%;width:${Math.max(1,w(o)-w(v))}%"></span>`:'';
     return `<div class="dt"><span>${esc(l)}</span><span class="dtv">${rchipG(v,d.exact)}${ar}</span><span class="track"><span class="mid"></span><span class="now" style="width:${w(dd>=1?o:v)}%;--c:${rcol(v)}"></span>${gb}</span></div>`; })();
   const gr=growthSVG(p);
-  return `<section class="card"><div class="row between"><h2 class="sec">능력치</h2><span class="small muted">${rp.exact?'코치진 평가':'스카우트 추정'} ${hiI(`세부 항목은 핵심 능력치(${p.isP?'구위·제구·스태미나':'컨택·파워·선구안·주루·수비·체력'})에 선수마다 다른 모양을 더한 값이고, 경기 계산이 같은 값을 읽습니다. 100점 만점, 63이 1군 평균.${rp.exact?'':' 다른 구단 선수는 스카우트 추정이라 오차가 있습니다.'}`)}</span></div>
+  return `<section class="card"><div class="row between"><h2 class="sec">능력치</h2><span class="small muted">${rp.exact?'코치진 평가':'스카우트 추정'} ${hiI(`세부 항목은 핵심 능력치(${p.isP?'구위·제구·스태미나':'컨택·파워·선구안·주루·수비·체력'})에 선수마다 다른 모양을 더한 값이고, 경기 계산이 같은 값을 읽습니다. 100점 만점, 63이 1군 평균.${rp.exact?'':' 다른 구단 선수는 스카우트 추정이라 오차가 있습니다.'}`)}${scEyeTag(p,rp)}</span></div>
     <div class="dgrid"><div class="dradar">${radarSVG(d.radar,fut,false,null,d.exact)}<p class="small muted"><span class="lg" style="background:var(--acc)"></span>현재${fut?' <span class="lg" style="background:#e6b93b"></span>잠재력(점선)':''} · 점선 고리가 1군 평균(63)</p></div>
       <div class="dgroups">${d.groups.map(([h,L])=>`<div class="dg"><div class="eyebrow">${h}</div>${L.map(bar).join('')}</div>`).join('')}</div></div>
     ${RT?`<p class="small muted dleg"><i class="dar up">▲</i> 오른 항목 · <i class="dar dn">▼</i> 떨어진 항목 (${RT}, 막대의 밝은 부분이 오른 만큼)</p>`:''}

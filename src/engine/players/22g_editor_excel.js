@@ -94,7 +94,125 @@ const exlStatKey=k=>EXL_STAT_KEYS[k]||k;
 const EXL_STAT_WAR=[['war','WAR','1군만. 소수 첫째 자리까지, 음수 가능. 비우면 WAR 없이 기록만 넣습니다. 시작 전 통산 WAR로만 보이며 연봉·시상·명예의 전당 심사에는 쓰지 않습니다.']];
 // Keep the last column in the same position as the original roster template.
 const EXL_STAT_CS=['cs','도루실패','타자의 도루실패 수입니다. 비우면 0입니다.'];
-const EXL_STAT_INPUT=[...EXL_STAT_ID,...EXL_STAT_COMMON,...EXL_STAT_B,...EXL_STAT_P,...EXL_STAT_WAR,EXL_STAT_CS];
+/* Optional per-season observations. Store them inside the import line, separate
+   from simulated splits. No inferred sacrifice flies, plate appearances or AB
+   are written back. An empty count and an explicit zero are different. */
+const EXL_VS_LABEL={L:'좌',R:'우',U:'언더'};
+const EXL_VS_KEYS={ab:'타수',h:'안타',d:'2루타',tr:'3루타',hr:'홈런',bb:'볼넷',hbp:'사구',so:'삼진'};
+const EXL_VS_HELP='시즌 기록만 사용합니다. 좌·우는 상대 투수나 타자의 손입니다. 타수와 안타를 함께 넣고 모르는 값은 비워 두세요. 이적 시즌 합계는 그해 첫 행 한 곳에 넣습니다.';
+const EXL_VS_INPUT=[
+  ['bfTotal','상대 타자 수','투수가 이 시즌에 상대한 타자 수입니다. 비우면 투구 아웃 수와 피안타·볼넷 등으로 추정합니다.'],
+  ['pitHbp','투수 사구','투수가 허용한 몸에 맞는 공입니다.'],
+  ...Object.entries(EXL_VS_LABEL).flatMap(([side,label])=>[
+    ...Object.entries(EXL_VS_KEYS).map(([k,l])=>['v'+side+k,label+' 상대 '+l,EXL_VS_HELP]),
+    ...(side==='U'?[]:[['v'+side+'avg',label+' 상대 피타율','투수가 상대한 타수 대신 피타율만 알면 피안타와 함께 0~1 사이로 적습니다.']])
+  ])
+];
+/* The optional season mix is human-readable in one spreadsheet cell.
+   Source precision stays in history. Only the game copy uses integer shares
+   and the editor's limit of six secondary pitches. */
+const EXL_SEASON_MIX=['mix','시즌 구종','투수의 한 시즌 구종명과 구사율, 평균 구속을 쉼표로 나눕니다. 예) 직구 60% 147.3, 슬라이더 40% 133.5. 구속은 생략할 수 있습니다.'];
+function exlSeasonMix(v,isP,total,error){
+  const s=exlText(v);
+  if(!s)return null;
+  if(!isP||total){error('시즌 구종은 투수의 시즌별 기록에만 적습니다.');return null;}
+  const aliases={'포심':'직구','포심패스트볼':'직구','투심패스트볼':'투심','포크볼':'포크','컷패스트볼':'커터'};
+  const seen=new Set(), list=[];
+  if(s.length>480){error('시즌 구종이 너무 깁니다. 한 시즌의 구종만 입력하세요.');return null;}
+  for(const part of s.split(/[,，·\n]/)){
+    const m=/^([가-힣]+)\s+(\d{1,3}(?:\.\d{1,3})?)\s*%?(?:\s+(\d{2,3}(?:\.\d{1,2})?)\s*(?:km\/?h|㎞\/h)?)?$/i.exec(part.trim());
+    const k=m&&(aliases[m[1]]||m[1]), speed=m?.[3]==null?null:+m[3];
+    if(!m||!['직구','슬러브',...PITCHES_ALL].includes(k)||+m[2]>100||speed!=null&&(speed<50||speed>180)){
+      error('시즌 구종은 직구 60% 147.3, 슬라이더 40% 133.5처럼 적습니다.');return null;
+    }
+    if(seen.has(k)){error('시즌 구종에 '+k+'이 두 번 들어 있습니다.');return null;}
+    seen.add(k);list.push([k,+m[2],speed]);
+  }
+  const n=list.reduce((a,x)=>a+x[1],0);
+  if(Math.abs(n-100)>1){error('시즌 구종의 구사율 합계가 '+Number(n.toFixed(3))+'%입니다. 약 100%로 맞춰 주세요.');return null;}
+  return list;
+}
+const exlMixText=list=>list.map(([k,u,v])=>k+' '+u+'%'+(v==null?'':' '+v)).join(', ');
+const EXL_STAT_INPUT=[...EXL_STAT_ID,...EXL_STAT_COMMON,...EXL_STAT_B,...EXL_STAT_P,...EXL_STAT_WAR,EXL_STAT_CS,...EXL_VS_INPUT,EXL_SEASON_MIX];
+// Keep missing AB blank. Rounded averages can represent several integer counts.
+const EXL_AVG_EPS=.000501;
+function exlMatchMinAB(m,side){
+  const k='v'+side, h=m[k+'h']??0, avg=m[k+'avg'];
+  return m[k+'ab']??Math.max(h+(m[k+'so']||0),avg>0?Math.ceil(h/(avg+EXL_AVG_EPS)):0);
+}
+function exlMatchData(v,isP,total,error){
+  let data=null;
+  for(const [k,label] of EXL_VS_INPUT){
+    const s=exlText(v[k]); if(s==='')continue;
+    const rate=k.endsWith('avg'), n=+s;
+    if(total){ error('좌우 상대 기록과 상대 타자 수, 투수 사구는 통산 대신 시즌별로 넣어 주세요.'); return null; }
+    if((rate||k==='bfTotal'||k==='pitHbp')&&!isP){ error(label+'은 투수에게만 넣습니다.'); return null; }
+    if(k.startsWith('vU')&&isP){ error('언더투수 상대 기록은 타자에게만 넣습니다.'); return null; }
+    if(rate?!/^(?:0?\.\d+|[01](?:\.0+)?)$/.test(s)||n>1:!/^\d{1,6}$/.test(s)){
+      error(label+(rate?'은 0~1 사이의 비율로 적습니다.':'은 0 이상의 정수로 적습니다.')); return null;
+    }
+    (data??={})[k]=n;
+  }
+  if(!data)return null;
+  for(const [side,label] of Object.entries(EXL_VS_LABEL)){
+    const get=k=>data['v'+side+k], ab=get('ab'), h=get('h'), av=get('avg');
+    if(!Object.keys(data).some(k=>k.startsWith('v'+side)))continue;
+    if(h==null||ab==null&&av==null){ error(label+' 상대 '+(isP?'피안타와 타수 또는 피타율':'타수와 안타')+'을 함께 입력하세요.'); return null; }
+    const n=exlMatchMinAB(data,side);
+    if(h+(get('so')||0)>n||(get('d')||0)+(get('tr')||0)+(get('hr')||0)>h||
+       av!=null&&(av===0&&h>0||av>0&&h===0||ab===0||n>0&&Math.abs(h/n-av)>EXL_AVG_EPS)){
+      error(label+' 상대 타수·안타·장타·삼진과 타율이 맞는지 확인해 주세요.'); return null;
+    }
+  }
+  return data;
+}
+/* Validate against the whole season, never a club stint or a first-team career.
+   One aggregate entry per season/level avoids duplicating a traded player's line. */
+function exlCheckMatches(seasons,isP){
+  const by=new Map();
+  for(const s of seasons){
+    const {h,label}=s, m=h.impMatch;
+    // Per-stint totals are checked even when neither side was supplied.
+    // A preview may combine new cells with a partial existing season.
+    if(m?.bfTotal!=null&&m.bfTotal<(h.h||0)+(h.bb||0)+(m.pitHbp||0)+(h.so||0))
+      return label+'의 상대 타자 수가 피안타·볼넷·사구·삼진 합보다 작습니다.';
+    const key=s.h.y+'|'+s.h.lvl;
+    if(!by.has(key))by.set(key,[]);
+    by.get(key).push(s);
+  }
+  for(const list of by.values()){
+    const mixes=list.filter(s=>s.h.impMix);
+    if(mixes.length>1)return mixes[1].label+'의 시즌 구종이 중복됩니다. 한 시즌과 리그에 한 번만 입력해 주세요.';
+    const lines=list.filter(s=>s.h.impMatch&&Object.keys(s.h.impMatch).some(k=>k.startsWith('v')));
+    if(!lines.length)continue;
+    if(lines.length>1)return lines[1].label+'의 좌우 상대 기록이 중복됩니다. 시즌 합계를 한 행에만 넣어 주세요.';
+    const {h,label}=lines[0], m=h.impMatch;
+    const sum=key=>['L','R','U'].reduce((n,c)=>n+(m['v'+c+key]||0),0);
+    const total=k=>list.reduce((n,s)=>n+(s.h[k]||0),0);
+    const hitBy=isP?list.reduce((n,s)=>n+(s.h.impMatch?.pitHbp||0),0):total('hbp');
+    if(!isP||list.every(s=>s.h.impMatch?.bfTotal!=null)){
+      // Splits can omit a side or a category. Unassigned hits need their own
+      // AB, but walks and hit batters reported in both views count only once.
+      const splitAB=isP?exlMatchMinAB(m,'L')+exlMatchMinAB(m,'R'):sum('ab');
+      const hits=Math.max(total('h'),sum('h'));
+      const ab=Math.max(isP?0:total('ab'),splitAB+hits-sum('h'),hits+Math.max(total('so'),sum('so')));
+      const faced=ab+Math.max(sum('bb'),total('bb'))+Math.max(sum('hbp'),hitBy)+(isP?0:total('sf'));
+      const limit=isP?list.reduce((n,s)=>n+s.h.impMatch.bfTotal,0):total('pa');
+      if(faced>limit)return label+(isP?'의 상대별 타수·볼넷·사구 합계가 시즌 상대 타자 수보다 큽니다.':
+        '의 상대 기록에 필요한 타수와 볼넷·사구·희생플라이의 합이 시즌 타석보다 큽니다.');
+    }
+    if(isP&&list.every(s=>s.h.impMatch?.pitHbp!=null)&&sum('hbp')>hitBy)
+      return label+'의 좌우 상대 사구 합계가 시즌 투수 사구보다 큽니다.';
+    for(const [k,title] of Object.entries(EXL_VS_KEYS)){
+      if(isP&&['ab','d','tr','hbp'].includes(k))continue;
+      const key=isP&&k==='h'?'ph':isP&&k==='hr'?'phr':k;
+      if(list.some(s=>s.v[key]==null))continue;
+      const n=sum(k);
+      if(n>total(k))return label+'의 좌우·언더 상대 '+title+' 합계가 시즌 기록보다 큽니다.';
+    }
+  }
+  return '';
+}
 const EXL_STAFF=['이름','구단','보직'];
 const exlHead=cols=>cols.map(c=>c[1]);
 const exlText=v=>String(v??'').trim();
@@ -149,6 +267,13 @@ function exlPhotoBirth(base){
   const first=/^(\d{4})[.-]?(\d\d)[.-]?(\d\d)[ _-](.+)$/.exec(base);
   return first?{name:first[4].trim(),birth:first.slice(1,4).join('-')}:null;
 }
+/* A folder under 스태프사진 names a club. An unrecognized club must not silently
+   broaden a lookup to a same-name coach elsewhere in the league. */
+function exlStaffClubMissing(dirs,tid){
+  if(tid!=null)return false;
+  const i=dirs.findIndex(d=>EXL_STAFF_DIR.test(d));
+  return i!==-1&&i+1<dirs.length;
+}
 /* rows: [{num, name, birth, tid, label, has}] ; files: picture paths not named by any cell. Returns {assign: Map(row -> path), ambiguous, unknown, dupes, kept} */
 function exlPhotoMatch(rows,files,clubs){
   const out={ambiguous:[],unknown:[],dupes:[],kept:[]}, best=new Map(), byNum=new Map(), byName=new Map();
@@ -156,6 +281,7 @@ function exlPhotoMatch(rows,files,clubs){
   for(const r of rows){ if(r.num)push(byNum,String(r.num),r); if(r.name)push(byName,exlNameKey(r.name),r); }
   for(const f of files){
     const {dirs,base}=exlFileParts(f), tid=dirs.map(d=>clubs.get(d)).find(t=>t!=null);
+    if(exlStaffClubMissing(dirs,tid)){ out.unknown.push(f); continue; }
     let cand, pri;
     if(/^\d+$/.test(base)){ cand=byNum.get(String(+base))||[]; pri=0; }
     else{
@@ -439,12 +565,22 @@ function exlApplyStats(game, rows, roster=game, clubIds, seasonOnly){
     // In a creator's partial career table an empty optional counter is
     // unknown, not an instruction to erase the recorded seasons.
     const blanks=seasonOnly&&kind==='통산'?new Set(fields.filter(([k])=>v[k]==null).map(([k])=>k)):null;
-    pair[slot]={h,label,fields,blanks};
+    if(kind!=='통산'){
+      const keys=fields.filter(([k])=>v[k]==null).map(([k])=>k);
+      if(keys.length)h.impBlank=keys;
+    }
+    const mix=exlSeasonMix(v.mix,p.isP,kind==='통산',msg=>{ error(msg); pair.invalid=true; });
+    if(mix)h.impMix=mix;
+    const match=exlMatchData(v,p.isP,kind==='통산',msg=>{ error(msg); pair.invalid=true; });
+    if(match)h.impMatch=match;
+    pair[slot]={h,label,fields,blanks,v};
   }
   const retained=new Set(), coveredNames=new Set();
   for(const [id,pair] of groups){
     if(pair.invalid)continue;
     const p=game.players[id], career=pair['통산'], seasons=Object.keys(pair).filter(k=>k!=='통산').sort().map(k=>pair[k]);
+    const invalidMatch=exlCheckMatches(seasons,p.isP);
+    if(invalidMatch){ result.errors.push(invalidMatch); continue; }
     const old=(p.hist||[]).filter(h=>h.src==='import'), next=[];
     // a season the file gives is shown instead of the game's own line for that season and level (never counted twice); the game's
     // rows stay, since salary, FA and awards read only them (review 12-11)
@@ -795,13 +931,14 @@ function exlPlayerNew(v,clubs,roster=false){
   if(pitch?.err)return fail(pitch.err);
   const later=exlLatePlan(p,P);
   if(later?.err)return fail(later.err);
+  // The first edit captures this new player's identity for future patch matching.
+  p.bd=+d[2]*100+ +d[3];
   const r=Object.keys(P).length?edrPlayer(id,P):{err:''};
   if(r.err)return fail(r.err);
   exlLateApply(p,later);
   exlPitchApply(p,pitch);
   // Default potential follows the final ratings: a young player keeps some headroom.
   if(P.pot==null){ p.pot=exlDefPot(p,name,v.birth); exlPotAuto.add(id); }
-  p.bd=+d[2]*100+ +d[3];
   if(ht!=null)cosmSetBody(id,ht,wt);
   if(roster&&role)p.role=role;
   if(v.no!=null){ if(roster)playerNoWrite(p,+v.no); else setPlayerNo(id,v.no); }

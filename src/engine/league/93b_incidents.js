@@ -100,7 +100,7 @@ function suspCharge(S,day){ for(const k of ['h','a'])for(const [id,x] of S[k].bo
   const st=id===S[k].sp?.id&&!x.pc0; try{ pitchApp(p,day,add,st); p.fat=clamp((p.fat||0)+pitFatGain(p,add,st),0,100); }catch(e){} x.pc0=x.pc; } }
 function suspPark(day,h,a,g){ const T=suspThaw(g.snap), pc0=new Map(); for(const k of ['h','a'])for(const [id,x] of T.S[k].box)pc0.set(id,x.pc0||0); suspCharge(T.S,day);
   try{ kpaGameLoad(day,{S:T.S},pc0); }catch(x){ console.error(x); } /* review10 12-12: the players' association workload check sees the pitches thrown before the stoppage on that day; the resume day counts only its own (pc0) */ const snap=suspFreeze(T); const to=suspPlace(h,a,day);
-  const e={id:(G.suspSeq=(G.suspSeq||0)+1),y:G.year,d0:T.d0??day,day,h,a,to,inn:g.inn,sc:[g.score.a,g.score.h],snap}; (G.suspG=G.suspG||[]).push(e);
+  const e={id:(G.suspSeq=(G.suspSeq||0)+1),y:G.year,d0:T.d0??day,day,h,a,to,inn:g.inn,sc:[g.score.a,g.score.h],snap,hardMin:bxHardMin(G.year)}; (G.suspG=G.suspG||[]).push(e);
   const vs=`${tshort(a)}-${tshort(h)}`, t=`${vs} 서스펜디드 경기 선언`, b=`${dmd(day)} ${vs}전이 ${e.inn}회까지 ${e.sc[0]}:${e.sc[1]}로 맞선 채 비로 중단됐습니다. ${dmd(to)}(${WD[dobj(to).w]}) 같은 구장에서 ${e.inn+1}회 초부터 이어 갑니다. 타순·점수·투구 수는 중단 시점 그대로입니다.`;
   try{ wire('리그',t,{}); }catch(x){} kbnAdd('game',t,{tid:h,b}); incLog({k:'sg',tid:h,opp:a,t,to,inn:e.inn});
   if((h===G.user||a===G.user)&&!G.unemp)try{ note('일정',b); }catch(x){}
@@ -149,13 +149,30 @@ function suspThaw(snap){ const R0=new Map(), F=suspFns(), GH=new Map();
 const SUSP_GHOST_SKIP=new Set(['hist','story','tLog','feats','aw','psY','amY','tw','use','l10','gl','chem','obsBy','obsView','amObs','svc','opt']);
 function suspGhostOf(p){ const o={}; for(const k of Object.keys(p)){ const v=p[k]; if(SUSP_GHOST_SKIP.has(k)||typeof v==='function'||Array.isArray(v)&&v.length>12)continue; o[k]=v; }
   const g=JSON.parse(JSON.stringify(o)); g.team=null; g.gone=1; return g; }
-function suspCredit(p,s,x,y){ const isP=!!p.isP&&s.pitchers.includes(p.id);
-  if(isP){ const h=lineFor(p,y,s.tid,'1군'); addTo(h,{g:1,gs:p.id===s.sp?.id?1:0,outs:x.outs||0,h:x.h||0,hr:x.hr||0,bb:x.bb||0,hbp:x.hbp||0,so:x.so||0,er:x.er||0,w:0,l:0,sv:0,hld:0,bf:x.bf||0,roe:x.roe||0,e:x.e||0}); return; }
-  if(!((x.pa||0)>0||(x.r||0)>0))return; const h=lineFor(twAs(s,p),y,s.tid,'1군'); addTo(h,Object.assign({g:1},x)); const ps0=s.posOf[p.id]||p.pos; h.pp=h.pp||{}; h.pp[ps0]=(h.pp[ps0]||0)+(x.pa||0); h.pos=ppTop(h.pp)||ps0; }
+function suspCredit(p,s,x,y,T){
+  const isP=!!p.isP&&s.pitchers.includes(p.id);
+  if(!isP&&!((x.pa||0)>0||(x.r||0)>0))return;
+  const h=lineFor(isP?p:twAs(s,p),y,s.tid,'1군');
+  if(isP){
+    addTo(h,{g:1,gs:p.id===s.sp?.id?1:0,outs:x.outs||0,h:x.h||0,hr:x.hr||0,bb:x.bb||0,hbp:x.hbp||0,so:x.so||0,er:x.er||0,w:0,l:0,sv:0,hld:0,bf:x.bf||0,roe:x.roe||0,e:x.e||0});
+    for(const row of T.pbp||[])if(row[2]===p.id){
+      const k=bxSacKey(row); if(k)h[k]=(h[k]||0)+1;
+    }
+  }else{
+    addTo(h,Object.assign({g:1},x));
+    const ps0=s.posOf[p.id]||p.pos;
+    h.pp=h.pp||{}; h.pp[ps0]=(h.pp[ps0]||0)+(x.pa||0); h.pos=ppTop(h.pp)||ps0;
+    playStyleGameStats(T.S,T.pbp||[],p.id);
+  }
+  /* The player will no longer exist when bxFlush runs. Keep his contact
+     data now, but leave the league grid and both pitch ledgers for resume. */
+  const contact=s.bx?.get(p.id);
+  if(contact)bxLine(h,contact);
+}
 function suspGone(p){ if(!p||!(G.suspG||[]).length)return 0; let n=0;
   for(const e of G.suspG){ if(e.y!==G.year||!e.snap||(e.snap.gone&&e.snap.gone[p.id]))continue; let T; try{ T=suspThaw(e.snap); }catch(x){ continue; } let hit=false;
     for(const k of ['h','a']){ const s=T.S&&T.S[k]; if(!s)continue; const inSide=(s.order||[]).includes(p)||(s.out||[]).includes(p)||(s.pitchers||[]).includes(p.id)||(s.box&&s.box.has(p.id)); if(!inSide)continue; hit=true;
-      const x=s.box&&s.box.get(p.id); if(x&&!x.cred){ try{ suspCredit(p,s,x,e.y); }catch(err){ console.error(err); } x.cred=1; } }
+      const x=s.box&&s.box.get(p.id); if(x&&!x.cred){ try{ suspCredit(p,s,x,e.y,T); }catch(err){ console.error(err); } x.cred=1; } }
     if(!hit)continue; const gone={...(e.snap.gone||{}),[p.id]:suspGhostOf(p)}; e.snap=suspFreeze(T); e.snap.gone=gone; n++; }
   return n; }
 /* ---------- doping tests (rare, personality-driven, same rule for every club) ---------- */

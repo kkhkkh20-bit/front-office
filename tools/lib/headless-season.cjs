@@ -18,8 +18,16 @@ const step=()=>{ G.live=null; G.res=null; G.stops=[]; G.matchAwait=null;
   for(const e of (G.evs||[]))if(!e.done)try{ evPick(e.id,e.def??0,true); }catch(x){ e.done=true; }
   if(G.iv&&!G.iv.done){ let k=0; while(!G.iv.done&&k++<9)ivAnswer(0); } if(G.offers&&G.offers.length)try{ answerOffer(G.offers[0].id,false); }catch(x){}
   if(G.draft&&!G.draft.done)try{ advanceDraft(false); }catch(x){}
-  (G.comp||[]).forEach(c=>{ try{ if(c.stage!=='done')compAuto(c); }catch(x){} }); try{ if(rosterN(G.user)>ROSTER_MAX)trimRoster(G.user,ROSTER_MAX); }catch(x){}
+  (G.comp||[]).forEach(c=>{ try{ if(c.stage!=='done')compAuto(c); }catch(x){} }); try{ if(rosterN(G.user)>ROSTER_MAX)trimRoster(G.user,ROSTER_MAX); }catch(x){} try{ if(/^내일 .*전역해 로스터가/.test(blocker()||''))trimRoster(G.user,ROSTER_MAX-Math.max(0,rosterN(G.user,G.day+1)-rosterN(G.user))); }catch(x){} /* the GM's own room for a soldier returning tomorrow (a blocker otherwise; seed 11 stalled on 2028-07-20) */
   if(!G.mgr[G.user]&&(G.mmarket||[]).length){ try{ hireMgr(G.mmarket[0].id,3); }catch(x){} } /* the GM's own decision when the manager slot is empty (a blocker otherwise) */
   replyFA(); const d0=G.day; advance('day'); return G.day!==d0; };
 `,
 };
+
+// Full seeded setup for measurements that need the normal daily step without
+// snapshots. Keep consumers independent of the source text of check-same-output.
+module.exports.measure = String.raw`
+${module.exports.rng}
+const mark=()=>{}, finish=()=>null, NEW_GAME_ONLY=false;
+${module.exports.play}
+`;

@@ -67,9 +67,10 @@ const recF=p=>RT2_ON()?clamp(1+(recV(p)-50)*.006,.8,1.2):1;
 const RT2M={k:1,lean:.05,lo:.75,hi:1.3,q:25,m0:-.65}; /* k: rating points of form per point of matchup; lean: mix tilt per point of batter weakness (bounded lo..hi); q: pitch grade over the pitcher's mean per x1 weight; m0: league mean of the leaned matchup over batter-pitcher pairs (measured 12-13: -.65, sd 2.1), so the league total stays put */
 const _mxW=new WeakMap();
 function famMixOf(prof){ let v=_mxW.get(prof); if(v)return v; const P=prof.pitches||[]; const W={fb:0,brk:0,off:0}, Q={fb:0,brk:0,off:0}; let gm=0, wn=0;
-  for(const x of P){ const w=(x.use!=null?Math.max(.5,x.use)/20:1)*Math.pow(Math.max(.15,(x.value??50)/50),1.6)*(PE_FBK.test(x.name)?1.2:1); gm+=w*(x.value??50); wn+=w; }
+  const weight=x=>peWeight(x,P.length)*(PE_FBK.test(x.name)?1.2:1);
+  for(const x of P){ const w=weight(x); gm+=w*(x.value??50); wn+=w; }
   gm=wn?gm/wn:50;
-  for(const x of P){ const f=pitchFam(x.name), w=(x.use!=null?Math.max(.5,x.use)/20:1)*Math.pow(Math.max(.15,(x.value??50)/50),1.6)*(PE_FBK.test(x.name)?1.2:1); W[f]+=w; Q[f]+=w*clamp(1+((x.value??50)-gm)/RT2M.q,.6,1.6); }
+  for(const x of P){ const f=pitchFam(x.name), w=weight(x); W[f]+=w; Q[f]+=w*clamp(1+((x.value??50)-gm)/RT2M.q,.6,1.6); }
   for(const k of PFAM_K)Q[k]=W[k]?Q[k]/W[k]:1; v={W,Q}; _mxW.set(prof,v); return v; }
 const famLean=f=>clamp(Math.exp(-RT2M.lean*f),RT2M.lo,RT2M.hi);
 /* matchup value (rating points, + = the batter is strong against what this pitcher throws) */
@@ -78,8 +79,14 @@ function pitchMatch(b,p,fs){ if(!RT2_ON()||!b||!p||!p.isP)return 0; let prof; tr
 /* pitch-engine shape (per batter-pitcher pair): whiff and contact quality per pitch from the batter's family skill, mix leaned like the anchor */
 function rt2PESetup(S,b,p,prof){ if(!RT2_ON()||!b||!b.r)return; const F=batFam(b), P=prof.pitches; S.cqT=new Float64Array(S.T);
   let lean=false; for(let t=0;t<S.T;t++){ const f=F[pitchFam(P[t].name)]; S.wf[t]*=Math.exp(-.025*f); S.cqT[t]=.02*f; if(f)lean=true; }
-  if(lean){ const W=peOwnMix(S); for(const w of W)for(let t=0;t<S.T;t++)w[t]*=famLean(F[pitchFam(P[t].name)]); }
-  const ak=(avkV(b)-(b.r.con*.68+b.r.eye*.32))*.02; S.wc2=Math.exp(-ak); } /* avoid-K over what contact/eye alone give: two-strike whiffs */
+  if(lean){ const W=peOwnMix(S); for(let t=0;t<S.T;t++){
+    const weight=famLean(F[pitchFam(P[t].name)]);
+    /* A catcher targeting a weakness adds half the usual log-weight. */
+    const factor=S.weakSpot?weight*Math.sqrt(weight):weight;
+    for(const w of W)w[t]*=factor;
+  } }
+  const con=b.r.con??50, eye=b.r.eye??50;
+  const ak=(avkV(b,con,eye)-(con*.68+eye*.32))*.02; S.wc2=Math.exp(-ak); } /* avoid-K over what contact/eye alone give: two-strike whiffs */
 /* ===== tendencies (owner 12-14: "pulling is a trait, not an ability"): words + this season's real share on screens, never a 1-100 field,
    never in sorting, compare tables, overall, potential, growth or AI value. Labels use the engine's own shares (46b) ===== */
 function sprayPullShare(b,pow){ const h=pullOf(b), pw=cc(pow??b.r.pow,0); return clamp(.40+(pw-.5)*.18+h*.05,.28,.56)+batterSprayPreference(h)*.07; } /* = 46b bipDir pull share */
@@ -91,7 +98,7 @@ const pitGbLabel=p=>{ const g=gbT(p); return g>.5?'땅볼형':g<-.5?'뜬공형':
    sd*.5 scale as pfamTxt), so a player's shape is not read exactly. sd: the report's error when its core tools are estimates; for a pro
    player whose core tools are public (exact report) the covering pro scout's read (none: 7). Display only: id hash, no RNG; engine and AI read the true values */
 function rt2FogSd(p,rp){ if(!p||p.id==null||!rp)return 0; if(!rp.exact)return rp.sd>0?Math.min(rp.sd,12):0; if(p.team===G.user&&!G.unemp)return 0;
-  if(typeof edrRevealOn==='function'&&edrRevealOn())return 0; let sc=null; try{ const ref=p.team!=null?p.team:p.faFrom; sc=ref!=null?coverOf(ref).sc:null; }catch(e){} return sc?clamp(7-(sc.skill||2),2.5,6):7; }
+  if(typeof edrRevealOn==='function'&&edrRevealOn())return 0; let sc=null; try{ const ref=p.team!=null?p.team:p.faFrom; sc=ref!=null?coverOf(ref).sc:null; }catch(e){} return sc?clamp(scCurSd(sc,p),2.5,7):7; } /* S3 12-15: the covering scout's 안목 error (scCurSd), was 7-skill */
 const rt2Fog=(p,rp,k)=>{ const sd=rt2FogSd(p,rp); return sd?hn('rfg'+k+halfK(),p.id)*sd*.5:0; };
 /* ===== field list (screens and editor) ===== */
 /* [key, label, group, side 'b'|'p'|'c'(catcher), editable] */

@@ -6,9 +6,11 @@ const plMag=(k,v)=>{ const a=Math.abs(v), big=k==='press'||k==='sch'||k==='ob'?a
 const plFx=(fx,pre='')=>Object.entries(fx||{}).map(([k,v])=>plTag(`${pre}${PL_FX_L[k]} ${plMag(k,v)}`,v<0?'dn':'up')).join('');
 function plWait(S,k){const A0=PERSONAL_ACT[k];return S.last[k]!=null&&G.day-S.last[k]<A0.days?A0.days-(G.day-S.last[k]):0;}
 function plCard(l,cost,desc,fx,st,attr){const ok=st[1]==='ok';return `<article class="plc${ok?'':' off'}"><header><b>${l}</b><span class="plc-cost num">${cost?money(cost):'무료'}</span></header><p>${desc}</p><div class="plc-fx">${fx}</div><footer><span class="plc-st ${st[1]}">${st[0]}</span><button class="btn small" ${attr}${ok?'':' disabled'}>진행하기</button></footer></article>`;}
-function plAct(S,k,desc,{extra='',st,bond='친밀도'}={}){const A0=PERSONAL_ACT[k],w=plWait(S,k),trip=S.trip&&G.day<S.trip.to;
- const full=A0.cost>0&&S.wk&&S.wk.w===Math.floor(G.day/7)&&S.wk.n>=PL_WEEK;
- st=st||(trip?['출장 중','no']:w?[`${w}일 뒤 가능`,'wait']:full?['이번 주 일정 꽉 참','wait']:S.cash<A0.cost?['잔액 부족','no']:['사용 가능','ok']);
+/* Card status (shared by the profile cards and the player-screen talk menu) */
+function plActSt(S,k){const A0=PERSONAL_ACT[k],w=plWait(S,k),trip=S.trip&&G.day<S.trip.to,full=A0.cost>0&&plWeekFull(S);
+ return trip?['출장 중','no']:w?[`${w}일 뒤 가능`,'wait']:full?['이번 주 일정 꽉 참','wait']:S.cash<A0.cost?['잔액 부족','no']:['사용 가능','ok'];}
+function plAct(S,k,desc,{extra='',st,bond='친밀도'}={}){const A0=PERSONAL_ACT[k];
+ st=st||plActSt(S,k);
  const tired=A0.cost>0&&S.uses&&(S.uses[k]||[]).filter(d=>G.day-d<365).length>=2;
  return plCard(A0.l,A0.cost,desc,(A0.bond?plTag(`${bond} ↑`,'up'):'')+plFx(A0.fx)+extra+(tired?plTag('자주 해서 효과 줄어듦','risk'):'')+plTag(`재사용 ${A0.days}일`,'t'),st,`data-a="personalDo" data-v="${k}"`);}
 /* 결과 안내는 방금 누른 활동이 있는 묶음 위에 띄운다 */
@@ -75,3 +77,29 @@ function personalLifeView(){const S=personalState(),lv=S.life||0,top=UI.personal
   return csec('개인 생활·인맥',`${plStats([['개인 잔액',pmoney(S.cash)],['누적 사용',pmoney(S.spent)],['실무 교육',`${st}/5`,plBar(st*20)],['생활 등급',esc(PERSONAL_LIFE[lv].l)]])}${jump}${trip}${top}${life}${relG}${giveG}${learnG}${honorG}`);}
 Object.assign(A,{plSort(v){ UI.plSort=v; if(UI.pg)UI.pg.personalTarget=0; render(); },plJump(v){ try{ const e=document.getElementById('pl-'+v); if(e)e.scrollIntoView({block:'start',behavior:'smooth'}); }catch(e){} },personalDo(k){if(UI.personalTarget==null){const P=domestic(G.user);UI.personalTarget=P[0]&&P[0].id;}if(UI.personalGmTarget==null){const T=G.teams.filter(t=>t.id!==G.user);UI.personalGmTarget=T[0]&&T[0].id;}const target=k==='agent'?(UI.personalAgent??(G.agents||[]).find(a=>!a.self)?.id):k==='network'?UI.personalGmTarget:UI.personalTarget;UI.personalAt=k;UI.personalMsg=personalActivity(k,target);save();render();},personalLife(){UI.personalAt='life';UI.personalMsg=personalLifeUp();save();render();},gmMeet(){{const w=personalAway();if(w){toast(w);return;}}if(UI.personalGmTarget==null){const T=G.teams.filter(t=>t.id!==G.user);UI.personalGmTarget=T[0]&&T[0].id;}meetOpen('gm',UI.personalGmTarget);},
   personalFound(){UI.personalAt='found';UI.personalMsg=personalFound();save();render();},personalFoundUp(){UI.personalAt='found';UI.personalMsg=personalFoundUp();save();render();},personalTour(k){UI.personalAt='tour';UI.personalMsg=personalTour(k);save();render();},personalGive(k){UI.personalAt='give:'+k;UI.personalMsg=personalGive(k);save();render();},personalCollect(k){UI.personalAt='coll';UI.personalMsg=personalCollect(k);save();render();}});
+/* Player-screen talk menu (cafe 디오 12-15): the same personalActivity acts as 개인 생활 › 관계, opened from the player profile.
+   Same cooldowns, weekly cap, cost and wallet; render reads state only (no G.personal creation). */
+const PL_TALK_TIP='개인 생활 › 관계와 같은 활동입니다. 사비로 내고, 재사용 기간과 한 주 유료 일정 수를 함께 씁니다. 능력치·출전은 바뀌지 않습니다.';
+function plTalkKinds(p){ return ['chat','meal',p.injOut>0?'rehab':null,PERSONAL_ACT.mil&&typeof milServing==='function'&&milServing(p)?'mil':null].filter(k=>k&&PERSONAL_ACT[k]); }
+/* mm-fixed (54_list_tools): at 701-1099px .qacts scrolls sideways (overflow!=visible) and clipped the dropdown, so the menu looked dead (cafe 디오 12-15) */
+function plTalkMenu(p){
+  if(!p||p.team!==G.user||G.unemp||p.foreign||p.joinY>G.year)return '';
+  const S=G.personal||{cash:Math.max(0,G.myC?.earn||0),last:{}};
+  const items=plTalkKinds(p).map(k=>{ const A0=PERSONAL_ACT[k], st=plActSt(S,k), fx=[A0.bond?`친밀도 ${plMag('bond',A0.bond)}`:'',...Object.entries(A0.fx||{}).map(([q,v])=>`${PL_FX_L[q]} ${plMag(q,v)}`)].filter(Boolean).join(' · ');
+    return {a:'pTalk',v:`${k}:${p.id}`,l:A0.l,s:`${A0.cost?money(A0.cost):'무료'} · ${fx} · ${st[0]}`,off:st[1]!=='ok',title:`재사용 ${A0.days}일. ${PL_TALK_TIP}`}; });
+  return moreMenu(items,{label:'선수와 만나기',cls:'pl-talk mm-fixed',ico:`만나기 ${MM_CHEV}`});
+}
+/* Keep the summary on the day of the visit. A refusal can include a relative cooldown. */
+function plTalkNote(p){ const m=UI.pTalkMsg; return m&&p&&m.id===p.id&&m.day===G.day&&!UI.meet?`<p class="note pl-talk-note" role="status">${esc(m.t)}</p>`:''; }
+/* Talk window (owner 12-15: "감독 대화창처럼"): a successful act opens the same 면담 window as the manager/player meetings (53_meeting meetPage),
+   with the place, face, lines from engine 83b plTalkScene (read before the act), 3 answers (words only, same effect) and the result line after
+   the answer, like a manager scene. 면담 마치기/back closes it and returns to the player screen. A refused act shows only the short reason. */
+Object.assign(A,{pTalk(v){ const [k,id]=String(v).split(':'); const p=G.players[+id]; if(!p||!PERSONAL_ACT[k])return;
+  const S0=G.personal, last0=S0&&S0.last?S0.last[k]:undefined, sc=typeof plTalkScene==='function'?plTalkScene(k,p):null;
+  const b0=friendshipScore(p), m0=p.mor??60, l0=friendshipLabel(p);
+  UI.personalTarget=p.id; UI.pTalkMsg={id:p.id,day:G.day,t:personalActivity(k,p.id)};
+  const done=!!(G.personal&&G.personal.last&&G.personal.last[k]===G.day&&last0!==G.day);
+  save(); if(done&&sc&&typeof meetOpen==='function'){ meetOpen('pl',p.id); const M=UI.meet; if(M&&M.k==='pl'&&M.id===p.id){
+      M.pt={sc,end:null,res:plTalkResult(b0,friendshipScore(p),m0,p.mor??60,l0,friendshipLabel(p)),tired:/자주 만나/.test(UI.pTalkMsg.t)?'자주 만나 새 이야기는 줄었음':''};
+      const S=sc.lines.map(x=>x.w==='nar'?{w:'sys',t:p.name+', '+x.t}:{w:x.w,t:x.t}); M.log=M.log.some(x=>x.w==='me')?[...M.log,...S]:S; M.logCount=-1; render(); } return; }
+  render(); if(typeof toast==='function'&&typeof document!=='undefined'&&!document.querySelector('.pl-talk-note')?.offsetParent)toast(UI.pTalkMsg.t); }}); /* PC (FM tabs) hides the profile head row, so a refusal also shows as a toast */

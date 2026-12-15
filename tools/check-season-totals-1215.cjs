@@ -1,0 +1,138 @@
+/* Check unedited postseason snapshots made by perf-long-save-1204.cjs.
+   SNAP_POST=1 SEASONS=2 SNAP=1,2 OUT=<dir> node tools/perf-long-save-1204.cjs
+   node tools/check-season-totals-1215.cjs --history <dir>/long-1-post.json <dir>/long-2-post.json
+   With --history, use a newly simulated postseason with per-game scores and its January report.
+   Omit --history to check a season before the following January has been saved. */
+'use strict';
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const {parseArgs}=require('node:util');
+const {values,positionals}=parseArgs({allowPositionals:true,options:{history:{type:'boolean'}}});
+assert.ok(positionals.length,'Pass at least one long-<n>-post.json file');
+const read=file=>JSON.parse(fs.readFileSync(file,'utf8'));
+
+// The postseason starts in the first file. The following January has both
+// the completed bracket and the independent season summary shown to the GM.
+function verifyPostseason(history,last,stats){
+  const {y,champ,runner,ps}=history;
+  assert.equal(last?.y,y,y+' closing report');
+  assert.equal(last.ps?.y,y,y+' closing bracket');
+  assert.equal(ps?.y,y,y+' archived bracket');
+  assert.deepEqual([last.ps.champ,last.ps.runner],[champ,runner],y+' summary finalists');
+  assert.deepEqual(ps.ks?.slice(0,2),[champ,runner],y+' series finalists');
+  assert.ok(ps.ks[2]===4&&ps.ks[3]<4,y+' championship wins');
+  assert.ok(ps.days?.ks,y+' final missing');
+  let games=0;
+  for(const [round,{d,h,p}] of Object.entries(ps.days)){
+    if(/^tb/.test(round))continue; // Regular-season tiebreak results use tbRes.
+    const label=y+' '+round;
+    assert.deepEqual(last.ps[round],ps[round],label+' series summary');
+    assert.deepEqual(last.ps.days?.[round],ps.days[round],label+' series scores');
+    const [winner,other,w,l]=ps[round];
+    assert.ok(stats.has(winner)&&stats.has(other)&&winner!==other,label+' series clubs');
+    assert.ok(d.length>0&&d.length===h.length&&p?.length===d.length,label+' series log');
+    assert.equal(ps.resD?.[round],d.at(-1),label+' last game date');
+    const tally=[0,0];
+    for(let i=0;i<d.length;i++){
+      assert.ok(Number.isSafeInteger(d[i])&&(i===0||d[i]>d[i-1]),label+' dates');
+      assert.ok(h[i]===winner||h[i]===other,label+' home club');
+      assert.ok(p[i].length===2&&p[i].every(n=>Number.isSafeInteger(n)&&n>=0),label+' score');
+      const [home,away]=p[i];
+      if(home!==away){
+        const seriesWinnerWon=(home>away)===(h[i]===winner);
+        tally[seriesWinnerWon?0:1]++;
+      }
+      if(round==='ks'&&i+1<d.length)assert.ok(Math.max(...tally)<4,label+' game after title');
+      games++;
+    }
+    assert.deepEqual(tally,[w,l],label+' wins from home and away scores');
+  }
+  return games;
+}
+
+function verify(g,january){
+  const y=g.year,season=g.sea;
+  assert.equal(season?.y,y);
+  assert.equal(g.cal?.y,y);
+  assert.equal(g.perfPost,y,'Expected a SNAP_POST snapshot');
+  assert.equal(g.ps?.y,y,'Postseason year');
+  // Future expansion clubs can already have a roster and an empty game log.
+  const ids=Object.keys(season.tl).filter(k=>season.tl[k]?.length).map(Number);
+  assert.ok(ids.length>=2);
+  const clubs=new Set(g.teams.map(t=>t.id));
+  const stats=new Map(ids.map(id=>[id,{bat:{},pit:{}}]));
+  const addRows=(rows,isPitcher,archive)=>{
+    for(const h of rows||[]){
+      if(!h||h.y!==y||h.y2||h.src==='import'||(!archive&&h.lvl!=='1군'))continue;
+      const club=stats.get(h.t);
+      assert.ok(club,`${y} first-team row for inactive club ${h.t}`);
+      const target=isPitcher?club.pit:club.bat;
+      for(const key of ['h','hr','so','bb','hbp',...(isPitcher?['bf','w','l','gs','er']:['pa','r','rbi'])]){
+        const n=h[key]===undefined?0:h[key];
+        assert.ok(Number.isSafeInteger(n)&&n>=0,`${y} club ${h.t} invalid ${key}`);
+        target[key]=(target[key]||0)+n;
+      }
+    }
+  };
+  // Keep every stint for its actual club, plus the other side of two-way careers.
+  for(const p of Object.values(g.players)){
+    addRows(p.hist,p.isP,false);
+    addRows(p.tw?.hist,!p.isP,false);
+  }
+  for(const p of Object.values(g.arch||{})){
+    if(g.players[p.id])continue;
+    addRows(p.rows,p.isP,true);
+    addRows(p.tw?.rows,p.tw?.isP,true);
+  }
+  const unmatched=new Map();
+  let games=0,runs=0,homers=0;
+  for(const id of ids){
+    const log=season.tl[id],record=season.rec[id],label=`${y} club ${id}`;
+    const {bat,pit}=stats.get(id);
+    assert.ok(clubs.has(id),label);
+    let w=0,l=0,t=0,scored=0,allowed=0,hr=0,against=0;
+    for(const [result,us,them,home,other,day,ours,theirs] of log){
+      assert.ok(stats.has(other)&&other!==id,label+' opponent');
+      assert.ok([us,them,day,ours,theirs].every(n=>Number.isSafeInteger(n)&&n>=0),label+' box score');
+      assert.ok(ours<=us&&theirs<=them&&(home===0||home===1),label+' home runs or venue');
+      assert.equal(result,Math.sign(us-them),label+' result');
+      if(result>0)w++;else if(result<0)l++;else t++;
+      scored+=us;allowed+=them;hr+=ours;against+=theirs;
+      // Count both copies, including identical scores on a doubleheader date.
+      const key=(home?[day,id,other,us,them,ours,theirs]:[day,other,id,them,us,theirs,ours]).join('/');
+      const balance=(unmatched.get(key)||0)+(home?1:-1);
+      if(balance)unmatched.set(key,balance);else unmatched.delete(key);
+      if(home)games++;
+    }
+    assert.deepEqual([record.w,record.l,record.t],[w,l,t],label+' standings');
+    assert.deepEqual([pit.w,pit.l,pit.gs],[w,l,log.length],label+' decisions and starts');
+    assert.deepEqual([bat.r,bat.hr,pit.hr],[scored,hr,against],label+' runs and home runs');
+    assert.ok(pit.er<=allowed&&bat.rbi<=scored,label+' earned runs or RBI');
+    runs+=scored;homers+=hr;
+  }
+  assert.equal(unmatched.size,0,`${y} unmatched game ${unmatched.keys().next().value}`);
+  const total=(side,k)=>ids.reduce((n,id)=>n+stats.get(id)[side][k],0);
+  for(const k of ['pa','h','hr','so','bb','hbp']){
+    assert.equal(total('bat',k),total('pit',k==='pa'?'bf':k),`${y} league ${k}`);
+  }
+  let postseason=0;
+  if(january){
+    assert.equal(january.year,y+1);
+    const history=january.history.filter(h=>h.y===y);
+    assert.equal(history.length,1,`${y} history`);
+    const {order,champ,runner}=history[0];
+    assert.equal(order.length,ids.length);
+    assert.deepEqual(new Set(order.map(row=>row.tid)),new Set(ids));
+    assert.ok(stats.has(champ)&&stats.has(runner)&&champ!==runner,`${y} finalists`);
+    postseason=verifyPostseason(history[0],january.last,stats);
+    for(const {tid,w,l,t} of order){
+      const rec=season.rec[tid];
+      assert.deepEqual([w,l,t],[rec.w,rec.l,rec.t],`${y} club ${tid} history`);
+    }
+  }
+  console.log(`PASS ${y} · ${ids.length} clubs · ${games} games · ${runs} runs · ${homers} HR`+(january?' · history · '+postseason+' postseason games':''));
+}
+for(const file of positionals){
+  if(values.history)assert.match(file,/-post\.json$/);
+  verify(read(file),values.history?read(file.replace(/-post\.json$/,'.json')):null);
+}

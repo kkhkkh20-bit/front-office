@@ -1,5 +1,6 @@
 /* Optional report in the normal analysis tab. Uses disposable, offline
-   new games only. Run after build.sh with CHROMIUM_EXECUTABLE_PATH set. */
+   new games only. Run after build.sh with CHROMIUM_EXECUTABLE_PATH set.
+   Pass a packaged site directory with SITE=1 to check deployed assets. */
 const assert=require('node:assert/strict'),path=require('node:path');
 const {reviewBrowser,seedReview}=require('./ui-review-1213.cjs');
 
@@ -38,6 +39,23 @@ function moreGames(){
     whiff:(wh*100).toFixed(1)+'%',rank:pitchStatPercentile(peers,'whiff',wh),sw:r.swings,
     era:pctOf(p,'era',pRate(h).era,y),ev:bxRank(bxPool(y).P,'ev',ev,-1),
     batWhiff:(b.whiffs/b.swings*100).toFixed(1)+'%'};
+}
+// Read the values off the rendered report and rank raw contact counts.
+// In particular, lower EV/HH/Barrels are good for a pitcher, higher for a batter.
+function contactValues(id){
+  const player=G.players[id], arm=!!player.isP, field=arm?'qp':'qb', y=G.year;
+  const sample=seasonTotal(player,y,'1군')[field];
+  const peers=pctPeers(arm,y,(_,h)=>h?.[field]?.[0]>=40).map(([,h])=>h[field]);
+  if(!sample||sample[0]<40||peers.length<15)throw Error('contact sample insufficient');
+  for(const [k,i] of [['ev',1],['hh',4],['brl',5],arm?['gb',7]:['sw',6]]){
+    const v=sample[i]/sample[0], dir=arm&&k!=='gb'?-1:1;
+    const values=peers.map(q=>q[i]/q[0]).sort((a,b)=>dir*(a-b));
+    const rank=Math.round((values.indexOf(v)+values.lastIndexOf(v)+1)*50/values.length);
+    const expected=k==='ev'?v.toFixed(1)+'km/h':(v*100).toFixed(1)+'%';
+    const row=document.querySelector('.sv-stat[data-v="'+k+'"]');
+    const shown=row.querySelector('.sv-value').textContent, pc=row.querySelector('.sv-track b').textContent;
+    if(!values.includes(v)||shown!==expected||pc!==String(rank))throw Error(field+' '+k+' got '+shown+' / '+pc+', expected '+expected+' / '+rank);
+  }
 }
 function boundaries(id){
   const p=G.players[id], y=G.year, ledger=G.pitchY[y], row=ledger[id];
@@ -118,6 +136,10 @@ async function check(app,width){
   assert.equal(await pc('whiff'),data.rank);
   assert.equal(await pc('era'),data.era);
   assert.equal(await pc('ev'),data.ev);
+  await p.evaluate(contactValues,data.id);
+  const tip=k=>p.locator(stat(k)).getAttribute('data-tip');
+  assert.match(await tip('hh'),/153km\/h.*95마일/);
+  assert.match(await tip('brl'),/98마일.*100마일/);
   assert.equal(await text(stat('whiff')+' .sv-value'),data.whiff);
   const box=await p.locator(stat('era')).boundingBox();
   assert.ok(box.y>0&&box.y+box.height<p.viewportSize().height-48,'first row in view');
@@ -126,6 +148,20 @@ async function check(app,width){
   await p.keyboard.press('Escape');assert.equal(await p.locator('#tipb.on').count(),0);
   await p.evaluate(boundaries,data.id);await p.evaluate(archivePool,data.id);
   await mode('years');await change('year',data.y-1);await p.evaluate(layout);
+  await p.evaluate(({id,y})=>{
+    const original=G.bxLg;
+    try{
+      G.bxLg={...original,[y-1]:{'1군':{...original?.[y-1]?.['1군'],hardMin:152}}};
+      const pane=document.createElement('div');
+      pane.innerHTML=savantReport.tab(G.players[id]);
+      for(const k of ['hh','brl']){
+        const help=pane.querySelector('.sv-stat[data-v="'+k+'"]').dataset.tip;
+        for(const season of [y-1,y]){
+          if(!help.includes(season+'년 · '+bxMetricTip(k,season)))throw Error('Missing season-specific rule '+k+' '+season);
+        }
+      }
+    }finally{G.bxLg=original;}
+  },data);
   assert.deepEqual(await p.locator('.sv-person strong span').allTextContents(),[String(data.y-1),String(data.y)]);
   await change('base',data.y-1);assert.equal(await p.inputValue('select.sv-year'),String(data.y));
   await change('base',data.y);
@@ -166,9 +202,17 @@ async function check(app,width){
   await p.evaluate(({bat,y})=>{closeSheets();UI.analysisY=y;A.player(bat);},data);
   await click(tab);await p.evaluate(layout);
   assert.equal(await text(stat('whiffR')+' .sv-value'),data.batWhiff);
+  await p.evaluate(contactValues,data.bat);
   assert.equal(await p.locator(stat('drs')).count(),1);
   if(phone){
     await p.reload({timeout:90000});
+    if(process.env.SITE){
+      // A website reload first returns to the lightweight title screen.
+      // The acknowledged release should stay dismissed on this second visit.
+      await p.waitForFunction(()=>typeof window.fronttimeOpen==='function');
+      assert.equal(await p.locator('.tpn-ok:visible').count(),0);
+      await p.evaluate(()=>window.fronttimeOpen());
+    }
     await p.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length>0,null,{timeout:90000});
     const next=await p.evaluate(seedReview);await p.evaluate(id=>A.player(id),next.bat);
     await click(tab);assert.equal(await text(toggle),'기존 분석');
@@ -183,7 +227,7 @@ async function check(app,width){
 }
 module.exports={moreGames};
 if(require.main===module)(async()=>{
-  const app=await reviewBrowser(path.resolve(__dirname,'../index.html'));
+  const app=await reviewBrowser(process.argv[2]||path.resolve(__dirname,'../index.html'),{site:!!process.env.SITE});
   try{for(const w of (process.env.WIDTHS||'1366,390').split(',').map(Number))await check(app,w);}
   finally{await app.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

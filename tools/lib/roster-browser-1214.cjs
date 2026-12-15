@@ -63,7 +63,7 @@ module.exports=async function runRosterBrowser(test){
     await loadTitle(false);
     await page.evaluate(()=>{DEMO.on=false; A.tsGo('mode');});
     assert.equal(await page.locator('[data-a=hubOpenLink]').count(),0);
-    await click('rsOpen'); await wait(()=>RS_WORLDS[RS_Y0]?.j);
+    await click('rsOpen'); await wait(()=>UI.rs?.tab==='hub'); await click('rsTab','make'); await wait(()=>RS_WORLDS[RS_Y0]?.j);
     await fit('library');
     const output=await test({server,context,page,act,click,wait,loadTitle,fit,download,q,option,set,contents,file,plan});
     assert.deepEqual(posts,[]); assert.deepEqual(errors,[]);

@@ -614,3 +614,6 @@ body .sheet.psh.pf-screen{width:calc(100vw / var(--z,1));max-width:none}
   #sheet .pf-overview .pf-radar .pf-core-cell>span{white-space:nowrap}
 }
 @layer frame{:is(#app,#sheet) .pf-attributes:not(.det-on) .pf-attribute-row.ui-metric.det:not(.dom){display:none!important}} /* the frame layer's !important .ui-metric{display:flex} outranks unlayered rules */
+/* Ratings S3 (12-15): scout 안목 step next to an estimate (help stays in the ? button) */
+.sc-eye{font-size:var(--ui-caption);font-weight:600;color:var(--dim);white-space:nowrap}
+.pf-section-title h3 .sc-eye{margin-left:4px}

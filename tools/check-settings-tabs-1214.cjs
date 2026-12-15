@@ -70,6 +70,33 @@ async function verify(app,w,h){
     const original=await names();
     await p.fill(nick,'가나다라마바사아자차');
     await p.fill('#secNameIn','테스트비서');
+    // A directly uploaded badge and a roster patch share this browser-only
+    // preference. Changing the cap must not edit the badge or save a name.
+    const mode=v=>'[data-a=lgCapMode][data-v='+v+']';
+    assert.equal(await p.getAttribute(mode('upload'),'aria-pressed'),'true');
+    const img=await p.evaluate(id=>{
+      const c=document.createElement('canvas');c.width=c.height=72;
+      const g=c.getContext('2d');
+      g.fillStyle='#ef2048';g.fillRect(1,1,70,70);
+      g.fillStyle='#fff';g.fillRect(14,14,44,44);
+      const src=c.toDataURL(),err=patchImageSet('club:'+id,src);
+      if(err)throw Error(err);
+      return src;
+    },tid);
+    const toggle='[data-a=lgOpen][data-v="'+tid+'"]';
+    const preview='.lg-ed .kit-cap image';
+    await hit(toggle);
+    assert.equal(await p.getAttribute(preview,'href'),img);
+    await seen('cap-upload',false);
+    await hit(mode('auto'));
+    assert.equal(await p.getAttribute(mode('auto'),'aria-pressed'),'true');
+    assert.notEqual(await p.getAttribute(preview,'href'),img);
+    assert.equal(await p.getAttribute('.lg-ed .bup','src'),img);
+    await hit(mode('upload'));
+    assert.equal(await p.getAttribute(preview,'href'),img);
+    await hit(toggle);
+    await p.evaluate(id=>patchImageSet('club:'+id,null),tid);
+    await hit(mode('auto'));
     await choose('view');
     await hit('[data-a=foRatingChoose][data-v=current]');
     await hit('[data-a=foWallChoose][data-v=park]');
@@ -80,6 +107,7 @@ async function verify(app,w,h){
     await hit('[data-a=foSkinChoose][data-v=team]');
     await choose('team');
     assert.equal(await p.inputValue(nick),'가나다라마바사아자차');
+    assert.equal(await p.getAttribute(mode('auto'),'aria-pressed'),'true');
     assert.equal(await p.inputValue('#secNameIn'),'테스트비서');
     assert.deepEqual(await names(),original);
     await layout('legacy');
@@ -135,6 +163,7 @@ async function verify(app,w,h){
     await p.reload({waitUntil:'domcontentloaded',timeout:90000});
     await p.waitForFunction(()=>typeof cfgLegacy==='function');
     assert(await p.evaluate(()=>cfgLegacy()),'legacy preference lost on reload');
+    assert(await p.evaluate(()=>kitAutoCap),'cap logo preference lost on reload');
     assert.deepEqual(errors,[]);
     console.log('PASS',w,current.length,'controls, both layouts, drafts, shortcuts, colour and reload');
   }finally{await p.close();}

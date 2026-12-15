@@ -2,7 +2,8 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const {chromium}=require('playwright'),{startHtmlServer}=require('./lib/ui-server.cjs');
 async function boot(p){await p.evaluate(()=>{DEMO.on=false;newGame(6);G.gmP={...gpDefault(),name:'검수단장',y0:G.year,d0:G.day,bgDone:true};fdStart();fdAdvance(false);let n=0;while(G.fd&&!G.fd.done&&n++<500)fdAdvance(true);hireMgr(G.mmarket[0].id,3);uiSaveSync();G.tut={done:true,step:99};G.medSet=true;UI.title=false;G.stops=[];UI._clk=null;render();});}
-async function reveal(p,selector){await p.evaluate(s=>{workspaceReveal(s);UI._clk=null;},selector);const closed=p.locator('details:not([open]):has('+selector+')>summary');while(await closed.count())await closed.first().click();await p.locator(selector).first().scrollIntoViewIfNeeded();}
+// The click/fill after reveal resolves the target and scrolls it even across portrait redraws.
+async function reveal(p,selector){await p.evaluate(s=>{workspaceReveal(s);UI._clk=null;},selector);const closed=p.locator('details:not([open]):has('+selector+')>summary');while(await closed.count())await closed.first().click();}
 (async()=>{const out=process.env.CAREER_AUDIT_OUT||'/tmp/career-audit-554';fs.mkdirSync(out,{recursive:true});const server=await startHtmlServer(path.join(__dirname,'../index.html')),browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||'/usr/bin/chromium'}),errors=[];
 const page=async c=>{const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));await p.route('https://fonts.googleapis.com/**',r=>r.fulfill({body:'',contentType:'text/css'}));await p.goto(server.url);await p.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length>0);await boot(p);return p;};
 try{

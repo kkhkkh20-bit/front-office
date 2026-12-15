@@ -52,3 +52,101 @@
 .rb-tag.rb-std{color:var(--good);background:#4fc27c1c}
 .rb-tag.rb-boost{color:var(--warn);background:#e8b04a1c}
 .rb-tag.rb-fantasy{color:var(--bad);background:#ef6b5e1c}
+
+/* New game and the editor share actions, but only the new-game hub occupies the whole panel. */
+#app .rs-wrap.hub-wrap{max-width:980px}
+#app .hub-wrap .rs-title{justify-content:space-between;flex-wrap:wrap}
+#app .hub-wrap .hub-panel{min-width:0;min-height:0;padding:var(--space-3)}
+#app .hub-easy{gap:var(--space-3);min-width:0}
+#app .hub-easy :is(.hub-bar,.hub-find,.hub-act,.hub-extra,.hub-help,.hub-work){gap:var(--space-2)}
+#app .hub-easy :is(.hub-help,.hub-work,.hub-extra){display:flex;align-items:center;justify-content:space-between;min-width:0}
+#app .hub-easy :is(.hub-help,.hub-m,.hub-msg,.hub-d,.hub-work,.hub-saved){font-size:var(--fs-ctl);line-height:1.55;overflow-wrap:anywhere}
+#app .hub-easy .hub-help{color:var(--muted)}
+#app .hub-switch{margin-inline-start:auto;flex:none}
+#app .hub-easy .hub-work{padding:var(--space-2);background:var(--fr-open);border-radius:var(--r)}
+#app .hub-easy :is(.hub-saved,.hub-work){color:var(--go-ink)}
+#app .hub-easy .hub-bar{overflow:visible}
+#app .hub-easy .hub-list{gap:0}
+#app .hub-easy .hub-quick{padding:var(--space-3) var(--space-2);grid-template-columns:var(--h-touch) minmax(0,1fr) auto;gap:var(--space-2) var(--space-3);border-block-start:var(--hairline) solid var(--line);background:transparent;border-radius:0}
+#app .hub-easy .hub-quick.expanded{background:var(--bg)}
+#app .hub-easy .hub-cv{--hub-art:var(--h-touch)}
+#app .hub-easy .hub-t{font-size:var(--fs-title);line-height:1.4}
+#app .hub-easy .hub-tx{gap:var(--space-1) var(--space-2)}
+#app .hub-easy .hub-quick:not(.expanded) .hub-d{-webkit-line-clamp:1;color:var(--muted)}
+#app .hub-easy .expanded .hub-d{display:block;white-space:pre-line}
+#app .hub-easy .hub-extra{grid-column:2/-1;flex-wrap:wrap;justify-content:flex-start}
+#app .hub-easy .hub-extra .hub-m{flex:1 1 14em}
+#app .hub-easy .hub-act{min-width:0;flex-wrap:nowrap}
+#app .hub-easy .hub-act .primary{min-width:8em}
+#app .hub-easy .hub-act .hub-options{color:var(--muted)}
+#app .hub-easy .hub-find{flex:1 1 16em;align-items:center}
+#app .hub-easy .hub-find .lnk{flex:none}
+#app .hub-easy :is(.hub-bar,.hub-find,.hub-quick,.hub-extra) .btn{height:auto;min-height:var(--h-ctl);font-size:var(--fs-ctl)}
+#app .hub-easy .hub-act .btn{min-height:var(--h-touch)}
+#app .rs-pick-intro{display:grid;gap:var(--space-1);min-width:0;margin-block:var(--space-2)}
+#app .rs-pick-intro>.row{gap:var(--space-2);align-items:center;flex-wrap:wrap}
+#app .rs-pick-intro b{min-width:0;overflow-wrap:anywhere}
+#app .rs-pick-intro p{margin:0;line-height:1.5}
+#app .rs-comparison th[aria-sort]{color:var(--go-ink)}
+#app .rs-comparison th[aria-sort]::after{content:" ↑"}
+#app .rs-comparison .rs-more-cols{display:none}
+#app .rs-comparison .tpcmp-n .tp-club b{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:9em}
+@media(min-width:900px){
+  #app .hub-wrap .hub-panel{flex:1;display:flex;flex-direction:column;overflow:auto}
+  #app .hub-wrap .hub-easy{display:flex;flex-direction:column;min-height:0;overflow:visible;flex:1}
+  #app .hub-wrap .hub-bar{flex:none}
+  #app .hub-wrap .hub-list{min-height:calc(2 * var(--h-touch));max-height:none;overflow:auto;display:block}
+  #app .hub-wrap .hub-list:has(+.hub-more){min-height:calc(3 * var(--h-touch))}
+  #app .hub-wrap .hub-more{align-self:flex-start}
+  #app .hub-easy .hub-find{max-width:28em}
+  #app .hub-wrap .hub-find{margin-inline-start:auto}
+}
+@media(max-width:899px){
+  #app .hub-wrap .hub-panel{overflow:visible}
+  #app .hub-wrap .hub-list{max-height:none;overflow:visible}
+  #app .hub-easy .hub-quick{grid-template-columns:var(--h-touch) minmax(0,1fr);padding:var(--space-3) 0}
+  #app .hub-easy :is(.hub-extra,.hub-act){grid-column:1/-1}
+  #app .hub-easy .hub-extra .hub-m{flex-basis:100%}
+  #app .hub-easy .hub-act>.primary{flex:1}
+  #app .hub-easy .hub-help{align-items:flex-start}
+  /* On a phone the page scrolls. Keep feedback reachable even on the last post. */
+  #app .rs-home .hub-easy>:is(.hub-work,.hub-msg){position:sticky;top:0;z-index:2;align-self:start;background:var(--panel2);padding:var(--space-2);border-radius:var(--r)}
+  #app .rs-home .hub-easy>.hub-msg{max-height:6lh;overflow:auto}
+  #app .rs-home :is(.hub-work,.hub-msg)>.lnk{min-height:var(--h-touch);min-width:var(--h-touch)}
+  #app .hub-easy .hub-find{flex-basis:100%;order:2}
+  #app .hub-easy :is(.hub-bar,.hub-quick,.hub-extra) :is(.btn,input,.seg button){min-height:var(--h-touch)}
+}
+@media(max-width:760px){
+  #app .rs-comparison .rs-more-cols{display:inline-flex;align-items:center;min-height:var(--h-touch)}
+  #app .rs-comparison .rs-compact :is(td,th):nth-child(n+4):not(:last-child){display:none}
+  #app .rs-comparison .rs-compact .tpcmp-t{min-width:0;font-size:var(--fs-ctl);table-layout:fixed}
+  #app .rs-comparison .rs-compact :is(td,th){padding:var(--space-1);text-align:center;white-space:normal;vertical-align:middle}
+  #app .rs-comparison .rs-compact :is(td,th):first-child{width:32%;text-align:start}
+  #app .rs-comparison .rs-compact .tpcmp-n{display:table-cell}
+  #app .rs-comparison .rs-compact .tp-club{max-width:100%;min-height:var(--h-touch);gap:var(--space-1)}
+  #app .rs-comparison .rs-compact .btn{min-height:var(--h-touch);padding-inline:var(--space-2)}
+  #app .rs-comparison .rs-compact th[aria-sort]::after{content:""}
+  #app .rs-pick-intro .seg{flex:1 1 100%}
+  #app .rs-pick-intro .seg button{flex:1;min-height:var(--h-touch)}
+}
+
+#app .hub-easy .hub-act .btn,#app .start-gallery .mcw-act .btn,#app .rs-launch .btn{--h-ctl:var(--h-bar)}
+#app .rs-choose .tsback{margin-block:var(--space-2)}
+#app .rs-choose .ts-h{margin-block:var(--space-2)}
+#app .rs-choose .fdset{margin-block:0}
+#app .rs-choose .rs-pick-intro>p{max-width:none}
+#app .rs-choose .rs-comparison{margin-top:var(--space-2)}
+@media(min-width:900px){
+  #app .rs-choose{display:flex;flex-direction:column;max-height:calc(100dvh - var(--space-3));overflow:hidden}
+  #app .rs-choose>.tsback{align-self:flex-start}
+  #app .rs-choose>section.card{min-height:0;overflow:auto}
+  #app .rs-choose .rs-comparison .tpcmp-t :is(td,th){padding-block:var(--space-1)}
+}
+@media(max-width:899px){
+  #app .hub-wrap .hub-bar [data-a=hubPubOpen]{order:3;margin-inline-end:auto}
+  #app .hub-easy .hub-quick .hub-act .btn,#app .hub-easy .hub-bar,#app .hub-easy .hub-extra,#app .hub-wrap .rs-title,
+  #app .start-gallery .mcw-act .btn,#app .rs-launch .btn,#app .rs-pick-intro .seg button,#app .rs-comparison .rs-compact .btn{--h-ctl:var(--h-touch)}
+  #app .hub-easy .hub-bar .seg button{padding-inline:var(--space-1)}
+  #app .rs-choose .rs-pick-intro>.row{flex-direction:column;align-items:stretch}
+  #app .rs-choose .rs-pick-intro .seg{flex-basis:auto}
+}

@@ -11,7 +11,7 @@
  --info:#8cdaff;--info-bg:#193e53;--warn-bg:#403522;--danger-bg:#422b24;--good-bg:#193c32;
  --control-mark:#85b5cf;--state-ink:#101b22;--state-0:#ff816b;--state-1:#ffbc58;--state-2:#aab9c8;--state-3:#b5dc74;--state-4:#4adc99;
  --delta-up:#9cc7e6;--delta-up-bg:#22384b;--delta-down:#ffaf83;--delta-down-bg:#48332c;
- --chart-ink:#142b34;--chart-area:#195468;--chart-ref:#fff;--chart-grid:#e3f6f8;
+ --chart-ink:#142b34;--chart-area:#195468;--chart-ref:#fff;--chart-grid:#273e34;--chart-line:#fff;
  --chart-20:#db7758;--chart-40:#edb958;--chart-60:#e6dc73;--chart-80:#a1c96a;--chart-100:#558d6d;
  --grade-low:#97a8b9;--grade-40:#eef2f5;--grade-55:#f7e762;--grade-70:#ffc348;--grade-80:#ff805d;
  /* Earlier red-to-blue steps, lightened for unboxed text on dark surfaces.
@@ -709,6 +709,8 @@ nav.bnav button::before,nav.bnav button.on::before{content:none!important;backgr
 :is(#app,#sheet) :is(.fo-skin-card,.fo-rating-card).card{padding:0;overflow:visible;min-width:0;gap:0}
 :is(#app,#sheet) :is(.fo-skin-card,.fo-rating-card)>.ui-bar{justify-content:space-between;gap:var(--space-1);margin:0}
 :is(#app,#sheet) :is(.fo-skin-note,.fo-rating-note){color:var(--muted);font-size:var(--fs-ctl);font-weight:400}
+.fo-rating-card .fo-radar-classic{display:inline-flex;align-items:center;gap:var(--space-1);font-size:var(--fs-ctl);font-weight:400;white-space:nowrap;cursor:pointer}
+.fo-rating-card .fo-radar-classic input{margin:0;accent-color:var(--control-mark)}
 .fo-skins,.fo-rating-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:var(--space-2);gap:var(--space-1)}
 .fo-skins{grid-template-columns:repeat(10,minmax(0,1fr))}
 .fo-rating-choice>span{position:relative;display:flex;align-items:center;justify-content:center}
@@ -723,8 +725,9 @@ nav.bnav button::before,nav.bnav button.on::before{content:none!important;backgr
 .fo-custom-fields:not([hidden]){
  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:0 var(--space-2) var(--space-2);gap:var(--space-2);
 }
-.fo-custom-fields>.row,.fo-custom-wall{grid-column:1/-1;margin:0;line-height:1.5;font-size:var(--fs-ctl);color:var(--muted)}
+.fo-custom-fields>.row{grid-column:1/-1;margin:0;line-height:1.5;font-size:var(--fs-ctl);color:var(--muted)}
 .fo-custom-fields .row>span{flex:1;min-width:9em}
+.fo-custom-wall{display:block}
 :root:not([data-fo-bg]) .fo-custom-wall{display:none}
 .fo-skin-field,.fo-skin-field label{display:flex;align-items:center;gap:var(--space-1);min-width:0;flex-wrap:wrap}
 .fo-skin-field label{flex:1;min-width:5em;font-size:var(--fs-body);white-space:nowrap}

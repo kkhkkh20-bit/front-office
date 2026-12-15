@@ -1,13 +1,10 @@
 /* Run the regular daily engine for five seasons. Report observed career WAR,
    right-censored at the end of the fifth season (non-debut picks count as zero). */
 const fs=require('node:fs'),path=require('node:path');
-const guard=fs.readFileSync(path.join(__dirname,'check-same-output.cjs'),'utf8');
-const marker='const RUNNER=String.raw'+String.fromCharCode(96);
-const start=guard.indexOf(marker)+marker.length;
-const setup=guard.slice(start,guard.indexOf("runTo('opening'",start));
+const {measure:setup}=require('./lib/headless-season.cjs');
 const engine=fs.readFileSync(process.env.ENGINE||path.join(__dirname,'../dist/engine.js'),'utf8');
-const simulate=new Function('SEED','HASH','NEW_GAME_ONLY','STRIP','report',engine+setup+String.raw`
-const drafted=new Map();
+const simulate=new Function('SEED','report',engine+setup+String.raw`
+const y0=G.year, drafted=new Map();
 const advanceDay=()=>{
   if(step())return true;
   const reason=blocker()||'';
@@ -53,4 +50,4 @@ const observed=records.filter(r=>r.y<y0+4), cohorts=[...new Set(observed.map(r=>
 });
 report({seed:SEED,summary:true,picks:observed.length,r:pearson(observed),cohorts,calls});
 `);
-for(const seed of (process.env.SEEDS||'11,22,33').split(',').map(Number))simulate(seed,()=>'',false,null,row=>console.log(JSON.stringify(row)));
+for(const seed of (process.env.SEEDS||'11,22,33').split(',').map(Number))simulate(seed,row=>console.log(JSON.stringify(row)));

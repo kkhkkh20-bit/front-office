@@ -6,7 +6,7 @@ Use this guide when adding a feature, including screens contributed by a differe
 
 When changing the UI, always keep the previous presentation selectable alongside the new one. Keep earlier options stable across updates. Place the choice where people use it and make switching back obvious. Persist the user's choice across reloads, independently of unrelated settings. Share one set of actions, data, bug fixes and game rules across views. Check both presentations with the same players, switch in both directions and verify the stored choice after a reload. Give the menu path and a comparison in the release notes.
 
-The roster offers 목록 and 클래식 on PC and phones. The separate ability colour control offers 현재 색 and 이전 색 in the display settings. Selecting a skin must leave both preferences intact.
+The roster offers 목록 and 클래식 on PC and phones. The ability colour control offers 현재 색 and 이전 색 in the display settings. The independent 이전 차트 checkbox restores the blue fill and exact-grade markers. The default chart shows the five bands, a solid white outline and no markers. The dashed league reference appears only outside that outline. Keep all three preferences intact when selecting a skin.
 
 Player 분석 opens 기존 분석 by default. Keep the 서번트 리포트 switch inside that tab on both screen sizes. Only the view preference (`fronttime-savant-report`) persists. Check both views, player and season comparisons, and missing samples with `node tools/check-savant-report-1214.cjs`.
 

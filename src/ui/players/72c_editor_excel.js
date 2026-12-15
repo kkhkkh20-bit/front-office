@@ -108,7 +108,7 @@ function exlPatchAlias(files){
   for(const r of read('staff.json')||[])if(r?.values?.image&&r.key?.id!=null)alias['staff-'+r.key.id]=r.values.image;
   return alias;
 }
-async function exlBundleImages(sheets,files,alias={}){
+async function exlBundleImages(sheets,files,alias={},portraits=null){
   const want=new Map();
   const league=exlText(rsLeagueLogo(sheets)?.[1]);
   if(league&&!EXL_IMAGE_OFF.includes(league))want.set(league,true);
@@ -123,13 +123,17 @@ async function exlBundleImages(sheets,files,alias={}){
   const map=Object.create(null), done=new Map(), unique=new Set();
   const charge=src=>{ if(!src||unique.has(src))return 0; unique.add(src); return src.length; };
   let size=0;
+  const logos=new Set([...want].filter(([,logo])=>logo).map(([v])=>exlImageRef(v)));
   for(const [k,n] of pick){
-    const logo=[...want].some(([v,l])=>l&&exlImageRef(v)===k);
+    const logo=logos.has(k);
     if(done.has(n+'|'+logo)){ const v=done.get(n+'|'+logo); map[k]=v.src; if(v.small)map[k+':small']=v.small; continue; }
     const ext=EXL_IMG_RE.exec(n)[1].toLowerCase();
     const type=ext==='svg'?'image/svg+xml':ext==='jpg'||ext==='jpeg'?'image/jpeg':'image/'+ext;
     try{
-      const img=await patchNormalizeImage(new Blob([files[n]],{type}),logo,true,logo);
+      // Exact photo paths already decoded by patchReadFile for this archive.
+      // Keep separate logo processing, matching and the workbook size limit.
+      const hit=!logo&&n.startsWith('photos/')&&portraits&&Object.hasOwn(portraits,n)&&portraits[n];
+      const img=hit||await patchNormalizeImage(new Blob([files[n]],{type}),logo,true,logo);
       const src=logo?img.large:img, small=logo&&img.small!==src?img.small:null;
       if((size+=charge(src)+charge(small))>PATCH_IMAGES_MAX){errors.push('그림 용량 합계가 '+PATCH_IMAGES_MAX/1e6+'MB를 넘어 나머지 그림은 건너뜁니다.');break;}
       map[k]=src; if(small)map[k+':small']=small; done.set(n+'|'+logo,{src,small});
@@ -215,7 +219,7 @@ function rsRestartView(S){
     <button class="btn" data-a="rsExport"${canSave?'':' disabled'}>로스터 파일 저장</button></div>
   ${info?'<div>이 브라우저에서 다시 쓸 때는 사본을 저장하세요. 다른 기기로 옮기거나 따로 보관할 때는 파일을 받으세요.</div>':''}
   ${rsWasPatch(G)?'<p class="small warn">.fopatch에서 시작한 명단입니다. 이 사본으로도 래더·프런트컵에 참여할 수 없습니다.</p>':''}
-  <p class="small muted">새 게임 → 로스터 모드에서 사본을 고르거나 ‘파일 추가’로 여세요. 원래 저장은 그대로 남습니다.</p></div>${info?rsRestartClubs(list):''}`;
+  <p class="small muted">새 게임 → 로스터 모드에서 사본을 고르거나 ‘파일 열기’로 여세요. 원래 저장은 그대로 남습니다.</p></div>${info?rsRestartClubs(list):''}`;
 }
 function exlView(S){
   const p=S.exlPreview;

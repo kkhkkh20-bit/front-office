@@ -52,6 +52,38 @@ function rseOpen(o){
   if(o.data&&o.data.sheets)s.y=rsSettings(o.data.sheets).y||RS_Y0;
   UI.sstep='rsedit'; rseBuild(); render(); window.scrollTo(0,0);
 }
+/* Previewing an external sheet materializes every rating, even when a creator
+   left it blank. Keep the original empty inputs on a unique match so that
+   later season edits are evaluated on save. A shared patch or game export
+   may carry overrides outside this sheet and is already a complete snapshot. */
+function rseKeepAutoCells(source,dest){
+  const h=source[0].map(exlText), H=dest[0].map(exlText), index=new Map(), unique=new Set(), duplicate=new Set();
+  if(!['이름','구단','생년월일'].every(k=>h.includes(k)&&H.includes(k)))return;
+  for(const row of source.slice(1)){
+    if(!Array.isArray(row)||!exlText(row[h.indexOf('생년월일')]))continue;
+    const key=rsRowKey(h,row);
+    index.set(key,index.has(key)?null:row);
+  }
+  for(const row of dest.slice(1)){
+    const key=rsRowKey(H,row);
+    if(unique.has(key))duplicate.add(key);
+    unique.add(key);
+  }
+  const cols=labels=>labels.map(label=>[h.indexOf(label),H.indexOf(label)]).filter(([,i])=>i>=0);
+  const ratings=keys=>cols([...keys.map(k=>EDR_RL[k]),exlRxLabel('vl'),exlRxLabel('vr')]);
+  const bat=ratings(RS_AUTO_B), pit=ratings(RS_AUTO_P), velo=cols(['평균 구속']);
+  const mix=cols(EXL_PITCH_COLS.filter(([k])=>k!=='ars.velo').map(c=>c[1]));
+  for(const row of dest.slice(1)){
+    const key=rsRowKey(H,row), orig=index.get(key);
+    if(!orig||duplicate.has(key))continue;
+    const blank=([i])=>i<0||exlText(orig[i])==='';
+    const clear=list=>{for(const pair of list)if(blank(pair))row[pair[1]]='';};
+    if(Object.hasOwn(EXL_PIT_POS,exlText(row[H.indexOf('포지션')]).toUpperCase())){
+      clear(pit); clear(velo);
+      if(mix.every(blank))clear(mix);
+    }else clear(bat);
+  }
+}
 function rseBuild(){
   const s=UI.rse; if(!s||s.sheets||s.fail)return;
   const w=rsWorld(s.y); if(!w.j)return;
@@ -86,6 +118,7 @@ function rseBuild(){
           tags.set(key,tags.has(key)?'':tag);
         }
         const P=s.sheets.선수, H=P[0], c=H.indexOf(RS_PICTURE_KEY);
+        if(!s.src.patch&&!set?.origin&&!p.errors.length)rseKeepAutoCells(source,P);
         for(const row of P.slice(1)){
           const file=tags.get(rsRowKey(H,row));
           if(file&&c>=0&&!EXL_IMAGE_OFF.includes(file)&&!exlText(row[H.indexOf('사진')]))row[c]=file.split(/[\\/]/).pop();
@@ -118,7 +151,7 @@ function rseWorldReady(y){ const s=UI.rse; if(!s)return;
   else if(!s.sheets&&s.y===y)rseBuild();
   else if(s.wantCheck===y){ s.wantCheck=null; rseRunCheck(); }
   render(); }
-const rseCheckOf=p=>({total:p.summary?.players||0,edit:p.edit||0,auto:p.auto||0,autoEst:p.autoEst||0,players:p.players,clubs:p.clubs||[],stats:p.stats,errors:p.errors||[],warnings:p.warnings||[],notes:p.notes||[]});
+const rseCheckOf=p=>({total:p.summary?.players||0,edit:p.edit||0,auto:p.auto||0,autoEst:p.autoEst||0,autoMatch:p.autoMatch||0,autoMix:p.autoMix||0,players:p.players,clubs:p.clubs||[],stats:p.stats,errors:p.errors||[],warnings:p.warnings||[],notes:p.notes||[]});
 /* sheets as written to the file; copies, because applying a file strips columns from what it is given */
 function rseOut(s){ const o={}; for(const k of ['로스터','구단','선수','기록','스태프','설명'])if(s.sheets[k])o[k]=s.sheets[k].map(r=>Array.isArray(r)?r.slice():r); return o; }
 function rseRunCheck(){
@@ -193,7 +226,7 @@ function rseSide(s){
     <div class="small row between"><span>시즌·통산 기록</span><b>${s.sheets.기록.length-1}행</b></div>
     <div class="rse-audit" data-rse-audit>
     ${s.stale?'<p class="small muted">변경 사항을 다시 검사해 주세요.</p>':!c?'<p class="small muted">검사하면 새 게임에서 건너뛸 항목과 선수단 구성을 확인할 수 있습니다.</p>':`
-    <p class="small">적용 후 ${c.total}명 · 추가 ${c.players}명 · 수정 ${c.edit}명</p>${c.auto?`<p class="small">능력치 자동 설정 ${c.auto}명 · 기록 참고 ${c.autoEst}명</p>`:''}
+    <p class="small">적용 후 ${c.total}명 · 추가 ${c.players}명 · 수정 ${c.edit}명</p>${rsAutoSummary(c)}
     ${c.errors.length?`<details class="bad" open><summary>건너뛸 항목 ${c.errors.length}건</summary>${rseErrors(c.errors,true)}</details>`:''}
     ${c.warnings.length?`<details open><summary>확인할 점 ${c.warnings.length}건</summary>${rseErrors(c.warnings)}</details>`:''}
     ${c.notes.length?`<details><summary>참고 ${c.notes.length}건</summary>${rseErrors(c.notes)}</details>`:''}
