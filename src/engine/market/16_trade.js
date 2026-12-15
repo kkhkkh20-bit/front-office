@@ -63,7 +63,16 @@ function projO(p,i,dp,E){ const o=ovr(p)+pvShift(p)+(i===0?condOf(p)*.3:0); cons
   if(E!=null&&p.age+k>26&&p.age<E){ const g=Math.max(0,potAI(p)+(dp||0)-ovr(p)), D=Math.max(1.5,(p.age<=25?26:E)-p.age+1.5); return o+g*Math.min(1,Math.min(k,E-p.age+1)/D)-Math.max(0,Math.min(k,p.age+k-30))*1.3; } /* growth no longer stops at 26: up to 25 the curve below is kept and simply reaches its end; from 26 even growth to E, then the 31+ decline */
   if(p.age+k<=26){ const g=Math.max(0,p.pot+(dp||0)-ovr(p)); /* dp: 보는 구단의 잠재력 추정 오차(potSeenD) */ return o+g*Math.min(1,k/Math.max(1.5,26-p.age+1.5)); } /* 성장 곡선(04_growth)과 같게: 정점(26세)까지 남은 해에 고르게 큰다 */
   const old=Math.max(0,Math.min(k,p.age+k-30)); /* 앞으로 31세 이상으로 보낼 해 수 */ return o-old*1.3; }
-function ctrlYears(p){ if(p.foreign)return 1; if(p.faC||p.ext)return faRqHold(p)?Math.max(1,p.yrs||1,clamp(faLeft(p),1,6)):Math.max(1,p.yrs||1); /* owner 12-04: a short FA deal ending before re-qualification keeps the club's reserve control until then */ /* 비FA 다년계약(ext)도 계약 연수로(커뮤니티 11-13: 다년계약한 선수가 코치진 보고에 FA로 나옴) */ if(p.extNext)return 1+p.extNext.years; return clamp(faLeft(p),1,6); } /* 보유 가능 기간: 선수 계약 설명(ctText)과 같은 FA 시점 */
+// A signed extension controls the seasons after the current one, even if
+// the player is still finishing an earlier FA or non-FA contract. Legacy
+// offer estimates that do not price that future deal use the current term.
+function ctrlYears(p,currentFirst=false){
+  if(p.foreign)return 1;
+  const active=p.faC||p.ext;
+  if(p.extNext&&!(currentFirst&&active))return 1+p.extNext.years;
+  if(!active)return clamp(faLeft(p),1,6);
+  return faRqHold(p)?Math.max(1,p.yrs||1,clamp(faLeft(p),1,6)):Math.max(1,p.yrs||1);
+}
 let _tcC={k:null,m:{}};
 function teamCtx(t){ const k=G.year+':'+G.day; if(_tcC.k!==k||_tcC.g!==G)_tcC={k,g:G,m:{}}; if(_tcC.m[t.id])return _tcC.m[t.id];
   const per=period(); const st=per==='season'&&G.day>G.cal.open+20?standingsNow():null; const rk=st?st.findIndex(x=>x.tid===t.id)+1:null;
@@ -172,7 +181,7 @@ function tvalPre0(t,p,dir){ const c=teamCtx(t);
   // An agreed extension replaces the arbitration estimate starting next
   // year, even if the player is still finishing a previous multi-year deal.
   const next=p.extNext&&aiRecruitOn(t.id)?p.extNext:null;
-  const ny=next?1+next.years:ctrlYears(p); let v=0; const sd=seenDelta(t,p), dp=dir==='in'?potSeenIn(t,p):potSeenD(t,p); /* 사 오는 쪽은 좋게 본 몫을 크게 깎는다: 파는 구단이 자기 선수를 더 잘 안다(사람 단장도 남이 내놓는 유망주는 의심한다). 공략 방지 */ const cur=ovr(p)+sd; /* sd: AI 단장 눈에 보이는 능력(성적의 운 반영), dp: 남의 선수 잠재력은 스카우트 추정 */
+  const ny=ctrlYears(p,!next); let v=0; const sd=seenDelta(t,p), dp=dir==='in'?potSeenIn(t,p):potSeenD(t,p); /* 사 오는 쪽은 좋게 본 몫을 크게 깎는다: 파는 구단이 자기 선수를 더 잘 안다(사람 단장도 남이 내놓는 유망주는 의심한다). 공략 방지 */ const cur=ovr(p)+sd; /* sd: AI 단장 눈에 보이는 능력(성적의 운 반영), dp: 남의 선수 잠재력은 스카우트 추정 */
   const pw=trProsMul(p,dp)>1?TR_TUNE.prosW:0; /* 11-18 4차: 고잠재 유망주는 성장 반영을 +0.1, 내다보는 기간 +1년 */ const E=aiGrowOn()?aiGrowEnd(t,p):null; const HL=c.H+(pw?1:0), XT=prosTail(p,dp,HL), GW0=aiGrowOn()?aiGrowW(t):0, GW=XT?GW0*(dir==='in'?.6:1):1, OWN=!!GW0&&dir==='out'&&p.team===t.id&&p.age<=24; /* owner 12-05: prime years of a growing prospect, weighted by the club's growth weight; a buying club counts only 60% of it (another club's prospect is trusted less, anti-exploit) */ for(let i=0;i<HL+XT;i++){ const tw=i>=HL?GW:1; let o=projO(p,i,dp,E)+sd; if(o>cur){ const rb=t.mode==='rebuild'; let f=i===0?(rb?.85:.8):i<=1?(rb?.7:.62):(rb?.6:.5); if(OWN&&i>=1)f=Math.max(f,i<=1?.62+.15*GW0:.55+.25*GW0); o=cur+(o-cur)*Math.min(1,f+pw); } /* owner 12-05: a club trusts the growth of its OWN young player more (it sees him daily and knows his potential), by its growth weight; buying stays as before (anti-exploit) */ /* 먼 미래 성장일수록 더 불확실하다 */ const d=Math.pow(.85,i); const w=seasonWorth(o)*(i===0?c.now:1)*d; /* KBO 구단은 먼 미래보다 지금을 더 친다 */
     if(i>=ny){ v+=w*.55*tw; continue; }
     const sal=next&&i>0?aiExtensionCost(next)/100:

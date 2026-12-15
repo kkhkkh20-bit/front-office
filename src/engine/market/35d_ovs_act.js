@@ -245,8 +245,7 @@ function aiImportInquiry(t){
   if(!aiRecruitOn(t.id)||ovqUsed(t.id)>=OVQ.per-1)return null;
   const plan=aiImportPlan(t.id);
   if(!plan||G.ovsInq?.L?.some(r=>r.tid===t.id&&G.day-r.d<28))return null;
-  const w=plan.incumbents.filter(p=>p.fBad||ovr(p)<=(plan.race?58:55))
-    .sort((a,b)=>Number(!!b.fBad)-Number(!!a.fBad)||ovr(a)-ovr(b)||a.id-b.id)[0];
+  const w=aiImportWeak(plan);
   return w?{kind:'용병',isP:w.isP}:null;
 }
 function ovqAiWeek0(){ if(WORLD_BUILD)return 0; const me=ME(); let n=0; for(const t of G.teams){

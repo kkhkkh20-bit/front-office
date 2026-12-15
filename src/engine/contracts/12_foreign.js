@@ -325,12 +325,102 @@ function fFocusOpts(f){ if(!f||f==='all'||R()>=.75)return {}; if(f==='P'||f==='S
 function setIntlFocus(r,f){ if(!IREG[r]||!FFOC.some(x=>x[0]===f))return; (G.intlFocus=G.intlFocus||{})[r]=f; if(f==='all')delete G.intlFocus[r]; }
 /* Shared with the scouting panel; this is a probability, not a guaranteed arrival. */
 const scFindChance=(lv,s)=>lv>=1?.13*lv+(s?s.skill*.04:0):.03;
-/* 매주 스카우트 발굴: 우리는 스카우트망 지역에서, 다른 구단은 스카우트 수준에 따라 */
-function scoutFindWeek(silent){ const o=dobj(G.day); if(!(foreignOpen()||o.m===10||o.m===11))return; G.fmarket=G.fmarket||[]; if(G.fmarket.filter(id=>!(G.players[id]&&(G.players[id].fpt||G.players[id].fge))).length>=70)return; /* review6 12-12 (main RNG): winter top-up candidates (fpt, keyed stream) are not counted, so the weekly main draws run as before carry-foreign */ const found=[];
-  if(!G.unemp){ for(const r of Object.keys(IREG)){ const lv=intlLv(r); const isc=intlScoutFor(r); const ch=scFindChance(lv,isc); if(R()<ch){ const asia=IREG[r].asia; const fo=fFocusOpts((G.intlFocus||{})[r]); const q=newForeign(asia?'아시아':'용병',{src:'scout',finder:G.user,flv:lv+(isc?isc.skill/3:0),reg:r,...(fo.isP!=null?{isP:fo.isP}:{}),...(fo.pos?{pos:fo.pos}:{})}); if(fo._f==='SP'){ q.r.sta=Math.max(q.r.sta,60); q.role='SP'; } else if(fo._f==='RP'){ q.r.sta=Math.min(q.r.sta,44); q.role='RP'; } G.fmarket.push(q.id); found.push(q); } } try{ sisLeadWeek(found); }catch(e){} }
-  for(const t of G.teams){ if(t.id===G.user)continue; const lv=fScoutLv(t.id); if(R()<.12+lv*.05){ const q=newForeign(R()<.25?'아시아':'용병',{src:'scout',finder:t.id,flv:lv}); G.fmarket.push(q.id); } }
-  void silent; /* 발굴 소식은 보내지 않는다: 외국인 시장에서 '우리 스카우트 발굴'로 표시하고 관찰 메모를 자세히 보여 준다 */
-  return found; }
+// Both sides use the same focus, regional skill, player generator and
+// exclusive period. A focus steers the search, never the player's grade.
+function fRegionLead(tid,r,lv,isc,focus){
+  const fo=fFocusOpts(focus);
+  const q=newForeign(IREG[r].asia?'아시아':'용병',{
+    src:'scout',finder:tid,flv:lv+(isc?isc.skill/3:0),reg:r,
+    ...(fo.isP!=null?{isP:fo.isP}:{}),...(fo.pos?{pos:fo.pos}:{})
+  });
+  if(fo._f==='SP'){ q.r.sta=Math.max(q.r.sta,60); q.role='SP'; }
+  else if(fo._f==='RP'){ q.r.sta=Math.min(q.r.sta,44); q.role='RP'; }
+  G.fmarket.push(q.id);
+  return q;
+}
+function aiImportWeak(plan){
+  return plan.incumbents.filter(p=>p.fBad||ovr(p)<=(plan.race?58:55))
+    .sort((a,b)=>Number(!!b.fBad)-Number(!!a.fBad)||ovr(a)-ovr(b)||a.id-b.id)[0];
+}
+function aiImportAssignment(tid){
+  const preview=!foreignOpen();
+  if(preview&&(period()!=='off'||G.day<KD(10,1)))return null;
+  if(!fReplLeft(tid))return null;
+  // Fall assignments can anticipate an expiring contract, even when the
+  // player is still registered. Only count commitments for the target year.
+  const y=preview?G.year+1:sponSeason();
+  const players=fStayOf(tid).filter(p=>p.foreign==='용병'&&(!preview||foreignCommitSalary(p,y)>0));
+  let out;
+  if(players.length>=fMaxYB(tid,y)){
+    const plan=aiImportPlan(tid,true), old=plan&&aiImportWeak(plan);
+    if(!old)return null;
+    if(old.isP)return 'SP';
+    out=old.id;
+  }else if(players.filter(p=>p.isP).length<2)return 'SP';
+  const {bar}=aiRecruitBoard(tid,out);
+  return FIELD.reduce((a,b)=>bar[b]<bar[a]?b:a);
+}
+// Use the existing participation roll once. The best staffed regular
+// import region can cover the gap above the general department's chance.
+// One outstanding regional lead per club protects the shared pool. Keep
+// the main-stream weekly limit independent, as with winter agency top-ups.
+function aiRegionFind(t,roll){
+  if(!aiRecruitOn(t.id)||!(t.cash>0)||planOf(t)==='tight')return;
+  let best=null;
+  for(const r of ['us','la']){
+    const lv=intlLv(r,t.id), staff=intlScoutFor(r,t.id);
+    if(!lv||!scNewForeignInfo(t.id,r))continue;
+    const isc=scAdapting(staff)?null:staff, chance=scFindChance(lv,isc);
+    if(roll<chance&&(!best||chance>best.chance))best={r,lv,isc,chance};
+  }
+  if(!best||G.fmarket.some(id=>{
+    const p=G.players[id];
+    return p?.fRegional&&p.team==null&&p.fknow?.[0]===t.id;
+  }))return;
+  const focus=aiImportAssignment(t.id);
+  if(!focus)return;
+  const {r,lv,isc}=best;
+  return withRng(rngHash('importRegion',G.day,t.id,r),()=>{
+    const p=fRegionLead(t.id,r,lv,isc,focus);
+    p.fRegional=1;
+    if(aiImportGrade(t.id,p)>=50)aiImportTrack(t.id,p);
+    return p;
+  });
+}
+// Regional finds should neither displace a GM's sister-club tip nor
+// suppress the usual roster refresh. Winter agency previews and top-ups
+// have a separate exemption for the weekly 70-candidate threshold.
+function fScoutPoolCount(weekly=false){
+  return (G.fmarket||[]).filter(id=>{
+    const p=G.players?.[id];
+    return !p||!p.fRegional&&!(weekly&&(p.fpt||p.fge));
+  }).length;
+}
+function scoutFindWeek(silent){
+  const o=dobj(G.day);
+  if(!(foreignOpen()||o.m===10||o.m===11))return;
+  G.fmarket=G.fmarket||[];
+  if(fScoutPoolCount(true)>=70)return;
+  const found=[], assignments=[];
+  if(!G.unemp){
+    for(const r of Object.keys(IREG)){
+      const lv=intlLv(r), isc=intlScoutFor(r);
+      if(R()<scFindChance(lv,isc))found.push(fRegionLead(G.user,r,lv,isc,G.intlFocus?.[r]));
+    }
+    try{ sisLeadWeek(found); }catch(e){}
+  }
+  for(const t of G.teams){
+    if(t.id===G.user)continue;
+    const lv=fScoutLv(t.id), roll=R();
+    if(roll<.12+lv*.05){
+      const q=newForeign(R()<.25?'아시아':'용병',{src:'scout',finder:t.id,flv:lv});
+      G.fmarket.push(q.id);
+    }else if(!silent&&aiRecruitOn(t.id))assignments.push({t,roll});
+  }
+  // Finish every legacy draw before allocating new player IDs.
+  for(const {t,roll} of assignments)aiRegionFind(t,roll);
+  return found;
+}
 function refreshFMarket(n,drop){
   /* 에이전트 공용 후보를 최소 인원으로 유지하고, 오래 팔리지 않은 후보는 시장을 떠난다(관찰 중이면 남김) */
   G.fmarket=(G.fmarket||[]).filter(id=>G.players[id]&&G.players[id].team==null); const W=new Set((G.fwatch||[]).concat(...Object.values(G.fwatchT||{})).map(w=>String(w&&w.id)));for(const w of G.ovw||[])if(!(G.fwNo||[]).some(id=>String(id)===String(w.id)))W.add(String(w.id)); /* 이직 전 구단에 남겨 둔 관찰 명단도 보호(검수 11-09b) */ for(const id of G.fmarket){ const q=G.players[id]; if(q&&((q.fneg&&q.fneg.dl)||q.fExitD===G.day))W.add(String(id)); } /* 우리 답을 기다리는(협상 기한이 남았거나, 지났지만 아직 결과를 처리하지 않은) 후보도 정리·교체에서 뺀다(검수 11-09zl: 월초 정리가 마감 처리보다 먼저 돌아 삭제) */
@@ -475,11 +565,15 @@ function aiImportOrder(tid,list,out,upgrade=false,board=null){
   const old=upgrade&&G.players[out];
   const floor=old?Math.max(0,aiRecruitFit(board,old).wins)+.2:-Infinity;
   const targets=[], day=G.day+projBack(), year=dobj(day).y;
+  const needStart=!board.squad.some(p=>p.foreign==='용병'&&isSPr(p));
   for(const p of list){
     if(p.fge||!aiRecruitReady(p,day,tid,year))continue;
     const estimate=aiImportGrade(tid,p), fit=aiRecruitFit(board,p,0,estimate);
     if(fit.wins<floor)continue;
-    const value=fScoreBy(tid,p,estimate)+clamp(fit.wins*2.8,-4,6);
+    // When no regular import can start, favor a comparable arm that can
+    // carry a starter's load. A clearly better reliever can still win.
+    const innings=needStart&&p.foreign==='용병'&&isSPr(p)?2.5:0;
+    const value=fScoreBy(tid,p,estimate)+clamp(fit.wins*2.8,-4,6)+innings;
     targets.push({p,value});
   }
   return targets.sort((a,b)=>b.value-a.value||a.p.id-b.p.id).map(x=>x.p);
@@ -548,7 +642,12 @@ function aiForeignSign(tid,q,why,T,swap=T?.swap){
   if(err)return err;
   if(fwatchOn(q.id)&&!G._foNegSign)mail('스카우트팀장',`관찰 후보 ${q.name}, ${tshort(tid)}와(과) 계약`,`관찰 명단에 있던 ${q.name}(${posLabel(q)})을(를) ${tname(tid)}이(가) ${T?`보장 ${money(T.g)}${T.i?` + 인센티브 ${money(T.i)}`:''}`:`연 ${money(q.sal)}`}에 먼저 데려갔습니다.${why||''}`,{kind:'외국인',acts:[{l:'외국인 시장',a:'go',v:'transfer:foreign'}]}); else if(ovr(q)>=60)wire('외국인',`${tshort(tid)}, 외국인 ${posLabel(q)} ${q.name} 영입 (${money(q.sal)})`,{tid,ref:q.id}); }
 /* 스토브리그·캠프 기간: 구단들이 하루하루 시장에서 데려간다. 인기 선수는 몸값이 오른다 */
-function aiForeignDaily(){if(!WORLD_BUILD)fMarketPriceFix(); if(!foreignOpen()||period()==='season')return; const o=dobj(G.day); const pr=G.startY===G.year&&o.m===1?.45:o.m===1||o.m===2?.12:.06;
+function aiForeignDaily(){
+  if(!WORLD_BUILD)fMarketPriceFix();
+  if(!foreignOpen())return;
+  aiImportFollow();
+  if(period()==='season')return;
+  const o=dobj(G.day), pr=G.startY===G.year&&o.m===1?.45:o.m===1||o.m===2?.12:.06;
   // A new career starts on January 2, after the annual network tick.
   // Finish the review before the first real bids. Never run it in newGame.
   if(G.startY===G.year&&o.m===1&&o.d===3&&aiWinOn())
@@ -655,7 +754,12 @@ function aiImportAvailable(t,p,mid,watch=false){
     if(salary+sunk<=t.cash*.30)return true;
     // If the first signing is clearly below a regular, spending one guarantee
     // is defensible only when the club can keep a reserve after its loans.
-    return !sunk&&ovr(p)<52&&t.cash-loanDebt(t.id)-salary>=1500;
+    if(sunk||ovr(p)>=53)return false;
+    const debt=loanDebt(t.id);
+    // At the last preseason review a debt-free team can spend a little
+    // more to correct a weak first signing. Still fund his entire guarantee.
+    const reserve=!debt&&G.day>=KD(3,1)&&G.day<G.cal.open?1000:1500;
+    return t.cash-debt-salary>=reserve;
   }
   const h=seasonCounts(p,G.year,'1군');
   return !h||!(p.isP?h.outs>=90&&pRate(h).era<=4:h.pa>=120&&bRate(h).ops>=.800);
@@ -729,9 +833,27 @@ function aiImportOpportunity(tid,list,negotiating=false){
   return best;
 }
 
-function aiImportPursue(tid){
+// The regular review runs before this week's inquiries and scout finds.
+// Some releases and private leads expire before next week's review. Give
+// the club one follow-up the next day. Use the same full-roster checks,
+// auction and GM response period as any other upgrade.
+function aiImportFollow(){
+  if(!aiWinOn())return;
+  const leads=new Map();
+  for(const id of G.fmarket||[]){
+    const p=G.players[id];
+    if(!p||p.foreign!=='용병'||p.team!=null||p.fge||foHeld(p))continue;
+    const tid=p.inq?.d===G.day-1?p.inq.tid:
+      p.fsrc==='scout'&&p.fday===G.day-1?p.fknow?.[0]:null;
+    if(!aiRecruitOn(tid)||!team(tid)||!fKnows(tid,p)||aiImportWait(tid,p))continue;
+    if(!leads.has(tid))leads.set(tid,[]);
+    leads.get(tid).push(p);
+  }
+  for(const [tid,list] of leads)aiImportPursue(tid,list);
+}
+function aiImportPursue(tid,list){
   return withRng(rngHash('importSearch',G.day,tid),()=>{
-    const target=aiImportOpportunity(tid,(G.fmarket||[]).map(id=>G.players[id]));
+    const target=aiImportOpportunity(tid,list||(G.fmarket||[]).map(id=>G.players[id]));
     if(!target)return 0;
     const {old,q}=target;
     if(foCutIn(tid,q,old.id))return 0;
