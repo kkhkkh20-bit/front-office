@@ -1196,3 +1196,8 @@ See also [staff opinions and manager conversations](#staff-talk-1214).
 
 - `2b99173f2` prevents impossible PA totals when a creator omits season AB. Preserve unknowns and aggregate by season and tier across clubs. Run `QC 12-15 타자 타석` and `QC 12-15 상대 타수`. `9963eeb18` checks every exported history cell against a re-import into a blank copy. Passed 139,083 rows from 25 generated saves. `ccbb1d5d3` checks queued signings before chart inspection.
 - [Reproduction, coverage and commands](qc-1213.md#batting-totals-and-season-checkpoints--dec-15-utc) · [Titles](qc-1213-list.md) · [Rule audits](qc-1213-rules.md).
+
+## 2026-12-15 · codex-qc-1213 · Confirm before refresh
+
+- `1c53e348d` protects the update notification and 3D fallback refresh against lost edits. Keep `saveCurrentConfirmed()` and the game and slot checks. A started write can still fail. Use `node tools/check-update-reload-1215.cjs` and `node tools/check-3d-fallback.cjs`. Verified on top of `d24baf3c8` with identical engine bytes.
+- [Failure reproduction and follow-ups](qc-1213.md#refresh-protection--dec-15-utc) · [Titles](qc-1213-list.md) · [Rule audits](qc-1213-rules.md).
