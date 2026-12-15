@@ -1417,3 +1417,8 @@ See also [staff opinions and manager conversations](#staff-talk-1214).
 
 - [League and expansion evidence](qc-1213.md#league-goals-and-expansion-records--dec-15-utc) · [Korean titles](qc-1213-list.md). Check an overall goal separately from one tagged for a league. The progress denominators differ. Do not classify a new club by its position at the bottom of the preseason list.
 - In January, use the actual regular record, team run totals and postseason seeds from the completed year. A new division map is already active in a 20-club save, even if the previous year only had 18 clubs. The expansion and archived standings checks need a local compressed checkpoint. Production data and existing archives were preserved.
+
+## 2026-12-15 · codex-qc-1213 · Injury edits and mobile controls
+
+- [Treatment edits and actual returns](qc-1213.md#injury-edits-and-pain-treatment--dec-15-utc) · [Navigation and drag tests](qc-1213.md#mobile-game-plan-and-all-star-controls--dec-15-utc) · [Preference paste checks](qc-1213.md#table-preferences-and-combined-verification--dec-15-utc) · [Korean titles](qc-1213-list.md). Pending pain treatment needs explicit recovery before deletion. Previously deleted rows remain unavailable.
+- Two adjacent deployments returned Cloudflare 10013. The existing workflow later verified the prior main `1f181d77b` at 18:28:38 UTC. Check the release of each newer main separately. Verification used local Chromium and generated saves.
