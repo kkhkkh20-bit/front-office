@@ -43,30 +43,48 @@ function rrSolve(A,b){ const n=b.length, M=A.map((r,i)=>r.concat([b[i]]));
   for(let c=0;c<n;c++){ let p=c; for(let r=c+1;r<n;r++)if(Math.abs(M[r][c])>Math.abs(M[p][c]))p=r; const t=M[c]; M[c]=M[p]; M[p]=t;
     for(let r=0;r<n;r++)if(r!==c){ const f=M[r][c]/M[c][c]; for(let k=c;k<=n;k++)M[r][k]-=f*M[c][k]; } }
   return M.map((r,i)=>r[n]/r[i]); }
-/* MAP solve for the stat-driven keys. prior: {key:[mean,sd]} */
+/* MAP solve for the stat-driven keys. prior: {key:[mean,sd]}. Full rosters can pass a sample-aware
+   opts.prior and a weight per season (including a combined pre-history line). Other callers use RR_RECENT. */
 function rrMap(kind,keys,lines,prior){
   const n=keys.length, A=keys.map(()=>Array(n).fill(0)), b=Array(n).fill(0);
   keys.forEach((k,i)=>{ const [m,s]=prior[k]; A[i][i]+=1/(s*s); b[i]+=m/(s*s); });
   const yMax=Math.max(...lines.map(l=>l.y||0)); let used=0;
   for(const L of lines){ const lvl=L.lvl==='퓨처스'?'퓨처스':'1군', model=RR_COEF[kind==='bat'?'bat':'pit'][lvl]; if(!model)continue;
-    const w=RR_RECENT[Math.min(RR_RECENT.length-1,Math.max(0,yMax-(L.y||yMax)))], lg=L.lg&&L.lg.bat?L.lg:(L.lg?rrLgOf(L.lg):null);
+    const w=L.weight??RR_RECENT[Math.min(RR_RECENT.length-1,Math.max(0,yMax-(L.y||yMax)))], lg=L.lg&&(L.lg.bat||L.lg.pit)?L.lg:(L.lg?rrLgOf(L.lg):null);
     if(!(kind==='bat'?L.pa>0:L.bf>0))continue; used+=w*(kind==='bat'?L.pa:L.bf);
-    for(const key in RR_RATES[kind]){ const c=model[key]; if(!c)continue; const o=RR_RATES[kind][key](L); if(!(o.n>0))continue;
+    for(const key in RR_RATES[kind]){ const c=model[key]; if(!c||L.skip?.[key])continue; const o=RR_RATES[kind][key](L); if(!(o.n>0))continue;
       const x=rrMove(kind,key,o.x,lvl,lg), p0=rrClamp(RR_COEF.lg[lvl][kind][key],.005,.995), prec=w/(p0*(1-p0)/o.n+c.m*c.m), y=x-c.b[0];
       for(let i=0;i<n;i++){ b[i]+=prec*c.b[i+1]*y; for(let j=0;j<n;j++)A[i][j]+=prec*c.b[i+1]*c.b[j+1]; } } }
   const x=rrSolve(A,b), r={}; keys.forEach((k,i)=>r[k]=Math.round(rrClamp(x[i],20,80)*10)/10); return {r,used}; }
 /* Prior: 1군 regulars when most of the sample is 1군, 퓨처스 regulars when it is 퓨처스, else every club player of that position/role */
 function rrPrior(kind,lines,key){ let a=0,f=0; for(const L of lines){ const n=kind==='bat'?L.pa||0:L.bf||0; if(L.lvl==='퓨처스')f+=n; else a+=n; } const T=a>=f&&a>0?RR_COEF.pos1:f>0&&RR_COEF.pos2?RR_COEF.pos2:RR_COEF.pos; return T[key]||T.LF; }
 /* Batter: lines (any seasons/levels), opts {pos, def, fRuns, gShare} -> {r:{con,pow,eye,spd,def,vit}, used} */
-function rrEstBat(lines,opts={}){ const pri=rrPrior('bat',lines,opts.pos||'LF'), o=rrMap('bat',RR_RATES.batKeys,lines,pri), r=o.r;
+function rrEstBat(lines,opts={}){ const pri=opts.prior||rrPrior('bat',lines,opts.pos||'LF'), o=rrMap('bat',RR_RATES.batKeys,lines,pri), r=o.r;
   const dm=pri.def[0], ds=pri.def[1];
   r.def=Math.round(rrClamp(opts.def!=null?opts.def:opts.fRuns!=null?dm+rrClamp(opts.fRuns,-20,20)/10*ds:dm,20,80)*10)/10;
   r.vit=Math.round(rrClamp(opts.gShare!=null?pri.vit[0]+(rrClamp(opts.gShare,0,1)-.7)*30:pri.vit[0],25,80)*10)/10;
   return {r,used:o.used}; }
 /* Pitcher: lines, opts {role:'SP'|'RP'} -> {r:{stf,ctl,sta}, used}. Stamina from the newest usage (outs per game, start share) */
-function rrEstPit(lines,opts={}){ const role=opts.role==='SP'?'SP':'RP', pri=rrPrior('pit',lines,role), o=rrMap('pit',RR_RATES.pitKeys,lines,pri), r=o.r;
+function rrEstPit(lines,opts={}){ const role=opts.role==='SP'?'SP':'RP', pri=opts.prior||rrPrior('pit',lines,role), o=rrMap('pit',RR_RATES.pitKeys,lines,pri), r=o.r;
   const U=lines.filter(l=>l.g>0&&l.outs>0).sort((a,b)=>(b.y||0)-(a.y||0)||(a.lvl==='퓨처스')-(b.lvl==='퓨처스'))[0]; /* newest usage, 1군 first; 퓨처스 usage counts half */
-  let sta=pri.sta[0]; if(U){ const c=(U.lvl==='퓨처스'&&RR_COEF.sta2||RR_COEF.sta).b, v=c[0]+c[1]*U.outs/U.g+c[2]*(U.gs||0)/U.g, k=Math.min(1,U.outs/240)*(U.lvl==='퓨처스'?.5:1); sta=sta*(1-k)+v*k; }
+  const usage=L=>{
+    const c=(L.lvl==='퓨처스'&&RR_COEF.sta2||RR_COEF.sta).b;
+    const starts=L.skip?.gs?(role==='SP'?1:0):rrClamp((L.gs||0)/L.g,0,1);
+    return c[0]+c[1]*L.outs/L.g+c[2]*starts;
+  };
+  let sta=pri.sta[0];
+  if(opts.blendUsage){
+    // A single relief outing must not erase a previous season of starts.
+    let sum=0, load=0;
+    for(const l of lines)if(l.g&&l.outs){
+      const k=(l.weight??1)*Math.min(1,l.outs/240);
+      sum+=k*rrClamp(usage(l),20,80); load+=k;
+    }
+    if(load>0)sta+=(sum/load-sta)*Math.min(1,load);
+  }else if(U){
+    const k=Math.min(1,U.outs/240)*(U.lvl==='퓨처스'?.5:1);
+    sta=sta*(1-k)+usage(U)*k;
+  }
   r.sta=Math.round(rrClamp(sta,20,80)*10)/10; return {r,used:o.used}; }
 /* Pool normalization: shift and scale each key so the estimated pool matches a target {key:[mean,sd]} (the default world's
    domestic distribution). strength 0..1 blends toward it. Returns new rating objects; inputs are not changed. */

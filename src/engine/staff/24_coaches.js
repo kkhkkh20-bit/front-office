@@ -49,7 +49,7 @@ function cStrong(c){ const a=cAb(c); return Object.keys(CAB).filter(k=>a[k]>=60)
 function cWeak(c){ const a=cAb(c); return (CDOM[c.role]||[]).filter(k=>a[k]<45); }
 function mkClan(m){ // 이름난 감독은 사단을 거느린다
   const n=m.fame>=80?5:m.fame>=70?4:m.fame>=55?2:0; if(!n)return [];
-  const roles=['hc',...['pc','bc','cc','rc','dc','fm','bp','ab'].sort(()=>R()-.5)].slice(0,n);
+  const roles=['hc',...legacyDrawOrder(['pc','bc','cc','rc','dc','fm','bp','ab'])].slice(0,n);
   return roles.map(r=>mkCoach(r,{clan:m.id,boost:3})); }
 function coachesOf(tid){ return (G.coach&&G.coach[tid])||{}; }
 function effC(c,tid,k,plan){ if(!c||c.sisAway>G.day||(!plan&&!coachActiveNow(c)))return 45; /* plan: 영입·비교 화면은 합류한 뒤 일할 값으로 본다(다음 시즌 합류 코치를 빈자리 값 58로 보여 궁합 탓처럼 보이던 문제, 카페 11-09) */ /* 해외 연수 중이거나 다음 시즌부터 합류하는 코치는 빈자리와 같다(검수 11-09zv #12) */ const m=G.mgr[tid]; let v=c[k||'sk']; if(m&&c.clan&&c.clan===m.id)v+=6; else if(m&&(m.ego||0)>=70)v-=2; return v; }
@@ -63,6 +63,9 @@ function coachFill(){ if(!G.coach)return 0; let n=0;
   /* 명시적으로 비운 null 자리와 기존 코치·계약·기본 지도/육성은 유지한다. */
   if(!G.coachDepthV&&Array.isArray(G.cmarket)){for(const k of COACH_EXTRA_ROLES){let count=G.cmarket.filter(c=>c.role===k).length;while(count<4){G.cmarket.push(generate(k,'market:'+k+':'+count));count++;}}G.coachDepthV=1;}
   for(const c of all())if(!c.ab||Object.keys(CAB).some(k=>!Number.isFinite(c.ab[k])))c.ab={...cAb(c)};
+  /* owner 12-15 (89e): the 12-14 role fit ratio is gone. A coach saved while moved under it (c.hm = his home values) gets that role's own
+     values back (coachSync, the value every screen now shows for the role) and the home record is dropped. Idempotent, no RNG. */
+  for(const c of all()){ if(!c||!c.hm)continue; if(CROLE[c.role]&&c.hm.r!==c.role)coachSync(c); delete c.hm; }
   return n; }
 /* 새 게임 코치진: 우리도 AI처럼26자리를 모두 채워 시작한다(구단주 승인 11-17, 검수 11-17 §5).
    전에는 우리 구단만 자리마다 35% 확률로 비어 시작했다. AI에도 같은 규칙을 넣어 재 보니(리그 4개·auto/proR) 승률은 비슷했지만, 'KBO 편제로 모든 구단이 채워진다'(피드백 11-08c)와 맞지 않아 둘 다 없앴다 */
@@ -139,7 +142,7 @@ function staffCtExtend(x,add){ if(x&&x.role)x.raidSafe=G.day+365; /* 연장한 �
 function ctEndY(x){ if(x.cs!=null&&x.cs>G.year)return x.cs+Math.max(0,x.yrs)-1; return (G.rolled===G.year?G.year+1:G.year)+Math.max(0,x.yrs)-1; }
 const ctLeftTxt=x=>{ const e=ctEndY(x), cur=G.rolled===G.year?G.year+1:G.year; return x.yrs<=0?'계약 끝':e<=cur&&G.rolled!==G.year&&period()!=='pre'&&period()!=='season'?`${e} 시즌으로 만료(결산 때 떠남)`:`${e} 시즌까지`; };
 const ctSeasonsTxt=n=>{ const s=ctStartS(); return n>1?`${s}~${s+n-1} 시즌`:`${s} 시즌`; };
-function hireCoach(id,years,o){ if(G.unemp)return '구단을 맡고 있지 않습니다.'; years=Math.round(+years); if(!(years>=1&&years<=4))return '계약 기간은 1~4년입니다.'; const c=(G.cmarket||[]).find(x=>x.id===id); if(!c)return '후보가 없습니다.'; if(typeof schMarketWhy==='function'){ const why=schMarketWhy(c); if(why)return why; } const to=o&&o.role&&CROLE[o.role]?o.role:c.role; { const why=coachHireWhy(G.user,c,{years,to}); if(why)return why; } /* 우선 협상권·은퇴 나이·계약 연수: AI와 같은 공통 규칙(89d_coach_rules) */ const prem=o&&CM_PREM.includes(o.prem)?o.prem:0; { const why=cRoleWhy(c,to,prem); if(why)return why; } /* 89e 보직 선호: 싫어하는 자리는 거절, 괜찮은 자리는 +10% 이상 */
+function hireCoach(id,years,o){ if(G.unemp)return '구단을 맡고 있지 않습니다.'; years=Math.round(+years); if(!(years>=1&&years<=4))return '계약 기간은 1~4년입니다.'; const c=(G.cmarket||[]).find(x=>x.id===id); if(!c)return '후보가 없습니다.'; if(typeof schMarketWhy==='function'){ const why=schMarketWhy(c); if(why)return why; } const to=o&&o.role&&CROLE[o.role]?o.role:c.role; { const why=coachHireWhy(G.user,c,{years,to}); if(why)return why; } /* 우선 협상권·은퇴 나이·계약 연수: AI와 같은 공통 규칙(89d_coach_rules) */ const prem=o&&CM_PREM.includes(o.prem)?o.prem:0; { const why=cRoleWhy(c,to,prem)||cRoleNo(c,to,prem,G.user); if(why)return why; } /* 89e 보직 선호: 싫어하는 자리는 거절, 괜찮은 자리는 +10% 이상 */
   const contest=!WORLD_BUILD&&!(o&&o.vac)&&c.gmFol?.k!=='me';
   if(contest){
     const why=cmBidWhy(cmBidFunds(G.user,to,cmPremSal(c,prem)));
@@ -164,12 +167,12 @@ const coachBulkList=()=>G.unemp?[]:CKEYS.filter(k=>{ const c=coachesOf(G.user)[k
 function extendCoachesAll(){ const L=coachBulkList(); let n=0; for(const k of L)if(!extendCoach(k,1))n++; return n; }
 /* 우리 코치 승격(PROMO): 2군 투수·타격코치는 1군 같은 자리로, 1군 코치·2군 감독은 수석코치로. 연봉 15% 인상.
    올라갈 자리에 코치가 있으면 그 코치는 비게 되는 자리로 옮긴다(보직 맞교환, 연봉 그대로). 그 코치가 감독 사단이면 감독 관계가 조금 떨어진다. 같은 해 두 번 승격하지 않는다 */
-function promoteTerms(role){ const C=coachesOf(G.user); const c=C[role]; const to=PROMO[role]; if(!c||!to)return null; return {c,to,sal:round5(c.sal*1.15),old:C[to]||null,why:cpFirstWhy(c,to)|| (c.prY===G.year?`${c.name} 코치는 올해 이미 승격했습니다.`:!coachActiveNow(c)?(c.sisAway>G.day?`${c.name} 코치는 교육·연수 중이라(${dmd(c.sisAway)} 복귀) 지금 승격할 수 없습니다. 복귀한 뒤 승격하세요.`:`${c.name} 코치는 아직 합류 전이라(${c.jy??c.cs} 시즌 합류) 지금 승격할 수 없습니다.`):staffPending(C[to])?`${CROLE[to].l}에는 합류 전인 ${C[to].name} 코치가 이미 계약돼 있어 승격할 수 없습니다.`:promoteSwapWhy(C[to],role,to))}; } /* 일하지 않는 코치를 올리면 지금 일하는 1군 코치가 밀려나 1군 자리가 빈자리처럼 된다(검수 11-17 #270) */
+function promoteTerms(role){ const C=coachesOf(G.user); const c=C[role]; const to=PROMO[role]; if(!c||!to)return null; const o0=C[to]||null; return {c,to,sal:round5(c.sal*cRolePayMul(c,to,1.15)),old:o0,osal:o0?round5(o0.sal*(1+cRoleMinPrem(o0,role))):0,why:cpFirstWhy(c,to)||(cRoleTerms(c,to).no?`${c.name} 코치는 ${CROLE[to].l} 자리를 원하지 않습니다.`:'')|| (c.prY===G.year?`${c.name} 코치는 올해 이미 승격했습니다.`:!coachActiveNow(c)?(c.sisAway>G.day?`${c.name} 코치는 교육·연수 중이라(${dmd(c.sisAway)} 복귀) 지금 승격할 수 없습니다. 복귀한 뒤 승격하세요.`:`${c.name} 코치는 아직 합류 전이라(${c.jy??c.cs} 시즌 합류) 지금 승격할 수 없습니다.`):staffPending(C[to])?`${CROLE[to].l}에는 합류 전인 ${C[to].name} 코치가 이미 계약돼 있어 승격할 수 없습니다.`:promoteSwapWhy(C[to],role,to))}; } /* 일하지 않는 코치를 올리면 지금 일하는 1군 코치가 밀려나 1군 자리가 빈자리처럼 된다(검수 11-17 #270) */
 /* the coach pushed down by a promotion is swapped like a role move (89e coachMoveTerms): he refuses a role he dislikes and moves once a year. In promoteTerms so the button is not offered (Codex review 12-02) */
-function promoteSwapWhy(o,role,to){ if(!o)return ''; if(typeof cRolePref==='function'&&cRolePref(o,role)==='dislike')return `${CROLE[to].l} ${o.name} 코치가 ${CROLE[role].l} 자리로 가기를 원하지 않아 승격할 수 없습니다.`; return o.rmY===G.year?`${CROLE[to].l} ${o.name} 코치는 올해 이미 보직을 옮겨 맞바꿀 수 없습니다.`:''; }
+function promoteSwapWhy(o,role,to){ if(!o)return ''; if(typeof cRoleTerms==='function'&&cRoleTerms(o,role).no)return `${CROLE[to].l} ${o.name} 코치가 ${CROLE[role].l} 자리로 가기를 원하지 않아 승격할 수 없습니다.`; return o.rmY===G.year?`${CROLE[to].l} ${o.name} 코치는 올해 이미 보직을 옮겨 맞바꿀 수 없습니다.`:''; }
 function promoteCoach(role){ if(G.unemp)return '구단을 맡고 있지 않습니다.'; const C=G.coach&&G.coach[G.user]; if(!C||!C[role])return '그 자리에 코치가 없습니다.'; const T=promoteTerms(role); if(!T)return `${CROLE[role].l}보다 높은 코치 자리는 없습니다(감독 선임은 감독 화면에서).`; if(T.why)return T.why; /* includes the swap refusals of a role move (promoteSwapWhy) */
-  const {c,to,old}=T; staffAttach(c,'coach');if(old)staffAttach(old,'coach'); c.sal=T.sal; c.prY=G.year; c.role=to; coachSync(c); C[to]=c; C[role]=null; let note=''; /* 새 보직의 세부 능력으로 지도력·육성력을 다시 계산 */
-  if(old){ old.rmY=G.year; old.role=role; coachSync(old); C[role]=old; const m=G.mgr[G.user]; if(m&&!m.interim&&old.clan&&old.clan===m.id){ m.rel=clamp(m.rel-4,0,100); note=` ${m.name} 감독 사단인 ${old.name} 코치가 밀려나 감독이 서운해합니다. 관계 악화.`; } }
+  const {c,to,old}=T; staffAttach(c,'coach');if(old)staffAttach(old,'coach'); c.sal=T.sal; c.prY=G.year; cRoleSet(c,to); C[to]=c; C[role]=null; let note=''; /* 새 보직의 값(89e cRoleSet: 화면에 보였던 그 보직 값, owner 12-15). 승격 자리가 괜찮음·싫어함이면 연봉 요구가 오른다(cRolePayMul) */
+  if(old){ old.rmY=G.year; if(T.osal)old.sal=T.osal; cRoleSet(old,role); C[role]=old; const m=G.mgr[G.user]; if(m&&!m.interim&&old.clan&&old.clan===m.id){ m.rel=clamp(m.rel-4,0,100); note=` ${m.name} 감독 사단인 ${old.name} 코치가 밀려나 감독이 서운해합니다. 관계 악화.`; } }
   staffHistory('coach',c,'보직 승격',G.user,`${CROLE[role].l}에서 ${CROLE[to].l}`); if(old)staffHistory('coach',old,'보직 이동',G.user,`${CROLE[to].l}에서 ${CROLE[role].l}`); const msg=`${c.name} 코치를 ${CROLE[to].l}(으)로 승격했습니다(연 ${money(c.sal)}).${old?` 기존 ${CROLE[to].l} ${old.name}은(는) ${CROLE[role].l}(으)로 옮겼습니다.`:` ${CROLE[role].l} 자리는 비었습니다.`}${note}`; addLog(msg); return {msg}; }
 function clanSev(m){ const C=G.coach&&G.coach[G.user]; if(!C)return 0; return sum((m.clan||[]).map(c=>{ const o=C[c.role]; return o&&o!==c&&!coachHireWhy(G.user,c,{years:coachContractYears(c,Math.min(4,m.yrs||2)),auto:true})?coachSev(o):0; })); }
 function hireClan(m,years){ // 감독과 함께 사단 코치를 데려온다
@@ -200,8 +203,9 @@ function coachYear(){ // 겨울: 계약 정리
   }
   const kept=(G.cmarket||[]).filter(c=>c.fromY===G.year||(cpMarketExtra(c)&&c.cpListed===G.year)||(loyWait(c)&&c.res!==G.user)); /* 감독·단장을 따라 나와 기다리는 코치도 남는다(89b_staff_loyalty) */
   const held=new Set((G.cmarket||[]).filter(c=>(c.age||0)<STAFF_RET_AGE&&((c.res!=null&&team(c.res))||(c.folM&&c.folM.id&&G.year-c.folM.y>=0&&G.year-c.folM.y<=CLAN_WAIT))));
+  let cmc=null; try{ cmc=cmCarryPrep(kept,held); }catch(e){ console.error(e); } /* 91e: unhired market coaches carry over or retire (owner 12-14) */
   refreshCoachMarket(); { const ko=new Set(kept.map(c=>c.ob).filter(Boolean)); G.cmarket=G.cmarket.filter(c=>held.has(c)||!(c.ob&&ko.has(c.ob))); } /* 재생성한 OB 중복만 제거하고 유효 우선권·감독 대기 원본은 지킨다(검수 #516~517). */
-  G.cmarket=G.cmarket.concat(kept.filter(c=>c.age<64&&!G.cmarket.includes(c)));
+  G.cmarket=G.cmarket.concat(kept.filter(c=>c.age<64&&!G.cmarket.includes(c))); try{ cmCarryApply(cmc); }catch(e){ console.error(e); }
   try{ coachVacRound(tid=>vacWhy[tid]||{},G.year+1); }catch(e){} /* 새 시장이 열린 뒤 AI 구단과 (맡겼으면) 우리 구단이 같은 규칙·무작위 순서로 빈자리를 채운다 */
   for(const t of G.teams)interimRefresh(t.id); /* 은퇴·계약 만료·후임 영입이 끝난 현직 명단으로 대행을 정한다. */
   const C=G.coach[G.user]; const empty=CKEYS.filter(k=>!C[k]); if(empty.length)cvacMail(mail('운영팀','코치 자리가 비어 있습니다',`계약이 끝나거나 떠나서 ${empty.map(k=>CROLE[k].l).join(', ')} 자리가 비었습니다. 스태프·육성 → 코치진에서 채워 주세요.${cExpMarketTxt(myExp)}`,{imp:true,kind:'감독',acts:[{l:'코치진 보기',a:'go',v:'staff:coach'}]}));  try{ cpCatchGone(cp0); }catch(e){ console.error(e); } }

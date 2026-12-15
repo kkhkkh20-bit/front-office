@@ -11,7 +11,7 @@ function ovsDetach(p){ delete G.players[p.id]; apDirty(); p.id=ovsNid(); return 
 /* 새 게임 한 번: 시작 세계와 따로 씨앗을 둔 난수로 해외파·후보군을 만든다 */
 function ovsWorldStart(){ if(!G||G.ovsW)return; G.ovsW=1; const n0=G.nextId;
   const seed=rngHash('ovs3',G.year,Object.keys(G.players).length,...G.teams.map(t=>Math.round((t.scoutSd||0)*1e6)));
-  try{ withRng(seed,()=>{ try{ ovsSeedKr(); ovsPregen(); }catch(e){} try{ ovpInit(); ovpPregen(); }catch(e){} }); }finally{ G.nextId=n0; } }
+  try{ withRng(seed,()=>{ try{ if(!G.rsIntl?.players?.length)ovsSeedKr(); ovsPregen(); }catch(e){} try{ ovpInit(); ovpPregen(); }catch(e){} }); }finally{ G.nextId=n0; } }
 /* ----- 3-1 시작 해외파 ----- */
 /* k: 종류 · lg: 계약 리그 · age·o: 나이·국내 능력 범위 · ago: 떠난 지(해외 시즌 수) · rem·amt: 남은 계약 연수(올해 포함)·연봉(만 달러) · p: 나올 확률 */
 const OVS_SEED=[{k:'star',lg:'MLB',age:[29,31],o:[66,69],ago:[2,3],rem:[3,4],amt:[1100,1700],how:'포스팅'},
@@ -64,6 +64,7 @@ const ovpFill=(h,isP)=>{if(h.g==null){const n=isP?h.outs||0:h.pa||0;h.g=n?Math.m
 const ovpLineE=(h,y)=>{ const o={y,l:h.lvl}; for(const k of (h.sim?['sim','stint','c','g','pa','ab','h','d','tr','hr','bb','hbp','so','sb','outs','er','r','rbi','bf','sf','rp','w','l']:['stint','c','g','pa','ab','h','d','tr','hr','bb','hbp','so','sb','outs','er','sf']))if(h[k]||((k==='c'||k==='stint')&&h[k]!=null))o[k]=h[k]; return o; };
 /* 선수 → 후보군 한 줄(능력·성향·지난 기록만) */
 function ovpE(p,lines){ const e={i:p.id,n:p.name,k:p.foreign==='아시아'?1:0,na:p.nat,o:p.orig,P:p.isP?1:0,a:p.age,r:Object.assign({},p.r),pt:Math.round(p.pot*10)/10,th:p.th,bt:p.bt,ad:p.adapt,sx:p.sx||0,m:p.mlbG||0,l:(lines[lines.length-1]||{}).l||p.prevLvl,L:ovsKeepSeasons(lines,OVP.keep)};
+  if(p.race)e.race=p.race;
   if(!p.isP)e.ps=p.pos; else if(p.role)e.ro=p.role; if(p.velo)e.v=Math.round(p.velo*100)/100; if(p.inj!=null)e.in=Math.round(p.inj*1000)/1000; if(p.flaw)e.fl=p.flaw; if(p.ovp)e.s=p.ovp; if(p.ftc)e.tc=1; if(p.aqTy)e.aq=p.aqTy; if(p.addP&&p.addP.length)e.ap=p.addP;
   if(e.l==='트리플A')e.c=p.fkbo&&p.fkbo.c!=null?p.fkbo.c:ovlHashIdx('aaa',p.id,OVL_C.AAA.length); return e; }
 /* 새 후보군 선수: 시장 후보와 같은 식(newForeign)으로 만들고 상주 리그만 남긴다 */
@@ -77,6 +78,7 @@ function ovpObservation(p,c){const now=p.now?.y===G.year?p.now:null;if(!now)retu
 /* 후보군 → 외국인 시장 후보(같은 사람·같은 번호, 지난 기록이 그대로 공개 기록) */
 function ovpP(e){ const O=G.ovp; if(O)O.L=O.L.filter(x=>x!==e);
   const p=newPlayer({age:e.a,isP:!!e.P,base:50,pos:e.ps,foreign:e.k?'아시아':'용병',nat:e.na||null,name:e.n}); delete G.players[p.id]; apDirty(); p.id=e.i; G.players[p.id]=p; apDirty();
+  if(e.race)p.race=e.race;
   p.r=Object.assign({},e.r); p.th=e.th||p.th; p.bt=e.bt||p.bt; if(e.ro)p.role=e.ro; if(e.v!=null)p.velo=e.v; if(e.in!=null)p.inj=e.in; if(e.ap)p.addP=e.ap.slice(); if(p.isP){ delete p.delivery; p.delivery=pitchDelivery(p); }
   p.pot=Math.max(ovr(p),e.pt||0); p.orig=e.o||origOf(p); p.adapt=e.ad??50; p.sx=e.sx||0; if(e.fl)p.flaw=e.fl; p.mlbG=e.m||0;
   const L=e.L||[], [l,l2]=ovsPrevLines(L); const st=x=>{ const {l:lv,...h}=x; h.lvl=lv;if(h.g==null){const n=p.isP?h.outs||0:h.pa||0;h.g=n?Math.max(1,Math.round(n/(p.isP?(isSPr(p)?17:3.5):4.1))):0;}ovpFill(h,p.isP); return h; };
@@ -92,7 +94,15 @@ function ovpPick(kind,o){ const O=G.ovp; if(!O||!O.L.length||R()>=OVP.p)return n
   const C=O.L.filter(e=>e.k===k&&(o.isP==null||!!e.P===o.isP)&&(!o.lvl||e.l===o.lvl)&&(!o.pos||e.ps===o.pos)&&(o.amin==null||e.a>=o.amin)&&(o.amax==null||e.a<=o.amax)&&e.cy!==wk); return C.length?pick(C):null; }
 /* 팔리지 않고 시장을 떠나는 후보: KBO 기록이 없고 34세 이하면 후보군으로 돌아간다(다음 겨울 같은 사람으로 다시 나온다) */
 function ovpCarryCur(p){const now=p.now?.y===G.year?p.now:null,c=p.ovpCur?.y===G.year?JSON.parse(JSON.stringify(p.ovpCur)):null;if(!now)return c;if(!c||c.l!==(now.lvl||c.l))return ovpLineE(now,G.year);/* 원본은 한 시즌 전체다. 입장 때 관측한 표본을 나중 진행률로 다시 나누지 않는다. 실제 공개 누계가 원본을 넘었을 때만 넓힌다. */for(const k of p.isP?OVP_ZP:OVP_ZB)if(typeof now[k]==='number')c[k]=Math.max(c[k]||0,now[k]);if(!p.isP)ovsBatCumFix(c);return c;}
-function ovpBack(p){ if(p?.ovRecruit&&!p.ovRecruit.joined&&wpsGet(p.id))return true; const O=G.ovp; if(!O||!p||!p.foreign||p.team!=null||p.fkbo||(p.hist||[]).length||p.age>34||!p.prev||!OVP_LV.has(p.prevLvl))return false; if(O.L.some(e=>e.i===p.id))return false;
+function ovpBack(p){
+  // Unsuccessful direct inquiries resume the existing record. Keep any
+  // appearance edit (including a reset) without replacing its career data.
+  const roster=p?.ovRecruit&&!p.ovRecruit.joined&&wpsGet(p.id);
+  if(roster){
+    if(p.race)roster.race=p.race; else if(roster.race)delete roster.race;
+    return true;
+  }
+  const O=G.ovp; if(!O||!p||!p.foreign||p.team!=null||p.fkbo||(p.hist||[]).length||p.age>34||!p.prev||!OVP_LV.has(p.prevLvl))return false; if(O.L.some(e=>e.i===p.id))return false;
   if(O.L.length>=OVP.max){ const old=O.L.reduce((m,e)=>e.a>m.a?e:m,O.L[0]); if(old.a<=p.age)return false; for(const row of [...old.L||[],old.plate])ovsPlateArchive(old.i,old.n,row);O.L.splice(O.L.indexOf(old),1); } /* 가득 차면 가장 나이 많은 선수를 내보낸다 */
   const y=p.ovpY??ovpPrevY(p.fday),L=JSON.parse(JSON.stringify(p.ovpL||[]));const put=(h,yy)=>{const q=ovpLineE(h,h.y??yy),i=L.findIndex(l=>l.y===q.y&&l.l===q.l&&(l.c??'')===(q.c??'')&&(l.stint??'')===(q.stint??''));if(i<0)L.push(q);else L[i]=q;};if(p.prev2&&p.prev2.lvl===p.prevLvl)put(p.prev2,y-1);put(p.prev,y); const e=ovpE(p,L),cur=ovpCarryCur(p);if(cur){e.cur=cur;e.l=cur.l;if(e.l!=='트리플A')delete e.c;} const obs=ovpObservation(p,cur);if(obs)e.obs=obs;if(p.ovPlateLive?.y===G.year){e.plate=p.ovPlateLive;e.l=e.plate.l;if(e.l==='트리플A')e.c=e.plate.c;}e.s=p.ovp||1; e.cy=ovpWk(); O.L.push(e); return true; }
 /* 시즌을 마치면(abroadYear): 후보군 모두 한 시즌 기록을 쌓고, 일부는 MLB 콜업·리그 이동·은퇴, 빈자리는 새 선수로 */
@@ -105,6 +115,7 @@ function ovpYear(){ const O=G.ovp||ovpInit(); if(O.y===G.year)return; O.y=G.year
     if(lv==='NPB 1군'&&e.l==='NPB 1군'&&o>=60&&e.a<=31&&R()<.15){ out.push(e); if(e.s)NW.push(`예전 외국인 후보 ${e.n}, NPB 활약 뒤 MLB 계약`); }};if(extra){withRng(rngHash('ovpExtraYear',e.i,G.year,e.l),run);if(out.includes(e))auxOut.push(e);}else run();}
   for(const e of out)for(const row of e.L||[])ovsPlateArchive(e.i,e.n,row);
   O.L=O.L.filter(e=>!out.includes(e));let g=0;/* 새 추가 재임의 이탈 자리는 기존 보충 난수 슬롯에 포함하지 않는다. */while(O.L.length+auxOut.length<OVP.n&&g++<OVP.n){const e=ovpFresh();if(e)O.L.push(e);}for(const left of auxOut){if(O.L.length>=OVP.n)break;const target=Math.min(OVP.n,O.L.length+1);withRng(rngHash('ovpExtraFill',left.i,G.year),()=>{let n=0;while(O.L.length<target&&n++<OVP.n){const e=ovpFresh();if(e)O.L.push(e);}});}
+  if(!WORLD_BUILD&&G.f29&&typeof worldPhotoReserve==='function')worldPhotoReserve(G);
   for(const t of NW.slice(0,2))wire('해외',t,{}); return out.length; }
 const ovpFr=e=>({id:e.i,isP:!!e.P,age:e.a,r:e.r,role:e.ro,velo:e.v,th:e.th,bt:e.bt,pos:e.ps,addP:e.ap});
 /* 한 시즌 기록(그 리그 수준·환경 편차, 시장 후보의 지난 시즌 기록과 같은 식) */

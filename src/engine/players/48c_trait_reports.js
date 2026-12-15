@@ -65,22 +65,6 @@ function traitScoutGame(g,day){
     for(const id of g.S[side].box.keys())traitObserve(G.players[id],tid,'game',day);
   }
 }
-/* The same visible trait and manager preference produce the same value for any club. */
-function traitMarketMul(p,tid){
-  if(!traitIntelOn())return 1;
-  const known=traitKnown(p,tid);
-  if(!known.length)return 1;
-  const mgr=G.mgr?.[tid], mode=G.gplan;
-  const tac=mode?.tid===tid&&mode.mid===mgr?.id?mode.L?.tac:null, small=mgr?.small??50;
-  let n=0;
-  for(const k of known){
-    if(k==='argue'){ n-=.015; continue; }
-    if((k==='steal'&&tac?.st===0)||(['bunt','buntPref'].includes(k)&&tac?.bu===0))continue;
-    const system=['bunt','buntPref','run','level','tagup'].includes(k)?(small-50)*.00015:k==='upper'?(50-small)*.00015:0;
-    n+=.004+psFit(p,k)*.009+system;
-  }
-  return 1+clamp(n,-.04,.04);
-}
 const TRAIT_STORIES={
   mentor:'같은 포지션의 베테랑과 한 시즌을 보내며 새 플레이를 익혔습니다.',
   postseason:'포스트시즌 큰 경기에서 결정적인 활약을 펼치며 새 플레이를 익혔습니다.',

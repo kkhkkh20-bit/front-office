@@ -151,7 +151,7 @@ function mgrBody(){
   const mgrCandCard=x=>`<div class="tcard mgrc" style="cursor:default">${mgrRow(x,`${ctStartS()>G.year?`<p class="small muted">${ctStartS()} 시즌부터 계약 ${hiI('정규시즌이 끝난 뒤 맺는 계약이라 '+ctStartS()+' 시즌부터 셉니다(2년이면 '+ctSeasonsTxt(2)+').')}</p>`:''}${mplPickInline()}${mplStanceBox(x)}${G.coach?clanBox(x):''}<div class="row">${(()=>{ const b=budget(); const cur=G.mgr[G.user]; const pay=cur&&!cur.interim&&!mgrDone(cur)&&!mgrPreAble(x)?mgrSevPay(cur).pay:0; /* 실제 경질과 같은 정산금(약속 위반 절반 포함). 계약이 끝난 감독의 후임은 경질이 아니다 */ const clan=G.coach&&(x.clan||[]).length?sum(x.clan.map(c=>c.sal)):0; return budgetTag(Math.round(x.sal*b.rem)+pay+Math.round(clan*b.rem)+(clan?clanSev(x):0))+(pay?`<span class="small muted">현 감독 경질 정산금 ${money(pay)} 포함</span>`:'')+(mgrPreTag(x)||(cur&&!cur.interim&&!mgrFireOk()&&!mgrDone(cur)?`<span class="small bad">현 감독 경질에 구단주 동의가 먼저 필요합니다</span>`:'')); })()}</div>`)}<button class="tc-i" data-a="mgrCandidate" data-v="${x.id}">상세 평가</button></div>`;
   const IPR=typeof ipMyMgrRows==='function'?ipMyMgrRows():[], IPM=IPR.filter(r=>r.m).map(r=>r.m); /* 우리 수석코치·2군 감독 내부 승격(AI와 같은 기준, 74_internal_promo) */
   /* internal promotion: rows marked 내부 in the list; ineligible coaches are explained in the list help (owner 12-03) */
-  const MC=[...IPM,...(G.mmarket||[])];
+  const MC=mgrHireList(IPM);
   const mv=inTabs('mgrv',[['cur','현재 감독'],...(m&&!m.interim?[['rel','지시·요청']]:[]),['cand',`채용 후보 ${MC.length}`]],m&&!m.interim?'cur':'cand');
   if(UI._smk){ mv.cur='cand'; mv.bar=''; } const PGm=pager('mgc',MC,fmOn()?8:40); /* 내부 승격 후보를 맨 앞에 */ /* 휴대폰: 후보 카드를 넘기지 않고 목록으로(제안 버튼이 늘 보이게, UI 3단계 3-9) */
   const dlg=delegStaffCard(), dlgN=dlg?delegList().length:0; /* 비서에게 맡긴 일(카페 11-21): 지시·요청 탭에 카드, 현재 감독 탭에는 바로 가는 한 줄 */

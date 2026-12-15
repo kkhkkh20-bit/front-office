@@ -8,6 +8,10 @@ const {startSiteServer} = require('./lib/site-server.cjs');
 async function checkLoading(page, state) {
   for (const [width,height] of [[1366,768],[390,844],[320,568],[568,320]]) {
     await page.setViewportSize({width,height});
+    await page.waitForFunction(() => {
+      const flight = document.querySelector('#boot-status .fb-flight');
+      return flight && getComputedStyle(flight).transform !== 'none' && !flight.getAnimations({subtree:true}).length;
+    });
     const m = await page.locator('#boot-status').evaluate(async el => {
       const mark = el.querySelector('.fb-loading-mark');
       const logo = n => getComputedStyle(n).backgroundImage;
@@ -18,6 +22,11 @@ async function checkLoading(page, state) {
       await img.decode();
       const box = n => n.getBoundingClientRect();
       const progress = el.querySelector('progress');
+      const leather = el.querySelector('.fb-ball');
+      const ball = box(leather);
+      const seams = new DOMMatrix(getComputedStyle(leather,'::before').transform);
+      const theta = Math.PI * (-21/180 + 8 * progress.value / progress.max);
+      const track = box(el.querySelector('.fb-track'));
       const retry = el.querySelector('#boot-retry');
       const inner = box(el.firstElementChild);
       const center = box(mark).left + box(mark).width / 2;
@@ -26,6 +35,12 @@ async function checkLoading(page, state) {
         inert: document.getElementById('site-title').inert,
         percent: el.querySelector('#boot-percent').textContent,
         value: progress.value, max: progress.max,
+        bases: Number(el.dataset.bases),
+        distance: Math.abs((ball.left + ball.right) / 2 - track.left - track.width * progress.value / progress.max),
+        moving: getComputedStyle(leather).animationName !== 'none' || leather.getAnimations({subtree:true}).length > 0,
+        contact: Math.abs(ball.bottom-box(progress).top),
+        turns: track.width / (Math.PI*ball.width),
+        spin: Math.hypot(seams.a - Math.cos(theta), seams.b - Math.sin(theta)),
         fits: el.scrollWidth <= el.clientWidth + 1 && el.scrollHeight <= el.clientHeight + 1 &&
           inner.top >= 0 && inner.bottom <= innerHeight + 1 && Math.abs(center - innerWidth/2) <= 1,
         order: box(mark).bottom <= box(el.querySelector('p')).top &&
@@ -35,6 +50,12 @@ async function checkLoading(page, state) {
     });
     assert.ok(m.logo && m.inert && m.fits && m.order, `${state} ${width} ${JSON.stringify(m)}`);
     assert.equal(m.percent, Math.floor(m.value * 100 / m.max) + '%');
+    assert.equal(m.bases, [.25, .5, .75].filter(x => m.value / m.max >= x).length);
+    assert.ok(m.distance <= 1, 'ball must stop at the real download fraction ' + JSON.stringify(m));
+    assert.ok(m.contact <= 2, 'ball should touch the track '+JSON.stringify(m));
+    assert.ok(Math.abs(m.turns-4)<.01, 'travel does not match rolling distance '+JSON.stringify(m));
+    assert.ok(m.spin<.002, 'stitch rotation does not match progress '+JSON.stringify(m));
+    if (state === 'loading-retry') assert.equal(m.moving, false);
     assert.ok(m.value > 0 && m.value < m.max);
     if (process.env.SHOT_DIR) {
       fs.mkdirSync(process.env.SHOT_DIR,{recursive:true});
@@ -65,10 +86,41 @@ async function checkLoading(page, state) {
     await page.goto(server.url);
     const newGame = page.locator('.fb-menu [data-v="mode"]');
     await newGame.waitFor();
+    const news = page.getByRole('dialog', {name:'업데이트 소식'});
+    await news.waitFor();
+    await page.keyboard.press('Tab');
+    assert.equal(await page.evaluate(() => document.activeElement.matches('.tpn-ok')), true);
+    await page.keyboard.press('Escape');
+    await news.waitFor({state:'hidden'});
+    assert.equal(await page.evaluate(() => document.activeElement.matches('.fb-menu [data-v="mode"]')), true);
+    // Old → new: the title has one layout. Previous display preferences must
+    // neither change the menu nor create another preference on load.
+    const checkTitle = async (p, action) => {
+      const primary = p.locator('#site-title .fb-menu .primary:visible');
+      await primary.waitFor();
+      assert.equal(await p.locator('[data-title-view],[data-title-theme],.fb-themes,.fb-baseball').count(), 0);
+      assert.equal(await p.locator('#site-title .fb-park .fb-wordmark').count(), 1);
+      assert.equal(await primary.getAttribute('data-a'), action);
+      assert.equal(await p.evaluate(() => typeof UI), 'undefined', 'title should not boot the game');
+    };
+    await checkTitle(page, 'tsGo');
+    assert.equal(await page.evaluate(() => localStorage.getItem('fronttime-title-view')), null);
+    await page.keyboard.press('Tab');
+    assert.equal(await page.evaluate(() => document.activeElement.dataset.v), 'slots');
+    await page.keyboard.press('Shift+Tab');
+    assert.ok(await newGame.evaluate(b => b === document.activeElement));
+    const checkLegacy = async (p,id,action) => {
+      await p.evaluate(value => localStorage.setItem('fronttime-title-view', value), id);
+      await p.reload();
+      await checkTitle(p, action);
+      assert.equal(await p.locator('.tpn-w').count(), 0);
+      assert.equal(await p.evaluate(() => localStorage.getItem('fronttime-title-view')), id);
+    };
+    for (const id of ['classic','stadium','ivory']) await checkLegacy(page,id,'tsGo');
     await closeNotice(page);
     assert.equal(await page.locator('#boot-status').isVisible(), false);
-    for (const width of [1366, 390]) {
-      await page.setViewportSize({width, height: width === 390 ? 844 : 768});
+    for (const [width, height] of [[1366,768], [1280,600], [768,1024], [568,320], [320,568], [375,667], [390,844], [430,932]]) {
+      await page.setViewportSize({width, height});
       const layout = await page.evaluate(async () => {
         const image = async (selector, pseudo) => {
           const style = getComputedStyle(document.querySelector(selector), pseudo);
@@ -79,16 +131,28 @@ async function checkLoading(page, state) {
           await img.decode();
           return img.naturalWidth;
         };
+        const mark = document.querySelector('.fb-wordmark').getBoundingClientRect();
         return {
+          markTop: mark.top, markBottom: mark.bottom, menuTop: document.querySelector('.fb-menu').getBoundingClientRect().top,
           background: await image('.fb-title', '::before'),
           logo: await image('.fb-wordmark'),
           width: document.documentElement.scrollWidth,
           height: document.documentElement.scrollHeight,
+          controlsFit: [...document.querySelectorAll('#site-title button:not([hidden]), #site-title a')].every(b => {
+            const r = b.getBoundingClientRect();
+            return r.height >= 44 && r.top >= 0 && r.bottom <= innerHeight + 1 &&
+              r.left >= 0 && r.right <= innerWidth + 1 && b.contains(document.elementFromPoint(r.left+r.width/2, r.top+r.height/2)) &&
+              b.scrollWidth <= b.clientWidth + 1 && b.scrollHeight <= b.clientHeight + 1;
+          }),
         };
       });
       assert.ok(layout.background > 100 && layout.logo > 100);
+      if (width < height) {
+        assert.ok(layout.markTop >= height * (height >= 800 ? .055 : .04), width + ' title headroom');
+        assert.ok(layout.markBottom < layout.menuTop && layout.markBottom < height * .24, width + ' portrait mark');
+      }
       assert.ok(layout.width <= width);
-      if (width === 1366) assert.ok(layout.height <= 768);
+      assert.ok(layout.height <= height && layout.controlsFit, width + ' title layout ' + JSON.stringify(layout));
     }
     assert.equal(requests.some(p => release.onMenu.includes(p) || p === release.lazy3d || p.endsWith('.glb')), false);
     let unblock;
@@ -105,7 +169,16 @@ async function checkLoading(page, state) {
       const p = document.querySelector('#boot-status progress');
       return p && p.value === p.max - 1;
     });
+    await page.waitForFunction(() => {
+      const track=document.querySelector('#boot-status .fb-track').getBoundingClientRect();
+      const ball=document.querySelector('#boot-status .fb-ball').getBoundingClientRect();
+      const p=document.querySelector('#boot-status progress');
+      return Math.abs(ball.x+ball.width/2-track.x-track.width*p.value/p.max)<1;
+    });
     await checkLoading(page, 'loading');
+    await page.emulateMedia({reducedMotion:'reduce'});
+    assert.equal(await page.locator('#boot-status').evaluate(el=>el.getAnimations({subtree:true}).length),0);
+    await page.emulateMedia({reducedMotion:'no-preference'});
     if (process.env.CHECK_SLOW) {
       await page.locator('#boot-retry').waitFor();
       assert.match(await page.locator('#boot-message').textContent(), /느리면/);
@@ -141,7 +214,23 @@ async function checkLoading(page, state) {
     await resume.waitFor();
     await closeNotice(page);
     assert.match(await resume.innerText(), /테스트 구단 2/);
-    const selected = await resume.getAttribute('data-v');
+    const metaBefore=await page.evaluate(()=>localStorage.getItem('danjang-meta'));
+    for (const id of ['classic','stadium','ivory']) {
+      await checkLegacy(page,id,'tsCont');
+      assert.match(await resume.innerText(), /테스트 구단 2/);
+      assert.equal(await resume.getAttribute('data-v'), '2');
+    }
+    await page.setViewportSize({width:1280, height:600});
+    const patchLink = page.locator('#site-title .fb-footer [data-v="patch"]');
+    assert.ok(await patchLink.evaluate(b => {
+      const r = b.getBoundingClientRect();
+      return r.height >= 44 && r.bottom <= innerHeight && b.contains(document.elementFromPoint(r.left+r.width/2, r.top+r.height/2));
+    }), 'a short desktop window must still fit the footer with a save');
+    await page.setViewportSize({width:390, height:844});
+    assert.ok(await resume.evaluate(b => b.classList.contains('primary')));
+    assert.equal(await newGame.evaluate(b => b.classList.contains('primary')), false);
+    assert.equal(await page.evaluate(()=>localStorage.getItem('danjang-meta')),metaBefore);
+    const selectedSlot = await resume.getAttribute('data-v');
     await page.evaluate(() => {
       const meta = JSON.parse(localStorage.getItem('danjang-meta'));
       meta.active = 1;
@@ -153,11 +242,36 @@ async function checkLoading(page, state) {
     if (await notice.isVisible()) await notice.click();
     await page.waitForFunction(() => !UI.title || UI.slotMsg);
     const opened = await page.evaluate(() => [curSlot(), G?.slotProbe, meta().active]);
-    assert.deepEqual([selected, ...opened], ['2', 2, 2, 2], 'the displayed slot survives delayed boot');
+    assert.deepEqual([selectedSlot, ...opened], ['2', 2, 2, 2], 'the displayed slot survives delayed boot');
     assert.deepEqual(errors, []);
     await page.evaluate(() => localStorage.setItem('danjang-meta', JSON.stringify({active:1, slots:{1:{idb:true}}})));
     await page.reload();
     await page.locator('#site-title [data-a="tsCont"]').waitFor();
+    const touch = await browser.newPage({viewport:{width:390,height:844}, hasTouch:true, isMobile:true});
+    await touch.goto(server.url);
+    await closeNotice(touch);
+    for (const id of ['classic','stadium','ivory']) await checkLegacy(touch,id,'tsGo');
+    // A cutout and a visible browser toolbar leave less sky on a short phone.
+    const screen = await touch.context().newCDPSession(touch);
+    await touch.setViewportSize({width:390,height:695});
+    await screen.send('Emulation.setSafeAreaInsetsOverride',{insets:{top:47,bottom:34}});
+    const clear = await touch.evaluate(() => {
+      const mark = document.querySelector('#site-title .fb-wordmark').getBoundingClientRect();
+      const photo = getComputedStyle(document.querySelector('#site-title .fb-board'));
+      // Visible logo spans 25.6–85.5% of its WebP. The scoreboard starts at 33.4% of the image.
+      const sign = parseFloat(photo.backgroundSize.split(' ').at(-1)) * .334;
+      return mark.top + mark.height * .256 > 47 && mark.top + mark.height * .856 + 4 < sign &&
+        document.querySelector('#site-title .fb-legal').getBoundingClientRect().bottom <= innerHeight - 34;
+    });
+    assert.ok(clear, 'logo must clear the cutout and scoreboard, footer must clear the home indicator');
+    await screen.send('Emulation.setSafeAreaInsetsOverride',{insets:{top:0,bottom:0}});
+    await screen.detach();
+    await touch.setViewportSize({width:390,height:844});
+    await touch.locator('#site-title [data-v="settings"]').tap();
+    await touch.locator('#app .tsback[data-v="main"]').tap();
+    await touch.locator('#app .fb-park [data-v="mode"]').waitFor();
+    assert.equal(await touch.locator('#app [data-title-view],#app [data-title-theme]').count(), 0);
+    await touch.close();
     const embedded = await browser.newPage({
       viewport: {width: 390, height: 844},
       userAgent: 'Mozilla/5.0 (Linux; Android 14; KAKAOTALK) AppleWebKit/537.36',

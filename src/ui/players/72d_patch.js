@@ -10,10 +10,18 @@ function patchFileBytes(src){
 }
 const PATCH_LOGO_EDGE=256, PATCH_LOGO_SMALL=64;
 const PATCH_LOGO_HINT='권장 형식은 512px 이상의 정사각형 PNG이며, 배경은 투명하게 저장해 주세요.';
-async function patchNormalizeImage(file,logo,keep=false,pair=false){
+// Compact PNG/WebP files already in memory still go through image
+// decoding, size checks and normalization. Avoid two Blob transfers per face.
+function patchArchiveImage(bytes,type){
+  if(bytes instanceof Uint8Array&&bytes.length*4/3+32<=PATCH_IMAGE_MAX&&/^image\/(png|webp)$/.test(type))
+    return {type,size:bytes.length,packed:bytes};
+  return new Blob([bytes],{type});
+}
+async function patchNormalizeImage(file,logo,keep=false,pair=false,budget=PATCH_IMAGE_MAX){
   if(file.size>PATCH_IMAGE_INPUT_MAX)throw Error('이미지 원본은 20MB까지 올릴 수 있습니다.');
   if(file.type&&!/^image\/(png|webp|jpeg|gif|svg\+xml)$/.test(file.type))throw Error('그림은 PNG·JPG·WebP·SVG로 올려 주세요.');
-  const url=URL.createObjectURL(file);
+  const packed=file.packed instanceof Uint8Array;
+  const url=packed?'data:'+file.type+';base64,'+btoa(String.fromCharCode(...file.packed)):URL.createObjectURL(file);
   try{
     const im=new Image();
     im.src=url;
@@ -23,7 +31,7 @@ async function patchNormalizeImage(file,logo,keep=false,pair=false){
     if((!w||!h)&&file.type==='image/svg+xml')w=h=512;
     if(!w||!h||w*h>24000000)throw Error('이미지 해상도가 너무 큽니다.');
     const edge=logo?Math.max(w,h):Math.min(w,h);
-    const out=Math.min(edge,logo?PATCH_LOGO_EDGE:160);
+    const out=logo&&file.type==='image/svg+xml'?PATCH_LOGO_EDGE:Math.min(edge,logo?PATCH_LOGO_EDGE:160);
     const encode=(n,quality)=>{
       const canvas=document.createElement('canvas');
       canvas.width=canvas.height=n;
@@ -34,17 +42,29 @@ async function patchNormalizeImage(file,logo,keep=false,pair=false){
       let src=canvas.toDataURL('image/webp',quality);
       if(!/^data:image\/webp/.test(src))src=canvas.toDataURL('image/png');
       if(src.length>PATCH_IMAGE_MAX)src=canvas.toDataURL('image/webp',.68);
-      if(src.length>PATCH_IMAGE_MAX)throw Error('이미지를 저장할 수 있도록 용량을 줄여 주세요.');
+      if(logo&&src.length>PATCH_IMAGE_MAX)throw Error('이미지를 저장할 수 있도록 용량을 줄여 주세요.');
       return src;
     };
     let large;
     if(keep&&w===h&&w===out&&/^image\/(png|webp)$/.test(file.type)&&file.size*4/3+32<=PATCH_IMAGE_MAX){
-      const bytes=new Uint8Array(await file.arrayBuffer());
-      large='data:'+file.type+';base64,'+btoa(String.fromCharCode(...bytes));
+      if(packed)large=url;
+      else{
+        const bytes=new Uint8Array(await file.arrayBuffer());
+        large='data:'+file.type+';base64,'+btoa(String.fromCharCode(...bytes));
+      }
     }
     large??=encode(out,logo?.88:.82);
+    // A small number of high-detail photographs can consume the team's entire
+    // allowance. Reduce only oversize portraits, resampling from the source.
+    if(!logo&&large.length>budget){
+      for(const [n,q] of [[160,.68],[136,.68],[120,.66],[100,.64],[80,.61],[64,.56]]){
+        large=encode(Math.min(out,n),q);
+        if(large.length<=budget)break;
+      }
+      if(large.length>budget)throw Error('사진 용량을 줄이지 못했습니다. 더 작은 사진을 고르거나 일부를 제외해 주세요.');
+    }
     return pair?{large,small:out<=PATCH_LOGO_SMALL?large:encode(PATCH_LOGO_SMALL,.84)}:large;
-  }finally{URL.revokeObjectURL(url);}
+  }finally{if(!packed)URL.revokeObjectURL(url);}
 }
 async function patchWriteFile(payload,workbook){
   if(!globalThis.fflate)await exlLoad();
@@ -55,7 +75,7 @@ async function patchWriteFile(payload,workbook){
   const {manifest,identity,players,staff,images}=payload;
   const paths=new Map(), files=Object.create(null);
   const logoPaths=new Set(), photoPaths=new Map();
-  for(const o of [identity.league,...identity.clubs,...players.map(r=>r.values),...staff.map(r=>r.values)]){
+  for(const o of [identity.league,...identity.clubs,...players.map(r=>r.values),...staff.map(r=>r.values),...(workbook?.해외선수?payload.abroad||[]:[])]){
     if(!o.image)continue;
     const path=o.image;
     let src=images[path];
@@ -81,8 +101,10 @@ async function patchWriteFile(payload,workbook){
   for(const [name,o] of [['identity.json',identity],['players.json',players],['staff.json',staff]])
     files[name]=strToU8(JSON.stringify(o));
   if(workbook){
-    const ren={};
+    const ren=Object.create(null);
+    if(identity.league.image)ren.league=identity.league.image;
     for(const r of players)if(r.values?.image&&r.key?.id!=null)ren['p'+r.key.id]=r.values.image;
+    for(const a of payload.abroad||[])if(a.image)ren['p'+a.id]=a.image;
     for(const c of identity.clubs)if(c.image)ren['club-'+c.id]=c.image;
     for(const r of staff)if(r.values?.image&&r.key?.id!=null)ren['staff-'+r.key.id]=r.values.image;
     files['data.xlsx']=codec.write(exlImageRename(workbook,ren));
@@ -93,7 +115,7 @@ async function patchWriteFile(payload,workbook){
   if(bytes.length>PATCH_FILE_MAX)throw Error('패치 파일은 24MB까지 저장할 수 있습니다.');
   return bytes;
 }
-async function patchReadFile(file){
+async function patchReadFile(file,onRead){
   if(!/\.fopatch$/i.test(file.name)||file.size>PATCH_FILE_MAX)throw Error('24MB 이하의 .fopatch 파일을 골라 주세요.');
   if(!globalThis.fflate)await exlLoad();
   if(!globalThis.fflate)throw Error('패치 압축 도구를 불러오지 못했습니다.');
@@ -119,17 +141,24 @@ async function patchReadFile(file){
   p.imageSmalls={};
   let size=0;
   const references=new Set([p.identity.league,...p.identity.clubs,...p.players.map(r=>r.values),...p.staff.map(r=>r.values)].map(o=>o?.image).filter(s=>typeof s==='string'));
+  const seen=new Set(),smallSeen=new Set(); let index=0;
+  const progress=()=>{
+    if(onRead&&onRead(index,references.size)===false)throw Error('파일 확인을 취소했습니다.');
+  };
   for(const name of references){
+    // A cancelled file must not keep decoding the rest of the league in the background.
+    if(index%25===0)progress();
+    index++;
     const bytes=Object.hasOwn(files,name)&&files[name];
     const ext=/\.(png|webp)$/.exec(name)?.[1];
     if(!bytes||!ext||!name.includes('/'))continue;
     try{
       const club=clubImages.has(name);
-      const img=await patchNormalizeImage(new Blob([bytes],{type:'image/'+ext}),name.startsWith('logos/'),true,club);
+      const img=await patchNormalizeImage(patchArchiveImage(bytes,'image/'+ext),name.startsWith('logos/'),true,club);
       const src=club?img.large:img;
-      if(!Object.values(p.images).includes(src))size+=src.length;
+      if(!seen.has(src)){ seen.add(src); size+=src.length; }
       if(club&&img.small!==src){
-        if(!Object.values(p.imageSmalls).includes(img.small))size+=img.small.length;
+        if(!smallSeen.has(img.small)){ smallSeen.add(img.small); size+=img.small.length; }
         p.imageSmalls[name]=img.small;
       }
       if(size>PATCH_IMAGES_MAX)throw Error('패치 이미지 저장 한도('+PATCH_IMAGES_MAX/1e6+'MB)를 넘었습니다.');
@@ -139,6 +168,7 @@ async function patchReadFile(file){
       (p.imageErrors??=[]).push(name+' · '+e.message);
     }
   }
+  if(index)progress();
   return p;
 }
 const patchInput=(key,label,val='',type='text')=>'<label>'+label+'<input type="'+type+'" data-patch-field="'+key+'" value="'+esc(val)+'"></label>';
@@ -159,7 +189,8 @@ function patchFileInput(){
   return '<label class="exl-file">패치 파일 불러오기 <input type="file" style="max-width:100%" data-patch-file accept=".fopatch" aria-label="패치 파일 불러오기"></label>';
 }
 function patchEditorView(S){
-  const tabs='<div class="seg itabs hub-tabs" role="group" aria-label="파일 받기"><button class="'+(S.hubTab==='hub'?'':'on')+'" data-a="edrHubTab" data-v="file">파일</button><button class="'+(S.hubTab==='hub'?'on':'')+'" data-a="edrHubTab" data-v="hub">로스터 공유소</button></div>';
+  const tabs='<div class="seg itabs hub-tabs" role="group" aria-label="파일 받기"><button class="'+(['lib','hub'].includes(S.hubTab)?'':'on')+'" data-a="edrHubTab" data-v="file">파일</button><button class="'+(S.hubTab==='lib'?'on':'')+'" data-a="edrHubTab" data-v="lib">내 로스터</button><button class="'+(S.hubTab==='hub'?'on':'')+'" data-a="edrHubTab" data-v="hub">로스터 공유소</button></div>';
+  if(S.hubTab==='lib')return tabs+rslView(S);
   if(S.hubTab==='hub'&&typeof hubView==='function')return tabs+hubView();
   return tabs+patchFileInput()+patchPreviewView(S.patchPreview)+(edrWhy()?'':[
     '<div class="edr-grid2">',
@@ -196,6 +227,21 @@ function patchImageField(key,label){
     (img?'<button class="btn" data-a="patchImageRemove" data-v="'+esc(key)+'">이미지 지우기</button>':'')+'</div>'+
     (key.startsWith('club:')?'<p style="font-size:var(--ui-caption)">'+PATCH_LOGO_HINT+'</p>':'');
 }
+function patchStaffAbilities(row){
+  const fields={...PATCH_STAFF[row.kind],...(row.kind==='coach'?CAB:{})};
+  return Object.entries(fields).map(([k,label])=>{
+    if(row.kind==='scout'){
+      if(k==='skill')label+=' (1~5)';
+      if(PATCH_SCOUT_DETAIL.includes(k))label+=' (-20~20)';
+    }
+    return patchInput('ability-'+k,label,patchStaffValue(row,k)??'','number');
+  }).join('');
+}
+function patchScoutRatings(row){
+  if(row.kind!=='scout')return '';
+  const rating=k=>staffOfficeV(row.p,'scout',k);
+  return '<p class="small muted">현재 평가력 · 투수 '+rating('pitch')+' · 타자 '+rating('bat')+' · 잠재력 '+rating('potential')+'<br>등급과 전문 분야에 보정값을 더해 계산합니다. 최대 90입니다.</p>';
+}
 function patchStaffView(S){
   const t=G.teams[S.tid]||G.teams[0], rows=patchStaffRows().filter(row=>row.club===t.id);
   const row=rows.find(r=>r.p.id===S.patchStaffId)||rows[0];
@@ -203,9 +249,8 @@ function patchStaffView(S){
     (!row?'<p>편집할 스태프가 없습니다.</p>':edrSel('patchStaff',row.p.id,rows.map(r=>[r.p.id,r.role+' · '+r.p.name]))+
     '<div class="row">'+avImg(row.p,false)+esc(row.p.name)+'</div>'+
     '<div class="edr-grid2">'+patchInput('name','이름',row.p.name)+patchInput('face','얼굴 번호 (0~39)',row.p.patchFace??'','number')+
-    Object.entries({...PATCH_STAFF[row.kind],...(row.kind==='coach'?CAB:{})}).map(([k,label])=>
-      patchInput('ability-'+k,label,patchStaffValue(row,k)??'','number')).join('')+
-    '</div><button class="btn primary" data-a="patchStaffSave" data-v="'+esc(row.p.id)+'">스태프 적용</button>'+
+    patchStaffAbilities(row)+'</div>'+patchScoutRatings(row)+
+    '<button class="btn primary" data-a="patchStaffSave" data-v="'+esc(row.p.id)+'">스태프 적용</button>'+
     patchImageField(patchPhotoPath(row.p.id),'스태프 사진'));
 }
 function patchFields(){
@@ -341,6 +386,11 @@ async function patchOpenFile(file){
     try{
       const data=await patchReadFile(file);
       if(!current())return;
+      if(data.manifest.roster===true){
+        if(title){ UI.patchPayload=null; UI.patchMsg=''; A.rsOpen(); await rsAddFile(file,data); }
+        else{ S.hubTab='lib'; await rslRead(S,file,'',data); }
+        return;
+      }
       if(title){
         UI.patchPayload=data;
         UI.patchMsg='기본 리그를 만드는 중입니다.';

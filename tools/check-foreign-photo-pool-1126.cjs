@@ -1,3 +1,4 @@
+const {openSiteGame}=require('./lib/open-site-game.cjs');
 /* Exercise actual split-site photos, old saves, overseas cards and signings. */
 const fs=require('node:fs'),os=require('node:os'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');
 const {chromium}=require('playwright'),{buildSite,foreign26PhotoFiles}=require('./build-site.cjs');
@@ -15,9 +16,10 @@ let browser;
  browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||'/usr/bin/chromium',args:['--no-sandbox','--disable-gpu','--disable-dev-shm-usage','--disk-cache-size=0']});
  for(const width of (process.env.FOREIGN26_WIDTHS||'1366,390').split(',').map(Number)){
   const context=await browser.newContext({viewport:{width,height:844}}),page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));await page.route('https://**/*',r=>r.abort());
-  await page.goto('http://127.0.0.1:'+server.address().port+'/');await page.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length>0);
+  await openSiteGame(page,'http://127.0.0.1:'+server.address().port+'/');await page.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length>0);
   await page.evaluate(()=>{DEMO.on=false;withRng(112626,()=>{buildWorld({lite:true});UI.world=G;UI.worldJ=true;G=null;UI.smode='take';A.startGo('0');hireMgr(G.mmarket[0].id,3);ovsWorldStart();wpsMigrate();});if(!G.f26||UI.photo26Fresh)throw Error('New-game action did not initialize photo catalog');G.tut={done:true,step:99};G.medSet=true;UI.title=false;uiSaveSync();A.go('league:ovs');});
-  check(width+' actual website has480 people and split list photo files',await page.evaluate(()=>FACE17.ids.length===480&&FOREIGN26.ids.length===180&&FOREIGN26.small.every(s=>s.startsWith('assets/images/')||s.startsWith('./assets/images/'))));
+  // Old → new: v29 appends 540 players to 544; the v26 fixtures remain in 180..359.
+  check(width+' actual website has 1084 people and split list photo files',await page.evaluate(()=>FACE17.ids.length===1084&&FOREIGN26.ids.length===180&&FOREIGN26.small.every(s=>s.startsWith('assets/images/')||s.startsWith('./assets/images/'))));
   requests.length=0;await page.evaluate(()=>{for(let c=180;c<360;c++)faceCut({s:'f17',c});});
   await page.waitForFunction(()=>Array.from({length:180},(_,n)=>faceCut({s:'f17',c:180+n})).every(u=>u&&u!==F6WAIT));
   check(width+' all180 new list photos decode without detail downloads',!requests.some(p=>p.startsWith('/assets/v26/')));
@@ -61,7 +63,7 @@ let browser;
   check(width+'12 current-club photographic cap variants preserve one face',kits&&await page.evaluate(()=>{const p=G.players[_photo26signed],c=face17Idx(p);return new Set(Array.from({length:12},(_,t)=>faceCut(face17Address({...p,team:t},c)))).size===12;}));
   check(width+' transfer and ageing preserve portrait identity',await page.evaluate(()=>{const p=G.players[_photo26signed],c=face17Idx(p),team=p.team;p.team=(team+1)%10;p.age+=5;const same=face17Idx(p)===c;p.team=team;return same;}));
   const saved=await page.evaluate(async()=>{closeSheets();return await saveCurrentConfirmed();});check(width+' real browser save commits portrait catalog',saved);
-  await page.reload();await page.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length>0);
+  await openSiteGame(page,page.url());await page.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length>0);
   check(width+' save reload keeps signed and overseas portrait identity',await page.evaluate(({signing,target})=>G.f26?.v===1&&face17Idx(G.players[signing.id])===signing.slot&&ovPortraitChoice(wpsGet(target.id))===target.slot,{signing,target}));
   check(width+' uploaded photograph keeps priority',await page.evaluate(id=>{const p=G.players[id],c=document.createElement('canvas');c.width=c.height=16;const src=c.toDataURL();(G.cimg=G.cimg||{})[cimgKey(p)]=src;return faceSVG(p)===src;},signing.id));
   if(width===1366){const bad='/assets/v26/foreign180/179.webp';blocked.add(bad);await page.evaluate(()=>{const n=359,u=FOREIGN26.base+'179.webp?v='+FOREIGN24.h[n];faceImg('f24-large:'+n,u,{big:1})._n=3;faceCut({s:'f17',c:359},true);});

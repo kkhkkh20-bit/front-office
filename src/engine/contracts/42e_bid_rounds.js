@@ -69,7 +69,8 @@ function cmChallenge(tid,c,off){
   if(WORLD_BUILD||!G.aiTruth||cmVal(c)<128)return null;
   let best=null;
   for(const role of CKEYS){
-    if(role===c.role||cmValAs(c,role)<128||cRolePref(c,role)==='dislike')continue;
+    if(role===c.role||cmValAs(c,role)<128||cRoleTerms(c,role).no)continue;
+    if(!cRoleAccepts(c,role,cRoleMinPrem(c,role),tid))continue;
     const cur=C[role],sal=cmPremSal(c,cRoleMinPrem(c,role));
     if(!cmMarketCanHireAs(tid,c,role,cur,off,sal))continue;
     const score=(cmValAs(c,role)-cmValAs(cur,role))*2+cmScore(c,tid,sal,role,false)*.3+cRolePrefAdj(c,role);
@@ -91,10 +92,10 @@ function cmBidLadder(c,tid,role,limit){
   // administration or low on cash can make the opening offer only.
   const top=cmValAs(c,role)>=128||c.star;
   const ceiling=!aiMarketReady(t)||gain<8?min:
-    top&&gain>=18?.3:top||gain>=18?.2:.1;
+    Math.max(min,top&&gain>=18?.3:top||gain>=18?.2:.1);
   const bids=[];
   for(const prem of CM_PREM){
-    if(prem<min||prem>ceiling)continue;
+    if(prem<min||prem>ceiling||role!==c.role&&!cRoleAccepts(c,role,prem,tid))continue;
     const sal=cmPremSal(c,prem);
     if(sal>limit||!cmCanPay(t,{sal},cur)||!cmBidFunds(tid,role,sal).ok)break;
     if(!bids.length||sal>bids[bids.length-1].sal)bids.push({tid,sal,role,prem,start:bids[0]?.sal??sal});

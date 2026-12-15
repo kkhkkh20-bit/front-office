@@ -18,10 +18,8 @@ function edrCard(){ if(!G||!G.players)return ''; const why=edrWhy();
 /* views that open on every difficulty without the first-use confirm (owner 12-13 roster-edit: profile/club identity never marks the save) */
 const EDR_FREE=['patch','prof','clubs'];
 function edrSt(){ return UI.edr||(UI.edr={v:'home',tid:G.user,g:'B',msg:'',bad:false}); }
-const edrMsgH=S=>{
-  const tag=['excel','bulk','tbl','wiz','home','more'].includes(S.v)?'div':'p'; // Sheet status must stay visible when help hints are hidden.
-  return S.msg?`<${tag} class="small ${S.bad?'bad':'good'} edr-msg" role="status">${esc(S.msg)}</${tag}>`:'';
-};
+// Validation and apply results must remain visible when optional help is hidden.
+const edrMsgH=S=>S.msg?`<div class="small ${S.bad?'bad':'good'} edr-msg" role="status">${esc(S.msg)}</div>`:'';
 const edrSel=(attr,cur,opts)=>`<select data-edr="${attr}">${opts.map(([v,l])=>`<option value="${esc(String(v))}"${String(v)===String(cur)?' selected':''}>${esc(l)}</option>`).join('')}</select>`;
 function edrAckView(){ return `<div class="edr-ack"><p><b>능력·계약 등을 고친 저장은 래더에 등록할 수 없습니다.</b></p><ul class="small"><li>선수단 파일에서 변경을 적용하거나 능력·잠재력·나이·포지션·계약·소속·구단 재정을 실제로 바꾸면 그때부터 이 저장에 편집 표시가 붙고, 이 표시는 지울 수 없습니다.</li><li>편집 표시가 붙은 저장은 래더 등록·자동 참가·프런트컵 신청을 할 수 없고, 서버도 거절합니다. 파일·코드로 옮기거나 가져와도 표시는 그대로 따라갑니다.</li><li>개별 화면에서 이름·구단 이름·색이나 우리 구단 티켓 가격만 바꾸면 래더 참가 자격을 유지합니다. 난이도를 어려움으로 올리면 에디터는 닫힙니다.</li></ul><div class="row edr-foot"><button class="btn primary" data-a="edrAck">알겠습니다, 에디터 열기</button><button class="btn" data-a="edrClose">닫기</button></div></div>`; }
 /* contract section (phase 2, owner 12-08): domestic salary / multi-year / years left / club option / opt-out / service years; foreign salary / last season / re-sign years. Cap lines show the rule state now */
@@ -55,7 +53,7 @@ function edrPView(S){ const p=G.players[S.id]; if(!p)return '<p class="small mut
   const ct=edrCtView(p);
   const mvWhy=edrMoveWhy(p,p.team==null?G.user:null)||'';
   const mv=`<div class="edr-mv row">${edrSel('to',p.team==null?'fa':p.team,[['fa','소속 없음(자유계약)'],...G.teams.map(t=>[t.id,tfull(t)])])}<button class="btn small" data-a="edrMove" data-v="${p.id}">소속 옮기기</button></div>${p.foreign||p.prospect?`<p class="small muted">${esc(mvWhy)}</p>`:''}`;
-  return `<div class="edr-p"><div class="edr-who">${avImg(p)}<div><b>${esc(p.name)}</b><span class="small muted">${esc(p.team!=null?tfull(p.team):'소속 없음')} · ${esc(posLabel(p))} · OVR ${dv(ovr(p))}</span></div></div>
+  return `<div class="edr-p"><div class="edr-who"><span class="edr-photo"></span><div><b>${esc(p.name)}</b><span class="small muted">${esc(p.team!=null?tfull(p.team):'소속 없음')} · ${esc(posLabel(p))} · OVR ${dv(ovr(p))}</span></div></div>
     <div class="edr-grid2"><label>이름<input data-edr="name" maxlength="${typeof COSM_NAME_MAX!=='undefined'?COSM_NAME_MAX:12}" value="${esc(p.name)}" data-o="${esc(p.name)}" autocomplete="off"></label><label>나이<input data-edr="age" inputmode="numeric" value="${p.age}" data-o="${p.age}" autocomplete="off"></label>${p.foreign?`<label>국적<input data-edr="nat" maxlength="12" value="${esc(p.nat||'')}" data-o="${esc(p.nat||'')}" autocomplete="off"></label>`:p.prospect?'':`<label>출신 학교<input data-edr="school" maxlength="20" value="${esc(p.school||'')}" data-o="${esc(p.school||'')}" placeholder="예: 별마루고" autocomplete="off"></label><label>학력<select data-edr="edu" data-o="${p.college?'대졸':'고졸'}">${['고졸','대졸'].map(v=>`<option${(p.college?'대졸':'고졸')===v?' selected':''}>${v}</option>`).join('')}</select></label>`}
     <label>던지는 손${edrSel('th',p.th,EDR_TH.map(x=>[x,x]))}</label>${p.isP?'':`<label>치는 손${edrSel('bt',p.bt,EDR_BT.map(x=>[x,x]))}</label><label>주 포지션${edrSel('pos',p.pos,EDR_POS.map(k=>[k,POSK[k]||k]))}</label>`}
     <label>사기<input data-edr="mor" inputmode="numeric" value="${Math.round(p.mor??50)}" data-o="${Math.round(p.mor??50)}" autocomplete="off"></label></div>
@@ -95,16 +93,42 @@ function edrClubMoneyView(tid,t,num){ const M=edrClubMoney(tid), gl=G.goals&&G.g
     <div class="edr-money-ro"><b>샐러리캡 여유 ${money(M.room)}</b>${hint(`올해 상한 ${money(M.cap)} − 국내 선수 연봉 ${money(M.pay)}. 선수 연봉을 고치면 바뀝니다.`)}</div></div>
     <h3 class="edr-h">시설 단계</h3>${FS?`<div class="edr-grid2">${FACK.map(k=>`<div>${num('fac.'+k,facLvN(FS.it[k],k),`${FACI[k].l}(0~${facMax(k)})`)}${hint(esc(FACI[k].d||''))}</div>`).join('')}</div>`:hint('이 구단의 시설 정보가 아직 없습니다.')}
     <h3 class="edr-h">영구결번</h3>${edrRetNoView(tid)}
-    <h3 class="edr-h">구단 설정</h3><div class="row edr-pre"><button class="btn" data-a="edrClubPresetA" data-v="even">${EDR_CPRESETS.even}</button><button class="btn" data-a="edrClubPresetA" data-v="boost">${esc(tnick(tid))} ${EDR_CPRESETS.boost}</button>${last?`<button class="btn" data-a="edrUndoA">되돌리기: ${esc(last.label)}</button>`:''}</div>
-    ${hint('전력 평준화: 모든 구단 능력치를 리그 평균 쪽으로 절반 당깁니다. 약팀 보강: 이 구단 선수 능력치를 모두 +3 합니다. 되돌리기는 게임을 다시 불러오기 전까지 쓸 수 있습니다.')}`; }
+    <h3 class="edr-h">구단 설정</h3><div class="row edr-pre"><button class="btn" data-a="edrClubPresetA" data-v="even">${EDR_CPRESETS.even}</button><button class="btn" data-a="edrClubPresetA" data-v="boost">${esc(tnick(tid))} ${EDR_CPRESETS.boost}</button><button class="btn" data-a="edrClubPresetA" data-v="cut">${esc(tnick(tid))} ${EDR_CPRESETS.cut}</button>${edrAgeBtn()}${last?`<button class="btn" data-a="edrUndoA">되돌리기: ${esc(last.label)}</button>`:''}</div>
+    ${hint('전력 평준화: 모든 구단 능력치를 리그 평균 쪽으로 절반 당깁니다. 약팀 보강·전력 감소: 이 구단 선수 능력치를 평균 +3·−3 합니다. 되돌리기는 게임을 다시 불러오기 전까지 쓸 수 있습니다.')}`; }
 function edrPriceSel(t){ const cur=t.stad?t.stad.price:1; return `<label>티켓 가격<select data-edr="price" data-o="${cur}">${PRICE.map((x,i)=>`<option value="${i}"${i===cur?' selected':''}>${esc(x.l)}</option>`).join('')}</select></label>`; }
 function edrSheet(){ const S=edrSt(); const ack=!!(G.cfg&&G.cfg.edrAck), why=edrWhy();
   /* roster-easy 12-12: home cards + 더 보기 replace the nine-tab row (72g_editor_easy) */
   const xl=S.v==='excel'||S.v==='bulk', free=EDR_FREE.includes(S.v)&&S.v!=='patch';
-  const body=S.v==='patch'?patchEditorView(S):free?(S.v==='prof'?prfView(S):clbView(S)):why?`<p class="small bad">${esc(why)}</p>`:!ack?edrAckView():S.v==='home'?edrHomeView():S.v==='more'?edrMoreView(S):S.v==='tbl'?edtView(S):S.v==='wiz'?wzView(S):S.v==='p'?edrPView(S):S.v==='team'?edrTeamView(S):S.v==='log'?`${edrStatus()}${edrLogHtml()}`:S.v==='photo'?pbView(S):xl?edrXlHead(S)+(S.v==='excel'?exlView(S):exlBulkView(S)):S.v==='staff'?patchStaffView(S):S.v==='identity'?patchClubView(S):edrGridView(S);
+  const body=S.v==='patch'?patchEditorView(S):free?(S.v==='prof'?prfView(S):clbView(S)):why?`<p class="small bad">${esc(why)}</p>`:!ack?edrAckView():S.v==='rs'?rsRestartView(S):S.v==='home'?edrHomeView():S.v==='more'?edrMoreView(S):S.v==='tbl'?edtView(S):S.v==='wiz'?wzView(S):S.v==='p'?edrPView(S):S.v==='team'?edrTeamView(S):S.v==='log'?`${edrStatus()}${edrLogHtml()}`:S.v==='photo'?pbView(S):xl?edrXlHead(S)+(S.v==='excel'?exlView(S):exlBulkView(S)):S.v==='staff'?patchStaffView(S):S.v==='identity'?patchClubView(S):edrGridView(S);
   const apply=free?(S.v==='prof'?prfFoot(S):clbFoot(S)):why||!ack?'':S.v==='tbl'?edtFoot(S):['p','grid','team'].includes(S.v)?`<div class="row edr-foot"><button class="btn primary" data-a="edrApply">바꾼 값 적용</button><span class="small muted">바꾼 칸만 적용합니다. 범위를 넘는 값은 가장 가까운 값으로 맞춥니다.</span></div>`:'';
   return `<div class="scrim" data-a="edrClose"><div class="sheet gut edr-sheet" data-stop="1" role="dialog" aria-modal="true" aria-label="에디터"><div class="sheet-head"><div><div class="eyebrow">${S.v==='patch'?'파일 불러오기·내보내기':free?'에디터 · 모든 난이도':'에디터 · 쉬움·보통 난이도 전용'}</div><h2 class="sec">${free?esc(S.v==='prof'?'선수 정보 표':'구단 표'):'에디터'}</h2></div><button class="x" data-a="edrClose" aria-label="닫기">×</button></div>
     ${ack&&!why?edrNav(S):''}${edrMsgH(S)}<div class="edr-body">${body}</div>${apply}</div></div>`; }
+// The original forms keep pending values only in native controls. A background
+// render (including a completed save) must not replace an unchanged form.
+const EDR_FORMS=new WeakMap();
+function edrRenderSheet(el){
+  const S=UI.edr, html=edrSheet();
+  if(!['p','team','grid'].includes(S.v)){ el.innerHTML=html; return; }
+  const key=[S.v,S.tid,S.id,S.g].join(':'), msg=edrMsgH(S), base=msg?html.replace(msg,''):html;
+  let old=EDR_FORMS.get(el.firstElementChild);
+  if(old&&old.game===G&&old.state===S&&old.key===key&&old.base===base){
+    if(old.msg!==msg){
+      el.querySelector('.edr-msg')?.remove();
+      if(msg)el.querySelector('.edr-body')?.insertAdjacentHTML('beforebegin',msg);
+      old.msg=msg;
+    }
+  }else{
+    el.innerHTML=html;
+    old={game:G,state:S,key,msg,base};
+    EDR_FORMS.set(el.firstElementChild,old);
+  }
+  // A late portrait replaces its placeholder without invalidating a native input.
+  const slot=S.v==='p'&&el.querySelector('.edr-who .edr-photo');
+  if(slot){
+    const face=avImg(G.players[S.id]);
+    if(old.face!==face){ slot.innerHTML=face; old.face=face; }
+  }
+}
 const edrQ=s=>document.querySelector('#sheet '+s);
 /* changed value of [data-edr=k] or undefined */
 function edrVal(k){ const el=edrQ(`[data-edr="${k}"]`); if(!el)return undefined; if(el.type==='checkbox')return el.checked||undefined; return el.value!==(el.dataset.o??el.value)?el.value:undefined; }
@@ -119,7 +143,7 @@ Object.assign(A,{
     else if(s.startsWith('tbl:')){ /* pencil shortcut: that player's row in the table */ const p=G.players[+s.slice(4)]; E.v='tbl'; if(p&&(p.team!=null||isFree(p))){ const T=edtSt(E), to=p.team??EDT_FA; if(T.tid!==to&&edtCount(T.pend)){ E.msg='표에 적용하지 않은 칸이 있어 그 구단 표를 그대로 열었습니다. 적용하거나 되돌린 뒤 다시 눌러 주세요.'; E.bad=true; } else { T.tid=to; T.g=p.isP?'P':'B'; T.focus=p.id; T.hit=p.id; } } }
     else if(s==='xl'){ E.v='bulk'; const t=E.tb&&E.tb.tid; if(E.bulkTid==null||(t!=null&&t!==EDT_FA))E.bulkTid=t!=null&&t!==EDT_FA?t:E.tid??G.user; }
     else if(s==='wiz'){ E.v='wiz'; E.wz=null; }
-    else E.v=['home','more','tbl','grid','team','log','excel','bulk','photo','staff','identity','patch',...EDR_FREE].includes(s)?s:'home'; if(E.tid==null||!G.teams[E.tid])E.tid=G.user; renderSheet();
+    else E.v=['home','more','tbl','grid','team','log','excel','bulk','photo','rs','staff','identity','patch',...EDR_FREE].includes(s)?s:'home'; if(E.tid==null||!G.teams[E.tid])E.tid=G.user; renderSheet();
     if(E.v==='tbl'&&E.tb&&E.tb.focus!=null){ const id=E.tb.focus; E.tb.focus=null; const row=document.querySelector(`#sheet [data-row="${id}"]`); if(row){ try{ row.scrollIntoView({block:'center'}); }catch(e){} row.classList.add('edt-hit'); const c=row.querySelector('[data-tc]'); if(c)c.focus({preventScroll:true}); } }
     if(E.v==='excel'&&G.cfg?.edrAck)exlLoad().then(codec=>{if(!codec&&!E.msg&&!E.exlPreview)exlMessage(E,EXL_FALLBACK,true);}); },
   edrClose(v,el,e){ if(e&&el&&el.classList&&el.classList.contains('scrim')&&e.target&&e.target.closest&&e.target.closest('[data-stop]'))return; const ret=UI.edr&&UI.edr.ret; UI.edr=null; if(ret&&ret.sheet!=null&&G.players[ret.sheet])UI.sheet=ret.sheet; /* top-bar lock: back to the player sheet it was opened from */ renderSheet(); render(); },

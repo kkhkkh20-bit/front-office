@@ -17,7 +17,7 @@ function aiMarketReady(t){
    at most one more chance to KEEP a performer it did not negotiate with,
    never a second set of rounds after the player walked away. */
 function aiCoreWindow(p){
-  if(p.foreign||p.extNext||p.prospect||p.ys||p.joinY>G.year||p.age>33||
+  if(p.foreign||p.extNext||extDoneNow(p)||p.prospect||p.ys||p.joinY>G.year||p.age>33||
      p.extCounter||p.ctFree===G.year||p.cOpt&&!p.cOpt.used||p.pOut&&!p.pOut.used)return false;
   if(p.faC||p.ext)return p.yrs===1;
   const y=faSvc(p)-(p.svc||0);
@@ -72,6 +72,7 @@ function aiCoreRetention(all,done,only,tried){
         if(annual>max)break;
         p.extNext={annual,years,...(terms?{terms}:{})};
         woSalRaise(p,annual);
+        extCutMood(p,annual,p.sal);extMark(p);
         if(hasAgent(p)){
           agRelAdd(agentOf(p),3,`${p.name} 다년계약`,id);
           agDealAdd(p,id);agMemSet(agentOf(p),id,'ok',p.id);

@@ -111,7 +111,7 @@ function youthOn(tid){ if(!debutOn())return false; const t=team(tid); return rac
 const youthCand=p=>!p.isP?(p.age<=24||debutDue(p)):(p.age<=24||debutDue(p)); /* who counts as a prospect to look at */
 const YOUTH_LB=5, YOUTH_SB=4;
 function youthB(tid,p,k){ if(!p||p.foreign||p.age>24||!(p.pot>=ovr(p)+4)||!youthOn(tid))return 0; return k==='SP'?YOUTH_SB:YOUTH_LB; }
-function entryVal(tid,p,lean){ const f=p.sf&&p.sf.y===G.year?(p.sf.v+(p.sf.m||0))*.6:0; const yb=tid===G.user&&p.age<=24&&mplOn('youth')&&!p.e1&&(()=>{ const h=seasonTotalT(p,G.year,'퓨처스',tid); /* 이 구단 퓨처스 기록만(검수 11-09zx) */ return h&&(p.isP?h.outs>=30&&pRate(h).era<=3.8:h.pa>=40&&bRate(h).ops>=.76); })()?3:0; return yb+mgrForm(tid,p)*(p.isP?1:1-mgrDefW(tid)*.74)+(p.isP?(isSPr(p)?spV(p)+2:penV(p)):offV(p)*(1-mgrDefW(tid)*.74)+p.r.def*mgrDefW(tid)*.74)+polBonus(tid,p,lean)+(p.roleProm&&rpromK(tid,p)?30:0)+f-(p.fat||0)/25+prRoleV(tid,p)+(G.gplan?gpEntB(tid,p):0) }
+function entryVal(tid,p,lean,relief=false){ const f=p.sf&&p.sf.y===G.year?(p.sf.v+(p.sf.m||0))*.6:0; const yb=tid===G.user&&p.age<=24&&mplOn('youth')&&!p.e1&&(()=>{ const h=seasonTotalT(p,G.year,'퓨처스',tid); /* 이 구단 퓨처스 기록만(검수 11-09zx) */ return h&&(p.isP?h.outs>=30&&pRate(h).era<=3.8:h.pa>=40&&bRate(h).ops>=.76); })()?3:0; return yb+mgrForm(tid,p)*(p.isP?1:1-mgrDefW(tid)*.74)+(p.isP?(!relief&&isSPr(p)?spV(p)+2:penV(p)):offV(p)*(1-mgrDefW(tid)*.74)+p.r.def*mgrDefW(tid)*.74)+polBonus(tid,p,lean)+(p.roleProm&&rpromK(tid,p)?30:0)+f-(p.fat||0)/25+prRoleV(tid,p)+(G.gplan?gpEntB(tid,p):0) }
 /* 대주자 요원(카페 11-24·구단주: 대주자로 뽑는 게 아니라 발 빠르고 어리고 기본기 있는 선수를 1군 벤치에 둔다). 27세 이하·주력 58 이상·수비 42 이상 야수에게
    1군 등록 점수를 더 준다(최대 약 6, 작전 성향 높은 감독일수록). 세계 만들기 중 없음, 난수 없음, 모든 구단 같은 규칙 */
 function prRoleV(tid,p){ if(p.isP||!p.r||WORLD_BUILD>0||p.age>27||(p.r.spd??0)<58||(p.r.def??0)<42)return 0; const m=G.mgr&&G.mgr[tid]; const sm=!m||m.interim?50:(mgrAttr(m),m.small??50); return clamp((p.r.spd-55)*.5,0,6)*clamp(.6+(sm-50)/80,.3,1.1); }
@@ -119,7 +119,8 @@ function setEntry(tid){ for(const p of playersOf(tid))p.e1=false; const lean=tea
   const ps=playersOf(tid).filter(p=>!p.ys&&healthy(p)&&psOk(p)&&!(p.joinY>G.year)&&!(p.isP&&rpPlanOf(tid,p)==='sp2')); const v=p=>entryVal(tid,p,lean); /* 개막 엔트리도 등록 가능 선수만(검수 11-07) */
   const bats=ps.filter(p=>!p.isP).sort((a,b)=>v(b)-v(a)), pits=ps.filter(p=>p.isP);
   const sp=[...pits].sort((a,b)=>(spV(b)+roleBias(tid,b)+roleKeepSP(b))-(spV(a)+roleBias(tid,a)+roleKeepSP(a))).slice(0,spRotationSize(tid));
-  const rp=pits.filter(p=>!sp.includes(p)).sort((a,b)=>v(b)-v(a)).slice(0,spRotationSize(tid)===6?9:10);
+  const pool=pits.filter(p=>!sp.includes(p)), pick=rsOpeningPen(tid,lean,pool,v);
+  const rp=pool.sort((a,b)=>pick(b)-pick(a)).slice(0,spRotationSize(tid)===6?9:10);
   const ln=makeLineupFrom(tid,bats); const st=new Set(Object.values(ln).map(p=>p.id));
   const bench=bats.filter(p=>!st.has(p.id)); const c=bench.find(p=>p.pos==='C');
   const bsel=(c?[c]:[]).concat(bench.filter(p=>p!==c)).slice(0,5);
@@ -355,11 +356,12 @@ function projRating(tid,open){ const per=period(); if(!open&&(per==='season'||pe
     const yb=F.filter(x=>x.foreign==='용병').length, as=F.filter(x=>x.foreign==='아시아').length; return r+(Math.max(0,mx-yb)+Math.max(0,1-as))*FSLOT_V; };
   const full=rate(0); let any=false; PROJ_LENS=open?0:1; try{ any=foreignOf(tid).some(fUnproven); } finally { PROJ_LENS=0; } if(!any)return full;
   const empty=rate(1); return empty+(full-empty)*FNEW_W; } /* empty: 새 외국인 자리를 평균(FSLOT_V)으로 본 전력 */
-function teamRating(tid){
+function teamRating(tid,parts){
   const d=depth(tid);
   const off=avg(d.start.map(offV))*(Math.min(9,d.start.length)/9);
   const def=avg(FIELD.filter(k=>d.ln[k]).map(k=>defAt(d.ln[k],k)));
   const sp=avg(d.sp.map(spV))*(Math.min(5,d.sp.length)/5), pen=avg(d.pen.map(penV));
+  if(parts&&typeof parts==='object')Object.assign(parts,{off,def,sp,pen});
   return off*.4+(sp*.65+pen*.35)*.45+def*.15;
 }
 /* Team ability polygon (owner 12-06, read-only UI data): six axes from the same 1군 depth teamRating uses (lineup, rotation, bullpen).

@@ -40,7 +40,7 @@ test('All deliveries and both throwing hands cross the recorded point independen
    checked++;
   }
  }
- assert.equal(checked,768);
+ assert.equal(checked,96*Object.keys(PITCH_SHAPE).length);
 });
 test('A sweeper runs away from the fastball, a fork drops and a submarine changes the movement plane',()=>{
  const shapes=new Set();
@@ -48,11 +48,12 @@ test('A sweeper runs away from the fastball, a fork drops and a submarine change
   const p=pitchShape({t,v:140,th:'우'}),r=pitchShape({t,v:140,th:'좌'});
   near(p.lateral,-r.lateral);near(p.lift,r.lift);shapes.add([p.lateral,p.lift,p.bend].join());
  }
- assert.equal(shapes.size,8);
+ assert.equal(shapes.size,12);
  const s=(t,delivery)=>pitchShape({t,delivery,th:'우',v:135});
  assert.ok(s('스위퍼').lateral<s('슬라이더').lateral&&s('직구').lateral>0);
  assert.ok(s('투심').lateral>s('직구').lateral);
  assert.ok(s('포크').lift<s('직구').lift&&s('포크').bend>s('커브').bend);
+ assert.ok(s('스플리터').lift>s('포크').lift&&s('너클커브').lift<s('커브').lift&&s('싱커').lift<s('투심').lift);
  assert.ok(s('직구','submarine').lift<s('직구').lift);
  assert.ok(pitchShape({v:112}).seconds>pitchShape({v:154}).seconds);
  for(const q of [undefined,null,{v:0},{v:Infinity,t:'기타'}])assert.ok(Number.isFinite(pitchShape(q).seconds));

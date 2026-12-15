@@ -40,7 +40,7 @@ Object.assign(A,{ trnSet(v){ const [id,f]=v.split(':'); const t=trnSet(+id,f); U
 function trnPolBox(){ const cur=trnPol(); const ps=domestic(G.user).filter(p=>!milServing(p)&&!(p.joinY>G.year)); const n=[0,0,0,0]; for(const p of ps)n[trnI(p)]++;
   return `<div class="trn-env"><b>육성 방침</b>${hiI('선수별 훈련 강도는 코치진이 정합니다.')}
   <div class="seg trn-seg">${Object.entries(TRNPOL).map(([k,v])=>`<button data-a="trnPolSet" data-v="${k}" class="${cur===k?'on':''}">${v.l}${injLvTag({rec:.93,bal:1,grow:1.15}[k]||1)}</button>`).join('')}</div>
-  <div class="small">${esc(TRNPOL[cur].d)}</div><div class="small muted">지금 배분: ${TRNI.map((t,i)=>`${t.l} ${n[i]}명`).join(' · ')}</div>${UI.trnPolMsg?`<div class="note">${esc(UI.trnPolMsg)}</div>`:''}</div>`; }
+  <div class="small tipme">${esc(TRNPOL[cur].d)}</div><div class="small muted">지금 배분: ${TRNI.map((t,i)=>`${t.l} ${n[i]}명`).join(' · ')}</div>${UI.trnPolMsg?`<div class="note">${esc(UI.trnPolMsg)}</div>`:''}</div>`; }
 /* 훈련 강도(선수 화면 육성 탭): 코치가 정한 결과를 보여 주고, 단장 건의는 접힌 예외 항목. 부상 위험은 체력(선수 화면 세부 능력의 체력)·나이를 반영한 전체 위험 */
 function trnIBox(p){ const cur=trnI(p), gm=trnIByGm(p), a=trnIAuto(p); const lv=i=>{ const r=injStam(p)*trnIRisk(p,i); return r<.95?'낮음':r<1.25?'보통':'높음'; }; const T=TRNI[cur];
   return `<div class="trn-env"><b>훈련 강도</b> <span class="small muted">육성 방침 ${TRNPOL[trnPol()].l}</span>
@@ -144,11 +144,11 @@ const POS_FIELD=(()=>{ const X=PFX, d=(pts)=>pts.map(([x,y],i)=>`${i?'L':'M'}${X
 // reducing the height of the field never scales the type down with the SVG.
 const PF_TURF=POS_FIELD.replace(/(id="|#)pf([gesf])(?=[")])/g,'$1pf-map-$2');
 const PF_ZONES={CF:[50,12],LF:[18,27],RF:[82,27],SS:[32,49],'2B':[68,49],'3B':[18,70],'1B':[82,70],C:[50,87]};
-function posFieldBox(p){
-  const hid=hideOvr(p),v=versOf(p),labels=[];
+function posFieldBox(p,rp){
+  const view=positionReportPlayer(p,rp), hid=!view, v=view&&versOf(view), labels=[];
   const spots=POS_F.map(k=>{
     const [x,y]=PF_ZONES[k],main=p.pos===k,e=posExp(p,k),ok=main||e>=50;
-    const val=ok&&!hid?dvG(clamp(r5(defAt(p,k)+hn('pf'+k,p.id)*2),20,80)):null;
+    const val=ok&&!hid?dvG(clamp(r5(defAt(view,k)+hn('pf'+k,p.id)*2),20,80)):null;
     const detail=val!=null?'수비 '+val:hid?'평가 미확인':e>0?'익히는 중 '+Math.round(e):'경험 없음';
     const tip=POSK[k]+(main?' (주 포지션)':'')+' · '+detail;
     labels.push(tip);
@@ -163,13 +163,24 @@ function posFieldBox(p){
     <p class="small muted keep">${p.use&&p.use.y===G.year&&p.use.g?'1군 '+esc(useText(p))+' · ':''}흰 테두리가 주 포지션</p>
   </section>`;
 }
-function posCard(p,info){ const own=p.team===G.user&&!(p.joinY>G.year); const hid=hideOvr(p); const v=versOf(p); const C=p.pconv;
-  const cells=POS_F.map(k=>{ const main=p.pos===k, e=posExp(p,k), ok=main||e>=50; const val=ok&&!hid?clamp(r5(defAt(p,k)+hn('pf'+k,p.id)*2),20,80):null;
+function posCard(p,info,rp){
+  const own=p.team===G.user&&!(p.joinY>G.year), C=p.pconv;
+  const view=positionReportPlayer(p,rp), hid=!view, v=view&&versOf(view);
+  const cells=POS_F.map(k=>{ const main=p.pos===k, e=posExp(p,k), ok=main||e>=50; const val=ok&&!hid?clamp(r5(defAt(view,k)+hn('pf'+k,p.id)*2),20,80):null;
     return `<div class="${main?'main':ok?'sub':''}${C&&C.pos===k?' conv':''}"><span>${POSS[k]}</span>${val!=null?rchipG(val):`<b class="rc q">${ok?'○':e>0?Math.round(e):'-'}</b>`}<i>${main?'주':ok?`숙련 ${Math.round(e)}`:e>0?'익히는 중':''}</i></div>`; }).join('');
   const conv=info?(own&&C?`<p class="small">${POSK[C.pos]} 전환 훈련 중 · 숙련 ${Math.round(posExp(p,C.pos))}/90 <span class="muted">(육성 탭에서 관리)</span></p>`:''):own&&p.age<33?`<div class="eyebrow" style="margin-top:8px">전환 훈련 ${C?`· ${POSK[C.pos]} 숙련 ${Math.round(posExp(p,C.pos))}/90`:''}</div><div class="talk">${POS_F.filter(k=>k!==p.pos).map(k=>`<button class="btn small ${C&&C.pos===k?'on':''}" data-a="posConv" data-v="${p.id}:${k}" ${versOf(p)<POS_NEED[k]||milServing(p)?'disabled':''}>${POSK[k]}</button>`).join('')}${C?`<button class="btn small danger" data-a="posConv" data-v="${p.id}:">멈춤</button>`:''}</div>`:'';
   return `<section class="card"><div class="row between"><span class="eyebrow">수비 위치</span><span class="small muted">다재다능 ${hid?'?':dvGrade(v)}</span></div>${(p.use&&p.use.y===G.year&&p.use.g)||futText(p)?`<p class="small muted">${[p.use&&p.use.y===G.year&&p.use.g?'1군 '+esc(useText(p)):'',esc(futText(p))].filter(Boolean).join(' / ')}</p>`:''}<div class="posfit">${cells}</div>
   <p class="small muted">숫자는 그 자리 수비 평가입니다. 숙련 50 이상인 자리는 감독이 무리 없이 맡기고, 경기에 뛰거나 전환 훈련을 하면 숙련이 오릅니다. 다재다능이 높을수록 낯선 자리에서 덜 흔들리고 빨리 배웁니다. 어려운 자리(포수·유격수·중견수·2루수)는 다재다능이 받쳐 줘야 전환할 수 있습니다.</p>
   ${conv}${own&&C?`<p class="note small">${esc(posConvStatus(p,C.pos))}</p>`:''}${own&&milServing(p)?'<p class="small muted">복무 중 구단 포지션 전환 지시는 적용되지 않습니다. 상무 실전에서 쌓는 숙련에는 원소속 구단 코치 보정이 붙지 않습니다.</p>':''}${UI.posMsg&&UI.posMsg.id===p.id?`<div class="note">${esc(UI.posMsg.t)}</div>`:''}</section>`; }
+// Position grades use both defense and speed (through versatility). Keep
+// the familiar positions visible even when there is no grade to display.
+function positionReportPlayer(p,rp){
+  if(hideOvr(p))return null;
+  if(!rp&&p.team===G.user&&!G.unemp)return p;
+  const r=rp||scoutReport(p);
+  if(!['def','spd'].every(k=>r?.tools?.some(t=>t.k===k&&Number.isFinite(t.cur))))return null;
+  return reportPlayerView(p,r);
+}
 /* 한 번 누르면 끝나는 메일 버튼: 누른 뒤 버튼 대신 결과 문구를 남긴다 */
 const MAIL_ONCE=/^(posConv|posReqOk|posReqNo|fcampSet|agPardon)$/;
 Object.assign(A,{ agPardon(v){ const t=agPardon(+v); UI.actRes=t; if(!/^[^:]+: "/.test(t))UI.actFail=true; else note('면담',t,+v); save(); render(); }, fcampSet(v){ UI.actRes=fcampSet(v); save(); render(); }, posReqOk(v){ const t=posReqAnswer(+v,true); UI.actRes=t; { const q=G.players[+v]; if(q&&q.posReq&&q.posReq.open)UI.actFail=true; } if(t)note('면담',t,+v); save(); render(); }, posReqNo(v){ const t=posReqAnswer(+v,false); UI.actRes=t; if(t)note('면담',t,+v); save(); render(); }, posConv(v){ const [id,k]=v.split(':'); const t=posConv(+id,k||null); UI.posMsg=t?{id:+id,t}:null; UI.actRes=t||null; save(); if(UI.sheet!=null)renderSheet(); render(); } });
@@ -189,7 +200,7 @@ function mplStanceBox(x){ const sel=UI.mplSel||[]; if(!sel.length)return ''; con
   return `<div class="mpl">${st.map(([k,s])=>`<div class="small"><span class="pill ${s==='ok'?'good':s==='pay'?'warn':'bad'}">${MPL_ST[s]}</span> ${MPL[k].l}</div>`).join('')}${st.some(s=>s[1]==='no')?'<div class="small muted">거절한 약속을 빼야 계약할 수 있습니다.</div>':pay?`<div class="small muted">연봉 ${money(round5(x.sal*(1+.1*pay)))}로 계약됩니다.</div>`:''}</div>`; }
 Object.assign(A,{ mplSel(v){ const s=new Set(UI.mplSel||[]); s.has(v)?s.delete(v):s.add(v); UI.mplSel=[...s]; UI.mgrMsg=''; render(); } });
 /* 선수단 > 전력 구성의 2군·부상 칸: injC는 1군 쪽(배치도·1군 옆), farm은 2군 야수·2군 투수·육성선수를 한 묶음으로(카페 국사왕 11-17: 2군 유망주를 한 탭에서) */
-function futSquadView(tid){ const own=tid===G.user; const d=depth(tid); const vis=p=>own||!scoutReport(p).unseen||publicP(p);
+function futSquadView(tid,showMilitary=true){ const own=tid===G.user; const d=depth(tid); const vis=p=>own||!scoutReport(p).unseen||publicP(p);
   const FL=futLnOf(tid); const B=d.futB.filter(p=>!p.ys&&vis(p)), P=d.futP.filter(p=>!p.ys&&vis(p));
   const ln=FL?futLnPlayers(FL,tid):futLineup(B);
   const inLn=new Set(Object.values(ln).map(p=>p.id)); const R=(p,l)=>glanceRow(p,l,own,'2');
@@ -204,7 +215,7 @@ function futSquadView(tid){ const own=tid===G.user; const d=depth(tid); const vi
     ${W.length?W.map(({p,w})=>`<div class="item"><button class="nm lnk" data-a="player" data-v="${p.id}">${esc(p.name)} <span class="small muted">${posLabel(p)} · ${p.age}세</span></button><span class="sub">${esc(w.t)}${(p.wishW||0)>3?' · 기다림이 길어져 기분이 떨어지는 중':''}${w.cs?` · 1군 ${esc(w.cs.w.name)} ${esc(callLine(w.cs.w,w.cs.wf))}`:''}</span><span class="row" style="gap:4px;flex-wrap:wrap;grid-column:1/-1"><button class="btn small" data-a="reqUp" data-v="${p.id}">감독에게 콜업 건의</button>${w.cs?`<button class="btn small" data-a="wishTalk" data-v="${p.id}:explain" title="1군 자리가 없다고 설명합니다. 1군 경쟁자가 확실히 낫다면 받아들이고 한동안 요청하지 않습니다.">자리가 없다고 설명</button><button class="btn small" data-a="wishTalk" data-v="${p.id}:stats" title="1군 경쟁자 성적을 보여 주며 타박합니다. 경쟁자가 확실히 낫다면 더 오래 조용해지지만, 이 선수가 더 낫다면 크게 반발합니다.">1군 성적 보여 주며 타박</button>`:''}</span></div>`).join(''):'<p class="small muted">지금은 없습니다. 2군에서 잘하고 1군 같은 자리와 견줄 만한 선수 가운데 욕심이 있거나 나이가 찬 선수가 올려 달라고 합니다.</p>'}
     ${UI.entMsg?`<div class="note">${esc(UI.entMsg.t)}</div>`:''}<p class="small muted">감독이 건의를 자주 거절하면 관계가 떨어집니다. 영입 면담에서 '단장 건의 존중'을 약속받은 감독은 거의 받아들입니다. 끝내 맞지 않으면 경질할 수 있습니다.</p></div>`:'';
   const away=playersOf(tid).filter(p=>!healthy(p)&&vis(p)); /* 검수 11-17 #179: 1군에 등록된 채 다친 선수도 넣는다(전엔 빠져서 '지금은 없습니다') */
-  const injC=`<section class="card" data-wsl="부상·재활"><h2 class="sec">부상·재활${away.length?` ${away.length}명`:''}</h2>${away.length?`<p class="small">${away.map(p=>`${esc(p.name)}(${outTxt(p)}${p.e1?' · 1군 등록':''})`).join(', ')}</p>`:'<p class="small muted">지금은 없습니다.</p>'}${wish}${own&&!G.unemp?milPanel():''}</section>`; /* 아래 절반은 병역 현황(카페 11-19: 칸이 길고 비어 있었다) */
+  const injC=`<section class="card" data-wsl="부상·재활"><h2 class="sec">부상·재활${away.length?` ${away.length}명`:''}</h2>${away.length?`<p class="small">${away.map(p=>`${esc(p.name)}(${outTxt(p)}${p.e1?' · 1군 등록':''})`).join(', ')}</p>`:'<p class="small muted">지금은 없습니다.</p>'}${wish}${showMilitary&&own&&!G.unemp?milPanel():''}</section>`; /* 아래 절반은 병역 현황(카페 11-19: 칸이 길고 비어 있었다) */
   const farm=`<section class="card" data-wsl="2군 야수"><div class="row between"><h2 class="sec">2군 야수 ${B.length}명</h2><span class="small muted">${FL?`${dobj(FL.d).y}년 ${dmd(FL.d)} 2군 라인업`:'예상 라인업'}</span></div>${own&&!G.unemp?futReqBox(tid):''}
     <div class="eyebrow">2군 라인업</div>${lnRows||'<p class="small muted">야수가 없습니다.</p>'}${rest?`<div class="eyebrow">대기 · 주 1경기쯤</div>${rest}`:''}
     <p class="small muted">자리 옆 *는 전환 훈련 중인 자리입니다. 라인업에 든 선수는 한 주 3경기에 나가고, 2군에서 뛴 자리는 숙련으로 쌓입니다. 2군 감독은 24세 이하에게 기회를 더 주며 조금씩 돌려 씁니다.</p></section>

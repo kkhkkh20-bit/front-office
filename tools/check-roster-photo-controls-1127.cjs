@@ -1,11 +1,13 @@
 /* A real late player photo must not detach the salary extension button or reset list scroll/focus. */
 const fs=require('node:fs'),os=require('node:os'),path=require('node:path'),assert=require('node:assert/strict');
 const {chromium}=require('playwright'),{buildSite}=require('./build-site.cjs'),{startSiteServer}=require('./lib/site-server.cjs');
+// old→new: the split title now loads the game on demand after the release notes.
+const {openSiteGame}=require('./lib/open-site-game.cjs');
 const root=path.resolve(__dirname,'..'),site=fs.mkdtempSync(path.join(os.tmpdir(),'front-roster-photo-controls-')),out=process.env.ROSTER_PHOTO_CONTROL_OUT||path.join(root,'artifacts/roster-photo-controls-1127'),checks=[];fs.mkdirSync(out,{recursive:true});
 const check=(n,v)=>{assert.ok(v,n);checks.push(n);console.log('PASS '+n);};let browser,server;
 (async()=>{try{
  buildSite({root,out:site});server=await startSiteServer(site);browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||'/usr/bin/chromium',args:['--no-sandbox','--disable-gpu','--disable-dev-shm-usage']});
- for(const width of [1024,390,1366]){const ctx=await browser.newContext({viewport:{width,height:width===1024?768:844},hasTouch:width<=1024,isMobile:width===390}),page=await ctx.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));await page.route('https://**/*',r=>r.abort());await page.goto(server.url);await page.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length>0);
+ for(const width of [1024,390,1366]){const ctx=await browser.newContext({viewport:{width,height:width===1024?768:844},hasTouch:width<=1024,isMobile:width===390}),page=await ctx.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));await page.route('https://**/*',r=>r.abort());await openSiteGame(page,server.url);
   const thumb=await page.evaluate(()=>new URL(PORTRAITS27.pro.small[0],location.href).pathname);let release,hits=0;const gate=new Promise(r=>release=r);await page.route('**'+thumb+'*',async r=>{hits++;await gate;await r.continue();});
   const id=await page.evaluate(()=>{DEMO.on=false;withRng(1125,()=>{buildWorld({lite:true});claimTeam(6);});G.tut={done:true,step:99};G.medSet=true;G.evs=[];G.stops=[];G.day=KD(3,10);const p=Object.values(G.players).find(p=>p.team===G.user&&!p.isP&&!p.foreign&&extSoon(p));if(!p)throw Error('Actual extension candidate missing');face6Idx(p);G.f6[p.id]=360;G.f6r[G.user+':360']=p.id;UI.title=false;UI.trimHidden=true;UI.rscope='all';UI.rlayout='table';A.go('roster:list');A.rview('pay');window._rosterPhotoPlayer=p.id;return p.id;});
   await page.waitForFunction(()=>F6IMG['portrait27-small:pro:0']&&!F6IMG['portrait27-small:pro:0'].ok);await page.waitForFunction(()=>Object.entries(F6IMG).every(([k,im])=>k==='portrait27-small:pro:0'||im.ok||im.bad));await page.waitForTimeout(150);

@@ -12,7 +12,7 @@
    RNG: no main R(); AI votes use hn, the association's own proposal a keyed withRng. */
 const LG2_PROP=14, LG2_MUST=16, LG2_GAP=2;
 const LG2_NAMES=['북부 리그','남부 리그'];
-const LG2_LAT={서울:37.57,인천:37.46,수원:37.26,고양:37.66,성남:37.42,용인:37.24,화성:37.2,부천:37.5,안산:37.32,평택:36.99,원주:37.34,춘천:37.88,강릉:37.75,
+const LG2_LAT={의정부:37.74,남양주:37.64,김포:37.62,파주:37.76,시흥:37.38,안양:37.39,아산:36.79,충주:36.99,서산:36.78,익산:35.95,여수:34.76,군산:35.97,구미:36.12,경주:35.86,진주:35.18,양산:35.34,거제:34.88,안동:36.57,서귀포:33.25,서울:37.57,인천:37.46,수원:37.26,고양:37.66,성남:37.42,용인:37.24,화성:37.2,부천:37.5,안산:37.32,평택:36.99,원주:37.34,춘천:37.88,강릉:37.75,
   대전:36.35,청주:36.64,천안:36.81,세종:36.48,광주:35.16,전주:35.82,순천:34.95,목포:34.81,부산:35.18,대구:35.87,울산:35.54,창원:35.23,포항:36.02,김해:35.23,제주:33.5};
 const LG2_REG_LAT={수도권:37.4,강원:37.6,충청:36.6,호남:35.2,영남:35.5,제주:33.5};
 function lg2Lat(t){ if(!t)return 36; const v=LG2_LAT[t.city]; if(v!=null)return v; const r=typeof popReg==='function'?popReg(t.city,t):null; return LG2_REG_LAT[r]??36; }
@@ -42,7 +42,7 @@ function lg2ExpBlock(){ return G.teams.length>=LG2_MUST&&!(G.lg2&&G.lg2.on); }
    Schedule: 4 division rivals x13, 5 other-division clubs x12, 8 of 10 interleague clubs x4 (two left out, rotating yearly) = 144.
    Postseason per league: the two division winners (seeded 1-2 by record) and the two best other clubs (3-4): 1v4 and 2v3 best-of-3 at the higher seed,
    best-of-5 league championship, then the Korean Series between the champions. */
-const LG2_LON={서울:126.98,인천:126.7,수원:127.03,고양:126.83,성남:127.13,용인:127.18,화성:126.83,부천:126.78,안산:126.83,평택:127.11,원주:127.95,춘천:127.73,강릉:128.9,
+const LG2_LON={의정부:127.05,남양주:127.22,김포:126.72,파주:126.78,시흥:126.8,안양:126.92,아산:127.0,충주:127.93,서산:126.45,익산:126.96,여수:127.66,군산:126.74,구미:128.34,경주:129.22,진주:128.11,양산:129.04,거제:128.62,안동:128.73,서귀포:126.56,서울:126.98,인천:126.7,수원:127.03,고양:126.83,성남:127.13,용인:127.18,화성:126.83,부천:126.78,안산:126.83,평택:127.11,원주:127.95,춘천:127.73,강릉:128.9,
   대전:127.38,청주:127.49,천안:127.15,세종:127.29,광주:126.85,전주:127.15,순천:127.49,목포:126.39,부산:129.08,대구:128.6,울산:129.31,창원:128.68,포항:129.37,김해:128.89,제주:126.53};
 const LG2_REG_LON={수도권:127,강원:128.2,충청:127.3,호남:126.9,영남:128.9,제주:126.5};
 const LG2_DIVN=['동부','서부'];
@@ -128,11 +128,11 @@ function lg2DivFlags(rounds,RL,y){
 function lg2Lean(t,y,N){ return .25*(N-15)+((t.market??1)<1?.05:-.05)+hn('lg2'+y,t.id)*.35; } /* small markets like the regional league (rivals nearby), big ones the national gate */
 function lg2Vote(t,P){ let v=lg2Lean(t,P.y,P.n); if(P.by===G.user&&t.id!==G.user&&!G.unemp){ const r=t.rel??50; v+=r>=70?.2:r>=60?.1:r<35?-.1:0; } return v>0; }
 function lg2CanPropose(){ if(!asEmp())return '구단을 맡고 있을 때만 안건을 올릴 수 있습니다.'; const N=G.teams.length; if(G.lg2&&G.lg2.on)return '이미 양대 리그로 나누기로 했습니다.';
-  if(N<LG2_PROP)return `${LG2_PROP}구단부터 올릴 수 있습니다.`; if(N>=LG2_MUST)return `${LG2_MUST}구단부터는 해마다 협회가 안건을 올립니다.`; if(G.day>=KD(12,3))return '올해 안건 접수는 12월 2일에 끝났습니다.';
+  if(N<LG2_PROP)return `${LG2_PROP}구단부터 올릴 수 있습니다.`; if(G.lg2&&G.lg2.hold!=null&&G.year<G.lg2.hold)return `신생 구단이 첫 시즌을 치른 뒤 ${G.lg2.hold}년 12월에 협회가 표결합니다.`; if(N>=LG2_MUST)return `${LG2_MUST}구단부터는 해마다 협회가 안건을 올립니다.`; if(G.day>=KD(12,3))return '올해 안건 접수는 12월 2일에 끝났습니다.';
   const S=G.lg2; if(S&&S.prop&&S.prop.y===G.year)return '올해는 이미 안건이 올라가 있습니다.'; if(S&&S.last!=null&&G.year-S.last<LG2_GAP)return `표결한 지 ${LG2_GAP}년이 지나야 다시 올릴 수 있습니다(${S.last+LG2_GAP}년부터).`; return ''; }
 function lg2Propose(){ const w=lg2CanPropose(); if(w)return w; const S=lg2St(); S.prop={y:G.year,by:G.user,n:G.teams.length};
   wire('리그',`${tshort(G.user)} ${meName()||'단장'} 단장, 양대 리그 전환 안건 상정`,{tid:G.user}); return ''; }
-function lg2Call(){ const N=G.teams.length; if(N<LG2_PROP)return; const S=lg2St(); if(S.on)return;
+function lg2Call(){ const N=G.teams.length; if(N<LG2_PROP)return; const S=lg2St(); if(S.on)return; if(S.hold!=null&&G.year<S.hold)return; /* 16구단 리그 scenario (28c scnL16Apply): the first vote waits until the six new clubs have played a season */
   if(!(S.prop&&S.prop.y===G.year)){ if(N>=LG2_MUST)S.prop={y:G.year,by:null,n:N,must:true};
     else if((S.last==null||G.year-S.last>=LG2_GAP)&&withRng(rngHash('lg2Prop',G.year,N),()=>R())<.35)S.prop={y:G.year,by:null,n:N}; }
   const P=S.prop; if(!P||P.y!==G.year)return; P.n=N;

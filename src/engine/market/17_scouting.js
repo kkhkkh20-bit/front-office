@@ -41,6 +41,15 @@ function potZ(p){ return clamp(hn('pz'+G.user,p.id),-2.2,2.2); }
 function leanAvg(sc,p,fut){ const ids=(p&&p.obsBy&&p.obsBy[G.user])||[]; const L=ids.map(id=>typeof obsScOf==='function'?obsScOf(G.user,id):null).filter(Boolean); if(!L.length)return clubLean(sc,p,fut); return L.reduce((a,s)=>a+clubLean(s,p,fut),0)/L.length; }
 function potZc(p){ return clamp(hn('cz'+G.user,p.id),-2.2,2.2); }
 const sdConf=sd=>sd<=2.5?'매우 높음':sd<=4.5?'높음':sd<=7?'보통':'낮음';
+/* Ratings S3 (12-15): a scout's 안목 is the one scouting error. 현재 판단 = 투수/타자 평가, 잠재 판단 = 잠재력 판별 (staffOfficeV, the staff card values).
+   scSd already reads them (skill, specialty step, office via staffScoutFactor). scCurSd is the current-ability read of a pro scout (scSd x.8 x analysts),
+   used by the pro reports and by the derived-field fog (48r rt2FogSd), which had its own skill-only width before. Display/report only, no RNG. */
+function scCurSd(sc,p,tid=G.user){ return (sc?scSd(sc,p)*.8:SCOUT_SD[0])*anaEff(tid).sdm; }
+const scEyeWord=sd=>!(sd>0)||sd>=90?'':sd<=3.5?'날카로움':sd<=5?'좋음':sd<=7?'보통':'무딤';
+/* {w: step word, sd, cur, pot (1~100 안목 of the named scout, null when the reader is not one of our scouts)} for screens */
+function scEyeInfo(p,rp){ if(!p||!rp||rp.historical)return null; const sd=rp.exact?rt2FogSd(p,rp):rp.sd; const w=scEyeWord(sd); if(!w)return null;
+  const s=rp.sc&&rp.sc.id!=null?(G.scouts||[]).find(x=>x.id===rp.sc.id):null, o=s&&typeof staffOfficeV==='function'?{cur:staffOfficeV(s,'scout',p.isP?'pitch':'bat'),pot:staffOfficeV(s,'scout','potential')}:{cur:null,pot:null};
+  return {w,sd,cur:o.cur,pot:o.pot}; }
 function halfK(){ return dobj(G.day).m>=7?'h':''; }
 /* 합산 줄은 실제 출전했던 연도만 남긴다. 옛 합산 줄의 빈 연도를 추측해 관찰을 만들지 않는다. */
 function histObsYears(h){if(!(h.pa||h.outs))return [];return [...new Set((Array.isArray(h.obsY)?h.obsY:[h.y]).filter(y=>Number.isInteger(y)&&y>=h.y&&y<=(h.y2??h.y)))];}
@@ -48,7 +57,7 @@ function ownObs(p,tid=G.user){ const y0=G.startY??G.year,Y=new Map();for(const h
 /* 우리 팀을 떠난 지 며칠(2년 안이면), 아니면 null. 이적 기록(tLog)의 마지막 '우리 팀에서 나감' 기준 */
 function exOwnD(p){ const x=[...(p.tLog||[])].reverse().find(z=>z.f===G.user),day=x?.d??p.proScoutPast?.[G.user]?.d;if(day==null)return null;const d=G.day-day;return d>=0&&d<=730?d:null; }
 /* 떠난 뒤의 평가는 숨은 현재 능력을 다시 읽지 않고, 실제 떠날 때 구단이 알던 평가만 보관한다. */
-function scoutDeparture(p,from,to){if(from!==G.user||from===to||G.unemp||p.prospect||p.foreign)return;const old=p.team;let r;try{p.team=from;r=withRng(rngHash('scoutDeparture',p.id,from,G.day),()=>scoutReport(p));}finally{p.team=old;}if(!r)return;const data={};for(const k of ['cur','ofp','sd','conf','tools','role','arch','notes','risk','eta','exact','who','unseen','draftEstimate'])if(r[k]!==undefined)data[k]=JSON.parse(JSON.stringify(r[k]));if(r.sc)data.sc={id:r.sc.id,name:r.sc.name,skill:r.sc.skill,role:r.sc.role,region:r.sc.region};(p.proScoutPast=p.proScoutPast||{})[from]={tid:from,d:G.day,y:G.year,r:data};}
+function scoutDeparture(p,from,to){if(from!==G.user||from===to||G.unemp||p.prospect||p.foreign)return;const old=p.team;let r;try{p.team=from;r=withRng(rngHash('scoutDeparture',p.id,from,G.day),()=>scoutReportBase(p));}finally{p.team=old;}if(!r)return;const data={};for(const k of ['cur','ofp','sd','conf','tools','role','arch','notes','risk','eta','exact','who','unseen','draftEstimate'])if(r[k]!==undefined)data[k]=JSON.parse(JSON.stringify(r[k]));if(r.sc)data.sc={id:r.sc.id,name:r.sc.name,skill:r.sc.skill,role:r.sc.role,region:r.sc.region};(p.proScoutPast=p.proScoutPast||{})[from]={tid:from,d:G.day,y:G.year,r:data};}
 function scoutFormerReport(p){if(p.team===G.user||p.prospect||p.foreign)return null;const s=p.proScoutPast?.[G.user],d=exOwnD(p),x=[...(p.tLog||[])].reverse().find(z=>z.f===G.user);if(d==null||!s||!s.r||s.d==null||x&&x.d!==s.d)return null;const r=JSON.parse(JSON.stringify(s.r));return {...r,who:`우리 팀 시절 자료 · ${dstr(s.d)} 당시 평가 보관 · 떠난 지 ${G.day-s.d}일`,historical:true,asOf:s.d};}
 function scoutDraftEstimate(p){if(p.dEst)return {...p.dEst,tid:p.dEst.tid??p.draft?.tid,y:p.dEst.y??p.draft?.y};if(!p.prospect&&p.acq?.k==='draft'&&p.acq.ep==null&&p.draft)return {ofp:null,sd:99,who:'지명 당시 잠재력 미확인',tid:p.acq.tid??p.draft.tid,y:p.draft.y,d:p.acq.d};return null;}
 function domesticScoutMigrate(){for(const p of Object.values(G.players||{})){const d=scoutDraftEstimate(p);if(!p.dEst&&d)p.dEst=d;if(p.proScoutPast)for(const [k,s] of Object.entries(p.proScoutPast))if(!s||!Number.isFinite(s.d)||!s.r||typeof s.r!=='object')delete p.proScoutPast[k];} const F=G.fa; if(F&&!F.closed&&G.user!=null&&!G.unemp)for(const id of F.pool||[]){const p=G.players[id];if(p&&p.team==null&&p.faFrom===G.user&&!p.prospect&&!p.foreign&&!p.proScoutPast?.[G.user])try{scoutDeparture(p,G.user,null);}catch(e){}}} /* 옛 저장: FA 선언 때 보관이 없던 우리 FA(카페 11-21 뚜땅). 해시 난수만, 두 번째부터 그대로 */
@@ -60,6 +69,7 @@ function ownSd(p,sc){ const b=sc?scSd(sc,p):SCOUT_SD[0]; const fw=p.gmFw&&p.gmFw
 function ownCampEval(p,d){ if(!p||p.team!==G.user||!d||!Number.isFinite(d.y))return null; const after=G.year>d.y+1||G.year===d.y+1&&(G.camp?!!G.camp.done:(G.cal&&G.day>=G.cal.open)); if(!after)return null; const sd=12; return {ofp:clamp(r5(p.pot-hidPen(p,null)+potZc(p)*sd),20,80),sd}; }
 /* editor 숨은 값 보기 (owner 12-12): the normal report is still built (same calls), then the true values replace the estimate */
 function scoutReport(p){ const r=scoutReportBase(p); return r&&edrRevealOn()?edrRevealRep(p,r):r; }
+// Snapshots keep the scout's estimate even if the editor currently reveals true ratings.
 function scoutReportBase(p){ const past=scoutFormerReport(p);if(past)return past;let r=scoutReport1(p); if(!r)return r;
   if(p.foreign){ let c=r.cur; /* 계약 전 후보: 잠재력 칸이 현재 능력 추정보다 정확해 보이지 않게, 기록과 합치고 조사 전 흐림을 얹은 종합 추정을 쓴다(사용자 11-13: 잠재력만 봐도 실력이 드러나 관찰 명단을 쓸 이유가 없었다) */ if(p.team==null&&c!=null&&typeof fScout==='function'){ try{ const f=fScout(p,r); if(f&&f.raw!=null)c=clamp(Math.round(f.raw),20,80); }catch(e){} } r=Object.assign({},r,{ofp:c,role:c!=null?roleOf(c,p):null,tools:(r.tools||[]).map(t=>({...t,fut:t.cur})),notes:(r.notes||[]).filter(n=>!/다 자라지|더 자랄 여지|잠재력/.test(n)),eta:null,now1:true}); }
   else if(scoutDraftEstimate(p)){const d=scoutDraftEstimate(p),date=d.d!=null?dstr(d.d):d.y!=null?`${d.y}년 지명 당시`:'지명 시점 미상',source=d.tid!=null?tname(d.tid):'지명 구단 미상';r={...r,draftEstimate:d};
@@ -103,8 +113,8 @@ function scoutReport0(p){
     /* 툴 평가는 실전 감각(p.sx)을 못 본다. 현지 사무소와 오래 지켜본 관찰 명단 선수, 우리가 직접 찾은 선수만 일부 보인다 */ bias=fCandBias(p,FI); cand=FI; }
   else if(p.team!=null){ const cv=coverOf(p.team); const pub=publicP(p)||scgdObs(p)>=1; /* owner 11-30: a player our scouts watched in person is seen like a 1군 regular */
     if(!pub&&(!cv.sc||cv.sc.skill<3))return {who:cv.sc?`${cv.sc.name} 스카우트(${cv.reg})`:`${cv.reg} 담당 스카우트 없음`,sc:null,sd:99,conf:'없음',cur:null,ofp:null,tools:[],arch:'평가 없음',role:null,notes:[cv.sc?'1군 기록이 없는 2군 선수라 능력 3 이상 스카우트만 파악할 수 있습니다.':`${cv.reg} 지역을 맡은 스카우트가 없어 이 구단 선수는 평가하지 못했습니다. 기록만 볼 수 있습니다.`],risk:'판단 불가',eta:null,unseen:true};
-    sc=cv.sc; sd=(sc?scSd(sc,p)*.8:SCOUT_SD[0])*anaEff(G.user).sdm; futKnown=false; who=sc?`${sc.name} 스카우트(${cv.reg} 프로 담당)`:`${cv.reg} 프로 담당 스카우트 없음 · 1군 기록으로 현재 능력만`; } /* 1군 공개 선수는 담당이 없어도 평가를 지우지 않고, 잠재력은 분석원 추정 경로로 넘긴다(검수 11-08) */
-  else { const ps=p.faFrom!=null?coverOf(p.faFrom).sc:G.scouts.filter(s=>s.role==='pro').sort((a,b)=>effSkill(b)-effSkill(a))[0]; sc=ps?Object.assign({},ps,{skill:effSkill(ps)}):null;if(!publicP(p)&&(!sc||sc.skill<3))return {who:sc?`${sc.name} 스카우트(프로 담당)`:'프로 담당 스카우트 없음',sc:null,sd:99,conf:'없음',cur:null,ofp:null,tools:[],arch:'평가 없음',role:null,notes:['공개된 1군 기록이나 능력 3 이상 프로 담당자의 평가가 없습니다.'],risk:'판단 불가',eta:null,unseen:true};sd=(sc?scSd(sc,p)*.8:SCOUT_SD[0])*anaEff(G.user).sdm; futKnown=!!sc&&sc.skill>=3; who=sc?`${sc.name} 스카우트(프로 담당)`:'프로 담당 스카우트 없음'; } /* 아마추어·해외 담당을 프로 담당으로 붙이지 않는다(검수 11-08) */
+    sc=cv.sc; sd=scCurSd(sc,p); futKnown=false; who=sc?`${sc.name} 스카우트(${cv.reg} 프로 담당)`:`${cv.reg} 프로 담당 스카우트 없음 · 1군 기록으로 현재 능력만`; } /* 1군 공개 선수는 담당이 없어도 평가를 지우지 않고, 잠재력은 분석원 추정 경로로 넘긴다(검수 11-08) */
+  else { const ps=p.faFrom!=null?coverOf(p.faFrom).sc:G.scouts.filter(s=>s.role==='pro').sort((a,b)=>effSkill(b)-effSkill(a))[0]; sc=ps?Object.assign({},ps,{skill:effSkill(ps)}):null;if(!publicP(p)&&(!sc||sc.skill<3))return {who:sc?`${sc.name} 스카우트(프로 담당)`:'프로 담당 스카우트 없음',sc:null,sd:99,conf:'없음',cur:null,ofp:null,tools:[],arch:'평가 없음',role:null,notes:['공개된 1군 기록이나 능력 3 이상 프로 담당자의 평가가 없습니다.'],risk:'판단 불가',eta:null,unseen:true};sd=scCurSd(sc,p); futKnown=!!sc&&sc.skill>=3; who=sc?`${sc.name} 스카우트(프로 담당)`:'프로 담당 스카우트 없음'; } /* 아마추어·해외 담당을 프로 담당으로 붙이지 않는다(검수 11-08) */
   const test=p.prospect&&combineReport(p,G.user);
   if(test&&!G.unemp){ sd*=COMBINE_SD; futKnown=true; who+=' · 개인 테스트'; }
   const key=(sc?sc.id:'none')+(own?'own':'')+G.year+(p.prospect?(p.gmSeen===G.year?'g':''):halfK());
@@ -202,7 +212,7 @@ function scHoldDomestic(tid,reg){
   for(const id of G.pwatch||[]){
     const p=G.players[id];
     if(!p||p.team===tid||p.team==null||teamScoutReg(p.team)!==reg||p.scProHold?.[tid])continue;
-    const r=scoutReport(p);
+    const r=scoutReportBase(p);
     (p.scProHold=p.scProHold||{})[tid]=r;
   }
 }

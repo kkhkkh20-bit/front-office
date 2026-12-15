@@ -57,12 +57,29 @@ function newYear(){
   { const n=rosterN(G.user); if(n>ROSTER_MAX)mail('운영팀','로스터 정원 초과',`신인 합류로 로스터가 ${n}명입니다. 개막 전까지 ${ROSTER_MAX}명 이하로 줄여야 합니다. 선수단 화면의 로스터 정리에서 방출 후보를 볼 수 있습니다.`,{imp:false,kind:'일반',acts:[{l:'로스터 정리',a:'tab',v:'roster'}]}); }
   stop('새해',`${G.year}년이 밝았습니다. 모든 선수가 한 살 먹었습니다.${up.length?` 코치진이 성장을 확인한 선수: ${up.map(x=>x.p.name).join(', ')}.`:''}${dn.length?` 기량이 떨어진 선수: ${dn.map(x=>x.p.name).join(', ')}.`:''} 신인 ${domestic(G.user).filter(isRookie).length}명이 합류했습니다.`);
 }
-function aiWeekly(){
+function aiWeekly(){ return runStepsSync(aiWeekWork(false)); }
+function* aiWeekWork(sliced){
   const per=period();
   if(per==='season'&&G.day<=foreignDL()){
-    for(const t of G.teams)if(t.id!==ME())aiForeignReview(t.id);
+    for(const t of G.teams)if(t.id!==ME()){
+      if(sliced)yield;
+      aiForeignReview(t.id);
+    }
     delegatedForeignRun('review',aiForeignReview);
   }
-  blockDaily(); aiBlockWeekly(); try{ marketWeek(); }catch(e){} try{ fBidWeek(); }catch(e){} try{ mlbHype(); }catch(e){} try{ fwatchWeek(); }catch(e){} try{ ovsFeedWeek(); }catch(e){} /* 해외파 소식(사용자 11-17): 해시만 써서 난수 순서 그대로 */ try{ ovqWeek(); }catch(e){} /* 해외 활성화 5: 해외 관찰 정리·AI 영입 문의(해시·씨앗 난수만) */ try{ facWeek(); }catch(e){} try{ climateWeek(); }catch(e){} try{ mreqWeek(); }catch(e){} try{ mcfWeek(); }catch(e){} try{ mgrRelWeek(); if(period()==='season'&&G.day>=G.cal.open+7)mpickPlan(); }catch(e){} try{ grantCheck(); ownerPush(); }catch(e){}
-  const dl=per==='season'&&G.day>=KD(7,1)&&G.day<=tradeDL(); if(tradeOpen()&&per!=='post'&&!G.unemp){ const pr=domestic(G.user).some(p=>p.listed)?.65:dl?.7:per==='season'?.45:.25; for(let i=0;i<(dl?2:1);i++)if(R()<pr&&(G.offers||[]).length<3)aiOffer(); }
+  blockDaily();
+  aiBlockWeekly();
+  try{
+    if(sliced)yield* marketWeekWork(true);
+    else marketWeek();
+  }catch(e){}
+  if(sliced)yield;
+  try{ fBidWeek(); }catch(e){}
+  if(sliced)yield;
+  try{ mlbHype(); }catch(e){} try{ fwatchWeek(); }catch(e){} try{ ovsFeedWeek(); }catch(e){} /* 해외파 소식(사용자 11-17): 해시만 써서 난수 순서 그대로 */ try{ ovqWeek(); }catch(e){} /* 해외 활성화 5: 해외 관찰 정리·AI 영입 문의(해시·씨앗 난수만) */ try{ facWeek(); }catch(e){} try{ climateWeek(); }catch(e){} try{ mreqWeek(); }catch(e){} try{ mcfWeek(); }catch(e){} try{ mgrRelWeek(); if(period()==='season'&&G.day>=G.cal.open+7)mpickPlan(); }catch(e){} try{ grantCheck(); ownerPush(); }catch(e){}
+  const dl=per==='season'&&G.day>=KD(7,1)&&G.day<=tradeDL(); if(tradeOpen()&&per!=='post'&&!G.unemp){ const pr=domestic(G.user).some(p=>p.listed)?.65:dl?.7:per==='season'?.45:.25; for(let i=0;i<(dl?2:1);i++){
+      if(sliced)yield;
+      if(R()<pr&&(G.offers||[]).length<3)aiOffer();
+    }
+  }
 }

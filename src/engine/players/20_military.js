@@ -1,7 +1,7 @@
 /* ===== 병역: 상무·현역 입대, 올림픽 특례 =====
  KBO 실제: 상무(국군체육부대) 복무 1년 6개월, 복무 중 퓨처스리그 출전 가능. 올림픽 동메달 이상은 체육요원 편입.
  게임 규칙: 만 28세가 되는 해까지 입대하지 않으면 현역으로 입대한다. 상무 지원은 9~10월(12월 입대)과 3~4월(6월 입대) 두 번. 올림픽은 2028 LA 이후 4년마다 열린다고 가정. */
-const MIL_DAYS=548, SANGMU_SLOTS=14;
+const MIL_DAYS=rule('milDays'), SANGMU_SLOTS=rule('sangmuSlots');
 function milPeriod(p){const m=p&&p.mil;if(!m)return null;const from=m.from??m.pf,until=m.until??m.pu;return Number.isFinite(from)&&Number.isFinite(until)&&until>from?{from,until,unit:m.unit}:null;}
 const milOn=(p,d)=>{const m=milPeriod(p);return !!(m&&m.from<=d&&d<m.until);}, milServing=p=>milOn(p,G.day); /* 실제 입대일부터 전역일 전까지만 복무 중(milOn: 그날 병역 처리 뒤 기준, 검수 11-09zk) */
 const isAway=p=>!!((PROJ_LENS?milOn(p,G.day+projBack()):milServing(p))||(!PROJ_LENS&&((p.ntAway&&p.ntAway>G.day&&p.ntFrom<=G.day)||(typeof sisFlAwayOn==='function'&&sisFlAwayOn(p))))); /* 예상 전력(PROJ_LENS)에서는 대표팀 차출·자매 구단 연수처럼 곧 돌아오는 자리는 있는 것으로 본다. 군 복무는 개막+2주 날 기준(그 전에 전역하면 넣고, 그 전에 입대하면 뺀다) */
@@ -56,6 +56,9 @@ function milAdvice(p){ if(!p||!milFree(p))return {k:'none',who:'',why:''};
     if(tg>=20&&g1/tg>=(p.isP?.35:.5))return {k:'hold',who:'감독',why:`팀 ${tg}경기 중 ${g1}경기 ${p.isP?'등판':'출전'}으로 1군에서 꾸준히 뛰고 있습니다. 빠지면 1년 6개월 공백이 생기니 ${27-p.age>=2?'1~2년 뒤':'내년'}에 보내는 게 좋겠습니다.`}; /* 보직이 백업이어도 실제 출전 비중으로(검수 11-09zk) */
     const now=p.e1?(tg>=20?`지금 1군${p.isP?' 불펜(추격조)':' 백업'}이고 팀 ${tg}경기 중 ${g1}경기 ${p.isP?'등판':'출전'}으로 비중이 낮아 빠져도 대체할 선수가 있습니다. 상무에서 꾸준히 뛰는 편이 낫습니다.`:`지금 1군${p.isP?' 불펜':' 백업'}이지만 ${roleW()} 빠져도 대체할 선수가 있습니다(시즌 초라 출전 기록 대신 보직으로 판단). 상무에서 꾸준히 뛰는 편이 낫습니다.`):'1군 자리가 없어 2군에 머무는 것보다 상무에서 꾸준히 뛰는 편이 낫습니다.'; return {k:'go',who:'스카우트팀장',why:`${now}${room>=4?` 스카우트가 아직 클 여지가 있다고 보므로 경기 경험이 중요합니다.`:''} 전역하면 ${milRetAge(p)}세입니다.`}; }
   return {k:'wait',who:'스카우트팀장',why:`${p.age}세로 아직 여유가 있습니다. 1~2년 더 키워 본 뒤 보내도 됩니다.`}; }
+/* cafe 12-15b (디오): '코치 의견대로 모두' = every player the staff advise to apply (go/last) who can apply now. Same milAdvice + sangmuApply rules, no RNG */
+function sangmuRecIds(){ if(G.unemp||G.user==null||!sangmuWave())return []; return domPayOf(G.user).filter(p=>sangmuCanApply(p)&&['go','last'].includes(milAdvice(p).k)).map(p=>p.id); }
+function sangmuApplyRec(){ const ok=[]; for(const id of sangmuRecIds()){ if(!sangmuApply(id))ok.push(id); } return ok; }
 /* 이번 지원 기간에 합격하면 전역할 때 나이: 다음 입대일(6월·12월 10일)+복무, 나이는 새해마다 한 살(검수 11-09g: 봄 지원도 두 살로 안내) */
 function milRetAge(p){ const f=p.mil?.app?sangmuFrom(p.mil.app):sangmuPeriod().from; /* 지금 지원할 수 있는(또는 다음에 열리는) 기수의 입대일: 봄 마감 뒤에는 12월 입대(검수 11-09zk) */ return p.age+dobj(f+MIL_DAYS).y-G.year; }
 /* 상무 지원 안내(카페 11-17 "상무 지원 안내가 이제 안 와요"): 예전에는 3월 1일·9월 1일 그날에만, 27세 이하 미필 선수가 있을 때만 보냈다.

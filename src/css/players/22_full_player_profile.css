@@ -582,3 +582,38 @@ body .sheet.psh.pf-screen{width:calc(100vw / var(--z,1));max-width:none}
 .pf-prospect-review summary{cursor:pointer;font-weight:700}
 .pf-prospect-row{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 10px;padding:6px 0;border-top:1px solid var(--line);font-size:12px}
 .pf-prospect-row span{color:var(--muted)}
+
+/* 12-14 ratings S1: detail rows fold under '세부' (a role-focused row stays visible); the radar lists current grades only */
+:is(#app,#sheet) .pf-attributes:not(.det-on) .pf-attribute-row.det:not(.dom){display:none!important}
+.pf-section-title .pf-det-b{margin-left:6px;font-size:var(--ui-micro)}.pf-section-title .pf-det-b.on{color:var(--ink);border-color:var(--acc)}
+@media(min-width:1100px){
+  #sheet .pf-overview .pf-radar .pf-core-compact{
+    display:block!important;container:pf-grades / inline-size;width:100%;font-size:var(--fs-ctl);
+    margin-top:var(--space-1);padding-top:var(--space-1);
+  }
+  #sheet .pf-overview .pf-radar .pf-core-caption{display:none}
+  #sheet .pf-overview .pf-radar .pf-core-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--r-sm)}
+  /* Reserve the full label width for 선구안. Scouting ranges need the wider cells. */
+  @container pf-grades (min-width:14em){
+    #sheet .pf-overview .pf-radar .pf-core-grid:not(.pitcher):not(:has(.pf-rg)){
+      grid-template-columns:repeat(6,minmax(max-content,1fr));column-gap:var(--hairline);
+    }
+  }
+  @container pf-grades (width < 14em){
+    #sheet .pf-overview .pf-radar .pf-core-grid:not(.pitcher):not(:has(.pf-rg)){
+      grid-template-columns:repeat(2,minmax(0,1fr));
+    }
+    #sheet .pf-overview .pf-radar .pf-core-grid:not(.pitcher):not(:has(.pf-rg)) .pf-core-cell{
+      display:flex;align-items:center;justify-content:space-evenly;flex-wrap:wrap;padding-block:var(--hairline);
+    }
+  }
+  #sheet .pf-overview .pf-radar .pf-core-cell{padding:var(--r-sm) 0}
+  #sheet .pf-overview .pf-radar .pf-core-cell strong{font-size:var(--fs-title);line-height:var(--h-tag)}
+  #sheet .pf-overview .pf-radar .pf-core-cell strong.pf-rg{font-size:var(--fs-body)}
+  #sheet .pf-overview .pf-radar .pf-core-cell>.pf-ar{display:none}
+  #sheet .pf-overview .pf-radar .pf-core-cell>span{white-space:nowrap}
+}
+@layer frame{:is(#app,#sheet) .pf-attributes:not(.det-on) .pf-attribute-row.ui-metric.det:not(.dom){display:none!important}} /* the frame layer's !important .ui-metric{display:flex} outranks unlayered rules */
+/* Ratings S3 (12-15): scout 안목 step next to an estimate (help stays in the ? button) */
+.sc-eye{font-size:var(--ui-caption);font-weight:600;color:var(--dim);white-space:nowrap}
+.pf-section-title h3 .sc-eye{margin-left:4px}

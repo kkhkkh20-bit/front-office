@@ -32,7 +32,7 @@ function ulcOpen(){ const L=ulcL(); if(!L)return false; const gi=ulMgCur(L); if(
   if(!r){ ulSay('경기를 열지 못했습니다.',true); return false; } ulcLend(r.cap);
   const k0=r.at>0&&r.asks.length?r.asks[0][1]:0; /* resumed game (decisions already in): start at the first open ask */
   UI.sheet=null; UI.posSheet=null; UI.game=null; UI.menu=false; UI.castRet=null;
-  UI.cast={g:'ul',k:k0,play:true,pre:1,spd:UI.castSpd||1,mode:'all',hold:0,ul:{key:r.key,gi,side:r.side,best:r.best,asks:r.asks,done:r.at-1,games:r.games,names:r.names,at:null,s:null,pick:''}};
+  UI.cast={g:'ul',k:k0,play:true,pre:1,spd:UI.castSpd||castDef().spd,mode:'all',hold:0,ul:{key:r.key,gi,side:r.side,best:r.best,asks:r.asks,done:r.at-1,games:r.games,names:r.names,at:null,s:null,pick:''}};
   render(); return true; }
 /* castLoop asks before row k: pause at our open ask on this row (stop setting) */
 function ulcGate(c,k){ const u=c&&c.ul; if(!u||u.end)return false;

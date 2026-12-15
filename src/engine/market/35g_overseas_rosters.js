@@ -156,6 +156,7 @@ function ovrSeasonEnd(){
     changes+=ovrFill(G.year,used,ids);
   });
   withRng(rngHash('ovr-depth-end',G.year,S.nid,S.L.length),()=>{changes+=ovrDepth(G.year,undefined,undefined,false,true);});
+  if(!WORLD_BUILD&&G.f29&&typeof worldPhotoReserve==='function')worldPhotoReserve(G);
   return changes;
 }
 function ovrNewYear(){

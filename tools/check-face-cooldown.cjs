@@ -7,7 +7,9 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 (async()=>{const {hn}=await import(path.join(__dirname,'../src/core/math.mjs'));
 const R=f=>fs.readFileSync(path.join(__dirname,'../src/ui/assets',f),'utf8').replace(/"data:image\/[^"]*"/g,'"x"'),ui=R('77_assets_ui.js');
-const src=R('00d_faces_data.js')+'\n'+R('00h_more_faces2_data.js')+'\n'+R('00j_faces_v18_data.js')+'\n'+ui.slice(ui.indexOf('function face6Pool('),ui.indexOf('function face6Cut('))+'\n;({FACE6,face6Pool,face6Idx,f6Gone,F6CD,F6OB})';
+// The slot allocator also checks expansion IDs and overseas signings.
+const rules=fs.readFileSync(path.join(__dirname,'../src/engine/league/01_rules.js'),'utf8');
+const src=rules.slice(rules.indexOf('const TEAM_DEF='),rules.indexOf('const OWNVOICE='))+'\n'+ui.match(/function face17SignedDefault\(.*$/m)[0]+'\n'+R('00d_faces_data.js')+'\n'+R('00h_more_faces2_data.js')+'\n'+R('00j_faces_v18_data.js')+'\n'+ui.slice(ui.indexOf('function face6Pool('),ui.indexOf('function face6Cut('))+'\n;({FACE6,face6Pool,face6Idx,f6Gone,F6CD,F6OB})';
 const world=()=>{const G={year:2026,day:0,f6:{},f6r:{},f6s:{},f6v:3,players:{}};const F=new Function('G','hn','return eval(arguments[2])')(G,hn,src);return {G,F};};
 const domPool=world().F.face6Pool({}).length,forPool=world().F.face6Pool({foreign:'용병'}).length;
 /* 한 구단(0) 시뮬: 해마다 out명 은퇴(나이 많은 순), 같은 수의 신인. 다른 구단(1)도 같이 돌려 리그 전체 사용을 섞는다 */

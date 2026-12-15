@@ -1,43 +1,57 @@
 /* ===== 리그 규정 (KBO 실제 규정을 단순화, 2029년 이후 상한액은 가정) ===== */
+/* Ruleset stage 0 (12-15): league regulation numbers in one bundle. Only RULESETS.kbo exists; ruleset() always returns it (no G field, no save change).
+   The old global names below stay as aliases so call sites keep working; later stages move reads to rule(). Money in 1M KRW unless the key ends in Usd (10k USD). */
+const RULESETS={kbo:Object.freeze({id:'kbo',
+  capY:{2026:14397,2027:15117,2028:15873}, capFirstY:2026, capLastY:2028, floorBase:6065, floorFromY:2027,
+  minSal:30, minSalUp:33, minSalUpY:2027,
+  rosterMax:68, rosterMin:45, entryBase:29, entryExp:5, ysMax:15,
+  faSvc:8, faSvcCollege:7, arbSvc:3,
+  draftRounds:11, draftPool:140, bonus1:[500,500,400,300,300,260,220,220,200,200], bonus:[250,155,115,85,75,65,55,50,40,30,30],
+  fNewCapUsd:100, fTotalCapUsd:400, asiaCapUsd:20, fReSignStepUsd:10, asiaReSignStepUsd:10, fExpBonusUsd:100,
+  fMaxYB:3, fMaxYBExp:4, fReplMax:2, asiaReplMax:1, fTmpDays:42, fTmpMonUsd:10,
+  expGrace:3, expProtectN:20, franY:2026, franYrs:7, milDays:548, sangmuSlots:14, waiverDays:7})};
+const RULESET_ID='kbo';
+function ruleset(){ return RULESETS[RULESET_ID]; }
+function rule(k){ return ruleset()[k]; }
 const REG=['수도권','영남','호남·충청'];
 /* 경쟁균형세 상한: 2026~2028년은 KBO 이사회 결정(매년 5%). 2029년부터는 게임 안 이사회가 매년 12월 리그 연봉 상황을 보고 정한다(자동 인상 없음, 위원회 표결 0~5%) */
-function capOf(y){ if(y<=2026)return 14397; if(y===2027)return 15117; if(y===2028)return 15873; if(typeof G!=='undefined'&&G&&G.capY){ if(G.capY[y])return G.capY[y]; const ks=Object.keys(G.capY).map(Number).filter(k=>k<y).sort((a,b)=>b-a); if(ks.length)return Math.round(G.capY[ks[0]]*1); } return 15873; } /* 미래 연도 예상은 마지막으로 정해진 상한 그대로(자동 인상 없음) */
+function capOf(y){ const R=ruleset(); if(y<=R.capFirstY)return R.capY[R.capFirstY]; if(typeof y==='number'&&y<=R.capLastY&&R.capY[y]!=null)return R.capY[y]; if(typeof G!=='undefined'&&G&&G.capY){ if(G.capY[y])return G.capY[y]; const ks=Object.keys(G.capY).map(Number).filter(k=>k<y).sort((a,b)=>b-a); if(ks.length)return Math.round(G.capY[ks[0]]*1); } return R.capY[R.capLastY]; } /* 미래 연도 예상은 마지막으로 정해진 상한 그대로(자동 인상 없음) */
 /* 리그 경제 지수: 연봉 상한이 오르는 만큼 수입·운영비·지원 한도·스폰서도 같이 오른다(연봉만 오르고 수입이 고정이면 해마다 모든 구단이 적자로 몰린다) */
 /* 물가(경제 지수)는 상한과 분리한다(사용자 11-13: 상한은 구단이 쓸 수 있는 여유일 뿐, 몸값·수입이 상한에 묶여 오르면 안 된다).
    KBO가 미리 정한 2026~2028년 인상만 물가에 반영하고, 그 뒤 이사회가 상한을 올려도 물가는 2028년 수준 그대로. 몸값은 FA 시장 수요·공급(경쟁)으로만 오른다 */
-function ecoCap(y){ y=y??(G&&G.year); if(!(y>2028)||typeof G==='undefined'||!G)return capOf(Math.min(y??2026,2028));
-  if(G.ecoFix==null)G.ecoFix=capOf(Math.max(2028,Math.min(G.year,y))); /* 처음 2029년 이후를 계산하는 순간의 수준으로 고정: 새 게임은 2028년, 이미 오래 진행한 세이브는 그 해 수준(갑자기 수입이 줄지 않게) */
+function ecoCap(y){ const R=ruleset(); y=y??(G&&G.year); if(!(y>R.capLastY)||typeof G==='undefined'||!G)return capOf(Math.min(y??R.capFirstY,R.capLastY));
+  if(G.ecoFix==null)G.ecoFix=capOf(Math.max(R.capLastY,Math.min(G.year,y))); /* 처음 2029년 이후를 계산하는 순간의 수준으로 고정: 새 게임은 2028년, 이미 오래 진행한 세이브는 그 해 수준(갑자기 수입이 줄지 않게) */
   return G.ecoFix; }
-function ecoIdx(y){ return Math.max(1,ecoCap(y)/14397); }
-function floorForCap(cap){ return Math.round(6065*cap/capOf(2027)); }
+function ecoIdx(y){ return Math.max(1,ecoCap(y)/rule('capY')[rule('capFirstY')]); }
+function floorForCap(cap){ const R=ruleset(); return Math.round(R.floorBase*cap/capOf(R.floorFromY)); }
 function floorOf(y){ return floorForCap(capOf(y)); } /* KBO 하한: 2027년 도입 60억6,538만 원, 이후 상한과 같이 매년 상향 */
-let MIN_SAL=30;              // 최저 연봉 3,000만원(금액 단위: 백만원). 2027년부터 3,300만원(2026년 1월 KBO 이사회)
+let MIN_SAL=rule('minSal');              // 최저 연봉 3,000만원(금액 단위: 백만원). 2027년부터 3,300만원(2026년 1월 KBO 이사회)
 function syncMinSal(){ MIN_SAL=minSalOf(typeof G!=='undefined'&&G?G.year:0); }
 /* s시즌에 적용되는 최저 연봉(겨울 예상은 다음 시즌 기준, 검수 11-17 #195) */
-function minSalOf(s){ return (s>=2027?33:30)+(typeof kpaMinAdd==='function'?kpaMinAdd(s):0); } /* + players' association deal (68b_kpa, bounded) */
-const ROSTER_MAX=68, ROSTER_MIN=45; // KBO 소속선수 한도: 2025년까지 65명, 2026년 68명으로 확대
+function minSalOf(s){ const R=ruleset(); return (s>=R.minSalUpY?R.minSalUp:R.minSal)+(typeof kpaMinAdd==='function'?kpaMinAdd(s):0); } /* + players' association deal (68b_kpa, bounded) */
+const ROSTER_MAX=rule('rosterMax'), ROSTER_MIN=rule('rosterMin'); // KBO 소속선수 한도: 2025년까지 65명, 2026년 68명으로 확대
 /* 1군 엔트리(KBO 2026: 29명, 9월 1일부터 5명 확대(아시안게임 해는 후반기 30명 + 8월 25일부터 4명), 말소 후 10일 뒤 재등록)와 육성선수 */
-const ENTRY_BASE=29, ENTRY_EXP=5, YS_MAX=15;
+const ENTRY_BASE=rule('entryBase'), ENTRY_EXP=rule('entryExp'), YS_MAX=rule('ysMax');
 const rosterN=(tid,d)=>ownedOf(tid,d).filter(p=>!p.ys&&!(p.frehab&&p.frehab!=='hold')).length; /* 부상 대체 외국인을 둔 재활 선수 명단 원선수는 빼고 센다(대체 선수가 자리를 쓴다, 검수 11-09t) */ /* 국가대표 차출 선수도 구단 선수 수에 들어간다(군 복무는 빠짐) */
 const ysList=tid=>apVals().filter(p=>p.team===tid&&p.ys&&!milServing(p)), ysN=tid=>ysList(tid).length; /* KBO처럼 군 복무 중(군보류)은 빼고, 대표팀 차출 중은 센다(사용자 11-09). 내년 합류(9월 뒤 트라이아웃·미지명 육성 계약)도 센다: 육성 한도는 이 한 곳에서만 세고 사람·AI·전환·트라이아웃 모두 이 값을 쓴다(합류하는 날 한도를 넘지 않게) */
-const FA_SVC=8; // 고졸 8시즌, 대졸 7시즌 (2022시즌 종료 후 적용)
-const faSvc=p=>(p&&p.college?7:FA_SVC)-(typeof kpaFaCut==='function'?kpaFaCut():0); /* players' association deal can cut one year once (68b_kpa) */
-const DRAFT_ROUNDS=11, DRAFT_POOL=140;
+const FA_SVC=rule('faSvc'); // 고졸 8시즌, 대졸 7시즌 (2022시즌 종료 후 적용)
+const faSvc=p=>(p&&p.college?rule('faSvcCollege'):FA_SVC)-(typeof kpaFaCut==='function'?kpaFaCut():0); /* players' association deal can cut one year once (68b_kpa) */
+const DRAFT_ROUNDS=rule('draftRounds'), DRAFT_POOL=rule('draftPool');
 /* 신인 계약금(백만원): 실제 2025~2026 신인 계약 기준.
    1라운드는 순번별(1·2순위 5억, 3순위 4억, 4~5순위 3억, 6순위 2.6억, 7~8순위 2.2억, 9~10순위 2억, 최대어 1순위는 6.5억 안팎),
    2라운드 1.5~1.6억, 3라운드 1.2억, 4라운드 9천만, 이후 1천만 원씩 내려가 10라운드 이후 3천만 원. 신인 연봉은 최저 연봉 */
-const BONUS1=[500,500,400,300,300,260,220,220,200,200];
-const BONUS=[250,155,115,85,75,65,55,50,40,30,30];
+const BONUS1=rule('bonus1');
+const BONUS=rule('bonus');
 function bonusOf(rd,no,p){ if(rd===0){ rd=1; no=1; } /* 신생 구단 우선지명(10_draft): 1라운드 1순위 수준(최대어면 1.3배) */ if(rd===1){ let b=BONUS1[(no||10)-1]??200; if(no===1&&p&&p.press&&p.press<=2)b*=1.3; return round5(b); } return round5((BONUS[rd-1]??30)*(rd<=3?1+(5-(no||5))*.008:1)); }
 const SCOUT_SAL=[0,60,90,130,180,250];
 const SCOUT_SD=[13,9.5,7.5,5.5,4.2,3];
 const USD=14;                // 1만 달러 = 약 1,400만원 (100만 달러 = 약 14억)
-const F_NEW_CAP=100*USD, F_TOTAL_CAP=400*USD, ASIA_CAP=20*USD;
+const F_NEW_CAP=rule('fNewCapUsd')*USD, F_TOTAL_CAP=rule('fTotalCapUsd')*USD, ASIA_CAP=rule('asiaCapUsd')*USD;
 /* 외국인 연봉 규정의 물가 반영(커뮤니티 11-12): 리그 샐러리캡이 오른 만큼 협회가 상한을 10% 단위로 올린다(시작 시점 1.0). 실제 KBO 신규 상한 100만 달러는 2019년부터 그대로지만, 수십 년 플레이에서는 국내 연봉만 오르고 외국인 금액이 멈춰 있게 된다 */
 function fEcoK(y,index=ecoIdx){ try{ return Math.max(1,Math.round(index(y??sponSeason())*10)/10); }catch(e){ return 1; } } /* 겨울에는 다음 시즌 기준(샐러리캡과 같은 시즌 구분) */
 function asiaCap(){ return Math.round(ASIA_CAP*fEcoK()); }
 /* 아시아쿼터 재계약 상한: 신규는 20만 달러. 재계약은 직전 연봉+10만 달러, 또는 20만+10만×KBO에서 뛴 시즌 수 가운데 큰 쪽(KBO 2026 아시아쿼터 규정, 유저 제보 11-07·11-14) */
-function asiaReCap(p){ if(!(p&&p.foreign==='아시아'&&p.team!=null))return asiaCap(); const k=p.kept, b=k&&k.base!=null&&k.y===(G.contract&&!G.contract.done?G.contract.y:G.year)?k.base:(p.sal||0); const n=new Set((p.hist||[]).filter(h=>h&&h.src!=='import'&&!h.y2&&(h.lvl==='1군'||h.lvl==='2군')&&h.y<(G.contract&&!G.contract.done?G.contract.y:G.year)+0).map(h=>h.y)).size; return Math.max(asiaCap(),b+Math.round(10*USD*fEcoK()),asiaCap()+Math.round(n*10*USD*fEcoK())); } /* 카페 11-14: KBO 문구('매년 10만 달러씩 상향 가능')를 연차 상한으로도 읽는다. 직전 연봉+10만과 20만+10만×KBO 연차 중 큰 쪽(20→30→30→50 허용) */ /* 같은 겨울 해외 제안 잔류로 이미 올린 연봉을 다시 기준으로 쓰지 않는다(검수 11-09a: 한 겨울 두 번 인상) */
+function asiaReCap(p){ if(!(p&&p.foreign==='아시아'&&p.team!=null))return asiaCap(); const k=p.kept, b=k&&k.base!=null&&k.y===(G.contract&&!G.contract.done?G.contract.y:G.year)?k.base:(p.sal||0); const n=new Set((p.hist||[]).filter(h=>h&&h.src!=='import'&&!h.y2&&(h.lvl==='1군'||h.lvl==='2군')&&h.y<(G.contract&&!G.contract.done?G.contract.y:G.year)+0).map(h=>h.y)).size; const st=rule('asiaReSignStepUsd'); return Math.max(asiaCap(),b+Math.round(st*USD*fEcoK()),asiaCap()+Math.round(n*st*USD*fEcoK())); } /* 카페 11-14: KBO 문구('매년 10만 달러씩 상향 가능')를 연차 상한으로도 읽는다. 직전 연봉+10만과 20만+10만×KBO 연차 중 큰 쪽(20→30→30→50 허용) */ /* 같은 겨울 해외 제안 잔류로 이미 올린 연봉을 다시 기준으로 쓰지 않는다(검수 11-09a: 한 겨울 두 번 인상) */
 /* 외국인 선수 한 명이 총액 한도에 차지하는 금액: 보장 연봉 + 아직 유효한 인센티브(신규·재계약·화면이 모두 이 계산을 쓴다) */
 // Registration uses the same face value as foreignCheck at signing.
 // Only the payment is prorated. Older contracts have no face amount on
@@ -52,16 +66,16 @@ function fCommit(p,sy){
   return (p.sal||0)+(o?.registered??o?.a??0);
 }
 /* 신생 구단 혜택(89_league_expansion): 1군 첫 EXP_GRACE(3) 시즌은 일반 외국인 4명까지(12-08: 두 시즌→세 시즌), 총액 한도 +100만 달러(KBO 9·10구단 창단 혜택을 본뜸) */
-function fNewBonus(tid,y0){ const t=tid!=null&&typeof G!=='undefined'&&G&&G.teams?G.teams[tid]:null; const y=y0??(typeof sponSeason==='function'?sponSeason():G.year); return !!(t&&t.born&&y>=t.born&&y<=t.born+(typeof EXP_GRACE!=='undefined'?EXP_GRACE:3)-1); } /* 12-08 owner: 4 regular foreigners for the first EXP_GRACE seasons (was 2) */ /* 시즌 기준(결산 뒤면 다음 시즌): 혜택이 끝나는 겨울에는 이미 3명 한도 */
-function fMaxYB(tid,y){ return fNewBonus(tid,y)?4:3; }
+function fNewBonus(tid,y0){ const t=tid!=null&&typeof G!=='undefined'&&G&&G.teams?G.teams[tid]:null; const y=y0??(typeof sponSeason==='function'?sponSeason():G.year); return !!(t&&t.born&&y>=t.born&&y<=t.born+(typeof EXP_GRACE!=='undefined'?EXP_GRACE:rule('expGrace'))-1); } /* 12-08 owner: 4 regular foreigners for the first EXP_GRACE seasons (was 2) */ /* 시즌 기준(결산 뒤면 다음 시즌): 혜택이 끝나는 겨울에는 이미 3명 한도 */
+function fMaxYB(tid,y){ return fNewBonus(tid,y)?rule('fMaxYBExp'):rule('fMaxYB'); }
 /* 일반 외국인 구성 규정(명단 L 기준): 정원(fMaxYB)을 넘지 않고, 정원을 한 유형(투수·타자)으로 다 채우지 않는다. 3명 구단은 같은 유형 2명까지, 신생 구단(4명)은 3명까지. 일반 영입·부상 대체 복귀·정식 전환이 같은 판정(검수 11-17 #229) */
 function fYBMixErr(tid,L,y){ const max=fMaxYB(tid,y); if(L.length>max)return `일반 외국인(아시아쿼터 제외)은 ${max}명까지인데 ${L.length}명이 됩니다`; const nP=L.filter(x=>x.isP).length; for(const [n,k] of [[nP,'투수'],[L.length-nP,'타자']])if(n>=max)return `일반 외국인 ${max}명이 모두 ${k}가 됩니다`+(max>3?`(같은 유형은 ${max-1}명까지)`:''); return ''; }
 /* 신규·재계약·AI는 계약 대상 시즌과 확정 조건이 반영된 같은 명단으로 정원·구성·총액을 검사한다. */
-function fYBCap(tid,L,y){ y=y??sponSeason(); return (fNewBonus(tid,y)?100*USD:0)+fTotCap(y)+Math.round(10*USD*fEcoK(y))*sum(L.filter(x=>x.foreign==='용병').map(x=>x.rsy||0)); } /* owner 12-08: re-sign bonus per year follows the same economy index as the base cap (index only moves when the league raises the salary cap) */
+function fYBCap(tid,L,y){ y=y??sponSeason(); return (fNewBonus(tid,y)?rule('fExpBonusUsd')*USD:0)+fTotCap(y)+Math.round(rule('fReSignStepUsd')*USD*fEcoK(y))*sum(L.filter(x=>x.foreign==='용병').map(x=>x.rsy||0)); } /* owner 12-08: re-sign bonus per year follows the same economy index as the base cap (index only moves when the league raises the salary cap) */
 function fYBInfo(tid,L,y){ y=y??sponSeason(); const yb=L.filter(x=>x.foreign==='용병'),tot=sum(yb.map(x=>fCommit(x,y))),cap=fYBCap(tid,yb,y); return {tot,cap,over:Math.max(0,tot-cap),n:yb.length,max:fMaxYB(tid,y),mix:fYBMixErr(tid,yb,y)}; }
 function fCap(tid,ex,y){ return fYBCap(tid,playersOf(tid).filter(x=>x.foreign==='용병'&&x.id!==ex),y); } /* 내보낼 선수의 가산은 빼고, 재활 명단 선수의 재계약 가산은 유지한다. */
 
-const F_REPL_MAX=2, ASIA_REPL_MAX=1;
+const F_REPL_MAX=rule('fReplMax'), ASIA_REPL_MAX=rule('asiaReplMax');
 const fReplMax=kind=>kind==='아시아'?ASIA_REPL_MAX:F_REPL_MAX;
 function fReplUsed(tid,kind){ const S=G.sea; if(!S||S.y!==G.year)return 0; const by=kind==='아시아'?S.asiaRepl:S.repl; return (by&&by[tid])||0; }
 const fReplLeft=(tid,kind)=>period()!=='season'?fReplMax(kind):Math.max(0,fReplMax(kind)-fReplUsed(tid,kind)); /* 일반 외국인과 아시아쿼터는 별도 교체 횟수 */
@@ -318,11 +332,17 @@ function newPlayer(o){
   setOvr(p,o.base); bodyFit(p); /* body type pulls speed/power/range toward it, overall kept (22e_body; off during world build) */
   p.pot=clamp(Math.max(ovr(p),o.pot??ovr(p)),20,80); p.dt=rollDT();
   initPers(p,true); /* 성격은 만들 때 정한다(읽기 경로에서 난수를 쓰지 않게) */
-  if(p.isP)p.delivery=o.delivery||pitchDelivery(p);
+  if(p.isP){ p.delivery=o.delivery||pitchDelivery(p); xpAssign(p); } /* new pitch types for pitchers made after world build (48_sim_traits, hash only) */
   G.players[p.id]=p; apDirty(); if(!isP)dsubBase(p); /* 세부 수비 모양(난수 없음, 03b_def_sub) */ return p;
 }
 let PROJ_FX=0; /* 1이면 KBO 1군 실적이 없는 외국인을 빼고 본다(예상 전력의 외국인 불확실성, 03_depth projRating) */
-const fUnproven=p=>!!p&&!!p.foreign&&(()=>{ const L=(p.hist||[]).filter(h=>h.src!=='import'&&h.lvl==='1군'&&!h.y2); return sum(L.map(h=>h.pa||0))<100&&sum(L.map(h=>h.outs||0))<90; })(); /* KBO 1군 100타석·30이닝 미만 */
+const fUnproven=p=>!!p&&!!p.foreign&&(()=>{
+  // A roster's domestic seasons predate the simulation. Do not re-count
+  // imported career totals, farm games, overseas lines or a current-year edit.
+  const L=(p.hist||[]).filter(h=>h.lvl==='1군'&&!h.y2&&!h.agg&&
+    (h.src!=='import'||h.y<G?.rosterSet?.y));
+  return sum(L.map(h=>h.pa||0))<100&&sum(L.map(h=>h.outs||0))<90;
+})(); /* KBO 1군 100타석·30이닝 미만 */
 /* 그해 지급 비율: 군 복무 기간은 연봉을 주지 않는다. 입대·전역 날짜를 알면 그 해 복무하지 않는 기간 몫만(전역 예정일 기준으로 미리) */
 /* 연봉을 나눠 받는 기간(정규시즌): 복무 비율과 이적 비율이 같은 기준을 써야 한다(검수 11-07: 개막 전 전역 선수가 이적 여부에 따라 83.8%/100%) */
 const _payWinC=new Map();
@@ -417,14 +437,42 @@ function capPostAllow(tid,y){ return sum((G.capPostA||[]).filter(a=>a.tid===tid&
    그 선수 보수(연봉+계약금 연 반영액)의 50%를 상한 산정(상위 40명 합계)에서 뺀다.
    지정(카페 11-17 수딧): 구단이 직접 고른다(G.franSel[구단]=[{y 적용 시작 시즌, pid}]). 지정이 없거나 지정 선수가 떠났거나 자격이 없으면 가장 많이 받는 대상자로 본다.
    AI 구단은 늘 가장 많이 받는 대상자를 지정한다(우리 구단의 기본값과 같은 규칙). 지정은 개막 전(결산 뒤 겨울 포함)에만 바꿀 수 있고 한 번 정하면 다음 시즌에도 이어진다 */
-const FRAN_Y=2026, FRAN_YRS=7;
+const FRAN_Y=rule('franY'), FRAN_YRS=rule('franYrs');
 /* 그 구단 소속 1군 등록 시즌: 1군 기록이 있는 시즌 + 올해 그 구단 1군 등록일. 2군(퓨처스) 기록만 있는 시즌은 세지 않는다(검수 11-17 #188) */
 function franYrsSet(p,tid){ return _rosM?rosterMemo('fy'+p.id+':'+tid,()=>franYrsSet0(p,tid)):franYrsSet0(p,tid); } /* 평가 구간에서는 선수 기록을 한 번만 훑는다 */
-function franYrsSet0(p,tid){ const S=new Set(); for(const h of p.hist||[])if(h.src!=='import'&&h.t===tid&&h.lvl==='1군'&&!h.y2)S.add(h.y); if(p.regD&&p.regD.y===G.year&&!S.has(G.year)&&regNT(p,tid)>0)S.add(G.year); return S; }
-const franYrs=(p,tid)=>franYrsSet(p,tid).size;
+// Roster starts may have individual, split and aggregate lines for one
+// player. Only past first-team seasons with appearances establish a club
+// history. Never give a second club credit for overwritten generated rows.
+function rsClubHistory(rows){
+  const start=G.rosterSet?.y;
+  if(!start||!rows.some(h=>h?.src==='import'))return null;
+  const covered=rows.some(h=>h&&h.src!=='import'&&h.y<start)?impCover(rows):null;
+  return rows.filter(h=>h&&(h.src==='import'?
+    !h.y2&&!h.agg&&h.lvl==='1군'&&h.g>0&&Number.isInteger(h.y)&&h.y>=1982&&h.y<start:
+    !(covered&&h.y<start&&covered(h))));
+}
+function franYrsSet0(p,tid){
+  const S=new Set(), rows=p.hist||[], roster=rsClubHistory(rows);
+  for(const h of roster||rows){
+    if(!h||h.t!==tid||h.lvl!=='1군'||h.y2||!roster&&h.src==='import')continue;
+    S.add(h.y);
+  }
+  if(p.regD&&p.regD.y===G.year&&!S.has(G.year)&&regNT(p,tid)>0)S.add(G.year);
+  return S;
+}
+// A creator-supplied total is scoped to one club and replaces the years
+// before the save began. It does not travel to a new team after a trade.
+function franYrs(p,tid,before=Infinity){
+  const S=franYrsSet(p,tid), a=p.rsFran;
+  if((!a||a.t!==tid)&&before===Infinity)return S.size;
+  const manual=a&&a.t===tid&&a.y<=before;
+  let count=manual?a.n:0;
+  for(const y of S)if(y<before&&(!manual||y>=a.y))count++;
+  return count;
+}
 function franOk(p,tid){
   // Even if each row were a distinct qualifying year, registration can add at most one.
-  if(!p||p.foreign||(p.hist?.length||0)+(p.regD?.y===G.year?1:0)<FRAN_YRS)return false;
+  if(!p||p.foreign||(p.hist?.length||0)+(p.regD?.y===G.year?1:0)+(p.rsFran?.t===tid?p.rsFran.n:0)<FRAN_YRS)return false;
   return franYrs(p,tid)>=FRAN_YRS;
 }
 /* s시즌에 적용되는 구단 지정(없으면 null) */

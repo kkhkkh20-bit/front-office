@@ -1,0 +1,15 @@
+/* GG candidate board (cafe 12-15): position panels pack by content; rows are profile links with a face */
+.ggb-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:12px;align-items:start}
+.ggb-pos{border:1px solid var(--line,rgba(127,127,127,.25));border-radius:var(--r);background:var(--sf1,transparent);min-width:0}
+.ggb-pos>h3{margin:0;padding:8px 12px;font-size:var(--ui-body);display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.ggb-pos>h3 small{font-size:var(--ui-caption);color:var(--muted);font-weight:400}
+.ggb-r{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;width:100%;padding:4px 12px;background:none;border:0;border-top:1px solid var(--line,rgba(127,127,127,.18));color:inherit;text-align:left;font:inherit;cursor:pointer;min-height:var(--h-touch)}
+.ggb-r:hover,.ggb-r:focus-visible{background:var(--fr-hover)}
+.ggb-r .av{width:var(--face-md);height:var(--face-md);flex:none}
+.ggb-r .ggb-n{display:flex;flex-direction:column;min-width:0;gap:4px}
+.ggb-r .ggb-n b{overflow-wrap:anywhere}
+.ggb-r .ggb-n span,.ggb-r .ggb-n em{font-size:var(--ui-caption);color:var(--muted);font-style:normal;overflow-wrap:anywhere}
+.ggb-r .ggb-x{font-size:var(--ui-caption);text-align:right;white-space:nowrap}
+.ggb-r.win .ggb-x{color:var(--good);font-weight:700}
+.ggb-r.me b{color:var(--accent,inherit)}
+.ggb-ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}

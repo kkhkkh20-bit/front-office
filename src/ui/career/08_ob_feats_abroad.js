@@ -7,7 +7,17 @@ function obRetNoText(o){ const L=[],seen=new Set(),add=(tid,no)=>{ if(tid==null|
   return L.length?L.join(' / '):o.retNo&&o.no!=null?`${o.no}번 영구결번`:''; }
 function obTag(id){ const o=obOf(id); if(!o)return ''; const rn=obRetNoText(o), k=rn?` · ${esc(rn)}`:o.hof?' · 명예의 전당':(o.fame||0)>=70?' · 레전드':''; /* 레전드 출신을 이름만으로 알아보기 어렵다(카페 11-09c) */ return obMine(o)?` <span class="pill good">우리 구단 출신${k}</span>`:` <span class="pill">${esc(tshort(o.team))} 출신${k}</span>`; }
 function obAv(ob,w,big){ return avImg(obAvO(ob,w),big); }
-function obAvO(ob,w){ const per=w.k==='mgr'?'mgr':w.k==='coach'?'coach':w.k==='gm'?'gm':w.k==='scout'||w.k==='front'?'staff':ob.path==='media'?'agent':'staff'; const pid='obv'+ob.id+per; G.obFace=G.obFace||{}; G.obFace[pid]=ob.fid;
+function obAvO(ob,w){
+  if(w.k==='front')return {persona:'staff',role:'front',pid:'fob'+ob.id,fid:ob.fid,team:w.tid,age:ob.age,name:ob.name};
+  if(w.k==='hs'){
+    const entry=Object.entries(G.schools||{}).find(([,s])=>s.coach?.ob===ob.id);
+    if(entry)return schCoachAvO(entry[0],entry[1].coach);
+  }
+  if(w.k==='abroad'){
+    const f=G.fob?.find(x=>x.o===ob.id),j=f?.j;
+    if(j&&['mgr','bc','pc'].includes(j.r))return portraitForeignStaff(j.lg,j.c,j.r,{n:f.n,a:f.a,sy:j.y},f);
+  }
+  const per=w.k==='mgr'?'mgr':w.k==='coach'?'coach':w.k==='gm'?'gm':w.k==='scout'||w.k==='front'?'staff':ob.path==='media'?'agent':'staff'; const pid='obv'+ob.id+per; G.obFace=G.obFace||{}; G.obFace[pid]=ob.fid;
   return {persona:per,pid,team:w.tid??null,age:ob.age,name:ob.name}; }
 function obFrontWhy(o,w=obWhere(o)){
   if(G.unemp||!obMine(o))return '소속 구단 변경';
@@ -20,9 +30,9 @@ function obFrontButton(o,w){
   return `<button class="btn small" data-a="obAct" data-v="${esc(o.id)}:front"${why?' disabled':''}>${why||label}</button>`;
 }
 function obView(){ obInit(); const t=team(G.user); const RN=[...playerReservedNos(G.user)].sort((a,b)=>a.no-b.no); /* cafe 12-05 (다다고): club wall missed numbers retired before the game started (club lore); same list as the league view */
-  const wall=(`<div class="row"><button class="btn small" data-a="retiredGo">전체 구단 영구결번 보기</button></div>`)+(RN.length?`<div class="rnw">${RN.map(r=>`<div class="rn"><b>${r.no}</b><span>${esc(r.name)}</span><i>${r.preset?'시작 전 지정':r.y+'년 지정'}${r.disc?' · 구단 지정':''}</i></div>`).join('')}</div>`:`<p class="small muted">아직 영구결번이 없습니다. 우리 구단에서 ${retWarT()>=60?10:8}시즌 이상 뛰고 WAR ${retWarT()} 이상을 남긴 선수가 은퇴하면 지정할 수 있습니다.</p>`);
+  const wall=(`<div class="row"><button class="btn small" data-a="retiredGo">전체 구단 영구결번 보기</button></div>`)+(RN.length?`<div class="rnw">${RN.map(r=>`<div class="rn"><b>${r.no}</b><span>${esc(r.name)}</span><i>${r.preset?'시작 전 지정':r.y+'년 지정'}${r.disc?' · 구단 지정':''}</i></div>`).join('')}</div>`:`<p class="small muted">아직 영구결번이 없습니다. 우리 구단에서 ${retWarT()>=60?10:8}시즌 이상 뛰고 WAR ${retWarT()} 이상(불펜은 ${RET_PEN.sv}세이브·${RET_PEN.hld}홀드)을 남긴 선수가 은퇴하면 지정할 수 있습니다.</p>`);
   const cand=retNoCands();
-  const candH=cand.length?`<div class="eyebrow" style="margin-top:10px">영구결번 후보</div>${cand.map(({r,i})=>`<div class="obr"><b class="num">${r.no}</b><span><b>${esc(r.name)}</b><i>${r.pos} · ${r.y}년 은퇴 · 우리 구단 ${r.mine.ys}시즌 WAR ${r.mine.war}${r.mine.ovs?` (해외 ${r.mine.ovs} 포함)`:''}</i></span><button class="btn small primary" data-a="retNo" data-v="${i}">영구결번 지정</button></div>`).join('')}`:'';
+  const candH=cand.length?`<div class="eyebrow" style="margin-top:10px">영구결번 후보</div>${cand.map(({r,i})=>`<div class="obr"><b class="num">${r.no}</b><span><b>${esc(r.name)}</b><i>${r.pos} · ${r.y}년 은퇴 · 우리 구단 ${r.mine.ys}시즌 WAR ${r.mine.war}${r.mine.ovs?` (해외 ${r.mine.ovs} 포함)`:''}${retPenMet(r.mine)?` · <b>${esc(retPenWhy(r.mine))}</b>`:''}</i></span><button class="btn small primary" data-a="retNo" data-v="${i}">영구결번 지정</button></div>`).join('')}`:'';
   const dc=retDiscCands(), indie=!!(t&&t.indie), dg={love:'팬 지지',ok:'무난',weak:'논란'}; /* discretionary retirement (cafe 12-05) */
   const discH=dc.length?`<div class="eyebrow" style="margin-top:10px">구단 지정 영구결번</div><p class="small muted">기준에 못 미쳐도 우리 구단에서 ${RET_DISC.ys}시즌 이상 뛴 선수는 구단 재량으로 지정할 수 있습니다(WAR ${+retDiscFloor(RET_DISC.ys,retNoRule()).toFixed(1)} 이상, ${RET_DISC.ysLong}시즌 이상이면 ${+retDiscFloor(RET_DISC.ysLong,retNoRule()).toFixed(1)} 이상). 비용 ${money(RET_DISC.cash)}, ${RET_DISC.win}년에 ${RET_DISC.cap}명까지. 외국인 선수는 우리 구단 ${RET_DISC.fx.ys}시즌 이상, 시즌 평균 WAR ${+retDiscFgnLine(retNoRule(),null).need.toFixed(1)} 이상이면 됩니다(MVP·골든글러브·우승은 최대 ${Math.round(RET_DISC.fx.soft*100)}%까지 완화).</p>${dc.map(({r,i,b,c})=>`<div class="obr"><b class="num">${b.no}</b><span><b>${esc(r.name)}</b><i>${r.pos} · ${r.y}년 은퇴 · ${b.fx?'외국인 · ':''}우리 구단 ${b.ys}시즌 WAR ${(+b.war).toFixed(1)}${b.fx?` (평균 ${(b.war/b.ys).toFixed(1)})`:''}${c.ok?` · ${dg[c.grade]}: ${esc(retDiscFxText(c.grade,indie))}`:` · ${esc(c.why)}`}</i></span><button class="btn small${c.ok&&c.grade!=='weak'?' primary':''}" data-a="retNoDisc" data-v="p${esc(String(r.pid))}" ${c.ok?'':'disabled'}>${c.ok&&c.grade==='weak'&&!indie?'구단주 반대에도 지정':'구단 지정'}</button></div>`).join('')}`:'';
   const mine=G.ob.filter(obMine).map(o=>({o,w:obWhere(o),m:obMineC(o)})).sort((a,b)=>(b.o.retNo?1:0)-(a.o.retNo?1:0)||b.m.war-a.m.war||b.o.war-a.o.war);

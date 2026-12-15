@@ -4,6 +4,13 @@ const CAST_MODES=[
   ['hl','주요 장면','득점에 이르는 과정과 위기 탈출, 마지막 접전을 봅니다.'],
   ['all','전 경기','첫 공부터 마지막 공까지 모든 투구를 봅니다.']
 ];
+/* cafe 12-15b (댄싱고구마): 관전 보기 모드·배속 remembered per device (localStorage, never G). Pure UI */
+const CAST_PREF_KEY='fronttime-cast-pref', CAST_SPDS=[1,1.5,2,3];
+function castDef(){ let o={}; try{ o=JSON.parse(localStorage.getItem(CAST_PREF_KEY)||'{}')||{}; }catch(e){} return {mode:CAST_MODES.some(m=>m[0]===o.mode)?o.mode:'hl',spd:CAST_SPDS.includes(+o.spd)?+o.spd:1}; }
+function castDefSet(k,v){ try{ const o=castDef(); o[k]=v; localStorage.setItem(CAST_PREF_KEY,JSON.stringify(o)); }catch(e){} }
+function castDefCard(){ const P=castDef(), chips=(a,L,cur)=>'<div class="chips">'+L.map(([v,l])=>`<button data-a="${a}" data-v="${v}" class="${String(cur)===String(v)?'on':''}" aria-pressed="${String(cur)===String(v)}">${l}</button>`).join('')+'</div>';
+  return '<section class="card cast-pref-card"><h2 class="sec">관전 기본값'+hq('경기를 볼 때 처음 열리는 보기 모드와 재생 속도입니다. 관전 화면에서 바꾸면 그 값이 다음 관전에도 이어집니다. 이 기기에만 저장됩니다.','관전 기본값')+'</h2>'+chips('castPrefMode',CAST_MODES.map(([k,l])=>[k,l]),P.mode)+chips('castPrefSpd',CAST_SPDS.map(v=>[v,v+'배속']),P.spd)+'</section>'; }
+try{ if(!UI.castSpd&&castDef().spd!==1)UI.castSpd=castDef().spd; }catch(e){} /* screens that open with UI.castSpd||1 keep the saved speed too */
 function castPace(mode){ return mode==='key'||mode==='all'?mode:'hl'; }
 function castModeButtons(mode){
   return '<div class="cs-mode" role="group" aria-label="중계 범위">'+CAST_MODES.map(([key,label,hint])=>
@@ -156,7 +163,7 @@ function castSegment(g,q,total){
   const head=cHalfTxt(q.half)+' · '+runners+' '+cHlBases(b.bases);
   return `<section class="cs-hl" style="${castClubStyle(tid)}">
     <div class="cs-hl-side">${castBadge(tid,46)}</div>
-    <div class="cs-hl-copy"><header><b>${head}</b><span>${esc(castSituation(b))}</span></header>
+    <div class="cs-hl-copy"><header><b>${head}</b><span>${esc(q.cue||castSituation(b))}</span></header>
      <span>${esc(match.text+balls)}${match.context?' <i>· '+esc(match.context)+'</i>':''}</span></div>
     <div class="cs-hl-index"><span>${UI.cast?.recap?'하이라이트':castModeLabel(UI.cast?.mode)}</span><b>${q.n}<small> / ${total}</small></b></div>
   </section>`;

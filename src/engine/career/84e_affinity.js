@@ -12,7 +12,18 @@ function affOn(){ return !(typeof WORLD_BUILD!=='undefined'&&WORLD_BUILD>0)&&!!(
 let _affM=null;
 function affReset(){ _affM=null; } /* tests / editor: history edited in place */
 function affMemo(){ if(!_affM||_affM.g!==G||_affM.y!==G.year||_affM.d!==G.day||_affM.n!==(G.history||[]).length)_affM={g:G,y:G.year,d:G.day,n:(G.history||[]).length,m:new Map(),ch:null}; return _affM; }
-function affChamps(){ const M=affMemo(); if(!M.ch){ M.ch=new Map(); for(const h of G.history||[])if(h&&h.champ!=null)M.ch.set(h.y,h.champ); } return M.ch; }
+function affChamps(){
+  const M=affMemo();
+  if(!M.ch){
+    M.ch=new Map();
+    // Creator-supplied title years before the game's archived seasons.
+    for(const [tid,years] of Object.entries(G.rosterSet?.titles||{})){
+      if(Array.isArray(years))for(const y of years)if(y<G.rosterSet.y)M.ch.set(y,+tid);
+    }
+    for(const h of G.history||[])if(h&&h.champ!=null)M.ch.set(h.y,h.champ);
+  }
+  return M.ch;
+}
 const affK=(k,gap)=>Math.pow(k,Math.max(0,gap));
 /* seat tenure rows in the person ledger (managers, coaches, GMs; ex-players share the pl: key) */
 function affSeatParts(key,pos,neg){ const A=(G.plog&&G.plog.p&&G.plog.p[key])||[]; if(!A.length)return; const open=new Map();
@@ -21,7 +32,8 @@ function affSeatParts(key,pos,neg){ const A=(G.plog&&G.plog.p&&G.plog.p[key])||[
   for(const [tid,y0] of open)put(tid,y0,G.year,false); }
 /* player parts: pos (scaled by loyalty), neg, home (hometown, kept apart so FA appeal does not count homeTie twice) */
 function affPlayerParts(p,pos,neg,home){ const Y=G.year, by=new Map(); let firstReg=null;
-  for(const h of p.hist||[]){ if(!h||h.t==null||h.src==='import'||h.y2)continue; let o=by.get(h.t); if(!o){ o={ys:new Set(),w1:new Map(),first:h.y,last:h.y}; by.set(h.t,o); }
+  const history=p.hist||[], roster=rsClubHistory(history);
+  for(const h of roster||history){ if(!h||h.t==null||!roster&&h.src==='import'||h.y2)continue; let o=by.get(h.t); if(!o){ o={ys:new Set(),w1:new Map(),first:h.y,last:h.y}; by.set(h.t,o); }
     o.ys.add(h.y); if(h.y<o.first)o.first=h.y; if(h.y>o.last)o.last=h.y; if(h.lvl==='1군')o.w1.set(h.y,(o.w1.get(h.y)||0)+(p.isP?(h.outs||0):(h.pa||0))); }
   const regAt=w=>w>=(p.isP?180:300); for(const o of by.values())for(const [y,w] of o.w1)if(regAt(w)&&(firstReg==null||y<firstReg))firstReg=y;
   let firstT=null, fy=1e9; if(p.draft&&p.draft.tid!=null)firstT=p.draft.tid; else if(!p.foreign)for(const [t,o] of by)if(o.first<fy){ fy=o.first; firstT=t; }
@@ -44,7 +56,9 @@ function affCompute(key){ const pos={}, neg={}, home={}; let loy=10;
   return {m,hv}; }
 function affOf(key){ if(!key||!G||!G.teams)return {m:{},hv:{}}; const M=affMemo(); let r=M.m.get(key); if(r)return r;
   const S=affFresh()&&G.caf.m&&G.caf.m[key]; r=S?{m:S.m||{},hv:S.h||{}}:affCompute(key); M.m.set(key,r); return r; }
-function affFresh(){ return !!(G.caf&&G.caf.v===1&&G.caf.y===G.year&&G.caf.n===(G.history||[]).length); }
+// Invalidate only the roster saves whose old cache ignored imported seasons.
+function affVersion(){ return G.rosterSet?.y?2:1; }
+function affFresh(){ return !!(G.caf&&G.caf.v===affVersion()&&G.caf.y===G.year&&G.caf.n===(G.history||[]).length); }
 function affClub(p,tid){ if(!p||tid==null)return 0; return affOf('pl:'+p.id).m[tid]||0; }
 /* history part only (hometown excluded): FA appeal already has homeTie */
 function affClubHist(p,tid){ if(!p||tid==null)return 0; const r=affOf('pl:'+p.id); return (r.m[tid]||0)-(r.hv[tid]||0); }
@@ -57,9 +71,9 @@ function affOwner(tid){ const m={[tid]:100}; for(const t of G.teams){ if(t.id===
 function affKeys(){ const K=new Set(); for(const p of Object.values(G.players||{})){ if(!p||p.prospect||p.retired||p.fdPool)continue; if(p.team!=null||(G.fa&&!G.fa.closed&&(G.fa.pool||[]).includes(p.id)))K.add('pl:'+p.id); }
   for(const t of G.teams||[]){ const m=G.mgr&&G.mgr[t.id]; if(m&&!m.interim&&typeof plKeyMgr==='function')K.add(plKeyMgr(m)); const C=G.coach&&G.coach[t.id]; if(C&&typeof plKeyCoach==='function')for(const r in C){ const c=C[r]; if(c&&typeof c==='object'&&c.id!=null)K.add(plKeyCoach(c)); } if(t.gm&&!t.gm.interim&&t.id!==G.user)K.add('gm:'+t.gm.id); }
   if(!G.unemp)K.add('me'); return [...K].filter(Boolean).sort(); }
-function affStore(keys){ if(!affOn())return; const C=affFresh()?G.caf:(G.caf={v:1,y:G.year,n:(G.history||[]).length,m:{}}); const M=affMemo();
+function affStore(keys){ if(!affOn())return; const C=affFresh()?G.caf:(G.caf={v:affVersion(),y:G.year,n:(G.history||[]).length,m:{}}); const M=affMemo();
   for(const k of keys){ M.m.delete(k); const r=affCompute(k); if(Object.keys(r.m).length){ C.m[k]={m:r.m}; if(Object.keys(r.hv).length)C.m[k].h=r.hv; } else delete C.m[k]; M.m.set(k,r); } }
-function affStoreAll(){ if(!affOn())return; G.caf={v:1,y:G.year,n:(G.history||[]).length,m:{}}; affStore(affKeys()); }
+function affStoreAll(){ if(!affOn())return; G.caf={v:affVersion(),y:G.year,n:(G.history||[]).length,m:{}}; affStore(affKeys()); }
 /* old saves (and saves of an earlier year): compute from history. Idempotent: the same history gives the same map; no randomness */
 function affMigrate(){ if(!G||!G.teams||!G.players)return; if(affFresh())return; affStoreAll(); }
 /* a move refreshes that player's entry (released/traded rows land in G.plog first: mvLog order) */

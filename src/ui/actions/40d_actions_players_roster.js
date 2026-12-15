@@ -109,7 +109,13 @@ Object.assign(A,{
     const race=$('#pe-race'), raceCh=live&&race&&race.value!==cRaceKey(live.race);
     let e=(raceCh&&race.value&&!cRaceKey(race.value)?'경기 외형을 다시 선택하세요.':'')||(nmCh?cosmNameErr(nm.value):'')||(noCh?playerNoErr(id,no.value):'')||(bdCh?cosmBdErr(live,bm.value,bdd.value):'')||(boCh?cosmBodyErr(htI.value,wtI.value):'')||(hmCh?(cosmHomeWhy(live)||(!areaDef(ar.value)?'권역을 고르세요.':'')||(!scV?'출신 학교를 입력하세요.':'')||(cosmBadWord(scV)?'쓸 수 없는 낱말이 들어 있습니다.':'')):''); /* cosmSetHome이 거르는 것을 모두 먼저 본다(뒤 단계가 실패해 이름·등번호만 바뀌는 일 없게) */
     if(!e&&noCh)e=setPlayerNo(id,no.value); if(!e&&nmCh)e=setPlayerName(id,nm.value); if(!e&&bdCh)e=cosmSetBd(id,bm.value,bdd.value); if(!e&&boCh)e=cosmSetBody(id,htI.value,wtI.value); if(!e&&hmCh)e=cosmSetHome(id,ar.value,sc.value);
-    if(!e&&raceCh){ if(race.value)live.race=race.value; else delete live.race; }
+    if(!e&&raceCh){
+      if(live.race&&typeof portraitReservePreset==='function')portraitReservePreset(live,true);
+      if(race.value){
+        live.race=race.value;
+        if(typeof portraitReservePreset==='function')portraitReservePreset(live);
+      }else delete live.race;
+    }
     if(e){ pEditGrab(); UI.pEditErr=e; renderSheet(); return; } UI.pEdit=null; UI.pEditErr=''; UI.pEditD=null; note('선수',`${p.name}${G.players[id]&&p.team!=null?' · '+jno(p)+'번':''} 저장했습니다.`); save(); render(); },
   noTrade(v){ const p=G.players[+v]; if(!p||p.team!==G.user)return; p.noTrade=!p.noTrade; if(p.noTrade&&p.listed){ try{ blockRemove(p.id); }catch(e){ p.listed=false; } } toast(p.noTrade?`${p.name}을(를) 트레이드 불가로 지정했습니다. 다른 구단이 묻지 않습니다.`:`${p.name} 트레이드 불가를 풀었습니다.`); save(); render(); try{ if(UI.sheet!=null)renderSheet(); }catch(e){} },
   ovFiltFold(v,el){ const d=el&&el.closest('details'); if(!d)return; UI.ovFiltOpen=!d.open; setTimeout(()=>{ d.open=UI.ovFiltOpen; },0); }, /* 해외 구단 선수단 검색 옵션 접기(휴대폰, 카페 11-28) */
@@ -123,6 +129,7 @@ Object.assign(A,{
   offerMore(v){ UI.blkMsg={id:v,t:offerMore(v)}; save(); render(); },
   offerRevert(v){ UI.blkMsg={id:v,t:offerRevert(v)}; save(); render(); },
   sangmu(v){ UI.milMsgD=G.day; UI.milMsg=sangmuApply(+v)||`${G.players[+v].name} 상무 지원을 마쳤습니다. 합격자는 ${sangmuWave()==='dec'?'10월 15일':'4월 15일'}에 발표됩니다.`; save(); render(); },
+  sangmuRec(){ UI.milMsgD=G.day; const ok=sangmuApplyRec(); UI.milMsg=ok.length?`코치 의견대로 ${ok.length}명(${ok.map(id=>G.players[id].name).join(', ')}) 상무 지원을 마쳤습니다. 합격자는 ${sangmuWave()==='dec'?'10월 15일':'4월 15일'}에 발표됩니다.`:'코치가 상무 지원을 권한 선수가 없습니다.'; save(); render(); }, /* cafe 12-15b: bulk apply by staff advice */
   enlist(v){ UI.milMsgD=G.day; UI.milMsg=enlistNow(+v)||`${G.players[+v].name} 현역 입대를 예약했습니다(2주 뒤 입대, 그 전까지 취소 가능).`; save(); render(); },
   sangmuCancel(v){ UI.milMsgD=G.day; UI.milMsg=sangmuCancel(+v)||`${G.players[+v].name} 상무 지원을 취소했습니다.`; save(); render(); },
   enlistCancel(v){ UI.milMsgD=G.day; UI.milMsg=enlistCancel(+v)||`${G.players[+v].name} 입대 예약을 취소했습니다.`; save(); render(); },
@@ -157,6 +164,7 @@ Object.assign(A,{
   dsLoosen(){ UI.dsMin=0; UI.dsPos=null; render(); },
   fanLeague(v){ UI.fanLeague=v; render(); },
   fanLeagueYear(v){ UI.fanLeagueYear=+v; render(); },
+  ggYear(v){ UI.ggY=+v; render(); },
   dsSet(v){ const [k,x]=v.split(':'); if(k==='G'){ UI.dsG=x; UI.dsAx=null; UI.dsX=null; UI.dsYk=null; UI.dsPos=null; UI.dsSel=null; UI.dsMin=null; } else if(k==='Y')UI.dsY=x==='prev'?'prev':null; else if(k==='L')UI.dsLv=x; else if(k==='M')UI.dsMin=+x; render(); },
   pfFocus(v,el){
     const type=el?.dataset.listX;
@@ -193,7 +201,7 @@ Object.assign(A,{
     render();A.pcmpOpen();
   },
   pcmpTg(v){ const id=+v; UI.pcmp=UI.pcmp||[]; const i=UI.pcmp.indexOf(id); if(i>=0)UI.pcmp.splice(i,1); else { if(UI.pcmp.length>=3)UI.pcmp.shift(); UI.pcmp.push(id); } renderSheet(); },
-  pcmpOpen(){ UI.sheet=null; UI.pcmpSh=true; renderSheet(); }, pcmpMine(v){ const p=G.players[+v]; if(!p||G.unemp)return; const same=q=>q.id!==p.id&&!q.ys&&q.isP===p.isP&&(p.isP?isSPr(q)===isSPr(p):q.pos===p.pos); const ours=ownedOf(G.user).filter(same).sort((x,y)=>ovr(y)-ovr(x)).slice(0,2); UI.pcmp=[...ours.map(q=>q.id),p.id]; A.pcmpOpen(); }, /* cafe 12-02: compare an outside player with our top two at his position in one click */ pcOpt(v){ const [k,x]=v.split(':'); if(k==='sea')UI.pcSea=x==='prev'?'prev':null; else UI.pcLvl=x; renderSheet(); },
+  pcmpOpen(){ UI.sheet=null; UI.pcmpSh=true; renderSheet(); }, pcmpMine(v){ const p=G.players[+v]; if(!p||G.unemp)return; const role=p.isP?scoutPitchSlot(p,scoutReport(p)):null; const same=q=>q.id!==p.id&&!q.ys&&q.isP===p.isP&&(p.isP?role==null||scoutPitchSlot(q)===role:q.pos===p.pos); const ours=ownedOf(G.user).filter(same).sort((x,y)=>ovr(y)-ovr(x)).slice(0,2); UI.pcmp=[...ours.map(q=>q.id),p.id]; A.pcmpOpen(); }, /* cafe 12-02: compare an outside player with our top two at his position in one click */ pcOpt(v){ const [k,x]=v.split(':'); if(k==='sea')UI.pcSea=x==='prev'?'prev':null; else UI.pcLvl=x; renderSheet(); },
   rvSave(){ const el=document.getElementById('rvName'); const nm=(el&&el.value||'').trim().slice(0,12); if(!nm){ toast('보기 이름을 적어 주세요.'); return; } const pit=UI.seg==='pit'; const U=rvUser(); (U[pit?'pit':'bat']=U[pit?'pit':'bat']||{})[nm]=rcolKeys(pit).slice(); rvUserSave(U); toast(`'${nm}' 보기를 저장했습니다.`); render(); },
   rvUse(v){ const pit=UI.seg==='pit'; const k=pit?'pit':'bat'; const L=(rvUser()[k]||{})[v]; if(!L)return; rcolLoad(); UI.rcols[k]=L.slice(); rcolSave(); UI.rview=UI.rview||{}; UI.rview[k]='u:'+v; render(); },
   rvDel(v){ const k=UI.seg==='pit'?'pit':'bat'; const U=rvUser(); if(U[k])delete U[k][v]; rvUserSave(U); render(); },
@@ -230,15 +238,39 @@ Object.assign(A,{
   champSeen(){ if(G.champNew)G.champNew.seen=true; save(); render(); },
   devPS(){ toast('정규시즌을 끝까지 치르는 중입니다…'); setTimeout(()=>{ const r=devToPostseason(); UI.devMsg=r; save(); render(); toast(r); },60); },
   devSeed(){ const r=devSeedUser(); UI.devMsg=r; save(); render(); toast(r); },
-  rcolTg(v){ const pit=UI.seg==='pit'; const k=pit?'pit':'bat'; const L=rcolKeys(pit).slice(); const i=L.indexOf(v); if(i>=0){ if(L.length<=1)return; L.splice(i,1); } else L.push(v); rcolLoad()[k]=L; rcolSave(); render(); },
-  rcolMv(v){ const pit=UI.seg==='pit'; const k=pit?'pit':'bat'; const [c,d]=v.split(':'); const L=rcolKeys(pit).slice(); const i=L.indexOf(c), j=i+(+d); if(i<0||j<0||j>=L.length)return; [L[i],L[j]]=[L[j],L[i]]; rcolLoad()[k]=L; rcolSave(); render(); },
+  rcolTg(v){ if(v==='pos')return; const pit=UI.seg==='pit'; const k=pit?'pit':'bat'; const L=rcolRosterOrder(rcolKeys(pit)); const i=L.indexOf(v); if(i>=0){ if(L.length<=1)return; L.splice(i,1); } else L.push(v); rcolLoad()[k]=L; rcolSave(); render(); },
+  rcolMv(v){ const pit=UI.seg==='pit'; const k=pit?'pit':'bat'; const [c,d]=v.split(':'); const L=rcolRosterOrder(rcolKeys(pit)); const i=L.indexOf(c), j=i+(+d); if(i<0||j<0||j>=L.length)return; [L[i],L[j]]=[L[j],L[i]]; rcolLoad()[k]=L; rcolSave(); render(); },
   salSort(v){ const c=UI.salSort; UI.salSort={k:v,d:c&&c.k===v?-c.d:(v==='name'?1:-1)}; render(); },
   rstf(v){ UI.rstf=v||'all'; render(); },
   rsort(v){ const k=UI.seg==='pit'?'pit':'bat'; UI.rs=UI.rs||{}; if(!v){UI.rs[k]=null;} else { const c=UI.rs[k]; UI.rs[k]={k:v,dir:c&&c.k===v?-c.dir:-1}; } render(); },
   rpos(v){ UI.rpos=UI.rpos||{bat:'all',pit:'all'}; UI.rpos[UI.seg==='pit'?'pit':'bat']=v; render(); },
   relNow(v){releasePlayer(+v);save();render();},
   autoTrim(){const n=rosterN(G.user)-ROSTER_MAX; trimCands(n).forEach(p=>releasePlayer(p.id)); save(); render();},
-  rosterCard(v){ /* cafe 12-07d: the roster list footer (2군 투수 n명은 2군 탭에서 보기) opens that card of 전력 구성 at its top, on phone folder tabs and PC flat tabs alike (it landed on the first group) */ closeSheets(); UI.it=UI.it||{}; UI.it.roster='depth'; UI.wsTop=String(v||''); render(); const sel=`[data-wsl="${String(v||'').replace(/"/g,'')}"]`; try{ workspaceReveal(sel); }catch(e){} const el=document.querySelector(sel), pn=el&&(el.closest('.ws-panel')||el), deck=pn&&pn.parentElement; if(deck&&deck.classList.contains('ws-stack')){ try{ wsStackJump(deck,pn); }catch(e){} } /* phone: the cards are one stacked scroll (jump-chip row), so scroll the stack to the card */ else { const sc=el&&(el.querySelector(':scope > .ws-scroll')||el.closest('.ws-scroll')); if(sc){ sc.scrollTop=0; sc.scrollLeft=0; } } UI.wsTop=null; },
+  rShowFarm(){
+    UI.rscope='all';
+    if(UI.rs)UI.rs[UI.seg==='pit'?'pit':'bat']=null;
+    render();
+    const target=[...document.querySelectorAll('#app .roster-list :is(.rt-section,.grp-h)')].find(e=>e.textContent.startsWith('2군'));
+    if(target){
+      const sc=target.closest('.ws-scroll')||target.closest('.tw');
+      wsTarget(sc,target);
+      if(sc)sc.scrollTop-=target.closest('table')?.tHead?.offsetHeight||0;
+    }
+  },
+  depthCards(v){depthCards(v);render();},
+  depthJump(v){
+    const el=[...document.querySelectorAll('#app [data-wsl]')].find(e=>e.dataset.wsl===v);
+    if(!el)return;
+    workspaceReveal('[data-wsl="'+el.dataset.wsl+'"]');
+    const panel=el.closest('.ws-panel'), deck=panel?.parentElement;
+    if(deck?.classList.contains('ws-stack'))wsStackJump(deck,panel);
+    else if(el===panel)wsTarget(el.querySelector(':scope > .ws-scroll'));
+    else wsTarget(el.closest('.ws-scroll'),el);
+  },
+  rosterCard(v){
+    closeSheets();UI.it=UI.it||{};UI.it.roster='depth';UI.wsTop=String(v||'');
+    render();A.depthJump(v);UI.wsTop=null;
+  },
   trimOn(){ closeSheets(); /* 열린 등번호 정리 창 등을 닫고 정리 모드로(카페 11-25) */ UI.trimOn=!UI.trimOn; UI.trimHidden=!UI.trimOn; UI.trimSel=[]; UI.trimN=0; render(); if(UI.trimOn)workspaceReveal('.trimc'); },
   trimClose(){ UI.trimOn=false;UI.trimHidden=true;UI.trimSel=[];UI.trimN=0;UI.it=UI.it||{};UI.it.roster='list';UI.tab='roster';UI.rosterTeam=null;closeSheets();render();window.scrollTo(0,0); },
   trimSel(v){ const id=+v, S=UI.trimSel=UI.trimSel||[]; const i=S.indexOf(id); if(i>=0)S.splice(i,1); else S.push(id); render(); },

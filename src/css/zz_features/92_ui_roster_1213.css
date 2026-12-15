@@ -49,11 +49,11 @@
    --fs-body:var(--fs-attribute);--fs-ctl:var(--ui-body);--h-tag:var(--face-xs);
  }
 }
-#app table.rt-classic .rt-section>th>span{
+#app table.rt-slot .rt-section>th>span{
  display:inline-flex;align-items:baseline;gap:var(--space-2);white-space:nowrap;
  position:sticky;left:var(--space-3);
 }
-#app table.rt-classic .rt-section small{color:var(--muted);font-size:var(--fs-ctl);font-weight:400}
+#app table.rt-slot .rt-section small{color:var(--muted);font-size:var(--fs-ctl);font-weight:400}
 #app table.rt-slot .stc[data-status="second"]{width:auto;padding-inline:var(--space-1);white-space:nowrap}
 @media(max-width:699px){
  :is(#app,#sheet) table.rt-slot{--rt-slot-w:42px;--rt-name:80px}
@@ -98,7 +98,7 @@
  :is(#app,#sheet) table.rt-slot th:is(.on,.sortable:hover){color:var(--ink)!important;background:var(--fr-open)!important}
  :is(#app,#sheet) table.rt-slot :is(th,td).rta-c{text-align:center!important}
  :is(#app,#sheet) table.rt-slot :is(th,td).rta-l{text-align:left!important}
- #app table.rt-classic .rt-section th{
+ #app table.rt-slot .rt-section th{
    position:static!important;text-align:left!important;height:var(--h-bar)!important;
    padding-inline:var(--space-3)!important;color:var(--ink)!important;background:var(--fr-head)!important;
  }
@@ -342,6 +342,9 @@
 @media(max-width:1099px){
  #app table.rt-slot.rt-classic{--rt-row:calc(var(--h-touch) + var(--space-1));--fs-body:var(--fs-title)}
  @layer frame{
+  /* Only the unchosen axis is closed. The browser keeps its own drag and inertia. */
+  #app .roster-list>:is(.tw,.ws-scroll)[data-roster-pan=x]{overflow-y:hidden!important}
+  #app .roster-list>:is(.tw,.ws-scroll)[data-roster-pan=y]{overflow-x:hidden!important}
   #app .roster-list table.rt-slot tr.rt-break>td{border-top:2px solid var(--muted)!important}
  }
 }
@@ -377,4 +380,13 @@
  #app table.rt-phone :is(th,td).rtc-name{min-width:var(--rt-name)!important}
  #app table.rt-phone tr.click :is(.rc,.p-state b){font-size:var(--fs-body)!important}
  #app table.rt-phone tr.click .pst,#app table.rt-phone tr.click .pst-fill{font-size:var(--fs-ctl)!important}
+}
+
+#app .depth-stack .card+.card{margin-top:var(--space-3)}
+#app .depth-nav{display:flex;flex:none;gap:var(--space-1);margin-bottom:var(--space-2)}
+#app .depth-nav button:last-child{margin-left:auto}
+@layer frame{
+ #app .depth-inline~.stk-jump{display:none!important}
+ #app .roster-list>.row.r2link{display:flex!important;gap:var(--space-1);flex-wrap:nowrap}
+ #app .roster-list>.row.r2link button:first-child{flex:1;white-space:normal}
 }

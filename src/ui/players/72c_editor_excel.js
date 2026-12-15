@@ -1,13 +1,29 @@
-/* Load the workbook codec only in the spreadsheet tab; CSV is always available. */
+/* The standalone build carries the codec. On the site load it on first use, with a retry on failure. */
 let exlLoader;
 function exlLoad(){
   if(!exlLoader)exlLoader=new Promise(resolve=>{
     const script=document.createElement('script');
-    script.src='./assets/vendor/frontoffice-xlsx-v3.js';
+    script.src='./assets/vendor/frontoffice-xlsx-v3.js?v=1215w';
     const done=()=>{ const c=globalThis.fflate?globalThis.FrontOfficeXlsx||null:null;
       /* 12-13: 특성 becomes 특성1~4 with dropdown lists on write; read joins them back (old one-column files still work) */
-      if(c&&!c.foSty){ const w=c.write, rd=c.read; c.write=(s,o)=>w(exlStySplit(s),{...exlXlsxRules(),...(o||{})}); c.read=b=>exlStyJoin(rd(b)); c.foSty=1; }
-      resolve(c); };
+      if(c&&!c.foSty){
+        const w=c.write, rd=c.read;
+        c.write=(s,o)=>{
+          const rules=exlXlsxRules();
+          rules.roster=!!s?.[RS_SHEET];
+          if(s?.['구단']?.length>1){
+            const {clubs}=rsInClubs(s);
+            if(clubs.length){ rules.lists['구단']=[...clubs,'소속 없음']; rules.lists['그해 구단']=clubs; }
+          }
+          return w(exlStySplit(s),{...rules,...(o||{})});
+        };
+        c.read=(b,o)=>o?.names?rd(b,o):exlStyJoin(rd(b,o));
+        c.foSty=1;
+      }
+      if(!c)exlLoader=null;
+      resolve(c);
+    };
+    if(globalThis.FrontOfficeXlsx&&globalThis.fflate){ done(); return; }
     script.onload=done;
     script.onerror=done;
     document.head.append(script);
@@ -30,7 +46,7 @@ function exlCsvCell(value){
   const v=String(value??'');
   return cosmCell(typeof value==='string'&&/^[\s]*[=+\-@]/.test(v)?"'"+v:v);
 }
-function exlParseCsv(text){
+function exlParseCsv(text,separator=','){
   const rows=[];
   let row=[], value='', quoted=false, closed=false;
   const cell=()=>{row.push(value.replace(/^'(?=\s*[=+\-@])/,''));value='';closed=false;};
@@ -47,7 +63,7 @@ function exlParseCsv(text){
       if(c==='"'&&text[i+1]==='"'){value+='"';i++;}
       else if(c==='"'){quoted=false;closed=true;}
       else value+=c;
-    }else if(c===',')cell();
+    }else if(c===separator)cell();
     else if(c==='\r'||c==='\n'){
       if(c==='\r'&&text[i+1]==='\n')i++;
       line();
@@ -92,9 +108,11 @@ function exlPatchAlias(files){
   for(const r of read('staff.json')||[])if(r?.values?.image&&r.key?.id!=null)alias['staff-'+r.key.id]=r.values.image;
   return alias;
 }
-async function exlBundleImages(sheets,files,alias={}){
+async function exlBundleImages(sheets,files,alias={},portraits=null){
   const want=new Map();
-  for(const [sheet,label,key,logo] of [['선수','사진','photo',false],['구단','로고','logo',true],['스태프','사진','photo',false]]){
+  const league=exlText(rsLeagueLogo(sheets)?.[1]);
+  if(league&&!EXL_IMAGE_OFF.includes(league))want.set(league,true);
+  for(const [sheet,label,key,logo] of [['선수','사진','photo',false],['구단','로고','logo',true],['스태프','사진','photo',false],['해외선수','사진','photo',false]]){
     const rows=sheets?.[sheet];
     if(!Array.isArray(rows)||!rows.length)continue;
     const i=(rows[0]||[]).map(exlText).findIndex(h=>h===label||h.toLowerCase()===key);
@@ -102,17 +120,22 @@ async function exlBundleImages(sheets,files,alias={}){
     for(const r of rows.slice(1)){ const v=exlText(r?.[i]); if(v&&!EXL_IMAGE_OFF.includes(v))want.set(v,logo); }
   }
   const {pick,errors}=exlImagePick([...want].map(([v,logo])=>({v,logo})),Object.keys(files||{}),alias);
-  const map={}, done=new Map();
+  const map=Object.create(null), done=new Map(), unique=new Set();
+  const charge=src=>{ if(!src||unique.has(src))return 0; unique.add(src); return src.length; };
   let size=0;
+  const logos=new Set([...want].filter(([,logo])=>logo).map(([v])=>exlImageRef(v)));
   for(const [k,n] of pick){
-    const logo=[...want].some(([v,l])=>l&&exlImageRef(v)===k);
+    const logo=logos.has(k);
     if(done.has(n+'|'+logo)){ const v=done.get(n+'|'+logo); map[k]=v.src; if(v.small)map[k+':small']=v.small; continue; }
     const ext=EXL_IMG_RE.exec(n)[1].toLowerCase();
     const type=ext==='svg'?'image/svg+xml':ext==='jpg'||ext==='jpeg'?'image/jpeg':'image/'+ext;
     try{
-      const img=await patchNormalizeImage(new Blob([files[n]],{type}),logo,true,logo);
+      // Exact photo paths already decoded by patchReadFile for this archive.
+      // Keep separate logo processing, matching and the workbook size limit.
+      const hit=!logo&&n.startsWith('photos/')&&portraits&&Object.hasOwn(portraits,n)&&portraits[n];
+      const img=hit||await patchNormalizeImage(patchArchiveImage(files[n],type),logo,true,logo);
       const src=logo?img.large:img, small=logo&&img.small!==src?img.small:null;
-      if((size+=src.length+(small?.length||0))>PATCH_IMAGES_MAX){errors.push('그림 용량 합계가 '+PATCH_IMAGES_MAX/1e6+'MB를 넘어 나머지 그림은 건너뜁니다.');break;}
+      if((size+=charge(src)+charge(small))>PATCH_IMAGES_MAX){errors.push('그림 용량 합계가 '+PATCH_IMAGES_MAX/1e6+'MB를 넘어 나머지 그림은 건너뜁니다.');break;}
       map[k]=src; if(small)map[k+':small']=small; done.set(n+'|'+logo,{src,small});
     }catch(e){errors.push(n+' · '+(e.message||'그림을 읽지 못했습니다.'));}
   }
@@ -136,7 +159,7 @@ async function exlReadBundle(file,opts={}){
     for(const n of pics.slice(0,3000)){
       const ext=EXL_IMG_RE.exec(n)[1].toLowerCase(), type=ext==='svg'?'image/svg+xml':ext==='jpg'||ext==='jpeg'?'image/jpeg':'image/'+ext;
       try{ const logo=exlFileParts(n).dirs.some(d=>EXL_LOGO_DIR.test(d));
-        const img=await patchNormalizeImage(new Blob([files[n]],{type}),logo,true,logo);
+        const img=await patchNormalizeImage(patchArchiveImage(files[n],type),logo,true,logo);
         const src=logo?img.large:img, small=logo&&img.small!==src?img.small:null;
         if((size+=src.length+(small?.length||0))>PATCH_IMAGES_MAX){ errors.push('그림 용량 합계가 '+PATCH_IMAGES_MAX/1e6+'MB를 넘어 나머지 그림은 건너뜁니다.'); break; }
         photos.push({path:n,src,small}); }
@@ -151,7 +174,7 @@ async function exlReadBundle(file,opts={}){
   /* staff pictures with no 스태프 sheet: roster mode matches them to the world's staff after the file is applied */
   const staffPhotos=[];
   for(const n of auto.rep.staff.slice(0,500)){ const ext=EXL_IMG_RE.exec(n)[1].toLowerCase(), type=ext==='svg'?'image/svg+xml':ext==='jpg'||ext==='jpeg'?'image/jpeg':'image/'+ext;
-    try{ staffPhotos.push({path:n,src:await patchNormalizeImage(new Blob([files[n]],{type}),false,true)}); }catch(e){ img.errors.push(n+' · '+(e.message||'그림을 읽지 못했습니다.')); } }
+    try{ staffPhotos.push({path:n,src:await patchNormalizeImage(patchArchiveImage(files[n],type),false,true)}); }catch(e){ img.errors.push(n+' · '+(e.message||'그림을 읽지 못했습니다.')); } }
   return {sheets,images:img.map,imageErrors:img.errors,photoReport:auto.rep,staffPhotos};
 }
 const exlDataBytes=src=>Uint8Array.from(atob(String(src).split(',')[1]||''),c=>c.charCodeAt(0));
@@ -165,10 +188,43 @@ async function exlZip(book,images,bookName){
   for(const [path,src] of Object.entries(images))files[path]=exlDataBytes(src);
   return globalThis.fflate.zipSync(files,{level:3});
 }
+function rsRestartClubs(list){
+  const clubs=G.teams.map(t=>{
+    const players=list.filter(p=>p.team===t.id), count=read=>players.filter(read).length;
+    return `<tr><td>${esc(tfull(t.id))}</td><td>${players.length}</td><td>${count(p=>p.ys)}</td>
+      <td>${count(p=>rsMilCells(p).mil.endsWith('복무 중'))}</td><td>${count(p=>p.hist?.some(h=>h.src==='import'))}</td>
+      <td>${count(p=>Array.isArray(p.ars))}</td><td>${count(p=>exlImageSrc('p:'+p.id))}</td></tr>`;
+  });
+  return `<section class="rs-restart-check"><h3 class="edr-h">구단별 명단 확인</h3>
+    <div class="small muted">육성과 군 복무 인원은 전체 선수 수에 포함됩니다. 기록은 직접 넣은 시작 전 기록이 있는 선수 수입니다.</div>
+    <div class="ui-scroll"><table class="tbl"><thead><tr><th>구단</th><th>전체</th><th>육성</th><th>군 복무</th><th>입력 기록</th><th>수정 구종</th><th>선수 사진</th></tr></thead>
+      <tbody>${clubs.join('')}</tbody></table></div></section>`;
+}
+function rsRestartView(S){
+  const canSave=!S.rsWriting, year=rsPatchYear(), info=S.v==='rs', last=info&&(G.history||[]).find(h=>h.y===year-1);
+  const key=last?histChamp(last):null, list=info?rsListed():[];
+  const defaults=G.rosterSet?.y===year?patchStaffRows().filter(r=>!rsStaffExportName(r)):[];
+  const notes=info?`<div class="rs-summary">
+    <div><b>${G.teams.length}개 구단 · 선수 ${list.length}명</b><span> 선수 사진 ${list.filter(p=>exlImageSrc('p:'+p.id)).length}장</span></div>
+    <div><b>${year-1}년 우승</b><span> ${key!=null?esc(tfull(key)):'지정 안 함'}</span></div>
+    <div><b>직접 수정한 구종</b><span> ${list.filter(p=>p.isP&&Array.isArray(p.ars)).length}명</span></div>
+  </div>`:'';
+  return `<div class="rs-restart"><h3 class="edr-h">새 게임용 로스터 · ${rsPatchYear()}시즌</h3>
+  ${notes}<div class="small muted">선수·계약·시즌 기록과 우승팀, 직접 바꾼 구종·성격·세부 능력을 함께 보관합니다. 사진과 로고는 ZIP에 포함됩니다.</div>
+  ${defaults.length?`<details class="small"><summary>새 게임에서 기본 이름을 쓸 스태프 ${defaults.length}명</summary>
+    <p>이름 입력 기준에 맞지 않는 보직은 새 게임에서 정한 이름을 씁니다. 능력·계약·사진은 함께 옮깁니다.</p>
+    ${defaults.map(r=>esc(tfull(r.club)+' · '+r.role)).join('<br>')}</details>`:''}
+  <div class="row edr-foot rs-save"><label class="rs-name">로스터 이름 <input type="text" maxlength="40" data-rs-title value="${esc(S.rsTitle??G.rosterSet?.title??'')}" placeholder="${rsPatchYear()}시즌 로스터"></label>
+    <button class="btn primary" data-a="rsSaveLocal"${canSave?'':' disabled'}>내 로스터에 사본 저장</button>
+    <button class="btn" data-a="rsExport"${canSave?'':' disabled'}>로스터 파일 저장</button></div>
+  ${info?'<div>이 브라우저에서 다시 쓸 때는 사본을 저장하세요. 다른 기기로 옮기거나 따로 보관할 때는 파일을 받으세요.</div>':''}
+  ${rsWasPatch(G)?'<p class="small warn">.fopatch에서 시작한 명단입니다. 이 사본으로도 래더·프런트컵에 참여할 수 없습니다.</p>':''}
+  <p class="small muted">새 게임 → 로스터 모드에서 사본을 고르거나 ‘파일 열기’로 여세요. 원래 저장은 그대로 남습니다.</p></div>${info?rsRestartClubs(list):''}`;
+}
 function exlView(S){
   const p=S.exlPreview;
   const list=items=>items.length?`<ul>${items.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:'';
-  return `<div class="row edr-foot">
+  return `${p?'':rsRestartView(S)}<div class="row edr-foot">
     <button class="btn" data-a="exlExport" data-v="xlsx">엑셀로 내보내기</button>
     <button class="btn" data-a="exlExport" data-v="csv">선수 CSV 내보내기</button>
     <button class="btn" data-a="exlExport" data-v="template">빈 양식 받기</button>
@@ -179,8 +235,6 @@ function exlView(S){
   <label class="exl-file">엑셀 불러오기 <input type="file" data-exl-file accept=".xlsx,.csv,.zip" aria-label="엑셀 불러오기"></label>
   <div class="small muted">선수 사진·구단 로고를 같이 넣으려면 선수 시트의 사진 열, 구단 시트의 로고 열에 그림 파일 이름(예: 김하늘.jpg)을 적고, 엑셀 파일과 그림 파일들을 zip 하나로 묶어 올리세요. PNG·JPG·WebP·SVG를 쓸 수 있고 작게 줄여 저장합니다. 없음이라고 적으면 원래 얼굴·로고로 돌아갑니다.</div>
   ${exlImageNote()}
-  <div class="row edr-foot rs-save"><label class="rs-name">로스터 이름 <input type="text" maxlength="40" data-rs-title value="${esc(S.rsTitle||'')}" placeholder="예: 2026 겨울 로스터"></label><button class="btn" data-a="rsExport">로스터 파일 저장</button></div>
-  <div class="small muted">로스터 파일에는 구단, 선수단, 최근 세 시즌·통산 기록, 지난 시즌 우승 구단과 첫 신인 드래프트 순서가 담깁니다. 다른 유저는 새 게임의 로스터 모드에서 이 파일로 시작할 수 있습니다.</div>
   ${p?`<div class="exl-preview">
     <h3 class="edr-h">적용 미리보기</h3>
     <p>변경 ${p.rows.filter(r=>r.changes.length).length}행${p.rows.some(r=>r.isNew)?` (신규 등록 ${p.rows.filter(r=>r.isNew).length}명)`:''} · 건너뛴 오류 ${p.errors.length}행</p>

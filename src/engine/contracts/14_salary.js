@@ -133,7 +133,7 @@ function extParts(p,years){ const ytf=Math.max(0,faSvc(p)-(p.svc||0)); const age
   if(elite&&ytf<=1){ disc=1.04; why.push('초특급이라 시장에 나가면 경쟁이 붙는다고 봅니다(+4%)'); } /* 시장 분위기는 예상 FA 시장가에 이미 들어 있다(예전: 분위기를 한 번 더 더해 과열 +18%가 초특급 +22%로 겹쳤다) */
   else { /* 구단주 보충(11-17): 선수는 길게 받기보다 빨리 많이 받기를 원한다. 다년 보장을 이유로 연봉을 깎아 주지 않는 것이 기본이고,
        30대 중반·부상 이력·하락세만 안정을 조금 더 원한다(각 -3~4%). 에이전트 성향: 경매형·강경형은 연봉 극대화 +2%, 관계형·실속형은 기간을 조금 봐 -2% */
-    disc=1; { const W=extWill(p,years); why.push(W.w>0?`${years}년 보장이면 연 ${Math.round(W.w*100)}% 낮춰 받습니다(${W.why.join(', ')}${W.w>=EXT_WMAX?', 상한 28%':''})`:'1년 계약은 보장 할인이 없습니다'); } /* 카페 11-21·구단주 보충: 모든 나이가 보장 기간만큼 덜 받는다(extWill) */
+    disc=1; { const W=extWill(p,years); why.push(W.w>0?`${years}년 보장이면 요구액 산정에 ${Math.round(W.w*100)}% 할인을 적용합니다(${W.why.join(', ')}${W.w>=EXT_WMAX?', 상한 28%':''})`:'1년 계약은 보장 할인이 없습니다'); } /* 카페 11-21·구단주 보충: 모든 나이가 보장 기간만큼 덜 받는다(extWill) */
     if(ytf>=2){ const k=.015*Math.min(ytf-1,3); disc-=k; why.push(`FA까지 ${ytf}시즌 남음 -${(k*100).toFixed(1).replace(/\.0$/,'')}%`); }
     if(p.age>=34){ disc-=.04; why.push('30대 중반, 안정 선호 -4%'); }
     if(p.inj>.2){ disc-=.03; why.push('부상 이력, 안정 선호 -3%'); }
@@ -164,7 +164,27 @@ function extFut(p,years,ytf,yadj){ const Z={v:0,post:0,txt:''}; if(!p||p.foreign
   const r5=x=>Math.round(x/5)*5, sk=1-(1-yadj)/2, v=r5(tot/years*sk); if(v<5)return Z; /* round5는 최저 연봉 바닥이 있어 쓰지 않는다 */ const n=Math.max(0,years-ytf);
   return {v,post:r5(post/years*sk),txt:`성장 기대 반영 연 +${money(v)}(${n?`FA 자격 이후 ${n}년은 시장가 기준으로 요구`:'FA 전 연봉 인상 기대'}, 잠재력 실현 ${Math.round(EXT_POT_R*100)}%·보장 할인 절반)`}; }
 function extDemand(p,years){ const x=extParts(p,years); const d=x.expFA*x.disc*x.yadj*x.mood; return round5(Math.min(Math.min(d,x.lim)+x.fut,vetExtLimit(p,years))); } /* 초특급도 시장가 상한을 넘지 않는다(예전: 초특급만 상한이 없어 연 120억까지 불렀다) */
-function canExtend(p){ return p&&p.team===G.user&&!p.foreign&&!p.ys&&!p.extNext&&!(p.joinY>G.year)&&(!p.faC||p.yrs<=1)&&!p.prospect; } /* cafe 12-13 (마인2라): no age limit, as in the real league. Veterans still get short, cheap offers (extDec/extFloor/extWill) */ /* 연봉 협상 기간에도 다년계약은 따로 제안할 수 있다 */
+/* cafe 12-15 (인스타그램): an offseason extension takes effect at once and replaces the coming season's guaranteed pay, so repeated 1-year pay cuts drove
+   a veteran down to ~4,000만. Rules (every club, same functions):
+   - a player whose contract still pays him next season (extHeld) does not extend below his current salary;
+   - voluntary cut (extVolOk): a declining veteran near retirement (36+, or 34+ with last season 2+ below his 3-year level) sometimes (per player/season hash,
+     ~30%, no RNG) takes up to EXT_VOL_CUT less, only on 2+ guaranteed years;
+   - one extension per player per season (p.extY = extSeasonKey() at agreement, user and AI deals; never set while the world is built);
+   - a player who signs for less loses morale and keeps a salary grievance (extCutMood). */
+const EXT_VOL_CUT=.2;
+const extNowWin=()=>(G.rolled===G.year&&G.day>=KD(11,1))||period()==='pre';
+const extSeasonKey=()=>extNowWin()?ctSeason():G.year;
+const extHeld=p=>!!(p&&!p.foreign&&p.faC&&(p.yrs||0)>=1&&extNowWin());
+function extVolOk(p){ if(!p)return false; let dec=false; try{ const a=perfOvr(p,1),c=perfOvr(p,3); dec=a!=null&&c!=null&&a<=c-2; }catch(e){} return (p.age>=36||(p.age>=34&&dec))&&hn('extVol'+extSeasonKey(),p.id)>.5; }
+function extHeldFloor(p,years){
+  if(!extHeld(p))return 0;
+  // Contract inputs accept whole millions. A lower bound cannot round down to the nearest five.
+  return (years||1)>=2&&extVolOk(p)?Math.max(MIN_SAL,Math.ceil(p.sal*(1-EXT_VOL_CUT))):p.sal;
+}
+const extDoneNow=p=>!!p&&p.extY!=null&&p.extY===extSeasonKey();
+function extMark(p){ if(p&&!WORLD_BUILD)p.extY=extSeasonKey(); }
+function extCutMood(p,pay,old){ if(!p||WORLD_BUILD||!(old>0)||!(pay<old))return; const c=1-pay/old; if(c<.02)return; if(typeof p.mor==='number')p.mor=clamp(p.mor-clamp(Math.round(c*40),2,10),0,100); try{ grvAdd(p,'sal',clamp(Math.round(c*150)/10,1,4)); }catch(e){} }
+function canExtend(p){ return p&&p.team===G.user&&!p.foreign&&!p.ys&&!p.extNext&&!extDoneNow(p)&&!(p.joinY>G.year)&&(!p.faC||p.yrs<=1)&&!p.prospect; } /* cafe 12-13 (마인2라): no age limit, as in the real league. Veterans still get short, cheap offers (extDec/extFloor/extWill) */ /* 연봉 협상 기간에도 다년계약은 따로 제안할 수 있다 */
 /* 다년계약(연장 협상)을 지금 열 수 없는 이유. 열 수 있으면 ''(canExtend와 같은 조건). 연장 요구 결정·면담 계약 이야기에서 버튼 대신 이유를 보여 준다(피드백 11-17 연장) */
 function extWhy(p){ if(!p)return '선수가 없습니다.'; if(G.unemp||p.team!==G.user)return `${p.name}은(는) 우리 구단 선수가 아닙니다.`;
   if(p.foreign)return '외국인 선수는 비FA 다년계약 대상이 아닙니다. 재계약은 시즌 뒤 외국인 재계약에서 정합니다.';
@@ -172,6 +192,7 @@ function extWhy(p){ if(!p)return '선수가 없습니다.'; if(G.unemp||p.team!=
   if(p.ys)return '육성선수는 다년계약을 맺을 수 없습니다. 정식 선수로 등록한 뒤 제안하세요.';
   if(p.extNext)return `이미 다음 시즌부터 ${p.extNext.years}년 연 ${money(p.extNext.annual)} 다년계약에 합의했습니다.`;
   if(p.faC&&p.yrs>1)return `FA 계약이 ${p.yrs}년 남아 있습니다. 계약 마지막 해부터 연장 협상을 할 수 있습니다.`;
+  if(extDoneNow(p))return `이미 ${p.extY}시즌 계약을 연장했습니다. 재연장은 ${p.extY}시즌이 끝난 뒤에 할 수 있습니다.`;
   return canExtend(p)?'':'지금은 다년계약을 제안할 수 없는 선수입니다.'; }
 /* 다년계약 제안 결과: st = ok(합의) · counter(역제안, 7일 안에 수락 가능) · no(거절) · market(FA 시장을 보겠다며 거절) · locked(이번 주 협상 끝) · na(대상 아님).
    결과는 선수에게 남겨(p.extLast) 협상 창을 닫았다 열어도, 선수 정보에서도 볼 수 있게 한다 */
@@ -203,12 +224,16 @@ function extDec(p){ let pf=null,pf1=null; try{ pf=perfOvr(p,3); pf1=perfOvr(p,1)
 /* FA 계약 선수의 연장 하한(카페 12-01 마스터쉐프 "연 40억 선수가 14억 연장을 받았다"): 큰 계약을 했던 선수는 시장 가치가 떨어져도 지금 연봉의 일정 비율 아래로는 연장하지 않는다(31세 이하 55% · 32~34세 45% · 그 이상 35%). 모든 구단 같은 규칙 */
 const extFaAnchor=p=>p.age<=31?.55:p.age<=34?.45:.35;
 function extFloor(p,years){ if(!p||p.foreign||salReset(p))return 0; const veteran=!WORLD_BUILD&&p.age>=34;
-  if(p.faC)return veteran?0:Math.max(MIN_SAL,round5(p.sal*extFaAnchor(p)));
+  const hf=extHeldFloor(p,years); if(p.faC)return Math.max(hf,veteran?0:Math.max(MIN_SAL,round5(p.sal*extFaAnchor(p))));
   const floor=extDec(p)?salCutFloor(p,true):Math.max(MIN_SAL,round5(p.sal*(1-extWill(p,years).w)));
-  return veteran?Math.min(floor,salCutFloor(p,true)):floor; } /* years 없으면 1년(할인 없음) */
+  return Math.max(hf,veteran?Math.min(floor,salCutFloor(p,true)):floor); } /* years 없으면 1년(할인 없음) */
 /* 12-06d review: the winner's ask once. The market cap (lim, from faAsk) already carries it, so it goes on the uncapped demand before the cap */
 function extDemandW(p,years){ const x=extParts(p,years); return round5(Math.min(Math.min(x.expFA*x.disc*x.yadj*x.mood*winAskMul(p),x.lim)+x.fut,vetExtLimit(p,years))); }
-function extDemandAll(p,years,tid){ return round5(Math.max(extFloor(p,years),Math.min(salCeil(),vetExtLimit(p,years),extDemandW(p,years)*(hasAgent(p)?agExtMul(p,tid):1)*(agExtTestMarket(p,tid)?1.08:1)*affWantMul(p,tid??G.user,extDemandW(p,years))*relWantMul(p,tid??G.user)))); } /* 에이전트 웃돈을 얹어도 리그 상한의 25%를 넘지 않는다 */ /* 요구는 감액 한도 아래로 내려가지 않는다(제보 11-17: 예상 FA 시장가 × 다년 할인만 보고 4억 선수가 3,500만 원을 요구했다) */
+function extDemandAll(p,years,tid){
+  const floor=extFloor(p,years);
+  const ask=round5(Math.max(floor,Math.min(salCeil(),vetExtLimit(p,years),extDemandW(p,years)*(hasAgent(p)?agExtMul(p,tid):1)*(agExtTestMarket(p,tid)?1.08:1)*affWantMul(p,tid??G.user,extDemandW(p,years))*relWantMul(p,tid??G.user))));
+  return extHeld(p)?Math.max(floor,ask):ask;
+} /* 에이전트 웃돈을 얹어도 리그 상한의 25%를 넘지 않는다 */ /* 요구는 감액 한도 아래로 내려가지 않는다(제보 11-17: 예상 FA 시장가 × 다년 할인만 보고 4억 선수가 3,500만 원을 요구했다) */
 /* 다년계약 판정(계약 2단계: 사용자·AI 구단이 같은 함수). annual: 환산 연평균(조건 묶음이면 termsVal). 순서도 사용자 판정과 같다:
    최소 기간 → 감액 한도(eq: 연봉+계약금 연평균, 제보 11-17) → FA 시장 확인(요구의 98% 미만이면 거절) → 에이전트 역제안(요구의 90~98%) → 합의(98% 이상 또는 보여 준 역제안 수락) → 거절 */
 function extJudge(p,annual,years,tid,acc,eq){ const ag=hasAgent(p)?agentOf(p):null; const d=extDemandAll(p,years,tid);
@@ -243,8 +268,10 @@ function offerExtension0(id,annual,years,acc,T,lock){
   const cc=extCapCheck(p,T?T.annual:annual,T?T.bonus:0,years); if(cc&&!cc.ok)return {ok:false,st:'owner',msg:cc.msg}; /* 결재가 안 나면 선수에게 내밀지 못한다(라운드·역제안 그대로) */
   const who=agWho(p); const ag=hasAgent(p)?agentOf(p):null; const S=extNgOf(p); const RM=ctRoundsMax(ag);
   const ec=p.extCounter&&p.extCounter.until>=G.day?p.extCounter:null;
-  if(!acc&&ec&&T&&ec.terms&&termsSame({...T,years},ec.terms))acc=true; /* 역제안을 그대로 다시 내면 수락과 같다(라운드를 쓰지 않음) */
-  if(acc&&ec&&annual>=ec.annual&&years===ec.years){ delete p.extCounter; annual=Math.max(annual,0); }
+  // The form sends guaranteed base pay. ec.annual includes the value of options and promises.
+  // Identical terms are an acceptance even on the final round.
+  const same=ec&&T&&ec.terms&&termsSame({...T,years},ec.terms);
+  if(ec&&years===ec.years&&(same||(acc&&annual>=ec.annual))){ acc=true; delete p.extCounter; annual=Math.max(annual,0); }
   else { acc=false; const g=ctGate(S,RM); /* 유효한 역제안이 아니면 일반 제안으로 본다 */
     if(g==='cool')return {ok:false,st:'locked',msg:`${who}: 지금은 더 이야기하지 않겠습니다. ${dsh(S.fold)}부터 다시 제안해 주십시오.`};
     if(g){ ctFold(S); delete p.extCounter; if(ag){ agRelAdd(ag,-1,`${p.name} 다년계약 협상 지연`); agMemSet(ag,G.user,'fold',p.id); } relNegOut(p,G.user,'fold'); return {ok:false,st:'fold',msg:`${who}: ${ctFoldTxt(g)} ${dsh(S.fold)}부터 다시 제안해 주십시오.`}; }
@@ -256,6 +283,7 @@ function offerExtension0(id,annual,years,acc,T,lock){
   if(T)T={...T,bonus:0}; /* 비FA 다년계약은 계약금이 없다(실제화) */ const J=extJudge(p,annual,years,G.user,acc,extCutEq(T,years,annual)); /* AI 다년계약과 같은 판정(계약 2단계) · 감액 한도(제보 11-17) */
   if(J.st==='min')return fin({ok:false,st:'no',msg:`${who}: ${years}년으로는 이야기가 안 됩니다. 최소 ${extMinY(p)}년은 보장해 주셔야 합니다.`});
   /* 감액 한도(제보 11-17): 보장 기간이 있어도 지금 연봉에서 한도 넘게 깎는 다년계약은 받지 않는다. 역제안을 받아들인 경우도 같다 */
+  if(J.st==='cut'&&extHeld(p)&&J.fl>=extHeldFloor(p,years)){ if(ag)agRelAdd(ag,-1,`${p.name} 다년계약 감액 한도 초과 제안`); return fin({ok:false,st:'no',cut:true,held:true,msg:`${who}: 계약이 남아 있습니다. ${J.fl>=p.sal?`지금 연봉 ${money(p.sal)} 아래로는 연장하지 않습니다.${extVolOk(p)&&years<2?` 2년 이상 보장하면 최대 ${EXT_VOL_CUT*100}%까지는 낮춰 받겠습니다.`:''}`:`${years}년 보장이면 연 ${money(J.fl)}(최대 ${EXT_VOL_CUT*100}% 삭감)까지는 받겠습니다.`}`}); }
   if(J.st==='cut'){ if(ag)agRelAdd(ag,-1,`${p.name} 다년계약 감액 한도 초과 제안`); return fin({ok:false,st:'no',cut:true,msg:`${who}: 지금 연봉이 ${money(p.sal)}입니다. ${J.fl>=p.sal?`${years}년 보장으로는 지금보다 낮게 받지 않습니다. 연 ${money(J.fl)} 이상이어야 이야기가 됩니다.`:extFloor(p,1)>=p.sal?`${years}년 보장이면 지금보다 ${Math.round((1-J.fl/p.sal)*100)}% 낮은 연 ${money(J.fl)}까지는 받겠지만 그 아래로는 안 됩니다.`:`다년계약이라도 연 ${money(J.fl)} 아래로는 받을 수 없습니다(감액 한도).`}`});  }
   /* FA를 1년 앞둔 대어: 시장 평가를 받아 보겠다며 요구보다 확실히 높아야 움직인다 */
   if(J.st==='market'){ if(J.low)agRelAdd(ag,-1,`${p.name} 다년계약 낮은 제안`); return fin({ok:false,st:'market',msg:`${who}: 선수가 FA 시장 평가를 받아 보고 싶어 합니다. 연 ${money(d)} 이상이 아니면 시즌 뒤 시장에 나가겠습니다.`}); }
@@ -266,7 +294,7 @@ function offerExtension0(id,annual,years,acc,T,lock){
     if(G.contract&&!G.contract.done&&G.contract.ended.includes(p.id)){ G.contract.ended=G.contract.ended.filter(x=>x!==p.id); if(G.contract.neg)delete G.contract.neg[p.id]; delete p.newSal; }
     if(T&&T.pm)T={...T,pm:{...T.pm,d:G.day}}; /* 보강 약속은 합의한 날부터의 영입을 센다 */
     const pay=T?T.annual:annual; const tx=T?termsTxt(T,false):`${years}년 연 ${money(annual)}(총 ${money(annual*years)})`;
-    woSalRaise(p,pay);
+    woSalRaise(p,pay); extCutMood(p,pay,p.sal); extMark(p);
     if(now){ p.sal=pay; p.yrs=years; p.cyrs=years; p.faC=true; p.ext=true; { const C=G.contract; if(C&&C.neg)delete C.neg[p.id]; if(C&&C.ended)C.ended=C.ended.filter(x=>x!==p.id); delete p.newSal; delete p.hold; } } /* 다년계약을 맺었으면 연봉 미계약 협상은 끝(개막 직전 자동 합의가 덮어쓰지 않게) */ else p.extNext={annual:pay,years,...(T?{terms:T.opt>0?{...T,optC:T.optC||optCrit(p)}:T}:{})};
     if(T&&now)termsApply(p,T,'ext',ctSeason()); else if(T&&T.bonus>0)ledgerMe('faB',T.bonus); /* 다음 시즌 계약: 계약금만 지금 주고 나머지 조건은 새 계약이 시작될 때 반영 */
     if(now&&!T)termsClear(p); story(p,`비FA 다년계약 ${T?termsTxt(T,true):`${years}년 연 ${money(annual)}`}`,'move');

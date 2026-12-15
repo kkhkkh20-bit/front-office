@@ -119,7 +119,7 @@ const GUARD={
   fdPick(v){ const p=G.players[+v]; const M=fdMoney(); if(!p||!M||p.sal<=M.room-M.W)return null;
     return {subj:`${p.name} 지명: 연봉 한도 확인`,kind:'드래프트',lines:[`${p.name} 연봉 ${money(p.sal)} · ${tContract(p)}`,`지명 후 국내 연봉 ${money(M.spent+p.sal)} / 한도 ${money(M.lim)}`,`남은 지명 ${Math.max(0,M.left-1)}번과 자동 배분 ${M.autoN}명(약 ${money(M.W)})을 더하면 한도를 넘을 수 있습니다.`,M.capBound?'샐러리캡을 넘기면 시즌 끝에 초과분의 30%를 경쟁균형세로 냅니다. 구단주 신뢰도 초과 폭만큼 떨어지고, 다음 시즌 모기업 지원 한도가 초과분의 절반만큼 줄어듭니다.':'재정 여력을 넘기면 적자가 나고 구단주 신뢰가 떨어집니다.',...(M.spent+p.sal>capOf(G.year)*1.1?[`지명하면 상한을 ${money(M.spent+p.sal-capOf(G.year))} 넘습니다(상한의 ${Math.round((M.spent+p.sal)/capOf(G.year)*100)}%).`]:[])],warn:'그래도 지명하려면 결재하세요.'}; },
   hireCoach(v){ const [id,y,pr,rl]=v.split(':'); const c0=(G.cmarket||[]).find(x=>x.id===id); if(!c0)return null; const to=rl&&CROLE[rl]?rl:c0.role; const c=to===c0.role?c0:Object.assign({},c0,{role:to},cRoleSkDv(c0,to)); /* 89e 다른 보직 제안: 그 보직 기준 지도·육성 */ const old=(G.coach[G.user]||{})[c.role]; const P=+pr||0;
-    return {subj:`${CROLE[c.role].l} ${c.name} 영입${to!==c0.role?` (${CROLE[c0.role].l} 후보, 보직 ${CRP_L[cRolePref(c0,to)]})`:''}`,kind:'코치',lines:[`계약 ${y}년 · 연봉 ${money(cmPremSal(c,P))}${P?` (요구 연봉 ${money(c.sal)} +${Math.round(P*100)}%)`:''}`,old?`지금 ${CROLE[c.role].l} ${old.name}은(는) 계약을 끝내고 나갑니다. 잔여 연봉 정산 ${money(coachSev(old))}.`:'빈자리를 채웁니다.',...(ctStartS()>G.year?[`${ctStartS()}시즌부터 합류합니다. 그전까지 이 자리는 빈자리로 계산합니다(능력이 떨어진 것이 아닙니다). 합류하면 지도 ${dv(effC(c,G.user,'sk',1))} · 육성 ${dv(effC(c,G.user,'dv',1))}로 일합니다.`]:[]),...cmBidLines(c0,to,P)],warn:'계약하면 기간 동안 연봉이 나갑니다.'}; },
+    return {subj:`${CROLE[c.role].l} ${c.name} 영입${to!==c0.role?` (${CROLE[c0.role].l} 후보, 보직 ${CRP_L[cRolePref(c0,to)]})`:''}`,kind:'코치',lines:[`계약 ${y}년 · 연봉 ${money(cmPremSal(c,P))}${P?` (요구 연봉 ${money(c.sal)} +${Math.round(P*100)}%)`:''}`,old?`지금 ${CROLE[c.role].l} ${old.name}은(는) 계약을 끝내고 나갑니다. 잔여 연봉 정산 ${money(coachSev(old))}.`:'빈자리를 채웁니다.',...(ctStartS()>G.year?[`${ctStartS()}시즌부터 합류합니다. 그전까지 이 자리는 빈자리로 계산합니다(능력이 떨어진 것이 아닙니다). 합류하면 지도 ${dv(effC(c,G.user,'sk',1))} · 육성 ${dv(effC(c,G.user,'dv',1))}로 일합니다.`]:[]),...(to!==c0.role?[`${CROLE[to].l}(으)로 일하면 지도 ${dv(c.sk)} · 육성 ${dv(c.dv)} (${CROLE[c0.role].l}에서는 ${dv(c0.sk)} · ${dv(c0.dv)}).`]:[]),...cmBidLines(c0,to,P)],warn:'계약하면 기간 동안 연봉이 나갑니다.'}; },
   hireScout(v){ const s=scoutMkt().find(x=>x.id===v); if(!s)return null; return {subj:`스카우트 ${s.name} 영입`,kind:'스카우트',lines:[`능력 ${s.skill} · ${s.region} 출신`,`연봉 ${money(s.sal||0)}`,`고용 ${scCount()+1}/${scoutMax()}명`,'아직 아무도 맡지 않은 업무가 있으면 그 자리에 먼저 배치합니다.'],warn:'처음 30일은 적응 기간입니다.'}; },
   anaHire(v){ const a=anaMarket().find(x=>x.id===v); if(!a)return null; return {subj:`분석원 ${a.name} 영입`,kind:'전력분석',lines:[`${AROLE[a.role].l} · 능력 ${a.skill}`,`연봉 ${money(a.sal)}`,`고용 ${anaList().length+1}/${ANA_MAX}명`],warn:'처음 30일은 적응 기간이라 효과가 절반입니다.'}; },
   buyBus(v){ const B=BUS[+v]; if(!B||+v<=busLv())return null; const t=team(G.user); return {subj:`구단 버스 교체: ${B.l}`,kind:'시설',lines:[`구입비 ${money(B.c)} · ${capexTxt()}`,`유지비 연 ${money(B.up)}`,`원정 경기 피로 ${B.f>0?'+':''}${Math.round(B.f*100)}%`],warn:t.indie?'구입비는 현금에서 바로 나갑니다.':'구입비는 현금에서 먼저 나가고, 모자란 몫은 결산 때 구단주 지원으로 메웁니다.'}; },
@@ -193,9 +193,15 @@ function cfmFocusIn(el){ const was=!!el.querySelector('[role="dialog"]'); return
 function cfmFocusBack(){ const r=UI._cfmRet; UI._cfmRet=null; if(!r)return; setTimeout(()=>{ if(UI.cfm||UI.advMore||document.querySelector('#cfm [role="dialog"]'))return; const ae=document.activeElement; if(ae&&ae!==document.body&&ae.isConnected)return; /* 다음 화면이 이미 초점을 잡았으면 그대로 */
   let t=r.el&&r.el.isConnected?r.el:null; if(!t&&r.a){ try{ t=document.querySelector(`[data-a="${CSS.escape(r.a)}"]${r.v!=null?`[data-v="${CSS.escape(r.v)}"]`:''}`); }catch(e){} } if(t&&!t.disabled&&t.getClientRects().length)try{ t.focus({preventScroll:true}); }catch(e){} },0); }
 function cfmRender(){ return mvRun(cfmRenderMv); }
+/* Read-only comparison for a pending batch. Every value is text, including edited names. */
+function cfmChanges(d){
+  const arrow='<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" aria-hidden="true"><path d="M2 8h12m-5-5 5 5-5 5"/></svg>';
+  return `<div class="cfm-changes"><ul>${d.changes.map(r=>`<li><b>${esc(r.label)}</b><div>${r.before?`<span>${esc(r.before)}</span>${arrow}`:''}<strong>${esc(r.after)}</strong></div></li>`).join('')}</ul>
+    ${d.lines.filter(Boolean).map(l=>`<p>${esc(l)}</p>`).join('')}</div>`;
+}
 function cfmRenderMv(){ let el=document.getElementById('cfm'); if(!el){ el=document.createElement('div'); el.id='cfm'; document.body.appendChild(el); }
   const c=UI.cfm; if(!c){ const was=!!el.querySelector('[role="dialog"]'); el.innerHTML=''; if(was)cfmFocusBack(); return; } const d=c.doc; const fin=cfmFocusIn(el);
-  el.innerHTML=`<div class="cfm-w"><div class="cfm" role="dialog" aria-modal="true" aria-labelledby="cfm-t" tabindex="-1"><div class="cfm-h"><span>${esc(d.head||'결재 요청')}</span><span>${d.head?'':'운영팀 · '}${G?dsh(G.day):''}</span></div><h3 id="cfm-t">${esc(d.subj)}</h3><ul>${d.lines.filter(Boolean).map(l=>`<li>${esc(l)}</li>`).join('')}</ul>${d.warn?`<p class="cfm-x">${esc(d.warn)}</p>`:''}<div class="cfm-b${d.buildMove||d.checkBuild?' cfm-build':''}">${d.primaryNo?`<button class="btn" data-a="cfmOk">${esc(d.ok||'진행(결재)')}</button><button class="btn primary" data-a="cfmNo">${esc(d.no||'취소')}</button>`:`<button class="btn" data-a="cfmNo">${esc(d.no||'취소')}</button><button class="btn primary" data-a="cfmOk">${esc(d.ok||'진행(결재)')}</button>`}</div></div></div>`;
+  el.innerHTML=`<div class="cfm-w${d.changes?' cfm-review':''}"><div class="cfm" role="dialog" aria-modal="true" aria-labelledby="cfm-t" tabindex="-1"><div class="cfm-h"><span>${d.changes?navIco('search'):''}${esc(d.head||'결재 요청')}</span><span>${d.head?'':'운영팀 · '}${G?dsh(G.day):''}</span></div><h3 id="cfm-t">${esc(d.subj)}</h3>${d.changes?cfmChanges(d):`<ul>${d.lines.filter(Boolean).map(l=>`<li>${esc(l)}</li>`).join('')}</ul>`}${d.warn?`<p class="cfm-x">${esc(d.warn)}</p>`:''}<div class="cfm-b${d.buildMove||d.checkBuild?' cfm-build':''}">${d.primaryNo?`<button class="btn" data-a="cfmOk">${esc(d.ok||'진행(결재)')}</button><button class="btn primary" data-a="cfmNo">${esc(d.no||'취소')}</button>`:`<button class="btn" data-a="cfmNo">${esc(d.no||'취소')}</button><button class="btn primary" data-a="cfmOk">${esc(d.ok||'진행(결재)')}</button>`}</div></div></div>`;
   try{ josaFix(el); }catch(e){} if(d.armMs){ const b=el.querySelector('[data-a="cfmOk"]'), t0=Date.now(), ok=d.ok||'진행(결재)'; b.disabled=true; b.setAttribute('aria-disabled','true'); const tick=()=>{ if(UI.cfm!==c||!b.isConnected)return; const left=Math.ceil((d.armMs-(Date.now()-t0))/1000); if(left>0){ b.textContent=`${ok} (${left}초)`; setTimeout(tick,200); } else { b.disabled=false; b.removeAttribute('aria-disabled'); b.textContent=ok; } }; tick(); } /* 되돌릴 수 없는 일괄 처리: 확인 버튼을 잠깐 잠근다(카페 11-19) */ fin(); }
 /* 길게 진행(플레이테스트 3: 시즌 한 번에 시리즈 단위 70번 클릭): 1주일 · 한 달 · 다음 주요 일정 전날까지. 중요한 소식·결정이 생기면 그 전에 멈춘다 */
 function advKeyList(){ const c=G.cal||{}, d=G.day, y=G.year, L=[]; const add=(n,t)=>{ if(Number.isFinite(n)&&n-1>d&&!L.some(x=>x[0]===n))L.push([n,t]); };
@@ -204,7 +210,8 @@ function advKeyList(){ const c=G.cal||{}, d=G.day, y=G.year, L=[]; const add=(n,
 function advMoreRender(){ return mvRun(advMoreRenderMv); }
 function advMoreRenderMv(){ let el=document.getElementById('cfm'); if(!el){ el=document.createElement('div'); el.id='cfm'; document.body.appendChild(el); } if(!UI.advMore){ const was=!!el.querySelector('[role="dialog"]'); el.innerHTML=''; if(was)cfmFocusBack(); return; } const fin=cfmFocusIn(el);
   const K=advKeyList(), m1=G.day+30; const row=(a,v,t,s)=>`<button class="btn block advm-b" data-a="${a}" data-v="${v}"><b>${esc(t)}</b><span class="small muted">${esc(s)}</span></button>`;
-  el.innerHTML=`<div class="cfm-w" data-a="advMoreX"><div class="cfm advm" role="dialog" aria-modal="true" aria-labelledby="advm-t" tabindex="-1" data-stop="1"><div class="cfm-h"><span>진행</span><span>${dsh(G.day)}</span></div><h3 id="advm-t">어디까지 진행할까요?</h3><p class="small muted">예약한 관전 경기는 경기 전에 엽니다.</p><button class="btn small" data-a="advEssential" aria-pressed="${G.cfg?.advEssential===true}">꼭 필요한 결정에서만 멈춤 ${G.cfg?.advEssential===true?'켜짐':'꺼짐'}</button><div class="advm-l">${row('advPick','week','1주일',`${dmd(G.day+7)}까지`)}${row('advPick','mon','한 달',`${dmd(m1)}까지`)}${!(G.fa?.y0===G.year&&G.day>=G.fa.openDay-1)?row('advPick','fa','FA 시장 개장 전까지','포스트시즌 포함'):''}${K.filter(([,t])=>t!=='FA 시장 개장').slice(0,4).map(([n,t])=>row('advPick','key:'+n,`${t} 전날까지`,`${dmd(n-1)} · ${n-G.day-1}일`)).join('')}</div><div class="cfm-b"><button class="btn" data-a="advMoreX">취소</button></div></div></div>`; fin(); }
+  el.innerHTML=`<div class="cfm-w" data-a="advMoreX"><div class="cfm advm" role="dialog" aria-modal="true" aria-labelledby="advm-t" tabindex="-1" data-stop="1"><div class="cfm-h"><span>진행</span><span>${dsh(G.day)}</span></div><h3 id="advm-t">어디까지 진행할까요?</h3><p class="small muted">예약한 관전 경기는 경기 전에 엽니다.</p>${advSpeedControl()}<button class="btn small" data-a="advEssential" aria-pressed="${G.cfg?.advEssential===true}">꼭 필요한 결정에서만 멈춤 ${G.cfg?.advEssential===true?'켜짐':'꺼짐'}</button><div class="advm-l">${row('advPick','week','1주일',`${dmd(G.day+7)}까지`)}${row('advPick','mon','한 달',`${dmd(m1)}까지`)}${!(G.fa?.y0===G.year&&G.day>=G.fa.openDay-1)?row('advPick','fa','FA 시장 개장 전까지','포스트시즌 포함'):''}${K.filter(([,t])=>t!=='FA 시장 개장').slice(0,4).map(([n,t])=>row('advPick','key:'+n,`${t} 전날까지`,`${dmd(n-1)} · ${n-G.day-1}일`)).join('')}</div><div class="cfm-b"><button class="btn" data-a="advMoreX">취소</button></div></div></div>`; fin(); }
+A.advSpeed=advSpeedSet;
 A.advEssential=function(){ G.cfg=G.cfg||{}; G.cfg.advEssential=G.cfg.advEssential!==true; save(); advMoreRender(); };
 A.advMore=function(){ if(UI.advRun||!G||G.unemp)return; UI.cfm=null; UI.advMore=true; advMoreRender(); };
 A.advMoreX=function(v,el,e){ if(e&&e.target&&e.target.closest&&e.target.closest('[data-stop]')&&!(el&&el.matches&&el.matches('button')))return; UI.advMore=false; advMoreRender(); };
@@ -226,7 +233,7 @@ function saveConfirm(doc,run){
 A.cfmNo=function(){ const c=UI.cfm; UI.cfm=null; cfmRender(); if(c&&c.doc&&c.doc.noGo)c.doc.noGo(); };
 A.cfmOk=function(){ const c=UI.cfm; if(!c)return; UI.cfm=null; cfmRender(); if(c.run)return c.run();
   if(c.doc.checkBuild&&!c.doc.checkBuild()){ render(); toast('공사 조건이나 예산이 바뀌었습니다. 다시 확인해 주세요.'); return; }
-  if(c.doc.onOk)c.doc.onOk(); const n0=c.doc.chk?c.doc.chk():null; UI._cfmWhy=null; UI._cfmPass=true; const s0=G.mailSeq||0; try{ A[c.k](c.v); }finally{ UI._cfmPass=false; }
+  if(c.doc.onOk)c.doc.onOk(); const n0=c.doc.chk?c.doc.chk():null; UI._cfmWhy=null; UI._cfmPass=c.doc; const s0=G.mailSeq||0; try{ A[c.k](c.v); }finally{ UI._cfmPass=false; }
   if(c.doc.noMail){ save(); return; } const done=c.doc.chk?c.doc.chk()>n0:true; const B=cfmBundle(s0);
   const m=mail('운영팀',`결재 ${done?'완료':'(불발)'}: ${c.doc.subj}`,c.doc.lines.filter(Boolean).join('\n')+(c.doc.chk&&!done?`\n\n${UI._cfmWhy||'상대 구단이 받아들이지 않아 성사되지 않았습니다.'}`:'')+B.txt,{kind:'결재',acts:B.acts}); m.read=!B.n; save(); };
 /* 결재 한 번으로 여러 부서가 따로 보낸 소식(선임 안내·사단 합류·인기 상승 등)은 결재 완료 소식 하나로 묶는다.
@@ -242,14 +249,40 @@ function cfmBundle(s0){ const nw=(G.mail||[]).filter(m=>+String(m.id).slice(1)>s
    Back pops the guard -> run the in-game back (same as Esc: close sheet/meeting/negotiation; else the header ‹ history), then push the guard again.
    With nothing left to go back to, a toast asks for one more press, and that press leaves the page. The cast view keeps its own entry on top of the guard. */
 function foGuardPush(){ try{ if(!(history.state&&history.state.foGuard))history.pushState({...(history.state||{}),foGuard:1},''); }catch(e){} }
-function foBackSig(){ return JSON.stringify([UI.tcPhone,UI.gpMenu,!!UI.gpTacOpen,UI.sheet,UI.person,UI.meet&&1,UI.negWin&&1,UI.ngt&&1,UI.cfm&&1,UI.matchPreview&&1,UI.cast&&1,UI.tab,UI.navI,UI.sub&&UI.sub[UI.tab],document.querySelectorAll('#sheet .sheet,#sheet .cast,.rv-w').length]); }
-function foAppBack(){ if(foBackground.closePreview()||tipHide())return true; const s0=foBackSig(); try{ document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true})); }catch(e){}
-  if(foBackSig()!==s0)return true; try{ if(UI.navI>0&&A.fmBack){ A.fmBack(); if(foBackSig()!==s0)return true; } }catch(e){} return false; }
-window.addEventListener('pointerdown',()=>{ if(G&&!UI.title)foGuardPush(); },{capture:true});
-window.addEventListener('popstate',()=>{ try{ if(UI._castPop){ UI._castPop=0; if(G&&!UI.title)foGuardPush(); return; } /* the cast view popped its own entry (castView 'field'), not the user */ if(history.state&&history.state.foGuard){ if(UI.cast&&(UI.cast.view||'field')!=='field')A.castView('field',true); return; } /* 중계 기록·선수단 화면에서 휴대폰 뒤로 가기: 경기 화면으로(사용자 11-17) */
+function foBackSig(){
+  return JSON.stringify([UI.tcPhone,UI.gpMenu,!!UI.gpTacOpen,UI.sheet,UI.person,!!UI.meet,!!UI.negWin,!!UI.ngt,
+    !!UI.cfm,!!UI.matchPreview,!!UI.cast,!!UI.advMore,!!UI.fmKeys,!!UI.menu,UI.game,!!UI.posSheet,UI._detailKey,
+    UI.tab,UI.navI,UI.sub?.[UI.tab],document.querySelectorAll('#sheet .sheet,#sheet .cast,.rv-w').length]);
+}
+// Both the phone chevron and the system gesture close just the top layer.
+// Only popstate handles the explicit second press to exit at the root.
+function foAppBack(){
+  if(!G||UI.title)return false;
+  if(foBackground.closePreview()||tipHide())return true;
+  const before=foBackSig();
+  const escape=new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true});
+  if(!document.dispatchEvent(escape)||foBackSig()!==before)return true;
+  if(document.querySelector('#cfm [role="dialog"],#sheet .sheet,#sheet .cast,.rv-w'))return true;
+  if(!fmOn()){
+    if(UI.tab==='inbox'&&!ibWide()&&UI.ibOpen!=null){ A.ibBack(); return true; }
+    if(UI.tab==='roster'&&document.querySelector('#app .trimc')){ A.trimClose(); return true; }
+  }
+  if(fmBackOn()){ A.fmBack(); return true; }
+  if(!fmOn()&&UI.tab!=='home'){
+    // A direct link may be the only entry. Don't put it back on the stack.
+    UI.navH=[]; UI.navI=-1; A.tab('home'); return true;
+  }
+  return false;
+}
+window.addEventListener('pointerdown',()=>{ if(G&&!UI.title){ UI.backExit=0; foGuardPush(); } },{capture:true});
+window.addEventListener('popstate',()=>{ try{ if(UI._castPop){ UI._castPop=0; if(G&&!UI.title)foGuardPush(); return; } /* the cast view popped its own entry (castView 'field'), not the user */
+  // A real back also dispatches Escape below. Consume a pending edit exactly once.
+  const pending=G&&!UI.title&&typeof scDraftCurrent==='function'&&scDraftCurrent();
+  if(pending){ UI.backExit=0; foGuardPush(); scDraftBack(pending); return; }
+  if(history.state&&history.state.foGuard){ if(UI.cast&&(UI.cast.view||'field')!=='field')A.castView('field',true); return; } /* 중계 기록·선수단 화면에서 휴대폰 뒤로 가기: 경기 화면으로(사용자 11-17) */
   if(!G||UI.title)return; if(foAppBack()){ UI.backExit=0; foGuardPush(); return; }
   if(UI.backExit&&Date.now()-UI.backExit<2500){ UI.backExit=0; history.back(); return; } UI.backExit=Date.now(); toast('한 번 더 누르면 게임을 닫습니다'); foGuardPush(); }catch(e){} });
-document.addEventListener('keydown',e=>{if(!UI.advRun)return;e.stopImmediatePropagation();if(e.key==='Escape'||e.key===' '){e.preventDefault();if(!e.repeat)A.advStop();}else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();saveNow();}},true);
+document.addEventListener('keydown',e=>{if(!UI.advRun)return;e.stopImmediatePropagation();if(e.key==='Escape'||e.key===' '){e.preventDefault();if(!e.repeat)A.advStop();}else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();if(UI.advRun.worker){ UI.advRun.flush=true; A.advStop(); }else saveNow();}},true);
 document.addEventListener('click',e=>{
   const el=e.target.closest('[data-a]');
   if(!el){
@@ -268,8 +301,14 @@ document.addEventListener('click',e=>{
   /* 연속 터치 보호: 방금 누른 자리(30px 안)에 0.4초 안에 다른 내용의 버튼이 새로 그려졌는데 또 눌리면 무시한다.
      예) 인터뷰 답을 누르고 손가락을 한 번 더 대면 다음 질문의 같은 자리 답이 나가던 문제(커뮤니티 제보 2026-10-31). 같은 버튼(＋/− 등)의 빠른 연타는 그대로 */
   { const now=performance.now(), L=UI._clk, sig=a+'|'+(el.dataset.v||'')+'|'+(el.textContent||'').trim().slice(0,40);
-    const navigation=['invSel','invPreview','secgo','secfold','secfoldm','ovGo', /* 12-04: shell tab row and its ▾ menus are navigation; a quick second tab tap was dropped */'ovlClub','ovlPlayer','ovlPerson','ovClubKind','publicRosterMode','publicRosterSort','lrec','stxSort','rcolPick','advStop','tab','sub','go','retiredGo','trophyGo','itab','ovsPick','ovsList','ovsFlt','ovsBulkOpen','ovsBulkClose','ovsBulkTog','ovsCenter','protOpt','cpPos','peopleStep','relGo','pgGo','ptab','cardFlip','cardNext','cardPrev','cardHome','stopTg','advAskTog','crole','csort','coachSlot','coachFind','smkGo','smkK','smkSrc','findPos','findTeam','findSort','tside','tpool','tsideGo','dpick','jumpTo','tradePick','tradeReview','tpartner','tradeGm','toTrade','toTradeGive','networkOpen','networkPerson','networkRecruit','networkFilter','networkSearch','networkReset','networkPage','coachStudyOpen','coachStudyProgram','coachStudyFocus','relBulkMode','relBulkToggle','relBulkAll','relBulkClear','relBulkTopic','freePage','freeSort','freeReset','fbarTog','fbarReset','fbqClear','freeOpt','gpTap','gpSplit','gpSort'].includes(a);
-    if(!navigation&&L&&now-L.t<400&&Math.hypot((e.clientX||0)-L.x,(e.clientY||0)-L.y)<30&&L.r!==UI._rN&&L.sig!==sig){ e.preventDefault(); return; }
+    const navigation=['phoneBack','invSel','invPreview','secgo','secfold','secfoldm','ovGo', /* 12-04: shell tab row and its ▾ menus are navigation; a quick second tab tap was dropped */'ovlClub','ovlPlayer','ovlPerson','ovClubKind','publicRosterMode','publicRosterSort','lrec','stxSort','lsort','injSort','rseSort','ulDsSort','rcolPick','advStop','tab','sub','go','retiredGo','trophyGo','retT','atT','itab','ovsPick','ovsList','ovsFlt','ovsBulkOpen','ovsBulkClose','ovsBulkTog','ovsCenter','protOpt','cpPos','peopleStep','relGo','pgGo','ptab','cardFlip','cardNext','cardPrev','cardHome','stopTg','advAskTog','crole','csort','coachSlot','coachFind','smkGo','smkK','smkSrc','findPos','findTeam','findSort','tside','tpool','tsideGo','dpick','jumpTo','tradePick','tradeReview','tpartner','tradeGm','toTrade','toTradeGive','networkOpen','networkPerson','networkRecruit','networkFilter','networkSearch','networkReset','networkPage','coachStudyOpen','coachStudyProgram','coachStudyFocus','relBulkMode','relBulkToggle','relBulkAll','relBulkClear','relBulkTopic','freePage','freeSort','freeReset','fbarTog','fbarReset','fbqClear','freeOpt','gpTap','gpSplit','gpSort', /* The original and its follow-up share a link position. Replies remain guarded. */'galJump','galArticle','galHub','galMoment',
+      /* A report can place the series link under the preceding mail row.
+         These only navigate. Delivery settings and submissions stay guarded. */
+      'gpBriefInbox','gpMatchup','gpPrepOpen','gpPanel','gpTab','gpSituation','gpAnalyze','gpLibrary','gpDetailed','gpReviewBox'].includes(a);
+    // The view switch may appear directly under the report's discussion button.
+    // Only navigation is exempt. Answers, visits and requests stay guarded.
+    const topicNav=a==='meetDo'&&/^(?:desk:(mode|go|drill):|room:choose$)/.test(el.dataset.v||'');
+    if(!navigation&&!topicNav&&L&&now-L.t<400&&Math.hypot((e.clientX||0)-L.x,(e.clientY||0)-L.y)<30&&L.r!==UI._rN&&L.sig!==sig){ e.preventDefault(); return; }
     UI._clk={t:now,x:e.clientX||0,y:e.clientY||0,r:UI._rN,sig}; }
   if(A[a]){ e.preventDefault(); guardWrap(a); UI._tapAnchor=tapAnchor(el); const rN0=UI._rN; try{ A[a](el.dataset.v,el,e); }finally{ UI._tapAnchor=null; if(UI._rN===rN0)try{ metaSync(); }catch(e){} } } /* 이 클릭으로 이미 다시 그렸으면 상단 칩(예산 계산)을 또 만들지 않는다(성능 11-18) */ /* 다시 그린 뒤 누른 버튼 위치 유지(52_reading_state) */
 });
@@ -281,14 +320,14 @@ A.opt=(v,el,e)=>selApply({dataset:{a:el.dataset.k,v:el.dataset.x},value:v,tagNam
 function touchUi(){ try{ return typeof matchMedia==='function'&&(matchMedia('(pointer:coarse)').matches||matchMedia('(hover:none)').matches); }catch(_){ return false; } }
 if(typeof HTMLSelectElement!=='undefined'){ const f0=HTMLSelectElement.prototype.focus; HTMLSelectElement.prototype.focus=function(...a){ if(touchUi())return; return f0.apply(this,a); }; }
 if(typeof document!=='undefined')document.addEventListener('change',e=>{ const t=e.target; if(t&&t.tagName==='SELECT'&&touchUi())setTimeout(()=>{ if(document.activeElement===t)t.blur(); },0); },true); /* and a changed select lets go of focus, so nothing can reopen it */
-document.addEventListener('change',e=>{ const el=e.target.closest('[data-a]'); if(!el)return; const sel=el.tagName==='SELECT'&&document.activeElement===el, k=el.dataset.a, v=el.dataset.v; selApply(el,e); if(sel&&!el.isConnected){ const n=[...document.querySelectorAll('select[data-a]')].find(x=>x.dataset.a===k&&x.dataset.v===v); if(n)try{ n.focus({preventScroll:true}); }catch(_){} } }); /* cafe 12-02: a select that re-renders keeps focus, so arrow keys step through its options (coach roles etc.) */
+document.addEventListener('change',e=>{ const el=e.target.closest('[data-a]'); if(!el||UI.advRun?.fast)return; const sel=el.tagName==='SELECT'&&document.activeElement===el, k=el.dataset.a, v=el.dataset.v; selApply(el,e); if(sel&&!el.isConnected){ const n=[...document.querySelectorAll('select[data-a]')].find(x=>x.dataset.a===k&&x.dataset.v===v); if(n)try{ n.focus({preventScroll:true}); }catch(_){} } }); /* cafe 12-02: a select that re-renders keeps focus, so arrow keys step through its options (coach roles etc.) */
 /* change 처리 이름 중 A 액션과 같은 이름(castSeek·analysisY·mkt·offA·extA·fdPol·fdLogT·troF·admSort·dsAx 등)이 있어도 겹쳐 실행되지 않는다:
    클릭 디스패치는 위에서 선택 상자·슬라이더·파일·글상자를 건너뛰고, 버튼(data-a)은 change를 내지 않는다. optRow 버튼은 data-a="opt"라 클릭만 탄다.
    evPick·start처럼 change 분기가 없는 이름은 여기서 아무것도 하지 않는다. troF·admSort는 SELECT일 때만 받는다 */
 function selApply(el,e){ const a=el.dataset.a;
   if(a&&a.startsWith('lad')&&(el.tagName==='SELECT'||el.tagName==='INPUT')&&A[a]){A[a](el.value,el,e);return;}
   if(a&&/^ul[A-Z]/.test(a)&&el.tagName==='SELECT'&&A[a]){A[a](el.value,el,e);return;} /* 유저 래더 덱 고치기(src/ui/uladder) */
-  if((a==='admSort'||a==='fanLeagueYear')&&el.tagName==='SELECT'&&A[a]){A[a](el.value,el,e);return;}
+  if((a==='admSort'||a==='fanLeagueYear'||a==='ggYear')&&el.tagName==='SELECT'&&A[a]){A[a](el.value,el,e);return;}
   if((a==='troF'||a==='stalkT'||a==='mvF'||a==='amF'||a==='hsdF'||a==='hsqFo'||a==='hsqGF'||a==='hsfPlanM'||a==='hs3Task'||a==='mfFrom'||a==='secsel')&&el.tagName==='SELECT'&&A[a]){A[a](el.value,el,e);return;} /* 받은 트레이드 제안 세부 필터(권한 탭) */ /* 프런트컵 관리자 접수 목록 정렬·검색 */ /* 단장 대전 구단 만들기(src/ui/ladder) */
   if((a==='tcashR'||a==='tcashN')&&el.tagName==='INPUT'){ const lo=+el.min, hi=+el.max, v=a==='tcashN'?Math.round((+el.value||0)*10)*10:Math.round(+el.value||0); A.tcash(clamp(v,lo*(a==='tcashN'?100:1),hi*(a==='tcashN'?100:1))); return; } /* cafe 12-05 (날두날두맥도날두): trade cash by bar or typed amount in 0.1억 steps */
   if(a==='playerTab'){A.ptab(el.value);return;}
@@ -297,6 +336,7 @@ function selApply(el,e){ const a=el.dataset.a;
   if(el.tagName==='SELECT'&&['crole','csort','coachSlot','findPos','tpartner','tcash','tseg','tsort','fanRetro'].includes(a)){if(A[a])A[a](el.value,el,e);return;}
   if(a==='ffpos'){ UI.ff=Object.assign({t:'yb',r:'all',s:'rk'},UI.ff||{}); UI.ff.pp=el.value; render(); return; }
   if(a==='intlFocus'){ setIntlFocus(el.dataset.r,el.value); save(); render(); return; }
+  if(a==='obsPos'){ UI.obsPos=el.value; UI.obsSel=null; render(); return; }
   if(a==='agcF'){ UI.agcF=Object.assign({},UI.agcF||{},{[el.dataset.k]:el.value}); render(); return; } /* agency client filters (cafe 12-12) */
   if(a==='scgSet'){ scgSet(el.dataset.k,el.value); save(); render(); return; }
   if(a==='sbRole'||a==='sbWhere'){ A[a](el.dataset.v,el.value); return; } /* 스카우트 배치판 */
@@ -307,6 +347,9 @@ function selApply(el,e){ const a=el.dataset.a;
   if(a==='scgdSet'){ scgdSet(el.dataset.k,el.value); save(); render(); return; } /* 국내 스카우트 센터 */ /* 스카우트 센터 목표(owner 11-30) */
   if(a==='castSeek'){A.castSeek(el.value);return;}
   if(a==='analysisY'){ A.analysisY(el.value); return; }
+  if(a==='svPick'&&el.tagName==='SELECT'){ savantReport.pick(el.dataset.v,el.value); return; }
+  if(a==='deskPlayer'&&el.tagName==='SELECT'){ if(el.value&&UI.meet?.panel===el.dataset.v)A.meetDo('desk:'+el.dataset.v+':'+el.value); return; }
+  if(a==='roomPlayer'&&el.tagName==='SELECT'){ if(el.value&&UI.meet?.room?.choose)A.meetDo('room:pick:'+el.value); return; }
   if(a==='tsel'||a==='mkt')A[a](el.dataset.v,el,e);
   if(a==='lfTeam'){UI.lf.team=el.value;render();}
   if(a==='anaRole'){ setAnaRole(el.dataset.v,el.value); save(); render(); return; }
@@ -343,6 +386,7 @@ function selApply(el,e){ const a=el.dataset.a;
   if(a==='findName'||a==='findAge'||a==='findSal'||a==='findMil'||a==='findBlk'||a==='findNT'||a==='cLvl'||a==='cSea'||a==='bxY'||a==='bxSide'){ UI[a]=el.value; render(); }
   if(a==='slotMemo'){ const m=meta(); const n=+el.dataset.v; if(m.slots[n]){ m.slots[n].memo=el.value.slice(0,30); if(!setMeta(m)){ UI.slotMsg='저장 공간이 가득 차 메모를 저장하지 못했습니다. 안 쓰는 슬롯을 지운 뒤 다시 적어 주세요.'; render(); } } } } /* 공간이 차면 메모 쓰기도 실패해 예전 메모가 남던 것(커뮤니티 11-12) */
 document.addEventListener('input',e=>{ const el=e.target.closest('[data-a]'); if(!el)return;
+  if(el.dataset.a==='svSearch'){ savantReport.search(el); return; }
   if(el.dataset.a==='offA')A.offA(el.dataset.v,el);
   if(el.dataset.a==='extA')A.extA(el.dataset.v,el);
   if(el.dataset.a==='tcashR'){ const v=+el.value, n=document.querySelector('input[data-a=tcashN]'), l=document.getElementById('tcashL'); if(n)n.value=v/100; if(l)l.textContent=v>0?'주기':v<0?'받기':''; }
@@ -498,20 +542,68 @@ function ftMigrateAccept(e){ try{ const d=e&&e.data; if(!d||d.type!=='ft-migrate
 window.addEventListener('message',ftMigrateAccept);
 
 /* 휴대폰: 화면을 옆으로 끌면 전체나 칸이 통째로 밀려 빈칸이 드러나던 문제(iOS 웹뷰는 overscroll-behavior를 무시). 가로로 끄는 동작은 실제로 옆으로 움직일 수 있는 칸이 있을 때만 허용하고 나머지는 막는다.
-   축 잠금: 첫 8px로 정한 방향만 움직인다. iOS는 가로·세로 둘 다 스크롤되는 칸을 대각선으로 끌면 두 축이 같이 움직이므로, 그 끌기(와 손을 뗀 뒤 관성) 동안 다른 축은 시작 위치로 되돌린다.
+   축 잠금: 첫 8px로 방향을 정한다. 모바일 선수 명단은 반대 축을 먼저 닫아 브라우저가 한 방향으로만 밀게 한다.
+   일부 웹뷰에서 이미 두 축이 움직이기 시작한 경우와 나머지 표는 기존 위치 보정을 유지한다.
    세로로 끌 때 위·아래 끝에서 더 당기면(움직일 칸이 없으면) 막아 화면이 튕기며 밀리지 않게 한다 */
 if(typeof addEventListener!=='undefined'&&typeof document!=='undefined'){ let x0=0,y0=0,ax=null,lock=[],lockT=0,swX=0,swAt=0;
+  let finger=false,roster=null;
+  const unlock=()=>{
+    clearTimeout(lockT);
+    if(roster)delete roster.dataset.rosterPan;
+    roster=null; lock=[]; ax=null;
+  };
+  const afterFling=()=>{ clearTimeout(lockT); lockT=setTimeout(unlock,roster?220:900); };
   const can=(el,a)=>{ const s=getComputedStyle(el), o=a==='x'?s.overflowX:s.overflowY; return (o==='auto'||o==='scroll')&&(a==='x'?el.scrollWidth>el.clientWidth+1:el.scrollHeight>el.clientHeight+1); };
   const free=(el,a,d)=>a==='x'?(d>0?el.scrollLeft>0:el.scrollLeft+el.clientWidth<el.scrollWidth-1):(d>0?el.scrollTop>0:el.scrollTop+el.clientHeight<el.scrollHeight-1);
-  addEventListener('touchstart',e=>{ const t=e.touches[0]; if(!t)return; x0=t.clientX; y0=t.clientY; ax=null; swX=0; swAt=0; clearTimeout(lockT); lock=[];
-    for(let el=e.target;el&&el.nodeType===1&&el!==document.documentElement;el=el.parentElement)if(can(el,'x')&&can(el,'y'))lock.push([el,el.scrollLeft,el.scrollTop]); },{passive:true});
+  addEventListener('touchstart',e=>{
+    unlock(); swX=0; swAt=0; finger=e.touches.length===1;
+    if(!finger)return; /* 두 손가락 확대 중에는 방향을 고정하지 않는다. */
+    const t=e.touches[0]; x0=t.clientX; y0=t.clientY;
+    for(let el=e.target;el&&el.nodeType===1&&el!==document.documentElement;el=el.parentElement)if(can(el,'x')&&can(el,'y')){
+      lock.push([el,el.scrollLeft,el.scrollTop]);
+      /* 능력치 보기처럼 표 위에 안내가 있으면 .tw 대신 바깥 .ws-scroll이 움직인다. */
+      if(el.matches('#app .roster-list > :is(.tw,.ws-scroll)')&&matchMedia('(max-width:1099px)').matches&&el.querySelector('table.rt-slot')&&
+        !e.target.closest('input,textarea,select,canvas,[contenteditable=true],.fdt-w'))roster=el;
+    }
+  },{passive:true});
   /* 가로로 민 손가락을 뗄 때 눌림으로 치지 않는다(카페 11-25: 선수 화면 시즌 통계 표를 옆으로 밀다 다른 선수 창이 열림). 10px 넘게 가로로 끈 뒤 0.6초 안의 클릭은 버린다 */
-  addEventListener('touchend',e=>{ const q=e.changedTouches&&e.changedTouches[0], mx=q?Math.abs(q.clientX-x0):0; if(swX||mx>=10&&mx>Math.abs(q.clientY-y0))swAt=Date.now(); swX=0; },{passive:true}); /* 브라우저가 작은 끌기(터치 여유 안)는 touchmove 없이 탭으로 보내므로 뗀 자리로도 잰다 */
+  addEventListener('touchend',e=>{
+    if(!finger)return;
+    finger=false;
+    const q=e.changedTouches&&e.changedTouches[0], mx=q?Math.abs(q.clientX-x0):0;
+    if(swX||mx>=10&&mx>Math.abs(q.clientY-y0))swAt=Date.now(); /* touchmove 없이 탭으로 처리되는 짧은 끌기도 확인 */
+    swX=0;
+    if(ax&&lock.length)afterFling(); else unlock();
+  },{passive:true});
+  // OS interruptions send touchcancel without touchend. A cancelled drag
+  // has no momentum to constrain and must not trap later wheel or key input.
+  addEventListener('touchcancel',()=>{ finger=false; swX=0; swAt=0; unlock(); },{passive:true});
   addEventListener('click',e=>{ if(!swAt)return; const t=Date.now()-swAt; swAt=0; if(t>600||(e.target.closest&&e.target.closest('input,select,textarea,label')))return; e.preventDefault(); e.stopPropagation(); },true);
-  addEventListener('touchend',()=>{ clearTimeout(lockT); lockT=setTimeout(()=>{ lock=[]; },900); },{passive:true}); /* 관성 스크롤이 끝날 때까지 잠금 유지 */
-  addEventListener('scroll',e=>{ if(!ax)return; for(const [el,l,t] of lock)if(el===e.target){ if(ax==='y'&&el.scrollLeft!==l)el.scrollLeft=l; else if(ax==='x'&&el.scrollTop!==t)el.scrollTop=t; } },{capture:true,passive:true});
-  addEventListener('touchmove',e=>{ { const q=e.touches[0]; if(q&&e.touches.length===1&&Math.abs(q.clientX-x0)>=10&&Math.abs(q.clientX-x0)>Math.abs(q.clientY-y0))swX=1; } if(e.touches.length>1||!e.cancelable)return; const t=e.touches[0], dx=t.clientX-x0, dy=t.clientY-y0;
-    if(!ax){ if(Math.abs(dx)<8&&Math.abs(dy)<8)return; ax=Math.abs(dx)>Math.abs(dy)?'x':'y'; }
+  addEventListener('scrollend',e=>{ if(!finger&&e.target===roster)unlock(); },{capture:true,passive:true});
+  addEventListener('scroll',e=>{
+    if(!ax)return;
+    if(!finger&&e.target===roster)afterFling(); /* scrollend가 없는 웹뷰는 관성 이동이 멈춘 뒤 해제 */
+    for(const [el,l,t] of lock)if(el===e.target){
+      if(ax==='y'&&el.scrollLeft!==l)el.scrollLeft=l;
+      else if(ax==='x'&&el.scrollTop!==t)el.scrollTop=t;
+    }
+  },{capture:true,passive:true});
+  addEventListener('touchmove',e=>{
+    if(!finger||e.touches.length!==1)return;
+    const t=e.touches[0], dx=t.clientX-x0, dy=t.clientY-y0, mx=Math.abs(dx), my=Math.abs(dy);
+    if(mx>=10&&mx>my)swX=1;
+    if(!ax){
+      if(Math.max(mx,my)<8)return;
+      ax=mx>my*(roster?1.1:1)?'x':'y'; /* 대각선에 가까운 선수 탐색은 세로 우선 */
+      if(roster){
+        /* 바로 다시 밀면 touchstart 뒤에도 직전 관성이 한 프레임 더 간다.
+           새 방향을 정한 순간의 위치에 고정해야 표가 직전 위치로 되튀지 않는다. */
+        const pos=lock.find(([el])=>el===roster);
+        if(ax==='y')pos[1]=roster.scrollLeft; else pos[2]=roster.scrollTop;
+        roster.dataset.rosterPan=ax;
+      }
+    }
+    if(!e.cancelable)return;
     if(e.target.closest&&e.target.closest('input,textarea,canvas,.fdt-w'))return; /* 슬라이더·3D·드래프트 표(자체 처리)는 그대로 */
     const d=ax==='x'?dx:dy;
     for(let el=e.target;el&&el.nodeType===1&&el!==document.documentElement;el=el.parentElement)if(can(el,ax)&&free(el,ax,d))return;

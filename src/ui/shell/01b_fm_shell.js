@@ -63,19 +63,89 @@ function fmSide(unread){ const ic=i=>ICO4[i]||ICO[i]||ICO2[i]||ICO3[i]||''; cons
   return `<aside class="fmside${SF.on?' fms-fold':''}" aria-label="주 메뉴">${hs}${groups}</aside>`;
 }
 /* 뒤로·앞으로: 메뉴와 하위 탭 이동을 기억한다(최근 40개) */
-function fmKey(){ if(UI.tab==='club'&&UI.clubInspect!=null)return 'clubInspect:'+UI.clubInspect+':'+(UI.clubInspectTab||'overview'); if(typeof clubExtOn==='function'&&clubExtOn())return 'clubX|'+UI.clubExt+'|'+(UI.clubExtTab||'home'); /* overseas / school club page (16h_club_page.js) */ const t=UI.tab; if(t==='roster'&&(UI.rosterTeam==null||UI.rosterTeam===G.user))return 'roster:'+((UI.it||{}).roster||'list'); /* 12-06: sub-tab in the key so back steps through 선수 명단 > 포지션 진단 */ return SUBS[t]?t+':'+curSub(t):t; }
-function fmNavRec(){ const H=UI.navH=UI.navH||[]; if(UI.navI==null)UI.navI=-1; const k=fmKey(); if(UI._navSkip){ UI._navSkip=false; return; } if(H[UI.navI]===k)return; H.length=UI.navI+1; H.push(k); if(H.length>40)H.shift(); UI.navI=H.length-1; }
+function fmKey(){ if(UI.tab==='club'&&UI.clubInspect!=null)return 'clubInspect:'+UI.clubInspect+':'+(UI.clubInspectTab||'overview'); if(typeof clubExtOn==='function'&&clubExtOn())return 'clubX|'+UI.clubExt+'|'+(UI.clubExtTab||'home'); /* overseas / school club page (16h_club_page.js) */ const t=UI.tab; if(t==='roster'&&(UI.rosterTeam==null||UI.rosterTeam===G.user))return 'roster:'+((UI.it||{}).roster||'list'); /* 12-06: sub-tab in the key so back steps through 선수 명단 > 포지션 진단 */ if(!SUBS[t])return t;
+  const s=curSub(t), k=t+':'+s;
+  // Device sizes can change on a foldable. Use one key for both shells.
+  if(k==='staff:scouts')return k+':'+(UI.it?.scoutpg||'focus');
+  if(k==='cfg:set')return k+':'+(UI.it?.setg||'view');
+  if(k==='club:owner')return k+':'+(UI.it?.mg_club_owner==='rel'?'rel':UI.ownView==='rec'?'rec':'main');
+  if(typeof MERGE==='undefined')return k;
+  const options=MERGE[t]?.[s],child=UI.it?.['mg_'+t+'_'+s];
+  const fallback=k==='club:fans'?'hub':s;
+  return options?.length>1?k+':'+(options.includes(child)?child:options.includes(fallback)?fallback:options[0]):k;
+}
+function fmNavRec(){
+  const H=UI.navH=UI.navH||[];
+  if(UI.navI==null)UI.navI=-1;
+  const k=fmNavKey(), skip=UI._navSkip;
+  UI._navSkip=false;
+  if(H[UI.navI]===k)return;
+  UI.backExit=0;
+  if(skip&&UI.navI>=0){
+    // A club page can restore its own caller via fmGoKey outside fmBack.
+    const at=H.lastIndexOf(k,UI.navI);
+    if(at!==-1)UI.navI=at;
+    else H[UI.navI]=k; // Direct entry or an old caller beyond the history limit.
+    return;
+  }
+  H.length=UI.navI+1;
+  H.push(k);
+  if(H.length>40)H.shift();
+  UI.navI=H.length-1;
+}
+function fmNavKey(){
+  // The table key deliberately has no sub-tab for an opponent. Remember
+  // which roster to reopen without changing the user's own roster setting.
+  const k=fmKey();
+  return k==='roster'&&UI.rosterTeam!=null?'roster:team:'+UI.rosterTeam:k;
+}
+function fmHistoryBack(){
+  if(!(UI.navI>0))return false;
+  fmGoKey(UI.navH[--UI.navI]);
+  return true;
+}
 function fmGoKey(k){ if(String(k).startsWith('clubX|')){ const [,ext,tab]=String(k).split('|'); UI.clubInspect=null; UI.clubExt=ext; UI.clubExtTab=tab||'home'; UI.tab='club'; UI._navSkip=true; closeSheets(); render(); return; }
-  const [t,s,p]=k.split(':'); if(t!=='clubInspect')UI.clubFrom=[]; UI.clubExt=null; if(t==='clubInspect'){ UI.clubInspect=+s; UI.clubInspectTab=p||'overview'; UI.clubInspectTabs=UI.clubInspectTabs||{}; UI.clubInspectTabs[s]=UI.clubInspectTab; UI.tab='club'; UI._navSkip=true; closeSheets(); render(); return; } UI.clubInspect=null; UI.tab=t; if(s){ if(t==='roster'){ UI.it=UI.it||{}; UI.it.roster=s; UI.rosterTeam=null; } else if(t==='league')UI.lseg=s; else { UI.sub=UI.sub||{}; UI.sub[t]=s; } } UI._navSkip=true; closeSheets(); render(); try{ scrollTo(0,0); }catch(e){} }
+  const [t,s,p]=k.split(':');
+  if(p&&t!=='clubInspect'&&t!=='roster'){
+    UI.it=UI.it||{};
+    if(t==='staff'&&s==='scouts')UI.it.scoutpg=p;
+    else if(t==='cfg'&&s==='set')UI.it.setg=p;
+    else if(t==='club'&&s==='owner'){
+      if(p==='rel')UI.it.mg_club_owner=p;
+      else{ delete UI.it.mg_club_owner; UI.ownView=p==='rec'?'rec':'main'; }
+    }else if(MERGE[t]?.[s]?.includes(p))UI.it['mg_'+t+'_'+s]=p;
+  }
+  if(t!=='clubInspect')UI.clubFrom=[];
+  UI.clubExt=null;
+  if(t==='clubInspect'){ UI.clubInspect=+s; UI.clubInspectTab=p||'overview'; UI.clubInspectTabs=UI.clubInspectTabs||{}; UI.clubInspectTabs[s]=UI.clubInspectTab; UI.tab='club'; UI._navSkip=true; closeSheets(); render(); return; }
+  UI.clubInspect=null; UI.tab=t;
+  if(t==='roster'){
+    UI.rosterTeam=s==='team'&&p!=null?+p:null;
+    if(s&&s!=='team'){ UI.it=UI.it||{}; UI.it.roster=s; }
+  }else if(s){
+    if(t==='league')UI.lseg=s;
+    else{ UI.sub=UI.sub||{}; UI.sub[t]=s; }
+  }
+  UI._navSkip=true; closeSheets(); render(); try{ scrollTo(0,0); }catch(e){}
+}
 /* the top-left ‹ is live whenever it has somewhere to go (history, a detail page, a club page, an amateur page, the inbox return, another club's roster) */
 function fmBackOn(){ try{ return !!(UI.meet||UI.navI>0||document.documentElement.classList.contains('detail-page-open')||(typeof clubPageOn==='function'&&clubPageOn())||(UI.tab==='league'&&(UI.amP!=null||UI.amSch))||(UI.fromMail&&UI.tab!=='inbox')||(UI.tab==='roster'&&UI.rosterTeam!=null&&UI.rosterTeam!==G.user)); }catch(e){ return UI.navI>0; } }
-function fmBackSync(){ try{ document.querySelectorAll('#app [data-a="fmBack"]').forEach(b=>b.disabled=!fmBackOn()); }catch(e){} }
+function fmPhoneBackOn(){return UI.tab!=='home'||fmBackOn();}
+function fmBackSync(){
+  const b=document.querySelector('#app .phone-back');
+  if(b)b.disabled=!fmPhoneBackOn();
+  document.querySelectorAll('#app [data-a="fmBack"]').forEach(x=>x.disabled=!fmBackOn());
+}
 function fmBack(){ if(UI.meet){A.detailBack();return;}if(document.documentElement.classList.contains('detail-page-open')){ A.detailBack(); return; }
   /* owner 12-04 ("뒤로가기 버튼이 좌측 상단에 있으니 따로 돌아가기 버튼은 빼"): the top-left ‹ now does what the in-page back buttons did */
   if(typeof clubPageOn==='function'&&clubPageOn()&&A.clubBack){ A.clubBack(); return; }
   if(UI.tab==='league'&&(UI.amP!=null||UI.amSch)&&A.amBack){ A.amBack(); return; }
   if(UI.fromMail&&UI.tab!=='inbox'&&A.ibReturn){ A.ibReturn(); return; }
-  if(UI.tab==='roster'&&UI.rosterTeam!=null&&UI.rosterTeam!==G.user&&A.lteamGo){ A.lteamGo(String(G.user)); return; } const H=UI.navH||[]; if(!(UI.navI>0))return; UI.navI--; fmGoKey(H[UI.navI]); }
+  if(fmHistoryBack())return;
+  if(UI.tab==='roster'&&UI.rosterTeam!=null&&UI.rosterTeam!==G.user&&A.lteamGo){
+    UI._navSkip=true; A.lteamGo(String(G.user));
+  }
+}
 function fmFwd(){ const H=UI.navH||[]; if(UI.navI==null||UI.navI>=H.length-1)return; UI.navI++; fmGoKey(H[UI.navI]); }
 /* 카드가 세로로 길게 쌓이는 화면은 PC에서 두 칸으로(FM 대시보드처럼). 표가 넓은 화면에는 쓰지 않는다 */
 function fmCols(h){ return fmOn()?`<div class="fmcols">${h}</div>`:h; }
@@ -316,7 +386,7 @@ function fmShell(t,per,unread,b){ const ic=i=>ICO[i]||ICO2[i]||ICO3[i]; const H=
     ${cpI?`<span class="fm-cp" aria-hidden="true">${cpI.badge}</span>`:''}<div class="fm-context" data-club="${esc(cpI?cpI.sub:G.unemp?'자유 계약 단장':tshort(G.user))}" data-loc="${esc(location)}"><small>${cpI?esc(cpI.sub):`${esc(G.unemp?'자유 계약 단장':tshort(G.user))}${G.gmP&&meAge()?`<span class="fm-age"> · ${esc(G.gmP.name)} 단장 ${meAge()}세</span>`:''}`}</small><strong>${esc(location)}</strong></div>
     <div class="fm-meta">${clubPageOn()?'<span class="small muted">공개 구단 자료</span>':metaChips(true)}<button class="helpbtn${helpOn()?' on':''}" data-a="help" aria-pressed="${helpOn()?'true':'false'}" aria-label="설명 ${helpOn()?'숨기기':'보기'}" title="설명 ${helpOn()?'숨기기':'보기'}">${ICO.help}</button></div>
     ${globalSearchHeader()}
-    <div class="fm-r">${UI.cast?ico('tab','inbox','mail','소식함'+(unread?` · 확인할 중요 소식 ${unread}건`:''),UI.tab==='inbox',unread):''}${G.unemp?'':edrLockIco()}${ico('go','cfg:set','cog','설정 · 권한 (Shift+P)',UI.tab==='cfg')}${fmMoreMenu()}
+    <div class="fm-r">${UI.cast?ico('tab','inbox','mail','소식함'+(unread?` · 확인할 중요 소식 ${unread}건`:''),UI.tab==='inbox',unread):''}${G.unemp&&!G.hsDir?'':edrLockIco()}${ico('go','cfg:set','cog','설정 · 권한 (Shift+P)',UI.tab==='cfg')}${fmMoreMenu()}
       <div class="fm-date"><b>${WD[d.w]} ${d.m}월 ${d.d}일</b><span>${d.y} · ${esc(G.unemp?`야인 · 명성 ${G.rep}`:PERIOD[per])}</span></div>${goSet(per,b)}</div>
   </div><div class="fm2"><div class="fm-sub">${fmSubRow()}</div></div></header>
   <div class="fmbody">${fmSide(unread)}<div class="fmmain">${UI.meet?saveStatusHost():topBlocks(b)}

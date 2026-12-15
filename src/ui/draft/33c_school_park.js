@@ -4,28 +4,46 @@
 function schoolParkButton(n){
   return `<button class="btn small" data-a="schoolPark" data-v="${esc(n)}">구장 보기</button>`;
 }
-// New programs may not yet have a drawn badge. Use the initial on the
-// cap, chest and backstop without registering an asset in the save.
+// Neighbouring expansion schools often start with the same city name.
+// Use the city and program initials, different outlines and a shared
+// accent on the cap, team page and backstop. Never depend on roster order.
 function schoolMonogram(n,base,edge){
-  const letter=String(n).match(/[가-힣A-Za-z0-9]/)?.[0]||'고';
+  const name=String(n).replace(/[^가-힣A-Za-z0-9]/g,''), seed=rngHash('school-mark',name);
+  const short=name.replace(/[고대](?:B|\d+)?$/,'');
+  const letters=short.length>2?short[0]+short[2]:short||'고';
+  const college=/대(?:B|\d+)?$/.test(name);
+  const outline=(college?[
+    'M48 4 89 16V45Q89 75 48 92Q7 75 7 45V16Z',
+    'M6 10H90V52L74 78 48 91 22 78 6 52Z',
+    'M48 5Q69 14 90 11V44Q90 76 48 91Q6 76 6 44V11Q27 14 48 5Z'
+  ]:[
+    'M48 5A43 43 0 1 1 47.99 5Z',
+    'M48 4 91 38V58L48 92 5 58V38Z',
+    'M24 8H72L90 27V66L66 88H30L6 66V27Z'
+  ])[seed%3];
+  const trim=college?'M48 11 60 19 48 27 36 19ZM38 70H58L48 79Z':
+    seed&4?'M32 23H64L48 14ZM32 70H64L48 80Z':'M28 20H68V24H28ZM28 70H68V74H28Z';
   const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 96 96">
-    <circle cx="48" cy="48" r="45" fill="${base}" stroke="#fff" stroke-width="4"/>
-    <circle cx="48" cy="48" r="37" fill="none" stroke="${edge}" stroke-width="2.5"/>
-    <text x="48" y="65" font-family="sans-serif" font-weight="900" font-size="44" text-anchor="middle" fill="#fff">${letter}</text>
+    <path d="${outline}" fill="${base}" stroke="#fff" stroke-width="4" stroke-linejoin="round"/>
+    <path d="${outline}" transform="translate(6 6) scale(.875)" stroke="${edge}" fill="none" stroke-width="3"/>
+    <path d="${trim}" fill="${edge}"/>
+    <text x="48" y="59" font-family="sans-serif" font-weight="900" font-size="32" text-anchor="middle" fill="#fff">${letters}</text>
   </svg>`;
   return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
 }
 function schoolGround(n){
   const S=G.schools?.[n];
   if(!S)return null;
-  const fc=schFac({...S}),badge=typeof BADGE_SCH==='undefined'?null:BADGE_SCH[n];
-  const [primary,secondary]=badge?.col||['#0a4855','#ffca63'];
+  const fc=schFac({...S}),kit=kitSchool(n);
+  const primary=kit?.cap||'#0a4855',secondary=kit?.accent||'#ffca63';
   const facilities=Object.fromEntries(SCH_FAC_K.filter(k=>fc[k])
     .map(k=>[k,G.year-fc[k].b>=SCH_FAC[k].life?'old':'ready']));
   const venue={kind:'school',name:n+' 야구장',facilities,dome:false,
     turf:!!fc.turf,lights:!!fc.light,area:S.area};
   const club={school:true,tid:'school:'+n,home:n,name:n,primary,secondary,
-    crest:badge?.l||badge?.s||schoolMonogram(n,primary,secondary),pattern:0};
+    capMark:kit?.stitch?.initial?kitCapSource(kitClothView(kit)):null,
+    capLetter:kit?.stitch?.letters,
+    crest:kit?.mark||schoolMonogram(n,primary,secondary),pattern:kit?.pattern||0};
   return {...club,name:venue.name,venue,visitor:club};
 }
 // Use the same membership sources as the school page, including last-year

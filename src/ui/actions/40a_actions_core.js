@@ -42,7 +42,7 @@ homeTasks(){UI.homePanel='work';UI.homePage=0;UI.homeFocus={view:'work',index:0}
  matchLater(){UI.matchPreview=false;renderSheet();},
  sideFoldG(v){const i=+v,o=sideFold();if(!o.on||!FM_SIDE_L[i])return;o.c=o.c.includes(i)?o.c.filter(x=>x!==i):o.c.concat(i);sideFoldSet(o);render();}, /* 12-11 menu groups (01b fmSide): only the clicked group changes */
  sideFoldMode(v){const o=sideFold();o.on=v==='1';if(!o.on)o.c=[];sideFoldSet(o);render();},
- matchPlan(){UI.matchPreview=false;renderSheet();A.go('roster:gplan');}, /* 12-11 pre-game briefing link */
+ matchPlan(){UI.matchPreview=false;renderSheet();A.gpPrepOpen();}, /* 12-11 pre-game briefing link */
  matchWatch(){UI.matchPreview=false;A.watchNext();},
  matchSim(){const next=nextGames(1)[0],keep=gmWatchLater(next,G.watchPlanned),request=gmWatchChoose(next,gmWatchSaved(next,G.simPlanned||G.watchPlanned));if(!request){toast('남은 우리 경기가 없습니다.');G.matchAwait=null;render();return;}G.simPlanned=request;UI.matchPreview=false;G.watchPlanned=keep;G.matchAwait=null;if(G.res&&!G.live)G.res=null;if(blocker()){save();render();return;}const day=G.day;advance('next',{skipMatchStop:true});const W=gmWatchPlayed(G.simPlanned||request,day);G.res=W.res;if(G.res&&!(W.other&&G.simPlanned!==request&&G.simPlanned?.day>G.day))G.simPlanned=null; /* 순연으로 옮겨진 예약은 남긴다 */closeSheets();UI.tab='home';save();render();setTimeout(()=>dayTick(day),30);}
 ,
@@ -54,6 +54,19 @@ homeTasks(){UI.homePanel='work';UI.homePage=0;UI.homeFocus={view:'work',index:0}
   mgrCandidate(v){UI.mgrCandidate=v;UI.mgrMsg=null;renderSheet();},
   mgrSel(v){UI.mgrSel=v;UI.mgrMsg=null;render();},
   analysisY(v){ UI.analysisY=+v; renderSheet(); },
+  analysisSpray(v){
+    if(v!=='hits'&&v!=='all')return;
+    UI.analysisSpray=v;
+    try{ localStorage.setItem('fo_analysis_spray',v); }catch(e){}
+    renderSheet();
+  },
+  svView(v){ savantReport.switchView(v==='report'); },
+  svMode(v){ savantReport.pick('mode',v); },
+  svVoice(v){ savantReport.pick('voice',v); },
+  svDiscuss(v){ managerRoom.fromReport(v); },
+  svPlayer(v){ savantReport.pick('other',v); },
+  svChange(){ savantReport.pick('edit'); },
+  svTip(v,el){ tipShow(el); },
   smkGo(v){ UI.smkK=v; UI.smkSrc='free'; A.go('staff:smkt'); }, smkK(v){ UI.smkK=v; render(); }, smkSrc(v){ UI.smkSrc=v; render(); }, /* 스태프 시장 */
   dlSpd(v){ UI.dspeed=v; render(); },
   dlStop(){ dliveStop(); },
@@ -61,11 +74,14 @@ homeTasks(){UI.homePanel='work';UI.homePage=0;UI.homeFocus={view:'work',index:0}
   shuffleS(){ UI.shuffleS=!UI.shuffleS; if(UI.shuffleS)UI.weakS=false; render(); },
   weakS(v){ if(v==='1')UI.shuffleS=false; UI.weakS=v==='1'; render(); },
   sdiff(v){ UI.diff=v==='hard'||v==='soft'?v:'norm'; render(); },
+  spop(v){ UI.popTr=v==='dec'||v==='flat'||v==='boom'?v:'grow'; render(); }, /* 12-11 population trend (new game) */
   seasy(v){ UI.easy=v==='1'; render(); }, sguide(v){ UI.guideNo=v==='0'; render(); }, /* 새 게임 진행 방식(첫 시즌 안내, 55_guide_bar.js) */
   softOff(){ if(G&&G.cfg&&G.cfg.soft){ G.cfg.soft=false; G.cfg.softOffY=G.year; save(); toast('난이도를 보통으로 올렸습니다. 이 게임에서는 다시 쉬움으로 낮출 수 없습니다.'); render(); } },
   /* owner 11-26: difficulty can only go up during a game (easy -> normal -> hard); lowering hard was removed. Two taps arm then apply (irreversible). */
   hardOn(){ if(!G||HARD())return; if(!UI.hardArm){ UI.hardArm=1; render(); return; } UI.hardArm=0; G.cfg=G.cfg||{}; if(G.cfg.soft){ G.cfg.soft=false; G.cfg.softOffY=G.year; } G.cfg.hard=true; G.cfg.hardOnY=G.year; save(); toast('난이도를 어려움으로 올렸습니다. 이 게임에서는 다시 낮출 수 없습니다.'); render(); },
-  scnMode(){ UI.smode='take'; UI.scn=null; UI.scnSel=null; UI.weakS=false; UI.shuffleS=false; UI.shufflePreview=null; UI.fdTid=null; UI.sstep='scn'; render(); window.scrollTo(0,0); }, /* scenarios 12-12 */
+  startView(v){ startClassic=v==='1'; try{localStorage.setItem('fo-start-view',startClassic?'classic':'gallery');}catch{} render(); },
+  scnLevel(v){ UI.scnLevel=+v; render(); },
+  scnMode(){ UI.scnLevel=0; UI.smode='take'; UI.scn=null; UI.scnSel=null; UI.weakS=false; UI.shuffleS=false; UI.shufflePreview=null; UI.fdTid=null; UI.sstep='scn'; render(); window.scrollTo(0,0); }, /* scenarios 12-12 */
   scnPick(v){ UI.scnSel=v&&SCN[v]?v:null; render(); window.scrollTo(0,0); }, /* scenario-first (12-12): pick the story, then a club that fits it */
   scnClub(v){ const id=UI.scnSel, tid=+v, P=UI.world&&UI.world.scnPick; if(!id||!SCN[id]||!P||!scnFit(id,tid,P))return; UI.smode="take"; UI.scn=id; UI.weakS=false; UI.shuffleS=false; UI.pickT=tid; UI.gp=UI.gp||gpDefault(); UI.gpMsg=""; UI.sstep="prof"; render(); window.scrollTo(0,0); },
   smode(v){ UI.scn=null; if(UI.smode!==v)UI.fdTid=null; UI.smode=v; UI.sstep='team'; UI.fdNeed=false; render(); window.scrollTo(0,0); },
@@ -114,7 +130,7 @@ homeTasks(){UI.homePanel='work';UI.homePage=0;UI.homeFocus={view:'work',index:0}
   ngtTab(v){ const N=UI.ngt; if(!N)return; N.tab=v==='prom'?'prom':'terms'; renderSheet(); }, /* 협상 조건 · 약속 탭(계약 2단계) */
   ngtWithdraw(){ const N=UI.ngt; if(!N)return; N.msg=faFinalWithdraw(N.id); save(); render(); renderSheet(); },
   ngtClose(v,el,e){ if(el&&el.classList.contains('scrim')&&e&&e.target.closest('[data-stop]'))return; UI.ngt=null; renderSheet(); render(); },
-  meetClose(){ const M=UI.meet,y=M?.returnY||0;meetKeep();UI.meet=null;if(M){UI.sheet=M.bs;UI.person=M.bp;}render();if(M?.returnDetail&&document.documentElement.classList.contains('detail-page-open'))sheetScrollTo(y);else scrollTo(0,y); },
+  meetClose(){ const M=UI.meet,y=M?.returnY||0;meetKeep();UI.meet=null;if(M){UI.sheet=M.bs;UI.person=M.bp;if(M.reportReturn)Object.assign(UI,M.reportReturn);}render();if(M?.returnDetail&&document.documentElement.classList.contains('detail-page-open'))sheetScrollTo(y);else scrollTo(0,y); },
   annClose(){ (UI.annQ||[]).shift(); annRender(); },
   annPlayer(v){ (UI.annQ||[]).shift(); annRender(); A.player(+v); },
   pactSel(v){ const id=+v; let L=UI.pactSel||[]; L=L.includes(id)?L.filter(x=>x!==id):L.concat(id).slice(-2); UI.pactSel=L; render(); },
@@ -154,7 +170,7 @@ homeTasks(){UI.homePanel='work';UI.homePage=0;UI.homeFocus={view:'work',index:0}
   plEx(v){ const id=+v; if(!G.plEx||G.plEx.y!==G.year)G.plEx={y:G.year,ids:[]}; if(!G.plEx.ids.includes(id))G.plEx.ids.push(id); save(); render(); },
   plExClear(){ if(G.plEx)G.plEx.ids=[]; save(); render(); },
   planPick(v){ const [k,p]=String(v).split(':'); if(k!=='')UI.planK=+k; if(p){ UI.planPos=p; UI.it=UI.it||{}; UI.it.spnc='pos'; } render(); }, /* UI audit 12-12 item 13: picking a position opens its candidate card */
-  evDelegOff(){ G.deleg={}; save(); render(); try{ toast('일상 결정도 다시 직접 정합니다.'); }catch(err){} },
+  evDelegOff(){ G.deleg={}; save(); render(); try{ toast('이제 일상 결정은 단장이 직접 정합니다.'); }catch(err){} },
   fdAutoN(v){ const F=G.fd; if(!F||F.done)return; const c0=fdAutoRun(+v||5); if(c0==null)return;
     for(const x of F.picks.slice(c0,F.cur))if(x.pid)dlFeedAdd('fd',x,x.pid); /* 상황판 최근 지명도 맡긴 지명까지(검수 11-09zd) */
     UI.rev=null; save(); render(); const M=F.done?null:fdMoney(); try{ toast(F.done?'창단 드래프트가 끝났습니다.':fdManDone()?`${F.man}라운드 직접 지명을 마쳤습니다. 나머지를 맡기거나 더 뽑을지 고르세요.`:`자동 지명을 마쳤습니다. 다시 우리 차례입니다.${M&&M.room<0?` 연봉 한도를 ${money(-M.room)} 넘었습니다.`:''}`); }catch(e){} },

@@ -74,7 +74,7 @@ function mcfAgenda(){ const m=G.mgr[G.user]; const S=mcf(); const X=mgrSit(); co
       s:`${nm}: "${oq?`${p.name}은(는) 이미 정리를 말씀드린 선수입니다. 이번에는 내려 주십시오.`:keep?`${p.name}은(는) 해 온 선수입니다. 곧 올라옵니다. 빼면 더 무너집니다.`:`${p.name} 고민입니다. 단장님 생각은 어떻습니까?`}"`,o:[{l:'2군에서 재정비시키십시오',fx:oq?'말소 지시. 감독이 원하던 일입니다':'말소 지시. 감독이 반발할 수 있습니다',a:'down'},{l:'선발 출전을 줄이십시오',fx:'2주간 기용 순위를 낮춥니다',a:'less'},{l:'감독님 판단대로',fx:'그대로 기용',a:'none'}]}); } }
   /* 2군 콜업 요구 */ { const W=mcfWantsUp().sort((a,b)=>ovr(b)-ovr(a))[0]; if(W){ const h=seasonTotal(W,G.year,'퓨처스'); const want=(m.youth||50)>=62||mcfStake()===0; const line=W.isP?`2군 ${ipStr(h.outs)}이닝 ERA ${pRate(h).era.toFixed(2)}`:`2군 ${h.pa}타석 OPS ${fmt3(bRate(h).ops)}`;
       A.push({k:'up:'+W.id,sc:1.2+(W.age<=24?.4:0),pid:W.id,t:`${W.name} 콜업 요구(${line})`,s:`${W.name} 측이 1군 기회를 원합니다. ${nm}: "${want?'저도 한번 보고 싶습니다.':'지금 1군 자리는 성적 내는 선수 몫입니다. 2군 성적만으로는 모릅니다.'}"`,
-        o:[{l:'콜업하십시오',fx:want?'감독도 원하던 일':'감독 뜻을 꺾는 지시. 관계가 떨어질 수 있습니다',a:'up'},{l:'한 주 더 지켜봅시다',fx:'선수 기분이 조금 떨어집니다',a:'wait'},{l:'감독님 판단대로',fx:'감독이 정합니다',a:'none'}]}); } }
+        o:[{l:'콜업하십시오',fx:want?'감독도 원하던 일':'감독 뜻을 꺾는 지시. 관계가 떨어질 수 있습니다',a:'up',want:want?1:0},{l:'한 주 더 지켜봅시다',fx:'선수 기분이 조금 떨어집니다',a:'wait'},{l:'감독님 판단대로',fx:'감독이 정합니다',a:'none'}]}); } }
   /* 불펜 과부하: 투수코치와 감독 의견 충돌 */ { const P=d.pen.slice(0,4).filter(p=>{ try{ return armRatio(p)>=1.25; }catch(e){ return false; } }).sort((a,b)=>armRatio(b)-armRatio(a))[0]; if(P){ const C=(coachesOf(G.user)||{}); const pc=C.bp||C.pc; const push=(m.pen||50)>=58||(m.arm||50)>=58;
       A.push({k:'pen:'+P.id,sc:1+(armRatio(P)-1.25)*4,pid:P.id,t:`${P.name} 과부하(누적 부하 ${Math.round(armRatio(P)*100)}%)`,s:`${pc?`${CROLE[C.bp?'bp':'pc'].l} ${pc.name}: "${P.name}은(는) 쉬어야 합니다. 이대로면 팔이 탈 납니다."`:''} ${nm}: "${push?`지금 ${P.name} 빼면 경기를 못 잡습니다.`:'저도 걱정입니다만, 대안이 마땅치 않습니다.'}"`,
         o:[{l:pc?'투수코치 의견대로 쉬게 하십시오':'사흘 쉬게 하십시오',fx:push?'감독 관계 조금 악화, 부상 위험 감소':'부상 위험 감소',a:'rest',coach:pc?pc.name:null},{l:'감독님 판단대로',fx:'계속 쓰입니다. 부상 위험이 남습니다',a:'none',coach:pc?pc.name:null}]}); } }
@@ -93,7 +93,7 @@ function mcfWeek(){ if(!mcfOn()||period()!=='season'||!G.cal||G.day<G.cal.open+6
   if((G.evs||[]).some(e=>!e.done&&e.k==='magd'))return;
   const A0=mcfAgenda().filter(a=>{ const o=S.ag[a.k]; return a.sc>=1&&(!o||G.day-o.d>=35||a.sc>=o.sc*1.3); }).sort((a,b)=>b.sc-a.sc); /* 같은 안건은 4주 안에, 더 나빠지지 않으면 다시 올리지 않는다 */
   if(!A0.length)return; if(S.agLast&&G.day-S.agLast<=7&&A0[0].sc<1.8)return; /* 지난주에 회의했으면 급한 안건만 */ const A=A0.slice(0,A0[1]&&A0[1].sc>=2?2:1); S.agLast=G.day;
-  for(const a of A){ S.ag[a.k]={d:G.day,sc:a.sc}; evNew('magd',`주간 회의 안건: ${a.t}`,a.s,a.o.map(x=>({l:x.l,fx:x.fx})),{from:'감독실',def:Math.max(0,a.o.findIndex(x=>x.a==='none'||x.a==='wait')),exp:3,data:{a:a.o.map(x=>({a:x.a,cid:x.cid,coach:x.coach})),pid:a.pid,k:a.k,mid:S.mid}}); } }
+  for(const a of A){ S.ag[a.k]={d:G.day,sc:a.sc}; evNew('magd',`주간 회의 안건: ${a.t}`,a.s,a.o.map(x=>({l:x.l,fx:x.fx})),{from:'감독실',def:Math.max(0,a.o.findIndex(x=>x.a==='none'||x.a==='wait')),exp:3,data:{a:a.o.map(x=>({a:x.a,cid:x.cid,coach:x.coach,...(x.want!=null?{want:x.want}:{})})),pid:a.pid,k:a.k,mid:S.mid}}); } }
 function mcfOrder(m,push){ const r=mcfReact(m,push), M=mmem(m); if(r==='no'){ m.rel=clamp(m.rel-3,0,100); M.slight++; } else if(r==='half'){ m.rel=clamp(m.rel-1,0,100); M.forced++; } else M.kept++; return r; }
 function mcfAgdPick(e,i){ const m=G.mgr[G.user]; const S=mcf(); if(!m||m.interim||S.mid!==e.data.mid)return '감독이 바뀌어 안건이 무효가 됐습니다.'; const o=e.data.a[i]||{}; const p=G.players[e.data.pid]; const nm=`${m.name} 감독`; mgrAttr(m);
   if(o.a==='none'||o.a==='wait'){ if(o.a==='wait'&&p){ p.mor=clamp((p.mor??60)-2,0,100); } if(o.coach){ return `${nm}이 그대로 씁니다. 투수코치 ${o.coach}은(는) 말을 아꼈습니다.`; } m.rel=clamp(m.rel+.5,0,100); return o.a==='wait'?`${p?p.name+' ':''}기분 조금 하락. 다음 주에 다시 봅니다.`:`${nm}: "맡겨 주십시오."`; }
@@ -102,12 +102,16 @@ function mcfAgdPick(e,i){ const m=G.mgr[G.user]; const S=mcf(); if(!m||m.interim
   if(o.a==='drop')return mcfDropCommit(p,m,S);
   if(o.a==='down'){const why=entryDownWhy(p);if(why)return why;}
   const up=o.a==='up'||o.a==='upsp',q=up?(o.a==='upsp'?G.players[o.cid]:p):null,plan=up?entryUpPlan(q):null;
-  if(up&&plan.why)return plan.why;
+  if(up&&plan.why){ /* cafe 12-15: a rule block (no room, 10-day rule, ...) is not the manager refusing: show why, no relation change. No room: name the bench players the GM could send down */
+    if(q&&!plan.out&&canUp(q)&&!psEntryLockWhy(G.user,q,true)){ const d=depth(G.user),core=new Set([...d.start,...d.sp,...d.pen.slice(0,4)].map(x=>x.id)); const ent=playersOf(G.user).filter(x=>x.e1); const C=ent.filter(x=>!core.has(x.id)&&!cProt(x,q,ent)).sort((a,b)=>(a.isP===q.isP?0:1)-(b.isP===q.isP?0:1)||ovr(a)-ovr(b)).slice(0,2); if(C.length)return `${plan.why} 엔트리 관리에서 먼저 내릴 선수를 정하면 올릴 수 있습니다(후보: ${C.map(x=>x.name).join(', ')}).`; }
+    return plan.why; }
+  /* cafe 12-15: the agenda said the manager wants this call-up (or he proposed the starter himself) - he does not then refuse it. Old events without the flag recompute the agenda test */
+  const agreed=o.a==='upsp'||(o.a==='up'&&(o.want!=null?!!o.want:((m.youth||50)>=62||mcfStake()===0)));
   if((o.a==='down'||o.a==='less')&&mgrOutReq(p)){ /* 감독이 정리를 원하던 선수: 같은 방향 지시는 그대로 받아들인다(피드백 11-18, 요청 메일·말소 건의와 같은 판정) */ if(o.a==='less'){ S.fav[p.id]={v:-3,until:G.day+14,half:false,why:'agd'}; return `${nm}: "저도 그렇게 생각합니다." ${p.name} 2주간 선발 출전 축소.`; }
     if(p.e1){ p.e1=false; p.downDay=G.day; try{ entryManage(G.user,false,true); }catch(x){} } mgrOutGrant(p,'down'); return `${nm}: "제가 말씀드린 대로입니다." ${p.name} 말소(${dmd(G.day+10)}부터 재등록 가능). 감독 관계 조금 개선.`; }
-  const push=o.a==='force'?2:o.a==='rest'&&((m.pen||50)>=58||(m.arm||50)>=58)?1.2:o.a==='up'&&!((m.youth||50)>=62||mcfStake()===0)?1:o.a==='down'&&(p.age>=30||m.ego>=60)?1:.5;
-  const r=mcfOrder(m,push); const tag=r==='no'?'거절':r==='half'?'마지못해 수용':'수용';
-  if(r==='no'){ if(o.a==='force'){ const it=e.data.k&&S.plan&&S.plan.items.find(x=>'plan:'+x.pid===e.data.k); if(it)it.esc=(it.esc||0)+1; } return `${nm}: "${o.a==='rest'?'선수 상태는 제가 봅니다.':o.a==='up'?'지금 올릴 선수는 없습니다.':'제 판단은 다릅니다.'}" 지시를 거절했습니다. 감독 관계 악화. 이런 일이 쌓이면 밖에서 말이 나옵니다.`; }
+  const push=o.a==='force'?2:o.a==='rest'&&((m.pen||50)>=58||(m.arm||50)>=58)?1.2:o.a==='up'&&!agreed?1:o.a==='down'&&(p.age>=30||m.ego>=60)?1:.5;
+  const r=agreed?(mmem(m).kept++,'ok'):mcfOrder(m,push); const tag=r==='no'?'거절':r==='half'?'마지못해 수용':'수용';
+  if(r==='no'){ if(o.a==='force'){ const it=e.data.k&&S.plan&&S.plan.items.find(x=>'plan:'+x.pid===e.data.k); if(it)it.esc=(it.esc||0)+1; } return `${nm}: "${o.a==='rest'?'선수 상태는 제가 봅니다.':o.a==='up'?'2군 성적만으로는 모릅니다. 1군 자리는 성적 내는 선수 몫입니다.':'제 판단은 다릅니다.'}" 지시를 거절했습니다. 감독 관계 악화. 이런 일이 쌓이면 밖에서 말이 나옵니다.`; }
   const h=r==='half';
   if(o.a==='down'){ p.e1=false; p.downDay=G.day; try{ entryManage(G.user,false,true); }catch(x){} return `${p.name} 말소(${tag}).`; }
   if(o.a==='less'){ S.fav[p.id]={v:-3,until:G.day+14,half:h,why:'agd'}; return `${p.name} 2주간 선발 출전 축소(${tag}).`; }
@@ -175,9 +179,15 @@ function mgrPreSign(m,years,withClan,pl){ if(!mgrPreAble(m))return '지금은 �
   const cur=G.mgr[G.user]; m.preT=G.user; G.mgrPre={tid:G.user,y:G.year,id:m.id,yrs:years,clan:!!withClan,pl,d:G.day};
   const t=`현 ${cur.name} 감독 계약이 올해 끝나므로 재계약하지 않고 ${m.name} 감독과 ${years}년 계약을 미리 맺었습니다. 11월 1일 ${cur.name} 감독 계약이 끝나면 부임해 ${G.year+1} 시즌부터 지휘합니다(경질 아님, 정산금 없음).`;
   addLog(t); mail('운영팀',`${m.name} 감독 ${G.year+1} 시즌 선임`,t,{kind:'감독'}); return ''; }
-function mgrPreInstall(){ const P=G.mgrPre; if(!P)return; delete G.mgrPre; const m=(G.mmarket||[]).find(x=>x.id===P.id); if(m)delete m.preT; if(!m||G.unemp||P.tid!==G.user)return; const cur=G.mgr[G.user];
-  if(cur&&!cur.interim&&!mgrDone(cur)){ mail('운영팀','후임 감독 계약 취소',`${cur.name} 감독 계약이 이어져 ${m.name} 감독과 미리 맺은 계약이 없던 일이 됐습니다.`,{kind:'감독'}); return; }
-  const err=hireMgr(m.id,P.yrs,P.clan,P.pl); if(err)mail('운영팀','후임 감독 부임 실패',`${m.name} 감독이 부임하지 못했습니다: ${err}`,{imp:true,kind:'감독',acts:[{l:'감독 후보 보기',a:'goWork',v:'감독'}]}); }
+function mgrPreInstall(){ const P=G.mgrPre; if(!P)return; delete G.mgrPre; const m=(G.mmarket||[]).find(x=>x.id===P.id);
+  if(!m)return;
+  /* Keep the signed terms through hireMgr, even if the same coach now qualifies for a different internal offer. */
+  try{
+    if(G.unemp||P.tid!==G.user)return; const cur=G.mgr[G.user];
+    if(cur&&!cur.interim&&!mgrDone(cur)){ mail('운영팀','후임 감독 계약 취소',`${cur.name} 감독 계약이 이어져 ${m.name} 감독과 미리 맺은 계약이 없던 일이 됐습니다.`,{kind:'감독'}); return; }
+    const err=hireMgr(m.id,P.yrs,P.clan,P.pl); if(err)mail('운영팀','후임 감독 부임 실패',`${m.name} 감독이 부임하지 못했습니다: ${err}`,{imp:true,kind:'감독',acts:[{l:'감독 후보 보기',a:'goWork',v:'감독'}]});
+  }finally{ delete m.preT; }
+}
 
 /* ---------- 구단주의 간섭 ---------- */
 function ownMeddle(){ const t=team(G.user); if(t.indie||!G.cal||G.day<G.cal.open+40)return; const B=bossOf(G.user); if(t.ownMed&&t.ownMed.y===G.year)return; /* 간섭은 구단 기록: 감독이 바뀌어도 같은 시즌에 다시 내리지 않는다(#253) */ if((G.evf||[]).some(f=>f.k==='owncut'&&(f.tid??G.user)===G.user))return; const rk=uRank();

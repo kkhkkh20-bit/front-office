@@ -60,16 +60,17 @@ function castRecapState(games,index,week){
 }
 function castRecapNext(games,index){
   const recap=castRecapState(games,index,true);
-  UI.cast={g:games[index],recap,k:recap.edit.scenes[0].s,play:true,pre:0,spd:UI.castSpd||1,mode:'key'};
+  UI.cast={g:games[index],recap,k:recap.edit.scenes[0].s,play:true,pre:0,spd:UI.castSpd||castDef().spd,mode:'key'};
   render();
 }
 function castRecapReturn(c){
   if(!c||UI.cast!==c||!c.recap)return;
-  const {week,log,mode}=c.recap;
+  const {week,log,mode,tactics,jump}=c.recap;
   delete c.recap;
-  if(week){
+  if(week||tactics){
     A.castClose(true);
-    document.querySelector('.wk-recap')?.focus({preventScroll:true});
+    const chapter=tactics&&Number.isInteger(jump)&&document.querySelector(`.gpb-chapters[open] [data-v$="|${jump}"]`);
+    (chapter||document.querySelector(tactics?'.gpb-replay':'.wk-recap'))?.focus({preventScroll:true});
   }else{
     c.mode=mode;c.log=log;
     castJump(G.games[c.g].pbp.length,false);
@@ -106,5 +107,5 @@ function castRecapBar(c){
     b.textContent=(b.dataset.v==='1'?'다음 ':'이전 ')+(c.recap?'장면':'타석');
   }
   const restore=dash.querySelector('[data-a="castReturn"]');
-  if(restore)restore.textContent=c.recap?.week?'요약으로':'결과로';
+  if(restore)restore.textContent=c.recap?.tactics?'복기로':c.recap?.week?'요약으로':'결과로';
 }

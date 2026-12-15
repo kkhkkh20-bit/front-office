@@ -63,7 +63,9 @@ const {startHtmlServer}=require('./lib/ui-server.cjs');
           const top=await page.evaluate(()=>{ const w=document.querySelector('.gp-wrap'), t=document.querySelector('.gp-phtabs [data-a="gpTab"]'); if(w)w.scrollTop=0;
             return {first:!!w&&w.firstElementChild===document.querySelector('.gp-phtabs'),n:document.querySelectorAll('[data-a="gpTab"]').length,top:t?Math.round(t.getBoundingClientRect().top-w.getBoundingClientRect().top):null,
               cut:[...document.querySelectorAll('.gp-board-controls select')].filter(s=>s.scrollWidth>s.clientWidth+1||s.getBoundingClientRect().width<120).map(s=>s.options[s.selectedIndex]?.text)}; });
-          assert.ok(top.first&&top.n===3&&top.top!=null&&top.top<12,tab+' phone board switch at the top '+JSON.stringify(top));
+          /* 12-15 old→new: 경기 준비 joins the three original tabs in the pinned row. */
+          assert.deepEqual(await page.locator('.gp-phtabs [data-a="gpTab"]').evaluateAll(bs=>bs.map(b=>b.dataset.v)),['prep','def','off','pit']);
+          assert.ok(top.first&&top.n===4&&top.top!=null&&top.top<12,tab+' phone board switch at the top '+JSON.stringify(top));
           assert.deepEqual(top.cut,[],tab+' board selects clipped');
         }
       }
@@ -101,6 +103,23 @@ const {startHtmlServer}=require('./lib/ui-server.cjs');
       await page.getByRole('button',{name:'1루',exact:true}).click();
       assert.match(await page.locator('.gp-field-chips [aria-pressed=true]').innerText(),/1루 주자.*3루 주자.*8회 이후.*1점 리드/);
       await formations.getByRole('button',{name:'기본',exact:true}).click();
+      // The preview uses a reference park. Compare the offsets with an
+      // actual fielder in the same park for neutral, deep and shifted play.
+      for(const preset of ['base','deep','right','base']){
+        await formations.locator('[data-v="'+preset+'"]').click();
+        const positions=await page.evaluate(name=>{
+          const dim={lf:99,cf:122,rf:99};
+          const fs={gpPosition:{active:true,axes:gpFieldPreset(name)}};
+          return ['LF','CF','RF'].map(pos=>{
+            const style=document.querySelector('.gp-def .fp-'+pos).style;
+            const x=parseFloat(style.getPropertyValue('--gp-dx')),y=parseFloat(style.getPropertyValue('--gp-dy'));
+            const [bx,by]=bpStart(null,pos,dim,'R'),[fx,fy]=bpStart(fs,pos,dim,'R');
+            return {pos,x,y,dx:(fx-bx)*1.22,dy:(by-fy)*1.22};
+          });
+        },preset);
+        for(const q of positions)assert.ok(Number.isFinite(q.x)&&Number.isFinite(q.y)&&
+          Math.abs(q.x-q.dx)<=.0051&&Math.abs(q.y-q.dy)<=.0051,'outfield '+preset+' '+JSON.stringify(q));
+      }
       const beforePreset=await rect();
       await formations.getByRole('button',{name:'내야 전진',exact:true}).click();
       assert.ok((await rect()).y-beforePreset.y>=beforePreset.h*.25,'formation preset moves the shortstop');

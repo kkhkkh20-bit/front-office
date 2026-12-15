@@ -52,15 +52,22 @@ const plRound=x=>{ const f=Math.floor(x); return f+(R()<x-f?1:0); };
 function plRepAdd(S,x,tid=G.user,mine=true){ const y=G.year; if(!S.repY||S.repY.y!==y)S.repY={y,n:0}; const v=Math.max(0,Math.min(PL_REP_CAP-S.repY.n,x)); if(v>0){ S.repY.n+=v; if(mine)G.rep=clamp((G.rep??50)+v,0,100);else {const g=team(tid).gm;g.rep=clamp((g.rep??50)+v,0,100);} } return v; }
 /* 효과 크기를 말로만(수치는 보여 주지 않는다) */
 const plWord=(d,full)=>d<=0?'그대로입니다':d<full*.45?'조금 올랐습니다':d<full*1.1?'올랐습니다':'크게 올랐습니다';
+/* Read availability without rolling the stored week on a GM profile visit. */
+function plWeekFull(S){ return S.wk?.w===Math.floor(G.day/7)&&S.wk.n>=PL_WEEK; }
 function plWeek(S){ const w=Math.floor(G.day/7); if(!S.wk||S.wk.w!==w)S.wk={w,n:0}; return S.wk; }
 function plHeat(S,k,x){ S.heat=Math.round(((S.heat||0)+(x??PL_HEAT[k]??0))*10)/10; }
 function personalActivity(kind,target,tid=G.user,ai=false){const mine=tid===G.user&&!ai;const A=PERSONAL_ACT[kind];if(!A||mine&&G.unemp)return '지금 할 수 없는 활동입니다.';const S=mine?personalState():aiPersonalState(tid),last=S.last[kind];if(last!=null&&G.day-last<A.days)return `${A.l}: ${A.days-(G.day-last)}일 뒤 다시 할 수 있습니다.`;if(S.cash<A.cost)return `개인 잔액이 부족합니다(${money(A.cost)} 필요). 구단 돈은 사용하지 않습니다.`;
  if(S.trip&&G.day<S.trip.to)return `${S.trip.l} 출장 중입니다(${dmd(S.trip.to)} 귀국).`;
- if(A.cost>0&&plWeek(S).n>=PL_WEEK)return '이번 주 개인 일정이 꽉 찼습니다. 구단 일이 먼저입니다. 다음 주에 다시 잡으세요.';
- if(kind==='study'&&(S.study||0)>=5)return '실무 교육을 모두 마쳤습니다.';let text='',contact=null,p=null;const m=plDim(S.uses&&S.uses[kind]);
+ if(A.cost>0&&plWeekFull(S))return '이번 주 개인 일정이 꽉 찼습니다. 구단 일이 먼저입니다. 다음 주에 다시 잡으세요.';
+ const visit=['chat','meal','rehab','mil'].includes(kind), p=visit&&target!=null?G.players[+target]:null;
+ const stale=visit&&target!=null&&p?.team!==tid;
+ /* Keep the original week and field order on scheduled attempts, including a
+    week with no candidate. A submitted link to a departed player is stale. */
+ if(A.cost>0&&!stale)plWeek(S);
+ if(kind==='study'&&(S.study||0)>=5)return '실무 교육을 모두 마쳤습니다.';let text='',contact=null;const m=plDim(S.uses&&S.uses[kind]);
  if(kind==='press')text=pressDinner(S,m,tid,mine);
  if(kind==='ob'){text=obSupport(S,m,tid,mine);if(!text)return '우리 구단 출신 OB가 아직 없습니다.';}
- if(['chat','meal','rehab','mil'].includes(kind)){p=G.players[+target];if(!p||p.team!==tid)return '우리 구단 선수를 골라 주세요.';if(kind==='rehab'&&!(p.injOut>0))return '현재 재활 중인 선수가 아닙니다.';if(kind==='mil'&&!milServing(p))return '지금 군 복무 중인 선수가 아닙니다.';contact=contactRecord('pl:'+p.id,tid,S);const mc=plDim(contact.uses&&contact.uses.meet);plUse(contact,'meet');contact.bond=clamp(contact.bond+A.bond*mc,0,100);p.mor=clamp((p.mor??60)+A.fx.mor*mc,0,100);text=`${p.name} · ${A.l}: ${friendshipLabel(p,tid)}.${mc<.6?' 자주 만나 새로운 이야기는 줄었습니다.':''} 능력치·출전은 바꾸지 않습니다.`;}
+ if(visit){if(!p||stale)return '우리 구단 선수를 골라 주세요.';if(kind==='rehab'&&!(p.injOut>0))return '현재 재활 중인 선수가 아닙니다.';if(kind==='mil'&&!milServing(p))return '지금 군 복무 중인 선수가 아닙니다.';contact=contactRecord('pl:'+p.id,tid,S);const mc=plDim(contact.uses&&contact.uses.meet);plUse(contact,'meet');contact.bond=clamp(contact.bond+A.bond*mc,0,100);p.mor=clamp((p.mor??60)+A.fx.mor*mc,0,100);text=`${p.name} · ${A.l}: ${friendshipLabel(p,tid)}.${mc<.6?' 자주 만나 새로운 이야기는 줄었습니다.':''} 능력치·출전은 바꾸지 않습니다.`;}
  if(kind==='network'){const t=G.teams.find(t=>t.id===+target&&t.id!==tid);if(!t)return '다른 구단 단장을 골라 주세요.';contact=mine?personalGMContact(t.id):contactRecord('gm-person:'+(t.id===ME()?'user':t.gm?.id),tid,S);if(contact.meal!=null&&G.day-contact.meal<45)return `${(t.id===ME()?G.gmP:t.gm)?.name} 단장과는 ${dmd(contact.meal+45)}부터 다시 식사할 수 있습니다.`;
   const mc=plDim(contact.uses&&contact.uses.meal);plUse(contact,'meal');contact.meal=G.day;contact.bond=clamp(contact.bond+A.bond*mc,0,100);const MY=plMealY(S),r0=personalTradeRelation(tid,t.id),dr=Math.min(plRound(A.fx.rel*mc),Math.max(0,PL_MEAL_REL_CAP-MY.n)),r1=gmTalkRel(r0,dr);MY.n+=Math.max(0,r1-r0); /* plRound draws before the cap: same R() count capped or not */if(mine)t.rel=r1;else if(t.id===ME())team(tid).rel=r1;else relAdd(relGmKey(t.id),relGmKey(tid),(r1-r0)*2,'meal',null,true);
   /* 최근 거래한 구단 단장과 잦은 식사는 뒷말이 더 붙는다 */ const traded=(mine?(G.trades||[]):(G.lgTrades||[])).some(x=>(x.with===t.id||x.a===tid&&x.b===t.id||x.b===tid&&x.a===t.id)&&x.d!=null&&G.day-x.d<90);plHeat(S,'network',PL_HEAT.network+(traded?2:0));
@@ -198,7 +205,7 @@ function personalGiveWhy(k){ const X=PL_GIVE[k]; if(!X)return '없는 항목입�
   if(X.tenure){ const yrs=personalTenure(); if((S.statues||[]).some(x=>x.tid===G.user))return '이 구단에는 이미 동상이 있습니다.'; if(yrs<X.tenure)return `이 구단에서 ${X.tenure}시즌을 채워야 합니다(지금 ${yrs}시즌).`; }
   if(X.tiers&&(g.n||0)>=X.tiers.length)return '가장 높은 기부 단계입니다.';
   const c=personalGiveCost(k); if(S.cash<c)return `개인 잔액이 부족합니다(${money(c)} 필요). 구단 돈은 사용하지 않습니다.`;
-  if(k==='cup'&&plWeek(S).n>=PL_WEEK)return '이번 주 개인 일정이 꽉 찼습니다. 다음 주에 다시 잡으세요.';
+  if(k==='cup'&&plWeekFull(S))return '이번 주 개인 일정이 꽉 찼습니다. 다음 주에 다시 잡으세요.';
   return ''; }
 function personalGiveCost(k){ const X=PL_GIVE[k], g=(G.personal&&G.personal.give||{})[k]||{}; return X.tiers?X.tiers[Math.min(X.tiers.length-1,g.n||0)]:X.cost; }
 /* 반복 감쇠: 이 항목을 해 온 횟수 n마다 효과가 줄어든다(첫 번째 1, 두 번째 .67, 세 번째 .5 …) */

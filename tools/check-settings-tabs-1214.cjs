@@ -64,12 +64,69 @@ async function verify(app,w,h){
       assert.equal(s.layout,'tabs');
       current.push(...s.controls);
     }
+    if(desk){
+      // Check both sides of the taller control breakpoint. Resizing must
+      // leave every control available without scrolling or changing layout.
+      for(const [width,height] of [[1100,720],[1280,720],[1500,850]]){
+        await p.setViewportSize({width,height});
+        await settle(350);
+        const controls=[];
+        for(const k of ['view','run','rule','team']){
+          await choose(k);
+          const label=width+'x'+height+'-'+k;
+          const s=await seen(label);
+          assert.equal(s.active,'setg:'+k,label);
+          controls.push(...s.controls);
+        }
+        assert.deepEqual(controls,current,width+' controls changed after resize');
+      }
+      await p.setViewportSize({width:w,height:h});
+      await settle(350);
+      await choose('team');
+    }
     const tid=await p.evaluate(()=>G.user);
     const nick=`[data-tn="${tid}"][data-k=nick]`;
     const names=()=>p.evaluate(()=>[team(G.user).nick,G.secName||'']);
     const original=await names();
     await p.fill(nick,'가나다라마바사아자차');
     await p.fill('#secNameIn','테스트비서');
+    // A directly uploaded badge and a roster patch share this browser-only
+    // preference. Changing the cap must not edit the badge or save a name.
+    const mode=v=>'[data-a=lgCapMode][data-v='+v+']';
+    // Old → new. An untouched browser now shows the first Latin letter.
+    assert.equal(await p.getAttribute(mode('initial'),'aria-pressed'),'true');
+    const img=await p.evaluate(id=>{
+      const c=document.createElement('canvas');c.width=c.height=72;
+      const g=c.getContext('2d');
+      g.fillStyle='#ef2048';g.fillRect(1,1,70,70);
+      g.fillStyle='#fff';g.fillRect(14,14,44,44);
+      const src=c.toDataURL(),err=patchImageSet('club:'+id,src);
+      if(err)throw Error(err);
+      return src;
+    },tid);
+    const toggle='[data-a=lgOpen][data-v="'+tid+'"]';
+    const preview='.lg-ed .kit-cap image';
+    await hit(toggle);
+    const letter=await p.getAttribute(preview,'href');
+    assert.equal(letter,await p.evaluate(id=>kitCapSource(kitClothView(kitDomestic(id))),tid));
+    assert.notEqual(letter,img);
+    assert.equal(await p.getAttribute('.lg-ed .bup','src'),img);
+    await seen('cap-initial',false);
+    await hit(mode('upload'));
+    assert.equal(await p.getAttribute(preview,'href'),img);
+    await seen('cap-upload',false);
+    await hit(mode('auto'));
+    assert.equal(await p.getAttribute(mode('auto'),'aria-pressed'),'true');
+    assert.notEqual(await p.getAttribute(preview,'href'),img);
+    assert.equal(await p.getAttribute('.lg-ed .bup','src'),img);
+    await hit(mode('upload'));
+    assert.equal(await p.getAttribute(preview,'href'),img);
+    await hit(mode('initial'));
+    assert.equal(await p.getAttribute(preview,'href'),letter);
+    assert.equal(await p.evaluate(()=>localStorage.getItem(KIT_CAP_KEY)),'initial');
+    await hit(toggle);
+    await p.evaluate(id=>patchImageSet('club:'+id,null),tid);
+    await hit(mode('auto'));
     await choose('view');
     await hit('[data-a=foRatingChoose][data-v=current]');
     await hit('[data-a=foWallChoose][data-v=park]');
@@ -80,6 +137,7 @@ async function verify(app,w,h){
     await hit('[data-a=foSkinChoose][data-v=team]');
     await choose('team');
     assert.equal(await p.inputValue(nick),'가나다라마바사아자차');
+    assert.equal(await p.getAttribute(mode('auto'),'aria-pressed'),'true');
     assert.equal(await p.inputValue('#secNameIn'),'테스트비서');
     assert.deepEqual(await names(),original);
     await layout('legacy');
@@ -135,6 +193,7 @@ async function verify(app,w,h){
     await p.reload({waitUntil:'domcontentloaded',timeout:90000});
     await p.waitForFunction(()=>typeof cfgLegacy==='function');
     assert(await p.evaluate(()=>cfgLegacy()),'legacy preference lost on reload');
+    assert.equal(await p.evaluate(()=>kitCapMode),'auto','cap logo preference lost on reload');
     assert.deepEqual(errors,[]);
     console.log('PASS',w,current.length,'controls, both layouts, drafts, shortcuts, colour and reload');
   }finally{await p.close();}

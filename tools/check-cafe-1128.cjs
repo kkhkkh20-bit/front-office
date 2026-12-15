@@ -1,6 +1,6 @@
 /* Cafe 11-28 (뤼롱 suggestions, owner-approved), real UI at PC 1366x768 / 1920x1080 and phone 390:
    (1) 선수 기록 탭 최근 경기별 기록 (gameLogCard): newest first, opponent, batter/pitcher lines with decisions.
-   (2) 코치 시장 보직 제안 (cmRoleBox): every role with 좋아함/괜찮음/싫어함, refusal and +10% minimum, hire into the offered role.
+   (2) 코치 시장 보직 제안 (cmRoleBox): every role with 좋아함/괜찮음/싫어함, refusal and +20% minimum (12-14; was +10%), hire into the offered role.
    (3) 유니폼 판매 순위: finance report section, season settlement list, player 인기·유니폼 판매 card.
    (4) 팬 게시판 여론 투표 (81b_fan_polls): covet / FA / prospect poll threads end with a 여론 정리 box. */
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os'),assert=require('node:assert/strict');
@@ -37,7 +37,7 @@ const OUT=process.env.CAFE_1128_OUT||path.join(os.tmpdir(),'cafe-1128');
    assert.ok(await fits(),'fits');});
 
   await t('코치 시장: 보직 제안(좋아함/괜찮음/싫어함)과 보직별 계약',async()=>{
-   const id=await page.evaluate(()=>{closeSheets();UI.cmRole=null;UI.cmPrem=0;const c=G.cmarket.find(x=>!x.res&&x.age<66&&['ok','dislike','like'].every(p=>CKEYS.some(k=>k!==x.role&&cRolePref(x,k)===p)));c.gmFol={k:'me'};A.globalSearchCandidate('coach:'+c.id);return c.id;});
+   const id=await page.evaluate(()=>{closeSheets();UI.cmRole=null;UI.cmPrem=0;const c=G.cmarket.find(x=>!x.res&&x.age<66&&['ok','dislike','like'].every(p=>CKEYS.some(k=>k!==x.role&&cRolePref(x,k)===p))&&CKEYS.some(k=>k!==x.role&&cRolePref(x,k)==='ok'&&(typeof cRoleAccepts!=='function'||cRoleAccepts(x,k,cRoleMinPrem(x,k),G.user))));c.gmFol={k:'me'};A.globalSearchCandidate('coach:'+c.id);return c.id;});
    await page.waitForTimeout(300);
    const box=await page.evaluate(()=>{const b=document.querySelector('.cmr');return b&&{n:b.querySelectorAll(".cmr-c").length,k:CKEYS.length,txt:b.innerText};});
    assert.ok(box&&box.n===box.k,'role chips for every role: '+JSON.stringify(box));assert.ok(/좋아함/.test(box.txt)&&/괜찮음/.test(box.txt)&&/싫어함/.test(box.txt)&&/후보 보직/.test(box.txt),'labels');
@@ -47,10 +47,10 @@ const OUT=process.env.CAFE_1128_OUT||path.join(os.tmpdir(),'cafe-1128');
    await page.locator(`.cmr-c[data-v="${id}:${k}"]`).click();await page.waitForTimeout(200);
    const no=await page.evaluate(()=>({msg:document.querySelector('.cmr-no')?.innerText||'',btn:document.querySelectorAll('.pc-cand [data-a="hireCoach"]').length}));
    assert.ok(/원하지 않습니다/.test(no.msg)&&no.btn===0,'disliked role: refusal and no contract buttons '+JSON.stringify(no));
-   const k2=await page.evaluate(v=>{const c=G.cmarket.find(x=>x.id===v);return CKEYS.find(k=>k!==c.role&&cRolePref(c,k)==='ok');},id);
+   const k2=await page.evaluate(v=>{const c=G.cmarket.find(x=>x.id===v);return CKEYS.find(k=>k!==c.role&&cRolePref(c,k)==='ok'&&(typeof cRoleAccepts!=='function'||cRoleAccepts(c,k,cRoleMinPrem(c,k),G.user)));},id); /* 12-14: an ok-role offer can be turned down this month; hire with one he accepts */
    await page.locator(`.cmr-c[data-v="${id}:${k2}"]`).click();await page.waitForTimeout(200);
    const okr=await page.evaluate(()=>({dis:document.querySelector('.pc-cand [data-a="cmPrem"][data-v="0"]')?.disabled,v:document.querySelector('.pc-cand [data-a="hireCoach"]')?.dataset.v}));
-   assert.ok(okr.dis===true&&okr.v===`${id}:1:0.1:${k2}`,'ok role: +10% minimum and role in the offer '+JSON.stringify(okr));
+   assert.ok(okr.dis===true&&okr.v===`${id}:1:0.2:${k2}`,'ok role: +20% minimum (old +10%, owner 12-14) and role in the offer '+JSON.stringify(okr));
    await page.locator('.pc-cand [data-a="hireCoach"]').first().click();await page.waitForTimeout(200);
    const conf=page.locator('[data-a="confirmOk"],[data-a="cfmOk"],.confirm .btn.primary').first();if(await conf.count())await conf.click();await page.waitForTimeout(300);
    const got=await page.evaluate(([v,kk])=>{const c=G.coach[G.user][kk];return c&&c.id===v&&c.role===kk;},[id,k2]);assert.ok(got,'hired into the offered role');});
@@ -74,16 +74,35 @@ const OUT=process.env.CAFE_1128_OUT||path.join(os.tmpdir(),'cafe-1128');
    assert.ok(await fits(),'profile fits');await page.screenshot({path:path.join(OUT,`merch-player-${width}x${height}.png`)});});
 
   for(const k of ['covet','fa','pros'])await t(`팬 게시판 여론 투표 (${k})`,async()=>{
-   const id=await page.evaluate(kind=>{closeSheets();const b=fpBlock(G.day);let x=fpMake(b,kind);
+   const poll=await page.evaluate(kind=>{closeSheets();const b=fpBlock(G.day);let x=fpMake(b,kind);
      /* the lite world has no season lines yet: fixed snapshots exercise the screen (fpMake is covered by the rule test) */
      const oth=Object.values(G.players).filter(q=>q.team!=null&&q.team!==G.user&&!q.prospect).slice(0,3), own=playersOf(G.user).find(q=>!q.foreign&&!q.prospect);
      if(!x&&kind==='covet')x={b,k:'covet',d:G.day,c:oth.map((q,i)=>[q.id,[14,9,7][i]]),n:30,weak:{k:'SS',v:.612,lg:.701}};
      if(!x&&kind==='fa')x={b,k:'fa',d:G.day,y:G.year,pid:own.id,yes:72,pop:70,rk:2};
-     if(!x)return null;G.fanPoll={v:1,L:[x]};const th=fpThread(x);UI.fbf='여론';UI.fbo=th.id;A.go('club:fans');return th.id;},k);
-   assert.ok(id,'poll made');await page.waitForTimeout(400);
-   const r=await page.evaluate(()=>{const b=document.querySelector('.fth.open .fpoll');return b&&{bars:b.querySelectorAll('.fpoll-r').length,txt:b.innerText,cms:document.querySelectorAll('.fth.open .fcm').length,chip:!!document.querySelector('[data-a="fbf"][data-v="여론"].on')};});
-   assert.ok(r&&r.bars>=2&&/여론 정리/.test(r.txt)&&r.cms>=2&&r.chip,'poll thread with 여론 정리: '+JSON.stringify(r));
-   assert.ok(await fits(),'fits');await page.evaluate(()=>document.querySelector('.fth.open .fpoll')?.scrollIntoView({block:'center'}));await page.waitForTimeout(150);await page.screenshot({path:path.join(OUT,`fanpoll-${k}-${width}x${height}.png`)});});
+     if(!x)return null;
+     G.fanPoll={v:1,L:[x]};
+     const th=fpThread(x);
+     // The route now starts at the news hub. Use the mail link to open the post in the gallery.
+     A.fbOpen(th.id);
+     return {post:'fb:'+th.id,bars:th.poll.bars.map(([l,v])=>[l,v+'%'])};
+   },k);
+   assert.ok(poll,'poll made');
+   const post=page.locator('.fth.open .fpoll');
+   await post.waitFor({state:'visible'});
+   assert.equal(await page.evaluate(()=>UI.galO),poll.post);
+   await page.evaluate(()=>A.fbf('여론'));
+   const r=await post.evaluate(b=>({
+     bars:[...b.querySelectorAll('.fpoll-r')].map(el=>[el.querySelector('.fpoll-l').textContent.trim(),el.querySelector('b.num').textContent]),
+     txt:b.innerText,cms:b.closest('.fth.open').querySelectorAll('.fcm').length,
+     chip:!!document.querySelector('[data-a="fbf"][data-v="여론"].on')
+   }));
+   assert.ok(r.bars.length>=2&&/여론 정리/.test(r.txt)&&r.cms>=2&&r.chip,'poll thread with 여론 정리: '+JSON.stringify(r));
+   assert.deepEqual(r.bars,poll.bars,'all poll labels and percentages match this thread');
+   assert.ok(await fits(),'fits');await page.evaluate(()=>document.querySelector('.fth.open .fpoll')?.scrollIntoView({block:'center'}));await page.waitForTimeout(150);await page.screenshot({path:path.join(OUT,`fanpoll-${k}-${width}x${height}.png`)});
+   await page.locator('[data-a="fbf"][data-v="여론"].on').click();
+   assert.equal(await page.evaluate(()=>UI.fbf),'all','clear the legacy chip');
+   assert.equal(await page.locator('[data-a="fbf"][data-v="여론"].on').count(),0);
+  });
 
   assert.deepEqual(errors,[],'page errors '+errors.join(' | '));
   await ctx.close();}

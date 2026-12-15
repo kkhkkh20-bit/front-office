@@ -35,10 +35,10 @@ function cpVacPromotion(tid,to,win){
   if(!C||C[to])return null;
   const options=[];
   for(const [from,c] of Object.entries(C)){
-    if(!cpFarmRole(from)||!c?.cpTrack||cpFirstWhy(c,to)||!coachActiveNow(c)||c.prY===G.year||c.yrs<=0)continue;
+    if(!cpFarmRole(from)||!c?.cpTrack||cpFirstWhy(c,to)||cRoleTerms(c,to).no||!coachActiveNow(c)||c.prY===G.year||c.yrs<=0)continue;
     const move=PROMO[from]!==to, terms=move?coachMoveTerms(from,to,tid):null;
     if(move&&(!terms||terms.why||terms.old||cRoleFit(c,to)<cRoleFit(c,from)-3))continue;
-    const sal=move?terms.sal:round5(c.sal*1.15);
+    const sal=move?terms.sal:round5(c.sal*cRolePayMul(c,to,1.15));
     if(!cmCanPay(team(tid),{sal},c))continue;
     const as={...c,role:to,...cRoleSkDv(c,to)};
     options.push({from,c,move,value:cvacVal(as,tid)});
@@ -53,7 +53,7 @@ function cpVacPromotion(tid,to,win){
     return result&&typeof result==='object'&&C[to]===c?{c,from}:null;
   }
   staffAttach(c,'coach');
-  c.sal=round5(c.sal*1.15); c.prY=G.year; c.role=to; coachSync(c);
+  c.sal=round5(c.sal*cRolePayMul(c,to,1.15)); c.prY=G.year; cRoleSet(c,to);
   C[to]=c; C[from]=null;
   staffHistory('coach',c,'보직 승격',tid,`${CROLE[from].l}에서 ${CROLE[to].l}`);
   return {c,from};

@@ -27,7 +27,7 @@ const CCH_M={
   babip:['BABIP','r3',1,'인플레이 타구 타율 = (안타−홈런)/(타수−삼진−홈런+희생플라이). 리그 평균에서 크게 벗어나면 운이 섞였을 가능성이 큽니다.'],
   kp:['K%','p1',-1,'삼진/타석'], bbp:['BB%','p1',1,'볼넷/타석'],
   hr:['홈런','i',1,''], sb:['도루','i',1,''], rs:['득점','i',1,''],
-  ev:['평균 타구 속도','kmh',1,'인플레이·홈런 타구의 평균 속도(km/h).'], hh:['강한 타구%','p1',1,'타구 속도 152km/h(95마일) 이상인 타구 비율.'], brl:['배럴%','p1',1,'홈런·장타가 가장 잘 나오는 속도와 발사각 조합(배럴) 타구 비율.'],
+  ev:['평균 타구 속도','kmh',1,'인플레이·홈런 타구의 평균 속도(km/h).'], hh:['강한 타구%','p1',1,'타구 속도 153km/h 이상인 비율. 업데이트 전 집계를 시작한 시즌은 152km/h 기준.'], brl:['배럴%','p1',1,'홈런·장타가 가장 잘 나오는 속도와 발사각 조합(배럴) 타구 비율.'],
   era:['평균자책점','f2',-1,'9이닝당 자책점'],
   fip:['FIP','f2',-1,'수비 무관 평균자책점 = (13×피홈런 + 3×(볼넷+사구) − 2×탈삼진)/이닝 + 상수. 상수는 그 시즌 리그 평균자책점과 리그 FIP가 같아지게 맞춥니다. 수비·운의 영향을 덜 받는 투수력.'],
   xfip:['xFIP','f2',-1,'FIP에서 피홈런을 "뜬공 × 리그 평균 뜬공당 홈런"으로 바꾼 값. 홈런 운까지 걸러 냅니다(뜬공은 내야 뜬공 포함).'],
@@ -36,7 +36,7 @@ const CCH_M={
   kpp:['K%','p1',1,'탈삼진/상대 타자'], bbpp:['BB%','p1',-1,'볼넷/상대 타자'], kbb:['K−BB%','p1',1,'탈삼진% − 볼넷%. 투수력을 가장 간단히 보여 주는 지표 가운데 하나.'],
   hr9:['HR/9','f2',-1,'9이닝당 피홈런'], whip:['WHIP','f2',-1,'이닝당 (피안타+볼넷)'],
   lob:['LOB%','p1',1,'잔루율 = (피안타+볼넷+사구−실점)/(피안타+볼넷+사구−1.4×피홈런). 내보낸 주자를 홈에 들이지 않은 비율. 실점은 전체 실점(비자책 포함).'],
-  eva:['피타구 속도','kmh',-1,'맞은 타구의 평균 속도(km/h). 낮을수록 좋음.'], hha:['피강한 타구%','p1',-1,'152km/h 이상 맞은 타구 비율. 낮을수록 좋음.'], gbp:['땅볼%','p1',1,'맞은 타구 가운데 땅볼 비율.'],
+  eva:['피타구 속도','kmh',-1,'맞은 타구의 평균 속도(km/h). 낮을수록 좋음.'], hha:['피강한 타구%','p1',-1,'153km/h 이상 맞은 타구 비율. 업데이트 전 집계를 시작한 시즌은 152km/h 기준. 낮을수록 좋음.'], gbp:['땅볼%','p1',1,'맞은 타구 가운데 땅볼 비율.'],
   der:['DER','r3',1,'수비 효율 = 인플레이 타구 가운데 아웃으로 만든 비율. 1 − (피안타−피홈런+실책 출루)/(상대 타자−삼진−볼넷−사구−피홈런).'],
   e:['실책','i',-1,'야수·투수 실책 합계'], fpct:['수비율','r3',1,'(자살+보살)/(자살+보살+실책), 모든 포지션 합계']};
 const CCH_GROUPS=[['bat','타격',['wrc','woba','opsp','obp','slg','iso','babip','kp','bbp']],['bq','타구 질',['ev','hh','brl']],['pit','투구',['era','fip','xfip','kbb','kpp','bbpp','hr9','whip','lob']],['pq','맞은 타구',['eva','hha','gbp']],['def','수비',['der','fpct','e']]];
@@ -73,8 +73,13 @@ function cchMetrics(L,tid){ const me=L&&L.rows.find(r=>r.tid===tid); if(!me)retu
 /* starters vs bullpen (current season): each pitcher game-log row that matches a game of this club (day + opponent in G.sea.tl) */
 function cchRoles(tid,L){ const y=cchSeasonY(); if(!y||!L||L.y!==y)return null; const tl=(G.sea.tl||[])[tid]||[], key=new Set(tl.map(x=>x[5]+':'+x[4]));
   const Z=()=>({g:0,outs:0,so:0,bb:0,h:0,hr:0,er:0,r:0,bf:0,sv:0,hld:0,w:0,l:0}), S={sp:Z(),rp:Z()};
-  for(const p of Object.values(G.players)){ if(!p||!p.isP||!p.gl||p.gl.y!==y)continue; for(const r of p.gl.g||[]){ if(r[9]==null||!key.has(r[0]+':'+r[9]))continue; const o=r[11]?S.sp:S.rp;
+  for(const p of Object.values(G.players)){ const gl=p&&(p.isP?p.gl:p.tw?.v?.gl);if(!gl||gl.y!==y)continue; for(const r of gl.g||[]){ if(r[9]==null||!key.has(r[0]+':'+r[9]))continue; const o=r[11]?S.sp:S.rp;
     o.g++; o.bf+=r[1]||0; o.outs+=r[2]||0; o.so+=r[3]||0; o.bb+=r[4]||0; o.h+=r[5]||0; o.hr+=r[6]||0; o.er+=r[7]||0; o.r+=r[8]!=null?r[8]:(r[7]||0); const d=r[10]||0; if(d===1)o.w++; else if(d===2)o.l++; else if(d===3)o.sv++; else if(d===4)o.hld++; } }
+  /* A departed pitcher's game log is not retained in the archive. A season line with every appearance starting (or none starting) still gives an exact role split; never guess a mixed line's innings. Same retained records as y1Rows, with no saved state or RNG changes. */
+  const archivedLine=r=>{if(r.y!==y||r.t!==tid)return;const h=archFull(r);if(!(h.g>0)||h.gs!==0&&h.gs!==h.g)return;const o=h.gs?S.sp:S.rp;for(const k of ['g','outs','so','bb','h','hr','er','bf','sv','hld','w','l'])o[k]+=h[k]||0;o.r+=r.r!=null?r.r:h.er||0;};
+  const archived=a=>{if(a?.isP)for(const r of a.rows||[])archivedLine(r);if(a?.tw?.isP)for(const r of a.tw.rows||[])archivedLine(r);};
+  for(const [id,a]of Object.entries(G.arch||{}))if(!G.players[id])archived(a);
+  for(const r of Object.values(G.archRest||{}))if(r.isP)archivedLine(r);
   const tot=S.sp.outs+S.rp.outs; if(!tot)return null;
   for(const k of ['sp','rp']){ const o=S[k], ip=o.outs/3; o.ip=ip; o.share=o.outs/tot*100; o.era=ip?o.er*9/ip:null; o.fip=ip?(13*o.hr+3*o.bb-2*o.so)/ip+L.C0:null; o.kbb=o.bf?(o.so-o.bb)/o.bf*100:null; o.whip=ip?(o.h+o.bb)/ip:null; }
   return S; }
