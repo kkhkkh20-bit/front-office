@@ -5,7 +5,7 @@ const RS_PICK_HEADERS=['지명 연도','지명 구단','지명 방식','지명 �
 const RS_FIELD_HEADERS=['이름','생년월일','연도','당시 구단','포지션','경기','선발','이닝','PO','A','E','도루허용','도루저지','포일'];
 const rsPickExtra=g=>g?.rosterSet?.pastPicks||g?.rsPastPicks||[];
 function rsHistoryBook(g,empty=false){
-  const out={}, picks=rsPickExtra(g), field=[];
+  const out=rsHeritageBook(g,empty), picks=rsPickExtra(g), field=[];
   if(picks.length||empty)out.지명이력=[RS_PICK_HEADERS.slice(),...picks.map(({d,name,birth,pos,school})=>
     [d.y,d.club,d.kind,d.round??'',d.no??'',name,birth,pos,school])];
   if(g)for(const p of rsListed())if(p.rsField?.length)for(const a of p.rsField){

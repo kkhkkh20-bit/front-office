@@ -301,7 +301,7 @@ function rseDetailView(s){
     }
     return `<fieldset><legend>${g==='all'?'그 외':l}</legend>${fields}</fieldset>`;
   }).join('');
-  let history='';
+  let history=s.tab==='c'?Object.keys(RS_HERITAGE).map(k=>rseHeritageView(s,k)).join(''):'';
   if(s.tab==='p'){
     const stats=s.sheets.기록, H=rseHead(stats), key=rsRowKey(head,row), items=stats.map((r,n)=>n&&rsRowKey(H,r)===key?`<button class="btn small" data-a="rseHistory" data-v="${n}">${esc(r[H.indexOf('구분')])} ${esc(r[H.indexOf('리그')])} · ${esc(r[H.indexOf('그해 구단')]||name)}</button>`:'').join('');
     const awards=s.sheets.수상||[], cols=rseHead(awards), data=k=>exlText(row[head.indexOf(k)]);

@@ -30,12 +30,15 @@ const {openSiteGame}=require('./lib/open-site-game.cjs');
         [2019,'물결','육성선수','','','예물결','1999-11-17','C','바다고'],[2018,'새벽','2차 지명',1,7,'예누리','1999-02-02','투수','푸른고']];
       b.수비기록=[RS_FIELD_HEADERS,['예구름','2000-03-04',2026,'하늘','CF',5,4,34,9,0,0],
         ['예구름','2000-03-04',2025,'하늘','중견수',20,7,81,14,1,1],['예구름','2000-03-04',2026,'하늘','3B',124,116,'986.2',86,267,9]];
+      b.구단연혁=[RS_STORY_H,[0,1989,'창단','','하늘'],[0,2007,'첫 우승','한국시리즈','하늘'],['',1998,'우승','한국시리즈','구름']];
+      b.구단인물=[RS_ICON_H,[0,'예다솜','외야수','1989~2007','창단 멤버',89,'예',2007]];
       b.수상=[RS_MEDAL_HEADERS,[2024,'MVP','','예구름','하늘','2000-03-04']];
       const H=b.구단[0];b.구단[1][H.indexOf('구단주')]='예여름';
       b.스태프=[['구단','보직','이름','보직 코드','작전','감독 경력'],[c,'감독','예겨울','mgr',71,'명문 감독']];
       return Array.from(codec.write(b));
     });
     const snap=async label=>{
+      await page.evaluate(()=>document.activeElement?.blur());
       for(const width of [1366,390,320]){
         await page.setViewportSize({width,height:width===1366?768:844});
         if(label==='park'){
@@ -44,12 +47,16 @@ const {openSiteGame}=require('./lib/open-site-game.cjs');
           await page.waitForSelector('.tp-squad.has-park');
           assert.ok(await page.locator('.tp-squad').evaluate(e=>e.scrollWidth<=e.clientWidth+1));
         }
+        if(label==='icons')await page.locator('[data-rsh="구단인물"] .rsh-item[open]').evaluate(el=>el.scrollIntoView({block:'start'}));
         if(label==='three')await page.locator('[data-rse-recent]').evaluate(el=>el.scrollIntoView({block:'start'}));
         const excess=await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth);
         assert.ok(excess<=1,label+' horizontal overflow '+width+' '+excess);
         if(shot){fs.mkdirSync(shot,{recursive:true});await page.screenshot({path:path.join(shot,label+'-'+width+'.png')});}
       }
       await page.setViewportSize({width:1366,height:768});
+      // Let the title shell finish its delayed viewport redraw before the next form action.
+      await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+      await page.waitForFunction(()=>!window.__readingRedraw&&!window.__rzWide||window.__rzHeld);
     };
     const button=(a,v)=>page.locator('[data-a="'+a+'"]'+(v===undefined?'':'[data-v="'+v+'"]')).first().click();
     const entry=name=>page.locator('.rsq-entry').filter({hasText:name}).first().click();
@@ -81,6 +88,28 @@ const {openSiteGame}=require('./lib/open-site-game.cjs');
       const pickFile=page.locator('.rse-park [data-rse-img]').first();
       await pickFile.setInputFiles({name:'park.png',mimeType:'image/png',buffer:Buffer.from(park,'base64')});
       await page.waitForSelector('.rse-park img');
+      await page.click('[data-rsh="구단인물"]>summary');
+      await button('rseHeritageRow','구단인물:0');
+      const icon=page.locator('[data-rsh="구단인물"] .rsh-item[open]');
+      await icon.getByLabel('이름',{exact:true}).fill('예노을');
+      await icon.getByLabel('포지션',{exact:true}).fill('포수');
+      const reservedNo=await page.evaluate(()=>{
+        const [h,...players]=UI.rse.sheets.선수, [c,...clubs]=UI.rse.sheets.구단;
+        return String(players.find(r=>clubs[0][c.indexOf('구단명')]===r[h.indexOf('구단')]&&r[h.indexOf('이름')]==='예구름')[h.indexOf('등번호')]);
+      });
+      await icon.getByLabel('등번호',{exact:true}).fill(reservedNo);
+      await icon.getByLabel('소개',{exact:true}).fill('리그 첫 우승 포수');
+      await icon.getByLabel('영구결번',{exact:true}).selectOption({label:'예'});
+      await icon.getByLabel('결번 연도',{exact:true}).fill('2015');
+      assert.ok((await page.locator('[data-rsh-alert]').textContent()).includes('예구름'));
+      await button('rseFreeNumbers');
+      await icon.getByLabel('이름',{exact:true}).scrollIntoViewIfNeeded();
+      await snap('icons');
+      await page.click('[data-rsh="구단연혁"]>summary');
+      await button('rseHeritageRow','구단연혁:0');
+      const story=page.locator('[data-rsh="구단연혁"] .rsh-item[open]');
+      await story.getByLabel('연도',{exact:true}).fill('1993');
+      await story.getByLabel('내용',{exact:true}).fill('새 구장 개장');
       await button('rseDetail','0');
       await button('rseTab','f');await button('rseAddCandidate');
       await set('이름','예하늘');await set('감독 경력','강팀 감독');await set('작전','28');
@@ -151,6 +180,7 @@ const {openSiteGame}=require('./lib/open-site-game.cjs');
       });
       console.log('claimed',state);
       assert.deepEqual(state,[10,15,98,'2019년 1차 지명','2024 MVP/2026 골든글러브(3루수)','보통(기본)','예가을','예겨울',28,'강팀 감독']);
+      assert.deepEqual(await page.evaluate(()=>[clubLoreFor(0)?.events.length,playerReservedNos(0).map(p=>p.no).sort(),clubLoreFor(0)?.legends[0]?.name,rsPreTitlesView([]).includes('구름'),clubLoreRoom().includes('새 구장 개장')]),[3,[+reservedNo,89].sort(),'예노을',true,true]);
       await snap('started');
       const field=await page.evaluate(()=>{
         const p=domestic(0).find(q=>q.name==='예구름');

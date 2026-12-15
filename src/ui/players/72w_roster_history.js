@@ -90,3 +90,119 @@ if(typeof document!=='undefined'){
     panel.innerHTML=rsPickContent(rsPickList(),f);
   });
 }
+
+/* Display old clubs under the names recorded at the time. Do not create
+   dummy teams or include a historical result twice in the league list. */
+function rsPreTitlesView(H){
+  const r=G.rosterSet; if(!r?.heritage)return '';
+  const have=new Set(H.map(h=>h.y)), rows=new Map();
+  for(const [id,years] of Object.entries(r.titles||{}))for(const y of years)if(!have.has(y))rows.set(y,{y,tid:+id,kind:'ks'});
+  for(const e of r.heritage.events)if(e.kind&&!have.has(e.y))rows.set(e.y,e);
+  if(!rows.size)return '';
+  return csec('시작 전 우승 기록',`<details><summary>${rows.size}시즌 · 당시 구단명으로 보기</summary>
+    <div class="tw"><table><thead><tr><th>연도</th><th>우승 구단</th><th>우승 구분</th></tr></thead>
+    <tbody>${[...rows.values()].sort((a,b)=>b.y-a.y).map(e=>`<tr><td>${e.y}</td><td>${esc(e.club||tfull(e.tid))}</td><td>${RS_STORY_TITLES[e.kind]}</td></tr>`).join('')}</tbody></table></div></details>`);
+}
+function rsSquadHeritage(tid){
+  const z=rsLoreFor(pickWorld(),tid);
+  if(!z)return '';
+  const years=z.titles.map(t=>t.y+(t.kind==='league'?' 통합':''));
+  return `<details class="tp-heritage"><summary>구단 역사 · 우승 ${years.length}회 · 인물 ${z.legends.length}명</summary>
+    ${years.length?`<p><b>우승</b> ${years.join(' · ')}</p>`:''}
+    ${z.legends.length?`<p><b>인물</b> ${z.legends.map(p=>esc(p.name)+(p.retiredNo?' ('+p.no+'번 영구결번)':'')).join(' · ')}</p>`:''}
+    ${clubLoreTimeline(z.events)}</details>`;
+}
+
+/* Keep these longer, optional sections inside the selected club. The user
+   need not find a different sheet or type an internal team number. */
+function rseHeritageScope(s,k){
+  if(!s?.detail||s.tab!=='c'||s.saving||!Object.hasOwn(RS_HERITAGE,k))return null;
+  const clubs=s.sheets.구단, row=clubs[s.detail], h=rseHead(clubs);
+  if(!row)return null;
+  const tid=exlText(row[h.indexOf('id')]), sheet=s.sheets[k]||[RS_HERITAGE[k].slice()], head=rseHead(sheet);
+  if(!/^\d+$/.test(tid))return null;
+  const names=[tid,exlText(row[h.indexOf('구단명')]),exlText(row[h.indexOf('약칭')])].filter(Boolean);
+  const owns=i=>!!(i>0&&sheet[i]&&names.includes(exlText(sheet[i][head.indexOf('구단 번호')])));
+  return {tid,sheet,head,owns};
+}
+function rseIconClashes(s){
+  const ctx=rseHeritageScope(s,'구단인물');
+  if(!ctx)return [];
+  const {head,sheet,owns}=ctx, nos=new Set();
+  for(let i=1;i<sheet.length;i++)if(owns(i)){
+    const val=col=>exlText(sheet[i][head.indexOf(col)]);
+    if(/^(?:예|Y|1|O|TRUE)$/i.test(val('영구결번'))&&/^\d{1,2}$/.test(val('등번호')))nos.add(+val('등번호'));
+  }
+  const t=rsTeamRows(s.sheets).get(+ctx.tid), players=s.sheets.선수;
+  if(!t||!nos.size||!players?.length)return [];
+  const h=rseHead(players), team=h.indexOf('구단'), num=h.indexOf('등번호'), name=h.indexOf('이름');
+  return players.filter((r,i)=>i&&exlText(r[team])&&[t.name,t.abbr].includes(exlText(r[team]))&&exlText(r[num])&&nos.has(+r[num])).map(r=>({r,num,label:exlText(r[name])+' '+r[num]+'번'}));
+}
+function rseIconAlert(s){
+  const q=rseIconClashes(s);
+  return q.length?`<p class="small warn">현역 등번호와 겹칩니다. ${q.map(v=>esc(v.label)).join(' · ')}</p>
+    <button class="btn small" data-a="rseFreeNumbers">겹치는 현역 번호 자동 배정</button>`:'';
+}
+A.rseFreeNumbers=function(){
+  const s=UI.rse, q=rseIconClashes(s);
+  if(!q.length)return;
+  rseSnapMany(s,['선수']);
+  for(const x of q)x.r[x.num]='';
+  rseTouched(s);
+  const msg=document.querySelector('[data-rsh-alert]');
+  if(msg)msg.textContent='겹친 번호를 비웠습니다. 시작할 때 남은 번호를 배정합니다.';
+};
+function rseHeritageView(s,k){
+  const ctx=rseHeritageScope(s,k);if(!ctx)return '';
+  const {sheet,head,owns}=ctx, icon=k==='구단인물', rows=sheet.map((r,i)=>i).filter(owns);
+  const l=icon?'레전드·영구결번':'구단 연혁';
+  const pick={'우승 구분':['한국시리즈','전·후기 통합'],'구분':['레전드','상징','인기 선수'],'교류':['예','아니오'],'영구결번':['예','아니오']};
+  const item=i=>{
+    const r=sheet[i], val=c=>exlText(r[head.indexOf(c)]);
+    const title=icon?[val('이름')||'새 인물',val('등번호')?val('등번호')+'번':'',val('영구결번')==='예'?'영구결번':'']:[val('연도')||'새 연혁',val('우승 구분'),val('내용')];
+    const fields=RS_HERITAGE[k].slice(1).map(label=>{
+      const j=head.indexOf(label), v=val(label), data=`data-rsh-input="${k}:${i}:${j}" aria-label="${label}"`;
+      if(j<0)return '';
+      const choices=pick[label], number=['연도','결번 연도','등번호'].includes(label);
+      const inp=choices?`<select ${data}><option value="">${label==='우승 구분'?'일반 연혁':label==='구분'?'기본 (레전드)':'기본 (아니오)'}</option>${[...new Set([...choices,...(v?[v]:[])])].map(x=>`<option${x===v?' selected':''}>${esc(x)}</option>`).join('')}</select>`:
+        ['소개','내용'].includes(label)?`<textarea rows="2" ${data} maxlength="180">${esc(v)}</textarea>`:`<input ${data} ${number?'inputmode="numeric"':''} value="${esc(v)}">`;
+      return `<label class="rse-field"><span>${label}</span><span>${inp}</span></label>`;
+    }).join('');
+    return `<details class="rsh-item" data-rsh-row="${i}"><summary>${esc(title.filter(Boolean).join(' · '))}</summary>
+      <div class="rse-fields">${fields}</div><button class="btn small" data-a="rseHeritageRow" data-v="${k}:${i}">${icon?'인물':'연혁'} 삭제</button></details>`;
+  };
+  return `<details class="rse-special rsh-box" data-rsh="${k}"><summary>${l} ${rows.length}${icon?'명':'건'}</summary>
+    <p class="small muted">${icon?'영구결번을 예로 지정한 번호만 비워 둡니다. 교류를 켜면 게임 속 인터뷰와 행사에 참여할 수 있습니다.':'시작 전 기록을 추가하면 이 구단의 기본 역사와 결번을 대체합니다. 우승 연도 칸과 같은 기록은 한 번만 셉니다.'}</p>
+    ${icon?`<div class="small" role="status" data-rsh-alert>${rseIconAlert(s)}</div>`:''}
+    <button class="btn small" data-a="rseHeritageRow" data-v="${k}:0">+ ${icon?'인물':'연혁'} 추가</button>${rows.map(item).join('')}</details>`;
+}
+A.rseHeritageRow=function(v){
+  const [k,n]=v.split(':'), i=+n, s=UI.rse, ctx=rseHeritageScope(s,k);if(!ctx)return;
+  const {sheet,head,tid,owns}=ctx, box=document.querySelector('[data-rsh="'+k+'"]');
+  if(!box||i!==0&&!owns(i))return;
+  s.sheets[k]=sheet;rseSnapMany(s,[k]);
+  if(i===0)sheet.splice(1,0,head.map(c=>c==='구단 번호'?tid:''));
+  else sheet.splice(i,1);
+  rseTouched(s);
+  box.outerHTML=rseHeritageView(s,k);
+  const next=document.querySelector('[data-rsh="'+k+'"]');
+  next.open=true;
+  if(!i){
+    const added=next.querySelector('.rsh-item');added.open=true;
+    added.querySelector('[data-rsh-input]').focus();
+  }else next.querySelector('button').focus({preventScroll:true});
+};
+document.addEventListener('input',e=>{
+  const el=e.target, data=el.dataset?.rshInput;
+  if(!data||!UI.title||UI.sstep!=='rsedit')return;
+  const [k,i,j]=data.split(':'), s=UI.rse, ctx=rseHeritageScope(s,k);
+  if(!ctx||!ctx.owns(+i)||!RS_HERITAGE[k].slice(1).includes(ctx.head[j]))return;
+  const {sheet,head}=ctx, row=sheet[i];
+  if(el.dataset.rshEdited!=='1'){rseSnapMany(s,[k]);el.dataset.rshEdited='1';}
+  row[j]=el.value;rseTouched(s);
+  if(k==='구단인물'&&['영구결번','등번호'].includes(head[j]))el.closest('[data-rsh]').querySelector('[data-rsh-alert]').innerHTML=rseIconAlert(s);
+  const val=col=>exlText(row[head.indexOf(col)]);
+  const title=k==='구단인물'?[val('이름')||'새 인물',val('등번호')?val('등번호')+'번':'',val('영구결번')==='예'?'영구결번':'']:[val('연도')||'새 연혁',val('우승 구분'),val('내용')];
+  el.closest('.rsh-item').querySelector('summary').textContent=title.filter(Boolean).join(' · ');
+});
+document.addEventListener('focusout',e=>{if(e.target.dataset?.rshEdited)delete e.target.dataset.rshEdited;});

@@ -124,3 +124,14 @@
 @media (max-height:560px){
   .list-sheet.tp-squad.has-park .tp-squad-head,#app .tp-gm-park .ts-h{min-height:calc(2 * var(--h-bar))}
 }
+
+.tp-heritage{font-size:var(--fs-ctl);overflow-wrap:anywhere}
+.tp-heritage summary{color:var(--ink);cursor:pointer;line-height:1.5}
+.tp-heritage[open]{max-height:30dvh;overflow:auto;overscroll-behavior:contain}
+.tp-heritage p{line-height:1.6;margin:var(--space-2) 0}
+
+#app .rse-wrap .rsh-item{padding:var(--space-2) 0;border-bottom:1px solid var(--line)}
+#app .rse-wrap .rsh-item summary{white-space:normal;overflow-wrap:anywhere;line-height:1.5;cursor:pointer}
+#app .rse-wrap .rsh-item .rse-fields{margin:var(--space-2) 0}
+#app .rse-wrap .rsh-item .rse-field:has(textarea){grid-column:1/-1}
+#app .rse-wrap .rsh-item :is(select,input,textarea){display:block;width:100%;min-width:0}

@@ -38607,6 +38607,48 @@ T('[로스터 전경 12-15] 같은 구장 사진의 두 구단, 새 게임 사�
     ok(!payload.bookParks&&book.구단.slice(1).every(c=>!c[ph])&&!Object.keys(payload.images).length&&patchImage('park:0')===pic,'사진 제외는 사본만');
   });
 });
+T('[로스터 연혁 12-15] 전신 우승과 해체 구단, 통합우승, 영구결번, 가상 인물 대체와 재편집',()=>{
+  DEMO.on=false;const y=2027,w=withRng(7349,()=>worldForPick(null,y));
+  G=structuredClone(w);worldReset();
+  const b=rosterSetSimpleTemplate(y);
+  b.구단[1][b.구단[0].indexOf('우승 연도')]='1989, 1997';
+  b.구단연혁=[RS_STORY_H,[0,1983,'창단','','푸른 팀'],[0,1989,'첫 우승','전·후기 통합','푸른 팀'],[0,1997,'두 번째 우승','한국시리즈','하늘'],[0,2026,'세 번째 우승','한국시리즈','하늘'],['',1993,'마지막 우승','한국시리즈','은하']];
+  b.구단인물=[RS_ICON_H,[0,'예누리','투수','1989–2002','주장',77,'예',2002],[0,'예아침','내야수','1999–2003','타자',12,'아니오','','상징','예']];
+  delete b.선수;delete b.기록;
+  withRng(82,()=>{
+    patchStartingStaff();const r=rosterSetApply(b);
+    ok(!r.errors.length&&r.storyN===5&&r.iconN===2&&r.retiredN===1,'구단 인물과 역사 '+r.errors);
+    rsBindStaff();
+    const copy=rosterSetWorkbook('연습','',y,{studio:true});
+    ok(copy.구단연혁.length===6&&copy.구단인물.length===3&&copy.구단인물[1][7]===2002,'내보내기');
+    const before=JSON.stringify(G),L=clubLoreFor(0);
+    ok(L?.custom&&L.since===1983&&L.titles.map(x=>x.y).join(',')==='1989,1997,2026'&&L.titles[0].kind==='league'&&L.cutoff===2026,'우승 중복 방지');
+    ok(clubLorePerson(L.legends[0].id)?.name==='예누리'&&clubLoreFigs(0).length===2&&!clubLorePerson(CLUB_LORE[0].legends[0].id),'가상 인물 제외');
+    ok(JSON.stringify(G)===before,'읽기 전용');
+    rsClaimTeam(0,structuredClone(w));
+    const player=domestic(0)[0];player.no=77;player.noT=0;
+    clubLoreStart(true);
+    ok(player.no!==77&&clubLoreReservedNos(0).length===1&&playerReservedNos(0).some(r=>r.no===77&&r.preset&&r.y===2002),'등번호 예약');
+    ok(!retNosOf(0).length&&!clubLegends(0).some(x=>x.name==='예누리')&&clubLegends(0).some(x=>x.name==='예아침'),'교류 선택과 단장 업적 분리');
+    ok(!clubLoreFor(1)?.custom&&clubLoreFigs(1).length,'다른 구단 유지');
+    const q={errors:[]};rsHeritageRead({구단연혁:[RS_STORY_H,[0,2027,'미래'],[1,1997,'중복 우승','한국시리즈']],구단인물:[RS_ICON_H,[0,'예들','','','',75,'예'],[0,'예솔','','','',75,'예'],[0,'예강','','','','','예']]},new Map(),{season:{titles:{0:[1997]}}},q);
+    ok(q.errors.length===4,'미래 시즌과 타 구단 우승, 잘못된 결번');
+  });
+});
+T('[로스터 연혁 12-15] 저장 중 역사 추가는 현역 번호를 당장 바꾸지 않으며 중복·취소·난이도 잠금을 지킨다',()=>{
+  __seed(29132);fresh(); G.cfg={...G.cfg,hard:false};G.rosterSet={y:G.year};
+  const p=domestic(0).find(p=>p.no>0)||domestic(0)[0]; p.no=77;p.noT=0;
+  G.user=0;
+  const ob=G.ob.find(o=>o.fid==='obs0_0');ob.no=55;ob.retNo=true;
+  G.retNos=[{name:ob.name,no:55,y:ob.retY,ob:ob.id},{name:'예여울',no:88,y:G.year,ed:true}];
+  const data={sheets:{로스터:[['항목','값'],[RS_KEYS.y,G.year]],구단인물:[RS_ICON_H,[0,'예샘','유격수','1990–2002','',77,'예',2002]]}};
+  const before=JSON.stringify(G),opt={players:false,staff:false,logos:false,heritage:true},calls=__rngCalls();
+  const on=rsLivePreview(data,opt);ok(!on.errors.length&&on.report.iconN===1&&JSON.stringify(G)===before,'변경 전 확인 '+on.errors);
+  ok(!patchApply(on).err&&G.players[p.id].no===77&&clubLoreKeepOk(G.players[p.id])&&retNosOf(0).length===1&&retNosOf(0)[0].no===88,'이번 시즌 유지');
+  ok(!rsLivePreview(data,opt).delta.length&&__rngCalls()===calls,'같은 자료 재적용');
+  ok(!rsLiveUndo({base:G,after:exlStateKey(),delta:on.delta}).err&&JSON.stringify(G)===before,'취소');
+  G.cfg.hard=true;ok(rsLivePreview(data,opt).errors.length,'난이도 잠금');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;

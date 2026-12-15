@@ -57,6 +57,7 @@ function rsTeamExtract(book,id,{pictures=false,staff=true}={}){
       out[sheet].push(r);
     }
   }
+  for(const [k,header] of Object.entries(RS_HERITAGE))if(book[k]?.length>1)out[k]=[header.slice(),...rsHeritageRows(book,k,tid=>tid===id)];
   if(book.수비기록?.length>1)out.수비기록=[RS_FIELD_HEADERS.slice(),...rsTeamFields(book,out.선수)];
   if(out.선수.length<2)throw Error('선수가 있는 구단을 선택해 주세요.');
   out.설명=[['시트','열','설명'],[RS_SHEET,RS_PART_ID,'이 구단만 담은 파일입니다. 같은 시즌의 편집 표에서 구단 주고받기 → 파일에서 열기로 합치세요.']];
@@ -220,6 +221,7 @@ function rsTeamBundle(book,inputs,opt){
     out.수비기록=[RS_FIELD_HEADERS.slice(),...rsTeamFields(book,kept),...incoming];
     result.fieldN=incoming.length;
   }
+  if(opt.identity)rsHeritageJoin(out,book,selected);
   if(!result.errors.length)result.sheets=out;
   return result;
 }

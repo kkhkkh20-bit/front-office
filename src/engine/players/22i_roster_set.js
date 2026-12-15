@@ -769,6 +769,7 @@ function rosterSetApply(sheets,images=null){
   const names=rsClubNames(sheets);
   rsClubSettings(set,names);
   set.season=rsSeasonRows(sheets,names,set);
+  rsHeritageRead(sheets,names,set,res,part);
   if(!set.season.rank)G.rosterSet.defaultRanks=true;
   res.errors.push(...set.errors);
   // 선수: every row registers a player; ids and the release column do not carry over between worlds

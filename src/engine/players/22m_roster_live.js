@@ -1,12 +1,12 @@
 /* Reuse a local roster on an existing career. Rebuild a strict subset of the
    payload using the destination's keys. No external player or staff ID is ever
    used to locate a person. All inspection runs on a copy, even on hard mode. */
-const RS_LIVE_DEFAULTS={players:true,staff:true,logos:true,clubs:false,replace:false,world:false,two:false,career:false,field:false,mind:false};
+const RS_LIVE_DEFAULTS={players:true,staff:true,logos:true,clubs:false,replace:false,world:false,two:false,career:false,field:false,mind:false,heritage:false};
 function rsLivePreview(data,opts={}){
   const opt={...RS_LIVE_DEFAULTS,...opts};
   const plan=exlDraft(()=>rsLiveCollect(data,opt));
   const p=patchPreview(plan.payload,null,{sameVersion:false});
-  if((opt.world||opt.two||opt.career||opt.field||opt.mind)&&!p.errors.length){
+  if((opt.world||opt.two||opt.heritage||opt.career||opt.field||opt.mind)&&!p.errors.length){
     const reason=edrWhy();
     if(reason)p.errors.push(reason);
     else exlDraft(base=>{
@@ -188,9 +188,18 @@ function rsLiveAdditions(data,opt,report,errors){
     rsWorldApply(source,names,res,data.images,true);
     report.abroadN=res.abroadN||0; report.aliasN=res.aliasN||0; report.abroadStats=res.abroadStats||0;
   }
+  if(opt.heritage&&!errors.length){
+    const start=G.rosterSet?.y;
+    if(!start||rsSettings(book).y!==start)report.skip.push('구단 역사는 같은 시작 연도의 로스터 게임에서만 추가합니다.');
+    else{
+      const set={champ:G.rosterSet.champ,season:{titles:G.rosterSet.titles||{}}}, res={errors,skip:report.skip};
+      rsHeritageRead(book,names,set,res,null,true);
+      for(const k of ['storyN','iconN','retiredN'])report[k]=res[k]||0;
+    }
+  }
   if(!errors.length&&(opt.career||opt.field||opt.mind))rsLiveProfiles(book,names,opt,report,errors);
   if(errors.length)return;
-  const changes=[['겸업',report.two],['해외 선수',report.abroadN],['해외 기록',report.abroadStats],['지명',report.picks],['이력',report.pastN],['수비 기록',report.fieldN],['수상',report.medalN],['메이저 선호도',report.mlbCount],['성격 기본값',report.mindN]].filter(([,n])=>n);
+  const changes=[['겸업',report.two],['해외 선수',report.abroadN],['해외 기록',report.abroadStats],['지명',report.picks],['이력',report.pastN],['수비 기록',report.fieldN],['수상',report.medalN],['메이저 선호도',report.mlbCount],['성격 기본값',report.mindN],['구단 연혁',report.storyN],['구단 인물',report.iconN]].filter(([,n])=>n);
   if(changes.length)edrCommit('player','로스터에서 '+changes.map(([l,n])=>l+' '+n).join(' · ')+' 반영',true);
   else if(report.aliasN)edrCommit('cosm','해외 구단명 '+report.aliasN+'곳 변경',false);
 }

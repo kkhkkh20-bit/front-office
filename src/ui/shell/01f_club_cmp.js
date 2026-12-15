@@ -117,6 +117,7 @@ function takeSquadBody(world,x,pit){
     <strong>${badge(x.tid,30,pickWorld())} <span>${teamName}${park?`<small>${esc(park.name)}</small>`:''}</span></strong><button class="btn" data-cpick="club" data-v="1" aria-label="다음 구단">›</button></div>
     <div class="tp-overview"><b>${rsRankLabel('proj')} ${rank}위</b><span>${rsRankLabel('prev')} ${x.prev}위</span><span>신인 ${rsDraftRank(x)}순위</span></div>
     ${UI.weakS?'<p class="small warn">꼴찌 시작 적용 전 명단입니다. 취임할 때 선수 구성이 달라집니다.</p>':`<div class="tp-strength"><span>강점 <b>${strengths(x.best)}</b></span><span>약점 <b>${strengths(x.worst)}</b></span></div>`}
+    ${rsSquadHeritage(x.tid)}
     <div class="tp-parts">${tabs}</div>
     <div class="tp-players" tabindex="0" role="region" aria-label="${teamName} ${pit?'투수':'야수'} 명단">
       <table><thead><tr><th>선수</th><th>나이</th><th>경기</th><th>${pit?'ERA':'OPS'}</th><th>연봉</th></tr></thead>
