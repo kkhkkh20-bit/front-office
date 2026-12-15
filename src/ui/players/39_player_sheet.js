@@ -26,7 +26,7 @@ function seasonStatsBlock(p,head,lvHead){ const ps=UI.cSea==='ps', fdv=UI.cSea==
   const body=fdv?fdTable(p)+dzTable(p):ps&&!p.prospect?(n?psTable(p).replace(/^<div class="eyebrow"[^>]*>포스트시즌<\/div>/,''):'<p class="small muted keep">포스트시즌 기록이 없습니다. 포스트시즌 기록은 2026-11-12 업데이트 이후 치른 가을야구부터 따로 쌓입니다.</p>'):statTable0(p);
   const lv=ps||fdv?'':statLvlBar(p);
   const reg=!ps&&!fdv&&typeof colEditBtn==='function'&&/<table/.test(body); /* 12-13: own columns + sideways scroll (sticky 시즌) for the regular-season table */
-  return `<div class="st-head">${head||''}${lvHead?lv:''}${tabs}${reg?colEditBtn(stColKey(p)):''}</div>${reg?colTableWrap(body,'st-colw'):`<div class="tw">${body}</div>`}${lvHead?'':lv}`; }
+  return `<div class="st-head">${head||''}${lvHead?lv:''}${tabs}${reg?colEditBtn(stColKey(p)):''}</div>${reg?colTableWrap(body,'st-colw'):`<div class="tw">${body}</div>`}${lvHead?'':lv}${ps||fdv?'':rsIntlHistory(p.id)}`; }
 function statLvl(p){ const v=UI.cLvl||'1'; return p&&p.hist&&p.hist.some(h=>h.lvl==='퓨처스')?v:'all'; }
 function statLvlBar(p){ if(!p||!p.hist||!p.hist.some(h=>h.lvl==='퓨처스'))return ''; return `<div class="st-lvl" role="group" aria-label="기록 범위">${optRow('cLvl',UI.cLvl||'1',[['1','1군만'],['all','2군 포함'],['2','2군만']])}</div>`; }
 /* 아마 통산 줄의 연도(국사왕 11-17): 지명된 선수는 지명 연도(그해 9월 지명 → 다음 해 데뷔), 아직 아마추어면 올해. 예전에는 늘 올해로 찍혀 연도순 정렬 뒤 프로 선수의 올해 기록 사이에 끼었다 */
