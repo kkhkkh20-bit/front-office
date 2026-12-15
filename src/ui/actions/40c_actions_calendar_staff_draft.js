@@ -58,9 +58,11 @@ Object.assign(A,{
   holdPay(v){ UI.ctMsg=holdPay(+v); toast(UI.ctMsg); save(); render(); },
   holdMid(v){ UI.ctMsg=holdMid(+v); toast(UI.ctMsg); save(); render(); },
   salListOrder(v){
-    if(!G.contract||G.contract.done||!['all','war','raise','foreign'].includes(v))return;
+    if(!G.contract||G.contract.done||!['all','war','raise','foreign','risk'].includes(v))return;
     UI.salListOrder=v;
     render();
+    const list=document.querySelector('.tf-sal [data-renew-list]');
+    if(list)list.scrollTop=0;
   },
   salOff(v){ const [id,a]=v.split(':'); UI.ctMsg=salOffer(+id,+a); save(); render(); },
   salOffAll(){ UI.ctMsg=salOfferAll(); save(); render(); },

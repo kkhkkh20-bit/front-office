@@ -9,7 +9,8 @@ async function tabletHeader(page) {
   for(const width of [699,700,768,979,980,1024,1099,1100]){
     await page.setViewportSize({width,height:900});
     await page.evaluate(()=>{ A.go('home'); render(); });
-    const chip=page.locator('#app .chipn.bud[data-v="club:fin"]:visible');
+    // Old club:fin (last finance tab) → club:mkt (spending overview on every click).
+    const chip=page.locator('#app .chipn.bud[data-v="club:mkt"]:visible');
     await chip.first().waitFor({state:'visible',timeout:5000});
     assert.equal(await chip.count(),1,'duplicate budget at '+width);
     const state=await chip.evaluate(async el=>{
@@ -27,7 +28,7 @@ async function tabletHeader(page) {
     assert.ok(state.fit&&state.hit,why);
     if(width===768||width===1024){
       await chip.click();
-      assert.ok(await page.evaluate(()=>UI.tab==='club'&&UI.sub.club==='fin'),'finance link at '+width);
+      assert.ok(await page.evaluate(()=>UI.tab==='club'&&UI.sub.club==='fin'&&UI.it.fin==='bud'),'finance link at '+width);
     }
   }
 }

@@ -435,3 +435,59 @@
    #app .fin-by-use .fin-how summary{line-height:1.45;padding-block:var(--space-2)}
  }
 }
+
+/* Renewal controls stay outside the scrolling player list on desktop. */
+#app :is(.renew-tools,.renew-buttons,.renew-info,[data-renew-orders]){
+ display:flex;align-items:center;gap:var(--space-1);flex-wrap:wrap;min-width:0;margin:0
+}
+#app .renew-tools{justify-content:space-between;padding-block:var(--space-1)}
+#app .renew-tools button,#app .renew-player .btn{
+ min-height:var(--h-ctl);padding:var(--space-1) var(--space-2);
+ border:1px solid var(--fr-line);border-radius:var(--radius-1,4px);font-size:var(--fs-ctl);
+ line-height:1.25;cursor:pointer
+}
+#app .renew-buttons{margin-inline-start:auto}
+#app .renew-buttons button[data-v="risk"]{background:var(--panel);color:var(--warn);border-color:color-mix(in srgb,var(--warn) 50%,var(--fr-line))}
+#app .renew-player .renew-want .bad{color:var(--warn)}
+#app .renew-buttons [data-v="risk"].on{background:color-mix(in srgb,var(--warn) 16%,var(--panel))}
+#app .renew-help{margin:0;min-width:0}
+#app .renew-help summary,#app .renew-more summary{color:var(--muted);font-size:var(--fs-ctl);cursor:pointer}
+#app .renew-funds{font-size:var(--fs-ctl);font-variant-numeric:tabular-nums}
+#app .renew-help .small{white-space:normal;line-height:1.5;text-align:left;word-break:keep-all;overflow-wrap:anywhere;font-weight:400}
+#app .renew-help .small p{margin-block:var(--space-2)}
+#app .tf-sal{position:relative}
+#app .tf-sal .renew-help[open]>.small{
+ position:absolute;z-index:5;inset:var(--h-ctl) 0 0;overflow-y:auto;padding:var(--space-3);
+ background:var(--panel);color:var(--ink);border-top:1px solid var(--fr-line);overscroll-behavior:contain
+}
+#app [data-renew-list]>.salrs:has(.renew-player){gap:0}
+#app .renew-player{
+ display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) minmax(0,.72fr) auto auto;
+ gap:var(--space-1) var(--space-3);align-items:center;min-width:0;padding:var(--space-1) var(--space-2);
+ border-top:1px solid var(--fr-line);font-size:var(--fs-body);font-variant-numeric:tabular-nums;
+ line-height:1.35;word-break:keep-all;overflow-wrap:anywhere
+}
+#app .renew-player:nth-child(even){background:color-mix(in srgb,var(--ink) 3%,transparent)}
+#app .renew-player :is(.renew-person,.renew-pay,.renew-want){display:grid;gap:1px;min-width:0}
+#app .renew-player .lnk{justify-self:start;text-align:left}
+#app .renew-player small{font-size:var(--fs-ctl)}
+#app .renew-person small{color:var(--muted)}
+#app .renew-more[open]{grid-column:1/-1}
+#app .renew-more[open] summary{text-align:right}
+#app .renew-edit{display:flex;gap:var(--space-1);align-items:center;flex-wrap:wrap}
+#app .renew-player .renew-edit>span.small{display:none}
+#app .renew-phone .renew-info{justify-content:space-between}
+#app .renew-phone .renew-help[open]{flex-basis:100%}
+#app .renew-phone :is(.renew-buttons,[data-renew-orders]){flex:1 1 100%;justify-content:space-between}
+#app .renew-phone :is(.renew-tools,.renew-edit) button{flex:1 1 auto;min-height:var(--h-compact-touch);padding-inline:var(--space-1)}
+#app .renew-phone .renew-more summary{padding-block:var(--space-2)}
+@media(max-width:699px){
+ #app .renew-player{grid-template-columns:minmax(0,1fr) minmax(0,1.18fr);padding:var(--space-2) 0;gap:var(--space-1) var(--space-2)}
+ #app .renew-pay,#app .renew-edit{text-align:right;justify-content:end}
+ #app .renew-player .renew-want{display:flex;gap:var(--space-1);flex-wrap:wrap;align-items:center}
+ #app .renew-player .renew-edit{grid-column:2;grid-row:2}
+ #app .renew-more{grid-column:1/-1}
+ #app .renew-more:not([open]){grid-column:1;grid-row:3}
+ #app .renew-more:not([open]) summary{padding-block:var(--space-1)}
+ #app .renew-player .salr{padding:var(--space-2)}
+}
