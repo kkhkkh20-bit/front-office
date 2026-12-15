@@ -2,6 +2,10 @@
 
 ## 저장·복구
 
+- [불러오기를 취소한 로스터 파일이 보관함에 남는 오류](https://github.com/kkhkkh20-bit/front-office/commit/6a030f253cf1ab557eeff836be02620155d7883a)
+- [열고 있는 로스터를 삭제하면 다른 로스터의 시작 버튼까지 잠기는 오류](https://github.com/kkhkkh20-bit/front-office/commit/6a030f253cf1ab557eeff836be02620155d7883a)
+- [로스터 보관함을 읽지 못할 때 기존 목록이 비어 보이는 오류](https://github.com/kkhkkh20-bit/front-office/commit/6a030f253cf1ab557eeff836be02620155d7883a)
+- [로스터 삭제 실패 시 미리보기가 닫히고 오류 안내가 보이지 않는 문제](https://github.com/kkhkkh20-bit/front-office/commit/09baf278f679285c71605fdd3110fda2a20639cb)
 - [여러 탭에서 이어하기를 누르면 다른 슬롯이 열리는 오류](https://github.com/kkhkkh20-bit/front-office/commit/611e9bcc2b493b18e74003d4760ea5e6726c9985)
 - [첫 화면에서 선택한 슬롯이 로딩·재시도 중 바뀌는 오류](https://github.com/kkhkkh20-bit/front-office/commit/dc3d03e6e4115940d3052a5040b1d8a1991ce7b8)
 - [저장 목록을 읽지 못할 때 정상 세이브의 이어하기가 사라지는 오류](https://github.com/kkhkkh20-bit/front-office/commit/13f1c8837606eeddf47000e758ffb04875a7fb2d)
@@ -15,6 +19,9 @@
 - [첫 겨울 세이브를 불러올 때 전년도 신인이 중복 생성되는 오류](https://github.com/kkhkkh20-bit/front-office/commit/38365fccfc9a17280edc39a9c4c6c05b2698daab)
 - [구버전 저장 복구 시 이후 경기의 난수 순서가 바뀌는 오류](https://github.com/kkhkkh20-bit/front-office/commit/ce97d646d31b97a9345ca191d30a17eca0043fcc)
 - [창단·구단명 변경 후 이어하기의 구단명 표시](https://github.com/kkhkkh20-bit/front-office/commit/1cc918d47f46dd74ee69bb270be81616594eea32)
+- [선수 표를 가져올 때 보관함 읽기에 실패하면 명단 선택란이 사라지는 오류](https://github.com/kkhkkh20-bit/front-office/commit/22830d71ece4b57002b0202be20048a10f767b41)
+- [구단 주고받기에서 보관함을 읽지 못하면 같은 시즌 명단이 없다고 나오는 오류](https://github.com/kkhkkh20-bit/front-office/commit/22830d71ece4b57002b0202be20048a10f767b41)
+- [게임 중 에디터에서 보관함 읽기 실패를 파일 없음으로 표시하는 오류](https://github.com/kkhkkh20-bit/front-office/commit/22830d71ece4b57002b0202be20048a10f767b41)
 
 ## 선수·스카우트·구종
 
@@ -67,6 +74,10 @@
 - [FA 전 보류권 연봉을 반영한 계약 기준액이 예상 FA 시장가로 표시되는 오류](https://github.com/kkhkkh20-bit/front-office/commit/e56edad0efb202ed7133dc64d5516ef76c0d4cc1)
 - [다년계약의 요구액 할인과 기존 연봉 삭감 한도를 혼동시키는 안내](https://github.com/kkhkkh20-bit/front-office/commit/e56edad0efb202ed7133dc64d5516ef76c0d4cc1)
 - [물러난 대학 감독이 같은 팀 후임으로 즉시 재선임되는 오류](https://github.com/kkhkkh20-bit/front-office/commit/b05ecfcd6229f8dcaaa27c967514be24f21585fd)
+- [단장 정보 조회·후임 선택 취소 후 다음 인물 이름이 달라지는 오류](https://github.com/kkhkkh20-bit/front-office/commit/983ce07d14c98ecb6ca1e336bf103cf76b12c5e3)
+- [단장 사진을 바꾸면 이후 경기 난수가 달라지는 오류](https://github.com/kkhkkh20-bit/front-office/commit/983ce07d14c98ecb6ca1e336bf103cf76b12c5e3)
+- [같은 리그를 생성해도 창단 단장 사진이 달라지는 오류](https://github.com/kkhkkh20-bit/front-office/commit/b5d0fd41db3a2cbf9266725131386a02612ebdc3)
+- [단장 화면 조회·이적한 선수와의 식사 신청 시 주간 일정 기록이 바뀌는 오류](https://github.com/kkhkkh20-bit/front-office/commit/a9ee6a996210e78dea65f0c2e8101a996dfdca8f)
 
 ## 경기·일정·기록
 
@@ -76,9 +87,13 @@
 - [확장 리그의 장기 연속 원정·홈 일정 완화](https://github.com/kkhkkh20-bit/front-office/commit/62a73fb54ae9cfb36038e729d85876d53e363296)
 - [최종전 중계가 끝나기 전 순위 결정전 대진 노출](https://github.com/kkhkkh20-bit/front-office/commit/c6f760b8e852b822a389c5cf9990111d8ce820ac)
 - [팀 기록 OPS와 타구 분석 기본 정렬이 첫 클릭에 바뀌지 않는 오류](https://github.com/kkhkkh20-bit/front-office/commit/1d3b8f8f879d5fcfedf976763b121a8c41d29944)
+- [구원투수 상세·요약을 열면 경기 엔진의 당일 투수 운용 기록이 바뀌는 오류](https://github.com/kkhkkh20-bit/front-office/commit/f96857359471754e943caddcdf81f9740252dafc)
+- [경기 계획표의 불펜 가용 목록 조회가 경기용 투수 운용 기록을 덮어쓰는 오류](https://github.com/kkhkkh20-bit/front-office/commit/f96857359471754e943caddcdf81f9740252dafc)
 
 ## 메일·학교·팬
 
+- [안 읽음 필터에서 소식을 누르면 읽음 처리만 되고 본문이 사라지는 오류](https://github.com/kkhkkh20-bit/front-office/commit/540a08ce6900838b1eff70a9936d1cbd9d71bb5e)
+- [보낸이 필터 때문에 다른 보낸이의 결정 요청이 열리지 않는 오류](https://github.com/kkhkkh20-bit/front-office/commit/540a08ce6900838b1eff70a9936d1cbd9d71bb5e)
 - [비서 이름 변경 후 새 메일·환영 문구에 이전 이름이 남는 오류](https://github.com/kkhkkh20-bit/front-office/commit/1bafa236ab363cf8b537b3dc97b3c298350b7284)
 - [받은편지함 필터별 날짜 접기와 읽은 메일 삭제](https://github.com/kkhkkh20-bit/front-office/commit/8bcc85d06fd759cce9ce9c1226e610cb10ac3325)
 - [메일 메뉴를 닫은 뒤 남는 동작과 선택지](https://github.com/kkhkkh20-bit/front-office/commit/1a42b5bf367614f7d053c700bb6b2f6da929331c)
@@ -121,6 +136,9 @@
 - [선수단 필수 포지션·투수 역할을 숨긴 열로 잘못 표시하는 오류](https://github.com/kkhkkh20-bit/front-office/commit/a3f17bf742cf30732c785ffaedc1e8d8c0ae556b)
 - [연봉 정리 보기에서 열 설정과 실제 선수단 열 순서가 다른 오류](https://github.com/kkhkkh20-bit/front-office/commit/a3f17bf742cf30732c785ffaedc1e8d8c0ae556b)
 - [터치 중단 후 가로·세로 스크롤이 한 방향으로 잠기는 오류](https://github.com/kkhkkh20-bit/front-office/commit/b581a6aac34b5e221963d1667e87e3cf4b3521dc)
+- [선수와 다시 식사할 수 있는 날에도 지난 대기 안내가 남는 오류](https://github.com/kkhkkh20-bit/front-office/commit/d215c8e6f087fe4977d8668a2ecd37ff420d34f5)
+- [투수의 좌우 피안타·피타율로 계산한 타수가 시즌 상대 타자 수를 넘는 로스터 저장 오류](https://github.com/kkhkkh20-bit/front-office/commit/6f082c747b78d479c1b634767106733a7d45745f)
+- [기존 탈삼진과 새 사구보다 상대 타자 수가 적어도 기록 보충 미리보기를 통과하는 오류](https://github.com/kkhkkh20-bit/front-office/commit/bf7718041524d5c6f744ffea5b1acbc12485b1c0)
 
 ## 검사 도구·회귀 검사
 
@@ -185,3 +203,32 @@
 - [타 구단 선수단 열 설정 독립 저장·유니폼별 초상화 검사](https://github.com/kkhkkh20-bit/front-office/commit/f265d3505b9425effa819d8dfdab1c38284fcbe1)
 - [모바일 선수단 화면 회전·고정 열·필터·관리 메뉴 검사](https://github.com/kkhkkh20-bit/front-office/commit/f265d3505b9425effa819d8dfdab1c38284fcbe1)
 - [가로·세로 드래그 취소 후 키보드 스크롤 검사](https://github.com/kkhkkh20-bit/front-office/commit/b581a6aac34b5e221963d1667e87e3cf4b3521dc)
+- [선수 사진 일괄 등록 안내와 ZIP 사용법 18개 항목 대조](https://github.com/kkhkkh20-bit/front-office/commit/4506d3fe392ed1cb5b3d7ea12e82f51b582bfdce)
+- [선수 특성·타석당 투구 수·상충 지시 표시 검사](https://github.com/kkhkkh20-bit/front-office/commit/4506d3fe392ed1cb5b3d7ea12e82f51b582bfdce)
+- [부상 위험 주간 보고서·휴식 지정·이적 후 처리 검사](https://github.com/kkhkkh20-bit/front-office/commit/4506d3fe392ed1cb5b3d7ea12e82f51b582bfdce)
+- [포스트시즌 경기별 득점·결승 진출·우승 기록 검산](https://github.com/kkhkkh20-bit/front-office/commit/83999bd20b0c564ec20b9cbb062611f3c992829f)
+- [후임 선택 취소 후 저장값·이름 목록·다음 난수 보존 검사](https://github.com/kkhkkh20-bit/front-office/commit/983ce07d14c98ecb6ca1e336bf103cf76b12c5e3)
+- [전체 화면 순회 중 관측 구속 정렬·완료 인터뷰·팬 게시판 검사](https://github.com/kkhkkh20-bit/front-office/commit/77bbfa79eaeb42b141591b75f386ab58f361fdd2)
+- [단장 사진 로딩 중 교체된 버튼의 클릭·입력 검사](https://github.com/kkhkkh20-bit/front-office/commit/77bbfa79eaeb42b141591b75f386ab58f361fdd2)
+- [유소년 대회 개최 전후 주간 일정·연간 개최 제한 검사](https://github.com/kkhkkh20-bit/front-office/commit/a2b52ab82a86ca2c7496e4b43741cf550cb0471e)
+- [일반·백그라운드 리그 생성 시 단장 추천 이름·사진 후보 일치 검사](https://github.com/kkhkkh20-bit/front-office/commit/b5d0fd41db3a2cbf9266725131386a02612ebdc3)
+- [자동 저장 대기 시간·탭 숨김 직후 실제 저장값 검사](https://github.com/kkhkkh20-bit/front-office/commit/85bbfbc56621da168e031d21ebe9057a4438e746)
+- [관찰 명단의 분류·포지션·관찰 0회 복합 필터와 선수 상세 검사](https://github.com/kkhkkh20-bit/front-office/commit/03acd0fc5b2b4b8693079a6537f6d356cb06ec9b)
+- [해외 관찰 명단 15명·은퇴 보관·선수별 사진 연결 검사](https://github.com/kkhkkh20-bit/front-office/commit/25bfadbb6d34cbcb94948130bb7b3a76c8db36da)
+- [의무진 후보·영입·해임 검사 진입 오류](https://github.com/kkhkkh20-bit/front-office/commit/54c64536757b249035ae3fe4874bf4d0808aebab)
+- [선수 피로·휴식·부상 시즌 검사 실행 오류](https://github.com/kkhkkh20-bit/front-office/commit/7c6aa5e79e9edbe2083aae85254c452523aca2c8)
+- [유망주 5시즌 추적 검사 실행 오류](https://github.com/kkhkkh20-bit/front-office/commit/7c6aa5e79e9edbe2083aae85254c452523aca2c8)
+- [로스터 파일 읽기·브라우저 저장 중 취소와 임시 사본 검사](https://github.com/kkhkkh20-bit/front-office/commit/09baf278f679285c71605fdd3110fda2a20639cb)
+- [로스터 저장소 연결 종료·삭제 실패·목록 재시도 검사](https://github.com/kkhkkh20-bit/front-office/commit/09baf278f679285c71605fdd3110fda2a20639cb)
+- [소식함 마지막 안 읽은 소식·필터·트레이드 결정 요청 열기 검사](https://github.com/kkhkkh20-bit/front-office/commit/25ace97d4ac1cef70f9194cb77a9a59acf571f3b)
+- [불펜 가용 표시와 실제 등판 판정·조회 전후 저장값 대조](https://github.com/kkhkkh20-bit/front-office/commit/f96857359471754e943caddcdf81f9740252dafc)
+- [로스터 가져오기 세 화면의 목록 복구와 입력값·임시 파일 유지 검사](https://github.com/kkhkkh20-bit/front-office/commit/22830d71ece4b57002b0202be20048a10f767b41)
+- [출신 학교·지역 정보 추가에 따른 정상 경기와 실책 경기의 초기 세이브 비교값 갱신](https://github.com/kkhkkh20-bit/front-office/commit/7c0fc41d354b5ba3e787c802bc36568f4096a37b)
+- [선수 분석에서 투구 좌표·코스별 타율 안내의 실제 표시 여부 검사](https://github.com/kkhkkh20-bit/front-office/commit/f45311b6f7c322c7ca002250093efc56dedef603)
+- [기존·신규 구종과 세부 능력 설정별 외국인 대체 선수 등록·복귀·정식 전환 검사](https://github.com/kkhkkh20-bit/front-office/commit/c33ecd42206a551d0eb2c98d67369deb22dfc79f)
+- [모바일 면담 답변 연속 터치와 날짜별 식사 대기 안내 검사](https://github.com/kkhkkh20-bit/front-office/commit/d215c8e6f087fe4977d8668a2ecd37ff420d34f5)
+- [투구 방식과 수비 판정 시간에 따른 래더 3경기 전체 기록 대조](https://github.com/kkhkkh20-bit/front-office/commit/bfcf5b5094deac4497c368985126e2180e21fa3f)
+- [빠른 진행의 다년계약 요청 중단과 7일 연속 진행 결과 대조](https://github.com/kkhkkh20-bit/front-office/commit/bfcf5b5094deac4497c368985126e2180e21fa3f)
+- [좌우 피타율 반올림·정수 타수와 로스터 입력 거절 시 선수 이력 보존 검사](https://github.com/kkhkkh20-bit/front-office/commit/6f082c747b78d479c1b634767106733a7d45745f)
+- [로스터 미리보기에서 기존 기록과 보충 기록을 함께 검증하는 검사](https://github.com/kkhkkh20-bit/front-office/commit/bf7718041524d5c6f744ffea5b1acbc12485b1c0)
+- [현 구단 1군 시즌 값을 지운 직후 자동 안내가 표시되는지 검사](https://github.com/kkhkkh20-bit/front-office/commit/feb8dccbfec5f9c87b333af97b484dc2e9044599)

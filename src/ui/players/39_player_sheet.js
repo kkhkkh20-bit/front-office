@@ -164,15 +164,72 @@ function pctPitchTypes(p,y){ const season=G.pitchY?.[y]||{}, row=season[p.id], p
   const head=`<div class="pct-g" title="투구 엔진으로 치른 타석의 실제 투구를 구종별로 셉니다. ${y} 정규시즌 1군만 셉니다."><b>구종별 투구</b> <span class="small muted">실제 투구 ${row?row.n:0}구 · 백분위는 같은 구종을 던진 투수 15명 이상일 때</span></div>`;
   if(!row||!row.n)return head+'<p class="small muted keep">이 시즌에 보관된 구종별 투구 기록이 없습니다.</p>';
   const pc=v=>{ const t=(v-50)/50, a=[59,111,182],m=[178,178,178],b=[210,59,59]; return `rgb(${(t<0?a.map((x,i)=>Math.round(m[i]+(x-m[i])*-t)):b.map((x,i)=>Math.round(m[i]+(x-m[i])*t))).join(',')})`; };
-  const F={usage:v=>(v*100).toFixed(1)+'%',velo:v=>v.toFixed(1),whiff:v=>(v*100).toFixed(1)+'%',chase:v=>(v*100).toFixed(1)+'%',zone:v=>(v*100).toFixed(1)+'%'};
+  const F={usage:v=>(v*100).toFixed(1)+'%',velo:v=>v.toFixed(1),whiff:v=>(v*100).toFixed(1)+'%',chase:v=>(v*100).toFixed(1)+'%',zone:v=>(v*100).toFixed(1)+'%',csw:v=>(v*100).toFixed(1)+'%'};
   const cell=(name,k)=>{ const v=pitchTypeValue(row,name,k); if(v==null)return '<td class="ppt-na">표본 부족</td>'; const r=pitchTypePercentile(peers,name,k,v);
     return `<td><b>${F[k](v)}</b>${r==null?'<i class="ppt-pc off">비교 부족</i>':`<i class="ppt-pc" style="background:${pc(r)}">${r}</i>`}</td>`; };
+  const vmaxCell=name=>{ const v=pitchTypeMax(row,name); if(v==null)return '<td class="ppt-na">표본 부족</td>'; const r=pitchTypeMaxPercentile(peers,name,v);
+    return `<td><b>${v.toFixed(1)}</b>${r==null?'<i class="ppt-pc off">비교 부족</i>':`<i class="ppt-pc" style="background:${pc(r)}">${r}</i>`}</td>`; };
   const types=Object.entries(row.types||{}).sort(([,a],[,b])=>b.n-a.n);
-  return head+`<div class="ppt-w"><table class="ppt"><thead><tr><th scope="col">구종</th><th scope="col">비율</th><th scope="col">구속<span>km/h</span></th><th scope="col">헛스윙%</th><th scope="col">체이스<span>유도%</span></th><th scope="col">존%</th></tr></thead><tbody>${types.map(([name,t])=>`<tr><th scope="row">${esc(name)}<span>${t.n}구</span></th>${['usage','velo','whiff','chase','zone'].map(k=>cell(name,k)).join('')}</tr>`).join('')}</tbody></table></div>
-    <p class="small muted">비율은 전체 200구, 구속은 구종 50구, 헛스윙%는 스윙 40번, 체이스 유도%는 존 밖 공 60개, 존%는 100구부터 표시합니다. 숫자 옆 색 칸은 같은 구종 투수 사이 백분위입니다.</p>`; }
+  return head+`<div class="ppt-w"><table class="ppt"><thead><tr><th scope="col">구종</th><th scope="col">비율</th><th scope="col">구속<span>km/h</span></th><th scope="col">헛스윙%</th><th scope="col">체이스<span>유도%</span></th><th scope="col">존%</th><th scope="col">CSW%</th><th scope="col">최고<span>km/h</span></th></tr></thead><tbody>${types.map(([name,t])=>`<tr><th scope="row">${esc(name)}<span>${t.n}구</span></th>${['usage','velo','whiff','chase','zone','csw'].map(k=>cell(name,k)).join('')}${vmaxCell(name)}</tr>`).join('')}</tbody></table></div>
+    <p class="small muted">비율은 전체 200구, 구속은 구종 50구, 헛스윙%는 스윙 40번, 체이스 유도%는 존 밖 공 60개, 존%는 100구, CSW%(루킹 스트라이크+헛스윙 ÷ 투구)와 최고 구속은 그 구종 50구부터 표시합니다. 업데이트 전부터 이어진 시즌의 CSW%·최고 구속은 다음 시즌부터 셉니다. 숫자 옆 색 칸은 같은 구종 투수 사이 백분위입니다.</p>`; }
 /* 좌우 상대 비교(정규시즌 1군): 타자는 좌투수·우투수 상대, 투수는 좌타자·우타자 상대. 타석 수와 적은 표본을 함께 */
 function splLine(a){ if(!a||!a[0])return null; const [pa,ab,h,tb,bb,so,hr,hbp=0,sac=0]=a; const obp=(h+bb+hbp)/Math.max(1,pa-sac), slg=ab?tb/ab:0; return {pa,obp,slg,ops:obp+slg,kp:so/pa*100,bbp:bb/pa*100,hr}; }
-function splitCard(p){ const S=UI.splP&&p.splP?p.splP:p.spl; if(!S||(!S.L&&!S.R))return p.splP&&!UI.splP?'':'<p class="small muted">좌우 상대 기록은 이 업데이트 이후 1군 경기부터 쌓입니다.</p>';
+/* A roster's season lines are evidence, not extra appearances in spl/splP.
+   Only group seasons here. The player history and game counters stay intact. */
+function rosterRecordCard(p){
+  const by=new Map();
+  for(const h of p.hist||[]){
+    if(h.src!=='import'||h.y2||!Number.isInteger(h.y)||!['1군','퓨처스'].includes(h.lvl))continue;
+    if(!by.has(h.y))by.set(h.y,{'1군':[],'퓨처스':[]});
+    by.get(h.y)[h.lvl].push(h);
+  }
+  if(!by.size)return '';
+  const years=[...by.keys()].sort((a,b)=>b-a), pit=p.isP;
+  const show=v=>Number.isFinite(v)?v:'—';
+  const line=(rows,first)=>{
+    const sum=k=>rows.reduce((n,h)=>n+(+h[k]||0),0);
+    const load=pit?sum('outs'):sum('pa'), g=sum('g');
+    const detail=[(first?'1군 ':'2군 ')+g+'경기'];
+    if(pit&&rows.every(h=>!h.impBlank?.includes('gs')))detail.push('선발 '+sum('gs')+'회');
+    detail.push(pit?ipStr(load)+'이닝':load+'타석');
+    if(pit&&rows.every(h=>h.impMatch?.bfTotal!=null))detail.push('상대 '+rows.reduce((a,h)=>a+h.impMatch.bfTotal,0)+'명');
+    if(first){
+      const enough=load>=(pit?RS_MAJOR_G*3:RS_QUAL_PA);
+      detail.push((pit?'규정이닝':'규정타석')+(enough?' 충족':' 미달'));
+    }
+    const m=rows.find(h=>h.impMatch&&Object.keys(h.impMatch).some(k=>k.startsWith('v')))?.impMatch;
+    const mix=pit&&rows.find(h=>h.impMix)?.impMix;
+    const pitches=mix?`<div class="rs-pitches">${mix.map(([k,u,v])=>`<span>${esc(k)} <b>${u}%</b>${v==null?'':` <small>${v}km/h</small>`}</span>`).join('')}</div>`:'';
+    const info=`<p class="small">${detail.join(' · ')}</p>`;
+    if(!m)return info+pitches;
+    const sides=['L','R',...(!pit&&m.vUab!=null?['U']:[])];
+    const cells=sides.map(c=>{
+      const get=k=>m['v'+c+k], ab=get('ab'), h=get('h'), rate=get('avg')??(ab>0&&h!=null?h/ab:null);
+      const name=EXL_VS_LABEL[c]+(pit?'타자':'투수');
+      const stats=[show(ab),show(h),Number.isFinite(rate)?fmt3(rate):'—',show(get('hr')),show(get('bb')),show(get('so'))];
+      return `<tr><th scope="row">${name}</th>${stats.map((v,i)=>`<td class="num${i===2?' strong':''}">${v}</td>`).join('')}</tr>`;
+    }).join('');
+    return info+`<div class="tw"><table class="sqt rt lst"><thead><tr><th>상대</th>${['타수',pit?'피안타':'안타',pit?'피타율':'타율',pit?'피홈런':'홈런','볼넷','삼진'].map(k=>`<th class="num">${k}</th>`).join('')}</tr></thead><tbody>${cells}</tbody></table></div>`+pitches;
+  };
+  const season=y=>{
+    const lev=by.get(y), main=lev['1군'], farm=lev['퓨처스'];
+    return (main.length?line(main,true):'<p class="small muted">1군 기록 없음</p>')+(farm.length?line(farm,false):'');
+  };
+  const year=years[0], extra=years.slice(1).filter(y=>Object.values(by.get(y)).flat().some(h=>h.impMatch||h.impMix));
+  const history=extra.map(y=>`<details><summary>${y}년 기록</summary>${season(y)}</details>`).join('');
+  const hasMix=pit&&[...by.values()].some(lev=>Object.values(lev).flat().some(h=>h.impMix));
+  const hasVS=[...by.values()].some(lev=>Object.values(lev).flat().some(h=>h.impMatch&&Object.keys(h.impMatch).some(k=>k.startsWith('v'))));
+  return `<div class="spl rs-start-stats" data-wsl="시작 전 성적" data-wsw="2">
+    <div class="row between"><span class="eyebrow">시작 전 ${hasVS?'출전과 좌우 성적':'출전 기록'}${hasMix?' · 구종별 비율과 평균 구속':''}</span><b>${year}년</b></div>
+    ${season(year)}${history}
+    <p class="small muted">1군 ${RS_MAJOR_G}경기 기준 · ${pit?RS_MAJOR_G+'이닝':RS_QUAL_PA+'타석'}${hasVS?' · —는 기록이 없거나 비율을 낼 수 없는 항목입니다.':' · 좌우 상대 기록은 등록되지 않았습니다.'}</p>
+  </div>`;
+}
+function recordComparisons(p){
+  const past=rosterRecordCard(p);
+  return past+pctCard(p)+splitCard(p,!!past);
+}
+function splitCard(p,imported=false){ const S=UI.splP&&p.splP?p.splP:p.spl; if(!S||(!S.L&&!S.R))return imported||(p.splP&&!UI.splP)?'':'<p class="small muted">좌우 상대 기록은 1군 경기에 출전하면 쌓입니다.</p>';
   const L=splLine(S.L), Rr=splLine(S.R); const vs=p.isP?['좌타자','우타자']:['좌투수','우투수']; const M=p.isP?[['ops','피OPS'],['kp','삼진%'],['bbp','볼넷%']]:[['ops','OPS'],['kp','삼진%'],['bbp','볼넷%']];
   const mx=k=>Math.max(k==='ops'?1:30,...[L,Rr].filter(Boolean).map(x=>x[k])); const fv=(k,v)=>k==='ops'?fmt3(v):v.toFixed(1)+'%';
   const bar=(x,k,cls)=>x?`<span class="spl-b ${cls}"><i style="width:${Math.round(x[k]/mx(k)*100)}%"></i><b>${fv(k,x[k])}</b></span>`:'<span class="spl-b"><b>-</b></span>';
@@ -213,14 +270,14 @@ function sprayCard(p,selected){ const S=selected||(UI.sprP&&p.sprP?p.sprP:p.spr)
     <p class="small muted keep">그림은 수비 위치별 타구 비중입니다. ${Z.P?.[0]||Z.C?.[0]?'투수·포수 쪽 타구는 표에만 표시합니다. ':''}${p.bt==='좌'?'좌타자라 당겨치면 1루·우익 쪽입니다.':p.bt==='양'?'양타자는 투수에 따라 타석이 바뀝니다.':'우타자라 당겨치면 3루·좌익 쪽입니다.'}</p></div>`; }
 function reportCard(p,noTools){
   const rp=rpOwnView(p,scoutReport(p)); /* 우리가 지명한 선수는 기존 우리 선수와 같은 문구(58_pot_tier) */
-  if(hideOvr(p))return `<section class="card"><div class="row between"><h2 class="sec">스카우트 의견</h2><span class="small muted">${fdHideNow(p)?'우리 스카우트 추정':p.foreign&&p.team==null?`조사 단계 · ${fScout(p,rp).l}`:`${esc(rp.who)} · 정확도 ${rp.conf}`}</span></div>${p.foreign&&p.team==null?fsBox(p,rp):''}
+  if(hideOvr(p))return `<section class="card"><div class="row between"><h2 class="sec">스카우트 의견</h2><span class="small muted">${fdHideNow(p)?'우리 스카우트 추정':p.foreign&&p.team==null?`조사 단계 · ${fScout(p,rp).l}`:`${esc(rp.who)} · 정확도 ${rp.conf}${scEyeTag(p,rp)}`}</span></div>${p.foreign&&p.team==null?fsBox(p,rp):''}
     <div class="row">${(()=>{ const m=G.mgr[G.user]; if(!m||m.interim||G.unemp)return ''; const RL=mgrRolesOf(m).filter(x=>MROLE[x].bat?!p.isP:p.isP); const k=RL.find(x=>roleOk(p,x)); if(k)return `<span class="pill acc" title="${esc(`${m.name} 감독이 원하는 역할: ${MROLE[k].role}. ${roleTags(p,k)}. 기준: ${crTxt(k)}`)}">감독 야구에 맞음 · ${esc(MROLE[k].l)}</span>`;
       /* 맞지 않으면 가장 가까운 역할과 모자란 기준을 보여 준다(사용자 11-12: 기준을 직관적으로) */ const c=RL.map(x=>({x,s:roleShort(p,x)})).filter(o=>o.s<=12).sort((a,b)=>a.s-b.s)[0]; return c?`<span class="pill" title="${esc(`${m.name} 감독이 원하는 ${MROLE[c.x].l}의 기준: ${crTxt(c.x)}`)}">${esc(MROLE[c.x].l)}까지 ${esc(roleCheck(p,c.x).filter(o=>!o.ok).map(o=>o.pos?'포지션 다름':`${o.l} ${o.need-o.cur} 부족`).join(', '))}</span>`:''; })()}${(()=>{ const fv=ppFond(p,G.user); return fv&&p.team!==G.user?`<span class="pill good" title="단장이 언론 앞에서 데려오고 싶다고 말한 선수입니다. FA 때 우리 구단을 더 좋게 봅니다">우리 구단에 호감</span>`:''; })()}${p.team!=null&&team(p.team).cap===p.id?'<span class="pill good">주장</span>':''}${p.team!=null&&!p.foreign&&p.region&&team(p.team).region===p.region?`<span class="pill good" title="구단 연고 지역(${esc(p.region)}) 출신. 팬 인기가 더 오르고 FA·재계약 때 이 구단을 조금 더 원합니다">연고 출신</span>`:''}${p.team!=null&&isFranchise(p)?`<span class="pill acc">${esc(tshort(p.team))} 프랜차이즈 스타 · ${teamTenure(p,p.team).n}시즌</span>`:''}${fdHideNow(p)?`<span class="pill">예상 역할 ${esc(fdRole(p,fdEstOf(p)))}</span>`:`<span class="pill acc">${esc(rp.arch)}</span>${p.foreign?(rp.role?`<span class="pill">올해 예상 ${esc(rp.role)}</span>`:''):rp.role?`<span class="pill">장래 ${esc(rp.role)}</span>`:'<span class="pill">잠재력 판단 불가</span>'}<span class="pill ${rp.risk==='높음'?'bad':rp.risk==='낮음'?'good':''}">위험도 ${rp.risk}</span>`}${rp.eta?`<span class="pill">1군까지 약 ${rp.eta}년</span>`:''}</div>
     ${glassNote(p)}<div class="quote">${(fdHideNow(p)?[fdScoutLine(p),fdDataLine(p,G.fd.y-1)]:p.prospect?(()=>{ const V=draftView(p,rp); return [`확인된 기록: ${V.rec}`,`관찰 의견: ${V.obs}`,`성장 전망: ${V.fut}`,`위험도 ${amRisk(p,rp).lv}: ${amRisk(p,rp).txt}`,...(draftClaim(p)?[draftClaimTxt(draftClaim(p))+'. 스카우트 의견이라 틀릴 수 있습니다.']:[])]; })():rp.notes).map(n=>`<p>${esc(n)}</p>`).join('')}</div>${p.foreign?curExBox(p,rp):''}
     <p class="small muted">${p.fdPool||fdHideNow(p)?'창단 드래프트에서 지명되기 전에는 능력치를 숨깁니다. 지난 시즌 기록·나이·스카우트 의견을 참고하세요. 지명 후 현재 능력이 공개되며, 잠재력은 계속 추정치로 표시됩니다.':p.prospect?'아마추어 선수는 능력치를 알 수 없습니다. 학년별 기록과 스카우트 의견으로 판단하세요. 지명하면 우리 코치진이 능력치를 파악합니다.':'위 능력치는 스카우트 추정입니다. 조사 단계가 낮을수록 실제와 차이가 크니 지난 리그 기록과 함께 보세요. 영입하면 코치진이 정확히 파악합니다.'}</p></section>`;
   const bar=t=>{ const w=v=>Math.round((v-20)/60*100); const fut=false; /* owner 11-30: no per-ability potential */ return `<div class="tool" style="--c:${rcol(t.cur)};--c2:${rcol(t.fut)}"><span>${TOOLK[t.k]}</span>${(()=>{ const sd=rp.exact?0:(rp.sd||0)*.9, b=sd>=1.5?dvSd(t.cur,sd):0; const span=scoutBounds(dvG(t.cur,rp.exact),b); return b>=2?`<span class="small num">${span.lo}~${span.hi}</span>`:rchipG(t.cur,rp.exact); })()}<span class="track"><span class="mid"></span>${fut?`<span class="fut" style="width:${w(t.fut)}%"></span>`:''}<span class="now" style="width:${w(t.cur)}%"></span></span>${fut?'<span class="small muted">성장 예상</span>':'<span></span>'}</div>`; };
   return `<section class="card">
-    <div class="row between"><h2 class="sec">스카우트 리포트</h2><span class="small muted">${esc(rp.who)} · ${rp.exact?'잠재력 추정 ':''}정확도 ${rp.conf}</span></div>
+    <div class="row between"><h2 class="sec">스카우트 리포트</h2><span class="small muted">${esc(rp.who)} · ${rp.exact?'잠재력 추정 ':''}정확도 ${rp.conf}${scEyeTag(p,rp)}</span></div>
     <div class="tiles">${(()=>{ const cv=curView(p,rp); return `<div class="tile"><span class="g" style="color:${rcol(cv.v)}">${dvG(cv.v,cv.ex)}</span><span class="l">${scoutSaved(rp)?'이적 당시 종합':cv.est?`예상 종합 ${cv.lo}~${cv.hi}`:'현재 종합'}</span></div>`; })()}${p.foreign?(()=>{ const cv=curView(p,rp); const pj=projKBO(p,cv.v,cv.sd); return `<div class="tile key"><span class="g" style="font-size:16px">${pj?pj.mid:'?'}</span><span class="l">올해 예상 ${pj?(pj.k==='era'?'ERA':'OPS'):''}</span></div>`; })():`<div class="tile key"><span class="g" style="font-size:16px">${rp.ofp!=null?potStars(potTierP(rp,p).st):'?'}</span><span class="l">잠재력 추정</span></div>`}<div class="tile"><span class="g" style="font-size:16px">${rp.sd>=90?'판단 불가':rp.exact&&p.team!=null&&!p.foreign?'낮음':rp.sd>=8?'높음':rp.sd>=5?'보통':'낮음'}</span><span class="l">평가 불확실성</span></div><div class="tile"><span class="g" style="font-size:16px">${p.inj>.26?'높음':p.inj>.18?'보통':'낮음'}</span><span class="l">건강 위험</span></div>${rp.eta?`<div class="tile"><span class="g" style="font-size:16px">${rp.eta}년</span><span class="l">1군 도달 예상</span></div>`:''}</div>
     ${rp.role&&!p.fdPool?`<p class="small"><span class="muted">${p.foreign?'올해 예상 역할':'장래 역할'}</span> <b>${esc(potRoleTxt(p,rp))}</b></p>`:''}${curExBox(p,rp)}${!p.fdPool?(()=>{ const st=scoutTraitRead(p); return `<p class="small"><span class="muted">성향</span> ${st?`${esc(st.txt)} <span class="muted">· ${esc(st.src)} · 신뢰도 ${esc(st.conf)}</span>`:esc(mentalSum(p))}</p>`; })():''}
     ${noTools?'':`<div class="tools">${rp.tools.map(bar).join('')}</div>
@@ -454,7 +511,7 @@ function renderSheet0(){
    ${T==='bip'?bipTab(p):''}
    ${T==='rec'&&p.prospect?amRecTab(p):''}${T==='rec'&&!p.prospect?`
    <div class="pf-rec-season" data-wsw="3" data-wsl="시즌·통산">${seasonStatsBlock(p,'<span class="eyebrow">시즌별 기록</span><span class="small muted">F는 2군</span>')}${twRecCard(p)}</div>
-   ${pctCard(p)}${hideOvr(p)?'':splitCard(p)}${hideOvr(p)?'':sprayCard(p)}${rollCard(p)}${playStyleStats(p)}${gameLogCard(p)}${plPopCard(p)}
+   ${hideOvr(p)?pctCard(p):recordComparisons(p)}${hideOvr(p)?'':sprayCard(p)}${rollCard(p)}${playStyleStats(p)}${gameLogCard(p)}${plPopCard(p)}
    ${p.injHist.length?`<p class="small"><b>부상 이력</b> ${p.injHist.map(i=>`${i.y}년 ${i.k?esc(injName(i.k))+' ':''}${i.days}일`).join(' · ')}</p>`:''}
    `:''}
    ${T==='inj'?injuryTab(p):''}

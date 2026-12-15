@@ -76,7 +76,7 @@ async function rsLibGet(id){
 }
 async function rsSelectData(s,rec,data){
   s.inspect=null; s.include=true; s.shareMsg=''; s.writing=false;
-  s.sel=rec.id; s.file=rec.title; s.data=data; s.y=rec.y||RS_Y0; s.msg=''; s.bad=false;
+  s.sel=rec.id; s.loadedAt=rec.added; s.file=rec.title; s.data=data; s.y=rec.y||RS_Y0; s.msg=''; s.bad=false;
   s.temp=!!rec.temporary;
   const w=rsWorld(s.y);
   if(w.j)rsCompute();
@@ -187,15 +187,15 @@ function rsMakeView(s){
 function rsLocalView(s){
   const w=s.data&&!s.preview&&RS_WORLDS[s.y], pending=s.localRequest;
   const detail=s.preview||s.msg||pending;
-  return `<div class="rs-grid${detail?'':' rs-only-list'}">
+  return `${rsLibNotice(s)}<div class="rs-grid${detail?'':' rs-only-list'}">
     <section class="card rs-card ui-scroll" aria-label="내 로스터">
       ${rsLibView(s)}
-      <p class="small muted">로스터 이름을 누르면 명단이 보입니다.</p>
+      ${s.lib?.length?'<p class="small muted">로스터 이름을 누르면 명단이 보입니다.</p>':''}
       <div class="row between"><button class="lnk" data-a="rsGuide">사용법</button><button class="lnk" data-a="tsGo" data-v="fopatch">패치 파일로 시작</button></div>
     </section>
     ${detail?`<section class="card rs-card rs-result ui-scroll" aria-label="선택한 로스터">
       ${w?.busy?`<div class="small" role="status">${s.y}시즌 리그 준비 중 <b data-rspct>${Math.max(1,Math.round((s.pct||0)*100))}%</b></div>`:''}
-      ${s.msg?`<p class="small${s.bad?' bad':''}" role="status">${esc(s.msg)}</p>`:''}
+      ${s.msg?`<p class="small${s.bad?' bad':''}" role="status" data-rs-progress>${esc(s.msg)}</p>`:''}
       ${pending?'<button class="lnk" data-a="rsLocalCancel">취소</button>':''}
       ${s.temp?'<p class="small bad">이번 방문 동안만 보관합니다. 원본을 따로 보관해 주세요.</p>':''}
       ${s.preview?rsPreviewView(s.preview,s.file):''}

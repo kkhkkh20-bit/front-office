@@ -15,6 +15,7 @@ function setUp(){
   G.entryY=G.year;
   for(const t of G.teams)setEntry(t.id);
   roleSync(G.user);
+  G.gpMailMode='game'; /* The series checks cover the default schedule. */
   gpPrepMail();
   A.go('roster:gplan');
 }

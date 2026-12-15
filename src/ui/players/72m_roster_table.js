@@ -39,10 +39,22 @@ function rseSheetPicker(t){
   return `<label class="rsx-sheet"><span>엑셀 시트</span>${rsxSelect('data-rsx-sheet',names,t.sheet,'엑셀 시트')}</label>`;
 }
 function rseTableLibrary(s,t){
+  const notice=rsLibNotice(t,'rseTableRetry');
   const list=(t.lib||[]).filter(r=>r.id!==s.libId&&r.players&&r.y===s.y);
-  if(!list.length)return '';
+  if(!list.length)return notice;
   const options=list.map(r=>[r.id,[r.title,r.ver&&'v'+r.ver,r.author,hubDay(r.added)].filter(Boolean).join(' · ')]);
-  return `<label class="rsx-sheet"><span>내 로스터</span>${rsxSelect('data-rsx-lib',[['','저장한 명단에서 가져오기'],...options],'','저장한 명단에서 가져오기')}</label>`;
+  return `${notice}<label class="rsx-sheet"><span>내 로스터</span>${rsxSelect('data-rsx-lib',[['','저장한 명단에서 가져오기'],...options],'','저장한 명단에서 가져오기')}</label>`;
+}
+async function rseTableList(s,t){
+  if(t.libLoading)return;
+  t.libLoading=true;
+  const token={};
+  const rows=await rsLibRows(t.lib,token);
+  if(UI.rse!==s||s.tool!==t)return;
+  t.libLoading=false; t.libFailed=!!token.failed; t.lib=rows;
+  // Replace only the picker. A retry must leave pasted data and focus alone.
+  const el=document.querySelector('[data-rsx-library]');
+  if(el)el.innerHTML=rseTableLibrary(s,t);
 }
 function rseHistoryInput(s,t){
   const w=t.who, example=w.pitch?['경기','이닝','자책점','삼진','WAR']:['경기','타석','안타','홈런','WAR'];
@@ -345,17 +357,16 @@ function rseNewTool(type){
   else if(type==='table'){
     const t=s.tool;
     t.lib=UI.rs?.lib||[];
-    if(!UI.rs?.lib)rsLibAll().then(all=>{
-      if(UI.rse!==s||s.tool!==t)return;
-      t.lib=all.map(({bytes,...r})=>r).sort((a,b)=>b.added-a.added);
-      const el=document.querySelector('[data-rsx-library]');
-      if(el)el.innerHTML=rseTableLibrary(s,t);
-    }).catch(()=>{});
+    if(!UI.rs?.lib||UI.rs.libFailed)rseTableList(s,t);
   }
   render(); window.scrollTo(0,0);
 }
 Object.assign(A,{
   rseTable(){ rseNewTool('table'); },
+  rseTableRetry(){
+    const s=UI.rse,t=s?.tool;
+    if(t?.type==='table'&&!t.step)return rseTableList(s,t);
+  },
   rsePasteHistory(){
     const s=UI.rse;
     if(!s||s.tab!=='p'||!s.detail||s.saving)return;

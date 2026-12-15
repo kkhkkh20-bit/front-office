@@ -4,6 +4,7 @@
 const RS_PICTURE_KEY='사진 파일명';
 const RS_IN_ALIAS={
   '현 구단 1군 시즌':'현구단등록시즌|현구단1군등록시즌|프랜차이즈시즌|래리버드시즌|franchiseseasons|clubseasons',
+  '상대 타자 수':'타자수|상대타자|타자상대수|tbf|bf|battersfaced', '투수 사구':'피사구|pitcherhbp', '시즌 구종':'구종별 구사율|구종표|pitchmix|arsenal',
   '전역 월':'전역예정월|소집해제월|dischargemonth',
   '사진 파일명':'사진이름|사진번호|얼굴파일명|사진코드|선수사진코드|파일명|photoid|portraitfile|photofile|imagefile|filename|faceid',
   이름:'성명|선수|선수명|선수이름|name|player|playername|fullname',구단:'팀|구단명|팀명|소속|소속구단|소속팀|team|club|teamname|franchise',
@@ -31,6 +32,10 @@ const rsInColumns=()=>[...exlPlayerCols().filter(([k])=>!['id','del','photo','tw
 function rsInMap(header){
   const dict=new Map();
   for(const k of rsInColumns())for(const v of [k,...(RS_IN_ALIAS[k]||'').split('|')])if(v)dict.set(rsInNorm(v),k);
+  for(const [s,n] of Object.entries(EXL_VS_LABEL))for(const [k,l] of Object.entries(EXL_VS_KEYS)){
+    const short=({d:'2B',tr:'3B'})[k]||k, label=n+' 상대 '+l;
+    for(const key of [n+'투수 상대 '+l,n+'투 '+l,n+'타자 상대 '+l,n+' 상대 피'+l,'vs'+s+short,short+'vs'+s,'vs'+s+'hp'+short,short+'vs'+s+'hp'])dict.set(rsInNorm(key),label);
+  }
   return Array.from(header,h=>dict.get(rsInNorm(h))||'');
 }
 function rsInClubs(book){
@@ -136,6 +141,8 @@ function rsInPlan(book,rows,opt={}){
     const at=map.indexOf(k);
     if(at>=0&&!H.includes(k)&&rows.some((r,i)=>i&&exlText(r[at])))H.push(k);
   }
+  const seasonFields=[...EXL_VS_INPUT,EXL_SEASON_MIX];
+  for(const [,k] of seasonFields)if(map.includes(k)&&!SH.includes(k))SH.push(k);
   const result={errors:[],items:[],add:0,edit:0,removed:0,records:0,clubs:[],warnings:[],empty:0,skipped:0}, error=(i,msg)=>result.errors.push((i?i+'행 · ':'')+msg);
   const keys=new Set();
   for(const k of map)if(k){
@@ -276,7 +283,7 @@ function rsInPlan(book,rows,opt={}){
     index.set(key,index.has(key)?null:i);
     if(/^\d{1,8}$/.test(exlText(r[num])))next=Math.max(next,+r[num]);
   });
-  const stats=[S[0],...S.slice(1).filter(r=>{
+  const stats=[SH,...S.slice(1).filter(r=>{
     if(!keep(SH,r))return false;
     const t=people.get(rsRowKey(SH,r));
     if(!t?.stats.size)return true;
@@ -351,6 +358,34 @@ function rsInPlan(book,rows,opt={}){
   }
   if(result.unchanged)result.clubs=[...new Set(result.items.map(t=>t.club))];
   if(!result.items.length&&result.unchanged&&!result.errors.length)error(0,'선택한 항목이 기존 명단과 모두 같습니다. 다른 항목이나 시트를 선택해 주세요.');
+  // Check the merged season, including retained cells and earlier club stints,
+  // before offering a CSV or research result as an applicable edit.
+  if(!result.errors.length&&people.size&&map.some(k=>seasonFields.some(c=>c[1]===k))){
+    const groups=new Map(), cols=rsStatCols().map(([k,label])=>[k,SH.indexOf(label)]);
+    const obs=cols.filter(([k,i])=>i>=0&&seasonFields.some(c=>c[0]===k));
+    for(const row of stats.slice(1)){
+      const key=rsRowKey(SH,row), t=people.get(key);
+      if(!t?.stats.size)continue;
+      const has=obs.some(([,i])=>exlText(row[i]));
+      const values=Object.fromEntries(cols.flatMap(([k,i])=>i<0||!exlText(row[i])?[]:[[k,exlText(row[i])]]));
+      const isP=values.role==='투수', total=values.kind==='통산';
+      const label=t.name+' '+values.kind, h={y:values.kind==='올해'?y-1:+values.kind,lvl:['2군','퓨처스'].includes(values.lvl)?'퓨처스':'1군'};
+      for(const [k,v] of Object.entries(values))if(/^\d+$/.test(v))h[exlStatKey(k)]=+v;
+      if(has){
+        const report=msg=>error(t.line,label+' · '+msg);
+        h.impMatch=exlMatchData(values,isP,total,report);
+        h.impMix=exlSeasonMix(values.mix,isP,total,report);
+      }
+      if(total)continue;
+      if(!groups.has(key))groups.set(key,{isP,rows:[],line:t.line,check:false});
+      const group=groups.get(key);
+      group.rows.push({h,v:values,label}); if(has)group.check=true;
+    }
+    for(const g of groups.values())if(g.check){
+      const msg=exlCheckMatches(g.rows,g.isP);
+      if(msg)error(g.line,msg);
+    }
+  }
   if(!result.errors.length){
     result.sheets={...book,'선수':players,'기록':stats};
     if(opt.patch&&!rsSettings(book).origin)rsMarkOrigin(result.sheets);
@@ -476,10 +511,11 @@ function rsInWorkBook(book,club=''){
     (['P','SP','RP'].includes(rsInPos(row[pos]))?pit:bat).push(key);
   }
   const base=[...RS_IN_IDENTITY,'구분','경기'], copy=rows=>rows.map(r=>r.slice());
-  const stat=(L,a)=>[[...base,...a.map(c=>c[1]),'볼넷','삼진','WAR','리그','그해 구단'],...copy(L)];
+  const stat=(L,a,pitch=false)=>[[...base,...a.map(c=>c[1]),'볼넷','삼진','WAR','리그','그해 구단',
+    ...EXL_VS_INPUT.filter(([k])=>pitch?!k.startsWith('vU'):k.startsWith('v')&&!k.endsWith('avg')).map(c=>c[1])],...copy(L)];
   return {
     '타자 기록':stat(bat,[...EXL_STAT_B,EXL_STAT_CS]),
-    '투수 기록':stat(pit,[EXL_STAT_P[5],...EXL_STAT_P.filter(c=>c[0]!=='outs')]),
+    '투수 기록':stat(pit,[EXL_STAT_P[5],...EXL_STAT_P.filter(c=>c[0]!=='outs')],true),
     '등록·병역':[[...RS_IN_IDENTITY,...rsInPartialFields('status')],...copy(ids)],
     '사진 연결':[[...RS_IN_IDENTITY,RS_PICTURE_KEY],...copy(ids)],
     '구종·성격':[[...RS_IN_IDENTITY,...EXL_PERSON_COLS.map(c=>c[1]),...EXL_PITCH_COLS.map(c=>c[1])],...copy(ids)],
@@ -489,6 +525,7 @@ function rsInWorkBook(book,club=''){
       ['불러오기','작업하던 로스터에서 표 가져오기 → 표 파일 열기 → 작업한 시트 모두 → 변경 확인.'],
       ['대상',(club||'전체 구단')+' · '+rsSettings(book).y+'시즌. 이름·구단·생년월일은 그대로 두고 고칠 칸만 채우세요.'],
       ['기록','구분이 빈칸이면 1군 통산입니다. 경기와 타석 또는 이닝이 필요합니다. 이닝은 152.1, 152.2처럼 적으세요.'],
+      ['좌우 상대',EXL_VS_HELP],
       ['시즌별 기록','한 선수의 줄을 복사해 구분에 시즌 연도를 씁니다. 통산에는 시즌별로 적은 1군 기록도 포함하세요.'],
       ['현 구단 1군 시즌',RS_FRAN_COL[2]],
       ['등록·병역','육성은 국내 단년 계약 및 연봉 1억 원 이하. 복무 중에는 전역 연도와 월을 적습니다. 전역 월을 비우면 6월입니다.'],

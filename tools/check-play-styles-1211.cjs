@@ -1,6 +1,7 @@
-/* Profile chips and real match record view: 1366x768 and 390px. */
+/* Player traits and real match record view: 1366x768 and 390px. */
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const {chromium}=require('playwright'),{startSiteServer}=require('./lib/site-server.cjs'),{buildSite}=require('./build-site.cjs');
+const {openSiteGame}=require('./lib/open-site-game.cjs');
 (async()=>{
   const out=process.env.STYLE_OUT||path.resolve(__dirname,'../dist/play-style-shots');fs.mkdirSync(out,{recursive:true});
   const root=path.resolve(__dirname,'..'),site=process.env.STYLE_SITE||path.join(root,'site');
@@ -11,13 +12,7 @@ const {chromium}=require('playwright'),{startSiteServer}=require('./lib/site-ser
     for(const [width,height] of [[1366,768],[390,844]].filter(([w])=>!process.env.STYLE_WIDTHS||process.env.STYLE_WIDTHS.split(',').includes(String(w)))){
       const page=await browser.newPage({viewport:{width,height},isMobile:width<1000,hasTouch:width<1000}),errors=[];
       page.on('pageerror',e=>errors.push(e.message));await page.route('https://**/*',r=>r.abort());
-      await page.goto(server.url);await page.waitForFunction(()=>typeof window.fronttimeOpen==='function');
-      const notes=page.locator('.tpn-ok:visible');
-      if(await notes.count()){
-        if(width<1000)await notes.tap();else await notes.click();
-        await notes.waitFor({state:'hidden'});
-      }
-      await page.evaluate(()=>window.fronttimeOpen());await page.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length>0);
+      await openSiteGame(page,server.url);
       const data=await page.evaluate(()=>{
         DEMO.on=false;withRng(1211,()=>{buildWorld({});claimTeam(6);});ovsWorldStart();wpsMigrate();
         G.tut={done:true,step:99};G.medSet=true;G.stops=[];G.evs=[];UI.title=false;UI.trimHidden=true;G.entryY=G.year;
@@ -28,18 +23,18 @@ const {chromium}=require('playwright'),{startSiteServer}=require('./lib/site-ser
         A.player(String(p.id));A.ptab('abil');
         return {id:p.id,styles:playStyles(p).map(k=>({key:k,title:TRAIT_TEXT[k][0],effect:TRAIT_TEXT[k][1]}))};
       });
-      // 12-14 old→new: the trait guide replaced the old chips. Match every key,
-      // title and numerical explanation.
+      // A profile must show the public explanation without appending a player's fit.
       const chips=page.locator('.pf-screen .traits-player:visible').first();
       await chips.waitFor();
       const lines=chips.locator('.trait-line');
       assert.ok(data.styles.length);
       assert.equal(await lines.count(),data.styles.length);
+      assert.deepEqual(await lines.evaluateAll(es=>es.map(e=>e.dataset.k)),data.styles.map(x=>'play-style:'+data.id+':'+x.key));
       assert.deepEqual(await lines.locator('summary').allInnerTexts(),data.styles.map(x=>x.title));
       for(const {key,title,effect} of data.styles){
         const line=chips.locator('[data-k="play-style:'+data.id+':'+key+'"]');
         assert.equal(await line.locator('summary').innerText(),title);
-        assert.ok((await line.locator('.trait-effect').textContent()).includes(effect));
+        assert.equal(await line.locator('.trait-effect').textContent(),effect,key);
       }
       const fit=async()=>{const d=await page.evaluate(()=>({w:innerWidth,h:innerHeight,sw:document.documentElement.scrollWidth,sh:document.documentElement.scrollHeight}));assert.ok(d.sw<=d.w+1,'horizontal overflow '+JSON.stringify(d));if(width>1000)assert.ok(d.sh<=d.h+1,'PC page scroll '+JSON.stringify(d));};
       await chips.scrollIntoViewIfNeeded();await fit();await page.screenshot({path:path.join(out,'profile-'+width+'.png')});
@@ -60,6 +55,7 @@ const {chromium}=require('playwright'),{startSiteServer}=require('./lib/site-ser
       const stats=page.locator('.play-style-stats:visible').first(),text=await stats.innerText();
       assert.match(text,/타석당 투구 수[\s\S]*초구 타율[\s\S]*추가 진루/);
       for(const value of expected)assert.ok(text.includes(value),'Missing actual play stat '+value);
+      assert.equal(await stats.locator('dd').first().innerText(),expected[0],'pitches per appearance from the simulated game');
       await stats.scrollIntoViewIfNeeded();await fit();
       await page.screenshot({path:path.join(out,'records-'+width+'.png')});
       await page.evaluate(()=>{closeSheets();A.go('roster:gplan');A.gpTab('off');const p=playersOf(G.user).find(p=>playStyles(p).includes('first')||playStyles(p).includes('cut'));UI.gpMenu=p.id;const D=gpDraft();D.pi[p.id]={ap:playStyles(p).includes('first')?0:2};render();});

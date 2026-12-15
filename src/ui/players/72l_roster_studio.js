@@ -4,7 +4,7 @@ const RSE_GROUPS={
   p:[['base','기본'],['ability','능력·특성'],['pitch','구종'],['mind','성격'],['extra','세부'],['contract','계약·병역'],['tenure','구단 경력'],['bio','신상'],['all','전체']],
   c:[['base','구단·구장'],['look','색·유니폼'],['history','지난 시즌'],['all','전체']],
   f:[['base','기본'],['mgr','감독'],['coach','코치'],['scout','스카우트'],['all','전체']],
-  s:[['base','공통'],['bat','타격'],['pitch','투구'],['all','전체']]
+  s:[['base','공통'],['bat','타격'],['pitch','투구'],['match','좌우 상대'],['all','전체']]
 };
 const rseColorField=h=>['주색','보조색','홈 유니폼','원정 유니폼'].includes(h);
 const rseRole=slot=>slot==='mgr'?'mgr':String(slot).startsWith('scout:')?'scout':'coach';
@@ -33,11 +33,13 @@ function rseColumns(s,h){
     fields=g==='base'?[...basic,'연봉(백만 원)','남은 계약(년)','얼굴 번호']:g==='all'?h:
       [...basic,...rsStaffCols().filter(([key])=>key.startsWith('coach.')?g==='coach':Object.hasOwn(PATCH_STAFF[g],key)).map(c=>c[1])];
   }else if(s.tab==='s'){
-    fields={base:[...h.slice(0,10),'WAR'],pitch:['이름','구분','그해 구단','경기',...EXL_STAT_P.map(c=>c[1]),'볼넷','삼진','WAR'],
+    fields={base:[...h.slice(0,10),'WAR'],pitch:['이름','구분','그해 구단','경기',...EXL_STAT_P.map(c=>c[1]),'볼넷','삼진','상대 타자 수','투수 사구','시즌 구종','WAR'],
+      match:['이름','구분','역할','리그','그해 구단',...EXL_VS_INPUT.slice(2).map(c=>c[1])],
       bat:['이름','구분','그해 구단','경기',...EXL_STAT_B.map(c=>c[1]),'볼넷','삼진','도루실패','WAR']}[g];
   }
   return [...new Set((fields||h).map(k=>h.indexOf(k)).filter(c=>c!==-1))];
 }
+const RSE_VS_FIELD=new Map([...EXL_VS_INPUT,EXL_SEASON_MIX].map(([k,h])=>[h,k]));
 const RSE_RX_FIELD=new Map(exlRxCols().map(([k,h])=>[h,k.slice(3)]));
 const RSE_PX_FIELD=new Map(exlPxCols().map(([k,h])=>[h,k.slice(3)]));
 function rseLocked(s,h,c,row,head){
@@ -49,6 +51,10 @@ function rseLocked(s,h,c,row,head){
       if(RSE_PX_FIELD.has(h))return isP||pos===RSE_PX_FIELD.get(h);
       if(Object.values(EDR_RL).includes(h))return isP!==['구위','제구','스태미나'].includes(h);
     }
+  }
+  if(s.tab==='s'&&RSE_VS_FIELD.has(h)){
+    const pit=exlText(row[head.indexOf('역할')])==='투수', k=RSE_VS_FIELD.get(h);
+    return exlText(row[head.indexOf('구분')])==='통산'||(pit?k.startsWith('vU'):!k.startsWith('v')||k.endsWith('avg'));
   }
   if(s.tab==='f'){
     if(['구단','보직',RS_SLOT].includes(h))return true;
@@ -149,9 +155,9 @@ const RSE_MIND_HINT='프로의식·야망·충성심·다혈질은 3~20, 사기�
 const RSE_EXTRA_HINT='세부 능력은 20~80, 보조 수비 위치 경험은 0~100으로 입력하세요. 빈칸은 자동으로 정합니다.';
 function rseFieldHint(s){
   return ({
-    p:{tenure:`국내 선수만 표시합니다. ${(rsSettings(s.sheets).y||s.y)-1}년까지 이 구단 1군에서 7시즌을 보냈다면 7을 적으세요. 비워 두면 연도별 1군 출전 기록을 셉니다.`,bio:'사진 파일명에 원본 이름이나 사진 번호를 입력하면 사진 한꺼번에에서 연결합니다.',pitch:RSE_PITCH_HINT,mind:RSE_MIND_HINT,extra:RSE_EXTRA_HINT,base:'번호는 사진을 연결할 때 씁니다. 등번호와 구분해 주세요.',ability:'20~80으로 입력합니다. 비어 있는 능력치는 기록·나이·포지션으로 정합니다.',contract:'연봉 1억 원은 100입니다. 현 구단 1군 시즌은 작년까지의 합계입니다. 비우면 연도별 기록을 셉니다. 7시즌부터 프랜차이즈 지정이 가능합니다.'},
+    p:{tenure:`국내 선수만 표시합니다. ${(rsSettings(s.sheets).y||s.y)-1}년까지 이 구단 1군에서 7시즌을 보냈다면 7을 적으세요. 비워 두면 연도별 1군 출전 기록을 셉니다.`,bio:'사진 파일명에 원본 이름이나 사진 번호를 입력하면 사진 한꺼번에에서 연결합니다.',pitch:RSE_PITCH_HINT,mind:RSE_MIND_HINT,extra:RSE_EXTRA_HINT,base:'번호는 사진을 연결할 때 씁니다. 등번호와 구분해 주세요.',ability:'20~80으로 입력합니다. 빈칸은 1군과 2군의 출전량·성적, 나이, 포지션으로 계산합니다. 기록의 좌우 상대 탭에서 상대별 성적도 넣을 수 있습니다.',contract:'연봉 1억 원은 100입니다. 현 구단 1군 시즌은 작년까지의 합계입니다. 비우면 연도별 기록을 셉니다. 7시즌부터 프랜차이즈 지정이 가능합니다.'},
     f:{base:'이름과 사진은 보직별로 적용됩니다. 감독·코치·스카우트 탭에서 능력치를 고칩니다.',mgr:'감독 능력은 0~100, 나이는 25~80입니다.',coach:'지도 능력은 0~100입니다.',scout:'등급은 1~5, 평가 보정은 −20~20입니다.'},
-    s:{base:'구분에 시즌 연도 또는 통산을 입력합니다. 선수 표에서 이름을 바꾸면 기록도 함께 바뀝니다.',pitch:'이닝은 6, 6.1, 6.2처럼 씁니다. 시즌별로 경기와 이닝이 필요합니다.',bat:'시즌별로 경기와 타석이 필요합니다.'},
+    s:{base:'구분에 시즌 연도 또는 통산을 입력합니다. 선수 표에서 이름을 바꾸면 기록도 함께 바뀝니다.',pitch:'이닝은 6, 6.1, 6.2처럼 씁니다. 시즌별로 경기와 이닝이 필요합니다. '+EXL_SEASON_MIX[2],bat:'시즌별로 경기와 타석이 필요합니다. 144경기 기준 규정타석은 446타석입니다.',match:EXL_VS_HELP+' 투수는 피안타를 안타 칸에 적습니다.'},
     c:{base:'구단명을 바꾸면 선수·스태프·기록도 함께 바뀝니다. 표시 연고지를 바꿔도 구단의 시장 규모와 일정은 유지됩니다.',look:'색을 눌러 고르거나 #RRGGBB를 적습니다. 유니폼을 비우면 기본 색을 씁니다.',history:'우승 연도는 쉼표로 나눕니다. 정보 탭에서 지난 시즌 우승팀과 지명 순서를 정합니다.'}
   })[s.tab]?.[rseGroup(s)]||'';
 }
@@ -222,7 +228,7 @@ function rseInput(s,head,row,i,c){
   }
   if(rseLocked(s,h,c,row,head))return `<span class="rse-k">${esc(String(v))||'—'}</span>`;
   if(s.tab==='p'&&/^구종 [1-6]$/.test(h)){
-    const options=[['','선택'],...PITCHES,'없음',...(h==='구종 1'?['자동']:[])];
+    const options=[['','선택'],...PITCHES_ALL,'없음',...(h==='구종 1'?['자동']:[])];
     if(v&&!options.includes(v))options.push(v);
     return rsxSelect('data-rse="'+key+'"',options,v,name+' '+h);
   }
@@ -231,7 +237,11 @@ function rseInput(s,head,row,i,c){
   const autoKey=s.auto&&JSON.stringify([name,exlDate(exlText(row[head.indexOf('생년월일')]))]);
   const au=s.tab==='p'&&String(v)!==''&&Object.values(EDR_RL).includes(h)&&s.auto?.[autoKey]&&!s.autoOff?.[autoKey+'|'+h];
   const color=rseColorField(h)?`<input type="color" value="${/^#[\da-f]{6}$/i.test(String(v))?v:'#202c3c'}" data-rse-color="${key}" aria-label="${label} 고르기">`:'';
-  const attr=`data-rse="${key}" aria-label="${label}" autocomplete="off" spellcheck="false"${s.tab==='p'&&h===RS_FRAN_COL[1]?' placeholder="자동"':''}`;
+  // The native placeholder must still be there when a filled input is cleared without a redraw.
+  const auto=s.tab==='p'&&(h===RS_FRAN_COL[1]||h===exlRxLabel('vl')||h===exlRxLabel('vr')||[...RS_AUTO_B,...RS_AUTO_P].some(k=>h===EDR_RL[k]));
+  const attr=`data-rse="${key}" aria-label="${label}" autocomplete="off" spellcheck="false"${auto?' placeholder="자동"':''}`;
+  // Preserve line breaks in a pasted repertoire, including after further edits.
+  if(s.tab==='s'&&h===EXL_SEASON_MIX[1])return `<textarea ${attr} rows="${s.detail?3:2}" class="rse-mix" placeholder="직구 60% 147.3, 슬라이더 40% 133.5" title="${esc(EXL_SEASON_MIX[2])}">${esc(String(v))}</textarea>`;
   if(s.tab==='m'&&row[0]===RS_KEYS.desc)return `<textarea ${attr} maxlength="300" rows="2">${esc(String(v))}</textarea>`;
   const decimal=EXL_PITCH_HEADERS.has(h)||RSE_RX_FIELD.has(h)||Object.values(EDR_RL).includes(h)||['잠재력','WAR','이닝'].includes(h);
   const mode=decimal?'decimal':typeof v==='number'||['등번호','키','몸무게','연봉','전역 연도','전역 월','현 구단 1군 시즌'].includes(h)?'numeric':'';
@@ -250,7 +260,7 @@ function rseDetailView(s){
     const cols=rseColumns({...s,groups:{[s.tab]:g}},head).filter(c=>!done.has(c)&&!rseLocked(s,head[c],c,row,head));
     for(const c of cols)done.add(c);
     if(!cols.length)return '';
-    const fields=`<div class="rse-fields">${cols.map(c=>`<div class="rse-field"><span>${esc(head[c])}${head[c]==='연봉'?' (백만 원)':''}</span><div>${rseInput(s,head,row,i,c)}</div></div>`).join('')}</div>`;
+    const fields=`<div class="rse-fields">${cols.map(c=>`<div class="rse-field${s.tab==='s'&&head[c]===EXL_SEASON_MIX[1]?' rse-mix-field':''}"><span>${esc(head[c])}${head[c]==='연봉'?' (백만 원)':''}</span><div>${rseInput(s,head,row,i,c)}</div></div>`).join('')}</div>`;
     if(s.tab==='p'&&['pitch','mind','extra'].includes(g)){
       const help={pitch:RSE_PITCH_HINT,mind:RSE_MIND_HINT,extra:RSE_EXTRA_HINT}[g];
       return `<details class="rse-special" data-rse-special="${g}"${rseGroup(s)===g?' open':''}><summary>${l}</summary><p class="small muted">${help}</p>${fields}</details>`;

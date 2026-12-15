@@ -547,7 +547,8 @@ async function checkCrestSampling(){
 // or the existence of a badge. A full roundel and the old parallel bands
 // could pass all of the transfer/colour tests.
 async function checkTailoring(){
-  const {ok,warm,safe}=kitAudit,t=team(7),saved={...t};
+  const {ok,warm,safe}=kitAudit,t=team(7),saved={...t},mode=kitAutoCap;
+  ok(!mode,'Uploaded logos must be the default on a clean browser');
   const caps=new Set();
   for(let id=0;id<10;id++){
     const kit=kitDomestic(id),art=safe(()=>kitEmbroidery(kit));
@@ -568,7 +569,14 @@ async function checkTailoring(){
     t.logo={img:upload,c1:'#0955a6'};
     t.abbr='SB';
     const serial=JSON.stringify(t);
+    // Old → new. The roundel was always replaced. Now only the optional
+    // automatic setting may use the club monogram for a detailed upload.
+    const custom=await warm([()=>card(421,false),()=>card(421,true),()=>card(104,true),()=>card(176,true)]);
+    const uploaded=kitDomestic(7);
+    ok(kitEmbroidery(uploaded)===kitMark(uploaded)&&kitRow(uploaded).includes(upload),'Lost the uploaded roundel');
+    kitAutoCap=true;
     const sources=await warm([()=>card(421,false),()=>card(421,true),()=>card(104,true),()=>card(176,true)]);
+    ok(custom.every((u,i)=>u!==sources[i]),'Stale logo after switching cap mode');
     const k=kitDomestic(7),full=kitMark(k),glyph=kitEmbroidery(k,full);
     ok(k.mark===upload&&full.ok&&glyph.stitched&&glyph!==full,'Club roundel copied onto cap');
     ok(k.stitch.letters==='SB'&&kitRow(k).includes(glyph.capURL),'Edited initials missing from preview');
@@ -606,15 +614,84 @@ async function checkTailoring(){
     t.logo={...t.logo,code:'PC'};
     const changed=await warm([()=>card(421,false),()=>card(421,true)]);
     ok(kitDomestic(7).stitch.letters==='PC'&&changed.every((s,i)=>s!==sources[i]),'Stale cap for same uploaded badge');
+    kitAutoCap=false;
+    const restored=await warm([()=>card(421,false),()=>card(421,true),()=>card(104,true),()=>card(176,true)]);
+    ok(custom.every((u,i)=>u===restored[i]),'An abbreviation overrode an uploaded image');
     g.clearRect(0,0,96,96);g.fillStyle='#4df989';g.fillRect(18,10,16,74);g.fillRect(18,10,63,16);
     t.logo={img:badge.toDataURL()};
     await warm([()=>card(421,true)]);
     const simple=kitDomestic(7),mark=kitMark(simple);
     ok(kitEmbroidery(simple,mark)===mark,'Lost the custom single-colour cap glyph');
+    kitAutoCap=true;
+    ok(kitEmbroidery(kitDomestic(7),mark)===mark,'Automatic mode lost the single-colour glyph');
+    t.logo={emb:'글자'};
+    t.abbr='해오름';
+    ok(kitDomestic(7).stitch.letters==='해오','Text badge and cap use different initials');
+    t.logo={emb:'왕관'};
+    ok(kitDomestic(7).stitch.shape===LOGO_EMB.indexOf('왕관'),'Editor symbol ignored');
     return {caps:caps.size,profiles,middle,maxBand};
   }finally{
+    kitAutoCap=mode;
     for(const prop of ['logo','abbr'])if(Object.hasOwn(saved,prop))t[prop]=saved[prop];else delete t[prop];
   }
+}
+// The badge can be correct while the cap silently falls back to initials.
+// Swap two distinct, multicoloured images without changing *any* team field
+// except the image, then look for the change on the decoded cap itself.
+async function checkClubCapImages(){
+  const {ok,warm,pixels,safe}=kitAudit;
+  const canvas=document.createElement('canvas');
+  canvas.width=128;canvas.height=96;
+  const g=canvas.getContext('2d');
+  function emblem(fill){
+    g.clearRect(0,0,128,96);
+    g.fillStyle='#fdf9f2';g.fillRect(3,4,122,88);
+    g.fillStyle=fill;g.fillRect(9,10,110,76);
+    g.fillStyle='#162957';g.fillRect(19,16,18,64);g.fillRect(91,16,18,64);
+    return canvas.toDataURL();
+  }
+  const a=emblem('#ef1842'),b=emblem('#10f5ac');
+  const saved={...G};
+  let pairs=0;
+  try{
+    for(const t of G.teams){
+      const id=t.id,old={...t},key='club:'+id;
+      const views=()=>[portraitProAddress(id,3),portraitProAddress(id,176),portraitProAddress(id,421),
+        face17Address({team:id},506),{s:'am',c:21,u:id},{s:'hsPortrait',t:id,c:169},
+        {s:'f7c',t:id,c:8},{s:'f7c',t:id,c:84},{s:'worldStaff',u:id,c:170},{s:'f8',u:id,c:5}];
+      async function pictures(src){
+        const kit=kitDomestic(id),refs=views(),im=kitMark(kit);
+        ok(kit.upload&&kit.mark===src&&kitCapArt(kit,72).includes(src),'Wrong preview before decode '+id);
+        const batch=refs.flatMap(ref=>[false,true].map(big=>()=>safe(()=>faceCut(ref,big))));
+        const photos=await warm(batch);
+        ok(im.ok&&kitEmbroidery(kit,im)===im&&kitCapArt(kit,72).includes(src),'Replaced uploaded crest '+id);
+        ok(kitDrawnCrest(kit).includes('data:image/'),'Missing drawn crest '+id);
+        return photos;
+      }
+      try{
+        ok(!setTeamLogo(id,{img:a,code:'HQ'}),'Direct logo upload '+id);
+        const direct=await pictures(a);
+        ok(!patchImageSet(key,b),'Club patch '+id);
+        const patched=await pictures(b);
+        const refs=views();
+        for(let i=0;i<patched.length;i++){
+          const [x,y]=await Promise.all([pixels(direct[i]),pixels(patched[i])]);
+          let changed=0;
+          for(let j=0;j<128*48*4;j+=4)if(x[j]-y[j]>48&&y[j+1]-x[j+1]>48)changed++;
+          ok(changed>=3,'No uploaded colours on cap '+JSON.stringify([id,refs[i>>1],i%2,changed]));
+          pairs++;
+        }
+        ok(!patchImageSet(key,null),'Remove club patch '+id);
+        const restored=await pictures(a);
+        ok(direct.every((url,i)=>restored[i]===url),'Removing a patch left stale images '+id);
+      }finally{
+        if(Object.hasOwn(old,'logo'))t.logo=old.logo;else delete t.logo;
+      }
+    }
+  }finally{
+    for(const key of ['patchImages','patchImageOwners'])if(Object.hasOwn(saved,key))G[key]=saved[key];else delete G[key];
+  }
+  return {clubs:G.teams.length,pairs};
 }
 async function checkGoldCloth(){
   const {ok,warm,pixels,safe}=kitAudit;
@@ -798,6 +875,7 @@ async function main(){
     log('edited crests on previously clipped cap photos',await checkClippedCaps(page));
     log('filtered cap marks and clean backdrop',await page.evaluate(checkCrestSampling));
     log('cap silhouettes, edited initials, native photos and narrow pinstripes',await page.evaluate(checkTailoring));
+    log('custom colour logos on caps, patch precedence and removal',await page.evaluate(checkClubCapImages));
     log('gold fabric, original marks and eye protection',await page.evaluate(checkGoldCloth));
     if(process.argv.includes('--all')){
       const small=await checkCatalogue(page,false),large=await checkCatalogue(page,true);

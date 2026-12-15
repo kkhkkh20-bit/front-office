@@ -109,6 +109,10 @@
   #app .hub-easy .hub-extra .hub-m{flex-basis:100%}
   #app .hub-easy .hub-act>.primary{flex:1}
   #app .hub-easy .hub-help{align-items:flex-start}
+  /* On a phone the page scrolls. Keep feedback reachable even on the last post. */
+  #app .rs-home .hub-easy>:is(.hub-work,.hub-msg){position:sticky;top:0;z-index:2;align-self:start;background:var(--panel2);padding:var(--space-2);border-radius:var(--r)}
+  #app .rs-home .hub-easy>.hub-msg{max-height:6lh;overflow:auto}
+  #app .rs-home :is(.hub-work,.hub-msg)>.lnk{min-height:var(--h-touch);min-width:var(--h-touch)}
   #app .hub-easy .hub-find{flex-basis:100%;order:2}
   #app .hub-easy :is(.hub-bar,.hub-quick,.hub-extra) :is(.btn,input,.seg button){min-height:var(--h-touch)}
 }

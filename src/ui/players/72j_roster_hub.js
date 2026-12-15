@@ -30,7 +30,7 @@ async function hubReq(method,path,o){ o=o||{};
   const h={}; let tok=''; try{ tok=ulNet().account().token||''; }catch(e){}
   if(o.auth&&tok)h.Authorization='Bearer '+tok;
   if(o.json!=null)h['Content-Type']='application/json';
-  let r; try{ r=await fetch('/api/v1'+path,{method,headers:h,body:o.json!=null?JSON.stringify(o.json):o.body,cache:'no-store',credentials:'same-origin'}); }
+  let r; try{ r=await fetch('/api/v1'+path,{method,headers:h,body:o.json!=null?JSON.stringify(o.json):o.body,signal:o.signal,cache:'no-store',credentials:'same-origin'}); }
   catch(e){ return {ok:false,status:0,offline:true,data:null}; }
   if(o.raw&&r.ok)return {ok:true,status:r.status,res:r};
   let data=null; try{ data=await r.json(); }catch(e){}
@@ -91,7 +91,7 @@ function rbView(b,b0,o){
   o=o||{}; const ref=b0||RB_REF, lbl=b0?(o.base||'기본 리그'):'기본 리그 평균', sg=x=>x>0?'+'+x:String(x);
   const a=rbDv(b.avg), a0=rbDv(ref.avg), sp=rbSpread(b), sp0=rbSpread(ref);
   const cell=(k,v,w)=>`<span><i>${k}</i><b>${v}</b><em>${lbl} ${w}</em></span>`;
-  return `<div class="rb"><div class="rb-h"><b>전력 비교</b>${rbBadge(rosterBalTag(b,b0))}<button type="button" class="hi-i" data-tip="${esc('평균 종합: 구단마다 종합이 높은 '+RB_TOP+'명의 평균을 다시 리그 평균으로 냅니다. 특급 선수: 종합 '+rbDv(RB_STAR)+' 이상. 구단 전력 차: 가장 강한 구단과 가장 약한 구단의 차이입니다. 표준 균형·강화됨·판타지는 이 세 값을 '+lbl+'와 비교해 자동으로 정합니다.')}" aria-label="전력 비교 설명">?</button></div>
+  return `<div class="rb"><div class="rb-h"><b>전력 비교${b.clubs?' · '+b.clubs+'구단':''}</b>${rbBadge(rosterBalTag(b,b0))}<button type="button" class="hi-i" data-tip="${esc('모든 구단에서 복무 중이거나 육성 등록된 선수를 제외합니다. 구단마다 종합이 높은 '+RB_TOP+'명의 평균을 다시 리그 평균으로 냅니다. 특급 선수는 종합 '+rbDv(RB_STAR)+' 이상입니다. 구단 전력 차는 가장 강한 구단과 가장 약한 구단의 차이입니다. 표준 균형·강화됨·판타지는 이 세 값을 '+lbl+'와 비교해 자동으로 정합니다.')}" aria-label="전력 비교 설명">?</button></div>
     <div class="rb-row">${cell('평균 종합',a,`${a0} (${sg(a-a0)})`)}${cell('특급 선수',b.stars+'명',ref.stars+'명')}${cell('구단 전력 차',sp,String(sp0))}</div>
     ${o.patch?`<p class="rb-note">${esc(EDITED_PATCH_MSG)}</p>`:''}</div>`;
 }
@@ -143,14 +143,15 @@ function hubEasyBar(s,tabs){
     ${!UI.title?'<button class="btn" data-a="hubPubOpen">공유소에 올리기</button>':''}
   </div>
   <div class="hub-help"><span>${help}</span>${hubViewSwitch()}</div>
-  ${work?`<div class="hub-work" role="status">${progress?`${r.y}시즌 리그를 준비하고 있습니다. <b data-rspct>${Math.max(1,Math.round((r.pct||0)*100))}%</b>`:esc(s.getting?'로스터를 받고 있습니다.':'명단을 확인하고 있습니다.')}
+  ${work?`<div class="hub-work" role="status"><span data-rs-progress>${progress?`${r.y}시즌 리그를 준비하고 있습니다. <b data-rspct>${Math.max(1,Math.round((r.pct||0)*100))}%</b>`:esc(s.getting?'로스터를 받고 있습니다.':'명단을 확인하고 있습니다.')}</span>
     <button class="lnk" data-a="hubCancel">취소</button></div>`:''}`;
 }
 function hubResetMenu(s){ s.extra=null; s.rep=null; s.delAsk=null; }
 function hubCancelUse(r){
   if(!r?.hubUse)return;
+  r.req?.abortWrite?.();
   r.req=null; r.hubUse=null; r.msg='';
-  if(UI.hub){ UI.hub.getting=null; UI.hub.getReq=null; UI.hub.msg=''; UI.hub.bad=false; }
+  if(UI.hub){ UI.hub.getReq?.controller?.abort(); UI.hub.getting=null; UI.hub.getReq=null; UI.hub.msg=''; UI.hub.bad=false; }
 }
 /* A public file is immutable for a given hub id. Local edits are separate copies.
    Re-selecting one never creates another library row or adds another download. */
@@ -204,8 +205,9 @@ function hubView(){ const s=hubSt(); return `<div class="hub${hubClassic?'':' hu
 /* ---------- download ---------- */
 async function hubGetFile(id){
   const s=hubSt(), it=(s.items||[]).concat(s.mine||[]).find(x=>x.id===id);
-  const req=s.getReq={}; s.getting=id; hubSay('로스터 파일을 받는 중입니다.');
-  const r=await hubReq('GET','/rosters/'+encodeURIComponent(id)+'/file',{raw:true});
+  const req=s.getReq={controller:typeof AbortController==='function'?new AbortController():null};
+  s.getting=id; hubSay('로스터 파일을 받는 중입니다.');
+  const r=await hubReq('GET','/rosters/'+encodeURIComponent(id)+'/file',{raw:true,signal:req.controller?.signal});
   let bytes=null;
   if(r.ok){ try{ bytes=new Uint8Array(await r.res.arrayBuffer()); }catch(e){ r.offline=true; } }
   if(UI.hub!==s||s.getReq!==req)return null;
@@ -365,7 +367,7 @@ Object.assign(A,{
       if(!active())return;
       const f=rec?new File([rec.bytes],rec.name):await hubGetFile(v);
       if(!active()||!f)return;
-      await patchReadFile(f);
+      await patchReadFile(f,rsImageProgress(r,use));
       const bytes=new Uint8Array(await f.arrayBuffer());
       if(!active())return;
       exlDownload(bytes,f.name,'application/octet-stream');
