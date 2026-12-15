@@ -1991,7 +1991,10 @@ T('[PS원자정상] [검수 11-18 #949~950] 정상 실제 끝내기 최종전은
     // 949006·7-6·27·54·121255136 → 949035·7-6·26·59·689149609. Same players, score, series and draws as the pre-field engine for 949035.
     ok(f.seed===(legacy?949027:949035)&&x.last.score.h===7&&x.last.score.a===6&&ids.length===playerCount&&
        __rngCalls()===draws&&__rngState()===rng,'정상 경기·주난수 결과 변화 '+f.seed+' '+ids.length+' '+__rngCalls()+' '+__rngState());
-    ok(rngHash(JSON.stringify({psSer:G.psSer,games:G.games.map(g=>{const{mvp,pg,...r}=g;return r;}),players:ids.map(id=>[id,G.players[id].psY])}))===expectedHash,'기존 정상 박스·개인·시리즈 최종 상태 변화');
+    // Old box → identical box plus a separate tactics report. Keep both old hashes, and verify the new report against its own game.
+    const report=L[0].gpReview, mail=G.mail.filter(m=>m.gpBrief?.type==='post'&&m.sgid===L[0].gid);
+    ok(report?.rows.length>=7&&report.reel.every(i=>L[0].pbp[i])&&mail.length===1&&JSON.stringify(mail[0].gpBrief.rows)===JSON.stringify(report.rows),'최종전 전술 복기 또는 연결된 소식 누락');
+    ok(rngHash(JSON.stringify({psSer:G.psSer,games:G.games.map(g=>{const{mvp,pg,gpReview,...r}=g;return r;}),players:ids.map(id=>[id,G.players[id].psY])}))===expectedHash,'기존 정상 박스·개인·시리즈 최종 상태 변화');
   };
   ok(RT2_ON(),'세부 능력 기본 모드');
   check(false,26,59,689149609,PA949_NORMAL_HASH);
@@ -30271,6 +30274,175 @@ T('[로스터 코치 사진 12-15] 알 수 없는 구단 폴더는 동명이인�
   }
   ok(orig===JSON.stringify(G),'사진 확인은 저장한 경기를 바꾸지 않음');
 });
+
+/* Tactical staff meeting and per-game reports. Only accepted plans go to the engine. */
+function gpFixture1215(){
+  G.day=G.cal.open-1; G.entryY=G.year;
+  for(const t of G.teams)setEntry(t.id);
+  roleSync(G.user);
+  return {U:G.user,opp:G.teams.find(t=>t.id!==G.user).id,m:G.mgr[G.user]};
+}
+T('[전술회의1215] 회의와 예상 선발 조회는 명단·합의·저장·본게임 난수를 바꾸지 않으며 감독·코치 부재에 대처한다',()=>{
+  fresh(); const {U,opp}=gpFixture1215(), before=JSON.stringify(G), r=__rngCalls();
+  const game=gpNextMatch(), D=gplDefault(), meeting=gpPrepMeeting(D,game.hand,game);
+  ok(game.d===G.cal.open&&game.op!==U&&game.theirs&&game.ours,'개막전 예상 선발 누락');
+  ok(!gpNextMatch(opp)&&meeting.items.map(x=>x.k).join()==='bat,run,pit,field'&&meeting.manager,'담당자 누락');
+  ok(before===JSON.stringify(G),'열람만으로 저장 변경');
+  ok(r===__rngCalls(),'회의가 본게임 난수를 소비');
+  const saved=coachesOf(U);
+  for(const c of Object.values(saved))if(c)c.sisAway=G.day+1;
+  ok(gpPrepMeeting(D,'R',game).items.every(x=>!x.person&&x.role==='전력분석팀'),'부재 중인 코치가 의견을 냄');
+  delete G.mgr[U]; ok(!gpPrepMail(),'감독 없는 날 준비 통지');
+  G.unemp=true; ok(!gpNextMatch()&&!gpPrepMail(),'무직 상태에서 경기 정보 생성');
+});
+T('[전술회의1215] 추천은 선택한 타순만 바꾸고 피로 한도·출장 정지·포수 보호와 개인 지시, 수비 우선순위를 지킨다',()=>{
+  fresh(); const {U}=gpFixture1215(), game=gpNextMatch(), D=gplDefault(U);
+  const dh=D.lnL.find(x=>x[1]==='DH'), other=actOf(U).find(p=>!p.isP&&!isC(p)&&!D.lnL.some(x=>x[0]===p.id));
+  ok(dh&&other,'지명타자 또는 교체 후보 없음');
+  G.players[dh[0]].fat=95;other.susp=game.d+1;
+  ok(gpFix('lnL',{lnL:[[other.id,'DH']]},U)[0]===other.name+'(출장 정지)','출장 정지를 부상으로 표시');
+  D.pc=90; D.pi[dh[0]]={st:0}; D.tac.ph=2;
+  const r=gpFieldRule('dp',{id:'dp'}); D.field.rules.unshift(r);
+  const before=JSON.stringify(D), advice=gpPrepMeeting(D,'L',game), A=gpPrepPatch(D,advice.items);
+  ok(JSON.stringify(D)===before&&!G.gplan,'원안이나 합의안이 바뀜');
+  ok(A.lnL.length===9&&new Set(A.lnL.map(x=>x[0])).size===9&&A.lnL.every(([id])=>id!==dh[0]&&id!==other.id),'출전 불가 타자 추천');
+  ok(A.lnL.every(([id,pos])=>pos==='C'?isC(G.players[id]):!isC(G.players[id])||D.lnL.some(x=>x[0]===id)),'백업 포수 소진');
+  ok(gpSame('lnR',A,D)&&gpSame('pi',A,D)&&A.pc===90&&A.tac.ph===2,'별도 지시나 반대 손 타순 손실');
+  ok(A.field.rules[0]===r&&A.field.rules.at(-1).condition==='base','수비 우선순위 파손');
+  ok(!gpCheck(A,U,gpChanged(A)).err.length,'추천안 검증 오류');
+  const twice=gpPrepPatch(A,advice.items);
+  ok(GP_LINES.every(k=>gpSame(k,A,twice)),'같은 의견을 두 번 반영하면 바뀜');
+  const only=gpPrepPatch(D,advice.items.filter(x=>x.k==='run'));
+  ok(GP_LINES.every(k=>k==='tac'||gpSame(k,only,D)),'주루 제안으로 다른 줄 변경');
+});
+T('[전술회의1215] 직전 경기 도루 실패와 전날 불펜 소모만 회의에 반영하고 감독과 합의하기 전에는 작전을 바꾸지 않는다',()=>{
+  fresh(); const {U,opp}=gpFixture1215(), D=gplDefault(), game=gpNextMatch();
+  const h=game.hand, get=()=>gpPrepMeeting(D,h,game), run=x=>x.items.find(y=>y.k==='run');
+  for(const [id] of D['ln'+h])G.players[id].r.spd=80;
+  const last={home:opp,away:U,day:G.day,box:{a:{bat:[{cs:2,sb:0}],pit:Array(6).fill({})},h:{bat:[{cs:0,sb:3}],pit:[{}]}}};
+  G.games.unshift(last);const rng=__rngCalls(), before=JSON.stringify(G), meeting=get();
+  ok(run(meeting).tac.st===0&&run(meeting).why.includes('2실패'),'직전 원정 경기의 우리 주루 결과 누락');
+  ok(JSON.stringify(G)===before&&__rngCalls()===rng,'의견만 조회했는데 작전 또는 난수 변경');
+  last.box.a.bat[0].cs=0;
+  ok(run(get()).tac.st===2,'주력이 좋은 타순의 작전 제안');
+  const available=D.pen.su.concat(D.pen.mr).map(id=>G.players[id]).filter(Boolean);
+  if(available.length>=3)ok(get().manager.includes('불펜')||get().manager.includes('선발을 검토'),'전날 불펜 소모 반영 누락');
+  last.box.a.bat[0].cs=3; last.day-=10;
+  ok(!run(get()).why.includes('3실패')&&run(get()).tac.st===2,'오래된 경기의 도루 실패가 남음');
+});
+T('[전술회의1215] 다음 경기, 같은 날 두 경기, 휴식일, 보충 경기와 포스트시즌의 준비 통지 중복 방지',()=>{
+  fresh(); const {U,opp}=gpFixture1215(), d=G.day+1;
+  const seq=G.mailSeq,r=__rngCalls(),stops=G.stops.length;
+  G.cal.sched[d]=[]; G.makeup=[];
+  ok(!gpPrepMail(),'경기 없는 날 통지');
+  G.cal.sched[d]=[[U,opp],[U,opp]];
+  const m=gpPrepMail();ok(m?.gpBrief?.type==='pre'&&m.gpBrief.d===d&&m.gpBrief.rows.length===5&&m.body.includes('첫 경기'),'더블헤더 준비 통지 누락');
+  ok(m.ctx.tid===U&&m.acts[0].a==='gpPrepOpen'&&m.acts[0].v===m.id&&!m.id.includes(':'),'통지 연결 오류');
+  gpPrepMail();ok(G.mail.filter(x=>x.gpBrief).length===1&&!m.imp&&mailImportance(m)==='reference'&&G.stops.length===stops,'중복 또는 진행 중단');
+  G.day=d; G.cal.sched[d+1]=[];G.makeup=[{y:G.year,h:opp,a:U,d}];
+  ok(gpPrepMail()?.gpBrief?.d===d+1,'보충 경기 누락');
+  G.day=G.cal.end+1; G.ps={cur:{hi:U,lo:opp,round:'ks',gi:0,days:[G.day+1],homes:[opp],wh:0,wl:0,need:[4,4]}};
+  ok(gpPrepMail()?.body.includes('1차전')&&gpNextMatch().post,'포스트시즌 경기 누락');
+  G.ps.cur.regularTie={place:5};
+  const tie=gpNextMatch();
+  ok(tie.ps.includes('결정전')&&!tie.post,'정규시즌 순위 결정전에 포스트시즌 선발 규칙 적용');
+  G.suspG=[{y:G.year,to:G.day+1,h:opp,a:U}];
+  ok(gpPrepMeeting(gplDefault(),tie.hand,tie).manager.includes('중단 당시'),'중단 경기 재개 때 타순 적용 범위 누락');
+  ok(G.mailSeq===seq&&__rngCalls()===r,'다른 소식의 번호나 본게임 난수 변경');
+});
+T('[전술회의1215] 실제 하루 진행으로 준비 통지 뒤 합의한 경기만 복기하고 날짜·명단이 달라져도 기록을 유지한다',()=>{
+  fresh(); const {U}=gpFixture1215();
+  G.day=G.cal.open-2;G.stops=[];G.evs=[];
+  processDay();
+  const m=G.mail.find(x=>x.gpBrief?.type==='pre');
+  ok(m&&m.day===G.day&&m.gpBrief.d===G.cal.open,'전날 준비 통지가 없음');
+  const D=gplDefault(), game=gpNextMatch(), P=gpPrepPatch(D,gpPrepMeeting(D,game.hand,game).items);
+  P.pc=80;P.lnR.reverse();P.lnL.reverse();
+  const submit=gpSubmit(P);
+  ok(!submit.err.length&&G.gplan?.L.pc===80,'초안 적용 실패');
+  const rain=rainOut;try{ rainOut=()=>false;processDay(); }finally{rainOut=rain;}
+  const rec=G.games[0], q=G.mail.find(x=>x.gpBrief?.type==='post');
+  ok(rec?.gpReview&&q?.sgid===rec.gid&&q.day===rec.day,'복기와 경기 기록 연결 안 됨');
+  ok(q.body.includes('한도 80구')&&q.body.includes('합의한 타순')&&q.gpBrief.rows.length>=7,'합의 대비 결과 누락');
+  const bundle=JSON.stringify({mail:G.mail,games:G.games,gplan:G.gplan});
+  ok(JSON.stringify(svcOpen(JSON.parse(svcPack(bundle,true))))===bundle,'저장 압축 후 작전 내용 변경');
+  ok(rec.gpReview.keyStats.length===3&&rec.gpReview.reel.every(i=>rec.gpReview.cues[i]),'작전 요약 또는 장면 설명 누락');
+  const rows=JSON.stringify(q.gpBrief); G.day++;gpClear();G.players[game.ours.id].name='이름 변경';
+  gpReviewMail(rec);
+  ok(JSON.stringify(q.gpBrief)===rows&&G.mail.filter(x=>x.sgid===rec.gid&&x.gpBrief).length===1,'재생성·오늘 명단에 따라 과거 복기가 달라짐');
+  ok(!G.stops.some(x=>x.gpBrief)&&!q.imp,'경기 보고로 진행 중단');
+});
+T('[전술회의1215] 홈·원정별 실제 작전 횟수와 선수, 도루 외 진루, 타석별 수비, 선발 변경과 재생 위치를 구분한다',()=>{
+  fresh(); const {U,opp}=gpFixture1215(); G.day=G.cal.open+2;
+  for(const p of actOf(U))if(!p.isP)p.r.spd=80; /* include real attempts independent of a randomly drafted slow roster */
+  const D=gplDefault();D.tac.st=2;D.tac.bu=2;D.tac.ph=2;D.tac.pr=2;D.pc=80;D.late=1;D.lnR.reverse();D.lnL.reverse();
+  for(const id of [D.pen.cl,...D.pen.su,...D.pen.mr,...D.pen.mu,D.pen.lr].filter(Boolean))D.pi[id]={cd:1};
+  D.field.rules=[gpFieldRule('base',{id:'dp',od:'deep'})];gpSubmit(D);
+  let running=0;
+  for(let game=0;game<6;game++){
+    const [h,a,side,other]=game%2?[U,opp,'h','a']:[opp,U,'a','h'];
+    __seed(145+game); const raw=simGame(G.day,h,a,false);
+    ok(raw.S[side].gpTrace&&!raw.S[other].gpTrace,'다른 구단 기록 생성');
+    const t=raw.S[side].gpTrace, n=raw.S[side].tacN;
+    const r=__rngCalls(), g=gameRecord(G.day,h,a,raw,'정규시즌'), report=g.gpReview;
+    ok(report&&report.reel.every(i=>g.pbp[i])&&report.reel.length<=7,'존재하지 않는 재생 위치');
+    ok(report.head.includes('합의 적용')&&report.rows[0][0].includes('일치'),'합의 정보 누락');
+    ok(report.rows.some(([title,text])=>title==='선수별 지시'&&text.includes('접전만')),'불펜 개인 지시 결과 누락');
+    ok(t.scored.length===g[side+'s']&&t.scored.every(([half,i,id])=>g.pbp[i][0]===half&&g.box[side].bat.some(b=>b.id===id&&b.r)),'득점 주자와 실제 박스스코어 불일치');
+    const steals=t.events.filter(x=>x[0]==='st'), stealRow=report.rows.find(x=>x[0].startsWith('도루'));
+    running+=steals.length;
+    ok(steals.length===(n.st||0)&&steals.every(x=>['SB','CS'].includes(g.pbp[x[2]][1])&&!g.pbp[x[2]][5]),'도루가 아닌 플레이가 포함됨');
+    const f=Object.values(t.field).reduce((v,x)=>v+x.pa,0);
+    ok(f===g.pbp.filter(x=>typeof x[1]==='number'&&x[0]%2===+(side==='a')).length,'대형이 이어진 타석 집계 '+f);
+    g.pbp.push([side==='h'?1:0,'SB',g.box[side].bat[0].id,0,[0,0,0],'WP']);
+    const again=gpReviewMake(g,raw.S[side]);
+    ok(again.rows.find(x=>x[0].startsWith('도루'))[1]===stealRow[1],'폭투를 도루로 집계');
+    g.box[side].lineup[0].pos='X';
+    ok(gpReviewMake(g,raw.S[side]).rows[0][1].includes('1번 '),'달라진 수비 위치 누락');
+    ok(__rngCalls()===r,'결과 정리가 본게임 난수를 소비');
+  }
+  ok(running>0,'도루가 한 번도 없는 시나리오');
+});
+T('[전술회의1215] 진루 이후 득점은 같은 주자의 해당 출루에만 기록하고 같은 이닝의 다음 타석이나 다음 회는 제외한다',()=>{
+  const plays=[[0,'SB',12,0,[0,12,0]],[0,7,1,'SAC',1,[0,0,12]],[0,'SB',12,1,[0,0,0],'PB',[1,0]],
+    [0,24,1,'1B'],[0,24,1,'HR'],[2,22,1,'HR']];
+  const log={scored:[[0,2,12],[0,4,24],[2,5,23]]};
+  ok(gpHomePlay(log,plays,['st',0,0],12)===2&&gpHomePlay(log,plays,['bu',0,1],12)===2,'포일 득점 누락');
+  ok(gpHomePlay(log,plays,['pr',0,1],24)==null&&gpHomePlay(log,plays,['pr',0,1],23)==null,'새 타석 또는 다음 회 득점 합산');
+  ok(gpHomePlay(log,plays,['st',0,3],12)==null,'이미 들어온 득점 합산');
+});
+T('[전술회의1215] 중계 중에는 다음 경기와 뒷경기까지 가리고 이전 경기의 기록은 유지한다',()=>{
+  fresh(); const {U,opp}=gpFixture1215(); G.day=G.cal.open;
+  const rec={day:G.day,home:U,away:opp,hs:5,as:4,gid:91,res:'승',dh:1,gpReview:{type:'post',rows:[['전술','도루']],head:'합의',follow:'준비'}};
+  const a=gpReviewMail(rec), b=gpReviewMail({...rec,gid:92,dh:2});
+  ok(a&&b&&a.id!==b.id&&G.mail.filter(x=>x.gpBrief).length===2,'같은 점수 두 경기 합쳐짐');
+  ok(gpBriefHeld(a,rec)&&gpBriefHeld(b,rec)&&gpBriefHeld({day:G.day,gpBrief:{type:'pre'}},rec),'뒷경기 또는 다음 대진 노출');
+  ok(!gpBriefHeld(a,{...rec,gid:92})&&!gpBriefHeld({day:G.day-1,gpBrief:{type:'pre'}},rec),'이전 경기까지 숨김');
+  ok(!gpReviewMail({...rec,home:opp,away:opp,gid:93})&&!gpReviewMail({...rec,gid:94,gpReview:null}),'다른 구단이나 옛 경기 소식 생성');
+});
+
+T('[전술회의1215] 비로 중단된 경기는 재개 뒤에 한 번만 복기하고 중단 당시의 타순과 투구 한도를 사용한다',()=>{
+  fresh(); const {U,opp}=gpFixture1215();
+  G.day=G.cal.open+3;
+  const D=gplDefault();D.lnL.reverse();D.lnR.reverse();D.pc=80;D.tac.st=2;
+  ok(!gpSubmit(D).err.length,'중단 전 합의 실패');
+  const g=simGame(G.day,U,opp,false,{halt:{inn:3}});
+  ok(g.susp&&g.snap&&!G.mail.some(q=>q.gpBrief?.type==='post'),'중단만으로 경기 결과를 알림');
+  const snap=JSON.parse(JSON.stringify(g.snap)), saved=suspThaw(snap).S.h.gpTrace;
+  ok(saved&&saved.cap===80&&saved.planned.length===9,'중단 시점의 운영 계획이 저장되지 않음');
+  G.day++;
+  gpClear();
+  const next=gplDefault();next.pc=100;next.tac.st=0;
+  ok(!gpSubmit(next).err.length,'다음 경기 합의 실패');
+  const resumed=simGame(G.day,U,opp,false,{resume:snap});
+  ok(resumed.resumed&&resumed.S.h.gpTrace.cap===80&&resumed.S.h.gpTrace.tac.st===2,'재개 중 새 합의가 끼어듦');
+  const rec=gameRecord(G.day,U,opp,resumed,'서스펜디드 재개');
+  keepGame(rec);
+  const reports=G.mail.filter(q=>q.gpBrief?.type==='post');
+  ok(reports.length===1&&reports[0].sgid===rec.gid&&reports[0].body.includes('한도 80구')&&reports[0].body.includes('합의한 타순'),'중단 당시 합의 복기 누락');
+  ok(G.gplan.L.pc===100&&G.gplan.L.tac.st===0,'재개 이후 쓸 계획 손실');
+});
+
 
 
 T('[QC 12-15 단장 일정] 유소년 대회 조회는 주간 기록 보존, 실제 개최만 이번 주 1회 사용',()=>{

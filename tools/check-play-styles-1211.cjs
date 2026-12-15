@@ -22,16 +22,16 @@ const {openSiteGame}=require('./lib/open-site-game.cjs');
         A.player(String(p.id));A.ptab('abil');
         return {id:p.id,labels:playStyles(p).map(k=>TRAIT_TEXT[k][0]),keys:playStyles(p)};
       });
-      // Old profile chips → full labels and effects in the trait card.
+      // 12-12 old→new: the trait guide replaced profile chips. Check both the displayed labels and the keyed effects.
       const chips=page.locator('#sheet .traits-player:visible');await chips.waitFor();
       const rows=chips.locator('.trait-line');
       assert.ok(data.labels.length>0);
-      assert.deepEqual(await rows.locator('summary').allTextContents(),data.labels);
+      assert.deepEqual(await rows.locator('summary').allInnerTexts(),data.labels);
       assert.deepEqual(await rows.evaluateAll(es=>es.map(e=>e.dataset.k)),data.keys.map(k=>'play-style:'+data.id+':'+k));
       const fit=async()=>{const d=await page.evaluate(()=>({w:innerWidth,h:innerHeight,sw:document.documentElement.scrollWidth,sh:document.documentElement.scrollHeight}));assert.ok(d.sw<=d.w+1,'horizontal overflow '+JSON.stringify(d));if(width>1000)assert.ok(d.sh<=d.h+1,'PC page scroll '+JSON.stringify(d));};
       await chips.scrollIntoViewIfNeeded();await fit();await page.screenshot({path:path.join(out,'profile-'+width+'.png')});
       await rows.first().locator('summary').click();const description=rows.first().locator('p.trait-effect');assert.ok((await description.innerText()).length>10);
-      await page.waitForFunction(()=>{const p=document.querySelector('.trait-line[open] p.trait-effect');if(!p)return false;p.scrollIntoView({block:'nearest'});const r=p.getBoundingClientRect(),x=Math.min(innerWidth-1,Math.max(1,r.left+r.width/2)),y=Math.min(innerHeight-1,Math.max(1,r.top+r.height/2));return r.top>=0&&r.bottom<=innerHeight&&document.elementFromPoint(x,y)?.closest('.trait-line')===p.closest('.trait-line');});await fit();
+      await page.waitForFunction(()=>{const p=document.querySelector('#sheet .trait-line[open] .trait-effect');if(!p)return false;p.scrollIntoView({block:'nearest'});const r=p.getBoundingClientRect(),x=Math.min(innerWidth-1,Math.max(1,r.left+r.width/2)),y=Math.min(innerHeight-1,Math.max(1,r.top+r.height/2));return r.top>=0&&r.bottom<=innerHeight&&document.elementFromPoint(x,y)?.closest('.trait-line')===p.closest('.trait-line');});await fit();
       await page.screenshot({path:path.join(out,'explain-'+width+'.png')});
       if(process.env.STYLE_ONLY==='explanation'){assert.deepEqual(errors,[]);console.log('PASS '+width+' visible trait explanation');await page.close();continue;}
       const perPA=await page.evaluate(()=>{
@@ -44,7 +44,7 @@ const {openSiteGame}=require('./lib/open-site-game.cjs');
       assert.equal(await page.locator('.play-style-stats:visible dd').first().innerText(),perPA,'pitches per appearance from the simulated game');
       await page.locator('.play-style-stats:visible').first().scrollIntoViewIfNeeded();await fit();
       await page.screenshot({path:path.join(out,'records-'+width+'.png')});
-      await page.evaluate(()=>{closeSheets();A.go('roster:gplan');const p=playersOf(G.user).find(p=>playStyles(p).includes('first')||playStyles(p).includes('cut'));UI.gpMenu=p.id;const D=gpDraft();D.pi[p.id]={ap:playStyles(p).includes('first')?0:2};render();});
+      await page.evaluate(()=>{closeSheets();A.go('roster:gplan');A.gpTab('off');const p=playersOf(G.user).find(p=>playStyles(p).includes('first')||playStyles(p).includes('cut'));UI.gpMenu=p.id;const D=gpDraft();D.pi[p.id]={ap:playStyles(p).includes('first')?0:2};render();});
       assert.match(await page.locator('.gpm-trait-warn:visible').innerText(),/성향과 맞지 않는 지시/);await fit();
       await page.screenshot({path:path.join(out,'instruction-'+width+'.png')});assert.deepEqual(errors,[],'browser errors');
       console.log('PASS '+width+'x'+height+' profile, explanation, real-match records, conflicting instruction, layout');await page.close();

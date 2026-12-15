@@ -8,6 +8,12 @@ const MAIL_CONTRACT_ENDED='이미 연봉 계약을 확정했거나 협상 기간
 const mailHoldAction=a=>a.a==='holdPay'||a.a==='holdMid';
 const mailOldYear=m=>dobj(mailStamp(m)).y!==G.year;
 function mailActionStatus(m,a){
+  if(m.gpBrief){
+    if(G.unemp||m.ctx?.tid!==G.user)return mailEnd(MAIL_CLUB_TXT,true);
+    if(a.a==='gpReviewBox'&&!(G.games||[]).some(g=>g.gid===m.sgid))
+      return {label:'보관 종료',text:'이 경기의 박스스코어 보관 기간이 지났습니다.'};
+    if(m.gpBrief.type==='pre'&&m.gpBrief.d<=G.day)return {label:'지난 경기',text:'이 경기의 준비 기간이 지났습니다.'};
+  }
   if(a.a==='medRest'){ if(!injRiskMailRestOpen(m,a))return mailEnd('보고일로부터 7일이 지나 휴식 요청 기간이 끝났습니다.',true);
     if(!a.done&&(G.unemp||(m.ctx?.tid!=null&&m.ctx.tid!==G.user)))return mailEnd(MAIL_CLUB_TXT,true); /* report from a former club (job change) */
     if(!a.done){ const b=injRiskRestBlock(G.players[+a.v]); if(b)return mailEnd(b,true); } }
@@ -81,6 +87,7 @@ function mailStatus(m){
   const v=mailStatus0(m);M.set(m,v);return v;
 }
 function mailStatus0(m){
+  if(m.gpBrief)return mailActionStatus(m,{a:'gpPrepOpen'})||null;
   const H=(m.acts||[]).filter(mailHoldAction);
   if(m.closed&&m.closed.text!==MAIL_CLUB_TXT&&!(H.length&&m.closed.text===MAIL_CONTRACT_ENDED))return m.closed; /* 이전 저장에 잘못 캐시된 미계약 완료 상태도 실제 대상과 다시 대조한다. */
   if(m.done)return mailEnd('이미 처리한 소식입니다.');

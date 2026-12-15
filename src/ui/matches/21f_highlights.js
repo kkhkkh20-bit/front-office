@@ -156,7 +156,7 @@ function castSegment(g,q,total){
   const head=cHalfTxt(q.half)+' · '+runners+' '+cHlBases(b.bases);
   return `<section class="cs-hl" style="${castClubStyle(tid)}">
     <div class="cs-hl-side">${castBadge(tid,46)}</div>
-    <div class="cs-hl-copy"><header><b>${head}</b><span>${esc(castSituation(b))}</span></header>
+    <div class="cs-hl-copy"><header><b>${head}</b><span>${esc(q.cue||castSituation(b))}</span></header>
      <span>${esc(match.text+balls)}${match.context?' <i>· '+esc(match.context)+'</i>':''}</span></div>
     <div class="cs-hl-index"><span>${UI.cast?.recap?'하이라이트':castModeLabel(UI.cast?.mode)}</span><b>${q.n}<small> / ${total}</small></b></div>
   </section>`;

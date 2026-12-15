@@ -283,7 +283,7 @@ async function cHlOpen(g,total){
   };
   const recap=UI.cast?.recap;
   el.innerHTML=`<section class="cs-hlo">
-    <header><b>${recap?'경기 하이라이트':castModeLabel(UI.cast?.mode)}</b><span>${recap?(recap.games.length>1?(recap.index+1)+' / '+recap.games.length+'경기 · ':'')+total+'개 장면':total+'개 장면 · '+cHlSegs(g,UI.cast.mode).keep.size+'개 플레이'}</span></header>
+    <header><b>${recap?.tactics?'작전 하이라이트':recap?'경기 하이라이트':castModeLabel(UI.cast?.mode)}</b><span>${recap?(recap.games.length>1?(recap.index+1)+' / '+recap.games.length+'경기 · ':'')+total+'개 장면':total+'개 장면 · '+cHlSegs(g,UI.cast.mode).keep.size+'개 플레이'}</span></header>
     <div class="cs-hlo-pair">${club('a',g.away)}<i>VS</i>${club('h',g.home)}</div>
     <footer>${esc(castVenue(g).name)} · ${dsh(g.day)}${castOpponentLine(g)?' · '+esc(castOpponentLine(g)):''}</footer>
   </section>`;
