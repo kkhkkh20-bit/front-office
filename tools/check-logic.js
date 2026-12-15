@@ -33725,6 +33725,19 @@ T('[QC 12-15 세부 편집] 기본값이 한계를 넘는 번트·구종별 대�
   ok(rt2Set(f,'adp',72)===72&&f.adapt===72&&!f.rx,'외국인 적응력은 실제 적응 값으로 편집');
   ok(__rngCalls()===calls,'세부 수치 편집 때 난수 소비');
 });
+T('[12-15b 양대리그 직접 제안] 양대 리그에서 단장이 도시 하나를 직접 제안하면 짝 도시를 게임이 골라 한 표결에 올리고, 통과하면 리그마다 한 구단씩 들어온다. 단일 리그는 짝 없음, 상한 지킴, 주 난수 불변 [확장] [양대리그]',()=>{
+  __seed(1215); fresh(); ok(expDirPair({city:'x'})===null,'단일 리그 짝'); LG2ADD(16); LG2ON(); expPaceSet('manual',true); const E=expInit(); E.stage='idle'; E.cool=null; for(const t of G.teams)t.cash=5000;
+  const r0=__rngCalls(), D=expDirCands(3); ok(D.length&&!/두 구단씩 창단해 직접 제안을 받지/.test(expDirWhy(null,3)),'양대 리그 직접 제안 가능 '+expDirWhy(null,3));
+  const x=D.find(q=>q.wide==='강원')||D[0], pr=expDirPair(x); ok(pr&&pr.city!==x.city&&!(x.wide&&pr.region===x.region)&&(pr.score>=expBar()||pr.sd>=EXP_DIR_MIN),'짝 도시 '+(pr&&pr.city)+' / '+x.city);
+  ok(__rngCalls()===r0,'후보·짝 계산 주 난수');
+  G.day=dnum(G.year,5,1); const N=G.teams.length, msg=expDirGo(x.city,3);
+  ok(E.stage==='talk'&&E.dir&&E.pair&&E.pair.city===(pr.rep||pr.city)&&E.score===Math.min(x.sd,expDirPairScore(pr))&&E.inv&&E.inv.lv===3,'제안 '+msg);
+  const calls=spVote1207(E,expNeed(E,N)); ok(calls===0&&E.stage==='approved','통과 '+E.stage+' '+calls);
+  G.unemp=true; E.userGm=false; G.day=KD(11,20); expDraft(); LG2FIX();
+  ok(G.teams.length===N+2&&[0,1].every(i=>G.teams.filter(t=>G.lg2.L[t.id]===i).length===N/2+1),'리그마다 한 구단 '+G.teams.length);
+  const t1=G.teams[N], t2=G.teams[N+1]; ok(t1.cash<t2.cash&&!t2.wide===!pr.wide,'투자 비용은 제안 도시만 '+t1.cash+'/'+t2.cash);
+  G.teams.length=EXP_MAX; ok(lg2PairExp()&&expDirPair(x)===false&&/최대/.test(expDirWhy()),'상한');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
