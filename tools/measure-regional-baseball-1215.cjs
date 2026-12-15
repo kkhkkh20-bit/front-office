@@ -547,6 +547,34 @@ if(options.full){
   G.cfg=G.cfg||{};G.cfg.popTr=options.mode;
   const first=start+Number(dobj(G.day).m>3);
   let seasons=0,director=null,requests=0;
+  // Track supply in the receiving league. Domestic contracts exclude military
+  // service and developmental slots. The second count is a snapshot of
+  // healthy, present regulars (including imports), irrespective of first-team
+  // assignment. Neither count is a request to change any roster decision.
+  const rosters=[];
+  function monthlySupply(d){
+    if(d.d!==1||d.m<4||d.m>9)return;
+    const before=count();
+    for(const t of seaTeams(d.y)){
+      const domestic=domPayOf(t.id).filter(p=>!p.ys);
+      const active=playersOf(t.id).filter(p=>!p.ys&&healthy(p));
+      const P=active.filter(p=>p.isP).length;
+      rosters.push({m:d.m,club:t.id,dom:domestic.length,catchers:domestic.filter(p=>dplanG(p)==='C').length,P,B:active.length-P});
+    }
+    assert.equal(count(),before,'roster read used main RNG');
+  }
+  function reportPros(y){
+    const H=G.history?.find(h=>h.y===y), gp=seasonG(), order=H?.order||[];
+    const played=order.map(t=>t.w+t.l+t.t);
+    assert.equal(order.length,seaTeams(y).length,'missing league standings '+y);
+    assert.equal(rosters.length,6*order.length,'monthly roster samples '+y);
+    const low=k=>Math.min(...rosters.map(r=>r[k]));
+    console.log(y,'pro',JSON.stringify({clubs:order.length,scheduled:gp,games:played.reduce((a,b)=>a+b,0)/2,
+      minGames:Math.min(...played),maxGames:Math.max(...played),samples:rosters.length,minDomestic:low('dom'),
+      minCatchers:low('catchers'),minPitchers:low('P'),minFielders:low('B'),short:rosters.filter(r=>r.B<9||!r.P).length}));
+    assert.ok(played.every(g=>g>=gp),'short regular season '+y);
+    rosters.length=0;
+  }
   function runDirector(d){
     if(!director&&G.amFill&&d.d===3&&d.m<=6){
       const n=hsDirOpenings().find(n=>G.schools[n]?.fill&&G.teams.some(t=>amLocalReach(G.schools[n],t.id)));
@@ -586,6 +614,7 @@ if(options.full){
     assert.ok(i<(options.full+1)*370,'season did not advance');
     const before=G.year;advance('day');const d=dobj(G.day);
     if(options.director)runDirector(d);
+    monthlySupply(d);
     if(G.year!==before){
       checkRegistry();
       const ids=new Set(),rosters=amRosters(G.year);
@@ -599,6 +628,7 @@ if(options.full){
       const S=G.amL, T=S.tour.uc, p=amProPicks(G.year), all=amLocalPrograms();
       seasons++;
       assert.equal(S.y,first+seasons-1);
+      reportPros(G.year);
       assert.ok(S.done&&T?.ch&&T.rd.length===3&&T.rd[0].length===4,'eight-team crown');
       assert.equal(Object.keys(colSt().P).length,AREA.flatMap(a=>a.un).length);
       for(const g of amRecaps(S))for(const k of ['a','h'])assert.equal(g.line[k].reduce((sum,v)=>sum+(+v||0),0),g[k+'s']);

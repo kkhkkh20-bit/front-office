@@ -34276,6 +34276,37 @@ T('[12-15 선수추천] 전 소속 구단 경력은 지도자 재직 기록만 �
   o.a=[];ok(!has(),'떠난 코치의 이력을 재사용');
   ok(__rngCalls()===calls&&__rngState()===seed,'근무 이력 주 난수');
 });
+T('[12-15 선수수급] 첫 대학 시즌에도 졸업 자료 없이 등록 44명, 재생 명단과 캐시 분리, 원래 선수 보존',()=>{
+  fresh();const y=regionalPrep1215(), [n,other]=AREA.flatMap(a=>a.un);
+  delete G.hs4;
+  const all=()=>Object.values(amPipe().L).filter(e=>e.c&&amGrade(e,y)>0&&amGrade(e,y)<=4);
+  if(all().length<HS4_COL_ROSTER)amGenCohort(y+1,true,AM_NC());
+  const list=all();
+  for(const e of list)if(e.s===n)e.s=other;
+  _amRos=null;
+  const squad=()=>{const t=amRosters(y)[n];return t.B.concat(t.P);};
+  const needed=HS4_COL_ROSTER+1-squad().length;
+  ok(needed>0&&list.length>=needed,'대학 신입생 표본');
+  for(const e of list.slice(0,needed))e.s=n;
+  const calls=__rngCalls(),seed=__rngState(),raw=JSON.stringify(amPipe().L);
+  const replay=()=>{HSD_REPLAY++;try{return squad();}finally{HSD_REPLAY--;}};
+  const old=replay(), active=squad();
+  ok(old.length===45&&active.length===44&&!G.hs4,'첫 졸업 이전 정원');
+  const names=L=>L.filter(u=>u.kind!=='f').map(u=>u.id).sort().join(',');
+  ok(names(old)===names(active)&&raw===JSON.stringify(amPipe().L),'입부 학생 기록 유실');
+  ok(replay().length===45&&squad().length===44,'재생과 현 시즌의 명단 혼용');
+  ok(__rngCalls()===calls&&__rngState()===seed,'정원 적용 주 난수');
+});
+T('[12-15 선수수급] 대학 지원자 구성이 한쪽에 치우쳐도 선발 야수 9명과 투수 4명 확보',()=>{
+  const make=(n,kind)=>Array.from({length:n},(_,id)=>({kind,id}));
+  for(const [b,p] of [[9,39],[42,4]]){
+    const t={B:make(b,b===9?'f':'e'),P:make(p,p===4?'f':'e')};
+    hs4LimitRoster(t);
+    ok(t.B.length+t.P.length===HS4_COL_ROSTER&&t.B.length>=9&&t.P.length>=4,'대학 등록 '+b+'/'+p);
+    const kept=JSON.stringify(t);hs4LimitRoster(t);
+    ok(kept===JSON.stringify(t),'두 번째 등록에서 추가 제외');
+  }
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;

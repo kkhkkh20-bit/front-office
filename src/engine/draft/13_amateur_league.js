@@ -209,7 +209,11 @@ function amFillRow(S,sch,ey,isP,i){ const r=S&&S.fr&&S.fr[sch]&&S.fr[sch][ey]&&S
 /* 그해 학교별 선수단(경기 단위). 진행 중 시즌은 메모리에 한 번만 만든다 */
 /* 아마 경기에 나갈 수 있는 후보(카페 11-17 프로 선수 아마 기록): 어느 구단과도 계약하지 않은 올해 후보만. 지명·트라이아웃·육성 계약·해외 복귀 계약을 한 선수는 그날부터 아마 경기에 나오지 않는다(모든 구단 같다) */
 const amPlayable=(p,y)=>!!p&&!!p.prospect&&p.team==null&&!(p.draft&&p.draft.y<y);
-function amRosters(y){ const key=y+':'+(G.draftClass||[]).length+':'+Object.keys(amPipe().L).length+':'+Object.keys(amFS().cv).length;
+function amRosters(y){
+  // The first live U-league season predates the first high-school graduation
+  // record. A historical simulation must never supply the live lineup cache.
+  const limitCollege=!WORLD_BUILD&&!HSD_REPLAY&&(!!G.hs4||y===G.year&&amOn());
+  const key=y+':'+(G.draftClass||[]).length+':'+Object.keys(amPipe().L).length+':'+Object.keys(amFS().cv).length+':'+Number(limitCollege);
   if(_amRos&&_amRos.k===key&&_amRos.g===G){ const m0=_amRos.m; if(_amRos.pu.every(u=>amPlayable(u.src,y)))return m0; /* 같은 날 사이에 계약한 후보는 명단에서 뺀다(명단 길이가 같아도) */
     for(const n in m0)for(const k of ['B','P'])m0[n][k]=m0[n][k].filter(u=>u.kind!=='p'||amPlayable(u.src,y)); _amRos.pu=_amRos.pu.filter(u=>amPlayable(u.src,y)); return m0; }
   const m={}; const add=(sch,lvl,u)=>{ const R0=m[sch]||(m[sch]={lvl,B:[],P:[]}); (u.isP?R0.P:R0.B).push(u); };
@@ -217,7 +221,7 @@ function amRosters(y){ const key=y+':'+(G.draftClass||[]).length+':'+Object.keys
   for(const e of Object.values(amPipe().L)){ const g=amGrade(e,y); if(g<1||g>(e.c?4:3)||!known(e.s))continue; add(e.s,e.c?'col':'hs',amUnit(e,'e',e.s,e.c?'col':'hs',y)); }
   if(y===G.year)for(const id of G.draftClass||[]){ const p=G.players[id]; if(!amPlayable(p,y)||p.ovsRet||p.hs4Campus||!p.school||!known(p.school))continue; const lvl=p.college?'col':'hs'; add(p.school,lvl,amUnit(p,'p',p.school,lvl,y)); }
   const all=[...AREA.flatMap(a=>a.hs.map(n=>[n,'hs'])),...AREA.flatMap(a=>a.un.map(n=>[n,'col']))];
-  for(const [n,lvl] of all){ const R0=m[n]||(m[n]={lvl,B:[],P:[]}); for(const f of amFill(n,y,lvl,amLvOf(n),false,true))(f.isP?R0.P:R0.B).push(amUnit(f,'f',n,lvl,y)); if(lvl==='col'&&G.hs4&&!WORLD_BUILD&&!HSD_REPLAY)hs4LimitRoster(R0); }
+  for(const [n,lvl] of all){ const R0=m[n]||(m[n]={lvl,B:[],P:[]}); for(const f of amFill(n,y,lvl,amLvOf(n),false,true))(f.isP?R0.P:R0.B).push(amUnit(f,'f',n,lvl,y)); if(lvl==='col'&&limitCollege)hs4LimitRoster(R0); }
   const pu=[]; for(const n in m)for(const u of m[n].B.concat(m[n].P))if(u.kind==='p')pu.push(u);
   _amRos={k:key,g:G,m,pu}; return m; }
 /* ---------- 시즌 상태 ---------- */

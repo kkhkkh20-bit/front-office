@@ -66,10 +66,12 @@ function hs4Program(offer,programs,slots){
 function hs4LimitRoster(T){
   let excess=T.B.length+T.P.length-HS4_COL_ROSTER;
   if(excess<=0)return;
+  // Keep enough of each group to field a team even with a lopsided intake.
+  const removable=(pool,kind)=>pool.length>(pool===T.B?9:4)?pool.findLastIndex(u=>u.kind===kind):-1;
   for(const kind of ['f','e','p']){
     while(excess>0){
       const pool=T.B.length>T.P.length?T.B:T.P, other=pool===T.B?T.P:T.B;
-      const i=pool.findLastIndex(u=>u.kind===kind), j=i<0?other.findLastIndex(u=>u.kind===kind):-1;
+      const i=removable(pool,kind), j=i<0?removable(other,kind):-1;
       if(i>=0)pool.splice(i,1); else if(j>=0)other.splice(j,1); else break;
       excess--;
     }
