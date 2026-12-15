@@ -30,11 +30,12 @@ function legendMigrate(){ const S=G&&G.legend; if(!S||typeof S!=='object')return
 function legPers(id,loy){ const x=legU('legPers',id)+(Number.isFinite(loy)?(loy-12)/40:0); return x>.64?'loyal':x<.3?'crit':'out'; }
 /* --- who: deterministic, read-only --- */
 let _legC=null;
-function clubLegends(tid,playersOnly=false){ if(tid==null||typeof G==='undefined'||!G||!team(tid))return []; const key=[G.day,(G.ob||[]).length,(G.legends||[]).length,G.plog&&G.plog.p?Object.keys(G.plog.p).length:0,(G.history||[]).length,(G.retNos||[]).length,(G.discL||[]).length,G.chronN||0].join(':');
+function clubLegends(tid,playersOnly=false){ if(tid==null||typeof G==='undefined'||!G||!team(tid))return []; const key=[G.day,G.rosterSet?.heritage?.people.length||0,(G.ob||[]).length,(G.legends||[]).length,G.plog&&G.plog.p?Object.keys(G.plog.p).length:0,(G.history||[]).length,(G.retNos||[]).length,(G.discL||[]).length,G.chronN||0].join(':');
   if(!_legC||_legC.g!==G||_legC.k!==key)_legC={g:G,k:key,m:{}}; const cacheKey=tid+':'+playersOnly; if(_legC.m[cacheKey])return _legC.m[cacheKey];
   /* owner 12-03: the speaking legends are the club figures of the top two tiers (22e clubFigures) */
   const L=[]; let F=[]; try{ F=clubFigures(tid); }catch(e){}
   for(const f of F){ if(f.tier!=='leg'&&f.tier!=='sym')continue;
+    if(f.src==='lore'&&f.id?.startsWith('lore:rs:')&&!clubLorePerson(f.id)?.meet)continue;
     if(playersOnly&&f.src!=='ob'&&!(f.src==='lore'&&f.role==='선수'))continue; if(f.age!=null&&f.age>85)continue; const o=f.src==='ob'?(G.ob||[]).find(q=>q.id===f.ob):null;
     const score=f.src==='lore'?(f.tier==='leg'?75:55)+(f.retNo?5:0):f.src==='ob'?(f.war||0)+f.ys*1.5+(f.retNo?25:0)+(f.hof?12:0):f.ys*3+(f.ti||0)*10+20;
     const x={id:f.id,src:f.src,name:f.name,role:f.role,tier:f.tier,no:f.no,pos:f.pos,g:legGroupPos(f.src==='staff'?'':f.pos),tid,ys:f.src==='lore'?null:f.ys,war:f.war,retNo:f.retNo,hof:f.hof,retY:f.retY,age:f.age??null,career:f.src==='lore'?f.years:'',sum:f.src==='lore'?f.sum:'',score,pers:legPers(f.id,o&&o.pers&&o.pers.loy),busy:f.busy||null,media:!!(o&&o.path==='media')};

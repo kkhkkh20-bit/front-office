@@ -311,7 +311,7 @@ function exlAutoPhotos(sheets,names){
   const out={...sheets}, clubs=exlClubKeys(sheets), named=new Set();
   const logo=exlText(rsLeagueLogo(sheets)?.[1]);
   const cells=logo?[{v:logo}]:[];
-  for(const [sheet,label] of [['선수','사진'],['구단','로고'],['구단','구단주 사진'],['스태프','사진'],['해외선수','사진']]){ const R=sheets[sheet]; if(!Array.isArray(R)||!R.length)continue; const i=R[0].map(exlText).indexOf(label); if(i<0)continue; for(const r of R.slice(1)){ const v=exlText(r?.[i]); if(v&&!EXL_IMAGE_OFF.includes(v))cells.push({v}); } }
+  for(const [sheet,label] of [['선수','사진'],['구단','로고'],['구단','구단주 사진'],['구단','구장 전경'],['스태프','사진'],['해외선수','사진']]){ const R=sheets[sheet]; if(!Array.isArray(R)||!R.length)continue; const i=R[0].map(exlText).indexOf(label); if(i<0)continue; for(const r of R.slice(1)){ const v=exlText(r?.[i]); if(v&&!EXL_IMAGE_OFF.includes(v))cells.push({v}); } }
   for(const p of exlImagePick(cells,pics).pick.values())named.add(p);
   const free=pics.filter(n=>!named.has(n)), logoF=[], staffF=[], playerF=[];
   for(const n of free){ const {dirs}=exlFileParts(n); if(dirs.some(d=>EXL_LOGO_DIR.test(d)))logoF.push(n); else if(dirs.some(d=>EXL_STAFF_DIR.test(d)))staffF.push(n); else playerF.push(n); }
@@ -365,7 +365,7 @@ function exlImageRename(book,ren){
   const out={...book};
   const logo=rsLeagueLogo(book);
   if(logo&&ren.league&&exlText(logo[1]))out[RS_SHEET]=book[RS_SHEET].map(r=>r===logo?[r[0],ren.league]:r);
-  for(const [sheet,label] of [['선수','사진'],['구단','로고'],['구단','구단주 사진'],['스태프','사진'],['해외선수','사진']]){
+  for(const [sheet,label] of [['선수','사진'],['구단','로고'],['구단','구단주 사진'],['구단','구장 전경'],['스태프','사진'],['해외선수','사진']]){
     const rows=book[sheet]; if(!Array.isArray(rows)||!rows.length)continue;
     const i=rows[0].map(exlText).indexOf(label); if(i<0)continue;
     out[sheet]=rows.map((r,j)=>{ if(!j||!Array.isArray(r))return r; const to=ren[exlImageKey(r[i])]; if(!to)return r; const c=r.slice(); c[i]=to; return c; });
@@ -380,12 +380,13 @@ function exlImageSrc(key,g=G){
 function exlImageName(key,g=G){
   const src=exlImageSrc(key,g), ext=/^data:image\/(png|webp|jpeg|gif)/.exec(src)?.[1];
   if(!ext)return '';
-  return (key==='league'?'league':key.startsWith('club:')?'club-'+key.slice(5):key.startsWith('staff:')?'staff-'+key.slice(6):'p'+key.slice(2))+'.'+(ext==='jpeg'?'jpg':ext);
+  return (key==='league'?'league':key.startsWith('club:')?'club-'+key.slice(5):key.startsWith('park:')?'park-'+key.slice(5):key.startsWith('staff:')?'staff-'+key.slice(6):'p'+key.slice(2))+'.'+(ext==='jpeg'?'jpg':ext);
 }
 /* every image a workbook names, by its file path inside an image zip */
 function exlImageFiles(g=G){
   const out={};
   const league=exlImageName('league',g); if(league)out['logos/'+league]=patchImage('league',g);
+  for(const t of g.teams){ const key='park:'+t.id,n=exlImageName(key,g); if(n)out['photos/'+n]=patchImage(key,g); }
   for(const t of g.teams){ const n=exlImageName('club:'+t.id,g); if(n)out['logos/'+n]=exlImageSrc('club:'+t.id,g); }
   for(const p of Object.values(g.players)){ const n=exlImageName('p:'+p.id,g); if(n)out['photos/'+n]=exlImageSrc('p:'+p.id,g); }
   for(const a of g.abroad||[])if(a.rsSource&&!g.players[a.id]){
@@ -403,7 +404,7 @@ function exlImagePut(key,cell,images){
   if(err)return err;
   if(key.startsWith('club:')){ const t=G.teams[+key.slice(5)]; if(t?.logo?.img){delete t.logo.img; delete t.logo.imgSmall;} }
   else if(G.cimg){ delete G.cimg[key]; if(G.cimgO)delete G.cimgO[key]; }
-  edrCommit('cosm',(key==='league'?'리그 로고':key.startsWith('staff:')?'스태프 사진':key.startsWith('club:')?tfull(+key.slice(5))+' 로고':(G.players[+key.slice(2)]?.name||'')+' 사진')+(off?' 되돌림':' 변경'),false);
+  edrCommit('cosm',(key==='league'?'리그 로고':key.startsWith('staff:')?'스태프 사진':key.startsWith('club:')?tfull(+key.slice(5))+' 로고':key.startsWith('park:')?tfull(+key.slice(5))+' 구장 전경':(G.players[+key.slice(2)]?.name||'')+' 사진')+(off?' 되돌림':' 변경'),false);
   return '';
 }
 const exlTeamName=id=>id==null?'소속 없음':tfull(id);
@@ -971,6 +972,7 @@ function exlPlayerNew(v,clubs,roster=false){
   exlLateApply(p,later);
   // Default potential follows the final ratings: a young player keeps some headroom.
   if(P.pot==null){ p.pot=exlDefPot(p,name,v.birth); exlPotAuto.add(id); }
+  else if(roster&&!p.foreign)p.potS=1; // A creator's supplied ceiling is already a final grade, including on workbook round trips.
   if(ht!=null)cosmSetBody(id,ht,wt);
   if(roster&&role)p.role=role;
   if(v.no!=null){ if(roster)playerNoWrite(p,+v.no); else setPlayerNo(id,v.no); }
