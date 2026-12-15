@@ -36259,7 +36259,12 @@ T('[12-15 이적자금] 단장 취임 첫날부터 FA 공시·입찰·계약과 
   });
 });
 T('[12-15 이적자금] 상위 40명 밖 재계약·FA 유보·거래 부담과 과거 저장 재로드',()=>{
-  const {u,p,a}=faPortfolio15(),r=b3Of(u),t=team(u),Y=r.fy;
+  const {u,p,a}=faPortfolio15();
+  // The FA fixture advances to November without closing the season.
+  // Use the winter budget that actual post-settlement trades draw on.
+  G.last={...(G.last||{}),y:G.year,tid:u};
+  const r=b3Of(u),t=team(u),Y=r.fy;
+  ok(Y===G.year+1&&preSeason(Y)&&tradeOpen(),'준비: 겨울 이적자금과 거래 기간');
   G.fa.offers[p.id]=a;
   const offer=faOpenBids(u)[0];
   ok(offer&&offer.annual===600,'제안');
@@ -36268,7 +36273,9 @@ T('[12-15 이적자금] 상위 40명 밖 재계약·FA 유보·거래 부담과 
   q.sal++;apDirty();
   ok(signFunds(u)===s-1&&b3Left(u,'o')===o&&b3Left(u,'p')===p0,'상한 산정 밖 급여');
   const other=domestic(otherT()).find(x=>!x.foreign&&!x.ys&&!x.mil&&!x.draft&&x.sal>100);
+  other.newSal=other.sal+50; apDirty();
   const get=[other.id],cash=300,w=tradeSalChg([],get).yr;
+  ok(w===other.newSal&&tradeFunding(u,[],get,cash).wages===w,'겨울에는 합의한 다음 시즌 연봉을 전액 인수');
   ok(tradeCapPay(u)>=capInfo(u).pay&&tradeCapPay(u,get)>=capPayAs(u,get,[]),'진행 중인 제안 포함');
   r.gS+=w+cash-1-signFunds(u);
   ok(tradePayCheck([],get,u,r,cash)?.funds&&tradeFunding(u,[],get,cash).after===-1,'이적료와 인수 연봉 합산');
