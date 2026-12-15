@@ -4,7 +4,7 @@
 
 - [Portraits](PORTRAITS.md) · [Caps 978](../cafe/2026-12-15-portraits-978.md) · [Gold](PORTRAITS.md#yellow-fabric) · `8eb192efc`.
 - [Editor](HANDOFF.md#editor-977) ✎ · Shift+F2. [Title](HANDOFF.md#night-1215) · [FA](HANDOFF.md#fa-979).
-- [Broadcast](HANDOFF.md#2026-12-14-codex-match-release) · [Cafe](../cafe/2026-12-14-patch-notes.md).
+- [Game prep](HANDOFF.md#game-prep-1215) · [Broadcast](HANDOFF.md#2026-12-14-codex-match-release) · [Cafe](../cafe/2026-12-14-patch-notes.md).
 - [UI](UI-FRAME.md) · [pins](UI-QA-1214.md) · [draft](UI-NOTICE-1213.md) · [colours](HANDOFF.md#colours-1214).
 
 ## work
@@ -102,4 +102,4 @@
 
 ## editor-bulk-1212-ready
 
-- 284746033 → 898159ef1. Single-club export and ID-only spreadsheet preview. Apply marks the save and excludes ladder play. Checks and captures in HANDOFF.md.
+- 284746033 → 898159ef1. Single-club export, ID-only sheet preview. Applying marks saves and bars ladder play. [QA](HANDOFF.md).
