@@ -2,6 +2,7 @@
 
 2026-12-15 KST.
 
+- [Gallery](HANDOFF.md#gallery-1215).
 - [Portraits](PORTRAITS.md) · [Caps 978](../cafe/2026-12-15-portraits-978.md) · [Gold](PORTRAITS.md#yellow-fabric) · `8eb192efc`.
 - [Editor](HANDOFF.md#editor-977) ✎ · Shift+F2. [Title](HANDOFF.md#night-1215) · [FA](HANDOFF.md#fa-979).
 - [Broadcast](HANDOFF.md#2026-12-14-codex-match-release) · [Cafe](../cafe/2026-12-14-patch-notes.md).
@@ -66,7 +67,7 @@
 
 ## long-save-crash-1212-ready
 
-- Cafe 12-12 iPhone inbox crash (75-season save): streamed autosave, render memos, 20-season pitch ledgers. Spike 701-796 -> 248-268 MB, click 204-261 ms at 4x. `long-save-crash-1212.md`.
+- [iPhone inbox crash](long-save-crash-1212.md) 75 seasons, streamed autosave, render memos, 20-season pitch ledgers. Peak 701–796 → 248–268 MB, click 204–261 ms at 4x.
 
 ## kit-crest-1212-ready
 
@@ -90,7 +91,7 @@
 
 ## delegate-defaults-1213-ready
 
-- [Easy delegation](delegate-defaults-1213.md) for draft, vacant manager and roster/YS limits. AI rules and keyed RNG. Blocks 22→0 in 3×5 seasons. Same-output passed. Other failures shared with main.
+- [Easy delegation](delegate-defaults-1213.md) draft, manager vacancy, roster/YS limits. AI rules, keyed RNG. Blocks 22→0 in 3×5 seasons. Output matched. Failures also on main.
 
 ## scout-lock-1212-ready
 
