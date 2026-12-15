@@ -33,6 +33,15 @@
 .aml .aml-pop :is(td,th),.aml .aml-lines :is(td,th){padding-inline:var(--space-1)}
 .aml .aml-pop :is(td,th):first-child{text-align:left;white-space:normal;word-break:keep-all}
 .aml-pop .num{white-space:nowrap;text-align:right}
+.aml .aml-pop button.lnk{white-space:nowrap;overflow-wrap:normal}
+.aml .aml-pop .aml-pop-stack{display:none}
+@media(max-width:480px){
+ .aml .aml-pop .aml-pop-change{display:none}
+ .aml .aml-pop .aml-pop-stack{display:block;font-size:var(--fs-ctl)}
+ #app .aml .aml-pop :is(td,th).num{width:auto;padding-inline:var(--space-1)}
+ #app .aml .aml-pop :is(td,th):first-child{padding-inline:var(--space-2) var(--space-1)}
+ #app .aml .aml-pop button.lnk{display:block;width:100%;min-height:var(--h-touch);padding-inline:0;text-align:left}
+}
 .aml-up{color:var(--good)}
 .aml-down{color:var(--warn)}
 .aml .aml-sel,.aml .aml-sel td{background:var(--sf1);color:var(--ink)}

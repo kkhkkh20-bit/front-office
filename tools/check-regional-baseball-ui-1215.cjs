@@ -336,6 +336,7 @@ const {startSiteServer}=require('./lib/site-server.cjs'),{openSiteGame}=require(
       },ask);
       assert.deepEqual(result,{ask:[ask.tid],grant:[ask.tid],player:expected?speaker:'',bud:ledger.bud,cash:ledger.cash-(expected?5:0)});
       assert.equal(await page.locator(lesson).isDisabled(),true);
+      await inView(lesson);
       await shot('director-lesson-reply');
       await page.evaluate(({n,tid})=>{
         team(tid).city=G.schools[n].area==='제주'?'광주':'제주';
@@ -344,6 +345,7 @@ const {startSiteServer}=require('./lib/site-server.cjs'),{openSiteGame}=require(
       assert.equal(await page.locator('.aml [data-am-home]').getAttribute('data-am-home'),'');
       assert.match(await page.locator('.aml-focus').innerText(),/협력 구단이 연고지를 옮겼습니다/);
       assert.equal(await page.locator('.aml-focus [data-a="amPledge"]').count(),0);
+      await selectedSchool();
       await shot('director-club-moved');
       // Reuse one team in the fixture to preview a November expansion and
       // first-season registration without advancing the entire pro calendar.
@@ -356,11 +358,56 @@ const {startSiteServer}=require('./lib/site-server.cjs'),{openSiteGame}=require(
       });
       assert.equal(await page.locator('.aml [data-am-home]').getAttribute('data-am-home'),String(expansion.old));
       assert.match(await page.locator('.aml-focus').innerText(),/내년부터 참여/);
+      assert.ok((await selectedSchool()).includes(expansion.n));
       await shot('club-next-season');
       await page.evaluate(({id,n})=>{team(id).born=G.year;A.amPartner(n);},expansion);
       assert.equal(await page.locator('.aml [data-am-home]').getAttribute('data-am-home'),String(expansion.id));
       assert.doesNotMatch(await page.locator('.aml-focus').innerText(),/내년부터 참여/);
+      assert.ok((await selectedSchool()).includes(expansion.n));
       await shot('club-first-season');
+      const table=page.locator('.aml-pop');
+      const layout=await table.evaluate(t=>{
+        const box=t.closest('.tw'), buttons=[...t.querySelectorAll('button[data-a="amArea"]')];
+        const lines=buttons.map(b=>{
+          const r=document.createRange();r.selectNodeContents(b);
+          return new Set([...r.getClientRects()].map(x=>Math.round(x.top))).size;
+        });
+        const counts=[...t.querySelectorAll('tbody tr,tfoot tr')].map(r=>(r.innerText.match(/%/g)||[]).length);
+        t.scrollIntoView({block:'start',inline:'nearest'});
+        return {count:buttons.length,wrap:Math.max(...lines),width:box.scrollWidth-box.clientWidth,counts};
+      });
+      assert.equal(layout.count,9);
+      assert.equal(layout.wrap,1,'Regional names must fit on a line');
+      assert.ok(layout.width<=1,'Regional columns clipped at '+width+'px by '+layout.width+'px');
+      assert.deepEqual(layout.counts,Array(10).fill(1),'Show one population change for each region and nationwide');
+      await shot('region-population');
+      async function inView(selector){
+        // Both the old scroll position and the new explicit destination can
+        // arrive after the first render, especially on the phone workspace.
+        await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
+        await page.waitForFunction(sel=>{
+          const el=document.querySelector(sel);
+          if(!el)return false;
+          const r=el.getBoundingClientRect();
+          let top=0,bottom=innerHeight;
+          for(let p=el.parentElement;p;p=p.parentElement)if(/auto|scroll/.test(getComputedStyle(p).overflowY)){
+            const box=p.getBoundingClientRect();
+            top=Math.max(top,box.top);bottom=Math.min(bottom,box.bottom);
+          }
+          return r.height>0&&r.top>=top-1&&r.bottom<=bottom+1;
+        },selector,{timeout:4000});
+      }
+      async function selectedSchool(){
+        await inView('.aml-focus .aml-school-head');
+        return page.locator('.aml-focus .aml-school-head').innerText();
+      }
+      await click('.aml-pop button[data-a="amArea"][data-v="부산·울산·경남"]');
+      await selectedSchool();
+      assert.equal(await page.locator('select[data-a="amArea"]').inputValue(),'부산·울산·경남');
+      const target=await page.locator('.aml-pool button[data-a="amPick"]').last().getAttribute('data-v');
+      await click('.aml-pool button[data-a="amPick"][data-v="'+target+'"]');
+      assert.ok((await selectedSchool()).includes(target));
+      await shot('school-from-end');
       await context.close();
     }
     console.log('PASS regional baseball school aid, season, playback and player links');

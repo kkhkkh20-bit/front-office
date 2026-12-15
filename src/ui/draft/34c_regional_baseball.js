@@ -41,13 +41,20 @@ function amRegionTable(regs,selected){
   const regions=Object.values(regs), sum=k=>regions.reduce((s,r)=>s+r[k],0);
   const mode=POP_TR[popTrMode()].l, next=POP_TR[G.cfg?.popTrNext]?.l;
   const change={dp:(sum('pop')/sum('pop0')-1)*100};
-  const total=`<tr><th>전국</th><th class="num">${amPopText(sum('pop'))}</th><th class="num">${amPopChange(change)}</th>
+  // Narrow tables keep each area label intact and put the change below
+  // the population. Only the visible version participates in accessibility.
+  const population=(tag,p,r)=>{
+    const tone=r.dp>=.05?'aml-up':r.dp<-.05?'aml-down':'', delta=amPopChange(r);
+    return `<${tag} class="num">${amPopText(p)}<span class="aml-pop-stack ${tone}">${delta}</span></${tag}>
+      <${tag} class="num aml-pop-change ${tone}">${delta}</${tag}>`;
+  };
+  const total=`<tr><th>전국</th>${population('th',sum('pop'),change)}
     <th class="num">${sum('active')}</th><th class="num">${sum('places')}</th><th class="num">${sum('un')}</th></tr>`;
   const rows=regions.map(r=>`<tr class="${r===selected?'aml-sel':''}">
     <td><button class="lnk" data-a="amArea" data-v="${esc(r.a)}" aria-pressed="${r===selected}">${esc(r.a)}</button></td>
-    <td class="num">${amPopText(r.pop)}</td><td class="num ${r.dp>=.05?'aml-up':r.dp<-.05?'aml-down':''}">${amPopChange(r)}</td>
+    ${population('td',r.pop,r)}
     <td class="num"><b>${r.active}</b></td><td class="num">${r.places}</td><td class="num">${r.un}</td></tr>`).join('');
-  return csec(`전국 야구부 ${hiI(amRegionHelp)}`,`<div class="tw" data-tw-scroll><table class="am-lt aml-pop"><thead><tr><th>지역</th><th class="num">인구</th><th class="num">기준 대비</th><th class="num">고교</th><th class="num">수요</th><th class="num">대학</th></tr></thead><tbody>${rows}</tbody><tfoot>${total}</tfoot></table></div>
+  return csec(`전국 야구부 ${hiI(amRegionHelp)}`,`<div class="tw" data-tw-scroll><table class="am-lt aml-pop"><thead><tr><th>지역</th><th class="num">인구<span class="aml-pop-stack">기준 대비</span></th><th class="num aml-pop-change">기준 대비</th><th class="num">고교</th><th class="num">수요</th><th class="num">대학</th></tr></thead><tbody>${rows}</tbody><tfoot>${total}</tfoot></table></div>
     <div class="aml-row"><span>인구 추세 · ${esc(mode)}${next?' → '+esc(next)+' 예약':''}</span><button class="lnk" data-a="go" data-v="league:city">도시·시장 ›</button></div>
     <p class="aml-hint">${G.amFill?'매년 9월에 인구와 모집 상황, 전적, 재정을 살피고 1월에 참가 학교를 확정합니다.':'수요는 다음 시즌 44개교 합류를 포함한 추정치입니다. 합류 뒤부터 지역별로 창단과 휴부를 심의합니다.'}</p>`,amDeskButton('cycle','심의 내역'));
 }
@@ -432,6 +439,26 @@ function amCrownPanel(S){
     ${rows.length?`<b>현재 진출권</b>${rows.join('')}`:''}</div>`;
 }
 /* A confirmation is valid only for the reviewed school, club and game date. */
+// The phone stack restores the previous scroll offset after rendering. An
+// explicit selection must reveal the school or action in that scroll owner.
+// Keep an already visible selection in place. Ignore a superseded render.
+function amRevealSchool(key){
+  const card=document.querySelector('.aml .aml-focus');
+  if(!card)return;
+  requestAnimationFrame(()=>{
+    if(!card.isConnected)return;
+    const row=Object.hasOwn(AM_SUPPORT,key)?card.querySelector('[data-a="amPledge"][data-v="'+key+'"]')?.closest('.aml-action'):null;
+    const focus=row?.querySelector('.aml-confirm')||row||card.querySelector('.aml-school-head');
+    if(!focus)return;
+    let sc=card.parentElement;
+    while(sc&&!(sc.scrollHeight>sc.clientHeight+2&&/(auto|scroll)/.test(getComputedStyle(sc).overflowY)))sc=sc.parentElement;
+    if(!sc)return;
+    const r=focus.getBoundingClientRect(), frame=sc.getBoundingClientRect();
+    if(r.top>=Math.max(0,frame.top)&&r.bottom<=Math.min(innerHeight,frame.bottom))return;
+    const dest=row?(focus===row?card.querySelector('[data-am-home]'):row):card;
+    wsTarget(sc,dest||focus);
+  });
+}
 function amDeskUpdate(changes){
   Object.assign(UI,{amPledge:null},changes);
   render();
@@ -445,8 +472,8 @@ Object.assign(A,{
     if(UI.tab!=='league'||UI.lseg!=='am'||UI.modal)A.go('league:am');
     UI.it.amhub='local'; UI.amDesk=key; render();
   },
-  amArea(v){ amDeskUpdate({amArea:v,amPick:null}); },
-  amPick(v){ amDeskUpdate({amPick:v}); },
+  amArea(v){ amDeskUpdate({amArea:v,amPick:null}); amRevealSchool(); },
+  amPick(v){ amDeskUpdate({amPick:v}); amRevealSchool(); },
   amTrendArea(v){ amDeskUpdate({amTrendArea:v}); },
   amTrendSpan(v){ amDeskUpdate({amTrendSpan:v==='recent'?'recent':'long'}); },
   amKind(v){ amDeskUpdate({amKind:v,amPick:null}); },
@@ -454,7 +481,7 @@ Object.assign(A,{
     const s=amLocalSchool(v);
     if(!s)return toast('등록된 학교가 없습니다.');
     Object.assign(UI,{amPick:s.n,amArea:s.area,amKind:'all'});
-    A.amDesk('region');
+    A.amDesk('region'); amRevealSchool();
   },
   amPledge(k,el){
     const n=el?.dataset.n, tid=Number(el?.dataset.tid), ask=!!G.unemp;
@@ -463,8 +490,9 @@ Object.assign(A,{
     if(why)return toast(why);
     const pid=k==='mentor'?amMentor(amLocalSchool(n),tid)?.id:null;
     amDeskUpdate({amPick:n,amPledge:{k,n,tid,ask,d:G.day,pid}});
+    amRevealSchool(k);
   },
-  amPledgeCancel(){ amDeskUpdate({}); },
+  amPledgeCancel(){ const k=UI.amPledge?.k; amDeskUpdate({}); amRevealSchool(k); },
   amPledgeConfirm(){
     const p=UI.amPledge; UI.amPledge=null;
     if(!p||p.d!==G.day||p.ask!==!!G.unemp||!p.ask&&p.tid!==ME()||UI.amPick!==p.n||UI.it?.amhub!=='local'){
@@ -477,7 +505,7 @@ Object.assign(A,{
       toast(ok?p.n+' · '+AM_SUPPORT[p.k].n+' 확정':tshort(p.tid)+'에서 이번 요청을 거절했습니다.');
       save();
     }
-    render();
+    render(); amRevealSchool(p.k);
   },
   amInviteGo(v){
     Object.assign(UI,{amMatchKind:'invite',amMatchPick:v,amInning:null});
