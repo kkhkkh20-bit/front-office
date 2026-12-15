@@ -226,7 +226,7 @@ function gameSettingsView({psc,ivf,dif,ret,scl},col){
     const groups={
       view:()=>pc?[foSkinPicker()+foRatingCard()+scl+moneyViewCard(),foBackground.card()+decorPhotosCard(),menu()+fullCard()]:[foSkinCard()],
       menu:()=>[menu()+scl+moneyViewCard()+fullCard()+decorPhotosCard()],
-      run:()=>[stopCard()+castDefCard(),advSetCard()+jobOfferCfgCard()+guideCfgCard()+bdayCfgCard()],
+      run:()=>[stopCard()+(pc?'':castDefCard()),advSetCard()+(pc?castDefCard():'')+jobOfferCfgCard()+guideCfgCard()+bdayCfgCard()],
       rule:()=>[psc+ivf+trHintCfgCard(),dif+pace()+ret],
       team:()=>[teamNameCard(pc),secretary()+cosmCard()+editor()]
     };
