@@ -22,3 +22,15 @@ function fmMapView(seg){
   const sum=`<div class="fm-sum"><span>전체 팬 <b>${fmt(V.tot)}명</b></span><span>연고 ${home} <b>${pc((S[home]?S[home].v:0)/tot)}</b></span><span>전년 대비 <b class="${has?cl(V.tot-V.prev):''}">${has?sg(V.tot-V.prev)+'명':'–'}</b></span></div>`;
   return `<div class="row wrapr">${seg||""}${pick}</div><h3>지역별 팬 · ${esc(tshort(tid))} ${help}</h3>${sum}<div class="fm-grid"><div class="fm-mapw"><div class="fm-map" role="group" aria-label="시·도별 팬 지도">${tiles}</div>${key}</div><div class="fm-col"><h4>시·도 순위</h4>${rkT}</div><div class="fm-col"><h4>${sel} 도시별</h4>${cityT}</div></div>`;
 }
+
+// Selecting a region redraws the whole report. Continue tabbing from the
+// replacement control, and let a second arrow key reach the same club picker.
+function fanReportRender(el,event){
+  const keep=el&&el===document.activeElement&&el.closest('.fan-league')&&
+    (el.tagName==='SELECT'||el.tagName==='BUTTON'&&event?.detail===0);
+  render();
+  if(!keep||document.activeElement!==document.body)return;
+  const controls=document.querySelectorAll('#app main .fan-league :is(button,select)[data-a]');
+  const next=[...controls].find(q=>q.dataset.a===el.dataset.a&&q.dataset.v===el.dataset.v);
+  if(next)next.focus({preventScroll:true});
+}
