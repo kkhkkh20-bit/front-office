@@ -231,6 +231,11 @@
 - [휴대폰 유망주 표의 중복 열 계산 제거](https://github.com/kkhkkh20-bit/front-office/commit/817a4d527dab3c6ff7651f79b7b5c055dd94faba)
 - [휴대폰·태블릿 시설 현황에서 화면 밖 그림 처리 지연 개선](https://github.com/kkhkkh20-bit/front-office/commit/2699175f3550e7f946a8ed6e88df22a6a806d692)
 - [코치진 메뉴에서 훈련장으로 이동할 때 잔여 예산이 사라지는 오류 수정](https://github.com/kkhkkh20-bit/front-office/commit/3e7897ba7395dadcc8b6f5d5d14e88e30880c78a)
+- [시작 화면 파일을 받는 데 1분 넘게 걸리면 자동 새로고침이 반복되는 오류 수정](https://github.com/kkhkkh20-bit/front-office/commit/143a6e7919445403bfb0242c2b2614e59f362e40)
+- [재시도 기록이 손상되면 시작 화면의 다시 시도 버튼이 나타나지 않는 오류 수정](https://github.com/kkhkkh20-bit/front-office/commit/143a6e7919445403bfb0242c2b2614e59f362e40)
+- [시작 화면 복구 후에도 이전 실패 횟수가 남아 자동 재시도가 줄어드는 오류 수정](https://github.com/kkhkkh20-bit/front-office/commit/143a6e7919445403bfb0242c2b2614e59f362e40)
+- [버전 확인 응답이 없으면 게임 파일 재시도가 멈추는 오류 수정](https://github.com/kkhkkh20-bit/front-office/commit/143a6e7919445403bfb0242c2b2614e59f362e40)
+- [다시 시도를 연속으로 누르면 버전 확인과 새로고침이 중복되는 오류 수정](https://github.com/kkhkkh20-bit/front-office/commit/143a6e7919445403bfb0242c2b2614e59f362e40)
 
 ## 검사 도구·회귀 검사
 
@@ -460,3 +465,10 @@
 - [20구단 장기 저장에서 팬 기록·지역 선택·전년 증감·다시 열기 검사](https://github.com/kkhkkh20-bit/front-office/commit/3639ff1b957c5b1364fe76ed362f0c3fccbe923d)
 - [첫 확장 직후 신생 구단과 기존 10개 구단의 팬 비교 표시 검사](https://github.com/kkhkkh20-bit/front-office/commit/2060832402a3ab52e7b3b67c625b45f4090b5fa6)
 - [전년도 팬 비교 자료를 제외한 시즌 전체 저장·시장 규모·난수 일치 검사](https://github.com/kkhkkh20-bit/front-office/commit/07c5e508aa8a07374de18885484be575fba89a35)
+- [게임 파일 재시도 시 같은 버전·다른 버전·오프라인 응답별 처리 검사](https://github.com/kkhkkh20-bit/front-office/commit/f58775cdc0302c2f1875104900b0b3515baee537)
+- [재시도 버튼 연속 입력 시 버전 요청·새로고침 중복 차단 검사](https://github.com/kkhkkh20-bit/front-office/commit/f58775cdc0302c2f1875104900b0b3515baee537)
+- [버전 응답 시작·본문 수신 지연 시 응답 취소와 파일 재요청 검사](https://github.com/kkhkkh20-bit/front-office/commit/f58775cdc0302c2f1875104900b0b3515baee537)
+- [시작 화면 복구 뒤 이전 자동 재시도 횟수 초기화 검사](https://github.com/kkhkkh20-bit/front-office/commit/f58775cdc0302c2f1875104900b0b3515baee537)
+- [느린 연결에서도 자동 재시도 세 번 후 수동 복구 전환 검사](https://github.com/kkhkkh20-bit/front-office/commit/f58775cdc0302c2f1875104900b0b3515baee537)
+- [재시도 기록 손상·세션 저장소 차단 시 시작 화면 수동 복구 검사](https://github.com/kkhkkh20-bit/front-office/commit/f58775cdc0302c2f1875104900b0b3515baee537)
+- [게임 파일 교체 뒤 새 시작 화면에서 이어하기 슬롯과 저장 내용 유지 검사](https://github.com/kkhkkh20-bit/front-office/commit/f58775cdc0302c2f1875104900b0b3515baee537)
