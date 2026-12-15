@@ -29516,6 +29516,47 @@ T('[구단 운영 12-15 포상] 전임 단장이 받은 선택지는 기한까�
   ok(champGiftAi(t,y).k==='bonus'&&p.mor===47&&t.cash===15500,'독립구단 선수단 보너스');
   champGiftAi(t,y);ok(t.cash===15500&&p.mor===47&&__rngCalls()===calls,'난수 또는 두 번 지급');
 });
+function clubEarly1215(){
+  fresh();
+  const c=clubSearch1215(),{starter,tid}=c;
+  G.day=G.cal.open+15;
+  for(const k in starter.r)if(k!=='vit')starter.r[k]=47;
+  worldReset();
+  ok(ovr(starter)<53&&period()==='season'&&fReplLeft(tid)===2,'개막 선발 준비');
+  return {...c,t:team(tid)};
+}
+T('[구단 운영 12-15 빠른 외국인 교체] 선발 약점이 크고 확실한 대안이 있으면 개막 2주 뒤 주간 검토에서 실제 영입한다',()=>{
+  const {tid,starter,q,old,bat}=clubEarly1215();
+  G.day=G.cal.open+13;ok(!aiImportOpportunity(tid,[q]),'개막 직후 교체');
+  G.day++; const n=__rngCalls();
+  ok(aiImportOpportunity(tid,[q])?.old===starter,'선발 평가');
+  aiForeignReview(tid);
+  ok(!G.players[starter.id]&&q.team===tid&&old.team===tid&&bat.team===tid&&fReplUsed(tid)===1,'최종 계약');
+  ok(G.sea.fspend[tid]>0&&__rngCalls()===n,'비용 또는 난수');
+});
+T('[구단 운영 12-15 빠른 외국인 교체] 호투, 최근 합류, 마지막 교체권, 다년 보장과 운영 자금을 지키고 애매한 후보는 거른다',()=>{
+  const {t,tid,starter,q,hire}=clubEarly1215();
+  const open=()=>aiImportOpportunity(tid,[q]);
+  ok(open(),'초기 교체 준비'); const h=lineFor(starter,G.year,tid,'1군');
+  Object.assign(h,{g:2,gs:2,outs:33,er:3});ok(!open(),'호투 중인 선발');h.er=9;
+  starter.fjD=G.day-8;ok(!open(),'최근 합류');delete starter.fjD;
+  G.sea.repl[tid]=1;ok(!open(),'마지막 권리');G.sea.repl[tid]=0;
+  starter.fMulti=sponSeason();ok(!open(),'다년 계약');delete starter.fMulti;
+  t.cash=1100;ok(!open(),'보강 뒤 운영비');t.cash=20000;
+  const cheap=hire('SP',54);ok(!aiImportOpportunity(tid,[cheap])&&open(),'한계 보강');
+  G.cfg.hard=false;G.cfg.soft=true;ok(!open(),'쉬움 유지');
+});
+T('[구단 운영 12-15 빠른 외국인 교체] 초반에 잘 치는 야수와 다른 구단의 비공개 후보는 교체에서 제외한다',()=>{
+  const {tid,bat,hire}=clubEarly1215();
+  for(const k in bat.r)if(k!=='vit')bat.r[k]=46;
+  const q=hire('C',63);worldReset();
+  const open=()=>aiImportOpportunity(tid,[q]);
+  ok(open()?.old===bat,'포수 보강');
+  q.fsrc='scout';q.fknow=[G.user];q.fpub=G.day+7;ok(!open(),'비공개 후보');q.fknow.push(tid);
+  const h=lineFor(bat,G.year,tid,'1군'); Object.assign(h,{pa:40,ab:40,h:16,hr:4});
+  ok(!open(),'개막 맹타 중인 포수');
+  Object.assign(h,{h:5,hr:0});ok(open()?.old===bat,'부진한 포수');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;

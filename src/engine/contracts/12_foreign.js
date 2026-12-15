@@ -744,11 +744,26 @@ function aiForeignUpgradeClub(t){
       if(aiImportExchange(tid,w,()=>signForeign(tid,q.id))){ if(!aiRecruitOn(tid))aiForeignFill(tid); return 0; }
       wire('외국인',`${tname(tid)}이(가) 외국인 ${nm} 대신 ${q.name}(${posLabel(q)})을(를) 데려왔습니다.`,{tid,ref:q.id}); return 1; });
 }
-// Reserve a month for adaptation. In winter the guaranteed cost of all
-// departed imports counts together, including the daily low-grade route.
+// Give most imports a month. A clearly weak opening roster spot can be
+// reviewed after two weeks, with one change still in reserve for injuries.
+// Check the same protection again when a delayed offer resolves.
+function aiImportOpening(){ return G.day<=G.cal.open+30; }
+function aiImportEarly(t,p){
+  if(G.day<G.cal.open+14||p.fjD>G.day-14||ovr(p)>=53||
+     fReplLeft(t.id)<2||planOf(t)==='tight'||spendable(t.id)-loanDebt(t.id)<1000)return false;
+  const h=seasonCounts(p,G.year,'1군');
+  if(!h)return true;
+  return p.isP?!(h.outs>=24&&pRate(h).era<=4.0):!(h.pa>=30&&bRate(h).ops>=.800);
+}
+// In winter the guaranteed cost of all departed imports counts together,
+// including the daily low-grade route.
 function aiImportAvailable(t,p,mid,watch=false){
   const y=sponSeason();
-  if(p.ftmp||p.frehab||p.injOut>0||p.fMulti>=y||!watch&&p.fjD>G.day-28)return false;
+  if(p.ftmp||p.frehab||p.injOut>0||p.fMulti>=y)return false;
+  if(!watch){
+    if(mid&&aiImportOpening())return aiImportEarly(t,p);
+    if(p.fjD>G.day-28)return false;
+  }
   if(!mid){
     const salary=foreignCommitSalary(p,y)||0, sunk=fDeadOf(t.id,y);
     if(salary+sunk<=t.cash*.30)return true;
@@ -768,22 +783,23 @@ function aiImportAvailable(t,p,mid,watch=false){
 function aiImportPlan(tid,watch=false){
   if(!aiRecruitOn(tid)||tid===G.user&&!G.unemp||!foreignOpen())return null;
   const t=team(tid), mid=period()==='season', left=fReplLeft(tid);
-  if(!t||!(t.cash>0)||!left||planOf(t)==='tight'||!watch&&mid&&G.day<=G.cal.open+30)return null;
+  if(!t||!(t.cash>0)||!left||planOf(t)==='tight')return null;
+  const early=mid&&!watch&&aiImportOpening();
+  if(early&&(G.day<G.cal.open+14||left<2))return null;
   const all=fStayOf(tid).filter(p=>p.foreign==='용병');
   if(all.length<fMaxYB(tid))return null;
   const incumbents=all.filter(p=>aiImportAvailable(t,p,mid,watch));
   if(!incumbents.length)return null;
   const race=planOf(t)==='win'||aiWinLv(t)===2||mid&&teamCtx(t).contend;
   if(mid&&left===1&&!race)return null;
-  const margin=mid&&left===1?(G.day<KD(7,1)?9:7):race?4:5;
-  return {incumbents,mid,left,race,margin};
+  const margin=early?7:mid&&left===1?(G.day<KD(7,1)?9:7):race?4:5;
+  return {incumbents,mid,left,race,margin,early};
 }
 
 // Keep evaluating candidates close to the signing threshold as scouting
 // improves. The watch list cannot discover a private candidate by itself.
 function aiImportWatch(tid){
-  // Scout through the adaptation period. Signing and inquiries still need
-  // the full review, including time on the roster and the first 30 days.
+  // Scout throughout adaptation. Inquiries and bids need the full review.
   const plan=aiImportPlan(tid,true);
   if(!plan)return [];
   const {incumbents,margin}=plan, day=G.day+projBack(), year=dobj(day).y;
@@ -805,13 +821,13 @@ function aiImportOpportunity(tid,list,negotiating=false){
   if(!list.length)return null;
   const plan=aiImportPlan(tid);
   if(!plan)return null;
-  const {incumbents,mid,left,race,margin}=plan;
+  const {incumbents,mid,left,race,margin,early}=plan;
   const season=sponSeason(), day=G.day+projBack(), year=dobj(day).y, pool=[];
   for(const q of list){
     if(!q||q.team!=null||q.foreign!=='용병'||q.fge||!fKnows(tid,q)||
        !negotiating&&foHeld(q)||!aiRecruitReady(q,day,tid,year))continue;
     const estimate=aiImportGrade(tid,q);
-    if(estimate>=52)pool.push({q,estimate});
+    if(estimate>=(early?56:52))pool.push({q,estimate});
   }
   if(!pool.length)return null;
   let best=null;
@@ -822,8 +838,9 @@ function aiImportOpportunity(tid,list,negotiating=false){
     const board=aiRecruitBoard(tid,old.id), base=Math.max(0,aiRecruitFit(board,old).wins);
     for(const {q,estimate} of options){
       const gain=aiRecruitFit(board,q,0,estimate).wins-base;
-      if(gain<(mid&&left===1?1.25:.65))continue;
+      if(gain<(mid&&left===1?1.25:early?1:.65))continue;
       const price=mid?Math.min(q.ask,fNewCap()):q.ask;
+      if(early&&spendable(tid)-loanDebt(tid)<1000+price)continue;
       if(foreignCheck(tid,price===q.ask?q:{...q,ask:price},old.id))continue;
       const score=gain+(estimate-o)*.055-(price+dead)/Math.max(1,capOf(season))*(race?3:5);
       if(score>.2&&(!best||score>best.score||score===best.score&&q.id<best.q.id))
@@ -867,7 +884,7 @@ function aiImportPursue(tid,list){
 // use the temporary list first (aiForeignTemp), then the best legal cover.
 function aiImportReplacement(tid,p,bad){
   const injured=p.injOut>45;
-  if(!foreignOpen()||!fReplLeft(tid)||(!injured&&(p.injOut>0||G.day<=G.cal.open+30)))return null;
+  if(!foreignOpen()||!fReplLeft(tid)||(!injured&&(p.injOut>0||aiImportOpening()||!aiImportAvailable(team(tid),p,true))))return null;
   const board=aiRecruitBoard(tid,p.id);
   const form=bad?Math.min(0,seenDelta(team(tid),p))-(p.fBad?3:0):0;
   const old=aiRecruitFit(board,p,form);
