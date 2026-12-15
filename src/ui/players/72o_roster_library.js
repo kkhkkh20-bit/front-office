@@ -46,7 +46,7 @@ function rsSharePanel(s,p){
   return `<div class="rs-share"><div class="row between"><b>공유 파일 만들기</b>${n?`<label><input type="checkbox" data-rs-include${s.include===false?'':' checked'}> 사진·로고 ${n}장 포함</label>`:''}</div>
     <p class="small muted">${p.errors.length?'건너뛴 항목이 있습니다. 원본을 내려받아 오류를 수정한 뒤 공유하세요.':'명단·기록·스태프·리그 설정을 .fopatch 하나로 묶습니다. 공유할 권한이 있는 자료만 포함하세요.'}</p>
     <div class="row"><button class="btn small" data-a="rsShare"${s.writing||p.errors.length?' disabled':''}>${s.writing?'묶는 중':'공유 파일 받기'}</button>
-      <button class="btn small" data-a="rsPublish"${p.errors.length?' disabled':''}>공유소에 올리기</button>
+      <button class="btn small" data-a="rsPublish"${p.errors.length?' disabled':''}>${s.hubParent?'수정본 올리기':'공유소에 올리기'}</button>
       <button class="lnk" data-a="rsOriginal">원본 받기</button></div>
     ${s.shareMsg?`<p class="small ${s.shareBad?'bad':'good'}" role="status">${esc(s.shareMsg)}</p>`:''}
     ${p.errors.length?'':`<details class="rsa-share"><summary>공유할 때 함께 보낼 안내문</summary>${rsAssistCopy(rsShareInstructions(p),'적용 안내 복사')}</details>`}
@@ -76,7 +76,7 @@ async function rsLibGet(id){
 }
 async function rsSelectData(s,rec,data){
   s.inspect=null; s.include=true; s.shareMsg=''; s.writing=false;
-  s.sel=rec.id; s.loadedAt=rec.added; s.file=rec.title; s.data=data; s.y=rec.y||RS_Y0; s.msg=''; s.bad=false;
+  s.sel=rec.id; s.hubParent=hubSource(rec); s.loadedAt=rec.added; s.file=rec.title; s.data=data; s.y=rec.y||RS_Y0; s.msg=''; s.bad=false;
   s.temp=!!rec.temporary;
   const w=rsWorld(s.y);
   if(w.j)rsCompute();
