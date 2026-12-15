@@ -25,8 +25,8 @@ const savantReport=(()=>{
     zc:['존 안 컨택률',pct100,'존 안에서 스윙해 파울을 포함해 배트에 맞힌 비율입니다.'],
     ev:['평균 타구 속도',speed,'기록된 타구의 평균 속도입니다.','피타구 속도'],
     evM:['최고 타구 속도',speed,'기록된 타구 중 가장 빠른 타구의 속도입니다.'],
-    hh:['강한 타구율',pct,'시속 152km 이상으로 날아간 타구의 비율입니다.','강한 타구 허용률'],
-    brl:['배럴 비율',pct,'시속 158km 이상, 발사각 26~30도를 기준으로 하며 속도가 높을수록 각도 범위가 넓어집니다.','배럴 허용률'],
+    hh:['강한 타구율',pct,y=>bxMetricTip('hh',y),'강한 타구 허용률'],
+    brl:['배럴 비율',pct,y=>bxMetricTip('brl',y),'배럴 허용률'],
     gb:['땅볼 유도율',pct,'타구 중 땅볼의 비율입니다. 땅볼이 많을수록 백분위가 높습니다.'],
     sw:['스윗스팟 비율',pct,'발사각이 8~32도인 타구의 비율입니다.'],
     xba:['기대 타율',fmt3,'타구 속도와 발사각이 비슷한 타구의 해당 시즌 리그 안타 비율로 계산합니다. 삼진은 안타 가능성 0으로 반영합니다.','기대 피안타율'],
@@ -110,7 +110,10 @@ const savantReport=(()=>{
   }
   function row(k,list){
     const a=list[0], l=label(k,a.pit), suffix=unit(k);
-    const tip=[l+'　'+fields[k][2]+(a.pit&&fields[k][3]?' 투수는 낮을수록 좋습니다.':''),...list.map(x=>x.m[k].tip)].join('\n\n');
+    // A comparison can straddle the season that changed the thresholds.
+    const help=fields[k][2], rules=list.map(x=>typeof help==='function'?help(x.y):help);
+    const definition=rules.every(t=>t===rules[0])?rules[0]:rules.map((t,i)=>list[i].y+'년 · '+t).join('\n');
+    const tip=[l+'　'+definition+(a.pit&&fields[k][3]?' 투수는 낮을수록 좋습니다.':''),...list.map(x=>x.m[k].tip)].join('\n\n');
     const lab=`<span class="sv-label">${l}</span>`;
     const val=m=>`<strong class="sv-value">${m.value}${suffix&&m.value!=='—'?`<small>${suffix}</small>`:''}</strong>`;
     const side=m=>`<span class="sv-side">${val(m)}${bar(m)}</span>`;
