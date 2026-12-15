@@ -39,7 +39,7 @@ function injPainTick(p){ const P=p.pain; if(!P||G.day<P.end)return false; delete
   return true; }
 /* AI policy (deterministic): contenders push important players through minor injuries; clubs pay for outside rehab for key players */
 function injTreatAi(p,days){ const tid=p.team, O=injTreatOpts(p.injK,days); let imp=false; try{ imp=isRegular(p); }catch(e){}
-  let cont=false; try{ cont=period()==='post'||rankOf(tid)<=5; }catch(e){}
+  let cont=false; try{ cont=period()==='post'||raceEq(tid,rankOf(tid))<=5; /* two leagues: in a league playoff place (plan stage 4) */ }catch(e){}
   if(O.includes('pain')&&imp&&cont&&days<=21)return 'pain';
   if(O.includes('spec')&&imp&&days>=21&&(team(tid).cash??0)>=injSpecCost(days)*3)return 'spec';
   return 'doc'; }

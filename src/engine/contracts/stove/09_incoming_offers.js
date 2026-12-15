@@ -1,6 +1,6 @@
 /* 단장의 압박: 예상보다 성적이 나쁘거나 승부사 기질이면 트레이드로 살길을 찾는다 (0~1) */
 function gmHeat(tid){ const t=team(tid); let h=gmTrait(tid)==='gambler'?.25:0; const per=period();
-  if(per==='season'&&G.cal&&G.day>G.cal.open+20&&G.proj){ const st=standingsNow(); const rk=st.findIndex(x=>x.tid===tid)+1; const pr=G.proj.indexOf(tid)+1; if(pr>0)h+=clamp((rk-pr)/5,0,.6); if(rk>=8)h+=.15; }
+  if(per==='season'&&G.cal&&G.day>G.cal.open+20&&G.proj){ const st=standingsNow(); const rk0=st.findIndex(x=>x.tid===tid)+1, pr0=G.proj.indexOf(tid)+1, rk=raceEq(tid,rk0), pr=pr0>0?raceEq(tid,pr0,G.proj):0; /* two leagues (plan stage 4): league place now and in the preseason projection, both on the 10-club scale */ if(pr>0)h+=clamp((rk-pr)/5,0,.6); if(rk>=8)h+=.15; }
   const g=t.gm; if(g&&G.year-g.since>=3)h+=.1; return clamp(h,0,1); }
 function aiTradeReason(A,B,give,get,cash=0,pk=null){
   if(WORLD_BUILD>0)return '';

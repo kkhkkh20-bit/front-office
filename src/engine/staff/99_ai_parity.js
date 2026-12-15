@@ -102,7 +102,7 @@ function aiOwnerAsk(t,kind){ if(!t||t.id===ME()||t.indie)return null; const pl=p
   if(kind==='fa'){ if(!['win','next','star'].includes(pl)||!(G.fa&&G.fa.open&&!G.fa.closed))return null;
     const q=(G.fa.pool||[]).map(id=>G.players[id]).filter(p=>{ if(!p||p.team!=null||!p.ask||ovr(p)<60||p.faFrom===t.id)return false; try{ return !faOutBlocked(t.id,p); }catch(e){ return true; } }).sort((a,b)=>ovr(b)-ovr(a))[0];
     if(!q)return null; amt=q.ask.annual; if(b3Of(t.id)){ try{ const comp=Math.round((q.faPrevSal??q.sal??0)*((COMP[q.faGrade]||{}).cash||0)), short=q.ask.annual+faBonusDemand(q,q.ask.annual,q.ask.years)+comp-signFunds(t.id,q.id); amt=round5(clamp(Math.max(amt,short),amt,Math.max(amt*2,amt+comp))); }catch(e){} } /* owner 12-02 (19d): same sizing as the user's FA grant (faGrantAmt): the bonus and compensation the 영입 예산 cannot cover, up to twice the salary */ pur={k:'fa',pid:q.id}; }
-  else { const rk=rankNowT(t.id), cash=t.cash||0; if(cash<-1000)amt=cash<-3000?2000:1000; else if((pl==='win'||pl==='next')&&rk<=5&&period()==='season'&&G.day<=tradeDL()){ amt=pl==='win'?2000:1000; pur={k:'push'}; } else return null; }
+  else { const rk=raceEqT(t.id,rankNowT(t.id)), cash=t.cash||0; /* two leagues: 10-club scale (plan stage 4) */ if(cash<-1000)amt=cash<-3000?2000:1000; else if((pl==='win'||pl==='next')&&rk<=5&&period()==='season'&&G.day<=tradeDL()){ amt=pl==='win'?2000:1000; pur={k:'push'}; } else return null; }
   const p0=ownOddsT(t.id,amt,pur); if(p0<.25)return null; /* 사람 단장처럼 될 성싶을 때만 찾아간다 */
   const rec=L.filter(g=>G.day-g.d<=120).length; const base=p0*Math.pow(.85,rec)*(amt>=2000?.9:1);
   if(!WORLD_BUILD&&pur?.k==='fa')mgrOffice.support(t.id,G.mgr[t.id]?.id,'fa',pur.pid,true);

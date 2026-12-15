@@ -33,7 +33,7 @@ function aiVal(t,p){
   if(milFree(p)&&p.age>=26)v*=.82;
   if(t.mode==='contend'&&p.age>=29)v*=1.1; if(t.mode==='rebuild'&&p.age>=30)v*=.75;
   if(G.cal&&period()==='season'&&G.day>G.cal.open+40){ // 시즌 중: 순위 경쟁 팀은 즉시 전력을 더 원한다
-    const st=standingsNow(); const rk=st.findIndex(x=>x.tid===t.id); if(rk<5&&p.age>=27)v*=1.12; if(rk>=7&&p.age>=30)v*=.8; }
+    const st=standingsNow(); const rk=raceEq(t.id,st.findIndex(x=>x.tid===t.id)+1)-1; /* two leagues: 10-club scale (plan stage 4) */ if(rk<5&&p.age>=27)v*=1.12; if(rk>=7&&p.age>=30)v*=.8; }
   return v;
 }
 /* ===== 트레이드 가치 (단위: 억 원 상당) =====
@@ -76,7 +76,7 @@ function ctrlYears(p,currentFirst=false){
 let _tcC={k:null,m:{}};
 function teamCtx(t){ const k=G.year+':'+G.day; if(_tcC.k!==k||_tcC.g!==G)_tcC={k,g:G,m:{}}; if(_tcC.m[t.id])return _tcC.m[t.id];
   const per=period(); const st=per==='season'&&G.day>G.cal.open+20?standingsNow():null; const rk=st?st.findIndex(x=>x.tid===t.id)+1:null;
-  const contend=rk?rk<=4||(t.mode==='contend'&&rk<=6):t.mode==='contend'; const ci=capInfo(t.id);
+  const rq=rk?raceEq(t.id,rk):null; /* two leagues: league place on the 10-club scale (plan stage 4); v.rk stays the overall place */ const contend=rq?rq<=4||(t.mode==='contend'&&rq<=6):t.mode==='contend'; const ci=capInfo(t.id);
   const tr=gmTrait(t.id); const money=clamp((t.indie?1.5:t.owner==='profit'?1.25:t.owner==='win'?.85:1)*(ci.over>0?1.25:1)*(contend?.9:1.1)*(tr==='miser'?1.3:tr==='data'?1.15:tr==='gambler'?.9:1),.8,1.5); /* 여러 사정이 겹쳐도 연봉 부담은 1.5배까지(겹쳐서 2.2배가 되면 멀쩡한 고액 선수 값이 0이 됐다) */
   const strap=!WORLD_BUILD&&aiStrapped(t), shot=!strap&&!WORLD_BUILD&&t.id!==ME()&&aiTitleShot(t); /* owner 11-30: a club chasing the title cares less about salary (x0.8) */ /* owner 11-30: a cash-strapped AI club (spendable < 0, cash < 30억) weighs salary at least 1.4x and lets paid regulars go (floors below) */ const v={contend,money:strap?Math.min(1.5,Math.max(1.4,money*1.2)):shot?Math.max(.6,money*.8):money,strap,shot,H:contend?2:t.mode==='rebuild'?5:4,now:contend?1.15:.8,rk}; _tcC.m[t.id]=v; return v; }
 function pSlot(p){ return p.isP?(isSPr(p)?'SP':'RP'):p.pos; }
@@ -331,7 +331,7 @@ function tradeRosterTxt(give,get){ const n=rosterN(G.user)-give.filter(tradeCntN
 /* 거래 한쪽에 오간 선수·지명권·현금(지명권만 준 거래가 '보냄 -'으로 보이지 않게, 검수 11-09w) */
 function trSide(t,k){ const c=k==='get'?-(t.cash||0):(t.cash||0); return [...t[k],...((t.pk&&t.pk[k])||[]).map(x=>'지명권 '+x),...(c>0?['현금 '+money(c)]:[])].join(', ')||'-'; }
 /* 우리 구단 독주 정도: 시즌 중(20경기 이후) 1위일 때 2위와 승차(5경기당 1, 최대 2), 시즌 밖에는 지난 시즌 우승이면 1. 아니면 0 */
-function leaderGap(){ try{ if(period()==='season'){ const S=standingsNow(); if(!S.length||S[0].tid!==G.user)return 0; const r=G.sea.rec[G.user]; if(r.w+r.l<20)return 0; const a=S[0], b=S[1]; const gb=((a.w-b.w)+(b.l-a.l))/2; return Math.max(.5,Math.min(2,gb/5)); }
+function leaderGap(){ try{ if(period()==='season'){ const S=raceLgRows(G.user,standingsNow()); /* two leagues: lead inside our league (plan stage 4) */ if(!S.length||S[0].tid!==G.user)return 0; const r=G.sea.rec[G.user]; if(r.w+r.l<20)return 0; const a=S[0], b=S[1]; const gb=((a.w-b.w)+(b.l-a.l))/2; return Math.max(.5,Math.min(2,gb/5)); }
   const H=(G.history||[]).find(h=>h.y===G.year-1); return H&&H.champ===G.user?1:0; }catch(e){ return 0; } }
 /* 현재 상대 구단이 실제로 내놓은 6주 이내 급매만 누적 웃돈에서 제외한다. 날짜 없는 옛 매물은 기존 할인만 유지한다. */
 function tradeUrgent(tid,p){ return !!(p&&G.players[p.id]===p&&p.team===tid&&p.aiListed&&p.aiUrg&&Number.isFinite(p.aiLd)&&p.aiLd<=G.day&&G.day-p.aiLd<=42); }

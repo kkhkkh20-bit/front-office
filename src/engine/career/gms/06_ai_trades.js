@@ -263,7 +263,7 @@ function aiCashBuf(A,B){ return !WORLD_BUILD&&aiFlush(A)&&aiStrapped(B)?2000:AI_
 /* owner 11-30: an AI club with a real title shot (top 2 from June 1 in the season, or in its title window over the winter, cash not negative, not the runaway leader)
    buys over the cap up to 106% like an all-in club, paying the luxury tax at settlement. Off in world build */
 function aiTitleShot(t){ if(WORLD_BUILD||!t||t.id===ME()||t.indie||(t.cash||0)<0)return false; let L=null; try{ L=domLead(); }catch(e){} if(L&&L.tid===t.id)return false;
-  if(period()==='season'){ const rk=capRaceRank(t.id); return rk>=1&&rk<=2; } /* same cached ranking as the owner cap limit (13_roster capRaceRank) */
+  if(period()==='season'){ const rk=capRaceRank(t.id); return rk>=1&&rk<=capRaceTop(); } /* two leagues (plan stage 4): the league leader only */ /* same cached ranking as the owner cap limit (13_roster capRaceRank) */
   try{ return aiWinLv(t)===2; }catch(e){ return false; } }
 /* how far an all-in / title-race AI club buys over the cap: its owner's limit (capOwnerLim, up to 30% in a title race), never less than the old 6% */
 function aiCapCeil(t){ return 1+Math.max(.06,capOwnerLim(t)); }
@@ -340,14 +340,21 @@ function marketDaily(){ if(G.gameOver)return; gmInit(); const per=period(); try{
    in the race (2nd-4th, within 8 games of first, not the runaway leader, cash and cap room as aiStanceBuy) tries once, on its own seeded day,
    to buy immediate help from clubs out of it (8th or lower, or 8+ games behind 5th) and from build/tight clubs outside the top 5. Same fdStrengthen path,
    prices and guards (per-club 5, league 20, domTradeTax, final evalTrade check). Seeded per club (main R() count unchanged); off in world build. */
+/* deadline side of one standings row: 'buy' | 'sell' | 'in' (playoff place, not buying) | 'out'. Same judgment for every club (aiDeadlinePush skips only our club).
+   One league: buy = 2nd-4th within 8 games of first; sell = 8th or lower, or 8+ games behind 5th; in = top 5.
+   Two leagues (plan stage 4): by the club's own league. in = holds a playoff seed; buy = in, below the league's best record, 1-4 on the 10-club scale (raceEq r10) and within 8 games of the league leader;
+   sell = out of the seeds and r10 8+ or 8+ games behind the league's last seed. A league 2nd/3rd club never sells. */
+function dlSide(r,i,S){ const gbOf=(a,b)=>((a.w-b.w)+(b.l-a.l))/2, x=raceOn()&&raceInfo(r.tid)||null;
+  if(x){ if(!x.in)return x.r10>=8||gbOf(raceCutRow(r.tid,S)||S[4],r)>=8?'sell':'out'; return x.idx>1&&x.r10<=4&&gbOf(raceLgRows(r.tid,S)[0],r)<=8?'buy':'in'; }
+  if(i>=7||gbOf(S[4],r)>=8)return 'sell'; if(i>=1&&i<=3&&gbOf(S[0],r)<=8)return 'buy'; return i<5?'in':'out'; }
 function aiDeadlinePush(){ if(WORLD_BUILD||period()!=='season')return 0; const dl=tradeDL(); if(!(G.day>=dl-10&&G.day<dl))return 0;
   const P=G.dlPush=G.dlPush&&G.dlPush.y===G.year?G.dlPush:{y:G.year,done:[]}; let S=null; try{ S=standingsNow(); }catch(e){ return 0; } if(!S||S.length<6)return 0;
-  const gbOf=(a,b)=>((a.w-b.w)+(b.l-a.l))/2, top=S[0], fifth=S[4]; if(top.w+top.l<60)return 0;
-  const L=(()=>{ try{ return domLead(); }catch(e){ return null; } })(), cap=capOf(sponSeason());
-  const out=S.filter((r,i)=>r.tid!==ME()&&(i>=7||gbOf(fifth,r)>=8)).map(r=>team(r.tid)).filter(Boolean);
-  for(const t of G.teams){ const i=S.findIndex(r=>r.tid===t.id); if(t.id!==ME()&&i>=5&&!out.includes(t)&&['build','tight'].includes(planOf(t)))out.push(t); } /* a build/tight club still in the top 5 does not sell at the deadline */
+  const top=S[0]; if(top.w+top.l<60)return 0;
+  const L=(()=>{ try{ return domLead(); }catch(e){ return null; } })(), cap=capOf(sponSeason()), side=S.map((r,i)=>dlSide(r,i,S));
+  const out=S.filter((r,i)=>r.tid!==ME()&&side[i]==='sell').map(r=>team(r.tid)).filter(Boolean);
+  for(const t of G.teams){ const i=S.findIndex(r=>r.tid===t.id); if(t.id!==ME()&&i>=0&&side[i]==='out'&&!out.includes(t)&&['build','tight'].includes(planOf(t)))out.push(t); } /* a build/tight club still in a playoff place does not sell at the deadline */
   let n=0;
-  for(let i=1;i<=3;i++){ const r=S[i]; if(!r||r.tid===ME()||P.done.includes(r.tid)||gbOf(top,r)>8)continue; const A=team(r.tid); if(!A||(L&&L.tid===A.id))continue;
+  for(const r of S.filter((r,i)=>side[i]==='buy')){ if(r.tid===ME()||P.done.includes(r.tid))continue; const A=team(r.tid); if(!A||(L&&L.tid===A.id))continue;
     const day=dl-1-Math.floor(withRng(rngHash('dlPush',G.year,A.id),()=>R())*10); if(G.day<day)continue; P.done.push(A.id);
     const hot=A.allIn===sponSeason()||despOf(A)>=.5||aiTitleShot(A);
     if((A.cash||0)<=(hot?-5000:-3000)||capPay(A.id)>=cap*(hot?aiCapCeil(A)-.02:.98)||lgTradeN(A.id)>=5||lgTradeN()>=20)continue;

@@ -12,9 +12,10 @@ let _domC={k:null,m:null};
 /* 구단별 독주 점수(0~3 안팎) */
 function domScores(){ const per=period(); const k=G.year+':'+G.day+':'+per; if(_domC.k===k&&_domC.g===G)return _domC.m; const m={}; for(const t of G.teams)m[t.id]=0;
   const rk={}; const H=(G.history||[]).filter(h=>h&&h.y<=G.year&&(h.champ!=null||h.order)).slice(-3).reverse(); const inS=per==='season'; const hw=inS?.75:1;
-  H.forEach((h,i)=>{ const w=[1,.6,.35][i]*hw; if(h.champ!=null&&m[h.champ]!=null&&finCurrentSeason(h.champ,h.y))m[h.champ]+=w; const o=h.order||[]; const f=o[0]!=null?(o[0].tid??o[0]):null; if(f!=null&&m[f]!=null&&finCurrentSeason(f,h.y))m[f]+=w*.4; if(h.runner!=null&&m[h.runner]!=null&&finCurrentSeason(h.runner,h.y))m[h.runner]+=w*.2; });
-  try{ if(inS){ const S=standingsNow(); const a=S[0], b=S[1]; if(a&&b&&a.w+a.l>=25){ const gb=((a.w-b.w)+(b.l-a.l))/2; m[a.tid]+=clamp((gb-2)/6,0,1.2); } }
-    else { const R0=G.teams.map(t=>({id:t.id,r:teamRating(t.id)})).sort((x,y)=>y.r-x.r); R0.forEach((x,i)=>rk[x.id]=i+1); if(R0.length>1)m[R0[0].id]+=clamp((R0[0].r-R0[1].r-.4)/1.5,0,.8); } }catch(e){}
+  H.forEach((h,i)=>{ const w=[1,.6,.35][i]*hw; if(h.champ!=null&&m[h.champ]!=null&&finCurrentSeason(h.champ,h.y))m[h.champ]+=w; const o=h.order||[]; for(const f of h.ps&&h.ps.lg2&&h.ps.seedsL?pennantsOf(h).map(x=>x.tid):[o[0]!=null?(o[0].tid??o[0]):null])if(f!=null&&m[f]!=null&&finCurrentSeason(f,h.y))m[f]+=w*.4; /* two leagues (plan stage 4): each league's regular-season first */ if(h.runner!=null&&m[h.runner]!=null&&finCurrentSeason(h.runner,h.y))m[h.runner]+=w*.2; });
+  const sp=raceOn(), byLg=(L,id)=>sp?[0,1].map(i=>L.filter(x=>lg2Of(id(x))===i)):[L]; /* two leagues (plan stage 4): the lead over the league's second club */
+  try{ if(inS){ for(const S of byLg(standingsNow(),x=>x.tid)){ const a=S[0], b=S[1]; if(a&&b&&a.w+a.l>=25){ const gb=((a.w-b.w)+(b.l-a.l))/2; m[a.tid]+=clamp((gb-2)/6,0,1.2); } } }
+    else { const R0=G.teams.map(t=>({id:t.id,r:teamRating(t.id)})).sort((x,y)=>y.r-x.r); R0.forEach((x,i)=>rk[x.id]=i+1); for(const R1 of byLg(R0,x=>x.id))if(R1.length>1)m[R1[0].id]+=clamp((R1[0].r-R1[1].r-.4)/1.5,0,.8); } }catch(e){}
   _domC={k,g:G,m,rk}; return m; }
 /* 시즌 밖 전력 순위(같은 날 한 번만 계산) */
 function domRk(tid){ domScores(); return (_domC.rk||{})[tid]||6; }
