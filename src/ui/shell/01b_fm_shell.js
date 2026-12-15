@@ -63,13 +63,42 @@ function fmSide(unread){ const ic=i=>ICO4[i]||ICO[i]||ICO2[i]||ICO3[i]||''; cons
   return `<aside class="fmside${SF.on?' fms-fold':''}" aria-label="주 메뉴">${hs}${groups}</aside>`;
 }
 /* 뒤로·앞으로: 메뉴와 하위 탭 이동을 기억한다(최근 40개) */
-function fmKey(){ if(UI.tab==='club'&&UI.clubInspect!=null)return 'clubInspect:'+UI.clubInspect+':'+(UI.clubInspectTab||'overview'); if(typeof clubExtOn==='function'&&clubExtOn())return 'clubX|'+UI.clubExt+'|'+(UI.clubExtTab||'home'); /* overseas / school club page (16h_club_page.js) */ const t=UI.tab; if(t==='roster'&&(UI.rosterTeam==null||UI.rosterTeam===G.user))return 'roster:'+((UI.it||{}).roster||'list'); /* 12-06: sub-tab in the key so back steps through 선수 명단 > 포지션 진단 */ return SUBS[t]?t+':'+curSub(t):t; }
-function fmNavRec(){ const H=UI.navH=UI.navH||[]; if(UI.navI==null)UI.navI=-1; const k=fmKey(); if(UI._navSkip){ UI._navSkip=false; return; } if(H[UI.navI]===k)return; H.length=UI.navI+1; H.push(k); if(H.length>40)H.shift(); UI.navI=H.length-1; }
+function fmKey(){ if(UI.tab==='club'&&UI.clubInspect!=null)return 'clubInspect:'+UI.clubInspect+':'+(UI.clubInspectTab||'overview'); if(typeof clubExtOn==='function'&&clubExtOn())return 'clubX|'+UI.clubExt+'|'+(UI.clubExtTab||'home'); /* overseas / school club page (16h_club_page.js) */ const t=UI.tab; if(t==='roster'&&(UI.rosterTeam==null||UI.rosterTeam===G.user))return 'roster:'+((UI.it||{}).roster||'list'); /* 12-06: sub-tab in the key so back steps through 선수 명단 > 포지션 진단 */ if(!SUBS[t])return t;
+  const s=curSub(t), k=t+':'+s;
+  // A grouped phone tab can have its own destination (e.g. league statistics).
+  if(typeof MERGE==='undefined'||fmOn())return k;
+  const options=MERGE[t]?.[s],child=UI.it?.['mg_'+t+'_'+s];
+  return options?.length>1?k+':'+(options.includes(child)?child:options.includes(s)?s:options[0]):k;
+}
+function fmNavRec(){
+  const H=UI.navH=UI.navH||[];
+  if(UI.navI==null)UI.navI=-1;
+  const k=fmKey(), skip=UI._navSkip;
+  UI._navSkip=false;
+  if(H[UI.navI]===k)return;
+  if(skip){
+    // A club page can restore its own caller via fmGoKey outside fmBack.
+    const at=H.lastIndexOf(k,UI.navI);
+    if(at!==-1){UI.navI=at;return;}
+  }
+  UI.backExit=0;
+  H.length=UI.navI+1;
+  H.push(k);
+  if(H.length>40)H.shift();
+  UI.navI=H.length-1;
+}
 function fmGoKey(k){ if(String(k).startsWith('clubX|')){ const [,ext,tab]=String(k).split('|'); UI.clubInspect=null; UI.clubExt=ext; UI.clubExtTab=tab||'home'; UI.tab='club'; UI._navSkip=true; closeSheets(); render(); return; }
-  const [t,s,p]=k.split(':'); if(t!=='clubInspect')UI.clubFrom=[]; UI.clubExt=null; if(t==='clubInspect'){ UI.clubInspect=+s; UI.clubInspectTab=p||'overview'; UI.clubInspectTabs=UI.clubInspectTabs||{}; UI.clubInspectTabs[s]=UI.clubInspectTab; UI.tab='club'; UI._navSkip=true; closeSheets(); render(); return; } UI.clubInspect=null; UI.tab=t; if(s){ if(t==='roster'){ UI.it=UI.it||{}; UI.it.roster=s; UI.rosterTeam=null; } else if(t==='league')UI.lseg=s; else { UI.sub=UI.sub||{}; UI.sub[t]=s; } } UI._navSkip=true; closeSheets(); render(); try{ scrollTo(0,0); }catch(e){} }
+  const [t,s,p]=k.split(':');
+  if(p&&MERGE[t]?.[s]?.includes(p)){ UI.it=UI.it||{}; UI.it['mg_'+t+'_'+s]=p; }
+  if(t!=='clubInspect')UI.clubFrom=[]; UI.clubExt=null; if(t==='clubInspect'){ UI.clubInspect=+s; UI.clubInspectTab=p||'overview'; UI.clubInspectTabs=UI.clubInspectTabs||{}; UI.clubInspectTabs[s]=UI.clubInspectTab; UI.tab='club'; UI._navSkip=true; closeSheets(); render(); return; } UI.clubInspect=null; UI.tab=t; if(s){ if(t==='roster'){ UI.it=UI.it||{}; UI.it.roster=s; UI.rosterTeam=null; } else if(t==='league')UI.lseg=s; else { UI.sub=UI.sub||{}; UI.sub[t]=s; } } UI._navSkip=true; closeSheets(); render(); try{ scrollTo(0,0); }catch(e){} }
 /* the top-left ‹ is live whenever it has somewhere to go (history, a detail page, a club page, an amateur page, the inbox return, another club's roster) */
 function fmBackOn(){ try{ return !!(UI.meet||UI.navI>0||document.documentElement.classList.contains('detail-page-open')||(typeof clubPageOn==='function'&&clubPageOn())||(UI.tab==='league'&&(UI.amP!=null||UI.amSch))||(UI.fromMail&&UI.tab!=='inbox')||(UI.tab==='roster'&&UI.rosterTeam!=null&&UI.rosterTeam!==G.user)); }catch(e){ return UI.navI>0; } }
-function fmBackSync(){ try{ document.querySelectorAll('#app [data-a="fmBack"]').forEach(b=>b.disabled=!fmBackOn()); }catch(e){} }
+function fmPhoneBackOn(){return UI.tab!=='home'||fmBackOn();}
+function fmBackSync(){
+  const b=document.querySelector('#app .phone-back');
+  if(b)b.disabled=!fmPhoneBackOn();
+  document.querySelectorAll('#app [data-a="fmBack"]').forEach(x=>x.disabled=!fmBackOn());
+}
 function fmBack(){ if(UI.meet){A.detailBack();return;}if(document.documentElement.classList.contains('detail-page-open')){ A.detailBack(); return; }
   /* owner 12-04 ("뒤로가기 버튼이 좌측 상단에 있으니 따로 돌아가기 버튼은 빼"): the top-left ‹ now does what the in-page back buttons did */
   if(typeof clubPageOn==='function'&&clubPageOn()&&A.clubBack){ A.clubBack(); return; }

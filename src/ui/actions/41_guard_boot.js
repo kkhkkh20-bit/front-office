@@ -200,10 +200,32 @@ function cfmBundle(s0){ const nw=(G.mail||[]).filter(m=>+String(m.id).slice(1)>s
    Back pops the guard -> run the in-game back (same as Esc: close sheet/meeting/negotiation; else the header ‹ history), then push the guard again.
    With nothing left to go back to, a toast asks for one more press, and that press leaves the page. The cast view keeps its own entry on top of the guard. */
 function foGuardPush(){ try{ if(!(history.state&&history.state.foGuard))history.pushState({...(history.state||{}),foGuard:1},''); }catch(e){} }
-function foBackSig(){ return JSON.stringify([UI.tcPhone,UI.gpMenu,!!UI.gpTacOpen,UI.sheet,UI.person,UI.meet&&1,UI.negWin&&1,UI.ngt&&1,UI.cfm&&1,UI.matchPreview&&1,UI.cast&&1,UI.tab,UI.navI,UI.sub&&UI.sub[UI.tab],document.querySelectorAll('#sheet .sheet,#sheet .cast,.rv-w').length]); }
-function foAppBack(){ if(foBackground.closePreview()||tipHide())return true; const s0=foBackSig(); try{ document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true})); }catch(e){}
-  if(foBackSig()!==s0)return true; try{ if(UI.navI>0&&A.fmBack){ A.fmBack(); if(foBackSig()!==s0)return true; } }catch(e){} return false; }
-window.addEventListener('pointerdown',()=>{ if(G&&!UI.title)foGuardPush(); },{capture:true});
+function foBackSig(){
+  return JSON.stringify([UI.tcPhone,UI.gpMenu,!!UI.gpTacOpen,UI.sheet,UI.person,!!UI.meet,!!UI.negWin,!!UI.ngt,
+    !!UI.cfm,!!UI.matchPreview,!!UI.cast,!!UI.advMore,!!UI.fmKeys,!!UI.menu,UI.game,!!UI.posSheet,UI._detailKey,
+    UI.tab,UI.navI,UI.sub?.[UI.tab],document.querySelectorAll('#sheet .sheet,#sheet .cast,.rv-w').length]);
+}
+// Both the phone chevron and the system gesture close just the top layer.
+// Only popstate handles the explicit second press to exit at the root.
+function foAppBack(){
+  if(!G||UI.title)return false;
+  if(foBackground.closePreview()||tipHide())return true;
+  const before=foBackSig();
+  const escape=new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true});
+  if(!document.dispatchEvent(escape)||foBackSig()!==before)return true;
+  if(document.querySelector('#cfm [role="dialog"],#sheet .sheet,#sheet .cast,.rv-w'))return true;
+  if(!fmOn()){
+    if(UI.tab==='inbox'&&!ibWide()&&UI.ibOpen!=null){ A.ibBack(); return true; }
+    if(UI.tab==='roster'&&document.querySelector('#app .trimc')){ A.trimClose(); return true; }
+  }
+  if(fmBackOn()){ A.fmBack(); return true; }
+  if(!fmOn()&&UI.tab!=='home'){
+    // A direct link may be the only entry. Don't put it back on the stack.
+    UI.navH=[]; UI.navI=-1; A.tab('home'); return true;
+  }
+  return false;
+}
+window.addEventListener('pointerdown',()=>{ if(G&&!UI.title){ UI.backExit=0; foGuardPush(); } },{capture:true});
 window.addEventListener('popstate',()=>{ try{ if(UI._castPop){ UI._castPop=0; if(G&&!UI.title)foGuardPush(); return; } /* the cast view popped its own entry (castView 'field'), not the user */
   // A real back also dispatches Escape below. Consume a pending edit exactly once.
   const pending=G&&!UI.title&&typeof scDraftCurrent==='function'&&scDraftCurrent();
@@ -230,7 +252,7 @@ document.addEventListener('click',e=>{
   /* 연속 터치 보호: 방금 누른 자리(30px 안)에 0.4초 안에 다른 내용의 버튼이 새로 그려졌는데 또 눌리면 무시한다.
      예) 인터뷰 답을 누르고 손가락을 한 번 더 대면 다음 질문의 같은 자리 답이 나가던 문제(커뮤니티 제보 2026-10-31). 같은 버튼(＋/− 등)의 빠른 연타는 그대로 */
   { const now=performance.now(), L=UI._clk, sig=a+'|'+(el.dataset.v||'')+'|'+(el.textContent||'').trim().slice(0,40);
-    const navigation=['invSel','invPreview','secgo','secfold','secfoldm','ovGo', /* 12-04: shell tab row and its ▾ menus are navigation; a quick second tab tap was dropped */'ovlClub','ovlPlayer','ovlPerson','ovClubKind','publicRosterMode','publicRosterSort','lrec','stxSort','lsort','injSort','rseSort','ulDsSort','rcolPick','advStop','tab','sub','go','retiredGo','trophyGo','retT','atT','itab','ovsPick','ovsList','ovsFlt','ovsBulkOpen','ovsBulkClose','ovsBulkTog','ovsCenter','protOpt','cpPos','peopleStep','relGo','pgGo','ptab','cardFlip','cardNext','cardPrev','cardHome','stopTg','advAskTog','crole','csort','coachSlot','coachFind','smkGo','smkK','smkSrc','findPos','findTeam','findSort','tside','tpool','tsideGo','dpick','jumpTo','tradePick','tradeReview','tpartner','tradeGm','toTrade','toTradeGive','networkOpen','networkPerson','networkRecruit','networkFilter','networkSearch','networkReset','networkPage','coachStudyOpen','coachStudyProgram','coachStudyFocus','relBulkMode','relBulkToggle','relBulkAll','relBulkClear','relBulkTopic','freePage','freeSort','freeReset','fbarTog','fbarReset','fbqClear','freeOpt','gpTap','gpSplit','gpSort'].includes(a);
+    const navigation=['phoneBack','invSel','invPreview','secgo','secfold','secfoldm','ovGo', /* 12-04: shell tab row and its ▾ menus are navigation; a quick second tab tap was dropped */'ovlClub','ovlPlayer','ovlPerson','ovClubKind','publicRosterMode','publicRosterSort','lrec','stxSort','lsort','injSort','rseSort','ulDsSort','rcolPick','advStop','tab','sub','go','retiredGo','trophyGo','retT','atT','itab','ovsPick','ovsList','ovsFlt','ovsBulkOpen','ovsBulkClose','ovsBulkTog','ovsCenter','protOpt','cpPos','peopleStep','relGo','pgGo','ptab','cardFlip','cardNext','cardPrev','cardHome','stopTg','advAskTog','crole','csort','coachSlot','coachFind','smkGo','smkK','smkSrc','findPos','findTeam','findSort','tside','tpool','tsideGo','dpick','jumpTo','tradePick','tradeReview','tpartner','tradeGm','toTrade','toTradeGive','networkOpen','networkPerson','networkRecruit','networkFilter','networkSearch','networkReset','networkPage','coachStudyOpen','coachStudyProgram','coachStudyFocus','relBulkMode','relBulkToggle','relBulkAll','relBulkClear','relBulkTopic','freePage','freeSort','freeReset','fbarTog','fbarReset','fbqClear','freeOpt','gpTap','gpSplit','gpSort'].includes(a);
     // The view switch may appear directly under the report's discussion button.
     // Only navigation is exempt. Answers, visits and requests stay guarded.
     const topicNav=a==='meetDo'&&/^(?:desk:(mode|go|drill):|room:choose$)/.test(el.dataset.v||'');

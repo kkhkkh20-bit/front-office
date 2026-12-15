@@ -3,10 +3,11 @@ Object.assign(A,{
   openMail(v){ if(!v)return; const m=ibEntry(v); if(!m||ibSpoiled(m))return; v=m.id; ibMarkRead(m); if(!mailFilter(ibFilterKey()).some(x=>x.id===v)){ UI.mf='all'; UI.mfPriority='all'; } UI.mailFocus=v; UI.tab='inbox'; closeSheets(); save(); render(); },
   mailJump(v){ if(!v)return;if(UI.cast&&!castPark())A.castClose(true); /* 중계 위에서 다른 화면·진행을 누르면 중계를 닫고 간다(사용자 제보 11-06: 경기 끝난 중계에서 '계속'을 눌러도 화면이 그대로) */  const m=ibEntry(v); if(!m||ibSpoiled(m))return; v=m.id; ibMarkRead(m); if(!mailFilter(ibFilterKey()).some(x=>x.id===v)){ UI.mf='all'; UI.mfPriority='all'; UI.mfFrom=null; UI.mfUnread=false; } /* Codex long play 12-02: reading removed it from the must-do filter and the body vanished */ UI.ibSel=v; UI._ibToCur=true; UI._ibDay=G.day; if(!ibWide()){ if(!UI.ibOpen)UI.ibY=window.scrollY; UI.ibOpen=v; } UI.tab='inbox'; save(); render(); if(!ibWide())window.scrollTo(0,0); },
   ibBack(){ UI.ibOpen=null; render(); },
+  phoneBack(){ UI.backExit=0; foAppBack(); },
   ibMore(){ UI.ibN=(UI.ibN||80)+80; UI._ibLS=0; UI._ibEnd=false; render(); },
   ibDecideGo(){ const m=ibDecideList()[0]; if(!m)return toast('결정할 일이 없습니다.'); UI.mf='default'; const F=ibFolds(); if(F[m.day])delete F[m.day]; A.mailJump(m.id); },
   ibUnreadGo(){ const m=ibUnreadOrder()[0]; if(!m)return toast('안 읽은 소식이 없습니다.'); UI.mf='default'; const F=ibFolds(); if(F[m.day])delete F[m.day]; A.mailJump(m.id); },
-  ibReturn(){ const m=ibEntry(UI.fromMail); UI.fromMail=null; UI.tab='inbox'; UI.mf='all'; UI.mfPriority='all'; UI.mfFrom=null; UI.mfUnread=false; if(m){ UI.ibSel=m.id; UI._ibToCur=true; if(!ibWide())UI.ibOpen=m.id; } closeSheets(); render(); },
+  ibReturn(){ if(!fmOn()&&UI.navH?.includes('inbox'))UI._navSkip=true; const m=ibEntry(UI.fromMail); UI.fromMail=null; UI.tab='inbox'; UI.mf='all'; UI.mfPriority='all'; UI.mfFrom=null; UI.mfUnread=false; if(m){ UI.ibSel=m.id; UI._ibToCur=true; if(!ibWide())UI.ibOpen=m.id; } closeSheets(); render(); },
   inbox(){ UI.fromMail=null; UI.tab='inbox'; UI._ibFirst=true; UI.ibOpen=null; closeSheets(); render(); },
   ibFold(v){ const F=ibFolds(); const d=+v; if(F[d])delete F[d]; else F[d]=true; save(); render(); },
   ibFoldOld(){
@@ -119,7 +120,7 @@ Object.assign(A,{ ovGo(v){ const [k,x]=String(v).split(':'); UI.it=UI.it||{}; if
   secmenu(v,el){ const [tab,s]=String(v).split('|'); if(!secHovPC())return; secMenuOpen(tab,s,el&&el.closest?el.closest('button'):null); },
   rosterStart(v){ try{ localStorage.setItem(ROSTER_START_KEY,ROSTER_START_OPTS.some(x=>x[0]===v)?v:'list'); }catch(e){} render(); }, /* 설정 > 선수단 첫 화면 (12-06, per device) */
   moneyView(v){ moneyRealSet(v==='real'); render(); }, /* 설정 › 금액 표시 (owner 12-11, per device, display only) */
-  foSkinChoose,foSkinTone,foSkinFromTeam,foRatingChoose,
+  foSkinChoose,foSkinTone,foSkinFromTeam,foRatingChoose,foButtonsChoose,
   cfgLayout:setCfgLayout,
   moneyCfg(){
     UI.it=Object.assign(UI.it||{},{setg:fmOn()||cfgLegacy()?'view':'menu'});
