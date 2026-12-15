@@ -45,10 +45,13 @@ async function checkYear(p,year,width){
   assert.equal(state.over,false,'horizontal overflow '+width);
   const last=p.locator('.ggb-r').last();
   await last.scrollIntoViewIfNeeded();
-  assert(await last.evaluate(el=>{
+  // A scroll and the new season can paint on separate frames.
+  await p.waitForFunction(()=>{
+    const el=[...document.querySelectorAll('.ggb-r')].at(-1);
+    if(!el)return false;
     const r=el.getBoundingClientRect();
-    return el.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
-  }),'cannot reach the final candidate at '+width);
+    return r.width>0&&r.height>0&&el.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
+  },null,{timeout:5000});
 }
 
 (async()=>{
@@ -74,13 +77,15 @@ async function checkYear(p,year,width){
       await checkYear(p,years[0],width);
       await picker.selectOption(String(years.at(-1)));
       await checkYear(p,years.at(-1),width);
-      const first=p.locator('button.ggb-r').first();
+      const archived=await p.evaluate(()=>[...document.querySelectorAll('button.ggb-r')].find(el=>
+        !G.players[el.dataset.v]&&G.arch?.[el.dataset.v])?.dataset.v);
+      const first=archived?p.locator('button.ggb-r[data-v="'+archived+'"]').first():p.locator('button.ggb-r').first();
       const name=await first.locator('b').first().innerText();
       await first.tap();await p.locator('#sheet .sheet').first().waitFor();
       assert((await p.locator('#sheet').innerText()).includes(name),'wrong player from the oldest season');
       await p.evaluate(()=>closeSheets());
       await picker.selectOption(String(years[0]));await checkYear(p,years[0],width);
-      console.log('PASS',width,years.length,'years, last row, oldest player and return');
+      console.log('PASS',width,years.length,'years, last row, oldest season and return',archived?'archive':'active');
     }
     if(!save){
       await p.evaluate(()=>{for(const y of ggBoardYears().slice(6))delete G.awards[y];render();});
