@@ -17609,6 +17609,8 @@ T('[12-06s 저장] r68 이전 로스터 보충은 주 난수와 무관하고 한
     migrateDraft();
     const p=G.players[id], restored=JSON.stringify(G);
     ok(G.r68&&rosterN(tid)===54&&p?.team===tid&&!p.dev,'로스터 보충 실패');
+    const added=Object.values(G.players).filter(q=>q.id>=id&&q.id<G.nextId&&q.team!=null&&!q.foreign);
+    ok(added.includes(p)&&added.every(q=>q.schH&&q.school&&areaDef(areaOf(q)).hs.includes(q.school)),'첫 복원에서 보충한 선수의 고향 학교 누락');
     ok(__rngCalls()===0,'첫 복원에서 주 난수 사용 '+__rngCalls());
     G=JSON.parse(restored); migrateDraft();
     ok(JSON.stringify(G)===restored&&__rngCalls()===0,'두 번째 복원에서 저장 또는 난수가 바뀜');
