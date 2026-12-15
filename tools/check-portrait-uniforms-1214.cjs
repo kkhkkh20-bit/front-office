@@ -558,6 +558,8 @@ async function checkInitialCaps(){
   ok(G.teams.slice(10).map(t=>kitDomestic(t.id).stitch.letters).join('')==='MBTHCKTSOP','Expansion name changed or used an unrelated slot');
   for(const name of [...EXP_NICK,...OVL_LGS.flatMap(lg=>OVL_C[lg].map(c=>c[1])),...foreignClubList('ABL').map(c=>c.split(' ').pop())])
     ok(KIT_NICK_INITIAL.has(name),'Missing English spelling for '+name);
+  for(const [lg,c,expected] of [['MLB',0,'K'],['MLB',24,'I'],['AAA',9,'I'],['AAA',11,'W'],['NPB',3,'P'],['CPBL',1,'C'],['LMB',2,'I'],['ABL',1,'A']])
+    ok(kitOverseas(lg,c).stitch.letters===expected,'Wrong overseas initial '+lg+' '+c);
   const alphabet=Array.from('ABCDEFGHIJKLMNOPQRSTUVWXYZ');
   const samples=alphabet.map(letter=>{
     const stitch=kitInitialSpec(letter.toLowerCase()+' club');
