@@ -38433,6 +38433,17 @@ T('[카페 12-15 포스팅 상한] 포스팅 결과를 기다리는 선수 연�
     x.done=true; x.res='무산'; const amt=postCapBack(q,x); ok(amt>0&&capPostAllow(tid,s)===amt,'무산 면제 없음 '+tid+' '+amt); ok(postCapBack(q,x)===0,'면제 중복 '+tid); }
   { const {q,x}=put(G.user), p=back(G.user), n=G.capPostX.length; p.retAsk.imp=1; ovsBackSign(p,true); ok(G.capPostX.length===n,'상한 결재 없는 구단 결정 연봉이 면제 기록을 남김'); x.done=true; }
   ok(__rngCalls()===r0,'본 난수 사용 '+(__rngCalls()-r0)); });
+T('[카페 12-16 기록 축하 위임] 비서 기준이 늘 꽃다발·축하 메시지·자동 판단(큰 기록만 꽃다발)·직접 결정대로 처리된다',()=>{ fresh();
+  const p=playersOf(G.user).find(q=>!q.isP), m0=p.mor??60; let n=0;
+  const run=(pol,maj)=>{ G.evPol={flower:pol}; n++; G.day++; featMail({k:'t'+n,txt:'시험 기록 '+n,maj},p); return G.evs.filter(e=>e.k==='flower').slice(-1)[0]; };
+  let e=run('big',0); ok(e&&e.done&&e.pick===0,'늘 꽃다발 → 0번 '+JSON.stringify(e&&[e.done,e.pick]));
+  ok((p.mor??60)>m0,'꽃다발로 선수 기분 상승');
+  e=run('msg',1); ok(e.done&&e.pick===1,'늘 축하 메시지 → 1번');
+  e=run('judge',1); ok(e.done&&e.pick===0,'자동 판단·큰 기록 → 꽃다발');
+  e=run('judge',0); ok(e.done&&e.pick===1,'자동 판단·보통 기록 → 메시지');
+  e=run('self',1); ok(!e.done,'직접 결정 → 소식함에 남음');
+  ok(EV_POL.flower.every(([v])=>typeof v==='string')&&EV_NAME.flower==='기록 축하','종류 이름·기준 목록');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
