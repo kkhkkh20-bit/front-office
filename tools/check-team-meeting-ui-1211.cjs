@@ -14,16 +14,23 @@ const {chromium}=require('playwright'),{startHtmlServer}=require('./lib/ui-serve
    await page.route('https://**/*',r=>r.abort()); await page.goto(server.url);
    await page.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length>0);
    const ids=await page.evaluate(()=>{
-    DEMO.on=false;newGame(1);fdStart();fdAdvance(false);let n=0;while(G.fd&&!G.fd.done&&n++<500)fdAdvance(true);
+    FO_RNG=seededRand('team-meeting-fa-1211');DEMO.on=false;newGame(1);fdStart();fdAdvance(false);let n=0;while(G.fd&&!G.fd.done&&n++<500)fdAdvance(true);
     hireMgr(G.mmarket[0].id,3);G.tut={done:true,step:99};G.medSet=true;UI.title=false;
     const y=G.year, young=playersOf(G.user).filter(p=>!p.prospect&&!p.foreign).sort((a,b)=>a.age-b.age||a.id-b.id).slice(0,4);
     const R=teamMeetingCreate('review',y,{rank:4,forecast:6,depth:teamMeetingDepth(G.user).map(({slot,count,active})=>({slot,count,active})),
       dev:young.map((p,i)=>({id:p.id,name:p.name,slot:pSlot(p),war:1.2-i*.3})),over:[],under:[],staff:young[0].id});
     const pool=G.teams.filter(t=>t.id!==G.user).map((t,i)=>playersOf(t.id).find(p=>!p.foreign&&!p.prospect&&p.isP===(i%3===2))).filter(Boolean).slice(0,6);
-    for(const p of pool)p.team=null;
-    G.fa={y0:y,pool:pool.map(p=>p.id),closed:false};
-    teamMeetingMarket('fa',y);
-    save(); return {review:R.id,fa:teamMeetingFind('fa',y).id,staff:young[0].id,pick:young[1].id}; });
+    // Bare player IDs → the archived FA brief requires public asking terms.
+    G.day=dnum(y,11,1);
+    for(const [i,p] of pool.entries()){
+      p.faFrom=p.team;p.faGrade='C';p.faPrevSal=p.sal;p.team=null;
+      p.ask={annual:250+65*i,years:2+i%2};
+    }
+    G.fa={y0:y,pool:pool.map(p=>p.id),closed:false,open:false,openDay:G.day+5,offers:{},outN:{}};
+    faMktFix(y);teamMeetingMarket('fa',y);
+    const M=teamMeetingFind('fa',y);
+    const offers=M.brief.external.map(x=>[x.name,'선수 요구 '+x.years+'년 · 연 '+money(x.ask)+' / 회의 견적 연 '+money(x.quote)]);
+    save();return {review:R.id,fa:M.id,staff:young[0].id,pick:young[1].id,offers}; });
    const measure=()=>page.evaluate(()=>({sw:document.documentElement.scrollWidth,cw:document.documentElement.clientWidth,sh:document.documentElement.scrollHeight,ch:document.documentElement.clientHeight}));
    const check=async(tag)=>{ const m=await measure(); assert.ok(m.sw<=m.cw+1,`${width} ${tag}: horizontal overflow ${m.sw}>${m.cw}`); if(width>=1100)assert.ok(m.sh<=m.ch+1,`${width} ${tag}: page scroll ${m.sh}>${m.ch}`); };
    await page.evaluate(id=>A.teamMeetingOpen(id),ids.review);
@@ -41,7 +48,10 @@ const {chromium}=require('playwright'),{startHtmlServer}=require('./lib/ui-serve
    await page.locator('.team-meeting .mt-o').first().waitFor();
    const f=await page.locator('.team-meeting').innerText();
    assert.ok(/감독 · .+를 원합니다/.test(f)&&f.includes('스태프 추천'),'FA: wanted type and staff direction');
-   assert.ok(await page.locator('.team-meeting-section li b').count()>0,'FA: scouts list candidates for the staff direction');
+   const candidates=page.locator('.team-meeting-section').filter({hasText:'스카우트 · 외부 FA 추천'}).locator('li');
+   assert.equal(ids.offers.length,5,'FA: five recommendations in the brief');
+   assert.deepEqual(await candidates.locator('b').allInnerTexts(),ids.offers.map(x=>x[0]));
+   assert.deepEqual(await candidates.locator('span.muted').allInnerTexts(),ids.offers.map(x=>x[1]));
    await check('fa');
    if(process.env.SHOT)await page.screenshot({path:path.join(process.env.SHOT,`meeting-fa-${width}.png`)});
    assert.deepEqual(errors,[],'page errors'); console.log(`ok ${width}`); await context.close(); }
