@@ -14498,10 +14498,10 @@ T('[엔진 리뷰 11-30] 고의4구는 중계에서 투구 없이, 좌우 교체
      the actual nested function instead of matching the list of reasons. */
   const start=src.indexOf('function bringIn('),end=src.indexOf('function half(',start);
   ok(start>=0&&end>start,'투수 교체 함수 범위');
-  const day=G.day,ps=false,psx=null,ev=[],pbp=[],VAR=true;
+  const day=G.day,ps=false,psx=null,ev=[],pbp=[],VAR=true,lim=()=>30; /* Fixed pitch limit for the exhausted staff. */
   const change=eval('('+src.slice(start,end).trim()+')');
   const used=new Set(actOf(G.user).map(x=>x.id));used.add(q.id);
-  const side={tid:G.user,cur:q,sp:q,curIsSP:false,pen:[],used,box:new Map([[q.id,{pc:15}]])};
+  const side={tid:G.user,cur:q,sp:q,curIsSP:false,pen:[],used,box:new Map([[q.id,{pc:40}]])};
   const draws=__rngCalls();
   for(const args of [[null,'좌'],[null,'우'],['sv'],[null,null,true],[null,null,false,false,'cl']]){
     ok(change(side,8,0,14,1,...args)===false,'빈 불펜에서 교체 성공 '+args);
