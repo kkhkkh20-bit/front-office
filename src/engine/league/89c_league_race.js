@@ -34,7 +34,7 @@ function raceTable(order,y){
     L.forEach((o,i)=>{ const tid=o.tid, sd=seeds.indexOf(tid)+1, isIn=sd>0, div=dv?lg2Div(tid):null, R=dv?D[div]:null, di=R?R.indexOf(o):-1;
       let gbCut=null, cutTid=null;
       if(isIn){ let c=firstOut; if(dv&&di===0&&R[1]){ const a=raceGb(o,R[1]), b=firstOut?raceGb(o,firstOut):null; if(!firstOut||(rec&&a>b))c=R[1]; } cutTid=c?c.tid:null; gbCut=c?raceGb(o,c):null; } /* a division leader holds its place by the division lead or by the wild-card line, whichever is wider */
-      else { const c=dv&&rec&&R[0]!==o&&lastIn?raceDivisionLine(L,R[0],lastIn):lastIn; cutTid=c?c.tid:null; gbCut=c?raceGb(c,o):null; }
+      else { const c=dv&&R[0]!==o&&lastIn?raceDivisionLine(L,R[0],lastIn):lastIn; cutTid=c?c.tid:null; gbCut=c?raceGb(c,o):null; }
       if(gbCut!=null&&gbCut<0)gbCut=0;
       const rank=rk(L,tid), divRank=R?rk(R,tid):null;
       by[tid]={tid,split,dv,lg,lgN,div,divN:dv?lg2DivName(pi,div,true):'',rank,idx:i+1,n,divRank,ovr:rk(rows,tid),ovrN,cut,in:isIn,seed:sd||null,
