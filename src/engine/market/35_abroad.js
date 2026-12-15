@@ -472,7 +472,7 @@ const US_HS={top:5,p:.6,max:2,stay:.3,hs:58,co:60,coO:48}; /* hs·co: 미국 구
 function usHsCh(tid,p,i){ const mv=mlbOf(p); return i===0?clamp(.92-(mv-50)/120,.55,.95):clamp(.55-(mv-50)/90+(p.gmVis&&p.gmVis.t===tid&&p.gmVis.y===G.year?.08:0)+schTieUs(p,tid),.15,.75); } /* + school coach helps when the club is close to his school (91c) */ /* 고교 방문을 기억하는 선수는 직접 설득이 조금 낫다 */
 const usHsCost=(p,i)=>i===0?Math.round(p.usOff.bonus*1.3):0;
 /* side: a persuader that differs from the old national #1 path rolls (and runs its effects) on a keyed stream; the main R() pattern stays the old one (usHsShadow) */
-function usHsTry(tid,p,i,side){ if(side)return withRng(rngHash('usHsTry',G.year,p.id,tid,i),()=>usHsTry(tid,p,i,false)); const cost=usHsCost(p,i); if(R()<usHsCh(tid,p,i)){ p.usStay=true; delete p.usOff; if(cost){ b3SignPay(tid,cost,tid===G.user); } /* 19d: a promise to a school player is a signing spend */ p.usKeepT=tid;
+function usHsTry(tid,p,i,side){ if(side)return withRng(rngHash('usHsTry',G.year,p.id,tid,i),()=>usHsTry(tid,p,i,false)); const cost=usHsCost(p,i); if(R()<usHsCh(tid,p,i)){ p.usStay=true; hsoUsUpdate(p,'domestic',tid); delete p.usOff; if(cost){ b3SignPay(tid,cost,tid===G.user); } /* 19d: a promise to a school player is a signing spend */ p.usKeepT=tid;
     const t=`${p.name}, 미국 대신 국내 잔류 · ${tshort(tid)} 설득 통했다`, b=i===0?`${tshort(tid)}이(가) 최고 대우를 약속했다는 후문입니다.`:`단장이 직접 집을 찾아가 육성 계획을 설명한 것이 마음을 돌렸다는 후문입니다.`;
     if(tid===G.user)news('드래프트',t,b,1,{ref:p.id}); else wire('드래프트',t,{tid,ref:p.id}); return true; }
   p.mlb=clamp(mlbOf(p)+5,0,100); if(tid!==G.user)wire('드래프트',`${tshort(tid)}, ${p.name} 설득 실패 · 미국행 기울어`,{tid,ref:p.id}); return false; }
@@ -512,6 +512,7 @@ function usHsShadow(p,main,mainAi,mainUser){ let st=0; if(mainAi)st=R()<usHsCh(m
 function hsUsDaily(){ const D=G.draftClass; if(!D||!D.length||G.unemp&&false)return; const C=D.map(id=>G.players[id]).filter(p=>p&&p.prospect&&!p.hs4School); /* returning graduates enter the domestic draft without adding draws to the fixed overseas intake */
   if(G.day===KD(7,10)){ /* 대졸 최대어도 미국 구단이 본다(사용자 11-11: 대학 4년 최대어가 그대로 드래프트에 나옴). 미국 스카우트는 실제 능력을 본다: 잠재력과 지금 능력을 함께 */ const usV=p=>p.pot+(p.college?Math.max(0,ovr(p)-50)*.5:0); const top=C.filter(p=>p.college?p.pot>=US_HS.co&&ovr(p)>=US_HS.coO:p.pot>=US_HS.hs).sort((a,b)=>usV(b)-usV(a)).slice(0,US_HS.top); let k=0;
     for(const p of top){ if(k>=US_HS.max||R()>=US_HS.p)continue; k++; const bonus=Math.round(clamp((p.pot-56)*25+N(0,20),60,300)); p.usOff={club:pick(MLBT),bonus,y:G.year};
+      hsoUsUpdate(p,'offer');
       wire('드래프트',`${p.college?'대학':'고교'} 최대어 ${p.name}(${p.school}), MLB 직행 검토 · ${p.usOff.club} 계약금 ${usdKw(bonus)} 제시설`,{ref:p.id});
       const main=usHsMainHolder(p), first=usHsHolder(p,C), me=x=>x&&x.tid===G.user&&!G.unemp; delete p.usSh;
       const mainAi=!!(main&&!me(main)&&team(main.tid)&&usHsAiTop(main.tid,p,C)); /* the old usHsAi check, once, on main as before */
@@ -524,8 +525,9 @@ function hsUsDaily(){ const D=G.draftClass; if(!D||!D.length||G.unemp&&false)ret
   if(G.day===KD(8,20))for(const p of C){ const act=!!(p.usOff&&p.usOff.y===G.year&&!p.usStay), sh=p.usSh&&p.usSh.y===G.year?p.usSh:null; let r=0, yrs=0;
     if(!sh){ if(!act)continue; r=R(); } /* old path */
     else { const roll=()=>{ r=R(); yrs=r<US_HS.stay?0:ri(3,6); }; if(!sh.st)roll(); else if(act)withRng(rngHash('usHs820',G.year,p.id),roll); delete p.usSh; if(!act)continue; } /* old path's main draws (decision + years) whatever this persuasion did; a decision the old path never made rolls on a keyed stream */
-    if(r<US_HS.stay){ p.usStay=true; wire('드래프트',`${p.name}, 미국 대신 국내 드래프트 참가 결정`,{ref:p.id}); continue; }
+    if(r<US_HS.stay){ p.usStay=true; hsoUsUpdate(p,'domestic'); wire('드래프트',`${p.name}, 미국 대신 국내 드래프트 참가 결정`,{ref:p.id}); continue; }
     const club=p.usOff.club, bonus=p.usOff.bonus; G.draftClass=G.draftClass.filter(id=>id!==p.id); p.prospect=false; { if(!sh)yrs=ri(3,6); ovsLeave(p,'MLB',club,yrs,Math.round(bonus/yrs),p.college?'대졸 직행':'고교 직행'); }
+    hsoUsUpdate(p,'signed');
     if(!G.unemp)news('드래프트',`${p.name}, ${club}과 계약 · ${p.college?'대학':'고교'} 졸업 뒤 미국 직행`,`드래프트를 앞두고 ${p.college?'대학':'고교'} 최대어 한 명이 빠졌습니다. 계약금 ${usdKw(bonus)}. 드래프트 상위 지명 판도가 바뀝니다.`,0,{}); } }
 /* 설득 자격·비용: 지금도 1순위를 쥐고 있고(검수 11-09c: 지명권을 넘긴 뒤에도 설득), 최고 대우는 보유 현금 안에서만(현금 0원에서 결제) */
 function usHsWhy(e,i){ const p=G.players[e.data.pid]; if(i===2||!p||!p.usOff)return ''; const first=usHsHolder(p); if(!first||first.tid!==G.user||G.unemp)return !G.unemp&&!usHsRoom(G.user)&&usHsCands(p).some(c=>c.tid===G.user)?`정식 선수 자리가 없어 지명할 수 없으므로 설득할 수 없습니다. ${rosterFullMsg(G.user)}`:first&&first.terr?'이 선수는 다른 구단 연고 권역 출신이라 그 구단이 1차 지명으로 먼저 뽑을 수 있어 설득할 수 없습니다.':'1라운드 1순위 지명권이 이제 우리 구단에 없어 설득할 수 없습니다.';

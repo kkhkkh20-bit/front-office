@@ -2,7 +2,8 @@
    enrollment policy, not a forecast of full baseball seasons.
    FULL_YEARS=7 (optional MODE=dec, SEED=12) runs a real spectator league.
    DIRECTOR=1 takes a job at a new school once those teams enter the league.
-   INVITES=1 with SEED=18, 57, 91, 14 or 5 compares student choices in paired trials. */
+   INVITES=1 with SEED=18, 57, 91, 14 or 5 compares student choices in paired trials.
+   OFFICE=1 follows every high school for twelve months on the same calendar. */
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const engine=fs.readFileSync(path.resolve(__dirname,'../dist/engine.js'),'utf8');
 const math=Object.create(Math);
@@ -14,6 +15,115 @@ math.random=()=>{
 };
 const run=new Function('Math','assert','count','options',engine+`
 DEMO.on=false;
+function officeReport(){
+  const schools=Object.values(G.schools), staff=new Set(), students=new Set();
+  const partners=amLocalPrograms(), noClub=[], training={}, roles={}, help={}, focus={};
+  let members=0, conversations=0, deficit=0, camps=0, tuition=0, gifts=0, film=0;
+  for(const s of schools){
+    const o=s.hso, z=o?.routine;
+    assert.ok(z&&z.y===G.year&&z.total>0&&z.tk<=HSQ_TALK&&z.study+z.rest+z.int<=z.total,'training '+s.n);
+    assert.ok(Number.isFinite(hsoCash(s))&&Number.isFinite(s.eqc||0)&&(s.eqc||0)>=0,'accounts '+s.n);
+    assert.ok(o.m.length<=HSO_CAP&&o.a.length<=Object.keys(HSO_ROLES).length,'staff limit');
+    assert.equal(new Set(o.m.map(v=>v.r)).size,o.m.length,'student assignments');
+    assert.equal(new Set(o.m.map(v=>v.pic)).size,o.m.length,'student portraits');
+    assert.equal(new Set(o.a.map(v=>v.r)).size,o.a.length,'coaching slots');
+    for(const x of o.m){
+      assert.ok(!students.has(x.id)&&x.gy>=G.year&&x.pic>=0&&x.pic<HSO_FACES,'student ID '+x.id);
+      students.add(x.id);roles[x.r]=(roles[x.r]||0)+1;
+    }
+    for(const x of o.a){
+      assert.ok(!staff.has(x.id)&&!G.cpool?.some(c=>c.id===x.id),'coach ID '+x.id);
+      staff.add(x.id);
+    }
+    if(o.training?.done)training[o.training.k]=(training[o.training.k]||0)+1;
+    if(o.family?.k)help[o.family.k]=(help[o.family.k]||0)+1;
+    if(hsoCash(s)<0)deficit++;
+    if(o.wc?.y===G.year)camps++;
+    if(!amHomeClub(s))noClub.push(s.n);
+    if(amSupportOf(s)?.alumni?.amt)gifts++;
+    if(amSupportOf(s)?.film)film++;
+    members+=z.total;conversations+=z.tk;tuition+=schFeeOf(s);
+    focus[z.f]=(focus[z.f]||0)+1;
+  }
+  for(const s of partners){
+    const home=amHomeClub(s),x=amSupportOf(s);
+    if(home)assert.equal(teamArea(home.id),s.area,'home area for '+s.n);
+    for(const k of Object.keys(AM_SUPPORT)){
+      if(x?.[k])assert.equal(home?.id,x[k].tid,'nonlocal funding '+s.n);
+      const asked=x?.asks?.[k]||[];
+      assert.ok(asked.length<=1&&asked.every(id=>id===home?.id),'fallback '+s.n);
+    }
+  }
+  for(const t of G.teams)for(const k of Object.keys(AM_SUPPORT)){
+    assert.ok(amLocalCount(t.id,k)<=AM_SUPPORT[k].limit,'annual club limit');
+  }
+  const leagues=hsoLeagues(), dates=new Set(), teamList=new Set(), watched=new Set();
+  let games=0, cancelled=0;
+  for(const l of leagues){
+    assert.equal(l.teams.length,4);assert.equal(l.games.length,6);
+    assert.ok(l.done&&l.days.length===3&&l.days[2]-l.days[1]>=6&&l.days[1]-l.days[0]>=6);
+    for(const n of l.teams){
+      assert.ok(!teamList.has(n)&&G.schools[n],'double booking '+n);
+      teamList.add(n);
+    }
+    assert.equal(new Set(l.games.map(g=>[g.h,g.a].sort().join('/'))).size,6,'round robin');
+    for(const g of l.games){
+      assert.ok(l.days.includes(g.d)&&!hsqOffDay(g.d)&&!hsoExam(dobj(g.d)),'bad day');
+      for(const n of [g.h,g.a]){
+        const slot=n+'/'+g.d;
+        assert.ok(!dates.has(slot)&&l.teams.includes(n),'fixture conflict');dates.add(slot);
+      }
+      if(g.off){cancelled++;continue;}
+      games++;
+      for(const a of ['a','h'])assert.equal(g.line[a].reduce((s,v)=>s+(+v||0),0),g[a+'s']);
+      if(g.sid!=null){
+        const visit=g.d+'/'+g.tid+'/'+g.sid;
+        assert.ok(!watched.has(visit)&&g.scout,'double-booked scout');watched.add(visit);
+      }
+    }
+  }
+  const us=(G.hsoUS||[]).filter(r=>r.y===G.year), signed=us.filter(r=>r.state==='signed');
+  assert.ok(us.length<=US_HS.max&&new Set(us.map(x=>x.id)).size===us.length&&us.every(x=>x.state!=='offer'),'high school proposals');
+  for(const a of signed){
+    assert.ok(!(G.dlog?.[G.year]||[]).some(k=>k.id===a.id),'already signed abroad');
+    assert.ok(G.abroad.some(r=>r.id===a.id&&r.how==='고교 직행'&&!r.fee),'posting on a direct signing');
+  }
+  return {plans:schools.length,members,conversations,focus,staff:staff.size,students:students.size,roles,training,help,camps,deficit,
+    avgFees:Math.round(tuition/schools.length),gifts,film,noClub:noClub.length,games,cancelled,observed:watched.size,offers:us.length,signed:signed.length};
+}
+if(options.office){
+  newGame(6);schList();amPipe();G.day=dnum(G.year,9,1);amFillOpen(G.year-2);G.pop=popDefault();colEnsure();
+  const y=G.year, before=count(), plans=new Set(), all=Object.keys(G.schools).length;
+  assert.equal(all,102);
+  let rankDraws=0;
+  for(let d=dnum(y,1,1);d<=dnum(y,12,31);d++){
+    G.day=d;const o=dobj(d);
+    hsoStart(d);hsoMonthAll(o);hsoCalendar(o);hsqDaily(o);
+    if(o.m>=3&&o.m<=8)amPlayDay(amLive(),d);
+    if(o.m===9&&o.d===1){
+      // Existing pressRank draws one Box-Muller sample on the main stream
+      // for each eligible prospect except stand-alone university admissions.
+      assert.equal(count(),before);
+      const ids=G.draftClass.map(id=>G.players[id]).filter(p=>p?.am&&!p.hs4Campus&&!p.hs4School);
+      rankDraws=2*ids.length;
+      amSeasonEnd(G.amL);
+      assert.equal(count()-before,rankDraws,'pressRank draw count');
+    }
+    if(o.d===1){
+      const teams=Object.values(G.schools).map(s=>s.hso.routine);
+      const total=k=>teams.reduce((v,r)=>v+(r[k]||0),0);
+      for(const r of teams){assert.ok(r.y===y&&r.m===o.m&&r.total>=1);plans.add(r.f);}
+      console.log('month',o.m,JSON.stringify({schools:teams.length,players:total('total'),talks:total('tk'),
+        treatment:total('rest'),intensive:total('int'),academic:total('study'),hard:total('h')}));
+    }
+    assert.equal(count()-rankDraws,before,'school decisions consumed the main RNG on '+d);
+  }
+  const report=officeReport();
+  assert.ok(plans.size===4&&report.members>=all*14&&report.students>all&&report.games>=6&&report.cancelled===0);
+  assert.ok(Object.keys(report.help).length>=2&&Object.keys(report.roles).length===3);
+  console.log('PASS school year',JSON.stringify({...report,rankDraws,officeDraws:count()-before-rankDraws}));
+  return;
+}
 if(options.invites){
   // Controlled pairings and a fixed selection of high school draft picks keep
   // the test focused on the college choice, with identical games in both arms.
@@ -22,16 +132,20 @@ if(options.invites){
   hireMgr(G.mmarket[0].id,3);G.tut={done:true,step:99};G.medSet=true;
   schList();if(!G.amU?.yr)amBoot(G.year);
   const y=G.year;G.day=dnum(y,3,1);amCollegeOpen(y);
+  let matched=0;
   for(const t of G.teams){
     const order=s=>u01('mini_'+options.seed,s.n);
     const list=amLocalPrograms().filter(s=>!s.local&&amLocalReach(s,t.id))
-      .sort((a,b)=>amLocalReach(b,t.id)-amLocalReach(a,t.id)||order(a)-order(b));
+      .sort((a,b)=>order(a)-order(b));
     const pair=[list.find(s=>G.schools[s.n]),list.find(s=>colProg(s.n))];
-    assert.ok(pair.every(Boolean));
+    if(!pair.every(Boolean))continue;
+    matched++;
     for(const school of pair)school.local={y:y-1,grant:{tid:t.id,d:dnum(y-1,10,5)}};
   }
   const S=G.amL=amNewSeason(y,true);
-  assert.equal(amInviteDay(S,G.day),G.teams.length);
+  // Only clubs with a participating school at each level get a pairing.
+  assert.ok(matched>=8);
+  assert.equal(amInviteDay(S,G.day),matched);
   for(;G.day<dnum(y,9,1);G.day++)amPlayDay(S,G.day);
   amSeasonEnd(S);
   const cls=[...G.draftClass], top=cls.map(id=>G.players[id]).filter(p=>!p.college&&!p.ovsRet&&G.schools[p.school])
@@ -51,12 +165,24 @@ if(options.invites){
     return result;
   };
   // Disable only the senior's familiarity with the opponent after all games.
+  // Record the original high school IDs before a walk-on is assigned a permanent ID.
+  const choose=hs4Program;
+  const enroll=()=>{
+    const offers=new Map();
+    hs4Program=(offer,...args)=>{
+      const un=choose(offer,...args);
+      if(un&&offer.plan.varsity)offers.set(offer.e.id,un.n);
+      return un;
+    };
+    try{hs4Finish(d,new Set());}finally{hs4Program=choose;}
+    const result=students();
+    assert.equal(result.size,offers.size);
+    return {result,opponents:games.flatMap(g=>g.senior.filter(id=>offers.get(id)===g.h))};
+  };
   delete S.recaps.invite;
-  hs4Finish(d,new Set());
-  const control=students();
+  const {result:control,opponents:prior}=enroll();
   G=JSON.parse(snapshot);amNewSync();
-  hs4Finish(d,new Set());
-  const actual=students();
+  const {result:actual,opponents:after}=enroll();
   assert.equal(count(),before);
   assert.deepEqual([...actual.keys()].sort(),[...control.keys()].sort(),'selection order or capacity changed');
   let admitted=0,changed=0;
@@ -65,8 +191,11 @@ if(options.invites){
     admitted++;
     if(control.get(p.id)!==g.h)changed++;
   }
+  assert.equal(admitted,after.length);
+  assert.equal(changed,after.filter(id=>!prior.includes(id)).length);
   console.log('PASS invitations',JSON.stringify({seed:options.seed,games:games.length,
-    seniors:games.reduce((n,g)=>n+g.senior.length,0),admitted,changed}));
+    seniors:games.reduce((n,g)=>n+g.senior.length,0),admitted,controlAdmitted:prior.length,
+    changed,away:prior.filter(id=>!after.includes(id)).length}));
   return;
 }
 newGame(0,{real:true});
@@ -100,9 +229,11 @@ if(options.full){
     assert.ok(s&&j?.n===director&&Number.isFinite(j.bud)&&!amLocalRisk(director),'director school');
     if(d.d!==3||![3,9].includes(d.m))return;
     const key=d.m===3?'grant':'mentor', cost=AM_SUPPORT[key].cost;
-    const clubs=G.teams.filter(t=>amLocalReach(s,t.id)).sort((a,b)=>amLocalReach(s,b.id)-amLocalReach(s,a.id));
-    for(const t of clubs){
-      if(amAskWhy(director,key,t.id))continue;
+    const t=amHomeClub(s);
+    assert.equal(G.teams.filter(v=>amLocalReach(s,v.id)).length,1,'one home club only');
+    if(t){
+      const why=amAskWhy(director,key,t.id);
+      if(why){console.log(G.year,'request',key,tshort(t.id),why);return;}
       const balance=j.bud, cash=t.cash, sales=hsdLgSum(j.lg).i.spo||0, rng=count();
       const result=amLocalAsk(director,key,t.id);
       assert.equal(count(),rng);
@@ -116,7 +247,7 @@ if(options.full){
       assert.ok(Math.abs(j.bud-balance-credit)<.01,'school account');
       assert.ok(Math.abs((hsdLgSum(j.lg).i.spo||0)-sales-credit)<.01,'director ledger');
       console.log(G.year,'request',key,tshort(t.id),result||(paid?'approved':'declined'),balance,j.bud);
-      if(paid)break;
+      assert.ok(!G.teams.some(v=>v.id!==t.id&&!amAskWhy(director,key,v.id)),'fallback to another club');
     }
   }
   for(let i=0;G.year<first+options.full;i++){
@@ -147,6 +278,7 @@ if(options.full){
       }
       assert.equal(new Set(invites.flatMap(x=>[x.a,x.h])).size,2*invites.length);
       assert.ok(amRecaps(S).length<=2*AM_RECAP_KEEP+amCups().length+invites.length);
+      console.log(G.year,'office',JSON.stringify(officeReport()));
       console.log(G.year,'season',JSON.stringify({schools:checkRegistry(),games:[S.tot.hs.g,S.tot.col.g],crown:T.ch,
         invites:invites.length,admitted:invites.reduce((n,x)=>n+(x.admitted?.length||0),0),
         grants:all.filter(s=>amSupportOf(s)?.grant).length,visits:all.filter(s=>amSupportOf(s)?.mentor).length,
@@ -198,4 +330,4 @@ if(options.full){
 assert.equal(errors,0);
 console.log('PASS regional baseball',options.full?'full seasons':'population scenarios');
 `);
-run(math,assert,()=>draws,{full:Number(process.env.FULL_YEARS||0),mode:process.env.MODE||'grow',director:process.env.DIRECTOR==='1',invites:process.env.INVITES==='1',seed:process.env.SEED||'12'});
+run(math,assert,()=>draws,{office:process.env.OFFICE==='1',full:Number(process.env.FULL_YEARS||0),mode:process.env.MODE||'grow',director:process.env.DIRECTOR==='1',invites:process.env.INVITES==='1',seed:process.env.SEED||'12'});

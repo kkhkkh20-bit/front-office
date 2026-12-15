@@ -186,6 +186,7 @@ function amPause(s,y){
     cpFromHs(s,s.coach);
     s.coach=null;
   }
+  hsoClose(s);
   if(s.cpAssist){
     if(!cpList().some(x=>x.id===s.cpAssist.id))cpList().push(s.cpAssist);
     delete s.cpAssist;

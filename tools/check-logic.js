@@ -33202,7 +33202,9 @@ T('[12-15 지역야구] 인구에 따라 늘고 줄고, 가을 지원으로 존�
 T('[12-15 지역야구] 구단 지원은 같은 권역·기간·현금·두 자리 한도, 두 구단에 중복 과금하지 않는다',()=>{
   fresh();const y=regionalPrep1215(),my=G.user,home=amLocalArea(my), list=home.hs, n=list[0], s=G.schools[n], outsider=AREA.find(a=>a.reg!==home.reg).hs[0];
   const club=team(my), paid=G.spend?.opsP||0, cash=club.cash;
-  const uni=amCollegeOpen(y),other=G.teams.find(t=>t.id!==my&&amLocalReach(s,t.id)), college=Object.values(uni.P).find(u=>amLocalReach(u,my));
+  /* old→new: only the designated home club can support this school. Another club funds a school of its own. */
+  const uni=amCollegeOpen(y),other=G.teams.find(t=>t.id!==my&&Object.values(G.schools).some(p=>amLocalReach(p,t.id))), college=Object.values(uni.P).find(u=>amLocalReach(u,my));
+  const otherSchool=Object.values(G.schools).find(h=>amLocalReach(h,other.id));
   const old=hsdSeed(s), before=amFill(n,y+1,'hs',s.lv).find(f=>f.ey===y&&!f.isP).r.con;
   const mentor=Object.values(G.players).find(p=>p.team===my&&!p.prospect&&!p.foreign&&!milServing(p)&&healthyAt(p));
   mentor.school=college.n;mentor.hs4School=n;mentor.age=33;
@@ -33218,7 +33220,8 @@ T('[12-15 지역야구] 구단 지원은 같은 권역·기간·현금·두 자�
   ok(club.cash===cash-45&&Math.abs(amLocalGrow(n,y+1)-.24)<1e-6&&!amLocalGrow(n,y),'성장 시점');
   const after=()=>amFill(n,y+1,'hs',s.lv).find(f=>f.ey===y&&!f.isP).r.con;
   ok(Math.abs(after()-before-.24)<1e-6&&after()===after(),'일반 부원 성장 재현');
-  ok(!amSupport(list[1],'grant',other.id)&&other.cash===c0-20,'다른 구단도 같은 가격');
+  ok(amSupport(list[1],'grant',other.id)&&other.cash===c0,'다른 구단의 지원 금지');
+  ok(!amSupport(otherSchool.n,'grant',other.id)&&other.cash===c0-20,'다른 구단도 같은 가격');
   ok(calls===__rngCalls()&&seed===__rngState(),'구단 지원이 주 난수 소비');
 });
 T('[12-15 지역야구] 휴부·전학은 선수와 관찰, 통계와 전입 정원을 지키고 두 시즌 뒤 재창단',()=>{
@@ -33264,17 +33267,20 @@ T('[12-15 지역야구] 휴부·전학은 선수와 관찰, 통계와 전입 정
 });
 T('[12-15 지역야구] 운영 이사 신청은 승인 시 계좌와 장부 동시 반영, 거절·재신청은 무과금',()=>{
   fresh();const y=regionalPrep1215();resignGM();
-  const n=hsDirOpenings()[0];ok(!hsDirTake(n),'이사 취임');
-  const s=G.schools[n], J=hsDir(), club=G.teams.find(t=>amLocalReach(s,t.id)&&!amAskWhy(n,'grant',t.id));
+  const n=hsDirOpenings().find(n=>amHomeClub(G.schools[n]));ok(!hsDirTake(n),'이사 취임');
+  const s=G.schools[n], J=hsDir(), club=amHomeClub(s);
   ok(club&&amSupport(n,'grant'),'단장 대리 집행 금지');
   const tid=club.id,cash=club.cash,bud=J.bud, calls=__rngCalls();
-  const pct=amAskPct(s,'grant',tid), choose=u01('amAsk:'+y+':grant:'+n,tid)*100<pct;
+  /* old→new: the displayed percentage uses a uniform keyed draw, not a scaled normal. */
+  const pct=amAskPct(s,'grant',tid), choose=hsqU('amAsk',y,'grant',n,tid)*100<pct;
   ok(!amLocalAsk(n,'grant',tid),'외부 지원 신청');
   ok(J.bud===bud+(choose?20:0)&&club.cash===cash-(choose?20:0),'승인·거절별 회계');
   ok(amLocalAsk(n,'grant',tid)&&J.bud===bud+(choose?20:0),'같은 요청 재시도');
-  if(!choose)ok(!amSupport(n,'grant',tid),'별도 구단 제안');
-  ok(J.bud===bud+20&&club.cash===cash-20&&J.lg.m[9].i.spo>=20,'후원금 장부');
-  ok(!amCanPause(s,y)&&!amSupport(n,'mentor',tid)&&J.bud===bud+20,'이사 보호와 방문비');
+  /* old→new: a rejection cannot be overturned by an automatic offer later this year. */
+  if(!choose)ok(amSupport(n,'grant',tid)&&J.bud===bud&&club.cash===cash,'거절을 번복한 구단 제안');
+  else ok(J.bud===bud+20&&club.cash===cash-20&&J.lg.m[9].i.spo>=20,'후원금 장부');
+  ok(!G.teams.some(t=>!amAskWhy(n,'grant',t.id)),'다른 구단에 재신청');
+  ok(!amCanPause(s,y)&&!amSupport(n,'mentor',tid)&&J.bud===bud+(choose?20:0),'이사 보호와 방문비');
   ok(calls===__rngCalls(),'이사 지원 과정이 주 난수 소비');
 });
 T('[12-15 지역야구] U리그 조별 1·2위와 와일드카드 2팀, 7경기와 우승·출장·명승부 기록',()=>{
@@ -33450,6 +33456,393 @@ T('[12-15 지역야구] 고졸 지명 장비비와 대학 출신 동문의 1군 
   hsDirDaily({m:9,d:15});
   const msg=G.mail.find(m=>m.from===n&&m.subj==='제자 2명 프로 지명');
   ok(msg&&msg.body.includes(h.name)&&msg.body.includes(c.name)&&msg.body.includes(money(35))&&msg.body.includes(money(AM_DEBUT_GIFT)),'이사 안내문과 장부');
+});
+function schoolOffice1215(m=3,d=1){
+  const y=regionalPrep1215();resignGM();G.day=dnum(y,m,d);
+  const n=hsDirOpenings()[0];ok(!hsDirTake(n),'맡을 수 있는 학교');
+  const s=hsDirSchool(), J=hsDir();J.bud=120;
+  G.amL=amNewSeason(y,true);amCollegeOpen(y);
+  return {n,s,J,y};
+}
+T('[12-15 운영실] 담당 학교와 다른 학교의 지원자·사진·연습리그·연수·후원 열람은 읽기 전용, 과거 세계 재생은 무효',()=>{
+  fresh();const {n,s}=schoolOffice1215(), other=Object.values(G.schools).find(x=>x.n!==n);
+  const start=JSON.stringify(G), calls=__rngCalls(), seed=__rngState(), dt=dobj(G.day);
+  for(const x of [s,other])for(let i=0;i<2;i++){
+    const m=hsoApplicants(x), c=hsoCandidates(x);
+    ok(m.length===6&&new Set(m.map(a=>a.pic)).size===6&&m.every(a=>a.pic>=0&&a.pic<32&&hsoGrade(a)<=2),'사진');
+    ok(c.length>=3&&new Set(c.map(a=>a.id)).size===c.length,'후보');
+    hsoOfferLeague(x,'area');hsoOfferLeague(x,'away');hsoFamilyView(x);hsoGiftPreview(x,'supplier');
+    hsoTrainees(x,{isP:true});hsoTrainees(x,{isP:false});hsoHost(x,'college','p');hsoHost(x,'farm','d');
+  }
+  const no=()=>{hsoStart(G.day);hsoMonthAll(dt);hsoCalendar(dt);ok(!hsoLive()&&hsoAct(n,G.day,'family','meal'),'과거 재생 차단');};
+  WORLD_BUILD++;try{no();}finally{WORLD_BUILD--;}
+  HSD_REPLAY++;try{no();}finally{HSD_REPLAY--;}
+  ok(hsoAct(other.n,G.day,'family','kit')&&hsoAct(n,G.day-1,'family','kit'),'다른 학교·지난 확인');
+  ok(JSON.stringify(G)===start&&__rngCalls()===calls&&__rngState()===seed,'열람 또는 과거 재생이 저장이나 주 난수를 변경');
+});
+T('[12-15 운영실] 활동비 선납·보직 중복·정원, 장비비 절감, 학년 승급·졸업과 사진 보존',()=>{
+  fresh();const {n,s,J,y}=schoolOffice1215(), r=__rngCalls(), list=hsoApplicants(s);
+  const kit=list[1], same=list[4], road=list[5], base=hsoKitCost(s);
+  J.bud=0;
+  ok(hsoAdmit(s,kit.id)&&!hsoManagers(s).length,'활동비 미달');
+  J.bud=100;
+  ok(!hsoAct(n,G.day,'admit',kit.id)&&hsoAdmit(s,kit.id)&&hsoAdmit(s,same.id),'한 사람·같은 보직');
+  ok(hsoApplicants(s).every(x=>list.some(m=>x.id===m.id&&x.pic===m.pic&&x.nm===m.nm)),'선발 뒤 다른 지원자 변경');
+  ok(!hsoAdmit(s,road.id)&&hsoAdmit(s,list[0].id)&&hsoManagers(s).length===2&&J.bud===98.8,'정원·활동비 차감');
+  const bill=hsoKitCost(s),xp=hsoManager(s,'kit').xp;
+  hsdMonth(dobj(G.day));hsdMonth(dobj(G.day));
+  const row=J.lg.m[3];
+  ok(bill<base&&row.o.eq===bill&&row.o.mgr===1.2&&hsoManager(s,'kit').xp===xp+1&&hsoFat(s,9)<9,'장비비·활동비·숙련·원정');
+  G.year=y+1;hsoRoll(s);ok(hsoManagers(s).length===2&&hsoGrade(road)===3,'승급');
+  G.year=y+2;hsoRoll(s);hsoRoll(s);
+  ok(hsoManagers(s).length===1&&s.hso.past.length===1&&s.hso.past[0].id===road.id,'중복 졸업');
+  ok(hsoApplicants(s).every(x=>x.pic!==kit.pic&&x.pic!==road.pic),'재학생·졸업생 사진 재사용');
+  ok(__rngCalls()===r,'주 난수');
+});
+T('[12-15 운영실] 지도자 풀에서 한 번만 영입하고 급여를 지급, 국내 연수 수료 후 퇴임 경력 보존',()=>{
+  fresh();const {s,J,y}=schoolOffice1215(), r=__rngCalls();
+  const c={id:'office1215',nm:'김명성',a:39,dv:70,sk:54,y,src:'p',s:s.n,r:'dc',ch:[[y-2,y-1,'p',0,'dc']]};
+  G.cpool=[c]; const before=cpSchoolBackN();
+  ok(hsoCandidates(s).some(x=>x.id===c.id),'실제 지도자 후보');
+  J.bud=10;ok(hsoHire(s,c.id)&&cpList().includes(c),'석 달치 급여 확인');
+  J.bud=110;ok(!hsoHire(s,c.id)&&J.ast===3&&!cpList().includes(c)&&cpSchoolBackN()===before+1,'인원·풀·복귀 한도');
+  const boss=hsoCrew(s).find(x=>x.id===c.id);
+  ok(hsoHire(s,c.id)&&hsoHire(s,hsoCandidates(s).find(x=>x.r===boss.r).id),'중복 계약');
+  G.cpool.push(c);cpMigrate();cpMigrate();ok(!G.cpool.some(x=>x.id===c.id),'중복 풀 정리');
+  hsdMonth(dobj(G.day));ok(J.lg.m[3].o.ac===3*J.astSal/12,'한 달 급여');
+  const cash=J.bud, dv=boss.dv;
+  ok(!hsoStudy(s,c.id,'college')&&hsoStudy(s,c.id,'college'),'대학 지도자 연수');
+  const t=s.hso.training;ok(t.tutor&&t.n&&J.bud===hsoRound(cash-t.cost),'실제 지도자·비용');
+  G.day=t.end-1;hsoComplete(s,t);ok(boss.dv===dv,'조기 수료');G.day++;hsoComplete(s,t);hsoComplete(s,t);
+  ok(t.done&&boss.dv===dv+t.gain,'수료 효과 중복');
+  ok(!hsdSetAst(2)&&J.ast===2,'인원 조정');
+  const back=G.cpool.find(x=>x.id===c.id);
+  ok(back?.dv===dv+t.gain&&back.ch.at(-1)[3]===s.n&&back.ch.at(-1)[2]==='a','강화·보직 이력');
+  ok(__rngCalls()===r,'주 난수');
+});
+T('[12-15 운영실] 같은 급여·회비·후원은 같은 순수지, 이사 사임·취임으로 소수 잔액·급여 중복 정산 없음',()=>{
+  fresh();const {s,J,n,y}=schoolOffice1215(), dt=dobj(G.day), start=__rngCalls();
+  const sq=hsdSquad(n), alu=hsdAlumY(s)/12; J.fee=55;J.dis=47;J.bud=123.47;
+  const account=J.bud;
+  s.eqc=2.42;ok(!hsoFamily(s,'meal'),'도시락');const food=s.hso.meals;
+  hsdMonth(dt);const budget=J.bud, credit=s.eqc, row=J.lg.m[3];
+  ok(row.i.family===food&&row.i.ls===row.o.eq,'실제 청구 항목');
+  ok(!hsDirQuit()&&s.acct===budget&&s.hso.fee===55,'사임 잔액·회비');
+  s.acct=account;s.eqc=2.42;s.hso.meals=food;
+  hsoLedger(s,s.hso,dt,sq,55,0,alu);
+  ok(s.acct===budget&&s.eqc===credit&&!s.hso.meals,'동일 월 수입·지출');
+  hsoSchoolMonth(s,s.hso,dt,0,0);
+  ok(s.acct===budget,'재정산');
+  G.hsDir=J;hsoTake(s);
+  ok(J.ast===s.hso.a.length&&J.dis===s.hso.dis&&J.mk===y*12+3,'재부임');
+  ok(__rngCalls()===start,'주 난수');
+});
+T('[12-15 운영실] 학부모 학기별 한 번, 용품·동문 기부와 거절은 장비와 현금 중 한 곳에만 반영',()=>{
+  fresh();const {s,J,y,n}=schoolOffice1215();
+  hsoStart(G.day);const a=hsqSt(hsoStudents(n).find(x=>x.k==='f').id);a.ac=44;
+  const c=__rngCalls(), v=hsoFamilyView(s), cash=J.bud, credit=s.eqc||0;
+  ok(!hsoFamily(s,'study')&&a.ac===44+v.study&&hsoFamily(s,'kit'),'일반 부원과 학기 한도');
+  G.day=dnum(y,7,5);const help=hsoFamilyView(s);
+  ok(!hsoFamily(s,'kit')&&s.eqc===hsoRound(credit+help.kit)&&J.bud===cash,'가정 장비 지원');
+  const test=(school,k)=>{
+    const amount=()=>k==='supplier'?school.eqc||0:hsoCash(school);
+    const other=()=>k==='supplier'?hsoCash(school):school.eqc||0;
+    const v=hsoGiftPreview(school,k), base=amount(), keep=other(), win=hsqU('gift',school.n,k,y)*100<v.pct;
+    ok(!hsoGift(school,k)&&hsoGift(school,k),'연 1회');
+    ok(amSupportOf(school)[k].amt===(win?v.amt:0)&&amount()===hsoRound(base+(win?v.amt:0))&&other()===keep,'현금과 현물 분리 '+k);
+    return win;
+  };
+  for(const k of ['supplier','alumni']){
+    const results=new Set();
+    for(const x of [s,...Object.values(G.schools).filter(x=>x!==s)]){
+      results.add(test(x,k));if(results.size===2)break;
+    }
+    ok(results.size===2,'승인과 거절을 모두 검사 '+k);
+  }
+  ok(!s.fund&&__rngCalls()===c,'시설 금액 또는 주 난수');
+});
+T('[12-15 운영실] 프로 선수와 학생을 지정한 원포인트 레슨은 결제 후 한 번, 일반 부원의 승격과 겨울을 거쳐 유지',()=>{
+  fresh();const y=regionalPrep1215(), t=team(G.user);G.day=dnum(y,9,2);
+  const s=G.schools[amLocalArea(t.id).hs[0]], n=s.n;
+  const pro=Object.values(G.players).find(p=>p.team===t.id&&!p.foreign&&!p.prospect&&!p.retired&&!p.isP&&healthyAt(p)&&!milServing(p));
+  ok(pro,'강사 준비'); pro.school=n;pro.college=false;pro.age=30;delete pro.hs4School;
+  t.cash=99999;
+  const mentor=amMentor(s,t.id,undefined,pro.id);
+  ok(mentor?.alum,'모교 강사');
+  const u=hsoTrainees(s,mentor).find(x=>x.kind==='f'),begin=t.cash,calls=__rngCalls();
+  ok(u&&amSupport(n,'mentor',t.id,mentor.id,'missing')&&t.cash===begin,'잘못된 학생 무과금');
+  ok(!amSupport(n,'mentor',t.id,mentor.id,u.id),'초청');
+  const m=amSupportOf(s).mentor, L=m.lesson;
+  ok(m.id===pro.id&&L?.id===u.id&&L.k==='con'&&L.gain===.8&&t.cash===begin-AM_SUPPORT.mentor.cost,'선수·학생·금액');
+  ok(amSupport(n,'mentor',t.id,mentor.id,u.id)&&t.cash===begin-5,'중복');
+  const f={id:u.id,r:{con:41,def:42}},e={id:u.id,P:false};
+  hsoDepth(s,y,f);hsoPromotion(s,e);
+  ok(f.r.con===41.8&&f.r.def===42&&hsoTilt(e,'con',y+1)===.8&&!hsoTilt(e,'con',y+2),'겨울 한 번만');
+  ok(!amMentors(s,t.id).some(x=>x.id===pro.id)&&__rngCalls()===calls,'강사 중복·주 난수');
+});
+T('[12-15 운영실] 네 학교 연습리그 참가비와 일정, 실제 출전·스카우트 관찰, 승점과 공식전 기록 분리',()=>{
+  fresh();const {s,J,y}=schoolOffice1215();hsoStart(G.day);
+  const x=hsoOfferLeague(s,'area'), calls=__rngCalls(), seed=__rngState();
+  ok(!x.why&&x.days.length===3&&new Set(x.teams).size===4,'4개교 3일');
+  const SL=x.teams.map(n=>G.schools[n]), before=SL.map(hsoCash);
+  ok(hsoBookLeague(s,'area','wrong')&&SL.every((v,i)=>hsoCash(v)===before[i]),'확인 뒤 대진 변경');
+  const tid=G.teams.find(t=>t.id!==G.user).id, sc={name:'김관찰',id:'officeScout',region:areaDef(s.area).reg,role:'am'};
+  G.lgStaff=G.lgStaff||{};G.lgStaff[tid]={...(G.lgStaff[tid]||{}),sc:[sc]};
+  ok(!hsoBookLeague(s,'area')&&hsoBookLeague(s,'away'),'한 해 한 대회');
+  const l=hsoLeague(s.n), S=G.amL, normal=()=>JSON.stringify([S.tot,S.rec,S.tour,S.res]), record=normal();
+  ok(SL.every((v,i)=>hsoCash(v)===hsoRound(before[i]-1.5)),'학교별 참가비');
+  for(const d of l.days){
+    ok(!hsqOffDay(d)&&!hsoExam(dobj(d))&&!amLeagueDays(y,false).includes(d),'시험·대회·주말');
+    ok(l.teams.every(n=>hsqPgDay(n,d,d+1)==null),'친선경기 충돌');
+    G.day=d;
+    const index=l.days.indexOf(d);
+    if(index===1)for(const t of G.teams)if(t.id!==tid&&G.lgStaff[t.id])G.lgStaff[t.id].sc=[];
+    if(index===2)G.combine={y,tests:{[tid]:{a:{sid:sc.id,due:d}}}};
+    const pair=HSO_PAIRS[index][0].map(i=>l.teams[i]);
+    /* old→new: an available scout only travels if interested. A followed
+       school gives the fixture an explicit visit request without overriding a conflict. */
+    if(index===1){
+      (G.amFw||(G.amFw={}))[tid]=[];
+      let id=1;while(hsqU('plInterest',id,d,...pair)<.55)id++;
+      ok(!hsoLeagueScouts({...l,id},d,pair).length,'관찰 계획이 없는 경기');
+    }
+    amFollow('s:'+pair[0],true,tid);
+    const assigned=hsoLeagueScouts(l,d,pair)[0]?.scout.id;
+    hsoRoundDay(l,d);hsoRoundDay(l,d);
+    const today=l.games.filter(g=>g.d===d);
+    ok(today.length===2&&new Set(today.flatMap(g=>[g.h,g.a])).size===4,'하루 1경기');
+    const visits=today.filter(x=>x.sid!=null).map(x=>x.tid+'/'+x.sid);
+    ok(new Set(visits).size===visits.length&&today[0].sid===assigned,'담당 권역·스카우트 중복 '+visits.join(' / '));
+    if(index===0)ok(visits.length>0,'관전 기록');
+    if(index===1)ok(today.filter(x=>x.sid===sc.id).length===1,'권역 담당 한 명이 두 경기 관찰 '+visits.join(' / '));
+    if(index===2)ok(!visits.length,'컴바인 당일 중복 출장');
+  }
+  ok(l.done&&l.games.length===6&&l.games.every(g=>g.line&&g.stars?.length===2)&&new Set(l.games.map(g=>[g.h,g.a].sort().join('/'))).size===6,'실전 기록·여섯 조합');
+  const table=hsoTable(l);
+  ok(table.every(r=>r.w+r.d+r.l===3)&&sum(table.map(r=>r.w*2+r.d))===12&&normal()===record,'순위 집계·공식전 오염');
+  ok(Object.values(S.hsLoad||{}).some(v=>v[4]>0)&&hsoDrill(s).players&&__rngCalls()===calls&&__rngState()===seed,'투구 관리·성장·주 난수');
+});
+T('[12-15 운영실] 방송은 공식전 실적과 두 동의에 따라 익명 취재·인터뷰·거절·기한을 구분',()=>{
+  fresh();const {s,J,y,n}=schoolOffice1215(5,4);hsoStart(G.day);
+  const S=G.amL, u=amRosters(y)[n].B.find(x=>x.kind!=='x'), calls=__rngCalls();
+  const M=new Map([[u.id,{u,ab:4,h:4,hr:2,rbi:6,sb:0}]]);
+  const g={h:n,a:'상대고',w:n,hs:8,as:0,M,inn:9,line:{h:[8],a:[0]}};
+  hsoCoverage(S,g,G.day,{lvl:'hs',g:'test'});const p=s.hso.press;
+  ok(p?.state==='open'&&p.pid===u.id&&p.name&&p.box.includes('홈런'),'실제 타석 기반 요청');
+  p.agree=false;ok(hsoPress(s,'interview')&&p.state==='open','동의 부족');
+  ok(!hsoPress(s,'team')&&p.shoot>G.day,'익명 확정');
+  G.day=p.shoot;hsoPressDaily();hsoPressDaily();
+  const news=J.desk[0];ok(p.state==='aired'&&p.mode==='team'&&!(news.title+news.body).includes(p.name),'익명 처리');
+  ok(amSupportOf(s).film===G.day&&hsqPx(n,y)===1,'중복 방송');
+  Object.assign(p,{agree:true,state:'open',due:G.day+10});ok(!hsoPress(s,'interview'),'동의 인터뷰');
+  G.day=p.shoot;hsoPressDaily();
+  ok(p.mode==='interview'&&J.desk[0].title.includes(p.name)&&hsqPx(n,y)===3,'개인 취재');
+  Object.assign(p,{state:'open',due:G.day-1});hsoPressDaily();ok(p.state==='expired'&&hsoPress(s,'team'),'미응답');
+  Object.assign(p,{state:'open',due:G.day+1});ok(!hsoPress(s,'no')&&p.state==='closed'&&hsqPx(n,y)===3,'거절 불이익');
+  ok(__rngCalls()===calls,'주 난수');
+});
+T('[12-15 운영실] 전 학교가 이사 없이도 주전·일반 부원의 부상·학업·훈련과 면담을 같은 한도에서 결정',()=>{
+  fresh();const y=regionalPrep1215();G.day=dnum(y,4,1);G.amL=amNewSeason(y,true);
+  const n=AREA[0].hs[0], s=G.schools[n], dt=dobj(G.day), start=__rngCalls(), seed=__rngState();
+  hsoStart(G.day);ok(hsoLive()&&!hsDir(),'프로 단장도 작동');
+  const M=hsoStudents(n), [study,rest]=M.filter(x=>x.k==='f');
+  ok(M.length>18&&study&&rest,'일반 부원');
+  hsqSt(study.id).ac=21;hsqSt(rest.id).ac=80;hsfSetOut(rest,G.day+27);
+  hsoMonthAll(dt);hsqDaily(dt);
+  const schools=Object.values(G.schools), plans=schools.map(s=>s.hso?.routine);
+  ok(schools.length>90&&plans.every(p=>p?.m===4&&p.tk<=HSQ_TALK&&p.total>=10),'월간 계획 범위');
+  ok(new Set(plans.map(p=>p.f)).size>=2&&plans.some(p=>p.int>0)&&plans.some(p=>p.rest>0),'일률적인 훈련');
+  ok(hsqPeek(study.id).fo==='study'&&hsqPeek(study.id).ac>21&&hsqPeek(rest.id).fo==='rest'&&hsfOut(rest)===G.day+20,'일반 부원 처방·회복');
+  ok(plans.every(p=>p.ids?.length===p.tk&&new Set(p.ids).size===p.tk),'면담 중복');
+  ok(schools.every(s=>Number.isFinite(s.acct)&&HSD_FEES.includes(s.hso.fee)),'장부');
+  const cash=s.acct, x=JSON.stringify(s.drills);hsoMonthAll(dt);hsqMonth(dt);
+  ok(s.acct===cash&&JSON.stringify(s.drills)===x,'같은 날 중복');
+  ok(__rngCalls()===start&&__rngState()===seed,'주 난수');
+});
+T('[12-15 운영실] 고교 친선경기 양 팀이 날짜·결과·피로 공유, 학기말·중복·월 상한 확인',()=>{
+  fresh();const {n,s,y}=schoolOffice1215();hsoStart(G.day);
+  const x=hsqPgOpp(n).find(x=>x.k==='hs'), other=G.schools[x.n];
+  ok(x&&other,'교류전 상대');const start=__rngCalls();
+  const exam=dnum(y,6,10);ok(hsqPgDay(n,exam,dnum(y,7,1),other.n)==null,'시험 기간');
+  ok(!hsqPgBook(x.i),'친선 예약'); const g=hsqPgList(n).find(v=>!v.res&&v.n===x.n);
+  ok(hsqPgDay(x.n,g.d,g.d+1)==null&&hsoSchedule([x.n]).occupied.has(g.d),'상대 일정');
+  G.day=g.d;hsqDaily(dobj(G.day));
+  const copy=hsqPgList(x.n).find(v=>v.n===n&&v.d===g.d);
+  ok(copy?.cost===0&&copy.res[0]===g.res[1]&&copy.res[1]===g.res[0],'방문·홈 결과');
+  ok(hsqProg(n).fat>0&&hsqProg(x.n).fat===hsqProg(n).fat,'공통 피로');
+  const snapshot=JSON.stringify(G.hsq);hsqPgPlay(n,g);hsqPgPlay(x.n,copy);
+  ok(JSON.stringify(G.hsq)===snapshot,'이미 끝난 경기 피로·성장 중복');
+  const P=hsqProg(n);for(let i=1;i<HSQ_PG_MAX;i++)P.pg.push({...g,d:g.d+i});
+  ok(hsqPgDay(n,g.d+4,dnum(y,4,1))==null,'월 상한');
+  ok(__rngCalls()===start,'주 난수');
+});
+T('[12-15 운영실] 전학은 학업·출전 제한과 훈련 이력을 유지하고 겨울 국내 캠프는 같은 비용·효과로 한 번',()=>{
+  fresh();const {n,s,J,y}=schoolOffice1215(10,10);hsoStart(G.day);
+  const source=Object.values(G.schools).find(v=>v.n!==n&&hsqMembers(v.n).some(x=>x.k==='e'&&hsqGr(x)<=2));
+  const e=hsqMembers(source.n).find(x=>x.k==='e'&&hsqGr(x)<=2);
+  const a=hsqSt(e.id);a.ac=33;a.fo='rest';hsqGt(a,y,.06);hsqBan(e,G.day+68);
+  const c=__rngCalls();hsqDoMove(e.o,source.n,n);
+  ok(hsqPeek(e.id).ac===33&&hsqPeek(e.id).ban===G.day+68&&hsqPeek(e.id).gt[y]===.06&&!hsqPeek(e.id).fo,'학적·훈련 유지');
+  J.bud=500;source.acct=500;const cost=hsdCampCost('dom'), cost2=Math.round(HSD_CAMPS.dom.c*hsdSquad(source.n));
+  ok(!hsdCamp('dom','bud')&&hsdCamp('tw','bud')&&!hsoCamp(source,'dom','bud')&&hsoCamp(source,'dom','bud'),'한 해 한 번');
+  ok(J.bud===500-cost&&source.acct===500-cost2,'같은 비용');
+  G.year++;for(const v of [source,s]){
+    const g=hsdGrow(v.n,null)-hsoCrew(v).length*HSD_AST_G;
+    ok(Math.abs(g-HSD_CAMPS.dom.g)<1e-6&&v.drills[y].camp===HSD_CAMPS.dom.g,'겨울 훈련');
+  }
+  ok(__rngCalls()===c,'주 난수');
+});
+T('[12-15 운영실] 미국직행은 기존 최대어만 제안, 국내 설득·졸업 뒤 계약 모두 원 제안과 결과가 학교에 남음',()=>{
+  fresh();const {n,J,y}=schoolOffice1215(7,10);hsoStart(G.day);
+  const [p,q,r]=usHsPool().filter(x=>!x.college&&!x.hs4School&&!x.ovsRet);
+  const old=[US_HS.p,US_HS.stay,usHsMainHolder,usHsHolder];
+  try{
+    p.school=n;p.pot=92;q.pot=91;r.pot=US_HS.hs-1;
+    G.draftClass=[p.id,q.id,r.id];US_HS.p=1;US_HS.stay=0;
+    usHsMainHolder=usHsHolder=()=>null;
+    hsUsDaily();
+    ok(G.hsoUS?.length===US_HS.max&&!r.usOff&&p.usOff&&q.usOff,'문턱과 최대 인원');
+    const v=G.hsoUS.find(a=>a.id===p.id), offer=p.usOff.bonus, calls=__rngCalls();
+    hsoUsUpdate(p,'offer');ok(G.hsoUS.length===2&&v.bonus===offer&&v.club===p.usOff.club&&v.state==='offer','제안 보존');
+    ok(J.desk.some(k=>k.pid===p.id&&k.k==='us')&&G.mail.some(x=>x.from===n&&x.subj.includes('미국 구단 제안')),'학교 소식');
+    ok(__rngCalls()===calls,'학교 소식으로 주 난수 사용');
+    const c=G.teams.find(t=>t.id!==G.user);
+    for(let i=0;i<60&&!p.usStay;i++)usHsTry(c.id,p,1);
+    ok(p.usStay&&!p.usOff&&v.state==='domestic'&&v.bonus===offer&&v.tid===c.id,'국내 설득 성공 후 기록');
+    G.day=dnum(y,8,20);hsUsDaily();const abroad=G.abroad.find(a=>a.id===q.id);
+    ok(abroad?.how==='고교 직행'&&abroad.y1===y+1&&G.hsoUS.find(x=>x.id===q.id)?.state==='signed','실제 해외 계약');
+    ok(G.draftClass.includes(p.id)&&G.draftClass.includes(r.id)&&!G.draftClass.includes(q.id),'계약자만 국내 명단 제외');
+    const L=JSON.stringify(G.hsoUS);hsoUsUpdate(q,'signed');ok(JSON.stringify(G.hsoUS)===L,'중복 기록');
+  }finally{ [US_HS.p,US_HS.stay,usHsMainHolder,usHsHolder]=old; }
+});
+T('[12-15 지역야구] 연고 협력 구단은 한 곳, 예산 거절과 답변 뒤에는 다른 구단이나 권역에 신청할 수 없다',()=>{
+  fresh();const {s,n,y,J}=schoolOffice1215(9,3);
+  const base=__rngCalls(), programs=amLocalPrograms(), table=programs.map(q=>[q.n,amHomeClub(q)?.id]);
+  for(const q of programs){
+    const list=G.teams.filter(t=>amLocalReach(q,t.id));
+    ok(list.length<=1&&list.every(t=>teamArea(t.id)===q.area),'지원 권역 '+q.n);
+  }
+  const bc=G.schools['부천정보고'], go=amHomeClub(bc), inc=G.teams.find(t=>t.city==='인천');
+  ok(go&&go.city==='고양'&&amSupportWhy(bc.n,'grant',inc.id)&&!amLocalReach(bc,inc.id),'부천정보고의 다른 구단 신청');
+  ok(amHomeClub(G.schools['인천고'])?.id===inc.id&&amHomeClub(G.schools['수원중앙고'])?.city==='수원','인천·경기 세분');
+  const none=G.schools['제주고'];
+  ok(!amHomeClub(none)&&G.teams.every(t=>amSupportWhy(none.n,'grant',t.id)&&amSupportWhy(none.n,'mentor',t.id)),'연고 구단 없는 지역');
+  const home=amHomeClub(s);ok(home,'학교 연고 협력 구단');
+  const budget=J.bud,cash=home.cash,other=G.teams.filter(t=>t.id!==home.id);
+  home.cash=0;
+  ok(amLocalAsk(n,'grant',home.id)&&amHomeClub(s)===home&&J.bud===budget,'학교가 예산을 보고 연고 구단 변경');
+  ok(other.every(t=>amLocalAsk(n,'grant',t.id)&&amLocalAsk(n,'mentor',t.id)&&amAskPct(s,'grant',t.id)===0),'다른 구단 우회 신청');
+  home.cash=cash;
+  const a=amSupportBook(s);a.asks={grant:[home.id]};
+  ok(amLocalAsk(n,'grant',home.id)&&amSupport(n,'grant',home.id)&&home.cash===cash&&J.bud===budget,'거절 뒤 재접수');
+  const state=JSON.stringify(G);G=JSON.parse(state);amNewSync();
+  ok(JSON.stringify(amLocalPrograms().map(q=>[q.n,amHomeClub(q)?.id]))===JSON.stringify(table),'불러오기 뒤 파트너 변경');
+  for(const m of [11,12]){G.day=dnum(y,m,1);amLocalAi(dobj(G.day));}
+  ok(!amSupportOf(G.schools[n])?.grant,'자동 제안으로 거절 번복');
+  for(const q of amLocalPrograms())for(const k of ['grant','mentor']){
+    const a=amSupportOf(q)?.[k];if(a)ok(a.tid===amHomeClub(q)?.id,'자동 지원이 협력 구단이 아님');
+  }
+  ok(__rngCalls()===base,'구단 배정·신청에서 주 난수');
+});
+T('[12-15 운영실] 포스팅비와 해외 계약 동문의 개인 기부를 분리하고 직행·거절·재조회에 중복 입금하지 않는다',()=>{
+  fresh();const {n,s,y,J}=schoolOffice1215(12,1);hsoStart(G.day);
+  G.abroad=[];delete G.schDonK;schDonScan();
+  const pick=(r,threshold)=>{let id=r;while(!threshold(hsqU('personalGift',id,y,n)))id++;return id;};
+  const id=pick(80000001,p=>p<.45), declined=pick(81000002,p=>p>=.45), hs=pick(82000003,p=>p<.2);
+  const rec=(pid,how,fee)=>({id:pid,y,how,lg:'MLB',name:'동문'+pid,from:2,club:'x',fee,amt:180,yrs:3,pj:JSON.stringify({school:n})});
+  const a=rec(id,'포스팅',2450),b=rec(declined,'포스팅',7000),c=rec(hs,'고교 직행',0);
+  const club=team(2), cash=club.cash, bud=J.bud, calls=__rngCalls(), start=JSON.stringify(G);
+  const run=(s,a)=>{
+    G.abroad=[a,b,c];schDonScan();
+    const first=s.don.filter(x=>x.pid===id), last=s.don.filter(x=>x.pid===hs);
+    ok(first.length===1&&last.length===1&&!s.don.some(x=>x.pid===declined),'참여 여부·개인 기부 기록');
+    ok(first[0].why.includes('개인 기부')&&last[0].why.includes('직행')&&schLsBan(s),'직행 처리와 개인 기부 구분');
+    ok(team(2).cash===cash&&a.fee===G.abroad[0].fee&&c.fee===0,'원소속 구단 수입에 영향');
+    const total=first[0].amt+last[0].amt;
+    ok(hsDir().bud===bud+total&&!s.fund&&hsDir().lg.m[12].i.don===total,'한 번만 학교에 입금');
+    const record=JSON.stringify([s.don,hsDir().lg,hsDir().desk]);
+    schDonScan();ok(record===JSON.stringify([s.don,hsDir().lg,hsDir().desk]),'기부와 소식 중복');
+    ok(hsDir().desk.some(x=>x.pid===id&&x.body.includes('원소속'))&&hsDir().desk.some(x=>x.pid===hs&&x.body.includes('발생하지')),'기부 소식의 출처');
+    return total;
+  };
+  const prev=run(s,a);
+  G=JSON.parse(start);amNewSync();
+  ok(run(G.schools[n],{...a,fee:55})===prev,'포스팅비 크기로 기부액 변경');
+  ok(__rngCalls()===calls,'기부에서 주 난수');
+});
+T('[12-15 운영실] 석 달 예상 수지는 열람만으로 장부를 바꾸지 않고 후원 만료와 현물 잔액을 월별로 차감',()=>{
+  fresh();const {n,s,J,y}=schoolOffice1215(3,2);hsoStart(G.day);
+  const key=y*12+3;
+  s.eqc=2.25;hsoState(s).meals=4.54;J.spm=[{k0:key,k1:key+2,mo:1.23}];
+  const mgr=hsoApplicants(s).find(v=>v.r==='kit');ok(mgr&&!hsoAdmit(s,mgr.id),'장비 담당');
+  const snapshot=JSON.stringify(G), calls=__rngCalls(), base=hsoForecast(s), add=hsoForecast(s,1);
+  ok(snapshot===JSON.stringify(G)&&base.length===3&&base.map(v=>v.m).join()==='4,5,6','예측 조회가 저장 변경');
+  for(let i=0;i<3;i++)ok(Math.abs(base[i].cash-add[i].cash-(i+1)*hsoSalary(s)/12)<1e-6,'채용 후 월 급여 '+i);
+  let gifts=0;
+  for(const v of base){
+    G.day=dnum(y,v.m,1);hsdMonth(dobj(G.day));hsdMonth(dobj(G.day));
+    const m=J.lg.m[v.m];gifts+=m.i.don||0;
+    ok(v.cash===hsoRound(J.bud-gifts)&&v.expenses===hsoRound(sum(Object.values(m.o))),'월별 예상과 실장부 '+JSON.stringify([v,m,J.bud,gifts]));
+  }
+  ok(!s.eqc&&!s.hso.meals&&!J.spm.length&&__rngCalls()===calls,'소진한 후원 또는 주 난수');
+});
+T('[12-15 운영실] 일반 부원도 그룹 훈련과 유급 코치 효과를 적용하고 부상 중에는 원포인트와 전문 지도를 쉰다',()=>{
+  fresh();const {n,s,y,J}=schoolOffice1215(3,2);hsoStart(G.day);
+  const calls=__rngCalls(), m={isP:false}, list=hsoStudents(n).filter(x=>x.k==='f'&&!hsqIsP(x)&&hsqGr(x)<=2);
+  const x=list[0], id=x.id;
+  ok(hsoTrainees(s,m).some(u=>u.id===id)&&!hsqSetGrpFo(hsqGrp(x),'study')&&hsqSt(id).fo==='study','일반 부원 훈련 지시');
+  hsqSt(id).hOut=dnum(y,3,29);
+  ok(!hsoTrainees(s,m).some(u=>u.id===id),'부상 중인 부원 레슨 참가');
+  hsoResize(s,2);hsoWork(s,y,3);hsoWork(s,y,3);
+  const v=s.drills[y], lost=v.b;
+  ok(v.paid===2&&lost>0&&v.players[id].skip.b===lost,'결석한 달 지도');
+  G.day=dnum(y,4,1);hsoResize(s,3);hsoWork(s,y,4);
+  ok(J.ast===3&&v.paid===5&&Math.abs(v.team-5*HSD_AST_G/12)<.0001&&hsoTrainees(s,m).some(u=>u.id===id),'급여 반영 월 수와 회복');
+  const f={id,isP:false,r:{con:40,def:40}}, a={id,P:false};
+  hsoDepth(s,y,f);hsoPromotion(s,a);
+  ok(Math.abs(f.r.con-(40+v.team+v.b-lost))<1e-6&&Math.abs(hsoTilt(a,'con',y+1)-v.b+lost)<1e-6,'승격 뒤 누락·중복');
+  ok(__rngCalls()===calls,'일반 부원 처리의 주 난수');
+});
+T('[12-15 운영실] 실제 학교 방문과 구단별 관찰 집계, 스타 동문 방문의 중복 방지',()=>{
+  fresh();const {n,s,y,J}=schoolOffice1215(5,19);hsoStart(G.day);
+  const tid=G.teams.find(t=>t.id!==G.user).id, region=areaDef(s.area).reg;
+  const scout={id:910006,name:'방문검사',region,role:'am',skill:3}, calls=__rngCalls();
+  G.lgStaff={};G.lgStaff[tid]={sc:[scout]};G.obsVis={[tid]:Object.fromEntries(obsSchoolsOf(region).filter(q=>q!==n).map(q=>[q,G.day-1]))};
+  ok(obsVisitWeek(G.day)===1&&G.obsVis[tid][n]===G.day&&J.lastObs.id===scout.id,'방문자와 날짜');
+  ok(J.desk.filter(r=>r.title.includes(scout.name)).length===1&&!obsVisitWeek(G.day)&&!G.amDesk?.some(r=>r.title.includes(scout.name)),'비공개 방문과 중복');
+  hsoVisitMark(tid,G.day);hsoVisitMark(G.teams.find(t=>t.id!==tid).id,G.day);
+  G.day=dnum(y,5,20);hsfScouts(J,y);
+  ok(J.desk[0].title.includes('2개 구단'),'훈련장과 경기장의 같은 구단 중복 집계 '+J.desk[0].title);
+  G.day=dnum(y,12,1);const target=Object.values(G.schools).find(q=>schTieU('stvp',y,12,q.n)<.35);
+  for(const p of Object.values(G.players))p.aw=[];
+  const star=Object.values(G.players).find(p=>p.team!=null&&!p.prospect&&!p.foreign&&!p.retired);
+  star.aw=[y+' 우수 선수'];star.school=target.n;star.college=0;delete star.hs4School;_stAlC=null;
+  ok(schTieVisits(dobj(G.day))===1&&!schTieVisits(dobj(G.day)),'동계 방문');
+  ok(G.amDesk.filter(r=>r.k==='star'&&r.pid===star.id&&r.n===target.n).length===1,'동문 기사');
+  ok(__rngCalls()===calls,'방문에서 주 난수');
+});
+T('[12-15 운영실] 구저장의 진행 중인 미국 제안은 읽기만 하고 대학생과 무관한 선수는 제외',()=>{
+  fresh();const {n,J,y}=schoolOffice1215(7,16);hsoStart(G.day);
+  const [p,q]=usHsPool().filter(x=>!x.college&&!x.hs4School&&!x.ovsRet);
+  p.school=q.school=n;p.usOff={y,club:'원래 구단',bonus:100};q.usOff={y,club:'제외 구단',bonus:110};q.college=true;
+  delete G.hsoUS;const calls=__rngCalls(),snapshot=JSON.stringify(G), data=hsoUsList(n);
+  ok(data.length===1&&data[0].id===p.id&&data[0].state==='offer'&&data[0].bonus===100,'미결정 제안 보존');
+  ok(__rngCalls()===calls&&JSON.stringify(G)===snapshot,'열람 중 소식·제안 생성');
+});
+T('[12-15 운영실] 재정 인원 조절도 실제 후보와 연 1회 제한을 지키고 연수 중 계약 종료·오래된 확인을 차단',()=>{
+  fresh();const {n,s,J,y}=schoolOffice1215(3,2);
+  const old=__rngCalls(), c=hsoCrew(s)[0], before=J.bud;
+  const plan=hsoCountPlan(s,3), picked=plan.list[0];
+  ok(!plan.why&&picked&&picked.r==='d'&&J.ast===2,'인원 조정 예고');
+  ok(hsdSetAst(3,plan.key+1)&&J.ast===2&&J.bud===before,'기한이 지난 확인');
+  ok(!hsdSetAst(3,plan.key)&&J.ast===3&&hsoCrew(s).some(x=>x.id===picked.id),'빠른 인원 조절의 실제 선임');
+  ok(!hsoStudy(s,c.id,'college')&&hsoAct(n,G.day,'release',c.id)&&J.ast===3,'연수 중인 코치 퇴임');
+  ok(hsdSetAst(0)&&J.ast===3,'연수 중 단체 계약 해지를 부분 처리함');
+  ok(!hsoAct(n,G.day,'release',picked.id)&&J.ast===2&&hsoAct(n,G.day,'release',picked.id),'특정 코치 퇴임');
+  ok(hsdSetAst(3)&&J.ast===2&&hsoHire(s,picked.id),'같은 보직 연간 제한 우회');
+  G.day=s.hso.training.end;hsoComplete(s,s.hso.training);
+  ok(!hsdSetAst(0)&&!J.ast&&!s.hso.a.length,'인원 감축');
+  ok(__rngCalls()===old,'인사 처리에서 주 난수');
 });
 `;
 async function main(){

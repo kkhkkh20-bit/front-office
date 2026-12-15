@@ -128,7 +128,7 @@ function hs3Advance(day){
   const old=hs3Phase(y,phase);
   if(old?.done)return;
   const due=hs3Due(y,phase);
-  if(day<due||(!old&&(hsDir().d0??day)>=due))return;
+  if(day<due||(!old&&(G.hsoSince!=null?G.hsoSince>due:(hsDir()?.d0??day)>=due)))return;
   hs3PlanMigrate();
   // A screen may have cached the roster before the deadline or regular-season training policy.
   _amRos=null;

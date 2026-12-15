@@ -1,8 +1,7 @@
 /* ===== HS director phase 3 (cafe 12-06 FC서울): yearly intake quota (입부 티오), admission choice, walk-on fill, 12-month training plan, month advance =====
    Squad size: real Korean high-school baseball clubs carry roughly 30~45 players over three grades, i.e. about 10~15 a year. Every high school takes
    HSI_Q=12 new first-years a year (36 over three grades) plus at most HSQ_IN_MAX=3 transfers a year (13h), so a full squad is about 36~45 (cap 48).
-   Intake (Jan 1, amYearStart right after hsdEnroll), the same rule for every school while the user runs a program (hsfOn: never in world build,
-   never without a director, so a new game and saves without a director stay identical to main):
+   Intake (Jan 1, amYearStart right after hsdEnroll), the same rule for every live school (13w), never during world build or replay:
      1. Named first-years who chose the school (pipeline entries, gy = Y+2) up to HSI_Q. Over quota: AI coaches keep their best HSI_Q
         (pot with a hashed coach's error); the director picks by hand until Jan 15 (then the best HSI_Q by our estimate). The rest enroll at the
         area school they value most that still has a place (hsdAppeal, never the director's school), else any school with a place.
@@ -13,7 +12,7 @@
    Intakes before the system ran keep the old fixed 4+3 default members (AM_FN), so nobody already in a squad is removed.
    No main R() calls (hn / hsqU hashes only); walk-on applicants use withRng as before. */
 const HSI_Q=12, HSI_WO_MAX=3, HSI_WO_PER=3, HSI_P_N=5, HSI_CH_D=15;
-const hsiOn=()=>hsfOn()&&!!G.unemp;
+const hsiOn=()=>hsoLive()||hsfOn()&&!!G.unemp;
 const hsiQI=()=>{ const H=G.hsq; return H&&H.qi&&H.qi.y===G.year?H.qi:null; };
 /* default (seeded) members per grade for one school and entry year: quota fill, else the old fixed numbers */
 function hsiFN(sch,ey,lvl,opening){
@@ -47,10 +46,11 @@ function hsiDest(e,from,Y){ const SL=G.schools||{}, J=hsDir(), me=J&&J.n, A=area
 function hsiRelease(e,from,Y){ const to=hsiDest(e,from,Y); if(!to)return null; e.s=to; e.qr=from; const J=hsDir(); if(J&&J.wv)J.wv=J.wv.filter(x=>x.id!==e.id);
   if(G.hsq&&G.hsq.p)delete G.hsq.p[e.id]; const Q=G.hsq&&G.hsq.qi; if(Q&&Q.y===Y&&Q.fx&&Q.fx.includes(to))hsiFill(to,Y); _hsqMem=null; try{ _amRos=null; }catch(x){} return to; }
 /* Jan 1 intake, every high school (see header). Idempotent per year */
-function hsiIntake(Y){ if(!hsiOn())return null; const H=hsqStore(); if(H.qi&&H.qi.y>=Y)return null; const J=hsDir(), names=hsqHs().slice().sort();
-  const Q=H.qi={y:Y,me:J.n,ch:0,keep:[],wo:0,fx:[]};
-  for(const n of names){ if(n===J.n)continue; const L=hsiNamed(n,Y); if(L.length<=HSI_Q)continue; const s=L.slice().sort((a,b)=>hsiAiV(b)-hsiAiV(a)||(String(a.id)<String(b.id)?-1:1)); for(const e of s.slice(HSI_Q))hsiRelease(e,n,Y); }
-  for(const n of names)if(n!==J.n){ hsiFill(n,Y); Q.fx.push(n); }
+function hsiIntake(Y){ if(!hsiOn())return null; const H=hsqStore(); if(H.qi&&H.qi.y>=Y)return null; const J=G.unemp?hsDir():null, names=hsqHs().slice().sort();
+  const Q=H.qi={y:Y,me:J?.n||null,ch:0,keep:[],wo:0,fx:[]};
+  for(const n of names){ if(n===J?.n)continue; const L=hsiNamed(n,Y); if(L.length<=HSI_Q)continue; const s=L.slice().sort((a,b)=>hsiAiV(b)-hsiAiV(a)||(String(a.id)<String(b.id)?-1:1)); for(const e of s.slice(HSI_Q))hsiRelease(e,n,Y); }
+  for(const n of names)if(n!==J?.n){ hsiFill(n,Y); Q.fx.push(n); }
+  if(!J)return Q;
   const mine=hsiNamed(J.n,Y);
   if(mine.length>HSI_Q){ Q.ch=1; hsiFill(J.n,Y);
     try{ mail(J.n,`입부 티오 초과: ${mine.length}명 중 ${HSI_Q}명`,`올해 우리 학교에 오겠다는 신입생이 ${mine.length}명입니다. 입부 티오는 ${HSI_Q}명이라 ${HSI_D(Y)}까지 받을 학생을 골라야 합니다(고르지 않으면 우리 평가 상위 ${HSI_Q}명). 받지 않은 학생은 같은 권역 다른 학교로 갑니다. 고교·대학 › 내 학교 › 영입.`,{kind:'경력',imp:true,acts:[{l:'고르기',a:'hsdGo',v:'rec'}]}); }catch(e){} }

@@ -90,6 +90,7 @@ function tripWatchDaily(d){ if(!amTodayOk(d)||!_amToday.L.length)return; const g
       const pick=mine.map(g=>({g,v:g.L.reduce((a,x)=>a+(F.has(x.id)?OBS_W[P[x.id]??1]:0),0)+u01('tg'+d+':'+tid+':'+s.id,g.L[0].id)*.1})).sort((a,b)=>b.v-a.v).slice(0,TRIP_GAMES);
       for(const {g} of pick)for(const x of g.L){ const o=x.kind==='e'?amPipe().L[x.id]:G.players[x.id]; if(!o)continue; const f=F.has(x.id); const key=s.id+':'+x.id; if(seenBy[key])continue; seenBy[key]=1;
         obsAdd(o,tid,f?1+TRIP_PB[P[x.id]??1]:TRIP_OTHER); obsByAdd(o,tid,s.id,s);
+        if(hsDir()?.n===x.sch&&tripStand(x.b))hsoObserved(x.sch,tid,s,d,o.name||o.n,x.b,tripName(k));
         if(tid!==G.user)continue; if(f)try{ obsLogGame(o,x,s.region,d,s,tripName(k)); }catch(e){}
         if(f||tripStand(x.b)){const B=G.tripWkT=G.tripWkT||{},w0=tripWk0(d),W=B[tid]?.w0===w0?B[tid]:(B[tid]={tid,w0,L:[]});G.tripWk=W;if(W.L.length<200)W.L.push([s.name,k,x.id,x.b,x.kind,s.id,tid]);} } } }
   try{ _dcc=null; }catch(e){} }

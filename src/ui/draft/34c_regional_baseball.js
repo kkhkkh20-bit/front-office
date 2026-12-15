@@ -1,8 +1,8 @@
 /* Regional baseball in the existing amateur hub. The enclosing league view
    owns vertical scrolling. Selection, paging, confirmations and playback are UI only. */
-const AM_DESKS=[['region','학교와 후원'],['cycle','창단·휴부'],['games','명승부'],['path','프로 가는 길']];
+const AM_DESKS=[['region','학교와 후원'],['cycle','창단·휴부'],['games','명승부'],['path','프로 가는 길'],['plans','육성 현황'],['desk','현장 소식']];
 const amDeskButton=(k,l)=>`<button class="lnk" data-a="amDesk" data-v="${esc(k)}">${esc(l)} ›</button>`;
-const amLocalLink=n=>amLocalSchool(n)?`<button class="btn small" data-a="amPartner" data-v="${esc(n)}">${hsDir()?.n===n?'프로 구단에 지원 신청':'지역 구단 지원 내역'} ›</button>`:'';
+const amLocalLink=n=>amLocalSchool(n)?`<button class="btn small" data-a="amPartner" data-v="${esc(n)}">${hsDir()?.n===n&&amHomeClub(amLocalSchool(n))?'연고 구단에 지원 신청':'지역 지원 내역'} ›</button>`:'';
 function amDeskSelect(act,lab,L,value){
   return `<select class="am-fsel" data-a="${act}" aria-label="${esc(lab)}">${L.map(([k,n])=>`<option value="${esc(String(k))}"${String(value)===String(k)?' selected':''}>${esc(n)}</option>`).join('')}</select>`;
 }
@@ -25,7 +25,7 @@ function amLocalStrip(S){
 }
 function amLocalView(S){
   const k=AM_DESKS.some(([v])=>v===UI.amDesk)?UI.amDesk:'region';
-  const body=k==='cycle'?amLifeView():k==='games'?amRecapsView(S):k==='path'?amPathView():amRegionView();
+  const body=k==='cycle'?amLifeView():k==='games'?amRecapsView(S):k==='path'?hsoUsPanel()+amPathView():k==='desk'?hsoBoard():k==='plans'?hsoPlans():amRegionView();
   return `<div class="aml" data-am-desk="${k}">
     <div class="ui-bar aml-bar"><h2 class="sec">${G.year} 지역 야구</h2><div class="ui-tools">${amDeskSeg('amDesk',AM_DESKS,k)}</div></div>${body}</div>`;
 }
@@ -50,7 +50,7 @@ function amRegionView(){
   const regs=amRegions(), alumni=amAlumCounts(), J=hsDir(), my=ME(), own=G.schools?.[J?.n];
   const preferred=regs[UI.amArea]||regs[own?.area]||regs[my>=0?amLocalArea(my)?.k:'']||Object.values(regs)[0];
   const k=preferred.a, here=amLocalPrograms().filter(s=>s.area===k);
-  const priority=x=>x.s.n===J?.n?4:x.risk?(x.safe?2:3):amSupportOf(x.s)?.grant?0:1;
+  const priority=x=>x.s.n===J?.n?9:(my>=0&&amLocalReach(x.s,my)?4:0)+(x.risk?(x.safe?2:3):amSupportOf(x.s)?.grant?0:1);
   const items=here.map(s=>{
     const risk=amLocalRisk(s.n), safe=risk&&amRiskSaved(s,risk,G.year,preferred,alumni);
     return {s,risk,safe,b:amLocalBudget(s,preferred,alumni)};
@@ -62,7 +62,7 @@ function amRegionView(){
   const kind=amDeskSelect('amKind','학교 유형',[['all','전체'],['hs','고교'],['col','대학']],tab);
   const line=`<div class="ui-tools aml-selects">${area}${kind}${sel}</div>`;
   const clubs=(G.teams||[]).filter(t=>amLocalArea(t.id)?.k===k);
-  const local=clubs.length?clubs.map(t=>esc(tshort(t.id))).join(' · '):esc(areaDef(k).reg)+' 권역 구단';
+  const local=clubs.length?clubs.map(t=>esc(tshort(t.id))).join(' · '):'연고 구단 없음';
   const detail=pick?amSchoolAid(pick.s,pick.b,preferred,alumni):emptyState('이 지역의 야구부 등록을 기다리고 있습니다.');
   const schoolList=match.map(({s,b,risk,safe})=>{
     const a=amSupportOf(s);
@@ -136,12 +136,12 @@ function amInvitePanel(my,own){
 function amAidHistory(s){
   const seasons=[];
   for(let y=G.year-1;y>=G.year-3;y--){
-    const x=amSupportOf(s,y);
-    if(!x)continue;
+    const x=amSupportOf(s,y)||{};
     const entries=[];
     if(x.grant)entries.push(esc(tshort(x.grant.tid,y))+' 운영비 '+money(AM_SUPPORT.grant.cost));
     if(x.mentor)entries.push(esc(tshort(x.mentor.tid,y))+' '+amDeskPlayers(x.mentor.id,x.mentor.nm)+' 방문 지도');
     for(const d of x.debuts||[])entries.push(amDeskPlayers(d.id,d.n)+' 1군 데뷔'+(G.schools?.[s.n]?' · 동문회 장비 '+money(AM_DEBUT_GIFT):''));
+    for(const d of s.don||[])if(d.y===y)entries.push(esc(d.who)+' · '+esc(d.why)+' '+hsqWon(d.amt));
     if(entries.length)seasons.push(`<div class="aml-row"><b>${y}년</b><div>${entries.join('<br>')}</div></div>`);
   }
   return seasons.length?`<details class="aml-past"><summary>지난 3년 구단 협력과 동문 소식</summary>${seasons.join('')}</details>`:'';
@@ -154,38 +154,40 @@ function amSchoolAid(s,b,r,alumni){
   const facts=[['필요액',b.need],['지자체',b.town],['동문회',b.alumniFund],...(hs?[['장비',b.equipment]]:[]),['구단',b.grant]];
   const hint='내년 원정비와 장비비 중 외부 지원이 필요한 금액의 예상치입니다. 지역 인구와 프로 동문, 학교 전력에 따라 지원 규모가 달라집니다. 구단 후원 확정액은 한 번만 반영합니다.';
   const who=J?.n===s.n?`운영 계좌 ${money(J.bud)}`:my>=0&&hs?`구단 친분 ${schRelPeek(s,my)}`:'';
-  let controls='';
-  if(!amLocalOn())controls='<p class="aml-hint">아마추어 시즌이 열리면 지원할 수 있습니다.</p>';
-  else if(J?.n===s.n&&G.unemp){
-    const clubs=G.teams.filter(t=>amLocalReach(s,t.id)).sort((a,b)=>amLocalReach(s,b.id)-amLocalReach(s,a.id)||schRelPeek(s,b.id)-schRelPeek(s,a.id));
-    const tid=(clubs.find(t=>t.id===UI.amAskTid)||clubs[0])?.id;
-    if(tid!=null){
-      controls=`<div class="ui-tools"><b>구단에 신청</b>${amDeskSelect('amAskTid','신청 구단',clubs.map(t=>[t.id,tshort(t.id)+' · 친분 '+schRelPeek(s,t.id)]),tid)}</div>`+amAidOptions(s,tid,true);
-    }else controls='<p class="aml-hint">지금은 같은 권역에 지원을 신청할 구단이 없습니다.</p>';
-  }else if(my>=0){
-    controls=amLocalReach(s,my)?amAidOptions(s,my,false):`<p class="aml-hint">운영비와 선수 방문은 같은 스카우트 권역에서 신청합니다. ${hs?'장비는 모든 지역에 후원할 수 있습니다.':''}</p>`;
+  const home=amHomeClub(s), own=J?.n===s.n&&G.unemp, partner=home?esc(tshort(home.id)):'없음';
+  const eligible=home&&(own||home.id===my);
+  const details=eligible?' · 친분 '+schRelPeek(s,home.id):'';
+  const badge=`<div class="aml-row" data-am-home="${home?.id??''}"><b>연고 협력 구단</b><span>${partner}${details}</span></div>`;
+  let controls=badge;
+  if(!amLocalOn())controls+='<p class="aml-hint">아마추어 시즌이 열리면 지원할 수 있습니다.</p>';
+  else if(eligible)controls+=(own?'<p class="aml-hint">연고 협력 구단 한 곳에 활동별로 연 1회 신청합니다.</p>':'')+amAidOptions(s,home.id,own);
+  else if(own)controls+='<p class="aml-hint">지역에 협력 구단이 없습니다. 운영실에서 동문과 지역 상점에 도움을 요청할 수 있습니다.</p>'+hsoLink('aid','학부모·후원');
+  else if(my>=0){
+    controls+=`<p class="aml-hint">운영비와 방문 지도는 학교의 연고 협력 구단이 맡습니다. ${hs?'별도 장비 후원은 학교 정보에서 할 수 있습니다.':''}</p>`;
     if(hs&&!schGave(s)&&risk&&!safe)controls+=`<p class="aml-hint">학교 정보에서 장비를 후원해도 내년에 출전할 수 있습니다. ${amLnkS(s.n)}</p>`;
   }
+  const gifts=(s.don||[]).filter(d=>d.y===G.year).map(d=>`<p class="aml-hint">${dmd(d.d)} · ${esc(d.who)} · ${esc(d.why)} ${hsqWon(d.amt)}</p>`).join('');
   const alumniDays=(x?.debuts||[]).map(v=>`<p class="aml-hint">${dmd(v.d)} · ${amDeskPlayers(v.id,v.n)}(${esc(tshort(v.t))}) 1군 데뷔${hs?' · 동문회 장비 '+money(AM_DEBUT_GIFT)+' 후원':''}</p>`).join('');
   const help=x?.grant||x?.mentor?`<p class="aml-hint aml-up">${x.grant?esc(tshort(x.grant.tid))+' 운영비 '+money(b.grant)+' 지원 ':''}${x.mentor?esc(tshort(x.mentor.tid))+' '+amDeskPlayers(x.mentor.id,x.mentor.nm)+(x.mentor.alum?' 동문':'')+' 방문 지도':''}</p>`:'';
   return `<div class="aml-school-head"><div>${schBadge(s.n,40)}<strong><button class="lnk" data-a="amSch" data-v="${esc(s.n)}">${esc(s.n)}</button></strong> <span class="pill">${esc(tag)}</span></div><span>현역 프로 동문 ${b.alums}명 ${who?' · '+who:''}</span></div>
     <div class="aml-row"><b>${G.year+1}년 원정·장비 외부 지원 ${hiI(hint)}</b>${amount}</div>
     <div class="aml-fund" role="img" aria-label="필요액의 ${Math.round(100*funded/b.need)}% 확보"><i style="width:${100*funded/b.need}%"></i></div>
     <div class="aml-facts">${facts.map(([l,v])=>`<div><span>${l}</span><b>${money(v)}</b></div>`).join('')}</div>
-    ${help}${alumniDays}${controls}${amAidHistory(s)}`;
+    ${help}${alumniDays}${gifts}${controls}${hsoMini(s)}${amAidHistory(s)}`;
 }
 function amAidOptions(s,tid,ask){
   const x=amSupportOf(s);
   const fields=Object.entries(AM_SUPPORT).map(([k,v])=>{
     const why=ask?amAskWhy(s.n,k,tid):amSupportWhy(s.n,k,tid);
     const pct=ask&&!why?amAskPct(s,k,tid):0, m=k==='mentor'&&!why?amMentor(s,tid):null;
-    const n=ask?AM_ASK_MAX-(x?.asks?.[k]?.length||0):v.limit-amLocalCount(tid,k);
+    const n=ask?1:v.limit-amLocalCount(tid,k);
     const effect=m?m.nm+(m.alum?' 동문':'')+' 방문 · 겨울 성장':G.schools?.[s.n]?'존속 보장 · 겨울 성장':'원정 지원 · 진학과 겨울 성장';
     const detail=why||[effect,ask?'승인 '+pct+'%':'',n+'회 남음'].filter(Boolean).join(' · ');
     const on=UI.amPledge?.n===s.n&&UI.amPledge.tid===tid&&UI.amPledge.k===k&&UI.amPledge.d===G.day&&UI.amPledge.ask===ask;
     const btn=on&&!why?`<div class="aml-confirm" role="group" aria-label="지원 확인">
       <b>${esc(tshort(tid))} → ${esc(s.n)} · ${v.n}</b>
-      <span>${ask?`승인되면 구단이 ${money(v.cost)}을 부담합니다. 거절돼도 신청 기회 1회를 씁니다.`:`구단 운영비에서 ${money(v.cost)}을 즉시 지출합니다.`}</span>
+      ${k==='mentor'?hsoSelectMentor(s,tid):''}
+      <span>${ask?`승인되면 구단이 ${money(v.cost)}을 부담합니다. 거절되면 내년에 다시 신청할 수 있습니다.`:`구단 운영비에서 ${money(v.cost)}을 즉시 지출합니다.`}</span>
       <div class="ui-tools"><button class="btn" data-a="amPledgeCancel">취소</button><button class="btn primary" data-a="amPledgeConfirm">${ask?'신청 확정':'지원 확정'}</button></div></div>`:'';
     return `<div class="aml-action"><div><b>${v.n} · ${money(v.cost)}</b><span class="aml-hint">${esc(detail)}</span></div>
       <button class="btn small" data-a="amPledge" data-v="${k}" data-n="${esc(s.n)}" data-tid="${tid}"${why||on?' disabled':''}>${x?.[k]?'완료':ask?'신청하기':k==='grant'?'운영비 지원':'선수 파견'}</button>${btn}</div>`;
@@ -386,23 +388,23 @@ Object.assign(A,{
     if(UI.tab!=='league'||UI.lseg!=='am'||UI.modal)A.go('league:am');
     UI.it.amhub='local'; render();
   },
-  amArea(v){ amDeskUpdate({amArea:v,amPick:null,amAskTid:null}); },
-  amPick(v){ amDeskUpdate({amPick:v,amAskTid:null}); },
+  amArea(v){ amDeskUpdate({amArea:v,amPick:null}); },
+  amPick(v){ amDeskUpdate({amPick:v}); },
   amTrendArea(v){ amDeskUpdate({amTrendArea:v}); },
-  amKind(v){ amDeskUpdate({amKind:v,amPick:null,amAskTid:null}); },
+  amKind(v){ amDeskUpdate({amKind:v,amPick:null}); },
   amPartner(v){
     const s=amLocalSchool(v);
     if(!s)return toast('등록된 학교가 없습니다.');
-    Object.assign(UI,{amPick:s.n,amArea:s.area,amKind:'all',amAskTid:null});
+    Object.assign(UI,{amPick:s.n,amArea:s.area,amKind:'all'});
     A.amDesk('region');
   },
-  amAskTid(v){ amDeskUpdate({amAskTid:+v}); },
   amPledge(k,el){
     const n=el?.dataset.n, tid=Number(el?.dataset.tid), ask=!!G.unemp;
     if(!ask&&tid!==ME())return;
     const why=ask?amAskWhy(n,k,tid):amSupportWhy(n,k,tid);
     if(why)return toast(why);
-    amDeskUpdate({amPick:n,amPledge:{k,n,tid,ask,d:G.day}});
+    const pid=k==='mentor'?amMentor(amLocalSchool(n),tid)?.id:null;
+    amDeskUpdate({amPick:n,amPledge:{k,n,tid,ask,d:G.day,pid}});
   },
   amPledgeCancel(){ amDeskUpdate({}); },
   amPledgeConfirm(){
@@ -410,7 +412,7 @@ Object.assign(A,{
     if(!p||p.d!==G.day||p.ask!==!!G.unemp||!p.ask&&p.tid!==ME()||UI.amPick!==p.n||UI.it?.amhub!=='local'){
       toast('지원 내용을 다시 확인해 주세요.'); render(); return;
     }
-    const w=p.ask?amLocalAsk(p.n,p.k,p.tid):amSupport(p.n,p.k,p.tid);
+    const w=p.ask?amLocalAsk(p.n,p.k,p.tid,p.pid):amSupport(p.n,p.k,p.tid,p.pid);
     if(w)toast(w);
     else{
       const ok=amSupportOf(amLocalSchool(p.n))?.[p.k]?.tid===p.tid;

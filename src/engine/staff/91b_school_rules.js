@@ -69,7 +69,12 @@ function schAiFarm(t){ if(schWB())return 0; const A0=areaDef(teamArea(t.id)); if
   const L=A0.hs.map(x=>G.schools[x]).filter(S=>S&&!schFarmWhy(S,t.id)).sort((a,b)=>b.lv-a.lv||(a.n<b.n?-1:1));
   for(const S of L){ if(n>=2||(t.cash||0)<150)break; ledger(t.id,'etc',SCH_FARM_COST); schFarmDo(S,t.id); n++; } return n; }
 /* ---------- donations to the alma mater ---------- */
-function schDonate(S,amt,who,why){ if(!S||!(amt>0))return; amt=Math.round(amt); S.fund=(S.fund||0)+amt; (S.don=S.don||[]).unshift({y:G.year,d:G.day,amt,who,why}); if(S.don.length>6)S.don.length=6;
+function schRecordGift(S,amt,who,why,pid){
+  const a=S.don||(S.don=[]);
+  a.unshift({y:G.year,d:G.day,amt,who,why,...(pid!=null?{pid}:{})});
+  if(a.length>6)a.length=6;
+}
+function schDonate(S,amt,who,why,pid){ if(!S||!(amt>0))return; amt=Math.round(amt); S.fund=(S.fund||0)+amt; schRecordGift(S,amt,who,why,pid);
   try{ wire('아마',`${who}, 모교 ${S.n}에 ${money(amt)} 기부(${why})`); }catch(e){}
   try{ const J=hsDir(); if(J&&J.n===S.n&&G.unemp){ S.fund=Math.max(0,S.fund-amt); hsdBook('in','don',amt); mail(S.n,`${who} 동문, 모교에 ${money(amt)} 기부`,`${why}. 기부금 ${money(amt)}이 야구부 계좌에 들어왔습니다.`,{kind:'경력'}); } }catch(e){} }
 const schAbSchool=rec=>{ try{ const p=JSON.parse(rec.pj||'null'); return p&&(p.hs4School||p.school)||null; }catch(e){ return null; } };
@@ -80,7 +85,7 @@ function schDonScan(){ if(schWB()||!G.schools)return; const first=!G.schDonK, K=
     const tot=typeof usd==='function'?usd((r.amt||0)*(r.yrs||1)):0; const direct=r.how==='고교 직행'||r.how==='대졸 직행';
     if(direct&&r.how==='고교 직행'){ S.lsb={y:r.y,until:r.y+SCH_LS_BAN,who:r.name}; try{ wire('아마',`${S.n}, ${r.name} 해외 직행으로 ${SCH_LS_BAN}년간 리그 지원 중단`); }catch(e){}
       try{ const J=hsDir(); if(J&&J.n===S.n)mail(S.n,`${r.name} 해외 직행 · 리그 지원 중단`,`졸업생 ${r.name}이(가) ${r.lg} 구단과 계약했습니다. 규정에 따라 ${r.y+SCH_LS_BAN-1}년까지 리그 지원금(지명 계약금 7% 장비)과 프로 구단 팜 지원을 받을 수 없습니다.`,{kind:'경력'}); }catch(e){} }
-    if(tot>0)give(S,clamp(tot*.02,20,300),r.name,`${r.lg} 진출`); }
+    if(tot>0)hsoPersonalGift(S,r,tot,direct); }
   for(const ob of G.ob||[]){ if(!ob.school||!SL[ob.school]||ob.fame<72||ob.retY==null||ob.retY<G.year-1)continue; const k='ob'+ob.id; if(K[k])continue; K[k]=1; give(SL[ob.school],50,ob.name,'은퇴 기념'); } }
 /* ---------- 7% league support at the draft ---------- */
 // The program director's notice and equipment ledger use the same eligibility and per-pick rounding.

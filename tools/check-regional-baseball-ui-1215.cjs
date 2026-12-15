@@ -138,7 +138,12 @@ const {startSiteServer}=require('./lib/site-server.cjs'),{openSiteGame}=require(
       const partner=await page.evaluate(()=>UI.amPick);
       assert.equal(await page.evaluate(()=>team(G.user).cash),before-20);
       assert.equal(await page.locator(grant).isDisabled(),true);
-      await click('[data-a="amPledge"][data-v="mentor"]');await click('[data-a="amPledgeConfirm"]');
+      await click('[data-a="amPledge"][data-v="mentor"]');
+      const trainer=await page.locator('select[data-a="hsoPledgePro"] option').last().getAttribute('value');
+      await page.selectOption('select[data-a="hsoPledgePro"]',trainer);
+      await shot('trainer');
+      await click('[data-a="amPledgeConfirm"]');
+      assert.equal(await page.evaluate(n=>String(amSupportOf(G.schools[n]).mentor.id),partner),trainer);
       assert.equal(await page.evaluate(()=>team(G.user).cash),before-25);
       await shot('funded');
       await click('[data-a="amInviteGo"]');
@@ -155,6 +160,14 @@ const {startSiteServer}=require('./lib/site-server.cjs'),{openSiteGame}=require(
       await click('[data-a="amPartner"]');
       assert.ok(await page.locator('[data-am-desk="region"]').count());
       await page.selectOption('select[data-a="amKind"]','all');
+      await page.evaluate(()=>A.amPartner('제주고'));
+      assert.equal(await page.locator('.aml [data-am-home]').getAttribute('data-am-home'),'');
+      assert.equal(await page.locator('.aml [data-a="amPledge"]').count(),0);
+      await shot('no-local-club');
+      await page.evaluate(()=>A.amPartner('부천정보고'));
+      assert.match(await page.locator('.aml [data-am-home]').innerText(),/고양/);
+      assert.equal(await page.locator('.aml [data-a="amPledge"]').count(),0);
+      await shot('one-local-club');
       await page.selectOption('select[data-a="amArea"]','서울');
       assert.equal(await page.evaluate(()=>UI.amArea),'서울');
       await go('cycle');await shot('cycle');
@@ -271,16 +284,18 @@ const {startSiteServer}=require('./lib/site-server.cjs'),{openSiteGame}=require(
       const admin=await page.evaluate(()=>{
         const refused=resignGM();if(refused)throw Error(refused);
         G.day=dnum(G.year,9,1);
-        const n=hsDirOpenings()[0],e=hsDirTake(n);if(e)throw Error(e);
+        const n=hsDirOpenings().find(n=>amHomeClub(G.schools[n])),e=hsDirTake(n);if(e)throw Error(e);
         A.hsdGo('fin');return n;
       });
       await shot('director');
       await click('[data-a="amPartner"]');
-      await page.locator('.aml [data-a="amAskTid"]').waitFor();
+      await page.locator('.aml [data-am-home]').waitFor();
+      assert.equal(await page.locator('.aml [data-a="amAskTid"]').count(),0);
       assert.match(await page.locator('.aml-school-head').innerText(),new RegExp(admin));
       const ask=await page.evaluate(()=>{
-        const n=hsDir().n, s=G.schools[n],tid=+document.querySelector('.aml [data-a="amAskTid"]').value;
-        return {n,tid,bud:hsDir().bud,cash:team(tid).cash,approved:u01('amAsk:'+G.year+':grant:'+n,tid)*100<amAskPct(s,'grant',tid)};
+        const n=hsDir().n, s=G.schools[n],tid=+document.querySelector('.aml [data-am-home]').dataset.amHome;
+        if(amHomeClub(s)?.id!==tid||G.teams.filter(t=>amLocalReach(s,t.id)).length!==1)throw Error('school is not locked to its home club');
+        return {n,tid,bud:hsDir().bud,cash:team(tid).cash,approved:hsqU('amAsk',G.year,'grant',n,tid)*100<amAskPct(s,'grant',tid)};
       });
       await click(grant);await shot('director-ask');
       await click('[data-a="amPledgeConfirm"]');
@@ -288,6 +303,9 @@ const {startSiteServer}=require('./lib/site-server.cjs'),{openSiteGame}=require(
       assert.deepEqual(ledger.asks,[ask.tid]);
       assert.equal(ledger.cash,ask.cash-(ask.approved?20:0));
       assert.equal(ledger.bud,ask.bud+(ask.approved?20:0));
+      assert.equal(await page.locator(grant).isDisabled(),true);
+      assert.equal(await page.locator('.aml [data-a="amAskTid"]').count(),0);
+      assert.equal(await page.locator('.aml [data-am-home]').getAttribute('data-am-home'),String(ask.tid));
       await shot('director-reply');
       await context.close();
     }

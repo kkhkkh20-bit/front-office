@@ -79,6 +79,7 @@ function schTieVisits(o){ if(schWB()||!G.schools||o.d!==1||(o.m!==12&&o.m!==1)||
   const L=Object.keys(M).filter(k=>M[k].st>0).sort((a,b)=>schTieU('stv',G.year,o.m,a)-schTieU('stv',G.year,o.m,b));
   for(const k of L){ if(n>=4)break; const S=G.schools[k], p=M[k].L[0]; if(!S||!p||schTieU('stvp',G.year,o.m,k)>=.25+.1*Math.min(3,M[k].st))continue;
     schAdd(S,1,p.team); schTieLog(S,p.team,'v',{who:p.name,pid:p.id}); n++;
+    hsoStarVisit(S,p);
     try{ wire('아마',`${tshort(p.team)} ${p.name}, 겨울 비시즌에 모교 ${S.n} 찾아 후배들과 훈련`,{tid:p.team,ref:p.id}); }catch(e){} }
   return n; }
 /* ---------- player-side tilts (close = relation 60+) ---------- */
