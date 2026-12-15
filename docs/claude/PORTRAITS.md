@@ -99,7 +99,7 @@ node tools/check-face-pipeline.cjs
 node tools/check-sheet-face-1118.cjs
 ```
 
-The `SITE_DIR` run needs a freshly built split site. It checks the same public pages, saved four-preset editor, expansion draft, school and overseas careers, staff transitions, image regions and uploaded caps as the standalone run. The optional `--all` pass decodes every wearable template at both sizes, renders blue, red and yellow uniforms on each source and checks cap, shirt, face and wall regions. It also checks the original poses and unchanged lower pixels on 5,200 v7 and v21 home cells. The face assignment fixture stays in registered-logo mode. The second comparison allows only the expected change from WebP to composited PNG on native player and coach busts.
+The `SITE_DIR` run needs a freshly built split site. It checks the same public pages, saved four-preset editor, expansion draft, school and overseas careers, staff transitions, image regions and uploaded caps as the standalone run. The optional `--all` pass decodes every wearable template at both sizes, renders blue, red and yellow uniforms on each source and checks cap, shirt, face and wall regions. It also checks the original poses and unchanged lower pixels on 5,440 v7, v21 and v23 home cells. The face assignment fixture stays in registered-logo mode. The second comparison allows only the expected change from WebP to composited PNG on native player and coach busts.
 
 The career check uses real rosters and focused simulation of department turnover, class advancement and international seasons. It also checks the front office and coaching pages on desktop and mobile. Counts of unique combinations refer to the source collection, slot and variation. They do not measure visual resemblance.
 

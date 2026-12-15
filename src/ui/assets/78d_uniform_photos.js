@@ -118,9 +118,12 @@ function kitHomeCapCanvas(im,n,cell,photo){
   const {c,g,d}=capCell(im,n,cell);
   const box=kitHomeCapPatch(d.data,n,photo.uniform.key,photo.coach,photo.homeSlot);
   if(!box)return c;
-  expPortraitHeal(d.data,n,box);
-  g.putImageData(d,0,0);
   const [x,y,w,h]=box,size=Math.min(y+h+n*.02,Math.max(w,h)*(photo.coach?1.1:.98));
+  // The purple v23 staff crown extends a few pixels past the green
+  // shield's guide. Clear both tips without enlarging the new letter.
+  const pad=photo.uniform.key===TEAM_DEF.length+1?n/64:0;
+  expPortraitHeal(d.data,n,[x-pad,y,w+pad*2,h]);
+  g.putImageData(d,0,0);
   const top=Math.max(0,y+(h-size)/2);
   g.imageSmoothingQuality='high';
   drawContain(g,photo.mark,x+(w-size)/2,top,size,size);

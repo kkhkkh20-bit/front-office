@@ -625,11 +625,13 @@ async function checkHomeLetters(all){
   const {ok}=kitAudit;
   let checked=0;
   for(const coach of [true,false]){
-    const slots=all?Array.from({length:coach?60:200},(_,i)=>i):coach?[8]:[4,31,41,144];
-    for(let tid=0;tid<TEAM_DEF.length;tid++)for(const big of [false,true])for(const c of slots){
+    const slots=all?Array.from({length:coach?60:200},(_,i)=>i):coach?[8,54]:[4,31,41,144];
+    const teams=TEAM_DEF.length+(coach?2:0);
+    for(let tid=0;tid<teams;tid++)for(const big of [false,true])for(const c of slots){
       const a=coach?{s:'f7c',t:tid,c}:{s:'am',t:photoTeamKey(tid),c};
-      const original=faceSheets(a,big)[0],kit=kitDomestic(tid);
-      const {im,cell,cs,photo}=kitPhotoSheets(a,big,kit)[0];
+      // Include the 128px fallback of the two v23 staff sheets.
+      const index=big?0:-1,original=faceSheets(a,big).at(index),kit=kitDomestic(tid);
+      const {im,cell,cs,photo}=kitPhotoSheets(a,big,kit).at(index);
       const where=JSON.stringify([a,big]);
       ok(original.im===im&&original.cell===cell&&original.cs===cs,'Replaced native pose '+where);
       ok(photo?.mark?.initial===kit.stitch.letters,'Native mark missing '+where);
