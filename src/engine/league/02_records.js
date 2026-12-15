@@ -81,6 +81,8 @@ const fdPct=r=>{ const tc=(r.po||0)+(r.a||0)+(r.e||0); return tc?((r.po||0)+(r.a
 /* 출루율 = (안타+볼넷+사구)/(타수+볼넷+사구+희생플라이). 희생번트는 분모에 넣지 않는다 */
 function obpOf(h){ const d=(h.ab||0)+(h.bb||0)+(h.hbp||0)+(h.sf||0); return d?((h.h||0)+(h.bb||0)+(h.hbp||0))/d:0; }
 function bRate(h){ const avg=h.ab?h.h/h.ab:0, obp=obpOf(h), slg=h.ab?(h.h+h.d+2*h.tr+3*h.hr)/h.ab:0; return {avg,obp,slg,ops:obp+slg}; }
+/* 12-15 runs allowed (r) per pitcher line: null when any row predates the counter (no r, or rx = started before it), never estimated */
+function pitRuns(rows){ const L=Array.isArray(rows)?rows:rows?[rows]:[]; let t=0; for(const h of L){ if(!h||h.r==null||h.rx)return null; t+=h.r; } return L.length?t:null; }
 function pRate(h){ const ip=h.outs/3; return {ip,era:h.outs?h.er*27/h.outs:0,whip:h.outs?(h.h+h.bb)*3/h.outs:0,k9:h.outs?h.so*27/h.outs:0,bb9:h.outs?h.bb*27/h.outs:0}; }
 const ipStr=outs=>Math.floor(outs/3)+(outs%3?'.'+outs%3:'');
 const POS_ADJ={C:10,SS:8,'2B':5,CF:4,'3B':2,LF:-6,RF:-6,'1B':-10,DH:-15}; /* 자리 희소성(600타석당 득점): 포수·유격·2루가 귀하고 1루·지명은 누구나 간다 */
