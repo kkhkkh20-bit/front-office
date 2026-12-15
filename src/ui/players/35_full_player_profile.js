@@ -15,7 +15,7 @@ function playerFullscreenHeader(p,rp,where,isFA){
   const extension=p.prospect||fc?'':pfExtBtn(p);
   const facts=`<span>${scoutSaved(rp)?'당시 종합':fc||p.prospect?'종합 추정':'현재 종합'} <b style="color:${ratingTextInk(cur)}">${cur}</b>${rp.exact?yrDTag(p):''}${currentAbilityStars(fc&&fc.raw!=null?{...rp,cur:fc.raw,exact:false}:rp)}<small>${scoutSaved(rp)?'이적 당시 평가':rp.exact?'확인된 능력':'스카우트 추정'}</small></span><span>잠재력 <b title="${esc(pot)}">${rp.ofp!=null?potStars(potTierP(rp,p).st):esc(pot)}</b></span>${p.prospect?`<span>언론 순위 <b>${p.press||'-'}위</b><small>드래프트 대상</small></span>`:fc?`<span>요구 연봉 <b>${p.ask?Math.round(mvAdj(p.ask)/USD)+'만 달러':'-'}</b><small>외국인 1년</small></span>`:`<span><span class="pf-pay">연봉 <b>${money(p.sal||0)}</b></span><small class="pf-ct">${esc(ctText(p))}</small>${extension}</span>`}`;
   const actions=`<button class="tc-i${(UI.pcmp||[]).includes(p.id)?' on':''}" data-a="pcmpTg" data-v="${p.id}">${(UI.pcmp||[]).includes(p.id)?'비교에서 빼기':'비교에 담기'}</button>${p.team!==G.user&&!G.unemp&&!p.prospect?`<button class="tc-i" data-a="pcmpMine" data-v="${p.id}" title="우리 팀 같은 포지션 상위 2명과 나란히 봅니다">우리 팀과 비교</button>`:''}${(UI.pcmp||[]).length>=2?'<button class="tc-i" data-a="pcmpOpen">비교 보기</button>':''}`;
-  return personMasthead({portrait,identity,facts,actions})+`<div class="pf-toolbar">${quickActs(p,!!extension&&!fmOn())}${door}</div>`;
+  return personMasthead({portrait,identity,facts,actions})+`<div class="pf-toolbar">${quickActs(p,!!extension&&!fmOn())}${typeof plTalkMenu==='function'?plTalkMenu(p):''}${door}</div>${typeof plTalkNote==='function'?plTalkNote(p):''}`;
 }
 /* Viewing aids only. Use the displayed scouting rows, never a private rating
    or a new weighted estimate. Keep the choice while paging through players. */

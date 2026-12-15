@@ -30100,6 +30100,25 @@ function qcExtCounter1215(mode){
 T('[QC 12-15 연장 역제안] 마지막 라운드에 받은 옵션 포함 역제안을 동일하게 다시 내면 수락하고 합의한 기본급만 연봉에 넣는다',()=>{ fresh(); qcExtCounter1215('accept'); });
 T('[QC 12-15 연장 역제안] 인센티브를 일부 깎아 다시 낸 조건은 원래 역제안으로 수락하지 않는다',()=>{ fresh(); qcExtCounter1215('changed'); });
 T('[QC 12-15 연장 역제안] 기한이 지난 역제안을 다시 내도 마지막 협상 횟수를 넘길 수 없다',()=>{ fresh(); qcExtCounter1215('expired'); });
+T('[선수 만나기 12-15] 선수 화면 만나기 메뉴는 개인 생활과 같은 personalActivity를 부르고 재사용·주간 제한·잔액을 함께 쓴다(카페 디오)',()=>{ fresh();
+  const src=__src1122('src/ui/career/83_personal_life.js'), cut=(a,b)=>{ const i=src.indexOf(a), j=src.indexOf(b,i); ok(i>=0&&j>i,'source marker '+a); return src.slice(i,j); };
+  const code=cut('const plMag=','\\nconst plFx=')+'\\n'+cut('function plWait(','\\n/* Card status')+'\\n'+cut('function plActSt(','function plAct(')+'\\n'+src.slice(src.indexOf('const PL_TALK_TIP'));
+  const UI={}, A={}; let menus=[]; const moreMenu=(items,o)=>{ menus.push({items,o}); return 'MENU'; }, MM_CHEV='', esc=x=>String(x), render=()=>{}, save=()=>{};
+  const F=eval(code+'\\n;({plTalkMenu,plTalkNote,plActSt})');
+  const P=domestic(G.user).filter(p=>!(p.joinY>G.year)), p=P[0], q=P[1], S=personalState(); S.cash=100; S.last={}; S.wk=null; const rng=__rngCalls();
+  ok(F.plTalkMenu(p)==='MENU'&&menus[0].items.map(x=>x.v.split(':')[0]).join()==='chat,meal','own player menu: '+JSON.stringify(menus[0]&&menus[0].items.map(x=>x.v)));
+  ok(menus[0].items.every(x=>x.a==='pTalk'&&!x.off),'all usable at start');
+  const other=Object.values(G.players).find(x=>x.team!=null&&x.team!==G.user&&!x.foreign); ok(F.plTalkMenu(other)==='','other club player has no menu');
+  const fp=playersOf(G.user).find(x=>x.foreign); if(fp)ok(F.plTalkMenu(fp)==='','foreign player has no menu (profile list is domestic only)');
+  const c0=S.cash; A.pTalk('meal:'+p.id); ok(S.cash===c0-PERSONAL_ACT.meal.cost&&S.last.meal===G.day,'meal ran through personalActivity: '+UI.pTalkMsg.t);
+  ok(UI.personalTarget===p.id&&UI.pTalkMsg.id===p.id,'target and note set');
+  ok(/일 뒤 다시/.test(personalActivity('meal',q.id)),'profile meal shares the cooldown');
+  menus=[]; F.plTalkMenu(q); const meal=menus[0].items.find(x=>x.v.startsWith('meal:')); ok(meal.off&&/일 뒤 가능/.test(meal.s),'menu shows cooldown: '+meal.s);
+  S.last={}; S.wk={w:Math.floor(G.day/7),n:PL_WEEK}; menus=[]; F.plTalkMenu(q); const m2=menus[0].items.find(x=>x.v.startsWith('meal:')), ch=menus[0].items.find(x=>x.v.startsWith('chat:'));
+  ok(m2.off&&/꽉 참/.test(m2.s)&&!ch.off,'weekly cap shared, free chat still open');
+  A.pTalk('meal:'+q.id); ok(/꽉 찼/.test(UI.pTalkMsg.t),'engine refuses with weekly-cap reason: '+UI.pTalkMsg.t);
+  ok(F.plTalkNote(q).includes('꽉 찼')&&F.plTalkNote(p)==='','note only on that player');
+  ok(__rngCalls()===rng,'main RNG unchanged'); });
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;

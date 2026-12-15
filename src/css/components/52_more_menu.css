@@ -44,3 +44,7 @@
 .mmenu-t{display:grid;gap:2px;min-width:0}.mmenu-t b{font-weight:600}
 .mmenu-t small{color:var(--muted);font-size:var(--ui-caption,12px);line-height:16px;font-weight:400}
 @media(max-width:700px){ #app .shell .top .goset .advmenu>.advdrop{min-width:40px;min-height:44px;padding:0 4px} }
+/* player-screen talk menu (83_personal_life plTalkMenu) */
+:is(#app,#sheet,body) .pl-talk>.mmenu-b{gap:4px;white-space:nowrap}
+.pl-talk .mmenu-ico{fill:none}
+.pl-talk-note{margin:4px 0 0}
