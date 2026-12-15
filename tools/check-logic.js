@@ -24944,8 +24944,9 @@ T('[12-12 roster-easy 에디터 표] 엑셀에서 복사한 여러 칸을 붙여
   const tid=G.user, L=edtRows(tid,'B'), view={ids:L.map(p=>p.id),cols:edtCols('B',tid).map(c=>c[0])};
   /* old: name..edu,ratings,pot,sal,yrs,injury columns -> new (owner 12-12 "almost every value"): grouped columns 기본/능력/성격/몸/특성/계약/기록 */
   /* 12-13: old '...,pos,hand,...,pot,mor,...' -> new: editor-pop 서브 포지션 (subPos) after pos, ratings-1213 세부 rx.* after pot */
-  ok(L.length>3&&view.cols.join()==='name,team,age,no,pos,subPos,hand,school,edu,nat,r.con,r.pow,r.eye,r.spd,r.def,r.vit,pot,rx.bab,rx.avk,rx.gap,rx.bunt,rx.pull,rx.pffb,rx.pfbrk,rx.pfoff,rx.vl,rx.vr,rx.sb,rx.br,rx.rng,rx.rea,rx.fld,rx.arm,rx.acc,rx.dp,rx.blk,rx.cs,rx.cmp,rx.cns,rx.big,rx.adp,rx.rec,mor,pers.pro,pers.amb,pers.loy,pers.temp,injNow,injDays,injClear,inj,fat,styFix,sty,sal,yrs,multi,copt,svc,rsy,fEnd,mil,milY,recNow,clrStats','표 열 순서: '+view.cols.join());
-  ok(edtCols('B',tid,'pers').map(c=>c[0]).join()==='name,mor,pers.pro,pers.amb,pers.loy,pers.temp'&&edtCols('P',tid,'abil').map(c=>c[0]).join()==='name,r.stf,r.ctl,r.sta,pot','그룹 칩별 열');
+  /* 12-15: the domestic MLB preference field follows morale in both views. */
+  ok(L.length>3&&view.cols.join()==='name,team,age,no,pos,subPos,hand,school,edu,nat,r.con,r.pow,r.eye,r.spd,r.def,r.vit,pot,rx.bab,rx.avk,rx.gap,rx.bunt,rx.pull,rx.pffb,rx.pfbrk,rx.pfoff,rx.vl,rx.vr,rx.sb,rx.br,rx.rng,rx.rea,rx.fld,rx.arm,rx.acc,rx.dp,rx.blk,rx.cs,rx.cmp,rx.cns,rx.big,rx.adp,rx.rec,mor,mlbInterest,pers.pro,pers.amb,pers.loy,pers.temp,injNow,injDays,injClear,inj,fat,styFix,sty,sal,yrs,multi,copt,svc,rsy,fEnd,mil,milY,recNow,clrStats','표 열 순서: '+view.cols.join());
+  ok(edtCols('B',tid,'pers').map(c=>c[0]).join()==='name,mor,mlbInterest,pers.pro,pers.amb,pers.loy,pers.temp'&&edtCols('P',tid,'abil').map(c=>c[0]).join()==='name,r.stf,r.ctl,r.sta,pot','그룹 칩별 열');
   const [a,b]=[L[0],L[1]], save=JSON.stringify(G), rng=__rngState(), calls=__rngCalls(), pend={};
   const pa=a.pos==='LF'?'RF':'LF', pb=b.pos==='RF'?'LF':'RF', r=edtPaste(pend,view,a.id,'age',\`\${a.age+1}\\t7\\t\${pa}\\n\${b.age+2}\\t8\\t\${pb}\\r\\n\`);
   ok(r.set.length===6&&r.skip===0,'6칸 붙여 넣기: '+JSON.stringify(r));
@@ -24956,6 +24957,26 @@ T('[12-12 roster-easy 에디터 표] 엑셀에서 복사한 여러 칸을 붙여
   ok(r3.skip>=3,'표 밖·고칠 수 없는 칸은 건너뜀: '+JSON.stringify(r3));
   ok(edtParse('1\\t2\\r\\n3\\t4\\n').length===2&&edtParse('').length===0,'TSV 줄 나누기');
   ok(JSON.stringify(G)===save&&__rngState()===rng&&__rngCalls()===calls,'붙여 넣기는 저장·주 난수를 바꾸지 않음');
+});
+T('[12-12 roster-easy 에디터 표] 메이저 선호도 열을 붙여 넣고 외국인 잠금과 자동 복원을 확인한다',()=>{
+  fresh(); G.cfg=G.cfg||{}; delete G.cfg.hard;
+  const tid=G.user, p=edtRows(tid,'B').find(x=>!x.foreign);
+  const view={ids:[p.id],cols:edtCols('B',tid,'pers').map(x=>x[0])}, pend={}, save=JSON.stringify(G), calls=__rngCalls();
+  const goal=edtCell(p,'mlbInterest')==='95'?'94':'95';
+  const pasted=edtPaste(pend,view,p.id,'mor','71\\t'+goal+'\\t65');
+  ok(pasted.set.map(x=>x.k).join()==='mor,mlbInterest,pers.pro'&&pend[p.id].mlbInterest===goal,'메이저 선호도 열과 양쪽 칸');
+  ok(edtLocked({...p,foreign:1},'mlbInterest')&&!edtLocked(p,'mlbInterest'),'메이저 선호도 잠금 대상');
+  ok(JSON.stringify(G)===save,'붙여 넣기가 적용 전에 저장을 수정함');
+  const bad=edtApply(tid,pend);
+  ok(bad.err&&bad.cell[p.id+'|pers.pro']&&!bad.cell[p.id+'|mlbInterest']&&JSON.stringify(G)===save,'성격 범위 오류만 표시하고 전체 거절');
+  edtSet(pend,p.id,'pers.pro','17');
+  const r=edtApply(tid,pend);
+  ok(!r.err&&p.pers.pro===17&&Math.round(p.mor)===71&&p.mlb===+goal&&p.rsMlb===+goal&&edtCell(p,'mlbInterest')===goal,'선호도 적용 '+r.err);
+  const again={};
+  edtPaste(again,view,p.id,'mlbInterest','자동');
+  const a=edtApply(tid,again);
+  ok(!a.err&&p.mlb==null&&p.rsMlb==null&&edtCell(p,'mlbInterest')==='자동','선호도 자동 복원 '+a.err);
+  ok(isEdited()&&editedBlock()&&calls===__rngCalls(),'편집 표시와 주 난수');
 });
 T('[12-12 roster-easy 에디터 표] 틀린 칸이 하나라도 있으면 아무것도 적용하지 않고 칸별 이유를 돌려주며, 고친 뒤에는 한 번에 적용되고 편집 표시가 붙는다',()=>{
   fresh(); G.cfg=G.cfg||{}; delete G.cfg.hard;
@@ -38967,6 +38988,59 @@ T('[QC 12-15 의료] 과거 부상 조회는 기록을 쓰지 않고 실제 치�
   ok(JSON.stringify(G)===before&&__rngCalls()===calls,'조회 때 번호나 병원 보정이 바뀜');
   ok(injEpisode(p)===last&&p.injId==='inj:'+p.id+':'+(G.day-2)+':1'&&last.id===p.injId&&p.injB==null,'실제 치료의 과거 저장 보정이 깨짐');
   ok(__rngCalls()===calls,'부상 번호 보정 난수');
+});
+T('[QC 12-15 치료 편집] 부상 이력의 삭제 거절과 뒤늦은 검증 오류가 이전 기록과 키를 바꾸지 않는다',()=>{
+  const {p}=IJ1206(), before=__rngCalls(), id='inj:'+p.id+':'+(G.day-40)+':0';
+  p.injHist=[{y:G.year,d:G.day-40,days:4,bk:G.day-36,k:'ham1'},{y:G.year,d:G.day-30,days:5,bk:G.day-25,k:'ham1'}];
+  const keep=JSON.stringify(p.injHist);
+  for(const patch of [{injDel:['없는기록']},{injDel:[id],injChr:{'없는부위':true}}]){
+    ok(edrPlayer(p.id,patch).err,'잘못된 항목 거절');
+    ok(JSON.stringify(p.injHist)===keep,'거절된 편집이 식별자 없는 기록을 변경함');
+  }
+  const r=edrPlayer(p.id,{injDel:[id]});
+  ok(!r.err&&p.injHist.length===1&&p.injHist[0].d===G.day-30,'선택한 이력만 삭제 '+r.err);
+  ok(p.injHist[0].id==='inj:'+p.id+':'+(G.day-30)+':1','남은 이력의 원래 키 보존');
+  ok(before===__rngCalls(),'편집이 주 난수 사용');
+});
+T('[QC 12-15 치료 편집] 과거 세이브에서 복귀 예정일이 빠진 현재 부상은 회복 없이 삭제할 수 없다',()=>{
+  const {p}=IJ1206(), calls=__rngCalls();
+  injStart(p,{days:30,k:'ham1'});
+  const h=injEpisode(p);delete h.ret;
+  const keep=JSON.stringify(p.injHist);
+  ok(edrPlayer(p.id,{injDel:[h.id]}).err&&p.injOut===30&&JSON.stringify(p.injHist)===keep,'치료 중인 이력이 사라짐');
+  const r=edrPlayer(p.id,{injDel:[h.id],injClear:true});
+  ok(!r.err&&p.injHist.length===0&&!p.injOut,'회복과 삭제 '+r.err);
+  ok(calls===__rngCalls(),'편집이 주 난수 사용');
+});
+T('[QC 12-15 치료 편집] 진통제 출전은 복귀가 아니며 치료 이력 삭제에는 회복 선택이 필요하다',()=>{
+  const {p}=IJ1206(), calls=__rngCalls();
+  injStart(p,{days:14,k:'ham1'});
+  const h=injEpisode(p);
+  injTreatApply(p,'pain',h.id,G.user);
+  ok(p.pain&&p.pain.id===h.id&&!p.injOut,'진통제 치료 시작');
+  const end=p.pain.end,keep=JSON.stringify([p.injHist,p.pain]);
+  ok(!medOverview(G.user).back.some(x=>x.p===p),'진통제 치료 시작을 실제 복귀로 집계함');
+  ok(edrPlayer(p.id,{injDel:[h.id]}).err&&JSON.stringify([p.injHist,p.pain])===keep,'진통제 치료 이력이 사라짐');
+  ok(!edtLocked(p,'injClear')&&edtLocked(p,'injDays')&&edtCell(p,'injNow').includes('진통제'),'치료 중 회복 가능, 결장 기간 편집 불가');
+  const r=edrPlayer(p.id,{injClear:true,injDel:[h.id]});
+  ok(!r.err&&!p.pain&&!p.injOut&&p.injHist.length===0,'치료 해제와 이력 정리 '+r.err);
+  G.day=end;
+  ok(!injPainTick(p)&&!p.injOut,'회복 처리 뒤 예전 결장 일정 재발');
+  ok(calls===__rngCalls(),'편집이 주 난수 사용');
+});
+T('[QC 12-15 치료 편집] 실제 진통제 치료 종료와 이후 재활 복귀는 한 번만 집계한다',()=>{
+  const {p}=IJ1206();
+  injStart(p,{days:12,k:'ham1'});
+  const h=injEpisode(p);
+  injTreatApply(p,'pain',h.id,G.user);
+  G.day=p.pain.end;
+  ok(injPainTick(p)&&p.injOut>0&&!p.pain,'치료 뒤 결장 시작');
+  const follow=injEpisode(p);
+  ok(follow!==h&&follow.from===h.id,'후속 치료 이력');
+  const r=edrPlayer(p.id,{injClear:true});
+  ok(!r.err&&!p.injOut&&follow.bk===G.day,'후속 치료 회복 '+r.err);
+  const returns=medOverview(G.user).back.filter(x=>x.p===p);
+  ok(returns.length===1&&returns[0].d===0,'실제 복귀까지 제외함');
 });
 `;
 async function main(){

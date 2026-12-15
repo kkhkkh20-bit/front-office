@@ -98,6 +98,22 @@ test('a treatment flag with a missing history still has a private status but no 
   assert.match(both.phone,/실전 회복 중 20%/);
   assert.doesNotMatch(both.publicList,/진통제 치료 중|실전 회복 중/);
 });
+test('playing through pain is not a return and the later completed layoff counts once',()=>{
+  const h={id:'pain',y:2026,d:980,bk:980,ret:980,days:9,k:'elbow',tid:1,tr:'pain'};
+  const q=player(24,{injHist:[h],pain:{id:'pain',end:1002}});
+  const pending=render([q]);
+  assert.equal(pending.api.medOverview(1).back.length,0);
+  assert.match(pending.returns,/30일 내 0건/);
+  const legacy=render([{...q,injHist:[{...h,tr:undefined}]}]);
+  assert.equal(legacy.api.medOverview(1).back.length,0);
+  assert.match(legacy.returns,/30일 내 0건/);
+  const follow={...h,id:'followup',tr:'doc',cont:1,from:h.id,d:984,bk:999,ret:999,days:15};
+  const done=render([player(24,{injHist:[h,follow]})]);
+  assert.match(done.returns,/30일 내 1건/);
+  assert.match(done.returns,/날짜999/);
+  assert.doesNotMatch(done.returns,/날짜980/);
+  assert.deepEqual(done.api.medOverview(1).back.map(x=>x.d),[1]);
+});
 test('the 30-day heading counts people, and the list retains all their return records',()=>{
   const returned=(id,d)=>({id:'back'+id,y:2026,d:d-5,bk:d,days:5,k:'elbow',tid:1});
   const L=Array.from({length:10},(_,i)=>player(10+i,{injHist:[returned(i,1000-i)]}));
