@@ -123,7 +123,7 @@ function figStaffIdx(reuse=false){
 function figStaffTier(R,g){ if(!R)return null; if(g==='mgr'){ const S=R.ys*4+R.ti*14+R.pn*4; const tier=R.ti>=3||(R.ti>=2&&R.ys>=6)?'leg':(R.ti>=1&&R.ys>=3)||R.ys>=8||R.ti>=2?'sym':R.ti>=1||R.ys>=5?'fav':null; return tier?{tier,S}:null; }
   const S=R.ys*2+R.ti*3; const tier=R.ys>=14?'sym':R.ys>=8?'fav':null; return tier?{tier,S}:null; }
 let _figC=null;
-function figCache(){ const key=[G.day,(G.ob||[]).length,(G.legends||[]).length,G.plog&&G.plog.p?Object.keys(G.plog.p).length:0,(G.history||[]).length,(G.retNos||[]).length,(G.discL||[]).length,G.chronN||0].join(':');
+function figCache(){ const key=[G.day,G.rosterSet?.heritage?.people.length||0,(G.ob||[]).length,(G.legends||[]).length,G.plog&&G.plog.p?Object.keys(G.plog.p).length:0,(G.history||[]).length,(G.retNos||[]).length,(G.discL||[]).length,G.chronN||0].join(':');
   if(!_figC||_figC.g!==G||_figC.k!==key)_figC={g:G,k:key,m:{},staff:null,mvFrom:null}; return _figC; }
 /* all figures of a club, grouped order (tier, then score), capped per tier. Read-only: never creates state. */
 function clubFigures(tid){ if(tid==null||typeof G==='undefined'||!G||!team(tid))return []; const C=figCache(); if(C.m[tid])return C.m[tid];
@@ -133,7 +133,9 @@ function clubFigures(tid){ if(tid==null||typeof G==='undefined'||!G||!team(tid))
     L.push({id:p.id,src:'lore',name:p.name,role:p.role||'선수',pos:p.pos||'',tier:p.tier,years:p.career||'',sum:p.summary||'',no:p.no??null,retNo:!!p.retiredNo,hof:false,ys:null,war:null,
       retY:ry?+ry:(ends.length?Math.max(...ends):null),score:({leg:100,sym:60,fav:30}[p.tier]||0)+(p.retiredNo?5:0)-i*.01}); });
   const rn=typeof retNosOf==='function'?retNosOf(tid):[], byKey={};
-  for(const o of G.ob||[]){ let f=null; try{ f=figObTier(o,tid,rn); }catch(e){} if(!f)continue;
+  const rosterHistory=rsHasHeritage(G,tid);
+  for(const o of G.ob||[]){ if(rosterHistory&&/^obs\d+_[01]$/.test(o.fid))continue;
+    let f=null; try{ f=figObTier(o,tid,rn); }catch(e){} if(!f)continue;
     const age=Number.isFinite(o.age)&&Number.isFinite(o.retY)?o.age+(G.year-o.retY):null;
     const x={id:o.id,src:'ob',ob:o.id,name:o.name,role:'선수',pos:o.pos||'',tier:f.tier,years:`${T} ${f.ys}시즌${o.retY!=null?` · ${o.retY}년 은퇴`:''}`,sum:'',no:f.row?f.row.no:(Number.isInteger(o.no)?o.no:null),
       retNo:!!f.row,hof:!!o.hof,ys:f.ys,war:f.war,ti:f.ti,big:f.big,retY:o.retY??null,age,score:f.S};
