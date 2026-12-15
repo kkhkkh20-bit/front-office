@@ -30173,6 +30173,31 @@ T('[살아있는 야구계 3단계 12-15 대학] 대학 야구부 객체(감독�
   ok(__rngState()===r0&&__rngCalls()===c0,'주 난수 불변');
   delete amPipe().L[e.id];
 });
+T('[QC 12-15 대학 후임] 물러난 감독은 자신의 빈자리에 바로 복귀하지 않고 다른 대학과 이후 공석에는 지원한다',()=>{
+  fresh(); schList(); amPipe();
+  const y=G.year, state=__rngState(), calls=__rngCalls();
+  const programs=Object.values(colEnsure().P), [first,second]=programs;
+  G.cpool=[];
+  for(const P of programs){ P.coach.age=45; P.coach.y0=y; }
+  // Two real non-retirement step-downs, in program order. The first vacancy
+  // has no other candidate. The second has the first coach available.
+  const ids=[];
+  for(let i=0;i<2000&&ids.length<2;i++)if(colU('step','uqc'+i+':'+y)<.06)ids.push('qc'+i);
+  ok(ids.length===2,'교체 조건을 만족하는 감독 2명');
+  const [a,b]=ids;
+  Object.assign(first.coach,{id:'u'+a,name:'가감독',y0:y-4,dv:48});
+  Object.assign(second.coach,{id:'u'+b,cp:b,name:'나감독',y0:y-4,dv:73});
+  const out=colYear();
+  ok(out.left===2&&out.pool===2&&out.gen===1&&out.fromPool===1,'두 공석 중 한 자리는 새 감독, 다른 자리는 풀에서 '+JSON.stringify(out));
+  ok(first.coach.id!=='u'+a&&!first.coach.cp&&second.coach.cp===a,'첫 감독이 다른 대학으로 이동');
+  ok(first.coach.y0===y+1&&second.coach.y0===y+1&&first.hist[0].cn==='가감독'&&second.hist[0].cn==='나감독','전임 기록과 후임 시작 연도');
+  ok(second.coach.ch.at(-1)[3]===first.n&&cpList().length===1&&cpList()[0].id===b&&cpList()[0].ch.at(-1)[3]===second.n,'이동한 감독의 이력과 남은 후보');
+  const winter=JSON.stringify([G.col,G.cpool]); colYear();
+  ok(JSON.stringify([G.col,G.cpool])===winter,'같은 겨울에 두 번 교체되지 않음');
+  const later=colHire(second);
+  ok(later.cp===b&&later.alma&&!cpList().length,'이후 공석에서 모교로 돌아올 수 있음');
+  ok(__rngState()===state&&__rngCalls()===calls,'감독 교체는 주 난수를 쓰지 않음');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
