@@ -17,7 +17,7 @@
 
 ## bracket-tree-1215-ready
 
-- 16_league psl2S/psl2Card/psl2View: two-league bracket as a tournament row (hidden-game rules as bkSeries), 06_home homeLg2Body per-league table. Test `12-15 양대 리그 대진표`. Classic home strip (46_dash stBand) still mixes leagues.
+- 16_league psl2S/psl2View (two-league tree), 06_home homeLg2Body. Test `12-15 양대 리그 대진표`. 46_dash stBand still mixes leagues.
 
 ## pitch-metrics-1215-ready
 
