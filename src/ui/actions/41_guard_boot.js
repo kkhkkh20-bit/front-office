@@ -427,6 +427,9 @@ if(typeof addEventListener!=='undefined'&&typeof document!=='undefined'){ let x0
   addEventListener('touchend',e=>{ const q=e.changedTouches&&e.changedTouches[0], mx=q?Math.abs(q.clientX-x0):0; if(swX||mx>=10&&mx>Math.abs(q.clientY-y0))swAt=Date.now(); swX=0; },{passive:true}); /* 브라우저가 작은 끌기(터치 여유 안)는 touchmove 없이 탭으로 보내므로 뗀 자리로도 잰다 */
   addEventListener('click',e=>{ if(!swAt)return; const t=Date.now()-swAt; swAt=0; if(t>600||(e.target.closest&&e.target.closest('input,select,textarea,label')))return; e.preventDefault(); e.stopPropagation(); },true);
   addEventListener('touchend',()=>{ clearTimeout(lockT); lockT=setTimeout(()=>{ lock=[]; },900); },{passive:true}); /* 관성 스크롤이 끝날 때까지 잠금 유지 */
+  // OS interruptions send touchcancel without touchend. A cancelled drag
+  // has no momentum to constrain and must not trap later wheel or key input.
+  addEventListener('touchcancel',()=>{ clearTimeout(lockT); lock=[]; ax=null; swX=0; swAt=0; },{passive:true});
   addEventListener('scroll',e=>{ if(!ax)return; for(const [el,l,t] of lock)if(el===e.target){ if(ax==='y'&&el.scrollLeft!==l)el.scrollLeft=l; else if(ax==='x'&&el.scrollTop!==t)el.scrollTop=t; } },{capture:true,passive:true});
   addEventListener('touchmove',e=>{ { const q=e.touches[0]; if(q&&e.touches.length===1&&Math.abs(q.clientX-x0)>=10&&Math.abs(q.clientX-x0)>Math.abs(q.clientY-y0))swX=1; } if(e.touches.length>1||!e.cancelable)return; const t=e.touches[0], dx=t.clientX-x0, dy=t.clientY-y0;
     if(!ax){ if(Math.abs(dx)<8&&Math.abs(dy)<8)return; ax=Math.abs(dx)>Math.abs(dy)?'x':'y'; }
