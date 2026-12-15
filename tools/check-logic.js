@@ -35891,6 +35891,13 @@ T('[12-15 이적자금] 감액 한도에 미달해 거절된 제시액은 이적
     ok(confirmPreview().hold.some(x=>x.p===p&&x.to===floor),'확정 미리보기 일치');
   });
 });
+T('[카페 12-15 분석원 순서] 별이 같은 분석원은 그 역할 능력이 높은 순으로 100·60·30% 반영되고, 채용 순서는 효과에 영향이 없다(우리·AI 같은 규칙)',()=>{ fresh(); stInit(); G.unemp=false; const r0=__rngCalls(), off=(a,r)=>staffProfile(a,'analyst').office[r]||0, role='vid';
+  const mk=(id,skill,since)=>({id,name:'분석'+id,age:40,skill,role,sal:100,since,car:'영상 편집 전문'}); let L=[]; for(let i=0;L.length<3&&i<400;i++){ const a=mk('an1215'+i,5,G.day-100); if(!L.some(b=>off(b,role)===off(a,role)))L.push(a); } L.sort((a,b)=>off(a,role)-off(b,role)); ok(L.length===3&&off(L[0],role)<off(L[1],role)&&off(L[1],role)<off(L[2],role),'준비 실패: 능력이 다른 5성 셋');
+  const want=[L[2],L[1],L[0]].map(a=>a.id).join(); ok(anaRank(L,role).map(a=>a.id).join()===want,'능력 순이 아님 '+anaRank(L,role).map(a=>off(a,role))); ok(L[0].id!==want.split(',')[0],'원래 명단 순서가 바뀜');
+  const ai=G.teams.find(t=>t.id!==G.user).id, q=(tid,M)=>{ if(tid===G.user)G.analysts=M; else G.lgStaff[tid].an=M; return anaRoleQuality(tid,role); };
+  for(const tid of [G.user,ai]){ const a=q(tid,L.slice()), b=q(tid,L.slice().reverse()); ok(a===b,'채용 순서에 따라 효과가 다름 '+tid+' '+a+' '+b); ok(anaPow(role,tid)===5+3+1.5,'별 합산이 달라짐 '+anaPow(role,tid)); }
+  const four=mk('an1215four',4,G.day-100), neu={...L[2],id:L[2].id,since:G.day-1}; ok(anaRank([four,L[0]],role)[0]===L[0],'별이 낮은 분석원이 먼저'); ok(anaRank([neu,four],role)[0]===four,'적응 중인 분석원이 먼저');
+  ok(__rngCalls()===r0,'본 난수 사용'); });
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
