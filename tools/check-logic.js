@@ -15262,8 +15262,9 @@ T('[OOTP2 12-02 매물 조건 제안] 지명권을 원하는 매물에 오는 �
 T('[OOTP2 12-02 매물 조건 현금] 현금을 원하는 매물에 오는 매물 제안은 현금만 담고(선수 없음), 조건 맞음이며 수락하면 현금이 들어온다',()=>{
   fresh();
   // Since 9f4181e47 a cash buyer also needs a willing seller. Keep all six original urgent listings.
-  // A profit-focused club can shed a backup's 1.5억 salary for cash within the valuation cap.
-  G=JSON.parse(JSON.stringify(G)); team(G.user).owner='profit'; worldReset();
+  // The neutral 1.9 offer fell just outside the seller's margin after the market update.
+  // A friendly buyer leaves room for both clubs. Still exercise the actual offers and ledger.
+  G=JSON.parse(JSON.stringify(G)); team(G.user).owner='profit'; team(8).rel=60; worldReset();
   const core=myCoreIds();
   const pool=domestic(G.user).filter(q=>!core.has(q.id)&&!q.ys&&!hasNtc(q)&&!(q.joinY>G.year)).sort((a,b)=>ovr(b)-ovr(a));
   const backup=pool.find(p=>p.pos==='2B'&&p.age===26&&p.sal===40);
@@ -28999,7 +29000,7 @@ T('[12-14 창단 지역] 인구 추세 야구 붐·야구 기반·직접 제안:
   const D=expDirCands(); ok(D.length&&D.every(x=>x.score<EXP_MIN&&x.sd>=EXP_DIR_MIN),'직접 제안 후보 '+D.length);
   ok(!expManCands().some(x=>D.some(d=>d.city===x.city)),'수동 확정 후보와 겹침'); expPaceSet('base',true); ok(!expDirCands().length&&/수동/.test(expDirWhy()),'자동 속도에서 직접 제안'); expPaceSet('manual',true);
   const lowC=popExpScores().find(x=>x.sd<EXP_DIR_MIN); if(lowC)ok(/점 이상/.test(expDirGo(lowC.city)),'하한 미달 도시 허용');
-  const x=D[D.length-1], N=G.teams.length; G.day=dnum(G.year,5,1); const msg=expDirGo(x.city);
+  const x=D.filter(q=>!q.wide).pop(), N=G.teams.length; G.day=dnum(G.year,5,1); const msg=expDirGo(x.city); /* 12-15: was D[D.length-1]; province-wide candidates (home city differs from the key) are covered by [12-15 광역 연고] */
   ok(E.stage==='talk'&&E.dir&&E.city===x.city&&E.score===x.sd&&E.vd===dnum(G.year,6,30),'제안 '+msg);
   ok(expNeed(E,N)>Math.ceil(N*2/3)&&expNeed({},N)===Math.ceil(N*2/3)&&expNeed({dir:1,score:EXP_MIN},N)===Math.ceil(N*2/3),'필요 찬성 '+expNeed(E,N)+'/'+N);
   const t1=G.teams[1]; ok(expVoteP(t1,E,true,N).p<expVoteP(t1,{...E,dir:0},true,N).p,'작은 시장 감점');
@@ -33589,6 +33590,32 @@ T('[카페 12-15b 병역·상무] 상무 지원 안내의 병역 관리 버튼�
   fresh(); G.day=dnum(G.year,3,2); const m=sangmuNotice(); ok(m,'안내 메일 생성');
   const a=(m.acts||[]).find(x=>x.l==='병역 관리'); ok(a&&a.a==='go'&&(a.v==='staff:mil'||a.v==='roster:mil'),'병역 관리 버튼 목적지 '+JSON.stringify(a));
 });
+T('[12-15 광역 연고] 구단 없는 권역은 도시를 묶은 광역 후보(강원 2~5점), 구단 있는 권역은 없음, 구장 투자 약속은 점수를 올리고 부결이면 비용 없음·통과하면 창단 구단 부담, 협회 자동 추진도 같은 후보, 주 난수 불변 [확장]',()=>{
+  let E=sp1207('manual'); const r0=__rngCalls(), L=popExpScores(), W=L.filter(x=>x.wide), K=W.find(x=>x.wide==='강원');
+  ok(K&&K.rep==='원주'&&K.city==='강원(원주·춘천·강릉)'&&K.cities.length===3,'강원 광역 후보 '+(K&&K.city));
+  ok(K.sd>=EXP_DIR_MIN&&K.sd<EXP_MIN&&K.score<EXP_MIN,'강원 점수 '+K.score+' / '+K.sd);
+  const one=['원주','춘천','강릉'].map(c=>L.find(x=>x.city===c)); ok(one.every(x=>x&&x.sd<K.sd),'광역이 단일 도시보다 큼');
+  ok(Math.abs(K.fans-Math.round(sum(['원주','춘천','강릉'].map(c=>popFans(G.pop.c[c])))*.75*100)/100)<1e-9,'팬 합산 손실 '+K.fans);
+  const has=new Set(G.teams.map(t=>popReg(t.city,t))); ok(W.length&&W.every(x=>!has.has(x.wide)),'구단 있는 권역에 광역 후보 '+W.map(x=>x.wide).join(','));
+  ok(!W.some(x=>['수도권','충청','호남','영남'].includes(x.wide)),'구단 있는 권역 광역');
+  ok(expDirCands().some(x=>x.city===K.city)&&!expManCands().some(x=>x.wide),'직접 제안 후보에 광역');
+  let p=K.sd; for(const k of [1,2,3]){ const X=expDirCands(k).find(x=>x.city===K.city); ok(X&&X.sd>p&&X.sd<EXP_MIN&&X.sd0===K.sd,'투자 '+k+' '+(X&&X.sd)); p=X.sd; }
+  ok(expDirCands(3).every(x=>x.sd<EXP_MIN||x.sd===x.sd0),'투자 상한(확정 기준 미만)');
+  ok(expDirCands(3).length>=expDirCands(0).length,'투자로 후보가 줄어듦');
+  ok(__rngCalls()===r0,'후보·투자 계산 주 난수 '+(__rngCalls()-r0));
+  const N=G.teams.length, cash0=G.teams.map(t=>t.cash); G.day=dnum(G.year,5,1); const S3=expDirCands(3).find(x=>x.city===K.city).sd; const msg=expDirGo(K.city,3);
+  ok(E.stage==='talk'&&E.dir&&E.city==='원주'&&E.wide==='강원'&&E.wl===K.city&&E.score===S3&&E.inv&&E.inv.lv===3&&E.inv.c===expInvCost(3)&&E.inv.c>0,'제안 '+msg);
+  ok(expNeed(E,N)<=expNeed({dir:1,score:K.sd},N)&&expVoteP(G.teams[1],E,true,N).p>expVoteP(G.teams[1],{...E,score:K.sd},true,N).p,'투자로 표결이 쉬워짐');
+  const need=expNeed(E,N); let calls=spVote1207(E,need-2); ok(calls===0&&E.stage==='idle','부결 '+E.stage+' '+calls);
+  ok(G.teams.length===N&&G.teams.every((t,i)=>t.cash===cash0[i]),'부결 비용');
+  E=sp1207('manual'); G.day=dnum(G.year,5,1); expDirGo(K.city,2); const c2=E.inv.c; calls=spVote1207(E,expNeed(E,N)); ok(calls===0&&E.stage==='approved','통과 '+E.stage);
+  const tid=withRng(rngHash('t-wide',1),()=>expAddTeam()), t=G.teams[tid];
+  ok(t.city==='원주'&&t.wide==='강원'&&t.region==='강원'&&t.cash===4000-c2&&stadOf(tid).built>=G.year-EXP_INV[2].age,'창단 구단 부담 '+t.cash+' '+stadOf(tid).built);
+  ok(popMktModel(tid)>clamp(.47+.14*Math.log(popFans(G.pop.c['원주'])),.7,1.35),'광역 시장 '+popMktModel(tid));
+  const L2=popExpScores(); ok(!L2.some(x=>x.wide==='강원')&&L2.some(x=>x.city==='춘천'),'창단 뒤 광역 후보');
+  E=sp1207('base'); const A=popExpScores().find(x=>x.wide==='강원'); expPropose(A); ok(E.stage==='talk'&&E.city==='원주'&&E.wide==='강원'&&!E.inv&&!E.dir,'협회 자동 추진도 광역 후보 '+E.city);
+  E.stage='idle'; expPropose(popExpScores().find(x=>!x.wide)); ok(!E.wide&&!E.wl&&!E.inv,'다음 창단에 광역 표식');
+});
 T('[카페 12-15 공개 불만] 새 계약·연장(삭감 포함)이나 시장 평가로 연장을 거절한 선수의 연봉 불만은 공개로 번지지 않고, 그 밖의 연봉 불만은 그대로 번진다(전 구단)',()=>{
   fresh(); G.day=G.cal.open+40;
   const go=(p)=>{ const t=G.teams.find(x=>x.id===p.team); initPers(p); Object.assign(p.pers,{amb:18,temp:17,loy:4,pro:5}); p.grv={sal:14}; p.pd={st:0,d:-999}; delete p.listed; delete p.aiListed; G.evs=[]; G.pdc=null; for(let i=0;i<40&&!(p.pd.st>=1);i++){ G.evs=[]; pdEscalate(t,[p]); } return p.pd.st>=1; };
@@ -33842,6 +33869,19 @@ T('[QC 12-15 세부 편집] 기본값이 한계를 넘는 번트·구종별 대�
   const f={isP:true,foreign:'용병',adapt:62,r:{}};
   ok(rt2Set(f,'adp',72)===72&&f.adapt===72&&!f.rx,'외국인 적응력은 실제 적응 값으로 편집');
   ok(__rngCalls()===calls,'세부 수치 편집 때 난수 소비');
+});
+T('[12-15b 양대리그 직접 제안] 양대 리그에서 단장이 도시 하나를 직접 제안하면 짝 도시를 게임이 골라 한 표결에 올리고, 통과하면 리그마다 한 구단씩 들어온다. 단일 리그는 짝 없음, 상한 지킴, 주 난수 불변 [확장] [양대리그]',()=>{
+  __seed(1215); fresh(); ok(expDirPair({city:'x'})===null,'단일 리그 짝'); LG2ADD(16); LG2ON(); expPaceSet('manual',true); const E=expInit(); E.stage='idle'; E.cool=null; for(const t of G.teams)t.cash=5000;
+  const r0=__rngCalls(), D=expDirCands(3); ok(D.length&&!/두 구단씩 창단해 직접 제안을 받지/.test(expDirWhy(null,3)),'양대 리그 직접 제안 가능 '+expDirWhy(null,3));
+  const x=D.find(q=>q.wide==='강원')||D[0], pr=expDirPair(x); ok(pr&&pr.city!==x.city&&!(x.wide&&pr.region===x.region)&&(pr.score>=expBar()||pr.sd>=EXP_DIR_MIN),'짝 도시 '+(pr&&pr.city)+' / '+x.city);
+  ok(__rngCalls()===r0,'후보·짝 계산 주 난수');
+  G.day=dnum(G.year,5,1); const N=G.teams.length, msg=expDirGo(x.city,3);
+  ok(E.stage==='talk'&&E.dir&&E.pair&&E.pair.city===(pr.rep||pr.city)&&E.score===Math.min(x.sd,expDirPairScore(pr))&&E.inv&&E.inv.lv===3,'제안 '+msg);
+  const calls=spVote1207(E,expNeed(E,N)); ok(calls===0&&E.stage==='approved','통과 '+E.stage+' '+calls);
+  G.unemp=true; E.userGm=false; G.day=KD(11,20); expDraft(); LG2FIX();
+  ok(G.teams.length===N+2&&[0,1].every(i=>G.teams.filter(t=>G.lg2.L[t.id]===i).length===N/2+1),'리그마다 한 구단 '+G.teams.length);
+  const t1=G.teams[N], t2=G.teams[N+1]; ok(t1.cash<t2.cash&&!t2.wide===!pr.wide,'투자 비용은 제안 도시만 '+t1.cash+'/'+t2.cash);
+  G.teams.length=EXP_MAX; ok(lg2PairExp()&&expDirPair(x)===false&&/최대/.test(expDirWhy()),'상한');
 });
 T('[12-15 양대 리그 대진표] 보던 중계가 끝나기 전에는 그 차전 점수·시리즈 승자·다음 대진을 숨기고, 1승을 안고 시작한 1위와 박스스코어가 남은 차전만 알려 준다 [대진검수]',()=>{ fresh(); const T=G.teams.map(t=>t.id).slice(0,6), y=G.year, d=G.cal.end+20, U=T[0];
   const g={gid:1215,day:d+4,kind:ROUNDK.cs2+' 5차전',home:T[0],away:T[1],hs:9,as:8,season:y,pbp:[{},{}],box:{h:{bat:[],pit:[]},a:{bat:[],pit:[]}}};
@@ -35978,6 +36018,17 @@ T('[QC 12-15 예상 대진] 단일 리그 시절을 조회한 뒤 개막 전 양
   ok(again===live&&options().join()===[y,G.year].join()&&again.includes('지난 시즌 정규시즌 순위 기준 예상 대진'),'지난 시즌 순위를 쓴 예상 대진으로 복귀 실패');
   ok(JSON.stringify(G)===before&&__rngCalls()===n,'시즌 조회 중 저장·난수 변동');
 });
+T('[카페 12-15 포스팅 상한] 포스팅 결과를 기다리는 선수 연봉은 해외 복귀·무적 선수 계약의 상한에서도 빼고(우리·AI 같은 규칙), 무산돼 돌아오면 그 몫의 초과를 그 시즌 면제한다',()=>{ fresh(); G.day=KD(11,20); G.grants=[]; G.capPostX=[]; G.capPostA=[]; const s=sponSeason(), r0=__rngCalls();
+  const put=tid=>{ const q=domestic(tid).filter(q=>!q.foreign&&!milServing(q)&&!milCapOut(q,s)).sort((a,b)=>ovr(b)-ovr(a))[0]; q.sal=q.newSal=30000; q.yrs=Math.max(q.yrs||0,3); delete q.extNext; delete q.arbP; delete q.hold; const x={pid:q.id,y:G.year,tid,d:G.day,st:q.postStint||0,rt:0,day:G.day+20,done:false}; G.posting=(G.posting||[]).filter(z=>z.pid!==q.id); G.posting.push(x); return {q,x}; };
+  const back=tid=>{ const p=domestic(tid).filter(p=>!p.foreign&&!p.ys&&!p.isP&&!postPendOn(p)&&!milCapOut(p,s)&&p.age<33).sort((a,b)=>ovr(b)-ovr(a))[0]; p.team=null; p.e1=false; p.mil={done:true}; p.retFrom=tid; p.retAsk={sal:400,yrs:2,lg:'MLB',n:2,post:1,exp:G.day+14}; return p; };
+  const ai=G.teams.filter(t=>t.id!==G.user&&!t.indie).sort((a,b)=>capPayWith(a.id,null,null,s).tot-capPayWith(b.id,null,null,s).tot)[0]; ai.cash=Math.max(ai.cash||0,60000);
+  for(const tid of [G.user,ai.id]){ const {q,x}=put(tid), p=back(tid), ids=postCapOut(tid,s).ids; ok(ids.has(q.id),'준비 실패: 포스팅 대기'); ok(capPayWith(tid,p.id,400,s).tot>capOf(s)*1.15&&capPayWith(tid,p.id,400,s,ids).tot<=capOf(s)*.97,'준비 실패: 상한 조건 '+JSON.stringify([tid,capOf(s),capPayWith(tid,p.id,400,s).tot,capPayWith(tid,p.id,400,s,ids).tot]));
+    const fc=domesticCapCheck(p,tid,400,'free'+p.id,s); ok(!domesticCapWhy(fc),'무적 선수 계약이 막힘 '+tid+' '+domesticCapWhy(fc)); x.done=true; ok(domesticCapWhy(domesticCapCheck(p,tid,400,'free'+p.id,s)),'결과가 나온 뒤에도 상한에서 뺌 '+tid); if(tid===G.user){ const c=ovsCapCheck(p); ok(c&&!c.ok,'대기 선수가 없는데 복귀 계약 결재가 남'); } x.done=false;
+    if(tid===G.user){ const c=ovsCapCheck(p); ok(!c||c.ok,'포스팅 대기 선수 때문에 복귀 계약이 막힘 '+(c&&c.msg)); const b=ovsRetCapCheck(p,450,1); ok(!b||b.ok,'협상 테이블 결재가 막힘'); ovsBackSign(p); } else ovsBackAI(p);
+    ok(p.team===tid&&p.sal===400&&!p.retAsk,'복귀 계약 실패 '+tid+' '+p.team+' '+p.sal); ok(G.capPostX.some(e=>e.tid===tid&&e.pid===p.id&&e.s===s),'결재 기록 없음 '+tid);
+    x.done=true; x.res='무산'; const amt=postCapBack(q,x); ok(amt>0&&capPostAllow(tid,s)===amt,'무산 면제 없음 '+tid+' '+amt); ok(postCapBack(q,x)===0,'면제 중복 '+tid); }
+  { const {q,x}=put(G.user), p=back(G.user), n=G.capPostX.length; p.retAsk.imp=1; ovsBackSign(p,true); ok(G.capPostX.length===n,'상한 결재 없는 구단 결정 연봉이 면제 기록을 남김'); x.done=true; }
+  ok(__rngCalls()===r0,'본 난수 사용 '+(__rngCalls()-r0)); });
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
