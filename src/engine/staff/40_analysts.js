@@ -12,6 +12,8 @@ const ANA_TOP=3;
 function anaRoleRow(role,L){ const n=(L||[]).filter(a=>a.role===role).length; return [Math.min(n,ANA_TOP),ANA_TOP,AROLE[role].l+(n>ANA_TOP?` (${n}명 중 상위 ${ANA_TOP}명만 반영)`:''),n>0?1:0]; }
 function anaRuleTxt(){ return `분석원은 모두 ${ANA_MAX}명까지 · 역할마다 실력 상위 ${ANA_TOP}명만 100·60·30%로 반영(효과 상한 있음)`; }
 const anaNow=a=>a.skill*(G.day-(a.since??-999)<30?.5:1); /* 새로 온 분석원은 30일 적응 기간(사람에게 붙는 상태: AI·유저 구단 같은 계산, 이직해도 재직 기간 인정) */
+/* cafe 12-15: order inside a role (100/60/30%): stars now, then the ability shown for that role (ties used to keep hiring order, so a 97 could sit above a 98). Every club. The world build keeps the old order; no RNG */
+function anaRank(L,role){ const ab=a=>WORLD_BUILD>0?0:staffProfile(a,'analyst').office[role]||0; return (L||[]).filter(a=>a.role===role).sort((a,b)=>anaNow(b)-anaNow(a)||ab(b)-ab(a)); }
 function anaPow(role,tid){ if(tid==null)tid=G.user; if(tid!==G.user||G.unemp){ const v=G.lgStaff?stAnaPow(tid,role):null; return v!=null?v:2+(hn('ap'+role+(G.year>>1),tid)>.4?1:0); }
   const L=anaList().filter(a=>a.role===role).map(anaNow).sort((a,b)=>b-a); return (L[0]||0)+(L[1]||0)*.6+(L[2]||0)*.3; } /* 새로 온 분석원은 30일 적응 기간 */
 function anaEff(tid){if(tid==null)tid=G.user; const o=anaPow('opp',tid)*anaRoleQuality(tid,'opp'), t=anaPow('trk',tid)*anaRoleQuality(tid,'trk'), v=anaPow('vid',tid)*anaRoleQuality(tid,'vid'); return {sdm:(1-Math.min(.35,t*.045+v*.012))*facAnaSdm(tid) /* 데이터 분석 장비(39_facilities): 단계마다 오차 -4%, 0단계면 1 */,bab:Math.min(.007,o*.0008),bat:Math.min(.005,v*.0006),rep:clamp(Math.floor((anaPow('opp',tid)+anaPow('trk',tid)+anaPow('vid',tid))/3),0,3)}; }
