@@ -1,6 +1,6 @@
 # Status
 
-2026-12-14 KST.
+2026-12-15 KST.
 
 - Editor finder · Shift+F2.
 - [Broadcast](HANDOFF.md#2026-12-14-codex-match-release) · [Cafe](../cafe/2026-12-14-patch-notes.md).
@@ -8,15 +8,16 @@
 
 ## work
 
+- [Club AI](club-ai-1214.md) `bcfc1b064`. Markets, payroll, staff, player development, health, owner gifts and expansion draft. Local only.
 - [Long careers and autosave](perf-1214.md) `d401224a3`.
 
 ## hs-improve-1213-ready
 
-- userRole() pro/hs/none, one squad count (hsSquadN), director decisions card + results mail lines, fill member promotion (13n_hs_decide). Member check fixed in [QC](qc-1213.md).
+- userRole() pro/hs/none, hsSquadN, director card, results mail and member promotion (13n_hs_decide). [Member fix](qc-1213.md).
 
 ## staff-ui-1213-ready
 
-- Analyst role board only (34f_analyst_board, css 93_staff_ui_1213). Scout confirmation uses main's scDraft; this branch's queue (33i) was dropped in the main merge.
+- Analyst board (34f_analyst_board, CSS 93_staff_ui_1213). Kept main's scDraft and dropped queue 33i.
 
 ## fopatch-skip-1213-ready
 
@@ -67,7 +68,7 @@
 
 ## cash-display-1212-ready
 
-- Cash chip and finance cash row show available spending and clarify the FA/trade signing budget. Direct engine comparison passed.
+- Available cash and FA/trade budget on chip and finance page. Direct engine comparison passed.
 
 ## war-drs-1212-ready
 
@@ -95,9 +96,8 @@
 
 ## editor-bulk-1212-ready
 
-- 284746033 → 898159ef1. Single-club export and ID-only spreadsheet preview. Apply marks the save and excludes ladder play. Checks and captures in HANDOFF.md.
+- 284746033 → 898159ef1. Single-club export, ID-only sheet preview. Apply flags the save and excludes ladder play. See HANDOFF.md.
 
 ## pitch-calib-1212-ready
 
 - [Pitch report](pitch-calib-1212.md) 7a5c7d85b → a4ad8b6b2. Full engine only, chase ×1.10 and whiff by strikes ×[1.25,1,.80]. No new main draws, UI, migration or patch note.
-
