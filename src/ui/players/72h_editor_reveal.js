@@ -14,6 +14,8 @@ function edrHiddenCard(p){ try{ if(!p||!G.players[p.id]||!edrRevealOn())return '
     <div class="row edr-sty">${sty}${p.team!=null||isFree(p)?`<button class="lnk" data-a="edrOpen" data-v="tbl:${p.id}">특성·계약 고치기</button>`:''}</div>
     <div class="row edr-pre">${Object.entries(EDR_PRESETS).map(([k,l])=>`<button class="btn" data-a="edrPresetA" data-v="${p.id}|${k}">${l}</button>`).join('')}${last?`<button class="btn" data-a="edrUndoA" title="${esc(last.label)}">되돌리기: ${esc(last.label)}</button>`:''}</div></section>`; }
 function edrHvRedraw(){ try{ renderSheet(); }catch(e){} }
+/* cafe 12-15: '나이별 차등' switch shared by the club presets and the table's 더하기·퍼센트 (screen state; on unless turned off) */
+function edrAgeBtn(){ const on=!UI.edrAgeOff; return `<button type="button" class="btn small edr-age${on?' on':''}" data-a="edrAgeT" aria-pressed="${on}">나이별 차등 ${on?'켜짐':'꺼짐'}</button>${hiI('일괄로 올리거나 내릴 때 선수마다 폭을 다르게 합니다. 올릴 때는 성장기 선수가 크게, 전성기는 절반쯤, 베테랑은 조금 오릅니다. 내릴 때는 반대입니다. 잠재력까지 여유가 크면 조금 더 오릅니다. 평균 폭은 입력한 값과 같고, 최고·최저값 가까이에서는 폭이 줄어 한 값에 몰리지 않습니다.')}`; }
 Object.assign(A,{
   edrRevAsk(){ if(!UI.edr)return; UI.edr.revAsk=true; edrRedraw(); },
   edrRevCancel(){ if(UI.edr)UI.edr.revAsk=false; edrRedraw(); },
@@ -22,6 +24,8 @@ Object.assign(A,{
   /* a hidden value opens the player popup (72i) on its tab with that field focused */
   edrPPAt(v){ const [id,tab,k]=String(v).split('|'); if(A.edrPP(+id)===false)return; const P=UI.edrPP; if(!P)return; P.tab=tab; ppDraw(id+'|'+k); },
   edrPresetA(v){ const [id,k]=String(v).split('|'); if(A.edrPP(+id))A.ppPreset(k); },
-  edrClubPresetA(v){ const S=UI.edr, r=edrClubPreset(v,S&&S.tid!=null?S.tid:G.user); toast(r.err||r.txt); if(!r.err)try{ save(); render(); }catch(e){} edrRedraw(); },
+  edrClubPresetA(v){ const S=UI.edr, r=edrClubPreset(v,S&&S.tid!=null?S.tid:G.user,{age:!UI.edrAgeOff}); toast(r.err||r.txt); if(!r.err)try{ save(); render(); }catch(e){} edrRedraw(); },
+  /* cafe 12-15: '나이별 차등' for 일괄 조정 (club presets and the table's add/percent), on unless turned off; screen state only */
+  edrAgeT(){ UI.edrAgeOff=!UI.edrAgeOff; edrRedraw(); try{ if(UI.edrFl&&typeof flDraw==='function')flDraw(); }catch(e){} },
   edrUndoA(){ const r=edrUndoLast(); toast(r.err||`되돌렸습니다: ${r.label}`); if(!r.err)try{ save(); render(); }catch(e){} try{ renderSheet(); }catch(e){} }
 });
