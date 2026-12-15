@@ -17,7 +17,7 @@ for(const [width,height,touch] of [[390,844,true],[1366,768,false]]){
  const open=async id=>{await p.evaluate(id=>{closeSheets();A.player(id);},id);await p.waitForTimeout(150);};
  const tap=async loc=>touch?loc.tap():loc.click();
  const more=bar+' > .mmenu:not(.pl-talk)',meet=bar+' > .mmenu.pl-talk';
- const b=p.locator(more+' .mmenu-b'),talk=p.locator(meet+' .mmenu-b'),ext=p.locator('.pf-ext-b');
+ const b=p.locator(more+' .mmenu-b'),talk=p.locator(meet+' .mmenu-b'),ext=p.locator('.pf-ext-b:visible');
  const focused=loc=>loc.evaluate(e=>e===document.activeElement);
  // UI-FRAME: 28px for compact phone controls, 44px for stacked choices.
  // Also exercise the actual hit testing at both edges and the centre, including after sideways scrolling.
@@ -49,7 +49,11 @@ for(const [width,height,touch] of [[390,844,true],[1366,768,false]]){
  await open(fx.young);
  assert.equal(await p.locator(bar+' .act-main').innerText(),'면담','우리 선수 대표 동작은 면담');
  assert.equal(await p.locator(bar+' > .btn, '+bar+' > .mmenu').count(),3,'면담·선수와 만나기·더보기');
- if(touch)for(const loc of [p.locator(bar+' .act-main'),talk,b,ext])await hit(loc,28);
+ if(touch){
+  for(const loc of [p.locator(bar+' .act-main'),talk,b,ext])await hit(loc,28);
+  const controls=await p.locator(bar+' .act-main, '+bar+' .mmenu-b').evaluateAll(es=>es.map(e=>e.getBoundingClientRect().toJSON()));
+  for(let i=1;i<controls.length;i++)assert.ok(controls[i].left-controls[i-1].right>=3,'간단히 버튼 사이 간격');
+ }
  const social=await menuOpen(meet,talk,'선수와 만나기');
  assert.deepEqual(await social.evaluateAll(es=>es.map(e=>e.dataset.a)),['pTalk','pTalk']);
  assert.match(await social.first().innerText(),/차 한잔/);
@@ -58,11 +62,13 @@ for(const [width,height,touch] of [[390,844,true],[1366,768,false]]){
  await p.keyboard.press('Home');assert.ok(await focused(social.first()));
  await p.keyboard.press('Escape');assert.ok(await focused(talk),'만나기 초점 복귀');
  assert.equal(await talk.getAttribute('aria-expanded'),'false');
- for(const [key,target] of [['Tab',b],['Shift+Tab',p.locator(bar+' .act-main')]]){
+ // Backward traversal first reaches the menu's own trigger, then the previous button.
+ for(const [key,target] of [['Tab',b],['Shift+Tab',talk]]){
   await tap(talk);await p.keyboard.press(key);
   assert.equal(await talk.getAttribute('aria-expanded'),'false');
-  assert.ok(await focused(target),key+' 만나기에서 이웃 버튼으로');
+  assert.ok(await focused(target),key+' 만나기 메뉴에서 도구 줄로');
  }
+ await p.keyboard.press('Shift+Tab');assert.ok(await focused(p.locator(bar+' .act-main')),'만나기 앞 면담 버튼');
  const items=await menuOpen(more,b,'더보기'),labels=await items.allInnerTexts();
  for(const l of [...common,'이름·얼굴 바꾸기'])assert.ok(labels.includes(l),'메뉴에 '+l+' / '+labels.join(','));
  assert.ok(!labels.includes('면담'),'대표 동작은 메뉴에 다시 넣지 않음');
