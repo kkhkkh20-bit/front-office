@@ -89,7 +89,13 @@ else (async()=>{ const serving=await startHtmlServer(FILE); let b; try{ b=await 
     where=`${label} · 선수 분석`;
     await ev(()=>{ const p=playersOf(G.user).find(p=>!p.isP&&!p.prospect); if(!p)throw new Error('분석 대상 타자 없음'); A.player(p.id); UI.analysisY=G.year; A.ptab('analysis'); });
     { const r=await ev(()=>{ const root=document.querySelector('#sheet'); return {cards:root.querySelectorAll('.an-grid>.card').length,sel:!!root.querySelector('[data-k="analysisY"]'),bad:/NaN|Infinity/.test(root.innerText)}; }); if(r&&(r.cards!==4||!r.sel||r.bad))add('선수 분석','4개 분석 카드·시즌 선택·유효 숫자 검사 실패: '+JSON.stringify(r)); }
-    { const visible=await ev(()=>{ const p=[...document.querySelectorAll('#sheet .an-grid p')].find(p=>p.textContent.includes('투구 코스는 경기')); return !!p&&getComputedStyle(p).display!=='none'; }); if(!visible)add('선수 분석','실제 기록의 범위 설명이 기본 화면에서 숨겨짐'); }
+    // 72b605d00: '투구 코스는 경기에서 기록하지 않아' → season-level storage, after pitch-by-pitch simulation.
+    { const visible=await ev(()=>{
+        const p=[...document.querySelectorAll('#sheet .an-grid p')].find(p=>p.textContent.includes('투구별 좌표를 보관하지 않아 코스별 타율은 표시하지 않습니다'));
+        return !!p&&p.checkVisibility({checkOpacity:true,checkVisibilityCSS:true})&&p.getBoundingClientRect().height>0;
+      });
+      if(!visible)add('선수 분석','실제 기록의 범위 설명이 기본 화면에서 숨겨짐');
+    }
     { const years=await ev(()=>[...document.querySelectorAll('#sheet [data-k="analysisY"]')].map(o=>o.dataset.v)); if(years&&years.length>1){ const y=years[years.length-1]; await pg.click(`#sheet [data-k="analysisY"][data-v="${y}"]`); await pg.waitForTimeout(120); const text=await pg.locator('#sheet .an-grid h3').first().innerText(); if(!text.includes(y))add('선수 분석','실제 시즌 선택이 화면에 반영되지 않음'); } }
     where=`${label} · 투수 능력과 구종`;
     await ev(()=>{ const p=playersOf(G.user).find(p=>p.isP); if(!p)throw new Error('투수 준비 실패'); A.player(p.id); A.ptab('abil'); });
