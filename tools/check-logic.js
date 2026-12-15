@@ -28013,6 +28013,9 @@ T('[QC 12-14] 서스펜디드 이도류 지명타자의 재개·이적·방출 �
   const resumed=simGame(e.to,h,a,false,{resume:JSON.parse(JSON.stringify(e.snap))});
   ok(resumed.resumed&&!resumed.S.a.order.some(q=>q.id===gone.id)&&resumed.S.a.box.get(gone.id).pa===pa,'방출된 지명타자 재출전');
   applyGame(e.to,h,a,resumed,false);
+  const broadcast={players:{[gone.id]:{pre:{h:12,so:32}}}}; // Pitching totals must never become the DH's batting line.
+  const left=gameRecord(e.to,h,a,{...resumed,broadcast}).box.a.bat.filter(q=>q.id===gone.id);
+  ok(left.length===1&&left[0].pa===pa&&left[0].pre?.every(v=>v===0),'방출된 이도류의 경기 직전 타격 누계가 투수 기록과 섞임');
   ok(JSON.stringify(G.arch[gone.id])===saved&&!G.players[gone.id],'재개 시 방출 선수 중복 반영');
   ok(sum(keep.tw.hist,h,'g')===1&&sum(keep.tw.hist,h,'pa')===resumed.S.h.box.get(keep.id).pa&&sum(keep.hist,h,'g')===hp,'남은 지명타자의 재개 기록 누락');
 });
@@ -33266,6 +33269,35 @@ T('[로스터 특성 12-15] 구종이나 포수 특성 변경 뒤에도 직접 �
   const b=rosterSetWorkbook('롤백','',2027,{studio:true}), H=b.선수[0],cell=(name,k)=>b.선수.find(r=>r[H.indexOf('이름')]===name)[H.indexOf(k)];
   ok(near(cell('예한결','세부 땅볼 성향'),55.2)&&near(cell('예새찬','세부 도루 저지'),59.5)&&near(cell('예새찬','세부 당겨치기'),31.4),'수치가 다시 내보낸 표에도 유지됨');
   ok(__rngCalls()===calls,'주 난수 보존');
+});
+T('[QC 12-15 경기 보관] 서스펜디드 경기 재개 전 떠난 타자·투수도 박스스코어와 직전 누계에 남는다',()=>{
+  const {U:h,ai:a}=gpSetup(), day=G.day, y=G.year;
+  for(const p of playersOf(a).filter(q=>!q.isP))addTo(lineFor(p,y,a,'1군'),{g:2,pa:7,ab:6,h:2,bb:1});
+  for(const p of playersOf(h).filter(q=>q.isP))addTo(lineFor(p,y,h,'1군'),{g:1,outs:6,h:1,so:3});
+  const start=simGame(day,h,a,false,{halt:{inn:3}});
+  ok(start.susp,'중단 경기 준비');
+  const b=start.S.a.order.find(q=>!q.isP&&!q.twV&&start.S.a.box.get(q.id)?.pa>0), p=start.S.h.cur;
+  ok(b&&p,'투타 준비');
+  const wantB=PRE_B.map(k=>seasonTotal(b,y,'1군')[k]||0), wantP=PRE_P.map(k=>seasonTotal(p,y,'1군')[k]||0);
+  const pa=start.S.a.box.get(b.id).pa, outs=start.S.h.box.get(p.id).outs;
+  const e=suspPark(day,h,a,start); dropP(b.id); dropP(p.id);
+  const snap=JSON.parse(JSON.stringify(e.snap));
+  ok(snap.gone[b.id].gone&&!snap.gone[b.id].hist&&snap.gone[p.id].gone,'기존 저장 경량 사본');
+  const g=simGame(e.to,h,a,false,{resume:snap});
+  applyGame(e.to,h,a,g,false);
+  const archived=JSON.stringify([G.arch[b.id],G.arch[p.id]]), draws=__rngCalls();
+  const check=r=>{
+    const bat=r.box.a.bat.filter(q=>q.id===b.id), pit=r.box.h.pit.filter(q=>q.id===p.id);
+    ok(bat.length===1&&bat[0].n===b.name&&bat[0].pa===pa,'방출 타자 박스스코어');
+    ok(pit.length===1&&pit[0].n===p.name&&pit[0].outs===outs,'방출 투수 박스스코어');
+    ok(JSON.stringify(bat[0].pre)===JSON.stringify(wantB)&&JSON.stringify(pit[0].pre)===JSON.stringify(wantP),'중단 직전 투타 누계');
+  };
+  const rec=gameRecord(e.to,h,a,g); check(rec); keepGame(rec); ulog(rec);
+  ok(G.games[0]===rec&&G.sea.ulog.at(-1).gid===rec.gid,'재개 경기가 보관함·일정에 없음');
+  // Without a broadcast snapshot the archived rows include the pre-halt contribution exactly once.
+  check(gameRecord(e.to,h,a,{...g,broadcast:null}));
+  ok(!G.players[b.id]&&!G.players[p.id]&&JSON.stringify([G.arch[b.id],G.arch[p.id]])===archived,'선수 복구 또는 기록 중복');
+  ok(__rngCalls()===draws,'경기 보관 중 난수 소비');
 });
 `;
 async function main(){
