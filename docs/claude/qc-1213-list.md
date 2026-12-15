@@ -70,6 +70,8 @@
 - [선수와 의무실 화면을 열 때 과거 부상 기록과 병원 효과가 바뀌는 오류 수정](https://github.com/kkhkkh20-bit/front-office/commit/218d3758df3ab23977aa6d29afe203c4a8837d2c)
 - [치료 기록이 비어 있는 선수의 모바일 진통제 치료 표시 복구](https://github.com/kkhkkh20-bit/front-office/commit/54a3f080b8bf0315a10b19d75312cdf8b08d57ec)
 - [진통제 출전일을 실제 복귀로 잘못 세던 의무실 집계 수정](https://github.com/kkhkkh20-bit/front-office/commit/d008dd3553073bd071c872a3263c938f03b2ce17)
+- [자동 관심 등록 중 직접 해제한 유망주가 다시 등록되는 오류 수정](https://github.com/kkhkkh20-bit/front-office/commit/abb6fb06d53f90bf93f3806af57195e099f14bba)
+- [이전 저장의 드래프트 보드가 가득 차면 자동 등록이 직접 고른 선수를 밀어내는 오류 수정](https://github.com/kkhkkh20-bit/front-office/commit/abb6fb06d53f90bf93f3806af57195e099f14bba)
 
 ## 선수단·인사·계약
 
@@ -151,6 +153,8 @@
 - [창단 드래프트 뒤 최종 선수단을 기준으로 홈·원정 관중 전망 갱신](https://github.com/kkhkkh20-bit/front-office/commit/c0a2292286e3d26cf4f4bbb6b899f6ad7573ca2b)
 - [방출·이적한 스타의 행사 자격과 관중 효과 즉시 갱신](https://github.com/kkhkkh20-bit/front-office/commit/c0a2292286e3d26cf4f4bbb6b899f6ad7573ca2b)
 - [언론 홍보 직후와 저장본 재접속 후의 관중 전망 불일치 수정](https://github.com/kkhkkh20-bit/front-office/commit/c0a2292286e3d26cf4f4bbb6b899f6ad7573ca2b)
+- [지역별 팬 지도 선택 뒤 Tab 키가 홈·뒤로 가기로 이동하는 오류 수정](https://github.com/kkhkkh20-bit/front-office/commit/0125d33eb0f8ed083af54eb7a04f09e76d1368da)
+- [팬 지도에서 연달아 고른 두 번째 지역이나 관중 보고서 선택이 무시되는 오류 수정](https://github.com/kkhkkh20-bit/front-office/commit/93518442a2f491bc86ff73bc23f4dc8e44426ce5)
 
 ## 조작·화면·에디터
 
@@ -217,6 +221,10 @@
 - [휴대폰 경기 운영 화면과 감독 공석 안내에 남던 선수단 메뉴 제거](https://github.com/kkhkkh20-bit/front-office/commit/33a69afe06494260fad04e6ee63cda79c769060c)
 - [로스터 엑셀의 빈 숫자 칸과 계산 결과가 없는 수식이 기존 기록을 0으로 덮어쓰는 오류 수정](https://github.com/kkhkkh20-bit/front-office/commit/dfeeb56ce6a1f3d515f4cc79691229f484ae40f7)
 - [엑셀의 빈 공유 문자열 칸에 첫 번째 문자열이 잘못 입력되는 오류 수정](https://github.com/kkhkkh20-bit/front-office/commit/dfeeb56ce6a1f3d515f4cc79691229f484ae40f7)
+- [터치 화면에서 열리지 않는 탭 메뉴를 화면 읽기 도구에 안내하는 오류 수정](https://github.com/kkhkkh20-bit/front-office/commit/73e321ee25d1ecab590b62a1994ac64ed85d2baf)
+- [Esc로 닫은 탭 메뉴가 다시 열리고 키보드 포커스가 사라지는 오류 수정](https://github.com/kkhkkh20-bit/front-office/commit/db146f06a2ca267ba4d40bf9a45467e94d39b9fb)
+- [휴대폰 유망주 표의 중복 열 계산 제거](https://github.com/kkhkkh20-bit/front-office/commit/817a4d527dab3c6ff7651f79b7b5c055dd94faba)
+- [휴대폰·태블릿 시설 현황에서 화면 밖 그림 처리 지연 개선](https://github.com/kkhkkh20-bit/front-office/commit/2699175f3550e7f946a8ed6e88df22a6a806d692)
 
 ## 검사 도구·회귀 검사
 
@@ -410,3 +418,21 @@
 - [저장본 사이에서 과거 시즌의 구단·선수 기록이 함께 바뀌는 오류 검출](https://github.com/kkhkkh20-bit/front-office/commit/28b47a61c51ef7c9f686d848543efb987e66fb6d)
 - [업데이트 중 입력 포커스·선택 영역·중복 알림·늦은 응답·버전 복귀 검사](https://github.com/kkhkkh20-bit/front-office/commit/8d9af9f3d9b4ac1413c4959b19e4b158492b7c1c)
 - [저장 확인 중 닫은 알림이 새 버전을 자동으로 불러오지 않는지 검사](https://github.com/kkhkkh20-bit/front-office/commit/8f7ed5739c473462f5057fe6f46b08687b30ed6d)
+- [17개 시·도 팬 비중·도시별 집계·전년 비교와 구단 변경 검사](https://github.com/kkhkkh20-bit/front-office/commit/def03ff0317f28893488e6a6b495d4df5e9bce86)
+- [터치 화면의 구단·시즌 선택창 자동 재열림 방지와 PC 연속 선택 검사](https://github.com/kkhkkh20-bit/front-office/commit/e5ceb9f140c8bb186c8e3845373b38cecb430e29)
+- [팬 지도 연속 선택과 누적 관중·평균 관중 전환 후 초점 유지 검사](https://github.com/kkhkkh20-bit/front-office/commit/1dbed7b1c6f0b0e9dbf53b3a69070599238de184)
+- [관심 해제·재등록·저장 복구와 구단별 관심 명단 80명 한도 검사](https://github.com/kkhkkh20-bit/front-office/commit/666e39759b806d56bffa1d6857c892db6f56d154)
+- [휴대폰에서 유망주 표 전체 열 이동과 목록·별표·현재 쪽 유지 검사](https://github.com/kkhkkh20-bit/front-office/commit/557a2c25b65c00444e4f485c424db60a315f0b63)
+- [FA 첫해 연봉·계약금·보상금을 합친 이적자금 한도와 지원금·입찰 유보 검사](https://github.com/kkhkkh20-bit/front-office/commit/0d092bd9224c00204ea45718932f786af0a87bc1)
+- [독립구단 부임 전후 AI 계약금 미지급액과 첫해 연봉 중복 차감 검사](https://github.com/kkhkkh20-bit/front-office/commit/0d092bd9224c00204ea45718932f786af0a87bc1)
+- [배포용 첫 화면 진입과 시즌 진행 뒤 저장 슬롯·구단·날짜 복구 검사](https://github.com/kkhkkh20-bit/front-office/commit/a940ebbd0da261777d9f8f2f65eac532f1a3d572)
+- [실제 선수 이름으로 상세 화면을 연 뒤 명단 스크롤 위치 복구 검사](https://github.com/kkhkkh20-bit/front-office/commit/e791a3b33987129faffb5e3dc38068f4e3e3b731)
+- [시즌 진행 중 태블릿 보고 묶음 선택과 화면 전환 검사](https://github.com/kkhkkh20-bit/front-office/commit/3776ffc135280a52929eda71584a24ff63d04e10)
+- [접힌 예산 사용 내역과 예산 조정 미리보기·취소·확인 검사](https://github.com/kkhkkh20-bit/front-office/commit/122ff601bf39ad39fa5adda01f278a8d58ee13f4)
+- [예산표를 접은 상태에서 올해·작년 운영비 항목과 합계 비교 검사](https://github.com/kkhkkh20-bit/front-office/commit/122ff601bf39ad39fa5adda01f278a8d58ee13f4)
+- [영입·연봉 절약분 이월액과 상한 적용 여부 표시 검사](https://github.com/kkhkkh20-bit/front-office/commit/7d2feab9e9867684a32f3eecb15f813a52e253d2)
+- [모바일 하위 탭 이동과 선수단 편집 안내 취소 후 선수 카드 복귀 검사](https://github.com/kkhkkh20-bit/front-office/commit/766f7bd33de3ed38788667ae819593b83ca42e9f)
+- [터치·마우스 환경별 메뉴 안내와 좁은 화면의 스폰서 바로가기 검사](https://github.com/kkhkkh20-bit/front-office/commit/a584aa241d678784b3a75a28250763f3ca1e1112)
+- [탭 통과·Esc·화면 이동 뒤 메뉴가 뒤늦게 열리는 오류 재현](https://github.com/kkhkkh20-bit/front-office/commit/71c8b4b4d2821856d834402df991f9da6e4b3cd6)
+- [타자 9명의 동일 조건 타구 5만 4천 쌍으로 중견수 수비 효과 검증](https://github.com/kkhkkh20-bit/front-office/commit/650fc3b26d2996acccedee3ea95350e34e8a18f6)
+- [FA 영입 후 예상 수입에 따른 운영비 변동과 첫해 이적자금 대조](https://github.com/kkhkkh20-bit/front-office/commit/bf058fa09cb44bc00304d1e9865943ba2ae66b49)

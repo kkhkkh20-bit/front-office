@@ -108,11 +108,11 @@ function obsCapLine(f){ try{ const n=ovwCount(), m=ovwMax(), lv=ovwNetN(), fw=(G
 Object.assign(A,{ obsF(v){ UI.obsF=v; UI.obsSel=null; render(); }, obsSel(v){ UI.obsSel=v; render(); },
   obsFocusDone(){ obsFocusFix(G.user); if(G.obsFocusPick)delete G.obsFocusPick[G.user]; save(); render(); },
   obsDrop(v){ const i=String(v).indexOf(':'), k=String(v).slice(0,i), raw=String(v).slice(i+1), id=obsId(raw); if(i<0||raw==='')return; /* 12-06y: string ids (school follows, school members, overseas) too */
-    if(k==='am'||k==='dr')amFollow(id,false);
+    if(k==='am'||k==='dr')amUserFollow(id,false);
     else if(k==='fo'){ if(fwatchOn(id))fwatchToggle(id); }
     else if(k==='ow'){ if(ovwOn(id))fwatchToggle(id); }
     else if(k==='kbo'){ if((G.pwatch||[]).includes(id))pwatchToggle(id); }
     if(String(UI.obsSel)===String(id))UI.obsSel=null; toast('관찰 명단에서 뺐습니다.'); save(); render(); },
-  obsPri(v){ const s=String(v), j=s.lastIndexOf(':'); const e=obsSetPri(obsId(s.slice(0,j)),+s.slice(j+1)); if(e)toast(e); save(); render(); },
+  obsPri(v){ const s=String(v), j=s.lastIndexOf(':'); const id=obsId(s.slice(0,j)), e=obsSetPri(id,+s.slice(j+1)); if(e)toast(e); else amAutoChoice(id,true); save(); render(); },
   /* 12-06y: a full-list toast opens the matching filter here */
   obsOpen(v){ UI.obsPos='all'; try{ closeSheets(); }catch(e){} UI.obsF=OBS_F.some(([k])=>k===v)?v:'all'; UI.obsSel=null; UI.tab='staff'; UI.sub=UI.sub||{}; UI.sub.staff='scouts'; UI.it=UI.it||{}; UI.it.scoutpg='watch'; render(); } });

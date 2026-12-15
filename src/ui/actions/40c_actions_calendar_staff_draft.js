@@ -95,7 +95,7 @@ Object.assign(A,{
   dbAuto(){ const S=dbSortOf(); if(S.auto)dbAutoApply(draftRanked()); S.auto=!S.auto; if(S.auto){ const nx=dbRankOrder(draftRanked()); if(nx.join()!==(G.shortlist||[]).join()){ draftBoardRemember(S,G.shortlist||[]); G.shortlist=nx; } } toast(S.auto?'자동 정렬 유지를 켰습니다. 스카우트 추천순을 계속 따릅니다.':'자동 정렬 유지를 껐습니다. 지금 순서를 그대로 둡니다.'); save(); render(); },
   dchk(v){ const [id,k]=v.split(':'); const m=dmemoOf(+id); const r=rchkAsk(+id,k); const q=rchkOf(+id,k), i=m.chk.indexOf(k); if(q&&i<0)m.chk.push(k); if(!q&&i>=0)m.chk.splice(i,1); toast(r); save(); render(); }, /* 재확인 칩: 실제 요청(64_scout_obs rchkAsk) */
   dplan(v){ const [g,r]=String(v).split(':'); const P=dplanOf(); if(+r)P[g]=+r; else delete P[g]; save(); render(); },
-  star(v){G.shortlist=G.shortlist||[]; const id=+v,p=G.players[id]; if(p&&p.prospect&&p.team==null)amFollow(id,!obsFollowSet(G.user).has(id)); else {const i=G.shortlist.indexOf(id); i>=0?G.shortlist.splice(i,1):G.shortlist.push(id); if(i>=0&&amFollowing(G.user,id))amFollow(id,false);} save(); render(); renderSheet();}, /* 후보 관심은 아마추어 명단과 같은 80명을 쓴다 */
+  star(v){G.shortlist=G.shortlist||[]; const id=+v,p=G.players[id]; if(p&&p.prospect&&p.team==null)amUserFollow(id,!obsFollowSet(G.user).has(id)); else {const i=G.shortlist.indexOf(id); i>=0?G.shortlist.splice(i,1):G.shortlist.push(id); if(i>=0&&amFollowing(G.user,id))amUserFollow(id,false);} save(); render(); renderSheet();}, /* 후보 관심은 아마추어 명단과 같은 80명을 쓴다 */
   combinePick(v){ UI.combineFocus=+v; (UI.pg=UI.pg||{})['cb-draft']=0; A.dpick('combine'); },
   combineBook(v){
     if(G.unemp)return;

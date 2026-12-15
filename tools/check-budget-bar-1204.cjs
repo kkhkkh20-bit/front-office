@@ -1,4 +1,4 @@
-/* Budget adjust (owner 12-04, FM 예산 조정 100분위): 재정 > 올해 예산 shows the table only; '예산 조정 ▾' opens an anchored panel whose bar is ONE pool
+/* Budget adjust (owner 12-04, FM 예산 조정 100분위): 재정 > 올해 예산 shows the spending cards and a folded ledger; '예산 조정 ▾' opens an anchored panel whose bar is ONE pool
    (the three budgets' unspent money) split 연봉 | 영입 | 운영 by two handles in 1% steps (b3Split / b3SplitSet). 연봉 <-> 영입 free; the net move into 운영
    keeps the owner cap (shaded no-go zone), trust < 35 refuses more, independent clubs free. Dragging only previews (G unchanged), 취소/Esc/outside discards,
    확인 applies exactly the preview. Owner's case: 영입 남음 near 0 and 연봉 남음 large -> the handles move far.
@@ -17,13 +17,19 @@ const {chromium}=require('playwright'),{startHtmlServer}=require('./lib/ui-serve
    await page.route('https://**/*',r=>r.abort());await page.goto(server.url);
    await page.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length>0);
    const shot=async n=>{ if(process.env.SHOT){ fs.mkdirSync(process.env.SHOT,{recursive:true}); await page.screenshot({path:path.join(process.env.SHOT,`budget-pool-${width}-${n}.png`)}); } };
-   await page.evaluate(()=>{
+   await page.evaluate(()=>withRng(1214,()=>{
     DEMO.on=false;newGame(1);fdStart();fdAdvance(false);let n=0;while(G.fd&&!G.fd.done&&n++<500)fdAdvance(true);
     hireMgr(G.mmarket[0].id,3);G.tut={done:true,step:99};G.medSet=true;UI.title=false;
     const t=team(G.user); t.indie=false; t.trust=60; const r=b3Of(G.user); r.mv=0; r.mo=0;
     if(b3Left(G.user,'o')<800)r.gO=Math.round((r.gO||0)+800-b3Left(G.user,'o')); r.mv=Math.round(r.mv+b3Left(G.user,'s')-35); /* owner's case: 영입 남음 3,500만, 연봉 남음 large, 운영 남음 positive */
-    save(); A.go('club:fin'); A.itab('fin:bud'); });
-   await page.locator('.b3t').first().waitFor();
+    save(); A.go('club:fin'); A.itab('fin:bud'); }));
+   const ledger=page.locator('details.fin-ledger');
+   await ledger.locator('summary').waitFor();
+   assert.equal(await ledger.evaluate(el=>el.open),false,'ledger initially closed');
+   await ledger.locator('summary').click();
+   await ledger.locator('.fin-balances').waitFor();
+   await ledger.locator('summary').click();
+   assert.equal(await ledger.evaluate(el=>el.open),false,'ledger closes');
    const gj=()=>page.evaluate(()=>JSON.stringify(G,(k,v)=>k==='rdg'?undefined:v)); /* G.rdg is the save fingerprint stamped by a delayed save, not game state */
    const same=(a,b,msg)=>{ if(a===b)return; let i=0; while(i<a.length&&a[i]===b[i])i++; assert.fail(msg+' @'+i+': '+a.slice(Math.max(0,i-160),i+60)+' ### '+b.slice(Math.max(0,i-20),i+60)); };
    const st=()=>page.evaluate(()=>{ const u=G.user, r=b3Of(u), pop=document.querySelector('.b3pop'), q=k=>pop?pop.querySelector(`[data-b3="${k}"]`).textContent:null, L={p:Math.round(b3Left(u,'p')),s:Math.round(b3Left(u,'s')),o:Math.round(b3Left(u,'o'))};
@@ -44,7 +50,7 @@ const {chromium}=require('playwright'),{startHtmlServer}=require('./lib/ui-serve
    const dragFrom=async(c,dx,steps=5)=>{ await page.mouse.move(c.x,c.y); await page.mouse.down(); await page.mouse.move(c.x+dx,c.y,{steps}); await page.mouse.up(); };
    const drag=async(k,dx,steps)=>dragFrom(await center(k),dx,steps);
    const open=async()=>{ await page.locator('.b3adj').first().click(); await page.locator('.b3pop').waitFor(); };
-   /* 1. closed: table only */
+   /* 1. The adjustment button works with the itemized ledger closed. */
    assert.ok(await page.evaluate(()=>{ const a=JSON.stringify(G,(k,v)=>k==='rdg'?undefined:v); render(); return a===JSON.stringify(G,(k,v)=>k==='rdg'?undefined:v); }),'render changed the save');
    assert.equal(await page.locator('.b3adj').count(),1,'one 예산 조정 button'); assert.equal((await page.locator('.b3adj').innerText()).trim(),'예산 조정 ▾','button text');
    await layout('closed'); await shot('closed');
@@ -62,7 +68,7 @@ const {chromium}=require('playwright'),{startHtmlServer}=require('./lib/ui-serve
    /* 4. 취소 / Esc / outside discard */
    await page.locator('[data-b3pop="cancel"]').click(); assert.equal(await page.locator('.b3pop').count(),0,'panel open after 취소'); same(await gj(),g0,'취소 changed G');
    await open(); await drag('l',-30); await page.keyboard.press('Escape'); assert.equal(await page.locator('.b3pop').count(),0,'Esc'); same(await gj(),g0,'Esc changed G');
-   await open(); await drag('l',-30); { const tb=await page.locator('.b3t thead th').first().boundingBox(); await page.mouse.click(tb.x+4,tb.y+tb.height/2); } assert.equal(await page.locator('.b3pop').count(),0,'outside click'); same(await gj(),g0,'outside click changed G');
+   await open(); await drag('l',-30); { const rect=await page.locator('.b3pop').boundingBox(); assert.ok(rect.x>1,'margin outside the adjustment panel'); await page.mouse.click(1,rect.y+rect.height/2); } assert.equal(await page.locator('.b3pop').count(),0,'outside click'); same(await gj(),g0,'outside click changed G');
    /* 5. 확인 applies exactly the preview; the pool is conserved */
    await open(); { const w=await trackW(); await drag('l',-w*.3,6); } await drag('r',-30); const pv=(await st()).pv; await shot('open-before-ok');
    await page.locator('[data-b3pop="ok"]').click(); const s5=await st(); assert.ok(!s5.open,'panel open after 확인');

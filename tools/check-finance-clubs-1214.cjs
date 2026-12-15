@@ -110,20 +110,49 @@ withRng(1214,()=>{
    if(refused){
      result.firstRefusal=refused;
      const q=finOfferPlan(B,{...terms,comp});
-     if(q.shortP&&q.maxPay>=min&&!q.shortS){
-       o.annual=q.maxPay+q.share;terms.annual=q.maxPay;result.fit=q.maxPay;
+     // A signing can be short of transfer cash even with ample cap room.
+     // A smaller up-front payment can keep the same total and cap charge.
+     if(q.shortS&&q.split){
+       assert.ok(faFundsCheck(p,o,id),'initial transfer cash shortage must block the offer');
+       Object.assign(terms,q.split);
+       const split=finOfferPlan(B,{...terms,comp});
+       assert.equal(split.total,q.total,'rescheduled guarantee');
+       assert.equal(split.amount,q.amount,'rescheduled cap charge');
+       assert.equal(split.shortS,false,'rescheduled cash fits');
+     }
+     if(faUserBlock(p,o)&&(q.shortS||q.shortP||q.capRoom<0)){
+       const bonus=q.shortS?0:terms.bonus;
+       const m=finAnnualLimit(B,Math.round(bonus/terms.years),bonus+comp);
+       if(m>=min){
+         terms.bonus=bonus;terms.annual=Math.min(m,terms.annual);
+         o.annual=terms.annual+Math.round(bonus/terms.years);
+       }
      }
    }
    if(!faUserBlock(p,o)){
      const q=finOfferPlan(B,{...terms,comp});
+     // The contract cannot spend operating funds. Updated ticket, advertising
+     // and merchandise forecasts can still change the spending allowance.
+     const prior=b3Row(id,'o'),base=r.rev?.base;
+     const credit=inc=>{
+       if(base==null)return 0;
+       const receipts=Math.round(sum(inc.filter(([k])=>B3_RECEIPTS.has(k)).map(x=>x[1])));
+       return Math.max(0,Math.min(receipts-base,Math.floor(base*.10)));
+     };
+     const before=credit(B.b.inc);
      G.fa.offers[p.id]=o;faSign(p,[o]);
      assert.equal(p.team,id,'actually joined');
      assert.equal(capInfo(id).pay,q.pay,'actual cap');
      const aft=rows();
      assert.equal(aft.s,q.leftS,'actual cash');
      assert.equal(aft.p,Math.floor(q.leftP),'actual salary');
-     assert.equal(aft.o,bud.o,'operations unchanged');
-     assert.equal(Math.round(budget().E-B.b.E),q.delta,'expenses');
+     const after=budget(),ops=b3Row(id,'o'),change=credit(after.inc)-before;
+     assert.equal(b3Of(id).rev?.base,base,'operating revenue baseline');
+     result.creditChange=change;
+     assert.equal(ops.u,prior.u,'no signing paid out of operations');
+     assert.equal(ops.a,prior.a+change,'only forecast credit changes the allowance');
+     assert.equal(aft.o,bud.o+change,'operating balance after updated receipts');
+     assert.equal(Math.round(after.E-B.b.E),q.delta,'expenses');
      result.signed++; p=newFA();comp=faCompMax(p,id);
    }else result.blocked=faUserBlock(p,o);
   }
@@ -140,7 +169,8 @@ for(const mode of args.mode?[args.mode]:modes){
       if(mode!=='winter')assert.equal(result.signed,1,result.blocked||'expected a signing');
       totals.teams++;
       for(const k of ['plans','signed','splits'])totals[k]+=result[k];
-      console.log('PASS',mode,id,result.name,result.plans,'quotes,',result.signed,'signed');
+      console.log('PASS',mode,id,result.name,result.plans,'quotes,',result.signed,'signed',
+        result.signed?(result.firstRefusal?'revised, ':'')+'forecast credit change '+result.creditChange:'');
     }catch(e){
       console.error('FAIL',mode,id);
       throw e;
