@@ -2,6 +2,7 @@
 
 2026-12-15 KST.
 
+- [Sender photos](HANDOFF.md#sender-photos-1215)
 - [Awards](HANDOFF.md#gg-1215)
 - [Portraits](PORTRAITS.md) · [Caps](../cafe/2026-12-15-cap-initials.md) · `e56d8af63`.
 - [Rumors](HANDOFF.md#rumors-1215).
@@ -89,7 +90,7 @@
 
 ## cash-display-1212-ready
 
-- Cash chip and finance row show spending room and FA/trade budgets. Engine comparison passed.
+- [Finances and renewals](HANDOFF.md#finance-1215).
 
 ## war-drs-1212-ready
 
@@ -107,14 +108,4 @@
 
 - [Easy delegation](delegate-defaults-1213.md) draft, vacant manager, roster/YS. AI rules, keyed RNG. Blocks 22→0 in 3×5 seasons. Same output, failures match main.
 
-## scout-lock-1212-ready
-
-- [Inquiry counts and assignment locks](scout-lock-1212.md).
-
-## staff-world-1212-ready
-
-- [Shared staff](staff-world-1212.md) training, school coaching, futures, promotions.
-
-## editor-bulk-1212-ready
-
-- 284746033 → 898159ef1. Single-club export, ID-only spreadsheet preview. Apply flags save, disables ladder. QA in HANDOFF.md.
+- [Scouting, staff and editor notes](HANDOFF.md#scout-lock-1212-ready)

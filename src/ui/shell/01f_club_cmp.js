@@ -26,6 +26,15 @@ function rsDraftRank(x){
   const i=UI.rsStart&&UI.world?.rosterSet?.order?.indexOf(x.tid);
   return Number.isInteger(i)&&i>=0?i+1:dr1Of(x.prev);
 }
+function rsExplainRanks(w){
+  const rows=(w.previewTake||[]).filter(x=>x.rsPower).sort(rsPickOrder);
+  if(!rows.length)return '';
+  return `<details class="rs-power small"><summary>예상 순위가 다른 이유 · 구단별 전력 보기</summary>
+    <p>주전 타격 40%, 수비 15%, 투수 45%로 종합 순위를 정합니다. 투수 점수는 선발 65%, 불펜 35%입니다.</p>
+    <p>예상 순위에서는 외국인 빈자리를 평균으로 채웁니다. 국내 1군에서 타자 100타석, 투수 30이닝 미만이면 평균 외국인과의 전력 차이를 절반만 반영합니다.</p>
+    <div class="tw" tabindex="0" aria-label="구단별 순위와 보정한 선수"><table class="tbl"><thead><tr><th>구단</th><th>타격</th><th>수비</th><th>선발</th><th>불펜</th><th>종합</th><th>예상</th><th>실적 부족으로 보정한 선수</th></tr></thead>
+    <tbody>${rows.map(x=>`<tr><td>${esc(tnick(w.teams[x.tid]))}</td>${x.rsPower.ranks.map(n=>`<td>${n}위</td>`).join('')}<td><b>${x.proj}위</b></td><td>${esc(x.rsPower.newcomers.join(' · ')||'없음')}</td></tr>`).join('')}</tbody></table></div></details>`;
+}
 function rsPickIntro(){
   const w=UI.world, last=w.year-1, source=rsFileRanks(), k=rsRankKey();
   const title=UI.rs?.preview?.title||UI.rs?.file||w.rosterSet?.title||'로스터';
@@ -35,6 +44,7 @@ function rsPickIntro(){
     <div class="row between"><b>${esc(title)}${w.rosterSet?.ver?' · v'+esc(w.rosterSet.ver):''}</b>${sort}</div>
     <p class="small muted">${origin} ${w.year}년 예상은 게임이 선수단 전력으로 계산합니다.
       ${hiI('등록한 감독과 외국인 선수를 이어받습니다. 빈 외국인 자리는 평균 전력으로 가정합니다. 예상 1~3위는 쉬움, 4~7위는 보통, 8~10위는 어려움입니다.')}</p>
+    ${rsExplainRanks(w)}
     ${UI.rs?.temp?'<p class="small warn">저장 공간을 사용할 수 없어 이번 방문 동안만 보관합니다.</p>':''}
   </div>`;
 }

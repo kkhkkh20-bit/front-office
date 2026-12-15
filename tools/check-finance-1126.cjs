@@ -29,9 +29,15 @@ const {build}=require('./build.cjs'),{chromium}=require('playwright'),{startHtml
   await t('대출: take a bank loan through the form, loan row and cash update',async()=>{
    // 12-02: parent clubs -> independent clubs only. Verify both cases.
    assert.equal(await page.evaluate(()=>loanTerms(G.user,'bank').ok),false);
+   await tab('loan');
+   assert.equal(await page.locator('[data-a="loanGo"]').count(),0,'a parent club cannot submit a bank loan');
+   assert.equal(await page.locator('.fin-loan [data-v="club:owner"]').count(),1,'owner support link');
    await page.evaluate(()=>{team(G.user).indie=true;worldReset();});
    await tab('loan'); const c0=await page.evaluate(()=>team(G.user).cash);
-   await page.locator('[data-a="loanSet"][data-v="src:bank"]').click(); await page.locator('[data-a="loanSet"][data-v="amt:1000"]').click(); await page.locator('[data-a="loanSet"][data-v="yrs:2"]').click();
+   // Source picker → bank only for independent clubs. Assert the visible source and the actual loan record.
+   assert.match(await page.locator('.fin-loan').innerText(),/은행 대출/);
+   assert.equal(await page.evaluate(()=>UI.loanF.src),'bank');
+   await page.locator('[data-a="loanSet"][data-v="amt:1000"]').click(); await page.locator('[data-a="loanSet"][data-v="yrs:2"]').click();
    await fit(); await page.screenshot({path:path.join(OUT,`loan-form-${width}.png`)});
    await page.locator('[data-a="loanGo"]').click(); await page.locator('.fin-loan .fr-t tbody tr').first().waitFor({state:'visible'});
    const s=await page.evaluate(()=>({cash:team(G.user).cash,L:loanList(G.user).map(l=>({amt:l.amt,n:l.n,src:l.src}))}));

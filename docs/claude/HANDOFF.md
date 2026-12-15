@@ -1285,3 +1285,53 @@ See also [staff opinions and manager conversations](#staff-talk-1214).
 
 - [Five-season replay and 47 two-load probes](qc-1213.md#suspended-game-replay-and-two-restores--dec-15-utc) · `360187f28`. The old raw 2046 save still flags the missing result. Use `check-season-totals-1215.cjs --history --reload` for load recovery. The independent rerun of the original faulty game kept one correct result with no exception and reached January 2047.
 - [Delegation and desktop settings](qc-1213.md#delegation-and-desktop-settings--dec-15-utc) · `da07d56d6`, `011c57d2b`, `4b5131df1`, `844a5c8e7`, `ec825b454`. Build, static, world/RNG, 332 unit tests, the six browser checks and rules `카페 11-21 야구화이팅` and `12-08 구단 비교` passed. Third audit and longer careers continue separately. Device and Safari tests remain open. [Titles](qc-1213-list.md) · [Rule snapshots](qc-1213-rules.md).
+
+## Roster imports, overseas history and team projections 1215
+
+- 2026-12-15 KST. `d1351a09e` integrated through `6caf1421b`. Creators can set a two-way path on one domestic player, supply overseas aliases, affiliations, photos and history, and review rank components. Prior imported domestic top-level seasons now count for the 100 PA or 30 IP projection threshold. Existing games have separate opt-ins for two-way entries and overseas imports. No personal roster data is part of this build.
+- Built and passed static checks plus a full new-game and RNG comparison with the pre-change engine. Final merged rule filters passed for rosters (76), overseas returns (24), replacing imports (10), returning foreign players (3), two-way players (32), predictions (2) and club comparison (1). The editor, owner goals, registration and history filters passed before integration. Ordinary games matched on three seeds at five checkpoints. Chromium verified the editor, sharing, threads, style proposals, cancellation, copies and a new synthetic round trip with affiliations and both roles at 1366, 390 and 320 px. Repeated the round trip after merging. Native mobile browser validation remains open.
+
+## 2026-12-15 · codex-qc-1213 · Third audit complete
+
+- [5,080 rule titles and verified replays](qc-1213-rules.md#rule-audit-at-c2642affd) · `c2642affd` passed 5,067 on the original revision. All 13 exceptions passed separately. `be92dd57a` passed the 144-case follow-up. `9df21b7e9` fixed the mentor UI harness, 7/7 with `멘토위임 UI`.
+- [Evidence and remaining work](qc-1213.md#third-complete-rule-audit-and-comparison-screens--dec-15-utc) · `610122c79` passed club sorting at six widths, roster preview reuse/cancellation, rating colours and player tools. The 23 January club totals reconcile. A separate starter/relief chart discrepancy is being verified. [All titles](qc-1213-list.md).
+
+## 2026-12-15 · codex-qc-1213 · Club pitching splits
+
+- [Chart reproduction, fixes and 25-season evidence](qc-1213.md#club-pitching-charts-and-25-seasons--dec-15-utc) · `02fae4dbb` and `9a432e9ea` reduced 43 mismatches in 427 club observations to zero. Keep the `미분류` bucket for missing evidence, including older mixed-role saves. Recheck with `ONLY="QC 12-15 투수 보직"` and `ONLY="12-06v 구단 차트"`.
+- `a57b5cfc8` restored all 17 club-record checks on the current WAR and standings paths. January 2051 and 25 seasons of records were verified. Follow up the owner warning text separately. [Titles](qc-1213-list.md) · [Full rule audits](qc-1213-rules.md).
+
+## Finance 1215
+
+- 2026-12-15, branch `work`, `9fe230e10..7618b0bd8`. Seasonal accounts, live FA reservations and top-40 limits, coach and import bidding, extensions and supervised sales or replacement. Replacement retains the league slot, schedule and contracts. No deployment.
+- `c23e2c1a7` and `7618b0bd8` use the lower of financing and capital approval for construction. Cafe 993 had no save or capital balance. The Busan scenario assumes 27.56억 approved against 544.48억 financing and a 55억 project. Budget transfer and construction are separate decisions. A surplus in operations can cover the gap after upkeep. Signing funds need explicit approval.
+- The GM sees recruiting and club operations first. `b3Left` already deducts annual costs. Marketing changes only consume the difference. Sales projections share the budget formula. Builds, static (16,252), full new-game state/RNG and the `마케팅 예산` filter passed. Chromium passed facility and planning checks at 1366/390/320, including the final 320 copy pass. Debt UI passed at 1366/390. Updated selectors for the collapsed ledger. The separate resolution UI suite was not rerun after this selector update.
+- Earlier targeted passes included `12-14 재정`, `12-15`, `샐러리캡`, `상한`, `유보금`, `포스팅`, `재정결산검수`, `시설 예산`, `보직`, `스카우트` and `12-15 코치 재입찰`. Stale or failing cases in `모기업`, `외국인 교체`, `FA`, `외국인`, `코치` and `11-09b` were addressed and rechecked individually. The full rule suite was not run. A forced 20-club setup passed 60 budget rows, 20 transfers, 1,440 generated fixtures, controlled standings with native settlement and recovery/sale/replacement in the final slots. No full 20-club season was played.
+
+- 2026-12-15, `work`, `87f1999f1` and `998abb61d`. Only growth above the opening recurring receipts forecast unlocks extra operations, capped at 10% of that base. Reconcile actual receipts once. Use `finFirstYear()` for a takeover that starts in autumn. Existing domestic salary is already funded. Changes to total pay and first-year pay on pending offers reduce transfer funds, separate from the top-40 limit. FA, negotiation, transfer and finance views share the same calculation. Old saves anchor to their existing roster on load. Sponsor rank handles missing standings and scales to league size.
+- Both builds, static (16,278), full newGame/RNG (1,511,372 calls), `12-15 예상 수입`, `12-15 이적자금`, `12-15 FA 예산`, `예산 12-02`, `FA 1년 전·계약 마지막 해` and `12-05b 예산 #60` passed. The last two and the debt UI were rechecked after the missing-order fix and new spending expectations. Chromium passed planning, first-winter renewal/trade and cafe 993 at 1366/390/320, cash at 1366/390. Controlled native settlement with 20 ledgers passed, including a 12.49억 shortfall and repeat settlement. The 20-team fixture supplies standings and skips daily accrual. No full-season sweep, original cafe save or deployment.
+
+- 2026-12-15, `work`, `79de30eae` / `d5c167673` / `a9729cb10` integrated through `3f89013c2`. The first winter shows the prior salary, current offer, change, WAR and demands with contribution, raise and refusal views. Guidance folds into the header. Apply the same minimum permitted salary in the approval preview, funds and arbitration. Imported production changes through `609a3734a`.
+- Both builds passed. Chromium `tools/check-renewal-funds-1215.cjs` passed 1366×768, 390×844 and 320×640 including a custom offer. Targeted `12-15` filters for transfers, role bidding, coaching, FA holds, competition and forecast receipts passed in the integrated builds. The floor test initially used an unsettled current year. It passed using the actual opening-winter setup. Static and RNG passed through `a9729cb10`. Full rule suite and live deployment unverified at the time of this entry.
+
+## scout-lock-1212-ready
+
+- [Inquiry counts and assignment locks](scout-lock-1212.md).
+
+## staff-world-1212-ready
+
+- [Shared staff](staff-world-1212.md) training, school coaching, futures, promotions.
+
+## editor-bulk-1212-ready
+
+- 284746033 → 898159ef1. Single-club export, ID-only spreadsheet preview. Apply flags save, disables ladder. QA in HANDOFF.md.
+
+## Sender photos 1215
+
+- 2026-12-15 KST · `mail-portrait-1215-ready` · `7d7f9c549` through `3fafe01a1`. Removed the inline uniform-colour shadow on avImg. The saved uniform, image, frame and hit area stay unchanged. Keep minor visual fixes out of release notes per owner.
+- White kit reproduction and fix at 1366 and 390 px, check-inbox-1213, check-photo-frames (10 screens at each width), check-profile-photo-1215 (9 cases), builds, static and 12-11 (135) passed. Browser emulation only.
+
+## Finance and mobile header 1215
+
+- 2026-12-15, `work`. Production run 49551172988 verified `0013726acc9f`. Initial world and 1,511,372 main RNG calls match `609a3734a`. All 43 `11-09b` cases passed in the earlier integration. The Busan cafe 993 recreation passed at 1366/390/320 with 36 boundary checks. The original save is unavailable.
+- `c289be23a` fixes the 320px debt header overrun from integrating the phone back control. HTML build, static, `check-cash-display-ui-1212.cjs` (including back and progress targets) and `check-renewal-funds-1215.cjs` passed. No engine change. See [finance](#finance-1215).

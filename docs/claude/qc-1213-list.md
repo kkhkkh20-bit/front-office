@@ -100,6 +100,11 @@
 - [경기 재개 전 팀을 떠난 투수의 이름과 경기 전 누계 누락](https://github.com/kkhkkh20-bit/front-office/commit/eda707591609a9b04d4f899859348609c6e1afe7)
 - [중단 경기에서 방출된 투타 겸업 지명타자의 타격 누계 복원](https://github.com/kkhkkh20-bit/front-office/commit/eda707591609a9b04d4f899859348609c6e1afe7)
 - [기존 세이브에서 양 팀 기록이 일치하는 누락 경기의 날짜·점수 복구](https://github.com/kkhkkh20-bit/front-office/commit/396ab1d5087314e0696d3936324bbc9500d54519)
+- [같은 날 같은 상대와 경기한 다른 구단의 투구 이닝 중복 집계](https://github.com/kkhkkh20-bit/front-office/commit/02fae4dbbe9ad07f52cd7cd821091c0d5bb7c231)
+- [시즌 결산 뒤 무소속 투수의 선발·불펜 기록 누락](https://github.com/kkhkkh20-bit/front-office/commit/02fae4dbbe9ad07f52cd7cd821091c0d5bb7c231)
+- [시즌 중 이탈한 투수의 구단별 선발·구원 기록 유실](https://github.com/kkhkkh20-bit/front-office/commit/02fae4dbbe9ad07f52cd7cd821091c0d5bb7c231)
+- [옛 저장본에서 보직을 알 수 없는 이닝의 미분류 표시](https://github.com/kkhkkh20-bit/front-office/commit/02fae4dbbe9ad07f52cd7cd821091c0d5bb7c231)
+- [경기별 기록과 시즌 합계가 다를 때 잘못된 보직별 이닝 표시](https://github.com/kkhkkh20-bit/front-office/commit/9a432e9ea6f0d236a0b013925dbf58ec727229fe)
 
 ## 메일·학교·팬
 
@@ -302,3 +307,9 @@
 - [오늘 위임 처리 묶음에서 원래 감독 요청을 찾아 되돌리는 검사](https://github.com/kkhkkh20-bit/front-office/commit/844a5c8e774d5603b0fb3fa2c3540bc1f0be1660)
 - [구단 비교표의 지난 시즌·로스터 입력·기본·예상 순위 구분 검사](https://github.com/kkhkkh20-bit/front-office/commit/ec825b45421cd9cd31706a5eff03eaf6e76f9b5e)
 - [PC 해상도 변경 후 설정 네 탭의 항목 누락·잘림·스크롤 검사](https://github.com/kkhkkh20-bit/front-office/commit/4b5131df198aa374da651fc78847c76020532e51)
+- [로스터 구단 비교표의 순위 정렬·모든 열·구단 선택·신인 지명 순서 검사](https://github.com/kkhkkh20-bit/front-office/commit/610122c79cf11cd44429e8a5a56d2666e6d268f3)
+- [소식함 첨부 자료를 포함한 멘토 위임·은퇴 행사 실비 표시 검사](https://github.com/kkhkkh20-bit/front-office/commit/9df21b7e9ef9b2ac1a096f11d367796d82963e61)
+- [구단 차트의 중복 등판·무소속·보관 기록·과거 미분류 검사](https://github.com/kkhkkh20-bit/front-office/commit/3eeccfdfe38b9796b30b1b587b9feaa68016d41b)
+- [두 구단에서 뛴 이도류 투수의 무아웃 구원·기록 불일치 검사](https://github.com/kkhkkh20-bit/front-office/commit/0bce106b2529aad117143fb3ac2bebb571bb3d76)
+- [구단별 ERA·FIP 원기록과 리그 이닝 가중 평균 대조](https://github.com/kkhkkh20-bit/front-office/commit/ddaad8b2a152e732962efe3e7368be0d8788365b)
+- [개막 전후 순위와 현행 WAR 산식에 따른 영구결번 기준 검사](https://github.com/kkhkkh20-bit/front-office/commit/a57b5cfc80acb5e30f773231ad7c10ba1944edd7)

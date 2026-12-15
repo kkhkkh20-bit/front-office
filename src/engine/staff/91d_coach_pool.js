@@ -173,12 +173,11 @@ function cpRecruit(off){
   for(const c of (G.cmarket||[]).filter(cpMarketExtra)){
     const top=G.cmTaken?.m===month?G.cmTaken.top:0;
     if(top>=2&&cmVal(c)>=128)continue;
-    const eligible=G.teams.filter(t=>t.id!==ME()&&t.coachHireM!==month&&G.coach[t.id]&&
-      cmMarketCanHire(t.id,c,G.coach[t.id][c.role],off));
+    const eligible=G.teams.filter(t=>t.id!==ME()).map(t=>cmChallenge(t.id,c,off)).filter(Boolean);
     if(!eligible.length)continue;
-    const tid=cmContest(c,eligible.map(t=>t.id)).win;
+    const race=cmBidRace(c,eligible.map(r=>r.tid),cmChallengeRoles(eligible)),tid=race.win;
     if(tid==null)continue;
-    const msg=withRng(rngHash('cp-recruit',c.id,month,tid),()=>cmAiTake(tid,c,G.coach[tid][c.role]));
+    const msg=withRng(rngHash('cp-recruit',c.id,month,tid),()=>cmTakeWinner(c,race.winner));
     moved.push(msg);
   }
   return moved;

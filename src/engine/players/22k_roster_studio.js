@@ -155,7 +155,7 @@ function rsMarkOrigin(book){
 function rsVisitImages(book,visit){
   const league=rsLeagueLogo(book);
   if(league)visit(league,1);
-  for(const [sheet,column] of [['구단','로고'],['선수','사진'],['스태프','사진']]){
+  for(const [sheet,column] of [['구단','로고'],['선수','사진'],['스태프','사진'],['해외선수','사진']]){
     const rows=book[sheet], c=rows?.[0]?.indexOf(column)??-1;
     if(c>=0)for(const row of rows.slice(1))visit(row,c);
   }
@@ -170,7 +170,7 @@ function rsOmitPictures(payload,book){
   for(const obj of [identity.league,...identity.clubs,...staff.map(r=>r.values),...players.map(r=>r.values)]){
     delete obj.image; delete obj.photo;
   }
-  payload.images={}; delete payload.imageSmalls;
+  payload.images={}; delete payload.imageSmalls; delete payload.abroad;
   rsVisitImages(book,(row,c)=>{ row[c]=''; });
   const alias=book.선수?.[0]?.indexOf(RS_PICTURE_KEY)??-1;
   if(alias>=0)for(const row of book.선수.slice(1))row[alias]='';

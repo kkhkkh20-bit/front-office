@@ -12,7 +12,7 @@ let _domC={k:null,m:null};
 /* 구단별 독주 점수(0~3 안팎) */
 function domScores(){ const per=period(); const k=G.year+':'+G.day+':'+per; if(_domC.k===k&&_domC.g===G)return _domC.m; const m={}; for(const t of G.teams)m[t.id]=0;
   const rk={}; const H=(G.history||[]).filter(h=>h&&h.y<=G.year&&(h.champ!=null||h.order)).slice(-3).reverse(); const inS=per==='season'; const hw=inS?.75:1;
-  H.forEach((h,i)=>{ const w=[1,.6,.35][i]*hw; if(h.champ!=null&&m[h.champ]!=null)m[h.champ]+=w; const o=h.order||[]; const f=o[0]!=null?(o[0].tid??o[0]):null; if(f!=null&&m[f]!=null)m[f]+=w*.4; if(h.runner!=null&&m[h.runner]!=null)m[h.runner]+=w*.2; });
+  H.forEach((h,i)=>{ const w=[1,.6,.35][i]*hw; if(h.champ!=null&&m[h.champ]!=null&&finCurrentSeason(h.champ,h.y))m[h.champ]+=w; const o=h.order||[]; const f=o[0]!=null?(o[0].tid??o[0]):null; if(f!=null&&m[f]!=null&&finCurrentSeason(f,h.y))m[f]+=w*.4; if(h.runner!=null&&m[h.runner]!=null&&finCurrentSeason(h.runner,h.y))m[h.runner]+=w*.2; });
   try{ if(inS){ const S=standingsNow(); const a=S[0], b=S[1]; if(a&&b&&a.w+a.l>=25){ const gb=((a.w-b.w)+(b.l-a.l))/2; m[a.tid]+=clamp((gb-2)/6,0,1.2); } }
     else { const R0=G.teams.map(t=>({id:t.id,r:teamRating(t.id)})).sort((x,y)=>y.r-x.r); R0.forEach((x,i)=>rk[x.id]=i+1); if(R0.length>1)m[R0[0].id]+=clamp((R0[0].r-R0[1].r-.4)/1.5,0,.8); } }catch(e){}
   _domC={k,g:G,m,rk}; return m; }
@@ -55,7 +55,7 @@ function domFaPull(p,tid){ const s=domOf(tid); return s>=DOM_TH&&tid!==p.faFrom?
 /* 소식: 독주가 시작되면(시즌 뒤 FA 공시, 7월 1일) 한 번씩 리그 소식으로 알린다 */
 function domNews(){ const L=domLead(); if(!L||L.s<1.3)return; const key=G.year+(period()==='season'?'s':'w'); if(G.domNewsK===key)return; G.domNewsK=key;
   const R2=G.teams.filter(t=>t.id!==L.tid&&t.id!==ME()&&rivalK(t,L.tid)>=.8).slice(0,3); if(!R2.length)return; const nm=tshort(L.tid);
-  const H=(G.history||[]).filter(h=>h.champ===L.tid&&h.y>=G.year-3).length;
+  const H=(G.history||[]).filter(h=>h.champ===L.tid&&h.y>=G.year-3&&finCurrentSeason(L.tid,h.y)).length;
   const t1=`${nm} 독주에 다른 구단들 견제 나서`, b1=`${H>=2?`최근 ${H}번 우승한 `:''}${tname(L.tid)}을(를) 두고 ${R2.map(t=>tshort(t.id)).join('·')}이(가) 견제에 나섰다는 이야기가 돕니다. "우승 경쟁팀을 도와줄 이유는 없다"며 트레이드 문의를 돌려보내고, FA 시장에서도 맞불을 놓을 기세입니다.`;
   try{ news('리그',t1,b1,0,{tid:L.tid}); }catch(e){} try{ wire('구단',t1,{tid:L.tid}); }catch(e){} }
 /* 트레이드 거절 루머(AI끼리) */

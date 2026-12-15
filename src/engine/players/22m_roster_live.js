@@ -1,10 +1,20 @@
 /* Reuse a local roster on an existing career. Rebuild a strict subset of the
    payload using the destination's keys. No external player or staff ID is ever
    used to locate a person. All inspection runs on a copy, even on hard mode. */
-const RS_LIVE_DEFAULTS={players:true,staff:true,logos:true,clubs:false,replace:false};
+const RS_LIVE_DEFAULTS={players:true,staff:true,logos:true,clubs:false,replace:false,world:false,two:false};
 function rsLivePreview(data,opts={}){
-  const plan=exlDraft(()=>rsLiveCollect(data,{...RS_LIVE_DEFAULTS,...opts}));
+  const opt={...RS_LIVE_DEFAULTS,...opts};
+  const plan=exlDraft(()=>rsLiveCollect(data,opt));
   const p=patchPreview(plan.payload,null,{sameVersion:false});
+  if((opt.world||opt.two)&&!p.errors.length){
+    const reason=edrWhy();
+    if(reason)p.errors.push(reason);
+    else exlDraft(base=>{
+      exlDeltaWrite(p.delta,2);
+      rsLiveAdditions(data,opt,plan.report,p.errors);
+      p.delta=p.errors.length?[]:exlDelta(base,G);
+    });
+  }
   return {...p,report:plan.report};
 }
 function rsLiveCollect(data,opt){
@@ -150,4 +160,35 @@ function rsLiveUndo(change){
     return {err:'진행 상태가 달라져 되돌릴 수 없습니다.'};
   exlDeltaWrite(change.delta,1);
   return {n:change.delta.length};
+}
+
+/* Performance data is opt-in. Never apply foreign file IDs, transfer a player,
+   replace an existing career or recompute someone else's current season. */
+function rsLiveAdditions(data,opt,report,errors){
+  const book=data.sheets||{},names=rsClubNames(book);
+  if(opt.two){
+    const players=rsListed(), seen=new Set();
+    for(const row of rsTwoRows(book.선수)){
+      const team=names.get(row.club);
+      const matches=players.filter(p=>p.team===team&&p.name===row.name&&exlBirth(p)===row.birth);
+      if(matches.length!==1){report.skip.push(row.name+' · 같은 구단·이름·생년월일의 한 명을 찾지 못했습니다.');continue;}
+      const p=matches[0];
+      if(seen.has(p.id)){errors.push(row.name+' · 겸업을 두 번 지정했습니다.');continue;}
+      seen.add(p.id);
+      const r=rsTwoAttach(p,row,true);
+      if(r.err)errors.push(row.name+' · '+r.err);
+      else if(r.skip)report.skip.push(row.name+' · '+r.skip);
+      else{report.two=(report.two||0)+1;report.matched.push(r.label);}
+    }
+  }
+  if(opt.world){
+    const same=rsSettings(book).y===G.year;
+    if(!same&&(book.해외선수?.length>1||book.해외기록?.length>1))report.skip.push('시즌이 달라 해외 구단명만 반영합니다. 해외 선수는 현재 시즌과 같은 로스터에서 추가해 주세요.');
+    const res={errors,skip:report.skip}, source=same?book:{해외구단:book.해외구단};
+    rsWorldApply(source,names,res,data.images,true);
+    report.abroadN=res.abroadN||0; report.aliasN=res.aliasN||0; report.abroadStats=res.abroadStats||0;
+  }
+  if(errors.length)return;
+  if(report.two||report.abroadN||report.abroadStats)edrCommit('player','로스터에서 겸업 '+(report.two||0)+'명 · 해외 선수 '+(report.abroadN||0)+'명 · 지난 기록 '+(report.abroadStats||0)+'건 추가',true);
+  else if(report.aliasN)edrCommit('cosm','해외 구단명 '+report.aliasN+'곳 변경',false);
 }
