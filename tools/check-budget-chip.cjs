@@ -1,6 +1,6 @@
-/* 12-14 old→new: UI-FRAME uses a contextual header. Full balances
-   (signing, operating and cash) are exact at every width. On a quiet
-   non-spending page there is no chip, but debt must never be hidden. */
+/* The two spending limits are always visible on transaction screens.
+   Cash is in the accessible label and tooltip. Debt must also appear
+   directly in the header, including on non-spending screens. */
 const assert=require('node:assert/strict'),path=require('node:path'),{chromium}=require('playwright'),{startHtmlServer}=require('./lib/ui-server.cjs');
 const SCREENS=['staff:coach','staff:train','staff:smkt','staff:scouts','staff:data','staff:med','club:inv','club:fin','club:spon','roster:depth','roster:list','transfer:fa','transfer:foreign','transfer:contract','trade:market','trade:block'];
 const SIZES=[[1600,900],[1366,768],[1024,768],[768,1024],[390,844]];
@@ -20,9 +20,14 @@ const chip=()=>p.evaluate(()=>{
   const r=e.getBoundingClientRect(),at=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
   const shown=[...e.querySelectorAll(':scope>span')].find(s=>s.offsetWidth&&getComputedStyle(s).display!=='none');
   const row=document.querySelector('#app main.content :is(.ws-tab-row,.subtabs,.ibx-tabs)'),rr=row?.getBoundingClientRect();
-  const cash=Math.round(team(G.user).cash||0),full=[b3Left(G.user,'s'),b3Left(G.user,'o'),cash].map(v=>money(v)).join('|');
+  const t=team(G.user),cash=Math.round(t.cash||0),sign=b3Left(G.user,'s'),ops=b3Left(G.user,'o');
+  const pay=t.indie?Math.min(ops,Math.max(0,Math.floor(opsFunds(G.user)))):ops;
+  const format=v=>v<0?'-'+money(-v):money(v);
+  const full=[sign,pay,...(cash<0?[cash]:[])].map(format).join('|');
+  const bank='현금 '+format(cash);
+  const accessible=[e.title,e.getAttribute('aria-label')].every(s=>s&&s.includes(bank));
   return {n:visible.length,r:[r.left,r.top,r.right,r.bottom].map(Math.round),hit:!!(at&&e.contains(at)),link:e.dataset.v,
-    txt:[...shown.querySelectorAll('b')].slice(0,3).map(x=>x.textContent).join('|'),kind:shown.className,full,cash:money(cash),
+    txt:[...shown.querySelectorAll('b')].map(x=>x.textContent).join('|'),kind:shown.className,full,cash:format(cash),accessible,
     inTop:!!e.closest('.tbar'),inFm:!!e.closest('.fm-meta'),inSub:!!e.closest('.subhead'),
     over:document.documentElement.scrollWidth>innerWidth+1,W:innerWidth,H:innerHeight,
     rowR:rr&&rr.top<r.bottom&&rr.bottom>r.top?Math.round(rr.right):null};
@@ -51,7 +56,8 @@ for(const [w,h] of SIZES){
       }
       const alert=quiet.has(s);
       assert.equal(c.kind,alert?'bud-alert':w<700?'bud-s':w<980?'bud-m':'bud-f',m);
-      assert.equal(c.txt,alert?'-178.44억':c.full,'음수 부호와 잔액 세 항목 '+m);
+      assert.equal(c.txt,alert?'-178.44억':c.full,'이적·운영 잔액과 음수 현금 표시 '+m);
+      assert(c.accessible,'재정 설명과 접근성 이름에 현금 잔액 '+m);
       if(!positions.has(c.kind))positions.set(c.kind,c.r);
       assert.deepEqual(c.r,positions.get(c.kind),'같은 형태는 같은 자리 '+m);
     }
@@ -65,10 +71,10 @@ for(const [w,h] of [[1366,768],[768,1024]]){await p.setViewportSize({width:w,hei
  const hired=await p.evaluate(()=>{const r0=budget().roomGoal;const c=(G.cmarket||[]).filter(x=>x.sal>0&&!(typeof cmRivals==='function'&&cmRivals(x).length)).sort((a,b)=>b.sal-a.sal)[0]; /* setup fix (11-27): pick a candidate no rival club is chasing; with coach contests (89_coach_market) the top-paid coach can sign elsewhere, which is not what this chip check is about */if(!c)return null;A.hireCoach(c.id+':3');if(UI.cfm)A.cfmOk();return {r0,r1:budget().roomGoal,name:c.name,ok:!(G.cmarket||[]).some(x=>x.id===c.id)};});
  assert.ok(hired&&hired.ok&&hired.r1!==hired.r0,w+' 코치 영입으로 예산 여유가 바뀜 '+JSON.stringify(hired));
  const c1=await chip();assert.notEqual(c1.txt,c0.txt,w+' 코치 영입 뒤 칩이 바로 바뀜 '+JSON.stringify([c0.txt,c1.txt]));
- assert.equal(c1.txt,c1.full,w+' 코치 영입 뒤 예산과 현금 표시');
+ assert.equal(c1.txt,c1.full,w+' 코치 영입 뒤 예산 표시');assert(c1.accessible);
  await go('club:inv');const f=await p.evaluate(()=>{const k=STAD_ITEMS[0].k;const r0=budget().roomGoal;const c0=document.querySelector('#app .chipn.bud').textContent;try{A.stadBuild(k);}catch(e){return {err:e.message};}if(UI.cfm)A.cfmOk();return {k,r0,r1:budget().roomGoal,c0};});
  const c3=await chip();assert.ok(!f.err&&c3.n===1,w+' 시설 공사 처리 '+JSON.stringify(f));
- assert.equal(c3.txt,c3.full,w+' 시설 공사 뒤 예산과 현금 일치 '+JSON.stringify(f));
+ assert.equal(c3.txt,c3.full,w+' 시설 공사 뒤 예산 일치 '+JSON.stringify(f));assert(c3.accessible);
  console.log(w,'코치 영입 뒤 칩',c0.txt,'→',c1.txt,'· 시설 공사',JSON.stringify(f),'→',c3.txt);
  await p.evaluate(()=>{closeSheets();UI.cfm=null;cfmRender();A.go('home');});}
 /* 코치 연수는 11월 1일~12월 15일에만 보낼 수 있어 날짜를 옮겨 따로 본다(창만 다시 그리는 지출) */
@@ -81,7 +87,7 @@ for(const [w,h] of [[1366,768],[768,1024]]){await p.setViewportSize({width:w,hei
  // still-visible debt alert must both refresh without leaving the sheet.
  const c2=await chip();
  assert.equal(c2.kind,'bud-alert',w+' 연수 화면에서도 현금 부족 경고 유지');
- assert.equal(c2.txt,c2.cash,w+' 연수비 차감 직후 경고 금액 갱신');
+ assert.equal(c2.txt,c2.cash,w+' 연수비 차감 직후 경고 금액 갱신');assert(c2.accessible);
  const receipt=await p.evaluate(()=>({line:document.querySelector('#sheet .coach-study-paid')?.textContent,left:money(b3Left(G.user,'o'))}));
  assert.ok(receipt.line?.includes(receipt.left),w+' 코치 연수 뒤 잔액 갱신 '+JSON.stringify(receipt));
  await go('staff:smkt');
