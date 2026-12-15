@@ -1132,3 +1132,10 @@ See also [staff opinions and manager conversations](#staff-talk-1214).
 - After integrating pitch and FA changes through `fad0ad9a5`, `5f675b09a` passed the 83 focused rules, 318 units, world, all 15 comparison points and both GM and play-style browser checks at 1366 and 390 px. A pre-update season continued for 35 games with matching totals of 18,287 pitches. See [reproduction details](qc-1213.md#checks-after-the-pitch-and-fa-updates) and [Korean titles](qc-1213-list.md).
 - `54c645367` and `7c6aa5e79` restore the medical staff UI test and normal, fixture and five-season measurements. Use the exports from `tools/lib/headless-season.cjs` for headless setups. See [commands and tested revisions](qc-1213.md#repaired-medical-staff-and-season-tests--dec-15-utc).
 - `dbd281c99` integrates `6fa747459`. Three initial worlds and next draws match, all 318 units and 10 focused checks pass, and the 1366/390 roster flow passed 68 local API requests. [Shared QC history](qc-1213.md#roster-sharing-integration--dec-15-utc) · [184 Korean titles](qc-1213-list.md).
+
+## Icon
+
+- 2026-12-15 KST · `app-icon-1215-ready` · `7f0b1983e`, `0f4612c49`, `5a09a2e92`. The owner chose the embroidered 프 for the app and tab. Run `node tools/make-app-icons.cjs` with ImageMagick to export the five PNGs from `assets/app/icon-source.png`. Keep the cafe badge and title wordmark independent.
+- The single file embeds the tab and Apple artwork. The site and web manifest reference hashed icons and retain the old 192/512 paths, scope and start URL. The tab crops only cloth. The embroidery fits inside 37.6% of the maskable width from the centre.
+- Passed 12-11 (135) and 11-09b (43) on the builder. Merged `c2642affd` and passed both builds, static, fresh-world and RNG comparison, 패치 12-12 (1), 패치 사진 12-12 (1), 11-09b (43) and five site/title tests.
+- Chromium checked 1366×768 and 390×844, standalone icons, installability and a same-profile update from `6fa747459`. The previous and new icon bytes differ and local storage survived. No physical launcher test.
