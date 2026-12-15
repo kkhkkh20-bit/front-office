@@ -63,7 +63,7 @@
 }
 .tpcmp-n .tp-club{padding:4px 0;color:var(--ink);font:inherit;background:none;border:none;cursor:pointer}
 .tpcmp-n .tp-club span:last-child{color:var(--focus);font-size:16px}
-.list-sheet.tp-squad{width:min(560px,calc(100% - 24px));height:min(700px,90dvh);max-height:94dvh;background:var(--panel);color:var(--ink)}
+.list-sheet.tp-squad{width:min(560px,calc(100% - 24px));height:min(700px,calc(90dvh / var(--z,1)));max-height:calc(94dvh / var(--z,1));background:var(--panel);color:var(--ink)}
 .tp-squad .list-sheet-body{flex:1;gap:10px}
 .tp-squad .list-sheet-body>*{flex:none}
 .tp-squad-head,.tp-squad-foot,.tp-strength{justify-content:space-between}
@@ -84,7 +84,7 @@
 .tp-players small{display:block;font-size:12px;color:var(--muted)}
 .tp-squad-foot small{color:var(--muted);font-size:12px}
 @media(max-width:600px){
- .list-sheet.tp-squad{width:100%;height:89dvh}
+ .list-sheet.tp-squad{width:100%;height:calc(89dvh / var(--z,1))}
  .tp-squad .list-sheet-body{padding:10px 12px;gap:8px}
  .tp-take .tp-r{max-width:108px;text-align:center;line-height:1.25}
  .tp-take .tp-h{gap:6px}

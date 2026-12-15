@@ -14,6 +14,7 @@ function psTable(p){ const Y=p.psY; if(!Y)return ''; const ys0=Object.keys(Y).ma
 const FD_POS=['P','C','1B','2B','3B','SS','LF','CF','RF'];
 function fdTable(p){ const rows=[]; const car={}; const hs=(p.hist||[]).filter(h=>h.lvl==='1군'&&!h.y2&&h.fd).sort((a,b)=>b.y-a.y);
   for(const h of hs)for(const pos of FD_POS){ const r=h.fd[pos]; if(!r)continue; rows.push({y:h.y,t:h.t,pos,r}); const c=car[pos]||(car[pos]={g:0,o:0,po:0,a:0,e:0,sb:0,cs:0,pb:0}); for(const k in c)c[k]+=r[k]||0; }
+  if(p.rsField?.length)return rsFieldTable(p,rows);
   if(!rows.length)return '<p class="small muted keep">수비 기록이 없습니다. 수비 기록(풋아웃·어시스트·실책·수비 이닝)은 2026-11-22 업데이트 이후 치른 1군 정규시즌 경기부터 쌓입니다.</p>';
   const anyC=rows.some(x=>x.pos==='C'); const pct=r=>{ const v=fdPct(r); return v==null?'-':fmt3(v); }; const csp=r=>{ const n=(r.sb||0)+(r.cs||0); return n?fmt3((r.cs||0)/n):'-'; };
   const tr=(a,b,pos,r,cls)=>`<tr${cls?` class="${cls}"`:''}><td>${a}</td><td>${b}</td><td>${esc(POSK[pos]||(pos==='P'?'투수':pos))}</td><td class="num">${r.g||0}</td><td class="num">${ipStr(r.o||0)}</td><td class="num">${r.po||0}</td><td class="num">${r.a||0}</td><td class="num">${r.e||0}</td><td class="num">${pct(r)}</td>${anyC?(pos==='C'?`<td class="num">${r.sb||0}</td><td class="num">${r.cs||0}</td><td class="num">${csp(r)}</td><td class="num">${r.pb||0}</td>`:'<td></td><td></td><td></td><td></td>'):''}</tr>`;
@@ -57,7 +58,7 @@ const stRowWar=(h,p)=>h.src==='import'?(Number.isFinite(h.impWar)?h.impWar:0):wO
 /* Season-stats columns (owner + cafe 12-13): the player picks which columns show and their order (shared column editor, 54c_col_editor.js).
    시즌·구단 stay first; the table scrolls sideways with a sticky first column. Same cells as before, now one def per column */
 const ST_WAR=(h,p)=>h.tot||h.sum?h.L.every(x=>x.src==='import'&&!Number.isFinite(x.impWar))?'-':h.war.toFixed(1):h.src==='import'&&Number.isFinite(h.impWar)?h.impWar.toFixed(1):h.pre||h.src==='import'?'-':wOf(h,p).toFixed(1);
-const ST_COLS_P=[['era','ERA',h=>h.outs?pRate(h).era.toFixed(2):'-',{key:1,tip:'평균자책점: 9이닝당 자책점'}],['war','WAR',(h,p)=>ST_WAR(h,p),{key:1}],['g','경기',h=>h.g||0],['gs','선발',h=>h.gs||0],['ip','이닝',h=>ipStr(h.outs)],['r','실점',h=>pitRuns(h.tot||h.sum?h.L:h)??'-',{tip:'실점: 비자책점 포함. 실점 집계 전 기록이 섞인 줄은 -'}],['er','자책',h=>h.er??'-',{tip:'자책점: 실책으로 난 점수는 빠짐'}],['w','승',h=>h.w||0],['l','패',h=>h.l||0],['sv','세',h=>h.sv||0],['hld','홀',h=>h.hld||0],['so','탈삼진',h=>h.so],['bb','볼넷',h=>h.bb],['h','피안타',h=>h.h],['hr','피홈런',h=>h.hr],['whip','WHIP',h=>h.outs?pRate(h).whip.toFixed(2):'-',{tip:'이닝당 출루 허용(볼넷+피안타)/이닝'}],['k9','K/9',h=>h.outs?pRate(h).k9.toFixed(1):'-',{tip:'9이닝당 탈삼진'}],['bb9','BB/9',h=>h.outs?pRate(h).bb9.toFixed(1):'-',{tip:'9이닝당 볼넷'}]];
+const ST_COLS_P=[['era','ERA',h=>h.outs?pRate(h).era.toFixed(2):'-',{key:1,tip:'평균자책점: 9이닝당 자책점'}],['war','WAR',(h,p)=>ST_WAR(h,p),{key:1}],['g','경기',h=>h.g||0],['gs','선발',h=>h.gs||0],['ip','이닝',h=>ipStr(h.outs)],['r','실점',h=>pitRunsTxt(h.tot||h.sum?h.L:h),{tip:'실점: 비자책점 포함. * 표시는 실점 기록을 시작한 12월 15일 업데이트 뒤 경기만 센 값이고, 그 전 시즌만 있는 줄은 -'}],['er','자책',h=>h.er??'-',{tip:'자책점: 실책으로 난 점수는 빠짐'}],['w','승',h=>h.w||0],['l','패',h=>h.l||0],['sv','세',h=>h.sv||0],['hld','홀',h=>h.hld||0],['so','탈삼진',h=>h.so],['bb','볼넷',h=>h.bb],['h','피안타',h=>h.h],['hr','피홈런',h=>h.hr],['whip','WHIP',h=>h.outs?pRate(h).whip.toFixed(2):'-',{tip:'이닝당 출루 허용(볼넷+피안타)/이닝'}],['k9','K/9',h=>h.outs?pRate(h).k9.toFixed(1):'-',{tip:'9이닝당 탈삼진'}],['bb9','BB/9',h=>h.outs?pRate(h).bb9.toFixed(1):'-',{tip:'9이닝당 볼넷'}]];
 const ST_COLS_B=[['ops','OPS',h=>h.pa?fmt3(bRate(h).ops):'-',{key:1}],['wrc','wRC+',h=>h.tot?(wrcMulti(h.L)??'-'):h.pre||h.src==='import'||h.y2||!h.pa?'-':(wrcPlus(h,h.y)??'-'),{key:1,tip:'조정 득점 창출력: 리그 평균 100, 구장 보정'}],['war','WAR',(h,p)=>ST_WAR(h,p)+(!(h.tot||h.sum)&&!h.pre&&h.src!=='import'&&warFieldSrc(h)==='old'?'<span title="DRS 집계 전 시즌: WAR 수비 몫은 이전 수비 점수">*</span>':''),{key:1}],['g','경기',h=>h.g||0],['pa','타석',h=>h.pa],['ab','타수',h=>h.ab||0],['avg','타율',h=>fmt3(bRate(h).avg)],['obp','출루율',h=>fmt3(bRate(h).obp)],['slg','장타율',h=>fmt3(bRate(h).slg)],['h','안타',h=>h.h],['d','2루타',h=>h.d],['tr','3루타',h=>h.tr],['hr','홈런',h=>h.hr],['rbi','타점',h=>h.rbi??'-'],['r','득점',h=>h.r??'-'],['sb','도루',h=>h.sb],['bb','볼넷',h=>h.bb],['so','삼진',h=>h.so],['bbk','볼삼비',h=>h.so?(h.bb/h.so).toFixed(2):'-',{tip:'볼넷÷삼진'}],['babip','BABIP',h=>babipOf(h)!=null?fmt3(babipOf(h)):'-',{tip:'인플레이 타구 타율(홈런·삼진 제외)'}]];
 const stColKey=p=>p.isP?'pst-p':'pst-b';
 function stColTable(p,all,lab){ const D=p.isP?ST_COLS_P:ST_COLS_B, C=typeof colPick==='function'?colPick(stColKey(p),D,null,p.isP?'시즌 통계 열 설정 · 투수':'시즌 통계 열 설정 · 타자'):D; /* rule-test evals of this file have no column editor: all columns */
@@ -612,3 +613,29 @@ function topTitleSync(){ if(typeof document==='undefined'||wide())return; const 
   const sh=document.querySelector('#sheet .sheet'); let l=null;
   if(sh&&!UI.cast){ if(UI.sheet!=null&&G.players[UI.sheet])l=G.players[UI.sheet].name; else if(UI.ngt)l=UI.ngt.k==='fa'?'FA 협상':UI.ngt.k==='ext'?'연장 협상':'계약 협상'; else l=(sh.querySelector('.pf-masthead .ps-name')?.textContent||sh.querySelector('.sheet-head h2.sec,.pc-hero .pf-fm-name b,.pc-hero h2')?.textContent||sh.getAttribute('aria-label')||'').trim()||null; }
   b.innerHTML=l?esc(l):b.dataset.loc; }
+
+// Keep imported positions visible even if there are only a few innings.
+// Never turn an unknown box score or a missing start count into a zero.
+function rsFieldTable(p,current){
+  const lines=current.map(x=>({y:x.y,club:uiClubSeason(x.t,x.y),pos:x.pos,r:{...x.r,gs:null}}));
+  for(const r of p.rsField)lines.push({y:r.y,club:esc(r.club||'시작 전'),pos:r.pos,r,past:true});
+  const cat=new Map(), catcher=lines.some(x=>x.pos==='C');
+  const fields=['g','gs','o','po','a','e','sb','cs','pb'];
+  lines.sort((a,b)=>b.y-a.y||(b.r.o||0)-(a.r.o||0)||b.r.g-a.r.g);
+  function line(y,club,k,r,cls){
+    const n=key=>r[key]??'–', pct=[r.po,r.a,r.e].every(Number.isFinite)?fdPct(r):null;
+    const data=[n('g'),n('gs'),r.o==null?'–':ipStr(r.o),n('po'),n('a'),n('e'),pct==null?'–':fmt3(pct)];
+    if(catcher)data.push(...(k==='C'?[n('sb'),n('cs'),r.cs!=null&&r.sb!=null&&r.sb+r.cs?fmt3(r.cs/(r.sb+r.cs)):'–',n('pb')]:['','','','']));
+    return `<tr class="${cls}"><td>${y}</td><td>${club}</td><td>${esc(POSK[k]||'투수')}</td>${data.map(x=>'<td class="num">'+x+'</td>').join('')}</tr>`;
+  }
+  let body='';
+  for(const x of lines){
+    if(!cat.has(x.pos))cat.set(x.pos,Object.fromEntries(fields.map(k=>[k,0])));
+    const sum=cat.get(x.pos);
+    for(const k of fields)sum[k]=sum[k]==null||x.past&&x.r[k]==null||k==='gs'&&x.r.gs==null?null:sum[k]+(x.r[k]||0);
+    body+=line(x.y,x.club,x.pos,x.r,x.past?'rs-fd-year':'');
+  }
+  for(const k of FD_POS)if(cat.has(k))body+=line('합계','',k,cat.get(k),'tot');
+  const labels=['경기','선발','이닝','PO','A','E','수비율',...(catcher?['도루허용','저지','저지율','포일']:[])];
+  return `<table class="sqt rt lst fd-t rs-fd"><caption class="small muted">1군 정규시즌 · 시작 전 기록 포함 · 미입력은 – · 한 경기에서 여러 위치에 설 수 있습니다.</caption><thead><tr><th>시즌</th><th>구단</th><th>포지션</th>${labels.map(l=>'<th class="num">'+l+'</th>').join('')}</tr></thead><tbody>${body}</tbody></table>`;
+}
