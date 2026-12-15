@@ -17344,7 +17344,7 @@ T('[12-06v 구단 차트] 구단 기록·차트 데이터: 새 세계와 며칠 
     ok(M.fpct.v>.95&&M.fpct.v<=1,'수비율 '+tid+' '+M.fpct.v);
     if(M.ev)ok(M.ev.v>110&&M.ev.v<170&&M.hh.v>=0&&M.hh.v<=100,'타구 속도 '+tid+' '+M.ev.v);
     const R=D.roles; ok(R&&Math.abs(R.sp.share+R.rp.share-100)<1e-6&&R.sp.g===L.length,'선발·불펜 '+tid+' '+(R&&R.sp.g)+'/'+L.length);
-    { const outs=R.sp.outs+R.rp.outs, T=y1Rows(D.ry).filter(z=>z.isP&&z.h.t===tid); const po=sum(T.map(z=>z.h.outs||0)); ok(Math.abs(outs-po)<=Math.max(3,po*.01),'선발·불펜 아웃 합 '+tid+' '+outs+'/'+po); }
+    { const outs=R.sp.outs+R.rp.outs, T=y1Rows(D.ry).filter(z=>z.isP&&z.h.t===tid); const po=sum(T.map(z=>z.h.outs||0)); ok(outs===po&&!R.unknown?.g,'선발·불펜 아웃 합 '+tid+' '+outs+'/'+po); }
     if(D.spl){ const S=Object.fromEntries(D.spl.rows.map(x=>[x.k,x])); if(S.L&&S.R&&S.H&&S.A)ok(S.L.me.pa+S.R.me.pa===S.H.me.pa+S.A.me.pa,'좌우·홈원정 타석 합 '+tid); ok(D.spl.rows.every(x=>x.me.ops>0&&x.me.ops<2),'스플릿 OPS '+tid); }
     ok(D.field&&D.field.length>=8&&D.field.every(x=>x.v>.85&&x.v<=1),'포지션별 수비율 '+tid);
     const W=D.war; ok(W&&W.bat.length>=9&&W.pit.length>=3,'WAR 선수 수 '+tid);
@@ -17352,7 +17352,24 @@ T('[12-06v 구단 차트] 구단 기록·차트 데이터: 새 세계와 며칠 
     ok(Math.abs(sum(W.pos.map(x=>x.war))-W.tot)<0.6&&W.pos.every(x=>Number.isFinite(x.lg)),'포지션별 WAR '+tid);
     ok(W.ppw==null||W.ppw>0,'WAR당 연봉 '+tid); }
   { const F=DS.map(D=>D.m), lw=avg(F.map(m=>m.woba.v)), le=avg(F.map(m=>m.era.v)), lf=avg(F.map(m=>m.fip.v));
-    ok(lw>.28&&lw<.38,'리그 wOBA '+lw); ok(F.every(m=>Math.abs(m.fip.v-m.era.v)<1.5),'FIP와 ERA 차이 '+F.map(m=>(m.fip.v-m.era.v).toFixed(2)).join(','));
+    ok(lw>.28&&lw<.38,'리그 wOBA '+lw);
+    /* Old → new: a 1.5 club gap after only 32 days can occur naturally.
+       Check both rates exactly against the pitcher lines, including HBP,
+       and require the league identity weighted by actual outs. */
+    const P=y1Rows(G.year).filter(z=>z.isP).map(z=>z.h);
+    const byClub=DS.map(D=>{
+      const lines=P.filter(h=>h.t===D.tid);
+      const outs=sum(lines.map(h=>h.outs||0)),er=sum(lines.map(h=>h.er||0));
+      const events=sum(lines.map(h=>13*(h.hr||0)+3*((h.bb||0)+(h.hbp||0))-2*(h.so||0)));
+      return {outs,er,events};
+    });
+    const outs=sum(byClub.map(x=>x.outs));
+    const offset=sum(byClub.map(x=>27*x.er-3*x.events))/outs;
+    for(const [i,x] of byClub.entries()){
+      const era=27*x.er/x.outs,fip=offset+3*x.events/x.outs;
+      ok(Math.abs(F[i].era.v-era)<1e-9&&Math.abs(F[i].fip.v-fip)<1e-9,'구단 ERA·FIP 원기록과 다름 '+DS[i].tid+' '+F[i].era.v+'/'+era+' '+F[i].fip.v+'/'+fip);
+    }
+    ok(Math.abs(sum(byClub.map((x,i)=>x.outs*(F[i].fip.v-F[i].era.v)))/outs)<1e-9,'리그 이닝 가중 FIP·ERA 불일치');
     ok(Math.abs(lf-le)<0.35,'리그 FIP 평균이 리그 ERA와 다름 '+lf+'/'+le); ok(Math.abs(avg(F.map(m=>m.wrc.v))-100)<8,'리그 wRC+ 평균 '+avg(F.map(m=>m.wrc.v)));
     const pc=F.map(m=>m.woba.pct).sort((a,b)=>a-b); ok(pc[0]===0&&pc[pc.length-1]===100,'백분위 끝값 '+pc); }
   ok(JSON.stringify(G)===before,'시즌 중 차트 계산이 게임 상태를 바꿈');
