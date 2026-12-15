@@ -28847,7 +28847,7 @@ T('[12-14 창단 지역] 인구 추세 야구 붐·야구 기반·직접 제안:
   const D=expDirCands(); ok(D.length&&D.every(x=>x.score<EXP_MIN&&x.sd>=EXP_DIR_MIN),'직접 제안 후보 '+D.length);
   ok(!expManCands().some(x=>D.some(d=>d.city===x.city)),'수동 확정 후보와 겹침'); expPaceSet('base',true); ok(!expDirCands().length&&/수동/.test(expDirWhy()),'자동 속도에서 직접 제안'); expPaceSet('manual',true);
   const lowC=popExpScores().find(x=>x.sd<EXP_DIR_MIN); if(lowC)ok(/점 이상/.test(expDirGo(lowC.city)),'하한 미달 도시 허용');
-  const x=D[D.length-1], N=G.teams.length; G.day=dnum(G.year,5,1); const msg=expDirGo(x.city);
+  const x=D.filter(q=>!q.wide).pop(), N=G.teams.length; G.day=dnum(G.year,5,1); const msg=expDirGo(x.city); /* 12-15: was D[D.length-1]; province-wide candidates (home city differs from the key) are covered by [12-15 광역 연고] */
   ok(E.stage==='talk'&&E.dir&&E.city===x.city&&E.score===x.sd&&E.vd===dnum(G.year,6,30),'제안 '+msg);
   ok(expNeed(E,N)>Math.ceil(N*2/3)&&expNeed({},N)===Math.ceil(N*2/3)&&expNeed({dir:1,score:EXP_MIN},N)===Math.ceil(N*2/3),'필요 찬성 '+expNeed(E,N)+'/'+N);
   const t1=G.teams[1]; ok(expVoteP(t1,E,true,N).p<expVoteP(t1,{...E,dir:0},true,N).p,'작은 시장 감점');
@@ -33423,6 +33423,32 @@ T('[카페 12-15b 병역·상무] 코치 의견대로 모두는 검토 의견이
 T('[카페 12-15b 병역·상무] 상무 지원 안내의 병역 관리 버튼은 병역 화면 키를 가리킨다',()=>{
   fresh(); G.day=dnum(G.year,3,2); const m=sangmuNotice(); ok(m,'안내 메일 생성');
   const a=(m.acts||[]).find(x=>x.l==='병역 관리'); ok(a&&a.a==='go'&&(a.v==='staff:mil'||a.v==='roster:mil'),'병역 관리 버튼 목적지 '+JSON.stringify(a));
+});
+T('[12-15 광역 연고] 구단 없는 권역은 도시를 묶은 광역 후보(강원 2~5점), 구단 있는 권역은 없음, 구장 투자 약속은 점수를 올리고 부결이면 비용 없음·통과하면 창단 구단 부담, 협회 자동 추진도 같은 후보, 주 난수 불변 [확장]',()=>{
+  let E=sp1207('manual'); const r0=__rngCalls(), L=popExpScores(), W=L.filter(x=>x.wide), K=W.find(x=>x.wide==='강원');
+  ok(K&&K.rep==='원주'&&K.city==='강원(원주·춘천·강릉)'&&K.cities.length===3,'강원 광역 후보 '+(K&&K.city));
+  ok(K.sd>=EXP_DIR_MIN&&K.sd<EXP_MIN&&K.score<EXP_MIN,'강원 점수 '+K.score+' / '+K.sd);
+  const one=['원주','춘천','강릉'].map(c=>L.find(x=>x.city===c)); ok(one.every(x=>x&&x.sd<K.sd),'광역이 단일 도시보다 큼');
+  ok(Math.abs(K.fans-Math.round(sum(['원주','춘천','강릉'].map(c=>popFans(G.pop.c[c])))*.75*100)/100)<1e-9,'팬 합산 손실 '+K.fans);
+  const has=new Set(G.teams.map(t=>popReg(t.city,t))); ok(W.length&&W.every(x=>!has.has(x.wide)),'구단 있는 권역에 광역 후보 '+W.map(x=>x.wide).join(','));
+  ok(!W.some(x=>['수도권','충청','호남','영남'].includes(x.wide)),'구단 있는 권역 광역');
+  ok(expDirCands().some(x=>x.city===K.city)&&!expManCands().some(x=>x.wide),'직접 제안 후보에 광역');
+  let p=K.sd; for(const k of [1,2,3]){ const X=expDirCands(k).find(x=>x.city===K.city); ok(X&&X.sd>p&&X.sd<EXP_MIN&&X.sd0===K.sd,'투자 '+k+' '+(X&&X.sd)); p=X.sd; }
+  ok(expDirCands(3).every(x=>x.sd<EXP_MIN||x.sd===x.sd0),'투자 상한(확정 기준 미만)');
+  ok(expDirCands(3).length>=expDirCands(0).length,'투자로 후보가 줄어듦');
+  ok(__rngCalls()===r0,'후보·투자 계산 주 난수 '+(__rngCalls()-r0));
+  const N=G.teams.length, cash0=G.teams.map(t=>t.cash); G.day=dnum(G.year,5,1); const S3=expDirCands(3).find(x=>x.city===K.city).sd; const msg=expDirGo(K.city,3);
+  ok(E.stage==='talk'&&E.dir&&E.city==='원주'&&E.wide==='강원'&&E.wl===K.city&&E.score===S3&&E.inv&&E.inv.lv===3&&E.inv.c===expInvCost(3)&&E.inv.c>0,'제안 '+msg);
+  ok(expNeed(E,N)<=expNeed({dir:1,score:K.sd},N)&&expVoteP(G.teams[1],E,true,N).p>expVoteP(G.teams[1],{...E,score:K.sd},true,N).p,'투자로 표결이 쉬워짐');
+  const need=expNeed(E,N); let calls=spVote1207(E,need-2); ok(calls===0&&E.stage==='idle','부결 '+E.stage+' '+calls);
+  ok(G.teams.length===N&&G.teams.every((t,i)=>t.cash===cash0[i]),'부결 비용');
+  E=sp1207('manual'); G.day=dnum(G.year,5,1); expDirGo(K.city,2); const c2=E.inv.c; calls=spVote1207(E,expNeed(E,N)); ok(calls===0&&E.stage==='approved','통과 '+E.stage);
+  const tid=withRng(rngHash('t-wide',1),()=>expAddTeam()), t=G.teams[tid];
+  ok(t.city==='원주'&&t.wide==='강원'&&t.region==='강원'&&t.cash===4000-c2&&stadOf(tid).built>=G.year-EXP_INV[2].age,'창단 구단 부담 '+t.cash+' '+stadOf(tid).built);
+  ok(popMktModel(tid)>clamp(.47+.14*Math.log(popFans(G.pop.c['원주'])),.7,1.35),'광역 시장 '+popMktModel(tid));
+  const L2=popExpScores(); ok(!L2.some(x=>x.wide==='강원')&&L2.some(x=>x.city==='춘천'),'창단 뒤 광역 후보');
+  E=sp1207('base'); const A=popExpScores().find(x=>x.wide==='강원'); expPropose(A); ok(E.stage==='talk'&&E.city==='원주'&&E.wide==='강원'&&!E.inv&&!E.dir,'협회 자동 추진도 광역 후보 '+E.city);
+  E.stage='idle'; expPropose(popExpScores().find(x=>!x.wide)); ok(!E.wide&&!E.wl&&!E.inv,'다음 창단에 광역 표식');
 });
 `;
 async function main(){
