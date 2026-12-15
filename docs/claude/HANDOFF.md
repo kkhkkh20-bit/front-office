@@ -1295,6 +1295,12 @@ See also [staff opinions and manager conversations](#staff-talk-1214).
 
 - [5,080 rule titles and verified replays](qc-1213-rules.md#rule-audit-at-c2642affd) · `c2642affd` passed 5,067 on the original revision. All 13 exceptions passed separately. `be92dd57a` passed the 144-case follow-up. `9df21b7e9` fixed the mentor UI harness, 7/7 with `멘토위임 UI`.
 - [Evidence and remaining work](qc-1213.md#third-complete-rule-audit-and-comparison-screens--dec-15-utc) · `610122c79` passed club sorting at six widths, roster preview reuse/cancellation, rating colours and player tools. The 23 January club totals reconcile. A separate starter/relief chart discrepancy is being verified. [All titles](qc-1213-list.md).
+
+## 2026-12-15 · codex-qc-1213 · Club pitching splits
+
+- [Chart reproduction, fixes and 25-season evidence](qc-1213.md#club-pitching-charts-and-25-seasons--dec-15-utc) · `02fae4dbb` and `9a432e9ea` reduced 43 mismatches in 427 club observations to zero. Keep the `미분류` bucket for missing evidence, including older mixed-role saves. Recheck with `ONLY="QC 12-15 투수 보직"` and `ONLY="12-06v 구단 차트"`.
+- `a57b5cfc8` restored all 17 club-record checks on the current WAR and standings paths. January 2051 and 25 seasons of records were verified. Follow up the owner warning text separately. [Titles](qc-1213-list.md) · [Full rule audits](qc-1213-rules.md).
+
 ## Finance 1215
 
 - 2026-12-15, branch `work`, `9fe230e10..7618b0bd8`. Seasonal accounts, live FA reservations and top-40 limits, coach and import bidding, extensions and supervised sales or replacement. Replacement retains the league slot, schedule and contracts. No deployment.

@@ -17422,7 +17422,7 @@ T('[12-06v 구단 차트] 구단 기록·차트 데이터: 새 세계와 며칠 
     ok(M.fpct.v>.95&&M.fpct.v<=1,'수비율 '+tid+' '+M.fpct.v);
     if(M.ev)ok(M.ev.v>110&&M.ev.v<170&&M.hh.v>=0&&M.hh.v<=100,'타구 속도 '+tid+' '+M.ev.v);
     const R=D.roles; ok(R&&Math.abs(R.sp.share+R.rp.share-100)<1e-6&&R.sp.g===L.length,'선발·불펜 '+tid+' '+(R&&R.sp.g)+'/'+L.length);
-    { const outs=R.sp.outs+R.rp.outs, T=y1Rows(D.ry).filter(z=>z.isP&&z.h.t===tid); const po=sum(T.map(z=>z.h.outs||0)); ok(Math.abs(outs-po)<=Math.max(3,po*.01),'선발·불펜 아웃 합 '+tid+' '+outs+'/'+po); }
+    { const outs=R.sp.outs+R.rp.outs, T=y1Rows(D.ry).filter(z=>z.isP&&z.h.t===tid); const po=sum(T.map(z=>z.h.outs||0)); ok(outs===po&&!R.unknown?.g,'선발·불펜 아웃 합 '+tid+' '+outs+'/'+po); }
     if(D.spl){ const S=Object.fromEntries(D.spl.rows.map(x=>[x.k,x])); if(S.L&&S.R&&S.H&&S.A)ok(S.L.me.pa+S.R.me.pa===S.H.me.pa+S.A.me.pa,'좌우·홈원정 타석 합 '+tid); ok(D.spl.rows.every(x=>x.me.ops>0&&x.me.ops<2),'스플릿 OPS '+tid); }
     ok(D.field&&D.field.length>=8&&D.field.every(x=>x.v>.85&&x.v<=1),'포지션별 수비율 '+tid);
     const W=D.war; ok(W&&W.bat.length>=9&&W.pit.length>=3,'WAR 선수 수 '+tid);
@@ -17430,7 +17430,24 @@ T('[12-06v 구단 차트] 구단 기록·차트 데이터: 새 세계와 며칠 
     ok(Math.abs(sum(W.pos.map(x=>x.war))-W.tot)<0.6&&W.pos.every(x=>Number.isFinite(x.lg)),'포지션별 WAR '+tid);
     ok(W.ppw==null||W.ppw>0,'WAR당 연봉 '+tid); }
   { const F=DS.map(D=>D.m), lw=avg(F.map(m=>m.woba.v)), le=avg(F.map(m=>m.era.v)), lf=avg(F.map(m=>m.fip.v));
-    ok(lw>.28&&lw<.38,'리그 wOBA '+lw); ok(F.every(m=>Math.abs(m.fip.v-m.era.v)<1.5),'FIP와 ERA 차이 '+F.map(m=>(m.fip.v-m.era.v).toFixed(2)).join(','));
+    ok(lw>.28&&lw<.38,'리그 wOBA '+lw);
+    /* Old → new: a 1.5 club gap after only 32 days can occur naturally.
+       Check both rates exactly against the pitcher lines, including HBP,
+       and require the league identity weighted by actual outs. */
+    const P=y1Rows(G.year).filter(z=>z.isP).map(z=>z.h);
+    const byClub=DS.map(D=>{
+      const lines=P.filter(h=>h.t===D.tid);
+      const outs=sum(lines.map(h=>h.outs||0)),er=sum(lines.map(h=>h.er||0));
+      const events=sum(lines.map(h=>13*(h.hr||0)+3*((h.bb||0)+(h.hbp||0))-2*(h.so||0)));
+      return {outs,er,events};
+    });
+    const outs=sum(byClub.map(x=>x.outs));
+    const offset=sum(byClub.map(x=>27*x.er-3*x.events))/outs;
+    for(const [i,x] of byClub.entries()){
+      const era=27*x.er/x.outs,fip=offset+3*x.events/x.outs;
+      ok(Math.abs(F[i].era.v-era)<1e-9&&Math.abs(F[i].fip.v-fip)<1e-9,'구단 ERA·FIP 원기록과 다름 '+DS[i].tid+' '+F[i].era.v+'/'+era+' '+F[i].fip.v+'/'+fip);
+    }
+    ok(Math.abs(sum(byClub.map((x,i)=>x.outs*(F[i].fip.v-F[i].era.v)))/outs)<1e-9,'리그 이닝 가중 FIP·ERA 불일치');
     ok(Math.abs(lf-le)<0.35,'리그 FIP 평균이 리그 ERA와 다름 '+lf+'/'+le); ok(Math.abs(avg(F.map(m=>m.wrc.v))-100)<8,'리그 wRC+ 평균 '+avg(F.map(m=>m.wrc.v)));
     const pc=F.map(m=>m.woba.pct).sort((a,b)=>a-b); ok(pc[0]===0&&pc[pc.length-1]===100,'백분위 끝값 '+pc); }
   ok(JSON.stringify(G)===before,'시즌 중 차트 계산이 게임 상태를 바꿈');
@@ -33797,6 +33814,79 @@ T('[12-15 양대 리그 대진표] 보던 중계가 끝나기 전에는 그 차�
   ok(S.win===T[0]&&!S.live&&S.wa===3&&S.wb===2&&S.games[4].u===0&&S.games[3].u<0,'중계 뒤 결과·박스 연결: '+[S.win,S.wa,S.wb,S.games[4].u,S.games[3].u]);
   ok(N.live&&N.wa===0&&N.adv===T[3]&&Q.psl2S(D,'ks').a===T[0]&&H.includes('data-a="openGame" data-v="0"')&&H.includes('9:8'),'중계 뒤 다음 시리즈·차전 버튼');
   G.games=[]; ok(Q.psl2S(Q.psLg2Data(y),'cs2').games.every(x=>x.u<0)&&!Q.psBracket().includes('openGame'),'박스스코어가 없는 차전에 버튼'); });
+T('[QC 12-15 투수 보직] 같은 날 상대가 같은 두 구단에 등판을 중복 집계하지 않는다',()=>{
+  fresh();const y=G.year,d=G.day,lg={y,C0:3};
+  const P=Object.values(G.players).filter(p=>p.isP).slice(0,2);
+  G.players=Object.fromEntries(P.map(p=>[p.id,p])); G.arch={}; G.archRest={};
+  G.sea.tl=[[[0,0,0,1,2,d]],[[0,0,0,0,2,d]],[[0,0,0,0,0,d],[0,0,0,1,1,d]]];
+  for(let i=0;i<2;i++){
+    const p=P[i],outs=6+i*3;
+    p.hist=[{y,t:i,lvl:'1군',gs:1,g:1,outs,bf:outs}];
+    p.gl={y,g:[[d,outs,outs,0,0,0,0,0,0,2,0,1]]};
+  }
+  const before=JSON.stringify(G),n=__rngCalls();
+  for(let i=0;i<2;i++){const R=cchRoles(i,lg);ok(R&&R.sp.g===1&&R.sp.outs===6+i*3&&!R.rp.g,'날짜와 상대만 같은 타 구단 등판 합산 '+i);}
+  ok(n===__rngCalls()&&JSON.stringify(G)===before,'조회가 상태를 변경');
+});
+T('[QC 12-15 투수 보직] 경기별 기록이 정리된 무소속·이도류 투수의 구단별 단일 보직은 시즌 기록으로 확인한다',()=>{
+  fresh();const y=G.year,d=G.day,lg={y,C0:3};
+  const p=Object.values(G.players).find(x=>!x.isP),q=Object.values(G.players).find(x=>x.isP);
+  G.players={[p.id]:p,[q.id]:q}; G.arch={};G.archRest={};
+  G.sea.tl=[[[0,0,0,1,2,d]],[[0,0,0,1,2,d+1]]];
+  p.team=null; p.tw={hist:[{y,t:0,lvl:'1군',g:2,gs:0,outs:8,bf:9,h:1,so:2,hld:1},{y,t:1,lvl:'1군',g:1,gs:1,outs:15,bf:18,w:1}]};
+  q.team=null; delete q.gl;q.hist=[{y,t:0,lvl:'1군',g:1,gs:1,outs:21,bf:25},{y,t:0,lvl:'퓨처스',g:1,gs:1,outs:13},{y,t:0,lvl:'1군',src:'import',g:2,outs:7}];
+  const a=cchRoles(0,lg),b=cchRoles(1,lg);
+  ok(a&&a.sp.outs===21&&a.rp.outs===8&&a.rp.hld===1&&a.rp.so===2&&a.sp.g===1&&a.rp.g===2,'무소속 선수 기록 누락');
+  ok(b&&b.sp.outs===15&&b.sp.w===1&&b.rp.g===0,'다른 구단의 보직이 섞임');
+});
+T('[QC 12-15 투수 보직] 선발·불펜을 모두 맡고 떠난 선수는 보관·재저장 뒤에도 두 보직의 실제 이닝을 보존한다',()=>{
+  fresh(); const y=G.year,d=G.day,lg={y,C0:3},p=Object.values(G.players).find(x=>x.isP&&x.team===G.user),tid=G.user,opp=(tid+1)%G.teams.length;
+  G.sea.tl=G.teams.map(()=>[]);
+  G.sea.tl[tid]=[[1,3,2,1,opp,d],[1,5,1,1,opp,d+1]];
+  G.arch={}; G.archRest={};
+  p.hist=[{y,t:tid,lvl:'1군',g:2,gs:1,outs:21,bf:28,h:5,hr:1,so:8,bb:2,er:3,r:3,w:1,sv:1}];
+  p.gl={y,g:[[d,24,18,7,2,4,1,2,2,opp,1,1],[d+1,4,3,1,0,1,0,1,1,opp,3,0]]};
+  const live=cchRoles(tid,lg);
+  ok(live&&live.sp.outs===18&&live.rp.outs===3&&live.sp.w===1&&live.rp.sv===1,'원래 기록이 다름');
+  const n=__rngCalls(); archPlayer(p); delete G.players[p.id];
+  G.arch=JSON.parse(JSON.stringify(G.arch)); G.sea=JSON.parse(JSON.stringify(G.sea));
+  const saved=JSON.stringify(G),R=cchRoles(tid,lg);
+  ok(R&&JSON.stringify(R)===JSON.stringify(live),'보관 뒤 선발·구원 기록 누락');
+  ok(n===__rngCalls()&&saved===JSON.stringify(G),'보관·읽기가 난수나 기록을 변경');
+});
+T('[QC 12-15 투수 보직] 원본 경기 기록 없는 옛 혼합 보직은 이닝을 추정하지 않고 미분류로 알린다',()=>{
+  fresh(); const y=G.year,d=G.day,lg={y,C0:3};
+  G.sea.tl=[[[1,4,1,1,1,d]]];G.players={};G.archRest={};
+  G.arch={7:{id:7,isP:true,rows:[{y,t:0,g:1,gs:1,outs:18,bf:20}]},8:{id:8,isP:false,rows:[],tw:{isP:true,rows:[{y,t:0,g:4,gs:1,outs:9,bf:14}]}}};
+  const R=cchRoles(0,lg);
+  ok(R&&R.sp.outs===18&&R.rp.outs===0&&R.unknown?.outs===9&&R.unknown.g===4,'옛 혼합 보직 이닝을 누락하거나 추정함');
+});
+T('[QC 12-15 투수 보직] 한 시즌 두 구단에서 선발·구원으로 뛴 이도류 선수의 0아웃 등판과 보관 기록',()=>{
+  fresh();const y=G.year,d=G.day,lg={y,C0:3};
+  const p=Object.values(G.players).find(x=>!x.isP),q=Object.values(G.players).find(x=>x.isP);
+  G.players={[p.id]:p};G.arch={};G.archRest={};G.sea.tl=G.teams.map(()=>[]);
+  p.hist=[]; p.tw={r:{...q.r},pot:q.pot,hist:[],v:{gl:{y,g:[]}}};
+  for(let i=0;i<2;i++){
+    const day=d+2*i,outs=9+3*i;
+    G.sea.tl[i]=[[0,3,4,1,2,day],[1,2,1,0,2,day+1]];
+    p.tw.hist.push({y,t:i,lvl:'1군',g:2,gs:1,outs,bf:outs+2,h:2,er:1,r:1,l:1});
+    p.tw.v.gl.g.push([day,outs+1,outs,0,0,1,0,0,0,2,0,1],[day+1,1,0,0,0,1,0,1,1,2,2,0]);
+  }
+  const read=()=>[cchRoles(0,lg),cchRoles(1,lg)],live=read();
+  for(let i=0;i<2;i++){ const R=live[i];ok(R&&R.sp.outs===9+3*i&&R.rp.g===1&&!R.rp.outs&&R.rp.er===1&&R.rp.l===1&&!R.unknown.g,'구단별 이도류 등판 누락 '+i); }
+  const calls=__rngCalls();archPlayer(p);delete G.players[p.id];G.arch=JSON.parse(JSON.stringify(G.arch));G.sea=JSON.parse(JSON.stringify(G.sea));
+  ok(G.arch[p.id]?.tw?.isP&&JSON.stringify(read())===JSON.stringify(live)&&__rngCalls()===calls,'이도류 보관 시 기록·난수 변동');
+});
+T('[QC 12-15 투수 보직] 일부만 남은 로그는 완전한 쪽으로 확인하고 두 쪽의 합이 원기록과 충돌하면 구분하지 않는다',()=>{
+  fresh(); const y=G.year,d=G.day,lg={y,C0:3},p=Object.values(G.players).find(x=>x.isP);
+  G.players={[p.id]:p};G.arch={};G.archRest={};G.sea.tl=[[[0,2,1,0,1,d],[0,2,1,1,1,d+1]]];
+  p.hist=[{y,t:0,lvl:'1군',g:2,gs:1,outs:21,bf:24,h:3,so:4}];
+  p.gl={y,g:[[d+1,4,3,0,0,1,0,0,0,1,0,0]]};
+  const R=cchRoles(0,lg);ok(R&&R.sp.outs===18&&R.sp.so===4&&R.rp.outs===3,'구원 기록으로 선발 합산 실패');
+  p.gl.g.unshift([d,17,15,4,0,2,0,0,0,1,0,1]);
+  const X=cchRoles(0,lg);ok(X?.unknown?.outs===21&&!X.sp.g&&!X.rp.g,'불일치한 원본으로 선발·구원 이닝을 추정');
+  cchKeepStarts(p);ok(!G.sea.roleStarts?.[p.id+':0'],'충돌한 기록 보존');
+});
 
 /* Finance planning, shared settlement rules and cap voting (12-14). */
 const f1214Book=(total,extra=0)=>({

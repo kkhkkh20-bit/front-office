@@ -29,6 +29,7 @@ function archPlayer(p){ if(!p||!p.hist)return; const imported=p.hist.filter(h=>h
   /* The current-season play summary includes any pre-halt appearances.
      Retain it for this season only, even when the player leaves the roster. */
   if(!WORLD_BUILD&&p.playStyleStats?.y===G.year)A[p.id].playStyleStats={...p.playStyleStats};
+  cchKeepStarts(p);
   if(p.race){
     A[p.id].race=p.race;
     // A preset selected before the first school photo has no saved slot.
