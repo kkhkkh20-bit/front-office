@@ -11,7 +11,34 @@ reset();const tid=G.teams.find(t=>t.id!==G.user).id;G.fanYrT={[tid]:{cheer:0,yt:
 reset();fanPlanSet('pitch',true);G.day=G.cal.open;const pairs=G.cal.sched[G.day];assert.ok(pairs?.length);const home=pairs.find(([h])=>h===G.user)?.[0];if(home==null){G.cal.sched[G.day]=[[G.user,tid]];}for(const t of G.teams)setEntry(t.id);playDay(G.day);assert.equal(G.spend.fan,30,'실제 playDay에서 성공한 홈경기와 예약 연결');
 console.log('시즌 마케팅: 예약·실제 경기·중복·중단·저장·만료·구단별 장부 통과');
 // FA 계약 만료는 연봉조정으로 돌아가지 않는다. 남은 보장 계약·미자격 비FA 다년계약은 유지.
-reset();const L=domestic(G.user).filter(p=>!p.ys&&!p.mil),p=L[0],ext=L[1],keep=L[2];for(const q of [p,ext,keep]){q.age=34;q.svc=12;q.faC=true;q.yrs=1;q.cyrs=1;q.lastFA=G.year-1;q.sal=1800;for(const k in q.r)q.r[k]=60;termsClear(q);}p.ext=false;ext.ext=true;ext.svc=0;ext.age=28;keep.ext=false;keep.yrs=3;G.day=dnum(G.year,10,31);assert.equal(faUpcoming().find(x=>x.p.id===p.id)?.dp,1,'짧은 FA 만료도 예정자 표시');offseason();assert.ok(G.fa.pool.includes(p.id),'직전 FA가 1년 전이어도 만료 후 FA');assert.equal(p.team,null);assert.ok(!G.fa.pool.includes(ext.id),'자격 미달 비FA 계약은 자동 FA 아님');assert.equal(keep.yrs,2);assert.equal(keep.team,G.user);contractStart();assert.ok(!G.contract.ended.includes(p.id));assert.ok(G.contract.ended.includes(ext.id));
+// old→new (12-04): a one-year FA contract expires before requalification.
+// Check the forecast, the actual winter pool and December negotiations for
+// both that case and a veteran who already finished four seasons.
+reset();
+const L=domestic(G.user).filter(p=>!p.ys&&!p.mil&&!p.extNext),[p,ext,keep,short]=L;
+for(const q of [p,ext,keep,short]){
+  q.age=34;q.svc=12;q.faC=true;q.yrs=1;q.cyrs=1;q.lastFA=G.year-1;q.sal=1800;
+  for(const k in q.r)q.r[k]=60;
+  termsClear(q);q.ext=false;delete q.faHold;delete q.faRq;
+}
+p.lastFA=G.year-4;p.cyrs=4;
+ext.ext=true;ext.svc=0;ext.age=28;
+keep.yrs=3;keep.cyrs=4;
+G.day=dnum(G.year,10,31);
+const upcoming=faUpcoming();
+assert.equal(faRqY(short),G.year+3);
+assert.ok(!upcoming.some(x=>x.p===short),'재자격 전의 단기 계약은 보류');
+assert.equal(upcoming.find(x=>x.p===p)?.dp,1,'재자격 충족 후 계약 만료');
+offseason();
+assert.ok(G.fa.pool.includes(p.id),'4시즌 뒤 만료 후 FA');assert.equal(p.team,null);
+assert.ok(!G.fa.pool.includes(short.id));assert.equal(short.team,G.user);
+assert.equal(short.faRq,G.year+3);assert.ok(!short.faC);
+assert.ok(!G.fa.pool.includes(ext.id),'자격 미달 비FA 계약은 자동 FA 아님');
+assert.equal(keep.yrs,2);assert.equal(keep.team,G.user);
+contractStart();
+assert.ok(!G.contract.ended.includes(p.id));
+assert.ok(G.contract.ended.includes(short.id),'재자격 전에는 소속 구단과 연봉 협상');
+assert.ok(G.contract.ended.includes(ext.id));
 console.log('FA 만료: 고액 베테랑 재시장·짧은 계약·다년 보장·비FA 자격·연봉협상 분리 통과');
 // 미확인을 낮은 별로 취급해 모든 지명권을 버리면 안 된다.
 // 아마추어 스카우트가 한 명도 없으면 멈추지 않고 스카우트·언론 순위로 지명한다(d6f51fea 플레이 테스트 11-13). 이때도 지명권을 버리지 않는다.
