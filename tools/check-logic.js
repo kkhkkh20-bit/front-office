@@ -32102,6 +32102,52 @@ T('[시리즈전술1215] 직접 고른 선발에게만 작동하고 불펜과 �
   ok(gpSitCovers(first,narrow)&&!gpSitCovers(narrow,first)&&!gpSitCovers(first,{...narrow,score:'tight'})&&!gpSitCovers(first,{...narrow,bat:'top'}),'조건 포함 경고');
   ok(!gpSitCovers({k:'cl',a:'more'},{k:'cl',a:'early',from:6,score:'tie'})&&gpSitCovers({k:'cl',a:'early',from:8},{k:'cl',a:'more'}),'마무리 고유의 회차·동점 조건');
 });
+
+T('[시리즈전술1215] 선발별 분석에서 지난 시즌 표본과 올해 기록, 같은 손 타순 공유와 한쪽만 반영을 구별한다',()=>{
+  fresh();const {U,opp}=gpFixture1215(),d=G.cal.open;
+  for(let i=0;i<3;i++)G.cal.sched[d+i]=[[U,opp]];
+  G.cal.sched[d+3]=[[opp,U]];
+  const D=gplDefault(), first=gpNextMatch(), dates=gpSeriesDates(first), rotation=gpSeriesRotation(first,dates);
+  for(const [i,g] of rotation.entries()){
+    const p=g.theirs;p.th=i===1?'좌':'우';
+    const a=lineFor(p,G.year-1,opp,'1군');
+    Object.assign(a,{g:18,outs:270,so:110,bb:24,er:30});
+    const b=lineFor(p,G.year,opp,'1군');
+    Object.assign(b,i===1?{g:4,outs:60,so:14,bb:15,er:12}:{g:0,outs:0,so:0,bb:0,er:0});
+  }
+  const before=JSON.stringify(G), r=__rngCalls(), series=gpSeriesPreview(gpNextMatch(),D), plans=gpSeriesOrders(series,D);
+  ok(series.starts[0].line.includes('지난해')&&series.starts[0].focus==='con'&&series.starts[0].read.includes('지난해 기준'),'개막 때 전년 기록 미표시');
+  ok(!series.starts[1].line.includes('지난해')&&series.starts[1].focus==='eye','올해 기록 우선권 또는 선구안 기준');
+  ok(plans.R.title.includes('1·3차전 공통')&&plans.L.title.includes('2차전')&&plans.L.title.includes('선구안'),'같은 손 타순 안내');
+  const after=gpPrepPatch(D,[plans.R]);
+  ok(gpSame('lnL',D,after)&&after.lnR!==plans.R.line&&new Set(after.lnR.map(x=>x[0])).size===9,'반대 타순, 외부 배열 공유 또는 중복 선발');
+  ok(before===JSON.stringify(G)&&__rngCalls()===r,'타순 미리보기 부작용');
+});
+T('[시리즈전술1215] 특정 선발의 실제 등판, 대체 선발과 동명이인, 불펜 진입, 남은 경기·상대 선발 필터 및 소식 수명',()=>{
+  fresh();const {U,opp}=gpFixture1215(), d=G.cal.open;
+  for(let i=0;i<3;i++)G.cal.sched[d+i]=[[U,opp]];
+  G.cal.sched[d+3]=[[opp,U]];
+  const pre=gpPrepMail(), a=pre.gpBrief.series.starts[0], b=pre.gpBrief.series.starts[1];
+  const p=G.players[a.id], q=G.players[b.id];q.name=p.name;
+  const first={k:'st',a:'ban',arm:'sp',vs:p.id,op:opp}, second={...first,vs:q.id};
+  ok(!gpSitEqual(first,second)&&gpSitLabel(first)===gpSitLabel(second),'동명이인 선발 구별 실패');
+  const D=gplDefault();D.situ=[first,second];
+  const picks=gpRivalTalk(D,gpNextMatch())[0].options;
+  const add=gpRivalDraft(D,picks[0]);
+  ok(add.situ[0].vs===p.id&&add.situ[1].vs===q.id&&add.situ[2].via==='runM','직접 정한 투수별 순서 변경');
+  G.day=d;ok(!gpSubmit(D).err.length,'특정 선발 지시 합의 실패');
+  const raw=simGame(d,U,opp,false), rec=gameRecord(d,U,opp,raw,'정규시즌');keepGame(rec);
+  const seen=raw.S.h.gpSitu.st;
+  ok(seen.length===1&&seen[0].r.vs===p.id&&seen[0].used===0,'다른 차전의 선발 지시까지 적용');
+  const alt={tid:U};gpSitStart(alt,{tid:opp,sp:q},D.situ);
+  ok(alt.gpSitu.st[0].skip==='예상 선발 변경'&&alt.gpSitu.st[1].r.vs===q.id,'선발 변경 사유 누락');
+  const next=gpSeriesPreview(gpNextMatch(),gplDefault());
+  ok(next.starts[0].no===2&&next.starts[1].no===3,'1차전 결과 뒤 다시 1차전 표시');
+  ok(gpTrends(0,{sp:p.id}).n===1&&gpTrends(0,{sp:q.id}).n===0,'실제 선발 필터 오류');
+  G.mail.push({day:d-18,read:false,id:'ask',imp:true,acts:[{a:'evPick'}]});
+  G.day=d+15;gpSeriesOpenDay();
+  ok(pre.read&&!G.mail.find(x=>x.id==='ask').read,'새 소식 없는 날 오래된 보고서 또는 처리할 업무 변경');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;

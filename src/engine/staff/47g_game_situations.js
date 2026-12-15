@@ -91,6 +91,9 @@ function gpSitWhen(r){
   return [r.op!=null?tshort(r.op)+'전':'',r.vs!=null?'선발 '+(G.players[r.vs]?.name||'기존 지정 투수')+' 상대':'',range,...Object.entries(choices).map(([key,o])=>(key!=='arm'||r.vs==null)&&r[key]&&o[r[key]]),r.pc?r.pc+'구 이상':''].filter(Boolean).join(' · ')||'항상';
 }
 const gpSitLabel=r=>gpSitWhen(r)+' → '+GP_TAC[r.k][0]+' '+GP_SIT_ACT[r.k][r.a];
+/* Two opposing pitchers may have the same name. Compare the canonical
+   instruction itself, independent of presentation, source and on/off. */
+const gpSitEqual=(a,b)=>['k','a','from','to','score','on','outs','bat','hand','arm','pc','op','vs'].every(k=>a[k]===b[k]);
 function gpSitLead(r,l){
   if(r.k==='cl'&&r.a==='more'&&l!==0)return false;
   if(!r.score)return true;
@@ -123,7 +126,7 @@ function gpSitCovers(q,r){
 function gpSitStart(s,o,rows){
   if(WORLD_BUILD||s.farm||s.fest||o.farm||o.fest||s.tid!==G.user||G.unemp)return;
   const current=gpSeriesLive();
-  const planned=current?.op===o.tid&&current.expected?.find(q=>q.d===G.day&&(!q.dh||q.dh===RAIN_GI?.i))?.id;
+  const planned=current?.op===o.tid&&current.expected?.find(q=>q.d===G.day&&(!q.dh||q.dh===rrGi(s.tid,G.day)))?.id;
   const active=gpSitFix(rows).filter(r=>!r.off&&(r.op==null||r.op===o.tid)&&
     (r.vs==null||r.vs===o.sp?.id||r.vs===planned));
   if(!active.length)return;

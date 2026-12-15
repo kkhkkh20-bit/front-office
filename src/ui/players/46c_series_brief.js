@@ -5,7 +5,7 @@ function gpSeriesPill(s){
   return `<div class="gpx-tabs seg" role="group" aria-label="시리즈 회의">${tabs.map(([v,l])=>gpToolButton('view',v,l,v===s.panel?'on':'',false,`aria-pressed="${v===s.panel}"`)).join('')}</div>`;
 }
 function gpStarterPicked(D,r){
-  return !!r&&D.situ.some(q=>!q.off&&gpSitLabel(q)===gpSitLabel(r));
+  return !!r&&D.situ.some(q=>!q.off&&gpSitEqual(q,r));
 }
 function gpSeriesDirty(s){
   return ['situ','lnR','lnL'].some(k=>!gpSame(k,s.D,s.next));
@@ -79,7 +79,7 @@ function gpSeriesAction(s,a,v){
     const rule=s.series.starts[+v]?.rule;
     if(!rule)return;
     const picked=gpStarterPicked(s.next,rule);
-    const rest=s.next.situ.filter(q=>gpSitLabel(q)!==gpSitLabel(rule));
+    const rest=s.next.situ.filter(q=>!gpSitEqual(q,rule));
     if(!picked&&rest.filter(q=>q.k==='st').length>=GP_SIT_MAX){
       s.err='도루 지시가 가득 찼습니다. 팀 작전에서 한 자리를 비워 주세요.';return;
     }

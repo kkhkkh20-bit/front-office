@@ -134,6 +134,9 @@ function gpRivalDraft(D,choice,remove=false){
   const keep=list.filter(x=>x.via?.slice(0,-1)!==r.via.slice(0,-1));
   const rules=choice.rules||[r];
   if(!remove&&keep.filter(x=>x.k===r.k).length+rules.length>GP_SIT_MAX)return null;
-  const specific=keep.filter(q=>q.k===r.k&&q.vs!=null&&!q.via);
-  return {...D,situ:gpSitFix(remove?keep:[...specific,...rules,...keep.filter(q=>!specific.includes(q))])};
+  /* Retain the relative order of all manual rows. A named starter for
+     this opponent already chosen by the user takes precedence. */
+  const at=keep.reduce((n,q,i)=>q.k===r.k&&q.op===r.op&&q.vs!=null&&!q.via?i+1:n,0);
+  if(!remove)keep.splice(at,0,...rules);
+  return {...D,situ:gpSitFix(keep)};
 }

@@ -140,6 +140,9 @@ function gpSeriesBoundary(x){
   return true;
 }
 function gpSeriesOpenDay(){
+  /* There may be no incoming mail between games. Age these reference
+     reports on schedule without pruning anyone else's inbox or tasks. */
+  for(const m of G.mail)if(m.gpBrief&&!m.read&&!m.imp&&!m.oid&&G.day-m.day>14)m.read=true;
   const x=gpSeriesLive();
   if(x&&x.d<=G.day&&gpSeriesBoundary(x))gpSeriesClose(x);
 }

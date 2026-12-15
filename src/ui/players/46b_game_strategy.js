@@ -127,7 +127,7 @@ function gpRuleView(s){
   const {k,rows,D}=s, btn=gpToolButton, [l,options]=GP_TAC[k];
   const full=rows.length>=GP_SIT_MAX, active=rows.filter(r=>!r.off).length;
   const samples=GP_SIT_SAMPLES[k].map((q,i)=>{
-    const r=gpSitClean({k,...q}), already=rows.some(p=>gpSitLabel(p)===gpSitLabel(r));
+    const r=gpSitClean({k,...q}), already=rows.some(p=>gpSitEqual(p,r));
     return btn('quick',i,(already?'✓ ':'＋ ')+gpSitWhen(r)+' → '+GP_SIT_ACT[k][r.a],'gps-quick',full||already);
   }).join('');
   const items=rows.map((r,i)=>{
@@ -177,7 +177,7 @@ function gpRuleAction(s,a,v){
     const r=gpSitClean(a==='keep'?s.edit:{k,...GP_SIT_SAMPLES[k][i]});
     const at=a==='keep'?s.at:null;
     if(!r||gpRuleWarning(r)){s.err=r?gpRuleWarning(r):'조건을 다시 확인하세요.';return;}
-    if(rows.some((q,j)=>j!==at&&gpSitLabel(q)===gpSitLabel(r))){s.err='같은 지시가 이미 있습니다.';return;}
+    if(rows.some((q,j)=>j!==at&&gpSitEqual(q,r))){s.err='같은 지시가 이미 있습니다.';return;}
     if(at!=null)rows[at]=r;
     else if(rows.length<GP_SIT_MAX)rows.push(r);
     s.edit=null; return 'top';
@@ -196,7 +196,7 @@ function gpRuleOpen(k,el){
 
 function gpChoicePicked(D,x){
   const picked=D.situ.filter(r=>r.via===x.via);
-  return picked.length===x.rules.length&&x.rules.every((r,i)=>!picked[i].off&&gpSitLabel(picked[i])===gpSitLabel(r));
+  return picked.length===x.rules.length&&x.rules.every((r,i)=>!picked[i].off&&gpSitEqual(picked[i],r));
 }
 function gpMatchupView(s){
   if(s.panel==='series')return gpSeriesView(s);
