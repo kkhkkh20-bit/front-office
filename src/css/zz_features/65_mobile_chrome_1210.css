@@ -4,17 +4,22 @@
    and opens on tap (A.blkTg), the ? help toggle moves to the full menu sheet. */
 .bud-s,.tbar>.hbud{display:none}
 .menu-quick>.menu-help{display:none}
+/* The home workspace hides its subhead on tablets. Keep the compact budget in the top bar there too. */
+@media(max-width:1099px){
+ #app .shell:has(.home-workspace) .top .tbar>.hbud{display:inline-flex!important}
+ #app .top .tbar>.hbud{flex:none;align-items:center;justify-content:center;height:44px;min-height:44px!important;min-width:44px;padding:0 5px;margin:0;border-radius:10px;font-size:10px;line-height:15px;white-space:nowrap;background:var(--panel,#1b2229)}
+ #app .top .tbar>.hbud>.bud-f,#app .top .tbar>.hbud>.bud-m{display:none!important}
+ #app .top .tbar>.hbud>.bud-s{display:flex;flex-direction:column;align-items:flex-start}
+ #app .top .tbar>.hbud>.bud-s>i{font-style:normal;color:var(--muted,#9aa4b2)}
+ #app .top .tbar>.hbud>.bud-s b{font-size:12px;margin-left:2px}
+}
 @media(max-width:699px){
  #app .shell .subhead.notitle{display:none!important}
  #app .shell .subhead:not(.notitle)>.meta>.bud{display:none!important}
  #app .top .tbar>.club .cb-logo{display:none}
  #app .top .tbar>.club{min-width:0;flex:1 1 auto}
  #app .top .tbar>.club b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
- #app .top .tbar>.hbud{display:inline-flex!important;flex:none;align-items:center;justify-content:center;height:44px;min-height:44px!important;min-width:44px;padding:0 5px;margin:0;border-radius:10px;font-size:10px;line-height:15px;white-space:nowrap;background:var(--panel,#1b2229)}
- #app .top .tbar>.hbud>.bud-f,#app .top .tbar>.hbud>.bud-m{display:none!important}
- #app .top .tbar>.hbud>.bud-s{display:flex;flex-direction:column;align-items:flex-start}
- #app .top .tbar>.hbud>.bud-s>i{font-style:normal;color:var(--muted,#9aa4b2)}
- #app .top .tbar>.hbud>.bud-s b{font-size:12px;margin-left:2px}
+ #app .top .tbar>.hbud{display:inline-flex!important}
  #app .top .tbar{gap:4px}
  #app .top .tbar>.calbtn{width:40px;min-width:40px}
  .menu-quick>.menu-help{display:flex}
