@@ -1139,3 +1139,9 @@ See also [staff opinions and manager conversations](#staff-talk-1214).
 - The single file embeds the tab and Apple artwork. The site and web manifest reference hashed icons and retain the old 192/512 paths, scope and start URL. The tab crops only cloth. The embroidery fits inside 37.6% of the maskable width from the centre.
 - Passed 12-11 (135) and 11-09b (43) on the builder. Merged `c2642affd` and passed both builds, static, fresh-world and RNG comparison, 패치 12-12 (1), 패치 사진 12-12 (1), 11-09b (43) and five site/title tests.
 - Chromium checked 1366×768 and 390×844, standalone icons, installability and a same-profile update from `6fa747459`. The previous and new icon bytes differ and local storage survived. No physical launcher test.
+
+## 2026-12-15 · codex-qc-1213 · Library and inbox recovery
+
+- [Reproduction and checks](qc-1213.md#library-and-inbox-recovery--dec-15-utc) · [Korean titles](qc-1213-list.md) · [Second full audit with replay commits](qc-1213-rules.md#rule-audit-at-c2fa5fa42). Of 4,927 titles at `c2fa5fa42`, 4,905 passed there and 22 passed on documented replays. The next registry is `c2642affd`, 5,080 titles.
+- Roster imports now stop at a cancelled write. Library failures preserve recoverable data and allow retry. Inbox rows and shortcuts reveal the requested article after marking it read. Re-run `tools/check-roster-cancel-1215.cjs` and `tools/check-inbox-1213.cjs`. Integrated `a005f4d4b` at `e5ae64c2e`. Both builds, site, static, 318 units, 32 focused rules and both browser tests passed. The production engine is unchanged.
+- The 16-team expansion career reached Jan 2038. The last four years passed regular and postseason reconciliation. The 12-season file passed the packer and all 34 available redraw comparisons. First entry into player views wrote manager cache data, under separate investigation.
