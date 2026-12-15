@@ -35919,12 +35919,12 @@ T('[QC 12-15 예상 대진] 단일 리그 시절을 조회한 뒤 개막 전 양
   const y=G.year-1,T=G.teams.map(t=>t.id),order=T.map((tid,i)=>({tid,w:90-i,l:54+i,t:0}));
   G.ps=null;G.last=null;G.history=[{y,order,champ:T[0],runner:T[1],ps:{ks:[T[0],T[1],4,2]}}];
   const before=JSON.stringify(G),n=__rngCalls(),Q=eval(__psBracketReviewSrc());
-  const options=()=>Q.UI.psOptions.map(o=>o[0]);
+  const options=()=>(Q.UI.psOptions||[]).map(o=>o[0]);
   const live=Q.psBracket();ok(live.includes('예상')&&options().join()===[y,G.year].join(),'올해 예상·지난 대진 선택 누락');
-  Q.UI.psY=y;const old=Q.psBracket();
+  Q.UI.psY=y;Q.UI.psOptions=null;const old=Q.psBracket();
   ok(old.includes(y+' 포스트시즌')&&options().join()===[y,G.year].join(),'단일 리그로 이동하니 올해 양대 리그 예상 선택지가 사라짐');
-  Q.UI.psY=G.year;const again=Q.psBracket();
-  ok(again===live&&again.includes('지난 시즌 정규시즌 순위 기준 예상 대진'),'지난 시즌 순위를 쓴 예상 대진으로 복귀 실패');
+  Q.UI.psY=G.year;Q.UI.psOptions=null;const again=Q.psBracket();
+  ok(again===live&&options().join()===[y,G.year].join()&&again.includes('지난 시즌 정규시즌 순위 기준 예상 대진'),'지난 시즌 순위를 쓴 예상 대진으로 복귀 실패');
   ok(JSON.stringify(G)===before&&__rngCalls()===n,'시즌 조회 중 저장·난수 변동');
 });
 `;
