@@ -243,12 +243,12 @@ body #sheet .sheet.detail-page{position:relative;inset:auto;width:100%;max-width
 .asf-card{min-width:0}
 .asf{position:relative;width:100%;max-width:min(100%,calc(100dvh - 380px));min-width:280px;aspect-ratio:1;margin:6px auto 0;border-radius:8px;overflow:hidden;container-type:inline-size}
 .asf>svg{position:absolute;inset:0;width:100%;height:100%;display:block}
-.asf-p{position:absolute;transform:translate(-50%,-50%);width:21%;display:grid;justify-items:center;gap:1px;padding:0;border:0;background:none;color:#fff;font:inherit;cursor:pointer;line-height:1.15;text-align:center}
-.asf-p .av{width:clamp(28px,11cqw,58px);height:clamp(28px,11cqw,58px);border-radius:50%;border:2px solid #fff;background:#1d2833;object-fit:cover;box-shadow:0 1px 4px #0008}
-.asf-p.me .av{border-color:var(--team-hi,#ffd166)}
-.asf-p i{font-style:normal;padding:0 4px;border-radius:3px;background:#0009;font-size:clamp(9px,2.6cqw,12px);font-weight:700;color:#ffe08a;text-shadow:0 1px 2px #000}
-.asf-p b{max-width:100%;padding:0 4px;border-radius:3px;background:#000a;font-size:clamp(10px,3cqw,14px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.asf-p em{font-style:normal;font-size:clamp(9px,2.5cqw,12px);color:#e6edf3;text-shadow:0 1px 2px #000}
+.asf .asf-p{position:absolute;transform:translate(-50%,-50%);width:21%;display:grid;justify-items:center;gap:1px;padding:0;border:0;background:none;color:#fff;font:inherit;cursor:pointer;line-height:1.15;text-align:center}
+.asf .asf-p .av{width:clamp(28px,11cqw,58px);height:clamp(28px,11cqw,58px);border-radius:50%;border:2px solid #fff;background:#1d2833;object-fit:cover;box-shadow:0 1px 4px #0008}
+.asf .asf-p.me .av{border-color:var(--team-hi,#ffd166)}
+.asf .asf-p i{font-style:normal;padding:0 4px;border-radius:3px;background:#0009;font-size:clamp(9px,2.6cqw,12px);font-weight:700;color:#ffe08a;text-shadow:0 1px 2px #000}
+.asf .asf-p b{max-width:100%;padding:0 4px;border-radius:3px;background:#000a;font-size:clamp(10px,3cqw,14px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.asf .asf-p em{font-style:normal;font-size:clamp(9px,2.5cqw,12px);color:#e6edf3;text-shadow:0 1px 2px #000}
 .asf-pen{margin:8px 0 0;line-height:1.7}
 /* 우승 트로피 진열장: 금(우승)·은(준우승)·동(정규 1위) */
 .ws-frame>.trc-page,.ws-frame>.asg-page{flex:1 1 auto;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:8px}

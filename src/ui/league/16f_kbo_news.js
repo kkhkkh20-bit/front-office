@@ -3,24 +3,25 @@
  Filters: category chips use data-a="wk" (UI.wk; an old wire kind in UI.wk still filters by that kind), team chips data-a="kbt" (UI.kbt).
  Rows link to the player (pAttr) and the club (lteamGo). PC: fmx-fit boxes, lists scroll inside boxes (no page scroll). */
 const KBN_CL={pl:'선수',rec:'기록',mv:'이적',inj:'부상',inc:'사건·징계',mgr:'감독',game:'경기',lg:'협회',club:'구단',kr:'국내 리그 출신'};
-function kbnFilter(){ const k=UI.wk||'', cat=KBN_CATS.some(c=>c[0]===k)?k:'', tid=cat==='team'&&UI.kbt!=null&&G.teams[UI.kbt]?+UI.kbt:null;
-  let L=kbnFeed({c:cat||'all',tid}); if(k&&!cat)L=L.filter(x=>x.k===k); return {L,cat,tid}; }
-function kbnChips(cat,fx){ const all=kbnFeed();
-  const cnt=c=>c==='all'||c==='team'?all.length:all.filter(x=>x.c===c).length;
-  const ch=`<div class="chips${fx?' fx-chips':''} kbn-chips">${KBN_CATS.map(([c,l])=>`<button data-a="wk" data-v="${c==='all'?'':c}" class="${(cat||'all')===c&&(c!=='all'||!UI.wk)?'on':''}">${l}${c==='team'?'':` ${cnt(c)}`}</button>`).join('')}</div>`;
+const FAN_NEWS_CATS=[...KBN_CATS.slice(0,2),['desk','썰·논쟁'],...KBN_CATS.slice(2)];
+function kbnFilter(){ const k=UI.wk||'', cat=FAN_NEWS_CATS.some(c=>c[0]===k)?k:'', tid=cat==='team'&&UI.kbt!=null&&G.teams[UI.kbt]?+UI.kbt:null;
+  let L=fanLeagueFeed({c:cat||'all',tid}); if(k&&!cat)L=L.filter(x=>x.k===k); return {L,cat,tid}; }
+function kbnChips(cat,fx){ const all=fanLeagueFeed();
+  const cnt=c=>c==='all'||c==='team'?all.length:all.filter(x=>c==='desk'?x.src==='desk':x.c===c).length;
+  const ch=`<div class="chips${fx?' fx-chips':''} kbn-chips">${FAN_NEWS_CATS.map(([c,l])=>`<button data-a="wk" data-v="${c==='all'?'':c}" class="${(cat||'all')===c&&(c!=='all'||!UI.wk)?'on':''}">${l}${c==='team'?'':` ${cnt(c)}`}</button>`).join('')}</div>`;
   const tm=cat==='team'?`<div class="kbn-tms">${G.teams.map(t=>`<button class="kbn-tm${+UI.kbt===t.id?' on':''}" data-a="kbt" data-v="${t.id}" title="${esc(tname(t.id))}">${badge(t.id,20)}<span>${esc(tnick(t.id))}</span></button>`).join('')}</div>`:'';
   return ch+tm; }
-function kbnRow(x,fx){ const p=x.ref!=null?G.players[x.ref]:null, tb=x.tid!=null&&G.teams[x.tid]?`<button class="kbn-b" data-a="lteamGo" data-v="${x.tid}" title="${esc(tname(x.tid))}">${badge(x.tid,fx?16:22)}</button>`:`<span class="av ini wire-assoc">${ASSOC.s}</span>`;
-  return `<div class="kbn-it${x.k==='레전드'&&x.b?' kbn-legend':''}${x.tid===G.user?' me':''}"${pAttr(x.ref)}>${tb}<div class="kbn-m"><b>${lk(x.t)}</b>${x.b?`<p>${lk(x.b)}</p>`:''}<span class="kbn-s"><span class="pill">${esc(KBN_CL[x.c]||x.k||'소식')}</span> ${dsh(x.d)}${p&&p.team!=null&&x.tid!==p.team?` · 지금 ${esc(tshort(p.team))}`:''}</span></div></div>`; }
+function kbnRow(x,fx,side=false){ const link=x.desk?fanThreadLink(x):lk, p=x.ref!=null?G.players[x.ref]:null, tb=x.tid!=null&&G.teams[x.tid]?`<button class="kbn-b" data-a="lteamGo" data-v="${x.tid}" title="${esc(tname(x.tid))}">${badge(x.tid,fx?16:22)}</button>`:`<span class="av ini wire-assoc">${ASSOC.s}</span>`;
+  return `<div class="kbn-it${x.desk?' kbn-desk':''}${x.blind?' nolink':''}${x.k==='레전드'&&x.b?' kbn-legend':''}${x.tid===G.user||x.clubs?.includes(G.user)?' me':''}"${pAttr(x.ref)}>${tb}<div class="kbn-m"><b>${link(x.t)}</b>${x.b?`<p>${link(x.b)}</p>`:''}<span class="kbn-s"><span class="pill">${esc(GAL_DESK_STAGES[x.desk]||KBN_CL[x.c]||x.k||'소식')}</span> ${dsh(x.d)}${p&&p.team!=null&&x.tid!==p.team?` · 지금 ${esc(tshort(p.team))}`:''}</span>${side?'':fanFeedControls(x)}</div></div>`; }
 function wireView(){ if(fmOn())return wireFm(); const {L,cat,tid}=kbnFilter();
   const body=cat==='team'&&tid==null?'<p class="small muted">구단을 고르면 그 구단 소식만 봅니다.</p>':L.length?(()=>{ const P=pager('kbn'+(UI.wk||'')+(tid??''),L.slice(0,300),15); return `<div class="kbn-l">${P.items.map(x=>kbnRow(x,false)).join('')}</div>${P.bar}${kbnMore(L.length,300)}`; })():'<p class="small muted">날짜를 진행하면 모든 구단의 경기·선수·이적·부상·징계 소식이 쌓입니다.</p>';
   return csec('리그 뉴스',kbnChips(cat,false)+body,`<button class="btn small" data-a="go" data-v="league:world">해외 뉴스 ›</button>`); }
 /* list end (review 4): the box header counts every item, the PC list shows the newest N -> say so at the end instead of stopping silently */
 const kbnMore=(n,k,hint)=>n>k?`<div class="kbn-more">최근 ${k}건까지 보여 줍니다(전체 ${n}건). ${hint||'위 분류·구단별로 좁혀 보세요.'}</div>`:'';
-function wireFm(){ const {L,cat,tid}=kbnFilter(), all=kbnFeed();
+function wireFm(){ const {L,cat,tid}=kbnFilter(), all=fanLeagueFeed();
   const list=cat==='team'&&tid==null?'<p class="fx-none">구단을 고르면 그 구단 소식만 봅니다.</p>':L.length?`<div class="fx-scr kbn-l">${L.slice(0,200).map(x=>kbnRow(x,true)).join('')}${kbnMore(L.length,200)}</div>`:'<p class="fx-none">날짜를 진행하면 모든 구단의 경기·선수·이적·부상·징계 소식이 쌓입니다.</p>';
-  const side=(cls,t,cs,none)=>{ const S=all.filter(x=>cs.includes(x.c)); return fxBox(cls,fxHead(t,S.length?`${S.length}건`:'소식 없음'),S.length?`<div class="fx-scr kbn-l">${S.slice(0,40).map(x=>kbnRow(x,true)).join('')}${kbnMore(S.length,40,'리그 뉴스의 분류 칩으로 모두 볼 수 있습니다.')}</div>`:`<p class="fx-none">${none}</p>`); };
-  return `<div class="fmx fmx-fit fmx-wire nolink ws-own">${fxBox('fxw-all',fxHead('리그 뉴스',`${L.length}건${cat&&cat!=='all'?' · '+esc((KBN_CATS.find(c=>c[0]===cat)||[])[1]||''):UI.wk?' · '+esc(UI.wk):''}`),kbnChips(cat,true)+list,fxBtn('go','league:world','해외 뉴스')+fxBtn('go','transfer:moves','이적 현황')+fxBtn('go','club:fans','우리 구단 기사'))}${side('fxw-mv','이적·계약',['mv'],'트레이드·FA·외국인 계약 소식이 쌓입니다.')}${side('fxw-st','사건·징계·감독',['inc','mgr'],'징계·감독 거취·스태프 소식이 쌓입니다.')}</div>`; }
+  const side=(cls,t,cs,none)=>{ const S=all.filter(x=>cs.includes(x.c)); return fxBox(cls,fxHead(t,S.length?`${S.length}건`:'소식 없음'),S.length?`<div class="fx-scr kbn-l">${S.slice(0,40).map(x=>kbnRow(x,true,true)).join('')}${kbnMore(S.length,40,'리그 뉴스의 분류 칩으로 모두 볼 수 있습니다.')}</div>`:`<p class="fx-none">${none}</p>`); };
+  return `<div class="fmx fmx-fit fmx-wire nolink ws-own">${fxBox('fxw-all',fxHead('리그 뉴스',`${L.length}건${cat&&cat!=='all'?' · '+esc((FAN_NEWS_CATS.find(c=>c[0]===cat)||[])[1]||''):UI.wk?' · '+esc(UI.wk):''}`),kbnChips(cat,true)+list,fxBtn('go','league:world','해외 뉴스')+fxBtn('go','transfer:moves','이적 현황')+fxBtn('go','club:news','우리 구단 기사'))}${side('fxw-mv','이적·계약',['mv'],'트레이드·FA·외국인 계약 소식이 쌓입니다.')}${side('fxw-st','사건·징계·감독',['inc','mgr'],'징계·감독 거취·스태프 소식이 쌓입니다.')}</div>`; }
 /* 해외 뉴스: KBO 출신 해외파(35c_ovs_feed) 먼저, 해외 리그 순위·우승, 포스팅·해외 이적 */
 function worldNewsRows(c,fx){ const L=kbnWorld({c}); return L.map(x=>`<div class="kbn-it"${pAttr(x.ref)}><span class="av ini wire-assoc">${x.c==='kr'?'국내':x.c==='lg'?'해외':'이적'}</span><div class="kbn-m"><b>${lk(x.t)}</b>${x.b?`<p>${lk(x.b)}</p>`:''}<span class="kbn-s"><span class="pill">${esc((KBN_WCATS.find(z=>z[0]===x.c)||[])[1]||'')}</span> ${dsh(x.d)}</span></div></div>`); }
 function worldLeaders(){ if(typeof ovlTable!=='function'||!G.ovl)return ''; const out=[];

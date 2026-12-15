@@ -43,7 +43,7 @@ function edtCell(p,k){ if(k.startsWith('rx.')){ const v=rt2Applies(p,k.slice(3))
   if(k==='pop')return String(Math.round(p.pop||0)); if(k.startsWith('px.'))return p.isP?'':String(pexpOf(p)[k.slice(3)]||0);
   if(k==='subPos')return edtSubPos(p); /* 12-13: read-only list; edited per position in the player window (px.*) */
   if(k==='injClear'||k==='clrStats')return ''; if(k==='injNow')return edtHurt(p)?injNow(p):'';
-  if(k==='styFix')return (p.isP?[]:playStyleFixed(p)).map(x=>PLAY_STYLE[x].l).join(', ');
+  if(k==='styFix')return (edrStyFixed(p)).map(x=>PLAY_STYLE[x].l).join(', ');
   if(k==='recNow'){ const n=(p.hist||[]).filter(h=>h.y===G.year&&h.src!=='import').reduce((a,h)=>a+(h.g||0),0); return n?n+'경기':''; }
   return exlText(exlBulkCells(p)[k]); }
 /* cells the table shows as read-only */
@@ -164,7 +164,7 @@ function edtBulk(pend,ids,op){ const out={n:0,skip:[]}, k=op&&op.k, mode=op&&op.
       v=String(x); }
     else if(mode==='styAdd'||mode==='styDel'){ if(k!=='sty'){ no('특성 칸이 아닙니다.'); continue; } const t=edtStyKeysOf(op.v)[0]; if(!t){ no('특성을 골라 주세요.'); continue; }
       if(!!PS_PIT[t]!==!!p.isP){ no(PS_PIT[t]?'투수 특성입니다.':'타자 특성입니다.'); continue; }
-      const fixed=p.isP?[]:playStyleFixed(p), L=edtStyKeysOf(cur).filter(x=>!fixed.includes(x));
+      const fixed=edrStyFixed(p), L=edtStyKeysOf(cur).filter(x=>!fixed.includes(x));
       if(mode==='styDel'){ if(!L.includes(t))continue; v=edtStyText(L.filter(x=>x!==t)); }
       else { if(L.includes(t)||fixed.includes(t))continue; if(L.length+fixed.length>=PLAY_STYLE_MAX){ no(`특성이 ${PLAY_STYLE_MAX}개라 더 넣을 수 없습니다.`); continue; } v=edtStyText([...L,t]); } }
     else return out;
@@ -176,7 +176,7 @@ function edtCopy(pend,srcId,ids,grp){ const src=G.players[srcId], out={n:0,skip:
   const keys=edtCols(src.isP?'P':'B',src.team==null?EDT_FA:src.team,grp).map(c=>c[0]).filter(k=>!EDT_BULK_SKIP.has(k));
   for(const id of ids){ const p=G.players[id]; if(!p||id===srcId)continue; if(!!p.isP!==!!src.isP){ out.skip.push({name:p.name,why:src.isP?'투수 값은 투수에게만 복사합니다.':'타자 값은 타자에게만 복사합니다.'}); continue; }
     let n=0; for(const k of keys){ if(edtLocked(p,k)||edtLocked(src,k))continue; let v=edtCell(src,k);
-      if(k==='sty'){ const fx=p.isP?[]:playStyleFixed(p); v=edtStyText(edtStyKeysOf(v).filter(x=>!fx.includes(x)&&!playStyleClash(fx,x)).slice(0,Math.max(0,PLAY_STYLE_MAX-fx.length))); }
+      if(k==='sty'){ const fx=edrStyFixed(p); v=edtStyText(edtStyKeysOf(v).filter(x=>!fx.includes(x)&&!playStyleClash(fx,x)).slice(0,Math.max(0,PLAY_STYLE_MAX-fx.length))); }
       if(edtSet(pend,id,k,v))n++; }
     if(n)out.n++; }
   return out; }

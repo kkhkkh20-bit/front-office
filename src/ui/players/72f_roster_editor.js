@@ -7,7 +7,7 @@
 const RSE_TABS=[['p','선수','선수'],['c','구단','구단'],['s','기록','기록'],['f','스태프','스태프'],['m','정보','로스터']];
 const RSE_PAGE=50, RSE_UNDO=30, RSE_XLSX='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 const RSE_POS=['C','1B','2B','3B','SS','LF','CF','RF','DH'];
-const RSE_LISTS={병역:RS_MIL,등록:['정식','육성'],포지션:['P','SP','RP',...RSE_POS],투타:['우투우타','좌투좌타','우투좌타','좌투우타','우투양타','좌투양타'],외국인:['용병','아시아'],학력:['고졸','대졸'],역할:['타자','투수'],'다년 계약':['Y','N']};
+const RSE_LISTS={'특성 적용':['직접','추천'],병역:RS_MIL,등록:['정식','육성'],포지션:['P','SP','RP',...RSE_POS],투타:['우투우타','좌투좌타','우투좌타','좌투우타','우투양타','좌투양타'],외국인:['용병','아시아'],학력:['고졸','대졸'],역할:['타자','투수'],'다년 계약':['Y','N']};
 /* club columns that roster files do not change (shown for reference) */
 const RSE_CLUB_LOCK=['id','연고지','수용 인원','모기업'];
 const rseKey=t=>(RSE_TABS.find(x=>x[0]===t)||RSE_TABS[0])[2];
@@ -47,7 +47,7 @@ function rseUsedImages(s){ const out={};
     for(const r of sh.slice(1)){ const v=exlText(r?.[i]), src=v&&rseImg(s,v); if(src)out[dir+v.split(/[\\/]/).pop()]=src; } }
   return out; }
 function rseOpen(o){
-  const s=UI.rse={images:{},tab:'p',club:o.tenure||'',pos:'',q:'',sort:null,page:0,sel:{},undo:[],back:o.back||'main',libId:o.libId||null,src:o.data||null,
+  const s=UI.rse={images:{},hubParent:o.parent||null,tab:'p',club:o.tenure||'',pos:'',q:'',sort:null,page:0,sel:{},undo:[],back:o.back||'main',libId:o.libId||null,src:o.data||null,
     firstTool:o.tool,tableFile:o.tableFile,raw:!!o.raw,groups:o.tenure!=null?{p:'tenure'}:{},missing:false,sheets:null,check:null,stale:false,msg:'',bad:false,dirty:false,fail:false,fresh:!o.data,y:o.y||(o.back==='roster'&&!o.data?rsCreateYear():RS_Y0)};
   if(o.data&&o.data.sheets)s.y=rsSettings(o.data.sheets).y||RS_Y0;
   UI.sstep='rsedit'; rseBuild(); render(); window.scrollTo(0,0);
@@ -70,6 +70,7 @@ function rseKeepAutoCells(source,dest){
     unique.add(key);
   }
   const cols=labels=>labels.map(label=>[h.indexOf(label),H.indexOf(label)]).filter(([,i])=>i>=0);
+  const style=cols(['특성',RS_STYLE_MODE[1]]);
   const ratings=keys=>cols([...keys.map(k=>EDR_RL[k]),exlRxLabel('vl'),exlRxLabel('vr')]);
   const bat=ratings(RS_AUTO_B), pit=ratings(RS_AUTO_P), velo=cols(['평균 구속']);
   const mix=cols(EXL_PITCH_COLS.filter(([k])=>k!=='ars.velo').map(c=>c[1]));
@@ -78,6 +79,11 @@ function rseKeepAutoCells(source,dest){
     if(!orig||duplicate.has(key))continue;
     const blank=([i])=>i<0||exlText(orig[i])==='';
     const clear=list=>{for(const pair of list)if(blank(pair))row[pair[1]]='';};
+    // Do not freeze rolled or suggested labels when opening the creator's source.
+    if(style.length===2&&blank(style[0])){
+      clear(style);
+      row[style[1][1]]=exlText(orig[style[1][0]]);
+    }
     if(Object.hasOwn(EXL_PIT_POS,exlText(row[H.indexOf('포지션')]).toUpperCase())){
       clear(pit); clear(velo);
       if(mix.every(blank))clear(mix);
@@ -129,7 +135,12 @@ function rseBuild(){
       s.bad=!!p.errors.length;
     }
     s.src=null;
-    if(!s.fresh&&(s.firstTool==='ai'||rseGroup(s)==='tenure'))rseMeta(s,RS_KEYS.title,rseCopyTitle(s));
+    if(s.hubParent&&!s.libId){
+      rseMeta(s,RS_KEYS.title,[...(s.hubParent.title||set?.title||'로스터')].slice(0,35).join('')+' 수정본');
+      rseMeta(s,RS_KEYS.author,hubNick());
+      rseMeta(s,RS_KEYS.desc,'');
+      if(!s.bad)s.msg='‘'+s.hubParent.title+'’의 사본을 편집합니다. 원본은 내 로스터에 남습니다.';
+    }else if(!s.fresh&&(s.firstTool==='ai'||rseGroup(s)==='tenure'))rseMeta(s,RS_KEYS.title,rseCopyTitle(s));
     if(rseGroup(s)==='tenure'&&s.club&&!rseClubs(s).includes(s.club)){
       s.club=''; s.msg='해당 구단 이름을 찾지 못해 모든 구단을 표시합니다. 구단을 선택해 주세요.';
     }
@@ -236,16 +247,27 @@ function rseSide(s){
 }
 /* 특성 picker (owner 12-13): the chip picker writes the cell, so a roster maker never types trait names */
 const rseStyKeys=v=>{ const t=exlText(v); if(!t||t==='없음')return []; return t.split(/[,·\/;]/).map(x=>x.trim()).map(x=>Object.keys(PLAY_STYLE).find(k=>k===x||PLAY_STYLE[k].l===x)).filter(Boolean); };
-function rseStyView(s){ const x=s.sty; if(!x)return ''; const sh=s.sheets['선수']||[], row=sh[x.i]||[], hd=rseHead(sh), name=exlText(row[hd.indexOf('이름')]), pos=exlText(row[hd.indexOf('포지션')]).toUpperCase(), isP=['P','SP','RP'].includes(pos)?true:pos?false:null, v=exlText(row[x.c]);
-  return `<div class="rv-w"><div class="rv sty-rv" role="dialog" aria-modal="true" aria-label="${esc(name||'선수')} 특성"><div class="sty-top"><b>${esc(name||'선수')} 특성</b><span class="small">${v?'지금: '+esc(v):'빈칸 · 게임이 정합니다'}</span></div>
-    <p class="sty-help">누르면 바로 칸에 들어가고, 다시 누르면 뺍니다. 리그를 만들 때 숨은 타격 성향으로 고정 특성(초구 공략·끈질긴 타석·당겨치기·밀어치기)이 붙는 선수는 그만큼 자리를 쓰고, 넘치는 특성은 뒤에서부터 뺍니다.</p>
+function rseStyView(s){ const x=s.sty; if(!x)return ''; const sh=s.sheets['선수']||[], row=sh[x.i]||[], hd=rseHead(sh), name=exlText(row[hd.indexOf('이름')]), pos=exlText(row[hd.indexOf('포지션')]).toUpperCase(), isP=['P','SP','RP'].includes(pos)?true:pos?false:null, v=exlText(row[x.c]), mode=exlText(row[hd.indexOf(RS_STYLE_MODE[1])]);
+  return `<div class="rv-w"><div class="rv sty-rv" role="dialog" aria-modal="true" aria-label="${esc(name||'선수')} 특성"><div class="sty-top"><b>${esc(name||'선수')} 특성</b><span class="small">${v?'현재 '+esc(v):mode==='직접'?'특성 없음':mode==='추천'?'기록으로 추천':'게임이 정합니다'}</span></div>
+    <p class="sty-help">누른 특성만 적용합니다. 최대 4개까지 고를 수 있고, 다시 누르면 빠집니다. 기록이나 플레이 메모로 추천도 받을 수 있습니다.</p>
     ${s.styMsg?`<p class="bad" role="status">${esc(s.styMsg)}</p>`:''}${styPickHtml({on:rseStyKeys(v),fixed:[],isP,act:'rseStyT'})}
-    <div class="row sty-acts"><button class="btn small" data-a="rseStySet" data-v="">비우기(게임이 정함)</button><button class="btn small" data-a="rseStySet" data-v="없음">특성 없음</button><button class="btn small primary" data-a="rseStyX">완료</button></div></div></div>`; }
-function rseStyPut(s,v){ const x=s.sty, sh=s.sheets['선수'], row=sh&&sh[x.i]; if(!row)return; if(String(row[x.c]??'')===v)return; s.undo.push({k:'선수',t:'p',i:x.i,c:x.c,v:row[x.c]??''}); if(s.undo.length>RSE_UNDO)s.undo.shift(); while(row.length<x.c)row.push(''); row[x.c]=v; rseTouched(s); }
+    <div class="row sty-acts"><button class="btn small" data-a="rseTraitOne">특성 추천</button><button class="btn small" data-a="rseStySet" data-v="">게임에 맡기기</button><button class="btn small" data-a="rseStySet" data-v="없음">특성 없음</button><button class="btn small primary" data-a="rseStyX">완료</button></div></div></div>`; }
+function rseStyPut(s,v){
+  const x=s.sty, sh=s.sheets['선수'], row=sh?.[x.i]; if(!row)return;
+  const mode=rseHead(sh).indexOf(RS_STYLE_MODE[1]);
+  if(String(row[x.c]??'')===v&&exlText(row[mode])===(v?'직접':''))return;
+  if(mode<0)rseSnap(s);
+  else{
+    s.undo.push({k:'선수',t:'p',i:x.i,traitRow:row.slice()});
+    if(s.undo.length>RSE_UNDO)s.undo.shift();
+  }
+  rseTraitWrite(sh,x.i,v);
+  rseTouched(s);
+}
 function rseView(){
   const s=UI.rse;
   const back=s&&s.back==='roster'?['roster','로스터 모드']:['main','시작 화면'];
-  const wrap=body=>`<div class="gut"><div class="wrap rse-wrap"><button class="lnk tsback" data-a="rseBack" data-v="${back[0]}">← ${s?.tool?.who?'선수 편집':s?.tool||s?.detail?'편집 표':back[1]}</button>${body}</div></div>`;
+  const wrap=body=>`<div class="gut"><div class="wrap rse-wrap"><button class="lnk tsback" data-a="rseBack" data-v="${back[0]}">← ${s?.tool&&(s.tool.who||s.detail)?'선수 편집':s?.tool||s?.detail?'편집 표':back[1]}</button>${body}</div></div>`;
   if(s?.tool)return wrap(rseToolView(s));
   if(s?.detail)return wrap(rseDetailView(s));
   if(!s)return wrap('<h2 class="ts-h">로스터 에디터</h2>');
@@ -257,7 +279,8 @@ function rseView(){
     <button class="lnk rse-name" data-a="rseTab" data-v="m" title="이름과 설명 고치기" data-rse-name>${esc(set.title||'이름 없는 로스터')}${set.ver?' · v'+esc(set.ver):''} · ${set.y}시즌</button>
     <span class="small bad" data-rse-dirty>${s.dirty?'저장 전':''}</span>
     <span class="rse-acts"><button class="btn small" data-a="rseUndo"${s.undo.length?'':' disabled'}>되돌리기</button><button class="btn small" data-a="rseExport">내보내기</button>
-    <button class="btn small" data-a="rseSave"${s.saving?' disabled':''}>저장</button><button class="btn small primary" data-a="rseSavePreview"${s.saving?' disabled':''}>저장 후 미리보기</button></span></div>
+    <button class="btn small" data-a="rseSave"${s.saving?' disabled':''}>저장</button><button class="btn small primary" data-a="rseSavePreview"${s.saving?' disabled':''}>저장 후 미리보기</button>
+      ${hubOk()?`<button class="btn small" data-a="rsePost"${s.saving?' disabled':''}>${s.hubParent?'수정본 올리기':'공유소에 올리기'}</button>`:''}</span></div>
     <div class="row rse-top"><div class="seg itabs" role="tablist">${RSE_TABS.map(([v,l])=>`<button data-a="rseTab" data-v="${v}" class="${s.tab===v?'on':''}" role="tab" aria-selected="${s.tab===v}">${l}</button>`).join('')}</div>
       <span class="rse-acts"><button class="btn small" data-a="rseAi">AI로 만들기</button><button class="btn small" data-a="rseTable">표 가져오기</button><button class="btn small" data-a="rsePictures">사진 한꺼번에</button><button class="btn small" data-a="rseTeams">구단 주고받기</button><label class="btn small">엑셀·ZIP 열기<input type="file" data-rse-file accept=".xlsx,.zip,.fopatch" aria-label="엑셀로 한꺼번에 고치기"></label></span></div>
     ${s.msg?`<p class="small rse-msg${s.bad?' bad':''}" role="status">${esc(s.msg)}</p>`:''}
@@ -286,7 +309,7 @@ Object.assign(A,{
   rseSty(v){ const s=UI.rse; if(!s)return; const [i,c]=String(v).split(':').map(Number); s.sty={i,c}; s.styMsg=''; render(); },
   rseStyT(k){ const s=UI.rse; if(!s||!s.sty||!PLAY_STYLE[k])return; const row=(s.sheets['선수']||[])[s.sty.i]; if(!row)return; const L=rseStyKeys(row[s.sty.c]), had=L.includes(k), N=had?L.filter(x=>x!==k):[...L,k];
     if(N.length>PLAY_STYLE_MAX){ s.styMsg=`특성은 ${PLAY_STYLE_MAX}개까지입니다. 하나를 빼고 고르세요.`; render(); return; }
-    for(const [a,b] of [['upper','level'],['contact','free'],['gbp','fbp'],['nibble','attack']])if(N.includes(a)&&N.includes(b)){ s.styMsg=`${PLAY_STYLE[a].l}과(와) ${PLAY_STYLE[b].l}은(는) 함께 가질 수 없습니다.`; render(); return; }
+    for(const [a,b] of RS_STYLE_PAIRS)if(N.includes(a)&&N.includes(b)){ s.styMsg=`${PLAY_STYLE[a].l}과(와) ${PLAY_STYLE[b].l}은(는) 함께 가질 수 없습니다.`; render(); return; }
     s.styMsg=''; rseStyPut(s,N.length?N.map(x=>PLAY_STYLE[x].l).join(', '):'없음'); render(); },
   rseStySet(v){ const s=UI.rse; if(!s||!s.sty)return; s.styMsg=''; rseStyPut(s,String(v||'')); render(); },
   rseStyX(){ const s=UI.rse; if(!s)return; s.sty=null; s.styMsg=''; render(); },
@@ -298,7 +321,7 @@ Object.assign(A,{
       const data=await rsReadFile(new File([rec.bytes],rec.name));
       if(UI.rs!==r||UI.sstep!=='roster'||copy&&r.sel!==id)return;
       // The preview shortcut always starts a copy, even for an editable draft.
-      rseOpen({back:'roster',libId:rec.editor&&!copy?id:null,raw:rec.editor,tool:assist?'ai':null,tenure,data}); }
+      rseOpen({back:'roster',parent:hubSource(rec),libId:rec.editor&&!copy?id:null,raw:rec.editor,tool:assist?'ai':null,tenure,data}); }
     catch(e){ r.msg=e.message||'파일을 열 수 없습니다.'; r.bad=true; render(); }
   },
   rseTab(v){ const s=UI.rse; if(!s||s.tab===v)return; s.tab=v; s.page=0; s.sel={}; s.missing=false; if(v!=='p'&&s.pos&&s.pos!=='B'&&s.pos!=='P')s.pos=''; rseMatchPosition(s); render(); },
@@ -306,7 +329,7 @@ Object.assign(A,{
   rsePg(v){ const s=UI.rse; s.page+=+v; render(); },
   rseUndo(){ const s=UI.rse, u=s&&s.undo.pop(); if(!u)return;
     if(u.addedImages)for(const name of u.addedImages)delete s.images[name];
-    if(u.book){ Object.assign(s.sheets,u.book); s.club=u.club; s.move=u.move; }else if(u.rows)s.sheets[u.k]=u.rows; else{ const row=s.sheets[u.k][u.i]; if(row)row[u.c]=u.v; }
+    if(u.book){ Object.assign(s.sheets,u.book); s.club=u.club; s.move=u.move; }else if(u.rows)s.sheets[u.k]=u.rows; else if(u.traitRow)s.sheets[u.k][u.i]=u.traitRow; else{ const row=s.sheets[u.k][u.i]; if(row)row[u.c]=u.v; }
     s.tab=u.t; s.sel={}; rseTouched(s); s.msg='되돌렸습니다.'; s.bad=false; render(); },
   rseAdd(){ const s=UI.rse, sh=rseSheet(s), head=rseHead(sh), row=head.map(()=>''), set=(h,v)=>{ const i=head.indexOf(h); if(i>=0)row[i]=v; };
     const club=s.club||rseClubs(s)[0]||'';
@@ -331,6 +354,7 @@ Object.assign(A,{
     s.sel={}; rseTouched(s); s.msg=L.length+'명을 '+s.move+'(으)로 옮겼습니다.'; s.bad=false; render(); },
   rseCheck(){ rseRunCheck(); render(); },
   rseSavePreview(){ return A.rseSave('preview'); },
+  rsePost(){ return A.rseSave('post'); },
   async rseSave(mode){
     const s=UI.rse;
     if(!s?.sheets||s.saving)return;
@@ -340,7 +364,8 @@ Object.assign(A,{
       if(!codec||UI.rse!==s)return;
       rseMeta(s,RS_KEYS.made,String(GAME_VER));
       rseRunCheck();
-      if(mode==='preview'&&(!s.check||s.stale||s.wantCheck||s.check.errors.length)){
+      const preview=mode==='preview'||mode==='post';
+      if(preview&&(!s.check||s.stale||s.wantCheck||s.check.errors.length)){
         s.msg=s.wantCheck?s.msg:'검사 결과의 오류를 고쳐 주세요. 지금 상태로 보관하려면 ‘저장’을 누르세요.'; s.bad=true; return;
       }
       const rev=s.revision, copy=mode==='copy';
@@ -348,6 +373,7 @@ Object.assign(A,{
       if(copy)rseMeta(target,RS_KEYS.title,rseCopyTitle(s));
       const {sheets,zip,bytes}=await rseFileBytes(target,codec), name=rseFileName(target,zip);
       const rec={editor:true,id:(!copy&&s.libId)||'r'+Date.now().toString(36)+Math.floor(Math.random()*1e6).toString(36),...rsFileMeta({sheets},{name}),added:Date.now(),bytes:new Uint8Array(bytes)};
+      if(s.hubParent)rec.hubParent=s.hubParent;
       const kept=await rsLibPut(rec);
       s.libId=rec.id; s.fresh=false; s.dirty=rev!==s.revision;
       if(copy&&!s.dirty)rseMeta(s,RS_KEYS.title,rec.title);
@@ -355,8 +381,9 @@ Object.assign(A,{
         copy?'사본을 저장했습니다. 지금부터 사본을 편집합니다.':'저장했습니다. 로스터 모드 목록에서 바로 고를 수 있습니다.';
       s.bad=!kept||s.dirty;
       if(UI.rs){ UI.rs.lib=null; UI.rs.libReq=false; if(UI.rs.sel===rec.id){ UI.rs.sel=null; UI.rs.preview=null; UI.rs.data=null; } }
-      if(mode==='preview'&&!s.dirty&&UI.rse===s&&UI.sstep==='rsedit'){
+      if(preview&&!s.dirty&&UI.rse===s&&UI.sstep==='rsedit'){
         UI.sstep='roster'; UI.rse=null; rsSt().tab='lib'; rsSt().q=''; window.scrollTo(0,0); await rsChoose(rec.id);
+        if(mode==='post'&&UI.title&&UI.sstep==='roster'&&UI.rs?.tab==='lib'&&UI.rs.sel===rec.id&&UI.rs.preview)A.rsPublish();
       }
     }catch(e){ s.msg='저장하지 못했습니다. '+(e.message||''); s.bad=true; }
     finally{ s.saving=false; if(UI.rse===s)render(); }

@@ -15,7 +15,7 @@ Object.assign(A,{
     castJump(next<0?L.length:next,false);
   },
   castEvent(v){const c=UI.cast;if(c&&(+v<c.k||+v===c.k&&c.completed===c.k)){castJump(+v,true);if((c.view||'field')!=='field')A.castView('field');}}, /* replay from the box score opens the field view too (Codex play review 12-02) */
-  cast(v){ const gi=+v; const g=G.games[gi]; if(!g||!g.pbp||!g.pbp.length)return; if(UI.castRet&&UI.castRet.parked&&UI.castRet.g===gi)return A.castResume(); UI.sheet=null;UI.posSheet=null;UI.game=null;UI.menu=false;UI.castRet=null; UI.cast={g:gi,k:0,play:true,pre:1,spd:UI.castSpd||1, /* 배속은 마지막에 고른 값을 이어 쓴다(사용자 요청 11-07: 다시 넣음) */mode:'hl',hold:UI._castHold?1:0}; UI._castHold=0; render(); }, /* 상단 위치·하위 탭도 '경기 중계'로 바꾼다 */
+  cast(v){ const gi=+v; const g=G.games[gi]; if(!g||!g.pbp||!g.pbp.length)return; if(UI.castRet&&UI.castRet.parked&&UI.castRet.g===gi)return A.castResume(); UI.sheet=null;UI.posSheet=null;UI.game=null;UI.menu=false;UI.castRet=null; UI.cast={g:gi,k:0,play:true,pre:1,spd:UI.castSpd||castDef().spd, /* 배속은 마지막에 고른 값을 이어 쓴다(사용자 요청 11-07: 다시 넣음; 12-15b: 새로고침 뒤에도) */mode:castDef().mode,hold:UI._castHold?1:0}; UI._castHold=0; render(); }, /* 상단 위치·하위 탭도 '경기 중계'로 바꾼다 */
   castExit(){ const c=UI.cast||UI.castRet, g=c&&G.games[c.g]; if(c&&c.hold&&!c.fin&&g&&(c.k||0)<(g.pbp||[]).length){ UI.cfm={k:'castClose',v:'',doc:{head:'중계',subj:'중계를 끝내고 결과를 볼까요?',lines:['나가면 이 경기의 최종 결과가 홈·순위·일정·소식에 바로 반영됩니다.','다른 화면만 잠깐 보려면 아래 메뉴를 누르세요. 중계는 그 자리에서 멈췄다가 \'중계 이어 보기\'로 다시 볼 수 있습니다.'],ok:'결과 보고 나가기',no:'계속 보기',noMail:true}}; cfmRender(); return; } A.castClose(); }, /* 끝나지 않은 중계는 나가기 전에 묻는다(플레이테스트 4 #3) */
   castResume(){ const c=UI.castRet; if(!c||!c.parked||!G.games[c.g])return; delete c.parked; UI.sheet=null;UI.posSheet=null;UI.game=null;UI.menu=false;UI.mail=null; UI.castRet=null; UI.cast=c; c.play=!!c.wasPlay&&c.k<G.games[c.g].pbp.length; renderSheet(); render(); window.scrollTo(0,0); },
   castClose(noCw){ const ul=!!((UI.cast&&UI.cast.ul)||(UI.castRet&&UI.castRet.ul)), asg=!!((UI.cast&&UI.cast.asg)||(UI.castRet&&UI.castRet.asg)); if(ul){ try{ ulcClear(); }catch(e){} } sndStopAll(); CT.tok++; CT.run=false; UI.cast=null; try{ if(history.state&&history.state.foCastView){ UI._castPop=1; history.back(); } }catch(e){} /* 기록 화면에서 나가면 넣어 둔 뒤로 가기 한 칸도 지운다 */ UI.castRet=null; if(asg){ try{ asgCastBack(); }catch(e){} } /* 올스타전 중계: 빌린 기록·진영을 돌려준다(77b_all_star_hub) */ if(G&&G.castHold){ delete G.castHold; save(); } /* 닫은 중계가 새로고침 뒤 다시 열리지 않게 저장(검수 11-07) */ render(); if(ul)ulcBack(); /* 래더 3D 지휘: 빌려 둔 경기·선수를 돌려준다 */ spoilFlush(); const cw=UI.cwAfter; UI.cwAfter=null; if(!noCw&&cw&&G.cwS&&G.cwS.id===cw)A.cwOpen(); }, /* 함께 본 경기: 중계를 닫으면 동석 결과 */
@@ -50,10 +50,10 @@ Object.assign(A,{
   psOpen(){ UI.it=UI.it||{}; UI.it.stand='ps'; A.go('league:stand'); },
   homeChamp(v){ const y=+v; UI.it=UI.it||{}; if(typeof bkYears==='function'&&bkYears().includes(y)){ UI.it.stand='ps'; UI.psY=y; UI.psSel='ks'; A.go('league:stand'); } else { UI.it.histv='champs'; A.go('league:hist'); } }, /* home recent champions (12-11): that year's bracket, else the champions history */
   castSnd(){ const on=!sndPref(); try{ localStorage.setItem('fo_snd',on?'1':'0'); }catch(e){} if(!on)sndStopAll(); else { sndInit(); if(UI.cast&&UI.cast.play)sndLoop('amb','amb',.33,1.2); } const b=document.getElementById('cs-snd'); if(b){ b.textContent=on?'소리 켬':'소리 끔'; b.setAttribute('aria-pressed',on); } },
-  castSpd(){ const c=UI.cast; if(!c)return; const L=[1,1.5,2,3]; c.spd=L[(L.indexOf(c.spd)+1)%L.length]; UI.castSpd=c.spd; const b=document.getElementById('cs-spd'); if(b)b.textContent=c.spd+'배속'; if(c.play)castRestart(); },
+  castSpd(){ const c=UI.cast; if(!c)return; const L=[1,1.5,2,3]; c.spd=L[(L.indexOf(c.spd)+1)%L.length]; UI.castSpd=c.spd; castDefSet('spd',c.spd); const b=document.getElementById('cs-spd'); if(b)b.textContent=c.spd+'배속'; if(c.play)castRestart(); },
   castMode(v){
     const c=UI.cast;if(!c||c.ul||c.recap||c.mode===v)return;
-    c.mode=castPace(v);
+    c.mode=castPace(v); castDefSet('mode',c.mode);
     document.querySelectorAll('.cs-mode button').forEach(b=>{
       b.classList.toggle('on',b.dataset.v===c.mode);b.setAttribute('aria-pressed',b.dataset.v===c.mode);
     });
@@ -149,7 +149,7 @@ Object.assign(A,{
   publicRosterSeason(v){publicRosterChange('season',v);},
   publicRosterPreset(v){publicRosterChange('preset',v);},
   publicRosterSort(v){publicRosterChange('sort',v);},
-  fbOpen(v){ UI.fbo=v; UI.fbf='all'; A.go('club:fans'); UI.it=UI.it||{}; UI.it.mg_club_fans='fans'; render(); }, /* the board itself (팬·언론 now opens on 뉴스 허브) */
+  fbOpen(v){ UI.fbo=v; UI.fbf='all'; A.go('club:fans'); UI.it=UI.it||{}; UI.it.mg_club_fans='fans'; render(); galFocus(v?'post':'start'); }, /* the board itself (팬·언론 now opens on 뉴스 허브) */
   fbo(v){ UI.fbo=UI.fbo===v?null:v; render(); },
   fbf(v){ UI.fbf=UI.fbf===v&&v!=='all'?'all':v; UI.fbo=null; render(); }, /* 12-08 gallery: the chip toggles off */
   nco(v){ UI.nco=UI.nco||{}; UI.nco[v]=!UI.nco[v]; render(); },
@@ -178,7 +178,7 @@ Object.assign(A,{
   tcash(v){ UI.trade.cash=+v||0; render(); },
   ntcAsk(v){ const [id,tid,b]=String(v).split(':'); const r=ntcAsk(+id,+tid,b==='1'); toast(r); if(UI.trade)UI.trade.msg=r; save(); render(); },
   tpropose(v){const tr=UI.trade; try{ const nm=ids=>ids.map(id=>G.players[id]?G.players[id].name:'').filter(Boolean).join(', '); const cs=tr.cash||0; tr.log=(tr.log||[]).filter(x=>x.tid===tr.tid).slice(-10); const pk=pkNorm(tr.pk), pn=L=>(L||[]).length?'지명권 '+L.map(pkName).join(', '):''; const gvT=[nm(tr.give),pn(pk.give),cs>0?'현금 '+money(cs):''].filter(Boolean).join(', '), gtT=[nm(tr.get),pn(pk.get),cs<0?'현금 '+money(-cs):''].filter(Boolean).join(', '); /* 지명권·현금도 문장에, 한쪽만 있을 때도 말이 되게 */ tr.log.push({tid:tr.tid,w:'me',t:gvT&&gtT?`${gvT}을(를) 보내고 ${gtT}을(를) 받고 싶습니다.`:gvT?`${gvT}을(를) 넘기겠습니다.`:`${gtT}을(를) 받고 싶습니다.`}); }catch(e){} const r=proposeTrade(tr.tid,tr.give,tr.get,tr.cash||0,tr.pk,v==='ys'?{ysRoom:true}:null); try{ tr.log=tr.log||[]; const m=String(r.msg||''), gm=r.ok||/단장(대행)?(:|이 |가 )/.test(m); /* 로스터·상한·육성선수 자리 같은 안내문은 단장 말풍선이 아니라 안내로 */ if(m)tr.log.push({tid:tr.tid,w:gm?'gm':'sys',t:m,f:r.ok?'smile':(r.counters&&r.counters.length)?'flat':'angry'}); for(const c of (r.counters||[]).slice(0,2))tr.log.push({tid:tr.tid,w:'gm',t:'이렇게라면 생각해 보겠습니다'+(c&&c.why?': '+String(c.why):'.'),f:'flat'}); }catch(e){} /* v='ys': 우리 육성선수 정리를 확인하고 제안(카페 11-25) */tr.msg=r.msg;tr.ok=r.ok;tr.counters=r.counters||null;if(r.ok){tr.give=[];tr.get=[];tr.cash=0;tr.pk=null;UI.stamp={fans:(()=>{ try{ return tradeFanLines(); }catch(e){ return []; } })(),msg:r.msg,grade:r.grade};sfx('cheer_hit',.5);sfx('confirm',.7);G.tsug=null;} else sfx('mitt',.4); save();render();},
-  tctrNo(){ const tr=UI.trade; tr.counters=null; tr.ok=false; tr.msg=`${tshort(tr.tid)} 단장의 수정 제안을 거절했습니다. 조건을 바꿔 다시 제안할 수 있습니다.`; render(); },
+  tctrNo(){ const tr=UI.trade; if(galDeskDecline(tr))save(); tr.counters=null; tr.ok=false; tr.msg=`${tshort(tr.tid)} 단장의 수정 제안을 거절했습니다. 조건을 바꿔 다시 제안할 수 있습니다.`; render(); },
   tctrEdit(v){ const tr=UI.trade; const c=(tr.counters||[])[+v]; if(!c)return; tr.give=[...c.give]; tr.get=[...c.get]; tr.cash=c.cash||0; tr.pk=c.pk||null; tr.counters=null; tr.ok=false; tr.msg='상대 단장의 수정 제안을 불러왔습니다. 고쳐서 다시 제안하세요(그대로 내면 그 조건을 수락하는 것과 같습니다).'; render(); }, /* 상대 조건을 출발점으로 다시 짠다 */
   tcounter(v){ const tr=UI.trade; const c=(tr.counters||[])[+v]; if(!c)return; const bk={give:[...tr.give],get:[...tr.get],cash:tr.cash,pk:tr.pk,counters:tr.counters,msg:tr.msg,ok:tr.ok,want:tr.want}; tr.give=[...c.give]; tr.get=[...c.get]; if(c.cash!=null)tr.cash=c.cash; if(c.pk)tr.pk=c.pk; tr.counters=null; A.tpropose();
     if(UI.cfm&&UI.cfm.k==='tpropose')UI.cfm.doc.noGo=()=>{ Object.assign(UI.trade,bk); render(); }; }, /* 상대가 낸 조건 그대로(현금·지명권 포함). 결재를 취소하면 작성하던 안과 역제안 카드로 돌아간다(검수 11-09v) */

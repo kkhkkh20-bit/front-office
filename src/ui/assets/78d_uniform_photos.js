@@ -5,6 +5,14 @@
 // edited cap use the same person's centred, measured photograph at all sizes.
 // Keep the original rejection guard in capSelfMask / capCrestBox intact.
 const KIT_CENTRED_CAPS={2:[183],4:[163],5:[172,176,177,178,179],8:[245,332,336]};
+// v18 thumbnails, indexed by club and saved slot. Downsampling blends
+// these crown edges with the wall. Use the width from the same HD pose,
+// in 128px units. The two patches also need the saturated-cloth mask to
+// clear the wing/cloud tips. Both still pass capCrownFits before repair.
+const KIT_SMALL_PANELS={
+  '2:167':{width:62,patch:[60,8,19,16]},'7:310':{width:62,patch:[59,4,17,16]},
+  '2:306':{width:57},'2:310':{width:59},'8:282':{width:62},'8:290':{width:61}
+};
 function kitPhotoSheets(a,b,kit){
   if(!kit)return faceSheets(a,b);
   const sheet=portrait29Sheets(a,b,kit);
@@ -15,7 +23,7 @@ function kitPhotoSheets(a,b,kit){
     const sheet=Math.floor(c/16),im=faceImg('world-staff:'+sheet,WORLD_STAFF_SHEETS[sheet]);
     if(!im)return [];
     const cs=b?310:128;
-    return [{im,cs,cell:c%16,cr:[0,0,cs,b?464:128,0],photo:{uniform:kit,world:true,mark:kitMark(kit)}}];
+    return [{im,cs,cell:c%16,cr:[0,0,cs,b?464:128,0],photo:{uniform:kit,world:true,mark:kitCapMark(kit)}}];
   }
   const coach=a.s==='f7c',editor=a.s==='f8'&&c<KIT_STAFF_PICKS.length,woman=a.s==='f8'&&!editor;
   if(coach&&c>=COACH25.offset||woman||editor){
@@ -40,6 +48,14 @@ function kitPhotoSheets(a,b,kit){
     return L;
   }
   const p27=portrait27Entry(a);
+  // These finished home photos include the real jacket or jersey. A new
+  // initial should never borrow a different pose or repaint the torso.
+  if(kit.homeLetter&&native&&!p27&&(coach&&a.t===tid||
+      a.s==='am'&&tid<TEAM_DEF.length&&a.t===photoTeamKey(tid))){
+    const L=faceSheets(a,b),mark=kitCapMark(kit);
+    for(const x of L)x.photo={uniform:kit,homeSlot:c,coach,mark};
+    return L;
+  }
   if((a.s==='p'||coach)&&!p27){
     // The first 100 home/road sets have native road photos at list size.
     const road=away&&a.v==='a'&&!b&&FACE6.away?.[tid];
@@ -69,7 +85,7 @@ function kitPhotoSheets(a,b,kit){
   const L=faceSheets(src,b);
   const same=a.u==null&&!kit.custom;
   for(const x of L){
-    const prev=x.photo||{},mark=same&&prev.mark||kitMark(kit);
+    const prev=x.photo||{},mark=kit.stitch?.initial?kitCapMark(kit):same&&prev.mark||kitMark(kit);
     x.photo={...prev,uniform:kit,mark,am,id:prev.id??c};
     if(p27){x.photo.p27=p27.family;x.photo.id=p27.n;}
     if(a.s==='f17'&&!prev.generated){
@@ -79,7 +95,72 @@ function kitPhotoSheets(a,b,kit){
   }
   return L;
 }
+// The v7/v21 home sheets have a baked-in white (club 6: gold) symbol.
+// Search only the front panel. The v21 neutral shot is a different pose,
+// so use its horizontal guide but stop at the gap above the brim. Staff
+// guides are indexed by the saved slot, even on a single-cell HD image.
+function kitHomeCapPatch(data,n,tid,staff,id){
+  const guide=staff?EXP_PORTRAIT_PATCHES['staff/'+n]?.[id]?.[0]:FACE21.photo.anchors[id];
+  if(!guide||tid>=TEAM_DEF.length)return guide;
+  const [ax,ay,aw,ah]=guide,scale=staff?1:n/384;
+  const cx=(ax+aw/2)*scale,cy=ay+ah/2,radius=staff?aw:aw*scale*.225;
+  const x0=Math.round(cx-radius*1.22),x1=Math.round(cx+radius*1.22);
+  const y0=staff?Math.max(0,Math.round(cy-radius)):0,y1=staff?Math.round(cy+radius*.88):Math.floor(n*.31);
+  let left=n,top=n,right=0,bottom=0,count=0;
+  for(let y=y0;y<=y1;y++){
+    if(!staff&&count>4&&y-bottom>radius*.25)break;
+    for(let x=x0;x<=x1;x++){
+      const i=4*(y*n+x),r=data[i],g=data[i+1],b=data[i+2];
+      const bright=staff?(tid===6?g>131&&r>172:tid===5?b>126&&g>150:Math.min(r,g,b)>109&&Math.max(r,g,b)>132):
+        tid===6?g>143&&r>172&&g-b>75:Math.min(r,g,b)>151&&Math.max(r,g,b)>199&&r-b<50;
+      if(!bright)continue;
+      left=Math.min(left,x);right=Math.max(right,x);
+      top=Math.min(top,y);bottom=Math.max(bottom,y);count++;
+    }
+  }
+  if(count<4||right-left>radius*1.8||bottom-top>radius*1.8)return null;
+  const pad=Math.round(n/144),y=Math.max(0,top-pad);
+  return [left-pad,y,right-left+1+2*pad,bottom-y+1+pad];
+}
+// Native v7/v21 homes share a pose across the club colourways, but have
+// no separate cap matte. Widths measured on the blue home strip with
+// capRefMask + kitCapProfile, in 128px cell units, by original slot.
+const KIT_STAFF_CAP_WIDTH=[
+  45,39,41,41,35,42,39,39,35,43,41,42,40,41,35,40,39,40,40,40,
+  40,45,39,35,36,39,35,41,41,41,42,42,43,42,40,40,46,40,43,42,
+  39,40,42,40,36,39,41,46,42,38,35,38,46,39,41,41,43,40,38,42
+];
+const KIT_GRAD_CAP_WIDTH=[
+  44,48,49,49,45,44,46,47,47,45,48,46,43,45,48,54,50,49,50,51,
+  53,49,49,50,46,47,50,53,50,49,48,52,51,48,47,46,42,48,44,43,
+  42,48,46,43,55,53,48,43,60,44,48,48,46,44,46,50,50,48,50,44,
+  47,50,45,53,53,48,48,45,49,48,48,45,41,41,47,44,46,44,49,55,
+  43,56,46,41,42,42,42,42,41,40,43,48,48,46,45,44,48,37,49,46,
+  44,44,52,49,49,46,47,51,45,50,50,50,51,47,48,46,49,47,53,50,
+  49,53,52,48,52,50,47,49,46,47,45,51,47,49,57,46,51,50,54,52,
+  49,52,54,48,53,53,51,56,56,49,54,51,52,47,49,54,50,47,55,50,
+  51,54,47,47,50,47,50,51,51,51,52,46,47,49,52,50,50,47,47,48,
+  49,51,51,56,56,51,52,55,53,52,51,46,47,53,56,45,57,49,52,50
+];
+function kitHomeCapCanvas(im,n,cell,photo){
+  const {c,g,d}=capCell(im,n,cell);
+  const box=kitHomeCapPatch(d.data,n,photo.uniform.key,photo.coach,photo.homeSlot);
+  if(!box)return c;
+  const [x,y,w,h]=box;
+  const width=photo.coach?(KIT_STAFF_CAP_WIDTH[photo.homeSlot]??40):(KIT_GRAD_CAP_WIDTH[photo.homeSlot]??49);
+  const frame=kitPhotoStamp(n,box,null,width*n/128);
+  // The purple v23 staff crown extends a few pixels past the green
+  // shield's guide. Clear both tips without enlarging the new letter.
+  const pad=photo.uniform.key===TEAM_DEF.length+1?n/64:0;
+  expPortraitHeal(d.data,n,[x-pad,y,w+pad*2,h]);
+  g.putImageData(d,0,0);
+  g.imageSmoothingQuality='high';
+  drawContain(g,photo.mark,frame.left,frame.top,frame.size,frame.size);
+  c.crestTop=frame.cropTop;
+  return c;
+}
 function kitPhotoCanvas(im,n,cell,photo){
+  if(photo.homeSlot!=null)return kitHomeCapCanvas(im,n,cell,photo);
   if(photo.expansion)return expPortraitCanvas(im,n,cell,photo);
   if(photo.world)return kitWorldCanvas(im,n,cell,photo);
   if(photo.fit)return kitCoachCanvas(im,n,cell,photo);
@@ -94,7 +175,10 @@ function kitPhotoCanvas(im,n,cell,photo){
     const rgb=photoRGB(kit.cap),mark=photo.mark?.ok?markPixels(photo.mark):null;
     if(photo.am){
       const anchor=FACE21.photo.anchors[photo.id];
-      if(anchor)amPhotoPaint(d.data,n,rgb,anchor,mark,128,128,kit);
+      if(anchor){
+        amPhotoPaint(d.data,n,rgb,anchor,mark,128,128,kit);
+        if(mark)c.crestTop=Math.max(0,Math.floor(anchor[1]*n/384));
+      }
     }else{
       const family=photo.p27,id=photo.id;
       const anchor=family?PORTRAITS27[family].anchors[id]:FOREIGN_CAP_MASK_DATA.a[id];
@@ -327,7 +411,11 @@ function kitCoachCanvas(im,n,cell,photo){
     const top=brim-width*.46,s=cap.width/128;
     g.drawImage(cap,40*s,14*s,49*s,38*s,cx-width*.5,top,width,width*.74);
     g.shadowColor='transparent';
-    if(photo.mark?.ok)drawContain(g,kitEmbroidery(photo.uniform,photo.mark),cx-width*.127,top+width*.10,width*.254,width*.254);
+    if(photo.mark?.ok){
+      // The 49px source crop includes a pixel of air on either side.
+      const frame=kitCapFrame(width*47/49,cx,top+width*.22);
+      drawContain(g,kitEmbroidery(photo.uniform,photo.mark),frame.left,frame.top,frame.size,frame.size);
+    }
   }
   return c;
 }

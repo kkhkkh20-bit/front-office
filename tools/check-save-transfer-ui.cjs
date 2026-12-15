@@ -21,9 +21,17 @@ function fakeKV(){ const m=new Map(); return { m, async get(k){ return m.has(k)?
   await pg.goto(server.url);await pg.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length>0); await pg.waitForTimeout(500);
   await pg.click('[data-a="tsGo"][data-v="mode"]'); await pg.click('[data-a="smode"][data-v="take"]',{timeout:120000}); await pg.waitForSelector('.tmk',{timeout:120000}); await pg.click('.tmk [data-a="start"].btn'); await pg.fill('#gp-name','점검'); await pg.click('[data-a="gpStart"]'); await pg.waitForTimeout(1500);
   const before=await pg.evaluate(()=>{ saveNow(); G.tut={done:true,step:99}; closeSheets(); A.go('cfg:save'); /* 설정 › 저장·기기(사용자 11-17) */ return {slot:curSlot(),user:G.user,day:G.day,year:G.year,n:Object.keys(G.players).length,used:SLOT_IDS.filter(n=>slotUsed(n,meta())).length}; });
-  await pg.waitForSelector('[data-a="xfUp"]'); await pg.click('[data-a="xfUp"]'); await pg.waitForSelector('.xf-code');
+  await pg.waitForSelector('[data-a="xfUp"]');
+  // Help is collapsed by default. Read the notice through the same control as a player, before uploading.
+  await pg.locator('.xf h2.sec .hi-i').click();
+  const notice=pg.locator('#tipb.on');
+  await notice.waitFor({state:'visible'});
+  assert.match(await notice.innerText(),/게임 서버에 잠시 보관/);
+  assert.match(await notice.innerText(),/8자리 코드/);
+  await pg.keyboard.press('Escape'); await notice.waitFor({state:'hidden'});
+  await pg.click('[data-a="xfUp"]'); await pg.waitForSelector('.xf-code');
   const shown=(await pg.locator('.xf-code').innerText()).trim(); assert.match(shown,/^[A-HJKMNP-Z2-9]{4}-[A-HJKMNP-Z2-9]{4}$/,'XXXX-XXXX 표시'); const xfText=await pg.locator('.xf').innerText();
-  assert.match(xfText,/7일 뒤 자동 삭제 · 한 번 불러오면 바로 삭제/); assert.match(xfText,/게임 서버에 잠시 보관/);
+  assert.match(xfText,/7일 뒤 자동 삭제 · 한 번 불러오면 바로 삭제/);
   assert.equal(env.SAVE_KV.m.size,2,'저장 1 + 횟수 기록 1'); const stored=env.SAVE_KV.m.get('x:'+shown.replace('-','')).v; assert.equal(stored,await pg.evaluate(()=>LZString.compressToBase64(prepG())),'코드 만들기와 같은 압축 형식');
   if(cap){ await pg.locator('.xf').scrollIntoViewIfNeeded(); await pg.screenshot({path:path.join(cap,'upload-390.png')}); }
   console.log('설정 → 저장: 기기 옮기기 코드',shown,'만들기 통과');
@@ -53,6 +61,7 @@ function fakeKV(){ const m=new Map(); return { m, async get(k){ return m.has(k)?
   assert.equal(await pg.evaluate(()=>SLOT_IDS.filter(n=>slotUsed(n,meta())).length),before.used+2,'게임 중에도 빈 슬롯으로');
   console.log('게임 중 옮겨 오기(빈 슬롯)·코드 지우기 통과', calls.length,'번 요청');
   assert.deepEqual(errs,[]);
+  if(process.argv.includes('--http-only')){ console.log('HTTP checks passed. file:// browser check not run (--http-only).'); return; }
   /* 6) 내려받은 index.html(file://): 카드 자체가 없다 */
   const p2=await ctx.newPage(); await p2.goto('file://'+path.join(root,'index.html'));await p2.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length>0); await p2.waitForTimeout(800); await p2.click('[data-a="tsGo"][data-v="slots"]'); await p2.waitForSelector('[data-a="expFile"],[data-a="impFile"]',{state:'attached'});
   assert.equal(await p2.locator('.xf').count(),0,'file://에서는 기기 옮기기 숨김'); console.log('file:// 단독 파일: 기기 옮기기 숨김 통과');

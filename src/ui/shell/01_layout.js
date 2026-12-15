@@ -541,10 +541,9 @@ function teamNameCard(table=false){ if(!G||!G.teams)return '';
   const picker=pages>1?`<div class="seg ptabs cfg-team-pages" role="group" aria-label="구단 목록">${Array.from({length:pages},(_,i)=>`<button type="button" data-a="cfgTeamPage" data-v="${i}" aria-pressed="${i===page}" class="${i===page?'on':''}">${i*size+1}~${Math.min((i+1)*size,count)}구단</button>`).join('')}</div>`:'';
   let pre=null; try{ pre=JSON.parse(localStorage.getItem(TN_KEY)||'null'); }catch(e){}
   return `<section class="card"><h2 class="sec">구단 이름·로고 바꾸기${picker}</h2><p class="small muted">기본은 가상 구단입니다. 별칭(10자)을 바꾸거나, 구단 표시 이름(14자, 선택)을 적으면 '연고지 별칭' 대신 그 이름이 화면에 나옵니다. 약칭(6자, 선택)은 순위표처럼 좁은 자리에 쓰고, 비우면 표시 이름의 마지막 낱말을 씁니다. 로고는 구단마다 '로고'를 눌러 상징·색·글자를 고르거나 이미지를 올립니다(색을 바꾸면 그 구단의 화면 강조색도 바뀝니다). 이미 나온 기사·기록의 이름은 바뀌지 않습니다.</p><p class="small tn-note${table?' keep':''}">연고지(지역·시장 규모)는 게임 규칙에 그대로 쓰여 바뀌지 않습니다.</p>
-  <div class="row wrapr"><b>모자 로고</b><div class="seg ptabs" role="group" aria-label="모든 구단의 모자 로고">
-    <button type="button" data-a="lgCapMode" data-v="upload" aria-pressed="${!kitAutoCap}" class="${!kitAutoCap?'on':''}">등록 로고</button>
-    <button type="button" data-a="lgCapMode" data-v="auto" aria-pressed="${kitAutoCap}" class="${kitAutoCap?'on':''}">자동 선택</button>
-  </div><span class="small muted keep">${kitAutoCap?'복잡한 로고는 심벌이나 글자로 바꿉니다.':'모든 구단에서 직접 올린 로고를 우선 사용합니다.'}</span></div>
+  <div class="row wrapr"><b>모자 로고</b><div class="seg" role="group" aria-label="모든 구단의 모자 로고">
+    ${KIT_CAP_MODES.map(v=>`<button type="button" data-a="lgCapMode" data-v="${v}" aria-pressed="${kitCapMode===v}" class="${kitCapMode===v?'on':''}">${{initial:'알파벳',upload:'등록 로고',auto:'자동 선택'}[v]}</button>`).join('')}
+  </div><span class="small muted keep">${{initial:'구단 약칭이나 별칭의 영문 첫 글자를 씁니다.',upload:'모든 구단에서 직접 올린 로고를 우선 사용합니다.',auto:'복잡한 로고는 심벌이나 글자로 바꿉니다.'}[kitCapMode]}</span></div>
   ${table?'<div class="cfg-team-head" aria-hidden="true"><span>구단</span><span>별칭</span><span>표시 이름</span><span>약칭</span><span>로고</span></div>':''}
   <div class="tn-l">${G.teams.map((t,i)=>{ const show=pages===1||Math.floor(i/size)===page; const D=cfgNames().teams?.[t.id]||{}; /* 저장 전 입력값(로고 편집으로 다시 그려도 유지, 외부 검토 11-20) */ return `<div class="tn-r"${show?'':' hidden'}>${badge(t.id,24)}<b class="tn-c" title="기본 이름: ${TEAM_DEF[t.id]?esc(tfull(TEAM_DEF[t.id])):esc(t.city+' '+t.nick)}">${esc(t.city)}</b><input class="tn-n" data-tn="${t.id}" data-k="nick" value="${esc(D.nick??t.nick)}" maxlength="10" aria-label="별칭"><span class="tn-x"><input class="tn-d" data-tn="${t.id}" data-k="disp" value="${esc(D.disp??(t.disp||''))}" maxlength="14" placeholder="${esc(t.city+' '+t.nick)}" aria-label="구단 표시 이름(선택)" title="구단 표시 이름(선택, 14자)"><input class="tn-a" data-tn="${t.id}" data-k="abbr" value="${esc(D.abbr??(t.abbr||''))}" maxlength="6" placeholder="약칭" aria-label="약칭(선택)" title="약칭(선택, 6자): 순위표·일정처럼 좁은 자리"></span><span class="small muted">${TEAM_DEF[t.id]?esc(tfull(TEAM_DEF[t.id])):esc(tfull(t))}</span><button class="tc-i${UI.lgEdit===t.id?' on':''}" data-a="lgOpen" data-v="${t.id}">로고</button></div>${show&&UI.lgEdit===t.id?lgEditor(t):''}`; }).join('')}</div>
   <label class="chk"><input type="checkbox" data-a="tnPre" ${pre&&pre.on?'checked':''}> 새 게임에도 이 이름 쓰기(이 브라우저에 저장)</label>
@@ -554,7 +553,7 @@ function teamNameCard(table=false){ if(!G||!G.teams)return '';
 function lgPrev(t,k){ return badge(t.id,30,{teams:{[t.id]:{...t,logo:{...t.logo,emb:k,img:null}}}}); }
 function lgEditor(t){ const P=tpal(t); const L=t.logo||{}; const cur=L.emb||(TEAM_DEF[t.id]||t).nick;
   const kit=kitClothView(kitDomestic(t.id));
-  return `<div class="lg-ed"><div class="row wrapr">${badge(t.id,56)}${kitCapArt(kit,72)}<div class="small muted keep">${kit.upload?'등록한 로고를 사용 중입니다. 상징을 고르려면 이미지를 지우세요.':'상징을 고르고 색을 바꾸면 바로 반영됩니다.'}</div></div>
+  return `<div class="lg-ed"><div class="row wrapr">${badge(t.id,56)}${kitCapArt(kit,72)}<div class="small muted keep">${kit.stitch?.initial?`<b>모자 · ${kit.stitch.letters}</b> `:''}${kit.upload?'구단 배지에 등록한 이미지를 사용합니다. 상징을 고르려면 이미지를 지우세요.':'상징과 색을 바꾸면 구단 배지에 바로 반영됩니다.'}</div></div>
     <div class="lg-emb" role="group" aria-label="상징">${LOGO_EMB.map(k=>`<button class="lg-e${cur===k&&!kit.upload?' on':''}" data-a="lgEmb" data-v="${t.id}:${esc(k)}" title="${esc(k)}">${lgPrev(t,k)}<i>${esc(k)}</i></button>`).join('')}</div>
     <div class="row wrapr lg-col"><label>주색 <input type="color" data-lg="${t.id}:c1" value="${P[0]}"></label><label>보조색 <input type="color" data-lg="${t.id}:c2" value="${P[1]}"></label><label>바탕색 <input type="color" data-lg="${t.id}:c3" value="${P[2]}"></label><label>글자 <input type="text" data-lg="${t.id}:code" value="${esc(L.code||t.code)}" maxlength="3" style="width:4.5em" aria-label="로고 글자"></label></div>
     <div class="row wrapr lg-col"><label class="btn">이미지 올리기<input type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml" data-lgimg="${t.id}" hidden></label>${kit.upload?`<button class="btn" data-a="lgImgDel" data-v="${t.id}">이미지 지우기</button>`:''}<button class="btn" data-a="lgReset" data-v="${t.id}">기본 로고로</button></div>
@@ -583,13 +582,14 @@ function fdNoBounce(el){ let x0=0,y0=0,ax=null;
     const top=el.scrollTop<=0, bot=el.scrollTop+el.clientHeight>=el.scrollHeight-1; if(((dy>0&&top)||(dy<0&&bot))&&e.cancelable)e.preventDefault(); },{passive:false}); }
 
 /* 우승 장면: 한국시리즈 우승을 확정하면 한 번, 트로피를 든 기념 장면을 띄운다(중계로 볼 마지막 경기는 중계를 마친 뒤, 사용자 11-08) */
-function champSceneShow(){ const C=G&&G.champScene; let el=document.getElementById('champScene'); if(!C||C.seen||UI.cast||UI.castRet||UI._castHold||UI.wkres||(typeof spoilG==='function'&&spoilG())){ if(el)el.remove(); return; } if(el)return; /* 마지막 경기 중계·결과 창을 보는 동안은 걷어 두고, 닫으면 다시 띄운다(사용자 11-09: 우승 화면이 경기보다 먼저 뜸) */
+function champSceneShow(switched=false){ const C=G&&G.champScene; let el=document.getElementById('champScene'); if(!C||C.seen||UI.cast||UI.castRet||UI._castHold||UI.wkres||(typeof spoilG==='function'&&spoilG())){ if(el)el.remove(); return; } if(el){ if(el.dataset.awaitScene!=='yes'||SCENE_OK!==true)return; el.remove(); switched=true; } /* 마지막 경기 중계·결과 창을 보는 동안은 걷어 두고, 닫으면 다시 띄운다(사용자 11-09: 우승 화면이 경기보다 먼저 뜸) */
   sceneProbe(); const t=team(G.user), m=G.mgr&&G.mgr[G.user], pal=tpal(t); const top=playersOf(G.user).filter(p=>!p.prospect).map(p=>({p,w:playerSeasonWar(p,C.y)})).sort((a,b)=>b.w-a.w||ovr(b.p)-ovr(a.p)).slice(0,5);
-  el=document.createElement('div'); el.id='champScene'; el.className='champ-scene'; el.style.setProperty('--c1',pal[0]); el.style.setProperty('--c2',pal[3]||pal[1]);
-  el.innerHTML=`<div class="cs-bg"></div><div class="cs-conf">${Array.from({length:60},(_,i)=>`<i style="left:${(i*37)%100}%;animation-delay:${(i%12)*.25}s;animation-duration:${3+(i%5)*.6}s;background:${['#ffd24d',pal[0],'#fff',pal[3]||'#e8ecf2'][i%4]}"></i>`).join('')}</div>
-    <div class="cs-card" role="dialog" aria-label="한국시리즈 우승"><span class="cs-eyebrow">${C.y} 한국시리즈</span><h1>우승</h1>
+  el=document.createElement('div'); el.id='champScene'; el.className='champ-scene'; if(SCENE_OK==='wait')el.dataset.awaitScene='yes'; el.style.setProperty('--c1',pal[0]); el.style.setProperty('--c2',pal[3]||pal[1]);
+  if(!awardClassic("champ"))el.innerHTML=champPoster(C,top,m);
+  else el.innerHTML=`<div class="cs-bg"></div><div class="cs-conf">${Array.from({length:60},(_,i)=>`<i style="left:${(i*37)%100}%;animation-delay:${(i%12)*.25}s;animation-duration:${3+(i%5)*.6}s;background:${['#ffd24d',pal[0],'#fff',pal[3]||'#e8ecf2'][i%4]}"></i>`).join('')}</div>
+    <div class="cs-card" role="dialog" aria-label="한국시리즈 우승"><span class="cs-eyebrow">${C.y} 한국시리즈</span>${awardSwitcher("champ")}<h1>우승</h1>
       <div class="cs-trophy">${trophyImg(220)}</div><div class="cs-team">${badge(G.user,72)}<b>${esc(tname(G.user))}</b></div>
       <p class="cs-sub">${esc(tname(C.op))}에 ${C.w}승 ${C.l}패${m&&!m.interim?` · ${esc(m.name)} 감독`:''}${meName()?` · ${esc(meName())} 단장`:''}</p>
       <div class="cs-team-photo">${top.map(x=>`<figure>${avImg(x.p,true)}<figcaption>${esc(x.p.name)}${x.w?`<i>WAR ${x.w.toFixed(1)}</i>`:''}</figcaption></figure>`).join('')}</div>
       <button class="btn primary" data-a="champSceneClose">${SCENE_OK===true?'우승 순간 보기':'기념 장면 닫기'}</button></div>`;
-  document.body.appendChild(el); try{ sfx('cheer_big',.9); }catch(e){} }
+  document.body.appendChild(el); if(!switched)try{ sfx('cheer_big',.9); }catch(e){} }
