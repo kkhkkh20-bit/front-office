@@ -9,7 +9,7 @@
 ## work
 
 - [Long careers and autosave](perf-1214.md) `d401224a3`.
-- [Budgets, market bids, club sales and cafe 993](HANDOFF.md#finance-1215). Local only.
+- [GM budgets, forecasts, markets and sales](HANDOFF.md#finance-1215). Local only.
 
 ## hs-improve-1213-ready
 
