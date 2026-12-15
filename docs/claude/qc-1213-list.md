@@ -115,6 +115,8 @@
 - [모바일 FA 추가 입찰 보고서의 경쟁 구단·기간·연봉과 답변 안내 누락](https://github.com/kkhkkh20-bit/front-office/commit/aa45798df7ff78a3f5e5474d2a15bd4371e1f7f5)
 - [모바일에서 제안서를 스크롤하면 최종 답변 버튼이 사라지는 오류](https://github.com/kkhkkh20-bit/front-office/commit/aa45798df7ff78a3f5e5474d2a15bd4371e1f7f5)
 - [FA 라스트 룩에서 거절 버튼만 먼저 보이고 재입찰 안내가 나오는 오류](https://github.com/kkhkkh20-bit/front-office/commit/aa45798df7ff78a3f5e5474d2a15bd4371e1f7f5)
+- [드래프트에서 고교·대학명이 길면 관찰 횟수가 관심 버튼에 가려지는 오류](https://github.com/kkhkkh20-bit/front-office/commit/77b25d6852e5e3697b6dd9c3d3c9368f54dc3fb9)
+- [드래프트 후보의 컴바인 측정값이 고정된 행동 열에 가려지는 오류](https://github.com/kkhkkh20-bit/front-office/commit/77b25d6852e5e3697b6dd9c3d3c9368f54dc3fb9)
 
 ## 검사 도구·회귀 검사
 
@@ -166,3 +168,10 @@
 - [사용자·AI 구단의 자진 삭감 한도와 보장 연봉 하한 검사](https://github.com/kkhkkh20-bit/front-office/commit/af861a02c8c03c21ee3f49e44c6b560acc75264f)
 - [옵션 포함 역제안과 수정·만료된 역제안의 처리 구분 검사](https://github.com/kkhkkh20-bit/front-office/commit/af861a02c8c03c21ee3f49e44c6b560acc75264f)
 - [휴대폰·태블릿·PC에서 다년계약 제안·직접 입력·재협상·체결 금액 검사](https://github.com/kkhkkh20-bit/front-office/commit/af861a02c8c03c21ee3f49e44c6b560acc75264f)
+- [드래프트 후보의 출신 학교·졸업 구분·권역 표시와 컴바인 열 겹침 검사](https://github.com/kkhkkh20-bit/front-office/commit/77b25d6852e5e3697b6dd9c3d3c9368f54dc3fb9)
+- [모바일 선수단 등번호·포지션·나이 표시와 사용자 열 순서 검사 복구](https://github.com/kkhkkh20-bit/front-office/commit/92049eea0ec60b6ea102293c22f524dd71d6e632)
+- [내구성·회복력·부상 위험 순서와 능력치 표시 검사 복구](https://github.com/kkhkkh20-bit/front-office/commit/92049eea0ec60b6ea102293c22f524dd71d6e632)
+- [FA 회의 추천 선수 5명의 이름·요구액·구단 견적 검사 복구](https://github.com/kkhkkh20-bit/front-office/commit/92049eea0ec60b6ea102293c22f524dd71d6e632)
+- [구단 회의 첫 화면 로딩과 회의록 조작의 시간 제한 분리](https://github.com/kkhkkh20-bit/front-office/commit/92049eea0ec60b6ea102293c22f524dd71d6e632)
+- [친밀도·AI 단장 활동·리그 행사 검사 화면의 저장 경로 분리](https://github.com/kkhkkh20-bit/front-office/commit/92049eea0ec60b6ea102293c22f524dd71d6e632)
+- [시즌 전 경기·개인 기록·구단 순위·다음 해 저장 이력 대조 검사](https://github.com/kkhkkh20-bit/front-office/commit/f56fd19e01a5ff3963e61e38de3b27c78128d285)
