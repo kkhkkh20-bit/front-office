@@ -30254,6 +30254,23 @@ T('[로스터 전력 12-15] 퓨처스와 1군 기록은 따로 환산하고 통�
   ok(Math.abs(val('한경기')-val('기록전'))<4&&val('한경기')<45,'적은 투구 이닝 '+val('한경기'));
   ok(val('주전')>val('이군')+4&&rows[5][4]===64,'리그·직접 제구 '+[val('주전'),val('이군')]);
 });
+T('[로스터 코치 사진 12-15] 알 수 없는 구단 폴더는 동명이인에게 연결하지 않고 단독 사진과 정확한 구단만 쓴다',()=>{
+  fresh();
+  const png='data:image/png;base64,iVBORw0KGgo=', t=patchStaffRows().find(r=>r.club===G.user);
+  const name='하늘보라빛', base='스태프사진/', okPath=base+tfull(G.user)+'/'+name+'.png', bad=base+'없는 구단/'+name+'.png';
+  t.p.name=name;
+  const one={name,tid:G.user}, clubs=exlClubKeys(null);
+  const match=exlPhotoMatch([one],[bad,okPath],clubs);
+  ok(match.assign.get(one)===okPath&&match.unknown.length===1&&match.unknown[0]===bad,'잘못된 구단 폴더');
+  const preview=path=>rsLivePreview({sheets:{},photos:[{path,src:png}]});
+  const orig=JSON.stringify(G), r=preview(bad);
+  ok(r.report.staff===0&&r.report.skip.length===1,'다른 구단의 코치 사진을 무시');
+  for(const path of [base+name+'.png',okPath]){
+    const p=preview(path);
+    ok(!p.errors.length&&p.report.staff===1&&!p.report.skip.length,'유일한 코치 사진 '+path);
+  }
+  ok(orig===JSON.stringify(G),'사진 확인은 저장한 경기를 바꾸지 않음');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;

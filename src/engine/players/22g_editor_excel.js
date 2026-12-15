@@ -149,6 +149,13 @@ function exlPhotoBirth(base){
   const first=/^(\d{4})[.-]?(\d\d)[.-]?(\d\d)[ _-](.+)$/.exec(base);
   return first?{name:first[4].trim(),birth:first.slice(1,4).join('-')}:null;
 }
+/* A folder under 스태프사진 names a club. An unrecognized club must not silently
+   broaden a lookup to a same-name coach elsewhere in the league. */
+function exlStaffClubMissing(dirs,tid){
+  if(tid!=null)return false;
+  const i=dirs.findIndex(d=>EXL_STAFF_DIR.test(d));
+  return i!==-1&&i+1<dirs.length;
+}
 /* rows: [{num, name, birth, tid, label, has}] ; files: picture paths not named by any cell. Returns {assign: Map(row -> path), ambiguous, unknown, dupes, kept} */
 function exlPhotoMatch(rows,files,clubs){
   const out={ambiguous:[],unknown:[],dupes:[],kept:[]}, best=new Map(), byNum=new Map(), byName=new Map();
@@ -156,6 +163,7 @@ function exlPhotoMatch(rows,files,clubs){
   for(const r of rows){ if(r.num)push(byNum,String(r.num),r); if(r.name)push(byName,exlNameKey(r.name),r); }
   for(const f of files){
     const {dirs,base}=exlFileParts(f), tid=dirs.map(d=>clubs.get(d)).find(t=>t!=null);
+    if(exlStaffClubMissing(dirs,tid)){ out.unknown.push(f); continue; }
     let cand, pri;
     if(/^\d+$/.test(base)){ cand=byNum.get(String(+base))||[]; pri=0; }
     else{
