@@ -8,6 +8,10 @@ const {startSiteServer} = require('./lib/site-server.cjs');
 async function checkLoading(page, state) {
   for (const [width,height] of [[1366,768],[390,844],[320,568],[568,320]]) {
     await page.setViewportSize({width,height});
+    await page.waitForFunction(() => {
+      const flight = document.querySelector('#boot-status .fb-flight');
+      return flight && getComputedStyle(flight).transform !== 'none' && !flight.getAnimations({subtree:true}).length;
+    });
     const m = await page.locator('#boot-status').evaluate(async el => {
       const mark = el.querySelector('.fb-loading-mark');
       const logo = n => getComputedStyle(n).backgroundImage;
@@ -18,7 +22,10 @@ async function checkLoading(page, state) {
       await img.decode();
       const box = n => n.getBoundingClientRect();
       const progress = el.querySelector('progress');
-      const ball = box(el.querySelector('.fb-ball'));
+      const leather = el.querySelector('.fb-ball');
+      const ball = box(leather);
+      const seams = new DOMMatrix(getComputedStyle(leather,'::before').transform);
+      const theta = Math.PI * (-21/180 + 8 * progress.value / progress.max);
       const track = box(el.querySelector('.fb-track'));
       const retry = el.querySelector('#boot-retry');
       const inner = box(el.firstElementChild);
@@ -30,7 +37,10 @@ async function checkLoading(page, state) {
         value: progress.value, max: progress.max,
         bases: Number(el.dataset.bases),
         distance: Math.abs((ball.left + ball.right) / 2 - track.left - track.width * progress.value / progress.max),
-        moving: getComputedStyle(el.querySelector('.fb-ball')).animationName !== 'none',
+        moving: getComputedStyle(leather).animationName !== 'none' || leather.getAnimations({subtree:true}).length > 0,
+        contact: Math.abs(ball.bottom-box(progress).top),
+        turns: track.width / (Math.PI*ball.width),
+        spin: Math.hypot(seams.a - Math.cos(theta), seams.b - Math.sin(theta)),
         fits: el.scrollWidth <= el.clientWidth + 1 && el.scrollHeight <= el.clientHeight + 1 &&
           inner.top >= 0 && inner.bottom <= innerHeight + 1 && Math.abs(center - innerWidth/2) <= 1,
         order: box(mark).bottom <= box(el.querySelector('p')).top &&
@@ -42,6 +52,9 @@ async function checkLoading(page, state) {
     assert.equal(m.percent, Math.floor(m.value * 100 / m.max) + '%');
     assert.equal(m.bases, [.25, .5, .75].filter(x => m.value / m.max >= x).length);
     assert.ok(m.distance <= 1, 'ball must stop at the real download fraction ' + JSON.stringify(m));
+    assert.ok(m.contact <= 2, 'ball should touch the track '+JSON.stringify(m));
+    assert.ok(Math.abs(m.turns-4)<.01, 'travel does not match rolling distance '+JSON.stringify(m));
+    assert.ok(m.spin<.002, 'stitch rotation does not match progress '+JSON.stringify(m));
     if (state === 'loading-retry') assert.equal(m.moving, false);
     assert.ok(m.value > 0 && m.value < m.max);
     if (process.env.SHOT_DIR) {
