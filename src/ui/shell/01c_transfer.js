@@ -4,6 +4,22 @@
    저장은 계정이 아니라 기기·브라우저마다 따로 남는다(카페 11-17: A→B→A로 돌아오면 A의 옛 저장이 열림). 그래서 받은 저장이 이 기기의 같은 게임(세계 번호 G.wid) 슬롯과 겹치면
    게임 날짜·저장 시각을 나란히 보여 주고 고르게 한다: 받은 쪽이 더 나중이면 '그 슬롯을 받은 저장으로 바꾸기'를 먼저, 같거나 앞이면 경고하고 '새 슬롯에 넣기'를 먼저. 말없이 덮어쓰지 않는다 */
 const XF={st:'',probing:false,busy:false,out:null,inData:null,inAt:null,ask:null,fail:0,until:0,msg:'',bad:false,overAsk:false};
+// A retry countdown or a save notification can redraw this card mid-entry.
+// Keep the draft in this tab only. Receiving a transfer clears XF.typed.
+if(typeof document!=='undefined')document.addEventListener('input',e=>{
+  if(e.target?.id==='xfIn')XF.typed=e.target.value.slice(0,12);
+});
+function xfKeepSelection(){
+  const old=typeof document!=='undefined'&&document.activeElement;
+  if(old?.id!=='xfIn')return;
+  const {selectionStart:start,selectionEnd:end,selectionDirection:dir,value}=old;
+  queueMicrotask(()=>{
+    const field=document.getElementById('xfIn');
+    if(!field||field===old||field.value!==value||document.activeElement!==document.body)return;
+    field.focus({preventScroll:true});
+    field.setSelectionRange(start,end,dir);
+  });
+}
 const XF_ABC='ABCDEFGHJKMNPQRSTUVWXYZ23456789', XF_MAX=24*1024*1024; /* KV 값 한도 25MiB 안쪽. 8MB는 오래 한 저장에 모자랐다(카페 11-25) */
 function xfAvail(){ try{ return /^https?:$/.test(location.protocol)&&typeof fetch==='function'; }catch(e){ return false; } }
 function xfNorm(s){ const c=String(s||'').toUpperCase().replace(/[\s-]/g,''); return c.length===8&&[...c].every(ch=>XF_ABC.includes(ch))?c:''; }
@@ -20,6 +36,7 @@ function xfConfirmSame(a,b){ return !!a&&!!b&&a.how===b.how&&a.t===b.t&&a.slot==
 function xfClear(t){ if(XF.inData!==t)return; XF.inData=null; XF.inAt=null; XF.ask=null; XF.overAsk=false; XF.msg=''; }
 function transferCard(){ if(!xfAvail())return ''; xfProbe(); if(!XF.st)return '';
   if(XF.st!=='ok')return `<section class="card xf"><h2 class="sec">기기 옮기기</h2><div class="small muted xf-t">지금은 기기 옮기기를 쓸 수 없습니다. 파일로 내보내기를 써 주세요.</div></section>`;
+  xfKeepSelection();
   const inGame=!!G&&!UI.title, out=xfOut(), m=meta(), empty=SLOT_IDS.find(n=>!slotUsed(n,m)), wait=Math.max(0,Math.ceil((XF.until-Date.now())/1000));
   const up=inGame?`<h3 class="small"><b>이 기기에서 보내기</b></h3>${out?`<div class="xf-out" style="margin:6px 0"><b class="xf-code" style="display:block;font:700 28px/1.2 var(--f-num,monospace);letter-spacing:.12em">${xfFmt(out.code)}</b><span class="small muted">7일 뒤 자동 삭제 · 한 번 불러오면 바로 삭제</span></div>
     <div class="row"><button class="btn primary" data-a="xfCopy">코드 복사</button><button class="btn" data-a="xfDel">코드 지우기</button></div>`:`<div class="row"><button class="btn" data-a="xfUp"${XF.busy?' disabled':''}>기기 옮기기 코드 만들기</button></div>`}`:'';

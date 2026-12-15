@@ -15,7 +15,7 @@ function kitPhotoSheets(a,b,kit){
     const sheet=Math.floor(c/16),im=faceImg('world-staff:'+sheet,WORLD_STAFF_SHEETS[sheet]);
     if(!im)return [];
     const cs=b?310:128;
-    return [{im,cs,cell:c%16,cr:[0,0,cs,b?464:128,0],photo:{uniform:kit,world:true,mark:kitMark(kit)}}];
+    return [{im,cs,cell:c%16,cr:[0,0,cs,b?464:128,0],photo:{uniform:kit,world:true,mark:kitCapMark(kit)}}];
   }
   const coach=a.s==='f7c',editor=a.s==='f8'&&c<KIT_STAFF_PICKS.length,woman=a.s==='f8'&&!editor;
   if(coach&&c>=COACH25.offset||woman||editor){
@@ -40,6 +40,14 @@ function kitPhotoSheets(a,b,kit){
     return L;
   }
   const p27=portrait27Entry(a);
+  // These finished home photos include the real jacket or jersey. A new
+  // initial should never borrow a different pose or repaint the torso.
+  if(kit.homeLetter&&native&&!p27&&(coach&&a.t===tid||
+      a.s==='am'&&tid<TEAM_DEF.length&&a.t===photoTeamKey(tid))){
+    const L=faceSheets(a,b),mark=kitCapMark(kit);
+    for(const x of L)x.photo={uniform:kit,homeSlot:c,coach,mark};
+    return L;
+  }
   if((a.s==='p'||coach)&&!p27){
     // The first 100 home/road sets have native road photos at list size.
     const road=away&&a.v==='a'&&!b&&FACE6.away?.[tid];
@@ -69,7 +77,7 @@ function kitPhotoSheets(a,b,kit){
   const L=faceSheets(src,b);
   const same=a.u==null&&!kit.custom;
   for(const x of L){
-    const prev=x.photo||{},mark=same&&prev.mark||kitMark(kit);
+    const prev=x.photo||{},mark=kit.stitch?.initial?kitCapMark(kit):same&&prev.mark||kitMark(kit);
     x.photo={...prev,uniform:kit,mark,am,id:prev.id??c};
     if(p27){x.photo.p27=p27.family;x.photo.id=p27.n;}
     if(a.s==='f17'&&!prev.generated){
@@ -79,7 +87,51 @@ function kitPhotoSheets(a,b,kit){
   }
   return L;
 }
+// The v7/v21 home sheets have a baked-in white (club 6: gold) symbol.
+// Search only the front panel. The v21 neutral shot is a different pose,
+// so use its horizontal guide but stop at the gap above the brim. Staff
+// guides are indexed by the saved slot, even on a single-cell HD image.
+function kitHomeCapPatch(data,n,tid,staff,id){
+  const guide=staff?EXP_PORTRAIT_PATCHES['staff/'+n]?.[id]?.[0]:FACE21.photo.anchors[id];
+  if(!guide||tid>=TEAM_DEF.length)return guide;
+  const [ax,ay,aw,ah]=guide,scale=staff?1:n/384;
+  const cx=(ax+aw/2)*scale,cy=ay+ah/2,radius=staff?aw:aw*scale*.225;
+  const x0=Math.round(cx-radius*1.22),x1=Math.round(cx+radius*1.22);
+  const y0=staff?Math.max(0,Math.round(cy-radius)):0,y1=staff?Math.round(cy+radius*.88):Math.floor(n*.31);
+  let left=n,top=n,right=0,bottom=0,count=0;
+  for(let y=y0;y<=y1;y++){
+    if(!staff&&count>4&&y-bottom>radius*.25)break;
+    for(let x=x0;x<=x1;x++){
+      const i=4*(y*n+x),r=data[i],g=data[i+1],b=data[i+2];
+      const bright=staff?(tid===6?g>131&&r>172:tid===5?b>126&&g>150:Math.min(r,g,b)>109&&Math.max(r,g,b)>132):
+        tid===6?g>143&&r>172&&g-b>75:Math.min(r,g,b)>151&&Math.max(r,g,b)>199&&r-b<50;
+      if(!bright)continue;
+      left=Math.min(left,x);right=Math.max(right,x);
+      top=Math.min(top,y);bottom=Math.max(bottom,y);count++;
+    }
+  }
+  if(count<4||right-left>radius*1.8||bottom-top>radius*1.8)return null;
+  const pad=Math.round(n/144),y=Math.max(0,top-pad);
+  return [left-pad,y,right-left+1+2*pad,bottom-y+1+pad];
+}
+function kitHomeCapCanvas(im,n,cell,photo){
+  const {c,g,d}=capCell(im,n,cell);
+  const box=kitHomeCapPatch(d.data,n,photo.uniform.key,photo.coach,photo.homeSlot);
+  if(!box)return c;
+  const [x,y,w,h]=box,size=Math.min(y+h+n*.02,Math.max(w,h)*(photo.coach?1.1:.98));
+  // The purple v23 staff crown extends a few pixels past the green
+  // shield's guide. Clear both tips without enlarging the new letter.
+  const pad=photo.uniform.key===TEAM_DEF.length+1?n/64:0;
+  expPortraitHeal(d.data,n,[x-pad,y,w+pad*2,h]);
+  g.putImageData(d,0,0);
+  const top=Math.max(0,y+(h-size)/2);
+  g.imageSmoothingQuality='high';
+  drawContain(g,photo.mark,x+(w-size)/2,top,size,size);
+  c.crestTop=Math.max(0,Math.floor(top-n/128));
+  return c;
+}
 function kitPhotoCanvas(im,n,cell,photo){
+  if(photo.homeSlot!=null)return kitHomeCapCanvas(im,n,cell,photo);
   if(photo.expansion)return expPortraitCanvas(im,n,cell,photo);
   if(photo.world)return kitWorldCanvas(im,n,cell,photo);
   if(photo.fit)return kitCoachCanvas(im,n,cell,photo);

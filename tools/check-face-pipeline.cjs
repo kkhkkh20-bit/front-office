@@ -49,10 +49,16 @@ try{browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABL
    return [k,a?N(a):u&&u.startsWith('data:image/svg')?'svg':u?'other':'none',a?(bust?bust[1]+'-bust':'nobust'):'-'];});
   const S=o=>{const r={};for(const k of Object.keys(o||{}).sort())r[k]=o[k];return r;};
   return {wait,out,maps:JSON.stringify({f6:S(G.f6),f6r:S(G.f6r),f6s:S(G.f6s),f7:S(G.f7),f7r:S(G.f7r),f17:S(G.f17),f19s:S(G.f19s),obFace:S(G.obFace)})};});
- let r;for(let n=0;n<60;n++){r=await run();if(!r.wait&&await p.evaluate(()=>Object.values(F6IMG).every(im=>im.ok||im.bad)))break;await p.waitForTimeout(300);}
- assert.equal(r.wait,0,'사진 시트를 모두 받음');
- await p.waitForFunction(()=>Object.values(F6IMG).every(im=>im.ok||im.bad));
- r=await run();
+ const read=async()=>{
+  let r;for(let n=0;n<60;n++){r=await run();if(!r.wait&&await p.evaluate(()=>Object.values(F6IMG).every(im=>im.ok||im.bad)))break;await p.waitForTimeout(300);}
+  assert.equal(r.wait,0,'사진 시트를 모두 받음');
+  await p.waitForFunction(()=>Object.values(F6IMG).every(im=>im.ok||im.bad));
+  return run();
+ };
+ // Keep the reference in the original mode. Composing an initial on the
+ // native player and staff cells changes 76 WebP busts to lossless PNGs.
+ if(write)await p.evaluate(()=>{if(typeof kitCapMode==='string')kitCapMode='upload';});
+ const r=await read();
  const invalid=await p.evaluate(async()=>{
   const bad=[];
   for(const [i,[k,o]] of window.__FL.entries()){
@@ -67,8 +73,18 @@ try{browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABL
  const snap={n:r.out.length,out:r.out,maps:r.maps};
  if(write){fs.mkdirSync(path.dirname(FIX),{recursive:true});fs.writeFileSync(FIX,JSON.stringify(snap)+'\n');console.log('기준 저장',FIX,r.out.length+'명',JSON.stringify(kinds));}
  else{const base=JSON.parse(fs.readFileSync(FIX,'utf8'));assert.ok(r.out.length>=280,'점검 인원 '+r.out.length);
-  const diff=r.out.map((x,i)=>JSON.stringify(x)===JSON.stringify(base.out[i])?null:[i,base.out[i],x]).filter(Boolean);
-  assert.deepEqual(diff,[],'사람마다 같은 사진 칸');assert.equal(r.maps,base.maps,'배정표(G.f6·f7·f17·f19s·obFace·f6s) 같음');
+  const check=(actual,expected)=>{
+   assert.equal(actual.out.length,base.out.length);
+   const diff=actual.out.map((x,i)=>JSON.stringify(x)===JSON.stringify(expected[i])?null:[i,expected[i],x]).filter(Boolean);
+   assert.deepEqual(diff,[],'사람마다 같은 사진 칸');assert.equal(actual.maps,base.maps,'배정표(G.f6·f7·f17·f19s·obFace·f6s) 같음');
+  };
+  if(await p.evaluate(()=>typeof kitCapMode==='string'&&kitCapMode==='initial')){
+   check(r,base.out.map(([role,slot,format])=>[role,slot,
+    format==='webp-bust'&&['p','f7c'].includes(slot[0])?'png-bust':format]));
+   await p.evaluate(()=>{kitCapMode='upload';});
+   check(await read(),base.out);
+   await p.evaluate(()=>{kitCapMode='initial';});
+  }else check(r,base.out);
   console.log('얼굴 배정 같음',r.out.length+'명',JSON.stringify(kinds));}
  /* 선수 출신 지도자는 선수 시절 사진 칸 그대로 */
  const ob=await p.evaluate(()=>window.__FL.filter(x=>x[0].startsWith('ob-')).map(([k,o,pl])=>{const a=F6B.get(faceSVG(o)),b=F6B.get(faceSVG(pl));return [a&&(a.c??a.i),b&&(b.c??b.i)];}));

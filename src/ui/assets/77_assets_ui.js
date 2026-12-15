@@ -10,7 +10,14 @@ function uniRow(tid,opt){
     return kitRow(kitDomestic(+tid),opt?.sz||84);
   }
   if(!hasAsset())return ''; const U=tid==='kr'?ASSET.nat:ASSET.uni[tid]; if(!U)return ''; const sz=(opt&&opt.sz)||84; const nm=tid==='kr'?'국가대표':(G&&G.teams&&G.teams[tid]?tname(tid):U.n); /* 구단 선택(게임 전)은 G가 없다 */
-  return `<div class="uni-row" aria-label="${esc(nm)} 유니폼과 모자">${[['h','홈 유니폼'],['a','원정 유니폼'],['c','모자']].map(([k,l])=>`<figure><img src="${U[k]}" width="${sz}" height="${sz}" alt="" loading="lazy" decoding="async"><figcaption>${l}</figcaption></figure>`).join('')}</div>`; }
+  // Retain the two original illustrated shirts, including before a new game.
+  const initial=tid!=='kr'&&kitCapMode==='initial';
+  const figure=([key,label])=>{
+    const art=initial&&key==='c'?kitCapArt(kitClothView(kitDomestic(+tid)),sz):
+      `<img src="${U[key]}" width="${sz}" height="${sz}" alt="" loading="lazy" decoding="async">`;
+    return `<figure>${art}<figcaption>${label}</figcaption></figure>`;
+  };
+  return `<div class="uni-row${initial?' kit-row':''}" aria-label="${esc(nm)} 유니폼과 모자">${[['h','홈 유니폼'],['a','원정 유니폼'],['c','모자']].map(figure).join('')}</div>`; }
 function compMark(k,sz){ if(!hasAsset()||!ASSET.comp[k])return ''; return `<img class="cmark" src="${ASSET.comp[k]}" width="${sz}" height="${sz}" alt="" decoding="async">`; }
 /* 에셋 v3(ASSET.v3): 시상식 무대·대진표 배경. v4(ASSET.v4): 트로피·상·대기록 실사 렌더(v3와 같은 manifest ID). 없으면 '' 또는 예전 그림으로 */
 /* CSS variables resolve relative URLs against the consuming stylesheet on the split site. */
@@ -650,8 +657,10 @@ function faceImageRefresh(){
   try{
     // Late portraits must not detach the scroller, cancel a pressed action
     // or clear a locally previewed venue. These screens use registered avatars.
+    // The gallery uses club badges. A late portrait from the article must leave
+    // the selected inning, keyboard focus and the open post chooser in place.
     const stableView=!UI.person&&!UI.meet&&(UI.tab==='roster'||document.querySelector(
-      '#app main.inbox-workspace,#app .trade-workspace,#app .campc,#app figure[data-venue],#app .fin-cash'));
+      '#app main.inbox-workspace,#app .trade-workspace,#app .campc,#app figure[data-venue],#app .fin-cash,#app .gal-x,#app .gal-m'));
     // Unapplied editor fields can live only in the DOM. A portrait can
     // arrive between two edits or after blur but before the Apply click.
     const editing=(UI.edr||UI.rse)&&document.querySelector('.edr-sheet,.edr-pp,.rse-wrap');
@@ -822,7 +831,7 @@ const capRgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
 function capSrcRgb(t){ const T=typeof FACE21!=='undefined'&&FACE21.teams||FACE6.v18&&FACE6.v18.teams||{}, k=T[String(t)]||(typeof FACE23!=='undefined'&&FACE23.teams[String(t)]); return k&&FOREIGN_CAP_PHOTO[k]||null; }
 function capTag(a,b,L,kit){ if(a.s!=='p'||!(a.r||a.l||kit?.custom)||!L.length)return; if(typeof portrait27Entry==='function'&&portrait27Entry(a))return; /* v27 portraits repaint from the club color already */
   const rgb=a.r?capRgb(a.r):null, src=capSrcRgb(a.t);
-  const logo=a.l?clubLogoMark(+String(a.l).split('~')[0]):kit?.custom?kitMark(kit):null;
+  const logo=kit?.custom?kitCapMark(kit):a.l?clubLogoMark(+String(a.l).split('~')[0]):null;
   const eyes=rgb&&portraitAgeGuide(a);
   let R=null;
   if(a.c<160&&+a.t!==CAP_REF_T){ try{ R=faceSheets({s:'p',t:CAP_REF_T,c:a.c,...(a.v?{v:a.v}:{})},b); }catch(e){ R=null; } }
@@ -938,7 +947,7 @@ function capCrestBox(D,n,m,ct,guide){ const lum=i=>.2126*D[i]+.7152*D[i+1]+.0722
   return best?best.b:null;
 }
 function capDrawCrest(g,logo,m,n,box){
-  const [x,y,w,h]=box, size=capCrestSize(w,h)*(logo.stitched ? .79 : 1), left=x+(w-size)/2, top=y+(h-size)/2;
+  const [x,y,w,h]=box, size=capCrestSize(w,h)*(logo.initial ? .88 : logo.stitched ? .79 : 1), left=x+(w-size)/2, top=y+(h-size)/2;
   const lo=Math.max(0,Math.floor(left)), hi=Math.min(n,Math.ceil(left+size));
   // Clip the upload to the very same mask used to remove the old mark. This
   // also protects the background with opaque square or extreme-aspect logos.

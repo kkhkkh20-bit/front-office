@@ -16,6 +16,7 @@ export const LIMITS = Object.freeze({
   roster_get: [240, 600],   // roster hub list/file/cover reads per IP
   roster_put: [5, 600],     // roster hub upload tries per device (the daily 5 per player is counted in D1)
   roster_dlc: [1, 86400],   // one counted download per IP per item per day
+  roster_comment: [20, 600], // posting or editing a roster discussion
   roster_report: [10, 3600], // roster hub reports per player
 });
 const mem = new Map();
