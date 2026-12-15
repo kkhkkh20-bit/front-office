@@ -30641,6 +30641,30 @@ T('[로스터 기준 12-15] 첫 캠프에 이적 전후 보직을 읽되 통산�
   G.rosterSet.usageY--;
   ok(!roleKeep(p),'다음 시즌은 새 경기 기록만 사용');
 });
+T('[로스터 기준 12-15] 개막 불펜은 선발 보너스 대신 구원 능력과 최근 등판량을 본다',()=>{
+  fresh();
+  const tid=G.user, arms=playersOf(tid).filter(p=>p.isP), [sp,rp]=arms;
+  const line=(g,outs,bf,x={})=>({src:'import',y:G.year-1,lvl:'1군',g,outs,impMatch:{bfTotal:bf},...x});
+  const prev=G.day, normal=p=>entryVal(tid,p,0);
+  G.day=G.cal.open-1;
+  sp.role='SP'; sp.hist=[line(60,190,260,{lvl:'퓨처스'}),line(160,460,620,{y2:G.year-1})];
+  rp.role='RP'; rp.hist=[line(26,80,110),line(29,85,115,{t:4})];
+  ok(rsOpeningPen(tid,0,arms,normal)===normal,'일반 리그 유지');
+  G.rosterSet={usageY:G.year};
+  ok(rsOpeningPen(tid,0,[sp],normal)===normal&&rsOpeningUse(sp)===0,'통산이나 퓨처스만 있는 구원 후보는 종전 방식 유지');
+  const prior=JSON.stringify([sp.hist,rp.hist]), pick=rsOpeningPen(tid,0,[sp,rp],normal);
+  ok(Math.abs(pick(sp)-entryVal(tid,sp,0,true))<1e-8&&Math.abs(pick(sp)-normal(sp)-penV(sp)+spV(sp)+2)<1e-8,'로테이션 밖에서는 선발 보너스가 없다');
+  ok(rsOpeningUse(rp)===1&&Math.abs(pick(rp)-normal(rp)-3)<1e-8,'이적 전후 구원 출장 합산');
+  ok(JSON.stringify([sp.hist,rp.hist])===prior,'경력 보존');
+  rp.hist=[line(1,2,4)]; const brief=rsOpeningUse(rp);
+  rp.hist=[line(55,165,225,{y:G.year-2})];
+  ok(brief>0&&brief<.05&&rsOpeningUse(rp)===.5,'상대 타자·경기와 연도별 감쇠');
+  G.day=G.cal.open+1;
+  ok(rsOpeningPen(tid,0,arms,normal)===normal,'개막 후에는 시즌 운영 복구');
+  G.day=G.cal.open-1;G.rosterSet.usageY--;
+  ok(rsOpeningPen(tid,0,arms,normal)===normal,'두 번째 시즌은 기존 규칙');
+  G.day=prev;
+});
 T('[로스터 기준 12-15] 최근 3년의 1군·2군 좌우 상대만 요청하고 원본과 수동 값을 지킨다',()=>{
   const b=__rosterAiBook(), original=JSON.stringify(b), targets=[['예노을','해안 별','2003-04-12']];
   const opt={y:2027,task:'records',missing:'splits',include:true,targets};

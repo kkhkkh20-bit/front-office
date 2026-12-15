@@ -819,6 +819,28 @@ function rsLastPitchSeason(p){
   if(!rows.length||rows.some(h=>h.impBlank?.includes('gs')))return null;
   return seasonAddRows(rows);
 }
+/* A remaining starter is competing for a relief job here. Do not score
+   starter stamina and the rotation bonus again after the rotation is full.
+   Use the same short-outing workload curve as the import. Keep all manager
+   preferences, promises, abilities, live statistics and later moves intact. */
+function rsOpeningUse(p){
+  if(!p?.isP||!Array.isArray(p.hist))return 0;
+  const lines=[];
+  for(let i=1;i<=3;i++){
+    const rows=p.hist.filter(h=>h.src==='import'&&!h.y2&&h.y===G.year-i&&h.lvl==='1군'&&h.g>0);
+    if(!rows.length)continue;
+    const sum=get=>rows.reduce((n,h)=>n+(+get(h)||0),0), weight=.5**(i-1);
+    const bf=sum(h=>h.impMatch?.bfTotal??((h.outs||0)+(h.h||0)+(h.bb||0)+(h.impMatch?.pitHbp||0)));
+    lines.push({isP:true,lvl:'1군',g:sum(h=>h.g),outs:sum(h=>h.outs||0),bf,weight,recency:weight});
+  }
+  return lines.length?rsUse(lines,'RP').ready:0;
+}
+function rsOpeningPen(tid,lean,pool,value){
+  if(WORLD_BUILD>0||G.rosterSet?.usageY!==G.year||!G.cal||G.day>G.cal.open)return value;
+  const use=new Map(pool.map(p=>[p,rsOpeningUse(p)]));
+  if(![...use.values()].some(n=>n>0))return value;
+  return p=>entryVal(tid,p,lean,true)+3*use.get(p);
+}
 /* The pick screen cards after the rosters changed: same formula as the take-mode rebalance (worldForPick). */
 function rosterSetPreview(W){
   const P0=new Map((W.preview||[]).map(x=>[x.tid,x]));

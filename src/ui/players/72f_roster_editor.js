@@ -52,6 +52,38 @@ function rseOpen(o){
   if(o.data&&o.data.sheets)s.y=rsSettings(o.data.sheets).y||RS_Y0;
   UI.sstep='rsedit'; rseBuild(); render(); window.scrollTo(0,0);
 }
+/* Previewing an external sheet materializes every rating, even when a creator
+   left it blank. Keep the original empty inputs on a unique match so that
+   later season edits are evaluated on save. A shared patch or game export
+   may carry overrides outside this sheet and is already a complete snapshot. */
+function rseKeepAutoCells(source,dest){
+  const h=source[0].map(exlText), H=dest[0].map(exlText), index=new Map(), unique=new Set(), duplicate=new Set();
+  if(!['이름','구단','생년월일'].every(k=>h.includes(k)&&H.includes(k)))return;
+  for(const row of source.slice(1)){
+    if(!Array.isArray(row)||!exlText(row[h.indexOf('생년월일')]))continue;
+    const key=rsRowKey(h,row);
+    index.set(key,index.has(key)?null:row);
+  }
+  for(const row of dest.slice(1)){
+    const key=rsRowKey(H,row);
+    if(unique.has(key))duplicate.add(key);
+    unique.add(key);
+  }
+  const cols=labels=>labels.map(label=>[h.indexOf(label),H.indexOf(label)]).filter(([,i])=>i>=0);
+  const ratings=keys=>cols([...keys.map(k=>EDR_RL[k]),exlRxLabel('vl'),exlRxLabel('vr')]);
+  const bat=ratings(RS_AUTO_B), pit=ratings(RS_AUTO_P), velo=cols(['평균 구속']);
+  const mix=cols(EXL_PITCH_COLS.filter(([k])=>k!=='ars.velo').map(c=>c[1]));
+  for(const row of dest.slice(1)){
+    const key=rsRowKey(H,row), orig=index.get(key);
+    if(!orig||duplicate.has(key))continue;
+    const blank=([i])=>i<0||exlText(orig[i])==='';
+    const clear=list=>{for(const pair of list)if(blank(pair))row[pair[1]]='';};
+    if(Object.hasOwn(EXL_PIT_POS,exlText(row[H.indexOf('포지션')]).toUpperCase())){
+      clear(pit); clear(velo);
+      if(mix.every(blank))clear(mix);
+    }else clear(bat);
+  }
+}
 function rseBuild(){
   const s=UI.rse; if(!s||s.sheets||s.fail)return;
   const w=rsWorld(s.y); if(!w.j)return;
@@ -86,6 +118,7 @@ function rseBuild(){
           tags.set(key,tags.has(key)?'':tag);
         }
         const P=s.sheets.선수, H=P[0], c=H.indexOf(RS_PICTURE_KEY);
+        if(!s.src.patch&&!set?.origin&&!p.errors.length)rseKeepAutoCells(source,P);
         for(const row of P.slice(1)){
           const file=tags.get(rsRowKey(H,row));
           if(file&&c>=0&&!EXL_IMAGE_OFF.includes(file)&&!exlText(row[H.indexOf('사진')]))row[c]=file.split(/[\\/]/).pop();

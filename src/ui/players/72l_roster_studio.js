@@ -237,7 +237,8 @@ function rseInput(s,head,row,i,c){
   const autoKey=s.auto&&JSON.stringify([name,exlDate(exlText(row[head.indexOf('생년월일')]))]);
   const au=s.tab==='p'&&String(v)!==''&&Object.values(EDR_RL).includes(h)&&s.auto?.[autoKey]&&!s.autoOff?.[autoKey+'|'+h];
   const color=rseColorField(h)?`<input type="color" value="${/^#[\da-f]{6}$/i.test(String(v))?v:'#202c3c'}" data-rse-color="${key}" aria-label="${label} 고르기">`:'';
-  const attr=`data-rse="${key}" aria-label="${label}" autocomplete="off" spellcheck="false"${s.tab==='p'&&h===RS_FRAN_COL[1]?' placeholder="자동"':''}`;
+  const auto=s.tab==='p'&&String(v)===''&&(h===RS_FRAN_COL[1]||h===exlRxLabel('vl')||h===exlRxLabel('vr')||[...RS_AUTO_B,...RS_AUTO_P].some(k=>h===EDR_RL[k]));
+  const attr=`data-rse="${key}" aria-label="${label}" autocomplete="off" spellcheck="false"${auto?' placeholder="자동"':''}`;
   if(s.tab==='m'&&row[0]===RS_KEYS.desc)return `<textarea ${attr} maxlength="300" rows="2">${esc(String(v))}</textarea>`;
   const decimal=EXL_PITCH_HEADERS.has(h)||RSE_RX_FIELD.has(h)||Object.values(EDR_RL).includes(h)||['잠재력','WAR','이닝'].includes(h);
   const mode=decimal?'decimal':typeof v==='number'||['등번호','키','몸무게','연봉','전역 연도','전역 월','현 구단 1군 시즌'].includes(h)?'numeric':'';
