@@ -140,7 +140,7 @@ globalThis.__foreign993TempUiSrc=()=>{const s=fs.readFileSync(path.join(__dirnam
 /* END foreign-993-host.js */
 
 /* allstar-display-999-final-host.js */
-globalThis.__asgHub1202Ui=()=>{const r=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8'),a=r('src/ui/league/77_league_events.js'),b=r('src/ui/league/45c_allstar_history.js'),c=r('src/ui/league/77b_all_star_hub.js');return 'const UI={it:{}},esc=x=>String(x??""),avImg=()=>"",badge=()=>"",hiI=()=>"",csec=(t,b)=>"<section><h2>"+t+"</h2>"+b+"</section>",inTabs=(k,t,d)=>({cur:UI.it[k]||d,bar:""});\n'+b.slice(0,b.indexOf('/* 리그 → 역사'))+'\n'+a.slice(a.indexOf('const asgHas='),a.indexOf('function ggVotingView('))+'\n'+a.slice(a.indexOf('const ASG_SPOT='))+'\n'+c.slice(0,c.indexOf('Object.assign(A,'))+'\n({UI,asgHubView,asgCanWatch,asgCastTeam})';}; /* [올스타 12-02] all-star hub view (77b) with the 45c/77 helpers it reads; UI stubs only */
+globalThis.__asgHub1202Ui=()=>{const r=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8'),a=r('src/ui/league/77_league_events.js'),b=r('src/ui/league/45c_allstar_history.js'),c=r('src/ui/league/77b_all_star_hub.js'),pitch=r('src/ui/league/45f_award_scenes.js'),faces=r('src/ui/league/45_awards.js');return 'const A={},UI={it:{}},esc=x=>String(x??""),avImg=()=>"",badge=()=>"",hiI=()=>"",csec=(t,b)=>"<section><h2>"+t+"</h2>"+b+"</section>",inTabs=(k,t,d)=>({cur:UI.it[k]||d,bar:""});\n'+b.slice(0,b.indexOf('/* 리그 → 역사'))+'\n'+a.slice(a.indexOf('const asgHas='),a.indexOf('function ggVotingView('))+'\n'+a.slice(a.indexOf('const ASG_SPOT='))+'\n'+faces.slice(faces.indexOf('function awP('),faces.indexOf('function cerCard('))+'\n'+pitch+'\n'+c.slice(0,c.indexOf('Object.assign(A,'))+'\n({UI,asgHubView,asgCanWatch,asgCastTeam})';}; /* [올스타 12-02] all-star hub view (77b) with the 45c/77 helpers it reads; UI stubs only */
 globalThis.__as999Ui=()=>{const a=fs.readFileSync(path.join(__dirname,'..','src/ui/league/77_league_events.js'),'utf8'),b=fs.readFileSync(path.join(__dirname,'..','src/ui/league/45c_allstar_history.js'),'utf8');return 'const UI={asgV:"list"},esc=x=>String(x??""),avImg=()=>"",badge=()=>"",hiI=()=>"",csec=(t,b)=>"<section><h2>"+t+"</h2>"+b+"</section>";\n'+b.slice(0,b.indexOf('/* 리그 → 역사'))+'\n'+a.slice(a.indexOf('const asgHas='),a.indexOf('function ggVotingView('))+'\n({UI,leagueEventsView,asgEventCard})';};
 
 /* END allstar-display-999-final-host.js */
@@ -15406,17 +15406,18 @@ T('[올스타 12-02 기록] 행사 날 더비 우승·올스타전 MVP·중계 �
 T('[올스타 12-02 화면] 올스타 화면(명단·더비·경기·역대)과 팬 투표 순위는 다른 구단 선수까지 보여 주고 저장과 주 난수를 바꾸지 않는다',()=>{ const {y,A}=asg_setup(); const rows=Object.values(A.teams).flat();
   ok(rows.length&&rows.every(x=>x.fr>=1&&x.fv>0&&x.fk),'팬 투표 순위 없음'); for(const side of ['나눔','드림']){ const L=A.teams[side]; for(const a of L)for(const b of L)if(a.fk===b.fk&&a.fv>b.fv)ok(a.fr<b.fr,'같은 자리에서 표가 많은데 순위가 낮음'); }
   const ui=eval(__asgHub1202Ui()); let s0=JSON.stringify(G), r=__rngState();
-  for(const t of ['roster','hrd','game','hist']){ ui.UI.it.asgh=t; ok(ui.asgHubView().includes('asgh'),'화면 '+t); } ui.UI.it.asgh='hrd'; ok(ui.asgHubView().includes('참가 예정'),'더비 전 참가 예정');
+  for(const t of ['roster','lineup','hrd','game','hist']){ ui.UI.it.asgh=t; ok(ui.asgHubView().includes('asgh'),'화면 '+t); } ui.UI.it.asgh='hrd'; ok(ui.asgHubView().includes('참가 예정'),'더비 전 참가 예정');
   ok(JSON.stringify(G)===s0&&__rngState()===r,'행사 전 화면이 상태·난수를 바꿈');
-  G.day=G.cal.asg; allStarDaily(); s0=JSON.stringify(G); r=__rngState(); const H={}; for(const t of ['roster','hrd','game','hist']){ ui.UI.it.asgh=t; H[t]=ui.asgHubView(); }
+  G.day=G.cal.asg; allStarDaily(); s0=JSON.stringify(G); r=__rngState(); const H={}; for(const t of ['roster','lineup','hrd','game','hist']){ ui.UI.it.asgh=t; H[t]=ui.asgHubView(); }
   ok(JSON.stringify(G)===s0&&__rngState()===r,'행사 뒤 화면이 상태·난수를 바꿈'); ok(H.hrd.includes('8강')&&H.hrd.includes('4강')&&H.hrd.includes('결승')&&H.hrd.includes('우승'),'더비 대진표');
+  ok(rows.filter(x=>x.starter).every(x=>H.lineup.includes('data-v="'+x.id+'"')),'경기 뒤에도 양쪽 베스트12 전원 연결');
   ok(H.game.includes('MVP')&&H.game.includes('나눔 '+A.game.hs+' : '+A.game.as+' 드림'),'올스타전 결과'); ok(H.hist.includes('>'+y+'<'),'역대 목록');
   ok(rows.filter(x=>x.t!==G.user).every(x=>H.roster.includes('data-v="'+x.id+'"')),'다른 구단 선수가 선수 화면으로 이어지지 않음'); ok(ui.asgCanWatch(A),'중계 가능 표시');
   const T0=ui.asgCastTeam('나눔',y); ok(T0.id==='asg:나눔'&&tfull(T0)==='나눔 올스타'&&!G.teams.includes(T0),'중계 진영'); ok(JSON.stringify(G)===s0,'중계 진영 만들기가 상태를 바꿈'); });
 T('[올스타 12-02 옛 저장] 옛 4명 더비·중계 기록 없는 올스타전·팬 투표 순위 없는 명단은 그대로 읽히고 다시 처리해도 바뀌지 않는다',()=>{ const {y,A}=asg_setup(); G.day=G.cal.asg; allStarDaily();
   const ids=A.hrd.L.slice(0,4).map(x=>x[0]); A.hrd={L:ids.map((id,i)=>[id,G.players[id].name,G.players[id].team,3-i,i<2?5-i:null]),w:ids[0]}; delete A.game.rec; for(const x of Object.values(A.teams).flat()){ delete x.fr; delete x.fv; delete x.fk; }
   const old=JSON.stringify(G.allStars), r=__rngState(); allStarDaily(); G.day++; allStarDaily(); ok(JSON.stringify(G.allStars)===old,'옛 행사 기록이 바뀜'); ok(__rngState()===r,'옛 기록 재처리가 주 난수를 씀');
-  const ui=eval(__asgHub1202Ui()); for(const t of ['roster','hrd','game','hist']){ ui.UI.it.asgh=t; ui.asgHubView(); } ui.UI.it.asgh='hrd'; ok(ui.asgHubView().includes('예선'),'옛 더비 표시'); ui.UI.it.asgh='roster'; ok(ui.asgHubView().includes('<td class="num">-</td>'),'순위 없는 옛 명단 표시');
+  const ui=eval(__asgHub1202Ui()); for(const t of ['roster','lineup','hrd','game','hist']){ ui.UI.it.asgh=t; ui.asgHubView(); } ui.UI.it.asgh='hrd'; ok(ui.asgHubView().includes('예선'),'옛 더비 표시'); ui.UI.it.asgh='roster'; ok(ui.asgHubView().includes('<td class="num">-</td>'),'순위 없는 옛 명단 표시');
   ok(!ui.asgCanWatch(A),'기록 없는 경기에 중계 단추'); ok(hrdNewsBody(A.hrd).includes('결승'),'옛 더비 기사 본문'); ok(awardHistoryRows().find(o=>o.y===y).as.hrd[0]===ids[0],'옛 더비 역대');
   ok(JSON.stringify(G.allStars)===old,'조회가 옛 기록을 바꿈'); const cfg=G.stopCfg; G.stopCfg={trade:true}; ok(stopOn({cat:'asg',kind:'일정'})===!easyStopsOff(),'옛 멈춤 설정의 기본값'); G.stopCfg=cfg; });
 T('[예산 12-02 합계] 세 예산은 그해 기준 가용액(T)을 운영 재량·영입·연봉 여유로 나눈 것이고 운영 재량은 15억~60억(경제 지수)이다',()=>{ fresh(); for(const t of G.teams){ const r=b3Of(t.id); ok(r&&r.fy===sponSeason(),'예산 기록 없음 '+t.id); const EI=ecoIdx(r.fy); ok(r.sign+r.room===Math.max(0,r.T-r.D),'영입+연봉 여유가 남은 몫과 다름 '+t.id+' '+JSON.stringify(r)); ok(r.D<=Math.round(B3_OPS_MAX*EI)&&r.D>=0,'운영 재량 범위 '+r.D); if(r.T>0)ok(r.D===Math.min(Math.max(Math.round(r.T*B3_OPS_R),Math.round(B3_OPS_MIN*EI)),Math.round(B3_OPS_MAX*EI),Math.round(r.T*.3))||r.pcm,'운영 재량 = 12%(15억~60억), 총액의 30% 이하 '+r.D+' / '+r.T); const A=b3Allow(t.id,r); ok(Math.round(A.s)===r.sign+(r.fab||0)&&Math.round(A.p)===Math.max(r.pay0,r.line)+r.room,'처음 예산이 나눈 몫과 다름 '+t.id); ok(t.indie?r.line===0:r.line>0,'구단주 연봉 기준선 '+t.id); }
@@ -33276,6 +33277,38 @@ T('[로스터 특성 12-15] 구종이나 포수 특성 변경 뒤에도 직접 �
   ok(near(cell('예한결','세부 땅볼 성향'),55.2)&&near(cell('예새찬','세부 도루 저지'),59.5)&&near(cell('예새찬','세부 당겨치기'),31.4),'수치가 다시 내보낸 표에도 유지됨');
   ok(__rngCalls()===calls,'주 난수 보존');
 });
+T('[12-15 골든포지션검수] 시즌 중 후보는 실제 수비 기록과 팀 경기 수를 쓰고 보관된 투표·주 난수에 손대지 않는다',()=>{
+  fresh(); const y=G.year; G.day=KD(6,5); const tid=G.user;
+  for(const t of G.teams)G.sea.rec[t.id]={w:30,l:30,t:0};
+  const [p,q,r]=domestic(tid).filter(v=>!v.isP&&!v.prospect);
+  for(const [v,pos,o] of [[p,'SS',900],[q,'SS',899],[r,'CF',912]]){
+    delete v.use; v.pos=pos; v.hist=[{...bz(),y,t:tid,lvl:'1군',pos,g:60,pa:160,ab:150,h:22,hr:1,fd:{[pos]:{g:60,o}}}];
+  }
+  r.hist[0]={...r.hist[0],pa:255,ab:220,h:97,r:56,bb:35,hr:25,rbi:63,sb:17};
+  const state=JSON.stringify(G), rng=__rngState(), live=ggRaceNow(y);
+  ok(live.SS?.some(c=>c.id===p.id)&&!live.SS.some(c=>c.id===q.id),'300이닝 경계');
+  ok(live.OF?.some(c=>c.id===r.id&&c.t===tid&&c.line.includes('OPS')),'중견수는 외야수 부문');
+  ok(JSON.stringify(live)===JSON.stringify(ggRaceNow(y))&&state===JSON.stringify(G)&&rng===__rngState(),'조회가 기록 또는 난수를 변경');
+  const final=seasonAwards(y);
+  ok(final.cand.gg.SS.some(c=>c.id===p.id)&&!final.cand.gg.SS.some(c=>c.id===q.id),'실제 후보와 동일한 수비 기준');
+});
+T('[12-15 골든포지션검수] 이도류는 예상 명단 한 자리에만 들어가며 투표는 시작되지 않는다',()=>{
+  const {y,p,pit,bat,alt}=tw1206t();
+  p.hist=[pit(y,450)]; p.tw=alt([bat(y,400,40,125)]);
+  const state=JSON.stringify(G), rng=__rngState(), rows=Object.values(ggRaceNow(y)).flat().filter(c=>c.id===p.id);
+  ok(rows.length===1&&rows[0].pos==='DH','이도류 중복 또는 주력 기록 누락');
+  ok(state===JSON.stringify(G)&&rng===__rngState(),'이도류 조회가 기록 또는 난수를 변경');
+});
+T('[12-15 골든포지션검수] 압축된 동점 득표는 원래 수상자 순서를 지키고 같은 이름의 양대 리그도 구분한다',()=>{
+  fresh();
+  const y=G.year-4, c=id=>({id,name:'후보'+id,v:17,t:0});
+  G.awards={[y]:{y,cmp:1,lgN:['리그','리그'],gg:{P:c(9)},cand:{gg:{P:[c(9),c(1),c(4)]}},L1:{gg:{P:c(8)},cand:{gg:{P:[c(8),c(2)]}}}}};
+  const before=JSON.stringify(G.awards), a=ggBoard(y,0), b=ggBoard(y,1);
+  ok(a.length===1&&a[0].cands[0].win&&a[0].cands[0].id===9,'1리그 동점 수상자 순서');
+  ok(b.length===1&&b[0].cands[0].win&&b[0].cands[0].id===8,'2리그 동점 수상자 순서');
+  ok(ggBoard(y).length===2&&before===JSON.stringify(G.awards),'통합 목록 또는 기록 원본 변경');
+});
+
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
