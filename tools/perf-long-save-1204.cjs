@@ -21,12 +21,26 @@ const SEED=+process.env.SEED||7, TEAM=+process.env.TEAM||6, SEASONS=+process.env
 const SNAP=new Set(String(process.env.SNAP||'').split(',').filter(Boolean).map(Number)), OUT=process.env.OUT||path.join(__dirname,'..','artifacts','perf-long');
 let mainDraws=0;
 { let a=SEED; Math.random=()=>{ mainDraws++; a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
-const errs=[]; console.error=(...a)=>errs.push(a.map(String).join(' ').slice(0,200));
+// A caught engine error can leave every checkpoint on disk. Keep the first
+// stack frames at the time of failure and signal failure even for NO_DAYS.
+const errs=[];
+console.error=(...args)=>{
+  let when='';
+  try{ when=host.where?.()||''; }catch{}
+  const msg=(when+args.map(String).join(' ')).slice(0,240);
+  errs.push(msg);
+  if(errs.length<=5){
+    const stack=args.find(a=>typeof a?.stack==='string')?.stack||new Error().stack;
+    const frames=stack.split('\n').filter(line=>/^\s*at /.test(line)).slice(0,7);
+    process.stderr.write([msg,...frames].join('\n')+'\n');
+  }
+};
 const cpuNow=()=>{ const u=process.cpuUsage(); return (u.user+u.system)/1000; }; /* CPU=1: time with this process's CPU time (busy PC: wall time swings with other jobs) */
 const host={draws:()=>mainDraws,now:process.env.CPU?cpuNow:()=>performance.now(),log:(...a)=>process.stdout.write(a.join(' ')+'\n'),fs,path,zlib,errs,OUT,SNAP,SEASONS,TEAM,TOP,
   resume:process.env.RESUME?fs.readFileSync(process.env.RESUME,'utf8'):null, measure:process.env.MEASURE?fs.readFileSync(process.env.MEASURE,'utf8'):null, synth:+process.env.SYNTH||0, synthOut:process.env.SYNTH_OUT||'', expand:+process.env.EXPAND||0, snapPost:!!process.env.SNAP_POST, toNewYear:!!process.env.TO_NEW_YEAR, noDays:!!process.env.NO_DAYS};
 new Function('H','require',fs.readFileSync(ENGINE,'utf8')+String.raw`
 const now=H.now, log=H.log;
+H.where=()=>G&&Number.isInteger(G.day)?dstr(G.day)+' · day '+G.day+' · draws '+H.draws()+' · ':'';
 const fmtMB=n=>(n/1e6).toFixed(2)+'MB';
 const sizes=()=>{ const o=[]; for(const k in G){ let n=0; try{ n=JSON.stringify(G[k])?.length||0; }catch(e){} o.push([k,n]); } return o.sort((a,b)=>b[1]-a[1]); };
 const playerSizes=()=>{ const agg={}; for(const p of Object.values(G.players||{}))for(const k in p){ let n=0; try{ n=JSON.stringify(p[k])?.length||0; }catch(e){} agg[k]=(agg[k]||0)+n; } return Object.entries(agg).sort((a,b)=>b[1]-a[1]); };
@@ -45,7 +59,7 @@ const step=()=>{ const a=now(); G.live=null; G.res=null; G.stops=[]; G.matchAwai
   try{ if(!G.unemp){ const n=rosterN(G.user), up=Math.max(0,rosterN(G.user,G.day+1)-n); if(n+up>ROSTER_MAX)trimRoster(G.user,ROSTER_MAX-up); } }catch(x){}
   try{ if(!G.unemp&&!G.mgr[G.user]){ if(!G.mmarket||!G.mmarket.length)refreshMgrMarket(); hireMgr(G.mmarket[0].id,2); } }catch(x){}
   try{ replyFA(); }catch(x){}
-  if(H.expand&&G.teams.length<H.expand)try{ if(expPace()!=='manual')expPaceSet('manual',true); const c=expManCands()[0], y=expManYears()[0]; if(c&&!expManWhy(c.city,y)){ const m=expManGo(c.city,y); H.log('  expand: '+dstr(G.day)+' '+m); } }catch(x){ H.errs.push('expand '+x.message); }
+  if(H.expand&&G.teams.length<H.expand)try{ if(expPace()!=='manual')expPaceSet('manual',true); const c=expManCands()[0], y=expManYears()[0]; if(c&&!expManWhy(c.city,y)){ const m=expManGo(c.city,y); H.log('  expand: '+dstr(G.day)+' '+m); } }catch(x){ console.error('expand',x); }
   try{ if(!G.unemp){ const L=ysList(G.user).filter(p=>!(p.joinY>G.year)).sort((a,b)=>ovr(a)-ovr(b)); for(let i=0;i<L.length-YS_MAX;i++)releasePlayer(L[i].id); } }catch(x){} /* over the development-player cap: release the weakest (a stop the autopilot could not clear) */
   gmMs+=now()-a;
   const d0=G.day, b=now();
@@ -54,7 +68,7 @@ const step=()=>{ const a=now(); G.live=null; G.res=null; G.stops=[]; G.matchAwai
     // Only the fixture generator can recover and keep going. A timing run
     // that did less work must never count as an improvement.
     if(H.measure)throw e;
-    H.errs.push('advance '+dstr(G.day)+' '+e.message);
+    console.error('advance',e);
     G.day++;
   }
   if(H.measure&&H.errs.length)throw new Error(H.errs.slice(0,5).join(' | '));
@@ -117,3 +131,4 @@ while(season<end){ const y=G.year, per={}, perL={}; let slow={ms:0}, same=0, g=0
 }
 if(H.errs.length)log('errors '+H.errs.length+': '+H.errs.slice(0,5).join(' | '));
 `)(host,require);
+if(errs.length)process.exitCode=1;
