@@ -7,7 +7,7 @@ function pfStatCells(p,r){ const h=r.h; const W=r.war!=null?r.war.toFixed(1):'-'
   if(p.isP){ const e=pRate(h); return `<td>${h.g||0}</td><td>${ipStr(h.outs||0)}</td><td class="key">${h.outs?e.era.toFixed(2):'-'}</td><td>${h.w||0}-${h.l||0}-${h.sv||0}</td><td class="key">${W}</td>`; }
   const b=bRate(h); return `<td>${h.g||0}</td><td>${h.pa||0}</td><td>${h.ab||0}</td><td>${h.pa?fmt3(b.avg):'-'}</td><td>${h.hr||0}</td><td class="key">${h.pa?fmt3(b.ops):'-'}</td><td class="key">${W}</td>`; }
 function pfClubCell(r){ return r.t!=null&&G.teams[r.t]?`<span class="pfh-club">${badge(r.t,18)}<span>${esc(tshort(r.t,r.y))}</span></span>`:`<span class="pfh-club"><i class="pfh-nob" aria-hidden="true"></i><span>${esc(r.club||'-')}</span></span>`; }
-function pfHistTab(p){ const R=pfHistRows(p); if(!R.length)return '<section class="card"><p class="small muted keep">아직 기록이 없습니다.</p></section>';
+function pfHistTab(p){ const R=pfHistRows(p); if(!R.length)return `<section class="card"><p class="small muted keep">${Object.values(p.psY||{}).some(h=>h?.g>0||h?.tw?.g>0)?'정규시즌 기록이 없습니다.':'아직 기록이 없습니다.'}</p></section>`;
   const sel=UI.pfHy&&UI.pfHy.id===p.id?UI.pfHy.y:null;
   const head=p.isP?'<th>경기</th><th>이닝</th><th class="key">ERA</th><th>승-패-세</th><th class="key">WAR</th>':'<th>경기</th><th>타석</th><th>타수</th><th>타율</th><th>홈런</th><th class="key">OPS</th><th class="key">WAR</th>';
   const body=R.map(r=>`<tr class="pfh-r${sel===r.y?' on':''}" ${r.imported?'':`data-a="pfHy" data-v="${p.id}:${r.y}" tabindex="0" title="${r.y}시즌 자세히"`}><td class="pfh-y">${esc(r.yl)}</td><td>${pfClubCell(r)}</td><td class="pfh-how">${r.imported?preStatTag():r.how?`<b>${esc(r.how.k)}</b>${r.how.note?`<span>${esc(r.how.note)}</span>`:''}`:'<span class="muted">·</span>'}</td><td class="pfh-lg">${esc(r.lg)}${r.sm?' <span class="muted">(상무)</span>':''}${r.now?' <span class="muted">(올해)</span>':''}</td>${pfStatCells(p,r)}<td class="pfh-aw">${r.aw&&r.aw.length?r.aw.map(a=>`<span class="pfh-awp">${esc(a)}</span>`).join(''):''}${(r.ag||[]).map(a=>`<span class="pfh-awp pfh-ag" title="${esc(AGCL_TIP)}">${esc(a)}</span>`).join('')}</td></tr>`).join('');
@@ -40,21 +40,22 @@ function pfProCon(p,rp){ const pro=[], con=[], own=p.team===G.user&&!G.unemp, sh
   if(!p.isP)try{ if(subsOf(p).length>=2)pro.push('여러 포지션 소화'); }catch(e){}
   try{ if(p.team!=null&&teamLeaders(p.team).includes(p))pro.push(team(p.team).cap===p.id?'주장 · 팀 리더':'팀 리더'); }catch(e){}
   return {pro:[...new Set(pro)].slice(0,6),con:[...new Set(con)].slice(0,6)}; }
-function pfPosCmp(p){ const own=G.unemp?null:G.user; if(own==null)return ''; const grp=q=>q.isP?(String(posLabel(q)).includes('선발')?'SP':'RP'):q.pos;
-  const g=grp(p), L=playersOf(own).filter(q=>!q.prospect&&!(q.joinY>G.year)&&q.isP===p.isP&&(p.isP?grp(q)===g:q.pos===p.pos||subsOf(q).includes(p.pos)));
+function pfPosCmp(p,rp){ const own=G.unemp?null:G.user; if(own==null)return '';
+  const g=p.isP?scoutPitchSlot(p,rp||scoutReport(p)):p.pos;
+  const L=playersOf(own).filter(q=>!q.prospect&&!(q.joinY>G.year)&&q.isP===p.isP&&(p.isP?g==null||scoutPitchSlot(q)===g:q.pos===p.pos||subsOf(q).includes(p.pos)));
   if(p.team!==own)L.push(p); const sc=q=>{ try{ return rpOwnView(q,scoutReport(q)); }catch(e){ return null; } };
   const R=L.map(q=>({q,rp:sc(q)})).filter(x=>x.rp).sort((a,b)=>(b.rp.cur??0)-(a.rp.cur??0)||a.q.id-b.q.id).slice(0,9); if(!R.some(x=>x.q===p)){ const me=sc(p); if(me)R.push({q:p,rp:me}); }
-  const lab=p.isP?(g==='SP'?'선발 투수':'불펜 투수'):POSK[p.pos]||posLabel(p);
-  return `<section class="card pfr-cmp"><h3>포지션 비교 · ${esc(lab)}${p.team!==own?' <span class="small muted">우리 선수단과 비교</span>':''}</h3><div class="pfr-cmp-l">${R.map(({q,rp})=>`<button class="pfr-cmp-r${q===p?' on':''}" data-a="player" data-v="${q.id}"${q===p?' aria-current="true"':''}><span class="nm">${esc(q.name)}${q.team!==own?' <span class="small muted">(이 선수)</span>':''}</span><span class="small muted">${q.age}세</span><span class="pfr-st" title="현재 능력">${pfStarOf(rp.cur)}</span><span class="pfr-st pot" title="잠재력">${rp.ofp!=null?potStars(potTierP(rp,q).st):'?'}</span></button>`).join('')}</div><p class="small muted keep">왼쪽 별은 현재 능력, 오른쪽 별은 잠재력(스카우트 추정)입니다.</p></section>`; }
+  const lab=p.isP?(g==null?'투수':g==='SP'?'선발 투수':'불펜 투수'):POSK[p.pos]||posLabel(p);
+  return `<section class="card pfr-cmp"><h3>포지션 비교 · ${esc(lab)}${p.team!==own?' <span class="small muted">우리 선수단과 비교</span>':''}</h3><div class="pfr-cmp-l">${R.map(({q,rp})=>`<button class="pfr-cmp-r${q===p?' on':''}" data-a="player" data-v="${q.id}"${q===p?' aria-current="true"':''}><span class="nm">${esc(q.name)}${q.team!==own?' <span class="small muted">(이 선수)</span>':''}</span><span class="small muted">${q.age}세</span><span class="pfr-st" title="${scoutSaved(rp)?'이적 당시 능력':'현재 능력'}">${pfStarOf(rp.cur)}</span><span class="pfr-st pot" title="잠재력">${rp.ofp!=null?potStars(potTierP(rp,q).st):'?'}</span></button>`).join('')}</div><p class="small muted keep">왼쪽 별은 현재 능력, 오른쪽 별은 잠재력(스카우트 추정)입니다.</p></section>`; }
 function pfReportTab(p){ let rp; try{ rp=rpOwnView(p,scoutReport(p)); }catch(e){ rp=null; } if(!rp)return '<section class="card"><p class="small muted keep">평가 자료가 없습니다.</p></section>';
   const V=pfVerdict(p,rp), T=rp.ofp!=null?potTierP(rp,p):null, PC=pfProCon(p,rp); let role=''; try{ role=squadRole(p); }catch(e){}
   const li=(L,c)=>L.length?`<ul class="pfr-pc ${c}">${L.map(t=>`<li><i aria-hidden="true">${c==='pro'?'+':'−'}</i><span>${esc(t)}</span></li>`).join('')}</ul>`:'<p class="small muted keep">눈에 띄는 항목이 없습니다.</p>';
   return `<div class="pfr"><section class="card pfr-head"><div class="pfr-vd ${V.c}">${esc(V.t)}</div><div class="small muted">${esc(rp.who||'스카우트')} · 정확도 ${esc(rp.conf||'-')}</div>
-   <div class="pfr-stars"><div><span class="pfr-k">현재 능력</span>${hideOvr(p)&&rp.cur==null?'?':pfStarOf(rp.cur)}<span class="pfr-tx">${rp.cur!=null?esc(curBand(rp.cur)):'판단 불가'}</span></div><div><span class="pfr-k">잠재력</span>${T?potStars(T.st):'?'}<span class="pfr-tx">${T?esc(T.l):'담당 스카우트가 없어 판단할 수 없습니다'}</span></div></div></section>
+   <div class="pfr-stars"><div><span class="pfr-k">${scoutSaved(rp)?'이적 당시 능력':'현재 능력'}</span>${hideOvr(p)&&rp.cur==null?'?':pfStarOf(rp.cur)}<span class="pfr-tx">${rp.cur!=null?esc(curBand(rp.cur)):'판단 불가'}</span></div><div><span class="pfr-k">잠재력</span>${T?potStars(T.st):'?'}<span class="pfr-tx">${T?esc(T.l):'담당 스카우트가 없어 판단할 수 없습니다'}</span></div></div></section>
    ${prospectReviewView(p,true)}
    <div class="pfr-grid panel-flow"><section class="card"><h3>장점</h3>${li(PC.pro,'pro')}</section><section class="card"><h3>단점</h3>${li(PC.con,'con')}</section>
    <section class="card pfr-role"><h3>역할 · 포지션</h3><dl class="pfr-kv"><dt>최적 역할</dt><dd>${rp.role?esc(rp.role):'판단 불가'}</dd><dt>지금 역할</dt><dd>${esc(role||'-')}</dd><dt>포지션</dt><dd>${esc(posLabel(p))}${!p.isP&&subsOf(p).length?` (${subsOf(p).map(k=>POSK[k]||k).join('·')} 가능)`:''}</dd><dt>유형</dt><dd>${esc(rp.arch||'-')}</dd></dl></section>
-   ${p.prospect||p.fdPool?'':pfPosCmp(p)}</div></div>`; }
+   ${p.prospect||p.fdPool?'':pfPosCmp(p,rp)}</div></div>`; }
 /* ---------- 계약 frame + actions menu ---------- */
 function pfPayShare(p){ if(p.team==null)return null; const tot=sum(playersOf(p.team).filter(q=>!(q.joinY>G.year)).map(q=>q.sal||0)); return tot?Math.round((p.sal||0)/tot*1000)/10:null; }
 function pfCtMenu(p){ if(p.team!==G.user||G.unemp||p.joinY>G.year)return '';

@@ -13,7 +13,7 @@ function repPick(){ const L=pressInit(); return L[Math.floor(R()*L.length)]; }
 function repMul(r,v){ if(!r)return v; const s=r.style==='cr'?(v<0?1.5:.7):r.style==='fr'?(v>0?1.4:.7):1; return Math.round(v*s*(.8+r.inf*.1)); }
 function repRel(r,d,why){ if(!r)return; r.rel=clamp(r.rel+d,0,100); r.last={d:G.day,dv:d,why}; }
 /* 귀띔: 관계 좋은 기자가 다른 구단이 노리는 자리와 우리 선수를 알려 준다(2주에 한 번 정도) */
-function pressTips(){ if(G.unemp)return; const r=pressInit().filter(x=>x.rel>=70).sort(()=>R()-.5)[0]; if(!r||R()>.5)return;
+function pressTips(){ if(G.unemp)return; const r=legacyDrawOrder(pressInit().filter(x=>x.rel>=70))[0]; if(!r||R()>.5)return;
   const t=pick(G.teams.filter(x=>x.id!==G.user)); let txt=''; try{ const SR=slotRanks(t.id); const k=PSLOTS.filter(s=>s!=='DH').sort((a,b)=>SR[b].rank-SR[a].rank)[0];
     const fit=p=>!p.foreign&&(pSlot(p)===k||(k==='SP'&&isSPr(p))||(k==='RP'&&p.isP&&!isSPr(p))); let want=[]; try{ want=(aiInterest(t.id)||[]).map(id=>G.players[id]).filter(Boolean); }catch(e){} /* 외국인 선수는 트레이드 대상이 아니므로 귀띔에서도 뺀다(커뮤니티 11-12). 실제 그 구단 관심 명단(aiInterest)에 있는 선수를 먼저 */
     const mine=want.find(fit)||playersOf(G.user).filter(fit).sort((a,b)=>ovr(b)-ovr(a))[0];

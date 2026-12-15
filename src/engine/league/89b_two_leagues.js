@@ -128,11 +128,11 @@ function lg2DivFlags(rounds,RL,y){
 function lg2Lean(t,y,N){ return .25*(N-15)+((t.market??1)<1?.05:-.05)+hn('lg2'+y,t.id)*.35; } /* small markets like the regional league (rivals nearby), big ones the national gate */
 function lg2Vote(t,P){ let v=lg2Lean(t,P.y,P.n); if(P.by===G.user&&t.id!==G.user&&!G.unemp){ const r=t.rel??50; v+=r>=70?.2:r>=60?.1:r<35?-.1:0; } return v>0; }
 function lg2CanPropose(){ if(!asEmp())return '구단을 맡고 있을 때만 안건을 올릴 수 있습니다.'; const N=G.teams.length; if(G.lg2&&G.lg2.on)return '이미 양대 리그로 나누기로 했습니다.';
-  if(N<LG2_PROP)return `${LG2_PROP}구단부터 올릴 수 있습니다.`; if(N>=LG2_MUST)return `${LG2_MUST}구단부터는 해마다 협회가 안건을 올립니다.`; if(G.day>=KD(12,3))return '올해 안건 접수는 12월 2일에 끝났습니다.';
+  if(N<LG2_PROP)return `${LG2_PROP}구단부터 올릴 수 있습니다.`; if(G.lg2&&G.lg2.hold!=null&&G.year<G.lg2.hold)return `신생 구단이 첫 시즌을 치른 뒤 ${G.lg2.hold}년 12월에 협회가 표결합니다.`; if(N>=LG2_MUST)return `${LG2_MUST}구단부터는 해마다 협회가 안건을 올립니다.`; if(G.day>=KD(12,3))return '올해 안건 접수는 12월 2일에 끝났습니다.';
   const S=G.lg2; if(S&&S.prop&&S.prop.y===G.year)return '올해는 이미 안건이 올라가 있습니다.'; if(S&&S.last!=null&&G.year-S.last<LG2_GAP)return `표결한 지 ${LG2_GAP}년이 지나야 다시 올릴 수 있습니다(${S.last+LG2_GAP}년부터).`; return ''; }
 function lg2Propose(){ const w=lg2CanPropose(); if(w)return w; const S=lg2St(); S.prop={y:G.year,by:G.user,n:G.teams.length};
   wire('리그',`${tshort(G.user)} ${meName()||'단장'} 단장, 양대 리그 전환 안건 상정`,{tid:G.user}); return ''; }
-function lg2Call(){ const N=G.teams.length; if(N<LG2_PROP)return; const S=lg2St(); if(S.on)return;
+function lg2Call(){ const N=G.teams.length; if(N<LG2_PROP)return; const S=lg2St(); if(S.on)return; if(S.hold!=null&&G.year<S.hold)return; /* 16구단 리그 scenario (28c scnL16Apply): the first vote waits until the six new clubs have played a season */
   if(!(S.prop&&S.prop.y===G.year)){ if(N>=LG2_MUST)S.prop={y:G.year,by:null,n:N,must:true};
     else if((S.last==null||G.year-S.last>=LG2_GAP)&&withRng(rngHash('lg2Prop',G.year,N),()=>R())<.35)S.prop={y:G.year,by:null,n:N}; }
   const P=S.prop; if(!P||P.y!==G.year)return; P.n=N;

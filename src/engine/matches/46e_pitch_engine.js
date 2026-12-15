@@ -24,7 +24,7 @@ const PE={
   so:[.20,.27,.29,.24,.25,.26,.19,.35,.27,.03,.38,.49], /* swing at a ball (O-swing, chase) */
   wz:.153, wo:.424, /* whiff per swing in / out of the zone before pitch and rating factors */
   foul:[.52,.50,.51], /* share of contact that goes foul, by strikes */
-  T:{'직구':[.25,.80],'투심':[.25,.70],'싱커':[.25,.70],'커터':[.10,.95],'슬라이더':[-.15,1.30],'스위퍼':[-.20,1.35],'체인지업':[-.30,1.20],'포크':[-.45,1.40],'커브':[-.25,1.20]}, /* [zone logit, whiff factor] */
+  T:{'직구':[.25,.80],'투심':[.25,.70],'싱커':[.25,.70],'커터':[.10,.95],'슬라이더':[-.15,1.30],'스위퍼':[-.20,1.35],'체인지업':[-.30,1.20],'포크':[-.45,1.40],'커브':[-.25,1.20],'스플리터':[-.40,1.35],'너클커브':[-.25,1.30],'너클볼':[-.05,1.15]}, /* [zone logit, whiff factor] (12-14 splitter: a little less chase/whiff than the fork; knuckle curve above the curve; knuckleball near the zone, its walks come from the anchor) */
   /* contact quality of a ball in play: count term + location (out of the zone, or distance from the heart inside it) + pitch class.
      Normalized per PA over the chain's own in-play distribution, so the PA's HR and BABIP expectations stay on the anchor */
   cq:{c:[0,-.10,-.30, .12,0,-.20, .25,.12,-.10, .35,.25,.05], o:-.35, heart:.45, fb:.05, br:-.05, bab:.06, hr:1.0},
@@ -35,13 +35,13 @@ const PE={
    fewer fouls on contact. Apply before the BB/K/HBP solve, never during world build. */
 const PE_CALIB={chase:1.15,zSwing:1.03,whiff:[1.10,1,.95],foul:-.02};
 const PE_HR_CAP=.9, PE_WALL_CAP=.95;
-const PE_VOFF={'직구':0,'투심':-3,'커터':-5,'슬라이더':-12,'스위퍼':-14,'체인지업':-15,'포크':-13,'커브':-22}; /* same velocity offsets as core/pitches.mjs */
+const PE_VOFF={'직구':0,'투심':-3,'커터':-5,'슬라이더':-12,'스위퍼':-14,'체인지업':-15,'포크':-13,'커브':-22,'싱커':-2,'스플리터':-10,'너클커브':-20,'너클볼':-28}; /* same velocity offsets as core/pitches.mjs */
 /* Recorded pitch speed calibration: 2024 KBO review, with the 2022 MLB sweeper reference.
    Apply after rounding and capping so the same pitch keeps its velocity gap between pitchers. */
-const PE_VELO_CORRECTION={'직구':6,'투심':4,'커터':8,'슬라이더':6,'스위퍼':5,'체인지업':6,'포크':6,'커브':8};
+const PE_VELO_CORRECTION={'직구':6,'투심':4,'커터':8,'슬라이더':6,'스위퍼':5,'체인지업':6,'포크':6,'커브':8,'싱커':4,'스플리터':6,'너클커브':8,'너클볼':4};
 /* Spin is sampled at delivery. Pitcher/pitch and delivery variation use a hash stream
    so the existing sequence and its outcome retain the same random draws. */
-const PE_SPIN={'직구':2260,'투심':2110,'싱커':2090,'커터':2340,'슬라이더':2460,'스위퍼':2520,'체인지업':1760,'포크':1450,'커브':2530};
+const PE_SPIN={'직구':2260,'투심':2110,'싱커':2090,'커터':2340,'슬라이더':2460,'스위퍼':2520,'체인지업':1760,'포크':1450,'커브':2530,'스플리터':1500,'너클커브':2680,'너클볼':260};
 /* A straight fastball's grade already includes the pitcher's normal velocity
    (+.8 points per km/h, whiff factor .012 per grade). Use only this delivery's
    deviation. Rounding a uniform +/-2 gives weights 1,2,2,2,1 out of 8.
@@ -53,8 +53,9 @@ function peFastballWhiff(w,rawV,velo,max){
 }
 function peSpin(p,name,v,seed,n){
   const unit=(...key)=>(rngHash(...key)>>>0)/4294967296-.5;
-  return Math.round((PE_SPIN[name]??2100)+360*unit('peSpinPlayer',p.id,name)+
-    8*(v-(145+(PE_VOFF[name]??-10)))+240*unit('peSpinPitch',seed,n));
+  const sc=name==='너클볼'?.25:1; /* a knuckleball barely spins */
+  return Math.max(40,Math.round((PE_SPIN[name]??2100)+sc*(360*unit('peSpinPlayer',p.id,name)+
+    8*(v-(145+(PE_VOFF[name]??-10)))+240*unit('peSpinPitch',seed,n))));
 }
 const PE_FBK=/직구|투심|커터|싱커/;
 /* Additional trait hooks for calibration and extensions. The built-in batter preferences run before these hooks.

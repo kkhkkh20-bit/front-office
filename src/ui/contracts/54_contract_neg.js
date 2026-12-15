@@ -9,13 +9,15 @@ function ngtExtDem(p,y){ return extDemandAll(p,y); }
 function ngtDemand(N){ const p=G.players[N.id];
   if(N.k==='fa')return termsDemand(p,'fa',{annual:faWantA(p),years:p.ask.years});
   if(N.k==='ret'){ const y=N.T.years||((p.retAsk||{}).yrs)||1; return {years:y,annual:ovsRetWant(p,y),bonus:0,opt:0,role:null,ntc:false}; }
-  if(N.k==='ext'){ const y=Math.max(N.T.years||1,typeof extMinY==='function'?extMinY(p)||1:1); /* fill-to-demand meets the agent minimum (Codex review 12-02: a 1-year draft burned a negotiation turn) */ const d=ngtExtDem(p,y); const ag=hasAgent(p)?agentOf(p):null; const k=ag?agRel(ag):50; const est=round5(d*(1+(k>=60?0:k>=40?.03:.06)+hn('xe'+G.year,p.id)*.02)); return termsDemand(p,'ext',{annual:est,years:y}); }
+  if(N.k==='ext'){ const y=Math.max(N.T.years||1,typeof extMinY==='function'?extMinY(p)||1:1); /* fill-to-demand meets the agent minimum (Codex review 12-02: a 1-year draft burned a negotiation turn) */ const d=ngtExtDem(p,y); const ag=hasAgent(p)?agentOf(p):null; const k=ag?agRel(ag):50; const est=round5(d*(1+(k>=60?0:k>=40?.03:.06)+hn('xe'+G.year,p.id)*.02)); return termsDemand(p,'ext',{annual:Math.max(est,extHeldFloor(p,y)),years:y}); }
   const n=salNeg(N.id); return {years:1,annual:n?n.ask:p.sal,bonus:0,opt:0,role:null,ntc:false}; }
 const ngtClean=T=>{ const X={...T}; delete X.ov; return X; };
+// Keep generated offers within the current guarantee. A manager's own edit is kept as entered.
+function ngtExtDraft(p,y,ask){ return Math.max(extHeldFloor(p,y),round5(Math.max(MIN_SAL,ask*.94))); }
 function ngtOpen(k,id){ const p=G.players[id]; if(!p)return; let T;
   if(k==='fa'){ const o=G.fa&&G.fa.offers[id], u=UI.offer&&UI.offer.id===id?UI.offer:null; /* 조건 추가는 지금 넣어 둔 제시(입력 중인 값 → 낸 제시)에서 시작한다. 요구대로 채우기는 따로 누를 때만(겨울 리뷰 12-02) */
     if(!u&&o&&o.terms)T={...o.terms}; else { const s=u||o; const D=termsDemand(p,'fa',{annual:faWantA(p),years:p.ask.years}); T=s&&s.annual>0&&s.years>0?{...D,years:s.years,annual:s.annual,bonus:0,opt:0,role:null,ntc:false}:D; } }
-  else if(k==='ext'){ const ec=p.extCounter&&p.extCounter.until>=G.day&&p.extCounter.terms?p.extCounter:null; /* 기한이 지난 역제안은 기본값으로 쓰지 않는다(검수 11-09s) */ const y=ec?ec.years:p.age<=29?4:p.age<=32?3:2; T=ec?{...ec.terms}:{...termsDemand(p,'ext',{annual:ngtExtDem(p,y),years:y}),role:null}; T.annual=round5(Math.max(MIN_SAL,T.annual*.94)); }
+  else if(k==='ext'){ const ec=p.extCounter&&p.extCounter.until>=G.day&&p.extCounter.terms?p.extCounter:null; /* 기한이 지난 역제안은 기본값으로 쓰지 않는다(검수 11-09s) */ const y=ec?ec.years:p.age<=29?4:p.age<=32?3:2; T=ec?{...ec.terms}:{...termsDemand(p,'ext',{annual:ngtExtDem(p,y),years:y}),role:null}; if(!ec)T.annual=ngtExtDraft(p,y,T.annual); }
   else if(k==='ret'){ const q=p.retAsk; if(!q||p.retFrom!==G.user)return; const c=q.ng&&q.ng.ctr; T={years:c?c.yrs:q.yrs,annual:c?c.sal:q.sal,bonus:0,opt:0,role:null,ntc:false}; }
   else { const n=salNeg(id); T={years:1,annual:n?(n.cur??n.off):p.sal,bonus:0,opt:0,role:null,ntc:false}; }
   T=ngtClean(T); const sim=k==='sal'||k==='ret'; if(!sim&&!T.optC)T.optC=optCrit(p); if(!sim)T.pm={...(T.pm||{})};
@@ -23,7 +25,7 @@ function ngtOpen(k,id){ const p=G.players[id]; if(!p)return; let T;
 /* 기간을 바꿨을 때: 금액을 직접 고치지 않았으면 새 기간 기준으로 다시 잡고(요구대로 채웠으면 새 요구로), 고쳤으면 그대로 두고 알린다 */
 function ngtYears(N,y){ const p=G.players[N.id]; const T=N.T; T.years=y; if(N.k==='ret'){ if(!N.ed)T.annual=ovsRetWant(p,y); else N.kept=true; return; } if(N.k!=='ext')return;
   if(N.ed==='dem'){ const D=ngtDemand(N); Object.assign(T,{bonus:D.bonus,annual:D.annual,opt:D.opt}); N.kept=false; return; }
-  if(!N.ed){ const D=termsDemand(p,'ext',{annual:ngtExtDem(p,y),years:y}); Object.assign(T,{bonus:D.bonus,opt:D.opt,annual:round5(Math.max(MIN_SAL,D.annual*.94))}); N.kept=false; return; }
+  if(!N.ed){ const D=termsDemand(p,'ext',{annual:ngtExtDem(p,y),years:y}); Object.assign(T,{bonus:D.bonus,opt:D.opt,annual:ngtExtDraft(p,y,D.annual)}); N.kept=false; return; }
   N.kept=true; }
 function ngtSeasons(N){ const now=(G.rolled===G.year&&G.day>=KD(11,1))||period()==='pre'; const st=N.k==='ext'?(now?ctSeason():G.year+1):sponSeason(); return [st,st+(N.T.years||1)-1]; } /* 다년계약 시작 시즌은 실제 저장(14_salary extOffer)과 같은 기준(검수 11-08: 한국시리즈 뒤~결산 전 표시가 한 해 이름) */
 function ngtMil(N){ const p=G.players[N.id]; if(p.foreign||N.k==='sal')return ''; const m=p.mil; const free=milFree(p), srv=!!(m&&m.until&&m.until>G.day); if(!free&&!srv)return '';
@@ -71,7 +73,7 @@ function ngtPromRows(N,D){ const p=G.players[N.id]; const T=N.T, P=T.pm||{}, V=D
 function ngtGap(N,D){ const p=G.players[N.id]; let r;
   if(N.k==='fa'){ const P=ngtPrev(N); if(P&&P.r!=null)return [P.brk||P.st==='bad'||P.st==='far'?'bad':P.st==='counter'?'warn':'good',faPreviewTxt(P)]; r=offScore({annual:termsVal(N.T,D),years:N.T.years})/(faWantFor(p,G.user)*.97); } /* FA: 엔진과 같은 표로 예상 반응(수락 가능·역제안 예상·분위기 하락·결렬 위험) */
   else if(N.k==='ret'){ const y=N.T.years||1, a=Math.round(N.T.annual||0), w=ovsRetWant(p,y); return a>=w?['good','요구 수준입니다']:a>=w*.95?['warn','요구에 조금 못 미칩니다 · 애착이 높으면 받아들입니다']:a>=w*.8?['warn','요구와 차이가 있습니다 · 역제안이 올 수 있습니다']:['bad','요구와 차이가 큽니다']; }
-  else if(N.k==='ext'){ if(N.T.years<extMinY(p))return ['bad',`에이전트가 최소 ${extMinY(p)}년 계약을 요구합니다`]; { const ys=N.T.years||1, fl=extFloor(p,ys); if(fl&&(N.T.annual||0)<fl)return ['bad',fl>=p.sal?`${ys}년 보장으로는 지금 연봉(${money(p.sal)}) 아래로 받지 않습니다${p.age>=31?' · 기간을 늘리면 조금 낮춰 받습니다':''}`:extFloor(p,1)>=p.sal?`${ys}년 보장이면 연 ${money(fl)}(지금보다 ${Math.round((1-fl/p.sal)*100)}% 낮음)까지 받습니다`:`감액 한도(연 ${money(fl)}) 아래입니다`]; } /* 카페 11-21: '지금 이상' 고정 규칙 대신 보장 기간 할인(extWill) */ r=termsVal(N.T,D)/termsVal(D,D); } else { return salAccepts(p,salNeg(N.id),Math.max(MIN_SAL,Math.round(N.T.annual)))?['good','요구액 수준입니다']:['warn',`요구까지 ${money(D.annual-N.T.annual)} 남았습니다`]; }
+  else if(N.k==='ext'){ if(N.T.years<extMinY(p))return ['bad',`에이전트가 최소 ${extMinY(p)}년 계약을 요구합니다`]; { const ys=N.T.years||1, fl=extFloor(p,ys); if(fl&&(N.T.annual||0)<fl&&extHeld(p))return ['bad',fl>=p.sal?`계약이 남아 있어 지금 연봉(${money(p.sal)}) 아래로는 연장하지 않습니다`:`계약이 남아 있어 연 ${money(fl)}(최대 ${EXT_VOL_CUT*100}% 삭감) 아래로는 받지 않습니다`]; if(fl&&(N.T.annual||0)<fl)return ['bad',fl>=p.sal?`${ys}년 보장으로는 지금 연봉(${money(p.sal)}) 아래로 받지 않습니다${p.age>=31?' · 기간을 늘리면 조금 낮춰 받습니다':''}`:extFloor(p,1)>=p.sal?`${ys}년 보장이면 연 ${money(fl)}(지금보다 ${Math.round((1-fl/p.sal)*100)}% 낮음)까지 받습니다`:`감액 한도(연 ${money(fl)}) 아래입니다`]; } /* 카페 11-21: '지금 이상' 고정 규칙 대신 보장 기간 할인(extWill) */ r=termsVal(N.T,D)/termsVal(D,D); } else { return salAccepts(p,salNeg(N.id),Math.max(MIN_SAL,Math.round(N.T.annual)))?['good','요구액 수준입니다']:['warn',`요구까지 ${money(D.annual-N.T.annual)} 남았습니다`]; }
   return r>=1?['good','요구 수준입니다']:r>=.9?['warn','요구에 조금 못 미칩니다']:r>=.75?['bad','요구와 차이가 큽니다']:['bad','요구와 차이가 매우 큽니다']; }
 /* FA 제안 전 예상 반응(21_block_agents faPreview): 화면에 보이는 요구·분위기만으로 */
 /* owner 12-04 KBO re-qualification: the next FA comes 4 seasons after this signing; a shorter deal leaves him our reserve until then */
@@ -165,6 +167,23 @@ function ngtPlayer(N,D){ const p=G.players[N.id]; if(!p)return ''; try{ initPers
     <dl class="ng-pl-d"><div><dt>현재 · 잠재</dt><dd>${rchipRep(rp)}</dd></div>${sty?`<div><dt>유형</dt><dd>${esc(sty)}</dd></div>`:''}<div><dt>원하는 조건</dt><dd>${esc(want)}</dd></div><div><dt>지금 계약</dt><dd>${money(p.sal)} · ${esc(ctText(p))}</dd></div></dl>
     <h4>성격 · 기분</h4><dl class="ng-pl-d">${r('pro','성실함')}${r('amb','야망')}${r('loy','충성')}${r('temp','기질')}<div><dt>지금 기분</dt><dd class="${mor>=55?'good':mor<40?'bad':''}">${ml}</dd></div></dl>
     ${inj?`<p class="small warn">최근 2시즌 부상 ${inj}번</p>`:''}<p class="small muted">성격은 스카우트·코치가 파악한 만큼만 보입니다. 충성이 높으면 우리 구단에 남는 쪽을, 야망이 높으면 돈과 우승을 더 봅니다.</p></section>`; }
+function ngtExtBasis(p,years){
+  const x=extParts(p,years), m=Math.round((x.mkt-1)*100);
+  const market=x.faP??x.expFA, fl=extFloor(p,years), d=ngtExtDem(p,years);
+  // Service years affect the offer, not the player's estimated FA price.
+  const base=x.ytf>0&&market!==x.expFA?` · 이 계약 기준액 연 <b>${money(x.expFA)}</b>`:'';
+  let minimum='';
+  if(extHeld(p)){
+    const why=fl<p.sal?`자진 삭감 한도 ${EXT_VOL_CUT*100}%`:'남은 계약의 연봉 보장';
+    minimum=`<p class="small">${years}년 계약 시 연봉 하한 <b>${money(fl)}</b> · ${why}</p>`;
+  }else if(fl&&d<=fl){
+    const cut=fl<p.sal?(extFloor(p,1)>=p.sal?` − ${years}년 보장 할인 ${Math.round((1-fl/p.sal)*100)}%`:'의 감액 한도'):'';
+    minimum=`<p class="small">${years}년 하한 연 <b>${money(fl)}</b> = 지금 연봉 ${money(p.sal)}${cut} · 요구액은 이 하한을 기준으로 합니다.</p>`;
+  }
+  return `<div class="ng-why"><span class="eyebrow">요구액 근거 · 전력분석팀</span>
+    <p class="small">${x.ytf?`FA까지 ${x.ytf}시즌`:'지금 FA 자격'} · FA 시장 분위기 <b>${faMktLabel(x.mkt)}</b>(${m>=0?'+':''}${m}%) · 예상 FA 시장가 연 <b>${money(market)}</b>${base}</p>
+    <p class="small muted keep">${x.why.map(esc).join(' · ')}</p>${minimum}</div>`;
+}
 function ngtSheet(){ const N=UI.ngt; const p=G.players[N.id]; if(!p)return ''; const D=ngtDemand(N); const T=N.T;
   const fn=N.k==='fa'&&G.fa&&G.fa.neg?G.fa.neg[p.id]:null; const [gc,gt]=ngtGap(N,D); const R=ngtRound(N); const C=ngtCtr(N);
   const closed=fn&&fn.closed&&!(N.k==='fa'&&faReopenOk(p.id)); /* 다시 열 수 있는 날이 되면 제안 버튼을 살린다 */
@@ -177,7 +196,7 @@ function ngtSheet(){ const N=UI.ngt; const p=G.players[N.id]; if(!p)return ''; c
     <div class="ng3 ctw3">
       <div class="ctw-l">${ctwHeadInfo(N.k,p,N)}${ngtChat(N,D)}<details class="ctw-pl"><summary>선수 성격 · 기분</summary>${ngtPlayer(N,D)}</details></div>
       <div class="ng-right ctw-m"><section class="ng-mid"><h3 class="ctw-h">조건</h3>
-        ${N.k==='ext'?(()=>{ const x=extParts(p,T.years); const m=Math.round((x.mkt-1)*100); return `<div class="ng-why"><span class="eyebrow">요구액 근거 · 전력분석팀</span><p class="small">${x.ytf?`FA까지 ${x.ytf}시즌`:'지금 FA 자격'} · FA 시장 분위기 <b>${faMktLabel(x.mkt)}</b>(${m>=0?'+':''}${m}%) · 예상 FA 시장가 연 <b>${money(x.expFA)}</b></p><p class="small muted keep">${x.why.map(esc).join(' · ')}</p>${(()=>{ const fl=extFloor(p,T.years), d=ngtExtDem(p,T.years); return fl&&d<=fl?`<p class="small">${T.years}년 하한 연 <b>${money(fl)}</b> = 지금 연봉 ${money(p.sal)}${fl<p.sal?(extFloor(p,1)>=p.sal?` − ${T.years}년 보장 할인 ${Math.round((1-fl/p.sal)*100)}%`:'의 감액 한도'):''} · 예상 FA 시장가보다 높아 요구가 이 하한 근처입니다</p>`:''; })()}</div>`; })():''}
+        ${N.k==='ext'?ngtExtBasis(p,T.years):''}
         ${ngtMil(N)}${p.postPromise&&p.team===G.user?`<div class="ng-mil small"><b>포스팅 약속</b> ${p.postPromise}년 포스팅 허락을 약속했습니다. 이 계약을 맺어도 약속은 남습니다.</div>`:''}
         <div class="ng-rows">${ngtRows(N,D)}</div>
         ${N.k==='ext'&&N.kept?`<div class="note warn small">기간을 바꿨지만 직접 정한 금액은 그대로 두었습니다. ${T.years}년 기준 요구는 ${esc(termsTxt(D,true))}입니다.</div>`:''}

@@ -6,7 +6,7 @@ const { chromium } = require('playwright');
 const { startHtmlServer } = require('./lib/ui-server.cjs');
 
 const sizes = [[1366,768],[390,844],[320,568],[360,740],[412,920],[768,1024],[1024,600],[1536,864],[1920,1080]];
-const modes = ['dec','flat','grow'];
+const modes = ['dec','flat','grow','boom'];
 
 function checkMenu() {
   const selected = document.querySelectorAll('[data-a="spop"].on');
@@ -50,7 +50,7 @@ async function run(browser, url, mode, [width,height]) {
     assert.equal(await p.locator('[data-a="spop"].on').getAttribute('data-v'), 'grow');
     if (!touch) {
       for (const [w,h] of sizes) {
-        await p.setViewportSize({width:w,height:h});
+        await p.setViewportSize({width:w,height:h}); await p.waitForTimeout(450); /* the app drops a second tap at the same spot within 0.4 s (41_guard_boot); after a resize another choice can sit where the last click was */
         for (const choice of modes) {
           await click('spop',choice);
           await p.evaluate(() => document.fonts.ready);
@@ -69,7 +69,7 @@ async function run(browser, url, mode, [width,height]) {
     await p.waitForFunction(() => G && !UI.title && CUR_SLOT != null && meta().slots[CUR_SLOT]?.rev > 0, null, {timeout:300000});
     const before = await p.evaluate(readGame);
     assert.equal(before.mode,mode);
-    assert.equal(before.rate, ({dec:-1,flat:0,grow:1})[mode]);
+    assert.equal(before.rate, ({dec:-1,flat:0,grow:1,boom:1})[mode]);
     assert.equal(before.selection,null);
     await p.reload();
     await click('tsCont');
@@ -87,7 +87,7 @@ async function run(browser, url, mode, [width,height]) {
   try {
     browser = await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH || '/usr/bin/chromium'});
     for (const [i,mode] of modes.entries()) await run(browser,server.url,mode,sizes[i]);
-    console.log('PASS population trend menu, 27 layouts, three new games and save reloads');
+    console.log('PASS population trend menu, 36 layouts, four new games and save reloads');
   } finally {
     await browser?.close();
     await server.close();

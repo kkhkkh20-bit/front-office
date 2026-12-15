@@ -96,7 +96,7 @@ function wkView(tid,e,K){
 }
 function wkRange(K,m,ms,lv,k){
   const mid=dv(m), band=dvSd(m,ms*1.3);
-  return {K,s:K>=WK.tight?'tight':'rough',m,ms,mid,band,lo:Math.max(20,mid-band),hi:Math.min(100,mid+band),lv,k};
+  return {K,s:K>=WK.tight?'tight':'rough',m,ms,mid,band,...scoutBounds(mid,band),lv,k};
 }
 /* 우리 말고 이 선수를 능력까지 파악한 KBO 구단 수(같은 식) */
 function wkClubs(e){ let n=0; for(const t of G.teams){ if(t.id===G.user)continue; const K=wkKnow(t.id,e.lg); if(K>=WK.rough&&K>=wkThr(e))n++; } return n; }

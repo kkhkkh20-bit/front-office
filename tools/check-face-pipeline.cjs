@@ -1,6 +1,15 @@
 /* 얼굴 처리 통합(77_assets_ui.js faceAddr·faceCut·faceBust) 회귀 점검: 고정 시드 세계에서 선수·외국인 후보·고교생·감독·코치·단장·구단주·직원·비서·기자·
    선수 출신 지도자 약 300명의 faceSVG를 그리고, 사람마다 고른 (사진 묶음, 시트, 칸)과 배정표(G.f6·G.f7·G.f17·G.f19s·G.obFace·G.f6s)를
-   tools/fixtures/face-assign.json(통합 전 빌드에서 만든 기준)과 비교한다. 화소는 비교하지 않는다.
+   tools/fixtures/face-assign.json과 비교한다. 화소는 비교하지 않는다.
+   12-14 old → new. Rebase the pre-market seed on the current starting world.
+   The same 352 people keep their slots and all eight assignment maps. Former
+   players working in the front office now wear a neutral kit. Record composed
+   PNG busts separately instead of counting them as missing WebP portraits.
+   12-14 careers old → new. Fresh games reserve faces for the entire roster,
+   including the expanded pools. Of the same 352 cases, 145 local players,
+   eight school graduates, nine managers, 30 coaches, one reporter, three
+   inbox personas and eight alumni change slots. Foreign and alumni links
+   (f17, f19s and obFace) match exactly. Check old saves separately.
    - 큰 자리(faceBust)가 실사 흉상을 돌려주는지, 큰 시트를 받는 중이면 다 받은 뒤 다시 그려 큰 시트 결과로 바뀌는지도 본다(소식함 발신자 큰 사진).
    사용: node tools/check-face-pipeline.cjs [--write] [html 경로]   (사진 시트는 저장소 assets/에서 읽는다) */
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
@@ -36,11 +45,24 @@ try{browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABL
   window.__FL=L.filter(x=>x[1]);});
  const run=()=>p.evaluate(()=>{const N=a=>a==null?null:a.s?[a.s==='f8'?'f78':a.s,a.s==='f7v'||a.s==='f8'||a.s==='f17'||a.s==='f19'?'':String(a.t??''),a.c]:a.am?['am',a.am.vk,a.am.c]:a.f7?['f7'+a.f7.k,a.f7.k==='c'?String(a.f7.team):'',a.f7.c]:a.f19!=null?['f19','',a.f19]:a.f17!=null?['f17','',a.f17]:a.tid!=null?['p',String(a.tid),a.i]:['?'];
   let wait=0;const out=window.__FL.map(([k,o,pl])=>{if(pl)faceSVG(pl);const u=faceSVG(o);if(u===F6WAIT){wait++;return [k,'wait'];}const a=u&&typeof F6B!=='undefined'&&F6B.get(u);const b=u?faceBust(u):null;
-   return [k,a?N(a):u&&u.startsWith('data:image/svg')?'svg':u?'other':'none',a?(b&&b!==u&&/^data:image\/webp/.test(b)?'bust':'nobust'):'-'];});
+   const bust=b&&b!==u&&/^data:image\/(webp|png);base64,/.exec(b);
+   return [k,a?N(a):u&&u.startsWith('data:image/svg')?'svg':u?'other':'none',a?(bust?bust[1]+'-bust':'nobust'):'-'];});
   const S=o=>{const r={};for(const k of Object.keys(o||{}).sort())r[k]=o[k];return r;};
   return {wait,out,maps:JSON.stringify({f6:S(G.f6),f6r:S(G.f6r),f6s:S(G.f6s),f7:S(G.f7),f7r:S(G.f7r),f17:S(G.f17),f19s:S(G.f19s),obFace:S(G.obFace)})};});
- let r;for(let n=0;n<60;n++){r=await run();if(!r.wait)break;await p.waitForTimeout(300);}
+ let r;for(let n=0;n<60;n++){r=await run();if(!r.wait&&await p.evaluate(()=>Object.values(F6IMG).every(im=>im.ok||im.bad)))break;await p.waitForTimeout(300);}
  assert.equal(r.wait,0,'사진 시트를 모두 받음');
+ await p.waitForFunction(()=>Object.values(F6IMG).every(im=>im.ok||im.bad));
+ r=await run();
+ const invalid=await p.evaluate(async()=>{
+  const bad=[];
+  for(const [i,[k,o]] of window.__FL.entries()){
+   const u=faceSVG(o);if(!F6B.has(u))continue;
+   const b=faceBust(u),im=new Image();im.src=b;await im.decode();
+   if(b===u||im.naturalWidth<232||im.naturalWidth!==im.naturalHeight)bad.push([k,i,im.naturalWidth,im.naturalHeight]);
+  }
+  return bad;
+ });
+ assert.deepEqual(invalid,[],'큰 자리마다 실제 흉상 사진을 해독함');
  const kinds={};for(const [k,a] of r.out){kinds[k]=kinds[k]||{};const s=Array.isArray(a)?a[0]:a;kinds[k][s]=(kinds[k][s]||0)+1;}
  const snap={n:r.out.length,out:r.out,maps:r.maps};
  if(write){fs.mkdirSync(path.dirname(FIX),{recursive:true});fs.writeFileSync(FIX,JSON.stringify(snap)+'\n');console.log('기준 저장',FIX,r.out.length+'명',JSON.stringify(kinds));}

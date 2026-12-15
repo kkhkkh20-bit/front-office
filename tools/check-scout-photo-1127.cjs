@@ -1,3 +1,4 @@
+const {openSiteGame}=require('./lib/open-site-game.cjs');
 /* Scout lists and native profiles must show the same saved photographic identity. */
 const fs=require('node:fs'),os=require('node:os'),path=require('node:path'),assert=require('node:assert/strict');
 const {chromium}=require('playwright'),{buildSite}=require('./build-site.cjs'),{startSiteServer}=require('./lib/site-server.cjs');
@@ -8,7 +9,7 @@ async function settle(page){await page.waitForFunction(()=>Object.values(F6IMG).
  buildSite({root,out:site});server=await startSiteServer(site);browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||'/usr/bin/chromium',args:['--no-sandbox','--disable-gpu','--disable-dev-shm-usage']});
  for(const width of [1366,390]){
   const ctx=await browser.newContext({viewport:{width,height:900},isMobile:width===390,hasTouch:width===390}),page=await ctx.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));await page.route('https://**/*',r=>r.abort());
-  await page.goto(server.url);await page.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length>0);
+  await openSiteGame(page,server.url);await page.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length>0);
   await page.evaluate(()=>{DEMO.on=false;withRng(112727,()=>{buildWorld({lite:true});claimTeam(0);hireMgr(G.mmarket[0].id,3);});stInit();scoutMkt();G.tut={done:true,step:99};G.medSet=true;UI.title=false;UI.coachCards=true;A.smkGo('sc');});await settle(page);
   await page.screenshot({path:path.join(out,'scout-market-'+width+'.png')});
   check(width+' short and full scout roles resolve to the same photograph',await page.evaluate(()=>{const s=G.scouts[0],o={persona:'staff',pid:s.id,name:s.name,age:s.age};const a=face7Idx({...o,role:'sc'}),b=face7Idx({...o,role:'scout'});return a?.k==='8'&&a.c===b?.c&&face8Role({...o,role:'sc'})==='scout';}));

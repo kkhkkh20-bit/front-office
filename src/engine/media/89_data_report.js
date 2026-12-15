@@ -41,6 +41,9 @@ function pctPeers(isP,y,qualifies=pctQual){
     // Restore just this season. Use the same stint merge as a current
     // player so fielding chances, catcher throws and contact maxima survive.
     const hist=(side.rows||[]).filter(h=>h.y===y).map(h=>({...archFull(h),lvl:'1군'}));
+    // Some older saves kept full native lines here. seasonTotal excludes
+    // imports and multi-year summaries just as it does for active players.
+    for(const h of side.preStats||[])if(h?.y===y&&!h.pre)hist.push(h);
     if(!hist.length)continue;
     const h=seasonTotal({hist},y,'1군');
     if(qualifies(isP,h))rows.push([{isP,arch:side,id:a.id??id},h]);

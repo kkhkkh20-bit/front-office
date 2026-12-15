@@ -663,3 +663,11 @@
    }
  }
 }
+
+/* Ratings S2 (12-15): staff 1~100 in 기술·정신·안목 inside the person card (staffRtBlock) and the step word of medical chips */
+:is(#app,#sheet) .srt{margin-top:var(--space-2);min-width:0}
+:is(#app,#sheet) .srt-h{display:flex;align-items:center;gap:var(--space-1);padding:0 var(--space-1);font-size:var(--ui-caption);color:var(--muted)}
+:is(#app,#sheet) .srt-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:var(--space-2);min-width:0}
+:is(#app,#sheet) .srt-fx{font-style:normal;font-size:var(--ui-caption);margin-left:auto;padding:0 var(--space-1);white-space:nowrap}
+:is(#app,#sheet) .srt-fx.up{color:var(--good)}
+:is(#app,#sheet) .srt-fx.dn{color:var(--bad)}

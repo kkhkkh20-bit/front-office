@@ -69,8 +69,9 @@ function clubProfileOverview(tid,inFm){ const t=team(tid), F=clubProfileFact, R=
   const stadium=csec('홈구장',S?`<h3>${esc(S.name||STAD_NM[tid]||t.city+' 야구장')}</h3><dl class="club-profile-facts">${F('개장',(S.built||STAD_BUILT[tid]||2000)+'년')}${F('수용 인원',Math.round((S.cap||STAD_CAP[tid])+(S.xp||0)-(stadPower(S.lv.prem)-2)*300).toLocaleString('ko-KR')+'석')}${F('티켓 가격',esc(PRICE[S.price]?.l||'기록 없음'))}${F('올해 매진',A?.n?`${A.so||0}회 / ${A.n}경기`:null)}</dl><dl class="club-profile-facts">${STAD_ITEMS.map(it=>F(it.l,S.lv?.[it.k]!=null?S.lv[it.k]+'단계':null)).join('')}</dl>`:emptyState('구장 시설 기록이 없습니다.'));
   const training=csec('훈련 시설',`<dl class="club-profile-facts">${FACKA.map(k=>{const lv=fac?.it?(fac.it[k]||0):null, b=fac?.bld?.[k]; return F(FACI[k].l,lv!=null?`${lv}단계 · ${esc(FACI[k].lv[lv]||'')}${b?`<small>${b.lv}단계 공사 중 · ${dmdA(b.done)} 완공 예정</small>`:''}`:null);}).join('')}${F('구단 버스',tid===G.user?esc(BUS[G.bus??1]?.l||''):t.bus!=null?esc(BUS[t.bus]?.l||''):null)}</dl>${fac?.hist?.length?`<details><summary>시설 투자 이력 ${fac.hist.length}건</summary><div class="club-profile-ledger">${fac.hist.slice().reverse().map(h=>`<p><span>${h.d!=null?`${dobj(h.d).y} ${dmd(h.d)}`:''} ${esc(facHistLbl(h))}</span><b>${h.c!=null?(h.d!=null?moneyY(h.c,dobj(h.d).y):money(h.c)):''}</b></p>`).join('')}</div></details>`:''}`);
   return `${inFm?'<h3 class="club-profile-more">공개 구단 기록 · 상세</h3>':''}<div class="club-profile-grid panel-flow">${ownershipCard(tid)}${identity}${inFm?'':clubLoreView(tid)}${cash}${stadium}${training}${uniRow(tid)?csec('유니폼',uniRow(tid)):''}</div>`; }
-/* 얼굴 첫 배정(avImg→face6Idx)은 저장 상태를 쓰므로, 이미 배정된 초상만 읽는다. */
-function clubProfileAvatar(p){ const i=G.f6?.[p.id], fv=typeof FACE6!=='undefined'&&(FACE6.v==='6c'?3:2); if(p.img||G.cimg?.[cimgKey(p)]||i!=null&&G.f6v===fv&&!!FACE6.ids[i]||G.fam?.[p.id]||G.f17?.[p.id]!=null||G.f6off||typeof face6Idx!=='function')return avImg(p); const cached=typeof FACEC==='undefined'?null:FACEC.get(faceKey(p)); return cached?`<img class="av" src="${cached}" alt="">`:`<span class="av ini" aria-hidden="true">${esc((p.name||'?').slice(0,1))}</span>`; } /* 그리기는 G를 바꾸지 않는다(공개 프로필 조회 무변경 검사). 사진 배정은 화면을 여는 동작(clubFaceAssign)에서 */
+/* Public cards read every assigned family, including an amateur picture
+   or a mentor's former player ID, without booking a new slot on render. */
+function clubProfileAvatar(p){ return avImg({...p,portraitReadOnly:true}); }
 /* 카페 11-21(타구단 선수단 얼굴이 이름 첫 글자로만 나옴): 공개 구단 기록을 열거나 선수단 탭을 누를 때(동작) 그 구단 선수 사진을 선수 창·명단과 같은 규칙으로 미리 배정한다. 난수·경기 결과와 무관 */
 function clubFaceAssign(tid){ try{ if(typeof face6Idx!=='function'||G.f6off)return; for(const p of playersOf(tid))if(!p.img)avImg(p); }catch(e){} }
 function clubProfileRoster(tid,mode){ return pwKeep(()=>publicDomesticRoster(tid,mode)); }
@@ -81,7 +82,10 @@ function clubStaffPeople(tid){ const t=team(tid), B=G.boss?.[tid], mine=tid===G.
   add('own',owner); if(B&&!B.ceo?.self)add('staff',B.ceo); /* 단장 겸 사장은 단장 사진(meAv)이라 직원 사진을 배정하지 않는다 */ if(gm&&!mine)add('gm',gm); add('mgr',mgr); for(const k of CKEYS)add('coach',C[k]); for(const c of (mine?(G.coachX||[]):other.coachX||[]))add('coach',c);
   for(const s of (mine?G.scouts:staff?.sc)||[])add('staff',s,'scout'); for(const s of (mine?G.analysts:staff?.an)||[])add('staff',s,'ana'); return L; }
 function clubStaffFaceAssign(tid){ try{ if(G.f6off)return; for(const o of clubStaffPeople(tid))avImg(o,true); }catch(e){} }
-function clubStaffAv(o){ return G.f7&&G.f7[o.persona+':'+o.pid]!=null?avImg(o,true):`<span class="av ini big" aria-hidden="true">${esc((o.name||'?').slice(0,1))}</span>`; }
+function clubStaffAv(o,big=true){
+  if(o.persona==='mgr'||o.persona==='coach'||G.f6off||G.obFace?.[o.pid]!=null||
+    G.patchEdits?.staff?.[o.pid]?.values?.face!=null||portraitUploaded(o))return avImg({...o,portraitReadOnly:true},big);
+  return G.f7&&G.f7[o.persona+':'+o.pid]!=null?avImg(o,big):`<span class="av ini big" aria-hidden="true">${esc((o.name||'?').slice(0,1))}</span>`; }
 /* 영입·이적 (owner 12-03 FM 이적 tab): only what the game already shows in public: the club's trade-block listings (trade screen 매물 tags),
    the positions it wants (trade partner cards), FA players it is bidding on (FA screen 영입 경쟁 badges, no terms) and its public moves */
 function clubTransferView(tid){ const P=Object.values(G.players).filter(p=>p.team===tid&&p.aiListed&&!p.retired).sort((a,b)=>(b.aiUrg?1:0)-(a.aiUrg?1:0)||(b.sal||0)-(a.sal||0)||a.id-b.id);
@@ -126,7 +130,7 @@ function clubFm(tid0,noOwn){ const tid=tid0??G.user; if(tid===G.user&&!G.unemp)r
 /* Reading another club must not write the lazy per-season WAR memo (p.pw, warPub): run fn and put every player's memo back */
 function pwKeep(fn){ const P=Object.values(G.players).filter(Boolean), S=P.map(p=>p.pw===undefined?undefined:JSON.stringify(p.pw)); try{ return fn(); } finally{ P.forEach((p,n)=>{ if(S[n]===undefined){ if(p.pw!==undefined)delete p.pw; } else if(JSON.stringify(p.pw)!==S[n])p.pw=JSON.parse(S[n]); }); } }
 function clubFm0(tid0,noOwn){ const tid=tid0??G.user, mine=tid===G.user&&!G.unemp, t=team(tid), F=fxFact, H=G.history||[], ob=fxBtn; /* owner 11-27: other clubs (KBO) render this same page read-only: public values only, navigation buttons only */
-  const fb=(a,v,l)=>mine?ob(a,v,l):''; const avP=(o,big)=>mine?avImg(o,big):o.persona==='mgr'?(G.f7&&G.f7['mgr:'+o.pid]!=null?avImg(o,big):`<span class="av ini" aria-hidden="true">${esc((o.name||'?').slice(0,1))}</span>`):clubProfileAvatar(o); /* reading another club never assigns photos (pure render); photos are assigned when the club is opened (chFaces) */ const pubFan=mine?Math.round(G.pr.fan):(G.clubT?.[tid]?.pr?.fan!=null?Math.round(G.clubT[tid].pr.fan):'-');
+  const fb=(a,v,l)=>mine?ob(a,v,l):''; const avP=(o,big)=>mine?avImg(o,big):o.persona==='mgr'?clubStaffAv(o,big):clubProfileAvatar(o); /* reading another club never assigns photos (pure render); photos are assigned when the club is opened (chFaces) */ const pubFan=mine?Math.round(G.pr.fan):(G.clubT?.[tid]?.pr?.fan!=null?Math.round(G.clubT[tid].pr.fan):'-');
   const A=(G.sea.att&&G.sea.att[tid])||{n:0,sum:0,so:0}, pv=clubPrestige(tid), prk=G.teams.filter(x=>clubPrestige(x.id)>pv).length+1, mrk=G.teams.filter(x=>x.market>t.market).length+1, rk=ibdRank(tid);
   const info=fxBox('fxc-info',fxHead(esc(tname(tid)),`구단 명성 ${pv}점 · 리그 ${prk}위`),
     `<div class="fx-id">${F('연고지',esc(t.patchIdentity?.displayCity||t.city)+(()=>{ const x=popClubTxt(tid,true); return t.region||x?`<small>${[t.region?esc(t.region):'',x].filter(Boolean).join(' · ')}</small>`:''; })())}${badge(tid,104)}${F('리그 순위',rk?`${rk}위<small>${ibdRec(tid)}</small>`:'-')}</div><div class="fx-facts">${F('구단 명성',`<em class="stars-t">${starTxt(prestigeStars(pv))}</em>`)}${F('구단주 성향',OWNER[t.owner]?OWNER[t.owner].label:'-')}${F('운영 방침',modeLabel(t))}${F('홈 평균 관중',A.n?Math.round(A.sum/A.n).toLocaleString('ko-KR')+'명':'-')}</div>
@@ -208,7 +212,7 @@ function gameSettingsView({psc,ivf,dif,ret,scl},col){
   const pace=()=>typeof expPaceCard==='function'?expPaceCard():'';
   const editor=()=>typeof edrCard==='function'?edrCard():'';
   const secretary=()=>typeof secNameCard==='function'?secNameCard():'';
-  const menu=()=>tabStyleCard()+(typeof sideMenuCard==='function'?sideMenuCard():'')+rosterStartCard()+actModeCard();
+  const menu=()=>tabStyleCard()+edrEntryCard()+(typeof sideMenuCard==='function'?sideMenuCard():'')+rosterStartCard()+actModeCard();
   let body;
   if(old){
     const legacy={
@@ -506,7 +510,7 @@ function stopCard(){ const S=G.stopCfg||{}; return `<section class="card" id="st
   <div class="stop-l">${STOP_CATS.map(([k,l,d])=>{ const lock=k==='must'; const on=lock||(S[k]!=null?!!S[k]:STOP_DEF[k]); return `<label class="chk stop-r${lock?' lock':''}" data-hgrp="1"><input type="checkbox" ${lock?'checked disabled':`data-a="stopTg" data-v="${k}" ${on?'checked':''}`}> <b>${l}</b> ${hiI(d)}${lock||STOP_DEF[k]?'':' <span class="small muted">기본 꺼짐</span>'}</label>`+(k==='inj'?`<label class="chk stop-r" data-hgrp="1"><input type="checkbox" data-a="injDelegTg" ${G.injDeleg===true?'checked':''}> <b>부상 처리는 팀닥터에게 맡기기</b> ${hiI('기본 치료안을 즉시 적용하고 부상과 복귀를 주간 소식 한 통으로 알려 드립니다. 개별 소식은 소식함의 전체 탭과 의무 화면에서 볼 수 있습니다.')} <span class="small muted">기본 꺼짐</span></label>`:''); }).join('')}</div></section>`; }
 /* owner 12-12: 다른 구단 단장 제의 받기 (engine 07_gm_career jobMuted). Required condition (unemployed still get offers) stays in the body text */
 function jobOfferCfgCard(){ const off=!!G.noJobOffer; return `<section class="card" id="jobOfferCfg"><h2 class="sec">다른 구단 단장 제의 받기</h2><div class="chips">${[['1','받기 (기본)'],['0','받지 않기']].map(([v,l])=>`<button data-a="jobOfferCfg" data-v="${v}" class="${(off?'0':'1')===v?'on':''}" aria-pressed="${(off?'0':'1')===v}">${l}</button>`).join('')}</div><p class="small tipme">받지 않기로 두면 단장으로 일하는 동안 다른 구단의 단장직 제의가 오지 않습니다. 이미 온 제의는 기한까지 답할 수 있습니다. 경질·구단주 신뢰는 그대로이며, 야인이 되면 이 설정과 상관없이 제의를 받습니다.</p></section>`; }
-function advSetCard(){ const on=!!G.advAsk; return `<section class="card"><div class="row between"><h2 class="sec">진행 방식</h2><button class="btn small" data-a="advAskTog">${on?'묻지 않기':'매번 묻기'}</button></div><p class="small muted keep">${on?'매번 확인 창':'남은 결정·중요 소식이 있을 때만 알림'} ${hiI(on?'진행할 때마다 어디까지 갈지 확인 창을 띄웁니다.':'남은 결정·트레이드 제안·읽지 않은 중요 소식이 있으면 진행 전에 알려 줍니다. 없으면 바로 진행합니다.')}</p></section>`; }
+function advSetCard(){ const on=!!G.advAsk; return `<section class="card"><div class="row between"><h2 class="sec">진행 방식</h2><button class="btn small" data-a="advAskTog">${on?'묻지 않기':'매번 묻기'}</button></div><p class="small muted keep">${on?'매번 확인 창':'남은 결정·중요 소식이 있을 때만 알림'} ${hiI(on?'진행할 때마다 어디까지 갈지 확인 창을 띄웁니다.':'남은 결정·트레이드 제안·읽지 않은 중요 소식이 있으면 진행 전에 알려 줍니다. 없으면 바로 진행합니다.')}</p>${advSpeedControl()}</section>`; }
 
 /* 신인 지명권 얹기(KBO 2020~): 다음 드래프트와 그다음 드래프트 지명권(카페 11-18), 선수와 맞바꿀 때만. 연도별로 나눠 보이고, 고른 지명권은 '(구단) 연도 N라운드'로 적는다 */
 function pkRow(tr){ if(G.draft&&!G.draft.done)return ''; const P=pkNorm(tr.pk);

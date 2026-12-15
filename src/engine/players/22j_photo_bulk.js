@@ -13,6 +13,8 @@ function pbParse(f){
   let m=/^id[_\-\s]?(\d{1,7})$/i.exec(b);
   if(m)return {dirs,id:+m[1]};
   if(/^\d{1,7}$/.test(b))return {dirs,bare:+b};
+  const dated=exlPhotoBirth(b);
+  if(dated)return {dirs,...dated};
   m=/^(\d{1,3})\s*[_\-\s.]\s*(.+)$/.exec(b);
   if(m)return {dirs,no:+m[1],name:m[2]};
   m=/^(.+?)\s*[_\-\s.]\s*(\d{1,3})$/.exec(b);
@@ -36,9 +38,10 @@ function pbMatch(files,opt={}){
       if(!c.length){ const p=byId.get(q.bare); c=p&&(tid==null||p.team===tid)?[p]:[]; row.how='id'; }
     }else{
       c=byName.get(key(q.name))||byLoose.get(loose(q.name))||[]; row.how='name';
+      if(q.birth)c=c.filter(p=>exlBirth(p)===q.birth);
       if(tid!=null){ c=c.filter(p=>p.team===tid); row.how='club'; }
       if(q.no!=null&&c.length>1){ const n=c.filter(p=>p.no!=null&&p.no!==''&&Number(p.no)===q.no); if(n.length){ c=n; row.how='no'; } }
-      if(c.length>1&&pref!=null&&tid==null){ const n=c.filter(p=>p.team===pref); if(n.length===1){ c=n; row.how='pref'; } }
+      if(!q.birth&&c.length>1&&pref!=null&&tid==null){ const n=c.filter(p=>p.team===pref); if(n.length===1){ c=n; row.how='pref'; } }
     }
     row.cands=c.map(p=>p.id);
     if(c.length===1){ const id=c[0].id; if(took.has(id)){ row.st='dup'; row.same=took.get(id); } else { row.st='ok'; row.pid=id; took.set(id,f); } }

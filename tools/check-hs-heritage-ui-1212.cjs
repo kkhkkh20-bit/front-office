@@ -24,6 +24,7 @@ const {chromium}=require('playwright'),{startHtmlServer}=require('./lib/ui-serve
         G.day=dnum(y,9,1); amSeasonEnd(S);
         const n=G.hs5.years[y].rank[0][0], s=G.schools[n];
         schSetCoach(s,{...s.coach,id:'ui-replacement',name:'새 지도자',y0:y},'dir');
+        const tc=Object.values(G.coach[G.teams[0].id]).find(Boolean); tc.cpSchool=n; /* living world 12-14: alumni coach card */
         const p=Object.values(G.players).find(p=>!p.foreign&&!p.isP&&p.team!=null);
         p.school=n; p.retY=y; p.hist=[{...ZB,y,t:p.team,lvl:'1군',g:20,pa:70,ab:60,h:20,hr:3}];
         archPlayer(p); delete G.players[p.id];
@@ -34,7 +35,7 @@ const {chromium}=require('playwright'),{startHtmlServer}=require('./lib/ui-serve
       const view=page.locator('.hs5-page');
       await view.getByRole('heading',{name:/전국 최종 순위/}).waitFor();
       const body=await view.innerText();
-      for(const title of ['올해 신입생 평균','올해의 학교','올해의 선수','프로 졸업생','은퇴','해외 현역','역대 감독','새 지도자']){
+      for(const title of ['올해 신입생 평균','연고 학교','학교 명성을 다시 더하지 않습니다','올해의 학교','올해의 선수','프로 졸업생','은퇴','해외 현역','역대 감독','새 지도자','지도자가 된 동문']){
         assert.ok(body.includes(title),`Missing ${title} at ${width}`);
       }
       const size=await page.evaluate(()=>{const d=document.documentElement;return [d.scrollWidth,d.clientWidth,d.scrollHeight,d.clientHeight];});
@@ -47,23 +48,66 @@ const {chromium}=require('playwright'),{startHtmlServer}=require('./lib/ui-serve
         if(width===390){
           await view.getByRole('heading',{name:'역대 감독'}).scrollIntoViewIfNeeded();
           await page.screenshot({path:path.join(process.env.SHOT,`history-${width}.png`)});
+          await view.getByRole('heading',{name:/지도자가 된 동문/}).scrollIntoViewIfNeeded();
+          await page.screenshot({path:path.join(process.env.SHOT,`alumni-coach-${width}.png`)});
         }
       }
-      await page.evaluate(()=>{
+      assert.doesNotMatch(body,/명성 20점 차이/);
+      const visited=await page.evaluate(()=>{
         resignGM();
         const n=hsDirOpenings()[0];
         if(!n||hsDirTake(n))throw Error('Could not appoint a director');
         const M=hsdMs(), entry=M.L.find(e=>e.rv);
         if(!entry||hsdMsVisit(entry.id))throw Error('No recruit reached');
         G.stops=[]; A.hsdGo('rec');
+        return String(entry.id);
       });
-      const lift=page.locator('.hsd-ms-b small').filter({hasText:/명성 .*%p/}).first();
-      await lift.waitFor();
+      // review9 12-12 old → new: prestige affects the natural school. Check actual
+      // odds, not a second prestige bonus in the final choice.
+      const odds=page.locator('.hsd-ms-b').filter({has:page.locator(`button[data-a="hsdVisit"][data-v="${visited}"]`)});
+      await odds.waitFor();
+      const recruiting=await page.locator('.hsd-rec').innerText();
+      assert.match(recruiting,/이번 달 방문 .*12월 31일 결정/);
+      const tip=await page.locator('.hsd-rec .hi-i[data-tip*="중학교 3학년"]').getAttribute('data-tip');
+      assert.match(tip,/학교 명성은 연고 학교.*다시 더하지 않습니다/);
+      async function checkOdds(){
+        const result=await page.evaluate(id=>{
+          const J=hsDir(), M=hsdMs(), rows=Array.from(document.querySelectorAll('.hsd-ms-b'));
+          const actual=rows.map(row=>[row.querySelector('[data-a="hsdVisit"]').dataset.v,row.querySelector('.num').textContent]);
+          const expected=M.L.map(e=>{
+            const pr=hsdMsOdds(e)[J.n];
+            return [String(e.id),pr==null?'-':Math.round(pr*100)+'%'];
+          });
+          const e=hsdMsE(id);
+          return {expected,actual,pr:hsdMsOdds(e)[J.n],neutral:hsdMsOdds(e,true)[J.n],v:e.v,off:!!e.off};
+        },visited);
+        assert.deepEqual(result.actual.sort(),result.expected.sort());
+        assert.equal(result.pr,result.neutral);
+        assert.ok(result.pr>0&&result.pr<1&&result.v===1);
+        assert.equal(await page.locator('.hsd-ms-b').filter({hasText:/명성 .*%p/}).count(),0);
+        return result;
+      }
+      const before=await checkOdds();
+      assert.equal(before.off,false);
+      const waive=odds.locator('button[data-a="hsdWaive"]');
+      async function toggleWaiver(label){
+        // Cancel appears on the same spot. A distinct gesture must be outside
+        // the 400 ms protection for a changed action (41_guard_boot).
+        await page.waitForFunction(()=>!UI._clk||performance.now()-UI._clk.t>=400);
+        assert.equal(await waive.innerText(),label);
+        if(width===390)await waive.tap();
+        else await waive.click();
+      }
+      await toggleWaiver('감면');
+      const reduced=await checkOdds();
+      assert.ok(reduced.off&&reduced.pr>before.pr,'Waiver should increase the chance');
+      await toggleWaiver('감면 취소');
+      assert.deepEqual(await checkOdds(),before);
       const recruitSize=await page.evaluate(()=>{const d=document.documentElement;return [d.scrollWidth,d.clientWidth,d.scrollHeight,d.clientHeight];});
       assert.ok(recruitSize[0]<=recruitSize[1]+1,`Recruiting horizontal overflow ${recruitSize}`);
       if(width===1366)assert.ok(recruitSize[2]<=recruitSize[3]+1,`Recruiting desktop scroll ${recruitSize}`);
       if(process.env.SHOT){
-        await lift.scrollIntoViewIfNeeded();
+        await odds.scrollIntoViewIfNeeded();
         await page.screenshot({path:path.join(process.env.SHOT,`recruit-${width}.png`)});
       }
       assert.deepEqual(errors,[]);

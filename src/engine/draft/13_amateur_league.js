@@ -89,7 +89,7 @@ function amNewName(city,col,tid,i,taken){ const S=col?AM_NEW_UN:AM_NEW_HS, o=Mat
   for(let k=0;k<S.length*2;k++){ const n=city+S[(o+k)%S.length]+(k>=S.length?'B':''); if(!taken.has(n))return n; } return city+(col?'대':'고')+(i+2); }
 /* plan for one new club (at the club's founding; y0 = the year the vote passed) */
 function amGrowPlan(tid,y0){ if(!G||!G.teams[tid])return 0; const A=G.amGrow=G.amGrow||{cl:{},P:[]}; if(A.cl[tid])return 0; A.cl[tid]=1;
-  const t=G.teams[tid], P=popGet(), cp=P&&P.c&&P.c[t.city], pf=clamp(Math.sqrt(((cp&&cp.pop)||100)/120),.8,1.3);
+  const t=G.teams[tid], P=popGet(), cp=P&&P.c&&P.c[t.city], pf=clamp(Math.sqrt(((cp&&cp.pop)||100)/120),.8,1.3)*(typeof popTrMode==='function'&&popTrMode()==='boom'?1.25:1); /* 12-14 baseball boom: more youth programs */
   const nH=Math.max(1,Math.round(AM_HS0/TEAM_DEF.length*pf)), nC=Math.max(1,Math.round(AM_COL0/TEAM_DEF.length*pf)), home=amCityArea(t.city), taken=amNewTaken(), tot=AREA.reduce((s,a)=>s+a.w,0);
   let k=0; const add=(col,i,n)=>{ let a=home, city=t.city; if(!col&&i%2===1){ let x=u01('amAr'+tid,i)*tot; for(const b of AREA){ x-=b.w; if(x<=0){ a=b.k; break; } } if(a!==home){ const b=areaDef(a); city=b.city[Math.floor(u01('amCt'+tid,i)*b.city.length)]; } }
     const nm=amNewName(city,col,tid,k++,taken); taken.add(nm); const y=y0+1+Math.min(AM_NEW_YRS-1,Math.floor((i+u01('amYr'+tid+':'+(col?1:0),i))*AM_NEW_YRS/n)); A.P.push({y,n:nm,a,c:col?1:0,tid}); };
@@ -98,6 +98,7 @@ function amGrowPlan(tid,y0){ if(!G||!G.teams[tid])return 0; const A=G.amGrow=G.a
 function amNewOpen(Y,quiet){ const A=G.amGrow; if(!A||!A.P.length)return []; const go=A.P.filter(x=>x.y<=Y); if(!go.length)return []; A.P=A.P.filter(x=>x.y>Y); const L=G.amNew=G.amNew||[];
   for(const x of go){ if(L.some(z=>z.n===x.n))continue; L.push({n:x.n,a:x.a,c:x.c,y:x.y,tid:x.tid}); } amNewSync();
   for(const x of go){ const lv=Math.round(38+u01('amNewLv',x.n)*10); if(x.c){ const C=amCols(); if(!C[x.n])C[x.n]={n:x.n,area:x.a,lv}; } else if(!G.schools){ const T=G.amHsLv=G.amHsLv||{}; if(!T[x.n])T[x.n]={lv,lh:[]}; } else if(!G.schools[x.n]){ const S={n:x.n,area:x.a,lv,coach:null,rel:{},gy:0,born:x.y}; G.schools[x.n]=S; try{ S.coach=withRng(rngHash('amNewCo',x.n),()=>schNewCoach(S,true)); }catch(e){} } }
+  if(!WORLD_BUILD&&G.f29&&typeof schoolBenchPhotos==='function')schoolBenchPhotos(G);
   if(!quiet&&go.length){ const nm=x=>`${x.n}(${x.a})`, H=go.filter(x=>!x.c), C=go.filter(x=>x.c), by=[...new Set(go.map(x=>x.tid))].map(t=>tshort(t)).join('·');
     try{ news('드래프트',`야구부 창단: ${go.map(x=>x.n).slice(0,3).join('·')}${go.length>3?` 외 ${go.length-3}곳`:''}`,`${by} 창단 뒤 야구 열기로 새 야구부가 생겼습니다.${H.length?` 고교 ${H.map(nm).join(', ')}.`:''}${C.length?` 대학 ${C.map(nm).join(', ')}.`:''} 올해 첫 신입생을 받습니다. 이 학년이 졸업하는 ${Y+(H.length?3:4)}년 드래프트부터 후보가 늘어납니다.`,0); }catch(e){} }
   return go; }
@@ -123,6 +124,7 @@ function amFillOpen(Y){ if(G.amFill||(typeof WORLD_BUILD!=='undefined'&&WORLD_BU
   for(const k in AM_FILL)for(const nm of AM_FILL[k]){ if(taken.has(nm)||!areaDef(k))continue; taken.add(nm); L.push({n:nm,a:k,c:0,y:Y,f:1}); n++; }
   amNewSync(); for(const x of L){ if(!x.f||x.y!==Y)continue; const lv=Math.round(40+u01('amFillLv',x.n)*18);
     if(!G.schools){ const T=G.amHsLv=G.amHsLv||{}; if(!T[x.n])T[x.n]={lv,lh:[]}; } else if(!G.schools[x.n]){ const S={n:x.n,area:x.a,lv,coach:null,rel:{},gy:0,born:Y,fill:1}; G.schools[x.n]=S; try{ S.coach=withRng(rngHash('amFillCo',x.n),()=>schNewCoach(S,true)); }catch(e){} } }
+  if(!WORLD_BUILD&&G.f29&&typeof schoolBenchPhotos==='function')schoolBenchPhotos(G);
   try{ news('드래프트',`고교 야구부 ${n}곳 주말리그 합류`,`올해부터 고교 야구부 ${n}곳이 주말리그에 함께 뜁니다. 고교 팀이 모두 ${AREA.reduce((s,a)=>s+a.hs.length,0)}곳이 되고, 주말리그는 ${amGroups().length}개 권역으로 나뉩니다. 드래프트 후보 수는 그대로이고, 후보가 더 많은 학교로 나뉩니다.`,0); }catch(e){}
   return n; }
 /* 12-11 youth participation (owner via cafe): a new club lifts youth baseball in its home region before its new programs graduate players.
@@ -413,6 +415,7 @@ function amMat(e){ const ageS=e.c?22:18; const p=newPlayer({age:ageS,base:clamp(
   }
   if(e.obsBy)p.obsBy=JSON.parse(JSON.stringify(e.obsBy));if(e.obsView)p.obsView=JSON.parse(JSON.stringify(e.obsView));
   delete G.players[p.id]; apDirty(); p.id=e.id; G.players[p.id]=p; apDirty(); p.th=e.t; p.bt=e.b; p.velo=e.v; p.inj=e.inj;
+  if(e.race)p.race=e.race;
   if(!WORLD_BUILD&&!HSD_REPLAY){ if(e.hsWork)p.hsWork=1; if(e.hsChange)p.hsChange=e.hsChange; }
   for(const k in e.r)p.r[k]=clamp(e.r[k],20,80); roundR(p); p.pot=clamp(Math.max(ovr(p),e.pot),20,80); p.prospect=true; p.school=e.s; p.area=e.a; p.region=(areaDef(e.a)||{}).reg||p.region; p.ht=e.ht; p.wt=e.wt;
   if(R()<AM_SL_P)p.amSl=R()<.5?'inj':'form'; /* 졸업 학년 부진(가벼운 부상·컨디션): 그해 아마 경기에서만 조금 못 하고, 능력·잠재력은 그대로. 어느 구단도 직접 보지 못한다 */

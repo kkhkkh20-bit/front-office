@@ -8,8 +8,11 @@ const engine=require('./build.cjs').build({root,write:false,embedded3d:false}).e
 const data=['00a2_badges_exp_data.js','00d_faces_data.js','00h_more_faces2_data.js','00i_foreign17_data.js','00j_faces_v18_data.js','00l_faces_v23_data.js','00m_faces_v21_data.js']
   .map(f=>read('src/ui/assets/'+f).replace(/"data:image\/[^"]*"/g,'"data:image/webp;base64,AA=="')).join('\n');
 const selector=process.env.PORTRAIT_UI_SOURCE?fs.readFileSync(process.env.PORTRAIT_UI_SOURCE,'utf8'):read('src/ui/assets/77_assets_ui.js');
+// Load the same address helpers that the UI bundle includes after the cropper.
+const road=read('src/ui/assets/78c_uniform_kits.js');
+const addresses=road.slice(road.indexOf('function kitAway('),road.indexOf('function kitVersion('))+['78_portraits27.js','78e_portrait_people.js'].map(f=>read('src/ui/assets/'+f)).join('\n');
 const av=read('src/ui/shell/02_work_tabs.js').split('\n').find(l=>l.startsWith('function avImg('));
-const result=new Function('assert','assetExists',engine+'\nconst A={},UI={cast:null}; const document={addEventListener(){}};\n'+data+'\n'+selector+'\n'+av+'\n'+read('src/ui/players/72_cosmetic.js')+String.raw`
+const result=new Function('assert','assetExists',engine+'\nconst A={},UI={cast:null}; const document={addEventListener(){}};\n'+data+'\n'+selector+'\n'+addresses+'\n'+av+'\n'+read('src/ui/players/72_cosmetic.js')+String.raw`
 return (()=>{
  let checks=0; const eq=(a,b,msg)=>{assert.deepEqual(a,b,msg);checks++;},ok=(v,msg)=>{assert.ok(v,msg);checks++;};
  const pure=(label,fn)=>{const before=JSON.stringify(G),rng=FO_RNG;FO_RNG=()=>{throw Error(label+': engine RNG read');};let v;
@@ -93,7 +96,10 @@ return (()=>{
  // Real faceCut cache/load/error paths, with only the final canvas encoder mocked.
  faceCut=originalCut;const frame={ok:false,bad:false},mark={ok:false,bad:false};let draws=0;
  faceSheets=a=>[{im:frame,cs:384,cell:a.c%100,cr:[6,0,372,576,0],photo:{key:a.t,id:a.c,mark}}];
- face6Cut=(im,cs,cell,...args)=>{draws++;const v=args.at(-1);return 'data:photo/'+v.key+'/'+v.id;};F6C.clear();F6B.clear();
+ // Old → new: photo was the last argument. An age-aware address now follows it.
+ face6Cut=(im,cs,cell,...args)=>{draws++;const v=args.at(-2),a=args.at(-1);
+   eq([a.s,a.t,a.c],['am',v.key,v.id],'age pass retains the amateur kit and face');
+   return 'data:photo/'+v.key+'/'+v.id;};F6C.clear();F6B.clear();
  eq(pure('both images loading',()=>face6Src(p)),F6WAIT,'loading stays on same identity placeholder');
  mark.ok=true;eq(pure('neutral source loading',()=>face6Src(p)),F6WAIT,'mark alone cannot select a different face');
  frame.ok=true;const aURL=pure('neutral source ready',()=>face6Src(p));eq(aURL,'data:photo/expansion_a/'+oldFam.c,'painted source ready');

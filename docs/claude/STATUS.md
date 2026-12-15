@@ -2,44 +2,56 @@
 
 2026-12-15 KST.
 
-- Global editor · Shift+F2.
+- [Portraits](PORTRAITS.md) · [Caps 978](../cafe/2026-12-15-portraits-978.md) · [Gold](PORTRAITS.md#yellow-fabric) · `8eb192efc`.
+- [Editor](HANDOFF.md#editor-977) ✎ · Shift+F2. [Controls](HANDOFF.md#ui-981) · [FA](HANDOFF.md#fa-979).
 - [Broadcast](HANDOFF.md#2026-12-14-codex-match-release) · [Cafe](../cafe/2026-12-14-patch-notes.md).
-- [UI](UI-FRAME.md) · [pins](UI-QA-1214.md) · [draft](UI-NOTICE-1213.md) · [colours](HANDOFF.md#colours-1214).
+- [UI](UI-FRAME.md) · [pins](UI-QA-1214.md) · [draft](UI-NOTICE-1213.md) · [colours](HANDOFF.md#colours-1214) · [chart](HANDOFF.md#radar-1215).
 
-## codex-pitch-audit-1214
-
-- [Full pitch audit](pitch-audit-1214.md) · [earlier calibration](pitch-calib-1212.md). Default on through Futures. Only regular first-team games feed the pitch ledgers.
+- [Pitch audit](pitch-audit-1214.md)
 
 ## work
 
-- [Long careers and autosave](perf-1214.md) `d401224a3`.
+- [Hub](roster-hub-1213.md) · [Roster & tenure](roster-studio-1214.md) · [Guide](roster-guide-1211.md).
+- [Careers](perf-1214.md) · [Speed](speed-1214.md) · [Savant / 감독실](HANDOFF.md#savant-1214).
+
+## ext-cut-1215-ready
+
+- 14_salary extHeld/extVolOk/extDoneNow: no offseason pay-cut extension while under contract (rare vet 20%/2y+), 1 per season, cut->mor. Test 연장삭감1215.
+
+## living-s3-1215-ready
+
+- [Stage 3](LIVING-WORLD-PLAN.md) 91h colleges. Test 3단계 12-15 대학.
+
+## living-world-s2-1214-ready
+
+- [Stage 2](LIVING-WORLD-PLAN.md): hashed home schools (91g), ex-manager/64+ coach second careers, alum-coach floor. OB alma heads still ~0: free OBs at vacancies 0-6.
 
 ## hs-improve-1213-ready
 
-- userRole() pro/hs/none, one squad count (hsSquadN), director decisions card + results mail lines, fill member promotion (13n_hs_decide). Member check fixed in [QC](qc-1213.md).
+- 13n_hs_decide roles, squad, mail, promotions. [QC](qc-1213.md) eligibility.
 
 ## staff-ui-1213-ready
 
-- Analyst role board only (34f_analyst_board, css 93_staff_ui_1213). Scout confirmation uses main's scDraft; this branch's queue (33i) was dropped in the main merge.
+- 34f_analyst_board, 93_staff_ui_1213.
 
 ## fopatch-skip-1213-ready
 
-- Editor .fopatch -> roster mode: 0 skipped (roster workbook copy, 육성 outside cap, staff photo rows only). [Report](fopatch-skip-1213.md).
+- [Editor .fopatch](fopatch-skip-1213.md).
 
 ## codex-qc-1213
 
-- [QC and live merges](qc-1213.md). Saves, trade, mail, Asian quota returns, extensions, OBs, maps and sorting.
+- [Fixes](qc-1213-list.md) · [QC](qc-1213.md) · [Rules](qc-1213-rules.md).
 
 ## cash-flat-1213-ready
 
-- [Cash audit and scout confirmation](cash-flat-1213.md). Debt relief for all clubs. 11-08i/11-09j passed on dc7529b0f.
+- [Cash audit](cash-flat-1213.md). Debt relief. 11-08i/11-09j passed on dc7529b0f.
 
 ## stat-real-1213-ready
 
-- [Nine seasons and wRC+ baselines](stat-real-1213.md).
+- [wRC+ baselines](stat-real-1213.md).
 ## save-safety-1213-ready
 
-- Continue-first load screen, confirmed overwrite and restore, immediate save warnings, and restore cleanup. Checks in HANDOFF.md.
+- Load/restore safety. Checks in HANDOFF.md.
 
 ## review2-records-1213-ready
 
@@ -57,9 +69,6 @@
 
 - Baseline `2c87fde4a`, final main merge `d5ef9966e`. Build/static, 12-11 (133), load (35), engine comparison, and UI pass. [Regression report](main-green-1212.md).
 
-## job-offer-toggle-1212-ready
-
-- 다른 구단 단장 제의 받기 + mail link. Meal costs halved, seasonal GM meal relationship cap 8. Same world/RNG, AI wallets differ. Three 12-11 failures shared with main.
 
 ## long-save-crash-1212-ready
 

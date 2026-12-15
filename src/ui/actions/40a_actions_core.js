@@ -60,6 +60,13 @@ homeTasks(){UI.homePanel='work';UI.homePage=0;UI.homeFocus={view:'work',index:0}
     try{ localStorage.setItem('fo_analysis_spray',v); }catch(e){}
     renderSheet();
   },
+  svView(v){ savantReport.switchView(v==='report'); },
+  svMode(v){ savantReport.pick('mode',v); },
+  svVoice(v){ savantReport.pick('voice',v); },
+  svDiscuss(v){ managerRoom.fromReport(v); },
+  svPlayer(v){ savantReport.pick('other',v); },
+  svChange(){ savantReport.pick('edit'); },
+  svTip(v,el){ tipShow(el); },
   smkGo(v){ UI.smkK=v; UI.smkSrc='free'; A.go('staff:smkt'); }, smkK(v){ UI.smkK=v; render(); }, smkSrc(v){ UI.smkSrc=v; render(); }, /* 스태프 시장 */
   dlSpd(v){ UI.dspeed=v; render(); },
   dlStop(){ dliveStop(); },
@@ -67,12 +74,14 @@ homeTasks(){UI.homePanel='work';UI.homePage=0;UI.homeFocus={view:'work',index:0}
   shuffleS(){ UI.shuffleS=!UI.shuffleS; if(UI.shuffleS)UI.weakS=false; render(); },
   weakS(v){ if(v==='1')UI.shuffleS=false; UI.weakS=v==='1'; render(); },
   sdiff(v){ UI.diff=v==='hard'||v==='soft'?v:'norm'; render(); },
-  spop(v){ UI.popTr=v==='dec'||v==='flat'?v:'grow'; render(); }, /* 12-11 population trend (new game) */
+  spop(v){ UI.popTr=v==='dec'||v==='flat'||v==='boom'?v:'grow'; render(); }, /* 12-11 population trend (new game) */
   seasy(v){ UI.easy=v==='1'; render(); }, sguide(v){ UI.guideNo=v==='0'; render(); }, /* 새 게임 진행 방식(첫 시즌 안내, 55_guide_bar.js) */
   softOff(){ if(G&&G.cfg&&G.cfg.soft){ G.cfg.soft=false; G.cfg.softOffY=G.year; save(); toast('난이도를 보통으로 올렸습니다. 이 게임에서는 다시 쉬움으로 낮출 수 없습니다.'); render(); } },
   /* owner 11-26: difficulty can only go up during a game (easy -> normal -> hard); lowering hard was removed. Two taps arm then apply (irreversible). */
   hardOn(){ if(!G||HARD())return; if(!UI.hardArm){ UI.hardArm=1; render(); return; } UI.hardArm=0; G.cfg=G.cfg||{}; if(G.cfg.soft){ G.cfg.soft=false; G.cfg.softOffY=G.year; } G.cfg.hard=true; G.cfg.hardOnY=G.year; save(); toast('난이도를 어려움으로 올렸습니다. 이 게임에서는 다시 낮출 수 없습니다.'); render(); },
-  scnMode(){ UI.smode='take'; UI.scn=null; UI.scnSel=null; UI.weakS=false; UI.shuffleS=false; UI.shufflePreview=null; UI.fdTid=null; UI.sstep='scn'; render(); window.scrollTo(0,0); }, /* scenarios 12-12 */
+  startView(v){ startClassic=v==='1'; try{localStorage.setItem('fo-start-view',startClassic?'classic':'gallery');}catch{} render(); },
+  scnLevel(v){ UI.scnLevel=+v; render(); },
+  scnMode(){ UI.scnLevel=0; UI.smode='take'; UI.scn=null; UI.scnSel=null; UI.weakS=false; UI.shuffleS=false; UI.shufflePreview=null; UI.fdTid=null; UI.sstep='scn'; render(); window.scrollTo(0,0); }, /* scenarios 12-12 */
   scnPick(v){ UI.scnSel=v&&SCN[v]?v:null; render(); window.scrollTo(0,0); }, /* scenario-first (12-12): pick the story, then a club that fits it */
   scnClub(v){ const id=UI.scnSel, tid=+v, P=UI.world&&UI.world.scnPick; if(!id||!SCN[id]||!P||!scnFit(id,tid,P))return; UI.smode="take"; UI.scn=id; UI.weakS=false; UI.shuffleS=false; UI.pickT=tid; UI.gp=UI.gp||gpDefault(); UI.gpMsg=""; UI.sstep="prof"; render(); window.scrollTo(0,0); },
   smode(v){ UI.scn=null; if(UI.smode!==v)UI.fdTid=null; UI.smode=v; UI.sstep='team'; UI.fdNeed=false; render(); window.scrollTo(0,0); },
@@ -121,7 +130,7 @@ homeTasks(){UI.homePanel='work';UI.homePage=0;UI.homeFocus={view:'work',index:0}
   ngtTab(v){ const N=UI.ngt; if(!N)return; N.tab=v==='prom'?'prom':'terms'; renderSheet(); }, /* 협상 조건 · 약속 탭(계약 2단계) */
   ngtWithdraw(){ const N=UI.ngt; if(!N)return; N.msg=faFinalWithdraw(N.id); save(); render(); renderSheet(); },
   ngtClose(v,el,e){ if(el&&el.classList.contains('scrim')&&e&&e.target.closest('[data-stop]'))return; UI.ngt=null; renderSheet(); render(); },
-  meetClose(){ const M=UI.meet,y=M?.returnY||0;meetKeep();UI.meet=null;if(M){UI.sheet=M.bs;UI.person=M.bp;}render();if(M?.returnDetail&&document.documentElement.classList.contains('detail-page-open'))sheetScrollTo(y);else scrollTo(0,y); },
+  meetClose(){ const M=UI.meet,y=M?.returnY||0;meetKeep();UI.meet=null;if(M){UI.sheet=M.bs;UI.person=M.bp;if(M.reportReturn)Object.assign(UI,M.reportReturn);}render();if(M?.returnDetail&&document.documentElement.classList.contains('detail-page-open'))sheetScrollTo(y);else scrollTo(0,y); },
   annClose(){ (UI.annQ||[]).shift(); annRender(); },
   annPlayer(v){ (UI.annQ||[]).shift(); annRender(); A.player(+v); },
   pactSel(v){ const id=+v; let L=UI.pactSel||[]; L=L.includes(id)?L.filter(x=>x!==id):L.concat(id).slice(-2); UI.pactSel=L; render(); },

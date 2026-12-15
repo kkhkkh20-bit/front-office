@@ -306,7 +306,7 @@ function newPlayer(o){
   setOvr(p,o.base); bodyFit(p); /* body type pulls speed/power/range toward it, overall kept (22e_body; off during world build) */
   p.pot=clamp(Math.max(ovr(p),o.pot??ovr(p)),20,80); p.dt=rollDT();
   initPers(p,true); /* 성격은 만들 때 정한다(읽기 경로에서 난수를 쓰지 않게) */
-  if(p.isP)p.delivery=o.delivery||pitchDelivery(p);
+  if(p.isP){ p.delivery=o.delivery||pitchDelivery(p); xpAssign(p); } /* new pitch types for pitchers made after world build (48_sim_traits, hash only) */
   G.players[p.id]=p; apDirty(); if(!isP)dsubBase(p); /* 세부 수비 모양(난수 없음, 03b_def_sub) */ return p;
 }
 let PROJ_FX=0; /* 1이면 KBO 1군 실적이 없는 외국인을 빼고 본다(예상 전력의 외국인 불확실성, 03_depth projRating) */
@@ -382,11 +382,39 @@ function capPostAllow(tid,y){ return sum((G.capPostA||[]).filter(a=>a.tid===tid&
 const FRAN_Y=2026, FRAN_YRS=7;
 /* 그 구단 소속 1군 등록 시즌: 1군 기록이 있는 시즌 + 올해 그 구단 1군 등록일. 2군(퓨처스) 기록만 있는 시즌은 세지 않는다(검수 11-17 #188) */
 function franYrsSet(p,tid){ return _rosM?rosterMemo('fy'+p.id+':'+tid,()=>franYrsSet0(p,tid)):franYrsSet0(p,tid); } /* 평가 구간에서는 선수 기록을 한 번만 훑는다 */
-function franYrsSet0(p,tid){ const S=new Set(); for(const h of p.hist||[])if(h.src!=='import'&&h.t===tid&&h.lvl==='1군'&&!h.y2)S.add(h.y); if(p.regD&&p.regD.y===G.year&&!S.has(G.year)&&regNT(p,tid)>0)S.add(G.year); return S; }
-const franYrs=(p,tid)=>franYrsSet(p,tid).size;
+// Roster starts may have individual, split and aggregate lines for one
+// player. Only past first-team seasons with appearances establish a club
+// history. Never give a second club credit for overwritten generated rows.
+function rsClubHistory(rows){
+  const start=G.rosterSet?.y;
+  if(!start||!rows.some(h=>h?.src==='import'))return null;
+  const covered=rows.some(h=>h&&h.src!=='import'&&h.y<start)?impCover(rows):null;
+  return rows.filter(h=>h&&(h.src==='import'?
+    !h.y2&&!h.agg&&h.lvl==='1군'&&h.g>0&&Number.isInteger(h.y)&&h.y>=1982&&h.y<start:
+    !(covered&&h.y<start&&covered(h))));
+}
+function franYrsSet0(p,tid){
+  const S=new Set(), rows=p.hist||[], roster=rsClubHistory(rows);
+  for(const h of roster||rows){
+    if(!h||h.t!==tid||h.lvl!=='1군'||h.y2||!roster&&h.src==='import')continue;
+    S.add(h.y);
+  }
+  if(p.regD&&p.regD.y===G.year&&!S.has(G.year)&&regNT(p,tid)>0)S.add(G.year);
+  return S;
+}
+// A creator-supplied total is scoped to one club and replaces the years
+// before the save began. It does not travel to a new team after a trade.
+function franYrs(p,tid,before=Infinity){
+  const S=franYrsSet(p,tid), a=p.rsFran;
+  if((!a||a.t!==tid)&&before===Infinity)return S.size;
+  const manual=a&&a.t===tid&&a.y<=before;
+  let count=manual?a.n:0;
+  for(const y of S)if(y<before&&(!manual||y>=a.y))count++;
+  return count;
+}
 function franOk(p,tid){
   // Even if each row were a distinct qualifying year, registration can add at most one.
-  if(!p||p.foreign||(p.hist?.length||0)+(p.regD?.y===G.year?1:0)<FRAN_YRS)return false;
+  if(!p||p.foreign||(p.hist?.length||0)+(p.regD?.y===G.year?1:0)+(p.rsFran?.t===tid?p.rsFran.n:0)<FRAN_YRS)return false;
   return franYrs(p,tid)>=FRAN_YRS;
 }
 /* s시즌에 적용되는 구단 지정(없으면 null) */

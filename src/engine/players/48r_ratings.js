@@ -19,14 +19,14 @@ const rxD=(p,k)=>{ const x=p&&p.rx&&p.rx[k]; return typeof x==='number'&&Number.
 const rtH=(k,p,s)=>RT2_ON()&&p&&p.id!=null?hn('rt2'+k,p.id)*s:0;
 /* pitch families: owner 12-13 (fastball / breaking: slider, curve, cutter, sweeper / off-speed: changeup, splitter, fork) */
 const PFAM_K=['fb','brk','off'], PFAM_L={fb:'직구',brk:'변화구',off:'오프스피드'}, PFAM_U={fb:.55,brk:.3,off:.15}; /* U: league pitch usage share, used to center the shape */
-const pitchFam=n=>/직구|투심|싱커/.test(n)?'fb':/체인지업|포크|스플리터/.test(n)?'off':'brk';
+const pitchFam=n=>/직구|투심|싱커/.test(n)?'fb':/체인지업|포크|스플리터|너클볼/.test(n)?'off':'brk';
 /* --- batting --- */
 const babOff=p=>rtH('bab',p,5); /* BABIP contact vs strikeout contact split of the core contact rating (mean 0, composite unchanged) */
 const conBabV=(p,con)=>(con??p.r.con)+babOff(p)+rxD(p,'bab');
 const conKV=(p,con)=>(con??p.r.con)-babOff(p)+rxD(p,'avk')/.68;
 const avkV=(p,con,eye)=>conKV(p,con)*.68+(eye??p.r.eye)*.32+trt(p,'k')*.48; /* same weights as batProbs k: .17 contact + .08 eye + .002/trait */
 const conCompV=(p,con)=>(conBabV(p,con)+conKV(p,con))/2; /* shown 컨택 = OOTP-style composite of BABIP and avoid-K contact */
-const gapV=(p,con,pow)=>((con??p.r.con)+(pow??p.r.pow))/2+trt(p,'gap')+rxD(p,'gap');
+const gapV=(p,con,pow)=>((con??p.r.con)+(pow??p.r.pow))/2+trt(p,'gap')*3+rxD(p,'gap'); /* screen = engine (12-14): batProbs d2 gives the trait .004 per point and the editor offset .004/3, one core point is .08/60, so in core points the trait counts x3 and the offset x1 */
 const buntV=(p,con,spd)=>clamp(50+((con??p.r.con)-50)*.4+((spd??p.r.spd)-50)*.25+rtH('bunt',p,7)+rxD(p,'bunt'),20,80);
 const buntAdj=b=>RT2_ON()&&b&&b.r&&b.r.con!=null?(buntV(b)-50)*.0025:0; /* sacrifice/bunt-hit success roll */
 const pullOf=b=>hn('pull',b.id)+rxD(b,'pull')/10; /* spray tendency (shifts read the same value) */
@@ -43,7 +43,7 @@ const hitBaseV=(b,con,pow,eye)=>(con??b.r.con)*.4+(pow??b.r.pow)*.3+(eye??b.r.ey
 const famV=(b,k,con,pow,eye)=>clamp(hitBaseV(b,con,pow,eye)+batFam(b)[k],20,80);
 /* --- running --- */
 const sbV=(p,spd)=>(spd??p.r.spd)+trt(p,'sb')+rxD(p,'sb');
-const brV=(p,spd,eye)=>(spd??p.r.spd)*.6+(eye??p.r.eye)*.4+trt(p,'br')+rxD(p,'br');
+const brV=(p,spd)=>(spd??p.r.spd)+trt(p,'br')+rxD(p,'br'); /* screen = engine (12-14): runAdvance0 reads speed + the base-running shape, never eye */
 /* --- fielding (range/hands/arm strength live in 03b dsubOf, editor offsets included there) --- */
 const reaOff=p=>rtH('rea',p,4)+rxD(p,'rea'); /* first step (reaction) vs range (closing speed) */
 const accOff=p=>rtH('acc',p,4)+rxD(p,'acc'); /* throwing accuracy vs arm strength */
@@ -87,6 +87,19 @@ function rt2PESetup(S,b,p,prof){ if(!RT2_ON()||!b||!b.r)return; const F=batFam(b
   } }
   const con=b.r.con??50, eye=b.r.eye??50;
   const ak=(avkV(b,con,eye)-(con*.68+eye*.32))*.02; S.wc2=Math.exp(-ak); } /* avoid-K over what contact/eye alone give: two-strike whiffs */
+/* ===== tendencies (owner 12-14: "pulling is a trait, not an ability"): words + this season's real share on screens, never a 1-100 field,
+   never in sorting, compare tables, overall, potential, growth or AI value. Labels use the engine's own shares (46b) ===== */
+function sprayPullShare(b,pow){ const h=pullOf(b), pw=cc(pow??b.r.pow,0); return clamp(.40+(pw-.5)*.18+h*.05,.28,.56)+batterSprayPreference(h)*.07; } /* = 46b bipDir pull share */
+function batGbShare(b,pow){ const pw=cc(pow??b.r.pow,0); return clamp(.43-(pw-.5)*.10+hn('bgb',b.id)*.03-playStyleLa(b,null)*.012,.25,.62); } /* = 46b bipMix ground-ball share vs a neutral pitcher */
+const sprayLabel=s=>s>=.50?'극단 당겨치기':s>=.445?'당겨치기':s<=.30?'극단 밀어치기':s<=.355?'밀어치기':'보통';
+const batGbLabel=s=>s>=.47?'땅볼형':s<=.39?'뜬공형':'중립';
+const pitGbLabel=p=>{ const g=gbT(p); return g>.5?'땅볼형':g<-.5?'뜬공형':'중립'; }; /* gbT: the pitcher term of 46b/46c */
+/* scouting fog on derived fields (12-14): any player outside our club shows each derived field with a fixed error (same half-season key and
+   sd*.5 scale as pfamTxt), so a player's shape is not read exactly. sd: the report's error when its core tools are estimates; for a pro
+   player whose core tools are public (exact report) the covering pro scout's read (none: 7). Display only: id hash, no RNG; engine and AI read the true values */
+function rt2FogSd(p,rp){ if(!p||p.id==null||!rp)return 0; if(!rp.exact)return rp.sd>0?Math.min(rp.sd,12):0; if(p.team===G.user&&!G.unemp)return 0;
+  if(typeof edrRevealOn==='function'&&edrRevealOn())return 0; let sc=null; try{ const ref=p.team!=null?p.team:p.faFrom; sc=ref!=null?coverOf(ref).sc:null; }catch(e){} return sc?clamp(7-(sc.skill||2),2.5,6):7; }
+const rt2Fog=(p,rp,k)=>{ const sd=rt2FogSd(p,rp); return sd?hn('rfg'+k+halfK(),p.id)*sd*.5:0; };
 /* ===== field list (screens and editor) ===== */
 /* [key, label, group, side 'b'|'p'|'c'(catcher), editable] */
 const RT2_FIELDS=[
@@ -117,7 +130,7 @@ const rt2Label=(k,p)=>{ const f=RT2_FIELDS.find(x=>x[0]===k); if(!f)return k; if
 /* editor columns (table group 세부, popup tab 세부 능력): fields of batters or pitchers; catcher-only fields stay locked for other batters */
 const rt2EdKeys=isP=>RT2_FIELDS.filter(f=>f[3]==='a'||(isP?f[3]==='p':f[3]!=='p')).map(f=>'rx.'+f[0]);
 const RT2_HINT={bab:'인플레이 타구가 안타가 되는 확률. 컨택은 BABIP와 삼진 회피 쪽의 평균입니다.',avk:'삼진 확률. 투 스트라이크 헛스윙도 줄어듭니다.',gap:'2루타 비율.',bunt:'희생번트·번트 안타 성공률.',pull:'당겨 친 타구 비율(시프트가 이 값을 봅니다). 좋고 나쁨 없음.',
-  pffb:'직구 계열 상대: 그 투수 배합에 따라 삼진·장타 확률, 투구 엔진의 헛스윙·타구 질.',pfbrk:'변화구 상대: 슬라이더·커브·커터·스위퍼.',pfoff:'오프스피드 상대: 체인지업·포크.',vl:'왼손 상대 능력(타자는 좌투수, 투수는 좌타자).',vr:'오른손 상대 능력.',
+  pffb:'직구 계열 상대: 그 투수 배합에 따라 삼진·장타 확률, 투구 엔진의 헛스윙·타구 질.',pfbrk:'변화구 상대: 슬라이더·커브·너클커브·커터·스위퍼.',pfoff:'오프스피드 상대: 체인지업·포크·스플리터·너클볼.',vl:'왼손 상대 능력(타자는 좌투수, 투수는 좌타자).',vr:'오른손 상대 능력.',
   sb:'도루 성공률.',br:'추가 진루 판단.',rng:'인플레이 타구를 아웃으로 만드는 범위.',rea:'라인드라이브·첫발 반응.',fld:'포구 실책.',arm:'송구 강도: 외야 주자 진루 억제, 포수 도루 저지.',acc:'내야 송구 실책.',dp:'병살 완성.',blk:'포일 감소, 투수 리드 15%.',cs:'도루 시도·성공 억제(포수).',
   mv:'피홈런·인플레이 안타 감소.',gb:'땅볼/뜬공 성향(병살·피홈런).',hold:'견제: 도루 억제와 투수 앞 타구 처리.',qk:'퀵모션: 도루 시도·성공 억제.',cmp:'득점권·접전 후반 능력 보정.',cns:'경기별 컨디션·슬럼프 폭.',big:'포스트시즌 능력 보정.',adp:'이적 뒤 첫 30일 적응(외국인은 한국 생활 적응).',rec:'하루 피로 회복량.'};
 /* scouting line: batter strengths/weaknesses by pitch family as the report's evaluator sees them (same error sd as the report, fixed per half season) */

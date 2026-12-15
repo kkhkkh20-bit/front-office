@@ -246,6 +246,12 @@ function fCandEst(tid,p){
   const sd=fCandSd(p,I);
   return Object.assign(fCandMix(p,I,sd,fCandCur(p,I,sd)),{sd,lv:I.lv});
 }
+// Clamp only the displayed endpoints. The estimate and its uncertainty
+// also feed scouting confidence and must stay on their original scales.
+function scoutBounds(mid,band){
+  if(mid==null)return {lo:null,hi:null};
+  return {lo:Math.max(20,mid-band),hi:Math.min(dv20()?80:100,mid+band)};
+}
 function fScout(p,rp){ rp=rp||scoutReport(p); const sd=rp.sd||0; const n=sd>=8?0:sd>=5.5?1:sd>=3.5?2:3; const S=FSTEP[n];
   const I=fInfo(G.user,p), {r,lv,k,mine}=I, isc=I.isc, sc=rp.cur; let {m,ms,m0,rc}=fCandMix(p,I,sd,sc);
   const mid=m==null?null:dv(m), band=m==null?null:dvSd(m,ms*1.3);
@@ -256,10 +262,10 @@ function fScout(p,rp){ rp=rp||scoutReport(p); const sd=rp.sd||0; const n=sd>=8?0
   const saved=scRulesOn()&&p.team==null?p.scRanges?.[G.user]?.wide:null;
   if(saved){
     const mid=dv(saved.raw), band=dvSd(saved.raw,saved.ms*1.3);
-    return {...saved,mid,band,lo:Math.max(20,mid-band),hi:Math.min(100,mid+band),
+    return {...saved,mid,band,...scoutBounds(mid,band),
       sc:rp.cur==null?null:dvG(rp.cur),why:[...saved.why,'기존 리포트 · 새 관찰을 기다립니다.']};
   }
-  return {n,l:S.l,cls:S.cls,d:S.d,mid,lo:mid==null?null:Math.max(20,mid-band),hi:mid==null?null:Math.min(100,mid+band),band,why,tip,
+  return {n,l:S.l,cls:S.cls,d:S.d,mid,...scoutBounds(mid,band),band,why,tip,
     sc:sc==null?null:dvG(sc),rec:rc?dv(rc.m):null,raw:m,m0,ms,score:m==null?-99:m}; }
 /* 관찰을 다 마쳐도(파악도 100%) 남는 종합 범위 폭(±): 지금 스카우트망·파견 스카우트 그대로 파악도만 100%로 놓고 같은 식으로 계산한다(표시용, 계산식은 그대로).
    툴로는 안 보이는 실전 감각(KBO 적응)과 기록 해석 오차가 남아서다(리아네트 11-16: 100% 찍어도 범위가 보임) */
@@ -271,7 +277,8 @@ function scHoldForeign(tid,r){
   for(const id of G.fmarket||[]){
     const p=G.players[id];
     if(!p||p.team!=null||origOf(p)!==r||p.scRanges?.[tid])continue;
-    const snap=tid===ME()?{wide:fScout(p),report:scoutReport(p)}:{ai:fCandEst(tid,p)};
+    const report=tid===ME()?scoutReportBase(p):null;
+    const snap=report?{wide:fScout(p,report),report}:{ai:fCandEst(tid,p)};
     (p.scRanges=p.scRanges||{})[tid]=snap;
   }
 }
@@ -283,10 +290,26 @@ function scNewForeignInfo(tid,r){
 function fResid(p){ const I=Object.assign({},fInfo(G.user,p),{k:100}), sd=fCandSd(p,I), sc=fCandCur(p,I,sd,true), x=fCandMix(p,I,sd,sc); return x.m==null?null:dvSd(x.m,x.ms*1.3); } /* 12-07: our current-ability impression is the fixed potZc one since 12-06c (17_scouting scoutReport), so the 100% residual uses it too, or it drifted 1 off the shown range. Display only, RNG-free */
 /* 화면에 보일 평가 숫자(선수 정보·소식함 공통, 리아네트 11-16: 소식함은 스카우트 평가만 범위 없이 보여 선수 정보와 숫자가 달랐다).
    우리 선수는 확인된 능력. 그 밖은 스카우트 추정: 외국인 후보 종합은 fScout(스카우트 평가+기록 종합) 중앙값과 범위, 툴과 그 밖의 종합은 스카우트 오차(sd×0.9) 범위 */
+// Exact means exact on the day of this report. A departure snapshot keeps
+// its recorded grades even if the player has developed since then.
+function scoutSaved(rp){ return !!rp?.historical&&!rp.reveal; }
+function scoutToolValue(p,rp,t){
+  if(t?.cur==null)return null;
+  return rp.exact&&!scoutSaved(rp)&&!rp.historicalTools?(p?.r?.[t.k]??t.cur):t.cur;
+}
+// A public assignment takes priority. Without an assignment, classify
+// projected starters using only the stamina in this report.
+function scoutPitchSlot(p,rp){
+  if(!p?.isP)return null;
+  if(p.role||!rp)return isSPr(p)?'SP':'RP';
+  const sta=scoutToolValue(p,rp,rp.tools?.find(t=>t.k==='sta'));
+  if(!Number.isFinite(sta))return null;
+  return isSP({isP:true,r:{sta}})?'SP':'RP';
+}
 function scoutShow(p,rp){ rp=rp||scoutReport(p); const fc=p.foreign&&p.team==null?fScout(p,rp):null, rsd=rp.exact?0:(rp.sd||0)*.9;
-  const rg=v=>{ if(v==null)return null; const mid=dvG(v,rp.exact), b=rsd>=1.5?dvSd(v,rsd):0; return b>=2?{v,mid,lo:Math.max(20,mid-b),hi:Math.min(100,mid+b)}:{v,mid}; };
+  const rg=v=>{ if(v==null)return null; const mid=dvG(v,rp.exact), b=rsd>=1.5?dvSd(v,rsd):0; return b>=2?{v,mid,...scoutBounds(mid,b)}:{v,mid}; };
   const cur=fc&&fc.mid!=null?{v:fc.raw,mid:fc.mid,lo:fc.lo,hi:fc.hi}:rg(rp.cur);
-  const tools=(rp.tools||[]).map(t=>Object.assign({k:t.k,fut:t.fut},rg(rp.exact?p.r[t.k]:t.cur)));
+  const tools=(rp.tools||[]).map(t=>Object.assign({k:t.k,fut:t.fut},rg(scoutToolValue(p,rp,t))));
   return {cur,tools,fc,exact:!!rp.exact,rg}; }
 /* owner 12-12 (cafe 마스터쉐프): the overall a list, dialog or mail may print for any player. Our own players show the true value (dvo);
    everyone else shows what our scouting sees (scoutShow cur.mid, the same number as the inbox mail's '현재 종합(추정)'), '?' when unseen.

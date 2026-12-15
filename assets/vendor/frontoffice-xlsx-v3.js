@@ -19,7 +19,7 @@
   };
   const index=s=>Array.from(s).reduce((n,c)=>n*26+c.charCodeAt(0)-64,0)-1;
 
-  const readable=name=>['구단','선수','기록','로스터'].includes(name);
+  const readable=name=>['구단','선수','기록','로스터','스태프'].includes(name);
   const hasStatKind=(head=[])=>head.some(h=>/^(구분|kind)$/i.test(String(h??'').trim()));
 
   /* opts.lists {key:[values]} (12-13): a hidden 목록 sheet holds each list; header cells equal to the key or key+digit get an in-cell dropdown.
@@ -30,23 +30,41 @@
     if(lists.length&&!Object.hasOwn(sheets,'목록'))sheets={...sheets,'목록':(()=>{ const n=Math.max(...lists.map(([,v])=>v.length)); return Array.from({length:n+1},(_,r)=>lists.map(([k,v])=>r?v[r-1]??'':k)); })()};
     const rules=opts&&opts.rules||{}, ruleOf=h=>{ const t=String(h??'').trim(), b=t.replace(/\d+$/,''); return Object.hasOwn(rules,t)?rules[t]:Object.hasOwn(rules,b)?rules[b]:null; };
     const listOf=h=>{ const t=String(h??'').trim(); return lists.findIndex(([k])=>t===k||(t.startsWith(k)&&/^\d+$/.test(t.slice(k.length)))); };
-    const names=Object.keys(sheets), parts={};
+    const names=Object.keys(sheets), parts={}, styled=!!opts?.roster;
+    const styles=styled?`<Override PartName="/xl/styles.xml" ContentType="${MIME}.styles+xml"/>`:'';
+    const link=styled?`<Relationship Id="style" Type="${REL}/styles" Target="styles.xml"/>`:'';
     const put=(path,xml)=>{parts[path]=fflate.strToU8(XML+xml);};
     const overrides=names.map((_,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="${MIME}.worksheet+xml"/>`).join('');
-    put('[Content_Types].xml',`<Types xmlns="${TYPES}"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${MIME}.sheet.main+xml"/>${overrides}</Types>`);
+    put('[Content_Types].xml',`<Types xmlns="${TYPES}"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${MIME}.sheet.main+xml"/>${styles}${overrides}</Types>`);
     put('_rels/.rels',`<Relationships xmlns="${PKG}"><Relationship Id="rId1" Type="${REL}/officeDocument" Target="xl/workbook.xml"/></Relationships>`);
     put('xl/workbook.xml',`<workbook xmlns="${NS}" xmlns:r="${REL}"><sheets>${names.map((name,i)=>
       `<sheet name="${esc(name)}" sheetId="${i+1}"${lists.length&&name==='목록'?' state="hidden"':''} r:id="rId${i+1}"/>`).join('')}</sheets></workbook>`);
     put('xl/_rels/workbook.xml.rels',`<Relationships xmlns="${PKG}">${names.map((_,i)=>
-      `<Relationship Id="rId${i+1}" Type="${REL}/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}</Relationships>`);
+      `<Relationship Id="rId${i+1}" Type="${REL}/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}${link}</Relationships>`);
+    if(styled)put('xl/styles.xml',`<styleSheet xmlns="${NS}">
+      <fonts count="2"><font><sz val="11"/><name val="맑은 고딕"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="맑은 고딕"/></font></fonts>
+      <fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF17354E"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FF17685C"/><bgColor indexed="64"/></patternFill></fill></fills>
+      <borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>
+      <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+      <cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>${[2,3].map(id=>`<xf numFmtId="0" fontId="1" fillId="${id}" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>`).join('')}</cellXfs>
+      <cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`);
     names.forEach((name,i)=>{
       const rows=sheets[name], hide=rows[0]?.[0]==='id';
-      const cols=hide?'<cols><col min="1" max="1" hidden="1" width="9" customWidth="1"/></cols>':'';
-      const data=rows.map((row,r)=>`<row r="${r+1}">${row.map((val,c)=>{
+      const head=rows[0]||[], grid=styled&&name!=='목록'&&head.length, filter=grid&&!['로스터','설명','사용법','AI에게 줄 설명'].includes(name);
+      const freeze=filter?Math.min(3,Math.max(1,head.indexOf('이름')+1,head.indexOf('구단명')+1,head.indexOf('생년월일')+1),head.length-1):0;
+      const view=grid?`<sheetViews><sheetView workbookViewId="0"><pane ${freeze?'xSplit="'+freeze+'" ':''}ySplit="1" topLeftCell="${column(freeze)}2" activePane="${freeze?'bottomRight':'bottomLeft'}" state="frozen"/></sheetView></sheetViews>`:'';
+      const cols=grid?'<cols>'+head.map((h,j)=>{
+        const label=String(h||''), width=(label==='사용 방법'||name==='AI에게 줄 설명'&&j===1)?122:label==='설명'?85:label==='값'?38:
+          /^(구단명|구단|그해 구단|병역|보직 코드|이름|사진|로고|항목|출신 학교)$/.test(label)?23:
+          Math.min(38,Math.max(14,6+label.replace(/[^ -~]/g,'xx').length));
+        return `<col min="${j+1}" max="${j+1}"${!j&&hide?' hidden="1"':''} width="${width}" customWidth="1"/>`;
+      }).join('')+'</cols>':hide?'<cols><col min="1" max="1" hidden="1" width="9" customWidth="1"/></cols>':'';
+      const data=rows.map((row,r)=>`<row r="${r+1}"${!r&&grid?' ht="24" customHeight="1"':''}>${row.map((val,c)=>{
         if(val==null||val==='')return '';
         const ref=column(c)+(r+1);
         if(typeof val==='number'&&Number.isFinite(val))return `<c r="${ref}"><v>${val}</v></c>`;
-        return `<c r="${ref}" t="inlineStr"><is><t xml:space="preserve">${esc(val)}</t></is></c>`;
+        const style=!r&&grid?' s="'+(!filter||['id','이름','구단','생년월일','번호','포지션'].includes(val)?1:2)+'"':'';
+        return `<c r="${ref}"${style} t="inlineStr"><is><t xml:space="preserve">${esc(val)}</t></is></c>`;
       }).join('')}</row>`).join('');
       const readOnly=name==='기록'&&!hasStatKind(rows[0])?'<sheetProtection sheet="1" objects="1" scenarios="1"/>':'';
       const last=Math.max(rows.length+300,1000), cut=(s,n)=>{ s=String(s??''); return s.length>n?s.slice(0,n-1)+'…':s; };
@@ -56,11 +74,12 @@
         if(Number.isFinite(R.min)&&Number.isFinite(R.max))return `<dataValidation type="${R.dec?'decimal':'whole'}" operator="between" allowBlank="1" showErrorMessage="1" errorStyle="warning" errorTitle="범위" error="${esc(R.min+'~'+R.max+' 사이로 넣어 주세요.')}"${note} ${ref}><formula1>${R.min}</formula1><formula2>${R.max}</formula2></dataValidation>`;
         if(note)return `<dataValidation allowBlank="1"${note} ${ref}/>`; return ''; }).filter(Boolean);
       const valid=dv.length?`<dataValidations count="${dv.length}">${dv.join('')}</dataValidations>`:'';
-      put(`xl/worksheets/sheet${i+1}.xml`,`<worksheet xmlns="${NS}">${cols}<sheetData>${data}</sheetData>${readOnly}${valid}</worksheet>`);
+      const filters=filter&&rows.length>1?`<autoFilter ref="A1:${column(head.length-1)}${rows.length}"/>`:'';
+      put(`xl/worksheets/sheet${i+1}.xml`,`<worksheet xmlns="${NS}">${view}${cols}<sheetData>${data}</sheetData>${readOnly}${filters}${valid}</worksheet>`);
     });
     return fflate.zipSync(parts,{level:3});
   }
-  function read(bytes){
+  function read(bytes,opts={}){
     let size=0;
     const unpack=(wanted)=>fflate.unzipSync(bytes,{filter:part=>{
       if(!wanted(part.name))return false;
@@ -94,15 +113,21 @@
     const sharedPath=sharedLink&&resolve(book,sharedLink.getAttribute('Target'));
     const paths=new Map(links.filter(e=>e.getAttribute('Type')?.endsWith('/worksheet'))
       .map(e=>[e.getAttribute('Id'),resolve(book,e.getAttribute('Target'))]));
-    const sheets=elements(workbook,'sheet').map(sheet=>[sheet.getAttribute('name'),
+    // A table import reads only the visible worksheets explicitly selected by the creator.
+    const available=elements(workbook,'sheet');
+    const visible=available.filter(sheet=>!['hidden','veryHidden'].includes(sheet.getAttribute('state'))&&
+      paths.has(Array.from(sheet.attributes).find(a=>a.localName==='id')?.value));
+    if(opts.table&&opts.names)return visible.map(sheet=>sheet.getAttribute('name'));
+    const chosen=!opts.table?available:!opts.sheets?visible.slice(0,1):visible.filter(sheet=>opts.sheets.includes(sheet.getAttribute('name')));
+    const sheets=chosen.map(sheet=>[sheet.getAttribute('name'),
       paths.get(Array.from(sheet.attributes).find(a=>a.localName==='id')?.value)]);
-    const readablePaths=new Set(sheets.filter(([name])=>readable(name)).map(([,path])=>path));
+    const readablePaths=new Set(sheets.filter(([name])=>opts.table||readable(name)).map(([,path])=>path));
     const files=unpack(n=>n===sharedPath||readablePaths.has(n));
     const plain=node=>Array.from(node.children).map(e=>e.localName==='t'?e.textContent:
       e.localName==='r'?(first(e,'t')?.textContent||''):'').join('');
     const shared=sharedPath?elements(parse(files,sharedPath),'si').map(plain):[];
     return Object.fromEntries(sheets.map(([name,path])=>{
-      if(!path||!readable(name))return [name,[]];
+      if(!path||(!opts.table&&!readable(name)))return [name,[]];
       const rows=[];
       for(const row of elements(parse(files,path),'row')){
         const r=row.hasAttribute('r')?Number(row.getAttribute('r'))-1:rows.length;
@@ -118,14 +143,14 @@
           else if(type==='e')cells[c]=val||'#오류';
           else if(type==='d')cells[c]=(val||'').slice(0,10);
           else if(val!=null&&(!type||type==='n')&&Number.isFinite(+val)){
-            if(r>0&&['생년월일','birth'].includes(rows[0]?.[c])&&+val>=1&&+val<=100000){
+            if(r>0&&/^(생년월일|생일|출생일|생년일|birth|dob|birthday|birthdate|dateofbirth)$/i.test(String(rows[0]?.[c]??'').replace(/[\s._-]/g,''))&&+val>=1&&+val<=100000){
               const origin=date1904?Date.UTC(1904,0,1):Date.UTC(1900,0,1)-(+val<60?1:2)*86400000;
               cells[c]=new Date(origin+Math.floor(+val)*86400000).toISOString().slice(0,10);
             }else cells[c]=+val;
           }else cells[c]=val??'';
         }
         rows[r]=cells;
-        if(r===0&&name==='기록'&&!hasStatKind(cells)&&cells.includes('연도')&&cells.includes('리그'))return [name,[cells]];
+        if(!opts.table&&r===0&&name==='기록'&&!hasStatKind(cells)&&cells.includes('연도')&&cells.includes('리그'))return [name,[cells]];
       }
       return [name,Array.from(rows,row=>row||[])];
     }));

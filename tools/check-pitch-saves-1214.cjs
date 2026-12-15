@@ -223,9 +223,10 @@ function check(save,y,regular){
     add(p.id,p.hist,!!p.isP,false,false);
     if(p.tw)add(p.id,p.tw.hist,!p.isP,false,true);
   }
+  const archiveLines=p=>[...(p.rows||[]),...(p.preStats||[]).filter(r=>r?.lvl==='1군'&&!r.pre)];
   for(const [id,p] of Object.entries(save.arch||{}))if(!save.players[id]&&p){
-    add(id,p.rows,!!p.isP,true,false);
-    if(p.tw&&!!p.tw.isP!==!!p.isP)add(id,p.tw.rows,!!p.tw.isP,true,true);
+    add(id,archiveLines(p),!!p.isP,true,false);
+    if(p.tw&&!!p.tw.isP!==!!p.isP)add(id,archiveLines(p.tw),!!p.tw.isP,true,true);
   }
   for(const arm of [true,false]){
     const peers=api.pctPeers(arm,y);

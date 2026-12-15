@@ -2,7 +2,7 @@
    Usage: build index.html first (bash build.sh), then node tools/check-affinity-1212-ui.cjs */
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const {chromium}=require('playwright'),{startHtmlServer}=require('./lib/ui-server.cjs');
-(async()=>{const root=path.resolve(__dirname,'..'),out=path.join(root,'docs/claude/affinity-1212-ui');fs.mkdirSync(out,{recursive:true});
+(async()=>{const root=path.resolve(__dirname,'..'),out=process.env.SHOT_DIR||path.join(root,'docs/claude/affinity-1212-ui');fs.mkdirSync(out,{recursive:true});
 const server=await startHtmlServer(path.join(root,'index.html'));let browser;
 try{browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||'/usr/bin/chromium',args:['--no-sandbox']});
 for(const width of [1366,390].filter(w=>!process.env.WIDTH||w===Number(process.env.WIDTH))){

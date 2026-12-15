@@ -15,7 +15,7 @@ function obCycle(ob,p){ if(!ob)return ob;
   ob.ys=Math.max(ob.ys,ob.tys[ob.team].ys); ob.mine=ob.team===G.user; if(ob.mine)ob.bond=10;
   const x=R(); ob.path=x<.4?'coach':x<.65?'scout':'front'; ob.aim=ob.path==='front'&&ob.pers.amb>=15?'gm':null; ob.sc=clamp(ob.sc-1,1,3); ob.fame=Math.min(ob.fame,40);
   ob.readyY=ob.retY+(ob.path==='coach'&&R()<.3?1:0);
-  if(ob.path==='coach')ob.am=ob.school&&R()<.5?`모교 ${ob.school} 코치`:pick(['대학 야구부 코치','독립리그 코치','유소년 야구단 코치']);
+  if(ob.path==='coach')ob.am=ob.schH?(x=>almaU('obam',ob.id)<.5?`모교 ${ob.school} 코치`:x)(pick(['대학 야구부 코치','독립리그 코치','유소년 야구단 코치'])):ob.school&&R()<.5?`모교 ${ob.school} 코치`:pick(['대학 야구부 코치','독립리그 코치','유소년 야구단 코치']); /* hashed school (91g): same main draws as a school-less OB */
   if(ob.path==='front'){ const L=G.teams.filter(t=>t.id!==G.user).map(t=>t.id); const tid=ob.team!==G.user&&R()<.6?ob.team:pick(L); ob.alt={k:'front',tid,t:`${tshort(tid)} ${R()<.65?'전력분석원':'운영팀'}`}; }
   ob.log.push({y:G.year,t:ob.alt?ob.alt.t:ob.am||'스카우트의 길'}); return ob; }
 /* 코치 후보의 '젊은 지도자' 자리: 자리를 찾는 짧은 경력 OB가 있으면 그 사람을(우리 구단 출신 먼저) */

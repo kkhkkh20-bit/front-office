@@ -4,7 +4,10 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
 const root=path.resolve(__dirname,'..'),baseline=process.argv.includes('--baseline'),file=process.argv.find(x=>x.startsWith('--engine='))?.slice(9);
 const engine=file?fs.readFileSync(path.resolve(file),'utf8'):require('./build.cjs').build({root,write:false}).engine;
 const staffUi=fs.readFileSync(path.join(root,'src/ui/staff/34_staff.js'),'utf8');
-const ui=staffUi.slice(staffUi.indexOf('function chanceTxt('),staffUi.indexOf('function coachMarket('));
+// The hiring cards now use the production limit chips and staff identity row.
+const ui=['59_limit_chip.js','53_person_card.js']
+  .map(name=>fs.readFileSync(path.join(root,'src/ui/components',name),'utf8'))
+  .concat(staffUi.slice(staffUi.indexOf('function chanceTxt('),staffUi.indexOf('function coachMarket('))).join('\n');
 let seed=7,forced=null,randomCalls=0;const original=Math.random;Math.random=()=>{randomCalls++;if(forced!=null)return forced;seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296;};
 try{new Function('assert','baseline','engineHash','setForced','getCalls',engine+`
 const UI={};function esc(s){return String(s);}function badge(){return '';}function avImg(){return '';}function obTag(){return '';}function coachStats(){return '';}function coachAbBox(){return '';}function staffBioBox(){return '';}function cardPageSize(){return 100;}function pager(k,items){return {items,bar:''};}

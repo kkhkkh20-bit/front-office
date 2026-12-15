@@ -68,7 +68,9 @@ function wpsBuild(){ const y0=wpsDone()?G.year:G.year-1;
     if(y0<G.year)for(const e of G.wps.L)e.cu=wpsLine(e,G.year,wpsInjRoll(e)); });
   return G.wps; }
 /* 불러오기·새 게임: 판 번호가 낮거나 없으면 만든다(몇 번 불러도 같은 결과) */
-function wpsMigrate(){ if(!G||!G.teams||!G.teams.length)return null; const W=G.wps&&(G.wps.v||0)>=WPS.v?G.wps:wpsBuild();ovrMigrate();return W; }
+function wpsMigrate(){ if(!G||!G.teams||!G.teams.length)return null; const W=G.wps&&(G.wps.v||0)>=WPS.v?G.wps:wpsBuild();ovrMigrate();
+  if(!WORLD_BUILD&&G.f29&&typeof worldPhotoReserve==='function')worldPhotoReserve(G);
+  return W; }
 function wpsEv(t,id){ const W=G.wps; (W.ev=W.ev||[]).unshift({y:G.year,t,id}); if(W.ev.length>WPS.evMax)W.ev.length=WPS.evMax; }
 /* 관찰 중인 주목 선수: 관찰을 시작한 시즌부터 해마다 한 줄씩 남긴다(은퇴·이적해도 관찰 기록은 남는다) */
 function wpsWatchLog(e,L){ for(const w of G.ovw||[]){ if(String(w.id)!==String(e.i))continue; const y0=w.y0??G.year; if(L.y<y0)continue; w.h=w.h||[]; const i=w.h.findIndex(x=>ovrLineKey(x)===ovrLineKey(L)); if(i<0){ w.h.push({...L,lg:ovlKey(L.l||L.lvl)||e.lg}); w.h.sort((a,b)=>a.y-b.y); } else if(L.sim&&w.h[i].sim&&(L.pa||L.outs||0)>(w.h[i].pa||w.h[i].outs||0))w.h[i]={...L,lg:ovlKey(L.l||L.lvl)||e.lg}; } }
@@ -94,7 +96,9 @@ function wpsSeasonEnd(){ const W=G.wps; if(!W)return 0;if(W.y>=G.year){ovrSeason
     for(const lg of WPS_LGS)for(let c=0;c<OVL_C[lg].length;c++){ let n=cnt[lg+':'+c]||0; const min=WPS.n[lg][0]; while(n<min){ const t=wpick({p:45,r:40,i:15}); const e=wpsNew(lg,c,t,used); const earlier=wpsLine(e,G.year,e.ij?rnd(.4,.8):1);if(!ovsPlateOn(lg))e.L.push(earlier); W.L.push(e); n++; ch++; } } });
   ovrSeasonEnd();return ch; }
 /* 새해(ovlNewYear): 나이·가벼운 성장 곡선 → 올해 부상 추첨 → 올해 기록 미리 만들기 */
-function wpsNewYear(){ const W=G.wps; if(!W)return 0;if(W.ny>=G.year){ovrNewYear();return 0;} W.ny=G.year;
+function wpsNewYear(){
+  if(!WORLD_BUILD&&G.f29&&typeof worldBenchPhotos==='function')worldBenchPhotos(G);
+  const W=G.wps; if(!W)return 0;if(W.ny>=G.year){ovrNewYear();return 0;} W.ny=G.year;
   withRng(wpsSeed('year',W.nid,W.L.length),()=>{ for(const e of W.L){ e.a++;ovqRosterAgeSync(e); const o=wpsOvr(e), r0c={...e.r};
       const d=e.a<=24?1.2:e.a<=27?.6:e.a<=30?0:e.a<=32?-.8:e.a<=34?-1.6:-2.5, up=e.pt>o&&e.a<=28?Math.min(e.pt-o,rnd(.5,2.5)):0, back=e.ij&&e.ij.y===G.year-1?rnd(0,1.5):0, z=N(0,.8);
       for(const k in e.r)e.r[k]=clamp(Math.round((e.r[k]+d+up+back+z)*10)/10,20,80); try{ agClCompact(e,r0c); }catch(x){} /* cafe 12-02 uneven aging (04c) */ if(e.pt<wpsOvr(e))e.pt=Math.round(wpsOvr(e)*10)/10;

@@ -29,6 +29,16 @@ function archPlayer(p){ if(!p||!p.hist)return; const imported=p.hist.filter(h=>h
   /* The current-season play summary includes any pre-halt appearances.
      Retain it for this season only, even when the player leaves the roster. */
   if(!WORLD_BUILD&&p.playStyleStats?.y===G.year)A[p.id].playStyleStats={...p.playStyleStats};
+  if(p.race){
+    A[p.id].race=p.race;
+    // A preset selected before the first school photo has no saved slot.
+    if(p.amSim||p.amDep)A[p.id].portraitYouth=1;
+  }
+  // A direct signing may still use a read-only international portrait
+  // derived from the player's ID and catalogue, without an assigned slot.
+  if(!WORLD_BUILD&&p.foreign&&(p.fjD!=null||p.ovRecruit)&&G.f17?.[p.id]==null&&G.f6?.[p.id]==null)
+    A[p.id].portraitOrigin={nat:p.nat,orig:p.orig};
+  if(p.amDep&&G.schoolFaces?.[p.amDep]!=null)amCopySchoolPhoto(p.amDep,p.id);
   if(hs5Live()){
     const n=hs5Origin(p);
     if(n)A[p.id].hs5School=n;

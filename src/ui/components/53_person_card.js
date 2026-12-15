@@ -32,10 +32,7 @@ function reportMark(key){
    No hidden attributes or new scouting information enter the board. */
 function profileHighlights(d,range){
   if(!d)return '';
-  const rows=d.radar.map(([label,v,,alias])=>{
-    const shown=alias??(range?range(v):dvG(v,d.exact));
-    return {label,shown,score:ratingMid(shown)};
-  }).filter(x=>x.score!=null);
+  const rows=d.radar.map(axis=>radarField(axis,range,d.exact)).filter(x=>x.score!=null);
   const ref=radarReference();
   const group=(title,icon,positive)=>{
     const list=rows.filter(x=>positive?x.score>ref:x.score<ref).sort((a,b)=>positive?b.score-a.score:a.score-b.score).slice(0,2);
@@ -43,7 +40,7 @@ function profileHighlights(d,range){
     return `<div class="pf-signal ${positive?'strong':'train'}"><span class="pf-signal-title"><i aria-hidden="true">${navIco(icon)}</i>${title}</span>${list.map(x=>`<span>${esc(x.label)} <b class="num" style="color:${ratingInk(x.score)}">${esc(String(x.shown))}</b></span>`).join('')}</div>`;
   };
   const pairs=group('강점','star',true)+group('보완','target',false);
-  return pairs?`<div class="pf-signals" title="능력 차트 6개 항목 중 1군 기준 ${ref}점보다 높거나 낮은 분야입니다.${range?' 추정 범위는 중간값으로 비교합니다.':''}">${pairs}</div>`:'';
+  return pairs?`<div class="pf-signals" title="능력 차트 6개 항목 중 1군 기준 ${ref}점보다 높거나 낮은 분야입니다.${rows.some(x=>x.label==='구속(km/h)')?' 구속은 표시된 평균 구속을 점수로 환산해 비교합니다.':''}${range?' 추정 범위는 중간값으로 비교합니다.':''}">${pairs}</div>`:'';
 }
 
 /* Keep the identity independent of the action. A row may open a person,
@@ -98,7 +95,7 @@ function profileMetric(label,value,o={}){
   const band=score==null||o.text||o.plain?null:ratingBand(n,small);
   const data=band?` data-grade="${band[0]}" style="--c:${ratingUsePrevious?ratingInk(n,small):band[2]}"`:'';
   const tip=[o.help,band&&(range?'추정 범위 중심 · ':'')+band[3]].filter(Boolean).join(' · ');
-  return `<div class="pf-attribute-row ui-metric${o.text?' text':''}${o.focus?' dom':''}"${o.key?` data-cab="${esc(o.key)}"`:''}${tip?` title="${esc(tip)}"`:''}><span>${o.focus?'<i class="coach-dom-dot" aria-hidden="true">●</i> ':''}${esc(label)}</span>${o.delta||''}<b class="pf-score${range||o.range?' pf-rg':''}"${data}>${esc(shown)}</b></div>`;
+  return `<div class="pf-attribute-row ui-metric${o.text?' text':''}${o.focus?' dom':''}${o.cls?' '+o.cls:''}"${o.key?` data-cab="${esc(o.key)}"`:''}${tip?` title="${esc(tip)}"`:''}><span>${o.focus?'<i class="coach-dom-dot" aria-hidden="true">●</i> ':''}${esc(label)}</span>${o.delta||''}<b class="pf-score${range||o.range?' pf-rg':''}"${data}>${esc(shown)}</b></div>`;
 }
 function ratingRanges(small=dv20()){
   const i=small?1:0, bands=ratingPalette();
@@ -127,6 +124,12 @@ const rawAx=(l,v)=>{ const x=pcInv(clamp(v,0,100)); return [l,x,x,String(Math.ro
 const wordAx=(l,p,w)=>{ const x=pcInv(p); return [l,x,x,w]; }; /* 말 구간: 대표 위치에만 찍고 말로 보인다 */
 const pcStars=n=>`<span class="pc-star">${'★'.repeat(n||0)}<i>${'★'.repeat(Math.max(0,5-(n||0)))}</i></span>`;
 
+/* Ratings S2 (12-15): staff 1~100 in 기술·정신·안목 (52s_staff_rt). Same engine values as the rest of the card; mental numbers only for our own staff, the word for others. */
+const SRT_TIP='숫자는 100점 척도의 엔진 값입니다. 옆 단어는 평균적인 사람과 비교한 효과 크기(약간·조금·꽤·크게, ↑ 도움 · ↓ 손해)입니다. 다른 구단·후보의 정신 능력은 말로만 보입니다.';
+function staffRtBlock(s,kind,tid){ if(typeof staffRtRows!=='function')return ''; let R=[]; try{ R=staffRtRows(s,kind,tid); }catch(e){ console.error(e); return ''; } if(!R.length)return '';
+  const fx=r=>r.w?`<i class="srt-fx ${r.x>0?'up':'dn'}" aria-label="효과 ${r.w} ${r.x>0?'도움':'손해'}">${r.w}${r.x>0?'↑':'↓'}</i>`:'';
+  const G2=SRT_G.map(([g,l])=>[l,R.filter(r=>r.g===g)]).filter(([,L])=>L.length);
+  return `<div class="srt" data-srt="${esc(kind)}"><div class="srt-h"><b>능력 1~100 · ${G2.map(([l])=>l).join('·')}</b>${hiI(SRT_TIP)}</div><div class="pf-attribute-grid srt-g">${G2.map(([l,L])=>`<section class="pf-attribute-group"><h3>${esc(l)}</h3>${L.map(r=>profileMetric(r.l,r.v==null?r.word:dv(r.v),{key:'srt-'+r.k,text:r.v==null,help:r.help,focus:r.focus,delta:fx(r)})).join('')}</section>`).join('')}</div></div>`; }
 /* 감독: 화면에 이미 숫자로 보이는 능력 4개 + 말로만 보이는 고집·인지도(구간 말 그대로) */
 const MGR_AB=[['장악력','disc','선수단 기강·불만 관리'],['운영','tac','경기 중 판단(작전·교체 타이밍)'],['안목','eye','유망주·선수 평가 정확도'],['휴식 관리','rest','주전 피로·부상 관리']];
 const mgrEgoW=m=>m.ego>=70?'고집 셈':m.ego<=35?'유연함':'고집 보통', mgrFameW=m=>m.fame>=70?'스타 감독':m.fame<=35?'인지도 낮음':'인지도 보통';
@@ -145,14 +148,14 @@ function mgrProfileView(m,o){ o=o||{}; mgrFix(m); const ty=mgrType(m), v=MV[mgrV
   const radar=personRadar(mgrRadarAx(m),'유연성·인지도는 말로만 봅니다.');
   const cols=[[{h:'능력',rows:MGR_AB.map(([l,k,d])=>[l,m[k],'n',d])},{h:'성격',rows:[['고집',mgrEgoW(m),'w','높을수록 단장 지시를 덜 받아들입니다'],['인지도',mgrFameW(m),'w','팬·언론 관심'],['말투',v?v.l:'-','w',v?v.d:''],...(o.rel||[]).map(([l,w])=>[l,w,'w'])]}],
     [{h:'운영 성향',html:mgrStyleBox(m)+`<p class="small muted keep pc-note">${esc(mgrYouthWord(m.youth))}</p>`}]];
-  return staffProfilePanels(o,person,radar,personAttrs('세부 능력',cols),staffCareerBlock(m,'mgr'));
+  return staffProfilePanels(o,person,radar,personAttrs('세부 능력',cols,staffRtBlock(m,'mgr',o.tid)),staffCareerBlock(m,'mgr'));
 }
 
 /* 코치: 기본 지도·육성과 세부 지도 능력(모두 화면 숫자) */
 function coachProfileView(c,o){ /* o.more: 성격·관계 말 줄, o.avTeam: 사진 유니폼 구단(후보) */ o=o||{}; const a=coachUiAb(c), D=CDOM[c.role]||[];
   const role=(c.ax?'보조 ':'')+(CROLE[c.role]?.l||'코치'), S=cStrong(c), W=cWeak(c);
   const person={av:{persona:'coach',pid:c.id,name:c.name,age:c.age,team:o.avTeam!==undefined?o.avTeam:o.tid??G.user},tid:o.tid,eyebrow:o.eyebrow||role,name:c.name,sub:`${ageT(c)}${c.car?' · '+esc(c.car):''}${(()=>{ const o=c.ob&&typeof obOf==='function'?obOf(c.ob):null, l=o&&typeof lifeLine==='function'?lifeLine(o.fid):''; return l?' · '+esc(l):''; })()}`,pills:(typeof coachTag==='function'?coachTag(c):'')+(c.ob?obTag(c.ob):''),
-    keys:[['기본 지도',rchip(c.sk),''],['기본 육성',rchip(c.dv),'']],sum:{t:`연 ${money(c.sal||0)}${c.ce?` · ${c.ce}년까지`:''}`,d:c.ax?'선수 육성을 돕는 보조 코치입니다.':(CROLE[c.role]?.d||'')}};
+    keys:(F=>[['기본 지도',rchip(c.sk),F?`${esc(CROLE[F.r].l)} ${dv(F.sk)}`:''],['기본 육성',rchip(c.dv),F?`${esc(CROLE[F.r].l)} ${dv(F.dv)}`:'']])(o.from&&CROLE[o.from.r]&&o.from.r!==c.role?o.from:null), /* o.from: offered in another role (89e), big = that role's value, small = home role's */sum:{t:`연 ${money(c.sal||0)}${c.ce?` · ${c.ce}년까지`:''}`,d:c.ax?'선수 육성을 돕는 보조 코치입니다.':(CROLE[c.role]?.d||'')}};
   if(o.stacked){
     person.note=esc(person.sum.d);
     person.metrics=[...person.keys,['연봉',money(c.sal||0),c.ce?c.ce+'년까지':'']];
@@ -164,7 +167,7 @@ function coachProfileView(c,o){ /* o.more: 성격·관계 말 줄, o.avTeam: 사
   if(c.aw?.length)cols[1].push({h:'수상 이력',rows:c.aw.map(x=>[x.slice(0,4),x.slice(5),'w'])});
   if(c.ch?.length)cols[1].push({h:'거쳐 온 자리',rows:cpHistTxt(c.ch).slice(0,4).map(t=>{ const m=/^(.*) \((.*)\)$/.exec(t); return m?[m[2],m[1],'w']:['',t,'w']; })}); /* shared coach pool history (91d_coach_pool) */
   const tags=`${S.map(k=>`<span class="pill good" title="${esc(hint(k))}">${CAB[k]} 강점</span>`).join('')}${W.map(k=>`<span class="pill warn">${CAB[k]} 약함</span>`).join('')}`;
-  const foot=`<p class="pc-note coach-attribute-legend">● ${esc(role)}의 중점 능력 · 숫자는 보정 전 기본 능력입니다.${dv20()?' 근력 강화·체력 관리·재활 지도는 100점 기준입니다.':''} 집중 항목과 선수 연령에 맞는 지도·육성 능력이 훈련에 반영됩니다.</p>${tags?`<div class="pc-tags">${tags}</div>`:''}`;
+  const foot=staffRtBlock(c,'coach',o.tid)+`<p class="pc-note coach-attribute-legend">● ${esc(role)}의 중점 능력 · 숫자는 보정 전 기본 능력입니다.${dv20()?' 근력 강화·체력 관리·재활 지도는 100점 기준입니다.':''} 집중 항목과 선수 연령에 맞는 지도·육성 능력이 훈련에 반영됩니다.</p>${tags?`<div class="pc-tags">${tags}</div>`:''}`;
   return staffProfilePanels(o,person,'',personAttrs(`세부 기본 능력 ${Object.keys(CAB).length+1}개 · ${dv20()?'20–80 / 100점':'100점'} 척도`,cols,foot).replace('pc-attrs','pc-attrs coach-attributes'),staffCareerBlock(c,'coach'));
 }
 

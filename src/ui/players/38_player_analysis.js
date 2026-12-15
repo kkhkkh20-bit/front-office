@@ -167,11 +167,15 @@ function analysisPitchCard(p,y){
 function analysisEstCard(p,y,h){
   const line=!h?'기록 없음':p.isP?(()=>{ const r=pRate(h); return `${ipStr(h.outs||0)}이닝 · 평균자책 ${h.outs?r.era.toFixed(2):'-'} · 탈삼진 ${h.so||0} · 볼넷 ${h.bb||0}`; })():(()=>{ const r=bRate(h); return `${h.pa||0}타석 · 타율 ${fmt3(r.avg)} · OPS ${fmt3(r.ops)} · 홈런 ${h.hr||0}`; })();
   return `<div class="an-grid panel-flow"><section class="card an-est"><h3>${y} 시즌 <span class="st-est" title="${ST_EST_TIP}">추정</span></h3><p class="small">${esc(line)}</p><p class="small muted">게임 시작 전 시즌은 실제 경기를 치르지 않고 능력으로 타석·이닝 결과를 뽑아 만든 추정 기록입니다. 그래서 리그 백분위·런 밸류·타구 분석을 계산하지 않습니다. 실제 경기 기록이 있는 시즌을 고르면 볼 수 있습니다.</p></section></div>`; }
-function playerAnalysisTab(p){
+function analysisSeasons(p){
   const years=[...new Set([G.year,...(p.hist||[]).filter(h=>h.src!=='import'&&h.lvl==='1군'&&!h.y2).map(h=>h.y)])].sort((a,b)=>b-a);
-  const y=years.includes(+UI.analysisY)?+UI.analysisY:(years.includes(statY())?statY():G.year), a=playerAnalysis(p,y), h=a.h;
+  const y=years.includes(+UI.analysisY)?+UI.analysisY:(years.includes(statY())?statY():G.year);
+  return {years,y};
+}
+function playerAnalysisTab(p,action=''){
+  const {years,y}=analysisSeasons(p), a=playerAnalysis(p,y), h=a.h;
   const opts=optRow('analysisY',y,years.map(v=>[v,v+' 시즌'+(estSeasonY(v)?' · 추정':'')]),null,'wsx');
-  const head=`<div class="row between an-head"><h2 class="sec">선수 분석</h2>${opts}</div>`;
+  const head=`<div class="row between an-head"><div class="row sv-entry"><h2 class="sec">선수 분석</h2>${action}</div>${opts}</div>`;
   if(a.est)return head+analysisEstCard(p,y,h); /* review 7: pre-start seasons are drawn from ratings, not played: no real-game percentiles or run values */
   if(p.isP)return head+`<div class="an-grid panel-flow">${analysisPitchCard(p,y)}<section class="card an-pitch-season">${pctCard(p,y)}${a.s?sprayCard(p,a.s):''}</section></div>`;
   const base=pctVals(p,h), rows=[['woba','wOBA',a.observed&&a.observed.woba,1,fmt3,'실제 시즌 기록'],['avg','타율',a.observed&&a.observed.avg,1,fmt3,'실제 시즌 기록'],['slg','장타율',a.observed&&a.observed.slg,1,fmt3,'실제 시즌 기록'],['obp','출루율',base.obp,1,fmt3,'실제 시즌 기록'],['ops','OPS',base.ops,1,fmt3,'실제 시즌 기록'],['iso','순수 장타 ISO',base.iso,1,fmt3,'실제 시즌 기록'],['kp','삼진%',base.kp,-1,v=>v.toFixed(1),'실제 시즌 기록'],['bbp','볼넷%',base.bbp,1,v=>v.toFixed(1),'실제 시즌 기록'],['sb','도루',h?h.sb||0:null,1,v=>v.toFixed(0),'실제 시즌 기록'],['cs','도루 실패',h?h.cs||0:null,-1,v=>v.toFixed(0),'실제 시즌 기록']];

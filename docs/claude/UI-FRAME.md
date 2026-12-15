@@ -6,7 +6,9 @@ Use this guide when adding a feature, including screens contributed by a differe
 
 When changing the UI, always keep the previous presentation selectable alongside the new one. Keep earlier options stable across updates. Place the choice where people use it and make switching back obvious. Persist the user's choice across reloads, independently of unrelated settings. Share one set of actions, data, bug fixes and game rules across views. Check both presentations with the same players, switch in both directions and verify the stored choice after a reload. Give the menu path and a comparison in the release notes.
 
-The roster offers 목록 and 클래식 on PC and phones. The separate ability colour control offers 현재 색 and 이전 색 in the display settings. Selecting a skin must leave both preferences intact.
+The roster offers 목록 and 클래식 on PC and phones. The ability colour control offers 현재 색 and 이전 색 in the display settings. The independent 이전 차트 checkbox restores the blue fill and exact-grade markers. The default chart shows the five bands, a solid white outline and no markers. The dashed league reference appears only outside that outline. Keep all three preferences intact when selecting a skin.
+
+Player 분석 opens 기존 분석 by default. Keep the 서번트 리포트 switch inside that tab on both screen sizes. Only the view preference (`fronttime-savant-report`) persists. Check both views, player and season comparisons, and missing samples with `node tools/check-savant-report-1214.cjs`.
 
 Game settings open on 화면·표시 (표시 on phones). The main categories share a pinned toolbar with 탭별 보기 and 기존 보기. Keep both layouts bound to the same controls. Only the active category is mounted. Use the settings shortcut for the intended group and verify both modes with `node tools/check-settings-tabs-1214.cjs` and `node tools/check-rating-colors-1214.cjs`.
 
@@ -234,3 +236,7 @@ For quick iteration, use `WIDTHS=1366,390 ROUTES='player:bat|roster:status' node
 - **Mobile custom columns and scouting (12-14).** In the mobile roster list keep the number under the slot and show selected age/position under the name, even with a saved column set. Trim labels distinguish founding and rookie rounds. On the watch list, names open the available profile and 리포트 selects the in-page report. Position and source filters combine. See customWatch in tools/check-mobile-club-1214.cjs.
 - **Preset tone (12-14).** Five built-in presets use neutral surfaces with accent text, menu indicators and primary actions. The 색감 control in 화면 스킨 switches the five presets together between 포인트 (default) and 기존 (the original full palettes). It is stored locally in fronttime-preset-tone. Team, custom, background and rating preferences remain independent.
 - **Appointment preview (12-14).** In 단장 취임 use tpSquad for read-only browsing from comparison names or 선수단 보기. Only explicit start/choose buttons advance. Show the preparation notice in weak mode. Founding draft has no assembled team to preview. Check via tools/check-take-squad-1214.cjs.
+
+### New game view (12-14)
+
+New game, scenarios and founding order share the photo / previous switch. Keep fo-start-view local to the device and independent from skins or saves. Use only bundled FO_WALL_ART thumbnails. Filter scenarios on the existing world and draw the live order from G.fd.picks. The old presentation keeps the same actions and omits the new order strip. Run tools/check-start-view-1214.cjs with CHROMIUM_EXECUTABLE_PATH and optional SHOT_DIR outside the repository.
