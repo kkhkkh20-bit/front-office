@@ -38444,6 +38444,22 @@ T('[우승 경쟁 12-15] 공개 외국인 선발은 재입찰 승자가 영입�
   ok(__rngCalls()===n,'재입찰에서 주 난수 소비');
 });
 
+T('[카페 12-15c 폰세형 그립다] 다른 구단이 날마다 더 높게 불러도 답할 날은 마감 사흘 뒤까지만 이어진다 [FA협상검수]',()=>{
+  const {p,mk}=FA1215(false),F=G.fa,n=negOf(p.id),d0=G.day,c0=__rngCalls(),hold=d=>{n.obD=d;return faObHold(p.id,d);};
+  mk.done=false;faRzS().dl[p.id]=d0;ok(hold(d0)&&hold(d0+FA_HOLD_MAX)&&!hold(d0+FA_HOLD_MAX+1),'에이전트 마감 뒤에도 계속 미룸');
+  delete faRzS().dl[p.id];mk.done=true;mk.fin=d0;const e=d0+FA_MK_DECIDE+FA_HOLD_MAX;ok(hold(e)&&!hold(e+1),'시장 확인이 끝난 뒤에도 계속 미룸');
+  mk.done=false;ok(hold(e+1),'시장 확인 중인데 기다리지 않음');ok(__rngCalls()===c0&&F===G.fa,'주 난수를 씀');});
+T('[카페 12-15 포스팅 상한] 포스팅 결과를 기다리는 선수 연봉은 해외 복귀·무적 선수 계약의 상한에서도 빼고(우리·AI 같은 규칙), 무산돼 돌아오면 그 몫의 초과를 그 시즌 면제한다',()=>{ fresh(); G.day=KD(11,20); G.grants=[]; G.capPostX=[]; G.capPostA=[]; const s=sponSeason(), r0=__rngCalls();
+  const put=tid=>{ const q=domestic(tid).filter(q=>!q.foreign&&!milServing(q)&&!milCapOut(q,s)).sort((a,b)=>ovr(b)-ovr(a))[0]; q.sal=q.newSal=30000; q.yrs=Math.max(q.yrs||0,3); delete q.extNext; delete q.arbP; delete q.hold; const x={pid:q.id,y:G.year,tid,d:G.day,st:q.postStint||0,rt:0,day:G.day+20,done:false}; G.posting=(G.posting||[]).filter(z=>z.pid!==q.id); G.posting.push(x); return {q,x}; };
+  const back=tid=>{ const p=domestic(tid).filter(p=>!p.foreign&&!p.ys&&!p.isP&&!postPendOn(p)&&!milCapOut(p,s)&&p.age<33).sort((a,b)=>ovr(b)-ovr(a))[0]; p.team=null; p.e1=false; p.mil={done:true}; p.retFrom=tid; p.retAsk={sal:400,yrs:2,lg:'MLB',n:2,post:1,exp:G.day+14}; return p; };
+  const ai=G.teams.filter(t=>t.id!==G.user&&!t.indie).sort((a,b)=>capPayWith(a.id,null,null,s).tot-capPayWith(b.id,null,null,s).tot)[0]; ai.cash=Math.max(ai.cash||0,60000);
+  for(const tid of [G.user,ai.id]){ const {q,x}=put(tid), p=back(tid), ids=postCapOut(tid,s).ids; ok(ids.has(q.id),'준비 실패: 포스팅 대기'); ok(capPayWith(tid,p.id,400,s).tot>capOf(s)*1.15&&capPayWith(tid,p.id,400,s,ids).tot<=capOf(s)*.97,'준비 실패: 상한 조건 '+JSON.stringify([tid,capOf(s),capPayWith(tid,p.id,400,s).tot,capPayWith(tid,p.id,400,s,ids).tot]));
+    const fc=domesticCapCheck(p,tid,400,'free'+p.id,s); ok(!domesticCapWhy(fc),'무적 선수 계약이 막힘 '+tid+' '+domesticCapWhy(fc)); x.done=true; ok(domesticCapWhy(domesticCapCheck(p,tid,400,'free'+p.id,s)),'결과가 나온 뒤에도 상한에서 뺌 '+tid); if(tid===G.user){ const c=ovsCapCheck(p); ok(c&&!c.ok,'대기 선수가 없는데 복귀 계약 결재가 남'); } x.done=false;
+    if(tid===G.user){ const c=ovsCapCheck(p); ok(!c||c.ok,'포스팅 대기 선수 때문에 복귀 계약이 막힘 '+(c&&c.msg)); const b=ovsRetCapCheck(p,450,1); ok(!b||b.ok,'협상 테이블 결재가 막힘'); ovsBackSign(p); } else ovsBackAI(p);
+    ok(p.team===tid&&p.sal===400&&!p.retAsk,'복귀 계약 실패 '+tid+' '+p.team+' '+p.sal); ok(G.capPostX.some(e=>e.tid===tid&&e.pid===p.id&&e.s===s),'결재 기록 없음 '+tid);
+    x.done=true; x.res='무산'; const amt=postCapBack(q,x); ok(amt>0&&capPostAllow(tid,s)===amt,'무산 면제 없음 '+tid+' '+amt); ok(postCapBack(q,x)===0,'면제 중복 '+tid); }
+  { const {q,x}=put(G.user), p=back(G.user), n=G.capPostX.length; p.retAsk.imp=1; ovsBackSign(p,true); ok(G.capPostX.length===n,'상한 결재 없는 구단 결정 연봉이 면제 기록을 남김'); x.done=true; }
+  ok(__rngCalls()===r0,'본 난수 사용 '+(__rngCalls()-r0)); });
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
