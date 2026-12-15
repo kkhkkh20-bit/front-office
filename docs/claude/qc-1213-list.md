@@ -137,6 +137,8 @@
 - [연봉 정리 보기에서 열 설정과 실제 선수단 열 순서가 다른 오류](https://github.com/kkhkkh20-bit/front-office/commit/a3f17bf742cf30732c785ffaedc1e8d8c0ae556b)
 - [터치 중단 후 가로·세로 스크롤이 한 방향으로 잠기는 오류](https://github.com/kkhkkh20-bit/front-office/commit/b581a6aac34b5e221963d1667e87e3cf4b3521dc)
 - [선수와 다시 식사할 수 있는 날에도 지난 대기 안내가 남는 오류](https://github.com/kkhkkh20-bit/front-office/commit/d215c8e6f087fe4977d8668a2ecd37ff420d34f5)
+- [투수의 좌우 피안타·피타율로 계산한 타수가 시즌 상대 타자 수를 넘는 로스터 저장 오류](https://github.com/kkhkkh20-bit/front-office/commit/6f082c747b78d479c1b634767106733a7d45745f)
+- [기존 탈삼진과 새 사구보다 상대 타자 수가 적어도 기록 보충 미리보기를 통과하는 오류](https://github.com/kkhkkh20-bit/front-office/commit/bf7718041524d5c6f744ffea5b1acbc12485b1c0)
 
 ## 검사 도구·회귀 검사
 
@@ -227,3 +229,6 @@
 - [모바일 면담 답변 연속 터치와 날짜별 식사 대기 안내 검사](https://github.com/kkhkkh20-bit/front-office/commit/d215c8e6f087fe4977d8668a2ecd37ff420d34f5)
 - [투구 방식과 수비 판정 시간에 따른 래더 3경기 전체 기록 대조](https://github.com/kkhkkh20-bit/front-office/commit/bfcf5b5094deac4497c368985126e2180e21fa3f)
 - [빠른 진행의 다년계약 요청 중단과 7일 연속 진행 결과 대조](https://github.com/kkhkkh20-bit/front-office/commit/bfcf5b5094deac4497c368985126e2180e21fa3f)
+- [좌우 피타율 반올림·정수 타수와 로스터 입력 거절 시 선수 이력 보존 검사](https://github.com/kkhkkh20-bit/front-office/commit/6f082c747b78d479c1b634767106733a7d45745f)
+- [로스터 미리보기에서 기존 기록과 보충 기록을 함께 검증하는 검사](https://github.com/kkhkkh20-bit/front-office/commit/bf7718041524d5c6f744ffea5b1acbc12485b1c0)
+- [현 구단 1군 시즌 값을 지운 직후 자동 안내가 표시되는지 검사](https://github.com/kkhkkh20-bit/front-office/commit/feb8dccbfec5f9c87b333af97b484dc2e9044599)
