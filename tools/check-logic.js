@@ -33131,6 +33131,112 @@ T('[12-15 이적설] 두 팀의 누적 득실과 전적이 어긋난 경우, 원
   const first=story([[5,2],[6,4],[1,3]]);
   ok(first.article.t.includes('시즌 첫 승')&&first.article.t.includes(tnick(b)),'시즌 첫 승');
 });
+
+T('[로스터 특성 12-15] 직접 선택은 타격·시프트 양쪽에 반영하고 없음·기존 방식·거부 행을 구분한다',()=>{
+  globalThis.__seed(121515); buildWorld({lite:true,year:2027});
+  const saved=__rngState(), calls=__rngCalls();
+  const p={...Object.values(G.players).find(p=>!p.isP),sty:[]};
+  for(const [v,keys,ap,dir] of [['초구 공략, 밀어치기, 도루 선호, 컨택 우선','first,oppo,steal,contact',-1,-1],
+    ['끈질긴 타석, 당겨치기','cut,pull',1,1],['없음','',0,0]]){
+    const r=rsStyleExact(p,v);
+    ok(r.ch&&!r.err&&playStyles(p).join()===keys,'표시 특성 '+keys);
+    ok(batterPlatePreference(p)===ap&&batterSprayPreference(pullOf(p))===dir,'실제 타석 효과');
+    ok(rsStyCell(p)===v,'직접 특성 저장');
+    ok(!rsStyleExact(p,v).ch,'같은 값 다시 적용');
+    const q=JSON.parse(JSON.stringify(p));
+    ok(playStyles(q).join()===keys&&batterPlatePreference(q)===ap&&batterSprayPreference(pullOf(q))===dir,'경력 저장 왕복');
+  }
+  const before=JSON.stringify(p);
+  for(const v of ['초구 공략, 선구안','초구 공략, 끈질긴 타석','당겨치기, 전방향 타격','밀어치기, 당겨치기',
+    '이닝이터','도루 선호, 번트 선호, 끈질긴 타석, 밀어치기, 강철 체력','존재하지 않는 특성'])
+    ok(rsStyleExact(p,v).err&&JSON.stringify(p)===before,'특성 오류 행 보존 '+v);
+  const t=rosterSetSimpleTemplate(2027), H=t.선수[0],club=tfull(0), day='1998-11-11';
+  ok(H.includes('특성 적용')&&rosterSetTemplate().선수[0].includes('특성 적용'),'전체·간단 양식');
+  t.선수=[H,...[['예맑음','직접','초구 공략, 밀어치기'],['예햇살','추천',''],['예다움','추천','도루 선호'],['예푸름','직접',''],['예노을','오류','']].map(([name,mode,sty])=>{
+    const obj={이름:name,구단:club,포지션:'CF',투타:'우투우타',생년월일:day,특성:sty,'특성 적용':mode};
+    return H.map(k=>obj[k]??'');
+  })];
+  t.기록=[['이름','구단','생년월일','구분','역할','경기','타석','타수','안타','볼넷','삼진'],
+    ...['예햇살','예다움'].map(name=>[name,club,day,2026,'타자',120,500,421,114,75,35])];
+  const r=rosterSetApply(t), player=name=>Object.values(G.players).find(p=>p.name===name&&p.team===0);
+  ok(r.errors.length===1&&r.errors[0].includes('특성 적용'),'잘못된 모드 안내 '+r.errors.join());
+  ok(playStyles(player('예맑음')).join()==='first,oppo','직접 선택');
+  ok(playStyles(player('예햇살')).join()==='eye,contact','기록 추천');
+  ok(playStyles(player('예다움')).join()==='steal','적은 값 보호');
+  ok(player('예푸름').rsStyle&&!playStyles(player('예푸름')).length,'직접 빈칸은 특성 없음');
+  const book=rosterSetWorkbook('검증','',2027,{studio:true}), joined=exlStyJoin(exlStySplit(book));
+  const g=joined.선수[0],a=joined.선수.find(p=>p[g.indexOf('이름')]==='예맑음');
+  ok(a[g.indexOf('특성 적용')]==='직접'&&a[g.indexOf('특성')]==='초구 공략, 밀어치기','제작·표 왕복');
+  const hit=player('예맑음');
+  ok(edtCell(hit,'styFix')===''&&edtCell(hit,'sty')==='초구 공략, 밀어치기','직접 선택된 성향도 에디터에서 수정 가능');
+  ok(edrStyParse(hit,'초구 공략, 끈질긴 타석').err,'시작 후에도 충돌 방지');
+  const edit=edrPlayer(hit.id,{sty:'끈질긴 타석, 당겨치기'});
+  ok(!edit.err&&playStyles(hit).join()==='cut,pull'&&batterPlatePreference(hit)===1&&batterSprayPreference(pullOf(hit))===1,'에디터의 타격 선택을 실제 경기에 적용 '+edit.err);
+  const numeric=edrPlayer(hit.id,{rx:{pull:26}});
+  ok(!numeric.err&&Math.abs(rt2Val(hit,'pull')-26)<.06&&playStyles(hit).join()==='cut,oppo','세부 수치 편집도 특성에 반영');
+  rsStyleExact(hit,'밀어치기');
+  ok(Math.abs(rt2Val(hit,'pull')-26)<.06&&playStyles(hit).join()==='oppo','방향이 일치하는 수동 입력 보존');
+  rsStyleExact(hit,'전방향 타격');
+  ok(edrPlayer(hit.id,{rx:{pull:70}}).err&&playStyles(hit).join()==='spray','상충하는 수치로 특성 삭제 금지');
+  ok(__rngCalls()===calls&&__rngState()===saved,'기록과 편집은 주 난수 미사용');
+});
+T('[로스터 특성 12-15] 구단·동명이인·최근 시즌·보조 리그와 작은 표본을 분리한다',()=>{
+  const bh=['이름','구단','생년월일','포지션'], a=['예새별','연안 파도','1998-07-09','LF'];
+  const h=['이름','구단','생년월일','구분','역할','리그','경기','타석','타수','안타','볼넷','삼진','도루','도루실패','선발','이닝','시즌 구종'];
+  const line=(fields={})=>h.map(k=>({이름:a[0],구단:a[1],생년월일:a[2],구분:2026,역할:'타자',리그:'1군',경기:140,
+    타석:540,타수:450,안타:140,볼넷:80,삼진:42,도루:38,도루실패:6,...fields})[k]??'');
+  const sample=(rows,b=a,extra=[])=>rsTraitRecords(rsTraitIndex([bh,b,...extra],[h,...rows],2027)(b));
+  const normal=sample([line()]);
+  ok(normal.map(x=>x.key).join()==='steal,eye,contact'&&normal[0].why.includes('44회'),'공통 기준');
+  ok(sample([line({생년월일:''})]).length===3,'유일인 이름만 날짜 생략 허용');
+  ok(!sample([line({생년월일:''})],a,[[a[0],a[1],'1999-04-09','CF']]).length,'동명이인');
+  ok(!sample([line(),line()]).length,'같은 시즌 중복은 제외');
+  for(const x of [{생년월일:'1998-07-10'},{구단:'다른 구단'},{구분:'통산'},{구분:2023},{구분:2027},{역할:'투수'},{리그:'고교'},{경기:2},{경기:0},
+    {삼진:'',볼넷:'',도루:'',도루실패:''},{삼진:340,안타:250,타수:415},
+    {경기:8,타석:14,타수:12,안타:1,볼넷:1,삼진:3,도루:2,도루실패:1}])ok(!sample([line(x)]).length,'과한 추론 금지 '+JSON.stringify(x));
+  const farm=sample([line({리그:'퓨처스'})]);
+  ok(farm.length===1&&farm[0].why.includes('2군'),'2군은 한 개 이하');
+  ok(sample([line(),line({리그:'2군',도루:88})])[0].why===normal[0].why,'1군과 2군은 별개');
+  const pitcher=[a[0],a[1],a[2],'SP'], pit={역할:'투수',경기:29,선발:29,이닝:'182.2',삼진:229,볼넷:32,'시즌 구종':'직구 66% 143km/h, 슬라이더 34% 129km/h'};
+  const keys=sample([line(pit)],pitcher).map(x=>x.key);
+  ok(keys.includes('workhorse')&&keys.includes('kArtist')&&keys.includes('attack'),'선발·삼진·제구 '+keys);
+  ok(!sample([line({...pit,경기:3,선발:0,이닝:'3.1',삼진:8,볼넷:0})],pitcher).length,'짧은 불펜 표본');
+});
+T('[로스터 특성 12-15] 플레이 메모의 부정·상충·소문은 제외하고 이름과 생일을 확인한다',()=>{
+  const info={isP:false,pos:'CF',name:'예솔',club:'연안 파도',date:'2001-05-12'},pit={isP:true,pos:'RP'};
+  const hint=(s,p=info)=>rsTraitMemo(s,p).map(x=>x.key).join();
+  ok(hint('초구부터 적극적으로 친다. 밀어치기. 다이빙 캐치. 강한 송구.')==='first,oppo,dive,arm','야수 플레이');
+  ok(!hint('당겨치기와 밀어치기. 초구 공략 소문. 강견이 아님. 번트를 잘 못한다. 도루를 자주 하지 않는다. 판정 분쟁. 이닝이터. 커트볼.'),'오인 방지');
+  ok(hint('구종을 고르게 던지는 땅볼 투수. 체인지업이 주무기. 강한 송구.',pit)==='gbp,mix,kArtist','투수 플레이');
+  ok(!hint('선구안이 좋지 않음. 다이빙 캐치가 부족. 과거에는 도루왕. 공격적인 주루?'),'부정·의문');
+  ok(hint('도루 저지율이 높다. 블로킹이 좋다.',{pos:'C',isP:false})==='cthrow,block','포수 플레이');
+  const list=[{i:1,info}],h='이름\\t구단\\t생년월일\\t플레이 메모\\t출처\\n',r='예솔\\t연안 파도\\t20010512\\t초구 공략\\t경기 관찰';
+  const resolve=s=>rsTraitMemoTable(h+s,list);
+  ok(resolve(r).notes.get(1).ref==='경기 관찰','메모 연결');
+  ok(!resolve(r+'\\n'+r).notes.size&&!resolve(r.replace('20010512','20010513')).notes.size&&!resolve(r.replace('20010512','')).notes.size,'중복·생년월일 불일치');
+  ok(!rsTraitMemoTable(h+r,[...list,{i:2,info}]).notes.size,'동명이인 키 중복');
+  ok(rsTraitChoices([...rsTraitMemo('초구 공략',info),{key:'eye',weight:99},{key:'steal',weight:80}]).map(x=>x.key).join()==='first,steal','메모 우선과 상충 처리');
+});
+
+T('[로스터 특성 12-15] 구종이나 포수 특성 변경 뒤에도 직접 정한 세부 수치와 저장한 선택을 유지한다',()=>{
+  globalThis.__seed(121516); buildWorld({lite:true,year:2027});
+  const calls=__rngCalls(),team=tfull(0), t=rosterSetSimpleTemplate(2027);
+  t.선수=[['이름','구단','포지션','생년월일','투타','특성 적용','특성','직구 비율','구종 1','구종 1 비율','세부 땅볼 성향','세부 당겨치기','세부 도루 저지'],
+    ['예한결',team,'SP','1999-07-07','좌투좌타','직접','땅볼 유도',45,'싱커',55,55.2,'',''],
+    ['예새찬',team,'C','2000-02-23','우투우타','직접','저격 포수, 밀어치기','','','','',31.4,59.5]];
+  t.기록=[t.기록[0]];
+  const out=rosterSetApply(t);
+  ok(!out.errors.length,out.errors.join());
+  const get=n=>Object.values(G.players).find(p=>p.name===n&&p.team===0), pit=get('예한결'),c=get('예새찬');
+  const near=(v,t)=>Math.abs(v-t)<.06;
+  ok(pit.ars.some(x=>x.k==='싱커')&&near(rt2Val(pit,'gb'),55.2),'싱커와 땅볼 성향 동시 적용');
+  ok(playStyles(c).join()==='oppo,cthrow'&&near(rt2Val(c,'cs'),59.5)&&near(rt2Val(c,'pull'),31.4),'포수 특성·방향과 세부 성적 동시 적용');
+  const high={...pit,rx:{gb:55}},low={...c,rx:{pull:-60}};
+  ok(near(rt2Set(high,'gb',46.1),46.1)&&near(rt2Set(low,'pull',66.7),66.7),'상하한에서 수치를 변경해도 목표한 값과 일치');
+  const b=rosterSetWorkbook('롤백','',2027,{studio:true}), H=b.선수[0],cell=(name,k)=>b.선수.find(r=>r[H.indexOf('이름')]===name)[H.indexOf(k)];
+  ok(near(cell('예한결','세부 땅볼 성향'),55.2)&&near(cell('예새찬','세부 도루 저지'),59.5)&&near(cell('예새찬','세부 당겨치기'),31.4),'수치가 다시 내보낸 표에도 유지됨');
+  ok(__rngCalls()===calls,'주 난수 보존');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
