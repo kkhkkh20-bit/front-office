@@ -29,10 +29,47 @@ function inspect(save){
   const sides=['우','좌','양'];
   const types=['1B','2B','3B','HR'];
   const sum={total:0,hits:0,left:0,right:0,line:0,caught:0,both:0};
+  // A new world still carries a previous season with position-only rows.
+  // Compare identical windows. Never count these dots among measured hits.
+  const historical={players:0,hits:0,of:0,before:[0,0],now:[0,0],bothBefore:0,bothNow:0};
+  function previousSeason(p){
+    const s=analysisSpr(p,y-1);
+    if(s?.points?.length!==250||!s.points.every(pt=>pt.length===2))return;
+    const copy=JSON.stringify(s), hits=s.points.filter(pt=>types.includes(pt[1]));
+    const panel=document.createElement('section');
+    UI.analysisSpray='hits';
+    panel.innerHTML=analysisDots(p,{s,y:s.y});
+    const rings=panel.querySelectorAll('svg circle');
+    check(rings.length===hits.length,'Legacy hit count '+p.id);
+    check(!analysisSprayPoints(p,{s,y:s.y},true).length,'Estimated position in tracking data');
+    const before=[0,0],now=[0,0];
+    historical.players++;historical.hits+=hits.length;
+    const base={LF:-34,CF:0,RF:34};
+    const mark=(bins,a,d)=>{if(d>=40&&Math.abs(a)>=12&&Math.abs(a)<=24)bins[+(a>0)]++;};
+    rings.forEach((dot,i)=>{
+      check(dot.hasAttribute('stroke')&&dot.textContent.includes('위치 추정'),'Legacy hit without estimate label');
+      const [pos,o]=hits[i];
+      if(!(pos in base)||o==='HR')return;
+      historical.of++;
+      // a077bc36d used the index among hits and a Gaussian offset.
+      const jitter=k=>(hn('analysis-dot'+k,p.id+':'+s.y+':'+i)+3)/6;
+      mark(before,base[pos]+(jitter('a')-.5)*20,60+jitter('r')*35);
+      const x=+dot.getAttribute('cx'),z=-dot.getAttribute('cy'),a=Math.atan2(x,z)*180/Math.PI;
+      const depth=Math.hypot(x,z)/(1.22-.23*Math.pow(Math.abs(a)/45,1.3));
+      check(Math.abs(a)<45&&depth>0&&depth<=100.01,'Legacy outfield hit outside the fence');
+      mark(now,a,depth);
+    });
+    for(const i of [0,1]){
+      historical.before[i]+=before[i];historical.now[i]+=now[i];
+    }
+    historical.bothBefore+=+before.every(Boolean);historical.bothNow+=+now.every(Boolean);
+    check(JSON.stringify(s)===copy,'Legacy hit display wrote estimated coordinates to the save');
+  }
   try{
     FO_RNG=()=>{throw Error('Spray display advanced the RNG');};
     for(const p of Object.values(G.players)){
       if(p.isP||p.team==null)continue;
+      previousSeason(p);
       const s=analysisSpr(p,y);
       if(s?.points?.length!==250)continue;
       const original=JSON.stringify(s);
@@ -78,6 +115,10 @@ function inspect(save){
       sum.left+=left;sum.right+=right;sum.line+=line;sum.both+=+(left>0&&right>0);
     }
   }finally{FO_RNG=old;}
+  if(historical.of>=1000){
+    check(historical.now.every((n,i)=>n>historical.before[i]&&n>historical.of*.06),'Missing historical alleys');
+    check(historical.bothNow>historical.bothBefore,'Historical dots still clustered');
+  }
   check(rows.length>=20&&sum.left&&sum.right&&sum.line&&sum.caught,'Insufficient full-window data');
   const examples=sides.map((hand,i)=>{
     const target=[95,92,95][i];
@@ -85,7 +126,7 @@ function inspect(save){
   }).filter(Boolean);
   check(examples.some(x=>x.hand==='좌')&&examples.some(x=>x.hand==='우'),'Missing batting side');
   UI.analysisSpray='hits';
-  return {y,players:rows.length,sum,examples};
+  return {y,players:rows.length,sum,examples,historical};
 }
 
 async function run(){

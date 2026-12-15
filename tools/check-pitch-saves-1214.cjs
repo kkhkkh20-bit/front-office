@@ -123,6 +123,47 @@ function checkSprays(save,y,api){
   assert.equal(outfield['2B'].alley+outfield['3B'].alley,r.xbLeft+r.xbRight);
   return {spray:r,tendencies,angles,ofAngles,outfield};
 }
+// Cross-check the Futures audit against the schedule and the final table.
+// A roster shortage is recorded as a skip before the first plate appearance.
+// A thrown error, a missing game or a duplicate result must still fail.
+function checkFutures(save,y,farm){
+  const f=save.fl,played=new Map(),skipped=[];
+  assert.equal(f.y,y);
+  assert.deepEqual(save.flErr||[],[],'Futures or representative game error');
+  const standings=Object.fromEntries(Object.keys(f.rec).map(t=>[t,{w:0,l:0,d:0,rs:0,ra:0}]));
+  for(const [day,r] of Object.entries(f.byDay)){
+    assert.ok(f.playedDays[day],'Unfinished Futures day '+day);
+    assert.equal(Object.keys(r.done).length,r.P.length);
+    for(const [h,a] of r.P){
+      const pair=h+':'+a,key=day+'/'+pair;
+      if(r.done[pair]==='skip'){
+        assert.ok(save.flSkip?.[h]||save.flSkip?.[a],'Skip without a recorded shortage');
+        skipped.push({day:+day,h,a});
+      }else{
+        assert.equal(r.done[pair],'played',key);
+        assert.ok(!played.has(key),'Duplicate fixture '+key);
+        played.set(key,r.r);
+      }
+    }
+  }
+  const score=(t,rs,ra)=>{
+    const row=standings[t];
+    row[rs>ra?'w':rs<ra?'l':'d']++;
+    row.rs+=rs;row.ra+=ra;
+  };
+  let runs=0;
+  for(const {d,h,a,r,hs,as} of f.games){
+    const key=d+'/'+h+':'+a;
+    assert.equal(played.get(key),r,'Unscheduled Futures game '+key);
+    assert.ok(played.delete(key),'Duplicate Futures score '+key);
+    score(h,hs,as);score(a,as,hs);runs+=hs+as;
+  }
+  assert.equal(played.size,0,'Missing Futures result');
+  assert.deepEqual(standings,f.rec,'Futures standings');
+  assert.equal(f.games.length,farm.games,'Futures games observed');
+  assert.equal(runs,farm.box.r,'Futures runs allowed');
+  return {games:f.games.length,skipped,runs};
+}
 // Match the original one-season balance scenario (446 PA / 144 IP). Verify
 // the actual league inputs from game totals before comparing the rankings.
 function leaders(save,y,regular,api){
@@ -249,8 +290,9 @@ for(const r of report.runs)for(const row of r.rows){
   const name='seed-'+r.seed+'-'+row.year+'.json.gz';
   const {save,sha256,size}=read(dir,name);
   for(const folder of others)assert.equal(read(folder,name).sha256,sha256,'Different save '+name);
+  const futures=checkFutures(save,row.year,row.extension.farm);
   const totals=check(save,row.year,row.extension.regular);
-  results.push({seed:r.seed,year:row.year,sha256,size,...totals});
+  results.push({seed:r.seed,year:row.year,sha256,size,futures,...totals});
 }
 assert.equal(results.length,report.seeds.length*report.seasons);
 console.log(JSON.stringify(results));
