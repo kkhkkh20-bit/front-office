@@ -350,6 +350,7 @@ require('./lib/roster-browser-1214.cjs')(async({server,context,page,act,click,wa
       assert.ok(!seen.some(v=>v.endsWith('/file')),'a listing is not a download');
       await fit('linked');
       await page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async v=>{window.__clip=v;}}}));
+      await click('hubExtra',id); // 간편 보기의 더보기에서 링크와 미리보기를 제공한다.
       await click('hubLink',id);await wait(()=>window.__clip);
       assert.equal(await page.evaluate(()=>window.__clip),server.url+'#roster='+code);
       await click('hubGet',id);

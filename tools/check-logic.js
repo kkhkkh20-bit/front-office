@@ -30217,6 +30217,61 @@ T('[QC 12-15 대학 후임] 물러난 감독은 자신의 빈자리에 바로 �
   ok(later.cp===b&&later.alma&&!cpList().length,'이후 공석에서 모교로 돌아올 수 있음');
   ok(__rngState()===state&&__rngCalls()===calls,'감독 교체는 주 난수를 쓰지 않음');
 });
+T('[로스터 전력 12-15] 한두 경기로 주전 평균에 뛰지 않고 최근 시즌을 우선하며 직접 적은 값은 유지한다',()=>{
+  fresh();
+  const rows=[['이름','구단','포지션','생년월일','파워','외국인','잠재력']], H=['이름','구단','생년월일','구분','역할','리그','경기','타석','타수','안타','2루타','3루타','홈런','사구','볼넷','삼진','도루','도루실패'], stats=[H];
+  const y=2026, club=tfull(0), put=(n,age,pos,line,foreign='',pow='')=>{
+    const birth=(y-age)+'-03-01'; rows.push([n,club,pos,birth,pow,foreign,73]);
+    for(const [ago,...a] of line)stats.push([n,club,birth,y-ago,'타자','1군',...a]);
+  };
+  const tiny=[[1,8,14,12,1,0,0,0,1,1,3,0,0]], bench=[[1,53,75,62,17,2,0,0,0,10,12,2,1],[2,66,69,65,20,3,1,0,0,4,14,5,1]];
+  const starter=[[1,105,381,332,94,26,3,6,3,34,94,12,1],[2,64,67,59,8,2,0,1,0,8,25,2,1]];
+  put('무경험',20,'RF',[]); put('짧게',20,'RF',tiny); put('직접',20,'RF',tiny,'',71);
+  put('교체',28,'CF',bench); put('전년주전',34,'CF',starter);
+  put('오래전',34,'CF',starter.concat([[10,144,540,520,84,4,1,1,1,16,231,2,1]]));
+  put('첫시즌',27,'RF',[],'용병');
+  const baseline=JSON.stringify(stats), c=__rngCalls(), res=rsAutoRatings(rows,stats,y);
+  const r=n=>{const row=rows.find(a=>a[0]===n);return Object.fromEntries(RS_AUTO_B.map(k=>[k,row[rows[0].indexOf(EDR_RL[k])]]));};
+  const val=n=>ovr({isP:false,r:r(n)});
+  ok(val('짧게')<43&&Math.abs(val('무경험')-val('짧게'))<4&&r('짧게').pow<49,'소표본 급등 '+JSON.stringify(r('짧게')));
+  ok(val('전년주전')>val('교체')+3&&val('오래전')>val('교체')+3,'최근 성적과 타석 '+[val('전년주전'),val('교체'),val('오래전')]);
+  ok(Math.abs(val('오래전')-val('전년주전'))<.5,'10년 전 자료가 최근 평가를 좌우하지 않는다');
+  ok(val('첫시즌')>val('무경험')+8&&r('직접').pow===71&&rows.slice(1).every(r=>r[6]===73),'외국인·직접 편집·잠재력');
+  ok(JSON.stringify(stats)===baseline&&res.n===7&&res.est===5&&c===__rngCalls(),'기록 원본과 난수 유지');
+});
+T('[로스터 전력 12-15] 퓨처스와 1군 기록은 따로 환산하고 통산에서 1군만 빼며 투수는 상대 타자 수로 구분한다',()=>{
+  const head=['이름','구단','생년월일','구분','역할','리그','경기','선발','이닝','피안타','피홈런','볼넷','삼진','자책점'];
+  const rows=[['이름','구단','포지션','생년월일','제구']], stats=[head], y=2026;
+  const add=(n,l,nums,ctl='')=>{rows.push([n,'별','SP','2004-01-01',ctl]);if(nums)stats.push([n,'별','2004-01-01','올해','투수',l,...nums]);};
+  const full=[25,25,'155.1',132,13,46,141,53];
+  add('기록전','',null); add('한경기','1군',[1,1,'1.1',3,1,1,1,2]); add('주전','1군',full); add('이군','2군',full);
+  add('수동','퓨처스',full,64); add('두리그','퓨처스',[6,6,24,27,2,11,25,8]);
+  stats.push(['두리그','별','2004-01-01',2024,'투수','1군',3,3,10,8,2,2,11,6],['두리그','별','2004-01-01','통산','투수','1군',8,8,40,31,3,11,35,21]);
+  const raw=rsStatLines(stats,y), src=[...raw.values()].at(-1), l=rsLinesOf(src);
+  ok(l.length===3&&l.some(r=>r.lvl==='퓨처스'&&r.outs===72)&&l.some(r=>r.lvl==='1군'&&r.outs===90),'퓨처스는 1군 통산에서 빼지 않음 '+JSON.stringify(l));
+  rsAutoRatings(rows,stats,y);
+  const val=n=>{const row=rows.find(a=>a[0]===n);return ovr({isP:true,r:Object.fromEntries(RS_AUTO_P.map(k=>[k,row[rows[0].indexOf(EDR_RL[k])]]))});};
+  ok(Math.abs(val('한경기')-val('기록전'))<4&&val('한경기')<45,'적은 투구 이닝 '+val('한경기'));
+  ok(val('주전')>val('이군')+4&&rows[5][4]===64,'리그·직접 제구 '+[val('주전'),val('이군')]);
+});
+T('[로스터 코치 사진 12-15] 알 수 없는 구단 폴더는 동명이인에게 연결하지 않고 단독 사진과 정확한 구단만 쓴다',()=>{
+  fresh();
+  const png='data:image/png;base64,iVBORw0KGgo=', t=patchStaffRows().find(r=>r.club===G.user);
+  const name='하늘보라빛', base='스태프사진/', okPath=base+tfull(G.user)+'/'+name+'.png', bad=base+'없는 구단/'+name+'.png';
+  t.p.name=name;
+  const one={name,tid:G.user}, clubs=exlClubKeys(null);
+  const match=exlPhotoMatch([one],[bad,okPath],clubs);
+  ok(match.assign.get(one)===okPath&&match.unknown.length===1&&match.unknown[0]===bad,'잘못된 구단 폴더');
+  const preview=path=>rsLivePreview({sheets:{},photos:[{path,src:png}]});
+  const orig=JSON.stringify(G), r=preview(bad);
+  ok(r.report.staff===0&&r.report.skip.length===1,'다른 구단의 코치 사진을 무시');
+  for(const path of [base+name+'.png',okPath]){
+    const p=preview(path);
+    ok(!p.errors.length&&p.report.staff===1&&!p.report.skip.length,'유일한 코치 사진 '+path);
+  }
+  ok(orig===JSON.stringify(G),'사진 확인은 저장한 경기를 바꾸지 않음');
+});
+
 
 T('[QC 12-15 단장 일정] 유소년 대회 조회는 주간 기록 보존, 실제 개최만 이번 주 1회 사용',()=>{
   fresh(); const S=personalState(), w=Math.floor(G.day/7), c=personalGiveCost('cup');
