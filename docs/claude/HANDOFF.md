@@ -1167,3 +1167,8 @@ See also [staff opinions and manager conversations](#staff-talk-1214).
 - 2026-12-15 KST · `traits-text-1215-ready` · `f96ab8de3`. Profiles and the Settings catalogue share 40 plain-language effects. Keep triggers, trade-offs and synergies visible. Leave formulas, fit values and coefficients out of the UI and guide media. Retired two formula images from the Dec 12 note and updated its cafe draft.
 - Both builds, static and site checks passed. Engine bytes, new-game state and RNG matched `43cfacd5a`. Passed `[특성` (8), `패치 12-12` (1), `패치 사진 12-12` (1), `12-11` (135), `11-09b` (43) and five site/title tests.
 - Chromium passed `check-trait-show-1212-ui.cjs` and `check-play-styles-1211.cjs` at 1366 and 390 px, including actual game records. Profile ↔ book links and opponent discovery also passed at 360 px. All 40 previous texts failed the new guard. No physical phone or Safari test.
+
+## 2026-12-15 · codex-qc-1213 · Player meeting notices and pitch-mode checks
+
+- [Evidence and commands](qc-1213.md#player-meetings-pitch-modes-and-calendar-stops--dec-15-utc) · [Titles](qc-1213-list.md). `d215c8e6f` expires yesterday's player meeting result and cooldown notice. Current-day messages and the shell's repeated-tap protection stay in place.
+- `c33ecd422` retains both original and new foreign registration checks. `bfcf5b509` covers original and full-pitch ladder series, a real agent stop and two complete weeks. Keep the old controls. The 5,080-title audit at `c2642affd` is still in progress. The first four failures have separate cold passing replays. Do not count later scenarios in that snapshot.
