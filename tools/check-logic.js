@@ -32711,6 +32711,32 @@ T('[QC 12-15 타자 타석] 타자 기록 보충 미리보기도 타수 공란�
   }
   ok(JSON.stringify(book)===original,'원본 보존');
 });
+T('[투수 실점 기록 12-15] 투수 시즌 줄에 실제 경기 실점을 쌓고 실점≥자책·팀 투수 실점 합=팀 실점, 집계 전 줄은 -',()=>{
+  fresh(); const d=G.cal.open, y=G.year; G.day=d;
+  const [h,a]=G.cal.sched[d][0];
+  const line=p=>p.hist.find(x=>x.src!=='import'&&x.y===y&&x.lvl==='1군'&&!x.y2);
+  const g=simGame(d,h,a,false); applyGame(d,h,a,g,false);
+  let seen=0;
+  for(const k of ['h','a']){ const s=g.S[k], other=g.score[k==='h'?'a':'h'];
+    ok(s.pitchers.reduce((t,id)=>t+(s.box.get(typeof id==='object'?id.id:id).r||0),0)===other,'팀 투수 실점 합 = 팀 실점 '+k);
+    let tot=0;
+    for(const id0 of s.pitchers){ const id=typeof id0==='object'?id0.id:id0, p=G.players[id], x=s.box.get(id); if(!p||!p.isP)continue; const L=line(p);
+      ok(L&&L.r===(x.r||0)&&L.er===x.er&&!L.rx,'시즌 줄 실점 = 경기 실점 '+id); ok(L.r>=L.er,'실점 ≥ 자책 '+id); tot+=L.r; seen++;
+      ok(pitRuns(L)===L.r&&pitRuns([L])===L.r,'표 실점 값 '+id); }
+    ok(tot===other,'시즌 줄 실점 합 = 팀 실점 '+k); }
+  ok(seen>=2,'등판 투수 있음');
+  /* old save: a line that already had games before the counter keeps r out ('-'), never estimated */
+  const old=[]; for(const p of Object.values(G.players))if(p.isP&&(p.team===h||p.team===a)){ const L=line(p); if(L&&L.g){ delete L.r; delete L.rx; old.push(p); } }
+  ok(old.length>=2,'옛 줄 준비');
+  G.day=d+1; const g2=simGame(d+1,h,a,false); applyGame(d+1,h,a,g2,false);
+  let mark=0; for(const p of old){ const L=line(p); if(L.rx)mark++; ok(pitRuns(L)==null,'옛 줄 실점 - '+p.id); }
+  ok(mark>=1,'옛 줄에 다시 등판하면 rx 표시');
+  ok(pitRuns([{r:2},{r:1}])===3&&pitRuns([{r:2},{er:1}])==null&&pitRuns([])==null,'pitRuns 합산 규칙');
+  const p=old[0], before=JSON.stringify(G), rng=__rngCalls();
+  const F=eval(globalThis.__sheetSrc()), html=F.statTable0(p);
+  ok(html.includes('>실점<')&&html.includes('>자책<')&&html.includes('<td>-</td>'),'통산 표 실점·자책 열, 집계 전 줄 -');
+  ok(before===JSON.stringify(G)&&__rngCalls()===rng,'표시는 난수·상태 불변');
+});
 
 T('[12-15 갤러리] 이틀 연속 같은 선수의 10회말 끝내기를 구별하고 기록이 없으면 이름을 꾸미지 않는다',()=>{ fresh();
   const u=G.user,v=otherT(),bat=playersOf(u).find(p=>!p.isP),p={id:bat.id,n:bat.name,h:1,hr:0,rbi:1};
