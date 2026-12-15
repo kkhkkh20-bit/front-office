@@ -254,9 +254,36 @@ else (async()=>{ const serving=await startHtmlServer(FILE); let b; try{ b=await 
     if(G!==g0)bad.push('현재 게임 저장에 실패했는데 다른 슬롯으로 이동함');
     /* 3) 기록 캐시: 다른 세이브면 다시 센다 */ const r1=playerRows(G.year); const gC=unpack(packG()); const ids=Object.keys(gC.players); gC.players={[ids[0]]:gC.players[ids[0]]}; const gk=G; G=gC; const r2=playerRows(G.year); G=gk; if(r2===r1)bad.push('다른 세이브인데 직전 세이브 선수 기록 캐시를 씀');
   }catch(e){ bad.push('실행 오류: '+(e&&e.message||e)); } finally{ restore(); } return bad;  }); if(r){ for(const m of r)add('슬롯 전환',m); } }
-  { where='저장 몰아 하기'; const r=await ev(async()=>{ saveNow(); const k=slotKey(meta().active||1); const a=localStorage.getItem(k); G.day+=0; G._svProbe=(G._svProbe||0)+1; save(); const b=localStorage.getItem(k); let c=b; for(let i=0;i<30&&c===b;i++){ await new Promise(z=>setTimeout(z,100)); c=localStorage.getItem(k); }
-      G._svProbe++; save(); saveFlush(); const d=localStorage.getItem(k); delete G._svProbe; saveNow(); return {same:a===b,changed:b!==c,flushed:c!==d}; });
-    if(r){ if(!r.same)add('저장','save()가 바로 저장함(몰아 하기가 안 됨)'); if(!r.changed)add('저장','0.9초가 지나도 저장되지 않음'); if(!r.flushed)add('저장','탭을 숨길 때(saveFlush) 남은 저장이 끝나지 않음'); } }
+  /* 12-15 old→new: fixed delay and a changed string → follow the actual adaptive
+     queue and verify the exact saved values, including the immediate hide flush.
+     svIdle alone can take 3 seconds, before the idle callback and compression. */
+  { where='저장 몰아 하기'; const r=await ev(async()=>{
+      const n=curSlot(), had=Object.hasOwn(G,'_svProbe'), prev=G._svProbe, probe=(prev||0)+1;
+      if(!saveNow()||!await sbSettle(n))throw new Error('기준 저장 실패');
+      const a=sbGet(n);
+      try{
+        G._svProbe=probe;
+        const idle=svIdle(), start=performance.now();
+        save();
+        const b=sbGet(n), queued=_svT?.game===G;
+        while((_svT||_svAuto||_svBusy)&&performance.now()-start<SV_MAX)await new Promise(z=>setTimeout(z,50));
+        const finished=!_svT&&!_svAuto&&!_svBusy&&await sbSettle(n);
+        const c=sbGet(n), changed=finished&&b!==c&&unpack(c)?._svProbe===probe;
+        const elapsed=Math.round(performance.now()-start);
+        G._svProbe=probe+1; save(); saveFlush();
+        const d=sbGet(n), flushed=!_svT&&c!==d&&unpack(d)?._svProbe===probe+1&&await sbSettle(n);
+        return {queued,same:!!a&&a===b,changed,flushed,idle,elapsed};
+      }finally{
+        if(had)G._svProbe=prev; else delete G._svProbe;
+        if(!saveNow()||!await sbSettle(n))throw new Error('점검 뒤 저장 복구 실패');
+      }
+    });
+    if(r){
+      console.log('  저장 대기 '+r.idle+'ms · 완료 '+r.elapsed+'ms');
+      if(!r.queued||!r.same)add('저장','save()가 저장을 예약하지 않거나 즉시 저장함');
+      if(!r.changed)add('저장','몰아 저장이 완료되지 않았거나 저장 내용이 다름 '+JSON.stringify(r));
+      if(!r.flushed)add('저장','탭을 숨길 때(saveFlush) 최신 상태가 저장되지 않음');
+    } }
   /* 저장 압축: LZ 대신 deflate(브라우저 기본 압축·fflate)로 바꿔 저장 한 번에 화면이 굳는 시간을 줄인다. 옛 LZ 저장도 그대로 열려야 하고,
      몰아 저장(비동기)이 끝나기 전에 바로 저장(saveNow)이 끼어들어도 마지막 상태가 남아야 한다 */
   { where='저장 압축'; const r=await ev(async()=>{ const k=slotKey(meta().active||1); saveNow(); const s=localStorage.getItem(k); const g=unpack(s); const fmt=s&&s[0]==='\u0001';
