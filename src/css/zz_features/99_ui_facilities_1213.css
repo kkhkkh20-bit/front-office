@@ -107,7 +107,11 @@
    display:flex;gap:var(--space-1);align-items:center;flex-wrap:wrap;max-width:100%;
  }
  #app .venue-mini-desc>span:last-child{color:var(--venue-edge)}
- #app .venue-card .tc-ft{display:flex;gap:var(--space-2);align-items:baseline;flex-wrap:wrap}
+ #app .venue-card .tc-ft{display:flex;gap:var(--space-2);align-items:baseline;flex-wrap:wrap;min-width:0}
+ #app .venue-card .tc-ft>.pill{
+   max-width:100%;min-width:0;height:auto!important;white-space:normal!important;
+   overflow-wrap:anywhere;word-break:keep-all;line-height:1.45!important;
+ }
  #app .venue-card .tc-ft>.row{min-width:0;max-width:100%;gap:var(--space-1)}
  #app .venue-card .tc-ft .btn{white-space:normal!important;line-height:1.4!important;height:auto!important;min-height:var(--h-ctl)}
  #app :is(.venue,.fvx) button:focus-visible{outline:2px solid var(--focus)!important;outline-offset:-2px}
@@ -344,5 +348,24 @@
  }
  @media(max-height:499px){
    #app .campc .cp-links .btn{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:var(--space-1)!important}
+ }
+ /* Construction actions share the narrow card with the reason for a shortfall. */
+ #app .sph-stad{display:flex;flex-wrap:wrap;gap:var(--space-2);margin-top:var(--space-2)}
+ #app .sph-stad>button.btn{flex:1 1 160px}
+ #app .sph-b>button.btn,#app .sph-stad>button.btn{max-width:100%;height:auto!important;white-space:normal!important;word-break:keep-all;overflow-wrap:anywhere;line-height:1.45!important;padding-block:var(--space-1)!important}
+ #app .sph-b>.sph-x{flex:1 0 100%;overflow-wrap:anywhere}
+ #app .sph{max-width:100%;min-width:0;white-space:normal;word-break:keep-all;overflow-wrap:anywhere;line-height:1.5}
+ #app .sph .sph-pair{display:flex;flex-wrap:wrap;column-gap:var(--space-3);align-items:baseline}
+ #app .sph .sph-pair>span{max-width:100%}
+ #app .sph .sph-l b{white-space:nowrap;color:var(--good)!important}
+ #app .sph.short .sph-l b,#app .sph .sph-w.warn{color:var(--warn)!important}
+ #app .sph .sph-w.warn{font-weight:700}
+ #app .sph.short{border-color:var(--warn)!important}
+ @media(max-width:699px){
+  #cfm .cfm-build>.btn{min-height:var(--h-touch)!important;height:auto!important;white-space:normal!important;line-height:1.45!important;word-break:keep-all;overflow-wrap:anywhere}
+  #app .venue-card .sph-b>button.btn,#app .sph-b>button.btn,#app .sph-stad>button.btn{min-height:var(--h-touch)!important}
+  #app .sph-b{gap:var(--space-1)}
+  #app .sph-b>button.btn{flex-grow:1}
+  #app .fci .tc-ft>.sph{flex-basis:100%}
  }
 }

@@ -42,6 +42,10 @@ function coachHireWhy(tid,c,o){ o=o||{}; if(!c||typeof c!=='object')return '후�
   const C=G.coach&&G.coach[tid], cur=o.cur!==undefined?o.cur:C?C[to]:null;
   if(o.auto&&cur&&cur!==c&&staffPending(cur))return `${CROLE[to]?CROLE[to].l:'그 자리'}에는 다음 시즌 합류할 ${cur.name} 코치가 이미 계약돼 있습니다.`;
   if(o.auto&&tid!==ME()&&team(tid)&&!cmCanPay(team(tid),{sal:o.sal??c.sal},cur))return `${tshort(tid)}은(는) 연봉 여력이 없습니다.`;
+  if(!WORLD_BUILD&&o.from!=null&&o.sal!=null){
+    const x=cmBidFunds(tid,to,o.sal,coachPoachComp(c));
+    if(!x.ok)return cmBidWhy(x);
+  }
   return ''; }
 const coachCanHire=(tid,c,o)=>!coachHireWhy(tid,c,o);
 const coachSeatId=(tid,k)=>{ const x=G.coach&&G.coach[tid]&&G.coach[tid][k]; return x?x.id:null; };

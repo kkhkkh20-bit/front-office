@@ -65,9 +65,9 @@ function aiDevCoach(t){ if(WORLD_BUILD||!t||t.id===ME())return null; return with
 function aiDevCoach0(t){ const D=aiDevPlan(t),P=aiDevPolicy(t),C=G.coach?.[t.id]; if(!D||!C||P.pl==='tight'||t.coachHireM===G.year*100+dobj(G.day).m||!aiDevYoung(t).length||D.actions.some(a=>a.k==='coach'))return null;
   const keys=P.build?['fm','fp','fb','dc','pc','bc']:['fp','fb','dc','fm','pc','bc'],room=aiDevRoom(t)-aiDevProgramReserve(t);
   const L=(G.cmarket||[]).filter(c=>keys.includes(c.role)).map(c=>{const cur=C[c.role],gain=effC({...c,clan:null},t.id,'dv',1)-effC(cur,t.id,'dv',1),sev=cur?coachSev(cur):0;return {c,cur,gain,sev};}).filter(x=>x.gain>=(P.build?6:10)&&cmMarketCanHire(t.id,x.c,x.cur,dobj(G.day).m>=11||dobj(G.day).m<=2)&&!(cmVal(x.c)>=128&&G.cmTaken?.m===G.year*100+dobj(G.day).m&&G.cmTaken.top>=2)&&x.sev+x.c.sal*2<=room).sort((a,b)=>(b.gain*3+(keys.length-keys.indexOf(b.c.role)))-(a.gain*3+(keys.length-keys.indexOf(a.c.role)))||a.c.id-b.c.id);
-  for(const x of L){ const riv=cmRivals(x.c).map(r=>r.tid).filter(id=>id!==t.id),tids=[t.id,...riv];
-    const prem=CM_PREM.find(p=>{const sal=cmPremSal(x.c,p);return cmCanPay(t,{sal},x.cur)&&x.sev+sal*2<=room&&cmContest(x.c,tids,{[t.id]:sal}).win===t.id;}); if(prem==null)continue;
-    const sal=cmPremSal(x.c,prem); if(!coachCanHire(t.id,x.c,{auto:true,cur:x.cur,sal}))continue;
+  for(const x of L){ const bid=cmDevBid(t,x,room);
+    if(!bid)continue;
+    const {prem,sal}=bid; if(!coachCanHire(t.id,x.c,{auto:true,cur:x.cur,sal}))continue;
     withRng(rngHash('aiDevCoach',t.id,G.day,x.c.id),()=>cmAiTake(t.id,x.c,x.cur,sal));
     aiDevRecord(t,'coach',x.sev+sal,{id:x.c.id,role:x.c.role,annual:sal,premium:prem}); return x.c.id; }
   return null; }
@@ -81,9 +81,9 @@ function aiWinCoach0(t){ const D=aiDevPlan(t),lv=aiWinLv(t),C=G.coach?.[t.id],m=
   const L=(G.cmarket||[]).filter(c=>AI_WIN_ROLES.includes(c.role)).map(c=>{const cur=C[c.role],gain=effC({...c,clan:null},t.id,'sk',1)-effC(cur,t.id,'sk',1),sev=cur?coachSev(cur):0;return {c,cur,gain,sev};})
     .filter(x=>x.gain>=(HARD()?5:6)&&cmMarketCanHire(t.id,x.c,x.cur,off)&&!(cmVal(x.c)>=128&&G.cmTaken?.m===mk&&G.cmTaken.top>=2)&&x.sev+x.c.sal*2<=room)
     .sort((a,b)=>b.gain*(CM_TIER[b.c.role]||2)-a.gain*(CM_TIER[a.c.role]||2)||a.c.id-b.c.id);
-  for(const x of L){ const riv=cmRivals(x.c).map(r=>r.tid).filter(id=>id!==t.id),tids=[t.id,...riv];
-    const prem=CM_PREM.find(p=>{const sal=cmPremSal(x.c,p);return cmCanPay(t,{sal},x.cur)&&x.sev+sal*2<=room&&cmContest(x.c,tids,{[t.id]:sal}).win===t.id;}); if(prem==null)continue;
-    const sal=cmPremSal(x.c,prem); if(!coachCanHire(t.id,x.c,{auto:true,cur:x.cur,sal}))continue; const was=x.cur?{id:x.cur.id,name:x.cur.name}:null;
+  for(const x of L){ const bid=cmDevBid(t,x,room);
+    if(!bid)continue;
+    const {prem,sal}=bid; if(!coachCanHire(t.id,x.c,{auto:true,cur:x.cur,sal}))continue; const was=x.cur?{id:x.cur.id,name:x.cur.name}:null;
     const txt=withRng(rngHash('aiWinCoach',t.id,G.day,x.c.id),()=>cmAiTake(t.id,x.c,x.cur,sal));
     aiDevRecord(t,'wcoach',x.sev+sal,{id:x.c.id,role:x.c.role,annual:sal,premium:prem,gain:Math.round(x.gain),...(was?{replaced:was.id}:{})});
     try{ wire('코치',was?`${tshort(t.id)}, 우승 도전 위해 ${CROLE[x.c.role].l} 교체 · ${was.name} → ${x.c.name}`:txt,{tid:t.id}); }catch(e){} return x.c.id; }

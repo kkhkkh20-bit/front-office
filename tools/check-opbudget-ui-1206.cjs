@@ -23,7 +23,21 @@ const {chromium}=require('playwright'),{startHtmlServer}=require('./lib/ui-serve
    await page.locator('.b3t').first().waitFor();
    const sum=page.locator('details.b3od > summary'); assert.equal(await sum.count(),1,'one 운영비 내역 fold'); assert.ok((await sum.innerText()).includes('운영비 내역'),'summary text');
    const g0=await page.evaluate(()=>JSON.stringify(G,(k,v)=>k==='rdg'?undefined:v));
-   await sum.click(); await page.locator('details.b3od[open] .b3ot').first().waitFor();
+   // 12-14 old→new: show the booked and future costs first. The original
+   // allocation and both seasons remain available under the comparison tab.
+   await sum.click();
+   await page.locator('.fin-op-lines:visible').waitFor();
+   const parts=await page.evaluate(()=>{
+     const U=finBudgetUse(),o=U.bud.find(x=>x.k==='o'),t=document.querySelector('.fin-op-lines');
+     const cells=[...t.querySelectorAll('tfoot td')].map(x=>x.textContent.trim());
+     return {cells,expected:[o.u,o.r,o.u+o.r].map(v=>money(v)),count:t.tBodies[0].rows.length,n:U.parts.length,
+       rows:[...t.tBodies[0].rows].map(r=>[...r.cells].map(c=>c.textContent.trim()))};
+   });
+   assert.deepEqual(parts.cells,parts.expected);
+   assert.equal(parts.count,parts.n);
+   assert.ok(parts.rows.some(r=>r[0]==='단장 결정 지출'&&r[1]===r[3]&&r[2]==='0원'));
+   await page.locator('details.b3od button[data-v="compare"]').click();
+   await page.locator('details.b3od[open] .b3ot').first().waitFor();
    const m=await page.evaluate(()=>{ const D=document.querySelector('details.b3od'), T=[...D.querySelectorAll('.b3ot')], last=T[0].querySelectorAll('tbody.b3o-sum tr'), num=s=>{ const neg=s.trim().startsWith('-'); const x=parseFloat(s.replace(/[^0-9.]/g,''))||0; const v=s.includes('억')?Math.round(x*100):Math.round(x/100); return neg?-v:v; };
      const o=b3Row(G.user,'o'), row=k=>[...last].find(tr=>tr.querySelector('th').textContent===k), cell=k=>row(k)?row(k).querySelector('td').textContent:'';
      return {tables:T.length,lines:T[0].querySelectorAll('tbody:not(.b3o-sum) tr').length,a:cell('운영비 예산'),u:cell('사용'),left:cell('남음'),o,money:{a:money(o.a),u:money(o.u),left:o.left<0?'-'+money(-o.left):money(o.left)},
