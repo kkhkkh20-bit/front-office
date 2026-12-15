@@ -57,6 +57,16 @@ function ibMarkRead(m){
   else m.read=true;
   ibReadDup(m.id);
 }
+// Opening a row marks it read before the list is rebuilt. A filter on
+// unread items would immediately hide the article, even the last one.
+function ibRevealMail(m){
+  ibMarkRead(m);
+  if(!mailFilter(ibFilterKey()).some(x=>x.id===m.id)){
+    UI.mf='all'; UI.mfPriority='all';
+  }
+  if(UI.mfFrom&&UI.mfFrom!==m.from)UI.mfFrom=null;
+  UI.mfUnread=false;
+}
 function ibPriorityKey(){ return Object.hasOwn(MAIL_IMPORTANCE,UI.mfPriority)?UI.mfPriority:'all'; }
 function mailFilter(f){
   const priority=ibPriorityKey();
@@ -178,7 +188,7 @@ function ibWide(){ return wide()||(typeof matchMedia!=='undefined'&&matchMedia('
 function inboxView(){
   const f=ibFilterKey();
   const list=ibList(f); const unread=ibDailyRows().filter(ibUnr).length; const need=ibNeedList().length;
-  const cnt=k=>k==='task'?ibNeedList().length:mailFilter(k).filter(ibUnr).length; const F=ibFolds();
+  const cnt=k=>k==='task'?ibNeedList().length:mailFilter(k).filter(ibUnr).length; const F=G.ibFold||{};
   const days=[...new Set(list.map(m=>m.day))]; const foldN=days.filter(d=>F[d]).length;
   const W0=ibWide(); /* '확인할 소식 N건'은 탭 숫자와 같아 뺐고, PC는 '안 읽음 N'도 목록 맨 위 '안 읽은 소식' 머리와 같아 뺐다(UI 검수 2026-11-15 1-5) */
   /* PC: 분류 탭은 맨 위 줄(inboxSubRow, 사용자 11-17 "한단계위로") */
