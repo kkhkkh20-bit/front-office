@@ -162,12 +162,12 @@ function aiStarPursuit(t,p,rec,mine,best,grade,day,ev){
 /* Weekly import search. Use the same estimate and visibility as the
    purchasing club. A scout's unconfirmed name, temporary replacement or
    candidate who promised to wait is never an available roster spot. */
-function aiImportShortlist(tid,isP){
+function aiImportShortlist(tid,isP,contested){
   const list=[];
   for(const id of G.fmarket||[]){
     const q=G.players[id];
     if(!q||q.team!=null||q.fge||q.foreign!=='용병'||q.isP!==isP||
-        !Number.isFinite(q.ask)||q.ask<=0||!fKnows(tid,q)||foHeld(q))continue;
+        !Number.isFinite(q.ask)||q.ask<=0||!fKnows(tid,q)||q!==contested&&foHeld(q))continue;
     list.push({q,score:fScoreBy(tid,q)});
   }
   return list.sort((a,b)=>b.score-a.score||a.q.id-b.q.id);
@@ -178,21 +178,24 @@ function aiImportPending(tid,pid){
     return cut?.tid===tid&&cut.up===pid&&foHeld(q);
   });
 }
-function aiWinterUpgrade(t){
+function aiWinterSwapOk(t,p){
+  const id=t.id,sy=sponSeason(),free=aiCashFree(t);
+  if(free<=0||G.ownership?.clubs?.[id]?.review||p.ftmp||p.joinY>sy||
+    p.fMulti>sy||p.fCtY>sy||p.fjD!=null&&G.day-p.fjD<21||aiImportPending(id,p.id))return false;
+  if(id===G.user&&!G.unemp&&G.contract&&!G.contract.done&&G.contract.foreignEnd?.includes(p.id))return false;
+  return (foreignCommitSalary(p,sy)||0)+fDeadOf(id,sy)<=free*.30;
+}
+function aiWinterUpgrade(t,contested){
   const id=t.id,sy=sponSeason(),free=aiCashFree(t);
   if(free<=0||G.ownership?.clubs?.[id]?.review)return null;
   if(rosterN(id)-(foreignOf(id).length-fStayOf(id).length)>ROSTER_MAX)return null;
   const active=fStayOf(id).filter(p=>p.foreign==='용병');
-  if(active.length<fMaxYB(id))return null;
-  const byRole=new Map(),paid=fDeadOf(id,sy);
+  if(active.length<fMaxYB(id)||active.some(p=>p.fjD===G.day))return null;
+  const byRole=new Map();
   let top=null;
   for(const p of active){
-    if(p.ftmp||p.joinY>sy||aiImportPending(id,p.id)||p.fMulti>sy||p.fCtY>sy)continue;
-    if(p.fjD!=null&&G.day-p.fjD<21)continue;
-    if(id===G.user&&!G.unemp&&G.contract&&!G.contract.done&&G.contract.foreignEnd?.includes(p.id))continue;
-    const owed=foreignCommitSalary(p,sy)||0;
-    if(owed+paid>free*.30)continue;
-    if(!byRole.has(p.isP))byRole.set(p.isP,aiImportShortlist(id,p.isP));
+    if(!aiWinterSwapOk(t,p))continue;
+    if(!byRole.has(p.isP))byRole.set(p.isP,aiImportShortlist(id,p.isP,contested));
     const old=ovr(p);
     for(const {q,score} of byRole.get(p.isP)){
       if(fAiEst(id,q)<old+5||q.ask>fNewCap()||foreignCheck(id,q,p.id))continue;
@@ -203,8 +206,8 @@ function aiWinterUpgrade(t){
   }
   return top;
 }
-function aiImportInSeason(tid,p){
-  for(const {q} of aiImportShortlist(tid,p.isP)){
+function aiImportInSeason(tid,p,contested){
+  for(const {q} of aiImportShortlist(tid,p.isP,contested)){
     const check=q.ask<=fNewCap()?q:{...q,ask:fNewCap()};
     if(!foreignCheck(tid,check,p.id))return q;
   }
@@ -223,4 +226,29 @@ function aiImportRunIn(tid,p,q,h){
   const t=team(tid),rank=standingsNow().findIndex(r=>r.tid===tid)+1;
   if(!rank||rank>5||planOf(t)==='tight'||!aiMarketReady(t))return false;
   return aiCashFree(t)>=Math.round(Math.min(fNewCap(),q.ask)*remainFrac(tid));
+}
+
+/* A club with every slot filled can still be the second bidder. Check
+   its OWN shortlist and its own incumbent. Never use another team's
+   replacement or bid for someone the scout has not found. */
+function aiImportChallenge(t,q){
+  const id=t.id;
+  if(WORLD_BUILD||!foreignOpen()||q.foreign!=='용병'||q.team!=null||q.fge||
+     !fKnows(id,q)||foOtherBid(id,q)||G.ownership?.clubs?.[id]?.review||
+     aiCashFree(t)<=0||fAiEst(id,q)<59)return null;
+  if(period()!=='season'){
+    const pair=aiWinterUpgrade(t,q);
+    return pair?.q===q?pair.p.id:null;
+  }
+  if(G.day<=G.cal.open+30||!fReplLeft(id)||planOf(t)==='tight')return null;
+  const active=fStayOf(id).filter(p=>p.foreign==='용병');
+  if(active.length<fMaxYB(id)||active.some(p=>p.fjD===G.day))return null;
+  for(const p of active.sort((a,b)=>ovr(a)-ovr(b)||a.id-b.id)){
+    if(p.isP!==q.isP||p.ftmp||p.injOut>0||p.fMulti>G.year||p.fCtY>G.year||
+       p.fjD!=null&&G.day-p.fjD<21||aiImportPending(id,p.id))continue;
+    const h=seasonTotal(p,G.year,'1군');
+    if(h&&(p.isP?h.outs>=90&&pRate(h).era<=4:h.pa>=120&&bRate(h).ops>=.800))continue;
+    if((aiFoSwap(id,p,false,true,q)||aiImportRunIn(id,p,q,h))&&aiImportInSeason(id,p,q)===q)return p.id;
+  }
+  return null;
 }

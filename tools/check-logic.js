@@ -6651,7 +6651,9 @@ T('[검수 11-09zl] 경쟁 제시액: 감당 못 하는 구단은 빠지고 남�
   const q=newForeign('용병',{isP:true,market:true}); for(const k in q.r)q.r[k]=75; roundR(q); delete q.prev; delete q.prev2; /* 지난 리그 기록은 올리기 전 능력으로 만든 것이라 지운다(AI도 기록을 보고 판단: fCandEst) */ q.ask=60*USD; G.fmarket.push(q.id);
   const b1=newForeign('용병',{isP:false,team:t2.id}), b2=newForeign('용병',{isP:false,team:t2.id}); for(const b of [b1,b2]){ b.rsy=0; delete b.opt; } b1.sal=Math.round((F_TOTAL_CAP-q.ask-5)/2); b2.sal=F_TOTAL_CAP-q.ask-5-b1.sal;
   ok(foRivalTeams(q).includes(t2.id)&&foRivalTeams(q).includes(t1.id),'준비 실패: 두 구단이 관심 없음'); const R=foRivals(q); ok(!R.some(r=>r.tid===t2.id),'감당 못 하는 구단이 경쟁자로 남음'); ok(R.some(r=>r.tid===t1.id),'준비 실패');
-  for(const r of R){ const want=Math.min(foCap(q),Math.round(q.ask*(1+.07*Math.max(0,R.length-1))*(1+.03*hn('fr'+r.tid,q.id)))); ok(r.g+r.i===want,tshort(r.tid)+' 제시 '+(r.g+r.i)+' ≠ '+want+'(탈락 구단이 값을 올림)'); } });
+  for(const r of R){ const want=Math.min(foCap(q),Math.round(q.ask*(1+.07*Math.max(0,R.length-1))*(1+.03*hn('fr'+r.tid,q.id)))); /* 12-15: one offer → the opening still excludes eliminated clubs, then only a funded response may raise it. */
+    ok(r.total0===want,tshort(r.tid)+' 제시 '+r.total0+' ≠ '+want+'(탈락 구단이 값을 올림)');
+    ok((r.raises>0?r.g+r.i>=want:r.g+r.i===want)&&!foreignCheck(r.tid,{...q,ask:r.g+r.i},r.up),'인상 후 실제 한도'); } });
 T('[검수 11-09zl] 보류권: 계약 불가 후보는 AI 상위 칸을 차지하지 않고, 우리만 계약할 수 있는 후보는 관심·몸값이 오르지 않는다',()=>{ fresh(); G.fwatch=[]; G.fmarket=[]; /* 시험 후보끼리만 비교: 상주 외국인 후보군(해외 활성화 3단계)이 생긴 뒤 기록 없는 시험 후보는 종합 추정이 낮아 실제 후보에 밀렸다(규칙 문제 아님) */ const [t,h]=G.teams.filter(x=>x.id!==G.user); for(const p of foreignOf(t.id))dropP(p.id); t.cash=5000;
   const mk=v=>{ const p=newForeign('용병',{isP:true,market:true}); for(const k in p.r)p.r[k]=v; roundR(p); p.ask=60*USD; G.fmarket.push(p.id); return p; }; const X=[mk(80),mk(80),mk(80)]; for(const x of X)foResAdd(x,h.id); const q=mk(78);
   const pk=aiForeignPick(t.id); ok(pk&&!X.includes(pk),'보류권 후보를 영입 대상으로 고름'); ok(foRivalTeams(q).includes(t.id),'계약 불가 후보가 상위 칸을 차지해 경쟁이 숨음');
@@ -11007,8 +11009,13 @@ T('[스태프 11-19 경쟁 영입] 노리는 구단이 있는 코치에게 우�
   const r0=cmRivals, c0=cmContest; const ais=G.teams.map(t=>t.id).filter(id=>id!==G.user).slice(0,2); let won=0, lost=0;
   try{ cmRivals=()=>ais.map(tid=>({tid,v:0}));
     for(const c of G.cmarket.slice()){ if(won&&lost)break; if(coachHireWhy(G.user,c,{years:2})||(typeof schMarketWhy==='function'&&schMarketWhy(c)))continue;
-      const r=cmContest(c,[G.user,...ais]), r2=cmContest(c,[...ais].reverse().concat(G.user)); ok(r.win===r2.win,'제안 순서에 따라 승자가 바뀜'); const top=r.rows.slice().sort((a,b)=>b.s-a.s)[0]; ok(top.tid===r.win,'승자가 최고 점수 구단이 아님');
-      for(const x of r.rows)ok(x.v===cmScore(c,x.tid,c.sal,c.role,false),'구단마다 점수 식이 다름 '+x.tid);
+      /* 12-15: asking salary only → use the funded final bids to predict the signing. Still verify base scoring for every club. */
+      const opening=cmContest(c,[G.user,...ais]);
+      for(const x of opening.rows)ok(x.v===cmScore(c,x.tid,c.sal,c.role,false),'기본 점수 차이');
+      const r=cmMyRace(c,0,c.role),prices=Object.fromEntries(r.offers.map(x=>[x.tid,x.sal]));
+      const r2=cmContest(c,r.offers.map(x=>x.tid).reverse(),prices);
+      ok(r.win===r2.win,'제안 순서에 따라 승자가 바뀜'); const top=r.rows.slice().sort((a,b)=>b.s-a.s)[0]; ok(top.tid===r.win,'승자가 최고 점수 구단이 아님');
+      for(const x of r.rows)ok(x.v===cmScore(c,x.tid,prices[x.tid],c.role,false),'구단마다 점수 식이 다름 '+x.tid);
       if((r.win===G.user&&won)||(r.win!==G.user&&lost))continue; const mine0=G.coach[G.user][c.role], n0=__rngCalls(); const e=hireCoach(c.id,2); ok(__rngCalls()===n0,'주 난수 사용');
       if(r.win===G.user){ won++; ok(e===''&&G.coach[G.user][c.role]===c,'이겼는데 영입 실패: '+e); ok(c.yrs===2&&c.cs===ctStartS()&&c.ce===c.cs+1&&!G.cmarket.includes(c),'경쟁에서 이긴 계약의 기간·시작 시즌이 경쟁 없는 영입과 다름 '+c.yrs+'/'+c.cs+'/'+c.ce); }
       else { lost++; ok(e&&e.includes(tname(r.win))&&e.includes(c.name)&&e.includes('선호 점수'),'진 이유 안내가 없음: '+e); ok(G.coach[r.win][c.role]===c&&c.yrs>=1,'이긴 구단과 계약하지 않음'); ok(G.coach[G.user][c.role]===mine0,'졌는데 우리 코치가 바뀜'); ok(!G.cmarket.includes(c),'시장에 그대로 남음'); ok((G.cmLost||[]).some(x=>x.id===c.id&&x.tid===r.win),'기록 없음'); } }
@@ -28913,6 +28920,9 @@ const market15Imports=(season=false)=>{
 T('[12-15 영입 경쟁] 겨울마다 전 포지션 비교, 최약체와 다른 역할의 좋은 선수 영입, 보장액 보존',()=>{
   const {t,tid,a,b,h,sign}=market15Imports();
   const q=sign(false,69),old=h.sal,dead=fDeadOf(tid,G.year),cash=t.cash;
+  // 12-15: an unopposed swap is no longer guaranteed in an open auction.
+  // Keep this single-club ledger check and cover losing the open race below.
+  q.fsrc='scout';q.fpub=G.day+7;q.fknow=[tid];
   ok(ovr(h)>ovr(a)&&ovr(b)>ovr(a)&&foreignOpen(),'준비');
   const before=__rngCalls();
   ok(aiForeignUpgradeClub(t)===1,'타자 교체 실패');
@@ -28943,7 +28953,11 @@ T('[12-15 영입 경쟁] 시즌 중 1순위가 보류권으로 막혀도 다음 
   const {t,tid,a,h,sign}=market15Imports(true);
   const held=sign(false,80),q=sign(false,72);
   G.fRes=[{tid:G.user,pid:held.id,until:G.year+1}];
-  G.sea.repl[tid]=0;const start=G.sea.fspend[tid]||0,cost=Math.round(q.ask*remainFrac(tid));
+  G.sea.repl[tid]=0;const start=G.sea.fspend[tid]||0;
+  // 12-15: ask paid in full → actual winning guarantee + separate incentive.
+  const quoted=foRivals(q,false,0,{tid,up:h.id})[0],fr=remainFrac(tid);
+  ok(quoted&&quoted.tid===tid,'준비한 제안의 승자가 아님');
+  const cost=Math.round(quoted.g*fr);
   const st=standingsNow,tmp=aiForeignTemp;
   try{
     standingsNow=()=>[{tid},...G.teams.filter(x=>x.id!==tid).map(x=>({tid:x.id}))];
@@ -28951,6 +28965,7 @@ T('[12-15 영입 경쟁] 시즌 중 1순위가 보류권으로 막혀도 다음 
     ok(aiImportInSeason(tid,h)===q,'2순위 누락');
     aiForeignReview(tid);
     ok(q.team===tid&&held.team==null&&!foreignOf(tid).includes(h)&&foreignOf(tid).includes(a),'명단');
+    ok(q.sal===quoted.g&&(q.opt?.a||0)===Math.round(quoted.i*fr),'잔여 보장·옵션');
     ok(fReplUsed(tid)===1&&G.sea.fspend[tid]===start+cost,'교체 비용');
     aiForeignReview(tid);
     ok(fReplUsed(tid)===1&&G.sea.fspend[tid]===start+cost&&q.team===tid,'중복 영입');
@@ -28968,6 +28983,279 @@ T('[12-15 영입 경쟁] 순위 싸움의 마지막 교체권은 8월 마감 전
     standingsNow=()=>[0,1,2,3,4,tid].map((x,i)=>({tid:i===5?tid:-i-1}));ok(!fit(),'순위');
     standingsNow=()=>[{tid}];G.day=foreignDL()+1;ok(!fit(),'마감 뒤');
   }finally{standingsNow=st;}
+});
+
+/* Coach raises, one budget and one winner per seat. */
+function bid15Coach(){
+  fresh();G.day=KD(1,9);G.cmTaken=null;
+  const clubs=G.teams.filter(t=>t.id!==G.user).slice(0,3),ids=clubs.map(t=>t.id);
+  const c=withRng(15460,()=>mkCandCoach('pc'));
+  Object.assign(c,{sk:68,dv:69,sal:100,age:45,star:true});
+  delete c.res;delete c.bid;delete c.from;delete c.ob;
+  stAttr(c);G.cmarket=[c];
+  for(const t of G.teams){
+    t.cash=30000;t.indie=false;t.faBDue=0;t.optDue=0;t.plan={k:'win'};
+    const cur=G.coach[t.id].pc;
+    Object.assign(cur,{sal:80,sk:42,dv:43,yrs:2,age:45});
+    delete cur.cs;delete cur.clan;
+    if(ids.includes(t.id)||t.id===G.user)delete t.coachHireM;
+    else t.coachHireM=G.year*100+1;
+    const r=b3Of(t.id);
+    Object.assign(r,{uO:0,D:1500,cutO:0,gO:0,mo:0});
+    if(t.id===G.user)r.oMe=b3OpsNow(G.user);
+  }
+  return {c,clubs,ids};
+}
+T('[12-15 코치 재입찰] 유일한 제안은 요구 연봉, 여럿이면 응찰하고 같은 제안은 순서·조회·난수에 무관',()=>{
+  const {c,ids}=bid15Coach();
+  const solo=cmBidRace(c,[ids[0]]),s=JSON.stringify([c,G.teams,G.coach]),rng=__rngState();
+  const race=cmBidRace(c,ids),other=cmBidRace(c,ids.slice().reverse());
+  ok(solo.winner.sal===100&&!solo.winner.raises,'단독 인상');
+  ok(race.offers.length===3&&race.offers.some(a=>a.raises>0),'인상 없음');
+  ok(race.offers.every(x=>x.sal>=100&&x.sal<=130&&x.sal===cmPremSal(c,x.prem)),'상한 위반');
+  ok(JSON.stringify(race)===JSON.stringify(other)&&s===JSON.stringify([c,G.teams,G.coach])&&rng===__rngState(),'순서 또는 조회 부작용');
+  const quote=Object.fromEntries(race.offers.map(x=>[x.tid,x.sal]));
+  ok(cmContest(c,ids,quote).win===race.win,'최종 제안과 승자가 다름');
+});
+T('[12-15 코치 재입찰] 연봉 차액과 해지 정산 포함, 한도 직전 멈추고 계약금액·예산·현금은 각자 한 번 반영',()=>{
+  const {c,ids,clubs}=bid15Coach(),[a,b,d]=clubs;
+  d.b3.D=0;
+  const cost=cmBidCost(a.id,c.role,110);
+  a.b3.D=cost.need;
+  const book=cmBidLadder(c,a.id,c.role,Infinity);
+  ok(book.length===2&&book[1].sal===110&&cost.need>cost.sev&&cost.sev>0,'한계 제안 '+JSON.stringify(book)+' '+JSON.stringify(cost));
+  const rv=cmRivals(c);
+  ok(rv.some(r=>r.tid===a.id)&&rv.some(r=>r.tid===b.id)&&!rv.some(r=>r.tid===d.id),'자금 부족 구단 참여');
+  const r=cmBidRace(c,ids),t=team(r.win),x=r.winner,cur=G.coach[t.id].pc;
+  const cash=t.cash,room=b3Left(t.id,'o'),charge=cmBidCost(t.id,'pc',x.sal),left=b3Left(t.id,'s');
+  ok(r.offers.every(i=>cmBidFunds(i.tid,'pc',i.sal).ok),'무자금 인상');
+  withRng(15461,()=>cmAiTake(t.id,c,cur,x.sal));
+  ok(t.cash===cash-charge.sev&&b3Left(t.id,'o')===room-charge.need&&b3Left(t.id,'s')===left,'중복 청구');
+  ok(G.coach[t.id].pc===c&&c.sal===x.sal&&!G.cmarket.includes(c)&&!cmBidOpen(t.id,c),'낙찰 미반영');
+});
+T('[12-15 코치 재입찰] 사용자 제안은 고정되고 승리한 구단만 인상 연봉과 해지금 지급, 무리한 제안은 계약 전 차단',()=>{
+  const {c,clubs}=bid15Coach(),r=team(G.user).b3,cur=G.coach[G.user].pc;
+  const x=cmBidCost(G.user,'pc',130);
+  r.D=x.need-1;
+  const raw=JSON.stringify([G.coach,G.cmarket,G.teams,G.spend]),rng=__rngState();
+  const fail=hireCoach(c.id,1,{prem:.3});
+  ok(/운영비/.test(fail)&&JSON.stringify([G.coach,G.cmarket,G.teams,G.spend])===raw,'거절 뒤 장부·계약 변경 '+fail);
+  r.D=x.need;
+  const race=cmMyRace(c,.3,'pc'),cash=clubs.map(t=>t.cash),fee=G.spend.coach||0;
+  ok(race.offers.find(i=>i.tid===G.user).sal===130&&!race.offers.find(i=>i.tid===G.user).raises,'사용자 제안 자동 인상');
+  const msg=hireCoach(c.id,1,{prem:.3});
+  ok(G.coach[race.win].pc===c&&c.sal===race.winner.sal&&__rngState()===rng,'예측과 계약 불일치 '+msg);
+  if(race.win===G.user)ok(!msg&&!b3Left(G.user,'o')&&G.spend.coach===fee+x.sev,'직접 계약 예산 불일치');
+  else ok(msg.includes(tname(race.win))&&G.coach[G.user].pc===cur&&(G.spend.coach||0)===fee,'낙찰 실패 후 과금');
+  ok(clubs.every((t,k)=>t.id===race.win||t.cash===cash[k]),'다른 구단 과금');
+});
+T('[12-15 코치 재입찰] 월간 영입은 예산 안에 낙찰된 연봉으로만 계약, 관리 구단은 추가 인상 금지',()=>{
+  const {c,ids,clubs}=bid15Coach(),a=clubs[0]; G.aiTruth=0;
+  G.ownership=G.ownership||{};G.ownership.clubs=G.ownership.clubs||{};
+  G.ownership.clubs[a.id]={...G.ownership.clubs[a.id],review:{stage:'review'}};
+  const race=cmBidRace(c,ids);
+  ok(race.offers.find(x=>x.tid===a.id).sal===100,'관리 중 인상');
+  withRng(15462,()=>cmAiMonthly());
+  ok(G.coach[race.win].pc===c&&race.winner.sal===c.sal&&G.teams.filter(t=>G.coach[t.id].pc===c).length===1,'월간시장 낙찰 실패 '+race.win+' '+c.sal);
+});
+
+/* Quoted salaries must pass the same checks as the actual foreign signings. */
+function bid15Import(asia=false){
+  const {sign}=market15Imports();
+  const clubs=G.teams.filter(x=>x.id!==G.user).slice(0,3),ids=clubs.map(x=>x.id);
+  for(const x of clubs.concat([team(G.user)])){
+    for(const p of [...foreignOf(x.id)])dropP(p.id);
+    x.cash=24000;x.indie=false;x.plan={k:'win'};x.faBDue=x.optDue=0;
+    if(asia)for(const pitch of [true,true,false]){
+      const p=newForeign('용병',{team:x.id,isP:pitch});p.sal=500;p.fy=G.year;
+    }
+  }
+  const q=sign(true,asia?59:63);
+  q.fsrc='scout';q.fpub=G.day+15;q.fknow=[G.user,...ids];q.fprice=1;
+  q.foreign=asia?'아시아':'용병';q.fpkg=1;
+  q.ask=q.sal=USD*(asia?15:71);
+  G.fwatch=[];G.fDead={y:sponSeason(),by:{}};G.fRes=[];
+  worldReset();foPref(q);
+  return {q,clubs,ids};
+}
+T('[12-15 외국인 재입찰] 경쟁 구단만 실제로 인상, 개인·등록·연간 한도와 계약서 일치',()=>{
+  const {q,clubs,ids}=bid15Import();
+  const first=foRivals(q);
+  const s=JSON.stringify(G),rng=__rngState(),b=foRivals(q);
+  ok(b.length===3&&b.some(r=>r.raises>0&&r.g>r.start),'인상 없음 '+JSON.stringify(b.map(r=>[r.tid,r.g,r.i,r.raises])));
+  ok(s===JSON.stringify(G)&&rng===__rngState()&&JSON.stringify(b)===JSON.stringify(first),'조회 변경');
+  for(const r of b){
+    ok(ids.includes(r.tid)&&r.g+r.i<=foCap(q)&&!foreignCheck(r.tid,{...q,ask:r.g+r.i},r.up),'금액·비공개');
+    const plan=foBidPlan(r.tid,r.up);
+    ok(foBidCost(plan,r.g,r.i)<=plan.left&&foSignable(q,r.g,r.i,r.v,foFloor(q)),'실행 예산·선수 의사');
+  }
+  const win=b[0],opener=b[1].tid,before=clubs.map(t=>t.cash);
+  foAiContest(opener,q);
+  ok(q.team===win.tid&&q.sal===win.g&&(q.opt?.a||0)===win.i&&!G.fmarket.includes(q.id),'다른 금액에 계약');
+  ok(clubs.every((t,i)=>t.cash===before[i]),'협상 중 이중 현금 차감');
+});
+T('[12-15 외국인 재입찰] 아시아쿼터도 총액 상한에서 보장을 높이고 단독 후보는 자체 인상 금지',()=>{
+  const {q,ids}=bid15Import(true);
+  q.ask=q.sal=asiaCap();
+  const appeal=foAppeal;
+  try{
+    foAppeal=()=>({f:1,parts:[]});
+    const b=foRivals(q);
+    ok(b.length===3&&b.some(r=>r.raises&&r.start<r.g)&&b.every(r=>r.g+r.i===asiaCap()),'아시아 총액과 보장');
+    q.fknow=[G.user,ids[0]];
+    const a=foRivals(q);
+    ok(a.length===1&&a[0].g===a[0].start&&!a[0].raises,'단독 인상');
+    const high=foRivals(q,false,Infinity);
+    ok(high[0].raises>0&&high[0].g>a[0].g&&high[0].g+high[0].i<=asiaCap(),'직접 제안에 무대응');
+  }finally{foAppeal=appeal;}
+});
+T('[12-15 외국인 재입찰] 사흘 기다리는 제안은 다른 후보와 중복하지 않고 저장 후 실제 한도도 재검사',()=>{
+  const {q,ids}=bid15Import(),tid=ids[0];
+  q.fknow=[G.user,tid];
+  const orig=q.ask,g0=foRivals(q,false,Infinity);
+  const n=foNeg(q);n.dl=G.day+3;foBidLock(q,g0);
+  const p=newForeign('용병',{market:true,isP:true});p.ask=p.sal=orig;p.fpkg=p.fprice=1;
+  p.fsrc='scout';p.fpub=G.day+15;p.fknow=q.fknow.slice();setOvr(p,67);G.fmarket.push(p.id);
+  ok(foOtherBid(tid,p)&&!foRivals(p).length&&foRivals(q)[0]?.g===g0[0].g,'중복 약속 또는 인상 취소');
+  q.fneg=JSON.parse(JSON.stringify(n));
+  const budget=foBidPlan(tid);
+  G.fDead.by[tid]=budget.limit;
+  const spend=JSON.stringify(G.fDead);
+  ok(!foRivals(q).length,'방출 연봉 누락');
+  G.day=n.dl+1;foDaily();
+  ok(q.team==null&&!q.fneg?.bids&&!foOtherBid(tid,p)&&spend===JSON.stringify(G.fDead),'낙찰 실패 후 인원, 예약, 비용');
+});
+T('[12-15 외국인 재입찰] 영입 직전 한도가 줄면 기존 선수와 교체권 보존',()=>{
+  const {tid,t,h,sign}=market15Imports(true),q=sign(false,64);
+  q.fsrc='scout';q.fpub=G.day+20;q.fknow=[tid];q.fpkg=q.fprice=1;
+  q.ask=q.sal=USD*40;G.sea.fspend[tid]=1400;
+  const bids=foRivals(q,false,0,{tid,up:h.id});
+  ok(bids.length===1&&bids[0].up===h.id,'교체 조건 지정 누락');
+  const r=bids[0],plan=foBidPlan(tid,h.id),before=fReplUsed(tid);
+  G.sea.fspend[tid]+=plan.left-foBidCost(plan,r.g,r.i)+1;
+  const cash=t.cash,fee=G.sea.fspend[tid],rng=__rngState();
+  ok(aiForeignSign(tid,q,'',r)&&h.team===tid&&G.players[h.id]===h&&q.team==null,'부적격 낙찰 뒤 선방출');
+  ok(fee===G.sea.fspend[tid]&&cash===t.cash&&before===fReplUsed(tid)&&rng===__rngState(),'교체권·잔여액·난수');
+});
+T('[12-15 외국인 재입찰] 최대 재입찰을 반영한 추천 보장액과 실제 응답이 일치하고 약정액은 상한 이내',()=>{
+  const {q,ids}=bid15Import();
+  q.fknow=[G.user,ids[0]];q.ask=q.sal=50*USD;
+  const est=fAiEst;
+  try{
+    fAiEst=(id,p)=>p===q?56:est(id,p);
+    foNeg(q);
+    const high=foRivals(q,false,Infinity)[0],me=foAppeal(q,G.user,{rel:true});
+    ok(high&&high.raises>0,'재입찰 누락');
+    const g=foNeedG(q,0,Math.max(foFloor(q),high.v*1.01),me.f);
+    ok(g&&g<=foCap(q),'성립 가능한 제안 누락');
+    const x=foOffer(q.id,g,0,true);
+    ok(x.ok&&q.team===G.user&&q.sal===g&&!q.fneg,'추천과 실계약 불일치 '+x.msg);
+  }finally{fAiEst=est;}
+});
+T('[12-15 외국인 재입찰] 협상 재개 때 첫 제안의 인상 횟수와 한도를 보존',()=>{
+  const {q,ids}=bid15Import(),tid=ids[0],appeal=foAppeal,est=fAiEst;
+  q.ask=q.sal=70*USD;
+  try{
+    foAppeal=()=>({f:.85,parts:[]});
+    fAiEst=()=>64;
+    const open=1009,L=foBidLadder(tid,q,null,open);
+    ok(L.length>=2&&L[0].stage>0,'선수 하한 경계가 있는 조건 '+JSON.stringify(L));
+    const n=foNeg(q);n.dl=G.day+3;
+    for(let i=0;i<L.length;i++){
+      foBidLock(q,[{...L[i],raises:i}]);
+      const prior=JSON.parse(JSON.stringify(n.bids[tid]));
+      const R0=foBidLadder(tid,q,null,foCap(q),prior);
+      ok(R0.length===L.length-i&&R0.every((b,j)=>b.g===L[i+j].g&&b.i===L[i+j].i&&b.stage===L[i+j].stage),'재개 때 상한 또는 제안 단계 변경');
+    }
+  }finally{foAppeal=appeal;fAiEst=est;}
+});
+
+T('[12-15 외국인 재입찰] 교체 추진 구단이 경쟁에서 져도 기존 선수·방출 연봉·교체권을 보존',()=>{
+  const {t,tid,h,sign}=market15Imports(),q=sign(false,69),appeal=foAppeal;
+  const rival=G.teams.find(x=>x.id!==G.user&&x.id!==tid);
+  for(const p of [...foreignOf(rival.id)])dropP(p.id);
+  for(const pitch of [true,true]){
+    const p=newForeign('용병',{isP:pitch,team:rival.id});p.sal=300;p.fy=G.year;
+  }
+  q.fsrc='scout';q.fpub=G.day+12;q.fknow=[tid,rival.id];rival.cash=25000;worldReset();
+  const charged=fDeadOf(tid,G.year),fee=t.cash,held=fReplUsed(tid);
+  try{
+    foAppeal=(p,id)=>({f:id===tid?.92:1.15,parts:[]});
+    const book=foRivals(q,false,0,{tid,up:h.id});
+    ok(book.length===2&&book[0].tid===rival.id&&book.some(x=>x.raises),'경쟁 준비');
+    const taken=aiForeignUpgradeClub(t);
+    ok(!taken&&q.team===rival.id&&q.sal===book[0].g&&G.players[h.id]===h&&h.team===tid,'패한 구단에서 선방출');
+    ok(fDeadOf(tid,G.year)===charged&&fReplUsed(tid)===held&&t.cash===fee,'패한 구단 비용과 교체권');
+  }finally{foAppeal=appeal;}
+});
+
+T('[12-15 외국인 재입찰] 빈자리 없는 두 구단도 각자 기존 타자와 비교해 경쟁하고 낙찰 구단만 교체',()=>{
+  const {t,tid,h,sign}=market15Imports(),q=sign(false,69);
+  const r=G.teams.find(x=>x.id!==G.user&&x.id!==tid&&!x.indie&&fMaxYB(x.id)===3);
+  for(const p of [...foreignOf(r.id)])dropP(p.id);
+  r.cash=25000;r.faBDue=r.optDue=0;
+  const before=new Map([[tid,h]]);
+  for(const [isP,val] of [[true,56],[true,63],[false,57]]){
+    const p=newForeign('용병',{team:r.id,isP});
+    p.sal=500;p.rsy=0;p.fy=G.year;setOvr(p,val);
+    delete p.fjD;delete p.fCtY;delete p.fMulti;delete p.opt;
+    if(!isP)before.set(r.id,p);
+  }
+  newForeign('아시아',{team:r.id,isP:true});
+  q.fsrc='scout';q.fpub=G.day+12;q.fknow=[tid,r.id];q.fpkg=1;worldReset();
+  ok(!fNeed(tid)&&!fNeed(r.id),'빈자리 없는 두 구단 준비');
+  const bids=foRivals(q);
+  ok(bids.length===2&&bids.some(x=>x.raises)&&bids.every(x=>x.up===before.get(x.tid).id),'자기 구단 타자와 비교하지 않음 '+JSON.stringify(bids.map(x=>[x.tid,x.up,x.raises])));
+  const [win,lose]=bids,dead=fDeadOf(win.tid,G.year),orig=fDeadOf(lose.tid,G.year);
+  foAiContest(lose.tid,q,lose.up);
+  ok(q.team===win.tid&&q.sal===win.g&&fDeadOf(win.tid,G.year)===dead+500,'승자 기록');
+  ok(before.get(lose.tid).team===lose.tid&&fDeadOf(lose.tid,G.year)===orig,'패자 비용');
+  const next=sign(true,77);next.fsrc='scout';next.fpub=G.day+5;next.fknow=[win.tid];
+  ok(!aiWinterUpgrade(team(win.tid))&&!foRivals(next).length,'같은 날 추가 교체');
+});
+T('[12-15 외국인 재입찰] 재정상 불가능한 관찰 명단 입찰은 알림·협상 기한·휴식·후보를 변경하지 않음',()=>{
+  const {q,ids}=bid15Import(),tid=ids[0];
+  q.fknow=[G.user,tid];G.fwatch=[{id:q.id,since:G.day}];
+  const n=foNeg(q);n.cool=G.day+6;n.n=2;
+  const was=JSON.stringify(n),m=G.mail.length;
+  G.fDead.by[tid]=foBidPlan(tid).limit;
+  ok(!foCutIn(tid,q)&&q.fcut==null&&q.fneg===n&&JSON.stringify(n)===was&&m===G.mail.length,'미충족 협상 기한 부여');
+  delete G.fDead.by[tid];q.fge=1;
+  ok(!foRivals(q).length&&!foCutIn(tid,q),'개장 전 관찰 후보와 계약');
+  delete q.fge;
+  ok(foCutIn(tid,q)&&q.fneg.bids[tid]&&q.fneg.cool==null,'정상 제안 누락');
+  const length=foreignOf(tid).length;
+  aiForeignFill(tid);ok(q.team==null&&foreignOf(tid).length===length,'기한 내 다른 선수 중복 계약');
+});
+T('[12-15 외국인 재입찰] 2월 자동 충원도 동일한 경쟁 조건을 적용',()=>{
+  const {q,ids}=bid15Import();
+  const bids=foRivals(q);
+  ok(bids.length===3&&bids.some(r=>r.raises),'준비');
+  const win=bids[0],tid=ids.find(x=>x!==win.tid);
+  ok(aiForeignPick(tid)===q,'같은 후보');
+  aiForeignFill(tid);
+  ok(q.team===win.tid&&q.sal===win.g&&(q.opt?.a||0)===win.i&&!foreignOf(tid).includes(q),'충원이 경쟁을 무시함');
+});
+
+T('[12-15 코치 재입찰] 다른 구단 코치 이적은 원 소속 보상금과 기존 코치 계약 정산금을 함께 확인',()=>{
+  const {A,mine,ai}=mv1119(12,1);
+  const U=G.user;
+  const rr={id:mine.id,role:'pc',tid:A,to:'pc',sal:90,exp:G.day+7,from:U,occ:ai.id};
+  for(const id of [A,U]){
+    team(id).cash=30000;team(id).indie=false;
+    const r=b3Of(id);Object.assign(r,{uO:0,D:0,cutO:0,gO:0,mo:0});
+    if(id===U)r.oMe=b3OpsNow(U);
+  }
+  const comp=coachPoachComp(mine),x=cmBidFunds(A,'pc',rr.sal,comp);
+  ok(x.need>comp&&x.sev>0&&comp>0&&!x.ok,'정산금과 보상금 사전 확인');
+  const before=team(A).cash,sal=mine.sal,log=G.spend.coachCompIn||0;
+  G.cmRaid=[rr];cmLet(rr.id);
+  ok(G.coach[A].pc===ai&&G.coach[U].pc===mine&&mine.sal===sal&&team(A).cash===before,'미충족 이적');
+  const msg=mv1119_sure(()=>poachCoach(A,'pc','pc'));
+  ok(msg.includes('운영비')&&G.coach[A].pc===ai&&G.coach[U].pc===mine,'단장이 예산 초과 '+msg);
+  b3Of(A).D=x.need;G.cmRaid=[rr];cmLet(rr.id);
+  ok(G.coach[A].pc===mine&&mine.sal===rr.sal&&b3Of(A).uO===x.need,'확정 운영비');
+  ok(team(A).cash===before-comp-x.sev&&G.spend.coachCompIn===log+comp,'보상금은 원 구단에 한 번만 이체');
 });
 `;
 async function main(){

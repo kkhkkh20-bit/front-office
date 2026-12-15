@@ -57,7 +57,7 @@ function contractMoneyPreview(scope){
     replace('.ng-sum');replace('.ng-tot');replace('.ng-fin-check');const fresh=[...template.content.querySelectorAll('.ngr')];host.querySelectorAll('.ngr').forEach((row,i)=>{if(!fresh[i])return;row.className=fresh[i].className;const old=row.querySelector('.ngd'),next=fresh[i].querySelector('.ngd');if(old&&next)old.replaceWith(next);});
     host.querySelectorAll('[data-ngr]').forEach(el=>{const v=UI.ngt.T[el.dataset.ngr];el.max=Math.max(+el.max,v);el.value=v;});
   }else {
-    for(const selector of ['.fo-total','.fo-cmp','.fo-error'])replace(selector);
+    for(const selector of ['.fo-total','.fo-cmp','.fo-error','[data-import-race]'])replace(selector);
     host.querySelectorAll('[data-money-convert]').forEach(el=>el.textContent=usdT0(UI.fo[el.dataset.moneyConvert]));
     const next=template.content.querySelector('[data-a="foGo"]'),old=host.querySelector('[data-a="foGo"]');if(old&&next)old.disabled=next.disabled;
   }

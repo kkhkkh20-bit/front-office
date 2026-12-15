@@ -42,11 +42,44 @@ function foListErr(q){ const e=foListErr0(q); return e&&foYBOk(q)?'':e; }
 function foRefuseKind(e){ e=e||''; return /한국행을 생각하지 않/.test(e)?'kor':/보장 계약|계약 해제|바이아웃|무상 방출/.test(e)?'ct':/검토 기간이 아닙니다|검토 기한/.test(e)?'win':/명단에서 빠져/.test(e)?'gone':/소속이 바뀌|계약이 바뀌|기회가 끝|다시 문의해야/.test(e)?'chg':/확인할 수 없어/.test(e)?'unk':''; }
 /* 경쟁 구단 제안(가장 강한 순) */
 /* 경쟁 구단 제시액: 관심 구단이 많을수록 값이 오른다(실제 KBO: S급 신규 외국인은 대부분 상한 100만 달러 근처). 3주 넘게 지켜본 구단(우리·AI 같은 규칙, 사용자 11-17 관찰 소문)도 관심 구단으로 센다. 예전: 우리가 관찰만 하면 한 곳 더 */
-function foRivals(q,includeUser=false){ const cap=foCap(q); let T=foRivalTeams(q,includeUser), R=[]; const Wt=fWatchers(q); for(const tid of foEliteTeams(q,includeUser))if(!T.includes(tid))T.push(tid); /* owner 11-25: an elite-rated candidate draws every club with a matching need */
-  for(let g=0;g<10;g++){ const n=new Set([...T,...Wt]).size; const up=1+.07*Math.max(0,n-1);
-    R=T.map(tid=>{ const tot=Math.min(cap,Math.max(Math.round(q.ask*up*(1+.03*hn('fr'+tid,q.id))),foEliteBid(tid,q))); /* value bid for elite-rated candidates (owner 11-25) */ { const a0=q.ask; q.ask=tot; const e=foreignCheck(tid,q,foUp(tid,q)); q.ask=a0; if(e)return null; } /* 제시 총액으로 계약할 수 없는 구단은 경쟁자가 아니다(검수 11-09b) */ const g=Math.round(tot*.85/USD)*USD, i=Math.max(0,tot-g); const A=foAppeal(q,tid); return {tid,g,i,f:A.f,parts:A.parts,v:foVal(g,i)*A.f}; }).filter(Boolean);
-    if(R.length===T.length)break; T=R.map(r=>r.tid); } /* 감당 못 해 빠진 구단은 다른 구단 제시액도 올리지 않는다: 남은 구단 수로 다시 계산(검수 11-09zl) */
-  return R.sort((a,b)=>b.v-a.v); }
+function foRivals(q,includeUser=false,manual=0,extra=null){
+  if(q.fge||q.team!=null)return [];
+  const cap=foCap(q),watched=fWatchers(q),live=q.fneg?.bids||{};
+  const ids=new Set([...foRivalTeams(q,includeUser),...foEliteTeams(q,includeUser)]);
+  if(extra)ids.add(extra.tid);
+  // A funded response remains in play until its deadline. Never replace
+  // somebody else if the named incumbent left during the wait.
+  for(const [id,b] of Object.entries(live)){
+    if(b.kind===q.foreign&&(+id!==G.user||includeUser)&&team(+id)&&fKnows(+id,q))ids.add(+id);
+  }
+  const upgrades=new Map();
+  for(const t of G.teams){
+    if(ids.has(t.id)||t.id===G.user&&!includeUser)continue;
+    const up=aiImportChallenge(t,q);
+    if(up!=null){ids.add(t.id);upgrades.set(t.id,up);}
+  }
+  const plans=[];
+  for(const tid of ids){
+    if(!team(tid)||!fKnows(tid,q))continue;
+    const held=live[tid]?.kind===q.foreign?live[tid]:null;
+    const up=held?held.up:extra?.tid===tid?extra.up:upgrades.get(tid)??foUp(tid,q);
+    if(up!=null&&G.players[up]?.team!==tid||foOtherBid(tid,q))continue;
+    plans.push({tid,up,held});
+  }
+  let active=plans;
+  for(;;){
+    const n=new Set([...active.map(x=>x.tid),...watched]).size;
+    const mul=1+.07*Math.max(0,n-1),books=[];
+    for(const {tid,up,held} of active){
+      const opening=Math.min(cap,Math.max(Math.round(q.ask*mul*(1+.03*hn('fr'+tid,q.id))),foEliteBid(tid,q)));
+      const bids=foBidLadder(tid,q,up,opening,held);
+      if(bids.length)books.push(bids);
+    }
+    if(books.length===active.length)return foBidRace(books,manual);
+    const funded=new Set(books.map(b=>b[0].tid));
+    active=active.filter(x=>funded.has(x.tid));
+  }
+}
 /* 선수가 받아들이는 기준: 요구액을 보통 구단에서 보장 85% + 인센티브 15%로 받는 정도 */
 /* Personal cash terms bound appeal discounts; this is a quoted player demand,
    not a KBO regulation. Old active talks, renewals and Asia quota retain terms. */
@@ -64,7 +97,7 @@ function foOffer(id,g,i,rel,yb){ rel=!!rel; { const q0=G.players[id]; if(yb&&q0&
   g=Math.round(g); i=Math.round(Math.max(0,i)); const cap=foCap(q); if(g+i>cap)return {ok:false,msg:`신규 계약은 보장과 인센티브를 합쳐 ${Math.round(cap/USD)}만 달러(${money(cap)})까지입니다.`};
   const ask0=q.ask; q.ask=g+i; const err=foreignCheck(G.user,q); q.ask=ask0; if(err)return {ok:false,msg:err};
   const N=foNeg(q); { const pw=foPackageWhy(q,g,i); if(pw)return {ok:false,msg:pw}; } /* 최소 총액 미달은 제안 횟수를 쓰기 전에 알린다(봄 리뷰 12-02) */ if(N.cool>G.day)return {ok:false,msg:`${q.name} 측이 ${dmd(N.cool)}까지 협상을 쉬자고 합니다.`}; if(N.n>=3)return {ok:false,msg:`이번 주 제안은 세 번까지입니다. ${dmd(N.wk+7)}에 다시 제안할 수 있습니다.`};
-  N.n++; N.last=G.day; N.yb=!!q._fyb; /* 마지막 제안의 슬롯: 기한이 지나면 경쟁 구단도 그 슬롯 기준으로 */ const me=foAppeal(q,G.user,{rel}); const v=foVal(g,i)*me.f; const R0=foRivals(q); const best=R0[0]; const floor=foFloor(q); const target=Math.max(floor,best?best.v*1.01:0),packageWhy=foPackageWhy(q,g,i);
+  N.n++; N.last=G.day; N.yb=!!q._fyb; /* 마지막 제안의 슬롯: 기한이 지나면 경쟁 구단도 그 슬롯 기준으로 */ const me=foAppeal(q,G.user,{rel}); const v=foVal(g,i)*me.f; const R0=foRivals(q,false,v); const best=R0[0]; const floor=foFloor(q); const target=Math.max(floor,best?best.v*1.01:0),packageWhy=foPackageWhy(q,g,i);
   const riv=best?`${R0.length}개 구단이 관심을 보이고 있고, 가장 적극적인 곳은 ${tshort(best.tid)}(보장 ${usdT(best.g)} + 인센티브 ${usdT(best.i)}, 구단 매력 ${Math.round((best.f-1)*100)>=0?'+':''}${Math.round((best.f-1)*100)}%)입니다.`:'아직 다른 구단 제안은 없습니다.';
   if(foSignable(q,g,i,v,target)){ const err=signForeignT(G.user,id,g,i); if(err)return {ok:false,msg:err}; delete q.fneg; if(rel){ q.fRel=true; story(q,'계약 조항: 재계약하지 않으면 보류권 해제(국내 다른 구단과 계약 가능)','move'); } /* 외국인 계약은 국내 에이전시 친분을 올리지 않는다(계약 1단계: 예전에는 agentOf로 국내 에이전시가 붙어 친분이 올랐다) */ return {ok:true,msg:`${q.name} 측이 사인했습니다. 보장 ${usdT(g)}(${money(g)})${i?` + 인센티브 ${usdT(i)}`:''}.${best?` ${tshort(best.tid)}도 노렸지만 우리를 택했습니다.`:''}`}; }
   /* 낮게 부르면 분위기가 나빠진다 */
@@ -72,7 +105,11 @@ function foOffer(id,g,i,rel,yb){ rel=!!rel; { const q0=G.players[id]; if(yb&&q0&
   if(N.mood<40){ N.cool=N.dl>G.day?Math.min(G.day+7,N.dl):G.day+7; /* 기다려 주는 기한 안에 한 번은 답할 수 있게(검수 11-09zl) */ N.mood=55; return {ok:false,msg:`${q.name} 측: "조건 차이가 너무 큽니다. 일주일 뒤에 다시 이야기하시죠." ${riv}`}; }
   if(best&&!N.dl&&foDL()>G.day){ N.dl=foDL(); N.dlT=best.tid; } /* 등록 마감 뒤로 약속하지 않는다(검수 11-09b) */
   const okT=(g,ii)=>{ if(g==null)return null; const a0=q.ask; q.ask=g+ii; const e=foreignCheck(G.user,q); q.ask=a0; return e?null:g; }; /* 구단 외국인 총액 한도로 다시 막히는 금액은 안내하지 않는다(검수 11-09s) */
-  const ng=okT(foNeedG(q,i,target,me.f),i), ng0=i>0?okT(foNeedG(q,0,target,me.f),0):null;
+  // An offer high enough to win has to survive every remaining counter.
+  // An infinite fixed bid visits those same finite, funded steps.
+  foBidLock(q,R0);
+  const last=best?foRivals(q,false,Infinity)[0]:null,finalTarget=Math.max(floor,last?last.v*1.01:0);
+  const ng=okT(foNeedG(q,i,finalTarget,me.f),i), ng0=i>0?okT(foNeedG(q,0,finalTarget,me.f),0):null;
   const why=packageWhy?packageWhy:best&&best.v>floor?`${tshort(best.tid)} 조건이 더 좋습니다`:'요구 조건에 못 미칩니다';
   const pfT=`${q.name}은(는) ${String(FO_PREF[me.pref]||'').replace(/원함$/,'원')}합니다.`;
   const how=ng!=null?`${i>0?'인센티브를 그대로 두면 ':''}보장 ${usdT(ng)}(${money(ng)}) 이상이면 사인하겠다고 합니다.${ng0!=null&&ng0<ng+i?` 인센티브를 빼면 보장 ${usdT(ng0)}로도 됩니다.`:''}`:ng0!=null?`보장을 늘리고 인센티브를 줄여야 합니다. 인센티브 없이 보장 ${usdT(ng0)}면 사인합니다.`:`상한 ${Math.round(cap/USD)}만 달러와 남은 외국인 총액 한도 안에서는 ${best?tshort(best.tid)+' 조건을':'요구 조건을'} 넘기 어렵습니다. 우리 구단 매력이 부족합니다.`;
@@ -84,11 +121,18 @@ function signForeignT(tid,id,g,i){ const p=G.players[id]; if(!p)return '외국�
   if(tid===G.user)story(p,`계약 조건: 보장 ${money(g)}${i?` + 인센티브 ${money(i)}(규정 출전 시)`:''}`,'move'); return ''; }
 /* 기다려 준 기한이 지나면 가장 강한 경쟁 구단으로 간다 */
 function foDaily(){ for(const id of [...(G.fmarket||[])]){ const q=G.players[id]; if(!q||q.team!=null||!q.fneg||!q.fneg.dl||q.fneg.dl>=G.day)continue; const dl=q.fneg.dl; delete q.fneg.dl;
-    const yb=!!q.fneg.yb, Y=f=>yb?fAsYB(q,f):f(); /* 일반 슬롯으로 줄다리기한 아시아쿼터 후보는 경쟁도 일반 슬롯 기준(카페 11-21) */ const R0=Y(()=>foRivals(q)); let b=null; if(foreignOpen())for(const r of R0){ G._foNegSign=true; try{ Y(()=>aiForeignSign(r.tid,q,'',r)); }finally{ G._foNegSign=false; } if(q.team===r.tid){ b=r; break; } } /* 우리와 줄다리기하던 후보의 계약은 아래 결과 알림 하나로(플레이 리뷰 11-12: 같은 계약에 메일 3통) */ if(q.fneg)delete q.fneg.cut; if(!b)continue; /* 1순위가 한도 등으로 못 하면 다음 구단(검수 11-06). 아무도 못 하면 시장에 남는다. 경쟁 소식 전에 낸 제안은 답으로 세지 않는다(검수 11-09zl) */ note('외국인',`${q.name}이(가) ${tname(b.tid)}과(와) 계약했습니다. ${q.fcut!=null&&!(q.fneg.last>=q.fcut)?`${dmd(dl)}까지 끼어들 기회가 있었지만 우리는 제안하지 않았습니다.`:`${dmd(dl)}까지 기다려 줬지만 우리 조건이 ${tshort(b.tid)}보다 못했습니다.`}`); } }
+    const yb=!!q.fneg.yb, Y=f=>yb?fAsYB(q,f):f(); /* 일반 슬롯으로 줄다리기한 아시아쿼터 후보는 경쟁도 일반 슬롯 기준(카페 11-21) */ const R0=Y(()=>foRivals(q)); let b=null; if(foreignOpen())for(const r of R0){ G._foNegSign=true; try{ Y(()=>aiForeignSign(r.tid,q,'',r)); }finally{ G._foNegSign=false; } if(q.team===r.tid){ b=r; break; } } /* 우리와 줄다리기하던 후보의 계약은 아래 결과 알림 하나로(플레이 리뷰 11-12: 같은 계약에 메일 3통) */ if(q.fneg){delete q.fneg.cut;delete q.fneg.bids;} if(!b)continue; /* 1순위가 한도 등으로 못 하면 다음 구단(검수 11-06). 아무도 못 하면 시장에 남는다. 경쟁 소식 전에 낸 제안은 답으로 세지 않는다(검수 11-09zl) */ note('외국인',`${q.name}이(가) ${tname(b.tid)}과(와) 계약했습니다. ${q.fcut!=null&&!(q.fneg.last>=q.fcut)?`${dmd(dl)}까지 끼어들 기회가 있었지만 우리는 제안하지 않았습니다.`:`${dmd(dl)}까지 기다려 줬지만 우리 조건이 ${tshort(b.tid)}보다 못했습니다.`}`); } }
 /* 우리 관찰 명단 후보를 AI 구단이 데려가려 하면 바로 끝내지 않고 사흘 끼어들 기한을 준다(사용자 피드백 11-09f: '하이재킹 당했습니다'로 끝나 허무함).
    기한에는 다른 구단도 못 데려가고(foHeld), 기한이 지나면 foDaily가 기존 점수로 가장 강한 구단에 보낸다. 관찰 명단만, 한 선수당 한 번만 */
 function foCutIn(tid,q,up){ if(G.unemp||tid===ME()&&delegatedForeign()||!q||q.team!=null||q.fcut!=null||!fwatchOn(q.id)||foHeld(q))return false; const dl=foDL(); if(dl<=G.day)return false;
-  q.fcut=G.day; const N=foNeg(q); N.dl=dl; N.dlT=tid; N.yb=!!q._fyb; N.cut={tid,up:up??(fNeed(tid)||{}).up}; delete N.cool; /* 영입을 추진한 구단(교체 대상 포함)은 경쟁자로 남고, 새 기한 동안 협상 휴식은 풀린다(검수 11-09zl) */ const r=foRivals(q).find(x=>x.tid===tid); const tot=r?r.g+r.i:Math.min(foCap(q),q.ask);
+  if(foOtherBid(tid,q)||q.fge)return false;
+  // Set a deadline and lift a cooling period only for a funded offer.
+  const cut={tid,up:up??(fNeed(tid)||{}).up},prior=q.fneg;
+  if(prior)q.fneg={...prior};
+  const N=foNeg(q),book=foRivals(q,false,0,cut),r=book.find(x=>x.tid===tid);
+  if(!r){if(prior)q.fneg=prior;else delete q.fneg;return false;}
+  q.fcut=G.day;N.dl=dl;N.dlT=tid;N.yb=!!q._fyb;N.cut=cut;delete N.cool;
+  foBidLock(q,book);const tot=r.g+r.i;
   mail('스카우트팀장',`${tshort(tid)}, 관찰 후보 ${q.name}와(과) 협상 중`,`${tname(tid)}이(가) 관찰 명단의 ${q.name}(${posLabel(q)}, ${q.age}세)과(와) 계약을 앞두고 있습니다. 제시액은 약 ${Math.round(tot/USD/5)*5}만 달러 수준으로 들립니다. 관심 있으면 ${dmd(dl)}까지 제안하세요. 선수가 두 구단 조건을 비교해 고릅니다.`,{imp:true,easyOk:true,kind:'외국인',ref:q.id,acts:[{l:`${q.name} 보고 제안`,a:'player',v:q.id},{l:'외국인 시장',a:'go',v:'transfer:foreign'}]});
   return true; }
 /* AI 구단은 우리와 협상 중인(기다려 주는) 선수를 그 기간에는 데려가지 않는다 */
