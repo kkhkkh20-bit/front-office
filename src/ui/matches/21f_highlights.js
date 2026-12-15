@@ -158,7 +158,7 @@ function castSegment(g,q,total){
     <div class="cs-hl-side">${castBadge(tid,46)}</div>
     <div class="cs-hl-copy"><header><b>${head}</b><span>${esc(castSituation(b))}</span></header>
      <span>${esc(match.text+balls)}${match.context?' <i>· '+esc(match.context)+'</i>':''}</span></div>
-    <div class="cs-hl-index"><span>${UI.cast?.recap?'하이라이트':castModeLabel(UI.cast?.mode)}</span><b>${q.n}<small> / ${total}</small></b></div>
+    <div class="cs-hl-index"><span>${q.cue?esc(q.cue):UI.cast?.recap?'하이라이트':castModeLabel(UI.cast?.mode)}</span><b>${q.n}<small> / ${total}</small></b></div>
   </section>`;
 }
 // Estimate the change from this play only. Never count plays skipped by a cut

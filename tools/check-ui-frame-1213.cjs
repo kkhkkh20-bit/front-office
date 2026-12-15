@@ -275,6 +275,17 @@ function inspectFrame([route,variant]){
     }
     if(pc&&innerHeight>=680)for(const el of all('.an-people,.an-columns'))check(el.scrollHeight<=el.clientHeight+1,'nested analyst scroll');
   }
+  if(route==='gp:prep'){
+    const board=one('.gpb-root');
+    check(board.scrollWidth<=board.clientWidth+1,'preparation width');
+    check(all('.gpb-advice').length===4,'one opinion per staff role');
+    if(innerWidth>900)check(all('.gpb-slot').length===9,'starting nine');
+    else check(!!one('.gpb-switch [data-v="line"]'),'lineup switch');
+    if(innerHeight>540){
+      check(board.scrollHeight<=board.clientHeight+2,'preparation height');
+      for(const button of all('.gpb-switch button,.gpb-actions button'))check(clickReady(button),'unreachable '+button.textContent);
+    }
+  }
   if(route==='gp:def'){
     const wrap=box(one('.fmp-box')),cards=all('.fmp-at .fmc');
     check(cards.length>=8,'defense field missing cards');
@@ -347,7 +358,7 @@ async function run(){
         const height=heights[width], testActions=width===1366||width===390;
         await page.setViewportSize({width,height});await settle(230);
         let batterShape;
-        for(const route of ['player:bat','player:pit','player:foreign','player:story','staff:coachCard','staff:managerCard','staff:scoutCard','staff:analystCard','staff:coachMarket','staff:train','staff:trainDefense','roster:status','roster:mil','trade:market','staff:anl9','staff:uneven','staff:single','gp:def','inbox',...(!phone?['staff:data','club:inv']:[]),!phone?'transfer:signed':'transfer:net']){
+        for(const route of ['player:bat','player:pit','player:foreign','player:story','staff:coachCard','staff:managerCard','staff:scoutCard','staff:analystCard','staff:coachMarket','staff:train','staff:trainDefense','roster:status','roster:mil','trade:market','staff:anl9','staff:uneven','staff:single','gp:prep','gp:def','inbox',...(!phone?['staff:data','club:inv']:[]),!phone?'transfer:signed':'transfer:net']){
           if(!routes.test(route))continue;
           const tag=width+' '+route, measure=async variant=>{
             checkBounds(await page.evaluate(pageEdge),tag);

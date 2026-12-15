@@ -8,8 +8,8 @@ function gpTraceStart(S){
   const s=S[me], opp=S[me==='h'?'a':'h'], L=gpCur(s.tid)?.L;
   const hand=opp.sp?.th==='좌'?'L':'R', line=L?.['ln'+hand];
   const planned=line?.map(([id,pos])=>[id,pos,G.players[id]?.name||'빈자리']);
-  const rules=s.gpField?.rules?.slice(0,-1).map(r=>[GP_FIELD_CONDITIONS[r.condition],0])||[];
-  s.gpTrace={hand,planned,cap:gpCapOf(s),tac:{...s.tac},events:[],field:{},rules,
+  const rules=s.gpField?.rules?.slice(0,-1).map((r,i)=>[`${i+1}순위 ${GP_FIELD_CONDITIONS[r.condition]}`,0])||[];
+  s.gpTrace={hand,planned,cap:gpCapOf(s),tac:{...s.tac},events:[],scored:[],field:{},rules,
     agreed:L?Object.keys(L).filter(k=>k!==(hand==='L'?'lnR':'lnL')):[]};
 }
 /* Count the resolved formation, not just announcements: the same formation
@@ -33,6 +33,14 @@ function gpTraceField(s,row,index){
   }
 }
 const gpInning=h=>`${Math.floor(h/2)+1}회${h%2?'말':'초'}`;
+/* Restrict scoring credit to the same trip around the bases. A runner
+   thrown out can hit again and score in the very same half-inning. */
+function gpHomePlay(T,plays,[,h,start],id){
+  const score=T.scored?.find(([half,i,pid])=>half===h&&i>=start&&pid===id);
+  if(!score||!plays?.[score[1]])return null;
+  for(let i=start;i<=score[1];i++)if(plays[i]?.[1]===id)return null;
+  return score[1];
+}
 function gpReviewMake(rec,s){
   const T=s.gpTrace;
   if(!T)return null;
@@ -51,34 +59,55 @@ function gpReviewMake(rec,s){
   });
   const order=T.planned?`합의한 타순·위치 ${9-mismatches.length}/9명 일치`:'감독이 정한 타순';
   add(`${gpHandText(T.hand)} 상대 · ${order}`,[top,...mismatches].join(' / '));
-  const sb=box.bat.reduce((n,b)=>n+b.sb,0), cs=box.bat.reduce((n,b)=>n+b.cs,0);
+  const arrived=new Set(), homePlay=(e,id)=>{
+    const i=gpHomePlay(T,rec.pbp,e,id);
+    if(i!=null)arrived.add(i);
+    return i!=null;
+  };
   /* A wild pitch, passed ball or throwing error is also encoded as an 'SB'
      row with an extra tag. Only the steal calls identify the real attempts. */
-  const steals=events('st').map(play).filter(r=>r&&(r[1]==='SB'||r[1]==='CS')&&!r[5]);
-  const sti=steals.map(r=>`${gpInning(r[0])} ${bat(r[2])?.n||'주자'} ${r[1]==='SB'?'성공':'실패'}`);
-  add(`도루 ${level('st')}`,sb+cs?`${sb+cs}번 시도 · ${sb}성공 ${cs}실패`+(sti.length?' / '+sti.slice(0,3).join(', '):''):'시도 없음');
-  const bunts=events('bu').map(play).filter(Boolean);
-  const sac=bunts.filter(r=>r[3]==='SAC').length, buntHits=bunts.filter(r=>r[3]==='1B').length;
-  add(`희생번트 ${level('bu')}`,!N.bu?'시도 없음':`${N.bu}번 시도 · 희생 성공 ${sac}번 · 번트 안타 ${buntHits}개`);
+  const steals=events('st').filter(e=>{const r=play(e);return r&&(r[1]==='SB'||r[1]==='CS')&&!r[5];});
+  const sb=steals.filter(e=>play(e)[1]==='SB').length, cs=steals.length-sb;
+  const sti=steals.map(e=>{
+    const r=play(e), out=r[1]==='CS';
+    const base=out?'실패':(r[4]?.[2]===r[2]?'3루':'2루')+' 도루 성공';
+    return `${gpInning(r[0])} ${bat(r[2])?.n||'주자'} ${base}${!out&&homePlay(e,r[2])?' 후 홈인':''}`;
+  });
+  add(`도루 ${level('st')}`,steals.length?`${steals.length}번 시도 · ${sb}성공 ${cs}실패 / `+sti.join(', '):'시도 없음');
+  const bunts=events('bu').filter(e=>play(e)), sacs=bunts.filter(e=>play(e)[3]==='SAC');
+  const buntHits=bunts.filter(e=>play(e)[3]==='1B').length;
+  const bunted=sacs.map(e=>{
+    const r=play(e), scored=r[5].filter(id=>id&&homePlay(e,id)).map(id=>bat(id)?.n||'주자');
+    return `${gpInning(r[0])} ${bat(r[1])?.n||'타자'} 희생 후 ${scored.length?scored.join('·')+' 홈인':'진루 주자 득점 없음'}`;
+  });
+  add(`희생번트 ${level('bu')}`,!N.bu?'시도 없음':[`${N.bu}번 시도 · 희생 성공 ${sacs.length}번 · 번트 안타 ${buntHits}개`,...bunted].join(' / '));
   const pinch=events('ph').map(play).filter(r=>r&&bat(r[1]));
   const outcome={K:'삼진',OUT:'아웃',DP:'병살',BB:'볼넷',HBP:'몸에 맞는 공',SAC:'희생번트','1B':'안타','2B':'2루타','3B':'3루타',HR:'홈런'};
   const phText=pinch.map(r=>`${gpInning(r[0])} ${bat(r[1]).n} ${gamePA(r).error?'실책 출루':outcome[r[3]]||r[3]}${r[6]?' ('+r[6]+'득점)':''}`);
   add(`대타 ${level('ph')}`,N.ph?`${N.ph}명 기용${s.php?' · 1순위 '+(N.php||0)+'회':''}`+(phText.length?' / '+phText.join(', '):''):'기용 없음');
-  const runners=events('pr').map(([,h,i])=>box.changes.find(q=>q.at===i&&q.half===h&&q.runner)?.runner?.[2]).map(bat).filter(Boolean);
-  if(N.pr||T.tac.pr!==1)add(`대주자 ${level('pr')}`,runners.length?runners.map(x=>`${x.n} 투입 · 경기 ${x.r}득점`).join(' / '):'기용 없음');
+  const runners=events('pr').map(e=>{
+    const [,h,i]=e, id=box.changes.find(q=>q.at===i&&q.half===h&&q.runner)?.runner?.[2];
+    return id?`${gpInning(h)} ${bat(id)?.n||'대주자'} 투입 · ${homePlay(e,id)?'홈인':'득점 없음'}`:'';
+  }).filter(Boolean);
+  if(N.pr||T.tac.pr!==1)add(`대주자 ${level('pr')}`,runners.join(' / ')||'기용 없음');
   const sp=box.pit[0], relievers=box.pit.slice(1);
   if(sp){
     const cap=T.cap?` · 한도 ${T.cap}구`:'', why=N.pc?' · 한도에 도달해 교체':relievers.length?' · 불펜 교체':' · 교체 없음';
     add(`선발 교체 · ${level('hook')}${cap}`,`${sp.n} ${ipStr(sp.outs)}이닝 ${sp.pc}구 ${sp.r}실점${why}`);
   }
-  const late=[...events('late'),...events('cl')].sort((a,b)=>a[2]-b[2]).map(e=>{
+  const margin=id=>{
+    const n=s.entry?.[id];
+    return n==null?'':n===0?'동점':`${Math.abs(n)}점 ${n>0?'리드':'열세'}`;
+  };
+  const bullpen=k=>events(k).map(e=>{
     const r=play(e), q=r?.[1]==='PC'&&relievers.find(p=>p.id===r[2]);
-    return q?`${gpInning(e[1])} ${q.n} ${ipStr(q.outs)}이닝 ${q.r}실점${q.d?' ('+q.d+')':''}`:'';
-  }).filter(Boolean);
+    return q?`${gpInning(e[1])} ${margin(q.id)} · ${q.n} ${ipStr(q.outs)}이닝 ${q.r}실점${q.d?' ('+q.d+')':''}`:'';
+  }).filter(Boolean).join(' / ');
   const relay=relievers.length?`불펜 ${relievers.length}명 ${relievers.reduce((n,p)=>n+p.r,0)}실점`:'불펜 등판 없음';
   const save=relievers.find(q=>q.d==='세');
-  add(s.gpL?'1~3점 리드 계투':`마무리 ${level('cl')}`,late.length?late.join(' / '):
-    (s.gpL?'지정 계투 미사용 · ':'')+relay+(save?` · ${save.n} 세이브`:''));
+  add('불펜 운용',relay+(save?` · ${save.n} 세이브`:''));
+  if(s.gpL)add('1~3점 리드 계투',bullpen('late')||'지정 계투 미사용');
+  if(N.cl||T.tac.cl!==1)add(`동점 마무리 · ${level('cl')}`,bullpen('cl')||'동점 기용 지시 미사용');
   if(N.ibb||T.tac.ibb!==1){
     const ibb=events('ibb').map(([,h,i])=>{
       const next=rec.pbp?.slice(i+1).find(r=>r[0]===h&&typeof r[1]==='number');
@@ -91,6 +120,13 @@ function gpReviewMake(rec,s){
   add(`수비 위치 ${level('al')}`,text.join(' / ')||'별도 수비 대형 기록 없음');
   if(T.rules?.length)add('상황별 수비 규칙',T.rules.map(([name,n])=>name+' · '+(n?n+'타석':'적용 없음')).join(' / '));
   const pi=Object.entries(s.gpPI||{}).flatMap(([id,x])=>{
+    if(x.pc&&sp?.id===+id)return [`${sp.n} 개인 한도 ${x.pc}구 · 실제 ${sp.pc}구`];
+    if(x.cd){
+      const q=relievers.find(r=>r.id===+id);
+      if(q)return [`${q.n} 접전만 · ${margin(q.id)}에 등판해 ${ipStr(q.outs)}이닝 ${q.r}실점`];
+      const unused=s.pen?.find(p=>p.id===+id);
+      return unused?[unused.name+' 접전만 · 등판 없음']:[];
+    }
     const p=bat(+id);
     if(!p)return [];
     const log=[];
@@ -109,19 +145,29 @@ function gpReviewMake(rec,s){
     :'다음 상대 선발과 오늘 뛴 선수들의 체력을 보고 다시 맞춥시다.';
   /* Keep only play indexes for a short replay. Prefer plate appearances
      following a substitution, and let each kind of decision get a turn. */
-  const plays=rec.pbp||[], reel=new Set();
-  const addPlay=i=>{if(Number.isInteger(i)&&plays[i]&&reel.size<7)reel.add(i);};
-  for(const key of ['ph','st','bu','pr','pc','late','cl','hook','ibb']){
+  const plays=rec.pbp||[], reel=new Set(), cues={};
+  const addPlay=(i,label)=>{
+    if(!Number.isInteger(i)||!plays[i]||reel.size>=7||reel.has(i))return;
+    reel.add(i); cues[i]=label;
+  };
+  const markers={ph:'대타 기용',st:'도루 시도',bu:'번트 시도',pr:'대주자',pc:'투구 한도',late:'필승조',cl:'마무리',hook:'선발 교체',ibb:'고의4구 뒤'};
+  for(const [key,label] of Object.entries(markers)){
     const e=events(key)[0];
     if(!e)continue;
     const [,h,i]=e;
     if(['pc','late','cl','hook','ibb'].includes(key)){
-      addPlay(plays.findIndex((r,j)=>j>i&&r[0]===h&&typeof r[1]==='number'));
-    }else addPlay(i);
+      addPlay(plays.findIndex((r,j)=>j>i&&r[0]===h&&typeof r[1]==='number'),label);
+    }else addPlay(i,label);
   }
-  for(const [,v] of field)addPlay(v.scene);
-  if(!reel.size&&T.planned)addPlay(plays.findIndex(r=>r[1]===lineup[0]?.id));
-  return {type:'post',rows,head:[plan,hand].filter(Boolean).join(' / '),follow,reel:[...reel].sort((a,b)=>a-b)};
+  for(const i of arrived)addPlay(i,'주루 작전');
+  for(const [,v] of field)addPlay(v.scene,'수비 대형');
+  if(!reel.size&&T.planned)addPlay(plays.findIndex(r=>r[1]===lineup[0]?.id),'선두 타자');
+  const keyStats=[
+    T.planned?['선발 일치',`${9-mismatches.length}/9명`]:['1·2번 출루',`${leadoff.reduce((n,x)=>n+hits(x),0)}회`],
+    steals.length?['도루 성공',`${sb}/${steals.length}회`]:bunts.length?['희생 성공',`${sacs.length}/${bunts.length}회`]:['1·2번 득점',`${totals('r')}점`],
+    T.cap&&sp?[`선발 한도 ${T.cap}구`,`${sp.pc}구`]:['불펜 실점',`${relievers.reduce((n,p)=>n+p.r,0)}점`]
+  ];
+  return {type:'post',rows,keyStats,head:[plan,hand].filter(Boolean).join(' / '),follow,reel:[...reel].sort((a,b)=>a-b),cues};
 }
 
 /* Non-blocking reports. Stable IDs outside mailSeq keep existing decision

@@ -65,11 +65,12 @@ function castRecapNext(games,index){
 }
 function castRecapReturn(c){
   if(!c||UI.cast!==c||!c.recap)return;
-  const {week,log,mode,tactics}=c.recap;
+  const {week,log,mode,tactics,jump}=c.recap;
   delete c.recap;
   if(week||tactics){
     A.castClose(true);
-    document.querySelector(tactics?'.gpb-replay':'.wk-recap')?.focus({preventScroll:true});
+    const chapter=tactics&&Number.isInteger(jump)&&document.querySelector(`.gpb-chapters[open] [data-v$="|${jump}"]`);
+    (chapter||document.querySelector(tactics?'.gpb-replay':'.wk-recap'))?.focus({preventScroll:true});
   }else{
     c.mode=mode;c.log=log;
     castJump(G.games[c.g].pbp.length,false);

@@ -190,6 +190,8 @@ function inboxView(){
   const active=[UI.mfFrom,UI.mfUnread?'안 읽음':''].filter(Boolean).join(' · ');
   const opt=`<header class="ibx-og ui-bar"><h3>소식 목록</h3><div class="ui-tools">${quick}<button type="button" class="ibx-opt${active?' on':''}" data-a="ibOpts" aria-haspopup="menu" title="보낸이·읽음·날짜 접기${active?' · '+esc(active):''}">옵션${active?`<span> · ${esc(active)}</span>`:''}<i class="sec-dd"></i></button></div></header>`;
   const hero=psMainCard(); const lad=hero?'':ibPsLadder(); if(lad)bar+=lad; const front=!W0?hero:'';
+  if(!list.length&&f==='tactics'&&!UI.mfFrom&&!UI.mfUnread&&ibPriorityKey()==='all'&&!G.unemp)
+    return bar+hero+`<section class="card ibx-empty">${opt}<p><b>경기 전후에 전술 소식이 도착합니다.</b></p><p class="muted">경기 전날은 감독과 코치의 제안을, 경기가 끝나면 실제로 쓴 작전과 결과를 볼 수 있습니다.</p><button type="button" class="btn" data-a="gpPrepOpen">경기 준비 열기</button></section>`;
   if(!list.length&&f==='hs'&&!UI.mfFrom&&!UI.mfUnread){ const J=hsDir(); return bar+hero+`<section class="card ibx-empty ibx-hs0">${opt}<p><b>새 소식 없음</b></p><p class="small muted">${esc(J.n)} 야구부에서 온 새 소식이 없습니다.</p><div class="row gap wrap">${[['fin','재정'],['staff','지도자'],['fac','시설'],['rec','영입'],['tr','훈련·행사'],['game','경기']].map(([k,l])=>`<button class="btn small" data-a="hsdGo" data-v="${k}">${l}</button>`).join('')}</div></section>`; }
   if(!list.length)return bar+hero+`<section class="card ibx-empty">${opt}<p class="muted">${UI.mfFrom||UI.mfUnread?'조건에 맞는 소식이 없습니다. 보낸이·읽지 않음 필터를 풀어 보세요.':f==='task'?'확인할 소식이 없습니다.':'소식이 없습니다.'}</p></section>`;
   const pin=ibPinned(list); const pinS=new Set(pin.map(m=>m.id)); const rest=list.filter(m=>!pinS.has(m.id));

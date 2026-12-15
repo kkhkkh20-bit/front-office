@@ -3,7 +3,7 @@
    (same preview the game plan uses), each side's planned lineup against that starter's hand (gplDefault, AI clubs included) and bullpen ERA. Read-only: nothing is simulated or stored. */
 function meBrief(x){const me=G.user,H=x.home?me:x.op,Aw=x.home?x.op:me,y=G.year,on=!!(G.sea&&G.sea.y===y);
   const tot=p=>{try{return seasonTotal(p,y,'1군')||{};}catch(e){return {};}},f3=v=>v.toFixed(3).replace(/^0/,''),ipS=o=>`${Math.floor(o/3)}${o%3?'.'+o%3:''}`,eraS=t=>t.outs?(t.er*27/t.outs).toFixed(2):'-';
-  const sp={};for(const t of [Aw,H]){try{sp[t]=pickStarter(t,depth(t),x.d,x.ps,{preview:true})||null;}catch(e){sp[t]=null;}}
+  const projected=gpPrepStarters(x,me), sp={[me]:projected.ours,[x.op]:projected.theirs};
   const games=t=>on?tlOf(t):[],rec=t=>wlOf(games(t));
   const l5=t=>games(t).slice(-5).map(r=>r[0]>0?'<i class="w">승</i>':r[0]<0?'<i class="l">패</i>':'<i class="d">무</i>').join('')||'<span class="muted">-</span>';
   const hd=t=>{const r=rec(t),n=r.w+r.l+r.t;return `<div class="me-tm${t===me?' me':''}">${castBadge(t,48)}<div><b>${esc(tshort(t))}</b><span>${n?`${rankOf(t)}위 · ${r.w}승 ${r.t?r.t+'무 ':''}${r.l}패${streakOf(t)?' · '+streakOf(t):''}`:'시즌 첫 경기'}</span><span class="me-l5" aria-label="최근 5경기">최근 ${l5(t)}</span></div></div>`;};
@@ -12,7 +12,7 @@ function meBrief(x){const me=G.user,H=x.home?me:x.op,Aw=x.home?x.op:me,y=G.year,
   const spH=t=>{const p=sp[t];if(!p)return `<div class="me-sp"><div><small>${esc(tshort(t))} 선발</small><b>미정</b></div></div>`;const s=tot(p);return `<div class="me-sp${t===me?' me':''}">${avImg(p)}<div><small>${esc(tshort(t))} 선발 · ${p.th==='좌'?'좌투':'우투'}</small><b>${esc(p.name)}</b><span>${s.outs?`${s.w||0}승 ${s.l||0}패 · 평균자책점 ${eraS(s)} · ${ipS(s.outs)}이닝`:'올해 1군 기록 없음'}</span><span class="me-rt">${chips(p)}</span></div></div>`;};
   const lu=t=>{const o=t===H?Aw:H,hand=sp[o]&&sp[o].th==='좌'?'L':'R';let L=[];try{const D=gplDefault(t);L=(hand==='L'?D.lnL:D.lnR)||[];}catch(e){L=[];}
     const rows=L.map(([id,pos],i)=>{const p=G.players[id];if(!p)return '';const s=tot(p);return `<tr><td class="no">${i+1}</td><td class="nm">${avImg(p)}<span>${esc(p.name)}<small>${p.bt==='양'?'양타':p.bt==='좌'?'좌타':'우타'}</small></span></td><td class="ps">${esc(POSS[pos]||pos)}</td><td>${s.ab?f3(s.h/s.ab):'-'}</td><td>${s.pa?s.hr||0:'-'}</td><td>${s.pa?s.rbi||0:'-'}</td></tr>`;}).join('');
-    const pen=depth(t).pen,pt=pen.map(tot).reduce((a,s)=>({outs:a.outs+(s.outs||0),er:a.er+(s.er||0)}),{outs:0,er:0});
+    const pen=gpShowRun(()=>depth(t)).pen,pt=pen.map(tot).reduce((a,s)=>({outs:a.outs+(s.outs||0),er:a.er+(s.er||0)}),{outs:0,er:0});
     return `<section class="me-lu${t===me?' me':''}"><h3>${castBadge(t,20)} ${esc(tshort(t))} 예상 타순 <small>${hand==='L'?'좌투':'우투'} 상대</small></h3><table><thead><tr><th>#</th><th class="l">선수</th><th>위치</th><th>타율</th><th>홈런</th><th>타점</th></tr></thead><tbody>${rows||'<tr><td colspan="6" class="muted">타순 정보가 없습니다</td></tr>'}</tbody></table><p class="me-pen">불펜 평균자책점 <b>${eraS(pt)}</b>${pen[0]?` · 마무리 ${esc(pen[0].name)}`:''}</p></section>`;};
   return `<div class="me-hero">${hd(Aw)}<div class="me-vs"><small>${d.m}월 ${d.d}일 · ${esc(tshort(H))} 홈${x.ps?' · '+esc(x.ps):''}</small><b>VS</b><small>${h2.w+h2.l+h2.t?`올해 상대 전적 ${h2.w}승 ${h2.t?h2.t+'무 ':''}${h2.l}패`:'올해 첫 맞대결'}</small></div>${hd(H)}</div>
   <div class="me-grid">${lu(Aw)}<section class="me-mid"><h3>선발 맞대결</h3>${spH(Aw)}<div class="me-vs2">vs</div>${spH(H)}<p class="muted small">타순은 감독의 경기 운영 계획(상대 선발 손에 맞춘 줄) 기준이며, 경기 당일 부상·피로로 바뀔 수 있습니다.</p><button class="btn small" data-a="matchPlan">경기 준비 · 전술 회의</button>

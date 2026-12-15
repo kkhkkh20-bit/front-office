@@ -117,6 +117,10 @@
 #app .gpb-root .gpb-actions .btn{--h-ctl:var(--h-compact-touch);--fs-ctl:var(--fs-body)}
 .gpb-report{word-break:keep-all;overflow-wrap:anywhere;line-height:1.55;color:var(--ink);font-size:var(--fs-body)}
 .gpb-report p{margin:var(--space-2) 0}
+.gpb-score{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--hairline);background:var(--line);border-radius:var(--r);overflow:hidden}
+.gpb-score>div{display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:var(--space-2) var(--space-1);background:var(--head);text-align:center}
+.gpb-score span{font-size:var(--fs-ctl);color:var(--muted)}
+.gpb-score strong{font-size:var(--fs-lead);font-variant-numeric:tabular-nums}
 .gpb-report dl{margin:var(--space-3) 0}
 .gpb-report dl>div{display:grid;grid-template-columns:minmax(7em,26%) 1fr;gap:var(--space-3);padding:var(--space-2);border-bottom:var(--hairline) solid var(--line)}
 .gpb-report dl>div:nth-child(odd){background:var(--panel2)}
@@ -200,7 +204,9 @@
   #app main.ws-frame>.gp-wrap.ws-own.gpb-root{overflow:hidden auto}
   #app main.ws-frame>.gpb-root.gp-wrap.ws-own>.gpb-main{min-height:auto;flex:none;grid-template-rows:auto auto}
   .gpb-root :is(.gpb-board,.gpb-detail){overflow:visible}
-  .gpb-root .gpb-switch{position:sticky;top:calc(var(--h-ctl) + var(--space-2));z-index:2}
+  #app .gpb-root .gpb-switch{position:sticky;top:0;z-index:2}
+  #app .gpb-root>.gp-phtabs{position:static}
+  .gpb-root :is(.gpb-slot,.gpb-sub,.gpb-advice,.gpb-control,.gpb-change){scroll-margin-top:var(--h-touch)}
 }
 
 
@@ -217,6 +223,20 @@
 #app .gpb-root .warn{color:var(--warn)}
 #app .gpb-root .good{color:var(--good)}
 .gpb-report .gpb-replay{--h-ctl:var(--h-compact-touch)}
+.gpb-chapters{margin-top:var(--space-1)}
+.gpb-chapters>summary{cursor:pointer;color:var(--ink);font-weight:bold;line-height:var(--h-compact-touch)}
+.gpb-chapters>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:var(--space-1)}
+.gpb-chapters .btn{--h-ctl:var(--h-compact-touch)}
+@media(max-width:1099px) and (min-height:541px){
+  #app .ibm:has(>.gpb-report){display:flex;flex-direction:column}
+  #app .ibm:has(>.gpb-report)>*{flex:none}
+  #app .ibm>.gpb-report~.ibm-acts{
+    position:sticky;bottom:0;z-index:2;padding:var(--space-2) 0;
+    background:var(--panel);border-top:var(--hairline) solid var(--line);gap:var(--space-1)
+  }
+  #app .ibm>.gpb-report~.ibm-acts .ibm-act{flex:1 1 0;min-width:0;gap:var(--space-1)}
+  #app .ibm>.gpb-report~.ibm-acts .btn{flex:1 1 100%;min-width:0;--h-ctl:var(--h-touch)}
+}
 @media(max-width:699px){
   .gpb-root .gpb-footer{grid-template-columns:minmax(0,1fr);justify-content:stretch}
   #app .gpb-root .gpb-switch>button{padding-inline:var(--space-1)!important}
@@ -228,12 +248,15 @@
   .gpb-advice .gpb-who .ui-person .ui-person-copy{display:flex!important;flex-flow:row;align-items:baseline;justify-content:flex-start;gap:var(--space-1)}
   .gpb-compare{gap:var(--space-1)}
   .gpb-report .gpb-replay{--h-ctl:var(--h-touch);width:100%}
+  .gpb-chapters .btn{--h-ctl:var(--h-touch)}
+  .gpb-chapters>summary{line-height:var(--h-touch)}
   .gpb-change,.gpb-explain{padding:var(--space-2)}
   .gpb-change .btn{--h-ctl:var(--h-compact-touch)}
 }
 @media(max-width:699px) and (max-height:700px){
   .gpb-root .gpb-hero{padding:var(--space-1) var(--space-2)}
-  .gpb-sp :is(svg,img),.gpb-sp b,.gpb-when>span,.gpb-guide small{display:none}
+  .gpb-sp :is(svg,img),.gpb-when>span,.gpb-guide small{display:none}
+  .gpb-sp b{font-size:var(--fs-ctl)}
   .gpb-root .gpb-footer{padding:var(--space-1) var(--space-2)}
   .gpb-when b,.gpb-pair strong{font-size:var(--fs-ctl)}
   #app .gpb-root .gpb-switch{--h-ctl:var(--h-bar);padding:0!important}

@@ -39,7 +39,7 @@ function reviewRoutes(){
   const first=[
     ['roster:list','선수 명단'],['player:bat','야수 프로필'],['player:pit','투수 프로필'],
     ['player:story','경력·수상'],['roster:pit','투수 명단'],['transfer:foreign','외국인'],
-    ['inbox','소식함'],['gp:def','수비'],['gp:off','공격'],['gp:pit','투수'],
+    ['inbox','소식함'],...(typeof gpPrepView==='function'?[['gp:prep','경기 준비']]:[]),['gp:def','수비'],['gp:off','공격'],['gp:pit','투수'],
     ['club:info','구단 정보'],['league:stand','순위'],['home','홈'],['cal','일정'],['overseas','해외 리그']
   ];
   const roster=rosterTabs().RT.filter(([k])=>!['gplan','list','traits'].includes(k)).map(([k,l])=>['roster:'+k,l]);
