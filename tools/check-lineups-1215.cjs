@@ -259,7 +259,7 @@ async function run(){
       };
       await ev(()=>A.go('league:stat'));
       await click('secmenu','league|stat');
-      await click('secgo','league|stat|itab|mg_league_stat:ggc');
+      await click('secgo','league|stat|itab|mg_league_stat:gg');
       assert.equal(await el('.ggc-card').count(),8);
       assert.equal(await el('.ggc-person').count(),24);
       assert.equal(await el('.ggc-person .av').count(),24);

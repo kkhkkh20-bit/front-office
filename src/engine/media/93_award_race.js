@@ -101,3 +101,12 @@ function psMvpSeries(rd,tid,m,y=G.ps?.y??G.year){ if(!ROUNDK[rd]||rd==='tb')retu
   return Y.s[rd]; }
 /* 화면: 한 해 포스트시즌 MVP 정리(시리즈 순) */
 function psMvpOf(y){ const Y=G.psMvp&&G.psMvp[y]; if(!Y)return null; return {g:Y.g.map(r=>({rd:r[0],n:r[1],id:r[2],t:r[3],name:r[4],line:r[5],d:r[6]})),s:Y.s}; }
+/* GG candidate board (cafe 12-15, 라쿤): read-only view of the existing award candidates (A.cand.gg from the award pass), per league and position.
+   Before the ceremony: public order (score s, same as ggPublicRace), no votes or winners. After: vote order, winners marked. No RNG, no writes. */
+function ggBoardYears(){ return Object.keys(G.awards||{}).map(Number).filter(y=>awSets(G.awards[y]).some(S=>Object.values(S.cand.gg||{}).some(C=>C&&C.length))).sort((a,b)=>b-a); }
+function ggBoard(y){ const A=G.awards&&G.awards[y]; if(!A)return []; const done=!(A.pend&&A.pend.gg), out=[];
+  for(const S of awSets(A))for(const k of GG_PK){ const C=S.cand.gg&&S.cand.gg[k]; if(!C||!C.length)continue; const seats=k==='OF'?3:1;
+    const win=new Set(done?(k==='OF'?[0,1,2].map(i=>S.gg['OF'+i]&&S.gg['OF'+i].id):[S.gg[k]&&S.gg[k].id]).filter(v=>v!=null):[]);
+    const L=[...C].sort(done?(a,b)=>(b.v||0)-(a.v||0)||b.s-a.s||a.id-b.id:(a,b)=>b.s-a.s||a.id-b.id);
+    out.push({pos:k,label:ggPosName(k),lg:awLgTag(A,S).trim(),seats,done,cands:L.map(c=>({id:c.id,name:c.name,t:c.t,line:c.line,w:c.w,win:win.has(c.id),...(done?{v:c.v||0}:{})}))}); }
+  return out; }

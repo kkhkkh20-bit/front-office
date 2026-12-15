@@ -163,6 +163,7 @@ Object.assign(A,{
   dsLoosen(){ UI.dsMin=0; UI.dsPos=null; render(); },
   fanLeague(v){ UI.fanLeague=v; render(); },
   fanLeagueYear(v){ UI.fanLeagueYear=+v; render(); },
+  ggYear(v){ UI.ggY=+v; render(); },
   dsSet(v){ const [k,x]=v.split(':'); if(k==='G'){ UI.dsG=x; UI.dsAx=null; UI.dsX=null; UI.dsYk=null; UI.dsPos=null; UI.dsSel=null; UI.dsMin=null; } else if(k==='Y')UI.dsY=x==='prev'?'prev':null; else if(k==='L')UI.dsLv=x; else if(k==='M')UI.dsMin=+x; render(); },
   pfFocus(v,el){
     const type=el?.dataset.listX;
