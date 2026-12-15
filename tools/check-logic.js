@@ -31829,6 +31829,28 @@ T('[규칙 분리 0단계 12-15] RULESETS.kbo 접근 함수 값이 옮기기 전
   const tid=G.teams.findIndex(t=>!t.born);
   ok(tid>=0&&fMaxYB(tid,G.year)===3&&fYBCap(tid,[],G.year)===fTotCap(G.year),'외국인 정원·한도 다름');
 });
+T('[능력치 S3 12-15] 스카우트 안목은 오차 하나: 같은 조건이면 고정, 안목이 높을수록 오차가 작고, AI도 같은 함수',()=>{ fresh(); const c0=__rngCalls(), s0=__rngState();
+  const L=Object.values(G.players).filter(x=>x.team!=null&&x.team!==G.user&&!x.foreign&&!x.prospect);
+  let q=null, rp=null; for(const x of L){ const r=scoutReport(x); if(r&&r.exact&&rt2FogSd(x,r)>0&&coverOf(x.team).sc){ q=x; rp=r; break; } } ok(q,'담당 스카우트가 있는 다른 구단 공개 선수 없음');
+  const cv=coverOf(q.team), sc=cv.sc, real=G.scouts.find(s=>s.id===sc.id);
+  /* one error: the fog width is the scout's current-ability read (scCurSd), not a second formula */
+  ok(Math.abs(rt2FogSd(q,rp)-clamp(scCurSd(sc,q),2.5,7))<1e-9,'안개 오차가 스카우트 오차와 다름 '+rt2FogSd(q,rp)+' '+scCurSd(sc,q));
+  { let n=0; for(const x of L.slice(0,200)){ if(scRulesOn()&&x.scProHold?.[G.user])continue; const r=scoutReport0(x); if(r.unseen||!r.sc)continue; const c=coverOf(x.team).sc; ok(Math.abs(r.sd-scCurSd(c,x))<1e-9,'보고서 현재 오차와 안목 오차가 다름 '+x.id); n++; } ok(n>0,'비교할 보고서 없음'); }
+  /* fixed: same scout, same player, same half season */
+  const K=RT2_FIELDS.map(f=>f[0]).filter(k=>rt2Applies(q,k)), F1=K.map(k=>rt2Fog(q,rp,k)), F2=K.map(k=>rt2Fog(q,scoutReport(q),k));
+  ok(JSON.stringify(F1)===JSON.stringify(F2)&&scEyeInfo(q,rp).w===scEyeInfo(q,scoutReport(q)).w,'같은 조건에서 값이 바뀜');
+  /* a sharper eye only narrows the error, the direction stays (fog = fixed hash x width) */
+  const sk0=real.skill; const W=[]; try{ for(const k of [1,2,3,4,5]){ real.skill=k; const r=scoutReport(q); W.push({sd:rt2FogSd(q,r),f:rt2Fog(q,r,K[0]),w:scEyeInfo(q,r)?.w}); } }finally{ real.skill=sk0; }
+  ok(W.every((z,i)=>!i||z.sd<=W[i-1].sd+1e-9)&&W[4].sd<W[0].sd,'안목이 높아져도 오차가 줄지 않음 '+W.map(z=>z.sd.toFixed(2)));
+  ok(W.every((z,i)=>!i||Math.abs(z.f)<=Math.abs(W[i-1].f)+1e-9)&&W.every(z=>Math.sign(z.f)===Math.sign(W[0].f)),'안목이 바뀌면 오차 방향이 바뀜 '+W.map(z=>z.f.toFixed(2)));
+  const ORD=['무딤','보통','좋음','날카로움']; ok(W.every((z,i)=>!i||ORD.indexOf(z.w)>=ORD.indexOf(W[i-1].w))&&W[4].w!==W[0].w,'안목 단계 단어가 오차와 맞지 않음 '+W.map(z=>z.w));
+  for(let k=1;k<5;k++)ok(scCurSd({...sc,skill:k+1},q)<scCurSd({...sc,skill:k},q),'스카우트 능력이 높을수록 오차가 작아야 함 '+k);
+  /* AI: the same function; only the club's analysts (anaEff) differ */
+  const ai=G.teams.find(t=>t.id!==G.user).id; ok(Math.abs(scCurSd(sc,q,ai)/anaEff(ai).sdm-scCurSd(sc,q,G.user)/anaEff(G.user).sdm)<1e-9,'AI 구단 스카우트 오차 식이 다름');
+  /* own player: no fog, no 안목 tag */
+  const b=playersOf(G.user)[0]; ok(rt2FogSd(b,scoutReport(b))===0&&scEyeInfo(b,scoutReport(b))===null,'우리 선수에 안목 오차가 들어감');
+  ok(__rngCalls()===c0&&__rngState()===s0,'안목 계산이 주 난수를 씀');
+});
 
 T('[전술설계1215] 이전 저장의 빈 지시, 초안과 합의, 우선순위, 감독 교체와 재시작은 분리된다',()=>{
   fresh(); const {U,opp,m}=gpFixture1215(), r=__rngCalls(); G.day=G.cal.open+2;
