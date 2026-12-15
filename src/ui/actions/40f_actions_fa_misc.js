@@ -196,10 +196,9 @@ Object.assign(A,{
   bkLater(){ if(G){ G.bkAt=G.day-30; save(); } render(); },
   lgOpen(v){ tnKeep(); const id=+v; UI.lgEdit=UI.lgEdit===id?null:id; UI.lgMsg=''; render(); },
   lgCapMode(v){
-    const auto=v==='auto';
-    if((!auto&&v!=='upload')||kitAutoCap===auto)return;
+    if(!KIT_CAP_MODES.includes(v)||kitCapMode===v)return;
     tnKeep();
-    kitAutoCap=auto;
+    kitCapMode=v;
     try{localStorage.setItem(KIT_CAP_KEY,v);}catch(e){toast('모자 로고 설정을 지금 열린 창에만 적용했습니다.');}
     render();
   },

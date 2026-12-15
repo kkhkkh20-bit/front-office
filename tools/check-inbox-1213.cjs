@@ -75,6 +75,8 @@ async function checkFilteredArticle(page,width,height){
       closeSheets(); G.mail=[]; G.stops=[]; G.evs=[]; G.offers=[]; delete G.ibFold;
       UI.mf='default'; UI.mfPriority='all'; UI.mfFrom=null; UI.mfUnread=false; UI._ibFirst=true;
       UI.ibSel=UI.ibOpen=UI.mailFocus=null;
+      // Each mode replaces every mail. Do not inherit a tap on the previous fixture at the same coordinates.
+      UI._clk=null;
       const m=mail('운영팀','협상 결과 확인','검사용 협상 본문입니다.',{kind:'일반'});
       m.read=false;
       if(mode==='decision'){
@@ -149,10 +151,19 @@ async function run(){
         return {summary1:summary1.id,summary2:summary2.id,summary3:summary3.id,reference:reference.id,normal:normal.id,urgent:urgent.id,offer:offer.id};
       });
       const row=id=>page.locator('.ibr[data-mid="'+id+'"]');
-      const summary=page.getByRole('button',{name:/오늘 위임 처리 3건/});
+      const summary=page.locator('.ibx-list').getByRole('button',{name:/오늘 위임 처리 3건/});
+      const recent=page.locator('.ibx-dash .ibs-box:last-child');
       const filter=key=>page.locator('[data-a=mfPriority][data-v='+key+']');
       await summary.waitFor();
       assert.equal(await summary.count(),1);
+      if(width===1366){
+        const shortcut=recent.getByRole('button',{name:/오늘 위임 처리 3건/});
+        assert.equal(await shortcut.count(),1);
+        assert.equal(await shortcut.getAttribute('data-v'),await summary.getAttribute('data-v'));
+        for(const id of [ids.summary1,ids.summary2,ids.summary3]){
+          assert.equal(await recent.locator('[data-v="'+id+'"]').count(),0,'individual delegated message in the recent list');
+        }
+      }else assert.equal(await recent.count(),0);
       assert.equal(await row(ids.summary1).count(),0);
       assert.equal(await row(ids.offer).count(),1);
       assert.equal(await page.evaluate(()=>ibImportantUnread()),2);

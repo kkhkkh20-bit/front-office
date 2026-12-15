@@ -128,6 +128,8 @@ function* processDaySteps(sliced){
 function* dayWork(sliced){ if(faDecisionBlock())return; if(!G.aiTruth&&!WORLD_BUILD)G.aiTruth=1; if(!WORLD_BUILD&&period()==='pre'&&G.cal&&G.day<G.cal.camp&&G.fat0Y!==G.year){ G.fat0Y=G.year; for(const p of Object.values(G.players))p.fat=0; } /* review 12-05: a new game starts in January with 2025 fatigue still on players (newYear clears it only from the second season). RNG-free, once per year */ try{ finPlanSnap(); }catch(e){} /* budget-by-category snapshot per budget lock (19b, owner 11-26) */ /* owner 11-26: AI sees true potential from the first played day (16_trade potSeenD) */ syncMinSal(); try{ leaveSweep(); }catch(e){} if(G.day%7===0&&G.agV===2)try{ agCapFix(); }catch(e){ console.error(e); } /* 에이전트 정원(15명·구단당 3명): 트레이드·FA 이적 뒤 넘친 고객을 한 주에 한 번 정리(난수 안 씀) */
   if(G.demoEnd)return;
   try{ plogDaily(); }catch(e){} /* 날짜를 넘기기 전에: 오늘 단장이 바꾼 감독·코치 자리를 오늘 날짜로 인물 이력에 적는다(검수 11-17 #201) */
+  // Preserve final-day live bids before advancing the market or expiring offers.
+  if(!WORLD_BUILD&&G.galTips)try{ for(const q of galTips())galTipRemember(q); }catch(e){ console.error(e); }
   G.day++; const day=G.day, o=dobj(day);
   try{ bdMigrate(); }catch(e){} /* 생년월일: 새로 생긴 선수의 월일을 번호가 정해진 뒤 채운다(번호 해시, 난수 없음, 04b_birth) */
   try{ asstCapacityDaily(); }catch(e){} /* 시설 축소로 사라진 보조 코치 자리는 그날 계약·정산에 반영한다. */
@@ -170,6 +172,7 @@ function* dayWork(sliced){ if(faDecisionBlock())return; if(!G.aiTruth&&!WORLD_BU
   try{ stDaily(); }catch(e){} try{ cmDaily(); }catch(e){}
   try{ ivDaily(); }catch(e){}
   if(sliced)yield;
+  try{ galDeskDaily(); galTipDaily(); }catch(e){ console.error(e); }
   try{ fan30Daily(); }catch(e){} /* active-fan snapshots, 37c */ try{ fanLeakDaily(); }catch(e){} try{ fanPulseDaily(); }catch(e){} try{ truckWeekly(); }catch(e){} try{ legendDaily(); }catch(e){} /* club legends (22d) */
   try{ cwDaily(); }catch(e){} try{ aiPlanDaily(); }catch(e){} try{ gmAiFieldDaily(); }catch(e){} try{ achFirstDaily(); }catch(e){} try{ gmPlanDaily(); }catch(e){} try{ champDaily(); }catch(e){} try{ mgrVisit(); }catch(e){} try{ fdEvalDaily(); }catch(e){}
   try{ awPredDaily(); }catch(e){} /* 시상식 전날 예상 기사(93_award_race) */

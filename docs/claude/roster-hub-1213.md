@@ -23,3 +23,13 @@ Owner 12-13: publish/download `.fopatch` rosters inside the app.
 ## Checks
 - `node --test tools/test/roster-hub.test.cjs` (worker, fake D1/R2).
 - `CHROMIUM_EXECUTABLE_PATH=... node tools/check-roster-hub-1213.cjs` (needs `bash build.sh`; routes /api to the real worker in-process).
+
+## Posts and discussion (2026-12-15)
+
+- Migration `0010_roster_threads.sql` is also bootstrapped via `rosterStatements`. It adds text and attribution, comments and reports. Older posts still show their teaser. The first 200 characters summarize a new 3,000-character post.
+- `GET rosters/ID/comments?before=...` returns a fresh post, its public parent and six newest public copies, plus a page of 20 comments. A bearer token adds ownership flags. Only visible posts can be read. Never cache this response. Public list counts may trail by the list cache interval.
+- `PUT rosters/ID` edits body only. `POST rosters/ID/comments`, `PUT` or `DELETE .../comments/CID` and `POST .../comments/CID/report` require the device account. Limit each comment to 500 characters. Three distinct reports take a comment out of public views until moderation under `admin/rosters/comments`.
+- A library record keeps the source post ID through saving, copying, closing and reopening. Uploading remains explicit. The server resolves public author and title by ID, never from user-submitted labels. Editing an exported file on another device does not provide verified ancestry. Deleting the original removes its discussion, leaving independent copies playable.
+- Run `node tools/check-roster-threads-1215.cjs` after building. The browser test keeps all posts in a local, disposable instance.
+
+See also the [creator guide](roster-guide-1211.md) and [data entry notes](HANDOFF.md#roster-inputs).

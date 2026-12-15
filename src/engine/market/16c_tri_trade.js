@@ -70,7 +70,13 @@ function triTradeEvalCore(spec){ const S=triNorm(spec), U=G.user; const L=triLeg
   const no=[S.a,S.b].filter(t=>!clubs[t].ok);
   return {ok:both,clubs,side,oc0,cc0,S,msg:both?'두 구단 모두 이 조건을 받아들입니다.':`${no.map(t=>tshort(t)).join('·')}이(가) 거절해 성사되지 않습니다. 아무 선수도 움직이지 않았습니다.`}; }
 /* execute: judge everything first, then move every player once (atomic) */
-function triTradeExec(spec){ const r=triTradeEval(spec); if(!r.ok)return r; const S=r.S, U=G.user, side=r.side, A=team(S.a), B=team(S.b), P=id=>G.players[id];
+function triTradeExec(spec){ const r=triTradeEval(spec);
+  // Only the submitted legs into the user's club are sources of interest reports.
+  if(r.S&&r.side)for(const tid of [r.S.a,r.S.b]){
+    const get=r.side[G.user].in.filter(id=>G.players[id]?.team===tid);
+    if(get.length){ const lead=galDeskAttempt(tid,[],get); if(!r.ok)galDeskReply(lead,'pass'); }
+  }
+  if(!r.ok)return r; const S=r.S, U=G.user, side=r.side, A=team(S.a), B=team(S.b), P=id=>G.players[id];
   const uGive=[...side[U].out], uGet=[...side[U].in], ids=S.legs.map(l=>l.pid), from={}; for(const l of S.legs)from[l.pid]=P(l.pid).team;
   const tot=S.cash[S.a]+S.cash[S.b]; let mv=null; try{ mv=mgrTradeView(S.a,uGive,uGet); }catch(e){} const grade=tradeGrade(S.a,uGive,uGet,tot,null), snap=tradeSnap(ids);
   for(const l of S.legs){ const p=P(l.pid); tradeTerms(p,l.to); p.team=l.to; story(p,`삼각 트레이드로 ${tname(l.to)} 이적`,'move'); }
