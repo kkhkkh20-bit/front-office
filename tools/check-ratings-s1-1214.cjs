@@ -308,7 +308,7 @@ const layout=page=>page.evaluate(()=>[document.documentElement.scrollWidth,inner
               style.stroke==='rgb(255, 255, 255)'&&area.points.length===6&&!panel.querySelector('.rd-axis circle'),
             clipped:cut?.getAttribute('clip-rule')==='evenodd'&&cut.getAttribute('d').includes(area.getAttribute('points'))&&
               edge.parentNode===ref.parentNode&&ref.parentNode.getAttribute('clip-path')==='url(#'+clip.id+')',
-            ref:rings.length===5&&before(rings[4],edge)&&
+            ref:rings.length===5&&before(rings[4],edge)&&before(panel.querySelector('.rd-spokes'),edge)&&
               before(edge,ref)&&before(ref,area)&&before(area,panel.querySelector('.rd-axis'))&&
               edge.getAttribute('points')===ref.getAttribute('points')&&getComputedStyle(ref).strokeDasharray!=='none'};
         },id);

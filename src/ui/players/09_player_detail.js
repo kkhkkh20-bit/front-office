@@ -134,7 +134,7 @@ function profileRadar(ax,rgLab,exact){
   });
   const ring=r=>axes.map(x=>x.xy(r).join(',')).join(' ');
   const guide=[100,80,60,40,20].map(v=>`<polygon points="${ring(v/100)}" class="rd-ring" fill="var(--chart-${v})"/>`).join('');
-  const spokes=axes.map(({xy})=>`<path d="M${cx} ${cy} L${xy(1).join(' ')}"/>`).join('');
+  const spokes=`<g class="rd-spokes">${axes.map(({xy})=>`<path d="M${cx} ${cy} L${xy(1).join(' ')}"/>`).join('')}</g>`;
   const points=axes.every(x=>x.score!=null)?axes.map(x=>x.point.join(',')).join(' '):'';
   // Keep both reference strokes outside the player line. Native SVG scales
   // with the viewBox. The id uses only the plotted, public coordinates.
@@ -155,8 +155,8 @@ function profileRadar(ax,rgLab,exact){
   const benchmark=ring(unit(ref));
   const summary=axes.map(x=>x.label+' '+x.shown).join(', ');
   return `<svg class="radar rd-big${foRadarClassic?' rd-classic':''}" viewBox="0 0 276 246" text-anchor="middle" role="img" aria-label="능력 차트 · ${small?'20–80':'100점'} · 1군 기준 ${ref} · ${esc(summary)}">
-    ${guide}${clip}<g${clipId?` clip-path="url(#${clipId})"`:''}><polygon class="rd-ref-edge" points="${benchmark}"/><polygon class="rd-ref" points="${benchmark}"/></g>
-    ${area}<g class="rd-spokes">${spokes}</g>${labels}</svg>`;
+    ${guide}${foRadarClassic?'':spokes}${clip}<g${clipId?` clip-path="url(#${clipId})"`:''}><polygon class="rd-ref-edge" points="${benchmark}"/><polygon class="rd-ref" points="${benchmark}"/></g>
+    ${area}${foRadarClassic?spokes:''}${labels}</svg>`;
 }
 function radarSVG(ax,showFut,big,rgLab,ex){
   if(big)return profileRadar(ax,rgLab,ex); /* No individual potential layer, owner 11-30. */
