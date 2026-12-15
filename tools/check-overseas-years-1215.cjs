@@ -1,15 +1,16 @@
 'use strict';
+const {loadCareer}=require('./lib/ui-career.cjs');
 // bash build.sh && node tools/check-overseas-years-1215.cjs
 // Set SAVE to a long-career JSON with more than five retained seasons in each league.
-const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+const path=require('node:path'),assert=require('node:assert/strict');
 const {chromium}=require('playwright'),{startHtmlServer}=require('./lib/ui-server.cjs');
 const root=path.resolve(__dirname,'..');
 
 async function initialize(p,career){
-  return p.evaluate(async career=>{
+  if(career)await loadCareer(p,career);
+  return p.evaluate(career=>{
     DEMO.on=false;
     if(career){
-      G=await (await fetch('/__career.json')).json();
       migrateDraft();CUR_SLOT=1;SLOT_REV=0;SLOT_NEW=true;
     }else{
       FO_RNG=seededRand('overseas-years-1215');
@@ -24,7 +25,7 @@ async function initialize(p,career){
     G.tut={done:true,step:99};G.medSet=true;G.evs=[];G.stops=[];UI.title=false;
     closeSheets();UI.it={...UI.it,ovlv:'stand',ovlh:'stand',ovls:'MLB'};A.go('league:ovs');
     return OVL_LGS.map(lg=>({lg,years:ovlYears(lg)}));
-  },career);
+  },!!career);
 }
 async function verifyTable(p,lg,y,focus){
   const got=await p.evaluate(({lg,y})=>{
@@ -60,10 +61,9 @@ async function clubRoute(p,lg,y){
     const p=await b.newPage({viewport:{width:1366,height:768},hasTouch:true});
     const errors=[];p.on('pageerror',e=>errors.push(e.message));await p.route('https://**/*',r=>r.abort());
     const save=process.env.SAVE;
-    if(save)await p.route('**/__career.json',r=>r.fulfill({status:200,contentType:'application/json',body:fs.readFileSync(save)}));
     await p.goto(server.url,{timeout:120000});
     await p.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length>0,null,{timeout:120000});
-    const leagues=await initialize(p,!!save);
+    const leagues=await initialize(p,save);
     for(const [width,height] of [[1366,768],[390,844],[320,690],[1024,768]]){
       await p.setViewportSize({width,height});await p.waitForTimeout(220);
       for(const {lg,years} of leagues){

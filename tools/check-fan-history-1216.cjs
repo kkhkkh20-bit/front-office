@@ -3,13 +3,12 @@
    Add --first-expansion for the first January with 11 clubs, including a
    winter addition. Use the local test slot only. The source is read-only. */
 'use strict';
-const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
-const {gzipSync}=require('node:zlib'),{chromium}=require('playwright');
+const {loadCareer}=require('./lib/ui-career.cjs');
+const assert=require('node:assert/strict'),path=require('node:path');
+const {chromium}=require('playwright');
 const {startHtmlServer}=require('./lib/ui-server.cjs');
 const first=process.argv[3]==='--first-expansion';
 if(!process.argv[2]||process.argv[3]&&!first)throw Error('Supply a January save with 20 clubs or add --first-expansion for 11 clubs');
-const input=fs.readFileSync(process.argv[2]);
-const body=input[0]===31&&input[1]===139?input:gzipSync(input,{level:1});
 (async()=>{
   const server=await startHtmlServer(path.resolve(__dirname,'../index.html'));
   let browser;
@@ -23,13 +22,10 @@ const body=input[0]===31&&input[1]===139?input:gzipSync(input,{level:1});
         p.setDefaultTimeout(45000);
         p.on('pageerror',e=>errors.push(e.message));
         await p.route('https://**/*',r=>r.abort());
-        await p.route('**/history-fan.gz',r=>r.fulfill({body,contentType:'application/gzip'}));
         const ready=()=>p.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length>0);
         await p.goto(server.url);await ready();
-        const info=await p.evaluate(async()=>{
-          DEMO.on=false;
-          const source=await fetch('/history-fan.gz');
-          G=await new Response(source.body.pipeThrough(new DecompressionStream('gzip'))).json();
+        await loadCareer(p,process.argv[2]);
+        const info=await p.evaluate(()=>{
           const old=G.fmap==null;
           migrateDraft();CUR_SLOT=1;slotRevSync(1);SLOT_NEW=true;
           UI.title=false;UI.patchClosed=true;UI.trimHidden=true;

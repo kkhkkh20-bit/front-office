@@ -1,14 +1,14 @@
 /* Open a player's two reports and the pitching board without warming the
    simulation's daily manager cache. Optional SAVE=/path/to/offseason.json. */
 'use strict';
-const path=require('node:path'), fs=require('node:fs'), assert=require('node:assert/strict');
+const {loadCareer}=require('./lib/ui-career.cjs');
+const path=require('node:path'), assert=require('node:assert/strict');
 const {chromium}=require('playwright');
 const {startHtmlServer}=require('./lib/ui-server.cjs');
 
 async function setup(load){
   DEMO.on=false;
   if(load){
-    G=await (await fetch('/long.json')).json();
     migrateDraft();
   }else{
     withRng(112724,()=>{buildWorld({lite:true});claimTeam(6);});
@@ -70,8 +70,8 @@ function preview(id){
     const page=await b.newPage({viewport:{width:1366,height:768}}), errors=[];
     page.on('pageerror',e=>errors.push(e.message));
     await page.route('https://**/*',r=>r.abort());
-    if(process.env.SAVE)await page.route('**/long.json',r=>r.fulfill({contentType:'application/json',body:fs.readFileSync(process.env.SAVE)}));
     await page.goto(server.url);await page.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length,null,{timeout:120000});
+    if(process.env.SAVE)await loadCareer(page,process.env.SAVE);
     const id=await page.evaluate(setup,!!process.env.SAVE);
     for(const [width,height] of [[1366,768],[390,844]]){
       await page.setViewportSize({width,height});

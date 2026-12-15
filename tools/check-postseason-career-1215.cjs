@@ -1,4 +1,5 @@
 'use strict';
+const {loadCareer}=require('./lib/ui-career.cjs');
 // node tools/check-postseason-career-1215.cjs <long-N.json> [more snapshots...]
 // Use a two-league career after a single-league era. A current playoff save with retained
 // games also exercises the box-score buttons. Each input is opened in an isolated context.
@@ -7,11 +8,11 @@ const {chromium}=require('playwright'),{startHtmlServer}=require('./lib/ui-serve
 
 async function enter(page,mobile,save,url){
   await page.route('https://**/*',r=>r.abort());
-  await page.route('**/__career.json',r=>r.fulfill({contentType:'application/json',path:save}));
   await page.goto(url);
   await page.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length&&typeof newGame==='function');
-  const meta=await page.evaluate(async()=>{
-    DEMO.on=false;G=await (await fetch('/__career.json')).json();migrateDraft();
+  await loadCareer(page,save);
+  const meta=await page.evaluate(()=>{
+    migrateDraft();
     CUR_SLOT=1;SLOT_REV=0;SLOT_NEW=true;G.tut={done:true,step:99};G.medSet=true;G.evs=[];G.stops=[];
     UI.title=false;UI.patchClosed=true;UI.trimHidden=true;closeSheets();render();
     UI.it={...UI.it,stand:'tbl'};A.go('league:stand');

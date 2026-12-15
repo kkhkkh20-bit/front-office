@@ -1,15 +1,16 @@
 'use strict';
+const {loadCareer}=require('./lib/ui-career.cjs');
 // bash build.sh && node tools/check-award-years-1215.cjs
 // SAVE=path/to/long-21.json also exercises retained and retired players in a real career.
-const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+const path=require('node:path'),assert=require('node:assert/strict');
 const {chromium}=require('playwright'),{startHtmlServer}=require('./lib/ui-server.cjs');
 const root=path.resolve(__dirname,'..');
 
 async function initialize(p,career){
-  await p.evaluate(async career=>{
+  if(career)await loadCareer(p,career);
+  await p.evaluate(career=>{
     DEMO.on=false;
     if(career){
-      G=await (await fetch('/__career.json')).json();
       migrateDraft();CUR_SLOT=1;SLOT_REV=0;SLOT_NEW=true;
     }else{
       FO_RNG=seededRand('award-years-1215');
@@ -26,7 +27,7 @@ async function initialize(p,career){
     }
     G.tut={done:true,step:99};G.medSet=true;G.evs=[];G.stops=[];UI.title=false;
     closeSheets();UI.it=UI.it||{};UI.it.mg_league_stat='gg';A.go('league:stat');
-  },career);
+  },!!career);
 }
 
 async function checkYear(p,year,width){
@@ -62,10 +63,9 @@ async function checkYear(p,year,width){
     const p=await b.newPage({viewport:{width:1366,height:768},hasTouch:true});
     const errors=[];p.on('pageerror',e=>errors.push(e.message));await p.route('https://**/*',r=>r.abort());
     const save=process.env.SAVE;
-    if(save)await p.route('**/__career.json',r=>r.fulfill({status:200,contentType:'application/json',body:fs.readFileSync(save)}));
     await p.goto(server.url,{timeout:120000});
     await p.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length>0,null,{timeout:120000});
-    await initialize(p,!!save);
+    await initialize(p,save);
     const years=await p.evaluate(()=>ggBoardYears());
     assert(years.length>6,'use a career with more than six sets of candidates');
     // The default also offers in-season projections and years with only archived winners.
