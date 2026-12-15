@@ -3,10 +3,12 @@ const OWNER_MOVE_TRUST=35 /* owner 12-14: no yearly count on owner-approved move
 const OWNER_OCC={win:.62,pr:.68,profit:.60}, OWNER_SUPPORT={win:1,pr:.90,profit:.80};
 const OWNER_GOAL_DELTA=[-5,-3,-1,1,2], OWNER_GOAL_MIN=3, OWNER_GOAL_BONUS=500;
 
-function ownerRealOn(){ return !WORLD_BUILD&&Number.isFinite(G?.startY); }
+function ownerRealOn(){ return !WORLD_BUILD&&Number.isFinite(finFirstYear()); }
 function ownerCapitalInit(t,r){
-  if(!ownerRealOn()||!G.cal||G.year===G.startY&&G.day<G.cal.open||r.cx)return;
-  const available=Math.max(0,r.sign+r.carry+(r.lean||0)-r.cutS+r.gS+r.gain-r.mv-(r.mo||0)-r.uS);
+  if(!ownerRealOn()||!G.cal||(G.year<finFirstYear()||G.year===finFirstYear()&&G.day<G.cal.open)||r.cx)return;
+  // New capital authority cannot spend FA-only support or an open award.
+  // Neither the cash gate nor the signing budget may use that money.
+  const available=Math.max(0,b3TransferLimit(t.id,r)-(r.fab||0)-r.uS-faCompReserve(t.id)-faTransferHeld(t.id));
   const base=Math.max(0,Math.round(Math.min(available*.10,2500*ecoIdx(r.fy),Math.max(0,t.cash-b3Hold(t)))));
   r.cx={d:G.day,base,net:0,used:0,moves:[]};
 }
@@ -44,6 +46,7 @@ function ownerTransfer(tid,from,to,amt){
   r.mo=(r.mo||0)+(to==='o'?amt:0)-(from==='o'?amt:0);
   r.cx.net+=(to==='x'?amt:0)-(from==='x'?amt:0);
   r.cx.moves.push({d:G.day,from,to,amt,...(team(tid).indie?{free:1}:{})});
+  if(from==='o'||to==='o')b3RevenueDraw(tid);
   return '';
 }
 function ownerOpsMove(tid,delta){
@@ -90,6 +93,14 @@ function ownerRatingDelta(met,raw){
   if(met>=3)return clamp((met===4?7:5)+adjustment,3,8);
   if(met<=1)return clamp((met===0?-24:-18)+adjustment,-25,-10);
   return clamp(adjustment-3,-9,2);
+}
+// Display only. Keep the original trust value for all decisions and saves.
+function ownerTrustText(v){ return Number.isFinite(v)?String(Math.round(v*100)/100):'—'; }
+function ownerFireNotice(t){
+  if(gmJoinedAfterSeason(t.id))return '시즌 종료 뒤 부임해 이번 결산의 경질 평가에서 제외됩니다.';
+  const ex=expYr(t.id);
+  if(ex&&!expFinDisaster(t.id))return expGraceTxt(t.id)+' 다만 구단 자금이 바닥나는 재정 사고는 책임을 묻습니다.';
+  return (ex?'재정 사고로 창단 유예가 적용되지 않습니다. ':'')+'시즌 결산 때 신뢰가 '+ownerFireFloor(t)+' 미만이면 경질됩니다.';
 }
 function ownerFireFloor(t,y=G.year){
   return t.ownerPlan?.y===y&&t.ownerPlan.v===2?20:12;

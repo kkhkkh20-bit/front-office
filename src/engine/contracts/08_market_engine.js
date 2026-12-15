@@ -47,7 +47,12 @@ function mktPricePreview(p){
   const mood=G.faMkt?.[y]??FA_MKT_MIN; /* Use the existing minimum until a market is actually opened. */
   return mktClear(mktBids(p,fa,mood),fa?mktSupply(p):1);
 }
-function mktBids(p,fa,mood){ return G.teams.filter(t=>mktBidOk(t,p,fa)).map(t=>mktBid(t,p,fa,mood)).sort((a,b)=>b-a); }
+function mktBids(p,fa,mood){
+  return G.teams.filter(t=>mktBidOk(t,p,fa)).map(t=>{
+    const bid=mktBid(t,p,fa,mood);
+    return fa?finMarketBid(t,p,bid):bid;
+  }).filter(v=>v>0).sort((a,b)=>b-a);
+}
 function mktClear(L,m){ m=Math.max(1,m|0);
   /* 수요·공급 청산(구단주 원칙 11-19): 비슷한 FA가 m명이면 모든 구단의 지불 의사 가운데 (m+1)번째가 값이 된다(m=1이면 예전처럼 두 번째, 1위 값의 70% 아래로는 안 내려감).
      원하는 구단이 공급보다 적으면 가장 낮은 지불 의사가 값이다(예전의 '그 값의 70%' 추가 할인은 없앴다: 값이 낮으면 구단이 더 붙어 올라가는 것은 입찰 경쟁(09_stoveleague faBidUp)이 한다).

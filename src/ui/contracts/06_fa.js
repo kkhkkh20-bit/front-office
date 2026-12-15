@@ -90,7 +90,7 @@ function faRoom(p){ const ag=agNeg(p); const n=G.fa.neg&&G.fa.neg[p.id]; const e
     ${G.fa.pitch&&G.fa.pitch[p.id]&&G.day<=G.fa.pitch[p.id].until?`<div class="row"><button class="btn primary" data-a="agPitchOk" data-v="${p.id}">우선 제안 수락 (${G.fa.pitch[p.id].years}년 연 ${money(G.fa.pitch[p.id].annual)})</button></div>`:''}
     ${p.faFrom!==G.user&&sntOk(p)&&G.day-G.fa.openDay>=SNT_DAY?(()=>{ const why=sntUserWhy(p); if(why)return `<div class="note small fa-snt"><b>사인 앤 트레이드</b> · ${esc(why)}</div>`; const k=sntUserTerms(p); return `<div class="note small fa-snt">${esc(tshort(p.faFrom))}이(가) ${k.years}년 연 ${money(k.annual)}에 계약해 넘김 · 우리는 현금 ${money(k.ret)}, FA 보상 없음</div><div class="row"><button class="btn" data-a="sntReq" data-v="${p.id}">사인 앤 트레이드 제안</button></div>`; })():''}
     ${(()=>{ if(UI.faMsg&&UI.faMsg.d==null)UI.faMsg.d=G.day; return UI.faMsg&&UI.faMsg.id===p.id&&UI.faMsg.d===G.day?`<div class="note">${esc(UI.faMsg.t)}</div>`:''; })()}
-    <div class="row">${budgetTag(Math.round(((UI.offer&&UI.offer.id===p.id?UI.offer:(G.fa.offers[p.id]||p.ask)).annual)*b.rem))}<span class="small muted">연봉 상한까지 ${money(b.ci.cap-b.ci.pay)} · ${faRoomTxt(b)}</span></div>
+    ${finFaLine(p,b)}
     ${ngtDoor('fa',p)}${negPanel(p,false)}</section>`; }
 function faCelebrate(){ const F=G.fa; if(!F||!F.results)return; G.faCel=G.faCel||[]; const r=F.results.find(x=>x.to===G.user&&x.from!==G.user&&!G.faCel.includes(x.id+':'+x.day)); if(!r)return;
   G.faCel.push(r.id+':'+r.day); if(G.faCel.length>40)G.faCel.splice(0,10); UI.stamp={title:'FA 영입',msg:`${r.name} · ${esc(ctRecShort(r))}${r.compPlayer?` · 보상선수 ${r.compPlayer} 이탈`:''}`}; sfx('cheer_big',.7); }
@@ -227,5 +227,5 @@ function agentsView(){ const R=agRows(), u=agUsage(), ours=domestic(G.user).filt
   return `<section class="card"><h2 class="sec">에이전트</h2><p class="small muted">활동 에이전트 ${R.length}명(에이전시 ${AG_FIRMS.length}곳) · 리그 이용률 ${agPct(u.r)} · FA 자격 선수 ${agPct(u.fr)} · 우리 선수 ${ok}/${ours.length}명</p><div class="tw ag-tw">${tbl}</div>${agRuleNote()}</section>${sel?`<section class="card">${agDetail(sel)}</section>`:''}`; }
 /* FA 화면 예산 칸(owner 12-02: FA에 얼마 쓸 수 있는지 바로 보이게, 19d): 영입 예산 남음 + 연봉 예산 남음. 기록이 없으면(옛 경로) 예산 여유 */
 /* cafe 12-11: FA money comes from 영입 예산 (19d three budgets); show that instead of the old single room */
-function faRoomTxt(b){ const s=typeof b3Left==='function'?b3Left(G.user,'s'):null; return s==null?`예산 여유 ${money(Math.round(b.roomGoal))}`:`영입 예산 ${s<0?'-'+money(-s):money(s)} 남음`; }
-function faBudKpi(b){ const s=b3Left(G.user,'s'); if(s==null)return [['예산 여유',money(Math.round(b.roomGoal)),b.roomGoal<0?'bad':'good']]; const p=b3Left(G.user,'p'), m=v=>v<0?'-'+money(-v):money(v); return [['영입 예산 남음',m(s),s<0?'bad':'good',`연봉 예산 ${m(p)} 남음`]]; }
+function faRoomTxt(b){ const s=typeof b3Left==='function'?b3Left(G.user,'s'):null; return s==null?`예산 여유 ${money(Math.round(b.roomGoal))}`:`이적자금 ${s<0?money(-s)+' 부족':money(s)+' 남음'} · 국내 연봉 차감`; }
+function faBudKpi(b){ const s=b3Left(G.user,'s'); if(s==null)return [['예산 여유',money(Math.round(b.roomGoal)),b.roomGoal<0?'bad':'good']]; const r=b3Of(G.user),max=finAnnualLimit(finOfferLimits(G.user,r.fy,r)); return [['남은 이적자금',s<0?money(-s)+' 부족':money(s),s<0?'bad':'good',`계약금·보상금 없을 때 연 ${money(max)}까지`]]; }
