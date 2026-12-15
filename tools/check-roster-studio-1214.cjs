@@ -63,7 +63,7 @@ const root=path.resolve(__dirname,'..'), shots=process.env.SHOT;
   try{
     await loadTitle(false);
     await page.evaluate(()=>{DEMO.on=false; A.tsGo('mode');});
-    await click('rsOpen'); await wait(()=>RS_WORLDS[RS_Y0]?.j);
+    await click('rsOpen'); await wait(()=>UI.rs?.tab==='hub'); await click('rsTab','make'); await wait(()=>RS_WORLDS[RS_Y0]?.j);
     await fit('library');
     const template=await download(()=>click('rsSimple'));
     const contents=await page.evaluate(bytes=>{
@@ -380,6 +380,7 @@ const root=path.resolve(__dirname,'..'), shots=process.env.SHOT;
     await click('rseBack');
     await wait(()=>UI.rs?.lib?.length===2);
     assert.deepEqual(await page.evaluate(()=>UI.rs.lib.map(r=>r.title)),['해안선 명단 (사본)','해안선 명단']);
+    await click('rsPick',copyId);await wait(()=>UI.rs?.preview);
     await click('rsDel',copyId);await wait(()=>UI.rs?.lib?.length===1);
     assert.equal(await page.evaluate(()=>UI.rs.lib[0].id),originalId);
     await page.locator('[data-rs-file]').setInputFiles(full);
@@ -391,6 +392,7 @@ const root=path.resolve(__dirname,'..'), shots=process.env.SHOT;
     });
     assert.deepEqual(saved,{errors:[],staff:1,photos:1,logos:1,title:'해안선 명단',ver:'2.4',desc:'공유 검증용 가상 명단',author:'가상 제작자',added:[82,65,2],original:'예문별'});
     const sourceId=await page.evaluate(()=>UI.rs.sel);
+    await click('rsTab','make');
     await click('rseNew');await wait(()=>UI.rse?.sheets);
     await click('rseTeams');await wait(()=>UI.rse.tool.lib?.length===2);await fit('from-library');
     await page.locator('[data-rsc-id]').selectOption(sourceId);
@@ -407,7 +409,7 @@ const root=path.resolve(__dirname,'..'), shots=process.env.SHOT;
     }),['연안 파도',baseline.n+3,true,true,3,''],'merge only the chosen team, keep league settings');
     await click('rseUndo');
     assert.deepEqual(await page.evaluate(()=>[UI.rse.sheets.선수.length-1,UI.rse.sheets.구단[1][1],rsSettings(UI.rse.sheets).origin,Object.keys(rseUsedImages(UI.rse)).length]),[baseline.n,baseline.club,false,0]);
-    await click('rseBack');await click('rsPick',sourceId);
+    await click('rseBack');await click('rsTab','lib');await click('rsPick',sourceId);
     await wait(()=>UI.rs?.preview?.patch);await click('rsGo');await wait(()=>UI.sstep==='team');await fit('pick');
     await page.evaluate(()=>{ A.startGo(0); });await wait(()=>!UI.title&&G?.players);
     assert.deepEqual(await page.evaluate(()=>{const mgr=patchStaffRows().find(r=>r.club===0&&r.kind==='mgr');return [tfull(0),G.teams[0].patchIdentity.homeColor,G.patchLeagueName,mgr.p.name,mgr.p.age,mgr.p.tac,!!patchImage(patchPhotoPath(mgr.p.id)),G.edited.k.includes('patch')];}),['연안 파도','#EE2244','해안선 야구','마새별',43,71,true,true]);
@@ -502,6 +504,7 @@ const root=path.resolve(__dirname,'..'), shots=process.env.SHOT;
     await loadTitle(true);
     await page.evaluate(w=>{DEMO.on=false;RS_WORLDS[2027]=w;A.tsGo('mode');},cached);
     await click('rsOpen');await wait(()=>UI.rs?.lib?.length===3);
+    await click('rsTab','lib');await click('rsPick',originalId);await wait(()=>UI.rs?.preview);
     // The workbook may have been edited further while a second copy was
     // customized in a game. Overlay only details, directly from the library.
     await click('rseLib',originalId);await wait(()=>UI.rse?.raw&&UI.rse.sheets);
