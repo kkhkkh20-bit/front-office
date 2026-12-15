@@ -132,7 +132,7 @@ function winterNameFix(){ const W=G&&G.winS, P=W&&W.pred, nm=meName(); if(!P||!n
   for(const n of G.news||[])if(n.id===P.nid){ n.t=f(n.t); n.b=f(n.b); }
   for(const w of G.wire||[])if(w.k==='단장'&&w.d===P.d)w.t=f(w.t); }
 function winterOwnerMail(tid){ const t=team(tid), P=winPrev(tid), own=bossOf(tid).own.name, ty=t.owner||'win', L=[];
-  L.push(`${own} 회장입니다. ${tname(tid)} 단장을 맡아 주셔서 고맙습니다. 한국시리즈가 끝났고, 이제 겨울 준비가 단장님 몫입니다.`);
+  L.push(`${own} 구단주입니다. ${tname(tid)} 단장을 맡아 주셔서 고맙습니다. 한국시리즈가 끝났고, 이제 겨울 준비가 단장님 몫입니다.`);
   L.push(P.champ?`지난 시즌 우리는 우승했습니다. 쉽게 얻은 결과가 아니니 이 전력을 지키는 일이 먼저입니다.`:P.runner?`지난 시즌 한국시리즈까지 갔지만 마지막에 졌습니다. 한 걸음이 모자랐습니다.`:P.ps?`지난 시즌 정규시즌 ${P.rk}위로 가을야구에 나갔지만 일찍 끝났습니다.`:P.rk>0?`지난 시즌 정규시즌 ${P.rk}위에 그쳐 가을야구에 나가지 못했습니다.`:'');
   const top=P.champ||P.runner||(P.ps&&P.rk<=2);
   L.push(ty==='win'?(top?'올해도 우승 경쟁을 기대합니다. 가을야구는 기본으로 보겠습니다.':P.ps?'올해는 가을야구에서 더 높이 올라가 주길 바랍니다.':'올해는 가을야구 복귀를 첫 목표로 봅니다.')

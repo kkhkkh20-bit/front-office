@@ -47,9 +47,9 @@ function champCelebrateCore(){ const P=G.ps; if(!P||P.champ==null)return; const 
   G.champPop0=record.sales; /* 우승 효과: 다음 시즌 관중·유니폼·굿즈 판매가 늘어난다(인기는 해마다 조금씩 원래대로 돌아간다) */ prInit(); G.pr.fan=clamp(G.pr.fan+12,0,100); G.pr.press=clamp(G.pr.press+8,0,100);
   /* 구단주 포상(owner 12-03): 정해진 메뉴가 아니다. champGiftPlan이 성향·씀씀이·모기업·재정·신뢰·구단 규모로 정한다(AI 우승 구단도 같은 식) */
   const B=bossOf(G.user); const GP=champGiftPlan(t,y); record.giftPlan={tier:GP.tier,s:GP.s,ops:GP.ops,fa:GP.fa,fac:GP.fac};
-  if(!GP.tier)mail('구단주실',`구단주 축하: ${tag}`,`${B.own.name} 회장: "${champWordsLine(t)}"\n\n이번 우승에는 따로 포상이 없습니다.`,{kind:'구단주'});
+  if(!GP.tier)mail('구단주실',`구단주 축하: ${tag}`,`${B.own.name} 구단주: "${champWordsLine(t)}"\n\n이번 우승에는 따로 포상이 없습니다.`,{kind:'구단주'});
   else { const opts=champGiftOpts(t,y,GP); const say=GP.tier===1?'수고 많았어요. 선수들 몫은 내가 챙기겠어요.':GP.tier>=4?'약속을 지켜 줘서 고마워요. 원하는 걸 말해 보세요.':'수고했어요. 내가 해 줄 수 있는 걸 골라 보세요.';
-    const gift=evNew('champGift',`구단주 포상: ${tag}`,`${B.own.name} 회장이 라커룸까지 내려와 단장의 손을 잡았습니다. "${say}"\n\n${opts.length>1?'포상 하나를 고르세요.':'포상은 이것 하나입니다.'}`,
+    const gift=evNew('champGift',`구단주 포상: ${tag}`,`${B.own.name} 구단주가 라커룸까지 내려와 단장의 손을 잡았습니다. "${say}"\n\n${opts.length>1?'포상 하나를 고르세요.':'포상은 이것 하나입니다.'}`,
       opts,{exp:14,def:0,from:'구단주실',data:{tid:t.id,y,ks:opts.map(o=>o.k),amt:{ops:GP.ops,fa:GP.fa},tier:GP.tier}});champGiftBind(gift); }
   /* 우승 직후 스폰서 제안 쇄도: 비거나 올해 끝나는 자리에 웃돈 제안 */
   try{ sponInit(); const S=G.spon; const made=[]; for(const k of Object.keys(SPON_SLOT)){ if(SPON_SLOT[k].indie&&!t.indie)continue; const c=S.c[k]; if(c&&c.until>y)continue; if(made.length>=3)break; const o=sponMake(k); o.amt=round5(o.amt*1.18); o.exp=G.day+30; S.off.push(o); made.push(o); }
