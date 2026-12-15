@@ -166,7 +166,7 @@ function cpromSeason(y){ for(const p of Object.values(G.players)){ const C=p.cpr
     for(const [x] of good){ p.mor=clamp((p.mor??60)+3,0,100); if(ag)agRelAdd(ag,1,`${p.name} 약속 이행`,C.tid); }
     for(const [x] of bad){ p.mor=clamp((p.mor??60)-(x.k==='pt'?8:6),0,100); try{ grvAdd(p,'prom',5); }catch(e){} if(ag)agRelAdd(ag,-3,`${p.name} 약속 불이행`,C.tid); }
     if(ag)agMemSet(ag,C.tid,bad.length?'broke':'kept',p.id); relNegOut(p,C.tid,bad.length?'broke':'kept'); /* 하나라도 어기면 '약속 위반'으로 기억한다 */
-    initPers(p); const req=bad.length&&(p.mor??60)<30&&p.pers.amb>=11&&!p.listed;
+    initPers(p); const req=bad.length&&(p.mor??60)<30&&p.pers.amb>=11&&!p.listed&&postTradeRisk(p)<2;
     if(me){ const who=ag?`${ag.name} 에이전트`:p.name; const L=res.map(([x,r])=>`${r?'지킴':'어김'} · ${cpromLab(p,x)}`).join('\n');
       if(req){ p.treq={day:G.day}; mail(p.name,'트레이드 요청',`계약 때 한 약속이 지켜지지 않았습니다.\n${L}\n\n이대로라면 다른 팀에서 뛰고 싶습니다. 트레이드를 요청드립니다.`,{imp:true,ref:p.id,face:p.id,kind:'선수',acts:[{l:'트레이드 명단에 올리기',a:'listP',v:p.id},{l:'남아 달라고 설득',a:'keepP',v:p.id},{l:'선수 보기',a:'player',v:p.id}]}); }
       else mail(who,`${p.name} 계약 약속 ${bad.length?'불이행':'이행'}`,`${y}시즌 약속을 확인했습니다.\n${L}\n\n${bad.length?`약속을 어겨 선수 기분이 떨어졌고${ag?', 에이전트와의 관계도 나빠졌습니다. 이 에이전트는 다음 협상에서 이 일을 기억합니다':''}.`:`약속을 지켜 선수 기분이 올랐습니다${ag?'. 에이전트도 다음 협상에서 이 일을 기억합니다':''}.`}`,{kind:'면담',imp:!!bad.length,ref:p.id,acts:[{l:'선수 보기',a:'player',v:p.id}]}); }

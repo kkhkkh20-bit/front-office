@@ -25346,7 +25346,8 @@ T('[에디터 로고 자르기 12-12] 구단·리그 로고 올리기는 모두 
   const cut=(s,a,b)=>{ const i=s.indexOf(a); return i<0?'':s.slice(i,s.indexOf(b,i+a.length)); };
   ok(cut(lay,'function lgImgFile(','\\n}').includes('logoCrop(file,{pair:true'),'설정 로고 편집');
   ok(cut(pat,'el.dataset.patchImage&&!edrWhy()','patchNormalizeImage(file,false').includes('if(!staff){ logoCrop(file,{pair:club'),'에디터 구단·리그 로고');
-  ok(cut(rse,"if(el.matches('[data-rse-img]'))",'patchNormalizeImage(file,false)').includes("if(tab==='c'){ logoCrop(file,{pair:false"),'로스터 에디터 구단 로고');
+  const imageInput=cut(rse,"if(el.matches('[data-rse-img]'))",'phCrop(file,{active,portrait:');
+  ok(imageInput.includes("badge=tab==='c'&&rseHead(sh)[c]==='로고'")&&imageInput.includes("if(badge){ logoCrop(file,{pair:false")&&imageInput.includes("if(tab==='m'){ logoCrop(file,{pair:false"),'로스터 에디터 구단·리그 로고만 자르고 구단주 사진은 인물 편집');
 });
 T('[해외 12-12 단일 척도] 메이저 스카우트 평가는 리그별 n/80 대신 공통 100점 수치·구간을 쓴다(내부 80 = 96 · MVP급)',()=>{fresh(); G.cfg=G.cfg||{}; G.cfg.scale='100';
   ok(curBand(80)==='메이저 MVP급'&&curBand(LEAGUE_LV.MLB.st)==='메이저 주전급'&&curBand(76)==='메이저 올스타급','MLB 구간: 85 주전·90 올스타·95+ MVP');
@@ -33867,6 +33868,123 @@ T('[QC 12-15 세부 편집] 기본값이 한계를 넘는 번트·구종별 대�
   const f={isP:true,foreign:'용병',adapt:62,r:{}};
   ok(rt2Set(f,'adp',72)===72&&f.adapt===72&&!f.rx,'외국인 적응력은 실제 적응 값으로 편집');
   ok(__rngCalls()===calls,'세부 수치 편집 때 난수 소비');
+});
+T('[로스터 이력 12-15] 빈 성격은 새 선수만 보통으로 보이고 입력값·지명·수상·이적 의향은 재편집 뒤에도 남는다',()=>{
+  globalThis.__seed(151261);buildWorld({lite:true,year:2027});
+  const b=rosterSetSimpleTemplate(2027), c=tfull(0), n='예바다', dob='2002-05-04';
+  b.선수=[['이름','생년월일','구단','포지션','투타','FA 연수','프로의식','충성심','지명 연도','지명 구단','지명 방식','지명 라운드','전체 순번','메이저 선호도'],
+    [n,dob,c,'3B','우투우타',4,'',16,2020,'하늘','2차 지명',3,27,96],
+    ['예푸른','2002-01-08',c,'CF','좌투좌타',2,18,8,2021,'구름','1차 지명','','',0]];
+  b.기록=[];
+  b.수상=[RS_MEDAL_HEADERS,[2026,'MVP','',n,'구름',dob],[2026,'골든글러브','3루수',n,'구름',dob],[2025,'MVP','',n,'풀잎',''],[2024,'MVP','',n,c,'2003-05-04']];
+  const logs=JSON.stringify(G.awards), calls=__rngCalls(),res=rosterSetApply(b);
+  ok(!res.errors.length&&res.picks===2&&res.mlbCount===2&&res.medalN===4&&res.medalPlayers===1&&res.medalUnlinked===1,'적용 '+res.errors);
+  const p=domestic(0).find(p=>p.name===n), u=domestic(0).find(p=>p.name==='예푸른');
+  ok(p.pers.pro===10&&p.pers.amb===11&&p.pers.temp===10&&p.pers.loy===16&&u.pers.pro===18&&u.pers.loy===8,'성격 기본값과 직접 지정');
+  ok(p.svc===4&&!p.draft&&p.rsMlb===96&&u.mlb===0&&rsDraftText(p)==='2020년 하늘 2차 지명 3라운드 전체 27순위'&&!rsDraftText(u).includes('라운드'),'지명과 서비스 분리 '+rsDraftText(p));
+  ok(p.aw.join('/')==='2026 MVP/2026 골든글러브(3루수)'&&rsAwardHistory().length===3&&JSON.stringify(G.awards)===logs,'동명이인 미연결·현재 시상 유지');
+  const out=exlStyJoin(exlStySplit(rosterSetWorkbook('예시','',2027,{studio:true}))), head=out.선수[0];
+  const row=out.선수.find(r=>r[head.indexOf('이름')]===n);
+  ok(!row[head.indexOf('프로의식')]&&+row[head.indexOf('충성심')]===16&&+row[head.indexOf('메이저 선호도')]===96&&+row[head.indexOf('전체 순번')]===27&&out.수상.length===5,'엑셀 값 왕복');
+  const {X,ff}=globalThis.__xlsx1213(),xml=ff.unzipSync(X.write({수상:out.수상}));
+  ok(ff.strFromU8(xml['xl/workbook.xml']).includes('수상'),'수상 시트 보존');
+  ok(__rngCalls()===calls,'주 난수 유지');
+  G.user=0;G.unemp=false;
+  ok(mentalRead(p,'pro').t==='보통(기본)'&&!mentalRead(u,'pro').t.includes('기본'),'추정과 기본값 구분');
+  ok(!edrPlayer(p.id,{pers:{pro:17}}).err&&p.pers.pro===17&&!p.rsMind?.pro&&!mentalRead(p,'pro').t.includes('기본'),'성격 직접 조정');
+  const bad=[{pickYear:'2028'},{pickYear:'1998'},{pickRound:'0',pickKind:'지명'},{pickNo:'1'},{pickKind:'<b>'},{mlbInterest:'101'}];
+  ok(bad.every(v=>rsReadCareer(v,p,2027).err)&&rsReadCareer({mlbInterest:'95'},{...p,foreign:'용병'},2027).err,'이력 범위 점검');
+  const invalid={errors:[]};
+  rsApplyAwards([RS_MEDAL_HEADERS,[2027,'MVP','',n],[2025,'골든글러브','타자',n],[2024,'MVP','',n],[2024,'MVP','',n]],invalid);
+  ok(invalid.errors.length===3&&rsAwardHistory().length===3,'미래 수상·부문·중복 '+invalid.errors);
+});
+T('[로스터 이력 12-15] 메이저 선호가 높은 주전의 자동 제안은 줄이되 직접 등록과 서비스 규칙을 유지한다',()=>{
+  fresh();
+  const p=domestic(G.user).find(p=>!milServing(p)&&!p.foreign&&!ovsBeen(p));
+  p.age=24;p.svc=4;p.joinY=G.year-4;delete p.listed;delete p.aiListed;delete p.rsMlb;
+  setOvr(p,65);
+  const b=__rngCalls();p.mlb=99;
+  ok(!postTradeRisk(p)&&postOpenToTrade(p)&&__rngCalls()===b,'일반 게임은 기존대로');
+  ok(!edrPlayer(p.id,{mlbInterest:95}).err&&p.rsMlb===95&&p.mlb===95&&postTradeRisk(p)===2&&!postOpenToTrade(p),'접근 제한');
+  ok(!p.noTrade&&p.svc===4&&postApplyWhy(p,G.user),'자격 우회 금지와 수동 거래 허용');
+  p.listed=true;ok(postOpenToTrade(p),'직접 매물 등록');delete p.listed;
+  p.svc=2;ok(postOpenToTrade(p),'신인');p.svc=7;p.age=33;ok(postOpenToTrade(p),'진출 연령 초과');
+  p.age=27;setOvr(p,42);ok(postOpenToTrade(p),'주전 수준 미달');
+  ok(!edrPlayer(p.id,{mlbInterest:'자동'}).err&&p.rsMlb==null&&p.mlb==null&&postTradeRisk(p)===0,'자동 복구');
+});
+T('[로스터 이력 12-15] 구단주 사진과 감독 성향 및 감독 후보가 취임부터 실제 선임까지 유지된다',()=>{
+  DEMO.on=false;const y=2027, w=withRng(1599,()=>worldForPick(null,y));
+  G=structuredClone(w);worldReset();
+  const b=rosterSetSimpleTemplate(y), c=b.구단[1][1], h=b.구단[0], pic='data:image/png;base64,AA==';
+  for(const [key,val] of Object.entries({'구단주':'예구름','구단주 나이':54,'구단주 사진':'boss.png'}))b.구단[1][h.indexOf(key)]=val;
+  b.스태프=[['구단','보직','보직 코드','이름','스태프 나이','전술','작전','수비','감독 경력','사진'],
+    [c,'감독','mgr','예여름',52,75,28,70,'하늘 우승',''],['무소속','감독 후보','candidate','예가을',61,69,76,54,'풀잎 감독','bench.png']];
+  delete b.선수;delete b.기록;
+  const before=__rngCalls();
+  withRng(82,()=>{
+    patchStartingStaff();const r=rosterSetApply(b,{boss:pic,bench:pic});
+    ok(!r.errors.length&&r.candidates===1,'스태프 적용 '+r.errors);
+    rsBindStaff();
+    const book=rosterSetWorkbook('연습','',y,{studio:true}),s=book.스태프;
+    ok(s.filter(row=>row.includes('candidate')).length===1&&s.find(row=>row.includes('candidate'))[s[0].indexOf('감독 경력')]==='풀잎 감독','후보 내보내기');
+    ok(book.구단[1][book.구단[0].indexOf('구단주 사진')],'구단주 사진 내보내기');
+    rsClaimTeam(0,structuredClone(w));clubLoreStart(true);
+    const o=bossOf(0).own,m=G.mgr[0], list=G.mmarket.filter(x=>x.rsCandidate), candidate=list[0];
+    ok(o.name==='예구름'&&o.age===54&&patchImage(patchPhotoPath(o.id))===pic,'구단주·사진');
+    ok(m.name==='예여름'&&m.tac===75&&m.small===28&&m.career==='하늘 우승'&&mgrStyle(m).includes('빅볼'),'현직 감독과 전술 '+m.name+' '+m.career);
+    ok(list.length===1&&candidate.name==='예가을'&&candidate.yrs===0&&patchImage(patchPhotoPath(candidate.id))===pic,'시장과 사진');
+    const err=hireMgr(candidate.id,2,false);
+    ok(G.mgr[0].id===candidate.id&&G.mgr[0].tac===69&&G.mgr[0].career==='풀잎 감독'&&!G.mmarket.some(q=>q.id===candidate.id),'후보 선임 '+err);
+    const bad={errors:[]};
+    rsCandidates([{v:{club:'무소속',role:'감독 후보',name:'예가을'},line:1},{v:{club:'무소속',role:'감독 후보',name:'예구름',age:'112'},line:2}],null,bad);
+    ok(bad.errors.length===2,'현직과 후보 중복·연령 '+bad.errors);
+  });
+  ok(before===__rngCalls(),'주 난수 유지');
+});
+T('[로스터 이력 12-15] 해외 선수와 외국인 수상 이력의 연결·편집과 성격 기본값을 지킨다',()=>{
+  globalThis.__seed(151265);buildWorld({lite:true,year:2027});
+  const d='1996-05-08', w={해외선수:[['이름','생년월일','리그','구단 번호','포지션','투타','이전 구단','진출 구분','진출 시즌','현재 능력','프로의식','지명 연도','지명 방식'],
+    ['예노을',d,'MLB',2,'SP','우투우타',tfull(1),'KBO 퇴단',2026,65,14],['예산들',d,'MLB',1,'CF','좌투좌타',tfull(2),'포스팅',2026,62,'',2015,'2차 지명']]};
+  const z={errors:[]};rsWorldApply(w,rsClubNames(w),z,null);
+  ok(!z.errors.length&&z.abroadN===2,'해외 추가 '+z.errors);
+  rsApplyAwards([RS_MEDAL_HEADERS,[2025,'MVP','','예노을','하늘',d],[2024,'골든글러브','외야수','예산들','풀잎',d]],z);
+  const a=G.abroad.find(x=>x.name==='예노을'), u=G.abroad.find(x=>x.name==='예산들'),p=JSON.parse(u.pj);
+  ok(!a.pj&&a.fr?.aw?.[0]==='2025 MVP'&&a.fr.pers.pro===14&&p.aw?.length===1&&p.rsDraft?.y===2015&&p.rsMind?.pro===10,'해외 이력·성격');
+  const rows=rsWorldBook(G).해외선수;
+  ok(rows[1][rows[0].indexOf('프로의식')]===14&&!rows[2][rows[0].indexOf('프로의식')]&&+rows[2][rows[0].indexOf('지명 연도')]===2015,'해외 편집');
+  const returned=ovsRevive(a,{cur:{lvl:'MLB',g:1,outs:3}});
+  ok(returned&&returned.bd===508&&returned.pers.pro===14&&returned.aw[0]==='2025 MVP','복귀 상태');
+});
+T('[로스터 이력 12-15] 전년도 1군 성적 보정은 타석 규모에 따라 적용하고 퓨처스와 통산 합계는 중복 반영하지 않는다',()=>{
+  const r={con:53,eye:52,pow:65,spd:50},s={major:520,ready:1},l={pa:550,ab:460,h:153,bb:79,hr:32,so:90,weight:1,lvl:'1군',skip:{}};
+  const rate=(lines,sample=s)=>{const out={...r};rsBatCalibration(out,lines,sample);return out;};
+  const ignored=[{...l,lvl:'퓨처스'},{...l,career:true},{...l,skip:{avg:true,babip:true}}];
+  const a=rate([l]),b=rate([l,...ignored]),c=rate([{...l,pa:12,ab:10,h:5,bb:1,hr:0,so:2}],{major:12,ready:.1});
+  ok(a.con===b.con&&a.eye===b.eye&&a.con>r.con&&a.eye>r.eye&&rate(ignored).con===r.con&&Math.abs(c.con-r.con)<.1,'규정 타석과 소표본');
+  const fast=rsBatParts(a,[l]),slow=rsBatParts(a,[{...l,so:150}]);
+  ok(!rsBatParts(a,ignored)&&!rsBatParts(a,[{...l,weight:.1}])&&fast.avk>slow.avk&&fast.bab<slow.bab,'삼진 회피와 인플레이 타구');
+});
+T('[로스터 이력 12-15] 기존 저장의 빈 성격만 복구하고 최초와 다른 값·이력은 보존하며 되돌린다',()=>{
+  globalThis.__seed(151268);buildWorld({lite:true,year:2027});G.user=0;G.cfg={...G.cfg,hard:false};G.day=dnum(G.year,1,2);
+  const b=rosterSetSimpleTemplate(2027),c=tfull(0),d='2002-01-10';
+  b.선수=[['이름','생년월일','구단','포지션','투타','프로의식','야망','다혈질','충성심'],['예우주',d,c,'3B','우투우타','','','',17]];b.기록=[];
+  const original=rosterSetApply(b);ok(!original.errors.length,'초기 명단');
+  const p=domestic(0).find(x=>x.name==='예우주');
+  delete p.rsMind;
+  const old=rsLegacyMind(p,d,c,G.year);ok(old,'초기값 재현');
+  p.pers={...old,loy:17,temp:old.temp===13?16:13};
+  const data={sheets:{로스터:[['항목','값'],[RS_KEYS.y,2027]],선수:[b.선수[0].concat('지명 연도','지명 방식','메이저 선호도'),b.선수[1].concat(2021,'1차 지명',98)],수상:[RS_MEDAL_HEADERS,[2025,'MVP','',p.name,c,d]]}};
+  const rec=JSON.stringify(G),calls=__rngCalls(),opt={career:true,mind:true};
+  const off=rsLivePreview(data),on=rsLivePreview(data,opt);
+  ok(!off.delta.length&&!on.errors.length&&JSON.stringify(G)===rec&&on.report.mindN===1&&on.report.picks===1&&on.report.medalN===1,'미리보기 '+on.errors+' '+JSON.stringify(on.report));
+  ok(!patchApply(on).err,'이력 반영');
+  const q=G.players[p.id];
+  ok(q.pers.pro===10&&q.pers.amb===11&&q.pers.loy===17&&q.pers.temp===(old.temp===13?16:13)&&q.mlb===98&&q.rsDraft.y===2021&&q.aw.includes('2025 MVP'),'복구와 수동값 유지');
+  ok(!rsLivePreview(data,opt).delta.length&&__rngCalls()===calls,'재적용 멱등성과 주 난수');
+  ok(!rsLiveUndo({base:G,after:exlStateKey(),delta:on.delta}).err&&JSON.stringify(G)===rec,'적용 취소');
+  data.sheets.로스터[1][1]=2026;
+  ok(!rsLivePreview(data,opt).delta.length,'다른 시작 시즌 제외');
+  G.cfg.hard=true;ok(rsLivePreview(data,opt).errors.length,'난이도 잠금');
 });
 T('[12-15b 양대리그 직접 제안] 양대 리그에서 단장이 도시 하나를 직접 제안하면 짝 도시를 게임이 골라 한 표결에 올리고, 통과하면 리그마다 한 구단씩 들어온다. 단일 리그는 짝 없음, 상한 지킴, 주 난수 불변 [확장] [양대리그]',()=>{
   __seed(1215); fresh(); ok(expDirPair({city:'x'})===null,'단일 리그 짝'); LG2ADD(16); LG2ON(); expPaceSet('manual',true); const E=expInit(); E.stage='idle'; E.cool=null; for(const t of G.teams)t.cash=5000;

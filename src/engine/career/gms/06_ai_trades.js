@@ -100,7 +100,7 @@ function aiTradeTryRun(aid,o){ o=o||{}; const tc={}; (G.lgTrades||[]).filter(t=>
   const k=nd.k; const base=slotBase(A.id,k); const bNeed={};
   const search=!o.swap&&aiRecruitOn(A.id)?aiTradeSearch(A,aiTradeBoard(A.id)):null;
   if(o.swap)for(const B of teams){ if(B.id===A.id)continue; const rB=slotRanks(B.id); const w=PSLOTS.filter(x=>x!=='DH'&&x!==k&&rB[x].rank>=3).sort((a,b)=>rB[b].rank-rB[a].rank)[0]; if(w)bNeed[B.id]={k:w,base:slotBase(B.id,w)}; }
-  const cands=[]; for(const B of teams){ if(B.id===A.id||(o.partner!=null&&B.id!==o.partner)||(o.swap&&!bNeed[B.id]))continue; for(const p of domestic(B.id)){ if(!tradeEligible(p,{foreign:false,joinY:false,ntc:false,recent:'legacy'})||!ntcAskable(p,A.id))continue;
+  const cands=[]; for(const B of teams){ if(B.id===A.id||(o.partner!=null&&B.id!==o.partner)||(o.swap&&!bNeed[B.id]))continue; for(const p of domestic(B.id)){ if(!postOpenToTrade(p)||!tradeEligible(p,{foreign:false,joinY:false,ntc:false,recent:'legacy'})||!ntcAskable(p,A.id))continue;
       if(search){
         const c=search(B,p);
         if(c&&(rk[c.k].rank>=5||c.fit.wins>=1||p.aiListed))cands.push(c);
@@ -115,7 +115,7 @@ function aiTradeTryRun(aid,o){ o=o||{}; const tc={}; (G.lgTrades||[]).filter(t=>
     /* 2대2: B의 블록 선수 한 명을 끼워 함께 받는 경우 */
     const extra=!o.swap&&R()<.3?domestic(B.id).find(q=>q.aiListed&&q.id!==p.id&&tradeEligible(q,{foreign:false,joinY:false,ntc:false,recent:'legacy'})&&ntcAskable(q,A.id)):null; const gets=extra&&(!search||tval(A,extra,'in')>0)?[p,extra]:[p];
     const getIds=gets.map(q=>q.id);
-    const cards=corePool(A.id,B.id).filter(q=>tradeEligible(q,{foreign:false,joinY:false,ntc:false,recent:'legacy'})).map(q=>({q,b:tval(B,q,'in'),a:tval(A,q,'out')})).filter(x=>x.b>.3&&(!o.swap||(slotFits(x.q,bNeed[B.id].k)&&slotGain(bNeed[B.id].k,x.q)-bNeed[B.id].base>=1))).sort((x,y)=>x.b-y.b);
+    const cards=corePool(A.id,B.id).filter(q=>postOpenToTrade(q)&&tradeEligible(q,{foreign:false,joinY:false,ntc:false,recent:'legacy'})).map(q=>({q,b:tval(B,q,'in'),a:tval(A,q,'out')})).filter(x=>x.b>.3&&(!o.swap||(slotFits(x.q,bNeed[B.id].k)&&slotGain(bNeed[B.id].k,x.q)-bNeed[B.id].base>=1))).sort((x,y)=>x.b-y.b);
     const pool=search?aiTradeCards(cards,vOut):cards.slice(0,22);
     if(pool.length&&WORLD_BUILD<=0)galTipWatch(A.id,B.id,p.id,getIds);
     if(search){
@@ -159,7 +159,7 @@ function fdStrengthen(o){ o=o||{}; gmInit(); const U=ME(); const ai=G.teams.filt
     if(o.buyers&&(capPay(A.id)>capOf(sponSeason())*(hotA?aiCapCeil(A)-.02:.98)||lgTradeN(A.id)>=5||lgTradeN()>=20))break; /* 일반 AI 거래와 같은 한도: 구단당 5건, 리그 20건(검수 11-09w) */
     for(const B of Rb)for(const p of domestic(B.id)){
       if(o.buyers&&lgTradeN(B.id)>=5)break;
-      if(!tradeEligible(p,{foreign:false,joinY:false,ntc:false,recent:'legacy'})||!ntcAskable(p,A.id))continue;
+      if(!postOpenToTrade(p)||!tradeEligible(p,{foreign:false,joinY:false,ntc:false,recent:'legacy'})||!ntcAskable(p,A.id))continue;
       if(search){
         if(nx?p.age<26||p.age>30||ovr(p)<52:p.age<27||ovr(p)<50)continue;
         const c=search(B,p);

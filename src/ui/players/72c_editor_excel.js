@@ -3,7 +3,7 @@ let exlLoader;
 function exlLoad(){
   if(!exlLoader)exlLoader=new Promise(resolve=>{
     const script=document.createElement('script');
-    script.src='./assets/vendor/frontoffice-xlsx-v3.js?v=1215w';
+    script.src='./assets/vendor/frontoffice-xlsx-v3.js?v=1215h';
     const done=()=>{ const c=globalThis.fflate?globalThis.FrontOfficeXlsx||null:null;
       /* 12-13: 특성 becomes 특성1~4 with dropdown lists on write; read joins them back (old one-column files still work) */
       if(c&&!c.foSty){
@@ -112,7 +112,7 @@ async function exlBundleImages(sheets,files,alias={},portraits=null){
   const want=new Map();
   const league=exlText(rsLeagueLogo(sheets)?.[1]);
   if(league&&!EXL_IMAGE_OFF.includes(league))want.set(league,true);
-  for(const [sheet,label,key,logo] of [['선수','사진','photo',false],['구단','로고','logo',true],['스태프','사진','photo',false],['해외선수','사진','photo',false]]){
+  for(const [sheet,label,key,logo] of [['선수','사진','photo',false],['구단','로고','logo',true],['구단','구단주 사진','ownerPhoto',false],['스태프','사진','photo',false],['해외선수','사진','photo',false]]){
     const rows=sheets?.[sheet];
     if(!Array.isArray(rows)||!rows.length)continue;
     const i=(rows[0]||[]).map(exlText).findIndex(h=>h===label||h.toLowerCase()===key);

@@ -11,6 +11,7 @@ function mentalRead(p,k){ if(!p||!p.pers)return {t:'알 수 없음',src:'',sd:99
   if(p.team===G.user&&!G.unemp){ const m=G.mgr&&G.mgr[G.user]; const kn=m?mgrKnow(m,p):0; sd=(1.6+(1-kn)*4.5)*(m?1-((m.eye||50)-50)/160:1.3); src=m?`${m.name} 감독과 코치진이 본 훈련 태도`:'코치진이 본 훈련 태도'; }
   else { const ref=p.team!=null?p.team:p.prospect?null:p.faFrom; let sc=null; try{ sc=ref!=null?coverOf(ref).sc:(p.prospect&&p.region?scoutOf('am',p.region):null); }catch(e){} if(sc){ sd=Math.max(3.5,8.5-(sc.skill||2)*1.0); src=`${sc.name} 스카우트가 들은 이야기`; } if(p.prospect&&p.gmSchV&&p.gmSchV.y===G.year&&p.gmSchV.t===G.user){ const s2=p.gmSchV.n>=2?2.6:3.2; if(s2<sd){ sd=s2; src="단장이 직접 만나 본 인상"; } } } /* 다른 구단 선수의 훈련 태도는 밖에서 보기 어렵다: 최고 스카우트도 오차가 크다 */
   if(sd>=99)return {t:'알 수 없음',src:'정보원 없음',sd};
+  if(p.rsMind?.[k]!=null&&p.rsMind[k]===v)return {t:'보통(기본)',src:'로스터에 성격 정보 없음',sd};
   const e=v+hn('mr'+k+(src||'')+halfK(),p.id)*sd; const t=k==='temp'?(e>=15.5?'매우 예민':e>=12?'예민한 편':e>=8.5?'보통':e>=5.5?'무던한 편':'매우 무던'):k==='amb'?(e>=15.5?'매우 강함':e>=12?'강한 편':e>=8.5?'보통':e>=5.5?'약한 편':'거의 없음'):(e>=15.5?'매우 좋음':e>=12?'좋은 편':e>=8.5?'보통':e>=5.5?'아쉬운 편':'나쁨');
   return {t:t+(sd>=4?' 같음':''),src,sd}; }
 /* 스카우트 성향 평(카페 11-23 날두날두맥도날두·구단주: 다른 구단 선수의 프로의식·야망·예민도·부상 빈도를 숫자 대신 스카우트 말로).
@@ -111,7 +112,7 @@ function requestCheck(p){
   if(ptWhyP(p)){if(G.unemp||teamGP(p.team)<100||(p.ptDay>G.day-60)||(G.ptLast!=null&&G.day-G.ptLast<30)||evOpen().some(e=>e.k==='pt'))return;try{if(EVH.pt.make(p)){p.reqDay=G.day;G.ptLast=G.day;}}catch(e){}return;} /* 실제 면담·결정이 생긴 뒤에만 재발 방지 기간을 시작한다. */
   p.reqDay=G.day; const why=moraleWhy(p);
   if(p.mor<22&&p.pers.amb>=13&&!p.listed&&!p.foreign&&p.pers.temp>=13&&R()<.5)prLeak('p',p);
-  if(p.mor<22&&p.pers.amb>=13&&!p.listed&&!p.foreign){ p.treq={day:G.day}; } /* 12-06d review (parity): only the formal demand (pdDemand, every club) marks wants-out; this request exists for the user club only */ if(p.mor<22&&p.pers.amb>=13&&!p.listed&&!p.foreign) mail(p.name,'트레이드 요청',`${why} 이대로라면 다른 팀에서 뛰고 싶습니다. 트레이드를 요청드립니다.`,{imp:true,ref:p.id,face:p.id,kind:'선수',acts:[{l:'트레이드 명단에 올리기',a:'listP',v:p.id},{l:'남아 달라고 설득',a:'keepP',v:p.id},{l:'선수 보기',a:'player',v:p.id}]});
+  if(p.mor<22&&p.pers.amb>=13&&!p.listed&&!p.foreign&&postTradeRisk(p)<2){ p.treq={day:G.day}; } /* 12-06d review (parity): only the formal demand (pdDemand, every club) marks wants-out; this request exists for the user club only */ if(p.mor<22&&p.pers.amb>=13&&!p.listed&&!p.foreign) mail(p.name,'트레이드 요청',`${why} 이대로라면 다른 팀에서 뛰고 싶습니다. 트레이드를 요청드립니다.`,{imp:true,ref:p.id,face:p.id,kind:'선수',acts:[{l:'트레이드 명단에 올리기',a:'listP',v:p.id},{l:'남아 달라고 설득',a:'keepP',v:p.id},{l:'선수 보기',a:'player',v:p.id}]});
   else mail(p.name,'면담 요청',`${why} 단장님과 이야기하고 싶습니다.`,{imp:true,ref:p.id,face:p.id,kind:'선수',acts:[{l:'면담하기',a:'player',v:p.id},...(!isRegular(p)&&healthy(p)?[{l:'감독에게 기용 건의',a:'meetOpen',v:`mgr|use:${p.id}`}]:[])]});
 }
 const TALK={praise:'칭찬하기',push:'분발 촉구',promise:'출전 기회 건의',futreq:'2군 주전 기용 요청',contract:'계약 이야기',ask:'고민 묻기'};
@@ -247,7 +248,7 @@ function treqLowPT(p,y,gp){ const h=(p.team===G.user?seasonTotalT(p,y,'1군',G.u
 function treqCands(){ if(G.unemp||!G.mgr[G.user])return []; const per=period(), live=per==='season', y=per==='off'||live?G.year:G.year-1; const gp=live?teamGP(G.user):144; if(live&&gp<20)return [];
   const d=depth(G.user); const rv=p=>(p.isP?[d.sp[4],d.pen[3]]:[d.ln[p.pos]]).filter(Boolean);
   return playersOf(G.user).filter(p=>{ initPers(p); if(p.foreign||p.ys||!healthy(p)||isAway(p)||p.listed||p.promise||(p.treq&&(!p.treq.done||G.day-p.treq.day<120))||p.joinY>G.year||p.age<23||p.age>33||p.pers.amb<10||(p.mor??60)>=70)return false;
-    if(treqRookie(p,y)||treqMil(p,y)||(p.mvD!=null&&G.day-p.mvD<60)||treqNewHere(p,y)||(p.tLog||[]).some(x=>x.t===G.user&&G.day-x.d<60)||isRegular(p)||(live&&playedReg(p))||!treqLowPT(p,y,gp))return false;
+    if(postTradeRisk(p)===2||treqRookie(p,y)||treqMil(p,y)||(p.mvD!=null&&G.day-p.mvD<60)||treqNewHere(p,y)||(p.tLog||[]).some(x=>x.t===G.user&&G.day-x.d<60)||isRegular(p)||(live&&playedReg(p))||!treqLowPT(p,y,gp))return false;
     const f=seasonTotal(p,y,'퓨처스'); const farm=f&&(p.isP?f.outs>=60&&f.er*27/f.outs<=3.6:f.pa>=60&&bRate(f).ops>=.8);
     return farm||rv(p).some(q=>q.id!==p.id&&ovr(p)>=ovr(q)-3); }); }
 function treqWeek(){ const per=period(), L=(G.treqLog||{}).last; if(per==='season'||per==='post'||G.gameOver||(L!=null&&G.day-L<90)||evOpen().some(e=>e.k==='treq')||R()>.3)return; /* 시즌 밖은 석 달에 한 번까지(같은 해 시즌 몫을 캠프 때 다 쓰지 않게) */ const p=EVH.treq.check(); if(p)EVH.treq.make(p); }
@@ -255,7 +256,7 @@ function treqRealLog(T){ return {ry:T.ry===undefined?T.y??null:T.ry,rn:T.rn??T.n
 EVH.treq={ w:.7, check(){ const T=G.treqLog||{}; if(T.last!=null&&G.day-T.last<30)return null; if(T.y===G.year&&T.n>=3)return null;
     const L=treqCands(); if(!L.length)return null; const w=L.map(p=>(p.pers.amb-6)*(p.pers.temp>=14?1.4:1)*(p.age>=26&&p.age<=31?1.5:1)*(p.pers.loy>=15?.5:1)); let x=R()*sum(w); let pk=L[0]; for(let i=0;i<L.length;i++){ x-=w[i]; if(x<=0){ pk=L[i]; break; } }
     return pk; },
-  make(p,hard){ const T=G.treqLog||{}; const {ry,rn,rl}=treqRealLog(T);
+  make(p,hard){ if(postTradeRisk(p)===2)return false; const T=G.treqLog||{}; const {ry,rn,rl}=treqRealLog(T);
     const capped=(ry===G.year&&rn>=1)||(rl!=null&&G.day-rl<120);
     if(hard&&capped)return false;
     /* Keep the legacy lottery slot for a selected request, even when the meeting is capped. */

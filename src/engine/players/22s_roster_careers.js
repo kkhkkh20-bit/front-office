@@ -1,0 +1,205 @@
+/* Pre-game biographies use separate fields. In particular a historical selection
+   is not a new signing, a draft right, a season of service or a rookie exemption. */
+// Leave the factory draws in place for replay compatibility. Unspecified
+// personality in a newly imported row is not evidence about the player.
+const RS_NEUTRAL_MIND={pro:10,amb:11,loy:10,temp:10};
+function rsImportMind(p,specified){
+  for(const [k,neutral] of Object.entries(RS_NEUTRAL_MIND)){
+    if(specified?.[k]!=null)continue;
+    (p.pers??={})[k]=neutral;
+    (p.rsMind??={})[k]=neutral;
+  }
+}
+function rsMindCells(p){
+  const out={};
+  for(const k of Object.keys(RS_NEUTRAL_MIND))if(p.rsMind?.[k]===p.pers?.[k]&&p.pers?.[k]!=null)out['pers.'+k]='';
+  return out;
+}
+const RS_CAREER_COLS=[
+  ['pickYear','지명 연도','입단 기준 연도입니다. 신인 지명이나 육성 입단이 확실할 때만 적습니다.'],
+  ['pickTeam','지명 구단','당시 구단 이름을 그대로 적습니다. 현재 소속은 바뀌지 않습니다.'],
+  ['pickKind','지명 방식','1차 지명, 2차 지명, 신인 드래프트, 육성선수 등 실제 입단 경로를 적습니다.'],
+  ['pickRound','지명 라운드','1~100. 1차 지명은 1라운드와 다릅니다. 라운드가 없으면 비웁니다.'],
+  ['pickNo','전체 순번','해당 드래프트의 전체 지명 순번입니다. 모르면 비웁니다.'],
+  ['mlbInterest','메이저 선호도','국내 선수만 0~100. 빈칸이면 성격을 따릅니다. 해외 FA와 포스팅, AI의 트레이드 제안에 반영됩니다.']
+];
+function rsCareerGuide(){
+  return [
+    ['선수·해외선수','성격','신규 선수는 비워 둔 성격만 보통으로 시작합니다. 프로의식 10, 야망 11, 충성심 10, 다혈질 10입니다. 3~20을 직접 입력할 수 있습니다.'],
+    ['수상','연도 · 수상 · 부문','시작 전 시즌의 정규리그 MVP 또는 골든글러브. MVP의 부문은 비웁니다. 골든글러브는 '+RS_MEDAL_POS.join(', ')+' 중 하나입니다.'],
+    ['수상','이름 · 수상 구단 · 생년월일','당시 구단명을 기록하세요. 선수 이름과 생일이 모두 일치할 때만 개인 수상 이력에 연결됩니다.'],
+    ['구단','구단주 사진','구단주 이름과 함께 photos/ 안의 사진 파일명을 씁니다. 나이는 선택입니다.'],
+    ['스태프','감독 경력','감독과 감독 후보의 이력을 96자 이내로 적습니다.'],
+    ['스태프','감독 후보','구단은 무소속, 보직은 감독 후보, 보직 코드는 candidate. 새 게임 감독 선임 명단에 최대 40명을 추가합니다.']
+  ];
+}
+function rsCareerCells(p){
+  const d=p.rsDraft;
+  return {pickYear:d?.y,pickTeam:d?.club,pickKind:d?.kind,pickRound:d?.round,pickNo:d?.no,mlbInterest:p.rsMlb!=null&&!p.foreign?p.mlb:''};
+}
+function rsCareerRows(sheet,idMode){
+  const keys=new Map(sheet[0].map((h,i)=>[exlText(h),i]));
+  const cols=RS_CAREER_COLS.map(([k,h])=>[k,keys.get(h)??keys.get(k)]).filter(([,i])=>i!=null);
+  const out=[];
+  if(cols.length)sheet.slice(1).forEach((r,i)=>{
+    if(!r||!cols.some(([,j])=>exlText(r[j])))return;
+    const val=h=>exlText(r[keys.get(h)]);
+    out.push({line:i+2,id:idMode&&val('id')?+val('id'):null,name:val('이름'),birth:rsInDate(val('생년월일')),club:val('구단'),
+      v:Object.fromEntries(cols.map(([k,j])=>[k,exlText(r[j])]))});
+  });
+  return out;
+}
+function rsReadCareer(v,p,year){
+  const y=rsWorldNum(v.pickYear,1850,year), round=rsWorldNum(v.pickRound,1,100), no=rsWorldNum(v.pickNo,1,9999);
+  const kind=v.pickKind||'', club=v.pickTeam||'', mlb=rsWorldNum(v.mlbInterest,0,100);
+  if(Number.isNaN(mlb)||mlb!=null&&p.foreign)return {err:'메이저 선호도는 국내 선수에게만 0~100 사이 정수로 입력해 주세요.'};
+  if([y,round,no].some(Number.isNaN))return {err:'지명 연도는 시작 시즌까지, 라운드는 1~100, 전체 순번은 1~9999 사이 정수로 입력해 주세요.'};
+  if(y&&y<=year-p.age)return {err:'지명 연도와 생년월일을 확인해 주세요.'};
+  if(club&&!rsWorldText(club)||kind&&!rsWorldText(kind,32))return {err:'지명 구단이나 지명 방식의 길이와 특수문자를 확인해 주세요.'};
+  const draft=!!(y||club||kind||round||no);
+  if(draft&&!y&&!kind)return {err:'지명 연도나 지명 방식을 함께 입력해 주세요.'};
+  return {draft:draft?{y,club,kind,round,no}:null,mlb};
+}
+function rsApplyCareer(rows,find,res){
+  const seen=new Set();
+  for(const o of rows){
+    const p=find(o), info=p&&!seen.has(p.id)?rsReadCareer(o.v,p,G.year):{err:'지명 이력 또는 메이저 선호도를 넣을 선수를 한 명만 지정해 주세요.'};
+    if(info.err){ res.errors.push('선수 '+o.line+'행('+o.name+'): '+info.err); continue; }
+    seen.add(p.id);
+    if(info.draft){ p.rsDraft=info.draft; res.picks=(res.picks||0)+1; }
+    if(info.mlb!=null){ p.mlb=p.rsMlb=info.mlb; res.mlbCount=(res.mlbCount||0)+1; }
+    if(o.id!=null)res.edited.add('선수 '+o.line+'행');
+  }
+}
+function rsDraftText(p){
+  const d=p?.rsDraft;
+  return d?[d.y&&d.y+'년',d.club,d.kind||(!d.round&&!d.no?'지명':''),d.round&&d.round+'라운드',d.no&&'전체 '+d.no+'순위'].filter(Boolean).join(' '):'';
+}
+function rsOwnerCells(tid){
+  const owner=rsOwnerExport(tid);
+  if(!owner)return ['','',''];
+  const o=bossPeek(tid).own;
+  return [owner,G.rosterSet?.ownerAges?.includes(tid)?o.age:'',exlImageName(patchPhotoPath(o.id))];
+}
+function rsCandidateCells(m){
+  return {name:m.name,role:'감독 후보',club:'무소속',slot:'candidate',face:m.patchFace,career:m.rsCareer||'',
+    photo:exlImageName(patchPhotoPath(m.id)),...Object.fromEntries(Object.keys(PATCH_STAFF.mgr).map(k=>[k,k==='yrs'?0:m[k]]))};
+}
+function rsCandidates(candidates,images,res){
+  if(candidates.length>40){res.errors.push('감독 후보는 최대 40명입니다.');return;}
+  const jobs=patchStaffRows(), pool=G.mmarket??=[];
+  const names=new Set([...jobs.map(x=>x.p.name),...pool.map(m=>m.name)]), ids=new Set([...jobs.map(x=>x.p.id),...pool.map(m=>m.id)]);
+  for(const {v,line} of candidates){
+    const fail=m=>res.errors.push('스태프 '+line+'행: '+m);
+    if(v.club!=='무소속'||v.role!=='감독 후보'){fail('감독 후보는 구단을 무소속, 보직을 감독 후보로 입력해 주세요.');continue;}
+    if(!v.name||rsOwnerErr(v.name)){ fail('감독 후보 이름을 확인해 주세요.');continue; }
+    const name=cosmNameClean(v.name);
+    if(names.has(name)){fail('이미 등록된 스태프와 이름이 겹칩니다.');continue;}
+    if(v.career&&!rsWorldText(v.career,96)){ fail('감독 경력은 96자 이내로 길이와 특수문자를 확인해 주세요.');continue; }
+    const m={name,rsCandidate:1,rel:60,career:v.career||'감독 후보'};
+    if(v.career)m.rsCareer=v.career;
+    let invalid=false;
+    for(const [k,label] of Object.entries(PATCH_STAFF.mgr)){
+      const [lo,hi,fallback]=k==='age'?[25,80,50]:k==='sal'?[30,3000,300]:k==='yrs'?[0,0,0]:[0,100,50];
+      m[k]=rsWorldNum(v[k],lo,hi,fallback);
+      if(Number.isNaN(m[k])){ fail(k==='yrs'?'감독 후보의 남은 계약은 0입니다.':label+'은 '+lo+'~'+hi+' 사이 정수입니다.'); invalid=true; }
+    }
+    if(v.face){
+      m.patchFace=rsWorldNum(v.face,0,PATCH_FACE_COUNT-1);
+      if(Number.isNaN(m.patchFace)){fail('얼굴 번호를 확인해 주세요.');invalid=true;}
+    }
+    if(Object.entries(v).some(([k,x])=>x&&!['name','slot','role','club','career','photo','face'].includes(k)&&!Object.hasOwn(PATCH_STAFF.mgr,k))){fail('감독 후보에게는 감독 능력만 넣을 수 있습니다.');invalid=true;}
+    if(invalid)continue;
+    let n=0;
+    do{ m.id='g'+(rngHash('rsManager',G.year,name,n++)>>>0); }while(ids.has(m.id));
+    if(v.photo){
+      const err=exlImagePut(patchPhotoPath(m.id),v.photo,images);
+      if(err){fail(err);continue;}
+    }
+    names.add(name);ids.add(m.id);pool.push(m);res.candidates=(res.candidates||0)+1;
+  }
+}
+
+/* A results archive has neither a ceremony nor votes nor a payment trigger.
+   Date-less award rows still belong to league history, never to a namesake. */
+const RS_MEDAL_HEADERS=['연도','수상','부문','이름','수상 구단','생년월일'];
+const RS_MEDAL_POS=['투수','포수','1루수','2루수','3루수','유격수','외야수','지명타자'];
+const rsAwardRows=g=>g?.rosterSet?.medals||g?.rsPastAwards||[];
+function rsAwardBook(g,empty=false){
+  const rows=rsAwardRows(g);
+  if(!empty&&!rows.length)return {};
+  return {'수상':[RS_MEDAL_HEADERS.slice(),...rows.map(o=>[o.y,o.pos?'골든글러브':'MVP',o.pos,o.name,o.club,o.birth])]};
+}
+function rsAwardPool(){
+  const pool=new Map();
+  const add=(p,birth,a)=>{
+    if(!p||!birth)return;
+    const k=(a?.name||p.name)+'|'+birth;
+    pool.set(k,pool.has(k)?null:{p,a});
+  };
+  for(const p of Object.values(G.players))if(p.team!=null)add(p,exlBirth(p));
+  for(const a of G.abroad||[])if(a.rsSource&&!a.back&&!G.players[a.id]&&a.end==null){
+    let p=a.fr;
+    if(a.pj)try{ p=JSON.parse(a.pj); }catch(_){ continue; }
+    if(p)add(p,a.rsSource.birth||exlBirth(p),a);
+  }
+  return pool;
+}
+function rsAddAward(p,o){
+  const text=o.y+' '+(o.pos?'골든글러브('+o.pos+')':'MVP');
+  if((p.aw||[]).includes(text))return false;
+  const a=p.aw??=[];
+  const i=a.findIndex(v=>+String(v).slice(0,4)>o.y);
+  if(i===-1)a.push(text);else a.splice(i,0,text);
+  return true;
+}
+function rsApplyAwards(sheet,res,live=false){
+  if(!sheet?.length||sheet.length===1)return;
+  if(!Array.isArray(sheet[0])||sheet.length>2001){res.errors.push('수상 시트의 제목 행과 행 수를 확인해 주세요. 최대 2,000건입니다.');return;}
+  const h=sheet[0].map(exlText), rows=[], start=G.rosterSet?.y||G.startY||G.year;
+  const prior=live?rsAwardRows(G):[];
+  const key=o=>[o.y,o.pos,o.name,o.club].join('|');
+  const seen=new Set(prior.map(key)), once=new Set();
+  for(const k of ['연도','수상','이름'])if(!h.includes(k)||h.indexOf(k)!==h.lastIndexOf(k)){
+    res.errors.push('수상 시트의 '+k+' 열을 확인해 주세요.');return;
+  }
+  for(const [i,r] of sheet.entries()){
+    if(!i||!Array.isArray(r)||!r.some(v=>exlText(v)))continue;
+    const get=k=>exlText(r[h.indexOf(k)]);
+    const y=rsWorldNum(get('연도'),1850,start-1), club=get('수상 구단'),name=get('이름'),birth=rsWorldBirth(get('생년월일'));
+    const gg=get('수상')==='골든글러브',pos=get('부문'), fail=m=>res.errors.push('수상 '+(i+1)+'행: '+m);
+    if(!y){fail('시작 시즌 전까지의 연도만 기록해 주세요.');continue;}
+    if(gg?!RS_MEDAL_POS.includes(pos):!['MVP','리그 MVP','정규시즌 MVP'].includes(get('수상'))||pos){fail('MVP의 부문은 비우고 골든글러브에는 수상 포지션을 적어 주세요.');continue;}
+    if(!rsWorldText(name,32)||club&&!rsWorldText(club,48)){fail('수상자 이름이나 구단명을 확인해 주세요.');continue;}
+    if(get('생년월일')&&(!birth||+birth.slice(0,4)>=y)){fail('수상자의 생년월일을 확인해 주세요.');continue;}
+    const o={y,club,name,pos,birth};
+    if(once.has(key(o))){fail('같은 수상 기록이 두 번 있습니다.');continue;}
+    once.add(key(o));
+    if(!seen.has(key(o)))rows.push(o);
+  }
+  if(res.errors.length||!rows.length)return;
+  const pool=rsAwardPool(), modified=new Set();
+  for(const o of rows.sort((a,b)=>a.y-b.y)){
+    if(!o.birth)continue;
+    const match=pool.get(o.name+'|'+o.birth);
+    if(!match){ res.medalUnlinked=(res.medalUnlinked||0)+1; continue; }
+    o.id=match.p.id;
+    if(rsAddAward(match.p,o))modified.add(match);
+  }
+  for(const {a,p} of modified)if(a?.pj)a.pj=JSON.stringify(p);
+  // Adding an archive to a normal career must not turn it into a roster start.
+  if(G.rosterSet)G.rosterSet.medals=[...prior,...rows];
+  else G.rsPastAwards=[...prior,...rows];
+  res.medalN=rows.length;
+  res.medalPlayers=modified.size;
+  if(res.medalUnlinked&&res.notes)res.notes.push('수상자 중 이름과 생일이 명단과 일치하지 않는 '+res.medalUnlinked+'건은 리그 이력에만 표시합니다.');
+}
+function rsAwardHistory(){
+  const years=new Map();
+  for(const o of rsAwardRows(G)){
+    if(!years.has(o.y))years.set(o.y,{y:o.y,rs:true,gg:[],mvps:[]});
+    const row=years.get(o.y), x={name:o.name,id:o.id,club:o.club,pos:o.pos};
+    if(o.pos)row.gg.push(x);else row.mvps.push(x);
+  }
+  return [...years.values()].sort((a,b)=>b.y-a.y);
+}

@@ -1,0 +1,47 @@
+/* File actions are independent of the board request and remain usable offline. */
+#app .rs-entry,#app .rs-direct,#app .rsq-actions,#app .rsq-filter{
+  display:flex;align-items:center;gap:var(--space-2);min-width:0
+}
+#app .rs-entry{flex-direction:row-reverse;justify-content:space-between;flex-wrap:wrap}
+#app .rs-entry .hub-tabs{flex:1;max-width:32em}
+#app .rs-entry .hub-tabs button,#app .rsq-tabs button{flex:1}
+#app .rs-entry .rs-add{position:relative;overflow:hidden}
+#app .rs-entry .rs-add:focus-within{outline:2px solid var(--go-ink);outline-offset:2px}
+#app .rs-entry .btn,#app .rs-entry .hub-tabs button,#app .rse-wrap .rsq-actions .btn,#app .rse-wrap .rsq-tabs button{
+  min-height:var(--h-touch);height:auto;white-space:nowrap
+}
+#app .rs-home .rs-launch{display:flex;gap:var(--space-2)}
+#app .rs-home .rs-launch .btn{width:auto;flex:none}
+#app .rs-home .rs-launch .btn.primary{flex:1}
+#app .rs-home .rs-fine summary{cursor:pointer}
+#app .rsq-name{min-width:0;text-align:left;overflow-wrap:anywhere}
+#app .rsq-actions .primary{flex:1}
+#app .rse-wrap :is(.rsq-tabs,.rsq-actions,.rsq-filter){width:100%;max-width:56em;align-self:center}
+#app .rse-wrap .rsq-actions{max-width:none}
+#app .rse-wrap .rsq-filter :is(select,input){flex:1;width:0;min-width:0;min-height:var(--h-touch);font-size:var(--fs-body)}
+#app .rsq-results{flex:1;display:flex;flex-direction:column;min-height:0;min-width:0;gap:var(--space-1)}
+#app .rsq-count{font-variant-numeric:tabular-nums}
+#app .rsq-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(24em,100%),1fr));align-content:start;gap:var(--space-2);padding:var(--space-1);min-height:0}
+#app .rsq-entry{
+  display:grid;grid-template-columns:var(--h-touch) minmax(0,1fr) auto;align-items:center;gap:var(--space-2);
+  text-align:left;background:var(--panel);color:var(--fg);border:var(--hairline) solid var(--line);border-radius:var(--r);
+  font-size:var(--fs-body);padding:var(--space-2);font-family:inherit;cursor:pointer;min-width:0;white-space:normal;height:auto
+}
+#app .rsq-entry:hover,#app .rsq-entry:focus-visible,#app .rsq-entry.rse-target{background:var(--fr-hover);border-color:var(--go-ink)}
+#app .rsq-entry b,#app .rsq-entry .muted{display:block;overflow-wrap:anywhere;line-height:1.5}
+#app .rsq-open{color:var(--go-ink);font-weight:600}
+#app .rsq-thumb{width:var(--h-touch);height:var(--h-touch);display:grid;place-items:center;overflow:hidden;background:var(--fr-hover);border-radius:var(--r);font-weight:600;font-size:var(--fs-ctl)}
+#app .rsq-thumb img{width:100%;height:100%;object-fit:contain;min-height:0}
+#app .rsq-foot{justify-content:space-between}
+#app .rsq-issues{max-height:8em}
+@media(max-width:899px){
+  #app .rs-entry{flex-direction:column;align-items:stretch}
+  #app .rs-entry .rs-direct{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+  #app .rs-entry .hub-tabs{flex:auto;max-width:none}
+  #app .rs-entry .rs-direct .btn,#app .rse-wrap .rsq-actions .btn,#app .rse-wrap .rsq-tabs button{padding-inline:var(--space-1);font-size:var(--fs-ctl)}
+  #app .rsq-list.ui-scroll{overflow:visible;max-height:none;padding:0}
+  #app .rse-wrap .rsq-actions{position:sticky;top:0;z-index:2;padding-block:var(--space-1);background:var(--bg)}
+  #app .hub-easy .hub-act .primary{min-width:0}
+  #app .hub-easy .hub-act .btn{padding-inline:var(--space-2)}
+  #app .rsq-thumb{font-size:var(--fs-ctl)}
+}
