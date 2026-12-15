@@ -254,9 +254,36 @@ else (async()=>{ const serving=await startHtmlServer(FILE); let b; try{ b=await 
     if(G!==g0)bad.push('현재 게임 저장에 실패했는데 다른 슬롯으로 이동함');
     /* 3) 기록 캐시: 다른 세이브면 다시 센다 */ const r1=playerRows(G.year); const gC=unpack(packG()); const ids=Object.keys(gC.players); gC.players={[ids[0]]:gC.players[ids[0]]}; const gk=G; G=gC; const r2=playerRows(G.year); G=gk; if(r2===r1)bad.push('다른 세이브인데 직전 세이브 선수 기록 캐시를 씀');
   }catch(e){ bad.push('실행 오류: '+(e&&e.message||e)); } finally{ restore(); } return bad;  }); if(r){ for(const m of r)add('슬롯 전환',m); } }
-  { where='저장 몰아 하기'; const r=await ev(async()=>{ saveNow(); const k=slotKey(meta().active||1); const a=localStorage.getItem(k); G.day+=0; G._svProbe=(G._svProbe||0)+1; save(); const b=localStorage.getItem(k); let c=b; for(let i=0;i<30&&c===b;i++){ await new Promise(z=>setTimeout(z,100)); c=localStorage.getItem(k); }
-      G._svProbe++; save(); saveFlush(); const d=localStorage.getItem(k); delete G._svProbe; saveNow(); return {same:a===b,changed:b!==c,flushed:c!==d}; });
-    if(r){ if(!r.same)add('저장','save()가 바로 저장함(몰아 하기가 안 됨)'); if(!r.changed)add('저장','0.9초가 지나도 저장되지 않음'); if(!r.flushed)add('저장','탭을 숨길 때(saveFlush) 남은 저장이 끝나지 않음'); } }
+  /* 12-15 old→new: fixed delay and a changed string → follow the actual adaptive
+     queue and verify the exact saved values, including the immediate hide flush.
+     svIdle alone can take 3 seconds, before the idle callback and compression. */
+  { where='저장 몰아 하기'; const r=await ev(async()=>{
+      const n=curSlot(), had=Object.hasOwn(G,'_svProbe'), prev=G._svProbe, probe=(prev||0)+1;
+      if(!saveNow()||!await sbSettle(n))throw new Error('기준 저장 실패');
+      const a=sbGet(n);
+      try{
+        G._svProbe=probe;
+        const idle=svIdle(), start=performance.now();
+        save();
+        const b=sbGet(n), queued=_svT?.game===G;
+        while((_svT||_svAuto||_svBusy)&&performance.now()-start<SV_MAX)await new Promise(z=>setTimeout(z,50));
+        const finished=!_svT&&!_svAuto&&!_svBusy&&await sbSettle(n);
+        const c=sbGet(n), changed=finished&&b!==c&&unpack(c)?._svProbe===probe;
+        const elapsed=Math.round(performance.now()-start);
+        G._svProbe=probe+1; save(); saveFlush();
+        const d=sbGet(n), flushed=!_svT&&c!==d&&unpack(d)?._svProbe===probe+1&&await sbSettle(n);
+        return {queued,same:!!a&&a===b,changed,flushed,idle,elapsed};
+      }finally{
+        if(had)G._svProbe=prev; else delete G._svProbe;
+        if(!saveNow()||!await sbSettle(n))throw new Error('점검 뒤 저장 복구 실패');
+      }
+    });
+    if(r){
+      console.log('  저장 대기 '+r.idle+'ms · 완료 '+r.elapsed+'ms');
+      if(!r.queued||!r.same)add('저장','save()가 저장을 예약하지 않거나 즉시 저장함');
+      if(!r.changed)add('저장','몰아 저장이 완료되지 않았거나 저장 내용이 다름 '+JSON.stringify(r));
+      if(!r.flushed)add('저장','탭을 숨길 때(saveFlush) 최신 상태가 저장되지 않음');
+    } }
   /* 저장 압축: LZ 대신 deflate(브라우저 기본 압축·fflate)로 바꿔 저장 한 번에 화면이 굳는 시간을 줄인다. 옛 LZ 저장도 그대로 열려야 하고,
      몰아 저장(비동기)이 끝나기 전에 바로 저장(saveNow)이 끼어들어도 마지막 상태가 남아야 한다 */
   { where='저장 압축'; const r=await ev(async()=>{ const k=slotKey(meta().active||1); saveNow(); const s=localStorage.getItem(k); const g=unpack(s); const fmt=s&&s[0]==='\u0001';
@@ -434,8 +461,12 @@ else (async()=>{ const serving=await startHtmlServer(FILE); let b; try{ b=await 
   { where='단장 카드'; const r=await ev(()=>{ const t=G.teams.find(x=>x.id!==G.user); const h=gmCard(t,true); return {ab:/보는 눈/.test(h)&&/협상/.test(h)&&/설계/.test(h)&&/재정/.test(h),rec:/재임/.test(h)}; });
     if(r&&(!r.ab||!r.rec))add('단장 카드','단장 카드에 능력·재임 성적이 없음: '+JSON.stringify(r)); }
   /* 소식 '자세히'는 펼친 상태를 기억한다(스크롤·다시 그리기에 닫히지 않게), 끝난 인터뷰 요청은 읽은 소식으로 */
-  { where='소식 자세히'; const r=await ev(()=>{ const m={id:'zz1',from:'점검',subj:'[인터뷰 요청] 점검',body:Array.from({length:8},(_,i)=>'줄 '+i).join('\n'),acts:[],day:G.day,read:false}; G.mail.unshift(m); const iv0=G.iv; G.iv={id:999,day:G.day,done:true,ans:[1]};
-      const h=mailCard(m); try{ render(); }catch(e){} const rd=m.read; G.iv=iv0; G.mail.shift(); return {k:/details class="mfold" data-k="mf:zz1"/.test(h),rd}; });
+  /* Completed interviews are also drawn in the sheet and fan posts. Use the answer shape recorded by ivAnswer. */
+  const finishedInterview={done:true,k:'preseason',outlet:'점검일보',rep:'점검',d:{},qs:[],i:1,
+    ans:[{q:'이번 시즌은 어땠나요?',a:'다음 시즌을 잘 준비하겠습니다.',tone:'차분',rep:'점검',outlet:'점검일보',fx:{fan:0,press:0}}]};
+  { where='소식 자세히'; const r=await ev(iv=>{ const m={id:'zz1',from:'점검',subj:'[인터뷰 요청] 점검',body:Array.from({length:8},(_,i)=>'줄 '+i).join('\n'),acts:[],day:G.day,read:false}; G.mail.unshift(m); const iv0=G.iv; G.iv={...iv,id:999,day:G.day,exp:G.day+3};
+      try{ const h=mailCard(m); render(); return {k:/details class="mfold" data-k="mf:zz1"/.test(h),rd:m.read}; }
+      finally{ G.iv=iv0; G.mail=G.mail.filter(x=>x!==m); } },finishedInterview);
     if(r&&(!r.k||!r.rd))add('소식','자세히 펼침 기억 또는 끝난 인터뷰 읽음 처리 안 됨: '+JSON.stringify(r)); }
   /* 리그 소식: 종류별로 골라 보기(구단 사정 등) */
   { where='리그 소식'; const r=await ev(()=>{ G.wire=G.wire||[]; G.wire.unshift({d:G.day,k:'구단 사정',t:'점검 구단 사정',tid:null}); const h=wireView(); G.wire.shift(); return /data-a="wk"/.test(h)&&/구단 사정/.test(h); });
@@ -461,8 +492,10 @@ else (async()=>{ const serving=await startHtmlServer(FILE); let b; try{ b=await 
         const filtered=view('hide',all.filter(p=>!tradeHard(p))), full=view('show',all);
         UI.findSort='velo';
         const h=tcFind(), P=UI._findPool;
+        /* 12-12 old→new: true velocity → our scouts' observed average, missing reports last. */
+        const speeds=P.map(p=>reportVelocity(p,scoutReport(p))?.avg??null);
         return {filtered,full,opt:/data-list-action="findSort"/.test(h)&&/<option value="velo"/.test(h),
-          allP:P.length>0&&ids(P)===ids(all.filter(p=>p.isP)),sorted:P.every((p,i)=>!i||veloOf(P[i-1])>=veloOf(p))};
+          allP:P.length>0&&ids(P)===ids(all.filter(p=>p.isP)),sorted:speeds.every((v,i)=>!i||v===null||(speeds[i-1]!=null&&speeds[i-1]>=v))};
       }finally{Object.assign(UI,keep);}
     });
     if(r){
@@ -671,7 +704,11 @@ else (async()=>{ const serving=await startHtmlServer(FILE); let b; try{ b=await 
   { where='트레이드 예상 주전'; const r=await ev(()=>{ const S=posStarters(rosterList(G.user)); const p=S.who.SS||S.who['2B']; if(!p)return null; const tid=G.teams.find(t=>t.id!==G.user).id; const h=tradeInsight(tid,[p.id],[]); return {head:/트레이드 후 예상 주전/.test(h), /* 11-13 괄호 정리: 제목 괄호 설명을 뺌 */swap:h.indexOf('야수 예상 주전')>=0&&h.indexOf(esc(p.name)+'(')>=0,depth:/가용 자원|활용 가능 자원/.test(h)}; });
     if(r){ if(!r.head)add('트레이드 비교','트레이드 후 예상 주전 표시가 없음'); if(!r.swap)add('트레이드 비교','야수 주전 변화(누가 빠지고 누가 들어가는지)가 없음'); if(!r.depth)add('트레이드 비교','포지션별 활용 가능 자원이 없음'); } }
   /* 12-13 old→new: neutral selected row → the skin’s selected surface, without an unread marker or accent stripe. */
-  { where='소식함 끝난 일 강조'; const r=await ev(()=>{ const m=mail('홍보팀','[인터뷰 요청] 점검일보: 시즌 결산','본문',{kind:'언론',acts:[{l:'인터뷰하기',a:'ivOpen',v:'999999'}]}); m.read=false; const keepIv=G.iv; G.iv={id:999999,done:true,ans:[{}],day:G.day-1,exp:G.day+3,qs:[],i:1};
+  { where='소식함 끝난 일 강조'; const r=await ev(iv=>{ closeSheets(); const m=mail('홍보팀','[인터뷰 요청] 점검일보: 시즌 결산','본문',{kind:'언론',acts:[{l:'인터뷰하기',a:'ivOpen',v:'999999'}]}); m.read=false; const keepIv=G.iv; G.iv={...iv,id:999999,day:G.day-1,exp:G.day+3};
+      try{
+      if(!ivSheet().includes(iv.ans[0].a))throw new Error('완료된 인터뷰의 답변이 없음');
+      galClubPosts(G.user,[]);
+      UI.mfFrom=null; UI.mfPriority='all'; UI.mfUnread=false; UI.mailFocus=null; UI.ibOpen=null;
       UI.tab='inbox'; UI.mf='all'; UI.ibSel=m.id; render(); const row=document.querySelector('.ibr[data-mid="'+m.id+'"]'); const out={}; out.row=!!row; if(row){ out.unread=row.classList.contains('unread'); out.need=row.classList.contains('need');
         const chip=document.createElement('span');
         chip.style.backgroundColor='var(--fr-open)';
@@ -682,7 +719,9 @@ else (async()=>{ const serving=await startHtmlServer(FILE); let b; try{ b=await 
         out.stripe=parseFloat(st.borderLeftWidth)>0;
         chip.remove();
       }
-      G.iv=keepIv; G.mail=G.mail.filter(x=>x!==m); UI.ibSel=null; render(); return out; });
+      return out;
+      }finally{ G.iv=keepIv; G.mail=G.mail.filter(x=>x!==m); UI.ibSel=null; render(); } },finishedInterview);
+    if(r&&!r.row)add('소식함','완료된 인터뷰 요청이 목록에 없음');
     if(r&&r.row){ if(r.unread||r.need)add('소식함','끝난 인터뷰가 안 읽음·확인 필요로 강조됨'); if(r.cur&&(!r.selected||r.stripe))add('소식함','선택한 스킨과 강조색이 다르거나 왼쪽 강조선이 남음'); } }
   /* 트레이드 돈: 연간 연봉 변화·일회성 현금·올해 총부담·거래 후 예산 여유·승인 필요를 나눠 적고, 현금을 얹으면 예산 여유에도 반영(리뷰 2026-11-01 22:35 2번) */
   { where='트레이드 돈 표시'; const r=await ev(()=>{ const mine=rosterList(G.user).filter(p=>!p.foreign).sort((a,b)=>a.sal-b.sal); const tid=G.teams.find(t=>t.id!==G.user).id; const th=rosterList(tid).filter(p=>!p.foreign).sort((a,b)=>b.sal-a.sal);
