@@ -742,8 +742,8 @@ function exlPlayerEdit(id,input,old,clubs,roster=false){
   if(later?.err)return later.err;
   const r=edrPlayer(id,P);
   if(r.err)return r.err;
-  exlLateApply(p,later);
   exlPitchApply(p,pitch);
+  exlLateApply(p,later);
   if(body){
     cosmSetBody(id,ht,wt);
     edrCommit('cosm',`${p.name} 키·몸무게 ${old.ht}cm·${old.wt}kg → ${ht}cm·${wt}kg`,false);
@@ -935,8 +935,8 @@ function exlPlayerNew(v,clubs,roster=false){
   p.bd=+d[2]*100+ +d[3];
   const r=Object.keys(P).length?edrPlayer(id,P):{err:''};
   if(r.err)return fail(r.err);
-  exlLateApply(p,later);
   exlPitchApply(p,pitch);
+  exlLateApply(p,later);
   // Default potential follows the final ratings: a young player keeps some headroom.
   if(P.pot==null){ p.pot=exlDefPot(p,name,v.birth); exlPotAuto.add(id); }
   if(ht!=null)cosmSetBody(id,ht,wt);
@@ -1166,7 +1166,7 @@ const EXL_BULK=[
 const exlBulkCols=()=>[...EXL_BULK,...EXL_PITCH_COLS,...exlRxCols(),...exlPxCols(),EXL_PERSON_COLS.find(c=>c[0]==='pop')];
 const exlBulkRoster=tid=>Object.values(G.players).filter(p=>p.team===tid);
 function exlBulkCells(p){
-  const pe=edrPersOf(p), m=rsMilCells(p), dom=p.team!=null&&!p.foreign, sty=Array.isArray(p.sty)?p.sty:playStyles(p).filter(k=>!(p.isP?[]:playStyleFixed(p)).includes(k));
+  const pe=edrPersOf(p), m=rsMilCells(p), dom=p.team!=null&&!p.foreign, sty=edrStyValues(p);
   return {...exlPlayerCells(p),age:p.age,nat:p.nat||(p.foreign?'':'한국'),school:p.school||(!p.foreign?homeSchool(p):''),
     mor:Math.round(p.mor??62),...Object.fromEntries(Object.keys(EDR_PERS).map(k=>['pers.'+k,pe[k]])),fat:Math.round(p.fat||0),inj:edrInjV(p),
     sty:sty.filter(k=>PLAY_STYLE[k]).map(k=>PLAY_STYLE[k].l).join(', ')||'없음',copt:dom?(p.cOpt&&!p.cOpt.used?p.cOpt.y:0):'',mil:m.mil,milY:m.milY};

@@ -107,7 +107,7 @@ function playStyleFill(reset){
 const _playStyleCache=new WeakMap();
 /* first/cut/pull/oppo stay derived from the hidden values their batting/spray effects read (batterPlatePreference/batterSprayPreference). */
 function playStyleFixed(p){
-  const out=[],patience=trt(p,'approach',1),pull=pullOf(p);
+  const out=[],patience=plateOf(p),pull=pullOf(p);
   if(Math.abs(patience)>=1.15)out.push(patience<0?'first':'cut');
   if(Math.abs(pull)>=1.15)out.push(pull>0?'pull':'oppo');
   return out;
@@ -115,11 +115,11 @@ function playStyleFixed(p){
 function playStyles(p){
   if(!p||!Number.isFinite(p.id))return [];
   const stored=Array.isArray(p.sty), seen=stored?null:playStylePending();
-  const c=_playStyleCache.get(p); if(c&&c.seen===seen&&c.sty===p.sty&&c.pos===p.pos&&c.isP===p.isP)return c.v;
+  const c=_playStyleCache.get(p); if(c&&c.seen===seen&&c.sty===p.sty&&c.rsStyle===p.rsStyle&&(!p.rsStyle||c.pull===p.rx?.pull)&&c.pos===p.pos&&c.isP===p.isP)return c.v;
   const fixed=p.isP?[]:playStyleFixed(p), rolled=stored?p.sty:seen?.get(p.id)??playStyleRoll(p);
   if(seen)seen.set(p.id,rolled);
   const v=Object.freeze([...fixed,...rolled.filter(k=>PLAY_STYLE[k]&&!fixed.includes(k)&&!playStyleClash(fixed,k)&&(!p.isP)===!PS_PIT[k])].slice(0,PLAY_STYLE_MAX));
-  _playStyleCache.set(p,{seen,sty:p.sty,pos:p.pos,isP:p.isP,v}); return v;
+  _playStyleCache.set(p,{seen,sty:p.sty,rsStyle:p.rsStyle,pull:p.rx?.pull,pos:p.pos,isP:p.isP,v}); return v;
 }
 const PS_PIT={gbp:1,fbp:1,nibble:1,attack:1,fbPref:1,workhorse:1,pickoff:1,mix:1,kArtist:1};
 function playStyleHas(p,k){ return !!p&&playStylesOn()&&playStyles(p).includes(k); }
