@@ -75,7 +75,7 @@ const FAC_SPON={share:.5,yrs:3,k:['indoor','weight','lab','fut'],rk:4,occ:.8,bac
 const facOwnPart=(route,c)=>route==='spon'?c-Math.round(c*FAC_SPON.share/FAC_SPON.yrs):Math.round(c*(1-FAC_CITY.share)); /* 착공 때 구단이 먼저 내는 몫 */
 const FAC_CITY={share:.4,yrs:4,k:['fut','dorm','indoor'],prog:.03,up:.1};
 const facSponCo=()=>{ const L=Object.values(SPON_CO).flat(); return L.length?L:['한빛']; }; /* 명명권 기업 이름은 스폰서 기업 목록에서 */
-function facLastRank(tid){ const o=G.last&&G.last.order; if(!o)return 5.5; const i=o.findIndex(x=>(x.tid??x)===tid); return i<0?5.5:i+1; }
+function facLastRank(tid){ const o=G.last&&G.last.order; if(!o)return 5.5; const i=o.findIndex(x=>(x.tid??x)===tid); return i<0?5.5:lastEq(tid,i+1); } /* two leagues: league place on the 10-club scale (plan stage 2) */
 function facSponOdds(tid){ const t=team(tid), fan=prOf(tid)?prOf(tid).fan:55; return clamp(.2+((t.pop||1)-1)*.9+(5.5-facLastRank(tid))*.05+(fan-55)/200,.05,.7); }
 function facCityOdds(tid){ const t=team(tid); return clamp(.15+(cityRel(tid)-50)/80+((t.pop||1)-1)*.3,.05,.75); }
 function facRouteWait(tid,r){ const t=team(tid); if(t&&r==='city')c476CityAsk(t); const d=t&&t.facAsk&&t.facAsk[r]; return d!=null&&G.day-d<CAPEX_CD?d+CAPEX_CD:0; }
@@ -158,13 +158,13 @@ function aiOwnerFire(t,y,legacyTrust=null,prior=null){
   else replace();
 }
 function aiOwnerYear(h){ const ord=h.order||[]; const EI=ecoIdx(h.y);
-  for(const t of G.teams){ if(t.id===ME()||t.id===G.last?.tid&&t.ownerResult?.y===h.y)continue; if(t.indie){ const rank=G.year===h.y?rankOf(t.id):ord.findIndex(o=>(o.tid??o)===t.id)+1, e=ownerSeasonSettle(t,h.y,rank||null,h.fins?.[t.id],h.fanSeason?.[t.id]); if(e)t.trust=clamp((t.trust??55)+(e.v===2?ownerSeasonDelta(e,e.delta,ownerTitleSeason(e,t.id,h.champ)):e.delta),0,100); if(h.champ===t.id&&aiRecruitOn(t.id))champGiftAi(t,h.y,financeHistoryOwner(t.id,h)); if(e?.v===2)aiOwnerFire(t,h.y); continue; } const f=h.fins&&h.fins[t.id]; const i=ord.findIndex(o=>(o.tid??o)===t.id), rk=i<0?5.5:i+1;
-    const basis=financeHistoryOwner(t.id,h),owner=basis.owner,exp=AI_OWN_EXP[basis.plan||planOf(t)]||5, w=owner==='win'?1.3:owner==='profit'?.7:1; let d=clamp((exp-rk)*1.1*w,-6,6);
+  for(const t of G.teams){ if(t.id===ME()||t.id===G.last?.tid&&t.ownerResult?.y===h.y)continue; if(t.indie){ const rank=G.year===h.y?rankOf(t.id):ord.findIndex(o=>(o.tid??o)===t.id)+1, e=ownerSeasonSettle(t,h.y,rank||null,h.fins?.[t.id],h.fanSeason?.[t.id]); if(e)t.trust=clamp((t.trust??55)+(e.v===2?ownerSeasonDelta(e,e.delta,ownerTitleSeason(e,t.id,h.champ)):e.delta),0,100); if(h.champ===t.id&&aiRecruitOn(t.id))champGiftAi(t,h.y,financeHistoryOwner(t.id,h)); if(e?.v===2)aiOwnerFire(t,h.y); continue; } const f=h.fins&&h.fins[t.id]; const i=ord.findIndex(o=>(o.tid??o)===t.id), rk=i<0?5.5:i+1, rkE=seasonEq(h,t.id,rk); /* two leagues: expectations (AI_OWN_EXP) are on the 10-club scale (plan stage 2) */
+    const basis=financeHistoryOwner(t.id,h),owner=basis.owner,exp=AI_OWN_EXP[basis.plan||planOf(t)]||5, w=owner==='win'?1.3:owner==='profit'?.7:1; let d=clamp((exp-rkE)*1.1*w,-6,6);
     if(h.champ===t.id)d+=5; else if(h.runner===t.id)d+=2;
     if(f){ d+=clamp((f.net+(f.back||0)-(f.capital||0))/2500,-3,3)*(owner==='profit'?1.5:1); if(f.supCap)d-=(f.support/f.supCap-.5)*3; }
     if((t.cash||0)<0)d-=3;
     if(f&&f.debt)d+=loanTrustPen(f.debt,f.ownRev||0); /* heavy loan debt, same rule as our settlement (19b) */
-    try{ d+=opPromSettle(t.id,h.y,rk); }catch(e){} /* 다시 설득하며 한 성적 약속(우리와 같은 +2/-8, 94_owner_push) */
+    try{ d+=opPromSettle(t.id,h.y,rk,h); }catch(e){} /* 다시 설득하며 한 성적 약속(우리와 같은 +2/-8, 94_owner_push) */
     const evaluation=ownerSeasonSettle(t,h.y,G.year===h.y&&t.ownerPlan?.y===h.y?rankOf(t.id):rk,f,h.fanSeason?.[t.id]); if(evaluation)d+=evaluation.delta;
     const old=t.trust??55;
     const score=delta=>{

@@ -1,5 +1,6 @@
 /* ===== 단장 경력: 명성과 다른 구단 제의 ===== */
-function repSeason(y,rank,champ,runner,trustD){ G.rep=G.rep??50; { const J=G.gmJoin; if(J&&J.y===y&&J.tid===G.user&&J.psDone)return 0; } /* 시즌이 끝난 뒤 부임: 그해 성적은 전임 몫(검수 11-09zb) */ let d=0; if(champ)d+=10; else if(runner)d+=6; else if(rank<=5)d+=3; else if(rank>=8)d-=4; d+=clamp(trustD/3,-3,3);
+/* rank: place on the 10-club scale (two leagues: raceEq / seasonEq). made: really in the postseason; omitted = top 5 as before (plan stage 2) */
+function repSeason(y,rank,champ,runner,trustD,made){ G.rep=G.rep??50; { const J=G.gmJoin; if(J&&J.y===y&&J.tid===G.user&&J.psDone)return 0; } /* 시즌이 끝난 뒤 부임: 그해 성적은 전임 몫(검수 11-09zb) */ let d=0; if(champ)d+=10; else if(runner)d+=6; else if(made!=null?made:rank<=5)d+=3; else if(rank>=8)d-=4; d+=clamp(trustD/3,-3,3);
   const net=sum((G.trades||[]).filter(t=>t.y===y&&t.gi&&(t.me==null||t.me===G.user)).map(t=>{ const r=tradeReport(t); return r?r.net:0; })); d+=clamp(net,-4,4);
   G.rep=clamp(Math.round(G.rep+d),0,100); return d; }
 function repLabel(r){ return r>=80?'리그 최고의 단장':r>=65?'유능한 단장':r>=45?'평범한 단장':r>=30?'흔들리는 단장':'평판이 나쁜 단장'; }
@@ -9,7 +10,7 @@ function gmTurnover(){ gmInit(); const st=G.last&&G.last.order?G.last.order:null
       const evaluation=t.ownerResult, expired=gmCon(g)?.y1<=G.year;
       if(expired&&evaluation?.y===G.last?.y&&evaluation?.earned===false&&!ownerTitleSeason(evaluation,t.id,G.last?.ps?.champ)){ /* same title rule as ours (19f ownerTitleSeason) */
         withRng(rngHash('owner-goal-expire',evaluation.y,t.id),()=>gmReplace(t,g,{expired:true,rk,ten,why:'시즌 목표를 3개 이상 달성하지 못해 계약이 만료됐습니다'}));
-      } else gmConRenew(g,rk,!!(G.last&&G.last.ps&&G.last.ps.champ===t.id));
+      } else gmConRenew(g,lastEq(t.id,rk),!!(G.last&&G.last.ps&&G.last.ps.champ===t.id),G.last?seasonTxt(G.last,t.id,rk):null); /* two leagues: league place on the 10-club scale, league rank in the record line (plan stage 2) */
       continue;
     }
     gmReplace(t,g,{fx,rk,ten,chron:`${g.name} 단장 경질 · ${G.year}시즌 ${rk}위 · 재임 ${ten}년 · ${g.age}세`}); } }
