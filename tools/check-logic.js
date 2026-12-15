@@ -31784,6 +31784,30 @@ T('[QC 12-15 단장 일정] 유소년 대회 조회는 주간 기록 보존, 실
   ok(/올해/.test(personalGive('cup'))&&S.wk.n===1&&S.cash===cash-c,'한 해 두 번 개최');
   ok(__rngCalls()===calls&&__rngState()===seed,'대회 조회·개최가 주 난수 변경');
 });
+T('[규칙 분리 0단계 12-15] RULESETS.kbo 접근 함수 값이 옮기기 전 리그 규정 상수와 같다',()=>{
+  fresh();
+  const R=ruleset();
+  ok(R===RULESETS.kbo&&R.id==='kbo'&&Object.isFrozen(R)&&RULESET_ID==='kbo','기본 규칙 묶음이 kbo가 아님');
+  ok(!('ruleset' in G)&&!('rules' in G)&&!('rulesetId' in G),'규칙 묶음이 저장 필드를 만듦');
+  const was={rosterMax:68,rosterMin:45,entryBase:29,entryExp:5,ysMax:15,faSvc:8,faSvcCollege:7,arbSvc:3,draftRounds:11,draftPool:140,
+    fNewCapUsd:100,fTotalCapUsd:400,asiaCapUsd:20,fReSignStepUsd:10,asiaReSignStepUsd:10,fExpBonusUsd:100,fMaxYB:3,fMaxYBExp:4,fReplMax:2,asiaReplMax:1,
+    fTmpDays:42,fTmpMonUsd:10,expGrace:3,expProtectN:20,franY:2026,franYrs:7,milDays:548,sangmuSlots:14,waiverDays:7,
+    minSal:30,minSalUp:33,minSalUpY:2027,floorBase:6065,floorFromY:2027,capFirstY:2026,capLastY:2028};
+  for(const k in was)ok(rule(k)===was[k],'규칙 값 다름 '+k+' '+rule(k)+'≠'+was[k]);
+  ok(JSON.stringify(rule('capY'))==='{"2026":14397,"2027":15117,"2028":15873}','상한 연도표 다름');
+  ok(JSON.stringify(BONUS1)==='[500,500,400,300,300,260,220,220,200,200]'&&JSON.stringify(BONUS)==='[250,155,115,85,75,65,55,50,40,30,30]','계약금표 다름');
+  ok(ROSTER_MAX===68&&ROSTER_MIN===45&&ENTRY_BASE===29&&ENTRY_EXP===5&&YS_MAX===15&&FA_SVC===8&&DRAFT_ROUNDS===11&&DRAFT_POOL===140,'명단·FA·드래프트 별칭 다름');
+  ok(F_NEW_CAP===100*USD&&F_TOTAL_CAP===400*USD&&ASIA_CAP===20*USD&&F_REPL_MAX===2&&ASIA_REPL_MAX===1&&F_TMP_DAYS===42&&F_TMP_MON===10*USD,'외국인 별칭 다름');
+  ok(EXP_GRACE===3&&EXP_PROTECT_N===20&&FRAN_Y===2026&&FRAN_YRS===7&&MIL_DAYS===548&&SANGMU_SLOTS===14&&ARB_SVC===3&&WV_DAYS===7,'기타 별칭 다름');
+  ok(capOf(2020)===14397&&capOf(2026)===14397&&capOf(2027)===15117&&capOf(2028)===15873,'상한 연도 값 다름');
+  ok(floorOf(2027)===6065&&floorOf(2028)===Math.round(6065*15873/15117),'하한 값 다름');
+  const add=s=>typeof kpaMinAdd==='function'?kpaMinAdd(s):0;
+  ok(minSalOf(2026)===30+add(2026)&&minSalOf(2027)===33+add(2027),'최저 연봉 다름');
+  const pc={college:true},ph={college:false},cut=typeof kpaFaCut==='function'?kpaFaCut():0;
+  ok(faSvc(pc)===7-cut&&faSvc(ph)===8-cut,'FA 연수 다름');
+  const tid=G.teams.findIndex(t=>!t.born);
+  ok(tid>=0&&fMaxYB(tid,G.year)===3&&fYBCap(tid,[],G.year)===fTotCap(G.year),'외국인 정원·한도 다름');
+});
 
 T('[전술설계1215] 이전 저장의 빈 지시, 초안과 합의, 우선순위, 감독 교체와 재시작은 분리된다',()=>{
   fresh(); const {U,opp,m}=gpFixture1215(), r=__rngCalls(); G.day=G.cal.open+2;
