@@ -22,9 +22,16 @@ function ovClubFm(lg,c,y,players){ const F=fxFact, r=ovlTeamRec(lg,c,y), years=G
   const info=fxBox('fxc-info',fxHead(esc(ovlNm(lg,c)),LB+(r?` · ${lg==='CPBL'?'':esc(r.dn)+' '}${r.rk}위`:'')),`<div class="fx-id">${F('홈 도시',esc(city))}${ovBadge(lg,c,104)}${F('리그 순위',r?`${r.rk}위<small>${ovgmRecord(r)}${r.live?' · 진행 중':''}</small>`:'-')}</div><div class="fx-facts">${F('리그',LB)}${F('지구',r?esc(r.dn):'-')}${F('구단 명성',(()=>{ try{ return ovClubFame(lg,c)+hiI(OV_CLUB_FAME_HELP); }catch(x){ return '-'; } })())}${F('우승',titles.length?titles.length+'회':'없음')}</div><div class="fx-facts">${F('공개 선수',players.length+'명')}${F('한국 선수',players.filter(p=>p.abr).length+'명')}${aff?F(aff[1],`${esc(OVL_LBL[aff[0]]||aff[0])} ${ovqTeamBtn(aff[0],c,ovlNm(aff[0],c))}${lg==='AAA'?' 산하':''}`):''}</div>${y===G.year?r40ClubH(lg,c):''}`);
   const cur=y===G.year, P=cur?players.map(p=>ovClubRosterPerson(p,y)):[], keen=P.filter(p=>p.W&&p.W.v>=30).sort((a,b)=>b.W.v-a.W.v||String(a.id).localeCompare(String(b.id)));
   const pl=(p,t)=>`<button class="fx-li" data-a="ovlPlayer" data-v="${esc(String(p.id))}"><b>${esc(p.name)}</b><span>${t}</span></button>`;
-  const fac=fxBox('fxc-fac',fxHead('한국행 관심 선수',cur?`의향 반반 이상 ${keen.length}명`:''),cur?(keen.slice(0,8).map(p=>pl(p,`${esc(p.pos||'')} · ${esc(p.W.l)} ${p.W.v}${p.free?' · FA':''}`)).join('')||chNone('한국행 의향이 반반 이상인 선수가 없습니다.')):chNone('한국행 의향은 현재 시즌만 공개됩니다.'),`<button class="btn small" data-a="ovClubTab" data-v="roster">선수단 ›</button>`);
+  const job=ovgmJob(),own=cur&&ovgmOwn(lg,c),finance=own?ovgmFinance(lg,c):null;
+  const ending=P.filter(p=>p.expiring).sort((a,b)=>b.e.ct.amt-a.e.ct.amt);
+  const overview=job&&cur&&ovgmDraftLeague(job.lg)===ovgmDraftLeague(lg);
+  const fac=job?fxBox('fxc-fac',fxHead('계약 만료 예정',overview?'올해 '+ending.length+'명':''),
+    overview?ending.slice(0,8).map(p=>pl(p,esc(p.pos||'')+' · '+ovgmDollars(p.e.ct.amt))).join('')||chNone('올해 만료되는 계약이 없습니다.'):chNone('현재 담당 리그와 연계 리그의 계약만 확인할 수 있습니다.'),
+    own?ovgmLink('ovgmTask','extend','계약 연장 ›','btn small'):ovgmLink('ovClubTab','roster','선수단 ›','btn small'))
+    :fxBox('fxc-fac',fxHead('한국행 관심 선수',cur?`의향 반반 이상 ${keen.length}명`:''),cur?(keen.slice(0,8).map(p=>pl(p,`${esc(p.pos||'')} · ${esc(p.W.l)} ${p.W.v}${p.free?' · FA':''}`)).join('')||chNone('한국행 의향이 반반 이상인 선수가 없습니다.')):chNone('한국행 의향은 현재 시즌만 공개됩니다.'),`<button class="btn small" data-a="ovClubTab" data-v="roster">선수단 ›</button>`);
   const bats=players.filter(p=>!p.isP).length, pits=players.length-bats, ages=players.map(p=>p.age).filter(Number.isFinite), avgA=ages.length?(ages.reduce((a,b)=>a+b,0)/ages.length).toFixed(1)+'세':'-';
-  const fin=fxBox('fxc-fin',fxHead('선수단 구성',`${y}년 공개 명단`),F('타자',bats+'명')+F('투수',pits+'명')+F('평균 나이',avgA)+F('23세 이하',ages.filter(a=>a<=23).length+'명')+'<p class="fx-none">해외 구단 재정 자료는 공개되지 않습니다.</p>');
+  const fin=fxBox('fxc-fin',fxHead('선수단 구성',`${y}년 공개 명단`),F('타자',bats+'명')+F('투수',pits+'명')+F('평균 나이',avgA)+F('23세 이하',ages.filter(a=>a<=23).length+'명')+(finance?
+    F('연봉 예산',ovgmDollars(finance.budget))+F('남은 예산',ovgmDollars(finance.left)):'<p class="fx-none">해외 구단 재정 자료는 공개되지 않습니다.</p>'));
   let L=null; try{ L=cur?ovrClubLineup(lg,c):null; }catch(e){}
   const pm=new Map(players.map(p=>[String(p.id),p])), nm=x=>{ const p=pm.get(String(x.id)); return p?`<button class="lnk" data-a="ovlPlayer" data-v="${esc(String(p.id))}">${esc(p.name)}</button>`:''; };
   const li=(rows,lab)=>rows.map((x,i)=>{ const n=nm(x); return n?`<div><span>${lab?lab(x,i):i+1}</span>${n}<b class="muted">${esc(x.pos?POSK[x.pos]||x.pos:'')}</b></div>`:''; }).join('');

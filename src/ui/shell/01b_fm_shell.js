@@ -47,14 +47,22 @@ function sideFold(){ try{ const o=JSON.parse(localStorage.getItem('fo-side-fold'
 function sideMenuCard(){ if(!fmOn())return ''; const o=sideFold(); return `<section class="card"><h2 class="sec">왼쪽 메뉴</h2><div class="chips">${[['0','모두 펼치기 (기본)'],['1','묶음 접기 허용']].map(([v,l])=>`<button data-a="sideFoldMode" data-v="${v}" class="${(o.on?'1':'0')===v?'on':''}" aria-pressed="${(o.on?'1':'0')===v}">${l}</button>`).join('')}</div><p class="small muted">묶음 접기를 허용하면 메뉴 묶음마다 이름이 붙고, 이름을 누른 묶음만 접히거나 펼쳐집니다. 다른 묶음은 저절로 접히지 않습니다. 이 기기에만 기억합니다.</p></section>`; }
 function sideFoldSet(o){ try{ localStorage.setItem('fo-side-fold',JSON.stringify(o)); }catch(e){} }
 function fmSide(unread){ const ic=i=>ICO4[i]||ICO[i]||ICO2[i]||ICO3[i]||''; const SF=sideFold();
+  const job=ovgmJob(),tasks=job?ovgmSideTasks(job):[];
+  const section=job&&UI.tab==='home'?(tasks.some(g=>g.some(([key])=>key==='ovgmTask:'+UI.ovgmTab))?UI.ovgmTab:ovgmNavTab()):null;
+  const active=k=>section?k.split(':')[1]===section:fmSideOn(k);
   const groups=FM_SIDE.map((g,gi)=>{
-    let items=g.filter(([k])=>!G.unemp||ovgmJob()&&['tab:roster','tab:trade','tab:transfer'].includes(k)||['home','inbox','league','overseas','cal'].includes(k.split(':')[1]));
+    let items=g.filter(([k])=>!G.unemp||job&&['tab:roster','tab:trade','tab:transfer'].includes(k)||['home','inbox','league','overseas','cal'].includes(k.split(':')[1]));
+    if(tasks[gi])items.push(...tasks[gi]);
     if(!items.length)return '';
-    const lab=SF.on&&FM_SIDE_L[gi], shut=!!lab&&SF.c.includes(gi); if(shut)items=items.filter(([k])=>fmSideOn(k));
+    const lab=SF.on&&FM_SIDE_L[gi], shut=!!lab&&SF.c.includes(gi); if(shut)items=items.filter(([k])=>active(k));
     const hd=lab?`<button class="fms-h${shut?' shut':''}" data-a="sideFoldG" data-v="${gi}" aria-expanded="${!shut}" title="${shut?'펼치기':'접기'}"><span>${esc(lab)}</span><i aria-hidden="true">${shut?'▸':'▾'}</i></button>`:'';
-    return `<div class="fms-g${lab?' fms-gh':''}">${hd}${items.map(([k,l,i])=>{const t=k.split(':')[1],on=ovgmJob()&&UI.tab==='home'?ovgmNavTab()===t:fmSideOn(k);
-      if(ovgmJob()&&t==='transfer')l='계약 연장';
+    return `<div class="fms-g${lab?' fms-gh':''}">${hd}${items.map(([k,l,i])=>{const t=k.split(':')[1],on=active(k);
+      if(job&&t==='transfer')l='계약 연장';
       const [a,,s]=k.split(':');
+      if(a==='ovgmTask'){
+        const alert=t==='draft'&&ovgmDraftDue();
+        return `<button data-a="ovgmTask" data-v="${t}" class="${on?'on':''}"${on?' aria-current="page"':''}>${ic(i)}<span>${esc(l)}</span>${alert?'<i class="sdot"></i>':''}</button>`;
+      }
       const lg=k==='tab:league'&&curSub('league')==='am'; /* owner 12-03: 리그 after 고교·대학 kept the am sub tab, so the click looked dead */
       const gpSub=false&&k==='go:roster:gplan'&&on?`<div class="fms-sub">${[['def','수비'],['off','공격'],['pit','투수']].map(([v,l2])=>{ const o2=on&&(UI.gpTab||'def')===v; return `<button data-a="gpSide" data-v="${v}" class="${o2?'on':''}"${o2?' aria-current="page"':''}><span>${l2}</span></button>`; }).join('')}</div>`:''; /* owner 12-10: 수비·공격·투수 belong in the top tab row, not the sidebar (was owner 12-07) */
       return `<button data-a="${a==='go'||lg?'go':'tab'}" data-v="${lg?'league:stand':a==='go'?t+':'+s:t}" class="${on?'on':''}"${on?' aria-current="page"':''}>${ic(i)}<span>${esc(l)}</span>${t==='inbox'&&unread?`<i class="cnt">${unread>99?'99+':unread}</i>`:(a==='go'?subAlert(t,s):tabAlert(t))?'<i class="sdot"></i>':''}</button>${gpSub}`;

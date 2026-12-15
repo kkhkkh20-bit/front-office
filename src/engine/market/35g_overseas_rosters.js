@@ -52,7 +52,7 @@ function ovrFill(y,used=ovrNames(),ids=ovrIds()){
   for(const lg of WPS_LGS)for(let c=0;c<OVL_C[lg].length;c++){
     const group=clubs.get(lg+':'+c)||[],have={};for(const e of group){const k=ovrRole(e);have[k]=(have[k]||0)+1;}
     for(const [role,n] of OVR_SLOTS)for(let k=have[role]||0;k<n;k++){
-      const e=ovrMake(lg,c,role,used,ids),earlier=ovrLine(e,y,1);if(!ovsPlateOn(lg,y))e.L.push(earlier);if(y<G.year)e.cu=ovrLine(e,G.year,1);S.L.push(e);group.push(e);have[role]=(have[role]||0)+1;count++;
+      const e=ovgmRookieFill(ovrMake(lg,c,role,used,ids),y,role),earlier=ovrLine(e,y,1);if(!e.ogDraft&&!ovsPlateOn(lg,y))e.L.push(earlier);if(y<G.year)e.cu=ovrLine(e,G.year,1);S.L.push(e);group.push(e);have[role]=(have[role]||0)+1;count++;
     }
     /* Spotlight position turnover must not grow every club forever. Surplus
        supplemental people leave the active roster; their real history remains. */
@@ -84,7 +84,7 @@ function ovrMakeDepth(lg,c,kind,used,ids){
   e.ct=wpsCt(e);bdSetW(e);return e;
 }
 /* Season-end call-up: one ready AAA youngster replaces the weakest same-role MLB supplement (no RNG; contracts as ovrMove). */
-function ovrSeasonMove(e,lg,c,why){const from=e.lg,fc=e.c;e.lg=lg;e.c=c;delete e.kop;
+function ovrSeasonMove(e,lg,c,why){const from=e.lg,fc=e.c;if(G.ovgm)ovgmUnassign(from,fc,[e.i]);e.lg=lg;e.c=c;delete e.kop;
   if(from==='AAA'&&lg==='MLB'&&e.ct?.mi){e.ct={y:Math.max(1,e.ct.y||1),amt:Math.max(74,e.ct.amt||0)};e.mlbContract={y:G.year,lg:'MLB',c,kind:'40인 명단 승격'};delete e.mlbRelease;}
   else if(from==='MLB'&&lg==='AAA'&&e.ct?.y>0){e.mlbContract={y:G.year,lg:'MLB',c:fc,kind:'옵션 강등 · 보장계약 유지'};}
   (e.moves=e.moves||[]).push({y:G.year,d:G.day,from,fc,to:lg,tc:c,why});if(e.moves.length>12)e.moves.splice(0,e.moves.length-12);
@@ -108,7 +108,7 @@ function ovrDepth(y,used=ovrNames(),ids=ovrIds(),rebuild=false,seasonEnd=false){
       const left=group.filter(e=>!removed.has(e)).length; if(!WORLD_BUILD&&left>OVR_DN.max){let over=left-OVR_DN.max; /* owner 11-28 step 2b: the role-safe pass can leave a club above the hard max (raised leagues move more people between MLB/AAA); drop the weakest non-spotlight veterans past max */
         for(const e of group.filter(e=>!removed.has(e)&&!wset.has(e)&&e.dp!==2&&e.a>23&&!ovrOpportunityActive(e)&&!ovgmKeepDeal(e)).sort((a,b)=>wpsOvr(a)-wpsOvr(b)||b.a-a.a||a.i-b.i)){if(over<=0)break;over--;e.out=G.year;if(e.cu?.sim)ovrSaveObserved(e);delete e.cu;S.A.push(e);removed.add(e);n++;}}
       if(removed.size)for(let k=group.length-1;k>=0;k--)if(removed.has(group[k]))group.splice(k,1);}
-    const add=k=>{const e=ovrMakeDepth(lg,c,k,used,ids),earlier=ovrLine(e,y,1);if(!ovsPlateOn(lg,y))e.L.push(earlier); /* review11 12-12: a depth add in a played season has no games that year */if(y<G.year)e.cu=ovrLine(e,G.year,1);S.L.push(e);group.push(e);n++;};
+    const add=k=>{const e=ovgmRookieFill(ovrMakeDepth(lg,c,k,used,ids),y,null),earlier=ovrLine(e,y,1);if(!e.ogDraft&&!ovsPlateOn(lg,y))e.L.push(earlier); /* review11 12-12: a depth add in a played season has no games that year */if(y<G.year)e.cu=ovrLine(e,G.year,1);S.L.push(e);group.push(e);n++;};
     const reg0=ovrTiers(lg,c,group);let pros=group.filter(e=>e.a<=23&&!reg0.has(e.i)).length;const nP=ovrDeepN(lg,c);
     while(pros<nP&&group.length<OVR_DN.max){add('p');pros++;}
     while(group.length<OVR_DN.n)add('d');
@@ -169,7 +169,7 @@ function ovrNewYear(){
       e.a++;ovqRosterAgeSync(e);const r0c={...e.r},o=wpsOvr(e),age=e.a<=24?1:e.a<=27?.4:e.a<=30?0:e.a<=33?-.7:-1.7,up=e.a<=28?Math.min(Math.max(0,(e.pt||o)-o),rnd(0,1.4)):0,z=N(0,.45);
       for(const k in e.r)e.r[k]=Math.round(clamp(e.r[k]+age+up+z,20,80)*10)/10; try{ agClCompact(e,r0c); }catch(x){} /* cafe 12-02 uneven aging (04c) */
       e.pt=Math.max(e.pt||0,wpsOvr(e));if(e.a>=34)e.t='v';else if(e.a>=26)e.t='r';
-      delete e.osf;delete e.osn;e.cu=ovrLine(e,G.year,wpsInjRoll(e));ovrRecruitSnapshotSync(e);
+      ovgmDevelop(e);delete e.osf;delete e.osn;e.cu=ovrLine(e,G.year,wpsInjRoll(e));ovrRecruitSnapshotSync(e);
     }
   });
   return S.L.length;
@@ -243,7 +243,7 @@ let OVR_WAIVER_MOVE=0;
 function ovrCanMove(e,lg,c){return !!(!WORLD_BUILD&&G.ovr&&e&&e.r&&!e.ret&&!e.out&&(!e.dfa||OVR_WAIVER_MOVE>0)&&OVL_C[lg]?.[c]&&!(e.lg===lg&&e.c===c)&&(lg===e.lg||['MLB','AAA'].includes(lg)&&['MLB','AAA'].includes(e.lg)));}
 function ovrMove(e,lg,c,why){
   if(!ovrCanMove(e,lg,c))return false;
-  const from=e.lg,fc=e.c,f=ovlFrac(G.year);ovrSaveObserved(e,f);e.osf=f;delete e.ose;e.osn=(e.osn||0)+1;e.lg=lg;e.c=c;delete e.kop;
+  const from=e.lg,fc=e.c,f=ovlFrac(G.year);if(G.ovgm)ovgmUnassign(from,fc,[e.i]);ovrSaveObserved(e,f);e.osf=f;delete e.ose;e.osn=(e.osn||0)+1;e.lg=lg;e.c=c;delete e.kop;
   if(from==='AAA'&&lg==='MLB'&&e.ct?.mi){e.ct={y:Math.max(1,e.ct.y||1),amt:Math.max(74,e.ct.amt||0)};e.mlbContract={y:G.year,lg:'MLB',c,kind:'40인 명단 승격'};delete e.mlbRelease;}
   else if(from==='MLB'&&lg==='AAA'&&e.ct?.y>0){e.mlbContract={y:G.year,lg:'MLB',c:fc,kind:'옵션 강등 · 보장계약 유지'};}
   e.cu=withRng(rngHash('ovr-move-line',e.i,G.year,G.day,lg,c,e.osn),()=>ovrLine(e,G.year,1));e.cu.stint=e.osn;

@@ -103,7 +103,7 @@ function wpsNewYear(){
       const d=e.a<=24?1.2:e.a<=27?.6:e.a<=30?0:e.a<=32?-.8:e.a<=34?-1.6:-2.5, up=e.pt>o&&e.a<=28?Math.min(e.pt-o,rnd(.5,2.5)):0, back=e.ij&&e.ij.y===G.year-1?rnd(0,1.5):0, z=N(0,.8);
       for(const k in e.r)e.r[k]=clamp(Math.round((e.r[k]+d+up+back+z)*10)/10,20,80); try{ agClCompact(e,r0c); }catch(x){} /* cafe 12-02 uneven aging (04c) */ if(e.pt<wpsOvr(e))e.pt=Math.round(wpsOvr(e)*10)/10;
       if(e.t==='p'&&e.a>=26)e.t='r'; if(e.t!=='v'&&e.a>=34)e.t='v';
-      delete e.osf;delete e.osn;e.cu=wpsLine(e,G.year,wpsInjRoll(e));ovrRecruitSnapshotSync(e); } });
+      ovgmDevelop(e);delete e.osf;delete e.osn;e.cu=wpsLine(e,G.year,wpsInjRoll(e));ovrRecruitSnapshotSync(e); } });
   ovrNewYear();return W.L.length; }
 /* 심층 보고서용 전체 선수: 번호로 씨앗을 둔 난수라 언제 펼쳐도 같은 사람. G.players·G.nextId·본게임 난수를 그대로 둔다(돌려주기만 한다) */
 function wpsExpand(e){ if(!e)return null; const n0=G.nextId, keep=G.players[n0];

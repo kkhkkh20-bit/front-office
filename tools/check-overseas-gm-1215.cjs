@@ -18,7 +18,7 @@ const path=require('node:path');
     await p.waitForTimeout(130);await shot(name);
     const info=await p.evaluate(selector=>{
       const doc=document.scrollingElement,el=document.querySelector(selector);
-      const wide=[el,...el.querySelectorAll('.ovgm-panel,.ovgm-dir,.ovgm-person,.ovgm-pair,.ovgm-nav,.ui-tools,.ovgm-fixture')].filter(x=>x.scrollWidth>x.clientWidth+2).map(x=>[x.className,x.scrollWidth,x.clientWidth]);
+      const wide=[el,...el.querySelectorAll('.ovgm-panel,.ovgm-dir,.ovgm-person,.ovgm-pair,.ovgm-nav,.ui-tools,.ovgm-fixture,.ovgm-depth,.ovgm-tactics,.ovgm-choice')].filter(x=>x.scrollWidth>x.clientWidth+2).map(x=>[x.className,x.scrollWidth,x.clientWidth]);
       return {width:innerWidth,dx:doc.scrollWidth-innerWidth,dy:doc.scrollHeight-innerHeight,wide,text:el.innerText.slice(0,50)};
     },selector);
     assert.doesNotMatch(await p.locator(selector).first().innerText(),/NaN|undefined|Infinity/,name);
@@ -77,11 +77,14 @@ const path=require('node:path');
           assert(await p.locator(nav).evaluate(x=>x.classList.contains('on')),key+' active');
         }
       }
-      for(const section of ['players','trade','extend','main']){
+      for(const section of ['players','lineup','tactics','staff','draft','trade','extend','main']){
         await click('ovgmTab',section);await check(section+'-'+width);
       }
       await click('ovlClub','CPBL:2');
       await check('club-'+width,'[data-club-view="ovs:CPBL:2"]');
+      const home=await p.locator('[data-club-view="ovs:CPBL:2"]').innerText();
+      assert.match(home,/계약 만료 예정/);
+      assert.doesNotMatch(home,/한국행 관심/);
       await click('ovClubTab','gm');await check('club-office-'+width);
       await click('ovgmOpen','CPBL');await check('directory-'+width);
       await click('ovgmOpen','CPBL:1');await check('other-'+width);
@@ -245,8 +248,221 @@ const path=require('node:path');
     await click('jobYes');await click('cfmOk');
     assert(await p.evaluate(()=>G.user===3&&userRole()==='pro'&&!ovgmJob()&&!ovgmSlot('MLB',0).user&&G.ovgm.history[0].reason==='국내 복귀'));
     await shot('domestic-return');
+    await checkManagement(p,click,check);
     assert.deepEqual(errors,[]);
     console.log('PASS overseas GM appointment, saves, desks, transactions, 40-man, waivers, playoffs and winter offers');
   }catch(e){await shot('failed');console.log(await p.evaluate(()=>[UI.sstep,UI.tab,document.body.innerText.slice(0,630)]));throw e;}
   finally{await b.close();await server.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
+
+async function checkManagement(p,click,check){
+  // A fresh spring save isolates operations from the contract and waiver fixtures.
+  const initClub=async lg=>p.evaluate(lg=>{
+    closeSheets();DEMO.on=false;FO_RNG=FrontOfficeCore.createSeededRandom(121516);
+    buildWorld({lite:true});claimTeam(6);ovlInit();wpsMigrate();ovsWorldStart();
+    G.gmP={name:'김해외',age:40,y0:G.year,bg:'corp'};G.startY=G.year;
+    G.day=ovgWin()[0]-1;ovgDaily();G.stops=[];
+    const c=lg==='AAA'?ovgmDraft(lg).first.find(k=>ovgmWinterRoom(lg,k).room>0):0;
+    const err=ovgmTake(lg,c);if(err)throw Error(err);
+    UI.title=false;UI.ovgmRole='mgr';UI.ovgmDTab=null;UI.ovgmDFilter='all';A.tab('home');
+    return c;
+  },lg);
+  const firstValue=async sel=>p.locator(sel).first().getAttribute('data-v');
+  const choose=async(sel,value)=>{
+    await p.locator(sel).first().selectOption(value);await p.waitForTimeout(160);
+  };
+  const confirmed=async(action,value)=>{
+    await click(action,value);await click('cfmOk');
+  };
+  await initClub('MLB');
+  await click('ovlClub','MLB:0');await click('ovClubTab','roster');
+  await check('current-roster','.ov-club-card');
+  assert.match(await p.locator('.ov-roster-table thead').innerText(),/잔여 계약/);
+  assert.equal(await p.locator('select[data-list-action=ovClubWill]').count(),0);
+  await click('ovClubKind','all');
+  for(const name of ['eligible','expiring']){
+    await choose('select[data-list-action=ovClubDeal]',name);
+    const valid=await p.evaluate(name=>{
+      const rows=[...document.querySelectorAll('.ov-roster-table [data-ov-player]')].map(el=>el.dataset.ovPlayer).sort();
+      const expected=ovClubPlayers('MLB',0,G.year).filter(p=>ovClubRosterPerson(p,G.year)[name]).map(p=>String(p.id)).sort();
+      return rows.length>0&&JSON.stringify(rows)===JSON.stringify(expected);
+    },name);
+    assert(valid,name+' contract filter');
+  }
+  await p.evaluate(()=>A.tab('home'));
+  for(const tab of ['lineup','tactics','draft','call','forty','staff']){
+    const side=p.locator('.fmside [data-a=ovgmTask][data-v='+tab+']');
+    await side.click();await p.waitForTimeout(150);
+    assert(await side.evaluate(el=>el.getAttribute('aria-current')==='page'));
+    assert.equal(await p.locator('.fmside [aria-current=page]').count(),1);
+    assert.equal(await p.evaluate(()=>UI.ovgmTab),tab);
+  }
+  await check('hire-market');
+  const mgr=()=>p.evaluate(()=>ovgmCoach('MLB',0,'mgr').id);
+  const from=await mgr();
+  await choose('select[data-list-action=ovgmYears]','3');
+  const sign=await firstValue('.ovgm-candidates [data-a=ovgmCoachContract][data-v*=":job-"]');
+  await click('ovgmCoachContract',sign);await click('cfmNo');assert.equal(await mgr(),from);
+  await confirmed('ovgmCoachContract',sign);assert.equal(await mgr(),sign.split(':')[3]);
+  assert(await p.evaluate(()=>ovgmCoach('MLB',0,'mgr').end===G.year+2));
+  await click('ovgmRole','bp');await check('bullpen-coach');
+  const release=await firstValue('[data-a=ovgmCoachContract][data-v*=":release:"]');
+  await confirmed('ovgmCoachContract',release);
+  assert(await p.evaluate(()=>ovgmCoach('MLB',0,'bp').acting));
+  const replace=await firstValue('[data-a=ovgmCoachContract][data-v*=":job-"]');
+  await confirmed('ovgmCoachContract',replace);
+  assert(await p.evaluate(()=>!ovgmCoach('MLB',0,'bp').acting&&ovgmSlot('MLB',0).fees.amt>0));
+  await click('ovgmTab','tactics');await click('ovgmTactic','MLB:0:preset:small');
+  await choose('select[aria-label="선발 교체"]','MLB:0:hook:deep');
+  assert(await p.evaluate(()=>ovgmTac('MLB',0).hook==='deep'&&ovgmTac('MLB',0).steal==='often'));
+  await check('small-ball');
+  await click('ovgmTab','lineup');
+  for(const [k,label] of [['bat','1번 타자'],['sp','1선발'],['cl','마무리']]){
+    const sel='select[aria-label="'+label+'"]';
+    const value=await p.locator(sel+' option').last().getAttribute('value');
+    await choose(sel,value);
+    const state=await p.evaluate(k=>{
+      const t=ovgmExpectedField('MLB',0);
+      return [ovgmSlot('MLB',0).depth?.[k]?.[0],(k==='bat'?t.bat[0]:k==='sp'?t.sp:t.arms[2]).id];
+    },k);
+    const id=+value.split(':').at(-1);assert.deepEqual(state,[id,id]);
+  }
+  await check('custom-order');await confirmed('ovgmDepthReset','MLB:0');
+  assert(await p.evaluate(()=>!ovgmSlot('MLB',0).depth));
+  await click('ovgmTab','draft');await check('scouting');
+  const watched=await firstValue('[data-a=ovgmWatch]');
+  await click('ovgmWatch',watched);
+  await choose('[data-list-action=ovgmDFilter]','watch');
+  assert.equal(await p.locator('[data-a=ovgmWatch]').count(),1);
+  assert.equal(await firstValue('[data-a=ovgmWatch]'),watched);
+  await click('ovgmDTab','all');await choose('[data-list-action=ovgmDRound]','3');
+  assert.equal(await p.locator('.ovgm-dir').count(),30);
+  await check('draft-order');
+  await click('ovgmTab','trade');
+  const proposal=await p.evaluate(()=>{
+    const opts=ovgmTradeOptions('MLB',0);
+    for(const f of opts){
+      const s=opts.find(t=>t.b.c===f.b.c&&t.a.i!==f.a.i&&t.b.i!==f.b.i&&
+        !ovgmTradeQuote('MLB',0,t.b.c,[f.a.i,t.a.i],[f.b.i,t.b.i]).why);
+      if(s)return {give:[f.a.i,s.a.i],get:[f.b.i,s.b.i],other:f.b.c};
+    }
+  });
+  assert(proposal);
+  await click('ovgmTrading','custom');
+  const tradeKey='MLB:0:'+proposal.other;
+  await choose('select[data-list-action=ovgmTradeOther]',tradeKey);
+  for(const [kind,label] of [['give','보내는 선수'],['get','받는 선수']]){
+    for(const [i,id] of proposal[kind].entries())await choose('select[aria-label="'+label+' '+(i+1)+'"]',tradeKey+':'+kind+':'+i+':'+id);
+  }
+  await check('trade-package');
+  await click('ovlPlayer',proposal.get[0]);await check('trade-profile','.ov-player-card');
+  const scout=await p.locator('.ov-player-card .ov-scout').innerText();
+  assert.match(scout,/스카우트 보고/);assert.match(scout,/파악도/);
+  assert.doesNotMatch(await p.locator('.ov-player-card').innerText(),/한국행 의향|국내 이적 문의|영입 문의/);
+  await click('ovgmCardTask','MLB:0:'+proposal.get[0]+':trade');
+  assert.deepEqual(await p.evaluate(()=>ovgmTradeDraft('MLB',0)),{lg:'MLB',c:0,other:proposal.other,give:proposal.give,get:[proposal.get[0]]});
+  await choose('select[aria-label="받는 선수 2"]',tradeKey+':get:1:'+proposal.get[1]);
+  await p.setViewportSize({width:390,height:844});await p.waitForTimeout(350);
+  await check('trade-package-phone');
+  const packet=await firstValue('[data-a=ovgmTradeSubmit]');
+  assert(packet);await click('ovgmTradeSubmit',packet);await click('cfmNo');
+  assert(await p.evaluate(q=>q.give.every(id=>wpsGet(id).c===0),proposal));
+  await confirmed('ovgmTradeSubmit',packet);
+  assert(await p.evaluate(q=>q.get.every(id=>wpsGet(id).c===0)&&q.give.every(id=>wpsGet(id).c===q.other),proposal));
+  await p.setViewportSize({width:1366,height:768});await p.waitForTimeout(350);
+  await p.evaluate(()=>A.ovlWorld('MLB'));
+  await check('world-players','.wpc-l');
+  assert.match(await p.locator('.ovs-side').innerText(),/스카우트 보고/);
+  assert.doesNotMatch(await p.locator('.wpc-l').innerText(),/관찰 중/);
+  assert.equal(await p.locator('.wpc-l [data-a=ovwT]').count(),0);
+  await p.evaluate(()=>A.ovlWorld('NPB'));
+  assert.match(await p.locator('.ovs-side').innerText(),/공개 기록만/);
+  await click('ovlPlayer');await check('public-profile','.ov-player-card');
+  assert.match(await p.locator('.ov-player-card .ov-scout').innerText(),/공개 기록만/);
+  assert.equal(await p.locator('.ov-player-card [data-a=ovgmCardTask]').count(),0);
+  await p.evaluate(()=>closeSheets());
+  await p.evaluate(()=>{G.day=dnum(G.year,5,3);ovgmTradeInvite('MLB',0,ovgmSlot('MLB',0));A.ovgmTask('trade');});
+  await check('incoming');
+  assert(await p.evaluate(()=>tabAlert('trade')));
+  const reply=await firstValue('[data-a=ovgmReplyTrade][data-v$=":no"]');
+  assert(reply);await confirmed('ovgmReplyTrade',reply);
+  assert(await p.evaluate(()=>!ovgmSlot('MLB',0).incoming&&!tabAlert('trade')));
+  for(const lg of ['MLB','AAA','NPB','CPBL']){
+    if(lg!=='MLB')await initClub(lg);
+    const width=lg==='AAA'?390:lg==='CPBL'?320:1366;
+    await p.setViewportSize({width,height:width<450?840:768});await p.waitForTimeout(280);
+    const start=await p.evaluate(lg=>{
+      const d=ovgmDraft(lg);G.day=d.day-1;ovgDaily();G.stops=[];G.offers=[];G.res=null;
+      G.cfg={...G.cfg,advEssential:true};UI.mail=null;A.tab('home');
+      advSpeedSet(lg==='MLB'?'2':'0');
+      return d.day;
+    },lg);
+    const info=await p.evaluate(async()=>{
+      const r=A.adv('week'),worker=!!UI.advRun?.worker;await r;
+      const d=ovgmDraftDue();
+      return [G.day,!!d,UI.ovgmTab,worker,navigator.deviceMemory>2,blocker()];
+    });
+    console.log(lg,'draft stop',info);
+    assert.deepEqual(info.slice(0,3),[start,true,'draft']);
+    if(info[4]&&lg==='MLB')assert(info[3]);
+    await check('draft-due-'+lg);
+    if(width<450)assert(await p.evaluate(()=>{
+      const j=ovgmJob(),r=ovlTeamRec(j.lg,j.c,G.year);
+      const el=document.querySelector('.sumst[data-a=ovgmLeaguePage]');
+      return el&&el.querySelector('.ss-rec').textContent===ovgmRecord(r)&&el.querySelector('.ss-rk').textContent===r.rk+'위';
+    }));
+    if(lg==='MLB'){
+      const loaded=await p.evaluate(()=>{
+        const token=ovgmDraftToken(ovgmDraftDue());
+        if(!saveNow())throw Error('save pending');
+        G=unpack(sbGet(curSlot()));worldReset();migrateDraft();A.tab('home');
+        return token===ovgmDraftToken(ovgmDraftDue())&&!!ovgmSlot('MLB',0).crew.mgr;
+      });
+      assert(loaded);await click('ovgmTab','draft');
+    }
+    const manual=await firstValue('[data-a=ovgmPickAmateur]:not([data-v*=":-"])');
+    assert(manual);await confirmed('ovgmPickAmateur',manual);
+    assert(await p.evaluate(key=>{
+      const d=ovgmDraftDue(),j=ovgmJob(),x=+key.split(':').at(-1);
+      return d.picks.some(p=>p.x===x&&p.c===j.c&&p.manual)||d.lots?.some(l=>l.x===x&&l.clubs.includes(j.c));
+    },manual));
+    const rest=await firstValue('[data-a=ovgmPickAmateur][data-v$=":-2"]');
+    await confirmed('ovgmPickAmateur',rest);await check('draft-end-'+lg);
+    assert(await p.evaluate(lg=>ovgmDraft(lg).done&&!ovgmDraftDue(),lg));
+    const pin=await firstValue('[data-a=ovgmPriority]');
+    await click('ovgmPriority',pin);
+    assert(await p.evaluate(lg=>ovgmProspects(lg,ovgmJob().c)[0].pick.first,lg));
+    if(lg==='AAA'){
+      const join=await firstValue('[data-a=ovgmEnroll]');
+      await confirmed('ovgmEnroll',join);
+      assert(await p.evaluate(v=>{
+        const pick=ovgmDraft('MLB').picks.find(p=>p.x===+v.split(':')[3]);
+        return wpsGet(pick.id).ct.mi&&wpsGet(pick.id).lg==='AAA';
+      },join));
+    }
+    await click('ovgmDTab','mine');await check('chosen-'+lg);
+    if(lg==='AAA'){
+      const id=await firstValue('.ovgm-dir [data-a=ovlPlayer]');
+      assert(id);await click('ovlPlayer',id);await check('rookie-profile','.ov-player-card');
+      assert.match(await p.locator('.ov-player-card .ov-ctc').innerText(),/신인 지명/);
+      const club=await p.evaluate(()=>ovgmJob().c);
+      await click('ovgmCardTask','AAA:'+club+':'+id+':players');
+      await check('rookie-roster');
+      assert(await p.evaluate(()=>UI.ovgmTab==='players'));
+    }
+    await p.evaluate(()=>{advSpeedSet('0');G.stops=[];A.tab('home');});
+    const unread=await p.evaluate(()=>ibNeedList().map(m=>m.subj));
+    assert(!unread.includes('신인 드래프트 지명 차례입니다'),'stale draft prompt');
+    const goDay=async()=>{
+      if(!await p.locator('.advday').first().isVisible())await p.locator('.advdrop').first().click();
+      await click('adv','day');
+    };
+    if(unread.length){
+      await goDay();assert(await p.evaluate(()=>UI.tab==='inbox'&&G.day===ovgmDraft(ovgmJob().lg).day));
+      await p.waitForTimeout(520);
+    }
+    await goDay();
+    await p.waitForFunction(start=>!UI.advRun&&G.day===start+1,start,{timeout:30000});
+  }
+  console.log('PASS coached lineups, tactics, draft stop, save, selections, delegate, rookie and resume');
+}

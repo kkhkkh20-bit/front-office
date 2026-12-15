@@ -122,7 +122,7 @@ function ovgmArchive(lg,C){
   const gm=C.gm,ps=gm.ps;
   if(ps?.ch==null)throw Error('Incomplete overseas championship '+lg+' '+C.y);
   const br=ps.series.map(s=>[s.a,s.b,s.winner===s.a?0:1,Math.max(s.x,s.z)+'-'+Math.min(s.x,s.z),s.adv]);
-  return {y:C.y,rules:1,board:gm.board,scores:gm.scores,...(ovgmSplit(lg)?{halves:ovgmHalves(lg,gm)}:{}),w:gm.W.slice(),t:gm.T.slice(),rs:gm.RS.slice(),ra:gm.RA.slice(),order:ps.order,
+  return {y:C.y,rules:1,board:gm.board,tactics:gm.tactics,scores:gm.scores,...(ovgmSplit(lg)?{halves:ovgmHalves(lg,gm)}:{}),w:gm.W.slice(),t:gm.T.slice(),rs:gm.RS.slice(),ra:gm.RA.slice(),order:ps.order,
     ch:ps.ch,ru:ps.ru,pn:ps.pn,sr:ps.sr,po:ps.po,br,post:ps.series.map(s=>s.games),tie:3};
 }
 

@@ -26,6 +26,7 @@ const fobAt=(lg,ci,r)=>(G.fob||[]).find(f=>f.j&&f.j.lg===lg&&f.j.c===ci&&f.j.r==
 function ovsStaff(lg,ci,y=G.year){ lg=ovlKey(lg); const out={}; if(!OVL_C[lg]||!(ci>=0))return out;
   const gm=ovgmOffice(lg,ci,y);
   if(gm&&ovgmLive())out.gm={n:gm.n,sy:gm.sy,a:gm.user?meAge()||y-gm.by:y-gm.by,id:gm.id,policy:gm.policy};
+  if(ovgmLeague(lg)&&ovgmLive()&&G.ovgm&&y<=G.year)return Object.assign(out,ovgmStaff(lg,ci,y));
   for(const r of OVS_STF_R){ const f=y===G.year?fobAt(lg,ci,r):null; out[r]=f?{n:f.n,a:f.a,sy:f.j.y,fo:f.i}:ovsNative(lg,ci,r,y); } return out; }
 function fobJobTxt(j){ if(!j)return ''; if(j.r==='kr')return '국내 복귀'; if(j.r==='agc'){ const a=agcDef(j.a); return `${a?a.n:'해외 에이전시'} 에이전트`; } return `${ovlNm(j.lg,j.c)} ${FOB_ROLE[j.r]||''}`; }
 function fobLog(f,t){ (f.h=f.h||[]).push([G.year,t]); if(f.h.length>5)f.h.splice(0,f.h.length-5); }
@@ -34,7 +35,7 @@ function fobHist(f){ return (f.h||[]).map(([y,t])=>`${y} ${t}`).join(' · '); }
 function fobPlace(f,r,lg,pref,ex){
   if(r==='agc'){ const A=AGC.filter(a=>a.reg===fobReg(f.k)); const L=A.length?A:AGC.filter(a=>a.reg==='us'); const a=L[Math.floor(fobU('agc',f.i)*L.length)]; f.j={r:'agc',a:a.k,y:G.year}; f.lg=lg; return f.j; }
   const n=OVL_C[lg].length, s=pref>=0&&pref<n?pref:Math.floor(fobU('club',f.i,G.year,r)*n);
-  for(let d=0;d<n;d++){ const c=(s+d)%n; if(c===ex||fobAt(lg,c,r))continue; f.j={r,lg,c,y:G.year}; f.lg=lg; return f.j; }
+  for(let d=0;d<n;d++){ const c=(s+d)%n; if(c===ex||fobAt(lg,c,r)||ovgmCoachLocked(lg,c,r))continue; f.j={r,lg,c,y:G.year}; f.lg=lg; return f.j; }
   return null; }
 function fobPrefClub(id,lg){ try{ const p=G.players[id]; if(!p)return -1; const H=foreignClubHistory(p).filter(r=>ovlKey(r.lvl)===lg&&r.c>=0); return H.length?H[H.length-1].c:-1; }catch(e){ return -1; } }
 /* our-league line from the player object or the archive card */
@@ -67,10 +68,11 @@ const fobOb=f=>f&&f.o&&G.ob?G.ob.find(o=>o.id===f.o)||null:null;
 /* winter: age, retire from jobs, move clubs, promote to manager, some long-career ones come back to our league */
 function fobYear(){ if(!fobOn()||!G.fob||G.fobY===G.year)return; G.fobY=G.year;
   for(const f of G.fob){ try{ if(f.ry!==G.year)f.a++; const j=f.j, ob=fobOb(f); if(!j||j.r==='kr')continue; const u=fobU('yr',f.i,G.year), yrs=G.year-j.y;
+    if(j.lg&&ovgmCoachLocked(j.lg,j.c,j.r)&&ovgmSlot(j.lg,j.c).crew[j.r].fo===f.i)continue;
     if(f.a>=FOB_RET_AGE){ fobLog(f,'은퇴'); f.j=null; if(ob&&ob.alt&&ob.alt.k==='abroad')ob.alt=null; continue; }
     if(ob&&f.ys>=5&&yrs>=2&&f.a<=58&&u<.14){ fobLog(f,'국내 리그 복귀 추진'); f.j={r:'kr',y:G.year}; ob.alt=null; ob.readyY=Math.min(ob.readyY||G.year,G.year); ob.log.push({y:G.year,t:'고국 생활을 마치고 다시 한국 무대 자리를 찾습니다'}); continue; }
     if(j.r==='agc'||j.r==='mgr')continue;
-    if((j.r==='pc'||j.r==='bc')&&yrs>=3&&f.a>=45&&u<.16&&j.lg!=='MLB'){ if(!fobAt(j.lg,j.c,'mgr')){ f.j={r:'mgr',lg:j.lg,c:j.c,y:G.year}; fobLog(f,fobJobTxt(f.j)+' 승격'); fobNews(f); continue; } }
+    if((j.r==='pc'||j.r==='bc')&&yrs>=3&&f.a>=45&&u<.16&&j.lg!=='MLB'){ if(!fobAt(j.lg,j.c,'mgr')&&!ovgmCoachLocked(j.lg,j.c,'mgr')){ f.j={r:'mgr',lg:j.lg,c:j.c,y:G.year}; fobLog(f,fobJobTxt(f.j)+' 승격'); fobNews(f); continue; } }
     if(yrs>=3&&u>=.16&&u<.34){ const old=j.c; if(fobPlace(f,j.r,j.lg,-1,old)){ fobLog(f,fobJobTxt(f.j)); fobNews(f); } else f.j=j; }
   }catch(e){} }
   for(const f of G.fob){ const ob=fobOb(f); if(ob&&ob.alt&&ob.alt.k==='abroad'&&f.j&&f.j.r!=='kr')ob.alt.t=fobJobTxt(f.j); }

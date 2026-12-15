@@ -79,7 +79,7 @@ function ovgmDesk(lg,c){
   if(!ovgmValid(lg,c)||!G.ovr||!G.wps)return emptyState('해외 구단 자료를 준비 중입니다.');
   const o=ovgmOffice(lg,c),own=ovgmOwn(lg,c),j=ovgmJob(),key=ovgmClubKey(lg,c);
   const record=ovlTeamRec(lg,c,G.year),why=ovgmReason(lg,c);
-  const tabs=[['main','구단 현황'],['players','기용 명단'],...(['MLB','AAA'].includes(lg)?[['call','승격·강등']]:[]),...(lg==='MLB'?[['forty','40인·웨이버']]:[]),['trade','트레이드'],['extend','계약 연장'],...(G.ovgm?.market?[['winter','겨울 협상']]:[])];
+  const tabs=[['main','구단 현황'],['players','기용 명단'],['lineup','타순·투수진'],['tactics','전술'],['staff','감독·코치'],['draft','드래프트'],...(['MLB','AAA'].includes(lg)?[['call','승격·강등']]:[]),...(lg==='MLB'?[['forty','40인·웨이버']]:[]),['trade','트레이드'],['extend','계약 연장'],...(G.ovgm?.market?[['winter','겨울 협상']]:[])];
   const tab=own&&tabs.some(([k])=>k===UI.ovgmTab)?UI.ovgmTab:'main';
   const tools=ovgmLink('ovlClub',key,'구단 정보')+ovgmLink('ovgmOpen',lg,'단장 명단')+
     (own?ovgmLink('ovgmQuit',key,'사임'):why?'':ovgmLink('ovgmJoin',key,j?'이 구단으로 이직':'단장 취임','btn primary'));
@@ -96,12 +96,14 @@ function ovgmDesk(lg,c){
       ${lg==='AAA'?`<span>승격 ${o.promoted}명</span>`:''}
       ${own?`<span>신뢰 ${o.trust}/100</span><span>단장 연봉 ${money(o.sal)}</span>`:''}
     </div>
+    ${own&&tab!=='draft'&&ovgmDraftDue()?`<div class="ovgm-urgent" role="status"><b>신인 지명 차례입니다.</b>${ovgmLink('ovgmTab','draft','지명하러 가기','btn primary')}</div>`:''}
     ${own?`<nav class="ovgm-nav" aria-label="구단 운영"><div class="seg">${tabs.map(([k,l])=>
       `<button type="button" data-a="ovgmTab" data-v="${k}" class="${tab===k?'on':''}" aria-pressed="${tab===k}">${l}</button>`).join('')}</div></nav>`:
       `<p class="${why?'warn':'muted'}">${esc(why||ovgmOfferText(lg,c))}</p>`}
   </section>`;
   const body=tab==='players'?ovgmPeoplePanel(lg,c,o):tab==='call'?ovgmCallPanel(lg,c):tab==='forty'?ovgmFortyPanel(c):
-    tab==='trade'?ovgmTradePanel(lg,c):tab==='extend'?ovgmContractPanel(lg,c):tab==='winter'?ovgmWinterPanel(lg,c):ovgmSummary(lg,c,o,own);
+    tab==='lineup'?ovgmLineupPanel(lg,c,o):tab==='tactics'?ovgmTacticPanel(lg,c,o):tab==='staff'?ovgmStaffPanel(lg,c):
+    tab==='draft'?ovgmDraftPanel(lg,c):tab==='trade'?ovgmTradePanel(lg,c):tab==='extend'?ovgmContractPanel(lg,c):tab==='winter'?ovgmWinterPanel(lg,c):ovgmSummary(lg,c,o,own);
   return `<div class="ovgm${UI.tab==='overseas'?' ws-own':''}" data-ovgm="${key}" data-ovgm-tab="${tab}">${banner}${body}</div>`;
 }
 function ovgmOfferText(lg,c){
@@ -122,7 +124,11 @@ function ovgmSummary(lg,c,o,own){
   const other=team?ovgmLink('ovgmOpen',team+':'+c,(lg==='MLB'?'산하':'상위')+' · '+ovlNm(team,c),'lnk'):'';
   const bidding=own&&G.ovgm.market?ovgmLink('ovgmTab','winter','겨울 협상 · '+dmd(G.ovgm.market.deadline-1)+' 마감','btn primary'):'';
   const summary=ovgmPanel('운영 방침',`${own?plan:'<b>'+OVGM_POLICY[o.policy]+'</b>'}
-    <p class="muted">${planText}</p>${finance}${bidding}${ovgmRules(lg)}`,other);
+    <p class="muted">${planText}</p>${finance}${bidding}
+    ${own&&o.incoming&&G.day<=o.incoming.end?ovgmLink('ovgmTab','trade','트레이드 제안 · '+dmd(o.incoming.end)+'까지','btn primary'):''}
+    ${own?`<div class="ovgm-detail">${ovgmLink('ovgmTab','staff',ovgmCoach(lg,c,'mgr').n+' 감독','lnk')}
+      ${ovgmLink('ovgmTab','draft',ovgmDraft(lg)?.done?'신인 육성 명단':dmd(ovgmDraftView(lg).day)+' 신인 드래프트','lnk')}</div>`:''}
+    ${ovgmRules(lg)}`,other);
   const moves=ovgmPanel('단장 업무 기록',log?.length?`<ul class="ovgm-events">${log.map(x=>`<li><time>${dmd(x.d)}</time><span>${esc(x.t)}</span></li>`).join('')}</ul>`:`<p>${esc(o.n)} 단장 선임</p>`);
   const go=(k,l)=>ovgmLink('ovgmLeaguePage',lg+':'+k,l);
   const calendar=ovgmPanel('일정·결과',ovgmFixtures(lg,c)+(own?`<div class="ovgm-detail">${ovgmLink('adv','ovNext','다음 경기까지')}${ovgmLink('adv','month','다음 달까지')}</div>`:''),(own?ovgmLink('tab','cal','전체 일정'):'')+go('stand','순위')+go('ps','포스트시즌'));
@@ -165,7 +171,9 @@ function ovgmFixtures(lg,c){
 // forecast or hidden scouting grades are exposed by a transaction screen.
 function ovgmStatText(h,pitcher){
   if(pitcher)return h?.outs?`${ipStr(h.outs)}이닝 · ERA ${(h.er*27/h.outs).toFixed(2)}`:'';
-  return h?.pa?`${h.pa}타석 · OPS ${fmt3(bRate(h).ops)}`:'';
+  if(!h?.pa)return '';
+  const running=h.sb||h.cs||h.sh?' · 도루 '+(h.sb||0)+' / 실패 '+(h.cs||0)+' · 희생번트 '+(h.sh||0):'';
+  return h.pa+'타석 · OPS '+fmt3(bRate(h).ops)+running;
 }
 function ovgmRecent(e){
   if(!Array.isArray(e.L))return '';
@@ -187,6 +195,7 @@ function ovgmPeoplePanel(lg,c,o){
   active.forEach(p=>marks.set(p.id,p.p?'불펜':'벤치'));
   field.bat.forEach((p,i)=>marks.set(p.id,(i+1)+'번'));
   field.rotation.forEach((p,i)=>marks.set(p.id,(i+1)+'선발'+(field.sp===p&&field.spots.get(p.id)==='P'?' · 9번':'')));
+  if(field.bullpen[0])marks.set(field.bullpen[0].id,'마무리');
   const n=lg==='MLB'?r40Count(c):registered.length;
   const count=`등록 ${n}/${limit.registered} · 경기 ${active.length}/${limit.active} · 투수 ${active.filter(p=>p.p).length}명${limit.native?' · 외국인 '+active.filter(p=>ovgmImport(p,limit)).length+'/'+limit.foreign:''}`;
   const group=UI.ovgmPos||'all',list=pool.filter(p=>group==='all'||group===ovgmPersonKey(p));
@@ -230,8 +239,8 @@ function ovgmCallPanel(lg,c){
     <p class="muted">다음 이동까지 투수는 15일, 야수는 10일이 필요합니다. 옵션 연수가 없거나 한 시즌에 5회 강등된 선수는 7일 동안 다른 구단의 영입 신청을 받습니다.</p>
     ${rows||emptyState(ovgmSeason('MLB')&&G.day<=ovgWin()[1]?'현재 40인 명단·계약·예산 조건에 맞는 인사안이 없습니다.':'시즌을 준비하는 1월부터 정규시즌 마지막 날까지 승격할 수 있습니다.')}`,select+page.bar);
 }
-function ovgmTradePanel(lg,c){
-  const office=ovgmSlot(lg,c),all=ovgmTradeOptions(lg,c),ids=new Map(all.map(x=>[x.a.i,x.a.n]));
+function ovgmTradeSuggestions(lg,c){
+  const all=ovgmTradeOptions(lg,c),ids=new Map(all.map(x=>[x.a.i,x.a.n]));
   const id=ids.has(UI.ovgmOut)?UI.ovgmOut:0,opts=id?all.filter(x=>x.a.i===id):all;
   const select=ids.size?`<label>보내는 선수 <select data-list-action="ovgmOut" aria-label="보내는 선수"><option value="0">전체</option>${[...ids].map(([i,n])=>
     `<option value="${i}"${i===id?' selected':''}>${esc(n)}</option>`).join('')}</select></label>`:'';
@@ -239,12 +248,12 @@ function ovgmTradePanel(lg,c){
   const rows=page.items.map(({a,b,delta})=>`<div class="ovgm-pair">
     <div><small>보내는 선수</small>${ovgmPerson(a)}</div>
     <div><small>영입 · ${esc(ovlNm(lg,b.c))}</small>${ovgmPerson(b)}</div>
-    <div><small>연봉 ${delta>0?'+':''}${ovgmDollars(delta)}</small>${ovgmLink('ovgmDeal',lg+':'+c+':'+a.i+':'+b.i,'트레이드')}</div>
+    <div><small>연봉 ${delta>0?'+':''}${ovgmDollars(delta)}</small><div class="ui-tools">${ovgmLink('ovgmAdjustTrade',lg+':'+c+':'+a.i+':'+b.i,'조정')}${ovgmLink('ovgmDeal',lg+':'+c+':'+a.i+':'+b.i,'트레이드')}</div></div>
   </div>`).join('');
-  const left=(office.deal??-Infinity)+28-G.day,[m,d]=OVGM_DEADLINE[lg];
-  const why=!ovgmWindow(lg)?'거래 마감일을 지났습니다. 시즌 결산 후 다시 열립니다.':left>0?`다음 트레이드까지 ${left}일 남았습니다.`:'양 구단이 동의하는 거래가 없습니다.';
+  const [m,d]=OVGM_DEADLINE[lg];
+  const why=!ovgmWindow(lg)?'거래 마감일을 지났습니다. 시즌 결산 후 다시 열립니다.':'양 구단이 동의하는 추천 교환안이 없습니다. 직접 제안에서 구단과 선수를 선택해 보세요.';
   return ovgmPanel('트레이드 · '+opts.length+'건',`<p>양 구단의 운영 방침과 연봉 예산에 맞는 교환안입니다. 선수의 남은 계약을 그대로 승계합니다.</p>
-    <p class="muted">마감 ${m}월 ${d}일 · 구단별 거래 간격 28일 · 같은 보직 1대1 교환${lg==='AAA'?' · 40인 밖 마이너 계약만 가능':''}</p>
+    <p class="muted">마감 ${m}월 ${d}일 · 같은 구단과는 ${OVGM_TRADE_GAP}일 뒤 재거래 · 추천은 같은 보직 1대1 · 직접 제안은 각 3명까지${lg==='AAA'?' · 40인 밖 마이너 계약만 가능':''}</p>
     ${rows||emptyState(why)}`,select+page.bar);
 }
 function ovgmContractPanel(lg,c){
@@ -277,6 +286,8 @@ function ovgmCareerCard(){
 function ovgmChange(err,msg,home=false){
   if(err){toast(err,{error:true});return;}
   if(home){
+    UI.ovgmTradeDraft=null;UI.ovgmTrading='quick';
+    UI.ovgmRole='mgr';UI.ovgmDFilter='all';UI.ovgmDSort='score';UI.ovgmDTab=null;UI.ovgmDRound=null;UI.ovgmDHistory=null;
     UI.ovgmTab='main';UI.ovgmClub=null;UI.ovgmPos='all';UI.ovgmOut=0;UI.ovgmWinterFilter='all';UI.ovgmFortyFilter='on';UI.ovgmUp=0;UI.ovgmSeasonPick=null;UI.ovgmWhen=null;
     UI.game=null;UI.calSel=null;UI.calTgt=null;UI.calYM=null;UI.mail=null;UI.fromMail=null;
   }
@@ -311,7 +322,7 @@ Object.assign(A,{
     const [lg,c]=ovgmParseKey(v);
     if(!ovgmLeague(lg))return;
     UI.it=UI.it||{};UI.it.ovls=lg;UI.it.ovlh='gm';UI.ovgmClub=ovgmValid(lg,c)?{lg,c}:null;
-    UI.ovgmTab='main';A.tab('overseas');
+    UI.ovgmTab=ovgmOwn(lg,c)&&ovgmDraftDue()?'draft':'main';A.tab('overseas');
   },
   ovgmLeaguePage(v){
     const [lg,tab]=String(v).split(':');
@@ -362,7 +373,7 @@ Object.assign(A,{
     if(!pair)return toast('거래 조건이 바뀌었습니다. 거래 목록을 다시 확인해 주세요.');
     const {a,b,delta}=pair;
     ovgmConfirm(ovlNm(lg,b.c)+' 트레이드',[a.n+' 이적 · 연 '+ovgmDollars(a.ct.amt),b.n+' 영입 · '+b.ct.y+'년 · 연 '+ovgmDollars(b.ct.amt),
-      '연봉 총액 변화 '+(delta>0?'+':'')+ovgmDollars(delta)],'지금 계약을 승계합니다. 다음 거래까지 28일이 필요합니다.',
+      '연봉 총액 변화 '+(delta>0?'+':'')+ovgmDollars(delta)],'지금 계약을 승계합니다. 같은 구단과 다시 거래하려면 28일이 지나야 합니다.',
       '교환 확정',()=>ovgmChange(ovgmTrade(lg,c,+aid,+bid),'트레이드를 마쳤습니다.'));
   },
   ovgmRenew(v){
@@ -459,11 +470,24 @@ A.ovgmMonth=function(v){
 function ovgmNavTab(){
   return UI.tab==='home'?({players:'roster',trade:'trade',extend:'transfer'})[UI.ovgmTab]||'home':UI.tab;
 }
+function ovgmSideTasks(j){
+  const us=j.lg==='MLB'||j.lg==='AAA';
+  return [
+    [['ovgmTask:lineup','타순·투수진','f_bat'],['ovgmTask:tactics','전술','f_board']],
+    [...(us?[['ovgmTask:call','승격·강등','f_bars']]:[]),...(j.lg==='MLB'?[['ovgmTask:forty','40인·웨이버','f_shield']]:[]),
+      ...(G.ovgm.market?[['ovgmTask:winter','겨울 협상','f_coins']]:[])],
+    [['ovgmTask:staff','감독·코치','f_cap'],['ovgmTask:draft','드래프트','f_radar']]
+  ];
+}
 function ovgmMenu(){
   const j=ovgmJob();
   return `<div class="menu-sec"><button class="menu-h" data-a="tab" data-v="home">${ovBadge(j.lg,j.c,24)}<b>${esc(ovgmClubTitle(j))}</b></button>
     <div class="menu-subs">
       ${ovgmLink('ovgmTask','players','기용 명단')}
+      ${ovgmLink('ovgmTask','lineup','타순·투수진')}
+      ${ovgmLink('ovgmTask','tactics','전술')}
+      ${ovgmLink('ovgmTask','staff','감독·코치')}
+      ${ovgmLink('ovgmTask','draft','드래프트')}
       ${['MLB','AAA'].includes(j.lg)?ovgmLink('ovgmTask','call','승격·강등'):''}
       ${j.lg==='MLB'?ovgmLink('ovgmTask','forty','40인·웨이버'):''}
       ${ovgmLink('ovgmTask','trade','트레이드')}

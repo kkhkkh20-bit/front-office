@@ -41,7 +41,7 @@ function ovgmOffice(lg,c,y=G.year){
   return ovgmSlot(lg,c)||ovgmHire(lg,c,ovgmFirstYear(lg));
 }
 function ovgmCopyClub(old,next){
-  for(const k of ['streak','taxYear','taxPaid','budget','budgetYear','deal'])if(old[k]!=null)next[k]=old[k];
+  for(const k of ['streak','taxYear','taxPaid','budget','budgetYear','deal','partners','crew','fees'])if(old[k]!=null)next[k]=old[k];
 }
 function ovgmLog(o,text){
   o.log.unshift({d:G.day,t:text});
@@ -72,7 +72,13 @@ function ovgmReason(lg,c){
   return '';
 }
 function ovgmNote(lg,c,title,body,important=false){
-  withRng(rngHash('overseas-mail',lg,c,G.day,title),()=>mail(ovlNm(lg,c),title,body,{kind:'경력',imp:important,acts:[{l:'해외 단장실',a:'ovgmOpen',v:lg+':'+c}]}));
+  return withRng(rngHash('overseas-mail',lg,c,G.day,title),()=>mail(ovlNm(lg,c),title,body,{kind:'경력',imp:important,acts:[{l:'해외 단장실',a:'ovgmOpen',v:lg+':'+c}]}));
+}
+function ovgmCloseNote(id,label,body){
+  if(!id)return;
+  const m=mailById(id);
+  if(m){m.read=true;m.imp=false;m.acts=[];m.closed={label,text:body};}
+  G.stops=(G.stops||[]).filter(x=>x.id!==id);
 }
 // A midseason hire inherits the table, not the previous GM's record. Keep
 // a single baseline for that first season, and fold in later years at review.
@@ -100,15 +106,17 @@ function ovgmTenure(j){
 function ovgmLeave(reason='사임'){
   const state=G?.ovgm,j=state?.job;
   if(!j)return '맡은 해외 구단이 없습니다.';
-  const {lg,c}=j,o=ovgmSlot(lg,c);
+  const {lg,c}=j,o=ovgmSlot(lg,c),pending=ovgmDraftDue();
   const past=state.history=state.history||[];
   const record=ovgmTenure(j);if(record)j.record=record;
   past.unshift({...j,n:o.n,until:G.day,reason});if(past.length>20)past.length=20;
+  if(o.incoming)ovgmEndTradeOffer(o,'인계 완료','단장 교체로 제안을 종료했습니다.');
   delete state.job;
   const next=ovgmHire(lg,c,ovgmFirstYear(lg),o.serial+1);
   next.log=o.log;next.promoted=o.promoted;ovgmCopyClub(o,next);
   ovgmLog(next,o.n+' 단장 '+reason+' · 후임 '+next.n+' 선임');
   state.clubs[lg][c]=next;
+  if(pending)ovgmDraftRun(pending,null,true);
   if(G.unemp)Object.assign(G.unemp,{y:G.year,since:G.day,msg:ovlNm(lg,c)+' 단장직을 마쳤습니다.',k:'overseas'});
   if(['사임','경질','계약 만료'].includes(reason))withRng(rngHash('ovgm-unmute',G.day,j.who),()=>jobUnmute());
   ovgmInvalidate();
@@ -176,6 +184,8 @@ function ovgmReview(lg,h){
     const fin=ovgmFinance(lg,c);
     if(lg==='MLB'){o.streak=fin.tax>0?(o.streak||0)+1:0;o.taxYear=h.y;o.taxPaid=fin.tax;}
     const summary={pay:fin.pay,tax:fin.tax,n:o.n,id:o.id,sy:o.sy,by:o.by,policy:o.policy,trust,goal,met,promoted:o.promoted,decision};
+    const staff=Object.entries(ovgmStaff(lg,c)).filter(([r,p])=>p.fo||o.crew?.[r]);
+    if(staff.length)summary.staff=Object.fromEntries(staff);
     const text=h.y+'년 '+w+'승 '+l+'패'+(t?' '+t+'무':'')+' · '+OVGM_GOAL[goal]+(met?' 달성':' 미달')+' · '+decision;
     ovgmLog(o,text);
     if(o.user&&ovgmOwn(lg,c)){

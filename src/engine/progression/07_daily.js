@@ -5,6 +5,7 @@ function blocker(){const fa=faDecisionBlock();if(fa)return fa;
   if(G.gameOver)return '경질되었습니다.';
   if(G.live&&!G.unemp)return '경기를 먼저 끝까지 보세요.';
   if(G.res&&!G.unemp)return '방금 끝난 경기 결과를 확인하세요.'; /* 옛 저장에 남은 전 구단 결과도 야인 진행을 막지 않는다. */
+  if(ovgmDraftDue())return '해외 단장실에서 신인 지명을 마쳐 주세요.';
   if(G.fdWait)return '창단 드래프트를 시작하세요.';
   if(G.fd&&!G.fd.done)return '창단 드래프트를 먼저 마치세요.';
   if(G.draft&&!G.draft.done&&!(autoOn('draft')&&!G.unemp))return '신인 드래프트를 먼저 마치세요.'; /* delegated: not a blocker, advanceSteps' dlgStep finishes it (a save loaded mid-draft kept both progress buttons disabled, 12-13) */
@@ -37,6 +38,7 @@ function runStepsSync(it){
 }
 function advance(mode,options={}){ return runStepsSync(advanceSteps(mode,options)); }
 function* advanceSteps(mode,options={}){
+  if(ovgmDraftDue())return {days:0,from:G.day,to:G.day,w:0,l:0};
   G.matchAwait=null; // 이전 버전에서 모든 경기마다 남긴 대기는 이어받지 않는다.
   playStyleFill(); /* traits 12-12: players created since the last advance (draft, signings, editor) get theirs once */
   const start=G.day; const o=dobj(start);
@@ -66,6 +68,7 @@ function* advanceSteps(mode,options={}){
     if(options.sliced)yield* processDaySteps(true);
     else processDay();
     days=G.day-start; dlgStep(); /* a draft or vacancy that opens today is handled before the step ends, so Continue never stops on it */
+    if(ovgmDraftDue())break;
     if(essential){
       G.res=null;
       G.stops=G.stops.filter(m=>(G.evs||[]).some(e=>!e.done&&e.mid===m.id&&(e.key||EV_KEY.has(e.k)||EV_GM.has(e.k))));

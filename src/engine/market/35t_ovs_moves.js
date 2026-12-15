@@ -49,12 +49,18 @@ function ovgmDaily(){
   if(state.job&&(!ovgmJob()||G.hsDir))ovgmLeave('이직');
   if(state.year!==G.year){
     const players=ovgmCompact();
-    for(const lg of OVGM_LEAGUES)for(const [c,o] of state.clubs[lg].entries())ovgmBudgetYear(lg,c,o,players);
+    for(const lg of OVGM_LEAGUES)for(const [c,o] of state.clubs[lg].entries()){
+      ovgmBudgetYear(lg,c,o,players);
+      ovgmCoachYear(lg,c,o);
+    }
     state.year=G.year;
     if(ovgmRosterMode('MLB')){r40Init();r40Trim();}
   }
+  ovgmDraftTick();
+  ovgmRookieSpring();
   ovgmWaiversDue();
   ovgmWinterTick();
+  ovgmTradePending();
   if(state.job)ovgmNotice(state.job,dobj(G.day));
 }
 // A retained scouting snapshot is a reference to this same player. Only an
@@ -142,14 +148,20 @@ function ovgmCall(lg,c,upId,downId,ai=false){
 }
 function ovgmTradeOptions(lg,c,players=ovgmCompact()){
   const o=ovgmSlot(lg,c);
-  if(!o||!ovgmWindow(lg)||G.day-(o.deal??-Infinity)<28)return [];
-  const free=players.filter(e=>e.lg===lg&&ovgmReady(e)&&(!e.ogMoved||G.day-e.ogMoved>=28)
-    &&(lg!=='AAA'||e.ct.mi&&!r40On40(e)));
+  if(!o||!ovgmWindow(lg))return [];
+  const free=players.filter(e=>ovgmTradeReady(e,lg));
+  // Equal roles preserve every depth minimum. In the two import-limited
+  // leagues an exchange can still reduce the number of eligible players.
+  const quotas=lg==='NPB'||lg==='CPBL',groups=new Map();
+  const squad=k=>{
+    if(!groups.has(k))groups.set(k,players.filter(p=>p.lg===lg&&p.c===k));
+    return groups.get(k);
+  };
   const mine=free.filter(e=>e.c===c),list=[],fin=ovgmFinance(lg,c,players),otherFin=new Map();
   for(const b of free){
     if(b.c===c)continue;
     const other=ovgmSlot(lg,b.c);
-    if(!other||other.user||G.day-(other.deal??-Infinity)<28)continue;
+    if(!other||other.user||ovgmTradeWait(o,b.c)||ovgmTradeWait(other,c))continue;
     for(const a of mine){
       if(ovrRole(a)!==ovrRole(b)||!ovrCanMove(a,lg,b.c)||!ovrCanMove(b,lg,c))continue;
       const gain=ovgmClubValue(b,o)-ovgmClubValue(a,o),back=ovgmClubValue(a,other)-ovgmClubValue(b,other);
@@ -158,28 +170,16 @@ function ovgmTradeOptions(lg,c,players=ovgmCompact()){
       if(!fin.fits(delta))continue;
       if(!otherFin.has(b.c))otherFin.set(b.c,ovgmFinance(lg,b.c,players));
       if(!otherFin.get(b.c).fits(-delta))continue;
+      if(quotas&&a.na!==b.na&&(ovgmTradeRoom(lg,c,[a],[b],squad(c))||ovgmTradeRoom(lg,b.c,[b],[a],squad(b.c))))continue;
       list.push({a,b,delta,gain,back});
     }
   }
   return list.sort((x,z)=>z.gain-x.gain||z.back-x.back||x.a.i-z.a.i||x.b.i-z.b.i);
 }
 function ovgmTrade(lg,c,outId,inId,ai=false){
-  if(!ovgmAllowed(lg,c,ai))return '맡은 구단에서만 제안할 수 있습니다.';
-  const pair=ovgmTradeOptions(lg,c).find(p=>p.a.i===outId&&p.b.i===inId);
-  if(!pair)return '거래 마감일, 양 구단의 동의와 예산, 선수 신분을 다시 확인해 주세요.';
-  const {a,b}=pair,other=b.c;
-  const why='단장 간 트레이드 · 계약 승계';
-  if(!G.ovl[lg].cur){
-    // In winter there is no live stint. Keep the archived season unchanged.
-    ovrSeasonMove(a,lg,other,why);ovrSeasonMove(b,lg,c,why);
-  }else if(!ovrSwap(a,b,why))return '소속이 바뀐 선수입니다.';
-  a.ogMoved=b.ogMoved=G.day;
-  for(const [club,from,to] of [[c,a,b],[other,b,a]]){
-    const o=ovgmSlot(lg,club);o.deal=G.day;
-    ovgmLog(o,ovlNm(lg,from.c)+'와 트레이드 · '+to.n+' 영입, '+from.n+' 이적');
-  }
-  if(lg==='MLB'||lg==='AAA')r40Sync([a,b]);
-  ovgmInvalidate();return '';
+  const a=wpsGet(outId),b=wpsGet(inId);
+  if(!a||!b||ovrRole(a)!==ovrRole(b))return '같은 보직의 추천 교환안을 확인해 주세요.';
+  return ovgmTradePackage(lg,c,b.c,[outId],[inId],ai);
 }
 
 function ovgmWeek(){
@@ -194,13 +194,17 @@ function ovgmWeek(){
     const clubs=table.div.flatMap(d=>d.L).sort((a,b)=>a.i-b.i);
     for(const row of clubs){
       const c=row.i,o=ovgmSlot(lg,c);
-      if(o.user)continue;
+      if(o.user){
+        if(date.m>=5&&date.d<=14&&table.gp>=12&&table.gp<OVL_G[lg])ovgmTradeInvite(lg,c,o,players);
+        continue;
+      }
       const roll=k=>rngHash('ovgm-week',k,o.id,week)/4294967296;
       const pct=row.w/Math.max(1,row.w+row.l);
       if(o.month!==month){
         o.month=month;
         const policy=table.gp<30?o.style:pct>=.53?'win':pct<.46?'youth':o.style;
         ovgmPolicy(lg,c,policy,true);
+        ovgmCoachAI(lg,c,o,row,date);
         if(date.m>=4&&date.m<=9){
           const fin=ovgmFinance(lg,c,players);
           const extend=players.filter(e=>e.lg===lg&&e.c===c&&ovgmExtendOffer(lg,c,e,fin)?.ok)

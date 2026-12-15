@@ -348,7 +348,7 @@ function portraitCoachSrc(o){
 }
 function portraitForeignStaff(lg,c,r,x,f){
   lg=ovlKey(lg);
-  const u=lg+':'+c,pid=f?'fob:'+f.i:nativeBenchId(lg,c,r,x.sy);
+  const u=lg+':'+c,pid=f?'fob:'+f.i:/^(job|acting)-/.test(x.id)?x.id:nativeBenchId(lg,c,r,x.sy);
   const o={persona:r==='mgr'?'mgr':'coach',pid,name:x.n,age:x.a,u,international:true,fid:f?.p};
   const age=x.a-Math.max(0,G.year-x.sy);
   const slot=G.f29?.bench?.slots[pid]??originalBenchPhoto(lg,c,r,pid,age);

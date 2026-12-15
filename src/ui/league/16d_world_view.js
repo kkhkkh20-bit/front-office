@@ -2,7 +2,7 @@
    엔진: 35e_world_players(G.wps), 35f_world_scout(지식·추정·추천). 화면은 읽기만 한다(관찰 등록은 기존 ovwT). */
 /* Public identity and records are independent of scouting knowledge. Only ability estimates are gated. */
 function ovPublicRows(){const M=new Map();for(const e of [...(G.wps?.L||[]),...(typeof ovrAll==='function'?ovrAll():[])])if(e&&!e.ret&&!e.out)M.set(String(e.i),e);return [...M.values()];}
-function ovPublicView(e,K){K=K??wkKnowE(G.user,e);const keys=e.P?['stf','ctl','sta']:['con','pow','eye','spd','def'];if(!keys.every(k=>Number.isFinite(e.r?.[k])))return {K,s:'stat'};const v=wkView(G.user,e,K);return v.s==='hide'?{K,s:'stat'}:v;}
+function ovPublicView(e,K){if(ovgmJob())return ovgmScoutView(e);K=K??wkKnowE(G.user,e);const keys=e.P?['stf','ctl','sta']:['con','pow','eye','spd','def'];if(!keys.every(k=>Number.isFinite(e.r?.[k])))return {K,s:'stat'};const v=wkView(G.user,e,K);return v.s==='hide'?{K,s:'stat'}:v;}
 const WPS_TAB=[['MLB',lgName('MLB',1)],['AAA','트리플A'],['NPB',lgName('NPB',1)],['CPBL',lgName('CPBL',1)],['LMB','멕시코']];
 const wpsPos=e=>e.P?(e.ro==='SP'?'선발':'불펜'):POSK[e.ps]||'';
 /* 40-man status pill (owner 12-02): 26인·40인·마이너·DFA·방출, explanation in the title */
@@ -20,6 +20,10 @@ function wpsEstH(v){ if(!v||v.s==='stat'||v.s==='hide'||!Number.isFinite(v.mid))
 function wpsDeepH(e,v){if(!v||v.s!=='tight'||!e.r)return '';const p={id:e.i,isP:!!e.P,r:{...e.r},role:e.ro,pos:e.ps,th:e.th,bt:e.bt,velo:e.v,addP:e.ap?[...e.ap]:[]};let ar='';try{if(p.isP)ar=arsenal(p,p.r.stf).map(x=>x[0]).join('·');}catch(x){}const hand=p.th&&p.bt?`${p.th}투 ${p.bt}타`:'투타 정보 미확인';return `<p class="small">심층 보고서 · ${esc(hand)}${ar?` · 구종 ${esc(ar)}`:''}</p>`;}
 function wpsRowH(e,v,K){ const L=wpsLines(e), last=L[L.length-1], w=(G.ovw||[]).find(x=>String(x.id)===String(e.i)), on=!!w;
   const sum=`<summary><span class="wps-nm"><button class="lnk wps-player-link" data-a="ovlPlayer" data-v="${esc(String(e.i))}">${esc(e.n)}</button><i><span title="생년월일 ${bdText(e)}">${e.a}세</span> · ${esc(wpsPos(e))} · ${esc(e.na||'')}</i></span><span class="wps-fl">${wpsFlagH(e)}</span><span class="wps-last small">${last?`${last.y}${last.live?'(진행)':''} ${lineTxt(last,!!e.P)}`:''}</span>${wpsEstH(v)}</summary>`;
+  if(v.og){
+    const note=v.model?'파악도 '+v.K+'% · 선수 이름을 눌러 스카우트 보고와 구단 업무를 확인하세요.':'공개 기록만 확인할 수 있습니다.';
+    return `<details class="wp" data-k="wp_${e.i}"${UI.open?.['wp_'+e.i]?' open':''}>${sum}<div class="wp-b"><p class="small">${esc(wpsCtTxt(e,v.K))} · ${note}</p>${wpsHistT(e,L)}</div></details>`;
+  }
   const ai=v.s==='stat'?'':` · 같은 수준으로 파악한 다른 국내 리그 구단 ${wkClubs(e)}곳`;
   const why=v.s==='stat'?'아직 능력을 추정할 수 없습니다. 해외망을 확장하거나 스카우트를 파견하세요.':`예상 능력 ${v.mid}(범위 ${v.lo}~${v.hi})${v.k?` · 관찰 파악도 ${v.k}%`:''}`;
   const btn=G.unemp?'':`<button class="tc-i ovq-b${on?' on':''}" data-a="ovwT" data-v="${esc(String(e.i))}" aria-pressed="${on}">${on?'관찰 해제':'관찰 등록'}</button>`;
@@ -27,12 +31,21 @@ function wpsRowH(e,v,K){ const L=wpsLines(e), last=L[L.length-1], w=(G.ovw||[]).
 function wpsKnowCard(lg,S){ const K=S[lg].K, cls=K>=WK.tight?'good':K>=WK.rough?'acc':K>=25?'warn':'bad';
   const lvl=K>=WK.tight?'좁은 범위로 능력 추정':K>=WK.rough?'대략적인 능력 추정(범위가 넓음)':'기록·나이·계약만';
   const ev=((G.wps&&G.wps.ev)||[]).filter(x=>{ const e=wpsGet(x.id); return x.t.includes(OVL_LBL[lg])||x.t.includes(lg)||e&&e.lg===lg; /* lg: old saves' event text holds the key-style name */ }).slice(0,5);
+  const j=ovgmJob();
+  if(j){
+    const own=ovgmKnowledge(lg,j.c,j),sc=ovgmCoach(j.lg,j.c,'sc');
+    return csec(esc(ovlNm(j.lg,j.c))+' 스카우트 보고',
+      `<div class="wps-k"><b class="${cls}">${K}%</b><span class="bar"><i style="width:${K}%"></i></span></div>
+      <p class="small">${esc(sc.n)} 스카우트 · 공개 주목 선수 ${S[lg].n}명</p>
+      <div class="small keep">${K?'다른 구단의 선수 파악도입니다. '+(lg===j.lg?'우리 구단':'연계 구단')+' 선수는 '+own+'%까지 파악합니다.':'담당 리그와 연계 리그 밖에서는 공개 기록만 확인할 수 있습니다.'}</div>`+
+      (ev.length?`<div class="eyebrow">최근 움직임</div><ul class="wps-ev small">${ev.map(x=>`<li>${x.y} ${esc(x.t)}</li>`).join('')}</ul>`:''));
+  }
   const dig=G.unemp?'':`<label class="chk wps-dig"><input type="checkbox" data-a="wkDigT"${G.cfg&&G.cfg.wkDig===false?'':' checked'}> 해외 스카우트 주간 추천 받기<span class="small muted">(해외 파견 스카우트나 해외망 2단계 이상 지역이 있을 때)</span></label>`;
   return csec(`스카우트 지식${hiI('해외망, 파견 기간·스카우트 능력, 리그 인지도를 반영합니다. 이름·소속·기록은 공개되며, 지식이 낮으면 능력을 추정할 수 없습니다. 45%부터 넓은 범위, 70%부터 좁은 범위로 능력을 추정합니다. 다른 구단은 해외망 대신 스카우트진 수준을 반영합니다.')}`,
     `<div class="wps-k"><b class="${cls}">${K}%</b><span class="bar"><i style="width:${K}%"></i></span></div><p class="small">${esc(lvl)} · 공개 주목 선수 ${S[lg].n}명</p><ul class="wps-why small">${wkWhy(G.user,lg).map(t=>`<li>${esc(t)}</li>`).join('')}</ul>${dig}`+
     (ev.length?`<div class="eyebrow">최근 움직임</div><ul class="wps-ev small">${ev.map(x=>`<li>${x.y} ${esc(x.t)}</li>`).join('')}</ul>`:''));
 }
-function wpsClubsH(lg,K){ const W=G.wps, n=OVL_C[lg].length, y=G.year, watched=new Set((G.ovw||[]).map(w=>String(w.id))); let out='';
+function wpsClubsH(lg,K){ const W=G.wps, n=OVL_C[lg].length, y=G.year, watched=new Set((ovgmJob()?[]:G.ovw||[]).map(w=>String(w.id))); let out='';
   for(let c=0;c<n;c++){ const L=W.L.filter(e=>e.lg===lg&&e.c===c), V=L.map(e=>({e,v:ovPublicView(e,K)})), vis=V.sort((a,b)=>(b.e.t==='s')-(a.e.t==='s')||b.e.a-a.e.a), hid=V.length-vis.length; if(!L.length)continue;
     const key=`wpc_${lg}_${c}`, hasW=L.some(e=>watched.has(String(e.i))), op=UI.open&&UI.open[key]!=null?UI.open[key]:hasW||c===0; let tr=null; try{ tr=ovlTeamRec(lg,c,y)||ovlTeamRec(lg,c,y-1); }catch(x){}
     out+=`<details class="ovl-d wpc" data-k="${key}"${op?' open':''}><summary><b>${ovqTeamBtn(lg,c,ovlNm(lg,c))}</b><span class="small muted">${lg==='AAA'?esc(OVL_C.MLB[c][1])+' 산하 · ':''}${tr?`${tr.w}승 ${tr.l}패 · `:''}주목 선수 ${vis.length}명${hasW?' · 관찰 중':''}</span></summary>${vis.length?vis.map(x=>wpsRowH(x.e,x.v,K)).join(''):'<p class="small muted wps-none">등록된 선수 기록이 없습니다.</p>'}</details>`; }
@@ -47,11 +60,12 @@ function wpsWatchView(){ const L=(G.ovw||[]).filter(w=>w.h||wpsGet(w.id)); const
   return csec(`관찰 중인 세계 선수 ${L.length}명${hiI(`해외 관찰 명단(지금 최대 ${ovwMax()}명, 해외 스카우트망 투자 단계마다 +5명·최대 40명)에 올린 해외 구단 주목 선수입니다. 관찰을 시작한 시즌부터 해마다 기록을 한 줄씩 남깁니다. 국내 리그 출신 외국인·해외 후보군 관찰은 '주목 선수'·'국내 리그 출신' 탭에서 봅니다.`)}`,
     (L.length?`<div class="wpw-l">${L.map(card).join('')}</div>`:emptyState('관찰 중인 세계 선수가 없습니다. 선수 카드에서 관찰 등록을 누르세요.'))+(other?`<p class="small muted">이 밖에 해외 관찰 ${other}명(국내 리그 출신·후보군)</p>`:'')); }
 function ovlWorldView(){ if(!G.wps||!G.wps.L)return csec('세계 선수','<p class="small muted">날짜를 진행하면 해외 주목 선수 명단을 불러옵니다.</p>');
-  const S=Object.fromEntries(WPS_LGS.map(lg=>{const n=(G.wps.L||[]).filter(e=>e.lg===lg).length;return [lg,{K:wkKnow(G.user,lg),n,vis:n}];})), nW=(G.ovw||[]).filter(w=>w.h||wpsGet(w.id)).length;
-  const lt=inTabs('wpsl',[...WPS_TAB.map(([k,l])=>[k,`${l} ${S[k].vis}`]),['watch',`관찰 ${nW}`]],'MLB');
+  const j=ovgmJob();
+  const S=Object.fromEntries(WPS_LGS.map(lg=>{const n=(G.wps.L||[]).filter(e=>e.lg===lg).length;return [lg,{K:j?ovgmKnowledge(lg,-1,j):wkKnow(G.user,lg),n,vis:n}];})), nW=(G.ovw||[]).filter(w=>w.h||wpsGet(w.id)).length;
+  const lt=inTabs('wpsl',[...WPS_TAB.map(([k,l])=>[k,`${l} ${S[k].vis}`]),...(j?[]:[['watch',`관찰 ${nW}`]])],'MLB');
   if(lt.cur==='watch')return lt.bar+wpsWatchView();
   const lg=lt.cur, K=S[lg].K;
-  const list=csec(`${OVL_LBL[lg]} 구단별 주목 선수${hiI('구단별 주목 선수 기록입니다. 전체 선수단은 리그별 → 구단·선수단에서 볼 수 있습니다. 매년 기록·나이와 은퇴·승격·이적을 반영합니다. 노장·부상 후 부진·부진 표시는 공개 기록과 부상 소식을 기준으로 합니다. 현재는 관찰만 가능하며 영입할 수 없습니다.')}`,`<div class="wpc-l">${wpsClubsH(lg,K)}</div>`);
+  const list=csec(`${OVL_LBL[lg]} 구단별 주목 선수${hiI(j?'주목 선수의 이름을 눌러 선수 정보와 가능한 거래를 확인하세요. 리그별 구단 화면에서 전체 선수단을 볼 수 있습니다.':'구단별 주목 선수 기록입니다. 전체 선수단은 리그별 → 구단·선수단에서 볼 수 있습니다. 매년 기록·나이와 은퇴·승격·이적을 반영합니다. 노장·부상 후 부진·부진 표시는 공개 기록과 부상 소식을 기준으로 합니다. 현재는 관찰만 가능하며 영입할 수 없습니다.')}`,`<div class="wpc-l">${wpsClubsH(lg,K)}</div>`);
   return lt.bar+list+`<div class="ovs-side">${wpsKnowCard(lg,S)}</div>`; } /* 작업 화면 두 칸(KBO 출신 탭과 같은 구조): 명단 · 지식 */
 Object.assign(A,{
   ovlWorld(v){ UI.it=UI.it||{}; UI.it.ovlv='world'; if(v)UI.it.wpsl=String(v); closeSheets(); A.go('league:ovs'); },

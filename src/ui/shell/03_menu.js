@@ -58,6 +58,11 @@ const SUB_ALERT={
   'staff:mil':()=>!!sangmuWave()&&domestic(G.user).some(p=>milFree(p)&&p.age>=27&&!(p.mil&&p.mil.app))};
 function subAlert(tab,k){
   let sp=true; try{ sponInit(); }catch(e){ sp=false; }
+  const j=ovgmJob();
+  if(j){
+    const p=ovgmSlot(j.lg,j.c)?.incoming;
+    return tab==='trade'&&k==='block'&&!!p&&p.end>=G.day;
+  }
   const key=tab+':'+k, f=SUB_ALERT[key]; if(!f)return false;
   if(key==='club:spon'){ if(!sp)return false; try{ return !!f(); }catch(e){ return false; } }
   return !!f();

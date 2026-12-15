@@ -37,15 +37,16 @@ function r40Plan(c){ const k=G.year+':'+G.day+':'+ovrAll().length; if(!R40_PLAN|
 /* Korean / former-league players abroad on the club's 40-man (r40AbrStatus 26인/40인) take a slot too. */
 function r40AbrN(c){
   if(ovgmRosterMode('MLB')){
-    let count=0;
-    for(const a of G.abroad||[])if(!a.back&&a.end==null&&ovlKey(a.lg)==='MLB'&&a.ci===c)count++;
-    for(const e of G.ovp?.L||[])if(ovsPlateKey(e.l)==='MLB'&&ovsPlatePoolClub(e,'MLB')===c)count++;
+    // During a departure the same person may still be in the market.
+    const ids=new Set();
+    for(const a of G.abroad||[])if(!a.back&&a.end==null&&ovlKey(a.lg)==='MLB'&&a.ci===c)ids.add(String(a.id));
+    for(const e of G.ovp?.L||[])if(ovsPlateKey(e.l)==='MLB'&&ovsPlatePoolClub(e,'MLB')===c)ids.add(String(e.i));
     for(const id of G.fmarket||[]){
       const p=G.players[id];if(!p||p.team!=null||p.ovRecruit||p.inq)continue;
       const src=ovsPlateMarketClub(p);
-      if(ovsPlateKey(src.l)==='MLB'&&src.c===c)count++;
+      if(ovsPlateKey(src.l)==='MLB'&&src.c===c)ids.add(String(id));
     }
-    return count;
+    return ids.size;
   }
   let n=0; for(const a of G.abroad||[]){ if(a.back||a.end!=null||ovlKey(a.lg)!=='MLB'||a.ci!==c)continue; const h=a.cur&&a.cur.y===G.year?a.cur:(a.lines||[]).slice(-1)[0]; const s=r40AbrStatus(a,h); if(s&&s.k!=='mi')n++; } return n; }
 function r40Count(c,P=r40People()){ return P.filter(e=>e.c===c&&r40On40(e)).length+r40AbrN(c); }
@@ -87,7 +88,9 @@ function r40Relocate(e,lg,c,why){ const f=ovlFrac(G.year);
   if(f<=0&&e.cu&&e.cu.y===G.year){ delete e.osf; delete e.osn; e.cu=withRng(rngHash('fm-move-line',e.i,G.year,G.day,lg,c),()=>ovrLine(e,G.year,1)); }
   (e.moves=e.moves||[]).push({y:G.year,d:G.day,from,fc,to:lg,tc:c,why}); if(e.moves.length>12)e.moves.splice(0,e.moves.length-12);
   if(G.ovr)delete G.ovr.lineups; R40_ACT=null; return true; }
-function r40Dfa(e,why){ if(e.dfa||r40Free(e))return false; e.dfa={y:G.year,d:G.day,c:e.c,lg:e.lg,why}; delete e.r40;
+function r40Dfa(e,why){ if(e.dfa||r40Free(e))return false;
+  if(G.ovgm&&ovgmLive())ovgmUnassign(e.lg,e.c,[e.i]);
+  e.dfa={y:G.year,d:G.day,c:e.c,lg:e.lg,why}; delete e.r40;
   if(e.lg==='MLB'){
     // Designation itself is the waiver transaction. Once flagged, the player
     // cannot be moved by the general swap path.
@@ -137,13 +140,19 @@ function r40Sync(P=r40People()){ let n=0;
       else { r40Dfa(e,'옵션 소진'); n++; } } }
   return n; }
 /* Over the 40-man limit: the club designates its least valuable AAA 40-man people (then big-league bench) for assignment. */
-function r40Trim(P=r40People(),why='40인 명단 정원 초과'){ let n=0;
+function r40Trim(P=r40People(),why='40인 명단 정원 초과',only=null){ let n=0;
   const byClub=OVL_C.MLB.map(()=>[]);
-  for(const e of P)if(r40On40(e)&&byClub[e.c])byClub[e.c].push(e);
-  for(let c=0;c<OVL_C.MLB.length;c++){ const on=byClub[c]; let over=on.length+r40AbrN(c)-R40.max; if(over<=0)continue; let act=null; try{ act=r40Active(c); }catch(x){ act=new Set(); }
+  for(const e of P)if((only==null||e.c===only)&&r40On40(e)&&byClub[e.c])byClub[e.c].push(e);
+  for(let c=0;c<OVL_C.MLB.length;c++){ if(only!=null&&c!==only)continue; const on=byClub[c]; let over=on.length+r40AbrN(c)-R40.max; if(over<=0)continue; let act=null; try{ act=r40Active(c); }catch(x){ act=new Set(); }
     const L=on.filter(e=>e.lg==='AAA'||!act.has(String(e.i))).sort((a,b)=>(a.lg==='MLB')-(b.lg==='MLB')||r40Score(a)-r40Score(b)||b.a-a.a||a.i-b.i);
     for(const e of L){ if(over<=0)break; if(r40Dfa(e,why)){ over--; n++; } } }
   return n; }
+// A domestic decision can complete a signing after the daily pass, including
+// while the game is paused. Resolve only the signing club before the next save.
+function r40Arrival(a){
+  if(!G.ovgm||!G.ovr?.fm||ovlKey(a.lg)!=='MLB'||!ovgmValid('MLB',a.ci)||!ovgmRosterMode('MLB'))return;
+  r40Trim(r40People(),'신규 계약 · 40인 명단 정리',a.ci);
+}
 /* Released free agents who stay unsigned take a minor deal with some organization (hash per week). */
 function r40SignFree(P){ let n=0; const wk=Math.floor(G.day/7), nC=OVL_C.MLB.length;
   for(const e of P){ if(!e.rel||!r40Free(e)||e.faK!=null||G.players?.[e.i]||G.day-e.rel.d<R40.faD)continue;
