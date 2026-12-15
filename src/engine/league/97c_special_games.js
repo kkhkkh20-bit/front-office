@@ -47,14 +47,20 @@ function specialGameRead(w){
   if(w?.v!==1||typeof w.body!=='string')return null;
   try{
     const {rec,meta,people,roles,forms}=JSON.parse(w.body);
-    if(!rec?.box?.h||!rec.box.a||!rec.pbp?.length||!people?.length||!meta?.h||!meta.a)return null;
+    if(!['camp','nt'].includes(meta?.type)||!Array.isArray(rec?.pbp)||!rec.pbp.length||!Array.isArray(people)||!people.length)return null;
+    const players=Object.fromEntries(people.map(p=>[p.id,p]));
+    for(const k of ['a','h']){
+      const b=rec.box?.[k],r=roles?.[k];
+      if(!meta[k]||b?.lineup?.length!==9||!b.bat?.length||!b.pit?.length||!Array.isArray(r?.bench)||!Array.isArray(r.pen))return null;
+      if([...b.lineup,...b.bat,...b.pit].some(p=>players[p.id]?.side!==k))return null;
+    }
     const keys=forms.map(x=>x.split(','));
     for(const row of rec.pbp)if(Array.isArray(row[15])){
       const [sim,list]=row[15];
       row[15]={v:1,...(sim?{simulated:1}:{}),pitches:list.map(([i,...vals])=>Object.fromEntries(keys[i].map((k,n)=>[k,vals[n]])))};
     }
     rec.ev=[];
-    rec.special={...meta,roles,players:Object.fromEntries(people.map(p=>[p.id,p]))};
+    rec.special={...meta,roles,players};
     return rec;
   }catch(e){return null;}
 }

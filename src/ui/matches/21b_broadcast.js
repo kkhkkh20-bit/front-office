@@ -78,8 +78,9 @@ function castTeamArt(tid){
   }
   const kit=original&&typeof ASSET!=='undefined'&&ASSET.uni?.[tid];
   // Keep the full crest on scoreboards and the original jersey sheet.
-  const cap=kitCapMode==='initial'&&kitClothView(kitDomestic(tid));
-  if(cap)capMark=kitCapSource(cap);
+  const cap=kitCapMode==='initial'&&!t.specialWord&&kitClothView(kitDomestic(tid));
+  if(t.specialWord&&t.logo?.img)capMark=t.logo.img;
+  else if(cap)capMark=kitCapSource(cap);
   return {tid,...castClub(tid),crest:typeof crest==='string'?crest:'',capMark,capLetter:cap?.stitch?.letters,pattern:clubUniformPattern(tid),
     mark:original?.k||'',kit:kit&&kit.k===original.k?kit:null};
 }

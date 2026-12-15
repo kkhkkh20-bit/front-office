@@ -4,7 +4,7 @@ function specialCampFixture(group,g,r){
   const label=(group==='first'?'1군':'2군')+' 연습경기';
   const key=[group,G.scp.y,G.user,g.d].join(':');
   const opponent=r?.o||g.o||sprcOppName(g);
-  return {key,label,day:g.d,opponent,opponentId:g.k==='kbo'?g.tid:null,names:tshort(G.user)+' vs '+opponent,
+  return {key,label,day:g.d,opponent,opponentId:g.k==='kbo'?g.tid:null,cid:g.cid,opp:g.k,names:tshort(G.user)+' vs '+opponent,
     score:r?[r.us,r.op]:null,
     ahead:!r&&g.d>G.day&&G.camp?.squadV&&!G.unemp,watch:r?.watch};
 }
@@ -39,7 +39,13 @@ function specialWatchButton(q,main=false){
 function specialPair(q){
   const nation=!!(q.a&&q.h);
   const left=nation?uiCountry(ntNm(q.a)):badge(G.user,32)+esc(tshort(G.user));
-  const right=nation?uiCountry(ntNm(q.h)):(q.opponentId!=null?badge(q.opponentId,32):'')+esc(q.opponent);
+  let right;
+  if(nation)right=uiCountry(ntNm(q.h));
+  else if(q.opponentId!=null)right=badge(q.opponentId,32)+esc(q.opponent);
+  else{
+    const id='watch-'+(q.cid||q.opp),t=specialClub({cid:q.cid,opp:q.opp,name:q.opponent});
+    right=badge(id,32,{teams:{[id]:t}})+esc(q.opponent);
+  }
   const middle=q.score?`<b class="sw-score">${q.score[0]} <i>:</i> ${q.score[1]}</b>`:'<span class="sw-vs">vs</span>';
   return `<div class="sw-pair"><strong>${left}</strong>${middle}<strong>${right}</strong></div>`;
 }
@@ -137,7 +143,13 @@ function specialBack(){
 function specialOpen(q){
   if(UI.cast||UI.castRet||G.castHold||G.live||G.matchAwait||UI.advRun)return false;
   const rec=specialGameRead(q.watch);
-  if(!rec||rec.day!==q.day){toast('이 경기의 중계 기록을 읽을 수 없습니다.');return false;}
+  const game=rec?.special,nt=q.key.startsWith('nt:');
+  const matching=nt?game?.type==='nt'&&game.a.country===q.a&&game.h.country===q.h:
+    game?.type==='camp'&&game.group===q.key.split(':')[0]&&(game.h.club===G.user||game.a.club===G.user);
+  const home=!nt&&game?.h.club===G.user;
+  if(!matching||rec.day!==q.day||!q.score||q.score[0]!==(home?rec.hs:rec.as)||q.score[1]!==(home?rec.as:rec.hs)){
+    toast('이 경기의 중계 기록을 읽을 수 없습니다.');return false;
+  }
   specialBack();
   const lend=(obj,k,v)=>{
     if(Object.hasOwn(obj,k))throw Error('occupied broadcast key');

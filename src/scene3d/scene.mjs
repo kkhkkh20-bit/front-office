@@ -623,7 +623,17 @@ async function mount(host,options={}){
  s.ball.scale.setScalar(1.8);s.ball.visible=false;scene.add(s.ball);s.ring=new T.Mesh(new T.RingGeometry(.65,.86,36),new T.MeshBasicMaterial({color:0xffd979,side:T.DoubleSide,transparent:true,opacity:.85}));s.ring.rotation.x=-Math.PI/2;s.ring.visible=false;scene.add(s.ring);s.trail=createTrace();s.traceOn=showTrace;scene.add(s.trail);
  s.landingRing=new T.Mesh(new T.RingGeometry(1.2,1.6,40),new T.MeshBasicMaterial({color:0xffe1a0,side:T.DoubleSide,depthTest:false,transparent:true,opacity:.9}));s.landingRing.rotation.x=-Math.PI/2;s.landingRing.renderOrder=9;s.landingRing.visible=false;scene.add(s.landingRing);s.landingLabel=document.createElement('div');s.landingLabel.className='cs-landing-label';s.landingLabel.hidden=true;s.labels.append(s.landingLabel);
  const floor=new T.Mesh(new T.PlaneGeometry(1500,1500),new T.MeshStandardMaterial({color:0x344c3b,roughness:1}));floor.rotation.x=-Math.PI/2;floor.position.y=-.2;scene.add(floor);s.floor=floor;
- s.cardObserver=new MutationObserver(rows=>{for(const row of rows){const el=row.target;if(el.classList?.contains('gone')&&el.dataset.k&&!active?.actors.get(el.dataset.k)?.leaveAt)hide(el.dataset.k); /* 뛰어 나가는 중인 주자(leave)는 카드가 지워져도 바로 숨기지 않는다 */}});s.cardObserver.observe(host.parentElement,{subtree:true,attributes:true,attributeFilter:['class']});
+ // A quick jump can remove and re-create the same player's card before
+ // the observer runs. Detached cards must not hide their replacements.
+ const stageRoot=host.parentElement;
+ s.cardObserver=new MutationObserver(rows=>{
+  if(active!==s)return;
+  for(const {target:el} of rows){
+   if(!el.classList.contains('gone')||!el.dataset.k||!stageRoot.contains(el))continue;
+   if(!s.actors.get(el.dataset.k)?.leaveAt)hide(el.dataset.k);
+  }
+ });
+ s.cardObserver.observe(stageRoot,{subtree:true,attributes:true,attributeFilter:['class']});
 
  // Build players before shader compilation, yielding between models so the loading UI can paint.
  status('선수와 경기 화면을 준비하고 있습니다');

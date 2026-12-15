@@ -191,6 +191,10 @@ function castFigure(u,cls,no,id){
   const face=['#efb484','#ffd2a6','#d89365','#e9ad7d','#f9be90'][Number(id)%5]||'#f5c299';
   const back=catcher||batting,flip=batting?u.bat==='L':u.glove==='R',mirror=flip?-1:1;
   const num=Number.isInteger(+no)&&no!=null?String(+no):'';
+  // Keep the flag readable on either throwing/batting side and on catchers.
+  const flag=typeof u.tid==='string'&&u.tid.startsWith('watch-')&&NT_FLAGS[FO_NATIONS.get(G.teams[u.tid]?.disp)];
+  const mark=flag?`<image class="map-cap-flag" href="${flag}" x="-4.8" y="-22.6" width="9.6" height="7.2" transform="translate(1 0) scale(${mirror} 1)"/>`:
+    catcher?'':`<path d="M2-21L5-18 2-16 -1-18Z" fill="${castClubInk(cap)}"/>`;
   const legs=[-1,1].map(s=>`<g transform="scale(${s} 1)">
     <g class="map-leg ${s<0?'rear':'lead'}">
       <path fill="#e9ecf0" d="M-1 5Q6 2 8 7L11 13 10 20 6 20 5 14 -1 11Z"/>
@@ -236,8 +240,8 @@ function castFigure(u,cls,no,id){
       <path fill="${cap}" stroke="#101c29" stroke-width="1.3" d="M-10-13Q-11-25 0-25Q11-25 11-14Q1-11-10-13Z"/>
       <path fill="#ffffff5c" d="M-8-18Q-7-22-2-23L-3-19Z"/>
       ${catcher?'<path d="M-9-12Q1-7 9-12M-7-14L-4-5H3L7-14" stroke="#9aa5ad" stroke-width="2.6" fill="none"/>':
-        `<path d="M-7-14Q7-18 14-13L13-10 3-12 -7-11Z" fill="${cap}" stroke="#151c28" stroke-width="1"/>
-        <path d="M2-21L5-18 2-16 -1-18Z" fill="${castClubInk(cap)}"/>`}
+        `<path d="M-7-14Q7-18 14-13L13-10 3-12 -7-11Z" fill="${cap}" stroke="#151c28" stroke-width="1"/>`}
+      ${mark}
       ${batting?swing:running||catcher?`<g transform="scale(-1 1)">${hand}</g>`:mitt}
     </g>
    </g>`;
