@@ -630,6 +630,7 @@
       "src/ui/players/72p_roster_live.js",
       "src/ui/players/72q_roster_clubs.js",
       "src/ui/players/72r_roster_assist.js",
+      "src/ui/players/72s_roster_threads.js",
       "src/ui/players/72k_editor_float.js",
       "src/ui/players/72l_editor_finder.js",
       "src/ui/players/72m_editor_review.js",
@@ -848,6 +849,7 @@
       "src/css/zz_features/98_ui_background_1213.css",
       "src/css/zz_features/99_ui_facilities_1213.css",
       "src/css/zz_features/99_roster_studio_1214.css",
+      "src/css/zz_features/99_roster_threads_1215.css",
       "src/css/components/99_controls_1215.css"
     ],
     "graphics": [

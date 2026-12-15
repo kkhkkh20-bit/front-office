@@ -170,6 +170,10 @@ function rsFinishHub(s){
   s.hubUse=null;
   if(!p){ hubSay(s.msg||'파일을 다시 확인해 주세요.',true); return; }
   if(s.sel!=='hub-'+use.id)return;
+  if(use.edit){
+    if(p.errors?.length){ s.tab='lib'; s.bad=true; s.msg='일부 항목을 읽지 못했습니다. 사본을 만들기 전에 확인해 주세요.'; render(); rsShowSelected(); return; }
+    rseOpen({back:'roster',data:s.data,parent:s.hubParent}); return;
+  }
   if(use.quick&&rsCleanStart(s,p)){
     rsLaunch(p); return;
   }
@@ -496,6 +500,7 @@ async function rsAddFile(file,parsed=null,hubKey='',direct=false){
       token.quick=direct&&data.patch?.manifest?.roster===true;
       const rec={id:hubKey||'r'+Date.now().toString(36)+Math.floor(Math.random()*1e6).toString(36),...rsFileMeta(data,file),added:Date.now(),bytes:new Uint8Array(await file.arrayBuffer())};
       if(!current())return;
+      if(hubKey)rec.hubParent=hubSource(rec);
       await rsLibPut(rec,current,token);
       if(UI.rs!==s)return;
       await rsLibLoad();

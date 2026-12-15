@@ -1228,3 +1228,8 @@ See also [staff opinions and manager conversations](#staff-talk-1214).
 - 2026-12-15 KST · `work` · integration `eddbef093` through `cae3e3053`, tests `0247b77cb`. Kept the new series briefing, mobile navigation, safe refresh, transfer UI and all existing patch entries.
 - Both local builds and static checks passed. Full new-game state and all 1,511,372 RNG calls matched the upstream engine. Passed filters `갤러리` (7), `12-15 이적설` (17), `11-09b` (43) and `12-11` (135). Later UI merges did not change these engine or rule sources.
 - A changed draft and score invalidated the fixed test IDs and innings. Chromium passed both community journeys on the new six-game save at 1366×768 and 390×844, including the current eighth inning, both historical home-run links and an accepted real counteroffer. Safari and physical devices remain unverified. Use the main deployment job’s release.json comparison for live confirmation.
+
+## Roster discussion board 1215
+
+- 2026-12-15 KST · `codex-roster-share-1215` · `5926cb554` merged through `fdf433827` as `8419c59a4`. [API, moderation and editor flow](roster-hub-1213.md). D1 starts lazily. Publishing remains opt-in and only visible parent posts can be linked. Copies never write to a parent. Use test-only local data, never upload real rosters as part of release checks.
+- Passed both builds and static, worker SQLite/R2 tests (11), hub (67 calls), thread and editor journeys (1366/390/320), file cancellation, deployment bundle, same-output and foreign-market checks. Passed filters 로스터 공유소, 로스터 제작 12-14 (27), 12-11 (135) and 11-09b (43). Rechecked builds, static, hub rule, 11-09b and full thread flow after integration.
