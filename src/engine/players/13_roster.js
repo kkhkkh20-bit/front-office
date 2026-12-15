@@ -168,7 +168,7 @@ function capOwnerCheck(pay,before,s,key,tid){ const ai=tid!=null&&tid!==ME(); if
   const range=capApprovalRange(t,pay,before,s);
   if(!range)return null;
   const {cap,r,lim,L,n}=range; pay=range.pay;
-  const B=bossPeek(tid), who=B&&B.own?B.own.name+' 회장':'구단주';
+  const B=bossPeek(tid), who=B&&B.own?B.own.name+' 구단주':'구단주';
   const base={...range,who,key};
   const why=`${s}시즌 상위 40명 연봉이 ${money(pay)}으로 상한 ${money(cap)}을 ${money(pay-cap)}(${Math.round(r*100)}%) 넘습니다`;
   if(pay>lim)return {...base,ok:false,hard:true,p:0,msg:`구단주 승인 불가 · ${why}. ${who}은(는) 상한의 ${Math.round(L*100)}%(${money(lim)})를 넘는 지출은 어떤 경우에도 허락하지 않습니다${L<.15?' (성적 우선 구단주가 단장을 크게 신뢰하면 15%까지)':''}. 금액을 줄이거나 연봉이 많은 선수를 먼저 정리하세요.${!ai&&typeof cwOrd==='function'&&cwOrd()?.k==='ext'&&key==='ext'+cwOrd().base?.pid?' 붙잡으라는 지시가 있었던 선수지만 이 한도는 구단도 어쩔 수 없다는 걸 압니다. 이 한도 때문에 못 잡으면 지시 미달로 보지 않습니다.':''}`};

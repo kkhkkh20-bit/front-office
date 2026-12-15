@@ -373,14 +373,21 @@ function exlImageRename(book,ren){
   return out;
 }
 const exlImageGet=(cell,images)=>images?.[exlImageRef(cell)]??images?.[exlImageKey(cell)];
+// A hand-cropped portrait is a reversible override of the roster photo.
+// Office changes create a new ID. Keep that ID in the save and use a ZIP-safe filename.
+const exlStaffImageId=id=>typeof id==='string'?id.replace(/^(own\d+):(\d+)$/,'$1-$2'):id;
 function exlImageSrc(key,g=G){
+  if(key.startsWith('staff:own')){
+    const k='P:own:'+key.slice(6), manual=g.cimg?.[k]||patchImage(k,g);
+    if(manual)return manual;
+  }
   if(key.startsWith('club:'))return patchImage(key,g)||g.teams[+key.slice(5)]?.logo?.img||'';
   return patchImage(key,g)||g.cimg?.[key]||'';
 }
 function exlImageName(key,g=G){
   const src=exlImageSrc(key,g), ext=/^data:image\/(png|webp|jpeg|gif)/.exec(src)?.[1];
   if(!ext)return '';
-  return (key==='league'?'league':key.startsWith('club:')?'club-'+key.slice(5):key.startsWith('park:')?'park-'+key.slice(5):key.startsWith('staff:')?'staff-'+key.slice(6):'p'+key.slice(2))+'.'+(ext==='jpeg'?'jpg':ext);
+  return (key==='league'?'league':key.startsWith('club:')?'club-'+key.slice(5):key.startsWith('park:')?'park-'+key.slice(5):key.startsWith('staff:')?'staff-'+exlStaffImageId(key.slice(6)):'p'+key.slice(2))+'.'+(ext==='jpeg'?'jpg':ext);
 }
 /* every image a workbook names, by its file path inside an image zip */
 function exlImageFiles(g=G){
@@ -392,7 +399,9 @@ function exlImageFiles(g=G){
   for(const a of g.abroad||[])if(a.rsSource&&!g.players[a.id]){
     const n=exlImageName('p:'+a.id,g); if(n)out['photos/'+n]=exlImageSrc('p:'+a.id,g);
   }
-  for(const k of Object.keys(g.patchImageOwners||{}))if(k.startsWith('staff:')){ const n=exlImageName(k,g); if(n)out['photos/'+n]=exlImageSrc(k,g); }
+  const staff=new Set(Object.keys(g.patchImageOwners||{}).filter(k=>k.startsWith('staff:')&&!k.startsWith('staff:own')));
+  for(const t of g.teams)staff.add(patchPhotoPath(g.boss?.[t.id]?.own?.id||'own'+t.id));
+  for(const k of staff){ const n=exlImageName(k,g); if(n)out['photos/'+n]=exlImageSrc(k,g); }
   return out;
 }
 /* Cosmetic only: never marks the save as edited. */

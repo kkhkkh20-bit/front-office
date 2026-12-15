@@ -54,7 +54,7 @@ const LIM_CNT={
   legCer(){ const iv=((G.legend||{}).inv||{})[G.user], used=iv&&iv.y===G.year?iv.l:[]; const c=limCnt(used.filter(x=>x.k==='cer').length,LEG_CER_MAX,'내년 시즌'); return {...c,why:c.out?`레전드 행사는 시즌에 ${LEG_CER_MAX}번까지입니다`:''}; },
   /* 코치 빼 오기: 비시즌 2명 (38_poach_fagrade POACH_MAX) */
   poach(){ const c=limCnt(poachN(G.user),POACH_MAX,'다음 겨울'); return {...c,why:c.out?`이번 겨울 코치 빼 오기 ${POACH_MAX}명을 다 썼습니다`:''}; },
-  /* 회장님과 이야기: 일주일에 한 번 (53_meeting ownScnMem) */
+  /* 구단주와 이야기: 일주일에 한 번 (53_meeting ownScnMem) */
   ownTalk(){ let d=-1e9; try{ const sc=bossOf(G.user).own.scn; if(sc&&Number.isFinite(sc.d))d=sc.d; }catch(e){} /* read without creating the store */ const used=G.day-d<7; const c=limCnt(used?1:0,1,used?d+7:null); return {...c,why:used?`이번 주에는 이미 나눴습니다 · ${dmd(d+7)}부터 다시`:''}; },
 };
 

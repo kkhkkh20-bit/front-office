@@ -46,7 +46,7 @@ function opRival(tid){ const st=opStand(); const ord=st||((G.last&&G.last.order)
     let pay=0; try{ pay=capPay(c); }catch(e){} if(pay-pay0>=1000){ const s2=clamp((pay-pay0)/5000,.2,.7); if(s2>s){ s=s2; txt=`${tshort(c)} 연봉 총액이 우리보다 ${money(pay-pay0)} 많습니다`; } else s+=.1; }
     if(st){ const ci=ord.findIndex(o=>o.tid===c), gb=opGB(c,tid); if(ci>=0&&ci<myI&&gb<=5&&myI<=6){ const s3=.45; if(s3>s){ s=s3; txt=`${tshort(c)}에 ${gb}경기 뒤져 있는데 그쪽이 치고 나갑니다`; } else s+=.15; } }
     if(!s)continue; if(named.has(c))s+=.15; s=clamp(s,0,1); if(!best||s>best.s)best={s,c,txt:(named.has(c)?'라이벌 ':'')+txt}; }
-  return best?{s:Math.round(best.s*100)/100,c:best.c,my:`회장님, ${best.txt}. 이대로면 밀립니다.`}:null; }
+  return best?{s:Math.round(best.s*100)/100,c:best.c,my:`구단주님, ${best.txt}. 이대로면 밀립니다.`}:null; }
 function opFan(tid){ const P=prOf(tid); if(!P)return null; const f=Math.round(P.fan), pr=Math.round(P.press); const s=clamp(clamp((50-f)/20,0,1)*.7+clamp((45-pr)/20,0,1)*.5,0,1); if(s<=0)return null;
   return {s:Math.round(s*100)/100,my:f<50?`팬 여론이 ${f}까지 떨어졌습니다. 이번에도 손 놓고 있으면 더 나빠집니다.`:`언론 논조가 ${pr}입니다. 프런트가 아무것도 안 한다는 기사가 나옵니다.`}; }
 function opTitle(tid){ const st=opStand(); if(st){ const i=st.findIndex(o=>o.tid===tid); if(i<0)return null; const rk=i+1, gb=rk===1?0:opGB(st[0].tid,tid); const s=rk===1?1:rk===2?.8:rk===3?.6:rk<=5&&gb<=4?.35:0; if(!s)return null;
@@ -149,7 +149,7 @@ EVH.opush={
   can(e,i){ if(i>=e.opts.length-1)return ''; if(e.data.tid!==G.user||G.unemp)return '이제 그 구단 일이 아닙니다.'; return opEventWhy(e); },
   pick(e,i){ if(i>=e.opts.length-1)return '반려를 받아들였습니다.'; if(e.data.tid!==G.user||G.unemp)return '구단을 떠나 이 일은 끝났습니다.'; const why=opEventWhy(e); if(why)return why;
     const k=(e.data.args||[])[i]; const a=opArgs(G.user).find(x=>x.k===k); if(!a){ e.pick=e.opts.length-1; return '그 근거는 이제 사실이 아니라 꺼낼 수 없었습니다. 반려를 받아들였습니다.'; } /* 기다리는 사이 상황이 바뀌면 그 근거는 없다 */
-    const B=bossOf(G.user); const r=opRun(G.user,e.data.ctx,a,null,e.data.ctx.k==='cap'?()=>opApplyUser(e.data.ctx):null);if(r.blocked)return r.line; let txt=`${B.own.name} 회장: "${r.line}"`;
+    const B=bossOf(G.user); const r=opRun(G.user,e.data.ctx,a,null,e.data.ctx.k==='cap'?()=>opApplyUser(e.data.ctx):null);if(r.blocked)return r.line; let txt=`${B.own.name} 구단주: "${r.line}"`;
     if(r.ok){ const got=r.applied||opApplyUser(e.data.ctx);txt+=`\n다시 설득했습니다. ${got.txt} 구단주 신뢰 -${r.cost}.${a.k==='promise'?` 약속: ${a.l}(${a.y}시즌 결산 때 확인).`:''}`; }
     else txt+=`\n설득하지 못했습니다.${r.cost?` 구단주 신뢰 -${r.cost}.`:''}`;
     if(r.warned)txt+='\n구단주가 경고했습니다. 한 번 더 밀어붙였다 안 되면 자리가 위험합니다.';

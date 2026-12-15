@@ -4,7 +4,7 @@
 function meetPosLabel(p){ if(!p||p.isP)return posLabel(p); let cur=null; try{ const ln=p.team===G.user?depth(G.user).ln:null; if(ln)cur=Object.keys(ln).find(k=>ln[k]&&ln[k].id===p.id)||null; }catch(e){} return cur&&cur!==p.pos&&cur!=='DH'&&POSK[cur]?`${POSK[cur]}(본래 ${POSK[p.pos]||p.pos})`:posLabel(p); }
 const MEET_PL={praise:'요즘 정말 잘해 주고 있어. 고맙다.',push:'솔직히 지금보다 더 해 줘야 한다.',promise:'감독님께 출전 기회를 건의해 볼게.',futreq:'2군 감독님께 너를 꾸준히 써 달라고 할게.',contract:'계약 이야기를 좀 해 볼까.',ask:'요즘 고민 있나? 편하게 말해 봐.'};
 function meetWho(M){ const t=team(G.user);
-  if(M.k==='own'){ const B=bossOf(G.user); if((M.tid!=null&&M.tid!==G.user)||(M.person!=null&&M.person!==B.own.id)||(M.log&&M.person==null))return null; return {name:B.own.name,role:'구단주 · 모기업 회장',place:'구단주 집무실',av:avImg({persona:'own',pid:B.own.id,team:G.user,age:B.own.age,expr:relEx(t.trust),name:B.own.name}),rel:`신뢰 ${Math.round(t.trust)} · 친밀도 ${cwRapLbl(cwRap('own'))}`}; }
+  if(M.k==='own'){ const B=bossOf(G.user); if((M.tid!=null&&M.tid!==G.user)||(M.person!=null&&M.person!==B.own.id)||(M.log&&M.person==null))return null; return {name:B.own.name,role:'구단주',place:'구단주 집무실',av:avImg({persona:'own',pid:B.own.id,team:G.user,age:B.own.age,expr:relEx(t.trust),name:B.own.name}),rel:`신뢰 ${Math.round(t.trust)} · 친밀도 ${cwRapLbl(cwRap('own'))}`}; }
   if(M.k==='gm'){const t=team(M.id),m=gmOf(M.id);if(!t||M.id===G.user)return null;return {name:m?.name||tnick(t)+' 단장',role:tname(M.id)+' 단장',place:'단장 간 면담',av:avImg({persona:'gm',pid:m?.id||M.id,team:M.id,age:m?.age||50,name:m?.name||'단장'}),rel:'양 구단 관계 '+relLabel(t.rel??50)+' · 개인 친분 '+relLabel(personalGMContact(M.id)?.bond??30)};}
   if(M.k==='mgr'){ const m=M.fromReport?managerRoom.preview():G.mgr[G.user]; if(!m||(M.mid&&M.mid!==m.id))return null; return {name:`${m.name} 감독`,role:`${mgrType(m).n} · ${MTSTY[mgrTalkSty(m)].l}`,place:M.visit?'단장실':'감독실',av:avImg({persona:'mgr',pid:m.id,team:G.user,age:m.age,expr:relEx(m.rel),name:m.name,portraitReadOnly:M.fromReport,previewFace:M.fromReport}),rel:`관계 ${relLabel(m.rel)}`}; }
   const p=G.players[M.id]; if(!p)return null; const I=sqInfo(p); return {name:p.name,role:`${meetPosLabel(p)} · ${p.age}세${I?` · ${I.l}${I.fix?'(약속)':''}`:''}`,place:M.pt?M.pt.sc.place:'선수 면담실',av:avImg(p),rel:`기분 ${moodLabel(p.mor??60)}${I?` · ${I.gl}`:''} · ${friendshipLabel(p)}`}; }
@@ -38,7 +38,7 @@ function meetBadF(){ return foreignOf(G.user).filter(p=>{ const h=seasonTotal(p,
 function frepAmt(p){ return round5(Math.max(500,p.sal*.6)); }
 /* 꺼낼 수 있는 이야기 */
 function meetTopics(M){ const t=team(G.user);
-  if(M.k==='own'){ if(t.indie)return [['rep','근황 보고']]; if(M.sc){ const C=talkChoices(M.sc); return talkOrder(M.sc).map(i=>['sc:'+i,C[i]]); } /* 대답 순서는 장면·마디마다 섞는다(11-12) */ const left=ownAskLeft(), od=G.day-ownScnMem().d<7; const OT=LIM_CNT.ownTalk(); const L=[['talk','회장님과 이야기 나누기',od?OT.why||'이번 주에는 이미 나눴습니다':`${OWNER[t.owner].label} · 일주일에 한 번`,false,limChip(OT)],['rep','근황 보고']]; /* 주고받는 대화(11-09e) */
+  if(M.k==='own'){ if(t.indie)return [['rep','근황 보고']]; if(M.sc){ const C=talkChoices(M.sc); return talkOrder(M.sc).map(i=>['sc:'+i,C[i]]); } /* 대답 순서는 장면·마디마다 섞는다(11-12) */ const left=ownAskLeft(), od=G.day-ownScnMem().d<7; const OT=LIM_CNT.ownTalk(); const L=[['talk','구단주와 이야기 나누기',od?OT.why||'이번 주에는 이미 나눴습니다':`${OWNER[t.owner].label} · 일주일에 한 번`,false,limChip(OT)],['rep','근황 보고']]; /* 주고받는 대화(11-09e) */
     for(const a of [1000,2000,3000])L.push([`gen:${a}`,`운영비 ${money(a)} 증액 요청`,oddsTxt(ownOdds(a,null)),!left]);
     for(const p of ownWhyFA()){
       const pur={k:'fa',pid:p.id},help=mgrOffice.backing(G.user,pur);
@@ -64,11 +64,11 @@ function futReqBox(tid){ const L=futReqList(tid); const nm=q=>{ const r=q.futReq
   return `<div class="frq-box small"><b>2군 주전 기용 요청 (${L.length}/${FUTREQ_MAX})</b>${L.length?` · ${L.map(nm).join(' · ')}`:' · 없음'}<div class="muted">선수 면담에서 요청합니다. ${Math.round(FUTREQ_DAYS/7)}주 동안 2군 감독이 먼저 기용하고, ${futReqEndTxt()}.</div></div>`; }
 function meetDo(v){ const M=UI.meet; if(!M)return; const t=team(G.user); const say=(w,x)=>M.log.push({w,t:x});
   if(M.k==='gm'){say('me',meetTopics(M).find(x=>x[0]===v)?.[1]||'근황이 어떻습니까?');say('them',gmPersonalReply(M.id,v));save();return;}
-  if(M.k==='own'){ if(!meetWho(M)){say('sys','면담 상대가 자리를 떠나 이야기를 마칩니다.');M.sc=null;return;} if(v==='talk'){ say('me','회장님, 잠깐 말씀 나누시죠.'); const r=ownTalkStart(); r.say.forEach(x=>say('them',x)); M.sc=r.st; save(); return; }
+  if(M.k==='own'){ if(!meetWho(M)){say('sys','면담 상대가 자리를 떠나 이야기를 마칩니다.');M.sc=null;return;} if(v==='talk'){ say('me','구단주님, 잠깐 말씀 나누시죠.'); const r=ownTalkStart(); r.say.forEach(x=>say('them',x)); M.sc=r.st; save(); return; }
     if(v.startsWith('sc:')){ const r=ownTalkPick(M.sc,+v.slice(3)); meetScn(M,r); save(); return; }
-    if(v==='rep'){ const g=goalStatus(); say('me','회장님, 요즘 상황을 보고드리러 왔습니다.'); say('them',ownerPersonalReport()); return; }
+    if(v==='rep'){ const g=goalStatus(); say('me','구단주님, 요즘 상황을 보고드리러 왔습니다.'); say('them',ownerPersonalReport()); return; }
     const [k,x]=v.split(':'); const p=k==='gen'?null:G.players[+x]; const amt=k==='gen'?+x:k==='fa'?p.ask.annual:frepAmt(p); const tr0=t.trust;
-    say('me',k==='gen'?`회장님, 운영비를 ${money(amt)} 더 받고 싶습니다. 보강할 자리가 있습니다.`:k==='fa'?`FA ${p.name} 선수를 잡으려면 ${money(amt)}이(가) 더 듭니다. 도와주십시오.`:`외국인 ${p.name}을(를) 바꿔야겠습니다. 새 선수를 데려오려면 ${money(amt)}이(가) 듭니다.`);
+    say('me',k==='gen'?`구단주님, 운영비를 ${money(amt)} 더 받고 싶습니다. 보강할 자리가 있습니다.`:k==='fa'?`FA ${p.name} 선수를 잡으려면 ${money(amt)}이(가) 더 듭니다. 도와주십시오.`:`외국인 ${p.name}을(를) 바꿔야겠습니다. 새 선수를 데려오려면 ${money(amt)}이(가) 듭니다.`);
     const r=k==='gen'?ownerAsk(amt,null):ownerAsk(amt,{k,pid:+x}); if(!/^(승인|반려)/.test(r)){ say('sys',r); return; } const ok=/^승인/.test(r);
     say('them',ok?(t.owner==='win'?'좋아요. 대신 결과로 보여 주세요.':t.owner==='profit'?'...이번만이에요. 돈 쓴 만큼 벌어 오세요.':'알겠어요. 팬들을 실망시키지 마세요.'):(t.owner==='profit'?'적자부터 줄이세요.':t.owner==='win'?'성적부터 내 오세요.':'지금은 때가 아니에요.'));
     say('sys',ok?`승인: ${money(amt)} 지원${k==='fa'?' · 이 선수 영입에만 써야 합니다':''}`:`반려${t.trust<tr0?' · '+fxSoft('tr',t.trust-tr0):''}`); save(); return; }
@@ -116,5 +116,5 @@ function meetWire(){const box=document.querySelector('.meet-page'),M=UI.meet;if(
 
 /* 면담 입구: 상대 얼굴 + 들어가기 */
 function meetDoor(k){ const W=meetWho({k}); if(!W)return ''; const t=team(G.user);
-  const sub=k==='own'?(ownAskLeft()?'회장님과 이야기 · 운영비 증액 · FA 영입 자금 · 외국인 교체 자금 · 근황 보고':'지원 요청은 지금 못 합니다 · 이야기와 근황 보고는 가능'):'선수 기용 논의 · 감독과 이야기 · 팀 상황 · 보강과 육성';
+  const sub=k==='own'?(ownAskLeft()?'구단주와 이야기 · 운영비 증액 · FA 영입 자금 · 외국인 교체 자금 · 근황 보고':'지원 요청은 지금 못 합니다 · 이야기와 근황 보고는 가능'):'선수 기용 논의 · 감독과 이야기 · 팀 상황 · 보강과 육성';
   return `<button class="mt-door" data-a="meetOpen" data-v="${k}">${W.av}<span><b>${meetHeld(k)?'하던 이야기 이어 하기':k==='own'?'구단주 집무실로 가기':'감독실 들어가기'}</b><i>${esc(W.name)} · ${esc(W.rel)}</i><i>${sub}</i></span><em>›</em></button>`; }
