@@ -259,6 +259,23 @@ function prepSides(){ if(_saveGStage){ rdgStampSafe(); return false; } try{ if(t
 function rdgStampSafe(){ try{ if(G)rdgStamp(G); }catch(e){} }
 /* 직접 넣은 사진(G.cimg·cimgO, base64 수백 KB~수 MB)은 거의 바뀌지 않는다: 사진 묶음 JSON은 바뀔 때만 다시 만들고, 나머지만 문자열화해 뒤에 잇는다(성능 11-18, IndexedDB로 가는 큰 세이브).
    사진이 작으면(256KB 미만) 예전처럼 한 번에. 사진 키가 JSON 맨 뒤로 갈 뿐 내용은 같다 */
+/* uiSaveSync runs on actual career changes, outside save formatting and
+   temporary engine previews. Keep the photo revision and DOM token sequences
+   monotone, so pending work can never match a previous slot by accident. */
+function dropPriorScreenCaches(){
+  const stale=c=>c?.g&&c.g!==G;
+  for(const k of ['_atC','_atS','_trk','_ntP'])if(stale(UI[k]))UI[k]=null;
+  if(stale(_covC))_covC=null;
+  if(stale(_fenceEffC))_fenceEffC={};
+  if(stale(_lgR))_lgR={k:null};
+  if(stale(_msMemo))_msMemo={g:null,r:null,m:null};
+  if(stale(_tnA))_tnA={k:null,re:null,m:null};
+  if(stale(_imgC))_imgC={g:null,v:_imgC.v,o:{},s:'',t:{}};
+  if(stale(officeBook))officeBook=null;
+  if(stale(collegeBook))collegeBook=null;
+  if(FACE_VIEW_G!==G){ FACE_VIEWS.clear(); FACE_VIEW_KEYS.clear(); FACE_VIEW_G=null; }
+}
+
 const IMG_KS=['cimg','cimgO','patchImages']; let _imgC={g:null,v:0,o:{},s:'',t:{}};
 function imgBig(){ if(!G)return false; let n=0; for(const k of IMG_KS){ const M=G[k]; if(M&&typeof M==='object')for(const x in M){ const v=M[x]; n+=typeof v==='string'?v.length:0; } } return n>=262144; }
 /* the photo texts, rebuilt only when a photo changed (t: text per key, s: the joined tail of the save text) */
