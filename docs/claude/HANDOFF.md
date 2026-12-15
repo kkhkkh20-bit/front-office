@@ -1300,3 +1300,20 @@ See also [staff opinions and manager conversations](#staff-talk-1214).
 
 - [Chart reproduction, fixes and 25-season evidence](qc-1213.md#club-pitching-charts-and-25-seasons--dec-15-utc) · `02fae4dbb` and `9a432e9ea` reduced 43 mismatches in 427 club observations to zero. Keep the `미분류` bucket for missing evidence, including older mixed-role saves. Recheck with `ONLY="QC 12-15 투수 보직"` and `ONLY="12-06v 구단 차트"`.
 - `a57b5cfc8` restored all 17 club-record checks on the current WAR and standings paths. January 2051 and 25 seasons of records were verified. Follow up the owner warning text separately. [Titles](qc-1213-list.md) · [Full rule audits](qc-1213-rules.md).
+
+## scout-lock-1212-ready
+
+- [Inquiry counts and assignment locks](scout-lock-1212.md).
+
+## staff-world-1212-ready
+
+- [Shared staff](staff-world-1212.md) training, school coaching, futures, promotions.
+
+## editor-bulk-1212-ready
+
+- 284746033 → 898159ef1. Single-club export, ID-only spreadsheet preview. Apply flags save, disables ladder. QA in HANDOFF.md.
+
+## Sender photos 1215
+
+- 2026-12-15 KST · `mail-portrait-1215-ready` · `7d7f9c549` through `3fafe01a1`. Removed the inline uniform-colour shadow on avImg. The saved uniform, image, frame and hit area stay unchanged. Keep minor visual fixes out of release notes per owner.
+- White kit reproduction and fix at 1366 and 390 px, check-inbox-1213, check-photo-frames (10 screens at each width), check-profile-photo-1215 (9 cases), builds, static and 12-11 (135) passed. Browser emulation only.

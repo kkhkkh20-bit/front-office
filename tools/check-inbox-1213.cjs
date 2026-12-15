@@ -147,6 +147,7 @@ async function run(){
         const normal=mail('프런트','구단 방문 안내','다음 주 방문자 일정을 확인합니다.',{kind:'일반'});
         const urgent=mail('구단주실','구단주 신뢰 경고','성적 목표와 예산안을 다시 확인합니다.',{kind:'구단주'});
         const offer=mail('부단장','트레이드 제안 · 내일까지','입단 조건을 확인합니다.',{kind:'트레이드',deadline:G.day+1,delegated:true});
+        G.teams[G.user].patchIdentity={...G.teams[G.user].patchIdentity,homeColor:'#ffffff'};
         UI.title=false; closeSheets(); A.inbox();
         return {summary1:summary1.id,summary2:summary2.id,summary3:summary3.id,reference:reference.id,normal:normal.id,urgent:urgent.id,offer:offer.id};
       });
@@ -186,6 +187,8 @@ async function run(){
       assert.equal(await page.evaluate(ids=>[ids.summary1,ids.summary2,ids.summary3].every(id=>mailById(id).read),ids),true);
       await filter('important').click();
       assert.equal(await row(ids.urgent).count(),1);
+      assert.equal(await row(ids.urgent).locator('img.av').evaluate(img=>getComputedStyle(img).boxShadow),'none',
+        'A white home uniform must not draw a stripe below the sender portrait');
       assert.equal(await row(ids.normal).count(),0);
       assert.equal(await summary.count(),0);
       await filter('normal').click();
