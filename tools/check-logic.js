@@ -27901,15 +27901,39 @@ T('[review10 12-12 board] 옛 내야 전진 규칙에서 대형만 바꾸면 감
 });
 T('[review10 12-12 inj] 부상 투수 교체는 별도 난수, 3아웃 뒤 부상은 다음 수비 때 교체, 도루 부상은 그 자리에서 판정',()=>{ fresh(); const h=G.user, a=G.teams.find(t=>t.id!==h).id;
   const L=INJ_CONTACT.liner, S=INJ_CONTACT.slide, l0=[L.p,L.t], s0=[S.p,S.t]; for(const t of G.teams)t.restPolicy='active';
-  try{ L.p=1e3; L.t={fx:1}; let ghost=0, later=0;
+  /* 12-15 old -> new: injury and game-plan changes now share the conditional.
+     Observe actual injury seeds, generated values and main stream state. */
+  const originalHash=rngHash, originalWith=withRng, pending=new Set();
+  let issued=0, verified=0;
+  try{
+    rngHash=function(...parts){
+      const seed=originalHash(...parts);
+      if(parts[0]==='injMulti1212'){
+        ok(parts.length===5&&parts[1]===G.year&&team(parts[2])&&G.players[parts[3]]&&Number.isFinite(parts[4]),'부상 교체 시드');
+        pending.add(seed); issued++;
+      }
+      return seed;
+    };
+    withRng=function(seed,fn){
+      if(!pending.delete(seed))return originalWith(seed,fn);
+      const prior=FO_RNG, state=__rngState(), calls=__rngCalls();
+      const value=originalWith(seed,fn);
+      ok(value===FrontOfficeCore.createSeededRandom(seed|0)(),'부상 교체 전용 난수 값');
+      ok(prior===FO_RNG&&state===__rngState()&&calls===__rngCalls(),'부상 교체에서 주 난수 변경');
+      verified++;
+      return value;
+    };
+    L.p=1e3; L.t={fx:1}; let ghost=0, later=0;
     for(let k=0;k<4;k++){ G.day++; const g=simGame(G.day,h,a,false); for(const sd of ['h','a']){ const s=g.S[sd]; for(const id of s.pitchers){ const x=s.box.get(id); if(x&&!(x.bf>0)&&!(x.outs>0))ghost++; } }
       later+=g.injS.filter(e=>/다음 수비 때/.test(e.t)).length; }
     ok(ghost===0,'타자를 상대하지 않은 등판 '+ghost); ok(later>0,'3아웃 뒤 부상 교체 보류 장면 '+later);
     L.p=l0[0]; L.t=l0[1]; S.p=1e3; S.t={fx:1}; let seen=0, at=0;
     for(let k=0;k<6;k++){ G.day++; const g=simGame(G.day,h,a,false); for(const e of g.injS.filter(e=>e.kind==='slide')){ seen++; const r=g.pbp[e.at]; if(r&&(r[1]==='SB'||r[1]==='CS'))at++; } }
     ok(seen>0&&at>=seen*.5,'도루 직후 판정(거친 슬라이딩은 타석 행) '+at+'/'+seen); }
-  finally{ L.p=l0[0]; L.t=l0[1]; S.p=s0[0]; S.t=s0[1]; }
-  const src=__src1122('src/engine/matches/06_game.js'); ok(src.includes("(inj?withRng(rngHash('injMulti1212'")&&src.includes("bring:z=>outs>=3?(z.injPend"),'부상 교체 경로');
+  finally{ rngHash=originalHash; withRng=originalWith; L.p=l0[0]; L.t=l0[1]; S.p=s0[0]; S.t=s0[1]; }
+  ok(issued>0&&issued===verified&&!pending.size,'실제 부상 투수 교체 별도 난수 '+verified+'/'+issued);
+  const src=__src1122('src/engine/matches/06_game.js');
+  ok(src.includes("bring:z=>outs>=3?(z.injPend"),'3아웃 교체 보류 경로');
 });
 T('[review10 12-12 prospect] 시즌 재평가 보정(potRe)은 따로 쌓이고, 하위 지명 반란의 본 난수 분기는 보정 전 잠재력으로 판정',()=>{ fresh();
   const g=__src1122('src/engine/players/04_growth.js'), c=__src1122('src/engine/players/65_cur_eval.js');
