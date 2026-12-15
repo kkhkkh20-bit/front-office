@@ -272,12 +272,12 @@ function patchPayload(title,author,gameVersion){
     if(id==null||activeStaff.has(id))return;
     const path=patchPhotoPath(id), src=exlImageSrc(path);
     if(!src)return;
-    const row={id};
-    attach(row,src,'photos/staff-'+id);
+    const row={id:exlStaffImageId(id)};
+    attach(row,src,'photos/staff-'+row.id);
     bookFaces.push(row);
     activeStaff.add(id);
   };
-  for(const t of G.teams)if(G.rosterSet?.owners?.includes(t.id))addFace(bossPeek(t.id).own.id);
+  for(const t of G.teams)if(rsOwnerExport(t.id))addFace(bossPeek(t.id).own.id);
   for(const m of G.mmarket||[])if(m.rsCandidate)addFace(m.id);
   const abroad=[];
   for(const a of G.abroad||[]){
@@ -440,6 +440,11 @@ function patchApply(preview){
   if(G.live)return {err:'경기를 마친 뒤 패치를 적용해 주세요.'};
   if(preview.base!==G||preview.state!==exlStateKey()||preview.hard!==!!G.cfg?.hard||!exlDeltaCheck(preview.delta,1))
     return {err:'저장 상태가 바뀌었습니다. 파일을 다시 불러와 주세요.'};
+  for(const x of preview.ownerChecks||[]){
+    const own=bossPeek(x.tid).own;
+    if(own.id!==x.id||own.name!==x.name||exlImageSrc(patchPhotoPath(own.id))!==x.before)
+      return {err:'구단주 또는 사진이 바뀌었습니다. 파일을 다시 불러와 주세요.'};
+  }
   exlDeltaWrite(preview.delta,2);
   return {n:preview.delta.length};
 }

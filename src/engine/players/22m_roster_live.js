@@ -6,20 +6,31 @@ function rsLivePreview(data,opts={}){
   const opt={...RS_LIVE_DEFAULTS,...opts};
   const plan=exlDraft(()=>rsLiveCollect(data,opt));
   const p=patchPreview(plan.payload,null,{sameVersion:false});
-  if((opt.world||opt.two||opt.heritage||opt.career||opt.field||opt.mind)&&!p.errors.length){
-    const reason=edrWhy();
+  const edits=opt.world||opt.two||opt.heritage||opt.career||opt.field||opt.mind;
+  if((edits||plan.owners.length)&&!p.errors.length){
+    const reason=edits&&edrWhy();
     if(reason)p.errors.push(reason);
     else exlDraft(base=>{
       exlDeltaWrite(p.delta,2);
-      rsLiveAdditions(data,opt,plan.report,p.errors);
+      for(const x of plan.owners){
+        const k='P:own:'+x.id;
+        if(opt.replace){
+          patchImageSet(k,null);
+          if(G.cimg)delete G.cimg[k];
+          if(G.cimgO)delete G.cimgO[k];
+        }
+        const err=patchImageSet(patchPhotoPath(x.id),x.src);
+        if(err)p.errors.push(x.label+' · '+err);
+      }
+      if(edits)rsLiveAdditions(data,opt,plan.report,p.errors);
       p.delta=p.errors.length?[]:exlDelta(base,G);
     });
   }
-  return {...p,report:plan.report};
+  return {...p,report:plan.report,ownerChecks:plan.owners.map(({tid,id,name,before})=>({tid,id,name,before}))};
 }
 function rsLiveCollect(data,opt){
   const book=data.sheets||{}, patch=data.patch, names=rsClubNames(book);
-  const report={players:0,staff:0,logos:0,clubs:[],keep:0,skip:[],matched:[],league:''};
+  const report={players:0,staff:0,owners:0,logos:0,clubs:[],keep:0,skip:[],matched:[],league:''};
   const payload={manifest:{version:PATCH_VERSION},identity:{league:{},clubs:[]},players:[],staff:[],images:Object.create(null),imageSmalls:Object.create(null)};
   const roster=rsListed(), staff=patchStaffRows(), set=rsSettings(book);
   const photos=new Map(), clubs=new Map(), seen=new Set();
@@ -71,6 +82,19 @@ function rsLiveCollect(data,opt){
     }
   }
   const rows=book['구단']||[], h=(rows[0]||[]).map(exlText);
+  // Resolve executives against the destination. File IDs alone can point at
+  // a different team, and the same office can have a new incumbent.
+  const offices=opt.staff?G.teams.map(t=>({tid:t.id,own:bossPeek(t.id).own})):[];
+  if(opt.staff&&h.includes('구단주 사진'))for(const row of rows.slice(1)){
+    const get=k=>exlText(row?.[h.indexOf(k)]), file=get('구단주 사진');
+    if(!file||EXL_IMAGE_OFF.includes(file))continue;
+    const name=get('구단주'), teamName=exlNameKey(get('구단명')||get('약칭')), id=get('id');
+    const matches=offices.filter(x=>teamName&&[tfull(x.tid),tnick(x.tid)].some(n=>exlNameKey(n)===teamName)&&
+      (!id||/^\d+$/.test(id)&&+id===x.tid)&&name&&exlNameKey(name)===exlNameKey(x.own.name));
+    if(matches.length!==1){ report.skip.push('구단주 '+(name||'이름 없음')+' · 구단과 이름이 일치하지 않습니다.'); continue; }
+    const {tid,own}=matches[0];
+    img(patchPhotoPath(own.id),tnick(tid)+' 구단주 '+own.name,file);
+  }
   const addClub=(id,source,file,legacy=false)=>{
     if(!Number.isInteger(id)||!G.teams[id]||clubs.has(id)){
       report.skip.push((source.disp||'구단')+' · 일치하는 구단 번호가 없거나 중복됩니다.'); return;
@@ -113,6 +137,17 @@ function rsLiveCollect(data,opt){
     const q=pbParse(photo.path), {dirs,base}=exlFileParts(photo.path);
     const tid=dirs.slice().reverse().map(d=>pictureClubs.get(d)).find(v=>v!=null);
     const logo=dirs.some(d=>EXL_LOGO_DIR.test(d)), isStaff=dirs.some(d=>EXL_STAFF_DIR.test(d));
+    const ownerDir=dirs.findIndex(d=>/^(구단주(?:\s*사진)?|owners?)$/i.test(d));
+    if(ownerDir>=0){
+      if(!opt.staff)continue;
+      const folders=dirs.slice(ownerDir+1);
+      const matches=offices.filter(x=>exlNameKey(x.own.name)===exlNameKey(base)&&
+        (!folders.length||folders.length===1&&[tfull(x.tid),tnick(x.tid)].map(exlNameKey).includes(folders[0])));
+      if(matches.length!==1){ report.skip.push(photo.path+' · 구단주 이름과 구단 폴더를 확인해 주세요.'); continue; }
+      const {tid,own}=matches[0];
+      link(patchPhotoPath(own.id),tnick(tid)+' 구단주 '+own.name,photo.src);
+      continue;
+    }
     if(logo){
       if(!opt.logos)continue;
       const id=pictureClubs.get(exlNameKey(base));
@@ -153,7 +188,15 @@ function rsLiveCollect(data,opt){
     if(values.image)payload.staff.push({key:r.key,values});
   }
   report.skip.push(...data.imageErrors||[],...patch?.imageErrors||[]);
-  return {payload,report};
+  const owners=[];
+  for(const {tid,own} of offices){
+    const path=patchPhotoPath(own.id), pic=photos.get(path);
+    if(!pic)continue;
+    owners.push({...pic,tid,id:own.id,name:own.name,before:exlImageSrc(path)});
+    report.matched.push(pic.label);
+  }
+  report.owners=owners.length;
+  return {payload,report,owners};
 }
 function rsLiveUndo(change){
   if(!change||G.live||change.base!==G||change.after!==exlStateKey()||!exlDeltaCheck(change.delta,2))

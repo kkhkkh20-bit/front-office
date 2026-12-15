@@ -6,7 +6,7 @@ function pressLabel(v){ return v>=70?'우호적':v>=55?'호의적':v>=40?'중립
 function relPeople(){
   prInit(); const t=team(G.user); const B=bossOf(G.user); const m=G.mgr[G.user]; const C=G.coach?coachesOf(G.user):{};
   const top=[
-    {k:'own',name:B.own.name,role:'구단주 · 모기업 회장',av:{persona:'own',pid:B.own.id,team:G.user,age:B.own.age,expr:relEx(t.trust),name:B.own.name},rel:t.trust,rl:'신뢰',lab:t.trust>=60?'두터운 신임':t.trust>=40?'지켜보는 중':t.trust>=25?'불신':'경질 검토',sub:`${OWNER[t.owner].label} · 친밀도 ${cwRapLbl(cwRap('own'))}`},
+    {k:'own',name:B.own.name,role:'구단주',av:{persona:'own',pid:B.own.id,team:G.user,age:B.own.age,expr:relEx(t.trust),name:B.own.name},rel:t.trust,rl:'신뢰',lab:t.trust>=60?'두터운 신임':t.trust>=40?'지켜보는 중':t.trust>=25?'불신':'경질 검토',sub:`${OWNER[t.owner].label} · 친밀도 ${cwRapLbl(cwRap('own'))}`},
     B.ceo.self?{k:'ceo',name:B.ceo.name,role:'대표이사 사장 (겸 단장)',av:Object.assign(meAv(),{team:G.user}),rel:null,lab:'단장 겸임',sub:`예산 여유 ${money(budget().roomGoal)} · 단장이 사장을 겸함`}:{k:'ceo',name:B.ceo.name,role:'대표이사 사장',av:{persona:'staff',pid:B.ceo.id,team:G.user,age:B.ceo.age,name:B.ceo.name},rel:null,lab:'예산 창구',sub:`예산 여유 ${money(budget().roomGoal)} · 친밀도 ${cwRapLbl(cwRap('ceo'))}`}];
   const field=[];
   if(m)field.push({k:'mgr',name:m.name,role:m.interim?'감독대행':'1군 감독',av:{persona:'mgr',pid:m.id,team:G.user,age:m.age,expr:relEx(m.rel),name:m.name},rel:m.rel,rl:'관계',lab:relLabel(m.rel),sub:m.fame>=70?'스타 감독':m.ego>=70?'고집 센 편':'무난한 성격'});

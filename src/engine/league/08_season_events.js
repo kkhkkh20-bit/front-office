@@ -289,6 +289,7 @@ function settlementCore(){
   try{ asSnap(); }catch(e){} /* 시즌 연봉 규모 기록: 실행위원회 소집 요건은 시즌을 치른 연봉으로 본다 */
   const y=G.year; const P=G.ps; const prePop=G.teams.map(t=>t.pop);
   const fanSeason=WORLD_BUILD?null:fanSeasonRows();
+  if(fanSeason)G.sea.fanMapClose=fmClose(y); /* cleared with G.sea after popYear */
   const order=P.order.map(x=>({tid:x.tid,w:G.sea.rec[x.tid].w,l:G.sea.rec[x.tid].l,t:G.sea.rec[x.tid].t||0}));
   const ps={...psArchiveSnapshot(P,y),champ:P.champ,runner:P.runner,...(P.lg2?psL2Losers(P.res):{poLose:P.res.po[1],spoLose:P.res.spo[1],wcLose:P.res.wc[1]}),first:order[0].tid}; /* 12-10 two leagues: climax losers (final, first stage) */
   { const F=pennantsOf({order,ps}).map(x=>x.tid); if(F.length>1)ps.firsts=F; } /* two leagues: both league winners share the regular-season dividend (plan 6, finPsPayment) */

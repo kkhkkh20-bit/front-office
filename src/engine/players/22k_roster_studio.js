@@ -5,7 +5,10 @@ const RS_KIT=[['displayCity','표시 연고지'],['homeColor','홈 유니폼'],[
 // must not replace a live executive.
 const RS_CLUB_EXTRAS=[...RS_KIT,['ownerName','구단주'],['ownerAge','구단주 나이'],['ownerPhoto','구단주 사진'],['parkPhoto','구장 전경']];
 const rsOwnerErr=v=>cosmNameErr(v)||(cosmNameClean(v)!==exlText(v).replace(/\s+/g,' ')?'이름에 사용할 수 없는 문자가 있습니다.':'');
-const rsOwnerExport=tid=>G.rosterSet?.owners?.includes(tid)?bossPeek(tid).own.name:'';
+function rsOwnerExport(tid){
+  const o=bossPeek(tid).own;
+  return G.rosterSet?.owners?.includes(tid)||exlImageSrc(patchPhotoPath(o.id))?o.name:'';
+}
 const RS_SLOT='보직 코드';
 const rsLeagueLogo=book=>book?.[RS_SHEET]?.find((r,i)=>i&&exlText(r?.[0])===RS_KEYS.logo);
 const rsStaffCols=()=>[

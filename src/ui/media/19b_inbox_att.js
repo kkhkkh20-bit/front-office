@@ -72,7 +72,7 @@ function ibdPlayersIn(m,skip,star=ibStarMail(m)){ const s=ibdTxt(m), seen=new Se
   for(const mark of s.match(/\u2063[\u200b\u200c]+\u2064/g)||[])add(pnmId(mark));
   const all=Object.values(G.players).filter(p=>p.name&&p.name.length>=2&&p.id!==skip&&(p.team!=null||p.foreign||p.watch)).sort((a,b)=>(b.team===G.user)-(a.team===G.user));
   /* 이름 뒤에 직함이 붙은 자리(김도윤 기자, 이상진 감독)는 선수가 아니다: 직함 없이 나온 자리가 하나라도 있어야 선수로 본다(플레이 테스트 11-13: 기자·감독이 동명이인 선수로 연결) */
-  const ROLE=/^\s?(감독|코치|기자|단장|회장|사장|스카우트|팀장|위원|대표|에이전트|부단장|대행|씨|캐스터|해설)/;
+  const ROLE=/^\s?(감독|코치|기자|단장|구단주|회장|사장|스카우트|팀장|위원|대표|에이전트|부단장|대행|씨|캐스터|해설)/;
   const asPlayer=nm=>{ let i=s.indexOf(nm); while(i>=0){ if(!ROLE.test(s.slice(i+nm.length,i+nm.length+6)))return true; i=s.indexOf(nm,i+nm.length); } return false; };
   const names=new Set(L.map(p=>p.name)),counts=new Map();for(const p of Object.values(G.players))if(p.name)counts.set(p.name,(counts.get(p.name)||0)+1);
   for(const p of all){ if(names.has(p.name)||counts.get(p.name)!==1||!s.includes(p.name)||!asPlayer(p.name))continue;names.add(p.name);add(p.id);if(L.length>=8)break; }
