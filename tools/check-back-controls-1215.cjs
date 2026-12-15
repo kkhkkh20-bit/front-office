@@ -25,6 +25,23 @@ function inspectFrame(){
   };
 }
 
+function checkPalette(){
+  const light=hex=>hex.substring(1).match(/../g).reduce((sum,h,i)=>{
+    const c=parseInt(h,16)/255;
+    return sum+[.2126,.7152,.0722][i]*(c<=.04045?c/12.92:((c+.055)/1.055)**2.4);
+  },0);
+  const samples=['#ff0000','#00ff00','#0000ff','#faeb42','#e20058','#003686'];
+  for(let i=0;i<256;i++)samples.push('#'+i.toString(16).padStart(2,'0').repeat(3));
+  for(const main of samples)for(const club of [true,false]){
+    const colors=foSkinPalette({main,bg:'#141a1f'},club),ink=light(colors['go-ink']);
+    for(const key of ['go','go-hi','go-start','go-drop']){
+      const fill=light(colors[key]),contrast=(Math.max(fill,ink)+.05)/(Math.min(fill,ink)+.05);
+      if(contrast<4.5)throw Error([main,key,contrast].join(' '));
+    }
+  }
+  return samples.length*2;
+}
+
 async function test(B,width,height){
   const {page:p,settle,errors}=await B.prepare(width,height);
   const phone=width<700;
@@ -43,7 +60,7 @@ async function test(B,width,height){
     assert(await p.evaluate(()=>!!G&&!UI.title&&!!history.state?.foGuard),'back guard was not restored');
   };
   const check=async key=>{
-    const s=await p.evaluate(()=>({k:fmKey(),stack:UI.navH.slice(),index:UI.navI,exit:!!UI.backExit}));
+    const s=await p.evaluate(()=>({k:fmNavKey(),stack:UI.navH.slice(),index:UI.navI,exit:!!UI.backExit}));
     assert.equal(s.k,key,JSON.stringify(s));
     assert.equal(s.stack[s.index],key,JSON.stringify(s));
     assert(!s.exit,'unexpected exit prompt at '+key);
@@ -63,8 +80,7 @@ async function test(B,width,height){
     return f;
   };
   const resize=async(w,h)=>{
-    await p.setViewportSize({width:w,height:h});await settle(320);
-    await p.evaluate(()=>render());await settle(110);
+    await p.setViewportSize({width:w,height:h});await settle(420);
   };
   try{
     await fresh();await frame(width);await check('home');
@@ -116,6 +132,16 @@ async function test(B,width,height){
       await system();await check('league:stat:lrep');
       await press();await check('roster:list');
       await press();await check('home');
+      // Another team's roster and the club overview are separate history entries.
+      const other=async()=>{await p.evaluate(()=>A.lteamRos('1'));await settle();await check('roster:team:1');};
+      await go('trade:market');await other();
+      await press();await check('trade:market');await press();await check('home');
+      await go('roster:list');await other();await go('trade:market');
+      await system();await check('roster:team:1');await system();await check('roster:list');
+      await press();await check('home');
+      await go('league:stand');await p.evaluate(()=>A.lteam('1'));await settle();await check('clubInspect:1:overview');
+      await go('trade:market');await system();await check('clubInspect:1:overview');
+      await system();await check('league:stand');await press();await check('home');
       await p.evaluate(()=>{UI.navH=[];UI.navI=-1;A.go('trade:market');});
       await settle();await check('trade:market');
       await press();await check('home');
@@ -135,6 +161,7 @@ async function test(B,width,height){
     }
     await go('cfg:set');await frame(width);
     const pref=async()=>p.evaluate(()=>[document.documentElement.dataset.foButtons,localStorage.getItem('fronttime-button-style'),document.documentElement.dataset.foSkin,localStorage.getItem(FO_RATING_KEY)]);
+    console.log('PASS',await p.evaluate(checkPalette),'palettes with readable advance controls');
     const before=await pref();
     assert.equal(before[0],'modern');
     const style=async v=>{
