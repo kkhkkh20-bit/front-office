@@ -1,6 +1,11 @@
 /* A kit is a view of a club, never a field on a person or a save.
    Numeric ids are domestic. The overseas league is part of the key (club 0
    exists in all five), and schools are keyed by their full registered name. */
+// This is a browser display preference. It must never travel with a roster,
+// a save or a patch. Read it once, not for every thumbnail in the list.
+const KIT_CAP_KEY='fronttime-cap-logo';
+let kitAutoCap=false;
+try{kitAutoCap=localStorage.getItem(KIT_CAP_KEY)==='auto';}catch(e){}
 const KIT_SCHOOL_COLORS=[
   ['#14355b','#efb733'],['#6f2133','#f0c899'],['#173e35','#eac55b'],['#17447f','#c9e2f7'],
   ['#252d39','#ed5549'],['#8c2734','#f1e8db'],['#234f66','#f4a153'],['#323361','#a4c9ea'],
@@ -60,9 +65,10 @@ function kitDomestic(id){
   const shirtEdit=!!(kitAway(id)?edit.awayColor:edit.homeColor||logo.c2&&accent.toLowerCase()!==stock?.[1]?.toLowerCase());
   // A player-edited name or symbol must not leave the old club's letter on the cap.
   const mark=upload||(vector?kitEditedMark(t,id):badge?.l||badge?.s),stitch=kitStitchSpec(t,id);
-  const version=JSON.stringify([upload?clubLogoTok(upload):badge?.n,stitch,vector&&[tnick(t),logo.emb,logo.c3],shirtEdit]);
+  const autoCap=!!upload&&kitAutoCap;
+  const version=JSON.stringify([upload?[clubLogoTok(upload),autoCap]:badge?.n,stitch,vector&&[tnick(t),logo.emb,logo.c3],shirtEdit]);
   return {key:id,name:t?tnick(t):e.key,cap,accent,home,away,jacket:kitColor(edit.homeColor,cap),pattern:clubUniformPattern(id),
-    mark,custom,shirtEdit,stitch,version,upload:!!upload};
+    mark,custom,shirtEdit,stitch,version,upload:!!upload,autoCap};
 }
 function kitEditedMark(t,id){
   const emb=t.logo?.emb;
@@ -123,7 +129,7 @@ function kitMark(kit){
 // works when the site serves the badge separately.
 function kitDrawnCrest(kit){
   if(!kit?.mark||typeof document==='undefined')return '';
-  const im=kitEmbroidery(kit,kit.upload&&kitMark(kit));
+  const im=kitEmbroidery(kit);
   if(!im?.ok)return '';
   if(im.drawnCrest!=null)return im.drawnCrest;
   const c=document.createElement('canvas');c.width=c.height=56;
@@ -137,7 +143,8 @@ function kitDrawnCrest(kit){
    relative badge URL when the split site extracts the original WebPs. */
 function kitCapArt(kit,size){
   const p=kit.cap,a=kit.accent,peak=kit.pattern%3===1&&Math.abs(cLum(p)-cLum(a))>.22?a:p;
-  const im=kit.mark&&kitEmbroidery(kit,kit.upload&&kitMark(kit));
+  // The preview can use the original data URL before the first image load.
+  const im=kitEmbroidery(kit);
   const src=im?.toDataURL?(im.capURL??=im.toDataURL()):im?.src;
   return `<svg class="kit-cap" xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 100 100" aria-hidden="true">
     <ellipse cx="49" cy="79" rx="43" ry="4" fill="#0a101d" opacity=".24"/>
