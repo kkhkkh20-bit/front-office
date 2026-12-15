@@ -5627,7 +5627,16 @@ T('[검수 11-08b] 외국인·트레이드·부상·퓨처스: 전환 불가 결
   G.sea.fspend[G.user]=1000; const exp=1000-500+Math.round(q.sal*remainFrac()); fTmpConvertDo(q,G.user); ok(Math.abs(G.sea.fspend[G.user]-exp)<=1,'선납 연장료를 돌려받지 않음 '+G.sea.fspend[G.user]+' 기대 '+exp);
   const a=foreignOf(G.user).find(x=>x.foreign==='아시아'); if(a){ ok(asiaReCap(a)>=ASIA_CAP,'상한'); }
   const o=foreignOf(G.user).find(x=>x.foreign==='용병'&&x!==f); if(o){ o.opt={a:200,until:G.year,c:'g',paidY:G.year}; o.ctT=o.team; const b0=G.sea.fspend[G.user]||0; const oe=globalThis.optEarned; releaseForeign(o.id); ok((G.sea.fspend[G.user]||0)===b0,'정산한 옵션을 방출 때 또 지급'); }
-  const op=G.teams.find(t=>t.id!==G.user).id; team(G.user).cash=0; const ind0=team(G.user).indie; team(G.user).indie=true; { const r3=b3Of(G.user); r3.uS=Math.round(b3Allow(G.user).s); } /* 12-02 old->new: no money = empty 영입 예산 (19d) */ /* 현금만 보는 규칙은 독립구단(모기업은 구단주 지원 여유까지, 피드백 11-09j) */ const give=playersOf(G.user).filter(p=>!p.foreign)[0], get=playersOf(op).filter(p=>!p.foreign)[0]; const tr=proposeTrade(op,[give.id],[get.id],1200); team(G.user).indie=ind0; ok(!tr.ok&&/영입 예산/.test(tr.msg||''),'현금 0원 구단이 현금을 얹음: ' /* 12-02 old->new: the refusal now names the 영입 예산 (19d) */+JSON.stringify(tr).slice(0,120));
+  // 12-16: 영입 예산 → 이적자금. The refusal covers cash plus the salary difference, including savings.
+  const op=G.teams.find(t=>t.id!==G.user).id, us=team(G.user), ind0=us.indie;
+  us.cash=0; us.indie=true; b3Of(G.user).uS+=signFunds(G.user);
+  const give=playersOf(G.user).find(p=>!p.foreign), get=playersOf(op).find(p=>!p.foreign);
+  const bill=1200+tradeSalChg([give.id],[get.id]).yr;
+  ok(signFunds(G.user)===0&&bill>0,'준비: 남은 이적자금 0, 추가 지출 '+bill);
+  const tr=proposeTrade(op,[give.id],[get.id],1200);
+  ok(!tr.ok&&tr.funds&&tr.over===bill&&/이적자금/.test(tr.msg||''),'이적자금 0원 구단 거래 거절 금액 '+JSON.stringify(tr).slice(0,140));
+  ok(give.team===G.user&&get.team===op&&signFunds(G.user)===0,'거절 뒤 선수·이적자금 유지');
+  us.indie=ind0;
   const ip=playersOf(G.user).find(p=>!p.foreign); ip.injHist=[{y:G.year,days:90,d:G.day-5,k:'x'}]; ok(injDays2(ip)===5,'남은 재활까지 결장 이력: '+injDays2(ip));
   const sp=playersOf(G.user).find(p=>p.isP&&isSPr(p)); const ld=x=>{ x.ld=[]; x.armw=0; delete x.lsS; delete x.lsD; }; ld(sp); pitchApp(sp,G.day-3,100,true); pitchApp(sp,G.day,100,true); const w1=sp.armw; ld(sp); pitchApp(sp,G.day,100,true); pitchApp(sp,G.day-3,100,true); ok(Math.abs(sp.armw-w1)<1,'기록 순서에 따라 부하가 다름 '+w1+' / '+sp.armw);
   const fp=playersOf(G.user).find(p=>p.isP&&!isSPr(p)); fp.ld=[[G.day,80]]; fp.downDay=G.day; const L0=JSON.stringify(lineFor(fp,G.year,G.user,'퓨처스')); futPit(fp,G.user); ok(JSON.stringify(lineFor(fp,G.year,G.user,'퓨처스'))===L0,'같은 날 던진 투수에게 퓨처스 기록');
@@ -5812,10 +5821,21 @@ T('[피드백 11-08] 해외파 신인: 고교 직행 선수가 해외 생활을 
   const a=G.abroad.find(x=>x.id===p.id); ok(a&&a.from==null,'고교 직행 기록 없음'); a.y1=G.year-1; a.yrs=1; a.lines=[]; abroadYear(); ok(a.back,'돌아오지 않음(능력이 높아 남았을 수 있음 '+ovr(JSON.parse(a.pj||'null')||p)+')'); const q=G.players[p.id]; ok(q&&q.ovsWait===G.year+2&&q.team==null&&!q.retFrom,'2년 유예 표시 없음');
   ok(!isFree(q),'무적 선수 목록에 들어감'); G.year+=2; makeDraftClass(); ok(G.draftClass.includes(q.id)&&q.prospect&&q.ovsRet,'2년 뒤 드래프트 후보에 없음'); });
 T('[검수 11-08b] 현금 트레이드: 앞선 거래 약정 현금을 빼고 검사하고, 상대 손익(시즌 말 평가)에 현금을 넣는다',()=>{ fresh(); team(G.user).indie=true; /* 현금만 보는 규칙은 독립구단(피드백 11-09j) */ const oe=evalTrade, oo=tradeOwnerCheck; try{ evalTrade=(...a)=>{ const e=oe(...a); e.ok=true; e.theirPay=0; return e; }; tradeOwnerCheck=()=>null;
-  team(G.user).cash=600; { const r3=b3Of(G.user); r3.uS=Math.round(b3Allow(G.user).s)-600; } /* 12-02 old->new (three budgets, 19d): trade cash comes out of the 영입 예산; it holds the same 6억 the old cash pool had */ const ops=G.teams.filter(t=>t.id!==G.user).slice(0,2); const mine=domestic(G.user).filter(q=>!q.foreign&&!q.ntc).sort((a,b)=>a.sal-b.sal);
-  const g1=domestic(ops[0].id).find(q=>!q.foreign&&!q.ntc); const pd=trueVal(g1)-trueVal(mine[0]); const r1=proposeTrade(ops[0].id,[mine[0].id],[g1.id],600); ok(r1.ok,'첫 거래 실패: '+r1.msg);
+  // 12-16: previously 600 in cash alone. Fund exactly the cash and remaining salary debit.
+  team(G.user).cash=600;
+  const ops=G.teams.filter(t=>t.id!==G.user).slice(0,2), mine=domestic(G.user).filter(q=>!q.foreign&&!q.ntc).sort((a,b)=>a.sal-b.sal);
+  const g1=domestic(ops[0].id).find(q=>!q.foreign&&!q.ntc),pd=trueVal(g1)-trueVal(mine[0]);
+  const debit=600+tradeSalChg([mine[0].id],[g1.id]).yr, r3=b3Of(G.user);
+  r3.gS+=debit-signFunds(G.user); const used=r3.uS;
+  ok(debit>=600&&signFunds(G.user)===debit,'첫 거래 자금 '+debit);
+  const r1=proposeTrade(ops[0].id,[mine[0].id],[g1.id],600); ok(r1.ok,'첫 거래 실패: '+r1.msg);
   const T1=G.trades[G.trades.length-1]; ok(T1.diff<pd-1,'받은 현금이 상대 손익에 빠짐 '+T1.diff+' / '+pd);
-  const g2=domestic(ops[1].id).find(q=>!q.foreign&&!q.ntc); const r2=proposeTrade(ops[1].id,[mine[1].id],[g2.id],600); ok(!r2.ok&&/영입 예산/.test(r2.msg||''),'같은 돈으로 두 번째 현금 거래가 성사: '+(r2.msg||''));
+  ok(r3.uS===used+600&&signFunds(G.user)===0,'현금은 한 번, 연봉 차액까지 쓴 뒤 잔액 '+[r3.uS-used,signFunds(G.user)]);
+  const g2=domestic(ops[1].id).find(q=>!q.foreign&&!q.ntc);
+  const next=600+tradeSalChg([mine[1].id],[g2.id]).yr;
+  const r2=proposeTrade(ops[1].id,[mine[1].id],[g2.id],600);
+  ok(!r2.ok&&r2.funds&&r2.over===next&&/이적자금/.test(r2.msg||''),'같은 돈으로 두 번째 거래 '+JSON.stringify(r2));
+  ok(r3.uS===used+600&&signFunds(G.user)===0&&mine[1].team===G.user&&g2.team===ops[1].id,'거절 뒤 재차감·선수 이동');
   } finally{ evalTrade=oe; tradeOwnerCheck=oo; } });
 T('[검수 11-08b] 겨울 트레이드: 구단주 승인은 합의한 다음 시즌 연봉으로, 받은 제안 캡 검사는 양쪽 다음 시즌 기준',()=>{ fresh(); const L0=G.last; try{ G.last={...(L0||{}),y:G.year}; ok(preSeason(sponSeason()),'준비 실패: 겨울 아님');
   const op=G.teams.find(t=>t.id!==G.user).id; const p=domestic(G.user).find(q=>!q.foreign&&!q.extNext&&!q.ntc), q=domestic(op).find(x=>!x.foreign&&!x.ntc&&!x.extNext); q.sal=p.sal; delete p.newSal; q.newSal=p.sal+1900;
@@ -11719,6 +11739,13 @@ T('[AI 규칙 동등 11-19 B1] 트레이드 AI끼리도 거래 간격(30일)·�
   G.lgTrades=[{y:G.year-1,d:G.day-400,a:A,b:B}]; ok(!tradeCool(B,[],0,null,A),'지난해 거래로 막힘'); });
 T('[AI 규칙 동등 11-19 B2] 트레이드 AI 구단도 같은 tradeOwnerCheck로 자기 구단주 예산 승인을 받고, 승인 대가(신뢰 -2)도 같다 [트레이드]',()=>{ const {A,B}=tb1119(); ok(TRADE_RULES.ai.includes('ownerAi'),'AI 규칙에 구단주 승인 없음'); const a=team(A); a.indie=false; a.owner='profit'; a.trust=30; a.cash=0; G.history=G.history||[]; G.history.push({y:G.year-1,fins:{[A]:{support:9000,net:0}}}); delete a.trRoom; /* 11-20 준비 보정: 세계가 달라져 창단 준비 중 AI 트레이드 판단이 이미 이번 시즌 여유를 캐시해 두면 위 결산을 보지 않는다 */
   const room=aiTradeRoom(A); const cap=supportCap(a), gf=clamp(9000/cap*.85+.05,.2,1); ok(room===Math.round(gf*cap)-9000,'AI 예산 여유 식이 다름 '+room); const q=tb1119P(B); q.sal=3000; const r3=b3Of(A); r3.line=0; r3.room=0; r3.mv=0; r3.cutP=0; r3.pay0=Math.round(capInfo(A).pay); const over=Math.round(capPayAs(A,[q.id],[]))-r3.pay0; /* 12-02 old->new (three budgets, 19d): AI and user both check salary taken on against their own 연봉 예산 (tradePayCheck); the AI budget here is today's payroll */
+  // 12-16: the transfer balance is checked before the owner's payroll decision.
+  const debit=tradeSalChg([],[q.id]).yr;
+  r3.gS+=debit-1-signFunds(A);
+  const short=tradeOwnerCheck([],[q.id],0,false,A);
+  ok(short&&short.funds&&!short.ok&&short.over===1,'이적자금 100만원 부족이면 결재 전 거절');
+  r3.gS++;
+  ok(signFunds(A)===debit,'인수 연봉을 정확히 충당한 뒤 연봉 한도 검사');
   const oc=tradeOwnerCheck([],[q.id],0,false,A); const lim=Math.round(500*.5); ok(over>lim?oc&&oc.ok===false&&oc.over===over&&oc.lim===lim:oc==null||oc.ok,'AI 구단주 승인 판정이 우리 식과 다름 '+JSON.stringify(oc&&{ok:oc.ok,over:oc.over,lim:oc.lim})+' 기대 over '+over);
   ok(over>lim,'준비 실패: 승인 한도 안'); const r=TRADE_RULE.ownerAi({from:A,to:B,give:[],get:[q.id]},{path:'ai'},{cash:0,pk:pkNorm(),b:{ok:true}}); ok(r&&r.ok===false,'AI 규칙이 구단주 거절을 무시');
   a.owner='win'; a.trust=80; a.cash=60000; r3.room=99999; const oc2=tradeOwnerCheck([],[q.id],0,false,A); ok(!oc2||oc2.ok,'여유 있는 AI 구단도 거절'); const b=team(B), t0=a.trust, tb=b.trust; tradeApproveAI({ocA:{ok:true,over:100},ocB:null},A,B); ok(a.trust===t0-2&&b.trust===tb,'AI 승인 대가가 우리와 다름'); });
@@ -15479,10 +15506,20 @@ T('[수비 훈련 리뷰 12-02 이적 뒤 훈련 지시] 다른 구단에서 내
   G.trn=G.trn||{}; G.trn[p.id]={f:'con',by:'gm',tid:other,since:G.day-30,y:G.year,base:{},snap:null,aw:3}; ok(trnPlan(p)===trnCoachPick(p),'준비: 다른 구단 지시는 효력 없음');
   const r=trnSet(p.id,'con'); ok(r!==''&&G.trn[p.id].tid===G.user&&trnPlan(p)==='con'&&G.trn[p.id].aw===0,'다시 내린 지시가 무시됨: '+r+' tid='+G.trn[p.id].tid); ok(trnSet(p.id,'con')==='','같은 구단 같은 지시는 그대로'); });
 T('[수비 훈련 리뷰 12-02 사인 앤 트레이드 자금] 사인 앤 트레이드 자금 판정은 FA 보상금이 아니라 원소속 구단에 줄 현금만 본다(미리보기와 실행 같은 판정)',()=>{ fresh(); const U=G.user, p=Object.values(G.players).find(q=>q.team!==U&&q.team!=null&&!q.foreign), from=p.team; p.faFrom=from; p.faGrade='A'; p.faPrevSal=600; p.team=null;
-  const sp0=signFunds; try{ signFunds=()=>1000; /* 12-02 old->new: FA money is checked against the 영입 예산 left (signFunds, 19d) */ const o={tid:U,annual:700,years:2}; { const r3=b3Of(U); r3.room=999999; }
-    const c=faFundsCheck(p,o,U); ok(c&&c.need===Math.round(600*COMP.A.cash),'준비: 일반 FA는 보상금 '+(c&&c.need)); ok(faFundsCheck(p,{...o,snt:{from,ret:300}},U)==null,'사인 앤 트레이드인데 보상금 자금을 요구');
-    signFunds=()=>200; const d=faFundsCheck(p,{...o,snt:{from,ret:300}},U); ok(d&&d.need===300&&d.msg.includes('원소속 구단에 줄 현금'),'현금 대가가 모자라면 막힘'); }
-  finally{ signFunds=sp0; }  });
+  // 12-16: both routes now need the first salary in addition to the respective fee.
+  // Exercise the real balance at, below and well below the sign-and-trade threshold.
+  const o={tid:U,annual:700,years:2}, offer={...o,snt:{from,ret:300}},r3=b3Of(U);
+  r3.room=999999; r3.gS+=1000-signFunds(U,p.id);
+  const c=faFundsCheck(p,o,U);
+  ok(c&&c.funds&&c.need===700+Math.round(600*COMP.A.cash)&&c.msg.includes('최대 보상금'),'준비: 일반 FA 첫 연봉과 보상금 '+(c&&c.need));
+  ok(faFundsCheck(p,offer,U)==null,'사인 앤 트레이드인데 보상금 자금을 요구');
+  for(const available of [999,200]){
+    r3.gS+=available-signFunds(U,p.id);
+    const d=faFundsCheck(p,offer,U);
+    ok(d&&d.funds&&!d.ok&&d.cash===available&&d.need===1000&&d.msg.includes('이적료 '+money(300))&&!d.msg.includes('보상금'),'현금 대가가 모자라면 막힘 '+JSON.stringify(d));
+    ok(signFunds(U,p.id)===available,'미리보기에서 지출');
+  }
+});
 /* ---- draft/military review 12-02: second-draft lock lifts when this season meets the obligation, enlistment cancel after a trade, pitcher cut after 7 games, LD double-off RBI, GM observations counted once ---- */
 const BM1202=()=>{ fresh(); const U=G.user, O=G.teams.find(t=>t.id!==U&&!t.indie).id; G.day=KD(6,1); G.entryY=G.year; G.regTrk=G.year; setEntry(U); setEntry(O); worldReset(); const np=(isP)=>{ const p=newPlayer({age:24,isP:!!isP,base:50,pot:60,team:U,pos:isP?'P':'LF'}); p.mil={done:true}; p.joinY=G.year; p.injOut=0; return p; }; return {U,O,np}; };
 T('[병역 기록 리뷰 12-02 2차 드래프트 의무] 올 시즌 등록일로 의무(1라운드 50일·2라운드 30일)를 채우면 그날부터 트레이드할 수 있다. 부상자 명단 30일도 같고, 두 시즌을 더하지 않는다',()=>{ const {U,O,np}=BM1202();
