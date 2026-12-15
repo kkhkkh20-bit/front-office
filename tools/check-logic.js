@@ -32974,9 +32974,12 @@ T('[투수 실점 기록 12-15] 투수 시즌 줄에 실제 경기 실점을 쌓
   let mark=0; for(const p of old){ const L=line(p); if(L.rx)mark++; ok(pitRuns(L)==null,'옛 줄 실점 - '+p.id); }
   ok(mark>=1,'옛 줄에 다시 등판하면 rx 표시');
   ok(pitRuns([{r:2},{r:1}])===3&&pitRuns([{r:2},{er:1}])==null&&pitRuns([])==null,'pitRuns 합산 규칙');
-  const p=old[0], before=JSON.stringify(G), rng=__rngCalls();
+  /* 12-16 (cafe 단장님입니다): the table shows runs counted since the update with *, still never estimated */
+  for(const q of old){ const L=line(q), x=pitRunsSeen(L); ok(L.rx?x&&x.v===L.r&&x.part&&pitRunsTxt(L)===L.r+'*':pitRunsTxt(L)==='-','업데이트 뒤 실점 표시 '+q.id); }
+  ok(JSON.stringify(pitRunsSeen([{r:2},{er:1}]))==='{"v":2,"part":true}'&&pitRunsSeen([{er:1}])==null&&pitRunsSeen([])==null&&pitRunsTxt([{r:2},{r:1}])===3,'pitRunsSeen 합산 규칙');
+  const p=old.find(q=>line(q).rx)||old[0], before=JSON.stringify(G), rng=__rngCalls();
   const F=eval(globalThis.__sheetSrc()), html=F.statTable0(p);
-  ok(html.includes('>실점<')&&html.includes('>자책<')&&html.includes('<td>-</td>'),'통산 표 실점·자책 열, 집계 전 줄 -');
+  ok(html.includes('>실점<')&&html.includes('>자책<')&&html.includes('<td>'+pitRunsTxt(line(p))+'</td>'),'통산 표 실점·자책 열, 집계 전부터 있던 줄은 업데이트 뒤 실점에 * (12-15: -)');
   ok(before===JSON.stringify(G)&&__rngCalls()===rng,'표시는 난수·상태 불변');
 });
 
@@ -38467,6 +38470,17 @@ T('[카페 12-15 포스팅 상한] 포스팅 결과를 기다리는 선수 연�
     x.done=true; x.res='무산'; const amt=postCapBack(q,x); ok(amt>0&&capPostAllow(tid,s)===amt,'무산 면제 없음 '+tid+' '+amt); ok(postCapBack(q,x)===0,'면제 중복 '+tid); }
   { const {q,x}=put(G.user), p=back(G.user), n=G.capPostX.length; p.retAsk.imp=1; ovsBackSign(p,true); ok(G.capPostX.length===n,'상한 결재 없는 구단 결정 연봉이 면제 기록을 남김'); x.done=true; }
   ok(__rngCalls()===r0,'본 난수 사용 '+(__rngCalls()-r0)); });
+T('[카페 12-16 기록 축하 위임] 비서 기준이 늘 꽃다발·축하 메시지·자동 판단(큰 기록만 꽃다발)·직접 결정대로 처리된다',()=>{ fresh();
+  const p=playersOf(G.user).find(q=>!q.isP), m0=p.mor??60; let n=0;
+  const run=(pol,maj)=>{ G.evPol={flower:pol}; n++; G.day++; featMail({k:'t'+n,txt:'시험 기록 '+n,maj},p); return G.evs.filter(e=>e.k==='flower').slice(-1)[0]; };
+  let e=run('big',0); ok(e&&e.done&&e.pick===0,'늘 꽃다발 → 0번 '+JSON.stringify(e&&[e.done,e.pick]));
+  ok((p.mor??60)>m0,'꽃다발로 선수 기분 상승');
+  e=run('msg',1); ok(e.done&&e.pick===1,'늘 축하 메시지 → 1번');
+  e=run('judge',1); ok(e.done&&e.pick===0,'자동 판단·큰 기록 → 꽃다발');
+  e=run('judge',0); ok(e.done&&e.pick===1,'자동 판단·보통 기록 → 메시지');
+  e=run('self',1); ok(!e.done,'직접 결정 → 소식함에 남음');
+  ok(EV_POL.flower.every(([v])=>typeof v==='string')&&EV_NAME.flower==='기록 축하','종류 이름·기준 목록');
+});
 T('[QC 12-15 저장 전환] 같은 날짜의 다른 저장을 열면 이전 구단·선수·관중 캐시에서 게임 전체를 놓는다',()=>{
   fresh();
   const original=G,tid=G.user,t=team(tid),sch=AREA[0].hs[0],cap=t.cap;
