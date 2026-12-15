@@ -1339,3 +1339,7 @@ See also [staff opinions and manager conversations](#staff-talk-1214).
 ## 2026-12-15 · codex-qc-1213 · Owner warnings
 
 - [Owner warning evidence and pitching record checks](qc-1213.md#owner-warnings-and-legacy-pitching-checks--dec-15-utc) · [Korean titles](qc-1213-list.md). The warning text now follows season-end exceptions and the active threshold. Leave trust numeric for all decisions. Run `tools/check-owner-trust-1215.cjs` and `tools/check-ownership-ui.cjs` after changing these panels. Pitching roles on new saves should pass the strict check.
+
+## 2026-12-15 · codex-qc-1213 · Postseason year selection
+
+- [Bracket evidence and empty-bullpen rerun](qc-1213.md#bracket-years-and-bullpen-checks--dec-15-utc) · [Korean titles](qc-1213-list.md). Check both directions when changing the postseason selector. In a pre-opening two-league career with single-league history, open an old single-league year and return to the current projection. `QC 12-15 예상 대진` covers that path.
