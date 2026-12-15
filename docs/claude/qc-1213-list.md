@@ -199,3 +199,5 @@
 - [유소년 대회 개최 전후 주간 일정·연간 개최 제한 검사](https://github.com/kkhkkh20-bit/front-office/commit/a2b52ab82a86ca2c7496e4b43741cf550cb0471e)
 - [일반·백그라운드 리그 생성 시 단장 추천 이름·사진 후보 일치 검사](https://github.com/kkhkkh20-bit/front-office/commit/b5d0fd41db3a2cbf9266725131386a02612ebdc3)
 - [자동 저장 대기 시간·탭 숨김 직후 실제 저장값 검사](https://github.com/kkhkkh20-bit/front-office/commit/85bbfbc56621da168e031d21ebe9057a4438e746)
+- [관찰 명단의 분류·포지션·관찰 0회 복합 필터와 선수 상세 검사](https://github.com/kkhkkh20-bit/front-office/commit/03acd0fc5b2b4b8693079a6537f6d356cb06ec9b)
+- [해외 관찰 명단 15명·은퇴 보관·선수별 사진 연결 검사](https://github.com/kkhkkh20-bit/front-office/commit/25bfadbb6d34cbcb94948130bb7b3a76c8db36da)
