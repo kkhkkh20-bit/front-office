@@ -30,7 +30,7 @@ const BP_IF={'1B':1,'2B':1,'3B':1,SS:1};
 const BCT={HIT:0,ROUTINE:1,RUNNING:2,DIVING:3,WALL:4,ROBBED:5,FIELDED:6,STOP:7,HR:8,OFFWALL:9}; /* catch / play type in the per-PA record */
 const xyA=(r,a)=>{ const t=a*Math.PI/180; return [r*Math.sin(t),r*Math.cos(t)]; };
 const dist2=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1]);
-function bpDim(){ return PARK!=null&&G&&G.teams?stadDim(PARK):{lf:99,cf:122,rf:99,wl:3,wc:3,wr:3}; }
+function bpDim(park=PARK){ return park!=null&&G&&G.teams?stadDim(park):{lf:99,cf:122,rf:99,wl:3,wc:3,wr:3}; }
 function fenceAt(D,a){ const t=Math.min(1,Math.abs(a)/45), ln=a<0?D.lf:D.rf; return D.cf+(ln-D.cf)*Math.pow(t,1.3); }
 function wallAt(D,a){ const t=Math.min(1,Math.abs(a)/45), w=a<0?D.wl:D.wr; return (D.wc??3)+((w??3)-(D.wc??3))*t; }
 /* fielder abilities, once per game side and fielder (WeakMap on the side object, never saved) */

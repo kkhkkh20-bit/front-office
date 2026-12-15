@@ -15,7 +15,7 @@
 .sw-score i{color:var(--muted);font-style:normal}
 #app .sw-pair .ui-country{display:flex;align-items:center;gap:8px;white-space:normal}
 #app .sw-pair .ui-country>.ui-flag{flex:none;inline-size:40px;block-size:30px;margin:0;box-shadow:0 1px 3px #0004}
-.sw-feature .sw-vs{color:var(--muted)}
+.sw-vs{flex:none;white-space:nowrap;color:var(--muted)}
 .sw-actions,.sw-play.btn{display:inline-flex;align-items:center;gap:5px}
 .sw-play.btn{justify-content:center;white-space:nowrap;min-height:var(--h-ctl)}
 .sw-feature .sw-actions{flex-wrap:wrap}
@@ -30,6 +30,10 @@
 @media(max-width:700px){
   .sw-feature{padding:12px}
   .sw-pair{gap:8px}
+  .sw-clubs .sw-feature-copy,.sw-clubs .sw-actions{flex-basis:100%}
+  .sw-clubs .sw-pair{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:4px}
+  .sw-clubs .sw-pair strong{flex-direction:column;gap:4px;align-self:start;text-align:center;font-size:var(--fs-body);text-wrap:balance}
+  .sw-clubs .sw-actions>.btn{flex:1 1 auto;justify-content:center}
   #app .sw-pair .ui-country>.ui-flag{inline-size:28px;block-size:21px}
   .sw-play.btn,.sw-feature .sw-actions .btn{min-height:var(--h-compact-touch)}
   .sprc-fixtures.sw-fixtures>div{grid-template-columns:auto minmax(0,1fr) auto auto;gap:5px}

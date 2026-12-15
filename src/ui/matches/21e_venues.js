@@ -5,7 +5,9 @@ function castVenue(g){
     const camp=g.special.type==='camp',level=camp?1:5;
     return {name:camp?g.special.site||'스프링캠프 훈련장':g.kind||'국제대회 야구장',dome:false,kind:'pro',
       cap:camp?3200:32000,att:null,levels:{seat:level,prem:level,fnb:level,vis:level,turf:level},
-      dim:{lf:98,cf:121,rf:98,wl:3,wc:3,wr:3}};
+      // Both exhibition formats simulate at a neutral park, even if the
+      // listed home team is a domestic club with a different stadium.
+      dim:bpDim(null)};
   }
 
   const tid=g.home,T=G.teams[tid]||{},S=T.stad||{},day=g.day??G.day;

@@ -20,6 +20,14 @@ const fixtures=new Function(fs.readFileSync(path.join(root,'dist/engine.js'),'ut
   for(const t of G.teams){const P=G.scp.t[t.id];P.pg=[{d,k:'kr2'}];P.pgR=[];}
   G.day=d-1;G.stops=[];G.res=null;f.firstUpcoming=JSON.stringify(G);
   G.day=d;campAttendanceDay(d);sprcSquadPracticeDay(d);f.camp=JSON.stringify(G);
+  // A domestic opponent can be the designated home team at a neutral camp.
+  // Replaying a ball off the wall must not give that club a new stadium.
+  const opponent=1;
+  for(const id of [G.user,opponent])
+    G.scp.t[id].pg.push({d:d+1,k:'kbo',tid:id===G.user?opponent:G.user});
+  G.day=d+1;campAttendanceDay(G.day);sprcSquadPracticeDay(G.day);
+  delete G.teams[opponent].stad;
+  f.domestic=JSON.stringify(G);
   G=JSON.parse(orig);worldReset();
   withRng(5568,()=>{
     const e=NT_EV.ag;G.day=KD(...e.ann);ntAnnounce('ag');
@@ -32,8 +40,8 @@ const fixtures=new Function(fs.readFileSync(path.join(root,'dist/engine.js'),'ut
   return f;
 `)();
 
-async function load(page,group,upcoming=false){
-  const field=upcoming?group+'Upcoming':group==='nt'?'nt':'camp';
+async function load(page,group,upcoming=false,fixture=null){
+  const field=fixture||(upcoming?group+'Upcoming':group==='nt'?'nt':'camp');
   await page.evaluate(({data,group,gl})=>{
     closeSheets();
     G=JSON.parse(data);worldReset();uiSaveSync();DEMO.on=false;
@@ -58,12 +66,18 @@ async function fits(page,what){
   const m=await page.evaluate(()=>{
     const root=document.documentElement;
     const wide=[...document.querySelectorAll('.sw-play,.sw-actions button')].some(b=>b.clientWidth&&b.scrollWidth>b.clientWidth+2);
-    return {w:root.scrollWidth-innerWidth,h:root.scrollHeight-innerHeight,wide};
+    const split=[...document.querySelectorAll('.sw-pair .sw-vs,.sw-pair .sw-score')].some(el=>{
+      const range=document.createRange();range.selectNodeContents(el);
+      return new Set([...range.getClientRects()].map(r=>Math.round(r.top))).size>1;
+    });
+    return {w:root.scrollWidth-innerWidth,h:root.scrollHeight-innerHeight,wide,split};
   });
-  assert(m.w<=2&&!m.wide&&(!m.h||page.viewportSize().width<960||m.h<=2),what+': '+JSON.stringify(m));
+  assert(m.w<=2&&!m.wide&&!m.split&&(!m.h||page.viewportSize().width<960||m.h<=2),what+': '+JSON.stringify(m));
 }
 async function open(page,b,upcoming=false){
-  await b.scrollIntoViewIfNeeded();
+  // The list can repaint as portraits load. Locator.click scrolls and
+  // re-resolves the button through that repaint.
+  await b.waitFor({state:'visible'});
   const key=await b.getAttribute('data-v');
   const q=await page.evaluate(key=>{
     const q=specialFind(key);
@@ -262,8 +276,18 @@ async function scenarios(page,width){
     if(desktop&&await page.evaluate(()=>navigator.deviceMemory>2))await workerGame(page);
     const first=await load(page,'first');
     await open(page,first);await controls(page);await close(page);
+    if(desktop){
+      await open(page,await load(page,'first',false,'domestic'));
+      const neutral=await page.evaluate(()=>{
+        const g=G.games.special,wall=pcWallAt(g,0);
+        return {home:g.home,away:g.away===G.user,wall,field:castVenue(g).dim.cf,
+          untouched:!Object.hasOwn(G.teams[g.home],'stad')};
+      });
+      assert.deepEqual(neutral,{home:1,away:true,wall:{d:122,h:3},field:122,untouched:true});
+      await controls(page);await close(page);
+    }
     await load(page,'futures');
-    await capture(page,'futures');
+    await fits(page,'2군 일정');await capture(page,'futures');
     const futures=page.locator('.sw-fixtures [data-a=specialWatch]:visible').filter({hasText:'다시보기'}).first();
     const day=await page.evaluate(()=>specialFixtures('futures').find(specialReady).day);
     await open(page,futures);await close(page);
@@ -273,7 +297,7 @@ async function scenarios(page,width){
     await open(page,listed.last());await close(page);
   }
   const ko=await load(page,'nt');
-  await capture(page,'schedule');
+  await fits(page,'대표팀 일정');await capture(page,'schedule');
   const key=await open(page,ko);
   assert(await page.evaluate(key=>specialFind(key).kr,key));
   await flags(page);await capture(page,'national-map');await controls(page);await close(page);

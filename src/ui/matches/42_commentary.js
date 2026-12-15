@@ -52,7 +52,7 @@ function pcJ(w,a,b){ w=String(w||''); const c=w.charCodeAt(w.length-1); return w
 function pcPh(x){ const ph=Array.isArray(x&&x[20])?x[20]:null; return ph&&ph.length>=13?ph:null; }
 const PC_CT={HIT:0,ROUTINE:1,RUNNING:2,DIVING:3,WALL:4,ROBBED:5,FIELDED:6,STOP:7,HR:8,OFFWALL:9}; /* 46c BCT */
 function pcContact(ph){ const ev=ph&&ph[0]; return !ev?null:ev>=155?'sweet':ev<=100?'weak':ev<=115?'end':null; } /* exit velocity km/h */
-function pcWallAt(g,a){ try{ const D=stadDim(g.home); return {h:wallAt(D,a),d:fenceAt(D,a)}; }catch(e){ return null; } }
+function pcWallAt(g,a){ try{ const D=g.special?castVenue(g).dim:stadDim(g.home); return {h:wallAt(D,a),d:fenceAt(D,a)}; }catch(e){ return null; } }
 /* throw after an extra-base hit: the engine's rule (46c bpExtra) relays when the pick-up point is over BP.relay m from the base; null without a record */
 function pcThrowPlan(g,k){ const x=g.pbp[k],ph=pcPh(x);
  const p=x[24];if(p?.relay)return {pos:p.pos,base:p.relay.base,relay:!!p.relay.via,margin:ph?.[11]}; if(!ph||!['2B','3B'].includes(x[3])||ph[10]!==(x[3]==='2B'?2:3))return null; const pos=CPH_POS[ph[6]]; if(!['LF','CF','RF'].includes(pos))return null;

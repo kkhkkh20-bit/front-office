@@ -54,7 +54,7 @@ function specialFeature(group,only=false){
   const next=L.find(x=>x.ahead),last=L.filter(specialReady).at(-1);
   const focus=next||last;
   if(!focus)return '';
-  return `<div class="sw-feature"><div class="sw-feature-copy">
+  return `<div class="sw-feature${group==='nt'?'':' sw-clubs'}"><div class="sw-feature-copy">
     <span>${next?'다음 경기':'최근 경기'} · ${dmd(focus.day)} · ${esc(focus.label)}</span>
     ${specialPair(focus)}</div><div class="sw-actions">${specialWatchButton(focus,true)}
     ${next&&last?`<button type="button" class="btn small" data-a="specialWatch" data-v="${last.key}" title="${esc(last.names)}" aria-label="${esc(dmd(last.day)+' '+last.names+' 다시보기')}">${dmd(last.day)} 다시보기</button>`:''}</div></div>`;

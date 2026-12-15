@@ -42,8 +42,13 @@ try{for(const [W,H] of [[1440,900],[390,844]]){const pc=W>=1100,tag=`${W}x${H}`,
   await p.waitForTimeout(2500);/* 내장 시트가 읽힐 시간을 주되, 아래에서 실제 붙잡힌 파일 시트만 고른다. */
   /* 얼굴 배정에 따라 한쪽 선수단은 HTML 안 시트만 쓸 수 있다. 실제로 붙잡힌 파일 시트를 쓰는 선수를 골라 같은 다시 그리기 계약을 검사한다. */
   const delayed=await p.evaluate(urls=>{const blocked=new Set(urls);for(const side of ['a','h']){A.castTeam(side);for(const im of document.querySelectorAll('#md-roster img.av')){if(im.getAttribute('src')!==F6WAIT)continue;const id=im.closest('[data-a="castPlayer"]').dataset.v,p=G.players[id],cut=faceCut;let address=null;
-    try{faceCut=function(a,b){const u=cut(a,b);if(u===F6WAIT)address=a;return u;};face6Src(p);}finally{faceCut=cut;}
-    const sheets=address?faceSheets(address,false).filter(x=>!x.im.ok&&!x.im.bad).map(x=>x.im.src):[];if(!sheets.some(src=>blocked.has(src)))continue;
+    // Stock faceSheets -> the same kit-aware sheet as faceCut. A road
+    // uniform can use a shared webp while its home portrait is never fetched.
+    try{faceCut=function(a,b,age){const u=cut(a,b,age);if(u===F6WAIT)address=age!=null?portraitAgeAddress(a,age):a;return u;};face6Src(p);}finally{faceCut=cut;}
+    const layers=address?kitPhotoSheets(address,false,kitForPhoto(address)):[];
+    const sheets=layers.flatMap(x=>[x.im,x.photo?.mark,x.photo?.cap,x.photo?.jacket])
+      .filter(im=>im&&!im.ok&&!im.bad&&blocked.has(im.src)).map(im=>im.src);
+    if(!sheets.length)continue;
     window.__cast=document.querySelector('.cast');window.__roster=document.getElementById('md-roster');const ro=window.__roster;if(ro&&ro.scrollWidth>ro.clientWidth+30)ro.scrollLeft=30;
     return {side,id:p.id,name:p.name,address,sheets};}}return null;},held.map(r=>r.request().url()));
   const f0=await p.evaluate(FACES),s0=await p.evaluate(STATE);
