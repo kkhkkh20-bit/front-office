@@ -470,7 +470,9 @@ if(typeof addEventListener!=='undefined'&&typeof document!=='undefined'){ let x0
     swX=0;
     if(ax&&lock.length)afterFling(); else unlock();
   },{passive:true});
-  addEventListener('touchcancel',()=>{ finger=false; swX=0; unlock(); },{passive:true});
+  // OS interruptions send touchcancel without touchend. A cancelled drag
+  // has no momentum to constrain and must not trap later wheel or key input.
+  addEventListener('touchcancel',()=>{ finger=false; swX=0; swAt=0; unlock(); },{passive:true});
   addEventListener('click',e=>{ if(!swAt)return; const t=Date.now()-swAt; swAt=0; if(t>600||(e.target.closest&&e.target.closest('input,select,textarea,label')))return; e.preventDefault(); e.stopPropagation(); },true);
   addEventListener('scrollend',e=>{ if(!finger&&e.target===roster)unlock(); },{capture:true,passive:true});
   addEventListener('scroll',e=>{

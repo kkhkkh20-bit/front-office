@@ -55,14 +55,18 @@ const colDevWord=m=>m>=1.07?'크게 도움':m>=1.04?'꽤 도움':m>=1.015?'조�
 /* stint text for the shared history (cpStintTxt / cpCar) */
 const colStint=e=>`${e[3]} 감독`;
 /* coach who leaves a program: 64+ retire (history only), otherwise the shared pool */
+const colPoolId=c=>c.cp||String(c.id).replace(/^u/,'');
 function colToPool(P,c){
-  if(!c||c.user)return false; const id=c.cp||String(c.id).replace(/^u/,''), L=cpList();
+  if(!c||c.user)return false; const id=colPoolId(c), L=cpList();
   if((c.age||0)>=CP_AGE||(c.age||0)<28||L.some(x=>x.id===id))return false;
   L.push({id,nm:c.name,a:c.age,sk:Number.isFinite(c.sk)?c.sk:45,dv:Number.isFinite(c.dv)?c.dv:cpHsDv(c),r:null,y:G.year,ch:cpChAdd(c.ch,[c.y0||G.year,G.year,'u',P.n,null]),src:'h',s:c.s||null,ar:c.ar||P.area,...(c.cpTrack?{track:c.cpTrack,P:c.cpPitch}: {})});
   cpTrim(); return true; }
 /* vacancy: the same pool rule as HS schools (cpCands: tie, teaching, hashed order), else a generated coach */
-function colHire(P){
-  const S={n:P.n,area:P.area}, x=cpCands(S,0)[0];
+function colHire(P,departing=null){
+  // The new stint gives the former coach a strong school tie. Skip that
+  // person for this vacancy only, keeping the pool intact for other jobs.
+  const skip=departing&&colPoolId(departing);
+  const S={n:P.n,area:P.area}, x=cpCands(S,0).find(candidate=>candidate.id!==skip);
   if(x){ cpTake(x.id); const c=cpHsCoach(x,S); c.id='u'+x.id; c.alma=(x.ch||[]).some(e=>e[2]==='u'&&e[3]===P.n); return c; }
   return colGenCoach(P.n,P.area,1); }
 /* winter step (cpYear, G.year = the season just played) */
@@ -78,7 +82,7 @@ function colYear(){
     const go=c.age>=COL_AGE||(yrs>=2&&colU('step',c.id+':'+y)<.06+(bad?.08:0)+(c.age>=60?.08:0));
     if(!go)continue;
     out.left++; if(colToPool(P,c))out.pool++;
-    const n=colHire(P); if(n.cp)out.fromPool++; else out.gen++;
+    const n=colHire(P,c); if(n.cp)out.fromPool++; else out.gen++;
     n.y0=y+1; P.coach=n;
     try{ wire('아마',`${P.n} ${c.name} 감독 물러남 · 후임 ${n.name}${n.cp?` (${cpCar(n.ch)})`:''}`); }catch(e){}
   }

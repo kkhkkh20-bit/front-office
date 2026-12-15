@@ -1054,6 +1054,12 @@ See also [staff opinions and manager conversations](#staff-talk-1214).
 - `77b25d685` keeps long school histories and combine measurements clear of draft actions. The new regression caught a 16.78 px overlap at 1280×720. Both the standalone and packaged site passed. Check `tools/check-hs-careers-ui-1212.cjs` both ways when changing candidate columns. `92049eea0` restores the roster, injury and meeting checks. Three older screenshot tools now accept `SHOT_DIR`.
 - `f56fd19e0` checks regular game and player totals against standings and next January's history. Seven seasons (6,637 games) passed including the 16-team split league, archived players and two-way appearances. The two builds, site, static, 318 units, identical initial state and RNG, and 38 selected rule cases passed at `77b25d685`. Chromium only. The full registry progress is separate.
 
+## 2026-12-15 KST · codex-qc-1213 · roster controls, college vacancies and cancelled gestures
+
+- [Korean fix titles](qc-1213-list.md) · [reproduction, filters, deployment checks and long saves](qc-1213.md) · [rule runs](qc-1213-rules.md). The previous release job confirmed `7ea86d195` at 00:16:28 UTC.
+- `a3f17bf74` keeps mandatory position and role in roster pickers, even in older pay presets. `b05ecfcd6` prevents a departing college coach from filling that same vacancy. Other appointments and later returns remain eligible. `b581a6aac` clears a cancelled swipe without changing normal momentum handling. Browser regressions include `f265d3505`.
+- Against `5690517f8`, builds, static checks, 318 units, new-game and RNG identity, three seeded comparisons and 65 distinct rules passed. Filters include `QC 12-15 대학 후임`, `열 설정`, `다른 구단 선수`, `코치 풀` and `11-09b`. Checked roster controls, 28 public roster cases, meeting menus, statistics, college views and five Chromium touch profiles. Physical devices and Safari remain unverified. Two further expansion seasons reconciled through January 2033.
+
 ## Sky 1215
 
 - 2026-12-15 KST · `mobile-logo-study-1215` · local proposal only, not deployed. Follow-up to [Night](#night-1215). `9c307ddd3` and `dc754f3de` adjust the portrait sky and title with a safe-area test. At 390 × 844 the visible wordmark starts at 82px instead of 44px. The menu stays put. No new title option or patch note.
