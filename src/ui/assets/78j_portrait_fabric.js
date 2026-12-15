@@ -18,6 +18,84 @@ const KIT_STITCH_PATH=[
   'M4 80 36 19 55 48 66 30 96 80ZM26 59 37 53 47 59 36 39Z'
 ];
 const KIT_STITCH_CACHE=new Map();
+// The nicknames on the jerseys are English, even when the save contains
+// only their Korean spellings (e.g. 코메츠 = Comets and 나이츠 = Knights).
+// Index by name, never by the destination club ID or its original colours.
+const KIT_NICK_INITIAL=new Map();
+for(const [key,names] of Object.entries({
+  A:'앵커스 아치스 아이언스 아이스보츠 에어로스 아퀴덕츠 오로라스',
+  B:'블레이즈 볼츠 블루윙스 베어스 베어캣츠 블루노츠 벌룬스 블루스',
+  C:'코메츠 크레인스 클리퍼스 콜러스 크라운스 클라우드레퍼즈 코요테스 코튼킹스 코르세어스 코럴스 캐피털스',
+  D:'다이노스 델타스 데저트캣츠 데저트로즈',
+  E:'엠파이어 이글스 익스플로러스',
+  F:'팰컨스 팔콘스 플라밍고스 포저스 피들러스',
+  G:'자이언츠 골드러시 글래스메이커스',
+  H:'하운즈 하이커스 히어로즈 하버스 하트랜더스 하이롤러스 하베스터스 하버라이츠 핫스프링스',
+  I:'아이언맨', K:'카이츠 나이츠 기아 키움 케이티 고려대 건국대 경희대 경북고 경기고 경남고 계명대',
+  L:'라이온즈 랜더스 롯데 엘지 랜턴스 론스타 리버티 런처스 라일락스 레더워커스',
+  M:'맘모스 마린스 모터스 매그파이스 마린타이거스 마운틴호크스 마야스',
+  N:'노스스타 노스맨 뉴오비츠 뉴스타즈 엔씨',
+  O:'오비츠 오비터스 아울스 오션스 올멕스',
+  P:'페넌츠 파일럿츠 피치스 피크스 파인스 프레리독스 팜트리스 피닉스 퓨마스',
+  R:'레드폭스 레인저스 리버보츠 레드클레이스 레이서스 라이징스 레이븐스 라이스킹스 리버크로서스 레드스내퍼스',
+  S:'시걸스 스파크스 스톰 스위프츠 스타즈 선샤인 스카우츠 선셋 스팀 시라이언스 서퍼스 스콜피온스 스노호크스 시독스 솔티즈 실버러시 샤치즈 스노베어스 선버즈 스틸호스 실버마이너스 실버스타스 시에라스 서던크로스 서프 에스에스지',
+  T:'썬더스 선더스 토치스 타이즈 타이거즈 타이거스 트윈스 타이드러너스 서러브레즈 타이탄스 탈라베라스 터쿼이즈',
+  U:'유니콘스', V:'볼케이노스 바이퍼스',
+  W:'웨이브스 위즈 윈디스 랭글러스 와사치스 와일드캐터스 울브스'
+}))for(const name of names.split(' '))KIT_NICK_INITIAL.set(name,key);
+function kitNameInitial(name){
+  if(!name)return '';
+  const word=String(name).normalize('NFKC').trim();
+  const known=KIT_NICK_INITIAL.get(word);
+  if(known)return known;
+  // For custom names, skip decorative characters and numbers. Decompose
+  // Latin accents without splitting Korean syllables into jamo.
+  const first=word.replace(/[À-ž]/g,ch=>ch.normalize('NFD')[0]).match(/[a-z가-힣]/i)?.[0];
+  if(!first)return '';
+  const c=first.charCodeAt(0)-44032;
+  if(c<0)return first.toUpperCase();
+  const onset=Math.floor(c/588);
+  return onset===11?'AAYYEEYYOWWOYUWWWYEUI'[Math.floor(c%588/28)]:'GGNDDRMBBSSEJJCKTPH'[onset];
+}
+function kitInitialSpec(name,t){
+  if(kitCapMode!=='initial')return;
+  const letters=kitNameInitial(name)||kitNameInitial(t?.nick)||kitNameInitial(t?.logo?.code)||kitNameInitial(t?.city)||'B';
+  return {letters,initial:true};
+}
+// Single-letter cap artwork. Wide counters survive the 44px trade list.
+// These paths also avoid differences in the fonts installed on phones.
+const KIT_CAP_LETTERS={
+  A:'M6 88V78H14L36 12 59 7 85 78H94V88H58V78H66L62 65H36L32 78H40V88ZM40 53H58L49 25Z',
+  B:'M14 10H54Q82 10 82 30Q82 42 68 47Q86 51 86 67Q86 88 56 88H14V78H23V20H14ZM40 21V42H51Q64 42 64 31Q64 21 51 21ZM40 53V77H54Q68 77 68 65Q68 53 54 53Z',
+  C:'M84 10V37H73Q69 21 53 21Q31 21 31 49Q31 77 54 77Q72 77 78 61L88 66Q81 90 51 90Q12 90 12 49Q12 9 52 9Q66 9 75 16Z',
+  D:'M12 10H48Q88 10 88 49Q88 88 48 88H12V78H21V20H12ZM39 22V76H48Q69 76 69 49Q69 22 48 22Z',
+  E:'M15 10H84V34H73L69 22H41V42H61V55H41V76H69L74 63H85V88H15V78H24V20H15Z',
+  F:'M16 10H85V35H74L70 22H43V43H66V56H43V78H55V88H16V78H25V20H16Z',
+  G:'M83 11V35H72Q67 21 52 21Q29 21 29 50Q29 78 52 78Q62 78 67 74V57H51V46H91V57H84V82Q69 90 50 90Q10 90 10 50Q10 9 51 9Q66 9 74 16Z',
+  H:'M9 10H43V20H35V41H65V20H57V10H91V20H82V78H91V88H57V78H65V55H35V78H43V88H9V78H18V20H9Z',
+  I:'M26 10H74V21H60V77H74V88H26V77H40V21H26Z',
+  J:'M36 10H88V21H77V64Q77 90 45 90Q13 90 13 59H29Q30 77 45 77Q59 77 59 62V21H36Z',
+  K:'M9 10H43V20H34V45L59 20H53V10H89V20H80L54 45 81 78H91V88H54V78H61L41 55 34 62V78H43V88H9V78H17V20H9Z',
+  L:'M16 10H55V20H43V76H68L75 57H86L83 88H16V78H25V20H16Z',
+  M:'M5 10H35L50 52 65 10H95V20H87V78H95V88H64V78H71V33L53 82H46L28 33V78H35V88H5V78H13V20H5Z',
+  N:'M9 10H36L67 60V20H58V10H91V20H82V88H65L33 37V78H42V88H9V78H18V20H9Z',
+  O:'M50 8Q89 8 89 49Q89 90 50 90Q11 90 11 49Q11 8 50 8ZM50 21Q30 21 30 49Q30 77 50 77Q70 77 70 49Q70 21 50 21Z',
+  P:'M15 10H56Q86 10 86 34Q86 59 56 59H42V78H55V88H15V78H24V20H15ZM42 22V47H54Q68 47 68 34Q68 22 54 22Z',
+  Q:'M50 8Q88 8 88 47Q88 66 77 77L92 89H69L64 85Q57 87 50 87Q12 87 12 47Q12 8 50 8ZM50 21Q30 21 30 47Q30 73 49 74L39 63 50 55 65 67Q70 60 70 47Q70 21 50 21Z',
+  R:'M11 10H55Q84 10 84 33Q84 49 67 54L82 77L93 81V89H69L49 57H38V78H48V88H11V78H20V20H11ZM38 22V45H53Q66 45 66 33Q66 22 53 22Z',
+  S:'M80 10V35H69Q65 21 47 21Q33 21 33 30C33 43 84 36 84 64Q84 90 51 90Q35 90 25 83L16 89V62H27Q33 78 52 78Q67 78 67 68C67 53 16 62 16 33Q16 9 47 9Q63 9 72 15Z',
+  T:'M10 9Q50 15 90 9L88 37H77L73 23H59V77L70 80V89H30V80L41 77V23H27L23 37H12Z',
+  U:'M9 10H44V20H35V60Q35 77 50 77Q66 77 66 60V20H57V10H91V20H82V60Q82 90 49 90Q17 90 17 60V20H9Z',
+  V:'M6 10H43V20H34L51 69 68 20H59V10H94V20H85L59 88H40L15 20H6Z',
+  W:'M3 10H34V20H26L34 64 45 22H56L67 64 75 20H67V10H97V20H90L75 88H59L50 51 41 88H25L10 20H3Z',
+  X:'M8 10H44V20H36L51 39 65 20H58V10H91V20H83L60 48 83 78H92V88H56V78H64L49 58 34 78H42V88H8V78H16L40 49 17 20H8Z',
+  Y:'M7 10H42V20H35L51 43 66 20H59V10H93V20H85L59 56V78H70V88H30V78H41V56L15 20H7Z',
+  Z:'M17 10H84V23L38 76H70L74 61H85V88H15V75L61 22H31L28 37H17Z',
+  // Three of the founding clubs start with S. The Seagulls use the
+  // rounded S, the Sparks a sloping stroke and the Storm a cut corner.
+  스파크스:'M91 10L81 35H67L69 24H42L37 38 77 46 82 54 72 81 60 89H8L18 63H32L30 75H57L62 60 22 52 17 44 27 17 39 10Z',
+  스톰:'M27 10H73L84 21V36H67V25L63 22H37L33 26V37L38 41H71L84 53V76L72 88H27L15 76V62H32V72L36 76H63L67 72V59L62 55H28L16 44V21Z'
+};
 // City monograms, disambiguated where two clubs share the same city.
 const KIT_CITY_LETTERS={
   MLB:'NY B T BA TB CH CL D KC M H TX S A SA NE P AT MI W C SL MW CI PI LA SF SD AZ CO',
@@ -52,8 +130,7 @@ function kitStitchSpec(t,id){
   const first=name.split(/\s+/)[0];
   return {letters:kitCapInitial((t?.abbr||first===t?.city)?nick:first)};
 }
-// Only the optional legacy automatic mode classifies uploads. The default
-// uses the same artwork as the club badge regardless of colours or detail.
+// Only the optional automatic mode classifies uploaded images.
 function kitSingleThread(mark){
   if(mark.singleThread!=null)return mark.singleThread;
   const d=markPixels(mark);
@@ -74,8 +151,9 @@ function kitSingleThread(mark){
   return mark.singleThread=!!n&&holes<8&&sq.every((v,j)=>v/n-(sum[j]/n)**2<36**2);
 }
 function kitEmbroidery(kit,mark){
-  if(!kit?.mark||typeof document==='undefined')return null;
-  if(kit.upload){
+  const initial=kit?.stitch?.initial;
+  if((!kit?.mark&&!initial)||typeof document==='undefined')return null;
+  if(kit.upload&&!initial){
     const image=mark||kitMark(kit);
     // Never cache a substitute monogram while the actual image is loading.
     if(image&&!image.bad&&(!kit.autoCap||!image.ok||kitSingleThread(image)))return image;
@@ -83,13 +161,15 @@ function kitEmbroidery(kit,mark){
   const {shape,letters}=kit.stitch||{},[lg,id]=String(kit.key).split(':');
   const label=letters||(lg==='sch'?kit.name[0]:KIT_CITY_LETTERS[lg]?.split(' ')[id])||kitCapInitial(kit.name);
   const ink=cLum(kit.cap)>.64?'#182339':shape===6?'#ffce47':'#f4f3ec';
-  const key=JSON.stringify([ink,shape,shape==null?label:'']);
+  const glyph=initial&&label==='S'&&(kit.name==='스파크스'||kit.name==='스톰')?kit.name:label;
+  const key=JSON.stringify([ink,shape,shape==null?glyph:'',!!initial]);
   const cached=KIT_STITCH_CACHE.get(key);
   if(cached)return cached;
   const c=document.createElement('canvas');c.width=c.height=160;
   const g=c.getContext('2d');
   g.scale(1.6,1.6);
-  const path=KIT_STITCH_PATH[shape]&&new Path2D(KIT_STITCH_PATH[shape]);
+  const outline=initial?KIT_CAP_LETTERS[glyph]:KIT_STITCH_PATH[shape];
+  const path=outline&&new Path2D(outline);
   if(!path){
     g.font='900 86px Georgia, "Noto Serif CJK KR", serif';
     g.textBaseline='alphabetic';g.textAlign='center';g.lineJoin='round';
@@ -125,6 +205,7 @@ function kitEmbroidery(kit,mark){
   }
   g.putImageData(raised,0,0);
   c.ok=c.fit=c.stitched=true;
+  if(initial)c.initial=label;
   if(KIT_STITCH_CACHE.size>=96)KIT_STITCH_CACHE.delete(KIT_STITCH_CACHE.keys().next().value);
   KIT_STITCH_CACHE.set(key,c);
   return c;

@@ -7,6 +7,16 @@ function portrait29Collection(s){
   return s==='f8'?FACE8:s==='am'?FACE21:s==='p'?FACE6:s==='f7c'?FACE7.coach:FACE17;
 }
 function portrait29Add(s,sheet,ages,profile='KR',glasses=[]){
+  // In the standalone build, register these additions after v27 without
+  // unpacking the entire face collection just to display the title screen.
+  if(typeof foExtendEmbeddedTable==='function'){
+    const key={f8:'FACE8',am:'FACE21',p:'FACE6',f7c:'FACE7',f17:'FACE17'}[s];
+    if(key&&Object.getOwnPropertyDescriptor(window,key)?.get)
+      return foExtendEmbeddedTable(key,()=>portrait29Append(s,sheet,ages,profile,glasses));
+  }
+  portrait29Append(s,sheet,ages,profile,glasses);
+}
+function portrait29Append(s,sheet,ages,profile,glasses){
   const {ids}=portrait29Collection(s);
   for(let cell=0;cell<36;cell++){
     const row=Math.floor(cell/6),n=Array.isArray(profile)?profile[row]:profile;
@@ -93,6 +103,6 @@ function portrait29Sheets(a,b,kit){
   const im=faceImg('portrait29:'+id.sheet,FACE29_SHEETS[id.sheet]);
   if(!im)return [];
   const cs=b?208:128,photo={grid:6};
-  if(s!=='f8'&&kit)Object.assign(photo,{world:true,uniform:kit,mark:kitMark(kit)});
+  if(s!=='f8'&&kit)Object.assign(photo,{world:true,uniform:kit,mark:kitCapMark(kit)});
   return [{im,cs,cell:id.cell,cr:[0,0,cs,b?384:128,0],photo}];
 }
