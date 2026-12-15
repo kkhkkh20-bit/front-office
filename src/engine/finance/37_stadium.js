@@ -317,7 +317,7 @@ function fanSeasonRows(){
   const A=G.sea.fanRegular||fanAttendanceRows();
   return Object.fromEntries(G.teams.map(t=>{
     const c=popCity(t.city);
-    const fans=c?Math.round(10000*popFans(c)/Math.pow(Math.max(1,popClubs(t.city).length),.6)):null;
+    const fans=c?Math.round(fan30Base(t)):null; /* 12-16: includes the regional fan ratio (88d) */
     return [t.id,{...A[t.id],fans}];
   }));
 }

@@ -176,7 +176,8 @@ function leagueFanView(){
   if(!Object.hasOwn(H,G.year))H[G.year]=fanSeasonRows();
   const years=Object.keys(H).map(Number).sort((a,b)=>b-a), y=years.includes(UI.fanLeagueYear)?UI.fanLeagueYear:years[0];
   const mode=UI.fanLeague||'total', fans=mode==='fans', A=H[y], ranks=fanSeasonRanks(A), prev=fanSeasonRanks(H[y-1]);
-  const segTop=`<div class="seg sm">${[['total','관중 현황'],['fans','팬 현황'],['fan30','최근 30일']].map(([k,l])=>`<button data-a="fanLeague" data-v="${k}" class="${(k==='total'?mode==='total'||mode==='avg':k===mode)?'on':''}">${l}</button>`).join('')}</div>`;
+  const segTop=`<div class="seg sm">${[['total','관중 현황'],['fans','팬 현황'],['fan30','최근 30일'],['map','지역별 팬']].map(([k,l])=>`<button data-a="fanLeague" data-v="${k}" class="${(k==='total'?mode==='total'||mode==='avg':k===mode)?'on':''}">${l}</button>`).join('')}</div>`;
+  if(mode==='map')return `<div class="ws-scroll fan-league" tabindex="0">${csec('관중·팬 현황',fmMapView(segTop))}</div>`; /* 12-16 지역별 팬 (37f_fan_map) */
   if(mode==='fan30')return `<div class="ws-scroll fan-league" tabindex="0">${csec('관중·팬 현황',`<div class="row wrapr">${segTop}</div>`+fan30View())}</div>`;
   const avg=r=>r?.g?r.att/r.g:null, fmt=v=>Number.isFinite(v)?Math.round(v).toLocaleString('ko-KR'):'기록 없음';
   const delta=(a,b,s='')=>Number.isFinite(a)&&Number.isFinite(b)?(a>b?'+':'')+fmt(a-b)+s:'기록 없음';
@@ -201,5 +202,5 @@ function leagueFanView(){
     return cchCard(title,'',line);
   }).join('');
   return `<div class="ws-scroll fan-league" tabindex="0">${csec('관중·팬 현황',ctl+chart+table+
-    `<p class="small muted">${fans?'연고 도시 팬 규모와 같은 연고지 구단 수로 추정합니다. 순위 변화의 +는 상승입니다.':'정규시즌 홈경기 집계입니다. 점유율은 경기 당시 좌석 수 합계로 계산합니다.'}</p><h3>우리 구단 연도별 추이</h3><div class="cch-grid">${trend}</div>${fans?'':leagueAttTrend(H)}`)}</div>`;
+    `<p class="small muted">${fans?'연고 도시 팬 규모, 같은 연고지 구단 수, 지역별 팬 분포로 추정합니다. 순위 변화의 +는 상승입니다.':'정규시즌 홈경기 집계입니다. 점유율은 경기 당시 좌석 수 합계로 계산합니다.'}</p><h3>우리 구단 연도별 추이</h3><div class="cch-grid">${trend}</div>${fans?'':leagueAttTrend(H)}`)}</div>`;
 }

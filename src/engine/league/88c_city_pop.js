@@ -45,7 +45,8 @@ function popMktOf(city){ const c=popCity(city); return c?popMktOfFans(popFans(c)
 function popMktOfFans(f){ const ms=(typeof G!=='undefined'&&G&&G.pop&&G.pop.ms)||0; return Math.round(clamp(.47+.14*Math.log(Math.max(1,f))-ms,.7,1.35)*100)/100; }
 function popBlendW(y){ const s=(typeof G!=='undefined'&&G&&G.startY)||2026; return clamp(.1+.01*(y-s-1),.1,1); }
 /* t.market from the stored blend weight; RNG-free so load repairs (ciMigrate) can call it */
-function popMkt(t){ const P=typeof G!=='undefined'&&G&&G.pop; const b=t.mkt0??t.market, f=popDirMk(t); if(!P||!(P.w>0))return f<1?Math.round(b*f*1000)/1000:b; return Math.round(((1-P.w)*b+P.w*clamp(popMktModel(t.id)-(P.ms||0),.7,1.35))*f*1000)/1000; }
+/* 12-16 regional fan map (88d): fmMktApply x the club's fan ratio (1 = unchanged) */
+function popMkt(t){ const P=typeof G!=='undefined'&&G&&G.pop; const b=t.mkt0??t.market, f=popDirMk(t); if(!P||!(P.w>0)){ if(fmMk(t)!==1)return Math.round(fmMktApply(t,b*f)*1000)/1000; return f<1?Math.round(b*f*1000)/1000:b; } return Math.round(fmMktApply(t,((1-P.w)*b+P.w*clamp(popMktModel(t.id)-(P.ms||0),.7,1.35))*f)*1000)/1000; }
 /* 12-14 a club founded by a direct (under-the-bar) proposal starts small: market x0.88 in its first 1군 season, back to x1 over five seasons (t.dir.y = first season). Every other club 1 */
 function popDirMk(t,y){ if(!t||!t.dir)return 1; y=y??(typeof G!=='undefined'&&G?G.year:t.dir.y); return 1-.12*clamp((t.dir.y+5-y)/5,0,1); }
 /* growth anchor: if population growth lifts the league-average model above REF+ROOM, every club's model drops by the excess (relative markets kept, money level kept) */
@@ -76,6 +77,7 @@ function popYear(y){ if(typeof WORLD_BUILD!=='undefined'&&WORLD_BUILD)return; co
     c.st=C.length?1:Math.round(Math.min(.9,c.st+(.002+.006*e3)*(c.pop>=50?1:.5)*(boom?1.5:1))*1000)/1000;
     c.h=(c.h||[]).concat([[y,c.pop,c.fan]]).slice(-11); }); }
   if(y%10===0){ const D={}; for(const n in P.c)D[n]=P.c[n].pop; P.dec[y]=D; }
+  try{ fmYear(y); }catch(e){ console.error(e); } /* 12-16 regional fan map (88d): fan shares move once a season, before markets are set */
   P.y=y; popMarketAll(); }
 /* 10-season (or shorter) trend for a city: {pop,fan,dp (pop % change), df (fan %p change), yrs} */
 function popTrend(city){ const c=popCity(city); if(!c)return null; const h=c.h||[], o=h[0]; return {pop:c.pop,fan:c.fan,st:c.st,r:c.r,dp:o?(c.pop/o[1]-1)*100:0,df:o?(c.fan-o[2])*100:0,yrs:o?h[h.length-1][0]-o[0]:0}; }

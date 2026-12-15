@@ -324,6 +324,7 @@
       "src/engine/league/87_club_identity.js",
       "src/engine/league/88_league_rules.js",
       "src/engine/league/88c_city_pop.js",
+      "src/engine/league/88d_fan_map.js",
       "src/engine/league/89_league_expansion.js",
       "src/engine/league/89b_two_leagues.js",
       "src/engine/league/89c_league_race.js",
@@ -480,6 +481,7 @@
       "src/ui/players/36_roster_tab.js",
       "src/ui/players/36b_roster_syms.js",
       "src/ui/league/37_league_tab.js",
+      "src/ui/league/37f_fan_map.js",
       "src/ui/finance/38_finance_tab.js",
       "src/ui/finance/38c_fin_outlook.js",
       "src/ui/finance/38d_spend_help.js",
@@ -876,6 +878,7 @@
       "src/css/zz_features/99_roster_threads_1215.css",
       "src/css/zz_features/99_roster_traits_1215.css",
       "src/css/zz_features/99_award_scenes.css",
+      "src/css/zz_features/99_fan_map_1216.css",
       "src/css/components/99_controls_1215.css"
     ],
     "graphics": [

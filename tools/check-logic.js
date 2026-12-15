@@ -38562,6 +38562,59 @@ T('[12-16 양대리그 2단계] 분리 리그에서 구단주 대화·월간 보
   const yEnd=goalYearEnd(rankOf(X),null); ok(yEnd.lines.some(l=>l.includes('순위 목표('+nm+' 3위 이내) 달성')),'연말 목표 문구 '+yEnd.lines.join('/'));
   G.last={y,order,ps,tid:X}; G.history.push({...h,fins:{}}); const tr=G.teams.map(t=>t.trust); aiOwnerYear(G.history[G.history.length-1]); ok(G.teams.every(t=>Number.isFinite(t.trust)),'AI 구단주 결산');
   mgrFireOff(); ok(!G.news.some(n=>/시즌 (8|9|1\\d)위/.test(n.b||n.body||'')&&/감독/.test(n.t||n.title||'')),'감독 경질 기사에 합산 순위가 없다'); });
+/* 12-16 regional fan map (88d): helpers for the [12-16 지역 팬] group */
+const FM_T={ ord(G0,X,R){ const ids=[X,...G.teams.map(t=>t.id).filter(i=>i!==X)]; return ids.map(tid=>({tid,w:72,l:72,t:0})); },
+  season(X,R,champ=true){ const y=G.year; G.history.push({y,order:FM_T.ord(G,X,R),champ:champ?X:R,runner:champ?R:X}); G.year++; popYear(y); },
+  small(){ return [...G.teams].filter(t=>popClubs(t.city).length===1).sort((a,b)=>popFans(popCity(a.city))-popFans(popCity(b.city))||a.id-b.id)[0]; },
+  old(t){ const c=popCity(t.city); return 10000*popFans(c)/Math.pow(Math.max(1,popClubs(t.city).length),.6); },
+  near(t,V){ const S=new Set(FM_ADJ[fmSido(t.city)]); return sum(Object.values(V.city).filter(c=>S.has(c.sido)).map(c=>c.v)); },
+  far(t,V){ const r=popReg(t.city,t), S=new Set([fmSido(t.city),...FM_ADJ[fmSido(t.city)]]); return sum(Object.keys(V.city).filter(c=>!S.has(V.city[c].sido)&&popReg(c)!==r).map(c=>V.city[c].v)); } };
+T('[12-16 지역 팬] 첫해 팬 수·시장 규모는 지금과 같고(구단마다 ±3% 이내, 실제로는 같은 값) 새 게임에는 G.fmap이 없다',()=>{ fresh(); ok(!G.fmap,'새 게임 세계에 G.fmap이 생김');
+  const m0=G.teams.map(t=>t.market), b0=G.teams.map(t=>FM_T.old(t));
+  G.teams.forEach((t,i)=>{ ok(fmRatio(t.id)===1,'저장 없을 때 비율 '+fmRatio(t.id)); ok(fan30Base(t)===b0[i],t.city+' 추정 팬 '+fan30Base(t)+' vs '+b0[i]); ok(popMkt(t)===popMkt(t),'시장'); });
+  popInit(); fmInit(); ok(!!G.fmap,'변환 후 G.fmap 없음');
+  G.teams.forEach((t,i)=>{ const r=fmRatio(t.id), b=fan30Base(t), v=fmView(t.id); ok(Math.abs(b/b0[i]-1)<=.03&&r===1,t.city+' 첫해 '+b0[i]+'→'+b+' 비율 '+r); ok(t.market===m0[i],'시장 규모 바뀜');
+    ok(Math.abs(v.tot-b)<=1,t.city+' 지도 합계 '+v.tot+' vs 추정 팬 '+b); ok(v.prev===null,'첫해에는 지난 시즌 값 없음');
+    const top=v.sido[0]; ok(top.k===fmSido(t.city),t.city+' 연고 시·도가 가장 커야 함 '+top.k);
+    ok(Object.values(v.city).every(c=>c.v>0),t.city+' 전국에 얇게 퍼져야 함'); });
+  const F=fanSeasonRows(); ok(G.teams.every(t=>F[t.id].fans===Math.round(fan30Base(t))),'팬 현황 = 추정 팬'); });
+T('[12-16 지역 팬] 작은 시장 구단이 우승을 이어 가면 여러 시즌에 걸쳐 인근·전국 팬이 늘고, 한 번 우승으로는 조금만 는다',()=>{ fresh(); popInit(); const X=FM_T.small(), R=G.teams.find(t=>t.id!==X.id).id;
+  const b0=fan30Base(X), m0=X.market, V0=fmView(X.id), n0=FM_T.near(X,V0), f0=FM_T.far(X,V0), L=[], r0=__rngCalls();
+  for(let k=0;k<8;k++){ FM_T.season(X.id,R); const V=fmView(X.id); const Fm=G.fmap; delete G.fmap; const mx=popMkt(X), bx=fan30Base(X); G.fmap=Fm; L.push({r:fmRatio(X.id),b:fan30Base(X),m:X.market,mx,bx,n:FM_T.near(X,V),f:FM_T.far(X,V),d:V.tot-V.prev}); }
+  ok(__rngCalls()===r0,'주 난수 사용 '+(__rngCalls()-r0));
+  console.log('    '+X.city+' 연속 우승: 시즌별 팬 비율 '+L.map(x=>x.r.toFixed(3)).join(',')+' · 추정 팬 '+Math.round(b0)+'→'+L.map(x=>Math.round(x.b)).join(',')+' · 시장 '+m0+'→'+L.map(x=>x.m).join(','));
+  console.log('    지역 팬 없을 때: 추정 팬 '+L.map(x=>Math.round(x.bx)).join(',')+' · 시장 '+L.map(x=>x.mx).join(',')+' · 관중 수요(시장^0.5) '+L.map(x=>'+'+((Math.sqrt(x.m/x.mx)-1)*100).toFixed(1)+'%').join(','));
+  console.log('    인근 시·도 팬 '+Math.round(n0)+'→'+L.map(x=>Math.round(x.n)).join(',')+' · 먼 지역 '+Math.round(f0)+'→'+L.map(x=>Math.round(x.f)).join(','));
+  ok(L[0].r>1&&L[0].r<1.12,'한 번 우승에 너무 많이 옮김 '+L[0].r); ok(L[2].r>L[0].r+.05&&L[5].r>L[2].r&&L[7].r>=L[5].r,'여러 시즌에 걸쳐 늘어야 함 '+L.map(x=>x.r.toFixed(3)));
+  ok(L[2].n>n0*1.15&&L[5].n>L[2].n,'인근 팬 '+n0+'→'+L.map(x=>Math.round(x.n))); ok(L[2].f>f0*1.15&&L[5].f>L[2].f,'전국 팬 '+f0+'→'+L.map(x=>Math.round(x.f)));
+  ok(L.every(x=>x.d>0),'지난 시즌 대비 증가 '+L.map(x=>Math.round(x.d))); ok(L[7].r<=FM_HI&&X.market<=Math.max(m0,FM_MKT_CAP)+.06,'상한 '+L[7].r+' '+X.market);
+  /* 긴 부진: 줄지만 연고 기본 팬은 남는다 */
+  const Y=G.teams.find(t=>t.id!==X.id&&popClubs(t.city).length===1&&t.id!==R); for(let k=0;k<15;k++){ const y=G.year; const ids=[...G.teams.map(t=>t.id).filter(i=>i!==Y.id),Y.id]; G.history.push({y,order:ids.map(tid=>({tid,w:72,l:72,t:0})),champ:ids[0],runner:ids[1]}); G.year++; popYear(y); }
+  const V=fmView(Y.id), rs=fmShares(Y.id)[Y.city], ref=fmRefShares(Y.id)[Y.city]; ok(fmRatio(Y.id)<.97&&fmRatio(Y.id)>=FM_LO,'부진 비율 '+fmRatio(Y.id)); ok(rs>ref*.8,'연고 기본 팬 '+rs+' / '+ref); ok(V.sido[0].k===fmSido(Y.city),'연고 시·도가 여전히 1위'); });
+T('[12-16 지역 팬] 지역 팬 파이는 보존된다: 도시마다 구단 몫 합이 1을 넘지 않고, 늘어난 팬은 다른 구단·무소속 팬에게서 온다',()=>{ fresh(); popInit(); fmInit(); const X=FM_T.small(), R=G.teams.find(t=>t.id!==X.id).id, F=G.fmap;
+  const tot=i=>sum(Object.keys(F.s).map(id=>F.s[id][i])), C=F.c.slice(), a0=C.map((c,i)=>tot(i)), mine0=F.s[X.id].slice(), oth0=C.map((c,i)=>tot(i)-mine0[i]);
+  for(let k=0;k<5;k++)FM_T.season(X.id,R); ok(G.fmap.c.join()===C.join(),'도시 목록');
+  C.forEach((c,i)=>{ const t1=tot(i), m1=F.s[X.id][i], o1=t1-m1; ok(t1<=1+1e-9&&Object.keys(F.s).every(id=>F.s[id][i]>=0),c+' 합 '+t1); if(m1>mine0[i]+1e-6)ok(o1+(1-t1)<oth0[i]+(1-a0[i])+1e-9,c+' 늘어난 몫이 생겨남'); });
+  const big=C.findIndex(c=>c!==X.city&&popClubs(c).length===1&&FM_ADJ[fmSido(X.city)].includes(fmSido(c))); if(big>=0){ const o=popClubs(C[big])[0].id; ok(F.s[o][big]<fmRefShares(o)[C[big]],'인근 연고 구단 몫이 줄어야 함 '+C[big]); }
+  const P=popGet(); const pie=sum(C.map(c=>popFans(P.c[c])*10000)), fans=sum(C.map((c,i)=>tot(i)*popFans(P.c[c])*10000)); ok(fans<=pie+1,'전국 팬 합 '+fans+' > '+pie);
+  /* 큰 시장 구단 우승은 비율로 덜 늘고 시장 상한을 넘지 않는다 */
+  fresh(); popInit(); const B=[...G.teams].sort((a,b)=>FM_T.old(b)-FM_T.old(a)||a.id-b.id)[0], S=FM_T.small(); for(let k=0;k<8;k++)FM_T.season(B.id,S.id); const rb=fmRatio(B.id);
+  fresh(); popInit(); const S2=FM_T.small(); for(let k=0;k<8;k++)FM_T.season(S2.id,B.id); const rs=fmRatio(S2.id);
+  console.log('    8시즌 연속 우승 팬 비율: 큰 시장 '+B.city+' '+rb.toFixed(3)+' · 작은 시장 '+S2.city+' '+rs.toFixed(3)); ok(rb<rs,'큰 시장이 더 빨리 큼'); ok(G.teams.every(t=>t.market<=Math.max(t.mkt0??t.market,FM_MKT_CAP)+.001),'시장 상한'); });
+T('[12-16 지역 팬] 옛 저장 변환은 멱등이고 난수가 없으며, 같은 해 두 번 적용·저장 왕복·읽기에서 상태가 바뀌지 않는다',()=>{ fresh(); popInit(); const r0=__rngCalls(); delete G.fmap;
+  const a=JSON.stringify(fmInit()); fmInit(); ok(JSON.stringify(G.fmap)===a,'두 번 변환하면 달라짐'); migrateDraft(); ok(JSON.stringify(G.fmap)===a,'불러오기 변환 뒤 달라짐'); ok(__rngCalls()===r0,'주 난수 사용');
+  const X=FM_T.small(), R=G.teams.find(t=>t.id!==X.id).id; FM_T.season(X.id,R); const s1=JSON.stringify(G.fmap), mk=G.teams.map(t=>t.market); popYear(G.year-1); fmYear(G.year-1); ok(JSON.stringify(G.fmap)===s1,'같은 해 두 번 적용됨');
+  const g=JSON.stringify(G); fmView(X.id); fmRatio(X.id); fan30Base(X); fanSeasonRows(); G.teams.forEach(t=>popMkt(t)); ok(JSON.stringify(G)===g,'읽기가 상태를 바꿈'); popMarketAll(); ok(G.teams.every((t,i)=>t.market===mk[i]),'시장 다시 계산하면 다름');
+  const L=JSON.parse(JSON.stringify(G.fmap)); ok(JSON.stringify(L)===s1,'저장 왕복');
+  const W0=WORLD_BUILD; WORLD_BUILD=1; const y=G.year; G.history.push({y,order:FM_T.ord(G,X.id,R),champ:X.id,runner:R}); G.year++; fmYear(y); WORLD_BUILD=W0; ok(JSON.stringify(G.fmap)===s1,'세계 생성 중에 바뀜');
+  ok(__rngCalls()===r0,'주 난수 사용 '+(__rngCalls()-r0)); });
+T('[12-16 지역 팬] 사용자 구단과 AI 구단은 같은 규칙: 자리를 바꿔도 같은 결과, 연고 이전·새 구단도 파이 안에서 처리',()=>{ fresh(); popInit(); const X=FM_T.small(), R=G.teams.find(t=>t.id!==X.id).id;
+  const u0=G.user; G.user=X.id; for(let k=0;k<3;k++)FM_T.season(X.id,R); const a=JSON.stringify(G.fmap);
+  fresh(); popInit(); G.user=G.teams.find(t=>t.id!==X.id&&t.id!==R).id; for(let k=0;k<3;k++)FM_T.season(X.id,R); ok(JSON.stringify(G.fmap)===a,'사용자 여부로 달라짐'); void u0;
+  /* 연고 이전: 이전 직후에는 중립(1), 다음 결산에서 새 연고 기본 팬 60%부터 */
+  const t=team(X.id), to=Object.keys(G.pop.c).find(c=>!popClubs(c).length&&G.pop.c[c].pop>=40); t.city=to; ok(fmRatio(t.id)===1,'이전 직후 중립');
+  FM_T.season(R,X.id,true); const F=G.fmap, i=F.c.indexOf(to); ok(F.h[t.id]===to&&F.s[t.id][i]>=FM_RELOC*fmRefShares(t.id)[to]*.99,'새 연고 기본 팬 '+F.s[t.id][i]); ok(F.c.every((c,j)=>sum(Object.keys(F.s).map(id=>F.s[id][j]))<=1+1e-9),'이전 뒤 파이');
+  const v=fmView(t.id); ok(Number.isFinite(v.tot)&&v.tot>0,'이전 뒤 지도'); });
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
