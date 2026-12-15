@@ -7,9 +7,31 @@ function fillRoster(tid,min){
 }
 /* AI 구단 육성선수 한도: 우리와 같은 규정 한도(YS_MAX). 예전 8명은 사람 단장만 유망주를 더 쌓을 수 있었다(AI 동등) */
 const AI_YS_MAX=YS_MAX;
+// Protect the projected starters and a playable reserve down the middle.
+// Include today's healthy cover so a player returning soon doesn't leave the
+// manager without a catcher in the meantime. A mandatory trim still finishes
+// when no unprotected cut is available.
+function aiRosterGuard(tid,board){
+  if(!aiRecruitOn(tid))return null;
+  board=board||aiRecruitBoard(tid);
+  const t=team(tid), keep=new Set([...board.core,...trProsCore(t),...cpIds(tid)]);
+  for(const id of t.mpick?.ids||[]){
+    const p=G.players[id];
+    if(p?.team===tid&&aiMpickMult(p)>1)keep.add(id);
+  }
+  for(const p of domestic(tid))if(p.age<=25&&p.relT!=null&&p.mvD>=G.day-90)keep.add(p.id);
+  const active=playersOf(tid).filter(p=>!p.ys&&healthy(p));
+  for(const k of ['C','SS','CF','SP']){
+    const eligible=active.filter(p=>k==='SP'?p.isP&&(isSP(p)||isSPr(p)):!p.isP&&aiBatRoles(p).includes(k))
+      .map(p=>({id:p.id,v:slotGain(k,aiRecruitView(p))})).sort((a,b)=>b.v-a.v);
+    for(const p of eligible.slice(0,k==='SP'?spRotationSize(tid)+1:2))keep.add(p.id);
+  }
+  return keep;
+}
 function trimRoster(tid,max){
   let ps=playersOf(tid).filter(p=>!p.foreign&&!p.ys); const out=[]; max=(max||ROSTER_MAX)-(rosterN(tid)-ps.length); /* 정원은 rosterN과 같은 기준(국가대표 차출 포함, 부상 대체를 둔 재활 외국인 제외, 검수 11-09zx) */ const ysCap=tid===ME()?YS_MAX:AI_YS_MAX;
-  const keep=p=>relKeep(p)+(team(tid).mode==='contend'?(p.age>=26?1:0):(p.age<=24?1:0));
+  const guard=ps.length>max?aiRosterGuard(tid):null;
+  const keep=p=>relKeep(p)+(guard?.has(p.id)?20:0)+(team(tid).mode==='contend'?(p.age>=26?1:0):(p.age<=24?1:0));
   const F=emgFloor(tid); /* sched-pitch 12-14: never cut a club below the healthy pitcher/position-player floor the league rescue tops it up to (07e); it would cut the emergency signings again the next day */
   while(ps.length>max){ ps.sort((a,b)=>keep(a)-keep(b)); const i=ps.findIndex(q=>!F.held(q)); if(i<0)break; const p=ps.splice(i,1)[0]; out.push(p); F.drop(p); if(p.age<=24&&ysOk(p)&&p.pot-ovr(p)>=8&&ysN(tid)<ysCap){ ysSet(p); } /* 사용자와 같은 전환 조건(다음 시즌 계약 선수 제외, 검수 11-07) */ else { const c=relCost(p).tot; if(c>0)ledger(tid,'rel',c); /* 다른 방출과 같은 기준(ME): 야인 기간 전 구단 정리분이 우리 장부(G.spend)로 새지 않게(AI 규칙 동등 11-19) */ /* 일반 방출과 같은 잔여 연봉 정산(검수 11-05: AI가 계약 부담을 공짜로 없앴다) */ if(relGoFree(p))toFree(p,`${tname(tid)}에서 방출`,c); else retireOut(p,`${tname(tid)}에서 방출된 뒤 은퇴`); } }
   return out;
@@ -22,7 +44,7 @@ const aiRoom=()=>typeof G!=='undefined'&&G&&G.sq1211?SQ_AI_ROOM:AI_ROOM; /* 12-1
 function deadwoodList(tid){ const all=domestic(tid).filter(p=>!p.ys).sort((a,b)=>relKeep(a)-relKeep(b)||a.id-b.id), low=new Set(all.slice(0,12).map(p=>p.id));
   return all.filter(p=>low.has(p.id)&&!(p.joinY>=G.year-1)&&!milServing(p)&&p.age>=24&&(p.age>=30||p.pot<=ovr(p)+3)&&relCost(p).tot<=200); }
 function aiDeadwood(tid,dlg){ if(WORLD_BUILD||(tid===ME()&&!dlg)||period()==='post')return 0; /* dlg: the user club's delegated roster upkeep (72_delegate rostWeek) */ let n=Math.min(3,rosterN(tid)-(ROSTER_MAX-aiRoom())); if(n<=0)return 0;
-  const C=deadwoodList(tid); let k=0;
+  const guard=aiRosterGuard(tid), C=deadwoodList(tid).filter(p=>!guard?.has(p.id)); let k=0;
   const F=emgFloor(tid); for(const p of C.filter(q=>!F.held(q)&&F.drop(q)).slice(0,n)){ const c=relCost(p).tot; if(c>0)ledger(tid,'rel',c); if(relGoFree(p))toFree(p,`${tname(tid)}에서 방출`,c); else retireOut(p,`${tname(tid)}에서 방출된 뒤 은퇴`); k++; }
   return k; }
 /* AI 구단 겨울 정리: 육성선수는 25세가 넘거나 한도를 넘으면 내보낸다(실제 구단도 해마다 10명 안팎을 정리한다).

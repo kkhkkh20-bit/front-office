@@ -117,6 +117,8 @@
       "src/engine/staff/24_coaches.js",
       "src/engine/media/25_gm_events.js",
       "src/engine/market/26_trade_ai.js",
+      "src/engine/market/26b_club_needs.js",
+      "src/engine/market/26c_club_payroll.js",
       "src/engine/career/gms/01_gm_people.js",
       "src/engine/career/gms/02_gm_voice.js",
       "src/engine/career/gms/03_gm_relations.js",

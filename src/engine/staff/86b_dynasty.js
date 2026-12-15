@@ -49,7 +49,13 @@ function domFaMul(t,p,ai){ if(!t||!p||t.id===ME()&&!ai)return 1; const L=domLead
   const hit=p.faFrom===L.tid||(F&&F.tgt&&F.tgt[L.tid]===p.id)||(F&&L.tid===G.user&&!G.unemp&&F.offers&&F.offers[p.id])||(F&&F.ai&&F.ai[p.id]&&F.ai[p.id][L.tid]); if(!hit||!D)return 1;
   const rk=rivalK(t,L.tid); return 1+.12*rk*Math.min(2,L.s); }
 /* 우승 프리미엄: 독주 구단 선수의 연봉 인상·FA 요구액이 오른다 */
-function domPrem(tid){ const s=domOf(tid); return s>=DOM_TH?1+.05*Math.min(2,s):1; }
+function domPrem(tid,p){
+  const s=domOf(tid);
+  if(s<DOM_TH)return 1;
+  // Move part of a repeat contributor's premium into the annual assessment.
+  // FA requests already include the winner's demand on top of the team rate.
+  return Math.min(1.15,1+.05*Math.min(2,s)+(p&&p.team===tid?.05*winRepeatShare(p):0));
+}
 /* 독주 구단이 바깥 FA를 데려올 때 선수 쪽 기대(더 큰 계약을 원한다): 제안 점수에 곱한다 */
 function domFaPull(p,tid){ const s=domOf(tid); return s>=DOM_TH&&tid!==p.faFrom?1-.04*Math.min(2,s):1; }
 /* 소식: 독주가 시작되면(시즌 뒤 FA 공시, 7월 1일) 한 번씩 리그 소식으로 알린다 */

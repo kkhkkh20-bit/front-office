@@ -31,6 +31,82 @@ function aiTalkWeek(){ const per=period(); if(per==='off'||!G.teams)return 0; le
     n+=done;
   }
   return n; }
+// Use the GM's ordinary two requests and the manager's acceptance odds.
+// A new manager can make a new decision immediately.
+function aiPactB(tid,p){
+  const P=G.teams?.[tid]?.aiPact;
+  if(!P||P.y!==G.year||p.team!==tid||!aiRecruitOn(tid))return 0;
+  const x=P.t.find(o=>o.id===p.id);
+  if(!x?.b||p.promise||sqMgOn(p)||period()!=='season')return 0;
+  const m=G.mgr?.[tid];
+  return m&&!m.interim&&P.mid===m.id?x.b:0;
+}
+function aiPactReview(t){
+  const tid=t.id, m=G.mgr?.[tid], prev=t.aiPact;
+  if(!aiRecruitOn(tid)||!m||m.interim||period()!=='season')return;
+  if(prev?.y===G.year&&prev.mid===m.id&&G.day-prev.day<30)return;
+  const d=depth(tid), reg=new Set([...d.start,...d.sp,...d.pen.slice(0,4)].map(p=>p.id));
+  const pl=planOf(t), race=pl==='win', dev=pl==='build'||pl==='tight', pool=[];
+  for(const p of domestic(tid)){
+    if(p.age>25||reg.has(p.id)||p.promise||sqMgOn(p)||p.hold||p.listed||p.aiListed||
+       !mgrReinforceReady(p,tid)||entryOn()&&!p.e1&&!canUp(p))continue;
+    const grade=aiYouthGrade(t,p), now=ovr(p), slot=pSlot(p);
+    if(grade<54||grade-now<5||now<(race?46:42))continue;
+    const regular=slot==='SP'?d.sp[d.sp.length-1]:slot==='RP'?d.pen[3]:d.ln[slot];
+    const gap=regular?ovr(regular)-now:0, form=mgrForm(tid,p);
+    if(gap>(race?2:dev?5:4)+clamp(form,-2,1)||form< -2)continue;
+    const priority=cpIds(tid).includes(p.id)||aiMpickMult(p)>1;
+    const score=grade-.4*(p.age-20)-1.6*Math.max(0,gap)+form+(priority?3:0);
+    pool.push({p,slot,gap,score});
+  }
+  const choices=[], slots=new Set();
+  for(const {p,slot,gap} of pool.sort((a,b)=>b.score-a.score||a.p.id-b.p.id)){
+    if(slots.has(slot))continue;
+    const ch=pactChance(m,gap,false), r=u01('aiPact:'+tid+':'+m.id+':'+G.day,p.id);
+    choices.push({id:p.id,slot,...pactResult(ch,r)});
+    slots.add(slot);
+    if(choices.length===2)break;
+  }
+  // Preserve a successful agreement until another is made. Stop pushing
+  // if the player is slumping, unavailable, has left or changed position.
+  if(!choices.length&&prev?.y===G.year&&prev.mid===m.id){
+    for(const x of prev.t){
+      const p=G.players[x.id];
+      if(x.b&&reg.has(x.id)&&mgrReinforceReady(p,tid)&&pSlot(p)===x.slot&&mgrForm(tid,p)>=-2)choices.push(x);
+    }
+  }
+  t.aiPact={y:G.year,mid:m.id,day:G.day,t:choices};
+}
+function aiPactWeek(){
+  if(!aiWinOn()||period()!=='season')return;
+  for(const t of G.teams)aiPactReview(t);
+}
+// Spend remaining weekly interviews on blocked prospects. Count the core
+// and previous requests against the same four places as the human GM.
+function aiFarmTalks(tid,room,log){
+  if(!room||!aiRecruitOn(tid)||period()!=='season'||G.flOn===false||G.day<G.cal.open+7)return 0;
+  const t=team(tid), free=Math.min(room,FUTREQ_MAX-futReqList(tid).length);
+  if(free<=0)return 0;
+  const pool=[];
+  for(const p of domestic(tid)){
+    if(p.age>25||p.e1||p.ys||p.promise||sqMgOn(p)||p.hold||p.susp>G.day||p.listed||p.aiListed||
+       !futReqAvailable(p)||futReqCandidate(p)||talkUsed(p,'futreq')||aiPactB(tid,p)>0&&G.day-t.aiPact.day<14)continue;
+    const grade=aiYouthGrade(t,p), gap=grade-ovr(p), backed=aiMpickMult(p)>1;
+    if(!backed&&(grade<55||gap<7))continue;
+    pool.push({p,v:grade+Math.min(18,gap)*.2-(p.age-20)*.6+(backed?5:0)});
+  }
+  let done=0;
+  for(const {p} of pool.sort((a,b)=>b.v-a.v||a.p.id-b.p.id).slice(0,free)){
+    const before=p.mor;
+    const r=withRng(rngHash('aiFarm',G.day,tid,p.id),()=>aiTalkApply(p,'futreq'));
+    if(!r||r.d<=0)continue;
+    const L=log.n[tid]=log.n[tid]||{};
+    L.futreq=(L.futreq||0)+1;
+    log.d[tid]=(log.d[tid]||0)+(p.mor-before);
+    done++;
+  }
+  return done;
+}
 function aiTalkClub(tid,log,delegated=false){
   if(!delegated)mgrOffice.aiCare(tid);
   const seen=new Set(); let done=0;
@@ -46,6 +122,7 @@ function aiTalkClub(tid,log,delegated=false){
     L[x.k]=(L[x.k]||0)+1;
     log.d[tid]=(log.d[tid]||0)+(x.p.mor-before);
   }
+  if(!delegated)done+=aiFarmTalks(tid,AI_TALK_N-done,log);
   return done;
 }
 /* 팀 분위기가 나쁠 때: 분위기를 흐리는 선수 가운데 주축이 아닌 선수를 매물로(국내 선수·거부권 없음·최근 이적 아님) */

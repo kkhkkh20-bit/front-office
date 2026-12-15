@@ -10,7 +10,10 @@ function aiTradeReason(A,B,give,get,cash=0,pk=null){
   if(save>=Math.max(500,oldPay*.25)&&(planOf(A)==='tight'||aiStrapped(A)))return '연봉 부담 절감';
   const lateral=give.length===1&&get.length===1&&pSlot(give[0])===pSlot(get[0])&&Math.abs(ovr(give[0])-ovr(get[0]))<=3&&Math.abs(give[0].age-get[0].age)<=2;
   if(lateral)return null;
-  if(get.some(p=>needScore(A.id,p)>0&&slotGain(pSlot(p),p)>=slotBase(A.id,pSlot(p))+2))return '약한 포지션 보강';
+  if(aiRecruitOn(A.id)){
+    const board=aiTradeBoard(A.id);
+    if(get.some(p=>aiRecruitReady(p,G.day+projBack(),A.id)&&aiRecruitFit(board,p,seenDelta(A,p)).gain>=2))return '약한 포지션 보강';
+  }else if(get.some(p=>needScore(A.id,p)>0&&slotGain(pSlot(p),p)>=slotBase(A.id,pSlot(p))+2))return '약한 포지션 보강';
   if(get.some(p=>p.listed||p.aiListed||(!startersOf(B.id).has(p.id)&&needScore(B.id,p)<=0)))return '상대 구단의 여유 자원 영입';
   const out=sum(give.map(p=>tval(A,p,'out')))+cashVal(A,cash)+sum((pk?.give||[]).map(k=>pkVal(A,k)));
   const inc=stackIn(get.map(p=>tval(A,p,'in')))+sum((pk?.get||[]).map(k=>pkVal(A,k)));

@@ -74,7 +74,7 @@ function freeOpen(){ return period()!=='post'&&!preSettle(); } /* 국내 무적 
 function domesticRegN(tid,nextOnly=false){ return nextOnly?rosterProj(tid):Math.max(rosterN(tid),rosterProj(tid)); }
 function domesticRosterWhy(tid,nextOnly=false){ return rosterFullMsg(tid,nextOnly); } /* 내역은 rosterFullMsg(지금 + 합류 예정 = 다음 개막, 카페 11-20) */
 /* 같은 금액·적용 시즌의 상한 검사를 화면·직접 계약·AI 후보 선정이 함께 사용한다. 조회는 결재 효과를 적용하지 않는다. */
-function domesticCapCheck(p,tid,sal,key,s=sponSeason()){ const after=capPayWith(tid,p.id,sal,s).tot, before=capPayWith(tid,null,null,s).tot; return tid===ME()?capOwnerCheck(after,before,s,key):aiCapTake(tid,after,before,s); }
+function domesticCapCheck(p,tid,sal,key,s=sponSeason()){ const X=WORLD_BUILD>0?{ids:new Set(),amt:0}:postCapOut(tid,s), sk=X.ids.size?X.ids:null; const after=capPayWith(tid,p.id,sal,s,sk).tot, before=capPayWith(tid,null,null,s,sk).tot; return postCapNote(tid===ME()?capOwnerCheck(after,before,s,key):aiCapTake(tid,after,before,s),X); } /* 12-15: pending postings count as leaving */
 function domesticCapWhy(c){ return c&&(c.hard||c.ok===false)?(c.msg||'구단주 허용 한도를 넘거나 긴축 중이라 이 연봉으로 계약할 수 없습니다.'):''; }
 /* Funds for an unsigned-player contract (review 12-05 #59/#60). Three budgets on (19d): the compensation to the old club comes from the 영입 예산 and the salary must fit the 연봉 예산,
    the same split as the FA market (faFundsCheck). Old pool (world build, budgets off): the old combined check. Same rule for our club and AI; no RNG */
@@ -92,7 +92,7 @@ function freeWhy(p,tid=G.user){ if(!isFree(p))return '계약할 수 없는 선�
   { const fw=freeFaWhy(p,tid,freeAsk(p,tid)); if(fw)return fw; }
   return domesticRosterWhy(tid)||domesticCapWhy(domesticCapCheck(p,tid,freeAsk(p,tid),'free'+p.id)); }
 function signFree(id,tid){ if(tid==null&&userRole()!=='pro')return USER_ROLE_MSG; /* audit 12-13: the user's own signing; AI calls name the club */ tid=tid??G.user; const p=G.players[id], why=freeWhy(p,tid); if(why)return why;
-  const sal=freeAsk(p,tid), cc=domesticCapCheck(p,tid,sal,'free'+p.id); freeFaSettle(p,tid); /* 상한 결재(13_roster capOwnerCheck) */ p.team=tid; p.sal=sal; p.yrs=1; p.joinY=undefined; delete p.tryK; delete p.retOwn; if(p.relBan){ delete p.relBan[tid]; if(!Object.keys(p.relBan).length)delete p.relBan; } const yrs=G.year-p.freeSince; delete p.freeSince; delete p.freeDay; p.mor=clamp((p.mor??55)+8,0,100); mvLog('무적 영입',p,null,tid,`연 ${money(sal)}`,sal);
+  const sal=freeAsk(p,tid), cc=domesticCapCheck(p,tid,sal,'free'+p.id); postCapMark(tid,p.id); freeFaSettle(p,tid); /* 상한 결재(13_roster capOwnerCheck) */ p.team=tid; p.sal=sal; p.yrs=1; p.joinY=undefined; delete p.tryK; delete p.retOwn; if(p.relBan){ delete p.relBan[tid]; if(!Object.keys(p.relBan).length)delete p.relBan; } const yrs=G.year-p.freeSince; delete p.freeSince; delete p.freeDay; p.mor=clamp((p.mor??55)+8,0,100); mvLog('무적 영입',p,null,tid,`연 ${money(sal)}`,sal);
   story(p,`${tname(tid)}와(과) 계약 (무적 선수, 연 ${money(sal)})`,'move');
   milLate(p,tid); /* 무적으로 해를 넘겨 새해 입대 검사를 피한 선수(검수 11-08) */
   if(cc)capOwnerOk(cc,`무적 선수 ${p.name} 영입`);
@@ -120,10 +120,93 @@ function faLeftAi0(){ const L=freeList().filter(p=>p.faLeft).sort((a,b)=>ovr(b)-
     let best=null; for(const t of G.teams){ if(t.id===ME()||t.id===F.from||freeWhy(p,t.id))continue; let w=0; try{ w=faWorth(t,p); }catch(e){ continue; } const s=w-freeAsk(p,t.id)-faLeftComp(p,t.id)/2; if(s>0&&(!best||s>best.s))best={t,s}; }
     if(best)signFree(p.id,best.t.id); } }
 /* 매달 1일: 부상자가 많거나 자리가 빈 AI 구단은 쓸 만한 무적 선수를 데려간다 */
+// A released prospect can be worth a roster place before he can beat a
+// veteran. Use the same age limit and scouting error as the trade desk.
+// A waiver inherits the existing contract, including a pending extension.
+function aiReleasedValue(t,p,w){
+  if(!p||p.team!=null||p.foreign||p.prospect||p.ys||p.faLeft||p.age>25||
+     !t||!aiRecruitOn(t.id)||t.id===G.user&&!G.unemp||t.cash<0)return 0;
+  const from=w?.from??p.relT;
+  if(from==null||from===t.id||p.relBan?.[t.id]>G.day||planOf(t)==='tight'||
+     !aiRecruitReady(p,G.day+projBack(),t.id))return 0;
+  const current=ovr(p)+seenDelta(t,p), scout=potAI(p)+potSeenD(t,p);
+  const rebuild=planOf(t)==='build'||planOf(t)==='next';
+  const bar=(rebuild?51:53)+Math.max(0,p.age-22);
+  if(!(scout>=bar&&scout-current>=6&&current>=(p.age<=22?32:36)))return 0;
+  const c=w?.c, cost=c?Math.max(c.sal||0,c.extNext?.annual||0)+
+    (c.capB?.a||0)+Math.round((c.extNext?.terms?.bonus||0)/Math.max(1,c.extNext?.years||1)):freeAsk(p,t.id);
+  if(!(cost<=Math.max(MIN_SAL*3,capOf(sponSeason())*.012))||
+     c&&(c.yrs>2||c.extNext?.years>2||c.ntc||c.pOut||c.postC))return 0;
+  return scout-bar+Math.min(10,(current-30)*.35)+(25-p.age)*.65-cost/Math.max(50,MIN_SAL*2);
+}
+
+// Waiver priority is resolved by wvDaily. Revisit the unsigned pool weekly
+// after that process. Leave room for the next draft and an injury replacement.
+function aiReleasedWeek(){
+  if(!aiWinOn()||!freeOpen())return 0;
+  const pool=freeList().filter(p=>p.relT!=null&&p.age<=25&&!p.faLeft&&!p.foreign&&
+    !p.ys&&!p.prospect&&G.day-(p.relD??p.freeDay??-1e6)<=365);
+  if(!pool.length)return 0;
+  const bids=[];
+  for(const t of G.teams){
+    if(!aiRecruitOn(t.id)||t.id===G.user&&!G.unemp||t.cash<0||
+       t.aiYouth?.y===G.year&&(t.aiYouth.n>=2||t.aiYouth.d===G.day))continue;
+    const picks=pool.map(p=>({t,p,value:aiReleasedValue(t,p)})).filter(x=>x.value>0);
+    if(!picks.length)continue;
+    // Preserve at least one open slot and any vacancies still needed for
+    // imports. A highly rated prospect can use one of the other two places.
+    const room=ROSTER_MAX-domesticRegN(t.id);
+    if(room<=Math.max(1,fMaxYB(t.id)+1-fStayOf(t.id).length))continue;
+    for(const pick of picks)if(room>3||pick.value>=(room===3?7:10))bids.push(pick);
+  }
+  // Do not give the lowest club ID first choice every week.
+  const signed=new Set();
+  for(const {t,p} of bids.sort((a,b)=>b.value-a.value||a.p.id-b.p.id||hn('released'+G.day,a.t.id)-hn('released'+G.day,b.t.id))){
+    if(signed.has(t.id)||p.team!=null||freeWhy(p,t.id))continue;
+    if(withRng(rngHash('released',G.day,t.id,p.id),()=>signFree(p.id,t.id)))continue;
+    t.aiYouth={y:G.year,n:(t.aiYouth?.y===G.year?t.aiYouth.n:0)+1,d:G.day};
+    signed.add(t.id);
+  }
+  return signed.size;
+}
+
+// Rate affordable help by the job the player could win, including an
+// outstanding FA compensation bill. Monthly depth hires also need injuries,
+// a short side of the roster, or the existing clear upgrade over the bench.
+function aiFreeTargets(tid,board,list,depthNeed){
+  const day=G.day+projBack(), year=dobj(day).y, targets=[], budget=capOf(sponSeason());
+  for(const p of list){
+    const o=ovr(p);
+    if(depthNeed?!depthNeed(p):o<47)continue;
+    if(!aiRecruitReady(p,day,tid,year)||(p.age>35&&retireVetRule(p)))continue;
+    // milLate schedules these unsigned veterans for service in two weeks.
+    if(p.age>=28){
+      const copy={...p};
+      milInit(copy);
+      if(milFree(copy)&&!copy.mil?.app&&!milProofOf(copy))continue;
+    }
+    const fit=aiRecruitFit(board,p,seenDelta(team(tid),p));
+    if(!depthNeed&&fit.gain<3)continue;
+    const price=freeAsk(p,tid)+faLeftComp(p,tid);
+    const value=Math.max(0,fit.wins)+(o-45)*.045-price/(budget*.055);
+    if(value>0||depthNeed&&price<=budget*.01)targets.push({p,value});
+  }
+  return targets.sort((a,b)=>b.value-a.value||a.p.id-b.p.id).map(x=>x.p);
+}
 function freeAiMonthly(){ if(!freeOpen())return; const L=freeList().sort((a,b)=>ovr(b)-ovr(a)); if(!L.length)return; const signed=new Set();
   for(const t of G.teams){ if(t.id===ME())continue; const n=rosterN(t.id); if(n>=ROSTER_MAX-1)continue; const hurt=playersOf(t.id).filter(p=>p.injOut>14).length;
     if(n>=ROSTER_MAX-6&&hurt<3)continue; const own=domestic(t.id).map(ovr).sort((a,b)=>b-a); const bar=own[Math.min(own.length-1,35)]||35;
     const basic=p=>p.team==null&&ovr(p)>=bar&&(p.age<=35||!retireVetRule(p)); /* 저니맨(11-20 사용자, 고효준 사례: 방출된 노장도 쓸 만하면 여러 구단을 옮겨 다닌다): 36세 이상도 은퇴 기준에 안 걸리면 같은 기준(구단 상위 36명 수준·빈자리)으로 데려간다. 요구 연봉은 최저연봉 근처(freeAsk) */ const basic0=p=>p.team==null&&ovr(p)>=bar&&p.age<=35; if(L.some(basic0))R(); else if(!L.some(basic))continue; /* 예전 무작위(50%) 자리: 후보별로 다시 뽑지 않고 한 번만 소비한다. 주 난수는 예전 조건(35세 이하 후보가 있을 때)에만 써서 저니맨 허용(11-20)이 난수 흐름을 바꾸지 않게 */ if(!L.some(basic))continue;
+    if(aiRecruitOn(t.id)){
+      const D=domestic(t.id).filter(p=>!p.ys), injured=playersOf(t.id).filter(p=>p.injOut>14);
+      const short=isP=>injured.filter(p=>p.isP===isP).length>=2||
+        n<ROSTER_MAX-6&&D.filter(p=>p.isP===isP).length<D.length*.46;
+      const arms=short(true), bats=short(false);
+      const targets=aiFreeTargets(t.id,aiRecruitBoard(t.id),L.filter(basic),p=>(p.isP?arms:bats)||ovr(p)>=bar+4);
+      const c=targets.find(p=>!freeWhy(p,t.id));
+      if(c&&!signFree(c.id,t.id))signed.add(t.id);
+      continue;
+    }
     const c=L.find(p=>basic(p)&&!freeWhy(p,t.id)); if(!c)continue;
     /* AI 판단 점검 #14: 그 자리(투수/야수)가 실제로 비었을 때만 데려온다. 같은 쪽 부상자가 둘 이상이거나, 정원 여유가 많고 같은 쪽 국내 선수가 46%에 못 미치거나, 확실히 나은 선수(기준선 +4)일 때 */
     const side=playersOf(t.id).filter(p=>p.isP===c.isP), hs=side.filter(p=>p.injOut>14).length, D=domestic(t.id).filter(p=>!p.ys), thin=D.filter(p=>p.isP===c.isP).length<D.length*.46;
@@ -136,14 +219,29 @@ function aiFreeUpgrade(tid,maxN=1){
   if(WORLD_BUILD||tid===ME()||!freeOpen())return 0; const t=team(tid); if(!t||(t.cash||0)<-3000)return 0;
   return withRng(rngHash('free-upgrade-1124',tid,G.day),()=>{let count=0;
     for(let i=0;i<maxN;i++){
-      const D=depth(tid),core=new Set([...D.start,...D.sp,...D.pen.slice(0,5)].map(p=>p.id));
+      const board=aiRecruitOn(tid)?aiRecruitBoard(tid):null;
       const fits=p=>{ const own=domestic(tid).filter(q=>!q.ys&&q.isP===p.isP&&(!p.isP?q.pos===p.pos:isSP(q)===isSP(p))).map(ovr).sort((a,b)=>b-a);
         const slot=p.isP?(isSP(p)?Math.min(4,Math.max(0,own.length-1)):Math.min(3,Math.max(0,own.length-1))):0;
         return ovr(p)>=52&&ovr(p)>=(own[slot]||35)+4; };
-      const L=freeList().filter(p=>fits(p)&&(p.age<=35||!retireVetRule(p))).sort((a,b)=>ovr(b)-ovr(a)||a.id-b.id); let chosen=null,cut=null;
+      const L=board?aiFreeTargets(tid,board,freeList()):freeList().filter(p=>fits(p)&&(p.age<=35||!retireVetRule(p))).sort((a,b)=>ovr(b)-ovr(a)||a.id-b.id);
+      if(!L.length)break;
+      const nextFull=board&&rosterProj(tid)>=ROSTER_MAX;
+      const full=nextFull||rosterN(tid)>=ROSTER_MAX;
+      const guard=board&&full?aiRosterGuard(tid,board):null;
+      const floor=board&&full?emgFloor(tid):null;
+      const D=full?depth(tid):null;
+      const core=D&&new Set([...D.start,...D.sp,...D.pen.slice(0,5)].map(p=>p.id));
+      let chosen=null,cut=null;
       for(const p of L){
         let q=null;
-        if(rosterN(tid)>=ROSTER_MAX){q=domestic(tid).filter(q=>!core.has(q.id)&&!q.ys&&!q.faC&&!q.ext&&!q.extNext&&!q.hold&&!isAway(q)&&!isRookie(q)&&q.age>=25&&q.pot<ovr(p)&&q.sal<=freeAsk(p)&&!sdLock(q)).sort((a,b)=>relKeep(a)-relKeep(b)||a.id-b.id)[0];if(!q)continue;}
+        if(full){
+          const price=freeAsk(p,board?tid:undefined);
+          q=domestic(tid).filter(q=>!core.has(q.id)&&!guard?.has(q.id)&&!floor?.held(q)&&
+            !q.ys&&!q.faC&&!q.ext&&!q.extNext&&!q.hold&&!isAway(q)&&!isRookie(q)&&
+            q.age>=25&&q.pot<ovr(p)&&q.sal<=price&&!sdLock(q)&&(!nextFull||!milOn(q,rosterOpenDay())))
+            .sort((a,b)=>relKeep(a)-relKeep(b)||a.id-b.id)[0];
+          if(!q)continue;
+        }
         let why; if(q){const old=q.team;try{q.team=null;worldReset();why=freeWhy(p,tid);}finally{q.team=old;worldReset();}}else why=freeWhy(p,tid);
         if(why)continue;const cost=q?relCost(q).tot:0;if(cost>Math.max(0,(t.cash||0)-1000))continue;chosen=p;cut=q;break;
       }

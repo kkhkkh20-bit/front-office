@@ -49,7 +49,7 @@ function newYear(){
   for(const k in G.lineup){ const p=G.players[G.lineup[k]]; if(!p||p.team!==G.user)delete G.lineup[k]; }
   G.cal=buildCalendar(G.year); G.ps=null; G.camp=null; G.form=null; /* 캠프 부상 효과(G.campInj)는 다른 구단처럼 다음 캠프 시작까지 */ G.draft=null;
   G.sea={y:G.year,rec:G.teams.map(()=>({w:0,l:0,t:0})),months:[],fspend:{},repl:{},asiaRepl:{},mark:null};
-  refreshScoutMarket(); if(!G.fmarket||G.fmarket.length<4)refreshFMarket(8); updateModes();
+  refreshScoutMarket(); if(fScoutPoolCount()<4)refreshFMarket(8); updateModes();
   DR_ELITE=1; try{ makeDraftClass(); }finally{ DR_ELITE=0; } /* elite tier for classes after the first draft (10_draft eliteTail) */
   if(G.fa&&G.fa.closed)G.fa=null;
   const ch=domestic(G.user).filter(p=>before[p.id]!=null).map(p=>({p,d:ovr(p)-before[p.id]})).sort((a,b)=>b.d-a.d);
@@ -67,6 +67,7 @@ function* aiWeekWork(sliced){
     }
     delegatedForeignRun('review',aiForeignReview);
   }
+  aiReleasedWeek();
   blockDaily();
   aiBlockWeekly();
   try{

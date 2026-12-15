@@ -102,7 +102,7 @@ function stJoin(kind,s,tid,sal,quiet,from){ const own=kind==='sc'?G.scouts:anaLi
 function stBidSettle(){ for(const [kind,mk] of [['sc',G.scoutMarket||[]],['an',G.amarket||[]]])for(const s of [...mk]){ const B=s.bid; if(!B||B.exp>=G.day)continue; delete s.bid; if(team(B.t)&&B.t!==G.user){ stAttr(s); if(stJoin(kind,s,B.t,B.sal))stResMail(kind,s,false,B.t,B.sal,false); } } } /* 월초에 확정돼도 무산 메일을 남긴다(검수 11-09zw #27) */
 function stAiMonthly(){ stInit(); try{ stBidSettle(); }catch(e){} const off=period()!=='season'; for(const t of G.teams){ if(t.id===ME())continue; /* 야인이면 전 구단도 후임 단장이 채용(검수 11-08) */ if(R()>(off?.35:.12)*clamp(t.market,.7,1.3))continue; const L=G.lgStaff[t.id];
     for(const [kind,list,mkt] of [['sc',L.sc,scoutMkt()],['an',L.an,anaMarket()]]){ const worst=[...list].sort((a,b)=>a.skill-b.skill)[0]; const room=list.length<(kind==='sc'?ST_SC_N[1]:ST_AN_N[1]);
-      const c=mkt.filter(s=>!s.ob&&!s.acc&&stAiTopOk(s)&&!(typeof schMarketWhy==='function'&&schMarketWhy(s))&&stAiFits(t.id,s.sal||0,!room&&worst?worst.sal||0:0)&&!(s.bid&&s.bid.exp>=G.day)&&(room||(worst&&s.skill>=worst.skill+2))&&(s.skill<5||t.market>=1.05||R()<.4)).sort((a,b)=>stScore(b,t.id,b.sal,false)-stScore(a,t.id,a.sal,false)+(b.skill-a.skill)*20)[0];
+      const c=mkt.filter(s=>!s.ob&&!s.acc&&stAiTopOk(s)&&!(typeof schMarketWhy==='function'&&schMarketWhy(s))&&stAiFits(t.id,s.sal||0,!room&&worst?worst.sal||0:0)&&!(s.bid&&s.bid.exp>=G.day)&&(room||(worst&&s.skill>=worst.skill+2))&&(s.skill<5||t.market>=1.05||R()<.4||aiRecruitOn(t.id)&&t.cash>=1500&&planOf(t)!=='tight')&&(room||stAiCanReplace(t,kind,list,worst,s))&&(!aiRecruitOn(t.id)||s.res==null||s.res===t.id)).sort((a,b)=>stScore(b,t.id,b.sal,false)-stScore(a,t.id,a.sal,false)+(b.skill-a.skill)*20)[0];
       if(c&&R()<.6){ stAttr(c); if(!room&&worst){ const i=list.indexOf(worst); list.splice(i,1); (kind==='sc'?G.scoutMarket:G.amarket).push(worst); staffHistory(kind==='sc'?'scout':'analyst',worst,'계약 종료',t.id,'전력 보강을 위한 교체'); } if(stJoin(kind,c,t.id))stAiTopTake(c); break; } } } }
 /* 비시즌: 다른 구단 스태프 빼오기(연봉 인상 필요). 구단당 한 번, 비시즌 3번까지 */
 /* 겨울 회차(11~1월) 기준: 결산을 지나도 같은 겨울이면 이어서 센다 */
@@ -213,11 +213,42 @@ function scVacWarn(){ if(G.unemp||!G.scouts||autoOn('svac')||!G.cal)return; cons
   const n=(G.scouts||[]).filter(x=>(x.role||'am')==='am').length, full=scCount()>=scoutMax();
   scVacMail(mail('운영팀',`아마추어 스카우트 공석: ${gap.join(', ')}`,`${gap.join(', ')} 지역을 맡은 아마추어 스카우트가 없습니다(지금 아마추어 스카우트 ${n}명). 이 지역 고교·대학 선수는 관찰이 쌓이지 않아 드래프트 보드에서 능력·잠재력이 '미확인'으로 남습니다.\n\n${full?'스카우트 정원이 찼습니다. 프로·해외 담당을 아마추어로 돌리거나 한 명을 정리한 뒤 영입하세요.':'스카우트 화면에서 영입하거나, 아래 위임하기로 운영팀에 맡기면 AI 구단과 같은 기준으로 빈자리를 바로 채웁니다.'}`,{imp:true,kind:'스태프',acts:[{l:'스카우트 보기',a:'goWork',v:'스카우트팀'}]})); }
 function scVacMail(m){ if(m&&typeof m==='object'&&m.id)m.auto=[...new Set([...(m.auto||[]),'svac'])]; return m; }
+// Allow a one-grade upgrade for a top hire. Preserve assignments, role
+// coverage and staff signed this year during discretionary replacements.
+function stAiCanReplace(t,kind,list,x,c){
+  if(!aiRecruitOn(t.id))return true;
+  if(x.skill>=c.skill||staffSignedThisYear(x)||x.acc||x.bid?.exp>=G.day)return false;
+  if(kind==='an')return c.role===x.role||list.some(a=>a!==x&&a.role===x.role);
+  if(x.nat||scMoveWhy(x)||tripValid(x,G.day,t.id)&&(x.trip.man||!['sch','camp'].includes(x.trip.k)))return false;
+  const covers=s=>(s.role||'am')===(x.role||'am')&&s.region===x.region;
+  return covers(c)||list.some(a=>a!==x&&covers(a)&&a.skill>=x.skill);
+}
+function stAiUpgrade(t,kind,list,shortlist,roll){
+  const active=aiRecruitOn(t.id);
+  if(!active){
+    if(roll>=.2)return null;
+    const w=[...list].sort((a,b)=>a.skill-b.skill)[0];
+    const up=shortlist.find(c=>c.skill>=w.skill+2&&stAiFits(t.id,c.sal||0,w.sal||0));
+    return up?{w,up}:null;
+  }
+  const invest=planOf(t)!=='tight'&&spendable(t.id)>=1000;
+  for(const c of shortlist){
+    const top=invest&&c.skill>=4;
+    if(roll>=(top?.7:.2))continue;
+    const w=list.filter(x=>c.skill>=x.skill+(top?1:2)&&stAiFits(t.id,c.sal||0,x.sal||0)&&
+      stAiCanReplace(t,kind,list,x,c)).sort((a,b)=>a.skill-b.skill)[0];
+    if(w)return {w,up:c};
+  }
+  return null;
+}
 function stAiStaff(){ if(G.unemp&&G.user==null)return; const L=stInit(); try{ stBidSettle(); }catch(e){} const m=dobj(G.day).m, off=m>=11||m<=2; const ids=legacyDrawOrder(Object.keys(L).map(Number)); const moved=[]; /* 능력 4 이상은 리그 전체에서 한 달에 한 명만 AI가 데려간다(우리에게도 기회가 남게) */
   for(const tid of ids){ const t=team(tid); if(!t||tid===G.user)continue; const S=L[tid]; const P=stAiPlan(t);
     const fill=(kind)=>{ const list=kind==='sc'?S.sc:S.an, tgt=kind==='sc'?P.tSc:P.tAn; const mk=kind==='sc'?scoutMkt():anaMarket(); if(!mk.length)return;
-      const {pickC,fillC}=stFillCands(mk,P.payMax-stAiPay(S)); if(list.length<tgt&&fillC.length&&R()<(off?.75:.35)){ const c=fillC[R()<.7?0:Math.min(1,fillC.length-1)]; mk.splice(mk.indexOf(c),1); stAiTopTake(c); stAttr(c); c.loy=ri(20,45); c.since=G.day; list.push(c); if(typeof schStaffJoined==='function')schStaffJoined(c,tid); try{ obTaken(c.ob,c); }catch(e){} staffHistory(kind==='sc'?'scout':'analyst',c,'영입',tid,'구단 인력 보강'); moved.push(`${tshort(tid)} ${kind==='sc'?'스카우트':'분석원'} ${c.name}(능력 ${c.skill}) 영입`); if(c.skill>=4)try{ wire('스태프',`${tshort(tid)}, ${kind==='sc'?'스카우트':'전력분석원'} ${c.name}(능력 ${c.skill}) 영입`,{tid}); }catch(e){} return; }
-      if(off&&list.length&&R()<.2){ const w=[...list].sort((a,b)=>a.skill-b.skill)[0]; const up=pickC.find(c=>c.skill>=w.skill+2&&stAiFits(tid,c.sal||0,w.sal||0)); if(up){ list.splice(list.indexOf(w),1); mk.splice(mk.indexOf(up),1); mk.push(w); /* 밀려난 직원은 시장으로(검수 11-07) */ stAiTopTake(up); stAttr(up); up.loy=ri(20,45); up.since=G.day; list.push(up); if(typeof schStaffJoined==='function')schStaffJoined(up,tid); try{ obTaken(up.ob,up); }catch(e){} staffHistory(kind==='sc'?'scout':'analyst',w,'계약 종료',tid,'전력 보강을 위한 교체'); staffHistory(kind==='sc'?'scout':'analyst',up,'영입',tid,'전력 보강을 위한 교체'); moved.push(`${tshort(tid)} ${kind==='sc'?'스카우트':'분석원'} 교체: ${w.name} → ${up.name}(능력 ${up.skill})`); } } };
+      const market=aiRecruitOn(tid)?mk.filter(c=>c.res==null||c.res===tid):mk;
+      const {pickC,fillC}=stFillCands(market,P.payMax-stAiPay(S)); if(list.length<tgt&&fillC.length&&R()<(off?.75:.35)){ const c=fillC[R()<.7||aiRecruitOn(tid)?0:Math.min(1,fillC.length-1)]; mk.splice(mk.indexOf(c),1); stAiTopTake(c); stAttr(c); c.loy=ri(20,45); c.since=G.day; list.push(c); if(typeof schStaffJoined==='function')schStaffJoined(c,tid); try{ obTaken(c.ob,c); }catch(e){} staffHistory(kind==='sc'?'scout':'analyst',c,'영입',tid,'구단 인력 보강'); moved.push(`${tshort(tid)} ${kind==='sc'?'스카우트':'분석원'} ${c.name}(능력 ${c.skill}) 영입`); if(c.skill>=4)try{ wire('스태프',`${tshort(tid)}, ${kind==='sc'?'스카우트':'전력분석원'} ${c.name}(능력 ${c.skill}) 영입`,{tid}); }catch(e){} return; }
+      if(off&&list.length){
+        const {w,up}=stAiUpgrade(t,kind,list,pickC,R())||{};
+        if(up){ list.splice(list.indexOf(w),1); mk.splice(mk.indexOf(up),1); mk.push(w); /* 밀려난 직원은 시장으로(검수 11-07) */ stAiTopTake(up); stAttr(up); up.loy=ri(20,45); up.since=G.day; list.push(up); if(typeof schStaffJoined==='function')schStaffJoined(up,tid); try{ obTaken(up.ob,up); }catch(e){} staffHistory(kind==='sc'?'scout':'analyst',w,'계약 종료',tid,'전력 보강을 위한 교체'); staffHistory(kind==='sc'?'scout':'analyst',up,'영입',tid,'전력 보강을 위한 교체'); moved.push(`${tshort(tid)} ${kind==='sc'?'스카우트':'분석원'} 교체: ${w.name} → ${up.name}(능력 ${up.skill})`); } } };
     fill('sc'); fill('an');
     /* 비시즌 빼 오기: 부유한 구단이 다른 AI 구단의 능력 4 이상을 노린다 */
     if((m>=11||m<=1)&&P.rich>.4&&R()<.12){ const pool=[]; if(staffMoveOpen())for(const o in L){ if(+o===tid)continue; for(const x of L[o].sc)if(x.skill>=4&&!x.acc&&!staffSignedThisYear(x)&&stAiTopOk(x))pool.push([+o,x]); } /* 계약 정리 기간에만, 올해 합류한 사람은 빼고(89d). 기간 밖(1월 1일)에는 후보가 비어 아무도 움직이지 않는다 */ const tg=pick(pool);
