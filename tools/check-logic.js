@@ -28780,6 +28780,195 @@ T('[12-15 경영 심사] 같은 해 임의 매각 추첨이 의무 심사를 무
   finReviewAnnual(y);
   ok(s.review?.stage==='review'&&!s.pending,'의무 심사');
 });
+
+/* Competition changes decisions, never the league's accounting rules. */
+const market15Club=()=>{
+  const {p,T,home}=RZ_FA(600,63),t=T[0]||G.teams.find(x=>x.id!==G.user&&x.id!==home.id);
+  t.cash=25000;t.plan={k:'win'};t.mode='contend';t.indie=false;
+  t.faBDue=0;t.optDue=0;
+  G.fa.tgt={[t.id]:p.id};
+  const r=b3Of(t.id);
+  Object.assign(r,{sign:20000,uS:0,room:12000,line:10000,pay0:capPay(t.id),cutP:0,gP:0,mv:0});
+  G.fa.rz.it[p.id]={[t.id]:{d:G.day,y:4}};
+  return {p,t,r,home};
+};
+T('[12-15 영입 경쟁] FA 특급은 실적도 반영하고 외국인·일반·은퇴 연령 제외, 희망가와 무관한 평가 한도',()=>{
+  const {p,t}=market15Club(),war=faExpWar,w=faWorth;
+  try{
+    setOvr(p,55);faExpWar=()=>null;ok(!aiCoreGrade(p),'장기 실적 없이 일반 선수를 특급으로 분류');
+    faExpWar=()=>3.2;ok(aiCoreGrade(p)===1,'높은 1군 기여 누락');
+    faExpWar=()=>4.6;ok(aiCoreGrade(p)===2,'최우수');
+    p.age=34;ok(!aiCoreGrade(p),'베테랑');p.age=28;
+    p.foreign='용병';ok(!aiCoreGrade(p),'외국인');delete p.foreign;
+    WORLD_BUILD++;try{ok(!aiCoreGrade(p)&&!aiMarketReady(t),'시작 세계');}finally{WORLD_BUILD--;}
+    faWorth=()=>1000;const rec={d:G.day,wd:G.day,w:1000,y:4};
+    const n=__rngCalls(),max=faRzW(t,p,rec);
+    ok(max===1120&&rec.w===1000,'공격 상한 '+max);
+    for(const ask of [1300,4000,20000]){
+      p.ask.annual=ask;
+      ok(faRzW(t,p,rec)===max&&rec.w===1000,'재호가가 구단 가치 부풀림');
+    }
+    t.faBDue=t.cash;
+    ok(faRzW(t,p,rec)===1000,'약정 지출 무시');t.faBDue=0;
+    ownershipInit();G.ownership.clubs[t.id].review={stage:'review'};
+    ok(faRzW(t,p,rec)===1000,'경영 개선 중 무리한 인상');
+    ok(__rngCalls()===n,'호가 조회로 본게임 난수 소비');
+  }finally{faExpWar=war;faWorth=w;}
+});
+T('[12-15 영입 경쟁] 특급 FA 경쟁 입찰에 실제 재입찰, 기간·2일 간격·연봉 상한·영입 예산 확인',()=>{
+  const {p,t,home,r}=market15Club(),w=faWorth;
+  try{
+    faWorth=()=>1000;setOvr(p,64);const I=G.fa.rz.it[p.id][t.id];Object.assign(I,{wd:G.day,w:1000,y:4});
+    const book=G.fa.ai[p.id];
+    book[home.id]={annual:1005,years:4};book[t.id]={annual:905,years:4};
+    let day=G.day;while(u01('star-bid:'+day+':'+t.id,p.id)>.96)day++;
+    G.day=day;I.wd=day;
+    const ev=[],n=__rngCalls();
+    const tryBid=()=>aiStarPursuit(t,p,I,book[t.id],faRzBest(p,t.id),aiCoreGrade(p),G.day,ev);
+    ok(tryBid()&&book[t.id].annual>1005&&book[t.id].annual<=1120&&ev[0].kind==='raise','조건 인상');
+    ok(faAiCapOk(t.id,p,book[t.id])&&!faFundsCheck(p,book[t.id],t.id),'유효 입찰');
+    const a=book[t.id].annual;G.day++;book[home.id].annual=a+10;
+    ok(!tryBid()&&book[t.id].annual===a,'이틀 간격 무시');
+    G.day++;book[home.id].annual=5000;
+    ok(!tryBid()&&book[t.id].annual===a,'구단 평가액 초과');
+    book[home.id].annual=1080;
+    r.uS=b3SigningLimit(r);
+    ok(!aiStarQuote(t,p,I,book[t.id],faRzBest(p,t.id),2),'계약금과 보상금 누락');
+    r.uS=0;r.line=r.pay0=r.room=0;
+    ok(!aiStarQuote(t,p,I,book[t.id],faRzBest(p,t.id),2),'연봉 예산 초과');
+    ok(__rngCalls()===n,'재입찰 본게임 난수');
+  }finally{faWorth=w;}
+});
+T('[12-15 영입 경쟁] 관심만 있는 구단은 상위 호가에 근접한 유효 제안도 하고, 가짜 인상은 기록하지 않는다',()=>{
+  const {p,t}=market15Club(),w=faWorth;
+  try{
+    faWorth=()=>1000;
+    const I=G.fa.rz.it[p.id][t.id],best={annual:1210,years:4};
+    Object.assign(I,{wd:G.day,w:1000,y:4});p.age=31;setOvr(p,64);
+    ok(aiCoreGrade(p)===2&&faRzW(t,p,I)===1120,'상위 등급 선수가 필요함');
+    const q=aiStarQuote(t,p,I,null,best,2);
+    ok(q&&q.annual===1120&&offScore(q)<offScore(best)&&q.years===4,'근접 제안 '+JSON.stringify(q));
+    const ev=[];ok(faRzOfferSet(p,t,q.annual,q.years,G.day,'open',ev),'제안 등록');
+    ok(!faRzOfferSet(p,t,q.annual,q.years,G.day,'raise',ev)&&ev.length===1&&!G.fa.rz.n[p.id],'동일 조건 중복 인상');
+    ok(!aiStarQuote(t,p,I,null,{annual:99999,years:6},2),'지나치게 낮은 들러리 입찰');
+    ok(!aiStarQuote(team(G.user),p,I,null,best,2),'사용자 자동 입찰');
+  }finally{faWorth=w;}
+});
+T('[12-15 영입 경쟁] FA 1년 전·계약 마지막 해에 한 명 더 협상, 육성·잔여 계약·옵션·거절 선수 보호',()=>{
+  const y=review15Init(),id=1,t=team(id);review15Book(y,{[id]:22000});
+  t.plan={k:'win'};t.mode='contend';t.indie=false;
+  const ps=domestic(id).filter(p=>!p.ys&&!p.prospect&&!(p.joinY>y)&&!milOn(p,faAssessDay())&&u01('keep:'+y+':'+id,p.id)<.4).slice(0,3);
+  ok(ps.length===3,'준비 실패');const [p,b,c]=ps;
+  for(const x of ps){
+    x.age=28;x.svc=faSvc(x)-1;x.ext=false;x.faC=false;x.sal=250;
+    delete x.pOut;delete x.cOpt;delete x.extNext;delete x.extCounter;
+    setOvr(x,x===p?64:63);
+  }
+  ok(aiCoreWindow(p)&&!aiCoreWindow({...p,svc:p.svc-1})&&aiCoreWindow({...p,svc:p.svc+1}),'연차');
+  for(const fields of [{foreign:'용병'},{ys:1},{prospect:1},{joinY:y+1},{cOpt:{y:1}},{pOut:{y}},{extNext:{annual:200}},{faC:true,yrs:2},{extCounter:{until:G.day+3}}])
+    ok(!aiCoreWindow({...p,...fields}),'제외 누락 '+JSON.stringify(fields));
+  ok(aiCoreWindow({...p,faC:true,yrs:1}),'계약 마지막 해');
+  const r=b3Of(id);r.room=15000;r.pay0=capPay(id);
+  const ask=extDemandAll,pr=extParts,ng=aiExtNeg,wo=woExtNo,rel=relNoTalk;
+  const done=[],tried=new Set([p.id]);let calls=0;
+  try{
+    woExtNo=()=>false;relNoTalk=()=>false;
+    extDemandAll=()=>500;extParts=()=>({expFA:700});
+    aiExtNeg=(x,T,years,room)=>{calls++;ok(room>=500-x.sal,'제시 여유');return {a:500};};
+    const n=__rngCalls(),cash=t.cash;
+    aiCoreRetention(ps,done,id,tried);
+    ok(calls===1&&done.length===1&&!p.extNext&&(b.extNext||c.extNext),'재협상·다년계약 수');
+    const x=done[0].p;
+    ok(x.extNext.years===4&&x.sal===250&&t.cash===cash&&x.extNext.annual<=500,'올해와 다음 연도 계약 분리');
+    ok(__rngCalls()===n,'본게임 난수');
+    const left=b.extNext?c:b;r.pay0=r.line=r.room=0;
+    ok(!aiCoreRoom(t,left,3),'확정 지출 이후 빈 예산');
+    aiCoreRetention([left],done,id,tried);ok(calls===1&&!left.extNext,'예산 초과 연장');
+    r.room=15000;t.cash=0;
+    aiCoreRetention([left],done,id,tried);ok(calls===1&&!left.extNext,'현금 없는 추가 계약');
+  }finally{extDemandAll=ask;extParts=pr;aiExtNeg=ng;woExtNo=wo;relNoTalk=rel;}
+});
+
+const market15Imports=(season=false)=>{
+  fresh();
+  const t=G.teams.find(x=>x.id!==G.user&&!x.indie),tid=t.id;
+  G.day=season?KD(7,10):KD(2,10);
+  G.fmarket=[];G.cfg=G.cfg||{};G.cfg.soft=false;G.cfg.hard=true;G.aiTruth=1;
+  t.cash=24000;t.plan={k:'win'};t.mode='contend';t.faBDue=t.optDue=0;
+  for(const p of [...foreignOf(tid)])dropP(p.id);
+  const active=(pitch,v)=>{
+    const p=newForeign('용병',{team:tid,isP:pitch});p.sal=500;p.rsy=0;p.fy=G.year;
+    delete p.fjD;delete p.fCtY;delete p.fMulti;delete p.opt;
+    setOvr(p,v);return p;
+  };
+  const a=active(true,54),b=active(true,63),h=active(false,57);
+  newForeign('아시아',{team:tid,isP:false});
+  const sign=(pitch,v)=>{
+    const q=newForeign('용병',{isP:pitch,market:true});q.ask=q.sal=500;q.fprice=1;
+    q.team=null;q.fsrc='agent';delete q.fneg;delete q.fge;setOvr(q,v);
+    G.fmarket.push(q.id);return q;
+  };
+  return {t,tid,a,b,h,sign};
+};
+T('[12-15 영입 경쟁] 겨울마다 전 포지션 비교, 최약체와 다른 역할의 좋은 선수 영입, 보장액 보존',()=>{
+  const {t,tid,a,b,h,sign}=market15Imports();
+  const q=sign(false,69),old=h.sal,dead=fDeadOf(tid,G.year),cash=t.cash;
+  ok(ovr(h)>ovr(a)&&ovr(b)>ovr(a)&&foreignOpen(),'준비');
+  const before=__rngCalls();
+  ok(aiForeignUpgradeClub(t)===1,'타자 교체 실패');
+  ok(q.team===tid&&foreignOf(tid).includes(a)&&!foreignOf(tid).includes(h)&&foreignOf(tid).includes(b),'교체 대상');
+  ok(t.cash===cash&&fDeadOf(tid,G.year)===dead+old&&fReplUsed(tid)===0,'이중 현금 지출 또는 시즌 교체권 차감');
+  ok(!fYBInfo(tid,foreignOf(tid)).over&&__rngCalls()===before,'한도·주 난수');
+  const q2=sign(false,80);ok(!aiForeignUpgradeClub(t)&&q2.team==null&&q.team===tid,'새로 영입한 선수 즉시 재방출');
+});
+T('[12-15 영입 경쟁] 겨울 보류권·비공개·재활·협상 중 후보, 새 계약 연봉·누적 방출비와 약정 보호',()=>{
+  const {t,tid,h,sign}=market15Imports();
+  const q=sign(false,72);const prev=G.day;
+  q.fsrc='scout';q.fpub=prev+7;q.fknow=[G.user];ok(!aiWinterUpgrade(t),'미공개');
+  q.fpub=prev;
+  q.fneg={dl:prev+1};ok(!aiWinterUpgrade(t),'협상 보류');delete q.fneg;
+  q.fge=1;ok(!aiWinterUpgrade(t),'이른 시장');delete q.fge;
+  G.fRes=[{tid:G.user,pid:q.id,until:G.year+1}];ok(!aiWinterUpgrade(t),'보류권');G.fRes=[];
+  q.ask=fNewCap()+5;ok(!aiWinterUpgrade(t),'신규 한도');q.ask=500;
+  h.ftmp={d:G.day};ok(!aiWinterUpgrade(t),'임시 선수');delete h.ftmp;
+  h.fMulti=G.year+1;ok(!aiWinterUpgrade(t),'다음 해 보장');delete h.fMulti;
+  t.cash=3000;fDeadAdd(tid,450);
+  ok(!aiWinterUpgrade(t),'방출 보장 누적액 무시');
+  t.cash=5000;t.faBDue=2000;ok(!aiWinterUpgrade(t),'미지급 보너스 무시');
+  t.faBDue=0;ok(aiWinterUpgrade(t)?.q===q,'여유 확보 후 제안');
+  WORLD_BUILD++;try{ok(!aiForeignUpgradeClub(t),'시작 세계');}finally{WORLD_BUILD--;}
+  ok(q.team==null&&foreignOf(tid).includes(h),'조회 후 명단 변경');
+});
+T('[12-15 영입 경쟁] 시즌 중 1순위가 보류권으로 막혀도 다음 선수와 계약, 교체권과 잔여 연봉 정확히 한 번',()=>{
+  const {t,tid,a,h,sign}=market15Imports(true);
+  const held=sign(false,80),q=sign(false,72);
+  G.fRes=[{tid:G.user,pid:held.id,until:G.year+1}];
+  G.sea.repl[tid]=0;const start=G.sea.fspend[tid]||0,cost=Math.round(q.ask*remainFrac(tid));
+  const st=standingsNow,tmp=aiForeignTemp;
+  try{
+    standingsNow=()=>[{tid},...G.teams.filter(x=>x.id!==tid).map(x=>({tid:x.id}))];
+    aiForeignTemp=()=>false;
+    ok(aiImportInSeason(tid,h)===q,'2순위 누락');
+    aiForeignReview(tid);
+    ok(q.team===tid&&held.team==null&&!foreignOf(tid).includes(h)&&foreignOf(tid).includes(a),'명단');
+    ok(fReplUsed(tid)===1&&G.sea.fspend[tid]===start+cost,'교체 비용');
+    aiForeignReview(tid);
+    ok(fReplUsed(tid)===1&&G.sea.fspend[tid]===start+cost&&q.team===tid,'중복 영입');
+  }finally{standingsNow=st;aiForeignTemp=tmp;}
+});
+T('[12-15 영입 경쟁] 순위 싸움의 마지막 교체권은 8월 마감 전 실제 기여·자금·후보 우위를 모두 확인',()=>{
+  const {t,tid,h,sign}=market15Imports(true),q=sign(false,71),st=standingsNow;
+  const fit=(pa=170)=>aiImportRunIn(tid,h,q,{pa});
+  try{
+    standingsNow=()=>[{tid}];G.sea.repl[tid]=1;
+    ok(!fit(),'7월 부상 대비');G.day=KD(8,1);
+    ok(fit()&&!fit(159),'8월 보강·표본');
+    G.sea.repl[tid]=2;ok(!fit(),'교체권 소진');G.sea.repl[tid]=1;
+    t.cash=1;ok(!fit(),'잔여 연봉 부족');t.cash=20000;
+    standingsNow=()=>[0,1,2,3,4,tid].map((x,i)=>({tid:i===5?tid:-i-1}));ok(!fit(),'순위');
+    standingsNow=()=>[{tid}];G.day=foreignDL()+1;ok(!fit(),'마감 뒤');
+  }finally{standingsNow=st;}
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;

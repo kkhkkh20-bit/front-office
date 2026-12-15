@@ -517,23 +517,27 @@ function aiForeignFill(tid){
 function aiFoSwap(tid,p,bad,up,q){ if(p.injOut>45)return true; const left=F_REPL_MAX-((G.sea.repl&&G.sea.repl[tid])||0); let rk=null; try{ const st=standingsNow(); rk=st.findIndex(x=>x.tid===tid)+1||null; }catch(e){}
   const early=G.day<=G.cal.open+60, race=early||rk==null||rk<=7, late=G.day>=KD(8,1);
   if(bad)return !(late&&!race&&left<=1); return !!(up&&q&&race&&(left>=2?fScoreBy(tid,q)>=ovr(p)+8:left>=1&&G.day<KD(7,1)&&fScoreBy(tid,q)>=ovr(p)+12)); } /* owner 11-30: AI keeps trying to upgrade imports (+8 with two swaps left, +12 with the last one before July) */
-/* owner 11-30: AI clubs keep looking for better imports in winter, not only when their weakest is under 54. Each winter week a club with a full regular-import roster
-   (and positive cash) checks the market: a same-role candidate it estimates at least 5 above its weakest import, that passes the same foreignCheck after the release, replaces him.
-   Dead money for a contract that runs into next season must stay under 30% of cash. Weekly 35% per club, seeded per club/day; off in world build. */
+/* Check every occupied role each winter week, with one funded switch at
+   most. Existing commitments and the watch-list response window survive. */
 function aiForeignUpgrade(){ if(WORLD_BUILD||!foreignOpen()||period()==='season'||period()==='post')return 0; let n=0;
   for(const t of G.teams)if(t.id!==ME())n+=aiForeignUpgradeClub(t);
   n+=delegatedForeignRun('upgrade',tid=>aiForeignUpgradeClub(team(tid)))||0;
   return n;
 }
 function aiForeignUpgradeClub(t){
+  if(WORLD_BUILD||t.id===ME()||!foreignOpen()||period()==='season')return 0;
   const tid=t.id;
-  if((t.cash||0)<=0||fNeed(tid))return 0;
-  const yb=fStayOf(tid).filter(x=>x.foreign==='용병');
-  if(yb.length<fMaxYB(tid))return 0;
-  return withRng(rngHash('foUp',G.year,G.day,tid),()=>{ if(R()>=.35)return 0; const w=yb.slice().sort((a,b)=>ovr(a)-ovr(b)||a.id-b.id)[0]; if(!w)return 0; if(!(w.joinY>sponSeason())&&fNextOwed(w)&&(w.sal||0)>(t.cash||0)*.3)return 0;
-      const q=(G.fmarket||[]).map(id=>G.players[id]).filter(x=>x&&x.team==null&&x.foreign==='용병'&&x.isP===w.isP&&fKnows(tid,x)&&!foHeld(x)&&fAiEst(tid,x)>=ovr(w)+5&&!foreignCheck(tid,x,w.id)).sort((a,b)=>fScoreBy(tid,b)-fScoreBy(tid,a)||a.id-b.id)[0]; if(!q)return 0;
-      if(foCutIn(tid,q,w.id))return 0; const nm=w.name; releaseForeign(w.id); if(signForeign(tid,q.id)){ aiForeignFill(tid); return 0; }
-      wire('외국인',`${tname(tid)}이(가) 외국인 ${nm} 대신 ${q.name}(${posLabel(q)})을(를) 데려왔습니다.`,{tid,ref:q.id}); return 1; });
+  return withRng(rngHash('foUp',G.year,G.day,tid),()=>{
+    const pair=aiWinterUpgrade(t);
+    if(!pair)return 0;
+    const {p,q}=pair;
+    if(foCutIn(tid,q,p.id))return 0;
+    const nm=p.name;
+    releaseForeign(p.id);
+    if(signForeign(tid,q.id)){aiForeignFill(tid);return 0;}
+    wire('외국인',`${tname(tid)}이(가) 외국인 ${nm} 대신 ${q.name}(${posLabel(q)})을(를) 데려왔습니다.`,{tid,ref:q.id});
+    return 1;
+  });
 }
 function aiForeignReview(tid){
   try{ if(aiForeignTemp(tid))return; }catch(e){} /* 시즌 안에 돌아올 부상은 교체 횟수를 쓰지 않는 부상 대체로 */
@@ -546,9 +550,15 @@ function aiForeignReview(tid){
     const ub=!(p.injOut>45)&&p.fBad?R():1; /* 예전 무작위(태업 50%) 자리: 난수 순서만 지킨다 */ const good0=!!h&&(p.isP?(h.outs>=90&&pRate(h).era<=4.0):(h.pa>=120&&bRate(h).ops>=.800));
     const bad=p.injOut>45||(p.fBad&&!good0)||(G.day>G.cal.open+40&&h&&!(p.injOut>0)&&(p.isP?(h.outs>=120&&pRate(h).era>4.9):(h.pa>=160&&bRate(h).ops<fOpsBar(p,.730)))); /* 태업 소식(fBad)은 모두에게 공개: 잘하고 있지 않으면 바꾼다 */ /* 짧게 다친 선수는 기록으로 바꾸지 않고 돌아온 뒤 다시 본다(우리 감독 요청과 같은 기준, 사용자 11-16) */
     /* 기록이 아직 나쁘지 않아도 시장에 확실히 나은 후보가 있으면 바꾼다(교체 한도 안에서) */
-    const q=G.day>G.cal.open+30?(G.fmarket||[]).map(id=>G.players[id]).filter(x=>x&&x.team==null&&x.foreign==='용병'&&x.isP===p.isP&&fKnows(tid,x)&&!foHeld(x)).sort((a,b)=>fScoreBy(tid,b)-fScoreBy(tid,a))[0]:null; const good=!!h&&(p.isP?(h.outs>=90&&pRate(h).era<=4.0):(h.pa>=120&&bRate(h).ops>=.800)); /* 올해 잘하고 있는 선수는 시장에 더 좋아 보이는 후보가 있어도 바꾸지 않는다(안정화 점검: 리그 홈런 1위 외국인 타자를 5월에 내보냈다) */ const up=!bad&&!good&&q&&fScoreBy(tid,q)>ovr(p)+6;
+    let q=G.day>G.cal.open+30?(G.fmarket||[]).map(id=>G.players[id]).filter(x=>x&&x.team==null&&x.foreign==='용병'&&x.isP===p.isP&&fKnows(tid,x)&&!foHeld(x)).sort((a,b)=>fScoreBy(tid,b)-fScoreBy(tid,a))[0]:null; const good=!!h&&(p.isP?(h.outs>=90&&pRate(h).era<=4.0):(h.pa>=120&&bRate(h).ops>=.800)); /* 올해 잘하고 있는 선수는 시장에 더 좋아 보이는 후보가 있어도 바꾸지 않는다(안정화 점검: 리그 홈런 1위 외국인 타자를 5월에 내보냈다) */ const up=!bad&&!good&&q&&fScoreBy(tid,q)>ovr(p)+6;
     { const u1=bad?R():1; if((!bad||u1>=.7)&&up)R(); } /* 예전 무작위(부진 70%·더 나은 후보 10%) 자리: 난수 순서만 지킨다 */
-    if(aiFoSwap(tid,p,bad,up,q)){ const nm=p.name; const qOk=q&&!foreignCheck(tid,Object.assign({},q,{ask:Math.min(q.ask,fNewCap())}),p.id); if(!qOk&&!bad)continue; if(!qOk&&fReplLeft(tid)<=0)continue; if(!qOk&&fCap(tid,p.id)-sum(foreignOf(tid).filter(x=>x.foreign==='용병'&&x!==p).map(fCommit))<300)continue; /* 내보낸 뒤 줄어든 총액 한도로 대체 선수를 구할 여지가 없으면 방출하지 않는다(검수 11-09zl) */ if(qOk&&foCutIn(tid,q,p.id))return; /* 우리 관찰 후보면 바로 데려가지 않고 끼어들 기한부터 */ /* 새 선수를 데려올 수 있는지 먼저 본다(검수 11-06: 보류권 후보 때문에 기존 선수만 잃음) */
+    // Keep the original draw slots above. The leading scout score can
+    // belong to an ineligible player. Try the next legal offer first.
+    if(!WORLD_BUILD&&aiImportPending(tid,p.id))continue;
+    if(!WORLD_BUILD&&(bad||q)&&(!q||q.fge||foreignCheck(tid,{...q,ask:Math.min(q.ask,fNewCap())},p.id)))
+      q=aiImportInSeason(tid,p);
+    const improve=!bad&&!good&&!!q;
+    if(aiFoSwap(tid,p,bad,improve,q)||!WORLD_BUILD&&improve&&aiImportRunIn(tid,p,q,h)){ const nm=p.name; const qOk=q&&!foreignCheck(tid,Object.assign({},q,{ask:Math.min(q.ask,fNewCap())}),p.id); if(!qOk&&!bad)continue; if(!qOk&&fReplLeft(tid)<=0)continue; if(!qOk&&fCap(tid,p.id)-sum(foreignOf(tid).filter(x=>x.foreign==='용병'&&x!==p).map(fCommit))<300)continue; /* 내보낸 뒤 줄어든 총액 한도로 대체 선수를 구할 여지가 없으면 방출하지 않는다(검수 11-09zl) */ if(qOk&&foCutIn(tid,q,p.id))return; /* 우리 관찰 후보면 바로 데려가지 않고 끼어들 기한부터 */ /* 새 선수를 데려올 수 있는지 먼저 본다(검수 11-06: 보류권 후보 때문에 기존 선수만 잃음) */
       const before=new Set(playersOf(tid).filter(x=>x.foreign==='용병').map(x=>x.id)); releaseForeign(p.id); if(!qOk||signForeign(tid,q.id))aiForeignFill(tid); const signed=foreignOf(tid).some(x=>x.foreign==='용병'&&!before.has(x.id)); wire('외국인',signed?`${tname(tid)}이(가) 외국인 선수 ${nm}을(를) 교체했습니다.`:`${tname(tid)}이(가) 외국인 선수 ${nm}을(를) 방출했습니다.`,{tid}); return; }
   }
 }
