@@ -467,8 +467,8 @@ function gpWeek(){ const g=G.gplan; if(!g)return; const tid=G.user, m=gpMgr(tid)
   if(!why.length&&g.rev&&g.rev.expired)delete g.rev; }
 function gpMail(subj,body){ try{ withRng(rngHash('gp1206m',G.year,G.day,subj),()=>mail('감독실',subj,body,{kind:'감독',acts:[{l:'경기 운영 계획',a:'go',v:'roster:gplan'}]})); }catch(e){} }
 
-function gpBullpenStatus(p,day,ps=false){
-  return !relAvail(p,day,ps)?'휴식':consecDays(p,day)>0?'연투 주의':'가능';
+function gpBullpenStatus(p,day,ps=false,memo=null){
+  return !relAvail(p,day,ps,true,memo)?'휴식':consecDays(p,day)>0?'연투 주의':'가능';
 }
 function gpLineupStatus(L,warnings=[],tid=G.user){
   const filled=new Set(L.filter(([id])=>id!=null).map(([id])=>id)).size;

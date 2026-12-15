@@ -2,17 +2,17 @@
 /* ---------- 소식함(FM 수신함 구조): 분류 탭 · 왼쪽 목록(보낸 사람/제목/날짜) · 오른쪽 본문 ----------
    목록은 한 줄 요약만, 본문은 한 통만 펼친다. 모바일은 목록 → 눌러서 본문 → '목록' 버튼으로 돌아온다 */
 const IB_KIND={squad:'부상 복귀 회복 부하 선수 감독 엔트리 결정 육성 캠프 병역 의무 코치 연수 면담 경기 bat boost',move:'트레이드 FA fa 외국인 용병 아시아 연봉 드래프트 스카우트 스토브리그',club:'구단주 재정 시설 구장 스폰서 스태프 전력분석 분석 운영 결재 일정 월간 업무 결산 새해 취임 체험판 일반',media:'언론 기록 OB 경력 포스트시즌'};
-const IB_CAT=[['all','전체'],['task','확인할 소식'],['squad','선수단'],['move','이적·계약'],['club','구단 운영'],['media','언론·기록'],['minutes','회의록']];
-const IB_CATS={all:'전체',task:'확인',squad:'선수단',move:'이적',club:'운영',media:'언론',minutes:'회의록',hs:'고교'}; /* 휴대폰 탭 이름(한 줄에 다 들어가게) */
+const IB_CAT=[['all','전체'],['task','확인할 소식'],['squad','선수단'],['tactics','전술'],['move','이적·계약'],['club','구단 운영'],['media','언론·기록'],['minutes','회의록']];
+const IB_CATS={all:'전체',task:'확인',squad:'선수단',tactics:'전술',move:'이적',club:'운영',media:'언론',minutes:'회의록',hs:'고교'}; /* 휴대폰 탭 이름(한 줄에 다 들어가게) */
 /* cafe 12-06h: while running a high-school program, a 고교 야구부 tab (mail sent by any high school). Empty -> stays on the tab with links to the school pages */
 const ibHsOn=()=>typeof hsDir==='function'&&!!hsDir();
 const ibCatL=()=>ibHsOn()?[IB_CAT[0],['hs','고교 야구부'],...IB_CAT.slice(1)]:IB_CAT; /* second, so it shows on phones without scrolling the tab row */
 const ibFs=()=>ibCatL().map(c=>c[0]);
 const ibHsMail=m=>!!(G.schools&&m&&G.schools[m.from]);
-function ibCat(m){ if(m.kind==='회의록')return 'minutes'; for(const k in IB_KIND)if(IB_KIND[k].split(' ').includes(m.kind))return k; return 'club'; }
-const IB_CATN={squad:'선수단',move:'이적·계약',club:'구단 운영',media:'언론·기록',minutes:'회의록'};
+function ibCat(m){ if(m.gpBrief)return 'tactics'; if(m.kind==='회의록')return 'minutes'; for(const k in IB_KIND)if(IB_KIND[k].split(' ').includes(m.kind))return k; return 'club'; }
+const IB_CATN={squad:'선수단',tactics:'전술',move:'이적·계약',club:'구단 운영',media:'언론·기록',minutes:'회의록'};
 /* 경기 ID로 연결한 결과 통지와, 옛 저장의 해당 KS 우승 통지만 중계 뒤로 미룬다. */
-function ibSpoiled(m){const g=spoilG();if(!g||!m)return false;if(m.sgid!=null)return m.sgid===g.gid;
+function ibSpoiled(m){const g=spoilG();if(!g||!m)return false;if(gpBriefHeld(m,g))return true;if(m.sgid!=null)return m.sgid===g.gid;
   return m.kind==='포스트시즌'&&m.day===g.day&&/한국시리즈.*차전/.test(g.kind||'')&&!!G.ps?.done&&[g.home,g.away].includes(G.ps.champ)&&/한국시리즈 우승을 차지했습니다/.test(m.body||'');}
 /* 이미 처리된 일인가: 결정(이벤트)이 끝났거나, 소식이 알린 상황이 해결됐으면 '처리됨'. 안 읽음 표시는 그대로 두고 '확인할 소식'에서만 뺀다 */
 const mailDoneShow=m=>(m.imp||m.kind==='업무'||m.kind==='결정'||(m.acts&&m.acts.length>0)||!!m.oid)&&mailDone(m);
@@ -117,7 +117,7 @@ function mailCard(m,nav){
   const finM=mailDone(m)&&((m.acts||[]).length>0||!!m.oid||/^\[인터뷰 요청\]/.test(m.subj)); return `<article class="ibm mfc${m.read||finM?' rdm':' unread'}" id="m-${m.id}" data-mid="${m.id}">
     <header class="ibm-h">${phWrap(senderAv(m),senderPhotoKey(m))}<div class="ibm-t"><div class="ibm-from"><b>${esc(m.from)}</b>${ibPriorityPill(m)}${ibTask(m)?'<span class="pill warn">확인할 소식</span>':mailDoneShow(m)?`<span class="pill">${esc(status.label)}</span>`:''}</div><h2 class="ibm-s">${link(subj)}</h2><div class="ibm-d">${G.year===dobj(m.day).y?'':dobj(m.day).y+'년 '}${dmd(m.day)} ${WD[dobj(m.day).w]}요일${m.day0!=null&&m.day0!==m.day?` · 처음 받은 날 ${dmd(m.day0)}`:''}${dup?` · 같은 소식 ${dup.length+1}건을 묶었습니다`:''}</div></div>${nav||''}</header>${mailScene(m)}
     ${status?`<div class="note ibm-status" role="status"><b>${esc(status.label)}</b><span>${esc(status.text)}${mailEvPick(m)} 아래는 받았던 당시 내용입니다.</span></div>`:warnLive(m)?`<div class="note warn ibm-warn">기한 임박: ${esc(warnTxt(m))}</div>`:''}
-    ${m.injR&&typeof injMailHTML==='function'?injMailHTML(m):L.length?`<div class="mailbody">${(L.length>4&&!mFull&&!mOpenAct?L.slice(0,2):L).map(t=>`<p>${link(t)}</p>`).join('')}${L.length>4&&!mFull&&!mOpenAct?`<details class="mfold" data-k="mf:${m.id}" ${UI.open['mf:'+m.id]?'open':''}><summary>자세히 (${L.length-2}줄 더)</summary>${L.slice(2).map(t=>`<p>${link(t)}</p>`).join('')}</details>`:''}</div>`:''}
+    ${m.gpBrief?.rows?gpBriefHTML(m.gpBrief,m):m.injR&&typeof injMailHTML==='function'?injMailHTML(m):L.length?`<div class="mailbody">${(L.length>4&&!mFull&&!mOpenAct?L.slice(0,2):L).map(t=>`<p>${link(t)}</p>`).join('')}${L.length>4&&!mFull&&!mOpenAct?`<details class="mfold" data-k="mf:${m.id}" ${UI.open['mf:'+m.id]?'open':''}><summary>자세히 (${L.length-2}줄 더)</summary>${L.slice(2).map(t=>`<p>${link(t)}</p>`).join('')}</details>`:''}</div>`:''}
     ${fth?`<div class="ibm-fth"><div class="small muted">댓글 ${fth.cm.length}개${(()=>{ try{ return ` · 분위기: ${fpMood(fth.cm)}`; }catch(e){ return ''; } })()}</div><div class="fcms">${fanCommentsHTML(fth.cm,link)}</div></div>`:''}
     ${m.rv?rvActsH(m):''}
     ${doneA.length?`<div class="ibm-res">${doneA.map(a=>`<p class="note good small">${esc(a.res)}</p>`).join('')}</div>`:''}${delegUndoHTML(m)}${(()=>{ const H=handOffActs(m); return acts.length||H.b?`<div class="ibm-acts">${acts.map(a=>mailActionHTML(m,a,m.acts.indexOf(a),false,fth)).join('')}${H.b}${H.d}</div>`:''; })()}
@@ -217,7 +217,7 @@ function inboxView(){
 function ibPid(m){ return typeof m.face==='number'&&G.players[m.face]?m.face:m.ref!=null&&G.players[m.ref]?m.ref:null; }
 function ibFrom(m){ return `<div class="ibs-from"><div class="ibs-face">${senderAv(m,true)}${cimgBtns(senderPhotoKey(m))}</div><b>${esc(m.from)}</b><span>${IB_CATN[ibCat(m)]||'소식'} · ${dmd(m.day)} ${WD[dobj(m.day).w]}요일</span></div>`; }
 /* 소식 안에 들어가는 자료(FM처럼 본문 아래 같은 문서 안에): 내용 종류에 따라 다른 구성 */
-function ibAtt(m){ if(m.items)return ''; const pid=ibPid(m), p=pid!=null?G.players[pid]:null, row=(l,v)=>`<div class="pf-fact"><span>${l}</span><b>${v}</b></div>`, S=[];
+function ibAtt(m){ if(m.items||m.gpBrief)return ''; const pid=ibPid(m), p=pid!=null?G.players[pid]:null, row=(l,v)=>`<div class="pf-fact"><span>${l}</span><b>${v}</b></div>`, S=[];
   const sec=(t,body,cls='')=>`<section class="ibd-sec ${cls}"><h3>${t}</h3>${body}</section>`;
   if(p){ const rp=scoutReport(p), h=seasonTotal(p,G.year,'1군'), pot=rp.ofp==null?'미확인':potTierP(rp,p).s;
     /* 선수 정보와 같은 숫자(scoutShow): 남의 선수·외국인 후보는 스카우트 추정 중앙값과 범위. 예전에는 스카우트 평가만 범위 없이 보여 선수 정보(스카우트+기록 종합)와 달랐다(리아네트 11-16) */

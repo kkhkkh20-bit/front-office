@@ -63,7 +63,9 @@ const {startHtmlServer}=require('./lib/ui-server.cjs');
           const top=await page.evaluate(()=>{ const w=document.querySelector('.gp-wrap'), t=document.querySelector('.gp-phtabs [data-a="gpTab"]'); if(w)w.scrollTop=0;
             return {first:!!w&&w.firstElementChild===document.querySelector('.gp-phtabs'),n:document.querySelectorAll('[data-a="gpTab"]').length,top:t?Math.round(t.getBoundingClientRect().top-w.getBoundingClientRect().top):null,
               cut:[...document.querySelectorAll('.gp-board-controls select')].filter(s=>s.scrollWidth>s.clientWidth+1||s.getBoundingClientRect().width<120).map(s=>s.options[s.selectedIndex]?.text)}; });
-          assert.ok(top.first&&top.n===3&&top.top!=null&&top.top<12,tab+' phone board switch at the top '+JSON.stringify(top));
+          /* 12-15 old→new: 경기 준비 joins the three original tabs in the pinned row. */
+          assert.deepEqual(await page.locator('.gp-phtabs [data-a="gpTab"]').evaluateAll(bs=>bs.map(b=>b.dataset.v)),['prep','def','off','pit']);
+          assert.ok(top.first&&top.n===4&&top.top!=null&&top.top<12,tab+' phone board switch at the top '+JSON.stringify(top));
           assert.deepEqual(top.cut,[],tab+' board selects clipped');
         }
       }
