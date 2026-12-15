@@ -1,6 +1,6 @@
 # Status
 
-2026-12-14 KST.
+2026-12-15 KST.
 
 - Editor finder · Shift+F2.
 - [Broadcast](HANDOFF.md#2026-12-14-codex-match-release) · [Cafe](../cafe/2026-12-14-patch-notes.md).
@@ -9,6 +9,7 @@
 ## work
 
 - [Long careers and autosave](perf-1214.md) `d401224a3`.
+- [Budgets, market bids, club sales and cafe 993](HANDOFF.md#finance-1215). Local only.
 
 ## hs-improve-1213-ready
 
@@ -35,7 +36,7 @@
 - [Nine seasons and wRC+ baselines](stat-real-1213.md).
 ## save-safety-1213-ready
 
-- Continue-first load screen, confirmed overwrite and restore, immediate save warnings, and restore cleanup. Checks in HANDOFF.md.
+- Continue first, overwrite/restore checks, save alerts and restore cleanup. See HANDOFF.md.
 
 ## review2-records-1213-ready
 
@@ -67,7 +68,7 @@
 
 ## cash-display-1212-ready
 
-- Cash chip and finance cash row show available spending and clarify the FA/trade signing budget. Direct engine comparison passed.
+- Cash display and FA/trade budgets. Engine comparison passed.
 
 ## war-drs-1212-ready
 
