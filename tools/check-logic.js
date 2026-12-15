@@ -29469,6 +29469,53 @@ T('[구단 운영 12-15 의료] 여러 달 누적된 문제와 뒤처진 시설�
     ok(__rngCalls()===rng,'시설 평가로 난수 소비');
   }
 });
+function clubChampion1215(){
+  const c=clubWinter1215(),{t,tid}=c;
+  t.trust=95;t.owner='win';bossOf(tid).own.gen=1;t.cash=16000;
+  delete t.champFacY; delete G.champFacY;
+  G.champEvents={}; G.faFunds={}; G.faFund=null;G.moves=[];G.fa.results=[];
+  const S=facSt(tid);S.bld={};for(const k of FACK)S.it[k]=2;
+  const y=G.year, P=champGiftPlan(t,y);
+  ok(P.fac&&P.fa>0,'최상위 포상 준비');
+  return {...c,y,P,S};
+}
+T('[구단 운영 12-15 포상] 우승팀은 공사 중인 곳을 남겨 두고, 가치가 충분하고 유지할 수 있는 두 시설을 올린다',()=>{
+  const {t,tid,y,P,S}=clubChampion1215(),k=FACK[0],b=S.bld[k]={lv:3,d:G.day+14};
+  const old=G.fac,calls=__rngCalls(),target=champFacilityTargets(t,S);
+  const gift=champGiftAi(t,y);
+  ok(gift.k==='fac'&&t.champFacY===y&&t.cash===16000&&G.fac===old,'포상 선택 또는 구단 혼동');
+  ok(S.bld[k]===b&&S.it[k]===2&&target.length===2&&FACK.every(x=>S.it[x]===(target.includes(x)?3:2)),'공사 또는 지원 대상');
+  ok(champGiftAi(t,y)===gift&&!champFacilityCan(t,y+2)&&champFacilityCan(t,y+3),'중복 지급 또는 재지원 간격');
+  ok(!champAiFacilities({...t,cash:1,champFacY:null},y+3,P)&&calls===__rngCalls(),'유지비 또는 주 난수');
+});
+T('[구단 운영 12-15 포상] FA 지원금은 사용하지 않으면 2월 1일 한 번 절반 반환하며 해당 팀만 신뢰가 내려간다',()=>{
+  const {t,tid,y,P}=clubChampion1215(); t.champFacY=y-1;
+  const legacy=G.faFund={tid:G.user,y:y-1,amt:100,due:1,used:true,done:true};
+  const before=team(G.user).trust, g=champGiftAi(t,y), f=G.faFunds[tid+':'+y];
+  ok(g.k==='fa'&&f?.amt===P.fa&&t.cash===16000+P.fa&&G.faFund===legacy,'FA 장부 구단 구분');
+  G.day=f.due-1;champDaily();ok(!f.done&&t.cash===16000+P.fa,'기한 전 회수');
+  G.day++;champDaily();champDaily();champGiftAi(t,y);
+  ok(f.done&&f.recovered===P.fa/2&&t.cash===16000+P.fa/2&&t.trust===93&&team(G.user).trust===before,'미사용 정산');
+});
+T('[구단 운영 12-15 포상] 독립구단도 투자사 지원을 정산하고 내부 FA를 계약하면 반환하지 않는다',()=>{
+  const {t,tid,y}=clubChampion1215(); t.indie=true;
+  aiOwnerYear({y,champ:tid,order:[tid,...G.teams.filter(x=>x.id!==tid).map(x=>x.id)]});
+  const f=G.faFunds[tid+':'+y], cash=t.cash;
+  ok(champRecord(tid,y).aiGift?.k==='fa'&&f&&!f.used&&!champFacilityCan(t,y),'투자사 포상');
+  G.fa.results=[{from:tid,to:tid,day:G.day,id:domestic(tid)[0].id}];
+  ok(champFundUse(tid)===1,'재계약 증빙');
+  G.day=f.due;champDaily();ok(f.done&&f.used&&!f.assessed&&t.cash===cash,'지원금 이중 회수');
+});
+T('[구단 운영 12-15 포상] 전임 단장이 받은 선택지는 기한까지 유지하고 투자사 보너스는 구단 돈으로 한 번만 준다',()=>{
+  const {t,tid,y,players}=clubChampion1215();t.indie=true;
+  const rec=champRecord(tid,y);rec.gift={handoff:true,exp:G.day+2};
+  ok(!champGiftAi(t,y)&&!rec.aiGift&&t.cash===16000,'미결 인계 중복');
+  delete rec.gift;t.owner='profit';t.trust=48;
+  const B=bossOf(tid); for(let n=0;n<=100;n++){B.own.gen=n/100;if(champGiftPlan(t,y).tier===1)break;}
+  const p=players[0];p.mor=41;const calls=__rngCalls();
+  ok(champGiftAi(t,y).k==='bonus'&&p.mor===47&&t.cash===15500,'독립구단 선수단 보너스');
+  champGiftAi(t,y);ok(t.cash===15500&&p.mor===47&&__rngCalls()===calls,'난수 또는 두 번 지급');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
