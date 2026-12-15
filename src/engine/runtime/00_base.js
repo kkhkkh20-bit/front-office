@@ -71,10 +71,54 @@ function grdCuts(){ if(typeof G==='undefined'||!G||!G.players)return null; const
   if(V.length>=150){ v={}; for(const [g,n] of GRD_RANK)v[g]=V[Math.min(V.length-1,n-1)]; } _grdC={k,v}; return v; }
 function GRD(v){ const c=grdCuts(); if(!c)return v>=75?'S':v>=65?'A':v>=55?'B':v>=50?'C':v>=45?'D':v>=35?'E':'F'; for(const [g] of GRD_RANK)if(v>=c[g])return g; return 'F'; }
 
+/* A cache keyed by .g already misses after loading another career. Drop that
+   stale entry now, even when the new league never visits its club or screen.
+   worldReset also runs during same-world previews and temporary roster edits. */
+function dropPriorCareerCaches(){
+  const stale=c=>c&&c.g&&c.g!==G, keep=c=>stale(c)?null:c;
+  for(const map of [_capC,_sqMemo,_sqRl,_sqTg]){
+    for(const [tid,c] of map)if(stale(c))map.delete(tid);
+  }
+  _sqLg=keep(_sqLg); _affM=keep(_affM); _famK=keep(_famK); _famC=keep(_famC);
+  _relGk=keep(_relGk); _relWho=keep(_relWho); _legC=keep(_legC); _trhMemo=keep(_trhMemo);
+  _doc=keep(_doc); _galDeskMemo=keep(_galDeskMemo); _popDef=keep(_popDef);
+  _stAlC=keep(_stAlC); _figC=keep(_figC); _calNx=keep(_calNx);
+  _sc2=keep(_sc2); _ovView=keep(_ovView); _fdfC=keep(_fdfC);
+  _bdG=keep(_bdG); _bdI=keep(_bdI); INJR_REF=keep(INJR_REF); R40_PLAN=keep(R40_PLAN);
+  _amFE=keep(_amFE); _amFYR=keep(_amFYR); _amFolU=keep(_amFolU); _amRos=keep(_amRos);
+  _amRvB=keep(_amRvB); _amRvD=keep(_amRvD); _amRvE=keep(_amRvE); _amZ=keep(_amZ);
+  _hsPrC=keep(_hsPrC); _hsfTm=keep(_hsfTm); _hsqMem=keep(_hsqMem); _hsqPro=keep(_hsqPro);
+  if(stale(_amToday))_amToday={g:null,d:-1,L:[]};
+  if(stale(_saC))_saC={k:null,v:{}};
+  if(stale(_promoVC))_promoVC={k:null};
+  if(stale(_promoSC))_promoSC={k:null};
+  if(stale(_frtC))_frtC={k:null,g:null,v:{}};
+  if(stale(_capRace))_capRace={k:''};
+  if(stale(_domC))_domC={k:null,m:null};
+  if(stale(_fpr))_fpr={k:null,m:null};
+  if(stale(_fps))_fps={k:null,r:{}};
+  if(stale(_lrC))_lrC={k:null};
+  if(stale(_mkD))_mkD={k:null,m:{}};
+  if(stale(_mkP))_mkP={k:null,m:{}};
+  if(stale(_mkS))_mkS={k:null,m:{}};
+  if(stale(_nmAll))_nmAll={g:null,d:null,s:null};
+  if(stale(_ovgC))_ovgC={k:''};
+  if(stale(_ovlLiveC))_ovlLiveC={};
+  if(stale(_pkCls))_pkCls={k:null,g:null,m:{}};
+  if(stale(_pkLn))_pkLn={k:null,g:null,v:null};
+  if(stale(_pkN))_pkN={k:null};
+  if(stale(_tpC))_tpC={g:null,d:-1,on:false};
+  if(stale(_trnAiC))_trnAiC={g:null,w:-1,m:new Map()};
+  if(stale(_trnCnC))_trnCnC={g:null,d:-1,m:{}};
+  if(stale(_waC))_waC={k:null,g:null,m:null};
+  if(stale(_warLeague))_warLeague={};
+}
+
 /* 새 게임·불러오기·가져오기로 G가 바뀌면 계산 캐시를 모두 비운다(캐시 열쇠가 연도·날짜라 다른 세계의 값을 그대로 쓰던 문제).
    화면 쪽 캐시는 엔진만 도는 점검에선 없으므로 있을 때만 비운다 */
 function worldReset(){ const L=x=>{ try{ return x(); }catch(e){ return null; } };
   L(()=>{ _spC={k:null}; _poC={k:null}; _dcc=null; _ftr=null; _xhrC=null; _ak.clear(); _lgbC={k:'',m:{}}; _subC.clear(); _pvC.clear(); _slC={k:null}; _grdC={k:null}; _pjC={}; _faCtx=null; _intC={}; _lkC={k:'',m:new Map()}; _tcC={k:null,m:{}}; _evOut=null; _stC={k:'',m:{}}; _ldC.clear(); _nmSet=null; _nmDay=null; _pctC={k:null}; _bxPool={k:null}; });
+  L(dropPriorCareerCaches);
   if(typeof amNewSync==='function')L(()=>amNewSync()); /* post-expansion school programs follow the loaded save (13j) */
   if(typeof _lk!=='undefined')L(()=>{ _lk={k:null}; _psC={k:null}; _tsC=null; _prC=null; _fdAllSet=null; });
   /* 열쇠가 날짜·선수 id뿐인 캐시: 다른 세계에서 같은 id·같은 날이면 남의 값을 썼다(구종 수·FA 잠금·중계 사본, 안정화 점검) */
