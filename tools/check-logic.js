@@ -9924,13 +9924,16 @@ T('[검수 11-17 #217·#218] 대체 선수: 두 나라가 같은 기록 키를 �
 T('[검수 11-17 #219] 박스스코어: 기록이 지워진 선수는 경기 때 저장한 이름으로(은퇴 선수 아님)',()=>{ const {N,T:T0}=ntMk(); const g=T0.games.find(x=>x.h==='KR'||x.a==='KR'); ntPlayGame(T0,g,N,g.d); ok(g.box,'박스');
   const sd=g.hc==='KR'?'h':'a'; const row=g.box[sd].bat.find(r=>String(+r[0])===String(r[0])); const id=+row[0], nm=row[9]; delete G.players[id];
   const U=eval(globalThis.__ntUiSrc()); const html=U.ntBoxView(T0,g.n); ok(html.includes('<tr><td>'+nm+'</td>'),'저장한 이름 '+nm); ok(U.ntKeyName(T0,id).n===nm,'키 이름 찾기 '+U.ntKeyName(T0,id).n); });
-T('[검수 11-17 #220] 승부치기: 연장 이닝을 이닝 점수에 남기고 결승 득점·타점과 승패 투수를 정한다',()=>{ const {N,T:T0}=ntMk(); const sg=simGame; const pre={}, preR={};
+T('[검수 11-17 #220] [관람 12-15] 승부치기: 연장 이닝을 이닝 점수에 남기고 결승 득점·타점과 승패 투수를 정한다',()=>{ const {N,T:T0}=ntMk(); const sg=simGame; const pre={}, preR={};
   const bsum=(s,f)=>[...s.order,...(s.out||[])].filter((p,i,a)=>a.indexOf(p)===i).reduce((t,p)=>t+((s.box.get(p.id)||{})[f]||0),0);
   simGame=(...a)=>{ const r=sg(...a); for(const k of ['h','a']){ const o=k==='h'?'a':'h'; const d=r.score[o]-r.score[k]; if(d>0){ const L=r.line[k]; let i=L.length-1; while(i>=0&&typeof L[i]!=='number')i--; L[i]+=d; r.score[k]+=d; } }
     r.dec={hld:[]}; for(const k of ['h','a']){ pre[k]=bsum(r.S[k],'r'); preR[k]=bsum(r.S[k],'rbi'); } return r; };
   const g={st:'F',d:G.day,h:'KR',a:'JP'}; g.n=T0.games.length; T0.games.push(g); try{ ntPlayGame(T0,g,N,G.day); } finally{ simGame=sg; }
   const sum=L=>L.filter(v=>typeof v==='number').reduce((s,v)=>s+v,0); ok(g.tb&&g.hs!==g.as,'승부치기로 승패 '+g.as+':'+g.hs); ok(sum(g.box.lh)===g.hs&&sum(g.box.la)===g.as,'이닝 합계 '+sum(g.box.la)+':'+sum(g.box.lh)+' / 최종 '+g.as+':'+g.hs);
   ok(g.box.lh.length===g.box.la.length&&g.inn===g.box.la.length,'연장 이닝 수 '+g.inn+'/'+g.box.la.length); ok(g.wp&&g.lp,'승패 투수'); const wk=g.win, lk=wk==='h'?'a':'h';
+  const replay=specialGameRead(g.watch),gw=replay?.pg?.gw;
+  ok(replay?.special?.tie&&gw&&gw[0]===2*(g.inn-1)+(wk==='h'?1:0)&&gw[2]==='SF'&&gw[3]==null,'승부치기 결승타는 마지막 이닝의 공식 희생플라이');
+  ok(replay.special.players[gw[1]]?.side===wk&&replay.special.tie.includes(replay.special.players[gw[1]].name),'승부치기 결승타와 해설의 타자가 다름');
   ok(g.box[wk].pit.some(r=>r[9]==='승')&&g.box[lk].pit.some(r=>r[9]==='패'),'박스 승·패 표시'); ok(T0.st[g.wp]&&T0.st[g.wp].w===1&&T0.st[g.lp]&&T0.st[g.lp].l===1,'대회 기록 승패');
   const runs=s=>s.bat.reduce((t,r)=>t+(r[3]||0),0), rbi=s=>s.bat.reduce((t,r)=>t+(r[5]||0),0); ok(runs(g.box[wk])===pre[wk]+1,'결승 득점 '+runs(g.box[wk])+'/'+pre[wk]); ok(rbi(g.box[wk])===preR[wk]+1,'결승 타점'); ok(runs(g.box[lk])===pre[lk],'진 쪽 득점 그대로'); });
 T('[검수 11-17 #237·#238] 대표 선발 휴식: 구원으로만 던진 투수도 선발 휴식 판정에 들고, 선발 휴식이 지났어도 어제 많이 던졌으면 선발로 내지 않는다',()=>{ const {N,T:T0}=ntMk(); const d=G.day+5; const P=N.ids.map(id=>G.players[id]).filter(p=>p&&p.isP&&healthy(p)); const p=P[0];

@@ -200,6 +200,9 @@ function ntTieBreak(T,g,r){ const hw=R()<ntTbP(T,g); const wk=hw?'h':'a', lk=hw?
   const wp=bx(W,W.cur.id,pz), lp=bx(L,L.cur.id,pz); lp.r=(lp.r||0)+1; wp.outs+=3; wp.pc+=12; wp.bf+=3; if(hw){ lp.outs+=1; lp.pc+=6; lp.bf+=1; } else { lp.outs+=3; lp.pc+=14; lp.bf+=4; }
   r.line.a.push(hw?0:1); r.line.h.push(hw?1:0); if(r.hits){ r.hits.a.push(0); r.hits.h.push(0); } r.score[wk]++; r.inn=(r.inn||0)+1;
   r.dec=Object.assign({},r.dec,{w:W.cur.id,l:L.cur.id,sv:null}); r.dec.hld=(r.dec.hld||[]).filter(id=>id!==W.cur.id&&id!==L.cur.id);
+  // The official sacrifice fly is credited above, outside the pitch log.
+  // Give the results board its real half-inning without a synthetic at-bat.
+  if(bat)r.tbGw=[2*(r.inn-1)+(hw?1:0),bat.id,'SF',null];
   (r.ev=r.ev||[]).push({h:hw?1:0,t:`승부치기 ${r.inn}회: ${run?run.name:''} 득점${bat?` · ${bat.name} 희생플라이`:''} · ${r.score.a}:${r.score.h}`,run:true}); g.tb=1; }
 function ntPlayGame(T,g,N,d){ g.hc=ntRef(T,g.h); g.ac=ntRef(T,g.a); if(!g.hc||!g.ac){ g.skip=1; return; }
   /* A team short of eligible players because of late reporting forfeits 0–9 before fillers are created. */

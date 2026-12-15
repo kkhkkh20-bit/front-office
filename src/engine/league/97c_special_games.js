@@ -8,6 +8,7 @@ const SPECIAL_PRE_B=[...PRE_B,'rbi'],SPECIAL_PRE_P=[...PRE_P,'w','l'];
 const CAMP_EXTRA_B=['d','tr','hbp','sf','rbi'];
 function specialGamePack(r,day,kind,meta,pre){
   const rec=gameRecord(day,r.S.h.tid,r.S.a.tid,r,kind,{pre});
+  if(meta.tie)rec.pg={...pgSum(rec,false),gw:r.tbGw||null};
   const people=[],forms=[],roles={},seen=new Set();
   for(const k of ['h','a']){
     const s=r.S[k],nos=new Set(),cc=meta[k].country;

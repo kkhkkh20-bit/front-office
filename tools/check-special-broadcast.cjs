@@ -101,6 +101,7 @@ async function open(page,b,upcoming=false){
   assert.equal(state.day,upcoming?q.day:q.before);
   assert(state.current&&state.valid&&state.loan&&(upcoming||state.clean),JSON.stringify(state));
   assert.equal(state.mode,'hl');
+  if(gl)await page.waitForFunction(()=>c3DActive()||!UI.cast?.pre,null,{timeout:80000});
   await page.evaluate(()=>{if(UI.cast.pre)A.castPlay();castJump(0,false);});
   await fits(page,'중계 '+key);
   return key;
@@ -117,15 +118,23 @@ async function flags(page){
       iso.add(code);
     }
     const g=G.games.special,teams=[g.away,g.home],badges=[...document.querySelectorAll('.match-dashboard img.badge')];
-    return {n:countries.length,distinct:iso.size,hasFlags:teams.every(tid=>{
+    const figures=[...document.querySelectorAll('#cs-diamond .cc:not(.gone)')];
+    const caps=figures.length>=10&&figures.every(el=>{
+      const flag=el.querySelector('.map-cap-flag'),side=g.special.players[el.dataset.v]?.side;
+      if(!flag||!side||flag.getAttribute('href')!==G.teams[g.box[side].tid].logo.img)return false;
+      // Feet and stance can be mirrored. Flags must read left to right.
+      const pose=flag.closest('.map-player').transform.baseVal.getItem(0).matrix;
+      return pose.a*flag.transform.baseVal.getItem(1).matrix.a===1;
+    });
+    return {n:countries.length,distinct:iso.size,caps,hasFlags:teams.every(tid=>{
       const kit=kitForKey(tid),src=G.teams[tid].logo.img;
-      return kit.upload&&kit.mark===src&&kitMark(kit)?.getAttribute('src')===src&&castTeamArt(tid).crest===src&&badges.some(x=>x.getAttribute('src')===src);
+      return kit.upload&&kit.mark===src&&kitMark(kit)?.getAttribute('src')===src&&castTeamArt(tid).crest===src&&castTeamArt(tid).capMark===src&&badges.some(x=>x.getAttribute('src')===src);
     })};
   });
-  assert.deepEqual(flags,{n:25,distinct:24,hasFlags:true});
+  assert.deepEqual(flags,{n:25,distinct:24,caps:true,hasFlags:true});
   if(gl)await page.waitForFunction(()=>{
     const s=globalThis.__s,g=G.games.special;
-    return c3DActive()&&s?.renderer.info.render.frame>3&&[g.home,g.away].every(t=>s.clubArt?.get(t)?.badge?.image?.naturalWidth===192);
+    return c3DActive()&&s?.renderer.info.render.frame>3&&[g.home,g.away].every(t=>s.clubArt?.get(t)?.badge?.image?.naturalWidth===192&&s.clubArt.get(t).cap?.image?.naturalWidth===192);
   },null,{timeout:80000});
 }
 async function close(page,clean=true){
@@ -167,22 +176,94 @@ async function controls(page){
   assert.deepEqual(result.score,result.official);
   await page.locator('.cs-result').waitFor();
   await fits(page,'종료');
+  const board=page.locator('.cs-result .pgb');
+  assert.equal(await board.count(),1);
+  assert.equal(await board.locator('[data-a=player]').count(),0);
+  assert(!/시즌 \d+호/.test(await board.innerText()));
+  const decision=board.locator('[data-a=castPlayer]').first();
+  if(result.score[0]!==result.score[1]){
+    const id=+(await decision.getAttribute('data-v'));
+    await decision.click();
+    const name=await page.evaluate(id=>G.games.special.special.players[id].name,id);
+    assert((await page.locator('dialog.sw-person').innerText()).includes(name));
+    await page.keyboard.press('Escape');
+    await page.locator('dialog.sw-person').waitFor({state:'detached'});
+    assert(await page.evaluate(()=>UI.cast?.special&&!UI.cast.play));
+  }
   await page.evaluate(()=>A.castReplay());
   assert(await page.evaluate(()=>UI.cast.recap.edit.scenes.length>0));
+}
+async function onField(page){
+  await page.waitForFunction(()=>{
+    const c=UI.cast,g=G.games.special,s=globalThis.__s;
+    if(c?.pre||!s?.ready||!c3DActive()||s.renderer.info.render.frame<4)return false;
+    const players=Match3D.info(true).players,row=g.pbp[0];
+    return [row[1],row[2]].every(id=>players.some(p=>p.visible&&p.id===id&&p.actualClip))&&players.filter(p=>p.visible).length>=10;
+  },null,{timeout:65000,polling:240}).catch(async e=>{
+    console.error('field',await page.evaluate(()=>{
+      const s=globalThis.__s,g=G.games.special;
+      return {pre:UI.cast?.pre,k:UI.cast?.k,first:g?.pbp?.[0]?.slice(0,4),ready:s?.ready,frames:s?.renderer.info.render.frame,
+        state:s?.host?.dataset.state,targets:s?.desired?.targets?.map(t=>t.k),actors:Match3D.info(true)?.players?.map(p=>[p.id,p.role,p.visible,p.actualClip]),
+        cards:[...document.querySelectorAll('#cs-diamond .cc')].map(el=>[el.dataset.k,el.className])};
+    }));throw e;
+  });
+  // Give the next WebGL frame a chance to draw the settled pose.
+  await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+}
+async function capture(page,name){
+  const dir=process.env.SPECIAL_WATCH_DIR;
+  if(!dir)return;
+  fs.mkdirSync(dir,{recursive:true});
+  await page.evaluate(async()=>{await document.fonts.ready;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));});
+  await page.screenshot({path:path.join(dir,name+'-'+page.viewportSize().width+'.png')});
+}
+async function workerGame(page){
+  await load(page,'first',true);
+  const key=await page.evaluate(()=>{
+    advSpeedPref=2;G.cfg||={};G.cfg.advEssential=true;G.advAsk=false;G.camp.focus='balance';
+    window.campWorld={world:G,players:G.players};UI.sprcGroup='futures';render();
+    return specialFixtures('futures').find(q=>q.day-G.day>=7).key;
+  });
+  const btn=page.locator('.sw-fixtures [data-a=specialWatch][data-v="'+key+'"]');
+  await btn.click();
+  await Promise.all([
+    page.waitForEvent('worker',{predicate:w=>w.url().startsWith('blob:'),timeout:20000}),
+    page.locator('#cfm [data-a=cfmOk]').click()
+  ]);
+  await page.waitForFunction(()=>UI.cast?.special&&!UI.advRun,null,{timeout:60000});
+  const state=await page.evaluate(()=>{
+    const q=specialFind(UI.cast.special),P=G.scp.t[G.user];
+    const result={game:q.key,day:G.day===q.day&&q.day===G.games.special.day,
+      // advWorkerApply keeps G itself, replacing its contents from the checkpoint.
+      worker:G===window.campWorld.world&&G.players!==window.campWorld.players,first:P.pgR.length,second:P.squad.fut.pgR.length};
+    delete window.campWorld;advSpeedPref=0;
+    return result;
+  });
+  assert.deepEqual(state,{game:key,day:true,worker:true,first:1,second:2});
+  await close(page,false);
 }
 async function scenarios(page,width){
   const desktop=width===1366;
   if(gl){
-    await open(page,await load(page,'nt'));await flags(page);await close(page);
+    await open(page,await load(page,'nt'));await flags(page);
+    await onField(page);await capture(page,'national');
+    await close(page);
+    await open(page,await load(page,'first'));
+    await onField(page);await capture(page,'camp');
+    await close(page);
     return;
   }
   if(width!==844){
     const next=desktop?'first':'nt';
-    await open(page,await load(page,next,true),true);
+    const button=await load(page,next,true);
+    await capture(page,'upcoming');
+    await open(page,button,true);
     await close(page,false);
+    if(desktop&&await page.evaluate(()=>navigator.deviceMemory>2))await workerGame(page);
     const first=await load(page,'first');
     await open(page,first);await controls(page);await close(page);
     await load(page,'futures');
+    await capture(page,'futures');
     const futures=page.locator('.sw-fixtures [data-a=specialWatch]:visible').filter({hasText:'다시보기'}).first();
     const day=await page.evaluate(()=>specialFixtures('futures').find(specialReady).day);
     await open(page,futures);await close(page);
@@ -192,10 +273,19 @@ async function scenarios(page,width){
     await open(page,listed.last());await close(page);
   }
   const ko=await load(page,'nt');
+  await capture(page,'schedule');
   const key=await open(page,ko);
   assert(await page.evaluate(key=>specialFind(key).kr,key));
-  await flags(page);await controls(page);await close(page);
+  await flags(page);await capture(page,'national-map');await controls(page);await close(page);
   if(width===844)return;
+  await page.evaluate(key=>A.calJump(specialFind(key).day),key);
+  const calendar=page.locator('.sw-cal [data-a=specialWatch][data-v="'+key+'"]');
+  const nations=await calendar.locator('..').locator('.ui-flag').evaluateAll(nodes=>nodes.map(el=>el.dataset.iso));
+  assert.deepEqual(nations,await page.evaluate(key=>{
+    const q=specialFind(key);return [q.a,q.h].map(cc=>FO_NATIONS.get(ntNm(cc)));
+  },key));
+  await capture(page,'calendar');await open(page,calendar);await close(page);
+  await load(page,'nt');
   await page.locator('[data-a=ntKrOnly][data-v="0"]').click();
   const other=await page.evaluate(()=>specialFixtures('nt').find(x=>!x.kr&&specialReady(x)).key);
   const btn=page.locator('.sw-matches [data-a=specialWatch][data-v="'+other+'"]');
