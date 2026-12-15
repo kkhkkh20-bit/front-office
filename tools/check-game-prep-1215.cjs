@@ -38,6 +38,9 @@ function captureLayout(){
   }
   if(root&&innerHeight>540&&root.scrollHeight>root.clientHeight+2)issues.push('board scroll outside its columns');
   if(root&&document.querySelectorAll('.gpb-switch [aria-pressed=true]').length!==1)issues.push('invalid local selection');
+  const projection=root?.querySelector('.gpb-when span');
+  if(projection&&!projection.checkVisibility())issues.push('starter projection hidden');
+  if(visible(root?.querySelector('.gpb-board'))&&[...root.querySelectorAll('.gpb-role.warn')].some(e=>!visible(e)))issues.push('lineup alert hidden');
   return issues;
 }
 async function dragOrder(page,phone){
@@ -64,14 +67,21 @@ async function dragOrder(page,phone){
   const server=await startHtmlServer(path.resolve(__dirname,'../index.html'));
   let browser;
   try{
-    browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH});
+    /* Match check-cast-highlights in headless CI. GP_WEBGL=1 also exercises
+       the stadium renderer on hardware or a slower software GPU. */
+    const webgl=process.env.GP_WEBGL==='1';
+    browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH,args:webgl?[]:['--disable-webgl']});
     for(const [width,height] of [[1366,768],[390,844],[320,568],[844,390],[1024,768],[768,1024]]){
       if(process.env.WIDTHS&&!process.env.WIDTHS.split(',').includes(String(width)))continue;
       const phone=width<900, tag=width+'x'+height;
       const page=await browser.newPage({viewport:{width,height},hasTouch:phone,isMobile:phone});
       const errors=[];
       page.on('pageerror',e=>errors.push(e.message));
-      page.on('console',m=>{if(m.type()==='error'&&!m.text().includes('Failed to load resource'))errors.push(m.text());});
+      page.on('console',m=>{
+        if(m.type()!=='error'||m.text().includes('Failed to load resource'))return;
+        if(!webgl&&/^THREE\.WebGLRenderer: (A WebGL context could not be created\.|Error creating WebGL context\.)/.test(m.text()))return;
+        errors.push(m.text());
+      });
       await page.route('https://**/*',r=>r.abort());
       const load=async reload=>{
         if(reload)await page.reload();else await page.goto(server.url);
@@ -85,13 +95,15 @@ async function dragOrder(page,phone){
       };
       const use=async locator=>{
         await locator.waitFor({state:'visible',timeout:5000});
-        if(phone)await locator.tap({timeout:5500});else await locator.click({timeout:5500});
+        const timeout=webgl?30000:5500;
+        if(phone)await locator.tap({timeout});else await locator.click({timeout});
       };
       const act=(k,v)=>use(page.locator('[data-a="'+k+'"]'+(v==null?'':'[data-v="'+v+'"]')+':visible').first());
       const panel=v=>act('gpPanel',v);
       const top=v=>use(page.locator('.gp-top [data-v="'+v+'"]:visible,.gp-tabs [data-v="'+v+'"]:visible').first());
       const line=()=>page.evaluate(()=>gpDraft()['ln'+UI.gpH].map(x=>x[0]));
       await load(false);
+      assert.equal(await page.locator('.gpb-root').count(),1,'a new preparation mail should surface the meeting on first use');
       await top('prep');
       await page.locator('.gpb-root').waitFor();
       assert.equal(await page.locator('.gpb-advice').count(),4);
@@ -123,6 +135,7 @@ async function dragOrder(page,phone){
       const swapped=await line();
       assert.deepEqual(swapped,[original[1],original[0],...original.slice(2)]);
       await layout('batting order');
+      if(phone)assert.match(await page.locator('.gpb-guide').innerText(),/길게 눌러/);
       const reserve=page.locator('.gpb-sub:visible').first();
       const reserveId=Number((await reserve.getAttribute('data-v')).split(':')[1]);
       await use(reserve);await act('gpTap','s:8');
@@ -197,9 +210,21 @@ async function dragOrder(page,phone){
         await page.locator('.match-dashboard').waitFor();
         assert.ok(await page.evaluate(()=>UI.cast?.recap?.tactics&&UI.cast.recap.edit.keep.has(G.games[UI.cast.g].gpReview.reel[0])&&!UI.cast.hold));
         const cue=await page.evaluate(()=>UI.cast.recap.edit.scenes[0].cue);
-        const title=page.locator('#cs-bn.on .cs-hl-index span');
-        await title.waitFor({state:'visible',timeout:14000});
-        assert.equal(await title.innerText(),cue,'scene caption does not identify the tactic');
+        const title=page.locator('#cs-bn.on .cs-hl-copy header span');
+        try{
+          await title.waitFor({state:'visible',timeout:webgl?90000:24000});
+          assert.equal(await title.innerText(),cue,'scene caption does not identify the tactic');
+          const renderer=await page.locator('#cs-3d').getAttribute('data-state');
+          assert.equal(renderer,webgl?'ready':'fallback','unexpected stadium renderer');
+          console.log(tag,renderer,'first scene',cue);
+          if(process.env.GP_SHOTS)await page.screenshot({path:path.join(process.env.GP_SHOTS,tag+'-replay.png')});
+        }catch(err){
+          console.error(tag,'replay',await page.evaluate(()=>({
+            play:UI.cast?.play,k:UI.cast?.k,mode:UI.cast?.mode,model:document.querySelector('#cs-3d')?.dataset.state,
+            message:document.querySelector('#cs-bn')?.innerText,pre:UI.cast?.pre,running:CT.run
+          })),errors);
+          throw err;
+        }
         await act('castReturn');
         await page.locator('.gpb-report').waitFor();
         assert.equal(await page.evaluate(()=>UI.ibSel),game.id);

@@ -4,7 +4,10 @@ const GP_BOARD_TABS=[['prep','경기 준비'],['def','수비'],['off','공격'],
 const GP_BOARD_PREF='fronttime-game-plan-view';
 function gpActiveTab(){
   if(!UI.gpTab)try{ UI.gpTab=localStorage.getItem(GP_BOARD_PREF); }catch(e){}
-  return GP_BOARD_TABS.some(([k])=>k===UI.gpTab)?UI.gpTab:'def';
+  if(GP_BOARD_TABS.some(([k])=>k===UI.gpTab))return UI.gpTab;
+  /* Surface tomorrow's meeting on first use. Keep an explicit choice on
+     this device, including the original field view, ahead of this default. */
+  return G.mail?.some(m=>m.gpBrief?.type==='pre'&&m.ctx?.tid===G.user&&m.gpBrief.d===G.day+1&&!ibSpoiled(m))?'prep':'def';
 }
 function gpChooseTab(v){
   UI.gpTab=GP_BOARD_TABS.some(([k])=>v===k)?v:'def';
@@ -63,7 +66,7 @@ function gpPrepLineup(D,base,h,game,warnings){
     </button>`;
   }).join('');
   const change=UI.gpSel?.split(':'), selected=change&&gpP(change[0]==='s'?line[+change[1]]?.[0]:+change[1]);
-  const desc=selected?`${selected.name} 선택 · 바꿀 선수를 누르세요.`:'선수 둘을 차례로 누르거나 끌어서 바꾸세요.';
+  const desc=selected?`${selected.name} 선택 · 바꿀 선수를 누르세요.`:matchMedia('(pointer:coarse)').matches?'두 명을 차례로 누르거나 길게 눌러 끄세요.':'선수 둘을 차례로 누르거나 끌어서 바꾸세요.';
   const list=bench.map(p=>`<button class="gpb-sub" ${attrs('b:'+p.id,p.name+' '+p.pos+' 후보')}><span class="gpb-face">${avImg(p)}</span><span><b>${esc(p.name)}</b><small class="${gpBatterReady(p,day)?'':'warn'}">${esc(p.pos)} · ${gpBatterReady(p,day)?gpBt(p):'주의'}</small></span></button>`).join('');
   return `<section class="gpb-board" aria-label="선발 타순">
     <div class="gpb-h ui-bar"><h2 class="sec">선발 타순</h2>
@@ -121,6 +124,8 @@ function gpPrepTactics(D,base,sp){
    Group related tactic sliders under their single persisted plan line. */
 function gpPrepChanges(D,base,odds,chk){
   const accepted=!odds.length&&!chk.err.length, responses=accepted?UI.gpRes?.lines||[]:odds;
+  const names=(ids,empty='미정')=>[ids].flat().filter(id=>id!=null).map(id=>gpP(id)?.name||empty).join(', ')||empty;
+  const roleChange=(title,a,b,empty)=>JSON.stringify(a)===JSON.stringify(b)?[]:[title+' '+names(a,empty)+' → '+names(b,empty)];
   const changes=k=>{
     if(k==='tac')return Object.keys(GP_TAC).filter(q=>D.tac[q]!==base.tac[q]).map(q=>{
       const [l,a]=GP_TAC[q]; return l+' '+a[base.tac[q]]+' → '+a[D.tac[q]];
@@ -131,13 +136,30 @@ function gpPrepChanges(D,base,odds,chk){
     });
     if(k==='pc')return [[base.pc,D.pc].map(n=>n?n+'구':'감독 판단').join(' → ')];
     if(k==='late')return [D.late?'7회부터 1~3점 앞설 때 필승조 순서 지정':'점수와 주자에 따라 감독이 결정'];
-    if(k==='field')return D.field.rules.filter((r,i)=>JSON.stringify(r)!==JSON.stringify(base.field.rules[i])).map(r=>{
-      const detail=Object.entries(GP_FIELD_AXES).flatMap(([a,[l,values]])=>!['none','auto'].includes(r[a])?[l+' '+values[r[a]]]:[]);
-      return gpBoardCondition(r)+' · '+(detail.join(', ')||'감독 판단');
-    });
-    if(k==='rot')return [D.rot.map(id=>gpP(id)?.name||'미정').join(' → ')];
-    if(k==='pen')return ['마무리 '+(gpP(D.pen.cl)?.name||'미정')+' · 필승조 '+D.pen.su.map(id=>gpP(id)?.name||'미정').join(', ')];
-    if(k==='php')return ['R','L'].map(h=>gpHandText(h)+' 상대 '+(gpP(D.php?.[h])?.name||'감독 판단'));
+    if(k==='field'){
+      /* An inserted rule shifts the default row down without changing it.
+         Match unchanged rules first so the review only lists actual edits. */
+      const prev=base.field.rules.map((r,i)=>({r,i,key:JSON.stringify(r)})), order=[], add=[];
+      const format=(r,i)=>{
+        const detail=Object.entries(GP_FIELD_AXES).flatMap(([a,[l,values]])=>!['none','auto'].includes(r[a])?[l+' '+values[r[a]]]:[]);
+        const ids=Object.keys(r.bands||{});
+        if(ids.length)detail.push('개인 위치 '+names(ids));
+        return (r.condition==='base'?'':(i+1)+'순위 ')+gpBoardCondition(r)+' · '+(detail.join(', ')||'감독 판단');
+      };
+      D.field.rules.forEach((r,i)=>{
+        const key=JSON.stringify(r), at=prev.findIndex(x=>x.key===key);
+        if(at>=0)order.push(prev.splice(at,1)[0].i);
+        else add.push('적용 · '+format(r,i));
+      });
+      const list=[...prev.map(({r,i})=>'해제 · '+format(r,i)),...add];
+      if(order.some((q,i)=>i&&q<order[i-1]))list.push('우선순위 · '+D.field.rules.slice(0,-1).map(gpBoardCondition).join(' → '));
+      return list;
+    }
+    if(k==='rot')return Array.from({length:Math.max(D.rot.length,base.rot.length)},(_,i)=>i)
+      .flatMap(i=>roleChange((i+1)+'선발',base.rot[i],D.rot[i]));
+    if(k==='pen')return Object.entries({cl:'마무리',su:'필승조',mr:'중간계투',mu:'추격조',lr:'롱릴리프'})
+      .flatMap(([role,l])=>roleChange(l,base.pen[role],D.pen[role]));
+    if(k==='php')return ['R','L'].flatMap(h=>roleChange(gpHandText(h)+' 상대',base.php?.[h],D.php?.[h],'감독 판단'));
     if(k==='pi')return [...new Set([...Object.keys(D.pi),...Object.keys(base.pi)])].filter(id=>JSON.stringify(D.pi[id])!==JSON.stringify(base.pi[id])).map(id=>{
       const list=Object.entries(D.pi[id]||{}).map(([a,n])=>a==='pc'?n+'구':GP_PI[a][0]+' '+GP_PI[a][1][n]);
       return (gpP(id)?.name||'선수')+' · '+(list.join(', ')||'지시 해제');
@@ -149,7 +171,7 @@ function gpPrepChanges(D,base,odds,chk){
     const verdict=adjust?'당일 조정':no?'이견':o.back?'감독안':'동의';
     const detail=accepted?[]:changes(o.k);
     const opinion=accepted?o.msg:adjust?o.fix.join(', ')+' 자리는 경기 당일 재검토합니다.'
-      :no?(o.defense?'기존 수비 배치가 더 낫다고 봅니다.':gpNoWhy[o.k])+ (o.why.length?' ('+o.why.slice(0,2).join(', ')+')':'')
+      :no?(o.defense?'기존 수비 배치가 더 낫다고 봅니다':gpNoWhy[o.k])+(o.why.length?' ('+o.why.slice(0,2).join(', ')+')':'')+'.'
       :o.back?'이 부분은 감독에게 맡깁니다.':'좋습니다. 이렇게 준비합시다.';
     const cancel=accepted?'':`<button type="button" class="btn small" data-a="gpUndoLine" data-v="${o.k}" aria-label="${esc(o.l)} 변경 취소"${UI.advRun?' disabled':''}>취소</button>`;
     return `<div class="gpb-change"><div><b>${esc(o.l)}</b><span class="${adjust||no?'warn':'good'}">${verdict}</span>${cancel}</div>${detail.length?`<div>${detail.map(esc).join(' · ')}</div>`:''}<div class="muted">${esc(opinion)}</div></div>`;
@@ -171,7 +193,7 @@ function gpPrepFoot(D,chk,odds,g,m,game){
   const cost=gpRelCost(odds,m), res=UI.gpRes, err=chk.err[0]||res?.err?.[0];
   const edits=odds.length, problems=odds.filter(o=>!o.back&&o.p<GP_DIS);
   const mod=odds.find(o=>o.fix?.length), done=res?.lines?.find(x=>x.dis||x.fix?.length);
-  const reaction=problems.length?`${problems[0].l}${problems.length>1?' 외 '+(problems.length-1)+'건':''}에 이견이 있습니다. 초안 검토에서 확인하세요.`
+  const reaction=problems.length?`${problems[0].l}${problems.length>1?' 외 '+(problems.length-1)+'건':''}에 이견이 있습니다. ${UI.gpPanel==='summary'?'합의하시면 따르겠습니다.':'초안 검토에서 확인하세요.'}`
     :mod?`${mod.fix.slice(0,2).join(', ')} 자리는 경기 당일 다시 보겠습니다.`
     :cost?'최근 7일 안에 다시 바꾸면 감독과의 관계에 영향이 있습니다.'
     :'좋습니다. 합의하면 다음 경기부터 이대로 가겠습니다.';

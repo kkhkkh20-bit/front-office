@@ -192,7 +192,9 @@
 }
 @media(max-width:370px){
   .gpb-slot{grid-template-columns:var(--h-icon) var(--face-sm) minmax(0,1fr) 2em 2.4em 2.1em var(--face-xs) 3em}
-  .gpb-slot .gpb-role,.gpb-summary>span,.gpb-when>span{display:none}
+  .gpb-slot .gpb-role:not(.warn),.gpb-summary>span{display:none}
+  .gpb-slot .gpb-role.warn{grid-column:3/-1;text-align:left}
+  .gpb-when{flex-wrap:wrap;gap:0 var(--space-1)}
   .gpb-bench{grid-template-columns:repeat(2,minmax(0,1fr))}
   .gpb-manager{grid-template-columns:6.8em 1fr}
   .gpb-who .ui-person{gap:var(--space-1)}
@@ -228,7 +230,7 @@
 .gpb-chapters>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:var(--space-1)}
 .gpb-chapters .btn{--h-ctl:var(--h-compact-touch)}
 @media(max-width:1099px) and (min-height:541px){
-  #app .ibm:has(>.gpb-report){display:flex;flex-direction:column}
+  #app .ibm:has(>.gpb-report){display:flex;flex-direction:column;padding-block-end:0;scroll-padding-block-end:calc(var(--h-touch) + 2 * var(--space-2))}
   #app .ibm:has(>.gpb-report)>*{flex:none}
   #app .ibm>.gpb-report~.ibm-acts{
     position:sticky;bottom:0;z-index:2;padding:var(--space-2) 0;
@@ -255,7 +257,7 @@
 }
 @media(max-width:699px) and (max-height:700px){
   .gpb-root .gpb-hero{padding:var(--space-1) var(--space-2)}
-  .gpb-sp :is(svg,img),.gpb-when>span,.gpb-guide small{display:none}
+  .gpb-sp :is(svg,img),.gpb-guide small{display:none}
   .gpb-sp b{font-size:var(--fs-ctl)}
   .gpb-root .gpb-footer{padding:var(--space-1) var(--space-2)}
   .gpb-when b,.gpb-pair strong{font-size:var(--fs-ctl)}

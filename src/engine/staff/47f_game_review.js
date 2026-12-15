@@ -92,7 +92,7 @@ function gpReviewMake(rec,s){
   if(N.pr||T.tac.pr!==1)add(`대주자 ${level('pr')}`,runners.join(' / ')||'기용 없음');
   const sp=box.pit[0], relievers=box.pit.slice(1);
   if(sp){
-    const cap=T.cap?` · 한도 ${T.cap}구`:'', why=N.pc?' · 한도에 도달해 교체':relievers.length?' · 불펜 교체':' · 교체 없음';
+    const cap=T.cap?` · 한도 ${T.cap}구`:'', why=N.pc?' · 한도에 이른 타석을 마치고 교체':relievers.length?' · 불펜 교체':' · 교체 없음';
     add(`선발 교체 · ${level('hook')}${cap}`,`${sp.n} ${ipStr(sp.outs)}이닝 ${sp.pc}구 ${sp.r}실점${why}`);
   }
   const margin=id=>{
@@ -107,7 +107,7 @@ function gpReviewMake(rec,s){
   const save=relievers.find(q=>q.d==='세');
   add('불펜 운용',relay+(save?` · ${save.n} 세이브`:''));
   if(s.gpL)add('1~3점 리드 계투',bullpen('late')||'지정 계투 미사용');
-  if(N.cl||T.tac.cl!==1)add(`동점 마무리 · ${level('cl')}`,bullpen('cl')||'동점 기용 지시 미사용');
+  if(N.cl||T.tac.cl!==1)add(`마무리 기용 · ${level('cl')}`,bullpen('cl')||'동점 기용 지시 미사용');
   if(N.ibb||T.tac.ibb!==1){
     const ibb=events('ibb').map(([,h,i])=>{
       const next=rec.pbp?.slice(i+1).find(r=>r[0]===h&&typeof r[1]==='number');

@@ -30129,6 +30129,7 @@ T('[전술회의1215] 추천은 선택한 타순만 바꾸고 피로 한도·출
   const dh=D.lnL.find(x=>x[1]==='DH'), other=actOf(U).find(p=>!p.isP&&!isC(p)&&!D.lnL.some(x=>x[0]===p.id));
   ok(dh&&other,'지명타자 또는 교체 후보 없음');
   G.players[dh[0]].fat=95;other.susp=game.d+1;
+  ok(gpFix('lnL',{lnL:[[other.id,'DH']]},U)[0]===other.name+'(출장 정지)','출장 정지를 부상으로 표시');
   D.pc=90; D.pi[dh[0]]={st:0}; D.tac.ph=2;
   const r=gpFieldRule('dp',{id:'dp'}); D.field.rules.unshift(r);
   const before=JSON.stringify(D), advice=gpPrepMeeting(D,'L',game), A=gpPrepPatch(D,advice.items);
@@ -30247,6 +30248,28 @@ T('[전술회의1215] 중계 중에는 다음 경기와 뒷경기까지 가리�
   ok(gpBriefHeld(a,rec)&&gpBriefHeld(b,rec)&&gpBriefHeld({day:G.day,gpBrief:{type:'pre'}},rec),'뒷경기 또는 다음 대진 노출');
   ok(!gpBriefHeld(a,{...rec,gid:92})&&!gpBriefHeld({day:G.day-1,gpBrief:{type:'pre'}},rec),'이전 경기까지 숨김');
   ok(!gpReviewMail({...rec,home:opp,away:opp,gid:93})&&!gpReviewMail({...rec,gid:94,gpReview:null}),'다른 구단이나 옛 경기 소식 생성');
+});
+
+T('[전술회의1215] 비로 중단된 경기는 재개 뒤에 한 번만 복기하고 중단 당시의 타순과 투구 한도를 사용한다',()=>{
+  fresh(); const {U,opp}=gpFixture1215();
+  G.day=G.cal.open+3;
+  const D=gplDefault();D.lnL.reverse();D.lnR.reverse();D.pc=80;D.tac.st=2;
+  ok(!gpSubmit(D).err.length,'중단 전 합의 실패');
+  const g=simGame(G.day,U,opp,false,{halt:{inn:3}});
+  ok(g.susp&&g.snap&&!G.mail.some(q=>q.gpBrief?.type==='post'),'중단만으로 경기 결과를 알림');
+  const snap=JSON.parse(JSON.stringify(g.snap)), saved=suspThaw(snap).S.h.gpTrace;
+  ok(saved&&saved.cap===80&&saved.planned.length===9,'중단 시점의 운영 계획이 저장되지 않음');
+  G.day++;
+  gpClear();
+  const next=gplDefault();next.pc=100;next.tac.st=0;
+  ok(!gpSubmit(next).err.length,'다음 경기 합의 실패');
+  const resumed=simGame(G.day,U,opp,false,{resume:snap});
+  ok(resumed.resumed&&resumed.S.h.gpTrace.cap===80&&resumed.S.h.gpTrace.tac.st===2,'재개 중 새 합의가 끼어듦');
+  const rec=gameRecord(G.day,U,opp,resumed,'서스펜디드 재개');
+  keepGame(rec);
+  const reports=G.mail.filter(q=>q.gpBrief?.type==='post');
+  ok(reports.length===1&&reports[0].sgid===rec.gid&&reports[0].body.includes('한도 80구')&&reports[0].body.includes('합의한 타순'),'중단 당시 합의 복기 누락');
+  ok(G.gplan.L.pc===100&&G.gplan.L.tac.st===0,'재개 이후 쓸 계획 손실');
 });
 
 `;

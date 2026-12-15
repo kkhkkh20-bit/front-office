@@ -400,7 +400,7 @@ function gpEvid(k,D,N,tid){ const m=gpMgr(tid); let e=0; const why=[];
   return {e,why}; }
 /* players in a changed line who cannot play now (the manager plays someone else that day; the line itself stands) */
 const GP_DIS=.45;
-function gpFix(k,D,tid){ const bad=id=>{ const p=G.players[id]; if(!p||p.team!==tid)return null; if(!healthy(p))return p.name+'(부상)'; if(p.susp>G.day)return p.name+'(출장 정지)'; if(!p.isP&&(p.fat||0)>=85)return p.name+'(피로)'; return null; };
+function gpFix(k,D,tid){ const bad=id=>{ const p=G.players[id]; if(!p||p.team!==tid)return null; if(p.susp>G.day)return p.name+'(출장 정지)'; if(!healthy(p))return p.name+(p.injOut||p.frehab?'(부상)':'(출전 불가)'); if(!p.isP&&(p.fat||0)>=85)return p.name+'(피로)'; return null; };
   let ids=[]; if(k==='lnR'||k==='lnL')ids=(D[k]||[]).map(x=>x[0]); else if(k==='rot')ids=D.rot||[]; else if(k==='pen'&&D.pen)ids=[D.pen.cl,...(D.pen.su||[])].filter(x=>x!=null); else if(k==='php'&&D.php)ids=[D.php.R,D.php.L].filter(x=>x!=null); return ids.map(bad).filter(Boolean); }
 /* submissions in the last n days (for churn) */
 function gpRecent(n){ return (Array.isArray(G.gpLog)?G.gpLog:[]).filter(x=>G.day-x.d<n&&x.d<=G.day).length; }
@@ -423,7 +423,7 @@ function gpOdds(D,tid=G.user){ const cur=gplDefault(tid), N=gpNat(tid), m=gpMgr(
     const ev=defense?gpDefenseEvid(D[k],cur[k]):gpEvid(k,D,k==='tac'?cur:N,tid); const p=!m||m.interim?.9:clamp(.62+(gpRel(m)-60)/110-(gpEgo(m)-50)/90+ev.e-churn+listen,.05,.95);
     out.push({k,l:GP_LBL[k],p:Math.round(p*100)/100,why:ev.why,fix:gpFix(k,D,tid),defense}); }
   return out; }
-const gpNoWhy={lnR:'지금 라인업이 더 낫다고 봅니다',lnL:'좌투수 상대도 지금 짜임새로 가겠습니다',rot:'선발 순번은 지금대로 가겠습니다',pen:'불펜 역할은 지금이 맞습니다',pc:'투구 수는 그날 상황을 보고 정하겠습니다',late:'후반 계투는 상황을 보고 정하겠습니다',tac:'작전은 제 성향대로 가겠습니다',php:'대타는 그날 상황을 보고 고르겠습니다',pi:'선수 지시는 제가 경기 상황을 보고 내리겠습니다',field:'수비 전술은 제가 경기 상황을 보고 고르겠습니다'};
+const gpNoWhy={lnR:'지금 라인업이 더 낫다고 봅니다',lnL:'좌투수 상대도 지금 타순이 더 낫다고 봅니다',rot:'지금 선발 순번이 더 안정적이라고 봅니다',pen:'지금 불펜 보직을 유지하면 좋겠습니다',pc:'투구 수는 선발의 당일 상태를 보고 정하고 싶습니다',late:'후반 계투는 상대 타순에 맞춰 바꾸고 싶습니다',tac:'지금 쓰는 작전이 우리 팀에 더 맞는다고 봅니다',php:'대타는 상대 투수와 주자 상황을 보고 고르고 싶습니다',pi:'선수별 지시는 경기 흐름에 맞춰 내리고 싶습니다',field:'수비 위치는 타석마다 직접 정하고 싶습니다'};
 /* submit: returns {res:'none'|'agree'|'partial'|'refuse'|'err', lines:[{k,l,ok,p,msg}], err:[]} */
 function gpSubmit(D,tid=G.user){ if(G.unemp||tid!==G.user)return {res:'err',err:['맡은 구단이 없습니다.'],lines:[]}; const m=gpMgr(tid); if(!m)return {res:'err',err:['감독이 없습니다.'],lines:[]};
   const chk=gpCheck(D,tid,gpChanged(D,tid)); if(chk.err.length)return {res:'err',err:chk.err,lines:[]};
