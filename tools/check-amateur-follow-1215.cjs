@@ -45,6 +45,28 @@ const {chromium}=require('playwright'),{startHtmlServer}=require('./lib/ui-serve
      assert.deepEqual(value,{mode:true,followed:on,watch:on,manual:true,school:true,pressed:String(on),bounded:true},step+' '+JSON.stringify(value));
     }
     assert.equal(await checkbox.isChecked(),false);
+    if(touch){
+     const list=page.locator('.am-pscroll');
+     const next=list.locator('[aria-label="다음 열"]'),prev=list.locator('[aria-label="앞 열"]');
+     const headers=()=>list.locator('thead th:visible').allTextContents();
+     const initial=await headers(),seen=new Set(initial);
+     const rows=await list.locator('tbody tr').count();
+     assert.ok(rows>1&&rows<=100);
+     let n=0;
+     while(await next.isEnabled()){
+      assert.ok(++n<=3,'unexpected number of prospect pages');
+      await tap(next);
+      for(const heading of await headers())seen.add(heading);
+      assert.equal(await list.locator('tbody tr').count(),rows);
+      assert.equal(await star.isVisible(),true,'pinned name and star');
+     }
+     assert.ok(n>0&&seen.size===4,'all four columns remain accessible');
+     await page.evaluate(()=>render());
+     assert.ok(await next.isDisabled(),'last column page survives repaint');
+     for(let i=0;i<n;i++)await tap(prev);
+     assert.deepEqual(await headers(),initial);
+     assert.ok(await prev.isDisabled());
+    }
     await tap(checkbox);await state(true,'initial automatic registration');
     await tap(star);await state(false,'manual removal survives the immediate repaint');
     await page.evaluate(()=>render());await state(false,'second repaint');
