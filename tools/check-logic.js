@@ -43175,6 +43175,14 @@ T('[12-16 단장 구인] 공석 기간 뒤 같은 후임·메인 난수 그대�
   back(); G.rep=50; team(ai).gmVac.id=quietK; const tr2=team(me).trust; gmApply(ai); ok(!gmApps()[0].leak&&team(me).trust===tr2,'소문 안 나면 그대로');
   ok(__rngCalls()===c1,'소문 판정도 메인 난수 밖');
   back(); G.unemp={y:G.year,msg:'',since:G.day,from:ai,k:'fired'}; ok(gmApplyWhy(ai)==='얼마 전 물러난 구단입니다.','물러난 구단엔 지원 불가'); });
+T('[12-17 QC 안내] 전향 적응 중 콜업 이유와 날짜, 웨이버 정원은 현재·개막 중 찬 쪽, 전향 요청 기한 만료도 사기 하락 안내',()=>{ fresh(); G.day=G.cal.open+10;
+  const p=domestic(G.user).find(x=>!x.e1&&!x.ys&&!x.foreign&&healthy(x)&&!(x.joinY>G.year)); ok(!!p,'2군 선수 준비'); p.downDay=null; p.cv={y:G.year,d:G.day,from:'P',to:'B',by:'gm',n:1,ad:G.day+20};
+  ok(!canUp(p),'적응 중 콜업 막힘'); const w=upWhy(p); ok(w.includes('전향 적응 중')&&w.includes(dmd(G.day+20)),'콜업 막힘 이유 '+w); delete p.cv;
+  revFull(G.user); const incoming=domestic(otherT())[0]; incoming.team=null; incoming.wv={from:otherT(),end:G.day+3,ok:true,cl:[],c:{sal:MIN_SAL,yrs:1}};
+  const late=Object.values(G.players).find(x=>x.team===G.user&&x.joinY>G.year); if(late)delete late.joinY; const dep=domestic(G.user).find(x=>!x.mil); enlist(dep,'상무',KD(12,10));
+  const c=wvCapCheck; let r=''; try{ wvCapCheck=()=>null; r=wvClaim(incoming.id); }finally{ wvCapCheck=c; }
+  ok(rosterN(G.user)===68&&rosterProj(G.user)===67,'현재68/내년67 준비 '+rosterN(G.user)+'/'+rosterProj(G.user)); ok(!incoming.wv.cl.includes(G.user),'정원 찬 양수 승인'); ok(r.includes('지금 정식 선수가 68명')&&!r.includes('다음 개막'),'현재 정원 이유가 아님: '+r);
+  ok(String(cvAsks).includes('답하지 않으면 지금처럼 두고, 선수 기분이 조금 상합니다'),'요청 메일이 기한 만료 사기 하락을 안내하지 않음'); });
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
