@@ -18,7 +18,7 @@ require('./lib/roster-browser-1214.cjs')(async({page,click,wait,fit,download,q,a
   await wait(()=>UI.rs?.preview||UI.rs?.bad);
   assert.deepEqual(await page.evaluate(()=>UI.rs.preview.errors),[]);
   await q('.rs-ed').click(); await wait(()=>UI.rse?.sheets);
-  await click('rseTab','p');await click('rseGroup','ability');
+  await click('rseSimple','off');await click('rseTab','p');await click('rseGroup','ability');
   const get=async()=>page.evaluate(()=>{
     const P=UI.rse.sheets.선수, H=rseHead(P);
     return Object.fromEntries(P.map((r,i)=>[r[H.indexOf('이름')],{i,c:H.indexOf('특성'),v:exlText(r[H.indexOf('특성')]),mode:exlText(r[H.indexOf('특성 적용')])}]));

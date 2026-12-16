@@ -48,6 +48,12 @@
    display:block;width:100%!important;height:auto!important;aspect-ratio:430/240;
    margin:0 auto;max-width:100%;max-height:var(--venue-hero);pointer-events:none;
  }
+ /* The narrow investment list contains thousands of SVG nodes. Its drawings
+    already reserve a 430/240 box, so let the browser skip offscreen art. */
+ @media(max-width:1099px){
+   #app .venue[data-scope="mobile"] svg.venue-art,
+   #app .isostad svg.venue-art{content-visibility:auto}
+ }
  #app .venue-tag{
    position:absolute;left:var(--space-2);bottom:var(--space-2);
    background:rgba(8,19,34,.94);color:#dfecff;

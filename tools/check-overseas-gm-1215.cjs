@@ -141,6 +141,15 @@ const path=require('node:path');
     });
     await click('ovgmJoin','MLB:0');await click('cfmOk');
     assert(await p.evaluate(()=>ovgmOwn('MLB',0)&&G.unemp&&G.user===6&&!!team(6).gm));
+    const blocked=await p.evaluate(()=>{
+      const status=mailButtonStatus({},{a:'talk'});
+      const id=Object.values(G.players).find(x=>x.team===G.user).id;
+      A.talk(String(id));
+      return {status,notice:document.getElementById('toast')?.textContent};
+    });
+    assert.equal(blocked.status?.label,'국내 구단 권한 없음');
+    assert.match(blocked.status.text,/해외 구단은 홈 단장실/);
+    assert.equal(blocked.notice,blocked.status.text);
     await click('ovgmTab','players');
     const focus=await p.locator('[data-a=ovgmUse][data-v$=":focus"]').first().getAttribute('data-v');
     await click('ovgmUse',focus);

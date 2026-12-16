@@ -62,8 +62,8 @@ const OUT=process.env.CLUB_FULL_1203_OUT||path.join(os.tmpdir(),'club-full-page-
    await page.evaluate(()=>A.ovlClub('MLB:2'));await page.locator('main.content>.ov-fmx').waitFor();assert.equal(await page.evaluate(()=>UI.person),null,'card closed under the page');
    await page.keyboard.press('Escape');await page.waitForTimeout(150);assert.equal(await page.evaluate(()=>String(UI.person)),'ovp:'+id,'Esc returns to the player card');await page.evaluate(()=>closeSheets());});
   await t('high-school team: school card grid, 학교 정보 · 선수단 · 경기·대회 · 구단과의 관계, ‹ 이전 back to 고교·대학',async()=>{
-   // Old → new: both graduated paths and school history are now public.
-   await page.evaluate(n=>{A.go('league:am');A.amSch(n);},school);await page1(school,'schTab');assert.deepEqual(await tabs(),['home','roster','res','career','heritage','tie']);
+   // Old → new: graduation, alumni tracking and history are public.
+   await page.evaluate(n=>{A.go('league:am');A.amSch(n);},school);await page1(school,'schTab');assert.deepEqual(await tabs(),['home','roster','res','career','alumni','heritage','tie']);
    assert.ok(await page.locator('main.content .sch-fmx .am-sch-r tr').count()>0,'roster rows on the school page');
    await walk('school','main.content>.sch-fmx');
    await page.locator('main.content .sch-fmx [data-a="amP"]').first().click();await page.waitForTimeout(150);assert.equal(await page.evaluate(()=>UI.tab+':'+UI.lseg+':'+(UI.amP!=null)),'league:am:true','school player opens in the 고교·대학 view');

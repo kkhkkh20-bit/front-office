@@ -73,7 +73,7 @@ function cmChallenge(tid,c,off){
     if(!cRoleAccepts(c,role,cRoleMinPrem(c,role),tid))continue;
     const cur=C[role],sal=cmPremSal(c,cRoleMinPrem(c,role));
     if(!cmMarketCanHireAs(tid,c,role,cur,off,sal))continue;
-    const score=(cmValAs(c,role)-cmValAs(cur,role))*2+cmScore(c,tid,sal,role,false)*.3+cRolePrefAdj(c,role);
+    const score=(cmValAt(c,tid,role,1)-cmValAt(cur,tid,role))*2+cmScore(c,tid,sal,role,false)*.3+cRolePrefAdj(c,role);
     if(!best||score>best.score)best={tid,role,sal,score};
   }
   return best;
@@ -86,7 +86,7 @@ function cmTakeWinner(c,b){
   return cmAiTake(b.tid,c,G.coach[b.tid][b.role],b.sal);
 }
 function cmBidLadder(c,tid,role,limit){
-  const t=team(tid),cur=G.coach?.[tid]?.[role],gain=cmValAs(c,role)-cmValAs(cur,role);
+  const t=team(tid),cur=G.coach?.[tid]?.[role],gain=cmValAt(c,tid,role,1)-cmValAt(cur,tid,role); /* 12-16: the screen's value at this club (89 cmValAt) */
   const min=cRoleMinPrem(c,role);
   // An elite coach or a clear upgrade warrants a premium. A club in
   // administration or low on cash can make the opening offer only.

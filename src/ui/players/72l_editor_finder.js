@@ -282,7 +282,7 @@ const edrFinder=(()=>{
   }
   function snapshot(pend,k){
     if(k==='calm')return JSON.stringify(Object.values(pend).map(d=>d.key));
-    return JSON.stringify(edtDiff(pend).map(d=>[d.id,d.name,d.from,G.players[d.id].injOut]));
+    return JSON.stringify(edtDiff(pend).map(d=>[d.id,d.name,d.from,G.players[d.id].injOut,G.players[d.id].pain?.id]));
   }
   const selected=()=>[...document.querySelectorAll('#edr-fl [data-ef-id]:checked')].map(e=>Number(e.dataset.efId));
   function refreshCount(){
@@ -299,7 +299,7 @@ const edrFinder=(()=>{
     return `<div class="ef-batch"><strong>${esc(tnick(F.tid))} · ${presets[op.k][0]} · ${diff.length}명</strong>
       <p>${op.k==='calm'?'선택한 선수의 미결 불만 요청을 끝내고, 사기가 50 미만이면 55로 올립니다. 약속과 트레이드 등록은 유지됩니다. ':''}적용하면 이 저장에 편집 표시가 남습니다.</p>
       ${diff.length?`<div class="row"><button class="btn" data-a="efAll" data-v="all">전체 선택</button><button class="btn" data-a="efAll" data-v="none">선택 해제</button></div>`:''}
-      <div class="ef-diff${op.k==='calm'?' ef-calm':''}">${diff.map(d=>`<label><input type="checkbox" checked data-ef-id="${d.id}"><span>${esc(d.name)} #${d.id}</span><b>${op.k==='injClear'?G.players[d.id].injOut+'일':esc(d.from)} → ${esc(d.to)}</b></label>`).join('')||'변경할 선수가 없습니다.'}</div>
+      <div class="ef-diff${op.k==='calm'?' ef-calm':''}">${diff.map(d=>`<label><input type="checkbox" checked data-ef-id="${d.id}"><span>${esc(d.name)} #${d.id}</span><b>${op.k==='injClear'?esc(edrInjState(G.players[d.id])):esc(d.from)} → ${esc(d.to)}</b></label>`).join('')||'변경할 선수가 없습니다.'}</div>
       <div class="row"><button class="btn" data-a="efCancel">취소</button><button class="btn primary" data-a="efApply" ${diff.length?'':'disabled'}>${diff.length}명 적용</button></div></div>`;
   }
   Object.assign(A,{

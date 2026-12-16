@@ -62,17 +62,20 @@ const {startSiteServer}=require('./lib/site-server.cjs'),{openSiteGame}=require(
           console.error(await page.evaluate(()=>({tab:UI.tab,amTab:UI.it.amhub,filters:UI.amF,body:document.querySelector('.am-plist')?.innerText.slice(0,700),sample:amProspectRows('c4').map(x=>hs4SchoolLine(x.p)).slice(0,5)})),errors);
           throw e;
         }
-        await line.scrollIntoViewIfNeeded();
-        // A delayed photo can replace the row, so read the live cell and its bounds together.
+        // Old -> new: a delayed photo can replace the row between a locator
+        // lookup and its scroll. Scroll and verify the live cell in one task.
         const school=await page.evaluate(({selector,label})=>{
           const cell=[...document.querySelectorAll(selector)].find(e=>e.textContent.includes(label)&&e.getBoundingClientRect().width);
           if(!cell)throw Error('Missing visible school '+label);
+          cell.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'});
           const text=cell.firstChild,range=document.createRange();
           range.selectNodeContents(text);
           const box=cell.getBoundingClientRect(),lines=[...range.getClientRects()];
           const fits=lines.length>0&&lines.every(r=>r.width>0&&r.left>=box.left-1&&r.right<=box.right+1&&r.top>=box.top-1&&r.bottom<=box.bottom+1);
-          return {text:text.textContent.trim(),badge:cell.querySelector('small')?.innerText,fits};
+          const visible=box.top<innerHeight&&box.bottom>0&&box.left<innerWidth&&box.right>0;
+          return {text:text.textContent.trim(),badge:cell.querySelector('small')?.innerText,fits,visible};
         },{selector,label});
+        assert.ok(school.visible,name+' school cell is in view at '+width);
         assert.equal(school.text,label);
         assert.ok(school.fits,name+' school text fits at '+width);
         if(name==='gm-candidate'&&width===1366)assert.equal(school.badge,'대졸');

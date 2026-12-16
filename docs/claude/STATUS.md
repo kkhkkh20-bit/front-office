@@ -1,25 +1,31 @@
 # Status
 
-2026-12-16 KST.
+2026-12-16 KST. [Deploy](../../DEPLOY.md) [Search](HANDOFF.md#search) [AI](club-ai-1214.md)
 
 - [Overseas GMs](overseas-gms-1215.md)
-- [Sender photos](HANDOFF.md#sender-photos-1215)
-- [Awards](HANDOFF.md#gg-1215)
-- [Portraits](PORTRAITS.md) · [Caps](../cafe/2026-12-15-cap-initials.md) · `e56d8af63`.
-- [Rumors](HANDOFF.md#rumors-1215).
+- [Senders](HANDOFF.md#sender-photos-1215) [Awards](HANDOFF.md#gg-1215) [Rumors](HANDOFF.md#rumors-1215)
+- [Portraits](PORTRAITS.md) [Caps](../cafe/2026-12-15-cap-initials.md) `e56d8af63`.
 - [Shift+F2](HANDOFF.md#editor-977) [Controls](HANDOFF.md#ui-981) [FA](HANDOFF.md#fa-979).
-- [Plan](HANDOFF.md#series-1215) · [Broadcast](HANDOFF.md#2026-12-14-codex-match-release) · [Cafe](../cafe/2026-12-14-patch-notes.md).
+- [Plan](HANDOFF.md#series-1215) [Broadcast](HANDOFF.md#2026-12-14-codex-match-release) [Cafe](../cafe/2026-12-14-patch-notes.md).
 - [UI](UI-FRAME.md) [pins](UI-QA-1214.md) [draft](UI-NOTICE-1213.md) [colours](HANDOFF.md#colours-1214) [chart](HANDOFF.md#radar-1215) [icon](HANDOFF.md#icon) [traits](HANDOFF.md#traits).
 - [Pitch](pitch-audit-1214.md)
 
 ## work
 
 - [Hub](roster-hub-1213.md) [Stats](HANDOFF.md#roster-inputs) [Roster & traits](roster-studio-1214.md).
-- [Careers](perf-1214.md) · [Speed](speed-1214.md) · [Savant / 감독실](HANDOFF.md#savant-1214).
+- [Careers](perf-1214.md) [Speed](speed-1214.md) [Savant / 감독실](HANDOFF.md#savant-1214).
+
+## coach-budget-1216-ready
+
+- 19d b3CoachVacSet: empty coach slots reserved in user 운영비 base, unused part not carried. Test `12-16 코치 예산`.
+
+## two-league-s2-1216-ready
+
+- [Plan](TWO-LEAGUE-PLAN.md) stage 2 done; carries the s1 merge (s1 not in main). 89c goalPlace/psMade, ps.firsts. Tests `12-16 양대리그 2단계`. Next: stage 4 (cap bonus there).
 
 ## bracket-tree-1215-ready
 
-- 16_league psl2S/psl2View (two-league tree), 06_home homeLg2Body. Test `12-15 양대 리그 대진표`. 46_dash stBand still mixes leagues.
+- 16_league psl2S/psl2View, 06_home homeLg2Body. Test `12-15 양대 리그 대진표`.
 
 ## pitch-metrics-1215-ready
 
@@ -41,17 +47,13 @@
 
 - 13n_hs_decide roles, squad, mail, promotions. [QC](qc-1213.md) eligibility.
 
-## staff-ui-1213-ready
-
-- 34f_analyst_board, 93_staff_ui_1213.
-
 ## fopatch-skip-1213-ready
 
 - [Editor .fopatch](fopatch-skip-1213.md).
 
 ## codex-qc-1213
 
-- [Fixes](qc-1213-list.md) · [QC](qc-1213.md) · [Rules](qc-1213-rules.md).
+- [Fixes](qc-1213-list.md) [QC](qc-1213.md) [Rules](qc-1213-rules.md)
 
 ## cash-flat-1213-ready
 
@@ -74,11 +76,11 @@
 
 ## affinity-1212-ready
 
-- [Club affinity, trade rivalries, pay cuts and savvy asks](affinity-1212.md). Same world/RNG, no cuts in 3×5 seasons.
+- [Club affinity and trade rivalries](affinity-1212.md). Same world/RNG.
 
 ## main-green-1212-ready
 
-- [Regression](main-green-1212.md) 2c87fde4a → d5ef9966e. Build/static, 12-11 (133), load (35), engine and UI passed.
+- [Regression](main-green-1212.md) 2c87fde4a → d5ef9966e passed.
 
 
 ## long-save-crash-1212-ready
@@ -95,7 +97,7 @@
 
 ## war-drs-1212-ready
 
-- [WAR by DRS](war-drs-1212.md) on a6948ceb. Older seasons keep * values. Build/static, DRS 4/4 and 11-09b 34/34 passed. 기록/수비/12-11 failures shared with main. Only open+40 WAR news differed, equal RNG calls.
+- [WAR by DRS](war-drs-1212.md) a6948ceb. Prior * retained. DRS + load passed. Known main failures. Same RNG.
 
 ## rest-rule-fix-1212-ready
 
@@ -107,6 +109,6 @@
 
 ## delegate-defaults-1213-ready
 
-- [Easy delegation](delegate-defaults-1213.md) draft, vacant manager, roster/YS. AI rules, keyed RNG. Blocks 22→0 in 3×5 seasons. Same output, failures match main.
+- [Easy delegation](delegate-defaults-1213.md) AI rules. Blocks 22→0 in 3×5 seasons. Same output.
 
-- [Scouting, staff and editor notes](HANDOFF.md#scout-lock-1212-ready)
+- [Scouting](HANDOFF.md#scout-lock-1212-ready)

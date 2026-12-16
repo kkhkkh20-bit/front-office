@@ -1,0 +1,31 @@
+.hsal-page,.hsal-grid,.hsal-list,.hsal-detail{min-width:0;min-height:0;color:var(--ink);font-size:var(--fs-body)}
+.hsal-page{display:flex;flex-direction:column;gap:var(--space-2)}
+.hsal-heading,.hsal-heading>div,.hsal-tools,.hsal-tools>div,.hsal-groups,.hsal-links,.hsal-honors,.hsal-detail header,.hsal-medal{display:flex;align-items:center;gap:var(--space-2);flex-wrap:wrap;min-width:0}
+.hsal-heading,.hsal-tools{justify-content:space-between}
+.hsal-heading h2,.hsal-detail h3{margin:0}
+.hsal-tools :is(input,select){min-width:0;max-width:100%;width:11em;background:var(--panel2);color:var(--ink);border:1px solid var(--line);padding:6px;border-radius:var(--r)}
+.hsal-tools>div{max-width:100%}
+.hsal-groups .btn.on,.hsal-person[aria-pressed=true]{background:var(--panel2);box-shadow:inset 3px 0 var(--info);color:var(--info)}
+.hsal-grid{display:grid;grid-template-columns:1fr 1fr;flex:1;gap:var(--space-3)}
+.hsal-list,.hsal-detail{overflow:auto;overscroll-behavior:contain}
+.hsal-detail{border:1px solid var(--line);border-radius:var(--r);padding:var(--space-3);background:var(--panel2)}
+.hsal-person,.hsal-medal{width:100%;text-align:left;font:inherit;color:inherit;background:none;border:0;border-bottom:1px solid var(--line);padding:var(--space-2);white-space:normal;overflow-wrap:anywhere;cursor:pointer}
+.hsal-medal{flex-wrap:nowrap;padding-inline:0}
+.hsal-person{display:grid;grid-template-columns:2fr 3fr;gap:var(--space-2);scroll-margin-top:60px}
+.hsal-person:hover,.hsal-medal:hover{color:var(--info)}
+.hsal-person>span+span{text-align:right}
+.hsal-person small,.hsal-medal small,.hsal-stat small,.hsal-detail header span{display:block;color:var(--muted);font-size:var(--fs-ctl)}
+.hsal-honors span,.hsal-person em,.hsal-medal small:first-of-type{font-size:var(--fs-ctl);color:var(--warn);font-style:normal}
+.hsal-person em{margin-left:4px}
+.hsal-stat,.hsal-honors,.hsal-current{margin:var(--space-2) 0}
+.hsal-steps{list-style:none;margin:var(--space-3) 0;padding:0}
+.hsal-steps li{display:grid;grid-template-columns:5em 1fr;border-top:1px solid var(--line);padding:var(--space-2) 0}
+.hsal-steps small{color:var(--info)}
+@media(max-width:1099px){
+.hsal-grid{display:flex;flex-direction:column;gap:0}
+.hsal-list{display:contents}
+.hsal-detail{overflow:visible}
+.hsal-tools>div{width:100%;flex-wrap:nowrap}
+.hsal-tools :is(select,input){flex:1;width:0}
+.hsal-tools .btn{flex:none}
+}

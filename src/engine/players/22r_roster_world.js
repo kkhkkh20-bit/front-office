@@ -72,7 +72,7 @@ function rsTwoApply(rows,find,res){
    affiliate have the same slot. Never modify the shared simulation tables. */
 const RS_INTL_KEYS={
   해외구단:['리그','구단 번호','구단명','기본 이름','지구','MLB 모구단'],
-  해외선수:['이름','생년월일','리그','구단 번호','시작 등급','산하 구단','포지션','투타','이전 구단','진출 구분','진출 시즌','계약 종료','연봉(만 달러)','국내 1군 시즌','출신 학교','신장','체중','병역','현재 능력','잠재력','국적','사진',...Object.values(EDR_RL)],
+  해외선수:['이름','생년월일','리그','구단 번호','시작 등급','산하 구단','포지션','투타','이전 구단','진출 구분','진출 시즌','계약 종료','연봉(만 달러)','국내 1군 시즌','출신 학교','신장','체중','병역','현재 능력','잠재력','국적','사진','지명 연도','지명 구단','지명 방식','지명 라운드','전체 순번',...Object.values(EDR_RL),...Object.values(EDR_PERS).map(([label])=>label)],
   해외기록:['이름','생년월일','시즌','등급','구단 번호','소속','경기','타석','타수','안타','2루타','3루타','홈런','타점','득점','도루','도루실패','볼넷','사구','삼진','희생플라이','아웃 수','선발','자책','승','패','세이브','홀드','상대 타자','역할']
 };
 const RS_INTL_H={경기:'g',타석:'pa',타수:'ab',안타:'h','2루타':'d','3루타':'tr',홈런:'hr',타점:'rbi',득점:'r',도루:'sb',도루실패:'cs',볼넷:'bb',사구:'hbp',삼진:'so',희생플라이:'sf','아웃 수':'outs',선발:'gs',자책:'er',승:'w',패:'l',세이브:'sv',홀드:'hld','상대 타자':'bf'};
@@ -86,6 +86,7 @@ function rsWorldGuide(){
   return [
     ['해외구단','구단명','같은 번호의 MLB와 AAA가 모구단과 산하 구단입니다. 번호를 그대로 두고 구단명만 입력하세요. 빈칸은 기본 이름입니다.'],
     ['해외선수','등록','이름·생년월일·리그·구단 번호·포지션·투타·현재 능력이 필요합니다. 국내 선수와 중복 등록하지 마세요.'],
+    ['해외선수','국내 복귀','포스팅은 원소속 보류권을 유지합니다. 해외 FA는 원소속 구단이 먼저 협상하고 결렬되면 자유계약 선수가 됩니다. 직행 선수는 귀국 후 드래프트 절차를 따릅니다.'],
     ['해외선수','진출 구분',RS_INTL_WAYS.join(', ')+'. 포스팅·해외 FA·KBO 퇴단은 이전 구단을 함께 적습니다. 계약 종료는 마지막 시즌, 연봉은 만 달러입니다.'],
     ['해외선수','시작 등급','미국은 리그에 MLB, 시작 등급에 MLB·AAA·AA·A+·A·루키·DSL·FCL·ACL 중 하나를 적습니다. AA 이하는 시작 시 소속을 표시하며 별도 경기는 없습니다.'],
     ['해외기록','기록','이름과 생년월일이 같은 해외선수 또는 국내 복귀 선수의 시작 시즌 이전 기록입니다. 구단·등급·시즌별 한 줄씩 적습니다. 국내 기록은 1군과 소속 구단명, 해외 기록은 등급과 구단 번호를 씁니다. 투수는 1이닝을 아웃 수 3으로 적습니다.']
@@ -111,6 +112,7 @@ function rsWorldBook(g,empty=false){
     if(a.pj)try{ player=JSON.parse(a.pj); }catch(_){}
     const o={...p,이름:a.name,사진:exlImageName('p:'+p.id,g),리그:a.lg,'구단 번호':a.ci+1};
     if(a.from!=null)o['이전 구단']=tfull(a.from);
+    if(RS_INTL_WAYS.includes(a.how))o['진출 구분']=a.how;
     if(!rsWorldOpening(a,g)){
       o['시작 등급']=a.lg; o['산하 구단']='';
       o['계약 종료']=Math.max(g.year,(a.y1||g.year)+(a.yrs||1)-1);
@@ -118,6 +120,7 @@ function rsWorldBook(g,empty=false){
     }
     if(player?.r){
       for(const [k,label] of Object.entries(EDR_RL))if(player.r[k]!=null)o[label]=edrR1(player.r[k]);
+      if(player.pers)for(const [k,[label]] of Object.entries(EDR_PERS))o[label]=player.rsMind?.[k]===player.pers[k]?'':player.pers[k];
       o['현재 능력']=edrR1(ovr(player));
       o.잠재력=Math.max(o['현재 능력'],edrR1(player.pot||+p.잠재력||o['현재 능력']));
     }
@@ -211,7 +214,9 @@ function rsWorldPerson(o,names){
   if(affiliate&&!rsWorldText(affiliate))return {err:'산하 구단명을 확인해 주세요.'};
   const pos=rsInPos(o.포지션),isP=pos==='SP'||pos==='RP',hand=rsInHand(o);
   if((!isP&&!EDR_POS.includes(pos))||!/^[우좌]투[우좌양]타$/.test(hand))return {err:'포지션과 투타를 확인해 주세요. 투수는 SP 또는 RP, 투타는 우투좌타처럼 적습니다.'};
-  const prev=o['이전 구단'],from=prev?names.get(prev):null,how=o['진출 구분']||(prev?'포스팅':'고교 직행');
+  const prev=o['이전 구단'],from=prev?names.get(prev):null;
+  if(prev&&!o['진출 구분'])return {err:'이전 구단이 있습니다. 국내 복귀 권리를 정할 진출 구분(포스팅, 해외 FA, KBO 퇴단)을 선택해 주세요.'};
+  const how=/^(해외\s*)?FA$/i.test(o['진출 구분'])?'해외 FA':o['진출 구분']||'고교 직행';
   const foreign=how==='KBO 퇴단'||how==='해외 선수';
   if(!RS_INTL_WAYS.includes(how)||(prev&&from==null)||(['포스팅','해외 FA','KBO 퇴단'].includes(how)!==(from!=null)))return {err:'진출 구분과 국내 이전 구단을 함께 확인해 주세요.'};
   const y1=rsWorldNum(o['진출 시즌'],G.year-age+15,G.year,G.year), end=rsWorldNum(o['계약 종료'],G.year,G.year+20,G.year);
@@ -231,7 +236,15 @@ function rsWorldPerson(o,names){
   const ht=rsWorldNum(o.신장,140,230),wt=rsWorldNum(o.체중,45,180);
   if(Number.isNaN(ht)||Number.isNaN(wt))return {err:'신장은 cm, 체중은 kg으로 적어 주세요.'};
   if(o.사진&&(o.사진.length>160||cosmNameClean(o.사진)!==o.사진||o.사진.includes('..')))return {err:'사진은 파일 이름만 적어 주세요.'};
-  return {name,birth,age,lg,ci:no-1,level,affiliate,pos,isP,hand,from,how,y1,end,amt,svc,base,pot,ratings,foreign,ht,wt};
+  const pers={};
+  for(const [k,[label,,lo,hi]] of Object.entries(EDR_PERS))if(o[label]){
+    const v=rsWorldNum(o[label],lo,hi);
+    if(!Number.isFinite(v))return {err:label+' 항목은 '+lo+'~'+hi+' 사이의 정수입니다.'};
+    pers[k]=v;
+  }
+  const info=rsReadCareer(Object.fromEntries(RS_CAREER_COLS.slice(0,5).map(([k,h])=>[k,o[h]])),{age,foreign},G.year);
+  if(info.err)return info;
+  return {name,birth,age,lg,pers,draft:info.draft,ci:no-1,level,affiliate,pos,isP,hand,from,how,y1,end,amt,svc,base,pot,ratings,foreign,ht,wt};
 }
 function rsWorldMake(o,p){
   const next=G.nextId;
@@ -239,6 +252,9 @@ function rsWorldMake(o,p){
     return withRng(rngHash('rs-overseas',p.name,p.birth,p.pos),()=>{
       const foreign=p.foreign?'용병':null,nat=o.국적||(foreign?'미국':null);
       const q=ovsDetach(newPlayer({name:p.name,age:p.age,base:p.base,pot:p.pot,isP:p.isP,pos:p.pos,team:p.from,svc:p.svc,foreign,nat}));
+      rsImportMind(q,p.pers);
+      Object.assign(q.pers,p.pers);
+      if(p.draft)q.rsDraft=p.draft;
       q.bd=Number(p.birth.slice(5).replace('-',''));
       q.th=p.hand[0]; q.bt=p.hand[2];
       if(p.ht)q.ht=p.ht;
@@ -256,7 +272,7 @@ function rsWorldMake(o,p){
         how:p.how,yrs:p.end-p.y1+1,amt:p.amt,y:p.y1-1,y1:p.y1,age:p.age,lines:[],fee:0,back:false,d:dnum(p.y1-1,12,10),
         rsSource:{y:G.year,lg:p.lg,ci:p.ci,level:p.level,affiliate:p.affiliate,birth:p.birth}};
       if(foreign){
-        a.fr={...ovsSlim(q,p.from),bd:q.bd,pot:q.pot};
+        a.fr={...ovsSlim(q,p.from),bd:q.bd,pot:q.pot,pers:q.pers,rsMind:q.rsMind,rsDraft:q.rsDraft};
         if(p.from==null)a.cand=1;
         a.nat=nat;
       }else a.pj=ovsPj(q);
@@ -328,7 +344,7 @@ function rsWorldApply(sheets,names,res,images,live=false){
       if(err)fail(line,err);
     }
     byId.set(k,ref);created.push(ref);
-    z.players.push({...o,생년월일:p.birth,id:ref.p.id});
+    z.players.push({...o,생년월일:p.birth,'진출 구분':p.how,id:ref.p.id});
     res.abroadN=(res.abroadN||0)+1;
   }
   const statKey=(id,y,level,role,o)=>JSON.stringify([id,y,level,role,o['구단 번호']?Number(o['구단 번호']):o.소속]);

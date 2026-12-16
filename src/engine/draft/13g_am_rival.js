@@ -26,7 +26,7 @@ const AMRV_CROWD=['양교 동문이 관중석을 메웠습니다','응원단 맞
 function amRvOn(){ return !(typeof WORLD_BUILD!=='undefined'&&WORLD_BUILD>0)&&!!G&&!G.amRvOff; }
 const amRvPK=(a,b)=>a<b?a+'|'+b:b+'|'+a;
 const amRvLv=n=>{ try{ return bondSchLv(n); }catch(e){ return null; } };
-const amRvTN=k=>k==='ct'?AM_COLT.n:((AM_TOURS().find(t=>t.k===k)||{}).n||'전국대회');
+const amRvTN=k=>((amCups().find(t=>t.k===k)||{}).n||'전국대회');
 const amRvRd=left=>left===2?'결승':left===4?'4강':left===8?'8강':'';
 /* meetings in finals/semis per pair (finals from the league history, semis/finals recorded live) */
 let _amRvE=null;

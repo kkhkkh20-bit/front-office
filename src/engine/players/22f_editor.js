@@ -17,6 +17,17 @@ const EDR_CASH_MAX=1000000;
 const EDR_INJ_MIN=3, EDR_INJ_MAX=45, EDR_INJ_DAYS=365;
 const edrInjV=p=>Math.round((p.inj??.14)*100);
 const edrInjParts=()=>[...new Set(Object.values(INJ).map(x=>x&&x.part).filter(x=>x&&x!=='몸'))];
+/* Resolve pre-ID entries for the form and validation only. Apply the
+   original keys to the saved rows only after every field has validated. */
+function edrInjHistory(p){
+  const active=p.injOut>0?injEpisode(p,true):null;
+  return (p.injHist||[]).map((h,i)=>{
+    const id=injHistoryKey(p,h,i);
+    const open=p.injOut>0&&h.bk==null&&(h===active||h.ret>G.day);
+    return {...h,id,edrActive:open||!!(p.pain&&p.pain.id===id)};
+  });
+}
+function edrInjState(p){ return p.injOut>0?p.injOut+'일':p.pain?'진통제 치료 중':''; }
 function edrWhy(g){ g=g===undefined?G:g; if(!g||!g.players)return '게임을 불러온 뒤 쓸 수 있습니다.'; if(g.cfg&&g.cfg.hard)return '에디터는 쉬움·보통 난이도에서만 쓸 수 있습니다. 어려움으로 올린 게임에서는 쓸 수 없습니다.'; if(typeof WORLD_BUILD!=='undefined'&&WORLD_BUILD>0)return '세계를 만드는 중입니다.'; return ''; }
 const edrAllowed=g=>!edrWhy(g);
 const editorOn=()=>edrAllowed();
@@ -133,6 +144,7 @@ function edrStyParse(p,v){ const raw=Array.isArray(v)?v:String(v??'').split(/[,�
 /* range / format check of the fields above (also used by the club sheet and the editor table) */
 function edrFieldErr(p,k,v,y){ const s=String(v??'').trim(), n=edrNum(s), int=(lo,hi,l)=>Number.isInteger(n)&&n>=lo&&n<=hi?'':`${l}은(는) ${lo}~${hi} 정수로 넣어 주세요.`;
   if(k.startsWith('pers.')){ const d=EDR_PERS[k.slice(5)]; return d?int(d[2],d[3],d[0]):'없는 성격 항목입니다.'; }
+  if(k==='mlbInterest')return p.foreign?'국내 선수만 설정할 수 있습니다.':s==='자동'?'':int(0,100,'메이저 선호도');
   if(k==='mor')return int(0,100,'사기'); if(k==='fat')return int(0,100,'피로'); if(k==='inj')return int(EDR_INJ_MIN,EDR_INJ_MAX,'부상 체질');
   if(k==='sty')return edrStyParse(p,s).err;
   if(k==='pop')return int(0,100,'인기'); if(k.startsWith('px.')){ const q=k.slice(3); if(p.isP||!FIELDK.includes(q))return '타자의 수비 위치만 고칠 수 있습니다.'; if(q===p.pos)return '주 포지션은 포지션 칸에서 바꿉니다.'; return int(0,100,POSK[q]+' 경험'); }
@@ -187,15 +199,28 @@ function edrPlayer(id,P){ const why=edrWhy(); if(why)return {err:why,n:0,txt:''}
   if(Array.isArray(P.subs)&&!p.isP){ const S=[...new Set(P.subs.map(String))]; if(S.some(k=>!POS_F.includes(k)))return bad('고를 수 없는 포지션입니다.');
     A.push(()=>{ const now=subsOf(p).slice().sort().join(), want=S.filter(k=>k!==p.pos).sort(); if(now===want.join())return; const E=pexpEnsure(p);
       for(const k of POS_F){ if(k===p.pos)continue; const on=want.includes(k); if(on&&!((E[k]||0)>=50))E[k]=75; else if(!on&&(E[k]||0)>=50)E[k]=30; } ch.push(`가능 포지션 ${want.map(k=>POSK[k]||k).join('·')||'없음'}`); }); }
+  if(P.mlbInterest!=null){
+    const e=edrFieldErr(p,'mlbInterest',P.mlbInterest);
+    if(e)return bad(e);
+    const v=String(P.mlbInterest).trim()==='자동'?null:+P.mlbInterest;
+    if(v!==(p.rsMlb!=null?p.mlb:null))A.push(()=>{
+      ch.push('메이저 선호도 '+(p.rsMlb!=null?p.mlb:'자동')+'→'+(v??'자동'));
+      if(v==null){delete p.rsMlb;delete p.mlb;}else p.mlb=p.rsMlb=v;
+    });
+  }
   if(P.mor!=null){ const x=edrNum(P.mor); if(isNaN(x))return bad('사기에 숫자를 넣어 주세요.'); const v=clamp(Math.round(x),0,100); if(v!==Math.round(p.mor??50)){ const o=p.mor; A.push(()=>{ p.mor=v; ch.push(`사기 ${Math.round(o??50)}→${v}`); }); } }
-  if(P.injClear&&(p.injOut||0)>0){ A.push(()=>{ const nm=typeof injNow==='function'?injNow(p):'부상'; injSetRemaining(p,0); p.injOut=0; delete p.injK; for(const h of injRecords(p))if(h.bk==null&&h.ret!=null&&h.ret>=G.day){ h.ret=G.day; h.bk=G.day; } /* 12-10: overlapping open records close too */ ch.push(`부상 회복(${nm})`); }); }
+  if(P.injClear&&(p.injOut>0||p.pain)){ A.push(()=>{
+    const nm=p.injOut>0?injNow(p):edrInjState(p);
+    if(p.injOut>0){ injSetRemaining(p,0); p.injOut=0; delete p.injK; for(const h of injRecords(p))if(h.bk==null&&h.ret!=null&&h.ret>=G.day){ h.ret=G.day; h.bk=G.day; } } /* Also close overlapping open records. */
+    delete p.pain; ch.push(`부상 회복(${nm})`);
+  }); }
   /* 12-10 injury edits (owner 12-10): days left of the current injury, injury proneness (p.inj shown x100), history records, chronic flag per body part (45b p.injChrE) */
   if(P.injDays!=null&&!P.injClear){ if(!((p.injOut||0)>0))return bad('지금 다친 선수가 아닙니다.'); const x=edrNum(P.injDays); if(isNaN(x))return bad('남은 부상 기간에 숫자를 넣어 주세요.'); const v=clamp(Math.round(x),1,EDR_INJ_DAYS);
     if(v!==p.injOut){ const o=p.injOut; A.push(()=>{ for(const h of injRecords(p))if(h.bk==null&&h.ret>G.day+v)h.ret=G.day+v; injSetRemaining(p,v); ch.push(`부상 남은 기간 ${o}일→${p.injOut}일`); }); } }
   if(P.inj!=null){ const x=edrNum(P.inj); if(isNaN(x))return bad('부상 체질에 숫자를 넣어 주세요.'); const v=clamp(Math.round(x),EDR_INJ_MIN,EDR_INJ_MAX), o=edrInjV(p); if(v!==o)A.push(()=>{ p.inj=v/100; ch.push(`부상 체질 ${o}→${v}`); }); }
-  if(Array.isArray(P.injDel)&&P.injDel.length){ const ids=new Set(P.injDel.map(String)), D=injRecords(p).filter(h=>ids.has(String(h.id))); if(D.length!==ids.size)return bad('지울 부상 기록을 찾을 수 없습니다.');
-    if(D.some(h=>h.bk==null&&h.ret>G.day&&(p.injOut||0)>0&&!P.injClear))return bad('지금 치료 중인 부상 기록은 부상 회복을 함께 골라야 지울 수 있습니다.');
-    A.push(()=>{ p.injHist=p.injHist.filter(h=>!ids.has(String(h.id))); if(p.injId!=null&&ids.has(String(p.injId)))delete p.injId; ch.push(`부상 기록 ${D.length}건 삭제(${D.map(h=>`${h.y??''}년 ${h.k?injName(h.k):'부상'}`).join(', ')})`); }); }
+  if(Array.isArray(P.injDel)&&P.injDel.length){ const ids=new Set(P.injDel.map(String)), D=edrInjHistory(p).filter(h=>ids.has(String(h.id))); if(D.length!==ids.size||new Set(D.map(h=>String(h.id))).size!==ids.size)return bad('지울 부상 기록을 찾을 수 없습니다.');
+    if(!P.injClear&&D.some(h=>h.edrActive))return bad('지금 치료 중인 부상 기록은 부상 회복을 함께 골라야 지울 수 있습니다.');
+    A.push(()=>{ p.injHist=injRecords(p).filter(h=>!ids.has(String(h.id))); if(p.injId!=null&&ids.has(String(p.injId)))delete p.injId; ch.push(`부상 기록 ${D.length}건 삭제(${D.map(h=>`${h.y??''}년 ${h.k?injName(h.k):'부상'}`).join(', ')})`); }); }
   if(P.injChr&&typeof P.injChr==='object'){ const PT=edrInjParts(); for(const pt in P.injChr){ if(!PT.includes(pt))return bad('고를 수 없는 부위입니다.'); const want=!!P.injChr[pt]; if(want===injChronic(p,pt))continue;
       A.push(()=>{ const E=p.injChrE=p.injChrE||{}; E[pt]=want?{on:1}:{off:G.day}; ch.push(`${pt} 만성 부위 ${want?'지정':'해제'}`); }); } }
   /* Owner 12-12 (roster-easy, "almost every player value"): personality, morale already above, fatigue, traits, military status, clearing this season's lines.
@@ -204,7 +229,7 @@ function edrPlayer(id,P){ const why=edrWhy(); if(why)return {err:why,n:0,txt:''}
   if((P.mil!=null||P.milY!=null)&&String(P.mil??edrMilLabel(p)).endsWith('복무 중')&&sangmuFrom('dec',+P.milY-2)+MIL_DAYS<=G.day)return bad('해당 연도 전역일이 지났습니다. 다음 해로 바꾸거나 군필을 선택해 주세요.');
   if(P.mil!=null&&String(P.mil).endsWith('복무 중')&&!milServing(p)){ const e=edrKeepWhy(p); if(e)return bad(e.replace('옮겨 주세요','입대시켜 주세요')); } /* editor-safe 12-13 */
   /* owner 12-12 (FM-style popup): reputation and position experience */ if(P.pop!=null){ const e=edrFieldErr(p,'pop',P.pop); if(e)return bad(e); } if(P.px){ for(const [q,v] of Object.entries(P.px)){ const e=edrFieldErr(p,'px.'+q,v); if(e)return bad(e); } }
-  if(P.pers){ const cur=edrPersOf(p); for(const [q,v] of Object.entries(P.pers)){ const n=Math.round(+v); if(n!==cur[q]){ const o=cur[q]; A.push(()=>{ initPers(p); p.pers[q]=n; ch.push(`${EDR_PERS[q][0]} ${o}→${n}`); }); } } }
+  if(P.pers){ const cur=edrPersOf(p); for(const [q,v] of Object.entries(P.pers)){ const n=Math.round(+v); if(n!==cur[q]){ const o=cur[q]; A.push(()=>{ initPers(p); p.pers[q]=n; if(p.rsMind)delete p.rsMind[q]; ch.push(`${EDR_PERS[q][0]} ${o}→${n}`); }); } } }
   if(P.fat!=null){ const n=Math.round(+P.fat); if(n!==Math.round(p.fat||0)){ const o=Math.round(p.fat||0); A.push(()=>{ p.fat=n; ch.push(`피로 ${o}→${n}`); }); } }
   if(P.pop!=null){ const n=Math.round(+P.pop), o=Math.round(p.pop||0); if(n!==o)A.push(()=>{ p.pop=n; ch.push(`인기 ${o}→${n}`); }); }
   if(P.px){ const E={...pexpOf(p)}; let d=false; for(const [q,v] of Object.entries(P.px)){ const n=Math.round(+v); if(n!==(E[q]||0)){ d=true; if(n)E[q]=n; else delete E[q]; } } if(d)A.push(()=>{ p.pexp=E; ch.push('포지션 경험 '+Object.entries(E).map(([q,v])=>POSK[q]+' '+v).join(', ')); }); }

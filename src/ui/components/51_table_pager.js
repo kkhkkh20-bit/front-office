@@ -141,6 +141,18 @@ function wsRowHint(row,revealSelection=true){ if(!row||!row.isConnected)return; 
   upd(); if(!row._hint){row._hint=1;row.addEventListener('scroll',upd,{passive:true});} }
 
 /* 전체 화면 대신 표·목록 내부를 스크롤하는 공통 작업 틀. */
+function fitWorkspaceTables(){
+  // The phone prospect list goes into one full-width scrolling stack. Measuring
+  // its 100 rows before that move only creates a pager the final pass destroys.
+  // Reopening a sheet or reusing an existing workspace still takes both passes.
+  const stack=matchMedia('(max-width:699px)').matches&&
+    document.querySelector('#app main.content:not([data-workspace-ready]) .am-ply');
+  if(!stack)twPager();
+  workspaceFit();
+  workspaceDetail();
+  twPager();
+  fitPages();
+}
 function workspaceFit(host){
   const main=host||document.querySelector('#app main.content');
   if(!main||UI.title||(!host&&(UI.meet||['home','inbox'].includes(UI.tab)||main.classList.contains('dcontent')))||main.dataset.workspaceReady)return;

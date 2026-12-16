@@ -191,7 +191,7 @@ function ngtReport(N,D,F){ const p=G.players[N.id]; const T=N.T; const b=budget(
     <div><i>인상률</i><b class="num ${d>0?'warn':''}">${d>=0?'+':''}${p.sal?Math.round(d/p.sal*100):0}%</b><em>${money(p.sal)} → ${money(T.annual)}</em></div>
     <div><i>현재 이적자금</i><b class="num">${money(signFunds(G.user))}</b><em>${dobj(G.day).m<=3&&G.day>KD(1,10)?'1월 31일 마감 · 미합의면 구단 마지막 제시액으로 확정':(p.svc||0)>=ARB_SVC?'1월 10일까지 안 되면 연봉조정 신청 가능':'연봉조정 신청 대상 아님'}</em></div>
     ${cc?`<div><i>${cc.hard?'구단주 허용 한도 초과':'구단주 결재 필요'}</i><b class="num ${cc.hard?'bad':'warn'}">${cc.hard?'승인 불가':`승인 가능성 ${capPLabel(cc.p)}`}</b><em>${cc.s}시즌 상위 40명 연봉이 상한을 ${money(cc.over)} 넘습니다</em></div>`:''}</div></aside>`; }
-  const [s0]=ngtSeasons(N); const PX=F?.PX; const W=F?.counted??capPayWith(G.user,p.id,p.foreign?null:capAvg,s0); const over=W.tot-W.cap;
+  const [s0]=ngtSeasons(N); const PX=F?F.PX:N.k==='ret'&&!p.foreign?postCapOut(G.user,s0):null; const W=F?.counted??capPayWith(G.user,p.id,p.foreign?null:capAvg,s0); const over=W.tot-W.cap;
   const cc=(F?F.W.tot>F.W.cap:over>0)?ngtCapC(N):null; const X=over>0?capTaxEst(over,G.user,s0):null;
   return `<aside class="ng-rep"><div class="ng-sum">
     <div><i>시장 가치(운영팀 추정)</i><b class="num">연 ${money(lo)}~${money(hi)}</b><em>${N.k==='fa'?`${p.faGrade}등급 FA · 관심 구단 ${Object.keys(G.fa.ai[p.id]||{}).length}곳`:`예상 FA 시장가 기준${ask>hi?' · 요구는 지금 연봉 기준이라 더 높습니다':''}${XB?` · 이 계약 기준액 연 ${money(XB.b)}(${XB.ytf>=XB.y?'계약 기간 전체가 FA 전이라 보류권 연봉 기준':`FA 전 ${XB.ytf}시즌은 보류권 연봉 기준`})`:''}`}</em></div>
@@ -247,7 +247,7 @@ function ngtSheet(){ const N=UI.ngt; const p=G.players[N.id]; if(!p)return ''; c
   const F=N.k==='fa'&&!p.foreign?ngtFinOffer(N,p):null;
   const allLk=!ngtSim(N)&&['annual','bonus'].every(f=>(N.lk||[]).includes(f));
   return `<div class="scrim" data-a="ngtClose"><div class="sheet gut ngt ngt3 ctw" data-stop="1" role="dialog" aria-label="계약 협상">
-    <div class="sheet-head"><div class="ng-h">${avImg(p)}<div><span class="eyebrow">${NGT_K[N.k]} · ${esc(posLabel(p))} · ${p.age}세</span><h2 class="sec">${esc(p.name)}</h2><span class="small muted">${N.k==='ret'&&p.retAsk?`${esc(p.retAsk.lg||'해외')} ${p.retAsk.n||''}년 뒤 복귀 · ${p.retAsk.post?`보류권: 우리 구단과만 계약 · 기한 ${dsh(p.retAsk.exp)} 넘기면 구단안 1년 연 ${money(ovsRetImpSal(p))}`:`원소속 우선협상 · 기한 ${dsh(p.retAsk.exp)}`}`:N.k==='fa'?`${p.faGrade}등급 FA · 관심 구단 ${nAI}곳 · 마감 ${dsh(dl)}(D-${Math.max(0,dl-G.day)})`:`지금 연봉 ${money(p.sal)} · ${ctText(p)}`}${!p.foreign&&N.k!=='sal'?` · ${esc(milText(p))}`:''}</span></div></div><button class="x" data-a="ngtClose" aria-label="닫기">×</button></div>
+    <div class="sheet-head"><div class="ng-h">${avImg(p)}<div><span class="eyebrow">${NGT_K[N.k]} · ${esc(posLabel(p))} · ${p.age}세</span><h2 class="sec">${esc(p.name)}</h2><span class="small muted">${N.k==='ret'&&p.retAsk?`${esc(p.retAsk.lg||'해외')} ${p.retAsk.n||''}년 뒤 복귀 · ${ovsRetPost(p)?`포스팅 · 보류권이 있어 우리 구단과만 계약 · 기한 ${dsh(p.retAsk.exp)} 넘기면 구단안 1년 연 ${money(ovsRetImpSal(p))}`:`해외 FA · 원소속 우선협상 · 기한 ${dsh(p.retAsk.exp)}`}`:N.k==='fa'?`${p.faGrade}등급 FA · 관심 구단 ${nAI}곳 · 마감 ${dsh(dl)}(D-${Math.max(0,dl-G.day)})`:`지금 연봉 ${money(p.sal)} · ${ctText(p)}`}${!p.foreign&&N.k!=='sal'?` · ${esc(milText(p))}`:''}</span></div></div><button class="x" data-a="ngtClose" aria-label="닫기">×</button></div>
     ${ngtResHtml(N)}
     <div class="ng3 ctw3">
       <div class="ctw-l">${ctwHeadInfo(N.k,p,N)}${ngtChat(N,D)}<details class="ctw-pl"><summary>선수 성격 · 기분</summary>${ngtPlayer(N,D)}</details></div>

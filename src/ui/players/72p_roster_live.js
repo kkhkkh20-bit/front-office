@@ -15,8 +15,8 @@ async function rslList(S){
 function rslView(S){
   const s=rslState(S), p=s.preview, report=p?.report;
   if(!s.files&&!s.loading)rslList(S);
-  const fields=[['players','선수 사진'],['staff','스태프 사진'],['logos','구단·리그 로고'],['clubs','리그·구단명, 구장, 색상'],['replace','기존 그림도 교체']];
-  if(edrAllowed())fields.push(['world','해외 구단명·선수·경력'],['two','이도류·겸업']);
+  const fields=[['players','선수 사진'],['staff','스태프·구단주 사진'],['logos','구단·리그 로고'],['clubs','리그·구단명, 구장, 색상'],['replace','기존 그림도 교체']];
+  if(edrAllowed())fields.push(['world','해외 구단명·선수·경력'],['two','이도류·겸업'],['career','지명·수상·메이저 선호도'],['field','수비 기록·보조 포지션 숙련'],['mind','이전 로스터의 빈 성격 복구'],['heritage','구단 연혁·레전드·영구결번']);
   return `<div class="rsl">
     <h3 class="edr-h">내 로스터에서 가져오기</h3>
     <p>기본 선택은 사진과 로고입니다. 국내 선수단을 통째로 바꾸려면 새 게임에서 로스터 모드를 선택하세요.</p>
@@ -25,12 +25,16 @@ function rslView(S){
       ${rsxSelect('data-rsl-id',[['',s.loading?'목록 불러오는 중':s.files?.length?'로스터 선택':s.libFailed?'목록 읽기 실패':'보관한 파일 없음'],...(s.files||[]).map(r=>[r.id,r.title+' · '+r.y+'시즌 · '+hubDay(r.added)])],s.id||'','저장한 로스터 선택')}</label>
       ${rsxFile('파일에서 열기','data-rsl-file accept=".xlsx,.zip,.fopatch"')}</div>
     <div class="rsl-options">${fields.map(([k,l])=>`<label><input type="checkbox" data-rsl-opt="${k}"${s.opt[k]?' checked':''}${s.busy?' disabled':''}> ${l}</label>`).join('')}</div>
-    <p class="small muted">선수는 이름과 생년월일, 스태프는 구단·보직·이름이 맞아야 합니다. 사진만 든 ZIP은 이름으로 한 명이 확인될 때만 연결합니다. 구단 정보는 구단 번호를 따릅니다.</p>
+    <p class="small muted">선수는 이름과 생년월일, 스태프는 구단·보직·이름이 맞아야 합니다. 구단주는 구단과 이름을 대조합니다. 사진 ZIP은 구단주/구단명/이름.jpg 형식으로 넣으세요. 구단 정보는 구단 번호를 따릅니다.</p>
     ${s.opt.world||s.opt.two?'<p class="small">기존 선수의 계약·경기 기록·진로는 유지합니다. 같은 시즌의 새 해외 선수와 지난 기록, 진로가 없는 선수의 겸업만 추가합니다. 선수를 추가하거나 진로·기록을 고치면 에디터 사용으로 표시됩니다.</p>':''}
+    ${s.opt.field?'<p class="small">시작 시즌이 같고 이름·생일이 일치하는 선수에게 과거 수비 기록을 추가합니다. 기존 숙련이 더 높으면 유지합니다.</p>':''}
+    ${s.opt.career?'<p class="small">시작 시즌이 같은 파일에서 빠진 이력과 선호도만 추가합니다. 계약과 FA 연수는 유지됩니다. 에디터 사용으로 표시됩니다.</p>':''}
+    ${s.opt.heritage?'<p class="small">같은 시작 연도의 로스터 게임에서 가상 구단 역사와 결번을 교체합니다. 이미 불러온 구단과 직접 지정한 결번은 유지합니다. 현역 선수가 쓰는 번호는 다음 시즌에 변경합니다.</p>':''}
+    ${s.opt.mind?'<p class="small">시작 시즌과 소속·이름·생일이 같은 국내 선수 중 파일에서 비운 성격이 최초 생성값과 두 항목 이상 일치하면 일치한 항목만 보통으로 바꿉니다. 적용 대상 목록을 확인하세요. 에디터 사용으로 표시됩니다.</p>':''}
     ${s.msg?`<p role="status" class="${s.bad?'bad':'muted'}">${esc(s.msg)}</p>`:''}
     ${p?`<div class="rsl-preview">
       <h3 class="edr-h">${esc(s.name)} · 적용 미리보기</h3>
-      <div class="rs-num">${[['선수 사진',report.players],['스태프 사진',report.staff],['로고',report.logos]].map(([l,n])=>`<span><b>${n}장</b><i>${l}</i></span>`).join('')}</div>
+      <div class="rs-num">${[['선수 사진',report.players],['스태프 사진',report.staff],['구단주 사진',report.owners],['로고',report.logos]].map(([l,n])=>`<span><b>${n}장</b><i>${l}</i></span>`).join('')}</div>
       ${rsWorldSummary(report)}
       ${report.league?`<p>리그명 → ${esc(report.league)}</p>`:''}
       ${report.clubs.length?`<details open><summary>바뀌는 구단 ${report.clubs.length}곳</summary>${rseErrors(report.clubs)}</details>`:''}

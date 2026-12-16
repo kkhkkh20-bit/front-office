@@ -165,13 +165,20 @@ function ibPinned(list){ let S=UI._ibStk; if(!S||S.day!==G.day||UI._ibFirst)S=UI
   return list.filter(m=>S.g[m.id]!=null).sort((a,b)=>S.g[a.id]-S.g[b.id]); }
 function ibFolds(){ return G.ibFold=G.ibFold||{}; }
 /* 가을야구 사다리(사용자 11-08: 포스트시즌이 메인 이벤트라 소식함에서도 계속 보인다). 라운드마다 두 팀·시리즈 전적·차전별 결과(1차전 7:3)·다음 경기 */
-function ibPsLadder(){ if(!G.ps||G.ps.done||typeof bkData!=='function')return ''; try{ const D=bkData(psYearOf(G.ps)); const nm={wc:'WC',spo:'준PO',po:'PO',ks:'KS'};
+function ibPsLadder(){ if(!G.ps||G.ps.done||typeof bkData!=='function')return ''; try{ { const X=typeof psLg2Pub==='function'?psLg2Pub(psYearOf(G.ps)):null; if(X)return ibPsLadderLg2(X); } /* plan stage 5: two-league series */ const D=bkData(psYearOf(G.ps)); const nm={wc:'WC',spo:'준PO',po:'PO',ks:'KS'};
   const t=x=>x!=null?`${badge(x,16)}<b class="${x===G.user?'me':''}">${esc(tnick(x))}</b>`:'<b class="muted">미정</b>';
   const cols=BK_R.map(r=>{ const S=bkSeries(D,r), L=bkGames(D,r)||[], cur=!!S.c, st=S.win!=null?'종료':cur?'진행 중':'대기';
     const gs=L.map(g=>g.p?`<span class="ipl-g${g.w===G.user?' w':[g.h,g.a].includes(G.user)&&g.w!=null?' l':''}"><i>${g.i+1}차전</i>${g.w!=null?`${esc(tnick(g.w))} ${Math.max(g.p.hs,g.p.as)}:${Math.min(g.p.hs,g.p.as)}`:`무 ${g.p.hs}:${g.p.as}`}</span>`:g.st==='now'?`<span class="ipl-g nx"><i>${g.i+1}차전</i>${dobj(g.d).m}/${dobj(g.d).d} ${esc(tnick(g.h))} 홈</span>`:'').join('');
     return `<div class="ipl-c${cur?' on':''}${[S.hi,S.lo].includes(G.user)?' my':''}"><div class="ipl-h"><b>${nm[r[0]]}</b><i>${st}</i></div><div class="ipl-t">${t(S.lo)}<em>${S.wl??0}</em></div><div class="ipl-t">${t(S.hi)}<em>${S.wh??0}</em></div>${gs?`<div class="ipl-gs">${gs}</div>`:''}</div>`; }).join('<span class="ipl-ar">›</span>');
   const c=BK_R.map(r=>bkSeries(D,r).c).find(Boolean)||D.cur; const head=c&&c.round==='tb'?'순위 결정전 진행 중':c?`${ROUNDK[c.round]} ${c.gi+1}차전 예정`:'';
   return `<section class="ipl"><header><span class="eyebrow">${psYearOf(G.ps)} 가을야구</span><b>${esc(head)}</b><button class="lnk" data-a="psOpen">대진표 ›</button></header><div class="ipl-r">${cols}</div></section>`; }catch(e){ return ''; } }
+/* two leagues (plan stage 5): same columns from psLg2Pub (held broadcast hidden like the bracket). Wins are real wins; the 1st's head start is the +1 mark */
+function ibPsLadderLg2(X){ const {D,rows}=X, t=x=>x!=null?`${badge(x,16)}<b class="${x===G.user?'me':''}">${esc(tnick(x))}</b>`:'<b class="muted">미정</b>';
+  const cols=rows.map(r=>{ const sh=r.win!=null||r.live, st=r.win!=null?'종료':r.live?'진행 중':'대기', w=(x,v)=>`<em>${sh?v??0:'-'}${sh&&x!=null&&x===r.adv?'<sup title="1위는 1승을 안고 시작합니다">+1</sup>':''}</em>`;
+    const gs=r.games.map(g=>g.p?`<span class="ipl-g${g.w===G.user?' w':[g.h,g.a].includes(G.user)&&g.w!=null?' l':''}"><i>${g.i+1}차전</i>${g.w!=null?`${esc(tnick(g.w))} ${Math.max(g.p.hs,g.p.as)}:${Math.min(g.p.hs,g.p.as)}`:`무 ${g.p.hs}:${g.p.as}`}</span>`:g.st==='now'&&!g.hidden?`<span class="ipl-g nx"><i>${g.i+1}차전</i>${dobj(g.d).m}/${dobj(g.d).d}${g.h!=null?` ${esc(tnick(g.h))} 홈`:''}</span>`:'').join('');
+    return `<div class="ipl-c${r.live?' on':''}${[r.a,r.b].includes(G.user)?' my':''}"><div class="ipl-h"><b>${esc(r.short)}</b><i>${st}</i></div><div class="ipl-t">${t(r.b)}${w(r.b,r.wb)}</div><div class="ipl-t">${t(r.a)}${w(r.a,r.wa)}</div>${gs?`<div class="ipl-gs">${gs}</div>`:''}</div>`; }).join('<span class="ipl-ar">›</span>');
+  const c=X.cur, g=c&&(c.games.find(x=>x.hidden)||c.games.find(x=>x.st==='now')), head=D.pend?'리그 순위 결정전 진행 중':c?`${c.name}${g?` ${g.i+1}차전${g.hidden?'':' 예정'}`:' 진행 중'}`:'';
+  return `<section class="ipl"><header><span class="eyebrow">${D.y} 가을야구</span><b>${esc(head)}</b><button class="lnk" data-a="psOpen">대진표 ›</button></header><div class="ipl-r">${cols}</div></section>`; }
 /* 분류 탭 버튼(본문·맨 위 줄 공용) */
 function ibTabBtns(f,cnt){ return ibCatL().map(([k,l])=>{ const n=k==='all'?0:cnt(k); return `<button role="tab" data-a="mf" data-v="${k}" class="${f===k?'on':''}${k==='task'&&n?' hot':''}"><span class="ibl">${l}</span><span class="ibs">${IB_CATS[k]}</span>${n?`<i>${n}</i>`:''}</button>`; }).join(''); }
 function ibFilterKey(){ return ibFs().includes(UI.mf)?UI.mf:injDelegOn()||G.mail.some(m=>m.injArchived)?'default':'all'; }
@@ -299,15 +306,15 @@ const digWin=gs=>gs.filter(g=>g.res==='승').length>gs.length/2;
 function digestMail(){ const D=G.dig; if(!D||!D.games||!D.games.length)return;
   const gs=[...new Set(D.games)].flatMap(d=>G.games.filter(g=>g.day===d&&(g.home===G.user||g.away===G.user)).reverse()); /* 더블헤더는 두 경기 모두(검수 11-09k) */
   if(!gs.length||!gs.some(g=>g.res))return; /* 우천 취소 등으로 치른 경기가 없으면 '0승 0패' 정리를 보내지 않는다(플레이테스트 3) */
-  const w=gs.filter(g=>g.res==='승').length, l=gs.filter(g=>g.res==='패').length; const rk=userRank(); const gd=gs.map(g=>g.day), d0=Math.min(...gd), d1=Math.max(...gd), span=d0===d1?dsh(d0):`${dsh(d0)}~${dsh(d1)}`; /* 하루짜리는 '6/12~6/12' 대신 '6/12' */
+  const w=gs.filter(g=>g.res==='승').length, l=gs.filter(g=>g.res==='패').length; const rk=userRank(), rkT=typeof uiRaceTxt==='function'?uiRaceTxt(G.user,rk+'위'):rk+'위'; const gd=gs.map(g=>g.day), d0=Math.min(...gd), d1=Math.max(...gd), span=d0===d1?dsh(d0):`${dsh(d0)}~${dsh(d1)}`; /* 하루짜리는 '6/12~6/12' 대신 '6/12' */
   const L=gs.map(g=>{ const home=g.home===G.user; const ms=home?g.hs:g.as, os=home?g.as:g.hs; let k=null; try{ k=gmKey(g); }catch(e){} return `${dsh(g.day)} ${home?'vs':'@'} ${tshort(home?g.away:g.home)} ${g.res} ${ms}:${os}${k&&k.gw?` · 결승 ${k.gw}`:''}${k&&k.dec?` · ${k.dec}`:''}`; });
   const rows=[]; for(const d of wkPlayerTotals(gs.map(g=>({g})))){ const p=G.players[d.id]; if(!p||!!p.isP!==d.isP)continue;
     if(p.isP){ if(d.outs<3)continue; const era=d.er*27/d.outs; rows.push({p,sc:(d.outs/3)*(4.5-era)/9+d.w*.3+d.sv*.3,t:`${ipStr(d.outs)}이닝 ${d.er}자책`}); }
     else { if(d.pa<5)continue; const ops=d.ab?obpOf(d)+(d.h+d.d+2*d.tr+3*d.hr)/d.ab:0; rows.push({p,sc:(ops-.72)*d.pa/10+d.hr*.2,t:`${d.pa}타석 ${d.h}안타${d.hr?` ${d.hr}홈런`:''} OPS ${fmt3(ops)}`}); } }
   rows.sort((a,b)=>b.sc-a.sc); const hot=rows.filter(x=>x.sc>0).slice(0,3), cold=rows.filter(x=>x.sc<0).slice(-2).reverse();
   const A=digAnalysis(gs);
-  const body=[`[진행 결과] ${gs.length}경기 ${w}승 ${l}패 · 지금 ${rk}위. ${A.core}`, A.act?`[검토할 행동] ${A.act}`:'', `[판단 근거] ${A.base}`, hot.length?`잘한 선수: ${hot.map(x=>`${x.p.name}(${x.t})`).join(', ')}`:'', cold.length?`부진한 선수: ${cold.map(x=>`${x.p.name}(${x.t})`).join(', ')}`:'', '[경기별 상세]',...L].filter(Boolean).join('\n');
-  const m=mail('전력분석팀',`${span} 경기 정리: ${w}승 ${l}패 · 지금 ${rk}위`,body,{kind:'경기',acts:[{l:'경기 결과 보기',a:'wkOpen',v:`${D.from}:${D.to}:${gs.length}`},{l:'순위 보기',a:'go',v:'league:stand'}]});
+  const body=[`[진행 결과] ${gs.length}경기 ${w}승 ${l}패 · 지금 ${rkT}. ${A.core}`, A.act?`[검토할 행동] ${A.act}`:'', `[판단 근거] ${A.base}`, hot.length?`잘한 선수: ${hot.map(x=>`${x.p.name}(${x.t})`).join(', ')}`:'', cold.length?`부진한 선수: ${cold.map(x=>`${x.p.name}(${x.t})`).join(', ')}`:'', '[경기별 상세]',...L].filter(Boolean).join('\n');
+  const m=mail('전력분석팀',`${span} 경기 정리: ${w}승 ${l}패 · 지금 ${rkT}`,body,{kind:'경기',acts:[{l:'경기 결과 보기',a:'wkOpen',v:`${D.from}:${D.to}:${gs.length}`},{l:'순위 보기',a:'go',v:'league:stand'}]});
   return m; }
 
 /* 옵션 ▾ menu items (one level, the current choices marked) */

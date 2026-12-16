@@ -1,15 +1,16 @@
 /* Roster editor helpers. The in-memory workbook is the only mutable draft. A linked
    edit and its dependent rows form one undo step, even across different sheets. */
 const RSE_GROUPS={
-  x:[['base','소속·보직'],['contract','진출·계약'],['bio','신상·병역'],['ratings','능력'],['all','전체']],
+  a:[['base','수상 이력']],
+  x:[['base','소속·보직'],['contract','진출·계약'],['bio','신상·병역'],['ratings','능력'],['mind','성격'],['pick','지명'],['all','전체']],
   z:[['base','기본'],['bat','타격'],['pitch','투구'],['all','전체']],
-  p:[['base','기본'],['ability','능력·특성'],['pitch','구종'],['dual','이도류'],['mind','성격'],['extra','세부'],['contract','계약·병역'],['tenure','구단 경력'],['bio','신상'],['all','전체']],
+  p:[['base','기본'],['ability','능력·특성'],['pitch','구종'],['dual','이도류'],['mind','성격'],['extra','세부'],['contract','계약·병역'],['tenure','구단 경력'],['pick','지명·해외'],['bio','신상'],['all','전체']],
   c:[['base','구단·구장'],['look','색·유니폼'],['history','지난 시즌'],['all','전체']],
   f:[['base','기본'],['mgr','감독'],['coach','코치'],['scout','스카우트'],['all','전체']],
   s:[['base','공통'],['bat','타격'],['pitch','투구'],['match','좌우 상대'],['all','전체']]
 };
 const rseColorField=h=>['주색','보조색','홈 유니폼','원정 유니폼'].includes(h);
-const rseRole=slot=>slot==='mgr'?'mgr':String(slot).startsWith('scout:')?'scout':'coach';
+const rseRole=slot=>slot==='mgr'||slot==='candidate'?'mgr':String(slot).startsWith('scout:')?'scout':'coach';
 const rseGroup=s=>s.groups?.[s.tab]||'base';
 function rseColumns(s,h){
   const g=rseGroup(s);
@@ -24,18 +25,19 @@ function rseColumns(s,h){
       mind:['이름',...EXL_PERSON_COLS.map(c=>c[1])],
       extra:['이름','포지션',...exlRxCols().map(c=>c[1]),...exlPxCols().map(c=>c[1])],
       contract:['이름','구단','등록','연봉','계약 남은 연수','다년 계약','FA 연수','현 구단 1군 시즌','병역','전역 연도','전역 월','외국인','외국인 재계약 연차','외국인 계약 마지막 시즌'],
+      pick:['이름',...RS_CAREER_COLS.map(c=>c[1])],
       tenure:['이름',RS_FRAN_COL[1],'구단','생년월일','포지션'],
       bio:['이름','사진',RS_PICTURE_KEY,'생년월일','외국인','국적','출신 학교','학력','키','몸무게','투타'],
       all:['이름','사진',...h]
     }[g];
   }else if(s.tab==='c'){
-    fields={base:['구단명','로고','약칭','구단주','표시 연고지','구장명','연고지','수용 인원'],
+    fields={base:['구단명','로고','약칭','구단주','구단주 사진','구단주 나이','표시 연고지','구장명','구장 전경','연고지','수용 인원'],
       look:['구단명','로고','주색','보조색','홈 유니폼','원정 유니폼'],
       history:['구단명','지난 시즌 순위','지난 시즌 승','지난 시즌 패','지난 시즌 무','우승 연도']}[g];
   }else if(s.tab==='f'){
     const basic=['이름','사진','구단','보직','스태프 나이'];
     fields=g==='base'?[...basic,'연봉(백만 원)','남은 계약(년)','얼굴 번호']:g==='all'?h:
-      [...basic,...rsStaffCols().filter(([key])=>key.startsWith('coach.')?g==='coach':Object.hasOwn(PATCH_STAFF[g],key)).map(c=>c[1])];
+      [...basic,...(g==='mgr'?['감독 경력']:[]),...rsStaffCols().filter(([key])=>key.startsWith('coach.')?g==='coach':Object.hasOwn(PATCH_STAFF[g],key)).map(c=>c[1])];
   }else if(s.tab==='s'){
     fields={base:[...h.slice(0,10),'WAR'],pitch:['이름','구분','그해 구단','경기',...EXL_STAT_P.map(c=>c[1]),'볼넷','삼진','상대 타자 수','투수 사구','시즌 구종','WAR'],
       match:['이름','구분','역할','리그','그해 구단',...EXL_VS_INPUT.slice(2).map(c=>c[1])],
@@ -51,6 +53,7 @@ function rseLocked(s,h,c,row,head){
   if(s.tab==='p'){
     const pos=rsInPos(row[head.indexOf('포지션')]), isP=['P','SP','RP'].includes(pos);
     if(pos){
+      if(h==='메이저 선호도')return !!exlText(row[head.indexOf('외국인')]);
       if(h==='겸업 수비 위치')return !isP;
       if(h.startsWith('겸업 ')&&Object.values(EDR_RL).includes(h.slice(3)))return isP===['구위','제구','스태미나'].includes(h.slice(3));
       if(EXL_PITCH_HEADERS.has(h))return !isP;
@@ -66,6 +69,8 @@ function rseLocked(s,h,c,row,head){
   if(s.tab==='f'){
     if(['구단','보직',RS_SLOT].includes(h))return true;
     const role=rseRole(row[head.indexOf(RS_SLOT)]), key=RSE_STAFF_FIELD.get(h);
+    if(key==='career')return role!=='mgr';
+    if(key==='yrs'&&row[head.indexOf(RS_SLOT)]==='candidate')return true;
     return !['name','photo','face'].includes(key)&&!(key?.startsWith('coach.')?role==='coach':Object.hasOwn(PATCH_STAFF[role],key));
   }
   return s.tab==='m'?c===0||[RS_KEYS.base,RS_KEYS.made,RS_KEYS.origin].includes(exlText(row[0])):
@@ -101,7 +106,7 @@ function rseSetCell(s,i,c,v){
   if(!row||rseLocked(s,field,c,row,h)||String(row[c]??'')===String(v))return;
   const old=exlText(row[c]);
   if(s.tab==='x'&&['이름','생년월일'].includes(field)){
-    rseSnapMany(s,['해외선수','해외기록']);
+    rseSnapMany(s,['해외선수','해외기록','수상']);
     rseWorldLink(s,row,{[field]:v});
   }else if(s.tab==='p'&&field==='병역'&&(!v||RS_MIL.includes(v))&&!v.endsWith('복무 중')&&['전역 연도','전역 월'].some(k=>exlText(row[h.indexOf(k)]))){
     rseSnapMany(s,['선수']);
@@ -142,7 +147,7 @@ function rseSetCell(s,i,c,v){
     if(s.club===old)s.club=v;
     if(s.move===old)s.move=v;
   }else if(s.tab==='p'&&['이름','구단','생년월일'].includes(field)){
-    rseSnapMany(s,['선수','기록','해외기록']);
+    rseSnapMany(s,['선수','기록','해외기록','수상','수비기록']);
     if(field!=='구단')rseWorldLink(s,row,{[field]:v});
     rseMemberStats(s,[row],{[field]:v});
   }else{
@@ -164,7 +169,7 @@ function rseFieldGroups(s){
     ${['p','f'].includes(s.tab)?`<label class="rse-missing small"><input type="checkbox" data-rse-f="missing"${s.missing?' checked':''}> 사진 없는 사람만</label>`:''}</div>`:'';
 }
 const RSE_PITCH_HINT='직구 외에 최대 6개까지 넣습니다. 완성도는 구위에서 ±20 이내입니다. 비율 합계는 100으로 맞춥니다. 빈 구종은 게임이 정합니다.';
-const RSE_MIND_HINT='프로의식·야망·충성심·다혈질은 3~20, 사기·인기는 0~100, 부상 체질은 3~45입니다.';
+const RSE_MIND_HINT='프로의식·야망·충성심·다혈질은 3~20입니다. 새 선수는 비워 둔 성격만 보통(10·11·10·10)이 됩니다. 사기·인기는 0~100, 부상 체질은 3~45입니다.';
 const RSE_EXTRA_HINT='세부 능력은 20~80, 보조 수비 위치 경험은 0~100으로 입력하세요. 빈칸은 자동으로 정합니다.';
 function rseFieldHint(s){
   return ({
@@ -189,7 +194,7 @@ function rseShowRow(s,t,i){
 function rseCount(s){
   const count=(sheet,col)=>{ const rows=s.sheets[sheet], j=rows[0].indexOf(col);
     return [rows.length-1,rows.slice(1).filter(r=>r[j]&&rseImg(s,r[j])).length]; };
-  return [['선수',...count('선수','사진')],['스태프',...count('스태프','사진')],['구단',...count('구단','로고')]];
+  return [['구단주',...count('구단','구단주 사진')],['선수',...count('선수','사진')],['스태프',...count('스태프','사진')],['구단',...count('구단','로고')],['구장',...count('구단','구장 전경')]];
 }
 function rseSideStatus(s){
   return rseCount(s).map(([label,total,n])=>`<div class="rse-coverage"><span>${label} ${label==='구단'?'로고':'사진'}</span><b>${n} <small>/ ${total}</small></b><progress max="${total||1}" value="${n}"></progress></div>`).join('');
@@ -217,6 +222,7 @@ Object.assign(A,{
     const s=UI.rse;
     if(s?.tool){ rseToolClose(s); render(); return; }
     if(s?.detail){ A.rseDetail('0'); return; }
+    if(s?.work)return A.rseWork();
     if(s?.dirty&&!confirm('저장하지 않은 변경이 있습니다. 변경을 버리고 나갈까요?'))return;
     UI.rse=null; UI.rsGuide=false; A.tsGo(v);
   }
@@ -230,8 +236,8 @@ function rseInput(s,head,row,i,c){
   if(img){
     const src=rseImg(s,v), title=esc((s.tab==='m'?'리그 로고':h)+(src?' 바꾸기':' 올리기'));
     const badgeId=exlText(row[head.indexOf('id')]);
-    const empty=String(v)?'<span>?</span>':s.tab==='c'&&/^\d+$/.test(badgeId)?`<span class="rse-def">${badge(+badgeId,24,null)}</span>`:'<span>+</span>';
-    return `<label class="rse-ph" title="${title}">${src?`<img src="${esc(src)}" alt="">`:empty}<input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" data-rse-img="${key}" aria-label="${label} 올리기"></label>${String(v)?`<button class="lnk small rse-imgx" data-a="rseImgDel" data-v="${key}" aria-label="${label} 지우기">×</button>`:''}${s.tab==='m'?`<span class="small muted"> ${title}</span>`:''}`;
+    const empty=String(v)?'<span>?</span>':s.tab==='c'&&h==='로고'&&/^\d+$/.test(badgeId)?`<span class="rse-def">${badge(+badgeId,24,null)}</span>`:'<span>+</span>';
+    return `<label class="rse-ph${h==='구장 전경'?' rse-park':''}" title="${title}">${src?`<img src="${esc(src)}" alt="">`:empty}<input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" data-rse-img="${key}" aria-label="${label} 올리기"></label>${String(v)?`<button class="lnk small rse-imgx" data-a="rseImgDel" data-v="${key}" aria-label="${label} 지우기">×</button>`:''}${s.tab==='m'?`<span class="small muted"> ${title}</span>`:''}`;
   }
   if(s.tab==='m'&&c===1&&row[0]===RS_KEYS.y)return rsYearPicker('data-rse-season',v,'시작 시즌 변경');
   if(s.tab==='m'&&c===1&&[RS_KEYS.champ,RS_KEYS.runner].includes(row[0])){
@@ -239,6 +245,7 @@ function rseInput(s,head,row,i,c){
     if(v&&!clubs.includes(v))clubs.unshift(v);
     return rsxSelect('data-rse="'+key+'"',[['','지정 안 함'],...clubs],v,(rsSettings(s.sheets).y-1)+'년 '+row[0]);
   }
+  if(s.tab==='a'&&(h==='수상'||h==='부문'))return rsxSelect('data-rse="'+key+'"',h==='수상'?['MVP','골든글러브']:[['','해당 없음'],...RS_MEDAL_POS],v,h);
   if(rseLocked(s,h,c,row,head))return `<span class="rse-k">${esc(String(v))||'—'}</span>`;
   if(s.tab==='p'&&/^구종 [1-6]$/.test(h)){
     const options=[['','선택'],...PITCHES_ALL,'없음',...(h==='구종 1'?['자동']:[])];
@@ -288,20 +295,24 @@ function rseDetailView(s){
     for(const c of cols)done.add(c);
     if(!cols.length)return '';
     const fields=`<div class="rse-fields">${cols.map(c=>`<div class="rse-field${s.tab==='s'&&head[c]===EXL_SEASON_MIX[1]?' rse-mix-field':''}"><span>${esc(head[c])}${head[c]==='연봉'?' (백만 원)':''}</span><div>${rseInput(s,head,row,i,c)}</div></div>`).join('')}</div>`;
-    if(s.tab==='p'&&['pitch','dual','mind','extra'].includes(g)){
-      const help={pitch:RSE_PITCH_HINT,dual:'이도류는 주 포지션을 SP 또는 RP로 정하고 반대쪽 타격 능력을 넣습니다. 투수 전념이나 타자 전념도 반대쪽 능력을 보관합니다.',mind:RSE_MIND_HINT,extra:RSE_EXTRA_HINT}[g];
+    if(s.tab==='p'&&g==='ability')return `<fieldset><legend>${l}</legend>${rseRecentBox()}${fields}</fieldset>`;
+    if(s.tab==='p'&&['pitch','dual','mind','extra','pick'].includes(g)){
+      const help={pick:'지명 당시 구단과 순번을 기록합니다. 등록일과 FA 자격은 바뀌지 않습니다. 메이저 선호도는 0~100이며 비우면 성격을 따릅니다. 의향이 높고 해외 진출이 가까운 선수는 AI가 먼저 트레이드를 제안하지 않습니다.',pitch:RSE_PITCH_HINT,dual:'이도류는 주 포지션을 SP 또는 RP로 정하고 반대쪽 타격 능력을 넣습니다. 투수 전념이나 타자 전념도 반대쪽 능력을 보관합니다.',mind:RSE_MIND_HINT,extra:RSE_EXTRA_HINT}[g];
       return `<details class="rse-special" data-rse-special="${g}"${rseGroup(s)===g||g==='dual'&&row[head.indexOf('겸업 진로')]?' open':''}><summary>${l}</summary><p class="small muted">${help}</p>${fields}</details>`;
     }
     return `<fieldset><legend>${g==='all'?'그 외':l}</legend>${fields}</fieldset>`;
   }).join('');
-  let history='';
+  let history=s.tab==='c'?Object.keys(RS_HERITAGE).map(k=>rseHeritageView(s,k)).join(''):'';
   if(s.tab==='p'){
     const stats=s.sheets.기록, H=rseHead(stats), key=rsRowKey(head,row), items=stats.map((r,n)=>n&&rsRowKey(H,r)===key?`<button class="btn small" data-a="rseHistory" data-v="${n}">${esc(r[H.indexOf('구분')])} ${esc(r[H.indexOf('리그')])} · ${esc(r[H.indexOf('그해 구단')]||name)}</button>`:'').join('');
-    history=`<fieldset><legend>시즌 기록</legend><div class="row">${items}<button class="btn small" data-a="rseHistory" data-v="new">+ 기록 추가</button></div></fieldset>`;
+    const awards=s.sheets.수상||[], cols=rseHead(awards), data=k=>exlText(row[head.indexOf(k)]);
+    const medals=awards.slice(1).filter(r=>!!data('생년월일')&&['이름','생년월일'].every(k=>data(k)===exlText(r[cols.indexOf(k)]))).map(r=>['연도','수상','부문','수상 구단'].map(k=>esc(exlText(r[cols.indexOf(k)]))).filter(Boolean).join(' '));
+    history=`<fieldset><legend>시작 전 수상</legend><div class="row">${medals.map(l=>`<span class="small">${l}</span>`).join('')}<button class="btn small" data-a="rseAwardAdd" data-v="mvp">+ 리그 MVP</button><button class="btn small" data-a="rseAwardAdd" data-v="gg">+ 골든글러브</button></div></fieldset>
+      <fieldset><legend>시즌 기록</legend><div class="row">${items}<button class="btn small" data-a="rseHistory" data-v="new">+ 기록 추가</button></div></fieldset>`;
   }
   return `<div class="row rse-head"><h2 class="ts-h" data-rse-title>${esc(name||'상세 편집')}</h2><span class="small muted" data-rse-who>${esc(row[head.indexOf('구단')]||'')} ${esc(row[head.indexOf('보직')]||'')} · ${i+1}행</span>
-    <div class="rse-acts">${s.tab==='p'?'<button class="btn small" data-a="rsePasteHistory">기록 붙여넣기</button>':''}<button class="btn small" data-a="rseDetail" data-v="${idx[at-1]}"${at<=0?' disabled':''}>이전</button><button class="btn small" data-a="rseDetail" data-v="${idx[at+1]}"${at<0||at>=idx.length-1?' disabled':''}>다음</button>
-    <button class="btn small primary" data-a="rseDetail" data-v="0">${s.fromPlayer?'선수로 돌아가기':'표로 돌아가기'}</button></div></div>
+    <div class="rse-acts">${s.tab==='a'?'<button class="btn small" data-a="rseAwardDrop">수상 삭제</button>':''}${s.tab==='f'&&row[head.indexOf(RS_SLOT)]==='candidate'?'<button class="btn small" data-a="rseDropCandidate">후보 삭제</button>':''}${s.tab==='p'?'<button class="btn small" data-a="rsePasteHistory">기록 붙여넣기</button>':''}<button class="btn small" data-a="rseDetail" data-v="${idx[at-1]}"${at<=0?' disabled':''}>이전</button><button class="btn small" data-a="rseDetail" data-v="${idx[at+1]}"${at<0||at>=idx.length-1?' disabled':''}>다음</button>
+    <button class="btn small primary" data-a="rseDetail" data-v="0">${s.fromPlayer?'선수로 돌아가기':s.simple?'수정 완료':'표로 돌아가기'}</button></div></div>
     <div class="rse-form ui-scroll">${s.msg?`<p role="status" class="rse-msg small${s.bad?' bad':''}">${esc(s.msg)}</p>`:''}${fieldsets}${history}</div>${rseLists(s)}${rseStyView(s)}`;
 }
 Object.assign(A,{
@@ -315,7 +326,22 @@ Object.assign(A,{
       if(at>=0)s.page=Math.floor(at/RSE_PAGE);
     }
     render();
-    if(!s.detail)rseScrollTo(last); else window.scrollTo(0,0);
+    if(!s.detail&&s.work&&s.workReturn){
+      const {key,top}=s.workReturn; s.workReturn=null;
+      const gap=[...document.querySelectorAll('.rsw-gap')].find(el=>el.dataset.gap===key);
+      if(gap){
+        gap.open=!!gap.querySelector('button');
+        gap.querySelector('.ui-scroll').scrollTop=top;
+        gap.scrollIntoView({block:'nearest'});
+      }
+    }else if(!s.detail)rseScrollTo(last); else window.scrollTo(0,0);
+  },
+  rseAwardDrop(){
+    const s=UI.rse;
+    if(s?.tab!=='a'||!s.detail||s.saving)return;
+    rseSnap(s);
+    rseSheet(s).splice(s.detail,1);s.sel={};rseTouched(s);
+    A.rseDetail('0');
   },
   rseHistory(v){
     const s=UI.rse,P=s.sheets.선수,row=P[s.detail], S=s.sheets.기록;

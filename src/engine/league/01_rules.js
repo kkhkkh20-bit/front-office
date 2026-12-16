@@ -211,6 +211,31 @@ function scNetSet(tid,r,lv){
   if(tid===ME()){ obj.manual=1; if(r!=='dom')(G.intl=G.intl||{})[r]=lv; }
   return '';
 }
+// Fill domestic gaps first. School visits (winter camp from December
+// through February) are the default. Leave manual and tournament trips intact.
+function aiImportDispatch(t,book){
+  if(!aiRecruitOn(t.id)||!book||book.manual)return;
+  const scouts=scClubScouts(t.id);
+  const am=scouts.filter(s=>!s.nat&&(s.role||'am')==='am'&&REG.includes(s.region));
+  const spare=()=>am.filter(s=>s.id!=null&&!scMoveWhy(s)&&
+    (!tripValid(s,G.day,t.id)||!s.trip.man&&(s.trip.k==='sch'||s.trip.k==='camp'))&&
+    am.some(u=>s!==u&&u.region===s.region&&effSkill(u)>=effSkill(s)))
+    .sort((a,b)=>b.skill-a.skill)[0];
+  for(const r of REG){
+    if(am.some(s=>s.region===r))continue;
+    const cover=spare();
+    if(!cover||assignScout(cover.id,'am',r,t.id))return;
+  }
+  // Preserve each region's best coverage and the active amateur watch list.
+  if(t.cash<0||planOf(t)==='tight'||am.length<=REG.length+1||
+     obsFocusIds(t.id).length>obsCap(t.id)-OBS_CAP_K)return;
+  const foreign=scouts.filter(s=>s.role==='intl');
+  if(foreign.some(s=>s.moveD===G.day))return;
+  const region=!foreign.some(s=>s.region==='us')?'us':
+    !foreign.some(s=>s.region==='la')&&(book.lv.la>=2||aiWinLv(t)===2||planOf(t)==='win')?'la':null;
+  const next=region&&spare();
+  if(next?.skill>=2)assignScout(next.id,'intl',region,t.id);
+}
 function scNetTick(){
   if(!scRulesOn())return;
   scWorldTrim();
@@ -219,12 +244,20 @@ function scNetTick(){
     scNetEnsure(t.id,G.year);
     const L=scNetEnsure(t.id,y);
     for(const prev of Object.keys(G.scNet[t.id]))if(+prev<G.year-1)delete G.scNet[t.id][prev];
+    // A founding club misses the fall assignment. Wait until the February
+    // fill is over so relocation does not impair its first winter reports.
+    if(G.day===KD(3,1)&&G.startY===G.year&&!L.ai)aiImportDispatch(t,L);
     if(t.id===ME()||!scNetWinter()||L.ai||L.manual)continue;
     const base=Math.min(2,Math.floor(fScoutLv(t.id)||0));
     const available=Math.max(0,t.cash||0);
     for(const r of scNetKeys()){
       const lv=r==='dom'?(available>=4000?1:0):available>=2500?base:Math.min(1,base);
       scNetSet(t.id,r,lv);
+    }
+    if(aiRecruitOn(t.id)){
+      aiImportDispatch(t,L);
+      L.ai=1;
+      continue;
     }
     const staff=scClubScouts(t.id).filter(s=>!s.nat&&(!s.role||s.role==='am'));
     for(const r of REG){
@@ -238,6 +271,40 @@ function scNetTick(){
     if(region&&spare)assignScout(spare.id,'intl',region,t.id);
     L.ai=1;
   }
+  // The November plan predates settlement. Check the paid network again at
+  // market opening, or in January for a founding club or an older save.
+  if(G.day===KD(12,1)||G.day===KD(1,1))
+    for(const t of G.teams)aiImportNetwork(t,scNetRecord(t.id,y));
+}
+function aiImportNetwork(t,book){
+  if(!book||book.manual||book.marketReview!=null||!aiRecruitOn(t.id)||planOf(t)==='tight')return 0;
+  const funds=(t.cash||0)-loanDebt(t.id);
+  if(funds<1500)return 0;
+  const race=planOf(t)==='win'||aiWinLv(t)===2;
+  // Two open jobs put multiple guaranteed contracts at stake. Once the
+  // usual renewals are settled, an office can be cheaper than a failed hire.
+  const signed=fStayOf(t.id).filter(p=>p.foreign==='용병'&&foreignCommitSalary(p,scNetYear())>0);
+  const rebuild=fMaxYB(t.id)-signed.length>=2;
+  const fraction=(race?.06:.04)+(rebuild?.04:0);
+  const budget=Math.min(400,Math.floor(funds*fraction));
+  let spent=0;
+  // Give priority to the two regular import markets. Count a regional
+  // assignment towards the target even while the scout is settling in.
+  const steps=[['us',1],['us',2],['la',1]];
+  if(rebuild)steps.push(['us',3]);
+  steps.push(['jp',1]);
+  if(race&&!rebuild)steps.push(['us',3]);
+  if(race||rebuild)steps.push(['la',2]);
+  for(const [r,goal] of steps){
+    const lv=goal-(intlScoutFor(r,t.id)?1:0);
+    if(lv<=book.lv[r])continue;
+    const extra=INET[lv].c-INET[book.lv[r]].c;
+    if(spent+extra>budget)continue;
+    const cost=book.cost[r];
+    if(!scNetSet(t.id,r,lv))spent+=book.cost[r]-cost;
+  }
+  book.marketReview=spent;
+  return spent;
 }
 function scNetSeasonCost(tid,y,dom=false){
   const L=scNetRecord(tid,y);
@@ -355,7 +422,14 @@ function preSeason(y){ return y>G.year||(y===G.year&&dobj(G.day).m<=3&&!(G.cal&&
 /* s를 주면 비율 대신 금액: 구단을 떠난 구간은 떠날 때 연봉(tLog s), 지금 소속 구간은 s(검수 11-09g: 원구단 복귀 때 첫 재임 기간까지 새 연봉) */
 function payTeamFrac(p,tid,y,s){ const L=(p.tLog||[]).filter(x=>x.y===y); if(!L.length)return p.team===tid?1:0; const [a,b]=payWin(y); /* 연봉은 정규시즌 기간에 나눠 받는다 */ const m=p.mil, mf=m&&(m.from??m.pf), mu=m&&(m.until||m.pu), sv=(s,e)=>mf==null||!mu?0:Math.max(0,Math.min(e,mu)-Math.max(s,mf)); /* 그 구단 소속일 때 복무한 날은 뺀다 */ let cur=L[0].f, d0=a, n=0; for(const x of L){ const d=clamp(x.d,a,b); if((cur??x.f)===tid)n+= /* 웨이버 공시 뒤 양수되면 공시 기간은 계약을 가진 공시 구단이 낸다(검수 11-09zzb) */(d-d0-sv(d0,d))*(s==null?1:(x.s??s)/(s||1)); cur=x.t; d0=d; } if(cur===tid)n+=b-d0-sv(d0,b); return n/(b-a); }
 function payYear(tid,y){ if(_rosM&&!_rdM)return rosterMemo('py'+tid+':'+y+':'+G.year+':'+G.day,()=>payYear0(tid,y)); return viewMemo('py'+tid+':'+y+':'+G.year,()=>payYear0(tid,y)); } /* perf 12-05f: also once per evaluation region (rosterMemo) */
-function payYear0(tid,y){ return Math.round(((G.payGone&&G.payGone[y]&&G.payGone[y][tid])||0)+sum(apVals().filter(p=>!p.foreign&&!(p.joinY>y)&&(p.team===tid||(p.tLog||[]).some(x=>x.y===y&&(x.f===tid||x.t===tid)))).map(p=>{ const S=(p.team!==tid&&(()=>{ const x=[...(p.tLog||[])].reverse().find(x=>x.y===y&&x.f===tid&&x.s!=null); return x?x.s:null; })()||(preSeason(y)?salNext(p):p.sal)); return S /* 개막 전 겨울은 합의한 다음 시즌 연봉. 떠난 구단 몫은 떠날 때 연봉으로(새 구단 연봉이 지난 기간에 쓰이지 않게, 검수 11-08) */*(y>G.year||!(p.tLog||[]).some(x=>x.y===y)?payFrac(p,y)*(p.team===tid?1:0):payTeamFrac(p,tid,y,S))+ysAdj(p,y,tid) /* 시즌 중 육성 전환: 전환 전 기간은 원래 연봉 */ /* 이적한 해는 구단별 소속 기간에서 그 구단 소속 중 복무한 날을 빼서 나눈다(복무 비율을 따로 곱하면 어느 구단에서 복무했는지가 사라졌다, 검수 11-06) */; }))); }
+function payYear0(tid,y,players=apVals(),renewal){
+  return Math.round(((G.payGone&&G.payGone[y]&&G.payGone[y][tid])||0)+sum(players.filter(p=>!p.foreign&&!(p.joinY>y)&&(p.team===tid||(p.tLog||[]).some(x=>x.y===y&&(x.f===tid||x.t===tid)))).map(p=>{
+    // Only the current stint changes. Earlier clubs keep their recorded rate.
+    const S=renewal&&p.team===tid&&p.id===renewal.id?renewal.annual:
+      (p.team!==tid&&(()=>{ const x=[...(p.tLog||[])].reverse().find(x=>x.y===y&&x.f===tid&&x.s!=null); return x?x.s:null; })()||(preSeason(y)?salNext(p):p.sal));
+    return S /* 개막 전 겨울은 합의한 다음 시즌 연봉. 떠난 구단 몫은 떠날 때 연봉으로(새 구단 연봉이 지난 기간에 쓰이지 않게, 검수 11-08) */*(y>G.year||!(p.tLog||[]).some(x=>x.y===y)?payFrac(p,y)*(p.team===tid?1:0):payTeamFrac(p,tid,y,S))+ysAdj(p,y,tid) /* 시즌 중 육성 전환: 전환 전 기간은 원래 연봉 */ /* 이적한 해는 구단별 소속 기간에서 그 구단 소속 중 복무한 날을 빼서 나눈다(복무 비율을 따로 곱하면 어느 구단에서 복무했는지가 사라졌다, 검수 11-06) */;
+  })));
+}
 /* 다음 시즌 연봉 한 가지 기준: 이미 합의한 다음 시즌 시작 다년계약(extNext) > 재계약 중 합의 연봉(newSal) > 지금 연봉 */
 /* s시즌 상한에 들어갈 계약금 연 반영액: 이미 맺은 다음 시즌 시작 다년계약은 계약금을 먼저 줬으므로 그 계약의 반영액(검수 11-08: 후속 협상 예상에서 빠짐) */
 function capBAt(p,s){ const x=p.extNext, b=x&&x.terms&&x.terms.bonus; if(b>0&&s>G.year)return Math.round(b/Math.max(1,x.years)); return p.capB&&p.ctT===p.team&&p.capB.until>=s?p.capB.a:0; }
@@ -431,7 +505,11 @@ function postPendOn(p){ return !!p&&p.team!=null&&(G.posting||[]).some(x=>x.pid=
 function postCapOut(tid,s){ const y0=sponSeason(); s=s??y0; const nxt=s>y0||preSeason(s), cb=q=>q.capB&&q.ctT===q.team&&q.capB.until>=G.year?q.capB.a:0; const L=(G.posting||[]).length?(nxt?domPayNext(tid,s):domPayOf(tid)).filter(postPendOn):[];
   const list=L.map(q=>[q.id,Math.round(nxt?salNext(q)+capBAt(q,s):q.sal+cb(q)),G.year]); /* [선수, 그 시즌 상한 반영액(안내용), 포스팅 신청 해] */ return {s,ids:new Set(list.map(x=>x[0])),list,amt:sum(list.map(x=>x[1])),names:L.map(q=>q.name)}; }
 function postCapTxt(X){ return X&&X.amt>0?`포스팅 신청 선수 연봉(${X.names.join('·')} ${money(X.amt)})은 이적 예상으로 한도에서 제외했습니다.`:''; }
-/* 포스팅이 무산돼 돌아온 선수 몫의 상한 초과 면제: 그 선수를 뺀 결재로 FA를 데려온 구단, 그 시즌만 */
+/* 12-15 (cafe): the same exclusion for every domestic signing while a posting is pending (FA, overseas returnee, unsigned player, tryout), every club. postCapMark: a deal signed on that approval
+   is recorded so a failed posting exempts the returning player's share (postCapBack). Off during the world build. No RNG */
+function postCapMark(tid,pid,s){ if(WORLD_BUILD>0)return; const X=postCapOut(tid,s); if(X.amt>0)(G.capPostX=G.capPostX||[]).push({tid,s:X.s,pid,pend:X.list}); }
+function postCapNote(cc,X){ if(cc&&X.amt>0){ cc.postOut=X.amt; cc.postTxt=postCapTxt(X); if(cc.msg)cc.msg+=' '+cc.postTxt; } return cc; }
+/* 포스팅이 무산돼 돌아온 선수 몫의 상한 초과 면제: 그 선수를 뺀 결재로 선수를 데려온 구단, 그 시즌만 */
 function capPostAllow(tid,y){ return sum((G.capPostA||[]).filter(a=>a.tid===tid&&a.s===y).map(a=>a.amt||0)); }
 /* 프랜차이즈 예외(KBO판 '래리 버드 룰', 2025-09 이사회 의결, 2026시즌부터): 구단마다 해마다 1명, 그 구단 소속으로 7시즌 이상 등록한 국내 선수를 예외 선수로 지정하면
    그 선수 보수(연봉+계약금 연 반영액)의 50%를 상한 산정(상위 40명 합계)에서 뺀다.

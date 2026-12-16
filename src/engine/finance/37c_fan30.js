@@ -8,7 +8,8 @@
    - u: the user club's terms (x1000) and YouTube subscribers, for the cause breakdown.
    - Pure reads + one write to G.fan30. No RNG. Off during buildWorld. Old saves start collecting from load (no back-fill); a new season starts over. */
 const FAN30_CAP=60, FAN30_N=30;
-function fan30Base(t){ const c=t&&popCity(t.city); return c?10000*popFans(c)/Math.pow(Math.max(1,popClubs(t.city).length),.6):null; }
+/* 12-16: x the club's regional fan ratio (88d fmRatio, 1 until the first season end) */
+function fan30Base(t){ const c=t&&popCity(t.city); if(!c)return null; const b=10000*popFans(c)/Math.pow(Math.max(1,popClubs(t.city).length),.6), r=fmRatio(t.id); return r===1?b:b*r; }
 /* win% shrunk toward .500 by 10 games: no jump at the attendance model's 10-game threshold, so early-season fans move gradually */
 function fan30Wp(tid){ const r=G.sea&&G.sea.rec&&G.sea.rec[tid]; return r?((r.w||0)+5)/((r.w||0)+(r.l||0)+10):.5; }
 /* starAttM without the per-day cache */

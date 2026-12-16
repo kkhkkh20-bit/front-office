@@ -62,11 +62,11 @@ function ownershipMarkup(tid,v,compact){ if(!v)return ''; const history=(v.histo
 function ownershipGoalNote(){ const g=G.goals,t=team(G.user); return (g&&g.y===G.year&&g.owner&&g.owner!==t.owner?'<p class="ownership-goal-note">현 구단주 방침은 다음 시즌 목표부터 적용됩니다. 이번 시즌에는 합의한 목표·평가 기준을 유지합니다.</p>':'')+expGraceNote(); }
 /* 창단 유예 안내 한 줄(89_league_expansion) */
 function expGraceNote(){ return !G.unemp&&expYr(G.user)?`<p class="small good exp-grace">${esc(expGraceTxt(G.user))}</p>`:''; }
-function goalRankTxt(t){ return t>=G.teams.length?'순위 목표 없음':t+'위 이내'; }
+function goalRankTxt(t,pre=''){ return t>=G.teams.length?'순위 목표 없음':esc(pre)+t+'위 이내'; }
 function ownerView(){
   prInit(); const t=team(G.user); const s=goalStatus(); const g=G.goals; const ow=OWNER[g&&g.y===G.year&&g.owner||t.owner];
   const row=(label,cur,tgt,ok,pct,note)=>`<div class="goal ${ok==null?'':ok?'ok':'ng'}"><div class="row between"><b>${label}</b><span class="pill ${ok==null?'':ok?'good':'bad'}">${ok==null?'시즌 전':ok?'달성 중':'미달'}</span></div><div class="row between small"><span>현재 ${cur}</span><span class="muted">목표 ${tgt}</span></div>${pct!=null?`<span class="gauge"><i style="width:${clamp(pct,2,100)}%;background:${ok?'var(--good)':'var(--warn)'}"></i></span>`:''}${note?`<p class="small muted">${note}</p>`:''}</div>`;
-  const goals=s?`${row('정규시즌 순위',s.rank.cur?s.rank.cur+'위':'-',goalRankTxt(s.rank.t),s.rank.cur?s.rank.ok:null,s.rank.cur?(G.teams.length+1-s.rank.cur)/Math.max(1,G.teams.length+1-s.rank.t)*100:null,'')}
+  const goals=s?`${row('정규시즌 순위',s.rank.cur?s.rank.cur+'위':'-',goalRankTxt(s.rank.t,s.rank.pre),s.rank.cur?s.rank.ok:null,s.rank.cur?(s.rank.n+1-s.rank.cur)/Math.max(1,s.rank.n+1-s.rank.t)*100:null,'')}
     ${row('재정(모기업 적자 보전)',Math.round(s.sup.cur*100)+'% 예상',Math.round(s.sup.t*100)+'% 이하',s.sup.ok,s.sup.t/Math.max(.01,s.sup.cur)*100,'연봉·운영비와 예상 관중·광고 수입으로 추정한 값입니다. 결산 때 실제 금액으로 다시 평가합니다.')}
     ${row('팬 여론',s.fan.cur,s.fan.t+' 이상',s.fan.ok,s.fan.cur/s.fan.t*100,'')}
     ${s.youth?row('육성',`${s.youth.cur}명`,'24세 이하 주전급 1명 이상',s.youth.ok,s.youth.cur*100,'규정 타석의 절반(223타석) 또는 80이닝 이상'):''}`
@@ -90,7 +90,7 @@ function ownerGoalsPanel(t,b){
   const met=ownerGoalsMet(goals);
   const level={easy:'쉬움',normal:'보통',hard:'어려움'};
   const lines=[
-    ['정규시즌 순위',rank.target+'위 이내',show(rank,v=>v+'위'),rank],
+    ['정규시즌 순위',goalTxt(rank.lg,tid,rank.target)+' 이내',show(rank,v=>v+'위'),rank],
     ['홈 관중 점유율',pct(crowd.target)+' 이상',show(crowd,pct),crowd],
     ['24세 이하 선수',youth.target+'명 이상',show(youth,v=>v+'명'),youth],
     [operating?'구단 수지 (지원·출자 제외)':t.indie?'구단 수지':'모기업 지원 비율',operating?money(finance.target)+' 이상':t.indie?'흑자 또는 균형':pct(finance.target)+' 이하',show(finance,cashGoal?money:pct)+(ended?'':' 예상'),finance]
@@ -135,7 +135,7 @@ function ownerDash(){ prInit(); const t=team(G.user), currentOw=OWNER[t.owner], 
     <section class="card own-adj"><h3 class="fmd-h">예산 잔액과 전용</h3>${ownerBudgetPanel(t)}<details${mgrOffice.active(G.user)||jointGrantToday()?' open':''}><summary class="small">추가 지원 요청</summary>${t.indie?'<p class="small muted">독립구단(모기업 지원 없음)</p>':`${ownFundView()}${fmOn()?'':meetDoor('own')}<p class="small">예산 여유 <b>${money(b.roomGoal)}</b>${b.extra>0?` · 수입 +<b class="good">${money(b.extra)}</b>`:''}</p><p class="fmd-note">시즌 3회까지 요청 ${hiI(`승인 여부는 구단주 신뢰, 성향(${currentOw.label}), 순위, 요청 금액과 목적에 따라 달라지고, 반려되면 신뢰가 조금 떨어집니다.`)}</p>`}</details></section>
     ${ownershipCard(G.user)}
     <section class="card own-plan"><h3 class="fmd-h">구단주 평가 기록</h3>${it.bar}${plan}</section>
-    <section class="card own-fb">${fmOn()?meetDoor('own'):''}${(()=>{ const g=G.goals; if(!g||g.y!==G.year||!g.pre||g.talk||period()!=='pre')return ''; return `<div class="note"><b>시즌 목표 상의</b> · 구단주 제시 ${g.rank}위 이내. 개막(${dmd(G.cal.open)}) 전까지 한 번 상의할 수 있습니다.<div class="row" style="margin-top:6px"><button class="btn small" data-a="goalTalk" data-v="ok">그대로 수락</button>${g.rank>1?`<button class="btn small" data-a="goalTalk" data-v="up">${g.rank-1}위로 높여 제안</button>`:''}<button class="btn small" data-a="goalTalk" data-v="down"${g.rank>=8?' disabled':''}>${Math.min(8,g.rank+1)}위로 낮춰 요청</button></div></div>`; })()}<div class="fmd-top"><div><h3 class="fmd-h">구단주 피드백</h3><p class="small">이번 시즌 평가 기준 <b>${ow.label}</b> ${hiI(ow.msg)}</p></div><div class="fmd-st"><span>구단주 신뢰</span><b class="fmd-big">${ownerTrustText(t.trust)}</b>${gauge(t.trust,25,60)}</div></div>
+    <section class="card own-fb">${fmOn()?meetDoor('own'):''}${(()=>{ const g=G.goals; if(!g||g.y!==G.year||!g.pre||g.talk||period()!=='pre')return ''; return `<div class="note"><b>시즌 목표 상의</b> · 구단주 제시 ${goalTxt(g.lg,G.user,g.rank)} 이내. 개막(${dmd(G.cal.open)}) 전까지 한 번 상의할 수 있습니다.<div class="row" style="margin-top:6px"><button class="btn small" data-a="goalTalk" data-v="ok">그대로 수락</button>${g.rank>1?`<button class="btn small" data-a="goalTalk" data-v="up">${g.rank-1}위로 높여 제안</button>`:''}<button class="btn small" data-a="goalTalk" data-v="down"${g.rank>=goalDownMax(g)?' disabled':''}>${Math.min(goalDownMax(g),g.rank+1)}위로 낮춰 요청</button></div></div>`; })()}<div class="fmd-top"><div><h3 class="fmd-h">구단주 피드백</h3><p class="small">이번 시즌 평가 기준 <b>${ow.label}</b> ${hiI(ow.msg)}</p></div><div class="fmd-st"><span>구단주 신뢰</span><b class="fmd-big">${ownerTrustText(t.trust)}</b>${gauge(t.trust,25,60)}</div></div>
       <div class="own-sum ${band[1]}">구단주 신뢰 <b>${band[0]}</b>${OL[0]?` · ${OL[0].m}월 보고 ${OL[0].mood}`:''}${t.trust<25?` · ${ownerFireNotice(t)}`:''}</div>
       <h4 class="fmd-k">구단 명성 <span class="stars-t">${starTxt(prestigeStars(pv))}</span> ${pv}점 · 리그 ${PL.indexOf(pv)+1}위 · 글로벌 ${clubWorldFame('KBO',pv)}점</h4><div class="own-pr">${parts.map(x=>`<span><i>${esc(x[0])}</i><b class="${x[1]>=0?'good':'bad'}">${x[1]>=0?'+':''}${Math.round(x[1])}</b></span>`).join('')||'<p class="small muted">기본 점수만</p>'}</div>
       <h4 class="fmd-k">주요 사건</h4>${ev(good,'good','▲')}<h4 class="fmd-k">주요 비판점</h4>${ev(bad,'bad','▼')}

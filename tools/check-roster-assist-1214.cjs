@@ -38,7 +38,7 @@ require('./lib/roster-browser-1214.cjs')(async({server,context,page,act,click,wa
       for(const [key,winner] of [['blank',''],['marked',sample.winner],['pictures',sample.winner]]){
         const old=await page.evaluate(()=>UI.rs.sel);
         const zip=key==='pictures';
-        await q('[data-rs-file]').setInputFiles({name:key+(zip?'.zip':'.xlsx'),mimeType:zip?'application/zip':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',buffer:Buffer.from(sample[key])});
+        await q('[data-rs-file]:not([data-rs-direct])').setInputFiles({name:key+(zip?'.zip':'.xlsx'),mimeType:zip?'application/zip':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',buffer:Buffer.from(sample[key])});
         await page.waitForFunction(id=>UI.rs?.preview&&UI.rs.sel!==id,old,{timeout:90000});
         assert.deepEqual(await page.evaluate(()=>[UI.rs.preview.errors,UI.rs.preview.champ]),[[],winner]);
         const original=zip?await profile():null;
@@ -310,7 +310,7 @@ require('./lib/roster-browser-1214.cjs')(async({server,context,page,act,click,wa
     await loadTitle(true);
     await page.evaluate(()=>{DEMO.on=false; A.tsGo('mode');});
     await click('rsOpen');await click('rsTab','lib');await wait(()=>UI.rs?.lib?.length===0);
-    await q('[data-rs-file]').setInputFiles(pack);
+    await q('[data-rs-file]:not([data-rs-direct])').setInputFiles(pack);
     await wait(()=>UI.rs?.preview?.patch||UI.rs?.bad);
     assert.deepEqual(await page.evaluate(()=>UI.rs.preview.errors),[]);
     await click('rsGo');await wait(()=>UI.sstep==='team');await fit('pick');
@@ -332,6 +332,7 @@ require('./lib/roster-browser-1214.cjs')(async({server,context,page,act,click,wa
         const req=route.request(), target=new URL(req.url()).pathname;
         seen.push(req.method()+' '+target);
         if(req.method()!=='GET')return route.abort();
+        if(target==='/api/v1/rosters/'+id+'/comments')return route.fulfill({json:{item,comments:[]}});
         if(target==='/api/v1/rosters/'+id)return route.fulfill({json:{item}});
         if(target==='/api/v1/rosters/'+id+'/file')return route.fulfill({contentType:'application/zip',body:pack.buffer});
         return route.fulfill({status:404,json:{ok:false}});
@@ -351,7 +352,7 @@ require('./lib/roster-browser-1214.cjs')(async({server,context,page,act,click,wa
       assert.ok(!seen.some(v=>v.endsWith('/file')),'a listing is not a download');
       await fit('linked');
       await page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async v=>{window.__clip=v;}}}));
-      await click('hubExtra',id); // 간편 보기의 더보기에서 링크와 미리보기를 제공한다.
+      await click('hubPost',id);await wait(()=>!!UI.hub.talk?.item);
       await click('hubLink',id);await wait(()=>window.__clip);
       assert.equal(await page.evaluate(()=>window.__clip),server.url+'#roster='+code);
       await click('hubGet',id);
@@ -359,10 +360,11 @@ require('./lib/roster-browser-1214.cjs')(async({server,context,page,act,click,wa
       assert.deepEqual(await page.evaluate(()=>[UI.rs.preview.errors,UI.rs.preview.champ]),[[],club]);
       assert.deepEqual(seen.filter(v=>v.endsWith('/file')),['GET /api/v1/rosters/'+id+'/file']);
       await click('rsTab','hub');
+      await click('hubBackList');
       await q('[data-hub-q]').fill('FO-r123456712345');await q('[data-hub-q]').press('Enter');
       await wait(()=>UI.hub.bad&&!UI.hub.busy);
       assert.ok((await q('.hub-msg').innerText()).includes('공개된 로스터가 없습니다'));
-      assert.equal(await page.locator('.hub-it').count(),0);
+      assert.equal(await page.locator('.rbp-row').count(),0);
       assert.equal(seen.filter(v=>v.endsWith('/file')).length,1);
       console.log('PASS invite link on first visit, no download before click, no private query and no hidden item');
     }

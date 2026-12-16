@@ -94,7 +94,7 @@ function sponR(slot,...tag){ return SPON_SLOT[slot]?R():withRng(rngHash('spon',.
 
 /* ---- company choice ---- */
 function sponPrefFit(tid,pref){ const t=team(tid); if(!t)return 1;
-  if(pref==='w'){ const h=G.history&&G.history.length?G.history[G.history.length-1]:null; const i=h?h.order.findIndex(o=>o.tid===tid):-1; return i<0?1:clamp(1.45-i*.1,.5,1.5); }
+  if(pref==='w'){ const h=G.history&&G.history.length?G.history[G.history.length-1]:null; const i0=h?h.order.findIndex(o=>o.tid===tid):-1, i=i0<0?i0:seasonEq(h,tid,i0+1)-1; /* two leagues: league place on the 10-club scale (plan stage 2) */ return i<0?1:clamp(1.45-i*.1,.5,1.5); }
   if(pref==='p')return clamp(.5+(t.pop||0)*.6,.5,1.6);
   if(pref==='s'){ let v=0; try{ v=teamStar(tid).v; }catch(e){} return clamp(.6+v*.02,.6,1.6); }
   return 1; }

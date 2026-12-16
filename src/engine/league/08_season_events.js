@@ -106,6 +106,13 @@ function psOursTxt(){ const next=psOursAt(G.day+1); if(next?.label)return `${nex
 const PS_CS={cs1:1,cs1b:1,cs2:1,cs2b:1,dw1:1,dw2:1,dw3:1,dw4:1}; /* dw: a level best-of-3 (ties) goes to the higher seed */
 /* stage 3 (10+10 with divisions): dw1/dw2 = league 0 seeds 1v4 / 2v3, dw3/dw4 = league 1, lc0/lc1 = best-of-5 league championships, then ks */
 const PS_L2LAST={cs2:1,cs2b:1,lc0:1,lc1:1}, PS_L2FIRST={cs1:1,cs1b:1,dw1:1,dw2:1,dw3:1,dw4:1};
+/* plan stage 5: rounds that get a media day the day before game 1 (single league: spo/po/ks as before; two leagues: the climax finals / league championships and ks) */
+const PS_MD_R=['spo','po','ks','cs2','cs2b','lc0','lc1'];
+/* plan stage 5: why a two-league series ended without the usual count of wins. res=[win,lose,winW,loseW], ties = drawn games, hi = the club with home field / the seed edge.
+   cs2*: the 1st starts one win up (needs 3 more, the other club 4; level after six = the 1st). cs1*, dw*: a best-of-3 nobody wins twice goes to the higher seed. '' otherwise (single league unchanged). */
+function psEndWhy(round,res,ties,hi){ if(!res||!/^(cs|dw)/.test(round)||res[0]!==hi)return ''; const w=res[2], l=res[3], rec=`${w}승 ${l}패${ties?` ${ties}무`:''}`;
+  if(/^cs2/.test(round))return w>=3?`1승을 안고 시작한 1위 ${tname(res[0])}이(가) ${rec}(안고 시작한 1승 포함 ${w+1}승)로 올라갔습니다.`:`${rec}로 여섯 경기가 끝나 ${tname(res[1])}이(가) 4승을 채우지 못했고, 1승을 안고 시작한 1위 ${tname(res[0])}이(가) 올라갔습니다.`;
+  return w<2?`${rec}로 2승을 채운 팀이 없어 상위 시드 ${tname(res[0])}이(가) 올라갔습니다.`:''; }
 function psL2Losers(res){ const L=o=>Object.keys(o).filter(k=>res[k]).map(k=>res[k][1]); return {cs2Lose:L(PS_L2LAST),cs1Lose:L(PS_L2FIRST)}; }
 function psDvSeeds(st,i){ const L=st.filter(x=>lg2Of(x.tid)===i), w=[0,1].map(d=>L.find(x=>lg2Div(x.tid)===d)).filter(Boolean), W=w.map(x=>x.tid), wc=L.filter(x=>!W.includes(x.tid)).slice(0,2).map(x=>x.tid);
   return [...L.filter(x=>W.includes(x.tid)).map(x=>x.tid),...wc]; }
@@ -250,12 +257,12 @@ function psFinishSeries(day,s,g,ownRec){ const P=G.ps; if(!s||!s.need||!P||P.don
     const first=s.n0==null; if(first)s.n0=s.days.length; const ties=s.gi-s.wh-s.wl; s.days.push(s.days[s.days.length-1]+(first&&ties>=2?2:1)); s.homes.push(s.homes[s.homes.length-1]); /* KBO 포스트시즌 규정: 무승부 재경기는 시리즈 최종전 뒤 같은 구장에서 이동일 없이 연전, 한 시리즈 무승부가 2경기 이상이면 하루 쉬고 연전 */ if(h===G.user||a===G.user)note('포스트시즌',`${ROUNDK[s.round]}: ${win==null?'무승부로 ':'앞선 무승부 때문에 '}${s.wh}승 ${s.wl}패. ${dmd(s.days[s.days.length-1])}에 ${s.gi+1}차전을 더 합니다.`); }
   if(done&&s.regularTie){ regularTieFinish(P,day,s,g,ownRec); return; }
   if(done){if(s.round!=='tb'||P.tbPos===4)histManagerFinish(s.round==='ks'?done:[done[1]],day,P.y??G.year);psSeriesPlansDone(s,ownRec?.gid); P.res[s.round]=[done[0],done[1],done[0]===s.hi?s.wh:s.wl,done[0]===s.hi?s.wl:s.wh]; (P.resD=P.resD||{})[s.round]=day; (P.days=P.days||{})[s.round==='tb'?'tb'+P.tbPos:s.round]={d:s.days.slice(0,s.gi),h:s.homes.slice(0,s.gi),...(s.pts?{p:s.pts.slice(0,s.gi)}:{})}; /* 치른 차전 날짜·홈(대진표) */ /* 시리즈가 끝난 날(팬 게시판 등) */
-    const msg=s.round==='wc'&&!P.res.wc[2]&&!P.res.wc[3]?`${ROUNDK.wc}: 무승부로 끝나 1승을 안고 시작한 ${tname(done[0])}이(가) 준플레이오프에 올랐습니다.`:s.round==='wc'&&P.res.wc[2]<=P.res.wc[3]?`${ROUNDK.wc}: ${P.res.wc[2]}승 ${P.res.wc[3]}패${s.gi-s.wh-s.wl?` ${s.gi-s.wh-s.wl}무`:''}로 맞서 1승을 안고 시작한 ${tname(done[0])}이(가) 준플레이오프에 올랐습니다.`:`${ROUNDK[s.round]}: ${tname(done[0])}이(가) ${P.res[s.round][2]}승 ${P.res[s.round][3]}패로 이겼습니다.`; /* 와일드카드 무승부 진출(검수 11-07) */
+    const msg=s.round==='wc'&&!P.res.wc[2]&&!P.res.wc[3]?`${ROUNDK.wc}: 무승부로 끝나 1승을 안고 시작한 ${tname(done[0])}이(가) 준플레이오프에 올랐습니다.`:s.round==='wc'&&P.res.wc[2]<=P.res.wc[3]?`${ROUNDK.wc}: ${P.res.wc[2]}승 ${P.res.wc[3]}패${s.gi-s.wh-s.wl?` ${s.gi-s.wh-s.wl}무`:''}로 맞서 1승을 안고 시작한 ${tname(done[0])}이(가) 준플레이오프에 올랐습니다.`:(psEndWhy(s.round,P.res[s.round],s.gi-s.wh-s.wl,s.hi)?`${ROUNDK[s.round]}: ${psEndWhy(s.round,P.res[s.round],s.gi-s.wh-s.wl,s.hi)}`:`${ROUNDK[s.round]}: ${tname(done[0])}이(가) ${P.res[s.round][2]}승 ${P.res[s.round][3]}패로 이겼습니다.`); /* 와일드카드 무승부 진출(검수 11-07); 양대 리그 1위 어드밴티지·상위 시드 진출 이유(plan stage 5) */
     let resultMail=null; try{ resultMail=(!G.unemp&&done.includes(G.user)?stop:note)('포스트시즌',s.round==='tb'?`${P.tbPos+1}위 결정전: ${tname(done[0])}이(가) 이겨 ${P.tbPos+1}위, ${tname(done[1])}은(는) ${P.tbPos+2}위입니다.${P.tbPos===4&&done[1]===G.user?' 우리 구단은 가을야구에 나가지 못합니다.':''}`:msg+(done[1]===G.user?' 우리 구단의 포스트시즌은 여기서 끝났습니다.':done[0]===G.user&&s.round!=='ks'?' 우리 구단이 다음 시리즈에 올랐습니다.':'')); }catch(e){ console.error(e); } if(ownRec&&resultMail)resultMail.sgid=ownRec.gid;
     if(s.round==='tb'){ const i=P.tbPos, h0=P.order[i].tid; if(done[0]!==P.order[i].tid){ const a=P.order[i]; P.order[i]=P.order[i+1]; P.order[i+1]=a; } P.seeds=P.order.slice(0,5).map(x=>x.tid); delete P.res.tb; { const dk=P.days&&P.days['tb'+i]; (P.tbRes=P.tbRes||[]).push({pos:i+1,h:h0 /* 결정전 전 순위 앞 팀(중계 전 대진표가 시드를 되돌려 보인다) */,w:done[0],l:done[1],d:dk&&dk.d?dk.d.slice(-1)[0]:G.day,p:dk&&dk.p?dk.p.slice(-1)[0]:null}); } /* 대진표에서 결정전 날짜·점수를 보여 준다(검수 11-07) */ if(i===4&&P.seeds.includes(done[0])){ P.upg=P.upg||[]; if(!P.upg.includes(done[0])){ P.upg.push(done[0]); try{ entryUpgrade(done[0],playersOf(done[0]).filter(canUp),'포스트시즌 최정예'); }catch(e){} } } /* 5위 결정전 승자도 가을야구 엔트리 보강(검수 11-06) */
       if((P.tbq||[]).length){ const q=P.tbq.shift(); const hi=P.order[q[0]].tid, lo=P.order[q[0]+1].tid; P.tbPos=q[0]; P.cur=mkSeries('tb',hi,lo,day+1); } else { P.round='wc'; P.cur=mkSeries('wc',P.seeds[3],P.seeds[4],day+2); if(!WORLD_BUILD)try{ teamMeetingReview(P.y??G.year,P.order); }catch(e){ console.error(e); } /* review9 12-12: season review with the order after the tiebreakers */ try{ psSeriesEntry(P,P.cur); }catch(e){ console.error(e); } try{ psSeedNews(); }catch(e){ console.error(e); } } return; } /* 결정전 승자가 그 순위를 갖는다 */
     const nx=P.lg2?psLg2Next(P,s.round,done):{wc:['spo',P.seeds[2]],spo:['po',P.seeds[1]],po:['ks',P.seeds[0]]}[s.round];
-    try{ psOutNews(s.round,P.res[s.round]); }catch(e){ console.error(e); }
+    try{ psOutNews(s.round,P.res[s.round],s); }catch(e){ console.error(e); }
     try{ psMvpSeries(s.round,done[0]); }catch(e){ console.error(e); } /* 와일드카드·준플레이오프·플레이오프 시리즈 MVP(한국시리즈는 champCelebrate) */
     if(nx){ P.round=nx[0]; const fresh2=P.lg2&&![nx[1],nx[2]??done[0]].some(t=>done.includes(t)); P.cur=mkSeries(nx[0],nx[1],nx[2]??done[0],day+(fresh2?1:2)); /* two leagues: a series between two other clubs starts the next day (no travel day) */ try{ psLoadWire(P,P.cur); }catch(e){ console.error(e); } try{ psSeriesEntry(P,P.cur); }catch(e){ console.error(e); } }
     else { P.done=true; P.cur=null; P.champ=done[0]; P.runner=done[1]; P.finDay=day+2; legFinishOwners();champRingCapture(champRecord(P.champ,P.y??G.year),!!g); if(done[0]===G.user&&!G.unemp){ G.champScene={y:G.year,day,op:done[1],w:P.res.ks[2],l:P.res.ks[3]}; if(g&&g.walk&&h===G.user)(G.champWo=G.champWo||{})[G.year]=1; } /* 끝내기 우승은 우승 순간 첫 장면을 '끝내기'로(카페 11-11 안토) */ /* 우승 장면을 한 번 띄운다(사용자 11-08) */ const titleMail=stop('포스트시즌',`${tname(done[0])}이(가) 한국시리즈 우승을 차지했습니다.${done[0]===G.user?' 우리 구단이 정상에 올랐습니다.':''}`); if(ownRec&&titleMail)titleMail.sgid=ownRec.gid; const after=()=>{try{ champCelebrate(); }catch(e){ console.error(e); }try{ titleNews(done[0],done[1]); }catch(e){ console.error(e); }};if(PS_AFTER)PS_AFTER.push(after);else after(); }
@@ -289,8 +296,10 @@ function settlementCore(){
   try{ asSnap(); }catch(e){} /* 시즌 연봉 규모 기록: 실행위원회 소집 요건은 시즌을 치른 연봉으로 본다 */
   const y=G.year; const P=G.ps; const prePop=G.teams.map(t=>t.pop);
   const fanSeason=WORLD_BUILD?null:fanSeasonRows();
+  if(fanSeason)G.sea.fanMapClose=fmClose(y); /* cleared with G.sea after popYear */
   const order=P.order.map(x=>({tid:x.tid,w:G.sea.rec[x.tid].w,l:G.sea.rec[x.tid].l,t:G.sea.rec[x.tid].t||0}));
   const ps={...psArchiveSnapshot(P,y),champ:P.champ,runner:P.runner,...(P.lg2?psL2Losers(P.res):{poLose:P.res.po[1],spoLose:P.res.spo[1],wcLose:P.res.wc[1]}),first:order[0].tid}; /* 12-10 two leagues: climax losers (final, first stage) */
+  { const F=pennantsOf({order,ps}).map(x=>x.tid); if(F.length>1)ps.firsts=F; } /* two leagues: both league winners share the regular-season dividend (plan 6, finPsPayment) */
   const gate=Math.round(rnd(FIN_PS_GATE.low,FIN_PS_GATE.high)*100),pool=Math.round(gate*.6);
   const fins={}; const fins_self={};
   const rightsBalance=WORLD_BUILD?null:finRightsBalance(y,broadcastDeal(y));
@@ -390,7 +399,7 @@ function settlementCore(){
   const w=OWNER[(G.goals&&G.goals.y===y&&G.goals.owner)||u.owner].w; const fin=fins[G.user];
   const finScore=clamp((fin.net+(fin.back||0)-(fin.capital||0))/2500,-8,5) /* 출자는 영업 성과가 아니며, 흑자 조정·배당은 평가에서 돌려 더한다. */-(fin.supCap?(fin.support/fin.supCap-.5)*4:0);
   /* 공개된 순위 목표를 달성했으면 기대 승률 대비 평가로 깎지 않는다. 창단 첫해는 폭을 줄인다 */
-  const rkNow=rankOf(G.user); /* 목표 화면(goalStatus)과 같은 순위 함수(검수 11-09zzd) */ let perf=(wp-u.expW)*150*w[0]; if(G.goals&&G.goals.y===y&&rkNow<=G.goals.rank)perf=Math.max(perf,0); if(G.startY===y)perf=clamp(perf,-3,6);
+  const rkNow=rankOf(G.user); /* 목표 화면(goalStatus)과 같은 순위 함수(검수 11-09zzd) */ let perf=(wp-u.expW)*150*w[0]; if(G.goals&&G.goals.y===y&&goalPlace(G.user,G.goals.lg,rkNow)<=G.goals.rank)perf=Math.max(perf,0); /* lg:1 goal: league rank (plan stage 2) */ if(G.startY===y)perf=clamp(perf,-3,6);
   const ex=expYr(G.user,y); if(ex)perf=clamp(perf,-2,6); /* 창단 유예(89_league_expansion): 성적 감점은 작게, 가을야구 못 간 감점은 없다 */
   const why=[['성적(기대 승률 대비)',perf],['포스트시즌',(ex?Math.max(0,psPart):psPart)*w[1]],['수지(순이익·모기업 지원)',finScore*w[2]],['인기 변화',(u.pop-prePop[G.user])*40*w[3]]];
   let delta=sum(why.map(x=>x[1]));
@@ -401,7 +410,7 @@ function settlementCore(){
   if(ownerRealOn())for(const t of G.teams){
     if(t!==u)ownerSeasonSettle(t,y,rankOf(t.id),fins[t.id],fanSeason?.[t.id]);
   } // Save every club’s result before the winter contract review can begin.
-  const gy=lateGM?{d:0,lines:['시즌 종료 뒤 부임해 당해 평가는 전임 단장에게 귀속됩니다.']}:evaluation?{d:evaluation.delta,lines:[`시즌 목표 4개 중 ${evaluation.met}개 달성`,...(evaluation.bonus?[`다음 시즌 영입 예산 ${money(evaluation.bonus)} 포상`]:[])]}:goalYearEnd(rkNow,fin); delta+=gy.d; why.push(['구단주 시즌 목표',gy.d]); if(!G.unemp&&!lateGM)try{ const op=opPromSettle(G.user,y,rkNow); if(op){ delta+=op; why.push(['다시 설득하며 한 성적 약속',op]); } }catch(e){} /* 94_owner_push */ const pz=(G.pr?(G.pr.press-50)/10:0); delta+=pz; why.push(['언론 논조',pz]);
+  const gy=lateGM?{d:0,lines:['시즌 종료 뒤 부임해 당해 평가는 전임 단장에게 귀속됩니다.']}:evaluation?{d:evaluation.delta,lines:[`시즌 목표 4개 중 ${evaluation.met}개 달성`,...(evaluation.bonus?[`다음 시즌 영입 예산 ${money(evaluation.bonus)} 포상`]:[])]}:goalYearEnd(rkNow,fin); delta+=gy.d; why.push(['구단주 시즌 목표',gy.d]); if(!G.unemp&&!lateGM)try{ const op=opPromSettle(G.user,y,rkNow,{order,ps}); if(op){ delta+=op; why.push(['다시 설득하며 한 성적 약속',op]); } }catch(e){} /* 94_owner_push */ const pz=(G.pr?(G.pr.press-50)/10:0); delta+=pz; why.push(['언론 논조',pz]);
   if(ex&&delta<-5){ const cap=-5-(u.cash<0?5:0); if(delta<cap){ why.push([`창단 ${ex}년차 유예(감점 한도)`,cap-delta]); delta=cap; } } /* 유예 중 결산 감점은 -5까지(자금 마이너스면 -10까지) */
   if(lateGM){delta=0;why.splice(0,why.length,['시즌 종료 뒤 부임(당해 평가 제외)',0]);}delta=Math.round(HARD()&&delta<0?delta*1.3:SOFT()&&delta<0?delta*.8:delta); if(delta>0){ const adj=Math.round(delta*trustResDim(u.trust))-delta; if(adj){ why.push(['신뢰가 높을수록 더 오르기 어려움',adj]); delta+=adj; } } const legacyDelta=evaluation?ownerGoalTrust(delta):delta;
   if(evaluation&&!lateGM){
@@ -455,7 +464,7 @@ function settlementCore(){
   G.last={y,d:G.day,tid:G.user /* 이 결산의 우리 구단: 결산 뒤 이직해도 결산 화면은 이 구단 기준(검수 11-09h) */,order,ps,fins,trust:{before,after:u.trust,delta},notes,leaders,gate,pool,months:G.sea.months,goals:gy.lines,awards,pr:G.pr?{fan:Math.round(G.pr.fan),press:Math.round(G.pr.press)}:null};
   try{ sponV2Season(y); }catch(e){} /* sponsor v2: armed after the first real settlement, AI sponsor books rolled for next season (49b) */
   try{ if(merchOn()&&G.user!=null)G.last.mch=merchRank(G.user,y,10); }catch(e){} /* 유니폼 판매 순위 (19c) */
-  if(lateGM)G.last.rep=0;else if(!G.unemp)try{ G.last.rep=repSeason(y,rank,ps.champ===G.user,ps.runner===G.user,delta); }catch(e){}
+  if(lateGM)G.last.rep=0;else if(!G.unemp)try{ G.last.rep=repSeason(y,seasonEq({order,ps},G.user,rank),ps.champ===G.user,ps.runner===G.user,delta,psMade(ps,order,G.user)); }catch(e){}
   if(!G.unemp)try{ myCRecord(y,rank,ps,uo); }catch(e){}
   teamMeetingReview(y,order);
   if(!lateGM)try{ ownerTrustWatch(); }catch(e){}

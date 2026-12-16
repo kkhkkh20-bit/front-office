@@ -58,9 +58,11 @@ QUICK=1 bash tools/check.sh   # 빠른 점검
 | 장기 시뮬 | `tools/check-sim.js` | 여러 시즌을 돌리며 예외, 빈 `catch`가 삼킨 숨은 오류, NaN·음수 연봉, 진행 멈춤, 불변식(경기마다 투수 아웃=이닝×3·득점·안타·볼넷 합계·타점·자책·승패, 하루마다 나이·계약 조건 정리·입대일·외국인 수·로스터·1군 엔트리 한도). `ACT=1`이면 트레이드·이직·영입·방출·FA·외국인 교체·감독 교체를 직접 해 보며 상태 전환 경로를 돈다 |
 | 화면 점검 | `tools/check-ui.js` | 브라우저로 첫 화면·새 게임·모든 메뉴와 안쪽 탭·선수 정보·사람 카드·협상 창·스페이스바 진행을 시즌 준비/시즌 중/FA/야인 시점에서 열고, 버튼을 무작위로 눌러 예외·콘솔 오류·숨은 오류·빈 화면을 찾음 |
 
-GitHub에 올리면 `.github/workflows/check.yml`이 빠른 점검을 자동으로 돌립니다. 고친 뒤 커밋·배포 전에는 `bash tools/check.sh`가 통과해야 합니다.
+검수는 로컬에서 진행합니다. `bash tools/check.sh`와 변경 범위별 검사는 [작업 안내](AGENTS.md)를 따릅니다. GitHub Actions에 검수용 작업을 추가하거나 다시 켜지 않습니다.
 
 ## 배포
+
+**[새 세션용 배포 절차와 복사용 안내문](DEPLOY.md)** · 배포 담당자가 검수한 커밋을 `main`에 반영하면 GitHub Actions의 [배포](.github/workflows/deploy.yml)가 Cloudflare Workers에 올리고 실서버 버전을 확인합니다. 로컬 Wrangler 로그인은 필요 없습니다.
 
 - **Cloudflare**: `wrangler.jsonc`의 build.command가 `tools/build-site.cjs`를 실행하고 `site/`를 배포합니다. 사이트 HTML은 약 7.1 MB이며, 경기장·선수 모델은 파일당 25 MiB 이하의 별도 파일로 제공합니다. 모델은 경기 화면에서 불러오고 주소에는 내용 해시를 붙입니다. `index.html`만 복사하면 단독 다운로드용 34 MB 파일이 Cloudflare 파일 한도를 넘으므로 이 빌드 단계를 생략하면 안 됩니다. 배포 버전은 `/release.json`으로 확인합니다. `node tools/check-site.cjs`가 실제 배포 구성을 브라우저에서 검사합니다.
 

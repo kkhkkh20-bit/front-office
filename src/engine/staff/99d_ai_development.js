@@ -3,7 +3,7 @@
    their surplus to the next generation, and contenders keep a smaller share.
    WORLD_BUILD never creates this state or changes its legacy decisions. */
 function aiDevYear(){ const d=dobj(G.day); return d.y-(d.m<9?1:0); }
-function aiDevPolicy(t){ const pl=planOf(t)||'next',weak=rankNowT(t.id)>=7;
+function aiDevPolicy(t){ const pl=planOf(t)||'next',weak=raceEqT(t.id,rankNowT(t.id))>=7; /* two leagues: league place on the 10-club scale (plan stage 4) */
   const build=pl==='build'||(weak&&pl!=='win'&&pl!=='tight'), wl=typeof aiWinLv==='function'?aiWinLv(t):0; /* owner 11-26: a club in (or just before) its title window spends more of its surplus now (86_ai_plan) */
   return {pl,build,wl,share:pl==='tight'?.18:build?.7:wl===2?.6:wl===1||pl==='next'?.5:.35,
     youth:pl==='tight'?1:build?4:pl==='next'?3:2,program:pl==='tight'?3:build?16:wl===2?14:pl==='next'?12:8}; }
@@ -38,7 +38,13 @@ function aiDevFacility(t){ if(WORLD_BUILD||!t||t.id===ME())return null; return w
 function aiDevFacility0(t){ const D=aiDevPlan(t),P=aiDevPolicy(t),S=facSt(t.id); if(!D||!S||D.actions.filter(a=>a.k==='facility').length>=2)return null;
   const room=aiDevRoom(t)-aiDevProgramReserve(t); if(room<500)return null;
   const keys=P.build?['fut','dorm','indoor','lab']:P.wl?['rehab','weight','lab','indoor','dorm']:P.pl==='win'?['lab','indoor','dorm','fut']:['dorm','lab','fut','indoor']; /* owner 11-26: title-window clubs build what helps the 1st team this season (recovery, conditioning, lab) */
-  const choices=keys.filter(k=>!facCanStart(t.id,k)).map((k,i)=>{const lv=S.it[k]||0,c=FACI[k].c[lv+1],up=FACI[k].up[lv+1]-FACI[k].up[lv];return {k,lv,c,up,v:(4-Math.min(lv,3))*(P.build&&['fut','dorm'].includes(k)?1.8:P.wl&&['rehab','weight'].includes(k)?1.5:1)+(keys.length-i)*.1};}).filter(x=>x.c+x.up*2<=room).sort((a,b)=>b.v-a.v||a.c-b.c);
+  const care=aiCareFacilities(t,S);
+  for(const k of ['rehab','weight'])if(care?.[k]&&!keys.includes(k))keys.push(k);
+  const choices=keys.filter(k=>!facCanStart(t.id,k)).map((k,i)=>{
+    const lv=S.it[k]||0,c=FACI[k].c[lv+1],up=FACI[k].up[lv+1]-FACI[k].up[lv];
+    const focus=P.build&&['fut','dorm'].includes(k)?1.8:P.wl&&['rehab','weight'].includes(k)?1.5:1;
+    return {k,lv,c,up,v:(4-Math.min(lv,3))*focus*(care?.[k]||1)+(keys.length-i)*.1};
+  }).filter(x=>x.c+x.up*2<=room).sort((a,b)=>b.v-a.v||a.c-b.c);
   const x=choices[0]; if(!x)return null; const c0=t.cash;
   const k=aiFacPlan(t,S,false,{force:true,budget:x.c,reserve:aiDevReserve(t)+x.up*2+aiDevProgramReserve(t),keys:[x.k],cashOnly:true,strict:true,development:true});
   if(k)aiDevRecord(t,'facility',c0-t.cash,{item:k,lv:x.lv+1,annual:x.up}); return k; }
@@ -89,7 +95,12 @@ function aiWinCoach0(t){ const D=aiDevPlan(t),lv=aiWinLv(t),C=G.coach?.[t.id],m=
     try{ wire('코치',was?`${tshort(t.id)}, 우승 도전 위해 ${CROLE[x.c.role].l} 교체 · ${was.name} → ${x.c.name}`:txt,{tid:t.id}); }catch(e){} return x.c.id; }
   return null; }
 function aiDevReview(t){ if(WORLD_BUILD||!t||t.id===ME())return null; const D=aiDevPlan(t),m=dobj(G.day).m,key=(G.year*100+m)+(m===11&&dobj(G.day).d===20?':settled':''); if(D.reviews[key])return D; D.reviews[key]=G.day;
-  if(aiDevRoom(t)<=0)return D; const P0=aiDevPolicy(t);
+  if(m>=4&&m<=10&&aiRecruitOn(t.id))aiCareReview(t);
+  if(aiDevRoom(t)<=0){
+    if(m>=9&&aiRecruitOn(t.id))aiDevPrograms(t);
+    return D;
+  }
+  const P0=aiDevPolicy(t);
   /* Training signups happen before capital work; an affordable local program
      remains available to a solvent small club before an expensive upgrade. */
   aiDevPrograms(t); if(P0.wl)aiWinCoach(t); if(m>=9||m<=2){aiDevAcademy(t);aiDevFacility(t);aiDevCoach(t);} aiDevYouth(t); return D; }
@@ -99,16 +110,138 @@ function aiDevDaily(){ if(WORLD_BUILD||!G?.teams)return; const d=dobj(G.day),rev
    once on departure, exactly like the player's setOvs/tabDaily flow. */
 function aiDevOvsState(){ const A=G.ovsAi; if(A?.y===G.year)return A; if(dobj(G.day).m<9)return null;
   const N=G.ovsAi={y:G.year,fall:{}};for(const k of OVSK)N[k]={};return N; }
-function aiDevEnroll(t,k,pid,A){ if(WORLD_BUILD||!t||t.id===ME())return false; A=A||aiDevOvsState(); if(!A)return false; const p=G.players[pid],ids=(A[k]||{})[t.id]||[];
+// Training uses the same operating funds and reservations as a manual
+// booking. Long-term capital and hiring decisions still keep aiDevReserve.
+// A one-off course can use the operating envelope without having to clear
+// two additional years of facility upkeep first.
+function aiTrainingFunds(t,A){
+  const tid=t.id, D=t.devPlan, tight=planOf(t)==='tight';
+  const escort=sum(OVSK.map(k=>G.ovsOwe?.[k+':'+tid]&&
+    (A?.[k]?.[tid]?.length||G.ovsHold?.y===G.year&&G.ovsHold[k]?.[tid]?.length)?OVS[k].fix:0));
+  // spendable already holds debt service, FA bonuses, compensation and
+  // stadium obligations. Keep liquid cash as well as the unpaid escorts.
+  const floor=(t.indie?1500:tight?1000:500)+stadXpHold(tid);
+  const cash=Math.floor(spendable(tid)-floor-escort);
+  const record=b3Of(tid), ops=record?b3Left(tid,'o')-escort:cash;
+  const free=Math.min(cash,ops);
+  if(cash<=free||tight||!record)return {free,total:free};
+  const R0=b3OpsRange(tid), signing=signFunds(tid);
+  // Never transfer promised money. Even on a rich team, preserve at least
+  // half of the remaining signing funds for the approaching FA market.
+  const move=R0&&!R0.no?Math.floor(Math.max(0,Math.min(R0.hi-R0.mo,
+    signing-Math.max(1500,signing*.5),400-(D?.trainingMove||0)))/100)*100:0;
+  return {free,total:Math.min(cash,ops+move)};
+}
+function aiTrainingApprove(t,A,cost){
+  if(!aiRecruitOn(t.id)||t.id===G.user&&!G.unemp)return false;
+  const {free,total}=aiTrainingFunds(t,A);
+  if(cost<=free)return true;
+  if(cost>total)return false;
+  const r=b3Of(t.id), amount=Math.ceil((cost-free)/100)*100;
+  if(!r||typeof b3OpsSet(t.id,(r.mo||0)+amount)==='string')return false;
+  const D=aiDevPlan(t);
+  D.trainingMove=(D.trainingMove||0)+amount;
+  return true;
+}
+function aiTrainingCharge(t,k,c,details){
+  aiDevRecord(t,k,c,details);
+  // A course paid from operations counts as spent in the development
+  // plan too. Do not create residual room for a second purchase.
+  const D=t.devPlan;
+  D.limit=Math.max(D.limit,D.spent);
+}
+function aiTrainingFall(t,A){
+  const tid=t.id;
+  if(!aiRecruitOn(tid)||!fallOpen()||fallDecision(tid)||A.fall?.[tid])return false;
+  const pool=fallPool(tid), k='ul', fee=FALL[k].c;
+  if(!pool.length||!aiTrainingApprove(t,A,fee)||fallEntryWhy(tid,k))return false;
+  ledger(tid,'dev',fee);
+  (G.fallT=G.fallT||{})[tid]={y:G.year,tid,k,paid:1,fx:1};
+  (A.fall??={})[tid]=k;
+  (A.fx??={})[tid]={was:null};
+  aiTrainingCharge(t,'fall',fee,{program:k,n:pool.length});
+  return true;
+}
+function aiTrainingWinter(t,A){
+  const tid=t.id;
+  if(!aiRecruitOn(tid)||!A||A.y!==G.year||G.day<KD(11,1)||!ovsOpen())return 0;
+  const held=G.ovsHold?.y===G.year?G.ovsHold:null;
+  const paid=k=>[...(A[k]?.[tid]||[]),...(held?.[k]?.[tid]||[])];
+  const used=new Set(OVSK.flatMap(paid)), core=new Set(cpIds(tid));
+  const players=domestic(tid).filter(p=>!used.has(p.id)&&ovsElig(p)&&p.pot-ovr(p)>=1);
+  if(!players.length)return 0;
+  const funds=aiTrainingFunds(t,A);
+  let cost=0;
+  const selected=[];
+  // Australia closes before the post-settlement review. Secure the early
+  // places and local academy first. Revisit the other programs on Nov 20
+  // and their deadlines, including seats unlocked by a new partnership.
+  const early=G.day<KD(11,20);
+  const programs=early?['abl','kac']:['kac','jpl','cnd','us'];
+  // A small club can send a full domestic class for less than a
+  // single Australian trip. Keep the higher-impact trip first when
+  // both groups fit and cover the cheaper seats first otherwise.
+  if(early&&funds.total<sum(programs.map(k=>{
+    const o=OVS[k], n=new Set(paid(k)).size;
+    return Math.max(0,ovsLim(o,tid)-n)*o.c+(n?0:o.fix);
+  })))programs.reverse();
+  for(const k of programs){
+    if(!ovsOpen(k))continue;
+    const o=OVS[k], ids=new Set(paid(k)), room=ovsLim(o,tid)-ids.size;
+    const escort=ids.size?0:o.fix;
+    if(room<=0||cost+escort+o.c>funds.total)continue;
+    const list=[];
+    for(const p of players){
+      if(used.has(p.id)||ovsEntryWhy(p,k,tid,[...ids]))continue;
+      const forecast=ovsAiVal(p,k,tid);
+      if(forecast<.4)continue;
+      const keys=p.isP?o.P:o.B;
+      const need=clamp(60-sum(keys.map(x=>p.r[x]))/keys.length,-10,20);
+      const future=Math.min(15,p.pot-ovr(p));
+      const fit=forecast+.012*need+.025*future+(core.has(p.id)?.4:0);
+      list.push({p,fit});
+    }
+    list.sort((a,b)=>b.fit-a.fit||a.p.id-b.p.id);
+    const n=Math.min(room,list.length,Math.floor((funds.total-cost-escort)/o.c));
+    if(n<=0)continue;
+    cost+=escort+n*o.c;
+    for(const {p} of list.slice(0,n)){
+      selected.push([k,p.id]);
+      used.add(p.id);
+    }
+  }
+  if(!cost||!aiTrainingApprove(t,A,cost))return 0;
+  let n=0;
+  for(const [k,id] of selected)if(aiDevEnroll(t,k,id,A,true))n++;
+  return n;
+}
+function aiDevEnroll(t,k,pid,A,training=false){ if(WORLD_BUILD||!t||t.id===ME())return false; A=A||aiDevOvsState(); if(!A)return false; const p=G.players[pid],ids=(A[k]||{})[t.id]||[];
   if(OVSK.some(x=>((A[x]||{})[t.id]||[]).includes(pid))||(G.ovsHold?.y===G.year&&OVSK.some(x=>(G.ovsHold[x]?.[t.id]||[]).includes(pid))))return false;
   const held=G.ovsHold?.y===G.year?(G.ovsHold[k]?.[t.id]||[]).filter(id=>G.players[id]?.team===t.id):[],existing=[...ids,...held];
   const why=ovsEntryWhy(p,k,t.id,existing); if(why)return false; const o=OVS[k],fix=existing.length?0:o.fix;
-  if(aiDevRoom(t)<o.c+fix||(t.cash||0)-aiDevReserve(t)-Math.max(0,aiDevEscort(t.id,A)-aiDevEscort(t.id))<o.c+fix)return false; ledger(t.id,'dev',o.c); ((A[k]=A[k]||{})[t.id]=ids).push(pid);
+  if(training){
+    if(!aiRecruitOn(t.id)||t.id===G.user&&!G.unemp||A!==G.ovsAi||A.y!==G.year)return false;
+  }else if(aiDevRoom(t)<o.c+fix||(t.cash||0)-aiDevReserve(t)-Math.max(0,aiDevEscort(t.id,A)-aiDevEscort(t.id))<o.c+fix)return false;
+  // The September shortlist also has to leave room for outstanding fees.
+  if(aiRecruitOn(t.id)&&aiTrainingFunds(t,A).free<o.c+fix)return false;
+  ledger(t.id,'dev',o.c); ((A[k]=A[k]||{})[t.id]=ids).push(pid);
   if(!existing.length)(G.ovsOwe=G.ovsOwe||{})[k+':'+t.id]=1;
-  aiDevRecord(t,'overseas',o.c+fix,{pid,program:k,fee:o.c,escort:fix}); return true; }
+  const detail={pid,program:k,fee:o.c,escort:fix};
+  if(aiRecruitOn(t.id))detail.fy=fyNow();
+  if(training){
+    const X=A.xr??={};
+    (X[k]??=[]).push(pid);
+    aiTrainingCharge(t,'overseas',o.c+fix,detail);
+  }else aiDevRecord(t,'overseas',o.c+fix,detail);
+  return true; }
 function aiDevPrograms(t){ if(WORLD_BUILD||t.id===ME()||dobj(G.day).m<9)return; const A=aiDevOvsState(),P=aiDevPolicy(t); if(!A)return;
   if(fallOpen()&&!fallDecision(t.id)){ const pool=fallPool(t.id),room=aiDevRoom(t),want=P.build&&room>=FALL.jp.c+200?'jp':'ul'; const k=pool.length&&!fallEntryWhy(t.id,want)&&room>=FALL[want].c?want:null;
     if(k){ledger(t.id,'dev',FALL[k].c);(G.fallT=G.fallT||{})[t.id]={y:G.year,tid:t.id,k,paid:1};A.fall[t.id]=k;aiDevRecord(t,'fall',FALL[k].c,{program:k,n:pool.length});} }
+  if(aiRecruitOn(t.id)){
+    aiTrainingFall(t,A);
+    if(G.day>=KD(11,1))return aiTrainingWinter(t,A);
+    if(aiDevRoom(t)<=0||aiTrainingFunds(t,A).free<=0)return;
+  }
   const yg=aiDevYoung(t),yid=new Set(yg.map(p=>p.id)),young=P.wl?yg.concat(domestic(t.id).filter(p=>!yid.has(p.id)&&p.age>=26&&ovsElig(p)&&!isAway(p)&&!milServing(p)).sort((a,b)=>ovr(b)-ovr(a)||a.id-b.id).slice(0,10)):yg; if(!young.length)return; /* owner 11-26: title-window clubs also send regulars (system limit: age 30) when the program forecast is good */
   const order=P.build?['kac','abl','jpl','us','cnd']:['kac','jpl','us','abl','cnd'];
   let used=new Set(OVSK.flatMap(k=>(A[k]||{})[t.id]||[])),n=used.size;

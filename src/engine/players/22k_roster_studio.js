@@ -3,15 +3,18 @@
 const RS_KIT=[['displayCity','표시 연고지'],['homeColor','홈 유니폼'],['awayColor','원정 유니폼']];
 // Owner names belong to new roster starts. A mid-career cosmetic overlay
 // must not replace a live executive.
-const RS_CLUB_EXTRAS=[...RS_KIT,['ownerName','구단주']];
+const RS_CLUB_EXTRAS=[...RS_KIT,['ownerName','구단주'],['ownerAge','구단주 나이'],['ownerPhoto','구단주 사진'],['parkPhoto','구장 전경']];
 const rsOwnerErr=v=>cosmNameErr(v)||(cosmNameClean(v)!==exlText(v).replace(/\s+/g,' ')?'이름에 사용할 수 없는 문자가 있습니다.':'');
-const rsOwnerExport=tid=>G.rosterSet?.owners?.includes(tid)?bossPeek(tid).own.name:'';
+function rsOwnerExport(tid){
+  const o=bossPeek(tid).own;
+  return G.rosterSet?.owners?.includes(tid)||exlImageSrc(patchPhotoPath(o.id))?o.name:'';
+}
 const RS_SLOT='보직 코드';
 const rsLeagueLogo=book=>book?.[RS_SHEET]?.find((r,i)=>i&&exlText(r?.[0])===RS_KEYS.logo);
 const rsStaffCols=()=>[
   ['name','이름'],['photo','사진'],['club','구단'],['role','보직'],['slot',RS_SLOT],
   ['age','스태프 나이'],['sal',PATCH_STAFF.mgr.sal],['yrs',PATCH_STAFF.mgr.yrs],
-  ...exlStaffColumns().filter(([k])=>!['id','name','photo','club','role','age','sal','yrs'].includes(k))
+  ...exlStaffColumns().filter(([k])=>!['id','name','photo','club','role','age','sal','yrs'].includes(k)),['career','감독 경력']
 ];
 // A generated staff name can contain a substring forbidden for user-entered
 // names. Keep that job's attributes and photo, without exporting a rejected
@@ -19,7 +22,8 @@ const rsStaffCols=()=>[
 const rsStaffExportName=row=>cosmNameErr(row.p.name)?'':row.p.name;
 function rsStaffSheet(){
   const cols=rsStaffCols();
-  return [exlHead(cols),...patchStaffRows().map(row=>exlRow(cols,{...exlStaffCells(row),name:rsStaffExportName(row),slot:row.key.slot}))];
+  return [exlHead(cols),...patchStaffRows().map(row=>exlRow(cols,{...exlStaffCells(row),name:rsStaffExportName(row),slot:row.key.slot,career:row.p.rsCareer||''})),
+    ...(G.mmarket||[]).filter(m=>m.rsCandidate).map(m=>exlRow(cols,rsCandidateCells(m)))];
 }
 function rsStudioIdentity(sheets,set,names,images,res){
   if(set.league){
@@ -37,13 +41,22 @@ function rsStudioIdentity(sheets,set,names,images,res){
   rows.slice(1).forEach((row,i)=>{
     const get=l=>exlText(row?.[head.indexOf(l)]), id=get('id');
     const fields=Object.fromEntries(RS_KIT.map(([k,l])=>[k,get(l)]).filter(([,v])=>v));
-    const owner=get('구단주');
-    if(!owner&&!Object.keys(fields).length)return;
+    const owner=get('구단주'), photo=get('구단주 사진'), age=rsWorldNum(get('구단주 나이'),18,110);
+    const park=get('구장 전경');
+    if(!owner&&age==null&&!photo&&!park&&!Object.keys(fields).length)return;
     const tid=id?(/^\d+$/.test(id)?+id:null):names.get(get('구단명'));
-    const err=tid==null||seen.has(tid)||!G.teams[tid]?'구단 번호를 확인해 주세요.':
+    let err=!owner&&(photo||age!=null)?'나이와 사진을 넣으려면 구단주 이름을 입력해 주세요.':
+      Number.isNaN(age)?'구단주 나이는 18~110 사이 정수입니다.':tid==null||seen.has(tid)||!G.teams[tid]?'구단 번호를 확인해 주세요.':
       owner&&rsOwnerErr(owner)?'구단주 · '+rsOwnerErr(owner):patchClubEdit(tid,fields);
+    if(!err&&park){
+      err=exlImagePut('park:'+tid,park,images);
+      if(!err&&!EXL_IMAGE_OFF.includes(park))res.parkN=(res.parkN||0)+1;
+    }
     if(!err&&owner){
-      bossOf(tid).own.name=cosmNameClean(owner);
+      const own=bossOf(tid).own;
+      own.name=cosmNameClean(owner);
+      if(age!=null){ own.age=age; (G.rosterSet.ownerAges??=[]).push(tid); }
+      if(photo)err=exlImagePut(patchPhotoPath(own.id),photo,images);
       (G.rosterSet.owners??=[]).push(tid);
     }
     if(err)res.errors.push('구단 '+(i+2)+'행: '+err);
@@ -52,41 +65,56 @@ function rsStudioIdentity(sheets,set,names,images,res){
 }
 /* Old four-column sheets still mean "match staff photos only". This path is explicitly
    enabled by the job column. Validate each row before delegating to the shared editor. */
-function rsStudioStaff(rows,names,images,res){
+function rsStudioStaff(rows,names,images,res,full=true){
   const slots=new Map(patchStaffRows().map(r=>[r.club+'|'+r.key.slot,r])), seen=new Set();
-  const cols=rsStaffCols();
+  const cols=rsStaffCols(), candidates=[];
   for(const {values:v,line} of exlReadRows(rows,cols,'스태프',res)){
     const fail=msg=>res.errors.push('스태프 '+line+'행: '+msg);
+    if(v.slot==='candidate'){ if(full)candidates.push({v,line}); continue; }
     const row=slots.get(names.get(v.club)+'|'+v.slot);
     if(!row||v.role!==row.role){ fail('구단·보직과 보직 코드가 일치하지 않습니다.'); continue; }
     if(seen.has(row)){ fail('앞 행과 같은 보직입니다.'); continue; }
     seen.add(row);
+    if(v.career&&(row.kind!=='mgr'||!rsWorldText(v.career,96))){ fail('감독 경력은 감독 보직에만 96자 이내로 입력해 주세요.'); continue; }
     const old=exlStaffCells(row);
-    const fields=Object.fromEntries(Object.entries(v).filter(([k])=>!['slot','photo'].includes(k)));
+    const fields=Object.fromEntries(Object.entries(v).filter(([k])=>!['slot','photo','career'].includes(k)));
     const err=exlStaffEdit(row,fields,old,names);
     if(err){ fail(err); continue; }
+    if(v.career){ row.p.career=row.p.rsCareer=v.career; }
     if(v.photo){
       const error=exlImagePut(patchPhotoPath(row.p.id),v.photo,images);
       if(error)fail(error);
     }
   }
+  if(candidates.length)rsCandidates(candidates,images,res);
 }
 /* Coaches and scouts are rebuilt during appointment. Carry only the edited jobs across
    the ordinary claim, keeping the normal manager vacancy for an untouched club. */
 function rsBindStaff(){
   for(const row of patchStaffRows()){
     const photo=!!patchImage(patchPhotoPath(row.p.id));
-    if(!photo&&!G.patchEdits?.staff?.[row.p.id])continue;
+    if(!photo&&!row.p.rsCareer&&!G.patchEdits?.staff?.[row.p.id])continue;
     patchRecord('staff',row.key,{name:row.p.name,...(photo?{photo:true}:{})});
   }
 }
 function rsClaimTeam(tid,original){
   const imports=G.rosterSet?.fClubs?.includes(tid)?foreignOf(tid):null;
   const morale=(G.rosterSet?.moraleIds||[]).map(id=>[id,G.players[id]?.mor]);
+  // claimTeam regenerates the ordinary candidate market. Reattach the named
+  // candidates once, without drawing extra random people or wiping the new pool.
+  const candidates=(G.mmarket||[]).filter(m=>m.rsCandidate);
+  if(candidates.length)G.mmarket=G.mmarket.filter(m=>!m.rsCandidate);
   const plan=patchBeforeClaim(original);
   if(!Object.hasOwn(original,'coachDepthV'))delete G.coachDepthV;
   claimTeam(tid,0);
   if(plan.length)patchClaimStaff(plan,original);
+  for(const row of plan)if(row.kind==='mgr'&&row.p.rsCareer){
+    const m=G.mgr[row.club]; if(m)m.career=m.rsCareer=row.p.rsCareer;
+  }
+  if(candidates.length){
+    const names=new Set(candidates.map(m=>m.name));
+    G.mmarket=[...candidates,...(G.mmarket||[]).filter(m=>!names.has(m.name))];
+  }
   if(imports)patchClaimPlayers(imports);
   for(const [id,value] of morale)if(G.players[id]&&value!=null)G.players[id].mor=value;
   if(G.rosterSet){
@@ -155,7 +183,7 @@ function rsMarkOrigin(book){
 function rsVisitImages(book,visit){
   const league=rsLeagueLogo(book);
   if(league)visit(league,1);
-  for(const [sheet,column] of [['구단','로고'],['선수','사진'],['스태프','사진'],['해외선수','사진']]){
+  for(const [sheet,column] of [['구단','로고'],['구단','구단주 사진'],['구단','구장 전경'],['선수','사진'],['스태프','사진'],['해외선수','사진']]){
     const rows=book[sheet], c=rows?.[0]?.indexOf(column)??-1;
     if(c>=0)for(const row of rows.slice(1))visit(row,c);
   }
@@ -170,7 +198,7 @@ function rsOmitPictures(payload,book){
   for(const obj of [identity.league,...identity.clubs,...staff.map(r=>r.values),...players.map(r=>r.values)]){
     delete obj.image; delete obj.photo;
   }
-  payload.images={}; delete payload.imageSmalls; delete payload.abroad;
+  payload.images={}; delete payload.imageSmalls; delete payload.abroad; delete payload.bookFaces; delete payload.bookParks;
   rsVisitImages(book,(row,c)=>{ row[c]=''; });
   const alias=book.선수?.[0]?.indexOf(RS_PICTURE_KEY)??-1;
   if(alias>=0)for(const row of book.선수.slice(1))row[alias]='';

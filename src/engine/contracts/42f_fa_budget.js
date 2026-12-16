@@ -2,8 +2,8 @@
    from the existing books. No new save fields, no payment on a quote,
    and no release code to miss when a player walks away or signs.
    Use the same annual share of a bonus as the player's contract. */
-function faBidAmounts(tid,p,o,manual=false){
-  const terms=o.terms||(manual?{annual:o.annual,bonus:0}:aiFaSplit(p,o));
+function faBidAmounts(tid,p,o,manual=false,price=false){
+  const terms=o.terms||(manual?{annual:o.annual,bonus:0}:price?aiFaPayment(p,o,tid):aiBookedPayment(o)||aiFaSplit(p,o));
   const years=Math.max(1,terms.years||o.years||1),bonus=terms.bonus||0;
   const annual=terms.annual||0,charge=annual+Math.round(bonus/years);
   const comp=o.snt?Math.max(0,Math.round(o.snt.ret||0)):faCompMax(p,tid);

@@ -1,25 +1,36 @@
 /* Reuse a local roster on an existing career. Rebuild a strict subset of the
    payload using the destination's keys. No external player or staff ID is ever
    used to locate a person. All inspection runs on a copy, even on hard mode. */
-const RS_LIVE_DEFAULTS={players:true,staff:true,logos:true,clubs:false,replace:false,world:false,two:false};
+const RS_LIVE_DEFAULTS={players:true,staff:true,logos:true,clubs:false,replace:false,world:false,two:false,career:false,field:false,mind:false,heritage:false};
 function rsLivePreview(data,opts={}){
   const opt={...RS_LIVE_DEFAULTS,...opts};
   const plan=exlDraft(()=>rsLiveCollect(data,opt));
   const p=patchPreview(plan.payload,null,{sameVersion:false});
-  if((opt.world||opt.two)&&!p.errors.length){
-    const reason=edrWhy();
+  const edits=opt.world||opt.two||opt.heritage||opt.career||opt.field||opt.mind;
+  if((edits||plan.owners.length)&&!p.errors.length){
+    const reason=edits&&edrWhy();
     if(reason)p.errors.push(reason);
     else exlDraft(base=>{
       exlDeltaWrite(p.delta,2);
-      rsLiveAdditions(data,opt,plan.report,p.errors);
+      for(const x of plan.owners){
+        const k='P:own:'+x.id;
+        if(opt.replace){
+          patchImageSet(k,null);
+          if(G.cimg)delete G.cimg[k];
+          if(G.cimgO)delete G.cimgO[k];
+        }
+        const err=patchImageSet(patchPhotoPath(x.id),x.src);
+        if(err)p.errors.push(x.label+' · '+err);
+      }
+      if(edits)rsLiveAdditions(data,opt,plan.report,p.errors);
       p.delta=p.errors.length?[]:exlDelta(base,G);
     });
   }
-  return {...p,report:plan.report};
+  return {...p,report:plan.report,ownerChecks:plan.owners.map(({tid,id,name,before})=>({tid,id,name,before}))};
 }
 function rsLiveCollect(data,opt){
   const book=data.sheets||{}, patch=data.patch, names=rsClubNames(book);
-  const report={players:0,staff:0,logos:0,clubs:[],keep:0,skip:[],matched:[],league:''};
+  const report={players:0,staff:0,owners:0,logos:0,clubs:[],keep:0,skip:[],matched:[],league:''};
   const payload={manifest:{version:PATCH_VERSION},identity:{league:{},clubs:[]},players:[],staff:[],images:Object.create(null),imageSmalls:Object.create(null)};
   const roster=rsListed(), staff=patchStaffRows(), set=rsSettings(book);
   const photos=new Map(), clubs=new Map(), seen=new Set();
@@ -71,6 +82,19 @@ function rsLiveCollect(data,opt){
     }
   }
   const rows=book['구단']||[], h=(rows[0]||[]).map(exlText);
+  // Resolve executives against the destination. File IDs alone can point at
+  // a different team, and the same office can have a new incumbent.
+  const offices=opt.staff?G.teams.map(t=>({tid:t.id,own:bossPeek(t.id).own})):[];
+  if(opt.staff&&h.includes('구단주 사진'))for(const row of rows.slice(1)){
+    const get=k=>exlText(row?.[h.indexOf(k)]), file=get('구단주 사진');
+    if(!file||EXL_IMAGE_OFF.includes(file))continue;
+    const name=get('구단주'), teamName=exlNameKey(get('구단명')||get('약칭')), id=get('id');
+    const matches=offices.filter(x=>teamName&&[tfull(x.tid),tnick(x.tid)].some(n=>exlNameKey(n)===teamName)&&
+      (!id||/^\d+$/.test(id)&&+id===x.tid)&&name&&exlNameKey(name)===exlNameKey(x.own.name));
+    if(matches.length!==1){ report.skip.push('구단주 '+(name||'이름 없음')+' · 구단과 이름이 일치하지 않습니다.'); continue; }
+    const {tid,own}=matches[0];
+    img(patchPhotoPath(own.id),tnick(tid)+' 구단주 '+own.name,file);
+  }
   const addClub=(id,source,file,legacy=false)=>{
     if(!Number.isInteger(id)||!G.teams[id]||clubs.has(id)){
       report.skip.push((source.disp||'구단')+' · 일치하는 구단 번호가 없거나 중복됩니다.'); return;
@@ -113,6 +137,17 @@ function rsLiveCollect(data,opt){
     const q=pbParse(photo.path), {dirs,base}=exlFileParts(photo.path);
     const tid=dirs.slice().reverse().map(d=>pictureClubs.get(d)).find(v=>v!=null);
     const logo=dirs.some(d=>EXL_LOGO_DIR.test(d)), isStaff=dirs.some(d=>EXL_STAFF_DIR.test(d));
+    const ownerDir=dirs.findIndex(d=>/^(구단주(?:\s*사진)?|owners?)$/i.test(d));
+    if(ownerDir>=0){
+      if(!opt.staff)continue;
+      const folders=dirs.slice(ownerDir+1);
+      const matches=offices.filter(x=>exlNameKey(x.own.name)===exlNameKey(base)&&
+        (!folders.length||folders.length===1&&[tfull(x.tid),tnick(x.tid)].map(exlNameKey).includes(folders[0])));
+      if(matches.length!==1){ report.skip.push(photo.path+' · 구단주 이름과 구단 폴더를 확인해 주세요.'); continue; }
+      const {tid,own}=matches[0];
+      link(patchPhotoPath(own.id),tnick(tid)+' 구단주 '+own.name,photo.src);
+      continue;
+    }
     if(logo){
       if(!opt.logos)continue;
       const id=pictureClubs.get(exlNameKey(base));
@@ -153,7 +188,15 @@ function rsLiveCollect(data,opt){
     if(values.image)payload.staff.push({key:r.key,values});
   }
   report.skip.push(...data.imageErrors||[],...patch?.imageErrors||[]);
-  return {payload,report};
+  const owners=[];
+  for(const {tid,own} of offices){
+    const path=patchPhotoPath(own.id), pic=photos.get(path);
+    if(!pic)continue;
+    owners.push({...pic,tid,id:own.id,name:own.name,before:exlImageSrc(path)});
+    report.matched.push(pic.label);
+  }
+  report.owners=owners.length;
+  return {payload,report,owners};
 }
 function rsLiveUndo(change){
   if(!change||G.live||change.base!==G||change.after!==exlStateKey()||!exlDeltaCheck(change.delta,2))
@@ -188,7 +231,97 @@ function rsLiveAdditions(data,opt,report,errors){
     rsWorldApply(source,names,res,data.images,true);
     report.abroadN=res.abroadN||0; report.aliasN=res.aliasN||0; report.abroadStats=res.abroadStats||0;
   }
+  if(opt.heritage&&!errors.length){
+    const start=G.rosterSet?.y;
+    if(!start||rsSettings(book).y!==start)report.skip.push('구단 역사는 같은 시작 연도의 로스터 게임에서만 추가합니다.');
+    else{
+      const set={champ:G.rosterSet.champ,season:{titles:G.rosterSet.titles||{}}}, res={errors,skip:report.skip};
+      rsHeritageRead(book,names,set,res,null,true);
+      for(const k of ['storyN','iconN','retiredN'])report[k]=res[k]||0;
+    }
+  }
+  if(!errors.length&&(opt.career||opt.field||opt.mind))rsLiveProfiles(book,names,opt,report,errors);
   if(errors.length)return;
-  if(report.two||report.abroadN||report.abroadStats)edrCommit('player','로스터에서 겸업 '+(report.two||0)+'명 · 해외 선수 '+(report.abroadN||0)+'명 · 지난 기록 '+(report.abroadStats||0)+'건 추가',true);
+  const changes=[['겸업',report.two],['해외 선수',report.abroadN],['해외 기록',report.abroadStats],['지명',report.picks],['이력',report.pastN],['수비 기록',report.fieldN],['수상',report.medalN],['메이저 선호도',report.mlbCount],['성격 기본값',report.mindN],['구단 연혁',report.storyN],['구단 인물',report.iconN]].filter(([,n])=>n);
+  if(changes.length)edrCommit('player','로스터에서 '+changes.map(([l,n])=>l+' '+n).join(' · ')+' 반영',true);
   else if(report.aliasN)edrCommit('cosm','해외 구단명 '+report.aliasN+'곳 변경',false);
+}
+
+/* Older roster starts had no marker for a missing personality. Reproduce the
+   original domestic creation on the same isolated seed. No live player, clock,
+   random stream, player counter or transaction is used as scratch storage. */
+function rsLegacyMind(p,birth,club,y){
+  const origin=G.patchEdits?.players?.[p.id]?.key;
+  if(!origin||p.rsMind||p.foreign||!p.pers||!(p.id>=G.rosterSet?.baseNext)||
+      p.name!==origin.name||birth!==origin.birth||origin.club!==p.team||origin.pitcher!==!!p.isP)return null;
+  const base=G,day=dnum(y,1,2);
+  try{
+    G={...base,players:{},year:y,day,nextId:p.id};
+    return withRng(rngHash('xlnew',y,day,p.id,p.name,birth,club),()=>
+      newPlayer({name:p.name,age:y-Number(birth.slice(0,4)),isP:p.isP,pos:p.pos,base:50,team:null}).pers);
+  }finally{ G=base; }
+}
+function rsLiveProfiles(book,names,opt,report,errors){
+  const set=rsSettings(book),start=G.rosterSet?.y||G.startY||G.year;
+  if(!set.kv?.has(RS_KEYS.y)||set.errors?.length||set.y!==start){
+    report.skip.push('지명·수상·수비 기록·선호도와 성격은 시작 시즌('+start+'년)이 같은 파일에서만 가져옵니다.');return;
+  }
+  const sh=Array.isArray(book.선수)?book.선수:[],head=(sh[0]||[]).map(exlText);
+  const get=(row,k)=>exlText(row?.[head.indexOf(k)]);
+  const key=(name,date,tid)=>JSON.stringify([name,date,tid]);
+  const pool=new Map(),seen=new Set();
+  for(const p of rsListed()){
+    const k=key(p.name,exlBirth(p),p.team);
+    pool.set(k,pool.has(k)?null:p);
+  }
+  const rows=new Map(opt.career&&sh.length?rsCareerRows(sh,false).map(r=>[r.line,r.v]):[]);
+  if(opt.mind&&!G.rosterSet?.baseNext)report.skip.push('성격 복구는 로스터로 시작한 게임에만 적용됩니다.');
+  for(let i=1;i<sh.length;i++){
+    const row=sh[i],name=get(row,'이름'),birth=rsInDate(get(row,'생년월일')),club=get(row,'구단');
+    const v=rows.get(i+1), p=pool.get(key(name,birth,names.get(club)));
+    if(!v&&!opt.mind)continue;
+    if(!p){if(name)report.skip.push(name+' · 같은 구단·이름·생년월일의 한 명을 찾지 못했습니다.');continue;}
+    if(seen.has(p.id)){errors.push(name+' · 같은 선수가 여러 행에 있습니다.');continue;}
+    seen.add(p.id);
+    const updated=[];
+    if(v){
+      const info=rsReadCareer(v,p,G.year);
+      if(info.err){errors.push(name+' · '+info.err);continue;}
+      if(info.draft&&!p.rsDraft&&!p.draft){
+        p.rsDraft=info.draft;report.picks=(report.picks||0)+1;updated.push('지명');
+      }
+      if(info.mlb!=null&&p.rsMlb==null&&!ovsBeen(p)){
+        p.mlb=p.rsMlb=info.mlb;report.mlbCount=(report.mlbCount||0)+1;updated.push('메이저 선호도');
+      }
+    }
+    if(opt.mind){
+      const keys=Object.keys(RS_NEUTRAL_MIND).filter(k=>head.includes(EDR_PERS[k][0])&&!get(row,EDR_PERS[k][0]));
+      const rolled=keys.length&&rsLegacyMind(p,birth,club,start);
+      const same=rolled?keys.filter(k=>rolled[k]===p.pers[k]):[];
+      // Two independent matching traits are required. Keep any diverging
+      // value, including edits made after the start of this career.
+      if(same.length>=2){
+        for(const k of same){
+          p.pers[k]=RS_NEUTRAL_MIND[k]; (p.rsMind??={})[k]=p.pers[k];
+        }
+        report.mindN=(report.mindN||0)+1;
+        updated.push(same.map(k=>EDR_PERS[k][0]).join('·')+' 기본값');
+      }
+    }
+    if(updated.length)report.matched.push(name+' · '+updated.join(' · '));
+  }
+  if(opt.career&&!errors.length){
+    const res={errors,notes:[]};
+    rsApplyAwards(book.수상,res,true);
+    rsApplyPicks(book,res,true);
+    report.pastN=res.pastN||0;
+    report.medalN=res.medalN||0;
+    report.skip.push(...res.notes);
+  }
+  if(opt.field&&!errors.length){
+    const res={errors,notes:[]};
+    rsApplyField(book,res,true);
+    report.fieldN=res.fieldN||0;
+    report.skip.push(...res.notes);
+  }
 }

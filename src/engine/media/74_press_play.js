@@ -60,9 +60,9 @@ function pressPlay(repId,kind,pid,via){ if(G.unemp)return '지금은 구단 단�
     return `${r.outlet} ${r.name} 기자를 통해 ${p.name}을(를) 띄웠습니다(${fr==='good'?'호의적으로 실림':fr==='flat'?'그대로 실림':'비꼬듯 실림'}). 스타성 상승, 팬 여론 ${fd>0?'호전':fd<0?'악화':'변화 없음'}, 선수 기분 ${fr==='bad'?'조금 하락':'상승'}. 45일 뒤 성적으로 평가받습니다. 잘하면 진짜 스타가 되고, 부진하면 '거품' 역풍이 붑니다.`; }
   if(kind==='invest'){ const base=capPay(G.user); const fd=fanD(5); G.pr.press=clamp(G.pr.press+(fr==='bad'?-1:1),0,100);
     const open=G.cal&&G.cal.open>G.day?G.cal.open:onOrAfter(dobj(G.day).y+1,3,25,6); G.pledges.unshift({k:'invest',base,day:G.day,until:open,rep:r.id,done:false,tid:G.user});
-    let own=''; if(!t.indie){ if(t.owner==='profit'){ t.trust=clamp(t.trust-4,0,100); own=`구단주 신뢰 하락. ${B.own.name} 회장: "돈 이야기는 내가 먼저 합니다. 지갑은 단장 것이 아닙니다."`; }
-      else if(t.owner==='pr'){ trustUp(t,.5,'ev'); /* owner 12-03: was +1 */ own=`구단주 신뢰 조금 상승. ${B.own.name} 회장: "화제가 되는 건 좋습니다. 말한 만큼 보여 주세요."`; }
-      else { own=`${B.own.name} 회장: "성적으로 돌려받겠다는 뜻이라면 좋습니다. 그 말 책임지세요."`; }
+    let own=''; if(!t.indie){ if(t.owner==='profit'){ t.trust=clamp(t.trust-4,0,100); own=`구단주 신뢰 하락. ${B.own.name} 구단주: "돈 이야기는 내가 먼저 합니다. 지갑은 단장 것이 아닙니다."`; }
+      else if(t.owner==='pr'){ trustUp(t,.5,'ev'); /* owner 12-03: was +1 */ own=`구단주 신뢰 조금 상승. ${B.own.name} 구단주: "화제가 되는 건 좋습니다. 말한 만큼 보여 주세요."`; }
+      else { own=`${B.own.name} 구단주: "성적으로 돌려받겠다는 뜻이라면 좋습니다. 그 말 책임지세요."`; }
       mail('구단주실',`투자 선언 기사에 대한 구단주 반응`,own,{kind:'구단주'}); }
     news('언론',fr==='bad'?`${meCall()} '투자 선언'…구단주 지갑은 열릴까`:`${meCall()} "올해 과감히 투자하겠다"`,`${r.outlet} ${r.name} 기자. ${tname(G.user)} 단장이 전력 보강을 위한 투자를 예고했습니다.`,fr==='bad'?-1:1,{outlet:r.outlet,by:r.name});
     return `${r.outlet} ${r.name} 기자를 통해 투자를 선언했습니다. 팬 여론 호전. ${own} ${dmd(open)}까지 연봉 규모를 5% 이상 늘리지 못하면 팬이 실망합니다.`; }

@@ -83,6 +83,10 @@ function obpOf(h){ const d=(h.ab||0)+(h.bb||0)+(h.hbp||0)+(h.sf||0); return d?((
 function bRate(h){ const avg=h.ab?h.h/h.ab:0, obp=obpOf(h), slg=h.ab?(h.h+h.d+2*h.tr+3*h.hr)/h.ab:0; return {avg,obp,slg,ops:obp+slg}; }
 /* 12-15 runs allowed (r) per pitcher line: null when any row predates the counter (no r, or rx = started before it), never estimated */
 function pitRuns(rows){ const L=Array.isArray(rows)?rows:rows?[rows]:[]; let t=0; for(const h of L){ if(!h||h.r==null||h.rx)return null; t+=h.r; } return L.length?t:null; }
+/* 12-16 (cafe 단장님입니다: the column stayed empty all season in saves updated mid-season): runs counted so far, flagged part when a row began
+   before the counter (rx) or has none (older seasons). null when no row has any count. Never estimated */
+function pitRunsSeen(rows){ const L=Array.isArray(rows)?rows:rows?[rows]:[]; let t=0, n=0, part=false; for(const h of L){ if(!h)continue; if(h.r==null){ part=true; continue; } t+=h.r; n++; if(h.rx)part=true; } return n?{v:t,part}:null; }
+function pitRunsTxt(rows){ const x=pitRunsSeen(rows); return x?x.part?x.v+'*':x.v:'-'; }
 function pRate(h){ const ip=h.outs/3; return {ip,era:h.outs?h.er*27/h.outs:0,whip:h.outs?(h.h+h.bb)*3/h.outs:0,k9:h.outs?h.so*27/h.outs:0,bb9:h.outs?h.bb*27/h.outs:0}; }
 const ipStr=outs=>Math.floor(outs/3)+(outs%3?'.'+outs%3:'');
 const POS_ADJ={C:10,SS:8,'2B':5,CF:4,'3B':2,LF:-6,RF:-6,'1B':-10,DH:-15}; /* 자리 희소성(600타석당 득점): 포수·유격·2루가 귀하고 1루·지명은 누구나 간다 */
@@ -321,7 +325,7 @@ function pwrWeek(){ if(period()!=='season'||!G.sea||!G.sea.rec)return; const TL=
 function psCsOf(k){ const st=k.includes('최종')?'cs2':'cs1', b=typeof lg2Name==='function'&&k.includes(lg2Name(1))&&!k.includes(lg2Name(0)); return st+(b?'b':''); }
 /* stage 3: '<league> 와일드카드 1|2' -> dw1/dw2 (league 1: dw3/dw4), '<league> 챔피언십' -> lc0/lc1 */
 function psDvOf(k){ const b=typeof lg2Name==='function'&&k.includes(lg2Name(1))&&!k.includes(lg2Name(0)); if(k.includes('챔피언십'))return b?'lc1':'lc0'; const m=k.match(/와일드카드 ([12])$/); if(!m||typeof lg2Name!=='function'||!(k.includes(lg2Name(0))||k.includes(lg2Name(1))))return null; return 'dw'+(+m[1]+(b?2:0)); }
-function psRoundOf(k){k=String(k||'');return k.includes('클라이맥스')?psCsOf(k):psDvOf(k)?psDvOf(k):k.includes('한국시리즈')?'ks':k.includes('준플레이오프')?'spo':k.includes('플레이오프')?'po':k.includes('와일드카드')?'wc':k.includes('결정전')?'tb':null;}
+function psRoundOf(k){k=String(k||'');const dv=psDvOf(k.replace(/ [0-9]+차전$/,'')); /* plan stage 5: a game kind ends in 'N차전' (division wild card '… 와일드카드 1 2차전') */ return k.includes('클라이맥스')?psCsOf(k):dv?dv:k.includes('한국시리즈')?'ks':k.includes('준플레이오프')?'spo':k.includes('플레이오프')?'po':k.includes('와일드카드')?'wc':k.includes('결정전')?'tb':null;}
 function psGameSeason(g){if(g.season!=null)return Number.isInteger(g.season)?g.season:null;const rd=psRoundOf(g.kind),Y=new Set(),check=(P,y)=>{if(!P||!Number.isInteger(y))return;const S=P.days&&P.days[rd],D=S&&S.d,H=S&&S.h,pair=(P.res||P)[rd];if(!Array.isArray(D))return;for(let i=0;i<D.length;i++){if(D[i]!==g.day||H&&H[i]!=null&&H[i]!==g.home)continue;if(Array.isArray(pair)&&(!pair.slice(0,2).includes(g.home)||!pair.slice(0,2).includes(g.away)))continue;if(!H&&!Array.isArray(pair))continue;Y.add(y);}};
   if(rd){check(G.ps,G.ps&&G.ps.y);for(const h of G.history||[])check(h.ps,h.y);if(G.last)check(G.last.ps,G.last.y);if(Y.size===1)return [...Y][0];if(Y.size>1)return null;}if(!Number.isFinite(g.day))return null;const d=dobj(g.day);return d.y-(rd&&d.m<3?1:0);}
 /* 현재·별도 보관함의 같은 박스는 한 경기다. 실측 항목이 더 온전한 사본을 사용한다. */

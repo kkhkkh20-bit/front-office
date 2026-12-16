@@ -21,7 +21,7 @@ function jointGrantReply(g,res,who){
   return `<div class="note ow-joint" role="status">
     <b>${esc(title)} · ${money(g.amt)} <span class="${g.ok?'good':'bad'}">${g.ok?'승인':'반려'}</span></b>
     <div class="small muted">${esc(res.manager)} 감독과 공동 요청</div>
-    <p>${esc(who)} 회장 “${quote} ${esc(res.said||res.msg)}”</p>
+    <p>${esc(who)} 구단주 “${quote} ${esc(res.said||res.msg)}”</p>
     ${next?`<p class="small">${dmd(g.until)}까지 ${fa?'이 선수와 계약해야 합니다.':'시설·구장 공사에 '+money(g.amt*BOOST_SAL)+' 이상 써야 합니다.'}</p>`+next:`<span class="small">${esc(res.msg)}</span>`}
   </div>`;
 }
@@ -40,7 +40,7 @@ function ownFundView(){ const t=team(G.user); if(t.indie||G.unemp)return ''; con
       <p class="small ow-my">내 말: "${esc(w.my)}"</p><button class="btn primary block" data-a="owGo"${left?'':' disabled'}>${left?`${esc(W.l)} 자금 ${money(w.amt)} 요청하기`:'지금은 요청할 수 없습니다'}</button>${limWhy(LIM_CNT.ownAsk())}`}</div>`; }
   const R0=S.res,joint=jointGrantToday();
   if(joint)body+=jointGrantReply(joint,R0,B.own.name);
-  else if(R0&&!R0.joint)body+=`<div class="note ${R0.ok?'good':R0.said?'bad':''}" role="status">${R0.said?`${esc(B.own.name)} 회장: "${esc(R0.said)}"<br>`:''}${esc(R0.msg)}</div>`;
+  else if(R0&&!R0.joint)body+=`<div class="note ${R0.ok?'good':R0.said?'bad':''}" role="status">${R0.said?`${esc(B.own.name)} 구단주: "${esc(R0.said)}"<br>`:''}${esc(R0.msg)}</div>`;
   return `<div class="ow-fund"><div class="eyebrow">자금 요청 ${limChip(LIM_CNT.ownAsk())}</div>${body}</div>`; }
 function ownerAskView(){ const t=team(G.user); if(t.indie)return csec('구단주에게 요청','<p class="small muted">독립구단이라 모기업 지원이 없습니다. 스폰서와 자체 수익으로 운영합니다.</p>');
   const left=ownAskLeft(); const b=budget(); const amts=[1000,2000,3000];

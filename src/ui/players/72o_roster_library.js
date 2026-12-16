@@ -66,7 +66,7 @@ function rsFileList(s){
       <b>${esc(r.title)}</b><span>${r.author?esc(r.author)+' · ':''}${r.ver?'v'+esc(r.ver)+' · ':''}${r.y}시즌 · ${r.players?'선수 '+r.players+'명':'사진·구단 정보'}</span>
       <span>${r.editor?'내 작업':String(r.id).startsWith('hub-')?'공유소':'가져옴'} · ${esc(r.kind.toUpperCase())} · ${hubDay(r.added)}${r.temporary?' · 임시 보관':''}</span></button>
     ${!hubClassic?`<button class="btn primary rs-play" data-a="rsLocalPlay" data-v="${esc(r.id)}"${s.localRequest?' disabled':''}>시작하기</button>`:''}
-    <button class="btn small rs-ed" data-a="rseLib" data-v="${esc(r.id)}"${s.localRequest?.editId===r.id?' disabled':''}>${r.editor?'수정':'사본 편집'}</button>
+    <button class="btn small rs-ed" data-a="rseLib" data-rse-easy="1" data-v="${esc(r.id)}"${s.localRequest?.editId===r.id?' disabled':''}>${r.editor?'수정':'사본 수정'}</button>
     <button class="btn small rs-del" data-a="rsDel" data-v="${esc(r.id)}" aria-label="${esc(r.title)} 지우기">삭제</button></li>`).join('')}</ul>`;
 }
 async function rsLibGet(id){
@@ -115,15 +115,20 @@ Object.assign(A,{
     }catch(e){ if(s.preview===p){ s.shareMsg=e.message||'공유 파일을 만들지 못했습니다.'; s.shareBad=true; } }
     finally{ if(UI.rs===s&&s.preview===p){ s.writing=false; render(); } }
   },
-  rsPublish(){
+  rsOptions(){ const s=rsSt(); s.options=!s.options; render(); },
+  rsPublish(description){
     const s=rsSt();
     if(!s.preview||s.preview.errors.length)return;
-    s.tab='hub'; hubPubOpen(); window.scrollTo(0,0);
+    s.tab='hub'; hubPubOpen(description); window.scrollTo(0,0);
   }
 });
 if(typeof document!=='undefined'){
   document.addEventListener('change',e=>{
     const el=e.target;
+    if(UI.title&&UI.rs?.fromMain&&el?.matches?.('[data-rs-pref]')){
+      if(el.dataset.rsPref==='sdiff')A.sdiff(el.value); else A.spop(el.value);
+      return;
+    }
     if(!UI.title||!el?.matches?.('[data-rs-year],[data-rse-season]'))return;
     const y=+el.value;
     if(!Number.isInteger(y)||y<RS_YMIN||y>RS_YMAX)return;
@@ -156,18 +161,30 @@ if(typeof document!=='undefined'){
 /* The board is the landing page. Draft setup and local files never have to load
    a public roster and only a selected file can take the player to a new game. */
 function rsHome(s){
-  const make=s.tab==='make', board=s.tab==='hub', tab=s.tab||'lib', n=s.lib?.length||0;
-  const file=`<label class="btn rs-add">파일 열기<input type="file" data-rs-file${board?' data-rs-direct':''} accept=".xlsx,.zip,.fopatch,.csv,.tsv,.txt" aria-label="로스터 파일 열기"></label>`;
-  const nav=`<div class="rs-menu"><div class="seg itabs hub-tabs" role="group" aria-label="로스터 목록">
-    <button class="${board?'on':''}" data-a="rsTab" data-v="hub" aria-pressed="${board}">로스터 공유소</button>
-    <button class="${tab==='lib'?'on':''}" data-a="rsTab" data-v="lib" aria-pressed="${tab==='lib'}">내 로스터${n?' '+n:''}</button>
-  </div>${file}</div>`;
+  const make=s.tab==='make', board=s.tab==='hub', tab=s.tab||'lib';
+  const file=(label,direct=false)=>`<label class="btn rs-add">${label}<input type="file" data-rs-file${direct?' data-rs-direct':''} accept=".xlsx,.zip,.fopatch,.csv,.tsv,.txt" aria-label="${label}"></label>`;
+  const nav=`<div class="rs-entry rbp-nav">
+    <div class="seg itabs hub-tabs" role="group" aria-label="로스터 목록">
+      <button class="${board?'on':''}" data-a="rsTab" data-v="hub" aria-pressed="${board}">로스터 게시판</button>
+      <button class="${tab==='lib'?'on':''}" data-a="rsTab" data-v="lib" aria-pressed="${tab==='lib'}">내 로스터</button>
+      <button class="${make?'on':''}" data-a="rsTab" data-v="make" aria-pressed="${make}">로스터 제작</button>
+    </div>
+    ${board?'':`<div class="rs-direct" role="group" aria-label="기기 파일">
+      ${make?`<label class="btn rs-add">기기 파일 사본 편집<input type="file" data-rs-edit-file accept=".xlsx,.zip,.fopatch,.csv,.tsv,.txt"></label>`:file('기기 파일로 새 게임',true)}
+      ${file('파일 가져오기')}
+    </div>`}
+  </div>`;
   const body=board?`<section class="card rs-card hub-panel ui-scroll" aria-label="공유 게시판">${hubView()}</section>`:
     make?rsMakeView(s):rsLocalView(s);
   return `<div class="gut"><div class="wrap rs-wrap rs-home${board?' hub-wrap':make?' rs-create':' rs-local'}">
-    <button class="lnk tsback" data-a="tsGo" data-v="mode">← 시작 방식</button>
+    <button class="lnk tsback" data-a="tsGo" data-v="${s.fromMain?'main':'mode'}">← ${s.fromMain?'처음 화면':'시작 방식'}</button>
     <div class="row between rs-title"><h2 class="ts-h">${make?'로스터 만들기':'로스터 모드'}</h2>
-    ${make?'<button class="lnk" data-a="rsGuide">만드는 법</button>':'<button class="btn primary rs-make" data-a="rsTab" data-v="make">＋ 로스터 만들기</button>'}</div>
+    <div class="row">${s.fromMain&&!make?`<button class="lnk" data-a="rsOptions" aria-expanded="${!!s.options}">시작 설정</button>`:''}
+    <button class="lnk" data-a="rsGuide">사용법</button></div></div>
+    ${s.fromMain&&!make&&s.options?`<div class="row rs-main-options">
+      <label>난이도 <select data-rs-pref="sdiff">${[['soft','쉬움'],['norm','보통'],['hard','어려움']].map(([k,l])=>`<option value="${k}"${k===(UI.diff||'norm')?' selected':''}>${l}</option>`).join('')}</select></label>
+      <label>인구 추세 <select data-rs-pref="spop">${['dec','flat','grow','boom'].map(k=>`<option value="${k}"${k===(UI.popTr||'grow')?' selected':''}>${POP_TR[k].l}</option>`).join('')}</select></label>
+    </div>`:''}
     ${nav}${body}
   </div></div>${rsGuideView()}`;
 }
@@ -176,11 +193,12 @@ function rsMakeView(s){
   const tools=[['','기본 명단으로 시작','게임의 선수와 구단을 직접 고칩니다.'],['table','선수 표 붙여넣기','복사한 표나 엑셀·CSV로 만듭니다.'],['ai','AI로 만들기','원하는 구단의 자료를 요청하고 결과를 확인합니다.'],['pictures','사진으로 시작하기','선수·코치 사진과 구단 로고를 연결합니다.']];
   return `<section class="card rs-card rs-workshop ui-scroll" aria-label="로스터 제작">
     <label class="rs-year"><b>시작 시즌</b>${rsYearPicker('data-rs-year',y,'새 명단 기준 시즌')}</label>
+    <div class="row"><button class="btn primary" data-a="rseGuided">제작 도우미로 시작</button><span class="small muted">구단 선택부터 사진·기록 확인, 공유까지</span></div>
     <div class="rs-methods">${tools.map(([v,t,d])=>`<button data-a="${v?'rsQuick':'rseNew'}"${v?' data-v="'+v+'"':''}><b>${t}</b><span>${d}</span></button>`).join('')}</div>
     <div class="rs-downloads"><b>엑셀로 만들기</b>
       <div class="row rs-dl"><button class="btn small" data-a="rsSimple">양식 받기</button><button class="btn small" data-a="rsBase"${w?.j?'':' disabled'}>기본 선수 목록 받기</button><button class="btn small" data-a="rsTemplate">능력치 빈 양식</button></div>
       ${w?.busy?`<span class="small muted" role="status">${y}시즌 기본 명단 준비 중 <b data-rspct>${Math.max(1,Math.round((s.pct||0)*100))}%</b></span>`:''}
-      <p class="small muted">사진 폴더가 포함된 양식에 작성한 뒤 위의 ‘파일 열기’로 확인하세요.</p>
+      <p class="small muted">사진 폴더가 포함된 양식에 작성한 뒤 위의 ‘파일 가져오기’로 확인하세요.</p>
     </div>
     ${s.bad&&s.msg?`<p class="small bad" role="alert">${esc(s.msg)}</p>`:''}
   </section>`;
@@ -192,7 +210,7 @@ function rsLocalView(s){
     <section class="card rs-card ui-scroll" aria-label="내 로스터">
       ${rsLibView(s)}
       ${s.lib?.length?'<p class="small muted">로스터 이름을 누르면 명단이 보입니다.</p>':''}
-      <div class="row between"><button class="lnk" data-a="rsGuide">사용법</button><button class="lnk" data-a="tsGo" data-v="fopatch">패치 파일로 시작</button></div>
+      <details class="rs-fine small muted"><summary>일부만 바꾼 패치 파일</summary><button class="lnk" data-a="tsGo" data-v="fopatch">패치 파일로 시작</button></details>
     </section>
     ${detail?`<section class="card rs-card rs-result ui-scroll" aria-label="선택한 로스터">
       ${w?.busy?`<div class="small" role="status">${s.y}시즌 리그 준비 중 <b data-rspct>${Math.max(1,Math.round((s.pct||0)*100))}%</b></div>`:''}

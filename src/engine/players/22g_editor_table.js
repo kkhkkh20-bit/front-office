@@ -6,12 +6,12 @@
  - Pure helpers (no DOM, no RNG, G untouched until edtApply) so rule tests can check paste mapping, cell checks and undo. */
 const EDT_RK={B:['con','pow','eye','spd','def','vit'],P:['stf','ctl','sta']};
 /* Owner additions 12-12: injury and 소속 columns for every club and free agents; then "almost every player value" in groups (table chips). */
-const EDT_X={twsty:'겸업 특성',rsTenure:'현 구단 1군 시즌',rsCount:'현재 인정',rsState:'경력 기준',pop:'팬 인기',...Object.fromEntries(EDR_POS.map(k=>['px.'+k,POSK[k]+' 경험'])),team:'소속',injNow:'부상',injDays:'부상 남은 일',injClear:'회복',subPos:'서브 포지션',styFix:'고정 특성',recNow:'올해 기록',clrStats:'기록 지우기'};
+const EDT_X={mlbInterest:'메이저 선호도',twsty:'겸업 특성',rsTenure:'현 구단 1군 시즌',rsCount:'현재 인정',rsState:'경력 기준',pop:'팬 인기',...Object.fromEntries(EDR_POS.map(k=>['px.'+k,POSK[k]+' 경험'])),team:'소속',injNow:'부상',injDays:'부상 남은 일',injClear:'회복',subPos:'서브 포지션',styFix:'고정 특성',recNow:'올해 기록',clrStats:'기록 지우기'};
 const EDT_FA='fa';
 const EDT_GROUPS=[['basic','기본'],['abil','능력'],['det','세부'],['pers','성격'],['body','몸'],['sty','특성'],['ct','계약'],['rec','기록']];
 function edtCols(g,tid,grp){ g=g==='P'?'P':'B'; const fa=tid===EDT_FA, L=k=>[k,edtLabel(k)];
   const G0={basic:['team','age',...(fa?[]:['no']),...(g==='B'?['pos','subPos']:[]),'hand','school','edu','nat'],abil:[...EDT_RK[g].map(k=>'r.'+k),'pot'],det:rt2EdKeys(g==='P'),
-    pers:['mor',...Object.keys(EDR_PERS).map(k=>'pers.'+k)],body:['injNow','injDays','injClear','inj','fat'],sty:['styFix','sty'],
+    pers:['mor','mlbInterest',...Object.keys(EDR_PERS).map(k=>'pers.'+k)],body:['injNow','injDays','injClear','inj','fat'],sty:['styFix','sty'],
     ct:[...(fa?[]:['sal','yrs','multi','copt']),'svc',...(fa?[]:['rsy','fEnd']),'mil','milY'],rec:['recNow','clrStats']};
   if(grp==='fran'&&!fa&&G?.rosterSet?.y)return ['name','rsTenure','rsCount','rsState'].map(L);
   const keys=grp&&G0[grp]?G0[grp]:EDT_GROUPS.flatMap(([k])=>G0[k]);
@@ -22,17 +22,17 @@ const edtLabel=k=>k.startsWith('rx.')?rt2Label(k.slice(3)):EDT_X[k]||(EXL_BULK.f
 const EDT_HINT={pop:'0~100. 팬 투표·스타 대우·계약 기대치에 영향을 줍니다. 리그·글로벌 명성은 경력으로 계산합니다.',team:'다른 구단이나 자유계약으로 옮깁니다(명단·이동 기록·라인업 정리).',injDays:'다 나을 때까지 남은 날. 0으로 하려면 회복을 켭니다.',injClear:'켜고 적용하면 지금 부상이 바로 낫습니다.',
   styFix:'숨은 타격 성향으로 정해져 바꿀 수 없습니다.',sty:'경기 확률(타구 방향·볼넷·삼진·도루 등)을 바꿉니다. 쉼표로 구분.',recNow:'올해 1군·퓨처스 출장 경기 수.',clrStats:'켜고 적용하면 올해 기록 줄을 지웁니다(통산·과거 시즌은 그대로).',
   name:'이름만 바뀌고 편집 표시는 붙지 않습니다.',age:'성장·노쇠·은퇴 시기에 영향.',pot:'성장할 수 있는 한계.',nat:'외국인 선수 소개 문구에 쓰입니다.'};
-const edtHint=k=>k==='rsTenure'&&G?.rosterSet?.y?`${G.rosterSet.y-1}년까지 현 구단 1군 총 시즌입니다. 자동은 연도별 출전 기록을 셉니다. 시작 후 기록과 FA 연수는 유지합니다.`:k.startsWith('rx.')?RT2_HINT[k.slice(3)]||'':k.startsWith('px.')?'0~100. 50 이상이면 그 위치를 맡을 수 있고, 높을수록 수비 손해가 적습니다. 0이면 경험 없음.':EDT_HINT[k]||(k.startsWith('r.')?'경기 시뮬레이션의 해당 능력.':(EXL_BULK.find(c=>c[0]===k)||[])[2]||'');
+const edtHint=k=>k==='mlbInterest'?'국내 선수의 메이저 도전 의향. 0~100 또는 자동. 포스팅·해외 FA와 트레이드 제안에 반영됩니다.':k==='rsTenure'&&G?.rosterSet?.y?`${G.rosterSet.y-1}년까지 현 구단 1군 총 시즌입니다. 자동은 연도별 출전 기록을 셉니다. 시작 후 기록과 FA 연수는 유지합니다.`:k.startsWith('rx.')?RT2_HINT[k.slice(3)]||'':k.startsWith('px.')?'0~100. 50 이상이면 그 위치를 맡을 수 있고, 높을수록 수비 손해가 적습니다. 0이면 경험 없음.':EDT_HINT[k]||(k.startsWith('r.')?'경기 시뮬레이션의 해당 능력.':(EXL_BULK.find(c=>c[0]===k)||[])[2]||'');
 /* display value -> internal 20-80 (same as the editor form's edrUnDv) */
 function edtUnDv(v){ v=+v; if(!Number.isFinite(v))return NaN; if(dv20())return clamp(v-50+DV_K,20,80); let lo=20,hi=80; if(v<=dvRaw(lo))return lo; if(v>=dvRaw(hi))return hi;
   for(let i=0;i<40;i++){ const m=(lo+hi)/2; if(dvRaw(m)<v)lo=m; else hi=m; } return Math.round((lo+hi)/2*10)/10; }
 /* players in table order (OVR high first). tid 'fa' = free agents */
 function edtRoster(tid){ return tid===EDT_FA?Object.values(G.players).filter(p=>isFree(p)):exlBulkRoster(tid); }
 function edtRows(tid,g){ return edtRoster(tid).filter(p=>p.r&&!!p.isP===(g==='P')).sort((a,b)=>ovr(b)-ovr(a)||a.id-b.id); }
-const edtHurt=p=>(p.injOut||0)>0;
+const edtHurt=p=>p.injOut>0||!!p.pain;
 /* secondary positions = fielding positions with experience 50+ (78_positions: 50 = can play there) */
 const edtSubPos=p=>p.isP?'':Object.entries(pexpOf(p)).filter(([k,v])=>k!==p.pos&&POS_F.includes(k)&&v>=50).sort((a,b)=>b[1]-a[1]).map(([k])=>POSK[k]).join('·');
-function edtCell(p,k){ if(k.startsWith('rx.')){ const v=rt2Applies(p,k.slice(3))?rt2Val(p,k.slice(3)):null; return v==null?'':String(dv(v)); } if(edtIsR(k)){ const v=k==='pot'?p.pot:k==='twpot'?p.tw?.pot:k.startsWith('twr.')?p.tw?.r?.[k.slice(4)]:p.r?.[k.slice(2)]; return v==null?'':String(dv(v)); }
+function edtCell(p,k){ if(k==='mlbInterest')return p.foreign?'':p.rsMlb!=null?String(p.mlb):'자동'; if(k.startsWith('rx.')){ const v=rt2Applies(p,k.slice(3))?rt2Val(p,k.slice(3)):null; return v==null?'':String(dv(v)); } if(edtIsR(k)){ const v=k==='pot'?p.pot:k==='twpot'?p.tw?.pot:k.startsWith('twr.')?p.tw?.r?.[k.slice(4)]:p.r?.[k.slice(2)]; return v==null?'':String(dv(v)); }
   if(k==='twsty')return edrTwStyText(p);
   if(k==='rsTenure'||k==='rsCount'||k==='rsState'){
     if(!G?.rosterSet?.y||p.team==null||p.foreign||p.prospect||p.fdPool)return '';
@@ -40,20 +40,21 @@ function edtCell(p,k){ if(k.startsWith('rx.')){ const v=rt2Applies(p,k.slice(3))
     const n=franYrs(p,p.team);
     return k==='rsCount'?n+'시즌':n>=FRAN_YRS?FRAN_YRS+'시즌 충족':(FRAN_YRS-n)+'시즌 부족';
   }
-  if(k==='team')return p.team==null?EDT_FA:String(p.team); if(k==='inj')return String(edrInjV(p)); if(k==='injDays')return edtHurt(p)?String(p.injOut):'';
+  if(k==='team')return p.team==null?EDT_FA:String(p.team); if(k==='inj')return String(edrInjV(p)); if(k==='injDays')return p.injOut>0?String(p.injOut):'';
   if(k==='pop')return String(Math.round(p.pop||0)); if(k.startsWith('px.'))return p.isP?'':String(pexpOf(p)[k.slice(3)]||0);
   if(k==='subPos')return edtSubPos(p); /* 12-13: read-only list; edited per position in the player window (px.*) */
-  if(k==='injClear'||k==='clrStats')return ''; if(k==='injNow')return edtHurt(p)?injNow(p):'';
+  if(k==='injClear'||k==='clrStats')return ''; if(k==='injNow')return p.injOut>0?injNow(p):edrInjState(p);
   if(k==='styFix')return (edrStyFixed(p)).map(x=>PLAY_STYLE[x].l).join(', ');
   if(k==='recNow'){ const n=(p.hist||[]).filter(h=>h.y===G.year&&h.src!=='import').reduce((a,h)=>a+(h.g||0),0); return n?n+'경기':''; }
   return exlText(exlBulkCells(p)[k]); }
 /* cells the table shows as read-only */
 function edtLocked(p,k){ if(!p)return true;
+  if(k==='mlbInterest')return !!p.foreign;
   if(k==='rsTenure')return !!edrFranWhy(p);
   if(k==='rsCount'||k==='rsState')return true; if(k==='twpot'||k==='twsty')return !p.tw?.r; if(k.startsWith('twr.'))return p.tw?.r?.[k.slice(4)]==null; if(k.startsWith('rx.'))return !rt2Applies(p,k.slice(3)); if(k==='subPos'||k==='injNow'||k==='styFix'||k==='recNow')return true; if(k.startsWith('px.')&&(p.isP||k.slice(3)===p.pos))return true;
   if(k==='clrStats')return !(p.hist||[]).some(h=>h.y===G.year&&h.src!=='import'); if((k==='mil'||k==='milY'||k==='svc')&&p.foreign)return true;
   if((k==='rsy'||k==='fEnd')&&(!p.foreign||p.team==null))return true; if((k==='multi'||k==='copt')&&(p.foreign||p.team==null))return true; if(k==='nat'&&!p.foreign)return true; if(k.startsWith('r.')&&p.r?.[k.slice(2)]==null)return true; if((k==='school'||k==='edu')&&p.foreign)return true;
-  if((k==='injDays'||k==='injClear')&&!edtHurt(p))return true; if(p.team==null&&['no','sal','yrs'].includes(k))return true;
+  if((k==='injDays'&&!(p.injOut>0))||(k==='injClear'&&!edtHurt(p)))return true; if(p.team==null&&['no','sal','yrs'].includes(k))return true;
   if(k==='yrs'&&(p.foreign||!p.faC))return true; if(k==='pos'&&p.isP)return true; if(k==='team'&&(p.foreign||p.prospect||p.fdPool))return true; return false; }
 const EDT_LOCK_WHY={yrs:'다년 계약 선수만 고칠 수 있습니다.',school:'국내 선수만 넣습니다.',edu:'국내 선수만 넣습니다.',pos:'투수의 포지션은 바꿀 수 없습니다.',
   injDays:'지금 다친 선수만 고칠 수 있습니다.',clrStats:'올해 기록이 없습니다.',mil:'외국인 선수는 병역이 없습니다.',milY:'외국인 선수는 병역이 없습니다.',svc:'외국인 선수는 FA 연수가 없습니다.',
@@ -67,7 +68,7 @@ function edtErr(p,k,v){ if(!p)return '선수를 찾을 수 없습니다.'; const
   if(edtIsR(k)){ const n=edrNum(s), lo=dv(20), hi=dv(80); if(!Number.isFinite(n)||n<lo||n>hi)return `${lo}~${hi} 사이 숫자로 넣어 주세요.`; return ''; }
   if(k==='clrStats')return s==='1'?'':'기록 지우기는 켜기만 할 수 있습니다.'; if(k==='twsty')return edrTwStyParse(p,s).err;
   if(k==='multi'&&!/^[YN]$/i.test(s))return 'Y 또는 N으로 넣어 주세요.';
-  if(['inj','fat','mor','sty','copt','svc','rsy','mil','milY','pop'].includes(k)||k.startsWith('pers.')||k.startsWith('px.'))return edrFieldErr(p,k,s);
+  if(['inj','fat','mor','mlbInterest','sty','copt','svc','rsy','mil','milY','pop'].includes(k)||k.startsWith('pers.')||k.startsWith('px.'))return edrFieldErr(p,k,s);
   if(k==='injDays'){ const n=edrNum(s); return Number.isInteger(n)&&n>=1&&n<=EDR_INJ_DAYS?'':`1~${EDR_INJ_DAYS}일 정수로 넣어 주세요. 다 나으려면 회복을 고르세요.`; }
   if(k==='injClear')return s==='1'?'':'회복은 켜기만 할 수 있습니다.';
   if(k==='team'){ const to=s===EDT_FA?null:/^\d+$/.test(s)&&G.teams[+s]?+s:undefined; if(to===undefined)return '옮길 구단을 다시 골라 주세요.'; return edrMoveWhy(p,to); }
@@ -151,7 +152,7 @@ function edtFilter(L,F){ if(!F)return L; const a0=edtNum(F.age0), a1=edtNum(F.ag
     if(F.fr==='f'&&!p.foreign)return false; if(F.fr==='d'&&p.foreign)return false; return true; }); }
 /* numeric fields: add/subtract and percent apply to these */
 const edtIsNum=k=>edtIsR(k)||k.startsWith('pers.')||k.startsWith('px.')||['age','no','sal','yrs','mor','fat','inj','injDays','copt','svc','rsy','fEnd','milY','pop'].includes(k);
-const EDT_BULK_SKIP=new Set(['rsTenure','rsCount','rsState','subPos','name','injNow','styFix','recNow']);
+const EDT_BULK_SKIP=new Set(['mlbInterest','rsTenure','rsCount','rsState','subPos','name','injNow','styFix','recNow']);
 const edtStyKeysOf=v=>{ const t=String(v??'').trim(); if(!t||t==='없음')return []; return t.split(/[,·\/;]/).map(x=>x.trim()).map(x=>Object.keys(PLAY_STYLE).find(k=>k===x||PLAY_STYLE[k].l===x)).filter(Boolean); };
 const edtStyText=L=>L.length?L.map(k=>PLAY_STYLE[k].l).join(', '):'없음';
 /* op {k, mode:'set'|'add'|'pct'|'styAdd'|'styDel', v}. Returns {n, skip:[{name,why}]}; the cells still pass edtErr/edtCheck before 적용. */

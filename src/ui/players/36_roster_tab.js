@@ -135,7 +135,7 @@ function rosterView(){
       `<div class="depth-stack" data-wsl="포지션 배치도 · 부상">${field+FS.injC}</div><div class="depth-stack" data-wsl="1군 · 2군">${lists}</div>`;
     return headX+bar+switcher+content;
   }
-  if(it.cur==='gplan'&&own)return headX+bar+gpView(); /* 12-06g 경기 운영 계획 (46_game_plan) */
+  if(it.cur==='gplan'&&own)return headX+gpView(); /* 12-06g 경기 운영 계획 (46_game_plan) */
   if(it.cur==='plan'&&own)return headX+bar+(fmOn()?planFM():plannerCard()); /* PC: FM식 선수단 계획표(25_squad_glance.js) */
   if(it.cur==='mil'&&tid===G.user)return headX+bar+milView();
   if(it.cur==='sat'&&own)return headX+bar+satView();
@@ -250,7 +250,7 @@ function rSeaY(season=UI.rsea){ return season==='prev'?statY()-1:statY(); }
 function carLine(p,lvl){ const hs=(p.hist||[]).filter(h=>h.src!=='import'&&h.lvl===lvl&&!h.y2); if(!hs.length)return null; const t=Object.assign({},hs[0]); for(const h of hs.slice(1))addTo(t,h); t.y=hs[hs.length-1].y; t.car=true; return t; }
 function rline(p,season=UI.rsea){ { const R=rseaRecent(season); if(R)return statY()===G.year?glLine(p,R[1]):null; } if(season==='car')return carLine(p,'1군')||carLine(p,'퓨처스'); const y=rSeaY(season); return seasonTotal(p,y,'1군')||seasonTotal(p,y,'퓨처스'); }
 function rstat(p,k,season=UI.rsea,readOnly=false){ const h=rline(p,season); if(!h)return null;
-  if(h.recent&&['war','wrc','rbi','sb','gs','w','l','sv','hld','r','cs'].includes(k)&&!(p.isP&&k==='r'))return null; if(p.isP&&k==='r')return h.recent?h.r:pitRuns(h.car?(p.hist||[]).filter(x=>x.src!=='import'&&x.lvl===h.lvl&&!x.y2):seasonRows(p.hist||[],h.y,h.lvl,false,null,false)); /* 12-15 runs allowed: '-' when any row predates the counter */ /* 경기별 기록에 없는 값 */
+  if(h.recent&&['war','wrc','rbi','sb','gs','w','l','sv','hld','r','cs'].includes(k)&&!(p.isP&&k==='r'))return null; if(p.isP&&k==='r'){ if(h.recent)return h.r; const x=pitRunsSeen(rRunRows(p,h)); return x?x.v:null; } /* 12-16: runs counted so far; the cell marks a partial count with * (rRunPart) */ /* 경기별 기록에 없는 값 */
   if(k==='war'){
     const base=twReal(p), other=twOther(base);
     if(other&&h.car)return sum(twRowsBoth(base).filter(([x])=>x.lvl===h.lvl&&!x.y2).map(([x,q])=>wOf(x,q)));
@@ -259,6 +259,8 @@ function rstat(p,k,season=UI.rsea,readOnly=false){ const h=rline(p,season); if(!
   }
   if(p.isP){ const r=pRate(h); return {g:h.g||0,gs:h.gs||0,ip:h.outs,era:h.outs?r.era:null,whip:h.outs?r.whip:null,w:h.w||0,l:h.l||0,sv:h.sv||0,hld:h.hld||0,er:h.er||0,so:h.so,bb:h.bb,k9:h.outs?r.k9:null,bb9:h.outs?r.bb9:null,h:h.h||0,hra:h.hr||0,fip:fipOf(h)}[k]; }
   if(k==='wrc')return h.pa?wrcPlus(h,h.y):null; const r=bRate(h); return {g:h.g||0,pa:h.pa,ab:h.ab||0,avg:h.pa?r.avg:null,obp:h.pa?r.obp:null,slg:h.pa?r.slg:null,ops:h.pa?r.ops:null,hr:h.hr,rbi:h.rbi,sb:h.sb,bb:h.bb,so:h.so,bbk:h.so?h.bb/h.so:(h.bb?9:null),h:h.h||0,d:h.d||0,r:h.r||0,cs:h.cs||0}[k]; }
+function rRunRows(p,h){ return h.car?(p.hist||[]).filter(x=>x.src!=='import'&&x.lvl===h.lvl&&!x.y2):seasonRows(p.hist||[],h.y,h.lvl,false,null,false); }
+function rRunPart(p,season){ const h=rline(p,season); if(!h||h.recent)return false; const x=pitRunsSeen(rRunRows(p,h)); return !!(x&&x.part); }
 function rfmt(k,v,p){ if(v==null)return '-';
   if(['avg','obp','slg','ops'].includes(k)){ const s=fmt3(v); if(k==='ops'){ const c=v>=.9?'var(--good)':v>=.78?'var(--r50)':v<.62?'var(--bad)':'inherit'; return `<b style="color:${c}">${s}</b>`; } return s; }
   if(k==='era'){ const c=v<=3.3?'var(--good)':v<=4.2?'var(--r50)':v>=5.8?'var(--bad)':'inherit'; return `<b style="color:${c}">${v.toFixed(2)}</b>`; }
@@ -438,7 +440,7 @@ function rosterTable(groups,pit,context){
       case 'mor':case 'cond':case 'fat':return `<td>${mine?playerStateIcon(p,k)+(k==='mor'?sqMark(p):''):'-'}</td>`; /* discontent grade mark (30b_squad_status) */ case 'arm':{ if(pub)return '<td>-</td>'; const r=armRatio(p), cd=consecDays(p,G.day+1); return `<td class="num ${r>=1.3?'bad':r>=1.1?'warn':''}" title="${esc(loadText(p))}">${Math.round(r*100)}%${cd>=2?` <i class="f">${cd}연투</i>`:''}</td>`; }
       case 'velo':return `<td class="num">${reportVelocity(p,rp)?.avg??'-'}</td>`; case 'conf':return `<td class="small">${esc(rp.conf||'-')}</td>`;
       case 'inj':return `<td class="small">${p.injOut>0?`${p.injOut}일 · ${dmd(G.day+p.injOut)} 복귀`:'-'}</td>`; case 'ct':return `<td class="small" title="${esc(tContract(p))}">${esc(tContract(p))}</td>`; case 'org':return `<td class="small"><span class="org">${esc(originOf(p))}</span></td>`;
-      default:if(k.startsWith('t_')){ const v=rTool(rp,k.slice(2),p); return `<td>${v==null?'-':rchipG(v,rp.exact)}</td>`; } return `<td>${rfmt(k,rstat(p,k,season,pub),p)}${fut&&k===(pit?'era':'ops')?' <i class="f">F</i>':''}</td>`; } };
+      default:if(k.startsWith('t_')){ const v=rTool(rp,k.slice(2),p); return `<td>${v==null?'-':rchipG(v,rp.exact)}</td>`; } return `<td>${rfmt(k,rstat(p,k,season,pub),p)}${pit&&k==='r'&&rRunPart(p,season)?'<i class="f" title="12월 15일 업데이트 뒤 경기만 센 실점">*</i>':''}${fut&&k===(pit?'era':'ops')?' <i class="f">F</i>':''}</td>`; } };
     const picking=ctx.pair&&mine&&!pub, picked=picking&&ctx.pair.ids.includes(p.id);
     const name=`<span class="rt-player-name" title="${esc(p.name)}">${esc(p.name)}</span>`;
     const bio=overview?[keys.includes('pos')?rosterPosition(p,pos):'',keys.includes('age')?p.age+'세':''].filter(Boolean).map(v=>`<span>${v}</span>`).join(' '):'';
@@ -453,7 +455,7 @@ function rosterTable(groups,pit,context){
     }
     for(const p of arr)allR.push({p,g,pos:posf?posf(p):null});
   }
-  const rpC=new Map(); const rpv=p=>{ if(!rpC.has(p.id))rpC.set(p.id,scoutReport(p)); return rpC.get(p.id); };
+  const rpC=new Map(); const rpv=p=>{ if(!rpC.has(p.id))rpC.set(p.id,pub?leagueCurrentReport(p):scoutReport(p)); return rpC.get(p.id); };
   const val=x=>{ const p=x.p; switch(sk.k){ case 'name':return p.name; case 'no':{ const j=p.team!=null?(pub?noAt(p,p.team):jno(p)):null; return j==null?null:-Number(j); } case 'pos':return p.isP&&x.pos?x.pos:posLabel(p); case 'age':return p.age; case 'cur':return rpv(p).cur; case 'fut':return rpv(p).ofp??0; case 'mor':return p.mor??60; case 'cond':return p.team===G.user?condOf(p):null; case 'fat':return p.fat||0; case 'arm':return armRatio(p); case 'sal':return p.sal; case 'inj':return p.injOut||0; case 'velo':return reportVelocity(p,rpv(p))?.avg??null; case 'conf':return -(rpv(p).sd||99); default:{ if(sk.k.startsWith('t_'))return rTool(rpv(p),sk.k.slice(2),p); const v=rstat(p,sk.k,season,pub); return v==null?null:v; } } };
   const asc=sk&&pit&&['era','whip','l','bb9','fip','hra','r','er'].includes(sk.k);
   if(sk)allR.sort((a,b)=>{ const va=val(a),vb=val(b); if(va==null&&vb==null)return 0; if(va==null)return 1; if(vb==null)return -1; const c=typeof va==='string'?va.localeCompare(vb):va-vb; let s=sk.dir<0?-c:c; if(asc)s=-s; return s; });

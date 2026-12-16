@@ -104,9 +104,11 @@ function aiStarValue(t,p,rec,base){
   if(!rec||!faRzOn())return base;
   const premium=aiStarPlan(t,p,aiCoreGrade(p));
   if(!premium)return base;
+  // A fit premium is already in the scout quote. Only apply any excess.
+  const uplift=Math.max(1,(1+premium)/(1+(rec.wFit||0)));
   const worth=faWorth(t,p,rec.y||p.ask.years);
   const ceiling=Math.min(salCeil(),vetValue(p,rec.y||p.ask.years),worth*1.12);
-  return Math.max(base,Math.floor(Math.min(base*(1+premium),ceiling)/5)*5);
+  return Math.max(base,Math.floor(Math.min(base*uplift,ceiling)/5)*5);
 }
 function aiStarQuote(t,p,rec,mine,best,grade){
   if(!aiStarPlan(t,p,grade))return null;
@@ -240,7 +242,7 @@ function aiImportRunIn(tid,p,q,h){
   const gap=left>1?6:8;
   if(fScoreBy(tid,q)<ovr(p)+gap||fAiEst(tid,q)<ovr(p)+gap)return false;
   const t=team(tid),rank=standingsNow().findIndex(r=>r.tid===tid)+1;
-  if(!rank||rank>5||planOf(t)==='tight'||!aiMarketReady(t))return false;
+  if(!rank||raceEqT(tid,rank)>5||planOf(t)==='tight'||!aiMarketReady(t))return false; /* two leagues: in a league playoff place (plan stage 4) */
   return aiCashFree(t)>=Math.round(Math.min(fNewCap(),q.ask)*remainFrac(tid));
 }
 

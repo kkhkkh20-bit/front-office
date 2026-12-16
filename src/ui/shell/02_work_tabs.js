@@ -172,10 +172,11 @@ function mgrBody(){
 /* 지금 빠져 있거나 복귀 뒤 실전으로 기량을 되찾는 중인 우리 선수 */
 function injNowList(){ const L=[]; for(const p of Object.values(G.players)){ if(p.team!==G.user||p.joinY>G.year)continue; const I=p.injK&&INJ[p.injK], sv=milServing(p)?p.mil.unit+' 복무 중 · ':''; /* 육성선수·상무 복무 선수도 의무 명단에(검수 11-09zy) */
     if(p.injOut>0)L.push({p,st:'out',t:`${sv}${I?I.part+' ':''}부상 · 복귀까지 ${p.injOut}일(${dmd(G.day+p.injOut)} 예상)`,n:p.injOut});
-    else { const fx=(p.injFx||[]).find(injFxOpen); if(fx)L.push({p,st:'rec',t:`${sv}${p.susp>G.day?'출장 정지 중':p.frehab?'외국인 재등록 대기':p.hold?'연봉 미계약으로 출전 불가':'출전 가능'} · ${fx.n||'부상'} 뒤 ${(fx.got||0)>=fx.need?'실전량은 채움 · 한 해 성장 한도에 걸려 남은 기량은 다음 해에 되찾음':`실전 회복 중 ${Math.round((fx.got||0)/fx.need*100)}%(뛰면서 기량을 되찾음)`}`,n:-1}); } }
+    else { const open=(p.injFx||[]).filter(injFxOpen), fx=open.find(x=>(x.got||0)<x.need)||open[0]; if(fx)L.push({p,st:'rec',t:`${sv}${p.susp>G.day?'출장 정지 중':p.frehab?'외국인 재등록 대기':p.hold?'연봉 미계약으로 출전 불가':'출전 가능'} · ${fx.n||'부상'} 뒤 ${(fx.got||0)>=fx.need?'실전량은 채움 · 한 해 성장 한도에 걸려 남은 기량은 다음 해에 되찾음':`실전 회복 중 ${injFxPct(fx)}%(뛰면서 기량을 되찾음)`}`,n:-1}); } }
   return L.sort((a,b)=>b.n-a.n); }
+function medStatusList(IL){ return `<div class="list">${IL.map(x=>`<button class="item" data-a="player" data-v="${x.p.id}"><span class="nm">${esc(x.p.name)} <span class="small muted">${posLabel(x.p)} · ${x.p.age}세</span> ${x.st==='out'?'<span class="pill bad">이탈</span>':x.st==='pain'?'<span class="pill warn">치료 중</span>':'<span class="pill warn">회복 중</span>'}</span><span class="sub">${esc(x.t)}</span></button>`).join('')}</div>`; }
 function medBody(){ const IL=injNowList();
-  return `<div class="eyebrow">지금 부상 · 회복 중 ${IL.length}명</div>${IL.length?`<div class="list">${IL.map(x=>`<button class="item" data-a="player" data-v="${x.p.id}"><span class="nm">${esc(x.p.name)} <span class="small muted">${posLabel(x.p)} · ${x.p.age}세</span> ${x.st==='out'?'<span class="pill bad">이탈</span>':'<span class="pill warn">회복 중</span>'}</span><span class="sub">${esc(x.t)}</span></button>`).join('')}</div>`:'<p class="small muted">지금 빠져 있는 선수가 없습니다.</p>'}
+  return `<div class="eyebrow">지금 부상 · 회복 중 ${IL.length}명</div>${IL.length?medStatusList(IL):'<p class="small muted">지금 빠져 있는 선수가 없습니다.</p>'}
   <div class="eyebrow">부상 방지 프로그램</div>
   <div class="chips prevc">${PREV.map((x,i)=>`<button data-a="setPrev" data-v="${i}" class="${G.med.prev===i?'on':''}">${x.l}<small>${x.c?`연 ${money(x.c)}`:'비용 없음'}</small></button>`).join('')}</div>
   <p class="small muted">연 ${money(PREV[G.med.prev].c)} · ${PREV[G.med.prev].m<1?`경기 중 부상 위험 ${effWord(1-PREV[G.med.prev].m,.25,.15)} 감소`:'부상 위험 그대로'}</p>

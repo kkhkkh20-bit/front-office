@@ -47,7 +47,7 @@ function cwSec(){ const B=bossOf(G.user); return ['youth','star','crowd','money'
 function cwSt(){ const c=G.cw||(G.cw={}); if(c.y!==G.year){ c.y=G.year; c.n=0; c.last={}; c.lastD=-99; c.gift=0; c.nw={}; c.psN=0; } c.hist=c.hist||[]; c.nw=c.nw||{}; return c; }
 function cwOn(){ return !!(G&&!G.unemp&&!G.gameOver&&G.user!=null&&!team(G.user).indie); }
 function cwActorMatches(who,tid,person){const actor=gmCompanion(who==='ceo'?'ceo':'owner',tid??G.user);return !!actor&&(tid==null||tid===G.user)&&(person==null||actor.id===person);}
-function cwNm(who){ const B=bossOf(G.user); return who==='ceo'?`${B.ceo.name} 사장`:`${B.own.name} 회장`; }
+function cwNm(who){ const B=bossOf(G.user); return who==='ceo'?`${B.ceo.name} 사장`:`${B.own.name} 구단주`; }
 function cwFrom(who){ return who==='ceo'?'사장실':'구단주실'; }
 const cwPct=x=>Math.floor(x*1000+1e-6)/10+'%'; /* 반올림하면 89.5%가 90%로 보여 목표를 넘은 것처럼 보인다(검수 11-09zzd) */
 
@@ -74,7 +74,7 @@ function cwBadF(){ return foreignOf(G.user).filter(p=>{ const h=seasonTotal(p,G.
 function cwHomeAtt(){ const A=G.sea&&G.sea.att&&G.sea.att[G.user]; const cap=stadCap(G.user); if(!A||!A.n)return {n:0,avg:0,ratio:0,so:0,cap}; const a=Math.round(A.sum/A.n); return {n:A.n,avg:a,ratio:a/cap,so:A.so||0,cap}; }
 function cwNextHome(from,to){ for(let d=from;d<=to;d++){ const gs=G.cal.sched[d]; if(gs&&gs.some(m=>m[0]===G.user))return d; } return null; }
 function cwGb(a,b){ return ((a.w-b.w)+(b.l-a.l))/2; }
-function cwRaceOn(){ const st=standingsNow(); const i=st.findIndex(x=>x.tid===G.user); if(i<0)return false; const me=st[i];
+function cwRaceOn(){ if(lg2Split()){ const r=raceInfo(G.user); return !!r&&((r.gbCut!=null&&r.gbCut<=2)||(r.idx<=3&&r.gbTop!=null&&r.gbTop<=2)); } /* two leagues: the league's postseason line and league lead (plan stage 2) */ const st=standingsNow(); const i=st.findIndex(x=>x.tid===G.user); if(i<0)return false; const me=st[i];
   if(i<=4&&st[5]&&cwGb(me,st[5])<=2)return true; if(i>4&&cwGb(st[4],me)<=2)return true; if(i<=2&&Math.abs(cwGb(st[0],me))<=2)return true; return false; }
 
 /* ---------- 초대: 하루 처리에서 ---------- */
@@ -166,11 +166,11 @@ function cwGift(tags){ const c=cwSt(); if(c.gift>=2)return null; const t=team(G.
   const r=R(); const k=bld.length&&r<.35?'fac':t.owner==='win'?(r<.6?'ops':'bonus'):t.owner==='profit'?(r<.7?'bonus':'ops'):(r<.6?'bonus':'ops');
   if(k==='fac'){ const b=G.fac.bld[bld[0]]; const amt=Math.round(b.c*.3); t.cash+=amt; const nm=(typeof FACI!=='undefined'&&FACI[bld[0]]&&FACI[bld[0]].l)||'시설'; return {k,t:`구단주 선물(${why}): 진행 중인 ${nm} 공사비의 30%인 ${money(amt)}을(를) 모기업이 대신 냈습니다. 구단 보유 현금이 그만큼 늘었습니다.`}; }
   if(k==='ops'){ const amt=300; const o=dobj(G.day); grantAdd({y:sponSeason(),mk:o.y*100+o.m,d:G.day,amt,pur:null,ok:true,by:'own',kind:'gift',st:'done',until:null}); grantApply(amt,'o'); return {k,t:`구단주 선물(${why}): 운영비 ${money(amt)} 추가 지원. 올해 모기업 지원 한도와 지원 목표가 그만큼 늘었습니다.`}; }
-  for(const q of playersOf(G.user).filter(q=>q.e1))q.mor=clamp((q.mor??60)+3,0,100); return {k:'bonus',t:`구단주 선물(${why}): ${B.own.name} 회장이 선수단 격려금을 개인적으로 냈습니다(구단 예산과 별개). 1군 선수단 기분 상승.`}; }
+  for(const q of playersOf(G.user).filter(q=>q.e1))q.mor=clamp((q.mor??60)+3,0,100); return {k:'bonus',t:`구단주 선물(${why}): ${B.own.name} 구단주가 선수단 격려금을 개인적으로 냈습니다(구단 예산과 별개). 1군 선수단 기분 상승.`}; }
 
 /* 구단주 한두 마디: 결과 한 줄 + 실제 기록에서 고른 한 줄(겉으로 보이는 것만, 성향에 따라 다르게) */
 function cwRemarks(rec,me,who,ms,tags){ const ow=team(G.user).owner; const ceo=who==='ceo'; const out=[];
-  out.push(ceo?(ms>0?'좋은 경기였습니다. 회장님께도 좋게 말씀드리겠습니다.':ms<=-5?'오늘은 보고드리기가 민망하네요.':ms<0?'아쉽습니다. 다음 경기는 이기겠죠.':'비겼네요. 쉽지 않은 경기였습니다.')
+  out.push(ceo?(ms>0?'좋은 경기였습니다. 구단주님께도 좋게 말씀드리겠습니다.':ms<=-5?'오늘은 보고드리기가 민망하네요.':ms<0?'아쉽습니다. 다음 경기는 이기겠죠.':'비겼네요. 쉽지 않은 경기였습니다.')
     :tags.includes('walkoff')?'끝내기라니! 이런 맛에 야구장에 오는 거예요.':tags.includes('snap')?'드디어 연패를 끊었군요. 오늘 오길 잘했어요.':ms>=6?'시원하게 이겼군요. 오늘 같은 경기를 자주 보고 싶어요.':ms>0?(ow==='profit'?'이겼으니 됐어요. 관중들 표정도 좋더군요.':'수고했어요. 이기는 경기는 늘 좋군요.'):ms<=-5?(ow==='win'?'이런 경기를 보려고 온 건 아니에요.':'관중들 보기 민망한 경기였어요.'):ms<0?'아쉽군요. 다음엔 이기는 걸 봅시다.':'비겼군요. 쉽지 않은 경기였어요.');
   const W=ceo?CW_W.ceo:CW_W[ow]||CW_W.win; const SW=ceo?{}:(CW_SECW[cwSec()]||{}); const C=[];
   for(const k of Object.keys(CW_RM)){ if(W[k]==null)continue; let x=null; try{ x=CW_RM[k](rec,me,ceo); }catch(e){} if(x)C.push([W[k]*(SW[k]||1)*(.7+R()*.6),x]); }
@@ -195,7 +195,7 @@ function cwMod(S){ S=S||G.cwS; if(!S)return 0; return S.ms>0?(S.tags.some(x=>x==
 /* 기존 승인 규칙은 신뢰에 선형으로 비례한다(ownOdds: 신뢰 80당 100%p, capexOdds: 70당 100%p). 보정만큼 신뢰를 잠깐 얹어 기존 함수를 그대로 부르고,
    함수가 바꾼 신뢰(반려 -1 등)만 남긴다 */
 function cwWithMod(scale,mod,fn){ const t=team(G.user); const b=t.trust, sh=mod*scale; t.trust=b+sh; let r; try{ r=fn(); }finally{ t.trust=clamp(b+(t.trust-(b+sh)),0,100); } return r; }
-function cwFireOdds(S){ const m=G.mgr[G.user]; const t=team(G.user); const rk=uRank(); return clamp(.3+(t.trust-50)/100+(rk>=7?.2:rk>=6?.1:0)+({win:.08,pr:0,profit:-.1}[t.owner]||0)-(m&&m.yrs>=2?.08:0)+cwMod(S)+cwRapMod(),.05,.9); }
+function cwFireOdds(S){ const m=G.mgr[G.user]; const t=team(G.user); const rk=raceEq(G.user,uRank()); return clamp(.3+(t.trust-50)/100+(rk>=7?.2:rk>=6?.1:0)+({win:.08,pr:0,profit:-.1}[t.owner]||0)-(m&&m.yrs>=2?.08:0)+cwMod(S)+cwRapMod(),.05,.9); }
 function cwFacPick(){ if(typeof FACI==='undefined'||!G.fac||!G.fac.it)return null; if(Object.keys(G.fac.bld||{}).length>=2)return null; const L=Object.keys(FACI).filter(k=>(G.fac.it[k]||0)<facMax(k)&&!(G.fac.bld||{})[k]).map(k=>({k,c:FACI[k].c[(G.fac.it[k]||0)+1]})); return L.sort((a,b)=>b.c-a.c)[0]||null; }
 function cwCapexLeft(){ const S=capexState(); return S.last.fac==null||G.day-S.last.fac>=60; }
 /* 건의할 수 있는 일: [키, 제목, 설명(승인 가능성 포함), 막힘 사유] */
@@ -206,7 +206,7 @@ function cwSuggOpts(S){ S=S||G.cwS; if(!S)return []; const mod=cwMod(S); const l
   else { L.push(['ops:1000','운영비 10억 증액 요청',`${od(ownOdds(1000,null))} · 반려되면 신뢰 조금 하락`,noL]);
     const fa=ownWhyFA()[0]; /* 계약할 수 있는 FA만(외부 FA 한도, 검수 11-09zzd) */
     if(fa)L.push(['fa:'+fa.id,`FA ${fa.name} 영입 자금 요청`,`${money(fa.ask.annual)} · ${od(ownOdds(fa.ask.annual,{k:'fa',pid:fa.id}))} · 목적대로 못 쓰면 신뢰 하락`,noL]);
-    const m=G.mgr[G.user]; if(m&&!m.interim)L.push(['fire',`${m.name} 감독 교체 건의`,`승인되면 바로 경질하고 구단주가 잔여 연봉 절반을 지원 · ${oddsTxt(cwFireOdds(S))} · 반려되면 신뢰 조금 하락, 감독 관계 악화`,(()=>{ const r=G.sea&&G.sea.rec&&G.sea.rec[G.user]||{w:0,l:0}, gp=r.w+r.l; return gp<20?'시즌 20경기를 치른 뒤 성적을 보고 건의할 수 있습니다':uRank()>=6||m.rel<40||r.w/Math.max(1,gp)<.45?'':'성적 부진(6위 아래·승률 4할 5푼 미만)이나 감독과 사이가 틀어졌을 때 건의할 수 있습니다'; })()]); /* 사용자 피드백 11-05: 새 감독 첫 경기 패배 직후에도 교체 건의가 떴다 */
+    const m=G.mgr[G.user]; if(m&&!m.interim)L.push(['fire',`${m.name} 감독 교체 건의`,`승인되면 바로 경질하고 구단주가 잔여 연봉 절반을 지원 · ${oddsTxt(cwFireOdds(S))} · 반려되면 신뢰 조금 하락, 감독 관계 악화`,(()=>{ const r=G.sea&&G.sea.rec&&G.sea.rec[G.user]||{w:0,l:0}, gp=r.w+r.l; return gp<20?'시즌 20경기를 치른 뒤 성적을 보고 건의할 수 있습니다':raceEqT(G.user,uRank())>=6||m.rel<40||r.w/Math.max(1,gp)<.45?'':'성적 부진(6위 아래·승률 4할 5푼 미만)이나 감독과 사이가 틀어졌을 때 건의할 수 있습니다'; })()]); /* 사용자 피드백 11-05: 새 감독 첫 경기 패배 직후에도 교체 건의가 떴다 */
     if(fac)L.push(['fac:'+fac.k,`대형 투자: ${FACI[fac.k].l} 모기업 투자 요청`,`공사비 ${money(fac.c)} · ${oddsTxt(clamp(capexOdds('fac',fac.c)+mod,.05,.9))} · 보류되면 신뢰 조금 하락`,cwCapexLeft()?'':'시설 투자 요청은 60일에 한 번입니다']); }
   return L; }
 function cwSuggest(v){ const S=G.cwS; if(!S||S.done||S.sugg||!cwActorMatches(S.who,S.tid,S.person))return '건의할 수 있는 때가 아닙니다.'; const o=cwSuggOpts(S).find(x=>x[0]===v); if(!o)return '지금은 건의할 수 없는 일입니다.'; if(o[3])return o[3];
@@ -217,7 +217,7 @@ function cwSuggest(v){ const S=G.cwS; if(!S||S.done||S.sugg||!cwActorMatches(S.w
   else if(k==='fire'){ const m=G.mgr[G.user]; const p=cwFireOdds(S); ok=R()<p;
     if(ok){ const pay=mgrSevPay(m).pay; const help=pay>0?round5(pay/2):0; fireMgr(); if(help>0)grantApply(help,'o'); txt=`승인됐습니다. ${m.name} 감독을 경질했고, 구단주가 잔여 연봉의 절반 ${money(help)}을(를) 지원합니다. 새 감독은 스태프·육성 → 감독에서 선임하세요.`; }
     else { t.trust=clamp(t.trust-2,0,100); m.rel=clamp(m.rel-5,0,100); txt='반려됐습니다. 구단주 신뢰 조금 하락, 건의 소문에 감독 관계 악화.'; } }
-  const ow=t.owner; const say=S.who==='ceo'?(ok?'회장님 결재가 났습니다. 쓰임새는 분명히 해 주세요.':'이번에는 어렵다고 하십니다.'):ok?(ow==='win'?'좋아요. 대신 결과로 보여 주세요.':ow==='profit'?'...이번만이에요. 돈 쓴 만큼 해내세요.':'알겠어요. 팬들을 실망시키지 마세요.'):(ow==='profit'?'지금은 돈을 더 쓸 때가 아니에요.':ow==='win'?'성적으로 먼저 증명하세요.':'지금은 때가 아니에요.');
+  const ow=t.owner; const say=S.who==='ceo'?(ok?'구단주님 결재가 났습니다. 쓰임새는 분명히 해 주세요.':'이번에는 어렵다고 하십니다.'):ok?(ow==='win'?'좋아요. 대신 결과로 보여 주세요.':ow==='profit'?'...이번만이에요. 돈 쓴 만큼 해내세요.':'알겠어요. 팬들을 실망시키지 마세요.'):(ow==='profit'?'지금은 돈을 더 쓸 때가 아니에요.':ow==='win'?'성적으로 먼저 증명하세요.':'지금은 때가 아니에요.');
   S.sugg={k:v,l:o[1],ok,txt,say,dT:Math.round((t.trust-tr0)*10)/10,mod}; S.done=true; const h=cwSt().hist.find(z=>z.d===S.day); if(h)h.sugg={k,ok}; return ''; }
 function cwSkipSugg(){ const S=G.cwS; if(S&&!S.done){ S.done=true; S.sugg={k:'none'}; } }
 function cwGame(S){ S=S||G.cwS; if(!S)return null; return (G.games||[]).find(g=>S.gk.gid!=null?g.gid===S.gk.gid:g.day===S.gk.d&&g.home===S.gk.h&&g.away===S.gk.a)||null; } /* 같은 상대 더블헤더는 경기 id로(검수 11-09zzc #15) */

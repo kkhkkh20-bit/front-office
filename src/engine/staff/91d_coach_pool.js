@@ -53,13 +53,14 @@ function cpTrainee(p,retired=false,o=null){ /* o.force: the caller already decid
   const q={id:p.id,pers:p.pers}; initPers(q);
   const {pro,temp,amb}=q.pers, overall=p.r?ovr(p):NaN;
   const level=Number.isFinite(overall)?overall:45;
-  const chance=retired ? .22 : CP_TR_P;
+  const alma=retired&&hs5Live()&&G.schools?.[p.hs4School||p.school];
+  const chance=retired ? .22+(alma?.n?hsLineTier(alma,hsPrestige(alma.n))*.025:0) : CP_TR_P;
   if(!o?.force&&cpU(retired?'cptrRet':'cptr',p.id)>=chance*clamp(1+(pro-10)*.06,.55,1.55))return false;
   const sk=Math.round(clamp(36+level*.28+(pro-10)*.65+(amb-10)*.3,35,75));
   const dv=Math.round(clamp(42+level*.26+(pro-10)*.8+(10-temp)*.6,35,78));
   const tid=p.team??p.relT??p.faFrom;
   G.cptr=T;
-  T.push({id,nm:p.name,s:o?.s||p.school||null,ar:p.area||null,a:p.age||18,y:G.year,
+  T.push({id,nm:p.name,s:o?.s||alma?.n||p.school||null,ar:p.area||null,a:p.age||18,y:G.year,
     t:1+Math.floor(cpU('cptrT',id)*2),P:p.isP?1:0,sk,dv,
     track:{src:retired?'ret':'draft',from:retired&&team(tid)?tid:null}});
   return true;
@@ -98,6 +99,7 @@ function cpSchoolBackN(){ const ids=new Set();
     const c=S.coach, a=S.cpAssist;
     if(c?.cp&&c.y0===G.year&&c.ch?.at(-1)?.[2]==='p')ids.add(c.cp);
     if(a?.src==='p'&&a.y===G.year+1)ids.add(a.id);
+    for(const [id,y] of Object.entries(S.hso?.comeback||{}))if(y===G.year)ids.add(id);
   }
   return ids.size;
 }
@@ -221,7 +223,7 @@ function cpYear(prepared){
   return out; }
 /* old saves: pool lists hold valid, unique, unemployed people (idempotent, RNG-free; absent lists stay absent) */
 function cpMigrate(){ if(!G)return 0; let n=0; const seen=new Set();
-  if(Array.isArray(G.cpool)){ const busy=new Set(Object.values(G.schools||{}).flatMap(s=>[s.coach?.cp,s.cpAssist?.id]).filter(Boolean)); const ids=new Set(cpAllCoaches().map(c=>c.cp||c.id));
+  if(Array.isArray(G.cpool)){ const busy=new Set(Object.values(G.schools||{}).flatMap(s=>[s.coach?.cp,s.cpAssist?.id,...(s.hso?.a||[]).map(c=>c.cp?.id)]).filter(Boolean)); const ids=new Set(cpAllCoaches().map(c=>c.cp||c.id));
     const L=G.cpool.filter(x=>x&&x.id&&x.nm&&Number.isFinite(x.a)&&!seen.has(x.id)&&(seen.add(x.id),true)&&!busy.has(x.id)&&!ids.has(x.id)); n+=G.cpool.length-L.length; G.cpool=L;
     for(const x of L){ if(!Array.isArray(x.ch)){ x.ch=[]; n++; } if(!Number.isFinite(x.sk)){ x.sk=45; n++; } if(!Number.isFinite(x.dv)){ x.dv=45; n++; } } }
   else if(G.cpool!=null){ delete G.cpool; n++; }

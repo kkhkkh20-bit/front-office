@@ -74,6 +74,9 @@ function coachSpecialtyV(c,tid,k){if(!coachActiveNow(c))return 45;return clamp((
 function coachRehabV(tid){if(tid==null||!G.coach?.[tid])return 55;const C=coachesOf(tid);return coachSpecialtyV(C.rh,tid,'rehab')*.6+coachSpecialtyV(C.cn,tid,'rehab')*.25+coachSpecialtyV(C.fn,tid,'rehab')*.15;}
 function coachBuntAdj(tid,farm=false){if(tid==null||!G.coach?.[tid])return 0;const C=coachesOf(tid),v=farm?coachSpecialtyV(C.fr,tid,'bnt')*.7+coachSpecialtyV(C.fd,tid,'bnt')*.2+coachSpecialtyV(C.fm,tid,'bnt')*.1:coachSpecialtyV(C.rc,tid,'bnt')*.65+coachSpecialtyV(C.r1,tid,'bnt')*.2+coachSpecialtyV(C.hc,tid,'bnt')*.15;return clamp((v-55)*.0012,-.04,.04);}
 function coachDefenseV(tid){if(tid==null||!G.coach?.[tid])return 55;const C=coachesOf(tid);return coachSpecialtyV(C.dc,tid,'def')*.6+coachSpecialtyV(C.ic,tid,'ifd')*.2+coachSpecialtyV(C.oc,tid,'ofd')*.2;}
+/* Range kept .85~1.18 (ratings S2 12-16, tools/measure-coach-mult-1216.cjs, 3 seeds x 3 seasons, all clubs AI): the clamp never binds because coachToolV is
+   already 25~90 (= .85~1.175). Seen at winter develop: .92~1.09 (p1 .95, p99 1.04); on 1 July: .91~1.10 (p1 .95, p99 1.06); club means .970~.988.
+   Widening changes nothing and narrowing to the seen band would only cap future coaches, so neither; the slope (/200) is the balance lever (owner call). */
 function coachToolMult(p,k){return clamp(1+(coachToolV(p,k)-55)/200,.85,1.18);}
 function coachBatteryPlan(tid){if(tid==null||!G.coach)return 0;const c=coachesOf(tid).cc;if(!coachActiveNow(c))return -.2;const a=cAb(c);return clamp(((a.cat*.6+a.ana*.25+a.ctl*.15+(effC(c,tid)-c.sk))*staffQuality(c,'coach',tid)-55)*.025,-.75,.75);}
 function coachRunAdj(tid){if(tid==null||!G.coach?.[tid])return 0;const f=c=>{if(!coachActiveNow(c))return 45;const a=cAb(c);return (a.spd*.65+a.ana*.2+a.com*.15+(effC(c,tid)-c.sk))*staffQuality(c,'coach',tid);};const C=coachesOf(tid);return clamp((f(C.rc)*.8+f(C.r1)*.2-55)*.0012,-.035,.035);}

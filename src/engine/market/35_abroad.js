@@ -81,6 +81,17 @@ function postFix(){let n=0;for(const x of G.posting||[]){if(x.done||x.void)conti
 function postMove(p,from,to){if(!p||(from??null)===(to??null)||p.foreign)return;p.postStint=(p.postStint||0)+1;for(const x of G.posting||[])if(x.pid===p.id&&!x.done&&!x.void){x.done=true;x.void=true;x.res='취소';x.why='신청 뒤 소속이 바뀌어 무효가 됐습니다.';}for(const e of G.evs||[])if(e.k==='post'&&!e.done&&e.data?.pid===p.id){e.void=true;postCloseRequest(e,'선수가 구단을 떠나 포스팅 요청이 끝났습니다.');}if(p.postPromise&&(p.postPromiseT==null||p.postPromiseT!==to)){delete p.postPromise;delete p.postPromiseT;}}
 function postApplyWhy(p,tid){if(!p||p.team!==tid||p.foreign)return '소속 국내 선수만 신청할 수 있습니다.';const window=postWindowWhy();if(window)return window;if(milServing(p))return '군 복무 중에는 해외에 나갈 수 없습니다.';if(ovsBeen(p))return '해외에 다녀온 선수는 포스팅 대상이 아닙니다.';if((p.svc||0)<7)return `서비스 7년이 지나야 포스팅할 수 있습니다(지금 ${p.svc||0}년).`;const A=ovsAgeT(p.age);if(!A.m&&!A.n)return '현재 나이에는 MLB·NPB 구단의 포스팅 응찰 가능성이 없습니다.';if(postApplied(p))return '이미 포스팅을 신청했습니다.';return '';}
 /* Automatic approaches are for established starters. Club applications, prior promises and an existing retry retain their rules. */
+/* Scouting an explicit overseas preference must never roll one. The interest
+   score does not waive service, age, injury, contract or club approval rules. */
+function postTradeRisk(p){
+  if(p?.rsMlb==null||p.foreign||p.team==null||p.age>32||p.joinY>G.year||milServing(p))return 0;
+  const interest=p.mlb??p.rsMlb, svc=p.svc||0;
+  if(interest<70||svc<3||p.age+Math.max(0,7-svc)>32||ovr(p)<POST_T.o||ovsBeen(p))return 0;
+  if(interest>=85&&(svc>=5||interest>=92))return 2;
+  return 1;
+}
+// Listings are an explicit invitation. Neither this nor a preference is a veto.
+function postOpenToTrade(p){ return !!(p?.listed||p?.aiListed)||postTradeRisk(p)<2; }
 function postReady(p){ return (p.svc||0)>=7&&p.age>=25&&p.age<=32&&ovr(p)>=62; }
 function postingSeason(){ G.posting=G.posting||[]; for(const p of Object.values(G.players)){ if(p.team==null||p.foreign||p.joinY>G.year||milServing(p))continue; /* 군 복무 중에는 해외에 나갈 수 없다(검수 11-06) */ if(p.postPromise&&p.postPromiseT!=null&&p.postPromiseT!==p.team){ delete p.postPromise; delete p.postPromiseT; } /* 약속은 약속한 구단만 지킨다(이적하면 끝). 자격 검사보다 먼저 지운다(검수 11-06) */ if(postDone(p))continue; /* KBO 포스팅은 FA 자격 전 보류 선수만: FA 계약을 한 적 있거나 해외에 다녀온 선수는 대상 아님(비FA 다년계약 ext는 FA 이력이 아님) */ if(p.faC&&p.yrs>1&&p.postPromise!==G.year&&!(p.ext&&postStar(p)>0))continue; /* 빅리그급 스타는 비FA 다년계약 중에도 요청한다(사용자 11-17: 송성문 2025년 8월 6년 계약 뒤 그해 겨울 포스팅). 허락은 구단 몫: 남은 계약이 길면 AI도 '1년 뒤 약속'을 고를 수 있다 */ /* 포스팅을 약속한 해에는 다년계약을 맺었어도 약속을 확인한다(조용히 넘어가지 않게) */ if(p.postPromise!==G.year&&(p.svc<7||p.age>32||ovr(p)<POST_T.o))continue; mlbOf(p);
     const retry=p.postRetry===G.year&&!(p.postRetryT!=null&&p.postRetryT!==p.team); const want=postWant(p)||(p.postPromise===G.year)||retry; if(!want||(!WORLD_BUILD&&p.postPromise!==G.year&&!retry&&!postReady(p)))continue; /* 해외 활성화 5: 지난해 포스팅이 무산된 선수는 이듬해 한 번 다시 도전한다(우리·AI 같은 규칙) */ if(postApplied(p))continue;
@@ -107,7 +118,7 @@ function aiPostDecide(p){ if(p.postPromise===G.year)return 'allow'; const t=team
   let reg=false; try{ reg=isRegular(p); }catch(e){} if(reg&&(pl==='win'||pl==='next'||pl==='star')){ if(ny<=2){ const E=postEst(p); if(E.fee[0]+E.fee[1]>=2*POST_T.feeSell)return 'allow'; } return 'promise'; } return 'allow'; } /* 2년 뒤면 FA로 잃을 주전은 포스팅 비용 예상(2-3)이 크면 우승 도전 구단도 보낸다: 우리 화면과 같은 예상치 */
 /* 포스팅 무산으로 돌아온 선수: 그 선수를 떠날 선수로 보고 FA를 데려온 구단은 그 시즌 그 선수 몫의 상한 초과를 면제한다(계약은 되돌리지 않는다, 구단주 승인 11-19). 사용자·AI 같은 규칙 */
 function postCapBack(p,x){ const E=(G.capPostX||[]).filter(e=>e.tid===x.tid&&e.pend.some(q=>q[0]===p.id&&(q[2]??x.y)===x.y)); if(!E.length)return 0; /* 이 포스팅 신청(그해)을 뺀 결재만: 이듬해 다시 신청해 무산돼도 지난해 기록을 쓰지 않는다 */ const s=E[0].s; const amt=Math.max(0,Math.round(capPayWith(x.tid,null,null,s).tot-capPayWith(x.tid,null,null,s,new Set([p.id])).tot)); /* 면제액은 명목 연봉이 아니라 이 선수가 돌아와 실제로 늘어난 상한 합계(상위 40명·프랜차이즈 예외 반영) */ if(!(amt>0))return 0; G.capPostA=G.capPostA||[]; if(G.capPostA.some(a=>a.tid===x.tid&&a.s===s&&a.pid===p.id))return 0; G.capPostA.push({tid:x.tid,s,pid:p.id,amt});
-  if(x.tid===G.user&&!G.unemp)mail('운영팀',`${p.name} 복귀: ${s}시즌 상한 초과 면제`,`${p.name}의 포스팅이 무산돼 팀에 남습니다. 포스팅 신청 중에는 이 선수 연봉을 이적 예상으로 보고 FA 영입을 결재했기 때문에, 맺은 FA 계약은 그대로 두고 ${s}시즌 상위 40명 연봉 가운데 이 선수 몫(${money(amt)})만큼의 상한 초과는 경쟁균형세와 구단주 제재에서 빼 줍니다.`,{kind:'구단'}); return amt; }
+  if(x.tid===G.user&&!G.unemp)mail('운영팀',`${p.name} 복귀: ${s}시즌 상한 초과 면제`,`${p.name}의 포스팅이 무산돼 팀에 남습니다. 포스팅 신청 중에는 이 선수 연봉을 이적 예상으로 보고 선수 영입을 결재했기 때문에, 맺은 계약은 그대로 두고 ${s}시즌 상위 40명 연봉 가운데 이 선수 몫(${money(amt)})만큼의 상한 초과는 경쟁균형세와 구단주 제재에서 빼 줍니다.`,{kind:'구단'}); return amt; }
 function postDay(){ return Math.max(G.day+20,KD(12,12)); } /* 결과 발표일: 안내 문구와 실제 처리일이 같은 계산 */
 function postStart(p,day){ G.posting=G.posting||[];const promise=p.postPromise===G.year&&(p.postPromiseT==null||p.postPromiseT===p.team);if(promise)postPromMem(p,true);const rt=p.postRetry===G.year?1:0; delete p.postRetry; delete p.postRetryT; const x={pid:p.id,y:G.year,tid:p.team,d:G.day,mv:G.mvN||0,st:p.postStint||0,rt,day:day!=null&&day>G.day?day:postDay(), /* 요청 때 안내한 발표일(검수 11-07) */done:false}; G.posting.push(x);for(const e of G.evs||[])if(e.k==='post'&&!e.done&&e.data?.pid===p.id)postCloseRequest(e,'포스팅 신청이 완료돼 이 요청을 정리했습니다.');wire('해외',`${tname(p.team)} ${p.name}, 포스팅 신청`,{tid:p.team,ref:p.id}); if(p.team===G.user&&!G.unemp)news('선수',`${p.name}, 메이저리그 도전 공식화 · 포스팅 공시`,`${tname(p.team)}이(가) ${p.name}의 포스팅을 신청했습니다. 공시 뒤 협상 기간이 열리고 ${dmd(x.day)}에 결과가 나옵니다. 팬들은 아쉬움과 응원을 함께 보내고 있습니다.`,1,{ref:p.id}); delete p.postPromise; delete p.postPromiseT; return x; }
 /* 포스팅 기준(해외 활성화 2-1). 실제: KBO 포스팅은 해마다 0~2명(2020 김하성·나성범, 2023 이정후·고우석, 2024 김혜성, 2025 송성문), 해외 FA까지 합쳐 성사는 해마다 1명 안팎.
@@ -176,8 +187,17 @@ function ovsDaily(){try{mlbLiftOnce();}catch(e){}try{ ovgDaily(); }catch(e){} /*
 function ovsAgeT(age){ return age<=27?{y:6,f:1,m:1,n:1}:age<=29?{y:5,f:.95,m:1,n:1}:age<=31?{y:3,f:.85,m:.9,n:1}:age<=33?{y:2,f:.65,m:.6,n:.9}:age<=36?{y:1,f:.45,m:.3,n:.5}:{y:1,f:.4,m:0,n:0}; }
 /* 해외 FA: 9시즌을 채운 FA 선수는 해외로 갈 수 있다. 해외 활성화 5: 빅리그급 스타 몫(postStar, 능력 60부터 65면 +30)도 포스팅과 같은 식으로 더한다(우리·AI 구단 선수 같게) */
 const ovsFAP=(p,o=ovr(p))=>clamp(mlbOf(p)+postPull(p)+postStar(p),0,100)/100*(o>=64?.8:.45);
-function ovsFA(pool){ for(const id of [...pool]){ const p=G.players[id]; if(!p||p.foreign||p.svc<9||p.age>33||milServing(p))continue; const o=ovr(p); if(o<(WORLD_BUILD?POST_T.o+1:61))continue; mlbOf(p);
-    if(R()<ovsFAP(p,o)*mlbFullF(o)*(WORLD_BUILD?1:.60)){ /* 의지는 포스팅(postWant)과 같은 식: 잘할수록 해외 구단이 부르니 덜 망설인다 */ const lg=o>=POST_T.o+4&&R()<.8?'MLB':'NPB'; /* 11-17: 능력 61·70% → 60·80%(해외 FA 빅리그 행이 드물어 MLB 국내 선수가 2명으로 자주 줄었다) */ const A=ovsAgeT(p.age); const yrs=Math.min(A.y,ri(1,3)); const amt=Math.round(lg==='MLB'?clamp(postAmt0(o)*.85*A.f,100,2000):clamp((o-53)*40,80,500)); ovsLeave(p,lg,pick(lg==='MLB'?rsWorldTargets('MLB',MLBT):rsWorldTargets('NPB',NPBT)),yrs,amt,'해외 FA'); const i=pool.indexOf(id); if(i>=0)pool.splice(i,1); } } }
+function ovsFA(pool){
+  const interested=new Map();
+  if(!WORLD_BUILD)for(const id of pool){ const j=ovsNpbScout(G.players[id]); if(j)interested.set(id,j); }
+  for(const id of [...pool]){ const p=G.players[id]; if(!p||p.foreign||p.svc<9||p.age>33||milServing(p))continue; const o=ovr(p); if(o<(WORLD_BUILD?POST_T.o+1:61))continue; mlbOf(p);
+    if(R()<ovsFAP(p,o)*mlbFullF(o)*(WORLD_BUILD?1:.60)){ /* 의지는 포스팅(postWant)과 같은 식: 잘할수록 해외 구단이 부르니 덜 망설인다 */ const lg=o>=POST_T.o+4&&R()<.8?'MLB':'NPB'; /* 11-17: 능력 61·70% → 60·80%(해외 FA 빅리그 행이 드물어 MLB 국내 선수가 2명으로 자주 줄었다) */ const A=ovsAgeT(p.age); const yrs=Math.min(A.y,ri(1,3)); const amt=Math.round(lg==='MLB'?clamp(postAmt0(o)*.85*A.f,100,2000):clamp((o-53)*40,80,500)); const club=pick(lg==='MLB'?rsWorldTargets('MLB',MLBT):rsWorldTargets('NPB',NPBT));
+      ovsLeave(p,lg,lg==='NPB'&&interested.has(id)?interested.get(id).club:club,yrs,amt,'해외 FA');
+      const i=pool.indexOf(id); if(i>=0)pool.splice(i,1);
+    }
+  }
+  ovsNpbClose(pool,interested);
+}
 /* 해외파의 한 해: 그 리그 수준으로 기록을 만들고, 계약이 끝나면 일부는 돌아온다 */
 function abroadYear(){ const NW=[]; for(const a of G.abroad||[]){ if(a.back)continue; if(a.foreign||a.cand){ try{ ovsForeignYear(a,NW); }catch(e){} continue; } const y1=a.y1??a.y+1; if(G.year<y1)continue; /* 아직 해외 시즌을 보내지 않았다(이번 겨울에 떠남) */ if((a.lines||[]).some(l=>l.y===G.year)){ delete a.cur; continue; } /* 같은 시즌 기록 두 번 만들지 않기 */ let p; try{ p=JSON.parse(a.pj); }catch(e){ continue; } if(!p)continue;
     if(a.ci==null)a.ci=ovlIdx(a.lg,a.club); const av=ovsAv(a,p); /* 재활 중인 기간만큼 못 뛴다 */ const legacy=ovsTake(a,p,{ci:a.ci,av,gt:ovsGt(a)}),line=ovsFinish(a,legacy,p,NW); /* Retain the old contract decision path and its RNG slots. */ const ok=legacy.lvl===a.lg; a.lines.push(line);
@@ -189,7 +209,7 @@ function abroadYear(){ const NW=[]; for(const a of G.abroad||[]){ if(a.back)cont
     if(early||due){ try{ntAbroadCareerRestore(a,p);}catch(e){} if(early)a.early=1; a.why=ovsBackWhy(a,p,early,ok); a.back=true; a.backY=G.year; a.age=p.age; a.pj=null; /* 돌아온 선수는 새해에 국내 선수와 같이 나이를 먹는다 */ if(a.from==null)p.svc=(p.svc||0)+(a.lines||[]).filter(l=>l.y>=y1&&((l.pa||0)+(l.outs||0))>0).length; else a.nsv=1; /* 아마추어 직행만 해외에서 실제로 뛴 시즌을 연차로(검수 11-07). 국내 구단을 거쳐 나간 선수의 FA 연차는 KBO 1군 등록일수라 해외 시즌은 들지 않고 출국 전 연차가 이어진다(카페 11-17: 포스팅 7년차가 MLB 1년 뒤 8년차로 돌아와 바로 FA). nsv: 불러오기 수리(ovsPostFix) 표시 */ G.players[p.id]=p; apDirty(); if(p.mil&&!p.mil.done&&p.mil.until&&p.mil.until<=G.day)p.mil={done:true,unit:p.mil.unit,pf:p.mil.from,pu:p.mil.until}; /* 해외에 있는 동안 지난 전역일: 복귀 때 전역 처리(검수 11-06) */ p.joinY=undefined; p.mor=70; delete p.ovsOffer;
       /* 복귀 권리와 계약은 나눈다: 원소속 구단이 우선협상(요구 연봉·기간을 보고 계약하거나 거절), 거절하면 자유계약 선수 */
       if(a.from==null){ p.team=null; p.faC=false; p.ext=false; p.ovsWait=G.year+2; story(p,`${a.lg} ${yrsIn}년 마치고 귀국 · ${G.year+2}년 신인 드래프트 도전 예정`,'move'); wire('해외',`${p.name}, ${a.lg} ${yrsIn}년 마치고 귀국 · 2년 유예 뒤 국내 드래프트 도전`,{ref:p.id}); continue; } /* KBO 규약 107조: 국내 구단을 거치지 않고 해외 구단과 계약한 선수는 계약이 끝나고 2년 뒤에 신인 드래프트로만 들어온다(2026 최지만 사례) */
-      p.team=null; p.faC=false; p.ext=false; ovsBackMarketClear(p); p.retFrom=a.from; { const s0=WORLD_BUILD?round5(Math.max(marketSal(ovr(p)),p.sal)*ovsAskMul(a)):(a.how==='포스팅'?ovsRetPostSal(p,a):ovsRetSal(p,a)), y0=ri(1,3); p.retAsk={sal:s0,yrs:WORLD_BUILD?y0:Math.min(y0,ovsRetYrsCap(p)),lg:a.lg,n:yrsIn,exp:G.day+14,why:a.why,post:a.how==='포스팅'?1:0}; if(!WORLD_BUILD){ p.retAsk.v2=1; if(a.how==='포스팅')Object.assign(p.retAsk,{v3:1,ls:p.sal||MIN_SAL,by:G.year}); } } /* cafe 12-03: posting returnee asks a reserve-clause salary (ovsRetPostSal), ls = last domestic salary (imposed-salary floor), by = return offseason (FA clock) */ /* post: 포스팅 복귀(카페 11-17). 난수는 예전과 같은 순서. 카페 11-21: 요구액·기간은 국내 베테랑과 같은 나이·시장 평가(ovsRetSal), 출국 전 연봉을 이어받지 않는다. 새 게임 세계(buildWorld)는 예전 식 */ /* 해외 성적이 좋으면 요구액도 오른다: 우리와 AI 구단이 같은 요구액을 본다 */
+      p.team=null; p.faC=false; p.ext=false; ovsBackMarketClear(p); p.retFrom=a.from; { const s0=WORLD_BUILD?round5(Math.max(marketSal(ovr(p)),p.sal)*ovsAskMul(a)):(a.how==='포스팅'?ovsRetPostSal(p,a):ovsRetSal(p,a)), y0=ri(1,3); p.retAsk={sal:s0,yrs:WORLD_BUILD?y0:Math.min(y0,ovsRetYrsCap(p)),lg:a.lg,n:yrsIn,exp:G.day+14,why:a.why,post:a.how==='포스팅'?1:0}; if(!WORLD_BUILD){ p.retAsk.v2=1; p.retAsk.how=a.how; if(a.how==='포스팅')Object.assign(p.retAsk,{v3:1,ls:p.sal||MIN_SAL,by:G.year}); } } /* cafe 12-03: posting returnee asks a reserve-clause salary (ovsRetPostSal), ls = last domestic salary (imposed-salary floor), by = return offseason (FA clock) */ /* post: 포스팅 복귀(카페 11-17). 난수는 예전과 같은 순서. 카페 11-21: 요구액·기간은 국내 베테랑과 같은 나이·시장 평가(ovsRetSal), 출국 전 연봉을 이어받지 않는다. 새 게임 세계(buildWorld)는 예전 식 */ /* 해외 성적이 좋으면 요구액도 오른다: 우리와 AI 구단이 같은 요구액을 본다 */
       wire('해외',`${p.name}, ${a.lg} ${yrsIn}년 마치고 국내 복귀 추진(${a.why}) · 원소속 ${tshort(a.from)} ${a.how==='포스팅'?'보류권(원소속 구단과만 계약)':'우선협상'}`,{tid:a.from,ref:p.id});
       if(a.from===G.user&&!G.unemp)ovsBackAsk(p); else ovsBackAI(p); } }
   try{ ovpYear(); }catch(e){} /* 해외 활성화 3-3: 상주 외국인 후보군도 한 시즌 */ try{ ovsPlateMarketClose(); }catch(e){} try{ ovsWires(NW); }catch(e){} try{ ovsSlimFix(); }catch(e){} /* 해외 활성화 5: 저장 정리(난수 없음) */ }
@@ -204,7 +224,22 @@ function ovsClubShort(a){ const c=String((a&&a.club)||'').split(' ')[0]; return 
 const ovsWa=s=>{ const c=String(s).charCodeAt(String(s).length-1); return c>=0xAC00&&c<=0xD7A3&&(c-0xAC00)%28?'과':'와'; };
 function ovsBackWhy(a,p,early,ok){ const c=ovsClubShort(a), w=c+ovsWa(c); if(early)return `${c}에서 방출된 뒤 복귀`; if(!ok)return `${w} 계약 만료 · 빅리그 자리를 잃고 복귀`; if(p&&p.age>=33)return `${w} 계약 만료 · ${p.age}세라 재계약 없이 복귀`; return `${w} 계약 만료 후 재계약하지 않고 복귀`; }
 /* 포스팅으로 나갔다 돌아오는 선수인가(카페 11-17): 새 저장은 retAsk.post, 예전 저장은 해외 기록(how)으로 */
-function ovsRetPost(p){ const q=p&&p.retAsk; if(q&&q.post!=null)return !!q.post; const a=(G.abroad||[]).find(x=>x.id===(p&&p.id)&&!x.foreign); return !!(a&&a.how==='포스팅'); }
+// Read the original domestic departure, never the latest move between overseas clubs.
+function ovsRetPost(p){
+  const q=p?.retAsk;
+  if(q?.how==='해외 FA'||q?.how==='포스팅')return q.how==='포스팅';
+  if(q?.post!=null)return !!q.post;
+  const a=(G.abroad||[]).filter(x=>x.id===p?.id&&!x.foreign&&(p.retFrom==null||x.from==null||x.from===p.retFrom))
+    .sort((a,b)=>(b.backY||b.y1||b.y||0)-(a.backY||a.y1||a.y||0))[0];
+  return a?.how==='포스팅';
+}
+function ovsReturnRight(a){
+  if(!a||a.foreign||a.cand)return '';
+  const t=a.from!=null&&team(a.from)?tshort(a.from)+' ':'';
+  if(a.how==='포스팅')return t+'보류권 · 단독 협상';
+  if(a.how==='해외 FA')return t+'우선협상 뒤 자유계약 가능';
+  return a.from==null&&['고교 직행','대졸 직행'].includes(a.how)?'귀국 뒤 2년 유예 · 신인 드래프트':'';
+}
 /* 카페 11-21(FC서울): 37세 화면 70대 복귀 선수가 1년 50억·3년 연 40억을 고집했다. 원인: 요구액이 max(나이 보정 없는 능력 시장가, 출국 전 국내 연봉)×해외 성적 웃돈이고 기간은 나이와 상관없이 1~3년이었다.
    이제 국내 FA 요구액 표(faAsk)와 같은 나이 배율·급 보정으로 국내 평가를 내고, 해외 성적 웃돈(ovsAskMul의 절반, 최대 +15%)만 더한다. 연평균 상한(salCeil) 안, 기간은 국내 FA 나이 기준(34~35세 2~3년, 36세 이상 1년). 우리·AI 구단 같은 값, 난수 없음 */
 const ovsRetAgeF=a=>a<30?1.15:a<=30?1.05:a<=31?.97:a<=33?.9:a<=34?.8:.65;
@@ -299,11 +334,15 @@ function ovsBackStateFix(){ for(const p of Object.values(G.players||{})){ if(!p.
 function ovsBackExpired(p){ return !!p?.retAsk&&G.day>(p.retAsk.exp??0); }
 function ovsBackReady(p){ if(!p?.retAsk)return false; if(p.team!=null){ ovsBackStale(p); return false; } if(ovsBackExpired(p)){ if(ovsRetPost(p)&&!WORLD_BUILD&&p.retFrom!=null)ovsRetImpose(p); else ovsBackFree(p,'해외 복귀 우선협상 기한 만료'); return false; } /* cafe 12-03: posting returnee is not freed by the deadline; one-year imposed salary */ return p.retFrom!=null; }
 /* 해외 복귀 선수: 원소속 구단 우선협상 */
-function ovsBackSign(p,imp){ if(imp?!(p&&p.retAsk&&p.team==null&&p.retFrom!=null):!ovsBackReady(p))return '이미 정리되었거나 기한이 지난 복귀 요청입니다.'; const q=p.retAsk, tid=p.retFrom, post=ovsRetPost(p); ovsBackMarketClear(p); delete p.retMin; p.team=tid; p.sal=q.sal; p.yrs=q.yrs; p.cyrs=q.yrs; p.faC=true; p.ext=post&&q.yrs>1; if(post&&q.yrs<=1){ p.faC=false; p.yrs=1; delete p.cyrs; } /* 포스팅 복귀는 FA가 아니다(카페 11-17): 원소속 구단과 비FA 다년계약(류현진 2024 한화 8년·김광현 2022 SSG 4년), 1년이면 보류 선수 연봉 계약. 계약이 끝나면 FA 연차(등록 연수)로 FA인지 정한다. 해외 FA 복귀는 예전처럼 FA 계약 */ if(post&&!WORLD_BUILD)ovsRetMark(p,q.by??G.year); /* cafe 12-03: FA only after 4 seasons back (ovsRetLock) */ p.relT=null; p.ctT=tid; p.e1=false; /* 예전 저장본 보관 데이터의 1군 등록 상태도 지운다: 복귀 뒤 등록은 엔트리 조정이 정한다 */ story(p,`${q.lg} 생활을 마치고 ${tname(tid)} 복귀(${q.why?q.why+' · ':''}${q.imp?'연봉 합의 불발 · 구단 결정 ':post?(q.yrs>1?'비FA 다년계약 ':'연봉 계약 '):''}${q.yrs}년 연 ${money(q.sal)}${q.imp&&q.ask0?' · 요구 연 '+money(q.ask0):''})`,'move');
+function ovsBackSign(p,imp){ if(imp?!(p&&p.retAsk&&p.team==null&&p.retFrom!=null):!ovsBackReady(p))return '이미 정리되었거나 기한이 지난 복귀 요청입니다.'; const q=p.retAsk, tid=p.retFrom, post=ovsRetPost(p); if(!imp)postCapMark(tid,p.id); ovsBackMarketClear(p); delete p.retMin; p.team=tid; p.sal=q.sal; p.yrs=q.yrs; p.cyrs=q.yrs; p.faC=true; p.ext=post&&q.yrs>1; if(post&&q.yrs<=1){ p.faC=false; p.yrs=1; delete p.cyrs; } /* 포스팅 복귀는 FA가 아니다(카페 11-17): 원소속 구단과 비FA 다년계약(류현진 2024 한화 8년·김광현 2022 SSG 4년), 1년이면 보류 선수 연봉 계약. 계약이 끝나면 FA 연차(등록 연수)로 FA인지 정한다. 해외 FA 복귀는 예전처럼 FA 계약 */ if(post&&!WORLD_BUILD)ovsRetMark(p,q.by??G.year);
+  // A domestic FA return is a new FA deal, not a posting extension. Book the
+  // same FA number and next eligibility date as a normal market signing.
+  if(!WORLD_BUILD&&!post){ faContractBook(p,q.yrs); delete p.ovsRetY; delete p.ovsRetSv; delete p.faHold; }
+  if(!WORLD_BUILD)p.ovsReturn={y:G.year,how:post?'포스팅':'해외 FA',from:tid}; /* cafe 12-03: FA only after 4 seasons back (ovsRetLock) */ p.relT=null; p.ctT=tid; p.e1=false; /* 예전 저장본 보관 데이터의 1군 등록 상태도 지운다: 복귀 뒤 등록은 엔트리 조정이 정한다 */ story(p,`${q.lg} 생활을 마치고 ${tname(tid)} 복귀(${post?'포스팅':'해외 FA'} · ${q.why?q.why+' · ':''}${q.imp?'연봉 합의 불발 · 구단 결정 ':post?(q.yrs>1?'비FA 다년계약 ':'연봉 계약 '):''}${q.yrs}년 연 ${money(q.sal)}${q.imp&&q.ask0?' · 요구 연 '+money(q.ask0):''})`,'move');
   mvLog('해외 복귀',p,null,tid,`${q.lg} ${q.n}년 뒤 복귀${q.why?'('+q.why+')':''} · ${q.yrs}년 연 ${money(q.sal)}`,q.sal*q.yrs); wire('해외',q.imp?`${p.name}, ${tshort(tid)}와 복귀 연봉 합의 불발 · 구단 결정 1년 연 ${money(q.sal)}로 잔류`:`${p.name}, ${tshort(tid)}와 ${q.yrs}년 연 ${money(q.sal)} 복귀 계약`,{tid,ref:p.id}); if(tid===G.user&&!q.imp)news('선수',`${p.name}, 친정 복귀`,`${q.lg}에서 ${q.n}년을 뛰고 돌아왔습니다.${q.why?` ${q.why}했습니다.`:''} 연봉 ${money(q.sal)} · ${q.yrs}년 계약.`,2,{ref:p.id,fanW:1.5});
   const res=q.imp?`${p.name}: 합의하지 못해 구단 결정 1년 연 ${money(q.sal)}으로 남습니다.`:`${p.name}과(와) ${q.yrs}년 연 ${money(q.sal)}에 복귀 계약을 했습니다.`; ovsBackClose(p,res,q.imp?null:0); delete p.retAsk; delete p.retFrom; return res; }
 function ovsBackFree(p,why){ if(!p?.retAsk)return; if(p.team!=null){ ovsBackStale(p); return; } const tid=p.retFrom, post=ovsRetPost(p); ovsBackClose(p,why||'해외 복귀 우선협상을 마치고 자유계약 선수로 풀립니다.',1); ovsBackMarketClear(p); p._retQ=p.retAsk; delete p.retAsk; delete p.retFrom; p.team=null; if(tid!=null&&p._retQ)p.retOwn={tid,sal:p._retQ.sal,until:G.day+365}; /* cafe 11-30 (폰세형 그립다): the home club that let priority talks lapse (often while clearing cap room) may still sign him as a free agent, but only at his full return ask for a year (was a 1-year ban). Blocks decline-then-sign-cheap, same rule for every club */ if(p.isP==null)return; const q0=p._retQ; wire('해외',`${p.name}, ${tshort(tid)}와 복귀 계약 불발 · ${post?'보류권을 풀어 ':''}자유계약 선수로`,{tid,ref:p.id}); /* 포스팅 복귀 선수는 원소속 구단이 보류권을 풀어 줘야(방출) 다른 구단과 계약할 수 있다(카페 11-17) */ try{ toFree(p,why||'해외 복귀 우선협상 불발'); }catch(e){} if(q0){ p.sal=Math.max(p.sal||0,Math.round(q0.sal*.85)); p.retMin={sal:Math.round(q0.sal*.85),until:G.day+120}; } delete p._retQ; } /* 다른 구단도 복귀 요구액에 가깝게 줘야 한다(검수 11-07: 최저연봉 근처 영입) */
-function ovsBackAI(p){ if(!ovsBackReady(p))return; const tid=p.retFrom, t=team(tid), q=p.retAsk; const okAt=sal=>t&&(t.cash||0)>-3000&&aiVal(t,p)>=Math.max(.6,sal/450)&&(()=>{ const s0=p.sal; p.sal=sal; const v=capPayAs(tid,[p.id],[]); p.sal=s0; return v; })()<=capOf(sponSeason())*aiCapMul(t); let ok=okAt(q.sal); if(!ok&&!WORLD_BUILD&&!q.cnt){ const cs=ovsCntSal(q); if(okAt(cs)){ const yes=ovsCntOk(p); q.cnt=1; if(yes){ q.sal=cs; ok=true; } } } /* 카페 11-21: AI도 우리와 같은 조정 제안 한 번 */ /* 복귀 연봉으로 상위 40명을 다시 센다(옛 연봉을 빼면 40명 밖 선수도 빠졌다, 검수 11-08) */ if(ok){ ovsBackSign(p); if(rosterN(tid)>ROSTER_MAX)trimRoster(tid,ROSTER_MAX); } else if(ovsRetPost(p)&&!WORLD_BUILD){ if(t&&(t.cash||0)>-3000&&aiVal(t,p)>=.6)ovsRetImpose(p); else ovsRetRelease(p,'보류권 해제(임의 해지): 원소속 구단이 계약하지 않음'); } else ovsBackFree(p); } /* cafe 12-03: a posting returnee is never freed by a failed deal; the AI imposes its floor offer (same as our deadline) unless it does not want him at all, then it releases him deliberately (same release as ours) */ /* 정원이 차 있으면 우리처럼 한 명을 정리하고 데려온다(해외 활성화 1-4: 예전 AI는 정원이 차면 복귀 선수를 놓쳤다) */
+function ovsBackAI(p){ if(!ovsBackReady(p))return; const tid=p.retFrom, t=team(tid), q=p.retAsk; const okAt=sal=>t&&(t.cash||0)>-3000&&aiVal(t,p)>=Math.max(.6,sal/450)&&(()=>{ const s0=p.sal; p.sal=sal; const v=capPayAs(tid,[p.id],WORLD_BUILD>0?[]:[...postCapOut(tid).ids]); p.sal=s0; return v; })()<=capOf(sponSeason())*aiCapMul(t); let ok=okAt(q.sal); if(!ok&&!WORLD_BUILD&&!q.cnt){ const cs=ovsCntSal(q); if(okAt(cs)){ const yes=ovsCntOk(p); q.cnt=1; if(yes){ q.sal=cs; ok=true; } } } /* 카페 11-21: AI도 우리와 같은 조정 제안 한 번 */ /* 복귀 연봉으로 상위 40명을 다시 센다(옛 연봉을 빼면 40명 밖 선수도 빠졌다, 검수 11-08) */ if(ok){ ovsBackSign(p); if(rosterN(tid)>ROSTER_MAX)trimRoster(tid,ROSTER_MAX); } else if(ovsRetPost(p)&&!WORLD_BUILD){ if(t&&(t.cash||0)>-3000&&aiVal(t,p)>=.6)ovsRetImpose(p); else ovsRetRelease(p,'보류권 해제(임의 해지): 원소속 구단이 계약하지 않음'); } else ovsBackFree(p); } /* cafe 12-03: a posting returnee is never freed by a failed deal; the AI imposes its floor offer (same as our deadline) unless it does not want him at all, then it releases him deliberately (same release as ours) */ /* 정원이 차 있으면 우리처럼 한 명을 정리하고 데려온다(해외 활성화 1-4: 예전 AI는 정원이 차면 복귀 선수를 놓쳤다) */
 /* cafe 11-30 (마스터쉐프: "negotiate like other contracts, not just pick 1 or 3 years"): returnee negotiation table for the home club.
    Any length from 1 year to the age cap (ovsRetYrsCap); the annual ask moves 4% per year against the asked length (shorter = higher). He signs at or above a floor
    that sits up to ~13% under the ask the more he likes the club (ovsCntP: loyalty, morale); 80% of the ask or more brings a counter halfway, lower is a no.
@@ -328,9 +367,9 @@ function ovsRetOffer(p,sal,yrs){ if(!p||!ovsBackReady(p)||p.retFrom!==G.user||G.
   return {st:last?'fold':'no',msg:last?`${p.name}이(가) 협상을 마쳤습니다. 처음 요구한 조건이면 지금도 계약합니다.`:`${p.name}이(가) 거절했습니다.`}; }
 function ovsRetCounterOk(p){ const N=p&&p.retAsk&&ovsRetNeg(p); if(!N||!N.ctr)return {st:'na',msg:'걸려 있는 역제안이 없습니다.'}; const c=N.ctr; const fl=ovsRetFloor(p,c.yrs); return ovsRetOffer(p,Math.max(c.sal,fl),c.yrs); }
 /* 해외 복귀 우선협상의 상한 결재(13_roster capOwnerCheck) */
-function ovsCapCheck(p){ const q=p.retAsk; if(!q||G.unemp)return null; const s=sponSeason(); return capOwnerCheck(capPayWith(G.user,p.id,q.sal,s).tot,capPayWith(G.user,null,null,s).tot,s,'ovs'+p.id); }
+function ovsCapCheck(p){ const q=p.retAsk; if(!q||G.unemp)return null; const s=sponSeason(); const X=postCapOut(G.user,s), sk=X.ids.size?X.ids:null; return postCapNote(capOwnerCheck(capPayWith(G.user,p.id,q.sal,s,sk).tot,capPayWith(G.user,null,null,s,sk).tot,s,'ovs'+p.id),X); } /* 12-15: pending postings count as leaving, as in faCapCheck */
 function ovsBackAsk(p){ if(!ovsBackReady(p))return; const q=p.retAsk, post=ovsRetPost(p), pn=post&&!WORLD_BUILD, imp=pn?ovsRetImpSal(p):0; const n=rosterN(G.user); let room=''; try{ room=` · 지금 예산 여유 ${money(budget().roomGoal)}`; }catch(e){}
-  evNew('ovsback',`${p.name} 해외 복귀: ${post?'원소속 단독 협상':'우선협상'}`,`${p.name}(${posLabel(p)}, ${p.age}세)이(가) ${q.lg} ${q.n}년을 마치고 국내 복귀를 원합니다${q.why?`(${q.why})`:''}. ${post?'포스팅으로 나간 선수라 FA가 아니고, 보류권을 가진 우리 구단하고만 계약할 수 있습니다':'우리 구단이 원소속이라 먼저 협상합니다'}. 요구: ${q.yrs}년 연 ${money(q.sal)}${post?(q.yrs>1?' 비FA 다년계약':' 연봉 계약'):''}(${ovrSeenTxt(p)}). ${pn?`보류권: 우리 구단과만 계약. 기한까지 합의하지 못하면 구단 최종안(지금 1년 연 ${money(imp)})으로 연봉이 정해지고 선수는 남지만 불만이 생깁니다. 보류권을 풀어야만 다른 구단과 계약할 수 있습니다. FA는 복귀 뒤 ${RET_FA_N}시즌을 뛰어야 얻습니다.`:post?'계약하지 않으면 보류권을 풀어 자유계약 선수가 되고, 다른 구단도 데려갈 수 있습니다.':'계약하지 않으면 자유계약 선수가 되어 다른 구단도 데려갈 수 있습니다.'}`, /* cafe 12-03: posting returnee is bound to us; deadline = imposed one-year salary */ /* 포스팅 복귀는 FA 협상이 아니라 원소속 단독 협상(카페 11-17) */
+  evNew('ovsback',`${p.name} 해외 복귀: ${post?'포스팅 · 원소속 단독 협상':'해외 FA · 우선협상'}`,`${p.name}(${posLabel(p)}, ${p.age}세)이(가) ${q.lg} ${q.n}년을 마치고 국내 복귀를 원합니다${q.why?`(${q.why})`:''}. ${post?'포스팅으로 나간 선수라 FA가 아니고, 보류권을 가진 우리 구단하고만 계약할 수 있습니다':'우리 구단이 원소속이라 먼저 협상합니다'}. 요구: ${q.yrs}년 연 ${money(q.sal)}${post?(q.yrs>1?' 비FA 다년계약':' 연봉 계약'):''}(${ovrSeenTxt(p)}). ${pn?`보류권: 우리 구단과만 계약. 기한까지 합의하지 못하면 구단 최종안(지금 1년 연 ${money(imp)})으로 연봉이 정해지고 선수는 남지만 불만이 생깁니다. 보류권을 풀어야만 다른 구단과 계약할 수 있습니다. FA는 복귀 뒤 ${RET_FA_N}시즌을 뛰어야 얻습니다.`:post?'계약하지 않으면 보류권을 풀어 자유계약 선수가 되고, 다른 구단도 데려갈 수 있습니다.':'계약하지 않으면 자유계약 선수가 되어 다른 구단도 데려갈 수 있습니다.'}`, /* cafe 12-03: posting returnee is bound to us; deadline = imposed one-year salary */ /* 포스팅 복귀는 FA 협상이 아니라 원소속 단독 협상(카페 11-17) */
     [{l:`계약: ${q.yrs}년 연 ${money(q.sal)}${post&&q.yrs>1?' 비FA 다년':''}`,fx:`선수단 ${n}/${ROSTER_MAX}명${n>=ROSTER_MAX?' · 정원을 넘어 진행 전에 한 명을 정리해야 합니다':''}${room}${(()=>{ const cc=ovsCapCheck(p); return cc?` · 샐러리캡: ${capOwnerTxt(cc)}`:''; })()}`},{l:pn?'보류권 해제(임의 해지)':post?'계약하지 않음(보류권 풀기)':'계약하지 않음',fx:pn?'다른 구단이 보상 없이 데려갈 수 있습니다. 좋은 선수를 풀면 팬·구단주가 실망합니다.':'자유계약 선수로 풀립니다. 비용은 없습니다.'},...(q.cnt?[]:[{l:`조정 제안: ${q.yrs}년 연 ${money(ovsCntSal(q))}`,fx:`요구액의 90%로 한 번 제안합니다. 구단 애착·기분이 높을수록 받아들입니다(지금 가능성 ${Math.round(ovsCntP(p)*100)}%). 거절하면 원래 요구 그대로 다시 정합니다.`}]),...(pn?[{l:`연봉 조정: 구단안 1년 연 ${money(imp)}`,fx:`합의 없이 구단안으로 정합니다(요구 연 ${money(q.sal)}). 선수는 남지만 차이만큼 기분·애착이 떨어집니다. 기한이 지나면 이 안으로 처리됩니다.`,}]:[])],{ref:p.id,face:p.id,from:p.name,data:pn?{pid:p.id,imp:q.cnt?2:3}:{pid:p.id},def:pn?(q.cnt?2:3):1,exp:q.exp-G.day}); ovsRetDoor(p); } /* 재협상도 원래 기한까지. 마지막 날은 0일(당일)이며 새 14일을 주지 않는다. */
 EVH.ovsback={canAuto:true,can(e,i){const p=G.players[e.data.pid];if(i!==0||!p?.retAsk||p.team!=null||ovsBackExpired(p)||G.unemp||p.retFrom!==G.user)return '';const cc=ovsCapCheck(p);return cc&&!cc.ok?`${cc.msg} 협상과 보류권은 유지됩니다. 선수단 연봉을 조정한 뒤 다시 계약할 수 있습니다.`:'';},pick(e,i){ const p=G.players[e.data.pid]; const pn=!!(p&&p.retAsk&&p.team==null&&p.retFrom!=null&&ovsRetPost(p)&&!WORLD_BUILD); if(pn&&(e.data&&e.data.imp===i||ovsBackExpired(p))){ if(G.unemp||p.retFrom!==G.user){ ovsBackAI(p); return ''; } return ovsRetImpose(p); } /* cafe 12-03: imposed salary by choice or at the deadline (old cards without the option too) */ if(!ovsBackReady(p))return '이미 정리되었거나 기한이 지난 복귀 요청입니다.'; if(G.unemp||p.retFrom!==G.user){ ovsBackAI(p); return ''; } if(i===0){ const cc=ovsCapCheck(p); if(cc&&!cc.ok)return `${cc.msg} 협상과 보류권은 유지됩니다. 선수단 연봉을 조정한 뒤 다시 계약할 수 있습니다.`;const r=ovsBackSign(p); capOwnerOk(cc,`해외 복귀 ${p.name} 계약`); return r; } if(i===2){ const q=p.retAsk; if(q.cnt){ ovsBackAsk(p); return '조정 제안은 한 번만 할 수 있습니다.'; } const s0=q.sal, cs=ovsCntSal(q), yes=ovsCntOk(p); q.cnt=1; if(yes){ q.sal=cs; const cc=ovsCapCheck(p); if(cc&&!cc.ok){ ovsBackAsk(p); return `${p.name}이(가) 연 ${money(cs)}에 동의했지만 ${cc.msg} 합의 조건은 남겨 두고 다시 정합니다.`; } const r=ovsBackSign(p); capOwnerOk(cc,`해외 복귀 ${p.name} 계약`); return `${p.name}이(가) 조정 제안을 받아들였습니다. ${r}`; } p.mor=clamp((p.mor??60)-2,0,100); ovsBackAsk(p); return `${p.name}이(가) 조정 제안(연 ${money(cs)})을 거절했습니다. 원래 요구(연 ${money(s0)})로 다시 정해 주세요.`; } if(pn){ ovsRetRelease(p,'보류권 해제(임의 해지): 구단이 풀어 줌'); return `${p.name}의 보류권을 풀었습니다. 다른 구단과 계약할 수 있습니다.`; } ovsBackFree(p,'해외 복귀 우선협상: 구단이 계약하지 않음'); return `${p.name}과(와) 계약하지 않았습니다. 자유계약 선수로 풀립니다.`; } };
 /* ===== 스카우트 센터(owner 11-30, reference game: "scouts bring candidates to a goal you set"; before, our scouts' finds were silent and the user hunted the market) =====
@@ -369,12 +408,16 @@ function fwatchIntent(id){ return fwatchOn(id)||(typeof ovwOn==='function'&&ovwO
 function fwatchToggle(id){ if(fwatchIntent(id)){ G.fwNo=[...new Set([...(G.fwNo||[]),id])]; G.fwatch=(G.fwatch||[]).filter(x=>String(x.id)!==String(id)); if(typeof ovwForget==='function')ovwForget(id); return '관찰 명단에서 뺐습니다.'; }
   { const full=fwatchFullWhy(); if(full)return full; } G.fwNo=(G.fwNo||[]).filter(x=>String(x)!==String(id)); (G.fwatch=G.fwatch||[]).push({id,since:G.day,k:0}); if(typeof ovwForget==='function')ovwForget(id); return '관찰 명단에 올렸습니다. 매주 스카우트 보고가 쌓여 평가가 정확해집니다.'; }
 /* 파악 완료(100%)까지 남은 주: 지금의 망·파견 인력으로 다음 주에 늘어날 양을 쓴다. dk는 지난 보고 기록이다. */
-function fwatchRate(p){ const r=origOf(p), isc=intlScoutFor(r); if(!scNewForeignInfo(G.user,r))return 0; return (3+intlLv(r)*3+(isc&&!scAdapting(isc)?isc.skill*2:0))*(p&&G.scgFocus===p.id?2:1); } /* 집중 스카우트 x2 (owner 11-30) */
+function fwatchRate(p,tid=G.user,focus=tid===G.user?G.scgFocus:null){
+  const r=origOf(p), isc=intlScoutFor(r,tid);
+  if(!scNewForeignInfo(tid,r))return 0;
+  return (3+intlLv(r,tid)*3+(isc&&!scAdapting(isc)?isc.skill*2:0))*(p&&focus===p.id?2:1);
+} /* 집중 스카우트 x2 (owner 11-30) */
 function fwatchEta(w){ if(!w||w.k>=100)return 0; const p=G.players[w.id], rate=p?fwatchRate(p):0; return rate>0?Math.ceil((100-w.k)/rate):null; }
 function fwatchK(id){ const w=(G.fwatch||[]).find(x=>x.id===id); return w?w.k:0; }
 /* ===== AI 구단 관찰 명단과 관찰 소문(사용자 11-17: 해외 활성화 3-3) =====
    AI 구단도 우리처럼 관찰 명단을 둔다: 영입이 필요한 자리(fNeed)의 상위 후보, 시즌 중에는 교체할 만한 후보를 4명까지. 같은 정보(공개 기록·자기 스카우트 추정)로 고르고,
-   매주 파악도가 우리와 같은 식(3 + 스카우트망 단계×3)으로 오른다. 난수를 쓰지 않는다(본게임 난수 순서 그대로).
+   Normal and hard use the same regional scout and single focused assignment as the GM. No new random draws.
    소문: 어느 구단이든 3주 넘게 지켜본 후보는 '다른 구단 관심'이 붙는다. 우리 관찰도 AI 관찰도 같은 규칙으로 몸값(요구액 인상·경쟁 제시액)에 실린다.
    예전: 우리 관찰만 경쟁 구단 하나로 쳤고(foRivals), 그보다 전에는 AI가 우리 관찰 후보에 +2점·계약 확률 1.8배를 줬다(한쪽만, 1-2에서 지움) */
 const FW_AI={max:4,long:21};
@@ -386,16 +429,53 @@ function fWatchers(q){ const id=q&&q.id, out=[], d0=G.day-FW_AI.long; if(id==nul
 
 /* 보는 구단(viewer)을 뺀 소문 구단 수: 우리 화면은 viewer=우리, AI 판단은 viewer=그 구단 */
 function fRumorN(q,viewer){ const v=viewer??ME(); return fWatchers(q).filter(t=>t!==v).length; }
+// A lead encountered between reports can join the watch list at zero
+// knowledge. A full list waits for the regular review before dropping anyone.
+function aiImportTrack(tid,p){
+  if(!aiRecruitOn(tid)||!p||p.team!=null||!fKnows(tid,p))return;
+  const old=fwatchTeam(tid);
+  if(old.length<FW_AI.max&&!old.some(w=>w.id===p.id))
+    (G.fwAI=G.fwAI||{})[tid]=[...old,{id:p.id,since:G.day,k:0}];
+}
+
+// Agency previews and private finds are available for observation in the
+// fall. Track both arms and bats before decisions on renewals are final.
+// This list is never passed to a signing function.
+function aiImportPreview(tid){
+  if(!aiRecruitOn(tid)||period()!=='off'||G.day<KD(10,1)||G.day>=KD(12,1))return [];
+  const leads=[];
+  for(const id of G.fmarket||[]){
+    const q=G.players[id];
+    if(!q||q.team!=null||q.foreign!=='용병'||!fKnows(tid,q)||foHeld(q))continue;
+    const rights=foResFor(q);
+    if(rights&&rights.tid!==tid)continue;
+    const grade=aiImportGrade(tid,q);
+    if(grade<50)continue;
+    const score=grade+(q.isP&&isSPr(q)?2:0)+(q.fsrc==='scout'&&q.fknow?.[0]===tid?1:0);
+    leads.push({q,score});
+  }
+  const ranked=leads.sort((a,b)=>b.score-a.score||a.q.id-b.q.id).map(x=>x.q);
+  const other=ranked.find(p=>p.isP!==ranked[0].isP);
+  return other?[ranked[0],other,...ranked.slice(1).filter(p=>p!==other)]:ranked;
+}
 function fwAiWeek(){ const W=G.fwAI=G.fwAI||{}, me=ME(); delete W[me]; const M=new Set(G.fmarket||[]), sea=period()==='season', open=foreignOpen()&&(!sea||G.day<=foreignDL());
   for(const t of G.teams){ if(t.id===me)continue; const old=fwatchTeam(t.id).filter(w=>M.has(w.id)&&G.players[w.id]&&G.players[w.id].team==null); let C=[];
     if(open){ const nd=fNeed(t.id); if(nd)C=fTop3(t.id,nd); /* 영입 후보 상위 3명(계약할 수 있는 후보만): AI가 실제로 고르는 목록 그대로 */
-      else if(sea&&fReplLeft(t.id,'용병')>0){ const w=foreignOf(t.id).filter(x=>x.foreign==='용병').sort((a,b)=>ovr(a)-ovr(b))[0]; /* 시즌 중: 가장 약한 용병보다 나아 보이는 같은 유형 후보(aiForeignReview와 같은 비교) */
+      if(aiRecruitOn(t.id)&&(!nd||nd.up))C.push(...aiImportWatch(t.id));
+      else if(!nd&&sea&&fReplLeft(t.id,'용병')>0){ const w=foreignOf(t.id).filter(x=>x.foreign==='용병').sort((a,b)=>ovr(a)-ovr(b))[0]; /* 시즌 중: 가장 약한 용병보다 나아 보이는 같은 유형 후보(aiForeignReview와 같은 비교) */
         if(w)C=(G.fmarket||[]).map(id=>G.players[id]).filter(x=>x&&x.team==null&&x.foreign==='용병'&&x.isP===w.isP&&fKnows(t.id,x)&&!foHeld(x)&&fScoreBy(t.id,x)>ovr(w)+3).sort((a,b)=>fScoreBy(t.id,b)-fScoreBy(t.id,a)).slice(0,2); } }
+    else C=aiImportPreview(t.id);
     const ids=[...new Set(C.map(x=>x.id))].slice(0,FW_AI.max), lv=Math.min(2,Math.floor(fScoutLv(t.id)||0));
+    // Focus on the best returning lead that can actually get a report. Never
+    // spend the weekly assignment on a new name or an already complete file.
+    const scouting=aiRecruitOn(t.id);
+    const focus=scouting&&ids.find(id=>old.some(w=>w.id===id&&w.k<100)&&
+      scNewForeignInfo(t.id,origOf(G.players[id])));
     const L=ids.map(id=>{ const w=old.find(x=>x.id===id); if(w){
       const r=origOf(G.players[id]);
       if(scNewForeignInfo(t.id,r)){
-        w.k=clamp(w.k+3+(scRulesOn()?intlLv(r,t.id):lv)*3,0,100);
+        const rate=scouting?fwatchRate(G.players[id],t.id,focus??null):3+(scRulesOn()?intlLv(r,t.id):lv)*3;
+        w.k=clamp(w.k+rate,0,100);
         traitObserve(G.players[id],t.id,'scout');
         const p=G.players[id]; if(p.scRanges)delete p.scRanges[t.id];
       }
@@ -473,7 +553,7 @@ const US_HS={top:5,p:.6,max:2,stay:.3,hs:58,co:60,coO:48}; /* hs·co: 미국 구
 function usHsCh(tid,p,i){ const mv=mlbOf(p); return i===0?clamp(.92-(mv-50)/120,.55,.95):clamp(.55-(mv-50)/90+(p.gmVis&&p.gmVis.t===tid&&p.gmVis.y===G.year?.08:0)+schTieUs(p,tid),.15,.75); } /* + school coach helps when the club is close to his school (91c) */ /* 고교 방문을 기억하는 선수는 직접 설득이 조금 낫다 */
 const usHsCost=(p,i)=>i===0?Math.round(p.usOff.bonus*1.3):0;
 /* side: a persuader that differs from the old national #1 path rolls (and runs its effects) on a keyed stream; the main R() pattern stays the old one (usHsShadow) */
-function usHsTry(tid,p,i,side){ if(side)return withRng(rngHash('usHsTry',G.year,p.id,tid,i),()=>usHsTry(tid,p,i,false)); const cost=usHsCost(p,i); if(R()<usHsCh(tid,p,i)){ p.usStay=true; delete p.usOff; if(cost){ b3SignPay(tid,cost,tid===G.user); } /* 19d: a promise to a school player is a signing spend */ p.usKeepT=tid;
+function usHsTry(tid,p,i,side){ if(side)return withRng(rngHash('usHsTry',G.year,p.id,tid,i),()=>usHsTry(tid,p,i,false)); const cost=usHsCost(p,i); if(R()<usHsCh(tid,p,i)){ p.usStay=true; hsoUsUpdate(p,'domestic',tid); delete p.usOff; if(cost){ b3SignPay(tid,cost,tid===G.user); } /* 19d: a promise to a school player is a signing spend */ p.usKeepT=tid;
     const t=`${p.name}, 미국 대신 국내 잔류 · ${tshort(tid)} 설득 통했다`, b=i===0?`${tshort(tid)}이(가) 최고 대우를 약속했다는 후문입니다.`:`단장이 직접 집을 찾아가 육성 계획을 설명한 것이 마음을 돌렸다는 후문입니다.`;
     if(tid===G.user)news('드래프트',t,b,1,{ref:p.id}); else wire('드래프트',t,{tid,ref:p.id}); return true; }
   p.mlb=clamp(mlbOf(p)+5,0,100); if(tid!==G.user)wire('드래프트',`${tshort(tid)}, ${p.name} 설득 실패 · 미국행 기울어`,{tid,ref:p.id}); return false; }
@@ -513,6 +593,7 @@ function usHsShadow(p,main,mainAi,mainUser){ let st=0; if(mainAi)st=R()<usHsCh(m
 function hsUsDaily(){ const D=G.draftClass; if(!D||!D.length||G.unemp&&false)return; const C=D.map(id=>G.players[id]).filter(p=>p&&p.prospect&&!p.hs4School); /* returning graduates enter the domestic draft without adding draws to the fixed overseas intake */
   if(G.day===KD(7,10)){ /* 대졸 최대어도 미국 구단이 본다(사용자 11-11: 대학 4년 최대어가 그대로 드래프트에 나옴). 미국 스카우트는 실제 능력을 본다: 잠재력과 지금 능력을 함께 */ const usV=p=>p.pot+(p.college?Math.max(0,ovr(p)-50)*.5:0); const top=C.filter(p=>p.college?p.pot>=US_HS.co&&ovr(p)>=US_HS.coO:p.pot>=US_HS.hs).sort((a,b)=>usV(b)-usV(a)).slice(0,US_HS.top); let k=0;
     for(const p of top){ if(k>=US_HS.max||R()>=US_HS.p)continue; k++; const bonus=Math.round(clamp((p.pot-56)*25+N(0,20),60,300)); p.usOff={club:pick(rsWorldTargets('MLB',MLBT)),bonus,y:G.year};
+      hsoUsUpdate(p,'offer');
       wire('드래프트',`${p.college?'대학':'고교'} 최대어 ${p.name}(${p.school}), MLB 직행 검토 · ${p.usOff.club} 계약금 ${usdKw(bonus)} 제시설`,{ref:p.id});
       const main=usHsMainHolder(p), first=usHsHolder(p,C), me=x=>x&&x.tid===G.user&&!G.unemp; delete p.usSh;
       const mainAi=!!(main&&!me(main)&&team(main.tid)&&usHsAiTop(main.tid,p,C)); /* the old usHsAi check, once, on main as before */
@@ -525,8 +606,9 @@ function hsUsDaily(){ const D=G.draftClass; if(!D||!D.length||G.unemp&&false)ret
   if(G.day===KD(8,20))for(const p of C){ const act=!!(p.usOff&&p.usOff.y===G.year&&!p.usStay), sh=p.usSh&&p.usSh.y===G.year?p.usSh:null; let r=0, yrs=0;
     if(!sh){ if(!act)continue; r=R(); } /* old path */
     else { const roll=()=>{ r=R(); yrs=r<US_HS.stay?0:ri(3,6); }; if(!sh.st)roll(); else if(act)withRng(rngHash('usHs820',G.year,p.id),roll); delete p.usSh; if(!act)continue; } /* old path's main draws (decision + years) whatever this persuasion did; a decision the old path never made rolls on a keyed stream */
-    if(r<US_HS.stay){ p.usStay=true; wire('드래프트',`${p.name}, 미국 대신 국내 드래프트 참가 결정`,{ref:p.id}); continue; }
+    if(r<US_HS.stay){ p.usStay=true; hsoUsUpdate(p,'domestic'); wire('드래프트',`${p.name}, 미국 대신 국내 드래프트 참가 결정`,{ref:p.id}); continue; }
     const club=p.usOff.club, bonus=p.usOff.bonus; G.draftClass=G.draftClass.filter(id=>id!==p.id); p.prospect=false; { if(!sh)yrs=ri(3,6); ovsLeave(p,'MLB',club,yrs,Math.round(bonus/yrs),p.college?'대졸 직행':'고교 직행'); }
+    hsoUsUpdate(p,'signed');
     if(!G.unemp)news('드래프트',`${p.name}, ${club}과 계약 · ${p.college?'대학':'고교'} 졸업 뒤 미국 직행`,`드래프트를 앞두고 ${p.college?'대학':'고교'} 최대어 한 명이 빠졌습니다. 계약금 ${usdKw(bonus)}. 드래프트 상위 지명 판도가 바뀝니다.`,0,{}); } }
 /* 설득 자격·비용: 지금도 1순위를 쥐고 있고(검수 11-09c: 지명권을 넘긴 뒤에도 설득), 최고 대우는 보유 현금 안에서만(현금 0원에서 결제) */
 function usHsWhy(e,i){ const p=G.players[e.data.pid]; if(i===2||!p||!p.usOff)return ''; const first=usHsHolder(p); if(!first||first.tid!==G.user||G.unemp)return !G.unemp&&!usHsRoom(G.user)&&usHsCands(p).some(c=>c.tid===G.user)?`정식 선수 자리가 없어 지명할 수 없으므로 설득할 수 없습니다. ${rosterFullMsg(G.user)}`:first&&first.terr?'이 선수는 다른 구단 연고 권역 출신이라 그 구단이 1차 지명으로 먼저 뽑을 수 있어 설득할 수 없습니다.':'1라운드 1순위 지명권이 이제 우리 구단에 없어 설득할 수 없습니다.';

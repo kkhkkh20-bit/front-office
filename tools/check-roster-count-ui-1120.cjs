@@ -33,7 +33,10 @@ for(const [width,height] of [[1440,900],[390,844]]){const touch=width<1100,ctx=a
     G.fa={pool:[q.id],offers:{},ai:{},neg:{},mk:{},open:true,openDay:G.day-5,closed:false,results:[],cap:3,outN:{},y0:G.year}; UI.faSel=q.id; A.go('transfer:fa'); return rosterSumTxt(G.user); });
   await p.waitForTimeout(400); const S=p.locator('.faroom [data-ros-sum]').first(); assert.ok(await S.isVisible(),'FA 협상실 정원 요약이 안 보임 '+width); assert.ok((await S.innerText()).includes(sum),'FA 요약 숫자 다름: '+await S.innerText()); assert.match(sum,new RegExp(`^다음 개막 ${exp.next}/68 · 지금 60 \\+ 합류 예정 ${exp.rk+exp.nx+exp.mb} − 입대 1$`));
   assert.match(await S.innerText(),/세지 않음/,'요약에 세지 않는 군 복무 안내 없음');
-  if(touch){ const anyHead=p.locator('.fahero [data-ros-sum], .tf-top .tf-k'); assert.ok(await anyHead.first().isVisible(),'390 FA 시장 머리 줄 정원 요약'); }
+  // screens-1213 replaced the KPI cards. Check the actual count separately from the selected player's room.
+  const head=p.locator('.m4-sum > [data-ros-sum]');
+  assert.ok(await head.isVisible(),width+' FA 시장 머리 줄 정원 요약');
+  assert.ok((await head.innerText()).includes(sum),width+' FA 시장과 협상실의 정원 숫자 일치');
   const msg=await p.evaluate(()=>{ while(rosterProj(G.user)<ROSTER_MAX){const q=newPlayer({age:19,isP:true,base:35,pot:50,team:G.user});q.joinY=G.year+1;q.draft={y:G.year};} return rosterFullMsg(G.user); }); assert.match(msg,/군 복무 중인 1명은 세지 않았습니다/,'막힌 이유에 군 복무 안내 없음: '+msg);
   await p.evaluate(()=>render()); await p.waitForTimeout(200); assert.ok(await ov()<=1,'FA 화면 가로 넘침 '+width);
   if(touch&&SHOT){ await S.scrollIntoViewIfNeeded(); await p.screenshot({path:path.join(SHOT,'fa-390.png')}); }

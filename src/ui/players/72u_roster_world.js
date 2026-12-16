@@ -5,7 +5,7 @@ function rseWorldBar(s){
   const add=s.tab==='x'?'해외 선수 추가':'기록 추가', n=Object.values(s.sel).filter(Boolean).length;
   const hint={
     w:'구단명만 고치면 순위표와 선수 소속에 함께 표시됩니다. 미국 1부와 트리플A의 번호가 같으면 모구단과 산하 구단입니다.',
-    x:'리그와 구단을 고르고, 산하 팀이라면 시작 등급을 지정하세요. AA 이하는 소속만 표시합니다. 현재 능력은 능력 탭에서 조정할 수 있습니다.',
+    x:s.groups?.x==='contract'?'이전 구단이 있으면 진출 구분을 선택하세요. 포스팅은 원소속 구단이 보류권을 갖습니다. 해외 FA는 원소속과 먼저 협상하고 결렬되면 다른 구단도 계약할 수 있습니다.':'리그와 구단을 고르고, 산하 팀이라면 시작 등급을 지정하세요. AA 이하는 소속만 표시합니다. 현재 능력은 능력 탭에서 조정할 수 있습니다.',
     z:'선수 이름·생년월일로 연결합니다. 시작 시즌 이전 기록을 구단·등급별로 한 줄씩 적으세요. 투수는 1이닝이 아웃 3개입니다.'
   }[s.tab];
   return `<div class="row rse-bar">
@@ -20,6 +20,8 @@ function rseWorldFields(tab,g,h){
     base:[...key,'사진','리그','구단 번호','시작 등급','산하 구단','포지션','투타','현재 능력'],
     contract:['이름','이전 구단','진출 구분','진출 시즌','계약 종료','연봉(만 달러)','국내 1군 시즌'],
     bio:[...key,'국적','출신 학교','신장','체중','병역'],
+    pick:[...key,...RS_CAREER_COLS.slice(0,5).map(([,label])=>label)],
+    mind:[...key,...Object.values(EDR_PERS).map(([label])=>label)],
     ratings:['이름','포지션','현재 능력','잠재력',...Object.values(EDR_RL)]
   }:{
     base:[...key,'시즌','역할','등급','구단 번호','소속','경기'],
@@ -57,7 +59,7 @@ function rseWorldInput(s,head,row,h,key,v,name){
     })];
   }
   if(h==='이전 구단')list=[['','국내 경력 없음'],...rseClubs(s)];
-  if(h==='진출 구분')list=[['','자동'],...RS_INTL_WAYS];
+  if(h==='진출 구분')list=[['','진출 경로 선택'],...RS_INTL_WAYS];
   if(h==='병역')list=[['','미지정'],'군필','미필','면제'];
   if(h==='역할')list=['타자','투수'];
   if(h==='포지션')list=['SP','RP',...RSE_POS];
@@ -74,16 +76,26 @@ function rseWorldRenameClub(s,old,v){
   }
 }
 function rseWorldLink(s,row,change){
-  const rows=s.sheets.해외기록;
-  if(!rows?.length)return;
+  // Rebranding/moving a player must not change the club they won with.
+  // Deleting a player leaves the historical award intact.
+  if(change&&s.sheets.수상){
+    const a=s.sheets.수상, c=rseHead(a), from=rseHead(rseSheet(s));
+    for(const r of a.slice(1))if(['이름','생년월일'].every(k=>!!row[from.indexOf(k)]&&exlText(row[from.indexOf(k)])===exlText(r[c.indexOf(k)]))){
+      for(const k of ['이름','생년월일'])if(Object.hasOwn(change,k))r[c.indexOf(k)]=change[k];
+    }
+  }
+  for(const group of s.tab==='p'?['수비기록','해외기록']:['해외기록']){
+  const rows=s.sheets[group];
+  if(!rows?.length)continue;
   const h=rseHead(rseSheet(s)), cols=rseHead(rows);
   const same=r=>['이름','생년월일'].every(k=>!!row[h.indexOf(k)]&&exlText(row[h.indexOf(k)])===exlText(r[cols.indexOf(k)]));
-  if(!change)s.sheets.해외기록=rows.filter((r,i)=>!i||!same(r));
+  if(!change)s.sheets[group]=rows.filter((r,i)=>!i||!same(r));
   else for(const r of rows.slice(1))if(same(r))for(const [k,v] of Object.entries(change))r[cols.indexOf(k)]=v;
+  }
 }
 
 function rsWorldSummary(p){
-  const parts=[['이도류',p.twoWay,'명'],['겸업',p.two,'명'],['해외 구단',p.aliasN,'곳'],['해외 선수',p.abroadN,'명'],['시작 전 경력',p.abroadStats,'건']];
+  const parts=[['이도류',p.twoWay,'명'],['겸업',p.two,'명'],['구장 전경',p.parkN,'곳'],['구단 연혁',p.storyN,'건'],['구단 인물',p.iconN,'명'],['영구결번',p.retiredN,'개'],['해외 구단',p.aliasN,'곳'],['해외 선수',p.abroadN,'명'],['해외 기록',p.abroadStats,'건'],['지명·입단',p.picks,'명'],['지명 기반 잠재력',p.pickPot,'명'],['지명이력',p.pastN,'건'],['수비 기록',p.fieldN,'건'],['수상',p.medalN,'건'],['메이저 선호도',p.mlbCount,'명'],['감독 후보',p.candidates,'명'],['성격 기본값',p.mindN,'명']];
   const labels=parts.filter(([,n])=>n>0).map(([label,n,unit])=>label+' <b>'+n+'</b>'+unit);
   return labels.length?'<p class="small rs-bulk">'+labels.join(' · ')+'</p>':'';
 }
@@ -95,9 +107,16 @@ function rsIntlTeam(a){
   return (sub?sub+' · ':'')+esc(r.level)+' <span class="small muted">('+parent+' 산하)</span>';
 }
 function rsIntlHistory(id,abroad=false){
-  if(!G?.rsIntl?.stats?.length||!id)return '';
-  const rows=G.rsIntl.stats.filter(h=>h.id===id&&(abroad?true:h.등급!=='1군')).sort((a,b)=>b.시즌-a.시즌);
-  if(!rows.length)return '';
+  if(!G?.rsIntl||!id)return '';
+  let intro='';
+  if(abroad){
+    const source=G.rsIntl.players?.find(o=>o.id===id);
+    const medals=rsAwardRows(G).filter(o=>o.id===id).map(o=>o.y+' '+(o.pos?'골든글러브('+o.pos+')':'MVP'));
+    const draft=source&&rsDraftText({rsDraft:{y:source['지명 연도'],club:source['지명 구단'],kind:source['지명 방식'],round:source['지명 라운드'],no:source['전체 순번']}});
+    if(draft||medals.length)intro='<div class="small" style="overflow-wrap:anywhere">'+esc([draft,...medals].filter(Boolean).join(' · '))+'</div>';
+  }
+  const rows=(G.rsIntl.stats||[]).filter(h=>h.id===id&&(abroad?true:h.등급!=='1군')).sort((a,b)=>b.시즌-a.시즌);
+  if(!rows.length)return intro;
   const title=abroad?'입단 전 기록과 하위 리그':'해외 리그 기록';
   const body=rows.map(h=>{
     const l=h.등급, k=ovlKey(l), team=h.소속||(OVL_LGS.includes(k)?ovlNm(l,+h['구단 번호']-1):'');
@@ -106,5 +125,5 @@ function rsIntlHistory(id,abroad=false){
       (h.타석||0)+'타석 · 타율 '+(+h.타수?fmt3(+h.안타/+h.타수):'—')+' · '+(h.홈런||0)+'홈런';
     return `<tr><td>${esc(String(h.시즌))}</td><td>${esc(l)}</td><td>${esc(team)}</td><td>${esc(h.경기)}</td><td>${esc(line)}</td></tr>`;
   }).join('');
-  return `<details class="small"${abroad?'':' open'}><summary>${title} · 시작 전 ${rows.length}건</summary><div class="tw"><table class="tbl"><thead><tr><th>시즌</th><th>등급</th><th>구단</th><th>경기</th><th>기록</th></tr></thead><tbody>${body}</tbody></table></div></details>`;
+  return intro+`<details class="small"${abroad?'':' open'}><summary>${title} · 시작 전 ${rows.length}건</summary><div class="tw"><table class="tbl"><thead><tr><th>시즌</th><th>등급</th><th>구단</th><th>경기</th><th>기록</th></tr></thead><tbody>${body}</tbody></table></div></details>`;
 }
