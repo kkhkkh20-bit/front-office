@@ -132,7 +132,7 @@ function hubEasyItem(it,mine,state,report){
     </div>${report}`:''}
   </li>`;
 }
-const HUB_ORDER=[['pop','인기순'],['new','최신순'],['mine','내가 올린 글']];
+const HUB_ORDER=[['pop','인기순'],['new','최근 업데이트순'],['mine','내가 올린 글']];
 function hubEasyBar(s,tabs){
   const r=UI.title&&UI.rs, work=r?.hubUse;
   const progress=work&&r.data&&RS_WORLDS[r.y]?.busy;
@@ -428,7 +428,7 @@ Object.assign(A,{
     if(!UI.title||(UI.sstep||'main')!=='main'||!hubOk())return;
     const id=hubInviteId(location.hash); if(!id)return;
     UI.hub=null; hubSt().q='FO-'+id;
-    A.hubOpenTitle();
+    A.hubOpenTitle(true);
   },
   async hubLink(v){
     const link=hubInviteAddress(v), s=hubSt();
@@ -464,7 +464,7 @@ Object.assign(A,{
   edrHubPub(){ const S=edrSt(); S.hubTab='hub'; hubPubOpen(); edrRedraw(); },
   /* title screen: roster mode tabs, and the link from 패치로 새 게임 */
   rsTab(v){
-    const s=rsSt(), next=v==='hub'?'hub':v==='make'&&!hubClassic?'make':'lib';
+    const s=rsSt(), next=v==='hub'?'hub':v==='make'&&(!hubClassic||s.fromMain)?'make':'lib';
     if(next!==s.tab){
       hubCancelUse(s); rsCancelLocal(s); s.tab=next; s.inspect=null;
       if(s.tab==='make'||hubClassic)rsWorld(rsCreateYear());
@@ -472,7 +472,14 @@ Object.assign(A,{
       render(); window.scrollTo(0,0);
     }
   },
-  hubOpenTitle(){ rsClear(); UI.sstep='roster'; const s=hubSt(); s.form=null; s.talk=null; s.view='list'; rsSt().tab='hub'; if(hubClassic)rsWorld(RS_Y0); render(); window.scrollTo(0,0); },
+  rsMain(){
+    if(!UI.title||(UI.sstep||'main')!=='main')return;
+    if(G&&SAVE_CONFL&&!confDrop('title-new'))return;
+    slotPromptClear();
+    UI.newSlot=null; UI.newSlotStamp=null; UI.scn=null; UI.hub=null;
+    A.hubOpenTitle(true);
+  },
+  hubOpenTitle(fromMain=false){ rsClear(); UI.sstep='roster'; const s=hubSt(); s.form=null; s.talk=null; s.view='list'; rsSt().tab='hub'; rsSt().fromMain=fromMain; if(hubClassic&&!fromMain)rsWorld(RS_Y0); render(); window.scrollTo(0,0); },
   rhaLoad(){ RHA.st=''; render(); },
   async rhaHide(v){ const [id,h]=String(v).split(':'); const {r,j}=await ldaApi('/api/v1/admin/rosters/'+encodeURIComponent(id),{method:'PUT',body:JSON.stringify({hide:h==='1'})}).catch(()=>({r:{ok:false},j:{}})); RHA.msg=r.ok?'':j.message||'바꾸지 못했습니다.'; RHA.st=''; render(); },
   async rhaDel(v){ if(!confirm('이 로스터를 공유소에서 지웁니다.'))return; const {r,j}=await ldaApi('/api/v1/admin/rosters/'+encodeURIComponent(v),{method:'DELETE'}).catch(()=>({r:{ok:false},j:{}})); RHA.msg=r.ok?'':j.message||'지우지 못했습니다.'; RHA.st=''; render(); },
