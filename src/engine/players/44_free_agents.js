@@ -267,7 +267,7 @@ function aiFreeUpgrade(tid,maxN=1){
           const price=freeAsk(p,board?tid:undefined);
           q=domestic(tid).filter(q=>!core.has(q.id)&&!guard?.has(q.id)&&!floor?.held(q)&&
             !q.ys&&!q.faC&&!q.ext&&!q.extNext&&!q.hold&&!isAway(q)&&!isRookie(q)&&
-            q.age>=25&&q.pot<ovr(p)&&q.sal<=price&&!sdLock(q)&&(!nextFull||!milOn(q,rosterOpenDay())))
+            q.age>=25&&q.pot<ovr(p)&&q.sal<=price&&!sdLock(q)&&!legHold(q)&&(!nextFull||!milOn(q,rosterOpenDay())))
             .sort((a,b)=>relKeep(a)-relKeep(b)||a.id-b.id)[0];
           if(!q)continue;
         }

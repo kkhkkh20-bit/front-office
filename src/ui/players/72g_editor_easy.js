@@ -63,7 +63,7 @@ function edtDiffHtml(S,T){ const D=edtDiff(T.pend), n=D.length;
 /* owner 12-12: group chips switch the columns; each column header carries the shared (i) with what the value changes in the game */
 const EDT_GRP_DESC={basic:'이름·나이·등번호·포지션·투타·학교·학력·국적과 소속 구단(옮기기)을 고칩니다.',abil:'보이는 능력치와 잠재력(성장 한계)을 고칩니다.',
   pers:'사기와 성격(프로의식·야망·충성심·다혈질)입니다. 성장 속도, 계약 협상, 불만, 감정 기복에 영향을 줍니다.',body:'부상(남은 일·회복)과 부상 체질, 피로를 고칩니다.',
-  sty:'선수 특성을 쉼표로 넣습니다. 고정 특성은 숨은 타격 성향에서 정해집니다.',ct:'연봉·계약 기간·다년 계약·구단 옵션·FA 연수·외국인 계약과 병역을 고칩니다.',rec:'올해 기록을 보고, 필요하면 지웁니다. 통산과 지난 시즌은 그대로입니다.'};
+  sty:'선수 특성을 쉼표로 넣습니다. 고정 특성은 숨은 타격 성향에서 정해집니다.',ct:'연봉·계약 기간·다년 계약·구단 옵션·FA 연수·레전드 지정·외국인 계약과 병역을 고칩니다.',rec:'올해 기록을 보고, 필요하면 지웁니다. 통산과 지난 시즌은 그대로입니다.'};
 const edtTip=(k,l)=>{ const h=k==='name'?'':edtHint(k); return h?` <button type="button" class="hi-i" data-tip="${esc(l+': '+h)}" aria-label="${esc(l)} 설명">i</button>`:''; };
 /* ---------- bulk (owner 12-13): filters, multi-select, one change for all, copy; preview = 바뀐 칸 list, undo = 마지막 적용 되돌리기 ---------- */
 const EDT_MODES={set:'값으로 바꾸기',add:'더하기·빼기',pct:'퍼센트(%) 올리기·내리기',styAdd:'특성 넣기',styDel:'특성 빼기'};

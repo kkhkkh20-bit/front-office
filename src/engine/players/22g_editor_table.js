@@ -12,7 +12,7 @@ const EDT_GROUPS=[['basic','기본'],['abil','능력'],['det','세부'],['pers',
 function edtCols(g,tid,grp){ g=g==='P'?'P':'B'; const fa=tid===EDT_FA, L=k=>[k,edtLabel(k)];
   const G0={basic:['team','age',...(fa?[]:['no']),...(g==='B'?['pos','subPos']:[]),'hand','school','edu','nat'],abil:[...EDT_RK[g].map(k=>'r.'+k),'pot'],det:rt2EdKeys(g==='P'),
     pers:['mor','mlbInterest',...Object.keys(EDR_PERS).map(k=>'pers.'+k)],body:['injNow','injDays','injClear','inj','fat'],sty:['styFix','sty'],
-    ct:[...(fa?[]:['sal','yrs','multi','copt']),'svc',...(fa?[]:['rsy','fEnd']),'mil','milY'],rec:['recNow','clrStats']};
+    ct:[...(fa?[]:['sal','yrs','multi','copt']),'svc',...(fa?[]:['leg']),...(fa?[]:['rsy','fEnd']),'mil','milY'],rec:['recNow','clrStats']};
   if(grp==='fran'&&!fa&&G?.rosterSet?.y)return ['name','rsTenure','rsCount','rsState'].map(L);
   const keys=grp&&G0[grp]?G0[grp]:EDT_GROUPS.flatMap(([k])=>G0[k]);
   return [L('name'),...keys.map(L)]; }
@@ -53,12 +53,12 @@ function edtLocked(p,k){ if(!p)return true;
   if(k==='rsTenure')return !!edrFranWhy(p);
   if(k==='rsCount'||k==='rsState')return true; if(k==='twpot'||k==='twsty')return !p.tw?.r; if(k.startsWith('twr.'))return p.tw?.r?.[k.slice(4)]==null; if(k.startsWith('rx.'))return !rt2Applies(p,k.slice(3)); if(k==='subPos'||k==='injNow'||k==='styFix'||k==='recNow')return true; if(k.startsWith('px.')&&(p.isP||k.slice(3)===p.pos))return true;
   if(k==='clrStats')return !(p.hist||[]).some(h=>h.y===G.year&&h.src!=='import'); if((k==='mil'||k==='milY'||k==='svc')&&p.foreign)return true;
-  if((k==='rsy'||k==='fEnd')&&(!p.foreign||p.team==null))return true; if((k==='multi'||k==='copt')&&(p.foreign||p.team==null))return true; if(k==='nat'&&!p.foreign)return true; if(k.startsWith('r.')&&p.r?.[k.slice(2)]==null)return true; if((k==='school'||k==='edu')&&p.foreign)return true;
+  if((k==='rsy'||k==='fEnd')&&(!p.foreign||p.team==null))return true; if((k==='multi'||k==='copt'||k==='leg')&&(p.foreign||p.team==null))return true; if(k==='nat'&&!p.foreign)return true; if(k.startsWith('r.')&&p.r?.[k.slice(2)]==null)return true; if((k==='school'||k==='edu')&&p.foreign)return true;
   if((k==='injDays'&&!(p.injOut>0))||(k==='injClear'&&!edtHurt(p)))return true; if(p.team==null&&['no','sal','yrs'].includes(k))return true;
   if(k==='yrs'&&(p.foreign||!p.faC))return true; if(k==='pos'&&p.isP)return true; if(k==='team'&&(p.foreign||p.prospect||p.fdPool))return true; return false; }
 const EDT_LOCK_WHY={yrs:'다년 계약 선수만 고칠 수 있습니다.',school:'국내 선수만 넣습니다.',edu:'국내 선수만 넣습니다.',pos:'투수의 포지션은 바꿀 수 없습니다.',
   injDays:'지금 다친 선수만 고칠 수 있습니다.',clrStats:'올해 기록이 없습니다.',mil:'외국인 선수는 병역이 없습니다.',milY:'외국인 선수는 병역이 없습니다.',svc:'외국인 선수는 FA 연수가 없습니다.',
-  rsy:'구단에 있는 외국인 선수만 고칠 수 있습니다.',fEnd:'구단에 있는 외국인 선수만 고칠 수 있습니다.',multi:'국내 소속 선수만 고칠 수 있습니다.',copt:'국내 소속 선수만 고칠 수 있습니다.',nat:'국적은 외국인 선수만 고칩니다.',injClear:'지금 다친 선수만 회복할 수 있습니다.',team:'외국인·드래프트 대상 선수는 표에서 옮길 수 없습니다.'};
+  rsy:'구단에 있는 외국인 선수만 고칠 수 있습니다.',fEnd:'구단에 있는 외국인 선수만 고칠 수 있습니다.',multi:'국내 소속 선수만 고칠 수 있습니다.',leg:'구단 소속 국내 선수만 정할 수 있습니다.',copt:'국내 소속 선수만 고칠 수 있습니다.',nat:'국적은 외국인 선수만 고칩니다.',injClear:'지금 다친 선수만 회복할 수 있습니다.',team:'외국인·드래프트 대상 선수는 표에서 옮길 수 없습니다.'};
 /* cells that a pasted block does not fill (choices, not text) */
 const EDT_NOPASTE=new Set(['rsCount','rsState','subPos','team','injClear','injNow','clrStats','styFix','recNow']);
 /* '' or the reason a typed cell is not accepted */
@@ -67,7 +67,7 @@ function edtErr(p,k,v){ if(!p)return '선수를 찾을 수 없습니다.'; const
   if(edtLocked(p,k))return EDT_LOCK_WHY[k]||'이 선수에게는 고칠 수 없는 칸입니다.';
   if(edtIsR(k)){ const n=edrNum(s), lo=dv(20), hi=dv(80); if(!Number.isFinite(n)||n<lo||n>hi)return `${lo}~${hi} 사이 숫자로 넣어 주세요.`; return ''; }
   if(k==='clrStats')return s==='1'?'':'기록 지우기는 켜기만 할 수 있습니다.'; if(k==='twsty')return edrTwStyParse(p,s).err;
-  if(k==='multi'&&!/^[YN]$/i.test(s))return 'Y 또는 N으로 넣어 주세요.';
+  if((k==='multi'||k==='leg')&&!/^[YN]$/i.test(s))return 'Y 또는 N으로 넣어 주세요.';
   if(['inj','fat','mor','mlbInterest','sty','copt','svc','rsy','mil','milY','pop'].includes(k)||k.startsWith('pers.')||k.startsWith('px.'))return edrFieldErr(p,k,s);
   if(k==='injDays'){ const n=edrNum(s); return Number.isInteger(n)&&n>=1&&n<=EDR_INJ_DAYS?'':`1~${EDR_INJ_DAYS}일 정수로 넣어 주세요. 다 나으려면 회복을 고르세요.`; }
   if(k==='injClear')return s==='1'?'':'회복은 켜기만 할 수 있습니다.';
