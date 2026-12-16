@@ -10,9 +10,9 @@
  - Shortcuts: edrPen(p) on the player sheet and roster table opens 'tbl:<id>' scrolled to that row. */
 const EDR_MORE=[['grid','선수 능력 표','구단 선수의 능력치·잠재력을 한 표에서 고칩니다.'],['prof','선수 정보 표','이름·등번호·생일·키·몸무게·고향·학교를 구단 단위로 고칩니다. 모든 난이도.'],['team','구단 재정','자금·예산·구단주 신뢰·티켓 가격과 구단 이름·색을 고칩니다.'],
   ['staff','스태프','감독·코치·스카우트를 고칩니다.'],['identity','리그·구단 이름','리그 이름과 구단 이름·약칭·로고를 바꿉니다.'],['clubs','구단 표','모든 구단 이름·약칭·색을 한 표에서 고칩니다. 모든 난이도.'],['log','편집 기록','지금까지 바꾼 내용과 편집 표시 상태를 봅니다.']];
-const EDR_GROUP=v=>v==='home'||v==='wiz'?'home':v==='tbl'?'tbl':v==='excel'||v==='bulk'||v==='photo'||v==='rs'?'xl':v==='patch'?'patch':'more';
+const EDR_GROUP=v=>v==='home'||v==='wiz'?'home':v==='tbl'?'tbl':v==='trade'?'trade':v==='excel'||v==='bulk'||v==='photo'||v==='rs'?'xl':v==='patch'?'patch':'more';
 function edrNav(S){ const g=EDR_GROUP(S.v);
-  const top=[['home','처음'],['tbl','게임 안에서 고치기'],['xl','엑셀로 고치기'],['patch','파일 받기'],['more','더 보기']];
+  const top=[['home','처음'],['tbl','게임 안에서 고치기'],['xl','엑셀로 고치기'],['patch','파일 받기'],['trade','트레이드'],['more','더 보기']]; /* trade: editor forced trade (72x, owner 12-16) */
   /* 12-13: 엑셀로 고치기 holds the data files and the bulk photos (72j) */
   const sub=g==='xl'?`<div class="chips edr-more-row" role="group" aria-label="엑셀로 고치기">${[['xl','선수 정보 파일',S.v==='bulk'||S.v==='excel'],['photo','사진 여러 장',S.v==='photo'],...(G.rosterSet?[['rs','새 게임용 로스터',S.v==='rs']]:[])].map(([v,l,on])=>`<button data-a="edrOpen" data-v="${v}" class="${on?'on':''}"${on?' aria-current="true"':''}>${l}</button>`).join('')}</div>`:g==='more'?`<div class="chips edr-more-row" role="group" aria-label="더 보기">${EDR_MORE.map(([v,l])=>`<button data-a="edrOpen" data-v="${v}" class="${S.v===v?'on':''}">${l}</button>`).join('')}${S.v==='p'?'<button class="on">선수</button>':''}</div>`:'';
   return `<nav class="subtabs edr-nav" aria-label="에디터">${top.map(([v,l])=>`<button data-a="edrOpen" data-v="${v}" class="${g===v?'on':''}"${g===v?' aria-current="page"':''}>${l}</button>`).join('')}</nav>${sub}`; }

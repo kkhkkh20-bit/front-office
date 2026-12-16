@@ -42465,6 +42465,43 @@ T('[12-16 고교 시작] 고교 리그로 시작하면 고른 학교 운영 이�
   const r=jobAnswer(jobRef(j),true);ok(/취임했습니다/.test(r)&&!G.unemp&&!G.hsDir&&G.user===j.tid&&userRole()==='pro','제의를 받아 프로 단장으로 '+r);
   ok((G.hsdHist||[]).some(h=>h.n===n&&h.why==='pro'),'학교 이력');
 });
+T('[12-16 에디터 트레이드] 아무 두 구단(AI끼리·우리 구단) 선수를 동의·보호·재트레이드 제한 없이 맞바꾸고, 소속·연봉·기록은 정상 트레이드처럼 남긴다. 편집 표시, 어려움에서 막힘, 본 난수 그대로, 일반 트레이드 규칙 불변',()=>{ fresh();
+  const U=G.user, [A,B,C]=G.teams.filter(t=>t.id!==U).map(t=>t.id);
+  const pick=(tid,pit,skip=[])=>playersOf(tid).filter(p=>!p.foreign&&!p.ys&&!p.prospect&&!p.fdPool&&!milServing(p)&&!(p.joinY>G.year)&&!!p.isP===pit&&!skip.includes(p.id)).sort((x,y)=>ovr(y)-ovr(x)||x.id-y.id)[0];
+  const x=pick(A,false), y=pick(B,true); ok(x&&y,'준비 실패');
+  G.cfg=G.cfg||{}; G.cfg.hard=true; { const s0=JSON.stringify(G), c0=__rngCalls(); const r=edtrExec({a:A,b:B,ga:[x.id],gb:[y.id]}); ok(r.err&&/쉬움·보통/.test(r.err),'어려움에서 강제 트레이드가 됨'); ok(JSON.stringify(G)===s0&&__rngCalls()===c0&&G.edited===undefined,'어려움에서 저장이 바뀜'); } G.cfg.hard=false;
+  ok(edtrExec({a:A,b:A,ga:[x.id]}).err,'같은 구단끼리 됨'); ok(edtrExec({a:A,b:B}).err,'선수 없이 됨'); ok(edtrExec({a:B,b:A,ga:[x.id]}).err,'다른 구단 선수를 보냄');
+  { const f=Object.values(G.players).find(q=>q.foreign&&q.team===A); if(f)ok(edtrExec({a:A,b:B,ga:[f.id]}).err,'외국인이 옮겨짐'); }
+  ok(G.edited===undefined,'실패한 시도에 편집 표시');
+  x.noTrade=true; y.trDay=G.day; ok(!tradeEligible(x,{tid:A})&&tradeClubProtected(x)&&recentTr(y),'준비: 보호 선수·재트레이드 제한');
+  const sx=x.sal, sy=y.sal, yx=x.yrs, nA=rosterN(A), nB=rosterN(B), lg0=(G.lgTrades||[]).length, tr0=(G.trades||[]).length, rel0=G.teams.map(t=>t.rel).join(), riv0=JSON.stringify(G.rivalries||null);
+  const pkA=pkHeldF(A).find(k=>{ const q=pkParse(k); return q.o===A&&q.rd===1; }), cashA=team(A).cash, c1=__rngCalls();
+  let r=edtrExec({a:A,b:B,ga:[x.id],gb:[y.id],cash:500,pa:pkA?[pkA]:[]});
+  ok(r.ok&&!r.err,'AI끼리 강제 트레이드 실패 '+r.err); ok(__rngCalls()===c1,'본 난수를 씀'); ok(MV_QUIET===0,'MV_QUIET 복구 안 됨');
+  ok(x.team===B&&y.team===A&&x.sal===sx&&y.sal===sy&&x.yrs===yx,'소속·연봉·계약 승계');
+  ok(rosterN(A)===nA&&rosterN(B)===nB,'정원 '+[nA,rosterN(A),nB,rosterN(B)]);
+  ok(!x.e1&&!y.e1,'받은 선수 1군 등록이 남음(새 구단이 다시 정해야 함)');
+  ok(recentTr(x)&&x.trDay===G.day,'정상 트레이드와 같은 재트레이드 제한이 안 붙음');
+  const L=G.lgTrades[0]; ok(G.lgTrades.length===lg0+1&&L.ed===1&&L.a===A&&L.b===B&&L.ag.join()===String(y.id)&&L.bg.join()===String(x.id)&&L.cash===500&&L.tr!=null,'AI끼리 거래 기록 '+JSON.stringify(L&&{a:L.a,b:L.b,ag:L.ag,bg:L.bg,cash:L.cash}));
+  ok((G.trades||[]).length===tr0,'AI끼리 거래가 우리 거래 기록에 들어감');
+  if(pkA){ const q=pkParse(pkA); ok(pkOwner(q.y,q.rd,q.o)===B,'지명권 이동'); }
+  ok(team(A).cash<cashA,'현금이 나가지 않음 '+[cashA,team(A).cash]);
+  ok(G.teams.map(t=>t.rel).join()===rel0,'구단 관계가 바뀜'); ok(JSON.stringify(G.rivalries||null)===riv0,'라이벌 열기가 바뀜');
+  ok(G.moves.filter(m=>m.t==='트레이드'&&/에디터 트레이드/.test(m.note)&&m.tr===L.tr).length===2,'이동 기록 2건(에디터 트레이드 표시)');
+  ok((G.wire||[]).some(w=>/^\[에디터 트레이드\]/.test(w.t)),'소식에 에디터 트레이드 표시');
+  ok(isEdited()&&G.edited.k.includes('roster')&&editedBlock()!=='','편집 표시·래더 차단'); ok((G.editLog||[])[0]&&G.editLog[0].k==='roster'&&/에디터 트레이드/.test(G.editLog[0].t),'편집 기록');
+  ok(tradeHistRows().some(h=>h.src==='l'&&h.tags.includes('에디터 트레이드')),'거래 기록 화면 표시');
+  const u1=pick(U,false), u2=pick(U,true); const su=u1.sal; G.lineup=G.lineup||{}; G.lineup.edtrT=u1.id;
+  const nU=rosterN(U), nC=rosterN(C), t0=(G.trades||[]).length, rC=team(C).rel, c2=__rngCalls();
+  r=edtrExec({a:U,b:C,ga:[u1.id,u2.id],gb:[]}); ok(r.ok,'우리 구단 → AI 한쪽 트레이드 실패 '+r.err); ok(__rngCalls()===c2,'본 난수를 씀(우리 구단)');
+  ok(u1.team===C&&u2.team===C&&u1.sal===su&&rosterN(U)===nU-2&&rosterN(C)===nC+2,'우리 구단 소속·정원');
+  const R0=G.trades[G.trades.length-1]; ok(G.trades.length===t0+1&&R0.ed===1&&R0.with===C&&R0.go.join()===[u1.id,u2.id].join()&&!R0.gi.length&&R0.revealed&&R0.own===0&&R0.me===U,'우리 거래 기록 '+JSON.stringify(R0&&{w:R0.with,go:R0.go,gi:R0.gi}));
+  ok(team(C).rel===rC,'상대 단장 관계가 바뀜'); ok(G.lineup.edtrT==null,'라인업에서 빠지지 않음'); ok(tradeOwnN()===0,'직접 트레이드 횟수(어려움 한도)에 셈');
+  ok(tradeHistRows().some(h=>h.src==='u'&&h.tags.includes('에디터 트레이드')),'우리 거래 기록 화면 표시');
+  const v=pick(C,false,[u1.id]); r=edtrExec({a:C,b:U,ga:[v.id],gb:[]}); ok(r.ok&&v.team===U,'AI → 우리 구단 '+r.err);
+  ok(x.noTrade===undefined,'이적 뒤 구단 지정 트레이드 불가 표시가 남음(정상 트레이드와 같이 지워져야 함)'); const z=pick(B,false,[x.id]); z.noTrade=true; ok(!tradeEligible(z,{tid:B})&&tradeClubProtected(z),'일반 트레이드 보호 규칙이 바뀜'); ok(!tradeEligible(y,{tid:A}),'일반 트레이드 재트레이드 제한이 바뀜');
+  { const q=proposeTrade(B,[],[z.id]); ok(!q.ok,'일반 트레이드로 보호 선수를 데려옴'); }
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;

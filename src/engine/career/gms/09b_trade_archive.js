@@ -5,7 +5,7 @@
    receiving club that season (tradeSnap byTeam, so post-trade WAR uses the same basis as tradeReport)}, pk/pky (pick a -> b), cash, sw/dump/fd/cs/snt flags,
    rc (rebuilt by trArcMigrate from move logs: players only, no picks or cash). The big snap object is dropped. G.trArc is created only when the first
    entry overflows, so a new game's stored world is unchanged. No RNG anywhere here. */
-const TRARC_CAP=60, TRARC_KEEP=['sw','dump','fd','cs','snt','cash','pk','pky'];
+const TRARC_CAP=60, TRARC_KEEP=['sw','dump','fd','cs','snt','cash','pk','pky','ed']; /* ed: editor trade (22v) */
 function trArcPack(x){ const o={y:x.y,d:x.d,a:x.a,b:x.b}; if(x.ga!=null)o.ga=x.ga; if(x.gb!=null)o.gb=x.gb; o.ag=(x.ag||[]).slice(); o.bg=(x.bg||[]).slice(); o.an=(x.an||[]).slice(); o.bn=(x.bn||[]).slice();
   for(const k of TRARC_KEEP)if(x[k]!=null&&x[k]!==0)o[k]=Array.isArray(x[k])?x[k].slice():x[k];
   const S=x.snap&&x.snap.byTeam; if(S){ const sn={}; for(const [L,c] of [[o.ag,o.a],[o.bg,o.b]])for(const id of L){ const v=S[id]&&S[id][c]; if(v)sn[id]=Math.round(v*1000)/1000; } if(Object.keys(sn).length)o.sn=sn; }
@@ -73,7 +73,7 @@ function trhLgRow(x,src,MV){ const ext=(names,ids)=>(names||[]).slice((ids||[]).
   const pk=(x.pk||[]).map(k=>{ try{ return pkDrafted(x.pky,k); }catch(e){ return null; } }).filter(id=>id!=null);
   const pl=(ids,names)=>(ids||[]).map((id,i)=>({id,n:(names&&names[i])||trhName(id)}));
   const S=[{t:x.a,get:pl(x.ag,x.an),ex:exA,war:trhLgWar(x,x.ag||[],x.a,MV,snap)},{t:x.b,get:pl(x.bg,x.bn).concat(pl(pk,null).map(o=>({...o,dr:1}))),ex:exB,war:trhLgWar(x,[...(x.bg||[]),...pk],x.b,MV,snap)}];
-  const tags=[x.dump?'연봉 정리':null,x.snt?'사인 앤 트레이드':null,x.cs?'현금 매각':null,x.sw?'맞트레이드':null,x.rc?'기록 복원':null].filter(Boolean);
+  const tags=[x.dump?'연봉 정리':null,x.snt?'사인 앤 트레이드':null,x.cs?'현금 매각':null,x.sw?'맞트레이드':null,x.rc?'기록 복원':null,x.ed?'에디터 트레이드':null].filter(Boolean);
   return {k:src+':'+trhKey(x.y,x.d,x.a,x.b)+':'+(x.tr!=null?'tr:'+x.tr:(x.ag||[]).join('.')),y:x.y,d:x.d,src,sides:S,tags}; }
 function trhUserRow(t,i){ const me=t.me??G.user, r=t.gi?tradeReport(t):null, P=t.pk||{}, c=t.cash||0;
   const pl=(ids,names)=>(ids||[]).map((id,j)=>({id,n:(names&&names[j])||trhName(id)}));
@@ -84,7 +84,7 @@ function trhUserRow(t,i){ const me=t.me??G.user, r=t.gi?tradeReport(t):null, P=t
     S=[{t:me,get:pl(t.gi,t.get),ex:exU,war:r?r.got:null},side(t.with,exW),side(t.tri.b,[])]; }
   else S=[{t:me,get:pl(t.gi,t.get),ex:exU,war:r?r.got:null},{t:t.with,get:pl(t.go,t.give),ex:exW,war:r?r.gave:null}];
   if(!t.gi){ S[0].get=(t.get||[]).map(n=>({id:null,n})); if(!t.tri)S[1].get=(t.give||[]).map(n=>({id:null,n})); }
-  return {k:'u:'+i,y:t.y,d:t.d,src:'u',sides:S,tri:!!(t.tri&&t.tri.b!=null),grade:t.grade||null,tags:t.snt?['사인 앤 트레이드']:[]}; }
+  return {k:'u:'+i,y:t.y,d:t.d,src:'u',sides:S,tri:!!(t.tri&&t.tri.b!=null),grade:t.grade||null,tags:[t.snt?'사인 앤 트레이드':null,t.ed?'에디터 트레이드':null].filter(Boolean)}; }
 function tradeHistRows(){ const k=[G.year,G.day,(G.trades||[]).length,(G.lgTrades||[]).length,(G.trArc||[]).length,G.mvN||0,G.user].join(':'); if(_trhMemo&&_trhMemo.k===k&&_trhMemo.g===G)return _trhMemo.v;
   const MV=trhMoves(), out=[]; (G.trades||[]).forEach((t,i)=>{ try{ out.push(trhUserRow(t,i)); }catch(e){} });
   for(const x of G.lgTrades||[])try{ out.push(trhLgRow(x,'l',MV)); }catch(e){}
