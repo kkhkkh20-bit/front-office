@@ -17,7 +17,7 @@
 
 ## cafe-ui2-1216-ready
 
-- 34g partner board (지역 야구 › 협력 학교), staff market aside age only (no decline badge, owner). Tests `카페 UI2`, browser `tools/check-cafe-ui2-1216.cjs`.
+- 34g partner board, staff ages. Test `카페 UI2`.
 
 ## coach-budget-1216-ready
 
