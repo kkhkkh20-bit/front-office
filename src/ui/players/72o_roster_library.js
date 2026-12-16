@@ -115,6 +115,7 @@ Object.assign(A,{
     }catch(e){ if(s.preview===p){ s.shareMsg=e.message||'공유 파일을 만들지 못했습니다.'; s.shareBad=true; } }
     finally{ if(UI.rs===s&&s.preview===p){ s.writing=false; render(); } }
   },
+  rsOptions(){ const s=rsSt(); s.options=!s.options; render(); },
   rsPublish(description){
     const s=rsSt();
     if(!s.preview||s.preview.errors.length)return;
@@ -124,6 +125,10 @@ Object.assign(A,{
 if(typeof document!=='undefined'){
   document.addEventListener('change',e=>{
     const el=e.target;
+    if(UI.title&&UI.rs?.fromMain&&el?.matches?.('[data-rs-pref]')){
+      if(el.dataset.rsPref==='sdiff')A.sdiff(el.value); else A.spop(el.value);
+      return;
+    }
     if(!UI.title||!el?.matches?.('[data-rs-year],[data-rse-season]'))return;
     const y=+el.value;
     if(!Number.isInteger(y)||y<RS_YMIN||y>RS_YMAX)return;
@@ -160,17 +165,23 @@ function rsHome(s){
   const file=`<label class="btn rs-add">${board?'파일로 시작':'파일 열기'}<input type="file" data-rs-file${board?' data-rs-direct':''} accept=".xlsx,.zip,.fopatch,.csv,.tsv,.txt" aria-label="로스터 파일 열기"></label>`;
   const edit=`<label class="btn rs-add">파일 수정<input type="file" data-rs-edit-file accept=".xlsx,.zip,.fopatch,.csv,.tsv,.txt" aria-label="로스터 파일 사본 수정"></label>`;
   const nav=`<div class="rs-entry">
-    <div class="rs-direct" role="group" aria-label="파일과 제작">${file}${edit}${make?'<button class="btn" data-a="rsGuide">만드는 법</button>':'<button class="btn rs-make" data-a="rsTab" data-v="make">새로 만들기</button>'}</div>
+    <div class="rs-direct" role="group" aria-label="파일과 제작">${file}${edit}${s.fromMain?'':make?'<button class="btn" data-a="rsGuide">만드는 법</button>':'<button class="btn rs-make" data-a="rsTab" data-v="make">새로 만들기</button>'}</div>
     <div class="seg itabs hub-tabs" role="group" aria-label="로스터 목록">
       <button class="${board?'on':''}" data-a="rsTab" data-v="hub" aria-pressed="${board}">로스터 게시판</button>
-      <button class="${tab==='lib'?'on':''}" data-a="rsTab" data-v="lib" aria-pressed="${tab==='lib'}">내 로스터${n?' '+n:''}</button>
+      <button class="${tab==='lib'?'on':''}" data-a="rsTab" data-v="lib" aria-pressed="${tab==='lib'}">내 로스터${n&&!s.fromMain?' '+n:''}</button>
+      ${s.fromMain?`<button class="${make?'on':''}" data-a="rsTab" data-v="make" aria-pressed="${make}">로스터 제작</button>`:''}
     </div></div>`;
   const body=board?`<section class="card rs-card hub-panel ui-scroll" aria-label="공유 게시판">${hubView()}</section>`:
     make?rsMakeView(s):rsLocalView(s);
   return `<div class="gut"><div class="wrap rs-wrap rs-home${board?' hub-wrap':make?' rs-create':' rs-local'}">
-    <button class="lnk tsback" data-a="tsGo" data-v="mode">← 시작 방식</button>
+    <button class="lnk tsback" data-a="tsGo" data-v="${s.fromMain?'main':'mode'}">← ${s.fromMain?'처음 화면':'시작 방식'}</button>
     <div class="row between rs-title"><h2 class="ts-h">${make?'로스터 만들기':'로스터 모드'}</h2>
-    ${make?'':'<button class="lnk" data-a="rsGuide">사용법</button>'}</div>
+    <div class="row">${s.fromMain&&!make?`<button class="lnk" data-a="rsOptions" aria-expanded="${!!s.options}">시작 설정</button>`:''}
+    ${!make||s.fromMain?'<button class="lnk" data-a="rsGuide">사용법</button>':''}</div></div>
+    ${s.fromMain&&!make&&s.options?`<div class="row rs-main-options">
+      <label>난이도 <select data-rs-pref="sdiff">${[['soft','쉬움'],['norm','보통'],['hard','어려움']].map(([k,l])=>`<option value="${k}"${k===(UI.diff||'norm')?' selected':''}>${l}</option>`).join('')}</select></label>
+      <label>인구 추세 <select data-rs-pref="spop">${['dec','flat','grow','boom'].map(k=>`<option value="${k}"${k===(UI.popTr||'grow')?' selected':''}>${POP_TR[k].l}</option>`).join('')}</select></label>
+    </div>`:''}
     ${nav}${body}
   </div></div>${rsGuideView()}`;
 }

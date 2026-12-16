@@ -427,7 +427,7 @@ function rsLibView(s){
 function rsTitleView(){
   const s=rsSt(), year=rsCreateYear(), wy=s.data&&!s.preview?s.y:year, w=RS_WORLDS[wy], busy=w&&w.busy&&!w.j;
   if(!s.lib&&!s.libReq){ s.libReq=true; rsLibLoad(); }
-  if(!hubClassic)return rsHome(s);
+  if(!hubClassic||s.fromMain)return rsHome(s);
   return `<div class="gut"><div class="wrap rs-wrap"><button class="lnk tsback" data-a="tsGo" data-v="mode">← 시작 방식</button>
     <div class="row rs-title"><h2 class="ts-h">로스터 모드</h2>${rsSteps(s.preview?2:1)}</div>
     <div class="rs-grid"><section class="card rs-card ui-scroll"><div class="seg itabs hub-tabs" role="group" aria-label="로스터 파일"><button class="${s.tab==='hub'?'':'on'}" data-a="rsTab" data-v="lib">내 로스터</button><button class="${s.tab==='hub'?'on':''}" data-a="rsTab" data-v="hub">로스터 공유소</button></div>
