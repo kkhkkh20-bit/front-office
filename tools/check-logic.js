@@ -42591,8 +42591,8 @@ T('[12-16 에디터 트레이드] 아무 두 구단(AI끼리·우리 구단) 선
   ok(edtrExec({a:A,b:A,ga:[x.id]}).err,'같은 구단끼리 됨'); ok(edtrExec({a:A,b:B}).err,'선수 없이 됨'); ok(edtrExec({a:B,b:A,ga:[x.id]}).err,'다른 구단 선수를 보냄');
   { const f=Object.values(G.players).find(q=>q.foreign&&q.team===A); if(f)ok(edtrExec({a:A,b:B,ga:[f.id]}).err,'외국인이 옮겨짐'); }
   ok(G.edited===undefined,'실패한 시도에 편집 표시');
-  x.noTrade=true; y.trDay=G.day; ok(!tradeEligible(x,{tid:A})&&tradeClubProtected(x)&&recentTr(y),'준비: 보호 선수·재트레이드 제한');
-  const sx=x.sal, sy=y.sal, yx=x.yrs, nA=rosterN(A), nB=rosterN(B), lg0=(G.lgTrades||[]).length, tr0=(G.trades||[]).length, rel0=G.teams.map(t=>t.rel).join(), riv0=JSON.stringify(G.rivalries||null);
+  x.noTrade=true; y.trDay=G.day; legSet(x,true); ok(!tradeEligible(x,{tid:A})&&tradeClubProtected(x)&&recentTr(y)&&clubLegend(x),'준비: 보호·레전드 선수·재트레이드 제한');
+  const sx=x.sal, sy=y.sal, yx=x.yrs, nA=rosterN(A), nB=rosterN(B), lg0=(G.lgTrades||[]).length, tr0=(G.trades||[]).length, rel0=G.teams.map(t=>t.rel).join(), riv0=JSON.stringify(G.rivalries||null), fan0=JSON.stringify([G.pr||null,G.clubT||null,G.teams.map(t=>[t.pop,t.trust])]);
   const pkA=pkHeldF(A).find(k=>{ const q=pkParse(k); return q.o===A&&q.rd===1; }), cashA=team(A).cash, c1=__rngCalls();
   let r=edtrExec({a:A,b:B,ga:[x.id],gb:[y.id],cash:500,pa:pkA?[pkA]:[]});
   ok(r.ok&&!r.err,'AI끼리 강제 트레이드 실패 '+r.err); ok(__rngCalls()===c1,'본 난수를 씀'); ok(MV_QUIET===0,'MV_QUIET 복구 안 됨');
@@ -42604,7 +42604,7 @@ T('[12-16 에디터 트레이드] 아무 두 구단(AI끼리·우리 구단) 선
   ok((G.trades||[]).length===tr0,'AI끼리 거래가 우리 거래 기록에 들어감');
   if(pkA){ const q=pkParse(pkA); ok(pkOwner(q.y,q.rd,q.o)===B,'지명권 이동'); }
   ok(team(A).cash<cashA,'현금이 나가지 않음 '+[cashA,team(A).cash]);
-  ok(G.teams.map(t=>t.rel).join()===rel0,'구단 관계가 바뀜'); ok(JSON.stringify(G.rivalries||null)===riv0,'라이벌 열기가 바뀜');
+  ok(G.teams.map(t=>t.rel).join()===rel0,'구단 관계가 바뀜'); ok(JSON.stringify(G.rivalries||null)===riv0,'라이벌 열기가 바뀜'); ok(JSON.stringify([G.pr||null,G.clubT||null,G.teams.map(t=>[t.pop,t.trust])])===fan0,'레전드 트레이드 팬 반발이 생김');
   ok(G.moves.filter(m=>m.t==='트레이드'&&/에디터 트레이드/.test(m.note)&&m.tr===L.tr).length===2,'이동 기록 2건(에디터 트레이드 표시)');
   ok((G.wire||[]).some(w=>/^\[에디터 트레이드\]/.test(w.t)),'소식에 에디터 트레이드 표시');
   ok(isEdited()&&G.edited.k.includes('roster')&&editedBlock()!=='','편집 표시·래더 차단'); ok((G.editLog||[])[0]&&G.editLog[0].k==='roster'&&/에디터 트레이드/.test(G.editLog[0].t),'편집 기록');
