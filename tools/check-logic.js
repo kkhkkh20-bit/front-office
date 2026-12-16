@@ -40918,6 +40918,7 @@ T('[12-16 이도류 비교] 선수 비교: 이도류는 타자와는 타격 능�
   ok(plan(bat,mine.filter(q=>!q.isP&&q!==bat)[0]).map(s=>s.s).join()==='B'&&plan(pit,P[3]).map(s=>s.s).join()==='P','같은 쪽끼리는 그대로');
   ok(src.includes('plan.map(')&&src.includes('W[r.win]++'),'화면이 pc2Plan 행으로 우위를 센다');
   ok(__rngCalls()===r0,'주 난수 변화');
+});
 T('[모교 성장] 주전과 수상, 미국 진출, 전통과 성적 하락, 모교 발전기금 정산',()=>{
   fresh();const {s,n,y,J}=schoolOffice1215(12,1);hsoStart(G.day);
   const p=Object.values(G.players).find(x=>!x.foreign&&!x.prospect&&x.team!=null&&!x.isP);
