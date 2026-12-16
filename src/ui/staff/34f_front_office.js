@@ -56,6 +56,9 @@ function frtPreviewOffice(){
       ${frtDirectoryLinks()}
     </section></div>`;
 }
+/* cafe 12-16: contract extension next to the current person; the reason shows when it is not possible */
+function frtExtBtns(d,r){ const E=[1,2].map(a=>frtExtTerms(d,r,a)).filter(T=>T&&!T.why); if(E.length)return E.map(T=>`<button type="button" class="btn small" data-a="frtExt" data-v="${d}:${r}:${T.add}">${T.add}년 연장 · 연 ${money(T.sal)}</button>`).join('');
+  const T=frtExtTerms(d,r,1); return T&&T.why?`<span class="small muted">${esc(T.why)}</span>`:''; }
 function frtCandidatePanel([d,r]){
   const yrs=UI.foYrs||2,cur=frtSeat(G.user,d,r),role=frtJob(r);
   // The candidate list scrolls. Keep every eligible OB available in either order.
@@ -80,7 +83,7 @@ function frtCandidatePanel([d,r]){
     <div class="fdp-current nolink">${cur?`${frtFace(cur)}
         <div class="fdp-who"><small>현재 ${role}</small><b>${esc(cur.name)}</b> ${rchip(frtAb(cur,d))} <small>${cur.age}세 · ${cur.yrs}년 남음</small>
         <span>연 ${money(cur.sal)} · 교체 정산금 ${money(frtSev(cur))}</span></div>
-        <button type="button" class="btn small danger" data-a="foFireAsk" data-v="${d}:${r}">해임</button>`:
+        ${frtExtBtns(d,r)}<button type="button" class="btn small danger" data-a="foFireAsk" data-v="${d}:${r}">해임</button>`:
        `<span class="fdp-empty" aria-hidden="true">${frtSign(d)}</span><div class="fdp-who"><b>${role} 공석</b><span>${esc(FRT_D[d].d)}</span></div>`}</div>
     <div class="fdp-table-head"><span>이름 · 출신</span>
         ${[['ability','능력'],['cost','연봉']].map(([k,label])=>{const on=k===(UI.foOrder||'ability');return `<button type="button" data-a="foOrder" data-v="${k}" aria-pressed="${on}">${label}${on?(k==='cost'?' ↑':' ↓'):''}</button>`;}).join('')}<span>계약</span></div>
@@ -152,6 +155,11 @@ Object.assign(A,{
     const why=frtHireWhy(G.user,d,r,x.c,UI.foYrs||2);
     if(why){toast(why);return;}
     frtDecision(d,r,x);
+  },
+  frtExt(v){
+    if(!frtOn()||G.unemp)return;
+    const [d,r,a]=String(v).split(':'), m=frtExtend(d,r,+a);
+    toast(m||'연장 계약을 맺었습니다.'); if(!m)save(); render();
   },
   foFireAsk(v){
     if(!frtOn()||G.unemp)return;
