@@ -14,6 +14,10 @@
 - [Hub](roster-hub-1213.md) [Stats](HANDOFF.md#roster-inputs) [Roster & traits](roster-studio-1214.md).
 - [Careers](perf-1214.md) [Speed](speed-1214.md) [Savant / 감독실](HANDOFF.md#savant-1214).
 
+## coach-budget-1216-ready
+
+- 19d b3CoachVacSet: user 운영비 base reserves empty CKEYS slots (prev holder sal, else role median) as '코치 빈자리 예상 연봉'; unused reserve kept out of 40% carry (n.cvX). Test `12-16 코치 예산`. `winter-start 12-12] 첫날` fails on main too.
+
 ## two-league-s2-1216-ready
 
 - [Plan](TWO-LEAGUE-PLAN.md) stage 2 done; carries the s1 merge (s1 not in main). 89c goalPlace/psMade, ps.firsts. Tests `12-16 양대리그 2단계`. Next: stage 4 (cap bonus there).
