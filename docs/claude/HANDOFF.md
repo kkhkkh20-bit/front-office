@@ -1480,3 +1480,7 @@ See also [staff opinions and manager conversations](#staff-talk-1214).
 ### 2026-12-16 | work | 82e0f4458 | Alumni and school tradition
 - Five prestige tiers, recent debuts, regulars, honours and US contracts, capped annual decline and permanent tradition. Staff candidates, gifts, FA stories and school History use the same data.
 - Both builds, static, pre-change full state/RNG, 모교 성장 (1), 고교 운영 12-02 (6), 학부모 학기별, 포스팅비와 해외, 지도자 풀에서 (one each) passed. Targeted office checks replace the long full office run. 2046 save History + alumni passed at 1366/390/320. Controlled 60-settlement rise/decline check, not a full league simulation. No production release requested.
+
+### 2026-12-16 | work | 5389fc9e3 | Founding appointments and GM contacts
+- First three registered seasons, including reopening. Referrals and eligible local requests use personal ties. Includes 82e0f4458 and origin/main c906be0f6.
+- Both builds, static, full state/RNG, 신생고와 단장 인맥, 2046 save with a simulated new opening at 1366/390/320 and mobile confirmation passed. Owner requested this release.
