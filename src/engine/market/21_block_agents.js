@@ -63,7 +63,7 @@ function aiBlockWeekly(){ aiBlockDates(); if(!tradeOpen())return;
       if(!pk&&t.mode==='rebuild'){ pk=ds.filter(p=>p.age>=29&&ovr(p)>=50&&!p.aiListed&&(over(p)>.85||(pl==='build'&&(p.age>=31||aiCY(p))))).sort((x,y)=>over(y)-over(x))[0]; why='reb'; } /* 유망주 수집 구단은 서른 넘었거나 계약이 끝나 가는 베테랑이면 거품이 없어도 내놓는다 */
       /* cafe 11-27 (고양스톰): a club does not put its own star-level prospect (true potential 60+, 4 stars) or a still-growing 26~28-year-old breakout on the discount block ('room'/'dup'/fire sale); main RNG draws unchanged, off before the first processed day */
       if(!pk&&R()<.5){ pk=ds.filter(p=>p.age<=25&&!st.has(p.id)&&p.pot-ovr(p)>=6&&!p.aiListed&&!(aiGrowOn()&&p.pot>=60)).sort((x,y)=>ovr(y)-ovr(x))[0]; why='room'; }
-      if(!pk){ const rk=slotRanks(t.id); pk=ds.filter(p=>!st.has(p.id)&&!top3.has(p.id)&&ovr(p)>=48&&!p.aiListed&&!(aiGrowOn()&&aiGrowing(t,p))&&rk[pSlot(p)]&&rk[pSlot(p)].rank<=4).sort((x,y)=>ovr(y)-ovr(x))[0]; why='dup'; }
+      if(!pk){ const rk=slotRanks(t.id); pk=ds.filter(p=>!st.has(p.id)&&!top3.has(p.id)&&ovr(p)>=48&&!p.aiListed&&!(aiGrowOn()&&aiGrowing(t,p))&&rk[pSlot(p)]&&slotQ(rk[pSlot(p)].rank)<=4).sort((x,y)=>ovr(y)-ovr(x))[0]; why='dup'; }
       if(pk){ pk.aiListed=true; pk.aiWhy=why; pk.aiLd=G.day; } }
     /* 급매 늘리기(피드백 11-18: 급매 매물이 너무 드물다). 규칙: 위 정기 매물과 따로, 구단마다 주 20% 확률(해시라 본 난수를 쓰지 않는다)로
        매물이 3명(유망주 수집 구단 4명) 미만이면 자리가 없는 백업 한 명을 급매로 내놓는다. 대상은 주전(startersOf)·상위 6명(tvCore6)이 아닌 24세 이상 종합 44 이상이고,

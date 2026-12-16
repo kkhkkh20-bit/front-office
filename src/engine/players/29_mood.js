@@ -120,7 +120,7 @@ const TALK={praise:'칭찬하기',push:'분발 촉구',promise:'출전 기회 �
 function mgrForeignAvailable(p){ if(!p||p.team!=null||p.foreign!=='용병'||!foreignOpen()||!fKnows(G.user,p))return false; const ask=period()==='season'?Math.min(p.ask,fNewCap()):p.ask; return !foreignCheck(G.user,ask===p.ask?p:{...p,ask}); }
 function mgrWantForeign(){ const m=G.mgr[G.user]; if(!m||m.interim||G.unemp)return null; const rk=slotRanks(G.user); const f=fStayOf(G.user).filter(p=>p.foreign==='용병'); const fp=f.filter(p=>p.isP).length, fb=f.length-fp;
   const fieldW=PSLOTS.filter(k=>k!=='SP'&&k!=='RP').sort((a,b)=>rk[b].rank-rk[a].rank)[0];
-  let want; if(f.length>=fMaxYB(G.user))want=null; else if(fp<2&&(rk.SP.rank>=4||fp===0))want={isP:true,k:'SP'}; else if(fb<1||rk[fieldW].rank>=6)want={isP:false,k:fieldW}; else want={isP:true,k:rk.RP.rank>rk.SP.rank?'RP':'SP'};
+  let want; if(f.length>=fMaxYB(G.user))want=null; else if(fp<2&&(slotQ(rk.SP.rank)>=4||fp===0))want={isP:true,k:'SP'}; else if(fb<1||slotQ(rk[fieldW].rank)>=6)want={isP:false,k:fieldW}; else want={isP:true,k:rk.RP.rank>rk.SP.rank?'RP':'SP'};
   if(!want)return {want:null,txt:`일반 외국인 ${fMaxYB(G.user)}자리는 다 찼습니다. 지금 선수들로 가겠습니다.`};
   if(!foreignOpen())return {want:null,txt:'지금은 외국인 영입·등록 기간이 아닙니다. 다음 시장에서 필요한 자리를 다시 의논하겠습니다.'};
   if(period()==='season'&&fReplLeft(G.user,'용병')<=0)return {want:null,txt:'일반 외국인 교체 횟수를 다 써 이번 시즌은 새로 등록할 수 없습니다. 지금 선수들로 가겠습니다.'};

@@ -26,8 +26,8 @@ async function check(page,url,file,width){
     const tables={
       standings:[document.querySelector(fmOn()?'.fx-st':'.stt'),fmOn()?1:0,fmOn()?8:4],
       detail:[parse(standFull(order,live,y)),0,6],
-      inbox:[parse(ibdStand()),0,5],
-      trade:[parse(raceCard()),0,5]
+      inbox:[parse(ibdStand()),0,5]
+      /* trade:raceCard removed with the unreachable 리그 판도 card (two-league plan stage 8) */
     };
     const failures=[];
     for(const [name,[el,place,gap]] of Object.entries(tables)){

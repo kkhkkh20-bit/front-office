@@ -43033,6 +43033,15 @@ T('[12-16 양대리그 7단계] 지구제 시상: 시즌 중 레이스·시상 �
   ok(awLgName(A,1)===lg2Name(1)+' '&&awLgName({},0)==='','리그 머리말');
   const cnt=(A.L1.cand.gg.OF||[]).length; G.year=y+3; awardsCompact(); G.year=y; ok(A.cmp&&A.L1.cn&&A.L1.cn.gg.OF===cnt&&(A.L1.cand.gg.OF||[]).length<=5,'오래된 시상 정리는 2리그도');
 });
+T('[12-16 양대리그 8단계] 정리: 자리별 순위 문턱은 분리 리그에서 10구단 척도(slotQ), 리그 순위 목표는 리그 팀 수까지, 단일 리그는 그대로 [양대리그]',()=>{ fresh(); ok([1,5,8,10].every(r=>slotQ(r)===r),'단일 리그 slotQ 그대로');
+  const s0=JSON.stringify(PSLOTS.map(k=>slotRanks(G.user)[k].rank)); ok(s0.length>2,'자리별 순위');
+  const W=S2WORLD(), n=G.teams.length; ok(n===16&&lg2Split(),'16구단 분리');
+  ok(slotQ(8)===5&&slotQ(16)===10&&slotQ(1)===1&&slotQ(13)===9,'16구단 척도 '+[8,13,16].map(slotQ).join());
+  const R=slotRanks(G.user); ok(PSLOTS.every(k=>R[k].rank>=1&&R[k].rank<=n),'표시용 순위는 전체 그대로');
+  const nd=teamNeeds0(G.user); ok(nd.weak.every(k=>slotQ(R[k].rank)>=6),'약한 자리는 척도 6 이상만 '+JSON.stringify(nd.weak.map(k=>R[k].rank)));
+  G.goals={y:G.year,rank:3,fan:50,lg:1}; const nL=lg2Teams(lg2Of(G.user)).length; const e1=edrTeam(G.user,{gRank:nL+1}); ok(e1.err&&e1.err.includes('1~'+nL+'위'),'리그 순위 목표 범위 '+e1.err);
+  G.goals={y:G.year,rank:3,fan:50}; const e2=edrTeam(G.user,{gRank:nL+1}); ok(!e2.err||!e2.err.includes('순위 목표'),'통합 순위 목표는 전체 '+e2.err);
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;

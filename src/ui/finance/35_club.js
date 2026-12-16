@@ -410,9 +410,6 @@ function extBody(){
     ${done.length?`<div class="note good">합의 완료: ${done.map(p=>`${esc(p.name)} ${p.extNext.years}년 연 ${money(p.extNext.annual)}`).join(', ')}</div>`:''}
     ${cgrid(c,p=>({sub:`${p.age}세 · ${p.svc}년차`,foot:`<b class="num">${money(p.sal)}</b><span>${ctText(p)}</span><button class="tc-i" data-a="extOpen" data-v="${p.id}">연장 협상</button>`}))}`;
 }
-function standingsTable(order,live=true){
-  return `<table><thead><tr><th>순위 · 구단</th><th>승</th><th>패</th><th>무</th><th>승률</th><th>차</th></tr></thead><tbody>${order.map((o,i)=>{ const rank=live?i+1:priorStandRank(o.tid); return `<tr class="${o.tid===G.user?'me':''}"><td><button class="lnk tname" data-a="lteamGo" data-v="${o.tid}"><span class="ticker">${rank??'-'}</span>${badge(o.tid,18)}${tname(o.tid)}</button></td><td>${o.w}</td><td>${o.l}</td><td>${o.t||0}</td><td>${o.w+o.l?fmt3(o.w/(o.w+o.l)):'-'}</td><td>${i&&rank!=null?((order[0].w-o.w-(order[0].l-o.l))/2).toFixed(1):'-'}</td></tr>`; }).join('')}</tbody></table>`;
-}
 function psBody(){
   { const X=G.ps&&typeof psLg2Pub==='function'?psLg2Pub(psYearOf(G.ps)):null; if(X)return psBodyLg2(X); } /* plan stage 5: two-league series and league seeds */
   const P=G.ps; const PY=(()=>{ const d=Object.values(P.resD||{})[0]; return d!=null?dobj(d).y:(P.cur&&P.cur.days?dobj(P.cur.days[0]).y:G.year); })(); /* 해가 바뀐 뒤에도 그 포스트시즌의 해 */ const rows=[]; const tm=t=>`<span class="ps-t${t===G.user?' me':''}">${badge(t,24)}${esc(tshort(t))}</span>`;

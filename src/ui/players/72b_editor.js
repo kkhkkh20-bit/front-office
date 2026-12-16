@@ -91,7 +91,7 @@ function edrClubMoneyView(tid,t,num){ const M=edrClubMoney(tid), gl=G.goals&&G.g
     ${(()=>{ const B=bossPeek(tid), txt=(k,v,l,m)=>`<label>${l}<input data-edr="${k}" maxlength="${m}" value="${esc(String(v??""))}" data-o="${esc(String(v??""))}" autocomplete="off"></label>`; /* cafe 12-16: owner and CEO name (cosmetic) and age */
       return `<div>${txt("oName",B.own.name,"구단주 이름",10)}${num("oAge",B.own.age,"구단주 나이")}</div>${B.ceo&&!B.ceo.self?`<div>${txt("cName",B.ceo.name,"대표이사 이름",10)}${num("cAge",B.ceo.age,"대표이사 나이")}</div>`:""}`; })()}
     <div><label>구단주 성향<select data-edr="owner" data-o="${esc(t.owner||'')}">${Object.entries(OWNER).map(([k,o])=>`<option value="${k}"${k===t.owner?' selected':''}>${esc(o.label)}</option>`).join('')}</select></label>${hint('구단주 평가에서 성적·수익·인기 중 무엇을 무겁게 보는지 정합니다.')}</div>
-    ${gl?`<div>${num('gRank',gl.rank,'올해 순위 목표')}${num('gFan',gl.fan,'팬 여론 목표')}${hint('구단주 월간·시즌 평가의 기준입니다.')}</div>`:''}
+    ${gl?`<div>${num('gRank',gl.rank,gl.lg?'올해 리그 순위 목표':'올해 순위 목표')}${num('gFan',gl.fan,'팬 여론 목표')}${hint('구단주 월간·시즌 평가의 기준입니다.')}</div>`:''}
     <div class="edr-money-ro"><b>샐러리캡 여유 ${money(M.room)}</b>${hint(`올해 상한 ${money(M.cap)} − 국내 선수 연봉 ${money(M.pay)}. 선수 연봉을 고치면 바뀝니다.`)}</div></div>
     <h3 class="edr-h">시설 단계</h3>${FS?`<div class="edr-grid2">${FACK.map(k=>`<div>${num('fac.'+k,facLvN(FS.it[k],k),`${FACI[k].l}(0~${facMax(k)})`)}${hint(esc(FACI[k].d||''))}</div>`).join('')}</div>`:hint('이 구단의 시설 정보가 아직 없습니다.')}
     <h3 class="edr-h">영구결번</h3>${edrRetNoView(tid)}

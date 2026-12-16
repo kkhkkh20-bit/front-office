@@ -445,7 +445,7 @@ function edrTeam(tid,P){ const why=edrWhy(); if(why)return {err:why,n:0,txt:''};
     if(P[r+'Age']!=null){ const x=edrNum(P[r+'Age']); if(!Number.isInteger(x)||x<lo||x>hi)return bad(`${l} 나이는 ${lo}~${hi}세입니다.`); if(x!==cur.age)bAge[k]=x; } }
   let owner=null; if(P.owner!=null&&P.owner!==''){ if(!OWNER[P.owner])return bad('구단주 성향을 다시 골라 주세요.'); if(P.owner!==t.owner)owner=P.owner; }
   const gl=G.goals&&G.goals.y===G.year&&tid===G.user&&!G.unemp?G.goals:null; let gRank=null,gFan=null;
-  if(P.gRank!=null){ const x=edrNum(P.gRank); if(!gl)return bad('올해 구단 목표가 아직 없습니다.'); if(!Number.isInteger(x)||x<1||x>G.teams.length)return bad(`순위 목표는 1~${G.teams.length}위입니다.`); if(x!==gl.rank)gRank=x; }
+  if(P.gRank!=null){ const x=edrNum(P.gRank); if(!gl)return bad('올해 구단 목표가 아직 없습니다.'); const nT=gl.lg&&typeof lg2Teams==='function'&&lg2Split()?lg2Teams(lg2Of(G.user)).length:G.teams.length; /* plan stage 8: a league-rank goal (lg:1) ranges over the league */ if(!Number.isInteger(x)||x<1||x>nT)return bad(`순위 목표는 1~${nT}위입니다.`); if(x!==gl.rank)gRank=x; }
   if(P.gFan!=null){ const x=edrNum(P.gFan); if(!gl)return bad('올해 구단 목표가 아직 없습니다.'); if(!Number.isInteger(x)||x<0||x>100)return bad('팬 여론 목표는 0~100입니다.'); if(x!==gl.fan)gFan=x; }
   const FS=edrFacOf(tid), fac={}; for(const k of FACK)if(P['fac.'+k]!=null){ const x=edrNum(P['fac.'+k]); if(!FS)return bad('이 구단의 시설 정보가 아직 없습니다.'); if(!Number.isInteger(x)||x<0||x>facMax(k))return bad(`${FACI[k].l} 단계는 0~${facMax(k)}입니다.`); if(x!==facLvN(FS.it[k],k))fac[k]=x; }
   let price=null; if(P.price!=null){ const x=edrNum(P.price); if(isNaN(x)||!PRICE[Math.round(x)])return bad('티켓 가격을 다시 골라 주세요.'); const v=Math.round(x); if(v!==(t.stad?t.stad.price:stadOf(tid).price))price=v; }

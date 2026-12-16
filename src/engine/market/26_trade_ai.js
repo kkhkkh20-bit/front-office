@@ -19,7 +19,7 @@ function slotsRosterKey0(){ let a=2166136261>>>0, b=5381, n=0; const mx=v=>{ a=M
 function leagueSlotsKeyed(k0){ const k=k0+':'+slotsRosterKey()+':'+JSON.stringify(G.lineup||{})+':'+JSON.stringify(G.prole||{})+':'+JSON.stringify(G.rotOrd||G.rot||null); /* 보직·엔트리·라인업·투수 기용 계획이 바뀌면 다시 계산 */ if(_slC.k===k&&_slC.g===G)return _slC.v; /* 모든 구단 선수·세이브가 바뀌면 다시(상대 에이스 부상 반영, 검수 11-09zh) */ const v=G.teams.map(t=>slotOf(t.id)); _slC={k,v,g:G}; return v; }
 /* 트레이드 마감 주간: 사는 구단(상위권의 약한 자리)과 파는 구단(하위권의 베테랑) 루머 */
 function deadlineRumors(quiet){ const st=standingsNow(), sp=raceOn(), RI=t=>sp&&raceInfo(t)||null; /* two leagues (plan stage 4): buyers hold a playoff seed of their league, sellers are out of it at 7+ on the 10-club scale; one league: top 5 / 7th and below */ const buyers=(sp?st.filter(x=>{ const r=RI(x.tid); return r?r.in:false; }):st.slice(0,5)).map(x=>x.tid).filter(t=>t!==G.user); const sellers=(sp?st.filter(x=>{ const r=RI(x.tid); return r?!r.in&&r.r10>=7:false; }):st.slice(6)).map(x=>x.tid).filter(t=>t!==G.user);
-  const L=[]; for(const t of buyers.slice(0,3)){ const rk=slotRanks(t); const weak=PSLOTS.filter(k=>k!=='DH').sort((a,b)=>rk[b].rank-rk[a].rank)[0]; if(weak&&rk[weak].rank>=6)L.push(`${tshort(t)}(${raceTxt(t,st.findIndex(x=>x.tid===t)+1)})은(는) ${SLOTK[weak]} 보강을 노립니다`); }
+  const L=[]; for(const t of buyers.slice(0,3)){ const rk=slotRanks(t); const weak=PSLOTS.filter(k=>k!=='DH').sort((a,b)=>rk[b].rank-rk[a].rank)[0]; if(weak&&slotQ(rk[weak].rank)>=6)L.push(`${tshort(t)}(${raceTxt(t,st.findIndex(x=>x.tid===t)+1)})은(는) ${SLOTK[weak]} 보강을 노립니다`); }
   for(const t of sellers.slice(0,3)){ const v=domestic(t).filter(p=>p.age>=29&&ovr(p)>=54&&!aiKeepingMid(team(t),p)&&tradeEligible(p,{foreign:false,joinY:false,healthy:false,recent:'mv'})).sort((a,b)=>ovr(b)-ovr(a))[0]; if(v){ if(!v.aiListed){v.aiLd=G.day;v.aiWhy='deadline';} else if(!Number.isFinite(v.aiLd))v.aiLd=G.day; v.aiListed=true; L.push(`${tshort(t)}은(는) ${v.name}(${posLabel(v)}, ${v.age}세)을(를) 시장에 내놓을 수 있습니다`); } }
   if(!L.length)return; news('트레이드',`트레이드 마감 앞두고 시장 꿈틀`,L.join('. ')+'.',0); if(!quiet)note('트레이드',`마감 주간 시장 소식: ${L.join('. ')}. 트레이드 → 추천·선수 찾기에서 그 구단을 살펴보세요.`); }
 /* 마감 2주 전: 단장이 올해 방향(보강·유지·정리)을 정한다. 순위와 남은 경기로 부단장이 상황을 정리해 준다 */
@@ -39,6 +39,9 @@ EVH.dline={ pick(e,i){ const t=team(G.user); G.dline={y:G.year,mode:['buy','hold
   const ids=(e.data.vets||[]).filter(id=>G.players[id]&&G.players[id].team===G.user); for(const id of ids){ const p=G.players[id]; p.listed=true; p.urgent=true; }
   G.pr.fan=clamp(G.pr.fan-3,0,100); if(t.owner==='profit')trustUp(t,1,'ev'); /* owner 12-03: was +2 */
   return `${ids.length?ids.map(id=>G.players[id].name).join(', ')+'을(를) 급매물로 내놓았습니다. ':''}팬 여론 악화.${t.owner==='profit'?' 구단주 신뢰 조금 상승.':''}`; } };
+/* plan stage 8: slot-rank thresholds (>=6, >=8 ...) were tuned for 10 clubs. In a split league (16-20 clubs) slotQ puts a rank on the 10-club scale
+   for those decisions; displays keep the plain rank. Single league: slotQ(r)===r. */
+function slotQ(r){ if(r==null||!(typeof lg2Split==='function'&&lg2Split()))return r; const n=G.teams.length; return n>10?Math.max(1,Math.ceil(r*10/n-1e-9)):r; }
 function slotRanks(tid){ const L=leagueSlots(); const out={}; for(const k of PSLOTS){ const vs=L.map((s,i)=>({i,v:s[k].v})).sort((a,b)=>b.v-a.v); out[k]={rank:vs.findIndex(x=>x.i===tid)+1,v:L[tid][k].v,ps:L[tid][k].ps}; } return out; }
 function rankWith(k,v){ return leagueSlots().filter((s,i)=>i!==G.user&&s[k].v>v).length+1; }
 function myCoreIds(){ const d=depth(G.user); return new Set([...d.start,...d.sp.slice(0,3),...d.pen.slice(0,1)].map(p=>p.id)); }
@@ -75,7 +78,7 @@ function recruitReport(c){ const k=c.k; const rk=slotRanks(G.user)[k]; const d=d
     out.push({id:x.p.id,tid:x.t.id,give:give||[],why:why.filter(Boolean),cost,push:push?push.id:null,blk:blk?blk.id:null,k}); }
   let hint=''; if(!out.length){ const TN=RTYPE[c.type]||'요청'; const lim=[c.age?`${c.age}세 이하`:'',c.sal?`연봉 ${money(c.sal)} 이하`:''].filter(Boolean).join('·');
     if(!C.length){ hint=c.type==='grow'?`25세 이하이면서 우리 ${SLOTK[k]}보다 크게 자랄 것으로 보이는 선수가 다른 구단에 없습니다${lim?`(${lim} 조건 포함)`:''}. 관찰을 이어가며 겨울에 다시 보겠습니다.`
-        :`지금 우리 ${SLOTK[k]}(리그 ${rk.rank}위)보다 나은 선수가 다른 구단에 없습니다${lim?`(${lim} 조건 포함)`:''}.${rk.rank<=3?' 이미 리그 상위권 자리라 보강 여지가 작습니다.':lim?' 조건을 하나 풀면 후보가 생길 수 있습니다.':''}`; }
+        :`지금 우리 ${SLOTK[k]}(리그 ${rk.rank}위)보다 나은 선수가 다른 구단에 없습니다${lim?`(${lim} 조건 포함)`:''}.${slotQ(rk.rank)<=3?' 이미 리그 상위권 자리라 보강 여지가 작습니다.':lim?' 조건을 하나 풀면 후보가 생길 수 있습니다.':''}`; }
     else if(!open){ hint=`${TN} 후보 ${C.length}명은 있지만 지금은 트레이드 기간이 아닙니다.`; }
     else { const x=fl[0]; const nmx=`${x.p.name}(${tshort(x.t.id)})`; const g2=buildPackage(x.t,x.p,new Set()); const coreIn=g2?g2.filter(id=>core.has(id)).map(id=>G.players[id]&&G.players[id].name).filter(Boolean):[];
       hint=`${TN} 후보 ${C.length}명은 있습니다(예: ${nmx}). 하지만 우리 핵심 선수를 빼고는 상대 요구를 맞출 수 없습니다.${coreIn.length?` ${coreIn.join(', ')}을(를) 넣으면 ${tshort(x.t.id)}이(가) 검토합니다.`:' 핵심 선수를 넣어도 맞추기 어렵습니다.'}${C.length>1?` 다른 후보 ${Math.min(C.length,30)-1}명도 같은 이유로 묶음이 맞지 않았습니다.`:''}`; } }
@@ -88,7 +91,7 @@ function tradeSuggest0(force,only){ if(!tradeOpen())return [];
   const key='v5:'+(G.trades||[]).length+':'+(only||'')+':'+playersOf(G.user).map(p=>p.id).reduce((a,b)=>(a*31+b)%1000003,7);
   if(!force&&G.tsug&&G.tsug.key===key&&G.tsug.day>G.day-7){ const L=G.tsug.list.filter(tsugValid); if(L.length||G.tsug.day===G.day)return L; }
   const rk=slotRanks(G.user); const d=depth(G.user); const core=myCoreIds(); const seed=(G.tsugN=(G.tsugN||0)+(force?1:0));
-  const needs=(only?[only]:PSLOTS.filter(k=>k!=='DH')).map(k=>({k,...rk[k]})).filter(x=>only||x.rank>=5).sort((a,b)=>b.rank-a.rank).slice(0,3);
+  const needs=(only?[only]:PSLOTS.filter(k=>k!=='DH')).map(k=>({k,...rk[k]})).filter(x=>only||slotQ(x.rank)>=5).sort((a,b)=>b.rank-a.rank).slice(0,3);
   let out=[];
   for(const nd of needs){ const k=nd.k; const cands=[];
     const base=k==='SP'?(d.sp.slice(0,5).length<5?30:Math.min(...d.sp.slice(0,5).map(spV))):k==='RP'?(d.pen.slice(0,4).length<4?30:Math.min(...d.pen.slice(0,4).map(penV))):nd.v;
