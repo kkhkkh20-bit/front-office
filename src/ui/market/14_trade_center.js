@@ -8,6 +8,7 @@ function negChip(tid){ const ni=negInfo(tid); return ni.free?`<span class="negc 
 /* 트레이드 표시(국사왕 11-15 #6·#8): 매물·급매 표시와, 제안해도 규정상 막히는 선수의 '트레이드 불가' 표시. 이유는 말풍선으로.
    hard: 규정상 거래가 막힘(검색에서 숨김 대상). soft: 우리 선수 쪽 표시만(직접 제안은 가능하거나 동의가 필요) */
 function tradeBar(p,tid){ if(!p)return null; const H=why=>({l:'트레이드 불가',why,hard:true});
+  if(p.team!==G.user&&tradeClubProtected(p))return H(tradeClubVeto(p).msg);
   const hold=tradeHoldLabel(p); if(hold)return {l:hold,why:hold,hard:true};
   if(p.foreign)return H('외국인 선수는 트레이드할 수 없습니다.');
   if(p.joinY>G.year)return H('올해 입단한 신인은 트레이드할 수 없습니다.');

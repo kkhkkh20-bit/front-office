@@ -128,5 +128,5 @@ function aiTalkClub(tid,log,delegated=false){
 /* 팀 분위기가 나쁠 때: 분위기를 흐리는 선수 가운데 주축이 아닌 선수를 매물로(국내 선수·거부권 없음·최근 이적 아님) */
 function aiChemWeek(){ if(!G.teams||!G.chem)return 0; let n=0; for(const t of G.teams){ if(t.id===ME())continue; const c=G.chem[t.id]; if(!c||chemBand(c.v)<3)continue;
     const top=new Set(domestic(t.id).filter(p=>!p.ys).sort((a,b)=>ovr(b)-ovr(a)).slice(0,5).map(p=>p.id));
-    for(const id of (c.f&&c.f.trbP)||[]){ const p=G.players[id]; if(!p||p.team!==t.id||p.foreign||p.aiListed||top.has(p.id)||hasNtc(p)||mvRecent(p,60)||!chemTrouble(p))continue; p.aiListed=true; p.aiWhy='chem'; p.aiLd=G.day; p.aiUrg=!isRegular(p); n++; } }
+    for(const id of (c.f&&c.f.trbP)||[]){ const p=G.players[id]; if(!p||p.team!==t.id||p.foreign||p.aiListed||top.has(p.id)||hasNtc(p)||tradeClubProtected(p)||mvRecent(p,60)||!chemTrouble(p))continue; p.aiListed=true; p.aiWhy='chem'; p.aiLd=G.day; p.aiUrg=!isRegular(p); n++; } }
   return n; }

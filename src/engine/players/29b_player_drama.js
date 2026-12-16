@@ -137,7 +137,7 @@ function pdAiReact(p,st){ const t=team(p.team); if(!t)return; const core=pdCore(
   if(st===1){ if(core&&R()<.5){ grvCut(p,.6); p.mor=clamp((p.mor??60)+3,0,100); relPlGm(p,t.id,'lis'); } else relPlGm(p,t.id,'ign',-4); return; } /* 12-03: heard / ignored, same steps as our club (84c) */
   if(core&&st===2&&R()<.35+(gmEye-50)/200){ p.promise=mkPromise(p,30); grvCut(p,.6); news('구단',`${tshort(t.id)}, ${p.name} 달래기… "팀의 미래"`,`${tshort(t.id)} 구단이 ${p.name}에게 출전을 약속하며 잔류를 설득했다는 소식입니다.`,0,{ref:p.id,tid:t.id}); return; }
   if(p.foreign){grvCut(p,.7);relPlGm(p,t.id,'lis');if(st===3)p.boy=Math.min(p.boy||G.day,G.day+3);wire('구단',`${tshort(t.id)}, 외국인 ${p.name}과 출전 계획·거취를 논의`,{tid:t.id,ref:p.id});return;}
-  if(hasNtc(p)){ relPlGm(p,t.id,'ign',st===3?-6:-8); return; } relPlGm(p,t.id,'hon',st===3?3:5); p.aiListed=true; p.aiWhy='mood'; p.aiLd=G.day; p.aiUrg=!core; if(st===3)p.boy=Math.min(p.boy||G.day,G.day+3);
+  if(hasNtc(p)||tradeClubProtected(p)){ relPlGm(p,t.id,'ign',st===3?-6:-8); return; } relPlGm(p,t.id,'hon',st===3?3:5); p.aiListed=true; p.aiWhy='mood'; p.aiLd=G.day; p.aiUrg=!core; if(st===3)p.boy=Math.min(p.boy||G.day,G.day+3);
   wire('트레이드',`${tshort(t.id)}, 트레이드 요구한 ${p.name}을(를) 매물로 내놨다는 소식입니다.${core?' 핵심 선수라 제값을 원합니다.':' 서둘러 정리하려는 분위기입니다.'}`,{tid:t.id,ref:p.id}); }
 /* 약속이 깨지면 기억한다: 트레이드 요구 뒤 받은 약속이면 바로 시위로 번진다 */
 function pdPromBroken(p){ grvAdd(p,'prom',6); if(p.promise&&p.promise.sq)sqBroken(p,'pt'); if(p.pdProm){ delete p.pdProm; if(p.team!=null&&period()==='season'&&healthy(p))pdBoycott(p); } }
