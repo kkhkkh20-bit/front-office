@@ -57,7 +57,7 @@ function ovgmDraftResults(lg,c,current,full){
   const order=ovgmDraftOrder(d,round);
   const list=full?order.map(team=>d.picks.find(p=>p.c===team&&p.r===round)||{c:team,r:round}):mine;
   const rows=list.map((pick,i)=>{
-    const p=pool[pick.x],e=pick.id&&wpsGet(pick.id),team=OVL_C[d.lg][pick.c][1],owner=pick.c===c;
+    const p=pool[pick.x],e=pick.id&&wpsGet(pick.id),team=ovlSh(d.lg,pick.c),owner=pick.c===c;
     const seq=d.provisional&&!d.done||round===1&&d.lg==='NPB'?'':(i+1)+'. ';
     const title=full?seq+team:pick.r+'라운드';
     const result=p?esc(p.pos)+' · '+p.a+'세':'';

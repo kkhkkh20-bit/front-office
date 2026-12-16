@@ -2,6 +2,9 @@
    records and GM achievements. Queries must not initialize or mutate the world. */
 /* Roster files may rename preset figures (rosterSet.loreEdit, text fields only). */
 function clubLoreEdited(p){ const e=typeof G!=='undefined'&&G?.rosterSet?.loreEdit?.[p?.id]; return e?{...p,...e}:p; }
+/* cafe 12-17: preset lore text names clubs by their default nicknames; a roster file that renamed a club shows its new name there too. Display only */
+function clubLoreNicks(){ if(typeof G==='undefined'||!G||!Array.isArray(G.teams)||typeof TEAM_DEF==='undefined')return null; const P=[]; for(let i=0;i<TEAM_DEF.length;i++){ const d=TEAM_DEF[i], t=G.teams[i]; if(!d||!t)continue; const cur=t.disp?String(t.disp).trim().split(/\s+/).pop():t.nick; if(cur&&d.nick&&cur!==d.nick)P.push([d.nick,cur]); } return P.length?P:null; }
+function clubLoreRename(o,P=clubLoreNicks()){ if(!P||o==null)return o; if(typeof o==='string'){ let s=o; for(const [a,b] of P)s=s.split(a).join(b); return s; } if(Array.isArray(o))return o.map(x=>clubLoreRename(x,P)); if(typeof o==='object'){ const r={}; for(const k of Object.keys(o))r[k]=clubLoreRename(o[k],P); return r; } return o; }
 function clubLoreFor(tid,preview=false){
   if(tid==null||tid==='')return null;
   const id=Number(tid),D=CLUB_LORE[id];
@@ -26,7 +29,7 @@ function clubLoreFor(tid,preview=false){
   /* roster files (cafe 12-11): 우승 연도 for seasons before the stored history; a year the file gives to another club drops the static title */
   const RT=typeof G!=='undefined'&&G&&G.rosterSet&&G.rosterSet.titles||null, own=RT&&(RT[id]||[]).map(y=>({y,kind:'ks',der:1})), taken=new Set(RT?Object.values(RT).flat():[]);
   const base=(D.titles||[]).filter(x=>x.y<CLUB_LORE_SIM_FROM&&!(taken.has(x.y)&&!(own||[]).some(o=>o.y===x.y))).concat(dt), titles=own?base.concat(own.filter(o=>!base.some(x=>x.y===o.y))).sort((a,b)=>a.y-b.y):base;
-  return {...D,legends:(D.legends||[]).map(clubLoreEdited),titles,events:(D.events||[]).filter(e=>!simRes(e)&&!(taken.has(e.y)&&!(own||[]).some(o=>o.y===e.y)&&/우승|준우승|한국시리즈/.test(e.text||''))),tid:id,cutoff:CLUB_LORE_CUTOFF};
+  return clubLoreRename({...D,legends:(D.legends||[]).map(clubLoreEdited),titles,events:(D.events||[]).filter(e=>!simRes(e)&&!(taken.has(e.y)&&!(own||[]).some(o=>o.y===e.y)&&/우승|준우승|한국시리즈/.test(e.text||''))),tid:id,cutoff:CLUB_LORE_CUTOFF});
 }
 function clubLorePerson(id){
   if(typeof id!=='string'||!id.startsWith('lore:'))return null;
@@ -37,7 +40,7 @@ function clubLorePerson(id){
     const D=clubLoreFor(Number(k));if(!D)continue;
     if(D.custom)continue;
     const p=(D.legends||[]).find(p=>p.id===id);if(p)return {...p,tid:D.tid};
-    const f=(CLUB_LORE_FIGS[D.tid]||[]).find(f=>!f.ref&&f.id===id);if(f)return {...clubLoreEdited(f),events:f.events||[],tid:D.tid};
+    const f=(CLUB_LORE_FIGS[D.tid]||[]).find(f=>!f.ref&&f.id===id);if(f)return clubLoreRename({...clubLoreEdited(f),events:f.events||[],tid:D.tid});
   }
   return null;
 }
@@ -45,7 +48,7 @@ function clubLorePerson(id){
 function clubLoreFigs(tid){
   const D=clubLoreFor(tid);if(!D)return [];
   if(D.custom)return D.legends;
-  return (CLUB_LORE_FIGS[D.tid]||[]).map(f=>{ if(!f.ref)return {...clubLoreEdited(f),tid:D.tid}; const p=(D.legends||[]).find(p=>p.id===f.ref); return p?{...p,role:'선수',tier:f.tier,tid:D.tid}:null; }).filter(Boolean);
+  return (CLUB_LORE_FIGS[D.tid]||[]).map(f=>{ if(!f.ref)return clubLoreRename({...clubLoreEdited(f),tid:D.tid}); const p=(D.legends||[]).find(p=>p.id===f.ref); return p?{...p,role:'선수',tier:f.tier,tid:D.tid}:null; }).filter(Boolean);
 }
 function clubLoreStart(take){
   if(typeof G==='undefined'||!G)return;

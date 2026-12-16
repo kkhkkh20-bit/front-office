@@ -102,7 +102,7 @@ function advFastPaint(R){
     R.results.length=Math.min(R.results.length,5);
     el.querySelector('.ap-results').innerHTML=R.results.map(x=>{
       const sign=x.a-x.b;
-      return `<div class="ap-game"><span class="muted">${esc(dmd(x.day))}</span>${x.lg?ovBadge(x.lg,x.op,18):badge(x.op,18)}<span>${esc(x.lg?OVL_C[x.lg][x.op][1]:tshort(x.op))}</span><b class="${sign>0?'good':sign<0?'bad':''}">${sign>0?'승':sign<0?'패':'무'} ${x.a}:${x.b}</b></div>`;
+      return `<div class="ap-game"><span class="muted">${esc(dmd(x.day))}</span>${x.lg?ovBadge(x.lg,x.op,18):badge(x.op,18)}<span>${esc(x.lg?ovlSh(x.lg,x.op):tshort(x.op))}</span><b class="${sign>0?'good':sign<0?'bad':''}">${sign>0?'승':sign<0?'패':'무'} ${x.a}:${x.b}</b></div>`;
     }).join('');
   }
   const stand=innerWidth>=700?apStandHtml(R,view.table,view.club||null):'';
