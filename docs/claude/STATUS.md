@@ -15,6 +15,10 @@
 - [Hub](roster-hub-1213.md) [Stats](HANDOFF.md#roster-inputs) [Roster & traits](roster-studio-1214.md).
 - [Careers](perf-1214.md) [Speed](speed-1214.md) [Savant / 감독실](HANDOFF.md#savant-1214).
 
+## cafe-ui2-1216-ready
+
+- 34g partner board (지역 야구 › 협력 학교), staff market aside age only (no decline badge, owner). Tests `카페 UI2`, browser `tools/check-cafe-ui2-1216.cjs`.
+
 ## coach-budget-1216-ready
 
 - 19d b3CoachVacSet: empty coach slots reserved in user 운영비 base, unused part not carried. Test `12-16 코치 예산`.
