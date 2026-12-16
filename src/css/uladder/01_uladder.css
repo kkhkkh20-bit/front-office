@@ -37,3 +37,5 @@
 .ulx .ul-nkn{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:0 0 8px;min-width:0;border-left-color:var(--accent,#3b7dd8)}.ulx .ul-nkn-t{flex:1 1 200px;min-width:0;overflow-wrap:anywhere}.ulx .ul-nkn-b{display:flex;flex-wrap:wrap;gap:6px;flex:none}
 .ulx .ul-lb .ul-nkb{font-size:12px;color:var(--accent,#3b7dd8);text-decoration:underline;text-underline-offset:2px;white-space:nowrap}
 .ulx .ul-dv{display:grid;gap:6px;min-width:0}.ulx .ul-dv .btns{margin:0}.ulx .ul-dv-s{margin:0}.ulx .ul-dv-h{display:flex;align-items:center;gap:6px;min-width:0;flex-wrap:wrap;margin:0}.ulx .ul-dv-h b{font-size:16px;overflow-wrap:anywhere}.ulx .ul-dv-sc{margin:0}.ulx .ul-dv .dk-t{margin:4px 0 0}.ulx .ul-dv .ulp-s{overflow-wrap:anywhere}
+/* roster-file start rule table (owner 12-16): ladder lobby and Front Cup form */
+.rs-elig{margin:4px 0}.rs-elig.ok{color:var(--muted)}.rs-elig-t{width:100%;border-collapse:collapse;font-size:12px;margin-top:4px}.rs-elig-t td,.rs-elig-t th{padding:2px 5px;text-align:left;white-space:nowrap}.rs-elig-t tr.bad td{font-weight:700}

@@ -48,7 +48,7 @@ const COMP={A:{prot:20,kbo:20,withP:2,cash:3},B:{prot:25,kbo:25,withP:1,cash:2},
 function stoveY(){ return dobj(G.day).m<=2?G.year-1:G.year; }
 function autoProt(q){ const sy=stoveY(); return !!(q.foreign||q.joinY>G.year||(q.draft&&q.draft.y>=sy)||isAway(q)||(q.lastFA!=null&&q.lastFA>=sy)); }
 function compPool(tid){ return domestic(tid).concat(awayOf(tid).filter(q=>!q.foreign)).filter(q=>!autoProt(q)); }
-function aiProtect(tid,n){ const t=team(tid); const V=new Map(compPool(tid).map(q=>[q,protVal(t,q)])); return [...V.keys()].sort((a,b)=>V.get(b)-V.get(a)||a.id-b.id).slice(0,n).map(q=>q.id); }
+function aiProtect(tid,n){ const t=team(tid); const V=new Map(compPool(tid).map(q=>[q,protVal(t,q)])), L=new Map([...V.keys()].map(q=>[q,legKeep(q)?1:0])); /* club legends first (29f) */ return [...V.keys()].sort((a,b)=>L.get(b)-L.get(a)||V.get(b)-V.get(a)||a.id-b.id).slice(0,n).map(q=>q.id); }
 /* 12-05 playtest: an AI protection list left the club's best young starter unprotected. It ranked by the trade value aiVal, which puts a per-club
    +-3 hash on the club's own players, charges salary and counts only half of a young player's upside, so a 22-year-old SP with high potential fell
    behind paid veterans. Protection decides who stays for years: the club knows its own players (true ovr/pot), counts most of a young player's

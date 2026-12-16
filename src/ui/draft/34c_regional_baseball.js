@@ -2,9 +2,11 @@
    owns vertical scrolling. Selection, paging, confirmations and playback are UI only. */
 const AM_DESKS=[['region','학교와 후원'],['cycle','창단·휴부'],['games','명승부'],['path','프로 가는 길'],['plans','육성 현황'],['desk','현장 소식']];
 function amDeskTabs(){
-  if(!hsrOffice())return AM_DESKS;
+  // Partner board (34g) sits next to 학교와 후원 while we run a club.
+  const base=ME()>=0&&!G.unemp?[AM_DESKS[0],['mine','협력 학교'],...AM_DESKS.slice(1)]:AM_DESKS;
+  if(!hsrOffice())return base;
   const n=hsrInbox().filter(x=>x.state==='sent').length;
-  return [...AM_DESKS,['refs','추천 선수'+(n?' '+n:'')]];
+  return [...base,['refs','추천 선수'+(n?' '+n:'')]];
 }
 const amDeskButton=(k,l)=>`<button class="lnk" data-a="amDesk" data-v="${esc(k)}">${esc(l)} ›</button>`;
 const amLocalLink=n=>amLocalSchool(n)?`<button class="btn small" data-a="amPartner" data-v="${esc(n)}">${hsDir()?.n===n&&amHomeClub(amLocalSchool(n))?'연고 구단에 지원 신청':'지역 지원 내역'} ›</button>`:'';
@@ -26,11 +28,11 @@ function amLocalStrip(S){
   const total=AREA.reduce((k,a)=>k+a.hs.length,0);
   const msg=plan&&(plan.open.length||plan.risk.length)?`창단 준비 ${plan.open.length} · 휴부 심의 ${plan.risk.length}`:last&&(last.open.length||last.off.length)?`창단 ${last.open.length} · 휴부 ${last.off.length}`:'창단·휴부';
   const game=g?`${g.tags[0]||g.stage} · ${g.a} ${g.as}–${g.hs} ${g.h}`:'명승부';
-  return `<div class="aml-strip"><b>지역 야구</b>${amDeskButton('region',`고교 ${total}곳 · 구단 지원`)}${amDeskButton('cycle',msg)}${amDeskButton('games',game)}${amDeskButton('path','프로 가는 길')}</div>`;
+  return `<div class="aml-strip"><b>지역 야구</b>${amDeskButton('region',`고교 ${total}곳 · 구단 지원`)}${amDeskButton('cycle',msg)}${amDeskButton('games',game)}${amDeskButton('path','프로 가는 길')}${ME()>=0&&!G.unemp?amDeskButton('mine','우리 협력 학교'):''}</div>`;
 }
 function amLocalView(S){
   const tabs=amDeskTabs(), k=tabs.some(([v])=>v===UI.amDesk)?UI.amDesk:'region';
-  const body=k==='cycle'?amLifeView():k==='games'?amRecapsView(S):k==='path'?hsoUsPanel()+amPathView():k==='desk'?hsoBoard():k==='plans'?hsoPlans():k==='refs'?hsrClubView():amRegionView();
+  const body=k==='cycle'?amLifeView():k==='games'?amRecapsView(S):k==='path'?hsoUsPanel()+amPathView():k==='desk'?hsoBoard():k==='plans'?hsoPlans():k==='refs'?hsrClubView():k==='mine'?amPartnerView():amRegionView();
   return `<div class="aml" data-am-desk="${k}">
     <div class="ui-bar aml-bar"><h2 class="sec">${G.year} 지역 야구</h2><div class="ui-tools">${amDeskSeg('amDesk',tabs,k)}</div></div>${body}</div>`;
 }

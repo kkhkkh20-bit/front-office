@@ -15,10 +15,25 @@ function ivBuild0(k,d){ if(k==='ps_prepare')return [{q:`${d.y??G.year} 정규시
     ['자신감','"가을야구는 반드시 갑니다."',ivFx(2,1,{prom:'ps'})],
     ['신중','"한 경기씩 이기다 보면 결과가 따라올 겁니다."',ivFx(0,1)],
     ['현실','"아직 만들어 가는 팀입니다. 성장하는 과정을 봐 주십시오."',ivFx(-1,1)]]];
-  const mgrQ=[pk([`${mn}에 대한 신뢰는 변함없습니까?`,`${mn}과(와) 호흡은 어떻습니까?`,`${mn} 운영에 만족하십니까?`]),[
+  const mgrQ0=[pk([`${mn}에 대한 신뢰는 변함없습니까?`,`${mn}과(와) 호흡은 어떻습니까?`,`${mn} 운영에 만족하십니까?`]),[
     ['지지','"전적으로 믿습니다. 현장은 감독이 맡는 겁니다."',ivFx(0,1,{mgr:5})],
     ['압박','"결과로 보여 줘야 합니다. 모든 건 성적이 말해 줄 겁니다."',ivFx(0,1,{mgr:-6})],
-    ['회피','"그 얘기는 시즌 끝나고 하겠습니다."',ivFx(0,-1,{mgr:-2})]]];
+    ['회피','"그 얘기는 시즌 끝나고 하겠습니다."',ivFx(0,-1,{mgr:-2})]],{hard:2}];
+  /* 12-16: the manager question fits the bench as it is now: an empty seat (interim) or a manager who just arrived is not asked about trust or his future */
+  const MS=ivMgrSit();
+  const mgrVacQ=[pk([`감독 자리가 비어 있습니다. 정식 감독은 언제 선임합니까?`,`감독대행 체제가 이어지고 있습니다. 새 감독 계획은요?`]),[
+    ['신속','"빠르게 결정하겠습니다. 후보는 이미 보고 있습니다."',ivFx(1,0)],
+    ['신중','"서두르지 않겠습니다. 맞는 분을 찾겠습니다."',ivFx(0,1)],
+    ['대행','"당분간 지금 체제로 갑니다. 대행도 잘해 주고 있습니다."',ivFx(-1,0)]],{hard:1}];
+  const mgrNewQ=[pk([`${mn} 부임 뒤 첫인상은 어떻습니까?`,`새로 온 ${mn}에게 무엇을 기대합니까?`]),[
+    ['신뢰','"기대한 그대로입니다. 현장은 믿고 맡깁니다."',ivFx(0,1,{mgr:4})],
+    ['주문','"빨리 팀에 색깔을 입혀 주길 바랍니다."',ivFx(1,0,{mgr:-2})],
+    ['지켜봄','"이제 시작입니다. 결과는 조금 더 보고 말하겠습니다."',ivFx(0,0)]],{hard:0,qv:[c=>`${c.mn}과(와) 손발은 맞춰 가고 있습니까?`,c=>`${c.mn} 체제에서 무엇이 달라졌습니까?`,c=>`감독 교체, 지금까지는 성공적입니까?`]}];
+  const mgrQ=MS.k==='set'?mgrQ0:MS.k==='new'?mgrNewQ:mgrVacQ;
+  const faQ=[`겨울 FA 시장, 움직일 계획입니까?`,[
+        ['큰손','"필요하면 과감하게 쓰겠습니다. 기대하셔도 좋습니다."',ivFx(3,0,{prom:'fa'})],
+        ['신중','"꼭 필요한 자리만 보겠습니다."',ivFx(0,1)],
+        ['육성','"외부 영입보다 내부 육성에 집중합니다."',ivFx(-2,1,{young:3})]],{hard:0}];
   const Q={
     fdrama:fdramaQ(nm,d), /* 외국인 선수 사건(73_foreign_drama) */
     fa_sign:[[`${nm} 선수를 영입한 배경이 궁금합니다.`,[
@@ -61,22 +76,46 @@ function ivBuild0(k,d){ if(k==='ps_prepare')return [{q:`${d.y??G.year} 정규시
         ['자신감','"필요한 건 다 했습니다. 이제 선수들이 보여 줄 차례입니다."',ivFx(1,0)],
         ['아쉬움','"아쉬움이 남습니다. 원하던 조건이 나오지 않았습니다."',ivFx(-1,2)],
         ['다음','"무리한 거래보다 시즌 뒤를 준비하는 게 맞다고 봤습니다."',ivFx(-1,1,{young:1})]]], goal.map((x,i)=>i===0?'남은 시즌 목표는 무엇입니까?':x), mgrQ],
-    season_end:[[`올 시즌을 평가해 주시죠.`,[
-        ['만족','"선수들이 정말 잘해 줬습니다. 고맙다는 말밖에 없습니다."',ivFx(2,0,{team:3})],
-        ['반성','"제 책임입니다. 겨울에 바로잡겠습니다."',ivFx(1,2)],
-        ['비판','"기대에 못 미친 선수들이 있었습니다."',ivFx(-1,-1,{team:-3})]]],
-      [`${mn}의 거취는요?`,[
-        ['재신임','"내년에도 함께 갑니다."',ivFx(0,1,{mgr:6})],
-        ['검토','"모든 걸 원점에서 검토하겠습니다."',ivFx(0,1,{mgr:-6})],
-        ['노코멘트','"지금 드릴 말씀은 없습니다."',ivFx(0,-1,{mgr:-2})]]],
-      [`겨울 FA 시장, 움직일 계획입니까?`,[
-        ['큰손','"필요하면 과감하게 쓰겠습니다. 기대하셔도 좋습니다."',ivFx(3,0,{prom:'fa'})],
-        ['신중','"꼭 필요한 자리만 보겠습니다."',ivFx(0,1)],
-        ['육성','"외부 영입보다 내부 육성에 집중합니다."',ivFx(-2,1,{young:3})]]]],
+    season_end:k==='season_end'?ivSeasonEndQs(MS,mn,faQ,mgrNewQ,mgrVacQ):null,
     streak_win:[[`${d.n}연승입니다. 비결이 뭡니까?`,[
         ['공 돌리기','"선수들과 코칭스태프 덕분입니다."',ivFx(1,1,{team:2,mgr:2})],
         ['자신감','"겨울에 준비한 대로 되고 있습니다."',ivFx(1,0)],
         ['경계','"아직 시즌은 깁니다. 들뜨지 않겠습니다."',ivFx(0,2)]]], goal.map((x,i)=>i===0?'이 기세라면 목표를 높여도 되겠습니까?':x), mgrQ]};
+  /* 12-16 (cafe 냐옹지마): a GM who took the club after the season (new-game winter start, hired in the stove league) or during it gets an
+     inauguration interview (goal, predecessor, manager, first winter), never last season's review. 'stove' is the Nov 3 slot of a GM who already had his inauguration interview. */
+  if(k==='gm_hire'||k==='stove'){ const A=G.ivApp&&G.ivApp.tid===G.user&&G.gmSinceD!=null&&G.ivApp.d>=G.gmSinceD?G.ivApp:null, W=G.winS&&G.winS.pred&&G.winS.pred.d===G.gmSinceD?G.winS.pred:null;
+    const pred=(A&&A.pred)||(W&&W.name)||'', from=A&&A.from!=null&&A.from!==G.user?A.from:null, per=period(), mid=per==='season';
+    const lo=(G.last&&G.last.order)||[], lastRk=lo.findIndex(x=>(x&&x.tid!=null?x.tid:x)===G.user)+1, lastY=G.last&&G.last.y, champPrev=lastY!=null&&!!(G.history||[]).find(h=>h.y===lastY&&h.champ===G.user), nT=(G.teams||[]).length||10;
+    const goodPrev=champPrev||(lastRk>0&&lastRk<=Math.round(nT*.3)); let rec=''; try{ const r=G.sea&&G.sea.rec&&G.sea.rec[G.user]; if(r&&r.w+r.l)rec=`${r.w}승 ${r.l}패`; }catch(e){}
+    const moveQ=from!=null?[`${tshort(from)}을(를) 떠나 ${tshort(G.user)}에 왔습니다. 왜 이 팀입니까?`,[
+        ['도전','"새 도전이 필요했습니다. 이 팀이라면 해 볼 만합니다."',ivFx(1,1)],
+        ['비전','"구단이 보여 준 비전과 지원 약속이 컸습니다."',ivFx(1,0,{own:1})],
+        ['감사','"전 구단 팬들께 감사드립니다. 이제는 이 팀만 보겠습니다."',ivFx(1,1)]],{hard:1,qv:[c=>`이직을 결심한 이유가 궁금합니다.`,c=>`${tshort(from)} 팬들은 서운해합니다. 한마디 해 주시죠.`,c=>`왜 지금, 왜 ${c.T}입니까?`]}]:null;
+    const aimQ=mid?[rec?`시즌 도중 ${rec} 팀을 맡았습니다. 남은 시즌 목표는 무엇입니까?`:`시즌 도중 지휘봉을 잡았습니다. 남은 시즌 목표는 무엇입니까?`,[
+        ['반등','"남은 경기에서 반드시 반등하겠습니다."',ivFx(2,0)],
+        ['재정비','"올해는 팀을 다시 짜는 시간으로 쓰겠습니다."',ivFx(-1,1,{young:2})],
+        ['신중','"먼저 팀 사정을 파악하겠습니다. 판단은 그다음입니다."',ivFx(0,1)]],{hard:0,qv:[c=>`시즌 중 취임입니다. 가장 먼저 손볼 곳은 어디입니까?`,c=>c.rk?`현재 ${c.rk}위입니다. 올해 무엇을 기대할 수 있습니까?`:'',c=>`남은 시즌, 팬들은 무엇을 기대하면 됩니까?`,c=>`급하게 맡은 자리입니다. 각오를 듣고 싶습니다.`]}]
+      :[`취임을 축하드립니다. 어떤 팀을 만들고 싶으십니까?`,[
+        champPrev?['정상 수성','"우승 전력을 지키는 게 먼저입니다. 정상을 지키겠습니다."',ivFx(2,1,{prom:'champ'})]:['가을야구','"첫 시즌부터 가을야구에 도전합니다."',ivFx(2,1,{prom:'ps'})],
+        ['재건','"기초부터 다시 다지겠습니다. 시간이 걸려도 단단한 팀을 만들겠습니다."',ivFx(-1,2,{young:2})],
+        ['신중','"먼저 팀을 제대로 파악하겠습니다. 말보다 결과로 보여 드리겠습니다."',ivFx(0,1)]],{hard:0,qv:[c=>`${c.T} 단장으로서 첫 목표를 말씀해 주시죠.`,c=>`새 단장으로서 가장 먼저 바꾸고 싶은 것은 무엇입니까?`,c=>`팬들이 새 단장에게 기대하는 게 많습니다. 어떤 야구를 보여 주시겠습니까?`,c=>A&&A.wasU?`공백 끝에 다시 현장으로 돌아오셨습니다. 각오는요?`:`취임 일성을 듣고 싶습니다.`]}];
+    const prevQ=[pred?(mid&&rec?`${pred} 전임 단장에게서 ${rec} 팀을 이어받았습니다. 전임 체제를 어떻게 보십니까?`:lastRk&&!mid?`${pred} 전임 단장 체제에서 지난 시즌 ${lastRk}위였습니다. 어떻게 평가하십니까?`:`${pred} 전임 단장 체제를 어떻게 평가하십니까?`)
+        :(lastRk&&!mid?`지난 시즌 ${lastRk}위 팀을 맡으셨습니다. 전임 체제를 어떻게 보십니까?`:`전임 체제를 어떻게 보십니까?`),[
+        ['존중','"좋은 토대를 남겨 주셨습니다. 이어 갈 건 잇겠습니다."',ivFx(0,2,{team:1})],
+        goodPrev?['변화','"좋은 팀이지만 바꿀 건 바꾸겠습니다."',ivFx(-1,1,{team:-1})]:['변화','"바꿔야 할 게 많습니다. 제 방식으로 새로 짜겠습니다."',ivFx(2,0,{team:-1,own:1})],
+        ['말 아낌','"지난 일보다 앞으로가 중요합니다."',ivFx(0,0)]],{hard:1,qv:[c=>champPrev?`우승팀을 물려받았습니다. 부담은 없습니까?`:'',c=>`전임 단장이 남긴 숙제는 무엇이라고 보십니까?`,c=>`전임 체제에서 이어 갈 것과 버릴 것은 무엇입니까?`,c=>pred?`${pred} 전임 단장과는 인수인계를 하셨습니까?`:'']}];
+    const mgrH=MS.k==='set'?[`${mn}과(와) 함께 갑니까?`,[
+        ['신뢰',`"현장은 ${mn}께 맡깁니다. 함께 갑니다."`,ivFx(0,1,{mgr:5})],
+        ['지켜봄','"직접 보고 판단하겠습니다. 시간이 조금 필요합니다."',ivFx(0,1,{mgr:-2})],
+        ['교체 시사','"제 야구와 맞는 감독이 필요할 수도 있습니다."',ivFx(0,0,{mgr:-6})]],{hard:2,qv:[c=>`${c.mn} 체제를 유지합니까?`,c=>`감독 교체 가능성도 열어 두셨습니까?`,c=>`${c.mn}과(와)는 이미 만나셨습니까?`]}]
+      :MS.k==='new'&&MS.mine?[`취임하자마자 ${mn}을(를) 선임했습니다. 이유는요?`,[
+        ['방향','"우리가 가려는 야구와 가장 잘 맞는 분입니다."',ivFx(1,1,{mgr:3})],
+        ['실적','"검증된 지도자입니다. 결과로 보여 주실 겁니다."',ivFx(1,0,{mgr:2})],
+        ['육성','"젊은 선수들을 키울 수 있는 분이 필요했습니다."',ivFx(0,1,{young:3,mgr:2})]],{hard:0}]:MS.k==='new'?mgrNewQ:mgrVacQ;
+    const fa1=[`첫 겨울입니다. FA 시장에서 움직이겠습니까?`,faQ[1],faQ[2]];
+    const nextGoal=[pk([`다음 시즌 목표는 어디까지입니까?`,`새 시즌, 이 팀의 목표 순위는 어디입니까?`]),goal[1],{hard:0}];
+    if(k==='stove')Q.stove=[faQ,MS.k==='set'?mgrH:mgrQ,nextGoal];
+    else Q.gm_hire=[moveQ||aimQ,moveQ?aimQ:prevQ,mgrH,...(per==='off'?[fa1]:[])]; }
   /* 감독 선임·경질 직후 */
   if(k==='mgr_hire'){ const M=G.mgr[G.user]; const nm2=M?M.name:''; const pl=M&&M.pl?Object.keys(M.pl).map(x=>MPL[x].l):[];
     Q.mgr_hire=[[`${nm2} 감독을 선임한 이유는 무엇입니까?`,[
@@ -128,14 +167,54 @@ function ivBuild0(k,d){ if(k==='ps_prepare')return [{q:`${d.y??G.year} 정규시
         ['한 몸','"감독님 구상이 곧 구단 구상입니다."',ivFx(0,1,{mgr:2})],
         ['다른 생각','"큰 방향은 같고, 세부는 계속 맞춰 가겠습니다."',ivFx(0,0)],
         ['단장 색깔','"젊은 선수에게 기회를 주는 건 구단의 원칙입니다. 감독님도 아십니다."',ivFx(2,0,{mgr:-2})]]]]); }
-  return (Q[k]||Q.preseason).map(([q,opts])=>({q,opts:opts.map(([tone,t,fx])=>({tone,t:mySayTail(t,tone),fx}))})); } /* 답변 끝에 단장 말투 한마디 */
-const IV_TOPIC={ps_prepare:'가을야구 준비',mediaday:'개막 미디어데이',ps_md:'포스트시즌 미디어데이',mgr_hire:'감독 선임',mgr_fire:'감독 경질',mgr_media:'감독 발언',follow:'후속 질문',fa_sign:'FA 영입',fa_lost:'FA 이탈',trade:'트레이드',injury:'주축 부상',preseason:'미디어데이',deadline:'트레이드 마감',season_end:'시즌 결산',streak_win:'연승'};
+  return (Q[k]||Q.preseason).map(([q,opts,meta])=>({q,opts:opts.map(([tone,t,fx])=>({tone,t:mySayTail(t,tone),fx})),...(meta||{})})); } /* 답변 끝에 단장 말투 한마디. meta: qv (extra wordings, 52b ivBuild), hard (how pointed the question is: order by reporter) */
+/* 12-16: where the GM stands in the season just played. late: took the club after the postseason (the season is the predecessor's);
+   part: took it during the season (record since the appointment); res: champ | good | mid | bad, by final place, postseason and the preseason projection (G.proj) */
+function ivSeasonSit(){ const me=G.user, y=G.year, L=G.last&&G.last.y===y?G.last:null, ord=(L&&L.order)||[], rk=ord.findIndex(x=>(x&&x.tid!=null?x.tid:x)===me)+1, n=(G.teams||[]).length||10;
+  const pr=Array.isArray(G.proj)?G.proj.indexOf(me)+1:0, champ=!!(L&&G.ps&&G.ps.champ===me), ps=!!(L&&G.ps&&Array.isArray(G.ps.seeds)&&G.ps.seeds.includes(me));
+  const J=G.gmJoin&&G.gmJoin.y===y&&G.gmJoin.tid===me?G.gmJoin:null, r=(G.sea&&G.sea.rec&&G.sea.rec[me])||{};
+  const pw=J?Math.max(0,(r.w||0)-(J.w||0)):0, pl=J?Math.max(0,(r.l||0)-(J.l||0)):0, late=!!(J&&(J.psDone||pw+pl===0)), part=J&&!late?{w:pw,l:pl}:null, dv=pr&&rk?pr-rk:0; /* joined after the last regular-season game (during the postseason): not his season either */
+  const res=!rk?'mid':champ?'champ':(ps&&dv>=-1)||dv>=2?'good':(!ps&&(dv<=-2||rk>n*.7))?'bad':'mid';
+  return {rk,pr,dv,champ,ps,res,late,part,n}; }
+/* the bench now: vac (interim or none), new (hired in the last 40 days; mine = hired by this GM), set */
+function ivMgrSit(){ const m=G.mgr&&G.mgr[G.user]; if(!m||m.interim)return {k:'vac',m:m||null}; const nw=m.hD!=null&&G.day-m.hD<=40; return {k:nw?'new':'set',m,mine:nw&&G.gmSinceD!=null&&m.hD>=G.gmSinceD}; }
+/* Nov 3 slot: the season review only for a GM who ran (part of) the season; a GM who came after it gets his inauguration interview instead */
+function ivNov3Kind(){ if(!ivSeasonSit().late)return 'season_end'; const M=G.ivGmHire; return M&&M.tid===G.user&&M.since===G.gmSinceD?'stove':'gm_hire'; }
+/* season review: the first answers fit the result (a champion is not asked to apologise, a last place is not asked to celebrate); a GM who came mid-season is asked about his part only */
+function ivSeasonEndQs(MS,mn,faQ,mgrNewQ,mgrVacQ){ const S=ivSeasonSit(); let ev;
+  if(S.part){ const {w,l}=S.part; ev=[`시즌 도중 부임해 ${w}승 ${l}패를 거뒀습니다. 부임 뒤를 평가해 주시죠.`,[
+      ['만족','"부임 뒤 선수들이 잘 따라와 줬습니다. 고맙다는 말을 하고 싶습니다."',ivFx(2,0,{team:2})],
+      ['진단','"팀 사정을 파악한 시간이었습니다. 이제부터 제 계획대로 갑니다."',ivFx(0,2)],
+      ['책임','"맡은 뒤의 성적은 제 몫입니다. 핑계 대지 않겠습니다."',ivFx(1,1,{own:1})]],{hard:1,qv:[()=>`부임 뒤 ${w}승 ${l}패입니다. 스스로 몇 점을 주시겠습니까?`,()=>`시즌 중간에 오셔서 짧은 시간이었습니다. 무엇을 확인했습니까?`,c=>`${c.T}을(를) 맡은 뒤 무엇이 달라졌습니까?`,()=>`부임 첫 시즌이 끝났습니다. 소감을 듣고 싶습니다.`]}]; }
+  else if(S.res==='champ')ev=[`우승을 축하드립니다. 올 시즌을 돌아본다면요?`,[
+      ['공 돌리기','"선수들과 코칭스태프가 만든 우승입니다. 저는 뒤에서 도왔을 뿐입니다."',ivFx(2,1,{team:3,mgr:2})],
+      ['다음 목표','"벌써 내년을 봅니다. 정상을 지키겠습니다."',ivFx(2,0,{prom:'champ'})],
+      ['겸손','"운도 따랐습니다. 부족했던 점부터 채우겠습니다."',ivFx(0,2)]],{hard:0,qv:[()=>`정상에 섰습니다. 우승의 원동력은 무엇이었습니까?`,()=>`우승 단장이 됐습니다. 소감을 듣고 싶습니다.`,c=>c.rec?`${c.rec}에 우승까지, 가장 기억에 남는 순간은요?`:'',()=>`우승 뒤 가장 먼저 떠오른 얼굴은 누구였습니까?`]}];
+  else if(S.res==='good')ev=[S.rk?`${S.rk}위로 시즌을 마쳤습니다. 평가해 주시죠.`:`올 시즌을 평가해 주시죠.`,[
+      ['만족','"선수들이 정말 잘해 줬습니다. 고맙다는 말밖에 없습니다."',ivFx(2,0,{team:3})],
+      S.ps?['아쉬움','"가을에 한 걸음이 모자랐습니다. 그 한 걸음을 채우겠습니다."',ivFx(1,1)]:['자평','"준비한 방향이 맞았다는 걸 확인했습니다."',ivFx(0,1)],
+      ['경계','"좋았던 시즌일수록 빈틈을 먼저 보겠습니다."',ivFx(0,2)]],{hard:0,qv:[()=>S.dv>=2&&S.pr?`예상 ${S.pr}위 팀이 ${S.rk}위까지 올라왔습니다. 비결은요?`:'',()=>S.ps?`가을야구에 나갔습니다. 만족하십니까?`:'',()=>`올 시즌 점수를 매긴다면요?`,()=>`올해 가장 잘한 결정은 무엇이었습니까?`,c=>c.rec?`${c.rec}로 시즌을 마쳤습니다. 무엇이 잘 됐습니까?`:'']}];
+  else if(S.res==='bad')ev=[S.rk?`${S.rk}위로 시즌을 마쳤습니다. 책임을 어떻게 지시겠습니까?`:`실패한 시즌이라는 평가가 나옵니다.`,[
+      ['반성','"제 책임입니다. 겨울에 바로잡겠습니다."',ivFx(1,2)],
+      ['재건','"계획한 재건의 과정입니다. 내년을 봐 주십시오."',ivFx(-2,0,{young:2})],
+      ['비판','"선수들이 기대에 못 미쳤습니다."',ivFx(-1,-1,{team:-3})],
+      ['외부 탓','"부상과 불운이 겹쳤습니다."',ivFx(-1,-1,{own:-1})]],{hard:2,qv:[()=>`팬들의 실망이 큽니다. 올 시즌을 평가해 주시죠.`,()=>S.pr&&S.rk?`예상 ${S.pr}위 팀이 ${S.rk}위에 그쳤습니다. 무엇이 문제였습니까?`:'',()=>`실패한 시즌이라는 평가에 동의하십니까?`,()=>`올해 가장 아쉬운 결정은 무엇입니까?`]}];
+  else ev=[S.rk?`${S.rk}위로 시즌을 마쳤습니다. 평가해 주시죠.`:`올 시즌을 평가해 주시죠.`,[
+      ['반성','"기대만큼은 못 했습니다. 제 몫부터 돌아보겠습니다."',ivFx(1,2)],
+      ['과정','"결과보다 과정에서 얻은 게 많습니다. 젊은 선수들이 컸습니다."',ivFx(-1,1,{young:2})],
+      ['비판','"기대에 못 미친 선수들이 있었습니다."',ivFx(-1,-1,{team:-3})]],{hard:1,qv:[()=>`올 시즌 점수를 매긴다면요?`,()=>`올해 가장 아쉬운 결정은 무엇입니까?`,()=>`시즌을 돌아보면 어떤 생각이 드십니까?`,c=>c.rec?`${c.rec}로 시즌을 마쳤습니다. 만족하십니까?`:'']}];
+  const mq=MS.k==='set'?[`${mn}의 거취는요?`,[
+      ['재신임','"내년에도 함께 갑니다."',ivFx(0,1,{mgr:6})],
+      ['검토','"모든 걸 원점에서 검토하겠습니다."',ivFx(0,1,{mgr:-6})],
+      ['노코멘트','"지금 드릴 말씀은 없습니다."',ivFx(0,-1,{mgr:-2})]],{hard:2}]:MS.k==='new'?mgrNewQ:mgrVacQ;
+  return [ev,mq,faQ]; }
+const IV_TOPIC={ps_prepare:'가을야구 준비',mediaday:'개막 미디어데이',ps_md:'포스트시즌 미디어데이',mgr_hire:'감독 선임',mgr_fire:'감독 경질',mgr_media:'감독 발언',follow:'후속 질문',gm_hire:'단장 취임',stove:'스토브리그 구상',fa_sign:'FA 영입',fa_lost:'FA 이탈',trade:'트레이드',injury:'주축 부상',preseason:'미디어데이',deadline:'트레이드 마감',season_end:'시즌 결산',streak_win:'연승'};
 /* New preparation work always owns its RNG, including callers already inside a seeded game transaction. */
 function psPrepareRun(key,run){return withRng(rngHash('ps-prepare',key),()=>{const undo=settlementUndo();try{return run();}catch(e){undo();throw e;}});}
 const IV_FOLLOW_DAYS=3;
 function ivRequest(k,d){if(k==='ps_prepare')return psPrepareRun('request:'+(d?.y??G.year)+':'+G.user,()=>ivRequest0(k,d));if(ivNx(k,d))return withRng(rngHash('iv-nx','request',k,G.year,G.day),()=>ivRequest0(k,d)); /* 12-08 situation interviews never touch the main RNG */return ivRequest0(k,d);}
 function ivRequest0(k,d){ if(G.unemp)return; d=d||{}; if(k==='ps_prepare'&&d.tid!==G.user)return; const nxI=G.iv&&G.iv.nx?G.iv:null, cur=nxI?nxI.base||null:G.iv, sit=ivNx(k,d); /* 12-08: an open/recent situation interview (nx) never blocks or delays a regular one; the regular cooldown keeps reading the last regular interview */
-  if(sit&&(nxI&&!nxI.done||G.iv&&G.day-G.iv.day<8&&k!=='follow'))return; if(cur&&!cur.done&&cur.exp>=G.day)return; if(cur&&G.day-cur.day<8&&!['preseason','season_end','deadline','mgr_hire','mgr_fire','follow','ps_prepare'].includes(k))return;
+  if(sit&&(nxI&&!nxI.done||G.iv&&G.day-G.iv.day<8&&k!=='follow'))return; if(cur&&!cur.done&&cur.exp>=G.day)return; if(cur&&G.day-cur.day<8&&!['preseason','season_end','gm_hire','stove','deadline','mgr_hire','mgr_fire','follow','ps_prepare'].includes(k))return;
   const R0=repPick(); const outlet=R0.outlet, rep=R0.name; const qs=ivBuild(k,d,R0); if(!qs.length||qs.some(q=>!q.opts.length))return; if(k!=='follow'&&k!=='ps_prepare'){ const pq=ivPPQ(); if(pq)qs.push(pq); } /* 마지막 질문: 언론 플레이 기회 */
   if(!sit&&nxI&&!nxI.done){ nxI.done=true; nxI.void=true; } G.iv={id:(G.ivSeq=(G.ivSeq||0)+1),k,d,outlet,rep,repId:R0.id,qs,i:0,ans:[],exp:G.day+(k==='follow'?IV_FOLLOW_DAYS:5),done:false,day:G.day}; if(sit){ G.iv.nx=1; G.iv.base=cur||null; }
   if(ivDelegNow(k,d)){ ivDelegRun(); return; } /* cafe 12-14: delegated interviews (generation above is unchanged) */
@@ -143,12 +222,12 @@ function ivRequest0(k,d){ if(G.unemp)return; d=d||{}; if(k==='ps_prepare'&&d.tid
     mail('홍보팀',`[후속 질문] ${outlet}: 홍보팀이 대신 답했습니다`,`${outlet} ${rep} 기자의 후속 질문에 홍보팀이 단장님 대신 무난하게 답했습니다. 직접 답하려면 설정 > 게임 설정의 '후속 질문 홍보팀에 맡기기'를 끄세요.`,{kind:'언론'}); return; }
   mail('홍보팀',`[인터뷰 요청] ${outlet}: ${IV_TOPIC[k]||'현안'}`,`${outlet} ${rep} 기자가 ${IV_TOPIC[k]||'현안'} 관련 단장 인터뷰를 요청했습니다. 질문은 ${qs.length}개입니다.\n\n${k==='ps_prepare'?'감독·선수 미디어데이와 별도로 준비 방향을 듣는 단장 인터뷰입니다. 5일 안에 응할 수 있습니다.':"답변에 따라 팬 여론·언론 논조·선수 기분·감독과의 관계가 달라집니다. 5일 안에 응하지 않으면 '단장 침묵' 기사가 나갑니다."}`,{imp:true,kind:'언론',acts:[{l:'인터뷰 참여하기',a:'ivOpen',v:G.iv.id},{l:'정중히 거절',a:'ivSkip',v:G.iv.id}]}); }
 /* 홍보팀 대리 답변: 문항마다 팬·언론 손해가 가장 작은 무난한 답 */
-function ivAuto(){ let n=0; while(G.iv&&!G.iv.done&&n++<8){ const q=G.iv.qs[G.iv.i]; if(!q)break; let bj=0,bv=-1e9; q.opts.forEach((o,j)=>{ const f=o.fx||{}; const v=(f.fan||0)+(f.press||0)-Math.abs(f.team||0)*.3-Math.abs(f.mgr||0)*.3-(o.tone==='노코멘트'?.5:0); if(v>bv){ bv=v; bj=j; } }); if(ivAnswer(bj)==null)break; } return !!(G.iv&&G.iv.done); }
+function ivAuto(){ let n=0; while(G.iv&&!G.iv.done&&n++<8){ const q=G.iv.qs[G.iv.i]; if(!q)break; let bj=0,bv=-1e9; q.opts.forEach((o,j)=>{ const f=o.fx||{}; const v=(f.fan||0)+(f.press||0)+(f.own||0)-Math.abs(f.team||0)*.3-Math.abs(f.mgr||0)*.3-(o.tone==='노코멘트'?.5:0); if(v>bv){ bv=v; bj=j; } }); if(ivAnswer(bj)==null)break; } return !!(G.iv&&G.iv.done); }
 /* cafe 12-14 (특마리베라): interview delegation. G.auto.iv: 'self' (absent = old saves) | 'imp' (new games: only important ones come to the GM) | 'all'.
    Generation and its main R() draws are untouched; only the answer step branches. Auto answers use ivAuto's neutral pick, and they, their article
    and the follow-up check run on a hashed stream, so the main RNG sees exactly what an unanswered direct interview sees. No popup, no stop. */
 const IV_MODES=[['self','직접'],['imp','중요한 것만 직접'],['all','모두 맡김']];
-const IV_IMP=new Set(['ps_prepare','ps_md','mediaday','mgr_hire','mgr_fire','fa_sign','fa_lost','trade','deadline','season_end','streak_win','follow']);
+const IV_IMP=new Set(['ps_prepare','ps_md','mediaday','mgr_hire','mgr_fire','fa_sign','fa_lost','trade','deadline','season_end','gm_hire','stove','streak_win','follow']);
 function ivMode(){ const v=G&&G.auto&&G.auto.iv; return v==='imp'||v==='all'?v:'self'; }
 function ivImportant(k,d){ if(IV_IMP.has(k))return true; if(k==='lstreak'&&((d&&d.n)||0)>=7)return true;
   try{ if(period()==='season'&&dobj(G.day).m>=9&&rankOf(G.user)<=7)return true; }catch(e){} return false; } /* September race: any interview while the club is within reach of the postseason */
@@ -159,21 +238,22 @@ function ivModeSet(m){ if(!IV_MODES.some(o=>o[0]===m))return ''; G.auto=G.auto||
   if(v&&!v.done&&v.exp>=G.day&&!(v.ans&&v.ans.length)&&ivDelegNow(v.k,v.d)&&ivDelegRun()){ r=' 걸려 있던 인터뷰도 홍보팀이 답했습니다.'; for(const x of G.mail||[])if(/^\[인터뷰 요청\]/.test(x.subj||'')&&x.day>=v.day){ x.imp=false; x.read=true; } G.stops=(G.stops||[]).filter(x=>!/^\[인터뷰 요청\]/.test(x&&x.subj||'')); }
   return `기자 인터뷰: ${IV_MODES.find(o=>o[0]===m)[1]}${m==='self'?'. 모든 요청이 소식함에 옵니다.':m==='imp'?'. 나머지는 홍보팀이 무난하게 답합니다.':'. 홍보팀이 모두 무난하게 답합니다.'}${r}`; }
 function ivAnswer(j){const v=G.iv;if(v&&v.nx&&!v.done)return withRng(rngHash('iv-nx','answer',v.id,v.i,j),()=>ivAnswer0(j));return v?.k==='ps_prepare'?psPrepareRun('answer:'+v.d?.y+':'+v.d?.tid+':'+v.id+':'+v.i+':'+j,()=>ivAnswer0(j)):ivAnswer0(j);}
-function ivAnswer0(j){ const v=G.iv; if(v?.k==='ps_prepare'&&(G.unemp||v.d?.tid!==G.user)){v.done=true;v.void=true;return null;} if(!v||v.done)return null; const q=v.qs[v.i]; const o=q&&q.opts[j]; if(!o)return null; const R0=repById(v.repId); const fx=Object.assign({},o.fx,{fan:repMul(R0,o.fx.fan),press:repMul(R0,o.fx.press)}); prInit();
+function ivAnswer0(j){ const v=G.iv; if(v?.k==='ps_prepare'&&(G.unemp||v.d?.tid!==G.user)){v.done=true;v.void=true;return null;} if(!v||v.done)return null; const q=v.qs[v.i]; const o=q&&q.opts[j]; if(!o)return null; const R0=repById(v.repId); const fx=Object.assign({},o.fx,{fan:repMul(R0,o.fx.fan),press:repMul(R0,o.fx.press)}); prInit(); ivRepeatApply(fx,o);
   repRel(R0,['회피','비판','압박','냉정','노코멘트'].includes(o.tone)?-2:['솔직','설명','신중','감사','반성'].includes(o.tone)?2:1,`인터뷰 답변(${o.tone})`);
   G.pr.fan=clamp(G.pr.fan+fx.fan,0,100); G.pr.press=clamp(G.pr.press+fx.press,0,100);
   if(fx.mor){ const p=G.players[fx.mor[0]]; if(p)p.mor=clamp((p.mor??60)+fx.mor[1],0,100); }
-  if(fx.mgr){ const m=G.mgr[G.user]; if(m&&!m.interim)m.rel=clamp(m.rel+fx.mgr,0,100); }
+  if(fx.mgr){ const m=G.mgr[G.user]; if(m&&!m.interim)m.rel=clamp(m.rel+fx.mgr,0,100); else fx.noMgr=1; }
+  if(fx.own){ const t=team(G.user); fx.own=t&&!t.indie?trustUp(t,fx.own,'iv'):0; } /* 12-16 owner trust: same capped event channel as other owner moments */
   if(fx.team)for(const p of playersOf(G.user))p.mor=clamp((p.mor??60)+fx.team,0,100);
   if(fx.young)for(const p of playersOf(G.user).filter(p=>p.age<=24))p.mor=clamp((p.mor??60)+fx.young,0,100);
   if(fx.prom){ const Y=sponSeason(); (G.ivProm=G.ivProm||[]).push({k:fx.prom,y:Y,d:G.day}); }
   if(o.fx.pp){ try{ const msg=pressPlay(v.repId,o.fx.pp,o.fx.pid,'iv'); if(msg)mail('홍보팀','인터뷰에서 한 말이 기사로 나갑니다',msg,{kind:'언론'}); }catch(e){} }
   v.ans.push({q:q.q,a:o.t,tone:o.tone,fx,outlet:q.outlet||v.outlet,rep:q.rep||v.rep}); v.i++; try{ if(v.k!=='ps_prepare')ivBridge(v,o); }catch(e){} /* 12-08: answer-dependent follow-up wording */
-  if(v.i>=v.qs.length){ v.done=true; try{ meInc('iv'); }catch(e){} const big=v.ans.slice().sort((a,b)=>Math.abs(b.fx.fan)+Math.abs(b.fx.press)-Math.abs(a.fx.fan)-Math.abs(a.fx.press))[0];
+  if(v.i>=v.qs.length){ v.done=true; try{ meInc('iv'); }catch(e){} if(v.k==='gm_hire')G.ivGmHire={tid:G.user,since:G.gmSinceD}; const big=v.ans.slice().sort((a,b)=>Math.abs(b.fx.fan)+Math.abs(b.fx.press)-Math.abs(a.fx.fan)-Math.abs(a.fx.press))[0];
     (G.ivNewsQ=G.ivNewsQ||[]).push({tid:v.k==='ps_prepare'?v.d.tid:G.user,day:G.day+1,k:v.k,outlet:v.outlet,rep:v.rep,repId:v.repId,ans:v.ans.map(a=>({...a})),md:v.k==='mediaday'||v.k==='ps_md',d:v.d,...(v.nx?{nx:1}:{}),...(v.auto?{auto:1}:{})}); } /* 기사는 다음 날 아침에 나간다 */
   return o; }
 function ivSkip(){const v=G.iv;if(v&&v.nx&&!v.done)return withRng(rngHash('iv-nx','skip',v.id),()=>ivSkip0());return v?.k==='ps_prepare'?psPrepareRun('skip:'+v.d?.y+':'+v.d?.tid+':'+v.id,()=>ivSkip0()):ivSkip0();}
-function ivSkip0(){ const v=G.iv; if(v?.k==='ps_prepare'&&(G.unemp||v.d?.tid!==G.user)){v.done=true;v.void=true;return;} if(!v||v.done)return; v.done=true; v.skip=true; try{ meInc('ivSkip'); }catch(e){} repRel(repById(v.repId),-4,'인터뷰 거절'); news('언론',v.k==='ps_prepare'?`${tshort(G.user)} 단장, 가을야구 준비 인터뷰 불참`:`${tshort(G.user)} 단장, ${IV_TOPIC[v.k]} 질문에 침묵`,v.k==='ps_prepare'?'구단은 가을야구 준비에 관한 별도 답변을 내놓지 않았습니다.':'구단은 공식 입장을 내지 않았습니다. 팬들 사이에서 답답하다는 반응이 나옵니다.',v.k==='ps_prepare'?0:-1,{outlet:v.outlet}); }
+function ivSkip0(){ const v=G.iv; if(v?.k==='ps_prepare'&&(G.unemp||v.d?.tid!==G.user)){v.done=true;v.void=true;return;} if(!v||v.done)return; v.done=true; v.skip=true; if(v.k==='gm_hire')G.ivGmHire={tid:G.user,since:G.gmSinceD}; try{ meInc('ivSkip'); }catch(e){} repRel(repById(v.repId),-4,'인터뷰 거절'); news('언론',v.k==='ps_prepare'?`${tshort(G.user)} 단장, 가을야구 준비 인터뷰 불참`:`${tshort(G.user)} 단장, ${IV_TOPIC[v.k]} 질문에 침묵`,v.k==='ps_prepare'?'구단은 가을야구 준비에 관한 별도 답변을 내놓지 않았습니다.':'구단은 공식 입장을 내지 않았습니다. 팬들 사이에서 답답하다는 반응이 나옵니다.',v.k==='ps_prepare'?0:-1,{outlet:v.outlet}); }
 /* 공약 점검: 결산 때(가을야구·우승), 2월 1일(FA 큰손) */
 function ivPromCheck(when){ if(when==='season')try{ mdPromCheck(); }catch(e){} const L=G.ivProm||[]; if(!L.length)return; const y=when==='season'?G.year:G.year-1; const keep=[];
   for(const p of L){ if(when==='season'&&(p.k==='ps'||p.k==='champ')&&p.y===y){ const ok=p.k==='ps'?!!(G.ps&&G.ps.seeds&&G.ps.seeds.includes(G.user)):!!(G.ps&&G.ps.champ===G.user);
@@ -231,7 +311,8 @@ function ivDaily(){ const o=dobj(G.day); if(G.iv?.k==='ps_prepare'&&!G.iv.done&&
   try{ regularTitleDaily(); }catch(e){ console.error(e); }
   try{ mdDaily(); }catch(e){} /* 미디어데이(감독·선수 참석): 80_media_day.js */
   if(o.m===8&&o.d===1)ivRequest('deadline',{});
-  if(o.m===11&&o.d===3&&G.last&&G.last.y===G.year)ivRequest('season_end',{});
+  if(o.m===11&&o.d===3&&G.last&&G.last.y===G.year)ivRequest(ivNov3Kind(),{}); /* 12-16: same slot and draws; a GM who came after the season gets his inauguration interview */
+  try{ ivAppDaily(); }catch(e){ console.error(e); }
   if(o.m===2&&o.d===1)try{ ivPromCheck('feb'); }catch(e){}
   if(o.w===3)try{ ivNewsWeekly(); }catch(e){}
   if(o.w===5&&o.d%2===0)try{ pressTips(); }catch(e){}
@@ -247,3 +328,30 @@ function ivNewsPub(){ const Q=G.ivNewsQ||[]; if(!Q.length)return; const due=Q.fi
     mail('홍보팀',`[기사] ${IV_TOPIC[x.k]||'인터뷰'} 기사가 나왔습니다${x.auto?'(홍보팀 대리 답변)':''}`,`${heads.join('\n')}\n\n반응: 팬 여론 ${sumFx.fan>0?'호전':sumFx.fan<0?'악화':'그대로'} · 언론 논조 ${sumFx.press>0?'호전':sumFx.press<0?'악화':'그대로'}.${hot.length?` 화제가 된 말: ${hot.slice(0,2).map(a=>a.a).join(' ')}`:''}${fpNewsReact(x.n0)}`,{kind:'언론',acts:[{l:'기사 보기',a:'go',v:'club:news'}]}); delete x.n0;
     if(!x.auto&&x.k!=='follow'&&hot.length&&R()<.4){ (G.ivFollowQ=G.ivFollowQ||[]).push({day:G.day+1+Math.floor(R()*2),prev:{outlet:x.outlet,ans:hot},...(x.nx?{nx:1}:{})}); } }; if(x.k==='ps_prepare')psPrepareRun('publish:'+x.d?.y+':'+x.tid+':'+x.day,()=>{publish();G.ivNewsQ=G.ivNewsQ.filter(q=>q!==x);});else if(x.nx)withRng(rngHash('iv-nx','publish',x.k,x.day),publish);else if(x.auto)withRng(rngHash('iv-auto','publish',x.k,x.day),publish);else publish(); } }
 function ivFollowDaily(){ const Q=G.ivFollowQ||[]; if(!Q.length)return; const due=Q.find(x=>x.day<=G.day); if(!due)return; const cur=G.iv&&G.iv.nx&&!due.nx?G.iv.base:G.iv; if(cur&&!cur.done&&cur.exp>=G.day)return; G.ivFollowQ=Q.filter(x=>x!==due); ivRequest('follow',due.nx?{prev:due.prev,nx:1}:{prev:due.prev}); } /* 12-08: follow-ups of situation interviews stay situation (nx) interviews */
+/* ===== 12-16 인터뷰 개선: 반복 답·효과 단계 말·취임 인터뷰 =====
+   Repeating the same kind of answer (tone) within 30 days wears thin: from the third use in the last five answers its gains are halved, from the fourth they are gone.
+   Losses are never reduced. Press-play closing answers (74_press_play) do not count. Same rule for delegated (PR team) answers. No RNG. */
+const IV_REP_SKIP=new Set(['없음','영입 의지','투자 선언']);
+function ivRepeatDim(o){ if(!o||IV_REP_SKIP.has(o.tone)||(o.fx&&o.fx.pp))return 1; const n=(G.ivTn||[]).filter(x=>G.day-x.d<=30).slice(-5).filter(x=>x.t===o.tone).length; return n>=3?0:n>=2?.5:1; }
+function ivRepeatApply(fx,o){ const dm=ivRepeatDim(o); if(dm<1){ for(const k of ['fan','press','own','mgr','team','young'])if(fx[k]>0)fx[k]=Math.floor(fx[k]*dm); if(fx.mor&&fx.mor[1]>0)fx.mor=[fx.mor[0],Math.floor(fx.mor[1]*dm)]; fx.dim=1; }
+  if(!IV_REP_SKIP.has(o.tone)&&!(o.fx&&o.fx.pp)){ const L=(G.ivTn||[]).filter(x=>G.day-x.d<=30); L.push({t:o.tone,d:G.day}); G.ivTn=L.slice(-6); } }
+/* effects in stage words (약간 < 조금 < 꽤 < 크게), never numbers (owner 12-14). Thresholds per target: [조금, 꽤, 크게] */
+const IV_FXK=[['fan','팬 여론',[2,3,5]],['press','언론 논조',[2,3,5]],['own','구단주 신뢰',[1,2,3]],['team','선수단 분위기',[2,3,5]],['young','젊은 선수들',[2,3,5]],['mgr','감독 관계',[3,5,8]]];
+function ivStage(v,T){ const a=Math.abs(v); return a>=T[2]?'크게':a>=T[1]?'꽤':a>=T[0]?'조금':'약간'; }
+function ivFxText(fx){ if(!fx)return ''; const L=[]; for(const [k,l,T] of IV_FXK){ const v=fx[k]; if(!v||(k==='mgr'&&fx.noMgr))continue; L.push(`${l} ${ivStage(v,T)} ${v>0?'좋아짐':'나빠짐'}`); }
+  if(fx.mor&&fx.mor[1]){ const p=G.players[fx.mor[0]]; if(p)L.push(`${p.name} 기분 ${ivStage(fx.mor[1],[3,5,8])} ${fx.mor[1]>0?'좋아짐':'나빠짐'}`); }
+  if(fx.prom)L.push(`공약: ${({ps:'가을야구',champ:'우승',fa:'FA 영입'})[fx.prom]||fx.prom}(시즌 뒤 평가)`);
+  if(fx.pp)L.push(fx.pp==='invest'?'투자 선언 기사 · 개막까지 연봉 규모를 늘려야 함':fx.pp==='sign'?'영입 공언 기사 · 기한 안에 데려와야 함':'언론 플레이 기사');
+  if(fx.dim)L.push('같은 답을 되풀이해 효과가 줄었습니다');
+  return L.join(' · ')||'큰 반응 없음'; }
+/* who an answer touches, shown before answering (direction and size stay hidden until it is said) */
+function ivFxWho(o){ const f=(o&&o.fx)||{}, L=[]; if(f.fan)L.push('팬'); if(f.press)L.push('언론'); if(f.own)L.push('구단주'); if(f.team)L.push('선수단'); if(f.young)L.push('젊은 선수'); if(f.mgr){ const m=G.mgr&&G.mgr[G.user]; if(m&&!m.interim)L.push('감독'); }
+  if(f.mor&&f.mor[1]){ const p=G.players[f.mor[0]]; if(p)L.push(p.name); } if(f.prom)L.push('공약'); return L.join('·'); }
+const IV_HELP='답에 따라 팬 여론·언론 논조·구단주 신뢰·선수단·감독과의 관계가 움직입니다. 크기는 약간 < 조금 < 꽤 < 크게로 알려 드립니다. 비판적인 기자는 나쁜 말을 크게, 우호적인 기자는 좋은 말을 크게 씁니다. 한 달 안에 같은 답을 되풀이하면 좋은 효과가 줄어듭니다. 막 부임한 단장에게는 지난 시즌 결산 대신 취임 인터뷰를 묻습니다.';
+/* appointment (switchTeam): inauguration interview the next day, off the main RNG like the situation interviews (d.nx). If the Nov 3 slot of
+   this off-season is still ahead, that slot asks it (ivNov3Kind) and nothing is asked twice. Never during world building. */
+function ivAppoint(o){ if(WORLD_BUILD||G.unemp||G.user==null)return; G.ivApp={tid:G.user,d:G.day,from:o&&o.from!=null?o.from:null,pred:(o&&o.pred)||'',...(o&&o.wasU?{wasU:1}:{})}; }
+function ivAppDaily(){ const A=G.ivApp; if(!A||A.ok||A.tid!==G.user||G.unemp||G.day<A.d+1)return; const M=G.ivGmHire;
+  if(G.day>A.d+7||M&&M.tid===G.user&&M.since===G.gmSinceD||G.iv&&G.iv.k==='gm_hire'&&G.iv.day>=A.d){ A.ok=1; return; }
+  const o=dobj(G.day), per=period(); if(per==='post'||per==='off'&&(o.m<11||o.m===11&&o.d<3)&&G.last&&G.last.y===G.year){ A.ok=1; return; } /* the Nov 3 slot will ask it */
+  ivRequest('gm_hire',{nx:1,app:1}); if(G.iv&&G.iv.k==='gm_hire'&&G.iv.day===G.day)A.ok=1; }

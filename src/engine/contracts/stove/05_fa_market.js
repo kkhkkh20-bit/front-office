@@ -128,7 +128,7 @@ function faInterest(t,p,nc,meet){ /* meet: add the club's FA meeting bonus (53b)
 /* 요구액이 내려와 예전에 거절한 우리 제안이 이제 요구를 채우면, 선수가 그 제안을 다시 받아들인다(제보 11-19: 다른 구단 제안이 끝내 없었는데 걸어 둔 제안을 끝까지 거절하고 마감 때 원소속 구단과 그 절반도 안 되는 조건에 계약).
    요구를 채운 제안은 협상실에서 바로 낸 제안과 같게 본다(faNegotiate r>=1: hot) */
 /* Home club's cheap re-sign at the 1-25 close (faClose): terms and whether that club would really make it */
-function faHomeCheap(p){ const from=p.faFrom, t=team(from), low=Math.min(vetValue(p,1),round5(Math.max(MIN_SAL,Math.min((p.faPrevSal||p.sal)*.5,marketSal(ovr(p))*.45)))); return {from,low,years:p.age<=28?2:1,ok:from!==ME()&&!!t&&(p.age<=35||!WORLD_BUILD&&!retireVetRule(p))&&aiVal(t,p)>=1&&capPay(from)+low<=capOf(sponSeason())&&rosterN(from)<ROSTER_MAX}; }
+function faHomeCheap(p){ const from=p.faFrom, t=team(from), low=Math.min(vetValue(p,1),round5(Math.max(MIN_SAL,Math.min((p.faPrevSal||p.sal)*.5,marketSal(ovr(p))*.45)))); return {from,low,years:p.age<=28?2:1,ok:from!==ME()&&!!t&&(p.age<=35||!WORLD_BUILD&&!retireVetRule(p))&&(aiVal(t,p)>=1||clubLegend(p,from))&&capPay(from)+low<=capOf(sponSeason())&&rosterN(from)<ROSTER_MAX}; }
 /* Our offer's score as if the broken-off talk were reopened (faReopenOk sets mood to at least 45) */
 function faScoreOpen(p,o){ const N=G.fa&&G.fa.neg, n=N&&N[p.id]; if(!n||!n.closed)return faScore(p,{tid:G.user,...o}); N[p.id]={...n,closed:false,mood:Math.max(n.mood,45)}; try{ return faScore(p,{tid:G.user,...o}); }finally{ N[p.id]=n; } }
 /* cafe 11-22 follow-up (고양스톰): a player still unsigned 45 days after the open (the same mark as faReopenOk) takes our standing offer once it beats what he can really still get:
@@ -269,6 +269,7 @@ function faDelegateInitial(p,day,rz,meeting){
 }
 function faHomeOpening(p){
   const tid=p.faFrom, t=team(tid);
+  { const lo=faLegOffer(p,tid); if(lo)return lo; } /* club legend (29f): the home club tries first, inside the cap */
   if(!t||tid===ME()||p.foreign||ovr(p)<55||woActive(p,tid)||relNoTalk(p,tid))return;
   const years=Math.max(1,Math.min(p.ask.years,p.age<=31?4:2));
   const annual=round5(Math.min(faWorth(t,p),p.ask.annual));
@@ -332,8 +333,11 @@ function faDayRun0(day){
     const nA0=Object.keys(ai).length; const rz=faRzOn()&&!p.foreign, rzI=rz?(faRzS().it[id]||{}):null;
     if(!WORLD_BUILD&&since===0)withRng(rngHash('faHomeOpening',G.year,id),()=>{
       const home=faHomeOpening(p); if(!home||ai[home.tid])return;
-      if(rz)faRzOfferSet(p,team(home.tid),home.annual,home.years,day,'open',[]);
-      else ai[home.tid]=home;
+      faLegPlace(p,home,day,rz);
+    });
+    if(!WORLD_BUILD&&since===0)withRng(rngHash('faLegBack',G.year,id),()=>{ /* a legend of another club (29f): his old club offers him a way back */
+      const h=legHome(p); if(h==null||h===p.faFrom||ai[h]||rz&&rzI[h])return;
+      const o=faLegOffer(p,h); if(o)faLegPlace(p,o,day,rz);
     });
     // Supplemental quotes can compete when the ordinary market is ready to sign.
     // They never enter bid/interest state or create a signing-roll slot on a later day.
@@ -372,7 +376,7 @@ function faScore(p,o){ const ag=agNeg(p); const lk=ag.self?2:1; const home=1.08+
   const relK=agRel(ag,o.tid)-50; const relF=1+relK/1000*(ag.size==='big'?2:1)*(ag.style==='rel'?2:1); const U=o.auto?-99:ME(); /* 친분은 구단마다(계약 1단계): 모든 구단 제안에 같은 식으로 곱한다 */ /* 야인 때 전 구단(이제 AI) 제안에 단장 친분·하드 모드 벌점을 얹지 않는다 */
   if(o.tid===U&&ng&&ng.closed)return -1;
   if(o.tid===p.faFrom&&woActive(p,o.tid))return -1; /* 12-06d: he wanted out of this club (29e) and will not re-sign with it */
-  return o.annual*(1+.06*(o.years-1))*(o.tid===p.faFrom?home:1)*(o.tid===U&&ng?(ng.deal?1.06:ng.hot?1.02:1)*(.9+ng.mood/500):1)*relF*(1+agDealBonus(ag,o.tid)*.25)*faAppeal(p,o.tid,o).f*domFaPull(p,o.tid)*(o.tid===U&&HARD()?.85:o.tid===U&&SOFT()?1.05:1); /* 구단 매력: 명성·우승 가능성·출전 기회·연고. 하드 모드: 우리 제안은 8% 덜 끌린다 */ }
+  return o.annual*(1+.06*(o.years-1))*(o.tid===p.faFrom?home:1)*legFaK(p,o.tid)*(o.tid===U&&ng?(ng.deal?1.06:ng.hot?1.02:1)*(.9+ng.mood/500):1)*relF*(1+agDealBonus(ag,o.tid)*.25)*faAppeal(p,o.tid,o).f*domFaPull(p,o.tid)*(o.tid===U&&HARD()?.85:o.tid===U&&SOFT()?1.05:1); /* 구단 매력: 명성·우승 가능성·출전 기회·연고. 하드 모드: 우리 제안은 8% 덜 끌린다 */ }
 /* 고향 팀으로 온 FA: 팬과 구단주에게 명분이 선다. 우리 구단은 기사(팬 여론)·구단주 신뢰 +1(33세 이상 귀향은 +2), 다른 구단은 인기 조금 */
 function homeReturn(p,tid,h){ h=h||homeTie(p,tid); /* h: 소속을 바꾸기 전에 구한 판정(바꾼 뒤엔 친정 여부가 사라진다, 검수 11-09s) */ if(!h)return null; const n=h.vet?2:1;
   if(tid===ME()){ const t=team(G.user); news('FA',`고향 팀으로 돌아온 ${p.name}`,`${h.sch} 출신 ${p.name}이(가) ${h.vet?'선수 생활의 마지막을 ':''}고향 ${t.city} 팀 ${tname(G.user)} 유니폼을 입습니다.${h.first?' 처음 지명받은 친정이기도 합니다.':''} 지역 팬들이 반기고 있습니다.`,n,{ref:p.id});
@@ -382,7 +386,7 @@ function homeReturn(p,tid,h){ h=h||homeTie(p,tid); /* h: 소속을 바꾸기 전
 function faBestOf(p,offers){ let b=null,bs=-1; for(const o of offers){ const s=faScore(p,o); if(s>bs){bs=s;b=o;} } return b; }
 /* faScore를 항목별로 푼 값(곱하면 faScore와 같다): 계약에서 밀린 까닭을 사용자에게 그대로 알려 주는 데 쓴다. 식을 바꾸면 faScore와 함께 바꾼다(규칙 점검이 둘을 맞춰 본다) */
 function faScoreParts(p,o){ const ag=agNeg(p); const lk=ag.self?2:1; const home=1.08+(ag.self?.04:0)+((p.pers?p.pers.loy:10)-10)/100*lk+((p.mor??60)-60)/300; const ng=G.fa&&G.fa.neg&&G.fa.neg[p.id]; const U=o.auto?-99:ME(); const A=faAppeal(p,o.tid,o);
-  return {money:o.annual*(1+.06*(o.years-1)),home:o.tid===p.faFrom?home:1,neg:o.tid===U&&ng?(ng.deal?1.06:ng.hot?1.02:1)*(.9+ng.mood/500):1,rel:1+(agRel(ag,o.tid)-50)/1000*(ag.size==='big'?2:1)*(ag.style==='rel'?2:1),deal:1+agDealBonus(ag,o.tid)*.25,appeal:A.f,ap:A.parts,dom:domFaPull(p,o.tid),hard:o.tid===U&&HARD()?.85:o.tid===U&&SOFT()?1.05:1}; }
+  return {money:o.annual*(1+.06*(o.years-1)),home:(o.tid===p.faFrom?home:1)*legFaK(p,o.tid),neg:o.tid===U&&ng?(ng.deal?1.06:ng.hot?1.02:1)*(.9+ng.mood/500):1,rel:1+(agRel(ag,o.tid)-50)/1000*(ag.size==='big'?2:1)*(ag.style==='rel'?2:1),deal:1+agDealBonus(ag,o.tid)*.25,appeal:A.f,ap:A.parts,dom:domFaPull(p,o.tid),hard:o.tid===U&&HARD()?.85:o.tid===U&&SOFT()?1.05:1}; }
 /* 같은 돈이어도 선수가 그 구단(B)을 우리(M)보다 더 쳐 주는 까닭들(faScoreParts 두 개): [비율 차이, 이름]. 실패 안내(faLostWhy)와 협상실의 다른 구단 조건 안내가 같은 표를 쓴다 */
 function faWhyW(M,B){ const W=[]; if(B.home/M.home>1.005)W.push([B.home/M.home-1,'원소속 구단에 남고 싶은 마음']);
   { const d=B.appeal/M.appeal-1; if(d>.005){ const lab=l=>l.startsWith('명성')?'명성':l.startsWith('연고')||l.startsWith('고향')?'연고':l, mv={}, bv={}; for(const [l,v] of M.ap)mv[lab(l)]=(mv[lab(l)]||0)+v; for(const [l,v] of B.ap)bv[lab(l)]=(bv[lab(l)]||0)+v; const ks=[...new Set([...Object.keys(mv),...Object.keys(bv)])].filter(k=>(bv[k]||0)-(mv[k]||0)>=.01).sort((x,y)=>((bv[y]||0)-(mv[y]||0))-((bv[x]||0)-(mv[x]||0))); W.push([d,`그 구단의 매력${ks.length?`(${ks.slice(0,3).join('·')})`:''}`]); } }

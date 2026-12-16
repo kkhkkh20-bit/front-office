@@ -12,11 +12,13 @@
  recent: 'tr'(이번 시즌 재트레이드 불가, 기본) · 'mv'(이동 뒤 120일) · false. 검사는 모두 난수를 쓰지 않는다 */
 // A club policy, not a contract clause. Use completed first-team seasons,
 // including imported records. A stale AI listing cannot waive protection.
-function tradeClubProtected(p){
+/* owner 12-16: protection holds unless a rare forced exit applies to an AI club (29f legOutOk: deep debt or the player asked out; hash gate, no main RNG). Fan backlash (29f) always reads the raw rule. */
+function tradeClubProtected(p){ if(!tradeClubProtected0(p))return false; return !(p.team!==G.user&&legOutOk(p,p.team)); }
+function tradeClubProtected0(p){
   if(!p||p.team==null)return false;
   if(p.noTrade)return true;
   if(p.foreign||p.team===G.user&&!G.unemp&&p.listed)return false;
-  if(p.fr?.tid===p.team)return true;
+  if(p.fr?.tid===p.team||clubLegend(p))return true; /* club legend (29f): one step above the franchise rule */
   const loyal=(p.pers?.loy??0)>=18;
   if(!loyal&&(p.hist?.length||0)<5)return false;
   if(loyal&&franYrs(p,p.team,G.year)>=7){
@@ -31,7 +33,7 @@ function tradeClubProtected(p){
   return (p.hist?.length||0)>=5&&isFranchise(p);
 }
 function tradeClubVeto(p){
-  return {ok:false,msg:p.noTrade?('트레이드 불가로 지정된 선수입니다. '+p.name):p.name+' 선수는 구단을 대표하는 선수라 소속 구단이 트레이드 대상에서 제외했습니다.'};
+  return {ok:false,msg:p.noTrade?('트레이드 불가로 지정된 선수입니다. '+p.name):clubLegend(p)?p.name+' 선수는 구단 레전드라 소속 구단이 트레이드하지 않습니다.':p.name+' 선수는 구단을 대표하는 선수라 소속 구단이 트레이드 대상에서 제외했습니다.'};
 }
 function tradeEligible(p,ctx){ const c=ctx||{}; if(!p)return false;
   if(c.tid!=null&&p.team!==c.tid)return false;
@@ -56,7 +58,10 @@ function tradeRosterFits(tid,nOut,nIn){ return rosterN(tid)-nOut+nIn<=ROSTER_MAX
 const TRADE_RULES={
   user:['recent','sd2','open','empty','faLock','own','ys','ntcOut','ntcIn','cashMax','cashInNoGive','cashTheirs','cashOutNoGet','cashMine','foreign','pk','cool','budget','owner','cap'],
   offer:['recentOffer','sd2','coolOffer','faLock','ntcOut','ntcIn','exists','own','ys','cashParse','cashInt','cashMine','cashTheirs','pk','eval','size','capHard','value'],
-  ai:['distinct','eligible','cashMax','cashAi','pkAi','coolAi','ntcAi','evalTo','ownerAi','capAi','evalFrom']
+  ai:['distinct','eligible','cashMax','cashAi','pkAi','coolAi','ntcAi','evalTo','ownerAi','capAi','evalFrom'],
+  /* AI offer to our club (09 outgoingOfferAccepted): the same gates as an AI-AI deal, but our side is a person who answers the offer, so it has to look fair
+     by our club value (evalToFair, the .97 band aiOfferFrom searches) instead of clearing the AI negotiating premium (evalTo need), which no offer in that band could */
+  aiOffer:['distinct','eligible','cashMax','cashAi','pkAi','coolAi','ntcAi','evalToFair','ownerAi','capAi','evalFrom']
 };
 const TRADE_RULE={
   recent:d=>{ const msg=tradeRecentMsg([...d.give,...d.get]); if(msg)return {ok:false,msg}; },
@@ -104,6 +109,7 @@ const TRADE_RULE={
   ntcAi:(d,c)=>{ const bad=(ids,to)=>ids.some(id=>{ const p=G.players[id]; return c.ntcAsk?!ntcAskable(p,to):ntcFor(p,to); }); if(bad(d.give,d.to)||bad(d.get,d.from))return {ok:false}; }, /* 후보를 고를 때(ntcAsk)는 물어볼 수 있는 선수까지, 최종 확인은 동의가 있어야 */
   ownerAi:(d,c,x)=>{ const oA=tradeOwnerCheck(d.give,d.get,x.cash,false,d.from), oB=tradeOwnerCheck(d.get,d.give,-x.cash,false,d.to); if((oA&&!oA.ok)||(oB&&!oB.ok))return {ok:false,b:x.b}; x.ocA=oA; x.ocB=oB; },
   capAi:(d,c,x)=>{ const cA=tradeCapCheck(d.give,d.get,d.from), cB=tradeCapCheck(d.get,d.give,d.to); if((cA&&!cA.ok)||(cB&&!cB.ok))return {ok:false,b:x.b}; x.ccA=cA; x.ccB=cB; },
+  evalToFair:(d,c,x)=>{ const b=evalTrade(d.to,d.give,d.get,x.cash,x.pk,d.from); x.b=b; if(!tradeSizeOk(b)||(b.dom&&b.dom.refuse)||!(b.inV>=Math.max(0,b.outV)*.97))return {ok:false,b}; },
   evalTo:(d,c,x)=>{ const b=evalTrade(d.to,d.give,d.get,x.cash,x.pk,d.from); x.b=b; if(!b.ok||!tradeSizeOk(b))return {ok:false,b}; },
   evalFrom:(d,c,x)=>{ const a=evalTrade(d.from,d.get,d.give,-x.cash,{y:x.pk.y,give:x.pk.get,get:x.pk.give},d.to); return {ok:!!(a.ok&&tradeSizeOk(a)),a,b:x.b,ocA:x.ocA,ocB:x.ocB,ccA:x.ccA,ccB:x.ccB}; }
 };

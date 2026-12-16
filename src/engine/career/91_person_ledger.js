@@ -59,6 +59,11 @@ function pwatchDaily(){ if(G.unemp||!G.pwatch||!G.pwatch.length)return; const S=
 function pwatchPrune(){ if(!G||!Array.isArray(G.pwatch)||!G.pwatch.length)return 0; const S=G.pwSt||{}, seen=new Set();
   const L=G.pwatch.filter(id=>{ if(id==null||seen.has(id))return false; seen.add(id); const p=G.players&&G.players[id]; if(!p)return !(S[id]&&S[id].gone); return !(G.user!=null&&p.team===G.user); });
   const n=G.pwatch.length-L.length; if(n){ G.pwatch=L; if(G.pwAuto)G.pwAuto=G.pwAuto.filter(id=>L.includes(id)); if(G.scgdFocus!=null&&!L.includes(G.scgdFocus))G.scgdFocus=null; } return n; }
+/* cafe 12-16 (우구팔오): G.shortlist (FA 관심 등록, trade-desk 관찰 명단 star, followed amateurs on the draft board) kept players after they joined
+   our club by FA, trade or our own draft pick, so they stayed marked 관심 with no way to clear it. Same rule as pwatch/fwatch: our own players leave
+   the list. Runs with watchListPrune (daily and on load). RNG-free, idempotent. */
+function shortlistPrune(){ if(!G||G.unemp||G.user==null||!Array.isArray(G.shortlist)||!G.shortlist.length)return 0;
+  const L=G.shortlist.filter(id=>{ const p=G.players&&G.players[id]; return !(p&&p.team===G.user); }); const n=G.shortlist.length-L.length; if(n)G.shortlist=L; return n; }
 /* 관심 선수가 은퇴하면 표시해 둔다(국내 선수는 은퇴와 함께 명단에서 빠져 다음 날 비교로는 은퇴인지 알 수 없다) */
 (function(){ try{ const f=retireRecord; retireRecord=function(p){ try{ if(p&&!G.unemp&&(G.pwatch||[]).includes(p.id)){ const S=G.pwSt=G.pwSt||{}; if(S[p.id]&&S[p.id].ret==null)S[p.id]=Object.assign({},S[p.id],{ret:G.year,n:p.name}); } }catch(e){} return f.apply(this,arguments); }; }catch(e){} })();
 

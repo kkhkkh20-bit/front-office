@@ -60,6 +60,7 @@ function quickActs(p,hasExtensionButton=false){
     M.push(talk,{a:'relQuick',v:p.id,l:'방출',danger:true,title:'방출 확인 창을 엽니다. 정산금과 경고는 같은 확인 화면에서 봅니다.'},ysQuickItem(p)); /* 12-06 (cafe): 방출 · 육성/정식 전환 next to 면담 */
     if(!p.foreign&&tradeOpen())M.push({a:'findMine',v:p.id,l:'시장 가치'},{a:'toTradeGive',v:p.id,l:'트레이드 협상'});
     if(!p.foreign)M.push(p.listed?{a:'blkOff',v:p.id,l:'매물 목록에서 빼기'}:{a:'blkOn',v:p.id,l:'매물 목록에 올리기'});
+    if((G.shortlist||[]).includes(p.id)||(G.pwatch||[]).includes(p.id))M.push({a:'watchOff',v:p.id,l:'관심 해제',on:true}); /* cafe 12-16: a 관심 mark carried over from before he joined us (FA·trade·draft) can be cleared here; shortlistPrune drops it the next day anyway */
     if(!p.foreign)M.push({a:'noTrade',v:p.id,l:p.noTrade?'트레이드 불가 해제':'트레이드 불가로 지정',on:!!p.noTrade,title:'다른 구단이 이 선수를 트레이드로 달라고 묻지 않습니다(우리가 먼저 제안할 수는 있음)'});
     if(!p.foreign)M.push(pcLive(p)?{a:'pcStop',v:p.id,l:'플레잉코치 해제'}:p.age>=PC_AGE?pcActItem(p):null); /* 99c_playing_coach: 33세 이상이면 늘 보이고, 못 하는 때는 이유를 단다(카페 랄프111112 11-19) */
     if(!p.foreign&&p.age<=26)M.push(cpIds(G.user).includes(p.id)?{a:'corePick',v:p.id,l:'핵심 유망주(올해)',on:true,title:'올해 핵심 유망주로 지정한 선수입니다. 시즌 끝까지 유지됩니다.'}:{a:'corePick',v:p.id,l:'핵심 유망주 지정',title:`올해 훈련 한 단계 더 · 기용 우선 · 2군에서는 주전 · 해외 연수 우선. 같은 자리 경쟁자 기분 조금 하락. 시즌마다 ${CP_N}명, 바꿀 수 없음`}); /* 카페 11-28 */

@@ -84,9 +84,9 @@ homeTasks(){UI.homePanel='work';UI.homePage=0;UI.homeFocus={view:'work',index:0}
   scnMode(){ UI.scnLevel=0; UI.smode='take'; UI.scn=null; UI.scnSel=null; UI.weakS=false; UI.shuffleS=false; UI.shufflePreview=null; UI.fdTid=null; UI.sstep='scn'; render(); window.scrollTo(0,0); }, /* scenarios 12-12 */
   scnPick(v){ UI.scnSel=v&&SCN[v]?v:null; render(); window.scrollTo(0,0); }, /* scenario-first (12-12): pick the story, then a club that fits it */
   scnClub(v){ const id=UI.scnSel, tid=+v, P=UI.world&&UI.world.scnPick; if(!id||!SCN[id]||!P||!scnFit(id,tid,P))return; UI.smode="take"; UI.scn=id; UI.weakS=false; UI.shuffleS=false; UI.pickT=tid; UI.gp=UI.gp||gpDefault(); UI.gpMsg=""; UI.sstep="prof"; render(); window.scrollTo(0,0); },
-  smode(v){ UI.ovgmPick=null;UI.ovgmLeague='';UI.scn=null; if(UI.smode!==v)UI.fdTid=null; UI.smode=v; UI.sstep='team'; UI.fdNeed=false; render(); window.scrollTo(0,0); },
+  smode(v){ UI.ovgmPick=null;UI.ovgmLeague='';UI.hsPick=null;UI.scn=null; if(UI.smode!==v)UI.fdTid=null; UI.smode=v; UI.sstep='team'; UI.fdNeed=false; render(); window.scrollTo(0,0); },
   tsGo(v){
-    if(v!=='prof')UI.ovgmPick=null;
+    if(v!=='prof'){UI.ovgmPick=null;UI.hsPick=null;}
     if(v==='mode'&&(UI.sstep||'main')==='main'&&G&&SAVE_CONFL&&!confDrop('title-new'))return false;
     slotPromptClear();
     if(v!=='prof'&&v!=='scn')UI.scn=null; if(UI.patchStart&&(v==='main'||v==='mode')){UI.world=UI.patchStart.original;UI.worldJ=UI.patchStart.originalJ;UI.patchStart=null;} if(UI.rsStart&&(v==='main'||v==='mode'||v==='roster'))rsRestore(); if(v==='main'||v==='mode')rsClear(); UI.sstep=v; if(v==='main'||v==='slots'){ UI.newSlot=null; UI.newSlotStamp=null; } if(v==='main')UI.slotMsg=''; render(); window.scrollTo(0,0); },

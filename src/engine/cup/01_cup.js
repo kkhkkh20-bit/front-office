@@ -3,6 +3,7 @@
    경기: 단장 대전의 가벼운 기준 세계(ladderWorldJson)에 두 엔트리를 0·1번 자리로 넣고 본게임 simGame(가을야구 규칙, 무승부 없음)으로 치른다.
    난수는 본게임과 같은 평범한 난수다: 같은 엔트리라도 돌릴 때마다 결과가 다르다(구단주 11-17: 공은 둥글다. 주최자가 돌린 그 결과가 정답). 홈 어드밴티지는 끈다 */
 const CUP_ALB_MAX=20;
+let CUP_SNAP_RO=0; /* >0: cupPSnap writes nothing to the game (owner 12-16 deck rule checks on screen draws) */
 /* 경기 엔진이 읽는 선수 값만(기록·이력·계약은 뺀다). 사기는 60으로, 시즌 컨디션(sf)·누적 피로(wear)는 넣지 않는다: 그날 운이 대회 전력을 흔들지 않게 */
 const CUP_PK=['id','name','age','isP','pos','th','bt','r','pot','inj','injOut','role','velo','pers','delivery','pexp','vers','foreign','nat','addP','chem','dt']; /* 경기 중 읽는 값(프록시로 확인, 11-17) + 표시용(잠재력·투구 폼·국적). dt(성장 유형): 세부 수비의 나이 몫(dsubAge)이 읽는다 — 없으면 defAt가 본게임과 달라 팀 OVR·대회 경기 수비가 어긋남(11-17) */
 const CUP_MK=['id','name','small','pen','youth','disc','tac','ego','rest','arm','dfn','eye','sty','voice'];
@@ -10,7 +11,7 @@ const r1=x=>typeof x==='number'?Math.round(x*10)/10:x;
 /* 세계 id: 저장마다 하나(새 게임이면 새로). 대회 신청 때 처음 만든다(엔진 난수를 쓰지 않는다) */
 function cupWid(){ if(!G.wid){ let s=''; try{ const a=new Uint8Array(8); crypto.getRandomValues(a); s=[...a].map(x=>x.toString(16).padStart(2,'0')).join(''); }catch(e){ s=(Date.now().toString(16)+String(Math.random()).slice(2)).slice(0,16); } G.wid='w'+s; } return G.wid; }
 function cupPSnap(p){ const q={}; for(const k of CUP_PK)if(p[k]!=null)q[k]=k==='r'?Object.fromEntries(Object.entries(p.r).map(([a,v])=>[a,r1(v)])):k==='pot'?r1(p[k]):k==='inj'||k==='velo'?Math.round(p[k]*1000)/1000:JSON.parse(JSON.stringify(p[k]));
-  q.fat=p.isP?0:Math.round(p.fat||0); const n=typeof jno==='function'?jno(p):p.no; if(n!=null)q.no=n; q.sal=Math.round(p.sal||0); /* 연봉(백만원): 래더·대회 연봉 상한(사용자 11-17) */ return q; }
+  q.fat=p.isP?0:Math.round(p.fat||0); const n=CUP_SNAP_RO?p.no:typeof jno==='function'?jno(p):p.no; /* read-only snapshot (rule checks, 22d rsElig): jno may hand out a missing number */ if(n!=null)q.no=n; q.sal=Math.round(p.sal||0); /* 연봉(백만원): 래더·대회 연봉 상한(사용자 11-17) */ return q; }
 /* 연봉 상한 기준(사용자 11-17 "공평하게"): 우리 구단(tid)을 뺀 KBO 구단마다 연봉 상위 26명 합의 평균(백만원). 세계·시대가 달라도 덱 연봉을 이 값으로 나눠 비교한다(공용 cupPay) */
 function cupPayRef(tid){ const by=new Map(G.teams.filter(t=>t.id!==tid&&!t.indie).map(t=>[t.id,[]])); for(const p of Object.values(G.players)){ const L=by.get(p.team); if(L&&!(p.joinY>G.year)&&!isAway(p))L.push(p.sal||0); }
   const T=[...by.values()].filter(L=>L.length).map(L=>L.sort((a,b)=>b-a).slice(0,26).reduce((a,b)=>a+b,0)); return T.length?Math.round(T.reduce((a,b)=>a+b,0)/T.length):0; }

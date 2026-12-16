@@ -734,6 +734,9 @@ function exlPlayerEdit(id,input,old,clubs,roster=false){
     }else if(k==='multi'){
       if(!/^[YN]$/i.test(v))return '다년 계약은 Y 또는 N으로 넣어 주세요.';
       P.multi=v.toUpperCase()==='Y';
+    }else if(k==='leg'){
+      if(!/^[YN]$/i.test(v))return '레전드는 Y 또는 N으로 넣어 주세요.';
+      P.leg=v.toUpperCase()==='Y';
     }else if(k.includes('.')){
       const [group,key]=k.split('.');
       (P[group]??={})[key]=v;
@@ -1200,6 +1203,7 @@ const EXL_BULK=[
   ['sty','특성','특성 이름을 쉼표로 구분(예: 어퍼스윙, 도루 선호). 없음이면 모두 지웁니다. 숨은 값으로 정해지는 고정 특성은 빼고 적습니다.'],
   ['copt','구단 옵션','0~3년. 다년 계약 중인 국내 선수만.'],
   ['svc','FA 연수','국내 선수의 FA 등록 연수 0~20.'],
+  ['leg','레전드','Y 또는 N. 구단 소속 국내 선수만. Y면 지금 구단의 레전드(구단 상징 선수: 트레이드·방출 대상 아님, FA 때 잔류 선호), N이면 레전드에서 뺍니다.'],
   ['rsy','외국인 재계약 연차','구단에 있는 외국인 선수 0~20.'],
   ['mil','병역','군필, 미필, 면제, 상무 복무 중, 현역 복무 중, 사회복무 중에서 선택. 국내 선수만.'], /* RS_MIL loads later (22i) */
   ['milY','전역 연도','복무 중일 때 올해 또는 다음 해.']
@@ -1212,7 +1216,7 @@ function exlBulkCells(p){
   const pe=edrPersOf(p), m=rsMilCells(p), dom=p.team!=null&&!p.foreign, sty=edrStyValues(p);
   return {...exlPlayerCells(p),age:p.age,nat:p.nat||(p.foreign?'':'한국'),school:p.school||(!p.foreign?homeSchool(p):''),
     mor:Math.round(p.mor??62),...Object.fromEntries(Object.keys(EDR_PERS).map(k=>['pers.'+k,pe[k]])),fat:Math.round(p.fat||0),inj:edrInjV(p),
-    sty:sty.filter(k=>PLAY_STYLE[k]).map(k=>PLAY_STYLE[k].l).join(', ')||'없음',copt:dom?(p.cOpt&&!p.cOpt.used?p.cOpt.y:0):'',mil:m.mil,milY:m.milY};
+    sty:sty.filter(k=>PLAY_STYLE[k]).map(k=>PLAY_STYLE[k].l).join(', ')||'없음',copt:dom?(p.cOpt&&!p.cOpt.used?p.cOpt.y:0):'',leg:legCell(p),mil:m.mil,milY:m.milY};
 }
 function exlBulkWorkbook(tid){
   const why=edrWhy();
@@ -1238,6 +1242,7 @@ function exlBulkValueErr(p,k,v){
   }
   if(k==='mor'||k==='fat'||k==='inj'||k==='sty'||k==='copt'||k==='svc'||k==='rsy'||k==='mil'||k==='milY'||k.startsWith('pers.'))return edrFieldErr(p,k,v);
   if(k==='no')return playerNoValueErr(p,v);
+  if(k==='leg')return p.team==null||p.foreign?'레전드는 구단 소속 국내 선수만 정할 수 있습니다.':/^[YN]$/i.test(v)?'':'Y 또는 N으로 넣어 주세요.';
   if(k==='hand'&&!/^[우좌]투[우좌양]타$/.test(v))return '우투우타, 좌투좌타처럼 넣어 주세요(투: 우·좌, 타: 우·좌·양).';
   if(k==='edu'&&!Object.hasOwn(EDR_EDU,v))return '고졸 또는 대졸로 넣어 주세요.';
   if(k==='pos'&&!p.isP&&!EDR_POS.some(x=>x===v.toUpperCase()||POSK[x]===v))return 'C, 1B, 2B, 3B, SS, LF, CF, RF, DH 중 하나로 넣어 주세요.';
