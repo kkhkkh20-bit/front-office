@@ -69,7 +69,7 @@ function lineFill(h,isP,key,o){ if(!h)return h; o=o||{}; const x=Object.assign({
       const ra9=(x.er||0)*27/O*1.08, lg=o.lgR||4.6, wp=clamp(1/(1+Math.pow(Math.max(.5,ra9)/lg,1.83)),.12,.88), q=lg/Math.max(.8,ra9), k9=(x.so||0)*27/O;
       let w=0,l=0,sv=0,hld=0; const dec=()=>{ if(R()<wp)w++; else l++; };
       const pd=clamp(.48+(per-12)*.04,.35,.85); for(let i=0;i<gs;i++)if(R()<pd)dec();
-      const pure=rel>=10&&gs<=rel*.2, cl=pure&&R()<clamp(.1+((q-1)*1.4+(k9-8)*.08)*.5,.03,.8), setup=pure&&!cl&&R()<clamp(.25+(q-1),.1,.7);
+      const pure=rel>=10&&gs<=rel*.1, cl=pure&&R()<clamp(.1+((q-1)*1.4+(k9-8)*.08)*.5,.03,.8), setup=pure&&!cl&&R()<clamp(.25+(q-1),.1,.7);
       const svo=cl?.55:pure?.012:.008, hdo=cl?.06:setup?.36:pure?.12:.05, conv=clamp(.82+(q-1)*.15,.65,.95);
       for(let i=0;i<rel;i++){ const u=R();
         if(u<svo){ if(R()<conv)sv++; else if(R()<.65)(R()<.3?w++:l++); }
@@ -84,6 +84,15 @@ function lineFill(h,isP,key,o){ if(!h)return h; o=o||{}; const x=Object.assign({
     if(x.cs==null&&x.sb!=null)x.cs=x.sb?rr(x.sb*.38):0; });
   return x; }
 /* a line's season key for lineFill: the same person-season reads the same on every screen (league names as in the candidate tables) */
+/* stat-lines 12-16 (cafe "10경기 0선발 57.1이닝"): a foreign/Asian-quota candidate's rating-drawn pitching line (12_foreign newForeign p.prev)
+   draws its games apart from its innings and role (18~40 games for 50~140 IP), so a starter read "36 games, 3 starts". Shown games follow innings
+   and role the way prev2 and the overseas world lines are made (17 outs a starter's game, 3.5 a reliever's); MLB call-up lines keep their games
+   (mg also sets mlbG: about an inning a game, relief). A reliever's games stop at 75 (a long man's extra innings become a few starts in
+   lineFill) and his line is marked rp so lineFill keeps its starts few. Only lines that are the stored prev/prev2 (also their ovpL copies, same
+   counts): game-simulated and overseas-world lines already follow their role. Display only, stored line unchanged. */
+function fCandPitLine(p,h){ if(!h||!p||!p.isP||h.sim||h.gs!=null||!(h.outs>0))return h;
+  if(![p.prev,p.prev2].some(q=>q&&q.outs===h.outs&&q.er===h.er&&q.so===h.so&&q.h===h.h))return h;
+  const sp=isSPr(p), x=Object.assign({},h); if((h.lvl??h.l??p.prevLvl)!=='MLB')x.g=Math.max(1,sp?Math.round(h.outs/17):Math.min(75,Math.round(h.outs/3.5))); if(!sp&&x.rp==null)x.rp=1; return x; }
 const lineKey=(id,h)=>[id,h&&h.y,h?(typeof ovsCandLvlOf==='function'?ovsCandLvlOf(h.lvl??h.l??''):(h.lvl??h.l??'')):'',h&&h.stint!=null?h.stint:''];
 /* 좌우 상대 기록(정규시즌 1군): 타자는 상대 투수 손, 투수는 상대 타자 쪽(양타는 투수 반대편). [타석, 타수, 안타, 루타, 볼넷, 삼진, 홈런] */
 function splAdd(b,p,o,f,rsp,home){ const y=G.year; const tb={'1B':1,'2B':2,'3B':3,HR:4}[o]||0; const noAB=o==='BB'||o==='HBP'||o==='SAC'||f==='SF'; /* 볼넷·희생번트·희생플라이는 타수가 아니다(박스스코어와 같게) */ const row=(x,k)=>{ if(!x.spl||x.spl.y!==y){ if(x.spl&&x.spl.y===y-1)x.splP=x.spl; x.spl={y}; } const a=x.spl[k]||(x.spl[k]=[0,0,0,0,0,0,0,0]); a[0]++; if(!noAB)a[1]++; if(tb){ a[2]++; a[3]+=tb; } if(o==='HBP')a[7]=(a[7]||0)+1; if(o==='SAC')a[8]=(a[8]||0)+1; /* 희생번트는 출루율 분모에서 뺀다 */ if(o==='BB')a[4]++; if(o==='K')a[5]++; if(o==='HR')a[6]++; };

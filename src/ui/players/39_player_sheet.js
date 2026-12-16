@@ -72,7 +72,7 @@ function statTable0(p){
     if(L.length>1&&new Set(L.map(h=>h.t)).size>1){ const t=Object.assign({},p.isP?ZP:ZB,{y:L[0].y,lvl:L[0].lvl,sum:1,war:sum(L.map(h=>stRowWar(h,p)))}); for(const h of L)addTo(t,h); delete t.y2; delete t.t; t.L=L; rows.push(t); }
     rows.push(...L); i+=L.length; }
   const nowR=p.now&&p.now.y===G.year&&p.team==null?[Object.assign({},p.now,{y:G.year,pre:'올해 '+ovlCandLvl(p,p.now.lvl||p.prevLvl||'',1),est:1})]:[];
-  const pre=lv==='2'?[]:p.fkbo?nowR:p.prev?[...nowR,Object.assign({y:prevRowY(p),pre:ovlCandLvl(p,p.prev.lvl,1)},p.prev,{est:1}),...(p.prev2?[Object.assign({y:prevRowY(p)-1,pre:ovlCandLvl(p,p.prev2.lvl,1)},p.prev2,{est:1})]:[])]:p.am?[amCareerRow(p)]:[];
+  const pre=lv==='2'?[]:p.fkbo?nowR:p.prev?[...nowR,Object.assign({y:prevRowY(p),pre:ovlCandLvl(p,p.prev.lvl,1)},fCandPitLine(p,p.prev),{est:1}),...(p.prev2?[Object.assign({y:prevRowY(p)-1,pre:ovlCandLvl(p,p.prev2.lvl,1)},fCandPitLine(p,p.prev2),{est:1})]:[])]:p.am?[amCareerRow(p)]:[];
   if(lv!=='2'){ try{ const overseas=ovsStatRows(p), same=(a,b)=>a.y===b.y&&ovsCandLvlOf(a.lvl)===ovsCandLvlOf(b.lvl)&&(a.c??'')===(b.c??'')&&(a.stint??'')===(b.stint??''); for(const h of overseas){ const i=pre.findIndex(x=>same(x,h)); if(i>=0)pre.splice(i,1); pre.push(Object.assign({},h,{est:1})); } }catch(e){} } /* 해외에서 뛴 시즌(복귀 선수·KBO를 떠났다 돌아온 선수) */
   for(let i=0;i<pre.length;i++)if(pre[i].est&&!pre[i].amRow)pre[i]=lineFill(ovpFill(Object.assign({},pre[i]),p.isP),p.isP,lineKey(p.id,pre[i])); /* stat-lines 12-16: rating-drawn lines get consistent starts, decisions, runs/RBI (amateur rows: amCareerRow) */
   /* 합계는 고른 범위대로 다시 센다(국사왕 11-15 #7): 1군만 → 1군 합계, 2군만 → 2군 합계, 2군 포함 → 둘 다 */

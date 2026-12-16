@@ -42307,6 +42307,22 @@ T('[12-16 해외 기록] 옛 저장: 칸 없는 지난 기록은 화면에서 �
   const e={y:[[G.year,2,3,1,9,40,10,1,4,0,12,5,4,1,0,60]],P:1};ok(amRowObj(e,e.y[0]).sv===undefined,'옛 저학년 배열(짧음)은 세이브 모름');
   ok(__rngCalls()===c0,'본 난수 그대로');
 });
+T('[12-16 해외 기록] 외국인·아시아쿼터 후보 투수: 경기 수가 이닝·역할에 맞음(선발 = 전 경기 선발, 구원 = 선발 거의 없이 75경기 이하), 저장 줄은 그대로',()=>{
+  fresh();const ui=eval(__sheetSrc());ui.UI.cLvl='1';
+  const made=[];for(let i=0;i<16;i++)withRng(rngHash('ovs1216-cand',i),()=>made.push(newForeign(i%2?'아시아':'용병',{market:true,isP:true})));
+  const P=[...(G.fmarket||[]).map(id=>G.players[id]),...made].filter(p=>p&&p.isP&&p.prev&&p.prev.outs>0);
+  ok(P.some(p=>p.foreign==='아시아')&&P.some(p=>isSPr(p))&&P.some(p=>!isSPr(p)),'준비: 아시아·선발·구원 후보');
+  const s0=JSON.stringify(G),c0=__rngCalls();let nS=0,nR=0,cl=0;
+  for(const p of P){ const pf=pfHistRows(p).find(r=>r.prevL);
+    for(const r of __ovs1216Cells(ui.statTable0(p),true).filter(r=>r._est)){ const g=+r['경기'],gs=+r['선발'],ip=r['이닝'].split('.'),outs=+ip[0]*3+(+ip[1]||0),per=outs/3/g;
+      if(/MLB/.test(r['구단']))continue;
+      if(isSPr(p)){ nS++; ok(gs===g&&per>=4.5&&per<=7.5&&+r['세']===0,p.name+' 선발 후보 줄 '+JSON.stringify(r)); }
+      else { nR++; ok(g<=75&&gs<=Math.floor(g*.15)&&per<=2.4,p.name+' 구원 후보 줄 '+JSON.stringify(r)); if(+r['세']>=10){ cl++; ok(gs<=Math.max(1,g*.1),'마무리는 선발이 거의 없음 '+JSON.stringify(r)); } } }
+    if(pf&&p.prev.lvl!=='MLB'){ const q=__ovs1216Cells(ui.statTable0(p),true).find(r=>r._est&&+r['시즌']===pf.y); ok(!q||(+q['경기']===pf.h.g&&+q['선발']===pf.h.gs&&+q['승']===pf.h.w),'프로필 지난 시즌 줄 = 시즌 표 '+JSON.stringify([q,pf.h])); } }
+  ok(nS>=10&&nR>=4,'줄 수 선발 '+nS+' 구원 '+nR);
+  ok(JSON.stringify(G)===s0&&__rngCalls()===c0,'저장 줄(prev.g 포함)·본 난수 그대로');
+  const q=P.find(p=>!isSPr(p)&&p.prev.lvl!=='MLB'),bad={...q.prev,outs:q.prev.outs+1};ok(fCandPitLine(q,bad)===bad,'저장 지난 시즌과 다른 줄(경기로 센 줄)은 건드리지 않음');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
