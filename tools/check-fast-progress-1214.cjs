@@ -57,9 +57,11 @@ async function check(browser,url,width){
       svCancel(); closeSheets(); UI.wkres=null; UI._pendAck=null; UI._advT=0;
       G=JSON.parse(_base); worldReset(); UI.title=false;
       localStorage.removeItem(ACH_KEY); _achMem=null; _achChamp0={};
-      // Old → new. Seed 521214 on c6ae9899e has a mandatory request on
-      // day two. Keep it as a stop case and use 521218 for the complete week.
-      FO_RNG=FrontOfficeCore.createSeededRandom(action==='request'?521214:521218);
+      // Old → new. The 664aca030 browser world stops on a specific
+      // position request for both old seeds (521214 and 521218).
+      // Keep the original general reinforcement case and the full week.
+      const seed={mreq:521214,agent:521215,reinf:521221}[action]??521232;
+      FO_RNG=FrontOfficeCore.createSeededRandom(seed);
       A.go('cal'); svCancel(); svMark(); advSpeedSet(String(speed));
       window._check={from:G.day,active:false,partial:false,views:0,error:null};
       window._result=null;
@@ -135,13 +137,17 @@ async function check(browser,url,width){
     clean(r);
     assert.deepEqual([r.day,r.summary,r.next,r.hash],[b.day,b.summary,b.next,b.hash]);
   };
-  const request=await play(0,'request');
-  clean(request);
-  assert.equal(request.summary.days,2);
-  assert.ok(await page.evaluate(()=>G.evs.some(e=>e.k==='reinf'&&!e.done)));
-  same(await play(1,'request'),request);
-  same(await play(2,'request'),request);
-  await page.evaluate(()=>{ window._compare={}; });
+  for(const kind of ['mreq','agent','reinf']){
+    const request=await play(0,kind);
+    clean(request);
+    assert.equal(request.summary.days,2,kind);
+    const pending=await page.evaluate(()=>G.evs.filter(e=>!e.done).map(e=>e.k));
+    assert.ok(pending.includes(kind),kind+' missing from '+pending.join(','));
+    same(await play(1,kind),request);
+    same(await play(2,kind),request);
+    await page.evaluate(()=>{ window._compare={}; });
+  }
+  console.log('PASS day-two position, contract and reinforcement requests at all speeds',width);
   const regular=await play(0);
   clean(regular);
   assert.equal(regular.summary.days,7,JSON.stringify(regular));
