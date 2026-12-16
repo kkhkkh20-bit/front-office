@@ -14,13 +14,9 @@
 - [Hub](roster-hub-1213.md) [Stats](HANDOFF.md#roster-inputs) [Roster & traits](roster-studio-1214.md).
 - [Careers](perf-1214.md) [Speed](speed-1214.md) [Savant / 감독실](HANDOFF.md#savant-1214).
 
-## two-league-s2-1216-ready
+## two-league-s5-1216-ready
 
-- [Plan](TWO-LEAGUE-PLAN.md) stage 2 done; carries the s1 merge (s1 not in main). 89c goalPlace/psMade, ps.firsts. Tests `12-16 양대리그 2단계`. Next: stage 4 (cap bonus there).
-
-## bracket-tree-1215-ready
-
-- 16_league psl2S/psl2View, 06_home homeLg2Body. Test `12-15 양대 리그 대진표`.
+- [Plan](TWO-LEAGUE-PLAN.md) stage 5 done (stages 1/2/4 and bracket-tree are in main). psLg2Pub (16_league) feeds home/inbox/club/schedule; lg2Pend view, psEndWhy, PS_MD_R. Tests `양대리그 5단계`, UI `tools/check-two-league-ps-1216-ui.cjs`. Next: stage 3 (PC), then 6.
 
 ## pitch-metrics-1215-ready
 
