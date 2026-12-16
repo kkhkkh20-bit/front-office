@@ -42931,6 +42931,35 @@ T('[12-16 양대리그 6단계] 단장 경력: 분리 시즌은 리그·리그 �
   ok(!myCPs(C.seas[0])&&myCPs(C.seas[1])&&myCLgTxt(C.seas[1])===seasonTxt(cs,U,8)&&myCLgTxt(C.seas[0])==='8위','옛 기록은 보관 시즌으로 '+myCLgTxt(C.seas[1]));
   ok(myCStats().ps===2,'통산 가을야구 '+myCStats().ps);
   fresh(); ok(!raceOn()&&!Object.keys(myCLg(G.user,null)).length&&!Object.keys(myCLg(G.user,{order:[],ps:{wc:[1,2]}})).length,'단일 리그는 필드 없음'); });
+T('[12-16 양대리그 7단계] 문구: 분리 시즌의 감독 상황·팬 문맥·갤러리 순위표는 리그 기준(진출권), 단일 리그는 그대로 [양대리그]',()=>{ fresh(); G.teams.forEach((t,i)=>{ G.sea.rec[t.id]={w:50+i,l:50-i,t:0}; }); G.day=G.cal.open+70; ok(raceWords('5강 싸움, 5위권')==='5강 싸움, 5위권','단일 리그 문구 그대로'); { const S=mgrSit(); ok(S.cutT==='5위'&&S.outT==='6위와','단일 리그 감독 상황 '+S.cutT); }
+  const W=S2WORLD(), U=G.user; ok(raceOn(),'분리 시즌');
+  ok(raceWords('5강 싸움이 치열합니다. 5위권 진입')==='가을야구 싸움이 치열합니다. 진출권 진입','문구 치환 '+raceWords('5강 싸움이 치열합니다. 5위권 진입'));
+  const S=mgrSit(); ok(S.rank===3&&S.inP&&S.cutT==='진출권'&&S.lp,'감독 상황은 리그 순위 '+JSON.stringify([S.rank,S.inP,S.cutT,S.lp]));
+  const m=G.mgr[U]; if(m){ const t=mvSummary(m,S); ok(!/5위|5강|6위와/.test(t),'감독 요약에 5위 문구 없음: '+t); }
+  const F=fanCtxState(U); ok(!F||F.rk===3,'팬 문맥 리그 순위 '+(F&&F.rk));
+  const g=galStandTbl(U); ok(g&&g.tbl.length===1+8&&g.tbl.slice(1).every(r=>W.M.map(t=>tshort(t)).includes(r[1])),'구단 갤러리 순위표는 우리 리그 8팀');
+  const g2=galStandTbl(null); ok(g2&&g2.tbl[0][0]==='리그'&&g2.tbl.length===1+16,'리그 갤러리 순위표는 두 리그');
+  ok(asgVs(['북부 리그','남부 리그'])==='북부·남부 리그 대항'&&asgVs(null)==='나눔·드림','올스타 편 이름');
+});
+T('[12-16 양대리그 7단계] 지구제 시상: 시즌 중 레이스·시상 전 예상·수상 목록이 두 리그를 모두 다루고 메인 난수는 그대로 [양대리그]',()=>{ LG2DV(); G.cal=buildCalendar(G.year); const y=G.year;
+  G.teams.forEach((t,i)=>{ G.sea.rec[t.id]={w:50+((i*7)%19),l:50-((i*7)%19),t:0}; }); G.day=G.cal.open+80; ok(period()==='season'&&lg2DivOn(y),'지구제 시즌 중');
+  const bat=(tid,hr)=>{ const p=domestic(tid).find(p=>!p.isP); Object.assign(lineFor(p,y,tid,'1군'),{g:100,pa:430,ab:370,h:130,hr,d:25,tr:2,rbi:95,bb:55,so:70}); return p; };
+  const T0=G.teams.filter(t=>lg2Of(t.id)===0).map(t=>t.id), T1=G.teams.filter(t=>lg2Of(t.id)===1).map(t=>t.id), a0=bat(T0[0],45), a1=bat(T1[0],40); bat(T0[1],30); bat(T0[2],25); bat(T1[1],28); bat(T1[2],22);
+  const R1=awRaceTop(y,'mvp',5,1), R0=awRaceTop(y,'mvp',5,0); ok(R1.length&&R1.every(c=>lg2Of(c.t)===1)&&R1[0].id===a1.id,'2리그 레이스 '+JSON.stringify(R1.map(c=>c.name)));
+  ok(R0.every(c=>lg2Of(c.t)===0)&&R0[0].id===a0.id,'1리그 레이스'); ok(awRaceTop(y,'mvp',5)[0].id===a0.id,'리그 인자 없으면 전체');
+  const c0=__rngCalls(), n0=G.news.length; awRaceNews(false); ok(__rngCalls()===c0,'레이스 기사 메인 난수 불변');
+  const has=s=>G.news.some(x=>String(x.t||x.title||'').includes(s));
+  ok(has(lg2Name(0)+' MVP 레이스')&&has(lg2Name(1)+' MVP 레이스'),'리그별 MVP 레이스 기사');
+  G.day=KD(11,20); const A=withRng(rngHash('t7aw'),()=>seasonAwards(y)); (G.awards=G.awards||{})[y]=A; ok(A.L1&&A.pend.mvp,'리그별 시상 준비');
+  const c1=__rngCalls(); const p=awPredict('mvp',y); ok(__rngCalls()===c1,'예상 기사 메인 난수 불변');
+  ok(A.L1.pred&&A.L1.pred.mvp&&(A.L1.pred.mvp.mvp==null||(A.L1.cand.mvp||[]).some(c=>c.id===A.L1.pred.mvp.mvp)),'2리그 예상 저장');
+  awPredict('gg',y); ok(A.L1.pred.gg&&A.L1.pred.gg.g,'2리그 골든글러브 예상');
+  ok(awPredHit(awLgSet(A,1),'mvp')!=null,'2리그 예상 적중 계산');
+  const lab=awLabels(A,'mvp',y); ok(A.L1.mvp&&lab.some(([l,x])=>x&&x.id===A.L1.mvp.id)&&A.mvp&&lab.some(([l,x])=>x&&x.id===A.mvp.id),'수상 목록에 두 리그 MVP');
+  ok(awLabels(A,'gg',y).length===Object.values(A.gg).filter(Boolean).length+Object.values(A.L1.gg).filter(Boolean).length,'골든글러브 목록 두 리그');
+  ok(awLgName(A,1)===lg2Name(1)+' '&&awLgName({},0)==='','리그 머리말');
+  const cnt=(A.L1.cand.gg.OF||[]).length; G.year=y+3; awardsCompact(); G.year=y; ok(A.cmp&&A.L1.cn&&A.L1.cn.gg.OF===cnt&&(A.L1.cand.gg.OF||[]).length<=5,'오래된 시상 정리는 2리그도');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;

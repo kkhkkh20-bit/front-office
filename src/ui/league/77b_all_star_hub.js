@@ -37,7 +37,7 @@ function asgHubView(){ const ys=asgHubYears(), y=ys.includes(+UI.asgY)?+UI.asgY:
   const it=inTabs('asgh',[['roster','명단'],['lineup','라인업'],['hrd','홈런 더비'],['game','올스타전'],['hist','역대']],'roster');
   const chips=ys.length>1?`<span class="chips">${ys.slice(0,5).concat(ys.slice(0,5).includes(y)?[]:[y]).map(v=>`<button data-a="asgHubY" data-v="${v}" class="${v===y?'on':''}">${v}</button>`).join('')}</span>`:'';
   const watch=A&&asgCanWatch(A)?`<button class="btn primary small" data-a="asgWatch" data-v="${y}">올스타전 중계</button>`:'';
-  const head=`<div class="row between wrapr asgh-top"><div class="row wrapr"><b>${y!=null?y+' ':''}${A&&A.lg?esc(A.lg[0]+'·'+A.lg[1])+' 리그 대항':'나눔·드림'} 올스타</b>${A?`<span class="small muted">${A.event!=null?dmd(A.event)+' · ':''}${esc(asgEventStatus(A))}</span>`:''}</div><div class="row wrapr">${chips}${watch}</div></div>`;
+  const head=`<div class="row between wrapr asgh-top"><div class="row wrapr"><b>${y!=null?y+' ':''}${esc(asgVs(A&&A.lg))} 올스타</b>${A?`<span class="small muted">${A.event!=null?dmd(A.event)+' · ':''}${esc(asgEventStatus(A))}</span>`:''}</div><div class="row wrapr">${chips}${watch}</div></div>`;
   let body;
   if(it.cur==='hist')body=asgHubHist();
   else if(!A)body=`<section class="card"><p class="small muted">${G.cal&&G.cal.asg?dmd(G.cal.asg-14)+'에 ':''}명단을 발표합니다. 팬 투표 중간 발표는 리그 뉴스에서 볼 수 있습니다.</p></section>`;
@@ -46,7 +46,7 @@ function asgHubView(){ const ys=asgHubYears(), y=ys.includes(+UI.asgY)?+UI.asgY:
 /* ---- 올스타전 중계: 저장된 경기 기록을 보는 동안만 빌려 둔다(저장·목록에 안 보이는 키) ---- */
 const ASGC={lent:null};
 function asgCastTeam(side,y){ const n=G.teams.length, host=G.teams[((y|0)+(side==='나눔'?0:1))%n]||G.teams[0], t=JSON.parse(JSON.stringify(host));
-  t.id='asg:'+side; t.disp=side+' 올스타'; t.abbr=side; t.logo=Object.assign({},t.logo||{},{c1:side==='나눔'?'#c8102e':'#0b4ea2',c2:'#ffffff',c3:side==='나눔'?'#5a0a16':'#06244d',code:side}); delete t.logo.img; return t; }
+  const nm=asgSideName(side,y); t.id='asg:'+side; t.disp=nm+' 올스타'; t.abbr=nm===side?side:String(nm).replace(/\s*리그$/,'').slice(0,3); /* stage 7: league names in league-vs-league games */ t.logo=Object.assign({},t.logo||{},{c1:side==='나눔'?'#c8102e':'#0b4ea2',c2:'#ffffff',c3:side==='나눔'?'#5a0a16':'#06244d',code:side}); delete t.logo.img; return t; }
 function asgCastBack(){ const X=ASGC.lent; ASGC.lent=null; if(!X||!X.G)return; const W=X.G, own=(o,k)=>{ const d=o&&Object.getOwnPropertyDescriptor(o,k); return d&&!d.enumerable; };
   if(own(W.games,'asg'))delete W.games.asg; for(const s of ASG_SIDES)if(own(W.teams,'asg:'+s))delete W.teams['asg:'+s]; }
 function asgCastLend(A){ asgCastBack(); const def=(o,k,v)=>Object.defineProperty(o,k,{value:v,enumerable:false,configurable:true,writable:true}), rec=JSON.parse(JSON.stringify(A.game.rec));

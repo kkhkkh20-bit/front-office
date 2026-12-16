@@ -128,7 +128,7 @@ const FB_RE={agree:['ㄹㅇ','ㅇㅈ','ㄹㅇㅋㅋ','이게 맞다','팩트) �
   joke:['ㅋㅋㅋㅋㅋ 아 미치겠다','이 형 매번 이럼 ㅋㅋ','닉값 하네','과몰입 ㄴㄴ','ㅋㅋㅋㅋ 이건 인정','캡처함 ㅋㅋ','내일 또 올 거면서','이분 또 오셨네','이 형 오늘도 출석했네 ㅋㅋ','이분 야구 해설하셔야 함','ㅋㅋㅋㅋㅋ 댓글 하나 건졌다','닉네임값 하네 ㅋㅋ','치킨은 내가 쏜다 이 댓에']};
 const FMOOD_W={pos:{pos:.67,mix:.2,neg:.03,fun:.1},neg:{neg:.63,mix:.25,pos:.02,fun:.1},mix:{mix:.46,pos:.21,neg:.21,fun:.12}};
 /* 비어 있는 칸이 있는 문구는 쓰지 않는다(null): '갓' 한 글자만 남는 식의 깨진 댓글 방지 */
-function fFill(t,v){ let bad=false; const s=t.replace(/\{(\w+)\}/g,(m,k)=>{ if(v[k]==null||v[k]===''){ bad=true; return ''; } return v[k]; }); return bad?null:s.replace(/\s+/g,' ').trim(); }
+function fFill(t,v){ let bad=false; const s=t.replace(/\{(\w+)\}/g,(m,k)=>{ if(v[k]==null||v[k]===''){ bad=true; return ''; } return v[k]; }); return bad?null:raceWords(s.replace(/\s+/g,' ').trim()); } /* plan stage 7: no '5강' talk when the league is split */
 /* 갤러리식 닉: 대부분 유동 'ㅇㅇ(118.235)', 가끔 고정닉 */
 const FIP1=[1,14,27,39,58,59,61,106,110,112,115,117,118,121,175,211,220,222,223];
 function fNickDC(r,tid,profile){ const ip=()=>'('+fPick(r,FIP1)+'.'+Math.floor(r()*256)+')'; if(r()<.78)return 'ㅇㅇ'+ip();
@@ -300,7 +300,7 @@ function newsFacts(n,c){ const t=String(n?.t||''),x=t+' '+String(n?.b||''),F={p:
   m=x.match(/([가-힣]{3}) 선수가 (\d+(?:\.\d)?)이닝을 (\d+|무)실점/); if(m){ F.q=m[1]; F.IP=m[2]; F.ER=m[3]==='무'?0:+m[3]; }
   else if((m=x.match(/(\d+(?:\.\d)?)이닝 (\d+)실점/))){ F.IP=m[1]; F.ER=+m[2]; F.q=F.p; }
   if(F.IP){ const ip=Math.floor(+F.IP)+(+F.IP%1)*10/3; if(ip>0)F.era=(F.ER*9/ip).toFixed(2); }
-  F.K=g(/(\d+)탈삼진/); F.age=g(/(\d{2})세/); F.rk=g(/(\d+)위/); if(F.rk!=null){ const r=+F.rk,N=(G.teams||[]).length||10; if(r>=5)F.rkl=r; if(r<=4)F.rkh=r; if(r>=5&&r<N)F.rkm=r; } /* contract amount comes from the stored contract (n.con), never from the article text */ if(n&&n.con&&Number.isFinite(n.con.a)&&n.con.a>0){ F.won=money(n.con.a); if(Number.isFinite(n.con.y)&&n.con.y>0)F.cy=n.con.y; } F.d=g(/(\d+)일(?:을 쉰| 만에)/);
+  F.K=g(/(\d+)탈삼진/); F.age=g(/(\d{2})세/); F.rk=g(/(\d+)위/); if(F.rk!=null){ const r0=+F.rk, e=raceTextEq(r0), r=e.r, N=e.n; if(r>=5)F.rkl=r0; if(r<=4)F.rkh=r0; if(r>=5&&r<N)F.rkm=r0; } /* plan stage 7: a league rank read on the 10-club scale when split */ /* contract amount comes from the stored contract (n.con), never from the article text */ if(n&&n.con&&Number.isFinite(n.con.a)&&n.con.a>0){ F.won=money(n.con.a); if(Number.isFinite(n.con.y)&&n.con.y>0)F.cy=n.con.y; } F.d=g(/(\d+)일(?:을 쉰| 만에)/);
   m=x.match(/(?:^|[^가-힣])([가-힣]{3}) 감독(?=[:"( ])/); if(m&&!/(?:^|\s)[가-힣]{2} $/.test(x.slice(0,m.index)))F.M=m[1];
   m=x.match(/"([^"]{4,22}?)[.!]?"/); if(m)F.Q=m[1];
   return F; }
@@ -343,7 +343,7 @@ function retDiscComments(key,rd,tid){ const v={p:rd.p,n:rd.n,w:(+rd.w).toFixed(1
  Fan opinion tilts supportive vs critical; form and rank add their own lines. Lines a recent article of the same kind already showed are pushed down. */
 function fanCtxState(tid){ if(tid==null||!team(tid)||!G.sea||!G.sea.rec)return null; const L=((G.sea.tl||[])[tid]||[]).slice(-10); if(L.length<5)return null;
   const w=L.filter(x=>x[0]>0).length, l=L.filter(x=>x[0]<0).length, n=L.length; /* n: games looked at, draws included (Codex 12-06 #8) */ let s=0; const s0=L[L.length-1][0]; for(let i=L.length-1;i>=0&&s0!==0&&Math.sign(L[i][0])===Math.sign(s0);i--)s+=Math.sign(s0);
-  let rk=null; try{ const r=G.sea.rec[tid]; if(r&&r.w+r.l+(r.t||0)>=10)rk=rankOf(tid); }catch(e){} const o={w,l,s,n}; if(rk)o.rk=rk; const pr=prOf(tid), cap=G.legend?.cap?.[tid];
+  let rk=null; try{ const r=G.sea.rec[tid]; if(r&&r.w+r.l+(r.t||0)>=10)rk=rankOf(tid); }catch(e){} const o={w,l,s,n}; if(rk)o.rk=rk; try{ const ri=rk&&raceOn()?raceInfo(tid):null; if(ri&&ri.split){ o.rk=ri.rank; o.r10=ri.r10; o.lp=ri.lgN.replace(/\s*리그$/,'')||ri.lgN; } }catch(e){} /* plan stage 7: league rank and its 10-club scale when split */ const pr=prOf(tid), cap=G.legend?.cap?.[tid];
   if(Number.isFinite(pr?.fan))o.f=Math.round(pr.fan);
   else if(cap?.y===G.year&&cap.p!==cap.n)o.f=Math.round(clamp(50+(team(tid).pop-1)*30+cap.p-cap.n,0,100)); return o; }
 const NEWS_FORM={
@@ -354,9 +354,9 @@ const NEWS_FORM={
   fanHi:{pos:['요즘 프런트 일 잘한다는 말 나올 만하다','!올해는 구단 믿고 간다','팬들 사이 분위기 좋을 때 성적까지 따라와라'],mix:['팬 여론 좋을 때가 제일 조심할 때다']},
   fanLo:{neg:['!프런트는 팬들 목소리 듣고 있긴 하냐','~요즘 구단 기사는 다 변명처럼 들린다','팬들 등 돌리기 직전이다','이러다 직관 관중 확 빠진다'],wor:['팬 여론 이대로 가면 내년 시즌권 판매 걱정된다','구단이 뭔가 보여 줘야 할 시점이다'],mix:['결국 성적으로 말해야 여론도 돌아온다']}};
 const NEWS_FORM_OFF=new Set(['champ','runnerUp','regularFirst','retire','life','awardB','feat','drSum','retDisc']);
-function newsFormTopics(c,F,L){ const st=c&&c.st; if(!st||NEWS_FORM_OFF.has(c.bank))return []; const out=[]; const g=stGames(st); F.w10=st.w; F.l10=st.l; F.g10=g; if(st.rk)F.cr=st.rk;
+function newsFormTopics(c,F,L){ const st=c&&c.st; if(!st||NEWS_FORM_OFF.has(c.bank))return []; const out=[]; const g=stGames(st); F.w10=st.w; F.l10=st.l; F.g10=g; if(st.rk)F.cr=st.lp?st.lp+' '+st.rk:st.rk;
   if(g>=8&&st.w>=7)out.push(NEWS_FORM.hot); else if(g>=8&&st.l>=7)out.push(NEWS_FORM.cold);
-  if(st.rk&&st.rk<=2)out.push(NEWS_FORM.top); else if(st.rk&&st.rk>=9)out.push(NEWS_FORM.low);
+  if(st.rk&&(st.r10??st.rk)<=2)out.push(NEWS_FORM.top); else if(st.rk&&(st.r10??st.rk)>=9)out.push(NEWS_FORM.low);
   if(st.f!=null){ if(st.f>=72)out.push(NEWS_FORM.fanHi); else if(st.f<=35)out.push(NEWS_FORM.fanLo); }
   return out; }
 /* tone weights: outcome mood, then the club's fans (opinion) and form */

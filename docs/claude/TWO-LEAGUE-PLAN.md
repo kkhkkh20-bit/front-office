@@ -225,7 +225,7 @@
 - 손대지 않은 것: 감독 재임 `best`의 비교 기준(합산 순위), 연혁 차트 척도, `kboFinalOrder`·최종 순위(합산 유지 항목), `scnSettle`·편집기 목표(8단계). 사용자 업적 `fLead`·`double`·`turn`은 규칙 시험 없이 코드 확인만 했다.
 - 테스트 `[12-16 양대리그 6단계]` 넷: 섞인 저장(진출·1위·결과 문구·단장 기록·보관 소속), 개명 뒤 기록, 감독 횟수 변환 두 번·새 시즌 기록, 단장 경력 필드와 옛 행 읽기. UI: `tools/check-two-league-rec-1216-ui.cjs`(분리 시즌을 실제로 끝까지 치르고 결산한 저장으로 역사 탭·구단 화면 × 1366/390).
 
-### 7단계: 문구와 지구제 시상
+### 7단계: 문구와 지구제 시상 (완료 12-16, `two-league-s7-1216-ready`)
 - 감독·구단주 대사: `mgrSit`, `mgrScnCtx`, `mcfPlan`, `mcfStake`, `own_top`.
 - 기사·팬: `prAfterGame`, `prMonth`, `fanThreads`, `fanCtxState`, `newsBankFromText`, `galStandTbl`, `ivImportant`, `mdMgrGoal`, 95c 막판 순위 특집.
 - `regularTitleDaily`를 리그별 1위에 적용하고 "한국시리즈 직행" 문구를 뺀다.
@@ -235,6 +235,16 @@
 
 **테스트**: 분리 저장에서 문구 검색("5위", "5강", "나눔"), 두 번째 리그 수상자 표시.
 **위험**: 낮음. 새 소식은 `withRng`로 감싼다.
+
+**구현 메모(12-16)**
+- 도우미(`89c` 끝): `raceTextEq(r)`, `raceWords(s)`(분리 시즌에만 5강→가을야구, 5위 싸움→진출권 싸움, 5위권→진출권, 5위 안→진출권 안). `22_club_history`: `awLgSet(A,i)`(리그 i 시상을 한 시상 객체로, 2리그는 `A.L1`과 `A.L1.pred`), `awLgName(A,i)`(지구제면 "북부 리그 ", 아니면 빈 문자열). 기존 `awLgTag(A,S)`는 그대로.
+- 감독·구단주 대사: `mgrSit`에 `inP`·`lp`·`cutT`·`outT`를 두고 분리 시즌은 리그 순위·리그 선두 차·진출권 차(`raceInfo`). `mvSummary`, `mgrScnCtx`(라이벌은 같은 리그, 'rank'·'next' 선택지 문구, 'seat'는 `raceEqT>=7`), `own_top`(`r10<=3`), `mcfPlan`(`raceEq`). `mcfStake`는 이미 `raceEq`.
+- 기사·팬: `prAfterGame`(진출권), 미디어데이 순위(`raceEq`, `mdMgrGoal`에 10구단 척도 전달), `ivImportant`(`raceEq<=7`), `ps_prepare` 인터뷰 문구(분리 시즌은 리그 1위·가을야구), `fanCtxState`(리그 순위·척도), `newsBankFromText`(`raceTextEq`), `fFill` 출력에 `raceWords`, 팬 게시판 순위 글, `galStandTbl`(구단 갤러리는 자기 리그, 리그 갤러리는 두 리그와 리그 열), 95c 막판 순위 특집(리그별 1위 줄). `prMonth`는 2단계 `goalPlace`로 이미 리그 기준.
+- `regularTitleDaily`: 분리 시즌은 리그 1위 둘(`seedsL[i][0]`)에 각각 축하(구단주 한마디·팬 반응·인터뷰), 기록은 `P.regularTitleL[tid]`. 문구는 "북부 리그 1위", "1번 시드로 가을야구를 시작합니다"(한국시리즈 직행 없음). 모두 `psPrepareRun`(withRng) 안. 단일 리그 경로는 그대로.
+- 지구제 시상: `awLabels`(두 리그), `awPredict`(2리그 예상을 `A.L1.pred`에 저장, 예상 기사 한 건에 두 리그), `awPredLine`(골든글러브 적중은 두 리그 합산, 2리그 MVP 기사에도 적중 줄), `awRaceTop(y,kind,n,lg)`(리그별, 투타 겸업 `awTwLg`), `awRaceNews`(지구제는 리그마다 기사. 1리그는 옛 씨앗, 2리그는 `rngHash('awRace',...)`), `awbRace`(리그별 블록), 갤러리 MVP 레이스 글(우리 리그), `awBoard`(2리그도 예상 표시), `cerStages`(지구제는 두 리그 부문을 차례로, 이름 앞에 리그), `cerSheet` 결과 화면(두 리그 수상자, 골든글러브 둘), `cerStar` 트로피 그림은 이름 끝으로 판단, `awardHistView`, 시즌 결산 카드(`35_club` `resultBody0`). `awardsCompact`가 `A.L1` 후보도 같이 줄인다(전에는 2리그 후보가 그대로 남았다).
+- 올스타 편 이름 `asgVs(L)`("북부·남부 리그 대항", 전에는 "북부 리그·남부 리그 리그 대항"), 올스타전 중계 팀 이름·약칭과 경기 전 해설도 리그 이름. 협회 화면 도움말 구단 수는 `G.teams.length`. `standLg2`·`standDv` 아래 설명 문단을 (i) 도움말로 옮기고, `standDv` 우리 구단 줄에 와일드카드 경기 차(안이면 다음 팀과, 밖이면 와일드카드까지). 부문별 순위 제목에 분리 시즌이면 "양 리그 통합"(5번 결정 3). `allMeta` 문구 "서로 다른 10개 구단"(조건 그대로). `allTeams`는 이미 원년 구단 기준이라 그대로.
+- 손대지 않은 것: 창단 드래프트·대회처럼 늘 10구단인 화면의 "10개 구단" 문구, 기록 순위(통합 유지), 올스타 진영 키(`나눔`·`드림`, 저장 형식).
+- 테스트 `[12-16 양대리그 7단계]` 둘: 분리 시즌 감독 상황·문구 치환·팬 문맥·갤러리 순위표·올스타 이름(단일 리그는 그대로), 지구제 시즌 리그별 레이스·레이스 기사·예상(메인 난수 불변)·수상 목록·오래된 시상 정리. UI: `tools/check-two-league-text-1216-ui.cjs`(20구단 지구제: 순위표, 시상 레이스, 시상식 MVP·골든글러브, 시상 판, 시상 역대 × 1366/390).
 
 ### 8단계: 미검증 항목 확인과 정리
 - **미검증**

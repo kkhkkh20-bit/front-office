@@ -25,7 +25,7 @@ function fanThreads(before=Infinity,recordDaily=false){ const T=[]; const me=G.u
   /* 3) 이번 주 순위(정규시즌 중에만) */
   if(period()==='season')try{ const wk=Math.floor(G.day/7); const order=standingsNow(); const rk=order.findIndex(x=>x.tid===me)+1; const gp=(G.sea.rec[me].w+G.sea.rec[me].l);
     if(gp>=10){ const T2=gmTrend(); const weak=T2&&T2.weak?SLOTS_S[T2.weak.k]:'';
-      const bank=rk<=3?'rankTop':rk<=6?'rankMid':'rankLow'; add({id:'rk'+wk,d:wk*7,cat:'잡담',title:rk<=3?`${rk}위... 올해 진짜 다르다`:rk<=6?`현재 ${rk}위, 5강 가능하냐`:`${rk}위 실화냐`,body:'',tid:me,cm:fComments('rkc'+wk,bank,rk<=3?'pos':rk<=6?'mix':'neg',{n:rk,pos:weak},6,me,fa)}); } }catch(e){}
+      const sp=raceOn(), q=raceEq(me,rk), rt=sp?raceTxt(me,rk):rk+'위', bank=q<=3?'rankTop':q<=6?'rankMid':'rankLow'; /* plan stage 7: league place on the 10-club scale when split */ add({id:'rk'+wk,d:wk*7,cat:'잡담',title:q<=3?`${rt}... 올해 진짜 다르다`:q<=6?`현재 ${rt}, ${sp?'가을야구':'5강'} 가능하냐`:`${rt} 실화냐`,body:'',tid:me,cm:fComments('rkc'+wk,bank,q<=3?'pos':q<=6?'mix':'neg',{n:sp?(raceInfo(me)||{}).rank||rk:rk,pos:weak},6,me,fa)}); } }catch(e){}
   /* 4) 요즘 잘하는·못하는 우리 선수 */
   try{ const wk0=Math.floor(G.day/7); const HC=G.fanHC?.y===G.year?{w:{...G.fanHC.w}}:{w:{}};
     if(!HC.w[wk0]){ const L=playersOf(me).filter(p=>!p.isP&&p.l10&&p.l10.length>=6).map(p=>{ const a=p.l10; const ab=sum(a.map(x=>x[0])),h=sum(a.map(x=>x[1])),bb=sum(a.map(x=>x[3])),xb=sum(a.map(x=>x[5]||0)),sf=sum(a.map(x=>x[6]||0)),hp=sum(a.map(x=>x[7]||0)); return {p,ops:ab?obpOf({ab,h,bb,sf,hbp:hp})+(h+xb)/ab:0}; });

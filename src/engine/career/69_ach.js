@@ -67,7 +67,7 @@ const ACH=[
   {id:'noTax',c:'우승',n:'상한을 지키며',d:'이 게임에서 경쟁균형세를 한 번도 내지 않고 우승합니다.',r:{trust:2}},
   {id:'two',c:'경력',n:'두 구단 우승',d:'서로 다른 두 구단에서 우승합니다.',r:{rep:2},p:T=>[achTeamsWon(T).length,2]},
   {id:'allTeams',c:'경력',n:'전 구단 우승',d:'한 게임 안에서 여러 구단을 옮겨 다니며 원년 구단을 모두 우승시킵니다. 신생 구단은 세지 않습니다.',r:{rep:5,cash:1000,title:'전 구단 우승 단장'},p:T=>{const b=achFoundIds();return [achTeamsWon(T).filter(i=>b.includes(i)).length,b.length];},big:true},
-  {id:'allMeta',c:'경력',n:'리그 정복',d:'여러 게임에 걸쳐 10개 구단 모두로 한 번씩 우승합니다.',r:{cash:500,title:'리그 정복자'},p:()=>[achMetaTeamsWon().length,10],meta:true},
+  {id:'allMeta',c:'경력',n:'리그 정복',d:'여러 게임에 걸쳐 서로 다른 10개 구단으로 한 번씩 우승합니다.',r:{cash:500,title:'리그 정복자'},p:()=>[achMetaTeamsWon().length,10],meta:true},
   {id:'s10',c:'경력',n:'10시즌',d:'단장으로 10시즌을 보냅니다.',r:{trust:2},p:T=>[T.seasons,10]},
   {id:'s20',c:'경력',n:'20시즌',d:'단장으로 20시즌을 보냅니다.',r:{trust:2},p:T=>[T.seasons,20]},
   {id:'s30',c:'경력',n:'30시즌',d:'단장으로 30시즌을 보냅니다.',r:{title:'종신 단장'},p:T=>[T.seasons,30]},
