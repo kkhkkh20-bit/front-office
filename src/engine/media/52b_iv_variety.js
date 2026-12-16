@@ -15,7 +15,10 @@ function ivCtx(d){ const me=G.user, r=G.sea&&G.sea.rec&&G.sea.rec[me], L=((G.sea
   let rk=0; try{ rk=period()==='season'?(raceOn()?raceIdx(G.user,standingsNow()):uRank()):0; /* two leagues: league place (plan stage 4) */ }catch(e){} const t=(G.trades||[]).slice(-1)[0], nm=id=>G.players[id]?G.players[id].name:'';
   return {rec:r&&(r.w+r.l)?`${r.w}승 ${r.l}패`:'',g:r?r.w+r.l:0,w10:l10.filter(x=>x[0]>0).length,l10:l10.filter(x=>x[0]<0).length,n10:l10.length,rd:L.reduce((s,x)=>s+(x[1]||0)-(x[2]||0),0),rk,
     st:(()=>{ try{ return galStreak(me); }catch(e){ return 0; } })(),nm:P?P.name:'',mn:m&&!m.interim?m.name+' 감독':'감독',T:tshort(me),
-    tin:t?(t.gi||[]).map(nm).filter(Boolean)[0]||'':'',tout:t?(t.go||[]).map(nm).filter(Boolean)[0]||'':'',n:d&&d.n,y:G.year}; }
+    tin:t?(t.gi||[]).map(nm).filter(Boolean)[0]||'':'',tout:t?(t.go||[]).map(nm).filter(Boolean)[0]||'':'',n:d&&d.n,y:G.year,...ivMood(rk,l10)}; }
+/* 12-16: is there anything to be angry about? In season: low place, bad last 10 or a losing run. After the season: a bad season that was this GM's own (never the predecessor's) */
+function ivMood(rk,l10){ let bad=false, lastRk=0; try{ const per=period(); if(per==='season'){ const n=(G.teams||[]).length||10, st=galStreak(G.user); bad=rk>n*.6||l10.filter(x=>x[0]<0).length>=7||st<=-4; }
+  else { const S=ivSeasonSit(); lastRk=S.rk; bad=!S.late&&S.res==='bad'; } if(!lastRk){ const o=(G.last&&G.last.order)||[]; lastRk=o.findIndex(x=>(x&&x.tid!=null?x.tid:x)===G.user)+1; } }catch(e){} return {bad,lastRk}; }
 /* 받침에 맞춰 을(를)·이(가)·과(와)·은(는) 정리 */
 const IV_JO={'을(를)':['을','를'],'이(가)':['이','가'],'과(와)':['과','와'],'은(는)':['은','는']};
 function ivJo(s){ return String(s).replace(/([가-힣])(을\(를\)|이\(가\)|과\(와\)|은\(는\))/g,(m,ch,j)=>{ const b=(ch.charCodeAt(0)-0xAC00)%28>0; return ch+IV_JO[j][b?0:1]; }); }
@@ -50,20 +53,26 @@ const IV_QV={
   '감싸기|원칙|압박':[c=>`${c.nm} 선수와의 갈등, 어디까지 왔습니까?`,c=>`${c.nm} 문제를 어떻게 풀 생각입니까?`,c=>`${c.nm} 선수 측과 대화는 하고 있습니까?`],
   '한목소리|단장 몫|노코멘트':[c=>`이 사안에 대한 ${c.mn}의 생각은요?`,c=>`현장과 프런트 의견은 같습니까?`,c=>`감독도 같은 입장입니까?`]};
 /* reporter lead-ins */
-const IV_LEAD={cr:['단도직입적으로 묻겠습니다. ','쓴소리 하나 하겠습니다. ','팬들 사이에서 불만이 많습니다. ','솔직한 답을 듣고 싶습니다. ','돌려 말하지 않겠습니다. '],
+const IV_LEAD={cr:['단도직입적으로 묻겠습니다. ','쓴소리 하나 하겠습니다. ',c=>c.bad?'팬들 사이에서 불만이 많습니다. ':'','솔직한 답을 듣고 싶습니다. ','돌려 말하지 않겠습니다. '],
   fr:['요즘 고생 많으십니다. ','편하게 말씀해 주세요. ','팬들이 많이 응원하고 있습니다. ','바쁘신데 시간 내 주셔서 감사합니다. '],
   data:[c=>c.rec?`시즌 ${c.rec}, 득실차 ${ivSd(c.rd)}입니다. `:'',c=>c.n10>=5?`최근 10경기 ${c.w10}승 ${c.l10}패입니다. `:'',c=>c.rk?`현재 ${c.rk}위, `:'',c=>c.g?`${c.g}경기 치렀습니다. `:'']};
 function ivRepKind(rep){ if(!rep)return 'ne'; if(rep.field==='데이터 분석')return 'data'; return rep.style==='cr'?'cr':rep.style==='fr'?'fr':'ne'; }
+/* 12-16: the relationship colours the reporter too: a reporter on bad terms (under 30) asks like a critic, a close neutral one (70+) like a friend, a critic who is very close (80+) like a neutral */
+function ivRepMood(rep){ const k=ivRepKind(rep), r=rep&&rep.rel; if(r==null||k==='data')return k; if(r<30)return 'cr'; if(k==='ne'&&r>=70)return 'fr'; if(k==='cr'&&r>=80)return 'ne'; return k; }
+/* inauguration leads (a critic does not open with the fans' anger at the predecessor's season) */
+const IV_LEAD_K={gm_hire:{cr:['취임 첫날부터 날카로운 질문 드리겠습니다. ','기대 반, 우려 반이라는 말이 나옵니다. ','허니문은 짧습니다. '],fr:['취임 축하드립니다. ','새 출발을 응원합니다. ','첫 인터뷰에 응해 주셔서 감사합니다. '],data:[c=>c.lastRk?`지난 시즌 ${c.lastRk}위 팀입니다. `:'']}};
 const ivSig=q=>(q&&q.opts||[]).map(o=>o.tone).join('|');
-function ivBuild(k,d,rep){ d=d||{}; let qs=IV_NX.has(k)?ivSitQs(k,d):ivBuild0(k,d); if(!qs||!qs.length)return qs||[]; const c=ivCtx(d), rk=ivRepKind(rep);
-  qs=qs.map((q,i)=>{ const V=IV_QV[ivSig(q)]; let t=q.q; const r=ivR(k,G.year,G.day,i,ivSig(q));
-    if(V){ const L=[q.q,...V.map(f=>{ try{ return f(c)||''; }catch(e){ return ''; } }).filter(s=>s&&!/undefined|NaN|null/.test(s)).map(ivJo)]; t=L[Math.floor(r()*L.length)%L.length]; }
-    if(i===0||r()<.3){ const P=IV_LEAD[rk]; if(P&&r()<(rk==='ne'?0:.75)){ const lead=galPick(r,P); const s=typeof lead==='function'?lead(c):lead; if(s&&!t.startsWith(s))t=s+t; } }
-    return {...q,q:t}; });
+function ivBuild(k,d,rep){ d=d||{}; let qs=IV_NX.has(k)?ivSitQs(k,d):ivBuild0(k,d); if(!qs||!qs.length)return qs||[]; const c=ivCtx(d), rk=ivRepMood(rep);
+  /* 12-16 order by reporter: a critic opens with the pointed question (hard), a friendly one ends with it. Stable; only question sets whose every question is rated (season_end, gm_hire, stove) */
+  if(qs.every(q=>q.hard!=null)&&(rk==='cr'||rk==='fr')){ const H=q=>q.hard??1; qs=qs.map((q,i)=>[q,i]).sort((a,b)=>(rk==='cr'?H(b[0])-H(a[0]):H(a[0])-H(b[0]))||a[1]-b[1]).map(x=>x[0]); }
+  qs=qs.map((q,i)=>{ const V=q.qv||IV_QV[ivSig(q)]; let t=ivJo(q.q); const r=ivR(k,G.year,G.day,i,ivSig(q));
+    if(V){ const L=[t,...V.map(f=>{ try{ return (typeof f==='function'?f(c):f)||''; }catch(e){ return ''; } }).filter(s=>s&&!/undefined|NaN|null/.test(s)).map(ivJo)]; t=L[Math.floor(r()*L.length)%L.length]; }
+    if(i===0||r()<.3){ const P=(IV_LEAD_K[k]&&IV_LEAD_K[k][rk])||IV_LEAD[rk]; if(P&&r()<(rk==='ne'?0:.75)){ const lead=galPick(r,P); const s=typeof lead==='function'?lead(c):lead; if(s&&!t.startsWith(s))t=s+t; } }
+    const {qv,hard,...rest}=q; void qv; void hard; return {...rest,q:t}; });
   return qs; }
 /* answer-dependent follow-up: bridge line on the next question; aggressive reporters ask again after an evasive answer (once) */
 const IV_EVADE=new Set(['회피','노코멘트']);
-function ivBridge(v,o){ if(!v||!o)return; const nx=v.qs[v.i]; const rep=repById(v.repId), rk=ivRepKind(rep), r=ivR('br',v.id,v.i,o.tone);
+function ivBridge(v,o){ if(!v||!o)return; const nx=v.qs[v.i]; const rep=repById(v.repId), rk=ivRepMood(rep), r=ivR('br',v.id,v.i,o.tone);
   if(IV_EVADE.has(o.tone)&&rk==='cr'&&!v.rq&&v.i<=v.qs.length){ v.rq=1; v.qs.splice(v.i,0,{q:galPick(r,['대답을 피하시는군요. 그럼 다시 묻겠습니다. 팬들이 납득할 설명이 있습니까?','방금 답은 답이 아닌 것 같습니다. 한 번만 더 여쭙겠습니다.','그렇게 넘어가시면 기사에는 침묵으로 나갑니다. 정말 하실 말씀 없습니까?']),rq:1,
       opts:[['해명','"오해가 없도록 다시 말씀드리면, 구단은 분명한 계획을 갖고 있습니다."',ivFx(0,1)],['고수','"드릴 말씀은 이미 다 드렸습니다."',ivFx(-1,-1)],['사과','"답이 부족했습니다. 정리되는 대로 직접 설명드리겠습니다."',ivFx(1,0)]].map(([tone,t,fx])=>({tone,t:mySayTail(t,tone),fx}))}); return; }
   if(!nx||nx.rq||nx.br)return; const T=o.tone; let L=null;
