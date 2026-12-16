@@ -67,7 +67,7 @@ const {openSiteGame}=require('./lib/open-site-game.cjs');
     };
     const fail=async()=>console.log('ui',await page.evaluate(()=>[UI.sstep,UI.rse?.tab,UI.rse?.detail,UI.rse?.msg,UI.rs?.msg,UI.rs?.preview?.errors?.slice(0,3),UI.rs?.preview?.warnings?.slice(0,3),document.body.innerText.slice(0,300)]));
     try{
-      await snap('home');
+      await snap('home'); await button('rsTab','make');
       await page.locator('[data-rs-edit-file]').first().setInputFiles({name:'practice.xlsx',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',buffer:Buffer.from(content)});
       await page.waitForFunction(()=>!!UI.rse?.sheets&&!!UI.rse.simple);
       const original=await page.evaluate(()=>UI.rs.sel);
