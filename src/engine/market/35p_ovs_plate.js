@@ -18,7 +18,7 @@ function ovsPlateOn(lg,y=G.year){
 function ovsPlateBlank(y,l,c,stint,pitch,relief){
   const row={y,l,c,g:0,sim:1};
   if(stint!=null)row.stint=stint;
-  if(pitch)Object.assign(row,{outs:0,h:0,hr:0,bb:0,hbp:0,so:0,er:0,r:0,rp:relief?1:0});
+  if(pitch)Object.assign(row,{outs:0,h:0,hr:0,bb:0,hbp:0,so:0,er:0,r:0,rp:relief?1:0,gs:0,w:0,lo:0,sv:0,hld:0}); /* lo: losses (l is the league in compact rows) */
   else Object.assign(row,{pa:0,ab:0,h:0,d:0,tr:0,hr:0,bb:0,hbp:0,so:0,r:0,rbi:0,sf:0});
   return row;
 }
@@ -144,13 +144,13 @@ function ovsPlateSide(bats,arms,env,st,attack=null,defense=null){
     row.g++;
     if(attack){row.sb??=0;row.cs??=0;row.sh??=0;}
   }
-  const state={runs:0,outs:0,next:0,sb:0,cs:0,sh:0,advance:0,thrown:0,spOut:0};
+  const state={runs:0,outs:0,next:0,sb:0,cs:0,sh:0,advance:0,thrown:0,spOut:0,pRows,cur:null,T:null};
   const bases=[null,null,null],charge=[null,null,null],unearned=[false,false,false];
-  const score=(i,b)=>{ bases[i].r++;if(!unearned[i])charge[i].er++;else charge[i].ue=(charge[i].ue||0)+1;charge[i].r++;b.rbi++;state.runs++;bases[i]=charge[i]=null;unearned[i]=false; };
+  const score=(i,b)=>{ bases[i].r++;if(!unearned[i])charge[i].er++;else charge[i].ue=(charge[i].ue||0)+1;charge[i].r++;b.rbi++;state.runs++;if(state.T)state.T.run(state,charge[i]);bases[i]=charge[i]=null;unearned[i]=false; };
   const move=(from,to)=>{ bases[to]=bases[from];charge[to]=charge[from];unearned[to]=unearned[from];bases[from]=charge[from]=null;unearned[from]=false; };
   const add=(b,p)=>{ bases[0]=b;charge[0]=p; };
-  const homer=(b,p)=>{ b.h++;b.hr++;p.h++;p.hr++;for(let i=2;i>=0;i--)if(bases[i])score(i,b);b.r++;b.rbi++;p.er++;p.r++;state.runs++; };
-  const visit=p=>{ if(!seen.has(p)){p.g++;seen.add(p);} };
+  const homer=(b,p)=>{ b.h++;b.hr++;p.h++;p.hr++;for(let i=2;i>=0;i--)if(bases[i])score(i,b);b.r++;b.rbi++;p.er++;p.r++;state.runs++;if(state.T)state.T.run(state,p); };
+  const visit=p=>{ if(!seen.has(p)){p.g++;seen.add(p);} if(state.T&&state.cur!==p)state.T.enter(state,p); };
   const pa=(b,p)=>{ b.pa++;p.bf=(p.bf||0)+1; };
   const start=clamp(Math.round((arms[0].r.sta||50)*.18+7),13,21)+
     (defense?.t.hook==='quick'?-3:defense?.t.hook==='deep'?3:0);
@@ -228,6 +228,28 @@ function ovsPlateSide(bats,arms,env,st,attack=null,defense=null){
   state.tally=(a,other)=>{for(let i=0;i<OVS_PLATE_KEYS.length;i++){const k=OVS_PLATE_KEYS[i]; a[i]+=played.reduce((n,b)=>n+(b[k]||0),0)-prior[i];} a[12]+=other.outs;a[13]+=other.runs;a[14]++;};
   return state;
 }
+/* Starts and decisions from the simulated game (stat-lines 12-16; cafe "해외 리그 선수 기록 제대로"). Each side's pitchers pitch in the other
+   side's batting state, so a pitcher's lead = his club's runs minus the batting club's runs. Winner: the batting club's pitcher of record when it
+   took the lead for good (a starter needs 5 innings, else the first reliever); loser: the pitcher charged with that go-ahead run. Save: the
+   winning club's finisher (not its starter or the winner) who came in leading by 1~3, or leading and got 9+ outs. Hold: any other reliever who came
+   in leading by 1~3 and left still leading, without a decision. No draws. A season row made before these columns (gs missing) is first filled once
+   from its own line (lineFill, seeded by the row), then counts on. */
+const OVS_DEC=['gs','w','lo','sv','hld']; /* lo = losses: l is the league in compact rows */
+function ovsDecInit(row){ if(!row||row.gs!=null)return row; const f=row.g&&row.outs?lineFill(row,true,['ovs-dec-init',row.y,row.l??row.lvl,row.c??'',row.stint??'',row.g,row.outs,row.er]):null; for(const k of OVS_DEC)if(row[k]==null)row[k]=f?f[k==='lo'?'l':k]:0; return row; }
+function ovsDecTrack(home,away){ const other=X=>X===home?away:home, lead=X=>other(X).runs-X.runs;
+  const T={ent:new Map(),go:{},
+    enter(X,p){ const prev=X.cur; if(prev){ const e=T.ent.get(prev); if(e&&e.x==null)e.x=lead(X); } X.cur=p; if(!T.ent.has(p))T.ent.set(p,{n:lead(X),x:null,o:p.outs,X}); },
+    run(X,charged){ if(X.runs-1===other(X).runs){ const O=other(X); T.go[X===home?'h':'a']={w:O.cur||O.pRows[0],l:charged}; } } };
+  home.T=away.T=T; return T; }
+function ovsDecide(home,away,T){ for(const X of [home,away]){ const e=T.ent.get(X.cur); if(e&&e.x==null)e.x=lead0(X); }
+  function lead0(X){ return (X===home?away:home).runs-X.runs; }
+  for(const p of T.ent.keys())ovsDecInit(p); for(const X of [home,away])if(X.pRows[0]&&T.ent.has(X.pRows[0]))X.pRows[0].gs++;
+  const win=home.runs>away.runs?'h':away.runs>home.runs?'a':null; let wp=null, lp=null, svp=null;
+  if(win){ const W=win==='h'?away:home, L=W===home?away:home, g=T.go[win], sp=W.pRows[0]; wp=g?.w||sp; lp=g?.l||L.pRows[0];
+    if(wp===sp&&W.spOut<15){ const rel=[...T.ent.entries()].find(([p,e])=>e.X===W&&p!==sp); if(rel)wp=rel[0]; }
+    if(wp){ ovsDecInit(wp); wp.w++; } if(lp&&lp!==wp){ ovsDecInit(lp); lp.lo++; }
+    const f=W.cur, e=T.ent.get(f); if(f&&f!==sp&&f!==wp&&e&&e.n>0&&(e.n<=3||f.outs-e.o>=9)){ f.sv++; svp=f; } }
+  for(const [p,e] of T.ent){ if(p===e.X.pRows[0]||p===e.X.cur||p===wp||p===lp||p===svp)continue; if(e.n>0&&e.n<=3&&e.x>0)p.hld++; } }
 function ovsPlateDay(lg,L){
   const C=L.cur,gm=C.gm,day=G.day,clubs=ovsPlateGroups(lg,C.y),ev=OVS_ENV[lg],st=wpsSt(lg),out=[];
   if(gm.rules===1)return ovgmPlayDay(lg,C,clubs);
@@ -238,9 +260,9 @@ function ovsPlateDay(lg,L){
     for(let i=0;i+1<ord.length;i+=2){
       const h=ord[i],a=ord[i+1],H=ovsPlateTeam(clubs[h],gm.sp[h]++,lg),A=ovsPlateTeam(clubs[a],gm.sp[a]++,lg);
       for(const [team,c] of [[H,h],[A,a]])for(const p of [...team.bat,...team.arms])ovsPlateLine(p,lg,c,C.y);
-      const home=ovsPlateSide(H.bat,A.arms,ev,st),away=ovsPlateSide(A.bat,H.arms,ev,st);
+      const home=ovsPlateSide(H.bat,A.arms,ev,st),away=ovsPlateSide(A.bat,H.arms,ev,st),dk=ovsDecTrack(home,away);
       for(let n=1;n<=18;n++){away.inning();home.inning();if(n>=9&&home.runs!==away.runs)break;}
-      if(home.runs===away.runs)home.walkoff();
+      if(home.runs===away.runs)home.walkoff();ovsDecide(home,away,dk);
       const win=home.runs>away.runs;
       gm.W[win?h:a]++;gm.Lo[win?a:h]++;gm.RS[h]+=home.runs;gm.RA[h]+=away.runs;gm.RS[a]+=away.runs;gm.RA[a]+=home.runs;
       home.tally(gm.tot[h],away);away.tally(gm.tot[a],home);
@@ -319,7 +341,7 @@ function ovgmGame(lg,C,clubs,h,a,post=null){
     ovgmBatPitcher(H,lg,C.y,h);ovgmBatPitcher(A,lg,C.y,a);
   }
   const hp=ovgmMatchPlan(lg,h),ap=ovgmMatchPlan(lg,a);
-  const home=ovsPlateSide(H.bat,A.arms,env,st,hp,ap),away=ovsPlateSide(A.bat,H.arms,env,st,ap,hp);
+  const home=ovsPlateSide(H.bat,A.arms,env,st,hp,ap),away=ovsPlateSide(A.bat,H.arms,env,st,ap,hp),dk=ovsDecTrack(home,away);
   const auto=!post&&(lg==='MLB'||lg==='AAA'),draw=post?post.draw:!auto,max=draw?12:30;
   let inning=1;
   for(;inning<=max;inning++){
@@ -332,6 +354,7 @@ function ovgmGame(lg,C,clubs,h,a,post=null){
   // The American leagues always play to a decision. Keep the legacy safety
   // valve for a tied 30th inning. Japan and Taiwan can finish level.
   if(!draw&&home.runs===away.runs)home.walkoff();
+  ovsDecide(home,away,dk);
   const result=[h,a,home.runs,away.runs,H.sp.id,A.sp.id,Math.min(inning,max)];
   gm.tactics??={};
   for(const [c,side,other] of [[h,home,away],[a,away,home]]){
