@@ -67,7 +67,7 @@ function aiDevYouth0(t){ const D=aiDevPlan(t),P=aiDevPolicy(t); if(!D||!freeOpen
 /* Development coaching uses the real monthly coach market, its candidate
    competition and ordinary replacement severance. Supplemental offers prefer
    Futures/development seats and can use the same 0..30% salary offers as a GM. */
-function aiDevCoach(t){ if(WORLD_BUILD||!t||t.id===ME())return null; return withRng(rngHash('aiDevCoach',t.id,G.day),()=>aiDevCoach0(t)); }
+function aiDevCoach(t){ if(WORLD_BUILD||!t||t.id===ME()||staffOff())return null; return withRng(rngHash('aiDevCoach',t.id,G.day),()=>aiDevCoach0(t)); }
 function aiDevCoach0(t){ const D=aiDevPlan(t),P=aiDevPolicy(t),C=G.coach?.[t.id]; if(!D||!C||P.pl==='tight'||t.coachHireM===G.year*100+dobj(G.day).m||!aiDevYoung(t).length||D.actions.some(a=>a.k==='coach'))return null;
   const keys=P.build?['fm','fp','fb','dc','pc','bc']:['fp','fb','dc','fm','pc','bc'],room=aiDevRoom(t)-aiDevProgramReserve(t);
   const L=(G.cmarket||[]).filter(c=>keys.includes(c.role)).map(c=>{const cur=C[c.role],gain=effC({...c,clan:null},t.id,'dv',1)-effC(cur,t.id,'dv',1),sev=cur?coachSev(cur):0;return {c,cur,gain,sev};}).filter(x=>x.gain>=(P.build?6:10)&&cmMarketCanHire(t.id,x.c,x.cur,dobj(G.day).m>=11||dobj(G.day).m<=2)&&!(cmVal(x.c)>=128&&G.cmTaken?.m===G.year*100+dobj(G.day).m&&G.cmTaken.top>=2)&&x.sev+x.c.sal*2<=room).sort((a,b)=>(b.gain*3+(keys.length-keys.indexOf(b.c.role)))-(a.gain*3+(keys.length-keys.indexOf(a.c.role)))||a.c.id-b.c.id);
@@ -81,7 +81,7 @@ function aiDevCoach0(t){ const D=aiDevPlan(t),P=aiDevPolicy(t),C=G.coach?.[t.id]
    before it) looks at every 1st-team seat each month and replaces a coach when a clearly better one is on the market. Same market, rules, contest, salary offers
    (0..30%) and severance as our club (cmMarketCanHire, coachCanHire, cmCanPay, cmContest, cmAiTake); paid from the same cash-backed budget as development. */
 const AI_WIN_ROLES=['hc','pc','bc','bp','cc','dc','rc','cn','tc','ab','r1'];
-function aiWinCoach(t){ if(WORLD_BUILD||!t||t.id===ME())return null; return withRng(rngHash('aiWinCoach',t.id,G.day),()=>aiWinCoach0(t)); }
+function aiWinCoach(t){ if(WORLD_BUILD||!t||t.id===ME()||staffOff())return null; return withRng(rngHash('aiWinCoach',t.id,G.day),()=>aiWinCoach0(t)); }
 function aiWinCoach0(t){ const D=aiDevPlan(t),lv=aiWinLv(t),C=G.coach?.[t.id],m=dobj(G.day).m,off=m>=11||m<=2,mk=G.year*100+m; if(!D||!C||!lv||t.coachHireM===mk)return null;
   if(D.actions.filter(a=>a.k==='wcoach').length>=(lv===2?(HARD()?3:2):1))return null; const room=aiDevRoom(t)-aiDevProgramReserve(t); if(room<=0)return null;
   const L=(G.cmarket||[]).filter(c=>AI_WIN_ROLES.includes(c.role)).map(c=>{const cur=C[c.role],gain=effC({...c,clan:null},t.id,'sk',1)-effC(cur,t.id,'sk',1),sev=cur?coachSev(cur):0;return {c,cur,gain,sev};})

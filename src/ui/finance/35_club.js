@@ -219,7 +219,7 @@ function gameSettingsView({psc,ivf,dif,ret,scl},col){
   if(old){
     const legacy={
       run:()=>advSetCard()+stopCard()+castDefCard()+jobOfferCfgCard()+guideCfgCard(),
-      rule:()=>psc+ivf+dif+pace()+editor()+ret+trHintCfgCard(),
+      rule:()=>psc+ivf+dif+staffOffCard()+pace()+editor()+ret+trHintCfgCard(),
       view:()=>foSkinCard()+fullCard()+moneyViewCard()+menu()+decorPhotosCard()+scl+teamNameCard()+secretary()+cosmCard()+bdayCfgCard()
     };
     body=pc?`<div class="setx setp panel-flow cfg-scroll">${col('진행',legacy.run())+col('경기·규칙',legacy.rule())+col('표시·구단 이름',legacy.view())}</div>`:
@@ -229,7 +229,7 @@ function gameSettingsView({psc,ivf,dif,ret,scl},col){
       view:()=>pc?[foSkinPicker()+foRatingCard()+scl+moneyViewCard(),foBackground.card()+decorPhotosCard(),menu()+fullCard()]:[foSkinCard()],
       menu:()=>[menu()+scl+moneyViewCard()+fullCard()+decorPhotosCard()],
       run:()=>[stopCard()+(pc?'':castDefCard()),advSetCard()+(pc?castDefCard():'')+jobOfferCfgCard()+guideCfgCard()+bdayCfgCard()],
-      rule:()=>[psc+ivf+trHintCfgCard(),dif+pace()+ret],
+      rule:()=>[psc+ivf+trHintCfgCard(),dif+staffOffCard()+pace()+ret],
       team:()=>[teamNameCard(pc),secretary()+cosmCard()+editor()]
     };
     body=`<div class="cfg-scroll cfg-page-${key}"><div class="cfg-grid cfg-${key}">${groups[key]().map(c=>`<div class="cfg-column">${c}</div>`).join('')}</div></div>`;

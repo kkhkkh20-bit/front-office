@@ -95,7 +95,7 @@ function gmStaffOf(tid,me){ const L=[], m=G.mgr&&G.mgr[tid], C=G.coach&&G.coach[
   const S=me?{sc:G.scouts||[],an:anaList()}:(G.lgStaff&&G.lgStaff[tid])||{};
   for(const s of S.sc||[])L.push({kind:'scout',s}); for(const s of S.an||[])L.push({kind:'analyst',s}); return L; }
 /* g: 떠나는 단장(AI 단장 객체 또는 'me'). 사임한 사람 목록 */
-function gmLoyalLeave(tid,g,why){ const gk=gmFolKey(g); if(!gk||!team(tid))return []; const me=gk==='me';
+function gmLoyalLeave(tid,g,why){ const gk=gmFolKey(g); if(!gk||!team(tid)||staffOff())return []; const me=gk==='me';
   const go=gmStaffOf(tid,me).map(x=>({...x,p:gmLoyP(x.s,x.kind,tid,gk)})).filter(x=>x.p>0&&R()<x.p).sort((a,b)=>b.p-a.p).slice(0,LOY_N);
   const nm=me?(meName()||'단장'):g.name; const S=me?null:G.lgStaff&&G.lgStaff[tid];
   for(const x of go){ const s=x.s; s.gmFol={k:gk,y:G.year,d:G.day,from:tid,nm};

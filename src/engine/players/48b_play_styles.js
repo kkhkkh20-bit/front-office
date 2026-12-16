@@ -144,7 +144,7 @@ function playStyleEvent(side,p,k,n=1){
 }
 function playStyleSteal(s,r,value,pi){
   if(!playStyleHas(r,'steal')||pi===0||pi===2||gpLevel(s,'st')===0)return value;
-  let small=50; try{ small=mgrOf(s.tid)?.small??50; }catch(e){}
+  let small=50; try{ small=mgrFx(s.tid)?.small??50; }catch(e){}
   return value*(1.26+clamp(small,0,100)*.0016);
 }
 /* Review 12-12: a slide (and its injury exposure) happens only on a real double-play try at 2nd (u<chance).
@@ -334,7 +334,7 @@ const PS_NEG={argue:1}; /* always a cost (FM: argues with officials) */
 function playStyleGuide(k){ const req=(PS_REQ[k]||[]).map(x=>PS_RL[x]).join('·'), pos=PS_POS[k];
   return [req&&'필요 능력치: '+req+' (부족하면 오히려 손해)',PS_NEG[k]&&'항상 손해를 보는 특성입니다',pos?.g&&'잘 맞는 자리: '+pos.g,pos?.b&&'안 맞는 자리: '+pos.b,PS_PLAN[k]&&'운영 방침: '+PS_PLAN[k],PS_SYN[k]&&'조합: '+PS_SYN[k]].filter(Boolean); }
 /* Club plan / manager style clash shown in the 경기 운영 menu (plan levels: tac.bu / tac.st 0 restrained, 2 aggressive). */
-function playStylePlanClash(p,tid){ if(!p||p.isP||tid==null)return ''; let tac=null, sm=50; try{ tac=tacOf(tid); }catch(e){} try{ sm=mgrOf(tid)?.small??50; }catch(e){}
+function playStylePlanClash(p,tid){ if(!p||p.isP||tid==null)return ''; let tac=null, sm=50; try{ tac=tacOf(tid); }catch(e){} try{ sm=mgrFx(tid)?.small??50; }catch(e){}
   const a=playStyles(p);
   if(a.includes('buntPref')&&(tac?.bu===0||sm<35))return '번트 선호 · 번트를 아끼는 운영 방침과 맞지 않습니다';
   if(a.includes('steal')&&tac?.st===0)return '도루 선호 · 도루를 아끼는 운영 방침과 맞지 않습니다';

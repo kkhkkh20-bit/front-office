@@ -14,13 +14,13 @@ function medCoachRowHtml(k,farm){ const c=coachesOf(G.user)[k], l=CROLE[k].l;
   return `<div class="mdp-r" data-coach-med="${k}"><div class="mdp-h">${avImg({persona:'coach',pid:c.id,name:c.name,age:c.age,team:G.user})}<div><b>${esc(c.name)}</b> <span class="small muted">${c.age}세</span><span class="small">${esc(l)}</span><span class="small muted">계약 ${c.yrs}년 남음 · 연 ${money(c.sal)}</span></div></div>
     <div class="mdp-abs">${COACH_MED_KEYS.map(key=>[coachAbLabel(key),coachAbValue(key,a[key])]).map(([n,v])=>`<span class="mdp-ab"><i>${n}</i><b class="${v>=65?'good':v<45?'warn':''}">${v}</b></span>`).join('')}</div><ul class="mdp-fx">${fx.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>
     <div class="mdp-act"><button class="btn small" data-a="go" data-v="staff:coach">코치진에서 관리</button></div></div>`; }
-function medDeptHtml(){ if(!medOn())return '';
+function medDeptHtml(){ if(!medOn())return ''; if(staffOff())return `<p class="keep">의무·트레이닝 파트 · ${esc(STAFF_OFF_MSG.replace(/\.$/,''))} · <button class="lnk" data-a="staffOffCfg">설정에서 켜기</button></p>`;
   const msg=UI.medMsg?`<div class="note">${esc(UI.medMsg)}</div>`:'';
   return `<section class="mdp"><h3>의무·트레이닝 파트 <em>${MEDKEYS.filter(k=>medSeat(G.user,k)).length+['cn','fn','rh'].filter(k=>coachesOf(G.user)[k]).length}/5명</em> <span class="small muted">연봉 ${money(medSal(G.user))}(팀닥터·트레이너)</span></h3>${msg}
     ${MEDKEYS.map(medRowHtml).join('')}${medCoachRowHtml('cn')}${medCoachRowHtml('fn',true)}${medCoachRowHtml('rh')}
     ${UI.medMkt?medMktHtml(UI.medMkt):''}</section>`; }
 /* candidate list: role filter k ('md'|'at'|'all') */
-function medMktHtml(k){ if(!medOn())return ''; const L=(G.medSt.mkt||[]).filter(c=>k==='all'||c.role===k).sort((a,b)=>a.role.localeCompare(b.role)||medDom(b)-medDom(a)||a.sal-b.sal);
+function medMktHtml(k){ if(!medOn()||staffOff())return ''; const L=(G.medSt.mkt||[]).filter(c=>k==='all'||c.role===k).sort((a,b)=>a.role.localeCompare(b.role)||medDom(b)-medDom(a)||a.sal-b.sal);
   const yrs=UI.medYrs||2, cur=r=>medSeat(G.user,r);
   return `<div class="mdp-mkt"><div class="row between"><b>${k==='all'?'의무·트레이닝 후보':esc(MEDROLE[k].l)+' 후보'} ${L.length}명</b><span class="seg">${[1,2,3].map(y=>`<button data-a="medYrs" data-v="${y}" class="${yrs===y?'on':''}">${y}년</button>`).join('')}</span></div>
     <div class="mdp-pin">${(k==='all'?MEDKEYS:[k]).map(r=>{ const o=cur(r); return o?`<div class="mdp-c mdp-cur">${avImg({persona:'staff',pid:o.id,age:o.age,name:o.name})}<div><span class="small muted">현재 ${esc(MEDROLE[r].l)}</span><b>${esc(o.name)}</b><span class="mdp-abs">${medAbChips(o)}</span></div><span class="small muted">연 ${money(o.sal||0)}</span></div>`:`<div class="mdp-c mdp-cur"><span></span><div><span class="small muted">현재 ${esc(MEDROLE[r].l)}</span><b class="bad">빈자리</b></div><span></span></div>`; }).join('')}</div>

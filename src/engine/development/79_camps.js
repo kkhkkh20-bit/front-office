@@ -21,7 +21,7 @@ function misbehaveMonth(){ const per=period(); if(per==='off'&&dobj(G.day).m===1
 const FCAMP={skill:'기술 훈련',pitch:'구종 개발',conv:'포지션 전환'};
 const CAMP_AMT={spring:{balance:.4,skill:.65,fitness:.18,game:.18},fall:{skill:.55,pitch:.32,conv:.28}}, WINTER_F=.7; /* 겨울 성장의 4분의 1을 캠프로 옮겨 한 해 총성장은 예전과 비슷하게 */
 /* 다른 구단 캠프 방향: 감독 육성 성향과 구단 계획으로 정한다(우리가 고르는 네 가지와 같은 선택지·같은 효과). 해마다 구단·연도로 고정된 해시라 공용 난수를 건드리지 않는다 */
-function campFocusAi(tid,kind){ const m=mgrOf(tid); if(kind==='fall')return 'skill'; if(m&&(m.youth||50)>=58)return 'skill'; const t=G.teams&&G.teams[tid], pl=t?planOf(t):null, u=u01('campF'+G.year,tid);
+function campFocusAi(tid,kind){ const m=mgrFx(tid); if(kind==='fall')return 'skill'; if(m&&(m.youth||50)>=58)return 'skill'; const t=G.teams&&G.teams[tid], pl=t?planOf(t):null, u=u01('campF'+G.year,tid);
   if(pl==='build')return u<.5?'skill':'balance'; if(pl==='win')return u<.3?'game':u<.55?'fitness':'balance'; if(pl==='tight')return u<.4?'fitness':'balance'; return u<.15?'game':u<.3?'fitness':'balance'; }
 function addPitch(p,q){
   // Keep the existing camp draw sequence. A full editor list must remain editable.

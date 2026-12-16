@@ -61,15 +61,15 @@ function medHireWhy(tid,c,years){ if(!c)return '후보가 없습니다.'; if(!(y
 function medPut(tid,c,years,why){ const S=G.medSt, X=S.t[tid]=S.t[tid]||{}, old=X[c.role]; S.mkt=S.mkt.filter(x=>x.id!==c.id);
   if(old){ const pay=medSev(old); if(pay)ledger(tid,'coach',pay,{ho:'의무 스태프 정산'}); medHist(old,tid,'계약 종료',why||'교체'); old.yrs=0; if(old.age<MED_RET_AGE-1)S.mkt.push(old); }
   c.yrs=years; c.sgY=G.year; X[c.role]=c; medHist(c,tid,'영입',`${years}년 · 연 ${money(c.sal)}`); return old; }
-function medHire(id,years){ if(G.unemp)return '구단을 맡고 있지 않습니다.'; if(!medOn())return '의무 파트가 아직 꾸려지지 않았습니다.'; years=Math.round(+years); const c=G.medSt.mkt.find(x=>x.id===id);
+function medHire(id,years){ if(staffOff())return STAFF_OFF_MSG; if(G.unemp)return '구단을 맡고 있지 않습니다.'; if(!medOn())return '의무 파트가 아직 꾸려지지 않았습니다.'; years=Math.round(+years); const c=G.medSt.mkt.find(x=>x.id===id);
   const why=medHireWhy(G.user,c,years); if(why)return why; const old=medPut(G.user,c,years,'단장 결정에 따른 교체');
   addLog(`${MEDROLE[c.role].l}(으)로 ${c.name}을(를) ${years}년 연 ${money(c.sal)}에 영입했습니다.${old?` 기존 ${old.name}와(과) 결별했습니다(정산 ${money(medSev({...old,yrs:old.yrs}))}).`:''}`); return ''; }
-function medFire(role){ if(G.unemp||!medOn())return '구단을 맡고 있지 않습니다.'; const X=G.medSt.t[G.user], c=X&&X[role]; if(!c)return '그 자리에 사람이 없습니다.';
+function medFire(role){ if(staffOff())return STAFF_OFF_MSG; if(G.unemp||!medOn())return '구단을 맡고 있지 않습니다.'; const X=G.medSt.t[G.user], c=X&&X[role]; if(!c)return '그 자리에 사람이 없습니다.';
   const pay=medSev(c); if(pay)ledgerMe('coach',pay); X[role]=null; medHist(c,G.user,'계약 종료','단장 해임'); c.yrs=0; if(c.age<MED_RET_AGE-1)G.medSt.mkt.push(c);
   addLog(`${MEDROLE[role].l} ${c.name}을(를) 내보냈습니다(잔여 연봉 정산 ${money(pay)}).`); return ''; }
 function medExtTerms(role){ const c=medSeat(G.user,role); if(!c)return null; const sal=round5(Math.max(c.sal,medSalOf(c.role,medDom(c),0))*1.05);
   return {c,add:2,sal,why:c.yrs>=3?'계약이 3년 넘게 남아 있어 지금은 연장하지 않습니다.':c.age>=MED_RET_AGE-2?'은퇴를 앞두고 있어 연장하지 않습니다.':''}; }
-function medExtend(role){ const T=medExtTerms(role); if(!T)return '그 자리에 사람이 없습니다.'; if(T.why)return T.why; const c=T.c; c.yrs+=T.add; c.sal=T.sal; medHist(c,G.user,'연장 계약',`${T.add}년 · 연 ${money(c.sal)}`);
+function medExtend(role){ if(staffOff())return STAFF_OFF_MSG; const T=medExtTerms(role); if(!T)return '그 자리에 사람이 없습니다.'; if(T.why)return T.why; const c=T.c; c.yrs+=T.add; c.sal=T.sal; medHist(c,G.user,'연장 계약',`${T.add}년 · 연 ${money(c.sal)}`);
   addLog(`${MEDROLE[role].l} ${c.name}와(과) ${T.add}년 연장했습니다(연 ${money(c.sal)}).`); return ''; }
 /* ---- AI: same people, same market. Room from budget (prevention tier, plan, cash), raised by contention and injury load;
    vacancies are filled the same day; upgrades monthly when a clearly better affordable candidate exists. Deterministic. ---- */
@@ -97,7 +97,7 @@ function medDaily(){ if(typeof WORLD_BUILD!=='undefined'&&WORLD_BUILD)return; if
   const mk=o.y*100+o.m; let up=false; if(S.mon!==mk){ S.mon=mk; up=true; S.mkt=S.mkt.filter(c=>!(medU('leave',mk,c.id)<.15)); S.mkt=S.mkt.filter(c=>{ if(!c.ob)return true; try{ const ob=(G.ob||[]).find(x=>x.id===c.ob); return !ob||obWhere(ob).k==='free'; }catch(e){ return true; } }); medMktFill(String(mk)); }
   for(const t of G.teams)if(t.id!==me)medAiTeam(t.id,up); }
 /* ---- effect values ---- */
-function medAb(tid,k,ab){ if(!medOn())return 55; if(tid==null)return 55; const c=medSeat(tid,k); return c?c.ab[ab]:45; }
+function medAb(tid,k,ab){ if(!medOn()||staffOff())return 55; if(tid==null)return 55; const c=medSeat(tid,k); return c?c.ab[ab]:45; }
 function medEarlyP(tid){ return clamp(.1+(medAb(tid,'md','dx')-55)*.005,.02,.22)+(HOSP[medOf(tid).hosp]&&HOSP[medOf(tid).hosp].dx?.03:0); }
 /* serious non-contact injuries (21+ days) caught early. Keyed only on the injury decision key: the same roll after a reload */
 function medEarly(p,k,ctx){ if(!medOn()||p.team==null||milServing(p))return 1; const I=INJ[k]; if(!I||I.ev||I.d[0]<21||ctx.cz&&ctx.k)return 1;
@@ -109,7 +109,7 @@ function medRehabV(tid){ let rh=55; try{ rh=coachRehabV(tid); }catch(e){} if(!me
 function medRecurV(tid){ let rh=55; try{ rh=coachRehabV(tid); }catch(e){} if(!medOn()||tid==null)return rh; return rh*.6+medAb(tid,'at','trt')*.4; }
 /* S&C: the conditioning seats. 근력 강화 is derived from the coach's ratings (no stored field, no RNG) */
 function cStr(c){ const a=cAb(c); return clamp(Math.round(a.sta*.55+a.pow*.25+a.teach*.2+hn('cstr',String(c.id))*4),25,85); }
-function medSncV(tid,farm){ if(tid==null||!G.coach||!G.coach[tid])return 55; const c=coachesOf(tid)[farm?'fn':'cn']; if(!coachActiveNow(c))return 45; let q=1; try{ q=staffQuality(c,'coach',tid); }catch(e){} return clamp((cStr(c)*.6+cAb(c).sta*.4)*q,25,90); }
+function medSncV(tid,farm){ if(tid==null||!G.coach||!G.coach[tid]||staffOff())return 55; const c=coachesOf(tid)[farm?'fn':'cn']; if(!coachActiveNow(c))return 45; let q=1; try{ q=staffQuality(c,'coach',tid); }catch(e){} return clamp((cStr(c)*.6+cAb(c).sta*.4)*q,25,90); }
 /* late season (Aug 1 on): fatigue gain of a game */
 function medFatF(tid){ if(!medOn()||tid==null)return 1; const o=dobj(G.day); if(o.m<8)return 1; return clamp(1-(medSncV(tid)-55)/500,.95,1.04); }
 /* strength growth: pow/stf training value blends in the S&C strength value (12%) */

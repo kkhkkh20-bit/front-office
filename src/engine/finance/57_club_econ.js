@@ -35,7 +35,7 @@ for(const F of Object.values(FACI))if(!F.max)for(let lv=4;lv<=FAC_MAX;lv++)F.day
 
 /* --- 선행 조건 --- */
 const FAC_PRE={base:3,dv:52,trk:3};
-function facCoachDv(tid){ const C=coachesOf(tid), L=Object.values(C).filter(c=>c&&Number.isFinite(c.dv)).map(c=>c.dv); return L.length?sum(L)/L.length:40; }
+function facCoachDv(tid){ if(staffOff())return STAFF_AVG; const C=coachesOf(tid), L=Object.values(C).filter(c=>c&&Number.isFinite(c.dv)).map(c=>c.dv); return L.length?sum(L)/L.length:40; }
 function facPre(tid,k,lv){ const S=facSt(tid); if(!S||!S.it)return ''; const it=S.it;
   if(lv>=4&&FACK.filter(x=>x!==k&&(it[x]||0)>=2).length<FAC_PRE.base)return '기반 시설이 먼저입니다. 다른 시설 세 곳 이상을 2단계로 올려야 합니다.';
   if(lv>=5){ if(k==='lab'){ if(anaPow('trk',tid)<FAC_PRE.trk)return '장비를 다룰 트래킹 분석원이 먼저 필요합니다.'; }

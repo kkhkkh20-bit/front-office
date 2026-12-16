@@ -65,7 +65,7 @@ const sprcCal=()=>{ const y=sprcYear(); return G.cal&&G.cal.y===y?G.cal:{y,camp:
 const sprcOpen=()=>{ const c=sprcCal(),o=dobj(G.day); return !!G.cal&&G.day<c.camp&&(o.m===1||(o.y<G.year&&o.m>=11||o.m>=11&&G.last&&G.last.y===G.year)); };
 function sprcInit(){ const y=sprcYear(); if(G.scp&&G.scp.y===y)return G.scp; const prev={}; if(G.scp&&G.scp.t)for(const k in G.scp.t){ const P=G.scp.t[k]; if(P&&P.s1)prev[k]={s1:P.s1,s2:P.s2}; }
   G.scp={y,t:{},prev,pgS:{}}; return G.scp; }
-function sprcPlan(tid){ const S=sprcInit(); if(!S.t[tid]){ const m=G.mgr[tid]; S.t[tid]={s1:null,s2:null,int:sprcMgrPref(m),pgN:6,pgLv:'mix',fail:{},c:0}; } return S.t[tid]; }
+function sprcPlan(tid){ const S=sprcInit(); if(!S.t[tid]){ const m=staffOff()?mgrFx(tid):G.mgr[tid]; S.t[tid]={s1:null,s2:null,int:sprcMgrPref(m),pgN:6,pgLv:'mix',fail:{},c:0}; } return S.t[tid]; }
 /* cafe 12-12: site slots were sized for 10 clubs (1차 total 12), so with expansion clubs most sites filled early and booking odds fell ('돈도 있는데
    캠프 예약을 못함'). Above 10 clubs every site takes clubs in proportion (ceil(sl*n/10)); 10 clubs unchanged. Same for AI and user */
 function sprcSl(lvl,k){ const D=(lvl===1?SPRC1:SPRC2)[k]; if(!D)return 0; const n=(G.teams||[]).length; return n>10?Math.ceil(D.sl*n/10):D.sl; }
@@ -107,7 +107,7 @@ function sprcAiPick(t,lvl){ const T=lvl===1?SPRC1:SPRC2; const S=sprcInit(); con
   let best=null, bs=-9; for(const k in T){ const D=T[k],o=sprcOdds(t.id,lvl,k); if(sprcTaken(lvl,k)>=sprcSl(lvl,k)&&!o.sb||opsFunds(t.id)<o.c)continue; const s=D.ap+hn('sprc'+lvl+k,t.id)*.15+N(0,.08)+(pv&&pv[lvl===1?'s1':'s2']===k?.35:0)+(o.sb?.3:0)-(D.c>=500?(rich?-.05:poor?.5:.15):0); if(s>bs){ bs=s; best=k; } } return best; }
 function sprcAiBook(force){ const m=dobj(G.day).m; const pr=force?1:m===11?.03:m===12?.07:.22;
   for(const t of G.teams){ if(t.id===G.user&&!G.unemp)continue; const P=sprcPlan(t.id); if(P.s1&&P.s2)continue; if(R()>=pr)continue;
-    for(const lvl of [1,2])if(!P['s'+lvl]){ const k=sprcAiPick(t,lvl); if(k)sprcCharge(t.id,P,lvl,k,sprcOdds(t.id,lvl,k).c); } P.int=sprcMgrPref(G.mgr[t.id]); P.pgLv=sprcAiPgLv(G.mgr[t.id]); P.pgN=Math.min(SPRC2[P.s2]&&SPRC2[P.s2].pg>=3?8:4,sprcPgCap(P)); } }
+    for(const lvl of [1,2])if(!P['s'+lvl]){ const k=sprcAiPick(t,lvl); if(k)sprcCharge(t.id,P,lvl,k,sprcOdds(t.id,lvl,k).c); } P.int=sprcMgrPref(staffOff()?mgrFx(t.id):G.mgr[t.id]); P.pgLv=sprcAiPgLv(staffOff()?mgrFx(t.id):G.mgr[t.id]); P.pgN=Math.min(SPRC2[P.s2]&&SPRC2[P.s2].pg>=3?8:4,sprcPgCap(P)); } }
 /* 우리 구단이 끝까지 안 정하면 운영팀이 남은 곳 중 싼 곳으로 잡는다 */
 function sprcAutoUser(){ if(G.unemp)return; const P=sprcPlan(G.user); const L=[]; for(const lvl of [1,2]){ const key=lvl===1?'s1':'s2'; if(P[key])continue; const T=lvl===1?SPRC1:SPRC2; const k=Object.keys(T).filter(x=>(sprcTaken(lvl,x)<sprcSl(lvl,x)||sisSite(G.user,lvl,x))&&sprcOdds(G.user,lvl,x).c<=sprcFree(G.user) /* 직접 예약(sprcBook)과 같은 자금 기준: 독립 구단은 아직 안 낸 지출(앞 단계 예약 포함)을 뺀다(봄 리뷰 12-02) */).sort((a,b)=>T[a].c-T[b].c||T[b].fq-T[a].fq)[0]; if(!k)continue; sprcCharge(G.user,P,lvl,k,sprcOdds(G.user,lvl,k).c); L.push(`${lvl}차 ${T[k].l}`); }
   if(L.length)mail('운영팀','스프링캠프 장소를 운영팀이 정했습니다',`캠프 출국 전까지 장소가 정해지지 않아 남은 곳 중 비용이 적은 곳으로 잡았습니다: ${L.join(', ')}.\n\n좋은 장소는 다른 구단이 먼저 채웁니다. 다음 해에는 11~12월에 미리 예약하세요.`,{kind:'캠프',acts:[{l:'캠프 계획',a:'goWork',v:'스프링캠프'}]}); }
@@ -171,7 +171,7 @@ function sprcCampStart(){ const S=sprcInit(); for(const t of G.teams)sprcPlan(t.
   const messages=[]; for(const t of G.teams){ const P=sprcPlan(t.id), a=SPRC1[P.s1], b=SPRC2[P.s2];
     /* 예약을 못 잡은 차수는 구단에서 일반 훈련한다. 만석 해외 장소에 억지로 넣거나 비용을 새로 청구하지 않는다. */
     if(!a)P.dom1=true; else delete P.dom1; if(!b)P.dom2=true; else delete P.dom2;
-    P.wx1=a?(shadow?shadow[t.id].wx1:clamp(a.wx+N(0,a.wv),.8,1.15)):1; P.wx2=b?(shadow?shadow[t.id].wx2:clamp(b.wx+N(0,b.wv),.75,1.12)):1; const m=G.mgr[t.id]; const pref=sprcMgrPref(m); const gap=Math.abs(SPRC_INTK.indexOf(P.int)-SPRC_INTK.indexOf(pref)); P.pref=pref; P.gap=gap;
+    P.wx1=a?(shadow?shadow[t.id].wx1:clamp(a.wx+N(0,a.wv),.8,1.15)):1; P.wx2=b?(shadow?shadow[t.id].wx2:clamp(b.wx+N(0,b.wv),.75,1.12)):1; const m=staffOff()?mgrFx(t.id):G.mgr[t.id]; const pref=sprcMgrPref(m); const gap=Math.abs(SPRC_INTK.indexOf(P.int)-SPRC_INTK.indexOf(pref)); P.pref=pref; P.gap=gap;
     P.eff=a&&b?Math.round((P.wx1*a.fq*.65+P.wx2*b.fq*.35)*SPRC_INT[P.int].g*(gap?.93:1)*1000)/1000:1; if(shadow)withRng(rngHash('sprcFallbackPlan',G.year,t.id),()=>sprcSchedule(t.id));else sprcSchedule(t.id);
     if(t.id===G.user&&!G.unemp&&m&&!m.interim){ messages.push(()=>{ m.rel=clamp((m.rel??50)+(gap?-3*gap:1),0,100);
       const wx=a?(P.wx1<a.wx-.04?` 1차 ${a.l}은(는) 올해 날씨가 좋지 않다고 합니다.`:P.wx1>a.wx+.04?` 1차 ${a.l} 날씨가 아주 좋습니다.`:''):'';

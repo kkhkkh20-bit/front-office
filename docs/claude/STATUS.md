@@ -22,6 +22,9 @@
 ## roster-xlsx-1216-ready
 
 - [Roster file 모기업/별칭/스태프/구단인물, overseas editor](roster-xlsx-1216.md). Test `12-16 로스터 엑셀`.
+## staff-off-1216-ready
+
+- 24n_staff_off/34g: G.cfg.staffOff league switch (effects neutral, contracts frozen, fixed avg pay). Tests `12-16 스태프 끔`; UI check-staff-off-ui-1216.cjs.
 
 ## coach-budget-1216-ready
 
@@ -74,17 +77,9 @@
 
 - Load/restore safety. Checks in HANDOFF.md.
 
-## review2-records-1213-ready
+## 1212-1213 ready
 
-- [Editor undo, records, backgrounds and restore dates](review2-records-1213.md).
-
-## inbox-1213-ready
-
-- [Inbox priority and summaries](inbox-1213.md).
-
-## affinity-1212-ready
-
-- [Club affinity and trade rivalries](affinity-1212.md). Same world/RNG.
+- [Records](review2-records-1213.md) [Inbox](inbox-1213.md) [Affinity](affinity-1212.md).
 
 ## long-save-crash-1212-ready
 

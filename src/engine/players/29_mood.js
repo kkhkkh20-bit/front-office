@@ -8,7 +8,7 @@ function persMigrate(){ for(const p of Object.values(G.players||{})){ if(p&&(p.p
    정보원이 없으면 '알 수 없음'. 추정 오차가 크면 '(불확실)' */
 function mentalRead(p,k){ if(!p||!p.pers)return {t:'알 수 없음',src:'',sd:99}; const v=p.pers[k];
   let sd=99, src='';
-  if(p.team===G.user&&!G.unemp){ const m=G.mgr&&G.mgr[G.user]; const kn=m?mgrKnow(m,p):0; sd=(1.6+(1-kn)*4.5)*(m?1-((m.eye||50)-50)/160:1.3); src=m?`${m.name} 감독과 코치진이 본 훈련 태도`:'코치진이 본 훈련 태도'; }
+  if(p.team===G.user&&!G.unemp){ const m=G.mgr&&G.mgr[G.user]; const kn=m?mgrKnow(m,p):0; sd=(1.6+(1-kn)*4.5)*(m?1-(((staffOff()?50:m.eye)||50)-50)/160:1.3); src=m?`${m.name} 감독과 코치진이 본 훈련 태도`:'코치진이 본 훈련 태도'; }
   else { const ref=p.team!=null?p.team:p.prospect?null:p.faFrom; let sc=null; try{ sc=ref!=null?coverOf(ref).sc:(p.prospect&&p.region?scoutOf('am',p.region):null); }catch(e){} if(sc){ sd=Math.max(3.5,8.5-(sc.skill||2)*1.0); src=`${sc.name} 스카우트가 들은 이야기`; } if(p.prospect&&p.gmSchV&&p.gmSchV.y===G.year&&p.gmSchV.t===G.user){ const s2=p.gmSchV.n>=2?2.6:3.2; if(s2<sd){ sd=s2; src="단장이 직접 만나 본 인상"; } } } /* 다른 구단 선수의 훈련 태도는 밖에서 보기 어렵다: 최고 스카우트도 오차가 크다 */
   if(sd>=99)return {t:'알 수 없음',src:'정보원 없음',sd};
   if(p.rsMind?.[k]!=null&&p.rsMind[k]===v)return {t:'보통(기본)',src:'로스터에 성격 정보 없음',sd};
@@ -75,7 +75,7 @@ function moraleWhy(p){
 }
 /* 감독의 투수 보직 결정: 부진한 선발은 불펜으로, 잘 던지는 불펜은 선발 기회. 매주 다시 본다 */
 function roleWeek(){ if(period()!=='season')return; const y=G.year;
-  for(const t of G.teams){ const m=mgrOf(t.id); const thr=rpThr(t.id); const before=new Set(playersOf(t.id).filter(p=>p.isP&&(p.roleW??p.role)==='SP').map(p=>p.id)); /* 화면에서 depth()를 불러 보직이 미리 바뀌어도 지난주 기준으로 비교(검수 11-07) */
+  for(const t of G.teams){ const m=mgrFx(t.id); const thr=rpThr(t.id); const before=new Set(playersOf(t.id).filter(p=>p.isP&&(p.roleW??p.role)==='SP').map(p=>p.id)); /* 화면에서 depth()를 불러 보직이 미리 바뀌어도 지난주 기준으로 비교(검수 11-07) */
     for(const p of playersOf(t.id)){ if(!p.isP)continue; p.rAdj=(p.rAdj||0)*.85; const h=seasonTotal(p,y,'1군'); if(!h||!h.outs)continue; const era=h.er*27/h.outs;
       if(p.role==='SP'&&(h.gs||0)>=5&&era>=6.2)p.rAdj=Math.min(p.rAdj,-7);
       else if(p.role==='RP'&&(h.g||0)>=12&&h.outs>=60&&era<=2.6&&p.r.sta>=thr-9)p.rAdj=Math.max(p.rAdj,6); }
@@ -87,9 +87,9 @@ function moraleWeek(){
   const per=period();
   for(const t of G.teams){
     const d=depth(t.id); const reg=new Set([...d.start,...d.sp,...d.pen.slice(0,4)].map(p=>p.id));
-    const st=G.sea.rec[t.id]; const wp=(st.w+st.l)?st.w/(st.w+st.l):.5; const m=G.mgr[t.id]; const disc=m?m.disc:45;
+    const st=G.sea.rec[t.id]; const wp=(st.w+st.l)?st.w/(st.w+st.l):.5; const m=G.mgr[t.id]; const disc=staffOff()?50:m?m.disc:45; /* 12-16 staff off: average manager */
     const cap=captainOf(t.id); /* 주장 효과는 모든 구단(사용자 11-13) */ const capB=cap&&healthy(cap)?((cap.pers&&cap.pers.pro)||10)>=14?.4:.2:0;
-    const hcC=G.coach&&coachesOf(t.id).hc; const comB=hcC?(cAb(hcC).com-50)/80:-.1; /* 수석코치 소통: 주에 ±0.3 안팎 */ const gmK=G.rels&&relPlOn()?relGmKeyC(t.id):null; /* 12-03: feelings about the club's GM (84c) */
+    const hcC=G.coach&&coachesOf(t.id).hc; const comB=staffOff()?0:hcC?(cAb(hcC).com-50)/80:-.1; /* 수석코치 소통: 주에 ±0.3 안팎 */ const gmK=G.rels&&relPlOn()?relGmKeyC(t.id):null; /* 12-03: feelings about the club's GM (84c) */
     for(const p of playersOf(t.id)){ initPers(p); const cb=captainAvailable(p,t.id)?capB:0;let dd=cb+comB; const star=ovr(p)>=55||p.sal>=500; const r=reg.has(p.id)||(per==='season'&&playedReg(p)); const MP={}; if(cb){MP.cap=cb;MP.capSrc={id:cap.id,n:cap.name,t:t.id,d:G.day,acting:team(t.id).cap!==cap.id};} if(comB)MP.hc=Math.round(comB*100)/100; if(gmK){ const gv=relMoodWk(p,gmK); if(gv){ dd+=gv; MP.gm=gv; } } /* 이번 주에 실제로 더한 몫(기분 이유 목록, 30_chemistry) */
       if(per==='season'){ let a=0; if(sqOn())a=sqMoodPt(p); /* squad status vs actual playing time (30b_squad_status) */ else if(star&&!r&&healthy(p))a=-3*(p.pers.temp>=14?1.3:1); else if(!r&&healthy(p)&&p.age>=27&&ovr(p)>=46)a=-1; else if(r)a=1; const b=wp>.56?1:wp<.44?-1:0; dd+=a+b; if(a)MP.pt=a; if(b)MP.res=b; const bv=bondMoodWk(p); if(bv){ dd+=bv; MP.bd=bv; } /* 동기·선후배·스승 on the club (84d) */ }
       if(Object.keys(MP).length)p.morP=MP; else delete p.morP;

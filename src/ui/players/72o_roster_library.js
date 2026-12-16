@@ -126,7 +126,7 @@ if(typeof document!=='undefined'){
   document.addEventListener('change',e=>{
     const el=e.target;
     if(UI.title&&UI.rs?.fromMain&&el?.matches?.('[data-rs-pref]')){
-      if(el.dataset.rsPref==='sdiff')A.sdiff(el.value); else A.spop(el.value);
+      if(el.dataset.rsPref==='sdiff')A.sdiff(el.value); else if(el.dataset.rsPref==='sstaff')A.sstaff(el.value); else A.spop(el.value);
       return;
     }
     if(!UI.title||!el?.matches?.('[data-rs-year],[data-rse-season]'))return;
@@ -184,6 +184,7 @@ function rsHome(s){
     ${s.fromMain&&!make&&s.options?`<div class="row rs-main-options">
       <label>난이도 <select data-rs-pref="sdiff">${[['soft','쉬움'],['norm','보통'],['hard','어려움']].map(([k,l])=>`<option value="${k}"${k===(UI.diff||'norm')?' selected':''}>${l}</option>`).join('')}</select></label>
       <label>인구 추세 <select data-rs-pref="spop">${['dec','flat','grow','boom'].map(k=>`<option value="${k}"${k===(UI.popTr||'grow')?' selected':''}>${POP_TR[k].l}</option>`).join('')}</select></label>
+      <label>스태프 운영 <select data-rs-pref="sstaff">${[['on','켜짐'],['off','끔']].map(([k,l])=>`<option value="${k}"${k===(UI.staffOff?'off':'on')?' selected':''}>${l}</option>`).join('')}</select>${hiI(STAFF_OFF_HELP)}</label>
     </div>`:''}
     ${nav}${body}
   </div></div>${rsGuideView()}`;

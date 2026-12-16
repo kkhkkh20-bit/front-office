@@ -27,7 +27,7 @@ function roleOk(p,k){ const R=MROLE[k]; if(!p||!R||!p.r)return false; if(R.bat?p
 function roleTags(p,k){ const R=MROLE[k]; if(!R||!p)return ''; const g=v=>v>=57?'강점':v<=45?'약함':'보통'; const T=R.bat?{runSPD:[['주력','spd'],['선구','eye']],runOB:[['선구','eye'],['컨택','con'],['주력','spd']],pow:[['파워','pow'],['컨택','con'],['수비','def']],defC:[['수비','def'],['컨택','con']]}[k]:{penS:[['구위','stf'],['제구','ctl']],spL:[['체력','sta'],['제구','ctl'],['구위','stf']],spK:[['구위','stf'],['제구','ctl'],['체력','sta']]}[k];
   return (T||[]).map(([l,key])=>`${l} ${g(p.r[key])}`).join(' · '); }
 /* 기용 가산: 감독이 원하는 역할에 맞으면 +1.2(능력 단위). 주전·선발·불펜 순서 정할 때만 쓰고 경기력에는 더하지 않는다 */
-function mgrFitB(tid,p){ if(tid==null||!p)return 0; const m=mgrOf(tid); const L=mgrRolesOf(m); for(const k of L)if(roleOk(p,k))return 1.2; return 0; }
+function mgrFitB(tid,p){ if(tid==null||!p)return 0; const m=mgrFx(tid); const L=mgrRolesOf(m); for(const k of L)if(roleOk(p,k))return 1.2; return 0; }
 /* 주전 중 그 역할을 하는 선수(타자: 라인업, 필승조: 불펜 앞 5명, 선발: 로테이션 5명) */
 function roleHave(tid,k){ const R=MROLE[k]; let d=null; try{ d=depth(tid); }catch(e){ return []; } const L=R.bat?d.start:k==='penS'?d.pen.slice(0,5):d.sp; return L.filter(p=>roleOk(p,k)); }
 function roleGap(tid,k){
@@ -38,9 +38,9 @@ function roleGap(tid,k){
 function roleBack(tid,k){ const R=MROLE[k]; let d=null; try{ d=depth(tid); }catch(e){ return 0; } const L=R.bat?d.start:k==='penS'?d.pen.slice(0,5):d.sp; const need=R.bat?9:5; const floor=L.length>=need?Math.min(...L.map(ovr)):0;
   let n=0; for(const p of Object.values(G.players))if(p.team===tid&&!p.ys&&!p.prospect&&roleOk(p,k)&&ovr(p)>=floor&&mgrSoonBack(p))n++; return n; }
 /* 지금 가장 모자란 역할: 같은 감독이라도 선수단에 따라 달라진다(뛰는 야구 감독이어도 빠른 선수가 충분하면 출루형을 찾는다) */
-function mgrNeedRole(tid){ const L=mgrRolesOf(mgrOf(tid)); let best=null; for(const k of L){ const g=roleGap(tid,k); if(g>0&&(!best||g>best.gap))best={k,gap:g,have:MROLE[k].tgt-g}; } return best; }
+function mgrNeedRole(tid){ const L=mgrRolesOf(mgrFx(tid)); let best=null; for(const k of L){ const g=roleGap(tid,k); if(g>0&&(!best||g>best.gap))best={k,gap:g,have:MROLE[k].tgt-g}; } return best; }
 /* 영입 가치 배수: 감독 야구에 맞으면 1.05, 그 역할이 모자라면 1.15(들여올 때) */
-function mgrFitMul(tid,p,dir){ const m=G.mgr[tid]; if(!m||m.interim||!p)return 1; const L=mgrRolesOf(m); const k=L.find(x=>roleOk(p,x)); if(!k)return 1; const v=dir==='in'&&roleGap(tid,k)>0?1.15:1.05; const ab=gmAbOf(tid); return ab?1+(v-1)*clamp(ab.plan/65,.4,1.4):v; } /* AI 단장의 구단 설계 능력만큼 감독 야구를 따라 영입한다 */
+function mgrFitMul(tid,p,dir){ const m=staffOff()?mgrFx(tid):G.mgr[tid]; if(!m||m.interim||!p)return 1; const L=mgrRolesOf(m); const k=L.find(x=>roleOk(p,x)); if(!k)return 1; const v=dir==='in'&&roleGap(tid,k)>0?1.15:1.05; const ab=gmAbOf(tid); return ab?1+(v-1)*clamp(ab.plan/65,.4,1.4):v; } /* AI 단장의 구단 설계 능력만큼 감독 야구를 따라 영입한다 */
 function mgrFitWhy(tid,p){ const m=G.mgr[tid]; if(!m||m.interim)return ''; const k=mgrRolesOf(m).find(x=>roleOk(p,x)); return k&&roleGap(tid,k)>0?`${m.name} 감독이 원하는 ${MROLE[k].l}(${roleTags(p,k)})`:''; }
 /* 역할 후보: 다른 구단 선수와 FA. 1군에서 쓸 만한 선수만(우리 주전 평균보다 크게 낮지 않게) */
 function roleCands(tid,k,n){ const R=MROLE[k]; let d=null; try{ d=depth(tid); }catch(e){} const base=R.bat?(d&&d.start.length?d.start.reduce((a,p)=>a+ovr(p),0)/d.start.length:50):(d&&d.sp.length?d.sp.reduce((a,p)=>a+ovr(p),0)/d.sp.length:50);
