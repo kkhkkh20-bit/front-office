@@ -19,6 +19,10 @@
 
 - 34g partner board, staff ages. Test `카페 UI2`.
 
+## roster-xlsx-1216-ready
+
+- [Roster file 모기업/별칭/스태프/구단인물, overseas editor](roster-xlsx-1216.md). Test `12-16 로스터 엑셀`.
+
 ## coach-budget-1216-ready
 
 - 19d b3CoachVacSet: empty coach slots reserved in user 운영비 base, unused part not carried. Test `12-16 코치 예산`.
@@ -82,11 +86,6 @@
 
 - [Club affinity and trade rivalries](affinity-1212.md). Same world/RNG.
 
-## main-green-1212-ready
-
-- [Regression](main-green-1212.md) 2c87fde4a → d5ef9966e passed.
-
-
 ## long-save-crash-1212-ready
 
 - Cafe 12-12 iPhone inbox crash (75-season save): streamed autosave, render memos, 20-season pitch ledgers. Spike 701-796 -> 248-268 MB, click 204-261 ms at 4x. `long-save-crash-1212.md`.
@@ -102,10 +101,6 @@
 ## war-drs-1212-ready
 
 - [WAR by DRS](war-drs-1212.md) a6948ceb. Prior * retained. DRS + load passed. Known main failures. Same RNG.
-
-## rest-rule-fix-1212-ready
-
-- Rest-rule rows follow the game-plan lineup. [Report](rest-rule-fix-1212.md).
 
 ## sal-grv-ext-1212-ready
 
