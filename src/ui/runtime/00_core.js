@@ -225,7 +225,12 @@ function slotIsLive(n,m){
   return !!G&&!SAVE_CONFL&&n===curSlot()&&slotHas(n)&&revOf(m,n)===SLOT_REV&&sbTag(m.slots[n])===SLOT_TAG;
 }
 function setActive(n){ const m=meta(); m.active=n; return setMeta(m); } /* 목록을 새로 읽어 활성 번호만 바꾼다(검수 11-09 #4: 예전에 읽은 목록 전체를 다시 써 다른 탭 판번호를 되돌림) */
-function slotInfoOf(g){ const t=(g.teams||[]).find(x=>x.id===g.user); return {tid:g.user,name:t?`${tfull(t)}`:'',date:Number.isFinite(g.day)?dstr(g.day):'',day:g.day,y:g.year,at:Date.now(),...(g.wid?{wid:g.wid}:{})}; }
+function slotClubName(g){
+  const j=g.unemp&&g.ovgm?.job;
+  if(!j||!ovgmValid(j.lg,j.c))return g.unemp?.k==='overseas'?'자유 계약 단장':'';
+  return g.rsIntl?.clubs?.[j.lg]?.[j.c]||OVL_C[j.lg][j.c].slice(0,2).join(' ');
+}
+function slotInfoOf(g){ const t=(g.teams||[]).find(x=>x.id===g.user); return {tid:g.user,name:slotClubName(g)||(t?`${tfull(t)}`:''),date:Number.isFinite(g.day)?dstr(g.day):'',day:g.day,y:g.year,at:Date.now(),...(g.wid?{wid:g.wid}:{})}; }
 /* 다른 탭과 겹쳐 저장하지 못한 진행을 버리기 전 한 번 묻는다(불러오기와 같은 방식). 같은 것을 다시 누르면 true(검수 11-09zr #5: 새 게임 준비만 열어도 진행이 사라짐) */
 function confDrop(k){
   const ask=slotPromptCurrent('confDrop');
@@ -438,7 +443,7 @@ function saveFlush(event){
 try{ window.addEventListener('pagehide',saveFlush); document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden')saveFlush(); }); window.addEventListener('beforeunload',saveFlush); }catch(e){}
 /* 저장 순번: 늦게 끝난 몰아 저장(비동기)이 그사이 바로 저장한 더 새 상태를 덮지 않게 한다 */
 let _svSeq=0, _svBusy=false, _svFail=false;
-function slotInfo(){ return Object.assign({tid:G.user,name:tname(G.user),date:dstr(G.day),day:G.day,y:G.year,at:Date.now(),over:!!G.gameOver},G.wid?{wid:G.wid}:{}); } /* day·wid: 기기 옮기기로 받은 저장이 같은 게임의 어느 슬롯보다 앞인지 비교(카페 11-17 계정 연동 문의) */
+function slotInfo(){ return Object.assign({tid:G.user,name:slotClubName(G)||tname(G.user),date:dstr(G.day),day:G.day,y:G.year,at:Date.now(),over:!!G.gameOver},G.wid?{wid:G.wid}:{}); } /* day·wid: 기기 옮기기로 받은 저장이 같은 게임의 어느 슬롯보다 앞인지 비교(카페 11-17 계정 연동 문의) */
 /* 성공(true)은 같은 슬롯을 다시 읽어 방금 쓴 내용과 같을 때만(검수 11-06: 저장 실패인데 성공 안내)
    exp: 쓰기 직전 기대하는 판번호. 이 탭이 연 슬롯이면 SLOT_REV, 빈 슬롯에 새로 쓰는 복사는 0.
    순서(검수 11-09 #3: 두 탭이 같은 판번호를 확인하고 둘 다 성공): 목록을 새로 읽어 판번호 확인 → 목록에 새 판번호를 먼저 적어 슬롯을 차지 → 본문 쓰기 → 목록·본문이 여전히 이 탭 것인지 다시 확인.
@@ -790,7 +795,15 @@ function headerBudgetAlert(cash,over){
 // After a sheet action the header can refresh without a full render.
 // Always format its three balances using the selected price basis.
 function metaChips(context=false){ return mvRun(()=>metaChipsView(context)); }
-function metaChipsView(context){ const t=team(G.user); const per=period(); const ci=capInfo(G.user); const r=myRec(); const c=[];
+function metaChipsView(context){
+  const job=ovgmJob();
+  if(job){
+    const {lg,c}=job,r=ovlTeamRec(lg,c,G.year);
+    if(wide()||!r||!r.w&&!r.l&&!r.t)return '';
+    return `<button class="chipn lk sumst" data-a="ovgmLeaguePage" data-v="${lg}:stand" aria-label="${esc(ovlNm(lg,c))} 순위표">
+      <b class="ss-rk">${r.rk}위</b><span class="ss-rec">${ovgmRecord(r)}</span></button>`;
+  }
+  const t=team(G.user); const per=period(); const ci=capInfo(G.user); const r=myRec(); const c=[];
   if((per==='season'||per==='post')&&!wide())c.push(sumStrip(r)); /* owner 12-13: PC top bar drops rank/record (home and standings show them); phones keep it. 12-11 owner (UI reference mockup 1): rank · record · run difference · streak strip (old: "w-l · n위" chip) */
   if(!G.unemp&&b3Of(G.user)){ const b=budget(), sm=v=>v>=0?money(v):'-'+money(-v), left=v=>v>=0?money(v)+' 남음':money(-v)+' 부족', S3=b3Left(G.user,'s'), P3=b3Left(G.user,'p'), O3=b3Left(G.user,'o'), sw=b.sweepEst>0&&(per!=='off'||!(G.last&&G.last.y>=G.year))?b.sweepEst:0, col=v=>v>0?'var(--good)':v<0?'var(--bad)':'inherit', C=Math.round(t.cash||0), cc=C>=0?'var(--good)':'var(--bad)', av=finBuildRoom().available; /* owner 12-02 three budgets (19d): the two numbers the GM spends from; cash-display 12-12 (cafe): 보유 현금 added, since construction pays from cash, not 운영비 */
     if(context&&!showHeaderBudget())return c.join('')+headerBudgetAlert(C,[S3<0&&'영입',O3<0&&'운영',P3<0&&'연봉'].filter(Boolean));
@@ -810,5 +823,5 @@ function metaChipsView(context){ const t=team(G.user); const per=period(); const
     if(typeof moneyViewChip==='function')c.push(moneyViewChip());
     c.push(`<button class="chipn lk bud" data-a="go" data-v="club:mkt" title="영입 가능액 = 지금 한 번에 쓸 수 있는 돈(트레이드 현금·FA 계약금·보상금·시설 공사 등)${b.indie?': 독립구단은 보유 현금만(약정분·신구장 분담금 제외)':': 보유 현금 + 구단주 지원 목표 안의 여유 - 약정분. 목표를 넘겨 쓴 돈과 결산 때 구단 현금으로 메울 적자도 미리 뺍니다(결산 때 낼 돈도 쓰는 즉시 줄어듦)'}.${bdn} 보유 현금 = 실제 가진 돈. 예산 여유 ${sm(b.roomGoal)}는 구단주가 정한 올해 지출 목표까지 남은 폭으로, 결산 때 이 목표를 지켰는지로 평가받습니다(음수여도 돈이 없다는 뜻은 아님). 연봉 상한까지 남은 금액은 재정 화면에 따로 있습니다.${sw?` 지금 그대로면 결산 때 쓰지 않고 쌓인 현금 중 ${money(sw)}를 모기업이 회수합니다. 결산 전에 쓰면 회수액이 줄어듭니다.`:''} 누르면 재정 화면." aria-label="영입 가능액 ${money(buy)}, 보유 현금 ${sm(cash)}${sw?`, 결산 회수 예정 ${money(sw)}`:''}, 누르면 재정 화면"><span class="bud-f">영입 가능액 <b style="color:${buy>0?'var(--good)':'var(--bad)'}">${money(buy)}</b>${dv?`<em class="small" style="font-style:normal;color:${dv>0?'var(--good)':'var(--bad)'}"> ${dv>0?'▲':'▼'}${money(Math.abs(dv))}</em>`:''}<span class="bud-cash"> · 보유 현금 <b style="color:${cash>=0?'var(--good)':'var(--bad)'}">${sm(cash)}</b></span>${sw?`<em class="small bud-sw" style="font-style:normal;color:var(--warn)"> · 회수 예정 ${money(sw)}</em>`:''}</span><span class="bud-m" aria-hidden="true">영입 <b style="color:${buy>0?'var(--good)':'var(--bad)'}">${moneyShort(buy)}</b> · 현금 <b style="color:${cash>=0?'var(--good)':'var(--bad)'}">${moneyShort(cash)}</b>${sw?'<em class="small" style="font-style:normal;color:var(--warn)"> ⚠</em>':''}</span><span class="bud-s" aria-hidden="true"><i>영입 <b style="color:${buy>0?'var(--good)':'var(--bad)'}">${moneyShort(buy)}</b></i><i>현금 <b style="color:${cash>=0?'var(--good)':'var(--bad)'}">${moneyShort(cash)}</b>${sw?'<em style="font-style:normal;color:var(--warn)">⚠</em>':''}</i></span></button>`); } void ci;
   return c.join(''); }
-function blkLink(b){ if(/^건강한/.test(b))return '<button data-a="rosterRecovery">국내 무적 선수 보충</button><button data-a="tab" data-v="roster">선수단·육성선수 확인</button>';if(b.includes('창단'))return '<button data-a="tab" data-v="home">드래프트로</button>'; if(G.draft&&!G.draft.done)return '<button data-a="goWork" data-v="신인드래프트">드래프트로</button>'; if(b.includes('감독'))return '<button data-a="goWork" data-v="감독">감독 후보</button>'; if(G.live)return '<button data-a="tab" data-v="home">경기 보기</button>'; if(b.includes('로스터'))return '<button data-a="tab" data-v="roster">선수단</button>'; if(b.includes('보상'))return '<button data-a="go" data-v="transfer:fa">FA 보상 처리</button>'; if(/FA .*(최종 입찰|라스트|답해)/.test(b))return '<button data-a="go" data-v="transfer:fa">FA 협상으로</button>'; /* cafe 11-28 괴즐케사: the FA final-reply blocker had no way in */ return ''; }
+function blkLink(b){ if(ovgmDraftDue())return '<button data-a="ovgmTask" data-v="draft">신인 지명</button>';if(/^건강한/.test(b))return '<button data-a="rosterRecovery">국내 무적 선수 보충</button><button data-a="tab" data-v="roster">선수단·육성선수 확인</button>';if(b.includes('창단'))return '<button data-a="tab" data-v="home">드래프트로</button>'; if(G.draft&&!G.draft.done)return '<button data-a="goWork" data-v="신인드래프트">드래프트로</button>'; if(b.includes('감독'))return '<button data-a="goWork" data-v="감독">감독 후보</button>'; if(G.live)return '<button data-a="tab" data-v="home">경기 보기</button>'; if(b.includes('로스터'))return '<button data-a="tab" data-v="roster">선수단</button>'; if(b.includes('보상'))return '<button data-a="go" data-v="transfer:fa">FA 보상 처리</button>'; if(/FA .*(최종 입찰|라스트|답해)/.test(b))return '<button data-a="go" data-v="transfer:fa">FA 협상으로</button>'; /* cafe 11-28 괴즐케사: the FA final-reply blocker had no way in */ return ''; }
 

@@ -15,6 +15,10 @@ const PRO_GM_ACTS=['talk','keepP','listP','fireMgr','hireMgr','renewMgr','setHos
   'trySign','toTrade','toTradeGive','ownAsk','ownerBudgetMove','mkt','injDelegTg','evDelegOff','stadBuild','stadPrice','smkGo'];
 const PRO_LOCK_MSG='맡은 프로 구단이 없어 할 수 없습니다. 고교 운영 이사·야인 동안에는 프로 구단 선수와 계약을 다룰 수 없습니다.'; /* same text as USER_ROLE_MSG (07_gm_career) */
 function proLocked(){ return typeof userRole==='function'?userRole()!=='pro':!!(typeof G!=='undefined'&&G&&G.unemp); } /* audit 12-13: the shared role rule (07_gm_career userRole) */
+function proLockNotice(){
+  if(typeof userRole==='function'&&userRole()==='overseas')return {text:'국내 구단의 인사는 해당 구단 단장이 결정합니다. 해외 구단은 홈 단장실에서 운영하세요.',label:'국내 구단 권한 없음'};
+  return {text:PRO_LOCK_MSG,label:'프로 구단 권한 없음'};
+}
 function proLockInstall(A0){ const A1=A0||A; let n=0; for(const k of PRO_GM_ACTS){ const f=A1[k]; if(typeof f!=='function'||f.__proLock)continue;
-  const w=function(...a){ if(proLocked()){ try{ toast(PRO_LOCK_MSG); }catch(e){} return; } return f.apply(this,a); }; w.__proLock=1; A1[k]=w; n++; } return n; }
+  const w=function(...a){ if(proLocked()){ try{ toast(proLockNotice().text); }catch(e){} return; } return f.apply(this,a); }; w.__proLock=1; A1[k]=w; n++; } return n; }
 proLockInstall();

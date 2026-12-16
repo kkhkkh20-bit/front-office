@@ -38,6 +38,8 @@ function plContacts(key,caption,selected,items){
     ${optRow(key,UI[key],page.items,null,'pl-pick pl-who')}</section>`;
 }
 function personalLifeView(){const S=personalState(),lv=S.life||0,top=UI.personalMsg&&!UI.personalAt?`<p class="note" role="status">${esc(UI.personalMsg)}</p>`:'';
+  if(ovgmJob()){const j=ovgmJob(),o=ovgmSlot(j.lg,j.c);
+    return csec('개인 지갑',plStats([['개인 잔액',pmoney(S.cash)],['해외 단장 월급',money(o.sal/12)],['월 유지비',money(LIVE_UP[lv])]])+'<p class="small muted">매달 1일 월급을 받고 생활 등급 유지비를 냅니다.</p>');}
   if(G.unemp)return csec('개인 지갑(야인)',`${plStats([['개인 잔액',`<span class="${personalBroke()?'bad':''}">${pmoney(S.cash)}</span>`],['월 생활비',money(LIVE_UNEMP[lv])],['생활 등급',esc(PERSONAL_LIFE[lv].l)]])}<p class="small muted">야인 동안은 월급이 없고 매달 1일 생활비가 빠집니다. 잔액이 0원이 돼도 게임은 계속되지만, 단장직 제의 연봉이 최대 10% 낮아집니다(하한 ${money(GMC_MIN)}).</p>${UI.personalMsg?`<p class="note" role="status">${esc(UI.personalMsg)}</p>`:''}${S.found?`<p class="small">장학재단: 매년 1월 ${money(foundYearCost(S.found))}</p>`:''}${personalHistView(S)}`);
   const P=domestic(G.user),T=G.teams.filter(t=>t.id!==G.user);if(!P.some(p=>p.id===UI.personalTarget))UI.personalTarget=P[0]?.id;if(!T.some(t=>t.id===UI.personalGmTarget))UI.personalGmTarget=T[0]?.id;
   const trip=S.trip&&G.day<S.trip.to?`<p class="note">${esc(S.trip.l)} 출장 중 · ${dmd(S.trip.to)} 귀국. 그동안 사람을 만나는 활동은 쉽니다.</p>`:'';

@@ -66,6 +66,12 @@ const ovpLineE=(h,y)=>{ const o={y,l:h.lvl}; for(const k of (h.sim?['sim','stint
 function ovpE(p,lines){ const e={i:p.id,n:p.name,k:p.foreign==='아시아'?1:0,na:p.nat,o:p.orig,P:p.isP?1:0,a:p.age,r:Object.assign({},p.r),pt:Math.round(p.pot*10)/10,th:p.th,bt:p.bt,ad:p.adapt,sx:p.sx||0,m:p.mlbG||0,l:(lines[lines.length-1]||{}).l||p.prevLvl,L:ovsKeepSeasons(lines,OVP.keep)};
   if(p.race)e.race=p.race;
   if(!p.isP)e.ps=p.pos; else if(p.role)e.ro=p.role; if(p.velo)e.v=Math.round(p.velo*100)/100; if(p.inj!=null)e.in=Math.round(p.inj*1000)/1000; if(p.flaw)e.fl=p.flaw; if(p.ovp)e.s=p.ovp; if(p.ftc)e.tc=1; if(p.aqTy)e.aq=p.aqTy; if(p.addP&&p.addP.length)e.ap=p.addP;
+  if(!WORLD_BUILD){
+    if(p.famePast)e.famePast=p.famePast;
+    if(p.fameStar)e.fameStar=p.fameStar;
+    if(p.fameDraft)e.fameDraft=p.fameDraft;
+    fameArchive(e,lines,e.L);
+  }
   if(e.l==='트리플A')e.c=p.fkbo&&p.fkbo.c!=null?p.fkbo.c:ovlHashIdx('aaa',p.id,OVL_C.AAA.length); return e; }
 /* 새 후보군 선수: 시장 후보와 같은 식(newForeign)으로 만들고 상주 리그만 남긴다 */
 function ovpFresh(){ const n0=G.nextId; let q=null; for(let t=0;t<4;t++){ const k=R()<.25?'아시아':'용병'; q=newForeign(k,k==='아시아'?{market:true,reg:R()<.6?'jp':'tw'}:{market:true,lvl:wpick({'트리플A':7,'더블A':1,'멕시코리그':1})}); delete G.players[q.id]; apDirty(); if(OVP_LV.has(q.prevLvl))break; q=null; }
@@ -82,7 +88,7 @@ function ovpP(e){ const O=G.ovp; if(O)O.L=O.L.filter(x=>x!==e);
   p.r=Object.assign({},e.r); p.th=e.th||p.th; p.bt=e.bt||p.bt; if(e.ro)p.role=e.ro; if(e.v!=null)p.velo=e.v; if(e.in!=null)p.inj=e.in; if(e.ap)p.addP=e.ap.slice(); if(p.isP){ delete p.delivery; p.delivery=pitchDelivery(p); }
   p.pot=Math.max(ovr(p),e.pt||0); p.orig=e.o||origOf(p); p.adapt=e.ad??50; p.sx=e.sx||0; if(e.fl)p.flaw=e.fl; p.mlbG=e.m||0;
   const L=e.L||[], [l,l2]=ovsPrevLines(L); const st=x=>{ const {l:lv,...h}=x; h.lvl=lv;if(h.g==null){const n=p.isP?h.outs||0:h.pa||0;h.g=n?Math.max(1,Math.round(n/(p.isP?(isSPr(p)?17:3.5):4.1))):0;}ovpFill(h,p.isP); return h; };
-  if(l){ p.prevLvl=l.l; p.prev=st(l); if(l2&&l2.l===l.l)p.prev2=st(l2); } p.ovpY=l?l.y:null;p.ovpL=L.map(x=>ovpLineE(st(x),x.y));
+  if(l){ p.prevLvl=l.l; p.prev=st(l); if(l2&&l2.l===l.l)p.prev2=st(l2); } p.ovpY=l?l.y:null;p.ovpL=L.map(x=>ovpLineE(st(x),x.y));fameImport(p,e);
   fPoolCap(p,e); if(p.foreign==='아시아'){ if(e.aq)p.aqTy=e.aq; else aqShape(p,p.orig,p.prevLvl,true); } /* 12-12 Asia role type: pool people made before it (world build) get theirs on entering the market. review10 12-12: their already-simulated public lines (prev/prev2 = ovpL) stay as they were */ /* cafe 11-27: same import tail / Asian-quota ceiling as fresh candidates (once per person) */
   p.ask=fAsk(p,ovr(p)+N(0,3.5)+(p.mlbG>=30?1.5:p.mlbG>0?.7:0)); if(WORLD_BUILD||p.foreign==='아시아'){if(p.orig==='la'||p.orig==='ve')p.ask=round5(p.ask*.8); if(p.flaw)p.ask=round5(p.ask*.88);if(p.foreign==='아시아'&&aqCapOn())p.ask=Math.max(MIN_SAL,p.ask);}else if(p.foreign==='용병')p.fprice=1; p.sal=p.ask;
   if(e.cur&&e.cur.y===G.year){p.ovpCur=JSON.parse(JSON.stringify(e.cur));if(e.obs?.y===G.year)p.ovpObs=JSON.parse(JSON.stringify(e.obs));if(period()==='season'){const f=ovlFrac(G.year);if(f>0){const {y,l:lv,live,...h}=ovpCurrent({...e,i:null},f);p.now=ovpFill(Object.assign({y:G.year,lvl:lv},h),p.isP);p.ovpSeen=JSON.parse(JSON.stringify(p.now));p.ovpNowD=G.day;}}} /* 작년과 다른 리그라도 올해 공개 기록과 원래 시즌 사본을 함께 잇는다. */
@@ -107,7 +113,7 @@ function ovpBack(p){
   const y=p.ovpY??ovpPrevY(p.fday),L=JSON.parse(JSON.stringify(p.ovpL||[]));const put=(h,yy)=>{const q=ovpLineE(h,h.y??yy),i=L.findIndex(l=>l.y===q.y&&l.l===q.l&&(l.c??'')===(q.c??'')&&(l.stint??'')===(q.stint??''));if(i<0)L.push(q);else L[i]=q;};if(p.prev2&&p.prev2.lvl===p.prevLvl)put(p.prev2,y-1);put(p.prev,y); const e=ovpE(p,L),cur=ovpCarryCur(p);if(cur){e.cur=cur;e.l=cur.l;if(e.l!=='트리플A')delete e.c;} const obs=ovpObservation(p,cur);if(obs)e.obs=obs;if(p.ovPlateLive?.y===G.year){e.plate=p.ovPlateLive;e.l=e.plate.l;if(e.l==='트리플A')e.c=e.plate.c;}e.s=p.ovp||1; e.cy=ovpWk(); O.L.push(e); return true; }
 /* 시즌을 마치면(abroadYear): 후보군 모두 한 시즌 기록을 쌓고, 일부는 MLB 콜업·리그 이동·은퇴, 빈자리는 새 선수로 */
 function ovpYear(){ const O=G.ovp||ovpInit(); if(O.y===G.year)return; O.y=G.year; const out=[],auxOut=[],NW=[];
-  for(const e of O.L){ if((e.L||[]).some(l=>l.y===G.year&&l.l===e.l))continue;const extra=(e.L||[]).some(l=>l.y===G.year),run=()=>{const fr=ovpFr(e), lv=e.l; const cur=ovpCurrent({...e,i:null},1),legacy=cur&&cur.y===G.year&&cur.l===lv?cur:ovpGen(e,G.year),played=ovsPlatePool(e);delete e.cur;delete e.obs;delete e.plate;e.L=e.L||[];if(!played||ovsPlatePlayed(played))e.L.push(played||legacy); e.L=ovsKeepSeasons(e.L,OVP.keep);
+  for(const e of O.L){ if((e.L||[]).some(l=>l.y===G.year&&l.l===e.l))continue;const extra=(e.L||[]).some(l=>l.y===G.year),run=()=>{const fr=ovpFr(e), lv=e.l; const cur=ovpCurrent({...e,i:null},1),legacy=cur&&cur.y===G.year&&cur.l===lv?cur:ovpGen(e,G.year),played=ovsPlatePool(e);delete e.cur;delete e.obs;delete e.plate;e.L=e.L||[];if(!played||ovsPlatePlayed(played))e.L.push(played||legacy); e.L=fameArchive(e,e.L,ovsKeepSeasons(e.L,OVP.keep));
     const o=ovr(fr); if(lv==='트리플A'||lv==='MLB'){const dm=lv==='MLB'?(fr.isP?ri(10,30):ri(30,90)):o>=56&&R()<.3?ri(5,30):0;e.m=(e.m||0)+(played?ovsParts(played).reduce((n,q)=>n+(ovlKey(q.l||q.lvl)==='MLB'?q.g||0:0),0):dm);} /* review11 12-12: same draws; a played season adds only real MLB games */ /* 트리플A 선수도 짧게 콜업된다(MLB 통산 경기 수) */
     if(e.a>=36?R()<.6:e.a>=34?R()<.25:o<44?R()<.3:R()<.05){ out.push(e);return; }
     if(lv==='트리플A'&&o>=58.5&&e.a<=31&&R()<.2){ out.push(e); if(e.s)NW.push(`예전 외국인 후보 ${e.n}, MLB 콜업 뒤 빅리그에 자리`);return; } /* 빅리그에 자리 잡으면 후보군을 떠난다 */

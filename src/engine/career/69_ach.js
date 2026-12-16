@@ -51,6 +51,8 @@ function achSeasonOwner(y){ const S=((G.myC&&G.myC.seas)||[]).filter(s=>s.y===y&
   return null; }
 /* 이 재임의 첫 시즌: 정규시즌이 끝난 뒤 부임하면 다음 시즌(검수 136) */
 function achFirstY(){ const c=G.cal; return c&&G.day>c.end&&dobj(G.day).y===G.year?G.year+1:G.year; }
+/* cafe 12-16: "all clubs" means the founding clubs; expansion clubs (t.born) differ per game, so they never count */
+function achFoundIds(){ const ts=typeof G!=='undefined'&&G&&G.teams; return ts&&ts.length?ts.filter(t=>!t.born).map(t=>t.id):[0,1,2,3,4,5,6,7,8,9]; }
 function achMetaTeamsWon(){ const M=achMeta(); return Object.keys(M.champ).filter(k=>(M.champ[k]||0)>0).map(Number); }
 
 /* 과제 목록. c: 분류, r: 보상({rep,trust,cash,title}), p: 진행도(현재, 목표) */
@@ -64,14 +66,14 @@ const ACH=[
   {id:'indie',c:'우승',n:'모기업 없이',d:'모기업이 없는 구단으로 우승합니다.',r:{cash:500,title:'독립 구단의 영웅'}},
   {id:'noTax',c:'우승',n:'상한을 지키며',d:'이 게임에서 경쟁균형세를 한 번도 내지 않고 우승합니다.',r:{trust:2}},
   {id:'two',c:'경력',n:'두 구단 우승',d:'서로 다른 두 구단에서 우승합니다.',r:{rep:2},p:T=>[achTeamsWon(T).length,2]},
-  {id:'allTeams',c:'경력',n:'전 구단 우승',d:'한 게임 안에서 여러 구단을 옮겨 다니며 10개 구단 모두 우승시킵니다.',r:{rep:5,cash:1000,title:'전 구단 우승 단장'},p:T=>[achTeamsWon(T).length,10],big:true},
+  {id:'allTeams',c:'경력',n:'전 구단 우승',d:'한 게임 안에서 여러 구단을 옮겨 다니며 원년 구단을 모두 우승시킵니다. 신생 구단은 세지 않습니다.',r:{rep:5,cash:1000,title:'전 구단 우승 단장'},p:T=>{const b=achFoundIds();return [achTeamsWon(T).filter(i=>b.includes(i)).length,b.length];},big:true},
   {id:'allMeta',c:'경력',n:'리그 정복',d:'여러 게임에 걸쳐 10개 구단 모두로 한 번씩 우승합니다.',r:{cash:500,title:'리그 정복자'},p:()=>[achMetaTeamsWon().length,10],meta:true},
   {id:'s10',c:'경력',n:'10시즌',d:'단장으로 10시즌을 보냅니다.',r:{trust:2},p:T=>[T.seasons,10]},
   {id:'s20',c:'경력',n:'20시즌',d:'단장으로 20시즌을 보냅니다.',r:{trust:2},p:T=>[T.seasons,20]},
   {id:'s30',c:'경력',n:'30시즌',d:'단장으로 30시즌을 보냅니다.',r:{title:'종신 단장'},p:T=>[T.seasons,30]},
   {id:'teams3',c:'경력',n:'저니맨',d:'세 구단의 단장을 맡습니다.',r:{title:'저니맨 단장'},p:T=>[T.teams.length,3]},
   {id:'comeback',c:'경력',n:'재기',d:'경질된 뒤 다른 구단 단장으로 돌아옵니다.',r:{rep:2}},
-  {id:'rep80',c:'경력',n:'리그 최고의 단장',d:'단장 명성 80 이상.',r:{rep:3}},
+  {id:'rep80',c:'경력',n:'리그 최고의 단장',d:'단장 명성 800점 이상.',r:{rep:3}},
   {id:'ps5',c:'경력',n:'가을의 단골',d:'5년 연속 포스트시즌에 나갑니다.',r:{trust:2},p:T=>[T.psBest,5]},
   {id:'w90',c:'경력',n:'90승',d:'정규시즌 90승 이상.',r:null},
   {id:'draftMvp',c:'선수',n:'안목',d:'우리가 지명한 선수가 우리 유니폼을 입고 MVP를 받습니다.',r:{rep:2,title:'안목의 단장'}},
@@ -136,7 +138,7 @@ function achFirstDaily(){ if(!G||G.user==null||G.unemp)return; const U=G.user; c
   if(miss('stadNew')){ const S=G.teams[U]&&G.teams[U].stad; const D=S?achStadOpens(S).filter(d=>d>=d0):[]; if(D.length)achUnlock('stadNew',`${dobj(D[D.length-1]).y}년 개장`); } /* 부임 전에 연 구장은 전임 몫(검수 139) */
   if(miss('fDebut')&&period()==='season'){ const B=G.achDebB&&G.achDebB.y===G.year&&G.achDebB.tid===U?G.achDebB.ids:[]; const on=h=>!!h&&((h.pa||0)+(h.outs||0)+(h.bf||0)+(h.g||0))>0; /* 아웃 없이 내려간 구원투수도 출전(검수 142) */
     const p=playersOf(U).find(q=>{ if(B.includes(q.id))return false; /* 부임 전에 이미 1군에 나선 선수(검수 144) */ const h=seasonTotalT(q,G.year,'1군',U); if(!on(h))return false; return !q.hist.some(x=>x.src!=='import'&&x.lvl==='1군'&&(x.y<G.year||x.t!==U)&&on(x)); }); /* 같은 해 다른 팀 1군 기록도 데뷔로 본다 */ if(p)achUnlock('fDebut',`${p.name}, ${posLabel(p)}`); }
-  if(miss('rep80')&&(G.rep??0)>=80)achUnlock('rep80'); /* 명성은 언제 올라도 그날(검수 145) */
+  if(miss('rep80')&&gmFame(0)>=800)achUnlock('rep80'); /* 명성은 언제 올라도 그날(검수 145) */
   achProg(); }
 /* 진행도형 과제: 경기 수·승수·결번 같은 누계는 바뀐 날 바로(검수 149) */
 function achProg(){ if(!G||G.user==null)return; const T=achT(); for(const a of ACH){ if(!a.p||achHas(a.id))continue; let v=null; try{ v=a.p(T); }catch(e){} if(v&&v[0]>=v[1])achUnlock(a.id); } }
@@ -171,7 +173,7 @@ function achCheck(ctx){ if(!G||G.user==null)return; ctx=ctx||{}; const T=achT();
     { const m=G.mgr[U], ob=m&&m.ob&&(G.ob||[]).find(o=>o.id===m.ob); if(ob&&ob.team===U)achUnlock('legendMgr',`${m.name} 감독.`); }
     if(inPs&&fy!=null&&y<=fy+1){ const H=(G.history||[]).find(h=>h.y===fy-1); const i=H&&H.order?H.order.findIndex(o=>(o.tid??o)===U):-1; if(i>=7)achUnlock('turn',`${fy-1}년 ${i+1}위 → ${y}년 가을야구.`); }
     if(fin&&t.cash>=20000)achUnlock('cash200');
-    if((G.rep??0)>=80)achUnlock('rep80');
+    if(gmFame(0)>=800)achUnlock('rep80');
     for(const tr of (G.trades||[]).filter(x=>x.gi&&x.y<y)){ let r=null; try{ r=tradeReport(tr); }catch(e){} if(r&&r.net>=8){ achUnlock('steal',`${tr.y}년 ${tshort(tr.with)}와의 트레이드: 받은 쪽 WAR ${r.got.toFixed(1)}, 준 쪽 ${r.gave.toFixed(1)}.`); break; } } }
   if(ctx.k==='award'){ const y=ctx.y??G.year, A=G.awards&&G.awards[y]; if(!A)return; const U=(T.own||{})[y]??(T.seaY!=null&&T.seaY>=y||G.unemp?null:G.user); if(U==null)return; /* 결산 판정 기록이 없는 옛 저장만 지금 구단으로 본다 */ /* 그 시즌을 마친 구단 기준: 시상식 전에 떠나도 내 몫, 시즌이 끝난 뒤 맡은 구단의 수상은 전임 몫(검수 128·129) */ const mine=x=>x&&x.t===U; const drafted=x=>{ const p=x&&(G.players[x.id]||(G.arch&&G.arch[x.id]&&archP(G.arch[x.id]))); /* 보관 기록으로 옮겨진 수상자도(검수 11-06) */ return !!(p&&p.draft&&p.draft.tid===U); };
     for(const S of awSets(A))if(ctx.a==='mvp'){ if(mine(S.mvp)&&drafted(S.mvp))achUnlock('draftMvp',`${y} MVP ${S.mvp.name}.`); if(mine(S.roy)&&drafted(S.roy))achUnlock('draftRoy',`${y} 신인왕 ${S.roy.name}.`); } /* stage 3: both leagues */
@@ -200,7 +202,7 @@ function achSetTitle(t){ const M=achMeta(); M.title=t&&achTitles().includes(t)?t
 (function(){
   const wrap=(name,after,before)=>{ try{ const f=eval(name); if(typeof f!=='function')return; const g=function(){ let b; if(before)try{ b=before.apply(this,arguments); }catch(e){} const r=f.apply(this,arguments); if(after)try{ after.call(this,r,arguments,b); }catch(e){} return r; }; eval(name+'=g'); }catch(e){} };
   /* 새 게임: 구단을 맡는 순간 혜택을 얹는다 */
-  wrap('claimTeam',(r,args)=>{ const P=achPerks(); const t=team(args[0]); G.rep=clamp(Math.round((G.rep??50)+P.rep),0,100); trustUp(t,P.trust,'ach',{flat:1}); /* owner 12-03: counts toward the season cap */ t.cash=(t.cash||0)+P.cash; G.achPerk=P; G.ach={}; G.achT=null; achT(); });
+  wrap('claimTeam',(r,args)=>{ const P=achPerks(); const t=team(args[0]); gmFameAdd(P.rep*10); trustUp(t,P.trust,'ach',{flat:1}); /* owner 12-03: counts toward the season cap */ t.cash=(t.cash||0)+P.cash; G.achPerk=P; G.ach={}; G.achT=null; achT(); });
   /* 결산 직후(우승·성적·재정) */
   wrap('settlementCore',()=>achCheck({k:'season'}));
   /* 시상식(MVP·신인왕, 골든글러브) */

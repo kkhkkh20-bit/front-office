@@ -19,7 +19,7 @@ function fakeR2(){ const m=new Map(); return { m,
  const route=ip=>async r=>{ const q=r.request(), h=Object.assign({},q.headers(),{'cf-connecting-ip':ip}), body=['POST','PUT','DELETE'].includes(q.method())?q.postDataBuffer()||undefined:undefined;
    const res=await handle(new Request(q.url(),{method:q.method(),headers:h,body}),env); calls.push(q.method()+' '+new URL(q.url()).pathname+' '+res.status); await r.fulfill({status:res.status,headers:Object.fromEntries(res.headers),body:Buffer.from(await res.arrayBuffer())}); };
  const prep=async pg=>{ await pg.route('https://fonts.googleapis.com/**',r=>r.fulfill({body:'',contentType:'text/css'})); await pg.route('**/api/**',route('203.0.113.'+(ipN++))); };
- const errs=[];
+ const errs=[]; const adv=pg=>pg.evaluate(()=>{ UI.svOpen=Object.assign(UI.svOpen||{},{adv:true}); render(); }); /* 12-16: link codes, cloud list and manual upload sit under 고급 */
  try{ b=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||'/usr/bin/chromium'});
   { const r=await handle(new Request('http://x/api/v1/admin/migrate',{method:'POST',headers:{Authorization:'Bearer s3cret'}}),env); assert.equal(r.status,200); }
   /* 첫 기기(PC) */
@@ -33,8 +33,8 @@ function fakeR2(){ const m=new Map(); return { m,
   assert.match(await pa.locator('.cl-off').innerText(),/준비 중/); assert.ok(await pa.locator('.xf').count()>0,'기기 옮기기는 그대로');
   console.log('R2 없음(503 not_configured): 켜기 숨김·준비 중 안내 통과');
   /* 2) R2 연결 → 켜기 → 올리기 */
-  env.SAVES=fakeR2(); await pa.evaluate(()=>{ CL.st=''; render(); }); await pa.waitForSelector('[data-a="clOn"]',{timeout:20000});
-  assert.match(await pa.locator('.cld').innerText(),/단장 이름·메모 포함/,'켜기 전에 무엇을 올리는지 알림');
+  env.SAVES=fakeR2(); await pa.evaluate(()=>{ CL.st=''; render(); }); await adv(pa); await pa.waitForSelector('[data-a="clOn"]',{timeout:20000});
+  assert.match(await pa.locator('.cld').evaluate(e=>e.innerHTML),/data-tip="[^"]*단장 이름·메모 포함/,'켜기 전에 무엇을 올리는지 알림(? 도움말, 12-16)');
   assert.equal(env.SAVES.m.size,0,'켜기 전에는 올리지 않음');
   await pa.click('[data-a="clOn"]'); await pa.waitForFunction(()=>/올렸습니다/.test(CL.msg),{},{timeout:30000});
   const wid=await pa.evaluate(()=>G.wid), pid=await pa.evaluate(()=>FrontOfficeCore.netCreate({}).player().id);
@@ -46,7 +46,7 @@ function fakeR2(){ const m=new Map(); return { m,
   /* 3) 기기 연결 코드 → 두 번째 기기 */
   await pa.click('[data-a="clLink"]'); await pa.waitForSelector('.cl-link'); const code=(await pa.locator('.cl-link').innerText()).trim(); assert.match(code,/^[A-HJKMNP-Z2-9]{4}-[A-HJKMNP-Z2-9]{4}$/);
   const cb=await b.newContext({viewport:{width:390,height:844}}), pb=await cb.newPage(); pb.on('pageerror',e=>errs.push('B '+e.message)); await prep(pb);
-  await pb.goto(server.url);await pb.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length>0); await pb.waitForTimeout(500); await pb.click('[data-a="tsGo"][data-v="slots"]'); await pb.waitForSelector('#clIn',{timeout:20000});
+  await pb.goto(server.url);await pb.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length>0); await pb.waitForTimeout(500); await pb.click('[data-a="tsGo"][data-v="slots"]'); await adv(pb); await pb.waitForSelector('#clIn',{timeout:20000});
   assert.equal(await pb.evaluate(()=>clOn()),false,'두 번째 기기는 아직 꺼짐');
   await pb.fill('#clIn',code.toLowerCase()); await pb.click('[data-a="clJoin"]'); await pb.waitForSelector('.cl-slot',{timeout:30000});
   assert.equal(await pb.locator('.cl-slot').getAttribute('data-slot'),wid,'두 번째 기기 목록에 같은 슬롯'); assert.equal(await pb.evaluate(()=>FrontOfficeCore.netCreate({}).player().id),pid,'같은 플레이어');
@@ -70,7 +70,7 @@ function fakeR2(){ const m=new Map(); return { m,
   assert.ok(!JSON.stringify(env.DB._sqlite.prepare('SELECT * FROM cloud_codes').all()).includes(rec.replace(/-/g,'')),'서버에는 해시만');
   await pa.click('[data-a="clRecDone"]'); await pa.evaluate(()=>{ closeSheets(); A.go('cfg:save'); });
   assert.equal(await pa.locator('.cl-rec').count(),0,'닫으면 다시 보이지 않음'); assert.ok(!(await pa.locator('#app').innerText()).includes(rec),'화면 어디에도 남지 않음');
-  assert.match(await pa.locator('.cld').innerText(),/복구 코드를 만들어 두었습니다/);
+  assert.match(await pa.locator('[data-a="clRec"]').innerText(),/복구 코드 새로 만들기/);
   console.log('복구 코드 한 번만 보이기 통과');
   /* 기기 목록 */
   await pa.click('[data-a="clDevs"]'); await pa.waitForSelector('.cl-devs'); assert.equal(await pa.locator('.cl-devs .slot').count(),2);

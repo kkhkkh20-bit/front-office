@@ -2,6 +2,7 @@
 
 2026-12-16 KST. [Deploy](../../DEPLOY.md) [Search](HANDOFF.md#search) [AI](club-ai-1214.md)
 
+- [Overseas GMs](overseas-gms-1215.md)
 - [Senders](HANDOFF.md#sender-photos-1215) [Awards](HANDOFF.md#gg-1215) [Rumors](HANDOFF.md#rumors-1215)
 - [Portraits](PORTRAITS.md) [Caps](../cafe/2026-12-15-cap-initials.md) `e56d8af63`.
 - [Shift+F2](HANDOFF.md#editor-977) [Controls](HANDOFF.md#ui-981) [FA](HANDOFF.md#fa-979).
@@ -75,11 +76,11 @@
 
 ## affinity-1212-ready
 
-- [Club affinity, trade rivalries, pay cuts and savvy asks](affinity-1212.md). Same world/RNG, no cuts in 3×5 seasons.
+- [Club affinity and trade rivalries](affinity-1212.md). Same world/RNG.
 
 ## main-green-1212-ready
 
-- [Regression](main-green-1212.md) 2c87fde4a → d5ef9966e. Build/static, 12-11 (133), load (35), engine and UI passed.
+- [Regression](main-green-1212.md) 2c87fde4a → d5ef9966e passed.
 
 
 ## long-save-crash-1212-ready
@@ -96,7 +97,7 @@
 
 ## war-drs-1212-ready
 
-- [WAR by DRS](war-drs-1212.md) on a6948ceb. Older seasons keep * values. Build/static, DRS 4/4 and 11-09b 34/34 passed. 기록/수비/12-11 failures shared with main. Only open+40 WAR news differed, equal RNG calls.
+- [WAR by DRS](war-drs-1212.md) a6948ceb. Prior * retained. DRS + load passed. Known main failures. Same RNG.
 
 ## rest-rule-fix-1212-ready
 
@@ -108,6 +109,6 @@
 
 ## delegate-defaults-1213-ready
 
-- [Easy delegation](delegate-defaults-1213.md) draft, vacant manager, roster/YS. AI rules, keyed RNG. Blocks 22→0 in 3×5 seasons. Same output, failures match main.
+- [Easy delegation](delegate-defaults-1213.md) AI rules. Blocks 22→0 in 3×5 seasons. Same output.
 
 - [Scouting](HANDOFF.md#scout-lock-1212-ready)

@@ -34,7 +34,7 @@ function advSpeedSet(v){
 }
 
 function advPhaseLabel(phase=period()){
-  return G.unemp?'야인 · 명성 '+G.rep:PERIOD[phase];
+  return ovgmJob()?'해외 단장 · 명성 '+gmFame():G.unemp?'야인 · 명성 '+gmFame():PERIOD[phase];
 }
 function advTopDate(day,label){
   const date=document.querySelector('.fmtop .fm-date,.top .tbar .club>div>span');
@@ -53,6 +53,11 @@ function advTopDate(day,label){
 function advDayView(){
   const day=G.day, me=G.user, phase=period(), label=advPhaseLabel(phase);
   if(G.live||G.castHold)return {day,label,rows:[],table:[]};
+  const j=ovgmJob();
+  if(j){
+    const game=ovgmRunGame(j,day),rows=game?.for!=null?[[game.op,game.for,game.against]]:[];
+    return {day,label,rows,table:ovgmRunTable(j),club:{lg:j.lg,c:j.c}};
+  }
   const rows=(G.games||[]).filter(g=>g.day===day&&(g.home===me||g.away===me))
     .map(g=>g.home===me?[g.away,g.hs,g.as]:[g.home,g.as,g.hs]);
   let table=[];
@@ -93,14 +98,14 @@ function advFastPaint(R){
   advTopDate(day,view.label)?.querySelector('.fm-dres')?.remove();
   if(view.rows.length&&day>R.from&&day!==R.lastResult){
     R.lastResult=day;
-    R.results.unshift(...view.rows.map(([op,a,b])=>({day,op,a,b})));
+    R.results.unshift(...view.rows.map(([op,a,b])=>({day,op,a,b,lg:view.club?.lg})));
     R.results.length=Math.min(R.results.length,5);
     el.querySelector('.ap-results').innerHTML=R.results.map(x=>{
       const sign=x.a-x.b;
-      return `<div class="ap-game"><span class="muted">${esc(dmd(x.day))}</span>${badge(x.op,18)}<span>${esc(tshort(x.op))}</span><b class="${sign>0?'good':sign<0?'bad':''}">${sign>0?'승':sign<0?'패':'무'} ${x.a}:${x.b}</b></div>`;
+      return `<div class="ap-game"><span class="muted">${esc(dmd(x.day))}</span>${x.lg?ovBadge(x.lg,x.op,18):badge(x.op,18)}<span>${esc(x.lg?OVL_C[x.lg][x.op][1]:tshort(x.op))}</span><b class="${sign>0?'good':sign<0?'bad':''}">${sign>0?'승':sign<0?'패':'무'} ${x.a}:${x.b}</b></div>`;
     }).join('');
   }
-  const stand=innerWidth>=700?apStandHtml(R,view.table):'';
+  const stand=innerWidth>=700?apStandHtml(R,view.table,view.club||null):'';
   el.classList.toggle('has-stand',!!stand);
   el.querySelector('.ap-stand')?.remove();
   if(stand)el.querySelector('.ap-main').insertAdjacentHTML('beforeend',stand);

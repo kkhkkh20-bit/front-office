@@ -6,7 +6,7 @@
  - Pure helpers (no DOM, no RNG, G untouched until edtApply) so rule tests can check paste mapping, cell checks and undo. */
 const EDT_RK={B:['con','pow','eye','spd','def','vit'],P:['stf','ctl','sta']};
 /* Owner additions 12-12: injury and 소속 columns for every club and free agents; then "almost every player value" in groups (table chips). */
-const EDT_X={mlbInterest:'메이저 선호도',twsty:'겸업 특성',rsTenure:'현 구단 1군 시즌',rsCount:'현재 인정',rsState:'경력 기준',pop:'인기(명성)',...Object.fromEntries(EDR_POS.map(k=>['px.'+k,POSK[k]+' 경험'])),team:'소속',injNow:'부상',injDays:'부상 남은 일',injClear:'회복',subPos:'서브 포지션',styFix:'고정 특성',recNow:'올해 기록',clrStats:'기록 지우기'};
+const EDT_X={mlbInterest:'메이저 선호도',twsty:'겸업 특성',rsTenure:'현 구단 1군 시즌',rsCount:'현재 인정',rsState:'경력 기준',pop:'팬 인기',...Object.fromEntries(EDR_POS.map(k=>['px.'+k,POSK[k]+' 경험'])),team:'소속',injNow:'부상',injDays:'부상 남은 일',injClear:'회복',subPos:'서브 포지션',styFix:'고정 특성',recNow:'올해 기록',clrStats:'기록 지우기'};
 const EDT_FA='fa';
 const EDT_GROUPS=[['basic','기본'],['abil','능력'],['det','세부'],['pers','성격'],['body','몸'],['sty','특성'],['ct','계약'],['rec','기록']];
 function edtCols(g,tid,grp){ g=g==='P'?'P':'B'; const fa=tid===EDT_FA, L=k=>[k,edtLabel(k)];
@@ -19,7 +19,7 @@ function edtCols(g,tid,grp){ g=g==='P'?'P':'B'; const fa=tid===EDT_FA, L=k=>[k,e
 const edtIsR=k=>k==='pot'||k==='twpot'||k.startsWith('r.')||k.startsWith('rx.')||k.startsWith('twr.'); /* twr./twpot: a two-way player's other side (cafe 12-15), display scale like r. */ /* rx.<field>: detailed ratings (48r), shown and typed on the display scale */
 const edtLabel=k=>k.startsWith('rx.')?rt2Label(k.slice(3)):EDT_X[k]||(EXL_BULK.find(c=>c[0]===k)||[])[1]||k;
 /* one line per field: what it changes in the game */
-const EDT_HINT={pop:'0~100. 높으면 팬 투표·스타 대우·계약 기대치가 오릅니다.',team:'다른 구단이나 자유계약으로 옮깁니다(명단·이동 기록·라인업 정리).',injDays:'다 나을 때까지 남은 날. 0으로 하려면 회복을 켭니다.',injClear:'켜고 적용하면 지금 부상이 바로 낫습니다.',
+const EDT_HINT={pop:'0~100. 팬 투표·스타 대우·계약 기대치에 영향을 줍니다. 리그·글로벌 명성은 경력으로 계산합니다.',team:'다른 구단이나 자유계약으로 옮깁니다(명단·이동 기록·라인업 정리).',injDays:'다 나을 때까지 남은 날. 0으로 하려면 회복을 켭니다.',injClear:'켜고 적용하면 지금 부상이 바로 낫습니다.',
   styFix:'숨은 타격 성향으로 정해져 바꿀 수 없습니다.',sty:'경기 확률(타구 방향·볼넷·삼진·도루 등)을 바꿉니다. 쉼표로 구분.',recNow:'올해 1군·퓨처스 출장 경기 수.',clrStats:'켜고 적용하면 올해 기록 줄을 지웁니다(통산·과거 시즌은 그대로).',
   name:'이름만 바뀌고 편집 표시는 붙지 않습니다.',age:'성장·노쇠·은퇴 시기에 영향.',pot:'성장할 수 있는 한계.',nat:'외국인 선수 소개 문구에 쓰입니다.'};
 const edtHint=k=>k==='mlbInterest'?'국내 선수의 메이저 도전 의향. 0~100 또는 자동. 포스팅·해외 FA와 트레이드 제안에 반영됩니다.':k==='rsTenure'&&G?.rosterSet?.y?`${G.rosterSet.y-1}년까지 현 구단 1군 총 시즌입니다. 자동은 연도별 출전 기록을 셉니다. 시작 후 기록과 FA 연수는 유지합니다.`:k.startsWith('rx.')?RT2_HINT[k.slice(3)]||'':k.startsWith('px.')?'0~100. 50 이상이면 그 위치를 맡을 수 있고, 높을수록 수비 손해가 적습니다. 0이면 경험 없음.':EDT_HINT[k]||(k.startsWith('r.')?'경기 시뮬레이션의 해당 능력.':(EXL_BULK.find(c=>c[0]===k)||[])[2]||'');

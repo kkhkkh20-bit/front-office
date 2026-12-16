@@ -42,11 +42,11 @@ function ovsPlatePool(e){
   const lg=ovsPlateKey(e.l);
   return ovsPlateOn(lg)?ovsPlateBlank(G.year,e.l,ovsPlatePoolClub(e,lg),null,!!e.P,e.ro!=='SP'):null;
 }
-function ovsPlateGroups(lg,y){
-  const [start,end]=ovgWin(y),elapsed=G.day-start,length=end-start;
-  const clubs=OVL_C[lg].map(()=>[]), add=(c,p)=>{ if(clubs[c])clubs[c].push(p); };
+function ovsPlateGroups(lg,y,only=null){
+  const [start,end]=ovgmBounds(lg,y),elapsed=G.day-start,length=end-start;
+  const clubs=OVL_C[lg].map(()=>[]), add=(c,p)=>{ if((only==null||c===only)&&clubs[c])clubs[c].push(p); };
   for(const e of [...(G.wps?.L||[]),...ovrAll()]){
-    if(e.lg!==lg||e.ret||e.out||e.fa||e.dfa)continue;
+    if(e.lg!==lg||only!=null&&e.c!==only||e.ret||e.out||e.fa||e.dfa||ovgmSeason(lg,y)&&e.ct?.y<=0)continue;
     const at=e.ij?.y===y?Math.round(e.ij.f*length):Infinity;
     if(elapsed>=at&&elapsed<at+e.ij.d)continue;
     add(e.c,{id:e.i,r:e.r,p:!!e.P,role:e.ro,pos:e.ps,e,k:0});
@@ -58,7 +58,7 @@ function ovsPlateGroups(lg,y){
     if(!p?.r)continue;
     if(!a.fr&&(p.injOut||0)>elapsed+Math.max(0,start-(a.d??start)))continue;
     const c=a.ci??ovlIdx(a.lg,a.club);
-    if(a.ci==null&&clubs[c])a.ci=c;
+    if(only==null&&a.ci==null&&clubs[c])a.ci=c;
     add(c,{id:a.id,r:p.r,p:!!a.isP,role:p.role||(p.r.sta>=48?'SP':'RP'),pos:p.pos,e:a,k:1});
   }
   for(const e of G.ovp?.L||[]){
@@ -121,38 +121,78 @@ function ovsPlateLine(p,lg,c,y){
   }
   return p.row=ovsPlateBlank(y,l,c,null,p.p,false);
 }
-function ovsPlateOdds(b,p,ev,st){
+function ovsPlateOdds(b,p,ev,st,f=null){
   // Contact produces hits, power changes extra-base mix, eye and control
   // change walks, and stuff shifts strikeouts and contact quality.
   const con=b.r.con-st,pow=b.r.pow-st,eye=b.r.eye-st,stf=p.r.stf-st,ctl=p.r.ctl-st;
-  const bb=clamp(ev.bb+eye*.002-ctl*.0016,.025,.185), hbp=.009;
-  const k=clamp(ev.k+stf*.0024-con*.002-.0005*eye,.07,.40);
-  const hr=clamp(ev.hr+pow*.0012-stf*.0006,.004,.091);
-  const hit=clamp(ev.hit*(1-bb-hbp)+con*.0024-stf*.0013,.125,.345);
-  return [bb,bb+hbp,bb+hbp+k,bb+hbp+k+hr,bb+hbp+k+Math.max(hr,hit),clamp(ev.xb+pow*.003,.13,.40)];
+  const bb=clamp(ev.bb+eye*.002-ctl*.0016+(f?.bb||0),.025,.185), hbp=.009;
+  const k=clamp(ev.k+stf*.0024-con*.002-.0005*eye+(f?.k||0),.07,.40);
+  const hr=clamp(ev.hr+pow*.0012-stf*.0006+(f?.hr||0),.004,.091);
+  const hit=clamp(ev.hit*(1-bb-hbp)+con*.0024-stf*.0013+(f?.hit||0),.125,.345);
+  return [bb,bb+hbp,bb+hbp+k,bb+hbp+k+hr,bb+hbp+k+Math.max(hr,hit),clamp(ev.xb+pow*.003+(f?.xb||0),.13,.40)];
 }
 /* Each side completes three outs per inning. Runners remember the pitcher who
    put them on base, so inherited runners count against the right pitcher. */
 const OVS_PLATE_KEYS=['pa','ab','h','d','tr','hr','bb','hbp','so','r','rbi','sf'];
-function ovsPlateSide(bats,arms,env,st){
-  const odds=arms.map(p=>bats.map(b=>ovsPlateOdds(b,p,env,st)));
+function ovsPlateSide(bats,arms,env,st,attack=null,defense=null){
+  const factors=arms.map((p,i)=>attack?ovgmFactors(attack,defense,i!==0):null);
+  const odds=arms.map((p,i)=>bats.map(b=>ovsPlateOdds(b,p,env,st,factors[i])));
   const bRows=bats.map(b=>b.row), pRows=arms.map(p=>p.row), seen=new Set();
+  const played=bRows.slice();
   const prior=OVS_PLATE_KEYS.map(k=>bRows.reduce((n,b)=>n+(b[k]||0),0));
-  for(const row of bRows)row.g++;
-  const state={runs:0,outs:0,next:0};
-  const bases=[null,null,null], charge=[null,null,null];
-  const score=(i,b)=>{ bases[i].r++;charge[i].er++;charge[i].r++;b.rbi++;state.runs++;bases[i]=charge[i]=null; };
-  const move=(from,to)=>{ bases[to]=bases[from];charge[to]=charge[from];bases[from]=charge[from]=null; };
+  for(const row of bRows){
+    row.g++;
+    if(attack){row.sb??=0;row.cs??=0;row.sh??=0;}
+  }
+  const state={runs:0,outs:0,next:0,sb:0,cs:0,sh:0,advance:0,thrown:0,spOut:0};
+  const bases=[null,null,null],charge=[null,null,null],unearned=[false,false,false];
+  const score=(i,b)=>{ bases[i].r++;if(!unearned[i])charge[i].er++;else charge[i].ue=(charge[i].ue||0)+1;charge[i].r++;b.rbi++;state.runs++;bases[i]=charge[i]=null;unearned[i]=false; };
+  const move=(from,to)=>{ bases[to]=bases[from];charge[to]=charge[from];unearned[to]=unearned[from];bases[from]=charge[from]=null;unearned[from]=false; };
   const add=(b,p)=>{ bases[0]=b;charge[0]=p; };
   const homer=(b,p)=>{ b.h++;b.hr++;p.h++;p.hr++;for(let i=2;i>=0;i--)if(bases[i])score(i,b);b.r++;b.rbi++;p.er++;p.r++;state.runs++; };
   const visit=p=>{ if(!seen.has(p)){p.g++;seen.add(p);} };
   const pa=(b,p)=>{ b.pa++;p.bf=(p.bf||0)+1; };
-  const start=clamp(Math.round((arms[0].r.sta||50)*.18+7),13,21);
-  state.inning=()=>{
-    bases.fill(null);charge.fill(null);
-    for(let n=0;n<3;){
-      const s=state.outs<start?0:state.outs<24?1:2,i=state.next++%bRows.length,p=pRows[s],b=bRows[i],o=odds[s][i],u=R();
-      visit(p);pa(b,p);
+  const start=clamp(Math.round((arms[0].r.sta||50)*.18+7),13,21)+
+    (defense?.t.hook==='quick'?-3:defense?.t.hook==='deep'?3:0);
+  const putout=(s,p)=>{state.outs++;p.outs++;if(s===0)state.spOut++;};
+  const erase=i=>{bases[i]=charge[i]=null;unearned[i]=false;};
+  state.pinch=p=>{
+    if(!p)return;
+    const index=bRows.length-1;
+    for(let i=0;i<OVS_PLATE_KEYS.length;i++)prior[i]+=p.row[OVS_PLATE_KEYS[i]]||0;
+    p.row.g++;p.row.sb??=0;p.row.cs??=0;p.row.sh??=0;played.push(p.row);bRows[index]=p.row;
+    for(let i=0;i<arms.length;i++)odds[i][index]=ovsPlateOdds(p,arms[i],env,st,factors[i]);
+  };
+  state.inning=(automatic=false,target=Infinity,inning=1)=>{
+    const tac=attack&&ovgmGameTactics(attack,defense,inning);
+    bases.fill(null);charge.fill(null);unearned.fill(false);
+    if(automatic){
+      bases[1]=bRows[(state.next+bRows.length-1)%bRows.length];
+      charge[1]=pRows[2];unearned[1]=true;
+    }
+    for(let n=0;n<3&&state.runs<target;){
+      const s=state.outs<start?0:state.outs<24?1:2,p=pRows[s];
+      visit(p);
+      // A caught runner can complete the inning without consuming a batter.
+      if(tac?.steal&&bases[0]&&!bases[1]&&R()<tac.steal){
+        const runner=bases[0];
+        if(R()<tac.safe){
+          runner.sb=(runner.sb||0)+1;state.sb++;move(0,1);
+        }else{
+          runner.cs=(runner.cs||0)+1;state.cs++;erase(0);putout(s,p);n++;continue;
+        }
+      }
+      const i=state.next++%bRows.length,b=bRows[i],o=odds[s][i];
+      pa(b,p);
+      if(tac?.bunt&&n===0&&(bases[0]||bases[1])&&!bases[2]&&R()<tac.bunt){
+        putout(s,p);n++;
+        if(R()<.76){
+          if(bases[1])move(1,2);if(bases[0])move(0,1);
+          b.sh=(b.sh||0)+1;state.sh++;
+        }else b.ab++;
+        continue;
+      }
+      const u=R();
       if(u<o[1]){
         if(u<o[0]){b.bb++;p.bb++;}else{b.hbp++;p.hbp++;}
         if(bases[0]){if(bases[1]){if(bases[2])score(2,b);move(1,2);}move(0,1);} add(b,p);
@@ -161,14 +201,23 @@ function ovsPlateSide(bats,arms,env,st){
         b.ab++;b.h++;p.h++;const x=R(), extra=x<o[5]?x<o[5]*.095?3:2:1;
         if(extra===3)b.tr++;else if(extra===2)b.d++;
         for(let j=2;j>=0;j--)if(bases[j]){
-          const to=j+extra+(extra===1&&j>0&&R()<(j===1?.46:.30)?1:0);
-          if(to>=3)score(j,b);else move(j,to);
+          let to=j+extra;
+          if(!tac){
+            if(extra===1&&j>0&&R()<(j===1?.46:.30))to++;
+          }else if(to<3&&(to===2||!bases[to+1])&&R()<(j===1?.46:.28)+tac.advance){
+            if(tac.risk&&R()<tac.risk){
+              state.thrown++;erase(j);putout(s,p);n++;if(n===3)break;
+              continue;
+            }
+            state.advance++;to++;
+          }
+          if(to>=3){score(j,b);if(state.runs>=target)break;}else move(j,to);
         }
         bases[extra-1]=b;charge[extra-1]=p;
       }else{
-        state.outs++;n++;p.outs++;
+        putout(s,p);n++;
         if(u<o[2]){b.ab++;b.so++;p.so++;}
-        else if(bases[2]&&n<3&&R()<.22){b.sf++;score(2,b);}
+        else if(bases[2]&&n<3&&R()<(tac?.sac??.22)){b.sf++;score(2,b);}
         else{b.ab++;if(bases[1]&&!bases[2]&&n<3&&R()<.18)move(1,2);}
       }
     }
@@ -176,11 +225,12 @@ function ovsPlateSide(bats,arms,env,st){
   };
   // Finite tie-break in the extremely rare game still level after 18 innings.
   state.walkoff=()=>{const b=bRows[state.next++%bRows.length],p=pRows[2];visit(p);pa(b,p);b.ab++;homer(b,p);};
-  state.tally=(a,other)=>{for(let i=0;i<OVS_PLATE_KEYS.length;i++){const k=OVS_PLATE_KEYS[i]; a[i]+=bRows.reduce((n,b)=>n+(b[k]||0),0)-prior[i];} a[12]+=other.outs;a[13]+=other.runs;a[14]++;};
+  state.tally=(a,other)=>{for(let i=0;i<OVS_PLATE_KEYS.length;i++){const k=OVS_PLATE_KEYS[i]; a[i]+=played.reduce((n,b)=>n+(b[k]||0),0)-prior[i];} a[12]+=other.outs;a[13]+=other.runs;a[14]++;};
   return state;
 }
 function ovsPlateDay(lg,L){
   const C=L.cur,gm=C.gm,day=G.day,clubs=ovsPlateGroups(lg,C.y),ev=OVS_ENV[lg],st=wpsSt(lg),out=[];
+  if(gm.rules===1)return ovgmPlayDay(lg,C,clubs);
   const week=Math.floor((day-ovgWin(C.y)[0])/7);
   withRng(rngHash('ovs-plate',lg,C.y,week,day),()=>{
     const ord=clubs.map((_,i)=>i);
@@ -253,4 +303,61 @@ function ovsPlateMarketClose(y=G.year){
     ovsPlateArchive(p.id,p.name,row);n++;
   }
   return n;
+}
+
+/* Keep a separate stream per fixture. A new call-up or a walk-off in one
+   park must not shift every other club's plate appearances on that day. */
+function ovgmGame(lg,C,clubs,h,a,post=null){
+  const gm=post||C.gm,env=OVS_ENV[lg],st=wpsSt(lg);
+  const H=ovgmField(lg,h,clubs[h],gm.sp[h],G.day,C.y),A=ovgmField(lg,a,clubs[a],gm.sp[a],G.day,C.y);
+  for(const [team,c] of [[H,h],[A,a]])for(const p of [...team.bat,...team.arms]){
+    if(post)p.row=ovsPlateBlank(C.y,WPS_LV[lg],c,null,p.p,p.role!=='SP');
+    else if(p.k===-2)p.row=ovgmPitcherBatLine(ovsPlateLine(p.arm,lg,c,C.y),lg,C.y,c);
+    else ovsPlateLine(p,lg,c,C.y);
+  }
+  if(!ovgmUsesDH(lg,h,C.y)){
+    ovgmBatPitcher(H,lg,C.y,h);ovgmBatPitcher(A,lg,C.y,a);
+  }
+  const hp=ovgmMatchPlan(lg,h),ap=ovgmMatchPlan(lg,a);
+  const home=ovsPlateSide(H.bat,A.arms,env,st,hp,ap),away=ovsPlateSide(A.bat,H.arms,env,st,ap,hp);
+  const auto=!post&&(lg==='MLB'||lg==='AAA'),draw=post?post.draw:!auto,max=draw?12:30;
+  let inning=1;
+  for(;inning<=max;inning++){
+    if(inning===7){home.pinch(H.pinch);away.pinch(A.pinch);}
+    away.inning(auto&&inning>9,Infinity,inning);
+    if(inning>=9&&home.runs>away.runs)break;
+    home.inning(auto&&inning>9,inning>=9?away.runs+1:Infinity,inning);
+    if(inning>=9&&home.runs!==away.runs)break;
+  }
+  // The American leagues always play to a decision. Keep the legacy safety
+  // valve for a tied 30th inning. Japan and Taiwan can finish level.
+  if(!draw&&home.runs===away.runs)home.walkoff();
+  const result=[h,a,home.runs,away.runs,H.sp.id,A.sp.id,Math.min(inning,max)];
+  gm.tactics??={};
+  for(const [c,side,other] of [[h,home,away],[a,away,home]]){
+    const record=gm.tactics[c]??={games:0,spOut:0,sb:0,cs:0,sh:0,advance:0,thrown:0};
+    record.games++;record.spOut+=other.spOut;
+    for(const key of ['sb','cs','sh','advance','thrown'])record[key]+=side[key];
+  }
+  if(post)return result;
+  if(home.runs===away.runs){gm.T[h]++;gm.T[a]++;}
+  else{
+    const win=home.runs>away.runs?h:a,loss=win===h?a:h;
+    gm.W[win]++;gm.Lo[loss]++;gm.hh[win][loss]++;
+  }
+  gm.sp[h]++;gm.sp[a]++;
+  gm.RS[h]+=home.runs;gm.RA[h]+=away.runs;gm.RS[a]+=away.runs;gm.RA[a]+=home.runs;
+  home.tally(gm.tot[h],away);away.tally(gm.tot[a],home);
+  return result;
+}
+function ovgmPlayDay(lg,C,clubs){
+  const gm=C.gm,d=G.day,round=ovgmSchedule(lg,C.y,gm)[ovgmDayIndex(lg,C.y,d,gm)];
+  const out=round.map(([h,a])=>withRng(rngHash('ovgm-game',lg,C.y,d,h,a),()=>ovgmGame(lg,C,clubs,h,a)));
+  // The bracket and the schedule are derived. Only runs and innings are
+  // needed to show the entire calendar once an older box score is dropped.
+  (gm.scores??=[])[ovgmDayIndex(lg,C.y,d,gm)]=out.flatMap(g=>[g[2],g[3],g[6]]);
+  ovgmHalfSeal(lg,gm);
+  gm.d=d;gm.last.unshift({d,g:out});
+  if(gm.last.length>OVG_KEEP)gm.last.length=OVG_KEEP;
+  return out.length;
 }

@@ -5,7 +5,7 @@ const assert=require('node:assert/strict'),path=require('node:path'),fs=require(
 const {chromium}=require('playwright'),{startHtmlServer}=require('./lib/ui-server.cjs');
 const root=path.resolve(__dirname,'..'), cap=process.env.CAPTURE;
 function fakeKV(){ const m=new Map(); return { m, async get(k){ return m.has(k)?m.get(k).v:null; }, async getWithMetadata(k){ const e=m.get(k); return {value:e?e.v:null,metadata:e?e.meta:null}; }, async put(k,v,o={}){ m.set(k,{v:String(v),meta:o.metadata||null}); }, async delete(k){ m.delete(k); } }; }
-(async()=>{ const {handle}=await import(path.join(root,'worker/index.js')); const server=await startHtmlServer(path.join(root,'index.html')); let b;
+(async()=>{ const {handle}=await import(require('url').pathToFileURL(path.join(root,'worker/index.js')).href) /* Windows: absolute paths must be file:// URLs */; const server=await startHtmlServer(path.join(root,'index.html')); let b;
  try{ b=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||'/usr/bin/chromium'}); if(cap)fs.mkdirSync(cap,{recursive:true});
   const ctx=await b.newContext({viewport:{width:390,height:844}}), pg=await ctx.newPage(), errs=[]; pg.on('pageerror',e=>errs.push(e.message));
   await pg.route('https://fonts.googleapis.com/**',r=>r.fulfill({body:'',contentType:'text/css'}));
@@ -20,10 +20,10 @@ function fakeKV(){ const m=new Map(); return { m, async get(k){ return m.has(k)?
    const res=await handle(new Request(r.url(),{method:r.method(),headers:h,body}),env); calls.push(r.method()+' '+new URL(r.url()).pathname+' '+res.status); await route.fulfill({status:res.status,headers:Object.fromEntries(res.headers),body:Buffer.from(await res.arrayBuffer())}); });
   await pg.goto(server.url);await pg.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length>0); await pg.waitForTimeout(500);
   await pg.click('[data-a="tsGo"][data-v="mode"]'); await pg.click('[data-a="smode"][data-v="take"]',{timeout:120000}); await pg.waitForSelector('.tmk',{timeout:120000}); await pg.click('.tmk [data-a="start"].btn'); await pg.fill('#gp-name','점검'); await pg.click('[data-a="gpStart"]'); await pg.waitForTimeout(1500);
-  const before=await pg.evaluate(()=>{ saveNow(); G.tut={done:true,step:99}; closeSheets(); A.go('cfg:save'); /* 설정 › 저장·기기(사용자 11-17) */ return {slot:curSlot(),user:G.user,day:G.day,year:G.year,n:Object.keys(G.players).length,used:SLOT_IDS.filter(n=>slotUsed(n,meta())).length}; });
+  const before=await pg.evaluate(()=>{ saveNow(); G.tut={done:true,step:99}; closeSheets(); A.go('cfg:save'); UI.svOpen=Object.assign(UI.svOpen||{},{xf:true}); render(); /* 설정 › 저장·기기(사용자 11-17); 12-16: the transfer code opens from 기기 옮기기 코드 */ return {slot:curSlot(),user:G.user,day:G.day,year:G.year,n:Object.keys(G.players).length,used:SLOT_IDS.filter(n=>slotUsed(n,meta())).length}; });
   await pg.waitForSelector('[data-a="xfUp"]');
   // Help is collapsed by default. Read the notice through the same control as a player, before uploading.
-  await pg.locator('.xf h2.sec .hi-i').click();
+  await pg.locator('.xf .hi-i').click();
   const notice=pg.locator('#tipb.on');
   await notice.waitFor({state:'visible'});
   assert.match(await notice.innerText(),/게임 서버에 잠시 보관/);
