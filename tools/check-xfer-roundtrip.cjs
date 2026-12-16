@@ -9,7 +9,7 @@ const assert=require('node:assert/strict'),path=require('node:path');
 const {chromium}=require('playwright'),{startHtmlServer}=require('./lib/ui-server.cjs');
 const root=path.resolve(__dirname,'..');
 function fakeKV(){ const m=new Map(); return { m, async get(k){ return m.has(k)?m.get(k).v:null; }, async getWithMetadata(k){ const e=m.get(k); return {value:e?e.v:null,metadata:e?e.meta:null}; }, async put(k,v,o={}){ m.set(k,{v:String(v),meta:o.metadata||null}); }, async delete(k){ m.delete(k); } }; }
-(async()=>{ const {handle}=await import(path.join(root,'worker/index.js')); const server=await startHtmlServer(path.join(root,'index.html')); let b; const env={SAVE_KV:fakeKV()}; let ip=1;
+(async()=>{ const {handle}=await import(require('url').pathToFileURL(path.join(root,'worker/index.js')).href) /* Windows: absolute paths must be file:// URLs */; const server=await startHtmlServer(path.join(root,'index.html')); let b; const env={SAVE_KV:fakeKV()}; let ip=1;
  try{ b=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||'/usr/bin/chromium'});
   const errs=[];
   async function device(name){ const ctx=await b.newContext({viewport:{width:1280,height:900}}), pg=await ctx.newPage(); pg.on('pageerror',e=>errs.push(name+': '+e.message));
@@ -21,10 +21,10 @@ function fakeKV(){ const m=new Map(); return { m, async get(k){ return m.has(k)?
   const state=pg=>pg.evaluate(()=>{ const m=meta(), used=SLOT_IDS.filter(n=>slotHas(n)); return {title:!!UI.title,cur:G?curSlot():null,day:G?G.day:null,wid:G?G.wid||null:null,active:m.active,cont:contSlot(m),
     slots:Object.fromEntries(used.map(n=>{ const h=unpack(sbGet(n)); return [n,{day:h.day,wid:h.wid||null,metaDay:(m.slots[n]||{}).day}]; }))}; });
   /* 화면으로 코드 만들기(세계 번호를 붙이는 길) */
-  async function codeUI(pg){ await pg.evaluate(()=>{ closeSheets(); XF.out=null; A.go('cfg:save'); }); await pg.waitForSelector('[data-a="xfUp"]'); await pg.click('[data-a="xfUp"]'); await pg.waitForSelector('.xf-code'); return (await pg.locator('.xf-code').innerText()).trim(); }
+  async function codeUI(pg){ await pg.evaluate(()=>{ closeSheets(); XF.out=null; A.go('cfg:save'); UI.svOpen=Object.assign(UI.svOpen||{},{xf:true}); render(); }); await pg.waitForSelector('[data-a="xfUp"]'); await pg.click('[data-a="xfUp"]'); await pg.waitForSelector('.xf-code'); return (await pg.locator('.xf-code').innerText()).trim(); }
   /* 같은 상태로 코드를 하나 더(받는 쪽 점검용) */
   const codeApi=pg=>pg.evaluate(async()=>{ const r=await fetch('/api/transfer',{method:'POST',body:LZString.compressToBase64(prepG()),headers:{'Content-Type':'text/plain'}}); return (await r.json()).code; });
-  async function receiveFromTitle(pg,code){ await pg.goto(server.url);await pg.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length>0); await pg.waitForTimeout(500); await pg.click('[data-a="tsGo"][data-v="slots"]'); await pg.waitForSelector('#xfIn'); await pg.fill('#xfIn',code); await pg.click('[data-a="xfGet"]'); }
+  async function receiveFromTitle(pg,code){ await pg.goto(server.url);await pg.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length>0); await pg.waitForTimeout(500); await pg.click('[data-a="tsGo"][data-v="slots"]'); await pg.evaluate(()=>{ UI.svOpen=Object.assign(UI.svOpen||{},{xf:true}); render(); }); /* 12-16: 기기 옮기기 코드 opens the code box */ await pg.waitForSelector('#xfIn'); await pg.fill('#xfIn',code); await pg.click('[data-a="xfGet"]'); }
   const dlabel=(pg,d)=>pg.evaluate(d=>xfD(d),d);
 
   /* A: 새 게임(D1) */
@@ -69,7 +69,7 @@ function fakeKV(){ const m=new Map(); return { m, async get(k){ return m.has(k)?
 
   /* 게임 중(그 슬롯을 열어 둔 채)에 B의 더 최근 저장을 받아도 같은 슬롯을 바꾸고 계속 그 슬롯에서 */
   { const D3=D2+7; await B.evaluate(d=>{ G.day=d; saveNow(); },D3); const c4=await codeApi(B);
-    await A.evaluate(()=>{ closeSheets(); A.go('cfg:save'); }); await A.waitForSelector('#xfIn'); await A.fill('#xfIn',c4); await A.click('[data-a="xfGet"]'); await A.waitForSelector('.xf-ask',{timeout:30000});
+    await A.evaluate(()=>{ closeSheets(); A.go('cfg:save'); UI.svOpen=Object.assign(UI.svOpen||{},{xf:true}); render(); }); await A.waitForSelector('#xfIn'); await A.fill('#xfIn',c4); await A.click('[data-a="xfGet"]'); await A.waitForSelector('.xf-ask',{timeout:30000});
     await A.click('.xf-ask [data-a="xfImp"][data-v="rep"]'); await A.waitForFunction(d=>G&&G.day===d,D3,{timeout:30000});
     const s=await state(A); assert.equal(s.cur,aSlot); assert.equal(s.slots[aSlot].day,D3); assert.equal(s.active,aSlot); assert.equal(Object.keys(s.slots).length,1);
     console.log('A: 게임 중 받기 → 지금 슬롯을',await dlabel(A,D3),'로 바꾸기 통과'); }

@@ -8,7 +8,7 @@ const DV_TIP='로그인하면 클라우드 저장이 켜지고, 저장 본문(�
 function dvSignedIn(){ try{ const p=ulNet().player(); return !!(p&&clLs(GAUTH_LINK)===p.id); }catch(e){ return false; } }
 function dvCloudOn(){ return xfAvail()&&CL.st==='ok'&&clOn()&&!!clTok(); }
 function dvXfOpen(){ const v=UI.svOpen&&UI.svOpen.xf; return v===false?false:!!v||!!(XF.out||XF.inData||XF.msg); } /* closed by default; opens itself while a code, a received save or a message is showing */
-function dvXfInAdv(){ return dvSignedIn()||dvCloudOn(); } /* signed in: the transfer code moves under 고급 */
+function dvXfInAdv(){ return dvSignedIn()||dvCloudOn()||!!CL.choice; } /* signed in: the transfer code moves under 고급 */
 function clLastUp(){ const B=clBase(); let at=0; if(G&&!UI.title&&G.wid&&B[G.wid])at=+B[G.wid].at||0; else for(const k in B)at=Math.max(at,+(B[k]&&B[k].at)||0); return at; }
 function deviceCard(){ const web=xfAvail(); if(web){ clProbe(); xfProbe(); }
   const head=`<h2 class="sec">다른 기기에서 이어하기${hq(DV_TIP,'다른 기기에서 이어하기')}</h2>`, note=(m,b)=>m?`<div class="note${b?' bad':''}" role="status">${esc(m)}</div>`:'';
@@ -19,8 +19,8 @@ function deviceCard(){ const web=xfAvail(); if(web){ clProbe(); xfProbe(); }
   const gBtn=gis||`<button class="btn${linked?'':' primary'}" data-a="accountGoogle"${GAUTH.busy?' disabled':''}>Google로 로그인</button>`;
   const cancel=GAUTH.busy?'<button class="lnk" data-a="accountCancel">취소</button>':'';
   const off=CL.st==='off'?'<p class="small muted cl-off">클라우드 저장은 준비 중입니다.</p>':'';
-  if(!linked&&!on){ const xo=dvXfOpen();
-    return `<section class="card dvc${cloud?' cld':''}">${head}<div class="row dv-act">${gBtn}<button class="btn${xo?' on':''}" data-a="dvXf" aria-expanded="${xo}">기기 옮기기 코드</button>${cancel}</div>${off}${msgs}<div class="dv-xf"${xo?'':' hidden'}>${transferCard()}</div></section>`; }
+  if(!linked&&!on&&!CL.choice){ /* CL.choice: just linked by code (or sign-in could not turn the cloud on yet); show its cloud rows */ const xo=dvXfOpen();
+    return `<section class="card dvc${cloud?' cld':''}">${head}<div class="row dv-act">${gBtn}${XF.st==='off'?'':`<button class="btn${xo?' on':''}" data-a="dvXf" aria-expanded="${xo}">기기 옮기기 코드</button>`}${cancel}</div>${off}${msgs}${XF.st==='off'?transferCard():`<div class="dv-xf"${xo?'':' hidden'}>${transferCard()}</div>`}</section>`; }
   if(on&&!CL.list&&!CL.listBusy&&Date.now()-CL.listAt>60e3){ CL.listAt=Date.now(); clList(true); }
   const wid=inGame?G.wid:null, cf=wid&&CL.confl[wid], k=CL.ask&&CL.ask.c?CL.ask:null, last=clLastUp();
   const stat=on?`<b>클라우드 저장 켜짐</b>${cf?' · <b class="bad">다른 기기가 더 최근에 저장함</b>':last?` · 마지막 올림 ${xfT(last)}`:''}`:`<b>클라우드 저장 꺼짐</b>`;
