@@ -73,8 +73,9 @@ function raceLock(tid){ if(typeof G==='undefined'||!G||!G.sea)return null; const
 function psQualified(h,tid){ if(!h)return false; const S=h.ps&&h.ps.seedsL; if(S)return S.some(s=>(s||[]).includes(tid)); const i=(h.order||[]).findIndex(o=>raceId(o)===tid); return i>=0&&i<5; }
 function seasonPlace(h,tid){ if(!h||!h.order)return null; const ids=h.order.map(raceId), ovr=ids.indexOf(tid)+1; if(!ovr)return null; const ps=h.ps, split=!!(ps&&ps.lg2&&ps.seedsL), dv=!!(split&&ps.dv);
   if(!split)return {split:false,dv:false,lg:null,lgN:'',rank:ovr,ovr,n:ids.length,in:psQualified(h,tid),title:ovr===1};
-  let lg=ps.seedsL.findIndex(s=>(s||[]).includes(tid)); if(lg<0)lg=lg2Of(tid); if(lg==null)return {split,dv,lg:null,lgN:'',rank:ovr,ovr,n:ids.length,in:false,title:false};
-  const mine=t=>ps.seedsL[lg].includes(t)||(!ps.seedsL[1-lg].includes(t)&&lg2Of(t)===lg), L=ids.filter(mine), rank=L.indexOf(tid)+1;
+  const of=t=>ps.L&&ps.L[t]!=null?ps.L[t]:lg2Of(t); /* stage 6: membership archived with the season, else today's */
+  let lg=ps.seedsL.findIndex(s=>(s||[]).includes(tid)); if(lg<0)lg=of(tid); if(lg==null)return {split,dv,lg:null,lgN:'',rank:ovr,ovr,n:ids.length,in:false,title:false};
+  const mine=t=>ps.seedsL[lg].includes(t)||(!ps.seedsL[1-lg].includes(t)&&of(t)===lg), L=ids.filter(mine), rank=L.indexOf(tid)+1;
   const S=ps.seedsL[lg]||[], O=L.filter(t=>!S.includes(t)), sd=S.indexOf(tid)+1;
   return {split,dv,lg,lgN:(ps.lgN&&ps.lgN[lg])||lg2Name(lg),rank,ovr,n:L.length,in:psQualified(h,tid),title:rank===1,r10:raceR10(sd,S.length,O.indexOf(tid)+1,O.length)}; }
 function pennantsOf(h){ if(!h||!h.order||!h.order.length)return []; const ps=h.ps; if(!(ps&&ps.lg2&&ps.seedsL))return [{tid:raceId(h.order[0]),lg:null,lgN:''}];
@@ -122,3 +123,20 @@ function raceCutRow(tid,order){
 function raceIdx(tid,order){ return raceLgRows(tid,order).findIndex(o=>raceId(o)===tid)+1; }
 /* raceEq that never throws (callers outside a try) */
 function raceEqT(tid,old){ try{ return raceEq(tid,old); }catch(e){ return old; } }
+/* ---------- stage 6: records and careers (plan stage 6). Archived seasons answer per their own format; single-league seasons give the old values ----------
+   seasonOf(y) the G.history row of season y; seasonFirst(h,tid) regular-season first (each league's first when split); seasonRankTxt(y,tid,ovr) '3위' / '북부 3위'.
+   psLgNameSets(y) league-name pairs a game kind may carry (that season's names first, then today's); psLgSide(k,y) 0/1/null.
+   psRoundName(k,y,short) series name with the season's league names; PS_RD_ALL every series key in play order.
+   lgSnap() today's league/division membership for archives {L:{tid:lg},D:{tid:div}} (no code moves a club between leagues; old archives fall back to today's G.lg2). */
+const PS_RD_ALL=['wc','spo','po','cs1','cs1b','cs2','cs2b','dw1','dw2','dw3','dw4','lc0','lc1','ks'];
+function seasonOf(y){ for(let i=(G.history||[]).length-1;i>=0;i--)if(G.history[i]&&G.history[i].y===y)return G.history[i]; return null; }
+function seasonFirst(h,tid){ return pennantsOf(h).some(x=>x.tid===tid); }
+function seasonRankTxt(y,tid,ovr){ return seasonTxt(seasonOf(y),tid,ovr); }
+function psLgNameSets(y){ const S=[], add=n=>{ if(Array.isArray(n)&&n[0]&&n[1]&&!S.some(x=>x[0]===n[0]&&x[1]===n[1]))S.push(n); }, P=typeof G!=='undefined'&&G?G.ps:null, H=(typeof G!=='undefined'&&G&&G.history)||[];
+  if(y!=null){ if(P&&P.y===y)add(P.lgN); for(const h of H)if(h&&h.y===y)add(h.ps&&h.ps.lgN); }
+  if(typeof lg2Name==='function')add([lg2Name(0),lg2Name(1)]);
+  if(y==null){ add(P&&P.lgN); for(let i=H.length-1;i>=0;i--)add(H[i]&&H[i].ps&&H[i].ps.lgN); } return S; }
+function psLgSide(k,y){ k=String(k||''); for(const [a,b] of psLgNameSets(y)){ const A=k.includes(a), B=k.includes(b); if(B&&!A)return 1; if(A)return 0; } return null; }
+function psRoundName(k,y,short){ if(!/^(cs|dw|lc)/.test(k||''))return (typeof ROUNDK!=='undefined'&&ROUNDK[k])||k||''; const N=psLgNameSets(y)[0]||['',''], i=/b$|^dw[34]$|^lc1$/.test(k)?1:0, L=short?String(N[i]).replace(/\s*리그$/,'')||N[i]:N[i];
+  const st=/^dw/.test(k)?`와일드카드 ${k==='dw1'||k==='dw3'?1:2}`:/^lc/.test(k)?'챔피언십':/^cs1/.test(k)?(short?'1단계':'클라이맥스 1단계'):(short?'최종':'클라이맥스 최종'); return `${L} ${st}`; }
+function lgSnap(){ const S=G.lg2; if(!S||!S.L)return null; const L={}, D={}; let dv=false; for(const t of G.teams){ if(S.L[t.id]!=null)L[t.id]=S.L[t.id]; if(S.D&&S.D[t.id]!=null){ D[t.id]=S.D[t.id]; dv=true; } } return dv?{L,D}:{L}; }

@@ -107,7 +107,7 @@ function figStaffIdx(reuse=false){
     for(const s of current){ const tid=+s.split(':')[0], g=(s.split(':')[1]==='mgr'?'mgr':s.split(':')[1]==='c'?'coach':null); if(!g)continue; const k=g+':'+tid; if(!iv.some(x=>x.g===k&&x.b===Infinity))iv.push({g:k,a:-Infinity,b:Infinity}); }
     for(const x of iv){ const [g,t]=x.g.split(':'), tid=+t; const Y=inRange(x.a,x.b); if(!Y.length)continue;
       const P=out[key]=out[key]||{n:name}; const T=(P[tid]=P[tid]||{}), R=T[g]=T[g]||{ys:0,ti:0,pn:0,y0:null,y1:null,now:false,ys_:{}};
-      for(const h of Y){ if(R.ys_[h.y])continue; R.ys_[h.y]=1; R.ys++; if(h.champ===tid)R.ti++; if(h.order[0]&&h.order[0].tid===tid)R.pn++; R.y0=R.y0==null?h.y:Math.min(R.y0,h.y); R.y1=R.y1==null?h.y:Math.max(R.y1,h.y); }
+      for(const h of Y){ if(R.ys_[h.y])continue; R.ys_[h.y]=1; R.ys++; if(h.champ===tid)R.ti++; if(seasonFirst(h,tid))R.pn++; /* stage 6: league firsts */ R.y0=R.y0==null?h.y:Math.min(R.y0,h.y); R.y1=R.y1==null?h.y:Math.max(R.y1,h.y); }
       if(x.b===Infinity)R.now=true;
     }
     if(memo&&L.p[key]){
