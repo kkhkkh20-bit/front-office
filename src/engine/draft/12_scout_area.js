@@ -20,7 +20,7 @@ const AREA=[ /* k: 권역, reg: 스카우트 배치 지역, w: 고교 팀 수 �
 const AREA_K=AREA.map(a=>a.k);
 const areaDef=k=>AREA.find(a=>a.k===k)||null;
 /* 구단 연고 권역(도시로) */
-function teamArea(tid){ const t=(G&&G.teams&&G.teams[tid])||TEAM_DEF[tid]; const c=t&&t.city; const a=AREA.find(x=>x.city.includes(c)); return a?a.k:null; }
+function teamArea(tid){ const t=(G&&G.teams&&G.teams[tid])||TEAM_DEF[tid]; const c=t&&t.city; const a=AREA.find(x=>x.city.includes(c)); return a?a.k:(c&&typeof amCityArea==='function'?amCityArea(c):null); } /* cafe 12-16: expansion cities outside the AREA lists (용인·화성·평택·세종) take their region from the city model, so the club gets a 연고 권역 (1차 지명, scouting) */
 /* 후보의 권역: 새 후보는 만들 때 정하고, 예전 후보는 지역(3곳) 안에서 고정 해시로 고른다 */
 function areaOf(p){ if(!p)return null; if(p.area)return p.area; const L=AREA.filter(a=>a.reg===p.region); if(!L.length)return null; const tot=L.reduce((s,a)=>s+a.w,0); let x=u01('ar',p.id)*tot; for(const a of L){ x-=a.w; if(x<=0)return a.k; } return L[L.length-1].k; }
 /* ===== 고향·모교(사용자 11-09d): FA가 고향 팀을 조금 더 반기고, 구단은 팬·구단주 앞에 데려올 명분이 선다 =====

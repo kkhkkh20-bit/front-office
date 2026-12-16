@@ -42875,6 +42875,7 @@ T('[12-16 에디터 트레이드] 아무 두 구단(AI끼리·우리 구단) 선
   ok(x.noTrade===undefined,'이적 뒤 구단 지정 트레이드 불가 표시가 남음(정상 트레이드와 같이 지워져야 함)'); const z=pick(B,false,[x.id]); z.noTrade=true; ok(!tradeEligible(z,{tid:B})&&tradeClubProtected(z),'일반 트레이드 보호 규칙이 바뀜'); ok(!tradeEligible(y,{tid:A}),'일반 트레이드 재트레이드 제한이 바뀜');
   { const q=proposeTrade(B,[],[z.id]); ok(!q.ok,'일반 트레이드로 보호 선수를 데려옴'); }
 });
+T('[12-16 신생 연고] 목록 밖 도시(용인·화성·평택·세종)에 창단한 구단도 연고 권역이 있어 1차 지명을 받는다',()=>{ fresh(); const t=G.teams[0], c0=t.city, rng=__rngCalls(); try{ for(const [c,k] of [['세종','충청'],['용인','인천·경기'],['평택','인천·경기'],['화성','인천·경기']]){ t.city=c; ok(teamArea(0)===k,c+' 권역 '+teamArea(0)); ok(terrAny(0),c+' 1차 지명 대상'); } t.city=c0; ok(teamArea(0)!=null,'기존 구단 그대로'); ok(__rngCalls()===rng,'본 난수 그대로'); } finally{ t.city=c0; } });
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
