@@ -20,6 +20,9 @@ function edrLockEnt(){ if(!G||!UI)return null;
     const ref=edrWorldHere(); if(ref||UI.tab==='club'&&UI.clubExt)return ref;
   }
   if(UI.person){ const r=edrStaffRef(UI.person); if(r)return r; }
+  // An overseas GM's squad screen shows that club, not the former domestic one.
+  const job=typeof ovgmJob==='function'&&ovgmJob();
+  if(job&&UI.tab==='roster')return edrWorld.clubRef(job.lg,job.c)||null;
   if(UI.tab==='club'){ const t=UI.clubInspect!=null&&G.teams[UI.clubInspect]?UI.clubInspect:G.user; return 'c:'+t; }
   if(UI.tab==='roster'){ const t=UI.rosterTeam!=null&&G.teams[UI.rosterTeam]?UI.rosterTeam:G.user; return 'c:'+t; }
   if(UI.tab==='staff')return `s:${G.user}:`;

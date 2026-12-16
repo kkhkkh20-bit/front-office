@@ -4,7 +4,7 @@ const edrFinder=(()=>{
   const presets={calm:['불만 해소'],fat:['피로 해소','0'],mor:['사기 최대','100'],injClear:['부상 회복','1']};
   let recent=[], pinned=false;
   const state=()=>UI.edrMenu?.finder;
-  const allowed=()=>G&&!UI.title&&(!G.unemp||G.hsDir)&&!edrLockWhy();
+  const allowed=()=>G&&!UI.title&&edrSeatOk()&&!edrLockWhy();
   const initials=s=>String(s).replace(/[가-힣]/g,ch=>'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ'[Math.floor((ch.charCodeAt(0)-44032)/588)]);
   const clean=s=>String(s).normalize('NFC').replace(/\s/g,'').toLowerCase();
   const host=()=>document.getElementById('edr-menu');
