@@ -129,6 +129,14 @@ function frtFire(d,r){ if(staffOff())return STAFF_OFF_MSG; if(G.unemp||!frtOn())
   const pay=frtSev(c); if(pay)ledgerMe('front',pay); z[r]=null; if(r==='h'&&z.s){ /* the staff member moves up to head */ z.h=z.s; z.s=null; z.h.sal=frtSalOf(frtAb(z.h,d),'h'); frtHist(z.h,G.user,'승진',`${FRT_D[d].l} 팀장`); }
   frtHist(c,G.user,'계약 종료','단장 해임'); c.yrs=0; if(c.ob==null&&c.age<FRT_RET-1)G.frt.mkt.push(c); G.frt.rev=(G.frt.rev||0)+1;
   addLog(`${FRT_D[d].l} ${r==='h'?'팀장':'팀원'} ${c.name}을(를) 내보냈습니다(잔여 연봉 정산 ${money(pay)}).`); return ''; }
+/* cafe 12-16 (다다고): extend a front-office contract by hand, like coaches and medical staff. Max 3 years left, once a year,
+   +3%/year on the larger of the current pay and the ability price. AI clubs (and the delegated user) re-sign at expiry (frtDaily, 2 years). */
+function frtExtTerms(d,r,add){ const c=frtSeat(G.user,d,r); if(!c)return null; const sal=round5(Math.max(c.sal||0,frtSalOf(frtAb(c,d),r))*(1+.03*add)); let why='';
+  if((c.age||0)>=FRT_RET-2)why=`${c.name}은(는) 은퇴를 앞두고 있어 연장하지 않습니다.`; else if(c.extY===G.year)why=`${c.name}와(과)는 올해 이미 계약을 손봤습니다.`; else if((c.yrs||0)+add>3)why='프런트 계약은 최대 3년까지입니다.';
+  return {c,add,sal,why}; }
+function frtExtend(d,r,add){ if(staffOff())return STAFF_OFF_MSG; if(G.unemp||!frtOn())return '구단을 맡고 있지 않습니다.'; add=add===2?2:1; const T=frtExtTerms(d,r,add); if(!T)return '그 자리에 사람이 없습니다.'; if(T.why)return T.why;
+  const c=T.c; c.yrs=(c.yrs||0)+add; c.sal=T.sal; c.extY=G.year; frtHist(c,G.user,'연장 계약',`${add}년 · 연 ${money(c.sal)}`); G.frt.rev=(G.frt.rev||0)+1;
+  addLog(`${FRT_D[d].l} ${r==='h'?'팀장':'팀원'} ${c.name}와(과) ${add}년 연장했습니다(연 ${money(c.sal)}).`); return ''; }
 /* ---- auto rule (AI clubs and the delegated user): fill empty heads within a salary room from the club plan and cash ---- */
 function frtRoom(tid,d){ const t=team(tid); let pl='next'; try{ pl=planOf(t)||'next'; }catch(e){} let cap=55;
   cap*=pl==='win'||pl==='star'?1.3:pl==='tight'?.7:1; if(pl==='build'&&d==='dev')cap*=1.25; if((t.cash??0)<0)cap*=.75; return cap; }

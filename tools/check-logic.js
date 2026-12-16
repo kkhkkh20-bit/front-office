@@ -42953,6 +42953,9 @@ T('[12-16 학교 이름] 에디터 학교 이름: 보이는 이름만 바뀌고(
   const g=JSON.parse(JSON.stringify(G)); ok(g.schAlias&&g.schAlias[n]==='한빛고','저장에 남음');
   const r3=edrSchName(n,''); ok(!r3.err&&schNm(n)===n&&!(n in G.schAlias),'빈 칸=원래 이름 '+JSON.stringify(r3)); edrSchName(u,u); ok(schNm(u)===u&&!G.schAlias,'원래 이름 넣으면 되돌림, 별칭 없으면 필드 삭제');
   ok(!G.edited&&(G.editLog||[]).every(x=>x.k==='cosm'),'기록은 편집 표시 없음'); delete G.schAlias; ok(schNm(n)===n&&schNmTxt(n)===n,'옛 저장(필드 없음) 그대로'); ok(__rngCalls()===rng,'본 난수 그대로'); });
+T('[12-16 프런트 연장] 단장이 프런트 팀장·팀원 계약을 1~2년 연장할 수 있다(최대 3년, 한 해 한 번, 연 3% 인상, 은퇴 직전 불가, 메인 난수 없음)',()=>{ fresh(); delete G.frt; frtInit(); const d='pr'; const c=G.frt.mkt[0]; ok(frtHire(d,'h',c.id,1)==='','팀장 영입 실패');
+  const r0=__rngCalls(), s0=c.sal; ok(frtExtend(d,'h',2)==='','2년 연장 실패'); ok(c.yrs===3&&c.extY===G.year&&c.sal>=s0,'연장 결과 '+c.yrs+' '+c.sal+' '+s0); ok(/올해 이미/.test(frtExtend(d,'h',1)),'한 해 두 번 연장됨');
+  c.extY=G.year-1; ok(/최대 3년/.test(frtExtend(d,'h',1)),'3년 넘게 연장됨'); c.yrs=1; c.age=FRT_RET-2; ok(/은퇴/.test(frtExtend(d,'h',1)),'은퇴 직전 연장됨'); ok(/사람이 없/.test(frtExtend(d,'s',1)),'빈 자리 연장됨'); ok(__rngCalls()===r0,'메인 난수를 씀'); });
 /* two-league plan stage 6 (records and careers): archived seasons read by their own format; renamed leagues; manager postseason recount runs twice the same */
 const S6HIST=()=>{ const W=S2WORLD(), {M,N,k,order}=W, U=G.user, y=G.year, cp=()=>order.map(o=>({...o})), lgN=[lg2Name(0),lg2Name(1)];
   const single={y:y-3,order:cp(),champ:N[1],runner:N[0],ps:{y:y-3,wc:[order[3].tid,order[4].tid,1,0],spo:[order[2].tid,order[3].tid,3,1],po:[order[1].tid,order[2].tid,3,1],ks:[N[1],N[0],4,2]}};

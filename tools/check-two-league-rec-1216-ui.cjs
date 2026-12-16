@@ -27,7 +27,7 @@ const SHOTS=process.env.SHOTS||'';
     G.history=[{y:y-1,order:st.map(o=>({...o})),champ:st[1].tid,runner:st[0].tid,ps:{y:y-1,wc:[st[3].tid,st[4].tid,1,0],spo:[st[2].tid,st[3].tid,3,1],po:[st[1].tid,st[2].tid,3,1],ks:[st[1].tid,st[0].tid,4,2]}}];
     try{ psLg2Start(st); }catch(e){ return {err:'start '+String(e&&e.stack||e).slice(0,300)}; }
     let k=0; while(G.ps&&!G.ps.done&&k++<80){ try{ psDay(G.day); }catch(e){ return {err:'psDay '+String(e&&e.stack||e).slice(0,300)}; } G.day++; }
-    k=0; while(!(G.last&&G.last.y===y)&&k++<40){ try{ advance('day'); }catch(e){ return {err:'advance '+String(e&&e.stack||e).slice(0,300)}; } }
+    k=0; while(!(G.last&&G.last.y===y)&&k++<40){ G.stops=[]; G.live=null; G.res=null; try{ advance('day'); }catch(e){ return {err:'advance '+String(e&&e.stack||e).slice(0,300)}; } }
     G.stops=[]; G.live=null; G.res=null; save(); render(); const hh=G.history.find(x=>x.y===y), mc=(G.myC&&G.myC.seas||[]).find(s=>s.y===y);
     return {n:G.teams.length,split:lg2Split(),settled:!!hh,L:!!(hh&&hh.ps&&hh.ps.L),champ:G.last&&G.last.ps&&G.last.ps.champ,myc:mc||null,mvp:Object.keys(((G.psMvp||{})[y]||{}).s||{}),ser:Object.keys((G.psSer||{})[y]||{})}; });
   if(info.err||!info.split||!info.settled){ bad(`${w}: setup ${JSON.stringify(info)}`); await ctx.close(); srv.close&&srv.close(); continue; }
