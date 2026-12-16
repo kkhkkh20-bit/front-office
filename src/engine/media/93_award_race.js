@@ -97,7 +97,7 @@ function psSeriesMvp(y,rd,tid){ const K=G.psSer&&G.psSer[y]&&G.psSer[y][rd]; if(
   const o=b.s; const line=o.isP?`${o.w||0}승${o.sv?` ${o.sv}세이브`:''} · ${ipStr(o.outs||0)}이닝 ${o.er||0}자책 · 탈삼진 ${o.so||0}`:`${o.ab||0}타수 ${o.h||0}안타 ${o.hr||0}홈런 ${o.rbi||0}타점`; return {id:b.id,n:b.o.n,line,games:Math.max(...L.map(x=>(x.o.g||0)+(tw(x.o)?tw(x.o).g:0)))}; } /* a two-way plays one side per game */
 function psMvpSeries(rd,tid,m,y=G.ps?.y??G.year){ if(!ROUNDK[rd]||rd==='tb')return null; m=m||psSeriesMvp(y,rd,tid); if(!m)return null; const Y=psMvpY(y); if(Y.s[rd])return Y.s[rd];
   Y.s[rd]={id:m.id,n:m.n,t:tid,line:m.line};
-  if(rd!=='ks'){ const mine=tid===G.user&&!G.unemp; withRng(y*1009+({wc:51,spo:53,po:57})[rd],()=>news('선수',`${ROUNDK[rd]} 시리즈 MVP ${m.n}`,`${tname(tid)}의 ${m.n}이(가) ${m.line}(으)로 ${ROUNDK[rd]} 시리즈 MVP에 뽑혔습니다.`,mine?1:0,{ref:m.id,tid})); }
+  if(rd!=='ks'){ const mine=tid===G.user&&!G.unemp; withRng(y*1009+(({wc:51,spo:53,po:57})[rd]??60+PS_RD_ALL.indexOf(rd)), /* stage 6: two-league series had a NaN seed (0) */()=>news('선수',`${ROUNDK[rd]} 시리즈 MVP ${m.n}`,`${tname(tid)}의 ${m.n}이(가) ${m.line}(으)로 ${ROUNDK[rd]} 시리즈 MVP에 뽑혔습니다.`,mine?1:0,{ref:m.id,tid})); }
   return Y.s[rd]; }
 /* 화면: 한 해 포스트시즌 MVP 정리(시리즈 순) */
 function psMvpOf(y){ const Y=G.psMvp&&G.psMvp[y]; if(!Y)return null; return {g:Y.g.map(r=>({rd:r[0],n:r[1],id:r[2],t:r[3],name:r[4],line:r[5],d:r[6]})),s:Y.s}; }

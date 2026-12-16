@@ -99,7 +99,7 @@ function allStarDaily(){
 }
 /* ===== 우승·가을야구 순간 기사 =====
    횟수·연도는 G.history(이 리그에서 치른 시즌, 올해는 아직 들어가기 전)에서만 센다. 우리 구단 우승 기사는 champCelebrate가 쓴다. */
-function titleYears(tid,k){ return (G.history||[]).filter(h=>k==='first'?h.order&&h.order[0]&&h.order[0].tid===tid:k==='ps'?h.order&&h.order.slice(0,5).some(o=>o.tid===tid):h[k]===tid).map(h=>h.y); }
+function titleYears(tid,k){ return (G.history||[]).filter(h=>k==='first'?h.order&&seasonFirst(h,tid):k==='ps'?h.order&&psQualified(h,tid):h[k]===tid).map(h=>h.y); } /* stage 6: each league's first / seeds in split seasons */
 function titleRun(ys,y){ let n=1; for(let k=y-1;ys.includes(k);k--)n++; return n; } /* 올해를 포함한 연속 횟수 */
 function titleSince(){ return (G.history||[]).length?G.history[0].y:G.year; }
 function titleDrought(tid){ const ys=titleYears(tid,'champ'), last=ys.length?ys[ys.length-1]:null; return last==null?`${titleSince()}년 기록 이후 아직 우승이 없습니다`:`마지막 우승은 ${last}년, ${G.year-last}시즌째 무관입니다`; }
