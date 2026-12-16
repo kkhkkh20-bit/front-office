@@ -117,7 +117,7 @@ function fakeR2(){ const m=new Map(); return {m,
       await page.waitForFunction(()=>UI.hub.mine&&UI.hub.mine.length>0);
       /* ---- offline: message, no crash, file export still there ---- */
       offline=true;
-      await page.locator('.hub-bar .seg button',{hasText:'최신순'}).click();
+      await page.locator('.hub-bar .seg button',{hasText:'최근 업데이트순'}).click();
       await page.waitForFunction(()=>UI.hub&&!UI.hub.busy&&UI.hub.bad);
       assert.match(await page.locator('.hub>.hub-msg').innerText(),/연결하지 못했습니다/);
       await shot('editor-offline');
@@ -127,7 +127,9 @@ function fakeR2(){ const m=new Map(); return {m,
       /* ---- title screen: roster mode -> 공유소 -> 받기 -> preview -> publish from the preview ---- */
       await page.evaluate(()=>{ try{ A.edrClose(); }catch(e){} G=null; UI.title=true; UI.hub=null; A.tsGo('mode'); });
       assert.equal(await page.locator('.start-gallery [data-a=rsOpen]').count(),1);
-      await page.locator('[data-a=rsOpen]').click();
+      await page.evaluate(()=>A.tsGo('main'));
+      await page.locator('.fb-menu [data-a=rsMain]').click();
+      assert.equal(await page.locator('.hub-tabs [data-a=rsTab]').count(),3);
       assert.equal(await page.evaluate(()=>UI.rs.tab),'hub','board first');
       assert.equal(await page.locator('[data-a=rsSimple],[data-a=rsQuick],[data-a=rseNew],[data-rs-year]').count(),0);
       assert.equal(await page.locator('[data-a=rsTab][data-v=make]').count(),1);
@@ -140,10 +142,11 @@ function fakeR2(){ const m=new Map(); return {m,
         // Phone boards scroll with the page. A slow or unavailable last post must give visible feedback.
         const original=await page.evaluate(()=>{
           const list=UI.hub.items;
-          UI.hub.items=Array.from({length:12},(_,i)=>({...list[0],id:'r'+String(i+1).padStart(12,'0'),cover:false,title:'목록 확인 '+(i+1)}));
+          // Compact rows need a full page to exercise off-screen progress.
+          UI.hub.items=Array.from({length:24},(_,i)=>({...list[0],id:'r'+String(i+1).padStart(12,'0'),cover:false,title:'목록 확인 '+(i+1)}));
           hubDraw();return list;
         });
-        const last=page.locator('[data-a=hubPlay]').last(), url='**/api/v1/rosters/r000000000012/file';
+        const last=page.locator('[data-a=hubPlay]').last(), url='**/api/v1/rosters/r000000000024/file';
         const visible=async sel=>{
           const b=await page.locator(sel).boundingBox();
           assert.ok(b&&b.y>=0&&b.y+b.height<=height&&b.height>=44,sel+' within reach '+JSON.stringify(b));
@@ -227,7 +230,7 @@ function fakeR2(){ const m=new Map(); return {m,
       assert.match(await page.locator('.rs-prev .rb-note').innerText(),/래더 등록과 프런트컵 신청을 할 수 없습니다/);
       assert.ok(await page.evaluate(()=>{ const g=JSON.parse(UI.rs.preview.j); return !!(g.edited&&g.edited.k.includes('patch')); }),'downloaded .fopatch world marked');
       await fit('title preview'); await shot('title-download-preview');
-      await page.locator('.hub-tabs button',{hasText:'로스터 공유소'}).click();
+      await page.locator('.hub-tabs button',{hasText:'로스터 게시판'}).click();
       await page.locator('[data-a=hubViewMode][data-v=classic]').click();
       assert.equal(await page.evaluate(()=>localStorage.getItem('fo-hub-view')),'classic');
       assert.equal(await page.locator('[data-a=hubGet]').first().textContent(),'받기','legacy file view is available');
