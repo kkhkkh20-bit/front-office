@@ -1,5 +1,7 @@
 /* Starting lore is presentation data, separate from simulated seasons, player
    records and GM achievements. Queries must not initialize or mutate the world. */
+/* Roster files may rename preset figures (rosterSet.loreEdit, text fields only). */
+function clubLoreEdited(p){ const e=typeof G!=='undefined'&&G?.rosterSet?.loreEdit?.[p?.id]; return e?{...p,...e}:p; }
 function clubLoreFor(tid,preview=false){
   if(tid==null||tid==='')return null;
   const id=Number(tid),D=CLUB_LORE[id];
@@ -24,7 +26,7 @@ function clubLoreFor(tid,preview=false){
   /* roster files (cafe 12-11): 우승 연도 for seasons before the stored history; a year the file gives to another club drops the static title */
   const RT=typeof G!=='undefined'&&G&&G.rosterSet&&G.rosterSet.titles||null, own=RT&&(RT[id]||[]).map(y=>({y,kind:'ks',der:1})), taken=new Set(RT?Object.values(RT).flat():[]);
   const base=(D.titles||[]).filter(x=>x.y<CLUB_LORE_SIM_FROM&&!(taken.has(x.y)&&!(own||[]).some(o=>o.y===x.y))).concat(dt), titles=own?base.concat(own.filter(o=>!base.some(x=>x.y===o.y))).sort((a,b)=>a.y-b.y):base;
-  return {...D,titles,events:(D.events||[]).filter(e=>!simRes(e)&&!(taken.has(e.y)&&!(own||[]).some(o=>o.y===e.y)&&/우승|준우승|한국시리즈/.test(e.text||''))),tid:id,cutoff:CLUB_LORE_CUTOFF};
+  return {...D,legends:(D.legends||[]).map(clubLoreEdited),titles,events:(D.events||[]).filter(e=>!simRes(e)&&!(taken.has(e.y)&&!(own||[]).some(o=>o.y===e.y)&&/우승|준우승|한국시리즈/.test(e.text||''))),tid:id,cutoff:CLUB_LORE_CUTOFF};
 }
 function clubLorePerson(id){
   if(typeof id!=='string'||!id.startsWith('lore:'))return null;
@@ -35,7 +37,7 @@ function clubLorePerson(id){
     const D=clubLoreFor(Number(k));if(!D)continue;
     if(D.custom)continue;
     const p=(D.legends||[]).find(p=>p.id===id);if(p)return {...p,tid:D.tid};
-    const f=(CLUB_LORE_FIGS[D.tid]||[]).find(f=>!f.ref&&f.id===id);if(f)return {...f,events:f.events||[],tid:D.tid};
+    const f=(CLUB_LORE_FIGS[D.tid]||[]).find(f=>!f.ref&&f.id===id);if(f)return {...clubLoreEdited(f),events:f.events||[],tid:D.tid};
   }
   return null;
 }
@@ -43,7 +45,7 @@ function clubLorePerson(id){
 function clubLoreFigs(tid){
   const D=clubLoreFor(tid);if(!D)return [];
   if(D.custom)return D.legends;
-  return (CLUB_LORE_FIGS[D.tid]||[]).map(f=>{ if(!f.ref)return {...f,tid:D.tid}; const p=(D.legends||[]).find(p=>p.id===f.ref); return p?{...p,role:'선수',tier:f.tier,tid:D.tid}:null; }).filter(Boolean);
+  return (CLUB_LORE_FIGS[D.tid]||[]).map(f=>{ if(!f.ref)return {...clubLoreEdited(f),tid:D.tid}; const p=(D.legends||[]).find(p=>p.id===f.ref); return p?{...p,role:'선수',tier:f.tier,tid:D.tid}:null; }).filter(Boolean);
 }
 function clubLoreStart(take){
   if(typeof G==='undefined'||!G)return;

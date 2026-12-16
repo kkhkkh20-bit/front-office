@@ -2,16 +2,44 @@
    a slot as a unit. No simulated careers, staff, achievements or GM retirements
    are created. Only explicit retired numbers constrain the jersey allocator. */
 const RS_STORY_H=['구단 번호','연도','내용','우승 구분','당시 구단'];
-const RS_ICON_H=['구단 번호','이름','포지션','활동 기간','소개','등번호','영구결번','결번 연도','구분','교류'];
+// 인물 id (cafe 12-16) is last so older files keep their layout. It names a preset club figure (CLUB_LORE).
+const RS_ICON_ID='인물 id';
+const RS_ICON_H=['구단 번호','이름','포지션','활동 기간','소개','등번호','영구결번','결번 연도','구분','교류',RS_ICON_ID];
 const RS_HERITAGE={구단연혁:RS_STORY_H,구단인물:RS_ICON_H};
 const RS_STORY_TITLES={ks:'한국시리즈',league:'전·후기 통합'};
 const RS_ICON_TIERS={leg:'레전드',sym:'상징',fav:'인기 선수'};
+/* Preset club figures (CLUB_LORE legends and CLUB_LORE_FIGS) of a club that has no maker-supplied people.
+   Read-only copies with the roster file's edits (rosterSet.loreEdit) applied. */
+function rsLorePreset(g,tid){
+  const D=CLUB_LORE[tid], t=g?.teams?.[tid];
+  if(!D||!t||t.born>CLUB_LORE_CUTOFF||rsHasHeritage(g,tid))return [];
+  const edit=p=>{ const e=g?.rosterSet?.loreEdit?.[p.id]; return e?{...p,...e}:p; }, out=[], seen=new Set();
+  for(const f of CLUB_LORE_FIGS[tid]||[]){
+    const p=f.ref?(D.legends||[]).find(x=>x.id===f.ref):f;
+    if(!p||seen.has(p.id))continue;
+    seen.add(p.id); out.push({...edit(p),tier:f.tier||'leg',legend:!!f.ref});
+  }
+  for(const p of D.legends||[])if(!seen.has(p.id)){ seen.add(p.id); out.push({...edit(p),tier:'leg',legend:true}); }
+  return out;
+}
+function rsLorePresetOf(id){
+  if(typeof id!=='string'||!id.startsWith('lore:')||id.startsWith('lore:rs:'))return null;
+  for(const [k,D] of Object.entries(CLUB_LORE)){
+    const legend=(D.legends||[]).find(p=>p.id===id);
+    if(legend)return {tid:+k,p:legend,legend:true,tier:(CLUB_LORE_FIGS[k]||[]).find(f=>f.ref===id)?.tier||'leg'};
+    const fig=(CLUB_LORE_FIGS[k]||[]).find(f=>!f.ref&&f.id===id);
+    if(fig)return {tid:+k,p:fig,legend:false,tier:fig.tier||'leg'};
+  }
+  return null;
+}
 function rsHeritageBook(g,empty=false){
   const z=g?.rosterSet?.heritage, out={};
   if(empty||z?.events?.length)out.구단연혁=[RS_STORY_H.slice(),...(z?.events||[]).map(e=>
     [e.tid??'',e.y,e.text,RS_STORY_TITLES[e.kind]||'',e.club])];
-  if(empty||z?.people?.length)out.구단인물=[RS_ICON_H.slice(),...(z?.people||[]).map(p=>
-    [p.tid,p.name,p.pos,p.career,p.summary,p.no??'',p.retiredNo?'예':'',p.ry??'',RS_ICON_TIERS[p.tier],p.meet?'예':''])];
+  const preset=(g?.teams||[]).flatMap(t=>rsLorePreset(g,t.id).map(p=>
+    [t.id,p.name,p.pos||'',p.career||'',p.summary||'',p.no??'',p.retiredNo?'예':'',p.ry??'',RS_ICON_TIERS[p.tier]||'',p.meet?'예':'',p.id]));
+  if(empty||z?.people?.length||preset.length)out.구단인물=[RS_ICON_H.slice(),...(z?.people||[]).map(p=>
+    [p.tid,p.name,p.pos,p.career,p.summary,p.no??'',p.retiredNo?'예':'',p.ry??'',RS_ICON_TIERS[p.tier],p.meet?'예':'','']),...preset];
   return out;
 }
 const rsHeritageId=(v,names)=>/^\d+$/.test(v)?+v:names.get(v);
@@ -48,21 +76,46 @@ function rsHeritageRead(book,names,set,res,part=null,live=false){
     }
     events.push({tid,y:+y,text:desc||RS_STORY_TITLES[kind]+' 우승',kind,club});
   });
-  rsExtraRows(book,'구단인물',1000,['구단 번호','이름'],res,(get,fail)=>{
+  /* A row whose 인물 id names a preset figure of the same club edits that figure in place. A club keeps its
+     preset history only when all of its rows are such edits; any other row makes the file's people the whole set. */
+  const iconRows=[];
+  rsExtraRows(book,'구단인물',1000,['구단 번호','이름'],res,(get,fail)=>iconRows.push({get,fail}));
+  const keyOf=get=>{ const pre=rsLorePresetOf(get(RS_ICON_ID)), tid=rsHeritageId(get('구단 번호'),names); return pre&&pre.tid===tid?pre:null; };
+  const custom=new Set([...events.map(e=>e.tid),...iconRows.filter(r=>!keyOf(r.get)).map(r=>rsHeritageId(r.get('구단 번호'),names))]);
+  const presetEdits=new Map();
+  // Only the four text fields change. Numbers and years also appear in the preset's event lines.
+  const editPreset=({tid,p,legend,tier},get,fail)=>{
+    if(!valid(tid))return fail('구단 번호를 확인하세요.');
+    if(presetEdits.has(p.id))return fail('같은 인물 id가 앞 행에 있습니다.');
+    if(live&&rsHasHeritage(G,tid))return res.skip.push(tfull(tid)+' · 기존 로스터 연혁 유지');
+    const next={name:get('이름')||p.name,pos:get('포지션')||p.pos||'',career:get('활동 기간')||p.career||'',summary:get('소개')||p.summary||''};
+    if(!text(next.name,24)||!text(next.pos,20)||!text(next.career,80)||!text(next.summary,180))return fail('이름 24자, 포지션 20자, 활동 기간 80자, 소개 180자 이내로 입력하세요.');
+    const no=get('등번호'), flag=get('영구결번'), ry=get('결번 연도'), tag=get('구분'), allow=get('교류');
+    const same=(!no||legend&&no===String(p.no??''))&&(!flag||yn(flag)&&yes(flag)===!!p.retiredNo)&&(!ry||ry===String(p.ry??''))&&
+      (!tag||tag===RS_ICON_TIERS[tier])&&(!allow||yn(allow)&&!yes(allow));
+    if(!same)return fail('기본 구단 인물은 이름·포지션·활동 기간·소개만 바꿉니다. 등번호·영구결번·구분·교류를 바꾸려면 그 구단 인물 행의 인물 id를 지워 구단 인물 전체를 새로 정하세요.');
+    const edit=Object.fromEntries(Object.entries(next).filter(([k,v])=>v!==(p[k]??'')));
+    presetEdits.set(p.id,edit);
+  };
+  for(const {get,fail} of iconRows){
+    const pre=keyOf(get);
+    if(pre&&!custom.has(pre.tid)){ editPreset(pre,get,fail); continue; }
     const tid=rsHeritageId(get('구단 번호'),names), name=get('이름'), pos=get('포지션'), career=get('활동 기간'), summary=get('소개');
     const no=get('등번호'),flag=get('영구결번'),ry=get('결번 연도'), tag=get('구분'), allow=get('교류'), tier=Object.keys(RS_ICON_TIERS).find(k=>RS_ICON_TIERS[k]===(tag||'레전드'));
-    if(!valid(tid))return fail('구단 번호를 확인하세요.');
-    if(!name||!text(name,24)||!text(pos,20)||!text(career,80)||!text(summary,180))return fail('이름 24자, 포지션 20자, 활동 기간 80자, 소개 180자 이내로 입력하세요.');
-    if(!tier||!yn(flag)||!yn(allow))return fail('구분은 레전드·상징·인기 선수, 영구결번과 교류는 예·아니오 중 선택하세요.');
-    if(no&&!/^(?:0|[1-9]\d?)$/.test(no)||yes(flag)&&!no)return fail('영구결번은 등번호가 필요합니다. 0~99 중 선택하세요.');
-    if(ry&&(!yes(flag)||!year(ry)))return fail('결번 연도는 시작 전 영구결번에만 입력하세요.');
+    if(!valid(tid)){ fail('구단 번호를 확인하세요.'); continue; }
+    if(!name||!text(name,24)||!text(pos,20)||!text(career,80)||!text(summary,180)){ fail('이름 24자, 포지션 20자, 활동 기간 80자, 소개 180자 이내로 입력하세요.'); continue; }
+    if(!tier||!yn(flag)||!yn(allow)){ fail('구분은 레전드·상징·인기 선수, 영구결번과 교류는 예·아니오 중 선택하세요.'); continue; }
+    if(no&&!/^(?:0|[1-9]\d?)$/.test(no)||yes(flag)&&!no){ fail('영구결번은 등번호가 필요합니다. 0~99 중 선택하세요.'); continue; }
+    if(ry&&(!yes(flag)||!year(ry))){ fail('결번 연도는 시작 전 영구결번에만 입력하세요.'); continue; }
     const key=JSON.stringify([tid,name,pos,career]), num=tid+'-'+no;
-    if(seen.has(key))return fail('같은 구단에 같은 이름·포지션·활동 기간이 있습니다.');
-    if(yes(flag)&&reserved.has(num))return fail('한 구단에서 같은 번호를 두 번 결번으로 지정할 수 없습니다.');
+    if(seen.has(key)){ fail('같은 구단에 같은 이름·포지션·활동 기간이 있습니다.'); continue; }
+    if(yes(flag)&&reserved.has(num)){ fail('한 구단에서 같은 번호를 두 번 결번으로 지정할 수 없습니다.'); continue; }
     seen.add(key);if(yes(flag))reserved.add(num);
     people.push({tid,id:'lore:rs:'+tid+':'+rngHash('rsLore',key),name,pos,career,summary,no:no?+no:null,retiredNo:yes(flag),ry:ry?+ry:null,tier,meet:yes(allow)});
-  });
-  if(res.errors.length||!people.length&&!events.length)return;
+  }
+  if(res.errors.length)return;
+  if(presetEdits.size)rsLoreEditApply(presetEdits,res,live);
+  if(!people.length&&!events.length)return;
   if(live){
     const known=G.rosterSet.heritage;
     const used=new Set([...(known?.events||[]),...(known?.people||[])].map(v=>v.tid));
@@ -110,6 +163,17 @@ function rsHeritageRead(book,names,set,res,part=null,live=false){
   }
 }
 
+/* Preset figure edits from a roster file: text only, keyed by the preset id. Unchanged rows clear an earlier edit. */
+function rsLoreEditApply(edits,res,live){
+  const cur=G.rosterSet.loreEdit||{}, next=live?{...cur}:{};
+  let n=0;
+  for(const [id,e] of edits){
+    if(Object.keys(e).length)next[id]=e; else delete next[id];
+    if(JSON.stringify(next[id]||{})!==JSON.stringify(cur[id]||{}))n++;
+  }
+  if(Object.keys(next).length)G.rosterSet.loreEdit=next; else delete G.rosterSet.loreEdit;
+  res.loreN=n;
+}
 function rsHasHeritage(g,tid){
   const h=g?.rosterSet?.heritage;
   return !!h&&(h.events.some(e=>e.tid===tid)||h.people.some(p=>p.tid===tid));

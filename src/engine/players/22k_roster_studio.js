@@ -25,6 +25,12 @@ function rsStaffSheet(){
   return [exlHead(cols),...patchStaffRows().map(row=>exlRow(cols,{...exlStaffCells(row),name:rsStaffExportName(row),slot:row.key.slot,career:row.p.rsCareer||''})),
     ...(G.mmarket||[]).filter(m=>m.rsCandidate).map(m=>exlRow(cols,rsCandidateCells(m)))];
 }
+/* 보직 코드 list for the 설명 sheet: a blank form has no staff rows to copy from. */
+function rsStaffGuide(){
+  const coach=Object.entries(CROLE).map(([k,v])=>k+' '+v.l).join(', ');
+  return [['스태프','보직 코드','구단·보직 코드로 자리를 찾아 이름, 사진, 나이(25~80), 보직별 능력과 계약을 고칩니다. 빈칸은 그대로입니다. 보직은 확인용으로 비워도 됩니다. 편집한 감독·코치는 취임할 때 함께 시작합니다.'],
+    ['스태프','보직 코드 목록','mgr 감독, '+coach+', assistant:0부터 보조 코치, scout:0부터 스카우트. 분석원·의료진·프런트는 시즌 중 게임이 정하므로 이 시트에 없습니다.']];
+}
 function rsStudioIdentity(sheets,set,names,images,res){
   if(set.league){
     const err=patchLeagueName(set.league);
@@ -65,14 +71,17 @@ function rsStudioIdentity(sheets,set,names,images,res){
 }
 /* Old four-column sheets still mean "match staff photos only". This path is explicitly
    enabled by the job column. Validate each row before delegating to the shared editor. */
-function rsStudioStaff(rows,names,images,res,full=true){
+function rsStudioStaff(rows,names,images,res,full=true,loose=false){
   const slots=new Map(patchStaffRows().map(r=>[r.club+'|'+r.key.slot,r])), seen=new Set();
   const cols=rsStaffCols(), candidates=[];
   for(const {values:v,line} of exlReadRows(rows,cols,'스태프',res)){
     const fail=msg=>res.errors.push('스태프 '+line+'행: '+msg);
     if(v.slot==='candidate'){ if(full)candidates.push({v,line}); continue; }
     const row=slots.get(names.get(v.club)+'|'+v.slot);
-    if(!row||v.role!==row.role){ fail('구단·보직과 보직 코드가 일치하지 않습니다.'); continue; }
+    // A file saved from another world can name assistant or scout seats this world does not have.
+    if(!row&&loose&&names.get(v.club)!=null){ res.notes.push('스태프 '+line+'행: 이 리그에 없는 자리('+v.slot+')라 건너뜁니다.'); continue; }
+    if(!row||v.role&&v.role!==row.role){ fail('구단·보직과 보직 코드가 일치하지 않습니다.'); continue; }
+    if(!v.role)v.role=row.role;
     if(seen.has(row)){ fail('앞 행과 같은 보직입니다.'); continue; }
     seen.add(row);
     if(v.career&&(row.kind!=='mgr'||!rsWorldText(v.career,96))){ fail('감독 경력은 감독 보직에만 96자 이내로 입력해 주세요.'); continue; }

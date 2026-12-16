@@ -40235,7 +40235,7 @@ T('[로스터 연혁 12-15] 전신 우승과 해체 구단, 통합우승, 영구
     ok(!r.errors.length&&r.storyN===5&&r.iconN===2&&r.retiredN===1,'구단 인물과 역사 '+r.errors);
     rsBindStaff();
     const copy=rosterSetWorkbook('연습','',y,{studio:true});
-    ok(copy.구단연혁.length===6&&copy.구단인물.length===3&&copy.구단인물[1][7]===2002,'내보내기');
+    ok(copy.구단연혁.length===6&&copy.구단인물.filter(r=>r[0]===0).length===2&&copy.구단인물[1][7]===2002,'내보내기'); /* 12-16: 3 rows -> club 0's two rows; preset figures of the other clubs now follow (인물 id) */
     const before=JSON.stringify(G),L=clubLoreFor(0);
     ok(L?.custom&&L.since===1983&&L.titles.map(x=>x.y).join(',')==='1989,1997,2026'&&L.titles[0].kind==='league'&&L.cutoff===2026,'우승 중복 방지');
     ok(clubLorePerson(L.legends[0].id)?.name==='예누리'&&clubLoreFigs(0).length===2&&!clubLorePerson(CLUB_LORE[0].legends[0].id),'가상 인물 제외');
@@ -42281,6 +42281,85 @@ T('[12-16 은퇴 기록] 옛 보관 기록(칸 없음·퓨처스 없음)과 이�
 });
 T('[12-16 코치 마무리캠프 합류] 시즌 뒤 계약한 코치는 11월 5일부터 지도하고 연봉은 다음 시즌부터 [코치근무검수]',()=>{fresh();for(const tid of [G.user,otherT()]){const c=G.coach[tid].fp;c.cs=G.year+1;delete c.jy;G.day=KD(11,4);ok(!coachActiveNow(c)&&effC(c,tid,'dv')===45,'캠프 전 합류: '+tid);G.day=KD(11,5);ok(coachActiveNow(c),'캠프 첫날 합류 안 함: '+tid);ok(staffPending(c),'연봉 시작이 앞당겨짐: '+tid);}const far=G.coach[G.user].fm;far.cs=G.year+2;delete far.jy;ok(!coachActiveNow(far),'2년 뒤 계약 코치가 일함');const c=G.coach[G.user].fp,wb=WORLD_BUILD;WORLD_BUILD=1;try{ok(!coachActiveNow(c),'세계 생성 중 조기 합류');}finally{WORLD_BUILD=wb;}});
 T('[12-16 전 구단 우승] 신생 구단은 세지 않고 원년 구단만 센다',()=>{fresh();const A=ACH.find(a=>a.id==='allTeams'),T={titles:{}};const base=G.teams.map(t=>t.id);for(const id of base)T.titles[id]=[G.year];ok(A.p(T)[0]===base.length&&A.p(T)[1]===base.length,'원년 구단 모두 우승을 못 셈');const nt={...G.teams[0],id:G.teams.length,born:G.year+1};G.teams.push(nt);try{ok(A.p(T)[1]===base.length,'신생 구단이 목표에 들어감: '+A.p(T)[1]);T.titles[nt.id]=[G.year];ok(A.p(T)[0]===base.length,'신생 구단 우승을 셈');}finally{G.teams.pop();}});
+T('[12-16 로스터 엑셀] 구단 시트의 모기업·별칭·바탕색·재무 건전성·구단주 성향을 내보내고 가져오며 선임 뒤에도 남는다',()=>{
+  globalThis.__seed(121611); buildWorld({lite:true,year:2027}); patchStartingStaff();
+  const w0=structuredClone(G), book=rosterSetWorkbook('왕복','',G.year,{ids:true,studio:true}), cb=book['구단'], h=cb[0], c=l=>h.indexOf(l);
+  ok(['모기업','별칭','바탕색','모기업 재무 건전성','구단주 성향'].every(l=>c(l)>=0)&&c('별칭')>c('로고'),'새 열은 기존 열 뒤 '+h.join(','));
+  const row=cb.find((r,i)=>i&&+r[c('id')]===2), t2=G.teams[2];
+  ok(row[c('모기업')]===ownershipView(2).parent&&row[c('별칭')]===t2.nick&&row[c('구단주 성향')]===OWNER[t2.owner].label&&+row[c('모기업 재무 건전성')]===ownershipParent(t2).health,'지금 값 내보내기 '+row[c('모기업')]);
+  const nick=t2.nick;
+  Object.assign(row,{[c('모기업')]:'은하정밀',[c('별칭')]:'혜성단',[c('바탕색')]:'#102030',[c('모기업 재무 건전성')]:33,[c('구단주 성향')]:'수익 우선'});
+  G=structuredClone(w0); worldReset();
+  const rng=__rngCalls(), r=rosterSetApply(book), t=G.teams[2];
+  ok(__rngCalls()===rng,'본 난수 호출 수 그대로');
+  ok(!r.errors.length,'오류 없음 '+r.errors.slice(0,3));
+  ok(t.nick==='혜성단'&&tfull(t).includes('혜성단')&&tpal(t)[2].toLowerCase()==='#102030','별칭·바탕색 '+tfull(t));
+  ok(ownershipView(2).parent==='은하정밀'&&G.ownership.clubs[2].parent.health===33&&t.owner==='profit','모기업·재무·성향 '+ownershipView(2).parent);
+  ok(Object.values(G.players).some(p=>p.team===2),'옛 구단명으로 적힌 선수도 그 구단');
+  rsBindStaff(); rsClaimTeam(2,structuredClone(w0));
+  ok(G.teams[2].nick==='혜성단'&&ownershipView(2).parent==='은하정밀'&&G.teams[2].owner==='profit','선임 뒤 유지 '+ownershipView(2).parent);
+  // An older file without the new columns (and with the old read-only 모기업 cell) still imports, and changes nothing about the clubs.
+  const old=structuredClone(book), drop=['별칭','바탕색','모기업 재무 건전성','구단주 성향'].map(l=>old['구단'][0].indexOf(l));
+  old['구단']=old['구단'].map((r,i)=>r.filter((_,j)=>!drop.includes(j)).map((v,j)=>i&&j===old['구단'][0].indexOf('모기업')?'':v));
+  old['구단'].forEach((r,i)=>{ if(i&&+r[0]===2)r[old['구단'][0].indexOf('구단명')]=tfull(w0.teams[2]); });
+  G=structuredClone(w0); worldReset();
+  const rng2=__rngCalls(), r2=rosterSetApply(old);
+  ok(__rngCalls()===rng2&&!r2.errors.length&&G.teams[2].nick===nick&&!G.ownership,'옛 열 파일 '+r2.errors.slice(0,2));
+});
+T('[12-16 로스터 엑셀] 구단인물 시트에 기본 구단 인물이 인물 id와 함께 나오고 이름·소개를 고치면 반영된다',()=>{
+  globalThis.__seed(121612); buildWorld({lite:true,year:2027}); patchStartingStaff();
+  const w0=structuredClone(G), book=rosterSetWorkbook('인물','',G.year,{ids:true,studio:true}), sh=book['구단인물'], h=sh[0], c=l=>h.indexOf(l);
+  const T1=G.teams.find(t=>CLUB_LORE[t.id]?.legends?.some(p=>p.retiredNo)&&(CLUB_LORE_FIGS[t.id]||[]).some(f=>!f.ref)).id, T2=G.teams.find(t=>t.id!==T1&&CLUB_LORE[t.id]).id;
+  const leg=CLUB_LORE[T1].legends.find(p=>p.retiredNo), fig=CLUB_LORE_FIGS[T1].find(f=>!f.ref);
+  ok(c('인물 id')===h.length-1&&sh.some(r=>r[c('인물 id')]===leg.id)&&sh.some(r=>r[c('인물 id')]===fig.id),'기본 인물 행');
+  const lr=sh.find(r=>r[c('인물 id')]===leg.id), fr=sh.find(r=>r[c('인물 id')]===fig.id);
+  ok(lr[c('이름')]===leg.name&&+lr[c('등번호')]===leg.no&&lr[c('영구결번')]==='예','기본 값 '+lr.join('|'));
+  lr[c('이름')]='예한별'; fr[c('소개')]='새로 적은 소개.';
+  const apply=b=>{ G=structuredClone(w0); worldReset(); const n=__rngCalls(), r=rosterSetApply(b); ok(__rngCalls()===n,'본 난수 그대로'); return r; };
+  let r=apply(book);
+  ok(!r.errors.length&&!rsHasHeritage(G,T1),'기본 연혁 유지 '+r.errors.slice(0,2));
+  rsBindStaff(); rsClaimTeam(T2,structuredClone(w0)); clubLoreStart(true);
+  const L=clubLoreFor(T1);
+  ok(L&&!L.custom&&L.legends.find(p=>p.id===leg.id).name==='예한별'&&clubLorePerson(leg.id).name==='예한별','이름 반영');
+  ok(clubLoreFigs(T1).some(f=>f.id===fig.id&&f.summary==='새로 적은 소개.')&&clubLoreReservedNos(T1).some(x=>x.no===leg.no&&x.name==='예한별'),'소개·결번 번호 유지');
+  ok(CLUB_LORE[T1].legends.find(p=>p.id===leg.id).name===leg.name,'원본 자료는 그대로');
+  const again=rosterSetWorkbook('인물','',G.year,{ids:true,studio:true});
+  ok(again['구단인물'].find(x=>x[c('인물 id')]===leg.id)[c('이름')]==='예한별','다시 내보내면 고친 이름');
+  // Preset numbers belong to their event lines: change them only by replacing the club's whole set.
+  const bad=structuredClone(book); bad['구단인물'].find(x=>x[c('인물 id')]===leg.id)[c('등번호')]=leg.no===99?98:leg.no+1;
+  r=apply(bad); ok(r.errors.some(e=>e.includes('인물 id'))&&!G.rosterSet.loreEdit,'번호 변경은 오류 '+r.errors[0]);
+  const whole=structuredClone(book); whole['구단인물'].forEach((x,i)=>{ if(i&&+x[0]===T1)x[c('인물 id')]=''; });
+  r=apply(whole); ok(!r.errors.length&&rsHasHeritage(G,T1)&&!rsHasHeritage(G,T2),'인물 id를 지우면 그 구단만 파일 내용 '+r.errors.slice(0,2));
+});
+T('[12-16 로스터 엑셀] 스태프 시트를 모든 로스터 파일에 내보내고 이름·나이·능력을 가져오며 빈칸은 그대로',()=>{
+  globalThis.__seed(121613); buildWorld({lite:true,year:2027}); patchStartingStaff();
+  const w0=structuredClone(G), book=rosterSetWorkbook('스태프','',G.year), st=book['스태프'], h=st[0], c=l=>h.indexOf(l);
+  ok(c(RS_SLOT)>=0&&c('스태프 나이')>=0&&st.length===patchStaffRows().length+1,'일반 내보내기에도 보직 코드 시트');
+  ok(rosterSetTemplate()['스태프'][0].includes(RS_SLOT)&&rosterSetTemplate()['설명'].some(r=>r[1]==='보직 코드 목록'),'빈 양식에도 스태프 열과 코드 설명');
+  const mgr=st.find((r,i)=>i&&r[c(RS_SLOT)]==='mgr'&&r[c('구단')]===tfull(1)), key=Object.keys(CAB)[0], co=st.find((r,i)=>i&&r[c(RS_SLOT)]==='pc'&&r[c('구단')]===tfull(1));
+  const coAge=co[c('스태프 나이')];
+  mgr[c('이름')]='예도윤'; mgr[c('스태프 나이')]=61; mgr[c('보직')]='';
+  co[c(CAB[key])]=77; co[c('스태프 나이')]='';
+  G=structuredClone(w0); worldReset();
+  const rng=__rngCalls(), r=rosterSetApply(book);
+  ok(__rngCalls()===rng&&!r.errors.length,'본 난수 그대로, 오류 없음 '+r.errors.slice(0,2));
+  const rows=patchStaffRows(), m=rows.find(x=>x.club===1&&x.kind==='mgr'), pc=rows.find(x=>x.club===1&&x.key.slot==='pc');
+  ok(m.p.name==='예도윤'&&m.p.age===61,'감독 이름·나이 '+m.p.name+' '+m.p.age);
+  ok(cAb(pc.p)[key]===77&&String(pc.p.age)===String(coAge),'코치 능력, 빈 나이는 그대로 '+cAb(pc.p)[key]+' '+pc.p.age);
+  rsBindStaff(); rsClaimTeam(1,structuredClone(w0));
+  ok(G.mgr[1]?.name==='예도윤','선임한 구단 감독 유지 '+G.mgr[1]?.name);
+  // A file from another world may name a seat this world lacks: a note, not an error.
+  const other=structuredClone(book); other['로스터']=other['로스터'].filter(x=>x[0]!==RS_KEYS.base);
+  other['스태프'].push(other['스태프'][0].map(k=>({[RS_SLOT]:'scout:40','구단':tfull(1),'이름':'예없음'}[k]??'')));
+  G=structuredClone(w0); worldReset();
+  const r2=rosterSetApply(other);
+  ok(!r2.errors.length&&r2.notes.some(n=>n.includes('scout:40')),'없는 자리는 건너뜀 '+r2.errors.slice(0,2));
+  // Old four-column sheets are photos only.
+  const legacy=structuredClone(book); legacy['스태프']=[['이름','사진','구단','보직'],['예옛','',tfull(1),'감독']];
+  G=structuredClone(w0); worldReset();
+  const r3=rosterSetApply(legacy);
+  ok(!r3.errors.length&&patchStaffRows().find(x=>x.club===1&&x.kind==='mgr').p.name===w0.mgr[1].name,'옛 사진 시트는 이름을 바꾸지 않음');
+});
 T('[12-16 카페 UI2] 협력 학교 모아 보기: 우리 협력 학교 수와 같게 한 줄씩 나오고, 할 일 버튼은 기존 동작으로 이어지며 상태·난수를 바꾸지 않는다',()=>{
   fresh();const y=regionalPrep1215();amCollegeOpen(y);
   const esc=x=>String(x??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');

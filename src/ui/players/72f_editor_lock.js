@@ -40,7 +40,9 @@ function edrLockButton(place){
 }
 function edrLockIco(){ return edrLockButton('desktop'); }
 function edrLockMenuBtn(){ return edrLockButton('menu'); }
-function edrLockTopBtn(){ return edrMenuOnly||G.unemp&&!G.hsDir?'':edrLockButton('top'); }
+/* cafe 12-16: a GM working abroad (or a school director) has no domestic club but still edits the world. */
+function edrSeatOk(){ return !!G&&(!G.unemp||!!G.hsDir||(typeof ovgmJob==='function'&&!!ovgmJob())); }
+function edrLockTopBtn(){ return edrMenuOnly||!edrSeatOk()?'':edrLockButton('top'); }
 /* Use the live edge: the header moves with the safe area and can wrap a club name. */
 function edrToolbarEdge(){
   const button=document.querySelector('#app .tbar>.edr-top');
