@@ -617,3 +617,6 @@ body .sheet.psh.pf-screen{width:calc(100vw / var(--z,1));max-width:none}
 /* Ratings S3 (12-15): scout 안목 step next to an estimate (help stays in the ? button) */
 .sc-eye{font-size:var(--ui-caption);font-weight:600;color:var(--dim);white-space:nowrap}
 .pf-section-title h3 .sc-eye{margin-left:4px}
+/* Club legend badge (12-16, 29f): short label next to the name, help in the ? button */
+.leg-p{margin-left:6px;font-style:normal;font-weight:700;white-space:nowrap;vertical-align:middle;color:var(--warn);border-color:var(--warn)}
+.leg-p+.hi-i{vertical-align:middle}

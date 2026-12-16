@@ -196,7 +196,7 @@ function sqAnswer(p,k,src){ if(!p||p.team==null)return ''; initPers(p); const me
   let line='', fx='';
   if(k==='pt'){ delete p.promise; p.promise=mkPromise(p,SQ_PT_D); p.promise.sq=1; p.mor=clamp((p.mor??60)+4,0,100); line='알겠습니다. 이번에는 믿어 보겠습니다. 기회가 오면 보여 드리겠습니다.'; fx=`약속: ${dmd(p.promise.until)}까지 출전 증가 · 기분 조금 상승`; }
   else if(k==='up'){ p.sqUp={d:G.day,until:Math.max(G.day+10,(p.downDay??-99)+12),tid:p.team}; p.mor=clamp((p.mor??60)+3,0,100); line='1군에서 증명하겠습니다. 기다리고 있겠습니다.'; fx=`약속: ${dmd(p.sqUp.until)}까지 1군 등록 · 기분 조금 상승`; }
-  else if(k==='trade'){ if(me)listPlayer(p.id); else { p.aiListed=true; p.aiWhy='mood'; p.aiLd=G.day; p.aiUrg=false; } p.sqTr={d:G.day,until:G.day+(tradeOpen()?60:120),tid:p.team}; grvCut(p,.7); p.mor=clamp((p.mor??60)+2,0,100); line='들어주셔서 감사합니다. 여기 있는 동안은 최선을 다하겠습니다.'; fx='트레이드 명단 등록 · 불만 조금 줄어듦'; }
+  else if(k==='trade'){ if(me)listPlayer(p.id); else if(!tradeClubProtected(p)){ /* a club legend or franchise player is never listed by his AI club (29f, 16b) */ p.aiListed=true; p.aiWhy='mood'; p.aiLd=G.day; p.aiUrg=false; } p.sqTr={d:G.day,until:G.day+(tradeOpen()?60:120),tid:p.team}; grvCut(p,.7); p.mor=clamp((p.mor??60)+2,0,100); line='들어주셔서 감사합니다. 여기 있는 동안은 최선을 다하겠습니다.'; fx='트레이드 명단 등록 · 불만 조금 줄어듦'; }
   else { p.mor=clamp((p.mor??60)-5*dk,0,100); let i=0; while(g0<3&&sqGrade(p)<=g0&&i++<60)p.sqD=Math.min(10,Math.round(((p.sqD||0)+.25)*100)/100); line='...알겠습니다. 제 생각도 정리해 보겠습니다.'; fx='기분 하락 · 불만 단계 상승'; if(g0>=3){ sqPublic(p,'no'); fx+=' · 공개 불만'; } }
   SQ_LAST={pid:p.id,line,fx}; if(me&&src==='ai')note('면담',`${p.name}: "${line}" (${fx})`,p.id);
   return `${p.name}: "${line}" ${fx}.`; }

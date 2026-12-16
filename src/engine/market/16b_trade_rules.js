@@ -12,11 +12,13 @@
  recent: 'tr'(이번 시즌 재트레이드 불가, 기본) · 'mv'(이동 뒤 120일) · false. 검사는 모두 난수를 쓰지 않는다 */
 // A club policy, not a contract clause. Use completed first-team seasons,
 // including imported records. A stale AI listing cannot waive protection.
-function tradeClubProtected(p){
+/* owner 12-16: protection holds unless a rare forced exit applies to an AI club (29f legOutOk: deep debt or the player asked out; hash gate, no main RNG). Fan backlash (29f) always reads the raw rule. */
+function tradeClubProtected(p){ if(!tradeClubProtected0(p))return false; return !(p.team!==G.user&&legOutOk(p,p.team)); }
+function tradeClubProtected0(p){
   if(!p||p.team==null)return false;
   if(p.noTrade)return true;
   if(p.foreign||p.team===G.user&&!G.unemp&&p.listed)return false;
-  if(p.fr?.tid===p.team)return true;
+  if(p.fr?.tid===p.team||clubLegend(p))return true; /* club legend (29f): one step above the franchise rule */
   const loyal=(p.pers?.loy??0)>=18;
   if(!loyal&&(p.hist?.length||0)<5)return false;
   if(loyal&&franYrs(p,p.team,G.year)>=7){
@@ -31,7 +33,7 @@ function tradeClubProtected(p){
   return (p.hist?.length||0)>=5&&isFranchise(p);
 }
 function tradeClubVeto(p){
-  return {ok:false,msg:p.noTrade?('트레이드 불가로 지정된 선수입니다. '+p.name):p.name+' 선수는 구단을 대표하는 선수라 소속 구단이 트레이드 대상에서 제외했습니다.'};
+  return {ok:false,msg:p.noTrade?('트레이드 불가로 지정된 선수입니다. '+p.name):clubLegend(p)?p.name+' 선수는 구단 레전드라 소속 구단이 트레이드하지 않습니다.':p.name+' 선수는 구단을 대표하는 선수라 소속 구단이 트레이드 대상에서 제외했습니다.'};
 }
 function tradeEligible(p,ctx){ const c=ctx||{}; if(!p)return false;
   if(c.tid!=null&&p.team!==c.tid)return false;

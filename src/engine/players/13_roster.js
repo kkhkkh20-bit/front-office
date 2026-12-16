@@ -29,7 +29,7 @@ function aiRosterGuard(tid,board){
   return keep;
 }
 function trimRoster(tid,max){
-  let ps=playersOf(tid).filter(p=>!p.foreign&&!p.ys); const out=[]; max=(max||ROSTER_MAX)-(rosterN(tid)-ps.length); /* 정원은 rosterN과 같은 기준(국가대표 차출 포함, 부상 대체를 둔 재활 외국인 제외, 검수 11-09zx) */ const ysCap=tid===ME()?YS_MAX:AI_YS_MAX;
+  let ps=playersOf(tid).filter(p=>!p.foreign&&!p.ys&&!legHold(p)); /* club legends (29f) are never cut: they count toward the limit but are not candidates */ const out=[]; max=(max||ROSTER_MAX)-(rosterN(tid)-ps.length); /* 정원은 rosterN과 같은 기준(국가대표 차출 포함, 부상 대체를 둔 재활 외국인 제외, 검수 11-09zx) */ const ysCap=tid===ME()?YS_MAX:AI_YS_MAX;
   const guard=ps.length>max?aiRosterGuard(tid):null;
   const keep=p=>relKeep(p)+(guard?.has(p.id)?20:0)+(team(tid).mode==='contend'?(p.age>=26?1:0):(p.age<=24?1:0));
   const F=emgFloor(tid); /* sched-pitch 12-14: never cut a club below the healthy pitcher/position-player floor the league rescue tops it up to (07e); it would cut the emergency signings again the next day */
@@ -42,7 +42,7 @@ function trimRoster(tid,max){
 const AI_ROOM=6;
 const aiRoom=()=>typeof G!=='undefined'&&G&&G.sq1211?SQ_AI_ROOM:AI_ROOM; /* 12-11: worlds made with the real-size squads keep 3 open spots (65 registered, like real clubs); older saves keep 6 */
 function deadwoodList(tid){ const all=domestic(tid).filter(p=>!p.ys).sort((a,b)=>relKeep(a)-relKeep(b)||a.id-b.id), low=new Set(all.slice(0,12).map(p=>p.id));
-  return all.filter(p=>low.has(p.id)&&!(p.joinY>=G.year-1)&&!milServing(p)&&p.age>=24&&(p.age>=30||p.pot<=ovr(p)+3)&&relCost(p).tot<=200); }
+  return all.filter(p=>low.has(p.id)&&!(p.joinY>=G.year-1)&&!milServing(p)&&p.age>=24&&(p.age>=30||p.pot<=ovr(p)+3)&&relCost(p).tot<=200&&!legHold(p)); }
 function aiDeadwood(tid,dlg){ if(WORLD_BUILD||(tid===ME()&&!dlg)||period()==='post')return 0; /* dlg: the user club's delegated roster upkeep (72_delegate rostWeek) */ let n=Math.min(3,rosterN(tid)-(ROSTER_MAX-aiRoom())); if(n<=0)return 0;
   const guard=aiRosterGuard(tid), C=deadwoodList(tid).filter(p=>!guard?.has(p.id)); let k=0;
   const F=emgFloor(tid); for(const p of C.filter(q=>!F.held(q)&&F.drop(q)).slice(0,n)){ const c=relCost(p).tot; if(c>0)ledger(tid,'rel',c); if(relGoFree(p))toFree(p,`${tname(tid)}에서 방출`,c); else retireOut(p,`${tname(tid)}에서 방출된 뒤 은퇴`); k++; }
@@ -191,7 +191,7 @@ const capCutKey=(t,p)=>{ const v=aiVal(t,p); return v>0?v/p.sal:v-p.sal/100; };
 function aiCapFix(tid,frac,noRel,maxN){ const t=team(tid); if(!t||tid===ME())return 0; if((t.capOver||0)<2&&(t.allIn===sponSeason()||aiTitleShot(t))&&(t.cash||0)>0)return 0; /* 올인·우승 경쟁 구단은 세금을 내고 버틴다. owner 11-30 (return plan): after two straight overruns the third would cost the 1st-round pick (9 slots), so every club cuts back under the cap */ const cap=capOf(sponSeason())*(frac||.985)*Math.min(1,aiCapMul(t)); let n=0, guard=0;
   while(capPay(tid)>cap&&guard++<12&&n<(maxN||99)){
     const core=new Set(domestic(tid).sort((a,b)=>ovr(b)-ovr(a)).slice(0,4).map(p=>p.id));
-    const c=domestic(tid).filter(p=>!core.has(p.id)&&!isRookie(p)&&p.sal>=150&&!(p.joinY>G.year)&&!hasNtc(p)&&!sdLock(p)) /* 거부권 선수는 동의 없이 보낼 수 없다(일반 트레이드와 같은 규칙). 못 맞추면 초과 제재를 받는다 */.sort((a,b)=>capCutKey(t,a)-capCutKey(t,b))[0];
+    const c=domestic(tid).filter(p=>!core.has(p.id)&&!isRookie(p)&&p.sal>=150&&!(p.joinY>G.year)&&!hasNtc(p)&&!sdLock(p)&&!legHold(p)) /* club legends and franchise players are neither dumped nor cut (29f, 16b) */ /* 거부권 선수는 동의 없이 보낼 수 없다(일반 트레이드와 같은 규칙). 못 맞추면 초과 제재를 받는다 */.sort((a,b)=>capCutKey(t,a)-capCutKey(t,b))[0];
     if(!c)break;
     const rc=G.teams.filter(x=>x.id!==tid&&x.id!==ME()&&(x.cash||0)>-2000&&finDumpFits(x,c)&&rosterN(x.id)<ROSTER_MAX-1&&aiVal(x,c)>=Math.max(.5,c.sal/400)).sort((a,b)=>(capPay(a.id))-(capPay(b.id)))[0];
     if(rc){ if(!WORLD_BUILD&&recentTr(c))break; tradeTerms(c,rc.id); mvLog('트레이드',c,tid,rc.id,'연봉 덜어내기',0,mvTr()); c.team=rc.id; c.listed=false; for(const k in G.lineup)if(G.lineup[k]===c.id)delete G.lineup[k]; story(c,`연봉 덜어내기 트레이드로 ${tname(rc.id)} 이적`,'move'); wire('트레이드',`${tname(tid)}, ${noRel?'적자를 줄이려':'샐러리캡 맞추려'} ${c.name}(${money(c.sal)})을 ${tname(rc.id)}로 보냄`,{tid,ref:c.id}); }

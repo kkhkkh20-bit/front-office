@@ -16095,7 +16095,7 @@ T('[구단 인물 12-03 레전드 탭] 로어를 받은 경력: 광주 구단 �
   ok(__rngCalls()===r0,'주 난수'); ok(JSON.stringify(G)===g0,'조회가 저장을 바꿈'); });
 T('[구단 인물 12-03 새 게임] 새 게임 세계와 저장에는 구단 인물 상태가 없다(조회 때 계산) [11-09b]',()=>{ DEMO.on=false; newGame(6); ok(G.legend==null&&G.figures===undefined&&G.clubFig===undefined,'새 상태'); const j=JSON.stringify(G); clubFigures(6); clubLegends(6); ok(JSON.stringify(G)===j,'조회가 저장을 바꿈'); });
 const DIS1203used=new Set(); const DIS1203=(tid,ys)=>{ const p=domestic(tid).find(q=>!q.foreign&&!q.prospect&&!DIS1203used.has(q.id)); DIS1203used.add(p.id); p.hist=[]; for(let i=1;i<=ys;i++)p.hist.push({y:G.year-i,lvl:'1군',t:tid,g:100}); p.treqN=0; return p; };
-const DIS1203reset=()=>{ _figC=null; _legC=null; };
+const DIS1203reset=()=>{ _figC=null; _clubLegC=null; };
 T('[구단 인물 12-03 싫어하는 FA] 라이벌로 FA 이적한 선수는 옛 구단의 싫어하는 인물(심한 경우라 12년이 지나도 남음). 라이벌이 아니면 5시즌 이상 주전급일 때만, 12년이 지나면 빠지고, 돌아오면 용서. 우리·AI 같은 규칙, 주 난수·저장 변경 없음',()=>{ fresh(); const me=G.user, ai=otherT(), third=G.teams.find(t=>t.id!==me&&t.id!==ai).id; const P0=G.plog, R0=G.rivalries, M0=G.moves;
   try{ G.plog={p:{},n:{},seat:{}}; G.rivalries={pairs:{}}; G.rivalries.pairs[rivalPair(me,ai)]={label:'가상 더비'}; G.rivalries.pairs[rivalPair(ai,third)]={label:'가상 더비2'}; G.moves=[];
     const a=DIS1203(me,3), b=DIS1203(ai,3); G.plog.p['pl:'+a.id]=[{y:G.year-15,k:'move',f:me,t:ai,why:'FA'}]; G.plog.p['pl:'+b.id]=[{y:G.year-1,k:'move',f:ai,t:third,why:'FA'}];
@@ -42214,6 +42214,128 @@ T('[12-16 은퇴 기록] 옛 보관 기록(칸 없음·퓨처스 없음)과 이�
 });
 T('[12-16 코치 마무리캠프 합류] 시즌 뒤 계약한 코치는 11월 5일부터 지도하고 연봉은 다음 시즌부터 [코치근무검수]',()=>{fresh();for(const tid of [G.user,otherT()]){const c=G.coach[tid].fp;c.cs=G.year+1;delete c.jy;G.day=KD(11,4);ok(!coachActiveNow(c)&&effC(c,tid,'dv')===45,'캠프 전 합류: '+tid);G.day=KD(11,5);ok(coachActiveNow(c),'캠프 첫날 합류 안 함: '+tid);ok(staffPending(c),'연봉 시작이 앞당겨짐: '+tid);}const far=G.coach[G.user].fm;far.cs=G.year+2;delete far.jy;ok(!coachActiveNow(far),'2년 뒤 계약 코치가 일함');const c=G.coach[G.user].fp,wb=WORLD_BUILD;WORLD_BUILD=1;try{ok(!coachActiveNow(c),'세계 생성 중 조기 합류');}finally{WORLD_BUILD=wb;}});
 T('[12-16 전 구단 우승] 신생 구단은 세지 않고 원년 구단만 센다',()=>{fresh();const A=ACH.find(a=>a.id==='allTeams'),T={titles:{}};const base=G.teams.map(t=>t.id);for(const id of base)T.titles[id]=[G.year];ok(A.p(T)[0]===base.length&&A.p(T)[1]===base.length,'원년 구단 모두 우승을 못 셈');const nt={...G.teams[0],id:G.teams.length,born:G.year+1};G.teams.push(nt);try{ok(A.p(T)[1]===base.length,'신생 구단이 목표에 들어감: '+A.p(T)[1]);T.titles[nt.id]=[G.year];ok(A.p(T)[0]===base.length,'신생 구단 우승을 셈');}finally{G.teams.pop();}});
+/* ===== [12-16 레전드] club legends (29f) ===== */
+const LEG1216=(p,tid,n,war,from)=>{ for(let i=0;i<n;i++)p.hist.push({y:(from??G.year-1)-i,t:tid,lvl:'1군',g:120,pa:450,ab:400,h:112,d:20,hr:14,bb:40,so:80,r:60,rbi:62,sb:4,leg1216:war}); };
+const LEG1216W=f=>{ const W0=warOf, fd=G.fd; warOf=(h,p)=>h&&h.leg1216!=null?h.leg1216:W0(h,p); G.fd=null; _clubLegC=null; try{ return f(); } finally{ warOf=W0; G.fd=fd; _clubLegC=null; } };
+const LEG1216P=tid=>domestic(tid).filter(p=>!p.ys&&!p.isP&&!p.legT).sort((a,b)=>a.id-b.id);
+T('[12-16 레전드] 판정: 한 구단에서 오래·크게 기여한 선수는 레전드이고 고령·부진·리빌딩에도 유지된다, 짧은 경력·다른 구단은 아니다, 본 난수 그대로',()=>{ fresh(); const A=otherT(), B=G.teams.find(t=>t.id!==G.user&&t.id!==A).id;
+  LEG1216W(()=>{ const [p,q]=LEG1216P(A); p.hist=p.hist.filter(h=>h.lvl!=='1군'); q.hist=q.hist.filter(h=>h.lvl!=='1군');
+    LEG1216(p,A,12,5); LEG1216(q,A,6,5);
+    const c0=__rngCalls(), s0=JSON.stringify(G.players[p.id]);
+    ok(clubLegend(p)&&clubLegend(p,A)&&legHome(p)===A&&!clubLegend(p,B),'12시즌 WAR 60 선수가 레전드가 아님 '+JSON.stringify(legRecord(p,A)));
+    ok(!clubLegend(q),'6시즌 선수가 레전드 '+JSON.stringify(legRecord(q,A)));
+    for(const x of Object.values(G.players)){ clubLegend(x); legHome(x); legKeep(x); }
+    ok(__rngCalls()===c0&&JSON.stringify(G.players[p.id])===s0,'판정이 본 난수·저장을 바꿈');
+    p.age=40; for(const k in p.r)p.r[k]=25; p.hist.push({y:G.year-1,t:A,lvl:'1군',g:30,pa:80,ab:75,h:10,hr:0,bb:3,so:30,leg1216:-3}); team(A).mode='rebuild'; p.sal=2000;
+    ok(clubLegend(p),'고령·부진·리빌딩·고액 연봉에서 레전드가 풀림');
+    WORLD_BUILD++; try{ ok(!clubLegend(p)&&!legKeep(p),'세계 생성 중에도 레전드 효과'); } finally{ WORLD_BUILD--; }
+    const f=G.players[p.id]; f.foreign='용병'; ok(!clubLegend(f),'외국인 자동 레전드'); delete f.foreign;
+  }); });
+T('[12-16 레전드] AI 구단은 레전드를 방출·정리·웨이버·연봉 정리·트레이드·매물에 쓰지 않고 보호 명단 맨 앞에 둔다',()=>{ fresh(); const A=otherT(), t=team(A);
+  const dw=deadwoodList(A); const p=dw[0]||domestic(A).filter(q=>!q.ys).sort((a,b)=>relKeep(a)-relKeep(b))[0]; ok(p,'준비 실패');
+  legSet(p,true); ok(clubLegend(p)&&legKeep(p),'지정 레전드 판정');
+  ok(!deadwoodList(A).includes(p),'정리 명단에 레전드');
+  ok(!tradeEligible(p,{foreign:false})&&tradeClubProtected(p),'트레이드 대상에 레전드');
+  const u=domestic(G.user).find(q=>!q.ys&&tradeEligible(q,{foreign:false})); const r=tradeLegal({give:[u.id],get:[p.id],cash:0},{path:'user'}); ok(r&&!r.ok&&/레전드/.test(r.msg),'우리 제안에 AI 레전드가 응함 '+JSON.stringify(r));
+  const r2=tradeLegal({give:[p.id],get:[u.id],cash:0},{path:'ai'}); ok(r2&&!r2.ok,'AI끼리 거래에 레전드');
+  ok(!aiPlanList(t,'build').includes(p)&&!aiPlanList(t,'tight').includes(p)&&!p.aiListed,'리빌딩·긴축 매물에 레전드');
+  const cp=compPool(A); if(cp.includes(p))ok(aiProtect(A,1)[0]===p.id,'보상 보호 명단 맨 앞이 레전드가 아님');
+  if(sdPool(A).some(q=>q.id===p.id))ok(sdProtAI(A)[0]===p.id,'2차 드래프트 보호 맨 앞이 레전드가 아님');
+  const out=trimRoster(A,Math.max(0,rosterN(A)-8)); ok(p.team===A&&!out.includes(p),'선수단 정리로 레전드 방출');
+  p.sal=900; t.capOver=2; t.allIn=null; aiCapFix(A,.2); ok(p.team===A,'샐러리캡 정리로 레전드 이동·방출');
+  aiDebtDump(); ok(p.team===A,'빚 정리로 레전드 이동');
+});
+T('[12-16 레전드] 우리 구단 레전드: AI가 먼저 요구하지 않고, 단장은 직접 올리거나 내보낼 수 있다',()=>{ fresh(); const U=G.user, A=otherT();
+  const p=domestic(U).filter(q=>!q.ys&&!q.foreign).sort((a,b)=>ovr(b)-ovr(a))[0]; legSet(p,true); ok(clubLegend(p),'준비 실패');
+  ok(!tradeEligible(p,{foreign:false,ys:false,recent:false}),'AI 제안 후보에 우리 레전드');
+  G.offers=[]; G.offerContact={}; withRng(1216,()=>{ for(let i=0;i<20;i++)for(const t of G.teams)if(t.id!==U)try{ aiOfferFrom(t); G.offerContact={}; }catch(e){} });
+  ok(!(G.offers||[]).some(o=>(o.get||[]).includes(p.id)),'AI가 우리 레전드를 먼저 요구');
+  const q=domestic(A).find(x=>!x.ys&&tradeEligible(x,{foreign:false}));
+  const r=tradeLegal({give:[q.id],get:[p.id],cash:0},{path:'offer'}); ok(r&&!r.ok&&/레전드/.test(r.msg),'받은 제안으로 우리 레전드가 나감 '+JSON.stringify(r));
+  const own=tradeLegal({give:[p.id],get:[q.id],cash:0},{path:'user'}); ok(!(own&&!own.ok&&/레전드/.test(own.msg||'')),'단장이 직접 레전드를 제안하지 못함');
+  p.listed=true; ok(!tradeClubProtected(p),'단장이 매물로 올린 레전드도 막힘'); p.listed=false;
+  releasePlayer(p.id); ok(p.team!==U,'단장이 레전드를 방출하지 못함');
+});
+T('[12-16 레전드] FA: 레전드는 원소속 구단 잔류를 크게 선호하고(같은 조건이면 원소속 > 다른 구단) 친정도 반긴다, 신청도 줄어든다',()=>{ fresh(); const A=otherT(), B=G.teams.find(t=>t.id!==G.user&&t.id!==A).id;
+  const p=domestic(A).filter(q=>!q.ys&&!q.foreign).sort((a,b)=>ovr(b)-ovr(a))[0]; const c0=__rngCalls();
+  const d0=faDeclP(p); legSet(p,true); ok(Math.abs(faDeclP(p)-d0*LEG_STAY)<1e-9&&faSkipWhy(p).some(s=>/레전드/.test(s))===(LEG_STAY<1),'레전드 FA 신청 확률 '+d0+' → '+faDeclP(p));
+  p.faFrom=A; p.team=null; p.ask={annual:500,years:2};
+  const o=tid=>({tid,annual:500,years:2}), sH=faScore(p,o(A)), sO=faScore(p,o(B)), wH=faWantFor(p,A), wO=faWantFor(p,B);
+  ok(sH>sO,'같은 조건인데 원소속 구단이 밀림 '+sH+' '+sO);
+  const P=faScoreParts(p,o(A)); ok(Math.abs(Object.entries(P).filter(([k])=>k!=='ap').reduce((m,[,v])=>m*v,1)-sH)<1e-6*sH,'faScore와 항목 곱이 다름');
+  const x=p.legT; delete p.legT; p.legX=A; _clubLegC=null; const sH0=faScore(p,o(A)), sO0=faScore(p,o(B)), wH0=faWantFor(p,A); p.legT=x; delete p.legX; _clubLegC=null;
+  ok(Math.abs(sH/sO/(sH0/sO0)-LEG_HOME)<1e-6,'원소속 가중이 크게가 아님 '+(sH/sO/(sH0/sO0)));
+  ok(wH<wH0&&Math.abs(wH/wH0-LEG_WANT)<.02,'원소속 구단에 바라는 조건이 그대로 '+wH0+' → '+wH);
+  p.faFrom=B; ok(legHome(p)===A&&legFaK(p,A)===LEG_BACK&&legFaK(p,B)===1&&legWantK(p,A)===LEG_WANT_BACK,'친정 복귀 가중 없음');
+  ok(__rngCalls()===c0,'FA 가중이 본 난수를 씀');
+  p.faFrom=A; G.fa={pool:[p.id],offers:{},ai:{[p.id]:{}},open:true,openDay:G.day,closed:false,results:[],cap:3,outN:{},y0:G.year};
+  const t0=team(A); t0.mode='rebuild'; const lo=faLegOffer(p,A); if(lo){ ok(lo.leg&&lo.annual<=p.ask.annual,'원소속 레전드 제안 조건'); const H=faHomeOpening(p); ok(H&&H.tid===A,'원소속 첫 제안 없음'); }
+  delete G.fa;
+});
+T('[12-16 레전드] 친정에서 은퇴하면 소식이 나오고, 다른 팀에서 은퇴하면 친정 레전드 은퇴로 알린다(한 번만)',()=>{ fresh(); const A=otherT(), U=G.user;
+  const p=domestic(A).filter(q=>!q.ys&&!q.foreign)[0], q=domestic(U).filter(x=>!x.ys&&!x.foreign)[0], s=domestic(A).filter(x=>!x.ys&&!x.foreign)[1];
+  legSet(p,true); legSet(q,true); legSet(s,true); s.team=U;
+  legRetireNews(p); legRetireNews(p); ok((G.wire||[]).filter(w=>w.t.includes(p.name+', 친정에서 은퇴')).length===1,'AI 레전드 친정 은퇴 소식 '+JSON.stringify((G.wire||[]).slice(0,2)));
+  legRetireNews(q); ok((G.news||[]).some(n=>n.t.includes(q.name)&&n.t.includes('친정'))&&(G.wire||[]).some(w=>w.t.includes(q.name+', 친정에서 은퇴')),'우리 레전드 은퇴 기사');
+  legRetireNews(s); ok((G.wire||[]).some(w=>w.t.includes(tshort(A)+' 레전드 '+s.name)&&!w.t.includes('친정')),'다른 팀에서 은퇴한 레전드 소식');
+});
+T('[12-16 레전드] 로스터 파일 레전드 열(Y/1/true)과 에디터 지정·해제',()=>{
+  const book=rosterSetTemplate(), H=book['선수'][0], li=H.indexOf('레전드'); ok(li>=0,'양식에 레전드 열 없음');
+  book['선수'][1][li]='Y'; book['선수'][2][li]='true'; book['선수'][3][li]='Y';
+  globalThis.__seed(121601); buildWorld({lite:true,year:2027});
+  const rng=__rngCalls(), r=rosterSetApply(book);
+  const a=Object.values(G.players).find(p=>p.name==='하별솔'&&p.team===0), b=Object.values(G.players).find(p=>p.name==='온새결'&&p.team===0);
+  ok(a&&b&&a.legT===0&&b.legT===0&&clubLegend(a)&&clubLegend(b),'레전드 열 지정이 안 됨 '+r.errors);
+  ok(r.errors.some(e=>/레전드/.test(e)),'외국인 레전드 지정 오류 없음 '+r.errors);
+  ok(__rngCalls()===rng,'레전드 열이 본 난수를 씀');
+  const wb=rosterSetWorkbook('t',''), WH=wb['선수'][0], wl=WH.indexOf('레전드'); ok(wl>=0&&wb['선수'].some(row=>row[WH.indexOf('이름')]==='하별솔'&&row[wl]==='Y'),'내보낸 파일에 레전드 Y 없음');
+  fresh(); const p=domestic(otherT()).filter(q=>!q.ys&&!q.foreign)[0];
+  let e=edrPlayer(p.id,{leg:true}); ok(!e.err&&clubLegend(p)&&exlBulkCells(p).leg==='Y','에디터 지정 '+e.err);
+  e=edrPlayer(p.id,{leg:false}); ok(!e.err&&!clubLegend(p)&&p.legX===p.team&&exlBulkCells(p).leg==='N','에디터 해제 '+e.err);
+  const pv=exlBulkPreview({선수:[['id','레전드'],[p.id,'Y']]},p.team); ok(!pv.err&&!pv.errors.length,'일괄 수정 레전드 '+(pv.err||pv.errors)); exlBulkApply(pv); ok(clubLegend(G.players[p.id]),'일괄 수정 레전드 적용');
+  const f=Object.values(G.players).find(x=>x.foreign&&x.team!=null); if(f)ok(edrPlayer(f.id,{leg:true}).err,'외국인을 레전드로 지정');
+});
+T('[12-16 레전드] 옛 저장: 레전드 필드 없이 불러와도 그대로 열리고, 판정·화면 값이 저장을 바꾸지 않는다',()=>{ fresh();
+  for(const p of Object.values(G.players)){ delete p.legT; delete p.legX; delete p.legRetN; }
+  G=JSON.parse(JSON.stringify(G)); migrateDraft(); const j=JSON.stringify(G), c=__rngCalls();
+  for(const p of Object.values(G.players)){ clubLegend(p); legHome(p); legCell(p); }
+  ok(JSON.stringify(G)===j&&__rngCalls()===c,'레전드 판정이 옛 저장을 바꿈');
+  migrateDraft(); ok(JSON.stringify(G)===j,'불러오기 두 번에 저장이 바뀜');
+});
+T('[12-16 레전드] 반발: 레전드를 트레이드·방출하면 팬 여론·관중·언론·구단주 신뢰가 크게, 보호 선수는 조금 떨어지고 소식이 나온다. 우리·AI 같은 규칙, 본 난수 없음',()=>{ fresh(); const U=G.user, A=otherT(); prInit();
+  const ps=domestic(U).filter(q=>!q.ys&&!q.foreign).sort((a,b)=>a.id-b.id), p=ps[0], q=ps[1], n=ps[2];
+  legSet(p,true); q.fr={...(q.fr||{}),tid:U}; delete n.fr; n.hist=(n.hist||[]).filter(h=>h.lvl!=='1군'); n.pers={...(n.pers||{}),loy:5}; delete n.noTrade;
+  ok(legBlLv(p,U)===2&&legBlLv(q,U)===1&&legBlLv(n,U)===0,'반발 단계 '+[legBlLv(p,U),legBlLv(q,U),legBlLv(n,U)]);
+  ok(legBlLine([p.id,n.id])==='팬 반발 예상: 크게'&&legBlLine([q.id])==='팬 반발 예상: 조금'&&legBlLine([n.id])==='','확인 창 문구');
+  p.listed=true; ok(legBlLv(p,U)===2&&p.listed===true,'매물로 올린 레전드도 반발'); delete p.listed;
+  const t=team(U); t.trust=60; t.pop=1; G.pr.fan=60; G.pr.press=50; const c0=__rngCalls();
+  p.team=A; mvLog('트레이드',p,U,A,'');
+  ok(G.pr.fan<=60-LEG_BL[2].fan&&G.pr.press<=50-LEG_BL[2].press&&t.trust<=60-LEG_BL[2].tr&&t.pop<=1-LEG_BL[2].pop+1e-9,'mvLog 반발 '+JSON.stringify([G.pr.fan,G.pr.press,t.trust,t.pop]));
+  t.trust=60; t.pop=1; G.pr.fan=60; G.pr.press=50; ok(legBacklash(p,U,'트레이드')===2&&G.pr.fan===60-LEG_BL[2].fan&&G.pr.press===50-LEG_BL[2].press&&t.trust===60-LEG_BL[2].tr&&Math.abs(t.pop-(1-LEG_BL[2].pop))<1e-9,'레전드 반발 크기 '+JSON.stringify([G.pr.fan,G.pr.press,t.trust,t.pop]));
+  ok((G.news||[]).some(x=>x.t===tshort(U)+', 레전드 '+p.name+' 트레이드에 팬들 반발'),'반발 소식 없음');
+  const f1=G.pr.fan; q.team=null; mvLog('방출',q,U,null,''); ok(G.pr.fan<=f1-LEG_BL[1].fan&&(G.news||[]).some(x=>x.t.includes('프랜차이즈 선수 '+q.name+' 방출')),'보호 선수 방출 반발');
+  const f2=G.pr.fan; n.team=A; ok(legBacklash(n,U,'트레이드')===0&&G.pr.fan===f2,'보통 선수 트레이드에 반발'); mvLog('트레이드',n,U,A,''); ok(!(G.news||[]).some(x=>x.t.includes(n.name+' 트레이드에 팬들 반발')),'보통 선수 반발 소식');
+  const s=domestic(A).filter(x=>!x.ys&&!x.foreign)[0]; legSet(s,true); const pa=fanAwayPr(A,(G.clubT||{})[A]), fa=pa.fan, ta=team(A).trust??55; s.team=U; mvLog('트레이드',s,A,U,'');
+  ok(pa.fan<=Math.max(0,fa-LEG_BL[2].fan)&&team(A).trust<=Math.max(0,ta-LEG_BL[2].tr)&&(G.wire||[]).some(w=>w.t.includes('레전드 '+s.name+' 트레이드에 팬들 반발')),'AI 구단 같은 반발');
+  ok(__rngCalls()===c0,'반발이 본 난수를 씀');
+  WORLD_BUILD++; try{ ok(legBlLv(p,U)===0,'세계 생성 중 반발'); } finally{ WORLD_BUILD--; }
+});
+T('[12-16 레전드] AI끼리 거래·삼각·방출·덤프에서 보호 선수(레전드·프랜차이즈)는 빠지고, 파산 위기·본인 요청 때만 드물게(해시) 풀리며 그때도 반발한다',()=>{ fresh(); const A=otherT(), B=G.teams.find(t=>t.id!==G.user&&t.id!==A).id;
+  const ps=domestic(A).filter(q=>!q.ys&&!q.foreign&&tradeEligible(q,{foreign:false})).sort((a,b)=>a.id-b.id), p=ps[0], q=ps[1];
+  legSet(p,true); q.fr={...(q.fr||{}),tid:A}; const c0=__rngCalls();
+  for(const x of [p,q]){ ok(tradeClubProtected(x)&&tradeClubProtected0(x)&&!tradeEligible(x,{foreign:false})&&legHold(x),'보호 선수가 AI 거래 후보 '+x.name); }
+  const r=domestic(B).find(x=>!x.ys&&!x.foreign&&tradeEligible(x,{foreign:false}));
+  for(const x of [p,q]){ const L=tradeLegal({from:B,to:A,give:[r.id],get:[x.id],cash:0},{path:'ai'}); ok(L&&!L.ok,'AI끼리 거래에 보호 선수 '+x.name); }
+  ok(!aiPlanList(team(A),'build').some(x=>x===p||x===q)&&!deadwoodList(A).some(x=>x===p||x===q),'매물·정리 명단에 보호 선수');
+  const t=team(A), cash0=t.cash; t.cash=-99999;
+  const all=domestic(A).filter(x=>!x.ys&&!x.foreign); for(const x of all)if(x!==p&&x!==q)x.fr={...(x.fr||{}),tid:A};
+  const out=all.filter(x=>legOutOk(x,A)), frac=out.length/all.length;
+  ok(frac<=.35,'위기 예외가 드물지 않음 '+out.length+'/'+all.length);
+  ok(all.every(x=>legOutOk(x,A)===legOutOk(x,A))&&__rngCalls()===c0,'예외 판정이 해시가 아님');
+  if(out.length){ const x=out[0]; ok(!tradeClubProtected(x)&&tradeClubProtected0(x)&&!legHold(x)&&legBlLv(x,A)>=1,'예외로 풀린 선수에 반발 없음'); }
+  t.cash=cash0; ok(all.every(x=>!legOutOk(x,A)),'위기가 아닌데 예외');
+  const U0=G.user; G.user=A; try{ t.cash=-99999; ok(!legOutOk(p,A),'우리 구단에 예외 적용'); } finally{ G.user=U0; t.cash=cash0; }
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
