@@ -14,6 +14,10 @@
 - [Hub](roster-hub-1213.md) [Stats](HANDOFF.md#roster-inputs) [Roster & traits](roster-studio-1214.md).
 - [Careers](perf-1214.md) [Speed](speed-1214.md) [Savant / 감독실](HANDOFF.md#savant-1214).
 
+## ratings-s2-1216-ready
+
+- [S2](RATINGS-PLAN-1213.md): AI market = screen `cmValAt`; range kept; winter pending seats → PC.
+
 ## two-league-s2-1216-ready
 
 - [Plan](TWO-LEAGUE-PLAN.md) stage 2 done; carries the s1 merge (s1 not in main). 89c goalPlace/psMade, ps.firsts. Tests `12-16 양대리그 2단계`. Next: stage 4 (cap bonus there).
@@ -73,9 +77,6 @@
 
 - [Club affinity, trade rivalries, pay cuts and savvy asks](affinity-1212.md). Same world/RNG, no cuts in 3×5 seasons.
 
-## main-green-1212-ready
-
-- [Regression](main-green-1212.md) 2c87fde4a → d5ef9966e. Build/static, 12-11 (133), load (35), engine and UI passed.
 
 
 ## long-save-crash-1212-ready
