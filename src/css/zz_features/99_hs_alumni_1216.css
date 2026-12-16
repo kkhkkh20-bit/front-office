@@ -29,3 +29,8 @@
 .hsal-tools :is(select,input){flex:1;width:0}
 .hsal-tools .btn{flex:none}
 }
+/* cafe 12-16 (다다고, iPad): in the stacked layout the open card shrank (min-height:0 flex item) and its text spilled over the next rows */
+@media(max-width:1099px){
+.hsal-grid{overflow:auto;overscroll-behavior:contain}
+.hsal-person,.hsal-detail{flex-shrink:0}
+}
