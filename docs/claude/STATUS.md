@@ -15,6 +15,10 @@
 - [Hub](roster-hub-1213.md) [Stats](HANDOFF.md#roster-inputs) [Roster & traits](roster-studio-1214.md).
 - [Careers](perf-1214.md) [Speed](speed-1214.md) [Savant / 감독실](HANDOFF.md#savant-1214).
 
+## kpa-agenda-1216-ready
+
+- 68b_kpa: agenda post (postSvc, 01_rules, once, 2 fails) and aq ladder (asiaMax/asiaCap, KPA_AQ_LV, fAqTrim in 07). Tests `12-16 선수협 안건`; UI check-kpa-agenda-ui-1216.cjs; same-output vs main PASS with STRIP=tools/same-output-strip-kpa-1216.cjs (agenda only).
+
 ## conv-1216-ready
 
 - 47c_convert/39i_convert: HS two-way record (id hash), entry wish (P/B/이도류), GM suggests in meeting, player decides (cvWill, no count). 12-13 twSwitch lock → will. Test `12-16 투타 전향`; UI check-convert-ui-1216.cjs.
