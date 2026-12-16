@@ -58,15 +58,10 @@ function rpAfterSave(n,data,saved=G){
   }catch(e){ _rpBusy=false; }
 }
 function rpWhen(x){ try{ return new Date(x.at).toLocaleString('ko-KR',{year:'numeric',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}); }catch(e){ return ''; } }
-function rpCard(audit=true){
-  if(audit)rpAudit();
-  const mode=rpMode(), list=rpList().sort((a,b)=>b.at-a.at), cur=G?curSlot():null;
-  const rows=list.map(x=>`<div class="slot rp-row"><div><b>슬롯 ${x.n} · ${esc(rpUnavailable.has(x.k)?'본문을 읽을 수 없음':x.y==null?'게임 날짜 확인 중':`${x.date} · ${x.y}시즌`)}</b><div>${esc(x.name||'')} · ${esc(x.why||'')} · 저장 ${esc(rpWhen(x))}</div></div><div class="row"><button class="btn small" data-a="rpLoad" data-v="${esc(x.k)}">빈 슬롯에 복원</button>${G&&x.n===cur?`<button class="btn small" data-a="rpOver" data-v="${esc(x.k)}">지금 슬롯 되돌리기</button>`:''}</div></div>`).join('');
-  return `<section class="card rp-card"><div class="row between"><h2 class="sec">자동 복원 지점</h2><span>슬롯마다 최근 ${RP_KEEP}개</span></div>
-  <div class="row">${RP_MODES.map(([k,t])=>`<button class="btn small${mode===k?' primary':''}" data-a="rpMode" data-v="${k}" aria-pressed="${mode===k}">${t}</button>`).join('')}${G?`<button class="btn small" data-a="rpNow">지금 남기기</button>`:''}</div>
-  <p>${mode==='off'?'자동 복원 지점을 만들지 않습니다.':mode==='week'?'매주와 주요 일정에 복원 지점을 남깁니다.':'매달 첫 저장, 드래프트 전날, FA 개장일에 복원 지점을 남깁니다.'} 복원 전에는 현재 진행을 복원 지점으로 따로 저장합니다.</p>
-  ${rows?`<div class="slots">${rows}</div>`:'<p>아직 남긴 복원 지점이 없습니다.</p>'}${UI.rpMsg?`<div class="note" role="status">${esc(UI.rpMsg)}</div>`:''}</section>`;
-}
+/* 12-16 owner: restore points open per slot (slot ⋯ › 복원 지점); the mode buttons sit under 고급 */
+const rpRowHtml=x=>{ const cur=G?curSlot():null; return `<div class="slot rp-row"><div><b>슬롯 ${x.n} · ${esc(rpUnavailable.has(x.k)?'본문을 읽을 수 없음':x.y==null?'게임 날짜 확인 중':`${x.date} · ${x.y}시즌`)}</b><div>${esc(x.name||'')} · ${esc(x.why||'')} · 저장 ${esc(rpWhen(x))}</div></div><div class="row"><button class="btn small" data-a="rpLoad" data-v="${esc(x.k)}">빈 슬롯에 복원</button>${G&&x.n===cur?`<button class="btn small" data-a="rpOver" data-v="${esc(x.k)}">지금 슬롯 되돌리기</button>`:''}</div></div>`; };
+function rpSlotHtml(n){ rpAudit(); const list=rpOf(n), cur=G&&!UI.title&&curSlot()===n; return `<div class="slot-rp" data-rp-slot="${n}">${list.length?`<div class="slots">${list.map(rpRowHtml).join('')}</div>`:'<p class="small muted">남긴 복원 지점이 없습니다.</p>'}<div class="row">${cur?'<button class="btn small" data-a="rpNow">지금 남기기</button>':''}<button class="btn small" data-a="slotRp" data-v="${n}">닫기</button></div>${UI.rpMsg?`<div class="note" role="status">${esc(UI.rpMsg)}</div>`:''}</div>`; }
+function rpModeHtml(){ const mode=rpMode(); return `<div class="sv-adv-s rp-mode"><h3 class="small"><b>자동 복원 지점</b>${hq(`슬롯마다 최근 ${RP_KEEP}개를 남깁니다. 주요 시점: 매달 첫 저장·드래프트 전날·FA 개장일. 매주: 매주와 주요 일정. 복원은 슬롯 ⋯ › 복원 지점에서 하고, 복원 전에는 현재 진행을 복원 지점으로 따로 저장합니다.`,'자동 복원 지점')}</h3><div class="row">${RP_MODES.map(([k,t])=>`<button class="btn small${mode===k?' on':''}" data-a="rpMode" data-v="${k}" aria-pressed="${mode===k}">${t}</button>`).join('')}</div>${UI.rpMsg&&UI.rpSlot==null?`<div class="note" role="status">${esc(UI.rpMsg)}</div>`:''}</div>`; }
 const rpVerified=new Map();
 function rpAudit(){
   if(_rpAudit)return;
@@ -79,7 +74,7 @@ function rpAudit(){
       const r=await rpGame(x.k);
       if(r.err)rpUnavailable.add(x.k);
     }
-  })().finally(()=>{ _rpAudit=null; if(document.querySelector('.rp-card'))render(); });
+  })().finally(()=>{ _rpAudit=null; if(document.querySelector('.slot-rp'))render(); });
 }
 async function rpGame(k){
   const x=rpList().find(r=>r.k===k);
@@ -154,6 +149,7 @@ Object.assign(A,{
     UI.rpMsg=ok?`${dstr(snapshot.day)} 시점을 복원 지점으로 남겼습니다.`:'복원 지점을 남기지 못했습니다. 저장 공간을 확인해 주세요.';
     render();
   },
+  slotRp(v){ const n=+v; if(!SLOT_IDS.includes(n))return; UI.rpSlot=UI.rpSlot===n?null:n; UI.rpMsg=''; render(); },
   rpLoad(k){ return rpRestore(k,false); },
   rpOver(k){ return rpRestore(k,true); },
   rpClean(){

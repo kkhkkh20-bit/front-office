@@ -355,3 +355,14 @@
   .tpn-park .tpn-h,.fb-park+.pn-w .pn-top{padding:8px 16px}
   .tpn-park .tpn-ok{margin:8px 16px}
 }
+/* In-app browser notice (12-16 funnel): one line and one open button, the same on the light title and in the game. */
+.note.warn.inapp{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:0 0 12px;padding:10px 12px;background:#4a3009;border:1px solid #e89a2c;border-radius:6px;color:#fff4de;font-size:14px;line-height:1.4}
+.note.warn.inapp .inapp-t{flex:1 1 170px;min-width:0;font-weight:700;word-break:keep-all}
+.note.warn.inapp .inapp-b{display:flex;gap:6px;flex:none;margin-left:auto}
+.note.warn.inapp .btn{box-sizing:border-box;min-height:38px;padding:0 12px;border-radius:5px;border:1px solid #ffffff45;background:#ffffff14;color:#fff;font:inherit;font-size:14px;font-weight:600;display:inline-flex;align-items:center;text-decoration:none;cursor:pointer;white-space:nowrap}
+.note.warn.inapp .btn.primary{background:#f2a23a;border-color:#f2a23a;color:#1d1304;font-weight:800}
+.note.warn.inapp .inapp-s{flex-basis:100%;margin:0;font-size:13px;color:#ffe2b0}
+#site-title>.note.warn.inapp{margin:0;background:#4a3009;border-radius:0;border-width:0 0 1px;padding:10px max(14px,env(safe-area-inset-right)) 10px max(14px,env(safe-area-inset-left))}
+#site-title.has-inapp:not([hidden]){display:flex;flex-direction:column;min-height:100dvh}
+#site-title.has-inapp>.note{flex:none}
+#site-title.has-inapp>.fb-title{flex:1 0 auto;min-height:0}

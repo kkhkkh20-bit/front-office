@@ -45,7 +45,7 @@ function coachAbBox(c){ if(!c)return ''; const a=coachUiAb(c), D=CDOM[c.role]||[
 /* 합류 전 코치(정규시즌 뒤 계약: 다음 시즌부터 일함)는 그때까지 자리를 빈자리로 계산한다. 화면에는 빈자리 값(58)을 그 코치 능력처럼
    노랗게 보이지 않고, 합류 후 일할 값(영입 화면에서 본 값과 같음)과 '합류 전 · 빈자리로 계산'이라는 말을 보인다(제보 dddddd: 코치 교체 뒤 능력치가 노랗게 바뀜) */
 const coachShowV=(c,tid,k)=>effC(c,tid,k,staffPending(c));
-const coachJoinNote=c=>staffPending(c)?`${c.jy||c.cs}시즌 합류 전 · 그때까지 이 자리는 빈자리로 계산합니다`:'';
+const coachJoinNote=c=>staffPending(c)&&!staffEarlyJoin(c)?`마무리캠프(11월 5일)부터 합류 · 그때까지 이 자리는 빈자리로 계산합니다`:'';
 function coachStats(c,tid){ const current=coachesOf(tid)[c.role]===c, away=c.sisAway>G.day, pend=current&&!away&&staffPending(c), now=current&&!pend; const e=k=>effC(c,tid,k,!now); const m=G.mgr[tid];
   const d=k=>{ if(away)return '';const raw=e(k)-c[k],v=dv(e(k))-dv(c[k]);if(!v)return '';const why=(raw>0?`${m?m.name+' ':''}감독 사단 보정`:`${m?m.name+' ':''}감독과 사단 밖 궁합 보정`)+` · 기본 ${dv(c[k])} → ${now?'현재':'합류 후'} ${dv(e(k))} (100점 척도, 이미 반영)`;return `<i class="${v>0?'up':'dn'}" title="${esc(why)}">${v>0?'+':''}${v}</i>`; };
   return `<span class="cst"><span>${now?'현재 지도':'합류 후 지도'}</span>${rchip(e('sk'))}${d('sk')}</span><span class="cst"><span>${now?'현재 육성':'합류 후 육성'}</span>${rchip(e('dv'))}${d('dv')}</span>${away?`<span class="pill warn" title="연수 중에는 이 자리가 빈자리처럼 돌아갑니다">연수 중 · ${dmd(c.sisAway)} 복귀</span>`:pend?`<span class="pill coach-join" title="능력이 떨어진 것이 아닙니다. 새 계약은 ${c.jy||c.cs}시즌부터라 그전까지 팀 지도·육성 계산에서 이 자리를 빈자리로 칩니다.">${coachJoinNote(c)}</span>`:staffPending(c)?`<span class="pill" title="합류 전까지는 그 구단에서 이 자리를 빈자리로 칩니다">${c.jy||c.cs}시즌 합류 예정</span>`:''}`; }

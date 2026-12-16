@@ -30,7 +30,7 @@ function aiPlanChoose(c,cur,yrs,free,prev){ const tr=c.tr, ow=c.owner; if(free)c
   if(c.rk<=winIn)return 'win';
   if(c.rk>=bldIn&&!(prev==='build'&&yrs<2)&&!((cur==='next'||cur==='star')&&yrs<1&&c.rk<bldIn+1))return 'build';
   return soft(); }
-function aiPlanList(t,k){ const ds=domestic(t.id).filter(p=>!p.ys&&!hasNtc(p)&&!mvRecent(p)&&!p.aiListed&&!(p.joinY>G.year)); let L=[];
+function aiPlanList(t,k){ const ds=domestic(t.id).filter(p=>!p.ys&&!hasNtc(p)&&!mvRecent(p)&&!p.aiListed&&!tradeClubProtected(p)&&!(p.joinY>G.year)); let L=[];
   if(k==='build')L=ds.filter(p=>p.age>=29&&ovr(p)>=50).sort((a,b)=>b.sal-a.sal).slice(0,2);
   else if(k==='tight'){ const top=new Set([...ds].sort((a,b)=>ovr(b)-ovr(a)).slice(0,3).map(p=>p.id)); L=ds.filter(p=>!top.has(p.id)&&p.sal>=300&&p.age>=27).sort((a,b)=>b.sal-a.sal).slice(0,2); }
   for(const p of L){ p.aiListed=true; p.aiWhy=k==='tight'?'sal':'reb'; p.aiLd=G.day; } return L; }

@@ -71,13 +71,13 @@ async function check(browser,url,release,mode){
     const expected=mode==='restricted'||mode==='changed'?[]:[1200,2400,3600];
     assert.deepEqual(delays,expected);
     assert.equal(attempts,mode==='changed'?0:expected.length+1);
-    assert.equal(navigations,expected.length+1);
+    /* old→new (12-16 funnel): a deploy that removed the game files reloads once by itself and repeats the button; the retry shows after that */ assert.equal(navigations,expected.length+1+(mode==='changed'?1:0));
     const next=navigations+1;
     working=true;
     await Promise.all([page.waitForEvent('framenavigated',{predicate:f=>f===page.mainFrame()}),
       phone?retry.tap():retry.click()]);
     await page.waitForFunction(()=>!!window.fronttimeOpen);
-    assert.equal(navigations,next);assert.equal(checks,mode==='changed'?1:0);
+    assert.equal(navigations,next);assert.equal(checks,mode==='changed'?2:0);
     assert.equal(await page.locator('#site-title [data-a="tsCont"]').getAttribute('data-v'),'2');
     assert.equal(await page.evaluate(()=>localStorage.getItem('danjang-v4-s2')),'local-only');
     if(mode!=='restricted')assert.equal(await page.evaluate(()=>sessionStorage.getItem('fbBootAuto')),null);

@@ -39,7 +39,9 @@ function mkCoach(role,o){ o=o||{}; const b=o.boost||0, lo=CM_LOW(); const L=N(53
   const c={id:'c'+Math.floor(R()*1e9),name:genName(),age:ri(36,63),role,ab:a,car:exCareer(role)+' · '+pick(CCAR),yrs:0,clan:o.clan||null}; c.ab={...cAb(c)}; coachSync(c); c.sal=round5(clamp(60+(Math.max(c.sk,c.dv)-50)*4.5+N(0,12),45,320)); staffAttach(c,'coach'); if(lo){ for(const k of D)c.ab[k]=clamp(c.ab[k]-lo,25,85); c.ab.yng=clamp(c.ab.yng-lo*.6,25,85); coachSync(c); c.sal=round5(clamp(c.sal-lo*4.5,45,320)); } /* lowered only after every random draw, so the RNG sequence is the same */ return c; }
 /* 제구는 투구폼, 구위는 구종 지도를 함께 본다. 연령별 육성은26~29세에 섞고30세부터 베테랑 관리를 쓴다. */
 /* 코치가 지금 일하는가: 자리에 있고(호출하는 쪽이 정함) 합류 시즌이 왔고(jy) 교육·연수로 떠나 있지 않다. 성장·세부 훈련·경기력·승격·내부 승격이 모두 이 기준을 쓴다(검수 11-17 #269~#271) */
-function coachActiveNow(c){ return !!c&&!staffPending(c)&&!(c.sisAway>G.day); }
+/* owner 12-16: a coach signed (or re-signed) after the season for next season starts work at the finishing camp (Nov 5), as real staffs do; pay still starts next season. Every club alike; off while the world is built */
+function staffEarlyJoin(c){ return !!c&&WORLD_BUILD<=0&&staffPending(c)&&(c.jy==null||c.jy<=G.year+1)&&(c.cs==null||c.cs<=G.year+1)&&G.day>=KD(11,5); }
+function coachActiveNow(c){ return !!c&&(!staffPending(c)||staffEarlyJoin(c))&&!(c.sisAway>G.day); }
 function trnCoachV(c,tid,k,p){ if(!coachActiveNow(c))return 45; const a=cAb(c), veteran=p?clamp((p.age-25)/5,0,1):0;
   const skill=k==='ctl'?a.ctl*.8+a.mech*.2:k==='stf'?a.stf*.8+a.pitch*.2:(a[k]??c.dv), approach=a.yng*(1-veteran)+a.vet*veteran;
   const base=skill*.6+approach*.25+a.com*.1+a.teach*.05;

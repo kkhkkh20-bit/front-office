@@ -8,6 +8,20 @@ const PATCH=[
     '[래더·프런트컵] 로스터 공유소나 로스터 파일로 시작한 게임은 그동안 래더와 프런트컵에 나갈 수 없었습니다. 공들여 만든 리그의 구단으로도 다른 단장과 겨룰 수 있도록, 이제는 로스터가 어디서 왔는지가 아니라 덱이 규칙을 지키는지로 정합니다. 1군 평균 OVR이 기본 리그 최강 구단 수준을 넘지 않고, 연봉이 샐러리캡 안이며, 1군과 정식 선수 인원이 규정 안이면 바로 덱을 등록하고 대회에 신청할 수 있습니다.',
     '[참가 규칙 표] 규칙을 넘으면 래더 로비와 프런트컵 참가 화면에 어떤 규칙을 넘었는지 지금 값과 기준 값을 표로 보여 줍니다. 1군을 바꾸거나 연봉을 정리해 기준 안으로 들어오면 다시 등록할 수 있습니다. 이름과 사진만 바꾼 편집은 그대로 괜찮고, 게임을 시작한 뒤 에디터로 능력·계약·명단을 고친 게임은 전처럼 참가할 수 없습니다.'
   ]},
+  {id:'2026-12-16-retired-records',d:'12월 16일',t:'은퇴 선수의 시즌별 상세 기록',items:[
+    '은퇴한 선수의 기록 화면에는 지금까지 타율·홈런·OPS 같은 몇 가지 숫자만 남았습니다. 한 시대를 이끈 타자가 2루타를 몇 개 쳤는지, 마무리 투수가 세이브를 몇 개 올렸는지 다시 볼 수 없었습니다.',
+    '이제 리그를 떠난 선수 화면에도 현역 선수 기록 탭과 같은 시즌별 기록 표가 나옵니다. 안타·2루타·3루타·타점·득점·도루·볼넷·삼진·출루율·장타율과 승·패·세이브·홀드·피안타·피홈런·WHIP까지 시즌마다 볼 수 있습니다. 열 설정 버튼으로 보고 싶은 칸을 고르고, 포스트시즌과 수비 기록도 같은 자리에서 바꿔 봅니다.',
+    '앞으로 은퇴하는 선수는 2군 기록도 함께 보관합니다. 1군만 보기, 2군 포함, 2군만 보기로 나눠 볼 수 있고, 이도류 선수는 타격과 투구 기록이 모두 나옵니다. 지금 능력은 여전히 볼 수 없고 남긴 기록만 보관합니다.'
+  ]},
+  {id:'2026-12-16-save-screen',d:'12월 16일',t:'저장 화면을 단순하게 정리했습니다',items:[
+    '저장 슬롯이 화면의 중심이 됩니다. 버튼과 설명이 세로로 길게 쌓여 있던 화면을 한눈에 보이게 줄여, 슬롯마다 [이어하기]와 [⋯]만 둡니다. [⋯]에서 파일로 내보내기, 그 슬롯의 복원 지점, 삭제를 고릅니다.',
+    '다른 기기에서 이어 하려면 [Google로 로그인]만 누르면 됩니다. 로그인하면 클라우드 저장이 바로 켜지고, 휴대폰에서 같은 계정으로 로그인해 받으면 PC에서 하던 시즌을 그대로 이어 갑니다. 로그인 없이 옮기고 싶으면 [기기 옮기기 코드] 8자리를 쓰면 됩니다.',
+    '코드로 불러오기, 자동 복원 지점 주기, 예전 기기 연결 코드는 [고급]에 접어 두었습니다. 자세한 설명은 이름 옆 ? 를 누르면 볼 수 있습니다.'
+  ]},
+  {id:'2026-12-16-camp-coach-join',d:'12월 16일',t:'새 코치가 마무리캠프부터 합류합니다',items:[
+    '[코치진] 시즌이 끝난 뒤 영입하거나 재계약한 코치는 마무리캠프 첫날(11월 5일)부터 선수들을 지도합니다. 실제 구단도 새 코칭스태프가 마무리캠프에서 첫인사를 하고 겨울 훈련 방향을 잡습니다. 연봉은 전처럼 다음 시즌부터 나갑니다.',
+    '[도전과제] 전 구단 우승은 창단 때부터 있던 원년 구단 기준으로 셉니다. 리그 확장으로 생긴 신생 구단은 게임마다 달라서 목록과 숫자에서 뺍니다.'
+  ]},
   {id:'2026-12-16-overseas-calendar',d:'12월 16일',t:'미국·일본 경기 일정과 해외 단장 제의',items:[
     '2026년 미국 1부는 정규시즌 편성표를, 일본은 순연된 경기를 포함한 실제 개최일을 따릅니다. 다음 해부터 요일과 홈·원정을 조정합니다. 이미 개막한 저장은 다음 시즌부터 적용합니다.',
     '미국 1부는 등록 일수로 연봉조정과 자유계약 자격을 계산합니다. 계약 연장에서 조정 신청, 사전 합의, 논텐더 방침을 선택할 수 있습니다.',
@@ -4422,7 +4436,7 @@ const pnDay=id=>(/^(\d{4}-\d{2}-\d{2})/.exec(id||'')||[])[1]||'';
 function patchSeenSet(){ const s=patchSeen()||UI.patchSeenMem||''; if(!s)return null; if(s[0]==='['){ try{ return new Set(JSON.parse(s)); }catch(e){ return null; } } const d=pnDay(s); return new Set(PATCH.filter(x=>x.id===s||(d&&pnDay(x.id)&&pnDay(x.id)<d)).map(x=>x.id)); }
 function patchIsNew(x){ const S=patchSeenSet(); return !!S&&!S.has(x.id); }
 function patchMark(){ const v=JSON.stringify(PATCH.map(x=>x.id)); try{ localStorage.setItem(PATCH_KEY,v); }catch(e){} UI.patchSeenMem=v; }
-function patchUnseen(){ const S=patchSeenSet(); return S?PATCH.filter(x=>!S.has(x.id)):PATCH.slice(0,2); }
+function patchUnseen(){ const S=patchSeenSet(); if(S)return PATCH.filter(x=>!S.has(x.id)); if(!G&&!(typeof anySave==='function'&&anySave())){ patchMark(); return []; } return PATCH.slice(0,2); } /* first visit (no record, no game, no save): nothing to show, every note is recorded as seen (GA4 12-16, same rule as the website title) */
 /* 업데이트 한 건: 제목·날짜 머리줄, 항목은 문장 앞부분(첫 쉼표·마침표 전)을 굵게 해 훑어보기 쉽게. 오래된 것은 접어 둔다 */
 /* picture items (owner 12-12): {img,t,w,h}. WebP, width <= 720px, <= 80KB, under assets/pn/<patch id>/ (site files, never inlined).
    The <img> exists only while a notice is open and is loading=lazy, so pictures never add to the first load; w/h reserve the space. */
@@ -4436,7 +4450,7 @@ function pnBody(x){ return `<ul class="pn-l">${x.items.map(t=>`<li>${pnItem(t)}<
 document.addEventListener('toggle',e=>{ const d=e.target; if(!d||!d.matches)return; if(d.matches('details.pn-past'))UI.pnPastOn=d.open;
   else if(d.matches('details.pn-old')){ const id=d.dataset.pn, x=PATCH.find(y=>y.id===id); (UI.pnPast=UI.pnPast||{})[id]=d.open; if(d.open&&x&&!d.querySelector('.pn-l'))d.insertAdjacentHTML('beforeend',pnBody(x)); } },true);
 /* 게임 화면에서 한 번 띄우는 공지(자동화 점검에서는 UI.patchTest일 때만) */
-/* owner 12-04: the start screen (before a save is picked) shows unseen updates once too; first visit (no record) sees the newest 2. In-game the popup still waits for the first-season guide */
+/* owner 12-04: the start screen (before a save is picked) shows unseen updates once too; first visit (no record, no save) sees none since 12-16, a save without a record sees the newest 2. In-game the popup still waits for the first-season guide */
 function patchPopTitle(){ if(!PATCH.length||UI.patchClosed)return ''; if(navigator.webdriver&&!UI.patchTest)return ''; return patchPopHtml(); }
 function patchPop(){ if(!G||UI.title||!PATCH.length)return ''; if(navigator.webdriver&&!UI.patchTest)return ''; if(UI.patchClosed)return ''; if(G.tut&&!G.tut.done&&!UI.pnAfterUpd)return ''; /* onboarding first (Codex play review 12-02): the update popup waits until the first-season guide is done */ return patchPopHtml(); }
 function patchPopHtml(){ let L=patchUnseen(); if(!L.length&&UI.pnAfterUpd)L=PATCH.slice(0,1); if(!L.length)return '';

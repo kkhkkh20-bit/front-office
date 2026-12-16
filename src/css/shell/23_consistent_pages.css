@@ -361,7 +361,6 @@ body .fx-g b{white-space:normal!important;word-break:break-all;overflow:visible!
 .slot-menu .btn{width:100%;justify-content:flex-start}.slot-menu .slot-memo{width:100%;margin:0}
 .sv-two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0 8px}.sv-two .btn{min-height:52px;font-size:15px;justify-content:center}
 .sv-fold{margin:8px 0 0}.sv-fold>summary{cursor:pointer;padding:8px 2px;font-weight:600;color:var(--muted)}.sv-fold[open]>summary{color:inherit}
-.sv-fold.sv-rp{border:1px solid var(--line,#ffffff1a);border-radius:8px;padding:0 10px}.sv-fold.sv-rp>.rp-card{border:0;padding:0 0 8px;margin:0;background:none}
 /* 12-11 top summary strip (00_core sumStrip, in the meta row): rank · record · run difference · streak */
 #app .chipn.sumst,.chipn.sumst{display:inline-flex;align-items:center;gap:0;padding:0;overflow:hidden;white-space:nowrap}
 .sumst>*{padding:0 7px;line-height:22px}.sumst>*+*{border-left:1px solid #ffffff1f}
@@ -373,6 +372,16 @@ body .fx-g b{white-space:normal!important;word-break:break-all;overflow:visible!
 .fmside .fms-h:hover{color:var(--ink)}.fmside .fms-h i{font-style:normal;font-size:10px;opacity:.8}.fmside .fms-h.shut{color:var(--ink)}
 @media(max-width:1000px){#app .subhead.notitle>.meta>.sumst{height:26px;font-size:12px}#app .subhead.notitle>.meta>.sumst>*{line-height:24px}}
 .slot .slot-act{position:relative}.slot .slot-act>.slot-more{position:static}.slot-more>.slot-menu{width:min(260px,100%)}
+/* 12-16 owner: save screen = slots | other devices (+ 고급 fold). Selection by brightness, thin buttons, no accent bars */
+@media(min-width:1100px){.setx.setp.setp-sv{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}}
+/* 12-16: the device card and the 고급 fold stay one stack (a column without a title is flattened by panel-flow) */
+.svdev{display:grid;gap:10px;align-content:start;min-width:0}.svdev>.card{margin:0}
+.dvc .dv-act{gap:6px;flex-wrap:wrap;align-items:center}.dvc .dv-st{margin:2px 0 8px;display:flex;align-items:center;gap:4px;flex-wrap:wrap}.dvc .dv-xf{margin-top:8px}.dvc .cl-slot{margin-top:8px}.dvc .cl-off{margin:6px 0 0}
+.dvc .xf .row{flex-wrap:wrap;gap:6px;align-items:center}.dvc .xf input{min-width:0}
+.sv-adv-card{padding-top:2px;padding-bottom:2px}.sv-adv-card>.sv-fold{margin:0}.sv-adv-card>.sv-fold>summary{padding:8px 2px}
+.sv-adv-s{padding:8px 0;border-top:1px solid var(--line,#ffffff1a)}.sv-adv-s>h3{margin:0 0 6px;display:flex;align-items:center;gap:4px}.sv-adv-s .row{flex-wrap:wrap;gap:6px}.sv-adv-s textarea.code{min-height:56px;max-height:120px}
+.slot-rp{margin:-2px 0 8px;padding:8px 10px;border-radius:6px;background:#ffffff0a}.slot-rp .slots{margin:0 0 6px}.slot-rp .rp-row{font-size:12px}
+.sv-slots>.row.between h2{display:flex;align-items:center;gap:4px}
 /* cafe 12-11: one-tap 우리 구단 filter next to the 필터 row (retired players, all-time records) */
 :is(#app,#sheet) .fbar .hist-our{flex:none;white-space:nowrap}
 :is(#app,#sheet) .fbar .hist-our.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 22%,transparent);color:var(--ink)}
