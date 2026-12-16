@@ -7667,13 +7667,13 @@ T('[피드백 11-09t] 스타 효과: 스타와 대기록 도전 선수가 있으
   for(const q of playersOf(o)){ q.aw=[]; q.hype=null; q.hstk=0; } _saC.k=null; const m0=starAttM(o), lo=attOf(o,a,d,null);
   const p=playersOf(o).find(q=>!q.isP); p.aw=[G.year+' MVP']; p.hstk=30; _saC.k=null; const m1=starAttM(o), hi=attOf(o,a,d,null);
   ok(m1>=m0*1.08&&m1<=1.14,'스타 효과 배수 '+m0+' '+m1); ok(hi>lo,'스타 효과로 관중이 늘지 않음 '+lo+' '+hi); });
-T('[피드백 11-09t] 기념 유니폼: 우리 선수 대기록이면 제작 결정이 오고, 만들면 결산 수입 항목에 기념 유니폼 판매가 잡힌다',()=>{ fresh(); simTo(()=>period()==='season'&&G.day>G.cal.open+20);
-  (G.evs||[]).forEach(x=>{ if(!x.done&&x.k==='memo')x.done=true; }); /* 시뮬 중 실제 대기록으로 이미 온 결정은 정리(11-11) */ const p=playersOf(G.user).find(q=>!q.isP); p.aw=[G.year+' MVP']; G.pr.fan=80; featAdd('hr50',p,'시즌 50홈런'); const e=(G.evs||[]).find(x=>!x.done&&x.k==='memo'); ok(e,'기념 유니폼 결정 없음');
-  ok(/예상 판매 약/.test(e.sit),'예상 판매가 안 보임'); featAdd('hr4',p,'한 경기 4홈런'); ok(G.evs.filter(x=>!x.done&&x.k==='memo').length===1,'결정이 겹쳐 옴');
+T('[피드백 11-09t] 기념 유니폼: 우리 선수 대기록이면 제작 결정이 오고(12-16부터 며칠 뒤 마케팅팀 제안), 만들면 결산 수입 항목에 기념 유니폼 판매가 잡힌다',()=>{ fresh(); simTo(()=>period()==='season'&&G.day>G.cal.open+20);
+  (G.evs||[]).forEach(x=>{ if(!x.done&&x.k==='memo')x.done=true; }); mchEvS().q=[]; /* 시뮬 중 실제 대기록으로 이미 온 결정·대기 제안은 정리(11-11, 12-16) */ G.evPol={memo:'self'}; const p=playersOf(G.user).filter(q=>!q.isP).sort((a,b)=>plPopM(b)-plPopM(a))[0]; p.aw=[G.year+' MVP']; G.pr.fan=80; featAdd('hr50',p,'시즌 50홈런'); const x=mchEvS().q.find(z=>z.pid===p.id); ok(x,'제안 대기 없음'); G.day=x.due; mchEvDaily(); const e=(G.evs||[]).find(x=>!x.done&&x.k==='memo'); ok(e,'기념 유니폼 결정 없음');
+  ok(/예상 수요 약/.test(e.sit),'예상 판매가 안 보임'); featAdd('hr4',p,'한 경기 4홈런'); G.day+=6; mchEvDaily(); ok(G.evs.filter(x=>!x.done&&x.k==='memo').length===1,'결정이 겹쳐 옴');
   const f0=G.spend.fan||0, i0=G.spend.fanIn||0; const r=evPick(e.id,0); ok((G.spend.fan||0)>f0,'제작비가 안 나감 '+r); ok((G.spend.goods||0)>0&&(G.spend.fanIn||0)-i0===G.spend.goods,'판매 수입 기록 안 됨 '+r);
-  ok(G.spend.goods<=Math.round(1e4*MEMO_U*ecoIdx()),'1만 벌 판매 수입이 상한을 넘음 '+G.spend.goods); const B=budget(); const row=B.inc.find(x=>x[0]==='기념 유니폼 판매'); ok(row&&row[1]===Math.round(G.spend.goods),'수입 명세에 기념 유니폼 판매 없음');
+  const L=mchEvS().L[0]; ok(G.spend.goods<=Math.round(L.q*MCH_PROD[L.prod].u*ecoIdx()),'발주량 판매 수입이 상한을 넘음 '+G.spend.goods); const B=budget(); const row=B.inc.find(x=>x[0]==='기념 유니폼 판매'); ok(row&&row[1]===Math.round(G.spend.goods),'수입 명세에 기념 유니폼 판매 없음');
   ok(row[1]<sum(B.inc.map(x=>x[1]))*.03,'시즌 수입 대비 너무 큼 '+row[1]); ok((G.memoL||[]).length===1,'판매 기록 없음');
-  const q=playersOf(G.user).find(x=>!x.isP&&x!==p); G.unemp=true; featAdd('h200',q,'시즌 200안타'); G.unemp=false; ok(!G.evs.some(x=>!x.done&&x.k==='memo'),'야인 기간에도 결정이 옴'); });
+  const q=playersOf(G.user).filter(x=>!x.isP&&x!==p).sort((a,b)=>plPopM(b)-plPopM(a))[0]; G.unemp=true; featAdd('h200',q,'시즌 200안타'); const xq=mchEvS().q.find(z=>z.pid===q.id); if(xq){ G.day=xq.due; mchEvDaily(); } G.unemp=false; ok(!G.evs.some(x=>!x.done&&x.k==='memo'),'야인 기간에도 결정이 옴'); });
 T('[피드백 11-09v] 일괄 방출: 고른 선수만 방출하고 정산금 합계·로스터 수가 한 명씩 방출한 것과 같다(육성·외국인은 제외)',()=>{ fresh(); const L=trimCands(3); ok(L.length===3,'준비 실패: 후보 부족');
   L[0].faC=true; L[0].yrs=2; L[0].sal=300; const exp=L.reduce((s,p)=>s+relCost(p).tot,0); ok(exp>0,'준비 실패: 정산금 0'); const ys=playersOf(G.user).find(p=>p.ys), fo=playersOf(G.user).find(p=>p.foreign);
   const n0=rosterN(G.user); const ids=L.map(p=>p.id).concat(ys?[ys.id]:[],fo?[fo.id]:[]); ok(relPick(ids).length===3,'후보 풀 밖 선수(육성·외국인)가 골라짐');
@@ -42950,6 +42950,38 @@ T('[12-16 학교 이름] 에디터 학교 이름: 보이는 이름만 바뀌고(
   const g=JSON.parse(JSON.stringify(G)); ok(g.schAlias&&g.schAlias[n]==='한빛고','저장에 남음');
   const r3=edrSchName(n,''); ok(!r3.err&&schNm(n)===n&&!(n in G.schAlias),'빈 칸=원래 이름 '+JSON.stringify(r3)); edrSchName(u,u); ok(schNm(u)===u&&!G.schAlias,'원래 이름 넣으면 되돌림, 별칭 없으면 필드 삭제');
   ok(!G.edited&&(G.editLog||[]).every(x=>x.k==='cosm'),'기록은 편집 표시 없음'); delete G.schAlias; ok(schNm(n)===n&&schNmTxt(n)===n,'옛 저장(필드 없음) 그대로'); ok(__rngCalls()===rng,'본 난수 그대로'); });
+T('[12-16 기념 상품] 대기록 뒤 며칠 지나 마케팅팀 제안, 발주안별 매진/재고, 위임=보통안·무응답=만료, 선수 몫·협상 근거, 시너지 상한, 자립도·신뢰, AI 같은 규칙, 본 난수 그대로',()=>{ fresh(); G.aiTruth=1; G.diff='normal'; G.day=G.cal.open+10; const rng=__rngCalls(); const mk0=mchMkt, tp0=teamPopTop; mchMkt=()=>({empty:false,sh:.5});
+  try{ const tid=G.user, t=team(tid); t.indie=false; const best=L=>L.filter(q=>!q.isP&&!q.prospect).sort((a,b)=>plPopM(b)-plPopM(a))[0]; const p=best(playersOf(tid)); ok(p&&plPopM(p)>=48,'인기 선수 '+(p&&plPopM(p)));
+    featAdd('hr3',p,'한 경기 3홈런'); ok(!mchEvS().q.some(x=>x.pid===p.id),'작은 기록은 제안 없음');
+    G.evPol={memo:'self'}; featAdd('cyc',p,'사이클링 히트',{vs:'시험'}); const x=mchEvS().q.find(x=>x.pid===p.id); ok(x&&x.due>=G.day+2&&x.due<=G.day+4&&x.sz===1,'며칠 뒤 제안 대기 '+JSON.stringify(x)); ok(!(G.evs||[]).some(e=>!e.done&&e.k==='memo'),'바로 메일 오지 않음');
+    G.day=x.due; mchEvDaily(); const e=G.evs.find(e=>!e.done&&e.k==='memo'); ok(e&&e.opts.length===4&&e.def===3&&e.data.v===2,'제안 메일(3안+거절, 기본 거절)'); ok(/예상 수요/.test(e.sit)&&e.opts.slice(0,3).every(o=>/재고 위험/.test(o.fx)&&/예상 판매/.test(o.fx)),'예상 판매·재고 위험 '+e.opts[0].fx);
+    const PL=mchPlans(e.data); ok(PL[0].q<PL[1].q&&PL[1].q<PL[2].q&&PL[0].risk!==PL[2].risk,'발주량·위험 단계 '+PL.map(z=>z.q+z.risk).join(','));
+    G.day=e.exp+1; evDaily(); ok(e.done&&e.pick===3&&/만료/.test(e.res),'무응답이면 만료 '+e.res); ok(!mchEvS().L.length,'만료면 판매 없음');
+    /* 발주안별 결과: 같은 제안(같은 수요)에 신중안은 매진, 공격적안은 재고 */
+    const P=mchProposal({id:'mT1',k:'cyc',tid,pid:p.id,sz:1,txt:'사이클링 히트',y:G.year,d0:G.day}); P.base=20000; const z=withRng(rngHash('mchEv',P.id,tid),()=>N(0,1)), D=Math.round(P.base*Math.exp(z*P.sig)); P.F=D;
+    const S0=Object.assign({},G.spend), fan0=prOf(tid).fan, mor0=p.mor??60, r0=mchEvRun(P,0); ok(r0.D===D&&r0.out&&r0.sold===r0.q&&r0.missed>0&&r0.salv===0,'신중안 매진·놓친 매출 '+JSON.stringify(r0)); ok(prOf(tid).fan>fan0&&p.mor>mor0,'매진이면 팬 여론·선수 기분 상승');
+    ok((G.spend.goods||0)-(S0.goods||0)===r0.club&&(G.spend.fan||0)-(S0.fan||0)===r0.cost&&(G.spend.fanIn||0)-(S0.fanIn||0)===r0.club,'상품 장부(기념 유니폼 판매·팬 마케팅) 한 번만');
+    const r2=mchEvRun(P,2); ok(r2.D===D&&!r2.out&&r2.sold===D&&r2.salv>0&&r2.q-r2.sold>0,'공격적안 재고 할인 처분 '+JSON.stringify(r2)); ok(/재고 할인/.test(mchRunText(r2))&&/놓친 매출/.test(mchRunText(r0)),'결과 문구');
+    const row=budget().inc.find(r=>r[0]==='기념 유니폼 판매'); ok(row&&row[1]===Math.round(G.spend.goods)&&finCatI(row[0])==='merch','결산 상품 매출 줄 '+JSON.stringify(row));
+    ok(r0.share===Math.round(r0.rev*MCH_PL_SH)&&r0.share>0&&imgIncOf(p,G.year)===r0.share+r2.share&&r0.club===r0.rev+r0.salv-r0.share,'선수 몫(초상권) 기록·구단 몫에서 빠짐');
+    p.imgInc=[[G.year,50]]; ok(salMerchArg(p)===50,'협상 근거(3천만 원 이상)'); p.imgInc=[[G.year,10]]; ok(salMerchArg(p)===0,'작은 몫은 근거 아님');
+    ok(mchFatigue(p.id,1)<1&&mchFatigue(p.id,1.5)>mchFatigue(p.id,1),'같은 선수 연속 기념판은 감소, 더 큰 기록은 다시 큼');
+    /* 위임: 보통안 */
+    G.evPol={memo:'judge'}; const q=playersOf(tid).filter(z=>!z.isP&&z!==p&&plPopM(z)>=48)[0]; if(q){ mchEvTrig('nh',tid,q,1.1,'노히트노런','t:'+q.id); const xq=mchEvS().q.find(z=>z.pid===q.id); G.day=xq.due; mchEvDaily(); const eq=G.evs.find(z=>z.k==='memo'&&z.data.pid===q.id); ok(eq&&eq.done&&eq.deleg&&eq.pick===1&&mchEvS().L[0].pid===q.id&&mchEvS().L[0].plan===1,'위임이면 보통안'); }
+    /* AI 구단: 같은 계기·같은 식, 정책으로 자동 선택, 현금·결산 장부(hoBook) */
+    const a=G.teams.find(z=>z.id!==tid&&best(playersOf(z.id))&&plPopM(best(playersOf(z.id)))>=48), ap=best(playersOf(a.id)), c0=a.cash, nEv=G.evs.length; featAdd('cyc',ap,'사이클링 히트',{vs:'시험'}); const c1=a.cash, x1=(G.hoL[fyNow()+':'+a.id]||{inc:{}}).inc['기념 유니폼 판매']||0; const xa=mchEvS().q.find(z=>z.pid===ap.id); ok(xa&&xa.tid===a.id,'AI 선수 대기록도 제안 대기');
+    G.day=xa.due; mchEvDaily(); const ra=mchEvS().L.find(z=>z.tid===a.id); ok(ra&&ra.auto&&ra.plan===mchAiPlan(a.id)&&G.evs.length===nEv,'AI는 마케팅 정책으로 자동 선택 '+JSON.stringify(ra)); ok(Math.round(a.cash-c1)===ra.club-ra.cost&&(G.hoL[fyNow()+':'+a.id].inc['기념 유니폼 판매']||0)-x1===ra.club,'AI 현금·결산 장부 '+[a.cash-c0,ra.club,ra.cost,JSON.stringify(G.hoL[fyNow()+':'+a.id])]);
+    /* MVP·우승 계기 */ G.awards=G.awards||{}; const A0=G.awards[G.year]; G.awards[G.year]={mvp:{id:ap.id,name:ap.name,t:a.id},delivery:{mvp:{delivered:{[G.year+' MVP:'+ap.id]:true}}}}; mchEvScan(); ok(mchEvS().q.some(z=>z.k==='mvp'&&z.pid===ap.id),'MVP 계기'); G.awards[G.year]=A0;
+    /* 마케팅팀이 비면 드물고 오차가 큼 */ mchMkt=()=>({empty:true,sh:0}); ok(!mchEvTrig('s3030',a.id,ap,.8,'30-30','t2:'+ap.id),'빈 마케팅팀은 작은 계기 제안 안 함'); ok(mchSig(a.id)>.5,'빈 마케팅팀 예측 오차 큼'); mchMkt=()=>({empty:false,sh:1}); ok(mchSig(a.id)<.3,'좋은 마케팅팀 오차 작음');
+    G.aiTruth=0; ok(!mchEvTrig('cyc',a.id,ap,1,'x','t3:'+ap.id),'세계 생성·첫날 전(merchOn 꺼짐)은 계기 없음'); G.aiTruth=1;
+    /* 시너지: 평균 구단 그대로, 인기 구단×슈퍼스타는 상한이 2.4까지 */
+    t.pop=1; prOf(tid).fan=100; teamPopTop=()=>80; ok(merchSyn(tid)===0&&merchMul(tid,{wp:1,champ:true}).m<=1.8,'평균 구단(인기 1.0)은 상한 1.8 그대로');
+    t.pop=1.25; const M=merchMul(tid,{wp:1,champ:true}); ok(merchSyn(tid)===1&&M.m>1.8&&M.m<=2.4,'인기 구단×슈퍼스타 폭발 '+JSON.stringify(M)); teamPopTop=()=>60; ok(merchSyn(tid)===0,'슈퍼스타 없으면 시너지 없음');
+    /* 재정 자립도·신뢰 */ const f1={inc:[['입장 수입',800],['유니폼·상품 판매',0],['모기업 지원(적자 보전)',200]]}; ok(Math.abs(finSelfRatio(f1)-.8)<1e-9,'자립도 = 자체 수입/총수입'); const H0=G.history; G.history=[...(H0||[]),{y:G.year-1,fins:{[tid]:{inc:[['입장 수입',600],['모기업 지원(적자 보전)',400]]}}}];
+    ok(finSelfTrust(tid,G.year,f1)===2&&finSelfTrust(tid,G.year,{inc:[['입장 수입',620],['모기업 지원(적자 보전)',380]]})===0,'자립도 개선이면 신뢰 소폭 상승'); t.indie=true; ok(finSelfTrust(tid,G.year,f1)===0,'독립구단은 해당 없음'); t.indie=false; G.history=H0;
+    /* 예전 저장의 미결 제안(v 없음)은 옛 규칙 */ ok(EVH.memo.pick({data:{pid:p.id,nm:'옛 제안'}},2)==='기념 유니폼은 만들지 않았습니다.','옛 미결 제안 처리');
+  } finally { mchMkt=mk0; teamPopTop=tp0; }
+  ok(__rngCalls()===rng,'본 난수 그대로'); });
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;

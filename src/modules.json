@@ -321,6 +321,7 @@
       "src/engine/media/88_truck_protest.js",
       "src/engine/career/82_team_build.js",
       "src/engine/players/83_stars.js",
+      "src/engine/players/83m_merch_event.js",
       "src/engine/league/84_national.js",
       "src/engine/league/84b_nt_tour.js",
       "src/engine/staff/85_mgr_fit.js",

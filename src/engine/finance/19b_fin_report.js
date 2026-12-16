@@ -38,7 +38,11 @@ function merchMul(tid,o){ o=o||{}; if(!merchOn())return {m:1,star:0,fan:0,res:0,
   const star=clamp((v-70)/250,-.15,.35), fanF=clamp((fan-50)/120,-.3,.3), res=clamp((wp-.5)*1.4,-.2,.2)+(o.champ?.2:o.runner?.1:o.ps?.04:0); /* centred on the measured league average (top-3 star power ~70, seed 11, 5 seasons) */
   const pop=merchPopF(tid); /* cafe 11-28: popular players (스타성, 19c) sell shirts even without top stats */
   const fo=FRT_CAP.mkt.merch*frtShare(tid,'mkt'); /* 12-13 마케팅팀 (95_front_office); 0 when the department is empty */
-  return {m:Math.round(clamp(1+star+fanF+res+pop+fo,.55,1.8)*1000)/1000,star,fan:fanF,res,pop,fo,v}; }
+  const syn=merchSyn(tid); /* 12-16: popular club x superstar opens the cap step by step (0 for an average club: same value as before) */
+  return {m:Math.round(clamp(1+star+fanF+res+pop+fo+MSYN_ADD*syn,.55,1.8+MSYN_CAP*syn)*1000)/1000,star,fan:fanF,res,pop,fo,syn,v}; }
+/* merch synergy 0~1: club popularity (t.pop) above MSYN_POP and the top player's popularity (plPop) above MSYN_STAR, both needed */
+const MSYN_POP=1.05, MSYN_STAR=62, MSYN_ADD=.45, MSYN_CAP=.6;
+function merchSyn(tid){ if(!merchOn())return 0; const t=team(tid); if(!t)return 0; const a=clamp(((t.pop||1)-MSYN_POP)/.2,0,1); if(!a)return 0; return Math.round(a*clamp((teamPopTop(tid)-MSYN_STAR)/12,0,1)*1000)/1000; } /* full at pop 1.25 with a 74+ star */
 /* base: the old '광고·상품' amount (unrounded). Returns the two ledger lines */
 function adMerch(tid,base,o){ const all=Math.round(base), ad=Math.round(base*(1-MERCH_SH)), M=merchMul(tid,o); const merch=merchOn()?Math.round(base*MERCH_SH*M.m):all-ad; return {ad,merch,M}; }
 function merchResOf(tid,P){ /* season results for merch from a postseason record (G.ps or settlement ps) */ if(!P)return {}; const res=P.res||{}; const made=[P.champ,P.runner,res.po&&res.po[1],res.spo&&res.spo[1],res.wc&&res.wc[1],P.poLose,P.spoLose,P.wcLose,...['cs1','cs1b','cs2','cs2b','dw1','dw2','dw3','dw4','lc0','lc1'].map(k=>res[k]&&res[k][1]),...(P.cs2Lose||[]),...(P.cs1Lose||[])].filter(x=>x!=null).includes(tid); return {champ:P.champ===tid,runner:P.runner===tid,ps:made}; }

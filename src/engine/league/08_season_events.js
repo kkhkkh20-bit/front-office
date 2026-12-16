@@ -404,7 +404,7 @@ function settlementCore(){
   const why=[['성적(기대 승률 대비)',perf],['포스트시즌',(ex?Math.max(0,psPart):psPart)*w[1]],['수지(순이익·모기업 지원)',finScore*w[2]],['인기 변화',(u.pop-prePop[G.user])*40*w[3]]];
   let delta=sum(why.map(x=>x[1]));
   if(u.cash<0){ delta-=5; why.push(['자금 마이너스',-5]); }
-  { const pen=loanTrustPen(fin.debt||0,fin.ownRev||0); if(pen){ delta+=pen; why.push(['부채 부담(대출 잔액)',pen]); } } { const L=b3TrustLine(G.user,y); if(L){ delta+=L[1]; why.push(L); } } /* same rule for AI owners (57_club_econ aiOwnerYear) */
+  { const pen=loanTrustPen(fin.debt||0,fin.ownRev||0); if(pen){ delta+=pen; why.push(['부채 부담(대출 잔액)',pen]); } } { const L=b3TrustLine(G.user,y); if(L){ delta+=L[1]; why.push(L); } } { const st=finSelfTrust(G.user,y,fin); if(st){ delta+=st; why.push(['재정 자립도 개선',st]); } } /* 12-16 (83m): same rule for AI owners (57 aiOwnerYear) */ /* same rule for AI owners (57_club_econ aiOwnerYear) */
   if(!G.unemp){ const pen=capOverOwner(u,y); if(pen){ const ci=capInfo(G.user); delta+=pen; why.push([`샐러리캡 초과(${Math.round(capTaxEst(ci.over,G.user,y).taxable/ci.cap*100)}%)`,pen]); } }
   const evaluation=ownerSeasonSettle(u,y,rkNow,fin,fanSeason?.[G.user]);
   if(ownerRealOn())for(const t of G.teams){

@@ -120,7 +120,7 @@ function rollbackFields(o,ks,vs,len,tree=false){
 const BOX_UNDO_KEYS=[
   'mail','stops','mailSeq','evs','evf','evlog','evRecent','evSeq','news','newsSeq',
   'pr','wire','ownerLog','iv','ivSeq','reporters','feats','featN','featSeq','gbest',
-  'spend','memoL','autoLog','relPlay','injWeek'
+  'spend','memoL','autoLog','relPlay','injWeek','mchEv'
 ];
 // A failed game must not leave player load, decisions or a partial score behind.
 function boxSnap(g){

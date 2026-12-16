@@ -187,7 +187,7 @@ function ngtReport(N,D,F){ const p=G.players[N.id]; const T=N.T; const b=budget(
   const tot=(T.bonus||0)+T.annual*(T.years||1); const capAvg=T.annual+Math.round((T.bonus||0)/(T.years||1));
   if(N.k==='sal'){ const sb=salBasis(p); const d=T.annual-p.sal; const cc=ngtCapC(N); return `<aside class="ng-rep"><div class="ng-sum">
     <div><i>지금 연봉 · 계약</i><b class="num">${money(p.sal)}</b><em>${esc(ctText(p))}</em></div>${stars}
-    <div><i>직전 시즌</i><b>${sb.h?`WAR ${sb.war.toFixed(1)}`:'1군 기록 없음'}</b><em>${esc(sb.band)} · 산정안 인상 기준 +${sb.cap}%</em></div>
+    <div><i>직전 시즌</i><b>${sb.h?`WAR ${sb.war.toFixed(1)}`:'1군 기록 없음'}</b><em>${esc(sb.band)} · 산정안 인상 기준 +${sb.cap}%</em></div>${(()=>{ const y=G.contract&&G.contract.y!=null?G.contract.y:G.year-1, v=imgIncOf(p,y); return v>0?`<div><i>구단 매출 기여 ${hq('기념 상품의 이름 마킹 판매 수입 중 선수 몫(초상권)입니다. 선수 측은 이 기여를 근거로 요구액을 조금 올립니다(3천만 원 이상).','구단 매출 기여')}</i><b class="num">${money(v)}</b><em>${y}시즌 기념 상품 선수 몫${salMerchArg(p)?' · 요구액 조금 상승':''}</em></div>`:''; })()}
     <div><i>인상률</i><b class="num ${d>0?'warn':''}">${d>=0?'+':''}${p.sal?Math.round(d/p.sal*100):0}%</b><em>${money(p.sal)} → ${money(T.annual)}</em></div>
     <div><i>현재 이적자금</i><b class="num">${money(signFunds(G.user))}</b><em>${dobj(G.day).m<=3&&G.day>KD(1,10)?'1월 31일 마감 · 미합의면 구단 마지막 제시액으로 확정':(p.svc||0)>=ARB_SVC?'1월 10일까지 안 되면 연봉조정 신청 가능':'연봉조정 신청 대상 아님'}</em></div>
     ${cc?`<div><i>${cc.hard?'구단주 허용 한도 초과':'구단주 결재 필요'}</i><b class="num ${cc.hard?'bad':'warn'}">${cc.hard?'승인 불가':`승인 가능성 ${capPLabel(cc.p)}`}</b><em>${cc.s}시즌 상위 40명 연봉이 상한을 ${money(cc.over)} 넘습니다</em></div>`:''}</div></aside>`; }

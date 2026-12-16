@@ -468,6 +468,7 @@ function finSummary(f){ if(!f||f.cash0==null)return ''; const L=[], sup=f.suppor
   const gap=Math.max(0,cover+relief+(f.capital||0)-(f.net||0)-(f.back||0)), own=Math.max(0,gap-cover);
   if(gap>0)L.push(`운영 적자 ${money(gap)} 중 구단 부담 ${money(own)}${f.supCap||cover?` · 모기업 보전 ${money(cover)}(${cover>(f.supCap||0)?'긴급 지원 포함 · ':''}기본 한도 ${money(f.supCap||0)})`:''}`);
   if(relief>0)L.push(`기존 부채 정리 등 추가 ${investment?'투자사 출자':'모기업 지원'} ${money(relief)}`);
+  { const a=finSelfRatio(f); if(a!=null&&!(G.last&&team(G.last.tid??G.user)?.indie)){ const b=G.last?finSelfPrev(G.last.tid??G.user,G.last.y):null; L.push(`재정 자립도 ${Math.round(a*100)}% (모기업 의존 ${100-Math.round(a*100)}%)${b==null?'':` · 전 시즌 ${Math.round(b*100)}%`}`); } } /* 12-16 (83m) */
   if(f.postEar>0)L.push(`포스팅 보강 자금 ${money(f.postEar)}만큼 유보금 상한을 높였습니다. 수입을 받은 해에는 전액, 다음 해에는 절반을 보호합니다.`);
   if(f.sweep>0)L.push(`모기업 유보금 회수 ${money(f.sweep)}(쓰지 않고 쌓인 현금이 상한을 넘은 몫)`);
   if(f.back>0)L.push(`흑자 조정 ${money(f.back)}(흑자가 난 만큼 모기업 광고·후원을 덜 집행)`);

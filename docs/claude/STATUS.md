@@ -10,6 +10,10 @@
 - [UI](UI-FRAME.md) [pins](UI-QA-1214.md) [draft](UI-NOTICE-1213.md) [colours](HANDOFF.md#colours-1214) [chart](HANDOFF.md#radar-1215) [icon](HANDOFF.md#icon) [traits](HANDOFF.md#traits).
 - [Pitch](pitch-audit-1214.md)
 
+## merch-event-1216-ready
+
+- 83m_merch_event: feats/MVP/title/last season -> marketing proposal 2-4 days later (EV memo, 3 plans), AI by policy, p.imgInc share, merchSyn cap 2.4, finSelfRatio trust. Test `12-16 기념 상품`; UI capture-merch-event-1216.cjs.
+
 ## work
 
 - [Hub](roster-hub-1213.md) [Stats](HANDOFF.md#roster-inputs) [Roster & traits](roster-studio-1214.md).
@@ -62,28 +66,9 @@
 
 - 13n_hs_decide roles, squad, mail, promotions. [QC](qc-1213.md) eligibility.
 
-## fopatch-skip-1213-ready
-
-- [Editor .fopatch](fopatch-skip-1213.md).
-
-## codex-qc-1213
-
-- [Fixes](qc-1213-list.md) [QC](qc-1213.md) [Rules](qc-1213-rules.md)
-
 ## cash-flat-1213-ready
 
 - [Cash audit](cash-flat-1213.md). Debt relief. 11-08i/11-09j passed on dc7529b0f.
-
-## stat-real-1213-ready
-
-- [wRC+ baselines](stat-real-1213.md).
-## save-safety-1213-ready
-
-- Load/restore safety. Checks in HANDOFF.md.
-
-## 1212-1213 ready
-
-- [Records](review2-records-1213.md) [Inbox](inbox-1213.md) [Affinity](affinity-1212.md).
 
 ## long-save-crash-1212-ready
 

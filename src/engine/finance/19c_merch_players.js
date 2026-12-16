@@ -38,6 +38,8 @@ const mchOf=(p,y)=>{ const r=(p&&p.mchH||[]).find(x=>x[0]===y); return r?r[1]:nu
 const _popM=new WeakMap();
 function plPopM(p){ const pe=p.pers||{}, k=[G.year,G.day,p.team,p.age,p.pos,p.role,pe.temp,pe.amb,(p.aw||[]).length,(p.hist||[]).length,(G.feats||[]).length,G.nt&&G.nt.ids?G.nt.ids.length:0].join(':'); const c=_popM.get(p); if(c&&c.k===k)return c.v; const v=plPop(p); _popM.set(p,{k,v}); return v; }
 function teamPop(tid){ return rosterMemo('mchPop'+tid,()=>{ const L=mchPool(tid).filter(p=>{ const h=mchLine(p,G.year); return h&&((h.pa||0)>=100||(h.outs||0)>=120); }).map(plPopM).sort((a,b)=>b-a).slice(0,3); return L.length?avg(L):45; }); }
+/* 12-16: the club's most popular regular (merch synergy, 19b merchSyn) */
+function teamPopTop(tid){ return rosterMemo('mchTop'+tid,()=>{ const L=mchPool(tid).filter(p=>{ const h=mchLine(p,G.year); return h&&((h.pa||0)>=100||(h.outs||0)>=120); }).map(plPopM); return L.length?Math.max(...L):45; }); }
 const POP_REF=57; /* league-typical team popularity (mean of teamPop over new-game worlds); a constant keeps merchMul cheap (one teamPop per call) */
 const lgPop=()=>POP_REF;
 const merchPopF=tid=>clamp((teamPop(tid)-lgPop())/160,-.06,.1);
