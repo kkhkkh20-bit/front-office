@@ -79,7 +79,6 @@
   grid-area:1/2;font-size:13px;font-weight:450;line-height:1.5;color:var(--fb-muted);
   word-break:keep-all;overflow-wrap:anywhere;letter-spacing:-.02em
 }
-.fb-button[data-v="slots"] span{text-align:right}
 .fb-button::after{
   content:"";grid-area:1/3;justify-self:center;width:7px;height:7px;
   border:solid currentColor;opacity:.7;border-width:1.5px 1.5px 0 0;transform:rotate(45deg)
