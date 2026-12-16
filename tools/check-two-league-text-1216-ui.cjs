@@ -34,6 +34,8 @@ const SHOTS=process.env.SHOTS||'';
    if(SHOTS){ fs.mkdirSync(SHOTS,{recursive:true}); await page.screenshot({path:path.join(SHOTS,`txt-${w}-${tag}.png`)}); } return m.t.replace(/\s+/g,' '); };
   const need=(t,tag,L)=>{ for(const s of L)(t.includes(s)?good:bad)(`${w} ${tag}: ${t.includes(s)?'shows':'lacks'} "${s}"`); };
   await page.evaluate(()=>{ A.go('league:stand'); A.itab('stand:tbl'); }); need(await fit('stand'),'stand',[info.lg[0]+' 순위',info.lg[1]+' 순위','와일드카드','경기 차']);
+  /* stage 8: futures tables use 퓨처스 북부/남부 in split seasons */
+  if(await page.evaluate(()=>{ if(!G.fl&&typeof flInit==='function')withRng(rngHash('ui8fl'),()=>flInit()); if(G.fl&&!G.fl.games.length){ const N=G.fl.div.N; G.fl.games.push({d:G.day,h:N[0],a:N[1],r:0,hs:3,as:2,inn:9,w:null,l:null,sv:null,hr:[]}); } return !!G.fl; })){ await page.evaluate(()=>{ A.go('league:stand'); A.itab('stand:fut'); }); need(await fit('fut'),'fut',['퓨처스 북부','퓨처스 남부']); } else good(`${w}: no futures season yet (fut skipped)`);
   await page.evaluate(y=>A.awOpen(String(y)),info.y); need(await fit('race'),'race',[info.lg[0]+' 시상 레이스',info.lg[1]+' 시상 레이스']);
   const aw=await page.evaluate(y=>{ G.day=KD(11,20); const A0=withRng(rngHash('ui7aw'),()=>seasonAwards(y)); (G.awards=G.awards||{})[y]=A0; awPredict('mvp',y); awPredict('gg',y); A0.pend.mvp=false; A0.pend.gg=false;
     render(); return {m0:A0.mvp&&A0.mvp.name,m1:A0.L1&&A0.L1.mvp&&A0.L1.mvp.name,st:cerStages(A0,'mvp').map(s=>s[0]),gs:cerStages(A0,'gg').length}; },info.y);

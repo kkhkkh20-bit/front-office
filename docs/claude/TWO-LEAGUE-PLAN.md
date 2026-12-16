@@ -268,6 +268,9 @@
 - 퓨처스 이름: 고침. 분리 시즌에는 퓨처스 표 이름을 "퓨처스 북부/남부"로(1군 "북부 리그·남부 리그"와 소속이 달라 헷갈렸다). 단일 리그는 "북부리그/남부리그" 그대로.
 - 삭제: 순위 탭 목록에 없는 `race` 분기, `raceCard`(23), `standingsTable`(35). 이것을 읽던 옛 점검 `tools/check-expansion-standings-1215.cjs`의 `trade` 항목도 뺐다.
 - 테스트 `[12-16 양대리그 8단계]`: 단일 리그 `slotQ` 불변, 16구단 척도, 표시 순위 그대로, `teamNeeds0` 약점 문턱, 편집기 리그 순위 목표 범위.
+- 손대지 않은 것: 시나리오 순위 조건, `broadcastShare` 합산 가중치, 중계·대표팀·협회 문구(분리 영향 없음), 화면에 보이는 순위 숫자.
+- main 병합 메모: main의 배포 병합에서 빠진 테스트 도우미 `S6HIST`·`__ps5Src`를 되살렸다(없으면 6단계 테스트가 실패).
+- 검증(병합본, origin/main a2d2e5f5 포함): 빌드·`check-static` 통과, `ONLY="양대리그"` 40/40, `ONLY="12-11"` 135/135, `ONLY="11-09b"` 43/43, origin/main 엔진 대비 `check-same-output` PASS, `tools/check-two-league-text-1216-ui.cjs`(퓨처스 표 이름 점검 추가) 1366·390 all ok.
 
 ## 4. 공통 검증
 - 매 단계: 빌드, `check-static`, `ONLY="양대리그"`, `ONLY="11-09b"`, `ONLY="12-11"`, `check-same-output`.

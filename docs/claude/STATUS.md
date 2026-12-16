@@ -34,9 +34,9 @@
 
 - 19d b3CoachVacSet: empty coach slots reserved in user 운영비 base, unused part not carried. Test `12-16 코치 예산`.
 
-## two-league-s2-1216-ready
+## two-league-s6/s7/s8-1216-ready
 
-- [Plan](TWO-LEAGUE-PLAN.md) stage 2 (carries s1). Tests `12-16 양대리그 2단계`. Next: stage 4.
+- [Plan](TWO-LEAGUE-PLAN.md) stages 6-8 done (s8 carries s7, s6). Tests `양대리그` 40. s8 restores S6HIST/__ps5Src lost in main merges.
 
 ## bracket-tree-1215-ready
 
@@ -53,10 +53,6 @@
 ## living-s3-1215-ready
 
 - [Stage 3](LIVING-WORLD-PLAN.md) 91h colleges. Test 3단계 12-15 대학.
-
-## living-world-s2-1214-ready
-
-- [Stage 2](LIVING-WORLD-PLAN.md): hashed home schools (91g), ex-manager/coach second careers.
 
 ## hs-improve-1213-ready
 
