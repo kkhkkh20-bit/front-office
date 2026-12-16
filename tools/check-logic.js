@@ -42181,12 +42181,14 @@ T('[12-16 은퇴 기록] 은퇴한 타자·투수 보관 기록에 세부 칸·�
 });
 T('[12-16 은퇴 기록] 옛 보관 기록(칸 없음·퓨처스 없음)과 이도류도 표가 깨지지 않고 없는 칸은 -',()=>{
   fresh();const Y=G.year,U=G.user;
-  G.arch=G.arch||{};G.arch[990001]={id:990001,name:'옛투수',isP:true,pos:'선발',age:35,y:Y,t:U,why:'',rows:[{y:Y-1,t:U,g:20,gs:20,outs:300,h:100,hr:9,bb:30,so:80,er:40,w:8,l:6,war:2}]};
+  G.arch=G.arch||{};G.arch[990001]={id:990001,name:'옛투수',isP:true,pos:'선발',age:35,y:Y,t:U,why:'',rows:[{y:Y-1,t:U,g:20,gs:20,outs:300,h:100,hr:9,bb:30,so:80,er:40,w:8,l:6,war:2},{y:Y-2,t:U,g:25,gs:25,outs:420,h:130,hr:12,bb:41,so:99,er:50,w:9,l:8,war:3}]};
   G.arch[990002]={id:990002,name:'옛타자',isP:false,pos:'1B',age:36,y:Y,t:U,why:'',rows:[{y:Y-1,t:U,g:100,pa:400,ab:360,h:100,d:20,hr:15,bb:35,so:70,rbi:60,r:50,war:1.5}],tw:{isP:true,rows:[{y:Y-1,t:U,g:5,outs:15,h:4,bb:2,so:6,er:1,r:1}]}};
   const ui=eval(__retRec1216Src());ui.UI.cLvl='1';const s0=JSON.stringify(G.arch),c0=__rngCalls();
   const hp=ui.statTable0(ui.archRecQ(G.arch[990001]));
   const txt=x=>x.slice(x.indexOf('>')+1),cols=hp.split('</thead>')[0].split('</th>').slice(0,-1).map(x=>txt(x.slice(x.lastIndexOf('<th')))),row=hp.split('<tbody>')[1].split('</tr>').find(x=>x.includes('>'+(Y-1)+'<'));
   const cells=row.split('</td>').slice(0,-1).map(x=>txt(x.slice(x.lastIndexOf('<td'))));ok(cells[cols.indexOf('실점')]==='-','옛 투수 실점 칸(보관 안 됨)은 -: '+cells[cols.indexOf('실점')]);
+  const rowsP=hp.split('<tbody>')[1].split('</tr>').slice(0,-1).map(x=>x.split('</td>').slice(0,-1).map(z=>txt(z.slice(z.lastIndexOf('<td'))))),wi=cols.indexOf('WAR'),tot=rowsP.find(x=>x[0]==='통산'),seas=rowsP.filter(x=>x[0]!=='통산');
+  ok(tot&&seas.length===2&&Math.abs(+tot[wi]-seas.reduce((n,x)=>n+(+x[wi]),0))<0.11,'통산 WAR = 시즌 WAR 합(보관 WAR 이중 합산 없음): '+(tot&&tot[wi])+' / '+seas.map(x=>x[wi]));
   ok(cells[cols.indexOf('피홈런')]==='9'&&cells[cols.indexOf('세')]==='0'&&cells[cols.indexOf('이닝')]==='100','옛 투수의 있는 칸은 그대로');
   const hb=ui.statTable0(ui.archRecQ(G.arch[990002])),o=ui.archRecTw(G.arch[990002],ui.archRecQ(G.arch[990002]));
   ok(hb.includes('>2루타<')&&hb.includes('<td>20</td>')&&!/undefined|NaN/.test(hb),'옛 타자 표');

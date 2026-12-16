@@ -329,7 +329,7 @@ function archFullView(a){ if(typeof pfHistTab!=='function'||typeof careerHub!=='
    Pitcher runs allowed: a row without an r field shows '-' (older archives dropped a counted zero; r:0 is kept from 12-16), rx keeps the partial mark.
    Seasons drawn from ratings carry the 추정 tag like the active table: 1군 lines of the two years before the pre-start season (56_past_seasons pre:1,
    years < startY-1; the pre-start season itself is played), 퓨처스 lines before startY (stSrc). */
-function archRecRow(r,lvl,isP,pos0){ const o=Object.assign({lvl,pos:pos0},archFull(r)); if(isP&&!Object.prototype.hasOwnProperty.call(r,'r'))delete o.r; if(r.rx)o.rx=1; if(lvl==='1군'?G.startY!=null&&+o.y<G.startY-1:G.startY!=null&&+o.y<G.startY)o.est=1; return o; }
+function archRecRow(r,lvl,isP,pos0){ const o=Object.assign({lvl,pos:pos0},archFull(r)); delete o.war; delete o.wn; /* stored WAR: the table recomputes it per row like the active one, and addTo would add it into the 통산 row */ if(isP&&!Object.prototype.hasOwnProperty.call(r,'r'))delete o.r; if(r.rx)o.rx=1; if(lvl==='1군'?G.startY!=null&&+o.y<G.startY-1:G.startY!=null&&+o.y<G.startY)o.est=1; return o; }
 function archRecQ(a){ const q=archPv(a), pos0=q.isP?'P':a.pos; q.hist=(a.rows||[]).map(r=>archRecRow(r,'1군',q.isP,pos0)).concat((a.fr||[]).map(r=>archRecRow(r,'퓨처스',q.isP,pos0)),(a.preStats||[]).map(h=>({...h}))); return q; }
 /* two-way: the other side (a.tw) as its own player face, like twOther but with the same row fixes and its 퓨처스 rows */
 function archRecTw(a,q){ const T=a.tw; if(!T||!((T.rows||[]).length||(T.fr||[]).length||(T.preStats||[]).length))return null; const isP=!!T.isP, pos0=isP?'P':'DH';
