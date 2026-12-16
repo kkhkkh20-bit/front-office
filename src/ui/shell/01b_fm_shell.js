@@ -423,7 +423,7 @@ function fmShell(t,per,unread,b){ const ic=i=>ICO[i]||ICO2[i]||ICO3[i]; const H=
     ${cpI?`<span class="fm-cp" aria-hidden="true">${cpI.badge}</span>`:''}<div class="fm-context" data-club="${esc(cpI?cpI.sub:ovgmJob()?ovgmClubTitle(ovgmJob()):G.unemp?'자유 계약 단장':tshort(G.user))}" data-loc="${esc(location)}"><small>${cpI?esc(cpI.sub):`${esc(ovgmJob()?ovgmClubTitle(ovgmJob()):G.unemp?'자유 계약 단장':tshort(G.user))}${G.gmP&&meAge()?`<span class="fm-age"> · ${esc(G.gmP.name)} 단장 ${meAge()}세</span>`:''}`}</small><strong>${esc(location)}</strong></div>
     <div class="fm-meta">${clubPageOn()?'<span class="small muted">공개 구단 자료</span>':metaChips(true)}<button class="helpbtn${helpOn()?' on':''}" data-a="help" aria-pressed="${helpOn()?'true':'false'}" aria-label="설명 ${helpOn()?'숨기기':'보기'}" title="설명 ${helpOn()?'숨기기':'보기'}">${ICO.help}</button></div>
     ${globalSearchHeader()}
-    <div class="fm-r">${UI.cast?ico('tab','inbox','mail','소식함'+(unread?` · 확인할 중요 소식 ${unread}건`:''),UI.tab==='inbox',unread):''}${G.unemp&&!G.hsDir?'':edrLockIco()}${ico('go','cfg:set','cog','설정 · 권한 (Shift+P)',UI.tab==='cfg')}${fmMoreMenu()}
+    <div class="fm-r">${UI.cast?ico('tab','inbox','mail','소식함'+(unread?` · 확인할 중요 소식 ${unread}건`:''),UI.tab==='inbox',unread):''}${edrSeatOk()?edrLockIco():''}${ico('go','cfg:set','cog','설정 · 권한 (Shift+P)',UI.tab==='cfg')}${fmMoreMenu()}
       <div class="fm-date"><b>${WD[d.w]} ${d.m}월 ${d.d}일</b><span>${d.y} · ${esc(ovgmJob()?`해외 단장 · 명성 ${gmFame()}`:G.unemp?`야인 · 명성 ${gmFame()}`:PERIOD[per])}</span></div>${goSet(per,b)}</div>
   </div><div class="fm2"><div class="fm-sub">${fmSubRow()}</div></div></header>
   <div class="fmbody">${fmSide(unread)}<div class="fmmain">${UI.meet?saveStatusHost():topBlocks(b)}
@@ -447,7 +447,7 @@ function fmRun(act){ if(!act)return false; const [a,t,s]=act.split(':');
   if(a==='save'){ try{ saveNow(); note('저장','지금까지 진행을 저장했습니다.'); }catch(e){} return true; }
   if(a==='cal'){ if(ovgmJob())A.tab('cal');else if(!G.unemp)A.calOpen(); return true; }
   if(a==='edrFind'){ A.edrFind?.(); return true; }
-  if(a==='edr'){ if(!G.unemp)A.edrLock(); return true; } /* top-bar editor lock (72f_editor_lock.js) */
+  if(a==='edr'){ if(typeof edrSeatOk==='function'?edrSeatOk():!G.unemp)A.edrLock(); return true; } /* top-bar editor lock (72f_editor_lock.js) */
   if(a==='x'){ UI.tab='roster'; UI.rosterTeam=null; UI.it=UI.it||{}; UI.it.roster='depth'; closeSheets(); render(); return true; }
   if(G.unemp&&!(ovgmJob()&&['cal','roster','trade','transfer'].includes(t))&&!['home','inbox','league','overseas','me','cfg'].includes(t))return true; /* 야인도 설정(저장 슬롯)은 연다(플레이테스트 3) */
   if(a==='tab'){ closeSheets(); A.tab(t); return true; } if(a==='go'){ closeSheets(); A.go(t+':'+s); return true; } return false; }

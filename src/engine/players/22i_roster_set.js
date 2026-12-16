@@ -849,7 +849,7 @@ function rosterSetApply(sheets,images=null){
   const input={};
   if(play)input['선수']=play;
   if(Array.isArray(sheets['구단'])){
-    const club=sheets['구단'], head=club[0].map(exlText), drop=new Set(['연고지','수용 인원','모기업',...RS_CLUB_EXTRAS.map(x=>x[1]),...RS_CLUB_HIST.map(x=>x[1])]);
+    const club=sheets['구단'], head=club[0].map(exlText), drop=new Set(['연고지','수용 인원',...RS_CLUB_EXTRAS.map(x=>x[1]),...RS_CLUB_HIST.map(x=>x[1])]);
     const keep=head.map((h,i)=>drop.has(h)?-1:i).filter(i=>i>=0);
     input['구단']=club.map(r=>keep.map(i=>r?.[i]??''));
   }
@@ -857,7 +857,7 @@ function rosterSetApply(sheets,images=null){
   if(Array.isArray(sheets['기록']))input['기록']=sheets['기록'];
   // Job-addressed staff sheets carry full edits. Legacy sheets contain photos only.
   const slots=sheets['스태프']?.[0]?.map(exlText).includes(RS_SLOT);
-  if(slots)rsStudioStaff(sheets['스태프'],names,images,res,part==null);
+  if(slots)rsStudioStaff(sheets['스태프'],names,images,res,part==null,set.base!==baseKey);
   else if(Array.isArray(sheets['스태프'])&&sheets['스태프'].length>1){
     const st=sheets['스태프'], hd=(st[0]||[]).map(exlText), keep=['이름','구단','보직','사진'].map(k=>hd.indexOf(k));
     if(keep[3]>=0){ const rows=rsStaffPhotoRows(st.slice(1).map(r=>keep.map(i=>i<0?'':r?.[i]??'')),names); if(rows.length)input['스태프']=[keep.map((i,j)=>['이름','구단','보직','사진'][j]),...rows]; }
@@ -866,7 +866,11 @@ function rosterSetApply(sheets,images=null){
   if(Object.keys(input).length){
     RS_PENDING=rsPendingRoster(ysRows,milRows,regRows);
     const seasonOnly=new Set();
-    let p; try{ p=exlPreview(input,images,{roster:true,roles:!!slots,seasonOnly}); }finally{ RS_PENDING=null; }
+    // Role-aware files write SP/RP for pitchers (studio drafts). Since 12-16 every roster file has a job-coded staff sheet,
+    // so a file whose pitchers are all P keeps the older meaning: P keeps each pitcher's current role.
+    const pos=sheets['선수']?.[0]?.map(exlText).indexOf('포지션')??-1;
+    const roles=!!slots&&pos>=0&&sheets['선수'].slice(1).some(r=>['SP','RP'].includes(exlText(r?.[pos]).toUpperCase()));
+    let p; try{ p=exlPreview(input,images,{roster:true,roles,seasonOnly}); }finally{ RS_PENDING=null; }
     if(p.err){ res.errors.push(p.err); }
     else{
       if(p.delta.length)exlDeltaWrite(p.delta,2);
@@ -1076,7 +1080,8 @@ function rosterSetWorkbook(title,author,year,opt){
   const players=rsListed(), stats=rsStatRows(players,last,studio?opt.seasonOnly:null), statCols=rsStatCols();
   const cb=book['구단'], cid=cb[0].map(exlText).indexOf('id');
   const clubSheet=cb.map((r,i)=>i?[...r,...rsSeasonCells(+exlText(r[cid]),last),...RS_KIT.map(([k])=>G.teams[r[cid]]?.patchIdentity?.[k]||''),...rsOwnerCells(+r[cid]),exlImageName('park:'+r[cid])]:[...r,...RS_CLUB_HIST.map(x=>x[1]),...RS_CLUB_EXTRAS.map(x=>x[1])]);
-  const staffSheet=studio||G.mmarket?.some(m=>m.rsCandidate)||Object.values(G.mgr||{}).some(m=>m?.rsCareer)?rsStaffSheet():[['이름','사진','구단','보직'],...patchStaffRows().map(r=>[r.p.name,exlImageName(patchPhotoPath(r.p.id)),tfull(r.club),r.role])];
+  // cafe 12-16: every roster file carries the job-addressed staff sheet (names, ages, abilities, contracts). Old photo-only sheets still import.
+  const staffSheet=rsStaffSheet();
   return {[RS_SHEET]:settings,'구단':clubSheet,'스태프':staffSheet,'선수':[exlHead(cols),...players.map((p,i)=>exlRow(cols,{num:i+1,...rsPlayerCells(p),...rsMindCells(p),...rsTwoCells(p),...rsCareerCells(p),pos:studio?exlRosterPos(p):p.pos,id:ids&&p.id<baseNext?p.id:'',ys:p.ys?'육성':'정식',...(studio?rsMilDraft(p):rsMilCells(p)),fran:rsFranExport(p,y),sty:rsStyCell(p),styleMode:p.rsStyle?'직접':''}))],
     ...rsWorldBook(G,studio),...rsAwardBook(G,studio),...rsHistoryBook(G,studio),
     '기록':[exlHead(statCols),...stats.map(s=>exlRow(statCols,s))],
@@ -1086,7 +1091,8 @@ function rosterSetWorkbook(title,author,year,opt){
         [RS_SHEET,RS_KEYS.base,'이 목록을 만든 기본 리그 표시입니다. 지우거나 고치지 마세요. 게임 버전이 바뀌면 id 대신 행 내용으로 선수단을 바꿉니다.']]:[]),
       [RS_SHEET,'리그명·리그 로고','리그명은 24자까지입니다. 로고 칸에는 함께 묶을 그림 파일 이름을 적습니다.'],
       ['구단','표시 연고지·홈 유니폼·원정 유니폼','표시 연고지는 14자까지로 구단 시장과 지역은 유지합니다. 유니폼 색은 #RRGGBB로 적습니다.'],
-      ...(studio?[['선수',RS_PICTURE_KEY,'예를 들어 735001.jpg를 쓰면 735001 또는 735001.jpg를 적고 편집 화면에서 사진 한꺼번에를 누르세요.'],['스태프','보직 코드','구단·보직·보직 코드를 유지하고 이름, 사진, 나이(25~80), 보직별 능력과 계약을 고칩니다. 편집한 감독은 취임할 때 함께 시작합니다.']]:[]),
+      ...(studio?[['선수',RS_PICTURE_KEY,'예를 들어 735001.jpg를 쓰면 735001 또는 735001.jpg를 적고 편집 화면에서 사진 한꺼번에를 누르세요.']]:[]),
+      ...rsStaffGuide(),
       [RS_SHEET,'이름·제작자','로스터 모드 화면에 보이는 이름입니다.'],
       [RS_SHEET,'시즌',`시작 시즌. ${RS_YMIN}~${RS_YMAX}, 빈칸이면 ${RS_Y0}.`],
       [RS_SHEET,'지난 시즌 우승·준우승','시작 직전 시즌의 우승·준우승 구단명입니다. 정규시즌 순위와 따로 입력하세요.'],
@@ -1114,9 +1120,10 @@ function rosterSetTemplate(year=RS_Y0){
   const s={name:a.name,team:club,birth:a.birth,role:'타자'}, p={name:b.name,team:club,birth:b.birth,role:'투수'};
   return {[RS_SHEET]:[['항목','값'],[RS_KEYS.title,'예시 로스터'],[RS_KEYS.author,''],[RS_KEYS.ver,'1'],[RS_KEYS.desc,'가상 예시입니다.'],[RS_KEYS.made,String(typeof GAME_VER!=='undefined'?GAME_VER:'')],[RS_KEYS.y,year],[RS_KEYS.league,''],[RS_KEYS.logo,''],[RS_KEYS.champ,''],[RS_KEYS.runner,''],
       ...TEAM_DEF.filter(d=>!d.exp).map((d,i)=>[rsPick(i+1),''])],
-    '구단':[[...exlHead(EXL_CLUB.filter(([k])=>!['city','cap','parent'].includes(k))),...RS_CLUB_HIST.map(x=>x[1]),...RS_CLUB_EXTRAS.map(x=>x[1])],[0,club,TEAM_DEF[0].nick,'','','']],
+    '구단':[[...exlHead(EXL_CLUB.filter(([k])=>!['city','cap'].includes(k))),...RS_CLUB_HIST.map(x=>x[1]),...RS_CLUB_EXTRAS.map(x=>x[1])],[0,club,TEAM_DEF[0].nick,'','','']],
     ...rsWorldBook(null,true),...rsAwardBook(null,true),...rsHistoryBook(null,true),
     '선수':[exlHead([RS_NUM_COL,...cols]),...[a,b,c].map((o,i)=>exlRow([RS_NUM_COL,...cols],{num:i+1,...o}))],
+    '스태프':[exlHead(rsStaffCols())],
     '기록':[exlHead(statCols),
       exlRow(statCols,{...s,kind:String(year-1),g:75,pa:250,ab:220,h:67,d:15,tr:2,hr:7,rbi:36,r:42,bb:30,so:41,sb:8}),
       exlRow(statCols,{...s,kind:'통산',g:175,pa:590,ab:520,h:153,d:32,tr:4,hr:18,rbi:84,r:98,bb:70,so:101,sb:19}),
@@ -1141,6 +1148,7 @@ function rosterSetTemplate(year=RS_Y0){
       ['선수',RS_STY_COL[1],RS_STY_COL[2]],['선수',RS_STYLE_MODE[1],RS_STYLE_MODE[2]],
       ['기록','구분','시즌 연도(1982년부터, 한 해에 한 줄씩), 올해(시작 직전 시즌) 또는 통산. 통산은 1군 통산이고 적은 1군 시즌을 포함합니다. 둘 다 적으면 통산이 기준이며, 시즌으로 적지 않은 나머지는 이전 합계 한 줄이 됩니다. 통산을 비우면 적은 시즌만 합칩니다.'],
       ['기록','리그·그해 구단','리그는 1군 또는 퓨처스(비우면 1군). 그해 구단은 그 시즌 소속(비우면 지금 구단). 한 해에 두 구단이면 구단마다 한 줄.'],
+      ...rsStaffGuide(),
       ['공통','예시','예시 행은 가상 인물입니다. 지우고 쓰세요.']]};
 }
 /* 간단 양식 (owner 12-09, stage 3): names + basic counting stats only; ratings are left to the auto estimate. The first sheet

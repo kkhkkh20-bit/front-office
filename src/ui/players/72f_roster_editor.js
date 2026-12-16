@@ -9,7 +9,7 @@ const RSE_PAGE=50, RSE_UNDO=30, RSE_XLSX='application/vnd.openxmlformats-officed
 const RSE_POS=['C','1B','2B','3B','SS','LF','CF','RF','DH'];
 const RSE_LISTS={'겸업 진로':['이도류','투수','타자'],'겸업 수비 위치':RSE_POS,'특성 적용':['직접','추천'],병역:RS_MIL,등록:['정식','육성'],포지션:['P','SP','RP',...RSE_POS],투타:['우투우타','좌투좌타','우투좌타','좌투우타','우투양타','좌투양타'],외국인:['용병','아시아'],학력:['고졸','대졸'],역할:['타자','투수'],'다년 계약':['Y','N']};
 /* club columns that roster files do not change (shown for reference) */
-const RSE_CLUB_LOCK=['id','연고지','수용 인원','모기업'];
+const RSE_CLUB_LOCK=['id','연고지','수용 인원'];
 const rseKey=t=>(RSE_TABS.find(x=>x[0]===t)||RSE_TABS[0])[2];
 function rseSheet(s,t){ const k=rseKey(t||s.tab); if(!Array.isArray(s.sheets[k])||!s.sheets[k].length)s.sheets[k]=[[]]; return s.sheets[k]; }
 const rseHead=sh=>(sh[0]||[]).map(exlText);

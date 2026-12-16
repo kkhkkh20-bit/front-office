@@ -160,9 +160,12 @@ function rseHeritageView(s,k){
   const item=i=>{
     const r=sheet[i], val=c=>exlText(r[head.indexOf(c)]);
     const title=icon?[val('이름')||'새 인물',val('등번호')?val('등번호')+'번':'',val('영구결번')==='예'?'영구결번':'']:[val('연도')||'새 연혁',val('우승 구분'),val('내용')];
+    // A preset figure (인물 id) keeps its number, flags and tier; only its text changes.
+    const preset=icon&&!!val(RS_ICON_ID);
     const fields=RS_HERITAGE[k].slice(1).map(label=>{
-      const j=head.indexOf(label), v=val(label), data=`data-rsh-input="${k}:${i}:${j}" aria-label="${label}"`;
-      if(j<0)return '';
+      const j=head.indexOf(label), v=val(label), lock=preset&&!['이름','포지션','활동 기간','소개'].includes(label);
+      const data=`data-rsh-input="${k}:${i}:${j}" aria-label="${label}"${lock?' disabled':''}`;
+      if(j<0||label===RS_ICON_ID)return '';
       const choices=pick[label], number=['연도','결번 연도','등번호'].includes(label);
       const inp=choices?`<select ${data}><option value="">${label==='우승 구분'?'일반 연혁':label==='구분'?'기본 (레전드)':'기본 (아니오)'}</option>${[...new Set([...choices,...(v?[v]:[])])].map(x=>`<option${x===v?' selected':''}>${esc(x)}</option>`).join('')}</select>`:
         ['소개','내용'].includes(label)?`<textarea rows="2" ${data} maxlength="180">${esc(v)}</textarea>`:`<input ${data} ${number?'inputmode="numeric"':''} value="${esc(v)}">`;
@@ -172,7 +175,7 @@ function rseHeritageView(s,k){
       <div class="rse-fields">${fields}</div><button class="btn small" data-a="rseHeritageRow" data-v="${k}:${i}">${icon?'인물':'연혁'} 삭제</button></details>`;
   };
   return `<details class="rse-special rsh-box" data-rsh="${k}"><summary>${l} ${rows.length}${icon?'명':'건'}</summary>
-    <p class="small muted">${icon?'영구결번을 예로 지정한 번호만 비워 둡니다. 교류를 켜면 게임 속 인터뷰와 행사에 참여할 수 있습니다.':'시작 전 기록을 추가하면 이 구단의 기본 역사와 결번을 대체합니다. 우승 연도 칸과 같은 기록은 한 번만 셉니다.'}</p>
+    <p class="small muted">${icon?'영구결번을 예로 지정한 번호만 비워 둡니다. 교류를 켜면 게임 속 인터뷰와 행사에 참여할 수 있습니다. 기본 인물은 이름·포지션·활동 기간·소개를 고칠 수 있고, 인물을 추가하거나 삭제하면 이 구단 인물 전체를 새로 정합니다.':'시작 전 기록을 추가하면 이 구단의 기본 역사와 결번을 대체합니다. 우승 연도 칸과 같은 기록은 한 번만 셉니다.'}</p>
     ${icon?`<div class="small" role="status" data-rsh-alert>${rseIconAlert(s)}</div>`:''}
     <button class="btn small" data-a="rseHeritageRow" data-v="${k}:0">+ ${icon?'인물':'연혁'} 추가</button>${rows.map(item).join('')}</details>`;
 }
@@ -181,6 +184,9 @@ A.rseHeritageRow=function(v){
   const {sheet,head,tid,owns}=ctx, box=document.querySelector('[data-rsh="'+k+'"]');
   if(!box||i!==0&&!owns(i))return;
   s.sheets[k]=sheet;rseSnapMany(s,[k]);
+  // Adding or removing a person makes this club's list the whole set, so its rows stop naming preset figures.
+  const idc=head.indexOf(RS_ICON_ID);
+  if(k==='구단인물'&&idc>=0)for(let r=1;r<sheet.length;r++)if(owns(r))sheet[r][idc]='';
   if(i===0)sheet.splice(1,0,head.map(c=>c==='구단 번호'?tid:''));
   else sheet.splice(i,1);
   rseTouched(s);
@@ -196,7 +202,7 @@ document.addEventListener('input',e=>{
   const el=e.target, data=el.dataset?.rshInput;
   if(!data||!UI.title||UI.sstep!=='rsedit')return;
   const [k,i,j]=data.split(':'), s=UI.rse, ctx=rseHeritageScope(s,k);
-  if(!ctx||!ctx.owns(+i)||!RS_HERITAGE[k].slice(1).includes(ctx.head[j]))return;
+  if(!ctx||!ctx.owns(+i)||!RS_HERITAGE[k].slice(1).includes(ctx.head[j])||ctx.head[j]===RS_ICON_ID)return;
   const {sheet,head}=ctx, row=sheet[i];
   if(el.dataset.rshEdited!=='1'){rseSnapMany(s,[k]);el.dataset.rshEdited='1';}
   row[j]=el.value;rseTouched(s);

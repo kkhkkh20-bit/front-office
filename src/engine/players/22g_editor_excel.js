@@ -35,9 +35,15 @@ const EXL_CLUB=[
   ['cap','수용 인원','현재 좌석 수. 확인용.'],
   ['c1','주색','#RRGGBB'],
   ['c2','보조색','#RRGGBB'],
-  ['parent','모기업','확인용.'],
-  ['logo','로고','로고 그림 파일 이름(예: 여우.png). 엑셀과 그림 파일을 zip 하나로 묶어 올리면 그 로고를 씁니다. 없음이면 기본 로고로 되돌립니다. 빈칸은 그대로.']
+  ['parent','모기업','모기업(독립 구단은 투자사) 이름 2~20자. 빈칸은 그대로.'],
+  ['logo','로고','로고 그림 파일 이름(예: 여우.png). 엑셀과 그림 파일을 zip 하나로 묶어 올리면 그 로고를 씁니다. 없음이면 기본 로고로 되돌립니다. 빈칸은 그대로.'],
+  // cafe 12-16: the club editor's identity and ownership fields. New columns go last so older files keep their layout.
+  ['nick','별칭','10자 이내(예: 코메츠). 구단명을 따로 적지 않았으면 화면에는 연고지와 별칭을 함께 씁니다. 빈칸은 그대로.'],
+  ['c3','바탕색','#RRGGBB'],
+  ['pHealth','모기업 재무 건전성','20~95 정수. 낮으면(60 이하) 매각·경영 위기 사건이, 높으면(50 이상) 다른 구단 인수 사건이 생길 수 있습니다.'],
+  ['owner','구단주 성향',Object.values(OWNER).map(o=>o.label).join('·')+' 중 하나.']
 ];
+const exlOwnerKey=v=>Object.hasOwn(OWNER,v)?v:Object.keys(OWNER).find(k=>OWNER[k].label===v);
 const EXL_STAT=['이름','구단','연도','리그','역할','경기','타석','아웃','안타','홈런','타점','실점','자책점','삼진'];
 function exlStaffColumns(){
   const labels={...PATCH_STAFF.mgr,...PATCH_STAFF.scout,
@@ -427,12 +433,14 @@ function exlPlayerCells(p){
     ...Object.fromEntries(Object.keys(EDR_RL).flatMap(k=>[['r.'+k,p.r?.[k]],['twr.'+k,p.tw?.r?.[k]]]))};
 }
 function exlClubCells(t){
-  const [c1,c2]=tpal(t), stadium=t.stad;
+  const [c1,c2,c3]=tpal(t), stadium=t.stad;
   // Stadium helpers can initialize legacy fields even in a read.
   t.stad=stadium&&{...stadium};
   try{
+    // 모기업 shows the name the club editor edits (ownershipView), not a stale preset field.
+    const own=G.ownership?.clubs?.[t.id]?.parent, par=own||ownershipParent(t);
     return {id:t.id,disp:tfull(t),abbr:tnick(t),city:t.city,stad:stadName(t.id),cap:stadCap(t.id),c1,c2,
-      parent:G.ownership?.clubs?.[t.id]?.parent?.name??t.parent??(t.indie?'독립 구단':''),logo:exlImageName('club:'+t.id)};
+      parent:par.name,logo:exlImageName('club:'+t.id),nick:t.nick,c3:t.logo?.c3||c3,pHealth:Math.round(par.health),owner:OWNER[t.owner]?.label||''};
   }finally{
     if(stadium===undefined)delete t.stad;
     else t.stad=stadium;
@@ -668,8 +676,11 @@ function exlClubEdit(id,input,old){
   const patch={};
   for(const [k,v] of Object.entries(input)){
     if(exlText(old[k])===v||k==='id')continue;
-    if(['city','cap','parent'].includes(k))return `${EXL_CLUB.find(c=>c[0]===k)[1]}은(는) 확인용입니다.`;
-    if(k!=='stad')patch[k]=v;
+    if(['city','cap'].includes(k))return `${EXL_CLUB.find(c=>c[0]===k)[1]}은(는) 확인용입니다.`;
+    // Files saved before 12-16 wrote 독립 구단 for an independent club whose ownership record did not exist yet.
+    if(k==='parent'){ if(!(v==='독립 구단'&&G.teams[id]?.indie))patch.pName=v; }
+    else if(k==='owner'){ const key=exlOwnerKey(v); if(!key)return '구단주 성향은 '+Object.values(OWNER).map(o=>o.label).join('·')+' 중 하나로 적어 주세요.'; patch.owner=key; }
+    else if(k!=='stad')patch[k]=v;
   }
   const r=edrTeam(id,patch);
   if(r.err)return r.err;
