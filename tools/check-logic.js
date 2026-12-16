@@ -40702,6 +40702,37 @@ T('[12-16 국내 영입 잔액] 독립리그 선수와 육성 계약할 때도 �
 T('[12-16 국내 영입 잔액] AI도 미지명 신인의 육성 계약으로 이적자금을 초과할 수 없다',()=>unsigned1216('try-ud',true));
 T('[12-16 국내 영입 잔액] 겨울 트라이아웃은 결산 뒤 열린 다음 해 예산으로 심사한다',()=>unsigned1216('try-winter'));
 T('[12-16 국내 영입 잔액] 결산 전 미지명 신인의 다음 해 계약은 올해 잔액을 쓰지 않는다',()=>unsigned1216('try-early'));
+T('[12-16 스태프 능력치] AI 코치 시장 판단(월간 영입·경쟁 구단·입찰)은 화면 비교값(그 구단에서 일할 지도+육성, 감독 사단 +6)으로 본다: 사단 코치를 화면상 더 못한 후보로 바꾸지 않음, 세계 생성 중엔 예전 값',()=>{ fresh(); const r0=__rngCalls();
+  const ai=G.teams.map(t=>t.id).filter(id=>id!==G.user); let n=0;
+  for(const tid of ai){ const C=G.coach[tid]; for(const c of (G.cmarket||[]).slice(0,40)){ const cur=C[c.role]; if(!cur||cur.sisAway)continue;
+    const scr=(effC({...c,clan:null},tid,'sk',1)+effC({...c,clan:null},tid,'dv',1))-(effC(cur,tid,'sk',1)+effC(cur,tid,'dv',1));
+    ok(cmValAt(c,tid,c.role,1)-cmValAt(cur,tid,c.role)===scr,'AI 비교값이 화면 비교값과 다름 '+tid+c.role); n++; } }
+  ok(n>100,'비교 수 '+n); ok(cmValAt(null,ai[0],'bc')===80,'빈자리 값');
+  /* a clan incumbent: raw sk+dv says +10 (old rule hires), the screen says -2 (clan +6 on 지도 and 육성; -6 under an ego-heavy manager) */
+  let done=false; for(const tid of ai){ if(done)break; const m=G.mgr[tid]; if(!m||m.interim)continue; const C=G.coach[tid];
+    for(const c of (G.cmarket||[])){ const cur=C[c.role]; if(!cur||staffPending(cur)||c.sk<40||c.dv<40)continue; const keep=JSON.stringify(cur);
+      Object.assign(cur,{sk:c.sk-5,dv:c.dv-5,yrs:0,clan:null}); if(!cmMarketCanHire(tid,c,cur,true)){ Object.assign(cur,JSON.parse(keep)); continue; }
+      ok(cmVal(c)-cmVal(cur)===10,'준비: 원값 차이 10');
+      cur.clan=m.id; const exp=10-12-((m.ego||0)>=70?4:0); ok(cmValAt(c,tid,c.role,1)-cmValAt(cur,tid,c.role)===exp,'사단 코치 화면 비교값 '+exp+'이 아님');
+      ok(!cmMarketCanHire(tid,c,cur,true),'AI가 사단 코치를 화면상 더 못한 후보로 바꾸려 함');
+      ok(!cmChallenge(tid,c,true)||cmChallenge(tid,c,true).role!==c.role,'경쟁 구단 목록이 화면 비교값과 다른 자리를 노림');
+      WORLD_BUILD++; try{ ok(cmValAt(c,tid,c.role,1)-cmValAt(cur,tid,c.role)===10,'세계 생성 중에는 예전 원값(새 게임 세계 동일)'); }finally{ WORLD_BUILD--; }
+      cur.clan=null; ok(cmMarketCanHire(tid,c,cur,true),'사단이 아니면 같은 후보를 데려감');
+      Object.assign(cur,JSON.parse(keep)); for(const k of Object.keys(cur))if(!(k in JSON.parse(keep)))delete cur[k]; done=true; break; } }
+  ok(done,'사단 코치 비교 자리 없음');
+  /* another role (89e): the role's own values, same club adjustment */
+  const tid=ai[1], c=(G.cmarket||[]).find(x=>x.role!=='bc'); if(c){ const v=cRoleSkDv0(c,'bc'), x={...c,...v,role:'bc',clan:null}; ok(cmValAt(c,tid,'bc',1)===effC(x,tid,'sk',1)+effC(x,tid,'dv',1),'다른 보직 비교값'); }
+  ok(__rngCalls()===r0,'주 난수 변화');
+});
+T('[12-16 스태프 능력치] coachToolMult 범위 .85~1.18 유지: 지도값(coachToolV)이 25~90이라 범위 끝에 닿지 않고, 최고·최저 코치진도 .85~1.175 안 (측정 tools/measure-coach-mult-1216.cjs)',()=>{ fresh(); const r0=__rngCalls();
+  ok(String(coachToolMult).includes('clamp(1+(coachToolV(p,k)-55)/200,.85,1.18)'),'범위·기울기 변경(12-16 결정: 유지)');
+  let n=0; for(const p of Object.values(G.players)){ if(p.team==null||p.retired)continue; for(const k of Object.keys(p.r)){ const v=coachToolV(p,k); ok(v>=25&&v<=90,'지도값 범위 밖 '+p.id+k+' '+v); ok(Math.abs(coachToolMult(p,k)-(1+(v-55)/200))<1e-12,'범위 끝에 닿음 '+p.id+k); n++; } if(n>3000)break; } ok(n>1000,'표본');
+  const C=Object.values(coachesOf(G.user)).filter(Boolean), keep=C.map(c=>c.ab), P=playersOf(G.user);
+  try{ for(const [val,lo,hi] of [[90,1.1,1.175],[25,.85,.9]]){ C.forEach(c=>{ c.ab=Object.fromEntries(Object.keys(cAb(c)).map(k=>[k,val])); });
+      const M=P.flatMap(p=>Object.keys(p.r).map(k=>coachToolMult(p,k))); ok(M.every(x=>x>=.85-1e-12&&x<=1.175+1e-12),'코치진 '+val+' 범위 밖 '+Math.min(...M)+'~'+Math.max(...M)); ok(M.some(x=>x>=lo&&x<=hi),'코치진 '+val+' 효과가 끝 근처에 없음'); }
+  } finally { C.forEach((c,i)=>{ c.ab=keep[i]; }); }
+  ok(__rngCalls()===r0,'주 난수 변화');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
