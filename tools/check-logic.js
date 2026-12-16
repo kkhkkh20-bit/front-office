@@ -42665,6 +42665,7 @@ T('[12-16 레전드] AI끼리 거래·삼각·방출·덤프에서 보호 선수
   if(out.length){ const x=out[0]; ok(!tradeClubProtected(x)&&tradeClubProtected0(x)&&!legHold(x)&&legBlLv(x,A)>=1,'예외로 풀린 선수에 반발 없음'); }
   t.cash=cash0; ok(all.every(x=>!legOutOk(x,A)),'위기가 아닌데 예외');
   const U0=G.user; G.user=A; try{ t.cash=-99999; ok(!legOutOk(p,A),'우리 구단에 예외 적용'); } finally{ G.user=U0; t.cash=cash0; }
+});
 T('[12-16 스태프 끔] 끄면 모든 구단 감독·코치·의료진·프런트 효과가 같은 중립값(사용자=AI), 다시 켜면 원래 값, 전환은 난수 미사용',()=>{
   fresh(); if(!G.medSt)medInit(); ok(!staffOff(),'기본은 켜짐');
   ok(G.teams.every(t=>mgrFx(t.id)===mgrOf(t.id)),'켜짐: 효과 쪽 감독은 실제 감독 그대로');
