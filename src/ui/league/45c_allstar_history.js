@@ -21,7 +21,7 @@ function awardHistView(){ const R=[...awardHistoryRows(),...rsAwardHistory()]; i
   const ggN=k=>k.startsWith('OF')?'외야수':k==='P'?'투수':POSK[k];
   const row=(o,i)=>o.rs?rsAwardHistoryView(o,i):`<details class="awh-y"${i===0?' open':''}><summary><b class="awh-yr">${o.y}</b><span>MVP ${nm(o.mvp,o.y)}</span><span>신인왕 ${nm(o.roy,o.y)}</span><span>한국시리즈 MVP ${nm(o.ps&&o.ps.ks,o.y)}</span><span>올스타전 ${o.as&&o.as.game?`${o.as.game.hs}:${o.as.game.as}${o.as.game.mvp?` · MVP ${esc(o.as.game.mvp.n)}`:''}`:o.as?'명단 발표':'-'}</span></summary>
     <div class="awh-b">${o.gg?`<div><div class="eyebrow">골든글러브</div>${o.gg.map(x=>`<p class="small${x.t===G.user?' me':''}"><b>${ggN(x.k)}</b> ${nm(x,o.y)}</p>`).join('')}</div>`:''}
-    ${o.ps?`<div><div class="eyebrow">포스트시즌 시리즈 MVP</div>${['wc','spo','po','ks'].filter(k=>o.ps[k]).map(k=>`<p class="small"><b>${esc(ROUNDK[k])}</b> ${nm(o.ps[k],o.y)}</p>`).join('')}</div>`:''}
+    ${o.ps?`<div><div class="eyebrow">포스트시즌 시리즈 MVP</div>${PS_RD_ALL.filter(k=>o.ps[k]).map(k=>`<p class="small"><b>${esc(psRoundName(k,o.y))}</b> ${nm(o.ps[k],o.y)}</p>`).join('')}</div>`:''}
     ${o.as?`<div><div class="eyebrow">올스타 베스트12 ${o.as.hrd?`· 홈런 더비 ${esc(o.as.hrd[1])}`:''}</div>${ASG_SIDES.map(s=>`<p class="small"><b>${s}</b> ${(o.as.st[s]||[]).map(x=>`${asgSlotName(x.slot)} ${esc(x.name)}`).join(' · ')||'-'}</p>`).join('')}<button class="btn small" data-a="leagueEvents" data-v="${o.y}">올스타 명단</button></div>`:''}
     ${o.mvp||o.gg?`<div><button class="btn small" data-a="awOpen" data-v="${o.y}">시상 결과</button></div>`:''}</div></details>`;
   return csec('시상·올스타 역대',`<p class="small muted">해마다 MVP·신인왕·골든글러브·포스트시즌 MVP·올스타(베스트12·올스타전·홈런 더비). 이 업데이트 전 시즌은 남아 있는 기록만 보입니다.</p><div class="awh">${R.map(row).join('')}</div>`); }

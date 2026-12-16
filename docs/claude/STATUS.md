@@ -89,26 +89,6 @@
 
 - [Records](review2-records-1213.md) [Inbox](inbox-1213.md) [Affinity](affinity-1212.md).
 
-## long-save-crash-1212-ready
-
-- Cafe 12-12 iPhone inbox crash (75-season save): streamed autosave, render memos, 20-season pitch ledgers. Spike 701-796 -> 248-268 MB, click 204-261 ms at 4x. `long-save-crash-1212.md`.
-
-## kit-crest-1212-ready
-
-- [Gallery & checks](kit-crest-1212/README.md) 6ba6f7d6d on 525e42ea7 passed. Three known 12-11 failures.
-
-## cash-display-1212-ready
-
-- [Finances and renewals](HANDOFF.md#finance-1215).
-
-## war-drs-1212-ready
-
-- [WAR by DRS](war-drs-1212.md) a6948ceb. Prior * retained. DRS + load passed. Known main failures. Same RNG.
-
-## sal-grv-ext-1212-ready
-
-- 187a92b6b → 0aaf65ad9. Signed raises ease user/AI pay grievances at once. Mail explains. Checks in HANDOFF.md.
-
 ## delegate-defaults-1213-ready
 
 - [Easy delegation](delegate-defaults-1213.md) AI rules. Blocks 22→0 in 3×5 seasons. Same output.
