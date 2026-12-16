@@ -156,7 +156,7 @@ function ovwPrune(){ if(!G||!Array.isArray(G.ovw)||!G.ovw.length)return 0; let n
 /* The toast button for a full-list answer: only when the message is the current full reason of that list (so it never shows while a slot is free) */
 function watchFullAct(msg){ if(!msg)return null; const o=ovwFullWhy(); if(o&&msg===o)return {l:`해외 리그 ${ovwCount()}명 보기`,a:'obsOpen',v:'ow'}; const f=typeof fwatchFullWhy==='function'?fwatchFullWhy():''; if(f&&msg===f)return {l:`외국인 ${(G.fwatch||[]).length}명 보기`,a:'obsOpen',v:'fo'}; return null; }
 /* All watch lists, stale ids out. full: also amateur members (load only; daily skips that heavier pass). No RNG, idempotent. */
-function watchListPrune(full){ let n=0; for(const f of [ovwPrune,()=>typeof fwatchPrune==='function'?fwatchPrune():0,()=>typeof pwatchPrune==='function'?pwatchPrune():0,()=>full&&typeof amFollowPrune==='function'?amFollowPrune():0])try{ n+=f()||0; }catch(e){} return n; }
+function watchListPrune(full){ let n=0; for(const f of [ovwPrune,()=>typeof fwatchPrune==='function'?fwatchPrune():0,()=>typeof pwatchPrune==='function'?pwatchPrune():0,()=>full&&typeof amFollowPrune==='function'?amFollowPrune():0,()=>typeof shortlistPrune==='function'?shortlistPrune():0])try{ n+=f()||0; }catch(e){} return n; }
 /* 대상 찾기: 시장 후보(mkt) · 해외파 기록(abr: KBO 출신 외국인·관찰했던 후보) · 해외 후보군(pool) */
 function ovqTarget(id){ const s=String(id); const p=G.players[id]; if(p&&p.foreign&&p.team==null&&(G.fmarket||[]).includes(p.id))return {k:'mkt',p,id:p.id,name:p.name,kind:p.foreign};
   const a=(G.abroad||[]).find(x=>String(x.id)===s&&(x.foreign||x.cand)&&!x.back&&x.end==null&&x.fr); if(a)return {k:'abr',a,id:a.id,name:a.name,kind:a.foreign||'용병'};

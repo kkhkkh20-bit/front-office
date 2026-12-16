@@ -29,8 +29,9 @@ function outgoingOfferAccepted(off){
   if(WORLD_BUILD)return true;
   if(offerBlockMsg(off,true))return false;
   const pk=pkNorm(off.pk);
-  return aiTradePackage(team(off.from),team(G.user),off.give,off.get,-(off.cash||0),
-    {y:pk.y,give:pk.get,get:pk.give}).ok;
+  const A=team(off.from), give=off.give, get=off.get, cash=-(off.cash||0), k={y:pk.y,give:pk.get,get:pk.give};
+  if(aiTradeReason(A,team(G.user),give.map(id=>G.players[id]),get.map(id=>G.players[id]),cash,k)===null)return false;
+  return tradeLegal({from:A.id,to:G.user,give,get,cash,pk:k},{path:'aiOffer',ntcAsk:true}).ok; /* 12-16: AI-AI gates, our side judged for fairness (16b TRADE_RULES.aiOffer) */
 }
 function aiOffer(){ return slotsHold(aiOfferRun); } /* 리그 자리표 열쇠는 한 번만(26_trade_ai slotsHold) */
 function aiOfferRun(){ const ts=G.teams.filter(x=>x.id!==G.user&&!tradeCool(x.id)) /* 막 거래한 구단은 30일 동안 새 제안을 하지 않는다 */.map(t=>({t,w:gmHeat(t.id)+R()*.8})).sort((a,b)=>b.w-a.w).slice(0,3);
@@ -48,10 +49,14 @@ function aiOfferFrom(t){if(!offerContactOk(t.id))return false; const U=team(G.us
   /* 실제 단장처럼 상대(우리)가 받아들일 만한 가장 아까운 쪽 조합을 내민다: 우리 평가로 내주는 가치의 .97배 이상 중 가장 작은 것. 예전에는 조건 안에서 우리에게 가장 이득인 조합을 골라 받은 제안이 늘 후했다.
      성적 압박이 큰 단장(gmHeat)만 조금 더 얹을 수 있다. 우리 쪽 이득이 그 한도를 넘는 조합은 만들지 않는다 */
   const hi=tgU*(1.08+Math.min(.12,Math.max(0,gmHeat(t.id))*.2))+.3;
-  for(let i=0;i<pool.length;i++){ const a=pool[i]; if(a.v<=cap&&a.u>=tgU*.97&&a.u<=hi&&a.u<bu&&aiTradeReason(t,U,[a.p],[tg.p])!==null&&!offerBlockMsg({from:t.id,give:[a.p.id],get:[tg.p.id]},true,true)){ best=[a]; bu=a.u; }
-    for(let j=i+1;j<pool.length;j++){ const b=pool[j]; const tv=a.v+b.v; const uv=stackIn([a.u,b.u]); if(tv<=cap&&uv>=tgU*.97&&uv<=hi&&Math.max(a.u,b.u)>=tgU*topRatio&&uv<bu&&aiTradeReason(t,U,[a.p,b.p],[tg.p])!==null&&!offerBlockMsg({from:t.id,give:[a.p.id,b.p.id],get:[tg.p.id]},true,true)){ best=[a,b]; bu=uv; } } }
+  /* 12-16 (GA: offer answers 37%->15% after 12-13): the delivery gate (outgoingOfferAccepted: both clubs accept, as in AI-AI deals) ran only on the one
+     stingiest package, after its contacts were recorded, so a failed pick sent nothing and still blocked every club for 10 days. Search only packages that
+     pass the same gate (same standard, RNG-free check) */
+  const sendOk=(g,c)=>outgoingOfferAccepted({from:t.id,give:g,get:[tg.p.id],...(c?{cash:-c}:{})});
+  for(let i=0;i<pool.length;i++){ const a=pool[i]; if(a.v<=cap&&a.u>=tgU*.97&&a.u<=hi&&a.u<bu&&aiTradeReason(t,U,[a.p],[tg.p])!==null&&!offerBlockMsg({from:t.id,give:[a.p.id],get:[tg.p.id]},true,true)&&sendOk([a.p.id])){ best=[a]; bu=a.u; }
+    for(let j=i+1;j<pool.length;j++){ const b=pool[j]; const tv=a.v+b.v; const uv=stackIn([a.u,b.u]); if(tv<=cap&&uv>=tgU*.97&&uv<=hi&&Math.max(a.u,b.u)>=tgU*topRatio&&uv<bu&&aiTradeReason(t,U,[a.p,b.p],[tg.p])!==null&&!offerBlockMsg({from:t.id,give:[a.p.id,b.p.id],get:[tg.p.id]},true,true)&&sendOk([a.p.id,b.p.id])){ best=[a,b]; bu=uv; } } }
   let oc=0; /* 돈 많은 구단은 모자란 만큼 현금을 얹는다(공략 방지: AI도 현금을 쓴다). 우리 쪽 평가로 모자란 몫만, 한 거래 10억까지 */
-  if(!best&&aiCashRich(t)){ const U0=team(G.user); for(const a of pool){ if(a.v>cap||a.u>=tgU*.97||a.u<tgU*.75)continue; const c=Math.min(CASH_FULL,cashFor(U0,tgU*.97-a.u)); if(!c||cashVal(U0,c)<tgU*.97-a.u-1e-9||c>(t.cash||0)-AI_CASH_BUF||aiTradeReason(t,U,[a.p],[tg.p],c)===null)continue; if(offerBlockMsg({from:t.id,give:[a.p.id],get:[tg.p.id],cash:-c},true,true))continue; if(!best||a.u+cashVal(U0,c)<bu){ best=[a]; bu=a.u+cashVal(U0,c); oc=c; } } if(best)best.cashOk=true; }
+  if(!best&&aiCashRich(t)){ const U0=team(G.user); for(const a of pool){ if(a.v>cap||a.u>=tgU*.97||a.u<tgU*.75)continue; const c=Math.min(CASH_FULL,cashFor(U0,tgU*.97-a.u)); if(!c||cashVal(U0,c)<tgU*.97-a.u-1e-9||c>(t.cash||0)-AI_CASH_BUF||aiTradeReason(t,U,[a.p],[tg.p],c)===null)continue; if(offerBlockMsg({from:t.id,give:[a.p.id],get:[tg.p.id],cash:-c},true,true)||!sendOk([a.p.id],c))continue; if(!best||a.u+cashVal(U0,c)<bu){ best=[a]; bu=a.u+cashVal(U0,c); oc=c; } } if(best)best.cashOk=true; }
   if(!best||!(best.cashOk||incomingOfferFair(best.map(x=>x.p.id),[tg.p.id])))return false;
   const reason=aiTradeReason(t,U,best.map(x=>x.p),[tg.p],oc);
   if(reason===null)return false;

@@ -42407,6 +42407,35 @@ T('[12-16 인터뷰] 옛 저장: 진행 중인 예전 형식 인터뷰(시즌 �
   const v=G.iv; ok(ivFxText(v.ans[0].fx)&&!/\\d/.test(ivFxText(v.ans[0].fx))&&ivFxWho(v.qs[1].opts[0])==='언론·감독','예전 답 효과 표시');
   const r0=__rngCalls(); ok(ivAnswer(0)&&v.done&&v.ans.length===2&&__rngCalls()===r0,'예전 인터뷰가 이어서 끝나지 않음'); ok(Array.isArray(G.ivTn)&&G.ivTn.length===1,'답 기록이 생기지 않음');
   ok(!G.ivGmHire&&!G.ivApp,'예전 결산 인터뷰가 취임 기록을 남김'); const day=G.day; G.ivNewsQ=G.ivNewsQ||[]; ok(G.ivNewsQ.some(x=>x.k==='season_end'&&x.day===day+1),'기사 예약'); });
+T('[12-16 관심 해제] 다른 구단일 때 관심 선수로 둔 선수가 우리 구단에 오면 관심 목록에서 빠지고, 우리 선수 화면에는 목록에 있을 때만 관심 해제 버튼',()=>{ fresh(); const r0=__rngCalls();
+  const tid=otherT(), O=Object.values(G.players).filter(p=>p.team===tid&&!p.foreign&&!p.prospect), a=O[0], b=O[1], m=domestic(G.user)[0];
+  ok(a&&b&&m,'대상 선수'); G.shortlist=[a.id,b.id]; G.pwatch=[];
+  ok(shortlistPrune()===0&&G.shortlist.length===2,'다른 구단 선수는 그대로');
+  a.team=G.user; /* 트레이드·FA로 우리 구단 합류 */
+  ok(watchListPrune()>=1&&!G.shortlist.includes(a.id)&&G.shortlist.includes(b.id),'매일 정리에서 우리 선수만 빠짐 '+G.shortlist);
+  ok(shortlistPrune()===0&&G.shortlist.join()===String(b.id),'멱등');
+  G.shortlist=[m.id,b.id,m.id]; watchListPrune(true); ok(G.shortlist.join()===String(b.id),'불러올 때도 정리(옛 저장) '+G.shortlist);
+  const u0=G.unemp; G.unemp={k:'test'}; G.shortlist=[m.id]; ok(shortlistPrune()===0&&G.shortlist[0]===m.id,'야인일 때는 건드리지 않음'); G.unemp=u0;
+  const src=__src1122('src/ui/market/23_trade_compare.js'), act=__src1122('src/ui/actions/40f_actions_fa_misc.js');
+  ok(src.includes("if((G.shortlist||[]).includes(p.id)||(G.pwatch||[]).includes(p.id))M.push({a:'watchOff',v:p.id,l:'관심 해제'"),'우리 선수 화면: 목록에 있을 때만 관심 해제 버튼');
+  const own=src.indexOf("if(p.team===G.user&&!G.unemp"), other=src.indexOf("} else if(p.team!=null&&p.team!==G.user"), w=src.indexOf("a:'watchOff'");
+  ok(own>=0&&w>own&&w<other,'버튼은 우리 선수 쪽 메뉴에');
+  const i0=act.indexOf('watchOff(v){'), i1=act.indexOf('renderSheet(); }',i0)+16; ok(i0>=0&&i1>i0,'watchOff 동작 정의');
+  const A0={}; new Function('A','G','amFollowing','amUserFollow','toast','save','render','renderSheet','Object.assign(A,{'+act.slice(i0,i1)+'});')(A0,G,()=>false,()=>{},()=>{},()=>{},()=>{},()=>{});
+  G.shortlist=[m.id,b.id]; G.pwatch=[m.id]; A0.watchOff(String(m.id)); ok(G.shortlist.join()===String(b.id)&&!G.pwatch.length,'관심 해제 동작');
+  ok(__rngCalls()===r0,'주 난수');
+});
+T('[12-16 트레이드 제안] AI가 우리에게 보내는 제안은 발송 관문(양 구단 수락)을 지나는 묶음 중에서 고르고, 관문에서 모두 걸리면 보내지도 연락 기록(10일 공백)을 남기지도 않는다',()=>{ fresh();
+  ok(tradeOpen(),'트레이드 기간');
+  const keep=outgoingOfferAccepted, AI=G.teams.filter(t=>t.id!==G.user&&!t.indie); let gate=0;
+  const reset=()=>{ G.offers=[]; G.offerContact={}; G.offSeen={}; };
+  try{ outgoingOfferAccepted=()=>{ gate++; return false; };
+    for(let k=0;k<20&&!gate;k++)for(const t of AI){ reset(); const r=slotsHold(()=>aiOfferFrom(t)); ok(r===false&&!(G.offers||[]).length,'관문에서 걸린 제안이 나감 '+t.id); ok(!Object.keys(G.offerContact).length,'보내지 않은 제안이 연락 기록을 남김(모든 구단 10일 공백) '+t.id); }
+  } finally { outgoingOfferAccepted=keep; }
+  ok(gate>0,'관문을 후보 고르기에서 쓰지 않음');
+  let sent=0; for(let k=0;k<20&&!sent;k++)for(const t of AI){ reset(); slotsHold(()=>aiOfferFrom(t)); for(const o of G.offers||[]){ sent++; ok(keep(o)&&!offerBlockMsg(o),'관문을 못 지나는 제안이 발송됨 '+JSON.stringify(o)); } }
+  ok(sent>0,'관문을 지나는 제안이 하나도 나오지 않음');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
