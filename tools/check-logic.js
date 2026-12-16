@@ -40806,6 +40806,7 @@ T('[12-16 저장 화면] Google 로그인에 성공하면 클라우드 저장이
     ok(at>0&&pos.every(p=>p>0)&&pos[0]<pos[1]&&pos[1]<pos[2],k+' ⋯ 메뉴: 내보내기·복원 지점·삭제 '+pos);
     const m=row.indexOf('data-a="'+main+'" data-v="1"'); ok(m>0&&m<at,k+' 이어하기는 ⋯ 밖의 주 버튼');
   }
+});
 const CV1216=(o={})=>{ fresh(); const y=G.year, u=G.user, C=G.coach[u]; if(o.next){ G.day=KD(11,6); G.last={y}; } for(const k of CKEYS)ok(C[k]&&C[k].sal>0,'setup: 핵심 코치 자리가 차 있음 '+k);
   const med=a=>{ const s=[...a].sort((x,y)=>x-y), m=s.length>>1; return s.length%2?s[m]:(s[m-1]+s[m])/2; };
   const left={}; if(!o.full){ for(const k of ['pc','bc']){ const c=C[k]; c.from=u; c.fromY=(o.next?y:y-1); c.yrs=0; G.cmarket=(G.cmarket||[]).concat(c); left[k]=c; C[k]=null; } left.fm=C.fm; C.fm=null; /* 투수·타격 코치는 계약 만료로 시장에, 2군 감독은 은퇴(직전 담당자를 찾을 수 없음) */ }
