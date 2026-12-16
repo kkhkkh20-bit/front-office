@@ -61,7 +61,9 @@ const ovpWk=()=>{ const o=dobj(G.day); return o.m>=10?G.year:G.year-1; }; /* 겨
 /* 저장할 때 0인 값은 빼므로 읽을 때 채운다(OPS·ERA 계산에 빈 값이 없게) */
 const OVP_ZB=['g','pa','ab','h','d','tr','hr','bb','hbp','so','sb','sf'], OVP_ZP=['g','outs','h','hr','bb','hbp','so','er'];
 const ovpFill=(h,isP)=>{if(h.g==null){const n=isP?h.outs||0:h.pa||0;h.g=n?Math.max(1,Math.round(n/(isP?(h.rp?3.5:17):4.1))):0;} for(const k of isP?OVP_ZP:OVP_ZB)if(h[k]==null)h[k]=0; return h; };
-const ovpLineE=(h,y)=>{ const o={y,l:h.lvl}; for(const k of (h.sim?['sim','stint','c','g','pa','ab','h','d','tr','hr','bb','hbp','so','sb','outs','er','r','rbi','bf','sf','rp','w','l']:['stint','c','g','pa','ab','h','d','tr','hr','bb','hbp','so','sb','outs','er','sf']))if(h[k]||((k==='c'||k==='stint')&&h[k]!=null))o[k]=h[k]; return o; };
+const ovpLineE=(h,y)=>{ const o={y,l:h.lvl}; for(const k of (h.sim?['sim','stint','c','g','pa','ab','h','d','tr','hr','bb','hbp','so','sb','outs','er','r','rbi','bf','sf','rp','w','lo','gs','sv','hld','cs','sh']:['stint','c','g','pa','ab','h','d','tr','hr','bb','hbp','so','sb','outs','er','sf']))if(h[k]||((k==='c'||k==='stint')&&h[k]!=null)||(h.sim&&h[k]===0&&OVP_SIMK.includes(k)))o[k]=h[k]; return o; };
+/* stat-lines 12-16: a simulated line keeps its starts/decisions even at 0 (a missing one means a line made before they were counted: lineFill) */
+const OVP_SIMK=['gs','w','lo','sv','hld','cs','sh']; /* lo = losses (l is the league) */
 /* 선수 → 후보군 한 줄(능력·성향·지난 기록만) */
 function ovpE(p,lines){ const e={i:p.id,n:p.name,k:p.foreign==='아시아'?1:0,na:p.nat,o:p.orig,P:p.isP?1:0,a:p.age,r:Object.assign({},p.r),pt:Math.round(p.pot*10)/10,th:p.th,bt:p.bt,ad:p.adapt,sx:p.sx||0,m:p.mlbG||0,l:(lines[lines.length-1]||{}).l||p.prevLvl,L:ovsKeepSeasons(lines,OVP.keep)};
   if(p.race)e.race=p.race;

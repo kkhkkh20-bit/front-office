@@ -96,19 +96,19 @@ function ovDetailH(d,S,base){
   return cols.map(col=>`<div class="pf-attribute-column">${col.map(name=>{ const g=D.groups.find(g=>g[0]===name), rows=g?g[1].map(row).join(''):''; return rows?`<section class="pf-attribute-group" data-group="${name}"><h3>${name}</h3>${rows}</section>`:''; }).join('')}</div>`).join(''); }
 /* Season lines in the domestic season-table columns; a mid-season move (l.x) is one row with both clubs. */
 const OV_SUMK=['g','gs','pa','ab','h','d','tr','hr','r','rbi','sb','cs','bb','hbp','sf','sh','so','outs','er','w','l','sv','hld'];
-function ovLineSum(l,isP){ const P=ovsParts(l).map(h=>ovpFill({...h,y:l.y,lvl:h.lvl??h.l??l.lvl??l.l},isP)); if(P.length<2)return P[0]||l; const h={...P[0]}; delete h.x; for(const k of OV_SUMK){ if(P.every(x=>Number.isFinite(x[k])))h[k]=P.reduce((n,x)=>n+x[k],0); else delete h[k]; } return h; }
+function ovLineSum(l,isP,id){ const P=ovsParts(l).map(h=>{ const q=ovpFill({...h,y:l.y,lvl:h.lvl??h.l??l.lvl??l.l},isP); return id!=null?lineFill(q,isP,lineKey(id,q)):q; }); /* stat-lines 12-16: starts, decisions, runs/RBI a summary line lacks (lineFill) */ if(P.length<2)return P[0]||l; const h={...P[0]}; delete h.x; for(const k of OV_SUMK){ if(P.every(x=>Number.isFinite(x[k])))h[k]=P.reduce((n,x)=>n+x[k],0); else delete h[k]; } return h; }
 function ovLineClub(l){ return ovsParts(l).map(x=>{ const lv=x.lvl??x.l??l.lvl??l.l, lg=ovlKey(lv), nm=x.c!=null&&OVL_C[lg]?ovlNm(lg,x.c):''; return `${esc(ovsLvlL(lv))}${nm?` <span class="small muted">${ovqTeamBtn(lv||lg,x.c,nm,l.y)}</span>`:''}`; }).join(' / '); }
 function ovSeasonT(d){
   const isP=d.isP, L=d.lines||[]; if(!L.length)return '<p class="small muted keep">공개된 시즌 기록이 없습니다.</p>';
   const n=(h,k,f)=>Number.isFinite(h[k])?(f?f(h[k]):h[k]):'-';
-  const rows=L.slice().reverse().map(l=>{ const h=ovLineSum(l,isP), y=`<td>${l.y}${l.live?' <span class="small muted">진행 중</span>':''}</td><td class="wps-lc">${ovLineClub(l)}</td>`;
+  const rows=L.slice().reverse().map(l=>{ const h=ovLineSum(l,isP,d.e.i), y=`<td>${l.y}${l.live?' <span class="small muted">진행 중</span>':''}</td><td class="wps-lc">${ovLineClub(l)}</td>`;
     if(isP){ const r=pRate({outs:h.outs||0,er:h.er||0,h:h.h||0,bb:h.bb||0,so:h.so||0}), o=h.outs>0; return `<tr${l.live?' class="live"':''}>${y}<td class="key">${o?r.era.toFixed(2):'-'}</td><td>${n(h,'g')}</td><td>${n(h,'gs')}</td><td>${n(h,'outs',ipStr)}</td><td>${n(h,'w')}</td><td>${n(h,'l')}</td><td>${n(h,'sv')}</td><td>${n(h,'hld')}</td><td>${n(h,'so')}</td><td>${n(h,'bb')}</td><td>${n(h,'h')}</td><td>${n(h,'hr')}</td><td>${o?r.whip.toFixed(2):'-'}</td><td>${o?r.k9.toFixed(1):'-'}</td><td>${o?r.bb9.toFixed(1):'-'}</td></tr>`; }
     const ok=h.ab>0, r=ok?bRate(h):null; return `<tr${l.live?' class="live"':''}>${y}<td class="key">${ok?fmt3(r.ops):'-'}</td><td>${n(h,'g')}</td><td>${n(h,'pa')}</td><td>${ok?fmt3(r.avg):'-'}</td><td>${ok?fmt3(r.obp):'-'}</td><td>${ok?fmt3(r.slg):'-'}</td><td>${n(h,'h')}</td><td>${n(h,'d')}</td><td>${n(h,'tr')}</td><td>${n(h,'hr')}</td><td>${n(h,'rbi')}</td><td>${n(h,'r')}</td><td>${n(h,'sb')}</td><td>${n(h,'cs')}</td><td>${n(h,'sh')}</td><td>${n(h,'bb')}</td><td>${n(h,'so')}</td></tr>`; }).join('');
   const head=isP?['시즌','리그·구단','ERA','경기','선발','이닝','승','패','세','홀','탈삼진','볼넷','피안타','피홈런','WHIP','K/9','BB/9']:['시즌','리그·구단','OPS','경기','타석','타율','출루율','장타율','안타','2루타','3루타','홈런','타점','득점','도루','도루 실패','희생번트','볼넷','삼진'];
   return `<div class="tw"><table class="tbl wps-ht ov-st"><thead><tr>${head.map((x,i)=>`<th${i===2?' class="key"':''}>${x}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>`; }
 /* 분석: rate trends from the same public lines (no hidden value). */
 function ovAnalysisH(d){
-  const isP=d.isP, L=(d.lines||[]).map(l=>({l,h:ovLineSum(l,isP)})).filter(x=>isP?x.h.outs>0:x.h.pa>0).reverse();
+  const isP=d.isP, L=(d.lines||[]).map(l=>({l,h:ovLineSum(l,isP,d.e.i)})).filter(x=>isP?x.h.outs>0:x.h.pa>0).reverse();
   if(!L.length)return emptyState('분석할 공개 시즌 기록이 없습니다.');
   const pc=(a,b)=>b>0?(a/b*100).toFixed(1)+'%':'-';
   const head=isP?['시즌','리그','이닝','K%','BB%','K-BB%','HR/9','WHIP']:['시즌','리그','타석','K%','BB%','순수 장타율','BABIP','도루 시도'];

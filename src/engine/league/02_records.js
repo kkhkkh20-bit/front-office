@@ -50,6 +50,41 @@ function simPit(p,outs,b,q0){
 }
 const ZB={pa:0,ab:0,h:0,d:0,tr:0,hr:0,bb:0,hbp:0,so:0,r:0,rbi:0,sb:0,cs:0,g:0,e:0,sf:0};
 const ZP={g:0,gs:0,outs:0,h:0,hr:0,bb:0,hbp:0,so:0,er:0,w:0,l:0,sv:0,hld:0,bf:0};
+/* stat-lines 12-16 (cafe "외국인 후보 승패세홀 다 0"): lines drawn from ratings (simPit/simBat summaries: foreign candidates' past seasons, the
+   compact overseas lines, amateur rows made before the amateur league) carry outs and runs but no starts or decisions, and compact overseas
+   lines drop runs/RBI/caught stealing. lineFill returns a copy with only the missing columns made consistent with the line itself:
+   starts from games and outs (start ~5.5 IP, relief outing ~1.1 IP; a starter's line is all starts), wins/losses as a Pythagorean share of the
+   decisions (starter decision rate grows with innings per start), saves for a closer and holds for a setup man (role by quality and K rate),
+   one result at most per outing; runs allowed = earned + ~8% unearned; batters' runs/RBI by the simBat formulas, caught stealing from steals. Present fields stay. Seeded by the
+   person and season (key), never the main R(); the same line reads the same everywhere. Display only (no AI or valuation reads it). */
+/* key l: losses here; a compact overseas row (l = league) gives its losses as lo */
+const LF_SO=16.5, LF_RO=3.3, LF_PK=['gs','w','l','sv','hld'];
+function lineFill(h,isP,key,o){ if(!h)return h; o=o||{}; const x=Object.assign({},h);
+  if(isP){ if(typeof x.l!=='number'){ if(x.lo!=null)x.l=x.lo; else delete x.l; } delete x.lo; /* compact/simulated overseas rows keep the league in l and losses in lo (35p) */ const O=x.outs||0; if(x.g==null)x.g=O?Math.max(1,Math.round(O/(x.rp?LF_RO:LF_SO))):0;
+    if(!LF_PK.some(k=>x[k]==null)&&x.r!=null)return x; const G0=x.g||0;
+    if(!O||!G0){ for(const k of LF_PK)if(x[k]==null)x[k]=0; if(x.r==null)x.r=x.er||0; return x; }
+    const f=withRng(rngHash('line-fill',...(key||[])),()=>{
+      let gs=x.gs; if(gs==null){ gs=clamp(Math.round((O-LF_RO*G0)/(LF_SO-LF_RO)),0,G0); if(x.rp)gs=Math.min(gs,Math.floor(G0*.15)); gs=Math.min(gs,Math.floor(O/9)); }
+      const rel=G0-gs, relO=Math.min(O-gs*9,rel*LF_RO), per=gs?(O-relO)/gs:0;
+      const ra9=(x.er||0)*27/O*1.08, lg=o.lgR||4.6, wp=clamp(1/(1+Math.pow(Math.max(.5,ra9)/lg,1.83)),.12,.88), q=lg/Math.max(.8,ra9), k9=(x.so||0)*27/O;
+      let w=0,l=0,sv=0,hld=0; const dec=()=>{ if(R()<wp)w++; else l++; };
+      const pd=clamp(.48+(per-12)*.04,.35,.85); for(let i=0;i<gs;i++)if(R()<pd)dec();
+      const pure=rel>=10&&gs<=rel*.2, cl=pure&&R()<clamp(.1+((q-1)*1.4+(k9-8)*.08)*.5,.03,.8), setup=pure&&!cl&&R()<clamp(.25+(q-1),.1,.7);
+      const svo=cl?.55:pure?.012:.008, hdo=cl?.06:setup?.36:pure?.12:.05, conv=clamp(.82+(q-1)*.15,.65,.95);
+      for(let i=0;i<rel;i++){ const u=R();
+        if(u<svo){ if(R()<conv)sv++; else if(R()<.65)(R()<.3?w++:l++); }
+        else if(u<svo+hdo){ if(R()<.86)hld++; else if(R()<.5)l++; }
+        else if(R()<(cl?.08:.1))dec(); }
+      const r=(x.er||0)+rr((x.er||0)*.08); return {gs,w,l,sv,hld,r}; });
+    for(const k of LF_PK)if(x[k]==null)x[k]=f[k]; if(x.r==null)x.r=f.r; return x; }
+  if(x.g==null)x.g=x.pa?Math.max(1,Math.round(x.pa/4.1)):0;
+  if(x.r!=null&&x.rbi!=null&&(x.cs!=null||x.sb==null))return x;
+  withRng(rngHash('line-fill',...(key||[])),()=>{ const H=x.h||0, hr=x.hr||0, d=x.d||0, tr=x.tr||0, bb=x.bb||0, on=Math.max(0,H-hr-d-tr)+bb;
+    if(x.r==null)x.r=rr((on+d+tr)*.3+hr); if(x.rbi==null)x.rbi=rr(hr*1.5+Math.max(0,H-hr)*.26+bb*.02);
+    if(x.cs==null&&x.sb!=null)x.cs=x.sb?rr(x.sb*.38):0; });
+  return x; }
+/* a line's season key for lineFill: the same person-season reads the same on every screen (league names as in the candidate tables) */
+const lineKey=(id,h)=>[id,h&&h.y,h?(typeof ovsCandLvlOf==='function'?ovsCandLvlOf(h.lvl??h.l??''):(h.lvl??h.l??'')):'',h&&h.stint!=null?h.stint:''];
 /* 좌우 상대 기록(정규시즌 1군): 타자는 상대 투수 손, 투수는 상대 타자 쪽(양타는 투수 반대편). [타석, 타수, 안타, 루타, 볼넷, 삼진, 홈런] */
 function splAdd(b,p,o,f,rsp,home){ const y=G.year; const tb={'1B':1,'2B':2,'3B':3,HR:4}[o]||0; const noAB=o==='BB'||o==='HBP'||o==='SAC'||f==='SF'; /* 볼넷·희생번트·희생플라이는 타수가 아니다(박스스코어와 같게) */ const row=(x,k)=>{ if(!x.spl||x.spl.y!==y){ if(x.spl&&x.spl.y===y-1)x.splP=x.spl; x.spl={y}; } const a=x.spl[k]||(x.spl[k]=[0,0,0,0,0,0,0,0]); a[0]++; if(!noAB)a[1]++; if(tb){ a[2]++; a[3]+=tb; } if(o==='HBP')a[7]=(a[7]||0)+1; if(o==='SAC')a[8]=(a[8]||0)+1; /* 희생번트는 출루율 분모에서 뺀다 */ if(o==='BB')a[4]++; if(o==='K')a[5]++; if(o==='HR')a[6]++; };
   row(b,p.th==='좌'?'L':'R'); const side=b.bt==='양'?(p.th==='좌'?'R':'L'):(b.bt==='좌'?'L':'R'); row(p,side);
