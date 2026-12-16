@@ -31,7 +31,7 @@ function truckFire(sev,kind,K){ const S=truckState(); S.n++; S.last=G.day; const
   const mn=m&&!m.interim?m.name:'감독대행', gn=meName()||'', on='구단주'; let who=kind;
   if(!who){ const newMgr=m&&m.hD!=null&&G.day-m.hD<120; /* 새 감독은 아직 탓하지 않는다 */ who=sev===3?'both':newMgr?'gm':(K.st>=5?'mgr':R()<.5?'gm':'mgr'); }
   const pool=TRUCK_LINE[who]; const pk=pool[Math.floor(R()*pool.length)]; 
-  const dr=(()=>{ let n=0; for(const h of [...(G.history||[])].reverse()){ const i=(h.order||[]).findIndex(o=>(o.tid??o)===G.user); if(i>=0&&i<5)break; n++; /* 정규시즌 5위 안 = 가을야구 */ } return n; })(); const line=pk(who==='gm'?gn:mn,gn,tn,on,dr);
+  const dr=(()=>{ let n=0; for(const h of [...(G.history||[])].reverse()){ if(psQualified(h,G.user))break; n++; /* 가을야구(양대 리그 시즌은 리그 시드, stage 6) */ } return n; })(); const line=pk(who==='gm'?gn:mn,gn,tn,on,dr);
   const days=sev===3?4:sev===2?2:1, where=sev===3&&!t.indie?'모기업 본사 앞':sev===3?`${t.city} 구단 사무실 앞`:`${t.city} 홈구장 앞`; /* 독립구단은 모기업이 없다 */ const fund=Math.round((sev===3?900+R()*1100:sev===2?400+R()*500:120+R()*180)/10)*10; const ppl=sev===3?Math.round(60+R()*60):sev===2?Math.round(25+R()*30):Math.round(5+R()*10);
   const cause=K.why.length?K.why.join(' · '):'';
   const body=`${tn} 팬 ${ppl}여 명이 온라인 커뮤니티에서 ${fund}만 원을 모아 LED 전광판 트럭을 ${where}에 ${days}일 동안 세웠습니다. 전광판 문구: "${line}"${cause?` (계기: ${cause})`:''}`;

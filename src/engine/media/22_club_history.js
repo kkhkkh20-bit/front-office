@@ -53,7 +53,7 @@ const chronIdentity=x=>x.source?'s:'+x.tid+':'+x.source+(x.k==='rebrand'&&/^rebr
    옛 저장도 h.champ·h.runner만 있으면 읽을 때 계산한다(저장·난수 없음). 우승팀이 없는 해(시작용 2025시즌 등)는 정규시즌 순서 그대로 */
 function kboFinalOrder(h){const o=(h&&h.order)||[],id=x=>x&&typeof x==='object'?x.tid:x;if(!h||h.champ==null)return o.slice();const top=[h.champ,h.runner].filter(t=>t!=null&&o.some(x=>id(x)===t));return top.map(t=>o.find(x=>id(x)===t)).concat(o.filter(x=>!top.includes(id(x))));}
 function kboFinalRank(h,tid){const i=kboFinalOrder(h).findIndex(x=>(x&&typeof x==='object'?x.tid:x)===tid);return i<0?0:i+1;}
-function clubSeasonResult(h,tid){if(h.champ===tid)return '한국시리즈 우승';if(h.runner===tid)return '한국시리즈 준우승';let known=false;for(const [k,l] of [['ks','한국시리즈'],['po','플레이오프'],['spo','준플레이오프'],['wc','와일드카드']]){const r=h.ps&&h.ps[k];if(!Array.isArray(r))continue;known=true;if(r.slice(0,2).includes(tid))return l+' 진출';}return known?'정규시즌 종료':'포스트시즌 기록 없음';}
+function clubSeasonResult(h,tid){if(h.champ===tid)return '한국시리즈 우승';if(h.runner===tid)return '한국시리즈 준우승';let known=false;const P2=h.ps&&h.ps.lg2?[...psRoundKeys(h.ps)].reverse().map(k=>[k,psRoundName(k,h.y)]):null; /* stage 6: two-league seasons by their own series (season league names) */ for(const [k,l] of P2||[['ks','한국시리즈'],['po','플레이오프'],['spo','준플레이오프'],['wc','와일드카드']]){const r=h.ps&&h.ps[k];if(!Array.isArray(r))continue;known=true;if(r.slice(0,2).includes(tid))return l+' 진출';}return known?'정규시즌 종료':'포스트시즌 기록 없음';}
 /* 이름 전이는 같은 시즌에도 여러 번 생긴다. 보존된 실제 일자와 전이만 복원하고 알 수 없는 날짜는 만들지 않는다. */
 function legacyClubIdentityChron(tid,existing=[]){ const H=(G.tnames||{})[tid]||[],L=[]; for(let i=1;i<H.length;i++){ const a=H[i-1],b=H[i]; if(!Number.isFinite(b.d0)||a.city===b.city&&a.nick===b.nick)continue;
   const transition=tfull(a)+' → '+tfull(b); if([...existing,...L].some(x=>x.k==='rebrand'&&x.d===b.d0&&(x.t===transition||String(x.t||'').startsWith(transition+' · '))))continue;
@@ -319,7 +319,7 @@ function awardScheduleFix(A,y=A?.y){if(!A)return null;y=y??G.year;if(A.y==null)A
   A.days={mvp:Math.max(dnum(y,11,24),made+1),gg:Math.max(dnum(y,12,9),(A.ggVote?.end??made)+1,made+1)};return A.days;}
 function awardsDaily(){for(const y of Object.keys(G.awards||{}).map(Number).sort((a,b)=>a-b)){const A=G.awards[y],D=awardScheduleFix(A,y);if(!D)continue;for(const k of ['mvp','winter','gg'])if(k==='winter')winterAwardsDaily(A,y);else if(A.pend?.[k]&&G.day>=D[k]){if(k==='gg'&&A.ggVote)ggVotingDaily();if(dobj(G.day).y>y)withRng(y*1009+(k==='gg'?29:17),()=>awardCeremony(k,y));else awardCeremony(k,y);}}}
 function awardChronMigrate(){let n=0;const clean=L=>{const seen=new Set();return (L||[]).filter(x=>{if(x.k!=='award'||x.ref==null)return true;const m=String(x.t||'').match(/\s(\d{4} (?:MVP|신인왕|골든글러브\([^)]*\)))$/);if(!m)return true;const s='award:'+m[1]+':'+x.ref;if(x.source!==s){x.source=s;n++;}const key=x.tid+':'+s;if(seen.has(key)){n++;return false;}seen.add(key);return true;});};G.chron=clean(G.chron);for(const tid in G.clubHist||{})G.clubHist[tid]=clean(G.clubHist[tid]);if(n){_chronGame=null;_chronIds=null;_chronSources=null;}return n;}
-function awardHistoryMigrate(){let n=histChampionFix()+histManagerFix()+awardChronMigrate()+awardResumeMigrate();for(const y in G.awards||{}){const A=G.awards[y];if(A?.pend&&(A.pend.mvp||A.pend.gg)&&!A.days){awardScheduleFix(A,+y);n++;}}return n;}
+function awardHistoryMigrate(){let n=histChampionFix()+histManagerFix()+histMgrPsFix()+awardChronMigrate()+awardResumeMigrate();for(const y in G.awards||{}){const A=G.awards[y];if(A?.pend&&(A.pend.mvp||A.pend.gg)&&!A.days){awardScheduleFix(A,+y);n++;}}return n;}
 /* 발표 시점에만 수상자를 공개한다 */
 function awShown(A,k){ return A&&!(A.pend&&A.pend[k]); }
 /* 시상식 전에 은퇴한 선수의 아직 발표되지 않은 수상(은퇴 기록에 넣어 두었다가 시상식 때 반영) */
@@ -561,7 +561,7 @@ function teamAllTime(){ const H=(G.history||[]).filter(h=>Array.isArray(h.order)
     const key=past?finClubId(o.tid,h.y):o.tid;
     const r=R[key]=R[key]||{tid:o.tid,ys:0,w:0,l:0,t:0,ps:0,ch:[],ru:0,best:null,first:h.y,last:h.y};
     if(past)r.former=key;
-    r.ys++; r.w+=o.w||0; r.l+=o.l||0; r.t+=o.t||0; if(i<5)r.ps++; if(h.champ===o.tid)r.ch.push(h.y); if(h.runner===o.tid)r.ru++; r.last=h.y;
+    r.ys++; r.w+=o.w||0; r.l+=o.l||0; r.t+=o.t||0; if(psQualified(h,o.tid))r.ps++; /* stage 6: league seeds when split */ if(h.champ===o.tid)r.ch.push(h.y); if(h.runner===o.tid)r.ru++; r.last=h.y;
     const pct=(o.w||0)/Math.max(1,(o.w||0)+(o.l||0)); if(!r.best||pct>r.best.pct)r.best={pct,y:h.y,w:o.w,l:o.l,t:o.t||0,rk:i+1}; });
   return {n:H.length,rows:Object.values(R).filter(r=>G.teams[r.tid]).sort((a,b)=>b.ch.length-a.ch.length||b.w/Math.max(1,b.w+b.l)-a.w/Math.max(1,a.w+a.l))}; }
 const MILE_W=[['h','안타',[1000,1500,2000,2500,3000],120,false],['hr','홈런',[100,200,300,400,500],25,false],['rbi','타점',[500,1000,1500],80,false],['sb','도루',[200,300,400,500],30,false],
@@ -583,14 +583,20 @@ function histChampionSnap(h,L=histChampionRows(h.y,h.champ)){const y=h.y,old=h.c
     return {v:2,b:pick(false,9),p:pick(true,6),w:o?o.w:null,l:o?o.l:null,t:o?o.t||0:null,rk:(h.order||[]).findIndex(o=>o.tid===h.champ)+1,mg:old?.mg??(m?m.name:''),mvp:old?.mvp??(mvp?{id:mvp.id,n:mvp.n,line:mvp.line}:null)};}
 /* 최근 시즌은 구단별 원기록으로 잘못된 우승 명단을 수리한다. 원기록이 없는 오래된 요약은 보존한다. */
 function histChampionFix(){let n=0;for(const h of G.history||[]){if(!h||h.champ==null||!h.cr||h.cr.v===2||h.y<G.year-2)continue;const L=histChampionRows(h.y,h.champ);if(!L.length)continue;h.cr=histChampionSnap(h,L);n++;}return n;}
+/* stage 6 (plan): manager postseason counts saved before the two-league fix counted the overall top 5 in split seasons.
+   Recount only stints that hold a split season and whose every season is archived: the count is rebuilt from G.history, so a second run changes nothing. No RNG. */
+function histMgrPsFix(){ let n=0; const H=new Map((G.history||[]).filter(h=>h&&h.order).map(h=>[h.y,h]));
+  for(const tid in G.mgrH||{})for(const st of G.mgrH[tid]||[]){ const ys=st.ys||Array.from({length:Math.max(0,(st.y1??st.y0)-st.y0+1)},(_,i)=>st.y0+i), R=ys.map(y=>H.get(y));
+    if(!R.length||!R.every(Boolean)||!R.some(h=>h.ps&&h.ps.lg2&&h.ps.seedsL))continue; const v=R.filter(h=>psQualified(h,+tid)).length; if(st.ps!==v){ st.ps=v; n++; } }
+  return n; }
 function histManagerFix(){let n=0;for(const tid in G.mgrH||{}){const seen=new Set(),out=[];for(const st of G.mgrH[tid]){const ys=st.ys||Array.from({length:Math.max(0,(st.y1??st.y0)-st.y0+1)},(_,i)=>st.y0+i),keep=ys.filter(y=>!seen.has(y));if(!keep.length&&ys.length){n++;continue;}let row=st;
-    if(keep.length<ys.length){const H=keep.map(y=>(G.history||[]).find(h=>h.y===y&&h.order?.some(o=>o.tid===+tid)));if(H.every(Boolean)){row={...st,ys:keep,y0:Math.min(...keep),y1:Math.max(...keep),w:0,l:0,t:0,ps:0,ch:0,ru:0,best:null};for(const h of H){const i=h.order.findIndex(o=>o.tid===+tid),o=h.order[i];row.w+=o.w||0;row.l+=o.l||0;row.t+=o.t||0;if(i<5)row.ps++;if(h.champ===+tid)row.ch++;if(h.runner===+tid)row.ru++;if(!row.best||i+1<row.best.rk)row.best={y:h.y,rk:i+1};}n++;}}for(const y of row.ys||ys)seen.add(y);out.push(row);}G.mgrH[tid]=out;}return n;}
+    if(keep.length<ys.length){const H=keep.map(y=>(G.history||[]).find(h=>h.y===y&&h.order?.some(o=>o.tid===+tid)));if(H.every(Boolean)){row={...st,ys:keep,y0:Math.min(...keep),y1:Math.max(...keep),w:0,l:0,t:0,ps:0,ch:0,ru:0,best:null};for(const h of H){const i=h.order.findIndex(o=>o.tid===+tid),o=h.order[i];row.w+=o.w||0;row.l+=o.l||0;row.t+=o.t||0;if(psQualified(h,+tid))row.ps++;if(h.champ===+tid)row.ch++;if(h.runner===+tid)row.ru++;if(!row.best||i+1<row.best.rk)row.best={y:h.y,rk:i+1};}n++;}}for(const y of row.ys||ys)seen.add(y);out.push(row);}G.mgrH[tid]=out;}return n;}
 function histSnapSeason(h){ if(!h||h.y==null)return; const y=h.y; if(!h.mgrFinish&&G.mgrFinish?.y===y)h.mgrFinish=Object.fromEntries(Object.entries(G.mgrFinish.by).map(([tid,m])=>[tid,{...m}]));
   if(h.champ!=null&&!h.cr)h.cr=histChampionSnap(h);
   G.mgrH=G.mgrH||{}; for(const t of G.teams){ const m=histManagerSnapshot(h,t.id); if(!m)continue; const i=(h.order||[]).findIndex(o=>o.tid===t.id), o=h.order[i]; if(!o)continue; const H=G.mgrH[t.id]=G.mgrH[t.id]||[];
     if(H.some(st=>Array.isArray(st.ys)?st.ys.includes(y):st.y0<=y&&st.y1>=y))continue; /* 한 구단의 완료 시즌은 이미 그해를 마친 감독에게 귀속되어 있다. */
     let st=H[H.length-1]; if(!st||st.id!==m.id||st.y1!==y-1){ st={id:m.id,name:m.name,y0:y,y1:y,w:0,l:0,t:0,ps:0,ch:0,ru:0,best:null,act:!!m.interim}; H.push(st); }
-    if(st.y1===y&&st.ys&&st.ys.includes(y))continue; st.y1=y; (st.ys=st.ys||[]).push(y); st.w+=o.w||0; st.l+=o.l||0; st.t+=o.t||0; if(i<5)st.ps++; if(h.champ===t.id)st.ch++; if(h.runner===t.id)st.ru++; if(!st.best||i+1<st.best.rk)st.best={y,rk:i+1}; if(!m.interim)st.act=false; } }
+    if(st.y1===y&&st.ys&&st.ys.includes(y))continue; st.y1=y; (st.ys=st.ys||[]).push(y); st.w+=o.w||0; st.l+=o.l||0; st.t+=o.t||0; if(psQualified(h,t.id))st.ps++; if(h.champ===t.id)st.ch++; if(h.runner===t.id)st.ru++; if(!st.best||i+1<st.best.rk)st.best={y,rk:i+1}; if(!m.interim)st.act=false; } }
 /* 명예의 전당 예정(OOTP Upcoming Eligible 참고): 이 게임은 은퇴하면 기준(통산 WAR 38, MVP 2회, 골든글러브 6회, WAR 30+MVP 1회)으로 바로 헌액한다.
    현역 중 이미 기준을 채운 선수와 가까운 선수(WAR 30 이상, 또는 MVP·골든글러브 1개 차) */
 function hofWatch(){ const out=[]; for(const p of Object.values(G.players)){ if(p.team==null||p.fdPool)continue; const c=careerOfAll(p);if(!c.seasons.size)continue;const {mvp,gg}=hofAwardCounts(p.aw),war=c.war;
