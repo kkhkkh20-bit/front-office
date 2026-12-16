@@ -151,15 +151,28 @@ function hsNoProSet(on){ if(on)G.hsNoPro=1; else delete G.hsNoPro; return ''; }
 const hsdSeed=S=>S.acct!=null?hsoRound(S.acct):Math.round(15+(S.lv||55)*.5+u01('hsdSeed',S.n)*30+(S.fund||0));
 const schFeeOf=S=>S.hso?.fee??(40+5*Math.floor(u01('sfee',S.n)*3)+((S.lv||55)>=65?5:0));
 const hsdCoachSal=rep=>Math.round(50+rep*.6); /* 6.8천만~1.05억 */
-function hsDirTake(n,app){ const w=app?hsDirAppWhy(n):hsDirWhy(n); if(w)return w; const S=schList()[n]; schFac(S);
+function hsDirTake(n,app,start){ const w=app?hsDirAppWhy(n):hsDirWhy(n); if(w)return w; const S=schList()[n]; schFac(S);
   const bud=hsdSeed(S)+(S.acct!=null&&S.aidAcct?S.fund||0:0); S.fund=0; delete S.acct; delete S.aidAcct;
   G.hsDir={n,y0:G.year,d0:G.day,bud,cr:{},log:[{y:G.year,t:'운영 이사 부임'}],yIn:G.year,fee:schFeeOf(S),ast:2,astSal:HSD_AST0,dis:30,lg:{y:G.year,m:{}},prj:{bld:[],apY:{},apOk:[]},offs:[],wv:[],spm:[]};
   hsoTake(S);
   if(S.coach){ if(!S.coach.sal)S.coach.sal=hsdCoachSal(S.coach.rep||50); S.coach.cy=G.year; } G.hsdOpen=null; G.hsdCand=null; if(G.hsdRej)delete G.hsdRej[n];
   try{ const J=G.hsDir, L=G.amL; if(L&&L.y===G.year&&L.tour)for(const k in L.tour){ const T=L.tour[k]; if(T&&T.ch&&!amCollegeCup(k))J.cr[G.year+':'+k]=-1; } const D=G.draft; if((D&&D.done&&D.y===G.year)||dobj(G.day).m>=9)J.cr['d'+G.year]=-1; }catch(e){} /* results decided before taking the job are not credited (-1 = seen) */
+  if(start){ hsStartMail(n,bud); return ''; } /* 12-16 new game as a HS director: its own news and welcome letter */
   try{ wire('아마',`프로 단장 출신 ${meName()||'단장'}, ${n} 야구부 운영 이사로`); }catch(e){}
   try{ mail(n,`${n} 야구부 운영 이사 부임`,`${n} 야구부 운영을 맡았습니다. 학교 계좌 ${money(bud)} · 학부모 회비 월 ${G.hsDir.fee}만 원. 리그 › 고교·대학 › 내 학교에서 회비·지도자·시설·전지훈련·신입생 영입을 정합니다. 운영실에서 코치와 학생 매니저, 연습리그, 학부모 지원을 관리할 수 있습니다. 경기와 기용은 감독이 합니다.`,{kind:'경력'}); }catch(e){}
   return ''; }
+/* 12-16 new game as a HS director (owner top priority). The world is the normal take-mode world; claimTeam(...,'hs') leaves the GM
+   unemployed (G.unemp.k 'hs', no club), then this appoints him at the chosen school with the same state an unemployed GM gets by taking
+   the job (hsDirTake). Any school, no invitation at the start. Side RNG only (main R() untouched). */
+function hsStartBegin(n){ if(!G.unemp||G.unemp.k!=='hs'||G.hsDir||!G.gmP||!(G.schools||{})[n])return '학교 선택을 다시 확인해 주세요.';
+  const e=withRng(rngHash('hsStart',n,G.year),()=>hsDirTake(n,true,true)); if(e)return e; G.gmP.bgDone=true; amPipe(); return ''; } /* amPipe: the first winter has no amateur pipeline yet (amDaily skips without G.amU); create the empty one the director screens would create anyway, so hsDirDaily (ledger, Dec coach renewal, Sep~Dec recruits) runs from day one. January's amSeniors still boots it (U.yr null) */
+function hsStartMail(n,bud){ const S=schList()[n], J=G.hsDir, c=S&&S.coach, me=meName()||'신임';
+  try{ wire('아마',`${n} 야구부, 새 운영 이사로 ${me} 이사 선임`); }catch(e){}
+  try{ mail(n+' 교장실',`${n} 야구부 운영 이사로 모십니다`,`${me} 이사님, ${n} 야구부를 맡아 주셔서 감사합니다. 학교 계좌 ${money(bud)}, 학부모 회비 월 ${J.fee}만 원으로 시작합니다.${c?` 경기와 기용은 ${c.name} 감독이 맡습니다.`:''}\n\n이사님은 회비, 감독·코치 계약, 시설, 동계 전지훈련, 중학생 영입을 정해 주시면 됩니다. 리그 › 고교·대학 › 운영 이사에서 볼 수 있습니다.\n\n대회 성적과 제자들의 프로 지명이 쌓이면 프로 구단에서 단장 제의가 올 수도 있습니다. 학교는 이사님을 믿고 맡기겠습니다.`,{kind:'경력',imp:true}); }catch(e){} }
+/* pick screen rows for the HS start (read only: no RNG, no writes to the world it reads) */
+function hsPickRows(){ const SL=G.schools||{}, out=[]; for(const n in SL){ const S=SL[n]; if(!S||S.n!==n)continue; const pr=hsPrestige(n);
+    out.push({n,area:S.area,lv:S.lv||55,pr,pl:hsPrestigeLbl(pr),bud:hsdSeed(S),fee:schFeeOf(S),coach:S.coach?S.coach.name:'',sty:S.coach?S.coach.sty||'':''}); }
+  return out.sort((a,b)=>b.lv-a.lv||a.n.localeCompare(b.n,'ko')); }
 /* ---------- ledger ---------- */
 function hsdLgSum(lg){ const o={i:{},o:{}}; for(const m in (lg&&lg.m)||{})for(const d of ['i','o'])for(const k in lg.m[m][d])o[d][k]=Math.round(((o[d][k]||0)+lg.m[m][d][k])*100)/100; return o; }
 function hsdLgRoll(y){ const J=hsDir(); if(!J)return; if(!J.lg)J.lg={y,m:{}}; if(J.lg.y!==y){ if(J.lg.y<y)J.lgP=Object.assign({y:J.lg.y},hsdLgSum(J.lg)); J.lg={y,m:{}}; } }

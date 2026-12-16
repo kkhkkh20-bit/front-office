@@ -53,7 +53,7 @@ function gpForm(go,goL){ const g=UI.gp=UI.gp||gpDefault(); const av={persona:'st
 `; }
 /* owner 12-08 단장 생성: what the chosen background does to this club's starting values, before confirming. Base = the picked club's
    trust in the built world, fan mood 55 (45 when starting as the last-place club), press 50 (prInit). Same numbers gmBgApply adds after the start. */
-function gpBgPrev(bg){ if(ovgmStartPick())return `<p class="small">해외 구단주 신뢰 · ${55+(GM_BGX[bg]?.trust||0)}/100으로 시작합니다. 국내 구단 관계는 적용되지 않습니다.</p>`; const w=UI.world, t=w&&w.teams&&w.teams[UI.pickT]; const P=gmBgPreview(bg,{trust:t&&t.trust!=null?t.trust:55,fan:UI.smode==='take'&&UI.weakS?45:55,press:50});
+function gpBgPrev(bg){ if(hsStartSchool())return '<p class="small">고교 운영 이사로 시작합니다. 출신 효과는 프로 구단 관계에 들어가는 것이라 적용되지 않습니다.</p>'; if(ovgmStartPick())return `<p class="small">해외 구단주 신뢰 · ${55+(GM_BGX[bg]?.trust||0)}/100으로 시작합니다. 국내 구단 관계는 적용되지 않습니다.</p>`; const w=UI.world, t=w&&w.teams&&w.teams[UI.pickT]; const P=gmBgPreview(bg,{trust:t&&t.trust!=null?t.trust:55,fan:UI.smode==='take'&&UI.weakS?45:55,press:50});
   const r=x=>{ const d=x.b-x.a; return `<span><i>${x.l}</i><b>${Math.round(x.a)}${d?` → ${Math.round(x.b)}`:''}</b>${d?`<em class="${d>0?'ok':'bad'}">${d>0?'+':''}${d}</em>`:''}</span>`; };
   return `<div class="gp-bgp" aria-label="출신에 따른 시작 값"><p class="gp-bgp-s">${esc(P.stance)}</p><div class="gp-bgp-r">${P.rows.map(r).join('')}</div>${P.extra.length?`<p class="small muted">${esc(P.extra.join(' · '))}</p>`:''}</div>`; }
 /* 새 게임: 구단을 고르면 단장 정보부터 */
@@ -118,15 +118,16 @@ Object.assign(A,{
   gpBg(v){ const g=gpSync(); g.bg=v; render(); },
   gpVoice(v){ const g=gpSync(); g.voice=g.voice===v?null:v; render(); },
   gpStart(){ const g=gpSync(); if(!g.name||g.name.length<2){ UI.gpMsg='이름을 두 글자 이상 적어 주세요.'; render(); return; } UI.gpMsg=''; if(!UI.world&&UI.worldBusy){ UI.gpWait=true; render(); return; } /* 리그를 아직 만드는 중(Worker): 눌러 둔 채로 기다렸다가 다 만들면 바로 시작(01_layout.js worldDone) */ const P={...g}; if(!UI.newSlot&&!SLOT_IDS.some(n=>!meta().slots[n])){ UI.gpMsg=`저장 슬롯 ${SLOTS}개가 모두 찼습니다. 처음 화면 → 불러오기에서 슬롯 하나를 '덮어쓰고 새 게임'으로 쓰거나 지운 뒤 다시 시작하세요. 정한 단장 정보는 남겨 둡니다.`; render(); return; } /* 슬롯이 없으면 얼굴·이름을 지우지 않고 알린다(전에는 조용히 멈추고 얼굴만 새로 뽑혔다) */
-    const abroad=ovgmStartPick();UI.gp=null; const how={mode:UI.smode==='take'?'take':'fd',diff:UI.diff==='hard'||UI.diff==='soft'?UI.diff:'norm',easy:!!UI.easy,guide:!UI.guideNo,weak:UI.smode==='take'&&!!UI.weakS}; /* startGo가 UI.smode를 지우므로 먼저 잡아 둔다 */ UI._sgQuick=true; let ok=false; try{ ok=A.startGo(UI.pickT); }finally{ UI._sgQuick=false; } if(ok&&G){ G.gmP={...P,y0:G.year};
+    const abroad=ovgmStartPick(), hsN=hsStartSchool();UI.gp=null; const how={mode:UI.smode==='take'?'take':'fd',diff:UI.diff==='hard'||UI.diff==='soft'?UI.diff:'norm',easy:!!UI.easy,guide:!UI.guideNo,weak:UI.smode==='take'&&!!UI.weakS}; /* startGo가 UI.smode를 지우므로 먼저 잡아 둔다 */ UI._sgQuick=true; let ok=false; try{ ok=A.startGo(UI.pickT); }finally{ UI._sgQuick=false; } if(ok&&G){ G.gmP={...P,y0:G.year};
       if(abroad){
         const err=ovgmBegin(abroad.lg,abroad.c);
         UI.ovgmPick=null;UI.ovgmLeague='';UI.ovgmTab='main';UI.ovgmOut=0;UI.ovgmClub=null;UI.ovgmPos='all';
         UI.ovgmWinterFilter='all';UI.ovgmFortyFilter='on';UI.ovgmWhen=null;UI.ovgmSeasonPick=null;UI.ovgmUp=0;
         UI.tab='home';UI.clubExt=null;UI.clubInspect=null;UI._ibFirst=false;
         if(err)toast(err,{error:true});
-      }else{try{ winterNameFix(); }catch(e){} gmBgApply();}
-      save(); render(); try{ teleEv('gm_created',{bg:P.bg,start_team:abroad?abroad.lg+'-'+abroad.c:G.user,female:!!P.female,age:P.age,...how}); }catch(e){} } },
+      }else if(hsN){ const err=hsStartBegin(hsN); UI.it=UI.it||{}; UI.it.amhub='dir'; UI.it.hsd='fin'; UI.clubExt=null; UI.clubInspect=null; if(err)toast(err,{error:true}); } /* 12-16 HS start: 13c hsStartBegin */
+      else{try{ winterNameFix(); }catch(e){} gmBgApply();}
+      save(); render(); try{ teleEv('gm_created',{bg:P.bg,start_team:abroad?abroad.lg+'-'+abroad.c:hsN?'hs':G.user,female:!!P.female,age:P.age,...how}); }catch(e){} } },
   gpEdit(){ UI.gpEdit=!UI.gpEdit; if(UI.gpEdit)UI.gp=G.gmP?{...G.gmP,age:meAge()||G.gmP.age}:gpDefault(); UI.gpMsg=''; render(); },
   gpSave(){ const g=gpSync(); if(!g.name||g.name.length<2){ UI.gpMsg='이름을 두 글자 이상 적어 주세요.'; render(); return; } const y0=G.gmP&&G.gmP.y0!=null?G.gmP.y0:G.year; const age=G.gmP?G.gmP.age:g.age; /* 취임한 단장은 나이를 못 고친다: 고치면 정년을 피할 수 있었다(검수 11-09zc) */ const done=!!(G.gmP&&G.gmP.bgDone); G.gmP={...(G.gmP||{}),name:g.name,age:Math.max(25,age),bg:g.bg,voice:GMV[g.voice]?g.voice:null,female:g.female,face:g.face,mod:g.mod||null,img:g.img||null,y0,bgDone:done}; if(!done&&!ovgmJob())gmBgApply(); if(ovgmJob()){const j=ovgmJob();ovgmSlot(j.lg,j.c).n=meName();} UI.gp=null; UI.gpEdit=false; UI.gpMsg=''; save(); render(); toast('단장 정보를 저장했습니다.'); },
   gmSuccAsk(){ UI.gsucc=!UI.gsucc; UI.gp=UI.gsucc?gpDefault():null; UI.gpMsg=''; render(); },

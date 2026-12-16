@@ -274,7 +274,41 @@ function schTieBody(S){ if(!S)return ''; const me=G.user, r=schRelPeek(S,me), A=
     ${log?`<p class="small muted">최근 교류 ${log}</p>`:''}`; }
 const schTieHelp=()=>`친분은 장비 후원(+8), 팜 지원(+12), 코칭 클리닉(+${SCH_TIE.c.rel}, 모교 출신 코치면 +${SCH_TIE.c.rel+SCH_TIE.c.alum}), 2군 연습경기(+${SCH_TIE.p.rel}), 스카우트 방문·지명으로 천천히 오르고, 안 챙기면 해마다 조금씩 식습니다.\n클리닉: 11~2월, 2군 코치 한 명이 하루 지도. 한 해 ${SCH_TIE.c.max}곳. 다음 겨울 그 학교 선수 성장이 아주 조금 오릅니다.\n연습경기: 4~9월, 같은 지역 학교만. 한 해 ${SCH_TIE.p.max}곳. 그 학교 선수들을 한 번 더 봅니다.\n친분 ${SCH_TIE_CLOSE} 이상이면: 그 학교 선수 평가가 더 정확하고, 우리가 지명한 선수가 조금 더 반기고, 그 학교 출신 FA가 우리를 조금 더 좋게 보고, 해외 직행 설득에 감독이 거듭니다. 보장되는 것은 없습니다.\n모든 구단이 같은 규칙입니다.`;
 function schTieCard(S){ return S?csec(`구단과의 관계 ${hiI(schTieHelp())}`,schTieBody(S)):''; } /* owner 12-03: body split out for the club page cards */
+/* ===== 12-16 new game: league choice (프로 리그 default / 고교 리그) and the HS start (owner top priority). The HS start runs on the same
+   take-mode (winter) world as the pro start; only the user's place differs (15_newgame claimTeam 'hs', 13c hsStartBegin). ===== */
+const hsStartSchool=()=>UI.smode==='take'&&!UI.scn&&!UI.patchStart&&!UI.rsStart&&!UI.ovgmPick&&UI.hsPick&&UI.hsPick.n?UI.hsPick.n:null;
+/* school rows read from the winter world (W.win) the start will use; read only, side RNG, G restored */
+function hsStartRows(){ const W=UI.world&&UI.world.win; if(!W||!W.schools)return null; if(UI._hsRows&&UI._hsRows.w===W)return UI._hsRows.L;
+  const G0=G; let L=null; try{ G=W; L=withRng(rngHash('hsPick',W.year),()=>hsPickRows()); }catch(e){ console.error(e); L=null; }finally{ G=G0; } UI._hsRows={w:W,L}; return L; }
+const HSS_SORT={lv:'전력순',pr:'명성순',bud:'계좌순',n:'이름순'};
+function startLgRow(){ const k0=UI.sLg==='hs'?'hs':'pro';
+  return `<div class="slg-row"><span class="sdiff-l">리그</span><div class="sopt-seg">${[['pro','프로 리그'],['hs','고교 리그']].map(([k,l])=>`<button data-a="sLg" data-v="${k}" class="${k0===k?'on':''}" aria-pressed="${k0===k}">${l}</button>`).join('')}</div>${hiI(k0==='hs'?'고교 야구부 운영 이사로 시작합니다. 학교 계좌와 학부모 회비로 야구부를 꾸리고 감독·코치 계약, 시설, 동계 전지훈련, 중학생 영입을 정합니다. 경기와 기용은 감독이 합니다. 대회 성적과 제자들의 프로 지명으로 명성이 오르면 프로 구단의 단장 제의를 받아 옮겨 갈 수 있습니다. 리그와 선수는 프로 리그로 시작할 때와 같습니다.':'프로 구단 단장으로 시작합니다. 고교 리그를 고르면 고교 야구부 운영 이사로 시작합니다.')}</div>`; }
+function hsStartList(){ if(UI.worldErr)return '<div class="note">리그를 만들지 못해 고교 리그로 시작할 수 없습니다. 처음 화면에서 다시 시도해 주세요.</div>';
+  if(!UI.world){ ensureWorld(); return worldWaitView(); }
+  const L=hsStartRows(); if(!L||!L.length)return '<div class="note">고교 목록을 불러오지 못했습니다.</div>';
+  const f=Object.assign({a:'all',s:'lv'},UI.hsStF||{}), areas=[...new Set(L.map(x=>x.area))].sort((a,b)=>String(a).localeCompare(String(b),'ko'));
+  const R0=L.filter(x=>f.a==='all'||x.area===f.a).sort((a,b)=>f.s==='n'?a.n.localeCompare(b.n,'ko'):(b[f.s]-a[f.s])||a.n.localeCompare(b.n,'ko'));
+  const sel=(k,opts,l)=>`<select class="am-fsel" data-a="hsStF" aria-label="${l}">${opts.map(([v,t])=>`<option value="${k}:${esc(v)}"${f[k]===v?' selected':''}>${esc(t)}</option>`).join('')}</select>`;
+  const row=x=>`<button type="button" class="hss-row" data-a="hsStartPick" data-v="${esc(x.n)}"><b>${esc(x.n)}</b><span>${esc(x.area)}</span><span class="num">${x.lv}</span><span class="num">${x.pr} <small>${esc(x.pl)}</small></span><span class="num">${hsdM(x.bud)}</span><span class="hss-c">${x.coach?esc(x.coach)+(x.sty?` <small>${esc(x.sty)}</small>`:''):'-'}</span></button>`;
+  return `<section class="card hss"><div class="hss-f"><span class="small muted">${R0.length}개교 ${hiI('전력: 지금 부원 전력. 명성: 대회 성적·프로 졸업생·지명으로 정해지며 신입생 영입과 후원에 들어갑니다. 계좌: 야구부 계좌 잔액(학부모 회비로 꾸립니다). 감독: 경기와 기용을 맡는 감독과 지도 성향. 전력과 계좌가 낮은 학교일수록 어렵습니다.')}</span><span class="hss-sel">${sel('a',[['all','모든 권역'],...areas.map(a=>[a,a])],'권역')}${sel('s',Object.entries(HSS_SORT),'정렬')}</span></div>
+    <div class="hss-head" aria-hidden="true"><span>학교</span><span>권역</span><span>전력</span><span>명성</span><span>계좌</span><span class="hss-c">감독</span></div><div class="hss-list">${R0.map(row).join('')}</div></section>`; }
+function hsProfileStart(n){ const x=(hsStartRows()||[]).find(r=>r.n===n);
+  return `<div class="gut"><div class="wrap ovgm-prof">
+    <button class="lnk tsback" data-a="tsGo" data-v="mode">← 학교 다시 고르기</button>
+    <ol class="fdset" aria-label="고교 운영 이사 시작 순서"><li class="done"><b>① 학교</b><span>${esc(n)}</span></li><li class="on"><b>② 단장 소개</b><span>이름 정하고 시작</span></li></ol>
+    <h2 class="ts-h">${esc(n)} 야구부 운영 이사${x?` <small class="muted">${esc(x.area)} · 전력 ${x.lv} · 명성 ${x.pr}</small>`:''}</h2>
+    ${!UI.world&&UI.worldBusy?'<p class="small" role="status">리그를 준비하고 있습니다. 시작을 누르면 준비가 끝난 뒤 바로 부임합니다.</p>':''}
+    <section class="card">${gpForm('gpStart',UI.gpWait&&!UI.world?'준비되면 바로 시작(대기 중)':'이 이사로 시작')}</section>
+  </div></div>`; }
+/* home: the school a HS director runs (hsMode), above the pro offers card */
+function hsHomeCard(){ const J=hsDir(), S=hsDirSchool(); if(!J||!S)return ''; const L=G.amL&&G.amL.y===G.year?G.amL:null, rec=L?hsDirRec(L,J.n):null, pr=hsPrestige(J.n);
+  return `<section class="card hero hs-home"><div class="eyebrow">고교 운영 이사</div><div class="row between wrap"><h2 class="sec">${esc(J.n)} 야구부 <small class="muted">${esc(S.area)} · 전력 ${S.lv}</small></h2><button class="btn primary" data-a="hsdGo" data-v="fin">운영 이사 화면</button></div>
+    <dl class="tsum"><div><dt>계좌</dt><dd class="num ${J.bud<0?'bad':''}">${hsdM(J.bud)}</dd></div><div><dt>학부모 불만</dt><dd class="num ${J.dis>=75?'bad':''}">${J.dis}</dd></div><div><dt>학교 명성</dt><dd class="num">${pr} <small>${esc(hsPrestigeLbl(pr))}</small></dd></div><div><dt>올해</dt><dd>${rec?`${rec[0]}승 ${rec[1]}패${rec[2]?` ${rec[2]}무`:''}`:'개막 전'}</dd></div></dl></section>`; }
 Object.assign(A,{
+  sLg(v){ UI.sLg=v==='hs'?'hs':null; UI.hsPick=null; render(); },
+  hsStF(v){ const s=String(v), i=s.indexOf(':'), k=s.slice(0,i), x=s.slice(i+1); if(k!=='a'&&k!=='s')return; UI.hsStF=Object.assign({a:'all',s:'lv'},UI.hsStF||{},{[k]:x}); render(); },
+  hsStartPick(v){ if(!UI.title||!(hsStartRows()||[]).some(x=>x.n===v))return; UI.smode='take'; UI.hsPick={n:v}; UI.ovgmPick=null; UI.ovgmLeague=''; UI.scn=null; UI.weakS=false; UI.shuffleS=false; UI.shufflePreview=null;
+    UI.pickT=0; UI.gp=UI.gp||gpDefault(); UI.gpMsg=''; UI.sstep='prof'; render(); window.scrollTo(0,0); },
   hsdTake(v){ const e=hsDirTake(v); toast(e||`${v} 야구부 운영 이사가 되었습니다.`); UI.it=UI.it||{}; UI.it.amhub='dir'; save(); render(); },
   hsdApp(v){ const r=hsDirApply(v); if(r.ok){ toast(`${v} 야구부 운영 이사가 되었습니다.`); UI.it=UI.it||{}; UI.it.amhub='dir'; } else toast(r.msg||'지원할 수 없습니다.'); save(); render(); },
   hsdF(v){ const [k,x]=String(v).split(':'); UI.hsdF=Object.assign({},HSD_F0,UI.hsdF||{},{[k]:x}); render(); },
