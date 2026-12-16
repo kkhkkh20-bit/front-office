@@ -43001,7 +43001,7 @@ T('[12-16 기념 상품] 대기록 뒤 며칠 지나 마케팅팀 제안, 발주
     featAdd('hr3',p,'한 경기 3홈런'); ok(!mchEvS().q.some(x=>x.pid===p.id),'작은 기록은 제안 없음');
     G.evPol={memo:'self'}; featAdd('cyc',p,'사이클링 히트',{vs:'시험'}); const x=mchEvS().q.find(x=>x.pid===p.id); ok(x&&x.due>=G.day+2&&x.due<=G.day+4&&x.sz===1,'며칠 뒤 제안 대기 '+JSON.stringify(x)); ok(!(G.evs||[]).some(e=>!e.done&&e.k==='memo'),'바로 메일 오지 않음');
     G.day=x.due; mchEvDaily(); const e=G.evs.find(e=>!e.done&&e.k==='memo'); ok(e&&e.opts.length===4&&e.def===3&&e.data.v===2,'제안 메일(3안+거절, 기본 거절)'); ok(/예상 수요/.test(e.sit)&&e.opts.slice(0,3).every(o=>/재고 위험/.test(o.fx)&&/예상 판매/.test(o.fx)),'예상 판매·재고 위험 '+e.opts[0].fx);
-    const PL=mchPlans(e.data); ok(PL[0].q<PL[1].q&&PL[1].q<PL[2].q&&PL[0].risk!==PL[2].risk,'발주량·위험 단계 '+PL.map(z=>z.q+z.risk).join(','));
+    const PL=mchPlans(e.data); ok(PL[0].q<PL[1].q&&PL[1].q<PL[2].q&&PL[0].risk!==PL[2].risk,'발주량·위험 단계 '+PL.map(z=>z.q+z.risk).join(',')); { const RK=['낮음','조금','꽤 있음','큼'], ri=PL.map(z=>RK.indexOf(z.risk)); ok(ri[0]<=ri[1]&&ri[1]<=ri[2]&&ri[0]<ri[2],'재고 위험은 발주량이 클수록 커야 함 '+PL.map(z=>z.q+z.risk).join(',')); }
     G.day=e.exp+1; evDaily(); ok(e.done&&e.pick===3&&/만료/.test(e.res),'무응답이면 만료 '+e.res); ok(!mchEvS().L.length,'만료면 판매 없음');
     /* 발주안별 결과: 같은 제안(같은 수요)에 신중안은 매진, 공격적안은 재고 */
     const P=mchProposal({id:'mT1',k:'cyc',tid,pid:p.id,sz:1,txt:'사이클링 히트',y:G.year,d0:G.day}); P.base=20000; const z=withRng(rngHash('mchEv',P.id,tid),()=>N(0,1)), D=Math.round(P.base*Math.exp(z*P.sig)); P.F=D;

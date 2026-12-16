@@ -55,7 +55,7 @@ const mchPhi=z=>1/(1+Math.exp(-1.702*z));
 const mchRisk=pr=>pr<.2?'낮음':pr<.4?'조금':pr<.65?'꽤 있음':'큼';
 function mchPlans(P){ const pr=MCH_PROD[P.prod], ec=ecoIdx(), F=P.F, s=P.sig, lo=F*Math.exp(-.84*s), hi=F*Math.exp(.84*s);
   return MCH_PLAN.map(([l,m],i)=>{ const q=mchUnits(F*m), cost=Math.round((pr.fix+q*pr.c)*ec), a=Math.round(Math.min(q,lo)), b=Math.round(Math.min(q,hi));
-    return {i,l,q,cost,a,b,ra:Math.round(a*pr.u*ec),rb:Math.round(b*pr.u*ec),risk:mchRisk(1-mchPhi(Math.log(q/F)/s))}; }); }
+    return {i,l,q,cost,a,b,ra:Math.round(a*pr.u*ec),rb:Math.round(b*pr.u*ec),risk:mchRisk(mchPhi(Math.log(q/F)/s))}; }); }
 function mchProposal(x){ const p=x.pid!=null?G.players[x.pid]:null, prod=mchProdOf(x,p), base=mchBase({...x,prod}), F=mchUnits(base*mchTimeF(G.day-x.d0));
   return {v:2,id:x.id,k:x.k,tid:x.tid,pid:x.pid,sz:x.sz,txt:x.txt,d0:x.d0,y:x.y,prod,base,F,sig:mchSig(x.tid),nm:`${p?p.name+' ':`${tshort(x.tid)} `}${x.txt}`}; }
 /* AI marketing policy: a big marketing budget or a PR-minded owner orders more, a profit-minded owner less */
