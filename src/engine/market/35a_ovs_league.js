@@ -1,10 +1,7 @@
-/* ===== 해외 리그(MLB·트리플A·NPB·CPBL·멕시코리그): 가볍게 돌린다(사용자 11-14: "유저 플레이는 안 돼도 리그 팀 결과와 우리와 이어진 선수 성적만 보게").
-   - 경기·선수를 다 만들지 않는다. 구단마다 전력 값 하나(해마다 평균 쪽으로 돌아가는 무작위 걸음)로 시즌 승수를 이항 분포 근사로 뽑고, 포스트시즌은 시리즈 단위로 굴린다.
-   - 저장: 리그마다 전력(정수 배열)·올해 승수·지난 10시즌(승수 배열·가을야구 시드·우승/준우승). 한 시즌에 리그당 수백 바이트.
-   - 구단 이름은 실제 도시 + 가상 별칭(상표를 피하고 KBO 별칭과 겹치지 않게). 예전 저장의 도시 이름만 있는 구단(뉴욕 등)은 그 도시 첫 구단으로 본다.
-   - 트리플A(사용자 11-15: "미국도 메이저와 트리플A 정도는 나와야"): 30개 구단이 번호 그대로 MLB 구단 하나의 산하(i번 MLB 구단 ↔ i번 트리플A 구단). 인터내셔널리그 20·퍼시픽코스트리그 10.
-   - CPBL·멕시코리그(LMB)는 같은 가벼운 모델로 순위·우승만(나중에 더 키운다)
-   - 선수는 KBO와 이어진 선수만(해외파·KBO를 떠난 외국인·관찰하던 후보): ovsLine이 리그 수준(LEAGUE_LV)·나이·구단 사정으로 한 시즌 기록을 만든다 */
+/* Overseas world, identities and historical standings. Retain the original
+   strength model for the world build and saves already in progress. New seasons
+   in the four managed leagues use the fixtures, GM rosters and series in 35q–w.
+   MLB and Triple-A affiliates share an organization index. */
 const OVL_LGS=['MLB','AAA','NPB','CPBL','LMB'];
 const OVL_C={MLB:[['뉴욕','나이츠',0],['보스턴','하버스',0],['토론토','노스스타',0],['볼티모어','클리퍼스',0],['탬파베이','선샤인',0],
   ['시카고','윈디스',1],['클리블랜드','랜턴스',1],['디트로이트','모터스',1],['캔자스시티','스카우츠',1],['미네소타','노스맨',1],
@@ -80,9 +77,19 @@ function ovlFrac(y,day=G.day){ if(y<G.year)return 1; if(y>G.year)return 0; const
 function ovlNewYear(){ const O=ovlInit(); for(const lg of OVL_LGS){ const L=O[lg]; if(L.cur&&L.cur.y<G.year&&!L.h.some(h=>h.y===L.cur.y))ovlClose(lg,L,L.cur.y);
     if(!L.cur||L.cur.y!==G.year){ ovlDrift(lg,L); L.cur={y:G.year,w:ovlWins(lg,L)}; } }
   try{ ovsPregen(); }catch(e){} try{ ovpPregen(); }catch(e){} try{ wpsNewYear(); }catch(e){} }
-function ovlClose(lg,L,y){ const gmS=L.cur&&L.cur.y===y&&L.cur.gm; if(gmS){ try{ ovgFinish(lg,L); L.s=ovgStrS(lg); }catch(e){} } const w=L.cur&&L.cur.y===y?(gmS?L.cur.gm.W.slice():L.cur.w):ovlWins(lg,L); /* 경기 단위 시즌은 실제 승수·선수단 전력으로 포스트시즌(35k) */ _ovlBrOn=true; let H; try{ H=ovlPlay(lg,L,y,w); }finally{ _ovlBrOn=false; } if(gmS?.stat===1){H.stat=1;H.tot=gmS.tot;if(gmS.dep)H.dep=gmS.dep;} for(const h of (L.h||[]).slice(2))if(h&&h.y<y-2)delete h.br; /* 대진 기록은 최근 3시즌만(저장 크기) */ L.h=L.h.filter(h=>h.y!==y); L.h.unshift(H); L.h.sort((a,b)=>b.y-a.y); if(L.h.length>OVL_KEEP)L.h.length=OVL_KEEP; if(L.cur&&L.cur.y===y)delete L.cur; return H; }
+function ovlClose(lg,L,y,wait=false){ const gmS=L.cur&&L.cur.y===y&&L.cur.gm; if(gmS){ try{ ovgFinish(lg,L); L.s=ovgStrS(lg); }catch(e){} } const w=L.cur&&L.cur.y===y?(gmS?L.cur.gm.W.slice():L.cur.w):ovlWins(lg,L); /* 경기 단위 시즌은 실제 승수·선수단 전력으로 포스트시즌(35k) */ _ovlBrOn=true; let H; try{ H=ovlPlay(lg,L,y,w); }finally{ _ovlBrOn=false; } // Preserve the old postseason draw path. The new bracket only uses keyed games.
+  // Preserve the historical draw once. Finish the live bracket on its real dates.
+  if(wait&&(gmS?.usCal||gmS?.jpCal)&&gmS.ps?.ch==null){gmS.closeDue=1;return null;}
+  return ovlStore(lg,L,y,H,gmS);
+}
+function ovlStore(lg,L,y,H,gmS){
+  if(gmS?.rules===1)H=ovgmArchive(lg,L.cur);
+  if(gmS?.stat===1){H.stat=1;H.tot=gmS.tot;if(gmS.dep)H.dep=gmS.dep;} for(const h of (L.h||[]).slice(2))if(h&&h.y<y-2){delete h.br;delete h.post;delete h.scores;} /* 대진 기록은 최근 3시즌만(저장 크기) */ L.h=L.h.filter(h=>h.y!==y); L.h.unshift(H); L.h.sort((a,b)=>b.y-a.y); if(L.h.length>OVL_KEEP)L.h.length=OVL_KEEP; if(L.cur&&L.cur.y===y)delete L.cur;
+  if(gmS?.rules===1)ovgmReview(lg,H);
+  return H; }
 /* KBO 시즌을 마무리할 때(스토브리그 시작): 해외 리그도 그 시즌을 닫는다 */
-function ovlSeasonEnd(){ const O=ovlInit(); const out=[]; for(const lg of OVL_LGS){ const L=O[lg]; if(L.h.some(h=>h.y===G.year))continue; const H=ovlClose(lg,L,G.year); out.push([lg,H]); } O.wy=out.length?G.year:O.wy; return out; }
+function ovgmAwaitTitle(){return ['MLB','NPB'].some(lg=>G.ovl?.[lg]?.cur?.gm?.closeDue);}
+function ovlSeasonEnd(wait=false){ const O=ovlInit(); const out=[]; for(const lg of OVL_LGS){ const L=O[lg]; if(L.h.some(h=>h.y===G.year))continue; const H=ovlClose(lg,L,G.year,wait); if(H)out.push([lg,H]); } O.wy=out.length?G.year:O.wy; return out; }
 /* 우승 소식: 해외파 기록을 만든 뒤에(우승 구단의 KBO 출신 선수를 함께 적는다). 한 시즌 한 번. 트리플A·CPBL·멕시코리그는 KBO 출신이 있을 때만 */
 function ovlChampWire(){ const O=G.ovl; if(!O||O.wy!==G.year||O.wd===G.year)return; O.wd=G.year; for(const lg of OVL_LGS){ const H=((O[lg]||{}).h||[]).find(h=>h.y===G.year); if(!H)continue; const al=ovsAlumOn(lg,H.ch,G.year); if(!al.length&&lg!=='MLB'&&lg!=='NPB')continue;
     wire('해외',`${ovlNm(lg,H.ch)}, ${G.year} ${OVL_PS[lg]} 우승(${H.sr})${al.length?` · KBO 출신 ${al.map(a=>a.name).join('·')} 우승 반지`:''}`,{ref:al.length?al[0].id:null}); if(lg==='MLB'||lg==='NPB')try{ withRng(rngHash('ovlChampNews',lg,G.year),()=>ovlChampNews(lg,H,al)); }catch(e){} } }
@@ -90,7 +97,7 @@ function ovlChampWire(){ const O=G.ovl; if(!O||O.wy!==G.year||O.wd===G.year)retu
 function ovlChampNews(lg,H,al){ if(WORLD_BUILD>0||G.unemp)return; const y=G.year, c=H.ch, rec=(()=>{ try{ return ovlTeamRec(lg,c,y); }catch(e){ return null; } })();
   const roster=[...(G.wps?.L||[]),...(typeof ovrAll==='function'?ovrAll():[])].filter(e=>e.lg===lg&&e.c===c&&!e.ret&&!e.out), top=roster.slice().sort((a,b)=>wpsOvr(b)-wpsOvr(a)).slice(0,3);
   const watched=roster.filter(e=>typeof ovwOn==='function'&&ovwOn(e.i));
-  const L=[`${wpsJ(ovlNm(lg,c),'이','가')} ${H.ru!=null?wpsJ(ovlNm(lg,H.ru),'을','를')+' ':''}${H.sr?'시리즈 '+H.sr+'으로 ':''}꺾고 ${y} ${OVL_PS[lg]} 정상에 올랐습니다.`, rec&&(rec.w+rec.l)>0?`정규시즌 ${rec.w}승 ${rec.l}패 · ${rec.rk}위로 가을야구에 나섰습니다.`:'', (()=>{ try{ const S=ovsStaff(lg,c,y), m=S.mgr, f=m&&m.fo&&(G.fob||[]).find(x=>x.i===m.fo); return m?`${m.n} 감독${f&&f.t!=null?`(${tshort(f.t)}에서 ${f.ys}시즌을 뛴 외국인 선수 출신)`:''}이 팀을 이끌었습니다.`:''; }catch(e){ return ''; } })(), top.length?`우승을 이끈 선수: ${top.map(e=>`${e.n}(${typeof wpsPos==='function'?wpsPos(e):''})`).join(', ')}.`:'', al&&al.length?`국내 리그 출신 ${al.map(a=>a.name).join('·')}도 우승 반지를 꼈습니다.`:'', watched.length?`우리 스카우트가 관찰하던 ${watched.map(e=>e.n).join('·')} 선수가 우승팀 소속입니다. 시즌이 끝나 계약 상황이 바뀌는지 지켜볼 만합니다.`:''].filter(Boolean);
+  const L=[`${wpsJ(ovlNm(lg,c),'이','가')} ${H.ru!=null?wpsJ(ovlNm(lg,H.ru),'을','를')+' ':''}${H.sr?'시리즈 '+H.sr+'으로 ':''}꺾고 ${y} ${OVL_PS[lg]} 정상에 올랐습니다.`, rec&&(rec.w+rec.l)>0?`정규시즌 ${rec.w}승 ${rec.l}패${rec.t?` ${rec.t}무`:''} · ${rec.rk}위로 가을야구에 나섰습니다.`:'', (()=>{ try{ const S=ovsStaff(lg,c,y), m=S.mgr, f=m&&m.fo&&(G.fob||[]).find(x=>x.i===m.fo); return m?`${m.n} 감독${f&&f.t!=null?`(${tshort(f.t)}에서 ${f.ys}시즌을 뛴 외국인 선수 출신)`:''}이 팀을 이끌었습니다.`:''; }catch(e){ return ''; } })(), top.length?`우승을 이끈 선수: ${top.map(e=>`${e.n}(${typeof wpsPos==='function'?wpsPos(e):''})`).join(', ')}.`:'', al&&al.length?`국내 리그 출신 ${al.map(a=>a.name).join('·')}도 우승 반지를 꼈습니다.`:'', watched.length?`우리 스카우트가 관찰하던 ${watched.map(e=>e.n).join('·')} 선수가 우승팀 소속입니다. 시즌이 끝나 계약 상황이 바뀌는지 지켜볼 만합니다.`:''].filter(Boolean);
   news('리그',`[해외] ${ovlNm(lg,c)}, ${y} ${OVL_PS[lg]} 우승`,L.join(' '),0,{}); }
 function ovlSeason(lg,y){ lg=ovlKey(lg); const O=G.ovl, L=O&&O[lg]; if(!L||!L.h)return null; /* 화면에서도 부르므로 만들지 않고 읽기만 */ if(L.cur&&L.cur.y===y)return L.cur.gm?{y,w:L.cur.w,live:true,gm:L.cur.gm}:{y,w:L.cur.w,live:true}; /* gm: 경기 단위 시즌(35k) */ return L.h.find(h=>h.y===y)||null; }
 /* 매 경기 라운드의 절반은 승리, 절반은 패배다. 최종 승수 몫에 가깝게 배분하되 남은 승수는 반드시 채운다. */
@@ -100,12 +107,23 @@ function ovlLiveWins(lg,w,gp){const g=OVL_G[lg],n=w.length,I=w.map((_,i)=>i),key
   const W=I.map(()=>0);for(let r=1;r<=gp;r++){const left=g-r+1,R=I.filter(i=>W[i]<target[i]).sort((a,b)=>Number(target[b]-W[b]>=left)-Number(target[a]-W[a]>=left)||(target[b]*r/g-W[b])-(target[a]*r/g-W[a])||tie[a]-tie[b]||a-b);for(const i of R.slice(0,n/2))W[i]++;}
   _ovlLiveC={g:G,key,w:W};return W.slice();}
 /* 순위표: 진행 중인 시즌은 누적 승패가 줄지 않고 리그 전체 승패가 일치하도록 나눈다. */
-function ovlTable(lg,y){ lg=ovlKey(lg); const S=ovlSeason(lg,y); if(!S)return null; const g=OVL_G[lg], C=OVL_C[lg]; let f,gp,wins,rows; if(S.gm){ wins=S.gm.W.slice(); gp=S.gm.W[0]+S.gm.Lo[0]; f=gp/g; rows=wins.map((W,i)=>({i,w:W,l:S.gm.Lo[i],d:C[i][2],rs:S.gm.RS[i],ra:S.gm.RA[i]})); } /* 실제 경기 승패(35k) */
-  else { f=S.live?ovlFrac(y):1; gp=Math.round(g*f); wins=S.live?ovlLiveWins(lg,S.w,gp):S.w; rows=wins.map((W,i)=>({i,w:W,l:gp-W,d:C[i][2]})); }
-  const div=OVL_D[lg].map((nm,d)=>{ const L=ovlOrd(rows.filter(r=>r.d===d).map(r=>r.i),wins,S.live||S.tie===2?[]:S.po||[]).map(i=>rows[i]);const t=L[0];for(const r of L)r.gb=((t.w-r.w)+(r.l-t.l))/2;return {nm,L}; }); /* 옛 완료 시즌은 이미 확정한 진출팀을 동률에서 앞세워 우승 기록을 유지한다. */
+function ovlTable(lg,y){ lg=ovlKey(lg); const S=ovlSeason(lg,y); if(!S)return null; const g=OVL_G[lg], C=OVL_C[lg]; let f,gp,wins,rows; if(S.gm){ wins=S.gm.W.slice(); gp=Math.max(...wins.map((_,c)=>ovgmGP(S.gm,c))); f=gp/g; rows=wins.map((W,i)=>({i,w:W,l:S.gm.Lo[i],t:S.gm.T?.[i]||0,d:C[i][2],rs:S.gm.RS[i],ra:S.gm.RA[i]})); } /* 실제 경기 승패(35k) */
+  else { f=S.live?ovlFrac(y):1; gp=Math.round(g*f); wins=S.live?ovlLiveWins(lg,S.w,gp):S.w; rows=wins.map((W,i)=>({i,w:W,l:gp-W-(S.t?.[i]||0),t:S.t?.[i]||0,d:C[i][2],rs:S.rs?.[i],ra:S.ra?.[i]})); }
+  const order=S.gm?.rules===1?ovgmRanks(lg,S.gm):S.order;
+  const div=OVL_D[lg].map((nm,d)=>{ const L=(order?order.filter(i=>rows[i].d===d):ovlOrd(rows.filter(r=>r.d===d).map(r=>r.i),wins,S.live||S.tie===2?[]:S.po||[])).map(i=>rows[i]);const t=L[0];for(const r of L)r.gb=((t.w-r.w)+(r.l-t.l))/2;return {nm,L}; }); /* 옛 완료 시즌은 이미 확정한 진출팀을 동률에서 앞세워 우승 기록을 유지한다. */
   return {S,f,gp,div,live:!!S.live}; }
 /* 그 시즌 구단 성적(해외파 줄에 붙이는 맥락) */
-function ovlTeamRec(lg,i,y){ if(lg==='NPB 2군'||i==null||i<0)return null; const T=ovlTable(lg,y); if(!T)return null; for(const D of T.div){ const k=D.L.findIndex(r=>r.i===i); if(k>=0){ const r=D.L[k], S=T.S; return {w:r.w,l:r.l,rk:k+1,dn:D.nm,live:T.live,po:!T.live&&(S.po||[]).includes(i),ch:!T.live&&S.ch===i,ru:!T.live&&S.ru===i,pn:!T.live&&(S.pn||[]).includes(i)}; } } return null; }
+function ovlTeamRec(lg,i,y){ if(lg==='NPB 2군'||i==null||i<0)return null; const T=ovlTable(lg,y); if(!T)return null;
+  for(const D of T.div){
+    const k=D.L.findIndex(r=>r.i===i);
+    if(k>=0){
+      const r=D.L[k],S=T.S.gm?.ps||T.S;
+      return {w:r.w,l:r.l,t:r.t||0,rk:k+1,dn:D.nm,live:T.live&&S.ch==null,
+        po:(S.po||[]).includes(i),ch:S.ch===i,ru:S.ru===i,pn:(S.pn||[]).includes(i)};
+    }
+  }
+  return null;
+}
 function ovlStr(lg,i){ const O=G.ovl, L=O&&O[ovlKey(lg)]; return L&&L.s&&i!=null&&i>=0&&L.s[i]!=null?L.s[i]/1000:0; }
 /* 외국인 후보의 트리플A 구단(지난 시즌·올해 같은 구단. 저장하지 않고 번호로 정한다). 구단 이름은 보여 주기만: 우리와 AI 구단의 평가식(fRecEst)은 그대로 */
 /* Public affiliation history is derived on demand, including for legacy saves. */
@@ -295,7 +313,7 @@ function ovsWires(N){ N.sort((x,y)=>y.pr-x.pr); for(const x of N.slice(0,6))wire
 function ovsHofRetire(a,age){ if(!a||!a.hofP||WORLD_BUILD>0)return; let p=null; try{ p=JSON.parse(a.hofP); }catch(e){} delete a.hofP; if(!p)return; p.team=null; if(Number.isFinite(age))p.age=age; withRng(rngHash('ovsHof',a.id,G.year),()=>{ try{ retireRecord(p); }catch(e){} }); }
 /* KBO를 떠난 외국인·관찰 후보의 한 해: 기록·나이·은퇴 */
 function ovsForeignYear(a,N){ if(a.end!=null||!a.fr)return; const y1=a.y1??a.y+1; if(G.year<y1||ovsActiveYearDone(a)){ delete a.cur; return; }const extra=(a.lines||[]).some(l=>l.y===G.year),run=()=>{const p=a.fr;
-  const legacy=ovsTake(a,p,{ci:a.ci,av:a.half&&G.year===y1?.6:1}),L=ovsFinish(a,legacy,p,N); if(!L.sim)for(const q of ovsParts(L))for(const k of ['r','rbi','sb','cs'])delete q[k]; /* 출장 경기 수는 마감 뒤에도 실제 값으로 남긴다. */ if(a.stint!=null)L.stint=a.stint;(a.lines=a.lines||[]).push(L);a.lines=ovsKeepSeasons(a.lines,5);a.seasonDone=G.year;
+  const legacy=ovsTake(a,p,{ci:a.ci,av:a.half&&G.year===y1?.6:1}),L=ovsFinish(a,legacy,p,N); if(!L.sim)for(const q of ovsParts(L))for(const k of ['r','rbi','sb','cs'])delete q[k]; /* 출장 경기 수는 마감 뒤에도 실제 값으로 남긴다. */ if(a.stint!=null)L.stint=a.stint;(a.lines=a.lines||[]).push(L);a.lines=fameArchive(a,a.lines,ovsKeepSeasons(a.lines,5),false);a.seasonDone=G.year;
   const big=ovsBig(legacy.lvl), pr=p.age>=38?1:p.age>=36?.5:p.age>=34?.25:p.age>=32&&!big?.2:!big?.08:.03; if(R()<pr){ const ag=a.fr&&a.fr.age; a.end=G.year; delete a.fr; try{ fobAbroad(a,ag); }catch(e){} ovsHofRetire(a,ag); } else try{ovsMoveFr(a,legacy,N);}catch(e){}};return extra?withRng(rngHash('ovsExtraYear',a.id,G.year,a.stint??a.d,a.lg,a.ci),run):run();} /* 기존에 건너뛰던 같은해 추가 재임만 별도 난수로 처리한다. */
 /* 외국인 해외파 나이·능력(새해): 국내 성장 규칙 대신 나이 곡선만 */
 function ovsAgeFr(fr){ fr.age++; const d=fr.age<=27?.8:fr.age<=30?0:fr.age<=32?-.8:fr.age<=34?-1.6:-2.5; const z=N(0,.8); for(const k in fr.r)fr.r[k]=clamp(Math.round((fr.r[k]+d+z)*10)/10,20,80); }
@@ -319,11 +337,12 @@ function ovsTrackGone(p){ if(!p||!p.foreign||p._rt||p.ftmp&&!(p.hist||[]).length
   else { const u=R(); lg=o>=58&&age<=33&&u<.4?'NPB':age<=33&&u<.85?'MLB':o<52||age>=33?pick(['멕시코리그','CPBL']):'MLB'; }
   const CL=OVL_C[ovlKey(lg)], ci=CL?Math.floor(R()*CL.length):-1; const from=p.team??H[H.length-1].t; const m=dobj(G.day).m;
   const rec={id:p.id,name:p.name,isP:!!p.isP,pos:posLabel(p),foreign:p.foreign,from,lg,club:ci>=0?ovlNm(lg,ci):lg,ci,how:'KBO 퇴단',yrs:0,amt:0,y:G.year,y1:m>=6?G.year+1:G.year,age,lines:[],fee:0,back:false,d:G.day,pj:null,fr:ovsSlim(p,from),mlb0:old?.mlb0??Math.max(0,(p.mlbG||0)-ovsMlbGames(old?.lines,!!p.isP))}; if(m<6)rec.half=1;
+  fameDeparture(rec,p,old);
   if(old){ rec.lines=old.lines||[];if(rec.lines.some(l=>l.y===G.year))rec.stint=G.day; rec.how='KBO 재퇴단'; if(old.rv!=null)rec.rv=old.rv; G.abroad=G.abroad.filter(a=>a!==old); }
-  G.abroad=G.abroad||[]; G.abroad.unshift(rec); ovsTrim(); }
+  G.abroad=G.abroad||[]; G.abroad.unshift(rec); ovsTrim(); r40Arrival(rec); }
 /* 관찰하던 외국인 후보가 MLB 콜업·NPB 계약으로 빠지면 우리 해외파 화면에서 계속 본다(놓친 후보가 어떻게 됐는지) */
 function ovsTrackCand(p,lg){ if(!p||(G.abroad||[]).some(a=>a.id===p.id))return; /* KBO 경력 후보는 ovsTrackGone이 옛 기록을 잇는다 */ G.abroad=G.abroad||[]; if(G.abroad.filter(a=>a.cand&&a.end==null).length>=10)return; const ac=lg==='MLB'?ovlCandAaa(p):-1, ci=ac>=0?ac:Math.floor(R()*OVL_C[lg].length); /* 트리플A 후보는 그 구단의 모구단으로 콜업 */
-  const a={id:p.id,name:p.name,isP:!!p.isP,pos:posLabel(p),foreign:p.foreign,from:null,cand:1,lg,club:ovlNm(lg,ci),ci,how:lg==='MLB'?'MLB 콜업':'NPB 계약',yrs:0,amt:0,y:G.year,y1:G.year,half:1,age:p.age,lines:[],fee:0,back:false,d:G.day,pj:null,fr:ovsSlim(p),mlb0:p.mlbG||0};ovsCandCurrent(a);G.abroad.unshift(a); ovsTrim(); }
+  const a={id:p.id,name:p.name,isP:!!p.isP,pos:posLabel(p),foreign:p.foreign,from:null,cand:1,lg,club:ovlNm(lg,ci),ci,how:lg==='MLB'?'MLB 콜업':'NPB 계약',yrs:0,amt:0,y:G.year,y1:G.year,half:1,age:p.age,lines:[],fee:0,back:false,d:G.day,pj:null,fr:ovsSlim(p),mlb0:p.mlbG||0};fameDeparture(a,p);ovsCandCurrent(a);G.abroad.unshift(a); ovsTrim(); r40Arrival(a); }
 /* ===== KBO 경력 외국인 재등장(해외 활성화 1-1) =====
    KBO를 떠난 외국인 일부가 1~4년 뒤 다시 한국행을 알아본다(실제: 로하스 2024 KT 복귀처럼 해외에서 자리를 못 잡았거나 KBO에서 잘했던 선수).
    빅리그 주전·35세 초과·은퇴·기량이 떨어진 선수는 오지 않는다. 같은 사람(같은 번호)으로 시장에 되살려 KBO 1군 기록과 해외 기록을 함께 보인다.

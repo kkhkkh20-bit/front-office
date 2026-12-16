@@ -5,6 +5,7 @@ function blocker(){const fa=faDecisionBlock();if(fa)return fa;
   if(G.gameOver)return '경질되었습니다.';
   if(G.live&&!G.unemp)return '경기를 먼저 끝까지 보세요.';
   if(G.res&&!G.unemp)return '방금 끝난 경기 결과를 확인하세요.'; /* 옛 저장에 남은 전 구단 결과도 야인 진행을 막지 않는다. */
+  if(ovgmDraftDue())return '해외 단장실에서 신인 지명을 마쳐 주세요.';
   if(G.fdWait)return '창단 드래프트를 시작하세요.';
   if(G.fd&&!G.fd.done)return '창단 드래프트를 먼저 마치세요.';
   if(G.draft&&!G.draft.done&&!(autoOn('draft')&&!G.unemp))return '신인 드래프트를 먼저 마치세요.'; /* delegated: not a blocker, advanceSteps' dlgStep finishes it (a save loaded mid-draft kept both progress buttons disabled, 12-13) */
@@ -37,12 +38,14 @@ function runStepsSync(it){
 }
 function advance(mode,options={}){ return runStepsSync(advanceSteps(mode,options)); }
 function* advanceSteps(mode,options={}){
+  if(ovgmDraftDue())return {days:0,from:G.day,to:G.day,w:0,l:0};
   G.matchAwait=null; // 이전 버전에서 모든 경기마다 남긴 대기는 이어받지 않는다.
   playStyleFill(); /* traits 12-12: players created since the last advance (draft, signings, editor) get theirs once */
   const start=G.day; const o=dobj(start);
   const essential=!!options.essential, untilFA=mode==='fa';
   let target=options.target??(mode==='day'?start+1:mode==='week'?start+7:mode==='month'?dnum(o.m===12?o.y+1:o.y,o.m===12?1:o.m+1,1):start+400);
-  if(mode==='month'&&target-start<2)target=start+30;
+  if(mode==='ovNext')target=ovgmJob()?ovgmNextDay():start;
+  if(mode==='month'&&target-start<2&&!ovgmJob())target=start+30;
   if(mode==='next'&&!G.unemp&&(period()==='off'||period()==='pre'))target=Math.min(target,start+(typeof easyStopsOff==='function'&&easyStopsOff()?21:7)); /* 비시즌·시즌 준비: 한 번에 최대 7일 */
   G.stops=[]; const r0=G.sea.rec[G.user]; const w0=r0.w,l0=r0.l, sea0=G.sea.y; let days=0;
   const weekly=mode==='event'||mode==='week';
@@ -65,6 +68,7 @@ function* advanceSteps(mode,options={}){
     if(options.sliced)yield* processDaySteps(true);
     else processDay();
     days=G.day-start; dlgStep(); /* a draft or vacancy that opens today is handled before the step ends, so Continue never stops on it */
+    if(ovgmDraftDue())break;
     if(essential){
       G.res=null;
       G.stops=G.stops.filter(m=>(G.evs||[]).some(e=>!e.done&&e.mid===m.id&&(e.key||EV_KEY.has(e.k)||EV_GM.has(e.k))));
@@ -124,6 +128,8 @@ function* processDaySteps(sliced){
   const next=()=>parts.next();
   try{ while(!apHold(next,cache).done)yield DAY_SLICE; }
   finally{ parts.return(); }
+  // A new signing can fill a 40-man slot between weekly waiver checks.
+  if(G.ovgm&&ovgmLive()&&G.ovr?.fm)r40Trim();
 }
 function* dayWork(sliced){ if(faDecisionBlock())return; if(!G.aiTruth&&!WORLD_BUILD)G.aiTruth=1; if(!WORLD_BUILD&&period()==='pre'&&G.cal&&G.day<G.cal.camp&&G.fat0Y!==G.year){ G.fat0Y=G.year; for(const p of Object.values(G.players))p.fat=0; } /* review 12-05: a new game starts in January with 2025 fatigue still on players (newYear clears it only from the second season). RNG-free, once per year */ try{ finPlanSnap(); }catch(e){} /* budget-by-category snapshot per budget lock (19b, owner 11-26) */ /* owner 11-26: AI sees true potential from the first played day (16_trade potSeenD) */ syncMinSal(); try{ leaveSweep(); }catch(e){} if(G.day%7===0&&G.agV===2)try{ agCapFix(); }catch(e){ console.error(e); } /* 에이전트 정원(15명·구단당 3명): 트레이드·FA 이적 뒤 넘친 고객을 한 주에 한 번 정리(난수 안 씀) */
   if(G.demoEnd)return;

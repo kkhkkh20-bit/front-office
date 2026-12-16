@@ -125,7 +125,7 @@
 - 미실시: "16·20구단 여러 시즌 해고 빈도 비교"는 돌리지 않았다. 규칙 시험(합산 8위·리그 3위, 합산 5위·리그 4위)과 분리 시즌 결산 한 번으로만 확인했다.
 
 
-### 3단계: 홀수 창단으로 양대 리그가 풀리는 문제
+### 3단계: 홀수 창단으로 양대 리그가 풀리는 문제 (완료 12-16, `two-league-s3-1216-ready`)
 단일 구단 창단이 진행 중일 때 분리가 가결되면 15구단이 되어 `lg2Split()`이 거짓이 되고, 한 표로 돌아간다.
 
 - `89_league_expansion.js` `expVote`, `expManGo`, `expDirGo`, `expFound`, `expDraft` 직전과 `lg2Council` 가결 직후에 공용 검사 `expPairFix()`를 둔다.
@@ -134,6 +134,16 @@
 
 **테스트**: 수동, 직접 제안, 한 표 차 재표결, 짝 없음, 취임일 전후.
 **위험**: 중간. `expand-region-1215`가 같은 파일을 수정 중이라 그 배포 뒤에 시작한다. `expVote`의 구단별 `R()`은 그대로 둔다.
+
+**구현 메모(12-16)**
+- `expPairFix(at)`(`89_league_expansion.js`, 반환 `''|'pair'|'hold'`)는 `lg2Council` 가결 직후, `expDaily`의 표결 직전, `expFound`(취임일 날짜 검사 뒤), `expDraft` 시작, `expManGo`·`expDirGo` 끝에서 부른다. 뒤의 둘은 이미 짝을 고르므로 항상 아무 일도 하지 않는 안전 호출이다.
+- 대상(`expPairNeed`): 창단이 `talk`/`approved`이고 짝이 없고 아직 들어오지 않았으며(`E.pre==null`) `lg2PairExp()`(분리 가결 + 짝수 구단). 홀수 구단(옛 15구단 저장)은 한 구단이 들어와야 맞으므로 대상이 아니다. `WORLD_BUILD` 중에는 작동하지 않는다.
+- 짝 선정(`expPairCand`): 수동 창단은 `expManGo` 규칙(후보 점수 `EXP_MIN` 이상) 먼저, 그다음은 모두 `expDirPair` 규칙(협회 기준 이상 1위, 없으면 직접 제안 점수 `EXP_DIR_MIN` 이상 1위, 광역 후보와 같은 권역 제외). 이미 정해진 창단을 살리는 쪽이라 자동 창단도 직접 제안 하한까지 내려간다.
+- 짝 기록은 `expPropose`에서 떼어 낸 `expPairMk`(같은 `rngHash('expPairProp',...)` 흐름)로 만든다. 직접 제안 표결 전이면 `E.score`를 두 도시 중 낮은 점수로 낮춘다(`expDirGo`와 같음).
+- 짝이 없으면 `E.hold={y,why}`를 남기고 해마다 한 번 소식을 낸다. 표결은 그대로 열린다(구단별 본 `R()` 유지, 승인 소식에 조건 한 줄). 취임일이나 특별지명일에 아직 짝이 없으면 `E.ay`를 1년 미루고 올해 보호 명단 요청을 닫는다. 사용자가 창단 단장을 수락했다면 부임도 미뤄지고(메일), 부임 전이라 수락 취소가 된다. `expStatus().hold`와 협회 화면 창단 줄(짝 도시 대기 + ? 설명)에 이유가 나온다.
+- 무기한 대기는 짝 도시 후보(직접 제안 2점 이상)가 하나도 없을 때만 생긴다. 이때 창단 검토도 멈추지만, 짝 없이 들어와 리그가 풀리는 것보다 낫다고 보고 취소 규칙은 넣지 않았다.
+- 기존 시험 두 개(`[12-10 확장] 상한 20`, `[12-10 확장 12-12 취임일]`)는 분리된 16구단 세계에 한 구단을 넣어 본 난수를 비교하는데, 이제 그 배치에서는 짝이 자동으로 붙는다. 한 구단 쪽 실행에서만 `expPairFix`를 비워 예전 비교를 그대로 유지했다.
+- 테스트: `[12-16 양대리그 3단계]` 다섯(수동, 직접 제안, 한 표 차 재표결, 짝 없음(취임일 전 1년 연기·사용자 단장), 취임일 뒤·옛 15구단 복구). 수동 시험은 변경 전 엔진에서 "가결 직후 짝 도시"로 실패한다.
 
 ### 4단계: AI 구단의 시즌 운영 (완료 12-16, `two-league-s4-1216-ready`)
 - `teamCtx`를 먼저 고친다. `contend`만 환산하고 `rk` 사용처를 확인한다. 영입·판매 기준이 함께 바로잡힌다.
@@ -168,7 +178,7 @@
 - 20구단에서 진출권 밖의 팀은 자기 지구 1위와 마지막 와일드카드 중 가까운 쪽을 따라간다. 다른 지구에서 우승한 팀은 추격 대상에서 빠진다. 경기차가 없고 예상 순위만 있을 때도 같은 기준을 쓴다. 실제 순위·기록은 유지되며 이후 AI 판단은 달라질 수 있다. `1702cdd34` · `a067a8e21` · [검증 기록](qc-1213.md#division-races-and-the-last-wild-card--dec-15-utc)
 - 위에서 실패했던 트레이드 검사 4건은 `b9706132b`에서 영입 예산과 현행 이적자금, 연봉 한도, 구단주 승인 조건을 분리해 재현했다. 실제 자금과 거절 후 선수 소속까지 확인했다. [검증 기록](qc-1213.md#transfer-balances-and-salary-approval--dec-15-utc)
 
-### 5단계: 포스트시즌 주변 화면
+### 5단계: 포스트시즌 주변 화면 (완료 12-16, two-league-s5-1216-ready)
 대진표 작업자의 결과(`psLg2Data`, `psLg2Pair`)를 재사용한다.
 
 - `homePsPanel`, `psMainData`, `ibPsLadder`, `psBody`, `resultBody0`, `scoreFm`의 사다리를 `psRoundKeys`로 돌린다.
@@ -179,6 +189,16 @@
 
 **테스트**: 전 라운드에서 대진·승수 일치, 보류 경기 결과 미노출, 라운드 이름 빈칸 없음.
 **위험**: 중간.
+
+**구현 메모(12-16)**
+- `psLg2Pair`는 main에 없었다. 대진표의 `psl2S`(가림 규칙 포함)를 그대로 쓰는 공용 목록 `psLg2Pub(y)`를 `16_league.js`에 두었다: 행 `{k,name,short,a,b,wa,wb(실제 승수),adv,win,lose,live,games(bkGames 모양)}`. 이름은 `psl2Name(D,k,lg,short)`(보관 시즌은 그 시즌 `lgN`), 시드 표시는 `psl2Seed`.
+- 화면: `homePsPanel`(결정전 기간 포함, 이름 `psl2Name`), `psMainData`→`psMainDataLg2`(리그 1위 축하 문구 `titleT`, 1위 어드밴티지 `advT`), `ibPsLadder`→`ibPsLadderLg2`(+1 표시), `psBody`→`psBodyLg2`(리그별 시드·결과·규칙), `resultBody0`(분리 시즌은 `psRoundKeys` 행, 순위 `seasonTxt`, 진출 `psQualified`), `psLadder`→`psLadderLg2`(경기 일정 PC 사다리; 진행·종료 시리즈를 최근 것부터 위에, 남은 시리즈는 그 아래 치르는 순서). 단일 리그는 모두 예전 코드 경로 그대로.
+- 결정전 기간: `psLg2Data`가 `P.lg2Pend`면 `psLg2PendData`(결정전에 걸린 구단·중계로 보는 결정전 구단 자리는 null, `pend:1`). `psLg2TieRows`가 결정전 줄(승자 / 중계 후 공개 / 진행 / 예정)을 대진표 머리와 구단 화면에 적는다. `regularTieFinish`는 `lg2Pend` 동안 `P.seeds=[]`(예전에는 첫 결정전 뒤 통합 상위 5팀이 들어갔다).
+- 가림: `awardPsPublic`은 숨길 라운드 순서를 `psRoundKeys`로. `psRoundOf`가 지구제 경기 종류("… 와일드카드 1 2차전")를 `wc`로 읽던 것을 차전 꼬리를 떼고 읽게 고쳤다(`psRecordMigrate`의 자체 판정은 6단계 몫이라 그대로).
+- 종료 이유: `psEndWhy(round,res,ties,hi)`(08_season_events). 클라이맥스 최종에서 1위가 이기면 늘 "1승을 안고 시작한 1위 … (안고 시작한 1승 포함 N승)", 상대가 4승을 못 채운 무승부 종료도 적는다. 3전 2선승(cs1·dw)이 2승 없이 끝나면 "상위 시드". `psFinishSeries` 결과 소식과 `psOutNews`(우리 승수가 상대 이상일 때 "… 어드밴티지에 밀려") 둘 다. 단일 리그 문구는 그대로.
+- 미디어데이: `PS_MD_R`(spo·po·ks + cs2·cs2b·lc0·lc1). `mdPsRun`의 "N차전에서 끝내겠다"는 우리 필요 승수(`need[hi?0:1]`)로 센다(단일 리그는 같은 값). 리그 일정 소식(95c)도 같은 목록.
+- 테스트 `[12-16 양대리그 5단계]` 넷: 8+8 클라이맥스와 20구단 지구제를 실제 경기로 끝까지 치르며 매일 화면 행과 엔진 기록 대조, 중계 중 경기 가림(사다리·소식함·구단·홈·시리즈 MVP), 결정전 기간·종료 이유·미디어데이. UI: `tools/check-two-league-ps-1216-ui.cjs`(단일·분리·결정전 기간 × 1366/390).
+- 남긴 것: `awbPS`(45b)·올스타 역사(45c)의 시리즈 MVP 목록, `psRecView`는 6단계. 대진표 아래 빈 공간(PC)은 대진표 작업 그대로.
 
 ### 6단계: 기록과 경력
 - `psQualified`, `seasonPlace`, `pennantsOf`로: `clubSeasonResult`, `teamAllTime`, `histView`, `clubFm0`, `trophyOf`, `yearbookView`, `seasonSummary`, `gmRecord`, `titleYears`, `truckFire`, `finalStandRows` 표시, `achCheck`의 통합 우승·첫 선두.

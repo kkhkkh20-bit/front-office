@@ -97,6 +97,12 @@ dbTest('search and sort: title search, popular vs new, hidden never listed', asy
   await H('GET', '/api/v1/rosters/' + x.item.id + '/file');
   assert.deepEqual((await J('GET', '/api/v1/rosters?sort=pop')).items.map(i => i.id), [x.item.id, y.item.id]);
   assert.deepEqual((await J('GET', '/api/v1/rosters?sort=new')).items.map(i => i.id), [y.item.id, x.item.id]);
+  clock.now += 1000;
+  const revised=new FormData();
+  revised.set('meta',JSON.stringify({...META,revision:''}));
+  revised.set('file',new Blob([patch(2)]),'revision.fopatch');
+  assert.equal((await J('PUT','/api/v1/rosters/'+x.item.id+'/file',revised,a.A))._s,200);
+  assert.deepEqual((await J('GET', '/api/v1/rosters?sort=new')).items.map(i => i.id), [x.item.id, y.item.id]);
   assert.deepEqual((await J('GET', '/api/v1/rosters?q=' + encodeURIComponent('드림'))).items.map(i => i.id), [x.item.id]);
   assert.deepEqual((await J('GET', '/api/v1/rosters?q=' + encodeURIComponent('100%_'))).items.map(i => i.id), [y.item.id], 'LIKE wildcards escaped');
   assert.equal((await J('GET', '/api/v1/rosters?q=' + encodeURIComponent('없는%'))).items.length, 0);
@@ -270,4 +276,77 @@ dbTest('tied cursors, rate limit, no discussion on a hidden post, account and ro
   assert.equal((await DB.prepare('SELECT COUNT(*) AS n FROM roster_comment_reports').first()).n, 0);
   assert.equal((await J('DELETE', hub + id, null, a.A))._s, 200);
   assert.equal((await DB.prepare('SELECT COUNT(*) AS n FROM roster_comments').first()).n, 0);
+});
+
+dbTest('Replacing a public attachment requires its author and current revision; immutable copies survive conflicts',async()=>{
+  const {mk,up,J,H,R2}=await setup(), a=await mk('푸른하늘'), b=await mk('붉은구름','127.0.0.71');
+  const {item}=await up(a,META), url='/api/v1/rosters/'+item.id;
+  const send=(who,revision='',file=patch(1))=>{
+    const form=new FormData();
+    form.set('meta',JSON.stringify({...META,revision,players:510,title:'변경 무시'}));
+    form.set('file',new Blob([file]),'data.fopatch');
+    return J('PUT',url+'/file',form,who.A);
+  };
+  assert.equal((await send(b))._s,404);
+  assert.equal((await send(a,'',new Uint8Array(9)))._s,400);
+  const original=await H('GET',url+'/file');
+  assert.deepEqual(new Uint8Array(await original.arrayBuffer()),patch());
+  const r=await send(a);
+  assert.equal(r._s,200,JSON.stringify(r));
+  assert.ok(r.revision);
+  assert.equal((await send(a))._s,409);
+  const changed=(await J('GET',url)).item;
+  assert.equal(changed.id,item.id);
+  assert.equal(changed.title,item.title);
+  assert.equal(changed.downloads,1);
+  assert.equal(changed.players,510);
+  assert.equal(changed.photos,1);
+  assert.equal(changed.revision,r.revision);
+  assert.equal((await H('GET',url+'/file?rev=stale')).status,409);
+  assert.deepEqual(new Uint8Array(await (await H('GET',url+'/file')).arrayBuffer()),patch(1));
+  assert.equal((await J('DELETE',url,null,a.A))._s,200);
+  assert.equal([...R2.m.keys()].filter(k=>k.includes(item.id)).length,0);
+});
+
+dbTest('Only one concurrent replacement wins; a failed commit leaves the live attachment readable',async()=>{
+  const {mk,up,J,H,R2,DB}=await setup(), owner=await mk('파도구단');
+  const {item}=await up(owner,META), url='/api/v1/rosters/'+item.id+'/file';
+  const send=async(n,revision='')=>{
+    const f=new FormData();
+    f.set('meta',JSON.stringify({...META,revision}));
+    f.set('file',new Blob([patch(n)]),'data.fopatch');
+    return J('PUT',url,f,owner.A);
+  };
+  const pair=await Promise.all([send(2),send(4)]);
+  assert.deepEqual(pair.map(x=>x._s).sort(),[200,409]);
+  const win=pair.findIndex(x=>x._s===200);
+  const keys=Array.from(R2.m.keys()).sort();
+  assert.equal(keys.filter(k=>k.endsWith('.fopatch')).length,1);
+  const batch=DB.batch;
+  DB.batch=async()=>{ throw Error('simulated rollback'); };
+  try{assert.equal((await send(6,pair[win].revision))._s,500);}finally{DB.batch=batch;}
+  assert.deepEqual(Array.from(R2.m.keys()).sort(),keys);
+  assert.deepEqual(new Uint8Array(await (await H('GET',url)).arrayBuffer()),patch(win?4:2));
+});
+
+test('Attachment pointer schema matches migration 0011',async()=>{
+  assert.equal((await HB).FILE_SQL,fs.readFileSync(path.join(root,'migrations/0011_roster_files.sql'),'utf8'));
+});
+dbTest('Hidden posts cannot be updated and successful subsequent replacements retire only the previous attachment',async()=>{
+  const {mk,up,J,R2,DB}=await setup(), author=await mk('바다별');
+  const {item}=await up(author,META), url='/api/v1/rosters/'+item.id;
+  const replace=(revision,n)=>{
+    const fd=new FormData();
+    fd.set('meta',JSON.stringify({...META,revision}));
+    fd.set('file',new Blob([patch(n)]),'data.fopatch');
+    return J('PUT',url+'/file',fd,author.A);
+  };
+  const a=await replace('',2), b=await replace(a.revision,4);
+  assert.equal(b._s,200);
+  assert.notEqual(a.revision,b.revision);
+  assert.equal(R2.m.has('rosters/'+item.id+'-'+a.revision+'.fopatch'),false);
+  assert.equal(R2.m.has('rosters/'+item.id+'-'+b.revision+'.fopatch'),true);
+  await DB.prepare('UPDATE roster_hub SET hidden=1 WHERE id=?').bind(item.id).run();
+  assert.equal((await replace(b.revision,6))._s,404);
+  assert.equal((await J('GET',url))._s,404);
 });

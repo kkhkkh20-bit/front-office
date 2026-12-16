@@ -43,7 +43,7 @@ function kboWillOf(e){ if(!e)return null; const W=[],add=(t,d)=>{ if(d)W.push([t
   /* MLB free agents of MLB calibre (owner 12-02 "메이저급이 왜 KBO에 와 · 명성 · 메이저 도전을 계속하는 선수도 · 야망 낮은 선수나 받아 주는 곳이 없어 리바운드를 노리는 선수만"):
      base reluctance from how far above the import line he is, scaled by (1) a fixed per-player ambition (hash, no RNG: strong ambition keeps chasing the majors, low ambition settles for a sure deal),
      (2) fame (MLB games, franchise star: famous players have MLB offers), (3) rebound: the later in the offseason he is still unsigned, the more Korea looks like a place to rebuild value. Veterans 34+ half. Same for every club */
-  try{ const bigInj=!!(e.ij&&e.ij.y>=kwInjY()&&(e.ij.d||0)>=90&&(WORLD_BUILD||wpsInjSeen(e))); /* rebound: after a major injury MLB clubs will not commit, so Korea is a real option (11-25 design) */ if((lg==='MLB'||relF)&&free&&!bigInj&&fImportFutureOn()){ const g=wpsOvr(e)-KW.willTop, fame=FW?1+clamp((FM-45)/150,0,.35):(e.m||0)>=500||e.t==='s'?1.25:(e.m||0)>=150?1.1:1, mo=kwFreeMo(e), late=kwLate(e,mo); /* owner 12-02: 'late' was the calendar month (Jan-Feb .7, Mar-Apr .45); now months without a big-league job (kwFreeMo) */
+  try{ const bigInj=!!(e.ij&&e.ij.y>=kwInjY()&&(e.ij.d||0)>=90&&(WORLD_BUILD||wpsInjSeen(e))); /* rebound: after a major injury MLB clubs will not commit, so Korea is a real option (11-25 design) */ if((lg==='MLB'||relF)&&free&&!bigInj&&fImportFutureOn()){ const g=wpsOvr(e)-KW.willTop, fame=FW?1+clamp((FM-450)/1500,0,.35):(e.m||0)>=500||e.t==='s'?1.25:(e.m||0)>=150?1.1:1, mo=kwFreeMo(e), late=kwLate(e,mo); /* owner 12-02: 'late' was the calendar month (Jan-Feb .7, Mar-Apr .45); now months without a big-league job (kwFreeMo) */
     if(!FW&&g<=0&&relF&&fame>1&&late>.5)add('방출 직후 · 빅리그 복귀를 먼저 노림',-Math.round((fame-1)*100*late)); /* famous released players below the import line: -25/-10 right after release, fading with 'late' */
     if(g>0){ const amb=clamp(hn('kwAmb',e.i)*.8,-1.6,1.6);
     const f=clamp(1+amb*.5,.15,1.8)*late*fame*(a>=34?.5:1), pen=Math.round(Math.min(80,g*12)*f);
@@ -65,7 +65,7 @@ function kboWillOf(e){ if(!e)return null; const W=[],add=(t,d)=>{ if(d)W.push([t
     const fr=!!e.fa||ct&&ct.y<=0, inj=!!(e.ij&&e.ij.y>=y-1&&(e.ij.d||0)>=90&&wpsInjSeen(e)), late=fr?kwLate(e,kwFreeMo(e)):1;
     const pen=famePen(FM,late,{inj,old:a>=34}); if(pen>0)add(fameWhy(FM,lg)+' '+FM,-pen);
     else if(mlbEver&&a>=32)add('빅리그 경력 · 마지막 기회를 찾음',4); else if(mlbEver&&mg>=100&&lg!=='MLB')add('빅리그 경력 · 복귀를 노림',-6);
-    if(FM<20&&a>=26&&lg!=='MLB')add('무명 · 뛸 무대를 찾음',4); }
+    if(FM<200&&a>=26&&lg!=='MLB')add('무명 · 뛸 무대를 찾음',4); }
   const v=clamp(Math.round(40+W.reduce((s,x)=>s+x[1],0)),0,100);
   const lv=v>=70?['매우 적극적','good']:v>=50?['긍정적','acc']:v>=30?['반반','warn']:v>=KW.no?['소극적','warn']:['관심 없음','bad'];
   return {v,l:lv[0],cls:lv[1],why:W.slice().sort((p,q)=>Math.abs(q[1])-Math.abs(p[1]))}; }

@@ -1,7 +1,7 @@
 /* ===== Ratings S2 (12-15, docs/claude/RATINGS-PLAN-1213.md): staff on the 1~100 screen in three groups 기술 · 정신 · 안목 =====
    Coaches, managers and medical staff. Display only: every value is a value the engine already reads
    (CAB via trnCoachV/coachSync, staffProfile mental via staffQuality/coachToolV0, manager disc/tac/rest/eye, medical ab via medAb).
-   Nothing is stored, no RNG, no save migration. coachToolMult (.85~1.18) is untouched.
+   Nothing is stored, no RNG, no save migration. coachToolMult (.85~1.18) kept after the 12-16 measurement (see 52_staff_profiles).
    Mental numbers are shown for our own staff only; other clubs and candidates keep the word (owner 11-13 rule for outsiders).
    Effects are step words (약간/조금/꽤/크게) from the engine weight of each value; the explanation stays in the ? tooltip. */
 const SRT_G=[['tech','기술'],['mind','정신'],['eye','안목']];

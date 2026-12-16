@@ -131,6 +131,7 @@ function amProDebut(p,day,opp){
     if(L.length>=AM_DEBUT_MAX)continue;
     L.push({id:p.id,n:p.name,t:p.team,d:day});
     if(s===hs){
+      _hsPrC=null;
       gift=AM_DEBUT_GIFT;
       s.eqc=(s.eqc||0)+gift;
       if(hsDir()?.n===s.n)hsdEqCredit(gift,p.name+' 1군 데뷔 기념 동문회 후원');

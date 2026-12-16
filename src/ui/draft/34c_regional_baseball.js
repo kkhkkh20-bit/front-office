@@ -200,7 +200,8 @@ function amAidOptions(s,tid,ask){
     const pct=ask&&!why?amAskPct(s,k,tid):0, m=k==='mentor'&&!why?amMentor(s,tid):null;
     const n=ask?1:v.limit-amLocalCount(tid,k);
     const effect=m?m.nm+(m.alum?' 동문':'')+' 방문 · 겨울 성장':G.schools?.[s.n]?'존속 보장 · 겨울 성장':'원정 지원 · 진학과 겨울 성장';
-    const detail=why||[effect,ask?'승인 '+pct+'%':'',n+'회 남음'].filter(Boolean).join(' · ');
+    const network=ask&&!why?pct-amAskPct(s,k,tid,undefined,true):0;
+    const detail=why||[effect,ask?'승인 '+pct+'%':'',network?'단장 인맥 +'+network+'%p 포함':'',n+'회 남음'].filter(Boolean).join(' · ');
     const on=UI.amPledge?.n===s.n&&UI.amPledge.tid===tid&&UI.amPledge.k===k&&UI.amPledge.d===G.day&&UI.amPledge.ask===ask;
     const btn=on&&!why?`<div class="aml-confirm" role="group" aria-label="지원 확인">
       <b>${esc(tshort(tid))} → ${esc(s.n)} · ${v.n}</b>

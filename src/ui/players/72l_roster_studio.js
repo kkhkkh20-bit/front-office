@@ -222,6 +222,7 @@ Object.assign(A,{
     const s=UI.rse;
     if(s?.tool){ rseToolClose(s); render(); return; }
     if(s?.detail){ A.rseDetail('0'); return; }
+    if(s?.work)return A.rseWork();
     if(s?.dirty&&!confirm('저장하지 않은 변경이 있습니다. 변경을 버리고 나갈까요?'))return;
     UI.rse=null; UI.rsGuide=false; A.tsGo(v);
   }
@@ -325,7 +326,15 @@ Object.assign(A,{
       if(at>=0)s.page=Math.floor(at/RSE_PAGE);
     }
     render();
-    if(!s.detail)rseScrollTo(last); else window.scrollTo(0,0);
+    if(!s.detail&&s.work&&s.workReturn){
+      const {key,top}=s.workReturn; s.workReturn=null;
+      const gap=[...document.querySelectorAll('.rsw-gap')].find(el=>el.dataset.gap===key);
+      if(gap){
+        gap.open=!!gap.querySelector('button');
+        gap.querySelector('.ui-scroll').scrollTop=top;
+        gap.scrollIntoView({block:'nearest'});
+      }
+    }else if(!s.detail)rseScrollTo(last); else window.scrollTo(0,0);
   },
   rseAwardDrop(){
     const s=UI.rse;

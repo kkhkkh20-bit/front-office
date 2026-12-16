@@ -1,7 +1,7 @@
 /* ===== 단장 계약: 연봉·계약 기간·재계약·만료 때 다른 구단 제의 =====
  단장도 구단과 계약한 한 사람이다. 연봉은 구단이 내고(결산 지출 '단장 연봉'), 계약 마지막 해 시즌이 끝나면 구단주가 재계약 여부를 정한다.
- - 재계약 의사: 구단주 신뢰 45 이상(명성 60 이상이면 35 이상). 신뢰가 높고 우승하면 기간이 길고 인상 폭이 크다.
- - 명성 58 이상이면 계약 만료 시점에 다른 구단 제의도 온다. 수락하면 그 구단으로 옮긴다.
+ - 재계약 의사: 구단주 신뢰 45 이상(명성 600점 이상이면 35 이상). 신뢰가 높고 우승하면 기간이 길고 인상 폭이 크다.
+ - 명성 580점 이상이면 계약 만료 시점에 다른 구단 제의도 온다. 수락하면 그 구단으로 옮긴다.
  - 경질되면 남은 계약 기간 연봉은 구단이 정산해 준다. 단장 연봉 수치는 게임 설정이다(실제 구단 단장 연봉은 공개되지 않는다). */
 const GMC_MIN=150, GMC_MAX=700, GMC_CAP=1000; /* owner 11-27 (cafe Robos): hard ceiling 10억/yr on the user GM's salary (renewals, raises and poaching offers compounded to ~300억). AI GMs are 1.5~4.5억 (27_other_gms) */
 const gmSalCap=s=>Math.min(GMC_CAP,s);
@@ -26,7 +26,7 @@ function myCClose(how){ const C=G.myC; if(!C||C.tid==null)return; const per=peri
     /* 시즌 중 떠나면 그 구단에서 쌓은 그해 승패를 통산에 남긴다(검수 11-07: 이직하면 사라짐). 순위·우승은 시즌을 마친 구단 기준이라 part 표시 */
     const J0=G.gmJoin&&G.gmJoin.y===G.year&&G.gmJoin.tid===C.tid?G.gmJoin:null, late=!!(J0&&J0.psDone); /* 시즌이 끝난 뒤 부임했으면 그해 몫이 없다 */
     if((per==='season'||per==='post'||over&&!late)&&r&&!(J0&&J0.rec)&&!(C.seas||[]).some(s=>s.y===G.year&&s.tid===C.tid&&(!s.part||!J0))){ const J=J0; if(J)J.rec=true; /* 같은 해 같은 구단 두 번째 재임도 그 기간 승패로 남긴다(검수 11-08) */ let rk=null; try{ rk=over?G.ps.order.findIndex(x=>x.tid===C.tid)+1||null:tieRank(standingsNow(),C.tid)||null; /* 동률이면 순위표와 같은 공동 순위(검수 11-09zc) */ }catch(e){}
-      (C.seas=C.seas||[]).push({y:G.year,tid:C.tid,rank:rk,w:Math.max(0,(r.w||0)-(J?J.w:0)),l:Math.max(0,(r.l||0)-(J?J.l:0)),t:Math.max(0,(r.t||0)-(J?J.t||0:0)),...(over?{ch:G.ps.champ===C.tid?1:G.ps.runner===C.tid?2:0}:{ch:0,part:1,how})}); }
+      (C.seas=C.seas||[]).push({y:G.year,tid:C.tid,rank:rk,w:Math.max(0,(r.w||0)-(J?J.w:0)),l:Math.max(0,(r.l||0)-(J?J.l:0)),t:Math.max(0,(r.t||0)-(J?J.t||0:0)),...(over?{...(G.ps.champ===C.tid?ovcSupport(C.tid,G.year):{}),ch:G.ps.champ===C.tid?1:G.ps.runner===C.tid?2:0}:{ch:0,part:1,how})}); }
     try{ const S=personalState(), fy=fyNow(), ak=fy+':'+C.tid;
       if(over&&!late&&C.tid===G.user&&C.y0<=fy&&!S.settled[fy]){ /* 끝난 시즌 연봉 전액·확정된 성과급·명성은 떠나는 단장 몫. 구단 현금에서 바로 낸다 */
         team(C.tid).cash-=C.sal; hoBook(C.tid,[],[['단장 연봉',C.sal]]); C.earn+=C.sal; personalSettle(C.sal);
@@ -45,7 +45,7 @@ function myCBonus(ps,order,dry){ /* dry: 금액만 계산(예산 전망) */ cons
   const k=ps&&ps.champ===G.user?'우승':ps&&ps.runner===G.user?'준우승':rk&&psMade(ps,order,G.user)?'가을야구':null; /* really in the postseason: league seeds when split, top 5 otherwise (plan stage 2) */ if(!k)return 0; const b=gmPersonalBonus(C.sal,G.user,ps,order); if(dry)return b;
   C.bonusY=G.year; C.earn+=b; personalSalary(b,`${k} 성과급`); return b; }
 /* 시즌 기록(경질 판정 전에 남긴다) */
-function myCRecord(y,rank,ps,uo){ const C=myCInit(); if(!C||G.unemp)return; const J=G.gmJoin&&G.gmJoin.y===y&&G.gmJoin.tid===G.user?G.gmJoin:null; if(J&&J.psDone)return; /* 시즌이 끝난 뒤 부임: 그해는 이 단장 시즌이 아니다(검수 11-09zb) */ /* 시즌 중 부임: 전임 단장 때 승패는 빼고 부임 뒤 승패만(검수 11-06) */ C.seas.push({y,tid:G.user,rank,w:uo.w-(J?J.w:0),l:uo.l-(J?J.l:0),t:(uo.t||0)-(J?J.t||0:0),ch:ps.champ===G.user?1:ps.runner===G.user?2:0}); if(C.seas.length>120)C.seas.splice(0,C.seas.length-120); }
+function myCRecord(y,rank,ps,uo){ const C=myCInit(); if(!C||G.unemp)return; const J=G.gmJoin&&G.gmJoin.y===y&&G.gmJoin.tid===G.user?G.gmJoin:null; if(J&&J.psDone)return; /* 시즌이 끝난 뒤 부임: 그해는 이 단장 시즌이 아니다(검수 11-09zb) */ /* 시즌 중 부임: 전임 단장 때 승패는 빼고 부임 뒤 승패만(검수 11-06) */ C.seas.push({y,tid:G.user,rank,w:uo.w-(J?J.w:0),l:uo.l-(J?J.l:0),t:(uo.t||0)-(J?J.t||0:0),...(ps.champ===G.user?ovcSupport(G.user,y):{}),ch:ps.champ===G.user?1:ps.runner===G.user?2:0}); if(C.seas.length>120)C.seas.splice(0,C.seas.length-120); }
 /* 경질: 남은 기간 연봉을 구단이 정산한다 */
 function myCFired(y){ const C=G.myC; if(!C||C.tid==null)return ''; const left=Math.max(0,C.y1-y); const owed=left*C.sal; if(owed>0){ team(C.tid).cash-=owed; hoBook(C.tid,[],[['단장 경질 정산금',owed]]);personalState(); C.earn+=owed;personalSalary(owed,'경질 잔여 연봉 정산'); } myCEnd('경질',y); return owed>0?` 남은 계약 ${left}년 치 연봉 ${money(owed)}을 구단이 정산합니다.`:''; }
 
@@ -68,7 +68,7 @@ function myCSeasonEnd(y,ps,evaluation){ const C=myCInit(); if(!C||G.unemp||C.y1!
   C.offer={y,sal,yrs};
   evNew('gmRenew',`재계약 제안: 연봉 ${money(sal)}, ${yrs}년`,`${B.own.name} 구단주가 재계약을 제안했습니다. "${tr>=70?'단장님 없이는 다음 시즌을 생각하기 어렵습니다.':tr>=55?'지금처럼만 해 주시면 됩니다.':'기대만큼은 아니었지만 한 번 더 맡겨 보겠습니다.'}"
 지금 계약: 연봉 ${money(C.sal)}, ${C.y0}~${C.y1}년. 제안: 연봉 ${money(sal)}(${sal>=C.sal?'+':''}${Math.round((sal/C.sal-1)*100)}%), ${y+1}~${y+yrs}년.
-구단주 신뢰 ${ownerTrustText(tr)} · 단장 명성 ${rep}.${(G.jobs||[]).some(j=>!j.done&&j.exp0)?' 다른 구단 제의도 와 있습니다. 소식함에서 조건을 비교해 보세요.':''}`,
+구단주 신뢰 ${ownerTrustText(tr)} · 단장 명성 ${gmFame()}점.${(G.jobs||[]).some(j=>!j.done&&j.exp0)?' 다른 구단 제의도 와 있습니다. 소식함에서 조건을 비교해 보세요.':''}`,
     [{l:'수락'+myQ('renew'),fx:`연봉 ${money(sal)}, ${yrs}년 계약.`},
      {l:'연봉 인상 요구(+15%)'+myQ('raise'),fx:'구단주 신뢰가 높을수록 받아들입니다. 거절되면 원래 조건으로 계약하고 신뢰가 조금 내려가며, 신뢰가 낮으면 제안을 거둘 수도 있습니다.'},
      {l:'재계약 거절'+myQ('leave'),fx:'계약이 끝나 구단을 떠납니다. 명성에 따라 다른 구단 제의를 기다립니다.'}],{from:'구단주실',exp:14,def:0}); }
@@ -81,7 +81,7 @@ EVH.gmRenew={ pick(e,i){ const C=G.myC; const O=C&&C.offer; if(!O||G.unemp)retur
   firedFlow(O.y,`${O.y}시즌으로 계약이 끝나 재계약을 고사했습니다.`,'leave'); return '재계약을 고사했습니다. 이제 다른 구단 제의를 기다립니다.'; } };
 EV_KEY.add('gmRenew');
 /* 새해: 계약 마지막 해 알림 */
-function myCNewYear(){ const C=myCInit(); if(!C||G.unemp)return; if(C.y1===G.year)note('구단주',`올해가 단장 계약 마지막 해입니다(연봉 ${money(C.sal)}). 시즌이 끝나면 구단주가 재계약 여부를 정합니다. 구단주 신뢰와 시즌 목표 달성 여부를 함께 보며, 명성 58 이상이면 다른 구단 제의도 올 수 있습니다.`); }
+function myCNewYear(){ const C=myCInit(); if(!C||G.unemp)return; if(C.y1===G.year)note('구단주',`올해가 단장 계약 마지막 해입니다(연봉 ${money(C.sal)}). 시즌이 끝나면 구단주가 재계약 여부를 정합니다. 구단주 신뢰와 시즌 목표 달성 여부를 함께 보며, 명성 580점 이상이면 다른 구단 제의도 올 수 있습니다.`); }
 /* 단장 카드용 통산 */
 function myCStats(){ const C=myCInit()||G.myC; if(!C)return null; const A=C.seas||[], done=G.rolled===G.year||!!(G.last&&G.last.y>=G.year), fin=s=>!s.part||s.y<G.year||done; /* 시즌 중 떠난 구단 승패는 그 시즌 결산 뒤에 통산으로(검수 11-09zc). 결산이 끝나면 스토브리그 처리 전이어도 통산(검수 146) */ const S=A.filter(fin); const w=sum(S.map(s=>s.w)), l=sum(S.map(s=>s.l)), t=sum(S.map(s=>s.t||0));
   let now=null; if(!done){ const P=A.filter(s=>!fin(s)), J=G.gmJoin&&G.gmJoin.y===G.year&&G.gmJoin.tid===G.user?G.gmJoin:null, r=!G.unemp&&C.tid===G.user&&C.y0<=G.year&&!(J&&J.psDone)&&G.sea&&G.sea.rec&&G.sea.rec[G.user]; now={w:sum(P.map(s=>s.w))+(r?(r.w||0)-(J?J.w:0):0),l:sum(P.map(s=>s.l))+(r?(r.l||0)-(J?J.l:0):0),t:sum(P.map(s=>s.t||0))+(r?(r.t||0)-(J?J.t||0:0):0)}; if(!(now.w+now.l+now.t))now=null; } /* 올해 내가 치른 승패(떠난 구단 몫 포함, 결산 전까지) */

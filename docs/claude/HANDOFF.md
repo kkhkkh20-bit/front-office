@@ -1461,3 +1461,48 @@ See also [staff opinions and manager conversations](#staff-talk-1214).
 
 - 2026-12-16 KST · `codex-deploy-guide-1216` · `abb20d8e8`. [DEPLOY.md](../../DEPLOY.md) supersedes the old local Wrangler directions. The owner keeps tests and reviews local. Reserve GitHub Actions for the requested production release and its live SHA check.
 - Docs only. Both builds, static, world and RNG against `9bef2479c`, identical engine, GFM links and a local two-clone push rehearsal passed. Verified historical runs 49513517062 and 49671472804, including the final matching SHA lines. No gameplay filters or new production release for this documentation.
+
+## 2026-12-15 · codex-qc-1213 · Trade funding, service years and season saves
+
+- The [follow-up](qc-1213.md#salary-projections-for-trades--dec-15-utc) from the fan and division entry is integrated. `cdfab9108` projects dated moves on player copies. The trade quote uses the change in each team's rounded payable salary, including military service. The 100만원 boundary and unpaid days can change approval of future deals. Existing contracts and past transactions are unchanged.
+- [Extension quotes](qc-1213.md#extension-rounding-for-service-years--dec-15-utc) use the same rounded club payroll in `5139a39c4`. A January contract for a player returning from service could leave -1 or refuse a fully funded signing. Repeat `ONLY="12-16 연장 이적자금" node tools/check-logic.js` and `node tools/check-renewal-funding-1216.cjs`. Use `tools/check-renewal-years-1216.cjs` for generated January saves. Existing service dates and signed deals stay as they were.
+- [Unsigned signings](qc-1213.md#unsigned-players-and-tryouts--dec-15-utc) cover the remaining-season salary, full FA compensation and tryout spending for both user and AI. Recheck with `ONLY="12-16 국내 영입 잔액" node tools/check-logic.js`. The older full rule sweep on `609a3734a` was paused at a group boundary at the owner's request to wrap up. Check the final log for the coverage reached.
+- Recheck with `ONLY="12-16 트레이드 이적자금" node tools/check-logic.js`, `ONLY="12-15 이적자금" node tools/check-logic.js` and `node tools/check-trade-funding-1216.cjs`. [Winter fixture](qc-1213.md#winter-transfer-budget-fixture--dec-15-utc) · [Browser evidence](qc-1213.md#trade-approval-and-continue--dec-15-utc) · [Korean title list](qc-1213-list.md). Automatic deployment of `bcafd89af` was verified on the live site.
+
+- 2026-12-16 codex-roster-share-1215 c4f5c4268. Guided club work, missing data drill-down, version and description editing, attributed revision form. Passed builds, static, full newGame/RNG vs fd0096db2, check-roster-helper-1216 and check-roster-threads-1215 on desktop and mobile with simulated publication. Full suite not run.
+
+- 2026-12-16 codex-roster-share-1215 1caf71706. Compact board, pinned instructions, compose, thread downloads and author attachment swaps. File pointers auto-create via 0011-equivalent bootstrap. Verified builds/static, full newGame/RNG vs fd0096db2, roster server tests (15), check-roster-threads-1215 and check-roster-hub-1213 (65 API calls after updated board label selector). Local mock uploads only. Full suite not run.
+
+- 2026-12-16 codex-roster-share-1215 8c9875882. Dedicated main menu entry with board, library, creation and start settings. Retained new game shortcut. Passed builds, static, newGame/RNG vs fd0096db2, roster server 15 tests, check-roster-main-1216 (fresh build, PC and phone with/without resume), check-roster-hub-1213 (65 requests after updating sort label selector). Full suite not run.
+
+- 2026-12-16 codex-roster-share-1215 1b8d9d41c. Board-first rows, top filters, bottom search and compose, file actions in library/creation, thread actions. Local builds, static, site, RNG, main 1366/390, threads, quick and assist passed. Hub desktop passed, mobile initially missed immediate click then passed instrumented standalone with settled tap and 44px buttons, forced 404. Full suite and production writes not tested.
+
+### 2026-12-16 | work | 82e0f4458 | Alumni and school tradition
+- Five prestige tiers, recent debuts, regulars, honours and US contracts, capped annual decline and permanent tradition. Staff candidates, gifts, FA stories and school History use the same data.
+- Both builds, static, pre-change full state/RNG, 모교 성장 (1), 고교 운영 12-02 (6), 학부모 학기별, 포스팅비와 해외, 지도자 풀에서 (one each) passed. Targeted office checks replace the long full office run. 2046 save History + alumni passed at 1366/390/320. Controlled 60-settlement rise/decline check, not a full league simulation. No production release requested.
+
+### 2026-12-16 | work | 5389fc9e3 | Founding appointments and GM contacts
+- First three registered seasons, including reopening. Referrals and eligible local requests use personal ties. Includes 82e0f4458 and origin/main c906be0f6.
+- Both builds, static, full state/RNG, 신생고와 단장 인맥, 2046 save with a simulated new opening at 1366/390/320 and mobile confirmation passed. Owner requested this release.
+
+## 2026-12-16 KST · codex-overseas-gms-1215 · Overseas GMs
+
+- [Rules, save boundaries and checks](overseas-gms-1215.md). `eabdadf2e` and `a5f6a2bf9` enable AI and direct GM appointments for 78 clubs, league calendars and playoffs, trades, staff, tactics and drafts. Triple-A shares picks with its parent. Running legacy seasons finish under their prior rules. `ec99c8e23` and `10b770f49` cover fast progress, portraits and resume.
+- Build, static, pre-appointment world and next RNG draw against `c6ae9899e` passed. Standalone and packaged GM UI and speed checks passed, plus adjacent desktop/mobile pages, all 98 club rosters, historical tables, domestic appointments and portrait careers. Full careers passed for MLB ×2, AAA, NPB and CPBL, plus an 11-season overseas simulation and the 2026 to 2027 upgrade in `59a9851c6`.
+- Passed filters include `해외 단장 12-15` (17), `해외 운영 12-15` (14), `11-09b` (43), `12-11` (135), `스카우트` (131), `보직` (52) and `코치` (216). The last two initially counted 21 same-role hires as transfers in both builds. `da21ac341` checks the actual winning terms and caught deliberate club and salary mismatches. `a21f3b8da` records the independent world and roster references.
+- Other passing filters were `야인`, `job-offer-1212`, `해외 리그`, `ovs-league1-1212`, `해외 몰아`, `해외 대진표`, `외국인 OB`, `메이저 40인`, `해외 복귀`, `외국인 교체`, `역수출` and `공별`. The overseas ecosystem check passed all 14. Verification used filtered rule runs and local builds. No full unfiltered run or live deployment.
+
+## 2026-12-16 KST · codex-overseas-gms-1215 · Calendars, service and career reputation
+
+- `b66758dcf` adds [2026 calendars, contract and roster rules, local and global ratings, GM-only invitations](overseas-gms-1215.md). The source fixture packs regenerate byte for byte. Future seasons are generated. Opening service is estimated, Japanese amateur routes use draft age and winter negotiations are simplified. No push or deployment.
+- Built both outputs. Static checks, the full new-game save and next RNG draw against `c6ae9899e` passed. Playwright passed at 1366, 390 and 320 for the GM workflow, career offers and player ratings. A full year passed with a July reload in each playable overseas league. `check-overseas-long-1216.cjs` verified a century of US and Japanese fixtures and 14,400 ratings over 480 player moves.
+- Rule filters passed for `미국 일정·계약 12-16` (7), `일본 일정·선수 12-16` (5), `해외 단장 제의 12-16` (3), `명성 12-16` (7), `명성 12-02` (3), `해외 단장 12-15` (17), `해외 운영 12-15` (14) and `ovs-league1-1212` (3). `외국인 의향 11-25` caught a star with only recent minor-league rows. Accounting for earlier major-league appearances fixed it and all three tests passed.
+- Also passed `외국인시장 11-24`, `review11 12-12 ovs-market`, `검수 #1063`, `검수 #597`, `해외 복귀`, `owner 12-01 해외 리그 경기 단위`, `해외 대진표`, `12-15 구단 기록`, `12-12 roster-easy 선수 창`, `야인 기간 하루`, `카페 11-26 야인 제의`, `job-offer-1212`, `검수 11-07 단장 경력`, `단장 돈·시설`, `카페 12-02 메이저급 FA`, `검수 11-09zb`, `우승하면 다음 시즌 관중`.
+- `11-09b` (43), `12-11` (135), the June 2026 save upgrade through 2027 and the packaged calendar speed checks (1366 and 390) passed. No outstanding failures in those runs. The full unfiltered suite and a multi-decade game simulation were not run. Long-career eligibility was exercised with controlled season results.
+
+### 2026-12-16 KST · codex-overseas-gms-1215 · Release integration
+
+- Combined `af8daa35c` with `664aca030`. Kept all main tests, patch notes and modules, including split-league standings, new school appointments and Japan FA. Fixed an unavailable notice in the isolated high school role check. Blocked domestic actions and their inbox buttons now give the same reason to overseas GMs.
+- Local builds, static and complete new-game comparison to `664aca030` passed (1,511,372 draws). The engine stayed byte-identical after the notice fix. The 100-year calendar and 20-season player tests, GM and player cards, contracts, invitations, saves and club operations at 1366/390/320 passed.
+- In addition to the US, Japan, GM, operations, reputation and invitation filters above, checked `11-09b` (43), `ovs-league1-1212`, `양대리그 2단계`, `로스터 진출 12-15`, `코치 보직 FM`, `카페 12-14 뤼롱 → 대표 12-15`, `고교 이사 12-13 프로 권한` (passed after the fix) and `12-13 고교 개선 역할`. All 115 selected rules passed. See the deployment workflow for the live release commit.
+- `e26179ede` passed packaged progression and partial-day save checks at 1366 and 390 following a fixture correction in `check-fast-progress-1214.cjs`. The `664aca030` and release browser worlds produced identical stops and next draws for position (521214), extension (521215), reinforcement (521221) and a full week (521232). All three speeds now exercise each case.

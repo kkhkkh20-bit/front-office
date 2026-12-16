@@ -53,7 +53,7 @@ function gpForm(go,goL){ const g=UI.gp=UI.gp||gpDefault(); const av={persona:'st
 `; }
 /* owner 12-08 단장 생성: what the chosen background does to this club's starting values, before confirming. Base = the picked club's
    trust in the built world, fan mood 55 (45 when starting as the last-place club), press 50 (prInit). Same numbers gmBgApply adds after the start. */
-function gpBgPrev(bg){ const w=UI.world, t=w&&w.teams&&w.teams[UI.pickT]; const P=gmBgPreview(bg,{trust:t&&t.trust!=null?t.trust:55,fan:UI.smode==='take'&&UI.weakS?45:55,press:50});
+function gpBgPrev(bg){ if(ovgmStartPick())return `<p class="small">해외 구단주 신뢰 · ${55+(GM_BGX[bg]?.trust||0)}/100으로 시작합니다. 국내 구단 관계는 적용되지 않습니다.</p>`; const w=UI.world, t=w&&w.teams&&w.teams[UI.pickT]; const P=gmBgPreview(bg,{trust:t&&t.trust!=null?t.trust:55,fan:UI.smode==='take'&&UI.weakS?45:55,press:50});
   const r=x=>{ const d=x.b-x.a; return `<span><i>${x.l}</i><b>${Math.round(x.a)}${d?` → ${Math.round(x.b)}`:''}</b>${d?`<em class="${d>0?'ok':'bad'}">${d>0?'+':''}${d}</em>`:''}</span>`; };
   return `<div class="gp-bgp" aria-label="출신에 따른 시작 값"><p class="gp-bgp-s">${esc(P.stance)}</p><div class="gp-bgp-r">${P.rows.map(r).join('')}</div>${P.extra.length?`<p class="small muted">${esc(P.extra.join(' · '))}</p>`:''}</div>`; }
 /* 새 게임: 구단을 고르면 단장 정보부터 */
@@ -86,7 +86,7 @@ function meView(){ const P=G.gmP; let C=G.myC; try{ if(!G.unemp)C=myCInit(); }ca
     ${UI.rsAsk?`<div class="note bad">${esc(tname(G.user))} 단장직에서 물러납니다. 되돌릴 수 없습니다.</div><div class="row"><button class="btn danger" data-a="resignGo">사임합니다</button><button class="btn" data-a="resignAsk">취소</button></div>`:'<button class="btn" data-a="resignAsk">단장직 사임</button>'}`);
   const expC=expGmCanCancel()?csec('창단 단장 내정',`<p class="small">${esc(tfull(G.exp))} 창단 단장으로 가기로 했습니다. 한국시리즈가 끝난 다음 날 부임${G.unemp?'합니다':`하고, ${esc(tname(G.user))}을(를) 떠납니다`}.</p><p class="small muted">부임한 뒤에는 되돌릴 수 없습니다.</p><button class="btn" data-a="expGmCancel">창단 단장 수락 취소</button>`):''; /* 카페 11-17: 잘못 누른 수락을 부임 전에 되돌린다 */
   const tb=G.unemp?'':`<section class="card me-tb"><div class="row between"><div><h2 class="sec">내가 꾸린 팀</h2><p class="small muted">순위 변화, 지금 선수단이 어디서 왔는지, 내가 데려온 핵심 선수</p></div><button class="btn small" data-a="go" data-v="club:build">크게 보기</button></div><div class="me-tb-b">${(()=>{ try{ return teamBuildView(); }catch(e){ return ""; } })()}</div></section>`; /* owner 12-01 디자인 점검: 버튼만 있는 카드가 빈 칸으로 늘어나 있었다. 내용을 바로 보여 준다 */
-  return head+expC+tb+personalLifeView()+card+(()=>{ try{ return relMeCard(); }catch(e){ return ''; } })()+stints+lgMeCard()+gmSuccView()+quit; }
+  return head+ovgmCareerCard()+ovcReputationCard()+expC+tb+personalLifeView()+card+(()=>{ try{ return relMeCard(); }catch(e){ return ''; } })()+stints+lgMeCard()+gmSuccView()+quit; }
 /* 단장 세대 교체와 단장 계보(100년 플레이) */
 /* 전임 단장 상세: 시즌별 성적과 거친 구단(계보에 남긴 기록). 예전 저장의 계보는 요약만 있다 */
 function gmLineDetail(x){ const S=(x.seasL||[]).slice().sort((a,b)=>a.y-b.y), T=(x.stintL||[]);
@@ -110,7 +110,7 @@ Object.assign(A,{
   fenceD(v){ const [k,x]=String(v).split(':'); UI.fenceD=UI.fenceD||{}; UI.fenceD[k]=+x; UI.fenceMsg=''; render(); },
   fenceReset(){ UI.fenceD={}; UI.fenceMsg=''; render(); },
   fenceGo(){ const e=fenceSet(fenceTarget(G.user)); UI.fenceMsg=e||'담장 공사를 마쳤습니다. 다음 경기부터 반영됩니다.'; UI.fenceOk=!e; if(!e){ UI.fenceD={}; save(); } render(); },
-  start(v){ if(UI.smode!=='take'){ UI.fdTid=+v; if(typeof FD_SLOT!=='undefined'&&!UI.fdPk&&!UI.worldErr){ UI.fdNeed=true; render(); document.querySelector('.fdpk')?.scrollIntoView({block:'start'}); return; } } /* 창단: 순번보다 구단을 먼저 눌러도 고른 것으로 남기고 순번을 묻는다(구단주 11-21: 눌러도 아무 일이 없어 보였다) */ UI.pickT=+v; UI.gp=UI.gp||gpDefault(); UI.gpMsg=''; UI.sstep='prof'; render(); window.scrollTo(0,0); },
+  start(v){ UI.ovgmPick=null;if(UI.smode!=='take'){ UI.fdTid=+v; if(typeof FD_SLOT!=='undefined'&&!UI.fdPk&&!UI.worldErr){ UI.fdNeed=true; render(); document.querySelector('.fdpk')?.scrollIntoView({block:'start'}); return; } } /* 창단: 순번보다 구단을 먼저 눌러도 고른 것으로 남기고 순번을 묻는다(구단주 11-21: 눌러도 아무 일이 없어 보였다) */ UI.pickT=+v; UI.gp=UI.gp||gpDefault(); UI.gpMsg=''; UI.sstep='prof'; render(); window.scrollTo(0,0); },
   gpFace(){ const g=gpSync(); UI.gpSeeds=null; render(); },
   gpPick(v){ const g=gpSync(); g.face=v; delete g.mod; delete g.img; render(); },
   gpSex(v){ const g=gpSync(); g.female=v==='f'; g.face=gpPreviewFace(); delete g.mod; UI.gpSeeds=null; render(); },
@@ -118,9 +118,17 @@ Object.assign(A,{
   gpBg(v){ const g=gpSync(); g.bg=v; render(); },
   gpVoice(v){ const g=gpSync(); g.voice=g.voice===v?null:v; render(); },
   gpStart(){ const g=gpSync(); if(!g.name||g.name.length<2){ UI.gpMsg='이름을 두 글자 이상 적어 주세요.'; render(); return; } UI.gpMsg=''; if(!UI.world&&UI.worldBusy){ UI.gpWait=true; render(); return; } /* 리그를 아직 만드는 중(Worker): 눌러 둔 채로 기다렸다가 다 만들면 바로 시작(01_layout.js worldDone) */ const P={...g}; if(!UI.newSlot&&!SLOT_IDS.some(n=>!meta().slots[n])){ UI.gpMsg=`저장 슬롯 ${SLOTS}개가 모두 찼습니다. 처음 화면 → 불러오기에서 슬롯 하나를 '덮어쓰고 새 게임'으로 쓰거나 지운 뒤 다시 시작하세요. 정한 단장 정보는 남겨 둡니다.`; render(); return; } /* 슬롯이 없으면 얼굴·이름을 지우지 않고 알린다(전에는 조용히 멈추고 얼굴만 새로 뽑혔다) */
-    UI.gp=null; const how={mode:UI.smode==='take'?'take':'fd',diff:UI.diff==='hard'||UI.diff==='soft'?UI.diff:'norm',easy:!!UI.easy,guide:!UI.guideNo,weak:UI.smode==='take'&&!!UI.weakS}; /* startGo가 UI.smode를 지우므로 먼저 잡아 둔다 */ UI._sgQuick=true; let ok=false; try{ ok=A.startGo(UI.pickT); }finally{ UI._sgQuick=false; } if(ok&&G){ G.gmP={...P,y0:G.year}; try{ winterNameFix(); }catch(e){} gmBgApply(); save(); render(); try{ teleEv('gm_created',{bg:P.bg,start_team:G.user,female:!!P.female,age:P.age,...how}); }catch(e){} } },
+    const abroad=ovgmStartPick();UI.gp=null; const how={mode:UI.smode==='take'?'take':'fd',diff:UI.diff==='hard'||UI.diff==='soft'?UI.diff:'norm',easy:!!UI.easy,guide:!UI.guideNo,weak:UI.smode==='take'&&!!UI.weakS}; /* startGo가 UI.smode를 지우므로 먼저 잡아 둔다 */ UI._sgQuick=true; let ok=false; try{ ok=A.startGo(UI.pickT); }finally{ UI._sgQuick=false; } if(ok&&G){ G.gmP={...P,y0:G.year};
+      if(abroad){
+        const err=ovgmBegin(abroad.lg,abroad.c);
+        UI.ovgmPick=null;UI.ovgmLeague='';UI.ovgmTab='main';UI.ovgmOut=0;UI.ovgmClub=null;UI.ovgmPos='all';
+        UI.ovgmWinterFilter='all';UI.ovgmFortyFilter='on';UI.ovgmWhen=null;UI.ovgmSeasonPick=null;UI.ovgmUp=0;
+        UI.tab='home';UI.clubExt=null;UI.clubInspect=null;UI._ibFirst=false;
+        if(err)toast(err,{error:true});
+      }else{try{ winterNameFix(); }catch(e){} gmBgApply();}
+      save(); render(); try{ teleEv('gm_created',{bg:P.bg,start_team:abroad?abroad.lg+'-'+abroad.c:G.user,female:!!P.female,age:P.age,...how}); }catch(e){} } },
   gpEdit(){ UI.gpEdit=!UI.gpEdit; if(UI.gpEdit)UI.gp=G.gmP?{...G.gmP,age:meAge()||G.gmP.age}:gpDefault(); UI.gpMsg=''; render(); },
-  gpSave(){ const g=gpSync(); if(!g.name||g.name.length<2){ UI.gpMsg='이름을 두 글자 이상 적어 주세요.'; render(); return; } const y0=G.gmP&&G.gmP.y0!=null?G.gmP.y0:G.year; const age=G.gmP?G.gmP.age:g.age; /* 취임한 단장은 나이를 못 고친다: 고치면 정년을 피할 수 있었다(검수 11-09zc) */ const done=!!(G.gmP&&G.gmP.bgDone); G.gmP={...(G.gmP||{}),name:g.name,age:Math.max(25,age),bg:g.bg,voice:GMV[g.voice]?g.voice:null,female:g.female,face:g.face,mod:g.mod||null,img:g.img||null,y0,bgDone:done}; if(!done)gmBgApply(); UI.gp=null; UI.gpEdit=false; UI.gpMsg=''; save(); render(); toast('단장 정보를 저장했습니다.'); },
+  gpSave(){ const g=gpSync(); if(!g.name||g.name.length<2){ UI.gpMsg='이름을 두 글자 이상 적어 주세요.'; render(); return; } const y0=G.gmP&&G.gmP.y0!=null?G.gmP.y0:G.year; const age=G.gmP?G.gmP.age:g.age; /* 취임한 단장은 나이를 못 고친다: 고치면 정년을 피할 수 있었다(검수 11-09zc) */ const done=!!(G.gmP&&G.gmP.bgDone); G.gmP={...(G.gmP||{}),name:g.name,age:Math.max(25,age),bg:g.bg,voice:GMV[g.voice]?g.voice:null,female:g.female,face:g.face,mod:g.mod||null,img:g.img||null,y0,bgDone:done}; if(!done&&!ovgmJob())gmBgApply(); if(ovgmJob()){const j=ovgmJob();ovgmSlot(j.lg,j.c).n=meName();} UI.gp=null; UI.gpEdit=false; UI.gpMsg=''; save(); render(); toast('단장 정보를 저장했습니다.'); },
   gmSuccAsk(){ UI.gsucc=!UI.gsucc; UI.gp=UI.gsucc?gpDefault():null; UI.gpMsg=''; render(); },
   gmSuccGo(){ const g=gpSync(); const r=gmSucceed({...g}); if(r){ UI.gpMsg=r; render(); return; } UI.gsucc=false; UI.gp=null; save(); render(); toast(G.unemp?`${G.gmP.name} 단장으로 경력을 이어갑니다.`:`${G.gmP.name} 단장이 취임했습니다.`); },
   resignAsk(){ UI.rsAsk=!UI.rsAsk; render(); },

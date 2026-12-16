@@ -97,10 +97,10 @@ function mdPub(){ const D=G.md; if(!D||!D.out||D.pubd||G.day<D.pub)return; D.pub
   news('언론',`${G.teams.length}개 구단 사령탑 출사표`,`개막 미디어데이에서 각 구단 감독이 목표를 밝혔습니다. ${O.others.join(' · ')} · ${tshort(tid)} ${O.g}.`,0,{tid});
   if(own)mail('홍보팀','[기사] 개막 미디어데이 기사가 나왔습니다',`${O.L.map(([w,t])=>`${w}: ${t}`).join('\n')}\n\n팬 질문 '${O.fq[0]}' → ${O.fq[1]}\n\n반응: 팬 여론 호전. 나간 선수들은 기분이 올랐습니다.${(O.riv||[]).length?`\n\n다른 구단\n${O.riv.map(([w,t])=>`${w}: ${t}`).join('\n')}${O.jab?'\n상대 감독의 도발에 우리 선수단이 자극을 받았습니다. 기분 조금 상승.':''}`:''}${O.prom?`\n감독이 '${O.prom==='champ'?'우승':'가을야구'}'를 공언했습니다. 시즌 뒤 지켰는지 다시 기사가 납니다(전력분석팀 예상 ${O.r}위).`:''}${fpNewsReact(n0)}`,{kind:'언론',acts:[{l:'기사 보기',a:'go',v:'club:news'}]}); }
 /* 포스트시즌 미디어데이: 준플레이오프부터, 1차전 하루 전 */
-function mdPsRun(s){ if(!s||!['spo','po','ks'].includes(s.round)||!(s.hi===G.user||s.lo===G.user))return; const op=s.hi===G.user?s.lo:s.hi; const m=G.mgr[G.user]; const who=m&&!m.interim?`${m.name} 감독`:'감독대행';
+function mdPsRun(s){ if(!s||!PS_MD_R.includes(s.round)||!(s.hi===G.user||s.lo===G.user))return; const op=s.hi===G.user?s.lo:s.hi; const m=G.mgr[G.user]; const who=m&&!m.interim?`${m.name} 감독`:'감독대행';
   const key=playersOf(G.user).map(p=>({p,h:seasonTotal(p,G.year,'1군')})).filter(x=>x.h&&mdAvailable(x.p,G.user)&&psOk(x.p)).sort((a,b)=>warOf(b.h,b.p)-warOf(a.h,a.p));
   const bat=key.find(x=>!x.p.isP), pit=key.find(x=>x.p.isP); const two=[bat,pit].filter(Boolean).map(x=>x.p);
-  const n=s.need[0]; const bold=m&&!m.interim&&(m.ego>=65||mgrVoice(m)==='fire'); const fin=bold?n:n+1; const len=s.days.length;
+  const n=s.need[s.hi===G.user?0:1]; /* own wins needed (climax final: the 1st needs 3, the other club 4; equal elsewhere) */ const bold=m&&!m.interim&&(m.ego>=65||mgrVoice(m)==='fire'); const fin=bold?n:n+1; const len=s.days.length;
   const mq=`"${Math.min(fin,len)}차전에서 끝내겠습니다." ${s.hi===G.user?(((s.homes||[])[Math.min(fin,len)-1]??s.hi)===G.user?'"정규시즌 순위가 높은 만큼 우리 홈에서 마무리하겠습니다."':'"정규시즌 순위가 높은 만큼 끝까지 주도권을 잡겠습니다."'):'"도전자 입장이라 잃을 게 없습니다."'}`; /* 끝내겠다는 경기가 실제로 우리 홈일 때만 '홈에서 마무리'(검수 11-06) */
   const pl=two.map(p=>{ initPers(p); return [p.name,p.pers.amb>=14?`"큰 경기에 강하다는 걸 보여 드리겠습니다."`:p.isP?`"제 공을 믿고 던지겠습니다. 한 이닝이라도 더 막겠습니다."`:`"한 타석 한 타석 집중하겠습니다. 팬들과 함께 이기고 싶습니다."`]; });
   const om=G.mgr[op]; const oq=om&&!om.interim?`${om.name} 감독(${tshort(op)}): "${s.hi===op?'우리 홈에서 시작하는 만큼 기선을 잡겠습니다.':'정규시즌과는 다를 겁니다.'}"`:'';
@@ -112,7 +112,7 @@ function mdPsPub(){ const Q=G.mdPsQ||[]; const due=Q.filter(x=>x.day<=G.day); if
 function mdDaily(){ try{ mdPub(); }catch(e){} try{ mdPsPub(); }catch(e){} if(G.unemp||!G.cal)return; const open=G.cal.open;
   if(G.day===open-9&&!(G.md&&G.md.y===G.year))try{ mdPlan(); }catch(e){ console.error(e); }
   if(G.day===open-2)try{ mdRun(); }catch(e){ console.error(e); }
-  const s=G.ps&&!G.ps.done&&G.ps.cur; if(s&&['spo','po','ks'].includes(s.round)&&(s.hi===G.user||s.lo===G.user)&&G.day===s.days[0]-1&&G.psMD!==G.year+':'+s.round){ G.psMD=G.year+':'+s.round; try{ mdPsRun(s); }catch(e){ console.error(e); } }
+  const s=G.ps&&!G.ps.done&&G.ps.cur; if(s&&PS_MD_R.includes(s.round)&&(s.hi===G.user||s.lo===G.user)&&G.day===s.days[0]-1&&G.psMD!==G.year+':'+s.round){ G.psMD=G.year+':'+s.round; try{ mdPsRun(s); }catch(e){ console.error(e); } }
  }
 /* 시즌 뒤: 감독 공언 점검 */
 function mdPromCheck(){ const P=G.mdProm; if(!P||P.y!==G.year)return; delete G.mdProm; const T=P.tid??G.user; /* 공언한 감독의 구단 성적으로(단장이 이직해도) */ const ok=P.k==='ps'?!!(G.ps&&G.ps.seeds&&G.ps.seeds.includes(T)):!!(G.ps&&G.ps.champ===T);

@@ -290,8 +290,26 @@ function tradeCapPay(tid,get=[],give=[]){
   const offers=new Map(bids.map(b=>[b.pid,b.charge]));
   return capPayAs0(tid,[...new Set([...get,...offers.keys()])],give,offers);
 }
+/* The transfer balance tracks the change in rounded whole-club pay.
+   Project the same dated moves as mvLog on copies. A player may serve
+   part of the year, and a previous move may have left fractional pay. */
+function tradeWageChange(tid,give,get){
+  if(!give.length&&!get.length)return 0;
+  const y=sponSeason(), moved=new Map();
+  const move=(id,to)=>{
+    const p=G.players[id]; if(!p||p.foreign||p.joinY>y||p.team===to)return;
+    const q={...p,team:to};
+    if(y===G.year)q.tLog=(p.tLog||[]).concat({y,d:G.day,f:p.team,t:to,s:p.sal});
+    moved.set(p.id,q);
+  };
+  for(const id of give)move(id,null);
+  for(const id of get)move(id,tid);
+  if(!moved.size)return 0;
+  const after=apVals().map(p=>moved.get(p.id)||p);
+  return payYear0(tid,y,after)-payYear(tid,y);
+}
 function tradeFunding(tid,give=[],get=[],cash=0){
-  const before=signFunds(tid),wages=tradeSalChg(give,get).yr;
+  const before=signFunds(tid),wages=tradeWageChange(tid,give,get);
   const transfer=cash<0?-Math.round(-cash*B3_SALE):cash;
   const need=wages+transfer;
   return {before,wages,transfer,need,after:before-need};

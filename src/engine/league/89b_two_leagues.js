@@ -156,7 +156,8 @@ function lg2Council(){ const S=G.lg2, P=S&&S.prop; if(!P||P.y!==G.year||P.done||
   const N=G.teams.length, when=N%2?'구단 수가 짝수가 되는 시즌부터':`${G.year+1}시즌부터`;
   wire('리그',`${ASSOC.s} 실행위원회, 양대 리그 전환 ${pass?'가결':'부결'}(찬성 ${yes} · 반대 ${no})`);
   try{ news('리그',`양대 리그 전환 ${pass?'가결':'부결'}`,`${ASSOC.name} 실행위원회가 양대 리그 전환 안건을 찬성 ${yes}표, 반대 ${no}표로 ${pass?'통과시켰습니다':'부결했습니다'}. ${pass?`${when} ${lg2Name(0)}와 ${lg2Name(1)}로 나눕니다.\n${[0,1].map(i=>`${lg2Name(i)}: ${G.teams.filter(t=>S.L[t.id]===i).map(t=>tshort(t.id)).join('·')}`).join('\n')}`:N>=LG2_MUST?'내년 12월에 다시 표결합니다. 그때까지 신생 구단은 더 들어오지 않습니다.':'단일 리그가 이어집니다.'}`,0); }catch(e){}
-  if(asEmp())try{ mail(ASSOC.s,`양대 리그 전환 ${pass?'가결':'부결'}`,`찬성 ${yes} · 반대 ${no}.\n찬성: ${rows.filter(r=>r[1]).map(r=>tshort(r[0])).join(', ')||'-'}\n반대: ${rows.filter(r=>!r[1]).map(r=>tshort(r[0])).join(', ')||'-'}\n${pass?`${when} 두 리그로 나뉩니다. 리그 이름은 협회 화면에서 바꿀 수 있습니다.`:''}`,{kind:'리그'}); }catch(e){} }
+  if(asEmp())try{ mail(ASSOC.s,`양대 리그 전환 ${pass?'가결':'부결'}`,`찬성 ${yes} · 반대 ${no}.\n찬성: ${rows.filter(r=>r[1]).map(r=>tshort(r[0])).join(', ')||'-'}\n반대: ${rows.filter(r=>!r[1]).map(r=>tshort(r[0])).join(', ')||'-'}\n${pass?`${when} 두 리그로 나뉩니다. 리그 이름은 협회 화면에서 바꿀 수 있습니다.`:''}`,{kind:'리그'}); }catch(e){}
+  if(pass&&typeof expPairFix==='function')try{ expPairFix('lg2'); }catch(e){ console.error(e); } } /* 12-16 plan stage 3: a one-club founding still pending gets a partner city (or waits), so the leagues stay equal */
 function lg2Daily(day){ if(typeof WORLD_BUILD!=='undefined'&&WORLD_BUILD>0||!G.teams||G.teams.length<LG2_PROP&&!G.lg2)return;
   if(G.lg2&&G.lg2.on&&!G.lg2.D&&day===KD(11,1))lg2DivCheck(); /* safety: divisions for a 10+10 save that missed the join hook */
   if(day===KD(12,3))lg2Call(); else if(day>KD(12,3)&&day<KD(12,12))lg2Ask(); if(day===KD(12,12))lg2Council(); }

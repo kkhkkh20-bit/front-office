@@ -50,7 +50,7 @@ function sisOppClub(tid,lvl,k){ const L=OCL.filter(c=>c.s[0]===lvl&&c.s[1]===k);
 const sprcOppName=g=>g.k==='kbo'?tname(g.tid):g.cid&&OCL_BY[g.cid]?`${OCL_BY[g.cid].n}${g.k==='npb2'?' 2군':g.k==='us'?' 마이너':''}`:SPRC_OPP[g.k].l;
 /* 결연 수락 확률 */
 function sisOdds(cid){ const c=OCL_BY[cid], tid=G.user; const rel=sisRel(tid,cid), rep=G.rep??50, pres=clubPrestige(tid);
-  return {q:clamp(.2+(rel-55)/50+(rep-50)/150+(pres-50)/200+(c.op-.5)*.5,.05,.95),rel,rep,pres}; }
+  return {q:clamp(.2+(rel-55)/50+(rep-50)/150+(pres-500)/2000+(c.op-.5)*.5,.05,.95),rel,rep,pres}; }
 function sisCan(cid){ const c=OCL_BY[cid]; if(!c)return '없는 구단입니다.'; if(G.unemp)return '구단을 맡고 있지 않습니다.'; const S=sisInit(); const o=sisPtn(cid);
   if(o===G.user)return '이미 자매결연 중입니다.'; if(o!=null)return `${tshort(o)}와(과) 결연 중이라 지금은 받을 수 없습니다.`; const m=sisMine(G.user,c.c); if(m)return `${OCN[c.c]}에는 이미 ${OCL_BY[m].n}와(과) 결연 중입니다(나라마다 하나).`;
   if(sisRel(G.user,cid)<55)return '아직 관계가 가깝지 않아 제안할 수 없습니다.'; const f=S.cd[G.user+':'+cid]; if(f!=null&&G.day-f<30)return `거절당한 지 얼마 안 됐습니다. ${30-(G.day-f)}일 뒤 다시 제안할 수 있습니다.`; return ''; }

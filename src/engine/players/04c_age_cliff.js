@@ -57,7 +57,7 @@ function agClCapVelo(p){ const e=p.agCl&&p.agCl.filter(x=>x.k==='velo').pop(); i
 function pitchDnOf(p,k){ return (p&&p.pitchDn&&p.pitchDn[k])||0; }
 
 /* ===== (2) arrival draw ===== */
-function aBigF(p){ let f=clamp((p.mlbG||0)/300,0,1); try{ if(typeof fameOfP==='function')f=Math.max(f,clamp((fameOfP(p)-30)/50,0,1)); const e=p.ovRecruit&&typeof wpsGet==='function'?wpsGet(p.id):null; if(e&&typeof fameOfE==='function')f=Math.max(f,clamp((fameOfE(e)-30)/50,0,1)); }catch(e){} return f; } /* overseas-roster recruits carry their big-league fame on the compact entry */
+function aBigF(p){ let f=clamp((p.mlbG||0)/300,0,1); try{ if(typeof fameOfP==='function')f=Math.max(f,clamp((fameOfP(p)-300)/500,0,1)); const e=p.ovRecruit&&typeof wpsGet==='function'?wpsGet(p.id):null; if(e&&typeof fameOfE==='function')f=Math.max(f,clamp((fameOfE(e)-300)/500,0,1)); }catch(e){} return f; } /* overseas-roster recruits carry their big-league fame on the compact entry */
 function aSev(p){ return clamp(.25+.12*((p.age||0)-30)+.35*aBigF(p),.25,1); }
 function aRiskOn(p){ return !!(p&&(p.foreign||p.ovRecruit)&&!p.arrD&&(p.age||0)>=30&&!p.fkbo&&!(p.hist||[]).some(h=>h&&h.lvl==='1군')); } /* players who already played in our league are known quantities */
 /* public risk band for scouting (no draw revealed): expected and 90th-percentile overall loss */

@@ -1,0 +1,40 @@
+/* Keep all management controls inside the existing club scrollport. */
+.ovgm-choice{display:inline-flex;align-items:center;gap:var(--space-1);max-width:100%;flex-wrap:wrap}
+.ovgm-dir .ui-tools{justify-content:flex-end;max-width:100%}
+.ovgm-dir.me{padding-inline:var(--space-2)}
+.ovgm-dir>*,.ovgm-depth>*{min-width:0;overflow-wrap:anywhere}
+.ovgm-depth,.ovgm-tactics{display:grid;align-items:center;gap:var(--space-2);padding:var(--space-2) 0;font-size:var(--fs-body)}
+.ovgm-tactics{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-3)}
+.ovgm-tactics label{display:grid;gap:var(--space-1);min-width:0;font-weight:650}
+.ovgm-tactics small{font-weight:400}
+.ovgm-tactics select,.ovgm-depth select{width:100%;min-width:0;text-overflow:ellipsis}
+.ovgm-depth{grid-template-columns:5em minmax(0,1.3fr) minmax(0,1fr)}
+.ovgm-depth+.ovgm-depth{border-top:var(--hairline) solid var(--line)}
+.ovgm-depth span{color:var(--muted)}
+.ovgm-urgent{display:flex;gap:var(--space-2);align-items:center;flex-wrap:wrap;padding:var(--space-2);background:var(--info-bg);border-radius:var(--r)}
+.ovgm-urgent b{flex:1 1 10em}
+.ovgm .ovgm-crew .ovgm-emblem img{flex:none}
+.ovgm [data-list-action="ovgmDepth"],.ovgm [data-list-action="ovgmTactic"]{margin:0}
+@media(max-width:960px){
+  .ovgm-candidates{scroll-margin-block-start:6rem}
+}
+@media(max-width:620px){
+  .ovgm-depth{grid-template-columns:5em minmax(0,1fr);gap:var(--space-1)}
+  .ovgm-depth>span{grid-column:2;font-size:var(--fs-ctl)}
+  .ovgm-dir:has(.ui-tools){grid-template-columns:minmax(0,1fr) auto}
+  .ovgm-dir:has(.ui-tools)>.ui-tools{grid-column:1/-1;justify-content:flex-start}
+  .ovgm-crew .ovgm-dir{grid-template-columns:minmax(0,1fr) auto;gap:var(--space-1)}
+  .ovgm-crew .ovgm-dir>span{grid-column:1;grid-row:2}
+  .ovgm-crew .ovgm-dir>span small{display:inline}
+  .ovgm-crew .ovgm-dir>span small:before{content:' · '}
+  .ovgm-crew .ovgm-dir>.btn{grid-column:2;grid-row:1/3}
+}
+.ovgm-package{display:grid;gap:var(--space-2);padding:var(--space-2) 0}
+.ovgm-package+.ovgm-package{border-top:var(--hairline) solid var(--line)}
+.ovgm-package select{min-width:0;width:100%;text-overflow:ellipsis}
+.ovgm .ovgm-pair .ui-tools{justify-content:flex-end;gap:var(--space-1);margin-top:var(--space-1)}
+@media(max-width:620px){
+  .ovgm-pair:has(.ui-tools) {grid-template-columns:minmax(0,1fr)}
+  .ovgm-pair:has(.ui-tools)>div:last-child{grid-column:1;grid-row:auto;text-align:left}
+  .ovgm .ovgm-pair .ui-tools{justify-content:flex-start}
+}

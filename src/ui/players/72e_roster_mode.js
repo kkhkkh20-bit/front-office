@@ -210,6 +210,8 @@ function rsGuideView(){
   if(!UI.rsGuide)return '';
   return `<div class="rs-guide-ov" role="dialog" aria-modal="true" aria-label="로스터 만드는 법 · 등록하는 법"><div class="rs-guide card"><div class="row between"><h3 class="sec">로스터 만드는 법 · 등록하는 법</h3><button class="btn small" data-a="rsGuide">닫기</button></div>
     <div class="ui-scroll" tabindex="0" aria-label="로스터 안내 단계"><ol>${RS_GUIDE_STEPS.map(([h,t])=>`<li><b>${esc(h)}</b><p class="small">${esc(t)}</p></li>`).join('')}</ol>
+    <p class="small">내 로스터에서 기기 파일로 새 게임을 시작하거나 파일을 가져올 수 있습니다. 사본 편집은 로스터 제작에서 시작하세요.</p>
+    ${UI.sstep==='roster'&&UI.rs?.tab==='hub'?hubViewSwitch():''}
     <p class="small muted">게임은 가상 예시만 제공합니다. 파일을 열거나 저장하는 작업은 이 브라우저에서 처리하며, 공유소의 올리기를 눌러야 공개됩니다.</p></div></div></div>`;
 }
 const RS_HOWTO_TXT=()=>['프런트야구 로스터 만드는 법','',...RS_GUIDE_STEPS.map(([h,t],i)=>(i+1)+'. '+h+' - '+t),''].join('\r\n');
@@ -242,7 +244,7 @@ function rsFinishHub(s){
   if(!p&&!s.bad)return; // waiting for the season worker
   s.hubUse=null;
   if(!p){ hubSay(s.msg||'파일을 다시 확인해 주세요.',true); return; }
-  if(s.sel!=='hub-'+use.id)return;
+  if(s.sel!==(use.key||'hub-'+use.id))return;
   if(use.edit){
     if(p.errors?.length){ s.tab='lib'; s.bad=true; s.msg='일부 항목을 읽지 못했습니다. 사본을 만들기 전에 확인해 주세요.'; render(); rsShowSelected(); return; }
     rseOpen({back:'roster',data:s.data,parent:s.hubParent,simple:use.edit==='quick'}); return;
@@ -377,6 +379,11 @@ function rsFinishLocal(s){
   if(!use||use.editId||s.req!==use||UI.rs!==s||s.tab!=='lib'||!UI.title||UI.sstep!=='roster')return;
   if(!p&&!s.bad)return;
   s.localRequest=null;
+  if(p&&use.compose){
+    if(!p.errors.length&&p.j)A.rsPublish();
+    else{ s.bad=true; s.msg='검사 오류를 고친 뒤 다시 올려 주세요.'; render(); rsShowSelected(); }
+    return;
+  }
   if(p&&use.editFile){
     if(!p.errors.length&&s.data){ rseOpen({back:'roster',data:s.data,simple:true}); return; }
     s.msg='일부 항목을 읽지 못했습니다. 수정 전에 아래 내용을 확인해 주세요.'; s.bad=true;
@@ -387,11 +394,11 @@ function rsFinishLocal(s){
     else{ s.msg='시작 전에 아래 내용을 확인해 주세요.'; render(); rsShowSelected(); }
   }
 }
-async function rsChoose(id,quick=false){
+async function rsChoose(id,quick=false,compose=false){
   const s=rsSt(), token={}, previous=s.sel===id?s.data:null;
   if(s.deleting?.has(id))return;
   s.deleteError='';
-  if(!s.hubUse){ rsCancelLocal(s); s.tab='lib'; s.localRequest=token; token.quick=quick; }
+  if(!s.hubUse){ rsCancelLocal(s); s.tab='lib'; s.localRequest=token; token.quick=quick; token.compose=compose; }
   s.req=token; s.temp=false; s.inspect=null; s.sel=id; s.preview=null; s.data=null; s.msg='파일을 확인하고 있습니다.'; s.bad=false; render();
   const current=()=>UI.rs===s&&s.req===token&&UI.title&&UI.sstep==='roster';
   try{
@@ -423,7 +430,7 @@ function rsLibView(s){
 function rsTitleView(){
   const s=rsSt(), year=rsCreateYear(), wy=s.data&&!s.preview?s.y:year, w=RS_WORLDS[wy], busy=w&&w.busy&&!w.j;
   if(!s.lib&&!s.libReq){ s.libReq=true; rsLibLoad(); }
-  if(!hubClassic)return rsHome(s);
+  if(!hubClassic||s.fromMain)return rsHome(s);
   return `<div class="gut"><div class="wrap rs-wrap"><button class="lnk tsback" data-a="tsGo" data-v="mode">← 시작 방식</button>
     <div class="row rs-title"><h2 class="ts-h">로스터 모드</h2>${rsSteps(s.preview?2:1)}</div>
     <div class="rs-grid"><section class="card rs-card ui-scroll"><div class="seg itabs hub-tabs" role="group" aria-label="로스터 파일"><button class="${s.tab==='hub'?'':'on'}" data-a="rsTab" data-v="lib">내 로스터</button><button class="${s.tab==='hub'?'on':''}" data-a="rsTab" data-v="hub">로스터 공유소</button></div>
@@ -579,6 +586,7 @@ async function rsAddFile(file,parsed=null,hubKey='',direct=false){
         return;
       }
       if(!data.patch&&!data.photos?.length&&!['선수','구단','기록','스태프','로스터'].some(n=>(data.sheets?.[n]||[]).length))throw Error('로스터 시트를 찾지 못했습니다. 다른 게임의 표는 ‘선수 표 가져오기’로 여세요.');
+      token.compose=direct==='post';
       token.editFile=direct==='edit';
       const rec={id:hubKey||'r'+Date.now().toString(36)+Math.floor(Math.random()*1e6).toString(36),...rsFileMeta(data,file),added:Date.now(),bytes:new Uint8Array(await file.arrayBuffer())};
       if(!current())return;

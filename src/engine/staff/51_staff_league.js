@@ -30,12 +30,12 @@ function clubPrestigeParts(tid){ const t=team(tid); const P=[]; P.push(['기본'
   let rs=0; const H=history.slice(-2); H.forEach((h,j)=>{ const i0=h.order.findIndex(o=>o.tid===tid), i=i0<0?i0:seasonEq(h,tid,i0+1)-1; /* two leagues: league place on the 10-club scale (plan stage 2) */ if(i>=0)rs+=(4.5-i)*(j===H.length-1?2.2:1.2); if(h.champ===tid)rs+=j===H.length-1?12:6; }); P.push(['최근 2년 성적',rs]);
   const old=history.filter(h=>h.champ===tid&&h.y>=G.year-10&&!H.includes(h)).length; if(old)P.push([`최근 10년 우승 ${old}회`,old*3]); const anc=history.filter(h=>h.champ===tid&&h.y<G.year-10).length; if(anc)P.push([`명문 구단(통산 우승 ${anc}회 더)`,Math.min(6,anc*1.5)]);
   { const lg=(G.legends||[]).filter(x=>x.tid===tid).length; if(lg)P.push([`구단 레전드 ${lg}명`,Math.min(8,lg*1.2)]); const fx=(G.feats||[]).filter(x=>x.tid===tid&&x.maj&&x.y>=G.year-9).length; if(fx)P.push([`최근 10년 대기록 ${fx}건`,Math.min(5,fx*.5)]); } /* 레전드와 대기록이 구단 명성으로 남는다(사용자 11-08) */
-  if(tid===G.user&&!G.unemp)P.push(['단장 평판',((G.rep??50)-50)*.3]); P.push(['시설',((t.fac||3)-3)*3]); return P; }
-function clubPrestige(tid){ const v=sum(clubPrestigeParts(tid).map(x=>x[1])); return Math.round(clamp(v,10,99)); }
-const prestigeStars=v=>v>=80?5:v>=67?4:v>=54?3:v>=40?2:1;
+  if(tid===G.user&&!G.unemp)P.push(['단장 평판',((G.rep??50)-50)*.3]); P.push(['시설',((t.fac||3)-3)*3]); return P.map(([k,v])=>[k,v*10]); }
+function clubPrestige(tid){ const v=sum(clubPrestigeParts(tid).map(x=>x[1])); return Math.round(clamp(v,100,FAME_MAX)); }
+const prestigeStars=v=>v>=800?5:v>=670?4:v>=540?3:v>=400?2:1;
 const starTxt=n=>'★'.repeat(n)+'☆'.repeat(5-n);
 /* 후보가 제안을 비교하는 점수 */
-function stScore(s,tid,sal,cur,loyalty){ if(!s||typeof s!=='object'||!Number.isFinite(s.sal)||!Number.isFinite(sal)||s.sal<0||sal<0)return -Infinity; const pr=clubPrestige(tid), amb=Number.isFinite(s.amb)?s.amb:50, loy=Number.isFinite(loyalty)?loyalty:Number.isFinite(s.loy)?s.loy:20; let v=(sal/Math.max(1,s.sal)-1)*120+pr*(.35+amb/200);
+function stScore(s,tid,sal,cur,loyalty){ if(!s||typeof s!=='object'||!Number.isFinite(s.sal)||!Number.isFinite(sal)||s.sal<0||sal<0)return -Infinity; const pr=clubPrestige(tid)/10, amb=Number.isFinite(s.amb)?s.amb:50, loy=Number.isFinite(loyalty)?loyalty:Number.isFinite(s.loy)?s.loy:20; let v=(sal/Math.max(1,s.sal)-1)*120+pr*(.35+amb/200);
   if(s.region&&team(tid).region===s.region)v+=10; if(cur)v+=clamp(loy,0,100)*.45+8; return v+hn('stc'+G.year+':'+tid,s.id)*6; } /* 코치만 공통 지원 원장으로 계산한 충성도를 5번째 인자로 전달. 다른 직원은 기존 충성도 그대로. */
 /* 후보 관심 구단: 매달 정한다(능력이 높을수록 여러 구단이 노린다) */
 /* 달마다 고정된 해시로 정해 조회가 시뮬레이션 난수와 저장 상태를 건드리지 않는다(검수 11-09zw #28). 스태프 예산이 남은 구단만 */
@@ -122,7 +122,7 @@ function stPoachDone(kind,tid,s,sal){ s.sal=sal; s.since=G.day; s.loy=15; delete
   staffHistory(kind==='sc'?'scout':'analyst',s,'이적',tid,`${tshort(G.user)} 영입`); staffHistory(kind==='sc'?'scout':'analyst',s,'영입',G.user,`${tshort(tid)}에서 이적 · 연 ${money(sal)}`); wire('스태프',`${tshort(G.user)}, ${tshort(tid)} ${kind==='sc'?'스카우트':'전력분석원'} ${s.name} 영입`,{tid:G.user}); addLog(`${tshort(tid)}의 ${kind==='sc'?'스카우트':'분석원'} ${s.name}(능력 ${s.skill})을(를) 연 ${money(sal)}에 데려왔습니다.`); }
 /* 다른 구단이 우리 스태프를 노린다: 11월 15일·12월 15일 */
 function stRaid(){ stInit(); if(!staffMoveOpen())return; /* 계약 정리 기간에만, 올해 합류한 사람은 빼고(89d) */ const mine=[...G.scouts.map(s=>['sc',s]),...anaList().map(a=>['an',a])].map(([k,s])=>[k,stAttr(s)]).filter(([,s])=>s.skill>=3&&!staffSignedThisYear(s)&&R()<(s.skill-2)*.09*(s.amb/60)*(1-s.loy/150));
-  for(const [k,s] of mine.slice(0,2)){ const offer=round5(s.sal*rnd(1.15,1.4)), ok=t=>t.id!==G.user&&stAiFits(t.id,offer); /* 예산이 남는 구단만 제안한다(검수 11-09zw #26) */ const cands=G.teams.filter(t=>ok(t)&&clubPrestige(t.id)>=clubPrestige(G.user)-5); const t=pick(cands.length?cands:G.teams.filter(ok)); if(!t)continue; (G.stRaid=G.stRaid||[]).push({k,id:s.id,tid:t.id,sal:offer,exp:G.day+7});
+  for(const [k,s] of mine.slice(0,2)){ const offer=round5(s.sal*rnd(1.15,1.4)), ok=t=>t.id!==G.user&&stAiFits(t.id,offer); /* 예산이 남는 구단만 제안한다(검수 11-09zw #26) */ const cands=G.teams.filter(t=>ok(t)&&clubPrestige(t.id)>=clubPrestige(G.user)-50); const t=pick(cands.length?cands:G.teams.filter(ok)); if(!t)continue; (G.stRaid=G.stRaid||[]).push({k,id:s.id,tid:t.id,sal:offer,exp:G.day+7});
     if(!autoOn('raid'))mail('운영팀',`${tshort(t.id)}, 우리 ${k==='sc'?'스카우트':'분석원'} ${s.name}에게 영입 제안`,`${tname(t.id)}이(가) ${s.name}(능력 ${s.skill})에게 연 ${money(offer)}을 제시했습니다(현재 ${money(s.sal)}). 구단 위상: 우리 ${clubPrestige(G.user)} · ${tshort(t.id)} ${clubPrestige(t.id)}. ${staffLoyWord(s.loy)}.\n\n7일 안에 답하지 않으면 본인이 결정합니다.`,{imp:true,kind:'스태프',acts:[{l:`맞춰서 붙잡기(연 ${money(offer)})`,a:'stKeep',v:s.id+':1'},{l:'조금 올려 설득(+10%)',a:'stKeep',v:s.id+':0'},{l:'보내 주기',a:'stLet',v:s.id}]}); if(!autoOn('raid')&&G.mail[0])G.mail[0].auto=['raid']; } }
 /* 단장이 떠나기 전에 걸린 다른 구단의 영입 제안은 그 자리에서 결론 낸다(떠나면 제안이 사라져 원구단에 남던 문제, 검수 11-08) */
 function stRaidSettle(){ for(const r of [...(G.stRaid||[])]){ const s=(r.k==='sc'?G.scouts:anaList()).find(x=>x.id===r.id); if(s&&stScore(s,G.user,s.sal,true)<stScore(s,r.tid,r.sal,false))stLeave(r); } G.stRaid=[]; }

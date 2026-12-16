@@ -4,7 +4,8 @@
 const EXL_PERSON_COLS=[
   ...Object.entries(EDR_PERS).map(([k,[label,hint,lo,hi]])=>['pers.'+k,label,lo+'~'+hi+' 정수. '+hint+'.']),
   ['mor','사기','0~100 정수.'],
-  ['pop','인기(명성)','0~100 정수.'],
+  // Keep the legacy column name in existing roster workbooks.
+  ['pop','인기(명성)','팬 인기 0~100 정수. 리그·글로벌 명성은 경기 기록으로 계산합니다.'],
   ['inj','부상 체질',EDR_INJ_MIN+'~'+EDR_INJ_MAX+' 정수. 낮을수록 튼튼합니다.']
 ];
 const EXL_PITCH_COLS=[

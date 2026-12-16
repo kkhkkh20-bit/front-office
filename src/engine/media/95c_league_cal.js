@@ -144,6 +144,6 @@ function lcalEvents(day){
   const A=(G.allStars||{})[G.year]; if(A&&A.hrd){const H=A.hrd,w=H.L.find(x=>x[0]===H.w);if(w)lcalEventNews('derby',G.year+' 홈런 더비 결과: '+w[1]+' 우승',hrdNewsBody(H));}
   if(day===tradeDL())lcalEventNews('deadline','오늘 트레이드 마감','오늘을 끝으로 포스트시즌 종료까지 모든 구단의 트레이드가 제한됩니다.');
   if(day===c.end-14){const L=standingsNow();lcalEventNews('race','시즌 막판 순위 경쟁 특집',L.map((x,i)=>(i+1)+'위 '+tshort(x.id??x.tid)+': '+(x.w??0)+'승 '+(x.l??0)+'패').join(' / '));}
-  const P=G.ps; for(const s of P?.cur?[P.cur]:[])if(['spo','po','ks'].includes(s.round)&&s.days?.[0]===day+1)
+  const P=G.ps; for(const s of P?.cur?[P.cur]:[])if(PS_MD_R.includes(s.round)&&s.days?.[0]===day+1)
     lcalEventNews('ps:'+s.round+':'+s.hi+':'+s.lo,ROUNDK[s.round]+' 미디어데이',tshort(s.hi)+' · '+tshort(s.lo)+' 감독과 선수들이 첫 경기를 앞두고 출사표를 밝혔습니다.');
 }

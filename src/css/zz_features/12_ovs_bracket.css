@@ -7,3 +7,16 @@
 @media(max-width:700px){.obr{grid-template-columns:1fr;}.obr-cols{flex-direction:column}.obr-side.r .obr-cols{flex-direction:column-reverse}}
 .obr-col{min-width:124px}.obr-t span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.obr-t sup{vertical-align:super;line-height:0}.obr-cols{gap:8px}.obr{gap:8px}.obr-fin{min-width:170px}
 .obr-sd{font-style:normal;font-size:10px;color:var(--muted);margin-right:4px;display:inline-block;min-width:8px}
+
+/* Each round can wrap a long club name without widening the bracket. */
+.obr-side,.obr-cols,.obr-col,.obr-t{min-width:0}
+.obr-col{flex:1 1 0}
+.obr-col .obr-t span{white-space:normal;overflow-wrap:anywhere}
+.obr-t b{flex-shrink:0}
+@media(max-width:1000px){
+  .obr:has(.obr-side),.obr.one{grid-template-columns:minmax(0,1fr)}
+  .obr-cols{flex-direction:column}
+  .obr-side.r .obr-cols{flex-direction:column-reverse}
+  .obr-col{flex:1 1 auto}
+  .obr-fin{min-width:0}
+}

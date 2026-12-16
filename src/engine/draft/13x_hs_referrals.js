@@ -92,6 +92,8 @@ function hsrClubs(s,players){
     if(a)reasons.push('현역 동문 '+a.n);
     const job=hsrPriorJob(s,tid);
     if(job)reasons.push(job);
+    const network=hsdNetwork(s,tid);
+    if(network)reasons.push('단장 인맥 · 자동 관찰 검토 +'+network+'%p');
     if(tie?.c>=G.year-1)reasons.push(tie.c+'년 코칭 클리닉');
     if(tie?.p>=G.year-1)reasons.push(tie.p+'년 2군 교류전');
     if(near)reasons.push((dobj(visit).y===G.year?'':dobj(visit).y+'년 ')+dmd(visit)+' '+(v?.d===visit?v.via:'학교 방문'));
@@ -127,7 +129,7 @@ function hsrSubmit(s,id,tid,mode,k,expected){
   const detail=p.strengths.find(x=>x.k===k), direct=mode==='field', y=G.year;
   const r={y,d:G.day,tid,id:p.id,n:p.n,g:p.gr,pos:p.pos,isP:p.isP,sch:s.n,
     key:String(rngHash('hs-ref',s.n,y,p.id,tid,G.day)),k,line:p.line,txt:detail.txt,pts:detail.pts,
-    direct,sid:c.sid,sc:c.who,via:direct?dmd(c.d)+' 현장 관찰':c.reasons[0],
+    network:hsdNetwork(s,tid),direct,sid:c.sid,sc:c.who,via:direct?dmd(c.d)+' 현장 관찰':c.reasons[0],
     state:'sent',reply:G.day+(direct?2:5)};
   const o=hsoState(s);
   o.refs=[r,...hsrRefs(s).filter(v=>v.y>=y-2)].slice(0,HSR_LIMIT*3);
@@ -156,7 +158,7 @@ function hsrReview(s,r,decision){
     return '';
   }
   const who=sc.find(x=>hsrSame(x.id,r.sid))||sc[0];
-  const chance=.32+.36*r.pts/100+(r.g===3?.12:0)+(r.direct?.10:0);
+  const chance=.32+.36*r.pts/100+(r.g===3?.12:0)+(r.direct?.10:0)+(r.network||0)/100;
   const ok=decision==='watch'||decision==='auto'&&hsqU('refReply',r.key)<chance;
   if(!ok){
     hsrClose(s,r,'pass','구단이 올해는 기존 관찰 일정을 유지하기로 했습니다. 선수 평가와 학교 후원에는 불이익이 없습니다.');

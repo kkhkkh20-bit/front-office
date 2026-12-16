@@ -70,8 +70,9 @@ function hsoGiftPreview(s,k){
   const x=amSupportOf(s), locals=hsoAlumni(s), name=locals[0], us=hsoUs(s);
   const dis=us?hsDir().dis:s.hso?.dis??30, need=Math.max(0,38-hsoCash(s));
   const base=36+Math.min(18,need*.6)+Math.min(17,hsPrestige(s.n)*.22)-Math.max(0,dis-50)*.45;
-  const pct=Math.round(clamp(base+(k==='alumni'?Math.min(20,locals.length*2)+(name?.star?6:0):x?.film?18:0),15,95));
-  const amt=k==='supplier'?6:5+(name?.star?5:0)+Math.min(5,Math.floor(locals.length/3));
+  const tier=hsLineTier(s,hsPrestige(s.n));
+  const pct=Math.round(clamp(base+tier*2+(k==='alumni'?Math.min(20,locals.length*2)+(name?.star?6:0):x?.film?18:0),15,95));
+  const amt=k==='supplier'?6+tier:5+tier*2+(name?.star?5:0)+Math.min(5,Math.floor(locals.length/3));
   const who=k==='supplier'?'지역 야구용품점':name?name.n+' 동문':'야구부 동문회';
   const done=x?.[k], why=done?'올해 회신을 이미 받았습니다.':dobj(G.day).m<3?'3월부터 신청합니다.':'';
   return {who,amt,pct,why,done,alum:k==='alumni'?name:null};
@@ -108,7 +109,7 @@ function hsoPersonalGift(s,r,total,direct){
   if(amSupportOf(s,r.y)?.alumni?.pid===r.id||s.don?.some(x=>x.y===r.y&&x.pid===r.id))return 0;
   const chance=direct ? .20 : .45;
   if(hsqU('personalGift',r.id,r.y,s.n)>=chance)return 0;
-  const amt=Math.round(Math.min(direct?30:150,total*(direct ? .005 : .01)));
+  const amt=Math.round(Math.min(direct?30:r.lg==='MLB'?300:150,total*(direct ? .005 : r.lg==='MLB' ? .015 : .01)));
   if(!amt)return 0;
   const why=direct?'해외 직행 기념 개인 기부':r.how==='포스팅'?'포스팅 계약 기념 개인 기부':'해외 계약 기념 개인 기부';
   schDonate(s,amt,r.name,why,r.id);

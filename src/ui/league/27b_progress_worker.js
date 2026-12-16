@@ -93,6 +93,26 @@ function advWorkerRuntime(){
   postMessage({ready:true});
 }
 
+// A normal day can reserve portraits when a school opens, a foreign
+// player signs or the overseas leagues turn over. The worker needs the
+// same identity metadata. Leave all image data on the page.
+function advWorkerPhotos(){
+  if(!G?.f29)return '';
+  const tables={
+    FACE7:{coach:{ids:FACE7.coach.ids.map(({c,a})=>({c,a}))}},
+    FACE17:{ids:FACE17.ids.map(({a,n,q})=>({a,n,q}))},
+    WORLD_COACH_PHOTOS:{ids:WORLD_COACH_PHOTOS.ids.map(({c,a,manager})=>({c,a,manager}))},
+    FOREIGN26_NATIONS,WORLD_LOCAL_SLOTS,WORLD_FACE_REST,PORTRAIT29_OFFSETS
+  };
+  return [
+    ...Object.entries(tables).map(([k,v])=>'const '+k+'='+JSON.stringify(v)+';'),
+    'const PORTRAIT_NEIGHBOURS={f7c:new Map('+JSON.stringify([...PORTRAIT_NEIGHBOURS.f7c])+')};',
+    'const benchClubAsian='+benchClubAsian.toString()+';',
+    schoolBenchPhotos,portraitCoachId,portraitCoachSlot,nativeBenchId,originalBenchPhoto,worldBenchPhotos,
+    face17CatalogPool,face17CatalogChoice,portraitVariation,worldFacePool,worldMarketPhoto,worldPhotoReserve
+  ].join('\n');
+}
+
 // A handful of browser-side helpers also produce saved news, guide mail or
 // face assignments. Share their implementations without shipping the UI,
 // analytics or the image bundles to the worker.
@@ -102,7 +122,7 @@ function advWorkerSource(engine){
     draftFan,fbStreakCool,gameChar,gmTrend,streakOf,fanThreads];
   const helpers=Object.entries({tlOf,sn,wpsPos,guideAuto,guideEasy})
     .map(([k,f])=>'const '+k+'='+f.toString()+';').join('\n');
-  return [engine,...functions,helpers,'const SLOTS_S='+JSON.stringify(SLOTS_S)+';',
+  return [engine,advWorkerPhotos(),...functions,helpers,'const SLOTS_S='+JSON.stringify(SLOTS_S)+';',
     'const GUIDE_MAIL=guideMailList();','advWorkerRuntime();'].join('\n');
 }
 function advWorkerRelease(R){
@@ -200,7 +220,7 @@ function advWorkerStart(R){
   // Avoid a round trip for one day and short series. A pending retry may
   // reference the page's replay tape, which must remain on this thread.
   const p=R.plan;
-  if(!(p.mode==='week'||p.mode==='month'||p.mode==='fa'||p.mode==='date'&&p.target-R.from>=7)
+  if(!(p.mode==='week'||p.mode==='month'||p.mode==='fa'||(p.mode==='date'||p.mode==='ovNext')&&p.target-R.from>=7)
     ||navigator.deviceMemory<=2||!Object.isExtensible(G)
     ||Object.keys(G).some(k=>!Object.getOwnPropertyDescriptor(G,k).configurable)
     ||typeof Worker==='undefined'||typeof Blob==='undefined'||!URL.createObjectURL

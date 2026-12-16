@@ -12,12 +12,12 @@ const clubExtOn=()=>UI.tab==='club'&&UI.clubInspect==null&&!!clubExtParse();
 function clubPageOn(){ return UI.tab==='club'&&(UI.clubInspect!=null||clubExtOn()); }
 function ovClubPageKey(){ const p=clubExtOn()?clubExtParse():null; return p&&p.k==='ovs'?p.lg+':'+p.c:null; }
 function schPageName(){ const p=clubExtOn()?clubExtParse():null; return p&&p.k==='sch'?p.n:null; }
-const CLUB_EXT_TABS={ovs:[['home','구단 정보'],['roster','선수단'],['lineup','라인업'],['sched','일정·결과'],['rec','역사']],sch:[['home','학교 정보'],['roster','선수단'],['res','경기·대회'],['dev','육성·투수'],['career','진로'],['alumni','졸업생 근황'],['heritage','역사'],['tie','구단과의 관계']]};
+const CLUB_EXT_TABS={ovs:[['home','구단 정보'],['gm','단장실'],['roster','선수단'],['lineup','라인업'],['sched','일정·결과'],['rec','역사']],sch:[['home','학교 정보'],['roster','선수단'],['res','경기·대회'],['dev','육성·투수'],['career','진로'],['alumni','졸업생 근황'],['heritage','역사'],['tie','구단과의 관계']]};
 function clubPageTabList(){
   if(UI.tab==='club'&&UI.clubInspect!=null)return {list:CLUB_PROFILE_TABS,cur:UI.clubInspectTab||'overview',act:'teamInspectTab'};
   const p=clubExtOn()?clubExtParse():null; if(!p)return null;
   if(p.k==='sch'&&amSleeping(p.n))return {list:[['home','휴부 기록'],['alumni','졸업생 근황']],cur:UI.clubExtTab==='alumni'?'alumni':'home',act:'schTab'};
-  const L=CLUB_EXT_TABS[p.k].filter(x=>!(p.k==='sch'&&(((['tie','career','alumni','heritage'].includes(x[0]))&&!schList()[p.n])||(x[0]==='dev'&&(!schList()[p.n]||!hs3On()))))); /* universities have no club ties */
+  const L=CLUB_EXT_TABS[p.k].filter(x=>x[0]==='gm'?ovgmLeague(p.lg)&&(!p.y||p.y===G.year):!(p.k==='sch'&&(((['tie','career','alumni','heritage'].includes(x[0]))&&!schList()[p.n])||(x[0]==='dev'&&(!schList()[p.n]||!hs3On()))))); /* universities have no club ties */
   return {list:L,cur:L.some(x=>x[0]===UI.clubExtTab)?UI.clubExtTab:'home',act:p.k==='ovs'?'ovClubTab':'schTab'}; }
 function clubPageTabsH(){ const T=clubPageTabList(); if(!T)return '';
   return `<nav class="subtabs club-page-tabs" aria-label="구단 화면 메뉴">${T.list.map(([k,l])=>`<button data-a="${T.act}" data-v="${k}" class="${T.cur===k?'on':''}"${T.cur===k?' aria-current="page"':''}>${l}</button>`).join('')}</nav>`; }
@@ -27,7 +27,7 @@ function clubPageInfo(){ if(UI.tab!=='club')return null;
     return {name:tname(tid),sub:`${uiRace(tid)?ibdRankT(tid):`국내 리그${rk?` ${rk}위`:''}`}${R?` · ${R.w}승 ${R.l}패${R.t?` ${R.t}무`:''}`:''} · 공개 구단 자료`,badge:badge(tid,40)}; }
   const p=clubExtOn()?clubExtParse():null; if(!p)return null;
   if(p.k==='ovs'){ if(!OVL_C[p.lg]||!OVL_C[p.lg][p.c])return null; const ys=G.ovl&&G.ovl[p.lg]?ovlYears(p.lg):[], y=Number.isInteger(p.y)&&p.y>0&&p.y<=G.year?p.y:(ys[0]??G.year), r=ovlTeamRec(p.lg,p.c,y);
-    return {name:ovlNm(p.lg,p.c),sub:`${OVL_LBL[p.lg]||p.lg}${r?` · ${r.dn} ${r.rk}위 · ${r.w}승 ${r.l}패`:''}${y!==G.year?` · ${y}년`:''}`,badge:ovBadge(p.lg,p.c,40)}; }
+    return {name:ovlNm(p.lg,p.c),sub:`${OVL_LBL[p.lg]||p.lg}${r?` · ${p.lg==='CPBL'||lgName(p.lg)===lgTxt(r.dn)?'':r.dn+' '}${r.rk}위 · ${ovgmRecord(r)}`:''}${y!==G.year?` · ${y}년`:''}`,badge:ovBadge(p.lg,p.c,40)}; }
   const dormant=amSleeping(p.n);
   if(dormant)return {name:p.n,sub:`고교 야구부 · ${dormant.area} · ${dormant.paused}년부터 휴부`,badge:schBadge(p.n,40)};
   const S=schList()[p.n], o=S||amCols()[p.n];
@@ -68,7 +68,7 @@ function schClubPageBody(n,tab){
   if(tab==='tie'&&S)return `<section class="club-page-body ws-own sch-page" ${V}><div class="club-profile-grid panel-flow">${schTieCard(S)}${schSupportCard(S)}${csec(`프로 졸업생 ${al.length}`,alH(40))}</div></section>`;
   /* 학교 정보: the same card frames as our 구단 정보 page */
   const lh=o.lh||[], rel=S?schRelPeek(S,G.user):null, pres=S?hsPrestige(n):cP?colPrestige(n):null;
-  const info=fxBox('fxc-info',fxHead(esc(n),`${col?'대학':'고교'} 야구부 · ${esc(o.area)}`),`<div class="fx-id">${F('지역',esc(o.area))}${schBadge(n,104)}${F('전력',`${o.lv}${amLvTrend(o)}`)}</div><div class="fx-facts">${F('구분',col?'대학':'고교')}${F('올해 성적',res.length?`${w}승 ${l}패`:'-')}${F('학교 명성',pres!=null?(S?`${pres}<small>${esc(hsPrestigeLbl(pres))}</small>`:esc(colPresLbl(pres))):'-')}${F('우리 친분',rel!=null?`${rel}<small>${esc(schRelLbl(rel))}</small>`:'-')}</div><div class="fx-facts">${F('감독',c?esc(c.name):'-')}${F('지도 성향',c?esc(c.sty):'-')}${F('프로 졸업생',al.length+'명')}</div>`,
+  const info=fxBox('fxc-info',fxHead(esc(n),`${col?'대학':'고교'} 야구부 · ${esc(o.area)}`),`<div class="fx-id">${F('지역',esc(o.area))}${schBadge(n,104)}${F('전력',`${o.lv}${amLvTrend(o)}`)}</div><div class="fx-facts">${F('구분',col?'대학':'고교')}${F('올해 성적',res.length?`${w}승 ${l}패`:'-')}${F('학교 명성',pres!=null?(S?`${pres}<small>${esc(hsLineLabel(S,pres))}</small>`:esc(colPresLbl(pres))):'-')}${F('우리 친분',rel!=null?`${rel}<small>${esc(schRelLbl(rel))}</small>`:'-')}</div><div class="fx-facts">${F('감독',c?esc(c.name):'-')}${F('지도 성향',c?esc(c.sty):'-')}${F('프로 졸업생',al.length+'명')}</div>`,
     `<button class="btn small" data-a="amFollow" data-v="s:${esc(n)}">${fol?'관심 학교 해제':'관심 학교'}</button>${S&&typeof schoolParkButton==='function'?' '+schoolParkButton(n):''}${S?(schGave(S)?' <span class="small muted">올해 후원함</span>':` <button class="btn small" data-a="schGift" data-v="${esc(n)}">야구부 후원 ${money(10)}</button>`):''}`);
   const {ent,nG}=amRosterEnt(n,col,Ss,yy), top=ent.filter(x=>x.gr===nG).sort((a,b)=>(b.key||0)-(a.key||0)||(a.isP-b.isP)||a.n.localeCompare(b.n));
   const form=fxBox('fxc-form',fxHead(`${nG}학년 · 드래프트 후보`,`${top.length}명`),top.length?top.slice(0,10).map(x=>`<div class="fx-li"><b>${amLnkP(x)}</b><span>${esc(amPosT(x))}</span></div>`).join(''):chNone('올해 졸업반 선수가 없습니다.'),`<button class="btn small" data-a="schTab" data-v="roster">선수단 ›</button>`);
