@@ -482,7 +482,7 @@ function edrTeam(tid,P){ const why=edrWhy(); if(why)return {err:why,n:0,txt:''};
    Blank or the original name reverts. 2-12 characters, same check as player names (cosmNameErr, banned words); no clash with another
    school's name or alias, and no other school name inside it as a word (keeps the text rewrite idempotent). */
 function edrSchList(){ const A=(G&&G.schAlias)||{}, L=[]; for(const a of AREA){ for(const n of a.hs)L.push({n,c:0,area:a.k,to:A[n]||''}); for(const n of a.un)L.push({n,c:1,area:a.k,to:A[n]||''}); } return L; }
-function edrSchName(n,v){ const why=edrWhy(); if(why)return {err:why,n:0,txt:''}; const bad=m=>({err:m,n:0,txt:''}); n=String(n??'');
+function edrSchName(n,v){ const why=edrWhy(); if(why&&!(G.cfg&&G.cfg.hard))return {err:why,n:0,txt:''}; /* display-only: allowed on 어려움 too (cafe 12-17) */ const bad=m=>({err:m,n:0,txt:''}); n=String(n??'');
   const all=schAllNames(); if(!n||!all.has(n))return bad('학교를 찾을 수 없습니다.'); const A=G.schAlias||{}, cur=A[n]||n, nm=cosmNameClean(v);
   if(!nm||nm===n){ if(!A[n])return {err:'',n:0,txt:''}; delete A[n]; if(!Object.keys(A).length)delete G.schAlias; const txt=`학교 이름 ${cur}→${n}(원래 이름)`; edrCommit('cosm',txt,false); return {err:'',n:1,txt}; }
   if(nm===cur)return {err:'',n:0,txt:''}; if([...nm].length<2)return bad('학교 이름은 2~12자입니다.'); const e=cosmNameErr(nm); if(e)return bad(e.replace(/^이름/,'학교 이름'));

@@ -43127,6 +43127,12 @@ T('[12-16 양대리그 7단계] 지구제 시상: 시즌 중 레이스·시상 �
   ok(awLgName(A,1)===lg2Name(1)+' '&&awLgName({},0)==='','리그 머리말');
   const cnt=(A.L1.cand.gg.OF||[]).length; G.year=y+3; awardsCompact(); G.year=y; ok(A.cmp&&A.L1.cn&&A.L1.cn.gg.OF===cnt&&(A.L1.cand.gg.OF||[]).length<=5,'오래된 시상 정리는 2리그도');
 });
+T('[12-17 학교 이름 어려움] 어려움 게임에서도 학교 이름(화면 표시만)은 바꿀 수 있고, 다른 편집은 그대로 막힌다 [12-17]',()=>{
+  globalThis.__seed(161217);buildWorld({lite:true});claimTeam(0); G.cfg=G.cfg||{}; G.cfg.hard=true;
+  const n=[...schAllNames()][0], r=edrSchName(n,'새이름고');
+  ok(r&&!r.err&&r.n===1&&(G.schAlias||{})[n]==='새이름고','어려움에서도 학교 이름 변경');
+  ok(!!edrWhy(),'다른 편집은 여전히 막힘');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
