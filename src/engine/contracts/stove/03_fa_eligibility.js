@@ -49,10 +49,10 @@ function faFrWar(p){ let w=0; for(const y of [G.year,G.year-1]){ const h=seasonT
 function faFringe(p){ if(WORLD_BUILD||!p)return false; const o2=ovr(p)+pvShift(p); if(o2>=FA_REG_O)return false; if(o2<FA_FR_O)return true; let w=0; try{ w=faFrWar(p); }catch(e){ return false; } return w<=0; }
 function faStayP(p){ const o2=ovr(p)+pvShift(p); if(o2>=FA_REG_O||woActive(p,p.team))return 1; /* 12-06d: a player who wants out always files (29e) */ let dp=o2>=48?.34:o2>=44?.1:.03; if(p.age>=35)dp*=.5; if(p.faSkip)dp+=.1; if(faFringe(p))dp=Math.min(dp,FA_FR_P); return dp; }
 /* FA 계약이 그냥 끝난 선수: 예전처럼 시장에 나가되(확률 1), 1군 언저리 선수만 대부분 신청하지 않고 자격을 다음 해로 넘긴다(faHold) */
-function faCtEndP(p){ return woActive(p,p.team)?1:faFringe(p)?FA_FR_P:1; } /* 12-06d review: a player who wants out files here too */
-function faDeclP(p,ctx){ const dp=faStayP(p); if(!ctx||woActive(p,p.team))return dp; /* 12-06d review: wants out = files even after a down year (dp is 1) */ return faDeclWhy(p,ctx).k*dp; }
+function faCtEndP(p){ return woActive(p,p.team)?1:(faFringe(p)?FA_FR_P:1)*legStayK(p); } /* 12-06d review: a player who wants out files here too */
+function faDeclP(p,ctx){ const dp=faStayP(p)*(woActive(p,p.team)?1:legStayK(p)); /* club legends mostly stay (29f) */ if(!ctx||woActive(p,p.team))return dp; /* 12-06d review: wants out = files even after a down year (dp is 1) */ return faDeclWhy(p,ctx).k*dp; }
 /* 우리 선수가 신청하지 않았을 때 알릴 까닭: 성적 하락으로 미룸 / 주전급 아래의 잔류 선택 */
-function faSkipWhy(p,ctx){ const L=[...faDeclWhy(p,ctx).L]; if(faFringe(p)){ let w=0; try{ w=faFrWar(p); }catch(e){} L.push(`본인 기량이 1군 경쟁에 못 미친다고 보고 FA 신청 대신 잔류를 택함(최근 2시즌 1군 WAR ${w.toFixed(1)})`); } else if(faStayP(p)<1)L.push('시장에서 계약을 얻기 어렵다고 보고 잔류를 택함'); return L; }
+function faSkipWhy(p,ctx){ const L=[...faDeclWhy(p,ctx).L]; if(legStayK(p)<1)L.push('구단 레전드로 남기를 택함'); if(faFringe(p)){ let w=0; try{ w=faFrWar(p); }catch(e){} L.push(`본인 기량이 1군 경쟁에 못 미친다고 보고 FA 신청 대신 잔류를 택함(최근 2시즌 1군 WAR ${w.toFixed(1)})`); } else if(faStayP(p)<1)L.push('시장에서 계약을 얻기 어렵다고 보고 잔류를 택함'); return L; }
 /* FA 신청 미루기(구단주 11-19 정정: "본인 성적이 나쁘지 않으면 미루지 않는다. 나이만 먹기 때문이다. 경쟁 상황은 선수가 미리 알 수 없다"):
    본인 성적만 본다. 올해 성적이 3년 수준보다 뚜렷이 낮은(-2 이상) 선수만 한 해 미루기도 하고, 나이가 많을수록 덜 미룬다(29세 이하 신청 55%, 32세 이하 68%, 34세 이하 85%, 35세부터는 미루지 않음).
    공개된 지난겨울 시장 분위기가 차가웠으면 이 경우에만 조금 더 미룬다(최대 -6%p 안팎). 보통·좋은 성적의 선수는 시장·경쟁자 수와 상관없이 그대로 신청한다.

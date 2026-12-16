@@ -85,7 +85,7 @@ function faSignCommit(p,offers,best,capC,ng,U){
 function faAiOk(tid,p,o,planning=false){ if(tid===ME()){
   const interest=G.fa?.rz?.it?.[p.id]?.[tid];
   return faDelegateBid(p,o||interest)?withDelegateAiOffice(()=>faAiOk(tid,p,o)):false;
-} /* 전임 단장의 AI 제안은 우리 구단 이름으로 남지 않는다 */ return (!o||o.annual<=vetValue(p,o.years))&&!faOutBlocked(tid,p)&&!faRosterFull(tid)&&faInterest(team(tid),p)>0&&faAiCapOk(tid,p,o)&&(!o||(planning?aiFaBidFunds(tid,p,o):!faFundsCheck(p,o,tid))); }
+} /* 전임 단장의 AI 제안은 우리 구단 이름으로 남지 않는다 */ return (!o||o.annual<=vetValue(p,o.years))&&!faOutBlocked(tid,p)&&!faRosterFull(tid)&&(o?.leg||faInterest(team(tid),p)>0)&&faAiCapOk(tid,p,o)&&(!o||(planning?aiFaBidFunds(tid,p,o):!faFundsCheck(p,o,tid))); }
 function faPruneAi(id){
   const F=G.fa, ai=F?.ai?.[id], p=G.players[id];
   if(!ai||!p)return;

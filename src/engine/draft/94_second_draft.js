@@ -20,7 +20,7 @@ function sdWhyOut(p){ return sdCompIn(p)?'이번 겨울 FA 보상선수로 합�
 function protLate(snap,p){ return !!snap&&!!p&&!snap.includes(p.id); }
 function sdLate(p){ const S=typeof G!=='undefined'&&G&&G.sd2; return !!S&&S.y===G.year&&S.stage!=='done'&&p.team!=null&&protLate(S.snap&&S.snap[p.team],p); }
 function sdPool(tid){ return Object.values(G.players).filter(p=>p.team===tid&&!sdExempt(p)); }
-function sdProtAI(tid){ return sdPool(tid).sort((a,b)=>keepScore(b)-keepScore(a)).slice(0,SD_PROT).map(p=>p.id); } /* 보호는 전력 순(연봉 비용을 빼지 않는다): 비싼 주전이 명단 밖으로 나오지 않게(카페 11-08) */
+function sdProtAI(tid){ const L=new Map(sdPool(tid).map(p=>[p.id,legKeep(p)?1:0])); return sdPool(tid).sort((a,b)=>(L.get(b.id)||0)-(L.get(a.id)||0)||keepScore(b)-keepScore(a)).slice(0,SD_PROT).map(p=>p.id); } /* 보호는 전력 순(연봉 비용을 빼지 않는다): 비싼 주전이 명단 밖으로 나오지 않게(카페 11-08) */
 function sdSeq(order){ const s=[]; for(let rd=1;rd<=SD_RD+SD_XRD;rd++)(rd<=SD_RD?order:order.slice(0,3)).forEach(tid=>s.push({rd,tid})); return s; }
 function sdLost(tid){ return G.sd2.seq.filter(s=>s.pid&&s.from===tid).length; }
 /* 지명 후보: 다른 구단의 보호명단 밖 선수. 이번 드래프트로 이미 옮긴 선수와 4명을 잃은 구단 선수는 뺀다 */

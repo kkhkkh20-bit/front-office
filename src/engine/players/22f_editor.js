@@ -262,6 +262,9 @@ function edrPlayer(id,P){ const why=edrWhy(); if(why)return {err:why,n:0,txt:''}
       ch.push(`현 구단 1군 시즌(${G.rosterSet.y-1}년까지) ${prev}→${val}`);
     });
   }
+  /* club legend (12-16, 29f): Y names him a legend of his club, N takes the status away (also the automatic one) */
+  if(P.leg!=null){ if(p.team==null||p.foreign)return bad('레전드는 구단 소속 국내 선수만 정할 수 있습니다.'); const on=typeof P.leg==='string'?/^y$/i.test(P.leg.trim()):!!P.leg, was=clubLegend(p);
+    if(on!==was)A.push(()=>{ legSet(p,on); ch.push(`레전드 ${was?'Y':'N'}→${on?'Y':'N'}`); }); }
   /* FA service years (p.svc, 등록 연수): domestic only. FA grade is decided when a player files (faGradeOf), so it is not a stored field to edit */
   if(P.svc!=null){ if(p.foreign)return bad('외국인 선수는 FA 등록 연수가 없습니다.'); const x=edrNum(P.svc); if(isNaN(x))return bad('등록 연수에 숫자를 넣어 주세요.'); const v=clamp(Math.round(x),0,20); if(v!==(p.svc||0)){ const o=p.svc||0; A.push(()=>{ p.svc=v; ch.push(`등록 연수 ${o}년→${v}년`); }); } }
   /* foreign: re-sign years with the club (p.rsy: +10만 달러 cap each, 01_rules fYBCap) and the last season of the deal (p.fMulti: no re-sign talk until then) */

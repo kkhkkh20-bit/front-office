@@ -28,7 +28,7 @@ const RS_IN_NATIONS={
 };
 const rsInNorm=v=>exlText(v).normalize('NFKC').replace(/[\s._()/\-]/g,'').toLowerCase();
 const rsInColumns=()=>[...exlPlayerCols().filter(([k])=>!['id','del','photo','twpot'].includes(k)&&!k.startsWith('twr.')).map(c=>c[1]),
-  '투구손','타격손',RS_PICTURE_KEY,'등록',...RS_MIL_COLS.map(c=>c[1]),RS_MONTH_COL[1],RS_FRAN_COL[1],'특성',RS_STYLE_MODE[1],...rsStatCols().slice(3).map(c=>c[1]).filter(l=>l!=='역할')];
+  '투구손','타격손',RS_PICTURE_KEY,'등록',...RS_MIL_COLS.map(c=>c[1]),RS_MONTH_COL[1],RS_FRAN_COL[1],RS_LEG_COL[1],'특성',RS_STYLE_MODE[1],...rsStatCols().slice(3).map(c=>c[1]).filter(l=>l!=='역할')];
 function rsInMap(header){
   const dict=new Map();
   for(const k of rsInColumns())for(const v of [k,...(RS_IN_ALIAS[k]||'').split('|')])if(v)dict.set(rsInNorm(v),k);
@@ -137,7 +137,7 @@ function rsInPlan(book,rows,opt={}){
   const P=book['선수'], H=P[0].map(exlText), S=book['기록'], SH=S[0].map(exlText), replace=!partial&&!!opt.replace;
   // Older drafts may lack optional roster columns. Extend the copy only
   // when the incoming table actually provides a value.
-  for(const k of [RS_MONTH_COL[1],RS_FRAN_COL[1]]){
+  for(const k of [RS_MONTH_COL[1],RS_FRAN_COL[1],RS_LEG_COL[1]]){
     const at=map.indexOf(k);
     if(at>=0&&!H.includes(k)&&rows.some((r,i)=>i&&exlText(r[at])))H.push(k);
   }
