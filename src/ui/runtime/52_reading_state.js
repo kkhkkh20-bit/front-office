@@ -19,7 +19,7 @@ function readingCls(el){return (el.getAttribute('class')||'').trim().split(/\s+/
 function readingSameAll(host,tag,cls){return [...host.getElementsByClassName(cls.trim().split(/\s+/)[0]||'')].filter(e=>e.tagName===tag&&readingCls(e)===cls);}
 function readingSameIndex(host,el,cls){return readingSameAll(host,el.tagName,cls).indexOf(el);}
 function restoreReading(host){if(!host)return;const context=readingContext(host),seen={};host.dataset.readingContext=context;UI.readingOpen=UI.readingOpen||{};
- host.querySelectorAll('details').forEach(d=>{const summary=d.querySelector('summary')?.textContent.trim().replace(/\d+/g,'#')||'상세',index=seen[summary]||0;seen[summary]=index+1;const key=context+':'+(d.dataset.k||summary+':'+index);d.dataset.readingKey=key;if(Object.hasOwn(UI.readingOpen,key))d.open=UI.readingOpen[key];});
+ host.querySelectorAll('details').forEach(d=>{const summary=d.querySelector('summary')?.textContent.trim().replace(/\d+/g,'#')||'상세',index=seen[summary]||0;seen[summary]=index+1;const key=context+':'+(d.dataset.k||summary+':'+index);d.dataset.readingKey=key;if(Object.hasOwn(UI.readingOpen,key)&&!d.hasAttribute('data-sv'))d.open=UI.readingOpen[key];}); /* data-sv folds (save screen) keep their own state in UI.svOpen and may open themselves (12-16) */
  host.querySelectorAll(READING_SCROLL).forEach((el,i)=>{if(el.matches('.meet-page .mt-log'))return;const y=UI.readingScroll?.[context+':'+el.className+':'+i];if(y!=null)el.scrollTop=y;});
  for(const x of (UI.readingScrollX||{})[context]||[]){const el=readingSameAll(host,x.t,x.c)[x.i];if(el&&!el.scrollTop)el.scrollTop=x.y;}
  /* 휴대폰 작업 공간 전체 스크롤(감독 채용·신인 드래프트): 다시 그려도 읽던 위치 유지. 드래프트는 처음 열 때 영입 탭 줄을 위로 밀어 후보 목록부터 보인다 */
