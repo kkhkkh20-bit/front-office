@@ -117,7 +117,7 @@ function fakeR2(){ const m=new Map(); return {m,
       await page.waitForFunction(()=>UI.hub.mine&&UI.hub.mine.length>0);
       /* ---- offline: message, no crash, file export still there ---- */
       offline=true;
-      await page.locator('.hub-bar .seg button',{hasText:'최신순'}).click();
+      await page.locator('.hub-bar .seg button',{hasText:'최근 업데이트순'}).click();
       await page.waitForFunction(()=>UI.hub&&!UI.hub.busy&&UI.hub.bad);
       assert.match(await page.locator('.hub>.hub-msg').innerText(),/연결하지 못했습니다/);
       await shot('editor-offline');
@@ -127,7 +127,9 @@ function fakeR2(){ const m=new Map(); return {m,
       /* ---- title screen: roster mode -> 공유소 -> 받기 -> preview -> publish from the preview ---- */
       await page.evaluate(()=>{ try{ A.edrClose(); }catch(e){} G=null; UI.title=true; UI.hub=null; A.tsGo('mode'); });
       assert.equal(await page.locator('.start-gallery [data-a=rsOpen]').count(),1);
-      await page.locator('[data-a=rsOpen]').click();
+      await page.evaluate(()=>A.tsGo('main'));
+      await page.locator('.fb-menu [data-a=rsMain]').click();
+      assert.equal(await page.locator('.hub-tabs [data-a=rsTab]').count(),3);
       assert.equal(await page.evaluate(()=>UI.rs.tab),'hub','board first');
       assert.equal(await page.locator('[data-a=rsSimple],[data-a=rsQuick],[data-a=rseNew],[data-rs-year]').count(),0);
       assert.equal(await page.locator('[data-a=rsTab][data-v=make]').count(),1);
