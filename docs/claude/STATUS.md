@@ -15,6 +15,10 @@
 - [Hub](roster-hub-1213.md) [Stats](HANDOFF.md#roster-inputs) [Roster & traits](roster-studio-1214.md).
 - [Careers](perf-1214.md) [Speed](speed-1214.md) [Savant / 감독실](HANDOFF.md#savant-1214).
 
+## gm-jobs-1216-ready
+
+- 07b acting GM, apply, interview; UI 71c. Tests `12-16 단장 구인`, check-gm-jobs-ui-1216.
+
 ## conv-1216-ready
 
 - 47c_convert/39i_convert: HS two-way record (id hash), entry wish (P/B/이도류), GM suggests in meeting, player decides (cvWill, no count). 12-13 twSwitch lock → will. Test `12-16 투타 전향`; UI check-convert-ui-1216.cjs.
@@ -50,13 +54,9 @@
 
 - 14_salary extHeld/extVolOk: no offseason cuts on live contracts. Test 연장삭감1215.
 
-## living-s3-1215-ready
+## living-s3-1215-ready / living-world-s2-1214-ready
 
-- [Stage 3](LIVING-WORLD-PLAN.md) 91h colleges. Test 3단계 12-15 대학.
-
-## living-world-s2-1214-ready
-
-- [Stage 2](LIVING-WORLD-PLAN.md): hashed home schools (91g), ex-manager/coach second careers.
+- [Plan](LIVING-WORLD-PLAN.md) s3 91h colleges (test 3단계 12-15 대학); s2 91g home schools, ex-staff.
 
 ## hs-improve-1213-ready
 
