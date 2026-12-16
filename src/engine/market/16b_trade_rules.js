@@ -10,6 +10,29 @@
  tid: 그 구단 소속이어야 한다 / foreign·ys(육성)·joinY(입단 예정)·healthy·faLock(FA 잠금): 개별 검사
  ntc: true(거부권이 있으면 안 됨, 기본) · 구단 번호(그 구단행 동의가 없을 때만 안 됨) · false
  recent: 'tr'(이번 시즌 재트레이드 불가, 기본) · 'mv'(이동 뒤 120일) · false. 검사는 모두 난수를 쓰지 않는다 */
+// A club policy, not a contract clause. Use completed first-team seasons,
+// including imported records. A stale AI listing cannot waive protection.
+function tradeClubProtected(p){
+  if(!p||p.team==null)return false;
+  if(p.noTrade)return true;
+  if(p.foreign||p.team===G.user&&!G.unemp&&p.listed)return false;
+  if(p.fr?.tid===p.team)return true;
+  const loyal=(p.pers?.loy??0)>=18;
+  if(!loyal&&(p.hist?.length||0)<5)return false;
+  if(loyal&&franYrs(p,p.team,G.year)>=7){
+    let games=0,outs=0;
+    const rows=p.hist||[], history=rsClubHistory(rows);
+    for(const h of history||rows){
+      if(!h||h.t!==p.team||h.lvl!=='1군'||h.y>=G.year||h.y2||h.agg||(!history&&h.src==='import'))continue;
+      games+=h.g||0; outs+=h.outs||0;
+    }
+    if(p.isP?games>=400||outs>=2700:games>=1000)return true;
+  }
+  return (p.hist?.length||0)>=5&&isFranchise(p);
+}
+function tradeClubVeto(p){
+  return {ok:false,msg:p.noTrade?('트레이드 불가로 지정된 선수입니다. '+p.name):p.name+' 선수는 구단을 대표하는 선수라 소속 구단이 트레이드 대상에서 제외했습니다.'};
+}
 function tradeEligible(p,ctx){ const c=ctx||{}; if(!p)return false;
   if(c.tid!=null&&p.team!==c.tid)return false;
   if(c.foreign!==false&&p.foreign)return false;
@@ -18,7 +41,7 @@ function tradeEligible(p,ctx){ const c=ctx||{}; if(!p)return false;
   if(c.healthy!==false&&!healthy(p))return false;
   const nt=c.ntc===undefined?true:c.ntc; if(nt===true?hasNtc(p):nt!==false&&ntcFor(p,nt))return false;
   if(c.faLock!==false&&faLock(p))return false;
-  if(p.stfOf)return false; /* 은퇴 후 스태프로 남기로 합의한 선수(01c_staff_offer) */
+  if(tradeClubProtected(p)||p.stfOf)return false; /* 은퇴 후 스태프로 남기로 합의한 선수(01c_staff_offer) */
   if(sdLock(p))return false; /* 2차 드래프트 의무 미달: 규약상 트레이드 금지, 모든 경로 공통(카페 11-21) */
   const rc=c.recent===undefined?'tr':c.recent; if(rc==='tr'?recentTr(p):rc==='legacy'?recentTr(p,30):rc==='mv'&&mvRecent(p))return false;
   return true; }
@@ -87,6 +110,11 @@ const TRADE_RULE={
 /* AI끼리 거래가 성사되면 결재 대가를 우리 구단과 같게(예산 초과 승인 신뢰 -2, 상한 초과 결재 신뢰 -1~3) */
 function tradeApproveAI(e,A,B){ if(!e)return; if(e.ocA&&e.ocA.ok&&e.ocA.over>0)tradeOwnerOk(e.ocA,A); if(e.ocB&&e.ocB.ok&&e.ocB.over>0)tradeOwnerOk(e.ocB,B); if(e.ccA&&e.ccA.ok)capOwnerOk(e.ccA,'트레이드',A); if(e.ccB&&e.ccB.ok)capOwnerOk(e.ccB,'트레이드',B); }
 function tradeLegal(deal,ctx){ const c=ctx||{}, x={cash:deal.cash,pk:deal.pk,res:{ok:true}};
+  // A GM can proactively offer their own icon. Incoming and AI deals protect both sides.
+  for(const id of [...(deal.give||[]),...(deal.get||[])]){
+    const p=G.players[id];
+    if(p&&(c.path!=='user'||p.team!==G.user)&&tradeClubProtected(p))return tradeClubVeto(p);
+  }
   for(const k of TRADE_RULES[c.path]){ const r=TRADE_RULE[k](deal,c,x); if(r)return ysRoomAttach(r,x); }
   return ysRoomAttach(x.res,x); }
 const ysRoomAttach=(r,x)=>r&&r.ok&&(x.ysMe||x.ysTh)?{...r,ysMe:x.ysMe,ysTh:x.ysTh}:r; /* 거래가 성사될 때 실행할 육성 자리 만들기 계획(proposeTrade·answerOffer) */

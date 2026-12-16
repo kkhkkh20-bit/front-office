@@ -19,6 +19,7 @@ function triLegal(S){ const U=G.user, P=id=>G.players[id], gmn=t=>`${tfull(team(
   if(ids.length>TRI_MAX_LEGS)return {ok:false,msg:`삼각 트레이드는 한 번에 ${TRI_MAX_LEGS}명까지 오갈 수 있습니다.`};
   if(new Set(ids).size!==ids.length)return {ok:false,msg:'같은 선수를 두 번 넣을 수 없습니다.'};
   for(const l of S.legs){ const p=P(l.pid); if(!p)return {ok:false,msg:'선수 상황이 바뀌었습니다. 목록을 다시 확인하세요.'};
+    if(p.team!==U&&tradeClubProtected(p))return tradeClubVeto(p);
     if(!clubs.includes(p.team))return {ok:false,msg:`${p.name}: 세 구단 소속 선수만 오갈 수 있습니다.`};
     if(!clubs.includes(l.to))return {ok:false,msg:`${p.name}: 받는 구단은 세 구단 가운데 하나여야 합니다.`};
     if(l.to===p.team)return {ok:false,msg:`${p.name}: 지금 소속 구단으로는 보낼 수 없습니다. 다른 구단을 고르세요.`};
