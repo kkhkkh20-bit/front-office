@@ -42,6 +42,7 @@ function ovgmTradeQuote(lg,c,other,outIds,inIds,players=ovgmCompact()){
   for(const [side,from,to] of [[give,c,other],[get,other,c]]){
     if(!side.every(e=>e&&e.c===from&&ovgmTradeReady(e,lg)&&ovrCanMove(e,lg,to)))
       return {why:'소속, 부상, 최근 이동 또는 계약 변경으로 거래할 수 없는 선수가 있습니다.'};
+    for(const e of side){ const no=ovlegTradeWhy(e,to); if(no)return {why:e.n+' · '+no+'.'}; } /* 35zj league-style protection */
   }
   const total=(list,fn)=>list.reduce((s,e)=>s+fn(e),0);
   const pay=list=>total(list,e=>e.ct.amt),delta=pay(get)-pay(give);

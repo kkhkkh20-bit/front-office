@@ -15,6 +15,10 @@
 - [Hub](roster-hub-1213.md) [Stats](HANDOFF.md#roster-inputs) [Roster & traits](roster-studio-1214.md).
 - [Careers](perf-1214.md) [Speed](speed-1214.md) [Savant / 감독실](HANDOFF.md#savant-1214).
 
+## legend-league-1216-ready
+
+- 35zj: NPB raised stars ~untradable, MLB 10-5/NTC veto. Test `리그별 레전드`.
+
 ## cafe-ui2-1216-ready
 
 - 34g partner board, staff ages. Test `카페 UI2`.
@@ -24,7 +28,7 @@
 - [Roster file 모기업/별칭/스태프/구단인물, overseas editor](roster-xlsx-1216.md). Test `12-16 로스터 엑셀`.
 ## staff-off-1216-ready
 
-- 24n_staff_off/34g: G.cfg.staffOff league switch (effects neutral, contracts frozen, fixed avg pay). Tests `12-16 스태프 끔`; UI check-staff-off-ui-1216.cjs.
+- 24n_staff_off/34g: G.cfg.staffOff league switch (neutral effects, frozen contracts, avg pay). Tests `12-16 스태프 끔`; UI check-staff-off-ui-1216.cjs.
 
 ## coach-budget-1216-ready
 
@@ -44,7 +48,7 @@
 
 ## ext-cut-1215-ready
 
-- 14_salary extHeld/extVolOk/extDoneNow: no offseason cuts on live contracts (rare vet 20%/2y+), 1/season, cut->mor. Test 연장삭감1215.
+- 14_salary extHeld/extVolOk/extDoneNow: no offseason cuts on live contracts (rare vet 20%/2y+). Test 연장삭감1215.
 
 ## living-s3-1215-ready
 
@@ -52,11 +56,11 @@
 
 ## living-world-s2-1214-ready
 
-- [Stage 2](LIVING-WORLD-PLAN.md): hashed home schools (91g), ex-manager/64+ coach second careers, alum-coach floor. OB alma heads still ~0: free OBs at vacancies 0-6.
+- [Stage 2](LIVING-WORLD-PLAN.md): hashed schools (91g), ex-manager/64+ coach careers, alum-coach floor. OB alma heads ~0.
 
 ## hs-improve-1213-ready
 
-- 13n_hs_decide roles, squad, mail, promotions. [QC](qc-1213.md) eligibility.
+- 13n_hs_decide roles, squad, mail, promotions. [QC](qc-1213.md).
 
 ## fopatch-skip-1213-ready
 

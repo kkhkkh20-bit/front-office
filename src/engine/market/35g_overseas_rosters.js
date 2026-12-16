@@ -300,7 +300,7 @@ function ovrLifecycleWeek(){
     /* MLB 마감 트레이드(owner 12-01 "해외 구단끼리도 트레이드가 일어나야"): 시즌 35~65% 구간, 주마다 30%. 하위 1/3 구단의 28세 이상 주전급을 상위 1/3 구단의 같은 보직 약한 선수와 맞바꾼다(우승 경쟁 구단이 보강). 별도 난수 */
     if(f>=.35&&f<=.65&&withRng(rngHash('ovr-mlb-trade-week',week),()=>R())<.3){ const nC=OVL_C.MLB.length, rk=c=>{ try{ return ovlTeamRec('MLB',c,G.year)?.rk??99; }catch(x){ return 99; } }, cs=[...Array(nC).keys()].sort((x,y)=>rk(x)-rk(y)||x-y), top=cs.slice(0,Math.ceil(nC/3)), low=cs.slice(-Math.ceil(nC/3)), people=[...(G.wps?.L||[]),...ovrAll()].filter(e=>movable(e)&&e.lg==='MLB');
       const pick=k=>rngHash('ovr-mlb-trade',week,k); const seller=low.slice().sort((x,y)=>pick(x)-pick(y))[0], buyer=top.slice().sort((x,y)=>pick(x)-pick(y))[0];
-      const vet=people.filter(e=>e.c===seller&&e.a>=28).sort((x,y)=>wpsOvr(y)-wpsOvr(x)||x.i-y.i)[0], back=vet&&people.filter(e=>e.c===buyer&&ovrRole(e)===ovrRole(vet)&&wpsOvr(e)<wpsOvr(vet)).sort((x,y)=>wpsOvr(x)-wpsOvr(y)||x.i-y.i)[0];
+      const vet=people.filter(e=>e.c===seller&&e.a>=28&&!ovlegTradeWhy(e,buyer)).sort((x,y)=>wpsOvr(y)-wpsOvr(x)||x.i-y.i)[0], back=vet&&people.filter(e=>e.c===buyer&&ovrRole(e)===ovrRole(vet)&&wpsOvr(e)<wpsOvr(vet)&&!ovlegTradeWhy(e,seller)).sort((x,y)=>wpsOvr(x)-wpsOvr(y)||x.i-y.i)[0];
       if(vet&&back&&ovrSwap(vet,back,'MLB 마감 트레이드 · 우승 경쟁 구단 보강'))n++; }
   }
   n+=ovrOpportunityWeek();ovrLineupsUpdate();return n;

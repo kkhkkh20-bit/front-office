@@ -188,9 +188,11 @@ function ovgmRecent(e){
   const club=OVL_C[ovlKey(h.lvl)]?.[h.c]?.[1];
   return `<small class="ovgm-stats">${h.y}년${club?' '+esc(club):''} · ${ovgmStatText(h,e.P)}</small>`;
 }
+/* league-style trade protection (35zj): short chip, explanation in the ? tip */
+function ovgmLegTag(e){ const t=ovlegTag(e); return t?` <span class="pill warn">${esc(t.l)}</span>${hq(t.t,t.l)}`:''; }
 function ovgmPerson(e,recent=true){
   return `<div class="ovgm-emblem">${ovPortrait(e,false)}<div>
-    ${ovgmLink('ovlPlayer',e.i,e.n,'lnk')}<small>${esc(wpsPos(e))} · ${e.a??'—'}세${e.ct?.amt?' · 연 '+ovgmDollars(e.ct.amt)+(e.ct.y?' · '+e.ct.y+'년':''):''}</small>${recent?ovgmRecent(e):''}
+    ${ovgmLink('ovlPlayer',e.i,e.n,'lnk')}${ovgmLegTag(e)}<small>${esc(wpsPos(e))} · ${e.a??'—'}세${e.ct?.amt?' · 연 '+ovgmDollars(e.ct.amt)+(e.ct.y?' · '+e.ct.y+'년':''):''}</small>${recent?ovgmRecent(e):''}
   </div></div>`;
 }
 function ovgmPeoplePanel(lg,c,o){

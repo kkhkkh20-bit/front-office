@@ -171,7 +171,7 @@ function ovgmTradeOptions(lg,c,players=ovgmCompact()){
     const other=ovgmSlot(lg,b.c);
     if(!other||other.user||ovgmTradeWait(o,b.c)||ovgmTradeWait(other,c))continue;
     for(const a of mine){
-      if(ovrRole(a)!==ovrRole(b)||!ovrCanMove(a,lg,b.c)||!ovrCanMove(b,lg,c))continue;
+      if(ovrRole(a)!==ovrRole(b)||!ovrCanMove(a,lg,b.c)||!ovrCanMove(b,lg,c)||ovlegTradeWhy(a,b.c)||ovlegTradeWhy(b,c))continue;
       const gain=ovgmClubValue(b,o)-ovgmClubValue(a,o),back=ovgmClubValue(a,other)-ovgmClubValue(b,other);
       if(gain< -1.5||back< -1.5)continue;
       const delta=b.ct.amt-a.ct.amt;
