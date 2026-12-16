@@ -50,7 +50,7 @@ function teamMeetingPage(){
     if(B){
       const tool=k=>({stf:'구위',ctl:'제구',sta:'체력',con:'컨택',pow:'장타',eye:'선구안',spd:'주루',def:'수비'}[k]||k);
       content=section('감독 · 포지션 수요',rows(B.positions,([k,n])=>TM_DRAFT_GROUP[k]+' · 필요도 '+signed(n),'뚜렷하게 부족한 포지션이 없습니다.'));
-      content+=section('스카우트팀 · 추천 후보 5명',rows(B.rows,x=>person(x)+' · '+esc(slot(x.group==='SP'||x.group==='RP'?x.group:x.slot))+(x.school?' · '+esc(x.school):'')+
+      content+=section('스카우트팀 · 추천 후보 5명',rows(B.rows,x=>person(x)+' · '+esc(slot(x.group==='SP'||x.group==='RP'?x.group:x.slot))+(x.school?' · '+esc(schNm(x.school)):'')+
         ' · '+TM_DRAFT_GROUP[x.group]+' 필요도 '+signed(x.need)+(x.opinions.length?'<br><span class="muted">'+x.opinions.map(o=>esc(o.name)+' '+o.score+'점'+(o.pet?' ('+esc(tool(o.pet))+' 중시)':'')).join(' / ')+'</span>':'<br><span class="muted">구단 평가</span>'),'공개 지명 후보가 없습니다.'));
     }else{
       content=depth(teamMeetingDepth(M.tid),'감독 · 포지션 뎁스');
