@@ -202,6 +202,43 @@ globalThis.__schedCalSrc=()=>{
     s.slice(0,s.indexOf('function calView(')),s.slice(s.indexOf('function calDetail('),s.indexOf('/* 다가오는 주요 일정')),
     ';({calGame,calGames,calDetail})'].join('\n');
 };
+/* 12-16 저장 화면: the save-screen UI files run in a child process (the rule runner is synchronous; Google sign-in → cloud on is async). Mocked API only, no network. */
+globalThis.__saveScreen1216=()=>{
+  const child=async root=>{
+    const fs=require('fs'),path=require('path'),vm=require('vm');
+    const rd=f=>fs.readFileSync(path.join(root,f),'utf8');
+    const top=(s,names)=>names.map(n=>{let i=s.indexOf('\nfunction '+n+'(');if(i<0)i=s.indexOf('\nconst '+n+'=');if(i<0)throw Error('no '+n);i++;const m=/\r?\n(?=[^\s}])/g;m.lastIndex=i;const r=m.exec(s);return s.slice(i,r?r.index:s.length);}).join('\n');
+    const store=new Map(),calls=[],net={pid:null,token:null};
+    const localStorage={getItem:k=>store.has(k)?store.get(k):null,setItem:(k,v)=>store.set(k,String(v)),removeItem:k=>store.delete(k)};
+    const reply=(path,method)=>path==='/api/v1/cloud'?{ok:true}:path==='/api/v1/saves'?{ok:true,slots:[]}:{ok:true};
+    const fetch=async(url,o={})=>{const p=new URL(url,'https://x').pathname,m=o.method||'GET';calls.push(m+' '+p);return new Response(JSON.stringify(reply(p,m)),{status:200,headers:{'Content-Type':'application/json'}});};
+    const ulNet=()=>({player:()=>net.pid?{id:net.pid}:null,account:()=>({pid:net.pid,token:net.token}),current:a=>!!a&&a.pid===net.pid&&a.token===net.token,signedIn:()=>!!net.token,
+      setAccount(p,t){net.pid=p.id;net.token=t;store.set('fo-net-v1-token',t);return true;},forget(){net.pid=net.token=null;store.delete('fo-net-v1-token');},
+      async call(method,p){calls.push(method+' /api/v1'+p);return p==='/auth/google/login'?{ok:true,data:{token:'tok-B',player:{id:'B'}}}:{ok:true,data:{}};},
+      async ensurePlayer(){net.pid='A';net.token='tok-A';store.set('fo-net-v1-token','tok-A');return {ok:true};},hasOwnedResults:()=>false,cancelAnonymousCreation(){}});
+    const ctx=vm.createContext({localStorage,fetch,Response,URL,location:{protocol:'https:'},navigator:{userAgent:'Windows Chrome/1',maxTouchPoints:0},ulNet,
+      FrontOfficeCore:{NET_TOKEN:'fo-net-v1-token',NET_PLAYER:'fo-net-v1-player',NET_PENDING:'fo-net-v1-pending',netPlatform:()=>'web',dobj:()=>({y:2026,m:3,d:1})},
+      render:()=>{},toast:()=>{},closeSheets:()=>{},esc:x=>String(x??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;'),
+      hq:(t,l)=>t?'<button type="button" class="hi-i hq" data-tip="'+String(t).replace(/"/g,'&quot;')+'" aria-label="'+(l||'')+' 설명 보기">?</button>':'',
+      UI:{title:true,svOpen:{}},A:{},G:null,SLOT_IDS:[1,2,3,4,5,6,7,8,9,10],SLOTS:10,SAVE_CONFL:false,SAVE_ERR:'',slotSize:()=>120,slotCanOpen:(n,m)=>!!m.slots[n],slotPromptCurrent:()=>null,
+      curSlot:()=>ctx.__cur,__cur:null,meta:()=>({slots:{1:{name:'시험 구단',y:2026,date:'2026년 3월 1일'},2:{name:'둘째 구단',y:2027,date:'2027년 5월 2일'}}}),slotUsed:(n,m)=>!!m.slots[n],
+      rpOf:n=>n===1?[{k:'a',n:1}]:[]});
+    for(const f of ['src/ui/shell/01c_transfer.js','src/ui/shell/01d_cloud.js','src/ui/shell/01e_account.js'])vm.runInContext(rd(f),ctx,{filename:f});
+    vm.runInContext(top(rd('src/ui/actions/40g_restore_points.js'),['RP_CFG','RP_MODES','rpMode','rpModeHtml'])+'\n'+top(rd('src/ui/shell/01_layout.js'),['slotsCard','saveAdvCard']),ctx);
+    const run=s=>vm.runInContext(s,ctx), settle=async()=>{for(let i=0;i<40;i++)await new Promise(r=>setTimeout(r,0));};
+    const out={};
+    out.guest=run('deviceCard()');out.advGuest=run('saveAdvCard()');
+    await settle(); out.guestCloud=run('CL.st'); out.guest2=run('deviceCard()'); out.advGuest2=run('saveAdvCard()');
+    run('var __a={seq:++GAUTH.seq,current:ulNet().account(),submitted:false};GAUTH.attempt=__a;GAUTH.busy=true;');
+    await run('accountCredential(__a,{credential:"mock"})'); await settle();
+    out.on=run('clOn()'); out.flag=store.get('fo-cloud-on')||null; out.linked=run('dvSignedIn()'); out.calls=calls.slice();
+    out.signed=run('deviceCard()'); out.advSigned=run('saveAdvCard()');
+    out.title=run('slotsCard(true)'); ctx.__cur=2; ctx.G={day:1}; ctx.UI.title=false; out.game=run('slotsCard(false)');
+    process.stdout.write(JSON.stringify(out));
+  };
+  const r=require('child_process').execFileSync(process.execPath,['-e','('+child.toString()+')('+JSON.stringify(path.join(__dirname,'..'))+').catch(e=>{console.log(JSON.stringify({err:String(e&&e.stack||e)}));})'],{encoding:'utf8',timeout:60000});
+  return JSON.parse(r);
+};
 const oe=console.error; console.error=()=>{};
 const scenarios=`
 const ok=(c,msg)=>{ if(!c)throw new Error(msg); };
@@ -40791,6 +40828,26 @@ T('[12-16 국내 영입 잔액] 독립리그 선수와 육성 계약할 때도 �
 T('[12-16 국내 영입 잔액] AI도 미지명 신인의 육성 계약으로 이적자금을 초과할 수 없다',()=>unsigned1216('try-ud',true));
 T('[12-16 국내 영입 잔액] 겨울 트라이아웃은 결산 뒤 열린 다음 해 예산으로 심사한다',()=>unsigned1216('try-winter'));
 T('[12-16 국내 영입 잔액] 결산 전 미지명 신인의 다음 해 계약은 올해 잔액을 쓰지 않는다',()=>unsigned1216('try-early'));
+T('[12-16 저장 화면] Google 로그인에 성공하면 클라우드 저장이 바로 켜지고, 고급은 기본으로 접혀 있으며, 슬롯 ⋯ 메뉴에 내보내기·복원 지점·삭제가 있다',()=>{
+  const r=__saveScreen1216(); ok(!r.err,'준비 실패 '+r.err); if(r.err)return;
+  ok(r.on===true&&r.flag==='1'&&r.linked===true,'로그인 뒤 클라우드 켜짐 '+[r.on,r.flag,r.linked]);
+  ok(r.calls.includes('POST /api/v1/auth/google/login')&&r.calls.includes('PUT /api/v1/player/devices/me')&&r.calls.includes('GET /api/v1/saves'),'로그인·기기 등록·목록 '+r.calls.join(','));
+  ok(!r.calls.some(c=>/^PUT .*\\/saves\\//.test(c)),'처음 화면 로그인은 저장을 올리지 않음 '+r.calls.join(','));
+  ok(/data-a="accountGoogle"/.test(r.guest)&&/data-a="dvXf"/.test(r.guest)&&/class="dv-xf" hidden/.test(r.guest),'손님 카드: Google 로그인과 기기 옮기기 코드(코드 칸은 접힘)');
+  ok(/data-tip="[^"]*저장 본문[^"]*게임 날짜·구단 이름·기기 이름이 게임 서버에 올라갑니다/.test(r.guest),'개인정보 고지가 ? 도움말에 있음');
+  ok(/클라우드 저장 켜짐/.test(r.signed)&&/data-a="accountLogout"/.test(r.signed)&&/data-a="clOff"/.test(r.signed)&&!/data-a="accountGoogle"/.test(r.signed)&&!/data-a="xfGet"/.test(r.signed)&&!/data-a="clLink"/.test(r.signed),'로그인 카드는 상태 한 줄과 로그아웃·끄기만');
+  for(const [k,h] of [['손님',r.advGuest2],['로그인',r.advSigned]]){
+    ok(h.includes('<details class="sv-fold sv-adv" data-sv="adv">'),k+' 고급은 기본으로 접힘');
+    ok(['impFile','impCode','impPaste','rpMode','clJoin'].every(a=>h.includes('data-a="'+a+'"')),k+' 고급 안에 파일·코드 불러오기, 복원 지점 설정, 기기 연결 코드');
+  }
+  ok(/data-a="clLink"/.test(r.advSigned)&&/data-a="xfGet"/.test(r.advSigned),'로그인 뒤 연결 코드 만들기·기기 옮기기는 고급 안');
+  for(const [k,h,main] of [['처음 화면',r.title,'slotContinue'],['게임 중',r.game,'slotLoad']]){
+    const i=h.indexOf('data-v="1"'), row=h.slice(h.lastIndexOf('<div class="slot',i),h.indexOf('</details>',i)), at=row.indexOf('class="slot-menu"'), menu=row.slice(at);
+    const pos=['slotExp','slotRp','slotDel'].map(a=>menu.indexOf('data-a="'+a+'" data-v="1"'));
+    ok(at>0&&pos.every(p=>p>0)&&pos[0]<pos[1]&&pos[1]<pos[2],k+' ⋯ 메뉴: 내보내기·복원 지점·삭제 '+pos);
+    const m=row.indexOf('data-a="'+main+'" data-v="1"'); ok(m>0&&m<at,k+' 이어하기는 ⋯ 밖의 주 버튼');
+  }
+});
 const CV1216=(o={})=>{ fresh(); const y=G.year, u=G.user, C=G.coach[u]; if(o.next){ G.day=KD(11,6); G.last={y}; } for(const k of CKEYS)ok(C[k]&&C[k].sal>0,'setup: 핵심 코치 자리가 차 있음 '+k);
   const med=a=>{ const s=[...a].sort((x,y)=>x-y), m=s.length>>1; return s.length%2?s[m]:(s[m-1]+s[m])/2; };
   const left={}; if(!o.full){ for(const k of ['pc','bc']){ const c=C[k]; c.from=u; c.fromY=(o.next?y:y-1); c.yrs=0; G.cmarket=(G.cmarket||[]).concat(c); left[k]=c; C[k]=null; } left.fm=C.fm; C.fm=null; /* 투수·타격 코치는 계약 만료로 시장에, 2군 감독은 은퇴(직전 담당자를 찾을 수 없음) */ }
