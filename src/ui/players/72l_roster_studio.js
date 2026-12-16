@@ -267,6 +267,12 @@ function rseInput(s,head,row,i,c){
     return rsxSelect('data-rse="'+key+'"',modes,v,name+' '+h);
   }
   if(s.tab==='p'&&h==='특성')return `<button type="button" class="btn small rse-sty" data-a="rseSty" data-v="${key}" aria-label="${label} 고르기">${esc(String(v))||'고르기'}</button>`;
+  /* owner 12-16: fixed-choice fields are dropdowns (a datalist shows nothing on iPhone Safari). An off-list value stays as its own option. */
+  if(s.tab!=='m'&&(Object.hasOwn(RSE_LISTS,h)||l==='rse-l-club')){
+    const list=l==='rse-l-club'?[...rseClubs(s),...(s.tab==='p'?['소속 없음']:[])]:RSE_LISTS[h], raw=String(v), hit=list.find(x=>String(x).toUpperCase()===raw.toUpperCase()), cur=hit??raw;
+    const options=[['','선택'],...list.map(String)]; if(cur&&!hit)options.push(cur);
+    return rsxSelect('data-rse="'+key+'"',options,cur,name+' '+h);
+  }
   const width=({'사진 파일명':12,'이름':6,'구단':8,'구단명':9,'그해 구단':8,'구장명':12,'값':22,'생년월일':7.6,'투타':4.8,'약칭':5,'항목':10,'우승 연도':16,'출신 학교':9})[h]||(rseColorField(h)?6.8:h.length>3?5:3.8);
   const autoKey=s.auto&&JSON.stringify([name,exlDate(exlText(row[head.indexOf('생년월일')]))]);
   const au=s.tab==='p'&&String(v)!==''&&Object.values(EDR_RL).includes(h)&&s.auto?.[autoKey]&&!s.autoOff?.[autoKey+'|'+h];

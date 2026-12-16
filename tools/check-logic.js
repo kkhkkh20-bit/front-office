@@ -42938,6 +42938,7 @@ T('[12-16 투타 전향] 입단 진로는 선수와 합의: 희망대로면 불�
   /* elite two-way amateurs (47_two_way): the wish in the decision mail and the same cost */
   const e=playersOf(G.user).find(x=>x.isP&&!x.tw&&!x.foreign&&x!==p&&x!==t2); TW1127(e,{m:'am',v:62,pot:66}); e.mor=60; twAsk(e); const em=G.mail.find(x=>x.id===e.tw.ask.mid); ok(/선수 희망: /.test(em.body)&&e.tw.ask.want===e.tw.want,'이도류 후보 메일에 희망');
   const ew=e.tw.want, eo=['P','B','two'].find(x=>x!==ew); twPick(e.id,eo); ok(e.mor===60-CV_MIS_MOR&&e.tw.mis===1,'투타겸업 반대 선택 비용 '+e.mor); });
+T('[12-16 구단주 편집] 에디터에서 구단주·대표이사 이름(편집 표시 없음)과 나이(편집 표시)를 바꾼다',()=>{ fresh(); G.diff='normal'; const tid=G.user, rng=__rngCalls(); const r1=edrTeam(tid,{oName:'홍길동',cName:'김사장'}); ok(!r1.err&&bossOf(tid).own.name==='홍길동'&&bossOf(tid).ceo.name==='김사장','이름 '+JSON.stringify(r1)); ok(!G.edited,'이름만은 편집 표시 없음'); const r2=edrTeam(tid,{oAge:'61',cAge:'48'}); const B=bossOf(tid); ok(!r2.err&&B.own.age===61&&B.own.bornY===G.year-61&&B.ceo.age===48&&B.ceo.ageY===G.year,'나이 '+JSON.stringify(r2)); ok(!!G.edited,'나이는 편집 표시'); ok(edrTeam(tid,{oAge:'20'}).err,'나이 범위'); ok(edrTeam(tid,{cName:'x'}).err,'이름 길이'); ok(__rngCalls()===rng,'본 난수 그대로'); });
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;

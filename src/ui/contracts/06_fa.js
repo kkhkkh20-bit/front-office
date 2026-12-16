@@ -123,7 +123,7 @@ function faCenter0(){ const F=G.fa;
   ],rosterSumLine());
   return `${summary}
     ${sel?faRoom(sel):''}
-    <section class="card${phone?' fa-phone-market':''}"${phone?' data-ws-fixed="short"':''}><div class="row between market-tools"><h2 class="sec">전체 FA ${hiI(compRuleTxt())}</h2>${view}${filterBar({id:'fa',quick:1,groups:[{l:'구분',a:'faPos',cur:pf,def:'all',opts:[['all','전체'],['H','타자'],['P','투수'],['gA','A등급'],['gB','B등급'],['gC','C등급']]},{l:'포지션',a:'faPP',cur:UI.faPP||'all',def:'all',opts:[['all','전체'],...FA_PP.map(k=>[k,FA_PPL[k]])]}]})}</div>
+    <section class="card${phone?' fa-phone-market':''}"${phone?' data-ws-fixed="short"':' data-wsw="2"'}><div class="row between market-tools"><h2 class="sec">전체 FA ${hiI(compRuleTxt())}</h2>${view}${filterBar({id:'fa',quick:1,groups:[{l:'구분',a:'faPos',cur:pf,def:'all',opts:[['all','전체'],['H','타자'],['P','투수'],['gA','A등급'],['gB','B등급'],['gC','C등급']]},{l:'포지션',a:'faPP',cur:UI.faPP||'all',def:'all',opts:[['all','전체'],...FA_PP.map(k=>[k,FA_PPL[k]])]}]})}</div>
       ${phone&&!UI.faPhoneDetail?faPhoneTable(rows):mkt4Table(rows,{empty:'조건에 맞는 FA가 없습니다.'})}</section>
     ${agDirCard()}
     <section class="card"><div class="row between"><h2 class="sec">빅 네임</h2>${hiI('선수는 매일 제안을 비교하다가 계약합니다. 관심 구단이 많을수록 빨리 결정합니다.')}</div><div class="fabg">${ids.filter(id=>G.players[id]&&ovr(G.players[id])>=55).slice(0,3).map(id=>faBig(G.players[id])).join('')||'<p class="small muted">대어 없음</p>'}</div></section>
