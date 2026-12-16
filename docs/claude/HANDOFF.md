@@ -1476,3 +1476,7 @@ See also [staff opinions and manager conversations](#staff-talk-1214).
 - 2026-12-16 codex-roster-share-1215 8c9875882. Dedicated main menu entry with board, library, creation and start settings. Retained new game shortcut. Passed builds, static, newGame/RNG vs fd0096db2, roster server 15 tests, check-roster-main-1216 (fresh build, PC and phone with/without resume), check-roster-hub-1213 (65 requests after updating sort label selector). Full suite not run.
 
 - 2026-12-16 codex-roster-share-1215 1b8d9d41c. Board-first rows, top filters, bottom search and compose, file actions in library/creation, thread actions. Local builds, static, site, RNG, main 1366/390, threads, quick and assist passed. Hub desktop passed, mobile initially missed immediate click then passed instrumented standalone with settled tap and 44px buttons, forced 404. Full suite and production writes not tested.
+
+### 2026-12-16 | work | 82e0f4458 | Alumni and school tradition
+- Five prestige tiers, recent debuts, regulars, honours and US contracts, capped annual decline and permanent tradition. Staff candidates, gifts, FA stories and school History use the same data.
+- Both builds, static, pre-change full state/RNG, 모교 성장 (1), 고교 운영 12-02 (6), 학부모 학기별, 포스팅비와 해외, 지도자 풀에서 (one each) passed. Targeted office checks replace the long full office run. 2046 save History + alumni passed at 1366/390/320. Controlled 60-settlement rise/decline check, not a full league simulation. No production release requested.
