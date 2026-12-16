@@ -42876,6 +42876,7 @@ T('[12-16 에디터 트레이드] 아무 두 구단(AI끼리·우리 구단) 선
   { const q=proposeTrade(B,[],[z.id]); ok(!q.ok,'일반 트레이드로 보호 선수를 데려옴'); }
 });
 T('[12-16 신생 연고] 목록 밖 도시(용인·화성·평택·세종)에 창단한 구단도 연고 권역이 있어 1차 지명을 받는다',()=>{ fresh(); const t=G.teams[0], c0=t.city, rng=__rngCalls(); try{ for(const [c,k] of [['세종','충청'],['용인','인천·경기'],['평택','인천·경기'],['화성','인천·경기']]){ t.city=c; ok(teamArea(0)===k,c+' 권역 '+teamArea(0)); ok(terrAny(0),c+' 1차 지명 대상'); } t.city=c0; ok(teamArea(0)!=null,'기존 구단 그대로'); ok(__rngCalls()===rng,'본 난수 그대로'); } finally{ t.city=c0; } });
+T('[12-16 구단주 편집] 에디터에서 구단주·대표이사 이름(편집 표시 없음)과 나이(편집 표시)를 바꾼다',()=>{ fresh(); G.diff='normal'; const tid=G.user, rng=__rngCalls(); const r1=edrTeam(tid,{oName:'홍길동',cName:'김사장'}); ok(!r1.err&&bossOf(tid).own.name==='홍길동'&&bossOf(tid).ceo.name==='김사장','이름 '+JSON.stringify(r1)); ok(!G.edited,'이름만은 편집 표시 없음'); const r2=edrTeam(tid,{oAge:'61',cAge:'48'}); const B=bossOf(tid); ok(!r2.err&&B.own.age===61&&B.own.bornY===G.year-61&&B.ceo.age===48&&B.ceo.ageY===G.year,'나이 '+JSON.stringify(r2)); ok(!!G.edited,'나이는 편집 표시'); ok(edrTeam(tid,{oAge:'20'}).err,'나이 범위'); ok(edrTeam(tid,{cName:'x'}).err,'이름 길이'); ok(__rngCalls()===rng,'본 난수 그대로'); });
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;

@@ -60,7 +60,7 @@ if(typeof document!=='undefined'){
     addEventListener('pointermove',mv); addEventListener('pointerup',up); addEventListener('pointercancel',up); });
   addEventListener('resize',()=>{ for(const id of ['edr-pp','edr-fl']){ const el=document.getElementById(id); if(el)edrFlPlace(el); } }); }
 /* ---------- club / staff window ---------- */
-const EDR_FL_TEAMK=()=>['nick','disp','abbr','c1','c2','c3','cash','sign','pay','ops','trust','sup','debt','tpop','sponX','pName','pHealth','gRank','gFan',...FACK.map(k=>'fac.'+k)]; /* same keys as 72b edrApply (team) */
+const EDR_FL_TEAMK=()=>['nick','disp','abbr','c1','c2','c3','cash','sign','pay','ops','trust','sup','debt','tpop','sponX','pName','pHealth','oName','oAge','cName','cAge','gRank','gFan',...FACK.map(k=>'fac.'+k)]; /* same keys as 72b edrApply (team) */
 const EDR_FL_ACT={edrRnAdd:'flRnAdd',edrRnDel:'flRnDel',edrClubPresetA:'flClubPre',edrUndoA:'flUndo'};
 function flClubHtml(F){ let h=edrTeamView({tid:F.tid}); for(const [a,b] of Object.entries(EDR_FL_ACT))h=h.split(`data-a="${a}"`).join(`data-a="${b}"`); return h; }
 function flStaffHtml(F){ const t=G.teams[F.tid]||G.teams[G.user], rows=patchStaffRows().filter(r=>r.club===t.id), row=F.sid==null?rows[0]:rows.find(r=>String(r.p.id)===String(F.sid));

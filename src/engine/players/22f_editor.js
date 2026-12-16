@@ -438,6 +438,11 @@ function edrTeam(tid,P){ const why=edrWhy(); if(why)return {err:why,n:0,txt:''};
   /* 모기업 (cafe 12-12): parent-company name and financial health (G.ownership.clubs[tid].parent; health drives crisis/acquisition eligibility, 20-95 like the yearly drift) */
   let pName=null; if(P.pName!=null){ const v=String(P.pName).trim(); if(v.length<2||v.length>20||/[<>]/.test(v))return bad('모기업 이름은 2~20자입니다.'); if(v!==ownershipView(tid).parent)pName=v; }
   let pHealth=null; if(P.pHealth!=null){ const x=edrNum(P.pHealth); if(!Number.isInteger(x)||x<20||x>95)return bad('모기업 재무 건전성은 20~95 정수입니다.'); const s0=G.ownership&&G.ownership.clubs[tid]; if(x!==Math.round(s0?s0.parent.health:ownershipParent(t).health))pHealth=x; }
+  /* cafe 12-16: owner and CEO name (cosmetic) and age (G.boss; age keeps bornY/ageY in step like 08_season_events) */
+  const B0=bossPeek(tid), bName={}, bAge={};
+  for(const [k,r,lo,hi,l] of [['own','o',35,95,'구단주'],['ceo','c',35,85,'대표이사']]){ const cur=B0[k]; if(!cur||cur.self)continue;
+    if(P[r+'Name']!=null){ const v=String(P[r+'Name']).trim(); if(v.length<2||v.length>10||/[<>]/.test(v))return bad(l+' 이름은 2~10자입니다.'); if(v!==cur.name)bName[k]=v; }
+    if(P[r+'Age']!=null){ const x=edrNum(P[r+'Age']); if(!Number.isInteger(x)||x<lo||x>hi)return bad(`${l} 나이는 ${lo}~${hi}세입니다.`); if(x!==cur.age)bAge[k]=x; } }
   let owner=null; if(P.owner!=null&&P.owner!==''){ if(!OWNER[P.owner])return bad('구단주 성향을 다시 골라 주세요.'); if(P.owner!==t.owner)owner=P.owner; }
   const gl=G.goals&&G.goals.y===G.year&&tid===G.user&&!G.unemp?G.goals:null; let gRank=null,gFan=null;
   if(P.gRank!=null){ const x=edrNum(P.gRank); if(!gl)return bad('올해 구단 목표가 아직 없습니다.'); if(!Number.isInteger(x)||x<1||x>G.teams.length)return bad(`순위 목표는 1~${G.teams.length}위입니다.`); if(x!==gl.rank)gRank=x; }
@@ -463,6 +468,9 @@ function edrTeam(tid,P){ const why=edrWhy(); if(why)return {err:why,n:0,txt:''};
     if(sponX!=null){ const o=Math.round(t.sponX??100); if(sponX===100)delete t.sponX; else t.sponX=sponX; ch.push(`스폰서 수입 ${o}%→${sponX}%`); }
     if(pName!=null||pHealth!=null){ if(!(G.ownership&&G.ownership.clubs&&G.ownership.clubs[tid]))ownershipInit(); const par=G.ownership.clubs[tid].parent;
       if(pName!=null){ ch.push(`모기업 ${par.name}→${pName}`); par.name=pName; par.ed=1; } /* cafe 12-14: an edited name is kept (expParentSync no longer resets a new club's parent to its founding news name) */ if(pHealth!=null){ ch.push(`모기업 재무 ${par.health}→${pHealth}`); par.health=pHealth; } }
+    if(Object.keys(bName).length||Object.keys(bAge).length){ const B=bossOf(tid), L={own:'구단주',ceo:'대표이사'};
+      for(const k in bName){ cos.push(`${L[k]} ${B[k].name}→${bName[k]}`); B[k].name=bName[k]; }
+      for(const k in bAge){ ch.push(`${L[k]} 나이 ${B[k].age}→${bAge[k]}세`); B[k].age=bAge[k]; B[k].ageY=G.year; B[k].bornY=G.year-bAge[k]; } }
     if(owner!=null){ const o=t.owner; t.owner=owner; ch.push(`구단주 성향 ${(OWNER[o]||{}).label||o}→${OWNER[owner].label}`); }
     if(gRank!=null){ const o=gl.rank; gl.rank=gRank; ch.push(`순위 목표 ${o}위→${gRank}위`); } if(gFan!=null){ const o=gl.fan; gl.fan=gFan; ch.push(`팬 여론 목표 ${o}→${gFan}`); }
     for(const k in fac){ const o=facLvN(FS.it[k],k); FS.it[k]=fac[k]; ch.push(`${FACI[k].l} ${o}→${fac[k]}단계`); } if(Object.keys(fac).length){ FS.lv=facCalcLv(FS.it); t.fac=FS.lv; }
