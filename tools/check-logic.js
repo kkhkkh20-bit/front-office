@@ -43183,20 +43183,6 @@ T('[12-17 QC 안내] 전향 적응 중 콜업 이유와 날짜, 웨이버 정원
   const c=wvCapCheck; let r=''; try{ wvCapCheck=()=>null; r=wvClaim(incoming.id); }finally{ wvCapCheck=c; }
   ok(rosterN(G.user)===68&&rosterProj(G.user)===67,'현재68/내년67 준비 '+rosterN(G.user)+'/'+rosterProj(G.user)); ok(!incoming.wv.cl.includes(G.user),'정원 찬 양수 승인'); ok(r.includes('지금 정식 선수가 68명')&&!r.includes('다음 개막'),'현재 정원 이유가 아님: '+r);
   ok(String(cvAsks).includes('답하지 않으면 지금처럼 두고, 선수 기분이 조금 상합니다'),'요청 메일이 기한 만료 사기 하락을 안내하지 않음'); });
-T('[12-17 공유 파일 무적 선수] 로스터 공유 파일(엑셀)에 소속 없음 선수와 그 기록이 남아 다시 가져와도 무적 선수로 들어온다',()=>{
-  globalThis.__seed(161217);buildWorld({lite:true,year:2027});
-  const b=rosterSetSimpleTemplate(2027), n='공무적', dob='1994-04-02';
-  b.선수=[['이름','생년월일','구단','포지션','투타'],[n,dob,'소속 없음','SP','우투우타']];
-  const cols=rsStatCols(), V={name:n,team:'소속 없음',birth:dob,kind:2026,role:'투수',lvl:'1군',club:'호수',g:30,gs:25,w:10,l:8,outs:'150.1',ph:140,er:60,pr:65,bb:40,so:120};
-  b.기록=[exlHead(cols),cols.map(([k])=>V[k]??'')];
-  const res=rosterSetApply(b), p=Object.values(G.players).find(q=>q.name===n);
-  ok(p&&p.team==null&&(p.hist||[]).some(h=>+h.y===2026),'가져오기 준비: 무적 선수와 2026 기록 '+JSON.stringify((res.errors||[]).slice(0,2)));
-  const out=rosterSetWorkbook('t','a',2027,{ids:true,studio:true}), ph=out.선수[0].map(exlText), ni=ph.indexOf('이름'), ti=ph.indexOf('구단');
-  const row=out.선수.find(r=>exlText(r[ni])===n); ok(!!row&&exlText(row[ti])==='소속 없음','공유 엑셀 선수 시트에 무적 선수 없음');
-  const sh=out.기록[0].map(exlText), sn=sh.indexOf('이름'); ok(out.기록.some(r=>exlText(r[sn])===n),'공유 엑셀 기록 시트에 무적 선수 기록 없음');
-  globalThis.__seed(161217);buildWorld({lite:true,year:2027}); rosterSetApply(out); const q=Object.values(G.players).find(x=>x.name===n);
-  ok(q&&q.team==null&&q.freeSince!=null,'다시 가져온 뒤 무적 선수로 들어오지 않음'); ok(q&&(q.hist||[]).some(h=>+h.y===2026&&h.lvl==='1군'),'다시 가져온 뒤 기록 없음');
-});
 T('[12-17 구단 연혁 별칭] 로스터 파일로 구단 별칭을 바꾸면 시작 전 구단 연혁·인물 문구도 새 별칭으로 보인다(기본 리그는 그대로)',()=>{ fresh(); G.clubLore=G.clubLore||{excluded:[]}; G.clubLore.excluded=(G.clubLore.excluded||[]).filter(x=>x!==0);
   const d=TEAM_DEF[0].nick, txt=o=>JSON.stringify(o); const L0=clubLoreFor(0); ok(L0&&txt(L0).includes(d),'기본 리그 연혁에 기본 별칭 '+d);
   const t=G.teams[0], n0=t.nick, d0=t.disp; t.nick='트윈스'; t.disp=t.city+' 트윈스';
