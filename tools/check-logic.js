@@ -85,6 +85,9 @@ globalThis.__obsUiSrc=()=>{
 };
 globalThis.__sc659CompareSrc=()=>{const R=path.join(__dirname,'..','src/ui')+'/',a=fs.readFileSync(R+'draft/32_amateur_view.js','utf8'),b=fs.readFileSync(R+'staff/33d_obs_watch.js','utf8');return 'function draftPool(){return (G.draftClass||[]).map(id=>G.players[id]).filter(p=>p&&p.prospect&&p.team==null);}'+'\n'+a.slice(a.indexOf('function amRecYear('),a.indexOf('function amPlyPage('))+'\n'+b.slice(b.indexOf('function obsRecVsEval('),b.indexOf('function obsDetail('))+'\n;({obsRecVsEval})';};
 globalThis.__psBracketReviewSrc=()=>{const s=fs.readFileSync(process.env.PS_BRACKET_UI||path.join(__dirname,'..','src/ui/league/16_league.js'),'utf8');return "const UI={}; const esc=s=>String(s).replace(/[&<>\"]/g,''); const spoilG=()=>G._bracketHidden||null; const badge=(t,z)=>'<i data-t='+t+'></i>'; const tpal=()=>['red','white','black']; const champTrophyImg=()=>''; const optRow=(a,v,opts)=>{if(a==='psY')UI.psOptions=opts;return '';}; const v3=()=>''; const hiI=()=>''; const standOrder=()=>({order:G.ps?.order||G.history[0]?.order||[],live:false}); "+s.slice(s.indexOf('function psLadder('),s.indexOf('/* ===== 시즌 구간',s.indexOf('function psLadder('))>0?s.indexOf('/* ===== 시즌 구간',s.indexOf('function psLadder(')):s.indexOf('/* 순위·가을야구 규칙',s.indexOf('function psLadder(')))+"\n;({UI,psLadder,psBracket,bkData,bkSeries,bkGames,bkHid,bkDet,bkYears,psYearOf,psl2S:typeof psl2S==='function'?psl2S:null,psLg2Data:typeof psLg2Data==='function'?psLg2Data:null})";};
+/* two-league plan stage 5 (restored 12-16: lost in the deploy-batch merge): the bracket region plus the side-screen readers (home card, inbox ladder, club postseason page) with light stubs */
+globalThis.__ps5Src=()=>{const rd=rel=>fs.readFileSync(path.join(__dirname,'..',rel),'utf8'),cut=(s,a,b)=>{const i=s.indexOf(a);if(i<0)throw new Error('ps5 slice '+a);const j=s.indexOf(b,i);return s.slice(i,j<0?undefined:j);},b=__psBracketReviewSrc(),ib=rd('src/ui/media/19_inbox.js'),cl=rd('src/ui/finance/35_club.js'),hm=rd('src/ui/home/06_home_workspace.js'),lh=rd('src/ui/league/04_league_helpers.js');
+  return "const bgHero=(k,h)=>h, compMark=()=>'', trophyImg=()=>'';\n"+cut(lh,'function hiddenRegularTie(','function stRank(')+'\n'+b.slice(0,b.lastIndexOf('\n;({'))+'\n'+cut(ib,'function ibPsLadderLg2(','/* 분류 탭 버튼')+'\n'+cut(cl,'function psBodyLg2(','function resultBody()')+'\n'+cut(hm,'function psMainDataLg2(','function psMainCard(')+"\n;({UI,psLadder,psLg2Data,psLg2Pub,psl2S,psl2Name,psBracket,ibPsLadderLg2,psBodyLg2,psMainDataLg2})";};
 
 globalThis.__ib1128Src=()=>"const window={addEventListener(){}},document={addEventListener(){}};const UI={open:{},mf:'all'},esc=x=>String(x??''),badge=()=>'',spoilG=()=>null,mailStatus=m=>globalThis.__ms1128?globalThis.__ms1128(m):null;"+fs.readFileSync(path.join(__dirname,'..','src/ui/media/19_inbox.js'),'utf8')+"\n;({UI,ibUnr,ibUnreadOrder,ibPinned})";
 globalThis.__psSpoilerReviewSrc=()=>{const read=(kind,rel)=>fs.readFileSync(path.join(__dirname,'..',rel),'utf8'),i=read('inbox','src/ui/media/19_inbox.js'),p=read('player','src/ui/players/39_player_sheet.js'),c=read('calendar','src/ui/league/27_calendar.js'),l=read('league','src/ui/league/16_league.js');const first=c.indexOf('function calGames(')>=0?c.indexOf('function calGames('):c.indexOf('function calGame(');return "const window={addEventListener(){}},document={addEventListener(){}};const UI={open:{},mf:'all'},esc=x=>String(x??''),badge=()=>'',mailStatus=()=>null,calEvents=()=>[],promoBox=()=>'',spoilG=()=>G._ps709Hidden||null;"+i+'\n'+p.slice(p.indexOf('function psTable('),p.indexOf('/* 통산 기록 범위'))+'\n'+p.slice(p.indexOf('function spoilMaskKeys('),p.indexOf('/* 창을 다시 그려도 키보드'))+'\n'+c.slice(first,c.indexOf('function calView('))+'\n'+c.slice(c.indexOf('function calDetail('),c.indexOf('/* 다가오는 주요 일정'))+'\n'+l.slice(l.indexOf('function standRules('),l.indexOf('function standFm('))+"\n;({UI,mailFilter,mailCard,ibNeedList,ibUnreadOrder,spoilMask,psTable,calGame,calDetail,standRules})";};
@@ -42877,6 +42880,57 @@ T('[12-16 에디터 트레이드] 아무 두 구단(AI끼리·우리 구단) 선
 });
 T('[12-16 신생 연고] 목록 밖 도시(용인·화성·평택·세종)에 창단한 구단도 연고 권역이 있어 1차 지명을 받는다',()=>{ fresh(); const t=G.teams[0], c0=t.city, rng=__rngCalls(); try{ for(const [c,k] of [['세종','충청'],['용인','인천·경기'],['평택','인천·경기'],['화성','인천·경기']]){ t.city=c; ok(teamArea(0)===k,c+' 권역 '+teamArea(0)); ok(terrAny(0),c+' 1차 지명 대상'); } t.city=c0; ok(teamArea(0)!=null,'기존 구단 그대로'); ok(__rngCalls()===rng,'본 난수 그대로'); } finally{ t.city=c0; } });
 T('[12-16 구단주 편집] 에디터에서 구단주·대표이사 이름(편집 표시 없음)과 나이(편집 표시)를 바꾼다',()=>{ fresh(); G.diff='normal'; const tid=G.user, rng=__rngCalls(); const r1=edrTeam(tid,{oName:'홍길동',cName:'김사장'}); ok(!r1.err&&bossOf(tid).own.name==='홍길동'&&bossOf(tid).ceo.name==='김사장','이름 '+JSON.stringify(r1)); ok(!G.edited,'이름만은 편집 표시 없음'); const r2=edrTeam(tid,{oAge:'61',cAge:'48'}); const B=bossOf(tid); ok(!r2.err&&B.own.age===61&&B.own.bornY===G.year-61&&B.ceo.age===48&&B.ceo.ageY===G.year,'나이 '+JSON.stringify(r2)); ok(!!G.edited,'나이는 편집 표시'); ok(edrTeam(tid,{oAge:'20'}).err,'나이 범위'); ok(edrTeam(tid,{cName:'x'}).err,'이름 길이'); ok(__rngCalls()===rng,'본 난수 그대로'); });
+/* two-league plan stage 6 (records and careers): archived seasons read by their own format; renamed leagues; manager postseason recount runs twice the same */
+const S6HIST=()=>{ const W=S2WORLD(), {M,N,k,order}=W, U=G.user, y=G.year, cp=()=>order.map(o=>({...o})), lgN=[lg2Name(0),lg2Name(1)];
+  const single={y:y-3,order:cp(),champ:N[1],runner:N[0],ps:{y:y-3,wc:[order[3].tid,order[4].tid,1,0],spo:[order[2].tid,order[3].tid,3,1],po:[order[1].tid,order[2].tid,3,1],ks:[N[1],N[0],4,2]}};
+  const cs={y:y-2,order:cp(),champ:W.ps.champ,runner:W.ps.runner,ps:{y:y-2,...JSON.parse(JSON.stringify(W.ps)),...lgSnap()}};
+  const SD=[]; SD[k]=[M[0],M[1],M[3],M[4]]; SD[1-k]=[N[0],N[3],N[1],N[2]];
+  const dv={y:y-1,order:cp(),champ:N[0],runner:M[0],ps:{y:y-1,lg2:1,dv:1,lgN,seedsL:SD,dw1:[N[1],N[2],2,0],dw2:[N[3],N[1],2,1],dw3:[M[3],M[4],2,0],dw4:[M[1],M[3],2,0],lc0:[N[0],N[3],4,1],lc1:[M[0],M[1],4,2],ks:[N[0],M[0],4,3]}};
+  if(k===0){ /* keep the second-league series keys on the second league */ dv.ps.dw1=[M[3],M[4],2,0]; dv.ps.dw2=[M[1],M[3],2,0]; dv.ps.dw3=[N[1],N[2],2,0]; dv.ps.dw4=[N[3],N[1],2,1]; dv.ps.lc0=[M[0],M[1],4,2]; dv.ps.lc1=[N[0],N[3],4,1]; }
+  G.history=[single,cs,dv]; return {...W,U,y,single,cs,dv,lgN}; };
+T('[12-16 양대리그 6단계] 단일·클라이맥스·지구제 시즌이 섞인 저장: 가을야구 횟수·정규(리그) 1위·구단 시즌 결과·단장 기록이 그 시즌 형식대로 나오고 단일 시즌 값은 예전 그대로 [양대리그] [기록]',()=>{
+  const S=S6HIST(), {M,N,k,U,y,single,cs,dv}=S, X=N[3]; /* U: overall 8th, league 3rd (climax seed, not a division seed). X: overall 5th, league 4th */
+  ok(!psQualified(single,U)&&psQualified(cs,U)&&!psQualified(dv,U),'사용자 진출 단일 X·클라이맥스 O·지구제 X '+[psQualified(single,U),psQualified(cs,U),psQualified(dv,U)]);
+  ok(psQualified(single,X)&&!psQualified(cs,X)&&psQualified(dv,X),'합산 5위·리그 4위 진출 단일 O·클라이맥스 X·지구제 O');
+  ok(titleYears(U,'ps').join()===String(y-2)&&titleYears(X,'ps').join()===[y-3,y-1].join(),'titleYears 가을야구 '+titleYears(U,'ps')+' / '+titleYears(X,'ps'));
+  ok(titleYears(M[0],'first').join()===[y-2,y-1].join()&&titleYears(N[0],'first').join()===[y-3,y-2,y-1].join()&&!titleYears(N[1],'first').length,'정규(리그) 1위 '+titleYears(M[0],'first')+' / '+titleYears(N[0],'first'));
+  const T6=teamAllTime(), ps=t=>T6.rows.filter(r=>r.tid===t).reduce((a,r)=>a+r.ps,0); ok(ps(U)===1&&ps(X)===2&&ps(N[0])===3,'구단 역대 가을야구 '+[ps(U),ps(X),ps(N[0])]);
+  ok(seasonTxt(cs,U,8)===lg2Name(lg2Of(U)).replace(/\\s*리그$/,'')+' 3위'&&seasonTxt(single,U,8)==='8위'&&seasonRankTxt(y-2,U,8)===seasonTxt(cs,U,8),'시즌 순위 문구 '+seasonTxt(cs,U,8));
+  const r1=clubSeasonResult(cs,U), r2=clubSeasonResult(dv,X), r0=clubSeasonResult(single,X), r3=clubSeasonResult(dv,U);
+  ok(r1===psRoundName(cs.ps.cs1.includes(U)?'cs1':'cs1b',y-2)+' 진출'&&r1.indexOf('클라이맥스 1단계')>0,'클라이맥스 탈락 결과 '+r1);
+  ok(/챔피언십 진출$/.test(r2)&&r2.indexOf(lg2Name(lg2Of(X)))===0,'지구제 챔피언십 결과 '+r2);
+  ok(r0==='와일드카드 진출'&&r3==='정규시즌 종료','단일 결과 예전 문구, 지구제 미진출 '+r0+' / '+r3);
+  const g=team(X).gm; ok(g&&!g.interim,'준비: AI 단장'); g.recordY=y-3; const rc=gmRecord(X); ok(rc.n===3&&rc.ps===2&&Math.abs(rc.avg-(5+4+4)/3)<1e-9&&rc.best===4,'단장 기록 리그 순위·진출 '+JSON.stringify(rc));
+  ok(pennantsOf(dv).map(x=>x.tid).sort((a,b)=>a-b).join()===[M[0],N[0]].sort((a,b)=>a-b).join()&&seasonFirst(cs,M[0])&&!seasonFirst(single,M[0]),'리그 1위 둘');
+  const snap=psArchiveSnapshot({y,res:{cs1:[1,2,2,0]},seedsL:cs.ps.seedsL,lgN:S.lgN},y), one=psArchiveSnapshot({y,res:{wc:[1,2,1,0]}},y);
+  ok(snap.L&&G.teams.every(t=>snap.L[t.id]===lg2Of(t.id))&&!('D' in snap)&&!('L' in one),'보관 기록에 리그 소속(단일 시즌은 없음)');
+  const sp=seasonPlace({...cs,ps:{...cs.ps,L:{...cs.ps.L,[X]:1-lg2Of(X)}}},X); ok(sp.lg===1-lg2Of(X),'보관 소속이 있으면 오늘 소속보다 우선 '+sp.lg); });
+T('[12-16 양대리그 6단계] 리그 이름을 바꾼 뒤에도 옛 시즌 경기 종류·시리즈 이름·순위 문구는 그 시즌 이름으로 읽는다 [양대리그] [기록]',()=>{
+  const S=S6HIST(), {U,y,cs,dv,lgN}=S; const a=lgN[0], b=lgN[1];
+  ok(lg2Rename(1,'동해')===''&&lg2Name(1)==='동해','준비: 두 번째 리그 개명');
+  ok(psRoundOf(b+' 클라이맥스 최종 3차전',y-2)==='cs2b'&&psRoundOf(b+' 클라이맥스 1단계 2차전')==='cs1b'&&psRoundOf(a+' 클라이맥스 최종 1차전',y-2)==='cs2','옛 이름 경기 종류 '+psRoundOf(b+' 클라이맥스 최종 3차전',y-2));
+  ok(psRoundOf('동해 클라이맥스 최종 1차전')==='cs2b'&&psRoundOf(b+' 와일드카드 1 2차전',y-1)==='dw3'&&psRoundOf(b+' 챔피언십 4차전',y-1)==='lc1'&&psRoundOf(a+' 와일드카드 2 1차전',y-1)==='dw2','새 이름·지구제 종류');
+  ok(psRoundOf('와일드카드 결정전 1차전')==='wc'&&psRoundOf('한국시리즈 7차전',y-3)==='ks'&&psRoundOf('준플레이오프 2차전')==='spo','단일 리그 종류 그대로');
+  ok(psRoundName('cs2b',y-2)===b+' 클라이맥스 최종'&&psRoundName('lc1',y-1,1)===b.replace(/\\s*리그$/,'')+' 챔피언십'&&psRoundName('cs2b',y+5)==='동해 클라이맥스 최종'&&psRoundName('po',y-2)==='플레이오프','시리즈 이름 '+psRoundName('cs2b',y-2));
+  const s=seasonPlace(cs,U); ok(s.lgN===lgN[s.lg],'보관 시즌 리그 이름 '+s.lgN);
+  if(lg2Of(U)===1)ok(seasonTxt(cs,U,8)===b.replace(/\\s*리그$/,'')+' 3위','개명 뒤 순위 문구 '+seasonTxt(cs,U,8)); });
+T('[12-16 양대리그 6단계] 감독 가을야구 횟수 변환: 분리 시즌이 있는 재임만 G.history로 다시 세고, 두 번 돌려도 같으며 난수를 쓰지 않는다. 새 시즌 기록도 리그 시드로 센다 [양대리그] [기록]',()=>{
+  const S=S6HIST(), {N,U,y,single,cs}=S, X=N[3], Z=N[0]; G.history=[single,cs];
+  G.mgrH={[U]:[{id:1,name:'가',y0:y-3,y1:y-2,ys:[y-3,y-2],w:0,l:0,t:0,ps:0,ch:0,ru:0,best:{y:y-2,rk:8}}],[X]:[{id:2,name:'나',y0:y-3,y1:y-2,ys:[y-3,y-2],w:0,l:0,t:0,ps:2,ch:0,ru:0,best:null}],[Z]:[{id:3,name:'다',y0:y-3,y1:y-3,ys:[y-3],w:0,l:0,t:0,ps:7,ch:0,ru:0,best:null}],[N[1]]:[{id:4,name:'라',y0:y-6,y1:y-2,w:0,l:0,t:0,ps:5,ch:0,ru:0,best:null}]};
+  const r0=__rngCalls(), n1=histMgrPsFix(), j1=JSON.stringify(G.mgrH), n2=histMgrPsFix(), j2=JSON.stringify(G.mgrH);
+  ok(G.mgrH[U][0].ps===1&&G.mgrH[X][0].ps===1,'분리 시즌 재계산 '+[G.mgrH[U][0].ps,G.mgrH[X][0].ps]);
+  ok(G.mgrH[Z][0].ps===7&&G.mgrH[N[1]][0].ps===5,'단일 시즌만인 재임·보관 시즌이 빠진 재임은 그대로');
+  ok(n1===2&&n2===0&&j1===j2&&__rngCalls()===r0,'두 번째는 바꿀 것 없음·난수 없음 '+[n1,n2]);
+  const j3=JSON.stringify(G.mgrH); awardHistoryMigrate(); ok(JSON.stringify(G.mgrH)===j3,'불러오기 변환 묶음에서도 같은 값');
+  G.mgrH={}; const h=G.history[1]; h.cr={}; h.mgrFinish=Object.fromEntries(G.teams.map(t=>[t.id,{id:900+t.id,name:'감독'+t.id}])); histSnapSeason(h);
+  ok(G.mgrH[U][0].ps===1&&G.mgrH[X][0].ps===0,'새 시즌 감독 기록 '+[G.mgrH[U][0].ps,G.mgrH[X][0].ps]); });
+T('[12-16 양대리그 6단계] 단장 경력: 분리 시즌은 리그·리그 순위·진출을 함께 남기고 통산 가을야구는 실제 진출로 센다. 옛 기록은 G.history에서 읽고 단일 리그는 필드를 더하지 않는다 [양대리그] [기록]',()=>{
+  const S=S6HIST(), {U,y,single,cs}=S; G.history.push({...cs,y}); G.ps=null; G.gmJoin=null; const C=myCInit(); ok(C,'준비: 단장 경력'); C.seas=[{y:y-3,tid:U,rank:8,w:60,l:40,t:0,ch:0},{y:y-2,tid:U,rank:8,w:66,l:34,t:0,ch:0}];
+  myCRecord(y,8,{champ:-1,runner:-1},{w:66,l:34,t:0}); const s=C.seas[C.seas.length-1];
+  ok(s.y===y&&s.rank===8&&s.lg===lg2Of(U)&&s.lr===3&&s.ps===1,'분리 시즌 기록 '+JSON.stringify(s));
+  ok(!myCPs(C.seas[0])&&myCPs(C.seas[1])&&myCLgTxt(C.seas[1])===seasonTxt(cs,U,8)&&myCLgTxt(C.seas[0])==='8위','옛 기록은 보관 시즌으로 '+myCLgTxt(C.seas[1]));
+  ok(myCStats().ps===2,'통산 가을야구 '+myCStats().ps);
+  fresh(); ok(!raceOn()&&!Object.keys(myCLg(G.user,null)).length&&!Object.keys(myCLg(G.user,{order:[],ps:{wc:[1,2]}})).length,'단일 리그는 필드 없음'); });
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;

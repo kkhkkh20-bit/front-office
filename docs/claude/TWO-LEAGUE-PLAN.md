@@ -200,7 +200,7 @@
 - 테스트 `[12-16 양대리그 5단계]` 넷: 8+8 클라이맥스와 20구단 지구제를 실제 경기로 끝까지 치르며 매일 화면 행과 엔진 기록 대조, 중계 중 경기 가림(사다리·소식함·구단·홈·시리즈 MVP), 결정전 기간·종료 이유·미디어데이. UI: `tools/check-two-league-ps-1216-ui.cjs`(단일·분리·결정전 기간 × 1366/390).
 - 남긴 것: `awbPS`(45b)·올스타 역사(45c)의 시리즈 MVP 목록, `psRecView`는 6단계. 대진표 아래 빈 공간(PC)은 대진표 작업 그대로.
 
-### 6단계: 기록과 경력
+### 6단계: 기록과 경력 (완료 12-16, `two-league-s6-1216-ready`)
 - `psQualified`, `seasonPlace`, `pennantsOf`로: `clubSeasonResult`, `teamAllTime`, `histView`, `clubFm0`, `trophyOf`, `yearbookView`, `seasonSummary`, `gmRecord`, `titleYears`, `truckFire`, `finalStandRows` 표시, `achCheck`의 통합 우승·첫 선두.
 - `myCRecord`에 리그, 리그 순위, 진출 여부를 저장한다. 옛 기록은 `G.history`에서 읽는다.
 - `histSnapSeason`이 저장한 감독 가을야구 횟수는 분리 시즌만 다시 세는 변환을 한 번 한다(난수 없음, 두 번 돌려도 같음).
@@ -209,6 +209,21 @@
 
 **테스트**: 단일·클라이맥스·지구제 시즌이 섞인 저장, 개명 뒤 기록, 변환 두 번 실행.
 **위험**: 중간.
+
+**구현 메모(12-16)**
+- 도우미(`89c_league_race.js` 끝): `seasonOf(y)`, `seasonFirst(h,tid)`(분리 시즌은 리그 1위 둘), `seasonRankTxt(y,tid,ovr)`, `psLgNameSets(y)`·`psLgSide(k,y)`(그 시즌 리그 이름 → 오늘 이름 → 다른 시즌 이름 순), `psRoundName(k,y,short)`, `PS_RD_ALL`(모든 시리즈 키, 치르는 순서), `lgSnap()`.
+- 보관 소속: `psArchiveSnapshot`이 분리 시즌에만 `L`(구단→리그), 지구제면 `D`도 남긴다. `seasonPlace`는 `h.ps.L`이 있으면 그것, 없으면 오늘 `G.lg2.L`. 단일 리그 시즌 보관 기록은 그대로.
+- `psRoundOf(k,y)`·`psCsOf`·`psDvOf`: 현재 이름 대신 `psLgSide`로 읽어 개명 뒤 옛 경기 종류도 맞다. `psRecordMigrate`는 시즌을 먼저 구한 뒤 같은 `psRoundOf(k,y)`를 쓴다.
+- 기록: `clubSeasonResult`(분리 시즌은 `psRoundKeys` 역순, 이름 `psRoundName`), `teamAllTime`·`histSnapSeason`·`histManagerFix`·`titleYears('ps')`·`truckFire`·`clubFm0` 명예의 전당·`finalStandRows`(`regT`,`ps` 추가)는 `psQualified`. 정규 1위는 `seasonFirst`(`trophyOf`, `titleYears('first')`, `clubFm0`, `22e` 감독·코치 연혁의 `pn`). `yearbookView`·`seasonSummary`는 리그 1위 둘을 적는다.
+- 순위 문구: 역사 탭 연혁 표(정규 열), 지난 시즌 최종 순위 표, 구단 역대 최고 시즌, 우승팀 정규시즌 순위, 역대 감독 최고 순위는 분리 시즌이면 `seasonTxt`("북부 3위"). 연혁 차트는 합산 순위 그대로 두고 제목을 "정규시즌 통합 순위 추이"로 바꾼다(분리 시즌이 있을 때만).
+- `gmRecord`: 분리 시즌 순위는 리그 순위(`goalPlace(tid,1,ovr,h)`), 가을야구는 `psQualified`.
+- 단장 경력 `myCRecord`와 시즌 중 이직 기록: 분리 시즌이면 `lg`, `lr`(리그 순위), 결산 뒤에는 `ps`(진출 0/1)를 더한다(`myCLg`). 단일 리그는 아무것도 더하지 않는다. 옛 행은 `myCPs`(`ps` → 보관 시즌 `psQualified` → `rank<=5`)와 `myCLgTxt`로 읽는다. `myCStats().ps`가 이것을 쓴다.
+- 감독 가을야구 횟수 변환 `histMgrPsFix()`: `awardHistoryMigrate`(불러오기 변환 묶음) 안에서 `histManagerFix` 뒤에 돈다. 분리 시즌이 하나라도 있고 재임 시즌이 모두 `G.history`에 있는 재임만 처음부터 다시 센다. 깃발 없이 같은 값을 다시 계산하므로 두 번 돌려도 같고 난수가 없다. 최고 순위(`best.rk`)는 저장값(합산) 그대로 두고 표시만 리그 순위로 바꾼다.
+- `achCheck`: 통합 우승은 결산 `ps.firsts`(리그 1위 둘)가 있으면 그것, '부임 2년 안 반등'은 직전 시즌 `seasonEq>=8`, '첫 선두'는 분리 때 리그 공동 1위.
+- 포스트시즌 기록·MVP: `psRecView`, `awbPS`, 올스타 역사(45c)의 시리즈 MVP 목록이 클라이맥스·지구제 시리즈를 보여 준다(이름은 그 시즌 리그 이름). 시리즈 MVP 소식의 `withRng` 씨앗이 분리 시리즈에서 `NaN`(=0)이던 것을 시리즈별 값으로 고쳤다(분리 시즌만 영향).
+- 테스트 도우미 복원: 5단계 테스트가 쓰는 `__ps5Src`가 배포 병합(`6dabbb8f`)에서 빠져 5단계 테스트 4건이 `__ps5Src is not defined`로 실패하고 있었다. `62044331`의 정의를 그대로 되살렸다.
+- 손대지 않은 것: 감독 재임 `best`의 비교 기준(합산 순위), 연혁 차트 척도, `kboFinalOrder`·최종 순위(합산 유지 항목), `scnSettle`·편집기 목표(8단계). 사용자 업적 `fLead`·`double`·`turn`은 규칙 시험 없이 코드 확인만 했다.
+- 테스트 `[12-16 양대리그 6단계]` 넷: 섞인 저장(진출·1위·결과 문구·단장 기록·보관 소속), 개명 뒤 기록, 감독 횟수 변환 두 번·새 시즌 기록, 단장 경력 필드와 옛 행 읽기. UI: `tools/check-two-league-rec-1216-ui.cjs`(분리 시즌을 실제로 끝까지 치르고 결산한 저장으로 역사 탭·구단 화면 × 1366/390).
 
 ### 7단계: 문구와 지구제 시상
 - 감독·구단주 대사: `mgrSit`, `mgrScnCtx`, `mcfPlan`, `mcfStake`, `own_top`.
