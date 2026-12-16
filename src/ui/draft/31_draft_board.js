@@ -200,7 +200,7 @@ function draftResults(){
 /* 지명 버튼: 대졸 의무 지명 차례면 고졸·해외 복귀 선수는 흐리게(눌러도 안내만) */
 function dPickBtn(p){ const tno=!draftTerrOk(p,draftTerrNow()), no=tno||(draftColMust(G.user)&&!draftIsCol(p)); return `<button class="tc-i go${no?' off':''}" data-a="pick" data-v="${p.id}"${no?` aria-disabled="true" title="${tno?'1차 지명: 연고 권역 출신 후보만':'대졸 의무 지명: 이번 지명은 대졸 선수만'}"`:''}>지명</button>`; }
 /* KBO 대졸 의무 지명 현황(구단마다 대졸 1명 이상, 카페 11-21) */
-function draftColChip(S){ if(!S)return ''; const c=S.ok?'good':S.must?'bad':S.avail?'warn':''; const t=S.ok?'충족':S.must?'이번 지명은 대졸만':!S.avail?'남은 대졸 후보 없음':`남은 대졸 후보 ${S.avail}명`;
+function draftColChip(S){ if(!S)return ''; const c=S.ok?'good':S.must?'bad':S.avail?'warn':''; const t=S.ok?'완료':S.must?'이번 지명은 대졸만':!S.avail?'대졸 후보 없음 · 면제':`남은 대졸 후보 ${S.avail}명`; /* cafe 12-16: '완료' when met; no college candidates left = the rule is waived */
   return `<span class="pill dcol ${c}" title="리그 규정: 구단마다 대학 졸업 예정 선수를 1명 이상 지명해야 합니다. 마지막 지명까지 대졸이 없으면 그 지명은 대졸만 가능합니다.">대졸 지명 ${Math.min(S.got,S.need)}/${S.need} · ${t}</span>`; }
 function draftFM(head,seg,content,all,mine,live){ const d=G.draft, SL=(G.shortlist||[]).map(id=>all.find(x=>x.p.id===id)).filter(Boolean);
   const board=tfBox('drf-sl','내 드래프트 보드',`관심 ${SL.length}명`,tfT(['#','선수','스카우트','잠재력','남을 확률',''],SL.map((x,i)=>`<tr><td>${i+1}</td><td>${tfP(x.p,`${esc(posLabel(x.p))} · ${x.p.age}세 · ${esc(x.p.region||'')}`)}</td><td>#${x.rk}</td><td>${dpotChip(x.rp,x.p)}</td><td>${doChip(_dbO&&_dbO.P[x.p.id])}</td><td>${mine?`${dPickBtn(x.p)}`:`<button class="tc-i" data-a="star" data-v="${x.p.id}">빼기</button>`}</td></tr>`),'관심 후보가 없습니다.'),dbSortBtns(1));

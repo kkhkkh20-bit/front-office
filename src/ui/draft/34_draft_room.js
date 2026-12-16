@@ -11,7 +11,9 @@ function droomClockArm(){ const d=G.draft, s=dclkOf(); clearTimeout(UI._dclkT); 
   const L=UI.dl||(UI.dl={on:false,kind:'am',y:G.year,feed:[]}); if(!L.clk||L.clk.i!==d.cur)L.clk={i:d.cur,end:Date.now()+s*1000}; const left=Math.max(0,L.clk.end-Date.now()), i0=d.cur, g0=G;
   UI._dclkI=setInterval(()=>{ const el=document.getElementById('dclk-n'); if(el)el.textContent=Math.max(0,Math.ceil((L.clk.end-Date.now())/1000)); },500);
   UI._dclkT=setTimeout(()=>{ clearInterval(UI._dclkI); if(G!==g0||!G.draft||G.draft.cur!==i0||G.draft.done)return; const id=draftBoardTop()??userAutoPick(); if(id){ toast('시간 종료: 보드 맨 위 후보를 지명했습니다.'); A.pick(id); } else { passPick(); save(); render(); setTimeout(()=>dliveStart('am'),350); } },left); }
-function droomPick(p,mine){ return mine?`<button class="btn small primary" data-a="pick" data-v="${p.id}">지명</button>`:''; }
+function droomPick(p,mine){ if(!mine)return ''; const no=droomNo(p); return no?`<button class="btn small" disabled title="${esc(no[1])}">${no[0]}</button>`:`<button class="btn small primary" data-a="pick" data-v="${p.id}">지명</button>`; }
+/* cafe 12-16: the same pick limits the engine enforces (1st-round territorial pick, college quota on the last pick), shown before the click. [label, reason] or null */
+function droomNo(p){ if(!draftTerrOk(p,draftTerrNow()))return ['연고 외','1차 지명: 연고 권역 출신 후보만 지명할 수 있습니다.']; if(draftColMust(G.user)&&!draftIsCol(p))return ['대졸만 가능',DRAFT_COL_MSG]; return null; }
 function draftRoom(){ const d=G.draft; if(!d||d.done)return '<p class="small muted">드래프트가 끝났습니다.</p>';
   droomAuto(); setTimeout(droomClockArm,0);
   const pk=d.picks[d.cur], mine=!!(pk&&pk.tid===G.user&&!G.unemp), L=dlSame('am')?UI.dl:null, on=!!(L&&L.on), sp=UI.dspeed||'live';
@@ -29,9 +31,12 @@ function draftRoom(){ const d=G.draft; if(!d||d.done)return '<p class="small mut
   const pool=draftPool(), rk=id=>dmConsRank(id)??999; const best=[...pool].sort((a,b)=>rk(a.id)-rk(b.id)||(a.press||999)-(b.press||999)).slice(0,mine?5:7);
   const ba=`<div class="dr-best"><div class="dr-h">남은 최대어 ${hiI('언론 모의 순위(공개 평가) 순서입니다. 보드 = 우리 관심 순위.')}</div><ol>${best.map(p=>`<li>${avImg(p)}<span class="dr-bn"><button class="lnk" data-a="player" data-v="${p.id}">${esc(p.name)}</button><i>${esc(posLabel(p))} · ${p.college?'대졸':'고졸'}</i></span>${dmRankChip(p.id)}${dmBoardChip(p.id)}${droomPick(p,mine)}</li>`).join('')}</ol></div>`;
   /* our turn */
+  /* cafe 12-16: college-quota status right under '우리 차례' from the first round (it was only on the board) */
+  const colS=draftColState(G.user), colMust=mine&&draftColMust(G.user), colRow=colS?`<div class="dr-col">${draftColChip(colS)}</div>`:'';
   let turn=''; if(mine){ const av=new Set(pool.map(p=>p.id)); const B=draftBoardOrder().filter(id=>av.has(id)).slice(0,3).map(id=>G.players[id]).filter(Boolean); const rec=userAutoPick(); const rp=rec&&G.players[rec];
-    turn=`<div class="dr-turn"><div class="dr-h">우리 차례 · ${esc(dpkTxt(pk))}</div>${B.length?B.map((p,i)=>`<div class="dr-tr"><b>${i+1}</b><button class="lnk" data-a="player" data-v="${p.id}">${esc(p.name)}</button><i>${esc(posLabel(p))}</i>${dmRankChip(p.id)}<button class="btn small primary" data-a="pick" data-v="${p.id}">지명</button></div>`).join(''):'<p class="small muted">보드에 남은 후보 없음</p>'}
-      <div class="row">${rp&&!B.includes(rp)?`<button class="btn small" data-a="pick" data-v="${rp.id}">추천 ${esc(rp.name)}</button>`:''}<button class="btn small" data-a="passPick">건너뛰기</button></div></div>`; }
+    turn=`<div class="dr-turn"><div class="dr-h">우리 차례 · ${esc(dpkTxt(pk))}</div>${colRow}${B.length?B.map((p,i)=>`<div class="dr-tr"><b>${i+1}</b><button class="lnk" data-a="player" data-v="${p.id}">${esc(p.name)}</button><i>${esc(posLabel(p))}</i>${dmRankChip(p.id)}${droomPick(p,true)}</div>`).join(''):'<p class="small muted">보드에 남은 후보 없음</p>'}
+      <div class="row">${rp&&!B.includes(rp)?`<button class="btn small" data-a="pick" data-v="${rp.id}">추천 ${esc(rp.name)}</button>`:''}${colMust?`<b class="dr-colmust">이번에는 대졸만 지명 가능</b><button class="btn small" disabled title="${esc(DRAFT_COL_MSG)}">건너뛰기 불가 · 대졸 지명 필요</button>`:'<button class="btn small" data-a="passPick">건너뛰기</button>'}</div></div>`; }
+  else if(colRow)turn=`<div class="dr-turn dr-turn-wait">${colRow}</div>`;
   /* offer */
   const of=d.offer; const ofTxt=L2=>L2.map(j=>esc(dpkS(d.picks[j]))).join(' + '); const vv=L2=>L2.reduce((a,j)=>a+ddtVal(G.user,d.picks[j]),0);
   const offer=of?`<div class="dr-offer" role="alert">${badge(of.tid,28)}<div><b>${esc(tshort(of.tid))} 제안</b><span>우리 <b>${ofTxt(of.give)}</b> ↔ <b>${ofTxt(of.get)}</b> ${hiI(`${of.k==='down'?'그 구단이 우리 자리로 올라오려 합니다.':'그 구단이 내려가려 합니다.'} 지명권 가치(순번 곡선): 주는 쪽 ${vv(of.give).toFixed(1)} · 받는 쪽 ${vv(of.get).toFixed(1)}`)}</span></div><div class="dr-ob"><button class="btn small primary" data-a="ddtYes">수락</button><button class="btn small" data-a="ddtNo">거절</button></div></div>`:'';
