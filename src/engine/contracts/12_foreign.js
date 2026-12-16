@@ -482,7 +482,7 @@ function foreignCheck(tid,p,excludeId,tmp){
   if(!tmp&&period()==='season'&&fReplLeft(tid,p.foreign)<=0)return `이번 시즌 ${p.foreign==='아시아'?'아시아쿼터':'일반 외국인'} 교체 ${fReplMax(p.foreign)}회를 다 썼습니다.`;
   if(!excludeId&&rosterN(tid)-(foreignOf(tid).length-fStayOf(tid).length)>=ROSTER_MAX)return `선수단이 ${ROSTER_MAX}명이라 더 등록할 수 없습니다. 먼저 한 명을 정리하세요.`; /* 교체가 아니면 한 자리가 늘어난다. 결별하기로 한 외국인 자리는 비는 것으로 본다(검수 11-09zl) */
   const fs=fStayOf(tid).filter(x=>x.id!==excludeId);
-  if(p.foreign==='아시아'){ if(fs.filter(x=>x.foreign==='아시아').length>=1)return '아시아쿼터는 1명까지입니다. 먼저 한 명을 방출하세요.'; if((p.ask||0)>asiaCap())return `아시아쿼터 연봉은 ${money(asiaCap())}까지입니다.`; /* 기본 계약 경로도 상한(검수 11-06) */ return ''; }
+  if(p.foreign==='아시아'){ const am=asiaMax(); if(fs.filter(x=>x.foreign==='아시아').length>=am)return am?`아시아쿼터는 ${am}명까지입니다. 먼저 한 명을 방출하세요.`:`${sponSeason()}시즌에는 아시아쿼터가 없습니다(선수협·리그 합의). 일반 외국인 슬롯으로 계약할 수 있습니다.`; if((p.ask||0)>asiaCap())return `아시아쿼터 연봉은 ${money(asiaCap())}까지입니다.`; /* 기본 계약 경로도 상한(검수 11-06) */ return ''; }
   const yb=fs.filter(x=>x.foreign==='용병');
   if(yb.length>=fMaxYB(tid))return `외국인 선수(아시아쿼터 제외)는 ${fMaxYB(tid)}명까지입니다. 먼저 한 명을 방출하세요.`;
   { const mx=fYBMixErr(tid,[...yb,p]); if(mx)return mx+'.'; } /* 구단 유형별 구성 규정(신생 구단 4명은 같은 유형 3명까지, 검수 11-17 #229) */
@@ -536,7 +536,7 @@ function fNeed(tid){ const fs=fStayOf(tid); const yb=fs.filter(x=>x.foreign==='�
     // As soon as one need is filled, preserve the other role.
     const flexible=needP&&needB&&aiRecruitOn(tid);
     return {kind:'용병',isP:flexible?null:needP?true:needB?false:null};
-  } if(!fs.some(x=>x.foreign==='아시아')&&fReplLeft(tid,'아시아')>0)return {kind:'아시아',isP:null};
+  } if(fs.filter(x=>x.foreign==='아시아').length<asiaMax()&&fReplLeft(tid,'아시아')>0)return {kind:'아시아',isP:null};
   /* 겨울 교체(사용자 피드백 11-05: AI가 약한 외국인을 그대로 두고, 시장 상위 후보는 경쟁 없이 우리에게 왔다): 자리가 다 찼어도 가장 약한 선수가 54 미만이면 더 나은 후보를 노린다 */
   if(tid!==ME()&&period()!=='season'&&period()!=='post'&&yb.length>=fMaxYB(tid)&&team(tid).cash>-2000){ const w=yb.slice().sort((a,b)=>ovr(a)-ovr(b))[0]; if(w&&ovr(w)<54&&(WORLD_BUILD||(aiRecruitOn(tid)?aiImportAvailable(team(tid),w,false):aiWinterSwapOk(team(tid),w))))return {kind:'용병',isP:w.isP,up:w.id,upO:ovr(w)}; }
   return null; }
@@ -744,7 +744,7 @@ function aiForeignFill(tid){
     const want=needP?true:needB?false:R()<.6;
     const p=newForeign('용병',{isP:want}); while(foreignCheck(tid,p)&&p.ask>300)p.ask=round5(p.ask*.85);
     if(!foreignCheck(tid,p))signForeign(tid,p.id); else dropP(p.id); return; }
-  if(!fs.some(x=>x.foreign==='아시아')&&fReplLeft(tid,'아시아')>0){ const p=newForeign('아시아'); if(signForeign(tid,p.id))dropP(p.id); }
+  { const an=fs.filter(x=>x.foreign==='아시아').length; if(an<asiaMax()&&fReplLeft(tid,'아시아')>0){ const mk=()=>{ const p=newForeign('아시아'); if(signForeign(tid,p.id))dropP(p.id); }; if(an)withRng(rngHash('aq2fill',tid,G.year,G.day),mk); else mk(); } } /* 12-16: a second place (asiaMax 2) draws off the main RNG */
 }
 /* 외국인 교체 결심(AI 판단 점검 #8): 사용자가 따질 것과 같다. 남은 교체 횟수, 가을야구 경쟁(시즌 초반이거나 7위 안), 남은 시즌, 후보와의 차이.
    - 장기 부상(45일 넘게)은 바꾼다.

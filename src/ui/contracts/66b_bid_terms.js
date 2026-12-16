@@ -56,7 +56,7 @@ function foBudgetExplain(){
   return '외국인 연봉은 영입 예산·운영비와 별도로 결산합니다. 배정액은 아시아쿼터까지 포함한 연봉 예상액입니다. 배정액을 넘겨도 등록 한도 안에서는 제안할 수 있습니다. 방출 후에도 보장액은 남습니다.';
 }
 function foRegistrationLine(F,p){
-  if(p.foreign==='아시아')return ['등록 구분','아시아쿼터 1명 · 일반 총액과 별도'];
+  if(p.foreign==='아시아')return ['등록 구분',`아시아쿼터 ${asiaMax()}명 · 일반 총액과 별도`];
   const before=foTotalRoom(),after=before-F.g-F.i;
   const show=x=>x<0?money(-x)+' 초과':money(x);
   return ['일반 외국인 총액 여유',`${show(before)} → ${show(after)}`,after<0?'bad':''];

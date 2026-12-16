@@ -197,8 +197,8 @@ function budget0(){ const EY=sponSeason(); /* 예산표 전체를 그 시즌 경
 /* 결산 뒤 다음 시즌 외국인 배정: 리그 평균 대신 우리 계약(재계약·새 계약·남은 계약) + 빈자리만 신규 상한으로(플레이 테스트 3차: 예상 65.72억 · 실제 30.94억) */
 function fNextReserve(fRe){ const ny=G.year+1, d=fDropIds(G.user); const L=Object.values(G.players).filter(p=>p.team===G.user&&p.foreign&&!p.frehab&&!d.includes(p.id));
   const c=p=>fRe&&fRe(p)?(p.newSal||p.sal||0)+(p.fInc||0):fCommit(p,ny); const yb=L.filter(p=>p.foreign==='용병'), as=L.filter(p=>p.foreign==='아시아');
-  const vac=Math.max(0,fMaxYB(G.user,ny)-yb.length)*fNewCap()+Math.max(0,1-as.length)*asiaCap(); return Math.round(sum(L.map(c))+vac); }
-function fReserve(){ if(G.gmSince===G.year)return 3*fNewCap()+asiaCap(); const L=G.lgFor&&G.lgFor[G.year-1]; return L||3200; }
+  const vac=Math.max(0,fMaxYB(G.user,ny)-yb.length)*fNewCap()+Math.max(0,asiaMax(ny)-as.length)*asiaCap(ny); return Math.round(sum(L.map(c))+vac); }
+function fReserve(){ if(G.gmSince===G.year)return 3*fNewCap()+asiaMax()*asiaCap(); const L=G.lgFor&&G.lgFor[G.year-1]; return L||3200; }
 /* 개막 전 구단주 지원 목표는 시즌 시작 때 한 번 정해 둔다(지출할수록 여유가 줄어들도록) */
 /* 창단 첫해 예비비: 비어 있는 코치 자리를 채울 연봉 + 운영 여유분. 드래프트 한도와 지원 목표에서 미리 떼어 둔다 */
 function foundReserve(tid){ tid=tid??G.user; const C=G.coach&&G.coach[tid]; let vac=0;

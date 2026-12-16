@@ -914,7 +914,7 @@ function exlPlayerNew(v,clubs,roster=false){
   if(tid!=null){
     if(!outside&&rsPendingCount(tid)>=ROSTER_MAX)return {err:`${tnick(tid)} 정식 명단이 가득 찼습니다(${ROSTER_MAX}명).`};
     const fs=foreign?fStayOf(tid):[];
-    if(foreign==='아시아'&&fs.some(x=>x.foreign==='아시아'))return {err:'아시아쿼터는 구단당 1명까지입니다.'};
+    if(foreign==='아시아'&&fs.filter(x=>x.foreign==='아시아').length>=asiaMax())return {err:`아시아쿼터는 구단당 ${asiaMax()}명까지입니다.`};
     if(foreign==='용병'&&fs.filter(x=>x.foreign==='용병').length>=fMaxYB(tid))return {err:`외국인 선수(아시아쿼터 제외)는 ${fMaxYB(tid)}명까지입니다.`};
   }
   for(const [k,x] of Object.entries(v)){

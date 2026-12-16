@@ -145,4 +145,4 @@ function ibKindAtt(m,pid){ const k=m.kind, star=ibStarMail(m), T=star?[]:ibdTeam
   return S; }
 /* owner 12-04: 영입·계약 소식 곁 정보는 '우리가 데려올 여유'만: 외국인 소식이면 외국인·아시아쿼터 자리, 그다음 영입 예산 남음 */
 function ibdDeal(m,pid){ try{ const s=ibdTxt(m), fo=/외국인|아시아쿼터|달러/.test(s)||(pid!=null&&G.players[pid]&&G.players[pid].foreign), L=fStayOf(G.user)||[], yb=L.filter(p=>p.foreign==='용병').length, as=L.filter(p=>p.foreign==='아시아').length, left=b3Left(G.user,'s');
-  return ibdSec('우리 쪽 여유',`${fo?ibdRow('외국인 선수',`${yb} / ${fMaxYB(G.user)}`)+ibdRow('아시아쿼터',`${as} / 1`):''}${ibdRow('영입 예산 남음',`<span class="${left<0?'bad':''}">${money(left)}</span>`)}`); }catch(e){ return ''; } }
+  return ibdSec('우리 쪽 여유',`${fo?ibdRow('외국인 선수',`${yb} / ${fMaxYB(G.user)}`)+ibdRow('아시아쿼터',`${as} / ${asiaMax()}`):''}${ibdRow('영입 예산 남음',`<span class="${left<0?'bad':''}">${money(left)}</span>`)}`); }catch(e){ return ''; } }

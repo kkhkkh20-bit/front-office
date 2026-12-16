@@ -36,6 +36,8 @@ const rosterN=(tid,d)=>ownedOf(tid,d).filter(p=>!p.ys&&!(p.frehab&&p.frehab!=='h
 const ysList=tid=>apVals().filter(p=>p.team===tid&&p.ys&&!milServing(p)), ysN=tid=>ysList(tid).length; /* KBO처럼 군 복무 중(군보류)은 빼고, 대표팀 차출 중은 센다(사용자 11-09). 내년 합류(9월 뒤 트라이아웃·미지명 육성 계약)도 센다: 육성 한도는 이 한 곳에서만 세고 사람·AI·전환·트라이아웃 모두 이 값을 쓴다(합류하는 날 한도를 넘지 않게) */
 const FA_SVC=rule('faSvc'); // 고졸 8시즌, 대졸 7시즌 (2022시즌 종료 후 적용)
 const faSvc=p=>(p&&p.college?rule('faSvcCollege'):FA_SVC)-(typeof kpaFaCut==='function'?kpaFaCut():0); /* players' association deal can cut one year once (68b_kpa) */
+const POST_SVC=7; /* posting needs 7 seasons of service (league rule) */
+function postSvc(){ return POST_SVC-(typeof kpaPostCut==='function'?kpaPostCut():0); } /* the only reader of the posting service line; a players' association deal can cut it one year once (68b_kpa, 12-16) */
 const DRAFT_ROUNDS=rule('draftRounds'), DRAFT_POOL=rule('draftPool');
 /* 신인 계약금(백만원): 실제 2025~2026 신인 계약 기준.
    1라운드는 순번별(1·2순위 5억, 3순위 4억, 4~5순위 3억, 6순위 2.6억, 7~8순위 2.2억, 9~10순위 2억, 최대어 1순위는 6.5억 안팎),
@@ -49,7 +51,9 @@ const USD=14;                // 1만 달러 = 약 1,400만원 (100만 달러 = �
 const F_NEW_CAP=rule('fNewCapUsd')*USD, F_TOTAL_CAP=rule('fTotalCapUsd')*USD, ASIA_CAP=rule('asiaCapUsd')*USD;
 /* 외국인 연봉 규정의 물가 반영(커뮤니티 11-12): 리그 샐러리캡이 오른 만큼 협회가 상한을 10% 단위로 올린다(시작 시점 1.0). 실제 KBO 신규 상한 100만 달러는 2019년부터 그대로지만, 수십 년 플레이에서는 국내 연봉만 오르고 외국인 금액이 멈춰 있게 된다 */
 function fEcoK(y,index=ecoIdx){ try{ return Math.max(1,Math.round(index(y??sponSeason())*10)/10); }catch(e){ return 1; } } /* 겨울에는 다음 시즌 기준(샐러리캡과 같은 시즌 구분) */
-function asiaCap(){ return Math.round(ASIA_CAP*fEcoK()); }
+function asiaCap(y){ return Math.round((ASIA_CAP+(typeof kpaAqCapAdd==='function'?kpaAqCapAdd(y):0))*fEcoK(y)); } /* new Asia-quota cap; the players' association talks can move it one step (68b_kpa, 12-16) */
+/* Asia-quota places per club in season y (default sponSeason): 1, or 0..2 after players' association talks (68b_kpa, 12-16). The only reader of the count */
+function asiaMax(y){ return 1+(typeof kpaAqNAdd==='function'?kpaAqNAdd(y):0); }
 /* 아시아쿼터 재계약 상한: 신규는 20만 달러. 재계약은 직전 연봉+10만 달러, 또는 20만+10만×KBO에서 뛴 시즌 수 가운데 큰 쪽(KBO 2026 아시아쿼터 규정, 유저 제보 11-07·11-14) */
 function asiaReCap(p){ if(!(p&&p.foreign==='아시아'&&p.team!=null))return asiaCap(); const k=p.kept, b=k&&k.base!=null&&k.y===(G.contract&&!G.contract.done?G.contract.y:G.year)?k.base:(p.sal||0); const n=new Set((p.hist||[]).filter(h=>h&&h.src!=='import'&&!h.y2&&(h.lvl==='1군'||h.lvl==='2군')&&h.y<(G.contract&&!G.contract.done?G.contract.y:G.year)+0).map(h=>h.y)).size; const st=rule('asiaReSignStepUsd'); return Math.max(asiaCap(),b+Math.round(st*USD*fEcoK()),asiaCap()+Math.round(n*st*USD*fEcoK())); } /* 카페 11-14: KBO 문구('매년 10만 달러씩 상향 가능')를 연차 상한으로도 읽는다. 직전 연봉+10만과 20만+10만×KBO 연차 중 큰 쪽(20→30→30→50 허용) */ /* 같은 겨울 해외 제안 잔류로 이미 올린 연봉을 다시 기준으로 쓰지 않는다(검수 11-09a: 한 겨울 두 번 인상) */
 /* 외국인 선수 한 명이 총액 한도에 차지하는 금액: 보장 연봉 + 아직 유효한 인센티브(신규·재계약·화면이 모두 이 계산을 쓴다) */

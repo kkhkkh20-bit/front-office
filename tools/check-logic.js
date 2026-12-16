@@ -42950,6 +42950,37 @@ T('[12-16 학교 이름] 에디터 학교 이름: 보이는 이름만 바뀌고(
   const g=JSON.parse(JSON.stringify(G)); ok(g.schAlias&&g.schAlias[n]==='한빛고','저장에 남음');
   const r3=edrSchName(n,''); ok(!r3.err&&schNm(n)===n&&!(n in G.schAlias),'빈 칸=원래 이름 '+JSON.stringify(r3)); edrSchName(u,u); ok(schNm(u)===u&&!G.schAlias,'원래 이름 넣으면 되돌림, 별칭 없으면 필드 삭제');
   ok(!G.edited&&(G.editLog||[]).every(x=>x.k==='cosm'),'기록은 편집 표시 없음'); delete G.schAlias; ok(schNm(n)===n&&schNmTxt(n)===n,'옛 저장(필드 없음) 그대로'); ok(__rngCalls()===rng,'본 난수 그대로'); });
+T('[12-16 선수협 안건] 포스팅 자격 단축: 두 번 무산된 뒤에만, 평생 한 번, 구단 쪽 반대로 확률 낮음, 2시즌 뒤 겨울부터 6년. 주 난수 없음',()=>{ fresh(); delete G.kpa; ok(postSvc()===POST_SVC&&POST_SVC===7&&kpaPostCut()===0,'선수협 없이 규정이 바뀜');
+  const S=KPA1203(); ok(kpaNegP(S,'post')===0,'첫 협상부터 단축 가능'); S.fails.post=2; const p1=kpaNegP(S,'post'); ok(p1>0&&p1<=.2,'확률 '+p1);
+  if(G.assoc&&G.assoc.head){ const st0=G.assoc.head.stance; G.assoc.head.stance='tight'; const a=kpaNegP(S,'post'); G.assoc.head.stance='grow'; const b=kpaNegP(S,'post'); G.assoc.head.stance=st0; ok(a<=b,'긴축형 협회장이 더 반대해야 함 '+a+' '+b); }
+  const r0=__rngCalls(), y0=G.year; let got=null, fail=0; for(let i=0;i<80&&!got;i++){ G.year=y0+i; S.cd.talks=null; S.agenda=[{k:'post',y:G.year}]; S.postCut=null; S.fails.post=2; const r=kpaTalks(); const x=r.find(q=>q.k==='post'); ok(x&&typeof x.ok==='boolean','결과 형식'); if(x.ok)got=G.year; else { ok(S.fails.post===3&&!S.postCut,'무산 처리'); fail++; } }
+  ok(got!=null&&fail>0,'타결·결렬 둘 다 나와야 함 '+got+' '+fail); ok(__rngCalls()===r0,'주 난수 사용 '+(__rngCalls()-r0));
+  ok(S.postCut&&S.postCut.from===got+2&&S.fails.post===0,'적용 시즌 '+JSON.stringify(S.postCut)); ok(G.news.some(x=>/포스팅 자격 1년 단축 합의/.test(x.b||x.body||'')||/포스팅 자격 1년 단축/.test(x.t)),'기사 없음');
+  G.year=got+1; ok(postSvc()===7,'시행 전에 적용'); G.year=got+2; ok(postSvc()===6,'시행 뒤 미적용');
+  const p=domestic(G.user).find(q=>!q.foreign&&!ovsBeen(q)&&!milServing(q)); const rl=G.rolled, d0=G.day, sv=p.svc; G.rolled=G.year; G.day=KD(11,10); p.svc=5; ok(/서비스 6년이 지나야/.test(postApplyWhy(p,G.user)),'5년차 신청 '+postApplyWhy(p,G.user)); p.svc=6; ok(!/서비스/.test(postApplyWhy(p,G.user)),'6년차가 막힘 '+postApplyWhy(p,G.user)); p.svc=sv; G.rolled=rl; G.day=d0;
+  kpaAgendaSet(S); ok(!S.agenda.some(a=>a.k==='post'),'두 번째 단축 안건'); G.year=y0; delete G.kpa; ok(postSvc()===7,'원상'); });
+T('[12-16 선수협 안건] 아시아 쿼터: 선수협은 축소·동결, 구단은 확대. 한 번에 한 칸(인원 0~2, 상한 ±10만 달러), 2시즌 뒤부터. 영입 검사·AI 재계약 정리. 주 난수 없음',()=>{ fresh(); delete G.kpa; const y0=G.year; ok(asiaMax(y0+3)===1&&asiaCap(y0+3)===Math.round(ASIA_CAP*fEcoK(y0+3))&&asiaCap()===Math.round(ASIA_CAP*fEcoK()),'선수협 없이 규정이 바뀜');
+  const S=KPA1203(); const r0=__rngCalls(); const seen={'-1':0,'0':0,'1':0}; for(let i=0;i<90;i++){ G.year=y0+i; S.cd.talks=null; S.agenda=[{k:'aq',y:G.year}]; delete S.aqLv; S.aqHold=0; S.fails.aq=0; const r=kpaTalks(); const x=r.find(q=>q.k==='aq'); ok(x&&!x.club,'결과 형식');
+    seen[x.lv]++; if(x.lv===-1)ok(x.ok===true&&S.aqLv[G.year+2]===-1,'축소'); else if(x.lv===1)ok(x.ok===false&&S.aqLv[G.year+2]===1&&S.fails.aq===1,'확대'); else ok(x.ok===null&&!S.aqLv&&S.aqHold===1,'동결'); }
+  ok(seen[-1]>0&&seen[0]>0&&seen[1]>0,'축소·동결·확대 모두 나와야 함 '+JSON.stringify(seen)); ok(seen[0]>seen[-1]&&seen[0]>seen[1],'동결이 가장 흔해야 함 '+JSON.stringify(seen)); ok(__rngCalls()===r0,'주 난수 사용 '+(__rngCalls()-r0));
+  G.year=y0; const y=y0;
+  S.aqLv={[y+2]:-1}; ok(asiaMax(y+1)===1&&asiaCap(y+1)===Math.round(ASIA_CAP*fEcoK(y+1)),'시행 전에 적용'); ok(asiaMax(y+2)===1&&asiaCap(y+2)===Math.round((ASIA_CAP-10*USD)*fEcoK(y+2)),'상한 한 단계 축소 '+asiaCap(y+2));
+  S.aqLv={[y+2]:-2}; ok(asiaMax(y+2)===0,'인원 0'); S.aqLv={[y+2]:1}; ok(asiaMax(y+2)===1&&asiaCap(y+2)===Math.round((ASIA_CAP+10*USD)*fEcoK(y+2)),'상한 확대'); S.aqLv={[y+2]:2,[y+5]:1}; ok(asiaMax(y+2)===2&&asiaMax(y+5)===1&&asiaMax(y+9)===1,'시즌별 단계');
+  S.aqLv={[y]:-2}; ok(kpaNegP(S,'aq')===0,'0명인데 더 축소'); kpaAgendaSet(S); ok(!S.agenda.some(a=>a.k==='aq'),'0명인데 안건'); for(let i=0;i<40;i++){ G.year=y0+i; S.cd.talks=null; S.agenda=[{k:'aq',y:G.year}]; S.aqLv={[y0]:-2}; S.aqHold=0; const x=kpaTalks().find(q=>q.k==='aq'); ok(x.lv>=-2&&x.lv<=-1,'하한 '+x.lv); }
+  for(let i=0;i<40;i++){ G.year=y0+i; S.cd.talks=null; S.agenda=[{k:'aq',y:G.year}]; S.aqLv={[y0]:2}; S.aqHold=4; ok(kpaAqClubP(S)===0,'2명인데 구단 확대 확률'); const x=kpaTalks().find(q=>q.k==='aq'); ok(x.lv<=2&&x.lv>=1,'상한 '+x.lv); }
+  ok(kpaAqClubP(Object.assign({},S,{aqLv:{},aqHold:0}))>=KPA_AQ_CLUB-.03&&kpaAqClubP(Object.assign({},S,{aqLv:{},aqHold:9}))<=.35,'구단 확률 범위');
+  G.year=y0; let raised=0; for(let i=0;i<60;i++){ G.year=y0+i; S.cd.talks=null; S.agenda=[{k:'rest',y:G.year}]; S.aqLv={}; const x=kpaTalks().find(q=>q.k==='aq'); if(x){ raised++; ok(x.club&&x.lv>=0,'구단 발의는 확대·동결만 '+x.lv); } } ok(raised>0&&raised<40,'구단 발의 횟수 '+raised); G.year=y0;
+  /* signing check and the AI re-sign trim read asiaMax */
+  const sy=sponSeason(), ai=G.teams.find(t=>t.id!==G.user&&foreignOf(t.id).some(p=>p.foreign==='아시아')); const q=withRng(rngHash('t1216aq'),()=>newForeign('아시아'));
+  S.aqLv={[sy]:-2}; ok(/아시아쿼터가 없습니다/.test(foreignCheck(G.teams.find(t=>t.id!==G.user).id,q,-1)||''),'0명인데 영입 가능 '+foreignCheck(G.teams.find(t=>t.id!==G.user).id,q,-1));
+  ok(!!ai,'아시아 쿼터 선수가 있는 AI 구단 없음'); if(ai){ S.aqLv={[sy]:2}; ok(!/아시아쿼터는|아시아쿼터가 없습니다/.test(foreignCheck(ai.id,q,-1)||''),'2명 자리인데 막힘 '+foreignCheck(ai.id,q,-1)); S.aqLv={}; ok(/아시아쿼터는 1명까지/.test(foreignCheck(ai.id,q,-1)||''),'1명 자리 '+foreignCheck(ai.id,q,-1));
+    const a=foreignOf(ai.id).find(p=>p.foreign==='아시아'); a.fCtY=y0+1; a.fMulti=y0+1; S.aqLv={[y0+1]:-2}; ok(fAqTrim(ai.id,y0+1)===0&&a.team===ai.id,'2년 계약 중인데 정리'); delete a.fMulti; ok(fAqTrim(G.user,y0+1)===0,'우리 구단은 재계약 화면에서');
+    S.aqLv={}; ok(fAqTrim(ai.id,y0+1)===0&&a.team===ai.id,'합의 없이 정리'); S.aqLv={[y0+1]:-2}; ok(fAqTrim(ai.id,y0+1)===1&&!foreignOf(ai.id).includes(a),'0명인데 재계약 유지'); }
+  dropP(q.id); delete G.kpa; ok(asiaMax(y0+5)===1,'원상'); });
+T('[12-16 선수협 안건 옛 저장] 새 필드가 없는 저장은 그대로(포스팅 7년·아시아 쿼터 1명), 깨진 필드 정리는 멱등이고 난수 없음 [11-09b]',()=>{ fresh(); const S=KPA1203(); delete S.postCut; delete S.aqLv; delete S.aqHold; const r0=__rngCalls();
+  const j0=JSON.stringify(G.kpa); kpaMigrate(); ok(JSON.stringify(G.kpa)===j0,'옛 저장에 필드를 만듦'); ok(postSvc()===7&&asiaMax()===1&&asiaCap()===Math.round(ASIA_CAP*fEcoK()),'옛 저장 규정이 바뀜');
+  S.postCut='x'; S.aqLv={2030:5,abc:1,2031:'q',2032:-1.4}; S.aqHold='z'; kpaMigrate(); ok(S.postCut===null&&JSON.stringify(S.aqLv)==='{"2030":2,"2032":-1}'&&S.aqHold===undefined,'정리 '+JSON.stringify([S.postCut,S.aqLv,S.aqHold])); const j1=JSON.stringify(G.kpa); kpaMigrate(); ok(JSON.stringify(G.kpa)===j1,'멱등 아님');
+  S.aqLv=[1]; kpaMigrate(); ok(S.aqLv===undefined,'배열 정리'); ok(__rngCalls()===r0,'난수'); delete G.kpa; kpaMigrate(); ok(G.kpa===undefined&&postSvc()===7&&asiaMax()===1,'없는 상태를 만듦'); });
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;

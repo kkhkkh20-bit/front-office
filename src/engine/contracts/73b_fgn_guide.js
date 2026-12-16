@@ -54,7 +54,7 @@ function fgnSlots(tid=G.user){
   const C=G.contract;
   const re=tid===G.user&&C&&!C.done&&C.y!=null?fReCapInfo():null;
   const cap=re?.cap??fCap(tid),tot=re?.tot??sum(yb.map(fCommit));
-  return {yb:re?.n??yb.length,ybMax:re?.max??fMaxYB(tid),as:fs.filter(p=>p.foreign==='아시아').length,
+  return {yb:re?.n??yb.length,ybMax:re?.max??fMaxYB(tid),as:fs.filter(p=>p.foreign==='아시아').length,asMax:asiaMax(),
     room:Math.max(0,cap-tot),cap,tot,renewing:!!re};
 }
 const fgnUsd=v=>`${Math.round(mvAdj(v)/USD)}만 달러`;
@@ -63,14 +63,14 @@ function fgnAlertDaily(){ if(WORLD_BUILD||G.unemp||G.user==null||!G.cal)return 0
   if(!A.seen){ A.seen=fgnAgIds(); A.seenD=d; }
   /* market open */
   if(!A.open&&(per==='off'||per==='pre')&&foreignOpen()&&d>=at('open')){ A.open=d; const S=fgnSlots();
-    fgnMail('open','운영팀','외국인 선수 시장이 열렸습니다',`오늘부터 외국인 선수 재계약 협상과 새 영입 협상을 할 수 있습니다.\n\n· 지금 자리: 외국인 ${S.yb}/${S.ybMax} · 아시아쿼터 ${S.as}/1 · 남은 총액 한도 ${fgnUsd(S.room)}\n· 재계약 마감 ${dmd(at('re'))} · 캠프 합류 ${dmd(at('camp'))}(뒤에 계약하면 남은 캠프 일수만큼만 캠프 효과)\n· 해외 영입 문의는 이번 겨울 시장 동안 ${OVQ.per}번까지\n\n외국인 시장 맨 위 일정 막대에서 단계마다 할 수 있는 일을 볼 수 있습니다.`); n++; }
+    fgnMail('open','운영팀','외국인 선수 시장이 열렸습니다',`오늘부터 외국인 선수 재계약 협상과 새 영입 협상을 할 수 있습니다.\n\n· 지금 자리: 외국인 ${S.yb}/${S.ybMax} · 아시아쿼터 ${S.as}/${S.asMax} · 남은 총액 한도 ${fgnUsd(S.room)}\n· 재계약 마감 ${dmd(at('re'))} · 캠프 합류 ${dmd(at('camp'))}(뒤에 계약하면 남은 캠프 일수만큼만 캠프 효과)\n· 해외 영입 문의는 이번 겨울 시장 동안 ${OVQ.per}번까지\n\n외국인 시장 맨 위 일정 막대에서 단계마다 할 수 있는 일을 볼 수 있습니다.`); n++; }
   /* weekly agent-offer bundle, Nov 15 ~ Mar 1 */
   const b0=at('eo'), bEnd=dnum(fgnCy(),3,1);
   if(d>=b0&&d<=bEnd&&(d-b0)%7===0&&!A.wk[d]){ A.wk[d]=1; const seen=new Set(A.seen), cur=fgnAgIds(), nw=cur.filter(id=>!seen.has(id)).map(id=>G.players[id]).filter(Boolean); A.seen=cur; A.seenD=d;
     if(nw.length){ const top=nw.slice().sort((a,b)=>(b.ask||0)-(a.ask||0)).slice(0,5), open=foreignOpen();
       fgnMail('wk','스카우트팀',`이번 주 에이전트 제안 ${nw.length}명`,`지난 한 주 에이전트가 제안한 외국인 후보 ${nw.length}명이 시장에 나왔습니다(일반 ${nw.filter(q=>q.foreign==='용병').length} · 아시아쿼터 ${nw.filter(q=>q.foreign==='아시아').length}).${open?'':` 계약 협상은 ${dmd(at('open'))}부터이고, 지금은 보고 관찰 명단에 올릴 수 있습니다.`}\n\n${top.map(q=>`· ${q.name}(${posLabel(q)}, ${q.age}세 · ${q.prevLvl||'-'} · 요구 ${Math.round(q.ask/USD)}만 달러)`).join('\n')}${nw.length>top.length?`\n· 외 ${nw.length-top.length}명`:''}`); n++; } }
   /* camp -14 days with an empty slot (sent once; waits while every slot is filled) */
-  const cp=at('camp'); if(!A.camp&&per==='pre'&&d>=cp-14&&d<cp){ const S=fgnSlots(), e=[]; if(S.yb<S.ybMax)e.push(`외국인 ${S.ybMax-S.yb}자리`); if(S.as<1)e.push('아시아쿼터 1자리');
+  const cp=at('camp'); if(!A.camp&&per==='pre'&&d>=cp-14&&d<cp){ const S=fgnSlots(), e=[]; if(S.yb<S.ybMax)e.push(`외국인 ${S.ybMax-S.yb}자리`); if(S.as<S.asMax)e.push(`아시아쿼터 ${S.asMax-S.as}자리`);
     if(e.length){ A.camp=d; fgnMail('camp','운영팀',`캠프 합류까지 ${cp-d}일 · 외국인 자리가 비어 있습니다`,`스프링캠프가 ${dmd(cp)}에 시작합니다. 아직 비어 있는 자리: ${e.join(' · ')}.\n\n캠프 시작 뒤에 계약한 선수는 남은 캠프 일수만큼만 캠프 효과를 받습니다. 남은 총액 한도 ${fgnUsd(S.room)}.`); n++; } }
   /* replacement deadline -7 days */
   const dl=at('dl'); if(!A.repl&&per==='season'&&d>=dl-7&&d<=dl){ A.repl=d; const a=fReplLeft(G.user,'용병'), b=fReplLeft(G.user,'아시아');
