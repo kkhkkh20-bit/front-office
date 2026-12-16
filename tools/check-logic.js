@@ -40899,6 +40899,31 @@ T('[12-16 스태프 능력치] coachToolMult 범위 .85~1.18 유지: 지도값(c
   } finally { C.forEach((c,i)=>{ c.ab=keep[i]; }); }
   ok(__rngCalls()===r0,'주 난수 변화');
 });
+T('[모교 성장] 주전과 수상, 미국 진출, 전통과 성적 하락, 모교 발전기금 정산',()=>{
+  fresh();const {s,n,y,J}=schoolOffice1215(12,1);hsoStart(G.day);
+  const p=Object.values(G.players).find(x=>!x.foreign&&!x.prospect&&x.team!=null&&!x.isP);
+  p.hs4School=n;p.hs4Grad=y-15;p.aw=[y+' MVP',y+' 골든글러브(포수)'];
+  p.hist=[{lvl:'1군',pa:200,y:y-1},{lvl:'1군',pa:100,y:y-1}];
+  ok(hsLinePlayer(p).join()==='1,4','이적 기록 합산, 중복 수상 제한');
+  ok(hsLinePlayer({...p,hist:[{lvl:'2군',pa:500,y}],aw:[]}).join()==='0,0','2군 제외');
+  const base=__rngCalls();
+  amSupportBook(s).debuts=[{id:p.id}];
+  G.abroad=[{id:p.id,y,lg:'MLB',pj:JSON.stringify({hs4School:n})}];
+  const bits=hsPrestigeAll(true)[n];
+  ok(bits[8]>=2&&bits[9]>=1&&bits[10]>=4&&bits[11]===4,'동문 실적 '+bits);
+  const row=[85,...Array(13).fill(0)];
+  s.hsLine={score:85,y:y-1,years:4,best:85};
+  hsLineClose(y,{[n]:row});hsLineClose(y,{[n]:row});
+  ok(s.hsLine.years===5&&hsLineTier(s,85)===4,'명문 승격은 연 1회');
+  const old={...s,hsLine:{...s.hsLine,y:y-1},local:null,localPast:[]};
+  const carry=hsLineParts(old,32,0,0,false);
+  ok(carry[4]===5&&32+sum(carry)===81,'전통 보존과 연간 하락 제한');
+  G.abroad=[];delete G.schDonK;schDonScan();
+  p.faC=true;p.lastFA=y;p.cyrs=5;p.sal=4000;delete G.schDonK['fa'+p.id+':'+y];
+  const cash=J.bud;schDonScan();schDonScan();
+  ok(J.bud===cash+300&&s.don[0].pid===p.id&&J.desk.some(x=>x.pid===p.id&&x.title.includes('15년')),'발전기금과 기사 한 번');
+  ok(base===__rngCalls(),'주 난수 보존');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;

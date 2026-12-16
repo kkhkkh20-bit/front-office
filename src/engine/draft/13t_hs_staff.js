@@ -30,7 +30,7 @@ function hsoName(key,names,taken){
 }
 function hsoLocalCoach(s,r,slot,taken){
   const id='hsoc'+rngHash(s.n,r,slot), nm=hsoName(id,GN,taken);
-  return {id,nm,r,a:29+Math.floor(hsqU('oa',id)*23),dv:slot==='base'?45:43+Math.floor(hsqU('od',id)*23),y0:G.year};
+  return {id,nm,r,a:29+Math.floor(hsqU('oa',id)*23),dv:slot==='base'?45:43+Math.floor(hsqU('od',id)*23)+(hsoOn()?2*hsLineTier(s,hsPrestige(s.n)):0),y0:G.year};
 }
 function hsoCrew(s){
   if(s?.hso?.a)return s.hso.a;
