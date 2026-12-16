@@ -192,6 +192,18 @@ function ibBday(){ if(!G||G.unemp||(G.cfg&&G.cfg.bdayOff)||typeof bdIsDay!=='fun
   return `<span class="ibx-bd" title="${esc(L.map(([k,p])=>`${p.name} ${k?dmd(G.day-k):'오늘'} 생일 · 만 ${manAge(p,G.day-k)}세`).join('\n'))}">${L[0][0]?'생일':'오늘 생일'} · ${L.slice(0,2).map(one).join(', ')}${L.length>2?` 외 ${L.length-2}명`:''}</span>`; }
 /* 소식함 두 칸(목록 | 본문): PC(980px+)와 함께 폴더블을 펼친 화면·태블릿처럼 폭 720px·높이 560px 이상이면 나눈다(카페 11-23 리아네트). 가로로 눕힌 휴대폰(높이 400px 안팎)은 한 칸 그대로 */
 function ibWide(){ return wide()||(typeof matchMedia!=='undefined'&&matchMedia('(min-width:720px) and (min-height:560px)').matches); }
+/* cafe 12-16: before spring camp the year's draftees were easy to miss under the pending mail. One read-only card, three weeks before camp
+   to the end of camp: each rookie with where the manager has him (2군 선발 수업 / 1군·2군 + position) and links to the player and his 육성 tab.
+   Pure read; nothing is stored. */
+function ibRookieList(){ if(G.unemp||!G.cal||G.cal.camp==null)return []; if(G.day<G.cal.camp-21||G.day>(G.cal.campEnd??G.cal.camp))return [];
+  return playersOf(G.user).filter(p=>p.draft&&p.draft.tid===G.user&&p.draft.y===G.year-1&&!p.ys).sort((a,b)=>(a.draft.rd||0)-(b.draft.rd||0)||(a.draft.no||0)-(b.draft.no||0)); }
+function ibRookieCard(){ const L=ibRookieList(); if(!L.length)return ''; let d=null; try{ d=depth(G.user); }catch(e){}
+  const one=new Set(d?[...(d.start||[]),...(d.sp||[]),...(d.pen||[]),...(d.bench||[])].map(p=>p.id):[]);
+  const where=p=>{ if(p.isP&&rpPlanOf(G.user,p)==='sp2')return '2군 선발 수업'; return `${one.has(p.id)?'1군':'2군'} ${posLabel(p)}`; };
+  const used=cpIds(G.user).length;
+  return `<section class="card ibx-rk"><div class="ui-bar"><h3>올해 지명한 신인 ${L.length}명 합류</h3>${hiI('지난 드래프트에서 뽑은 선수들이 캠프를 앞두고 있습니다. 감독이 정한 자리와 육성 계획을 확인해 보세요. 캠프가 끝나면 이 카드는 사라집니다.')}</div>
+    <ul class="ibx-rk-l">${L.map(p=>`<li><button class="lnk" data-a="player" data-v="${p.id}"><b>${esc(p.name)}</b></button><span class="small muted">${p.draft.rd?p.draft.rd+'라운드':'1차'} · ${esc(where(p))}${p.tw&&p.tw.m==='two'?' · 이도류':''}</span><button class="btn small" data-a="rkDev" data-v="${p.id}">육성 보기</button></li>`).join('')}</ul>
+    <p class="small muted">핵심 유망주 지정 ${used}/${CP_N}자리 사용</p></section>`; }
 function inboxView(){
   const f=ibFilterKey();
   const list=ibList(f); const unread=ibDailyRows().filter(ibUnr).length; const need=ibNeedList().length;
@@ -201,7 +213,7 @@ function inboxView(){
   /* PC: 분류 탭은 맨 위 줄(inboxSubRow, 사용자 11-17 "한단계위로") */
   /* owner 12-04 ("탭에 들어갈 내용이 아니야. 소식함 옵션에"): no tool line above the list and nothing in the shell row. 지난 날짜 접기 · 보낸이 · 읽지 않음만 · 모두 읽음 sit in one
      옵션 ▾ menu at the top-right of the mail list; 결정할 일 is the right-pane card on PC and the first menu item on phones */
-  let bar=fmOn()?'':`<div class="ibx-bar"><div class="ibx-tabs" role="tablist">${ibTabBtns(f,cnt)}</div></div>`; bar+=ibPriorityRow(); UI._ibOptDays=days.length; UI._ibOptFold=foldN; UI._ibOptUnread=unread;
+  let bar=fmOn()?'':`<div class="ibx-bar"><div class="ibx-tabs" role="tablist">${ibTabBtns(f,cnt)}</div></div>`; bar+=ibPriorityRow()+ibRookieCard(); UI._ibOptDays=days.length; UI._ibOptFold=foldN; UI._ibOptUnread=unread;
   const DL=ibDecideList(); /* 12-06 (cafe): 결정할 일 and 모두 읽음 are two visible buttons next to 옵션 (phone and PC); the rest stays in the menu */
   const quick=`${DL.length?`<button type="button" class="ibx-q ibx-q-dec" data-a="ibDecideGo" title="결정이 필요한 소식으로">결정할 일 ${DL.length}건${ibDue(DL[0])!=null?` · D-${Math.max(0,ibDue(DL[0])-G.day)}`:''}</button>`:''}${(UI._ibOptDays||0)>1?`<button type="button" class="ibx-q ibx-q-fold" data-a="ibFoldOld" title="${UI._ibOptFold?'현재 목록의 날짜를 모두 펼칩니다':'최신 날짜만 펴 두고 지난 날짜를 접습니다'}">${UI._ibOptFold?'날짜 펼치기':'날짜 접기'}</button>`:''}${unread>0?`<button type="button" class="ibx-q ibx-q-all" data-a="readAll" title="안 읽은 소식을 모두 읽음으로">모두 읽음</button>`:''}`; /* owner 12-14: date folding visible next to 모두 읽음 */
   const active=[UI.mfFrom,UI.mfUnread?'안 읽음':''].filter(Boolean).join(' · ');
@@ -326,3 +338,4 @@ function ibOptItems(){ const f=ibFilterKey(), L=ibFromList(f).slice(0,12), cur=U
   it.push({sep:1,l:'보낸이'},{a:'mfFrom',v:'',l:'모든 보낸이',on:!cur},...L.map(([k,n])=>({a:'mfFrom',v:k,l:`${k} ${n}`,on:cur===k})));
   if(cur&&!L.some(x=>x[0]===cur))it.push({a:'mfFrom',v:cur,l:cur,on:true});
   return it; }
+

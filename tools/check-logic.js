@@ -85,6 +85,9 @@ globalThis.__obsUiSrc=()=>{
 };
 globalThis.__sc659CompareSrc=()=>{const R=path.join(__dirname,'..','src/ui')+'/',a=fs.readFileSync(R+'draft/32_amateur_view.js','utf8'),b=fs.readFileSync(R+'staff/33d_obs_watch.js','utf8');return 'function draftPool(){return (G.draftClass||[]).map(id=>G.players[id]).filter(p=>p&&p.prospect&&p.team==null);}'+'\n'+a.slice(a.indexOf('function amRecYear('),a.indexOf('function amPlyPage('))+'\n'+b.slice(b.indexOf('function obsRecVsEval('),b.indexOf('function obsDetail('))+'\n;({obsRecVsEval})';};
 globalThis.__psBracketReviewSrc=()=>{const s=fs.readFileSync(process.env.PS_BRACKET_UI||path.join(__dirname,'..','src/ui/league/16_league.js'),'utf8');return "const UI={}; const esc=s=>String(s).replace(/[&<>\"]/g,''); const spoilG=()=>G._bracketHidden||null; const badge=(t,z)=>'<i data-t='+t+'></i>'; const tpal=()=>['red','white','black']; const champTrophyImg=()=>''; const optRow=(a,v,opts)=>{if(a==='psY')UI.psOptions=opts;return '';}; const v3=()=>''; const hiI=()=>''; const standOrder=()=>({order:G.ps?.order||G.history[0]?.order||[],live:false}); "+s.slice(s.indexOf('function psLadder('),s.indexOf('/* ===== 시즌 구간',s.indexOf('function psLadder('))>0?s.indexOf('/* ===== 시즌 구간',s.indexOf('function psLadder(')):s.indexOf('/* 순위·가을야구 규칙',s.indexOf('function psLadder(')))+"\n;({UI,psLadder,psBracket,bkData,bkSeries,bkGames,bkHid,bkDet,bkYears,psYearOf,psl2S:typeof psl2S==='function'?psl2S:null,psLg2Data:typeof psLg2Data==='function'?psLg2Data:null})";};
+/* two-league plan stage 5 (restored 12-16: lost in the deploy-batch merge): the bracket region plus the side-screen readers (home card, inbox ladder, club postseason page) with light stubs */
+globalThis.__ps5Src=()=>{const rd=rel=>fs.readFileSync(path.join(__dirname,'..',rel),'utf8'),cut=(s,a,b)=>{const i=s.indexOf(a);if(i<0)throw new Error('ps5 slice '+a);const j=s.indexOf(b,i);return s.slice(i,j<0?undefined:j);},b=__psBracketReviewSrc(),ib=rd('src/ui/media/19_inbox.js'),cl=rd('src/ui/finance/35_club.js'),hm=rd('src/ui/home/06_home_workspace.js'),lh=rd('src/ui/league/04_league_helpers.js');
+  return "const bgHero=(k,h)=>h, compMark=()=>'', trophyImg=()=>'';\n"+cut(lh,'function hiddenRegularTie(','function stRank(')+'\n'+b.slice(0,b.lastIndexOf('\n;({'))+'\n'+cut(ib,'function ibPsLadderLg2(','/* 분류 탭 버튼')+'\n'+cut(cl,'function psBodyLg2(','function resultBody()')+'\n'+cut(hm,'function psMainDataLg2(','function psMainCard(')+"\n;({UI,psLadder,psLg2Data,psLg2Pub,psl2S,psl2Name,psBracket,ibPsLadderLg2,psBodyLg2,psMainDataLg2})";};
 
 globalThis.__ib1128Src=()=>"const window={addEventListener(){}},document={addEventListener(){}};const UI={open:{},mf:'all'},esc=x=>String(x??''),badge=()=>'',spoilG=()=>null,mailStatus=m=>globalThis.__ms1128?globalThis.__ms1128(m):null;"+fs.readFileSync(path.join(__dirname,'..','src/ui/media/19_inbox.js'),'utf8')+"\n;({UI,ibUnr,ibUnreadOrder,ibPinned})";
 globalThis.__psSpoilerReviewSrc=()=>{const read=(kind,rel)=>fs.readFileSync(path.join(__dirname,'..',rel),'utf8'),i=read('inbox','src/ui/media/19_inbox.js'),p=read('player','src/ui/players/39_player_sheet.js'),c=read('calendar','src/ui/league/27_calendar.js'),l=read('league','src/ui/league/16_league.js');const first=c.indexOf('function calGames(')>=0?c.indexOf('function calGames('):c.indexOf('function calGame(');return "const window={addEventListener(){}},document={addEventListener(){}};const UI={open:{},mf:'all'},esc=x=>String(x??''),badge=()=>'',mailStatus=()=>null,calEvents=()=>[],promoBox=()=>'',spoilG=()=>G._ps709Hidden||null;"+i+'\n'+p.slice(p.indexOf('function psTable('),p.indexOf('/* 통산 기록 범위'))+'\n'+p.slice(p.indexOf('function spoilMaskKeys('),p.indexOf('/* 창을 다시 그려도 키보드'))+'\n'+c.slice(first,c.indexOf('function calView('))+'\n'+c.slice(c.indexOf('function calDetail('),c.indexOf('/* 다가오는 주요 일정'))+'\n'+l.slice(l.indexOf('function standRules('),l.indexOf('function standFm('))+"\n;({UI,mailFilter,mailCard,ibNeedList,ibUnreadOrder,spoilMask,psTable,calGame,calDetail,standRules})";};
@@ -42953,6 +42956,14 @@ T('[12-16 학교 이름] 에디터 학교 이름: 보이는 이름만 바뀌고(
 T('[12-16 프런트 연장] 단장이 프런트 팀장·팀원 계약을 1~2년 연장할 수 있다(최대 3년, 한 해 한 번, 연 3% 인상, 은퇴 직전 불가, 메인 난수 없음)',()=>{ fresh(); delete G.frt; frtInit(); const d='pr'; const c=G.frt.mkt[0]; ok(frtHire(d,'h',c.id,1)==='','팀장 영입 실패');
   const r0=__rngCalls(), s0=c.sal; ok(frtExtend(d,'h',2)==='','2년 연장 실패'); ok(c.yrs===3&&c.extY===G.year&&c.sal>=s0,'연장 결과 '+c.yrs+' '+c.sal+' '+s0); ok(/올해 이미/.test(frtExtend(d,'h',1)),'한 해 두 번 연장됨');
   c.extY=G.year-1; ok(/최대 3년/.test(frtExtend(d,'h',1)),'3년 넘게 연장됨'); c.yrs=1; c.age=FRT_RET-2; ok(/은퇴/.test(frtExtend(d,'h',1)),'은퇴 직전 연장됨'); ok(/사람이 없/.test(frtExtend(d,'s',1)),'빈 자리 연장됨'); ok(__rngCalls()===r0,'메인 난수를 씀'); });
+/* two-league plan stage 6 (records and careers): archived seasons read by their own format; renamed leagues; manager postseason recount runs twice the same */
+const S6HIST=()=>{ const W=S2WORLD(), {M,N,k,order}=W, U=G.user, y=G.year, cp=()=>order.map(o=>({...o})), lgN=[lg2Name(0),lg2Name(1)];
+  const single={y:y-3,order:cp(),champ:N[1],runner:N[0],ps:{y:y-3,wc:[order[3].tid,order[4].tid,1,0],spo:[order[2].tid,order[3].tid,3,1],po:[order[1].tid,order[2].tid,3,1],ks:[N[1],N[0],4,2]}};
+  const cs={y:y-2,order:cp(),champ:W.ps.champ,runner:W.ps.runner,ps:{y:y-2,...JSON.parse(JSON.stringify(W.ps)),...lgSnap()}};
+  const SD=[]; SD[k]=[M[0],M[1],M[3],M[4]]; SD[1-k]=[N[0],N[3],N[1],N[2]];
+  const dv={y:y-1,order:cp(),champ:N[0],runner:M[0],ps:{y:y-1,lg2:1,dv:1,lgN,seedsL:SD,dw1:[N[1],N[2],2,0],dw2:[N[3],N[1],2,1],dw3:[M[3],M[4],2,0],dw4:[M[1],M[3],2,0],lc0:[N[0],N[3],4,1],lc1:[M[0],M[1],4,2],ks:[N[0],M[0],4,3]}};
+  if(k===0){ /* keep the second-league series keys on the second league */ dv.ps.dw1=[M[3],M[4],2,0]; dv.ps.dw2=[M[1],M[3],2,0]; dv.ps.dw3=[N[1],N[2],2,0]; dv.ps.dw4=[N[3],N[1],2,1]; dv.ps.lc0=[M[0],M[1],4,2]; dv.ps.lc1=[N[0],N[3],4,1]; }
+  G.history=[single,cs,dv]; return {...W,U,y,single,cs,dv,lgN}; };
 T('[12-16 양대리그 6단계] 단일·클라이맥스·지구제 시즌이 섞인 저장: 가을야구 횟수·정규(리그) 1위·구단 시즌 결과·단장 기록이 그 시즌 형식대로 나오고 단일 시즌 값은 예전 그대로 [양대리그] [기록]',()=>{
   const S=S6HIST(), {M,N,k,U,y,single,cs,dv}=S, X=N[3]; /* U: overall 8th, league 3rd (climax seed, not a division seed). X: overall 5th, league 4th */
   ok(!psQualified(single,U)&&psQualified(cs,U)&&!psQualified(dv,U),'사용자 진출 단일 X·클라이맥스 O·지구제 X '+[psQualified(single,U),psQualified(cs,U),psQualified(dv,U)]);
@@ -42996,6 +43007,23 @@ T('[12-16 양대리그 6단계] 단장 경력: 분리 시즌은 리그·리그 �
   ok(!myCPs(C.seas[0])&&myCPs(C.seas[1])&&myCLgTxt(C.seas[1])===seasonTxt(cs,U,8)&&myCLgTxt(C.seas[0])==='8위','옛 기록은 보관 시즌으로 '+myCLgTxt(C.seas[1]));
   ok(myCStats().ps===2,'통산 가을야구 '+myCStats().ps);
   fresh(); ok(!raceOn()&&!Object.keys(myCLg(G.user,null)).length&&!Object.keys(myCLg(G.user,{order:[],ps:{wc:[1,2]}})).length,'단일 리그는 필드 없음'); });
+T('[12-16 감독 약속 보직] 내부 해결 약속은 바로 보직에 반영된다(선발→불펜 요청, 두 번 해도 같음, 메인 난수 없음), 에이전트 FA 메일은 계약 표기와 같은 FA 자격(faLeft)을 쓴다',()=>{ fresh(); G.day=G.cal.open+20;
+  const sp=playersOf(G.user).find(p=>p.isP&&isSPr(p)); const r0=__rngCalls(); const t=reinfMove(sp,'불펜'); ok(rpPlanOf(G.user,sp)==='rp'&&sp.role==='RP'&&/불펜/.test(t),'불펜 약속이 보직에 반영되지 않음: '+t); ok(reinfMove(sp,'불펜')==='','같은 약속을 두 번 반영'); ok(reinfMove(playersOf(G.user).find(p=>!p.isP),'타선')==='','타자 약속은 라인업을 건드리지 않음'); ok(__rngCalls()===r0,'메인 난수를 씀');
+  for(const p of playersOf(G.user)){ p.svc=faSvc(p)-1; delete p.agentY; delete p.faC; p.lastFA=G.year; } ok(EVH.agent.check()==null,'재자격 기간 선수에게 올 시즌 뒤 FA 메일');
+  for(const p of playersOf(G.user))delete p.lastFA; const q=EVH.agent.check(); ok(!q||faLeft(q)===1,'메일 대상의 계약 표기가 올 시즌 뒤 FA가 아님'); });
+T('[12-16 무적 선수 로스터] 구단 칸이 소속 없음인 선수도 지명 이력·메이저 선호도·수비기록 줄이 건너뛰지 않고 들어간다 [12-16]',()=>{
+  globalThis.__seed(161216);buildWorld({lite:true,year:2027});
+  const b=rosterSetSimpleTemplate(2027), n='예무적', dob='1993-03-01';
+  b.선수=[['이름','생년월일','구단','포지션','투타','지명 연도','지명 구단','지명 방식','메이저 선호도'],[n,dob,'소속 없음','SP','우투우타',2012,'호수','신인 드래프트',10]];
+  b.기록=[];
+  b.수비기록=[RS_FIELD_HEADERS,[n,dob,2026,'호수','투수',30,25,'150.1'],[n,dob,2025,'호수','투수',28,24,'140']];
+  const res=rosterSetApply(b), p=Object.values(G.players).find(q=>q.name===n);
+  const errs=(res.errors||[]).concat(res.skipped||[]).map(x=>typeof x==='string'?x:JSON.stringify(x)).filter(x=>x.includes(n)||x.includes('한 명'));
+  ok(p&&p.team==null,'소속 없는 선수로 등록');
+  ok(!errs.length,'건너뛴 줄 없음: '+errs.slice(0,2).join(' / '));
+  ok(p&&(p.rsField||[]).length===2,'수비기록 2줄 반영');
+});
+
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;

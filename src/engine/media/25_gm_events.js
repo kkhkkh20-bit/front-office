@@ -157,7 +157,7 @@ const EVH={
        {l:'내부에서 해결하겠다',fx:'2군 유망주·백업을 올려 그 자리를 맡기겠다고 답합니다. 감독이 우리 선수단을 보고 맡길 선수가 있다고 보면 약속이 되고(30일 안에 그 선수가 그 자리를 맡으면 관계 개선), 없다고 보면 거절로 받아들여 관계가 내려갑니다.'}],{from:'감독실',data:{area:x.area},def:1}); },
     pick(e,i){ const m=G.mgr[G.user]; if(!m)return ''; if(i===0){ m.rel=clamp(m.rel+4,0,100); evFollow(30,'reinf',{ev:e.id,day:G.day,area:e.data.area,mid:m.id}); return '감독 관계 개선. 30일 안에 선수를 데려와야 합니다.'; }
       if(i===2){ const c=reinfInner(e.data.area,m); if(!c){ m.rel=clamp(m.rel-7,0,100); return `${m.name} 감독: "우리 선수단에 그 자리를 맡길 선수가 보이지 않습니다." 감독은 거절로 받아들였습니다. 감독 관계 악화.`; }
-        m.rel=clamp(m.rel+2,0,100); evFollow(30,'reinf',{ev:e.id,day:G.day,area:e.data.area,mid:m.id,inner:c.id}); return `${m.name} 감독: "${c.name}(${posLabel(c)})라면 맡겨 볼 만합니다. 30일 안에 그 자리에서 쓰겠습니다." 약속이 됐습니다.`; }
+        m.rel=clamp(m.rel+2,0,100); const mv=reinfMove(c,e.data.area); evFollow(30,'reinf',{ev:e.id,day:G.day,area:e.data.area,mid:m.id,inner:c.id}); return `${m.name} 감독: "${c.name}(${posLabel(c)})라면 맡겨 볼 만합니다. 30일 안에 그 자리에서 쓰겠습니다." 약속이 됐습니다.${mv}`; }
       m.rel=clamp(m.rel-5,0,100); return '감독 관계 악화. 감독은 아쉬운 표정입니다.'; },
     follow(d){ const m=G.mgr[G.user]; if(!m||m.id!==d.mid)return;
       if(d.inner!=null){ const c=G.players[d.inner], on=!!c&&c.team===G.user&&reinfGroup(d.area,depth(G.user)).some(q=>q.id===c.id);
@@ -212,8 +212,8 @@ const EVH={
       if(i===0){ ledgerMe('etc',200); G.pr.fan=clamp(G.pr.fan+8,0,100); t.pop=clamp(t.pop+.01,0,1.5); return '2억 지출. 팬 여론 크게 호전, 구단 인기 소폭 상승.'; }
       if(i===1){ ledgerMe('etc',80); G.pr.fan=clamp(G.pr.fan+3,0,100); return '8천만 지출. 팬 여론 호전.'; } return ''; } },
   /* FA 앞둔 주축의 다년계약 요구 */
-  agent:{ w:.8, check(){ const top=playersOf(G.user).map(ovr).sort((a,b)=>b-a); const bar=top[11]||50; const L=playersOf(G.user).filter(p=>canExtend(p)&&p.age<=34&&!p.faC&&p.svc===faSvc(p)-1&&ovr(p)>=bar&&!p.agentY); /* 다년계약을 실제로 협상할 수 있는 선수만(피드백 11-17 연장: 35세 이상은 요구만 오고 협상 버튼이 없었다) */ return L.sort((a,b)=>ovr(b)-ovr(a))[0]||null; },
-    make(p){ p.agentY=G.year; evNew('agent',`${p.name} 측, 다년계약 요구`,`올 시즌 뒤 FA가 되는 ${p.name}(${posLabel(p)}, ${p.age}세)의 에이전트가 시즌 중 다년계약 협상을 원합니다.\n${evRec(p)}`,
+  agent:{ w:.8, check(){ const top=playersOf(G.user).map(ovr).sort((a,b)=>b-a); const bar=top[11]||50; const L=playersOf(G.user).filter(p=>canExtend(p)&&p.age<=34&&!p.faC&&p.svc===faSvc(p)-1&&faUpcoming(p).length>0&&ovr(p)>=bar&&!p.agentY); /* cafe 12-16: the season-end FA check itself (faUpcoming, same rule as the offseason): re-qualification waits and posting returnees no longer get '올 시즌 뒤 FA' mail */ /* 다년계약을 실제로 협상할 수 있는 선수만(피드백 11-17 연장: 35세 이상은 요구만 오고 협상 버튼이 없었다) */ return L.sort((a,b)=>ovr(b)-ovr(a))[0]||null; },
+    make(p){ p.agentY=G.year; evNew('agent',`${p.name} 측, 다년계약 요구`,`${(faUpcoming(p)[0]||{}).sure===false?'올해 1군 등록일수를 채우면 시즌 뒤 FA가 되는':'올 시즌 뒤 FA가 되는'} ${p.name}(${posLabel(p)}, ${p.age}세)의 에이전트가 시즌 중 다년계약 협상을 원합니다.\n${evRec(p)}`,
       [{l:'다년계약 협상하기',fx:'연장 협상 화면이 열리고 조건을 제시합니다. 협상이 틀어지면 기분이 내려갈 수 있습니다.'},
        {l:'시즌 끝나고 이야기하자',fx:'선수 기분이 조금 내려가고, FA 시장에 나갈 가능성이 커집니다.'}],{ref:p.id,face:p.id,from:'에이전트',data:{pid:p.id},def:1}); },
     pick(e,i){ const p=evP(e.data.pid); if(!p)return ''; if(i===0){ const why=extWhy(p); return why?`연장 협상을 열 수 없습니다: ${why}`:'연장 협상 화면에서 다년계약 조건을 제시하세요. 이 소식의 \'연장 협상 열기\'나 선수 화면 위 \'연장 협상\' 버튼으로 다시 열 수 있습니다.'; } p.mor=clamp(p.mor-5,0,100); return `${p.name} 기분 하락.`; },
@@ -248,6 +248,11 @@ function evInjury(p,days,reg){ if(p.team!==G.user||period()!=='season'||days<12|
 /* cafe 11-26 (질수없뜸): '내부에서 해결하겠다' for the manager's reinforcement request. The group is the area's current core in depth():
    선발진 = top-5 SP, 불펜 = top-5 pen, 타선 = starting nine. A candidate outside it is credible when close to the weakest member (ovr >= floor - 1),
    or a younger arm/bat with clear upside (age <= 25, ovr >= floor - 3, pot >= floor + 8). A youth-minded manager (youth >= 60) accepts 2 points lower. No RNG */
+/* cafe 12-16: the manager who says "I'll use him there" now puts it into the pitching plan at once (the club role request the GM page uses, 77_pitch_role),
+   so a starter named for the bullpen leaves the rotation instead of the promise quietly failing. No RNG; batters keep the manager's lineup as before. */
+function reinfMove(c,area){ if(!c||!c.isP||area==='타선')return ''; const k=area==='불펜'?'rp':'sp'; if(rpPlanOf(G.user,c)===k)return '';
+  (G.prole=G.prole||{})[c.id]={k,d:G.day,tid:G.user}; if(k==='rp')c.role='RP'; else try{ roleSync(G.user); }catch(x){}
+  return k==='rp'?` ${c.name}은(는) 불펜으로 옮깁니다.`:` ${c.name}은(는) 선발 경쟁에 들어갑니다.`; }
 function reinfGroup(area,d){ return area==='선발진'?d.sp.slice(0,5):area==='불펜'?d.pen.slice(0,5):d.start; }
 function reinfInner(area,m){ const d=depth(G.user), cur=reinfGroup(area,d); if(!cur.length)return null; const fl=Math.min(...cur.map(ovr)), ids=new Set(cur.map(p=>p.id)), slack=(m&&(m.youth||0)>=60)?2:0;
   const fits=p=>area==='타선'?!p.isP:area==='선발진'?p.isP&&(p.r&&p.r.sta||0)>=45:p.isP;

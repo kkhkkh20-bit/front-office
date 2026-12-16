@@ -72,6 +72,7 @@ function rsApplyField(book,res,live=false){
     const key=identify(p.name,exlBirth(p));
     pool.set(key,pool.has(key)?null:p);
   }
+  for(const p of rsListedFree()){ const key=identify(p.name,exlBirth(p)); if(!pool.has(key))pool.set(key,p); } /* free agents only fill names no club player holds */
   const players=book.선수||[],h=(players[0]||[]).map(exlText);
   for(const r of players.slice(1)){
     if(!Array.isArray(r))continue;

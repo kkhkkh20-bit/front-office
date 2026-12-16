@@ -76,7 +76,7 @@ function* advanceSteps(mode,options={}){
       if(G.day<target)yield G.day;
       continue;
     }
-    if(G.unemp){ unempAuto(); G.res=null; G.stops=G.stops.filter(x=>x.kind==='경력'||x.calNote!=null); }
+    if(G.unemp){ unempAuto(); G.res=null; G.stops=G.stops.filter(x=>x.kind==='경력'||x.calNote!=null||x.kind==='드래프트'&&hsDir()); } /* cafe 12-16: an HS director stops when the pro draft opens to watch his seniors get picked */
     if(weekly){ const D=G.dig; D.to=G.day;
       if(G.res){ const n=G.games.filter(g=>g.day===G.day&&(g.home===G.user||g.away===G.user)).length; for(let i=0;i<Math.max(1,n);i++)D.games.push(G.day); G.res=null; } /* 더블헤더는 2경기로 센다(검수 11-09k) */
       if(period()==='season'&&D.games.length&&seriesEnd(G.day)){ try{ seriesNews(G.day); }catch(e){} }

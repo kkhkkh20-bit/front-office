@@ -1,5 +1,5 @@
 /* Golden Glove tracker. The workspace owns just one scroll region. */
-.ggc{container-type:inline-size;min-width:0;min-height:0;display:flex;flex-direction:column;gap:var(--space-2)}
+.ggc{container-type:inline-size;flex:1 1 0;min-width:0;min-height:0;display:flex;flex-direction:column;gap:var(--space-2)}
 .ggc .ggc-tools,.ggc-status,.ggc-who,.ggc-club,.ggc-card .ui-bar{display:flex;align-items:center;flex-wrap:wrap;gap:var(--space-2)}
 .ggc .ggc-tools{flex:none;margin:0;min-height:var(--h-toolbar);padding:0}
 .ggc-tools select{width:auto;min-width:0;max-width:100%}
@@ -9,7 +9,7 @@
 .ggc-status>img,.ggc-status>svg{width:var(--h-bar);height:var(--h-bar);object-fit:contain}
 .ggc .ggc-status h2,.ggc .ggc-card h3{font-size:var(--ui-heading);font-weight:750;line-height:1.3;color:var(--ink);margin:0}
 .ggc .ggc-status h2{color:var(--warn)}
-.ggc-scroll{flex:1 1 auto}
+.ggc-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch} /* cafe 12-16: iPad could not scroll the candidate list (flex child kept its content height) */
 .ggc-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--space-2)}
 .ggc .ggc-card.card{min-width:0;display:block;padding:0;margin:0;align-self:stretch}
 .ggc .ggc-card .ui-bar{padding:var(--space-1) var(--space-2);min-height:var(--h-bar);margin:0;background:var(--head);color:var(--muted);font-size:var(--ui-caption);border-bottom:var(--hairline) solid var(--line)}

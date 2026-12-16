@@ -658,6 +658,8 @@ function rsAutoRatings(play,stats,year,source){
 }
 /* players a roster file lists (the export set) and the key of the world they come from */
 const rsListed=()=>Object.values(G.players).filter(p=>p.team!=null&&!p.prospect&&!p.fdPool);
+/* cafe 12-16 (뚜땅): extra sheets (fielding records) also reach free agents the file created with 구단 '소속 없음' */
+const rsListedFree=()=>Object.values(G.players).filter(p=>p.team==null&&!p.prospect&&!p.fdPool);
 function rsBaseKey(){ return G.year+'-'+(rngHash(G.year,...rsListed().map(p=>p.id+':'+p.name+':'+exlBirth(p)).sort())>>>0).toString(36); }
 /* 병역 (owner 12-10, cafe): plain labels on the existing p.mil states. Blank keeps the generated default (milInit decides later,
    as for every generated player). A missing discharge month keeps the original
@@ -896,13 +898,13 @@ function rosterSetApply(sheets,images=null){
     if(o.id!=null)return G.players[o.id];
     if(!people){
       people=new Map();
-      for(const q of Object.values(G.players))if(q.team!=null){
+      for(const q of Object.values(G.players))if(q.team!=null||!q.prospect&&!q.fdPool){ /* cafe 12-16 (뚜땅): free agents (구단 소속 없음) too, matched by name + birth with team null */
         if(!people.has(q.name))people.set(q.name,[]);
         people.get(q.name).push(q);
       }
     }
-    const team=names.get(o.club);
-    return people.get(cosmNameClean(o.name))?.find(q=>q.team===team&&exlBirth(q)===o.birth);
+    const team=o.club==='소속 없음'?null:names.get(o.club);
+    return people.get(cosmNameClean(o.name))?.find(q=>(q.team??null)===(team??null)&&exlBirth(q)===o.birth);
   };
   // claimTeam rolls morale for every rostered player. Keep the ordinary draws,
   // restoring only the players whose morale the file actually supplies.

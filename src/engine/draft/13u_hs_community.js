@@ -18,7 +18,7 @@ function hsoPost(s,k,title,body,opts={}){
     const J=hsDir(), log=J.desk||(J.desk=[]);
     log.unshift(row); if(log.length>20)log.length=20;
     hsfLog(title,1);
-    if(opts.mail)mail(s.n,title,body,{kind:'경력',...(k==='ref'?{acts:[{l:'선수 추천',a:'hsoGo',v:'ref'}]}:{})});
+    if(opts.mail)mail(s.n,title,body,{kind:'경력',imp:!!opts.stop,...(k==='ref'?{acts:[{l:'선수 추천',a:'hsoGo',v:'ref'}]}:{})});
   }
   return row;
 }
@@ -188,7 +188,7 @@ function hsoFilm(s,p){
   }
   amSupportBook(s).film=G.day;
   hsoExposure(s,talk?2:1);
-  hsoPost(s,'press',title,body,{mail:true});
+  hsoPost(s,'press',title,body,{mail:true,stop:true}); /* cafe 12-16: HS director mode pauses on our broadcast day */
 }
 function hsoOnRoster(s,id){
   const r=amRosters(G.year)[s.n];

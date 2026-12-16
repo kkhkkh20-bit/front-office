@@ -160,7 +160,7 @@ function rosterView(){
     const role=arr=>p=>arr===d.pen?(arr.indexOf(p)===0?'마무리':arr.indexOf(p)<4?'필승조':'추격조'):arr===d.sp?(arr.indexOf(p)+1)+'선발':posLabel(p);
     groups=[['선발 로테이션',d.sp,role(d.sp)],[entryOn()?'1군 불펜':'불펜',d.pen,role(d.pen)],['부상·정지·미계약',d.inj.filter(p=>p.isP)],['군 복무',awayOf(tid).filter(p=>p.isP&&milServing(p))],['대표팀 차출',awayOf(tid).filter(p=>p.isP&&!milServing(p)&&!(typeof sisFlAwayOn==='function'&&sisFlAwayOn(p)))],['교육리그 파견',awayOf(tid).filter(p=>p.isP&&!milServing(p)&&typeof sisFlAwayOn==='function'&&sisFlAwayOn(p))],['입단 예정',rookies.filter(p=>p.isP)]];
   }
-  const other=rv==='table'?playersOf(tid).filter(p=>!!p.isP!==(seg==='pit')).map(twOther).filter(p=>p&&rline(p)):[];
+  const other=rv==='table'?playersOf(tid).filter(p=>!!p.isP!==(seg==='pit')).map(p=>{ const o=twOther(p); return o&&rline(o)?o:p.tw&&p.tw.m==='two'&&p.tw.r?twFlat(p):null; }).filter(Boolean):[]; /* cafe 12-16: a two-way rookie with no record yet still shows on the other side's list */
   const f2all=(seg==='bat'?d.futB:d.futP).filter(vis); const sc=UI.rscope||'one';
   if(sc==='two')groups=[['2군',f2all]]; else if(sc==='ys')groups=[['육성',f2all.filter(p=>p.ys)]]; else if(sc==='all')groups=groups.concat([['2군',f2all]]); /* cafe 12-16: 육성 선수만 보기 */
   if(other.length)groups.push(['이도류 '+(seg==='pit'?'투구':'타격'),other]);

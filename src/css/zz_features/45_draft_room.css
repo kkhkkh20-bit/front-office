@@ -76,3 +76,10 @@
 .dr-colmust{font-size:var(--ui-caption);color:var(--bad)}
 .dr-turn-wait{border:1px solid var(--line);padding:6px 10px}
 .dr-turn .btn[disabled]{opacity:.65;cursor:not-allowed}
+/* cafe 12-16: rookie card above the inbox list */
+.ibx-rk{padding:8px 12px;display:grid;gap:4px}
+.ibx-rk .ui-bar h3{margin:0;font-size:var(--ui-body,14px)}
+.ibx-rk-l{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.ibx-rk-l li{display:flex;align-items:center;gap:8px;min-width:0}
+.ibx-rk-l li>span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ibx-rk p{margin:0}

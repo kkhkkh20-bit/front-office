@@ -148,3 +148,4 @@ Object.assign(A,{ /* folder tabs (01b SEC_FOLD, owner 12-04) */
   secfold(v,el){ const [key,i]=String(v).split('|'), def=SEC_FOLD[key]&&SEC_FOLD[key](), x=def&&def[+i]; if(!x)return; const a=UI._foldAct||{}, b=el&&el.closest?el.closest('button'):null;
     if(a.key===key&&a.i===+i&&!(el&&el.closest&&el.closest('.sec-menu')))return secHovPC()?foldMenu(key,+i,b):undefined; /* owner 12-05: phones show the pages in the second row; no duplicate ▾ menu */ const mem=foldMembers(x); const j=Math.min(mem.length-1,Math.max(0,((UI._foldLast||{})[key+'|'+i])??0)); A.secgo(refEnc(mem[j]),null); },
   secfoldm(v,el){ const [key,i]=String(v).split('|'); if(!secHovPC())return A.secfold(v,null); foldMenu(key,+i,el&&el.closest?el.closest('button'):null); } });
+Object.assign(A,{ rkDev(v){ A.player(+v); UI.ptab='dev'; renderSheet(); } }); /* cafe 12-16: inbox rookie card → the player's 육성 tab */
