@@ -42544,6 +42544,10 @@ T('[12-16 고교 시작] 고교 리그로 시작하면 고른 학교 운영 이�
   const r=jobAnswer(jobRef(j),true);ok(/취임했습니다/.test(r)&&!G.unemp&&!G.hsDir&&G.user===j.tid&&userRole()==='pro','제의를 받아 프로 단장으로 '+r);
   ok((G.hsdHist||[]).some(h=>h.n===n&&h.why==='pro'),'학교 이력');
 });
+/* ===== [12-16 레전드] club legends (29f) ===== */
+const LEG1216=(p,tid,n,war,from)=>{ for(let i=0;i<n;i++)p.hist.push({y:(from??G.year-1)-i,t:tid,lvl:'1군',g:120,pa:450,ab:400,h:112,d:20,hr:14,bb:40,so:80,r:60,rbi:62,sb:4,leg1216:war}); };
+const LEG1216W=f=>{ const W0=warOf, fd=G.fd; warOf=(h,p)=>h&&h.leg1216!=null?h.leg1216:W0(h,p); G.fd=null; _clubLegC=null; try{ return f(); } finally{ warOf=W0; G.fd=fd; _clubLegC=null; } };
+const LEG1216P=tid=>domestic(tid).filter(p=>!p.ys&&!p.isP&&!p.legT).sort((a,b)=>a.id-b.id);
 T('[12-16 레전드] 판정: 한 구단에서 오래·크게 기여한 선수는 레전드이고 고령·부진·리빌딩에도 유지된다, 짧은 경력·다른 구단은 아니다, 본 난수 그대로',()=>{ fresh(); const A=otherT(), B=G.teams.find(t=>t.id!==G.user&&t.id!==A).id;
   LEG1216W(()=>{ const [p,q]=LEG1216P(A); p.hist=p.hist.filter(h=>h.lvl!=='1군'); q.hist=q.hist.filter(h=>h.lvl!=='1군');
     LEG1216(p,A,12,5); LEG1216(q,A,6,5);
