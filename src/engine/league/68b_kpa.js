@@ -12,6 +12,10 @@
    FA service -1 year once ever (needs 2 failed rounds first, from the winter of season y+2, read by faSvc);
    cap campaign: a +KPA_CAP_BIAS nudge on every club's ideal raise at the Dec 10 council (cmtIdeal) in that winter.
    Rest days / ABS / pitch clock: agreements are recorded and reported only (no new mechanics).
+   12-16 (cafe, owner approved): posting service -1 year once ever (needs 2 failed rounds, clubs oppose: low odds, from the
+   winter of season y+2, read by postSvc); Asia quota: the KPA asks to shrink or freeze it, the clubs push to expand it. One
+   ladder (KPA_AQ_LV: 0 places / 1 place cap -10만 달러 / now / 1 place cap +10만 달러 / 2 places), one step per round,
+   from season y+2, read by asiaMax and asiaCap. Clubs can raise it themselves when the KPA leaves it off the agenda.
  - Statements: discipline cases (league suspensions of 10+ days), imposed one-year salary for posting returnees,
    release waves (30-day releases >= max(8, 2x league median) with 3+ veterans). Harsh statements lower that club's
    relation and its domestic players' morale by 1 (2 when relation < 35), capped at -3 per club per season;
@@ -24,13 +28,22 @@ const KPA_ST={hard:{l:'강경파',d:'협상에서 물러서지 않고, 구단의
   talk:{l:'대화파',d:'리그·구단과 대화로 풀려고 합니다. 성명은 적고 합의를 중시합니다.',neg:.02},
   welfare:{l:'복지파',d:'최저 연봉과 은퇴·부상 선수 지원을 앞세웁니다.',neg:.03}};
 const KPA_SG_CAR=['변호사 출신','노무사 출신','전 구단 운영팀장','스포츠 마케팅 전문가','전 체육 단체 사무국장','스포츠 에이전시 대표 출신','전 야구 기자'];
-const KPA_AG={minSal:{l:'최저 연봉 인상',p:.24},fa:{l:'FA 취득 연한 1년 단축',p:.05},cap:{l:'경쟁균형세 상한 인상',p:0},rest:{l:'휴식일·이동일 보장',p:.35},abs:{l:'ABS 존 운영에 선수 의견 반영',p:.4},clock:{l:'피치 클락 제재 완화',p:.3}};
+const KPA_AG={minSal:{l:'최저 연봉 인상',p:.24},fa:{l:'FA 취득 연한 1년 단축',p:.05},post:{l:'포스팅 자격 1년 단축',p:.04},aq:{l:'아시아 쿼터 축소·동결',p:.12},cap:{l:'경쟁균형세 상한 인상',p:0},rest:{l:'휴식일·이동일 보장',p:.35},abs:{l:'ABS 존 운영에 선수 의견 반영',p:.4},clock:{l:'피치 클락 제재 완화',p:.3}};
 const kpaU=(...a)=>rngHash('kpa1203',...a)/4294967296; /* uniform hash in [0,1) */
+/* 12-16 Asia-quota ladder: index = level+2. n places per club, c cap steps of KPA_AQ_STEP (10k USD). Level 0 = the league rule today */
+const KPA_AQ_LV=[{n:0,c:0},{n:1,c:-1},{n:1,c:0},{n:1,c:1},{n:2,c:1}], KPA_AQ_STEP=10, KPA_AQ_CLUB=.16, KPA_AQ_RAISE=.3;
 const kpaOn=()=>typeof G!=='undefined'&&G&&G.kpa&&typeof G.kpa==='object';
 /* --- rule hooks read by existing code (no state -> no change) --- */
 function kpaMinAdd(s){ if(!kpaOn()||!G.kpa.minAdd)return 0; let a=0; for(const k in G.kpa.minAdd)if(+k<=s)a+=G.kpa.minAdd[k]||0; return Math.min(a,KPA_MIN_MAX); }
 function kpaFaCut(){ return kpaOn()&&G.kpa.faCut&&G.year>=G.kpa.faCut.from?1:0; }
 function kpaCapBias(){ return kpaOn()&&G.kpa.capPush===G.year+1?KPA_CAP_BIAS:0; }
+function kpaPostCut(){ return kpaOn()&&G.kpa.postCut&&G.year>=G.kpa.postCut.from?1:0; } /* postSvc (01_rules) */
+/* Asia-quota level in season y (latest change with key <= y); 0 without a deal. y=9999: the newest agreed level */
+function kpaAqLvAt(S,y){ const L=S&&S.aqLv; if(!L||typeof L!=='object')return 0; let k=null; for(const x in L)if(+x<=y&&(k==null||+x>k))k=+x; return k==null?0:clamp(L[k]|0,-2,2); }
+function kpaAqSeason(y){ if(y!=null)return y; try{ return sponSeason(); }catch(e){ return G.year; } }
+function kpaAqNAdd(y){ if(!kpaOn()||!G.kpa.aqLv)return 0; return KPA_AQ_LV[kpaAqLvAt(G.kpa,kpaAqSeason(y))+2].n-1; } /* asiaMax (01_rules) */
+function kpaAqCapAdd(y){ if(!kpaOn()||!G.kpa.aqLv)return 0; return KPA_AQ_LV[kpaAqLvAt(G.kpa,kpaAqSeason(y))+2].c*KPA_AQ_STEP*USD; } /* asiaCap (01_rules), before the economy index */
+function kpaAqTxt(lv,y){ const L=KPA_AQ_LV[lv+2]; return L.n?`구단당 ${L.n}명 · 신규 연봉 상한 ${Math.round(rule('asiaCapUsd')+L.c*KPA_AQ_STEP)}만 달러${y!=null&&fEcoK(y)>1?`(물가 반영 ${usdT0(Math.round((ASIA_CAP+L.c*KPA_AQ_STEP*USD)*fEcoK(y)))})`:''}`:'아시아 쿼터 없음(일반 외국인 슬롯으로만 영입)'; }
 /* Old saves and new fields: normalize only. Idempotent, no RNG, never creates the state. */
 function kpaMigrate(){ const S=typeof G!=='undefined'&&G&&G.kpa; if(!S||typeof S!=='object')return;
   for(const k of ['reps','rel','mood','minAdd','fails','sp','cd','seen'])if(!S[k]||typeof S[k]!=='object'||Array.isArray(S[k]))S[k]={};
@@ -41,6 +54,9 @@ function kpaMigrate(){ const S=typeof G!=='undefined'&&G&&G.kpa; if(!S||typeof S
   for(const k of ['meet','concern'])if(S[k]!=null&&(typeof S[k]!=='object'||Array.isArray(S[k])))S[k]={};
   if(S.presHist!=null&&!Array.isArray(S.presHist))S.presHist=[];
   if(S.award!=null&&!Array.isArray(S.award.winners))delete S.award;
+  if(S.postCut!=null&&!(S.postCut&&typeof S.postCut==='object'&&Number.isFinite(S.postCut.from)))S.postCut=null; /* 12-16: absent in old saves -> rule unchanged */
+  if(S.aqLv!=null){ if(typeof S.aqLv!=='object'||Array.isArray(S.aqLv))delete S.aqLv; else for(const k in S.aqLv){ const v=S.aqLv[k]; if(!Number.isFinite(+k)||!Number.isFinite(v))delete S.aqLv[k]; else if(v!==clamp(Math.round(v),-2,2))S.aqLv[k]=clamp(Math.round(v),-2,2); } }
+  if(S.aqHold!=null&&!Number.isFinite(S.aqHold))delete S.aqHold;
   S.v=1; }
 /* --- people --- */
 function kpaCareer(p){ let g=0, war=0; const tids=new Set(); for(const h of p.hist||[]){ if(h.src==='import'||h.y2||h.lvl!=='1군')continue; g+=h.g||0; if(h.t!=null)tids.add(h.t); try{ war+=warOf(h,p)||0; }catch(e){} } return {g,war,tids}; }
@@ -149,24 +165,43 @@ function kpaAgendaSet(S){ const P=S.pres, st=P?P.st:'talk', minTot=kpaMinAdd(999
   const L=[]; const push=(k,v)=>L.push({k,v:v+kpaU('ag',G.year,k,P?P.pid:0)*.3});
   if(minTot<KPA_MIN_MAX&&lastMin<=G.year-1)push('minSal',st==='welfare'?1.3:1);
   if(!S.faCut)push('fa',st==='hard'?1.2:.8);
+  if(!S.postCut)push('post',st==='hard'?1:.7);
+  { const lv=kpaAqLvAt(S,9999); if(lv>-2)push('aq',(st==='hard'?.8:.6)+(lv>0?KPA_AQ_RAISE:0)); }
   push('rest',st==='talk'?.9:.6); push('clock',.45);
   try{ if(lgRuleOf(G.year).zone!==0||(G.lgr&&G.lgr.hist||[]).some(h=>h.y>=G.year-1))push('abs',.7); }catch(e){}
   try{ if(G.year+1>2028)push('cap',st==='hard'?.85:.55); }catch(e){}
   S.agenda=L.sort((a,b)=>b.v-a.v).slice(0,3).map(x=>({k:x.k,y:G.year})); }
 function kpaNegP(S,k){ const P=S.pres, pp=kpaPresP(), A=KPA_AG[k]; if(!A||!P)return 0; let p=A.p+(KPA_ST[P.st]?KPA_ST[P.st].neg:0)+(P.acting?-.06:0)+clamp((kpaStature(pp)-40)/400,0,.06)+.05*(S.fails[k]||0);
-  try{ const H=G.assoc&&G.assoc.head; if(H&&(k==='minSal'||k==='fa'))p+=H.stance==='tight'?-.06:H.stance==='grow'?.04:0; }catch(e){}
-  if(k==='fa'){ if((S.fails.fa||0)<2)return 0; p=Math.min(p,.22); } return clamp(p,0,.55); }
+  try{ const H=G.assoc&&G.assoc.head; if(H&&(k==='minSal'||k==='fa'||k==='post'))p+=H.stance==='tight'?-.06:H.stance==='grow'?.04:0; }catch(e){}
+  if(k==='fa'||k==='post'){ if((S.fails[k]||0)<2)return 0; p=Math.min(p,k==='post'?.2:.22); } /* clubs (council, board) oppose a shorter posting line harder than the FA cut */
+  if(k==='aq'){ if(kpaAqLvAt(S,9999)<=-2)return 0; p=Math.min(p,.4); } return clamp(p,0,.55); }
+/* 12-16 the clubs' side of the Asia quota: they want it bigger. Grows with each freeze in a row; the league president's stance tilts it */
+function kpaAqClubP(S){ if(kpaAqLvAt(S,9999)>=2)return 0; let p=KPA_AQ_CLUB+.04*Math.min(4,S.aqHold||0);
+  try{ const H=G.assoc&&G.assoc.head; if(H)p+=H.stance==='grow'?.04:H.stance==='tight'?-.03:0; }catch(e){} return clamp(p,0,.35); }
+/* one Asia-quota round: u < KPA odds -> one step down; u >= 1 - club odds -> one step up; else freeze. kpaAsk=false: raised by the clubs */
+function kpaAqTalk(S,kpaAsk){ const lv=kpaAqLvAt(S,9999), pK=kpaAsk?kpaNegP(S,'aq'):0, pC=kpaAqClubP(S), u=kpaU('neg',G.year,'aq'), sy=G.year+2;
+  let ok, nl=lv, t;
+  if(u<pK){ nl=lv-1; ok=true; S.fails.aq=0; S.aqHold=0; }
+  else if(u>=1-pC){ nl=lv+1; ok=false; S.fails.aq=(S.fails.aq||0)+(kpaAsk?1:0); S.aqHold=0; }
+  else { ok=null; S.aqHold=(S.aqHold||0)+1; }
+  if(nl!==lv){ (S.aqLv??={})[sy]=nl; t=`아시아 쿼터 ${nl<lv?'축소':'확대'}${nl<lv?' 합의':`(${kpaAsk?'선수협 반대에도 ':''}구단 측 요구 반영)`}: ${sy}시즌부터 ${kpaAqTxt(nl,sy)}(지금 ${kpaAqTxt(kpaAqLvAt(S,kpaAqSeason()))}).`; }
+  else t=`아시아 쿼터: ${kpaAsk?'선수협의 축소 요구와 구단 측의 확대 요구가 맞서':'구단 측이 확대를 요구했지만 선수협이 반대해'} 현행(${kpaAqTxt(lv)})대로 동결했습니다.`; /* lv: the newest agreed level, incl. one not yet in force */
+  return {k:'aq',ok,t,p:Math.round(pK*100),pc:Math.round(pC*100),lv:nl,club:!kpaAsk}; }
+
 function kpaTalks(){ const S=kpaInit(); if(S.cd.talks===G.year)return; S.cd.talks=G.year; if(!S.agenda.length)kpaAgendaSet(S);
   const out=[]; for(const a of S.agenda){ const k=a.k; if(k==='cap'){ out.push({k,ok:null,t:'경쟁균형세 상한: 실행위원회 결과를 지켜보기로 했습니다.'}); continue; }
+    if(k==='aq'){ out.push(kpaAqTalk(S,true)); continue; }
     const p=kpaNegP(S,k), ok=kpaU('neg',G.year,k)<p; let t='';
     if(ok){ S.fails[k]=0;
       if(k==='minSal'){ const add=Math.min(KPA_MIN_STEP,KPA_MIN_MAX-kpaMinAdd(9999)); S.minAdd[G.year+2]=add; t=`최저 연봉 인상 합의: ${G.year+2}시즌부터 ${money(minSalOf(G.year+2))}(${money(add)} 인상).`; }
       else if(k==='fa'){ S.faCut={from:G.year+2,y:G.year}; t=`FA 취득 연한 1년 단축 합의: ${G.year+2}시즌을 마친 뒤부터 고졸 ${FA_SVC-1}시즌·대졸 6시즌.`; }
+      else if(k==='post'){ S.postCut={from:G.year+2,y:G.year}; t=`포스팅 자격 1년 단축 합의: ${G.year+2}시즌을 마친 뒤 겨울부터 서비스 ${POST_SVC-1}년이면 포스팅을 신청할 수 있습니다.`; }
       else if(k==='rest')t='휴식일·이동일 보장 합의: 연전 뒤 이동일 경기 편성을 줄이도록 일정 원칙에 넣기로 했습니다.';
       else if(k==='abs')t='ABS 존 운영 협의체에 선수 대표가 참여하기로 했습니다.';
       else if(k==='clock')t='피치 클락 위반 제재 기준을 선수협과 함께 다시 보기로 했습니다.'; }
     else { S.fails[k]=(S.fails[k]||0)+1; t=`${KPA_AG[k].l}: 협회와 이견이 커 다음 협상으로 넘겼습니다.`; }
     out.push({k,ok,t,p:Math.round(p*100)}); }
+  if(!S.agenda.some(a=>a.k==='aq')&&kpaAqClubP(S)>0&&kpaU('aqRaise',G.year)<KPA_AQ_CLUB)out.push(kpaAqTalk(S,false)); /* 12-16: the clubs raise the Asia quota themselves */
   S.deals.unshift({y:G.year,r:out,pres:S.pres&&S.pres.name}); if(S.deals.length>30)S.deals.length=30;
   const won=out.filter(x=>x.ok), lost=out.filter(x=>x.ok===false);
   const title=`${KPA.s}·리그 협회 간담회${won.length?`: ${won.map(x=>KPA_AG[x.k].l).join(', ')} 합의`:': 합의 없이 끝나'}`;

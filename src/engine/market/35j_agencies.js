@@ -48,7 +48,7 @@ function agcFit(e,tid,need,link){
   if(foreignCheck(tid,p))return null;
   const room=b3Left(tid,'p'), inSeason=period()==='season';
   if(Number.isFinite(room)){
-    const reserve=inSeason?0:(G.lgFor?.[G.year-1]||fMaxYB(tid)*fNewCap()+asiaCap());
+    const reserve=inSeason?0:(G.lgFor?.[G.year-1]||fMaxYB(tid)*fNewCap()+asiaMax()*asiaCap());
     const commits=sum(fStayOf(tid).map(x=>fCommit(x)))+fDeadOf(tid,sponSeason());
     if(Math.max(0,room)+Math.max(0,reserve-commits)<ask*(inSeason?remainFrac(tid):1))return null;
   }
