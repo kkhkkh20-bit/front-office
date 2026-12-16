@@ -6,6 +6,7 @@
      GET    /api/v1/rosters/ID/comments             post, attribution, recent copies and comments (optional login for ownership)
      PUT    /api/v1/rosters/ID {body}                (login) edit post text
      POST   /api/v1/rosters/ID/comments {body}       (login) add comment, PUT/DELETE .../CID, POST .../CID/report
+     PUT    /api/v1/rosters/ID/file                  (author) replace the attachment if its revision still matches
      GET    /api/v1/rosters/ID/file                  the .fopatch bytes (counts one download per IP per day)
      GET    /api/v1/rosters/ID/cover                 cover image
      GET    /api/v1/rosters/mine                     (login) my uploads, with their review state
@@ -57,12 +58,19 @@ CREATE TABLE IF NOT EXISTS roster_reports (
 ) WITHOUT ROWID;
 CREATE INDEX IF NOT EXISTS roster_reports_by ON roster_reports (reporter);
 `;
-export const rosterStatements = () => (ROSTER_SQL + THREAD_SQL).split('\n').filter(l => !/^\s*--/.test(l)).join('\n').split(';').map(x => x.trim()).filter(Boolean);
+export const FILE_SQL = `CREATE TABLE IF NOT EXISTS roster_files (
+  roster_id TEXT PRIMARY KEY REFERENCES roster_hub(id) ON DELETE CASCADE,
+  revision TEXT NOT NULL,
+  changed INTEGER NOT NULL
+) WITHOUT ROWID;
+`;
+export const rosterStatements = () => (ROSTER_SQL + THREAD_SQL + FILE_SQL).split('\n').filter(l => !/^\s*--/.test(l)).join('\n').split(';').map(x => x.trim()).filter(Boolean);
 let ready = false, gen = 0;
 export function _hubReset() { ready = false; gen = 0; }
 async function ensureHub(db) { if (ready) return true; await db.batch(rosterStatements().map(q => db.prepare(q))); ready = true; return true; }
 export const hubBucket = env => env.ROSTERS || env.SAVES || null;
 const objKey = id => 'rosters/' + id + '.fopatch', coverKey = id => 'rosters/' + id + '.cover';
+const fileKey = (id,rev) => rev ? objKey(id+'-'+rev) : objKey(id);
 const newId = () => 'r' + [...crypto.getRandomValues(new Uint8Array(6))].map(b => b.toString(16).padStart(2, '0')).join('');
 
 /* ---- sanitising (same idea as deck-public.js: whitelist fields, never copy the upload object) ---- */
@@ -121,12 +129,13 @@ export function imageType(u) {
 export function publicItem(r, mine) {
   const o = { id: r.id, title: r.title, desc: r.descr || '', season: r.season ?? null, tag: r.tag, author: r.nickname || '알 수 없음',
     clubs: r.clubs | 0, players: r.players | 0, photos: r.photos | 0, bytes: r.bytes | 0, downloads: r.downloads | 0, created: r.created, cover: !!r.cover, ver: r.ver || '', bal: balOut(r.bal) };
+  if (r.revision) { o.revision=r.revision; o.updated=r.changed; }
   o.comments = r.comments | 0;
   o.derived = !!r.derived;
   if (mine) o.state = r.hidden === 2 ? 'removed' : r.hidden ? 'review' : 'shown';
   return o;
 }
-const COLS = 'h.id, h.title, h.descr, h.season, h.tag, h.clubs, h.players, h.photos, h.bytes, h.cover, h.ver, h.bal, h.downloads, h.hidden, h.created, p.nickname, ' + discussionCols;
+const COLS = 'h.id, h.title, h.descr, h.season, h.tag, h.clubs, h.players, h.photos, h.bytes, h.cover, h.ver, h.bal, h.downloads, h.hidden, h.created, p.nickname, (SELECT revision FROM roster_files WHERE roster_id=h.id) AS revision, (SELECT changed FROM roster_files WHERE roster_id=h.id) AS changed, ' + discussionCols;
 const likeQ = q => '%' + q.replace(/[\\%_]/g, c => '\\' + c) + '%';
 const titleKey = t => t.toLowerCase().replace(/\s+/g, '');
 
@@ -142,9 +151,9 @@ export async function hubPublic(rest, req, env, url, db, now) {
   if (talk && !talk[2]) return thread(db, talk[1], url, null, COLS, publicItem);
   if (rest === 'rosters') {
     const sort = url.searchParams.get('sort') === 'new' ? 'new' : 'pop', q = hubText(url.searchParams.get('q'), 40), page = qInt(url.searchParams.get('page'), 0, 0, 40);
-    return cached(url, `rh2-${gen}:${sort}:${page}:${encodeURIComponent(titleKey(q))}`, 30, async () => {
+    return cached(url, `rh4-${gen}:${sort}:${page}:${encodeURIComponent(titleKey(q))}`, 30, async () => {
       const where = 'h.hidden = 0' + (q ? " AND h.title_key LIKE ? ESCAPE '\\'" : '');
-      const order = sort === 'new' ? 'h.created DESC' : 'h.downloads DESC, h.created DESC';
+      const order = sort === 'new' ? 'COALESCE(changed,h.created) DESC, h.created DESC, h.id DESC' : 'h.downloads DESC, h.created DESC';
       const st = db.prepare(`SELECT ${COLS} FROM roster_hub h LEFT JOIN players p ON p.id = h.player_id WHERE ${where} ORDER BY ${order} LIMIT ? OFFSET ?`);
       const rows = (await (q ? st.bind(likeQ(titleKey(q)), PAGE + 1, page * PAGE) : st.bind(PAGE + 1, page * PAGE)).all()).results || [];
       return json(200, { ok: true, sort, q, page, more: rows.length > PAGE, items: rows.slice(0, PAGE).map(r => publicItem(r)) }, { 'Cache-Control': 'public, max-age=15' });
@@ -159,7 +168,8 @@ export async function hubPublic(rest, req, env, url, db, now) {
     const o = await B.get(coverKey(r.id)); if (!o) return err(404, 'not_found');
     return new Response(o.body, { status: 200, headers: { 'Content-Type': r.cover, 'Cache-Control': 'public, max-age=3600', 'X-Content-Type-Options': 'nosniff' } });
   }
-  const o = await B.get(objKey(r.id)); if (!o) return err(404, 'hub_gone');
+  if (url.searchParams.has('rev') && url.searchParams.get('rev') !== (r.revision || '')) return err(409, 'hub_stale');
+  const o = await B.get(fileKey(r.id,r.revision)); if (!o) return err(404, 'hub_gone');
   /* one counted download per IP per item per day (memory window; approximate on purpose: nothing about the downloader is stored) */
   if (!(await limited(env, 'roster_dlc', (await ipKey(req, env)) + ':' + r.id, now))) { try { await db.prepare('UPDATE roster_hub SET downloads = downloads + 1 WHERE id = ?').bind(r.id).run(); } catch (e) {} }
   return new Response(o.body, { status: 200, headers: { 'Content-Type': 'application/zip', 'Content-Disposition': `attachment; filename="${r.id}.fopatch"`, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' } });
@@ -177,6 +187,8 @@ export async function hubRoute(rest, req, env, db, me, now) {
     if (r.ok) gen++;
     return r;
   }
+  const replace = rest.match(/^rosters\/(r[0-9a-f]{12})\/file$/);
+  if (replace && req.method === 'PUT') return replaceFile(replace[1], req, env, B, db, me, now);
   if (rest === 'rosters/mine' && req.method === 'GET') {
     const rows = (await db.prepare(`SELECT ${COLS} FROM roster_hub h LEFT JOIN players p ON p.id = h.player_id WHERE h.player_id = ? ORDER BY h.created DESC LIMIT 50`).bind(me.id).all()).results || [];
     return json(200, { ok: true, items: rows.map(r => publicItem(r, true)), daily: DAILY_UPLOADS, active: ACTIVE_MAX });
@@ -209,6 +221,63 @@ export async function hubRoute(rest, req, env, db, me, now) {
   }
   return err(405, 'method');
 }
+
+// Stage a unique object before publishing the pointer and stats in one D1
+// transaction. A stale editor must never win a race or remove the winning file.
+async function replaceFile(id, req, env, B, db, me, now) {
+  const current = await db.prepare("SELECT COALESCE(f.revision,'') AS rev FROM roster_hub h LEFT JOIN roster_files f ON f.roster_id=h.id WHERE h.id=? AND h.player_id=? AND h.hidden=0").bind(id, me.id).first();
+  if (!current) return err(404, 'not_found');
+  if (await limited(env, 'roster_put', String(me.secret_hash || me.id), now)) return err(429, 'rate_limited');
+  const ct = req.headers.get('Content-Type') || '';
+  if (!/^multipart\/form-data;/i.test(ct)) return err(400, 'bad_format');
+  const raw = await readBytes(req, HUB_BODY_MAX);
+  if (raw.error) return err(413, 'hub_large');
+  let form, data;
+  try {
+    form = await new Response(raw.bytes, { headers: { 'Content-Type': ct } }).formData();
+    data = JSON.parse(String(form.get('meta')));
+  } catch { return err(400, 'bad_format'); }
+  if (data?.revision !== current.rev) return err(409, 'hub_stale');
+  const { meta, error } = hubMeta(data);
+  if (error) return err(400, error);
+  const f = form.get('file');
+  if (!f || typeof f === 'string') return err(400, 'hub_file');
+  if (f.size > HUB_FILE_MAX) return err(413, 'hub_large');
+  const file = new Uint8Array(await f.arrayBuffer()), z = zipScan(file);
+  if (!z) return err(400, 'hub_file');
+  const rev = newId(), key = fileKey(id, rev);
+  let result;
+  try {
+    await B.put(key, file, { httpMetadata: { contentType: 'application/zip' } });
+    result = await db.batch([
+      db.prepare(`INSERT INTO roster_files (roster_id, revision, changed)
+        SELECT id, ?, ? FROM roster_hub WHERE id=? AND player_id=? AND hidden=0
+          AND COALESCE((SELECT revision FROM roster_files WHERE roster_id=?),'')=?
+        ON CONFLICT(roster_id) DO UPDATE SET revision=excluded.revision, changed=excluded.changed`)
+        .bind(rev, now, id, me.id, id, current.rev),
+      db.prepare(`UPDATE roster_hub SET season=?,clubs=?,players=?,photos=?,bytes=?,ver=?,bal=?
+        WHERE id=? AND player_id=? AND hidden=0 AND EXISTS (SELECT 1 FROM roster_files WHERE roster_id=? AND revision=?)`)
+        .bind(meta.season,meta.clubs,meta.players,z.photos,file.length,meta.ver||null,meta.bal,id,me.id,id,rev)
+    ]);
+  } catch {
+    // A transport error may follow a successful commit. Never discard the
+    // published object unless the database confirms it is unreferenced.
+    try {
+      const saved = await db.prepare('SELECT revision FROM roster_files WHERE roster_id=?').bind(id).first();
+      if (saved?.revision === rev) { gen++; return json(200, { ok:true, revision:rev }); }
+      await B.delete([key]);
+    } catch {}
+    return err(500, 'server');
+  }
+  if (!result[0].meta.changes) {
+    await B.delete([key]);
+    return err(409, 'hub_stale');
+  }
+  gen++;
+  try { await B.delete([fileKey(id, current.rev)]); } catch {}
+  return json(200, { ok:true, revision:rev });
+}
+
 
 async function upload(req, env, B, db, me, now) {
   if (await limited(env, 'roster_put', String(me.secret_hash || me.id), now)) return err(429, 'rate_limited', null, { 'Retry-After': '600' }); /* per device */
@@ -256,8 +325,13 @@ async function upload(req, env, B, db, me, now) {
 async function removeItems(env, db, ids) {
   if (!ids.length) return;
   const B = hubBucket(env);
-  if (B) { try { await B.delete(ids.flatMap(id => [objKey(id), coverKey(id)])); } catch (e) {} }
-  await db.batch(ids.flatMap(id => [db.prepare('DELETE FROM roster_reports WHERE roster_id = ?').bind(id), db.prepare('DELETE FROM roster_hub WHERE id = ?').bind(id)]));
+  const rows=await db.batch(ids.flatMap(id => [
+    db.prepare('SELECT revision FROM roster_files WHERE roster_id=?').bind(id),
+    db.prepare('DELETE FROM roster_files WHERE roster_id=?').bind(id),
+    db.prepare('DELETE FROM roster_reports WHERE roster_id = ?').bind(id),
+    db.prepare('DELETE FROM roster_hub WHERE id = ?').bind(id)
+  ]));
+  if (B) { try { await B.delete(ids.flatMap((id,i) => [fileKey(id,rows[i*4].results?.[0]?.revision), coverKey(id)])); } catch (e) {} }
   gen++;
 }
 /* DELETE /player and admin player delete: the player's uploads and the reports they filed */

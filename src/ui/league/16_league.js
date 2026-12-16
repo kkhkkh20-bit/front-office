@@ -139,7 +139,7 @@ function stZone(i){ const z=ST_ZONE[i]; return {c:z?' stz'+Math.min(i+1,4):'',l:
 const fxTop=(arr,f)=>arr.length?arr.reduce((a,b)=>f(b)>f(a)?b:a):null;
 const fxStar=(l,x,v)=>x?`<button class="fx-pl" data-a="player" data-v="${x.p.id}">${avImg(x.p)}<span><i>${l}</i><b>${esc(x.p.name)}</b><em>${v(x)}</em></span></button>`:`<div class="fx-pl"><span><i>${l}</i><b class="muted">기록 없음</b></span></div>`;
 /* 가을야구 대진: 정규시즌 1~5위 계단식(4위는 와일드카드 1승 안고 시작). 끝나기 전에는 지금 순위로 */
-function psLadder(order){ const P=G.ps,D=P?bkData(psYearOf(P)):{y:G.year,seeds:(order||[]).slice(0,5).map(o=>o.tid),order,res:{},days:{},proj:true},S=D.seeds;
+function psLadder(order){ { const X=G.ps&&typeof psLg2Pub==='function'?psLg2Pub(psYearOf(G.ps)):null; if(X)return psLadderLg2(X); } /* plan stage 5: two-league series */ const P=G.ps,D=P?bkData(psYearOf(P)):{y:G.year,seeds:(order||[]).slice(0,5).map(o=>o.tid),order,res:{},days:{},proj:true},S=D.seeds;
   const tm=(t,alt)=>t!=null?`<span class="psl-t${t===G.user?' me':''}">${badge(t,20)}<b>${esc(bkNick(D,t))}</b><i>${S.indexOf(t)+1}위</i></span>`:`<span class="psl-t tbd"><b>${alt}</b></span>`;
   return [...BK_R].reverse().map((row,j)=>{const [k,,src,f]=row,s=bkSeries(D,row),r=s.r,c=s.c,alt=typeof src==='number'?'정규시즌 5위':BK_S[src]+' 승자',x=r?[r[0],r[1],`${r[2]}-${r[3]}`]:c?[s.hi,s.lo,`${s.wh??'?'}-${s.wl??'?'}`]:[s.hi,s.lo,'vs'];
     return `<div class="psl${r?' done':c?' live':''}"><div class="psl-h"><b>${ROUNDK[k]}</b><span>${r?`종료${k==='wc'?` · ${esc(bkNick(D,r[0]))} 진출`:''}`:c?'진행 중':f}</span></div><div class="psl-m">${tm(x[0],`정규시즌 ${j+1}위`)}<em>${x[2]}</em>${tm(x[1],alt)}</div>${r&&bkAdvT(D,k,r)?`<div class="small muted">${esc(bkAdvT(D,k,r))}</div>`:''}</div>`; }).join(''); }
@@ -247,10 +247,10 @@ function standDv(order,cols,mkRows,i0){ const th=`<thead><tr><th class="stk">순
     <p class="small muted">와일드카드: ${wc.length?wc.map(t=>esc(tshort(t))).join(', '):'-'}</p></section>`; }).join('')
     +`<p class="small muted">리그마다 두 지구 1위와 그 밖의 승률 상위 두 팀(와일드카드)이 가을야구에 나갑니다. 드래프트 순번은 두 리그를 합친 승률 역순입니다.</p>`; }
 /* 12-10 two leagues: postseason view (two climax series and the Korean Series). D = current G.ps, a stored season, or a projection from today's league tables */
-function psLg2Data(y){ const P=G.ps; if(P&&psYearOf(P)===y){ if(!P.lg2)return null; const H=typeof hiddenRegularTie==='function'?hiddenRegularTie(P):null; /* an unseen league tiebreak: its two clubs stay off the bracket */
-    return {y,res:P.res||{},cur:P.done?null:P.cur,days:P.days||{},seedsL:H?(P.seedsL||[]).map(L=>L.map(t=>t===H.w||t===H.l?null:t)):P.seedsL,seedHid:H?[H.w,H.l]:null,order:P.order,lgN:P.lgN,dv:P.dv,now:true}; }
+function psLg2Data(y){ const P=G.ps; if(P&&psYearOf(P)===y){ if(!P.lg2)return P.lg2Pend?psLg2PendData(P,y):null; const H=typeof hiddenRegularTie==='function'?hiddenRegularTie(P):null; /* an unseen league tiebreak: its two clubs stay off the bracket */
+    return {y,res:P.res||{},cur:P.done?null:P.cur,days:P.days||{},seedsL:H?(P.seedsL||[]).map(L=>L.map(t=>t===H.w||t===H.l?null:t)):P.seedsL,seedHid:H?[H.w,H.l]:null,order:P.order,lgN:P.lgN,dv:P.dv,now:true,tb:psLg2TieRows(P,H)}; }
   const h=histList().find(x=>x.y===y&&x.ps&&x.ps.ks)||(G.last&&G.last.y===y&&G.last.ps&&G.last.ps.ks?{order:G.last.order,ps:G.last.ps}:null);
-  if(h)return h.ps.lg2?{y,res:h.ps,days:h.ps.days||{},seedsL:h.ps.seedsL,order:h.order,lgN:h.ps.lgN,dv:h.ps.dv}:null;
+  if(h)return h.ps.lg2?{y,res:h.ps,days:h.ps.days||{},seedsL:h.ps.seedsL,order:h.order,lgN:h.ps.lgN,dv:h.ps.dv,tb:psLg2TieRows(h.ps,null)}:null;
   if(y===G.year&&!P&&typeof lg2Split==='function'&&lg2Split()){ const so=standOrder(), dv=lg2DivOn(); return {y,res:{},days:{},dv:dv?1:0,seedsL:[0,1].map(i=>dv?psDvSeeds(so.order,i):so.order.filter(o=>lg2Of(o.tid)===i).slice(0,3).map(o=>o.tid)),order:so.order,lgN:[lg2Name(0),lg2Name(1)],proj:true,live:so.live}; } return null; }
 /* 12-15 tournament view. One series = one card; psl2S gives its two clubs in fixed slots (a = upper seed side / first league), wins, state and the game list.
    Series are played one after another (psl2Order). While a game is being watched (bkHiddenGame) that game's score and winner, the series result it decided and every later series stay hidden.
@@ -271,11 +271,38 @@ function psl2S(D,k){ const O=psl2Order(D), S=D.seedsL||[[],[]], R=D.res||{}, hk=
     const p=done?(sc.p&&sc.p[i]?sc.p[i]:bx&&Number.isFinite(bx.hs)&&Number.isFinite(bx.as)?[bx.hs,bx.as]:null):null;
     return {i,d,h,p,w:p&&h!=null?(p[0]>p[1]?h:p[1]>p[0]?o:null):undefined,u:bi,st:hid?'hid':done?'past':live&&i===sc.gi?'now':''}; }):null;
   return {k,lg,a,b,wa,wb,win:r?r[0]:null,live,adv:!D.dv&&/^cs2/.test(k)?sd(lg,0):null,games}; }
+/* two-league plan stage 5: league tie games (1st / 3rd place) before the climax series. G.ps.lg2Pend: the official order so far, a club still to play a tie game
+   (or whose tie result a broadcast still holds) keeps an open slot, so no seed or later pairing shows early. Same flags as psLg2Data (seedHid = open clubs). */
+function psLg2PendData(P,y){ const H=typeof hiddenRegularTie==='function'?hiddenRegularTie(P):null, order=H&&typeof regularTieStandOrder==='function'?regularTieStandOrder(P,false):P.order, dv=typeof lg2DivOn==='function'&&lg2DivOn()?1:0;
+  const at=i=>P.order[i]&&P.order[i].tid, open=new Set([...(P.cur&&P.cur.regularTie?[P.cur.hi,P.cur.lo]:[]),...(P.tbq||[]).flatMap(q=>[at(q[0]),at(q[3]&&q[3].b)]),...(H?[H.w,H.l]:[])].filter(t=>t!=null));
+  const seedsL=[0,1].map(i=>(dv?psDvSeeds(order,i):order.filter(o=>lg2Of(o.tid)===i).slice(0,3).map(o=>o.tid)).map(t=>open.has(t)?null:t));
+  return {y,res:{},cur:null,days:{},seedsL,seedHid:[...open],order,lgN:[lg2Name(0),lg2Name(1)],dv,now:true,pend:1,tb:psLg2TieRows(P,H)}; }
+/* league tie games of one postseason as short lines: played (winner, or held while it is being watched), being played, still to come */
+function psLg2TieRows(P,H){ if(!P)return []; const nm=x=>x&&x.group?`${x.group} ${x.pos}위 결정전`:`${x.pos}위 결정전`, L=(P.tbRes||[]).filter(x=>x.regular).map(x=>x===H?`${nm(x)} ${tshort(x.h)}–${tshort(x.h===x.w?x.l:x.w)} · 중계 후 공개`:`${nm(x)} ${tshort(x.w)} 승리`);
+  const c=P.cur&&P.cur.regularTie&&!P.done?P.cur:null; if(c&&typeof regularTieName==='function')L.push(`${regularTieName(c.regularTie)} ${tshort(c.hi)}–${tshort(c.lo)} · ${dmd(c.days[c.gi]??c.days[0])}`);
+  if(!P.done&&typeof regularTieName==='function')for(const q of P.tbq||[])if(q[3])L.push(`${regularTieName(q[3])} 예정`); return L; }
+/* round names from the bracket's own league names (archived seasons keep theirs). short: narrow columns */
+function psl2Name(D,k,lg,short){ lg=lg||(D&&D.lgN)||[lg2Name(0),lg2Name(1)]; if(k==='ks')return short?'KS':'한국시리즈'; const i=/b$|^dw[34]$|^lc1$/.test(k)?1:0, L=short?String(lg[i]||'').replace(/\s*리그$/,'')||lg[i]:lg[i];
+  const st=/^dw/.test(k)?`와일드카드 ${k==='dw1'||k==='dw3'?1:2}`:/^lc/.test(k)?'챔피언십':/^cs1/.test(k)?(short?'1단계':'클라이맥스 1단계'):(short?'최종':'클라이맥스 최종'); return `${L} ${st}`; }
+/* plan stage 5: one public list of a two-league postseason for the side screens (home, inbox, club, schedule). Rows come from psl2S, so a held broadcast hides exactly what the bracket hides.
+   null for a single-league season. Row: {k,name,short,lg,a,b,wa,wb (real wins),adv,win,lose,live,games}; games in bkGames shape ({i,d,h,a,p:{hs,as},w,u,hidden,st}) */
+function psLg2Pub(y){ const D=psLg2Data(y); if(!D)return null; const lg=D.lgN||[lg2Name(0),lg2Name(1)];
+  const rows=psl2Order(D).map(k=>{ const S=psl2S(D,k), other=h=>h==null?null:h===S.a?S.b:S.a;
+    const games=(S.games||[]).map(g=>({i:g.i,d:g.d,h:g.h,a:other(g.h),p:g.p?{hs:g.p[0],as:g.p[1]}:null,w:g.w??null,u:g.u,hidden:g.st==='hid',st:g.st==='hid'?'past':g.st}));
+    return {...S,name:psl2Name(D,k,lg),short:psl2Name(D,k,lg,1),lose:S.win==null?null:S.win===S.a?S.b:S.a,games}; });
+  return {D,lg,rows,cur:rows.find(r=>r.live)||null}; }
+/* seed label inside a league: '2위' (climax) / '2번' (divisions) */
+function psl2Seed(D,t){ for(const i of [0,1]){ const n=((D.seedsL||[])[i]||[]).indexOf(t); if(n>=0)return D.dv?`${n+1}번`:`${n+1}위`; } return ''; }
+/* schedule-page ladder (psLadder) for two leagues: series under way or finished on top (latest first), then the ones still to come in playing order */
+function psLadderLg2(X){ const {D}=X, tm=(t,alt)=>t!=null?`<span class="psl-t${t===G.user?' me':''}">${badge(t,20)}<b>${esc(bkNick(D,t))}</b><i>${psl2Seed(D,t)}</i></span>`:`<span class="psl-t tbd"><b>${esc(alt)}</b></span>`;
+  const on=r=>r.win!=null||r.live, L=[...X.rows.filter(on).reverse(),...X.rows.filter(r=>!on(r))];
+  return L.map(r=>{ const sc=r.win!=null||r.live?`${r.wa??'?'}-${r.wb??'?'}`:'vs', alt=r.k==='ks'?'리그 우승팀':D.pend?'순위 결정전 뒤 확정':'앞 시리즈 승자';
+    return `<div class="psl${r.win!=null?' done':r.live?' live':''}"><div class="psl-h"><b>${esc(r.name)}</b><span>${r.win!=null?`종료 · ${esc(bkNick(D,r.win))} 진출`:r.live?'진행 중':D.proj?'예상':'대기'}</span></div><div class="psl-m">${tm(r.a,alt)}<em>${sc}</em>${tm(r.b,alt)}</div>${r.adv!=null&&(r.win!=null||r.live)?`<div class="small muted">${esc(bkNick(D,r.adv))}: 1위라 1승을 안고 시작(승수는 실제로 이긴 경기)</div>`:''}</div>`; }).join(''); }
 const PSL2_RULE={dw1:'1번-4번 시드 · 3전 2선승 · 상위 시드 홈',dw2:'2번-3번 시드 · 3전 2선승 · 상위 시드 홈',lc:'와일드카드 승자끼리 · 5전 3선승',cs1:'2위-3위 · 3전 2선승 · 2위 홈',cs2:'1위-1단계 승자 · 6전 4선승 · 1위 1승 안고 시작',ks:'두 리그 우승팀 · 7전 4선승'};
 const PSL2_ADV_T='1위 구단은 1승을 안고 시작합니다. 카드의 승수에는 그 1승이 들어 있어 실제로 이긴 경기 수보다 하나 많습니다. 여섯 경기를 치르고도 승수가 같으면 1위가 올라갑니다.';
 function psl2Card(D,k,lg,pos){ const s=psl2S(D,k), i=s.lg, shown=s.win!=null||s.live, base=k.replace(/b$/,''), n12=k==='dw1'||k==='dw3'?1:2;
   const seedN=t=>{ const n=i==null?-1:((D.seedsL||[])[i]||[]).indexOf(t); return n<0?'':D.dv?`${n+1}번`:`${n+1}위`; };
-  const alt=j=>k==='ks'?`${lg[j]} 우승`:/^cs2/.test(k)?(j?'1단계 승자':'1위'):/^lc/.test(k)?`와일드카드 ${j+1} 승자`:'순위 결정전 뒤 확정';
+  const alt=j=>k==='ks'?`${lg[j]} 우승`:/^cs2/.test(k)?(j?'1단계 승자':D.pend?'순위 결정전 뒤 확정':'1위'):/^lc/.test(k)?`와일드카드 ${j+1} 승자`:'순위 결정전 뒤 확정';
   const row=(t,w,j)=>t==null?`<div class="psl2-t tbd"><b class="muted">${esc(alt(j))}</b></div>`:`<div class="psl2-t${s.win==null?'':s.win===t?' win':' out'}${t===G.user?' me':''}">${badge(t,22)}<b title="${esc(bkName(D,t))}">${esc(tshort(t,D.y))}</b>${seedN(t)?`<i>${seedN(t)}</i>`:''}<em>${!shown?'':w==null?'?':w+(t===s.adv?1:0)}</em></div>`;
   const ttl=k==='ks'?'한국시리즈':`<span class="pt-lg">${esc(lg[i])} </span>${D.dv?(/^lc/.test(k)?'챔피언십':`와일드카드 ${n12}`):`클라이맥스 ${base==='cs1'?'1단계':'최종'}`}`;
   const rule=/^dw/.test(k)?PSL2_RULE['dw'+n12]:/^lc/.test(k)?PSL2_RULE.lc:PSL2_RULE[base];
@@ -294,7 +321,7 @@ function psl2View(D,lg,note){ const dv=!!D.dv, ks=psl2S(D,'ks'), hk=psl2HidK(D),
   const lose=ks.win===ks.a?ks.b:ks.a, wW=ks.win===ks.a?ks.wa:ks.wb, wL=ks.win===ks.a?ks.wb:ks.wa;
   const ch=ks.win!=null?`<div class="pt-champ${ks.win===G.user?' me':''}"><span class="eyebrow">${D.y} 한국시리즈 우승</span><div class="pt-cht">${champTrophyImg(40)}${badge(ks.win,40)}<b>${esc(bkName(D,ks.win))}</b></div><i>한국시리즈 ${wW}승 ${wL}패 · 준우승 ${esc(bkName(D,lose))}</i></div>`:'';
   const tap=psl2Order(D).some(k=>(psl2S(D,k).games||[]).some(g=>g.u>=0));
-  return `<div class="psl2 pt${dv?' psdv':''}"><div class="row between wrapr"><div><span class="eyebrow">가을야구 대진표</span><h2 class="sec">${D.y} 포스트시즌 · ${esc(lg[0])}·${esc(lg[1])} ${hiI(note)}</h2><p class="pt-sub">${esc(st)}${tap?`${st?' · ':''}우리 경기 차전은 눌러서 박스스코어를 봅니다.`:''}</p></div>${D.opts&&D.opts.length>1?optRow('psY',D.sel,D.opts):''}</div>${grid}${ch}</div>`; }
+  return `<div class="psl2 pt${dv?' psdv':''}"><div class="row between wrapr"><div><span class="eyebrow">가을야구 대진표</span><h2 class="sec">${D.y} 포스트시즌 · ${esc(lg[0])}·${esc(lg[1])} ${hiI(note)}</h2><p class="pt-sub">${esc(st)}${tap?`${st?' · ':''}우리 경기 차전은 눌러서 박스스코어를 봅니다.`:''}</p>${D.tb&&D.tb.length?`<p class="pt-sub pt-tb">리그 순위 결정전 · ${esc(D.tb.join(' · '))}</p>`:''}</div>${D.opts&&D.opts.length>1?optRow('psY',D.sel,D.opts):''}</div>${grid}${ch}</div>`; }
 function psBracketLg2(D){ const lg=D.lgN||[lg2Name(0),lg2Name(1)];
   if(D.dv)return psBracketDv(D,lg);
   return psl2View(D,lg,'리그마다 2·3위가 1단계(3전 2선승)를 치르고, 승자가 1위와 최종 단계(6전 4선승, 1위는 1승을 안고 시작·비기면 1위 진출)를 치릅니다. 두 리그 우승팀이 한국시리즈(7전 4선승)에서 만납니다.'); }

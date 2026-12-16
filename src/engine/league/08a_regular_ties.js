@@ -82,7 +82,7 @@ function regularTieFinish(P,day,s,g,ownRec){
   const {place,group}=s.regularTie, name=regularTieName(s.regularTie), p=s.pts?.[0]||null;
   (P.tbRes=P.tbRes||[]).push({pos:place,h:s.hi,w:win,l:los,d:day,p,regular:true,rows:[i,j],swapped,...(group?{group}:{})});
   (P.days=P.days||{})['tb'+i]={d:[day],h:[s.hi],...(p?{p:[p]}:{})};
-  P.seeds=regularSeeds(P.order);
+  P.seeds=P.lg2Pend?[]:regularSeeds(P.order); /* two leagues (plan stage 5): no overall top-5 seeds while league tie games are pending; psLg2Start sets the league seeds */
   const score=p?` (${p[0]}–${p[1]})`:'';
   const title=`${name} · ${tshort(win)} 승리`;
   const body=`${tname(win)}이(가) ${tname(los)}에 승리해 ${place}위를 확정했습니다${score}.`;
