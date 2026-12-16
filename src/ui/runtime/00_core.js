@@ -569,7 +569,7 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 const $=s=>document.querySelector(s);
 const hand=p=>p.isP?`${p.th}투`:`${p.th}투${p.bt}타`;
 /* cafe 12-16: player info shows the pitcher delivery (오버핸드·스리쿼터·사이드암·언더핸드, 48_sim_traits pitchDelivery: seeded per id, no main R()) */
-const handFull=p=>p&&p.isP&&typeof pitchDelivery==="function"&&typeof DELIVERY_LABEL!=="undefined"?`${p.th}투 ${DELIVERY_LABEL[pitchDelivery(p)]||""}`.trim():hand(p);
+const handFull=p=>p&&p.isP&&typeof pitchDelivery==="function"&&typeof DELIVERY_LABEL!=="undefined"?`${p.th}투${p.bt?p.bt+"타":""} ${DELIVERY_LABEL[pitchDelivery(p)]||""}`.trim():hand(p);
 const recStr=r=>`${r.w}승 ${r.l}패${r.t?` ${r.t}무`:''}`;
 /* 결과를 먼저 계산해 둔 우리 경기: 실시간 진행 중이거나 중계를 끝까지 보기(또는 닫기) 전에는 그 경기를 돌려준다. 결과(전적·순위·날짜 띠 점수)는 그동안 감춘다 */
 function spoilG(){ if(!G)return null; if(G.live){ const g=G.games[G.live.i]; return g&&G.live.upto<g.line.a.length+g.line.h.length?g:null; }
