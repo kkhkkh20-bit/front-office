@@ -17,8 +17,9 @@ const SHOTS=process.env.SHOTS||'';
   let srv;for(let k=0;k<30;k++){srv=await startHtmlServer(file);try{await page.goto(srv.url);break;}catch(e){if(!/UNSAFE_PORT/.test(String(e)))throw e;srv.close&&srv.close();}}
   await page.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length>0);
   const info=await page.evaluate(()=>{ DEMO.on=false; newGame(6); fdStart(); fdAdvance(false); let n=0; while(G.fd&&!G.fd.done&&n++<500)fdAdvance(true); hireMgr(G.mmarket[0].id,3); G.tut={done:true,step:99}; G.medSet=true; UI.title=false;
-    G.day=KD(11,20); for(let k=10;k<20;k++){ const c=popExpPick(true); expPropose(c); const E=G.exp; E.stage='approved'; E.ay=G.year; E.userGm=false; expDraft(); }
-    lg2St().on=true; G.lg2.from=G.year; lg2Assign(); for(const t of G.teams){ if(t.born>G.year)t.born=G.year; } G.cal=buildCalendar(G.year); const y=G.year;
+    const fix=()=>{ for(const t of G.teams){ if(t.born>G.year)t.born=G.year; G.sea.rec[t.id]=G.sea.rec[t.id]||{w:0,l:0,t:0}; } }, add=pair=>{ G.day=KD(11,20); const c=popExpPick(true); expPropose(c,pair?{pair:expPairOf(c,0)}:undefined); const E=G.exp; E.stage='approved'; E.ay=G.year; E.userGm=false; expDraft(); fix(); };
+    for(let k=10;k<16;k++)add(false); lg2St().on=true; G.lg2.from=G.year; lg2Assign(); add(true); add(true); /* as the rule tests (LG2DV): 16 clubs split, then two paired foundings bring the 10+10 divisions */
+    G.cal=buildCalendar(G.year); const y=G.year;
     if(!lg2DivOn(y))return {err:'no divisions '+G.teams.length};
     G.teams.forEach((t,i)=>{ G.sea.rec[t.id]={w:45+((i*7)%19),l:55-((i*7)%19),t:0}; }); G.sea.tl=G.teams.map(()=>[]); G.day=G.cal.open+80;
     const bat=(tid,hr)=>{ const p=domestic(tid).find(p=>!p.isP); Object.assign(lineFor(p,y,tid,'1군'),{g:100,pa:430,ab:370,h:130,hr,d:25,tr:2,rbi:95,bb:55,so:70}); return p; };
@@ -32,11 +33,11 @@ const SHOTS=process.env.SHOTS||'';
    if(/undefined|NaN|리그 리그/.test(m.t))bad(`${w} ${tag}: undefined/NaN/doubled 리그 in text`);
    if(SHOTS){ fs.mkdirSync(SHOTS,{recursive:true}); await page.screenshot({path:path.join(SHOTS,`txt-${w}-${tag}.png`)}); } return m.t.replace(/\s+/g,' '); };
   const need=(t,tag,L)=>{ for(const s of L)(t.includes(s)?good:bad)(`${w} ${tag}: ${t.includes(s)?'shows':'lacks'} "${s}"`); };
-  await page.evaluate(()=>{ A.go('league:score'); A.itab('stand:tbl'); }); need(await fit('stand'),'stand',[info.lg[0]+' 순위',info.lg[1]+' 순위','와일드카드','경기 차']);
+  await page.evaluate(()=>{ A.go('league:stand'); A.itab('stand:tbl'); }); need(await fit('stand'),'stand',[info.lg[0]+' 순위',info.lg[1]+' 순위','와일드카드','경기 차']);
   await page.evaluate(y=>A.awOpen(String(y)),info.y); need(await fit('race'),'race',[info.lg[0]+' 시상 레이스',info.lg[1]+' 시상 레이스']);
   const aw=await page.evaluate(y=>{ G.day=KD(11,20); const A0=withRng(rngHash('ui7aw'),()=>seasonAwards(y)); (G.awards=G.awards||{})[y]=A0; awPredict('mvp',y); awPredict('gg',y); A0.pend.mvp=false; A0.pend.gg=false;
     render(); return {m0:A0.mvp&&A0.mvp.name,m1:A0.L1&&A0.L1.mvp&&A0.L1.mvp.name,st:cerStages(A0,'mvp').map(s=>s[0]),gs:cerStages(A0,'gg').length}; },info.y);
-  good(`${w}: ceremony stages ${aw.st.join(',')} · GG stages ${aw.gs}`); if(aw.st.length!==4||!aw.m0||!aw.m1)bad(`${w}: award setup ${JSON.stringify(aw)}`);
+  good(`${w}: ceremony stages ${aw.st.join(',')} · GG stages ${aw.gs}`); if(!aw.st.includes(info.lg[0]+' MVP')||!aw.st.includes(info.lg[1]+' MVP')||!aw.m0||!aw.m1)bad(`${w}: award setup ${JSON.stringify(aw)}`);
   await page.evaluate(y=>A.cerOpen(y+':mvp'),info.y); need(await fit('cer-mvp'),'cer-mvp',[info.lg[0]+' MVP']);
   await page.evaluate(()=>A.cerAll()); need(await fit('cer-mvp-end'),'cer-mvp-end',[aw.m0,aw.m1,info.lg[1]+' MVP']);
   await page.evaluate(()=>closeSheets()); await page.evaluate(y=>A.cerOpen(y+':gg'),info.y); await page.evaluate(()=>A.cerAll()); need(await fit('cer-gg-end'),'cer-gg-end',[info.lg[0]+' 골든글러브',info.lg[1]+' 골든글러브']);
