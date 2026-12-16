@@ -54,13 +54,16 @@ function saveEmbedBanner(){ if(!saveEmbedded())return ''; let url=''; try{ url=l
 const INAPP=[['kakaotalk',/KAKAOTALK/i],['naver',/NAVER\(inapp/i],['instagram',/Instagram/i],['facebook',/FBAN|FBAV|FB_IAB/],['line',/\bLine\//],['everytime',/everytime/i],['band',/\bBAND\//],['daum',/DaumApps/i]];
 function inappKind(u){ try{ u=u==null?navigator.userAgent||'':u; for(const [k,r] of INAPP)if(r.test(u))return k; if(/Android/.test(u)&&/; wv\)/.test(u))return 'webview'; }catch(e){} return ''; }
 function inappOs(){ try{ const u=navigator.userAgent||''; return isIOSLike()?'ios':/Android/.test(u)?'android':'other'; }catch(e){ return 'other'; } }
-function inappIntent(){ try{ return `intent://${location.host}${location.pathname}#Intent;scheme=https;package=com.android.chrome;end`; }catch(e){ return ''; } }
+function inappIntent(){ try{ return `intent://${location.host}${location.pathname}${location.search}#Intent;scheme=https;package=com.android.chrome;end`; }catch(e){ return ''; } }
+/* 12-16 funnel: one line + one open button. KakaoTalk (both OSes) has its own open-in-browser link; other Android apps use the Chrome intent; other iOS apps can only copy the address */
+function inappOpenURL(k,os){ try{ if(k==='kakaotalk')return 'kakaotalk://web/openExternal?url='+encodeURIComponent(location.href.split('#')[0]); return os==='android'?inappIntent():''; }catch(e){ return ''; } }
 function inappOff(){ try{ return sessionStorage.getItem('fo_inapp_x')==='1'; }catch(e){ return false; } }
 function inappBanner(){ const k=inappKind(); if(!k||UI.inappX||inappOff())return ''; let web=false; try{ web=/^https?:$/.test(location.protocol); }catch(e){} if(!web)return ''; const os=inappOs();
-  if(!UI.inappShown){ UI.inappShown=1; setTimeout(()=>{ try{ teleEv('inapp_notice_shown',{app:k,os}); }catch(e){} },0); }
-  const how=os==='android'?`<a class="btn small primary" href="${esc(inappIntent())}" data-a="inappGo" data-v="chrome">Chrome으로 열기</a>`
-    :`${os==='ios'?`<p class="small" style="margin:6px 0 0;flex-basis:100%">화면의 ··· 또는 공유 메뉴에서 'Safari로 열기'(기본 브라우저로 열기)를 눌러 주세요.</p>`:''}<button class="btn small${os==='ios'?'':' primary'}" data-a="inappGo" data-v="copy">주소 복사</button>`;
-  return `<div class="note warn inapp" role="note" style="margin:0 0 12px">앱 안의 브라우저로 열었습니다. 이 상태의 저장은 이 앱 브라우저에만 남고, 앱이 정리하면 사라질 수 있습니다. Chrome이나 Safari에서 열어 플레이하시길 권합니다.<div class="row" style="margin-top:8px;gap:6px;flex-wrap:wrap;align-items:center">${how}<button class="btn small" data-a="inappGo" data-v="close">닫기</button></div></div>`; }
+  if(!UI.inappShown&&!globalThis.__foInappShown){ UI.inappShown=1; globalThis.__foInappShown=1; setTimeout(()=>{ try{ teleEv('inapp_notice_shown',{app:k,os}); }catch(e){} },0); } /* the website title sends it once per page; the game does not repeat it */
+  const url=inappOpenURL(k,os), v=os==='ios'?'safari':'chrome';
+  const how=url?`<a class="btn small primary" href="${esc(url)}" data-a="inappGo" data-v="${v}">${os==='ios'?'Safari로 열기':k==='kakaotalk'?'브라우저로 열기':'Chrome으로 열기'}</a>`:`<button class="btn small primary" data-a="inappGo" data-v="copy">주소 복사</button>`;
+  return `<div class="note warn inapp" role="note"><b class="inapp-t">앱 안 브라우저는 저장이 지워질 수 있습니다</b><span class="inapp-b">${how}<button class="btn small" data-a="inappGo" data-v="close">닫기</button></span></div>`; }
+const INAPP_COPIED='주소를 복사했습니다. ··· 메뉴의 \'Safari로 열기\'를 누르거나 Safari 주소창에 붙여 넣으세요.';
 function inappCopy0(t){ try{ const x=document.createElement('textarea'); x.value=t; x.setAttribute('readonly',''); x.style.cssText='position:fixed;left:-9999px'; document.body.appendChild(x); x.select(); const ok=document.execCommand('copy'); x.remove(); return !!ok; }catch(e){ return false; } }
 function inappCopy(t){ try{ if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(t).then(()=>true,()=>inappCopy0(t)); }catch(e){} return Promise.resolve(inappCopy0(t)); }
 /* 저장이 지워지지 않게 브라우저에 영구 보관을 요청한다(지원하는 브라우저만, 결과는 기록만) */

@@ -38,33 +38,45 @@ ${ui.slice(stage, entries)}
 cupTitleProbe();})();`;
 }
 
-function titleNotices(ui) {
+function titleNotices(ui, engine = '') {
   const from = ui.indexOf('function saveEmbedded(');
   const to = ui.indexOf('let SAVE_PERSIST=', from);
   if (from < 0 || to < 0) throw new Error('Website title browser notices are missing');
+  const version = (engine.match(/const GAME_VER='([^']+)'/) || [])[1] || '';
+  // The in-app notice keeps the game's GA events (inapp_notice_shown/click, same params).
+  // The light title never sent them, so clicks vanished from the dashboard after 12-08.
   return `(()=>{
-    const UI={}, teleEv=()=>{};
+    const UI={};
+    const teleEv=(name,p)=>{try{if(!window._gaBoot||typeof gtag!=='function')return;const c=document.querySelector('meta[name="fronttime-commit"]')?.content||'',b=document.querySelector('meta[name="fronttime-build"]')?.content||'';gtag('event',name,Object.assign({ver:${JSON.stringify(version)}+(c||b?'-'+(c?c.slice(0,7):b.slice(0,8)):''),tab:'',sub:''},p));}catch(e){}};
     const esc=value=>String(value).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
     ${ui.slice(from,to)}
     const title=document.getElementById('site-title');
     title.insertAdjacentHTML('afterbegin',saveEmbedBanner()+inappBanner());
     const banner=title.querySelector('.inapp');
-    if(banner)banner.addEventListener('click',event=>{
-      const button=event.target.closest('button[data-v]');
-      if(!button)return;
-      event.stopPropagation();
-      if(button.dataset.v==='close'){
-        try{sessionStorage.setItem('fo_inapp_x','1');}catch(error){}
-        banner.remove();
-      }else{
-        inappCopy(location.href).then(ok=>{
-          const message=banner.querySelector('[role="status"]')||document.createElement('p');
-          message.setAttribute('role','status');
-          message.textContent=ok?'주소를 복사했습니다.':'이 브라우저에서 주소를 복사하지 못했습니다.';
-          banner.append(message);
-        });
-      }
-    });
+    if(banner){
+      title.classList.add('has-inapp');
+      banner.addEventListener('click',event=>{
+        const button=event.target.closest('[data-v]');
+        if(!button)return;
+        event.stopPropagation();
+        const v=button.dataset.v;
+        teleEv('inapp_notice_click',{app:inappKind(),act:v,os:inappOs(),transport_type:'beacon'});
+        if(v==='close'){
+          try{sessionStorage.setItem('fo_inapp_x','1');}catch(error){}
+          banner.remove();
+          title.classList.remove('has-inapp');
+        }else if(v==='copy'){
+          inappCopy(location.href.split('#')[0]).then(ok=>{
+            const message=banner.querySelector('[role="status"]')||document.createElement('p');
+            message.setAttribute('role','status');
+            message.className='inapp-s';
+            message.textContent=ok?(inappOs()==='ios'?INAPP_COPIED:'주소를 복사했습니다. Chrome 주소창에 붙여 넣으세요.'):'이 브라우저에서 주소를 복사하지 못했습니다.';
+            banner.append(message);
+          });
+        }
+        // Links (Chrome intent, KakaoTalk external open) follow their href.
+      });
+    }
   })();`;
 }
 
@@ -86,12 +98,15 @@ function titlePatchNew(ui) {
   return `(()=>{
     const L=${JSON.stringify(L)}, ALL=${JSON.stringify(all)}, K=${JSON.stringify(key[1])};
     let s='';try{s=localStorage.getItem(K)||'';}catch(e){}
-    /* same rules as the game's patchSeenSet: no record -> newest 2; old single-id record -> that id and every older-dated id count as seen */
+    /* same rules as the game's patchSeenSet: no record -> newest 2 (only with a save; see below); old single-id record -> that id and every older-dated id count as seen */
     const day=i=>/^\\d{4}-\\d{2}-\\d{2}/.test(i||'')?i.slice(0,10):'';
     let seen=null;
     if(s&&s[0]==='['){try{seen=new Set(JSON.parse(s));}catch(e){seen=null;}}
     else if(s){const d=day(s);seen=new Set(ALL.filter(i=>i===s||(d&&day(i)&&day(i)<d)));}
-    const n=seen?L.filter(x=>!seen.has(x[0])).slice(0,6):L.slice(0,2);
+    /* first visit (no record, no save in this browser): no popup, every id is recorded as seen (GA4 12-16: first-visit club picks fell after the title popup shipped) */
+    const saved=()=>{try{if(localStorage.getItem('danjang-v4')!=null)return true;for(let i=1;i<=10;i++)if(localStorage.getItem('danjang-v4-s'+i)!=null)return true;return /"slots"\\s*:\\s*\\{\\s*"/.test(localStorage.getItem('danjang-meta')||'');}catch(e){return false;}};
+    let n=seen?L.filter(x=>!seen.has(x[0])).slice(0,6):L.slice(0,2);
+    if(!seen&&!saved()){n=[];try{localStorage.setItem(K,JSON.stringify(ALL));}catch(e){}}
     if(!seen)seen=new Set();
     const show=(n,more)=>{
     const e=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -269,6 +284,7 @@ function prepareTitle(scripts, fontURL) {
           if (share >= .75) box.dataset.finishing = '1';
         }
         await ready();
+        try { sessionStorage.removeItem('fbBootAct'); } catch {}
         window.removeEventListener('hashchange', showRosterInvite);
         shell.remove();
         document.getElementById('app').hidden = false;
@@ -282,6 +298,7 @@ function prepareTitle(scripts, fontURL) {
         retry.hidden = false;
         window.fronttimeBoot?.fail(executed ? error.message : error.message + ' 파일 받기 실패', executed ? 1 : 0);
         flight = null;
+        if (!executed && !retryToken) reloadIfReplaced();
       } finally {
         clearTimeout(slow);
         links.forEach(link => link.remove());
@@ -306,6 +323,32 @@ function prepareTitle(scripts, fontURL) {
       clearTimeout(timer);
     }
   }
+  // A deploy between opening the title and pressing a button removes the old
+  // hashed files (GA4 12-16: boot_fail doubled once main deployed many times a day).
+  // Reload once by itself and repeat the pressed button on the new build.
+  async function reloadIfReplaced() {
+    let previous;
+    try { previous = JSON.parse(sessionStorage.getItem('fbBootAct')); } catch {}
+    if (Date.now() - (previous?.t || 0) < 120000) return;
+    if (!(await stale()) || flight || executed || !shell.isConnected) return;
+    try {
+      const data = JSON.stringify({a: action?.a, v: action?.v, t: Date.now()});
+      sessionStorage.setItem('fbBootAct', data);
+      if (sessionStorage.getItem('fbBootAct') !== data) return;
+    } catch { return; }
+    message.textContent = '새 버전을 받는 중…';
+    retry.hidden = true;
+    location.reload();
+  }
+  // A title kept open in a background tab can outlive several deploys.
+  let hiddenAt = 0;
+  const recheck = () => stale().then(changed => { if (changed && !flight && !executed && shell.isConnected) location.reload(); });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { hiddenAt = Date.now(); return; }
+    if (hiddenAt && Date.now() - hiddenAt > 300000 && !flight) recheck();
+    hiddenAt = 0;
+  });
+  window.addEventListener('pageshow', event => { if (event.persisted && !flight) recheck(); });
   retry.addEventListener('click', async () => {
     if (retry.disabled || retry.hidden) return;
     if (flight || executed || retryToken) return location.reload();
@@ -330,6 +373,18 @@ function prepareTitle(scripts, fontURL) {
   window.fronttimeOpen = open;
   window.fronttimeGo = (a, v) => { if (flight) return; action = {a, v}; open(); };
   shell.querySelectorAll('button[data-a]').forEach(button => { button.disabled = false; });
+  let resume;
+  try { resume = JSON.parse(sessionStorage.getItem('fbBootAct')); } catch {}
+  if (resume && Date.now() - resume.t < 120000) {
+    // Wait for the update popup, which the title extras add right after this function.
+    const go = () => {
+      if (document.querySelector('.tpn-w')) return setTimeout(go, 300);
+      if (flight || !shell.isConnected) return;
+      action = resume.a ? {a: resume.a, v: resume.v} : undefined;
+      open();
+    };
+    setTimeout(go, 0);
+  }
 }
 
 module.exports = { titlePatchNew,titleMarkup, titleCupProbe, titleNotices, prepareTitle};
