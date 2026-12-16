@@ -302,7 +302,7 @@ function entryForm(p){
 function growthCard(p){
   if(p.prospect||p.team!==G.user||!p.oh||!p.oh.length)return '';
   const pts=p.oh.map(x=>({y:x.y,v:clamp(r5(x.o+hn('gh'+x.y,p.id)*1.5),20,80)}));
-  const lg=p.devLog,whyLabels={slump:'겨울 기량 퇴보','potential-reassessment':'잠재력 기대 재평가','training-opportunity':'집중훈련 성장기회 조정',aging:'노화에 따른 변화',military:'현역 복무 중 훈련 공백',bloom:'늦게 터진 재능','meeting-focus':'결산 회의 집중 육성'},why=lg&&lg.tid===G.user&&Array.isArray(lg.reasons)?[...new Set(lg.reasons)].map(k=>whyLabels[k]).filter(Boolean):[]; const pl=lg?(lg.play>=1.08?'주전급 출전':lg.play>=1?'충분한 출전':lg.play>=.92?'출전 부족':'거의 못 뜀'):'';
+  const lg=p.devLog,whyLabels={slump:'겨울 기량 퇴보','form-back':'흐트러진 폼 회복','potential-reassessment':'잠재력 기대 재평가','training-opportunity':'집중훈련 성장기회 조정',aging:'노화에 따른 변화',military:'현역 복무 중 훈련 공백',bloom:'늦게 터진 재능','meeting-focus':'결산 회의 집중 육성'},why=lg&&lg.tid===G.user&&Array.isArray(lg.reasons)?[...new Set(lg.reasons)].map(k=>whyLabels[k]).filter(Boolean):[]; const pl=lg?(lg.play>=1.08?'주전급 출전':lg.play>=1?'충분한 출전':lg.play>=.92?'출전 부족':'거의 못 뜀'):'';
   return `<section class="card"><div class="row between"><span class="eyebrow">연도별 코치진 평가</span><span class="small muted">겨울에 일부, 시즌 중 세 번(5/1·6/20·8/10) 나눠 반영</span></div>${(()=>{ const t=typeof devQText==='function'?devQText(p):''; return t?`<p class="small">${esc(t)}</p>`:''; })()}
     <div class="growth">${pts.map(x=>`<div><i style="height:${Math.max(6,(x.v-20)*1.6)}px;background:${rcol(x.v)}"></i><b>${dvG(x.v)}</b><span>${String(x.y).slice(2)}</span></div>`).join('')}</div>
     ${lg?`<p class="small muted">지난 겨울 성장 요인: ${lg.y}시즌 ${pl} · ${esc(lg.fac)}${lg.tid===G.user&&lg.manager?` · ${esc(lg.manager.name)} 감독 · ${mgrYouthWord(lg.manager.youth)}`:''}</p>`:''}${why.length?`<p class="small muted">반영 요인: ${why.map(esc).join(' · ')} ${hiI('잠재력 평가는 성장을 보장하지 않습니다. 시즌 폼이나 컨디션은 기본 기량 변화와 다릅니다.')}</p>`:''}</section>`;
@@ -527,7 +527,7 @@ function renderSheet0(){
    ${T==='analysis'?savantReport.tab(p):''}
    ${T==='bip'?bipTab(p):''}
    ${T==='rec'&&p.prospect?amRecTab(p):''}${T==='rec'&&!p.prospect?`
-   <div class="pf-rec-season" data-wsw="3" data-wsl="시즌·통산">${seasonStatsBlock(p,'<span class="eyebrow">시즌별 기록</span><span class="small muted">F는 2군</span>')}${twRecCard(p)}</div>
+   <div class="pf-rec-season" data-wsw="3" data-wsl="시즌·통산">${seasonStatsBlock(p,'<span class="eyebrow">시즌별 기록</span><span class="small muted">F는 2군</span>')}${twRecCard(p)}${typeof cvRecCard==='function'?cvRecCard(p):''}</div>
    ${hideOvr(p)?pctCard(p):recordComparisons(p)}${hideOvr(p)?'':sprayCard(p)}${rollCard(p)}${playStyleStats(p)}${gameLogCard(p)}${plPopCard(p)}
    ${p.injHist.length?`<p class="small"><b>부상 이력</b> ${p.injHist.map(i=>`${i.y}년 ${i.k?esc(injName(i.k))+' ':''}${i.days}일`).join(' · ')}</p>`:''}
    `:''}
