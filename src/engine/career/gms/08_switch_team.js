@@ -172,6 +172,7 @@ function switchTeam(tid){ if(G.ovgm?.offer)ovcClose('국내 구단에 취임했�
   { const keep=G.bLocks&&G.bLocks[tid]; if(back&&back.goals&&back.goals.y===G.year)G.goals=back.goals; else try{ const per=period(); if(per==='pre'){ if(G.day>=G.cal.exh)goalsPreseason(`${tname(tid)} 부임에 맞춰 구단주께서 올 시즌 목표를 제시하셨습니다.`); } else if(per!=='off')setGoals(); }catch(e){} /* 개막 전 부임: 지난 개막 때 예상(G.proj)으로 정하지 않고 지금 예상으로, 개막 전 상의도 가능하게. 시범경기 전이면 시범경기 첫날 다른 단장처럼 받는다(검수 11-14) */ if(keep&&keep.fy===sponSeason())G.bLocks[tid]=keep; } /* 같은 시즌 같은 구단에 돌아오면 그때 확정한 예산 기준 그대로(검수 11-09h) */
   try{ userLogRebuild(tid); }catch(e){} try{ tbTakeSnap(); }catch(e){} G.relHist=[]; try{ relSnap(); }catch(e){} /* 최근 관계 변화는 새 구단 기준에서 다시 잰다(검수 11-09zs) */
   if(previousGM)chron('gm',`${previousGM.name}${previousGM.interim?' 임무 종료':' 단장 퇴임'} · ${oldName} 단장에게 업무 인계`,null,tid);if(oldActive)chron('gm',`${oldName} 단장 이직 · ${tname(tid)}으로 이동`,null,old);if(oldNewGM)chron('join',`${oldNewGM.name} 단장 취임 · 전임 ${oldName} 퇴임 후 선임`,null,old);addLog(`${tname(old)}을(를) 떠나 ${tname(tid)} 단장으로 취임했습니다.`); chron('join',`${oldName} 단장 취임${oldActive?' · '+tname(old)+'에서 이직':''}`,null,tid); try{ G.tgrow=[]; ovrSnap(); growSnap(); }catch(e){}
-  mail('구단주실',`${tfull(nt)} 단장 취임`,`${tname(tid)} 단장으로 취임하셨습니다. 선수단과 코치진, 감독은 그대로 이어받습니다. 재정과 목표는 이 구단 기준으로 새로 시작합니다.\n${needText(tid)}`,{kind:'경력'}); }
+  mail('구단주실',`${tfull(nt)} 단장 취임`,`${tname(tid)} 단장으로 취임하셨습니다. 선수단과 코치진, 감독은 그대로 이어받습니다. 재정과 목표는 이 구단 기준으로 새로 시작합니다.\n${needText(tid)}`,{kind:'경력'});
+  try{ ivAppoint({from:oldActive?old:null,pred:previousGM&&!previousGM.interim?previousGM.name:'',wasU:!oldActive}); }catch(e){ console.error(e); } /* 12-16 inauguration interview (52_interviews, off the main RNG) */ }
 
 

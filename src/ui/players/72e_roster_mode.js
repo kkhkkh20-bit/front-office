@@ -94,6 +94,7 @@ function rsApplyCopy(data,w){
     } /* owner 12-13: .fopatch start is not ladder/cup eligible */
     rsBindStaff();
     G.previewTake=rosterSetPreview(G);
+    edSealSet(G); /* owner 12-16: edits the file applied end here; later editor use still blocks the ladder (22d_edited) */
     return {...r,errors:[...errors,...r.errors],notes:[...notes,...r.notes],title:G.rosterSet.title,author:G.rosterSet.author,y:G.year,
       photo,summary:rsClubSummary(),ver:G.rosterSet.ver||'',desc:G.rosterSet.desc||'',edited:!!G.edited,champ:G.rosterSet.champ!=null?tfull(G.rosterSet.champ):'',runner:G.rosterSet.runner!=null?tfull(G.rosterSet.runner):'',order:G.rosterSet.order||null,titleN:Object.values((r.set&&r.set.season&&r.set.season.titles)||{}).flat().length,bal:typeof rosterBal==='function'?rosterBal(G):null,bal0,patch:!!patch,j:JSON.stringify(G),nm:w.nm,nd:w.nd};
   }

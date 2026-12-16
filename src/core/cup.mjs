@@ -3,7 +3,7 @@
    엔트리는 그 순간의 1군 명단(능력·나이·포지션·투타·타순·선발·불펜·감독)을 담는다. 경기는 엔진 cupMatch(엔트리 A, B, 시드)가 본게임 simGame으로 치른다.
    대회는 회차마다 따로 여는 단발 행사다(정기 일정 없음). 회차마다 대회 id(cup1, cup2…)를 새로 정한다 */
 import { ladderSchedule } from './ladder.mjs';
-import { dvL as dv, dvLtoN } from './ratings.mjs'; /* cup deck limits are pre-11-28 display numbers: keep the old curve (server and older clients agree) */
+import { dvL as dv, dvLtoN, dvRaw } from './ratings.mjs'; /* cup deck limits are pre-11-28 display numbers: keep the old curve (server and older clients agree) */
 export const CUP_V = 1;
 export const CUP_LNPOS = Object.freeze(['C', '1B', '2B', '3B', 'SS', 'LF', 'CF', 'RF', 'DH']);
 export const CUP_RULES = Object.freeze({
@@ -374,6 +374,36 @@ export const CUP_ELITE_DV = 80, CUP_TOP_DV = 95, CUP_ELITE_MAX = 10, CUP_TOP_MAX
 export const CUP_CHEAP_SAL = 30, CUP_CHEAP_MAX = 3; /* 최저 연봉 3,000만(엔진 MIN_SAL) 미만은 게임에서 나오지 않는다 */
 /* 선수 OVR(내부 척도): 엔진 ovr()(src/engine/league/01_rules.js)와 같은 식 */
 export function cupPOvr(p) { const r = (p && p.r) || {}, n = k => NUM(r[k]); return p && p.isP ? n('stf') * .44 + n('ctl') * .44 + n('sta') * .12 : n('con') * .3 + n('pow') * .25 + n('eye') * .15 + n('spd') * .1 + n('def') * .2; }
+/* ===== Roster-file eligibility (owner 12-13 -> 12-16, roster hub stage 2) =====
+   A game started from a roster file (.fopatch, shared hub roster, roster studio) may join the ladder and Front Cup when its deck keeps the rules below.
+   Normal games are not checked (owner 11-18: the ladder stays free). Game and Worker share this function; the Worker runs it when the client marks
+   the deck rs (body rs:1 for the ladder, entry rs:1 for the cup) and trusts that flag the same way it trusts edited.
+   - ovr: mean player OVR (cupPOvr = engine ovr()) of the deck's best CUP_ELIG.top players on the current display curve, <= CUP_ELIG.ovr.
+     Measured 12-16 on new-game worlds, every club's deck: winter start (seeds 1-7) strongest 55 (raw 52.95), founding-draft start (seeds 1-3) strongest 56 (raw 53.7),
+     median club about 52. 58 (raw 55) sits just above the strongest default club (1.3-2 raw points, about the roster hub "boosted" step in rosterBalTag).
+   - size: deck players CUP_RULES.minPl..maxPl with at least minP pitchers (cupValidate asks the same of every deck).
+   - pay / club (client only, the Worker sees only the deck): o.pay {pay, cap} = the club's salary-cap payroll vs the season cap (engine capInfo),
+     o.club {n, max} = registered players vs the league limit (rosterN vs ROSTER_MAX).
+   -> {ok, rows:[{k, now, lim, ok, txt}], fails, errors:[short text]} */
+export const CUP_ELIG = Object.freeze({ top: 26, ovr: 58 });
+export function cupEligOvr(e) {
+  const P = e && Array.isArray(e.P) ? e.P.filter(p => p && p.r && typeof p.r === 'object') : [];
+  const top = P.map(cupPOvr).sort((a, b) => b - a).slice(0, CUP_ELIG.top);
+  return top.length ? Math.round(dvRaw(top.reduce((a, b) => a + b, 0) / top.length) * 10) / 10 : null;
+}
+export function cupElig(e, o) {
+  o = o || {}; const R = CUP_RULES, rows = [], add = (k, now, lim, ok, txt) => rows.push({ k, now, lim, ok: !!ok, txt });
+  const ovr = cupEligOvr(e);
+  add('ovr', ovr, CUP_ELIG.ovr, ovr != null && ovr <= CUP_ELIG.ovr, `1군 평균 OVR ${ovr == null ? '-' : ovr.toFixed(1)}(기준 ${CUP_ELIG.ovr} 이하)`);
+  if (o.pay && typeof o.pay === 'object') { const pay = NUM(o.pay.pay), cap = NUM(o.pay.cap);
+    add('pay', pay, cap, cap > 0 && pay <= cap, `연봉 ${cupWon(pay)}(샐러리캡 ${cupWon(cap)} 이하)`); }
+  const P = e && Array.isArray(e.P) ? e.P : [], n = P.length, np = P.filter(p => p && p.isP).length;
+  add('size', n, `${R.minPl}~${R.maxPl}`, n >= R.minPl && n <= R.maxPl && np >= R.minP, `1군 ${n}명(${R.minPl}~${R.maxPl}명, 투수 ${R.minP}명 이상)`);
+  if (o.club && typeof o.club === 'object') { const c = NUM(o.club.n), m = NUM(o.club.max);
+    add('club', c, m, m > 0 && c <= m, `정식 선수 ${c}명(${m}명 이하)`); }
+  const fails = rows.filter(r => !r.ok);
+  return { ok: !fails.length, rows, fails, errors: fails.map(r => r.txt) };
+}
 /* x.strict === false(래더, 구단주 11-18 "래더는 일단 상한을 두지 말고 자유롭게"): OVR 분포(bad_ovr)·연봉 일관성(bad_pay)을 보지 않는다.
    편집 표시(edited)·능력치 범위(bad_rating)는 그대로. 프런트컵은 기본값(엄격)을 그대로 쓴다 */
 export function cupAnomaly(e, x) {
@@ -384,6 +414,7 @@ export function cupAnomaly(e, x) {
     for (const [k, v] of Object.entries(p.r)) if (typeof v !== 'number' || !(v >= CUP_R_LO - CUP_R_EPS && v <= CUP_R_HI + CUP_R_EPS)) bad.push(`${String(p.name || p.id).slice(0, 12)} ${String(k).slice(0, 6)} ${typeof v === 'number' ? Math.round(v * 10) / 10 : '?'}`);
     if (p.pot != null && (typeof p.pot !== 'number' || !(p.pot >= CUP_R_LO - CUP_R_EPS && p.pot <= CUP_R_HI + CUP_R_EPS))) bad.push(`${String(p.name || p.id).slice(0, 12)} 잠재력 ${Math.round(NUM(p.pot))}`); }
   if (bad.length) return out('bad_rating', [`능력치가 게임 범위(${CUP_R_LO}~${CUP_R_HI})를 벗어난 선수가 있습니다(${bad.slice(0, 3).join(', ')}${bad.length > 3 ? ` 외 ${bad.length - 3}건` : ''}).`]);
+  if ((x && x.rs) || (e && e.rs)) { const c = cupElig(e); if (!c.ok) return out('roster_rule', [`로스터 파일로 시작한 게임의 참가 규칙을 넘는 덱입니다: ${c.errors.join(', ')}.`]); } /* roster-file start (owner 12-16): the deck rules of the game screen (cupElig) */
   if (x && x.strict === false) return out('', [], null);
   const D = P.map(p => dv(cupPOvr(p))), n = { elite: D.filter(v => v >= CUP_ELITE_DV).length, top: D.filter(v => v >= CUP_TOP_DV).length };
   if (n.elite > CUP_ELITE_MAX || n.top > CUP_TOP_MAX) return out('bad_ovr', [`덱 전력 분포가 게임에서 나올 수 없는 수준입니다(OVR ${CUP_ELITE_DV} 이상 ${n.elite}명·${CUP_TOP_DV} 이상 ${n.top}명, 한도 ${CUP_ELITE_MAX}명·${CUP_TOP_MAX}명).`], n);

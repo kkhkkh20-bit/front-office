@@ -15,8 +15,33 @@ function markEdited(kind,g){ g=g||G; if(!g||typeof g!=='object')return null; con
 function isEdited(g){ g=g===undefined?G:g; return !!(g&&g.edited); }
 const EDITED_MSG='에디터를 사용한 저장은 래더에 등록할 수 없습니다. 이 저장은 능력·계약·명단을 바꾼 편집 기록(또는 게임 밖에서 고친 저장 파일)이 있어 래더 등록과 프런트컵 신청을 할 수 없습니다. 서버 순위·기록에도 올라가지 않습니다. 이 기기에서의 플레이는 그대로 할 수 있습니다.';
 /* 래더·대회·서버 기록을 막을 이유(편집 안 한 저장은 빈 문자열) */
-const EDITED_PATCH_MSG='로스터 파일(.fopatch)로 시작한 게임은 래더 등록과 프런트컵 신청을 할 수 없습니다.';
-function editedBlock(g){ g=g===undefined?G:g; if(!isEdited(g))return ''; const k=g.edited&&Array.isArray(g.edited.k)?g.edited.k:[]; return k.includes('patch')?EDITED_PATCH_MSG:EDITED_MSG; }
+/* old->new (owner 12-16, roster hub stage 2): a roster-file start no longer blocks by itself; only editor use after the start does (rsElig below) */
+const EDITED_PATCH_MSG='로스터 파일로 시작한 뒤 에디터로 능력·계약·명단을 고친 게임은 래더 등록과 프런트컵 신청을 할 수 없습니다.';
+function editedBlock(g){ g=g===undefined?G:g; if(!editorUsed(g))return ''; return rosterStartOf(g)?EDITED_PATCH_MSG:EDITED_MSG; }
+/* ===== Roster-file start: rule-based ladder/cup eligibility (owner 12-13 -> 12-16, roster hub stage 2) =====
+ - rosterStartOf: the game began from a roster file (roster mode leaves G.rosterSet; a .fopatch start marks edited kind 'patch'; hub rosters are both).
+ - G.edSeal: the edit count (G.edited.n) when the roster start finished (rsApplyCopy 72e, patchApplyUI 72d). Ability/contract/roster edits the file
+   applied are inside it; any later markEdited (editor, outside-the-game file change) goes past it and keeps the old block (editedBlock).
+   Saves made before 12-16 have no seal (blocked as before) until a load runs editedMigrate: edSealGuess accepts them only when every logged ability/contract/roster edit sits on the first edit day
+   (the day the file was applied) and no external/legacy mark exists; otherwise -1 (blocked as editor use). Stored once (idempotent, no RNG).
+ - Name/photo/number edits never mark (22c), so they stay allowed as before.
+ - A roster start without later editor use joins when its deck keeps FrontOfficeCore.cupElig (1군 평균 OVR, 샐러리캡, 1군·정식 선수 인원).
+   Normal games are not checked (owner 11-18: the ladder stays free). */
+const rosterStartOf=g=>!!(g&&(g.rosterSet||(g.edited&&typeof g.edited==='object'&&Array.isArray(g.edited.k)&&g.edited.k.includes('patch'))));
+function edSealGuess(g){ const e=g&&g.edited; if(!e)return 0; if(typeof e!=='object'||Array.isArray(e))return -1; const k=Array.isArray(e.k)?e.k:[]; if(k.includes('external')||k.includes('legacy'))return -1;
+  const L=(Array.isArray(g.editLog)?g.editLog:[]).filter(x=>x&&x.k!=='cosm'); return (L.length?L.every(x=>(x.y|0)===(e.y|0)&&(x.d|0)===(e.d|0)):k.every(x=>x==='patch'))?(e.n|0):-1; }
+function edSealSet(g){ g=g||G; if(!g||typeof g!=='object')return; const e=g.edited; g.edSeal=e&&typeof e==='object'&&!Array.isArray(e)?(e.n|0):e?-1:0; }
+function editedMigrate(g){ g=g||G; if(!g||typeof g!=='object'||g.edSeal!==undefined||!rosterStartOf(g))return; g.edSeal=edSealGuess(g); }
+function editorUsed(g){ g=g===undefined?G:g; if(!isEdited(g))return false; if(!rosterStartOf(g))return true; const e=g.edited, s=Number.isFinite(g.edSeal)?g.edSeal:-1; /* unsealed = blocked until a load runs editedMigrate */
+  return !(s>=0&&e&&typeof e==='object'&&!Array.isArray(e)&&(e.n|0)<=s); }
+const ELIG_HEAD='로스터 파일로 시작한 게임은 참가 규칙을 지킬 때만 래더 등록과 프런트컵 신청을 할 수 있습니다.';
+/* rules for deck e (default: the current 1군 deck, cupEntryNow) of this game's club. null when the game is not a roster start, has no club or used the editor */
+function rsElig(e){ if(!G||!rosterStartOf(G)||G.unemp||G.user==null||!team(G.user)||editorUsed(G))return null; const tid=G.user;
+  let x=e; if(!x){ CUP_SNAP_RO++; try{ x=cupEntryNow({tid}); }catch(err){ x=null; }finally{ CUP_SNAP_RO--; } }
+  let pay=null; try{ const c=capInfo(tid); pay={pay:c.pay,cap:c.cap}; }catch(err){}
+  return FrontOfficeCore.cupElig(x||{P:[]},{pay,club:{n:rosterN(tid),max:ROSTER_MAX}}); }
+/* '' when deck e may join, else one sentence naming the broken rules (now and limit) */
+function rsEligWhy(e){ const c=rsElig(e); return c&&!c.ok?`${ELIG_HEAD} 넘은 규칙: ${c.errors.join(', ')}.`:''; }
 
 /* 에디터 공통 입구(예전 이름 유지): 선수 능력치(r.키)·잠재력(pot)·연봉(sal) 한 칸. 22f_editor edrPlayer로 보낸다(난이도 검사·범위·로그·편집 표시) */
 function editorSet(id,field,v){ const f=String(field||''); const P=f==='pot'?{pot:v}:f==='sal'?{sal:v}:{r:{[f.replace(/^r\./,'')]:v}}; return edrPlayer(id,P).err; }
