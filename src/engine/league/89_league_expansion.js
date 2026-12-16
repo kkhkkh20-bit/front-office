@@ -156,7 +156,7 @@ EVH.expGm={ pick(e,i){ const E=expInit(); if(i===0){ E.userGm=true; expProtectCl
   acts(e,i){ return i===0&&expGmCanCancel()?[{l:'창단 단장 수락 취소',a:'expGmCancel',v:e.id}]:[]; } }; /* 수락 뒤 소식함 결과에 취소 버튼(카페 11-17: 잘못 눌러 수락) */
 /* 창단 단장 수락 취소(카페 11-17): 부임(12-12부터 한국시리즈 다음 날) 전까지만. 거절했을 때와 같이 신생 구단은 AI 단장이 맡고(gmOf), 모기업과의 관계만 조금 상한다(소식·명성 -1). 지금 구단주에게는 불이익이 없다 */
 function expGmCanCancel(){ const E=G.exp; return !!(E&&E.userGm&&E.stage==='approved'&&E.pre==null&&!G.gameOver); }
-function expGmCancel(){ if(!expGmCanCancel())return '부임한 뒤에는 되돌릴 수 없습니다.'; const E=G.exp; E.userGm=false; E.gmBack=G.year; G.rep=clamp((G.rep??50)-1,0,100);
+function expGmCancel(){ if(!expGmCanCancel())return '부임한 뒤에는 되돌릴 수 없습니다.'; const E=G.exp; E.userGm=false; E.gmBack=G.year; gmFameAdd(-10);
   news('리그',`${tfull(E)}, 창단 단장 다시 찾는다`,`창단 단장으로 내정됐던 ${G.unemp?'야인 단장':tshort(G.user)+' 단장'}이(가) 수락을 거둬들였습니다. ${E.parent}은(는) "아쉽지만 존중한다"며 다른 후보를 찾습니다.`,1,{});
   mail(E.parent,'창단 단장 수락 취소 확인',`${tfull(E)} 창단 단장 수락을 취소했습니다. ${G.unemp?'야인으로 남아 다른 제의를 기다립니다.':`${tname(G.user)} 단장으로 그대로 남고, 지금 계약도 그대로입니다.`}\n\n${E.parent}: "아쉽지만 결정을 존중합니다. 창단 단장은 다른 분께 맡기겠습니다."`,{kind:'경력'});
   expProtectAsk(); return `${tfull(E)} 창단 단장 수락을 취소했습니다. ${G.unemp?'야인으로 남습니다.':`${tshort(G.user)}에 그대로 남습니다.`}`; }

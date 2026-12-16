@@ -251,13 +251,13 @@ function hsDirDaily(o){ if(WORLD_BUILD<=0&&G.hsdPb)hsdPbDaily(); const J=hsDir()
   J.offs=(J.offs||[]).filter(x=>G.day-x.d<=30); /* expire offers daily (30-day answer window) */
   if(o&&o.d===1)hsdMonth(o); hsdPrjDaily(); if(o&&o.m>=9&&o.d===1)try{ hsdMs(); }catch(e){ console.error(e); } /* autumn middle-school list (13e_hs_recruit) */
   const L=G.amL; if(L&&L.y===G.year&&L.tour)for(const k in L.tour){ const T=L.tour[k]; if(!T||!T.ch||k==='ct')continue; const key=G.year+':'+k; if(J.cr[key])continue; const w=T.ch===J.n?2:T.ru===J.n?1:0; if(!w)continue; J.cr[key]=w;
-    const add=w===2?5:2; G.rep=clamp((G.rep??40)+add,0,100); J.log.push({y:G.year,t:`${T.n} ${w===2?'우승':'준우승'}`});
+    const add=w===2?5:2; gmFameAdd(add*10,400); J.log.push({y:G.year,t:`${T.n} ${w===2?'우승':'준우승'}`});
     try{ wire('아마',`${J.n}, ${T.n} ${w===2?'우승':'준우승'}`); }catch(e){}
-    try{ mail(J.n,`${T.n} ${w===2?'우승':'준우승'}`,`${T.n}에서 ${w===2?'우승':'준우승'}했습니다. 명성 +${add}(지금 ${Math.round(G.rep)}). 동문회 후원과 후원 제안이 늘고 학부모 불만이 줄며, 감독 재계약 요구액이 오릅니다.`,{kind:'경력'}); }catch(e){}
+    try{ mail(J.n,`${T.n} ${w===2?'우승':'준우승'}`,`${T.n}에서 ${w===2?'우승':'준우승'}했습니다. 명성 +${add*10}(지금 ${gmFame()}점). 동문회 후원과 후원 제안이 늘고 학부모 불만이 줄며, 감독 재계약 요구액이 오릅니다.`,{kind:'경력'}); }catch(e){}
     if(u01('hsdTo',J.n+':'+key)<(w===2?.7:.35))hsdOfferRoll('t'+k); }
   const D=G.draft; if(D&&D.done&&D.y===G.year&&!J.cr['d'+G.year]){ const P=Object.values(G.players).filter(p=>p.school===J.n&&p.draft&&p.draft.y===G.year&&p.draft.tid!=null); J.cr['d'+G.year]=P.length||-1;
-    if(P.length){ const add=Math.min(6,Math.round(P.length*1.5)); G.rep=clamp((G.rep??40)+add,0,100); J.log.push({y:G.year,t:`제자 ${P.length}명 프로 지명`});
-      try{ mail(J.n,`제자 ${P.length}명 프로 지명`,`${P.map(p=>`${p.name}(${tshort(p.draft.tid)} ${dpkTxt(p.draft)})`).join(', ')}. 명성 +${add}. 계약금 7%가 장비 지원으로 들어옵니다.`,{kind:'경력'}); }catch(e){} } }
+    if(P.length){ const add=Math.min(6,Math.round(P.length*1.5)); gmFameAdd(add*10,400); J.log.push({y:G.year,t:`제자 ${P.length}명 프로 지명`});
+      try{ mail(J.n,`제자 ${P.length}명 프로 지명`,`${P.map(p=>`${p.name}(${tshort(p.draft.tid)} ${dpkTxt(p.draft)})`).join(', ')}. 명성 +${add*10}. 계약금 7%가 장비 지원으로 들어옵니다.`,{kind:'경력'}); }catch(e){} } }
   if(o&&o.m===9&&o.d===2&&L&&L.y===G.year&&!J.cr['s'+G.year]){ J.cr['s'+G.year]=1; const r=hsDirRec(L,J.n), tr=hsDirTours(L,J.n).filter(x=>x.res!=='탈락');
     try{ mail(J.n,`${G.year} 시즌 정리`,`주말리그 ${r?`${r[0]}승 ${r[1]}패${r[2]?` ${r[2]}무`:''}`:'기록 없음'}${tr.length?` · ${tr.map(x=>x.n+' '+x.res).join(', ')}`:''}. 9~12월에 중학교 3학년 영입(12월 말 결정)과 동계 전지훈련을, 12월에 감독 재계약을 정합니다.${(()=>{ try{ const x=hsnSeason(J,G.year); return x.length?'\n\n선택과 결과\n'+x.map(t=>'· '+t).join('\n'):''; }catch(e){ return ''; } })()}`,{kind:'경력'}); }catch(e){} }
   if(o&&o.m===12&&o.d===1&&S.coach&&!S.coach.tmp&&!(J.rn&&J.rn.y===G.year)){ const dem=hsdDemand(); J.rn={y:G.year,dem,st:0};

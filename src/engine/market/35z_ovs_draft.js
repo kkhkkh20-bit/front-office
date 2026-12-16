@@ -15,7 +15,7 @@ function ovgmDraftDate(lg,y=G.year){
     const first=dnum(y,10,1);
     return first+(4-dobj(first).w+7)%7+21;
   }
-  return dnum(y,7,12);
+  return ovusDates(y)?ovusDraftDate(y):dnum(y,7,12);
 }
 function ovgmDraftCreate(lg,y=G.year,existingSeed=null){
   lg=ovgmDraftLeague(lg);
@@ -38,7 +38,7 @@ function ovgmDraftCreate(lg,y=G.year,existingSeed=null){
     }
     first.splice(0,n,...win,...order.filter(c=>!win.includes(c)));
   }
-  return {lg,y,seed,day:ovgmDraftDate(lg,y),rounds:OVGM_DRAFT_ROUNDS[lg],order,first,picks:[],...(!history?{provisional:1}:{})};
+  return {lg,y,seed,day:ovgmDraftDate(lg,y),...(lg==='MLB'&&ovusDates(y)?{twoDays:1}:{}),rounds:OVGM_DRAFT_ROUNDS[lg],order,first,picks:[],...(!history?{provisional:1}:{})};
 }
 function ovgmDraftView(lg){
   const d=ovgmDraft(lg);
@@ -108,6 +108,7 @@ function ovgmScoutMark(lg,c,y,x){
 }
 function ovgmDraftRun(d,manual=null,auto=false){
   if(d.done||G.day<d.day)return;
+  if(d.twoDays&&auto)d.delegate=1;
   const j=ovgmJob(),user=ovgmDraftTeam(d,j),n=d.order.length;
   const boards=[],taken=new Set(d.picks.map(p=>p.x)),pool=ovgmClass(d);
   const b=c=>boards[c]??=ovgmBoard(d,c===user?j.lg:d.lg,c);
@@ -150,12 +151,16 @@ function ovgmDraftRun(d,manual=null,auto=false){
     }
   }
   while(d.picks.length<n*d.rounds){
+    if(d.twoDays&&G.day===d.day&&d.picks.length===4*n){
+      ovgmCloseNote(d.mid,'첫날 지명 완료','5라운드는 내일 시작합니다.');delete d.mid;
+      return;
+    }
     const r=ovgmDraftRound(d),c=ovgmDraftOrder(d,r)[d.picks.length%n];
     if(pause(c)){d.wait=user;return;}
     pickOne(c,r,choose(c));
     if(c===user)manual=null;
   }
-  d.done=1;delete d.watch;
+  d.done=1;delete d.watch;delete d.delegate;
   ovgmCloseNote(d.mid,'지명 완료','신인 지명이 끝났습니다.');delete d.mid;
   for(const c of d.order){
     const first=d.picks.find(p=>p.c===c);
@@ -194,7 +199,7 @@ function ovgmDraftTick(){
     if(user>=0&&G.day===d.day-7)
       ovgmNote(j.lg,user,'신인 드래프트 7일 전',dmd(d.day)+'에 지명합니다. 드래프트에서 후보를 살펴보고 관심 명단을 정하세요.');
     if(G.day<d.day||d.wait===user)continue;
-    ovgmDraftRun(d,null,G.day>d.day);
+    ovgmDraftRun(d,null,!!d.delegate||G.day>d.day+(d.twoDays?1:0));
     if(d.wait!=null&&j)d.mid=ovgmNote(j.lg,user,'신인 드래프트 지명 차례입니다',
       '단장실에서 선수를 '+(j.lg==='AAA'?'추천':'지명')+'하거나 스카우트에게 남은 지명을 맡기세요.',true)?.id;
   }

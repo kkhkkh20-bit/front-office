@@ -61,7 +61,7 @@ function ovgmInit(){
   }
   return G.ovgm={v:1,clubs};
 }
-function ovgmReason(lg,c){
+function ovgmReason(lg,c,invited=false){
   if(!ovgmLive()||!ovgmValid(lg,c)||!G.ovl?.[lg]||!G.ovr||!G.wps)return '취임할 수 있는 해외 구단이 아닙니다.';
   if(G.gameOver||G.demoEnd||gmRetired())return '종료된 경력입니다.';
   if(G.fdWait||G.fd&&!G.fd.done)return '창단 드래프트를 먼저 마쳐 주세요.';
@@ -69,7 +69,7 @@ function ovgmReason(lg,c){
   if(G.hsDir)return '고교 운영 이사직을 먼저 내려놓아 주세요.';
   if(ovgmOwn(lg,c))return '이미 맡고 있는 구단입니다.';
   if(expGmCanCancel())return '창단 구단 부임 약속을 먼저 정리해 주세요.';
-  return '';
+  return invited?'':ovcTransferRule(lg);
 }
 function ovgmNote(lg,c,title,body,important=false){
   return withRng(rngHash('overseas-mail',lg,c,G.day,title),()=>mail(ovlNm(lg,c),title,body,{kind:'경력',imp:important,acts:[{l:'해외 단장실',a:'ovgmOpen',v:lg+':'+c}]}));
@@ -111,6 +111,7 @@ function ovgmLeave(reason='사임'){
   const record=ovgmTenure(j);if(record)j.record=record;
   past.unshift({...j,n:o.n,until:G.day,reason});if(past.length>20)past.length=20;
   if(o.incoming)ovgmEndTradeOffer(o,'인계 완료','단장 교체로 제안을 종료했습니다.');
+  if(state.offer&&reason!=='이직')ovcClose('직책이 변경되어 제의를 종료했습니다.');
   delete state.job;
   const next=ovgmHire(lg,c,ovgmFirstYear(lg),o.serial+1);
   next.log=o.log;next.promoted=o.promoted;ovgmCopyClub(o,next);
@@ -122,9 +123,11 @@ function ovgmLeave(reason='사임'){
   ovgmInvalidate();
   return '';
 }
-function ovgmTake(lg,c){
-  const why=ovgmReason(lg,c);if(why)return why;
-  const y=ovgmFirstYear(lg),terms=ovgmTerms(lg,c,y);
+function ovgmTake(lg,c,offer=null){
+  if(offer&&(offer!==ovcCurrent(offer.id)||offer.lg!==lg||offer.c!==c))return '현재 제의 조건을 확인해 주세요.';
+  const why=ovgmReason(lg,c,!!offer);if(why)return why;
+  const prior=ovcTotals(),arrival=prior.years?prior.local[lg]:prior.rep;
+  const y=ovgmFirstYear(lg),terms=offer?{end:offer.end,sal:offer.sal,goal:offer.goal}:ovgmTerms(lg,c,y);
   let departed='';
   if(!G.unemp){
     const err=withRng(rngHash('overseas-handoff',G.year,G.day,G.user,lg,c),()=>resignGM(true));
@@ -138,7 +141,10 @@ function ovgmTake(lg,c){
   ovgmCopyClub(old,o);
   if(ovgmRosterMode('MLB')){r40Init();r40Trim();}
   ovgmBudgetYear(lg,c,o,ovgmCompact());
+  if(state.offer)ovcClose(offer?'단장직 제의를 수락했습니다.':'해외 구단에 직접 취임했습니다.');
   state.job={lg,c,who,day:G.day,earn:0};
+  ovcEnter(state.job,arrival);
+  if(offer)state.job.invited=offer.rep;
   const gm=G.ovl[lg].cur?.gm;
   if(ovgmSeason(lg)&&!gm.board&&ovgmGP(gm,c)>0)
     state.job.start={y:G.year,w:gm.W[c],l:gm.Lo[c],t:gm.T[c],post:!!gm.ps};
@@ -190,9 +196,12 @@ function ovgmReview(lg,h){
     ovgmLog(o,text);
     if(o.user&&ovgmOwn(lg,c)){
       const j=ovgmJob();
+      ovcRecordYear(j,h.y,champ,h);
       j.record=ovgmRecordPlus(j,h.y,w,l,t,po,champ,met);
       j.reviewed=h.y;
-      G.rep=clamp((G.rep??50)+(champ?6:met?2:-2),0,100);
+      const prior=gmFame();
+      if(ovcCreditYear(j,h.y))gmFameAdd(champ?80:met?20:-20);
+      ovcRep(prior,h.y,champ?'우승':met?'구단주 목표 달성':'구단주 목표 미달');
       ovgmNote(lg,c,'시즌 평가 · '+decision,text+(change?' · 후임 단장이 구단을 이어받습니다.':done?' · '+(h.y+3)+'년까지 계약을 연장합니다.':''),true);
     }
     if(change){

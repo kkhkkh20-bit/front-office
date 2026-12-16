@@ -12,7 +12,7 @@ function foRep(tid){ const L=foreignOf(tid).filter(p=>p.foreign==='용병'||p.fo
 const FO_PREF={win:'우승 가능성을 가장 중시',city:'수도권·큰 도시를 선호',play:'확실한 주전 자리를 원함',money:'돈(보장액)을 가장 중시',free:'1년 뒤 자유(보류권 해제 조항)를 원함'};
 function foPref(q){ if(!q.fpref){ const k=['win','city','play','money','free']; q.fpref=k[Math.floor(u01('fpref',q.id)*k.length)%k.length]; } return q.fpref; }
 function foAppeal(q,tid,o){ o=o||{}; const t=team(tid); const P=[]; let C=null; try{ C=faCtx(); }catch(e){} const pf=foPref(q), W=k=>pf===k?2:1;
-  const pres=C?C.pres[tid]:clubPrestige(tid); P.push([`구단 명성 ${starTxt(prestigeStars(pres))}`,(pres-55)/400]);
+  const pres=C?C.pres[tid]:clubPrestige(tid); P.push([`구단 명성 ${starTxt(prestigeStars(pres))}`,(pres-550)/4000]);
   const rk=C?C.rank[tid]||5.5:5.5; P.push(['우승 가능성',.03*(5.5-rk)/4.5*W('win')]);
   let pt=0; if(C){ const s=C.slot[tid]||{}; if(q.isP)pt=spV(q)>(s.SP5||0)+1?.03:-.01; else { const inc=s[q.pos]; pt=inc==null?.03:ovr(q)>inc+2?.03:ovr(q)<inc-4?-.04:0; } } P.push(['출전 기회',pt*W('play')]);
   P.push([`도시 규모`,((t.market||1)-1)*.08*W('city')]); if((TEAM_DEF[tid]||{}).region==='수도권')P.push(['수도권 구단',.015*(pf==='city'?2.5:1)]);

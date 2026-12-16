@@ -94,7 +94,7 @@ function ovgmLineupPanel(lg,c,o){
   const line=(kind,slot,p)=>{
     const title=kind==='cl'?'마무리':(slot+1)+(kind==='sp'?'선발':'번 타자');
     const pool=ovgmDepthCandidates(lg,c,kind,people);
-    const options=pool.map(x=>[x.id,(x.p?x.role:x.pos)+' · '+ovgmName(x)]);
+    const options=pool.map(x=>[x.id,(x.p?x.role||'투수':x.pos||'야수')+' · '+ovgmName(x)]);
     const current=o.depth?.[kind]?.[slot],missing=current&&!pool.some(x=>x.id===current);
     if(missing)options.unshift([current,'출전 불가 · 지정 유지']);
     const name=p?.id!=null?ovgmName(p.k===-2?p.arm:p):'미정';

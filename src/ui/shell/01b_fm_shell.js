@@ -396,7 +396,7 @@ function fmShell(t,per,unread,b){ const ic=i=>ICO[i]||ICO2[i]||ICO3[i]; const H=
     <div class="fm-meta">${clubPageOn()?'<span class="small muted">공개 구단 자료</span>':metaChips(true)}<button class="helpbtn${helpOn()?' on':''}" data-a="help" aria-pressed="${helpOn()?'true':'false'}" aria-label="설명 ${helpOn()?'숨기기':'보기'}" title="설명 ${helpOn()?'숨기기':'보기'}">${ICO.help}</button></div>
     ${globalSearchHeader()}
     <div class="fm-r">${UI.cast?ico('tab','inbox','mail','소식함'+(unread?` · 확인할 중요 소식 ${unread}건`:''),UI.tab==='inbox',unread):''}${G.unemp&&!G.hsDir?'':edrLockIco()}${ico('go','cfg:set','cog','설정 · 권한 (Shift+P)',UI.tab==='cfg')}${fmMoreMenu()}
-      <div class="fm-date"><b>${WD[d.w]} ${d.m}월 ${d.d}일</b><span>${d.y} · ${esc(ovgmJob()?`해외 단장 · 명성 ${G.rep}`:G.unemp?`야인 · 명성 ${G.rep}`:PERIOD[per])}</span></div>${goSet(per,b)}</div>
+      <div class="fm-date"><b>${WD[d.w]} ${d.m}월 ${d.d}일</b><span>${d.y} · ${esc(ovgmJob()?`해외 단장 · 명성 ${gmFame()}`:G.unemp?`야인 · 명성 ${gmFame()}`:PERIOD[per])}</span></div>${goSet(per,b)}</div>
   </div><div class="fm2"><div class="fm-sub">${fmSubRow()}</div></div></header>
   <div class="fmbody">${fmSide(unread)}<div class="fmmain">${UI.meet?saveStatusHost():topBlocks(b)}
   <div class="gut"><div class="wrap fmwrap"><main class="content">${tabBody()}</main>${UI.stamp?stampView():''}${patchPop()}${updChip()}</div></div></div></div>

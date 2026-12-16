@@ -237,7 +237,7 @@ function meAxes(){ const T=meTradeStats(), seas=((G.myC&&G.myC.seas)||[]).filter
   if(seas.length){ const a=avg(seas.map(x=>x.rank)); R.push({l:'구단 설계',p:clamp(95-(a-1)/Math.max(1,N-1)*70,20,95),w:`평균 ${a.toFixed(1)}위`,t:`마친 ${seas.length}시즌 순위 평균`}); } else R.push({l:'구단 설계',t:'시즌을 마치면 순위로 봅니다'});
   if(nets.length){ const n=avg(nets); R.push({l:'재정 운영',p:clamp(50+n/100*1.5,20,92),w:`${n>=0?'흑자':'적자'} ${money(Math.abs(n))}`,t:`마친 ${nets.length}시즌 결산 손익 평균`}); } else R.push({l:'재정 운영',t:'시즌 결산이 나오면 손익으로 봅니다'});
   return R; }
-function meProfileView(){ const P=G.gmP, C=G.unemp?null:(()=>{ try{ return myCInit(); }catch(e){ return null; } })(), age=meAge(), nick=meNick(), rep=G.rep??50, R=meAxes(), real=R.filter(x=>x.p!=null);
+function meProfileView(){ const P=G.gmP, C=G.unemp?null:(()=>{ try{ return myCInit(); }catch(e){ return null; } })(), age=meAge(), nick=meNick(), rep=gmFame(), R=meAxes(), real=R.filter(x=>x.p!=null);
   const btns=`<span class="cimg-b"><label class="btn small" title="갤러리 사진으로 바꾸기">사진<input type="file" accept="image/*" data-meimg hidden></label>${P.img?'<button class="btn small" data-a="meImgDel">원래대로</button>':''}<button class="btn small" data-a="gpEdit">고치기</button></span>`;
   const hero=personHero({av:meAv(),tid:G.unemp?null:G.user,btns,eyebrow:ovgmJob()?ovgmClubTitle(ovgmJob())+' 단장':G.unemp?'야인':`${tname(G.user)} 단장${C&&C.y0?` · ${C.y0}년부터`:''}`,name:P.name,sub:`${age}세 · ${esc(GM_BG[P.bg]||'')}`,
     pills:`${nick?`<span class="pill acc">별명: ${esc(nick)}</span>`:''}${GMV[P.voice]?`<span class="pill">말투 · ${esc(GMV[P.voice].l)}</span>`:''}`,

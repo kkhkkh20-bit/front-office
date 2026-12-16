@@ -1,7 +1,7 @@
 /* The game, 40-man view and GM desk use the same eligible pool, depth chart
    and active roster. "registered" also includes people sitting out the game. */
 function ovgmLimits(lg,d=G.day,y=G.year){
-  const september=d>=dnum(y,9,1)&&d<=ovgWin(y)[1];
+  const september=d>=dnum(y,9,1)&&d<=ovgmBounds(lg,y)[1];
   if(lg==='MLB')return {registered:40,active:september?28:26,pitch:september?14:13,rotation:5};
   if(lg==='AAA')return {registered:28,active:28,pitch:14,rotation:5};
   if(lg==='NPB')return {registered:31,active:26,pitch:13,rotation:6,imports:5,foreign:4,oneSide:3,native:'일본'};
@@ -11,7 +11,7 @@ function ovgmLimits(lg,d=G.day,y=G.year){
 const ovgmName=p=>p.e?.n||p.e?.name||G.players?.[p.id]?.name||'—';
 const ovgmAge=p=>p.e?.a??p.e?.age??G.players?.[p.id]?.age??28;
 const ovgmNation=p=>p.e?.na||p.e?.nat||p.e?.fr?.nat||G.players?.[p.id]?.nat||(p.k===1&&!p.e?.foreign?'대한민국':'');
-const ovgmImport=(p,limit)=>!!limit.native&&ovgmNation(p)!==limit.native;
+const ovgmImport=(p,limit)=>!!limit.native&&ovgmNation(p)!==limit.native&&!(limit.native==='일본'&&ovjpLocal(p.e));
 const ovgmPersonKey=p=>p.p?'arm':'bat';
 function ovgmValue(p,policy){
   const base=p.p?ovsPlatePitV(p):ovsPlateBatV(p),age=ovgmAge(p);
@@ -34,6 +34,7 @@ function ovgmSelect(lg,c,people,day=G.day,y=G.year,o=ovgmOffice(lg,c)){
   pool.sort((a,b)=>score.get(b)-score.get(a)||a.id-b.id);
   const chosen=[],used=new Set(),foreign=[0,0];let pitching=0;
   const allowed=(p,bench)=>{
+    if(lg==='NPB'&&ovjpUntil(p,y)>day)return false;
     if(used.has(p.id)||bench&&o?.reserve?.[ovgmPersonKey(p)]===p.id)return false;
     if(bench&&p.p&&pitching>=limit.pitch&&lg==='MLB')return false;
     if(ovgmImport(p,limit)){
@@ -72,6 +73,7 @@ function ovgmAssign(lg,c,id,mode,ai=false){
   if(!['focus','reserve','auto'].includes(mode))return '기용 방침을 확인해 주세요.';
   const people=ovsPlateGroups(lg,G.year,c)[c],p=people.find(q=>q.id===id);
   if(!p&&mode!=='auto')return '현재 구단의 출전 가능 선수가 아닙니다.';
+  if(lg==='NPB'&&p&&mode==='focus'&&ovjpUntil(p)>G.day)return dmd(ovjpUntil(p))+'부터 다시 등록할 수 있습니다.';
   const key=p?ovgmPersonKey(p):['arm','bat'].find(k=>o.focus?.[k]===id||o.reserve?.[k]===id);
   if(!key)return '기용할 선수를 다시 선택해 주세요.';
   const focus={...o.focus},reserve={...o.reserve};

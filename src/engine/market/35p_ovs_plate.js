@@ -43,7 +43,7 @@ function ovsPlatePool(e){
   return ovsPlateOn(lg)?ovsPlateBlank(G.year,e.l,ovsPlatePoolClub(e,lg),null,!!e.P,e.ro!=='SP'):null;
 }
 function ovsPlateGroups(lg,y,only=null){
-  const [start,end]=ovgWin(y),elapsed=G.day-start,length=end-start;
+  const [start,end]=ovgmBounds(lg,y),elapsed=G.day-start,length=end-start;
   const clubs=OVL_C[lg].map(()=>[]), add=(c,p)=>{ if((only==null||c===only)&&clubs[c])clubs[c].push(p); };
   for(const e of [...(G.wps?.L||[]),...ovrAll()]){
     if(e.lg!==lg||only!=null&&e.c!==only||e.ret||e.out||e.fa||e.dfa||ovgmSeason(lg,y)&&e.ct?.y<=0)continue;
@@ -351,11 +351,11 @@ function ovgmGame(lg,C,clubs,h,a,post=null){
   return result;
 }
 function ovgmPlayDay(lg,C,clubs){
-  const gm=C.gm,d=G.day,round=ovgmSchedule(lg,C.y)[ovgmDayIndex(lg,C.y,d)];
+  const gm=C.gm,d=G.day,round=ovgmSchedule(lg,C.y,gm)[ovgmDayIndex(lg,C.y,d,gm)];
   const out=round.map(([h,a])=>withRng(rngHash('ovgm-game',lg,C.y,d,h,a),()=>ovgmGame(lg,C,clubs,h,a)));
   // The bracket and the schedule are derived. Only runs and innings are
   // needed to show the entire calendar once an older box score is dropped.
-  (gm.scores??=[])[ovgmDayIndex(lg,C.y,d)]=out.flatMap(g=>[g[2],g[3],g[6]]);
+  (gm.scores??=[])[ovgmDayIndex(lg,C.y,d,gm)]=out.flatMap(g=>[g[2],g[3],g[6]]);
   ovgmHalfSeal(lg,gm);
   gm.d=d;gm.last.unshift({d,g:out});
   if(gm.last.length>OVG_KEEP)gm.last.length=OVG_KEEP;

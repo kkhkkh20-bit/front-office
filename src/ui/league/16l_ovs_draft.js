@@ -5,7 +5,7 @@ const OVGM_DRAFT_RULES={
 };
 function ovgmDraftIntro(lg,c,d,due){
   const round=ovgmDraftRound(d),r=ovgmDraftOrder(d,round),key=ovgmClubKey(lg,c)+':'+ovgmDraftToken(d)+':';
-  const title=d.done?'지명 완료':due?'지명 차례':dmd(d.day)+' 예정';
+  const title=d.done?'지명 완료':due?'지명 차례':d.twoDays&&round>4?dmd(d.day+1)+' 5라운드'+(d.delegate?' · 위임':''):dmd(d.day)+' 예정';
   const mine=d.picks.filter(p=>p.c===c).length,verb=lg==='AAA'?'추천':'지명';
   const where=d.provisional&&!due?'순서 미확정':round===1&&d.lg==='NPB'?(d.wave?'재지명 '+d.wave+'차':'동시 지명'):(r.indexOf(c)+1)+'번째';
   const actions=due?ovgmLink('ovgmPickAmateur',key+'-1','이번만 위임')+ovgmLink('ovgmPickAmateur',key+'-2','남은 지명 위임'):'';
@@ -17,6 +17,7 @@ function ovgmDraftIntro(lg,c,d,due){
   const line=d.done?'육성 명단에서 선수단 등록과 우선 등록을 정할 수 있습니다.':
     round+'라운드 · '+where+(due?' · 후보를 '+verb+'하면 다음 순번까지 진행합니다.':' · 위임하면 관심 선수부터 지명합니다.');
   return ovgmPanel(d.y+' 신인 드래프트 · '+title,`<p><b>우리 구단 ${mine}/${d.rounds}명</b> · ${line}</p>
+    ${d.twoDays?`<p>${dmd(d.day)} 1~4라운드 · ${dmd(d.day+1)} 5~20라운드</p>`:''}
     ${lost||''}${info?`<p>${esc(info)}</p>`:''}
     <details class="ovgm-rules"><summary>지명 방식과 육성 기간</summary>
     <p>${OVGM_DRAFT_RULES[d.lg]} 총 ${d.rounds}라운드입니다.</p>
@@ -118,7 +119,7 @@ Object.assign(A,{
     const title=p?p.n+' '+verb:x===-1?'이번 지명 위임':'남은 지명 위임';
     const line=p?[p.a+'세 · '+p.pos+' · '+p.hand+'투'+p.bat+'타','평가 '+dv(p.now)+' · 잠재력 '+dv(p.future)]:
       ['관심 명단의 남은 선수, 스카우트 추천 순서대로 지명합니다.'];
-    const notice=x===-2?'마지막 라운드까지 진행합니다.':d.lg==='NPB'&&ovgmDraftRound(d)===1?
+    const notice=x===-2?d.twoDays&&G.day===d.day?'오늘 4라운드까지, 내일 20라운드까지 자동 지명합니다.':'마지막 라운드까지 진행합니다.':d.lg==='NPB'&&ovgmDraftRound(d)===1?
       '다른 구단도 지명하면 추첨합니다. 당첨되지 않으면 다시 고릅니다.':'확정하면 다음 순번까지 진행합니다.';
     ovgmConfirm(title,line,notice,p?verb+' 확정':'위임하기',()=>{
       const err=ovgmDraftPick(lg,c,token,x);

@@ -37,7 +37,7 @@ function wpsNew(lg,c,t,used){ const st=wpsSt(lg), sd=wpsSd(lg), nk=wpick(WPS_NAT
   e.ct=wpsCt(e); bdSetW(e); /* 생년월일(번호 해시, 04b_birth) */ if(t==='i'){ e.ij={y:W.y??G.year-1,d:ri(70,160),f:1}; } return e; }
 /* 계약(남은 해·연봉 만 달러). 화면에는 스카우트 지식만큼만 보인다 */
 function wpsCt(e){ const o=wpsOvr(e), lg=e.lg;
-  if(lg==='MLB'){ const pre=e.a<=25; const amt=pre?ri(74,90):Math.round(clamp(100+(o-60)*230+N(0,120),74,3800)); return {y:pre?ri(1,4):e.a>=34?ri(1,2):ri(1,6),amt}; }
+  if(lg==='MLB'){ const pre=e.a<=25; const amt=pre?ri(74,90):Math.round(clamp(100+(o-60)*230+N(0,120),74,3800)); return {y:pre?ri(1,4):e.a>=34?ri(1,2):ri(1,6),amt:Math.max(ovusMin(),amt)}; }
   if(lg==='AAA')return {y:1,amt:ri(8,30),mi:1}; /* 마이너 계약 */
   if(lg==='NPB')return {y:e.a>=33?1:ri(1,4),amt:Math.round(clamp((o-48)*32+N(0,25),30,900))};
   if(lg==='CPBL')return {y:ri(1,3),amt:Math.round(clamp((o-40)*5+N(0,6),6,90))};
@@ -75,26 +75,29 @@ function wpsEv(t,id){ const W=G.wps; (W.ev=W.ev||[]).unshift({y:G.year,t,id}); i
 /* 관찰 중인 주목 선수: 관찰을 시작한 시즌부터 해마다 한 줄씩 남긴다(은퇴·이적해도 관찰 기록은 남는다) */
 function wpsWatchLog(e,L){ for(const w of G.ovw||[]){ if(String(w.id)!==String(e.i))continue; const y0=w.y0??G.year; if(L.y<y0)continue; w.h=w.h||[]; const i=w.h.findIndex(x=>ovrLineKey(x)===ovrLineKey(L)); if(i<0){ w.h.push({...L,lg:ovlKey(L.l||L.lvl)||e.lg}); w.h.sort((a,b)=>a.y-b.y); } else if(L.sim&&w.h[i].sim&&(L.pa||L.outs||0)>(w.h[i].pa||w.h[i].outs||0))w.h[i]={...L,lg:ovlKey(L.l||L.lvl)||e.lg}; } }
 /* 시즌 마감(09_stoveleague 시즌 정리, 해외 리그 마감 바로 뒤): 올해 기록 확정 → 계약 1년 줄이기 → 은퇴·승격·강등·이적 → 빈 구단에 새 얼굴 */
-function wpsSeasonEnd(){ const W=G.wps; if(!W)return 0;if(W.y>=G.year){ovrSeasonEnd();return 0;} W.y=G.year; let ch=0;
+function wpsSeasonEnd(){ const W=G.wps; if(!W)return 0;if(W.y>=G.year){ovrSeasonEnd();return 0;} W.y=G.year; let ch=0;const expiredJP=new Map();
   withRng(wpsSeed('end',W.nid,W.L.length),()=>{ const used=new Set(W.L.map(e=>e.n)), out=new Set(), watched=new Set((G.ovw||[]).map(w=>String(w.id))), cnt0={}; for(const e of W.L)cnt0[e.lg+':'+e.c]=(cnt0[e.lg+':'+e.c]||0)+1;
     const room=(lg,c)=>(cnt0[lg+':'+c]||0)<WPS.cap, mv=(e,lg,c)=>{ cnt0[e.lg+':'+e.c]--; cnt0[lg+':'+c]=(cnt0[lg+':'+c]||0)+1; e.lg=lg; e.c=c; }; /* 한 구단에 주목 선수가 몰리지 않게(WPS.cap) */
     for(const e of W.L){ const L=ovsPlateCompact(e)||(e.cu&&e.cu.y===G.year?ovrObserved(e,1):wpsLine(e,G.year,1)); delete e.cu;delete e.osf;delete e.osn;delete e.ose;ovrCommitSeasonLine(e,L);ovrKeepLines(e);
-      if(e.ct){ e.ct.y--; if(e.ct.y<=0)e.fa=1; }
+      const us=ovusRoll(e),jp=e.lg==='NPB'&&ovjpLive();
+      if(jp&&e.ct?.y===1&&!e.fa&&!e.dfa&&!e.rel)expiredJP.set(e.i,'NPB:'+e.c);
+      if(!us&&e.ct){ e.ct.y--; if(e.ct.y<=0)e.fa=1; }
       const o=wpsOvr(e), st=wpsSt(e.lg), sd=wpsSd(e.lg);
       const retP=e.a>=39?.85:e.a>=37?.45:e.a>=35?.2:e.a>=33?.06:0, dropP=o<st-sd*1.6?(watched.has(String(e.i))?.0:.35):0;
-      if(R()<retP&&!ovgmKeepDeal(e)){ out.add(e);ovrRetireSpotlight(e); wpsEv(`${e.n}(${e.a}세, ${OVL_LBL[e.lg]} ${ovlNm(e.lg,e.c)}) 은퇴`,e.i); continue; }
+      if(R()<retP&&!(us?e.ogEnd>G.year:ovgmKeepDeal(e))){ out.add(e);ovrRetireSpotlight(e); wpsEv(`${e.n}(${e.a}세, ${OVL_LBL[e.lg]} ${ovlNm(e.lg,e.c)}) 은퇴`,e.i); continue; }
+      if(us)continue;
       if(R()<dropP){ out.add(e);ovrDemoteSpotlight(e); continue; } /* 주목 선수 명단에서 빠진다(관찰 중이면 남긴다) */
       if(e.lg==='AAA'&&!ovgmOwn('MLB',e.c)&&o>=wpsSt('MLB')-2.5&&e.a<=31&&R()<.4&&room('MLB',e.c)){ mv(e,'MLB',e.c); delete e.fa; e.ct=wpsCt(e); wpsEv(`${e.n}, 트리플A ${ovlNm('AAA',e.c)}에서 MLB ${wpsJ(ovlNm('MLB',e.c),'으로','로')} 승격`,e.i); ch++; continue; } /* 산하 구단 번호 = 모구단 번호 */
       if(e.lg==='MLB'&&!ovgmOwn('MLB',e.c)&&o<st-sd*1.1&&e.a<=33&&R()<.4&&room('AAA',e.c)){ mv(e,'AAA',e.c); const prior=e.ct?{...e.ct}:null; e.ct={y:1,amt:ri(15,60),mi:1}; if(!WORLD_BUILD){ if(prior&&prior.y>0){e.ct=prior;e.mlbContract={y:G.year,lg:'MLB',c:e.c};delete e.mlbRelease;}else if(prior){e.mlbRelease={y:G.year,ct:JSON.stringify(e.ct),reason:'MLB 계약 만료 뒤 마이너 계약'};}delete e.kop;} delete e.fa; wpsEv(`${e.n}, MLB ${ovlNm('MLB',e.c)}에서 트리플A ${wpsJ(ovlNm('AAA',e.c),'으로','로')} 강등`,e.i); ch++; continue; }
       if(e.fa&&e.lg==='MLB'&&e.a>=32&&o<st-sd*.4&&R()<.35){ const lg=o>=wpsSt('NPB')-1?'NPB':'LMB', c=ri(0,OVL_C[lg].length-1); if(room(lg,c)){ wpsEv(`${e.n}, MLB 계약을 마치고 ${OVL_LBL[lg]} ${wpsJ(ovlNm(lg,c),'과','와')} 계약`,e.i); mv(e,lg,c); delete e.fa; e.ct=wpsCt(e); ch++; continue; } }
-      if(e.lg==='NPB'&&o>=wpsSt('MLB')-2&&e.a<=31&&(e.fa||e.o==='jp')&&R()<.15&&!ovgmKeepDeal(e)&&!ovgmOwn('NPB',e.c)){ const c=ri(0,OVL_C.MLB.length-1); if(room('MLB',c)){ wpsEv(`${e.n}, NPB ${ovlNm('NPB',e.c)}에서 ${e.o==='jp'&&!e.fa?'포스팅으로 ':''}MLB ${wpsJ(ovlNm('MLB',c),'과','와')} 계약`,e.i); mv(e,'MLB',c); delete e.fa; e.ct=wpsCt(e); ch++; continue; } }
-      if(e.fa&&R()<.45){ const c=ri(0,OVL_C[e.lg].length-1); if(c!==e.c&&room(e.lg,c)){ wpsEv(`${e.n}, FA로 ${OVL_LBL[e.lg]} ${ovlNm(e.lg,e.c)}에서 ${wpsJ(ovlNm(e.lg,c),'으로','로')} 이적`,e.i); mv(e,e.lg,c); ch++; } }
+      if(e.lg==='NPB'&&o>=wpsSt('MLB')-2&&e.a<=31&&(e.fa||e.o==='jp')&&(!jp||!e.fa||ovjpRight(e)==='해외 FA')&&R()<.15&&!ovgmKeepDeal(e)&&!ovgmOwn('NPB',e.c)){ const c=ri(0,OVL_C.MLB.length-1); if(room('MLB',c)){ wpsEv(`${e.n}, NPB ${ovlNm('NPB',e.c)}에서 ${e.o==='jp'&&!e.fa?'포스팅으로 ':''}MLB ${wpsJ(ovlNm('MLB',c),'과','와')} 계약`,e.i); mv(e,'MLB',c); delete e.fa; e.ct=wpsCt(e); ch++; continue; } }
+      if(!jp&&e.fa&&R()<.45){ const c=ri(0,OVL_C[e.lg].length-1); if(c!==e.c&&room(e.lg,c)){ wpsEv(`${e.n}, FA로 ${OVL_LBL[e.lg]} ${ovlNm(e.lg,e.c)}에서 ${wpsJ(ovlNm(e.lg,c),'으로','로')} 이적`,e.i); mv(e,e.lg,c); ch++; } }
       if(e.fa){ const expired=e.ct&&e.ct.y<=0&&e.mlbContract,prior=e.ct;delete e.fa; e.ct=wpsCt(e);if(!WORLD_BUILD&&expired&&e.lg==='AAA')e.mlbRelease={y:G.year,ct:JSON.stringify(e.ct),reason:'보존된 MLB 계약 만료 뒤 마이너 계약'}; if(wpsKboFaHold(e,e.ct))e.ct={y:0,amt:prior?prior.amt:e.ct.amt}; } }
     if(out.size){ W.L=W.L.filter(e=>!out.has(e)); ch+=out.size; }
     /* 빈자리: 구단마다 최소 인원까지 새 얼굴(신인·반등·새로 뜬 선수). 번호는 저장소 번호로 */
     const cnt={}; for(const e of W.L){ const k=e.lg+':'+e.c; cnt[k]=(cnt[k]||0)+1; }
     for(const lg of WPS_LGS)for(let c=0;c<OVL_C[lg].length;c++){ let n=cnt[lg+':'+c]||0; const min=WPS.n[lg][0]; while(n<min){ const t=wpick({p:45,r:40,i:15}); const e=wpsNew(lg,c,t,used); const earlier=wpsLine(e,G.year,e.ij?rnd(.4,.8):1);if(!ovsPlateOn(lg))e.L.push(earlier); W.L.push(e); n++; ch++; } } });
-  ovrSeasonEnd();return ch; }
+  ovrSeasonEnd(expiredJP);return ch; }
 /* 새해(ovlNewYear): 나이·가벼운 성장 곡선 → 올해 부상 추첨 → 올해 기록 미리 만들기 */
 function wpsNewYear(){
   if(!WORLD_BUILD&&G.f29&&typeof worldBenchPhotos==='function')worldBenchPhotos(G);
@@ -122,4 +125,4 @@ function wpsFlags(e){ const F=[], isP=!!e.P, L=wpsLines(e), v=l=>l?ovsVal(l,isP)
   else if(e.ij&&e.ij.y===G.year-1&&last&&last.y===G.year-1)F.push(['부상 후 부진','bad']);
   return F; }
 /* 알려진 계약: 남은 해(올해 포함)·연봉. 스카우트 지식(k)이 모자라면 일부만 */
-function wpsCtTxt(e,k){ const c=e.ct; if(!c||k<20)return '계약 알 수 없음'; if(e.fa||c.y<=0)return 'FA · 새 팀을 찾는 중'; const yrs=c.mi?'마이너 계약':c.y<=1?'올 시즌 뒤 FA':`계약 ${c.y}년 남음`; return k>=55?`${yrs} · 연 약 ${c.amt.toLocaleString('ko-KR')}만 달러`:yrs; }
+function wpsCtTxt(e,k){ const c=e.ct; if(!c||k<20)return '계약 알 수 없음'; if(e.fa||c.y<=0)return 'FA · 새 팀을 찾는 중'; const yrs=c.mi?'마이너 계약':e.us&&ovusBig(e)?ovusLabel(e):c.y<=1?'올 시즌 뒤 FA':`계약 ${c.y}년 남음`; return k>=55?`${yrs} · 연 약 ${c.amt.toLocaleString('ko-KR')}만 달러`:yrs; }

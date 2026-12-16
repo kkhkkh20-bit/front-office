@@ -108,7 +108,7 @@ function opRun(tid,ctx,a,rolls,approve){ rolls=rolls||OP_TEST; const roll=()=>ro
   return {ok,p,cost,out,warned,applied,line:lines.join(' ')}; }
 /* 구단주가 사표를 받거나 사퇴를 권고하면: 사람 단장은 야인, AI 단장은 교체 */
 function opForcedOut(tid,kind){ const t=team(tid);
-  if(tid===ME()){ G.rep=clamp((G.rep??50)-3,0,100); const msg=kind==='accept'?'자금 문제로 구단주에게 사표 카드를 꺼냈다가 그대로 수리됐습니다.':'자금 문제로 구단주와 거듭 부딪힌 끝에 사퇴 권고를 받고 물러났습니다.';
+  if(tid===ME()){ gmFameAdd(-30); const msg=kind==='accept'?'자금 문제로 구단주에게 사표 카드를 꺼냈다가 그대로 수리됐습니다.':'자금 문제로 구단주와 거듭 부딪힌 끝에 사퇴 권고를 받고 물러났습니다.';
     try{ news('언론',`${tshort(tid)} ${meName()?meName()+' ':''}단장 사퇴`,`${tname(tid)} 단장이 구단주와 갈등 끝에 물러났습니다.`,-1); }catch(e){} firedFlow(G.year,`${msg} 명성 하락.`,'resign'); return; }
   const g=gmOf(tid); if(!g||g.interim)return; t.trust=45; delete t.opush;
   gmReplace(t,g,{chron:`${g.name} 단장 사퇴 · 구단주와 자금 갈등`,why:kind==='accept'?'자금 문제로 사표를 던졌고 구단주가 받아들였다는 이야기입니다':'자금 문제로 구단주와 거듭 부딪힌 끝에 사퇴 권고를 받았다는 평가입니다'}); }

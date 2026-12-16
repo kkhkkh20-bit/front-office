@@ -203,7 +203,7 @@ function ownFavCand(tid){ const t=team(tid); let d; try{ d=depth(tid); }catch(e)
   const bo=(d.bench||[]).filter(q=>!q.isP).map(q=>ovr(q)).sort((a,b)=>a-b), lv=bo.length?bo[Math.floor(bo.length/2)]:(d.start.length?Math.min(...d.start.map(q=>ovr(q)))-5:45), floor=lv-3;
   const sal=domestic(tid).map(q=>q.sal||0).sort((a,b)=>b-a), bigSal=sal.length>=5?sal[4]:Infinity;
   const L=[]; for(const q of domestic(tid)){ if(q.isP||st.has(q.id)||!healthy(q)||q.ys||q.prospect||q.joinY>G.year||ovr(q)<floor)continue;
-    let fm=0; try{ fm=fameOfP(q); }catch(e){} const f=seasonTotal(q,G.year,'퓨처스'), prod=!!(f&&(f.pa||0)>=60&&bRate(f).ops>=.85), dr=!!(q.draft&&q.draft.tid===tid&&q.draft.rd===1&&G.year-q.draft.y<=3), sg=(q.sal||0)>=bigSal&&q.mvD!=null&&G.day-q.mvD<=400;
+    let fm=0; try{ fm=fameIn(q,'KBO')/10; }catch(e){} const f=seasonTotal(q,G.year,'퓨처스'), prod=!!(f&&(f.pa||0)>=60&&bRate(f).ops>=.85), dr=!!(q.draft&&q.draft.tid===tid&&q.draft.rd===1&&G.year-q.draft.y<=3), sg=(q.sal||0)>=bigSal&&q.mvD!=null&&G.day-q.mvD<=400;
     const why=fm>=45?'팬들이 좋아하는 선수 아니에요?':prod?`2군에서 OPS ${fmt3(bRate(f).ops)}를 친다면서요?`:sg?'큰돈 들여 데려온 선수 아니에요?':dr?'1라운드로 뽑은 선수 아니에요? 팬들이 기대하고 있어요.':q.region===t.region&&fm>=30?'우리 지역 출신이라 팬들이 좋아하잖아요.':null; if(!why)continue;
     L.push({p:q,why,s:ovr(q)+fm*.15+(prod?6:0)+(sg?5:0)+(dr?4:0)}); }
   L.sort((a,b)=>b.s-a.s||a.p.id-b.p.id); return L[0]||null; }

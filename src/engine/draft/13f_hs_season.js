@@ -69,13 +69,13 @@ const HSF_EVT={
   pa:{t:'학부모 총회',o:[['회계 공개 설명회','설명회 비용 50만 원, 학부모 불만 -5'],['서면 보고','불만 +2 (회비 55만 원 이상이면 +4)']]},
   ac:{t:'최저학력제 기말고사',o:[['보충 수업 우선','6월 훈련이 균형으로 바뀌고 불만 -2'],['훈련 우선','선수마다 5% 확률로 7~8월 대회 출전 제한']]},
   ace:{t:'에이스 연투 논란',o:[['에이스 휴식','이틀 등판 금지, 불만 -3, 부상 경향 조금 ↓'],['감독 판단','그대로 둠. 연투하면 혹사 기사가 날 수 있음']]},
-  inc:{t:'운동부 폭력 신고',o:[['즉시 신고·징계','명성 -1, 불만 +4, 관련 부원 30일 출전 정지'],['내부 처리','절반 확률로 알려지면 명성 -4, 불만 +12, 감독 직무 정지']]}
+  inc:{t:'운동부 폭력 신고',o:[['즉시 신고·징계','명성 -10, 불만 +4, 관련 부원 30일 출전 정지'],['내부 처리','절반 확률로 알려지면 명성 -40, 불만 +12, 감독 직무 정지']]}
 };
 function hsfAsk(id,k,body){ const J=hsDir(); const E=HSF_EVT[k]; try{ mail(J.n,E.t,body+'\n\n'+E.o.map((x,i)=>`${i===0?'①':'②'} ${x[0]}: ${x[1]}`).join('\n'),{kind:'경력',imp:k==='inc',acts:E.o.map((x,i)=>({l:x[0],a:'hsfAns',v:id+':'+i}))}); }catch(e){} }
 function hsfAns(id,i){ const J=hsDir(), S=hsDirSchool(); if(!J||!S)return '맡은 학교가 없습니다.'; const E=hsfEv(id); if(!E)return '지난 일입니다.'; if(E.c!==-1)return '이미 정했습니다.'; if(userRole()!=='hs')return '프로 구단을 맡아 학교를 떠납니다.';
   i=+i; if(i!==0&&i!==1)return ''; const R=HSF_RES[E.k]; if(!R)return ''; const w=R(E,i,J,S); if(w)return w; E.c=i; hsfLog(`${HSF_EVT[E.k].t}: ${HSF_EVT[E.k].o[i][0]}`); return ''; }
 const hsfDis=v=>{ const J=hsDir(); J.dis=Math.round(clamp((J.dis??30)+v,0,100)); };
-const hsfRep=v=>{ G.rep=clamp((G.rep??40)+v,0,100); };
+const hsfRep=v=>{ gmFameAdd(v*10,400); };
 const HSF_RES={
   pa(E,i,J){ if(i===0){ if(J.bud<.5)return '계좌 잔액이 모자랍니다(50만 원).'; hsdBook('out','ops',.5); hsfDis(-5); } else hsfDis((J.fee||45)>=55?4:2); return ''; },
   ac(E,i,J){ if(i===0){ hsfRec('bal',0); if(J.tp)J.tp={f:'bal',h:0,mk:hsfMk()}; hsfDis(-2); for(const x of hsfMembers()){ const s=hsqSt(x.id); s.ac=Math.round(clamp(s.ac+8,0,100)); } /* 보충 수업: 학업 +8 (13h) */ try{ _amRos=null; }catch(e){} } return ''; }, /* 훈련 우선 is resolved on Jul 1 */
@@ -124,7 +124,7 @@ function hsfIncDaily(J,S,Y){ const I=J.inc; if(!I||I.y!==Y)return; const o=dobj(
   if(E.c===-1&&G.day>=E.d+7){ E.c=0; hsfIncReport(E,J,S); hsfLog('운동부 폭력 신고: 규정대로 신고·징계',-1); }
   if(E.c===1&&E.leak&&G.day>=E.leak&&!E.done){ E.done=1; if(hsfU('incL',J.n,Y)<.5){ hsfRep(-4); hsfDis(12); J.log.push({y:Y,t:'폭력 은폐 의혹 · 감독 직무 정지'}); hsfLog('내부 처리가 알려져 감독 직무 정지',-1);
       try{ wire('아마','고교 야구부 폭력 은폐 의혹… 교육청 감사, 감독 직무 정지'); }catch(e){} try{ hsdInterim(S,'직무 정지'); }catch(e){}
-      try{ mail(J.n,'폭력 은폐 의혹: 감독 직무 정지',`내부에서 덮은 일이 알려졌습니다. 교육청 감사가 시작됐고 감독이 직무 정지됐습니다. 명성 -4, 학부모 불만 +12.`,{kind:'경력',imp:true}); }catch(e){} }
+      try{ mail(J.n,'폭력 은폐 의혹: 감독 직무 정지',`내부에서 덮은 일이 알려졌습니다. 교육청 감사가 시작됐고 감독이 직무 정지됐습니다. 명성 -40, 학부모 불만 +12.`,{kind:'경력',imp:true}); }catch(e){} }
     else hsfLog('내부 처리한 일이 조용히 지나감'); } }
 /* ---------- 전국체전 고등부 (Oct): one representative per area by this season's national ranking, hashed result weighted by strength ---------- */
 function hsfCtReps(Y){ const SL=G.schools||{}, L=G.amL&&G.amL.y===Y?G.amL:null, rk={}; if(L)amRankCalc(L).forEach((x,i)=>rk[x.n]=i);
@@ -135,5 +135,5 @@ function hsfCtDaily(o){ const J=hsDir(), Y=o.y; if(o.m!==10)return; const C=G.hs
     if(me){ hsfLog(`전국체전 ${me.a} 대표`,1); try{ mail(J.n,'전국체전 시·도 대표','올해 전국 랭킹으로 우리 학교가 지역 대표로 전국체전 고등부 야구에 나갑니다. 결과는 10월 20일 무렵입니다.',{kind:'경력'}); }catch(e){} } return; }
   if(o.d===20&&C&&!C.w&&C.reps.length){ const SL=G.schools||{}, ex=C.reps.map(x=>Math.exp(((SL[x.n]&&SL[x.n].lv)||50)/6)), s=ex.reduce((a,b)=>a+b,0); let u=hsfU('ct',Y)*s, w=C.reps[C.reps.length-1].n;
     for(let i=0;i<C.reps.length;i++){ u-=ex[i]; if(u<=0){ w=C.reps[i].n; break; } } C.w=w; try{ wire('아마',`전국체전 고등부 야구 금메달 ${w}`); }catch(e){}
-    if(w===J.n){ hsfRep(2); J.cr[Y+':체전']=2; J.log.push({y:Y,t:'전국체전 금메달'}); hsfLog('전국체전 금메달',1); try{ mail(J.n,'전국체전 금메달','전국체전 고등부 야구에서 금메달을 땄습니다. 명성 +2. 학부모 불만과 감독 재계약 요구에 우승처럼 들어갑니다.',{kind:'경력'}); }catch(e){} }
+    if(w===J.n){ hsfRep(2); J.cr[Y+':체전']=2; J.log.push({y:Y,t:'전국체전 금메달'}); hsfLog('전국체전 금메달',1); try{ mail(J.n,'전국체전 금메달','전국체전 고등부 야구에서 금메달을 땄습니다. 명성 +20. 학부모 불만과 감독 재계약 요구에 우승처럼 들어갑니다.',{kind:'경력'}); }catch(e){} }
     else if(C.reps.some(x=>x.n===J.n))hsfLog(`전국체전 금메달 ${w}`); } }

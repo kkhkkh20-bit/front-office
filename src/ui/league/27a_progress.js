@@ -34,7 +34,7 @@ function advSpeedSet(v){
 }
 
 function advPhaseLabel(phase=period()){
-  return ovgmJob()?'해외 단장 · 명성 '+G.rep:G.unemp?'야인 · 명성 '+G.rep:PERIOD[phase];
+  return ovgmJob()?'해외 단장 · 명성 '+gmFame():G.unemp?'야인 · 명성 '+gmFame():PERIOD[phase];
 }
 function advTopDate(day,label){
   const date=document.querySelector('.fmtop .fm-date,.top .tbar .club>div>span');

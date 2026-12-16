@@ -96,26 +96,33 @@ function ovgmOrderBlocks(blocks,lg,y){
     .sort((a,b)=>a.key-b.key||a.i-b.i).flatMap(o=>o.b);
 }
 const OVGM_CALENDAR=new Map();
-function ovgmSchedule(lg,y=G.year){
+function ovgmSchedule(lg,y=G.year,S){
   if(!ovgmLeague(lg))return [];
-  const old=OVGM_CALENDAR.get(lg);
+  const dated=lg==='MLB'&&ovusDates(y,S)||lg==='NPB'&&ovjpDates(y,S),key=dated?lg+'26':lg;
+  const old=OVGM_CALENDAR.get(key);
   if(old?.y===y)return old.days;
+  if(dated){
+    const days=lg==='MLB'?ovusGrid(y):ovjpGrid(y);OVGM_CALENDAR.set(key,{y,days});return days;
+  }
   const n=OVL_C[lg].length;
   const rounds=lg==='MLB'?ovgmMajorRounds(y):lg==='AAA'?ovgmMinorRounds(y):lg==='NPB'?ovgmJapanRounds(y):ovgmTaiwanRounds(y);
   const days=lg==='NPB'||lg==='CPBL'?rounds:ovgmVenues(rounds,n,y,lg==='MLB');
   OVGM_CALENDAR.set(lg,{y,days});
   return days;
 }
-function ovgmDayIndex(lg,y,d){
+function ovgmDayIndex(lg,y,d,S){
+  if(lg==='MLB'&&ovusDates(y,S))return d-ovusStart(y);
+  if(lg==='NPB'&&ovjpDates(y,S))return d-ovjpStart(y);
   const [a,b]=ovgWin(y);
   return Math.floor((d-a+1)*OVL_G[lg]/(b-a+1))-1;
 }
 function ovgmNextGames(lg,c,count=5){
   if(!ovgmSeason(lg))return [];
-  const gm=G.ovl[lg].cur.gm,[a,b]=ovgWin(),schedule=ovgmSchedule(lg),list=[];
+  const gm=G.ovl[lg].cur.gm,[a,b]=ovgmBounds(lg,G.year,gm),schedule=ovgmSchedule(lg),list=[];
   for(let d=Math.max(a,gm.d+1,G.day);d<=b&&list.length<count;d++){
     if(!ovgIsGameDay(lg,d))continue;
     const pair=schedule[ovgmDayIndex(lg,G.year,d)].find(p=>p.includes(c));
+    if(!pair)continue;
     list.push({d,home:pair[0]===c,op:pair[0]===c?pair[1]:pair[0]});
   }
   return list;
@@ -173,19 +180,21 @@ function ovgmTaiwanRounds(y){
   });
 }
 
-function ovgmRoundRow(lg,c,y,d,season,schedule=ovgmSchedule(lg,y)){
-  const round=ovgmDayIndex(lg,y,d),games=schedule[round],k=games.findIndex(p=>p.includes(c));
+function ovgmRoundRow(lg,c,y,d,season,schedule=ovgmSchedule(lg,y,season)){
+  const round=ovgmDayIndex(lg,y,d,season),games=schedule[round],k=games?.findIndex(p=>p.includes(c))??-1;
+  if(k<0)return null;
   const [h,v]=games[k],home=h===c,score=season?.scores?.[round];
   const x=score?.[k*3],z=score?.[k*3+1],inn=score?.[k*3+2];
-  return {d,home,op:home?v:h,for:home?x:z,against:home?z:x,inn,
+  return {d,home,op:home?v:h,site:lg==='MLB'&&ovusDates(y,season)?ovusVenue(y,d,h):lg==='NPB'&&ovjpDates(y,season)?ovjpSite(y,round,k):'',for:home?x:z,against:home?z:x,inn,
     half:ovgmSplit(lg)?(round<OVL_G[lg]/2?1:2):null};
 }
 function ovgmCalendarRows(lg,c,y,season){
   if(!ovgmValid(lg,c))return [];
-  const [a,b]=ovgWin(y),schedule=ovgmSchedule(lg,y),rows=[];
+  const [a,b]=ovgmBounds(lg,y,season),schedule=ovgmSchedule(lg,y,season),rows=[];
   for(let d=a;d<=b;d++){
-    if(!ovgIsGameDay(lg,d,y))continue;
-    rows.push(ovgmRoundRow(lg,c,y,d,season,schedule));
+    if(!ovgIsGameDay(lg,d,y,season))continue;
+    const row=ovgmRoundRow(lg,c,y,d,season,schedule);
+    if(row)rows.push(row);
   }
   const post=season?.ps?.series.map(s=>s.games)||season?.post||[];
   for(const [d,h,v,x,z,,,inn] of post.flat().sort((a,b)=>a[0]-b[0])){
@@ -211,9 +220,9 @@ function ovgmNextDay(){
     const next=ps.series.find(s=>s.winner==null&&(s.a===c||s.b===c));
     if(next)return Math.max(G.day+1,ovgmPostDate(ps.y,next));
   }
-  const y=G.day>=ovgWin()[1]?G.year+1:G.year;
-  const [a,b]=ovgWin(y);
-  for(let d=Math.max(G.day+1,a);d<=b;d++)if(ovgIsGameDay(lg,d,y))return d;
+  const y=G.day>=ovgmBounds(lg)[1]?G.year+1:G.year;
+  const [a,b]=ovgmBounds(lg,y);
+  for(let d=Math.max(G.day+1,a);d<=b;d++)if(ovgIsGameDay(lg,d,y,undefined,c))return d;
   return G.day+1;
 }
 
@@ -221,7 +230,7 @@ function ovgmNextDay(){
    the same completed scores and divisional ranks, without domestic team IDs. */
 function ovgmRunTable(j){
   const {lg,c}=j,cur=G.ovl[lg].cur;
-  if(cur?.y!==G.year||G.day<ovgWin()[0])return [];
+  if(cur?.y!==G.year||G.day<ovgmBounds(lg)[0])return [];
   const t=ovlTable(lg,G.year);
   return !t?.gp?[]:t.div[OVL_C[lg][c][2]].L.map(r=>({tid:r.i,w:r.w,l:r.l,t:r.t}));
 }
@@ -234,9 +243,9 @@ function ovgmRunGame(j,d){
     const [h,a,x,z]=game,home=h===c;
     return {op:home?a:h,home,for:home?x:z,against:home?z:x};
   }
-  const [a,b]=ovgWin(y);
+  const [a,b]=ovgmBounds(lg,y,S);
   if(d>=a&&d<=b){
-    if(!ovgIsGameDay(lg,d,y))return null;
+    if(!ovgIsGameDay(lg,d,y,S))return null;
     return ovgmRoundRow(lg,c,y,d,S);
   }
   if(d>b&&(S.ps||S.post))return ovgmCalendarRows(lg,c,y,S).find(g=>g.d===d&&g.post)||null;

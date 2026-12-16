@@ -49,7 +49,7 @@ function plDim(L){ return 1/(1+PL_DIM*(L||[]).filter(d=>G.day-d<365).length); }
 function plUse(o,k){ o.uses=o.uses||{}; o.uses[k]=[G.day,...(o.uses[k]||[]).filter(d=>G.day-d<365)].slice(0,12); }
 const plRound=x=>{ const f=Math.floor(x); return f+(R()<x-f?1:0); };
 /* 사비로 올리는 명성: 한 해 상한을 넘으면 더 오르지 않는다. 실제로 오른 만큼 돌려준다 */
-function plRepAdd(S,x,tid=G.user,mine=true){ const y=G.year; if(!S.repY||S.repY.y!==y)S.repY={y,n:0}; const v=Math.max(0,Math.min(PL_REP_CAP-S.repY.n,x)); if(v>0){ S.repY.n+=v; if(mine)G.rep=clamp((G.rep??50)+v,0,100);else {const g=team(tid).gm;g.rep=clamp((g.rep??50)+v,0,100);} } return v; }
+function plRepAdd(S,x,tid=G.user,mine=true){ const y=G.year; if(!S.repY||S.repY.y!==y)S.repY={y,n:0}; const v=Math.max(0,Math.min(PL_REP_CAP-S.repY.n,x)); if(v>0){ S.repY.n+=v; if(mine)gmFameAdd(v*10);else {const g=team(tid).gm;g.rep=clamp((g.rep??50)+v,0,100);} } return v; }
 /* 효과 크기를 말로만(수치는 보여 주지 않는다) */
 const plWord=(d,full)=>d<=0?'그대로입니다':d<full*.45?'조금 올랐습니다':d<full*1.1?'올랐습니다':'크게 올랐습니다';
 /* Read availability without rolling the stored week on a GM profile visit. */
@@ -85,7 +85,7 @@ function personalActivity(kind,target,tid=G.user,ai=false){const mine=tid===G.us
  S.cash-=A.cost;S.spent+=A.cost;S.last[kind]=G.day;S.history.unshift({day:G.day,text,amount:-A.cost});S.history.length=Math.min(S.history.length,40);if(contact){personNetworkNote(contact,{day:G.day,kind,text});contact.history.unshift({day:G.day,kind,text});contact.history.length=Math.min(contact.history.length,12);}return text;
 }
 /* 뒷말이 쌓이면 구설: 매달 1일 확인(구단주 경고·평판 하락). 뒷말은 매달 20%씩 사그라든다 */
-function plHeatMonth(S,tid=G.user,ai=false){const mine=!ai; const h=S.heat||0; if(h<=0)return; if((!mine||!G.unemp)&&h>=6&&R()<(h-5)*.08){ const t=team(tid); t.trust=clamp(t.trust-2,0,100); if(mine)G.rep=clamp((G.rep??50)-1,0,100);else {const g=team(tid).gm;g.rep=clamp((g.rep??50)-1,0,100);} if(!t.indie)cwRapAdd('own',-1,tid);
+function plHeatMonth(S,tid=G.user,ai=false){const mine=!ai; const h=S.heat||0; if(h<=0)return; if((!mine||!G.unemp)&&h>=6&&R()<(h-5)*.08){ const t=team(tid); t.trust=clamp(t.trust-2,0,100); if(mine)gmFameAdd(-10);else {const g=team(tid).gm;g.rep=clamp((g.rep??50)-1,0,100);} if(!t.indie)cwRapAdd('own',-1,tid);
    if(mine)news('언론',`${meCall()} 사적 모임 잦다는 뒷말`,`기자·다른 구단 관계자와의 잦은 사적 자리를 두고 "구단 일을 개인 인맥으로 푼다"는 말이 나옵니다. 구단주실도 자제를 당부했습니다.`,-1,{fanW:1});
    if(!mine)personalNewsTone(personalPR(tid),-1,outletMul(outletPick(team(tid).gm.name+' 사적 모임 잦다는 뒷말'),-1),1,tid);
    personalLog(S,'사적 모임이 잦다는 뒷말에 구단주가 자제를 당부했습니다.',0); S.heat=Math.round(h*.4*10)/10; return; }

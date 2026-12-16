@@ -4,24 +4,39 @@
    One player object and one winning contract, including after a reload. */
 const OVGM_BID_RATES=[105,115,130];
 const ovgmListed=e=>!!G?.ovgm?.market?.pool?.[e.i];
-const ovgmInMarket=(e,r)=>!!e&&!!r&&e.c===r.c&&e.lg===r.lg&&e.ct?.y===r.y&&e.ct.amt===r.amt
+const ovgmInMarket=(e,r)=>!!e&&!!r&&e.c===r.c&&e.lg===(r.origin||r.lg)&&e.ct?.y===r.y&&e.ct.amt===r.amt
   &&!e.dfa&&!e.fa&&!e.out&&!e.ret&&e.faK==null&&!ovgmDomesticHold(e)&&!ovrOpportunityActive(e)
-  &&(e.lg!=='AAA'||e.ct.mi&&!r40On40(e));
+  &&(r.us?e.us?.free===G.year:e.lg!=='AAA'||e.ct.mi&&!r40On40(e));
 function ovgmWinterOpen(expired){
   const state=G.ovgm,deadline=Math.min(dnum(G.year,12,30),G.day+14);
   if(!state||!ovgmLive()||state.marketY===G.year||deadline<G.day+3)return;
-  const pool={};
-  for(const e of ovrAll()){
-    if(expired.get(e.i)!==e.lg+':'+e.c||!e.rr||!ovgmLeague(e.lg)||e.a<24||e.a>=37||!e.ct?.amt||e.ogLock===G.year)continue;
+  const pool={},final=G.ovl?.MLB?.h?.find(h=>h.y===G.year)?.post?.at(-1)?.at(-1)?.[0]??G.day;
+  const jpEnd=G.ovl?.NPB?.h?.find(h=>h.y===G.year)?.post?.at(-1)?.at(-1)?.[0];
+  const jpOpen=ovjpLive()&&Number.isFinite(jpEnd)?ovjpOpenDate(jpEnd):0;
+  for(const e of ovgmCompact()){
+    const us=e.us?.free===G.year,jp=e.lg==='NPB'&&ovjpLive();
+    if(expired.get(e.i)!==e.lg+':'+e.c||!us&&!jp&&(!e.rr||e.a<24||e.a>=37)||!e.ct?.amt||e.ogLock===G.year)continue;
     const row={lg:e.lg,c:e.c,y:e.ct.y,amt:e.ct.amt};
+    if(us)Object.assign(row,{us:1,lg:'MLB',origin:e.lg,cut:!!e.us.cut,open:e.us.cut?G.day:final+6});
+    if(jp){
+      const right=ovjpRight(e);
+      if(right==='구단 보유')continue;
+      row.jp=right;
+      if(right!=='외국인 계약')row.open=jpOpen;
+    }
     if(ovgmInMarket(e,row))pool[e.i]=row;
   }
   if(!Object.keys(pool).length)return;
   state.marketY=G.year;
   state.market={start:G.day,deadline,pool,bids:{}};
+  if(ovusLive())state.market.open=final+6;
+  if(jpOpen&&Object.values(pool).some(p=>p.jp&&p.open)){
+    state.market.jpOpen=jpOpen;
+    state.market.deadline=Math.max(deadline,jpOpen+2);
+  }
   const j=ovgmJob();
   if(j&&Object.values(pool).some(p=>p.lg===j.lg))
-    ovgmNote(j.lg,j.c,'겨울 협상 시작',dmd(deadline-1)+'까지 단장실의 겨울 협상에서 계약 만료 선수에게 잔류 또는 영입 조건을 제시할 수 있습니다.',true);
+    ovgmNote(j.lg,j.c,'겨울 협상 시작',dmd(state.market.deadline-1)+'까지 단장실의 겨울 협상에서 계약 만료 선수에게 잔류 또는 영입 조건을 제시할 수 있습니다.',true);
 }
 function ovgmHeld(lg,c){
   const m=G?.ovgm?.market;
@@ -35,8 +50,8 @@ function ovgmHeld(lg,c){
   return {held,spots};
 }
 function ovgmWinterRoom(lg,c,players=ovgmCompact()){
-  const cap=OVR_DEEP[lg]?OVR_DN.max:34;
-  const count=players.filter(p=>p.lg===lg&&p.c===c&&!p.dfa&&!p.fa).length;
+  const jp=lg==='NPB'&&ovjpLive(),cap=jp?OVJP_ORG:OVR_DEEP[lg]?OVR_DN.max:34;
+  const count=players.filter(p=>p.lg===lg&&p.c===c&&!p.dfa&&!p.fa).length+(jp?ovjpAbroad(c):0);
   const room=lg==='MLB'?Math.min(cap-count,R40.max-r40Count(c,players)):cap-count;
   const {spots}=ovgmHeld(lg,c);
   return {room:room-spots,fin:ovgmFinance(lg,c,players)};
@@ -46,7 +61,7 @@ function ovgmWinterQuote(lg,c,id,rate,space){
   if(!m||G.day>=m.deadline||!OVGM_BID_RATES.includes(rate)||p?.lg!==lg||!ovgmInMarket(e,p))return null;
   const {room,fin}=space||ovgmWinterRoom(lg,c),prior=m.bids[id]?.[c],home=p.c===c;
   const amt=Math.ceil(p.amt*rate/100),extra=amt-(prior?.amt??(home?p.amt:0));
-  const why=!home&&!prior&&room<=0?'등록 자리 부족':!fin.fits(extra)?'예산 부족':'';
+  const why=!home&&G.day<p.open?dmd(p.open)+'부터 타 구단 협상 가능':!home&&!prior&&room<=0?'등록 자리 부족':!fin.fits(extra)?'예산 부족':'';
   return {e,p,amt,rate,home,extra,why};
 }
 function ovgmWinterBid(lg,c,id,rate,ai=false){
@@ -66,9 +81,10 @@ function ovgmWinterBid(lg,c,id,rate,ai=false){
   ovgmLog(ovgmSlot(lg,c),q.e.n+' '+(q.home?'잔류':'영입')+' 제안 · '+q.p.y+'년, 연 '+q.amt+'만 달러');
   return '';
 }
-function ovgmWinterAI(m){
+function ovgmWinterAI(m,japan=false){
   const players=ovgmCompact();
   for(const lg of OVGM_LEAGUES){
+    if(m.jpOpen&&(lg==='NPB')!==japan)continue;
     const available=Object.entries(m.pool).filter(([,p])=>p.lg===lg)
       .map(([i,p])=>({e:wpsGet(+i),p})).filter(x=>ovgmInMarket(x.e,x.p));
     for(const [c,o] of G.ovgm.clubs[lg].entries()){
@@ -118,11 +134,27 @@ function ovgmWinterClose(m){
     }else result=(e?.n||'선수')+' · 신분 변경으로 협상 종료';
     if(interested)report.push(result);
   }
+  for(const [id,p] of Object.entries(m.pool)){
+    if(p.jp&&p.jp!=='외국인 계약'){
+      const e=wpsGet(+id);
+      if(e?.lg==='NPB'&&e.jp)e.jp.filed=e.jp.days;
+    }
+    if(!p.us)continue;
+    const e=wpsGet(+id);
+    if(e?.us?.free!==G.year)continue;
+    if(p.cut&&e.ogLock!==G.year&&ovgmInMarket(e,p)){
+      ovgmUnassign(e.lg,e.c,[e.i]);
+      r40Release(e,'논텐더');
+      if(j?.lg==='MLB'&&j.c===p.c)report.push(e.n+' · 논텐더 후 자유계약');
+    }
+    delete e.us.free;delete e.us.cut;
+  }
   ovgmInvalidate();
   if(j&&report.length)ovgmNote(j.lg,j.c,'겨울 협상 결과',report.join('\n'),true);
 }
 function ovgmWinterTick(){
   const m=G.ovgm?.market;if(!m)return;
   if(G.day>=m.deadline){ovgmWinterClose(m);return;}
-  if(!m.ai&&G.day>=m.start+2){ovgmWinterAI(m);m.ai=1;}
+  if(!m.ai&&G.day>=Math.max(m.start+2,m.open||0)){ovgmWinterAI(m);m.ai=1;}
+  if(m.jpOpen&&!m.jpAI&&G.day>=Math.max(m.start+2,m.jpOpen)){ovgmWinterAI(m,true);m.jpAI=1;}
 }

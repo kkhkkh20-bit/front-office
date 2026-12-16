@@ -1,9 +1,9 @@
 /* Shared ranking for the table, championship qualification and the archive.
-   All clubs have the same number of scheduled dates. Ties do not count in
+   Teams can have different game counts. Ties do not count in
    winning percentage. The tied group is fixed before comparing head-to-head. */
 const ovgmGP=(gm,i=0)=>gm.W[i]+gm.Lo[i]+(gm.T?.[i]||0);
 function ovgmOrder(lg,w,t,gp,hh,rs,ra){
-  const ids=ovgmSeq(w.length),pct=w.map((v,c)=>v/Math.max(1,gp-(t?.[c]||0)));
+  const ids=ovgmSeq(w.length),pct=w.map((v,c)=>v/Math.max(1,(Array.isArray(gp)?gp[c]:gp)-(t?.[c]||0)));
   const mark=ids.map(c=>{
     let head=0,division=0;
     if(hh)for(const k of ids){
@@ -16,7 +16,52 @@ function ovgmOrder(lg,w,t,gp,hh,rs,ra){
   return ids.sort((a,b)=>pct[b]-pct[a]||mark[b].head-mark[a].head||mark[b].division-mark[a].division||
     mark[b].diff-mark[a].diff||hn('ovo',a)-hn('ovo',b)||a-b);
 }
-const ovgmRanks=(lg,gm)=>ovgmOrder(lg,gm.W,gm.T,ovgmGP(gm),gm.hh,gm.RS,gm.RA);
+// Date-indexed seasons rank tied teams within the relevant competition.
+// Japan separates the Central and Pacific tiebreak orders. The US checks
+// head-to-head, division, league and the most recent league games.
+function ovgmDatedRank(lg,gm,ids,y=G.year){
+  const jp=lg==='NPB',division=c=>OVL_C[lg][c][2],side=c=>jp?division(c):Math.floor(division(c)/3);
+  const rate=(w,l)=>w/Math.max(1,w+l);
+  const pct=gm.W.map((w,c)=>rate(w,gm.Lo[c])),ratio=(c,other)=>{
+    let w=0,l=0;
+    for(let k=0;k<gm.W.length;k++)if(other(k)){w+=gm.hh[c][k];l+=gm.hh[k][c];}
+    return rate(w,l);
+  };
+  const prior=jp?G.ovl?.NPB?.h?.find(h=>h.y===y-1)?.order:null;
+  const mark=[];
+  for(const c of ids){
+    const rivals=ids.filter(k=>k!==c&&pct[k]===pct[c]&&side(c)===side(k));
+    const h2h=ratio(c,k=>rivals.includes(k)),group=ratio(c,k=>division(c)===division(k));
+    mark[c]=jp?[division(c)===0?gm.W[c]:0,h2h,group,prior?-prior.indexOf(c):0]:
+      [h2h,group,ratio(c,k=>side(c)===side(k))];
+  }
+  const latest={};
+  function lastHalf(c){
+    if(latest[c])return latest[c];
+    const record=[],schedule=ovgmSchedule(lg,y,gm);
+    for(let i=gm.scores.length-1;i>=0;i--){
+      const result=gm.scores[i];if(!result)continue;
+      const at=schedule[i].findIndex(pair=>pair.includes(c));
+      if(at<0)continue;
+      const [h,v]=schedule[i][at];
+      if(side(h)!==side(v))continue;
+      record.push(Number((result[3*at]>result[3*at+1])===(h===c)));
+    }
+    let wins=0;
+    return latest[c]=record.map(x=>wins+=x).slice(Math.max(0,Math.ceil(record.length/2)-1));
+  }
+  const compare=(A,B)=>{
+    for(let i=0;i<Math.min(A.length,B.length);i++)if(A[i]!==B[i])return B[i]-A[i];
+    return 0;
+  };
+  return ids.slice().sort((a,b)=>pct[b]-pct[a]||side(a)-side(b)||compare(mark[a],mark[b])||
+    (!jp&&gm.scores&&ovgmGP(gm,a)===162&&ovgmGP(gm,b)===162?compare(lastHalf(a),lastHalf(b)):0)||
+    (gm.RS[b]-gm.RA[b])-(gm.RS[a]-gm.RA[a])||a-b);
+}
+function ovgmRanks(lg,gm){
+  if(gm.usCal||gm.jpCal)return ovgmDatedRank(lg,gm,ovgmSeq(gm.W.length));
+  return ovgmOrder(lg,gm.W,gm.T,gm.W.map((w,c)=>ovgmGP(gm,c)),gm.hh,gm.RS,gm.RA);
+}
 const ovgmRegional=(lg,group,rank)=>rank.filter(c=>Math.floor(OVL_C[lg][c][2]/(lg==='MLB'?3:lg==='AAA'?2:1))===group);
 function ovgmBracket(lg,gm,y){
   const order=ovgmRanks(lg,gm),series=[],po=[];
@@ -26,7 +71,7 @@ function ovgmBracket(lg,gm,y){
     return -series.length;
   };
   if(lg==='MLB'){
-    const sides=ovlSeeds(lg,gm.W,I=>order.filter(i=>I.includes(i)));
+    const sides=ovlSeeds(lg,gm.W,I=>gm.usCal?ovgmDatedRank(lg,gm,I,y):order.filter(i=>I.includes(i)));
     const champs=sides.map(s=>{
       po.push(...s);
       const wc1=add(s[3],s[4],2,1),wc2=add(s[2],s[5],2,1);
@@ -37,7 +82,23 @@ function ovgmBracket(lg,gm,y){
   }else if(lg==='AAA')ovgmMinorBracket(gm,order,po,add);
   else if(lg==='NPB')ovgmJapanBracket(order,po,add);
   else if(lg==='CPBL')ovgmTaiwanBracket(gm,order,po,add);
-  return {lg,y,po,order,series,sp:gm.sp.map(()=>0),d:ovgWin(y)[1]};
+  if(lg==='MLB'&&gm.usCal)series.forEach((s,i)=>{
+    s.dates=ovusRoundDates(y,i<5?0:1,i===10?3:[0,0,1,1,2][i%5]);
+  });
+  const ps={lg,y,po,order,series,sp:gm.sp.map(()=>0),d:ovgmBounds(lg,y,gm)[1]};
+  if(lg==='MLB'&&gm.usCal){
+    // Only potential finalists need a World Series home-field comparison.
+    ps.home={};
+    for(const a of po.slice(0,6))for(const b of po.slice(6)){
+      const diff=gm.W[a]-gm.W[b]||gm.hh[a][b]-gm.hh[b][a];
+      ps.home[a+':'+b]=diff>=0?a:b;
+    }
+  }
+  if(lg==='NPB'&&gm.jpCal){
+    ps.jp={wins:gm.W.slice(),losses:gm.Lo.slice()};
+    series.forEach((s,i)=>{s.dates=ovjpPostDates(y,i);});
+  }
+  return ps;
 }
 function ovgmResolveSeries(ps,s){
   const team=k=>k<0?ps.series[-k-1].winner:k;
@@ -46,17 +107,20 @@ function ovgmResolveSeries(ps,s){
   s.a=team(s.a)??s.a;s.b=team(s.b)??s.b;
   if(s.a<0||s.b<0)return false;
   if(!s.games.length){
+    if(ps.jp)ovjpAdvantage(ps,s);
     const final=s===ps.series.at(-1);
     // League winners use their seed for the LCS. Overall record determines
     // the World Series venue. The Japan Series starts in alternate leagues.
     const order=final?ps.order:ps.po;
-    if(ps.lg==='MLB'&&order.indexOf(s.b)<order.indexOf(s.a)||
+    const host=final&&ps.home?(ps.home[s.a+':'+s.b]??ps.home[s.b+':'+s.a]):null;
+    if(ps.lg==='MLB'&&(host==null?order.indexOf(s.b)<order.indexOf(s.a):host===s.b)||
        ps.lg==='NPB'&&final&&OVL_C.NPB[s.a][2]!==ps.y%2)[s.a,s.b]=[s.b,s.a];
   }
   return true;
 }
 function ovgmPostDate(y,s){
   const n=s.games.length,rest=s.need<=2||s.draw?0:(n>=2?1:0)+(n>=(s.need===3?4:5)?1:0);
+  if(s.dates)return s.dates[n]??s.dates.at(-1)+n+1-s.dates.length;
   return ovgWin(y)[1]+s.offset+n+rest;
 }
 function ovgmPostHost(s){
@@ -80,8 +144,8 @@ function ovgmPostGame(lg,C,ps,s,day,clubs){
     s.winner=s.x>=s.z?s.a:s.b;
 }
 function ovgmPostThrough(lg,C,through){
-  const gm=C.gm,end=ovgWin(C.y)[1];
-  if(gm?.rules!==1||through<end||ovgmGP(gm)!==OVL_G[lg])return 0;
+  const gm=C.gm,end=ovgmBounds(lg,C.y,gm)[1];
+  if(gm?.rules!==1||through<end||gm.W.some((_,c)=>ovgmGP(gm,c)!==OVL_G[lg]))return 0;
   if(!gm.ps){
     gm.ps=ovgmBracket(lg,gm,C.y);
     const j=ovgmJob();
@@ -122,7 +186,7 @@ function ovgmArchive(lg,C){
   const gm=C.gm,ps=gm.ps;
   if(ps?.ch==null)throw Error('Incomplete overseas championship '+lg+' '+C.y);
   const br=ps.series.map(s=>[s.a,s.b,s.winner===s.a?0:1,Math.max(s.x,s.z)+'-'+Math.min(s.x,s.z),s.adv]);
-  return {y:C.y,rules:1,board:gm.board,tactics:gm.tactics,scores:gm.scores,...(ovgmSplit(lg)?{halves:ovgmHalves(lg,gm)}:{}),w:gm.W.slice(),t:gm.T.slice(),rs:gm.RS.slice(),ra:gm.RA.slice(),order:ps.order,
+  return {y:C.y,rules:1,...(gm.usCal?{usCal:gm.usCal}:{}),...(gm.jpCal?{jpCal:gm.jpCal}:{}),board:gm.board,tactics:gm.tactics,scores:gm.scores,...(ovgmSplit(lg)?{halves:ovgmHalves(lg,gm)}:{}),w:gm.W.slice(),t:gm.T.slice(),rs:gm.RS.slice(),ra:gm.RA.slice(),order:ps.order,
     ch:ps.ch,ru:ps.ru,pn:ps.pn,sr:ps.sr,po:ps.po,br,post:ps.series.map(s=>s.games),tie:3};
 }
 

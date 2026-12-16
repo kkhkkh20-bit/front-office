@@ -52,7 +52,7 @@ function ovqRosterFill(p,e){
   const L=JSON.parse(JSON.stringify(e.L||[])),last=L.slice(-1)[0],prev=L.slice(-2,-1)[0];
   const line=l=>{const h=wpsH(l,!!e.P);h.lvl=ovsCandLvlOf(h.lvl);return h;};
   if(last){p.prev=line(last);p.prevLvl=p.prev.lvl;p.ovpY=last.y;if(prev&&prev.l===last.l)p.prev2=line(prev);}
-  p.ovpL=L;if(e.cu?.y===G.year){p.ovpCur=JSON.parse(JSON.stringify(e.cu));const f=ovlFrac(G.year);if(f>0){p.now=line(ovrObserved(e,f));p.ovpSeen=JSON.parse(JSON.stringify(p.now));p.ovpNowD=G.day;}}
+  fameImport(p,e);p.ovpL=L;if(e.cu?.y===G.year){p.ovpCur=JSON.parse(JSON.stringify(e.cu));const f=ovlFrac(G.year);if(f>0){p.now=line(ovrObserved(e,f));p.ovpSeen=JSON.parse(JSON.stringify(p.now));p.ovpNowD=G.day;}}
   if(!p.prevLvl)p.prevLvl=ovsCandLvlOf(WPS_LV[e.lg]);
   return p;
 }
@@ -102,6 +102,7 @@ function ovViewPlayer(kind,e){
 function ovqRosterJoin(p,tid){const q=p?.ovRecruit;if(!q||q.joined)return;const e=wpsGet(p.id);if(!e)return;try{agcSigned(p.id,tid);}catch(x){} /* 에이전시 소개 선수와 계약하면 관계 +10(35j) */
   const L=JSON.parse(JSON.stringify(e.L||[])),f=ovlFrac(G.year);if(e.cu?.y===G.year&&f>0){const h=ovrObserved(e,f);if(h&&((h.pa||0)+(h.outs||0))&&!L.some(l=>ovrLineKey(l)===ovrLineKey(h)))L.push({...h,y:G.year});}
   e.L=L;delete e.cu;e.out=G.year;e.toKbo=tid;q.joined=G.year;
+  fameImport(p,e);p.ovpL=L.map(l=>({...l}));
   if(G.wps)G.wps.L=G.wps.L.filter(x=>x.i!==e.i);if(G.ovr){G.ovr.L=G.ovr.L.filter(x=>x.i!==e.i);if(!G.ovr.A.some(x=>x.i===e.i))G.ovr.A.push(e);}
   story(p,`${ovlNm(q.lg,q.c)}에서 ${q.mode==='fa'?'FA':'원 구단 무상 방출 동의'}로 한국행 · 이적료 없음`,'move');
   if(G.ovr)withRng(rngHash('ovq-roster-fill',p.id,G.year,G.day),()=>ovrFill(G.year-1));
@@ -249,7 +250,7 @@ function ovqWeek(){ try{ wpsKboFaSign(); }catch(e){} try{ ovrLifecycleWeek(); }c
 function ovsSlimFix(){ if(!G||!Array.isArray(G.abroad))return 0; let n=0;
   for(const a of G.abroad){ if(!a)continue; const done=a.back||a.end!=null;
     if(done){ if(a.pj!=null){ a.pj=null; n++; } if(a.cur){ delete a.cur; n++; } if(a.fr&&a.end!=null){ delete a.fr; n++; } }
-    if(done&&(a.foreign||a.cand)){const L=ovsKeepSeasons(a.lines||[],3);if(L.length!==(a.lines||[]).length){a.lines=L;n++;}}
+    if(done&&(a.foreign||a.cand)){const L=ovsKeepSeasons(a.lines||[],3);if(L.length!==(a.lines||[]).length){a.lines=fameArchive(a,a.lines,L,false);n++;}}
     if(!done&&a.pj&&!a.foreign){ let p=null; try{ p=JSON.parse(a.pj); }catch(e){} if(p){ let ch=0; if(Array.isArray(p.story)&&p.story.length>30){ p.story.splice(1,p.story.length-30); ch=1; } for(const k of OVS_PJ_DROP)if(k in p){ delete p[k]; ch=1; } if(ch){ a.pj=JSON.stringify(p); n++; } } } }
   if(G.ovsInq&&Array.isArray(G.ovsInq.L)&&G.ovsInq.L.length>OVQ.keep){ G.ovsInq.L.length=OVQ.keep; n++; }
   for(const p of Object.values(G.players||{}))if(p.postRetry!=null&&p.postRetry<G.year-1){ delete p.postRetry; n++; }

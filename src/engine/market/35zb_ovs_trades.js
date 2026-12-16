@@ -20,7 +20,7 @@ function ovgmTradeRoom(lg,c,give,get,players){
   if(lg==='CPBL'||lg==='NPB'){
     const limit=ovgmLimits(lg);
     const quota=(people,pitching)=>{
-      const rows=people.filter(e=>!!e.P===pitching),home=rows.filter(e=>e.na===limit.native).length;
+      const rows=people.filter(e=>!!e.P===pitching),home=rows.filter(e=>!ovgmImport({e,id:e.i},limit)).length;
       return Math.min(rows.length,home+(limit.oneSide||limit.foreign));
     };
     if(quota(next,false)<Math.min(9,quota(club,false))||quota(next,true)<Math.min(7,quota(club,true)))
@@ -106,7 +106,7 @@ function ovgmTradeInvite(lg,c,o,players=ovgmCompact()){
   const target=ovgmTradeOptions(lg,c,players).filter(q=>q.back>=0)
     .sort((a,b)=>b.back-a.back||b.gain-a.gain)[0];
   if(!target)return;
-  const {a,b}=target,from=ovlNm(lg,b.c),end=Math.min(G.day+7,dnum(G.year,...OVGM_DEADLINE[lg]));
+  const {a,b}=target,from=ovlNm(lg,b.c),end=Math.min(G.day+7,ovgmDeadline(lg));
   if(end<=G.day)return;
   o.approach=key;
   const msg=from+' 구단에서 '+b.n+' 선수를 보내고 '+a.n+' 선수를 받길 원합니다. '+dmd(end)+'까지 단장실에서 검토할 수 있습니다.';

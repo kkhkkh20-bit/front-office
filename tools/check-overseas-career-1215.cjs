@@ -28,6 +28,10 @@ new Function('assert','target','years','seed',engine+String.raw`{
       const choice=ovgmBoard(due,j.lg,j.c).find(q=>!due.picks.some(p=>p.x===q.x));
       assert.equal(ovgmDraftPick(j.lg,j.c,ovgmDraftToken(due),choice.x),'');
       assert.equal(ovgmDraftPick(j.lg,j.c,ovgmDraftToken(due),-2),'');
+      if(due.twoDays){
+        assert(!due.done&&due.picks.length===120);
+        advance('day');assert(due.done);
+      }
       const q=ovgmProspects(j.lg,j.c)[0];
       assert(q);
       assert.equal(ovgmRookiePriority(j.lg,j.c,q.d.y,q.pick.x),'');
@@ -58,11 +62,17 @@ new Function('assert','target','years','seed',engine+String.raw`{
       assert.equal(day,G.day);assert(ovgmOwn(target,club));
     }
     const h=G.ovl[target].h[0];
-    if(h.y>=start&&h.y>reviewed){
+    // old→new: US and Japan can still be playing when the domestic office closes.
+    if(h.y>=start&&h.y>reviewed&&!ovgmAwaitTitle()){
       for(const lg of OVGM_LEAGUES){
         const row=G.ovl[lg].h.find(x=>x.y===h.y);
         assert(row?.rules&&row.board?.length===OVL_C[lg].length,lg+' '+h.y);
         assert(row.po.includes(row.ch));
+        if(lg==='MLB'||lg==='NPB'){
+          assert.equal(lg==='MLB'?row.usCal:row.jpCal,26);
+          assert.equal(row.scores.reduce((n,d)=>n+(d?.length||0)/3,0),lg==='MLB'?2430:858);
+          assert.equal(row.post.at(-1)[0][0],lg==='MLB'?ovusRoundDates(h.y,0,3)[0]:ovjpPostDates(h.y,4)[0]);
+        }
         const d=ovgmDraft(lg,h.y);
         assert(d?.done);
         assert.equal(new Set(d.picks.map(p=>p.x)).size,d.rounds*d.order.length);

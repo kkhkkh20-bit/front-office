@@ -25,7 +25,8 @@ const path=require('node:path');
       const wide=[el,...el.querySelectorAll('.ovgm-panel,.ovgm-dir,.ovgm-person,.ovgm-pair,.ovgm-nav,.ui-tools,.ovgm-fixture,.ovgm-depth,.ovgm-tactics,.ovgm-choice')].filter(x=>x.scrollWidth>x.clientWidth+2).map(x=>[x.className,x.scrollWidth,x.clientWidth]);
       return {width:innerWidth,dx:doc.scrollWidth-innerWidth,dy:doc.scrollHeight-innerHeight,wide,text:el.innerText.slice(0,50)};
     },selector);
-    assert.doesNotMatch(await p.locator(selector).first().innerText(),/NaN|undefined|Infinity/,name);
+    const content=await p.locator(selector).first().innerText();
+    assert.doesNotMatch(content,/NaN|undefined|Infinity/,name+' '+(content.match(/.{0,45}(?:NaN|undefined|Infinity).{0,45}/)?.[0]||''));
     console.log(name,info.width,info.text.replaceAll('\n',' '));
     assert(info.dx<=1&&(!info.dy||info.width<1100||info.dy<2)&&!info.wide.length,JSON.stringify(info));
   };
@@ -38,11 +39,17 @@ const path=require('node:path');
       await p.goto(server.url,{timeout:120000});
       await p.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length>0,null,{timeout:120000});
     }
+    if(process.env.CAREER_ONLY){
+      await checkReputation(p,click,check);
+      assert.deepEqual(errors,[]);
+      console.log('PASS overseas GM reputation invitations and US contracts');
+      return;
+    }
     await click('tsGo','mode');await click('smode','take');
     assert.deepEqual(await p.locator('[data-a=ovgmPickLeague]').evaluateAll(arr=>arr.map(el=>el.dataset.v)),['','MLB','AAA','NPB','CPBL']);
     for(const [width,height] of [[390,844],[320,680],[1366,768]]){
       await p.setViewportSize({width,height});await p.waitForTimeout(300);
-      for(const [lg,n,date] of [['MLB',30,'7월 12일'],['AAA',30,'7월 12일'],['NPB',12,'10월 넷째 목요일'],['CPBL',6,'6월 30일']]){
+      for(const [lg,n,date] of [['MLB',30,'7월 11일'],['AAA',30,'7월 11일'],['NPB',12,'10월 넷째 목요일'],['CPBL',6,'6월 30일']]){
         await click('ovgmPickLeague',lg);
         assert.equal(await p.locator('[data-a=ovgmPickClub]').count(),n);
         const text=await p.locator('#app').innerText();
@@ -208,7 +215,8 @@ const path=require('node:path');
     assert(await p.evaluate(()=>UI.tab==='overseas'&&UI.it.ovlh==='stand'));
     await shot('standings');
     await p.evaluate(()=>{
-      G.day=ovgWin()[1];ovgDaily();G.day+=3;ovgDaily();G.stops=[];
+      // old→new: Japan finishes its 143-game schedule on October 8.
+      G.day=ovgmBounds('NPB')[1];ovgDaily();G.day+=3;ovgDaily();G.stops=[];
       A.tab('home');
     });
     await check('live-bracket-desk');
@@ -246,7 +254,10 @@ const path=require('node:path');
       const held=ovgmFinance('MLB',0).reserved;
       if(!held||!saveNow())return false;
       G=unpack(sbGet(curSlot()));worldReset();migrateDraft();A.ovgmTask('winter');
-      return ovgmOwn('MLB',0)&&G.ovl.MLB.h[0].scores.length===162&&ovgmFinance('MLB',0).reserved===held;
+      // Old→new: 187 calendar dates, with three empty dates and 2,430 score triples.
+      const h=G.ovl.MLB.h[0];
+      return ovgmOwn('MLB',0)&&h.usCal===26&&h.scores.length===187&&
+        h.scores.reduce((n,d)=>n+(d?.length||0),0)===2430*3&&ovgmFinance('MLB',0).reserved===held;
     }));
     await click('ovgmWinterFilter','mine');
     await check('offer');
@@ -286,7 +297,8 @@ async function checkManagement(p,click,check){
     closeSheets();DEMO.on=false;FO_RNG=FrontOfficeCore.createSeededRandom(121516);
     buildWorld({lite:true});claimTeam(6);ovlInit();wpsMigrate();ovsWorldStart();
     G.gmP={name:'김해외',age:40,y0:G.year,bg:'corp'};G.startY=G.year;
-    G.day=ovgWin()[0]-1;ovgDaily();G.stops=[];
+    // Old→new: US opening night now precedes the old shared March 27 opener.
+    G.day=ovgmBounds(lg,G.year)[0]-1;ovgDaily();G.stops=[];
     const c=lg==='AAA'?ovgmDraft(lg).first.find(k=>ovgmWinterRoom(lg,k).room>0):0;
     const err=ovgmTake(lg,c);if(err)throw Error(err);
     UI.title=false;UI.ovgmRole='mgr';UI.ovgmDTab=null;UI.ovgmDFilter='all';A.tab('home');
@@ -479,7 +491,14 @@ async function checkManagement(p,click,check){
       return d.picks.some(p=>p.x===x&&p.c===j.c&&p.manual)||d.lots?.some(l=>l.x===x&&l.clubs.includes(j.c));
     },manual));
     const rest=await firstValue('[data-a=ovgmPickAmateur][data-v$=":-2"]');
-    await confirmed('ovgmPickAmateur',rest);await check('draft-end-'+lg);
+    await confirmed('ovgmPickAmateur',rest);
+    // Old→new: a delegated US draft resumes on Sunday.
+    if(lg==='MLB'||lg==='AAA')await p.evaluate(()=>{
+      const d=ovgmDraft('MLB');
+      if(d.done||d.picks.length!==120||!d.delegate)throw Error('Saturday draft');
+      G.day++;ovgDaily();A.ovgmTab('draft');
+    });
+    await check('draft-end-'+lg);
     assert(await p.evaluate(lg=>ovgmDraft(lg).done&&!ovgmDraftDue(),lg));
     const pin=await firstValue('[data-a=ovgmPriority]');
     await click('ovgmPriority',pin);
@@ -503,6 +522,9 @@ async function checkManagement(p,click,check){
       assert(await p.evaluate(()=>UI.ovgmTab==='players'));
     }
     await p.evaluate(()=>{advSpeedSet('0');G.stops=[];A.tab('home');});
+    // Old→new: a US draft ends on day two. Resume from the finishing date.
+    const end=start+Number(lg==='MLB'||lg==='AAA');
+    assert.equal(await p.evaluate(()=>G.day),end);
     const unread=await p.evaluate(()=>ibNeedList().map(m=>m.subj));
     assert(!unread.includes('신인 드래프트 지명 차례입니다'),'stale draft prompt');
     const goDay=async()=>{
@@ -510,11 +532,92 @@ async function checkManagement(p,click,check){
       await click('adv','day');
     };
     if(unread.length){
-      await goDay();assert(await p.evaluate(()=>UI.tab==='inbox'&&G.day===ovgmDraft(ovgmJob().lg).day));
+      await goDay();assert(await p.evaluate(end=>UI.tab==='inbox'&&G.day===end,end));
       await p.waitForTimeout(520);
     }
     await goDay();
-    await p.waitForFunction(start=>!UI.advRun&&G.day===start+1,start,{timeout:30000});
+    await p.waitForFunction(end=>!UI.advRun&&G.day===end+1,end,{timeout:30000});
   }
   console.log('PASS coached lineups, tactics, draft stop, save, selections, delegate, rookie and resume');
+}
+
+async function checkReputation(p,click,check){
+  const id=await p.evaluate(()=>{
+    DEMO.on=false;FO_RNG=FrontOfficeCore.createSeededRandom(121616);
+    buildWorld({lite:true});claimTeam(6);ovlInit();wpsMigrate();ovsWorldStart();
+    G.gmP={name:'김명성',age:42,y0:G.year,bg:'corp'};G.startY=G.year;
+    G.day=ovusStart(G.year)-1;ovgDaily();G.stops=[];
+    G.day=dnum(G.year,11,7);G.rep=100;
+    // Old→new: US opportunities require a proven track record in Japan.
+    G.startY=G.year-38;G.gmP.age=74;team(G.user).pop=1.28;
+    G.ntArc=['wbc','oly','p12'].map((k,i)=>({k,y:G.year-i-1,lv:1}));
+    G.myC.seas=Array.from({length:30},(_,i)=>({y:G.year-38+i,tid:G.user,w:81,l:63,t:0,ch:i<8?1:0,rank:i<8?1:3}));
+    const service=G.ovgm.service=ovcExperience(legMeK());
+    service.served.NPB=1;service.local.NPB=990;
+    for(let i=1;i<=8;i++){
+      service.japan[G.year-i]={c:0,win:Number(i<=5),prestige:840};
+      service.seasons[G.year-i]=Number(i<=5);
+    }
+    for(let k=0;k<3000;k++){
+      G.ovgm.offerSeed=k;if(Math.floor(ovcDraw())===8)break;
+    }
+    ovgmDaily();
+    const q=G.ovgm.offer;G.stops=[];UI.title=false;UI.mail=null;closeSheets();A.tab('me');
+    return q.id;
+  });
+  for(const [width,height] of [[1366,768],[390,844],[320,680]]){
+    await p.setViewportSize({width,height});await p.waitForTimeout(250);
+    await p.locator('.ovgm-rep').scrollIntoViewIfNeeded();
+    await check('invitation-'+width,'.ovgm-rep');
+    const text=await p.locator('.ovgm-rep').innerText();
+    assert.match(text,/일본 990점 · 글로벌 970점/);
+    assert.equal(await p.locator('.ovgm-local dt').count(),5);
+    assert.match(text,/일본 8시즌 · 우승 5회/);
+    assert.match(text,/한국 야구 위상 6\d{2}점/);
+  }
+  await click('ovcYes',id);await click('cfmNo');
+  assert(await p.evaluate(()=>!!G.ovgm.offer&&!G.unemp));
+  await p.evaluate(()=>{UI.mail=G.ovgm.offer.mid;A.tab('inbox');});
+  if(!await p.locator('[data-a=ovcYes]:visible').count())await p.evaluate(()=>A.tab('me'));
+  await click('ovcYes',id);await click('cfmOk');
+  assert(await p.evaluate(()=>ovgmJob()?.invited===990&&ovgmJob().lg==='MLB'&&!G.ovgm.offer));
+  await p.evaluate(()=>{
+    const j=ovgmJob(),e=r40People().find(p=>p.c===j.c&&p.lg==='MLB'&&ovusBig(p)&&!ovgmDomesticHold(p));
+    e.ct.y=1;e.a=23;e.us={y:G.year,s:550,d:150};A.ovgmTab('extend');
+  });
+  for(const [width,height] of [[320,680],[390,844],[1366,768]]){
+    await p.setViewportSize({width,height});await p.waitForTimeout(250);
+    await p.locator('select[data-list-action=ovusTender]').first().scrollIntoViewIfNeeded();
+    await check('tender-'+width);
+  }
+  const v=await p.locator('select[data-list-action=ovusTender] option[value$=":file"]').first().getAttribute('value');
+  const select=p.locator('select[data-list-action=ovusTender]').filter({has:p.locator('option[value="'+v+'"]')}).first();
+  await select.selectOption(v);
+  assert(await p.evaluate(v=>wpsGet(+v.split(':')[2]).us.choice?.mode==='file',v));
+  await select.selectOption(v.replace(':file',':auto'));
+  assert(await p.evaluate(v=>wpsGet(+v.split(':')[2]).us.choice?.mode==='auto',v));
+  await p.evaluate(()=>A.tab('cal'));await check('us-calendar','[data-ovgm-calendar]');
+  assert.match(await p.locator('[data-ovgm-calendar]').innerText(),/2026년 정규시즌 편성표/);
+  await p.evaluate(()=>{
+    closeSheets();DEMO.on=false;FO_RNG=FrontOfficeCore.createSeededRandom(121622);
+    buildWorld({lite:true});claimTeam(6);ovlInit();wpsMigrate();ovsWorldStart();
+    G.gmP={name:'김해외',age:40,y0:G.year,bg:'corp'};G.startY=G.year;
+    G.day=ovjpStart(G.year);ovgDaily();G.stops=[];
+    const e=r40People().find(p=>p.rr&&p.lg==='MLB'&&ovusBig(p)&&p.na!=='일본'&&!G.players[p.i]&&!ovrOpportunityActive(p));
+    r40Release(e,'테스트');ovgmTake('NPB',0);G.stops=[];UI.ovgmWhen=null;UI.ovgmSeasonPick=null;A.tab('home');
+  });
+  for(const [width,height] of [[1366,768],[390,844],[320,680]]){
+    await p.setViewportSize({width,height});await p.waitForTimeout(250);
+    await click('ovgmTab','players');await check('japan-players-'+width);
+    assert.match(await p.locator('.ovgm').first().innerText(),/외국인 1군 등록/);
+    await click('ovgmTab','extend');await check('japan-sign-'+width);
+    await p.evaluate(()=>A.tab('cal'));await check('japan-calendar-'+width,'[data-ovgm-calendar]');
+    assert.match(await p.locator('[data-ovgm-calendar]').innerText(),/2026년 정규시즌 일정/);
+    await p.evaluate(()=>A.tab('home'));
+  }
+  await click('ovgmTab','extend');
+  const key=await p.locator('[data-a=ovjpContract]').first().getAttribute('data-v');
+  await click('ovjpContract',key);await click('cfmNo');
+  await click('ovjpContract',key);await click('cfmOk');
+  assert(await p.evaluate(key=>wpsGet(+key.split(':')[1].split('.')[0]).lg==='NPB',key));
 }

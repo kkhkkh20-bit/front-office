@@ -41,7 +41,7 @@ function ovgmRookiePlayer(q,id,winter){
       i:id,n:p.n,na:FN[p.nat].nat,o:WPS_REG[p.nat],lg,c,t:'p',P:+p.P,a:p.a+G.year-d.y,
       r:wpsRat(p.P,p.P?null:p.pos,p.P?p.pos:null,skill),L:[],rr:1,dp:2,pt:p.ceiling,
       th:p.hand,bt:p.bat,ct:{y:3,amt:amount},ogLock:G.year,ogEnd:G.year+(winter?3:2),
-      ogDraft:{y:d.y,lg:d.lg,c,r:pick.r,x:p.x}
+      ogDraft:{y:d.y,lg:d.lg,c,r:pick.r,x:p.x,...(lg==='NPB'&&p.a>18?{jpAdult:1}:{})}
     };
     if(p.P)e.ro=p.pos;else e.ps=p.pos;
     if(lg==='AAA')e.ct.mi=1;

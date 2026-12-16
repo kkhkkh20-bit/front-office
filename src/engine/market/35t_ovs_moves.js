@@ -16,11 +16,16 @@ function ovgmTax(pay,streak=0){
   return Math.round(over*[.2,.3,.5][Math.min(streak,2)]
     +clamp(over-2000,0,2000)*.12+clamp(over-4000,0,2000)*(streak?.45:.425)+Math.max(0,over-6000)*.6);
 }
-function ovgmFinance(lg,c,players){
+function ovgmFinance(lg,c,players=ovgmCompact()){
   const o=ovgmOffice(lg,c),pay=ovgmPayroll(lg,c,players);
   const taxAt=value=>lg!=='MLB'?0:o.taxYear===G.year?o.taxPaid:ovgmTax(value,o.streak);
   const tax=taxAt(pay),budget=o.budget??Math.max(OVGM_BASE[lg],Math.round((pay+tax)*1.08));
-  const {held}=ovgmHeld(lg,c),reserved=held+taxAt(pay+held)-tax;
+  let {held}=ovgmHeld(lg,c);
+  // Current payroll excludes raises that begin next year. Reserve only
+  // the additional guarantee until winter rolls it into actual payroll.
+  if(lg==='MLB'&&ovusLive())for(const e of players)
+    if(e.c===c&&e.ct?.next&&ovusBig(e))held+=e.ct.next-e.ct.amt;
+  const reserved=held+taxAt(pay+held)-tax;
   const fits=extra=>extra<=0||pay+held+extra+taxAt(pay+held+extra)<=budget;
   return {pay,tax,budget,reserved,left:budget-pay-tax-reserved,fits};
 }
@@ -39,7 +44,7 @@ function ovgmNotice(j,date){
       r.dn+' '+r.rk+'위 · '+r.w+'승 '+r.l+'패'+(r.t?' '+r.t+'무':'')+' · 구단주 목표 '+OVGM_GOAL[o.goal]+
       (lg==='AAA'?' · 승격 '+o.promoted+'명':'')+' · 남은 연봉 예산 '+fin.left+'만 달러');
   }
-  if(G.day===dnum(G.year,...OVGM_DEADLINE[lg])-3)
+  if(G.day===ovgmDeadline(lg)-3)
     ovgmNote(lg,c,'트레이드 마감 3일 전','이번 시즌 트레이드는 '+dmd(G.day+3)+'까지 가능합니다. 단장실에서 양 구단이 합의할 수 있는 거래를 확인하세요.');
 }
 function ovgmDaily(){
@@ -61,6 +66,7 @@ function ovgmDaily(){
   ovgmWaiversDue();
   ovgmWinterTick();
   ovgmTradePending();
+  ovcTick();
   if(state.job)ovgmNotice(state.job,dobj(G.day));
 }
 // A retained scouting snapshot is a reference to this same player. Only an
@@ -71,30 +77,32 @@ function ovgmDomesticHold(e){
 }
 function ovgmMovable(e){
   return !!e&&!!e.r&&!e.ret&&!e.out&&!e.dfa&&!e.fa&&e.faK==null&&e.ct?.y>0&&!ovrOpportunityActive(e)
-    &&!ovgmDomesticHold(e)&&e.ogLock!==G.year&&!ovgmListed(e);
+    &&!ovgmDomesticHold(e)&&e.ogLock!==G.year&&e.us?.free!==G.year&&!ovgmListed(e);
 }
 const ovgmAllowed=(lg,c,ai)=>ovgmLive()&&ovgmValid(lg,c)&&!!ovgmSlot(lg,c)&&(ai?!ovgmSlot(lg,c).user:ovgmOwn(lg,c));
 function ovgmWindow(lg){
   const L=G.ovl?.[lg],deadline=OVGM_DEADLINE[lg];
   if(!deadline||!L)return false;
-  return !L.cur||G.day<=dnum(G.year,...deadline);
+  return !L.cur||L.cur.gm?.ps?.ch!=null||G.day<=ovgmDeadline(lg);
 }
 // Automatic winter depth trimming must honor the term the GM just guaranteed.
 // Explicit releases, completed transfers and the normal end of the deal still apply.
-const ovgmKeepDeal=e=>e.ogEnd>G.year&&e.ct?.y>0&&!e.fa&&!e.rel;
+const ovgmKeepDeal=e=>(e.ogEnd>G.year||e.us?.free===G.year)&&e.ct?.y>0&&!e.fa&&!e.rel;
 function ovgmExtendOffer(lg,c,e,financial=ovgmFinance(lg,c)){
   if(!ovgmMovable(e)||e.lg!==lg||e.c!==c||e.ct.y!==1||e.a>=38)return null;
   if(lg==='AAA'&&(!e.ct.mi||r40On40(e)))return null;
   const extra=lg==='AAA'||e.a>=33?1:2;
   const amt=Math.max(e.ct.amt+1,Math.round(e.ct.amt*(e.a<=26?1.25:1.12)));
-  return {extra,amt,delta:amt-e.ct.amt,ok:financial.fits(amt-e.ct.amt)};
+  const deferred=lg==='MLB'&&ovusLive()&&G.ovr.y<G.year;
+  return {extra,amt,delta:amt-e.ct.amt,deferred,ok:financial.fits(amt-e.ct.amt)};
 }
 function ovgmExtend(lg,c,id,ai=false){
   if(!ovgmAllowed(lg,c,ai))return '맡은 구단의 계약만 결정할 수 있습니다.';
   const e=wpsGet(id),offer=ovgmExtendOffer(lg,c,e);
   if(!offer)return '계약이 끝나는 선수의 신분과 이적 진행 상황을 다시 확인해 주세요.';
   if(!offer.ok)return '구단주가 정한 연봉 예산이 부족합니다.';
-  e.ct={...e.ct,y:e.ct.y+offer.extra,amt:offer.amt};e.ogLock=G.year;
+  e.ct={...e.ct,y:e.ct.y+offer.extra,[offer.deferred?'next':'amt']:offer.amt};e.ogLock=G.year;
+  if(e.us)delete e.us.choice;
   e.ogEnd=G.year+e.ct.y-(G.ovr.y>=G.year?0:1);
   ovgmLog(ovgmSlot(lg,c),e.n+' 계약 '+offer.extra+'년 연장 · 연 '+offer.amt+'만 달러');
   return '';
@@ -103,14 +111,14 @@ function ovgmExtend(lg,c,id,ai=false){
    unavailable. Moves use the original stint writer so earlier games stay put. */
 function ovgmReady(e){
   if(!ovgmMovable(e))return false;
-  const [a,b]=ovgWin(),start=a+Math.round((e.ij?.f||0)*(b-a));
+  const [a,b]=ovgmBounds(e.lg),start=a+Math.round((e.ij?.f||0)*(b-a));
   return !(e.ij?.y===G.year&&G.day>=start&&G.day<start+e.ij.d);
 }
 function ovgmClubValue(e,o){
   return ovgmValue({e,p:!!e.P,r:e.r,k:0},o.policy);
 }
 function ovgmCallOptions(lg,c,players=ovgmCompact()){
-  if(!['MLB','AAA'].includes(lg)||!ovgmSeason('MLB')||G.day>ovgWin()[1])return [];
+  if(!['MLB','AAA'].includes(lg)||!ovgmSeason('MLB')||G.day>ovgmBounds('MLB')[1])return [];
   const parent=ovgmSlot('MLB',c),farm=ovgmSlot('AAA',c);
   if(!parent||!farm)return [];
   const pool=players.filter(e=>e.c===c&&ovgmReady(e)&&(!e.ogMoved||G.day-e.ogMoved>=(e.P?15:10)));
@@ -121,7 +129,7 @@ function ovgmCallOptions(lg,c,players=ovgmCompact()){
     const dfa=(down.opy||[]).length>=R40.opt&&!down.opy.includes(r40OptY())||
       down.ogOptions?.y===G.year&&down.ogOptions.n>=5;
     if(on>=R40.max&&!r40On40(up)&&!dfa)continue;
-    if(up.ct.mi&&!fin.fits(Math.max(74,up.ct.amt)))continue;
+    if(up.ct.mi&&!fin.fits(Math.max(ovusMin(),up.ct.amt)))continue;
     const gain=ovgmClubValue(up,parent)-ovgmClubValue(down,parent);
     if(lg==='AAA'&&(gain< -2||dfa))continue;
     list.push({up,down,dfa,gain});
@@ -192,12 +200,14 @@ function ovgmWeek(){
     if(!ovgmSeason(lg))continue;
     const table=ovlTable(lg,G.year);
     const clubs=table.div.flatMap(d=>d.L).sort((a,b)=>a.i-b.i);
+    const overseas=lg==='NPB'?ovjpCandidates():null;
     for(const row of clubs){
       const c=row.i,o=ovgmSlot(lg,c);
       if(o.user){
         if(date.m>=5&&date.d<=14&&table.gp>=12&&table.gp<OVL_G[lg])ovgmTradeInvite(lg,c,o,players);
         continue;
       }
+      if(overseas&&ovjpRecruitAI(c,o,players,overseas))actions++;
       const roll=k=>rngHash('ovgm-week',k,o.id,week)/4294967296;
       const pct=row.w/Math.max(1,row.w+row.l);
       if(o.month!==month){

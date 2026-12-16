@@ -157,9 +157,9 @@ function r40Arrival(a){
 function r40SignFree(P){ let n=0; const wk=Math.floor(G.day/7), nC=OVL_C.MLB.length;
   for(const e of P){ if(!e.rel||!r40Free(e)||e.faK!=null||G.players?.[e.i]||G.day-e.rel.d<R40.faD)continue;
     const mo=kwFreeMo(e); /* owner 12-02 현역 의지: low-will veterans retire after R40.retMo months unsigned (hash R40.retP per week) */
-    const F=fameOfE(e); /* fame engine (12-02): a legend (fame 90+) 35+ will not take a minor deal or a lower league; after half a year unsigned he may retire */
-    if((e.a>=R40.retAge&&kwPlay(e)<=R40.retPlay||e.a>=37||F>=90&&e.a>=35&&mo>=6)&&mo>=R40.retMo){ if(r40H('fm-retire',e.i,wk)<R40.retP){ r40Retire(e); n++; } continue; }
-    if(e.a>=37)continue; const fame=F>=55; /* was big-league games 150+ or star flag; now the fame engine */ /* famous players hold out for a big-league job: fewer minor deals, so Korea interest can grow with time unsigned */
+    const F=fameOfE(e); /* fame engine (12-02): a legend (fame 900+) 35+ will not take a minor deal or a lower league; after half a year unsigned he may retire */
+    if((e.a>=R40.retAge&&kwPlay(e)<=R40.retPlay||e.a>=37||F>=900&&e.a>=35&&mo>=6)&&mo>=R40.retMo){ if(r40H('fm-retire',e.i,wk)<R40.retP){ r40Retire(e); n++; } continue; }
+    if(e.a>=37)continue; const fame=F>=550; /* was big-league games 150+ or star flag; now the fame engine */ /* famous players hold out for a big-league job: fewer minor deals, so Korea interest can grow with time unsigned */
     if(r40H('fm-sign',e.i,wk)>=(fame?R40.signFameP:R40.signP))continue;
     const c=rngHash('fm-sign-club',e.i,wk)%nC;
     if(G.ovgm&&ovgmOwn('AAA',c))continue;
@@ -180,7 +180,7 @@ function r40Winter(){ if(!r40On())return 0; r40Init(); const S=G.ovr.fm; if(S.wy
   for(const e of r40People()){ if(e.rel&&e.ct&&e.ct.y>0){ delete e.rel; delete e.fa; } if(e.outr&&e.outr<G.year-3)delete e.outr; }
   let P=r40People(); n+=r40Sync(P);
   for(const e of P){ if(e.lg!=='AAA'||e.r40!==1||e.dfa||r40Free(e))continue; const played=(e.L||[]).some(l=>l.y===G.year&&ovlKey(l.l||l.lvl)==='AAA'), O=e.opy=e.opy||[];
-    if(!played||O.includes(G.year))continue; if(O.length<R40.opt)O.push(G.year); else { r40Dfa(e,'옵션 소진'); n++; } }
+    if(!played||O.includes(G.year)||ovusLive()&&e.us?.y===G.year&&e.us.minors<20)continue; if(O.length<R40.opt)O.push(G.year); else { r40Dfa(e,'옵션 소진'); n++; } }
   for(const e of P)if(e.dfa&&G.day-e.dfa.d>=R40.dfaD){ r40Resolve(e,P); n++; }
   P=r40People(); n+=r40Trim(P);
   for(let c=0;c<OVL_C.MLB.length;c++){ let cnt=r40Count(c,P); if(cnt>=R40.fill)continue;
