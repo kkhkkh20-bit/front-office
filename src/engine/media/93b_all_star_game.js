@@ -82,7 +82,7 @@ function awardPsPublic(y,hidden=typeof spoilG==='function'?spoilG():null){ const
   let g=Array.isArray(raw&&raw.g)?raw.g.filter(Array.isArray).map(r=>({rd:r[0],n:r[1],id:r[2],t:r[3],name:r[4],line:r[5],d:r[6]})):[];
   if(!s.ks){ const k=awardLegacyKs(y); if(k)s.ks=k; }
   const rd=hidden&&psRoundOf(hidden.kind), hy=hidden&&psGameSeason(hidden), same=hidden&&(hy===y||hy==null&&G.ps&&G.ps.y===y);
-  if(same&&rd){ const order=['wc','spo','po','ks'], at=order.indexOf(rd); if(at>=0)for(const k of order.slice(at))delete s[k];
+  if(same&&rd){ const order=/^(cs|dw|lc)/.test(rd)?psRoundKeys(/^(dw|lc)/.test(rd)?{dv:1}:{lg2:1}):['wc','spo','po','ks'], at=order.indexOf(rd); /* plan stage 5: two-league series run in psRoundKeys order */ if(at>=0)for(const k of order.slice(at))delete s[k];
     g=g.filter(r=>Number.isFinite(r.d)&&r.d<hidden.day); }
   return {g,s}; }
 function awardHistoryYears(){ const ys=new Set([...Object.keys(G.awards||{}),...Object.keys(G.allStars||{}),...Object.keys(G.psMvp||{})].map(Number).filter(Number.isInteger));

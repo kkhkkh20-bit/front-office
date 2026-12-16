@@ -168,7 +168,7 @@
 - 20구단에서 진출권 밖의 팀은 자기 지구 1위와 마지막 와일드카드 중 가까운 쪽을 따라간다. 다른 지구에서 우승한 팀은 추격 대상에서 빠진다. 경기차가 없고 예상 순위만 있을 때도 같은 기준을 쓴다. 실제 순위·기록은 유지되며 이후 AI 판단은 달라질 수 있다. `1702cdd34` · `a067a8e21` · [검증 기록](qc-1213.md#division-races-and-the-last-wild-card--dec-15-utc)
 - 위에서 실패했던 트레이드 검사 4건은 `b9706132b`에서 영입 예산과 현행 이적자금, 연봉 한도, 구단주 승인 조건을 분리해 재현했다. 실제 자금과 거절 후 선수 소속까지 확인했다. [검증 기록](qc-1213.md#transfer-balances-and-salary-approval--dec-15-utc)
 
-### 5단계: 포스트시즌 주변 화면
+### 5단계: 포스트시즌 주변 화면 (완료 12-16, two-league-s5-1216-ready)
 대진표 작업자의 결과(`psLg2Data`, `psLg2Pair`)를 재사용한다.
 
 - `homePsPanel`, `psMainData`, `ibPsLadder`, `psBody`, `resultBody0`, `scoreFm`의 사다리를 `psRoundKeys`로 돌린다.
@@ -179,6 +179,16 @@
 
 **테스트**: 전 라운드에서 대진·승수 일치, 보류 경기 결과 미노출, 라운드 이름 빈칸 없음.
 **위험**: 중간.
+
+**구현 메모(12-16)**
+- `psLg2Pair`는 main에 없었다. 대진표의 `psl2S`(가림 규칙 포함)를 그대로 쓰는 공용 목록 `psLg2Pub(y)`를 `16_league.js`에 두었다: 행 `{k,name,short,a,b,wa,wb(실제 승수),adv,win,lose,live,games(bkGames 모양)}`. 이름은 `psl2Name(D,k,lg,short)`(보관 시즌은 그 시즌 `lgN`), 시드 표시는 `psl2Seed`.
+- 화면: `homePsPanel`(결정전 기간 포함, 이름 `psl2Name`), `psMainData`→`psMainDataLg2`(리그 1위 축하 문구 `titleT`, 1위 어드밴티지 `advT`), `ibPsLadder`→`ibPsLadderLg2`(+1 표시), `psBody`→`psBodyLg2`(리그별 시드·결과·규칙), `resultBody0`(분리 시즌은 `psRoundKeys` 행, 순위 `seasonTxt`, 진출 `psQualified`), `psLadder`→`psLadderLg2`(경기 일정 PC 사다리; 진행·종료 시리즈를 최근 것부터 위에, 남은 시리즈는 그 아래 치르는 순서). 단일 리그는 모두 예전 코드 경로 그대로.
+- 결정전 기간: `psLg2Data`가 `P.lg2Pend`면 `psLg2PendData`(결정전에 걸린 구단·중계로 보는 결정전 구단 자리는 null, `pend:1`). `psLg2TieRows`가 결정전 줄(승자 / 중계 후 공개 / 진행 / 예정)을 대진표 머리와 구단 화면에 적는다. `regularTieFinish`는 `lg2Pend` 동안 `P.seeds=[]`(예전에는 첫 결정전 뒤 통합 상위 5팀이 들어갔다).
+- 가림: `awardPsPublic`은 숨길 라운드 순서를 `psRoundKeys`로. `psRoundOf`가 지구제 경기 종류("… 와일드카드 1 2차전")를 `wc`로 읽던 것을 차전 꼬리를 떼고 읽게 고쳤다(`psRecordMigrate`의 자체 판정은 6단계 몫이라 그대로).
+- 종료 이유: `psEndWhy(round,res,ties,hi)`(08_season_events). 클라이맥스 최종에서 1위가 이기면 늘 "1승을 안고 시작한 1위 … (안고 시작한 1승 포함 N승)", 상대가 4승을 못 채운 무승부 종료도 적는다. 3전 2선승(cs1·dw)이 2승 없이 끝나면 "상위 시드". `psFinishSeries` 결과 소식과 `psOutNews`(우리 승수가 상대 이상일 때 "… 어드밴티지에 밀려") 둘 다. 단일 리그 문구는 그대로.
+- 미디어데이: `PS_MD_R`(spo·po·ks + cs2·cs2b·lc0·lc1). `mdPsRun`의 "N차전에서 끝내겠다"는 우리 필요 승수(`need[hi?0:1]`)로 센다(단일 리그는 같은 값). 리그 일정 소식(95c)도 같은 목록.
+- 테스트 `[12-16 양대리그 5단계]` 넷: 8+8 클라이맥스와 20구단 지구제를 실제 경기로 끝까지 치르며 매일 화면 행과 엔진 기록 대조, 중계 중 경기 가림(사다리·소식함·구단·홈·시리즈 MVP), 결정전 기간·종료 이유·미디어데이. UI: `tools/check-two-league-ps-1216-ui.cjs`(단일·분리·결정전 기간 × 1366/390).
+- 남긴 것: `awbPS`(45b)·올스타 역사(45c)의 시리즈 MVP 목록, `psRecView`는 6단계. 대진표 아래 빈 공간(PC)은 대진표 작업 그대로.
 
 ### 6단계: 기록과 경력
 - `psQualified`, `seasonPlace`, `pennantsOf`로: `clubSeasonResult`, `teamAllTime`, `histView`, `clubFm0`, `trophyOf`, `yearbookView`, `seasonSummary`, `gmRecord`, `titleYears`, `truckFire`, `finalStandRows` 표시, `achCheck`의 통합 우승·첫 선두.

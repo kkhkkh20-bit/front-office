@@ -86,6 +86,9 @@ globalThis.__obsUiSrc=()=>{
 globalThis.__sc659CompareSrc=()=>{const R=path.join(__dirname,'..','src/ui')+'/',a=fs.readFileSync(R+'draft/32_amateur_view.js','utf8'),b=fs.readFileSync(R+'staff/33d_obs_watch.js','utf8');return 'function draftPool(){return (G.draftClass||[]).map(id=>G.players[id]).filter(p=>p&&p.prospect&&p.team==null);}'+'\n'+a.slice(a.indexOf('function amRecYear('),a.indexOf('function amPlyPage('))+'\n'+b.slice(b.indexOf('function obsRecVsEval('),b.indexOf('function obsDetail('))+'\n;({obsRecVsEval})';};
 globalThis.__psBracketReviewSrc=()=>{const s=fs.readFileSync(process.env.PS_BRACKET_UI||path.join(__dirname,'..','src/ui/league/16_league.js'),'utf8');return "const UI={}; const esc=s=>String(s).replace(/[&<>\"]/g,''); const spoilG=()=>G._bracketHidden||null; const badge=(t,z)=>'<i data-t='+t+'></i>'; const tpal=()=>['red','white','black']; const champTrophyImg=()=>''; const optRow=(a,v,opts)=>{if(a==='psY')UI.psOptions=opts;return '';}; const v3=()=>''; const hiI=()=>''; const standOrder=()=>({order:G.ps?.order||G.history[0]?.order||[],live:false}); "+s.slice(s.indexOf('function psLadder('),s.indexOf('/* ===== 시즌 구간',s.indexOf('function psLadder('))>0?s.indexOf('/* ===== 시즌 구간',s.indexOf('function psLadder(')):s.indexOf('/* 순위·가을야구 규칙',s.indexOf('function psLadder(')))+"\n;({UI,psLadder,psBracket,bkData,bkSeries,bkGames,bkHid,bkDet,bkYears,psYearOf,psl2S:typeof psl2S==='function'?psl2S:null,psLg2Data:typeof psLg2Data==='function'?psLg2Data:null})";};
 
+/* two-league plan stage 5: the bracket region plus the side-screen readers (home card, inbox ladder, club postseason page) with light stubs */
+globalThis.__ps5Src=()=>{const rd=rel=>fs.readFileSync(path.join(__dirname,'..',rel),'utf8'),cut=(s,a,b)=>{const i=s.indexOf(a);if(i<0)throw new Error('ps5 slice '+a);const j=s.indexOf(b,i);return s.slice(i,j<0?undefined:j);},b=__psBracketReviewSrc(),ib=rd('src/ui/media/19_inbox.js'),cl=rd('src/ui/finance/35_club.js'),hm=rd('src/ui/home/06_home_workspace.js'),lh=rd('src/ui/league/04_league_helpers.js');
+  return "const bgHero=(k,h)=>h, compMark=()=>'', trophyImg=()=>'';\n"+cut(lh,'function hiddenRegularTie(','function stRank(')+'\n'+b.slice(0,b.lastIndexOf('\n;({'))+'\n'+cut(ib,'function ibPsLadderLg2(','/* 분류 탭 버튼')+'\n'+cut(cl,'function psBodyLg2(','function resultBody()')+'\n'+cut(hm,'function psMainDataLg2(','function psMainCard(')+"\n;({UI,psLadder,psLg2Data,psLg2Pub,psl2S,psl2Name,psBracket,ibPsLadderLg2,psBodyLg2,psMainDataLg2})";};
 globalThis.__ib1128Src=()=>"const window={addEventListener(){}},document={addEventListener(){}};const UI={open:{},mf:'all'},esc=x=>String(x??''),badge=()=>'',spoilG=()=>null,mailStatus=m=>globalThis.__ms1128?globalThis.__ms1128(m):null;"+fs.readFileSync(path.join(__dirname,'..','src/ui/media/19_inbox.js'),'utf8')+"\n;({UI,ibUnr,ibUnreadOrder,ibPinned})";
 globalThis.__psSpoilerReviewSrc=()=>{const read=(kind,rel)=>fs.readFileSync(path.join(__dirname,'..',rel),'utf8'),i=read('inbox','src/ui/media/19_inbox.js'),p=read('player','src/ui/players/39_player_sheet.js'),c=read('calendar','src/ui/league/27_calendar.js'),l=read('league','src/ui/league/16_league.js');const first=c.indexOf('function calGames(')>=0?c.indexOf('function calGames('):c.indexOf('function calGame(');return "const window={addEventListener(){}},document={addEventListener(){}};const UI={open:{},mf:'all'},esc=x=>String(x??''),badge=()=>'',mailStatus=()=>null,calEvents=()=>[],promoBox=()=>'',spoilG=()=>G._ps709Hidden||null;"+i+'\n'+p.slice(p.indexOf('function psTable('),p.indexOf('/* 통산 기록 범위'))+'\n'+p.slice(p.indexOf('function spoilMaskKeys('),p.indexOf('/* 창을 다시 그려도 키보드'))+'\n'+c.slice(first,c.indexOf('function calView('))+'\n'+c.slice(c.indexOf('function calDetail('),c.indexOf('/* 다가오는 주요 일정'))+'\n'+l.slice(l.indexOf('function standRules('),l.indexOf('function standFm('))+"\n;({UI,mailFilter,mailCard,ibNeedList,ibUnreadOrder,spoilMask,psTable,calGame,calDetail,standRules})";};
 globalThis.__gameCommentaryUISrc=()=>require(path.join(__dirname,'lib','game-commentary-ui-test.cjs')).source(path.join(__dirname,'..'));
@@ -40702,6 +40705,85 @@ T('[12-16 국내 영입 잔액] 독립리그 선수와 육성 계약할 때도 �
 T('[12-16 국내 영입 잔액] AI도 미지명 신인의 육성 계약으로 이적자금을 초과할 수 없다',()=>unsigned1216('try-ud',true));
 T('[12-16 국내 영입 잔액] 겨울 트라이아웃은 결산 뒤 열린 다음 해 예산으로 심사한다',()=>unsigned1216('try-winter'));
 T('[12-16 국내 영입 잔액] 결산 전 미지명 신인의 다음 해 계약은 올해 잔액을 쓰지 않는다',()=>unsigned1216('try-early'));
+T('[12-16 양대리그 5단계] 클라이맥스 포스트시즌을 끝까지 치르는 동안 일정 사다리·소식함 사다리·구단 화면·홈 카드의 모든 라운드 대진과 승수가 엔진 기록과 같고, 라운드 이름에 빈칸이 없다 [양대리그] [포스트시즌]',()=>{
+  const W=S2WORLD(), y=G.year; G.day=G.cal.end+1; G.games=[]; G._bracketHidden=null;
+  psLg2Start(standingsNow().map(o=>({tid:o.tid,w:o.w,l:o.l,t:o.t||0})));
+  const Q=eval(__ps5Src()), P=G.ps; ok(P&&P.lg2&&P.cur&&P.cur.round==='cs1','준비: 클라이맥스 1단계 시작 '+(P&&P.cur&&P.cur.round));
+  const bad=[], same=(a,b)=>a.slice().sort((x,z)=>x-z).join()===b.slice().sort((x,z)=>x-z).join();
+  const chk=tag=>{ const X=Q.psLg2Pub(y); if(!X){ bad.push(tag+' pub 없음'); return; } const lad=Q.psLadder(null), ib=Q.ibPsLadderLg2(X), body=Q.psBodyLg2(X), V=Q.psMainDataLg2();
+    for(const r of X.rows){ const res=P.res[r.k], c=!P.done&&P.cur&&P.cur.round===r.k?P.cur:null;
+      if([r.name,r.short,ROUNDK[r.k]].some(x=>!x||x.indexOf('undefined')>=0||x.indexOf('null')>=0||x.indexOf('  ')>=0||x.trim()!==x))bad.push(tag+' '+r.k+' 이름 빈칸 ['+r.name+'|'+r.short+']');
+      if(r.name!==ROUNDK[r.k])bad.push(tag+' '+r.k+' 이름이 엔진과 다름 '+r.name+' / '+ROUNDK[r.k]);
+      if(res){ const ww=r.win===r.a?r.wa:r.wb, lw=r.win===r.a?r.wb:r.wa; if(r.win!==res[0]||r.lose!==res[1]||ww!==res[2]||lw!==res[3])bad.push(tag+' '+r.k+' 결과 '+[r.win,r.lose,ww,lw]+' / '+res); if(body.indexOf(r.name)<0)bad.push(tag+' 구단 화면에 '+r.k+' 결과 없음'); }
+      else if(c){ const wa=r.a===c.hi?c.wh:c.wl, wb=r.b===c.hi?c.wh:c.wl; if(!r.live||!same([r.a,r.b],[c.hi,c.lo])||r.wa!==wa||r.wb!==wb)bad.push(tag+' '+r.k+' 진행 '+[r.live,r.a,r.b,r.wa,r.wb]+' / '+[c.hi,c.lo,c.wh,c.wl]);
+        if(V&&(V.r[0]!==r.k||!same([V.s.hi,V.s.lo],[c.hi,c.lo])||V.s.wh!==r.wa||V.s.wl!==r.wb))bad.push(tag+' 홈 카드 '+V.r[0]+' '+[V.s.wh,V.s.wl]); }
+      else if(r.live||r.win!=null)bad.push(tag+' '+r.k+' 시작 전인데 결과/진행');
+      if(lad.indexOf(r.name)<0||ib.indexOf(r.short)<0)bad.push(tag+' '+r.k+' 사다리 이름 누락'); }
+    if(!P.done&&!V)bad.push(tag+' 진행 중인데 홈 카드 없음'); };
+  chk('시작'); let n=0; while(!P.done&&n<70){ const d=G.day; psDay(d); chk(dmd(d)); G.day++; n++; }
+  ok(P.done&&['cs1','cs1b','cs2','cs2b','ks'].every(k=>P.res[k])&&P.champ===P.res.ks[0],'포스트시즌을 끝까지 치름 '+Object.keys(P.res));
+  ok(!bad.length,bad.length+'건: '+bad.slice(0,4).join(' ; '));
+  const D={dv:1,lgN:P.lgN}; ok(psRoundKeys(D).every(k=>{ const a=Q.psl2Name(D,k), b=Q.psl2Name(D,k,null,1); return a===ROUNDK[k]&&b&&a.trim()===a&&b.trim()===b&&a.indexOf('  ')<0&&b.indexOf('  ')<0; }),'지구제 라운드 이름 '+psRoundKeys(D).map(k=>Q.psl2Name(D,k)+'/'+ROUNDK[k]));
+  ok(['dw1','dw2','dw3','dw4','lc0','lc1'].every(k=>psRoundOf(ROUNDK[k]+' 2차전')===k)&&psRoundOf(ROUNDK.cs2b+' 3차전')==='cs2b'&&psRoundOf('와일드카드 결정전 1차전')==='wc','경기 종류에서 라운드 읽기 '+['dw1','dw3','lc1'].map(k=>psRoundOf(ROUNDK[k]+' 2차전'))); });
+T('[12-16 양대리그 5단계] 중계로 보는 중인 클라이맥스 경기는 일정 사다리·소식함·구단 화면·홈 카드·시리즈 MVP에서 점수·승자·다음 대진을 숨긴다. 단일 리그 포스트시즌은 이 경로를 타지 않는다 [양대리그] [포스트시즌]',()=>{
+  fresh(); const T0=G.teams.map(t=>t.id).slice(0,6), y=G.year, d=G.cal.end+20;
+  const g={gid:1216,day:d+4,kind:ROUNDK.cs2+' 5차전',home:T0[0],away:T0[1],hs:9,as:8,season:y,pbp:[{},{}],box:{h:{bat:[],pit:[]},a:{bat:[],pit:[]}}};
+  G.day=d+4; G.ps={y,lg2:1,lgN:[lg2Name(0),lg2Name(1)],seedsL:[[T0[0],T0[1],T0[2]],[T0[3],T0[4],T0[5]]],seeds:T0.slice(),order:T0.map((tid,i)=>({tid,w:90-i,l:54+i,t:0})),res:{cs1:[T0[1],T0[2],2,0],cs1b:[T0[4],T0[5],2,1],cs2:[T0[0],T0[1],3,2]},resD:{cs2:d+4},
+    days:{cs1:{d:[d-9,d-8],h:[T0[1],T0[1]],p:[[3,1],[4,2]]},cs1b:{d:[d-6,d-5,d-4],h:[T0[4],T0[4],T0[4]],p:[[1,2],[5,0],[6,3]]},cs2:{d:[d,d+1,d+2,d+3,d+4],h:Array(5).fill(T0[0]),p:[[2,1],[0,3],[4,1],[1,5],[9,8]]}},
+    cur:{round:'cs2b',hi:T0[3],lo:T0[4],wh:0,wl:0,gi:0,days:[d+5,d+6,d+7,d+8,d+9,d+10],homes:Array(6).fill(T0[3]),need:[3,4]},round:'cs2b',done:false};
+  G.games=[g]; G.sea.ulog=[]; G._bracketHidden=g; const Q=eval(__ps5Src());
+  const X=Q.psLg2Pub(y), r=k=>X.rows.find(x=>x.k===k), lad=Q.psLadder(null), ib=Q.ibPsLadderLg2(X), body=Q.psBodyLg2(X), V=Q.psMainDataLg2();
+  ok(r('cs2').win==null&&r('cs2').live&&r('cs2').wa===2&&r('cs2').wb===2&&!r('cs2b').live&&r('ks').a==null,'보는 차전이 시리즈 결과에 반영 '+[r('cs2').win,r('cs2').wa,r('cs2').wb,r('cs2b').live]);
+  ok(lad.indexOf('9-8')<0&&lad.indexOf('3-2')<0&&ib.indexOf('9:8')<0&&ib.indexOf('8:9')<0,'사다리에 숨긴 점수·시리즈 결과');
+  ok(body.indexOf(ROUNDK.cs2+' 진행 중')>=0&&body.indexOf('ps-champ')<0&&body.indexOf('3-2')<0,'구단 화면에 숨긴 시리즈 결과');
+  ok(V&&V.r[0]==='cs2'&&V.g.hidden&&!V.g.p&&V.s.wh===2&&V.s.wl===2,'홈 카드가 보는 차전을 숨기지 않음 '+(V&&[V.r[0],V.g.hidden,V.s.wh,V.s.wl]));
+  G.psMvp={[y]:{s:{cs1:{id:1,n:'가',t:T0[1]},cs1b:{id:2,n:'나',t:T0[4]},cs2:{id:3,n:'다',t:T0[0]}},g:[]}}; const A=awardPsPublic(y,g).s;
+  ok(A.cs1&&A.cs1b&&!A.cs2,'숨긴 시리즈 MVP 노출 '+Object.keys(A));
+  G._bracketHidden=null; const X2=Q.psLg2Pub(y), c2=X2.rows.find(x=>x.k==='cs2');
+  ok(c2.win===T0[0]&&c2.wa===3&&c2.wb===2&&X2.cur.k==='cs2b'&&Q.psLadder(null).indexOf('3-2')>=0,'중계 뒤 결과 공개 '+[c2.win,c2.wa,c2.wb]);
+  const pay=psRoundOf(ROUNDK.dw3+' 2차전'); ok(pay==='dw3','지구제 경기 종류 '+pay);
+  G.ps={y,seeds:T0.slice(0,5),order:T0.map((tid,i)=>({tid,w:90-i,l:54+i,t:0})),res:{},round:'wc',done:false,cur:mkSeries('wc',T0[3],T0[4],G.day)};
+  ok(Q.psLg2Pub(y)===null&&Q.psLadder(null).indexOf('와일드카드 결정전')>=0,'단일 리그는 예전 사다리'); });
+T('[12-16 양대리그 5단계] 리그 순위 결정전 기간에는 통합 5위 시드를 만들지 않고 대진은 결정전 뒤 자리를 비워 둔다. 3승 3패·1승 1패 1무로 끝난 시리즈는 1위 어드밴티지·상위 시드라는 이유를 소식과 탈락 기사에 적는다. 미디어데이는 새 시리즈에도 [양대리그] [포스트시즌]',()=>{
+  const W=S2WORLD(), {M,N,k}=W, U=G.user, y=G.year, Q=eval(__ps5Src());
+  G.sea.rec[N[1]]={...G.sea.rec[N[0]]}; G.sea.rec[M[3]]={...G.sea.rec[U]}; G.day=G.cal.end+1;
+  const st=standingsNow().map(o=>({tid:o.tid,w:o.w,l:o.l,t:o.t||0})), q=regularTiePlan(st); ok(q.length===2,'준비: 리그마다 결정전 하나 '+q.length);
+  psLg2TieStart(st,q); let P=G.ps; ok(P.lg2Pend&&!P.lg2&&!P.seeds.length,'결정전 시작');
+  let D=Q.psLg2Data(y); ok(D&&D.pend&&D.seedsL[1-k][0]==null&&D.seedsL[1-k][1]==null&&D.seedsL[k][2]==null&&D.seedsL[k][0]===M[0],'결정전 구단 자리는 비움 '+JSON.stringify(D&&D.seedsL));
+  ok(Q.psLadder(null).indexOf('순위 결정전 뒤 확정')>=0&&Q.psBracket().indexOf('순위 결정전 진행 중')>=0&&Q.psBodyLg2(Q.psLg2Pub(y)).indexOf('리그 순위 결정전 진행 중')>=0,'결정전 기간 표시');
+  const win1=s=>{ if(s.lo===U)s.wl=1; else s.wh=1; s.gi=1; }, s1=P.cur, d1=s1.days[0]; win1(s1); G.day=d1; regularTieFinish(P,d1,s1,null,null);
+  ok(P.lg2Pend&&!P.lg2&&Array.isArray(P.seeds)&&P.seeds.length===0&&P.cur&&P.cur.regularTie,'첫 결정전 뒤에도 통합 시드 없음 '+JSON.stringify(P.seeds));
+  const x1=P.tbRes[0]; G._bracketHidden={day:d1,home:x1.h,away:x1.h===x1.w?x1.l:x1.w,kind:'결정전'}; D=Q.psLg2Data(y);
+  ok(D.tb.join().indexOf('중계 후 공개')>=0&&D.seedHid.includes(x1.w)&&!D.seedsL.flat().includes(x1.w),'보는 결정전 결과 숨김 '+D.tb.join());
+  G._bracketHidden=null; ok(Q.psLg2Data(y).tb.join().indexOf(tshort(x1.w)+' 승리')>=0,'결정전 결과 공개');
+  const s2=P.cur; win1(s2); regularTieFinish(P,s2.days[0],s2,null,null); P=G.ps; ok(P.lg2&&P.seedsL&&P.seedsL[0].length===3&&P.seeds.length===6&&P.cur.round==='cs1','결정전 뒤 클라이맥스 시작 '+(P.cur&&P.cur.round));
+  const r1=k?'cs1b':'cs1', r2=k?'cs2b':'cs2', S=P.seedsL[k]; if(k)P.res.cs1=[P.seedsL[0][1],P.seedsL[0][2],2,0];
+  ok(S.includes(U),'준비: 사용자 리그 진출 '+S);
+  ok(S[2]===U,'준비: 사용자 리그 3위'); let s=mkSeries(r1,S[1],S[2],G.day); P.round=r1; P.cur=s; s.wh=1; s.wl=1; s.gi=3; s.pts=[[3,1],[1,4],[2,2]];
+  const hi=s.hi, out=s.lo, n0=G.news.length; psFinishSeries(G.day,s,null,null);
+  const txt=()=>JSON.stringify(G.mail)+JSON.stringify(G.news);
+  ok(P.res[r1][0]===hi&&txt().indexOf('2승을 채운 팀이 없어 상위 시드')>=0,'1승 1패 1무 진출 이유 '+JSON.stringify(P.res[r1]));
+  ok(out!==U||txt().indexOf('상위 시드 어드밴티지에 밀려')>=0,'탈락 기사 이유');
+  P.done=false; s=mkSeries(r2,S[0],U,G.day+3); P.round=r2; P.cur=s; s.wh=3; s.wl=3; s.gi=6; s.pts=[[1,2],[2,1],[1,2],[2,1],[1,2],[2,1]]; psFinishSeries(G.day+8,s,null,null);
+  ok(P.res[r2][0]===S[0]&&P.res[r2][2]===3&&P.res[r2][3]===3&&txt().indexOf('1승을 안고 시작한 1위')>=0&&txt().indexOf('안고 시작한 1승 포함 4승')>=0,'3승 3패 진출 이유 '+JSON.stringify(P.res[r2]));
+  ok(txt().indexOf('1승을 안고 시작한 1위 어드밴티지에 밀려')>=0,'3승 3패 탈락 기사 이유');
+  ok(psEndWhy('spo',[1,2,3,2],0,1)===''&&psEndWhy('cs2',[2,1,3,1],0,1)==='','단일 리그·하위 팀 승리는 이유 없음');
+  ok(PS_MD_R.includes('cs2')&&PS_MD_R.includes('cs2b')&&PS_MD_R.includes('lc0')&&PS_MD_R.includes('lc1')&&!PS_MD_R.includes('cs1')&&!PS_MD_R.includes('wc'),'미디어데이 라운드');
+  P.done=false; G.unemp=null; s=mkSeries(r2,S[0],U,G.day+1); P.cur=s; P.round=r2; G.psMD=null; G.day=s.days[0]-1; const m0=G.news.length; mdPsRun(s);
+  const md=G.news.find(x=>x.t.indexOf(ROUNDK[r2]+' 미디어데이')===0); ok(G.news.length>m0&&md&&(md.t.indexOf('4차전에서 끝낸다')>=0||md.t.indexOf('5차전에서 끝낸다')>=0),'새 시리즈 미디어데이(우리 필요 승수 4) '+(md&&md.t)); });
+T('[12-16 양대리그 5단계] 지구제(20구단) 포스트시즌도 와일드카드·챔피언십·한국시리즈 전 라운드의 대진과 승수가 일정 사다리·소식함·구단 화면과 같다 [양대리그] [포스트시즌]',()=>{
+  __seed(1216); fresh(); LG2ADD(16); LG2ON(); LG2PAIR(); LG2PAIR(); G.cal=buildCalendar(G.year); ok(lg2DivOn(),'준비: 20구단 지구제');
+  const y=G.year; G.teams.forEach((t,i)=>{ const w=50+((t.id*7+i*3)%41); G.sea.rec[t.id]={w,l:130-w,t:0}; }); G.sea.tl=[]; G.ps=null; G.day=G.cal.end+1; G.games=[]; G._bracketHidden=null;
+  psLg2Start(standingsNow().map(o=>({tid:o.tid,w:o.w,l:o.l,t:o.t||0}))); const P=G.ps, Q=eval(__ps5Src()); ok(P.dv&&P.cur.round==='dw1','준비: 지구제 와일드카드 시작 '+P.cur.round);
+  const bad=[]; let n=0;
+  while(!P.done&&n<80){ const d=G.day; psDay(d); G.day++; n++; const X=Q.psLg2Pub(y), lad=Q.psLadder(null), ib=Q.ibPsLadderLg2(X), body=Q.psBodyLg2(X);
+    for(const r of X.rows){ const res=P.res[r.k], c=!P.done&&P.cur&&P.cur.round===r.k?P.cur:null;
+      if(r.name!==ROUNDK[r.k]||!r.short||r.short.indexOf('undefined')>=0||lad.indexOf(r.name)<0||ib.indexOf(r.short)<0)bad.push(dmd(d)+' '+r.k+' 이름 '+r.name+'/'+r.short);
+      if(res){ const ww=r.win===r.a?r.wa:r.wb, lw=r.win===r.a?r.wb:r.wa; if(r.win!==res[0]||r.lose!==res[1]||ww!==res[2]||lw!==res[3]||body.indexOf(r.name)<0)bad.push(dmd(d)+' '+r.k+' 결과 '+[r.win,r.lose,ww,lw]+' / '+res); }
+      else if(c){ if(!r.live||r.wa!==(r.a===c.hi?c.wh:c.wl)||r.wb!==(r.b===c.hi?c.wh:c.wl)||[r.a,r.b].indexOf(c.hi)<0||[r.a,r.b].indexOf(c.lo)<0)bad.push(dmd(d)+' '+r.k+' 진행 '+[r.a,r.b,r.wa,r.wb]+' / '+[c.hi,c.lo,c.wh,c.wl]); }
+      else if(r.live||r.win!=null)bad.push(dmd(d)+' '+r.k+' 시작 전 결과'); } }
+  ok(P.done&&psRoundKeys(P).every(k=>P.res[k])&&P.champ===P.res.ks[0],'끝까지 진행 '+Object.keys(P.res));
+  ok(!bad.length,bad.length+'건: '+bad.slice(0,4).join(' ; ')); });
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
