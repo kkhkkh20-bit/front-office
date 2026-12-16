@@ -43133,6 +43133,48 @@ T('[12-17 학교 이름 어려움] 어려움 게임에서도 학교 이름(화�
   ok(r&&!r.err&&r.n===1&&(G.schAlias||{})[n]==='새이름고','어려움에서도 학교 이름 변경');
   ok(!!edrWhy(),'다른 편집은 여전히 막힘');
 });
+T('[12-16 단장 구인] 공석 기간 뒤 같은 후임·메인 난수 그대로, 지원→서류→면접→임명, 불합격, 제의→면접, 예전 수락 버튼, 현직 지원 소문',()=>{ fresh(); G.diff='normal';
+  const me=G.user, ai=G.teams.find(t=>t.id!==me).id; G.rep=40; /* rep<45 while employed: gmReplace makes no offer, so both runs take the successor branch */
+  const S0=JSON.stringify(G), st0=__rngState(), c0=__rngCalls();
+  const run=wb=>{ G=JSON.parse(S0); worldReset(); __rngRestore(st0,c0); const W0=WORLD_BUILD; WORLD_BUILD=wb; try{ gmReplace(team(ai),gmOf(ai),{why:'시험 사유'}); }finally{ WORLD_BUILD=W0; } const g=team(ai).gm; return {gid:g.id,name:g.name,trait:g.trait,calls:__rngCalls(),st:__rngState(),vac:team(ai).gmVac}; };
+  const A=run(1), B=run(0); ok(!A.vac&&B.vac,'세계 생성 중엔 공석 없음, 진행 중엔 공석');
+  ok(A.gid===B.gid&&A.name===B.name&&A.trait===B.trait,'공석이어도 후임은 같은 사람'); ok(A.calls===B.calls&&A.st===B.st,'메인 난수 수·상태 그대로 '+A.calls+'/'+B.calls);
+  const S1=JSON.stringify(G), st1=__rngState(), c1=__rngCalls(), V=team(ai).gmVac; ok(V.until-V.d0>=14&&V.until-V.d0<=28,'공석 2~4주 '+(V.until-V.d0));
+  ok(gmJobBoard().rows.some(r=>r.tid===ai),'게시판에 공석'); ok(/단장대행 체제/.test(G.wire[0].t),'대행 체제 소식');
+  const back=()=>{ G=JSON.parse(S1); worldReset(); __rngRestore(st1,c1); };
+  /* 1. nobody applies: the same successor is appointed at the deadline, no main draws */
+  G.day=V.until-1; gmJobsDaily(); ok(!!team(ai).gmVac,'마감 전엔 그대로'); G.day=V.until; gmJobsDaily(); ok(!team(ai).gmVac&&team(ai).gm.id===B.gid&&team(ai).gm.name===B.name,'마감 뒤 같은 후임 정식 선임');
+  ok(/정식 단장으로 선임/.test(G.wire[0].t),'정식 선임 소식'); ok(__rngCalls()===c1,'마감 처리 메인 난수 그대로');
+  /* 2. apply -> documents -> interview -> appointment */
+  back(); G.rep=95; ok(gmApply(ai)===''&&gmApply(ai)==='이미 지원했습니다.','지원·중복 거절'); G.day+=3; gmJobsDaily();
+  let j=G.jobs.find(x=>x.tid===ai&&!x.done); ok(j&&j.ivReq&&j.app&&jobIvNeed(j),'서류 통과: 면접 필요 제의');
+  let m=G.mail.find(x=>x.ctx?.jobId===j.id); ok(m&&/서류 합격/.test(m.subj)&&m.acts.some(a=>a.a==='jobYes'&&/^면접 보기/.test(a.l)),'메일 버튼이 면접 보기');
+  const best=k=>{ const P=gmIvPref(ai,k); return Object.keys(P).sort((a,b)=>P[b]-P[a])[0]; }, worst=k=>{ const P=gmIvPref(ai,k); return Object.keys(P).sort((a,b)=>P[a]-P[b])[0]; };
+  ok(gmIv(j.id,['x']).err,'답이 모자라면 거절'); const r1=gmIv(j.id,gmIvQs(j).map(best)); ok(r1.res==='pass'||r1.res==='low','좋은 답이면 합격 '+JSON.stringify(r1)); ok(j.ivOk&&!jobIvNeed(j)&&gmIv(j.id,gmIvQs(j).map(best)).err,'면접은 한 번');
+  m=G.mail.find(x=>x.id===j.mid); ok(m&&/합격/.test(m.subj)&&m.acts.some(a=>a.a==='jobYes'&&/^수락/.test(a.l)),'합격 메일에 수락');
+  ok(__rngCalls()===c1,'지원·서류·면접 메인 난수 그대로');
+  team(ai).gmVac.until=G.day; gmJobsDaily(); ok(!!team(ai).gmVac,'열린 제의가 있으면 마감이 지나도 공석 유지');
+  const msg=jobAnswer(j.id,true); ok(/취임/.test(msg)&&G.user===ai&&!team(ai).gmVac,'수락하면 임명 '+msg);
+  /* 3. documents fail; interview fail */
+  back(); G.rep=5; gmApply(ai); G.day+=3; gmJobsDaily(); ok(gmApps()[0].res==='fail'&&!G.jobs.some(x=>x.tid===ai&&!x.done),'서류 탈락');
+  ok(G.mail.some(x=>/서류 결과/.test(x.subj)),'탈락 메일'); G.day=V.until; gmJobsDaily(); ok(team(ai).gm.id===B.gid&&!team(ai).gmVac,'탈락 뒤 같은 후임');
+  back(); G.rep=95; gmApply(ai); G.day+=3; gmJobsDaily(); G.rep=50; team(ai).rel=50; j=G.jobs.find(x=>x.tid===ai&&!x.done);
+  const r2=gmIv(j.id,gmIvQs(j).map(worst)); ok(r2.res==='fail'&&j.done,'나쁜 답이면 면접 탈락 '+JSON.stringify(r2)); ok(G.user===me,'임명 안 됨');
+  G.day=V.until; gmJobsDaily(); ok(team(ai).gm.id===B.gid&&!team(ai).gmVac,'면접 탈락 뒤 같은 후임'); ok(__rngCalls()===c1,'메인 난수 그대로');
+  /* 4. an offer from another club goes through the interview too */
+  back(); const o2=G.teams.find(t=>t.id!==me&&t.id!==ai).id; const jo=jobOffer(o2,true,{sal:500,yrs:2}); ok(jo.ivReq&&!jo.app&&jobIvNeed(jo),'제의도 면접');
+  m=G.mail.find(x=>x.ctx?.jobId===jo.id); ok(m&&/단장직 제의/.test(m.subj)&&m.acts.some(a=>a.a==='jobYes'&&/^면접 보기/.test(a.l))&&/면접/.test(m.body),'제의 메일 버튼이 면접 보기');
+  G.rep=50; const r3=gmIv(jo.id,gmIvQs(jo).map(best)); ok(r3.res!=='fail'&&jo.ivOk,'제의 면접 합격 '+JSON.stringify(r3)); if(r3.res==='low')ok(jo.terms.sal<500&&jo.terms.low===500,'조금 낮춘 조건');
+  /* 5. an old save's offer (no ivReq) keeps the direct accept button; migration is idempotent and RNG-free */
+  back(); const o3=G.teams.find(t=>t.id!==me&&t.id!==ai).id; const jl=jobOffer(o3,true,{sal:400,yrs:2}); delete jl.ivReq; ok(!jobIvNeed(jl),'예전 제의는 면접 없음');
+  const rc=__rngCalls(); jobMigrate(); const sm=JSON.stringify(G.jobs); jobMigrate(); ok(JSON.stringify(G.jobs)===sm&&__rngCalls()===rc,'마이그레이션 멱등·난수 없음');
+  ok(/취임/.test(jobAnswer(jl.id,true))&&G.user===o3,'예전 수락 버튼 그대로 임명');
+  /* 6. an employed GM's application can leak: owner trust drops a little */
+  let leakK=null, quietK=null; for(let k=1;k<60&&(leakK==null||quietK==null);k++){ const id='vac:'+k, L=withRng(rngHash('gmApplyLeak',id,legMeK()),()=>R()<.3); if(L&&leakK==null)leakK=id; if(!L&&quietK==null)quietK=id; }
+  back(); G.rep=50; team(ai).gmVac.id=leakK; const tr=team(me).trust; gmApply(ai); ok(gmApps()[0].leak&&team(me).trust===clamp((tr??55)-3,0,100)&&G.mail.some(x=>/지원설/.test(x.subj)),'소문: 신뢰 조금 하락 '+tr+'→'+team(me).trust);
+  back(); G.rep=50; team(ai).gmVac.id=quietK; const tr2=team(me).trust; gmApply(ai); ok(!gmApps()[0].leak&&team(me).trust===tr2,'소문 안 나면 그대로');
+  ok(__rngCalls()===c1,'소문 판정도 메인 난수 밖');
+  back(); G.unemp={y:G.year,msg:'',since:G.day,from:ai,k:'fired'}; ok(gmApplyWhy(ai)==='얼마 전 물러난 구단입니다.','물러난 구단엔 지원 불가'); });
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;

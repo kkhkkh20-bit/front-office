@@ -285,7 +285,7 @@ const path=require('node:path');
     }
     await p.setViewportSize({width:1366,height:768});await p.waitForTimeout(330);
     await p.evaluate(()=>{
-      jobOffer(3,true,{sal:500,yrs:2});G.stops=[];
+      jobOffer(3,true,{sal:500,yrs:2}).ivOk=1;G.stops=[]; /* 12-16: offers need an owner interview first; this check starts after a passed interview */
       A.tab('home');
     });
     await click('jobYes');await click('cfmNo');

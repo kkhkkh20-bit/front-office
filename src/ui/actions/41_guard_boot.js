@@ -98,7 +98,8 @@ const GUARD={
   capex(v){ const [kind,k]=String(v).split(':'); return kind==='stad'?stadApproval(k,true):null; },
   protSubmit(v){ if(G.unemp)return null; const c=(G.comp||[]).find(x=>x.id===v); if(!c)return null; const g=COMP[c.grade]; const ids=protOf(c); if(ids.length>g.prot)return null; const out=compPool(G.user).filter(q=>!ids.includes(q.id)).sort((a,b)=>ovr(b)-ovr(a)).slice(0,4);
     return {subj:`보호선수 ${ids.length}명 명단 제출`,kind:'FA',lines:[`${tshort(c.from)}이(가) 명단 밖에서 1명을 데려가거나 보상금을 받습니다.`,`명단 밖 주요 선수: ${out.map(q=>`${q.name}(${posLabel(q)}, ${dvo(q)})`).join(', ')||'없음'}`],warn:'제출하면 바꿀 수 없습니다.'}; },
-  jobYes(v){const j=jobGet(v);if(!j||j.done||G.day>=j.exp)return null;const tid=j.tid,t=team(tid),o=G.last&&G.last.order?G.last.order.findIndex(x=>x.tid===tid)+1:0;return {subj:`${tfull(t)} 단장 취임`,kind:'경력',lines:[j.terms?`제시 조건: 연봉 ${money(j.terms.sal)}, ${j.terms.yrs}년`:'제시 조건은 제의 소식에서 확인해 주세요.',`지난 시즌 ${o||'-'}위 · ${needText(tid)}`,...jobBrief(tid),'선수단·감독·코치진·재정은 이 구단 것을 그대로 이어받습니다.'],warn:ovgmJob()?ovgmClubTitle(ovgmJob())+' 단장직을 내려놓습니다. 후임 AI 단장이 운영하며 남은 급여는 지급되지 않습니다.':'취임하면 되돌릴 수 없습니다.'}; },
+  gmApply(v){ const tid=+v; if(G.unemp||gmApplyWhy(tid))return null; const t=team(tid); return {subj:`${tfull(t)} 단장 공모 지원`,kind:'경력',noMail:true,ok:'지원',no:'취소',lines:[`마감 ${dmd(t.gmVac.until)} · 3일 뒤 서류 결과가 메일로 옵니다.`,'서류를 통과하면 구단주 면접을 봅니다.'],warn:'현직 단장의 지원은 소문이 날 수 있고, 나면 지금 구단주 신뢰가 조금 떨어집니다.'}; }, /* 12-16 */
+  jobYes(v){const j=jobGet(v);if(!j||j.done||G.day>=j.exp||jobIvNeed(j))return null;const tid=j.tid,t=team(tid),o=G.last&&G.last.order?G.last.order.findIndex(x=>x.tid===tid)+1:0;return {subj:`${tfull(t)} 단장 취임`,kind:'경력',lines:[j.terms?`제시 조건: 연봉 ${money(j.terms.sal)}, ${j.terms.yrs}년`:'제시 조건은 제의 소식에서 확인해 주세요.',`지난 시즌 ${o||'-'}위 · ${needText(tid)}`,...jobBrief(tid),'선수단·감독·코치진·재정은 이 구단 것을 그대로 이어받습니다.'],warn:ovgmJob()?ovgmClubTitle(ovgmJob())+' 단장직을 내려놓습니다. 후임 AI 단장이 운영하며 남은 급여는 지급되지 않습니다.':'취임하면 되돌릴 수 없습니다.'}; },
   /* 단장 재계약: 거절(구단을 떠남)과, 신뢰가 낮을 때 인상 요구(제안을 거둘 수 있음)는 결재로 한 번 더 묻는다. 버튼이 밀려 잘못 누르는 일이 있었다 */
   evPick(v){ const [id,i0]=String(v).split(':'); const i=+i0; const e=(G.evs||[]).find(x=>String(x.id)===id); if(!e||e.done)return null;
     if(e.k==='expGm'&&i===0){ const E=G.exp||{}; return {subj:'창단 단장 수락',kind:'경력',lines:[G.unemp?`한국시리즈가 끝난 다음 날 ${tfull(E)} 단장으로 부임합니다.`:`한국시리즈가 끝난 다음 날 ${tname(G.user)}을(를) 떠나 ${tfull(E)} 단장으로 부임합니다.`,G.unemp?'':'지금 구단과의 단장 계약은 그날 끝납니다.','그 전에는 단장 정보나 소식함에서 수락을 취소할 수 있습니다.'].filter(Boolean),warn:'부임한 뒤에는 되돌릴 수 없습니다.',ok:'수락합니다'}; } /* 카페 11-17: 창단 수락인 줄 모르고 눌렀다 */
@@ -256,7 +257,7 @@ function cfmBundle(s0){ const nw=(G.mail||[]).filter(m=>+String(m.id).slice(1)>s
 function foGuardPush(){ try{ if(!(history.state&&history.state.foGuard))history.pushState({...(history.state||{}),foGuard:1},''); }catch(e){} }
 function foBackSig(){
   return JSON.stringify([UI.tcPhone,UI.gpMenu,!!UI.gpTacOpen,UI.sheet,UI.person,!!UI.meet,!!UI.negWin,!!UI.ngt,
-    !!UI.cfm,!!UI.matchPreview,!!UI.cast,!!UI.advMore,!!UI.fmKeys,!!UI.menu,UI.game,!!UI.posSheet,UI._detailKey,
+    !!UI.cfm,!!UI.gmIv,!!UI.matchPreview,!!UI.cast,!!UI.advMore,!!UI.fmKeys,!!UI.menu,UI.game,!!UI.posSheet,UI._detailKey,
     UI.tab,UI.navI,UI.sub?.[UI.tab],document.querySelectorAll('#sheet .sheet,#sheet .cast,.rv-w').length]);
 }
 // Both the phone chevron and the system gesture close just the top layer.
@@ -517,6 +518,7 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&UI.meet){e.preventDefault();A.detailBack();return;}
   if(e.key==='Escape'&&UI.ngt){ UI.ngt=null; UI.meet=null; renderSheet(); render(); return; }
   if(e.key==='Escape'&&UI.advMore){ A.advMoreX(); return; }
+  if(e.key==='Escape'&&UI.gmIv&&!UI.cfm){ A.gmIvX(); return; }
   if(e.key==='Escape'&&(document.documentElement.classList.contains('detail-page-open')||UI.sheet!=null||UI.posSheet||UI.game!=null||UI.menu||UI.wkres)){A.detailBack();return;}
   if(e.key==='Escape'&&UI.tcPhone&&!UI.menu&&document.querySelector('.tc-board.showing-detail')){e.preventDefault();A.tcBack();return;}
   if(e.key==='Escape'&&clubPageOn()&&!UI.person&&!(e.target.matches&&e.target.matches('input,select,textarea'))){ e.preventDefault(); A.clubBack(); return; } /* another club's page: Esc = ‹ 이전 (owner 12-03) */

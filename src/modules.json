@@ -140,6 +140,7 @@
       "src/engine/career/gms/05_trade_records.js",
       "src/engine/career/gms/06_ai_trades.js",
       "src/engine/career/gms/07_gm_career.js",
+      "src/engine/career/gms/07b_gm_jobs.js",
       "src/engine/career/gms/08_switch_team.js",
       "src/engine/career/gms/09_salary_dump.js",
       "src/engine/career/gms/09b_trade_archive.js",
@@ -680,6 +681,7 @@
       "src/ui/media/12c_gallery.js",
       "src/ui/media/12d_market_desk.js",
       "src/ui/career/71_gm_me.js",
+      "src/ui/career/71c_gm_jobs.js",
       "src/ui/career/71b_photo_edit.js",
       "src/ui/players/72_cosmetic.js",
       "src/ui/players/72b_editor.js",
@@ -940,6 +942,7 @@
       "src/css/zz_features/99_regional_baseball_1215.css",
       "src/css/zz_features/99_hs_office_1215.css",
       "src/css/zz_features/99_hs_alumni_1216.css",
+      "src/css/zz_features/99_gm_jobs_1216.css",
       "src/css/components/99_controls_1215.css"
     ],
     "graphics": [
