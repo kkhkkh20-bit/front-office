@@ -478,6 +478,18 @@ function edrTeam(tid,P){ const why=edrWhy(); if(why)return {err:why,n:0,txt:''};
   if(!ch.length&&!cos.length)return {err:'',n:0,txt:''};
   const txt=`${tfull(t)}: ${[...cos,...ch].join(', ')}`; if(ch.length)edrCommit('funds',txt,true); else edrCommit('cosm',txt,false); return {err:'',n:ch.length+cos.length,txt}; }
 
+/* School names (cafe 12-16 단장님): display alias only (schNm, 12_scout_area). Cosmetic like the owner name: no edited flag, no RNG.
+   Blank or the original name reverts. 2-12 characters, same check as player names (cosmNameErr, banned words); no clash with another
+   school's name or alias, and no other school name inside it as a word (keeps the text rewrite idempotent). */
+function edrSchList(){ const A=(G&&G.schAlias)||{}, L=[]; for(const a of AREA){ for(const n of a.hs)L.push({n,c:0,area:a.k,to:A[n]||''}); for(const n of a.un)L.push({n,c:1,area:a.k,to:A[n]||''}); } return L; }
+function edrSchName(n,v){ const why=edrWhy(); if(why)return {err:why,n:0,txt:''}; const bad=m=>({err:m,n:0,txt:''}); n=String(n??'');
+  const all=schAllNames(); if(!n||!all.has(n))return bad('학교를 찾을 수 없습니다.'); const A=G.schAlias||{}, cur=A[n]||n, nm=cosmNameClean(v);
+  if(!nm||nm===n){ if(!A[n])return {err:'',n:0,txt:''}; delete A[n]; if(!Object.keys(A).length)delete G.schAlias; const txt=`학교 이름 ${cur}→${n}(원래 이름)`; edrCommit('cosm',txt,false); return {err:'',n:1,txt}; }
+  if(nm===cur)return {err:'',n:0,txt:''}; if([...nm].length<2)return bad('학교 이름은 2~12자입니다.'); const e=cosmNameErr(nm); if(e)return bad(e.replace(/^이름/,'학교 이름'));
+  if(all.has(nm)||Object.keys(A).some(k=>k!==n&&A[k]===nm))return bad('다른 학교 이름과 겹칩니다.');
+  const re=schWordRe(all); if(re){ re.lastIndex=0; if(re.test(nm))return bad('새 이름 안에 학교 이름(원래 이름 포함)이 그대로 들어갈 수 없습니다.'); }
+  G.schAlias=A; A[n]=nm; const txt=`학교 이름 ${cur}→${nm}`; edrCommit('cosm',txt,false); return {err:'',n:1,txt}; }
+
 /* Move a player to another club or to the free pool (to=null) without trade logic. Same bookkeeping as a trade/release (mvLog, contract terms, lineup sweep). */
 function edrMoveWhy(p,to){ if(!p)return '선수를 찾을 수 없습니다.'; if(p.prospect||p.fdPool)return '드래프트 대상 선수는 옮길 수 없습니다.'; if(p.foreign)return '외국인 선수는 아직 옮길 수 없습니다(보유 한도 규칙).';
   if(p.ovsWait||p.retAsk||p.wv)return '지금 상태(해외 진출·은퇴 의사·웨이버)에서는 옮길 수 없습니다.'; if(G.fa&&!G.fa.closed&&(G.fa.pool||[]).includes(p.id))return 'FA 시장에 나온 선수는 시장이 끝난 뒤 옮길 수 있습니다.';

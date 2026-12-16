@@ -42877,6 +42877,16 @@ T('[12-16 에디터 트레이드] 아무 두 구단(AI끼리·우리 구단) 선
 });
 T('[12-16 신생 연고] 목록 밖 도시(용인·화성·평택·세종)에 창단한 구단도 연고 권역이 있어 1차 지명을 받는다',()=>{ fresh(); const t=G.teams[0], c0=t.city, rng=__rngCalls(); try{ for(const [c,k] of [['세종','충청'],['용인','인천·경기'],['평택','인천·경기'],['화성','인천·경기']]){ t.city=c; ok(teamArea(0)===k,c+' 권역 '+teamArea(0)); ok(terrAny(0),c+' 1차 지명 대상'); } t.city=c0; ok(teamArea(0)!=null,'기존 구단 그대로'); ok(__rngCalls()===rng,'본 난수 그대로'); } finally{ t.city=c0; } });
 T('[12-16 구단주 편집] 에디터에서 구단주·대표이사 이름(편집 표시 없음)과 나이(편집 표시)를 바꾼다',()=>{ fresh(); G.diff='normal'; const tid=G.user, rng=__rngCalls(); const r1=edrTeam(tid,{oName:'홍길동',cName:'김사장'}); ok(!r1.err&&bossOf(tid).own.name==='홍길동'&&bossOf(tid).ceo.name==='김사장','이름 '+JSON.stringify(r1)); ok(!G.edited,'이름만은 편집 표시 없음'); const r2=edrTeam(tid,{oAge:'61',cAge:'48'}); const B=bossOf(tid); ok(!r2.err&&B.own.age===61&&B.own.bornY===G.year-61&&B.ceo.age===48&&B.ceo.ageY===G.year,'나이 '+JSON.stringify(r2)); ok(!!G.edited,'나이는 편집 표시'); ok(edrTeam(tid,{oAge:'20'}).err,'나이 범위'); ok(edrTeam(tid,{cName:'x'}).err,'이름 길이'); ok(__rngCalls()===rng,'본 난수 그대로'); });
+T('[12-16 학교 이름] 에디터 학교 이름: 보이는 이름만 바뀌고(편집 표시 없음) 되돌리기·중복 거부, 권역·1차 지명·학교 키 그대로, 본 난수 그대로',()=>{ fresh(); G.diff='normal'; const rng=__rngCalls();
+  const HS=AREA.flatMap(a=>a.hs), p=Object.values(G.players).find(q=>q.school&&!q.foreign&&HS.includes(q.school)); ok(!!p,'고교 출신 선수'); const n=p.school, m=HS.find(x=>x!==n), u=AREA.flatMap(a=>a.un)[0];
+  const tids=G.teams.map(t=>t.id), PL=Object.values(G.players).filter(q=>q.school&&!q.foreign).slice(0,300), snap=()=>JSON.stringify([tids.map(teamArea),PL.map(q=>q.school+tids.map(t=>terrHas(t,q)?1:0).join('')),Object.keys(G.schools||{}).sort()]); const s0=snap();
+  const r1=edrSchName(n,'한빛고'); ok(!r1.err&&r1.n===1,'적용 '+JSON.stringify(r1)); ok(schNm(n)==='한빛고'&&p.school===n&&G.schAlias[n]==='한빛고','별칭만, 키 그대로'); ok(!G.edited,'편집 표시 없음');
+  { const tx=n+'에서 '+n+' 출신, '+n+'등학교'; ok(schNmTxt(tx)==='한빛고에서 한빛고 출신, '+n+'등학교','문장: 낱말로만 '+schNmTxt(tx)); } ok(schNm(m)===m,'다른 학교 그대로');
+  ok(edrSchName(m,'한빛고').err,'다른 학교 새 이름과 겹침 거부'); ok(edrSchName(m,n).err,'다른 학교 원래 이름과 겹침 거부'); ok(edrSchName(m,n+' 동문').err,'학교 이름이 낱말로 들어감 거부'); ok(edrSchName(m,'가').err,'2자 미만 거부'); ok(edrSchName(m,'가나다라마바사아자차카타파').err,'12자 초과 거부'); ok(edrSchName(m,'<b>').err,'기호 거부');
+  const r2=edrSchName(u,'새빛대학교'); ok(!r2.err&&schNm(u)==='새빛대학교','대학도 '+JSON.stringify(r2)); ok(snap()===s0,'권역·1차 지명·학교 키 불변');
+  const g=JSON.parse(JSON.stringify(G)); ok(g.schAlias&&g.schAlias[n]==='한빛고','저장에 남음');
+  const r3=edrSchName(n,''); ok(!r3.err&&schNm(n)===n&&!(n in G.schAlias),'빈 칸=원래 이름 '+JSON.stringify(r3)); edrSchName(u,u); ok(schNm(u)===u&&!G.schAlias,'원래 이름 넣으면 되돌림, 별칭 없으면 필드 삭제');
+  ok(!G.edited&&(G.editLog||[]).every(x=>x.k==='cosm'),'기록은 편집 표시 없음'); delete G.schAlias; ok(schNm(n)===n&&schNmTxt(n)===n,'옛 저장(필드 없음) 그대로'); ok(__rngCalls()===rng,'본 난수 그대로'); });
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
