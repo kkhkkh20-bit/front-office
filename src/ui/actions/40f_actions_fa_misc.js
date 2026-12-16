@@ -188,6 +188,17 @@ Object.assign(A,{
     const done=()=>{ backupMark(g0,d0); if(G===g0&&curSlot()===n0){ try{ saveNow(); }catch(e){} } }; /* 완료 순서가 뒤집혀도 더 최근 파일의 백업일을 보존한다. */
     if(!DL){ try{ const blob=new Blob([code],{type:'text/plain'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=`danjang-${(()=>{ try{ return g0.unemp?'야인':tshort(g0.user); }catch(e){ return ''; } })()}-${g0.year}.txt`.replace('--','-'); document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },1000); done(); UI.impMsg='파일을 내려받았습니다. 내려받기가 막혀 있으면 "코드 만들기"를 쓰세요.'; }catch(err){ UI.impMsg='이 화면에서는 파일 저장을 쓸 수 없습니다. "코드 만들기"를 쓰세요.'; } if(UI.title&&G===g0)UI.slotMsg=UI.impMsg; render(); return; }
     try{ await DL.save({filename:`danjang-${tshort(g0.user)}-${g0.year}.txt`,data:code}); done(); UI.impMsg='파일을 저장했습니다.'; }catch(err){ UI.impMsg=err&&err.code==='declined'?'파일 저장을 취소했습니다.':err&&err.code==='rate_limited'?'잠시 뒤 다시 눌러 주세요.':'파일로 저장하지 못했습니다. "코드 만들기"를 쓰세요.'; } if(UI.title&&G===g0)UI.slotMsg=UI.impMsg; render(); },
+  /* 12-16 owner: slot ⋯ › 파일로 내보내기. The open slot goes through expFile (live game, backup day). Another slot exports its stored body as is (same text a backup file carries; importText reads it). */
+  async slotExp(v){ const n=+v; if(!SLOT_IDS.includes(n))return; if(G&&curSlot()===n&&slotHas(n))return A.expFile();
+    const say=t=>{ UI.slotMsg=t; render(); };
+    if(sbFlag(meta(),n)&&!await sbRefresh([n]))return say(`슬롯 ${n}의 저장을 읽지 못해 내보내지 않았습니다.`);
+    const s=meta().slots[n], body=sbGet(n); let txt=null;
+    try{ txt=!body?null:body[0]==='{'?body:body[0]===ZMK?new TextDecoder().decode(fflate.inflateSync(unz15(body))):LZString.decompressFromUTF16(body); }catch(e){ txt=null; }
+    if(!s||!txt||!unpack(body))return say(`슬롯 ${n}의 저장 본문을 읽지 못해 내보내지 않았습니다.`);
+    const code=LZString.compressToBase64(txt), name=`danjang-${String(s.name||'slot'+n).replace(/[\\/:*?"<>|\s]+/g,'')}-${s.y||''}.txt`.replace(/-\.txt$/,'.txt');
+    const dl=typeof DL!=='undefined'&&DL;
+    if(!dl){ try{ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([code],{type:'text/plain'})); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },1000); return say(`슬롯 ${n}을(를) 파일로 내려받았습니다.`); }catch(e){ return say('이 화면에서는 파일 저장을 쓸 수 없습니다. 슬롯을 연 뒤 고급 › 코드 만들기를 쓰세요.'); } }
+    try{ await dl.save({filename:name,data:code}); say(`슬롯 ${n}을(를) 파일로 저장했습니다.`); }catch(err){ say(err&&err.code==='declined'?'파일 저장을 취소했습니다.':'파일로 저장하지 못했습니다.'); } },
   expCode(){ if(G)G.bkAt=G.day; UI.expCode=LZString.compressToBase64(prepG()); saveNow(); render(); A.expCopy(true); }, /* 만들자마자 자동 복사도 시도 */
   async expCopy(auto){ const t=UI.expCode||''; if(!t)return; let ok=false; try{ if(navigator.clipboard&&navigator.clipboard.writeText){ await navigator.clipboard.writeText(t); ok=true; } }catch(e){ ok=false; /* 권한이 막힌 곳(일부 iframe)은 아래 방식으로 */ }
     if(!ok){ const el=document.getElementById('expCodeBox'); if(el){ el.focus(); el.select(); try{ ok=document.execCommand('copy'); }catch(e){ ok=false; } } }
@@ -212,7 +223,8 @@ Object.assign(A,{
   tnSave(){ const r=applyTeamNames(tnRead()); if(!r)delete cfgNames().teams; UI.tnMsg=r||'구단 이름을 바꿨습니다.'; if(!r){ let on=false; try{ const o=JSON.parse(localStorage.getItem(TN_KEY)||'null'); on=!!(o&&o.on); }catch(e){} if(on)tnStore(true); save(); } render(); },
   tnReset(){ resetTeamNames(); delete cfgNames().teams; UI.tnMsg='기본 이름으로 되돌렸습니다.'; let on=false; try{ const o=JSON.parse(localStorage.getItem(TN_KEY)||'null'); on=!!(o&&o.on); }catch(e){} if(on)tnStore(true); save(); render(); },
   tnPre(){ let on=false; try{ const o=JSON.parse(localStorage.getItem(TN_KEY)||'null'); on=!!(o&&o.on); }catch(e){} if(on){ tnStore(false); UI.tnMsg='새 게임에는 기본 이름을 씁니다.'; } else { tnStore(true); UI.tnMsg='새 게임에도 지금 이름을 씁니다.'; } render(); },
-  impCode(){ const el=document.getElementById('impCode'); const t=(el&&el.value||'').trim(); return importText(t); },
+  impCode(){ const el=document.getElementById('impCode'); const t=(el&&el.value||'').trim(); if(!t||!G||UI.title)return importText(t); /* 12-16 owner: the overwrite warning left the button label; in a game it is a confirm window */
+    const to={title:false,slot:curSlot(),g:G,rev:SLOT_REV,j:prepG()}; saveConfirm({subj:'코드로 불러올까요?',lines:[`지금 슬롯 ${to.slot} · ${dstr(G.day)}`],warn:`가져온 저장이 지금 슬롯 ${to.slot}에 덮어씁니다. 남기려면 취소한 뒤 슬롯 ⋯ › 파일로 내보내기를 먼저 하세요.`,ok:'덮어쓰고 불러오기'},()=>importText(t,to)); },
 });
 
 Object.assign(A,{ psy(v){ UI.psy=+v; render(); } }); /* 리그 역사 > 포스트시즌 기록 연도 */

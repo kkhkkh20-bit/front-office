@@ -51,6 +51,8 @@ function achSeasonOwner(y){ const S=((G.myC&&G.myC.seas)||[]).filter(s=>s.y===y&
   return null; }
 /* 이 재임의 첫 시즌: 정규시즌이 끝난 뒤 부임하면 다음 시즌(검수 136) */
 function achFirstY(){ const c=G.cal; return c&&G.day>c.end&&dobj(G.day).y===G.year?G.year+1:G.year; }
+/* cafe 12-16: "all clubs" means the founding clubs; expansion clubs (t.born) differ per game, so they never count */
+function achFoundIds(){ const ts=typeof G!=='undefined'&&G&&G.teams; return ts&&ts.length?ts.filter(t=>!t.born).map(t=>t.id):[0,1,2,3,4,5,6,7,8,9]; }
 function achMetaTeamsWon(){ const M=achMeta(); return Object.keys(M.champ).filter(k=>(M.champ[k]||0)>0).map(Number); }
 
 /* 과제 목록. c: 분류, r: 보상({rep,trust,cash,title}), p: 진행도(현재, 목표) */
@@ -64,7 +66,7 @@ const ACH=[
   {id:'indie',c:'우승',n:'모기업 없이',d:'모기업이 없는 구단으로 우승합니다.',r:{cash:500,title:'독립 구단의 영웅'}},
   {id:'noTax',c:'우승',n:'상한을 지키며',d:'이 게임에서 경쟁균형세를 한 번도 내지 않고 우승합니다.',r:{trust:2}},
   {id:'two',c:'경력',n:'두 구단 우승',d:'서로 다른 두 구단에서 우승합니다.',r:{rep:2},p:T=>[achTeamsWon(T).length,2]},
-  {id:'allTeams',c:'경력',n:'전 구단 우승',d:'한 게임 안에서 여러 구단을 옮겨 다니며 10개 구단 모두 우승시킵니다.',r:{rep:5,cash:1000,title:'전 구단 우승 단장'},p:T=>[achTeamsWon(T).length,10],big:true},
+  {id:'allTeams',c:'경력',n:'전 구단 우승',d:'한 게임 안에서 여러 구단을 옮겨 다니며 원년 구단을 모두 우승시킵니다. 신생 구단은 세지 않습니다.',r:{rep:5,cash:1000,title:'전 구단 우승 단장'},p:T=>{const b=achFoundIds();return [achTeamsWon(T).filter(i=>b.includes(i)).length,b.length];},big:true},
   {id:'allMeta',c:'경력',n:'리그 정복',d:'여러 게임에 걸쳐 10개 구단 모두로 한 번씩 우승합니다.',r:{cash:500,title:'리그 정복자'},p:()=>[achMetaTeamsWon().length,10],meta:true},
   {id:'s10',c:'경력',n:'10시즌',d:'단장으로 10시즌을 보냅니다.',r:{trust:2},p:T=>[T.seasons,10]},
   {id:'s20',c:'경력',n:'20시즌',d:'단장으로 20시즌을 보냅니다.',r:{trust:2},p:T=>[T.seasons,20]},

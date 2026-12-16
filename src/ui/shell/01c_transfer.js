@@ -35,24 +35,20 @@ function xfContextSame(a,b){ return !!a&&!!b&&a.title===b.title&&a.slot===b.slot
 function xfConfirmSame(a,b){ return !!a&&!!b&&a.how===b.how&&a.t===b.t&&a.slot===b.slot&&a.rev===b.rev&&a.body===b.body&&xfContextSame(a.source,b.source); }
 function xfClear(t){ if(XF.inData!==t)return; XF.inData=null; XF.inAt=null; XF.ask=null; XF.overAsk=false; XF.msg=''; }
 function transferCard(){ if(!xfAvail())return ''; xfProbe(); if(!XF.st)return '';
-  if(XF.st!=='ok')return `<section class="card xf"><h2 class="sec">기기 옮기기</h2><div class="small muted xf-t">지금은 기기 옮기기를 쓸 수 없습니다. 파일로 내보내기를 써 주세요.</div></section>`;
+  if(XF.st!=='ok')return `<div class="xf"><div class="small muted xf-t">지금은 쓸 수 없습니다. 슬롯 ⋯ › 파일로 내보내기를 써 주세요.</div></div>`;
   xfKeepSelection();
   const inGame=!!G&&!UI.title, out=xfOut(), m=meta(), empty=SLOT_IDS.find(n=>!slotUsed(n,m)), wait=Math.max(0,Math.ceil((XF.until-Date.now())/1000));
-  const up=inGame?`<h3 class="small"><b>이 기기에서 보내기</b></h3>${out?`<div class="xf-out" style="margin:6px 0"><b class="xf-code" style="display:block;font:700 28px/1.2 var(--f-num,monospace);letter-spacing:.12em">${xfFmt(out.code)}</b><span class="small muted">7일 뒤 자동 삭제 · 한 번 불러오면 바로 삭제</span></div>
-    <div class="row"><button class="btn primary" data-a="xfCopy">코드 복사</button><button class="btn" data-a="xfDel">코드 지우기</button></div>`:`<div class="row"><button class="btn" data-a="xfUp"${XF.busy?' disabled':''}>기기 옮기기 코드 만들기</button></div>`}`:'';
+  const up=inGame?`${out?`<div class="xf-out" style="margin:6px 0"><b class="xf-code" style="display:block;font:700 28px/1.2 var(--f-num,monospace);letter-spacing:.12em">${xfFmt(out.code)}</b><span class="small muted">7일 뒤 자동 삭제 · 한 번 불러오면 바로 삭제</span></div>
+    <div class="row"><button class="btn primary" data-a="xfCopy">코드 복사</button><button class="btn" data-a="xfDel">코드 지우기</button></div>`:`<div class="row"><button class="btn" data-a="xfUp"${XF.busy?' disabled':''}>코드 만들기</button></div>`}`:'';
   const curAsk=XF.overAsk&&XF.overAsk.how==='cur';
   const pend=XF.inData&&XF.ask?xfAskHtml(XF.ask,m,empty,inGame):XF.inData?`<div class="note">받은 저장이 아직 슬롯에 들어가지 않았습니다. 서버에서는 이미 지워졌으니 아래에서 넣을 곳을 고르세요.</div><div class="row">${empty?`<button class="btn primary" data-a="xfImp" data-v="empty">빈 슬롯 ${empty}에 불러오기</button>`:''}${inGame&&!(m.slots[curSlot()]||{}).lock?`<button class="btn${curAsk?' danger':''}" data-a="xfImp" data-v="cur">${curAsk?'한 번 더 눌러 덮어쓰기':`지금 슬롯 ${curSlot()}에 덮어쓰기`}</button>`:''}<button class="btn" data-a="xfFile">파일로 받아 두기</button></div>${empty?'':`<div class="small muted xf-t">빈 슬롯이 없습니다. ${inGame?'지금 슬롯에 덮어쓰거나, ':''}저장 슬롯에서 하나를 지운 뒤 다시 누르세요.</div>`}`:'';
-  return `<section class="card xf"><h2 class="sec">기기 옮기기</h2><div class="small muted xf-t">PC와 휴대폰 사이에 저장을 8자리 코드로 옮깁니다. 저장은 게임 서버에 잠시 보관됩니다.</div><div class="small muted xf-t xf-dev">저장은 기기·브라우저마다 따로 남고 계정(itch.io 계정 포함)과 연결되지 않습니다. 다른 기기에서 이어 하려면, 마지막으로 플레이한 기기에서 코드를 만들어 지금 기기로 옮겨 오세요. 원래 기기로 돌아갈 때도 같습니다.</div>${up}
-  <h3 class="small" style="margin-top:10px"><b>다른 기기에서 옮겨 오기</b></h3>${pend}
-  <div class="row"><input type="text" id="xfIn" maxlength="12" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX" value="${esc(XF.typed||'')}" aria-label="기기 옮기기 코드" style="width:9.5em;letter-spacing:.08em;text-transform:uppercase"><button class="btn primary" data-a="xfGet"${XF.busy?' disabled':''}>옮겨 오기</button></div>
-  <div class="small muted xf-t">빈 슬롯이 있으면 빈 슬롯에, 없으면 넣을 곳을 묻습니다.${wait?` 코드가 틀려 ${wait}초 뒤 다시 시도할 수 있습니다.`:''}</div>
-  ${XF.msg?`<div class="note${XF.bad?' bad':''}">${esc(XF.msg)}</div>`:''}</section>`; }
+  return `<div class="xf">${up}<div class="row"><input type="text" id="xfIn" maxlength="12" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX" value="${esc(XF.typed||'')}" aria-label="기기 옮기기 코드" style="width:9.5em;letter-spacing:.08em;text-transform:uppercase"><button class="btn primary" data-a="xfGet"${XF.busy?' disabled':''}>옮겨 오기</button>${hq('PC와 휴대폰 사이에 저장을 8자리 코드로 옮깁니다. 마지막으로 플레이한 기기(게임 중)에서 코드를 만들고, 받을 기기에서 코드를 넣으세요. 저장은 게임 서버에 잠시 보관되고(최대 7일) 한 번 받으면 지워집니다. 받은 저장은 빈 슬롯에 넣고, 빈 슬롯이 없거나 같은 게임이 있으면 넣을 곳을 묻습니다.','기기 옮기기')}</div>${wait?`<div class="small muted xf-t">코드가 틀려 ${wait}초 뒤 다시 시도할 수 있습니다.</div>`:''}${pend}${XF.msg?`<div class="note${XF.bad?' bad':''}">${esc(XF.msg)}</div>`:''}</div>`; }
 Object.assign(A,{
   async xfUp(){ if(XF.busy||!G)return; let t; try{ if(!G.wid&&typeof cupWid==='function'){ cupWid(); save(); } /* 세계 번호: 받는 기기·돌아온 기기에서 같은 게임 슬롯을 알아보게(이 기기 슬롯에도 저장) */ t=LZString.compressToBase64(prepG()); }catch(e){ return xfSay('저장을 준비하지 못했습니다. 파일로 내보내기를 써 주세요.',true); }
     if(t.length>XF_MAX)return xfSay('저장이 너무 커서 올릴 수 없습니다(24MB 이하). 파일로 내보내기를 써 주세요.',true);
     const g0=G; XF.busy=true; xfSay('코드를 만드는 중입니다.');
     try{ const r=await fetch('/api/transfer',{method:'POST',body:t,headers:{'Content-Type':'text/plain'},cache:'no-store',credentials:'same-origin'}), j=await xfJson(r);
-      if(r.status===201&&xfNorm(j.code)){ XF.out={code:xfNorm(j.code),g:g0,exp:j.expiresAt}; xfExpiry(); XF.busy=false; xfSay('코드를 만들었습니다. 다른 기기의 "다른 기기에서 옮겨 오기"에 넣으세요.'); return; }
+      if(r.status===201&&xfNorm(j.code)){ XF.out={code:xfNorm(j.code),g:g0,exp:j.expiresAt}; xfExpiry(); XF.busy=false; xfSay('코드를 만들었습니다. 받을 기기의 불러오기 › 기기 옮기기 코드에 넣으세요.'); return; }
       if(r.status===503)XF.st='off'; XF.busy=false; xfSay(j.message||'코드를 만들지 못했습니다. 잠시 뒤 다시 시도해 주세요.',true); }
     catch(e){ XF.busy=false; xfSay('서버에 연결하지 못했습니다. 인터넷 연결을 확인해 주세요.',true); } },
   async xfCopy(){ const o=xfOut(),c=o&&xfFmt(o.code); if(!c){ render(); return; } let ok=false; try{ await navigator.clipboard.writeText(c); ok=true; }catch(e){} toast(ok?`${c} 코드를 복사했습니다.`:`복사가 막혀 있습니다. ${c}를 직접 적어 두세요.`); },
