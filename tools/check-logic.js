@@ -40702,6 +40702,8 @@ T('[12-16 국내 영입 잔액] 독립리그 선수와 육성 계약할 때도 �
 T('[12-16 국내 영입 잔액] AI도 미지명 신인의 육성 계약으로 이적자금을 초과할 수 없다',()=>unsigned1216('try-ud',true));
 T('[12-16 국내 영입 잔액] 겨울 트라이아웃은 결산 뒤 열린 다음 해 예산으로 심사한다',()=>unsigned1216('try-winter'));
 T('[12-16 국내 영입 잔액] 결산 전 미지명 신인의 다음 해 계약은 올해 잔액을 쓰지 않는다',()=>unsigned1216('try-early'));
+T('[12-16 코치 마무리캠프 합류] 시즌 뒤 계약한 코치는 11월 5일부터 지도하고 연봉은 다음 시즌부터 [코치근무검수]',()=>{fresh();for(const tid of [G.user,otherT()]){const c=G.coach[tid].fp;c.cs=G.year+1;delete c.jy;G.day=KD(11,4);ok(!coachActiveNow(c)&&effC(c,tid,'dv')===45,'캠프 전 합류: '+tid);G.day=KD(11,5);ok(coachActiveNow(c),'캠프 첫날 합류 안 함: '+tid);ok(staffPending(c),'연봉 시작이 앞당겨짐: '+tid);}const far=G.coach[G.user].fm;far.cs=G.year+2;delete far.jy;ok(!coachActiveNow(far),'2년 뒤 계약 코치가 일함');const c=G.coach[G.user].fp,wb=WORLD_BUILD;WORLD_BUILD=1;try{ok(!coachActiveNow(c),'세계 생성 중 조기 합류');}finally{WORLD_BUILD=wb;}});
+T('[12-16 전 구단 우승] 신생 구단은 세지 않고 원년 구단만 센다',()=>{fresh();const A=ACH.find(a=>a.id==='allTeams'),T={titles:{}};const base=G.teams.map(t=>t.id);for(const id of base)T.titles[id]=[G.year];ok(A.p(T)[0]===base.length&&A.p(T)[1]===base.length,'원년 구단 모두 우승을 못 셈');const nt={...G.teams[0],id:G.teams.length,born:G.year+1};G.teams.push(nt);try{ok(A.p(T)[1]===base.length,'신생 구단이 목표에 들어감: '+A.p(T)[1]);T.titles[nt.id]=[G.year];ok(A.p(T)[0]===base.length,'신생 구단 우승을 셈');}finally{G.teams.pop();}});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
