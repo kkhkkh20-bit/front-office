@@ -1,4 +1,6 @@
 /* 동작(이어서): 소식함·메일·화면 이동·메뉴·진행 */
+/* cafe 12-16: the sidebar / bottom-bar entry (data-first) always opens the section's first tab (리그 > 순위 > 순위표, 고교·대학 > 요약), never the sub tab last seen. In-page tabs and back keep their place */
+function navFirstTab(v){ UI.it=UI.it||{}; if(v==='league'||v==='league:stand'){ UI.lseg='stand'; delete UI.it.stand; } else if(v==='league:am'){ UI.it.amhub='sum'; UI.amSch=null; UI.amP=null; UI.amRet=null; } }
 Object.assign(A,{
   openMail(v){ if(!v)return; const m=ibEntry(v); if(!m||ibSpoiled(m))return; v=m.id; ibRevealMail(m); UI.mailFocus=v; UI.tab='inbox'; closeSheets(); save(); render(); },
   mailJump(v){ if(!v)return;if(UI.cast&&!castPark())A.castClose(true); /* 중계 위에서 다른 화면·진행을 누르면 중계를 닫고 간다(사용자 제보 11-06: 경기 끝난 중계에서 '계속'을 눌러도 화면이 그대로) */  const m=ibEntry(v); if(!m||ibSpoiled(m))return; v=m.id; ibRevealMail(m); UI.ibSel=v; UI._ibToCur=true; UI._ibDay=G.day; if(!ibWide()){ if(!UI.ibOpen)UI.ibY=window.scrollY; UI.ibOpen=v; } UI.tab='inbox'; save(); render(); if(!ibWide())window.scrollTo(0,0); },
@@ -55,7 +57,7 @@ Object.assign(A,{
   mf(v){ UI.mf=v; UI.ibSel=null; UI.ibOpen=null; UI._ibFirst=true; render(); },
   mfFrom(v){ UI.mfFrom=v||null; UI.ibSel=null; UI.ibOpen=null; UI._ibFirst=true; render(); }, mfUnread(){ UI.mfUnread=!UI.mfUnread; UI.ibSel=null; UI.ibOpen=null; UI._ibFirst=true; render(); }, /* 보낸이·읽지 않음 필터(카페 11-19): 화면 상태만 */
   goWork(v){ const g=GW[v]||['home']; A.go(g.join(':')); },
-  go(v,el){
+  go(v,el){ if(el?.dataset?.first)navFirstTab(String(v));
     if(v==='league:players'&&el?.classList?.contains('gsearch-all')){ globalSearchClose(false); playerDirectory.reset(); }
     if(v==='club:owner'&&el?.dataset?.ownerBudget){ UI.ownView='main'; if(UI.it)delete UI.it.mg_club_owner; }
     slotPromptClear(); UI.rPair=null; UI.tcPhone=null; UI.clubInspect=null; UI.clubExt=null; UI.clubFrom=[]; v=String(v);if(v==='roster:traits')v='cfg:traits';if(UI.cast&&!castPark())A.castClose(true); /* 중계 위에서 다른 화면·진행을 누르면 중계를 닫고 간다(사용자 제보 11-06: 경기 끝난 중계에서 '계속'을 눌러도 화면이 그대로) */  UI.it=UI.it||{}; if(v==='club:uld'||v==='uld')v='uld:lobby'; /* 예전 자리(구단 › 유저 래더) → 래더 로비(사용자 11-17) */ if(v==='league:news')v='club:news'; if(v==='league:fans')v='club:fans'; if(v==='staff:mil'||v==='roster:mil'){ UI.it.roster='mil'; UI.rosterTeam=null; UI.tab='roster'; closeSheets(); render(); window.scrollTo(0,0); return; } /* cafe 12-15b (디오): A.tab('roster') reset the page to the 선수단 start page, so 병역 관리 from mail/todo opened the list */ /* cafe 12-08: on the roster page tab('roster') meant '정리 종료' and dropped back to the list */ if(v==='club:set'||v==='club:auth')v='cfg:'+v.split(':')[1]; if(v==='train'||v==='train:camp'||v==='train:dev'||v==='train:lead')v='staff:'+(v.split(':')[1]||'camp'); else if(v==='staff:fac'||v==='train:fac'){ UI.it.inv='train'; v='club:inv'; } else if(v==='club:stad'){ UI.it.inv='home'; v='club:inv'; } else if(v==='club:bus'){ UI.it.inv='bus'; v='club:inv'; } if(v==='scout'||v==='scout:draft')v='transfer:draft'; else if(v==='scout:scouts')v='staff:scouts'; else if(v==='scout:intl'){ UI.it=UI.it||{}; UI.it.fview='net'; v='transfer:foreign'; }
@@ -101,7 +103,7 @@ Object.assign(A,{
   cmpGo(v){ UI.cmpK=v; A.cmpT(''); },
   cmpK(v){ UI.cmpK=UI.cmpK===v?null:v; render(); },
   keepP(v){ keepPlayer(+v); save(); render(); },
-  tab(v){
+  tab(v,el){ if(el?.dataset?.first)navFirstTab(String(v));
     if(ovgmJob()&&['roster','trade','transfer'].includes(v)){
       UI.ovgmTab={roster:'players',trade:'trade',transfer:'extend'}[v];v='home';
     }else if(v==='home'&&ovgmJob())UI.ovgmTab=ovgmDraftDue()?'draft':'main';

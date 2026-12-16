@@ -40940,6 +40940,26 @@ T('[12-16 스태프 능력치] coachToolMult 범위 .85~1.18 유지: 지도값(c
   } finally { C.forEach((c,i)=>{ c.ab=keep[i]; }); }
   ok(__rngCalls()===r0,'주 난수 변화');
 });
+T('[12-16 이도류 비교] 선수 비교: 이도류는 타자와는 타격 능력, 투수와는 투구 능력, 이도류끼리는 둘 다 비교 행에 들어간다',()=>{ fresh(); const r0=__rngCalls();
+  const F='src/ui/players/39g_player_compare.js', src=__src1122(F), K=src.match(/const PC2_TB=[^;]*;/);
+  ok(!!K,'PC2_TB 정의 없음');
+  const mk=new Function('twIs','twScout','twFlat','scoutReport',K[0]+['pc2Sides','pc2Side','pc2Plan'].map(n=>__fnSrc1122(F,n)).join(' ')+';return pc2Plan;');
+  const plan=mk(twIs,twScout,twFlat,scoutReport);
+  const mine=playersOf(G.user).filter(q=>!q.foreign&&!q.tw), bat=mine.find(q=>!q.isP&&q.pos==='1B')||mine.find(q=>!q.isP), P=mine.filter(q=>q.isP), pit=P[0];
+  const two=TW1127(P[1],{m:'two',v:70,pot:72}), two2=TW1127(P[2],{m:'two',v:66,pot:70});
+  ok(twIs(two)&&twIs(two2)&&!twIs(bat),'이도류 준비');
+  const labels=x=>x.flatMap(s=>s.keys.map(k=>k[1]));
+  let L=plan(bat,two); ok(L.length===1&&L[0].s==='B'&&!L[0].isP,'타자 vs 이도류는 타격 한 묶음: '+L.map(s=>s.s));
+  ok(['컨택','파워','선구','주력','수비'].every(l=>labels(L).includes(l)),'타격 항목 없음: '+labels(L));
+  ok(L[0].A.p===bat&&L[0].B.p.isP===false&&L[0].B.p.id===two.id&&L[0].B.p.r.con===two.tw.r.con,'이도류 쪽은 타격 능력(tw.r)으로');
+  L=plan(two,bat); ok(L.length===1&&L[0].s==='B'&&L[0].A.p.isP===false,'좌우를 바꿔도 타격');
+  L=plan(pit,two); ok(L.length===1&&L[0].s==='P'&&L[0].B.p===two&&labels(L).includes('구위'),'투수 vs 이도류는 투구: '+L.map(s=>s.s));
+  L=plan(two,two2); ok(L.map(s=>s.s).join()==='B,P'&&labels(L).includes('컨택')&&labels(L).includes('제구'),'이도류끼리는 타격·투구 둘 다');
+  ok(plan(bat,pit).length===0,'타자 vs 투수는 세부 비교 없음');
+  ok(plan(bat,mine.filter(q=>!q.isP&&q!==bat)[0]).map(s=>s.s).join()==='B'&&plan(pit,P[3]).map(s=>s.s).join()==='P','같은 쪽끼리는 그대로');
+  ok(src.includes('plan.map(')&&src.includes('W[r.win]++'),'화면이 pc2Plan 행으로 우위를 센다');
+  ok(__rngCalls()===r0,'주 난수 변화');
+});
 T('[모교 성장] 주전과 수상, 미국 진출, 전통과 성적 하락, 모교 발전기금 정산',()=>{
   fresh();const {s,n,y,J}=schoolOffice1215(12,1);hsoStart(G.day);
   const p=Object.values(G.players).find(x=>!x.foreign&&!x.prospect&&x.team!=null&&!x.isP);
