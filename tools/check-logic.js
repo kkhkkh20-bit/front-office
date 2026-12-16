@@ -43175,6 +43175,28 @@ T('[12-16 단장 구인] 공석 기간 뒤 같은 후임·메인 난수 그대�
   back(); G.rep=50; team(ai).gmVac.id=quietK; const tr2=team(me).trust; gmApply(ai); ok(!gmApps()[0].leak&&team(me).trust===tr2,'소문 안 나면 그대로');
   ok(__rngCalls()===c1,'소문 판정도 메인 난수 밖');
   back(); G.unemp={y:G.year,msg:'',since:G.day,from:ai,k:'fired'}; ok(gmApplyWhy(ai)==='얼마 전 물러난 구단입니다.','물러난 구단엔 지원 불가'); });
+T('[12-17 무적 선수 공유 파일] 공유 파일 선수 시트에 소속 없음 선수가 남고, 다시 가져오면 무적 선수 수가 같다 [12-17]',()=>{
+  globalThis.__seed(161217);buildWorld({lite:true,year:2027});
+  const b=rosterSetSimpleTemplate(2027), n='예무적', dob='1993-03-01';
+  b.선수=[['이름','생년월일','구단','포지션','투타'],[n,dob,'소속 없음','SP','우투우타']];
+  b.기록=[];
+  rosterSetApply(b);
+  const free0=freeList().filter(p=>!p.retired).length;
+  ok(free0>0&&freeList().some(p=>p.name===n),'가져온 무적 선수 '+free0+'명');
+  const vet=Object.values(G.players).find(p=>p.team!=null&&!p.isP&&!p.foreign&&!p.prospect&&!p.ys);
+  if(vet){ const t0=vet.team; vet.hist=(vet.hist||[]).filter(h=>h.y!==2026); vet.hist.push({y:2026,lvl:'1군',t:t0,g:40,pa:120,ab:108,h:30,d:5,tr:0,hr:3,r:14,rbi:15,bb:10,so:25,hbp:1,sb:2,cs:1,sf:1,sh:0,gdp:2}); vet.team=null; vet.freeSince=G.day; vet.ct=null; } /* a released veteran: free agent with last season's 1군 lines */
+  const vh=vet?(vet.hist||[]).filter(h=>h.y===2026).length:0;
+  const free0b=freeList().filter(p=>!p.retired).length;
+  const out=rosterSetWorkbook('t','a',2027), H=out['선수'][0].map(exlText), ci=H.indexOf('구단'), ni=H.indexOf('이름');
+  const rows=out['선수'].slice(1).filter(r=>exlText(r[ci])==='소속 없음');
+  ok(rows.length===free0b,'소속 없음 줄 '+rows.length+' = 무적 '+free0b);
+  ok(rows.some(r=>exlText(r[ni])===n),'예무적 줄 있음');
+  globalThis.__seed(161217);buildWorld({lite:true,year:2027});
+  rosterSetApply(out);
+  const free1=freeList().filter(p=>!p.retired).length;
+  ok(free1===free0b,'다시 가져온 무적 선수 '+free1+' = '+free0b);
+  if(vet){ const v2=freeList().find(p=>p.name===vet.name&&exlBirth(p)===exlBirth(vet)); ok(v2&&(v2.hist||[]).filter(h=>h.y===2026).length===vh,'무적 선수 '+vet.name+' 2026 기록 줄 '+vh+'개 유지'); } else ok(false,'2026 1군 기록이 있는 무적 선수가 세계에 없음(테스트 설정)');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;

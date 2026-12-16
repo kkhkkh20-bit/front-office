@@ -135,3 +135,5 @@
    #app .fdp .fdp-skill .ui-delta{align-self:center!important}
  }
 }
+/* cafe 12-17: on phones the extend/fire buttons squeezed the current member's name into a one-letter column; buttons wrap under it */
+#app .fdp .fdp-current{flex-wrap:wrap}#app .fdp .fdp-current>.fdp-who{flex:1 1 170px}

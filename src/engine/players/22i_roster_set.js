@@ -660,6 +660,8 @@ function rsAutoRatings(play,stats,year,source){
 const rsListed=()=>Object.values(G.players).filter(p=>p.team!=null&&!p.prospect&&!p.fdPool);
 /* cafe 12-16 (뚜땅): extra sheets (fielding records) also reach free agents the file created with 구단 '소속 없음' */
 const rsListedFree=()=>Object.values(G.players).filter(p=>p.team==null&&!p.prospect&&!p.fdPool);
+/* cafe 12-17: the 무적 pool a shared file writes back out as 소속 없음 rows (not retired or overseas players) */
+const rsFreeOut=()=>Object.values(G.players).filter(p=>isFree(p)&&!p.retired&&!p.fdPool&&!p.wv);
 function rsBaseKey(){ return G.year+'-'+(rngHash(G.year,...rsListed().map(p=>p.id+':'+p.name+':'+exlBirth(p)).sort())>>>0).toString(36); }
 /* 병역 (owner 12-10, cafe): plain labels on the existing p.mil states. Blank keeps the generated default (milInit decides later,
    as for every generated player). A missing discharge month keeps the original
@@ -1065,7 +1067,7 @@ function rsStatRows(players,last,seasonOnly){
     const cov=impCover(p.hist), all=(p.hist||[]).filter(h=>(h.lvl==='1군'||h.lvl==='퓨처스')&&!cov(h)&&(h.y2??h.y)<=last&&(h.y2||h.y>=EXL_STAT_Y0));
     const rows=all.filter(h=>h.lvl==='1군');
     if(!all.length)continue;
-    const base={name:p.name,team:tfull(p.team),birth:exlBirth(p),role:p.isP?'투수':'타자'};
+    const base={name:p.name,team:exlTeamName(p.team),birth:exlBirth(p),role:p.isP?'투수':'타자'};
     const by=new Map();
     for(const h of all){ if(h.y2)continue; const k=[h.y,h.lvl==='1군'?0:1,h.t??'',h.tn||''].join('|'); if(!by.has(k))by.set(k,[]); by.get(k).push(h); }
     for(const [k,R] of [...by].sort((a,b)=>{ const x=a[0].split('|'), y2=b[0].split('|'); return x[0]-y2[0]||x[1]-y2[1]; })){
@@ -1092,7 +1094,7 @@ function rosterSetWorkbook(title,author,year,opt){
     ...G.teams.map((t,i)=>[rsPick(i+1),order[i]!=null?tfull(order[i]):''])];
   const cols=[RS_NUM_COL,...exlPlayerCols().filter(([k])=>(ids||k!=='id')&&k!=='del'),['ys','등록','정식 또는 육성. 육성은 국내 선수, 연봉 1억 이하, 다년계약이 아닐 때만.'],...RS_MIL_COLS,RS_MONTH_COL,RS_FRAN_COL,RS_LEG_COL,RS_STY_COL,RS_STYLE_MODE,...RS_TW_COLS,...RS_CAREER_COLS];
   if(studio)cols.push(['photoKey',RS_PICTURE_KEY,'사진 한꺼번에에서 파일명으로 연결할 때만 입력합니다.']);
-  const players=rsListed(), stats=rsStatRows(players,last,studio?opt.seasonOnly:null), statCols=rsStatCols();
+  const players=[...rsListed(),...rsFreeOut()], stats=rsStatRows(players,last,studio?opt.seasonOnly:null), statCols=rsStatCols(); /* cafe 12-17 (김응삼): free agents (구단 '소속 없음') and their records ride along */
   const cb=book['구단'], cid=cb[0].map(exlText).indexOf('id');
   const clubSheet=cb.map((r,i)=>i?[...r,...rsSeasonCells(+exlText(r[cid]),last),...RS_KIT.map(([k])=>G.teams[r[cid]]?.patchIdentity?.[k]||''),...rsOwnerCells(+r[cid]),exlImageName('park:'+r[cid])]:[...r,...RS_CLUB_HIST.map(x=>x[1]),...RS_CLUB_EXTRAS.map(x=>x[1])]);
   // cafe 12-16: every roster file carries the job-addressed staff sheet (names, ages, abilities, contracts). Old photo-only sheets still import.

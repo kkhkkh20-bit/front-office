@@ -31,7 +31,7 @@ function ovgmPackagePanel(lg,c,players){
     const group=players.filter(e=>e.lg===lg&&e.c===team&&ovgmTradeReady(e,lg))
       .sort((a,b)=>ovrRole(a).localeCompare(ovrRole(b))||a.n.localeCompare(b.n,'ko'));
     const fin=ovgmFinance(lg,team,players);
-    return ovgmPanel(title+' · '+esc(OVL_C[lg][team][1]),`<p>남은 예산 ${ovgmDollars(fin.left)} · 거래 가능 ${group.length}명</p>
+    return ovgmPanel(title+' · '+esc(ovlNick(lg,team)),`<p>남은 예산 ${ovgmDollars(fin.left)} · 거래 가능 ${group.length}명</p>
       ${ovgmSeq(3).map(i=>{
         const id=d[k][i]||0,player=group.find(e=>e.i===id);
         const available=group.filter(e=>e.i===id||!d[k].includes(e.i));

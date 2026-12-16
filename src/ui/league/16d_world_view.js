@@ -48,7 +48,7 @@ function wpsKnowCard(lg,S){ const K=S[lg].K, cls=K>=WK.tight?'good':K>=WK.rough?
 function wpsClubsH(lg,K){ const W=G.wps, n=OVL_C[lg].length, y=G.year, watched=new Set((ovgmJob()?[]:G.ovw||[]).map(w=>String(w.id))); let out='';
   for(let c=0;c<n;c++){ const L=W.L.filter(e=>e.lg===lg&&e.c===c), V=L.map(e=>({e,v:ovPublicView(e,K)})), vis=V.sort((a,b)=>(b.e.t==='s')-(a.e.t==='s')||b.e.a-a.e.a), hid=V.length-vis.length; if(!L.length)continue;
     const key=`wpc_${lg}_${c}`, hasW=L.some(e=>watched.has(String(e.i))), op=UI.open&&UI.open[key]!=null?UI.open[key]:hasW||c===0; let tr=null; try{ tr=ovlTeamRec(lg,c,y)||ovlTeamRec(lg,c,y-1); }catch(x){}
-    out+=`<details class="ovl-d wpc" data-k="${key}"${op?' open':''}><summary><b>${ovqTeamBtn(lg,c,ovlNm(lg,c))}</b><span class="small muted">${lg==='AAA'?esc(OVL_C.MLB[c][1])+' 산하 · ':''}${tr?`${tr.w}승 ${tr.l}패 · `:''}주목 선수 ${vis.length}명${hasW?' · 관찰 중':''}</span></summary>${vis.length?vis.map(x=>wpsRowH(x.e,x.v,K)).join(''):'<p class="small muted wps-none">등록된 선수 기록이 없습니다.</p>'}</details>`; }
+    out+=`<details class="ovl-d wpc" data-k="${key}"${op?' open':''}><summary><b>${ovqTeamBtn(lg,c,ovlNm(lg,c))}</b><span class="small muted">${lg==='AAA'?esc(ovlNick('MLB',c))+' 산하 · ':''}${tr?`${tr.w}승 ${tr.l}패 · `:''}주목 선수 ${vis.length}명${hasW?' · 관찰 중':''}</span></summary>${vis.length?vis.map(x=>wpsRowH(x.e,x.v,K)).join(''):'<p class="small muted wps-none">등록된 선수 기록이 없습니다.</p>'}</details>`; }
   return out; }
 /* 관찰 기록: 관찰을 시작한 시즌부터 해마다 한 줄(은퇴·명단 제외 뒤에도 남는다) */
 function wpsWatchView(){ const L=(G.ovw||[]).filter(w=>w.h||wpsGet(w.id)); const other=(G.ovw||[]).length-L.length;

@@ -195,13 +195,13 @@ function ibWide(){ return wide()||(typeof matchMedia!=='undefined'&&matchMedia('
 /* cafe 12-16: before spring camp the year's draftees were easy to miss under the pending mail. One read-only card, three weeks before camp
    to the end of camp: each rookie with where the manager has him (2군 선발 수업 / 1군·2군 + position) and links to the player and his 육성 tab.
    Pure read; nothing is stored. */
-function ibRookieList(){ if(G.unemp||!G.cal||G.cal.camp==null)return []; if(G.day<G.cal.camp-21||G.day>(G.cal.campEnd??G.cal.camp))return [];
+function ibRookieList(){ if(G.unemp||!G.cal||G.cal.camp==null||G.rkHide===G.year)return []; /* cafe 12-17: the user can close it for this year */ if(G.day<G.cal.camp-21||G.day>(G.cal.campEnd??G.cal.camp))return [];
   return playersOf(G.user).filter(p=>p.draft&&p.draft.tid===G.user&&p.draft.y===G.year-1&&!p.ys).sort((a,b)=>(a.draft.rd||0)-(b.draft.rd||0)||(a.draft.no||0)-(b.draft.no||0)); }
 function ibRookieCard(){ const L=ibRookieList(); if(!L.length)return ''; let d=null; try{ d=depth(G.user); }catch(e){}
   const one=new Set(d?[...(d.start||[]),...(d.sp||[]),...(d.pen||[]),...(d.bench||[])].map(p=>p.id):[]);
   const where=p=>{ if(p.isP&&rpPlanOf(G.user,p)==='sp2')return '2군 선발 수업'; return `${one.has(p.id)?'1군':'2군'} ${posLabel(p)}`; };
   const used=cpIds(G.user).length;
-  return `<section class="card ibx-rk"><div class="ui-bar"><h3>올해 지명한 신인 ${L.length}명 합류</h3>${hiI('지난 드래프트에서 뽑은 선수들이 캠프를 앞두고 있습니다. 감독이 정한 자리와 육성 계획을 확인해 보세요. 캠프가 끝나면 이 카드는 사라집니다.')}</div>
+  return `<section class="card ibx-rk"><div class="ui-bar"><h3>올해 지명한 신인 ${L.length}명 합류</h3>${hiI('지난 드래프트에서 뽑은 선수들이 캠프를 앞두고 있습니다. 감독이 정한 자리와 육성 계획을 확인해 보세요. 캠프가 끝나면 이 카드는 사라집니다.')}<button type="button" class="btn small" style="margin-left:auto" data-a="rkHide" aria-label="신인 합류 카드 닫기">닫기</button></div>
     <ul class="ibx-rk-l">${L.map(p=>`<li><button class="lnk" data-a="player" data-v="${p.id}"><b>${esc(p.name)}</b></button><span class="small muted">${p.draft.rd?p.draft.rd+'라운드':'1차'} · ${esc(where(p))}${p.tw&&p.tw.m==='two'?' · 이도류':''}</span><button class="btn small" data-a="rkDev" data-v="${p.id}">육성 보기</button></li>`).join('')}</ul>
     <p class="small muted">핵심 유망주 지정 ${used}/${CP_N}자리 사용</p></section>`; }
 function inboxView(){

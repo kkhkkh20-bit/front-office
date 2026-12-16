@@ -20,7 +20,7 @@ function ovgmPickClubs(lg){
     lg==='NPB'?'1라운드에 같은 선수를 지명한 구단끼리 추첨합니다.':'지난 시즌 승률이 낮은 구단부터 지명합니다.';
   const item=c=>`<button type="button" class="ov-club-entry" data-a="ovgmPickClub" data-v="${lg}:${c}">
     <b>${ovBadge(lg,c,28)} ${esc(ovgmNameAtStart(lg,c))}</b>
-    <span>${esc(OVL_D[lg][OVL_C[lg][c][2]])}${lg==='AAA'?' · '+esc(OVL_C.MLB[c][1])+' 산하':''}</span>
+    <span>${esc(OVL_D[lg][OVL_C[lg][c][2]])}${lg==='AAA'?' · '+esc(ovlNick('MLB',c))+' 산하':''}</span>
     <small>단장으로 취임 ›</small></button>`;
   return `<header class="ui-bar"><h2>${esc(lgName(lg))} · ${OVL_C[lg].length}개 구단</h2></header>
     <p class="small">${esc(OVL_HELP[lg])}</p>
