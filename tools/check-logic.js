@@ -42214,6 +42214,35 @@ T('[12-16 은퇴 기록] 옛 보관 기록(칸 없음·퓨처스 없음)과 이�
 });
 T('[12-16 코치 마무리캠프 합류] 시즌 뒤 계약한 코치는 11월 5일부터 지도하고 연봉은 다음 시즌부터 [코치근무검수]',()=>{fresh();for(const tid of [G.user,otherT()]){const c=G.coach[tid].fp;c.cs=G.year+1;delete c.jy;G.day=KD(11,4);ok(!coachActiveNow(c)&&effC(c,tid,'dv')===45,'캠프 전 합류: '+tid);G.day=KD(11,5);ok(coachActiveNow(c),'캠프 첫날 합류 안 함: '+tid);ok(staffPending(c),'연봉 시작이 앞당겨짐: '+tid);}const far=G.coach[G.user].fm;far.cs=G.year+2;delete far.jy;ok(!coachActiveNow(far),'2년 뒤 계약 코치가 일함');const c=G.coach[G.user].fp,wb=WORLD_BUILD;WORLD_BUILD=1;try{ok(!coachActiveNow(c),'세계 생성 중 조기 합류');}finally{WORLD_BUILD=wb;}});
 T('[12-16 전 구단 우승] 신생 구단은 세지 않고 원년 구단만 센다',()=>{fresh();const A=ACH.find(a=>a.id==='allTeams'),T={titles:{}};const base=G.teams.map(t=>t.id);for(const id of base)T.titles[id]=[G.year];ok(A.p(T)[0]===base.length&&A.p(T)[1]===base.length,'원년 구단 모두 우승을 못 셈');const nt={...G.teams[0],id:G.teams.length,born:G.year+1};G.teams.push(nt);try{ok(A.p(T)[1]===base.length,'신생 구단이 목표에 들어감: '+A.p(T)[1]);T.titles[nt.id]=[G.year];ok(A.p(T)[0]===base.length,'신생 구단 우승을 셈');}finally{G.teams.pop();}});
+T('[12-16 고교 시작] 고교 리그로 시작하면 고른 학교 운영 이사, 세계는 프로 시작과 같고 겨울 모집·새해 입학·봄 주말리그가 돌며 프로 제의로 옮길 수 있다',()=>{
+  const proj=()=>JSON.stringify([Object.values(G.players).map(p=>{const{mor,rh,rm,...q}=p;return q;}),G.teams.map(t=>[t.id,t.code,t.cash,t.pop,t.expW]),Object.keys(G.schools||{})]); /* mor, rh, rm: drawn/snapshotted at a pro appointment (claimTeam), as in the overseas start */
+  scnWorld();__seed(1216);claimTeam(3,0);const pro=proj();
+  ok(!G.unemp&&!G.hsDir&&G.user===3&&userRole()==='pro','프로 리그(기본) 시작은 그대로 구단 단장');
+  scnWorld();__seed(1216);claimTeam(0,0,'hs');
+  ok(proj()===pro,'세계(구단·선수·학교) 프로 시작과 같음');
+  ok(G.unemp?.k==='hs'&&G.unemp.from==null&&G.myC?.tid==null&&!G.hsDir,'맡은 프로 구단 없음');
+  const rows=hsPickRows(),snap=JSON.stringify(G.schools);ok(rows.length===Object.keys(G.schools).length&&rows.every(r=>r.area&&r.lv>0&&Number.isFinite(r.bud)),'학교 목록');
+  hsPickRows();ok(JSON.stringify(G.schools)===snap,'목록은 읽기만');
+  const n=rows[Math.floor(rows.length/2)].n;
+  ok(hsStartBegin(n)!=='','단장 소개 전에는 부임하지 않음');
+  G.gmP={name:'김고교',age:40,y0:G.year,bg:'corp'};G.startY=G.year;G.guideY=G.year+1;
+  const c0=__rngCalls();ok(hsStartBegin(n)==='','부임');ok(__rngCalls()===c0,'부임은 주 난수를 쓰지 않음');
+  const J=G.hsDir;ok(J?.n===n&&userRole()==='hs'&&!!G.unemp&&G.gmP.bgDone,'그 학교 운영 이사');
+  ok(hsStartBegin(rows[0].n)!==''&&G.hsDir.n===n,'두 번 부임하지 않음');
+  ok(G.mail.some(m=>m.subj===n+' 야구부 운영 이사로 모십니다'),'학교 환영 소식');
+  ok(proRoleWhy()!=='','프로 구단 업무는 막힘');
+  const step=()=>{G.live=null;G.res=null;G.stops=[];G.matchAwait=null;for(const e of (G.evs||[]))if(!e.done)try{evPick(e.id,e.def??0,true);}catch(x){e.done=true;}const d=G.day;advance('day');return G.day!==d;};
+  const Y=G.year;let k=0;while(G.year===Y&&k++<90)ok(step(),'진행 '+dmd(G.day));
+  k=0;while(J.yIn!==Y+1&&k++<3)ok(step(),'진행 '+dmd(G.day));
+  ok(G.year===Y+1&&G.hsDir===J&&J.yIn===Y+1,'새해까지 운영 이사 '+JSON.stringify([dmd(G.day),J.yIn]));
+  ok(J.msH?.y===Y+1,'겨울 중학생 모집과 입학 '+JSON.stringify(J.msH||null));
+  k=0;const lg=()=>{const r=G.amL&&G.amL.y===G.year?hsDirRec(G.amL,n):null;return r?r[0]+r[1]+(r[2]||0):0;};
+  while(lg()<2&&k++<140)ok(step(),'진행 '+dmd(G.day));
+  ok(lg()>=2&&G.hsDir===J,'봄 주말리그 경기 '+dmd(G.day));
+  const j=jobOffer(otherT(),false);ok(j&&!j.hid,'프로 구단 제의');
+  const r=jobAnswer(jobRef(j),true);ok(/취임했습니다/.test(r)&&!G.unemp&&!G.hsDir&&G.user===j.tid&&userRole()==='pro','제의를 받아 프로 단장으로 '+r);
+  ok((G.hsdHist||[]).some(h=>h.n===n&&h.why==='pro'),'학교 이력');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;

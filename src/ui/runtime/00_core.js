@@ -227,6 +227,7 @@ function slotIsLive(n,m){
 function setActive(n){ const m=meta(); m.active=n; return setMeta(m); } /* 목록을 새로 읽어 활성 번호만 바꾼다(검수 11-09 #4: 예전에 읽은 목록 전체를 다시 써 다른 탭 판번호를 되돌림) */
 function slotClubName(g){
   const j=g.unemp&&g.ovgm?.job;
+  if(g.unemp&&g.hsDir?.n&&!j)return g.hsDir.n+' 야구부'; /* 12-16 HS director (HS start or after leaving a club) */
   if(!j||!ovgmValid(j.lg,j.c))return g.unemp?.k==='overseas'?'자유 계약 단장':'';
   return g.rsIntl?.clubs?.[j.lg]?.[j.c]||OVL_C[j.lg][j.c].slice(0,2).join(' ');
 }
