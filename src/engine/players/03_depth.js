@@ -50,7 +50,7 @@ let PS_ENTRY_FORCE=0; /* cafe 12-09: psFallbackGame lifts the mid-series entry l
 function psEntryOpen(tid){ if(PS_ENTRY_FORCE>0)return true; if(WORLD_BUILD>0||period()!=='post'||!G.ps||G.ps.done)return null; const s=G.ps.cur; return !(s&&(s.hi===tid||s.lo===tid)&&s.gi>0); }
 function psEntryLockWhy(tid,p,up){ if(psEntryOpen(tid)!==false)return ''; /* KBO 리그 규정: 포스트시즌 엔트리에 등록된 선수는 해당 결정전이 끝날 때까지 말소할 수 없다(부상 예외 없음, owner 11-27) */
   return `${ROUNDK[G.ps.cur.round]} 도중에는 엔트리를 바꿀 수 없습니다(KBO 규정: 부상 선수도 시리즈가 끝날 때까지 말소 불가). 시리즈가 끝나면 다음 시리즈 시작 전까지 다시 바꿀 수 있습니다.`; }
-const entryEligible=(p,day=G.day)=>psOk(p)&&!p.ys&&!(p.isP&&rpPlanOf(p.team,p)==='sp2')&&healthyAt(p,day)&&!(p.joinY>G.year)&&(p.e1||p.downDay==null||day-p.downDay>=10||psEntryOpen(p.team)===true);
+const entryEligible=(p,day=G.day)=>psOk(p)&&!p.ys&&!(p.cv&&p.cv.ad>day)&&!(p.isP&&rpPlanOf(p.team,p)==='sp2')&&healthyAt(p,day)&&!(p.joinY>G.year)&&(p.e1||p.downDay==null||day-p.downDay>=10||psEntryOpen(p.team)===true);
 const canUp=p=>!p.e1&&!isAway(p)&&entryEligible(p);
 /* 성적 보기(11-12, AI도 유저처럼 1·2군을 성적으로 돌린다): 감독은 능력치만이 아니라 올해 기록도 본다.
    11-12 첫 판(2군 호성적 +2.5·1군 부진 -2 고정)은 작은 표본에 크게 흔들려 껐다. 안정화(11-14): 표본만큼만 믿는 보조 기준으로 다시 켠다.
@@ -152,7 +152,7 @@ function entryShapeFix(tid,PS,v,moves){ if(WORLD_BUILD>0)return 0; let n=0;
     if(!out||!inn)break; out.e1=false; out.downDay=G.day; inn.e1=true; inn.upDay=G.day; n++; moves.push(`${out.name} 말소 · ${inn.name} 콜업(${why}${futLn(inn)})`); }
   return n; }
 function entryManage(tid,weekly,quiet){ if(!entryOn())return; if(psEntryOpen(tid)===false)return; /* KBO: no entry change mid-series, AI and user alike (owner 11-27) */ const lim=entryLimit(); const lean=teamLean(tid); const VM=[new Map(),new Map()]; const v=p=>{ const M=VM[p.e1?1:0]; let x=M.get(p.id); if(x===undefined){ x=entryVal(tid,p,lean); M.set(p.id,x); } return x; }; /* 성능: 기용 점수는 한 번 호출 안에서 선수·1군 여부마다 한 번만(entryVal이 1군 여부를 본다) */ const PS=playersOf(tid); /* 이 안에서는 소속이 바뀌지 않는다: 명단은 한 번만 */ const moves=[];
-  for(const p of PS)if(p.e1&&(p.injOut>3||p.ys||p.hold||p.susp>G.day||p.boy>G.day||(p.isP&&rpPlanOf(tid,p)==='sp2')||!psOk(p))){ p.e1=false; p.downDay=G.day; moves.push(`${p.name} 말소(${p.injOut>3?'부상':p.ys?'육성':p.boy>G.day?'훈련 불참':p.hold?'연봉 미계약':p.susp>G.day?'출장 정지':!psOk(p)?'포스트시즌 등록 마감 뒤 영입':'2군 선발 수업'})`); } /* 미계약·출장 정지 선수가 1군 자리를 차지하지 않게(검수 11-07) */
+  for(const p of PS)if(p.e1&&(p.injOut>3||p.ys||cvAdapt(p)||p.hold||p.susp>G.day||p.boy>G.day||(p.isP&&rpPlanOf(tid,p)==='sp2')||!psOk(p))){ p.e1=false; p.downDay=G.day; moves.push(`${p.name} 말소(${p.injOut>3?'부상':p.ys?'육성':cvAdapt(p)?'전향 적응':p.boy>G.day?'훈련 불참':p.hold?'연봉 미계약':p.susp>G.day?'출장 정지':!psOk(p)?'포스트시즌 등록 마감 뒤 영입':'2군 선발 수업'})`); } /* 미계약·출장 정지 선수가 1군 자리를 차지하지 않게(검수 11-07) */
   let ent=PS.filter(p=>p.e1);
   if(ent.length>lim){ const d=depth(tid); const core=new Set([...d.start,...d.sp,...d.pen.slice(0,4)].map(p=>p.id)); ent.filter(p=>!core.has(p.id)&&!(isC(p)&&cN(ent)<=2)).sort((a,b)=>v(a)-v(b)).slice(0,ent.length-lim).forEach(p=>{p.e1=false;p.downDay=G.day;moves.push(`${p.name} 말소(엔트리 인원 초과 · 기용 순위 낮음)`);}); ent=PS.filter(p=>p.e1); }
   /* 건강한 야수가 9명이 안 되면 다친 야수를 2군의 건강한 야수로 바꾼다: 8인 타순 경기 방지(검수 11-09zh) */

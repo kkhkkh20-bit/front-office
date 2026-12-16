@@ -14281,26 +14281,30 @@ T('[구단주 11-27 단장 사비 2] 아카데미·장비 기부·격려금·비
   const r1=G.rep,f1=G.pr.fan,o1=JSON.stringify(G.cowatch||null),tr1=t.trust; for(const k of Object.keys(PL_COLL))personalCollect(k); ok(Object.keys(S.coll).length===5&&G.rep===r1&&G.pr.fan===f1&&t.trust===tr1&&JSON.stringify(G.cowatch||null)===o1,'소장품이 효과를 냄'); ok(/이미/.test(personalCollect('jet')),'소장품 두 번');
   ok(__rngCalls()===c0,'새 사비 쓰기가 주 난수를 씀'); ok(t.cash===cash0,'구단 현금이 움직임');
   G.day=KD(11,20); const g=period(); if(g==='off'){ S.tourY=null; const tx=personalTour('mlb4'); ok(S.trip&&S.trip.to-S.trip.from===28,'4주 연수 '+tx); } });
+/* 12-16 투타 전향 helpers: a player with no 1군 place for two years and stalled growth (the case where a change is wanted) */
+const CVS1216={ stuck(p){ p.hist=(p.hist||[]).filter(h=>!(h.lvl==='1군'&&+h.y>=G.year-1)); p.age=25; p.pot=Math.round((ovr(p)+1)*10)/10; p.mor=60; p.draft={y:G.year-5}; delete p.mil; return p; },
+  dom:(f)=>Object.values(G.players).filter(p=>p&&p.team!=null&&!p.prospect&&!p.retired&&!p.foreign&&!p.tw&&f(p)) };
 const TW1127=(p,o)=>{ o=o||{}; const bat=!p.isP; const r=bat?{stf:o.v??60,ctl:o.v??60,sta:o.v??55}:{con:o.v??60,pow:o.v??60,eye:o.v??55,spd:55,def:48,vit:55}; p.tw={m:o.m||'am',r,pot:o.pot??66,potB:o.v??60,pos:bat?null:'RF',y0:G.year,hist:[]}; if(o.m==='two'||o.m==='one')p.tw.ch={y:G.year,d:G.day,c:o.m==='two'?'two':p.isP?'P':'B',by:'gm'}; twReg(p); return p; };
 T('[이도류 11-27] 새 게임 세계·첫 처리일 전 드래프트 클래스에는 투타겸업이 없고, 생성은 선수별 시드라 주 난수를 쓰지 않는다 [이도류1127]',()=>{ fresh(); ok(!(G.twIds||[]).length&&!Object.values(G.players).some(p=>p.tw),'새 게임에 투타겸업 선수');
   const a0=G.aiTruth; G.aiTruth=0; ok(twGenClass(G.draftClass)===0,'첫 처리일 전 생성'); G.aiTruth=1; const c0=__rngCalls(); const n=twGenClass(G.draftClass); ok(__rngCalls()===c0,'생성이 주 난수를 씀'); G.aiTruth=a0;
   ok(n>=1&&n<=20,'한 클래스 투타겸업 수 '+n); for(const id of G.twIds){ const p=G.players[id], T=p.tw; ok(T.m==='am'&&p.prospect,'아마 상태'); const K=p.isP?['con','pow','eye','spd','def','vit']:['stf','ctl','sta']; ok(K.every(k=>typeof T.r[k]==='number'&&T.r[k]>=20&&T.r[k]<=80)&&Object.keys(T.r).length===K.length,'다른 쪽 능력 키 '+JSON.stringify(T.r)); ok(T.pot>=twOvr2(p)-.01,'잠재력<현재'); ok(posLabel(p).endsWith('·투타겸업'),'꼬리표 '+posLabel(p)); if(p.isP)ok(!!POSK[T.pos],'타자 포지션'); } });
-T('[이도류 11-27] 진로는 같은 규칙: AI는 입단 다음 날 twRule대로, 우리 구단은 결정 메일(투수·타자·이도류)과 기한 뒤 추천대로. 판정은 주 난수를 쓰지 않는다 [이도류1127]',()=>{ fresh(); simTo(()=>G.aiTruth&&G.day>=G.cal.open-20); ok(G.aiTruth,'준비');
+T('[이도류 11-27] 진로는 같은 규칙: AI는 입단 다음 날 선수 희망대로(무리면 twRule), 우리 구단은 결정 메일(투수·타자·이도류)과 기한 뒤 선수 희망대로. 판정은 주 난수를 쓰지 않는다 [이도류1127]',()=>{ fresh(); simTo(()=>G.aiTruth&&G.day>=G.cal.open-20); ok(G.aiTruth,'준비');
   const mk=(tid,isP,vP,vB)=>{ const p=newPlayer({age:19,base:45,pot:60,isP}); p.team=tid; p.prospect=false; TW1127(p,{v:isP?vB:vP,pot:(isP?vB:vP)+6}); p.pot=(isP?vP:vB)+6; return p; };
   const ai=G.teams.find(t=>t.id!==G.user).id; const a=mk(ai,true,60,40), b=mk(ai,true,40,60), c=mk(ai,true,62,61), u=mk(G.user,true,62,61);
   ok(twRule(a)==='P'&&twRule(b)==='B'&&twRule(c)==='two','규칙 '+[twRule(a),twRule(b),twRule(c)]); const lo=mk(ai,true,45,45); ok(twRule(lo)!=='two','양쪽 평범하면 이도류 아님');
-  const c0=__rngCalls(); twDaily(); ok(__rngCalls()===c0,'진로 판정이 주 난수를 씀');
-  ok(a.tw.m==='one'&&a.isP&&b.tw.m==='one'&&!b.isP&&POSK[b.pos]&&c.tw.m==='two'&&c.isP,'AI 결정 '+[a.tw.m,b.tw.m,b.isP,c.tw.m]); ok(b.tw.r.stf!=null&&b.r.con!=null&&!b.delivery,'타자 전향 능력 교환'); ok(posLabel(c).endsWith('·이도류'),'이도류 꼬리표');
+  c.tw.want='two'; /* owner 12-16: c wishes 이도류 and is elite, so the AI agrees (twAiPick) */ const c0=__rngCalls(); twDaily(); ok(__rngCalls()===c0,'진로 판정이 주 난수를 씀');
+  /* old→new owner 12-16: AI clubs follow the player's wish (twWant) unless it is unworkable (twAiPick); c (62/61) may wish one side */
+  ok(a.tw.m==='one'&&a.isP&&b.tw.m==='one'&&!b.isP&&POSK[b.pos]&&c.tw.m==='two'&&c.isP&&c.tw.ch.c===twAiPick(c),'AI 결정 '+[a.tw.m,b.tw.m,b.isP,c.tw.m,c.tw.want]); ok(b.tw.r.stf!=null&&b.r.con!=null&&!b.delivery,'타자 전향 능력 교환'); ok(posLabel(c).endsWith('·이도류'),'이도류 꼬리표');
   ok(u.tw.m==='pend'&&u.tw.ask&&u.tw.ask.rec==='two','우리 구단은 결정 대기 '+u.tw.m); const m=G.mail.find(x=>x.id===u.tw.ask.mid); ok(m&&m.acts.length===3&&m.acts.every(x=>x.a==='twPick'),'결정 메일 버튼');
-  G.day=u.tw.ask.exp+1; twDaily(); ok(u.tw.m==='two'&&u.tw.ch.by==='auto'&&!(m.acts||[]).length,'기한 뒤 추천대로 '+u.tw.m); });
+  const uw=u.tw.ask.want; G.day=u.tw.ask.exp+1; twDaily(); ok(twCur(u)===uw&&u.tw.ch.by==='auto'&&!(m.acts||[]).length,'기한 뒤 선수 희망대로 '+u.tw.m); /* old→new owner 12-16: the default is the player's wish, not the scouts' pick */ });
 T('[이도류 11-27] 진로 교환은 능력·기록 소속을 지키며 고참의 첫 전환도 저장·연도 변경 뒤에는 되돌릴 수 없다 [이도류1127]',()=>{ fresh(); const p=playersOf(G.user).find(q=>q.isP&&q.age<=23)||playersOf(G.user).find(q=>q.isP); TW1127(p,{m:'one'}); const r0=JSON.stringify(p.r), t0=JSON.stringify(p.tw.r), H=p.hist.map(h=>h.y+':'+h.t+':'+h.lvl).sort().join();
   twSwap(p); ok(!p.isP&&p.r.con!=null&&p.tw.r.stf!=null&&POSK[p.pos],'투수→타자'); ok(p.hist.map(h=>h.y+':'+h.t+':'+h.lvl).sort().join()===H,'소속 기록 줄 유지'); ok(p.hist.every(h=>h.outs==null),'타자 기록 줄 형식');
   twSwap(p); ok(p.isP&&JSON.stringify(p.r)===r0&&JSON.stringify(p.tw.r)===t0&&!!p.delivery,'되돌리기');
-  /* old→new 12-13: age/season limits replaced by a career limit. Verify the lock after the save crosses a year. */
-  p.age=27; p.tw.ch.y=G.year-6; G.day=G.cal.end+20; ok(period()==='off'&&twCanSwitch(p),'비시즌 27세 첫 전환 가능'); p.team=G.user;
-  ok(twSwitch(p.id,'B').includes('타자')&&!p.isP&&p.tw.sw===G.year,'고참 첫 전환'); ok(!twCanSwitch(p),'한 번만');
-  const q=G.players[p.id]=JSON.parse(JSON.stringify(p)); G.year++; q.age++; const before=JSON.stringify(q);
-  ok(!twCanSwitch(q)&&!twSwTo(q).length&&/한 번만/.test(twSwitch(q.id,'P'))&&JSON.stringify(q)===before,'다음 해 저장에 전환 잠금 유지'); });
+  /* old→new owner 12-16: the 12-13 one-switch lock became the player's own will (47c cvWill): a player who switched does not want to go back, across saves and years */
+  p.age=27; p.tw.ch.y=G.year-6; G.day=G.cal.end+20; ok(period()==='off'&&twCanSwitch(p),'비시즌 27세 전환 권유 가능'); p.team=G.user; CVS1216.stuck(p); p.age=27; p.tw.want='B';
+  ok(twSwitch(p.id,'B').includes('타자')&&!p.isP&&p.tw.sw===G.year,'고참 첫 전환 '+cvWill(p,'B').s);
+  const q=G.players[p.id]=JSON.parse(JSON.stringify(p)); G.year++; q.age++; delete q.cvT; const before=JSON.stringify(q);
+  ok(twCanSwitch(q)&&cvWill(q,'P').why==='set'&&/다 걸었/.test(twSwitch(q.id,'P'))&&!q.isP&&JSON.stringify(Object.assign({},q,{mor:0,cvT:0}))===JSON.stringify(Object.assign(JSON.parse(before),{mor:0,cvT:0})),'다음 해 저장에도 되돌리기를 원하지 않음'); });
 T('[이도류 11-27] 같은 난수에서 주 능력 상승은 한쪽 선수의 75%, 반대쪽 성장과 전념 선수의 쇠퇴를 실측한다 [이도류1127]',()=>{ fresh(); G.aiTruth=1; const base=playersOf(G.user).filter(q=>q.isP&&q.age<=21).sort((x,y)=>(y.pot-ovr(y))-(x.pot-ovr(x)))[0]||playersOf(G.user).find(q=>q.isP); base.pot=Math.max(base.pot,ovr(base)+12);
   const run=m=>{ const p=JSON.parse(JSON.stringify(base)); TW1127(p,{m,v:40,pot:62}); const r0={...p.r}, s0=twOvr2(p); G.players[p.id]=p; try{ withRng(777,()=>develop(p)); } finally { G.players[base.id]=base; } return {p,r0,s0}; };
   const A=run('one'), B=run('two'); let pos=0; for(const k in A.p.r){ const da=A.p.r[k]-A.r0[k], db=B.p.r[k]-B.r0[k]; if(da>.15){ pos++; ok(Math.abs(db-da*TW_SPLIT)<=.15,'나눠 먹기 '+k+' '+da+' '+db); } }
@@ -27035,10 +27039,10 @@ T('[위임 12-13 load] 드래프트가 열린 채 저장한 게임을 불러와�
   const d0=G.day; advance('day',{skipMatchStop:true}); ok(G.draft.done,'하루 진행 뒤에도 드래프트가 끝나지 않음'); ok(G.day>d0||!blocker(),'진행이 멈춤: '+blocker());
   const mine=G.draft.picks.filter(k=>k.tid===G.user&&k.pid>0); ok(mine.length>0&&mine.every(k=>G.players[k.pid]&&G.players[k.pid].team===G.user),'우리 지명 없음');
   ok(G.mail.some(m=>(m.deleg||[]).includes('draft')),'보고 메일 없음'); });
-T('[이도류 11-27] 진로 교환은 능력·기록 소속을 지키고 두 번 바꾸면 원래대로, 바꾸기는 한 번만(12-13부터 나이·시기 제한 없음) [이도류1127]',()=>{ fresh(); const p=playersOf(G.user).find(q=>q.isP&&q.age<=23)||playersOf(G.user).find(q=>q.isP); TW1127(p,{m:'one'}); const r0=JSON.stringify(p.r), t0=JSON.stringify(p.tw.r), H=p.hist.map(h=>h.y+':'+h.t+':'+h.lvl).sort().join();
+T('[이도류 11-27] 진로 교환은 능력·기록 소속을 지키고 두 번 바꾸면 원래대로, 다시 바꾸기는 선수 의사(12-13 한 번만 → 12-16 횟수 대신 본인 의사, 나이·시기 제한 없음) [이도류1127]',()=>{ fresh(); const p=playersOf(G.user).find(q=>q.isP&&q.age<=23)||playersOf(G.user).find(q=>q.isP); TW1127(p,{m:'one'}); const r0=JSON.stringify(p.r), t0=JSON.stringify(p.tw.r), H=p.hist.map(h=>h.y+':'+h.t+':'+h.lvl).sort().join();
   twSwap(p); ok(!p.isP&&p.r.con!=null&&p.tw.r.stf!=null&&POSK[p.pos],'투수→타자'); ok(p.hist.map(h=>h.y+':'+h.t+':'+h.lvl).sort().join()===H,'소속 기록 줄 유지'); ok(p.hist.every(h=>h.outs==null),'타자 기록 줄 형식');
   twSwap(p); ok(p.isP&&JSON.stringify(p.r)===r0&&JSON.stringify(p.tw.r)===t0&&!!p.delivery,'되돌리기');
-  p.age=22; G.day=G.cal.end+20; ok(period()==='off'&&twCanSwitch(p),'비시즌 22세 전환 가능'); p.team=G.user; ok(twSwitch(p.id,'B').includes('타자'),'전환'); ok(!twCanSwitch(p),'한 번만'); p.age=27; p.tw.sw=null; G.day=G.cal.open+30; ok(twCanSwitch(p),'나이·시즌 제한 없음'); /* old→new (owner 12-13): the 24-and-under / off-season limit became one conversion any day */ });
+  p.age=22; G.day=G.cal.end+20; ok(period()==='off'&&twCanSwitch(p),'비시즌 22세 전환 가능'); p.team=G.user; CVS1216.stuck(p); p.age=22; p.tw.want='B'; ok(twSwitch(p.id,'B').includes('타자'),'전환 '+cvWill(p,'B').s); ok(cvWill(p,'P').why==='set','되돌림 희망 '+JSON.stringify(cvWill(p,'P'))); p.age=27; G.day=G.cal.open+30; ok(twCanSwitch(p),'나이·시즌 제한 없음'); /* old→new (owner 12-13): the 24-and-under / off-season limit became one conversion any day; owner 12-16: no count, the player's will */ });
 T('[이도류 11-27] 이도류는 성장을 나눠 먹는다: 같은 난수에서 주 능력 상승은 한쪽 선수의 TW_SPLIT(12-13부터 75%), 다른 쪽도 크며, 한쪽만 하면 다른 쪽은 녹슨다 [이도류1127]',()=>{ fresh(); G.aiTruth=1; const base=playersOf(G.user).filter(q=>q.isP&&q.age<=21).sort((x,y)=>(y.pot-ovr(y))-(x.pot-ovr(x)))[0]||playersOf(G.user).find(q=>q.isP); base.pot=Math.max(base.pot,ovr(base)+12);
   const run=m=>{ const p=JSON.parse(JSON.stringify(base)); TW1127(p,{m,v:40,pot:62}); const r0={...p.r}, s0=twOvr2(p); G.players[p.id]=p; try{ withRng(777,()=>develop(p)); } finally { G.players[base.id]=base; } return {p,r0,s0}; };
   const A=run('one'), B=run('two'); let pos=0; for(const k in A.p.r){ const da=A.p.r[k]-A.r0[k], db=B.p.r[k]-B.r0[k]; if(da>.15){ pos++; ok(Math.abs(db-da*TW_SPLIT)<=.15,'나눠 먹기 '+k+' '+da+' '+db); } }
@@ -27048,16 +27052,17 @@ T('[이도류 12-13] 투타겸업은 현재·잠재력 모두 높은 특급 아�
   const el=G.draftClass.map(id=>G.players[id]).filter(p=>p&&p.prospect&&ovr(p)>=TW_GEN_OVR&&p.pot>=TW_GEN_POT).length; ok(n<=el,'특급 후보보다 많음 '+n+'/'+el);
   for(const id of G.twIds||[]){ const p=G.players[id]; ok(ovr(p)>=TW_GEN_OVR&&p.pot>=TW_GEN_POT,'특급이 아닌 투타겸업 '+ovr(p).toFixed(1)+'/'+p.pot); ok(p.tw.pot>=p.pot-12,'다른 쪽 잠재력이 너무 낮음 '+p.tw.pot+'/'+p.pot); }
   const p=G.draftClass.map(id=>G.players[id]).find(q=>q&&q.prospect&&!q.tw&&!q.foreign&&q.isP); p.pot=TW_GEN_POT-.1; ok(twGenClass([p.id])===0&&!p.tw,'잠재력 미달인데 생성'); });
-T('[이도류 12-13] 투수·타자 전환은 시즌 중에도 한 번, 되돌릴 수 없고 이도류로는 못 간다. AI도 같은 규칙(1월 10일 twRule) [이도류1213]',()=>{ fresh(); simTo(()=>period()==='season'&&G.day>=G.cal.open+5); G.aiTruth=1;
-  const d=depth(G.user), p=d.sp[d.sp.length-1]; TW1127(p,{m:'two',v:62,pot:66}); ok(twCanSwitch(p)&&twSwTo(p).join()==='P,B','이도류 전환 대상 '+twSwTo(p));
-  ok(/투수나 타자/.test(twSwitch(p.id,'two')),'이도류로 전환됨'); const c0=__rngCalls(); ok(twSwitch(p.id,'B').includes('타자'),'시즌 중 전환'); ok(__rngCalls()===c0,'전환이 주 난수를 씀');
-  ok(!p.isP&&p.tw.m==='one'&&p.tw.sw===G.year&&!twCanSwitch(p)&&!twSwTo(p).length,'전환 상태 '+JSON.stringify([p.isP,p.tw.m,p.tw.sw]));
-  ok(/한 번만/.test(twSwitch(p.id,'P'))&&!p.isP,'되돌리기 허용됨'); ok(!depth(G.user).sp.includes(p),'타자가 선발진에 남음');
+T('[이도류 12-13] 투수·타자 전환은 시즌 중에도 되고 이도류로 다시 권할 수 없는 지금 진로는 거른다. 12-16부터 횟수 대신 본인 의사(한 번 바꾸면 되돌리기를 원하지 않음). AI도 같은 규칙(1월 10일 twRule 권유) [이도류1213]',()=>{ fresh(); simTo(()=>period()==='season'&&G.day>=G.cal.open+5); G.aiTruth=1;
+  /* old→new owner 12-16: the one-switch lock (T.sw) became the player's will (47c cvWill): the GM suggests, the player decides, a switched player does not want to go back */
+  const d=depth(G.user), p=d.sp[d.sp.length-1]; TW1127(p,{m:'two',v:62,pot:66}); ok(twCanSwitch(p)&&twSwTo(p).includes('P')&&twSwTo(p).includes('B')&&!twSwTo(p).includes('two'),'이도류 전환 대상 '+twSwTo(p));
+  ok(/같은 진로/.test(twSwitch(p.id,'two')),'이도류로 전환됨'); CVS1216.stuck(p); p.tw.want='B'; const c0=__rngCalls(); ok(twSwitch(p.id,'B').includes('타자'),'시즌 중 전환 '+JSON.stringify(cvWill(p,'B'))); ok(__rngCalls()===c0,'전환이 주 난수를 씀');
+  ok(!p.isP&&p.tw.m==='one'&&p.tw.sw===G.year&&twCanSwitch(p),'전환 상태 '+JSON.stringify([p.isP,p.tw.m,p.tw.sw]));
+  ok(/다 걸었/.test(twSwitch(p.id,'P'))&&!p.isP&&cvWill(p,'P').why==='set','되돌리기를 원함'); ok(!depth(G.user).sp.includes(p),'타자가 선발진에 남음');
   simTo(()=>G.day>=G.cal.open+12); ok(!p.isP&&p.r.con!=null,'며칠 뒤 상태');
-  const ai=G.teams.find(t=>t.id!==G.user).id, q=playersOf(ai).find(x=>x.isP&&!x.foreign&&!x.tw); TW1127(q,{m:'one',v:70,pot:74}); q.pot=Math.min(q.pot,50); ok(twRule(q)==='B','준비: 규칙이 타자');
-  G.day=KD(1,10); twDaily(); ok(!q.isP&&q.tw.sw===G.year&&!twCanSwitch(q),'AI 1월 10일 전환');
-  q.tw.pot=80; q.pot=30; ok(twRule(q)==='P','준비: 규칙이 투수'); /* after the swap q.tw holds the pitching side */ twDaily(); ok(!q.isP,'AI가 두 번 바꿈');
-  const o=playersOf(G.user).find(x=>x.isP&&!x.tw&&!x.foreign); TW1127(o,{m:'one'}); o.tw.sw=G.year-2; ok(!twCanSwitch(o)&&/한 번만/.test(twSwitch(o.id,'B')),'옛 저장에서 이미 바꾼 선수'); });
+  const ai=G.teams.find(t=>t.id!==G.user).id, q=playersOf(ai).find(x=>x.isP&&!x.foreign&&!x.tw); TW1127(q,{m:'one',v:70,pot:74}); CVS1216.stuck(q); q.pot=Math.min(q.pot,50); q.tw.want='B'; ok(twRule(q)==='B','준비: 규칙이 타자');
+  G.day=KD(1,10); twDaily(); ok(!q.isP&&q.tw.sw===G.year&&q.cv&&q.cv.by==='ai','AI 1월 10일 전환 '+JSON.stringify(cvWill(q,'B')));
+  q.tw.pot=80; q.pot=30; ok(twRule(q)==='P','준비: 규칙이 투수'); /* after the swap q.tw holds the pitching side */ twDaily(); ok(!q.isP,'AI가 두 번 바꿈'); G.year++; delete q.cvT; G.day=KD(1,10); twDaily(); ok(!q.isP,'다음 해 AI가 되돌림');
+  const o=playersOf(G.user).find(x=>x.isP&&!x.tw&&!x.foreign); TW1127(o,{m:'one'}); o.tw.sw=G.year-2; CVS1216.stuck(o); o.tw.want='B'; ok(twCanSwitch(o)&&cvWill(o,'B').why==='set'&&/다 걸었/.test(twSwitch(o.id,'B'))&&o.isP,'옛 저장에서 이미 바꾼 선수'); });
 T('[cafe-1213] 남색 모자·회색 배경 사진: 구단 색을 바꿔도 얼굴·배경은 그대로, 모자만 새 색. 올린 로고는 사진 캐시 열쇠를 바꾸고 모자 문양 자리를 찾는다 [로고1213]',()=>{
   const F=eval(globalThis.__capSrc()), n=64, cap=[37,42,61], skin='[205,160,130]', bg=[118,118,124];
   /* old: the navy cap's chroma matched the grey backdrop, the fill ran into it and the per-row fill painted the whole face blue (cafe 12-13 김응삼) */
@@ -42876,6 +42881,63 @@ T('[12-16 에디터 트레이드] 아무 두 구단(AI끼리·우리 구단) 선
   { const q=proposeTrade(B,[],[z.id]); ok(!q.ok,'일반 트레이드로 보호 선수를 데려옴'); }
 });
 T('[12-16 신생 연고] 목록 밖 도시(용인·화성·평택·세종)에 창단한 구단도 연고 권역이 있어 1차 지명을 받는다',()=>{ fresh(); const t=G.teams[0], c0=t.city, rng=__rngCalls(); try{ for(const [c,k] of [['세종','충청'],['용인','인천·경기'],['평택','인천·경기'],['화성','인천·경기']]){ t.city=c; ok(teamArea(0)===k,c+' 권역 '+teamArea(0)); ok(terrAny(0),c+' 1차 지명 대상'); } t.city=c0; ok(teamArea(0)!=null,'기존 구단 그대로'); ok(__rngCalls()===rng,'본 난수 그대로'); } finally{ t.city=c0; } });
+T('[12-16 투타 전향] 고교 겸업 기록은 선수 id 고정(투수 약 3할, 야수 일부), 반대쪽 고교 기록 줄이 보이고 새 세계·기존 기록·본 난수는 그대로',()=>{ fresh();
+  const P=Object.values(G.players).filter(p=>p&&!p.foreign&&!p.retired&&!p.tw), sh=isP=>{ const L=P.filter(p=>!!p.isP===isP); return L.filter(p=>cvHs(p)).length/L.length; };
+  ok(sh(true)>.25&&sh(true)<.47,'투수 겸업 비율 '+sh(true).toFixed(2)); ok(sh(false)>.07&&sh(false)<.22,'야수 겸업 비율 '+sh(false).toFixed(2));
+  const H=P.map(cvHs).filter(Boolean), top=H.filter(h=>h.tier>=2).length/H.length, okk=H.filter(h=>h.tier>=1).length/H.length; ok(top>.08&&top<.25&&okk>.22&&okk<.45,'고교 기록 수준 분포 '+[top,okk].map(x=>x.toFixed(2)));
+  const s0=JSON.stringify(G), c0=__rngCalls(); let n=0; for(const p of P){ const L=cvHsRows(p); if(L.length)n++; for(const r of L)ok(r.y<=G.year&&(r.pa>0||r.outs>0),'고교 줄 '+JSON.stringify(r)); }
+  ok(__rngCalls()===c0,'고교 겸업 기록이 주 난수를 씀'); ok(JSON.stringify(G)===s0,'고교 겸업 기록이 저장 상태를 바꿈'); ok(n>20,'고교 겸업 기록 줄 '+n);
+  const p=P.find(x=>x.isP&&cvHs(x)&&cvHs(x).tier>=2), q=JSON.parse(JSON.stringify(p)); ok(JSON.stringify(cvHs(q))===JSON.stringify(cvHs(p))&&JSON.stringify(cvHsRows(q))===JSON.stringify(cvHsRows(p)),'같은 선수면 같은 기록');
+  const t=cvHsRows(p); ok(t.every(r=>r.pa!=null&&r.ab!=null),'투수의 반대쪽은 타격 기록'); const hs=t.reduce((a,r)=>a+r.h,0)/Math.max(1,t.reduce((a,r)=>a+r.ab,0)); ok(hs>.27,'뛰어남 등급 고교 타율 '+hs.toFixed(3));
+  if(typeof cvRecCard==='function'){ p.team=G.user; const h=cvRecCard(p); ok(/고교 겸업 기록/.test(h)&&/<table/.test(h)&&/코치진: 타자 전향 가능성 있음/.test(h)&&!/\\d+\\.\\d|잠재력 \\d/.test(h.replace(/<table[\\s\\S]*<\\/table>/,'')),'기록 화면 카드 '+h.slice(0,200)); }
+  ok(!cvHs(P.find(x=>x.isP&&!cvHs(x)))&&!cvHsRows(P.find(x=>x.isP&&!cvHs(x))).length,'겸업 안 한 선수는 기록 없음'); if(typeof cvRecCard==='function')ok(cvRecCard(P.find(x=>x.isP&&!cvHs(x)))==='','겸업 안 한 선수는 카드 없음'); });
+T('[12-16 투타 전향] 선수가 원하지 않거나 고교 반대쪽 성적이 없으면 바뀌지 않는다. 정체된 선수는 받아들이고 2군에서 적응, 본 난수 불변',()=>{ fresh(); G.aiTruth=1;
+  const good=CVS1216.dom(p=>p.isP&&cvHs(p)&&cvHs(p).tier>=1&&cvU(p.id,'pride')<.3), none=CVS1216.dom(p=>p.isP&&!cvHs(p)), flat=CVS1216.dom(p=>p.isP&&cvHs(p)&&cvHs(p).tier===0);
+  ok(good.length>=3&&none.length&&flat.length,'준비 '+[good.length,none.length,flat.length]);
+  const c0=__rngCalls(); for(const p of [none[0],flat[0]]){ p.team=G.user; CVS1216.stuck(p); const s=JSON.stringify(p), r=cvMeet(p.id,'B'); ok(/고교 시절 타격 (기록이 없|성적이 평범)/.test(r.sys)&&JSON.stringify(p)===s&&p.isP,'고교 조건 없는데 전향 '+r.sys); ok(!cvTargets(p).filter(t=>!cvElig(p,t)).length,'면담 화제가 뜸'); }
+  const fine=good.find(p=>cvUse(p)>=.8&&ovr(p)>=50)||(()=>{ const p=good[good.length-1]; p.age=26; setOvr(p,55); p.pot=58; p.hist.push(Object.assign({},ZP,{y:G.year-1,t:p.team,lvl:'1군',g:30,gs:30,outs:540})); return p; })(); fine.team=G.user; fine.mor=60; fine.draft={y:G.year-6};
+  ok(cvWill(fine,'B').s<CV_ACC,'잘 풀리는 선수가 전향을 원함 '+cvWill(fine,'B').s); const f0=JSON.stringify(fine), rf=cvMeet(fine.id,'B'); ok(fine.isP&&!fine.cv&&/거절/.test(rf.sys)&&rf.them,'잘 풀리는 선수가 받아들임 '+rf.sys); ok(fine.mor===58,'거절 뒤 기분 '+fine.mor);
+  const p=good[0]; p.team=G.user; CVS1216.stuck(p); const w=cvWill(p,'B'); ok(w.s>=CV_ACC,'정체된 선수가 원하지 않음 '+JSON.stringify(w)); ok(cvTargets(p).includes('B')&&!cvElig(p,'B'),'면담 화제 없음');
+  p.e1=true; const r=cvMeet(p.id,'B'); ok(!p.isP&&p.r.con!=null&&p.tw&&p.tw.r.stf!=null&&p.tw.m==='one'&&POSK[p.pos],'전향 상태 '+JSON.stringify(r)); ok(p.cv&&p.cv.ad>G.day&&p.cv.by==='gm'&&!p.e1&&!entryEligible(p),'2군 적응 '+JSON.stringify(p.cv));
+  ok((p.story||[]).some(s=>/타자 전향/.test(s.t)),'이야기 없음'); ok(__rngCalls()===c0,'전향이 주 난수를 씀'); ok(ovr(p)<=p.pot+.05&&p.pot<=75,'새 쪽 능력 '+[ovr(p),p.pot]);
+  G.day=p.cv.ad+1; ok(entryEligible(p)||!healthyAt(p),'적응 끝난 뒤에도 1군 불가'); });
+T('[12-16 투타 전향] 한 번 바꾼 선수는 되돌리기를 거의 원하지 않는다(횟수 규칙 없이 본인 의사), 잘 풀리는 선수는 원하지 않고 정체되면 원한다',()=>{ fresh(); G.aiTruth=1;
+  const L=CVS1216.dom(p=>p.isP&&cvHs(p)&&cvHs(p).tier>=1).slice(0,40); let conv=0, back=0, fine=0, want=0;
+  for(const p of L){ CVS1216.stuck(p); p.team=G.user; const s=cvWill(p,'B').s; if(s>=CV_SELF)want++; if(s<CV_ACC)continue; cvDo(p,'B','gm'); conv++; ok(cvElig(p,'P')==='','되돌리기를 규칙으로 막음 '+cvElig(p,'P')); const b=cvWill(p,'P'); if(b.s>=CV_ACC)back++; ok(b.why==='set','되돌림 거절 이유 '+b.why); }
+  ok(conv>=5&&back===0,'전향 '+conv+' · 되돌림 희망 '+back); ok(want>0,'정체된 선수 중 먼저 원하는 선수 없음');
+  const q=L.find(p=>p.cv); const r=cvMeet(q.id,'P'); ok(!q.isP&&/다 걸었/.test(r.them||''),'되돌림 권유 대사 '+JSON.stringify(r)); const r2=cvMeet(q.id,'P'); ok(/얼마 전에도/.test(r2.them||'')&&/기분/.test(r2.sys),'같은 해 또 권함 '+JSON.stringify(r2));
+  const R=CVS1216.dom(p=>!p.isP&&cvHs(p)&&cvHs(p).tier>=1&&cvUse(p)>=.8&&ovr(p)>=50); for(const p of R){ if(cvWill(p,'P').s>=CV_ACC)fine++; } ok(R.length>0&&fine===0,'잘 풀리는 주전이 전향을 원함 '+fine+'/'+R.length); });
+T('[12-16 투타 전향] AI 구단도 같은 규칙: 1월 8일 본인 요청·1월 10일 권유, 선수 희망과 고교 조건, 첫 시즌에는 자동 없음, 주 난수 불변',()=>{ fresh(); G.aiTruth=1;
+  const ai=G.teams.find(t=>t.id!==G.user).id, L=CVS1216.dom(p=>p.team!==G.user&&p.isP&&cvHs(p)&&cvHs(p).tier>=2&&cvU(p.id,'pride')<.3);
+  ok(L.length>=2,'준비 '+L.length); const a=L[0], b=L[1]; for(const p of [a,b]){ CVS1216.stuck(p); setOvr(p,42); p.pot=43; } const fine=CVS1216.dom(p=>p.team!==G.user&&p.isP&&cvUse(p)>=.8&&ovr(p)>=50)[0];
+  const sa=cvWill(a,'B').s, ua=JSON.parse(JSON.stringify(a)); ua.team=G.user; G.players[a.id]=ua; const su=cvWill(ua,'B').s; G.players[a.id]=a; ok(sa===su,'우리/AI 희망 계산이 다름 '+[sa,su]);
+  G.day=KD(1,10); const c0=__rngCalls(); const s0=JSON.stringify([a,b]); cvDaily(); ok(JSON.stringify([a,b])===s0&&!G.cvLog,'첫 시즌에 자동 전향');
+  G.startY=G.year-1; cvAiRound(); ok(__rngCalls()===c0,'AI 권유가 주 난수를 씀'); const done=[a,b].filter(p=>p.cv); ok(done.length>=1&&done.every(p=>p.cv.by==='ai'&&!p.isP),'AI 권유 전향 '+JSON.stringify(G.cvLog));
+  ok(!fine||(fine.isP&&!fine.cv),'AI가 잘 풀리는 선수를 바꿈'); ok(Object.values(G.players).filter(p=>p.cv&&p.team!=null&&p.team!==G.user&&p.cv.y===G.year).every(p=>!cvHsOk(p,cvHsSide(p)==='P'?'B':'P')===false),'고교 조건 없는 AI 전향');
+  const byT={}; for(const e of G.cvLog)byT[e.t]=(byT[e.t]||0)+1; ok(Object.values(byT).every(n=>n<=1),'구단당 한 해 권유 1명 '+JSON.stringify(byT));
+  const u=CVS1216.dom(p=>p.team===G.user&&p.isP&&cvHs(p)&&cvHs(p).tier>=1&&cvU(p.id,'pride')<.05&&cvU(p.id,'ask',G.year)<CV_SELF_P)[0]||(()=>{ const x=CVS1216.dom(p=>p.isP&&cvHs(p)&&cvHs(p).tier>=1&&!p.cv&&cvU(p.id,'pride')<.05&&cvU(p.id,'ask',G.year)<CV_SELF_P)[0]; if(x)x.team=G.user; return x; })();
+  if(u){ CVS1216.stuck(u); setOvr(u,42); u.pot=42.5; G.day=KD(1,8); delete u.cvT; ok(cvWill(u).s>=CV_SELF,'요청 준비 '+cvWill(u).s); cvAsks(); ok(u.cvReq&&u.isP&&G.mail.some(m=>m.id===u.cvReq.mid&&m.acts.some(x=>x.a==='cvAns')),'우리 선수 요청 메일'); const m0=u.mor; G.day=u.cvReq.exp+1; cvDaily(); ok(u.isP&&!u.cvReq&&u.mor===m0-4,'기한 뒤 지금처럼'); }
+  else ok(true,'우리 요청 후보 없음'); });
+T('[12-16 투타 전향] 입단 진로는 선수와 합의: 희망대로면 불이익 없음, 반대로 고르면 사기 하락·나중 희망 증가, 이도류 희망 수락·거절, AI도 같은 규칙',()=>{ fresh(); G.aiTruth=1;
+  const L=CVS1216.dom(p=>p.isP&&cvHs(p)&&cvHs(p).tier>=1&&p.age<=24); ok(L.length,'준비'); const p=L[0]; p.team=G.user; p.draft={y:G.year}; p.mor=60; delete p.cvE; const snap=JSON.stringify(p), c0=__rngCalls();
+  const re=()=>{ const q=JSON.parse(snap); G.players[q.id]=q; G.cvReq=[]; return q; };
+  let q=re(); cvEntry(q); const E=q.cvE, w=E.want, m=G.mail.find(x=>x.id===E.mid); ok(E.m==='pend'&&m&&m.acts.length===3&&m.acts.every(x=>x.a==='cvEPick')&&new RegExp('선수 희망: '+CV_CL[w]).test(m.body)&&/스카우트팀 추천/.test(m.body),'입단 메일 '+(m&&m.body.slice(0,120)));
+  ok(/합의/.test(cvEPick(q.id,w))&&q.mor===60&&!q.cvE.mis&&cvCur(q)===w,'희망대로 정했는데 불이익');
+  const o=w==='P'?'B':'P'; q=re(); cvEntry(q); cvEPick(q.id,o); ok(q.mor===60-CV_MIS_MOR&&q.cvE.mis&&cvCur(q)===o,'반대로 정했는데 불이익 없음 '+q.mor);
+  CVS1216.stuck(q); q.draft={y:G.year-4}; const s1=cvWill(q,w).s; q.cvE.want=o; const s0=cvWill(q,w).s; q.cvE.want=w; ok(Math.abs(s1-s0-CV_WISH_W-.2)<1e-6||Math.abs(s1-s0-CV_WISH_W)<1e-6,'희망 쪽 전향 희망 증가 '+[s1,s0]);
+  q=re(); cvEntry(q); G.day=q.cvE.exp+1; cvDaily(); ok(q.cvE.m==='done'&&q.cvE.c===w&&q.cvE.by==='auto','기한 뒤 선수 희망대로');
+  const ai=G.teams.find(t=>t.id!==G.user).id; q=re(); q.team=ai; cvEntry(q); const c=cvEAi(q,{...q.cvE,proj:cvProj(cvHs(q),q.age),pot:JSON.parse(snap).pot}); ok(q.cvE.m==='done'&&q.cvE.by==='ai'&&q.cvE.c===c&&q.mor===(c===w?60:60-CV_MIS_MOR),'AI 입단 진로 '+JSON.stringify(q.cvE));
+  ok(__rngCalls()===c0,'입단 진로가 주 난수를 씀');
+  /* 이도류 wish: both sides decent (a strong two-way high-school record and a projected other side close to his own potential) */
+  const t2=Object.values(G.players).find(x=>x&&!x.foreign&&!x.tw&&x.isP&&cvHs(x)&&cvHs(x).tier>=2&&cvU(x.id,'etwo')<.6&&x.age<=24&&x.team!=null&&!x.prospect); ok(t2,'이도류 희망 후보');
+  t2.team=G.user; t2.draft={y:G.year}; t2.pot=Math.round(cvProj(cvHs(t2),t2.age)*10)/10; t2.mor=60; delete t2.cvE; const s2=JSON.stringify(t2); ok(cvEOpts(t2).want==='two','이도류 희망 '+JSON.stringify(cvEOpts(t2)));
+  cvEntry(t2); cvEPick(t2.id,'two'); ok(t2.tw&&t2.tw.m==='two'&&t2.isP&&twIs(t2)&&t2.mor===60&&t2.tw.r.con!=null,'이도류 합의 '+JSON.stringify(t2.tw&&t2.tw.m));
+  let t3=JSON.parse(s2); G.players[t3.id]=t3; cvEntry(t3); cvEPick(t3.id,'P'); ok(t3.isP&&!t3.tw&&t3.mor===60-CV_MIS_MOR&&t3.cvE.mis&&cvTargets(t3).includes('two'),'이도류 거절 '+JSON.stringify(cvTargets(t3)));
+  CVS1216.stuck(t3); t3.draft={y:G.year-4}; ok(cvWill(t3,'two').s>cvWill(t3,'B').s,'거절 뒤 이도류 희망이 더 큼');
+  t3=JSON.parse(s2); G.players[t3.id]=t3; t3.team=ai; cvEntry(t3); ok(t3.cvE.c===(Math.min(t3.cvE.proj??cvProj(cvHs(t3),t3.age),t3.pot)>=TW_ELITE-3?'two':t3.cvE.rec)||t3.cvE.c===cvEAi(t3,{want:'two',rec:t3.cvE.rec,proj:cvProj(cvHs(t3),t3.age),pot:t3.pot}),'AI 이도류 희망 처리 '+JSON.stringify(t3.cvE));
+  /* elite two-way amateurs (47_two_way): the wish in the decision mail and the same cost */
+  const e=playersOf(G.user).find(x=>x.isP&&!x.tw&&!x.foreign&&x!==p&&x!==t2); TW1127(e,{m:'am',v:62,pot:66}); e.mor=60; twAsk(e); const em=G.mail.find(x=>x.id===e.tw.ask.mid); ok(/선수 희망: /.test(em.body)&&e.tw.ask.want===e.tw.want,'이도류 후보 메일에 희망');
+  const ew=e.tw.want, eo=['P','B','two'].find(x=>x!==ew); twPick(e.id,eo); ok(e.mor===60-CV_MIS_MOR&&e.tw.mis===1,'투타겸업 반대 선택 비용 '+e.mor); });
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;

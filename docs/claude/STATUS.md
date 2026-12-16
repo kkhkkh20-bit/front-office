@@ -15,6 +15,10 @@
 - [Hub](roster-hub-1213.md) [Stats](HANDOFF.md#roster-inputs) [Roster & traits](roster-studio-1214.md).
 - [Careers](perf-1214.md) [Speed](speed-1214.md) [Savant / 감독실](HANDOFF.md#savant-1214).
 
+## conv-1216-ready
+
+- 47c_convert/39i_convert: HS two-way record (id hash), entry wish (P/B/이도류), GM suggests in meeting, player decides (cvWill, no count). 12-13 twSwitch lock → will. Test `12-16 투타 전향`; UI check-convert-ui-1216.cjs.
+
 ## cafe-ui2-1216-ready
 
 - 34g partner board, staff ages. Test `카페 UI2`.
@@ -32,7 +36,7 @@
 
 ## two-league-s2-1216-ready
 
-- [Plan](TWO-LEAGUE-PLAN.md) stage 2 done; carries the s1 merge (s1 not in main). 89c goalPlace/psMade, ps.firsts. Tests `12-16 양대리그 2단계`. Next: stage 4 (cap bonus there).
+- [Plan](TWO-LEAGUE-PLAN.md) stage 2 (carries s1). Tests `12-16 양대리그 2단계`. Next: stage 4.
 
 ## bracket-tree-1215-ready
 
@@ -40,11 +44,11 @@
 
 ## pitch-metrics-1215-ready
 
-- 46f type called/vmax, row fp/fpsw (not added to pre-existing season rows). Savant/rec new metrics. Test 투구 지표 12-15; STRIP same-output-strip-pitch-1215.
+- 46f type called/vmax, row fp/fpsw. Test 투구 지표 12-15; STRIP same-output-strip-pitch-1215.
 
 ## ext-cut-1215-ready
 
-- 14_salary extHeld/extVolOk/extDoneNow: no offseason cuts on live contracts (rare vet 20%/2y+), 1/season, cut->mor. Test 연장삭감1215.
+- 14_salary extHeld/extVolOk: no offseason cuts on live contracts. Test 연장삭감1215.
 
 ## living-s3-1215-ready
 
@@ -52,7 +56,7 @@
 
 ## living-world-s2-1214-ready
 
-- [Stage 2](LIVING-WORLD-PLAN.md): hashed home schools (91g), ex-manager/64+ coach second careers, alum-coach floor. OB alma heads still ~0: free OBs at vacancies 0-6.
+- [Stage 2](LIVING-WORLD-PLAN.md): hashed home schools (91g), ex-manager/coach second careers.
 
 ## hs-improve-1213-ready
 
