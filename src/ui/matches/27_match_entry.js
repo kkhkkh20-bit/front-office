@@ -52,7 +52,7 @@ setInterval(()=>{ try{ const c=UI.cast; if(!c||!c.pre||UI.prepManual||Date.now()
 /* 경기 전 해설: 결과가 미리 계산돼 있으므로 이 경기 날짜 이전 기록만 쓴다(점수·결과·이날 성적 금지) */
 function matchPrepTalk(g){const facts=g.asg?null:prepTeamFacts(g),A=g.broadcast?.teams?.a||tshort(g.away),H=g.broadcast?.teams?.h||tshort(g.home),out=[];
  const sp=side=>{const q=g.box[side].pit[0],p=q&&G.players[q.id];return q?`${side==='a'?A:H} ${q.n||p?.name||'선수'}(${q.th||p?.th||'우'}투)`:null;},pa=sp('a'),ph=sp('h');
- if(g.asg)out.push(`${g.asg} 나눔·드림 올스타전입니다. 기록은 정규시즌에 넣지 않습니다.`); /* 올스타전 중계(77b_all_star_hub) */
+ if(g.asg)out.push(`${g.asg} ${asgVs(((G.allStars||{})[g.asg]||{}).lg)} 올스타전입니다. 기록은 정규시즌에 넣지 않습니다.`); /* 올스타전 중계(77b_all_star_hub) */
  else if(/차전/.test(g.kind||'')){
   const rn=g.kind.replace(/\s*\d+차전.*$/,''),both=x=>[x.home,x.away].includes(g.home)&&[x.home,x.away].includes(g.away),saved=g.broadcast?.pregame?.series;
   const seen=new Set(),prev=saved&&saved.round===rn?saved.games:(G.games||[]).concat(G.gamesOff||[]).filter(x=>{if(!prepBeforeGame(g,x)||!x.kind?.startsWith(rn)||!both(x))return false;const key=x.gid??x.day+':'+x.home+':'+x.away+':'+x.kind;if(seen.has(key))return false;seen.add(key);return true;}).sort((a,b)=>a.day-b.day||(a.gid??0)-(b.gid??0));

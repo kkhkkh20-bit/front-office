@@ -108,7 +108,7 @@ function leaderTiles(rows,y){
   const tile=([l,arr,v,f])=>{ const s=[...arr].sort((a,b)=>v(b)-v(a)).slice(0,5); if(!s.length)return ''; const fm=f||v; const a=s[0];
     return `<div class="ltile"><div class="lh">${l}</div><button class="l1${(a.h.t??a.p.team)===G.user?' me':''}" data-a="player" data-v="${a.p.id}">${avImg(a.p,true)}<span><b>${esc(a.p.name)}</b><i>${badge(a.h.t??a.p.team,14)} ${(a.h.t??a.p.team)!=null?esc(tnick(a.h.t??a.p.team)):''}</i></span><em class="num">${fm(a)}</em></button>
       <ol>${s.slice(1).map((x,i)=>`<li class="${(x.h.t??x.p.team)===G.user?'me':''}"><button data-a="player" data-v="${x.p.id}"><i>${s.findIndex(z=>Math.abs(v(z)-v(x))<1e-9)+1}</i>${esc(x.p.name)} <span class="muted">${tshort(x.h.t??x.p.team)}</span><b class="num">${fm(x)}</b></button></li>`).join('')}</ol></div>`; };
-  return `<section class="card"><div class="row between"><h2 class="sec">${y} 부문별 순위${hiI('타율·OPS·wRC+·평균자책점·WHIP는 규정 타석·이닝을 채운 선수만 순위에 듭니다.')}</h2></div><div class="ltiles">${T.map(tile).join('')}</div></section>`;
+  return `<section class="card"><div class="row between"><h2 class="sec">${y} 부문별 순위${typeof lg2Split==='function'&&lg2Split(y)?' <span class="pill">양 리그 통합</span>':''}${hiI('타율·OPS·wRC+·평균자책점·WHIP는 규정 타석·이닝을 채운 선수만 순위에 듭니다.')}</h2></div><div class="ltiles">${T.map(tile).join('')}</div></section>`;
 }
 /* 부문별 순위 항목: [이름, 대상, 정렬값, 표시] (부문별 1위 타일·PC 대회 화면 공용) */
 function leaderCats(rows,y){
@@ -235,17 +235,17 @@ function psBracket(){
 /* 12-10 two leagues: standings per league (rank, games behind and the climax-series line within the league) */
 function standLg2(order,cols,mkRows){ const i0=G.unemp?null:lg2Of(G.user); if(typeof lg2DivOn==='function'&&lg2DivOn())return standDv(order,cols,mkRows,i0);
   const msg=i=>{ const O=order.filter(o=>lg2Of(o.tid)===i), mi=O.findIndex(o=>o.tid===G.user); if(i!==i0||mi<0||period()!=='season')return ''; const me=O[mi]; return mi<=2?`클라이맥스권 ${stRank(O,G.user)}위 · 4위와 ${Math.max(0,gbOf(me,O[3])).toFixed(1)}경기 차`:`3위 ${tshort(O[2].tid)}와(과) ${gbOf(O[2],me).toFixed(1)}경기 차`; };
-  return [0,1].map(i=>{ const O=order.filter(o=>lg2Of(o.tid)===i), m=msg(i); return `<section class="card"><div class="row between"><h2 class="sec">${G.year} ${esc(lg2Name(i))} 순위</h2>${m?`<span class="small">${m}</span>`:''}</div>
-    <div class="tw st-scroll" data-tw-scroll><table class="stt"><thead><tr><th class="stk">순위 · 구단</th><th>승</th><th>패</th><th>승률</th><th>차</th><th class="st-f5">최근 5</th><th>경기</th><th>무</th>${cols}</tr></thead><tbody>${mkRows(O,2)}</tbody></table></div></section>`; }).join('')
-    +`<p class="small muted">리그마다 점선 위 1~3위가 클라이맥스에 나가고, 두 리그 우승팀이 한국시리즈에서 만납니다. 드래프트 순번은 두 리그를 합친 승률 역순입니다.</p>`; }
+  const help=hiI('리그마다 점선 위 1~3위가 클라이맥스에 나가고, 두 리그 우승팀이 한국시리즈에서 만납니다. 드래프트 순번은 두 리그를 합친 승률 역순입니다.'); /* plan stage 7: rule note as help */
+  return [0,1].map(i=>{ const O=order.filter(o=>lg2Of(o.tid)===i), m=msg(i); return `<section class="card"><div class="row between"><h2 class="sec">${G.year} ${esc(lg2Name(i))} 순위${i===0?' '+help:''}</h2>${m?`<span class="small">${m}</span>`:''}</div>
+    <div class="tw st-scroll" data-tw-scroll><table class="stt"><thead><tr><th class="stk">순위 · 구단</th><th>승</th><th>패</th><th>승률</th><th>차</th><th class="st-f5">최근 5</th><th>경기</th><th>무</th>${cols}</tr></thead><tbody>${mkRows(O,2)}</tbody></table></div></section>`; }).join(''); }
 /* stage 3 (10+10): each league in two division tables; the dashed line marks the division winner, the league's wildcard places are named under them */
 function standDv(order,cols,mkRows,i0){ const th=`<thead><tr><th class="stk">순위 · 구단</th><th>승</th><th>패</th><th>승률</th><th>차</th><th class="st-f5">최근 5</th><th>경기</th><th>무</th>${cols}</tr></thead>`;
   return [0,1].map(i=>{ const sd=psDvSeeds(order,i), wc=sd.slice(2).filter(t=>t!=null), d0=i===i0?lg2Div(G.user):null, Od=d=>order.filter(o=>lg2Of(o.tid)===i&&lg2Div(o.tid)===d);
-    let m=''; if(d0!=null&&period()==='season'){ const O=Od(d0), k=sd.indexOf(G.user); m=k===0||k===1?`${LG2_DIVN[d0]} 지구 1위`:k>=2?`와일드카드 ${k-1}위`:`${LG2_DIVN[d0]} 지구 ${stRank(O,G.user)}위`; }
-    return `<section class="card"><div class="row between"><h2 class="sec">${G.year} ${esc(lg2Name(i))} 순위</h2>${m?`<span class="small">${m}</span>`:''}</div>
+    let m=''; if(d0!=null&&period()==='season'){ const O=Od(d0), k=sd.indexOf(G.user), me=order.find(o=>o.tid===G.user), Lw=order.filter(o=>lg2Of(o.tid)===i&&o.tid!==sd[0]&&o.tid!==sd[1]), gb=(a,b)=>a&&b?Math.max(0,gbOf(a,b)).toFixed(1):null; /* plan stage 7: wildcard games behind */
+      if(k===0||k===1)m=`${LG2_DIVN[d0]} 지구 1위`; else if(k>=2){ const g=gb(me,Lw[2]); m=`와일드카드 ${k-1}위${g!=null?` · 3위와 ${g}경기 차`:''}`; } else { const g=gb(Lw[1],me); m=`${LG2_DIVN[d0]} 지구 ${stRank(O,G.user)}위${g!=null?` · 와일드카드와 ${g}경기 차`:''}`; } }
+    return `<section class="card"><div class="row between"><h2 class="sec">${G.year} ${esc(lg2Name(i))} 순위${i===0?' '+hiI('리그마다 두 지구 1위와 그 밖의 승률 상위 두 팀(와일드카드)이 가을야구에 나갑니다. 드래프트 순번은 두 리그를 합친 승률 역순입니다.'):''}</h2>${m?`<span class="small">${m}</span>`:''}</div>
     ${[0,1].map(d=>`<h3 class="small dv-h">${LG2_DIVN[d]} 지구</h3><div class="tw st-scroll" data-tw-scroll><table class="stt">${th}<tbody>${mkRows(Od(d),0)}</tbody></table></div>`).join('')}
-    <p class="small muted">와일드카드: ${wc.length?wc.map(t=>esc(tshort(t))).join(', '):'-'}</p></section>`; }).join('')
-    +`<p class="small muted">리그마다 두 지구 1위와 그 밖의 승률 상위 두 팀(와일드카드)이 가을야구에 나갑니다. 드래프트 순번은 두 리그를 합친 승률 역순입니다.</p>`; }
+    <p class="small">와일드카드: ${wc.length?wc.map(t=>esc(tshort(t))).join(', '):'-'}</p></section>`; }).join(''); }
 /* 12-10 two leagues: postseason view (two climax series and the Korean Series). D = current G.ps, a stored season, or a projection from today's league tables */
 function psLg2Data(y){ const P=G.ps; if(P&&psYearOf(P)===y){ if(!P.lg2)return P.lg2Pend?psLg2PendData(P,y):null; const H=typeof hiddenRegularTie==='function'?hiddenRegularTie(P):null; /* an unseen league tiebreak: its two clubs stay off the bracket */
     return {y,res:P.res||{},cur:P.done?null:P.cur,days:P.days||{},seedsL:H?(P.seedsL||[]).map(L=>L.map(t=>t===H.w||t===H.l?null:t)):P.seedsL,seedHid:H?[H.w,H.l]:null,order:P.order,lgN:P.lgN,dv:P.dv,now:true,tb:psLg2TieRows(P,H)}; }

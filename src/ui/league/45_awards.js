@@ -1,9 +1,11 @@
 /* ---------- 시상식 연출: 후보 소개 → 수상자 발표(득표 막대) → 소감 → 전체 결과 ---------- */
-function cerStages(A,k){ if(k==='mvp')return [['MVP',A.cand.mvp||[],1,'mvp'],['신인왕',A.cand.roy||[],1,'roy']].filter(s=>s[1].length);
+/* stage: [label, candidates, winners, key, league]. plan stage 7: division seasons hold both leagues' stages (league name in front) */
+function cerStages(A,k){ if(A.L1)return [0,1].flatMap(i=>cerStages1(awLgSet(A,i),k,awLgName(A,i),i)); return cerStages1(A,k,'',0); }
+function cerStages1(A,k,tag,lg){ if(k==='mvp')return [[tag+'MVP',A.cand.mvp||[],1,'mvp',lg],[tag+'신인왕',A.cand.roy||[],1,'roy',lg]].filter(s=>s[1].length);
   const P=[['투수','P'],['포수','C'],['1루수','1B'],['2루수','2B'],['3루수','3B'],['유격수','SS'],['외야수','OF'],['지명타자','DH']];
-  return P.filter(([,c])=>A.cand.gg[c]&&A.cand.gg[c].length).map(([l,c])=>[l,A.cand.gg[c],c==='OF'?3:1,c]); }
+  return P.filter(([,c])=>A.cand.gg[c]&&A.cand.gg[c].length).map(([l,c])=>[tag+l,A.cand.gg[c],c==='OF'?3:1,c,lg]); }
 /* 3년 지난 시상은 상위 후보만 보관한다: 생략한 후보 수·표를 밝힌다(검수 11-09zf) */
-function cerCut(A,k,st,tot){ if(!A.cmp)return ''; const cn=A.cn&&(k==='mvp'?A.cn[st[3]]:(A.cn.gg||{})[st[3]]), om=cn?cn-st[1].length:0, miss=st[2]===1?tot-sum(st[1].map(c=>c.v||0)):0; return om>0||miss>0?`<p class="small muted">기록 보관 정리로 하위 후보${om>0?` ${om}명`:''}${miss>0?`(${miss}표)`:''}은(는) 표시하지 않습니다.</p>`:''; }
+function cerCut(A0,k,st,tot){ const A=st[4]===1&&A0.L1?A0.L1:A0; if(!A0.cmp)return ''; const cn=A.cn&&(k==='mvp'?A.cn[st[3]]:(A.cn.gg||{})[st[3]]), om=cn?cn-st[1].length:0, miss=st[2]===1?tot-sum(st[1].map(c=>c.v||0)):0; return om>0||miss>0?`<p class="small muted">기록 보관 정리로 하위 후보${om>0?` ${om}명`:''}${miss>0?`(${miss}표)`:''}은(는) 표시하지 않습니다.</p>`:''; }
 function cerQuote(c,lab,k){ const p=G.players[c.id]; const mine=c.t===G.user; const m=mgrOf(c.t), mn=c.mg!==undefined?c.mg:m&&!m.interim?m.name:''; /* 시상 당시 감독(검수 11-09zq) */
   const L=[`"${lab}은(는) 혼자 받는 상이 아닙니다. 함께 뛴 동료들 덕분입니다."`,`"${mn?mn+' 감독님이 믿고 기회를 주셨습니다. ':''}더 잘하라는 뜻으로 알겠습니다."`,`"응원해 주신 ${tshort(c.t)} 팬들께 이 상을 바칩니다."`];
   if(mine&&!G.unemp)L.push(`"단장님과 프런트가 뒤에서 많이 챙겨 주셨습니다. 감사합니다."`); if(p&&p.age<=23)L.push('"어릴 때 꿈꾸던 무대입니다. 아직 실감이 안 납니다."'); if(p&&p.age>=33)L.push('"이 나이에 이 상을 받을 줄 몰랐습니다. 후배들에게 길을 보여 주고 싶습니다."');
@@ -17,13 +19,14 @@ function cerCard(c){ const p=G.players[c.id];
 function cerRow(c,i,win,tot){ const pct=Math.round(c.v/tot*100);
   return `<div class="cer-r${win?' win':''}${c.t===G.user?' me':''}"><i>${i+1}</i>${cerFace(c)}<span class="cer-rn"><b>${esc(c.name)}</b><em>${badge(c.t,14)} ${esc(tshort(c.t))}</em></span><span class="cer-bar"><i style="--w:${pct}%"></i></span><b class="num">${c.v}표</b></div>`; }
 function cerStar(c,lab,k,tot,q){ const pct=Math.round(c.v/tot*100);
-  return `<div class="cer-star${c.t===G.user?' me':''}"><span class="cer-tro${v4('img')?' v3t-on':''}" aria-hidden="true">${v3Img(lab==='MVP'?'mvp_trophy':lab==='신인왕'?'rookie_trophy':'golden_glove',40)}</span>${cerFace(c)}<div class="cer-si"><span class="eyebrow">${esc(lab)} 수상</span><b>${esc(c.name)}</b><span>${badge(c.t,22)} ${esc(tname(c.t))}</span><em>${esc(c.line)}</em><div class="cer-sv"><span class="cer-bar"><i style="--w:${pct}%"></i></span><b class="num">${c.v}표 · ${pct}%</b></div></div>${q?`<p class="cer-q">${esc(cerQuote(c,lab,k))}</p>`:''}</div>`; }
+  return `<div class="cer-star${c.t===G.user?' me':''}"><span class="cer-tro${v4('img')?' v3t-on':''}" aria-hidden="true">${v3Img(/MVP$/.test(lab)?'mvp_trophy':/신인왕$/.test(lab)?'rookie_trophy':'golden_glove',40)}</span>${cerFace(c)}<div class="cer-si"><span class="eyebrow">${esc(lab)} 수상</span><b>${esc(c.name)}</b><span>${badge(c.t,22)} ${esc(tname(c.t))}</span><em>${esc(c.line)}</em><div class="cer-sv"><span class="cer-bar"><i style="--w:${pct}%"></i></span><b class="num">${c.v}표 · ${pct}%</b></div></div>${q?`<p class="cer-q">${esc(cerQuote(c,lab,k))}</p>`:''}</div>`; }
 function cerSheet(){ const C=UI.cer; const A=G.awards&&G.awards[C.y]; if(!A)return ''; const S=cerStages(A,C.k); const title=C.k==='mvp'?`${C.y} ${ASSOC.s} 시상식`:`${C.y} 골든글러브 시상식`;
   const totOf=st=>st[2]>1?288:(C.k==='mvp'?125:288);
   const prog=`<div class="cer-prog">${S.map((st,i)=>`<span class="${i===C.i?'on':i<C.i?'done':''}">${st[0]}</span>`).join('')}<span class="${C.i>=S.length?'on':''}">결과</span></div>`;
   let body;
   if(C.i>=S.length){ /* 전체 결과: 골든글러브는 야구장 그림, MVP·신인왕은 두 수상자 무대 */
-    body=`<div class="cer-stage cer-end">${C.k==='gg'?awbGG(A):`<h3 class="cer-ttl">MVP · 신인왕</h3><div class="awb-hs">${awbHero(A,'mvp','MVP',A.mvp)}${awbHero(A,'roy','신인왕',A.roy)}</div><div class="awb-hs awb-votes">${S.map(st=>`<div class="cer-rank"><h4>${esc(st[0])} 득표 · 기자 ${totOf(st)}명</h4>${st[1].slice(0,5).map((c,i)=>cerRow(c,i,i<st[2],totOf(st))).join('')}</div>`).join('')}</div>`}
+    const LS=A.L1?[0,1].map(i=>[awLgSet(A,i),awLgName(A,i)]):[[A,'']]; /* plan stage 7: both leagues' winners */
+    body=`<div class="cer-stage cer-end">${C.k==='gg'?LS.map(([a,t])=>`${t?`<h3 class="cer-ttl">${esc(t)}골든글러브</h3>`:''}${awbGG(a)}`).join(''):`<h3 class="cer-ttl">MVP · 신인왕</h3><div class="awb-hs">${LS.map(([a,t])=>awbHero(a,'mvp',t+'MVP',a.mvp)+awbHero(a,'roy',t+'신인왕',a.roy)).join('')}</div><div class="awb-hs awb-votes">${S.map(st=>`<div class="cer-rank"><h4>${esc(st[0])} 득표 · 기자 ${totOf(st)}명</h4>${st[1].slice(0,5).map((c,i)=>cerRow(c,i,i<st[2],totOf(st))).join('')}</div>`).join('')}</div>`}
       <div class="cer-ft"><span></span><button class="btn primary" data-a="closeSheet">닫기</button></div></div>`; }
   else { const st=S[C.i], tot=totOf(st), rev=!!C.rev, n=st[1].length;
     const L=[...st[1]].sort((a,b)=>a.name.localeCompare(b.name)), W=st[1].slice(0,st[2]);

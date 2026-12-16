@@ -14,12 +14,12 @@ function mgrTalkSty(m){ if(!m)return 'calm'; if(m.sty&&MTSTY[m.sty])return m.sty
 /* The 'young prospect' scene (old_young: "call him up to the first team?") is for an unproven youngster on the farm: not one already registered in 1군 or with real 1군 innings/PA (cafe 11-22: a 23-year-old ace with WAR 18 was called 'not ready'). The FA scene skips players whose extension already starts next year (cafe 11-22) */
 function mgrScnProven(p){ let pa=0,outs=0; for(const h of p.hist||[])if(h.lvl==='1군'&&!h.y2){ pa+=h.pa||0; outs+=h.outs||0; } return pa>=300||outs>=300; }
 /* 장면에 쓰는 지금 상황 */
-function mgrScnCtx(){ const S=mgrSit(), P=playersOf(G.user); const X={S,st:S.streak||0,season:S.per==='season',rank:S.rank||0};
+function mgrScnCtx(){ const S=mgrSit(), P=playersOf(G.user); const X={S,st:S.streak||0,season:S.per==='season',rank:S.rank||0,lp:S.lp||'',split:!!S.lp}; X.r10=X.rank?raceEqT(G.user,X.rank):0; /* plan stage 7: rank is the league rank when split (text X.lp+rank), thresholds read r10 */
   X.hot=S.hot?S.hot.p:null; X.cold=S.cold&&S.cold[0]?S.cold[0].p:null; X.inj=(S.inj||[]).find(p=>p.injOut>21)||null; /* 며칠 뒤 돌아올 선수 때문에 밖에서 사람을 데려오자고 하지 않는다 */ X.tired=(S.tired||[]).sort((a,b)=>(b.fat||0)-(a.fat||0))[0]||null;
   X.young=P.filter(p=>p.age<=23&&!p.foreign&&!(p.injOut>0)&&!p.e1&&!p.ys&&!mgrScnProven(p)).sort((a,b)=>(b.pot||0)-(a.pot||0))[0]||null;
   const tr=(G.trades||[]).filter(t=>t.me===G.user&&G.day-t.d<=21&&(t.gi||[]).length).slice(-1)[0]; X.trade=tr?G.players[tr.gi[0]]:null; if(X.trade&&X.trade.team!==G.user)X.trade=null;
   const w=S.weak&&S.weak[0]; const rk0=w&&slotRanks(G.user)[w.k]; X.weak=w&&w.rank>=8&&!mgrSlotBack(G.user,w.k,rk0.v,30)?SLOTK[w.k]:null; /* 곧 돌아올 주전이 있는 자리는 '약점'으로 말하지 않는다 */ X.weakReq=!X.weak?null:w.k==='SP'?'sp':w.k==='RP'?'rp':['C','SS','2B','CF'].includes(w.k)?'def':'bat';
-  try{ const st=standingsNow(); const i=st.findIndex(x=>x.tid===G.user); const o=st[i>0?i-1:1]; X.rival=o?tshort(o.tid):'상대'; }catch(e){ X.rival='상대'; }
+  try{ const st=raceLgRows(G.user,standingsNow()); const i=st.findIndex(x=>x.tid===G.user); const o=st[i>0?i-1:1]; X.rival=o?tshort(o.tid):'상대'; }catch(e){ X.rival='상대'; } /* the club just above in our own race */
   /* 상대가 단장에게 물을 거리(11-09e): 곧 FA가 되는 주전, 예산 여유, 팬 여론, 연봉 1위 */
   X.fa=P.filter(p=>!p.foreign&&!p.ys&&!p.extNext&&(p.faC?(p.yrs||0)<=1:(p.svc||0)>=faSvc(p)-1)).sort((a,b)=>ovr(b)-ovr(a))[0]||null; if(X.fa&&ovr(X.fa)<55)X.fa=null;
   try{ X.room=budget().roomGoal; }catch(e){ X.room=0; } X.fan=G.pr?Math.round(G.pr.fan):50; X.top=P.filter(p=>!p.ys).sort((a,b)=>(b.sal||0)-(a.sal||0))[0]||null; return X; }
@@ -260,8 +260,8 @@ const MSQ=[
     n:{t:['그럼 하나만 묻죠. 못 잡으면 그 자리는 누구로 메울 생각입니까?'],c:[
      {l:['안에서 키우겠습니다','2군 기록이 좋은 선수가 있습니다','우리 애들 중에 하나 올려 보죠','시장에서 더 큰 선수를 데려옵니다','방법은 다 있습니다, 허허','2군에서 올립니다'],r:['그럼 저도 지금부터 그 자리에 젊은 애를 한 번씩 넣어 보겠습니다.'],fx:{pref:['youth',3],rel:1}},
      {l:['그건 감독님과 같이 정하죠','후보 명단을 같이 보시죠','감독님 생각부터 듣고 싶습니다','원하는 선수만 말씀하세요','마음에 둔 사람 있으시죠?','같이 정합시다'],r:['좋습니다. 명단 정리해서 가져가겠습니다.'],fx:{rel:2}}]}}]},
- {id:'rank',w:X=>X.season&&X.rank?2:0,q:X=>[`단장님은 지금 ${X.rank}위, 어떻게 보십니까?`,`요즘 기자들이 자꾸 묻습니다. 우리 목표가 몇 위냐고. 단장님은 몇 위를 보고 계십니까?`],a:X=>[
-   {l:['가을야구는 가야죠','지금 승률이면 5위 안은 됩니다','애들 믿고 위로 갑니다','우승 보고 갑니다','위는 늘 보고 있죠, 허허','5위 안입니다'],r:{d:['그 말 들으니 힘이 나네요. 대신 불펜은 아껴 쓰지 않겠습니다.'],calm:['목표가 분명하니 좋습니다. 그럼 지금부터 무리한 경기를 하나씩 줄이겠습니다.'],fire:['그렇죠! 그 말 기다렸습니다. 내일부터 한 경기 한 경기 결승처럼 하겠습니다.']},fx:{rel:2,mor:2,pref:['arm',3]}},
+ {id:'rank',w:X=>X.season&&X.rank?2:0,q:X=>[`단장님은 지금 ${X.lp}${X.rank}위, 어떻게 보십니까?`,`요즘 기자들이 자꾸 묻습니다. 우리 목표가 몇 위냐고. 단장님은 몇 위를 보고 계십니까?`],a:X=>[
+   {l:['가을야구는 가야죠',X.split?'지금 승률이면 진출권 안은 됩니다':'지금 승률이면 5위 안은 됩니다','애들 믿고 위로 갑니다','우승 보고 갑니다','위는 늘 보고 있죠, 허허',X.split?'진출권 안입니다':'5위 안입니다'],r:{d:['그 말 들으니 힘이 나네요. 대신 불펜은 아껴 쓰지 않겠습니다.'],calm:['목표가 분명하니 좋습니다. 그럼 지금부터 무리한 경기를 하나씩 줄이겠습니다.'],fire:['그렇죠! 그 말 기다렸습니다. 내일부터 한 경기 한 경기 결승처럼 하겠습니다.']},fx:{rel:2,mor:2,pref:['arm',3]}},
    {l:['아직 순위 볼 때가 아닙니다','표본이 적습니다. 50경기는 더 봐야죠','순위보다 애들 안 다치는 게 먼저입니다','지금은 버티는 구간입니다. 승부는 8월이죠','순위는 마지막 날 보는 겁니다, 허허','아직 모릅니다'],r:['맞습니다. 그럼 지금은 버티는 야구를 하겠습니다.','순위표는 저도 일부러 안 봅니다. 마음만 급해져서요.'],fx:{rel:1}},
    {l:['올해는 젊은 선수들 키우는 해입니다','올해보다 내년 전력이 낫습니다. 올해는 키우죠','어린 애들이 클 시간을 주고 싶습니다','올해 다지고 내년에 크게 갑니다','올해는 씨 뿌리는 해로 하죠, 허허','올해는 육성입니다'],r:{d:['...육성이요. 알겠습니다.'],old:['육성이요? 지면서 크는 애는 없습니다. ...그래도 단장님 뜻이면 따르죠.'],warm:['그 말 기다렸습니다. 애들한테 기회 가는 게 제일 좋습니다.']},fx:{pref:['youth',5],mor:-1},
     n:{t:['그럼 고참들 출전이 줄 텐데, 그 얘기는 누가 합니까?'],c:[
@@ -277,7 +277,7 @@ const MSQ=[
    X.room>0?{l:['여유가 조금 있습니다',`예산 여유가 ${money(X.room)} 정도 됩니다`,'조금 있습니다. 감독님 필요한 데 쓰시죠','있습니다. 쓸 데가 생기면 크게 쓰죠','있긴 한데 다 임자가 있는 돈입니다, 허허','조금 있습니다'],r:[anaList().length<ANA_MAX?'그럼 하나 부탁합시다. 전력분석원 한 명만 더 주십시오.':'분석팀은 정원을 채웠으니 지금 인원으로 자료를 더 잘 활용해 보겠습니다.'],fx:{rel:1,...(anaList().length<ANA_MAX?{req:'an'}:{})}}
     :{l:['빠듯합니다',`예산 여유가 ${money(X.room)}입니다. 모자라요`,'빠듯합니다. 미안합니다','빠듯해도 필요한 데는 씁니다','다들 그렇게 사는 거죠, 허허','없습니다'],r:['...그렇군요. 그럼 있는 걸로 해 보겠습니다. 말해 주셔서 고맙습니다.'],fx:{rel:2}},
    {l:['그건 제가 신경 쓸 일입니다','감독님은 야구만 보세요. 장부는 제가 봅니다','돈 걱정은 제가 하겠습니다','돈은 제가 구합니다','살림 얘기는 구단주님 앞에서만 하는 걸로 하죠, 허허','신경 쓰지 마세요'],r:{d:['...그러시죠. 모르는 게 편할 때도 있으니까요.'],data:['숫자를 안 주시면 저도 계획을 못 세웁니다. 다음엔 꼭 알려 주십시오.']},fx:{rel:-1}}]},
- {id:'seat',w:X=>X.season&&(X.st<=-3||X.rank>=7)?3:0,q:()=>['단장님, 하나만 물어봅시다. 이대로 가면 저 자르실 겁니까?','밖에서 감독 교체설이 돈답니다. 단장님 생각을 직접 듣고 싶습니다.'],a:()=>[
+ {id:'seat',w:X=>X.season&&(X.st<=-3||X.r10>=7)?3:0,q:()=>['단장님, 하나만 물어봅시다. 이대로 가면 저 자르실 겁니까?','밖에서 감독 교체설이 돈답니다. 단장님 생각을 직접 듣고 싶습니다.'],a:()=>[
    {l:['끝까지 함께 갑니다','지금 성적은 운도 컸습니다. 교체 생각 없습니다','감독님 자르는 일은 없습니다. 걱정 마세요','시즌 끝까지 갑니다. 같이 뒤집어 보죠','그런 소문은 제가 정리하겠습니다, 허허','안 자릅니다'],r:{d:['...고맙습니다. 그 말이면 됩니다. 남은 경기는 제가 책임지겠습니다.'],fire:['(한동안 말이 없다) ...그 말, 평생 기억하겠습니다.'],fun:['휴, 다행이다. 싸 둔 짐 다시 풀어야겠네요. 농담입니다. 반쯤은.']},fx:{rel:5,mor:1}},
    {l:['결과로 보여 주시죠','앞으로 승률을 보고 판단하겠습니다','저도 감독님 지키고 싶습니다. 그러려면 이겨야 합니다','이기면 됩니다. 이기면 아무도 말 못 합니다','위에서 묻는 사람이 많아서요, 허허. 이기면 막기 쉽습니다','이기세요'],r:['그렇죠, 감독은 이겨야 남는 자리니까요.'],fx:{rel:-1},
     n:{t:['그럼 기한을 정해 주시죠. 몇 경기 주실 겁니까?'],c:[
@@ -290,7 +290,7 @@ const MSQ=[
    {l:['어릴 때 아버지 손 잡고 야구장 간 게 시작입니다','초등학생 때 기록지 쓰는 게 재밌었습니다','동네 형들이랑 공 던지면서 좋아하게 됐죠','처음 본 끝내기 홈런 때문입니다','그건 다음에 술 한잔하면서 말씀드리죠, 허허','기억 안 납니다. 그냥 좋았습니다'],r:['하하, 그런 얘기 들으니 단장님이 좀 가깝게 느껴집니다.','저도 비슷합니다. 그때 본 야구가 아직 제일 재밌어요.'],fx:{rel:3}},
    {l:['일 얘기나 하시죠','시간이 아깝습니다. 업무 얘기로 가죠','그 얘긴 나중에 하고, 애들 얘기부터 하죠','지금은 이기는 얘기만 합시다','제 얘기는 재미없습니다, 허허','일 얘기 합시다'],r:{d:['아, 네. 실례했습니다.'],fun:['칫, 철벽이시네. 알겠습니다, 업무 모드.']},fx:{rel:-1}}]},
  {id:'next',w:X=>X.season?0:3,q:()=>['내년 목표는 몇 위로 잡으실 겁니까? 캠프 짜는 게 그 숫자에 달려 있어서요.'],a:()=>[
-   {l:['가을야구입니다','5위 안입니다. 전력으로 보면 됩니다','다 같이 가을야구 가 봅시다','우승입니다','목표는 높을수록 좋죠, 허허. 가을야구로 하죠','가을야구'],r:['그럼 캠프는 실전 위주로 짜겠습니다.'],fx:{rel:2,pref:['arm',2]}},
+   {l:['가을야구입니다',raceOn()?'진출권 안입니다. 전력으로 보면 됩니다':'5위 안입니다. 전력으로 보면 됩니다','다 같이 가을야구 가 봅시다','우승입니다','목표는 높을수록 좋죠, 허허. 가을야구로 하죠','가을야구'],r:['그럼 캠프는 실전 위주로 짜겠습니다.'],fx:{rel:2,pref:['arm',2]}},
    {l:['다지는 해로 하죠','순위보다 젊은 선수 성장 지표를 보겠습니다','애들 크는 해로 만들어 봅시다','올해 다지고 내후년에 크게 갑니다','순위는 정하지 않는 게 편하죠, 허허','육성입니다'],r:['그럼 젊은 애들 위주로 캠프 명단을 늘리겠습니다.'],fx:{pref:['youth',4],rel:1}}]},
  {id:'party',w:X=>X.season&&X.st>=3?3:0,q:()=>['요즘 이기니까 애들이 단장님은 언제 한턱내시냐고 묻던데요. 뭐라고 할까요?'],a:()=>[
    {l:['이번 주에 하죠','이긴 날 하는 게 효과가 큽니다. 이번 주에 하죠','이번 주에 고기 굽죠. 제가 사겠습니다','이번 주에 크게 쏩니다','다음 연승 때 하자고 하죠, 허허... 농담입니다. 이번 주에 하죠','이번 주'],r:{d:['애들 좋아하겠네요. 단장님 자리도 하나 비워 두겠습니다.'],fun:['오, 그럼 저는 제일 비싼 부위로 예약합니다.']},fx:{mor:3,cash:10,rel:2}},

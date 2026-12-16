@@ -31,7 +31,7 @@ function mcfB(tid,p){ if(tid!==G.user||!p||G.unemp||!G.mcf)return 0; const S=mcf
 
 /* ---------- 1. 시즌 구상 ---------- */
 function mcfPlan(){ if(!mcfOn())return; const m=G.mgr[G.user], S=mcf(); if(S.plan&&S.plan.y===G.year)return; mgrAttr(m); const d=depth(G.user);
-  const rk=(()=>{ try{ const L=G.teams.map(t=>({t:t.id,v:teamRating(t.id)})).sort((a,b)=>b.v-a.v); return L.findIndex(x=>x.t===G.user)+1; }catch(e){ return 5; } })();
+  const rk=(()=>{ try{ const L=G.teams.map(t=>({t:t.id,v:teamRating(t.id)})).sort((a,b)=>b.v-a.v), i=L.findIndex(x=>x.t===G.user)+1; return raceEq(G.user,i,L.map(x=>x.t)); /* plan stage 7: strength rank inside the league race when split (10-club scale) */ }catch(e){ return 5; } })();
   const goal=rk<=2?'우승':rk<=5?'가을야구':rk<=7?'5할 승률 이상':'젊은 선수와 함께 버티는 시즌';
   const core=[...d.start].sort((a,b)=>ovr(b)-ovr(a)).slice(0,3), ace=d.sp[0];
   const yng=domestic(G.user).filter(p=>p.age<=23&&!p.ys&&!(p.joinY>G.year)&&!d.start.includes(p)&&!d.sp.includes(p)&&(p.pot||0)>=ovr(p)+6).sort((a,b)=>(b.pot||0)-(a.pot||0))[0]||null;

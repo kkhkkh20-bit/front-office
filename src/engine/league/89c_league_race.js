@@ -140,3 +140,8 @@ function psLgSide(k,y){ k=String(k||''); for(const [a,b] of psLgNameSets(y)){ co
 function psRoundName(k,y,short){ if(!/^(cs|dw|lc)/.test(k||''))return (typeof ROUNDK!=='undefined'&&ROUNDK[k])||k||''; const N=psLgNameSets(y)[0]||['',''], i=/b$|^dw[34]$|^lc1$/.test(k)?1:0, L=short?String(N[i]).replace(/\s*리그$/,'')||N[i]:N[i];
   const st=/^dw/.test(k)?`와일드카드 ${k==='dw1'||k==='dw3'?1:2}`:/^lc/.test(k)?'챔피언십':/^cs1/.test(k)?(short?'1단계':'클라이맥스 1단계'):(short?'최종':'클라이맥스 최종'); return `${L} ${st}`; }
 function lgSnap(){ const S=G.lg2; if(!S||!S.L)return null; const L={}, D={}; let dv=false; for(const t of G.teams){ if(S.L[t.id]!=null)L[t.id]=S.L[t.id]; if(S.D&&S.D[t.id]!=null){ D[t.id]=S.D[t.id]; dv=true; } } return dv?{L,D}:{L}; }
+/* ---------- stage 7: texts (plan stage 7) ----------
+   raceTextEq(r): a bare "N위" read from an article. Single league: {r, n: club count}. Split: r is a league place, mapped to the 10-club scale like raceR10 ({r: r10, n: 10}). */
+function raceTextEq(r){ if(!raceOn())return {r,n:(G.teams||[]).length||10}; const n=Math.max(2,Math.round(G.teams.length/2)), cut=lg2DivOn()?4:Math.min(3,n); return {r:r<=cut?raceR10(r,cut):raceR10(null,cut,r-cut,n-cut),n:10}; }
+/* raceWords(s): fan and article stock phrases written for one 10-club table ('5강', '5위 싸움', '5위권', '5위 안') read as the league's postseason line when split. Single league: s unchanged */
+function raceWords(s){ if(!s||!raceOn())return s; return String(s).replace(/5강/g,'가을야구').replace(/5위 싸움/g,'진출권 싸움').replace(/5위권/g,'진출권').replace(/5위 안/g,'진출권 안'); }

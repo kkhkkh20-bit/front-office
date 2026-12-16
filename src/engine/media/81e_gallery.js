@@ -148,7 +148,7 @@ function galClubPosts(tid,P){ const me=G.user, mine=tid===me, wk=Math.floor(G.da
       const a=String(big.a||'').replace(/^"|"$/g,'').slice(0,40); P.push(galMk({id:key,d:v.day+1,head:'뉴스',tid,hot:Math.abs(f)>=3,mood:f>0?'pos':f<0?'neg':'mix',title:`단장 인터뷰 "${a}${String(big.a||'').length>42?'…':''}" 어떻게 봄?`,body:`${v.outlet} ${v.rep} 기자 인터뷰(${IV_TOPIC[v.k]||'현안'}). ${v.ans.map(x=>x.a).join(' ')}`,w:galGonik(tid,'gmh'),
         cm:galCm(key,f>0?'gm':'newsNeg',f>0?'pos':f<0?'neg':'mix',{T},6,tid,[say('gmh','gm',{a},key),say('opt','gen',{},key)])})); } }
   /* 11) 순위표 짤(주 1회) */
-  if(seas){ const key='tbl'+tid+':'+wk; const tb=galStandTbl(); if(tb){ const rk=tb.ord.findIndex(x=>x.tid===tid)+1; P.push(galMk({id:key,d:wk*7+6,head:'짤',tid,mood:rk<=5?'pos':'neg',title:`이번 주 순위표 짤 (${T} ${rk}위)`,tbl:tb.tbl,body:'',cm:galCm(key,rk<=3?'rankTop':rk<=6?'rankMid':'rankLow',rk<=5?'pos':'neg',{n:rk,T,t:T.slice(0,1),pos:''},5,tid)})); } }
+  if(seas){ const key='tbl'+tid+':'+wk; const tb=galStandTbl(tid); if(tb){ const rk=tb.ord.findIndex(x=>x.tid===tid)+1, ri=raceOn()?raceInfo(tid):null; P.push(galMk({id:key,d:wk*7+6,head:'짤',tid,mood:(ri&&ri.split?ri.in:rk<=5)?'pos':'neg',title:`이번 주 순위표 짤 (${T} ${ri&&ri.split?raceTxt(tid,rk):rk+'위'})`,tbl:tb.tbl,body:'',cm:galCm(key,rk<=3?'rankTop':rk<=6?'rankMid':'rankLow',rk<=5?'pos':'neg',{n:rk,T,t:T.slice(0,1),pos:''},5,tid)})); } }
   /* 12) 잡담 · 질문 · 막글: 고닉 일상 글(하루 하나, 실제 다음 경기·순위만 인용) */
   if(seas){ const r=galRng('daily',tid,G.day), k=GAL_P[Math.floor(r()*GAL_P.length)][0], key='dly'+tid+':'+G.day, s=galStreak(tid);
     const title=galPick(r,s<=-2?['오늘 막글 (내일은 이긴다)','질문) 연패 끊는 법 아는 사람','탈갤 선언 (내일 또 옴)']:s>=2?['오늘 막글 ㅋㅋ 행복하다','질문) 연승 중엔 뭐 하고 놀아요','이 기세 언제까지 갈까']:['오늘 막글','질문) 다음 주 직관 어디 앉아야 함?','심심한데 레전드 경기 추천 좀','야구 없는 날 뭐 하냐']);
@@ -156,7 +156,10 @@ function galClubPosts(tid,P){ const me=G.user, mine=tid===me, wk=Math.floor(G.da
   return P; }
 function r0(key){ return galRng('r0',key)()<.5; }
 /* 순위표(짤): 표 한 장 */
-function galStandTbl(){ let ord=[]; try{ ord=standingsNow(); }catch(e){ return null; } if(!ord.length)return null; const t0=ord[0];
+function galStandTbl(tid){ let ord=[]; try{ ord=standingsNow(); }catch(e){ return null; } if(!ord.length)return null; const t0=ord[0];
+  if(raceOn()){ /* plan stage 7: league tables (one club: its league; whole league: both, with a league column), rank and games behind inside the league */ const lgs=[0,1].filter(i=>tid==null||lg2Of(tid)===i), two=lgs.length>1, rows=[];
+    for(const i of lgs){ const L=ord.filter(o=>lg2Of(o.tid)===i), a=L[0], ln=lg2Name(i).replace(/\s*리그$/,'')||lg2Name(i); L.forEach((x,j)=>rows.push([...(two?[ln]:[]),String(j+1),tshort(x.tid),String(x.w),String(x.l),String(x.t||0),j?String(((a.w-x.w)+(x.l-a.l))/2):'-'])); }
+    return {ord:two?ord:ord.filter(o=>lg2Of(o.tid)===lgs[0]),tbl:[[...(two?['리그']:[]),'순위','구단','승','패','무','차'],...rows]}; }
   return {ord,tbl:[['순위','구단','승','패','무','차'],...ord.map((x,i)=>[String(i+1),tshort(x.tid),String(x.w),String(x.l),String(x.t||0),i?String(((t0.w-x.w)+(x.l-t0.l))/2):'-'])]}; }
 /* 와이어(리그 소식) → 뉴스·정보 글. 리그 갤러리는 전 구단, 구단 갤러리는 그 구단만 */
 const GAL_WIRE={외국인:['뉴스','forChg'],FA:['뉴스','faSign'],트레이드:['뉴스','tradeE'],부상:['뉴스','injury'],기록:['정보','feat'],해외:['뉴스','newsNeu'],루머:['잡담','newsNeu'],감독:['뉴스','mgrHire'],드래프트:['정보','drOk'],방출:['뉴스','newsNeu'],웨이버:['뉴스','newsNeu'],은퇴:['뉴스','retire'],포스트시즌:['뉴스','newsNeu'],선수:['뉴스','newsNeu'],영구결번:['뉴스','retire']};
@@ -170,7 +173,7 @@ function galWire(P,tid,skipMine){ for(const w of (G.wire||[]).slice(0,80)){ cons
 function galLeaguePosts(P,mine){ const wk=Math.floor(G.day/7), seas=period()==='season';
   if(!mine)for(const g of (G.games||[]).slice(0,3)){ const b=galBul(G.user,g); if(b)P.push({...b,id:b.id+':lg'}); }
   if(seas){ const tb=galStandTbl(); if(tb)P.push(galMk({id:'lgtbl'+wk,d:wk*7+6,head:'짤',tid:tb.ord[0].tid,mood:'mix',title:`${G.year} 순위표 ${dsh(wk*7+6)} 기준.jpg`,tbl:tb.tbl,body:'',cm:galCm('lgtbl'+wk,'rankMid','mix',{n:'',T:'',pos:''},6,null)}));
-    const o=dobj(G.day); if(o.m>=6&&o.m<=9){ try{ const top=awRaceTop(G.year,'mvp',3); if(top&&top.length){ const key='mvp'+wk, c=top[0]; P.push(galMk({id:key,d:wk*7+4,head:'분석',tid:c.t,ref:c.id,hot:true,mood:'mix',title:`MVP 레이스 정리.txt (1위 ${c.name})`,w:galGonik(c.t,'ana'),body:top.map((x,i)=>awRaceLine(x,i)).join(' / '),
+    const o=dobj(G.day); if(o.m>=6&&o.m<=9){ try{ const lg=typeof lg2DivOn==='function'&&lg2DivOn(G.year)?lg2Of(G.user):null, top=awRaceTop(G.year,'mvp',3,lg); if(top&&top.length){ const key='mvp'+wk, c=top[0]; P.push(galMk({id:key,d:wk*7+4,head:'분석',tid:c.t,ref:c.id,hot:true,mood:'mix',title:`${lg==null?'':lg2Name(lg)+' '}MVP 레이스 정리.txt (1위 ${c.name})`,w:galGonik(c.t,'ana'),body:top.map((x,i)=>awRaceLine(x,i)).join(' / '),
       tbl:[['순위','선수','구단','기록'],...top.map((x,i)=>[String(i+1),x.name,tshort(x.t),x.line])],cm:galCm(key,'awardB','pos',{p:c.name},6,c.t,top.slice(1).map(x=>galSay(x.t,'opt','hot',{p:x.name},key)))})); } }catch(e){} } }
   /* 시즌 예측: 리그 전체 분석러가 지난 순위로 */
   if(G.cal&&G.day>=G.cal.open-30&&G.day<=G.cal.open+14){ const ord=(G.teams||[]).map(t=>({tid:t.id,n:galPred(t.id,'ana',G.year)})).sort((a,b)=>a.n-b.n||a.tid-b.tid), key='lgpred'+G.year;

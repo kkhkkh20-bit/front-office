@@ -71,7 +71,7 @@ function mdPlayerLine(p,role){ initPers(p); const h=seasonTotal(p,G.year-1,'1군
 const MD_FANQ=[['캠프에서 가장 웃겼던 동료는?','"말하면 큰일 납니다. 시즌 끝나고 알려 드리겠습니다."'],['홈런 치면 어떤 세리머니를 할 건가요?','"아직 비밀입니다. 첫 홈런 때 보여 드리겠습니다."'],['쉬는 날에는 뭘 하나요?','"잠만 잡니다. 정말입니다."'],['감독님께 바라는 점은?','"지금처럼만 믿어 주시면 됩니다."']];
 /* 개막 2일 전: 미디어데이 */
 function mdRun(){ const open=G.cal.open; let D=G.md; if(!D||D.y!==G.year||(D.tid!=null&&D.tid!==G.user)){ const cap=mdCaptain(G.user), rec=mdRepPool(G.user)[0]; if(!cap||!rec)return; D=G.md={y:G.year,tid:G.user,day:G.day,cap:cap.id,rep:rec.id,rec:rec.id,res:'ok',alts:[]}; }
-  if(D.ran)return; D.tid=G.user; D.ran=true; const proj=mdProj(); const r=proj.indexOf(G.user)+1; const m=G.mgr[G.user]; const who=m&&!m.interim?`${m.name} 감독`:'감독대행';
+  if(D.ran)return; D.tid=G.user; D.ran=true; const proj=mdProj(); const r=raceEq(G.user,proj.indexOf(G.user)+1,proj); /* plan stage 7: expected place in the league race (10-club scale) */ const m=G.mgr[G.user]; const who=m&&!m.interim?`${m.name} 감독`:'감독대행';
   mdRefresh(D);
   const cap=G.players[D.cap], rep0=G.players[D.rep], rep=rep0&&rep0!==cap&&mdAvailable(rep0,G.user)?rep0:null; let g=mdMgrGoal(G.user,r); if(D.gp==='bold'&&m&&!m.interim&&g.k!=='champ')g=r<=4?{k:'champ',t:'"목표는 우승입니다. 단장님과도 그렇게 이야기했습니다."',w:'우승'}:{k:'ps',t:'"가을야구는 반드시 갑니다. 팬들께 약속드립니다."',w:'가을야구'}; else if(D.gp==='calm'&&m&&!m.interim)g={k:null,t:'"숫자로 된 목표는 말씀드리지 않겠습니다. 한 계단씩 올라가겠습니다."',w:'한 계단씩'}; const sty=m&&!m.interim?MD_STYLE[mgrVoice(m)]:'';
   const fq=pick(MD_FANQ); const L=[[who,g.t+(sty?' '+sty:'')]];
@@ -79,7 +79,7 @@ function mdRun(){ const open=G.cal.open; let D=G.md; if(!D||D.y!==G.year||(D.tid
   prInit(); let fan=1; if(g.k==='champ')fan+=2; else if(g.k==='ps')fan+=1; G.pr.fan=clamp(G.pr.fan+fan,0,100);
   if(cap&&cap.team===G.user)cap.mor=clamp((cap.mor??60)+2,0,100); if(rep&&rep.team===G.user){ rep.mor=clamp((rep.mor??60)+(D.res==='acc'&&(D.accepted??D.rep)===rep.id&&rep.age<=24?6:4),0,100); }
   if(g.k&&m&&!m.interim)G.mdProm={y:G.year,k:g.k,mid:m.id,name:m.name,tid:G.user};
-  const others=G.teams.filter(t=>t.id!==G.user).map(t=>{ const x=mdMgrGoal(t.id,proj.indexOf(t.id)+1); return `${tshort(t.id)} ${x.w}`; });
+  const others=G.teams.filter(t=>t.id!==G.user).map(t=>{ const x=mdMgrGoal(t.id,raceEq(t.id,proj.indexOf(t.id)+1,proj)); return `${tshort(t.id)} ${x.w}`; });
   /* 다른 구단: 우승 후보와 몇 팀의 주장 발언, 우리를 겨냥한 한마디 */
   const riv=[], champ=G.last&&G.last.ps?G.last.ps.champ:null; const nk=tnick(G.user);
   const pickT=[proj[0],proj[1],champ].filter((x,i,a)=>x!=null&&x!==G.user&&a.indexOf(x)===i).slice(0,2);

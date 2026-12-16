@@ -1,7 +1,7 @@
 /* ---------- 리그 > 협회: 협회장, 실행위원회 상한 표결, 선거 기록 ---------- */
 function assocView(){ const A=asInit(); const H=A.head; const S=AS_STANCE[H.stance]; const cap=capOf(G.year); const near=cmtNear();
   const elTxt=A.next?`차기 ${ASSOC.head}: ${esc(A.next.name)}(${A.next.since}년 1월 취임).`:H.until===G.year?'올해 선거가 있습니다: 11월 10일 후보 발표, 12월 15일 이사회 추천.':`다음 선거는 ${H.until}년 12월입니다.`; /* PC·모바일 같은 문구(검수 11-09zzd) */
-  const head=csec(`${ASSOC.name}(${ASSOC.s}) ${hiI('협회장 임기는 3년입니다. 10개 구단 사장 중 4분의 3 이상이 추천하면 구단주 총회에서 선출합니다.')}`,`<div class="aslist">
+  const head=csec(`${ASSOC.name}(${ASSOC.s}) ${hiI(`협회장 임기는 3년입니다. ${G.teams.length}개 구단 사장 중 4분의 3 이상이 추천하면 구단주 총회에서 선출합니다.`)}`,`<div class="aslist">
     <div><span class="muted">${ASSOC.head}</span><b>${esc(H.name)}</b> · ${H.age}세 · ${esc(H.car)}</div>
     <div><span class="muted">성향</span><b>${S.l}</b> · ${S.d}</div>
     <div><span class="muted">임기</span>${H.since}~${H.until}년${H.terms>1?` (${H.terms}선)`:''}</div>
