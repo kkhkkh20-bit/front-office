@@ -42281,6 +42281,60 @@ T('[12-16 은퇴 기록] 옛 보관 기록(칸 없음·퓨처스 없음)과 이�
 });
 T('[12-16 코치 마무리캠프 합류] 시즌 뒤 계약한 코치는 11월 5일부터 지도하고 연봉은 다음 시즌부터 [코치근무검수]',()=>{fresh();for(const tid of [G.user,otherT()]){const c=G.coach[tid].fp;c.cs=G.year+1;delete c.jy;G.day=KD(11,4);ok(!coachActiveNow(c)&&effC(c,tid,'dv')===45,'캠프 전 합류: '+tid);G.day=KD(11,5);ok(coachActiveNow(c),'캠프 첫날 합류 안 함: '+tid);ok(staffPending(c),'연봉 시작이 앞당겨짐: '+tid);}const far=G.coach[G.user].fm;far.cs=G.year+2;delete far.jy;ok(!coachActiveNow(far),'2년 뒤 계약 코치가 일함');const c=G.coach[G.user].fp,wb=WORLD_BUILD;WORLD_BUILD=1;try{ok(!coachActiveNow(c),'세계 생성 중 조기 합류');}finally{WORLD_BUILD=wb;}});
 T('[12-16 전 구단 우승] 신생 구단은 세지 않고 원년 구단만 센다',()=>{fresh();const A=ACH.find(a=>a.id==='allTeams'),T={titles:{}};const base=G.teams.map(t=>t.id);for(const id of base)T.titles[id]=[G.year];ok(A.p(T)[0]===base.length&&A.p(T)[1]===base.length,'원년 구단 모두 우승을 못 셈');const nt={...G.teams[0],id:G.teams.length,born:G.year+1};G.teams.push(nt);try{ok(A.p(T)[1]===base.length,'신생 구단이 목표에 들어감: '+A.p(T)[1]);T.titles[nt.id]=[G.year];ok(A.p(T)[0]===base.length,'신생 구단 우승을 셈');}finally{G.teams.pop();}});
+T('[12-16 카페 UI2] 협력 학교 모아 보기: 우리 협력 학교 수와 같게 한 줄씩 나오고, 할 일 버튼은 기존 동작으로 이어지며 상태·난수를 바꾸지 않는다',()=>{
+  fresh();const y=regionalPrep1215();amCollegeOpen(y);
+  const esc=x=>String(x??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+  const src=__w1202Src('src/ui/draft/34g_partner_board.js',['AMP_KEYS','AMP_NAME','ampMonths','ampLeft','amPartnerBoard','AMP_HELP','AMP_ROW_HELP','ampButton','amPartnerView']);
+  const F=eval('(function(esc,csec,hiI,emptyState,amLnkS){'+src+';return {amPartnerBoard,amPartnerView};})')(esc,(t,b)=>'<section><h2>'+t+'</h2>'+b+'</section>',t=>'<button class="hi-i" data-tip="'+esc(t)+'">?</button>',t=>'<p>'+t+'</p>',n=>'<button class="lnk" data-a="amSch">'+esc(n)+'</button>');
+  const want=amLocalPrograms().filter(s=>amHomeClub(s)?.id===G.user).map(s=>s.n).sort();
+  ok(want.length>0&&want.some(n=>!G.schools[n]),'준비: 우리 협력 고교·대학이 있다');
+  const check=(m)=>{
+    G.day=KD(m,10);
+    const s0=JSON.stringify(G),r0=__rngCalls();
+    const B=F.amPartnerBoard(G.user),h=F.amPartnerView();
+    ok(JSON.stringify(G)===s0&&__rngCalls()===r0,m+'월: 화면이 상태·난수를 바꾸지 않음');
+    ok(B&&B.rows.map(r=>r.n).sort().join()===want.join(),m+'월: 협력 학교 목록 = 연고 협력 구단이 우리인 학교 '+want.length+'곳');
+    ok(h.split('data-amp-school=').length-1===want.length&&h.includes('연고 협력 학교 '+want.length+'곳'),m+'월: 학교 줄 수와 제목');
+    for(const r of B.rows){
+      const s=amLocalSchool(r.n),hs=!!G.schools?.[r.n];
+      const exp={grant:amSupportOf(s)?.grant?.tid!==G.user&&!amSupportWhy(r.n,'grant',G.user),mentor:amSupportOf(s)?.mentor?.tid!==G.user&&!amSupportWhy(r.n,'mentor',G.user),
+        clinic:hs&&!schTieDone(s,G.user,'c')&&!schTieWhy(s,G.user,'c'),prac:hs&&!schTieDone(s,G.user,'p')&&!schTieWhy(s,G.user,'p'),gift:hs&&!schGave(s,G.user),farm:hs&&!schFarmOn(s,G.user)&&!schFarmWhy(s,G.user)};
+      for(const k of Object.keys(exp))ok(r.acts.some(a=>a.k===k&&!a.why)===exp[k],m+'월 '+r.n+' '+k+': 버튼은 기존 판정과 같을 때만');
+      ok(r.pros===(G.draftClass||[]).filter(id=>G.players[id]?.prospect&&G.players[id].school===r.n).length,r.n+' 후보 수');
+    }
+    const acts=[...h.matchAll(/data-a="([a-zA-Z]+)" data-v="[^"]*"( data-n="[^"]*" data-tid="[^"]*")? data-amp="([a-z]+)"/g)].map(x=>[x[1],x[3]]);
+    const map={grant:'amMinePledge',mentor:'amMinePledge',clinic:'schClinic',prac:'schPrac',gift:'schGift',farm:'schFarm',refs:'amDesk'};
+    ok(acts.length>0&&acts.every(([a,k])=>map[k]===a),m+'월: 버튼 동작 이름');
+    return B;
+  };
+  const sep=check(9),jan=check(1);
+  const open=(B,k)=>B.rows.some(r=>r.acts.some(a=>a.k===k&&!a.why));
+  for(const [B,label] of [[sep,'9월'],[jan,'1월']])for(const k of ['grant','mentor','clinic','prac','gift','farm'])ok((!B.todo.some(t=>t.k===k)||open(B,k))&&(!open(B,k)||B.more>0||B.todo.some(t=>t.k===k)),label+' 할 일 '+k+' = 지금 가능한 협력 학교 기능');
+  ok(!jan.todo.some(t=>t.k==='grant'||t.k==='mentor'||t.k==='prac')&&!sep.todo.some(t=>t.k==='clinic'),'달별 창: 1월 운영비·방문·연습경기 없음, 9월 클리닉 없음');
+  ok(jan.soon.some(x=>x.k==='grant'&&x.m===3)||ampLeftOk(),'1월: 다음 운영비 3월');
+  function ampLeftOk(){ return AM_SUPPORT.grant.limit-amLocalCount(G.user,'grant')<=0; }
+  ok(sep.todo.length<=4&&jan.todo.length<=4&&sep.todo.length>=2,'할 일은 2~4개: '+sep.todo.map(t=>t.n).join()+' / '+jan.todo.map(t=>t.n).join());
+  for(const [file,name] of [['src/ui/draft/34c_regional_baseball.js','amPledge(k,el){'],['src/ui/draft/34c_regional_baseball.js','amDesk(v){'],['src/ui/draft/33_hs_dir_view.js','schClinic(v){'],['src/ui/draft/33_hs_dir_view.js','schPrac(v){'],['src/ui/draft/33_hs_dir_view.js','schFarm(v){'],['src/ui/staff/33b_scout_map.js','schGift(v){']])ok(__src1122(file).includes(name),'기존 동작 '+name);
+  const calls=[],A0={amDesk:v=>calls.push('desk:'+v),amPledge:(k,el)=>calls.push('pledge:'+k+':'+el.dataset.n)},U0={};
+  eval('(function(A,UI,toast){'+__p2s1203('src/ui/draft/34g_partner_board.js','Object.assign(A,{',null)+'})')(A0,U0,()=>{});
+  const n=want[0],s1=JSON.stringify(G);A0.amMinePledge('grant',{dataset:{n,tid:String(G.user)}});
+  ok(calls.join()==='desk:region,pledge:grant:'+n&&U0.amPick===n&&U0.amArea===amLocalSchool(n).area&&JSON.stringify(G)===s1,'운영비 버튼은 학교와 후원의 기존 확인창(amPledge)을 연다: '+calls.join());
+  ok(__src1122('src/ui/draft/34c_regional_baseball.js').includes("k==='mine'?amPartnerView()"),'지역 야구 탭에 연결');
+});
+T('[12-16 카페 UI2] 스태프 시장 왼쪽 우리 스카우트·분석원 목록에 나이가 나오고 계약 해지 버튼은 그대로',()=>{
+  fresh();
+  const esc=x=>String(x??'');
+  const src=__w1202Src('src/ui/staff/34_staff.js',['stMineAge','stMineAside']);
+  const F=eval('(function(esc,UI,avImg,staffNameLink,rchip,cmkFold,hiI){'+src+';return stMineAside;})')(esc,{},()=>'',s=>esc(s.name),()=>'',(t,s,b)=>t+s+b,()=>'');
+  ok(G.scouts.length&&anaList().length,'준비: 스카우트·분석원');
+  G.scouts[0].age=57;anaList()[0].age=44;
+  const s0=JSON.stringify(G),r0=__rngCalls(),sc=F('sc'),an=F('an');
+  ok(JSON.stringify(G)===s0&&__rngCalls()===r0,'화면은 상태·난수를 바꾸지 않음');
+  for(const s of G.scouts)ok(sc.includes('<b>'+s.age+'세</b>'),'스카우트 나이 '+s.name);
+  for(const a of anaList())ok(an.includes('<b>'+a.age+'세</b>'),'분석원 나이 '+a.name);
+  ok(!sc.includes('노쇠')&&!an.includes('노쇠')&&!sc.includes('하락')&&!an.includes('하락'),'하락 배지는 넣지 않음(나이만)');
+  ok(sc.split('data-a="fireScout"').length-1===G.scouts.length&&an.split('data-a="anaFire"').length-1===anaList().length,'계약 해지 버튼 유지');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
