@@ -48,7 +48,7 @@ function rseUsedImages(s){ const out={};
   return out; }
 function rseOpen(o){
   if(UI.rs?.localRequest)rsCancelLocal(UI.rs);
-  const s=UI.rse={images:{},simple:!!o.simple,hubParent:o.parent||null,tab:'p',club:o.tenure||'',pos:'',q:'',sort:null,page:0,sel:{},undo:[],back:o.back||'main',libId:o.libId||null,src:o.data||null,
+  const s=UI.rse={images:{},work:!!o.work,simple:!!o.simple,hubParent:o.parent||null,tab:'p',club:o.tenure||'',pos:'',q:'',sort:null,page:0,sel:{},undo:[],back:o.back||'main',libId:o.libId||null,src:o.data||null,
     firstTool:o.tool,tableFile:o.tableFile,raw:!!o.raw,groups:o.tenure!=null?{p:'tenure'}:{},missing:false,sheets:null,check:null,stale:false,msg:'',bad:false,dirty:false,fail:false,fresh:!o.data,y:o.y||(o.back==='roster'&&!o.data?rsCreateYear():RS_Y0)};
   if(o.data&&o.data.sheets)s.y=rsSettings(o.data.sheets).y||RS_Y0;
   UI.sstep='rsedit'; rseBuild(); render(); window.scrollTo(0,0);
@@ -280,19 +280,20 @@ function rseStyPut(s,v){
 function rseView(){
   const s=UI.rse;
   const back=s&&s.back==='roster'?['roster','로스터 모드']:['main','시작 화면'];
-  const wrap=body=>`<div class="gut"><div class="wrap rse-wrap"><button class="lnk tsback" data-a="rseBack" data-v="${back[0]}">← ${s?.tool&&(s.tool.who||s.detail)?'선수 편집':s?.tool||s?.detail?s.simple?'수정 목록':'편집 표':back[1]}</button>${body}</div></div>`;
+  const wrap=body=>`<div class="gut"><div class="wrap rse-wrap"><button class="lnk tsback" data-a="rseBack" data-v="${back[0]}">← ${s?.tool&&(s.tool.who||s.detail)?'선수 편집':s?.work&&(s.tool||s.detail)?'제작 도우미':s?.work||s?.tool||s?.detail?s.simple?'수정 목록':'편집 표':back[1]}</button>${body}</div></div>`;
   if(s?.tool)return wrap(rseToolView(s));
   if(s?.detail)return wrap(rseDetailView(s));
   if(!s)return wrap('<h2 class="ts-h">로스터 에디터</h2>');
   if(!s.sheets){ const busy=!s.fail;
     return wrap(`<h2 class="ts-h">로스터 에디터</h2>${busy?`<div class="small" role="status">${s.y}시즌 리그를 만드는 중입니다 <b data-rspct>${Math.max(1,Math.round(((UI.rs&&UI.rs.pct)||0)*100))}%</b></div>`:''}${s.msg?`<p class="small${s.bad?' bad':''}" role="status">${esc(s.msg)}</p>`:''}`); }
   const set=rsSettings(s.sheets);
+  if(s.work)return wrap(rseWorkView(s,set));
   if(s.simple&&rseSimpleTab(s.tab))return wrap(rseSimpleView(s,set));
   const hint=rseFieldHint(s);
   return wrap(`<div class="row rse-head"><h2 class="ts-h">로스터 에디터</h2>
     <button class="lnk rse-name" data-a="rseTab" data-v="m" title="이름과 설명 고치기" data-rse-name>${esc(set.title||'이름 없는 로스터')}${set.ver?' · v'+esc(set.ver):''} · ${set.y}시즌</button>
     <span class="small bad" data-rse-dirty>${s.dirty?'저장 전':''}</span>
-    <span class="rse-acts"><button class="btn small" data-a="rseSimple" data-v="on">간편 수정</button><button class="btn small" data-a="rseUndo"${s.undo.length?'':' disabled'}>되돌리기</button><button class="btn small" data-a="rseExport">내보내기</button>
+    <span class="rse-acts"><button class="btn small" data-a="rseWork">제작 도우미</button><button class="btn small" data-a="rseSimple" data-v="on">간편 수정</button><button class="btn small" data-a="rseUndo"${s.undo.length?'':' disabled'}>되돌리기</button><button class="btn small" data-a="rseExport">내보내기</button>
     <button class="btn small" data-a="rseSave"${s.saving?' disabled':''}>저장</button><button class="btn small primary" data-a="rseSavePreview"${s.saving?' disabled':''}>저장 후 미리보기</button>
       ${hubOk()?`<button class="btn small" data-a="rsePost"${s.saving?' disabled':''}>${s.hubParent?'수정본 올리기':'공유소에 올리기'}</button>`:''}</span></div>
     <div class="row rse-top"><div class="seg itabs" role="tablist">${RSE_TABS.filter(([v])=>!['x','z'].includes(v)).map(([v,l])=>`<button data-a="rseTab" data-v="${v}" class="${rseTopTab(s.tab)===v?'on':''}" role="tab" aria-selected="${rseTopTab(s.tab)===v}">${l}</button>`).join('')}</div>
@@ -421,7 +422,7 @@ Object.assign(A,{
       if(UI.rs){ UI.rs.lib=null; UI.rs.libReq=false; if(UI.rs.sel===rec.id){ UI.rs.sel=null; UI.rs.preview=null; UI.rs.data=null; } }
       if(preview&&!s.dirty&&UI.rse===s&&UI.sstep==='rsedit'){
         UI.sstep='roster'; UI.rse=null; rsSt().tab='lib'; rsSt().q=''; window.scrollTo(0,0); await rsChoose(rec.id,mode==='play');
-        if(mode==='post'&&UI.title&&UI.sstep==='roster'&&UI.rs?.tab==='lib'&&UI.rs.sel===rec.id&&UI.rs.preview)A.rsPublish();
+        if(mode==='post'&&UI.title&&UI.sstep==='roster'&&UI.rs?.tab==='lib'&&UI.rs.sel===rec.id&&UI.rs.preview)A.rsPublish(rec.desc);
       }
     }catch(e){ s.msg='저장하지 못했습니다. '+(e.message||''); s.bad=true; }
     finally{ s.saving=false; if(UI.rse===s)render(); }

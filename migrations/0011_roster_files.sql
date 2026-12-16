@@ -1,0 +1,5 @@
+CREATE TABLE IF NOT EXISTS roster_files (
+  roster_id TEXT PRIMARY KEY REFERENCES roster_hub(id) ON DELETE CASCADE,
+  revision TEXT NOT NULL,
+  changed INTEGER NOT NULL
+) WITHOUT ROWID;
