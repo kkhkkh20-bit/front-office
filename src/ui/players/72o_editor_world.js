@@ -17,6 +17,9 @@ function edrWorldHere(){
     if(G.hsDir&&UI.it?.amhub==='dir')return 'hs:'+G.hsDir.n;
   }
   if(G.hsDir&&G.unemp&&UI.tab==='home')return 'hs:'+G.hsDir.n;
+  // An overseas GM's home screen is that club's desk.
+  const job=typeof ovgmJob==='function'&&ovgmJob();
+  if(job&&UI.tab==='home')return edrWorld.clubRef(job.lg,job.c)||null;
   return null;
 }
 function edrWorldLink(a,v){
