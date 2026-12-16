@@ -10,7 +10,7 @@ function combineCard(id,r,school){
     ['60m',v(r.run?.toFixed(2),'초')],['홈→1루',v(r.first?.toFixed(2),'초')],
     ['송구',v(r.arm,' km/h')],['타구속도',v(r.exit,' km/h')],
     ['체격',[v(r.ht,' cm'),v(r.wt,' kg')].join(' / ')]];
-  return `<article class="cb-card"><div class="row between cb-name"><div><b>${esc(r.name)}</b> <small class="muted">${esc(r.school)}${p?' · '+esc(posLabel(p)):''}</small></div>
+  return `<article class="cb-card"><div class="row between cb-name"><div><b>${esc(r.name)}</b> <small class="muted">${esc(schNm(r.school))}${p?' · '+esc(posLabel(p)):''}</small></div>
     ${t?.result?'<b class="good small">개인 테스트 완료</b>':t?`<b class="small muted">${dmd(t.due)} 테스트 예약</b>`:!school&&!G.unemp&&combineWindow()&&combineEligible(p)?`<button class="btn small" data-a="combineBook" data-v="${id}">개인 테스트</button>`:''}</div>
     ${r.absent?`<p class="small muted">불참 · ${esc(r.absent)}</p>`:`<dl class="cb-data">${data.map(([k,x])=>`<div><dt>${k}</dt><dd>${x}</dd></div>`).join('')}</dl>`}
     ${t?.result?`<p class="small cb-result">${esc(t.result.who)} · ${esc(t.result.text)} <span class="muted">· 스카우트 평가 폭 감소</span></p>`:''}</article>`;

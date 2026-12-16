@@ -619,3 +619,9 @@ html #sheet .cast.match-dashboard[data-view="field"] .md-pitch-dock{
   --cast-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M9 4H4v16h5M8 12h13M16 7l5 5-5 5'/%3E%3C/svg%3E");
  }
 }
+/* cafe 12-16 (단장님입니다): a long club name ("광주 대창운수") overflowed both sides of the narrow caption plate and lost its first letters on phones. Keep it inside the plate; on phones it wraps to two lines. */
+.cast.match-dashboard .cs-cap-club{min-width:0;overflow:hidden}
+.cast.match-dashboard .cs-cap-club>span{min-width:0;max-width:100%}
+@media(max-width:699px){
+ .cast.match-dashboard .cs-cap-club>span{white-space:normal;word-break:keep-all;overflow-wrap:anywhere;text-align:center;line-height:1.15;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;max-width:72px}
+}

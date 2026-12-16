@@ -241,3 +241,6 @@
   .edr-fw .pp-h[data-drag]{cursor:default}
   .edr-flw .edr-fl-body .edr-grid2{grid-template-columns:minmax(0,1fr)}
 }
+/* 학교 이름 (12-16) */
+.edr-sch-l{list-style:none;margin:4px 0 0;padding:0;display:flex;flex-direction:column;gap:4px}
+.edr-sch-l li{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}

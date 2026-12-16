@@ -19,6 +19,19 @@ const AREA=[ /* k: 권역, reg: 스카우트 배치 지역, w: 고교 팀 수 �
   {k:'제주',reg:'호남·충청',w:1,city:['제주','서귀포'],hs:['제주고'],un:['제주국제대']}];
 const AREA_K=AREA.map(a=>a.k);
 const areaDef=k=>AREA.find(a=>a.k===k)||null;
+/* School display names (cafe 12-16): G.schAlias={original:new} is display only. Every key (p.school, G.schools, AREA, territory, ties,
+   college programs) keeps the original name, so rules never change. schNm: one name; schNmTxt: free text (news, mail, any label), whole
+   words only (a Korean particle may follow). An alias that would itself contain a school name as a word is ignored, so rewriting is idempotent. */
+const SCH_JOSA='(?:에서|에게|으로|까지|부터|보다|처럼|이다|은|는|이|가|을|를|의|와|과|도|에|로|만|전|다)';
+function schWordRe(keys){ const k=[...keys].filter(Boolean).sort((a,b)=>b.length-a.length).map(x=>String(x).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')); return k.length?new RegExp(`(^|[^가-힣A-Za-z0-9])(${k.join('|')})(?=$|[^가-힣A-Za-z0-9]|${SCH_JOSA}(?:$|[^가-힣A-Za-z0-9]))`,'g'):null; }
+function schAllNames(){ const s=new Set(); for(const a of AREA)for(const n of a.hs.concat(a.un))s.add(n); try{ if(typeof G!=='undefined'&&G&&G.schools)for(const n in G.schools)s.add(n); }catch(e){} return s; }
+let _schA=null;
+function schAliasMap(){ const A=typeof G!=='undefined'&&G&&G.schAlias; if(!A||typeof A!=='object')return null; const k=JSON.stringify(A);
+  if(_schA&&_schA.g===G&&_schA.k===k)return _schA; const all=schWordRe(schAllNames()), m=new Map();
+  for(const n in A){ const v=A[n]; if(typeof v!=='string'||!v||v===n)continue; if(all){ all.lastIndex=0; if(all.test(v))continue; } m.set(n,v); }
+  _schA={g:G,k,m,re:m.size?schWordRe(m.keys()):null}; return _schA; }
+function schNm(n){ if(n==null)return n; const A=typeof G!=='undefined'&&G&&G.schAlias; if(!A||!Object.hasOwn(A,n))return n; const M=schAliasMap(); return (M&&M.m.get(n))||n; }
+function schNmTxt(v){ if(v==null)return v; const M=schAliasMap(); if(!M||!M.re)return v; M.re.lastIndex=0; return String(v).replace(M.re,(x,pre,a)=>pre+(M.m.get(a)||a)); }
 /* 구단 연고 권역(도시로) */
 function teamArea(tid){ const t=(G&&G.teams&&G.teams[tid])||TEAM_DEF[tid]; const c=t&&t.city; const a=AREA.find(x=>x.city.includes(c)); return a?a.k:(c&&typeof amCityArea==='function'?amCityArea(c):null); } /* cafe 12-16: expansion cities outside the AREA lists (용인·화성·평택·세종) take their region from the city model, so the club gets a 연고 권역 (1차 지명, scouting) */
 /* 후보의 권역: 새 후보는 만들 때 정하고, 예전 후보는 지역(3곳) 안에서 고정 해시로 고른다 */

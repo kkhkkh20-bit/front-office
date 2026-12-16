@@ -717,9 +717,19 @@ function lgScrub(root){ if(!root||typeof lgTxt!=='function')return;
   const els=root.querySelectorAll?root.querySelectorAll('[title],[data-tip],[aria-label],[placeholder],[alt]'):[];
   const one=el=>{ for(const a of LG_ATTR){ const v=el.getAttribute&&el.getAttribute(a); if(v&&LG_TM.test(v)){ const nv=lgTxt(v); if(nv!==v)el.setAttribute(a,nv); } } };
   if(root.nodeType===1)one(root); for(const el of els)one(el); }
+/* School display names (cafe 12-16, schNmTxt in 12_scout_area): text nodes and tooltip attributes show the renamed school; keys in
+   data-* stay original. The subtree pre-check is a plain substring test (textContent joins adjacent nodes, so word edges are only checked per node). Skips inputs and .sch-raw (the editor list shows original names). No alias: returns at once. Idempotent. */
+function schScrub(root){ if(!root||typeof schAliasMap!=='function')return; const M=schAliasMap(); if(!M||!M.re)return; const re=M.re, hit=v=>{ re.lastIndex=0; return re.test(v); };
+  const skip=pe=>!!pe&&(/^(SCRIPT|STYLE|TEXTAREA)$/.test(pe.tagName)||!!pe.closest('.sch-raw'));
+  if(root.nodeType===3){ const v=root.nodeValue; if(v&&hit(v)&&!skip(root.parentElement)){ const nv=schNmTxt(v); if(nv!==v)root.nodeValue=nv; } return; }
+  if(root.nodeType!==1&&root.nodeType!==9&&root.nodeType!==11)return;
+  const tc=root.textContent||''; if([...M.m.keys()].some(k=>tc.includes(k))){ const W=document.createTreeWalker(root,NodeFilter.SHOW_TEXT); let n; const L=[]; while((n=W.nextNode()))if(hit(n.nodeValue))L.push(n); for(const t of L)schScrub(t); }
+  const els=root.querySelectorAll?root.querySelectorAll('[title],[data-tip],[aria-label]'):[]; if(root.nodeType===1)schScrubAttr(root); for(const el of els)schScrubAttr(el); }
+function schScrubAttr(el){ if(!el||el.nodeType!==1||typeof schAliasMap!=='function')return; const M=schAliasMap(); if(!M||!M.re||el.closest('.sch-raw'))return;
+  for(const a of ['title','data-tip','aria-label']){ const v=el.getAttribute(a); if(!v)continue; M.re.lastIndex=0; if(M.re.test(v)){ const nv=schNmTxt(v); if(nv!==v)el.setAttribute(a,nv); } } }
 (function lgScrubStart(){ if(typeof document==='undefined'||typeof MutationObserver==='undefined')return;
-  const go=()=>{ try{ lgScrub(document.body); }catch(e){}
-    try{ (window.__lgMO=new MutationObserver(ms=>{ for(const m of ms){ try{ if(m.type==='childList')m.addedNodes.forEach(lgScrub); else if(m.type==='characterData')lgScrub(m.target); else if(m.type==='attributes'){ const v=m.target.getAttribute(m.attributeName); if(v&&LG_TM.test(v))m.target.setAttribute(m.attributeName,lgTxt(v)); } }catch(e){} } })
+  const go=()=>{ try{ lgScrub(document.body); }catch(e){} try{ schScrub(document.body); }catch(e){}
+    try{ (window.__lgMO=new MutationObserver(ms=>{ for(const m of ms){ try{ if(m.type==='childList')m.addedNodes.forEach(lgScrub); else if(m.type==='characterData')lgScrub(m.target); else if(m.type==='attributes'){ const v=m.target.getAttribute(m.attributeName); if(v&&LG_TM.test(v))m.target.setAttribute(m.attributeName,lgTxt(v)); } }catch(e){} try{ if(m.type==='childList')m.addedNodes.forEach(schScrub); else if(m.type==='characterData')schScrub(m.target); else if(m.type==='attributes')schScrubAttr(m.target); }catch(e){} } })
       ).observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:LG_ATTR}); }catch(e){} };
   if(document.body)go(); else document.addEventListener('DOMContentLoaded',go); })();
 /* 창단 드래프트 등급: 숫자 대신 색 구간만. 우리 스카우트 추정이라 틀릴 수 있다 */
