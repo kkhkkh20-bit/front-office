@@ -42156,6 +42156,35 @@ T('[미국 일정·계약 12-16] 해외와 산하에서 보낸 기간은 첫 콜
 });
 T('[12-16 코치 마무리캠프 합류] 시즌 뒤 계약한 코치는 11월 5일부터 지도하고 연봉은 다음 시즌부터 [코치근무검수]',()=>{fresh();for(const tid of [G.user,otherT()]){const c=G.coach[tid].fp;c.cs=G.year+1;delete c.jy;G.day=KD(11,4);ok(!coachActiveNow(c)&&effC(c,tid,'dv')===45,'캠프 전 합류: '+tid);G.day=KD(11,5);ok(coachActiveNow(c),'캠프 첫날 합류 안 함: '+tid);ok(staffPending(c),'연봉 시작이 앞당겨짐: '+tid);}const far=G.coach[G.user].fm;far.cs=G.year+2;delete far.jy;ok(!coachActiveNow(far),'2년 뒤 계약 코치가 일함');const c=G.coach[G.user].fp,wb=WORLD_BUILD;WORLD_BUILD=1;try{ok(!coachActiveNow(c),'세계 생성 중 조기 합류');}finally{WORLD_BUILD=wb;}});
 T('[12-16 전 구단 우승] 신생 구단은 세지 않고 원년 구단만 센다',()=>{fresh();const A=ACH.find(a=>a.id==='allTeams'),T={titles:{}};const base=G.teams.map(t=>t.id);for(const id of base)T.titles[id]=[G.year];ok(A.p(T)[0]===base.length&&A.p(T)[1]===base.length,'원년 구단 모두 우승을 못 셈');const nt={...G.teams[0],id:G.teams.length,born:G.year+1};G.teams.push(nt);try{ok(A.p(T)[1]===base.length,'신생 구단이 목표에 들어감: '+A.p(T)[1]);T.titles[nt.id]=[G.year];ok(A.p(T)[0]===base.length,'신생 구단 우승을 셈');}finally{G.teams.pop();}});
+T('[12-16 관심 해제] 다른 구단일 때 관심 선수로 둔 선수가 우리 구단에 오면 관심 목록에서 빠지고, 우리 선수 화면에는 목록에 있을 때만 관심 해제 버튼',()=>{ fresh(); const r0=__rngCalls();
+  const tid=otherT(), O=Object.values(G.players).filter(p=>p.team===tid&&!p.foreign&&!p.prospect), a=O[0], b=O[1], m=domestic(G.user)[0];
+  ok(a&&b&&m,'대상 선수'); G.shortlist=[a.id,b.id]; G.pwatch=[];
+  ok(shortlistPrune()===0&&G.shortlist.length===2,'다른 구단 선수는 그대로');
+  a.team=G.user; /* 트레이드·FA로 우리 구단 합류 */
+  ok(watchListPrune()>=1&&!G.shortlist.includes(a.id)&&G.shortlist.includes(b.id),'매일 정리에서 우리 선수만 빠짐 '+G.shortlist);
+  ok(shortlistPrune()===0&&G.shortlist.join()===String(b.id),'멱등');
+  G.shortlist=[m.id,b.id,m.id]; watchListPrune(true); ok(G.shortlist.join()===String(b.id),'불러올 때도 정리(옛 저장) '+G.shortlist);
+  const u0=G.unemp; G.unemp={k:'test'}; G.shortlist=[m.id]; ok(shortlistPrune()===0&&G.shortlist[0]===m.id,'야인일 때는 건드리지 않음'); G.unemp=u0;
+  const src=__src1122('src/ui/market/23_trade_compare.js'), act=__src1122('src/ui/actions/40f_actions_fa_misc.js');
+  ok(src.includes("if((G.shortlist||[]).includes(p.id)||(G.pwatch||[]).includes(p.id))M.push({a:'watchOff',v:p.id,l:'관심 해제'"),'우리 선수 화면: 목록에 있을 때만 관심 해제 버튼');
+  const own=src.indexOf("if(p.team===G.user&&!G.unemp"), other=src.indexOf("} else if(p.team!=null&&p.team!==G.user"), w=src.indexOf("a:'watchOff'");
+  ok(own>=0&&w>own&&w<other,'버튼은 우리 선수 쪽 메뉴에');
+  const i0=act.indexOf('watchOff(v){'), i1=act.indexOf('renderSheet(); }',i0)+16; ok(i0>=0&&i1>i0,'watchOff 동작 정의');
+  const A0={}; new Function('A','G','amFollowing','amUserFollow','toast','save','render','renderSheet','Object.assign(A,{'+act.slice(i0,i1)+'});')(A0,G,()=>false,()=>{},()=>{},()=>{},()=>{},()=>{});
+  G.shortlist=[m.id,b.id]; G.pwatch=[m.id]; A0.watchOff(String(m.id)); ok(G.shortlist.join()===String(b.id)&&!G.pwatch.length,'관심 해제 동작');
+  ok(__rngCalls()===r0,'주 난수');
+});
+T('[12-16 트레이드 제안] AI가 우리에게 보내는 제안은 발송 관문(양 구단 수락)을 지나는 묶음 중에서 고르고, 관문에서 모두 걸리면 보내지도 연락 기록(10일 공백)을 남기지도 않는다',()=>{ fresh();
+  ok(tradeOpen(),'트레이드 기간');
+  const keep=outgoingOfferAccepted, AI=G.teams.filter(t=>t.id!==G.user&&!t.indie); let gate=0;
+  const reset=()=>{ G.offers=[]; G.offerContact={}; G.offSeen={}; };
+  try{ outgoingOfferAccepted=()=>{ gate++; return false; };
+    for(let k=0;k<20&&!gate;k++)for(const t of AI){ reset(); const r=slotsHold(()=>aiOfferFrom(t)); ok(r===false&&!(G.offers||[]).length,'관문에서 걸린 제안이 나감 '+t.id); ok(!Object.keys(G.offerContact).length,'보내지 않은 제안이 연락 기록을 남김(모든 구단 10일 공백) '+t.id); }
+  } finally { outgoingOfferAccepted=keep; }
+  ok(gate>0,'관문을 후보 고르기에서 쓰지 않음');
+  let sent=0; for(let k=0;k<20&&!sent;k++)for(const t of AI){ reset(); slotsHold(()=>aiOfferFrom(t)); for(const o of G.offers||[]){ sent++; ok(keep(o)&&!offerBlockMsg(o),'관문을 못 지나는 제안이 발송됨 '+JSON.stringify(o)); } }
+  ok(sent>0,'관문을 지나는 제안이 하나도 나오지 않음');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;

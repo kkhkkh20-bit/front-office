@@ -113,6 +113,7 @@ Object.assign(A,{
   findMine(v){ UI.findM=v===''?null:+v; UI.deskMsg=null; UI.it=UI.it||{}; UI.it.tsv='value'; A.go('trade:sell'); }, /* 가치 보기는 '보낼 선수' 탭에서 바로 결과를(플레이 테스트 11-13: 선수 검색 탭으로 튕겼다) */
   findPos(v){ UI.findPos=v; render(); },
   gmFix(v){ UI.findPos=v; UI.findT=null; UI.castRet=null; delete G.castHold; if(UI.cast){ UI.cast.play=false; CT.tok++; CT.run=false; UI.cast=null; } A.go('trade:find'); spoilFlush(); },
+  watchOff(v){ const id=+v; G.shortlist=(G.shortlist||[]).filter(x=>x!==id); G.pwatch=(G.pwatch||[]).filter(x=>x!==id); try{ if(amFollowing(G.user,id))amUserFollow(id,false); }catch(e){} toast('관심 선수에서 뺐습니다.'); save(); render(); renderSheet(); }, /* own player (cafe 12-16): clear a 관심 mark from before he joined */
   pwatch(v){ pwatchToggle(+v); save(); const c=UI.cast; if(c&&G.games[c.g]){ cSide(G.games[c.g],c.k); } else { render(); renderSheet(); } },
   mktGo(v){ const x=(UI._mkt||[])[+v]; const m=UI.findM; if(!x||m==null)return; const r=proposeTrade(x.tid,[m],x.give); UI.deskMsg=r.msg; UI.deskOk=r.ok; if(r.ok){ UI.stamp={fans:(()=>{ try{ return tradeFanLines(); }catch(e){ return []; } })(),msg:r.msg,grade:r.grade}; sfx('cheer_hit',.5); UI.findM=null; G.tsug=null; } save(); render(); },
   jobYes(v){ const r=jobAnswer(v,true); UI.tab='home'; closeSheets(); UI.calSel=null; UI.calTgt=null; UI.calYM=null; UI.mail=null; UI.game=null; /* 옛 구단 화면 상태(달력 선택·열린 경기)를 남기지 않는다 */ UI.gmMsg=r; save(); render(); window.scrollTo(0,0); },
