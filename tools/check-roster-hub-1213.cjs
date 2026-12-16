@@ -192,7 +192,11 @@ function fakeR2(){ const m=new Map(); return {m,
       await page.locator('.rbp-title').click();
       await page.locator('[data-a=hubFile]').waitFor();
       assert.equal(downloads(),count,'reading a post is not a download');
-      await page.locator('[data-a=hubPlay]').click();
+      if(phone){
+        // Let the mobile post finish scrolling to its heading before the next gesture.
+        await page.waitForTimeout(800);
+        await page.locator('[data-a=hubPlay]').tap();
+      }else await page.locator('[data-a=hubPlay]').click();
       await page.waitForFunction(()=>UI.sstep==='team'||UI.rs?.tab==='lib'||UI.hub?.bad,null,{timeout:180000});
       const prepared=await page.evaluate(()=>[UI.sstep,UI.rs.preview?.errors,UI.rs.preview?.warnings,UI.rs.lib.length,UI.hub?.msg]);
       assert.equal(prepared[0],'team','valid listing goes straight to the pick screen '+JSON.stringify(prepared).slice(0,330));
