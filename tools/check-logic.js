@@ -40924,6 +40924,29 @@ T('[모교 성장] 주전과 수상, 미국 진출, 전통과 성적 하락, 모
   ok(J.bud===cash+300&&s.don[0].pid===p.id&&J.desk.some(x=>x.pid===p.id&&x.title.includes('15년')),'발전기금과 기사 한 번');
   ok(base===__rngCalls(),'주 난수 보존');
 });
+T('[신생고와 단장 인맥] 창단·재창단 초기 부임, 단장 교류와 전 소속 경력, 지역 제한과 세대 교체',()=>{
+  fresh();const y=regionalPrep1215();resignGM();
+  const monthly=hsDirOpenings(), s=Object.values(G.schools).find(x=>!monthly.includes(x.n)&&!x.fill&&amHomeClub(x)&&amHomeClub(x).id!==G.user);
+  const n=s.n,tid=amHomeClub(s).id,t=team(tid),prev=G.unemp.from;
+  const row={n,y:y-3,c:0,local:1};G.amNew=[...(G.amNew||[]),row];
+  ok(!hsdFounding(s),'4년차 학교');
+  row.y=y-2;ok(hsdFounding(s)==='창단 3년차'&&hsDirOdds(n)===1,'창단 3년차');
+  row.y=y-9;row.gaps=[[y-4,y]];ok(hsdFounding(s)==='재창단 1년차','재창단');
+  G.hsdRej={[n]:G.day+5};ok(!!hsDirTake(n),'거절 기간 준수');delete G.hsdRej[n];
+  ok(hsdVacancies().includes(s)&&!hsDirTake(n)&&hsDir().n===n,'월별 초대 밖 학교 부임');
+  hsoStart(G.day);const calls=__rngCalls();
+  G.myC.seas=[{tid:prev,y:y-1},{tid:prev,y:y-2}];
+  ok(hsdNetwork(s,prev)===5&&amAskPct(s,'grant',prev)===0,'전 구단 인맥과 타 권역 지원 차단');
+  t.gm={id:'director-test',name:'감독검수'};t.rel=80;
+  const key='u'+(G.gmLine||[]).length;
+  G.gmcPeople={[key]:{[t.gm.id]:{meal:G.day-7}}};
+  const raw=amAskPct(s,'grant',tid,undefined,true);
+  ok(hsdNetwork(s,tid)===10&&amAskPct(s,'grant',tid)===Math.min(92,raw+10),'연고 구단 인맥');
+  G.lgStaff={[tid]:{sc:[{id:937511,name:'추천담당',region:areaDef(s.area).reg,role:'am',skill:4}]}};
+  ok(hsrClubs(s).some(c=>c.tid===tid&&c.reasons.some(x=>x.includes('단장 인맥'))),'담당 스카우트 소개');
+  t.gm.id='replacement';ok(!hsdNetwork(s,tid),'후임 단장에게 인맥이 이전되지 않음');
+  G.unemp.k='succession';ok(!hsdNetwork(s,prev)&&calls===__rngCalls(),'세대 교체 및 주 난수');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;

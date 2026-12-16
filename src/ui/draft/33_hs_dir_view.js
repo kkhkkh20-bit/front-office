@@ -5,10 +5,17 @@ const hsdM=v=>money(Math.round(v||0));
 function hsdOpenView(){ const hist=(G.hsdHist||[]).slice().reverse();
   const past=hist.length?csec('운영 이사 이력',`<div class="list">${hist.map(h=>`<div class="item row between"><span><b>${esc(h.n)}</b> <span class="small muted">${h.y0}~${h.y1}</span></span><span class="small">${esc((h.log||[]).filter(x=>!/부임$/.test(x.t)).map(x=>x.y+' '+x.t).slice(-3).join(' · ')||'-')}</span></div>`).join('')}</div>`):'';
   if(!G.unemp)return csec('고교 야구부 운영 이사',`<p class="small">프로 구단을 떠나 야인이 되면 고교 야구부 운영 이사를 맡을 수 있습니다. ${hiI('학부모 회비로 꾸리는 학교 계좌, 감독·코치 계약, 시설 사업(교육청·지자체 지원, 동문 모금), 동계 전지훈련, 중학생 영입을 맡습니다. 경기와 기용은 감독이 합니다. 대회 성적과 제자 프로 지명이 명성을 올리고, 운영 이사를 하면서도 프로 단장 제의를 받을 수 있습니다.')}</p>`)+past;
-  const L=hsDirOpenings(), SL=schList(); let why0='';
+  const SL=schList(), fresh=hsdVacancies();
+  const L=hsDirOpenings().filter(n=>!fresh.some(s=>s.n===n)); let why0='';
+  const founding=csec('신생 야구부 운영 이사',`<p class="small">창단·재창단 후 첫 3시즌은 학교 명성과 관계없이 바로 부임할 수 있습니다. 이전 구단과 친분을 쌓은 단장에게 선수를 추천할 수 있습니다.</p>`+
+    (fresh.length?fresh.map(s=>{
+      const why=hsDirWhy(s.n), home=amHomeClub(s);
+      return `<div class="row between wrap"><span><b>${esc(s.n)}</b> · ${hsdFounding(s)}<br><small>${esc(s.area)} · 전력 ${s.lv} · 계좌 ${hsdM(hsdSeed(s))} · ${home?esc(tshort(home.id)):'연고 구단 없음'}</small></span>
+        <button class="btn small primary" data-a="hsdTake" data-v="${esc(s.n)}"${why?' disabled':''}>부임</button>${why?`<small>${esc(why)}</small>`:''}</div>`;
+    }).join(''):'<p class="small muted">현재 부임 가능한 신생 야구부가 없습니다.</p>'));
   const rows=L.map(n=>{ const S=SL[n], r=G.amL&&G.amL.y===G.year?hsDirRec(G.amL,n):null, why=hsDirWhy(n)||''; if(why&&!why0)why0=why;
     return `<tr><td style="text-align:left"><button class="lnk" data-a="amSch" data-v="${esc(n)}">${esc(n)}</button></td><td>${esc(S.area)}</td><td class="num">${S.lv}</td><td>${esc(S.coach?S.coach.name:'-')}</td><td class="num">${r?`${r[0]}-${r[1]}`:'-'}</td><td class="num">${hsdM(hsdSeed(S))}</td><td class="num">${schFeeOf(S)}만</td><td><button class="btn small primary" data-a="hsdTake" data-v="${esc(n)}"${why?` disabled title="${esc(why)}"`:''}>부임</button></td></tr>`; }).join('');
-  return csec(`운영 이사를 구하는 고교 <small class="muted">${dobj(G.day).m}월</small> ${hiI('매달 1일 바뀝니다. 명성이 높을수록 전력이 강한 학교도 연락해 옵니다(지금 명성 '+Math.round(G.rep??40)+'). 계좌: 지금 학교 야구부 계좌 잔액. 회비: 학부모 월 회비(1인).')}`,
+  return founding+csec(`운영 이사를 구하는 고교 <small class="muted">${dobj(G.day).m}월</small> ${hiI('매달 1일 바뀝니다. 명성이 높을수록 전력이 강한 학교도 연락해 옵니다(지금 명성 '+Math.round(G.rep??40)+'). 계좌: 지금 학교 야구부 계좌 잔액. 회비: 학부모 월 회비(1인).')}`,
     (why0?`<p class="small warn">${esc(why0)}</p>`:'')+(rows?`<div class="tblwrap"><table class="tbl hsd-open"><thead><tr><th style="text-align:left">학교</th><th>권역</th><th>전력</th><th>감독</th><th>올해</th><th>계좌</th><th>회비</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`:'<p class="small muted">이번 달은 운영 이사를 구하는 학교가 없습니다.</p>'))+hsdAllView()+hsNoProCard()+past; }
 /* cafe 12-06h: every high school with filters; apply directly (odds shown first, refusal = HSD_COOL-day cooldown for that school) */
 const HSD_F0={a:'all',lv:'all',fc:'all',bd:'all'};
@@ -17,7 +24,7 @@ function hsdAllView(){ const f=Object.assign({},HSD_F0,UI.hsdF||{}), SL=schList(
   const sel=(k,opts,l)=>`<select class="am-fsel" data-a="hsdF" aria-label="${l}">${opts.map(([v,t])=>`<option value="${k}:${v}"${f[k]===v?' selected':''}>${t}</option>`).join('')}</select>`;
   const lvOk=S=>f.lv==='all'||(f.lv==='top'?S.lv>=65:f.lv==='mid'?S.lv>=50&&S.lv<65:S.lv<50), fcN=S=>schFacTxt(S).length, fcOk=S=>f.fc==='all'||(f.fc==='0'?fcN(S)===0:f.fc==='1'?fcN(S)>=1&&fcN(S)<=2:fcN(S)>=3), bd=S=>hsdSeed(S), bdOk=S=>f.bd==='all'||(f.bd==='hi'?bd(S)>=70:f.bd==='mid'?bd(S)>=50&&bd(S)<70:bd(S)<50);
   const L=Object.values(SL).filter(S=>(f.a==='all'||S.area===f.a)&&lvOk(S)&&fcOk(S)&&bdOk(S)).map(S=>({S,p:hsDirOdds(S.n)})).sort((a,b)=>b.p-a.p||b.S.lv-a.S.lv||a.S.n.localeCompare(b.S.n,'ko'));
-  const open=new Set(hsDirOpenings());
+  const open=new Set([...hsDirOpenings(),...hsdVacancies().map(s=>s.n)]);
   const rows=L.map(({S,p})=>{ const n=S.n, w=hsDirAppWhy(n), c=hsDirCool(n), pc=Math.round(p*100);
     return `<tr><td style="text-align:left"><button class="lnk" data-a="amSch" data-v="${esc(n)}">${esc(n)}</button></td><td>${esc(S.area)}</td><td class="num">${S.lv}</td><td class="num" title="${esc(schFacTxt(S).join(', ')||'시설 없음')}">${fcN(S)}</td><td class="num">${hsdM(bd(S))}</td><td class="num ${pc>=60?'good':pc<25?'bad':''}">${open.has(n)?'구인 중':pc+'%'}</td><td>${c?`<span class="small muted">${c}일 뒤</span>`:`<button class="btn small${open.has(n)?' primary':''}" data-a="${open.has(n)?'hsdTake':'hsdApp'}" data-v="${esc(n)}"${w?` disabled title="${esc(w)}"`:''}>${open.has(n)?'부임':'지원'}</button>`}</td></tr>`; }).join('');
   const fl=`<div class="row gap wrap hsd-f">${sel('a',[['all','모든 권역'],...areas.map(a=>[a,a])],'권역')}${sel('lv',[['all','모든 전력'],['top','전력 65+'],['mid','전력 50~64'],['low','전력 50 미만']],'전력')}${sel('fc',[['all','모든 시설'],['0','시설 없음'],['1','시설 1~2'],['3','시설 3+']],'시설')}${sel('bd',[['all','모든 계좌'],['hi','계좌 7천만+'],['mid','계좌 5~7천만'],['lo','계좌 5천만 미만']],'계좌')}</div>`;
@@ -324,6 +331,6 @@ Object.assign(A,{
 });
 Object.assign(GUARD,{
   hsdTake(v){ if(hsDirWhy(v))return null; const S=schList()[v]; return {head:'고교 운영 이사',kind:'경력',noMail:true,subj:`${v} 야구부 운영 이사를 맡을까요?`,ok:'부임',no:'취소',lines:[`전력 ${S.lv} · 감독 ${S.coach?S.coach.name:'-'} · 계좌 ${money(hsdSeed(S))} · 회비 월 ${schFeeOf(S)}만 원`,'학부모 회비로 감독·코치 연봉과 운영비를 냅니다.',(G.hsNoPro?'프로 구단 단장 제의 받지 않기가 켜져 있어 프로 제의는 오지 않습니다(설정에서 끌 수 있습니다).':'프로 단장 제의는 계속 받습니다. 프로로 가면 학교를 떠나고, 감독·시설·계좌는 학교에 남습니다.')]}; },
-  hsdApp(v){ if(hsDirAppWhy(v)||hsDirOpenings().includes(v))return null; const S=schList()[v]; if(!S)return null; const p=Math.round(hsDirOdds(v)*100); return {head:'고교 운영 이사',kind:'경력',noMail:true,subj:`${v} 야구부 운영 이사에 지원할까요?`,ok:'지원',no:'취소',lines:[`합격 가능성 ${p}% · 전력 ${S.lv} · 학교 명성 ${hsPrestige(v)} · 계좌 ${money(hsdSeed(S))}`,`거절되면 ${HSD_COOL}일 동안 이 학교에 다시 지원할 수 없습니다.`]}; },
+  hsdApp(v){ if(hsDirAppWhy(v)||hsdInvited(v))return null; const S=schList()[v]; if(!S)return null; const p=Math.round(hsDirOdds(v)*100); return {head:'고교 운영 이사',kind:'경력',noMail:true,subj:`${v} 야구부 운영 이사에 지원할까요?`,ok:'지원',no:'취소',lines:[`합격 가능성 ${p}% · 전력 ${S.lv} · 학교 명성 ${hsPrestige(v)} · 계좌 ${money(hsdSeed(S))}`,`거절되면 ${HSD_COOL}일 동안 이 학교에 다시 지원할 수 없습니다.`]}; },
   hsdQuit(){ const J=hsDir(); if(!J)return null; return {head:'고교 운영 이사',kind:'경력',noMail:true,subj:`${J.n} 운영 이사에서 물러날까요?`,ok:'사임',no:'취소',lines:['계좌는 학교에 두고 떠납니다. 진행 중인 영입·시설 사업은 멈춥니다.']}; }
 });

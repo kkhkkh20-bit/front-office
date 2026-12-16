@@ -186,7 +186,8 @@ function hsoLessonView(s){
     ${m?`<label>방문 선수 ${amDeskSelect('hsoPro','방문 선수',list.map(m=>[m.id,hsoMentorLabel(m)]),m.id)}</label>`:''}
     ${u?`<label>지도받을 부원 ${amDeskSelect('hsoStudent','지도받을 부원',targets.map(u=>[u.id,u.gr+'학년 '+u.src.n+' · '+(m.isP?'투수':POSK[u.src.pos]||u.src.pos||'야수')]),u.id)}</label>`:''}</div>`;
   const ask=m?hsoProCard(tid,m)+(u?hsoRow(esc(u.src.n)+' · 겨울 성장',HSO_LESSON[m.isP?'ctl':'con']+' +'+(m.alum?'0.8':'0.6')):hsoNote('참가 가능한 1·2학년이 없어 선수단 지도만 합니다.')):'';
-  const submit=w?hsoNote(esc(w)):hsoRow('승인 가능성 '+pct+'%',hsoButton('lesson',tid,'초청 신청',m.nm+' 선수의 방문을 신청합니다. 거절되면 내년에 다시 신청할 수 있습니다.','',m.id,u?.id??''));
+  const network=pct-amAskPct(s,'mentor',tid,m?.id,true);
+  const submit=w?hsoNote(esc(w)):hsoRow('승인 가능성 '+pct+'%'+(network?' · 단장 인맥 +'+network+'%p 포함':''),hsoButton('lesson',tid,'초청 신청',m.nm+' 선수의 방문을 신청합니다. 거절되면 내년에 다시 신청할 수 있습니다.','',m.id,u?.id??''));
   return hsoCol(csec('원포인트 레슨 신청',select+ask+submit,'연 1회'),info);
 }
 function hsoAidView(s){
