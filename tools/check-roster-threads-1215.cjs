@@ -41,7 +41,6 @@ require('./lib/roster-browser-1214.cjs')(async({page,act,click,q,wait,fit,loadTi
     assert.ok(await page.evaluate(()=>!!UI.hub?.form));
     await q('[data-hub-f=title]').fill('푸른 구장 기록판');
     await q('[data-hub-f=desc]').fill(body);
-    await q('[data-hub-f=tag]').selectOption('fiction');
     await fit('post-write');
     const original=await publish(), key='rosters/'+original+'.fopatch', orig=Buffer.from(files.get(key));
     assert.equal(published,1);
@@ -136,7 +135,7 @@ require('./lib/roster-browser-1214.cjs')(async({page,act,click,q,wait,fit,loadTi
     await click('rsePost'); await wait(()=>UI.hub?.form||UI.rse?.bad);
     assert.equal(await q('[data-hub-f=desc]').inputValue(),'구단 명단 수정');
     assert.match(await q('.hub-form .hub-lineage').innerText(),/로스터제작팀/);
-    assert.equal(await q('[data-hub-f=tag]').inputValue(),'fiction');
+    assert.equal(await q('[data-hub-f=tag]').count(),0); /* owner 12-16: no classification field */
     assert.equal(published,1);
     await click('hubPublish'); assert.match(await q('.hub-form .hub-msg').innerText(),/확인하고 체크/);
     await q('[data-hub-f=desc]').fill('선수 한 명의 이름과 특성 수정');

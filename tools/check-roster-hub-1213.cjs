@@ -63,7 +63,6 @@ function fakeR2(){ const m=new Map(); return {m,
       await page.locator('[data-hub-f=desc]').fill('사진 한 장과 구단 정보를 담은 로스터');
       await page.locator('.hub-fa .btn').click();
       assert.match(await page.locator('.hub-form .hub-msg').innerText(),/분류/,'tag required');
-      await page.locator('[data-hub-f=tag]').selectOption('fiction');
       await page.locator('.hub-fa .btn').click();
       assert.match(await page.locator('.hub-form .hub-msg').innerText(),/확인하고 체크/,'notice ack required');
       await page.locator('[data-hub-f=ack]').check();
@@ -260,7 +259,6 @@ function fakeR2(){ const m=new Map(); return {m,
       await page.locator('[data-a=rsPublish]').click();
       await page.locator('.hub-form').waitFor();
       await page.locator('[data-hub-f=title]').fill('다시 올린 로스터'+(phone?' 폰':''));
-      await page.locator('[data-hub-f=tag]').selectOption('fantasy');
       await page.locator('[data-hub-f=ack]').check();
       await page.locator('[data-hub-f=include]').uncheck();
       assert.equal(await page.locator('[data-hub-f=cover]').count(),0,'no cover choice after opt-out');

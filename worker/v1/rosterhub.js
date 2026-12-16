@@ -85,7 +85,7 @@ export function hubMeta(raw) {
   const desc = hubText(m.desc, 200);
   if (cupBadName(title) || cupBadName(desc)) return { error: 'hub_words' };
   const tag = HUB_TAGS.includes(m.tag) ? m.tag : '';
-  if (!tag) return { error: 'hub_tag' };
+  /* owner 12-16: classification is optional (the client no longer asks); old tags stay stored */
   const sy = Math.floor(Number(m.season));
   const ver = /^[0-9A-Za-z._-]{1,16}$/.test(String(m.ver || '')) ? String(m.ver) : '';
   return { meta: { title, desc, tag, season: sy >= 1900 && sy <= 2200 ? sy : null, clubs: int(m.clubs, 0, 64), players: int(m.players, 0, 20000), ver, bal: hubBal(m.bal) } };
