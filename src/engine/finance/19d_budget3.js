@@ -62,6 +62,28 @@ function b3OpsParts(){ const b=budget(), S=G.spend||{}, M=new Map(), add=(l,v)=>
   return [...M].map(([l,v])=>[l,Math.round(v)]).filter(x=>x[1]); }
 /* {line: amount} kept on the year's record (start) and on b3last (settlement) for the breakdown */
 function b3OpsLines(){ if(_b3In)throw new Error('b3OpsLines re-entered'); _b3In++; try{ return Object.fromEntries(b3OpsParts()); }finally{ _b3In--; } }
+/* cafe 12-16 (냐옹지마): the user's 운영비 base is fixed on the fiscal year's first day from the budget() projection (b3OpsNow). Winter coach contracts end at settlement
+   (coachYear) the day before, so a core coach slot left empty counted 0 and the coach hired for it later ate the discretionary money (D). The base now reserves each empty
+   core slot (CKEYS) at its expected pay: the salary of the coach who left that slot last winter (c.from/c.fromY, still in the market or at another club), else the league
+   median for that role, else the league median of all core coaches; times the share of the fiscal year left (rem, the same factor as the coach line). Line '코치 빈자리 예상 연봉'.
+   The part of the reserve not spent on coach pay (coach line growth over r.cvB) is kept out of the 40% carry at settlement. AI 운영비 is the fixed R0 and coach pay never
+   enters the AI ledger (B3_OPS_KEYS), so AI clubs need no reserve. Only for records made from now on (no migration: an old record cannot tell which slots were empty then).
+   Fields only when there is a reserve, so a fully staffed club's record is unchanged. Read only, no RNG */
+const B3_CVAC_L='코치 빈자리 예상 연봉';
+function b3Med(a){ if(!a.length)return 0; const s=[...a].sort((x,y)=>x-y), m=s.length>>1; return s.length%2?s[m]:(s[m-1]+s[m])/2; }
+function b3CoachVacK(tid,fy){ const out={}; if(!G.coach)return out; const C=coachesOf(tid), all=[], byR={};
+  for(const t of G.teams){ const X=G.coach[t.id]||{}; for(const k of CKEYS){ const c=X[k]; if(c&&c.sal>0){ all.push(c.sal); (byR[k]=byR[k]||[]).push(c.sal); } } }
+  let prev=null;
+  for(const k of CKEYS){ if(C[k])continue;
+    if(!prev){ prev=(G.cmarket||[]).slice(); for(const t of G.teams)prev.push(...Object.values(G.coach[t.id]||{})); }
+    const p=prev.find(c=>c&&c.role===k&&c.from===tid&&c.fromY===fy-1&&c.sal>0), v=p?p.sal:(b3Med(byR[k]||[])||b3Med(all));
+    if(v>0)out[k]=Math.round(v); }
+  return out; }
+function b3CoachLine(b){ return Math.round(sum(b.exp.filter(x=>x[0]==='코치진 연봉').map(x=>x[1]))); }
+function b3CoachVacSet(tid,r){ if(!b3MeRun(tid)||r.oMe==null||r.cv!=null)return; const K=b3CoachVacK(tid,r.fy), rem=Math.max(0,finYearEnd()-G.day)/365, cv=Math.round(sum(Object.values(K))*rem); if(!(cv>0))return;
+  r.cv=cv; r.cvK=K; r.cvB=b3CoachLine(budget()); r.oMe=Math.round(r.oMe+cv); if(r.oL)r.oL[B3_CVAC_L]=cv; }
+/* settlement: the reserve the year's coach pay did not use (stays out of the carry) */
+function b3CoachVacLeft(r,b){ if(!r||!(r.cv>0))return 0; return Math.max(0,r.cv-Math.max(0,b3CoachLine(b)-(r.cvB||0))); }
 function b3Hold(t){ return (t.faBDue||0)+(typeof faCompReserve==='function'?faCompReserve(t.id):0)+champFundReserve(t.id)+loanHold(t.id); }
 /* T: user = spendable (cash + owner goal room - holds); AI parent club = the same sum from its own books (cash - holds - self-cover + aiTradeRoom); independent = cash - holds */
 // A legacy save can already have open compensation at budget creation.
@@ -180,6 +202,7 @@ function b3WinterStart(){
     if(b3MeRun(t.id)&&r.oMe==null){
       b3OpsBase(t.id,r);
       r.oL=b3OpsLines();
+      if(r.cv>0)r.oL[B3_CVAC_L]=r.cv;
     }
   }
 }
@@ -188,7 +211,7 @@ function b3Make(t,fy,src){ const tid=t.id, EI=ecoIdx(fy), T=Math.max(0,Math.roun
   const rest=Math.max(0,T-D), sh=b3ShareOf(t), sign=Math.round(rest*sh), N=t.b3n&&t.b3n.fy===fy?t.b3n:null;
   const r={fy,src,d:G.day,T,D,sign,room:rest-sign,pay0:Math.round(capInfo(tid).pay),line:b3PayLine(t,fy),fab:b3FaBack(t),sh,mv:0,uS:0,uO:0,gS:0,gO:0,gain:0,
     carry:N?N.carry||0:0,cutS:N?N.cutS||0:0,cutP:N?N.cutP||0:0,cutO:N?N.cutO||0:0,R0:Math.round(((t.indie?19000:24000)+3000)*EI),oMe:null,nsx:0,lix:0};
-  if(N&&N.lean>0){ r.lean0=N.lean; r.leanU=N.leanU||0; r.lean=Math.min(r.lean0,b3LeanCap(r)); } if(N)delete t.b3n; { const Q=t.b3pre&&t.b3pre.fy===fy?t.b3pre:null; if(Q){ r.gS+=Q.s||0; r.gO+=Q.o||0; } if(t.b3pre&&t.b3pre.fy<=fy)delete t.b3pre; } t.b3=r; if(b3MeRun(tid)){ r.oMe=b3OpsNow(tid); try{ r.oL=b3OpsLines(); }catch(e){} }
+  if(N&&N.lean>0){ r.lean0=N.lean; r.leanU=N.leanU||0; r.lean=Math.min(r.lean0,b3LeanCap(r)); } if(N)delete t.b3n; { const Q=t.b3pre&&t.b3pre.fy===fy?t.b3pre:null; if(Q){ r.gS+=Q.s||0; r.gO+=Q.o||0; } if(t.b3pre&&t.b3pre.fy<=fy)delete t.b3pre; } t.b3=r; if(b3MeRun(tid)){ r.oMe=b3OpsNow(tid); try{ r.oL=b3OpsLines(); }catch(e){} b3CoachVacSet(tid,r); }
   b3WageStart(t,r);
   b3RevenueStart(t,r);
   return r; }
@@ -273,7 +296,7 @@ function b3Migrate(){
     else restore();
   }catch(e){}
 }
-function b3OpsBase(tid,r){ if(b3MeRun(tid)){ if(r.oMe==null){ r.oMe=b3OpsNow(tid)-r.uO; r.nsx=0; r.lix=0; } return r.oMe; } return r.R0; }
+function b3OpsBase(tid,r){ if(b3MeRun(tid)){ if(r.oMe==null){ r.oMe=b3OpsNow(tid)-r.uO; r.nsx=0; r.lix=0; b3CoachVacSet(tid,r); } return r.oMe; } return r.R0; }
 function b3OpsUsed(tid,r,b){ return b3MeRun(tid)?b3OpsNow(tid,b):r.R0+r.uO; }
 function b3SigningLimit(r){ return r.sign+(r.fab||0)+r.carry+(r.lean||0)-r.cutS+r.gS+r.gain-r.mv-(r.mo||0)-(r.cx?r.cx.base+r.cx.net:0); }
 function b3PayrollLimit(r){ return Math.max(r.pay0,r.line||0)+r.room+r.mv-r.cutP+(r.gP||0); }
@@ -402,9 +425,9 @@ function b3SplitSet(tid,w){ const S=b3Split(tid); if(!S)return '올해 예산이
 /* parent-company event (Nov 12) after the record was made: scale the owner's money the same way */
 function b3PcEv(t,m,cm){ const r=t.b3; if(!r||r.fy!==sponSeason()||!(m>0))return false; r.sign=Math.round(r.sign*m); if(r.fab)r.fab=Math.round(r.fab*m); r.room=Math.round(r.room*m); r.D=Math.round(r.D*m); if(cm>0&&r.line)r.line=Math.round(r.line*cm); r.pcm=m; return true; }
 /* settlement: snapshot every club before the books move, then carry/cut into next year */
-function b3Snap(){ const o={}; if(!b3On())return o; for(const t of G.teams){ const r=t.b3; if(!r||r.fy!==G.year)continue; try{ o[t.id]={s:b3Row(t.id,'s'),p:b3Row(t.id,'p'),o:b3Row(t.id,'o'),rev:b3Revenue(t.id,r),mo:t.indie?0:Math.max(0,r.mo||0)}; if(b3MeRun(t.id))try{ o[t.id].oL=b3OpsLines(); o[t.id].oL0=r.oL||null; o[t.id].oP={base:Math.round(b3OpsBase(t.id,r)),D:r.D,gO:r.gO||0,mo:r.mo||0,cutO:r.cutO||0}; }catch(e){} }catch(e){} } return o; }
+function b3Snap(){ const o={}; if(!b3On())return o; for(const t of G.teams){ const r=t.b3; if(!r||r.fy!==G.year)continue; try{ o[t.id]={s:b3Row(t.id,'s'),p:b3Row(t.id,'p'),o:b3Row(t.id,'o'),rev:b3Revenue(t.id,r),mo:t.indie?0:Math.max(0,r.mo||0)}; if(b3MeRun(t.id))try{ o[t.id].oL=b3OpsLines(); o[t.id].oL0=r.oL||null; o[t.id].oP={base:Math.round(b3OpsBase(t.id,r)),D:r.D,gO:r.gO||0,mo:r.mo||0,cutO:r.cutO||0}; const cvU=r.cv>0?b3CoachVacLeft(r,budget()):0; if(cvU>0)o[t.id].cvU=cvU; }catch(e){} }catch(e){} } return o; }
 function b3Settle(t,y,snap){ const x=snap&&snap[t.id]; if(!x||!x.s||!x.p||!x.o)return null; const over=v=>v<-100?-v:0;
-  const n={fy:y+1,carry:Math.round(Math.max(0,x.o.left)*B3_CARRY),cutS:over(x.s.left),cutP:over(x.p.left),cutO:over(x.o.left)};
+  const cvX=Math.min(Math.max(0,x.o.left),Math.max(0,x.cvU||0)); /* 12-16: unused coach-vacancy reserve is not carried */ const n={fy:y+1,carry:Math.round(Math.max(0,x.o.left-cvX)*B3_CARRY),cutS:over(x.s.left),cutP:over(x.p.left),cutO:over(x.o.left)}; if(cvX>0)n.cvX=Math.round(cvX);
   { const r0=t.b3&&t.b3.fy===y?t.b3:null, LN=b3LeanOf(t,x,r0); if(LN.v>0){ n.lean=LN.v; n.leanU=LN.u; n.leanSh=LN.sh; } }
   if(t.indie){ /* cafe 12-04: independent money is one pool. An overspend that the other budgets' money left or the cash after settlement paid for is not cut again
        next year (next year's budgets already come from that cash: cutting would count it twice and spiral). Only an uncovered overspend is cut, from 영입 (never 운영비) */
