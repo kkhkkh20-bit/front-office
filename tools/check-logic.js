@@ -182,6 +182,8 @@ globalThis.__ntUiSrc=()=>{ const s=fs.readFileSync(path.join(__dirname,'..','src
 globalThis.__sheetSrc=()=>{ const R=f=>__readSrc(path.join(__dirname,'..'),'src/ui/'+f), sh=R('players/39_player_sheet.js'), cs=R('players/72_cosmetic.js'), core=R('runtime/00_core.js'); const cut=(t,a,b)=>t.slice(t.indexOf(a),t.indexOf(b));
   const club=__p2s1203('src/ui/components/53_person_card.js','function uiClubSeason(','function reportMark(');
   return 'const UI={},badge=()=>"";\n'+core.split('\n').find(l=>l.startsWith('const esc='))+'\n'+club+'\nfunction wOf(h,p){ return warPub(h,p); }\n'+cut(sh,'function psTable(','/* 통산 기록 범위')+'\n'+cut(sh,'function statLvl(','function keyBar(')+'\n'+cut(cs,'function cosmScopes(','function cosmTeamTxt(')+'\n;({UI,psTable,statTable0,amRowY,amCareerRow,cosmScopes})'; };
+/* [12-16 은퇴 기록] the season-table source above plus the archive faces (archPv..archRecBlock) of 39_player_sheet */
+globalThis.__retRec1216Src=()=>{ const s=__sheetSrc(), i=s.lastIndexOf(';({UI'); return s.slice(0,i)+'\n'+__p2s1203('src/ui/players/39_player_sheet.js','function archPv(','/* 상단바와 메뉴')+'\n;({UI,statTable0,archRecQ,archRecTw,archRecBlock})'; };
 globalThis.__anaSrc=()=>__readSrc(path.join(__dirname,'..'),'src/ui/players/38_player_analysis.js'); /* review 7: player analysis tab source */
 /* [코치 채용 성능] 시나리오용: 코치 시장 후보 목록(34_staff: cmkList)과 쪽 나누기(23_trade_compare: pager) 소스. UI는 빈 객체 */
 globalThis.__cmkSrc=()=>{ const R=f=>__readSrc(path.join(__dirname,'..'),'src/ui/'+f), st=R('staff/34_staff.js'), tc=R('market/23_trade_compare.js'); const cut=(t,a,b)=>t.slice(t.indexOf(a),t.indexOf(b));
@@ -42096,6 +42098,44 @@ T('[미국 일정·계약 12-16] 해외와 산하에서 보낸 기간은 첫 콜
   p.L.push({y:y-1,l:'NPB',g:124});
   ok(ovjpPrior(p,y)===145,'일본 등록 연간 상한선');
   ok(__rngCalls()===main,'등록일 추정은 난수 미사용');
+});
+T('[12-16 은퇴 기록] 은퇴한 타자·투수 보관 기록에 세부 칸·퓨처스 줄이 남고 화면 표에 현역 기록 탭과 같은 열이 나온다',()=>{
+  fresh();const Y=G.year,U=G.user,mine=playersOf(U).filter(p=>!p.foreign&&!p.prospect);
+  const b=mine.find(p=>!p.isP&&!p.tw),q=mine.find(p=>p.isP&&!p.tw);ok(b&&q,'준비: 타자·투수');
+  b.hist=[{...ZB,y:Y,t:U,lvl:'1군',pos:'SS',g:120,pa:500,ab:440,h:130,d:27,tr:4,hr:18,bb:48,hbp:5,so:91,r:71,rbi:66,sb:13,cs:4,sf:7},{...ZB,y:Y-1,t:U,lvl:'퓨처스',pos:'SS',g:40,pa:160,ab:140,h:41,d:9,tr:2,hr:3,bb:15,so:30,r:22,rbi:19,sb:6}];
+  q.hist=[{...ZP,y:Y,t:U,lvl:'1군',g:30,gs:28,outs:510,h:150,hr:14,bb:44,hbp:6,so:150,er:61,r:0,w:12,l:7,sv:0,hld:0,bf:720},{...ZP,y:Y-1,t:U,lvl:'퓨처스',g:12,gs:10,outs:180,h:50,hr:4,bb:20,so:55,er:20,r:23,w:4,l:3,bf:260}];
+  const c0=__rngCalls();archPlayer(b);archPlayer(q);ok(__rngCalls()===c0,'보관은 본 난수 미사용');
+  const A=G.arch[b.id],P=G.arch[q.id];ok(A&&P,'보관 생성');
+  const r1=A.rows.find(r=>r.y===Y);ok(r1&&['d','tr','hr','rbi','r','sb','bb','so','hbp','sf','cs'].every(k=>r1[k]===b.hist[0][k]),'타자 1군 줄 세부 칸 보관: '+JSON.stringify(r1));
+  ok(A.fr&&A.fr.length===1&&A.fr[0].d===9&&A.fr[0].rbi===19&&A.fr[0].pos==='SS','타자 퓨처스 줄 보관: '+JSON.stringify(A.fr));
+  const p1=P.rows.find(r=>r.y===Y);ok(p1&&p1.r===0&&p1.hr===14&&p1.bb===44&&p1.w===12&&p1.gs===28&&p1.hbp===6,'투수 1군 줄: 실점 0도 보관: '+JSON.stringify(p1));
+  ok(P.fr&&P.fr[0].r===23&&P.fr[0].so===55,'투수 퓨처스 줄 보관');
+  ok(!A.rows.some(r=>r.lvl)&&archSeason(A,Y).h===130&&archSeason(A,Y-1)===null,'퓨처스 줄은 1군 합계·시즌 기록에 섞이지 않음');
+  delete G.players[b.id];delete G.players[q.id];G=JSON.parse(JSON.stringify(G));
+  const ui=eval(__retRec1216Src());ui.UI.cLvl='all';
+  const hb=ui.statTable0(ui.archRecQ(G.arch[b.id])),hp=ui.statTable0(ui.archRecQ(G.arch[q.id]));
+  for(const k of ['경기','타석','타수','타율','출루율','장타율','OPS','wRC+','안타','2루타','3루타','홈런','타점','득점','도루','볼넷','삼진','WAR'])ok(hb.includes('>'+k+'<'),'타자 열 '+k);
+  for(const k of ['ERA','WAR','경기','선발','이닝','실점','자책','승','패','세','홀','탈삼진','볼넷','피안타','피홈런','WHIP','K/9','BB/9'])ok(hp.includes('>'+k+'<'),'투수 열 '+k);
+  ok(['<td>27</td>','<td>66</td>','<td>71</td>'].every(x=>hb.includes(x)),'타자 2루타·타점·득점 값이 표에');
+  ok(/ F[ <]/.test(hb)&&hb.includes('<td>9</td>'),'퓨처스 줄(F)이 2군 포함 표에');
+  ok(hp.includes('<td>23</td>')&&hp.includes('<td>170</td>'),'투수 퓨처스 실점·1군 이닝');
+  ok(!/undefined|NaN/.test(hb+hp),'표에 undefined·NaN 없음');
+  ui.UI.cLvl='1';const h1=ui.statTable0(ui.archRecQ(G.arch[b.id]));ok(!/ F[ <]/.test(h1)&&h1.includes('<td>27</td>'),'1군만 보기');
+});
+T('[12-16 은퇴 기록] 옛 보관 기록(칸 없음·퓨처스 없음)과 이도류도 표가 깨지지 않고 없는 칸은 -',()=>{
+  fresh();const Y=G.year,U=G.user;
+  G.arch=G.arch||{};G.arch[990001]={id:990001,name:'옛투수',isP:true,pos:'선발',age:35,y:Y,t:U,why:'',rows:[{y:Y-1,t:U,g:20,gs:20,outs:300,h:100,hr:9,bb:30,so:80,er:40,w:8,l:6,war:2}]};
+  G.arch[990002]={id:990002,name:'옛타자',isP:false,pos:'1B',age:36,y:Y,t:U,why:'',rows:[{y:Y-1,t:U,g:100,pa:400,ab:360,h:100,d:20,hr:15,bb:35,so:70,rbi:60,r:50,war:1.5}],tw:{isP:true,rows:[{y:Y-1,t:U,g:5,outs:15,h:4,bb:2,so:6,er:1,r:1}]}};
+  const ui=eval(__retRec1216Src());ui.UI.cLvl='1';const s0=JSON.stringify(G.arch),c0=__rngCalls();
+  const hp=ui.statTable0(ui.archRecQ(G.arch[990001]));
+  const txt=x=>x.slice(x.indexOf('>')+1),cols=hp.split('</thead>')[0].split('</th>').slice(0,-1).map(x=>txt(x.slice(x.lastIndexOf('<th')))),row=hp.split('<tbody>')[1].split('</tr>').find(x=>x.includes('>'+(Y-1)+'<'));
+  const cells=row.split('</td>').slice(0,-1).map(x=>txt(x.slice(x.lastIndexOf('<td'))));ok(cells[cols.indexOf('실점')]==='-','옛 투수 실점 칸(보관 안 됨)은 -: '+cells[cols.indexOf('실점')]);
+  ok(cells[cols.indexOf('피홈런')]==='9'&&cells[cols.indexOf('세')]==='0'&&cells[cols.indexOf('이닝')]==='100','옛 투수의 있는 칸은 그대로');
+  const hb=ui.statTable0(ui.archRecQ(G.arch[990002])),o=ui.archRecTw(G.arch[990002],ui.archRecQ(G.arch[990002]));
+  ok(hb.includes('>2루타<')&&hb.includes('<td>20</td>')&&!/undefined|NaN/.test(hb),'옛 타자 표');
+  ok(o&&o.isP&&ui.statTable0(o).includes('>ERA<')&&ui.statTable0(o).includes('>피안타<'),'이도류 투구 쪽 표');
+  ok(JSON.stringify(G.arch)===s0&&__rngCalls()===c0,'화면은 보관 기록·난수를 바꾸지 않음');
+  const pre=Object.values(G.players).flatMap(p=>(p.hist||[]).filter(h=>h.lvl==='1군'&&h.src!=='import'));ok(pre.length&&pre.every(h=>(h.pre===1)===(+h.y<G.startY-1)),'시작 전 추정 시즌 = 시작 전 시즌보다 앞선 1군 줄(추정 표시 기준)');
 });
 `;
 async function main(){
