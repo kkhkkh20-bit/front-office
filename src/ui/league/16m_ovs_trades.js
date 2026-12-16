@@ -35,7 +35,7 @@ function ovgmPackagePanel(lg,c,players){
       ${ovgmSeq(3).map(i=>{
         const id=d[k][i]||0,player=group.find(e=>e.i===id);
         const available=group.filter(e=>e.i===id||!d[k].includes(e.i));
-        const items=[[0,'선수 선택'],...available.map(e=>[e.i,ovrRole(e)+' · '+e.n+' · '+e.a+'세 · '+ovgmDollars(e.ct.amt)])];
+        const items=[[0,'선수 선택'],...available.map(e=>[e.i,ovrRole(e)+' · '+e.n+' · '+e.a+'세 · '+ovgmDollars(e.ct.amt)+(ovlegTag(e)?' · '+ovlegTag(e).l:'')])];
         return `<div class="ovgm-package">
           ${ovgmChoice(title+' '+(i+1),'ovgmTradeSelect',items,id,key+':'+other+':'+k+':'+i+':')}
           ${player?ovgmPerson(player):id?'<small class="warn">신분이 바뀌었습니다. 다시 선택하세요.</small>':''}

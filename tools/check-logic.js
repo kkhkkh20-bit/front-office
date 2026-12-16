@@ -43024,6 +43024,49 @@ T('[12-16 무적 선수 로스터] 구단 칸이 소속 없음인 선수도 지�
   ok(p&&(p.rsField||[]).length===2,'수비기록 2줄 반영');
 });
 
+T('[12-16 리그별 레전드] 일본식은 키운 스타 트레이드 거의 없음, 미국식은 10년·5년 거부권과 거부 조항, 국내 불변, 메인 난수 불변',()=>{
+  ovgmFixture();ovgDaily();const main=__rngCalls();
+  const all=ovgmCompact(),ready=e=>ovgmTradeReady(e,e.lg),y0=G.year;
+  const stars=all.filter(e=>e.lg==='NPB'&&ovlegInfo(e).star);
+  ok(stars.length>=12&&stars.every(e=>ovlegInfo(e).cy>=OVLEG.jpYs&&wpsOvr(e)>=wpsSt('NPB')),'일본 리그 육성 스타 판정');
+  ok(!all.some(e=>e.lg!=='NPB'&&ovlegInfo(e).star)&&!all.some(e=>e.lg!=='MLB'&&ovlegInfo(e).veto),'리그 밖에는 보호 없음');
+  /* trade chance per league: NPB raised stars vs MLB players of the same profile (5+ seasons at the club, starter level) */
+  let open=0,n=0;for(let y=y0;y<y0+100;y++){G.year=y;for(const e of stars){n++;if(ovlegJpOpen(e))open++;}}G.year=y0;
+  const jp=open/n;
+  const us=all.filter(e=>e.lg==='MLB'&&e.ct?.y>0&&!e.ct.mi&&ovlegInfo(e).cy>=5&&wpsOvr(e)>=wpsSt('MLB'));
+  const free=us.filter(e=>!ovlegInfo(e).veto),veto=all.filter(e=>e.lg==='MLB'&&ovlegInfo(e).veto);
+  let yes=0,m=0;for(const e of veto)for(let c=0;c<OVL_C.MLB.length;c++)if(c!==e.c){m++;if(!ovlegTradeWhy(e,c))yes++;}
+  const usFree=free.filter(e=>!ovlegTradeWhy(e,(e.c+1)%OVL_C.MLB.length)).length/Math.max(1,free.length),usVeto=yes/Math.max(1,m);
+  ok(free.length>0&&veto.length>0&&jp>0&&jp<.08&&usVeto>.1&&usVeto<.6&&usFree===1&&jp<usVeto,'리그별 트레이드 확률 '+[jp,usVeto,usFree].map(v=>v.toFixed(3)).join(' < '));
+  /* 10-and-5 and the no-trade clause */
+  const x=all.find(e=>e.lg==='MLB'&&e.c!==0&&e.ct?.y>0&&!e.ct.mi&&ready(e)&&ovgmTradeReady(e,'MLB')&&!ovlegYes(e,0)&&
+    all.some(a=>a.lg==='MLB'&&a.c===0&&ready(a)&&ovrRole(a)===ovrRole(e)));
+  x.L=[];x.moves=[];delete x.ogDraft;x.ct.amt=100;x.us={s:10*OVUS_YEAR,y:G.year,d:0,minors:0};
+  ok(ovlegInfo(x).veto==='105'&&ovlegTag(x).l==='트레이드 거부권'&&/10년·5년/.test(ovlegTradeWhy(x,0)),'리그 10년 + 한 구단 5년 거부권');
+  x.us.s=9*OVUS_YEAR;ok(!ovlegInfo(x).veto&&!ovlegTradeWhy(x,0)&&!ovlegTag(x),'9년차는 거부권 없음');
+  x.ct.amt=OVLEG.ntc;ok(ovlegInfo(x).veto==='ntc'&&ovlegTag(x).l==='트레이드 거부 조항','큰 계약 거부 조항');
+  x.us.s=10*OVUS_YEAR;x.ct.amt=100;x.moves.push({y:G.year-2,d:G.day,from:'MLB',fc:(x.c+1)%30,to:'MLB',tc:x.c,why:'t'});
+  ok(!ovlegInfo(x).veto&&ovlegInfo(x).cy===2,'이 구단 2년이면 10년차라도 거부권 없음');
+  x.moves=[];
+  /* the user's office: same rule in the offer quote and the suggestions */
+  ok(!ovgmTake('MLB',0),'미국 리그 단장 취임');
+  const give=all.find(a=>a.lg==='MLB'&&a.c===0&&ready(a)&&ovrRole(a)===ovrRole(x)&&!ovlegTradeWhy(a,x.c));
+  ok(/거부권/.test(ovgmTradeQuote('MLB',0,x.c,[give.i],[x.i]).why||'')&&!ovgmTradeOptions('MLB',0).some(q=>q.b===x),'우리 구단 영입도 선수 동의 필요');
+  const yesTo=[...Array(OVL_C.MLB.length).keys()].find(c=>c!==x.c&&ovlegYes(x,c));
+  ok(yesTo!=null&&!ovlegTradeWhy(x,yesTo),'동의한 행선지로는 이적 가능');
+  /* Japan: a raised star is not traded by his club or acquired by another, except in a rare open season */
+  const s=stars.find(e=>!ovlegJpOpen(e)&&ready(e)),k=s.c,o=(k+1)%OVL_C.NPB.length;
+  const b=all.find(a=>a.lg==='NPB'&&a.c===o&&ready(a)&&ovrRole(a)===ovrRole(s)&&!ovlegInfo(a).star);
+  ok(/키운 스타/.test(ovgmTradeQuote('NPB',o,k,[b.i],[s.i]).why||'')&&/키운 스타/.test(ovgmTradeQuote('NPB',k,o,[s.i],[b.i]).why||''),'일본 리그 육성 스타 거래 차단');
+  ok(!ovgmTradeOptions('NPB',o).some(q=>q.b===s)&&!ovgmTradeOptions('NPB',k).some(q=>q.a===s)&&ovlegTag(s).l==='구단 육성 스타','AI 교환안에서도 제외');
+  /* domestic legends unchanged; the switch only touches overseas players */
+  const dom=Object.values(G.players).filter(p=>p.team!=null),snap=()=>dom.map(p=>[clubLegend(p)?1:0,tradeClubProtected(p)?1:0].join('')).join(',');
+  const on=snap();OVLEG_OFF=1;const off=snap(),offStar=ovlegInfo(s).star;OVLEG_OFF=0;
+  ok(on===off&&!offStar&&!ovlegInfo(dom[0]).star&&!ovlegInfo(dom[0]).veto,'국내 리그 레전드 판정 불변');
+  const first=ovgWin()[0];for(let i=0;i<30;i++){G.day=first+i;ovgDaily();ovgmWeek();}
+  ok(__rngCalls()===main,'메인 난수 수 불변');
+});
+
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;

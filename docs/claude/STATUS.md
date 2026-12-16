@@ -15,6 +15,10 @@
 - [Hub](roster-hub-1213.md) [Stats](HANDOFF.md#roster-inputs) [Roster & traits](roster-studio-1214.md).
 - [Careers](perf-1214.md) [Speed](speed-1214.md) [Savant / 감독실](HANDOFF.md#savant-1214).
 
+## legend-league-1216-ready
+
+- 35zj: NPB raised stars ~untradable, MLB 10-5/NTC veto. Test `리그별 레전드`.
+
 ## conv-1216-ready
 
 - 47c_convert/39i_convert: HS two-way record (id hash), entry wish (P/B/이도류), GM suggests in meeting, player decides (cvWill, no count). 12-13 twSwitch lock → will. Test `12-16 투타 전향`; UI check-convert-ui-1216.cjs.
@@ -28,7 +32,7 @@
 - [Roster file 모기업/별칭/스태프/구단인물, overseas editor](roster-xlsx-1216.md). Test `12-16 로스터 엑셀`.
 ## staff-off-1216-ready
 
-- 24n_staff_off/34g: G.cfg.staffOff league switch (effects neutral, contracts frozen, fixed avg pay). Tests `12-16 스태프 끔`; UI check-staff-off-ui-1216.cjs.
+- 24n_staff_off/34g: G.cfg.staffOff league switch (neutral effects, frozen contracts, avg pay). Tests `12-16 스태프 끔`; UI check-staff-off-ui-1216.cjs.
 
 ## coach-budget-1216-ready
 
@@ -60,7 +64,7 @@
 
 ## hs-improve-1213-ready
 
-- 13n_hs_decide roles, squad, mail, promotions. [QC](qc-1213.md) eligibility.
+- 13n_hs_decide roles, squad, mail, promotions. [QC](qc-1213.md).
 
 ## fopatch-skip-1213-ready
 
@@ -87,7 +91,7 @@
 
 ## long-save-crash-1212-ready
 
-- Cafe 12-12 iPhone inbox crash (75-season save): streamed autosave, render memos, 20-season pitch ledgers. Spike 701-796 -> 248-268 MB, click 204-261 ms at 4x. `long-save-crash-1212.md`.
+- Cafe 12-12 iPhone inbox crash (75-season save): streamed autosave, render memos, 20-season pitch ledgers. See `long-save-crash-1212.md`.
 
 ## kit-crest-1212-ready
 
