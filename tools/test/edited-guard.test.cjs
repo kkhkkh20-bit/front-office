@@ -106,3 +106,31 @@ test('12-06e 에디터: 결과(/ladder/result)·진행 보고(/ladder/live)도 e
   N.enqueue({ key: 'world.e2', rank: 1, teams: 10, w: 1, l: 0, d: 0 }); const q = N.queue(); assert.ok(q.length && q[q.length - 1].edited === true, '결과 줄에 edited 없음 ' + JSON.stringify(q));
   ed = false; await N.live({ key: 'world.e3' }); assert.ok(!('edited' in sent[sent.length - 1].b), '편집 안 한 저장에 edited');
 });
+
+/* 로스터 파일로 시작한 게임(구단주 12-13 -> 12-16, 로스터 공유소 2단계): rs 표시가 있는 덱만 공용 규칙(cupElig: 1군 상위 26명 평균 OVR 58 이하·1군 20~32명)으로 본다 */
+test('공용 cupElig·cupAnomaly rs: 규칙 안 덱 통과, 평균 OVR 초과·인원 부족 거절(사유에 지금 값·기준), rs 없는 덱은 그대로', async () => {
+  const C = await CUP;
+  assert.equal(C.cupElig(deck()).ok, true); assert.equal(C.cupAnomaly(deck(), { rs: true }).ok, true);
+  const o = deck(); for (let i = 0; i < 16; i++) star(o.P[i]);
+  const c = C.cupElig(o); assert.equal(c.ok, false); assert.equal(c.fails[0].k, 'ovr'); assert.ok(c.fails[0].now > C.CUP_ELIG.ovr); assert.match(c.errors[0], /1군 평균 OVR \d+\.\d\(기준 58 이하\)/);
+  const a = C.cupAnomaly(o, { rs: true, strict: false }); assert.equal(a.code, 'roster_rule'); assert.match(a.errors[0], /1군 평균 OVR/);
+  assert.equal(C.cupAnomaly(Object.assign({}, o, { rs: 1 }), { strict: false }).code, 'roster_rule', '엔트리 안 rs');
+  assert.equal(C.cupAnomaly(o, { strict: false }).ok, true, 'rs 없는 래더 덱은 상한 없음(구단주 11-18)');
+  const s = deck(); s.P = s.P.slice(0, 19); assert.equal(C.cupElig(s).fails.some(r => r.k === 'size' && r.now === 19), true);
+  const p = C.cupElig(deck(), { pay: { pay: 15000, cap: 14397 }, club: { n: 69, max: 68 } }); assert.deepEqual(p.fails.map(r => r.k), ['pay', 'club']); assert.match(p.errors[0], /샐러리캡/);
+  const sent = []; const { netCreate } = await NET; const mem = new Map([['fo-net-token', 'ft1.' + 'a'.repeat(32)]]); let rs = false;
+  const N = netCreate({ edited: () => false, rs: () => rs, storage: { getItem: k => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, v), removeItem: k => mem.delete(k) }, fetch: async (u, x) => { sent.push(JSON.parse(x.body)); return new Response('{"ok":true}', { status: 200 }); }, retries: 0 });
+  await N.putDeck(deck(), 0, 'w0123456789abcdef'); rs = true; await N.putDeck(deck(), 0, 'w0123456789abcdef');
+  assert.equal('rs' in sent[0], false, '일반 게임 본문에 rs'); assert.equal(sent[1].rs, 1);
+});
+
+test('v1 래더 덱 rs: 규칙을 넘으면 400 roster_rule, 규칙 안이면 받고 본문에 rs 없음', { skip: hasSqlite ? false : 'node:sqlite 없음' }, async () => {
+  const { env, J } = await setup({ db: true });
+  const p = await J('POST', '/api/v1/player', { nickname: '로스터검사', platform: 'web' }); assert.equal(p._s, 201); const A = { Authorization: 'Bearer ' + p.token };
+  let r; const o = deck(); for (let i = 0; i < 16; i++) star(o.P[i]);
+  await quiet(async () => { r = await J('PUT', '/api/v1/ladder/deck', { e: o, tier: 0, rs: 1 }, A); });
+  assert.equal(r._s, 400); assert.equal(r.error, 'roster_rule'); assert.match(r.errors[0], /1군 평균 OVR/);
+  r = await J('PUT', '/api/v1/ladder/deck', { e: o, tier: 0 }, A); assert.equal(r._s, 200, 'rs 없는 덱은 그대로 받음');
+  r = await J('PUT', '/api/v1/ladder/deck', { e: Object.assign(deck(), { rs: 1 }), tier: 0, rs: 1 }, A); assert.equal(r._s, 200, JSON.stringify(r));
+  const row = await env.DB.prepare('SELECT body FROM decks ORDER BY rowid DESC').first(); assert.ok(row && !('rs' in JSON.parse(row.body)), '받은 덱 본문에 rs가 남음');
+});

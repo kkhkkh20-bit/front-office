@@ -138,7 +138,7 @@ export async function handleLadder(req, env, url, now) {
     if (!b || !WID.test(String(b.wid || ''))) return err(400, 'bad_wid');
     if (!b.e || cupBadName(b.e.name)) return err(400, b.e ? 'bad_name' : 'bad_deck');
     const e = ulSlim(b.e); e.name = cupName(e.name); const v = cupValidate(e, {}); if (!v.ok) return err(400, 'bad_deck', { errors: v.errors.map(x => x.msg) });
-    { const an = deckGuard(e, b, 'kv', b.wid); if (an) return err(guardStatus(an), an.code, { errors: an.errors }); delete e.edited; } /* 편집 표시·이상치 거절(구단주 11-18 §8) */
+    { const an = deckGuard(e, b, 'kv', b.wid); if (an) return err(guardStatus(an), an.code, { errors: an.errors }); delete e.edited; delete e.rs; } /* 편집 표시·이상치 거절(구단주 11-18 §8) */
     /* 연봉 상한 없음(구단주 11-18 "래더는 일단 상한을 두지 말고 자유롭게"): 예전 no_pay·over_cap 검사는 하지 않는다 */
     e.h = cupEntryHash(e); const body = JSON.stringify(e); if (byteLen(body) > UL_DECK_MAX) return err(413, 'too_large');
     const bh = await shortHash(body), prev = (await kv.getWithMetadata('ulD:' + b.wid)).metadata || null, tier = tierOf(b.tier), day = utcDay(now);

@@ -35,8 +35,20 @@ async function ulRunStep(r,fn){if(!ulRunSame(r))return null;const L=r.l,old=JSON
   if(!ulRunSame(r))return null;UL.pending=null;if(error)throw error;return value;}
 /* ---- 서버 v1 연결(사용자 11-17) ---- */
 /* 편집된 저장이면 래더·대회·서버 기록을 막는 이유(엔진 22d_edited editedBlock). 화면 파일만 읽는 점검(vm)에서도 멈추지 않게 */
-function ulEdited(){ try{ return typeof editedBlock==='function'?editedBlock():''; }catch(e){ return ''; } }
-function ulNet(){ return UL.N||(UL.N=FrontOfficeCore.netCreate({edited:()=>!!ulEdited()})); }
+function ulEditedHard(){ try{ return typeof editedBlock==='function'?editedBlock():''; }catch(e){ return ''; } }
+/* roster-file start (owner 12-16): deck rules for the current 1군 (22d_edited rsElig). Memo for one screen draw: the panels ask several times */
+let _ulElig=null;
+function ulElig(){ try{ if(typeof rsElig!=='function'||!G)return null; const k=[G.year,G.day,G.mvN|0,G.user,G.edSeal].join('|'); if(_ulElig&&_ulElig.g===G&&_ulElig.k===k&&Date.now()-_ulElig.t<1500)return _ulElig.v; const v=rsElig(); _ulElig={g:G,k,t:Date.now(),v}; return v; }catch(e){ return null; } }
+const ulRs=()=>{ try{ return typeof rosterStartOf==='function'&&!!G&&rosterStartOf(G); }catch(e){ return false; } };
+/* reason the ladder registration is closed: editor use, or a roster-file start whose current 1군 breaks the deck rules */
+function ulEdited(){ const h=ulEditedHard(); if(h)return h; const c=ulElig(); return c&&!c.ok?ELIG_HEAD+' 넘은 규칙: '+c.errors.join(', ')+'.':''; }
+/* rule table (ladder lobby, Front Cup). c: rsElig result. Passing: one short line; failing: every rule with now / limit */
+function rsEligHtml(c){ if(!c)return ''; const C=FrontOfficeCore, W=C.cupWon, L={ovr:'1군 평균 OVR',pay:'연봉(샐러리캡)',size:'1군 인원',club:'정식 선수'};
+  const v=r=>r.k==='ovr'?(r.now==null?'-':r.now.toFixed(1)):r.k==='pay'?W(r.now):r.now+'명', lim=r=>r.k==='ovr'?r.lim+' 이하':r.k==='pay'?W(r.lim)+' 이하':r.k==='size'?r.lim+'명':r.lim+'명 이하';
+  const help=hq('공유 로스터·로스터 파일로 시작한 게임은 이 규칙을 모두 지키면 래더와 프런트컵에 나갈 수 있습니다. 1군 평균 OVR은 1군 상위 '+C.CUP_ELIG.top+'명의 평균이고, 기준은 기본 리그 최강 구단(55~56)보다 조금 높습니다. 연봉은 샐러리캡에 들어가는 연봉 합입니다. 1군은 '+C.CUP_RULES.minPl+'~'+C.CUP_RULES.maxPl+'명(투수 '+C.CUP_RULES.minP+'명 이상)입니다. 이름·사진만 바꾼 것은 괜찮지만, 시작한 뒤 에디터로 능력·계약·명단을 고치면 참가할 수 없습니다.','참가 규칙');
+  if(c.ok)return '<p class="small rs-elig ok">참가 규칙 통과 '+help+'</p>';
+  return '<div class="note bad rs-elig" role="status"><b>참가 규칙을 넘어 등록할 수 없습니다</b> '+help+'<table class="ul-st rs-elig-t"><tr><th>규칙</th><th>지금</th><th>기준</th></tr>'+c.rows.map(r=>'<tr class="'+(r.ok?'':'bad')+'"><td>'+L[r.k]+'</td><td class="num">'+esc(v(r))+'</td><td class="num">'+esc(lim(r))+'</td></tr>').join('')+'</table></div>'; }
+function ulNet(){ return UL.N||(UL.N=FrontOfficeCore.netCreate({edited:()=>!!ulEditedHard(),rs:ulRs})); } /* results and deck flags carry only editor use; the deck rules are checked before sending */
 const ulV1On=()=>UL.v1==='ok';
 /* probe 한 번(실패하면 1분 뒤 다시). → true면 v1, false면 KV 길 */
 function ulV1(force){ if(!xfAvail()||!FrontOfficeCore.netEnabled()){ UL.v1='no'; return Promise.resolve(false); }
@@ -49,7 +61,7 @@ async function ulV1Player(){ const N=ulNet(); if(N.signedIn())return true; let r
 async function ulV1Call(f){ let r=await f(); if(r.status===401){ ulNet().forget(); if(await ulV1Player())r=await f(); } return r; } /* 토큰만 버린다(못 보낸 결과 줄은 남김) */
 /* 서버 확인 표는 세계·실제 전송 덱·자동 참가 상태를 함께 기억한다. 편집한 덱은 같은 접속에서도 다시 맞춘다. */
 function ulV1DeckKey(U,e){ const d=U&&U.deck; e=e||(d&&d.e); return JSON.stringify([cupWid(),e?FrontOfficeCore.cupEntryHash(e):'',!!(d&&d.auto),!ulAutoOn(),ulAutoIntentKey()]); }
-async function ulV1Sync(){ const U=uld(), N=ulNet(), C=FrontOfficeCore, tk=ulTok(); if(!U)return; if(ulEdited())return; /* 편집된 저장은 서버에 덱·결과를 보내지 않는다(22d_edited) */
+async function ulV1Sync(){ const U=uld(), N=ulNet(), C=FrontOfficeCore, tk=ulTok(); if(!U)return; if(ulEditedHard())return; /* 편집된 저장은 서버에 덱·결과를 보내지 않는다(22d_edited) */
   if(ulManualBlocked(U))return;
   if(ulAutoOn()&&U.ar&&U.ar.manual&&typeof ulManualRetry==='function')return await ulManualRetry();
   const key=ulV1DeckKey(U), intent=ulAutoIntentKey(); if(UL.v1sync===key)return;
@@ -110,7 +122,7 @@ function ulBdDeckHtml(pid){ const C=FrontOfficeCore, S=UL.sv, D=(S.dk||{})[pid],
     <p class="small muted">이 유저가 래더에 올린 덱입니다. 보기만 할 수 있습니다. 오른쪽 숫자는 선수 능력(OVR), 아래 줄은 주요 능력입니다.</p></div>`; }
 /* 리그 결과 보내기: 상대 유저(pid 있는 팀)별 승패. 응답 단계를 내 단계로 쓴다. 끊기면 기기에 줄 세운다(연결부) */
 /* 결과 보내기(외부 검수 11-17 P1): 먼저 기기 줄에 넣고(플레이어 만들기가 실패해도 남는다) → 플레이어·토큰 확인 → 앞 결과부터 차례로. 401이면 토큰을 다시 만들고 한 번 더 */
-async function ulV1Result(L,res){ const N=ulNet(), U=uld(), tk=ulTok(); if(ulEdited())return; /* 편집된 저장의 리그 결과·기록실은 서버로 보내지 않는다 */ try{
+async function ulV1Result(L,res){ const N=ulNet(), U=uld(), tk=ulTok(); if(ulEditedHard())return; /* 편집된 저장의 리그 결과·기록실은 서버로 보내지 않는다 */ try{
     const opps=((res.rec&&res.rec.h2h)||[]).map(x=>({pid:L.teams[x.i]&&L.teams[x.i].pid,w:x.w,l:x.l,d:x.t})).filter(x=>x.pid), sum={key:L.nk||(cupWid()+'.'+L.id),rank:res.rank,teams:L.teams.length,w:res.w,l:res.l,d:res.t,opps}; if(res.ps&&res.ps.my)sum.ps=res.ps.my; try{ const mg=res.mg||ulMgSum(L); if(mg)sum.mg={n:mg.n,d:mg.d,h:mg.h}; }catch(e){} /* 감독 모드: 직접 경기 수·결정 수·재실행 꾸러미 해시(서버는 받기만, 계정·기기 정보 없음) */ try{ Object.assign(sum,ulLiveSt(L,res)); }catch(e){} /* 래더 v4 관리자 한눈 보기: 순위표·우승·준우승(결과 대조) */ try{ sum.rec=ulRecUp(L,res);if(N.features?.deckSnapshots){sum.deck=FrontOfficeCore.ulSlim(L.teams[0].e);sum.deckEdits=(L.edits||[]).length;} }catch(e){} /* 3연전 리그(사용자 11-18): 포스트시즌 결과(우승·준우승 포인트) · 기록실 줄(팀 요약 + 우리 선수 상위, 1~2KB) */
     const stored=N.enqueue(sum);
     if(!(await ulV1Player())){ res.srv={queued:1,mem:stored?0:1}; if(ulSame(tk)){ ulSave(); render(); } return; }
@@ -126,7 +138,7 @@ function ulProbe(){ if(UL.srv||!xfAvail()||!G)return; UL.srv='loading'; const tk
 /* 직접 등록은 전송 결과와 요청 날짜를 함께 돌려준다. 저장 칸·덱·참가 의사가 바뀐 응답은 아무 상태도 쓰지 않는다. */
 function ulManualDay(d,at){ const t=d&&d.man_day; if(typeof t==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(t)){ const n=Date.parse(t+'T00:00:00+09:00'); if(Number.isFinite(n))return FrontOfficeCore.ulDayId(n); } return FrontOfficeCore.ulDayId(at); }
 async function ulUploadResult(now){ const U=uld(), tk=ulTok(), C=FrontOfficeCore; now=now??Date.now(); const result=(status,msg='',d=null)=>{const at=d&&Number.isFinite(+d.at)?+d.at:now;return {status,msg,at,day:ulManualDay(d,at)};};
-  if(!U||!U.deck)return result('stale'); { const ed=ulEdited(); if(ed)return {...result('reject',ed),code:'edited'}; } if(!xfAvail()||!C.netEnabled())return result('offline');
+  if(!U||!U.deck)return result('stale'); { const ed=ulEditedHard()||(typeof rsEligWhy==='function'?rsEligWhy(U.deck.e):''); if(ed)return {...result('reject',ed),code:'edited'}; } if(!xfAvail()||!C.netEnabled())return result('offline');
   const payload=JSON.parse(JSON.stringify(U.deck.e)), key=ulV1DeckKey(U,payload), wid=cupWid(), tier=U.tier|0, N=ulNet(), intent=ulAutoIntentKey(); payload.h=C.cupEntryHash(payload);
   const valid=()=>ulSame(tk)&&uld()===U&&ulV1DeckKey(U)===key&&ulAutoIntentKey()===intent;
   if(!ulAutoOn())return result('localoff','자동 참가가 꺼져 있어 이 기기 덱만 등록했습니다.');
@@ -146,7 +158,7 @@ async function ulUploadResult(now){ const U=uld(), tk=ulTok(), C=FrontOfficeCore
       UL.srv='off';return result('fail',msg);
     }
     if(!await ulAutoOnFlush())return valid()?result('fail'):result('stale');if(!valid())return result('stale');
-    const {r,j}=await ulApi('/deck',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({wid,tier,e:payload,edited:!!ulEdited()})});if(!valid())return result('stale');
+    const {r,j}=await ulApi('/deck',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({wid,tier,e:payload,edited:!!ulEditedHard(),...(ulRs()?{rs:1}:{})})});if(!valid())return result('stale');
     if(r.ok){UL.me=Object.assign({registered:true},j);UL.srv='ok';ulAutoOnDone(intent);return result('ok','',j);}
     return result(r.status>=400&&r.status<500?'reject':'fail',(j&&((j.errors&&j.errors[0])||j.message))||('HTTP '+r.status),j);
   }catch(e){if(!valid())return result('stale');UL.srv='off';return result('fail');}

@@ -48,7 +48,7 @@ function ppShowReview(P,preset){
 }
 function ppReviewHtml(P,p){
   const {rows,preset}=P.review, title=preset?EDR_QUICK[preset]||EDR_PRESETS[preset]:'변경 확인';
-  const notice=G.edited?'이 저장에는 이미 편집 표시가 있습니다.':
+  const notice=G.edited&&(typeof editorUsed!=='function'||editorUsed(G))?'이 저장에는 이미 편집 표시가 있습니다.':
     '능력·계약 등을 적용하면 래더와 프런트컵에 참가할 수 없습니다. 되돌려도 편집 표시는 남습니다.';
   const special=[
     preset==='calm'?'진행 중인 약속과 구단의 트레이드 등록은 유지됩니다. 출전 기회 등에 따라 불만이 다시 생길 수 있습니다.':'',
