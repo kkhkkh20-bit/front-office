@@ -209,6 +209,8 @@ function rsGuideView(){
   if(!UI.rsGuide)return '';
   return `<div class="rs-guide-ov" role="dialog" aria-modal="true" aria-label="로스터 만드는 법 · 등록하는 법"><div class="rs-guide card"><div class="row between"><h3 class="sec">로스터 만드는 법 · 등록하는 법</h3><button class="btn small" data-a="rsGuide">닫기</button></div>
     <div class="ui-scroll" tabindex="0" aria-label="로스터 안내 단계"><ol>${RS_GUIDE_STEPS.map(([h,t])=>`<li><b>${esc(h)}</b><p class="small">${esc(t)}</p></li>`).join('')}</ol>
+    <p class="small">내 로스터에서 기기 파일로 새 게임을 시작하거나 파일을 가져올 수 있습니다. 사본 편집은 로스터 제작에서 시작하세요.</p>
+    ${UI.sstep==='roster'&&UI.rs?.tab==='hub'?hubViewSwitch():''}
     <p class="small muted">게임은 가상 예시만 제공합니다. 파일을 열거나 저장하는 작업은 이 브라우저에서 처리하며, 공유소의 올리기를 눌러야 공개됩니다.</p></div></div></div>`;
 }
 const RS_HOWTO_TXT=()=>['프런트야구 로스터 만드는 법','',...RS_GUIDE_STEPS.map(([h,t],i)=>(i+1)+'. '+h+' - '+t),''].join('\r\n');
@@ -427,7 +429,7 @@ function rsLibView(s){
 function rsTitleView(){
   const s=rsSt(), year=rsCreateYear(), wy=s.data&&!s.preview?s.y:year, w=RS_WORLDS[wy], busy=w&&w.busy&&!w.j;
   if(!s.lib&&!s.libReq){ s.libReq=true; rsLibLoad(); }
-  if(!hubClassic)return rsHome(s);
+  if(!hubClassic||s.fromMain)return rsHome(s);
   return `<div class="gut"><div class="wrap rs-wrap"><button class="lnk tsback" data-a="tsGo" data-v="mode">← 시작 방식</button>
     <div class="row rs-title"><h2 class="ts-h">로스터 모드</h2>${rsSteps(s.preview?2:1)}</div>
     <div class="rs-grid"><section class="card rs-card ui-scroll"><div class="seg itabs hub-tabs" role="group" aria-label="로스터 파일"><button class="${s.tab==='hub'?'':'on'}" data-a="rsTab" data-v="lib">내 로스터</button><button class="${s.tab==='hub'?'on':''}" data-a="rsTab" data-v="hub">로스터 공유소</button></div>

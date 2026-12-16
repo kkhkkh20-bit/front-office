@@ -117,10 +117,12 @@ function hubThreadView(s,t){
         `<p class="hub-prose">${esc(p.body||'작성자가 남긴 소개가 없습니다.')}</p>`}
       <div class="hub-by">
         ${title?`<button class="lnk" data-a="hubGet" data-v="${id}"${lock}>선수단 미리보기</button>`:''}
+        <button class="lnk" data-a="hubCopy" data-v="${id}">코드 복사</button>
         ${p.mine?`<button class="lnk" data-a="hubEditText" data-v="post"${writing}>본문 수정</button>`:
           `<button class="lnk" data-a="hubRepAsk" data-v="${s.rep?'':id}"${lock}>게시글 신고</button>`}
       </div>${report}
-      ${p.mine&&title?`<div class="row"><button class="btn small" data-a="hubReplace"${t.replace?' disabled':writing}>파일 교체</button></div>${hubReplaceView(t)}`:''}
+      ${p.mine&&title?`<div class="row"><button class="btn small" data-a="hubReplace"${t.replace?' disabled':writing}>파일 교체</button>
+        <button class="lnk" data-a="hubDel" data-v="${id}"${t.replace?' disabled':writing}>${s.delAsk===p.id?'정말 삭제':'글 삭제'}</button></div>${hubReplaceView(t)}`:''}
       ${p.copies?.length?`<div class="hub-lineage">이 글에서 만든 수정본${p.copies.map(hubRelated).join('')}</div>`:''}
     </article>
     <section class="hub-discussion" aria-label="댓글">
@@ -255,7 +257,7 @@ function hubShowThread(id,comments=false,previous){
   const s=hubSt();
   if(!/^r[0-9a-f]{12}$/.test(id)||s.talk?.busy||s.getting||UI.title&&UI.rs?.hubUse)return;
   const from=s.view==='thread'?s.talk:null;
-  if(!from)s.backPost={id,top:document.querySelector('.hub .hub-list')?.scrollTop||0,panel:document.querySelector('.hub-panel')?.scrollTop||0};
+  if(!from)s.backPost={id,y:window.scrollY,top:document.querySelector('.hub .hub-list')?.scrollTop||0,panel:document.querySelector('.hub-panel')?.scrollTop||0};
   hubKeepDraft(s); hubResetMenu(s);
   const history=previous||(from?[...from.history,from.id].slice(-15):[]);
   s.view='thread';
@@ -305,7 +307,7 @@ async function hubWriteThread(s,t,job){
 Object.assign(A,{
   hubPost(id){ return hubShowThread(id); },
   hubTalk(id){ return hubShowThread(id,true); },
-  hubRemix(id){ return hubUseTitle(id,false,true); },
+  hubRemix(id){ return hubUseTitle(id,false,'quick'); },
   hubBackPost(){
     const history=hubSt().talk?.history.slice()||[];
     if(history.length)return hubShowThread(history.pop(),false,history);
@@ -318,6 +320,7 @@ Object.assign(A,{
     const panel=document.querySelector('.hub-panel'), list=document.querySelector('.hub .hub-list');
     if(panel)panel.scrollTop=last?.panel||0;
     if(list)list.scrollTop=last?.top||0;
+    if(last&&window.innerWidth<900)window.scrollTo(0,last.y||0);
     if(last)hubTalkFocus(`.hub-post-title[data-v="${last.id}"]`);
   },
   hubRefreshText(){ const s=hubSt(); if(s.talk&&!s.talk.busy)return hubReadThread(s,s.talk); },

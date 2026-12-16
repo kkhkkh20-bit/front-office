@@ -97,6 +97,12 @@ dbTest('search and sort: title search, popular vs new, hidden never listed', asy
   await H('GET', '/api/v1/rosters/' + x.item.id + '/file');
   assert.deepEqual((await J('GET', '/api/v1/rosters?sort=pop')).items.map(i => i.id), [x.item.id, y.item.id]);
   assert.deepEqual((await J('GET', '/api/v1/rosters?sort=new')).items.map(i => i.id), [y.item.id, x.item.id]);
+  clock.now += 1000;
+  const revised=new FormData();
+  revised.set('meta',JSON.stringify({...META,revision:''}));
+  revised.set('file',new Blob([patch(2)]),'revision.fopatch');
+  assert.equal((await J('PUT','/api/v1/rosters/'+x.item.id+'/file',revised,a.A))._s,200);
+  assert.deepEqual((await J('GET', '/api/v1/rosters?sort=new')).items.map(i => i.id), [x.item.id, y.item.id]);
   assert.deepEqual((await J('GET', '/api/v1/rosters?q=' + encodeURIComponent('드림'))).items.map(i => i.id), [x.item.id]);
   assert.deepEqual((await J('GET', '/api/v1/rosters?q=' + encodeURIComponent('100%_'))).items.map(i => i.id), [y.item.id], 'LIKE wildcards escaped');
   assert.equal((await J('GET', '/api/v1/rosters?q=' + encodeURIComponent('없는%'))).items.length, 0);

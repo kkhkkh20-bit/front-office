@@ -85,6 +85,7 @@ require('./lib/roster-browser-1214.cjs')(async({page,act,click,q,wait,fit,loadTi
     await click('hubRemix',original);
     await wait(()=>UI.rse?.sheets||UI.rs?.bad||UI.hub?.bad);
     assert.equal(await page.evaluate(()=>UI.rse?.hubParent?.id),original);
+    await click('rseSimple','off');
     const first=await page.evaluate(()=>UI.rse.sheets.선수[0].indexOf('이름'));
     const name=q('[data-rse="1:'+first+'"]');
     const oldName=await name.inputValue();
@@ -167,12 +168,12 @@ require('./lib/roster-browser-1214.cjs')(async({page,act,click,q,wait,fit,loadTi
     await click('rseDetail','0');
     await click('rseBack'); await click('rsTab','hub');
     if(await act('hubBackList').count())await click('hubBackList');
-    await click('hubViewMode','classic');
+    await click('rsGuide');await click('hubViewMode','classic');
     await click('hubPost',copy); await ready();
     await fit('post-classic');
     await click('hubBackList');
     await click('hubViewMode','easy');
-    await click('hubQuickEdit',copy); await wait(()=>UI.rse?.sheets);
+    await click('hubPost',copy);await ready();await click('hubRemix',copy); await wait(()=>UI.rse?.sheets);
     assert.deepEqual(await page.evaluate(()=>[UI.rse.simple,UI.rse.hubParent?.id,!!UI.rse.libId]),[true,copy,false]);
     await q('[data-rsq-find]').fill('가상투수');
     await click('rseDetail','1');

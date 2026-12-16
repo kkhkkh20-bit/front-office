@@ -22,6 +22,9 @@
 .fo-wall-sample img{filter:blur(calc(var(--fo-blur) * .15))}
 /* Keep decoration out of high-contrast modes and printouts. */
 @media(forced-colors:active),print{#fo-bg{display:none}}
+/* The title screen has its own stadium art: never lay the wallpaper (or its blur) under it after leaving a mode for the title. */
+:root[data-fo-bg]:has(#app .fb-title) #fo-bg{display:none}
+:root[data-fo-bg]:has(#app .fb-title) body{background:var(--bg)}
 @layer frame{
  :root[data-fo-bg] :is(#app, #app .fmmain, #app main){background-color:transparent!important}
  /* Let the scenery read through the panel surface but leave row status colours,
@@ -94,7 +97,7 @@
 
 /* Keep stand-alone page headings readable even over a white photo or fill. */
 @layer frame{
- :root[data-fo-bg] #app main :is(h1,h2,h3,.set-g):not(:is(.card,.ws-panel,.hw-panel,.ui-bar,.fx-p,.fx-h,header,.sheet,.menu-sheet,.home-workspace) *){
+ :root[data-fo-bg] #app main :is(h1,h2,h3,.set-g):not(:is(.card,.ws-panel,.hw-panel,.ui-bar,.fx-p,.fx-h,header,.sheet,.menu-sheet,.home-workspace,.fb-title) *){
    background-color:var(--sf0)!important;color:var(--ink)!important;border-radius:var(--r-sm);
    text-indent:var(--space-2);
  }

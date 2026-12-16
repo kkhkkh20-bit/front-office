@@ -20362,7 +20362,7 @@ T('[12-10 확장] 상한 20: 17구단 단일 리그 일정, 양대 리그 뒤에
   __seed(1213); fresh(); LG2ADD(17); const c=buildCalendar(G.year), g={},h={}; for(const d in c.sched)for(const [a,b] of c.sched[d]){ g[a]=(g[a]||0)+1; g[b]=(g[b]||0)+1; h[a]=(h[a]||0)+1; }
   ok(!c.lg2&&G.teams.every(t=>g[t.id]===seasonG()&&h[t.id]>=66&&h[t.id]<=78),'17구단 단일 리그 경기·홈');
   const run=pair=>{ __seed(1214); fresh(); LG2ADD(16); LG2ON(); G.unemp=true; const cand=popExpPick(true), c2=expPairOf(cand,0); ok(c2&&c2.city!==cand.city,'짝 후보'); expPropose(cand,{pair:pair?c2:null}); const E=G.exp; E.stage='approved'; E.ay=G.year; E.userGm=false;
-    const a0=G.teams.filter(t=>t.id<10).map(t=>domestic(t.id).length), c0=__rngCalls(); expDraft(); return {calls:__rngCalls()-c0,n:G.teams.length,lost:G.teams.filter(t=>t.id<10).map((t,i)=>a0[i]-domestic(t.id).length)}; };
+    const a0=G.teams.filter(t=>t.id<10).map(t=>domestic(t.id).length), c0=__rngCalls(); const fx=expPairFix; if(!pair)expPairFix=()=>''; try{ expDraft(); }finally{ expPairFix=fx; } /* 12-16 stage 3: a one-club founding into a split even league now gets a partner; the one-club run keeps the old path for the RNG comparison */ return {calls:__rngCalls()-c0,n:G.teams.length,lost:G.teams.filter(t=>t.id<10).map((t,i)=>a0[i]-domestic(t.id).length)}; };
   const one=run(false), two=run(true); ok(one.n===17&&two.n===18,'구단 수'); ok(one.calls===two.calls,'본 난수 '+one.calls+'/'+two.calls); ok(two.lost.every(x=>x===2),'기존 구단마다 2명: '+two.lost.join());
   ok([0,1].every(i=>G.teams.filter(t=>G.lg2.L[t.id]===i).length===9),'리그마다 하나씩'); { const H=G.exp.hist.slice(-2); ok(H.every(x=>x.ok)&&H[1].tid===G.exp.tid2&&H[0].tid===G.exp.tid&&H[0].city!==H[1].city,'창단 기록 2건'); } });
 const LG2DV=()=>{ fresh(); LG2ADD(16); LG2ON(); LG2PAIR(); LG2PAIR(); };
@@ -25345,9 +25345,9 @@ T('[창단 12-12 AI 동일 규칙] AI가 맡는 신생 구단도 같은 날 단�
   ok(nU===nA,'사용자·AI 신생 구단 선수단 '+nU+'/'+nA); });
 T('[12-10 확장 12-12 취임일] 양대 리그 두 구단 창단도 한국시리즈 다음 날 둘 다 리그에 들어오고(리그마다 하나), 11월 20일 특별지명은 구단을 더 만들지 않으며 본 난수는 한 구단 창단과 같다 [양대리그]',()=>{
   const run=pair=>{ __seed(1216); fresh(); LG2ADD(16); LG2ON(); G.unemp=true; const cand=popExpPick(true), c2=expPairOf(cand,0); expPropose(cand,{pair:pair?c2:null}); const E=G.exp; E.stage='approved'; E.ay=G.year; E.userGm=false;
-    const ps0=G.ps, d0=G.day; if(G.day>=dnum(G.year,11,20))G.day=dnum(G.year,11,1); G.ps={...(G.ps||{}),done:true,finDay:G.day-1}; try{ ok(G.day<dnum(G.year,11,20),'시험 날짜'); const c0=__rngCalls(), t=expFound(), n1=G.teams.length, pre2=E.pre2; const a=domestic(t).length, b=pre2!=null?domestic(pre2).length:null;
+    const ps0=G.ps, d0=G.day; if(G.day>=dnum(G.year,11,20))G.day=dnum(G.year,11,1); G.ps={...(G.ps||{}),done:true,finDay:G.day-1}; const fx=expPairFix; try{ if(!pair)expPairFix=()=>''; /* 12-16 stage 3: keep the one-club path for the RNG comparison */ ok(G.day<dnum(G.year,11,20),'시험 날짜'); const c0=__rngCalls(), t=expFound(), n1=G.teams.length, pre2=E.pre2; const a=domestic(t).length, b=pre2!=null?domestic(pre2).length:null;
       const a0=G.teams.filter(x=>x.id<16).map(x=>domestic(x.id).length); expDraft(); const n2=G.teams.length;
-      return {calls:__rngCalls()-c0,t,n1,n2,pre2,a,b,tid2:E.tid2,lost:G.teams.filter(x=>x.id<16).map((x,i)=>a0[i]-domestic(x.id).length),fin:[t,E.tid2].filter(x=>x!=null).map(x=>domestic(x).length),L:G.teams.filter(x=>x.id>=16).map(x=>G.lg2.L[x.id])}; } finally{ G.ps=ps0; G.day=d0; } };
+      return {calls:__rngCalls()-c0,t,n1,n2,pre2,a,b,tid2:E.tid2,lost:G.teams.filter(x=>x.id<16).map((x,i)=>a0[i]-domestic(x.id).length),fin:[t,E.tid2].filter(x=>x!=null).map(x=>domestic(x).length),L:G.teams.filter(x=>x.id>=16).map(x=>G.lg2.L[x.id])}; } finally{ G.ps=ps0; G.day=d0; expPairFix=fx; } };
   const one=run(false), two=run(true);
   ok(one.n1===17&&one.n2===17&&one.pre2==null,'한 구단: 다음 날 17구단, 특별지명 뒤에도 17');
   ok(two.n1===18&&two.n2===18&&two.pre2===17&&two.tid2===17,'두 구단: 다음 날 18구단, 특별지명 뒤에도 18');
@@ -40434,6 +40434,54 @@ T('[12-16 양대리그 4단계] 9월 리그 3위 경쟁 구단(합산 8위)은 �
   ok(!aiTitleShot(team(N[1]))&&!aiTitleShot(team(M[1])),'리그 2위는 우승 승부수가 아니다');
   const D=domScores(); ok(D[M[0]]>=1&&domLead().tid===M[0]&&D[N[0]]>0&&D[N[0]]<1,'독주는 리그 안 2위와의 차이 '+[D[M[0]],D[N[0]]]);
   ok(__rngCalls()===c0,'판정은 본 난수를 쓰지 않는다'); });
+/* 12-16 two leagues stage 3 (TWO-LEAGUE-PLAN 3단계): a one-club founding pending when the split passes gets a partner (expPairFix) or waits */
+const L3PASS=()=>{ const S=lg2St(); S.prop={y:G.year,by:null,n:G.teams.length}; const L0=lg2Lean; try{ lg2Lean=()=>1; G.day=KD(12,12); lg2Council(); }finally{ lg2Lean=L0; } };
+const L3FOUND=()=>{ const ps0=G.ps; G.day=dnum(G.year,11,1); G.ps={...(G.ps||{}),done:true,finDay:G.day-1}; try{ return expFound(); }finally{ G.ps=ps0; } };
+const L3EQ=()=>[0,1].map(i=>G.teams.filter(t=>G.lg2.L[t.id]===i).length).join();
+const L3NEWS=re=>(G.news||[]).some(n=>re.test(JSON.stringify(n)));
+T('[12-16 양대리그 3단계] 수동 창단: 단일 리그에서 정한 한 구단 창단이 남은 채 양대 리그가 가결되면 가결 직후 짝 도시가 붙어 취임일에 두 구단이 함께 들어온다(7+7 -> 8+8). 표결·짝 선정은 본 난수를 쓰지 않는다 [양대리그] [확장]',()=>{
+  __seed(1216); fresh(); LG2ADD(14); G.unemp=true; expPaceSet('manual',true); const E=expInit(); E.cool=null; const y0=G.year; G.day=dnum(y0,12,1);
+  const c=expManCands()[0]; ok(c,'수동 후보'); ok(/창단을 정했습니다/.test(expManGo(c.city,y0+2)),'창단 확정'); ok(E.stage==='approved'&&E.ay===y0+1&&!E.pair,'단일 리그라 한 구단');
+  const r0=__rngCalls(); L3PASS(); ok(G.lg2.on&&G.lg2.from===y0+1&&L3EQ()==='7,7','가결 7+7 '+L3EQ());
+  ok(E.pair&&E.pair.city!==E.city&&E.pair.nick!==E.nick&&!E.hold&&expStatus().hold==null,'가결 직후 짝 도시 '+(E.pair&&E.pair.city)); ok(__rngCalls()===r0,'본 난수 '+(__rngCalls()-r0)); ok(L3NEWS(/두 구단 함께 창단/),'짝 소식');
+  G.year=y0+1; const t=L3FOUND(); ok(t!=null&&E.pre===t&&E.pre2===t+1&&G.teams.length===16,'취임일 두 구단 '+G.teams.length);
+  ok(expPairFix('draft')===''&&E.pair,'부임 뒤 검사는 그대로'); G.day=dnum(G.year,11,20); expDraft(); LG2FIX(); ok(G.teams.length===16&&L3EQ()==='8,8','특별지명 뒤 8+8 '+L3EQ()); ok(lg2Split(y0+2),'다음 시즌 양대 리그');
+  ok(G.exp.hist.slice(-2).every(h=>h.ok&&h.y===y0+1),'창단 기록 2건'); });
+T('[12-16 양대리그 3단계] 직접 제안: 단일 리그에서 올린 한 도시 직접 제안은 가결 뒤 짝 도시와 한 안건이 되고 찬성 기준은 낮은 점수 도시로 정한다. 통과하면 리그마다 한 구단 [양대리그] [확장]',()=>{
+  __seed(1216); fresh(); LG2ADD(14); G.unemp=true; expPaceSet('manual',true); const E=expInit(); E.stage='idle'; E.cool=null; for(const t of G.teams)t.cash=5000; const y0=G.year; G.day=dnum(y0,12,1);
+  const x=expDirCands(0)[0]; ok(x&&expDirPair(x)===null,'단일 리그 직접 제안 후보 '+(x&&x.city)); const msg=expDirGo(x.city,0); ok(E.stage==='talk'&&E.dir&&!E.pair&&dobj(expVd(E)).y===y0+1,'제안 '+msg);
+  const s0=E.score, r0=__rngCalls(); L3PASS(); const pr=E.pair; ok(pr&&pr.city!==E.city,'가결 직후 짝 '+(pr&&pr.city)); ok(__rngCalls()===r0,'본 난수');
+  ok(E.score===Math.min(s0,pr.score)&&pr.score===expDirPairScore(popExpScores().find(q=>q.city===(pr.wl||pr.city))),'낮은 점수가 기준 '+[s0,pr.score,E.score]);
+  const N=G.teams.length, calls=spVote1207(E,expNeed(E,N)); ok(calls===0&&E.stage==='approved'&&E.pair,'통과(직접 제안 표결은 따로 정한 난수) '+calls);
+  G.unemp=true; E.userGm=false; const t=L3FOUND(); ok(t!=null&&E.pre2!=null&&G.teams.length===16,'두 구단 '+G.teams.length); G.day=dnum(G.year,11,20); expDraft(); LG2FIX(); ok(L3EQ()==='8,8','8+8 '+L3EQ()); });
+T('[12-16 양대리그 3단계] 한 표 차 재표결: 한 표 차로 부결돼 재표결을 기다리던 한 구단 창단안에 가결 직후 짝이 붙고, 재표결은 구단마다 본 난수 1번씩 그대로 쓴다 [양대리그] [확장]',()=>{
+  __seed(1216); fresh(); LG2ADD(14); G.unemp=true; const E=expInit(); const y0=G.year; G.day=dnum(y0,1,10); const c=popExpScores().find(q=>q.score>=expBar()); ok(c,'협회 기준 도시');
+  expPropose(c,{vd:dnum(y0,6,30)}); ok(E.stage==='talk'&&!E.pair,'단일 창단안'); const N=G.teams.length, need=expNeed(E,N);
+  const k1=spVote1207(E,need-1); ok(E.stage==='talk'&&E.re===1&&dobj(expVd(E)).y===y0+1&&k1===N,'한 표 차 부결 뒤 재표결 '+[E.stage,E.re,k1]); /* need-1 AI yes, the user abstains: one short */
+  G.unemp=true; L3PASS(); ok(E.pair&&E.re===1&&E.stage==='talk','재표결 안건에 짝 '+(E.pair&&E.pair.city));
+  const k2=spVote1207(E,need); ok(k2===N&&E.stage==='approved'&&E.pair,'재표결 통과, 본 난수 '+k2+'/'+N);
+  G.unemp=true; E.userGm=false; const t=L3FOUND(); ok(t!=null&&G.teams.length===16,'두 구단 '+G.teams.length); G.day=dnum(G.year,11,20); expDraft(); LG2FIX(); ok(L3EQ()==='8,8','8+8 '+L3EQ()); });
+T('[12-16 양대리그 3단계] 짝 도시가 없으면: 소식과 expStatus에 이유, 표결은 그대로 열리고, 취임일 전에는 1군 진입을 1년 미루며 사용자 창단 단장도 부임하지 않는다. 이듬해 짝이 생기면 두 구단이 함께 들어온다 [양대리그] [확장]',()=>{
+  __seed(1216); fresh(); LG2ADD(14); G.unemp=true; const E=expInit(); const y0=G.year; G.day=dnum(y0,12,1); expPropose(popExpPick(true),{vd:dnum(y0+1,6,30)}); ok(E.stage==='talk'&&!E.pair,'단일 창단안');
+  const keep=expPairCand; let tid=null; try{ expPairCand=()=>null;
+    const r0=__rngCalls(); L3PASS(); ok(G.lg2.on&&!E.pair&&E.hold&&E.hold.y===y0,'짝 없음 기록'); ok(/짝 도시/.test(expStatus().hold||''),'expStatus 이유'); ok(__rngCalls()===r0,'본 난수'); ok(L3NEWS(/짝 도시를 기다린다/),'소식');
+    if(typeof expNextTxt==='function')ok(/짝 도시 대기/.test(expNextTxt()),'협회 화면 표시');
+    const N=G.teams.length, k=spVote1207(E,expNeed(E,N)); ok(k===N&&E.stage==='approved'&&E.ay===y0+1,'표결 그대로: 본 난수 '+k+'/'+N);
+    ok(L3NEWS(/짝 도시가 없으면 1군 진입이 1년/),'승인 소식에 조건');
+    G.unemp=false; E.userGm=true; const u0=G.user; const t=L3FOUND(); ok(t==null&&E.ay===y0+2&&E.stage==='approved'&&E.pre==null&&G.teams.length===N&&G.user===u0,'취임일: 1년 미룸·부임 없음 '+[t,E.ay,G.teams.length]);
+    ok((G.mail||[]).some(m=>/부임 1년 연기/.test(JSON.stringify(m))),'사용자 단장에게 메일'); ok(expGmCanCancel(),'부임 전이라 수락 취소 가능');
+    G.day=dnum(G.year,11,20); expDaily(G.day); ok(G.teams.length===N&&E.stage==='approved'&&!E.sd,'올해 특별지명 없음');
+    G.year++; G.unemp=true; E.userGm=false; ok(L3FOUND()==null&&E.ay===y0+3,'이듬해도 짝이 없으면 또 1년');
+  }finally{ expPairCand=keep; }
+  G.year++; const t=L3FOUND(); ok(t!=null&&E.pre2!=null&&G.teams.length===16&&!E.hold,'짝이 생기면 두 구단 '+G.teams.length); G.day=dnum(G.year,11,20); expDraft(); LG2FIX(); ok(L3EQ()==='8,8','8+8 '+L3EQ()); });
+T('[12-16 양대리그 3단계] 취임일 뒤·옛 저장: 이미 부임한 창단 구단은 되돌리지 않고 15구단 저장도 그대로 두며, 다음 한 구단이 작은 리그로 들어오면 8+8로 돌아온다 [양대리그] [확장]',()=>{
+  __seed(1216); fresh(); LG2ADD(14); G.unemp=true; const E=expInit(); const y0=G.year; L3PASS(); ok(G.lg2.on&&L3EQ()==='7,7','가결');
+  G.year=y0+1; G.day=dnum(G.year,1,10); expPropose(popExpPick(true)); E.stage='approved'; E.ay=G.year; E.userGm=false; delete E.pair; /* an approved one-club founding as older code left it */
+  const fx=expPairFix; let t; try{ expPairFix=()=>''; t=L3FOUND(); }finally{ expPairFix=fx; } ok(t!=null&&E.pre===t&&G.teams.length===15,'옛 코드로 부임 15구단');
+  ok(expPairFix('draft')===''&&!E.pair&&!E.hold,'부임 뒤에는 짝을 붙이지 않음'); G.day=dnum(G.year,11,20); expDraft(); LG2FIX(); ok(G.teams.length===15&&E.stage==='idle','15구단 그대로'); ok(!lg2Split(y0+2),'15구단은 한 리그');
+  ok(!lg2PairExp()&&expPairOf(popExpPick(true),expBar())===null,'홀수라 다음은 한 구단');
+  G.year++; G.day=dnum(G.year,1,10); expPropose(popExpPick(true)); E.stage='approved'; E.ay=G.year; E.userGm=false; ok(expPairFix('vote')===''&&!E.pair,'한 구단 그대로');
+  const t2=L3FOUND(); G.day=dnum(G.year,11,20); expDraft(); LG2FIX(); ok(t2!=null&&G.teams.length===16&&L3EQ()==='8,8','작은 리그로 들어와 8+8 '+L3EQ()); ok(lg2Split(G.year+1),'양대 리그 복구'); });
 /* Regional fan reports between settlement and the following season. */
 function fmCheckLayout1216(stage){
   const rows=fanSeasonRows(), snap=JSON.stringify([G.fmap,G.pop,rows]), calls=__rngCalls();

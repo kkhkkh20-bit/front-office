@@ -151,9 +151,9 @@ export async function hubPublic(rest, req, env, url, db, now) {
   if (talk && !talk[2]) return thread(db, talk[1], url, null, COLS, publicItem);
   if (rest === 'rosters') {
     const sort = url.searchParams.get('sort') === 'new' ? 'new' : 'pop', q = hubText(url.searchParams.get('q'), 40), page = qInt(url.searchParams.get('page'), 0, 0, 40);
-    return cached(url, `rh3-${gen}:${sort}:${page}:${encodeURIComponent(titleKey(q))}`, 30, async () => {
+    return cached(url, `rh4-${gen}:${sort}:${page}:${encodeURIComponent(titleKey(q))}`, 30, async () => {
       const where = 'h.hidden = 0' + (q ? " AND h.title_key LIKE ? ESCAPE '\\'" : '');
-      const order = sort === 'new' ? 'h.created DESC' : 'h.downloads DESC, h.created DESC';
+      const order = sort === 'new' ? 'COALESCE(changed,h.created) DESC, h.created DESC, h.id DESC' : 'h.downloads DESC, h.created DESC';
       const st = db.prepare(`SELECT ${COLS} FROM roster_hub h LEFT JOIN players p ON p.id = h.player_id WHERE ${where} ORDER BY ${order} LIMIT ? OFFSET ?`);
       const rows = (await (q ? st.bind(likeQ(titleKey(q)), PAGE + 1, page * PAGE) : st.bind(PAGE + 1, page * PAGE)).all()).results || [];
       return json(200, { ok: true, sort, q, page, more: rows.length > PAGE, items: rows.slice(0, PAGE).map(r => publicItem(r)) }, { 'Cache-Control': 'public, max-age=15' });
