@@ -10,7 +10,7 @@ const HUB_TAGS=[['real','실제 기반'],['fiction','가상'],['fantasy','판타
 const HUB_REASONS=[['photo','사진 문제'],['name','이름 문제'],['offensive','불쾌한 내용'],['broken','파일 오류'],['other','기타']];
 const HUB_NOTICE='누구나 받을 수 있는 공개 파일입니다. 직접 만들었거나 공유할 권리를 가진 이름·기록·사진·로고만 올려 주세요. 게임은 실제 선수 자료를 제공하지 않습니다.';
 const HUB_HELP='로스터 공유소: 다른 유저가 만든 로스터(.fopatch)를 받아 새 게임을 시작하거나 지금 게임에 적용합니다. 받기 수가 많은 순(인기순)이나 올린 순(새 로스터)으로 보고, 제목이나 공유 코드로 찾습니다. 링크 복사로 전달하면 받은 사람이 시작 화면에서 ‘공유 로스터 보기’를 눌러 찾습니다. 코드 복사로도 전달할 수 있습니다. 공유소에 올리기는 에디터 › 파일 받기 또는 새 게임 › 로스터 모드에서 고른 로스터로 합니다. 파일은 20MB까지, 하루 5개까지 올릴 수 있습니다. 올린 사람은 닉네임만 보입니다. 신고가 3번 모이면 운영자가 확인할 때까지 목록에서 숨깁니다.\n\n'+HUB_NOTICE;
-function hubSt(){ return UI.hub??={sort:'pop',q:'',page:0,items:null,more:false,busy:false,msg:'',bad:false,view:'list',mine:null,form:null,rep:null,req:0}; }
+function hubSt(){ return UI.hub??={sort:UI.title?'new':'pop',q:'',page:0,items:null,more:false,busy:false,msg:'',bad:false,view:'list',mine:null,form:null,rep:null,req:0}; }
 function hubDraw(){
   try{
     if(!UI.title){ edrRedraw(); return; }
@@ -133,24 +133,55 @@ function hubEasyItem(it,mine,state,report){
   </li>`;
 }
 const HUB_ORDER=[['pop','인기순'],['new','최근 업데이트순'],['mine','내가 올린 글']];
-function hubEasyBar(s,tabs){
-  const r=UI.title&&UI.rs, work=r?.hubUse;
-  const progress=work&&r.data&&RS_WORLDS[r.y]?.busy;
-  const help=UI.title?'제목을 눌러 상세 보기':'먼저 변경 내용을 확인합니다. 적용을 누르기 전까지 지금 게임은 그대로입니다.';
-  return `<div class="hub-bar">
-    ${UI.title?`<select data-hub-sort aria-label="게시글 정렬 및 필터">${HUB_ORDER.map(([k,l])=>`<option value="${k}"${k===s.sort?' selected':''}>${l}</option>`).join('')}</select>`:`<div class="seg itabs" role="group" aria-label="정렬">${tabs}</div>`}
-    <span class="hub-find"><input type="search" data-hub-q value="${esc(s.q)}" placeholder="제목·코드·링크" aria-label="제목 또는 공유 코드 검색" maxlength="512">
-      <button class="btn" data-a="hubFind">찾기</button>${s.q?'<button class="lnk" data-a="hubClear">전체 보기</button>':''}</span>
-    ${!UI.title?'<button class="btn" data-a="hubPubOpen">공유소에 올리기</button>':''}
-  </div>
-  <div class="hub-help"><span>${help}</span>${hubViewSwitch()}${UI.title?`<button class="btn small primary" data-a="hubCompose" aria-expanded="${!!s.compose}">${s.compose?'닫기':'글쓰기'}</button>`:''}</div>
-  ${UI.title&&s.compose?`<div class="hub-replace">
+// Title board: each visible row opens a post. File operations live in the thread.
+function hubBoard(s,rows,empty){
+  if(s.compose){
+    const r=UI.rs;
+    return `<div><button class="lnk" data-a="hubCompose">← 게시판 목록</button>
+      <h3 class="ts-h">글쓰기</h3>${hubComposeFiles(r)}</div>`;
+  }
+  const filters=[['new','최신순'],['pop','인기순'],['mine','내 글']];
+  const list=rows.map(it=>{
+    const id=esc(it.id),hidden=it.state&&it.state!=='shown';
+    const date=new Date(it.updated||it.created);
+    const stamp=[String(date.getFullYear()).slice(-2),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('.');
+    return `<li class="rbp-row">
+      <span class="rbp-season">${it.season?esc(String(it.season)):'기타'}</span>
+      <div class="rbp-topic">${hidden?`<b>${esc(it.title)}</b> · ${it.state==='review'?'검토 중':'비공개'}
+        <button class="lnk" data-a="hubDel" data-v="${id}">${s.delAsk===it.id?'정말 삭제':'삭제'}</button>`:
+        `<button class="hub-post-title rbp-title" data-a="hubPost" data-v="${id}">${esc(it.title)}</button>
+        ${it.comments?`<button class="hub-talk-link" data-a="hubTalk" data-v="${id}" aria-label="댓글 ${it.comments|0}개">댓글 ${it.comments|0}</button>`:''}
+        ${it.revision?'<small>업데이트</small>':it.derived?'<small>수정본</small>':''}`}</div>
+      <span class="rbp-who">${esc(it.author)}</span><span class="rbp-date">${stamp}</span>
+      <span class="rbp-count" aria-label="다운로드 ${it.downloads|0}회">${it.downloads|0}</span>
+    </li>`;
+  }).join('');
+  return `<div class="rbp-filter" role="group" aria-label="게시글 필터">${filters.map(([v,l])=>`<button data-a="hubSort" data-v="${v}" aria-pressed="${s.sort===v}">${l}</button>`).join('')}</div>
+    ${s.msg?`<p class="hub-msg${s.bad?' bad':''}" role="status">${esc(s.msg)}${s.bad?' <button class="lnk" data-a="hubRetry">다시 조회</button>':''}</p>`:''}
+    <div class="rbp-head" aria-hidden="true"><span>시즌</span><span>제목</span><span>작성자</span><span>등록·수정일</span><span>다운로드</span></div>
+    <div class="hub-list rbp-posts ui-scroll">
+      <details class="hb-pin rbp-pin"><summary><b>공지</b>유저 로스터 게시판 이용 안내</summary>
+      <p>직접 만든 로스터를 자유롭게 올리고 서로의 로스터를 받아 즐겨 주세요. 공유 권한이 있는 자료만 올려 주세요.</p>
+      <p>제목을 누르면 자세한 설명과 댓글을 보고 다운로드하거나 새 게임을 시작할 수 있습니다.</p></details>
+      ${rows.length?`<ul>${list}</ul>`:s.bad?'':`<p class="hub-empty">${esc(empty)}</p>`}
+      ${s.sort!=='mine'&&s.more?`<button class="btn hub-more" data-a="hubMore"${s.busy?' disabled':''}>게시글 더 보기</button>`:''}
+    </div>
+    <div class="rbp-bottom"><div class="hub-find"><input type="search" data-hub-q value="${esc(s.q)}" placeholder="제목 · 공유 코드 · 링크" aria-label="게시글 검색" maxlength="512">
+      <button class="btn" data-a="hubFind">검색</button>${s.q?'<button class="lnk" data-a="hubClear">초기화</button>':''}</div>
+      <button class="btn" data-a="hubCompose">글쓰기</button></div>`;
+}
+
+function hubComposeFiles(r){ return `<div class="hub-replace">
     <b>게시할 로스터를 선택하세요</b>
     ${r.lib?.length?`<select data-hub-compose aria-label="게시할 내 로스터"><option value="">내 로스터에서 선택</option>${r.lib.map(o=>`<option value="${esc(o.id)}">${esc(o.title||o.name)} · ${esc(o.y)}시즌</option>`).join('')}</select>`:''}
     <label class="btn rs-add">기기에서 파일 선택<input type="file" data-hub-compose-file accept=".fopatch,.xlsx,.zip"></label>
-    <span class="small muted">검사가 끝나면 글 작성 화면이 열립니다. 기존 글을 업데이트하려면 해당 글에서 ‘파일 교체’를 누르세요.</span></div>`:''}
-  ${work?`<div class="hub-work" role="status"><span data-rs-progress>${progress?`${r.y}시즌 리그를 준비하고 있습니다. <b data-rspct>${Math.max(1,Math.round((r.pct||0)*100))}%</b>`:esc(s.getting?'로스터를 받고 있습니다.':'명단을 확인하고 있습니다.')}</span>
-    <button class="lnk" data-a="hubCancel">취소</button></div>`:''}`;
+    <span class="small muted">검사가 끝나면 글 작성 화면이 열립니다. 기존 글을 업데이트하려면 해당 글에서 ‘파일 교체’를 누르세요.</span></div>`; }
+function hubEasyBar(s,tabs){
+  return `<div class="hub-bar"><div class="seg itabs" role="group" aria-label="정렬">${tabs}</div>
+    <span class="hub-find"><input type="search" data-hub-q value="${esc(s.q)}" placeholder="제목·코드·링크" aria-label="제목 또는 공유 코드 검색" maxlength="512">
+      <button class="btn" data-a="hubFind">찾기</button>${s.q?'<button class="lnk" data-a="hubClear">전체 보기</button>':''}</span>
+    <button class="btn" data-a="hubPubOpen">공유소에 올리기</button>
+  </div><div class="hub-help"><span>먼저 변경 내용을 확인합니다. 적용을 누르기 전까지 지금 게임은 그대로입니다.</span>${hubViewSwitch()}</div>`;
 }
 function hubResetMenu(s){ s.extra=null; s.rep=null; s.delAsk=null; }
 function hubCancelUse(r){
@@ -198,6 +229,7 @@ function hubListView(){
   const rows=mineTab?(s.mine||[]):(s.items||[]);
   const tabs=HUB_ORDER.map(([k,l])=>`<button class="${s.sort===k?'on':''}" data-a="hubSort" data-v="${k}" aria-pressed="${s.sort===k}">${l}</button>`).join('');
   const empty=(s.busy||mineTab&&s.mine==null)&&!rows.length?'목록을 받는 중입니다.':mineTab?'아직 공유소에 올린 로스터가 없습니다.':s.q?'찾는 제목의 로스터가 없습니다.':'아직 올라온 로스터가 없습니다.';
+  if(UI.title&&!hubClassic)return hubBoard(s,rows,empty);
   const bar=hubClassic?`<div class="hub-bar"><div class="seg itabs" role="group" aria-label="정렬">${tabs}</div><button type="button" class="hi-i" data-tip="${esc(HUB_HELP)}" aria-label="로스터 공유소 설명">?</button>
       <span class="hub-find"><input type="search" data-hub-q value="${esc(s.q)}" placeholder="제목·코드·링크" aria-label="제목 또는 공유 코드 검색" maxlength="512"><button class="btn" data-a="hubFind">찾기</button></span>
       <button class="btn" data-a="hubPubOpen">공유소에 올리기</button>${hubViewSwitch()}</div>`:hubEasyBar(s,tabs);
@@ -369,7 +401,7 @@ function rhAdminHtml(){
 Object.assign(A,{
   hubViewMode(v){
     if(UI.title)hubCancelUse(UI.rs);
-    hubClassic=v==='classic'; try{ localStorage.setItem('fo-hub-view',hubClassic?'classic':'easy'); }catch(e){}
+    UI.rsGuide=false; hubClassic=v==='classic'; try{ localStorage.setItem('fo-hub-view',hubClassic?'classic':'easy'); }catch(e){}
     if(UI.title&&hubClassic)rsWorld(rsCreateYear());
     hubResetMenu(hubSt()); hubDraw();
   },
@@ -397,10 +429,10 @@ Object.assign(A,{
     }catch(e){ if(active()){ s.bad=true; s.msg=e.message||'파일을 저장하지 못했습니다.'; } }
     finally{ if(active()){ r.hubUse=null; hubDraw(); } }
   },
-  hubCompose(){ const s=hubSt(); s.compose=!s.compose; hubDraw(); },
+  hubCompose(){ const s=hubSt(); s.compose=!s.compose; hubDraw(); hubScrollStart(); },
   hubCancel(){ hubCancelUse(UI.rs); hubDraw(); },
   hubRetry(){ if(hubSt().sort==='mine')A.hubSort('mine'); else hubLoad(false); },
-  hubClear(){ hubSt().q=''; A.hubSort('pop'); },
+  hubClear(){ const s=hubSt(); s.q=''; A.hubSort(s.sort==='mine'?'new':s.sort); },
   hubSort(v){ if(UI.title)hubCancelUse(UI.rs); const s=hubSt(); s.sort=v; hubResetMenu(s); if(v==='mine'){ s.req++; s.busy=false; s.bad=false; s.msg=''; s.q=''; s.mine=null; hubMine(); hubDraw(); } else hubLoad(false); },
   hubMore(){ hubLoad(true); },
   hubFind(){
@@ -412,8 +444,8 @@ Object.assign(A,{
       if(!code)return hubSay('공유소에서 복사한 링크 또는 FO-로 시작하는 공유 코드를 입력하세요.',true);
       s.q='FO-'+code;
     }else s.q=q.slice(0,40);
-    if(s.sort==='mine')s.sort='pop';
-    hubLoad(false);
+    if(s.sort==='mine')s.sort='new';
+    hubLoad(false); hubScrollStart();
   },
   hubRepAsk(v){ const s=hubSt(); s.rep=v||null; hubDraw(); },
   async hubReport(v){ const [id,reason]=String(v).split(':'), s=hubSt(); s.rep=null;
@@ -422,7 +454,7 @@ Object.assign(A,{
     hubSay(r.ok?'신고했습니다. 신고가 모이면 운영자가 확인할 때까지 목록에서 숨깁니다.':hubErr(r,'신고하지'),!r.ok); },
   async hubDel(v){ const s=hubSt(); if(s.delAsk!==v){ s.delAsk=v; hubDraw(); return; } s.delAsk=null;
     const r=await hubReq('DELETE','/rosters/'+encodeURIComponent(v),{auth:true});
-    if(r.ok){ s.mine=(s.mine||[]).filter(x=>x.id!==v); s.items=(s.items||[]).filter(x=>x.id!==v); }
+    if(r.ok){ if(s.talk?.id===v){ s.talk=null; s.view='list'; } s.mine=(s.mine||[]).filter(x=>x.id!==v); s.items=(s.items||[]).filter(x=>x.id!==v); }
     hubSay(r.ok?'공유소에서 지웠습니다.':hubErr(r,'지우지'),!r.ok); },
   hubOpenLink(){
     if(!UI.title||(UI.sstep||'main')!=='main'||!hubOk())return;
@@ -466,6 +498,7 @@ Object.assign(A,{
   rsTab(v){
     const s=rsSt(), next=v==='hub'?'hub':v==='make'&&(!hubClassic||s.fromMain)?'make':'lib';
     if(next!==s.tab){
+      if(UI.hub)UI.hub.compose=false;
       hubCancelUse(s); rsCancelLocal(s); s.tab=next; s.inspect=null;
       if(s.tab==='make'||hubClassic)rsWorld(rsCreateYear());
       if(UI.hub?.form&&UI.hub.form.source!==s.preview){ UI.hub.form=null; UI.hub.view='list'; }

@@ -161,23 +161,26 @@ if(typeof document!=='undefined'){
 /* The board is the landing page. Draft setup and local files never have to load
    a public roster and only a selected file can take the player to a new game. */
 function rsHome(s){
-  const make=s.tab==='make', board=s.tab==='hub', tab=s.tab||'lib', n=s.lib?.length||0;
-  const file=`<label class="btn rs-add">${board?'파일로 시작':'파일 열기'}<input type="file" data-rs-file${board?' data-rs-direct':''} accept=".xlsx,.zip,.fopatch,.csv,.tsv,.txt" aria-label="로스터 파일 열기"></label>`;
-  const edit=`<label class="btn rs-add">파일 수정<input type="file" data-rs-edit-file accept=".xlsx,.zip,.fopatch,.csv,.tsv,.txt" aria-label="로스터 파일 사본 수정"></label>`;
-  const nav=`<div class="rs-entry">
-    <div class="rs-direct" role="group" aria-label="파일과 제작">${file}${edit}${s.fromMain?'':make?'<button class="btn" data-a="rsGuide">만드는 법</button>':'<button class="btn rs-make" data-a="rsTab" data-v="make">새로 만들기</button>'}</div>
+  const make=s.tab==='make', board=s.tab==='hub', tab=s.tab||'lib';
+  const file=(label,direct=false)=>`<label class="btn rs-add">${label}<input type="file" data-rs-file${direct?' data-rs-direct':''} accept=".xlsx,.zip,.fopatch,.csv,.tsv,.txt" aria-label="${label}"></label>`;
+  const nav=`<div class="rs-entry rbp-nav">
     <div class="seg itabs hub-tabs" role="group" aria-label="로스터 목록">
       <button class="${board?'on':''}" data-a="rsTab" data-v="hub" aria-pressed="${board}">로스터 게시판</button>
-      <button class="${tab==='lib'?'on':''}" data-a="rsTab" data-v="lib" aria-pressed="${tab==='lib'}">내 로스터${n&&!s.fromMain?' '+n:''}</button>
-      ${s.fromMain?`<button class="${make?'on':''}" data-a="rsTab" data-v="make" aria-pressed="${make}">로스터 제작</button>`:''}
-    </div></div>`;
+      <button class="${tab==='lib'?'on':''}" data-a="rsTab" data-v="lib" aria-pressed="${tab==='lib'}">내 로스터</button>
+      <button class="${make?'on':''}" data-a="rsTab" data-v="make" aria-pressed="${make}">로스터 제작</button>
+    </div>
+    ${board?'':`<div class="rs-direct" role="group" aria-label="기기 파일">
+      ${make?`<label class="btn rs-add">기기 파일 사본 편집<input type="file" data-rs-edit-file accept=".xlsx,.zip,.fopatch,.csv,.tsv,.txt"></label>`:file('기기 파일로 새 게임',true)}
+      ${file('파일 가져오기')}
+    </div>`}
+  </div>`;
   const body=board?`<section class="card rs-card hub-panel ui-scroll" aria-label="공유 게시판">${hubView()}</section>`:
     make?rsMakeView(s):rsLocalView(s);
   return `<div class="gut"><div class="wrap rs-wrap rs-home${board?' hub-wrap':make?' rs-create':' rs-local'}">
     <button class="lnk tsback" data-a="tsGo" data-v="${s.fromMain?'main':'mode'}">← ${s.fromMain?'처음 화면':'시작 방식'}</button>
     <div class="row between rs-title"><h2 class="ts-h">${make?'로스터 만들기':'로스터 모드'}</h2>
     <div class="row">${s.fromMain&&!make?`<button class="lnk" data-a="rsOptions" aria-expanded="${!!s.options}">시작 설정</button>`:''}
-    ${!make||s.fromMain?'<button class="lnk" data-a="rsGuide">사용법</button>':''}</div></div>
+    <button class="lnk" data-a="rsGuide">사용법</button></div></div>
     ${s.fromMain&&!make&&s.options?`<div class="row rs-main-options">
       <label>난이도 <select data-rs-pref="sdiff">${[['soft','쉬움'],['norm','보통'],['hard','어려움']].map(([k,l])=>`<option value="${k}"${k===(UI.diff||'norm')?' selected':''}>${l}</option>`).join('')}</select></label>
       <label>인구 추세 <select data-rs-pref="spop">${['dec','flat','grow','boom'].map(k=>`<option value="${k}"${k===(UI.popTr||'grow')?' selected':''}>${POP_TR[k].l}</option>`).join('')}</select></label>
@@ -195,7 +198,7 @@ function rsMakeView(s){
     <div class="rs-downloads"><b>엑셀로 만들기</b>
       <div class="row rs-dl"><button class="btn small" data-a="rsSimple">양식 받기</button><button class="btn small" data-a="rsBase"${w?.j?'':' disabled'}>기본 선수 목록 받기</button><button class="btn small" data-a="rsTemplate">능력치 빈 양식</button></div>
       ${w?.busy?`<span class="small muted" role="status">${y}시즌 기본 명단 준비 중 <b data-rspct>${Math.max(1,Math.round((s.pct||0)*100))}%</b></span>`:''}
-      <p class="small muted">사진 폴더가 포함된 양식에 작성한 뒤 위의 ‘파일 열기’로 확인하세요.</p>
+      <p class="small muted">사진 폴더가 포함된 양식에 작성한 뒤 위의 ‘파일 가져오기’로 확인하세요.</p>
     </div>
     ${s.bad&&s.msg?`<p class="small bad" role="alert">${esc(s.msg)}</p>`:''}
   </section>`;

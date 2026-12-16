@@ -12,7 +12,12 @@ const {chromium}=require('playwright'),{startSiteServer}=require('./lib/site-ser
       await p.route('https://**/*',r=>r.abort());
       await p.route('**/api/**',r=>{
         if(new URL(r.request().url()).pathname==='/api/v1/rosters'){
-          hits++; return r.fulfill({json:{ok:true,items:[],more:false}});
+          hits++;
+          const items=['2027 신인 드래프트 로스터','전 구단 이적 반영','개막전 선수단 정리','신인 선수와 코치진 업데이트','2026 시즌 개막판'].map((title,i)=>({
+            title,id:'r'+String(i).padStart(12,'0'),author:['하늘구장','야구단장','구름','여울','분석팀'][i],season:i<4?2027:2026,
+            comments:i%3,downloads:9+i*12,created:Date.UTC(2026,11,16-i)
+          }));
+          return r.fulfill({json:{ok:true,items,more:false}});
         }
         return r.abort();
       });
@@ -30,6 +35,10 @@ const {chromium}=require('playwright'),{startSiteServer}=require('./lib/site-ser
       await p.locator('#app .hb-pin').waitFor();
       await p.waitForFunction(()=>Array.isArray(UI.hub?.items));
       assert.ok(hits>0);await shot('board');
+      assert.equal(await p.locator('.rbp-row').count(),5);
+      assert.equal(await p.locator('[data-rs-file],[data-rs-edit-file],.rbp-row .btn').count(),0);
+      const order=await p.evaluate(()=>['.rbp-filter','.rbp-row','.rbp-bottom'].map(k=>document.querySelector(k).getBoundingClientRect().top));
+      assert.ok(order[0]<order[1]&&order[1]<order[2]);
       const btn=a=>p.locator('#app [data-a='+a+']').first();
       await btn('rsOptions').click();
       await p.selectOption('[data-rs-pref=sdiff]','hard');

@@ -121,7 +121,7 @@ function b3OpsDetail(r3,t,usage){ if(!b3MeRun(G.user))return ''; const now=Objec
     const a=Math.round(P.base+P.D+(P.rev||0)+(P.gO||0)+(P.mo||0)-(P.cutO||0)), left=a-used;
     return `<table class="b3t b3ot"><caption class="small muted">${cap}</caption><thead><tr><th>항목</th><th>편성 때</th><th>지금</th><th>차이</th></tr></thead><tbody>${rows}</tbody><tbody class="b3o-sum"><tr><th scope="row">편성 때 예상 운영비</th><td class="num" colspan="3">${m(P.base)}</td></tr>${add}<tr><th scope="row">운영비 예산</th><td class="num" colspan="3">${m(a)}</td></tr><tr><th scope="row">사용</th><td class="num" colspan="3">${m(used)}</td></tr><tr><th scope="row">남음</th><td class="num ${left<0?'bad':'good'}" colspan="3"><b>${m(left)}</b></td></tr></tbody></table>`; };
   const o=b3Row(G.user,'o'); const cur=tbl(r3.oL||null,now,{base:b3OpsBase(G.user,r3),D:r3.D,rev:b3Revenue(G.user,r3)?.credit,gO:r3.gO,mo:r3.mo,cutO:r3.cutO},o.u,`${r3.fy}시즌 · 지금은 이미 쓴 돈 + 결산까지 남은 고정비`);
-  const L=t.b3last&&t.b3last.y===r3.fy-1&&t.b3last.oL&&t.b3last.oP?t.b3last:null; const last=L?tbl(L.oL0||null,L.oL,L.oP,L.o.u,`${L.y}시즌 결산 · ${L.o.left<0?`초과 ${money(-L.o.left)}${L.covO?'(모기업이 메움)':''}`:`남음 ${money(L.o.left)}(40%는 다음 해 영입 예산으로)`}`):'';
+  const L=t.b3last&&t.b3last.y===r3.fy-1&&t.b3last.oL&&t.b3last.oP?t.b3last:null; const last=L?tbl(L.oL0||null,L.oL,L.oP,L.o.u,`${L.y}시즌 결산 · ${L.o.left<0?`초과 ${money(-L.o.left)}${L.covO?'(모기업이 메움)':''}`:`남음 ${money(L.o.left)}(${L.cvX>0?`쓰지 않은 코치 빈자리 예산 ${money(L.cvX)}을 뺀 나머지의 `:''}40%는 다음 해 영입 예산으로)`}`):'';
   return `<details class="mfold b3od"><summary>운영비 내역</summary>
     <div class="fin-ops-body">
       ${finChoices('finOpsMode',[['spent','사용·예정'],['compare','편성 때와 비교']],'spent','운영비 내역 기준')}

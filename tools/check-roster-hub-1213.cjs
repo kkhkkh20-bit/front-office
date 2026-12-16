@@ -133,8 +133,15 @@ function fakeR2(){ const m=new Map(); return {m,
       assert.equal(await page.evaluate(()=>UI.rs.tab),'hub','board first');
       assert.equal(await page.locator('[data-a=rsSimple],[data-a=rsQuick],[data-a=rseNew],[data-rs-year]').count(),0);
       assert.equal(await page.locator('[data-a=rsTab][data-v=make]').count(),1);
+      // File controls moved to their respective tabs. The board opens posts.
+      assert.equal(await page.locator('[data-rs-file],[data-rs-edit-file]').count(),0);
+      await page.click('[data-a=rsTab][data-v=lib]');
       assert.equal(await page.locator('[data-rs-file][data-rs-direct]').count(),1);
-      await page.locator('[data-hub-sort]').selectOption('new');
+      await page.click('[data-a=rsTab][data-v=make]');
+      assert.equal(await page.locator('[data-rs-edit-file]').count(),1);
+      await page.click('[data-a=rsTab][data-v=hub]');
+      await page.click('[data-a=hubSort][data-v=pop]');
+      await page.click('[data-a=hubSort][data-v=new]');
       await page.waitForFunction(()=>UI.hub?.sort==='new'&&!UI.hub.busy);
       await page.waitForFunction(()=>UI.hub&&UI.hub.items&&UI.hub.items.length>0&&!UI.hub.busy,null,{timeout:30000});
       await fit('title hub'); await shot('title-hub-list');
@@ -144,9 +151,11 @@ function fakeR2(){ const m=new Map(); return {m,
           const list=UI.hub.items;
           // Compact rows need a full page to exercise off-screen progress.
           UI.hub.items=Array.from({length:24},(_,i)=>({...list[0],id:'r'+String(i+1).padStart(12,'0'),cover:false,title:'목록 확인 '+(i+1)}));
-          hubDraw();return list;
+          UI.hub.items.push(list[0]);hubDraw();return list;
         });
-        const last=page.locator('[data-a=hubPlay]').last(), url='**/api/v1/rosters/r000000000024/file';
+        await page.locator('.rbp-title').last().click();
+        await page.waitForFunction(()=>UI.hub?.backPost?.y>innerHeight);
+        const last=page.locator('[data-a=hubPlay]').last(), url='**/api/v1/rosters/'+mine.id+'/file';
         const visible=async sel=>{
           const b=await page.locator(sel).boundingBox();
           assert.ok(b&&b.y>=0&&b.y+b.height<=height&&b.height>=44,sel+' within reach '+JSON.stringify(b));
@@ -158,14 +167,17 @@ function fakeR2(){ const m=new Map(); return {m,
           const begun=page.waitForRequest(url);
           await last.click();await begun;
           const signal=await page.evaluateHandle(()=>UI.hub.getReq.controller.signal);
-          assert.ok(await page.evaluate(()=>scrollY>innerHeight));
+          assert.ok(await page.evaluate(()=>UI.hub.backPost.y>innerHeight));
           await visible('[data-a=hubCancel]');await shot('title-long-download');
           await page.locator('[data-a=hubCancel]').tap();
           assert.ok(await signal.evaluate(s=>s.aborted),'cancel stops the file request');
-          assert.ok(await page.evaluate(()=>!UI.rs.hubUse&&!UI.hub.getting&&!UI.hub.bad&&scrollY>innerHeight));
+          assert.ok(await page.evaluate(()=>!UI.rs.hubUse&&!UI.hub.getting&&!UI.hub.bad&&UI.hub.backPost.y>innerHeight));
         }finally{ release(); }
+        await page.route(url,route=>route.fulfill({status:404,json:{error:'not_found'}}),{times:1});
         await last.click();await page.locator('.hub-msg.bad').waitFor();
-        await visible('[data-a=hubRetry]');await shot('title-long-unavailable');
+        await visible('[data-a=hubPlay]');await shot('title-long-unavailable');
+        await page.click('[data-a=hubBackList]');
+        assert.ok(await page.evaluate(()=>scrollY>innerHeight));
         await page.evaluate(list=>{ UI.hub.items=list;hubSay('');window.scrollTo(0,0); },original);
       }
       const downloads=()=>apiLog.filter(l=>l.includes('/rosters/'+mine.id+'/file')).length, count=downloads();
@@ -176,10 +188,15 @@ function fakeR2(){ const m=new Map(); return {m,
       assert.equal(downloads(),count,'opening the listing must not download the file');
       await fit('title invite');await shot('title-invite');
       await page.evaluate(()=>history.replaceState(null,'',location.pathname));
-      // 기존 받기 동작은 더보기 안에서 원본을 보관하고 미리보기를 연다.
-      assert.deepEqual(await page.locator('.hub-quick .hub-act .btn').evaluateAll(buttons=>buttons.map(b=>[b.dataset.a,b.classList.contains('primary'),b.textContent.trim()])),
-        [['hubPlay',true,'받고 시작'],['hubQuickEdit',false,'사본 수정'],['hubExtra',false,'더보기']],'one main start action, copy edit and more');
-      await page.locator('[data-a=hubPlay]').click();
+      assert.equal(await page.locator('.rbp-row [data-a=hubPlay],.rbp-row [data-a=hubFile]').count(),0);
+      await page.locator('.rbp-title').click();
+      await page.locator('[data-a=hubFile]').waitFor();
+      assert.equal(downloads(),count,'reading a post is not a download');
+      if(phone){
+        // Let the mobile post finish scrolling to its heading before the next gesture.
+        await page.waitForTimeout(800);
+        await page.locator('[data-a=hubPlay]').tap();
+      }else await page.locator('[data-a=hubPlay]').click();
       await page.waitForFunction(()=>UI.sstep==='team'||UI.rs?.tab==='lib'||UI.hub?.bad,null,{timeout:180000});
       const prepared=await page.evaluate(()=>[UI.sstep,UI.rs.preview?.errors,UI.rs.preview?.warnings,UI.rs.lib.length,UI.hub?.msg]);
       assert.equal(prepared[0],'team','valid listing goes straight to the pick screen '+JSON.stringify(prepared).slice(0,330));
@@ -187,7 +204,7 @@ function fakeR2(){ const m=new Map(); return {m,
       await fit('one-click team pick');await shot('title-quick-team');
       await page.locator('[data-a=tsGo][data-v=roster]').first().click();
       await page.waitForFunction(()=>UI.rs.tab==='hub'&&!UI.rsStart&&UI.sstep==='roster');
-      await page.locator('[data-a=hubExtra]').click();
+      await page.locator('.hub-thread').waitFor();
       const [downloaded]=await Promise.all([page.waitForEvent('download'),page.locator('[data-a=hubFile]').click()]);
       const bytes=fs.readFileSync(await downloaded.path());
       const stored=await page.evaluate(async()=>Array.from((await rsLibGet(UI.rs.sel)).bytes));
@@ -209,7 +226,7 @@ function fakeR2(){ const m=new Map(); return {m,
       const total=reused.steps[0][1];
       assert.ok(total>=reused.n&&reused.steps[0][0]===0&&reused.steps.at(-1)[0]===total,'progress covers the complete archive');
       assert.equal(await page.evaluate(()=>UI.sstep),'roster');
-      await page.locator('.hub-it .btn',{hasText:'미리보기'}).first().click();
+      await page.locator('.hub-thread [data-a=hubGet]').click();
       assert.equal(downloads(),count+1,'the same immutable file is read from this device');
       assert.equal(await page.evaluate(()=>UI.rs.lib.length),1);
       await page.waitForFunction(()=>UI.rs.tab==='lib');
@@ -231,6 +248,8 @@ function fakeR2(){ const m=new Map(); return {m,
       assert.ok(await page.evaluate(()=>{ const g=JSON.parse(UI.rs.preview.j); return !!(g.edited&&g.edited.k.includes('patch')); }),'downloaded .fopatch world marked');
       await fit('title preview'); await shot('title-download-preview');
       await page.locator('.hub-tabs button',{hasText:'로스터 게시판'}).click();
+      await page.click('[data-a=hubBackList]');
+      await page.click('[data-a=rsGuide]');
       await page.locator('[data-a=hubViewMode][data-v=classic]').click();
       assert.equal(await page.evaluate(()=>localStorage.getItem('fo-hub-view')),'classic');
       assert.equal(await page.locator('[data-a=hubGet]').first().textContent(),'받기','legacy file view is available');
@@ -259,10 +278,10 @@ function fakeR2(){ const m=new Map(); return {m,
       await page.locator('.hub-fa .btn').click();
       await page.waitForFunction(()=>UI.hub&&UI.hub.view==='list'&&UI.hub.sort==='mine',null,{timeout:120000}).catch(async e=>{ throw Error('title publish failed: '+await page.evaluate(()=>UI.hub&&UI.hub.form&&UI.hub.form.msg)); });
       const m2=await page.evaluate(()=>UI.hub.mine[0]); assert.equal(m2.tag,'fantasy'); assert.equal(m2.photos,1,'photo survives the second trip'); assert.ok(m2.players>200);
-      await page.locator('[data-a=hubExtra][data-v="'+m2.id+'"]').click();
-      await page.locator('.hub-it .btn',{hasText:'지우기'}).first().click();
+      await page.locator('[data-a=hubPost][data-v="'+m2.id+'"]').click();
+      await page.locator('.hub-thread .lnk',{hasText:'글 삭제'}).first().click();
       await page.waitForTimeout(500); /* the app ignores a second tap on a re-labelled button within 0.4 s */
-      await page.locator('.hub-it .btn',{hasText:'정말 지우기'}).first().click();
+      await page.locator('.hub-thread .lnk',{hasText:'정말 삭제'}).first().click();
       await page.waitForFunction(id=>!UI.hub.mine.some(x=>x.id===id),m2.id,{timeout:15000}).catch(async e=>{ throw Error('delete failed: '+JSON.stringify(await page.evaluate(()=>({msg:UI.hub.msg,mine:UI.hub.mine.map(x=>x.id),del:UI.hub.delAsk})))+' want '+m2.id+' '+apiLog.slice(-3).join(' | ')); });
       await shot('title-mine');
       await page.locator('[data-hub-q]').fill('FO-'+m2.id);
