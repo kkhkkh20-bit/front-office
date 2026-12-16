@@ -1,0 +1,9 @@
+/* GM job board (단장 프로필) and owner interview dialog (owner 12-16). */
+#app .gmj .gmj-t td{vertical-align:middle}
+#app .gmj .gmj-t td:last-child{white-space:normal}
+#app .gmj h3.sec{margin-top:var(--space-3)}
+#app .gmj .gmj-l{margin:var(--space-1) 0 0;padding-inline-start:var(--space-3);display:grid;gap:var(--space-1)}
+#cfm .gmiv .gmiv-q{border:0;margin:0 0 var(--space-3);padding:0;min-width:0}
+#cfm .gmiv .gmiv-q legend{padding:0 0 var(--space-1);font-weight:600}
+#cfm .gmiv .gmiv-q .seg{display:flex;flex-wrap:wrap;gap:var(--space-1)}
+#cfm .gmiv .gmiv-q .seg button{flex:1 1 7em;min-width:0}
