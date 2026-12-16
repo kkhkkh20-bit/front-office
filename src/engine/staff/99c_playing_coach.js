@@ -63,7 +63,7 @@ function pcTrim(tid){ for(const x of pcOf(tid)){ if(axOf(tid).length+pcN(tid)<=a
 function pcAxBoost(p){ if(p.team==null||!G.pcoach)return 0; let b=0; for(const {p:q,r} of pcOf(p.team)){ if(q.id===p.id||!!q.isP!==!!p.isP||!pcWorking(q,r))continue; b+=clamp((r.dv-50)/800,0,.025)*PC_FX*(pcRegular(q)?PC_REG:1); } return b; }
 /* 은퇴: OB 길은 지도자로 정해져 있고, 그 구단 코치로 바로 간다(능력 그대로) */
 function pcRetire(ob,p,r){ const tid=r.tid; if(G.pcoach)delete G.pcoach[p.id]; ob.sk=r.sk; ob.dv=r.dv; ob.path='coach'; ob.readyY=G.year; ob.log.push({y:G.year,t:`${tshort(tid)} 플레잉코치에서 코치로`});
-  if(!G.coach||!G.coach[tid])return null; const mine=tid===G.user&&!G.unemp, C=G.coach[tid];
+  if(!G.coach||!G.coach[tid]||staffOff())return null; /* 12-16 staff off: no new coach (the OB stays on the coach path) */ const mine=tid===G.user&&!G.unemp, C=G.coach[tid];
   const mk=role=>{ const c=obCoach(ob); c.role=role; c.ab=obAb(ob,role); coachSync(c); c.sk=r.sk; c.dv=r.dv; c.car=`${tshort(tid)} 플레잉코치 출신 · 통산 WAR ${ob.war}`; return c; };
   const told=(t,b)=>{ if(mine)mail('운영팀',t,b,{kind:'코치'}); };
   r.isP=!!p.isP; const roles=r.isP?['pc','bp','fp','rs']:ob.pos==='포수'?['cc','fc']:['bc','ab','fb','rb'], k=roles.find(x=>C[x]===null);

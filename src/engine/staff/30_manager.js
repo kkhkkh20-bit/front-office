@@ -11,7 +11,7 @@ const POL={win:{l:'성적 우선',lean:-1,d:'지금 이기는 데 집중합니�
 /* 감독이 지시를 따르는 정도는 숫자 대신 말로 */
 function followWord(f){ return f>=.8?'지시를 잘 따릅니다':f>=.55?'대체로 따릅니다':f>=.35?'반쯤만 따릅니다':'잘 따르지 않습니다'; }
 function mgrLean(m){ return clamp((m.youth-50)/40,-1,1); }
-function teamLean(tid){ const m=mgrOf(tid);
+function teamLean(tid){ const m=mgrFx(tid);
   if(tid!==G.user){ const T=team(tid); const pl=T?planOf(T):null; const want=pl?({build:.7,tight:.5,next:-.15,star:-.3,win:-.6}[pl]):T&&T.mode==='rebuild'?.6:-.5; /* 운영 전략: 유망주 수집 구단은 어린 선수를 쓴다 */ /* 상무(퓨처스리그)처럼 구단이 아닌 팀은 기본 성향 */ return clamp(want*.5+mgrLean(m)*.5,-1,1); }
   if(!G.policy)return mgrLean(m); const f=G.policy.follow??1; return clamp(POL[G.policy.k].lean*f+mgrLean(m)*(1-f),-1,1); }
 function polBonus(tid,p,lean){ return polBonus0(tid,p,lean)+mgrFitB(tid,p)+promB(tid,p)+(typeof cpIds==='function'&&cpIds(tid).includes(p.id)?1.2:0)+ /* 핵심 유망주(카페 11-28): 감독 맞춤 선수(mgrFitB)만큼 기용 쪽으로 */ (typeof mcfB==='function'?mcfB(tid,p):0); } /* mcfB: 단장과 합의한 기용·감독의 검증된 선수 선호(93_mgr_conflict) */
@@ -107,7 +107,7 @@ function mgrSevSettle(tid,m){ const r=mgrSevPay(m); if(r.pay>0){ if(ledger(tid,'
 /* 감독대행: 수석코치(없으면 다른 코치)가 맡고 코치 연봉 그대로. 코치가 아무도 없으면 외부 대행(연 1.5억). 경질된 감독의 기조 수용도는 넘기지 않는다 */
 /* 대행마다 id가 달라 직원 관계(staffRel 'mgr:'+id)가 새로 시작한다(검수 11-09zw #29) */
 function mkInterim(tid){ tid=tid??G.user; const C=(G.coach&&G.coach[tid])||{}; const c=[C.hc,C.fm,...Object.values(C)].find(coachActiveNow); if(G.policy&&tid===G.user)G.policy={k:G.policy.k,day:-99,follow:.9}; /* 운영 방침은 우리 구단 것: AI 구단 대행(coachInterimLeft)은 건드리지 않는다 */ return {id:`interim:${c?c.id:'-'}:${G.day}`,cid:c?c.id:null,name:c?`${c.name}(감독대행)`:'감독대행',age:c?c.age:50,small:50,pen:50,youth:50,disc:42,tac:45,sal:c?0:150,yrs:1,career:'감독대행',interim:true}; }
-function hireMgr(id,years,withClan,pl){ if(G.unemp)return '구단을 맡고 있지 않습니다.'; years=Math.round(+years); if(!(years>=1&&years<=5))return '계약 기간은 1~5년입니다.';
+function hireMgr(id,years,withClan,pl){ if(staffOff())return STAFF_OFF_MSG; if(G.unemp)return '구단을 맡고 있지 않습니다.'; years=Math.round(+years); if(!(years>=1&&years<=5))return '계약 기간은 1~5년입니다.';
   const m=mgrCandOf(id); if(!m)return '후보가 없습니다.'; if(mgrPreOf())return mgrHireBlk(m); if(mgrPreAble(m))return mgrPreSign(m,years,withClan,pl); /* last contract year after the regular season: sign the successor for Nov 1 instead of firing (cafe 12-09) */ /* 외부 시장 + 우리 수석코치·2군 감독 내부 승격(74_internal_promo) */
   if(pl&&pl.length){ if(pl.some(k=>mplStance(m,k)==='no'))return mplApply(m,pl); }
   const ip=m._ipFrom?{role:m.ipMine,pref:m.ipPref}:null; if(ip){ ipMgrTaken(team(G.user),m); for(const k in G.ipMy||{})if(G.ipMy[k].m===m)delete G.ipMy[k]; delete m.ipMine; delete m.ipPref; } if(m.cm)try{ cmMgrTaken(m,G.user); }catch(e){ console.error(e); } /* 91e: a coach candidate leaves his club */ /* 내부 승격: 코치 자리를 먼저 비운다(현 감독 사단으로 함께 떠나는 일이 없게) */
@@ -126,7 +126,7 @@ function hireMgr(id,years,withClan,pl){ if(G.unemp)return '구단을 맡고 있�
   if(ip&&ip.pref){ m.rel=clamp(m.rel+6,0,100); note('감독',`${m.name} 감독은 오래 바라던 1군 감독을 맡게 되어 의욕이 큽니다. 단장과의 관계가 조금 좋아졌고, 선수단 분위기도 조금 밝아졌습니다.`); } /* 희망 보직이 1군 감독이던 코치(내부 승격): 관계 +6·선수단 기분 +1 */
   return '';
 }
-function fireMgr(){ if(G.unemp)return; const cur=G.mgr[G.user]; if(!cur||cur.interim)return; try{ meInc('mgrFire'); }catch(e){} try{ exMgrAdd(cur,G.user); }catch(e){} if(G.coach){ const gone=clanLeave(cur,G.user,'fire'); if(gone.length)addLog(`${cur.name} 감독 사단이 함께 떠났습니다: ${gone.join(', ')}`); } const {pay,brk,n}=mgrSevSettle(G.user,cur);
+function fireMgr(){ if(staffOff())return; if(G.unemp)return; const cur=G.mgr[G.user]; if(!cur||cur.interim)return; try{ meInc('mgrFire'); }catch(e){} try{ exMgrAdd(cur,G.user); }catch(e){} if(G.coach){ const gone=clanLeave(cur,G.user,'fire'); if(gone.length)addLog(`${cur.name} 감독 사단이 함께 떠났습니다: ${gone.join(', ')}`); } const {pay,brk,n}=mgrSevSettle(G.user,cur);
   addLog(`${cur.name} 감독을 경질했습니다. 잔여 연봉 ${money(pay)}${brk?`(약속 위반 ${n}회로 계약 위반 조항 적용, 절반)`:''}.`); staffHistory('mgr',cur,'경질',G.user,'단장 결정');
   G.mgr[G.user]=mkInterim(); staffHistory('mgr',G.mgr[G.user],'감독대행 선임',G.user,`${cur.name} 감독 퇴임 후 잔여 시즌 지휘`); try{ mreqCloseOld(); }catch(e){}
   if(!brk)for(const p of playersOf(G.user))p.mor=clamp(p.mor-4,0,100);

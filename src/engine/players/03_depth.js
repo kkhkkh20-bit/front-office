@@ -115,7 +115,7 @@ function youthB(tid,p,k){ if(!p||p.foreign||p.age>24||!(p.pot>=ovr(p)+4)||!youth
 function entryVal(tid,p,lean,relief=false){ const f=p.sf&&p.sf.y===G.year?(p.sf.v+(p.sf.m||0))*.6:0; const yb=tid===G.user&&p.age<=24&&mplOn('youth')&&!p.e1&&(()=>{ const h=seasonTotalT(p,G.year,'퓨처스',tid); /* 이 구단 퓨처스 기록만(검수 11-09zx) */ return h&&(p.isP?h.outs>=30&&pRate(h).era<=3.8:h.pa>=40&&bRate(h).ops>=.76); })()?3:0; return yb+mgrForm(tid,p)*(p.isP?1:1-mgrDefW(tid)*.74)+(p.isP?(!relief&&isSPr(p)?spV(p)+2:penV(p)):offV(p)*(1-mgrDefW(tid)*.74)+p.r.def*mgrDefW(tid)*.74)+polBonus(tid,p,lean)+(p.roleProm&&rpromK(tid,p)?30:0)+f-(p.fat||0)/25+prRoleV(tid,p)+(G.gplan?gpEntB(tid,p):0) }
 /* 대주자 요원(카페 11-24·구단주: 대주자로 뽑는 게 아니라 발 빠르고 어리고 기본기 있는 선수를 1군 벤치에 둔다). 27세 이하·주력 58 이상·수비 42 이상 야수에게
    1군 등록 점수를 더 준다(최대 약 6, 작전 성향 높은 감독일수록). 세계 만들기 중 없음, 난수 없음, 모든 구단 같은 규칙 */
-function prRoleV(tid,p){ if(p.isP||!p.r||WORLD_BUILD>0||p.age>27||(p.r.spd??0)<58||(p.r.def??0)<42)return 0; const m=G.mgr&&G.mgr[tid]; const sm=!m||m.interim?50:(mgrAttr(m),m.small??50); return clamp((p.r.spd-55)*.5,0,6)*clamp(.6+(sm-50)/80,.3,1.1); }
+function prRoleV(tid,p){ if(p.isP||!p.r||WORLD_BUILD>0||p.age>27||(p.r.spd??0)<58||(p.r.def??0)<42)return 0; const m=staffOff()?mgrFx(tid):G.mgr&&G.mgr[tid]; const sm=!m||m.interim?50:(mgrAttr(m),m.small??50); return clamp((p.r.spd-55)*.5,0,6)*clamp(.6+(sm-50)/80,.3,1.1); }
 function setEntry(tid){ for(const p of playersOf(tid))p.e1=false; const lean=teamLean(tid);
   const ps=playersOf(tid).filter(p=>!p.ys&&healthy(p)&&psOk(p)&&!(p.joinY>G.year)&&!(p.isP&&rpPlanOf(tid,p)==='sp2')); const v=p=>entryVal(tid,p,lean); /* 개막 엔트리도 등록 가능 선수만(검수 11-07) */
   const bats=ps.filter(p=>!p.isP).sort((a,b)=>v(b)-v(a)), pits=ps.filter(p=>p.isP);

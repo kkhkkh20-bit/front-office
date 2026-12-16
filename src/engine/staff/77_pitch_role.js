@@ -19,13 +19,13 @@ function setSpRotationSize(n,tid=G.user){ const t=team(tid); if(G.unemp||tid!==G
   if(entryOn())entryManage(tid,false,true);
   const d=roleSync(tid), i=d.sp.findIndex(p=>p.id===next); t.rot=i>=0?i:d.sp.length?(t.rot||0)%d.sp.length:0;
   return `${n}선발 운용으로 바꿨습니다.${d.sp.length<n?` 지금 기용 가능한 선발은 ${d.sp.length}명입니다. 부상·등록 조건을 지키며 가능한 인원으로 운영합니다.`:''} 포스트시즌은 기존 3선발 운용을 따릅니다.`; }
-function rpThr(tid){ const m=tid!=null?mgrOf(tid):null; const pen=m&&m.pen!=null?m.pen:50, sm=m&&m.small!=null?m.small:50; return 46+(pen-50)/10-(sm-50)/8; }
+function rpThr(tid){ const m=tid!=null?mgrFx(tid):null; const pen=m&&m.pen!=null?m.pen:50, sm=m&&m.small!=null?m.small:50; return 46+(pen-50)/10-(sm-50)/8; }
 const isNewP=p=>p.isP&&!p.foreign&&((p.draft&&p.draft.y>=G.year-1)||(p.joinY!=null&&p.joinY>=G.year&&p.draft));
 /* 구단별 비교 기준: 5선발 선발 가치, 불펜 중간(7번째) 계투 가치. 신인은 빼고 본다 */
 function rpCtx(tid){ const ps=playersOf(tid).filter(p=>p.isP&&healthy(p)&&!isNewP(p)&&!p.ys); const s=ps.map(spV).sort((a,b)=>b-a), r=ps.map(penV).sort((a,b)=>b-a);
   return {fifth:s[4]??s[s.length-1]??40, penMid:r[6]??r[r.length-1]??40}; }
 /* 감독의 계획: 'sp2'(2군 선발 수업)·'rp'(계투로 시작)·null(경쟁으로 정함) */
-function mgrRolePlan(p,tid,ctx){ const m=mgrOf(tid); const thr=rpThr(tid); const youth=m&&m.youth!=null?m.youth:50;
+function mgrRolePlan(p,tid,ctx){ const m=mgrFx(tid); const thr=rpThr(tid); const youth=m&&m.youth!=null?m.youth:50;
   if(p.r.sta>=thr+3&&spV(p)>=ctx.fifth-1)return null; /* 신인이라도 이미 선발감이면 경쟁에 바로 넣는다 */
   const useful=penV(p)>=ctx.penMid; const room=trnRoom(p,'sta');
   if(p.age<=23&&room>=2&&p.r.stf>=40&&(youth>=60||!useful))return 'sp2'; /* 당장 불펜에서 쓸 만하지 않거나 육성을 중시하는 감독이면 2군 선발 수업 */
@@ -73,7 +73,7 @@ function spOrder(tid,five,nat){ const t=team(tid), V=new Map(five.map(p=>[p.id,n
   for(let n=0;n<L.length;n++){ let sw=false; for(let i=0;i+1<L.length;i++)if(v(L[i+1])>v(L[i])+SP_ORD_GAP){ const x=L[i]; L[i]=L[i+1]; L[i+1]=x; sw=true; } if(!sw)break; }
   return L; }
 const rpFitGap=(p,tid)=>p.r.sta+(p.rAdj||0)/.9-rpThr(tid);
-function rpWhy(p,tid){ const thr=rpThr(tid), m=mgrOf(tid); const sm=m&&m.small!=null?m.small:50; const gap=rpFitGap(p,tid);
+function rpWhy(p,tid){ const thr=rpThr(tid), m=mgrFx(tid); const sm=m&&m.small!=null?m.small:50; const gap=rpFitGap(p,tid);
   const st=gap>=3?'선발로 버틸 체력이 됩니다':gap>=-3?'선발 체력 기준에 거의 닿았습니다':gap>=-9?'선발로 던지기에는 체력이 조금 모자랍니다':'선발로 던지기에는 체력이 많이 모자랍니다';
   return ((p.rAdj||0)?'선발 적성을 반영하면 ':'')+st+(sm>=65?' (짧게 끊어 가는 운영이라 체력 기준이 낮은 편)':(m&&m.pen>=65)?' (불펜 비중이 커서 선발 체력 기준이 높은 편)':''); }
 /* 매주(시즌 준비·정규시즌): 신인 계획을 세우고, 선발 수업을 마친 선수를 올리고, 2군 선발 수업 중인 투수는 2군에서 선발로 던지게 한다 */

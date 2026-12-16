@@ -3,7 +3,7 @@
    많이 밀어붙이는 감독은 불펜 3연투·4연투, 멀티이닝, 선발을 일찍 내리고 필승조를 계속 붙이는 운용을 한다.
    투수마다 최근 등판 기록(연투)과 누적 팔 부하를 쌓고, 둘 다 부상 위험과 팔꿈치·어깨 부상 비중을 키운다 */
 /* Pregame estimates use a private memo so opening a report cannot warm the simulation cache. */
-function mgrPush(tid,starterLimit=false,memo=null){ if(tid==null)return 50; const m=mgrOf(tid); if(!m||m.interim)return 50;
+function mgrPush(tid,starterLimit=false,memo=null){ if(tid==null)return 50; const m=mgrFx(tid); if(!m||m.interim)return 50;
   /* 선발 목표는 본래 성향으로 계산한 뒤 100구 상한을 적용한다. 혹사 금지의 arm35 보정까지 다시 빼면 목표와 교체 여유가 겹쳐 너무 일찍 내려간다. 불펜 운용은 기존 실효 성향을 유지한다. */
   const c=memo||(G._push&&G._push.d===G.day?G._push:(G._push={d:G.day,v:{}})), effective=mgrArmEff(m), arm=starterLimit?m.arm:effective, ck=starterLimit?tid+':starter':tid, key=String(m.id??m.name)+':'+arm; c.k=c.k||{}; if(c.v[ck]!=null&&c.k[ck]===key)return c.v[ck]; c.k[ck]=key;
   let v=arm; try{ v+=-teamLean(tid)*10; }catch(e){}

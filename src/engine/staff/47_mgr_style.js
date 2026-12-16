@@ -5,9 +5,9 @@ const DEF0=53;
 const DEFW={C:.8,SS:1.4,'2B':1.1,CF:1.3,'3B':1,RF:.8,LF:.7,'1B':.5};
 function teamDefV(ln){ let s=0,w=0; for(const pos in DEFW){ const p=ln[pos]; if(!p)continue; s+=fieldV(p,pos)*DEFW[pos]; w+=DEFW[pos]; } return w?s/w:DEF0; }
 function sideDefV(fs){ const ln={}; for(const p of fs.order){ const k=fs.posOf[p.id]; if(k&&k!=='DH')ln[k]=p; } return teamDefV(ln); }
-function mgrDefW(tid){ const m=tid!=null?mgrOf(tid):null; if(!m||m.interim)return .38; mgrAttr(m); return clamp(.38+(m.dfn-50)*.005,.2,.6); }
+function mgrDefW(tid){ const m=tid!=null?mgrFx(tid):null; if(!m||m.interim)return .38; mgrAttr(m); return clamp(.38+(m.dfn-50)*.005,.2,.6); }
 /* 8회 이후 1~3점 앞설 때 수비 강화 교체 */
-function defSub(fs){ const m=mgrOf(fs.tid); if(!m||m.interim)return ''; mgrAttr(m); if(R()>=(m.dfn-45)/40)return '';
+function defSub(fs){ const m=mgrFx(fs.tid); if(!m||m.interim)return ''; mgrAttr(m); if(R()>=(m.dfn-45)/40)return '';
   const need=m.dfn>=70?5:7, maxN=m.dfn>=70?2:1; const out=[];
   for(let k=0;k<maxN;k++){ let best=null;
     for(const p of fs.order){ const pos=fs.posOf[p.id]; if(!pos||pos==='DH'||pos==='C')continue;
@@ -16,7 +16,7 @@ function defSub(fs){ const m=mgrOf(fs.tid); if(!m||m.interim)return ''; mgrAttr(
     out.push(`${best.p.name} → ${best.q.name}(${POSS[best.pos]||best.pos})`); }
   if(out.length){ fs.defv=sideDefV(fs); sideTraits(fs); } return out.join(', '); }
 /* 크게 벌어진 경기(7회 이후 7점 차 이상): 주전을 빼고 벤치 선수를 넣는다. 휴식 성향이 큰 감독일수록 많이 바꾼다(커뮤니티 11-12: 시즌 초반 벤치 출전이 거의 없다) */
-function blowSub(fs){ const m=mgrOf(fs.tid); const re=!m||m.interim?50:mgrRestEff(m); const maxN=re>=70?3:re>=50?2:1; const out=[];
+function blowSub(fs){ const m=mgrFx(fs.tid); const re=!m||m.interim?50:mgrRestEff(m); const maxN=re>=70?3:re>=50?2:1; const out=[];
   const freeC=()=>fs.bench.filter(x=>isC(x)&&healthy(x)&&!fs.order.includes(x)&&!fs.out.includes(x)).length;
   for(let k=0;k<maxN;k++){ let best=null;
     for(const p of fs.order){ const pos=fs.posOf[p.id]; if(!pos||pos==='C'||(fs.subIn&&fs.subIn[p.id]!=null))continue;
@@ -31,7 +31,7 @@ function blowSub(fs){ const m=mgrOf(fs.tid); const re=!m||m.interim?50:mgrRestEf
 function phSub(bs,inn,lead,pit){ const tl=gpLevel(bs,'ph'), policy=gpSitAction(bs,'ph'), youth=policy==='young';
   if(policy==='ban')return ''; /* 12-06g2 plan level: 0 from the 7th, 2 a game, a clearer upgrade / 2 from the 5th, 4 a game, a smaller one */ if(WORLD_BUILD>0||bs.farm||inn<[7,6,5][tl]||!youth&&(lead<-4||lead>3)||(bs.phN||0)>=[2,3,4][tl])return ''; const i=bs.idx%bs.order.length, p=bs.order[i], pos=bs.posOf[p.id]; if(!pos||pos==='C'||(bs.subIn&&bs.subIn[p.id]!=null))return '';
   /* engine audit 11-30: 대타가 경기당 0.15명(실제 0.5~1). 6회부터, 경기당 3명까지, 무안타 타자뿐 아니라 투수와 손이 불리한 타자(좌타 vs 좌투, 우타 vs 우투)도 손이 유리한 벤치 타자로(조금 덜 나아도) */
-  const x=bs.box.get(p.id), th=pit&&pit.th, bad=h=>h&&h!=='양'&&h===th, plat=!!(th&&inn>=7&&Math.abs(lead)<=2&&bad(p.bt)); const late=inn>=8&&Math.abs(lead)<=2; if(!x||(!plat&&(x.ab<2||(x.h>0&&!late&&!youth))))return ''; const m=mgrOf(bs.tid); const sm=!m||m.interim?50:(mgrAttr(m),m.small??50); const nb=Math.max(2,6-(sm-50)/10), need=(tl===2?Math.min(nb,4)-1:tl===0?nb+3:nb)-(plat&&tl>0?3:0)-(late?1:0); /* 12-06g2: aggressive = any clear upgrade (+3 or more), whatever the manager's style; restrained = no platoon swaps, a much clearer upgrade */ /* 재측정 11-30: 그래도 경기당 0.2명 → 8회 이후 2점 차 이내면 안타를 친 약한 타자도 더 나은 벤치 타자로, 기준 1 낮춤 */
+  const x=bs.box.get(p.id), th=pit&&pit.th, bad=h=>h&&h!=='양'&&h===th, plat=!!(th&&inn>=7&&Math.abs(lead)<=2&&bad(p.bt)); const late=inn>=8&&Math.abs(lead)<=2; if(!x||(!plat&&(x.ab<2||(x.h>0&&!late&&!youth))))return ''; const m=mgrFx(bs.tid); const sm=!m||m.interim?50:(mgrAttr(m),m.small??50); const nb=Math.max(2,6-(sm-50)/10), need=(tl===2?Math.min(nb,4)-1:tl===0?nb+3:nb)-(plat&&tl>0?3:0)-(late?1:0); /* 12-06g2: aggressive = any clear upgrade (+3 or more), whatever the manager's style; restrained = no platoon swaps, a much clearer upgrade */ /* 재측정 11-30: 그래도 경기당 0.2명 → 8회 이후 2점 차 이내면 안타를 친 약한 타자도 더 나은 벤치 타자로, 기준 1 낮춤 */
   const freeC=()=>bs.bench.filter(x=>isC(x)&&healthy(x)&&!bs.order.includes(x)&&!bs.out.includes(x)).length; let best=null;
   const dI=bs.php?bs.php[th==='좌'?'L':'R']:null; let des=null, prospect=null; /* 12-07 plan: the designated first pinch hitter goes in when he is close to the manager's bar (3 lower) */
   for(const q of bs.bench){ if(q.isP||!healthy(q)||bs.order.includes(q)||bs.out.includes(q)||(isC(q)&&freeC()<=1))continue; if(pos!=='DH'&&defAt(q,pos)<defAt(p,pos)-15)continue; if(plat&&bad(q.bt))continue; const g=offV(q)-offV(p); if(dI!=null&&q.id===dI&&g>=need-3)des={q,g}; if(g>=need&&(!best||g>best.g))best={q,g};
@@ -48,7 +48,7 @@ function phSub(bs,inn,lead,pit){ const tl=gpLevel(bs,'ph'), policy=gpSitAction(b
    포수 주자는 바꾸지 않으며 마지막 백업 포수는 쓰지 않는다. 한 경기 두 번까지, 감독 작전 성향(small)에 따라 쓰는 빈도가 다르다: 스몰볼 감독은 거의 늘(주력 차 10부터), 보통 감독은 절반쯤, 빅볼 감독은 드물게(따로 정한 해시 굴림).
    난수 없음(경기 상태로만), 모든 구단 같은 규칙, 세계 만들기 중·퓨처스 제외. 결정만 돌려주고 베이스·책임 주자 교체는 경기 쪽(06_game)에서 한다 */
 function prSub(bs,inn,lead,base){ const tl=gpLevel(bs,'pr'); if(gpSitAction(bs,'pr')==='ban')return null; /* 12-06g2 plan level: 0 from the 7th, once, slower runners only, half as often / 2 up to three times, more runners, more often */ if(WORLD_BUILD>0||bs.farm||inn<[7,6,6][tl]||lead<-3||lead>2||(bs.prN||0)>=[1,2,3][tl])return null; /* engine audit 11-30: 6회부터, -3~+2점 */
-  const m=mgrOf(bs.tid); const sm=!m||m.interim?50:(mgrAttr(m),m.small??50); const gap=sm>=65?10:12;
+  const m=mgrFx(bs.tid); const sm=!m||m.interim?50:(mgrAttr(m),m.small??50); const gap=sm>=65?10:12;
   const freeC=()=>bs.bench.filter(x=>isC(x)&&healthy(x)&&!bs.order.includes(x)&&!bs.out.includes(x)).length;
   for(const k of [1,0]){ const p=base[k]; if(!p||!p.r||(p.r.spd??50)>=[45,48,56][tl])continue; const i=bs.order.indexOf(p); if(i<0)continue; const pos=bs.posOf[p.id]; if(!pos||pos==='C')continue;
     let best=null; const gp2=tl===2?6:tl===0?gap+4:gap; for(const q of bs.bench){ if(q.isP||!healthy(q)||bs.order.includes(q)||bs.out.includes(q)||(isC(q)&&freeC()<=1)||!q.r)continue; const s=q.r.spd??0; if(s<(tl===2?50:55)||s-p.r.spd<gp2)continue;

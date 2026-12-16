@@ -54,7 +54,7 @@ function staffTalkBulk(targets,topic,expectedTid=G.user){const rows=staffTalkBul
 
 /* 분야별 지도: 1·2군 출전 비중과 담당 코치의 실제 세부 능력으로 계산한다. */
 function coachToolV0(p,k,week){ /* 12-09: coachToolV (24m_med_staff) adds the S&C strength share */
-  if(p.team==null||!G.coach)return 55;const tid=p.team,C=coachesOf(tid),a=seasonCounts(p,G.year,'1군'),f=seasonCounts(p,G.year,'퓨처스'),n=p.isP?'outs':'pa';
+  if(p.team==null||!G.coach||staffOff())return 55;const tid=p.team,C=coachesOf(tid),a=seasonCounts(p,G.year,'1군'),f=seasonCounts(p,G.year,'퓨처스'),n=p.isP?'outs':'pa';
   const share=SPRC_GROW_CTX?.id===p.id?(SPRC_GROW_CTX.group==='first'?1:0):(a?.[n]||0)+(f?.[n]||0)>0?oneShare(p):trnFirstInWeek(p,week)?1:0;
   const v=(role,tool)=>{const c=C[role];if(!coachActiveNow(c))return 45;const M=staffProfile(c,'coach').mental;return trnCoachV(c,tid,tool,p)+(p.age<=25?(M.pat-50)*.025:0);};
   let first,farm;
@@ -70,7 +70,7 @@ function coachToolV0(p,k,week){ /* 12-09: coachToolV (24m_med_staff) adds the S&
   return clamp(first*share+farm*(1-share),25,90);
 }
 /* 세부 능력은 실제 근무 중인 담당자만 반영한다. 미합류·연수 중은 빈자리45. */
-function coachSpecialtyV(c,tid,k){if(!coachActiveNow(c))return 45;return clamp((cAb(c)[k]+effC(c,tid,'sk')-c.sk)*staffQuality(c,'coach',tid),25,90);}
+function coachSpecialtyV(c,tid,k){if(staffOff())return STAFF_AVG;if(!coachActiveNow(c))return 45;return clamp((cAb(c)[k]+effC(c,tid,'sk')-c.sk)*staffQuality(c,'coach',tid),25,90);}
 function coachRehabV(tid){if(tid==null||!G.coach?.[tid])return 55;const C=coachesOf(tid);return coachSpecialtyV(C.rh,tid,'rehab')*.6+coachSpecialtyV(C.cn,tid,'rehab')*.25+coachSpecialtyV(C.fn,tid,'rehab')*.15;}
 function coachBuntAdj(tid,farm=false){if(tid==null||!G.coach?.[tid])return 0;const C=coachesOf(tid),v=farm?coachSpecialtyV(C.fr,tid,'bnt')*.7+coachSpecialtyV(C.fd,tid,'bnt')*.2+coachSpecialtyV(C.fm,tid,'bnt')*.1:coachSpecialtyV(C.rc,tid,'bnt')*.65+coachSpecialtyV(C.r1,tid,'bnt')*.2+coachSpecialtyV(C.hc,tid,'bnt')*.15;return clamp((v-55)*.0012,-.04,.04);}
 function coachDefenseV(tid){if(tid==null||!G.coach?.[tid])return 55;const C=coachesOf(tid);return coachSpecialtyV(C.dc,tid,'def')*.6+coachSpecialtyV(C.ic,tid,'ifd')*.2+coachSpecialtyV(C.oc,tid,'ofd')*.2;}
@@ -78,8 +78,8 @@ function coachDefenseV(tid){if(tid==null||!G.coach?.[tid])return 55;const C=coac
    already 25~90 (= .85~1.175). Seen at winter develop: .92~1.09 (p1 .95, p99 1.04); on 1 July: .91~1.10 (p1 .95, p99 1.06); club means .970~.988.
    Widening changes nothing and narrowing to the seen band would only cap future coaches, so neither; the slope (/200) is the balance lever (owner call). */
 function coachToolMult(p,k){return clamp(1+(coachToolV(p,k)-55)/200,.85,1.18);}
-function coachBatteryPlan(tid){if(tid==null||!G.coach)return 0;const c=coachesOf(tid).cc;if(!coachActiveNow(c))return -.2;const a=cAb(c);return clamp(((a.cat*.6+a.ana*.25+a.ctl*.15+(effC(c,tid)-c.sk))*staffQuality(c,'coach',tid)-55)*.025,-.75,.75);}
-function coachRunAdj(tid){if(tid==null||!G.coach?.[tid])return 0;const f=c=>{if(!coachActiveNow(c))return 45;const a=cAb(c);return (a.spd*.65+a.ana*.2+a.com*.15+(effC(c,tid)-c.sk))*staffQuality(c,'coach',tid);};const C=coachesOf(tid);return clamp((f(C.rc)*.8+f(C.r1)*.2-55)*.0012,-.035,.035);}
+function coachBatteryPlan(tid){if(tid==null||!G.coach||staffOff())return 0;const c=coachesOf(tid).cc;if(!coachActiveNow(c))return -.2;const a=cAb(c);return clamp(((a.cat*.6+a.ana*.25+a.ctl*.15+(effC(c,tid)-c.sk))*staffQuality(c,'coach',tid)-55)*.025,-.75,.75);}
+function coachRunAdj(tid){if(tid==null||!G.coach?.[tid]||staffOff())return 0;const f=c=>{if(!coachActiveNow(c))return 45;const a=cAb(c);return (a.spd*.65+a.ana*.2+a.com*.15+(effC(c,tid)-c.sk))*staffQuality(c,'coach',tid);};const C=coachesOf(tid);return clamp((f(C.rc)*.8+f(C.r1)*.2-55)*.0012,-.035,.035);}
 /* 진루는 보내기/정지와 송구 승부를 분리한다. 강제 진루·홈런에는 적용하지 않는다. */
 function runAdvance0(r,fs,ctx,roll){
   /* 사전 기록 생성처럼 코치진 구성 전인 단계는 검증된 중립 진루 모형을 유지한다. */

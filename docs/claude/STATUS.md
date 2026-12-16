@@ -15,6 +15,10 @@
 - [Hub](roster-hub-1213.md) [Stats](HANDOFF.md#roster-inputs) [Roster & traits](roster-studio-1214.md).
 - [Careers](perf-1214.md) [Speed](speed-1214.md) [Savant / 감독실](HANDOFF.md#savant-1214).
 
+## staff-off-1216-ready
+
+- 24n_staff_off/34g: G.cfg.staffOff league switch (effects neutral, contracts frozen, fixed avg pay). Tests `12-16 스태프 끔`; UI check-staff-off-ui-1216.cjs.
+
 ## coach-budget-1216-ready
 
 - 19d b3CoachVacSet: empty coach slots reserved in user 운영비 base, unused part not carried. Test `12-16 코치 예산`.
@@ -66,17 +70,9 @@
 
 - Load/restore safety. Checks in HANDOFF.md.
 
-## review2-records-1213-ready
+## 1212-1213 ready
 
-- [Editor undo, records, backgrounds and restore dates](review2-records-1213.md).
-
-## inbox-1213-ready
-
-- [Inbox priority and summaries](inbox-1213.md).
-
-## affinity-1212-ready
-
-- [Club affinity and trade rivalries](affinity-1212.md). Same world/RNG.
+- [Records](review2-records-1213.md) [Inbox](inbox-1213.md) [Affinity](affinity-1212.md).
 
 ## main-green-1212-ready
 

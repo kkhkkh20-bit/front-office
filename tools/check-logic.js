@@ -42214,6 +42214,69 @@ T('[12-16 은퇴 기록] 옛 보관 기록(칸 없음·퓨처스 없음)과 이�
 });
 T('[12-16 코치 마무리캠프 합류] 시즌 뒤 계약한 코치는 11월 5일부터 지도하고 연봉은 다음 시즌부터 [코치근무검수]',()=>{fresh();for(const tid of [G.user,otherT()]){const c=G.coach[tid].fp;c.cs=G.year+1;delete c.jy;G.day=KD(11,4);ok(!coachActiveNow(c)&&effC(c,tid,'dv')===45,'캠프 전 합류: '+tid);G.day=KD(11,5);ok(coachActiveNow(c),'캠프 첫날 합류 안 함: '+tid);ok(staffPending(c),'연봉 시작이 앞당겨짐: '+tid);}const far=G.coach[G.user].fm;far.cs=G.year+2;delete far.jy;ok(!coachActiveNow(far),'2년 뒤 계약 코치가 일함');const c=G.coach[G.user].fp,wb=WORLD_BUILD;WORLD_BUILD=1;try{ok(!coachActiveNow(c),'세계 생성 중 조기 합류');}finally{WORLD_BUILD=wb;}});
 T('[12-16 전 구단 우승] 신생 구단은 세지 않고 원년 구단만 센다',()=>{fresh();const A=ACH.find(a=>a.id==='allTeams'),T={titles:{}};const base=G.teams.map(t=>t.id);for(const id of base)T.titles[id]=[G.year];ok(A.p(T)[0]===base.length&&A.p(T)[1]===base.length,'원년 구단 모두 우승을 못 셈');const nt={...G.teams[0],id:G.teams.length,born:G.year+1};G.teams.push(nt);try{ok(A.p(T)[1]===base.length,'신생 구단이 목표에 들어감: '+A.p(T)[1]);T.titles[nt.id]=[G.year];ok(A.p(T)[0]===base.length,'신생 구단 우승을 셈');}finally{G.teams.pop();}});
+T('[12-16 스태프 끔] 끄면 모든 구단 감독·코치·의료진·프런트 효과가 같은 중립값(사용자=AI), 다시 켜면 원래 값, 전환은 난수 미사용',()=>{
+  fresh(); if(!G.medSt)medInit(); ok(!staffOff(),'기본은 켜짐');
+  ok(G.teams.every(t=>mgrFx(t.id)===mgrOf(t.id)),'켜짐: 효과 쪽 감독은 실제 감독 그대로');
+  const P=Object.values(G.players).filter(p=>p.team!=null&&!milServing(p)), K=['con','pow','eye','stf','ctl','sta','def','spd'];
+  const tm=t=>[coachRehabV(t),coachBuntAdj(t),coachBuntAdj(t,true),coachDefenseV(t),coachBatteryPlan(t),coachRunAdj(t),medRehabV(t),medRecurV(t),medPainAgg(t),medRangeW(t),medFatF(t),trnCn(t),posCoachF(t),FRT_K.map(d=>frtShare(t,d)),mgrDefW(t),rpThr(t),mgrLean(mgrFx(t)),sprcMgrPref(mgrFx(t)),facCoachDv(t)]; /* teamLean also reads the GM's own policy (not staff) */
+  const fx=()=>JSON.stringify({dev:P.map(p=>coachDevMult(p)),tool:P.map(p=>K.map(k=>coachToolMult(p,k))),boost:P.map(p=>coachBoost(p)),team:G.teams.map(t=>tm(t.id))});
+  const on0=fx(), c0=__rngCalls(), people=()=>JSON.stringify([G.coach,G.coachX||[],G.medSt?G.medSt.t:null,G.frt?G.frt.t:null,G.teams.map(t=>G.mgr[t.id]&&G.mgr[t.id].id)]), pp0=people();
+  const msg=staffOffSet(false); ok(staffOff()&&/껐습니다/.test(msg)&&G.cfg.staffPay>0,'끄기: '+msg);
+  ok(__rngCalls()===c0,'끄기는 본 난수 미사용');
+  { const a=JSON.parse(pp0),b=JSON.parse(people()); ok([0,1,2,3].every(i=>JSON.stringify(a[i])===JSON.stringify(b[i]))&&a[4].every((x,i)=>x==null||x===b[4][i]),'끄기는 감독·코치·의료진·프런트 사람과 계약을 바꾸지 않음(감독 없는 구단만 채움): '+[0,1,2,3,4].filter(i=>JSON.stringify(a[i])!==JSON.stringify(b[i]))); }
+  ok(P.every(p=>coachDevMult(p)===(p.age<=24&&activeMentor(p.team)?1.05:1)),'성장 배수 1(선수 멘토만 남음)');
+  ok(P.every(p=>K.every(k=>coachToolMult(p,k)===1)),'분야별 지도 배수 1');
+  ok(P.every(p=>coachBoost(p)===0),'경기력 보정 0');
+  const T0=G.teams.map(t=>JSON.stringify(tm(t.id)));
+  ok(T0.every(x=>x===T0[0]),'모든 구단 같은 값(사용자=AI): '+T0[0]);
+  const u=G.user; ok(coachRehabV(u)===55&&coachDefenseV(u)===55&&coachBuntAdj(u)===0&&coachBatteryPlan(u)===0&&coachRunAdj(u)===0&&trnCn(u)===55,'코치 세부 효과 중립');
+  ok(medRehabV(u)===55&&medRecurV(u)===55&&medPainAgg(u)===INJ_PAIN_AGG&&medRangeW(u)===1&&medFatF(u)===1,'의료진 효과 중립');
+  ok(G.teams.every(t=>Math.abs(medEarlyP(t.id)-(.1+(HOSP[medOf(t.id).hosp]&&HOSP[medOf(t.id).hosp].dx?.03:0)))<1e-9),'조기 발견: 평균 팀닥터 + 병원 제휴만(병원은 구단 시설)');
+  ok(FRT_K.every(d=>frtShare(u,d)===0),'프런트 효과 0(옛 값)');
+  ok(G.teams.every(t=>{ const m=mgrFx(t.id); return ['small','pen','youth','disc','tac','rest','arm','dfn','eye'].every(k=>m[k]===50); }),'감독 성향·능력 중립 50');
+  ok(G.teams.every(t=>effC(G.coach[t.id].pc,t.id,'dv')===STAFF_AVG&&effC(null,t.id,'sk')===STAFF_AVG),'빈자리 페널티 없음(빈자리도 평균)');
+  const c1=__rngCalls(); fx(); ok(__rngCalls()===c1,'효과 조회는 난수 미사용');
+  const m2=staffOffSet(true); ok(!staffOff()&&/켰습니다/.test(m2)&&G.cfg.staffPay==null,'다시 켜기');
+  ok(fx()===on0,'다시 켜면 효과가 원래 값 그대로');
+  ok(__rngCalls()===c0,'켜기도 본 난수 미사용');
+});
+T('[12-16 스태프 끔] 끈 채 겨울까지: 성장·부상 회복은 진행, 계약 시계·AI 스태프 시장·스태프 메일 멈춤, 스태프 운영비 전 구단 동일, 다시 켜면 그 계약으로 이어짐 [스태프끔진행]',()=>{
+  fresh(); if(!G.medSt)medInit(); const Y0=G.year, U=G.user;
+  staffOffSet(false); ok(G.teams.every(t=>G.mgr[t.id]),'감독 없는 구단 없음(끔: 자동 지휘)');
+  const ct=()=>JSON.stringify({c:G.teams.map(t=>Object.entries(G.coach[t.id]||{}).map(([k,c])=>c?[k,c.id,c.yrs,c.sal,c.cs,c.dv,c.sk]:[k,null])),m:G.teams.map(t=>{ const m=G.mgr[t.id]; return m?[m.id,m.yrs,m.sal,m.cs]:null; }),ax:(G.coachX||[]).map(c=>[c.id,c.yrs]),
+    med:G.medSt?G.teams.map(t=>MEDKEYS.map(k=>{ const c=G.medSt.t[t.id]&&G.medSt.t[t.id][k]; return c?[c.id,c.yrs,c.sal]:null; })):null,frt:G.frt?G.teams.map(t=>FRT_K.map(d=>{ const z=G.frt.t[t.id]&&G.frt.t[t.id][d]; return z&&z.h?[z.h.id,z.h.yrs]:null; })):null});
+  const s0=ct(), cm0=JSON.stringify((G.cmarket||[]).map(c=>c.id)), mm0=JSON.stringify((G.mmarket||[]).map(m=>m.id)), med0=JSON.stringify(G.medSt&&G.medSt.mkt.map(c=>c.id)), cmHs=new Set((G.cmarket||[]).filter(c=>c.hs).map(c=>c.id)), d0=G.day;
+  const r0=Object.fromEntries(Object.values(G.players).filter(p=>p.team!=null&&p.age<=25).map(p=>[p.id,JSON.stringify(p.r)]));
+  /* pay: one fixed line, the same for every club */
+  { const s=G.spend.staff||0, sm=G.spend.mgr||0, sc=G.spend.coach||0; dailyCost(); ok(Math.abs((G.spend.staff-s)-staffPayFix()/365)<1e-6&&(G.spend.mgr||0)===sm&&(G.spend.coach||0)===sc,'우리 구단: 스태프 운영비(평균) 한 줄만 쌓임');
+    const L=G.teams.filter(t=>t.id!==U).map(t=>aiOpsCost(t)); ok(L.every(l=>l.some(x=>x[0]==='스태프 운영비(평균)'&&x[1]===staffPayFix())&&!l.some(x=>/의무·트레이닝 스태프 연봉|프런트 부서 연봉|보조 코치 연봉/.test(x[0]))),'AI 구단: 같은 금액 한 줄');
+    ok(budget0().exp.some(x=>x[0]==='스태프 운영비(평균)'&&x[1]>0)&&!budget0().exp.some(x=>x[0]==='감독 연봉'||x[0]==='코치진 연봉'||x[0]==='프런트 부서 연봉'),'예산표: 스태프 운영비(평균) 한 줄'); }
+  simTo(()=>G.rolled===Y0&&G.day>=KD(11,3));
+  { const a=JSON.parse(s0),b=JSON.parse(ct()),bad=Object.keys(a).filter(k=>JSON.stringify(a[k])!==JSON.stringify(b[k])); let ex=''; if(bad.length){ const k=bad[0],A=JSON.stringify(a[k]),B=JSON.stringify(b[k]); let i=0; while(A[i]===B[i])i++; ex=k+' '+A.slice(Math.max(0,i-80),i+60)+' → '+B.slice(Math.max(0,i-80),i+60); } ok(!bad.length,'계약 연수·연봉·사람 그대로(계약 시계 멈춤): '+ex); }
+  /* AI hires, raids, monthly refresh and departures stop; the high-school pipeline (shared with scouts, out of scope) may still list a school head coach */
+  { const now=[(G.cmarket||[]).filter(c=>!c.hs),G.mmarket||[],G.medSt?G.medSt.mkt:[]].map(L=>JSON.stringify(L.map(c=>c.id))),was=[JSON.stringify(JSON.parse(cm0).filter(id=>!cmHs.has(id))),mm0,med0||'[]'];
+    ok(now.every((x,i)=>x===was[i]),'코치·감독·의료진 시장 진행 멈춤(고교 감독 유입만 허용): '+now.map((x,i)=>x===was[i]?'':['코치','감독','의료진'][i]+' -'+JSON.parse(was[i]).filter(z=>!JSON.parse(x).includes(z))+' +'+JSON.parse(x).filter(z=>!JSON.parse(was[i]).includes(z))).join(' '));
+    ok(JSON.parse(cm0).every(id=>(G.cmarket||[]).some(c=>c.id===id)),'시장에 있던 코치는 그대로 남음(영입·이탈 없음)'); }
+  const sm=G.mail.filter(m=>m.day>d0&&/^(코치|감독|스태프|운영)$/.test(m.kind)&&/계약|재계약|선임|은퇴|자리가 비|빈자리|영입|떠났|떠납|사퇴|경질|퇴사|사단/.test(m.subj));
+  ok(!sm.length,'스태프 메일 없음: '+sm.map(m=>m.subj).join(' / '));
+  const grew=Object.values(G.players).filter(p=>r0[p.id]&&JSON.stringify(p.r)!==r0[p.id]).length; ok(grew>20,'성장 진행: '+grew+'명');
+  const healed=Object.values(G.players).filter(p=>(p.injHist||[]).some(h=>h.y===Y0&&(h.days||0)>0)&&!(p.injOut>0)).length; ok(healed>5,'부상 회복 진행: '+healed+'명');
+  ok(G.teams.every(t=>G.mgr[t.id]),'겨울에도 감독 자리 유지');
+  const pay=staffPayFix(); staffOffSet(true); ok(ct()===s0&&pay>0,'다시 켜면 원래 사람·계약 그대로');
+  /* back on, normal play resumes (AI markets may hire); a person still in the same seat keeps the years left: no lump catch-up of the frozen ticks */
+  const yrs=()=>{ const o={}; for(const t of G.teams){ for(const [k,c] of Object.entries(G.coach[t.id]||{}))if(c)o[t.id+':c:'+k+':'+c.id]=c.yrs; const m=G.mgr[t.id]; if(m)o[t.id+':m:'+m.id]=m.yrs;
+    if(G.medSt)for(const k of MEDKEYS){ const c=G.medSt.t[t.id]&&G.medSt.t[t.id][k]; if(c)o[t.id+':d:'+k+':'+c.id]=c.yrs; } if(G.frt)for(const d of FRT_K){ const z=G.frt.t[t.id]&&G.frt.t[t.id][d]; if(z&&z.h)o[t.id+':f:'+d+':'+z.h.id]=z.h.yrs; } } return o; };
+  const y1=yrs(), d1=G.day; simTo(()=>G.day>=d1+3); const y2=yrs(), kept=Object.keys(y1).filter(k=>k in y2), drift=kept.filter(k=>y1[k]!==y2[k]);
+  ok(kept.length>Object.keys(y1).length*.8&&!drift.length,'다시 켠 뒤 건너뛴 계약 연차를 한꺼번에 빼지 않음(이어서 진행): '+kept.length+'/'+Object.keys(y1).length+' '+drift.slice(0,5).map(k=>k+' '+y1[k]+'→'+y2[k]));
+});
+T('[12-16 스태프 끔] 끔 상태에서 스태프 영입·해고·재계약은 막히고 스태프 화면은 한 줄 안내, 옛 저장(필드 없음)은 켜짐·멱등·난수 없음',()=>{
+  fresh(); const ms0=G.mailSeq||0; staffOffSet(false); const c0=JSON.stringify(G.coach[G.user]);
+  ok(hireCoach('x',2)===STAFF_OFF_MSG&&extendCoach('pc',1)===STAFF_OFF_MSG&&hireMgr('x',2)===STAFF_OFF_MSG&&renewMgr(2,G.user,'x')===STAFF_OFF_MSG,'영입·재계약 막힘'); fireCoach('pc'); ok(JSON.stringify(G.coach[G.user])===c0,'해고 막힘');
+  { const L=G.mail.filter(m=>+String(m.id).slice(1)>ms0&&/자리가 비|빈자리/.test(m.subj)); ok(!L.length,'빈자리 알림 메일 없음: '+L.map(m=>m.subj)); }
+  const s=JSON.parse(JSON.stringify(G)); G=s; const c1=__rngCalls(); migrateDraft(); ok(staffOff()&&G.cfg.staffPay>0&&__rngCalls()===c1,'저장·불러오기 뒤에도 끔 유지');
+  fresh(); const g=JSON.parse(JSON.stringify(G)); if(g.cfg)delete g.cfg.staffOff; G=g; const c2=__rngCalls(); migrateDraft(); const a=JSON.stringify(G.cfg||{}); migrateDraft();
+  ok(!staffOff()&&!('staffOff' in (G.cfg||{}))&&JSON.stringify(G.cfg||{})===a&&__rngCalls()===c2,'옛 저장: 필드 없으면 켜짐, 필드를 만들지 않음, 난수 없음');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;

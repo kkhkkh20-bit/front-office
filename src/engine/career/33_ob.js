@@ -8,7 +8,7 @@ function obInit(){ if(G.ob)return; G.ob=[]; G.obFace=G.obFace||{}; G.obSeq=G.obS
     ob.sk=clamp(ob.sk+Math.min(8,ob.cy),30,82); ob.dv=clamp(ob.dv+Math.min(8,ob.cy),30,82); }
   // 이미 일자리가 있는 OB: 다른 구단 코치·프런트
   for(const ob of G.ob){ if(G.year<ob.readyY)continue;
-    if(ob.path==='coach'&&G.coach&&R()<.65){ const tids=G.teams.filter(t=>t.id!==G.user).map(t=>t.id); const tid=R()<.5&&ob.team!==G.user?ob.team:pick(tids); const c=obCoach(ob); c.yrs=ri(1,3); G.coach[tid][c.role]=c; }
+    if(ob.path==='coach'&&G.coach&&!staffOff()&&R()<.65){ const tids=G.teams.filter(t=>t.id!==G.user).map(t=>t.id); const tid=R()<.5&&ob.team!==G.user?ob.team:pick(tids); const c=obCoach(ob); c.yrs=ri(1,3); G.coach[tid][c.role]=c; }
     else if(ob.path==='front'||ob.path==='scout'){ const tid=ob.team!==G.user?ob.team:pick(G.teams.filter(t=>t.id!==G.user)).id; ob.alt={k:'front',tid,t:`${tshort(tid)} ${ob.path==='scout'?'스카우트':'프런트'}`}; } }
   // 우리 구단 첫 레전드에게는 영구결번이 있을 수도 있다
   const mineOB=G.ob.filter(o=>o.team===G.user).sort((a,b)=>b.war-a.war)[0];
@@ -78,7 +78,7 @@ function obGM(ob,tid){ const g=mkGM(tid); g.name=ob.name; g.age=ob.age; const P=
   g.car=`${tshort(ob.team)} ${ob.pos} 출신 · ${ob.sy?`스카우트 ${ob.sy}년`:''}${ob.sy&&ob.fy?' · ':''}${ob.fy?`프런트 ${ob.fy}년`:''}`; g.ob=ob.id; g.id='m'+ob.id; G.obFace[g.id]=ob.fid; return g; }
 /* 겨울마다: 경력 연차가 쌓이고, 능력이 자라고, 일부는 자리를 옮긴다 */
 function obYear(){ obInit(); for(const ob of G.ob)try{ if(ob.retY!==G.year)ob.age++; /* 올해 은퇴한 사람은 은퇴 소식의 나이 그대로(사용자 피드백 11-05: 은퇴 38세·코치 시장 39세) */ const w=obWhere(ob);
-    if(w.k==='coach'){ ob.cy++; const c=w.ax||G.coach[w.tid][w.role]; if(ob.age<=56)cGrow(c,ri(0,2)); else if(ob.age>=61)cGrow(c,-ri(0,2)); /* 60대부터는 현장 감각이 떨어진다 */ ob.sk=c.sk; ob.dv=c.dv; c.age=ob.age; }
+    if(w.k==='coach'){ ob.cy++; const c=w.ax||G.coach[w.tid][w.role]; if(staffOff()){} else if(ob.age<=56)cGrow(c,ri(0,2)); else if(ob.age>=61)cGrow(c,-ri(0,2)); /* 12-16 staff off: coaches do not change */ /* 60대부터는 현장 감각이 떨어진다 */ ob.sk=c.sk; ob.dv=c.dv; c.age=ob.age; }
     else if(w.k==='mgr'){ ob.cy++; } else if(w.k==='scout'){ ob.sy++; const s=G.scouts.find(x=>x.ob===ob.id); if(s&&ob.sy%3===0&&s.skill<5)s.skill++; ob.sc=s?s.skill:ob.sc; }
     else if(w.k==='front'||ob.alt&&ob.alt.k==='front'){ ob.fy++; try{ stfFrontPay(ob); }catch(e){} } else if(ob.path==='media'&&G.year>=ob.retY){ ob.my++; }
     else if((w.k==='free'||w.k==='abroad')&&G.year>=ob.readyY){ /* review8 12-12 #1: abroad OBs take the same main R() draws as before stage 2; only the domestic posting is skipped */ // 자리를 못 찾으면 일부는 다른 구단 프런트·2군으로 간다

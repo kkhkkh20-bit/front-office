@@ -37,7 +37,7 @@ function tpCtx(tid,gw){ const A=actOf(tid), fat=A.length?A.reduce((s,p)=>s+(p.fa
 function tpGames(tid){ let n=0; for(let d=G.day;d<G.day+7;d++)for(const m of dayGames(d))if(m[0]===tid||m[1]===tid)n++; return n; } /* this week's games incl. makeups (no RNG) */
 function tpGamesAll(){ const o={}; for(let d=G.day;d<G.day+7;d++)for(const m of dayGames(d)){ o[m[0]]=(o[m[0]]||0)+1; o[m[1]]=(o[m[1]]||0)+1; } return o; }
 /* Manager + coaches' draft. Deterministic: same inputs give the same plan for every club. */
-function tpPropose(tid,cx){ const m=mgrAttr(G.mgr&&G.mgr[tid])||mgrOf(tid); const c=cx||tpCtx(tid); const disc=m.disc??45, rest=m.rest??50, dfn=m.dfn??50; const pol=trnPolOf(tid), cn=trnCn(tid);
+function tpPropose(tid,cx){ const m=staffOff()?mgrFx(tid):mgrAttr(G.mgr&&G.mgr[tid])||mgrOf(tid); const c=cx||tpCtx(tid); const disc=m.disc??45, rest=m.rest??50, dfn=m.dfn??50; const pol=trnPolOf(tid), cn=trnCn(tid);
   const W=[[(disc-50)/30,disc>=62?'감독이 훈련량을 중시합니다':''],[-(rest-50)/30,rest>=65?'감독이 휴식 관리를 중시합니다':''],[-(c.g-5.5)*.4,c.g>=6?`이번 주 ${c.g}경기로 일정이 빡빡합니다`:c.g<=4?`이번 주 ${c.g}경기로 일정에 여유가 있습니다`:''],
     [-(c.fat-12)/6,c.fat>=17?'1군 피로가 쌓였습니다':c.fat<=6?'1군 몸 상태가 가볍습니다':''],[-Math.max(0,c.tired-3)*.25,c.tired>=5?`지친 선수가 ${c.tired}명입니다`:''],[-Math.max(0,c.inj-4)*.15,c.inj>=6?`부상자가 ${c.inj}명입니다`:''],
     [pol==='grow'?.35:pol==='rec'?-.35:0,pol==='grow'?'육성 방침이 성장 우선입니다':pol==='rec'?'육성 방침이 회복 우선입니다':''],[(cn-55)/40,cn>=68?'컨디셔닝코치가 부하 관리를 잘합니다':'']];

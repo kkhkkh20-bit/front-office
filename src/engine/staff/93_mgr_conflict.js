@@ -89,7 +89,7 @@ function mcfAgenda(){ const m=G.mgr[G.user]; const S=mcf(); const X=mgrSit(); co
 function mcfPitchRest(p,day){ if(!p||G.unemp||p.team!==G.user)return false; const S=mcfLive(),f=S&&S.fav&&S.fav[p.id]; return !!(f&&f.why==='rest'&&f.until>=day&&(f.from==null||f.from<=day)); }
 function mcfRestCommit(p,h,o,m,S,tag){ S.fav[p.id]={v:-8,from:G.day,until:G.day+2,half:h,why:'rest'}; if((m.pen||50)>=58||(m.arm||50)>=58)m.rel=clamp(m.rel-2,0,100); return `${p.name} 휴식(${tag}).${o.coach?` 투수코치 ${o.coach}의 의견을 따랐습니다.`:''}`; }
 function mcfDropCommit(p,m,S){ const it=S.plan&&S.plan.items.find(x=>x.pid===p.id); if(it)it.done=true; delete S.fav[p.id]; mmem(m).ign++; return `약속을 접었습니다. ${m.name} 감독은 단장이 물러섰다고 기억합니다.`; }
-function mcfWeek(){ if(!mcfOn()||period()!=='season'||!G.cal||G.day<G.cal.open+6)return; const S=mcf(); try{ mcfMedia(); }catch(e){} try{ ownMeddle(); }catch(e){}
+function mcfWeek(){ if(!mcfOn()||staffOff()||period()!=='season'||!G.cal||G.day<G.cal.open+6)return; const S=mcf(); try{ mcfMedia(); }catch(e){} try{ ownMeddle(); }catch(e){}
   if((G.evs||[]).some(e=>!e.done&&e.k==='magd'))return;
   const A0=mcfAgenda().filter(a=>{ const o=S.ag[a.k]; return a.sc>=1&&(!o||G.day-o.d>=35||a.sc>=o.sc*1.3); }).sort((a,b)=>b.sc-a.sc); /* 같은 안건은 4주 안에, 더 나빠지지 않으면 다시 올리지 않는다 */
   if(!A0.length)return; if(S.agLast&&G.day-S.agLast<=7&&A0[0].sc<1.8)return; /* 지난주에 회의했으면 급한 안건만 */ const A=A0.slice(0,A0[1]&&A0[1].sc>=2?2:1); S.agLast=G.day;

@@ -19,7 +19,7 @@ function staffView(){
     fac:facView,
     lead:()=>chemCard(G.user)+leadCard()+fineCard(),
     mil:milView,
-    med:()=>fmOn()?medFM():injRiskCard()+(typeof injMedTable==='function'?injMedTable(G.user):'')+(typeof medDeptHtml==='function'&&medOn()?csec('의무·트레이닝 파트',medDeptHtml().replace(/<h3>[\s\S]*?<\/h3>/,'')):'')+csec('부상 방지·병원',medOvStrip(2)+medArtSummary()+(()=>{ try{ return '<div class="md-map"><div class="eyebrow">부상 부위 · 재활·만성·최근 1년</div>'+injSquadMap(G.user)+'</div>'; }catch(e){ console.error(e); return ''; } })()+medBody(),`<span class="small muted">${PREV[G.med.prev].l} · ${esc(HOSP[G.med.hosp].name)}</span>`)}; const h=mergedBody('staff',s,H0);
+    med:()=>fmOn()?medFM():injRiskCard()+(typeof injMedTable==='function'?injMedTable(G.user):'')+(typeof medDeptHtml==='function'&&medOn()?csec('의무·트레이닝 파트',medDeptHtml().replace(/<h3>[\s\S]*?<\/h3>/,'')):'')+csec('부상 방지·병원',medOvStrip(2)+medArtSummary()+(()=>{ try{ return '<div class="md-map"><div class="eyebrow">부상 부위 · 재활·만성·최근 1년</div>'+injSquadMap(G.user)+'</div>'; }catch(e){ console.error(e); return ''; } })()+medBody(),`<span class="small muted">${PREV[G.med.prev].l} · ${esc(HOSP[G.med.hosp].name)}</span>`)}; if(staffOff())for(const k of STAFF_OFF_SUBS)H0[k]=staffOffLine; /* 12-16 staff off: one line in place of the hiring screens (menu items stay) */ const h=mergedBody('staff',s,H0);
   return subTabs('staff')+h;
 }
 /* ---------- 코치진 ---------- */

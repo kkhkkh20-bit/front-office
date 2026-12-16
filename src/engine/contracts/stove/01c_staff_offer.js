@@ -51,7 +51,7 @@ function stfOfP(p,k){ p=stfView(p); const P=p.pers, ten=stfTen(p), played=retPla
   return clamp(retSugP(p)+.1+Math.min(.15,ten*.015)+stfRel(p)/400+(played?0:.08)-(played&&o>=58?.12:0)+fit,.05,.92); }
 function stfOfWhy(p){ if(p&&p.foreign)return '국내 선수에게 스태프 자리를 제안할 수 있습니다.'; const w=retSugWhy(p); if(w)return w.replace('은퇴를 권할','스태프 자리를 제안할').replace('은퇴를 권했습니다','은퇴나 스태프 자리를 이야기했습니다'); return ''; }
 /* our offer */
-function stfOffer(id,k,role){ const p=G.players[id], why=stfOfWhy(p); if(why)return {ok:false,msg:why};
+function stfOffer(id,k,role){ if(staffOff()&&k!=='scout')return {ok:false,msg:STAFF_OFF_MSG}; const p=G.players[id], why=stfOfWhy(p); if(why)return {ok:false,msg:why};
   const O=stfOptions(p).find(o=>o.k===k&&(k!=='coach'||o.role===role)); if(!O)return {ok:false,msg:'제안할 수 없는 자리입니다.'};
   p.retSugY=G.year; const pr=stfOfP(p,k), yes=withRng(rngHash('stfOf',G.year,p.id),()=>R())<pr;
   if(!yes){ stfRefuse(p,O,G.user);
@@ -78,7 +78,7 @@ function stfAccept(p,O,tid){ const fr=stfFranchise(p,tid), nm=p.name, mine=tid==
    coach → common hiring rules (coachHireWhy); the agreed seat's incumbent is replaced with severance; if the rules block it he waits first in the club's coach candidates (res).
    scout → our scout room if there is space, else first in our candidates (kept across refreshes); AI clubs record him as their scout.
    front → front-office job with his aptitude (ob.fa) and a 2-year salary (obYear charges the second year). */
-function stfJoin(ob,p){ const s=p.stfOf; if(!s||!ob)return; delete p.stfOf; if(G.pcoach)delete G.pcoach[p.id]; if(ob.team!==s.tid||!team(s.tid))return;
+function stfJoin(ob,p){ const s=p.stfOf; if(!s||!ob)return; delete p.stfOf; if(G.pcoach)delete G.pcoach[p.id]; if(ob.team!==s.tid||!team(s.tid))return; if(staffOff()&&s.k!=='scout')return; /* 12-16 staff off: an offer accepted before it was turned off lapses (the OB keeps his own path) */
   return withRng(rngHash('stfJoin',G.year,p.id),()=>{ ob.stfOf=1; ob.path=s.k; ob.readyY=G.year; ob.bond=(ob.bond||0)+15; ob.abKey='sf'+p.id; if(s.sk!=null){ ob.sk=s.sk; ob.dv=s.dv; } if(s.sc!=null)ob.sc=s.sc; if(s.fa!=null)ob.fa=s.fa;
     const mine=s.tid===G.user&&!G.unemp, t=team(s.tid), say=(m,mt,mb,kind)=>{ STF_MSG=m; if(mine)mail('운영팀',mt,mb,{kind}); };
     if(s.k==='coach'){ const c=obCoach(ob), rl=CROLE[s.role].l; c.role=s.role; c.ab={...s.ab}; coachSync(c); c.sal=s.sal; c.car=`${tshort(s.tid)} ${ob.pos} 출신 · 은퇴 후 구단 제안으로 지도자 전향`; c.stfOf=1;

@@ -81,7 +81,7 @@ function frtSal(tid){ const X=frtSeats(tid); if(!X)return 0; let s=0; for(const 
 function frtSev(c){ return c?Math.round((c.sal||0)*Math.max(0,(c.yrs||0)-1)*.5+(c.sal||0)*.25):0; }
 /* ---- levels and effects (cached per day and change) ---- */
 let _frtC={k:null,g:null,v:{}};
-function frtLv(tid,d){ if(!frtOn()||tid==null)return 0; const k=G.day+':'+(G.frt.rev||0); if(_frtC.k!==k||_frtC.g!==G)_frtC={k,g:G,v:{}}; const ck=tid+':'+d; if(_frtC.v[ck]!=null)return _frtC.v[ck];
+function frtLv(tid,d){ if(!frtOn()||tid==null||staffOff())return 0; /* 12-16 staff off: no department effect (= the old value of every hook) */ const k=G.day+':'+(G.frt.rev||0); if(_frtC.k!==k||_frtC.g!==G)_frtC={k,g:G,v:{}}; const ck=tid+':'+d; if(_frtC.v[ck]!=null)return _frtC.v[ck];
   const z=G.frt.t[tid]&&G.frt.t[tid][d]; let lv=0; if(z&&z.h){ lv=frtAb(z.h,d); if(z.s)lv+=Math.max(0,frtAb(z.s,d)-45)*.25; lv=Math.min(95,Math.round(lv*10)/10); }
   return _frtC.v[ck]=lv; }
 const frtShareOfLv=lv=>lv>0?clamp((lv-40)/40,0,1):0;
@@ -121,11 +121,11 @@ function frtCands(tid,d,r,manual){ const S=G.frt; if(!S)return []; const seated=
 function frtHireWhy(tid,d,r,c,years){ if(!FRT_D[d]||!['h','s'].includes(r))return '없는 자리입니다.'; if(!c)return '후보가 없습니다.'; if(!(years>=1&&years<=3))return '계약 기간은 1~3년입니다.';
   if(r==='s'&&!frtSeat(tid,d,'h'))return '팀장을 먼저 정해 주세요.'; if(frtWhere(c.id))return `${c.name}은(는) 이미 다른 자리를 맡고 있습니다.`;
   if(c.ob!=null){ const ob=frtObOf(c); if(!ob)return '이미 명단에 없는 사람입니다.'; const w=obWhere(ob); if(!(w.k==='free'||(w.k==='front'&&w.tid===tid)))return `${c.name}은(는) 이미 다른 자리를 맡았습니다.`; } return ''; }
-function frtHire(d,r,id,years){ if(G.unemp)return '구단을 맡고 있지 않습니다.'; if(!frtOn())return '프런트 부서는 첫 시즌 겨울(11월)부터 꾸립니다.'; years=Math.round(+years||2);
+function frtHire(d,r,id,years){ if(staffOff())return STAFF_OFF_MSG; if(G.unemp)return '구단을 맡고 있지 않습니다.'; if(!frtOn())return '프런트 부서는 첫 시즌 겨울(11월)부터 꾸립니다.'; years=Math.round(+years||2);
   const c=frtCands(G.user,d,r,true).map(x=>x.c).find(x=>x.id===id), why=frtHireWhy(G.user,d,r,c,years); if(why)return why;
   const old=frtPut(G.user,d,r,c,years,'단장 결정에 따른 교체');
   addLog(`${FRT_D[d].l} ${r==='h'?'팀장':'팀원'}으로 ${c.name}을(를) ${years}년 연 ${money(c.sal)}에 영입했습니다.${old?` 기존 ${old.name}와(과) 결별했습니다.`:''}`); return ''; }
-function frtFire(d,r){ if(G.unemp||!frtOn())return '구단을 맡고 있지 않습니다.'; const z=G.frt.t[G.user]&&G.frt.t[G.user][d], c=z&&z[r]; if(!c)return '그 자리에 사람이 없습니다.';
+function frtFire(d,r){ if(staffOff())return STAFF_OFF_MSG; if(G.unemp||!frtOn())return '구단을 맡고 있지 않습니다.'; const z=G.frt.t[G.user]&&G.frt.t[G.user][d], c=z&&z[r]; if(!c)return '그 자리에 사람이 없습니다.';
   const pay=frtSev(c); if(pay)ledgerMe('front',pay); z[r]=null; if(r==='h'&&z.s){ /* the staff member moves up to head */ z.h=z.s; z.s=null; z.h.sal=frtSalOf(frtAb(z.h,d),'h'); frtHist(z.h,G.user,'승진',`${FRT_D[d].l} 팀장`); }
   frtHist(c,G.user,'계약 종료','단장 해임'); c.yrs=0; if(c.ob==null&&c.age<FRT_RET-1)G.frt.mkt.push(c); G.frt.rev=(G.frt.rev||0)+1;
   addLog(`${FRT_D[d].l} ${r==='h'?'팀장':'팀원'} ${c.name}을(를) 내보냈습니다(잔여 연봉 정산 ${money(pay)}).`); return ''; }

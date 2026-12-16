@@ -27,7 +27,7 @@ const rrSta=p=>Math.round(100-clamp(p&&p.fat||0,0,100));
 function rrStreak(p,day){ const x=G.rrSt&&G.rrSt[p.id]; if(!Array.isArray(x))return 0; return day-x[0]>RR_GAP?0:x[1]|0; }
 /* the manager keeps his own call now and then: stubborn (ego) managers more, close relations less. 2%~25%, fixed per day and slot */
 function rrOverCh(m){ if(!m||m.interim)return .02; return clamp(.04+((m.ego??50)-50)/250-((m.rel??60)-60)/400,.02,.25); }
-function rrOver(tid,day,pos){ const ch=rrOverCh(mgrOf(tid)); return withRng(rngHash('rr1202',tid,day,pos),R)<ch; }
+function rrOver(tid,day,pos){ const ch=rrOverCh(mgrFx(tid)); return withRng(rngHash('rr1202',tid,day,pos),R)<ch; }
 /* c0: the manager's own decision (already drawn). Returns whether the starter rests today. */
 function rrRest(tid,day,ps,pos,p,c0,fat){ if(!rrOn(tid,ps))return c0; const r=rrOf(pos); if(!r||!r.k||!p)return c0;
   if(r.k==='never'){ if(!c0)return false; return (fat||0)>=RR_HARD||rrOver(tid,day,pos); }
