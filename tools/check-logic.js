@@ -42281,6 +42281,78 @@ T('[12-16 은퇴 기록] 옛 보관 기록(칸 없음·퓨처스 없음)과 이�
 });
 T('[12-16 코치 마무리캠프 합류] 시즌 뒤 계약한 코치는 11월 5일부터 지도하고 연봉은 다음 시즌부터 [코치근무검수]',()=>{fresh();for(const tid of [G.user,otherT()]){const c=G.coach[tid].fp;c.cs=G.year+1;delete c.jy;G.day=KD(11,4);ok(!coachActiveNow(c)&&effC(c,tid,'dv')===45,'캠프 전 합류: '+tid);G.day=KD(11,5);ok(coachActiveNow(c),'캠프 첫날 합류 안 함: '+tid);ok(staffPending(c),'연봉 시작이 앞당겨짐: '+tid);}const far=G.coach[G.user].fm;far.cs=G.year+2;delete far.jy;ok(!coachActiveNow(far),'2년 뒤 계약 코치가 일함');const c=G.coach[G.user].fp,wb=WORLD_BUILD;WORLD_BUILD=1;try{ok(!coachActiveNow(c),'세계 생성 중 조기 합류');}finally{WORLD_BUILD=wb;}});
 T('[12-16 전 구단 우승] 신생 구단은 세지 않고 원년 구단만 센다',()=>{fresh();const A=ACH.find(a=>a.id==='allTeams'),T={titles:{}};const base=G.teams.map(t=>t.id);for(const id of base)T.titles[id]=[G.year];ok(A.p(T)[0]===base.length&&A.p(T)[1]===base.length,'원년 구단 모두 우승을 못 셈');const nt={...G.teams[0],id:G.teams.length,born:G.year+1};G.teams.push(nt);try{ok(A.p(T)[1]===base.length,'신생 구단이 목표에 들어감: '+A.p(T)[1]);T.titles[nt.id]=[G.year];ok(A.p(T)[0]===base.length,'신생 구단 우승을 셈');}finally{G.teams.pop();}});
+T('[12-16 인터뷰] 새 게임 첫 겨울: 11월 3일 인터뷰는 시즌 결산이 아니라 취임 인터뷰(목표·전임·감독·첫 겨울)이고, 주 난수는 시즌 결산과 같다',()=>{
+  winGame(); ok(G.gmJoin&&G.gmJoin.psDone&&ivSeasonSit().late,'준비: 겨울 시작 단장은 시즌 뒤 부임'); ok(ivNov3Kind()==='gm_hire','11월 3일 종류 '+ivNov3Kind());
+  const J0=JSON.stringify(G), run=k=>{ G=JSON.parse(J0); worldReset(); G.iv=null; __rngRestore(1216,__rngCalls()); const c0=__rngCalls(); ivRequest(k,{}); return {c:__rngCalls()-c0,st:__rngState(),v:G.iv}; };
+  const A=run('season_end'), B=run('gm_hire'); ok(A.v&&B.v&&A.c===B.c&&A.st===B.st,'취임 인터뷰가 주 난수를 다르게 씀 '+JSON.stringify([A.c,B.c]));
+  const v=B.v; ok(v.k==='gm_hire'&&IV_TOPIC[v.k]==='단장 취임','종류·주제 '+v.k);
+  ok(!v.qs.some(q=>/올 시즌을 평가|시즌을 마쳤|책임을 어떻게/.test(q.q)),'취임 인터뷰가 지난 시즌 결산을 물음: '+v.qs.map(q=>q.q).join(' | '));
+  ok(!v.qs.some(q=>q.opts.some(o=>['반성','만족','비판'].includes(o.tone))),'취임 인터뷰에 결산 답(만족·반성·비판)이 붙음');
+  ok(v.qs.some(q=>q.opts.some(o=>o.tone==='존중'))&&v.qs.some(q=>q.opts.some(o=>['가을야구','정상 수성'].includes(o.tone)))&&v.qs.some(q=>q.opts.some(o=>o.tone==='큰손')),'목표·전임 평가·첫 겨울 질문이 없음 '+v.qs.map(q=>q.opts.map(o=>o.tone).join('/')).join(' | '));
+  const W=G.winS&&G.winS.pred; if(W&&W.name)ok(v.qs.some(q=>q.q.includes(W.name)),'전임 단장 이름('+W.name+')이 질문에 없음');
+  const sig=v.qs.filter(q=>!q.opts.some(o=>o.fx&&o.fx.pp)).map(q=>q.opts.map(o=>o.tone).join('|')); ok(new Set(sig).size===sig.length,'같은 답 묶음이 여러 질문에 붙음 '+sig.join(' / '));
+  let g=0; const r1=__rngCalls(); while(!G.iv.done&&g++<9)ivAnswer(0); ok(__rngCalls()===r1,'취임 인터뷰 답이 주 난수를 씀');
+  ok(G.ivGmHire&&G.ivGmHire.tid===G.user&&ivNov3Kind()==='stove','취임 인터뷰를 마치면 같은 겨울에 다시 묻지 않음 '+ivNov3Kind());
+  G.iv=null; const St=ivBuild('stove',{},null); ok(St.length===3&&!St.some(q=>q.opts.some(o=>['반성','만족'].includes(o.tone))),'스토브리그 구상 질문 '+St.map(q=>q.q).join(' | '));
+  /* 실제 진행: 시작일부터 11월 3일까지 */
+  winGame(); simTo(()=>G.iv&&['gm_hire','season_end','stove'].includes(G.iv.k)||dobj(G.day).m===11&&dobj(G.day).d>=5); ok(G.iv&&G.iv.k==='gm_hire','11월 3일 실제로 취임 인터뷰가 옴 '+(G.iv&&G.iv.k));
+  ok(G.mail.some(m=>/^\\[인터뷰 요청\\].*단장 취임/.test(m.subj||'')),'인터뷰 요청 소식 제목'); });
+T('[12-16 인터뷰] 스토브리그·시즌 중 부임: 다음 날 주 난수 없이 취임 인터뷰(이직이면 이직 질문), 11월 3일 전 부임은 3일 인터뷰로 한 번만, 시즌 중 부임은 부임 뒤 성적만 묻는다',()=>{
+  winGame(); const home=G.user, to=G.teams.find(t=>t.id!==home&&!t.indie).id, pred=team(to).gm&&team(to).gm.name;
+  simTo(()=>dobj(G.day).m===11&&dobj(G.day).d>=10); G.iv=null; G.gmSince=G.year; G.gmSinceD=G.day; switchTeam(to);
+  ok(G.ivApp&&G.ivApp.tid===to&&G.ivApp.from===home&&G.ivApp.pred===(pred||''),'부임 기록 '+JSON.stringify(G.ivApp));
+  G.day++; const r0=__rngCalls(); ivAppDaily(); ok(__rngCalls()===r0,'부임 인터뷰 요청이 주 난수를 씀');
+  const v=G.iv; ok(v&&v.k==='gm_hire'&&v.nx&&G.ivApp.ok,'다음 날 취임 인터뷰 '+(v&&v.k));
+  ok(v.qs[0].q.includes(tshort(home))&&v.qs[0].opts.map(o=>o.tone).join()==='도전,비전,감사','이직 단장 첫 질문은 이직 '+v.qs[0].q);
+  const r1=__rngCalls(); let g=0; while(!v.done&&g++<9)ivAnswer(0); ok(__rngCalls()===r1&&G.ivGmHire&&G.ivGmHire.tid===to,'상황 인터뷰처럼 답도 주 난수 없음');
+  G.ivApp.ok=0; G.day++; ivAppDaily(); ok(G.ivApp.ok&&G.iv===v,'같은 부임에 두 번 묻지 않음');
+  /* 11월 3일 전 부임: 3일 인터뷰가 맡는다 */
+  winGame(); const t2=G.teams.find(t=>t.id!==G.user&&!t.indie).id; ok(dobj(G.day).m<11||dobj(G.day).d<3,'준비: 겨울 시작은 11월 3일 전');
+  G.gmSince=G.year; G.gmSinceD=G.day; switchTeam(t2); G.day++; ivAppDaily(); ok(G.ivApp.ok&&!G.iv,'11월 3일 전 부임인데 따로 물음'); ok(ivNov3Kind()==='gm_hire','11월 3일 인터뷰가 취임 인터뷰가 아님');
+  /* 시즌 중 부임 */
+  fresh(); simTo(()=>period()==='season'&&G.day>=G.cal.open+20); const t3=otherT(); G.iv=null; G.gmSince=G.year; G.gmSinceD=G.day; switchTeam(t3); G.day++; const r2=__rngCalls(); ivAppDaily();
+  ok(__rngCalls()===r2&&G.iv&&G.iv.k==='gm_hire'&&G.iv.qs[0].opts.map(o=>o.tone).join()==='도전,비전,감사'&&G.iv.qs[1].opts.map(o=>o.tone).join()==='반등,재정비,신중','시즌 중 취임 인터뷰 '+(G.iv&&G.iv.qs.map(q=>q.q).join(' | ')));
+  const J=G.gmJoin; ok(J&&!J.psDone,'준비: 시즌 중 부임 기록'); G.sea.rec[t3].w=(J.w||0)+6; G.sea.rec[t3].l=(J.l||0)+4; G.last={y:G.year,order:G.teams.map(t=>({tid:t.id,w:0,l:0}))};
+  const S=ivSeasonSit(); ok(S.part&&S.part.w===6&&S.part.l===4&&!S.late,'부임 뒤 성적 '+JSON.stringify(S.part)); ok(ivNov3Kind()==='season_end','시즌 중 부임은 시즌 결산');
+  const Q=ivBuild0('season_end',{}); ok(/시즌 도중 부임해 6승 4패/.test(Q[0].q)&&Q[0].opts.map(o=>o.tone).join()==='만족,진단,책임','부임 시즌 결산 첫 질문 '+Q[0].q);
+  ok(Q[0].opts.every(o=>!(o.fx.own<0))&&Q[0].opts.find(o=>o.tone==='책임').fx.own>0,'부임 시즌 책임 답이 구단주 신뢰를 깎음'); });
+T('[12-16 인터뷰] 질문별 답 맞춤: 결산 첫 답은 성적에 맞고(우승·호성적·하위), 감독 질문은 감독대행·새 감독·기존 감독에 맞으며, 비판적 기자는 날 선 질문부터 묻는다',()=>{
+  fresh(); simTo(()=>period()==='season'&&G.day>=G.cal.open+5); const me=G.user, ord=t=>G.teams.map(x=>x.id).sort((a,b)=>(a===t?-1:b===t?1:a-b)); G.gmJoin=null;
+  const tones=q=>q.opts.map(o=>o.tone);
+  G.last={y:G.year,order:ord(me).map(tid=>({tid,w:0,l:0}))}; G.ps={done:true,champ:me,seeds:ord(me).slice(0,5)}; let Q=ivBuild0('season_end',{}); ok(tones(Q[0]).includes('공 돌리기')&&!tones(Q[0]).includes('반성')&&/우승/.test(Q[0].q),'우승 결산 '+Q[0].q+' '+tones(Q[0]));
+  const low=ord(me).reverse(); G.last={y:G.year,order:low.map(tid=>({tid,w:0,l:0}))}; G.ps={done:true,champ:low[0],seeds:low.slice(0,5)}; G.proj=ord(me); Q=ivBuild0('season_end',{});
+  ok(tones(Q[0]).includes('반성')&&!tones(Q[0]).includes('만족')&&!tones(Q[0]).includes('공 돌리기'),'꼴찌 결산 '+tones(Q[0])); ok(Q[0].opts.find(o=>o.tone==='반성').fx.own==null,'반성 답이 구단주 신뢰를 건드림');
+  const m=G.mgr[me]; const keep=JSON.stringify(m); m.hD=G.day-100; ok(tones(ivBuild0('season_end',{})[1]).join()==='재신임,검토,노코멘트','기존 감독 거취');
+  m.hD=G.day-5; ok(tones(ivBuild0('season_end',{})[1]).join()==='신뢰,주문,지켜봄','새 감독에게 거취를 물음');
+  G.mgr[me]=mkInterim(); ok(tones(ivBuild0('season_end',{})[1]).join()==='신속,신중,대행'&&tones(ivBuild0('trade',{})[2]).join()==='신속,신중,대행','감독대행 체제에 감독 신뢰를 물음');
+  G.mgr[me]=JSON.parse(keep); G.mgr[me].hD=G.day-100;
+  const cr={id:'x',style:'cr',rel:50,field:'현장 취재'}, fr={id:'y',style:'fr',rel:50,field:'현장 취재'}; const a=ivBuild('season_end',{},cr), b=ivBuild('season_end',{},fr);
+  ok(tones(a[0]).includes('반성')&&tones(b[0]).includes('큰손')&&tones(b[1]).includes('반성'),'비판 기자는 결산(날 선 질문)부터, 우호 기자는 뒤로 '+tones(a[0])+' / '+tones(b[0]));
+  ok(ivRepMood({style:'ne',rel:20})==='cr'&&ivRepMood({style:'ne',rel:75})==='fr'&&ivRepMood({style:'cr',rel:85})==='ne','기자 관계가 말투에 반영되지 않음');
+  G.last={y:G.year,order:ord(me).map(tid=>({tid,w:0,l:0}))}; G.ps={done:true,champ:me,seeds:ord(me).slice(0,5)}; let hit=0; for(let i=0;i<30;i++){ G.day++; const q=ivBuild('season_end',{},cr); if(q.some(x=>x.q.includes('불만이 많습니다')))hit++; } ok(hit===0,'우승한 단장에게 "팬들 불만" 질문');
+  for(const k of ['trade','injury','deadline','streak_win','season_end','gm_hire','stove','mgr_hire']){ const L=ivBuild(k,{pid:playersOf(me)[0].id,n:8},cr); const sig=L.map(q=>tones(q).join('|')); ok(new Set(sig).size===sig.length,'같은 답 묶음 반복 '+k); ok(L.every(q=>!/undefined|NaN|\\(를\\)|\\(가\\)|\\(와\\)/.test(q.q)),'깨진 문장 '+k+' '+L.map(q=>q.q).join(' | ')); } });
+T('[12-16 인터뷰] 답 효과: 팬·언론·구단주·선수단·감독·특정 선수에 일관되게, 화면은 단계 말(숫자 없음), 같은 답 되풀이는 좋은 효과가 줄고, 주 난수 없음',()=>{
+  fresh(); simTo(()=>period()==='season'&&G.day>=G.cal.open+5); const me=G.user, m=G.mgr[me], t=team(me), r0=__rngCalls(); prInit();
+  const mk=(tone,fx)=>({id:(G.ivSeq=(G.ivSeq||0)+1),k:'trade',d:{},outlet:'테스트일보',rep:'홍기자',repId:'none',qs:[{q:'질문',opts:[{tone,t:'"답"',fx}]}],i:0,ans:[],exp:G.day+5,done:false,day:G.day});
+  const say=(tone,fx)=>{ G.iv=mk(tone,fx); ivAnswer(0); return G.iv.ans[0].fx; };
+  const rel0=m.rel; say('지지',ivFx(0,1,{mgr:5})); ok(m.rel===Math.min(100,rel0+5),'감독 관계');
+  const p=playersOf(me)[0], mo=p.mor; say('칭찬',ivFx(0,0,{mor:[p.id,4]})); ok(p.mor===Math.min(100,mo+4),'특정 선수 기분');
+  const q=playersOf(me)[1], mq=q.mor; say('비판',ivFx(-1,-1,{team:-3})); ok(q.mor===Math.max(0,mq-3),'선수단 분위기');
+  const tr=t.trust??55; const f1=say('비전',ivFx(1,0,{own:1})); ok(f1.own>0&&t.trust>tr,'구단주 신뢰 '+JSON.stringify(f1)); const tr2=t.trust; say('외부 탓',ivFx(-1,-1,{own:-1})); ok(t.trust<tr2,'구단주 신뢰 하락');
+  G.ivTn=[]; const a=say('감사',ivFx(2,2)), b=say('감사',ivFx(2,2)), c=say('감사',ivFx(2,2)), d=say('감사',ivFx(2,2));
+  ok(!a.dim&&!b.dim&&c.dim&&d.dim&&c.fan<a.fan&&d.fan===0&&d.press===0,'같은 답 되풀이 '+JSON.stringify([a,b,c,d]));
+  const e=say('비판',ivFx(-1,-1,{team:-3})); say('비판',ivFx(-1,-1,{team:-3})); const e3=say('비판',ivFx(-1,-1,{team:-3})); ok(e3.team===-3&&e3.fan===e.fan,'나쁜 효과는 줄지 않음');
+  G.day+=40; const f=say('감사',ivFx(2,2)); ok(!f.dim,'한 달이 지나면 다시 온전한 효과');
+  const txt=ivFxText({fan:1,press:-3,own:1,team:3,young:2,mgr:-6,mor:[p.id,5],prom:'ps',dim:1}); ok(!/\\d/.test(txt)&&/팬 여론 약간 좋아짐/.test(txt)&&/언론 논조 꽤 나빠짐/.test(txt)&&/구단주 신뢰 조금 좋아짐/.test(txt)&&/감독 관계 꽤 나빠짐/.test(txt)&&txt.includes(p.name)&&/되풀이/.test(txt),'단계 말 '+txt);
+  ok(/크게/.test(ivFxText({fan:6}))&&ivFxWho({fx:ivFx(1,0,{own:1,mgr:2,team:1})})==='팬·구단주·선수단·감독','영향 대상 표시 '+ivFxWho({fx:ivFx(1,0,{own:1,mgr:2,team:1})}));
+  G.mgr[me]=mkInterim(); const g=say('지지',ivFx(0,1,{mgr:5})); ok(g.noMgr&&!/감독 관계/.test(ivFxText(g)),'감독대행인데 감독 관계 효과를 보여 줌');
+  ok(__rngCalls()===r0,'답 효과가 주 난수를 씀'); });
+T('[12-16 인터뷰] 옛 저장: 진행 중인 예전 형식 인터뷰(시즌 결산)는 그대로 이어서 답하고, 새 필드 없이도 열리며 마이그레이션이 필요 없다',()=>{
+  fresh(); simTo(()=>period()==='season'&&G.day>=G.cal.open+5); delete G.ivTn; delete G.ivApp; delete G.ivGmHire; const rp=pressInit()[0];
+  const o=(tone,t,fx)=>({tone,t,fx}); G.iv={id:(G.ivSeq=(G.ivSeq||0)+1),k:'season_end',d:{},outlet:rp.outlet,rep:rp.name,repId:rp.id,qs:[{q:'올 시즌을 평가해 주시죠.',opts:[o('만족','"선수들이 정말 잘해 줬습니다."',{fan:2,press:0,team:3}),o('반성','"제 책임입니다."',{fan:1,press:2}),o('비판','"기대에 못 미친 선수들이 있었습니다."',{fan:-1,press:-1,team:-3})]},{q:'감독의 거취는요?',opts:[o('재신임','"내년에도 함께 갑니다."',{fan:0,press:1,mgr:6}),o('검토','"원점에서 검토하겠습니다."',{fan:0,press:1,mgr:-6}),o('노코멘트','"없습니다."',{fan:0,press:-1,mgr:-2})]}],i:1,ans:[{q:'올 시즌을 평가해 주시죠.',a:'"선수들이 정말 잘해 줬습니다."',tone:'만족',fx:{fan:2,press:0,team:3},outlet:rp.outlet,rep:rp.name}],exp:G.day+3,done:false,day:G.day};
+  const v=G.iv; ok(ivFxText(v.ans[0].fx)&&!/\\d/.test(ivFxText(v.ans[0].fx))&&ivFxWho(v.qs[1].opts[0])==='언론·감독','예전 답 효과 표시');
+  const r0=__rngCalls(); ok(ivAnswer(0)&&v.done&&v.ans.length===2&&__rngCalls()===r0,'예전 인터뷰가 이어서 끝나지 않음'); ok(Array.isArray(G.ivTn)&&G.ivTn.length===1,'답 기록이 생기지 않음');
+  ok(!G.ivGmHire&&!G.ivApp,'예전 결산 인터뷰가 취임 기록을 남김'); const day=G.day; G.ivNewsQ=G.ivNewsQ||[]; ok(G.ivNewsQ.some(x=>x.k==='season_end'&&x.day===day+1),'기사 예약'); });
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
