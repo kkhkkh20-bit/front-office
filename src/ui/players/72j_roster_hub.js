@@ -6,7 +6,7 @@
  - Download: title screen -> the roster-mode library (rsAddFile) and its preview -> new game; editor -> patchOpenFile -> 패치 적용 on this save.
  - Any network failure only shows a message; file export/import never depends on the hub. */
 const HUB_MAX=20*1024*1024, HUB_COVER_MAX=160*1024;
-const HUB_TAGS=[['real','실제 기반'],['fiction','가상'],['fantasy','판타지']];
+const HUB_TAGS=[['fiction','가상'],['fantasy','판타지']]; /* owner 12-16: no '실제 기반' category (old posts keep tag 'real' on the server, shown without a tag) */
 const HUB_REASONS=[['photo','사진 문제'],['name','이름 문제'],['offensive','불쾌한 내용'],['broken','파일 오류'],['other','기타']];
 const HUB_NOTICE='누구나 받을 수 있는 공개 파일입니다. 직접 만들었거나 공유할 권리를 가진 이름·기록·사진·로고만 올려 주세요. 게임은 실제 선수 자료를 제공하지 않습니다.';
 const HUB_HELP='로스터 공유소: 다른 유저가 만든 로스터(.fopatch)를 받아 새 게임을 시작하거나 지금 게임에 적용합니다. 받기 수가 많은 순(인기순)이나 올린 순(새 로스터)으로 보고, 제목이나 공유 코드로 찾습니다. 링크 복사로 전달하면 받은 사람이 시작 화면에서 ‘공유 로스터 보기’를 눌러 찾습니다. 코드 복사로도 전달할 수 있습니다. 공유소에 올리기는 에디터 › 파일 받기 또는 새 게임 › 로스터 모드에서 고른 로스터로 합니다. 파일은 20MB까지, 하루 5개까지 올릴 수 있습니다. 올린 사람은 닉네임만 보입니다. 신고가 3번 모이면 운영자가 확인할 때까지 목록에서 숨깁니다.\n\n'+HUB_NOTICE;
@@ -218,7 +218,7 @@ function hubItem(it,mine){
   const meta=[esc(it.author),it.season?it.season+'시즌':'',`구단 ${it.clubs}`,`선수 ${it.players}`,`사진 ${it.photos}`,`받기 ${it.downloads}`,hubDay(it.created),hubMB(it.bytes)].filter(Boolean).join(' · ');
   const rep=s.rep===it.id?`<div class="hub-rep" role="group" aria-label="신고 이유">${HUB_REASONS.map(([k,l])=>`<button class="btn" data-a="hubReport" data-v="${esc(it.id)}:${k}">${l}</button>`).join('')}<button class="btn" data-a="hubRepAsk" data-v="">취소</button></div>`:'';
   if(!hubClassic)return hubEasyItem(it,mine,state,rep);
-  return `<li class="hub-it"><span class="hub-cv">${hubCover(it)}</span><div class="hub-tx">${hubPostTitle(it)}<span class="hub-tag">${esc(hubTag(it.tag))}</span>${hubBalBadge(it)}${state}
+  return `<li class="hub-it"><span class="hub-cv">${hubCover(it)}</span><div class="hub-tx">${hubPostTitle(it)}${hubTag(it.tag)?`<span class="hub-tag">${esc(hubTag(it.tag))}</span>`:""}${hubBalBadge(it)}${state}
     <span class="hub-m">${meta}</span>${it.desc?`<span class="hub-d">${esc(it.desc)}</span>`:''}</div>
     <div class="hub-act">${!it.state||it.state==='shown'?`<button class="btn primary" data-a="hubGet" data-v="${esc(it.id)}"${s.getting?' disabled':''}>${s.getting===it.id?'받는 중':'받기'}</button><button class="btn" data-a="hubCopy" data-v="${esc(it.id)}">코드 복사</button>${hubInviteAddress(it.id)?`<button class="btn" data-a="hubLink" data-v="${esc(it.id)}">링크 복사</button>`:''}`:''}${mine?`<button class="btn" data-a="hubDel" data-v="${esc(it.id)}">${s.delAsk===it.id?'정말 지우기':'지우기'}</button>`:`<button class="btn" data-a="hubRepAsk" data-v="${esc(it.id)}">신고</button>`}</div>${rep}</li>`;
 }
@@ -351,7 +351,7 @@ async function hubPublish(){
   const title=String(f.title||'').trim();
   if([...title].length<2)return hubFormSay('제목을 2자 이상 적어 주세요.',true);
   if([...f.desc].length>3000)return hubFormSay('본문은 3,000자까지 입력할 수 있습니다.',true);
-  if(!f.tag)return hubFormSay('분류(실제 기반·가상·판타지)를 골라 주세요.',true);
+  if(!f.tag)return hubFormSay('분류(가상·판타지)를 골라 주세요.',true);
   if(!f.ack)return hubFormSay('올리기 전에 안내를 확인하고 체크해 주세요.',true);
   f.busy=true; hubFormSay('로스터 파일을 묶는 중입니다.');
   try{
