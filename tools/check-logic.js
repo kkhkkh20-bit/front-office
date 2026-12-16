@@ -27361,7 +27361,9 @@ T('[로스터 공유소 12-13] 전력 비교(rosterBal)는 난수·저장을 건
   const all=rosterBal(g); ok(rosterBalTag(all,b)==='fantasy'&&rosterBalTag(all)==='fantasy','리그 전체 강화 '+JSON.stringify(all));
   ok(rosterBal({teams:[],players:{}})===null&&rosterBalTag(null)==='','빈 리그');
   ok(editedBlock()==='','준비: 편집 안 한 저장');
-  markEdited('patch'); ok(isEdited()&&G.edited.k.join()==='patch'&&editedBlock()===EDITED_PATCH_MSG&&EDITED_PATCH_MSG.endsWith('니다.')&&!EDITED_PATCH_MSG.includes(String.fromCharCode(10)),'패치 시작 표시·한 줄 사유 '+editedBlock());
+  /* old->new (owner 12-16, roster hub stage 2): a .fopatch start alone no longer blocks; the deck rules decide (rsElig, [12-16 래더 자격]). Editing after the start seal still gives the patch reason, also after a reload */
+  markEdited('patch'); edSealSet(G); ok(isEdited()&&G.edited.k.join()==='patch'&&editedBlock()===''&&rsElig()&&rsElig().ok,'패치 시작 표시·기본 리그 덱은 규칙 통과 '+rsEligWhy());
+  markEdited('rating'); ok(editedBlock()===EDITED_PATCH_MSG&&EDITED_PATCH_MSG.endsWith('니다.')&&!EDITED_PATCH_MSG.includes(String.fromCharCode(10)),'시작 뒤 편집은 패치 사유·한 줄 '+editedBlock());
   ok(typeof ulSetDeck==='function'?ulSetDeck({})===EDITED_PATCH_MSG:true,'래더 등록이 막히지 않음');
   rdgStamp(G); G=JSON.parse(JSON.stringify(G)); worldReset(); migrateDraft(); ok(editedBlock()===EDITED_PATCH_MSG,'저장·불러오기 뒤 사라짐');
   const g2=JSON.parse(s0); markEdited('rating',g2); ok(editedBlock(g2)===EDITED_MSG,'에디터 편집 사유가 바뀜');
@@ -40536,6 +40538,71 @@ T('[로스터 구단주 12-16] 기존 게임의 구단주 사진은 소속과 �
   ok(!patchApply(next).err&&!G.cimg[k]&&!rsLiveUndo({base:G,after:exlStateKey(),delta:next.delta}).err&&G.cimg[k]===alt,'교체 및 복구');
   data.sheets.구단[1][2]+='가';
   ok(!rsLivePreview(data,{replace:true}).delta.length,'다른 구단주 제외');
+});
+/* [12-16 래더 자격] roster hub stage 2 (owner 12-13 -> 12-16): roster-file starts join the ladder / Front Cup by deck rules (22d_edited rsElig, core cupElig) */
+const LE1216_start=()=>{ fresh(); markEdited('rating'); markEdited('patch'); edSealSet(G); };
+const LE1216_dom=()=>Object.values(G.players).filter(p=>p.team===G.user&&!p.foreign&&!p.ys&&p.r);
+T('[12-16 래더 자격] 기본 세계 구단은 모두 규칙을 통과하고, 일반 게임은 규칙을 보지 않으며, 규칙 계산은 저장·주 난수를 바꾸지 않는다',()=>{ fresh(); const C=FrontOfficeCore;
+  ok(C.CUP_ELIG.top===26&&C.CUP_ELIG.ovr===58,'기준값 '+JSON.stringify(C.CUP_ELIG));
+  for(const t of G.teams){ const e=cupEntryNow({tid:t.id}); ok(e&&e.P.length>=20,'덱 없음 '+t.id); const ci=capInfo(t.id);
+    const c=C.cupElig(e,{pay:{pay:ci.pay,cap:ci.cap},club:{n:rosterN(t.id),max:ROSTER_MAX}});
+    ok(c.ok&&c.rows.length===4,tfull(t)+' 기본 구단이 규칙에 걸림 '+c.errors.join(' / '));
+    ok(C.cupAnomaly(C.ulSlim(e),{rs:true,strict:false}).ok,tfull(t)+' 서버 검사에서 걸림'); }
+  ok(!rosterStartOf(G)&&rsElig()===null&&rsEligWhy()===''&&editedBlock()==='','일반 게임에 규칙 검사');
+  LE1216_start(); const s0=JSON.stringify(G), c0=__rngCalls(), r0=__rngState();
+  const c=rsElig(); ok(c&&c.ok&&rsEligWhy()===''&&editedBlock()==='','로스터 시작 기본 덱 '+rsEligWhy());
+  ok(JSON.stringify(G)===s0&&__rngCalls()===c0&&__rngState()===r0,'규칙 계산이 저장 또는 주 난수를 바꿈');
+});
+T('[12-16 래더 자격] 로스터 파일로 시작한 게임은 1군 평균 OVR 초과·연봉 초과·인원 위반이 각각 지금 값과 기준 값을 담은 사유로 막히고, 서버도 같은 규칙으로 거절한다',()=>{ const C=FrontOfficeCore;
+  LE1216_start(); ok(ulSetDeck(cupEntryNow({}),'now')===''&&uld().deck,'규칙 안 덱 등록 실패 '+ulSetDeck(cupEntryNow({}),'now'));
+  /* 1) OVR: every 1군 player +14 (cap 80) */
+  for(const p of Object.values(G.players))if(p.team===G.user&&p.r)for(const k in p.r)if(typeof p.r[k]==='number'&&k!=='vit')p.r[k]=Math.min(80,p.r[k]+14);
+  let c=rsElig(), e=cupEntryNow({}); ok(c&&!c.ok&&c.fails.length===1&&c.fails[0].k==='ovr'&&c.fails[0].now>58&&c.fails[0].lim===58,'OVR 초과가 아님 '+JSON.stringify(c&&c.fails));
+  let why=rsEligWhy(); ok(why.startsWith(ELIG_HEAD)&&why.includes('1군 평균 OVR '+c.fails[0].now.toFixed(1)+'(기준 58 이하)'),'OVR 사유 '+why);
+  ok(ulSetDeck(e,'now')===why,'OVR 초과 덱이 등록됨');
+  const an=C.cupAnomaly(C.ulSlim(e),{rs:true,strict:false}); ok(an.code==='roster_rule'&&an.errors[0].includes('1군 평균 OVR'),'서버가 받음 '+JSON.stringify(an));
+  ok(C.cupAnomaly(C.ulSlim(e),{strict:false}).ok,'일반 게임 덱까지 거절(래더 자유 규칙 위반)');
+  const ce=JSON.parse(JSON.stringify(e)); ce.rs=1; ok(C.cupAnomaly(ce,{}).code==='roster_rule','대회 엔트리 rs 표시를 보지 않음');
+  /* 2) pay: domestic salaries over the cap */
+  LE1216_start(); const ci0=capInfo(G.user); const L=LE1216_dom().sort((a,b)=>b.sal-a.sal).slice(0,8), add=Math.ceil((ci0.cap-ci0.pay)/8)+500;
+  for(const p of L){ p.sal+=add; delete p.extNext; if(p.newSal!=null)p.newSal+=add; } apDirty(); G.mvN=(G.mvN||0)+1;
+  const ci=capInfo(G.user); ok(ci.pay>ci.cap,'준비 실패: 연봉이 상한 안 '+ci.pay+'/'+ci.cap);
+  c=rsElig(); ok(c&&!c.ok&&c.fails.some(r=>r.k==='pay'&&r.now===ci.pay&&r.lim===ci.cap),'연봉 초과가 아님 '+JSON.stringify(c&&c.fails));
+  why=rsEligWhy(); ok(why.includes('연봉 '+C.cupWon(ci.pay)+'(샐러리캡 '+C.cupWon(ci.cap)+' 이하)'),'연봉 사유 '+why);
+  ok(ulSetDeck(cupEntryNow({}),'now')===why,'연봉 초과 덱이 등록됨');
+  /* 3) size: a 1군 deck under 20, and registered players over the league limit */
+  LE1216_start(); e=cupEntryNow({}); const small={...e,P:e.P.slice(0,19)};
+  c=rsElig(small); ok(c&&!c.ok&&c.fails.some(r=>r.k==='size'&&r.now===19),'1군 인원 위반이 아님 '+JSON.stringify(c&&c.fails));
+  ok(C.cupElig(small).fails.some(r=>r.k==='size')&&C.cupAnomaly(small,{rs:true}).code==='roster_rule','서버 인원 규칙');
+  const base=LE1216_dom().find(p=>!p.isP); let id=Math.max(...Object.keys(G.players).map(Number))+1; const need=ROSTER_MAX-rosterN(G.user)+1;
+  for(let i=0;i<need;i++){ const q=JSON.parse(JSON.stringify(base)); q.id=id; q.name=base.name+i; q.r={...q.r,con:25,pow:25,eye:25,spd:25,def:25}; q.sal=30; delete q.e1; G.players[id++]=q; } apDirty(); G.mvN=(G.mvN||0)+1;
+  ok(rosterN(G.user)===ROSTER_MAX+1,'준비 실패: 정식 선수 '+rosterN(G.user));
+  c=rsElig(); ok(c&&!c.ok&&c.fails.some(r=>r.k==='club'&&r.now===ROSTER_MAX+1&&r.lim===ROSTER_MAX),'정식 선수 초과가 아님 '+JSON.stringify(c&&c.fails));
+  ok(rsEligWhy().includes('정식 선수 '+(ROSTER_MAX+1)+'명('+ROSTER_MAX+'명 이하)'),'인원 사유 '+rsEligWhy());
+});
+T('[12-16 래더 자격] 공유 로스터(로스터 모드·원본 표시)로 시작해도 규칙을 지키면 래더 등록과 대회 신청 검사를 통과하고, 시작 뒤 능력 편집·게임 밖 수정은 계속 막는다. 이름만 바꾸면 열린 채로 남는다',()=>{ const C=FrontOfficeCore;
+  fresh(); G.rosterSet={y:G.year,title:'공유 로스터',author:'검수',clubs:[],origin:true}; markEdited('player'); markEdited('patch'); edSealSet(G);
+  ok(rosterStartOf(G)&&!editorUsed()&&editedBlock()===''&&rsEligWhy()==='','공유 로스터 시작이 막힘 '+editedBlock()+rsEligWhy());
+  ok(ulSetDeck(cupEntryNow({}),'now')==='','공유 로스터 덱 등록 실패');
+  const e=cupEntryNow({}); ok(C.cupAnomaly(e,{rs:true}).ok||C.cupAnomaly(e,{rs:true}).code!=='roster_rule','대회 서버가 규칙 안 덱을 거절');
+  const p=Object.values(G.players).find(q=>q.team===G.user&&!q.isP); const n0=G.edited.n;
+  ok(!setPlayerName(p.id,'김검수')&&G.edited.n===n0&&editedBlock()==='','이름 바꾸기가 참가를 막음');
+  const r=edrPlayer(p.id,{r:{con:p.r.con>=50?30:70}}); ok(!r.err&&G.edited.n>n0&&editorUsed()&&editedBlock()===EDITED_PATCH_MSG&&rsElig()===null,'시작 뒤 능력 편집이 막히지 않음 '+r.err+editedBlock());
+  ok(ulSetDeck(cupEntryNow({}),'now')===EDITED_PATCH_MSG,'편집 뒤 래더 등록');
+  fresh(); G.rosterSet={y:G.year,clubs:[]}; edSealSet(G); ok(G.edSeal===0&&editedBlock()===''&&rsElig()&&rsElig().ok,'편집 없는 로스터 시작');
+  markEdited('external'); ok(editedBlock()===EDITED_PATCH_MSG,'게임 밖에서 고친 저장이 열림');
+});
+T('[12-16 래더 자격] 예전 로스터 파일 저장 변환: 파일 적용일의 편집만 있으면 봉인하고, 뒤 날짜 편집·게임 밖 수정·일반 게임은 그대로이며, 두 번 불러도 같고 주 난수를 쓰지 않는다',()=>{
+  fresh(); const d0=G.day; markEdited('rating'); edrLog('rating','파일 적용'); markEdited('patch'); delete G.edSeal;
+  ok(editedBlock()===EDITED_PATCH_MSG,'봉인 전 예전 저장은 그대로 막혀야 함');
+  G=JSON.parse(JSON.stringify(G)); worldReset(); const r0=__rngState(), c0=__rngCalls(); editedMigrate(G);
+  ok(G.edSeal===G.edited.n&&editedBlock()===''&&rsElig()&&rsElig().ok,'파일 적용일 편집만 있는 예전 저장이 열리지 않음 '+G.edSeal);
+  const j=JSON.stringify(G); editedMigrate(G); ok(JSON.stringify(G)===j&&__rngState()===r0&&__rngCalls()===c0,'변환이 멱등이 아니거나 주 난수를 씀');
+  G=JSON.parse(j); worldReset(); migrateDraft(); ok(G.edSeal===JSON.parse(j).edSeal&&editedBlock()==='','불러오기 뒤 봉인 변함');
+  fresh(); markEdited('rating'); edrLog('rating','파일 적용'); markEdited('patch'); G.day=d0+3; edrLog('rating','에디터'); markEdited('rating'); delete G.edSeal; G.day=d0;
+  G=JSON.parse(JSON.stringify(G)); worldReset(); migrateDraft(); ok(G.edSeal===-1&&editedBlock()===EDITED_PATCH_MSG,'뒤 날짜 편집이 봉인됨 '+G.edSeal);
+  fresh(); markEdited('patch'); markEdited('external'); delete G.edSeal; editedMigrate(G); ok(G.edSeal===-1&&editedBlock()===EDITED_PATCH_MSG,'게임 밖 수정이 봉인됨');
+  fresh(); markEdited('rating'); const j2=JSON.stringify(G); editedMigrate(G); ok(JSON.stringify(G)===j2&&G.edSeal===undefined&&editedBlock()===EDITED_MSG,'일반 게임 편집 저장이 바뀜');
 });
 `;
 async function main(){

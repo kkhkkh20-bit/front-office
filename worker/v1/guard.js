@@ -9,11 +9,12 @@ export const GUARD_MSG = {
   bad_rating: '능력치가 게임 범위를 벗어난 덱입니다.',
   bad_ovr: '게임에서 나올 수 없는 전력 분포의 덱입니다.',
   bad_pay: '연봉 기록이 선수 명단과 맞지 않는 덱입니다.',
+  roster_rule: '로스터 파일로 시작한 게임의 참가 규칙(1군 평균 OVR·인원)을 넘는 덱입니다.', /* owner 12-16: rs decks only, cupElig */
 };
 export const guardStatus = a => a && a.code === 'edited' ? 403 : 400;
 /* e: 받은 엔트리(ulSlim 뒤), b: 요청 본문(위쪽 edited 표시). 통과면 null, 아니면 {code, errors, n} */
 export function deckGuard(e, b, where, who) {
-  const a = cupAnomaly(e, { edited: !!(b && b.edited), strict: where === 'cup' }); if (a.ok) return null;
+  const a = cupAnomaly(e, { edited: !!(b && b.edited), strict: where === 'cup', rs: !!(b && b.rs) }); /* rs: roster-file start (body or entry), owner 12-16 */ if (a.ok) return null;
   try { console.warn('[deck_reject] ' + JSON.stringify({ where: where || '', who: String(who || '').slice(0, 24), code: a.code, n: a.n, msg: a.errors[0] || '' })); } catch (x) {}
   return a;
 }
