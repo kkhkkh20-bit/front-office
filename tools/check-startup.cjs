@@ -86,6 +86,15 @@ async function checkLoading(page, state) {
     await page.goto(server.url);
     const newGame = page.locator('.fb-menu [data-v="mode"]');
     await newGame.waitFor();
+    // Old → new (12-16 funnel): a first visit gets no update popup and every
+    // note is recorded as seen. A player who missed the two newest still sees them.
+    await page.waitForTimeout(300);
+    assert.equal(await page.locator('.tpn-w').count(), 0, 'first visit must not open the update popup');
+    const seen = await page.evaluate(() => JSON.parse(localStorage.getItem('fronttime-patch-seen') || '[]'));
+    assert.ok(seen.length > 10, 'first visit records every note as seen');
+    await page.evaluate(ids => localStorage.setItem('fronttime-patch-seen', JSON.stringify(ids.slice(2))), seen);
+    await page.reload();
+    await newGame.waitFor();
     const news = page.getByRole('dialog', {name:'업데이트 소식'});
     await news.waitFor();
     await page.keyboard.press('Tab');
@@ -106,7 +115,11 @@ async function checkLoading(page, state) {
     await checkTitle(page, 'tsGo');
     assert.equal(await page.evaluate(() => localStorage.getItem('fronttime-title-view')), null);
     await page.keyboard.press('Tab');
+    // old→new (12-16 main menu): 로스터 모드 sits between 새 게임 and 불러오기.
+    assert.equal(await page.evaluate(() => document.activeElement.dataset.a), 'rsMain');
+    await page.keyboard.press('Tab');
     assert.equal(await page.evaluate(() => document.activeElement.dataset.v), 'slots');
+    await page.keyboard.press('Shift+Tab');
     await page.keyboard.press('Shift+Tab');
     assert.ok(await newGame.evaluate(b => b === document.activeElement));
     const checkLegacy = async (p,id,action) => {

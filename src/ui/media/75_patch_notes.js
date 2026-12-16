@@ -4432,7 +4432,7 @@ const pnDay=id=>(/^(\d{4}-\d{2}-\d{2})/.exec(id||'')||[])[1]||'';
 function patchSeenSet(){ const s=patchSeen()||UI.patchSeenMem||''; if(!s)return null; if(s[0]==='['){ try{ return new Set(JSON.parse(s)); }catch(e){ return null; } } const d=pnDay(s); return new Set(PATCH.filter(x=>x.id===s||(d&&pnDay(x.id)&&pnDay(x.id)<d)).map(x=>x.id)); }
 function patchIsNew(x){ const S=patchSeenSet(); return !!S&&!S.has(x.id); }
 function patchMark(){ const v=JSON.stringify(PATCH.map(x=>x.id)); try{ localStorage.setItem(PATCH_KEY,v); }catch(e){} UI.patchSeenMem=v; }
-function patchUnseen(){ const S=patchSeenSet(); return S?PATCH.filter(x=>!S.has(x.id)):PATCH.slice(0,2); }
+function patchUnseen(){ const S=patchSeenSet(); if(S)return PATCH.filter(x=>!S.has(x.id)); if(!G&&!(typeof anySave==='function'&&anySave())){ patchMark(); return []; } return PATCH.slice(0,2); } /* first visit (no record, no game, no save): nothing to show, every note is recorded as seen (GA4 12-16, same rule as the website title) */
 /* 업데이트 한 건: 제목·날짜 머리줄, 항목은 문장 앞부분(첫 쉼표·마침표 전)을 굵게 해 훑어보기 쉽게. 오래된 것은 접어 둔다 */
 /* picture items (owner 12-12): {img,t,w,h}. WebP, width <= 720px, <= 80KB, under assets/pn/<patch id>/ (site files, never inlined).
    The <img> exists only while a notice is open and is loading=lazy, so pictures never add to the first load; w/h reserve the space. */
@@ -4446,7 +4446,7 @@ function pnBody(x){ return `<ul class="pn-l">${x.items.map(t=>`<li>${pnItem(t)}<
 document.addEventListener('toggle',e=>{ const d=e.target; if(!d||!d.matches)return; if(d.matches('details.pn-past'))UI.pnPastOn=d.open;
   else if(d.matches('details.pn-old')){ const id=d.dataset.pn, x=PATCH.find(y=>y.id===id); (UI.pnPast=UI.pnPast||{})[id]=d.open; if(d.open&&x&&!d.querySelector('.pn-l'))d.insertAdjacentHTML('beforeend',pnBody(x)); } },true);
 /* 게임 화면에서 한 번 띄우는 공지(자동화 점검에서는 UI.patchTest일 때만) */
-/* owner 12-04: the start screen (before a save is picked) shows unseen updates once too; first visit (no record) sees the newest 2. In-game the popup still waits for the first-season guide */
+/* owner 12-04: the start screen (before a save is picked) shows unseen updates once too; first visit (no record, no save) sees none since 12-16, a save without a record sees the newest 2. In-game the popup still waits for the first-season guide */
 function patchPopTitle(){ if(!PATCH.length||UI.patchClosed)return ''; if(navigator.webdriver&&!UI.patchTest)return ''; return patchPopHtml(); }
 function patchPop(){ if(!G||UI.title||!PATCH.length)return ''; if(navigator.webdriver&&!UI.patchTest)return ''; if(UI.patchClosed)return ''; if(G.tut&&!G.tut.done&&!UI.pnAfterUpd)return ''; /* onboarding first (Codex play review 12-02): the update popup waits until the first-season guide is done */ return patchPopHtml(); }
 function patchPopHtml(){ let L=patchUnseen(); if(!L.length&&UI.pnAfterUpd)L=PATCH.slice(0,1); if(!L.length)return '';

@@ -90,8 +90,8 @@ function teleCard(){ if(!TELE.ph&&!TELE.ga)return ''; const on=teleOn();
   return `<section class="card"><div class="row between"><h2 class="sec">플레이 기록</h2><button class="btn small" data-a="teleTog">${on?'끄기':'켜기'}</button></div><p class="small muted">${telePrivacyTxt()} 지금: <b>${on?'켜짐':'꺼짐'}</b></p></section>`; }
 Object.assign(A,{ inappGo(v){ const k=inappKind(); try{ teleEv('inapp_notice_click',{app:k,act:v,os:inappOs()}); }catch(e){}
     if(v==='close'){ UI.inappX=true; try{ sessionStorage.setItem('fo_inapp_x','1'); }catch(e){} render(); return; }
-    if(v==='chrome'){ const u=inappIntent(); if(u)setTimeout(()=>{ location.href=u; },60); return; } /* 기록이 나간 뒤 이동(intent 링크는 Chrome을 연다) */
-    if(v==='copy'){ let u=''; try{ u=location.href.split('#')[0]; }catch(e){} inappCopy(u).then(ok=>toast(ok?'게임 주소를 복사했습니다. Safari나 Chrome 주소창에 붙여 넣어 열어 주세요.':`복사하지 못했습니다. 주소를 직접 입력해 주세요: ${u}`)); } },
+    if(v==='chrome'||v==='safari'){ const u=inappOpenURL(k,inappOs()); if(u)setTimeout(()=>{ location.href=u; },60); return; } /* 기록이 나간 뒤 이동(intent·카카오톡 외부 열기 링크) */
+    if(v==='copy'){ let u=''; try{ u=location.href.split('#')[0]; }catch(e){} inappCopy(u).then(ok=>toast(ok?(inappOs()==='ios'?INAPP_COPIED:'게임 주소를 복사했습니다. Chrome 주소창에 붙여 넣어 열어 주세요.'):`복사하지 못했습니다. 주소를 직접 입력해 주세요: ${u}`)); } },
   licShow(){ UI.licOpen=!UI.licOpen; render(); }, teleTog(){ const m=meta(); m.tele=!teleOn(); setMeta(m); try{ if(!m.tele&&window.posthog&&window.posthog.opt_out_capturing)window.posthog.opt_out_capturing(); }catch(e){} render(); } });
 /* 부팅 뒤 걸어 둔다(다른 파일의 함수가 모두 정의된 다음) */
 setTimeout(()=>{ try{ if(TELE.ph||TELE.ga)teleHooks(); }catch(e){} },0);

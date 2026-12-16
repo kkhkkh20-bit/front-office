@@ -25315,19 +25315,25 @@ T('[계약 창 12-12] 신인·외국인 계약 창의 약속은 계약이 생긴
   const f=Object.values(G.players).find(q=>q.team==null&&!q.isP); ctwPendSet(f.id,'fm',{pt:1}); ctwPendDaily(); ok(G.ctwPend&&G.ctwPend[f.id]&&!f.cprom,'계약 전에는 시작하지 않음');
   f.team=G.teams.find(x=>x.id!==G.user).id; ctwPendDaily(); ok(!(G.ctwPend&&G.ctwPend[f.id])&&!f.cprom,'다른 구단과 계약하면 버림'); f.team=null;
   ctwPendSet(f.id,'fm',{}); ok(!(G.ctwPend&&G.ctwPend[f.id]),'빈 약속은 저장 안 함'); });
-T('[패치 12-12] 패치 id는 중복이 없고, 첫 화면 업데이트 창은 게임과 같은 본 기록 규칙(기록 없음 최신 2건, 옛 단일 id는 그날까지 본 것으로)을 쓴다',()=>{
+T('[패치 12-12] 패치 id는 중복이 없고, 첫 화면 업데이트 창은 게임과 같은 본 기록 규칙(첫 방문은 창 없이 모두 본 것으로, 저장만 있고 기록이 없으면 최신 2건, 옛 단일 id는 그날까지 본 것으로)을 쓴다',()=>{
   const src=globalThis.__src1205k('src/ui/media/75_patch_notes.js'), body=src.split('const PATCH=[')[1].split('\\n];')[0];
   const ids=[...body.matchAll(/\\{id:'([^']+)',d:'/g)].map(m=>m[1]), dup=ids.filter((x,i)=>ids.indexOf(x)!==i&&x!=='2026-11-17-photo'); /* 11-17-photo: two different deployed notes share it; renaming one would re-show a month-old note to every player */
   ok(ids.length>10&&!dup.length,'중복 패치 id: '+dup.join(','));
   const {titlePatchNew}=globalThis.__siteTitle1212();
   const code=titlePatchNew(src);
-  const run=stored=>{ const store={}; if(stored!=null)store['fronttime-patch-seen']=stored; let html=null;
+  let last={};
+  const run=(stored,extra)=>{ const store=Object.assign({},extra); if(stored!=null)store['fronttime-patch-seen']=stored; let html=null; last=store;
     const el=()=>({className:'',innerHTML:'',textContent:'',querySelector:()=>({}),remove(){}});
     const doc={createElement:()=>{ const e=el(); return e; },head:{appendChild(){}},body:{appendChild(e){ html=e.innerHTML; }},addEventListener(){}};
     new Function('localStorage','document',code)({getItem:k=>k in store?store[k]:null,setItem(k,v){ store[k]=v; }},doc);
     return html==null?0:(html.match(/class="tpn-e"/g)||[]).length; };
-  ok(run(null)===2,'기록이 없으면 최신 2건: '+run(null));
-  ok(run('')===2,'빈 기록도 최신 2건');
+  /* old→new (12-16 funnel): a first visit (no record, no save) used to see the newest 2; now it sees no popup and every id is recorded as seen. A save without a record still sees the newest 2 */
+  ok(run(null)===0,'첫 방문(기록·저장 없음)은 창 없음: '+run(null));
+  ok(JSON.stringify(JSON.parse(last['fronttime-patch-seen']||'[]').sort())===JSON.stringify(ids.slice().sort()),'첫 방문은 모든 id를 본 것으로 조용히 기록');
+  ok(run('')===0,'빈 기록·저장 없음도 창 없음');
+  ok(run(null,{'danjang-v4-s3':'x'})===2,'저장이 있고 기록이 없으면 최신 2건');
+  ok(run('',{'danjang-meta':JSON.stringify({active:1,slots:{1:{name:'a',idb:true}}})})===2,'IndexedDB 저장 목록만 있어도 최신 2건');
+  ok(run(null,{'danjang-meta':JSON.stringify({slots:{}})})===0,'빈 저장 목록은 첫 방문');
   const newest=ids[0], d0=newest.slice(0,10), older=ids.find(x=>x.slice(0,10)<d0);
   const want=id=>Math.min(6,ids.slice(0,15).filter(x=>x!==id&&x.slice(0,10)>=id.slice(0,10)).length); /* game patchSeenSet: the stored id and strictly older dates are seen */
   for(const id of [newest,older]){ const n=run(id); ok(n===want(id),'옛 단일 id '+id+' 기록: '+n+'건, 기대 '+want(id)); }
@@ -41066,6 +41072,16 @@ T('[신생고와 단장 인맥] 창단·재창단 초기 부임, 단장 교류�
   ok(hsrClubs(s).some(c=>c.tid===tid&&c.reasons.some(x=>x.includes('단장 인맥'))),'담당 스카우트 소개');
   t.gm.id='replacement';ok(!hsdNetwork(s,tid),'후임 단장에게 인맥이 이전되지 않음');
   G.unemp.k='succession';ok(!hsdNetwork(s,prev)&&calls===__rngCalls(),'세대 교체 및 주 난수');
+});
+T('[패치 첫 방문 12-16] 게임 안 업데이트 창도 첫 방문(기록·게임·저장 없음)에는 비우고 모든 글을 본 것으로 기록하며, 게임이나 저장이 있으면 기록 없을 때 최신 2건',()=>{
+  const src=globalThis.__src1205k('src/ui/media/75_patch_notes.js'), p0=src.indexOf('const PATCH=['), a=src.indexOf('const PATCH_KEY='), b=src.indexOf('function pnItem(',a);
+  ok(p0>=0&&a>p0&&b>a,'패치 노트 원문 구간');
+  const make=(store,game,saved)=>new Function('localStorage','UI','G','anySave',src.slice(p0,a)+src.slice(a,b)+';return {patchUnseen,PATCH,PATCH_KEY};')({getItem:k=>k in store?store[k]:null,setItem(k,v){ store[k]=String(v); }},{},game,()=>saved);
+  let st={}; let M=make(st,null,false);
+  ok(M.patchUnseen().length===0,'첫 방문 창 없음'); ok(JSON.parse(st[M.PATCH_KEY]).length===M.PATCH.length,'첫 방문은 모든 글을 본 것으로 기록');
+  st={}; M=make(st,null,true); ok(M.patchUnseen().length===2&&!(M.PATCH_KEY in st),'저장이 있으면 최신 2건');
+  st={}; M=make(st,{year:2026},false); ok(M.patchUnseen().length===2,'게임 중이면 최신 2건');
+  st={[M.PATCH_KEY]:JSON.stringify(M.PATCH.slice(1).map(x=>x.id))}; M=make(st,null,false); ok(M.patchUnseen().length===1,'기록이 있으면 안 본 글만');
 });
 function ovgmFixture(){
   DEMO.on=false;buildWorld({lite:true});claimTeam(6);ovlInit();wpsMigrate();ovsWorldStart();
