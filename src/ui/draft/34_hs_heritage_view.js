@@ -4,12 +4,21 @@ function hs5PrestigeView(S){
   const prev=G.hs5?.years?.[last]?.prestige[n];
   const intake=G.hs5?.intake?.y===G.year?G.hs5.intake.schools[n]:null;
   const rows=HS5_PRESTIGE.map((label,i)=>{
-    const cur=bits[i+1], delta=prev?+(cur-prev[i+1]).toFixed(1):0;
+    const cur=bits[i+1]??0, delta=prev?+(cur-(prev[i+1]||0)).toFixed(1):0;
     return `<div class="fx-li"><b>${label}</b><span>${hs5Sign(cur)}${delta?` <small class="muted">(${hs5Sign(delta)})</small>`:''}</span></div>`;
   }).join('');
   const delta=prev?` · ${last}년 결산 대비 ${hs5Sign(bits[0]-prev[0])}`:'';
   const intakeText=intake?`<b>${intake[1].toFixed(1)}점</b> · ${intake[0]}명`:'올해 집계 기록 없음';
-  return csec('명성과 신입생',`<p>학교 명성 <b>${bits[0]}/100</b> · ${hsPrestigeLbl(bits[0])}${delta}</p>
+  const years=hsLineYears(S), tier=hsLineTier(S,bits[0]);
+  const next=tier===4?'최고 단계':hsLineLabels[tier+1]+'까지 '+Math.max(0,[45,58,70,80][tier]-bits[0])+'점'+(tier===3?' · 명문 성적 '+Math.max(0,5-years)+'시즌 필요':'');
+  return csec('명성과 신입생',`<p>학교 명성 <b>${bits[0]}/100</b> · ${hsLineLabel(S,bits[0])}${delta}</p>
+    <p class="small">${next} · 명문 성적 누적 ${years}시즌</p>
+    <details><summary>동문과 학교 전통이 주는 혜택</summary>
+      <p class="small">무명고 → 지역 강호 45 → 전국 강호 58 → 명문고 70 → 전통의 야구 명문 80점과 명문 성적 5시즌</p>
+      <p class="small">최근 1군 데뷔와 골든글러브·MVP, 미국 진출이 명성에 반영됩니다. 주전은 최근 3개 완료 시즌 중 한 시즌 300타석 또는 투수 80이닝·45경기 중 한 기준을 충족한 동문입니다.</p>
+      <p class="small">지난 명성 유지분을 뺀 결산 점수가 70점 이상이면 전통이 1점씩 남습니다. 최대 5점까지 쌓이고 결산 명성은 한 해에 최대 4점씩 하락합니다.</p>
+      <p class="small">현재 단계에서 지역 코치 후보 지도력 +${tier*2}, 후원 승인 확률 +${tier*2}%p (최대 95%). 용품 후원은 ${hsqWon(6+tier)}, 동문 후원은 ${hsqWon(5+tier*2)}부터입니다.</p>
+    </details>
     <p>올해 신입생 평균 ${intakeText} <small class="muted">(고교 능력 척도)</small></p>
     <p class="small muted">기본 32점에 항목별 점수를 더합니다.${prev?' 괄호는 지난 결산 대비 변화입니다.':''}</p>${rows}
     <p class="small muted keep">시즌 결산 뒤에는 학교 명성이 높을수록 같은 권역 신입생의 연고 학교로 선정될 가능성이 커집니다. 최종 진학 확률에는 학교 명성을 다시 더하지 않습니다.</p>`);

@@ -273,11 +273,11 @@ function amAskWhy(n,key,tid,pid){
   if(!G.schools?.[n]||hsDir()?.n!==n||userRole()!=='hs'||!G.unemp)return '맡고 있는 고교 야구부에서만 신청합니다.';
   return amSupportWhy(n,key,tid,pid);
 }
-function amAskPct(s,key,tid,pid){
+function amAskPct(s,key,tid,pid,baseOnly=false){
   if(!amLocalReach(s,tid))return 0;
   const rel=schRelPeek(s,tid);
   const priority=key==='grant'?Math.min(18,Math.max(0,60-(hsDir()?.bud??60))*.6):amMentor(s,tid,undefined,pid)?.alum?18:0;
-  return Math.round(clamp(40+rel*.48+priority,20,92));
+  return Math.round(clamp(40+rel*.48+priority+(baseOnly?0:hsdNetwork(s,tid)),20,92));
 }
 function amLocalAsk(n,key,tid,pid,student){
   const w=amAskWhy(n,key,tid,pid);
