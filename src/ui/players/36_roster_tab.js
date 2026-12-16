@@ -162,7 +162,7 @@ function rosterView(){
   }
   const other=rv==='table'?playersOf(tid).filter(p=>!!p.isP!==(seg==='pit')).map(twOther).filter(p=>p&&rline(p)):[];
   const f2all=(seg==='bat'?d.futB:d.futP).filter(vis); const sc=UI.rscope||'one';
-  if(sc==='two')groups=[['2군',f2all]]; else if(sc==='all')groups=groups.concat([['2군',f2all]]);
+  if(sc==='two')groups=[['2군',f2all]]; else if(sc==='ys')groups=[['육성',f2all.filter(p=>p.ys)]]; else if(sc==='all')groups=groups.concat([['2군',f2all]]); /* cafe 12-16: 육성 선수만 보기 */
   if(other.length)groups.push(['이도류 '+(seg==='pit'?'투구':'타격'),other]);
   const rq=''; const stf=UI.rstf||'all'; const keep=p=>vis(p)&&(!rq||p.name.includes(rq))&&rstHit(p,stf)&&(pf==='all'||(seg==='bat'?rposHit(p,pf):(pf==='SP'?isSPr(p):!isSPr(p))));
   groups=groups.map(([g,arr,f])=>[g,arr.filter(keep),f]);
@@ -186,7 +186,7 @@ function rosterView(){
     ${segT.replace('seg rseg','seg rseg rseg-cap')}
     <h2 class="sec" aria-label="${seg==='bat'?'야수':'투수'} 명단"></h2>
     <div class="roster-pager-slot" role="group" aria-label="명단 열 이동"><span class="roster-pager-label">열</span></div>
-    <div class="roster-tools">${filterBar({id:'roster',quick:fm?3:1,cls:'roster-fbar',groups:[{l:'범위',a:'rscope',cur:sc,def:'one',short:true,opts:[['one','1군'],['two','2군'],['all','전체']]},{l:seg==='bat'?'포지션':'유형',a:'rpos',cur:pf,def:'all',opts:posOpts},{l:'보기',a:'rviewMode',cur:rv==='table'?preferred:rv,def:preferred,opts:rosterLayoutOptions()},{l:'상태',a:'rstf',cur:stf,def:'all',opts:RST_OPTS},{l:'시즌',a:'rsea',cur:UI.rsea||'cur',def:'cur',opts:[['cur',`${statY()} 시즌`],...(statY()===G.year?RSEA_RECENT.map(([k,d,l])=>[k,l]):[]),['prev',`${statY()-1} 시즌`],['car','통산']]}],extra:`<div class="roster-filter-body"><span class="small muted roster-basis">${esc(basis)}</span></div>`})}${wide()?rEditBtn():''}</div>
+    <div class="roster-tools">${filterBar({id:'roster',quick:fm?3:1,cls:'roster-fbar',groups:[{l:'범위',a:'rscope',cur:sc,def:'one',short:true,opts:[['one','1군'],['two','2군'],['ys','육성'],['all','전체']]},{l:seg==='bat'?'포지션':'유형',a:'rpos',cur:pf,def:'all',opts:posOpts},{l:'보기',a:'rviewMode',cur:rv==='table'?preferred:rv,def:preferred,opts:rosterLayoutOptions()},{l:'상태',a:'rstf',cur:stf,def:'all',opts:RST_OPTS},{l:'시즌',a:'rsea',cur:UI.rsea||'cur',def:'cur',opts:[['cur',`${statY()} 시즌`],...(statY()===G.year?RSEA_RECENT.map(([k,d,l])=>[k,l]):[]),['prev',`${statY()-1} 시즌`],['car','통산']]}],extra:`<div class="roster-filter-body"><span class="small muted roster-basis">${esc(basis)}</span></div>`})}${wide()?rEditBtn():''}</div>
     ${customSeason?`<span class="roster-alt-season">${esc(basis)}</span>`:''}
     ${counts?counts.summary+rosterManage(pairAvailable&&!pair)+counts.detail:''}</div>${pair?`<div class="row rpair" role="group" aria-label="선수 비교">${rosterPairControls(pair)}</div>`:''}${body}${futLink}
     <p class="small muted">열 제목을 누르면 그 기준으로 정렬합니다(한 번 더 누르면 반대로). 종합은 현재 능력, 잠재력은 코치진·스카우트 평가입니다.${own?' 사기는 표정, 컨디션은 화살표(-5~+5), 피로는 막대(0~100)로 표시합니다.':' 다른 구단 선수의 잠재력·기분·피로는 알 수 없습니다.'} 주전과 타순은 감독이 정합니다.</p></section></div>`;
