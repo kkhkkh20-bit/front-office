@@ -114,3 +114,7 @@
 - [Easy delegation](delegate-defaults-1213.md) AI rules. Blocks 22→0 in 3×5 seasons. Same output.
 
 - [Scouting](HANDOFF.md#scout-lock-1212-ready)
+
+## swap-ys-1217-ready
+
+- 03_depth ysSwap (user ysSwapUser, AI aiYsUp) 정식↔육성 맞바꾸기. Test `12-17 정식 육성 교체`; UI check-ys-swap-ui-1217.cjs.

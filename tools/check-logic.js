@@ -43274,6 +43274,34 @@ T('[12-17 감독 보강 시장] 리그·외국인 시장에 조건을 채울 선
     mgrReqNeed=()=>({slot:'RP',v:0,rank:10}); const why2=mgrReqBlock('rp'); ok(!/채울 선수가 거의 없습니다/.test(why2),'후보가 있는데 시장 부족으로 막음: '+why2);
     mgrUnreal=()=>true; G.fa=null; const fm=G.fmarket; G.fmarket=[]; try{ const free=freeList().filter(rp).length; if(!free)ok(/채울 선수가 거의 없습니다/.test(mgrReqBlock('rp')),'다른 구단 핵심만 남았는데 조름'); } finally { G.fmarket=fm; }
   } finally { mgrReqNeed=nd; mgrUnreal=ui; } });
+T('[12-17 정식 육성 교체] 정식 로스터가 꽉 차도 육성선수 1명과 정식 선수 1명을 한 번에 맞바꾼다. 바꾼 뒤 정식·육성 인원이 한도 안이다',()=>{ fresh(); G.day=KD(6,1); const U=G.user;
+  const mk=(o)=>{ const q=newPlayer(Object.assign({age:24,base:25,pot:28,team:U,isP:false,pos:'LF'},o)); q.e1=false; q.injOut=0; q.mil={done:true}; q.joinY=G.year; delete q.faC; delete q.ext; delete q.extNext; return q; };
+  const c=mk({age:22,base:60,pot:70}); c.ys=true; const w=mk({age:31}); w.ys=false; w.sal=60; w.e1=true;
+  let k=0; while(!ysRoomFull(U,c)&&k++<120){ const q=mk({}); q.ys=false; q.sal=300; } worldReset(); ok(ysRoomFull(U,c),'준비: 정식 로스터가 꽉 차야 함 '+rosterN(U)+'/'+rosterProj(U));
+  const one=fromYS(c.id); ok(one===YS_FULL_WHY()&&c.ys,'준비: 단독 등록은 정원으로 막힘 '+one);
+  ok(ysSwapCands(c.id).includes(w),'맞바꿀 후보에 연봉 1억 이하 정식 선수가 없음'); ok(!ysSwapCands(c.id).some(q=>q.sal>100||q.ys||q.foreign),'후보에 육성 전환이 안 되는 선수가 섞임');
+  const n0=rosterN(U), p0=rosterProj(U), y0=ysN(U); const r=ysSwapUser(c.id,w.id);
+  ok(r==='','맞바꾸기 실패: '+r); ok(!c.ys&&w.ys,'두 선수 신분이 바뀌지 않음'); ok(!w.e1&&w.downDay===G.day,'내려간 선수가 1군 엔트리에 남음(단독 육성 전환과 같은 말소 규칙)');
+  ok(w.sal===Math.min(60,MIN_SAL)&&w.ysSal0===60,'육성 전환 연봉 규칙이 단독 전환과 다름 '+w.sal);
+  ok(rosterN(U)===n0&&rosterProj(U)===p0&&ysN(U)===y0,'인원이 바뀜: 정식 '+n0+'→'+rosterN(U)+' · 개막 '+p0+'→'+rosterProj(U)+' · 육성 '+y0+'→'+ysN(U));
+  ok(rosterN(U)<=ROSTER_MAX&&rosterProj(U)<=ROSTER_MAX&&ysN(U)<=Math.max(YS_MAX,y0),'바꾼 뒤 한도 초과');
+  const r2=ysSwapUser(c.id,w.id); ok(r2!==''&&!c.ys===true&&w.ys,'이미 바뀐 두 선수로 다시 바뀜 '+r2); });
+T('[12-17 정식 육성 교체] 육성으로 갈 수 없는 정식 선수나 등록 시기가 아니면 단독 이동과 같은 이유로 막는다',()=>{ fresh(); G.day=KD(6,1); const U=G.user;
+  const mk=(o)=>{ const q=newPlayer(Object.assign({age:24,base:25,pot:28,team:U,isP:false,pos:'LF'},o)); q.e1=false; q.injOut=0; q.mil={done:true}; q.joinY=G.year; delete q.faC; delete q.ext; delete q.extNext; return q; };
+  const c=mk({age:22,base:60,pot:70}); c.ys=true; const rich=mk({age:30}); rich.ys=false; rich.sal=500; const fa=mk({age:33}); fa.ys=false; fa.sal=80; fa.faC=true; const ex=mk({age:29}); ex.ys=false; ex.sal=90; ex.extNext={y:G.year+1}; const w=mk({age:31}); w.ys=false; w.sal=60;
+  let k=0; while(!ysRoomFull(U,c)&&k++<120){ const q=mk({}); q.ys=false; q.sal=300; } worldReset();
+  for(const q of [rich,fa,ex]){ const one=toYS(q.id); ok(one!==''&&!q.ys,'준비: 단독 육성 전환이 막혀야 함 '+q.name); const r=ysSwapUser(c.id,q.id); ok(r.includes(one)&&c.ys&&!q.ys,'단독 전환과 다른 이유이거나 바뀜: '+r+' / '+one); ok(!ysSwapCands(c.id).includes(q),'안 되는 선수가 후보에 보임'); }
+  const fr=Object.values(G.players).find(q=>q.team!==U&&q.team!=null&&!q.ys&&!q.foreign&&q.sal<=100); if(fr){ const r=ysSwapUser(c.id,fr.id); ok(r!==''&&c.ys&&fr.team!==U,'다른 구단 선수와 맞바꿈 '+r); }
+  G.day=KD(4,20); const one=fromYS(c.id); if(!ysOver()){ ok(/5월 1일/.test(one),'준비: 4월 단독 등록은 막힘 '+one); const r=ysSwapUser(c.id,w.id); ok(r.includes(one)&&c.ys&&!w.ys,'등록 시기 전 맞바꿈: '+r); }
+  G.day=KD(6,1); ok(ysSwapUser(c.id,w.id)===''&&!c.ys&&w.ys,'준비 확인: 조건이 맞으면 맞바꿈'); });
+T('[12-17 정식 육성 교체] AI 구단도 정원이 차 있으면 같은 맞바꾸기 함수(ysSwap)로 육성선수를 올린다',()=>{ fresh(); G.day=KD(6,1); const tid=G.teams.find(t=>t.id!==G.user).id;
+  for(const q of Object.values(G.players).filter(q=>q.team===tid))delete G.players[q.id];
+  for(let i=0;i<ROSTER_MAX;i++){ const q=newPlayer({age:24,base:25,pot:28,team:tid,isP:false,pos:'LF'}); q.ys=false; q.e1=false; q.injOut=0; q.mil={done:true}; q.joinY=G.year; q.sal=60; delete q.faC; delete q.ext; delete q.extNext; }
+  const c=newPlayer({age:23,base:75,pot:78,team:tid,isP:false,pos:'LF'}); c.ys=true; c.e1=false; c.injOut=0; c.joinY=G.year; c.mil={done:true}; worldReset(); ok(rosterN(tid)===ROSTER_MAX&&ysRoomFull(tid,c),'준비: AI 정원 꽉 참 '+rosterN(tid));
+  const o=ysSwap, calls=[]; let r; try{ ysSwap=function(t,u,d){ calls.push([t,u,d]); return o(t,u,d); }; r=aiYsUp(tid); } finally{ ysSwap=o; }
+  ok(calls.length===1&&calls[0][0]===tid&&calls[0][1]===c.id,'AI가 맞바꾸기 함수를 쓰지 않음 '+JSON.stringify(calls)); ok(r===1&&!c.ys,'AI 맞바꾸기 실패');
+  const d=G.players[calls[0][2]]; ok(d&&d.ys&&d.team===tid,'AI가 내린 선수가 육성이 아님'); ok(rosterN(tid)===ROSTER_MAX&&rosterProj(tid)<=ROSTER_MAX,'AI 정원 초과 '+rosterN(tid));
+  ysUnset(d); ysSet(c); for(const q of Object.values(G.players))if(q.team===tid&&!q.ys)q.sal=500; worldReset(); ok(ysRoomFull(tid,c),'준비: 다시 꽉 참'); ok(aiYsUp(tid)===0&&c.ys,'육성 전환이 안 되는 선수뿐인데 AI가 올림'); });
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;

@@ -246,7 +246,9 @@ function ysSet(p){ { const C=G.contract; if(C&&!C.done&&(C.ended||[]).includes(p
 function ysWinF(y,a,b,p){ const [w0,w1]=payWin(y); const s=Math.max(a,w0), e=Math.min(b,w1); if(e<=s)return 0; const m=p&&p.mil, mf=m&&(m.from??m.pf), mu=m&&(m.until||m.pu), sv=mf==null||!mu?0:Math.max(0,Math.min(e,mu)-Math.max(s,mf)); return clamp((e-s-sv)/(w1-w0),0,1); } /* 군 복무한 날은 원래 연봉도 0이라 보정에서 뺀다(payFrac와 같은 기준, 검수 11-09x) */
 function ysAdj(p,y,tid){ tid=tid??p.team; let v=0; const c=p.ysCut; if(c&&c.y===y&&(c.t??p.team)===tid&&(p.ys||p.team!==tid))v+=(c.s0-(c.low??p.sal))*ysWinF(y,-1e9,c.d,p); /* 방출돼도 전환 전 기간은 원래 연봉(검수 11-08) */
   for(const g of (p.ysGap||[]))if(g.y===y&&(g.t??tid)===tid)v-=(g.s0-g.s)*ysWinF(y,g.d0,g.d1,p); /* 육성으로 있던 기간은 깎인 연봉(정식 복귀 뒤에도, 검수 11-08) */ return v; }
-function toYS(id){ const p=G.players[id]; if(!p||p.team!==G.user||G.unemp||p.foreign||p.ys)return '대상이 아닙니다.'; if(!ysOk(p))return '연봉 1억 원 이하이고 FA·다년계약이 아닌 선수만 육성선수로 돌릴 수 있습니다.'; if(ysN(G.user)>=YS_MAX)return `육성선수는 ${YS_MAX}명까지입니다.`;
+/* one move each way, shared by the single moves (toYS/fromYS) and the swap (ysSwap, cafe 12-17). sw: skip the 육성 count check, the swap checks the count after both moves */
+function ysDownWhy(p,tid,sw){ if(!p||p.team!==tid||p.foreign||p.ys)return '대상이 아닙니다.'; if(!ysOk(p))return '연봉 1억 원 이하이고 FA·다년계약이 아닌 선수만 육성선수로 돌릴 수 있습니다.'; if(!sw&&ysN(tid)>=YS_MAX)return `육성선수는 ${YS_MAX}명까지입니다.`; return ''; }
+function toYS(id){ const p=G.players[id]; if(G.unemp)return '대상이 아닙니다.'; { const w=ysDownWhy(p,G.user); if(w)return w; }
   ysSet(p); /* 1군에서 빠지는 모든 길은 같은 말소 규칙(10일 뒤 재등록) */ addLog(`${p.name}을(를) 육성선수로 돌렸습니다. 정식 로스터에서 빠집니다.`); return ''; }
 function ysUnset(p){ p.ys=false; if(p.ysCut&&(p.ysCut.t??p.team)!==p.team){ delete p.ysSal0; return; } /* cut by a former club: the new contract stands, the old salary is not restored here and the gap stays with that club's books (cafe review 11-22: 3,300만 → 6,500만 on registration) */ if(p.ysCut){ const c=p.ysCut; p.ysGap=(p.ysGap||[]).filter(g=>g.y>=G.year-1); p.ysGap.push({y:G.year,d0:c.y===G.year?c.d:dnum(G.year,1,1),d1:G.day,s0:p.ysSal0??c.s0,s:p.sal,t:p.team}); } delete p.ysCut; if(p.ysSal0!=null){ p.sal=Math.max(p.sal,p.ysSal0); delete p.ysSal0; } /* 육성으로 돌릴 때 깎인 연봉을 되돌린다 */ }
 /* fromYS와 같은 조건(5월 1일부터, 포스트시즌·결산 전 아님, 정원)으로 AI도 육성선수를 정식으로 올린다(11-17 드래프트 보정).
@@ -256,14 +258,30 @@ function aiYsUp(tid){ if(tid===ME()||period()!=='season'||G.day<KD(5,1)||preSett
   const c=ysList(tid).filter(p=>!p.foreign&&healthy(p)&&!(p.joinY>G.year)).sort((a,b)=>keepScore(b)-keepScore(a))[0]; if(!c)return 0;
   const reg=domestic(tid).filter(p=>!p.ys&&!p.e1&&!(p.joinY>G.year)&&!milServing(p)).sort((a,b)=>keepScore(a)-keepScore(b)); if(reg.length<10)return 0;
   const bar=reg.slice(0,10).reduce((a,p)=>a+keepScore(p),0)/10; if(keepScore(c)<bar+3)return 0;
-  if(rosterN(tid)>=ROSTER_MAX||ysRoomFull(tid,c)){ const w=reg.find(p=>ysOk(p)); if(!w||keepScore(c)<keepScore(w)+3||ysRoomFull(tid,c,w))return 0; ysSet(w); } /* 정원 판정은 사용자 fromYS와 같다: 다음 개막 합류·전역 예정까지 센다(로스터 리뷰 12-02: AI만 68명을 넘겨 올렸다). 맞바꿀 선수는 내리기 전에 그 선수를 뺀 인원으로 미리 본다 */
+  if(rosterN(tid)>=ROSTER_MAX||ysRoomFull(tid,c)){ const w=reg.find(p=>ysOk(p)); if(!w||keepScore(c)<keepScore(w)+3)return 0; return ysSwap(tid,c.id,w.id)?0:1; } /* the same swap as the user's 맞바꾸기 (cafe 12-17) */ /* 정원 판정은 사용자 fromYS와 같다: 다음 개막 합류·전역 예정까지 센다(로스터 리뷰 12-02: AI만 68명을 넘겨 올렸다). 맞바꿀 선수는 내리기 전에 그 선수를 뺀 인원으로 미리 본다 */
   if(rosterN(tid)>=ROSTER_MAX)return 0; ysUnset(c); return 1; }
 /* 육성선수 p를 정식으로 올릴 자리가 없는가(사용자·AI 같은 기준): 복무 중이면 전역일 인원, 아니면 지금 인원, 그리고 다음 개막 인원(합류·전역 예정 포함). ex: 맞바꿔 육성으로 내릴 선수(아직 안 내림) */
 function ysRoomFull(tid,p,ex){ const d=milServing(p)?p.mil.until:G.day, od=rosterOpenDay(); const reg=(q,dd)=>!!q&&q.team===tid&&!q.ys&&!(q.joinY>dobj(dd).y)&&!milOn(q,dd)&&!(q.frehab&&q.frehab!=='hold');
   return milRosterAt(tid,d)-(reg(ex,d)?1:0)>=ROSTER_MAX||(!milOn(p,od)&&rosterProj(tid)-(reg(ex,od)?1:0)>=ROSTER_MAX); }
-const ysOver=()=>ysList(G.user).filter(p=>!(p.joinY>G.year)).length>YS_MAX;
-function fromYS(id){ const p=G.players[id]; if(!p||!p.ys||p.team!==G.user||G.unemp)return '대상이 아닙니다.'; if(period()==='season'&&G.day<KD(5,1)&&!ysOver())return '육성선수는 5월 1일부터 정식 선수로 등록할 수 있습니다.'; /* over the limit (old trade bug, cafe 11-22): early registration is the way out besides release */ if(period()==='post'||preSettle())return '포스트시즌과 결산 전에는 정식 선수로 새로 등록할 수 없습니다.'; if(ysRoomFull(G.user,p))return `정식 로스터가 전역·합류 예정 인원을 포함해 ${ROSTER_MAX}명으로 꽉 찼습니다.`;
+const ysOver=(tid=G.user)=>ysList(tid).filter(p=>!(p.joinY>G.year)).length>YS_MAX;
+/* ex: the formal player a swap sends down (the roster count is read without him) */
+function ysUpWhy(p,tid,ex){ if(!p||!p.ys||p.team!==tid)return '대상이 아닙니다.'; if(period()==='season'&&G.day<KD(5,1)&&!ysOver(tid))return '육성선수는 5월 1일부터 정식 선수로 등록할 수 있습니다.'; /* over the limit (old trade bug, cafe 11-22): early registration is the way out besides release */ if(period()==='post'||preSettle())return '포스트시즌과 결산 전에는 정식 선수로 새로 등록할 수 없습니다.'; if(ysRoomFull(tid,p,ex))return YS_FULL_WHY(); return ''; }
+const YS_FULL_WHY=()=>`정식 로스터가 전역·합류 예정 인원을 포함해 ${ROSTER_MAX}명으로 꽉 찼습니다.`;
+function fromYS(id){ const p=G.players[id]; if(G.unemp)return '대상이 아닙니다.'; { const w=ysUpWhy(p,G.user); if(w)return w; }
   ysUnset(p); addLog(`${p.name}을(를) 정식 선수로 등록했습니다.`); return ''; }
+/* 정식↔육성 맞바꾸기(카페 12-17 휴민): 육성선수 up을 올리고 정식 선수 down을 육성으로 한 번에. 두 이동 각각의 규칙(ysUpWhy·ysDownWhy)을 그대로 쓰고,
+   인원은 바꾼 뒤 결과로 본다: 정식은 down을 뺀 인원(ysRoomFull ex, 지금 인원도), 육성은 down이 들어오고 up이 나간 수가 한도(이미 넘었으면 지금 수)를 넘지 않게. 사용자·AI(aiYsUp) 같은 함수, 난수 없음 */
+function ysSwapWhy(tid,upId,downId){ const c=G.players[upId], w=G.players[downId]; if(!c||!w||c===w)return '대상이 아닙니다.';
+  { const r=ysDownWhy(w,tid,true); if(r)return `${w.name} 육성 전환 불가: ${r}`; }
+  { const r=ysUpWhy(c,tid,w); if(r)return `${c.name} 정식 등록 불가: ${r}`; }
+  const n0=ysN(tid), n1=n0-(milServing(c)?0:1)+(milServing(w)?0:1); if(n1>Math.max(YS_MAX,n0))return `육성선수는 ${YS_MAX}명까지입니다.`;
+  if(rosterN(tid)-(ownedOf(tid).includes(w)&&!(w.frehab&&w.frehab!=='hold')?1:0)>=ROSTER_MAX)return `${c.name} 정식 등록 불가: ${YS_FULL_WHY()}`;
+  return ''; }
+function ysSwap(tid,upId,downId){ const r=ysSwapWhy(tid,upId,downId); if(r)return r; const c=G.players[upId], w=G.players[downId]; ysSet(w); ysUnset(c); return ''; }
+function ysSwapUser(upId,downId){ if(G.unemp)return '대상이 아닙니다.'; const r=ysSwap(G.user,upId,downId); if(r)return r; const c=G.players[upId], w=G.players[downId];
+  addLog(`${c.name}을(를) 정식 선수로 등록하고 ${w.name}을(를) 육성선수로 돌렸습니다.`); return ''; }
+/* formal players the user can send down for up, weakest first (keepScore, then id) */
+function ysSwapCands(up,tid=G.user){ const c=G.players[up]; if(!c)return []; return apVals().filter(p=>p.team===tid&&!p.ys&&!p.foreign&&!(p.joinY>G.year)&&ysOk(p)&&!ysSwapWhy(tid,up,p.id)).sort((a,b)=>keepScore(a)-keepScore(b)||a.id-b.id); }
 function makeLineupFrom(tid,bats){ const save=G.entryY; G.entryY=-1; const ln=makeLineup(tid,bats); G.entryY=save; return ln; }
 /* cafe 12-07: outside the season nobody is on the 1군 entry (national-team call-ups and moves clear e1 and nothing restores it before opening day),
    so winter training groups use the depth chart: starters, rotation, top relievers and the first bench bats train with the 1군 coaches. Every club, read-only, no RNG */
