@@ -429,14 +429,23 @@
 
 /* Role highlighting belongs to the label. Grade colors remain on the number. */
 #sheet .pf-attributes .pf-section-title{flex-wrap:wrap;gap:var(--space-1)}
-#sheet .pf-attributes .pf-focus{
-  margin-inline-start:auto;min-width:0;max-width:108px;font-size:var(--fs-ctl);font-weight:500;
+/* 12-17 포지션 강조: '역할 보기' select; yellow cells like the coach role highlight (97_ui_staff_1213 .role-hi), lighter for secondary */
+#sheet :is(.pf-attributes,.tw-card) .pf-focus-l{
+  margin-inline-start:auto;display:inline-flex;align-items:center;gap:var(--space-1);min-width:0;font-size:var(--ui-caption);color:var(--muted);
 }
-#sheet .pf-attributes .pf-attribute-row.dom{
-  background:var(--info-bg)!important;box-shadow:inset 2px 0 var(--info);padding-inline-start:var(--space-2)!important;
+#sheet :is(.pf-attributes,.tw-card) .pf-focus{min-width:0;max-width:108px;font-size:var(--fs-ctl);font-weight:500}
+#sheet :is(.pf-attributes,.tw-card) .pf-attribute-row.dom{
+  background:color-mix(in srgb,var(--warn) 18%,transparent)!important;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--warn) 60%,transparent);padding-inline-start:var(--space-2)!important;
 }
-#sheet .pf-attributes .pf-attribute-row.dom>span{color:var(--ink);font-weight:650}
-#sheet .pf-attributes .dom .coach-dom-dot{display:none}
+#sheet :is(.pf-attributes,.tw-card) .pf-attribute-row.dom.role-hi2{
+  background:color-mix(in srgb,var(--warn) 9%,transparent)!important;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--warn) 34%,transparent);
+}
+#sheet :is(.pf-attributes,.tw-card) .pf-attribute-row.dom>span{color:var(--ink);font-weight:650}
+#sheet :is(.pf-attributes,.tw-card) .pf-attribute-row.role-hi2>span{font-weight:500}
+#sheet :is(.pf-attributes,.tw-card) .dom .coach-dom-dot{display:none}
+#sheet .pos-hi-note{margin:0 0 var(--space-1)}
+#sheet .pos-hi-note .coach-role-hi-k.s2{background:color-mix(in srgb,var(--warn) 9%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--warn) 34%,transparent)}
+#sheet .pos-hi-note .coach-role-hi-k.ph-off{opacity:.6}
 
 /* A and B stay on the same side on the cards, chart and value rows. */
 #sheet .pc2-sheet.detail-page:has(>.detail-navigation):has(.pc2-pair)>.sheet-head{display:none!important}
