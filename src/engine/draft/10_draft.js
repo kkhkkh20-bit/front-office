@@ -425,7 +425,7 @@ function startDraft(){ try{ dmEnsure(); }catch(e){} /* consensus for draft-room 
   if(D.pen.includes(G.user)){ const a=D.r2.indexOf(G.user)+1, b=D.r1.indexOf(G.user)+1; if(b!==a)note('드래프트',`경쟁균형세 3회 연속 초과로 1라운드 지명 순서가 ${a}순위에서 ${b}순위로 내려갔습니다.`); } /* 실제로 바뀐 만큼만(검수 11-07) */
   pkClean(); const picks=draftPlan(); void order; void o1; /* 트레이드로 넘겨받은 지명권은 원래 구단 순번에 쓴다 */
   try{ draftClassPrune(); }catch(e){ console.error(e); } /* 지명 시작 전: 계약한 선수는 명단에서 뺀다(카페 11-17) */
-  if(!WORLD_BUILD)(G.drMe=G.drMe||{})[G.year]=G.unemp?null:(G.user??null); /* 12-18: who ran the user's club at this draft (draftMeTid) */
+  if(!WORLD_BUILD&&!WORLD_WINTER&&!(G.unemp&&G.unemp.k==='world'))(G.drMe=G.drMe||{})[G.year]=G.unemp?null:(G.user??null); /* 12-18: who ran the user's club at this draft (draftMeTid); off in world build and the winter-start world season */
   G.draft={cls:G.draftClass||[],picks,cur:0,done:false,y:G.year}; try{ draftPriNews(picks); }catch(e){ console.error(e); } { const P=draftRestPre(); if(P)G.draft.rest={mode:P.mode,min:P.min,tid:P.tid}; delete G.drestPre; } /* 준비 화면에서 정해 둔 자동 지명 기준 */
   stop('드래프트',`${G.year} 신인 드래프트가 열립니다. 참가 ${G.draft.cls.length}명, ${DRAFT_ROUNDS}라운드 지명 순번은 ${picks.length}개입니다(어느 라운드든 지명을 건너뛸 수 있어 실제 지명 인원은 더 적을 수 있습니다). 순서는 지난 시즌 성적의 역순이고, ${picks.some(k=>k.pri)?`1라운드 앞에 신생 구단 우선지명 ${picks.filter(k=>k.pri).length}번이 있습니다. `:''}${(()=>{ const f=picks.find(k=>k.tid===G.user); return f?`우리 첫 지명은 ${dpkTxt(f)}입니다.`:'우리 구단은 이번 드래프트 지명권이 없습니다.'; })()}`);
 }
