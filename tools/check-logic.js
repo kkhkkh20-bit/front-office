@@ -43467,6 +43467,48 @@ T('[12-17 연고 권역] 실제 기반 로스터의 키움(고양 자리)은 서
   ok(__rngState()===rng0,'난수 없음');
 });
 T('[12-17 입부 바로가기] 1월 2일 입부 테스트 메일에 영입 화면 버튼이 붙는다. 주 난수 없음',()=>{ fresh(); schList(); resignGM(); const n=hsDirOpenings()[0]; ok(hsDirTake(n)==='','부임'); const Y=G.year, r0=__rngCalls(); G.day=dnum(Y,1,2); hsfDaily(dobj(G.day)); const m=G.mail.find(x=>x.subj.includes('입부 테스트')); ok(m&&(m.acts||[]).some(a=>a.a==='hsdGo'&&a.v==='rec'),'메일 버튼 '+JSON.stringify(m&&m.acts)); ok(__rngCalls()===r0,'주 난수'); });
+T('[12-17 코치 연수] 보직 변경 제안의 강조 목록은 그 보직 지도·육성 계산에 쓰는 능력과 같다',()=>{ fresh();
+  const hiKeys=eval(__w1202Src('src/ui/staff/34_staff.js',['coachRoleHiKeys'])+';coachRoleHiKeys');
+  const c0=Object.values(G.coach[G.user]).find(Boolean); ok(c0,'코치 준비');
+  const keys=Object.keys(CAB);
+  for(const r of Object.keys(CROLE)){
+    const c={...c0,role:r==='hc'?'pc':'hc',ab:Object.fromEntries(Object.keys(CAB).map(k=>[k,50]))}, H=hiKeys(c,r), base=cRoleSkDv0(c,r);
+    /* +30 on one attribute: 데이터 분석 alone moves 지도 by 6 in every role; a role attribute moves it by at least 8 more */
+    const used=keys.filter(k=>{ const x={...c,ab:{...c.ab,[k]:80}}; return cRoleSkDv0(x,r).sk-base.sk-(k==='ana'?6:0)>=1; });
+    ok(JSON.stringify([...H].sort())===JSON.stringify(used.sort()),'보직 능력 불일치 '+r+' '+H.join(',')+' / '+used.join(','));
+    ok(H.every(k=>CAB[k]),'없는 능력 '+r);
+  }
+  ok(hiKeys(c0,'').length===0&&hiKeys(c0,c0.role).length===0&&hiKeys(c0,'zz').length===0,'보직을 고르지 않으면 강조 없음');
+  const src=__w1202Src('src/ui/staff/34_staff.js',['coachSlot']); ok(src.includes("coachAbBox(c,UI.cmv&&UI.cmv.k===k?UI.cmv.to:'')"),'우리 코치 보직 제안이 표에 연결되지 않음');
+});
+T('[12-17 코치 연수] 근력 강화 연수가 근력 강화를 올리고 다른 능력·지도·육성은 그대로다. AI도 같은 과정',()=>{ fresh(); const rng0=__rngState();
+  G.day=dnum(G.year,11,1); G.ps=null; G.res=null;
+  const ai=G.teams.find(t=>t.id!==G.user&&!t.indie);
+  for(const [tid,auto] of [[G.user,false],[ai.id,true]]){
+    const c=Object.values(coachesOf(tid)).find(x=>x&&cStr(x)<=60&&!coachStudyCheck(x.id,'dom','str',tid,undefined,auto)); ok(c,'연수 가능 코치 '+tid);
+    ok(coachStudyFields(c,true).some(f=>f.k==='str'&&f.l==='근력 강화'),'근력 강화 선택지 없음 '+tid);
+    ok(Object.keys(CAB).every(k=>coachStudyFields(c,true).some(f=>f.k===k)),'연수할 수 없는 세부 능력 '+tid);
+    const v0=cStr(c), ab0=JSON.stringify(cAb(c)), sk=c.sk, dv=c.dv, fc=coachStudyForecast(c,'str',1);
+    ok(fc>0,'예상 상승 없음 '+tid);
+    ok(!coachStudySend(c.id,'dom','str',tid,undefined,auto),'연수 신청 실패 '+tid);
+    G.day=c.sisAway; sisCoachBack(); G.day=dnum(G.year,11,1);
+    ok(cStr(c)>v0&&cStr(c)-v0<=Math.ceil(fc),'근력 강화 상승 '+tid+' '+v0+'→'+cStr(c));
+    ok(JSON.stringify(cAb(c))===ab0&&c.sk===sk&&c.dv===dv,'다른 능력이 바뀜 '+tid);
+    const h=coachStudyLedger(c).find(x=>x.status==='completed'&&x.focus==='str'); ok(h&&h.before.value===v0&&h.after.value===cStr(c)&&h.gain===fc,'수료 기록 '+tid);
+  }
+  const x=Object.values(G.coach[G.user]).find(Boolean); ok(coachStudyFields(x).every(f=>f.main)&&!coachStudyFields({...x,role:'pc'}).some(f=>f.k==='cat'),'AI 선택 범위(보직 분야)는 그대로');
+  ok(['cn','fn','rh'].every(r=>coachStudyFields({...x,role:r}).some(f=>f.k==='str')),'S&C·재활 코치는 근력 강화가 보직 분야');
+  ok(__rngState()===rng0,'주 난수 추가 없음');
+});
+T('[12-17 호주리그 신청] 호주리그 파견은 11월 10일까지 신청되고 11일부터 막힌다(사용자·AI 같은 기준)',()=>{ fresh();
+  const p=domestic(G.user).find(q=>!q.isP); p.mil=null; p.age=24; p.injOut=0; p.hold=null; delete p.joinY;
+  G.ovs=[]; G.spend.dev=0; ok(OVS.abl.close[0]===11&&OVS.abl.close[1]===10&&OVS.abl.go[0]===11&&OVS.abl.go[1]===15&&OVS.abl.end[0]===2&&OVS.abl.end[1]===1,'호주리그 일정');
+  G.day=KD(11,10); ok(ovsOpen('abl')&&!ovsEntryWhy(p,'abl',G.user,[]),'11월 10일 신청 기간'); ok(!setOvs(p.id,'abl'),'11월 10일 신청 실패');
+  ok(G.ovs.some(x=>x.pid===p.id&&x.prog==='abl'),'신청 기록 없음');
+  const q=domestic(G.user).find(x=>x.isP&&x.id!==p.id); q.mil=null; q.age=23; q.injOut=0; q.hold=null; delete q.joinY;
+  G.day=KD(11,11); ok(!ovsOpen('abl'),'11월 11일에 열려 있음'); ok(!!setOvs(q.id,'abl'),'11월 11일 신청이 통과');
+  ok(ovsEntryWhy(q,'abl',G.user,[]).includes('11월 10일'),'마감 안내 문구');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
