@@ -72,7 +72,9 @@ function tpReview(cmd,d){ if(G.unemp)return '구단을 맡고 있지 않습니�
 /* ===== Special requests ===== */
 function tpOps(L){ let ab=0,h=0,bb=0,xb=0,sf=0,hp=0; for(const x of L){ ab+=x[0]||0; h+=x[1]||0; bb+=x[3]||0; xb+=x[5]||0; sf+=x[6]||0; hp+=x[7]||0; } return ab<20?null:{ops:(h+bb+hp)/Math.max(1,ab+bb+hp+sf)+(h+xb)/ab,avg:h/ab,ab}; }
 function tpEra(L){ let o=0,er=0,bb=0; for(const x of L){ o+=x[0]||0; er+=x[1]||0; bb+=x[3]||0; } return o<15?null:{era:er*27/o,bb9:bb*27/o,ip:Math.floor(o/3)}; }
-function tpCands(tid){ const d=depth(tid), out=[], ok=p=>p&&!(p.injOut>0)&&(p.fat||0)<60&&!(p.xtrD!=null&&G.day-p.xtrD<21)&&!(G.tpReq||[]).some(q=>q.pid===p.id&&q.st==='open');
+/* devplan QC 12-17: no club special training while the player is away (national team, military, 연수, overseas study) or unsigned. Same gate at request, approval and AI auto-approval */
+function tpReqAwayWhy(p){ if(!p)return '선수가 없어'; if(milServing(p))return '군 복무 중이라'; if(p.ntAway&&p.ntAway>G.day&&p.ntFrom<=G.day)return '대표팀 차출 중이라'; if(ovsAbroad(p)||isAway(p))return '연수 중이라'; if(p.hold)return '연봉 미계약 상태라'; return ''; }
+function tpCands(tid){ const d=depth(tid), out=[], ok=p=>p&&!(p.injOut>0)&&!tpReqAwayWhy(p)&&(p.fat||0)<60&&!(p.xtrD!=null&&G.day-p.xtrD<21)&&!(G.tpReq||[]).some(q=>q.pid===p.id&&q.st==='open');
   for(const p of d.start){ if(!ok(p)||p.isP)continue; const L=(p.l10||[]).slice(-10); const s=L.length>=7?tpOps(L):null; if(s&&s.ops<.5)out.push({p,k:'bat',s:.5-s.ops,t:`최근 ${L.length}경기 타율 ${fmt3(s.avg)}, OPS ${fmt3(s.ops)}`});
     else { const h=seasonTotal(p,G.year,'1군'); if(h&&(h.g||0)>=20&&(h.e||0)/h.g>=.12&&p.r.def<55&&trnRoom(p,'def')>0)out.push({p,k:'def',s:(h.e/h.g-.12)*2,t:`올 시즌 ${h.g}경기 실책 ${h.e}개`}); } }
   for(const p of [...d.sp,...d.pen.slice(0,4)]){ if(!ok(p))continue; const L=(p.l10||[]).slice(-6); const s=tpEra(L); if(s&&(s.era>=7.5||s.bb9>=6.5))out.push({p,k:'pen',s:Math.max((s.era-7.5)/6,(s.bb9-6.5)/4,0)+.01,t:`최근 ${L.length}경기 ${s.ip}이닝 평균자책 ${s.era.toFixed(2)}, 9이닝당 볼넷 ${s.bb9.toFixed(1)}`}); }
@@ -82,11 +84,12 @@ function tpReqWeek(tid){ const RD=G.tpReqD=G.tpReqD||{}; if(RD[tid]!=null&&G.day
   const id='x'+(G.tpSeq=(G.tpSeq||0)+1), q={id,tid,pid:p.id,k:c.k,d:G.day,exp:G.day+3,st:'open',t:c.t}; (G.tpReq=G.tpReq||[]).push(q); if(G.tpReq.length>30)G.tpReq.splice(0,G.tpReq.length-30);
   const X=TPX[c.k]; const m=mail('코칭스태프',`${X.l} 요청: ${p.name}`,`${X.c}가 ${p.name}(${posLabel(p)})에게 ${X.l}(${X.d})을 시키고 싶다고 요청합니다.\n· 근거: ${c.t}\n· 승인하면: ${tpXFx(c.k)}\n· 반려하면: 변화가 없습니다.\n\n${dmd(q.exp)}까지 답하지 않으면 코치진 판단대로 진행합니다(승인).`,{kind:'육성',ref:p.id,face:p.id,acts:[{l:'승인',a:'tpReqAct',v:id+':1'},{l:'반려',a:'tpReqAct',v:id+':0'}]}); if(m&&m.id)q.mid=m.id; }
 const tpXFx=k=>k==='def'?'수비가 아주 조금 오르고 피로가 쌓입니다.':'열흘 동안 컨디션이 조금 오르고, 피로가 쌓입니다.';
-function tpReqApply(p,k){ p.xtrD=G.day; if(k==='def'){ growYearBase(p); const g0={...p.r}; const add=.06*trnLearn(p)*clamp(trnRoom(p,'def')/8,.2,1); withRng(rngHash('tpx',G.day,p.id),()=>addR(p,'def',add)); growYearCap(p,g0); p.fat=clamp((p.fat||0)+5,0,100); return; }
+function tpReqApply(p,k){ if(tpReqAwayWhy(p))return; p.xtrD=G.day; if(k==='def'){ growYearBase(p); const g0={...p.r}; const add=.06*trnLearn(p)*clamp(trnRoom(p,'def')/8,.2,1); withRng(rngHash('tpx',G.day,p.id),()=>addR(p,'def',add)); growYearCap(p,g0); p.fat=clamp((p.fat||0)+5,0,100); return; }
   p.xtr={until:G.day+10,b:.3,k}; p.fat=clamp((p.fat||0)+(k==='pen'?8:6),0,100); if(p.sf&&p.sf.y===G.year)p.sf.m=clamp((p.sf.m||0)+.2,-2.5,2.5); }
 function tpReqPick(id,yes,auto){ const q=(G.tpReq||[]).find(x=>x.id===id); if(!q||q.st!=='open')return '이미 처리한 요청입니다.'; const p=G.players[q.pid];
   if(!p||p.team!==q.tid||G.unemp||q.tid!==G.user){ q.st='void'; if(q.mid)tpMailClose(q.mid,'선수가 구단을 떠나 요청이 끝났습니다.'); return '선수가 구단을 떠나 요청이 끝났습니다.'; }
   if(yes&&p.injOut>0){ q.st='void'; const r=`${p.name}이(가) 부상 중이라 ${TPX[q.k].l}을(를) 하지 않습니다.`; if(q.mid)tpMailClose(q.mid,r); return r; }
+  { const aw=yes&&tpReqAwayWhy(p); if(aw){ q.st='void'; const r=`${p.name}이(가) ${aw} ${TPX[q.k].l}을(를) 하지 않습니다.`; if(q.mid)tpMailClose(q.mid,r); return r; } }
   q.st=yes?(auto?'auto':'ok'):'no'; if(yes)tpReqApply(p,q.k); const r=yes?`${p.name} ${TPX[q.k].l}을(를) ${auto?'코치진 판단대로 진행했습니다':'승인했습니다'}. ${tpXFx(q.k)}`:`${p.name} ${TPX[q.k].l} 요청을 반려했습니다.`;
   if(q.mid)tpMailClose(q.mid,r); return r; }
 function tpDaily(){ for(const q of (G.tpReq||[]))if(q.st==='open'&&G.day>q.exp)tpReqPick(q.id,true,true); }

@@ -20,34 +20,69 @@ function playerFullscreenHeader(p,rp,where,isFA){
   const actions=`<button class="tc-i${(UI.pcmp||[]).includes(p.id)?' on':''}" data-a="pcmpTg" data-v="${p.id}">${(UI.pcmp||[]).includes(p.id)?'비교에서 빼기':'비교에 담기'}</button>${p.team!==G.user&&!G.unemp&&!p.prospect?`<button class="tc-i" data-a="pcmpMine" data-v="${p.id}" title="우리 팀 같은 포지션 상위 2명과 나란히 봅니다">우리 팀과 비교</button>`:''}${(UI.pcmp||[]).length>=2?'<button class="tc-i" data-a="pcmpOpen">비교 보기</button>':''}`;
   return personMasthead({portrait,identity,facts,actions})+`<div class="pf-toolbar">${quickActs(p,!!extension&&!fmOn())}${door}</div>${typeof plTalkNote==='function'?plTalkNote(p):''}`;
 }
-/* Viewing aids only. Use the displayed scouting rows, never a private rating
-   or a new weighted estimate. Keep the choice while paging through players. */
-const PF_ROLE_FOCUS={
-  bat:[
-    ['onbase','출루형',['컨택','선구안','삼진 회피','스피드','주루 센스']],
-    ['slug','중심 타자',['컨택','갭 파워','홈런 파워','선구안','승부처']],
-    ['run','대주자',['스피드','도루','주루 센스']],
-    ['infield','내야 수비',['수비 범위','포구','반응 속도','송구 정확도','병살 처리']],
-    ['outfield','외야 수비',['수비 범위','포구','송구 강도','송구 정확도','스피드']],
-    ['catch','포수 수비',['포구','송구 강도','도루 저지','블로킹','투수 리드']]
-  ],
-  pit:[
-    ['start','선발',['구위','제구','스태미나','무브먼트','꾸준함']],
-    ['late','마무리',['구위','제구','무브먼트','승부처']],
-    ['left','좌타 상대',['구위','제구','좌타 상대']],
-    ['right','우타 상대',['구위','제구','우타 상대']]
-  ]
-};
+/* 12-17 포지션 강조 (owner: FM-style '역할 보기'). Viewing aid only: it marks rows by label, never reads or shows a rating.
+   The lists mirror where the engine reads each rating for that spot (not a new estimate):
+   - fielders: DSUB_PW[pos] (03b_def_sub: weight of 수비 범위 rng / 송구 강도 arm / 포구 fld in position fit and play). weight >= .25 primary, else secondary.
+     + 병살 처리 primary at SS/2B (48_sim_traits dpV -> sideTraits fs.ifD -> dpF)
+     + 송구 정확도 secondary at 1B/2B/3B/SS (48_sim_traits errV: infield ground-ball errors read arm+accOff for 40%)
+     + 반응 속도 secondary at every spot but C (46b_bip: line drives read rngV + reaOff)
+     + C: 도루 저지 (catArm -> stealTry/stealAdj) and 투수 리드 (catLead -> every pitcher's result) primary; 블로킹 secondary (catLead 15%, 48r pbBlk passed balls)
+   - DH: hitting only (48r hitBaseV con .4 pow .3 eye .3; 갭 파워·BABIP·삼진 회피 are derived from those three)
+   - SP: 01_rules spV (stf .45 ctl .4 sta .15), isSP (sta >= 47), 06_game starter hook (PW.l0 + sta*PW.ls); secondary 무브먼트 (02_records HR/BABIP) and 타순 세 바퀴째 (48_sim_traits ttoPen, pitch count)
+   - RP: 01_rules penV (stf .55 ctl .45) + 48r recF (daily fatigue recovery); secondary 스태미나 (06_game bullpen availability limit) and 무브먼트
+   - CL: penV top = closer (06_game fs.pen[0]); the 9th with a small lead is the CLUTCH window (06_game: 7회 이후 2점 차 이내) read by mentalOf (승부처) */
+const PH_DS={rng:'수비 범위',arm:'송구 강도',fld:'포구'};
+const PH_FIELD=['C','1B','2B','3B','SS','LF','CF','RF'];
+const PH_PIT={SP:{l:'선발',n:'선발 투수',p:['스태미나','구위','제구'],s:['무브먼트','타순 세 바퀴째']},RP:{l:'중계',n:'중계 투수',p:['구위','제구','회복력'],s:['스태미나','무브먼트']},CL:{l:'마무리',n:'마무리 투수',p:['구위','제구','승부처'],s:['회복력','무브먼트']}};
+function posHiKeys(k){
+  if(PH_PIT[k])return {p:[...PH_PIT[k].p],s:[...PH_PIT[k].s]};
+  if(k==='DH')return {p:['컨택','홈런 파워','선구안'],s:['갭 파워','BABIP','삼진 회피']};
+  const W=typeof DSUB_PW!=='undefined'&&DSUB_PW[k]; if(!W)return {p:[],s:[]};
+  const P=k==='C'?['도루 저지','투수 리드']:[], S=k==='C'?['블로킹']:[];
+  for(const x of Object.keys(W).sort((a,b)=>W[b]-W[a]))(W[x]>=.25?P:S).push(PH_DS[x]);
+  if(k==='SS'||k==='2B')P.push('병살 처리');
+  if(['1B','2B','3B','SS'].includes(k))S.push('송구 정확도');
+  if(k!=='C')S.push('반응 속도');
+  return {p:P,s:S};
+}
+const posHiName=k=>PH_PIT[k]?PH_PIT[k].n:POSK[k]||k;
+const posHiList=s=>s==='P'?Object.keys(PH_PIT):[...PH_FIELD,'DH'];
+const posHiMain=p=>p.isP?'P':'B';
+/* sides the selector offers: the player's own side, plus the other one for a two-way player (39d twShowable) */
+const posHiSides=p=>[posHiMain(p),...(typeof twShowable==='function'&&twShowable(p)?[p.isP?'B':'P']:[])];
+/* side whose rows are on screen now (two-way: 투수 능력 / 타자 능력 toggle) */
+const posHiSide=p=>typeof twSecOn==='function'&&twSecOn(p)?(p.isP?'B':'P'):posHiMain(p);
+/* public information only: the role on the roster, a bullpen role the club set, and this year's 1군 saves (never a rating) */
+function posHiPitRole(q){
+  if(q.role==='SP')return 'SP';
+  if(q.role==='RP'){
+    try{ if(q.team!=null&&bproleOf(q.team,q)==='cl')return 'CL'; }catch(e){}
+    let sv=0; try{ sv=seasonTotal(q,G.year,'1군')?.sv||0; }catch(e){}
+    if(sv>0&&q.team!=null){ let top=0; try{ for(const m of playersOf(q.team))if(m.isP&&m.id!==q.id)top=Math.max(top,seasonTotal(m,G.year,'1군')?.sv||0); }catch(e){} if(sv>=top)return 'CL'; }
+    return 'RP';
+  }
+  const h=[...(q.hist||[])].reverse().find(x=>x&&(x.g||0)>0&&(x.lvl==='1군'||x.lvl==null));
+  return h?(h.gs||0)*2>=h.g?'SP':(h.sv||0)>=10?'CL':'RP':'SP';
+}
+function posHiDefault(p,s){
+  const q=s===posHiMain(p)?p:twFlat(p);
+  if(s==='P')return posHiPitRole(q);
+  return PH_FIELD.includes(q.pos)?q.pos:'DH';
+}
+function posHiKey(p){ const s=posHiSide(p), u=UI.pfFocus; if(u&&u.id===p.id){ if(u.k==='off')return null; if(posHiList(s).includes(u.k))return u.k; } return posHiDefault(p,s); }
+/* class for a row label: primary 'dom role-hi', secondary 'dom role-hi2' ('dom' keeps a folded 세부 row visible) */
+function posHiOf(p){ const k=posHiKey(p), K=k?posHiKeys(k):{p:[],s:[]}; return {k,K,lv:l=>K.p.includes(l)?1:K.s.includes(l)?2:0}; }
+function posHiPicker(p){
+  const k=posHiKey(p), sides=posHiSides(p);
+  const opt=x=>`<option value="${x}"${x===k?' selected':''}>${esc(PH_PIT[x]?.l||POSK[x]||x)}</option>`;
+  const body=sides.length>1?sides.map(s=>`<optgroup label="${s==='P'?'투수':'타자'}">${posHiList(s).map(opt).join('')}</optgroup>`).join(''):posHiList(sides[0]).map(opt).join('');
+  return `<label class="pf-focus-l"><span>역할 보기</span><select class="pf-focus" data-list-action="pfFocus" data-list-x="${p.id}" aria-label="역할 보기" title="포지션·보직을 고르면 그 자리에서 경기 계산이 쓰는 능력을 강조합니다">${body}<option value="off"${k?'':' selected'}>강조 끄기</option></select></label>`;
+}
+/* one line under the table, the same look as the coach role note (34_staff coachRoleHiNote) */
+function posHiNote(H,shown){ if(!H.k)return ''; const sp=(l,c)=>`<span class="coach-role-hi-k${c}${shown&&!shown.has(l)?' ph-off':''}"${shown&&!shown.has(l)?' title="이 선수 표에는 없는 능력"':''}>${esc(l)}</span>`;
+  return `<p class="small coach-role-hi-note pos-hi-note"><b>${esc(posHiName(H.k))}</b>에게 중요한 능력: ${H.K.p.map(l=>sp(l,'')).join(' · ')}${H.K.s.length?` <span class="muted">·</span> ${H.K.s.map(l=>sp(l,' s2')).join(' · ')}`:''}${hiI('진한 노란 칸은 그 자리에서 경기 계산이 가장 많이 쓰는 능력, 옅은 칸은 함께 쓰는 능력입니다. 수비는 자리별 수비 범위·송구·포구 무게와 병살·도루 저지·투수 리드, 지명타자는 타격, 선발은 스태미나, 마무리는 접전 후반의 승부처를 봅니다. 보이는 값은 바뀌지 않습니다.')}</p>`; }
 /* 12-14: rows folded under '세부' (the card shows each group's top fields by default; a role-focused row stays visible) */
 const PF_DETAIL_ROWS=new Set(['BABIP','삼진 회피','번트','반응 속도','송구 정확도','병살 처리','투수 리드','견제','퀵모션']);
-function profileFocus(p){
-  const type=p.isP?'pit':'bat';
-  const options=PF_ROLE_FOCUS[type].filter(([k])=>p.isP||!['catch','infield','outfield'].includes(k)||(k==='catch')===(p.pos==='C'));
-  const role=options.find(a=>a[0]===UI.pfFocus?.[type]);
-  const choices=options.map(([k,l])=>`<option value="${k}"${role?.[0]===k?' selected':''}>${l}</option>`).join('');
-  const picker=`<select class="pf-focus" data-list-action="pfFocus" data-list-x="${type}" aria-label="역할별 핵심 능력 강조" title="역할을 고르면 관련 능력만 강조합니다"><option value="">역할 강조</option>${choices}</select>`;
-  return {picker,keys:new Set(role?.[2]||[])};
-}
 function playerProfileOverview(p,rp,h,tiles,injBox){
   const own=p.team===G.user&&!G.unemp, state=playerState(p,rp), keys=p.isP?['stf','ctl','sta']:['con','pow','eye','spd','def','vit'];
   const isFA=p.team==null&&G.fa&&G.fa.open&&!G.fa.closed&&G.fa.pool.includes(p.id);
@@ -68,13 +103,14 @@ function playerProfileOverview(p,rp,h,tiles,injBox){
     return `<div class="pr-tool pf-core-cell"><span>${TOOLK[t.k]}</span><strong class="pf-core-now${typeof value==='string'?' pf-rg':''}" style="color:${ratingTextInk(value)}">${value}</strong>${dl?dTag(t.cur,dl.r[t.k]):''}<small>${scoutSaved(rp)?'이적 당시':rp.exact?'현재':'추정'}</small></div>`;
   }).join('');
   const cols=p.isP?[['투구'],['구종','투구 정보','성향'],['정신','체력·몸']]:[['타격','구종별 대응'],['주루','수비','성향'],['정신','체력·몸']]; /* 12-14: 성향 = words (not 1-100) */ const DET=PF_DETAIL_ROWS, detOn=!!UI.pfDet; /* ratings-1213: FM columns 기술 · 기술 · 정신/신체 */ const GLB={'체력·몸':'신체'};
-  const focus=profileFocus(p);
+  const focus=posHiOf(p);
   const row=([label,v,type],gn)=>{
     const numeric=!type||type==='n'||type==='i';
     const value=!type?rg(v):numeric?Math.round(v):v;
     // A mental estimate already comes formatted for the visible scale.
     const estimate=gn==='정신'&&/^\d+(?:~\d+)?$/.test(value);
-    return profileMetric(label,value,{focus:focus.keys.has(label),text:!numeric&&!estimate,plain:type==='n',absolute:type==='i',lower:type==='i',cls:DET.has(label)?'det':'',
+    const hi=focus.lv(label);
+    return profileMetric(label,value,{focus:!!hi,text:!numeric&&!estimate,plain:type==='n',absolute:type==='i',lower:type==='i',cls:[DET.has(label)?'det':'',hi===1?'role-hi':hi===2?'role-hi2':''].filter(Boolean).join(' '),
       help:attrHelp(label),delta:dOld&&!type?dTag(v,oldV.get(gn+'|'+label),true):''});
   };
   const attributes=d?cols.map(col=>`<div class="pf-attribute-column" role="group" aria-label="${col.map(name=>GLB[name]||name).join(' · ')}">${col.map(name=>{const g=d.groups.find(g=>g[0]===name);return g?`<section class="pf-attribute-group" data-group="${name}"><h3>${GLB[name]||name}</h3>${g[1].map(r=>row(r,name)).join('')}</section>`:'';}).join('')}</div>`).join(''):'<p class="small muted keep">평가 자료가 없습니다. 스카우트 관찰이 필요합니다.</p>';
@@ -119,7 +155,7 @@ function playerProfileOverview(p,rp,h,tiles,injBox){
   const identity=`<div class="pf-identity ui-scroll">${fmCard}${fmOn()?traits:''}${ctCard}<aside class="pf-extra">${infoCard}${teamPos}${slCard(p)}${career.replace(/<\/section>$/,storyBox.replace(/^<section[^>]*>/,'').replace(/<\/section>$/,'')+'</section>')}</aside></div>`;
   return `<div class="pf-overview pf-board"><aside class="pf-sidebar">${identity}
     <section class="card pr-readout pf-state">${fmOn()?'':traits}<header class="ui-bar"><h3>${navIco(fsx?'search':'act')}${fsx?'스카우트 조사':'현재 상태'}</h3></header><div class="pf-status">${state.labels.map(l=>`<span class="pill${state.blocked?' bad':''}">${esc(l)}</span>`).join('')}${pcBadge(p)}${franTag(p)}${sq3Pill(p,true)}${typeof dUsTag==='function'?dUsTag(p):''}</div>${(()=>{ const u=typeof dUsInfo==='function'&&dUsInfo(p); return u?`<p class="small pf-us">${esc(u.txt)}${u.mv!=null?` 미국 진출 의지 ${u.mv}.`:''}</p>`:''; })() /* cafe 12-05: abroad intent of a draft prospect */}${pcBio(p,stateRow)}${own?`${stateRow('피로',Math.round(state.fat)+'/100')}${stateRow('기분',state.morale==null?'미확인':moodLabel(state.morale))}${(()=>{ const I=sqInfo(p); return I?`${stateRow('불만 단계',`<span class="${I.gc} sq-grade">${esc(I.gl)}</span>`)}${stateRow('동의한 위상',esc(I.l+(I.fix?'(계약 약속)':'')))}${stateRow('실제 위상',esc(I.al||'판단 전'))}${stateRow('출전 기대·최근',`${I.exp}% · ${I.share==null?'-':I.share+'%'}`)}`:''; })()}${moraleBox(p,4)}${p.isP?`${stateRow('팔 부하',Math.round(state.arm*100)+'%')}${stateRow('최근 등판',state.rest==null?'기록 없음':(state.rest===0?'오늘':state.rest+'일 전')+(state.lastPc!=null?' · '+state.lastPc+'구':''))}<p class="small muted keep">투구 부하: ${esc(loadText(p))}</p>`:''}${state.fat>45?'<p class="small bad keep">피로 누적으로 경기력 저하</p>':''}`:fsx?`${(G.fmarket||[]).includes(p.id)?negDoor('fm',p):''}${(()=>{ const e=foreignOpen()?foreignCheck(G.user,p):'지금은 외국인 선수를 영입할 수 없습니다.'; return e&&foreignOpen()&&foYBOk(p)?`<p class="small muted keep">${esc(e)} 일반 외국인 자리가 비어 있어 외국인 슬롯으로는 영입할 수 있습니다(협상 창에서 선택).</p>`:e?`<p class="small warn keep">${esc(e)}</p>`:''; })()}<button class="btn small" data-a="fwatch" data-v="${p.id}">${fwatchIntent(p.id)?'관찰 명단에서 빼기':'관찰 명단에 올리기'}</button>${stateRow('종합 추정',fsx.mid!=null?`${fsx.lo}~${fsx.hi}`:'미확인')}${stateRow('조사 단계',esc(fsx.l||'-'))}${typeof aRiskPill==='function'&&aRiskPill(p)?stateRow('노쇠 위험',aRiskPill(p)+' '+hiI(aRiskTxt(p))):''}${stateRow('출신',esc(p.nat||'-'))}<p class="small muted keep">${esc(fsx.d||'')}</p>${(()=>{ const rs=fsx.mid!=null?fResid(p):null; return rs!=null?`<p class="small muted keep pf-resid">${esc(fResidTxt(rs))}</p>`:''; })()}`:'<p class="small muted keep">상세 컨디션은 우리 구단 선수만 확인합니다.</p>'+moraleBox(p)+(isFA&&fmOn()?negDoor('fa',p):'')}${penAvailable!=null?`<p class="pf-availability ${penAvailable?'good':'warn'}">${penAvailable?'불펜 가용 조건 충족':'오늘 불펜 운용 제한'}</p>`:''}</section>${fmOn()?recent:''}<section class="card pf-bio"><h3>선수 정보</h3><div class="pf-dup">${stateRow('나이',p.age+'세')}</div>${!p.foreign?`<div class="pf-dup">${stateRow('고향',esc(homeTxt(p)))}</div>`:''}${!p.foreign?stateRow('학력',p.college?'대졸':'고졸'):''}${(()=>{ const b=bodyOf(p); return stateRow('체격',b.ht+'cm · '+b.wt+'kg'); })()}<div class="pf-dup">${stateRow('손잡이',handFull(p))}</div>${stateRow('병역',esc(milText(p)))}<div class="pf-dup">${stateRow('계약',esc(ctText(p)))}</div>${p.rsMlb!=null&&!p.foreign?stateRow('메이저 선호도',esc(rsMlbText(p))):''}${p.rsDraft?stateRow('지명·입단',esc(rsDraftText(p))):p.draft?stateRow('드래프트',p.draft.y+' · '+(p.draft.terr?'1차 지명'/* territorial pick: no '우선 N순위' */:(p.draft.rd===0?'우선 ':p.draft.rd+'R ')+p.draft.no+'순위')):''}</section><section class="card pf-role"><h3>포지션·역할</h3><b>${posLabel(p)}</b>${!p.isP&&subsOf(p).length?`<p class="small keep">가능 포지션 ${subsOf(p).map(k=>POSK[k]||k).join(' · ')}</p>`:''}<p class="small keep">${esc(rp.arch||'평가 없음')}</p>${rp.role?`<p class="small keep"><span class="muted">${p.foreign?'올해 역할':'장래 예상'}</span> ${esc(rp.role)}</p>`:''}</section></aside>
-  <main class="pf-main"><div class="pf-main-top"><section class="card pf-attributes${detOn?' det-on':''}"><div class="ui-bar pf-section-title"><h3>${navIco('list')}세부 능력 ${scEyeTag(p,rp,'')}<button class="tc-i" data-a="attrHelp" aria-label="능력치 설명" title="능력치마다 어디에 영향을 주는지">${ICO.info}</button>${d?`<button type="button" class="tc-i pf-det-b${detOn?' on':''}" data-a="pfDet" aria-pressed="${detOn}" title="BABIP·삼진 회피·반응 속도 같은 세부 칸 펼치기">세부</button>`:''}</h3>${d?focus.picker:''}${ratingGuide()}</div><div class="pf-attribute-grid${p.isP?' pit':''}">${attributes}</div>${profileHighlights(d,rsd>=1.5?rg:null)}${UI.attrHelpOpen?`<div class="note">${attrHelpList()}</div>`:''}</section>${fmOn()?(()=>{ let N=[],X=[]; try{ N=staffNotesR(p); }catch(e){} try{ X=curExplain(p,rp)||[]; }catch(e){} /* cafe 다다고 11-26: PC showed only the first 3 lines, so a foreign candidate's 적응/한국 무대 궁합 lines (the phone sheet shows them) were cut off; keep those two always */ const f=l10Text(p);
+  <main class="pf-main"><div class="pf-main-top"><section class="card pf-attributes${detOn?' det-on':''}"><div class="ui-bar pf-section-title"><h3>${navIco('list')}세부 능력 ${scEyeTag(p,rp,'')}<button class="tc-i" data-a="attrHelp" aria-label="능력치 설명" title="능력치마다 어디에 영향을 주는지">${ICO.info}</button>${d?`<button type="button" class="tc-i pf-det-b${detOn?' on':''}" data-a="pfDet" aria-pressed="${detOn}" title="BABIP·삼진 회피·반응 속도 같은 세부 칸 펼치기">세부</button>`:''}</h3>${d?posHiPicker(p):''}${ratingGuide()}</div>${d?posHiNote(focus,new Set(d.groups.flatMap(g=>g[1].map(r=>r[0])))):''}<div class="pf-attribute-grid${p.isP?' pit':''}">${attributes}</div>${profileHighlights(d,rsd>=1.5?rg:null)}${UI.attrHelpOpen?`<div class="note">${attrHelpList()}</div>`:''}</section>${fmOn()?(()=>{ let N=[],X=[]; try{ N=staffNotesR(p); }catch(e){} try{ X=curExplain(p,rp)||[]; }catch(e){} /* cafe 다다고 11-26: PC showed only the first 3 lines, so a foreign candidate's 적응/한국 무대 궁합 lines (the phone sheet shows them) were cut off; keep those two always */ const f=l10Text(p);
       return `<section class="card pf-report"><header class="ui-bar"><h3>${navIco('file')}보고서</h3></header>${potEstBox(p,rp)}${prospectReviewView(p)}${f?`<div class="pf-rp-form"><span>최근 폼</span><b>${f}</b></div>`:''}${N.map(x=>`<div class="pf-rp-note${glassCls(x)}"><span>${reportMark(x.w)}${esc(x.w)}</span><p>${esc(x.t)}</p></div>`).join('')}${[...X.slice(0,3),...X.slice(3).filter(t=>/^(적응|한국 무대 궁합):/.test(t))].map(t=>`<p class="pf-rp-why">${tipRest(t)}</p>`).join('')}${mop?`<div class="pf-rp-mop">${mop}</div>`:''}${pfPersBox(p)}</section>`; })():''}</div>${(()=>{ const x=fmOn()?'':potEstBox(p,rp); return x?`<section class="card pf-mobile-only pf-potx-m">${x}</section>`:''; })()}<section class="card pf-season pf-season-inline pf-mobile-only"><h3>${h?h.y+' '+(h.lvl||'1군'):'시즌'} 성적</h3>${tiles?`<div class="pf-season-grid">${tiles.map(t=>`<div${statAction(t[0])}><span>${t[0]}</span><b>${t[1]}</b></div>`).join('')}</div>`:'<p class="small muted keep">아직 경기 기록이 없습니다.</p>'}</section><section class="card pf-season-table">${seasonStatsBlock(p,`<h3>${navIco('chart')}시즌 통계</h3>`,1)}${fmOn()?'':'</section>'}<details class="pf-more" data-k="player-more:${p.id}" ${UI.open['player-more:'+p.id]?'open':''}><summary>구종·성장 추이·코치 의견 자세히 보기</summary><div class="pf-more-grid">${injBox||''}${pitcherRepertoireCard(p,rp)}${mgrOpinion(p)}${detailCard(p)}${reportCard(p,true)}${!p.isP?posCard(p,true,rp):''}${growthCard(p)}</div></details>${fmOn()?'</section>':''}</main>
   <aside class="pf-insights"><section class="card pf-radar"><header class="ui-bar"><h3>${navIco('search')}능력 차트</h3>${d?radarKey(rsd>=1.5,scoutSaved(rp)):''}</header>${d?radarSVG(d.radar,false,true,rsd>=1.5?rg:null,d.exact):'<p>평가 미확인</p>'}<div class="pf-core-compact"><div class="pf-core-caption">${scoutSaved(rp)?'이적 당시':'핵심 능력'} <span>${dv20()?'20–80':'100점'} · 1군 기준 ${radarReference()}</span></div><div class="pf-core-grid${p.isP?' pitcher':''}">${core||'<p>평가 미확인</p>'}</div></div></section>${pitch?`<section class="card pf-pitch-head"><header class="ui-bar"><h3>${navIco('target')}구속·사용 구종</h3><span class="small muted">경기 적용 ${pitch.activeCount}구종</span></header>${stateRow('평균',pitch.velo+' km/h')}${stateRow('최고 상한',pitch.max+' km/h')}<div class="pf-status">${active.map(x=>`<span class="pill">${esc(x.name)} ${rg(x.value)}</span>`).join('')}</div></section>`:''}${!p.isP?`<div class="pf-pos-mini">${fmOn()?posFieldBox(p,rp):posCard(p,true,rp)}</div>`:''}${track?`<div class="pf-track">${track}</div>`:''}</aside>
 </div>`;

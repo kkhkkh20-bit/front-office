@@ -132,8 +132,14 @@ function amFillOpen(Y){ if(G.amFill||(typeof WORLD_BUILD!=='undefined'&&WORLD_BU
    Class scale = max(program scale amScale, this). The extra entrants beyond the program scale come from the clubs' home areas. Same for user and AI clubs; 10-club worlds have no expansion clubs (scale 1). */
 function amPartClubs(gy,col){ return (G.teams||[]).filter(t=>t.born!=null).map(t=>({t,r:clamp((gy-(t.born-2))/(col?6:5),0,1)})).filter(x=>x.r>0); }
 function amPartScale(gy,col){ return 1+amPartClubs(gy,col).reduce((s,x)=>s+x.r,0)/TEAM_DEF.length; }
-function amTopUp(gy,col,n){ const U=amPipe(), k=gy+':'+(col?1:0), wantS=Math.round(n*amScale(col))-n, want=Math.max(wantS,Math.round(n*amPartScale(gy,col))-n), PC=want>wantS?amPartClubs(gy,col):null, rp=typeof HSD_REPLAY!=='undefined'&&HSD_REPLAY>0; if(want<=0)return 0; U.nx=U.nx||{}; const have=rp?0:(U.nx[k]||0); if(want<=have)return 0; const lv=draftLevelAdj(); /* replay (amSeniors) rebuilds one class in a scratch list: full size, bookkeeping untouched */
-  for(let i=have;i<want;i++){ const e=withRng(rngHash('amX',gy,col?1:0,i),()=>{ const e=amGenEntry(gy,col,lv); if(i>=wantS&&PC&&PC.length){ const a=areaDef(amCityArea(PC[(i-wantS)%PC.length].t.city)); if(a&&(col?a.un:a.hs).length){ e.a=a.k; e.s=amPickSchool(a,col,e.pot); } } return e; }); U.L[e.id]=e; } if(rp)return want-have; U.nx[k]=want; for(const x in U.nx)if(+x.split(':')[0]<G.year-1)delete U.nx[x]; return want-have; }
+/* 12-17 league growth (cafe: a grown league's late round-1 picks were 3.5-4 stars). Classes already in school when a club was founded kept the old size,
+   so a new club drafted 2 (HS) / 3 (college) classes sized for the old league while taking picks at once. A class now holds at least clubs-drafting-it/10
+   of the base size (amDraftScale: clubs in the league by its draft year), and each Jan 1 (amYearStart) tops up the classes in school to that size:
+   late starters and transfers drawn by the new club's baseball boom, same distribution (amGenEntry, side stream), caught up with the winters they missed.
+   10-club worlds: scale 1, nothing added. Same pool for every club. */
+function amDraftScale(gy){ const T=(typeof G!=='undefined'&&G&&G.teams)||[]; return Math.max(1,T.filter(t=>t.born==null||t.born<=gy).length/TEAM_DEF.length); }
+function amTopUp(gy,col,n,mid){ const U=amPipe(), k=gy+':'+(col?1:0), wantS=Math.round(n*amScale(col))-n, want=Math.max(wantS,Math.round(n*amPartScale(gy,col))-n,Math.round(n*amDraftScale(gy))-n), PC=want>wantS?amPartClubs(gy,col):null, rp=typeof HSD_REPLAY!=='undefined'&&HSD_REPLAY>0; if(want<=0)return 0; U.nx=U.nx||{}; const have=rp?0:(U.nx[k]||0); if(want<=have)return 0; const lv=draftLevelAdj(); /* replay (amSeniors) rebuilds one class in a scratch list: full size, bookkeeping untouched */
+  for(let i=have;i<want;i++){ const e=withRng(rngHash('amX',gy,col?1:0,i),()=>{ const e=amGenEntry(gy,col,lv); if(mid&&!rp){ const w=(col?3:2)-(gy-U.yr); for(let j=0;j<w;j++){ const inc=e.gp.shift()||0; for(const q in e.r)e.r[q]=Math.round(clamp(e.r[q]+inc,2,80)*10)/10; } e.lj=U.yr; } if(i>=wantS&&PC&&PC.length){ const a=areaDef(amCityArea(PC[(i-wantS)%PC.length].t.city)); if(a&&(col?a.un:a.hs).length){ e.a=a.k; e.s=amPickSchool(a,col,e.pot); } } return e; }); U.L[e.id]=e; } if(rp)return want-have; U.nx[k]=want; for(const x in U.nx)if(+x.split(':')[0]<G.year-1)delete U.nx[x]; return want-have; }
 /* old-save boot: classes generated in one go follow the program count */
 function amExpTopUp(){ const U=amPipe(); if(U.yr==null)return 0; let n=0; const Y=U.yr; for(let gy=Y+1;gy<=Y+2;gy++){ n+=amTopUp(gy,false,AM_NH()); } for(let gy=Y+1;gy<=Y+3;gy++){ n+=amTopUp(gy,true,AM_NC()); } return n; }
 const AM_NH=()=>Math.round(DRAFT_POOL*.7), AM_NC=()=>DRAFT_POOL-AM_NH();
@@ -149,7 +155,7 @@ function amGrow1(e,FM,Yg){ { const sty=e.c?null:amSty(e.s); const inc=(e.gp.shif
 function amYearStart(Y){ const U=amPipe(); if(U.yr!=null&&U.yr>=Y)return false;
   if(G.amL&&G.amL.y<Y){ try{ if(!G.amL.done)amSeasonEnd(G.amL); amLvDrift(G.amL); }catch(e){ console.error(e); } amFKeep(G.amL); G.amLp=amLiteRes(G.amL); delete G.amL; }
   if(U.yr!=null){ amGrowAll(); amSpecLate(); } U.yr=Y; try{ amNewOpen(Y); amFillOpen(Y); amLocalWinter(Y); }catch(e){ console.error(e); } /* new programs open before freshmen enter (12-08) */ try{ amFClean(Y); for(const a of AREA)for(const n of a.hs.concat(a.un))amFLv(n,Y,amLvOf(n),true); }catch(e){ console.error(e); } /* 부원 기록 보관·새 입학생의 학교 전력(13b_am_depth) */
-  const ids0=new Set(Object.keys(U.L)); amGenCohort(Y+2,false,AM_NH()); amGenCohort(Y+3,true,AM_NC()); try{ amTopUp(Y+2,false,AM_NH()); amTopUp(Y+3,true,AM_NC()); }catch(e){ console.error(e); } /* 12-08: freshmen classes follow the program count (new programs only; 0 in a base world) */ const idsN=Object.keys(U.L).filter(k=>!ids0.has(k));
+  const ids0=new Set(Object.keys(U.L)); amGenCohort(Y+2,false,AM_NH()); amGenCohort(Y+3,true,AM_NC()); try{ amTopUp(Y+2,false,AM_NH()); amTopUp(Y+3,true,AM_NC()); }catch(e){ console.error(e); } /* 12-08: freshmen classes follow the program count (new programs only; 0 in a base world) */ const idsN=Object.keys(U.L).filter(k=>!ids0.has(k)); try{ for(let gy=Y;gy<=Y+1;gy++)amTopUp(gy,false,AM_NH(),1); for(let gy=Y;gy<=Y+2;gy++)amTopUp(gy,true,AM_NC(),1); }catch(e){ console.error(e); } /* 12-17: classes in school follow the clubs that will draft them */
   try{ hsdNewYear(Y); hsdEnroll(Y); }catch(e){ console.error(e); } try{ hsiIntake(Y); }catch(e){ console.error(e); } /* same annual intake for all live schools, 13i */ /* director's year roll + freshmen recruited Sep~Dec (13c_hs_dir, 13e_hs_recruit) */
   for(const id in U.L)if(U.L[id].gy<Y)delete U.L[id]; try{ famYear(Y,idsN); }catch(e){ console.error(e); } /* family ties among the new entrants (84d; off in world build, own seed) */ return true; }
 /* 처음 세계(새 게임)·예전 저장: 3년 전부터 시즌을 실제로 돌려 지금 학년까지의 기록을 만든다(그때부터 경기가 있었던 것처럼) */
@@ -387,10 +393,12 @@ function amPlayDay(S,d){ if(d<=S.last||d<S.from)return 0; S.last=d; if(S.live&&S
   for(const m of L){ const g=amGame(S,m,d,R0); if(!g)continue; amRecord(S,g,d,m); res.push(Object.assign({t:m.t,i:m.i},{w:g.w,hs:g.hs,as:g.as,inn:g.inn})); }
   for(const t of amCups())amTourAdvance(S,t,res); return res.length; }
 /* 지난 시즌을 처음부터 끝까지(처음 세계 만들 때) */
-function amSimYear(y,quiet){ const S=amNewSeason(y,false); const a=dnum(y,3,1), b=dnum(y,8,31); _amRos=null; for(let d=a;d<=b;d++)amPlayDay(S,d); if(!quiet){ amHistPush(S); amFKeep(S); } _amRos=null; return S; }
+/* QC 12-17: last high-school game day of a year. The sim, the daily games and GM trip booking (53_gm_schedule gmTourn) share it */
+function amLastDay(y){ return dnum(y,8,31); }
+function amSimYear(y,quiet){ const S=amNewSeason(y,false); const a=dnum(y,3,1), b=amLastDay(y); _amRos=null; for(let d=a;d<=b;d++)amPlayDay(S,d); if(!quiet){ amHistPush(S); amFKeep(S); } _amRos=null; return S; }
 /* 매일(07_daily): 3~8월 경기, 9월 1일 시즌 정리, 월요일마다 아마 성적 표준점수 갱신 */
 function amDaily(day){ if(!amOn()||!G.amU)return; const o=dobj(day); hsoStart(day); if(!amTodayOk(day))_amToday={g:G,d:day,L:[]};
-  if(o.m>=3&&o.m<=8){ const S=amLive();
+  if(o.m>=3&&day<=amLastDay(o.y)){ const S=amLive();
     if(!S.colReady&&amCrownOn(S)&&amCollegeOpen(S.y))S.colReady=1;
     if(o.m===3&&o.d===1)amInviteDay(S,day);
     if(o.m===8&&o.d===18)amCrownPreview(S);
@@ -503,6 +511,8 @@ function amFollow(id,on,tid){ tid=tid??G.user; id=amFollowId(id); const L=amFoll
   if(off){ if(i>=0)L.splice(i,1); const SL=amFollowBoard(tid); for(let j=SL.length-1;j>=0;j--)if(amFollowId(SL[j])===id)SL.splice(j,1); if(G.amPr?.[tid])delete G.amPr[tid][id]; }
   else if(i<0){ L.push(id); while(L.length>AM_FW_MAX){ const gone=L.shift(),SL=amFollowBoard(tid); for(let j=SL.length-1;j>=0;j--)if(amFollowId(SL[j])===gone)SL.splice(j,1); if(G.amPr?.[tid])delete G.amPr[tid][gone]; } }
   amFollowFix(tid); return !off; }
+/* QC 12-17: add only; true when the id was not on the list before and is on it now (amFollow itself returns the on/off state) */
+function amFollowAdd(id,tid){ tid=tid??G.user; id=amFollowId(id); const had=amFollowFix(tid).includes(id); amFollow(id,true,tid); return !had&&amFollowL(tid).includes(id); }
 /* 경기가 열린 날: 스카우트를 둔 지역의 경기에 나온 선수, 관심 선수·관심 학교 선수는 그 구단의 관찰 횟수가 쌓인다(평가 오차 감소, 최대 15%) */
 function amWatchDaily(d){ if(!amTodayOk(d)||!_amToday.L.length)return; const regOf=n=>{ const a=AREA.find(x=>x.hs.includes(n)||x.un.includes(n)); return a?a.reg:null; };
   for(const t of G.teams){ const tid=t.id; if(tid===G.user&&G.unemp)continue; obsFocusFix(tid); const regs=amClubRegs(tid), F=obsFollowSet(tid), P=obsPriL(tid); const seen=new Set();

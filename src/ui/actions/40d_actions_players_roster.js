@@ -172,10 +172,11 @@ Object.assign(A,{
   fanMapR(v,el,event){ UI.fanMapR=v; fanReportRender(el,event); },
   ggYear(v){ UI.ggY=+v; render(); },
   dsSet(v){ const [k,x]=v.split(':'); if(k==='G'){ UI.dsG=x; UI.dsAx=null; UI.dsX=null; UI.dsYk=null; UI.dsPos=null; UI.dsSel=null; UI.dsMin=null; } else if(k==='Y')UI.dsY=x==='prev'?'prev':null; else if(k==='L')UI.dsLv=x; else if(k==='M')UI.dsMin=+x; render(); },
-  pfFocus(v,el){
-    const type=el?.dataset.listX;
-    if(!['bat','pit'].includes(type)||v&&!PF_ROLE_FOCUS[type].some(a=>a[0]===v))return;
-    UI.pfFocus={...UI.pfFocus,[type]:v};
+  pfFocus(v,el){ /* 12-17 포지션 강조: per player; a two-way player's other-side choice also flips the 투수/타자 능력 view (39d twSide) */
+    const p=G.players[+el?.dataset.listX]; if(!p)return;
+    const side=posHiSides(p).find(s=>posHiList(s).includes(v)); if(v!=='off'&&!side)return;
+    UI.pfFocus={id:p.id,k:v};
+    if(side&&side!==posHiSide(p))UI.twSide={id:p.id,s:side};
     renderSheet();
   },
   rPairStart(){

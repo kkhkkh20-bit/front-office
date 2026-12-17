@@ -1,0 +1,34 @@
+/* Hover mini profile (owner 12-17, 53b_hover_card.js). Fixed, pointer-transparent, never in the page flow:
+   no page scroll and no layout shift. Opaque surface above tables, sheets and the help tip. */
+#hcard{position:fixed;left:0;top:0;z-index:1250;display:none;width:min(320px,calc(100vw - 16px));max-height:calc(100vh - 16px);overflow:hidden;box-sizing:border-box;
+  padding:var(--space-2) var(--space-3);background:var(--panel2,#1a232c);color:var(--ink);border:var(--hairline,1px) solid var(--line2,#334250);border-radius:var(--r);
+  box-shadow:0 10px 28px rgba(0,0,0,.45);font-size:var(--fs-ctl);line-height:1.4;pointer-events:none}
+#hcard.on{display:block}
+#hcard .hc-top{display:flex;gap:var(--space-2);align-items:center}
+#hcard .hc-top>img,#hcard .hc-top>.av,#hcard .hc-top>svg{flex:0 0 auto;width:44px;height:var(--h-touch);object-fit:cover;border-radius:var(--r-sm)}
+#hcard .hc-id{display:grid;min-width:0}
+#hcard .hc-id b{font-size:var(--fs-title);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#hcard .hc-id span{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#hcard .hc-no{color:var(--muted);font-weight:400;margin-right:var(--space-1)}
+#hcard .hc-key{display:grid;grid-template-columns:1fr 1fr;gap:var(--space-2);margin:var(--space-2) 0;padding:var(--space-1) 0;border-block:var(--hairline,1px) solid var(--line)}
+#hcard .hc-key>div{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 var(--space-1)}
+#hcard .hc-key .hc-l{color:var(--muted);flex-basis:100%}
+#hcard .hc-key b{font-size:var(--fs-title)}
+#hcard .hc-bars{display:grid;gap:2px}
+#hcard .hc-bar{display:grid;grid-template-columns:6.5em 1fr 4.2em;align-items:center;gap:var(--space-2)}
+#hcard .hc-bar span{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#hcard .hc-bar i{display:block;height:calc(var(--h-tag)/3);background:var(--sf1,rgba(255,255,255,.08));border-radius:var(--r-sm);overflow:hidden}
+#hcard .hc-bar i b{display:block;height:calc(var(--h-tag)/3);background:var(--muted)}
+#hcard .hc-bar strong{text-align:right;font-variant-numeric:tabular-nums}
+#hcard .hc-pitch{display:flex;flex-wrap:wrap;gap:2px var(--space-2);margin-top:var(--space-1)}
+#hcard .hc-k{color:var(--muted);flex-basis:100%}
+#hcard .hc-pt.best{font-weight:600}
+#hcard .hc-ct{margin:var(--space-2) 0 0;color:var(--ink)}
+#hcard .hc-chips{display:flex;flex-wrap:wrap;gap:var(--space-1);margin-top:var(--space-1)}
+#hcard .hc-st{width:100%;margin-top:var(--space-2);border-collapse:collapse;font-variant-numeric:tabular-nums}
+#hcard .hc-st :is(th,td){padding:1px 2px;text-align:right;white-space:nowrap}
+#hcard .hc-st :is(th,td):first-child{text-align:left}
+#hcard .hc-st th{color:var(--muted);font-weight:400;border-bottom:var(--hairline,1px) solid var(--line)}
+#hcard .hc-st small{color:var(--muted);margin-left:2px}
+#hcard .hc-none{margin:var(--space-2) 0 0;color:var(--muted)}
+@media (hover:none),(pointer:coarse){#hcard{display:none!important}}
