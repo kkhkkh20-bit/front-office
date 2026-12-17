@@ -251,8 +251,8 @@ function extCutFit(ft,fl,years,lk){ if(!ft||!fl)return ft; const gap=fl-extCutEq
 function extMinY(p){ const ag=hasAgent(p)?agentOf(p):null; return ag&&(ag.style==='hard'||ag.size==='big')?(p.age<=29?4:p.age<=32?3:2)-1:0; }
 const extNextDay=p=>p&&p.extNg&&p.extNg.fold!=null&&p.extNg.fold>G.day?p.extNg.fold:null; /* 에이전트가 협상을 접었으면 다시 제안할 수 있는 날(계약 1단계: 한 주 한 번 대신 라운드 한도) */
 const extNgOf=p=>{ if(p.extNg&&p.extNg.tid!=null&&p.extNg.tid!==p.team){delete p.extNg;delete p.extCounter;} const S=p.extNg||(p.extNg={}); S.tid=p.team;return S; };
-/* 다년계약의 상한 결재(13_roster capOwnerCheck): 계약이 시작하는 시즌 기준, 계약금은 연평균 */
-function extCapCheck(p,pay,bonus,years){ const now=(G.rolled===G.year&&G.day>=KD(11,1))||period()==='pre'; const s=now?ctSeason():G.year+1; const a=pay+Math.round((bonus||0)/Math.max(1,years||1)); const bids=s===sponSeason()?faOpenBids(G.user):[]; return capOwnerCheck(capPayWith(G.user,p.id,a,s,null,bids).tot,capPayWith(G.user,null,null,s,null,bids).tot,s,'ext'+p.id); }
+/* 다년계약의 상한 결재(13_roster capOwnerCheck): 계약이 시작하는 시즌 기준, 계약금은 연평균. 시즌 중 연장은 올 시즌 뒤 FA 예정 선수를 뺀 다음 시즌 명단으로 잰다(카페 12-17) */
+function extCapCheck(p,pay,bonus,years){ const now=(G.rolled===G.year&&G.day>=KD(11,1))||period()==='pre'; const s=now?ctSeason():G.year+1; const a=pay+Math.round((bonus||0)/Math.max(1,years||1)); const bids=s===sponSeason()?faOpenBids(G.user):[]; const E=extCapPay(G.user,p.id,a,s,bids); return faCapNote(capOwnerCheck(E.tot,E.before,s,'ext'+p.id),E.X); } /* 12-17: pending FAs who are not re-signed are off next season's books (extCapPay) */
 function offerExtension0(id,annual,years,acc,T,lock){
   if(!(years>=1&&years<=EXT_YMAX))return {ok:false,st:'na',msg:`비FA 다년계약 기간은 1~${EXT_YMAX}년입니다.`};
   const p=G.players[id]; if(p&&p.ys)return {ok:false,st:'na',msg:'육성선수는 다년계약을 맺을 수 없습니다(연봉 1억 이하, FA·다년계약이 아닌 선수만 육성선수). 정식 선수로 등록한 뒤 제안하세요.'}; if(!canExtend(p))return {ok:false,st:'na',msg:'다년계약을 제안할 수 없는 선수입니다.'};
