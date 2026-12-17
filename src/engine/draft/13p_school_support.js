@@ -16,7 +16,7 @@ function amLocalArea(tid,y=G.year){
   const t=team(tid);
   if(!t||t.born>y)return null;
   const k=teamArea(tid);
-  return k?areaDef(k):POP_CITY.some(([city])=>city===t.city)?areaDef(amCityArea(t.city)):null;
+  return k?areaDef(k):POP_CITY.some(([city])=>city===clubHomeCity(t))?areaDef(amCityArea(clubHomeCity(t))):null;
 }
 const amLocalPrograms=()=>[...Object.values(G.schools||{}),...Object.values(colSt()?.P||{})];
 const amSupportOf=(s,y=G.year)=>s?.local?.y===y?s.local:s?.localPast?.find(x=>x.y===y)||null;
@@ -44,13 +44,13 @@ function amHomeClub(s){
   const prior=amAnnualPartner(s);
   if(prior!=null)return amLocalArea(prior)?.k===s.area?team(prior):null;
   const local=(G.teams||[]).filter(t=>amLocalArea(t.id)?.k===s.area);
-  const city=local.filter(t=>s.n.startsWith(t.city));
+  const city=local.filter(t=>s.n.startsWith(clubHomeCity(t)));
   const eligible=city.length?city:local.filter(t=>!TERR_SPLIT[s.area]||!terrBaseCity(t)||terrHasAt(t.id,s.area,s.n));
   if(eligible.length<2)return eligible[0]||null;
   // In Gyeonggi the northern and western schools partner with Goyang.
   if(s.area==='인천·경기'){
     const site=terrCityOf(s.area,s.n)==='인천'?'인천':/^(고양|파주|율곡고|의정부|김포|남양주|부천|단국대)/.test(s.n)?'고양':'수원';
-    const host=eligible.find(t=>t.city===site);
+    const host=eligible.find(t=>clubHomeCity(t)===site);
     if(host)return host;
   }
   return eligible.sort((a,b)=>hsqU('schoolPartner',s.n,a.id)-hsqU('schoolPartner',s.n,b.id)||a.id-b.id)[0];

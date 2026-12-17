@@ -17,16 +17,32 @@ function terrOn(y){ if(typeof WORLD_BUILD!=='undefined'&&WORLD_BUILD>0)return fa
 const TERR_AREA={'서울':'서울','제주':'서울','충청':'대전','광주·전남':'광주','대구·경북':'대구','전북':'창원'};
 const TERR_SPLIT={'강원':[/^(강릉|설악|속초|동해|삼척|양양)/,'대구','대전','강원 영동','강원 영서'],'인천·경기':[/^(인천|동산고|제물포고|인하대)/,'인천',['수원','고양'],'인천','경기'],'부산·울산·경남':[/^(부산|경남고|개성고|부경고|동아대|경성대|동의대)/,'부산','창원','부산','울산·경남']};
 const TERR_LBL={'광주·전남':'광주·전남','대구·경북':'대구·경북'};
-const terrBaseCity=t=>!!t&&TEAM_DEF.some(d=>d.city===t.city);
+const terrBaseCity=t=>!!t&&TEAM_DEF.some(d=>d.city===clubHomeCity(t));
 const terrTeam=tid=>(typeof G!=='undefined'&&G&&G.teams&&G.teams[tid])||TEAM_DEF[tid]||null;
 function terrCityOf(k,sch){ const s=TERR_SPLIT[k]; if(s)return s[0].test(sch||'')?s[1]:s[2]; return TERR_AREA[k]||null; }
 const terrIn=(c,city)=>Array.isArray(c)?c.includes(city):c===city;
-function terrHasAt(tid,k,sch){ const t=terrTeam(tid); if(!t||!k)return false; return terrBaseCity(t)?terrIn(terrCityOf(k,sch),t.city):teamArea(tid)===k; }
+function terrHasAt(tid,k,sch){ const t=terrTeam(tid); if(!t||!k)return false; return terrBaseCity(t)?terrIn(terrCityOf(k,sch),clubHomeCity(t)):teamArea(tid)===k; }
 function terrHas(tid,p){ if(!p||p.foreign)return false; return terrHasAt(tid,homeArea0(p),homeSchool0(p)); }
-function terrAny(tid){ const t=terrTeam(tid); if(!t)return false; return terrBaseCity(t)?AREA.some(a=>a.hs.concat(a.un).some(n=>terrIn(terrCityOf(a.k,n),t.city))):!!teamArea(tid); }
+function terrAny(tid){ const t=terrTeam(tid); if(!t)return false; return terrBaseCity(t)?AREA.some(a=>a.hs.concat(a.un).some(n=>terrIn(terrCityOf(a.k,n),clubHomeCity(t)))):!!teamArea(tid); }
 /* label: "대구·경북 · 강원 영동" */
-function terrLabel(tid){ const t=terrTeam(tid); if(!t)return '-'; if(!terrBaseCity(t))return teamArea(tid)||'-'; const L=[];
-  for(const a of AREA){ const s=TERR_SPLIT[a.k]; if(s){ const h=a.city.includes(t.city)?0:1; if(terrIn(s[1],t.city))L.push([h,s[3]]); if(terrIn(s[2],t.city))L.push([h,s[4]]); } else if(TERR_AREA[a.k]===t.city)L.push([a.city.includes(t.city)?0:1,TERR_LBL[a.k]||a.k]); } return L.sort((x,y)=>x[0]-y[0]).map(x=>x[1]).join(' · ')||'-'; } /* home area first */
+function terrLabel(tid){ const t=terrTeam(tid); if(!t)return '-'; if(!terrBaseCity(t))return teamArea(tid)||'-'; const L=[], c=clubHomeCity(t);
+  for(const a of AREA){ const s=TERR_SPLIT[a.k]; if(s){ const h=a.city.includes(c)?0:1; if(terrIn(s[1],c))L.push([h,s[3]]); if(terrIn(s[2],c))L.push([h,s[4]]); } else if(TERR_AREA[a.k]===c)L.push([a.city.includes(c)?0:1,TERR_LBL[a.k]||a.k]); } return L.sort((x,y)=>x[0]-y[0]).map(x=>x[1]).join(' · ')||'-'; } /* home area first */
+/* Roster-file home city (12-17 연고 권역, cafe 매봉후추): a real-based roster renames the 고양 slot to 키움 (Seoul, 고척), but territory
+   followed the slot city, so 키움 got 경기 schools. For roster-file starts only (rosterStartOf), each club's home city is decided once per save:
+   the file's 표시 연고지 when it is a known city other than the slot city, else 서울 for a 키움/히어로즈/넥센 club on a non-Seoul slot.
+   G.terrHome marks the decision, so later cosmetic edits never move a territory (no per-year area shopping). Every club by the same rule
+   (parity); no RNG; idempotent. Default and non-roster worlds are untouched (no field, no flag). Called by the roster start (72e rsApplyCopy,
+   72d patch start) and by load/save migration (10_draft migrateDraft) for older roster saves. */
+const TERR_HOME_ALIAS={'고척':'서울','잠실':'서울','목동':'서울','문학':'인천'};
+function terrCityKnown(c){ return !!c&&(TEAM_DEF.some(d=>d.city===c)||AREA.some(a=>a.city.includes(c))||(typeof POP_CITY!=='undefined'&&POP_CITY.some(x=>x[0]===c))); }
+function terrCityNorm(v){ const w=String(v||'').trim().split(/\s+/)[0]||''; if(!w)return null; if(TERR_HOME_ALIAS[w])return TERR_HOME_ALIAS[w]; if(terrCityKnown(w))return w;
+  const x=w.replace(/(특별자치시|특별자치도|특별시|광역시|시)$/,''); return x&&terrCityKnown(x)?x:null; }
+function terrHomeGuess(t){ if(!t)return null; const d=terrCityNorm(t.patchIdentity&&t.patchIdentity.displayCity);
+  if(d)return d!==t.city?d:null;
+  const nm=[t.disp,t.abbr,t.nick].filter(Boolean).join(' ');
+  return t.city!=='서울'&&/키움|히어로즈|넥센/.test(nm)?'서울':null; }
+function terrHomeSet(g){ g=g||G; if(!g||!Array.isArray(g.teams)||g.terrHome||!rosterStartOf(g))return; const G0=G; G=g;
+  try{ for(const t of g.teams){ const c=terrHomeGuess(t); if(c)t.homeCity=c; else delete t.homeCity; } g.terrHome=1; }finally{ G=G0; } }
 /* 구단의 연고 유망주 몫(리그 평균 = 1): 권역 비중을 그 권역 고교에 고르게 나누고, 학교마다 연고 구단 수로 나눈다 */
 function terrShare(tid){ const raw=t=>{ let v=0; for(const a of AREA){ if(!a.hs.length)continue; const w=a.w/a.hs.length; for(const n of a.hs){ if(!terrHasAt(t,a.k,n))continue; const c=G.teams.filter(x=>terrHasAt(x.id,a.k,n)).length||1; v+=w/c; } } return v; };
   const all=G.teams.map(t=>raw(t.id)), m=all.reduce((s,x)=>s+x,0)/Math.max(1,all.length); return m?raw(tid)/m:0; }
