@@ -17,7 +17,7 @@ function stadXpSeats(S,d){ let x=S.xp||0; const q=S.xq, X=q&&STADX_K[q.k]; if(X&
 function stadXpUpAt(S,d){ const q=S&&S.xq, X=q&&STADX_K[q.k]; return X&&q.stage==='build'&&d>=q.done?X.up:0; } /* 검수 170: 공사 중인 증설은 좌석을 세는 날(완공일)부터 유지비도 센다 */
 function stadXpRefund(t,S){ const q=S&&S.xq; if(q&&q.esc>0&&q.stage!=='build'){ t.cash=(t.cash||0)+q.esc; q.esc=0; } } /* AI가 협의 때 떼어 둔 부담분을 돌려준다(결렬·만료·신구장) */
 function stadXpReset(S){ { const t=G.teams.find(x=>x.stad===S); if(t)stadXpRefund(t,S); } S.xp=0; S.xpN=0; S.xpUp=0; S.xq=null; delete S.xpRetry; delete S.xd; } /* 신구장 개장: 옛 구장 증설 기록은 이력에만 */
-function stadXpRaw(tid){ const S=stadOf(tid); return (S.cap||STAD_CAP[tid])+(S.xp||0); }
+function stadXpRaw(tid){ const S=stadOf(tid); return Math.round((S.cap||STAD_CAP[tid])+(S.xp||0)-(stadPower(S.lv.prem)-2)*300); } /* 12-17 QC #5: the seats the stadium really holds (stadCap without a closed construction zone), the same number the card shows; S.cap is the base before premium seats take general seats */
 function stadXpMax(tid){ const S=stadOf(tid); return S.dome?STADX_RULE.domeMax:S.giga?Math.max(STADX_RULE.megaMax,S.cap||0):S.mega?STADX_RULE.megaMax:STADX_RULE.max; } /* 메가 구장은 설계(4만 석) 그대로: 증설 없음 */ /* 초대형으로 지은 구장만 3만 석까지 */
 function stadXpCost(k){ const X=STADX_K[k]; const c=Math.round(X.c*ecoIdx()/10)*10, club=Math.round(c*(1-STADX_RULE.city)/10)*10; return {c,club,city:c-club}; }
 /* 증설 명분: 끝난 시즌 기록(S.xd) 또는 올해 홈 36경기 이상 치른 기록 */
