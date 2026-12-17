@@ -44430,6 +44430,37 @@ T('[12-17 대표팀 QC] 5. 모든 투수가 휴식 규칙에 걸리면 가장 �
 T('[12-17 대표팀 QC] 6. 지금 뽑는다면: 같은 날 능력치가 바뀌면 예상 명단을 다시 계산한다',()=>{ fresh(); const src=__p2m1203('src/ui/league/76_national.js','function ntRosSig(')+';'+__p2m1203('src/ui/league/76_national.js','function ntProj(');
   const f=new Function('G','UI','ntSquad',src+';return ntProj;')(G,{},ntSquad); const L=f('p12'); const p=G.players[L[0].id]; ok(p,'준비: 예상 명단');
   for(const k in p.r)if(typeof p.r[k]==='number')p.r[k]=20; ok(!f('p12').some(x=>x.id===p.id),'능력치가 떨어진 선수가 예상 명단에 그대로'); });
+T('[12-17 엑셀 기록 검수] 합계 뒤 구단별 기록 중복 차단, 투수 표의 사구는 투수 사구로, 아웃이 있는데 상대 타자 0은 오류, 통산에 쓴 0은 검증',()=>{
+  const b={로스터:[['항목','값'],['시즌',2027]],구단:[['id','구단명','약칭'],[0,'숲별','숲'],[1,'연안별','연안']],
+    선수:[['번호','구단','이름','생년월일','포지션'],[1,'숲별','예노을','2001-12-03','SP'],[2,'연안별','예노을','1998-09-01','SP'],[3,'연안별','예별빛','2002-03-07','SS']],
+    기록:[rsStatCols().map(c=>c[1])]};
+  const p1=rsHistoryPlan(b,3,[['구분','구단','경기','타석','안타'],[2026,'합계',100,400,81]]);
+  ok(!p1.errors.length&&p1.sheets,'합계 먼저 '+p1.errors);
+  const p2=rsHistoryPlan(p1.sheets,3,[['구분','구단','경기','타석','안타'],[2026,'숲별',50,200,42]]);
+  ok(!p2.sheets&&p2.errors.some(e=>e.includes('이미 넣은 그해 합계')),'나눠 넣은 구단별 기록 중복 차단 '+p2.errors);
+  const p3=rsHistoryPlan(p1.sheets,3,[['구분','구단','경기','타석','안타'],[2025,'숲별',50,200,42]]);
+  ok(!p3.errors.length,'다른 시즌 구단별 허용 '+p3.errors);
+  fresh(); const H=exlHead(EXL_STAT_INPUT), row=o=>exlRow(EXL_STAT_INPUT,o), yy=String((G.startY??G.rosterSet?.y??NEW_GAME_YEAR)-1);
+  const P=Object.values(G.players).find(p=>p.isP&&p.team===G.user), B=Object.values(G.players).find(p=>!p.isP&&p.team===G.user);
+  const r2=exlApplyStats(G,[H,row({id:P.id,kind:yy,role:'투수',g:10,outs:'30',bfTotal:120,h:20,bb:8,so:25,hbp:7})]);
+  const h2=(G.players[P.id].hist||[]).find(h=>h.y===+yy&&h.src==='import');
+  ok(!r2.errors.length&&h2&&h2.impMatch&&h2.impMatch.pitHbp===7,'투수 사구로 옮김 '+r2.errors+' '+JSON.stringify(h2&&h2.impMatch));
+  const r3=exlApplyStats(G,[H,row({id:P.id,kind:yy,role:'투수',g:10,outs:'30',bfTotal:0})]);
+  ok(r3.errors.some(e=>e.includes('너무 적습니다')),'아웃 90개에 상대 타자 0 '+r3.errors);
+  const r4=exlApplyStats(G,[H,row({id:B.id,kind:'통산',role:'타자',g:100,pa:400,ab:350,h:100,hbp:'0'}),row({id:B.id,kind:yy,role:'타자',g:50,pa:200,ab:180,h:50,hbp:'5'})]);
+  ok(r4.errors.some(e=>e.includes('통산 기록이 시즌 기록 합보다 작습니다')),'통산 사구 0 검증 '+r4.errors);
+  const r5=exlApplyStats(G,[H,row({id:B.id,kind:'통산',role:'타자',g:100,pa:400,ab:350,h:100}),row({id:B.id,kind:yy,role:'타자',g:50,pa:200,ab:180,h:50,hbp:'5'})]);
+  ok(!r5.errors.length,'빈 통산 사구는 그대로 '+r5.errors);
+});
+T('[12-17 해외 QC] 복귀 역제안 수락은 보이는 금액 그대로, 포스팅 마이너 계약은 40인 밖, 문의 사본은 마이너 재취업을 막지 않는다 [해외]',()=>{
+  const p=retDeadlineFixture(); team(G.user).cash=99999; const fl=ovsRetFloor(p,2); let r=ovsRetOffer(p,Math.round(fl*.95),2); ok(r.st==='counter','준비: 역제안 '+r.st);
+  const c=p.retAsk.ng.ctr; c.sal=round5(fl-60); /* the floor moved above the shown counter (mood fell) */ r=ovsRetCounterOk(p); ok(r.st==='ok'&&p.team===G.user&&p.sal===c.sal,'보이는 역제안 금액으로 계약 '+r.st+' '+p.sal+' vs '+c.sal);
+  fresh(); const q=Object.values(G.players).find(x=>x.team===G.user&&!x.foreign&&x.age<30); ovsLeave(q,'MLB',ovlNm('MLB',0),2,300,'포스팅',0,true); const a=G.abroad.find(x=>x.id===q.id);
+  ok(a&&a.mi===1&&r40AbrStatus(a,{lvl:'AAA'}).k==='mi','마이너 계약 구분 저장 '+JSON.stringify(a&&r40AbrStatus(a,{lvl:'AAA'})));
+  const a2={...a}; delete a2.mi; ok(r40AbrStatus(a2,{lvl:'AAA'}).k==='r40','보장 계약 강등은 40인');
+  fresh(); r40Week(); G.day=KD(6,10); const e=r40People().find(x=>x.lg==='AAA'&&!r40Free(x)&&x.a<=28&&!(x.m>=150)&&x.t!=='s'); ok(e,'준비 선수'); r40Release(e,'시험'); e.rel.d=G.day-30;
+  G.players[e.i]={id:e.i,name:e.n,team:null,ovRecruit:{lg:e.lg,c:e.c,d:G.day,mode:'fa',ct:'{}'}}; let wk=0; while(e.rel&&wk<40){ G.day+=7; wk++; r40SignFree([e]); }
+  ok(!e.rel&&e.ct.mi===1,'문의 사본이 있어도 마이너 계약 '+wk+'주'); delete G.players[e.i]; });
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
