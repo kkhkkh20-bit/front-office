@@ -336,6 +336,25 @@ function rsLeague(all){
   }
   return lg;
 }
+/* QC 12-17 #1: a traded player may give per-club splits on each club row. Add them up so that the
+   row order never decides the season's platoon gap. A side's counts come only from stints that can
+   give its AB (AVG-only pitcher rows are turned into AB as rsMatchGrades does); a count kept by only
+   some of those stints is dropped instead of being compared with a full-season total. */
+function rsVsMerge(list){
+  const out={};
+  for(const k of ['bfTotal','pitHbp'])if(list.every(m=>m[k]!=null))out[k]=list.reduce((n,m)=>n+m[k],0);
+  for(const side of ['L','R','U']){
+    const v='v'+side, parts=[];
+    for(const m of list){
+      const h=m[v+'h']; if(h==null)continue;
+      const ab=m[v+'ab']??(m[v+'avg']>0?Math.round(h/m[v+'avg']):null);
+      if(ab!=null)parts.push({...m,[v+'ab']:ab});
+    }
+    if(!parts.length)continue;
+    for(const k of Object.keys(EXL_VS_KEYS))if(parts.every(m=>m[v+k]!=null))out[v+k]=parts.reduce((n,m)=>n+m[v+k],0);
+  }
+  return out;
+}
 function rsWeightedLines(raw,year,lg){
   // A trade is not a second season of experience or an extra model residual.
   const grouped=new Map();
@@ -345,7 +364,7 @@ function rsWeightedLines(raw,year,lg){
     if(!row){grouped.set(key,{...a,skip:{...a.skip}});continue;}
     for(const [k,x] of Object.entries(a))if(k!=='y'&&typeof x==='number')row[k]=(row[k]||0)+x;
     for(const k in a.skip)if(a.skip[k])row.skip[k]=true;
-    if(a.vs)row.vs=a.vs;
+    if(a.vs)row.vs=row.vs?rsVsMerge([row.vs,a.vs]):a.vs;
     if(a.mix)row.mix=a.mix;
   }
   const rows=[...grouped.values()], dated=rows.some(l=>!l.career&&l.lvl==='1군');
@@ -595,7 +614,7 @@ function rsRatingSource(play,stats,year){
   };
 }
 function rsAutoRatings(play,stats,year,source){
-  const res={n:0,est:0,keys:[],match:0,mix:0};
+  const res={n:0,est:0,keys:[],cells:[],match:0,mix:0};
   if(!Array.isArray(play)||play.length<2)return res;
   const head=play[0].map(exlText), lab=k=>EDR_RL[k];
   const vsKeys=['vl','vr'], vsLabel=k=>exlRxLabel(k);
@@ -638,7 +657,9 @@ function rsAutoRatings(play,stats,year,source){
           }
         }
       }
-      res.n++; if(lines.length)res.est++; res.keys.push(JSON.stringify([cosmNameClean(name),birth]));
+      res.n++; if(lines.length)res.est++; const who=JSON.stringify([cosmNameClean(name),birth]); res.keys.push(who);
+      // QC 12-17 #5: the computed cells, so the editor marks only those as auto (typed ones stay plain)
+      for(const k of empty)res.cells.push(who+'|'+lab(k));
     }
     if(fillPitch){
       const mix=rsSeasonPitchGrades(lines);
@@ -840,7 +861,7 @@ function rosterSetApply(sheets,images=null){
       if(mode||v)styRows.push({...who(r,i+2),v,mode,cs:rsNum(r[caught])});
     });
     play=play.map(r=>keep.filter(i=>i!==yi).map(i=>r?.[i]??''));
-    const au=rsAutoRatings(play,sheets['기록'],G.year,set.make==='rate'?()=>[]:undefined); res.auto=au.n; res.autoEst=au.est; res.autoMatch=au.match; res.autoMix=au.mix; res.autoKeys=au.keys;
+    const au=rsAutoRatings(play,sheets['기록'],G.year,set.make==='rate'?()=>[]:undefined); res.auto=au.n; res.autoEst=au.est; res.autoMatch=au.match; res.autoMix=au.mix; res.autoKeys=au.keys; res.autoCells=au.cells;
     const col=play[0].map(exlText), ti=col.indexOf('구단'), fi=col.indexOf('외국인');
     for(const r of play.slice(1)){
       const tid=ti>=0?names.get(exlText(r[ti])):null;
