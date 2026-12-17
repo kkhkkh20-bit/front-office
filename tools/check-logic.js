@@ -21,6 +21,8 @@ globalThis.__w1202Src=(rel,names)=>{const s=fs.readFileSync(path.join(__dirname,
 globalThis.__fnSrc1122=(rel,name)=>{const t=__readSrc(path.join(__dirname,'..'),rel);const i=t.indexOf('function '+name+'(');if(i<0)return '';let d=0,j=t.indexOf('{',i);for(;j<t.length;j++){if(t[j]==='{')d++;else if(t[j]==='}'&&--d===0)break;}return t.slice(i,j+1);};
 globalThis.__ladderLive1019Ui=()=>fs.readFileSync(path.join(__dirname,'../src/ui/uladder/01_uladder_ui.js'),'utf8');
 globalThis.__ladderPhase1020Ui=()=>fs.readFileSync(path.join(__dirname,'../src/ui/uladder/05_uladder_auto.js'),'utf8');
+globalThis.__gmJobsUi1217=()=>fs.readFileSync(path.join(__dirname,'../src/ui/career/71c_gm_jobs.js'),'utf8');
+globalThis.__gmJobsActs1217=()=>fs.readFileSync(path.join(__dirname,'../src/ui/actions/40f_actions_fa_misc.js'),'utf8');
 globalThis.__ovrLeak1212Ui=()=>{
   const read=(file,from,to)=>{
     const s=__readSrc(path.join(__dirname,'..'),file),a=s.indexOf(from),b=s.indexOf(to,a);
@@ -44038,6 +44040,45 @@ T('[12-17 경기 기록] #6 포스트시즌 박스에 투수 상대 타자 수�
   const rd=psRoundOf(kind,y), q=rec.box.h.pit[0], P=G.players[q.id]; ok(rd,'라운드 준비'); G.games=[rec]; G.gamesOff=[];
   G.psSer={[y]:{[rd]:{[q.id]:{t:h,n:P.name,isP:true,g:1,outs:q.outs,hbp:q.hbp}}}}; P.psY={[y]:{t:h,g:1,isP:true,outs:q.outs,hbp:q.hbp}};
   psRecordMigrate(); ok(G.psSer[y][rd][q.id].bf===q.bf,'라운드 기록 복원 '+G.psSer[y][rd][q.id].bf); ok(P.psY[y].bf===q.bf,'개인 기록 복원 '+P.psY[y].bf); });
+T('[12-17 단장 공모] 세대교체 전에 낸 지원서는 후임에게 넘어가지 않는다: 지원서에 단장 도장, 세대교체 때 무효, 옛 저장의 도장 없는 지원서·이미 온 제의도',()=>{ fresh(); G.diff='normal'; G.day=KD(12,1); G.gmP={name:'전임단장',age:55,y0:G.year,d0:G.day,bg:'corp',bgDone:true};
+  const me=G.user, ai=G.teams.find(t=>t.id!==me).id; G.rep=40; const W0=WORLD_BUILD; WORLD_BUILD=0; try{ gmReplace(team(ai),gmOf(ai),{why:'시험 사유'}); }finally{ WORLD_BUILD=W0; }
+  ok(!!team(ai).gmVac,'공석 준비'); const S1=JSON.stringify(G), st1=__rngState(), c1=__rngCalls(); const back=()=>{ G=JSON.parse(S1); worldReset(); __rngRestore(st1,c1); };
+  G.rep=95; ok(gmApply(ai)==='','지원'); const k0=legMeK(), a=gmApps()[0]; ok(a.who===k0,'지원서에 지원한 단장 도장 '+a.who);
+  ok(!gmSucceed({name:'후임단장',age:42}),'세대교체'); ok(legMeK()!==k0,'다른 사람'); ok(a.done&&a.res==='void','세대교체 때 서류 심사 중 지원서 무효 '+a.res);
+  G.day+=3; gmJobsDaily(); ok(!G.jobs.some(x=>x.tid===ai&&!x.done),'후임에게 면접 제의 없음'); ok(gmApplyWhy(ai)==='','후임은 새로 지원 가능 '+gmApplyWhy(ai));
+  back(); G.rep=95; gmApply(ai); const b=gmApps()[0]; delete b.who; G.day+=1; ok(!gmSucceed({name:'후임단장',age:42}),'세대교체 2'); b.done=false; delete b.res; /* 12-16 save: old code left it pending */
+  ok(!gmAppOf(team(ai).gmVac)&&!gmAppMine(b),'도장 없는 전임 지원서는 후임 것이 아님'); G.day=b.resD; gmJobsDaily(); ok(b.res==='void'&&!G.jobs.some(x=>x.tid===ai&&!x.done),'옛 저장 지원서도 무효 '+b.res);
+  back(); G.rep=95; gmApply(ai); const c=gmApps()[0]; delete c.who; ok(gmAppMine(c),'도장 없어도 지금 단장 지원서는 그대로'); G.day+=3; gmJobsDaily(); const jc=G.jobs.find(x=>x.tid===ai&&!x.done&&x.app===c.id); ok(c.res==='pass'&&!!jc,'서류 통과 그대로');
+  G.gmP.d0=c.d+1; ok(gmJobForeign(jc),'이미 후임에게 간 제의(옛 저장)'); const iv=gmIv(jc.id,gmIvQs(jc).map(k=>GMIVQ[k].o[0][0])); ok(iv.err&&iv.err.includes('전임')&&jc.done,'면접 대신 종료 '+JSON.stringify(iv));
+});
+T('[12-17 단장 공모] 서류의 최근 3시즌은 해마다 한 줄: 한 해 두 번 이직해도 옛 시즌이 밀려나지 않고, 그해 가장 오래 맡은 구단 성적',()=>{ fresh(); const me=G.user, ai=G.teams.find(t=>t.id!==me).id, y=G.year; G.myC=G.myC||{};
+  G.myC.seas=[{y:y-3,tid:me,rank:1,ch:1,w:80,l:64},{y:y-2,tid:me,rank:3,ch:0,w:75,l:69},{y:y-1,tid:me,rank:9,ch:0,w:10,l:20,part:1},{y:y-1,tid:ai,rank:9,ch:0,w:15,l:25,part:1},{y:y-1,tid:ai,rank:9,ch:0,w:30,l:40}];
+  let s=gmApplyScore(ai); ok(s.res===9,'우승 10 + 3위 2 + 9위 -3 = 9 '+s.res);
+  G.myC.seas=[{y:y-2,tid:me,rank:3,ch:0,w:75,l:69},{y:y-1,tid:me,rank:2,ch:0,w:50,l:40,part:1},{y:y-1,tid:ai,rank:9,ch:0,w:20,l:30}];
+  s=gmApplyScore(ai); ok(s.res===4,'그해 가장 긴 재임(2위) 2 + 3위 2 = 4 '+s.res);
+});
+T('[12-17 단장 공모] 양대 리그 서류: 리그 3위·가을야구면 합산 8위라도 하위 감점 없음, 리그 꼴찌는 감점, 단일 리그는 그대로',()=>{ fresh(); const me=G.user, ai=G.teams.find(t=>t.id!==me).id, y=G.year; G.myC=G.myC||{};
+  G.myC.seas=[{y:y-1,tid:me,rank:8,lg:0,lr:3,ps:1,ch:0,w:72,l:72}]; let s=gmApplyScore(ai); ok(s.res===2,'리그 3위·진출 +2 '+s.res);
+  G.myC.seas=[{y:y-1,tid:me,rank:6,lg:1,lr:5,ps:0,ch:0,w:66,l:78}]; s=gmApplyScore(ai); ok(s.res===-3,'리그 꼴찌 -3 '+s.res);
+  G.myC.seas=[{y:y-1,tid:me,rank:8,ch:0,w:66,l:78}]; s=gmApplyScore(ai); ok(s.res===-3,'단일 리그 8위 -3 그대로 '+s.res);
+});
+T('[12-17 단장 공모] 게시판 마감은 실제 지원 마감(공모 끝 4일 전), 지난 뒤엔 공모 마감',()=>{ fresh(); G.day=KD(12,1); const me=G.user, ai=G.teams.find(t=>t.id!==me).id; G.rep=40; const W0=WORLD_BUILD; WORLD_BUILD=0; try{ gmReplace(team(ai),gmOf(ai),{why:'시험 사유'}); }finally{ WORLD_BUILD=W0; }
+  const V=team(ai).gmVac; let r=gmJobBoard().rows.find(x=>x.tid===ai); ok(r&&r.dk==='apply'&&r.until===V.until-4,'지원 마감 표시 '+(r&&r.until)+'/'+V.until);
+  G.day=r.until; ok(gmApplyWhy(ai)==='','지원 마감일엔 지원 가능'); G.day=r.until+1; ok(gmApplyWhy(ai)!=='','다음 날부터 지원 불가');
+  r=gmJobBoard().rows.find(x=>x.tid===ai); ok(r.dk==='post'&&r.until===V.until,'지원 마감 뒤엔 공모 마감일');
+  const ui=__gmJobsUi1217(), due=new Function('dmd',ui.slice(ui.indexOf('function gmJobDue('),ui.indexOf('function gmJobsCard('))+';return gmJobDue;')(dmd);
+  ok(due({until:G.day,dk:'apply'}).includes('지원 마감')&&due({until:G.day,dk:'job'}).includes('답변 기한'),'표에 지원 마감·답변 기한');
+});
+T('[12-17 단장 공모] 지난 시즌 순위가 없는 구단(신생) 제의 메일은 0위 대신 기록 없음',()=>{ fresh(); const me=G.user, L=G.teams.filter(t=>t.id!==me), o=L[0].id, o2=L[1].id; G.last=G.last||{}; G.last.order=(G.last.order||[]).filter(x=>x.tid!==o);
+  const j=jobOffer(o,true,{sal:500,yrs:2}), m=G.mail.find(x=>x.ctx?.jobId===j.id); ok(m&&m.body.includes('지난 시즌 기록 없음')&&!m.body.includes('지난 시즌 0위'),'기록 없음 '+(m&&m.body.slice(0,200)));
+  const j2=jobOffer(o2,true,{sal:500,yrs:2}), m2=G.mail.find(x=>x.ctx?.jobId===j2.id), rk=gmLastRank(o2); ok(rk==null||(m2&&m2.body.includes('지난 시즌 '+rk+'위')),'순위 있는 구단은 그대로 '+rk);
+});
+T('[12-17 단장 공모] 게시판에서도 제의를 거절할 수 있다(메일과 같은 거절 경로)',()=>{ fresh(); const me=G.user, o=G.teams.find(t=>t.id!==me).id; const j=jobOffer(o,true,{sal:500,yrs:2});
+  const ui=__gmJobsUi1217(), st=new Function('esc','hq','dmd','jobIvNeed','G',ui.slice(ui.indexOf('function gmJobStatus('),ui.indexOf('function gmJobsCard('))+';return gmJobStatus;')(x=>String(x??''),()=>'',dmd,jobIvNeed,G);
+  ok(st({tid:o,job:j}).includes('data-a="jobNo" data-v="'+j.id+'"'),'면접 전 거절 버튼'); j.ivOk=1; ok(st({tid:o,job:j}).includes('data-a="jobNo"'),'합격 뒤에도 거절 버튼');
+  const src=__gmJobsActs1217(); ok(src.includes('jobNo(v){ jobAnswer(v,false)'),'버튼은 메일과 같은 A.jobNo');
+  jobAnswer(j.id,false); const m=G.mail.find(x=>x.ctx?.jobId===j.id); ok(j.done&&m&&m.closed&&!(m.acts||[]).some(a=>a.a==='jobNo'),'거절하면 메일도 닫힘');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
