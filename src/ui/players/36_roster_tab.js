@@ -163,7 +163,11 @@ function rosterView(){
   const other=rv==='table'?playersOf(tid).filter(p=>!!p.isP!==(seg==='pit')).map(p=>{ const o=twOther(p); return o&&rline(o)?o:p.tw&&p.tw.m==='two'&&p.tw.r?twFlat(p):null; }).filter(Boolean):[]; /* cafe 12-16: a two-way rookie with no record yet still shows on the other side's list */
   const f2all=(seg==='bat'?d.futB:d.futP).filter(vis); const sc=UI.rscope||'one';
   if(sc==='two')groups=[['2군',f2all]]; else if(sc==='ys')groups=[['육성',f2all.filter(p=>p.ys)]]; else if(sc==='all')groups=groups.concat([['2군',f2all]]); /* cafe 12-16: 육성 선수만 보기 */
-  if(other.length)groups.push(['이도류 '+(seg==='pit'?'투구':'타격'),other]);
+  { /* cafe 12-17: the other-side row follows where the player is (1군 entry or 2군) and is left out when he is already listed (an agreed DH); its slot reads 이도류, not the stored fielding spot */
+    const farmIds=new Set([...d.futB,...d.futP].map(p=>p.id)), listed=new Set(groups.flatMap(([,arr])=>arr.map(p=>p.id)));
+    const show=other.filter(o=>!listed.has(o.id)&&(sc==='all'||(sc==='one')!==farmIds.has(o.id)&&!(sc==='ys'&&!o.ys)));
+    for(const o of show){ const b=twReal(o); if(!o.isP&&b&&b.isP&&b.tw&&!b.tw.pos)o.pos='DH'; } /* a pitcher's bat has no fielding spot: 지명, not twFlat's default 1루 (copies only) */
+    if(show.length)groups.push(['이도류 '+(seg==='pit'?'투구':'타격'),show,()=>'이도류']); }
   const rq=''; const stf=UI.rstf||'all'; const keep=p=>vis(p)&&(!rq||p.name.includes(rq))&&rstHit(p,stf)&&(pf==='all'||(seg==='bat'?rposHit(p,pf):(pf==='SP'?isSPr(p):!isSPr(p))));
   groups=groups.map(([g,arr,f])=>[g,arr.filter(keep),f]);
   const chipsP=seg==='bat'?[['all','전체'],['IF','내야'],['OF','외야'],...['C','1B','2B','3B','SS','LF','CF','RF'].map(k=>[k,POSS[k]])]:[['all','전체'],['SP','선발형'],['RP','불펜형']];

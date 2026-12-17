@@ -43175,6 +43175,26 @@ T('[12-16 단장 구인] 공석 기간 뒤 같은 후임·메인 난수 그대�
   back(); G.rep=50; team(ai).gmVac.id=quietK; const tr2=team(me).trust; gmApply(ai); ok(!gmApps()[0].leak&&team(me).trust===tr2,'소문 안 나면 그대로');
   ok(__rngCalls()===c1,'소문 판정도 메인 난수 밖');
   back(); G.unemp={y:G.year,msg:'',since:G.day,from:ai,k:'fired'}; ok(gmApplyWhy(ai)==='얼마 전 물러난 구단입니다.','물러난 구단엔 지원 불가'); });
+T('[12-17 이도류 표시] (cafe 12-17) 경기 운영 계획에서 지명타자로 정한 이도류 투수는 명단(gpShowDepth)에 타자 쪽(타격 기록·능력)으로 나오고 등번호는 본인 것 그대로다. 1군 등록 중에는 2군 경기에 나가지 않고 계획대로 1군 지명타자로 뛴다 · 화면 읽기는 주 난수를 쓰지 않는다',()=>{ fresh(); simTo(()=>period()==='season'&&G.day>=G.cal.open+3); G.aiTruth=1;
+  const d=depth(G.user), p=d.sp[d.sp.length-1]; TW1127(p,{m:'two',v:70,pot:75}); p.tw.r.vit=70; const day0=G.day;
+  const D=gplDefault(G.user); for(const k of ['lnR','lnL']){ const dh=D[k].find(x=>x[1]==='DH'); const was=D[k].find(x=>x[0]===p.id); if(was)was[0]=dh[0]; dh[0]=p.id; } const r=gpSubmit(D,G.user); ok(r.res!=='err','계획 합의 실패 '+JSON.stringify(r.err));
+  const no0=jno(p), c0=__rngCalls(); const sd=gpShowDepth(G.user), f=sd.ln.DH; ok(f&&f.id===p.id,'지명타자가 이도류가 아님');
+  ok(f&&!f.isP&&f.hist===p.tw.hist&&f.r.con===p.tw.r.con&&p.isP,'명단 지명타자 줄이 투수 쪽 기록·능력 '+(f&&f.isP)); ok(sd.order.includes(f)&&sd.start.includes(f),'타순·주전에 타자 쪽이 없음');
+  ok(jno(f)===no0&&p.no===no0,'타자 쪽 줄 등번호가 다름 '+[no0,jno(f),p.no]); ok(jno(twView(p))===no0&&p.no===no0,'경기 보기 등번호가 본인 번호를 바꿈 '+[no0,p.no]); ok(__rngCalls()===c0,'화면 읽기가 주 난수를 씀');
+  ok(!farmDepth(G.user).futB.some(q=>q.id===p.id)&&!Object.values(flPool(G.user,G.day+1)).some(L=>L.some(q=>q.id===p.id)),'1군 이도류가 2군 명단에');
+  simTo(()=>G.day>=G.cal.open+17);
+  ok((p.tw.hist||[]).some(h=>h.lvl==='1군'&&h.pa>0&&h.t===G.user),'계획한 지명타자 타석이 없음'); ok(!(p.tw.hist||[]).some(h=>h.lvl==='퓨처스'),'이도류 타격이 2군에 쌓임 '+JSON.stringify(p.tw.hist));
+  if(p.downDay==null||p.downDay<day0)ok(!(p.hist||[]).some(h=>h.lvl==='퓨처스'&&h.y===G.year),'1군에 있던 이도류가 2군 경기에 나감'); });
+T('[12-17 이도류 2군] (owner 12-17) 2군 이도류 투수도 던지지 않는 날 퓨처스 지명타자로 나서고(선발 날·선발 다음 날·피곤한 날 제외, 1군 twDHReady와 같은 규칙) 그날 불펜에서 빠지며, 타격은 타자 쪽 퓨처스 줄에 쌓인다. 우리·AI 구단 같음 · 주 난수 호출 수 그대로',()=>{ fresh(); simTo(()=>period()==='season'&&G.day>=G.cal.open+3); G.aiTruth=1; flInit();
+  const other=G.teams.find(t=>t.id!==G.user).id, PS=[];
+  for(const tid of [G.user,other]){ const fp=flPool(tid,G.day).P.filter(p=>!twIs(p)).sort((a,b)=>spV(a)-spV(b)); const p=fp[0]; ok(!!p,'2군 투수 없음 '+tid); if(!p)continue; TW1127(p,{m:'two',v:78,pot:80}); p.tw.r.vit=70; p.fat=0; p.injOut=0; p.lastStart=G.day-3; p.lastApp=G.day-3; PS.push(p);
+    p.tw.m='one'; const st=__rngState(), c0=__rngCalls(); const s0=flSide(tid,G.day); const n0=__rngCalls()-c0; __rngRestore(st,c0); p.tw.m='two';
+    const s=flSide(tid,G.day); ok(__rngCalls()-c0===n0,'2군 이도류 지명타자가 주 난수 호출 수를 바꿈 '+[n0,__rngCalls()-c0]); ok(s0&&!s0.twB,'이도류 아닌 날 지명타자');
+    ok(s&&s.sp!==p&&s.twB&&s.twB.id===p.id&&!s.twB.isP&&s.posOf[p.id]==='DH'&&s.order.some(q=>q.id===p.id),'2군 지명타자로 안 나옴 '+tid); ok(s&&!s.pen.some(q=>q.id===p.id)&&!s.spAll.some(q=>q.id===p.id),'타자로 나온 날 불펜·선발 후보');
+    p.lastStart=G.day-1; ok(!flSide(tid,G.day).twB,'선발 다음 날 2군 타석'); p.lastStart=G.day-3; p.fat=TW_DH_FAT+5; ok(!flSide(tid,G.day).twB,'피곤한 날 2군 타석'); p.fat=0; }
+  simTo(()=>G.day>=G.cal.open+15); let n=0;
+  for(const p of PS){ ok((p.hist||[]).every(h=>!(h.pa>0)),'투수 기록 줄에 타석이 섞임'); const up=(p.tw.hist||[]).concat(p.hist||[]).some(h=>h.lvl==='1군'&&h.y===G.year&&h.g>0); if(up)continue; n++; ok((p.tw.hist||[]).some(h=>h.lvl==='퓨처스'&&h.pa>0&&h.pos==='DH'),'2군 이도류 타석이 없음 '+JSON.stringify(p.tw.hist)); }
+  ok(n>0,'준비 실패: 두 선수 모두 1군에 올라감'); });
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
