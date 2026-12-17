@@ -22,6 +22,7 @@ import {createVictory} from './victory.mjs';
 import {battingForm} from './batter-forms.mjs';
 import {createKinetics,battingTakes,pitchPoint} from './kinetics.mjs';
 import {fitGround,fenceRadius,fenceHeight} from './venue.mjs';
+import {insideFence} from './fence.mjs';
 import {createSchoolPark} from './school-park.mjs';
 import {createPark} from './ballpark.mjs';
 import {pitchShot,airborneShot,contactHold} from './broadcast-camera.mjs';
@@ -85,6 +86,7 @@ function board(p){const py=89-p.z*72/98;return py<56?[50-p.x/1.5,py]:[50-p.x*18/
 function wallAt(p){const s=active;if(s?.venue?.dim)return fenceRadius(s.venue.dim,p.x,p.z);const bin=clamp(Math.round(Math.atan2(p.x,p.z)*180/Math.PI)+45,0,90);return s?.wallRadii[bin]||100;}
 // 장타 연출: 기록된 낙하 방향은 그대로 두고, 펜스 안쪽 첫 낙하점과 공이 멈추는 곳(펜스 맞고 튀어나오거나 펜스 쪽으로 굴러감)을 정한다.
 /* owner 11-30: a recorded fly out is caught inside the park. The batted-ball landing comes from the physics line (its own park size), so a deep fly could land past this model's wall and the outfielder ran through the fence to catch it. Pull the catch point inside the wall. */
+function keepIn(p,margin=1.2){const s=active;if(!s||(!s.venue?.dim&&!s.wallRadii?.length))return p;const [x,z]=insideFence(p.x,p.z,wallAt(p),margin);p.x=x;p.z=z;return p;}
 function wallGap(pt){const p=point(pt);return wallAt(p)-Math.hypot(p.x,p.z);}
 function inPark(pt,margin=2.5){const s=active;if(!s||(!s.venue?.dim&&!s.wallRadii.length)||!pt)return pt;const p=point(pt),r=Math.hypot(p.x,p.z)||1,wall=wallAt(p)-margin;return r>wall?board(p.clone().multiplyScalar(wall/r)):pt;}
 function carom(pt,result='2B'){const p=point(pt),r=Math.hypot(p.x,p.z)||1,wall=wallAt(p)-1.2,hit=r>wall,land=hit?p.clone().multiplyScalar(wall/r):p,stop=hit?wall-(result==='3B'?5:8):Math.min(wall-2,r+(result==='3B'?16:11));return {land:board(land),roll:board(p.clone().multiplyScalar(stop/r)),wall:hit};}
@@ -755,7 +757,7 @@ function moveF(m,now){const t=clamp((now-m.start)/m.duration,0,1);
  if(m.slideTs!=null){const tt=t*m.duration,ts=m.slideTs,td=m.slideTd,d=tt<ts?tt:ts+(tt-ts)-(tt-ts)*(tt-ts)/(2*td);return clamp(d/(ts+td/2),0,1);}if(!m.ta)return t;const T=m.duration,tt=t*T;return tt<m.ta?tt*tt/(2*m.ta)/(T-m.ta/2):(tt-m.ta/2)/(T-m.ta/2);}
 function move(key,pt,ms,job=null){const s=active,a=s?.actors.get(key);if(!a)return;
  if(job?.role==='backup')s.backupKey=key;a.atBag=null;a.root.visible=true;if(a.move){const m=a.move,f=moveF(m,performance.now());a.root.position.lerpVectors(m.from,m.to,f);}const to=point(pt);if(!ms){a.root.position.copy(to);a.move=null;atBase(a,controls,s.playLook,performance.now());if(/^slide/.test(a.motion))pose(a,a.motion==='slide_head'?'pop_up_head':'pop_up',false,{fade:.12,returnIdle:true}); /* 슬라이딩 뒤 바로 선 자세로 튀지 않고 일어난다 */else if(/^(run|jog|trot)/.test(a.motion))pose(a,a.role==='batter'?'idle':idle(a),true,{fade:.16});s.dirty=true;return;}
- const now=performance.now(),running=a.move||now-(a.lastMoveEnd||0)<150||/^run/.test(a.motion)&&a.action&&!a.action.paused,dist=a.root.position.distanceTo(to),ta=running?0:Math.min(450,ms*.3) /* 서 있다가 출발하면 0.45초까지 가속(예전에는 첫 프레임부터 최고 속도) */,vmax=dist/((ms-ta/2)/1000);
+ if(/^d/.test(key))keepIn(to,.6);const now=performance.now(),running=a.move||now-(a.lastMoveEnd||0)<150||/^run/.test(a.motion)&&a.action&&!a.action.paused,dist=a.root.position.distanceTo(to),ta=running?0:Math.min(450,ms*.3) /* 서 있다가 출발하면 0.45초까지 가속(예전에는 첫 프레임부터 최고 속도) */,vmax=dist/((ms-ta/2)/1000);
  a.move={from:a.root.position.clone(),to,start:now,duration:ms,ta,brake:job?.role ? .17 : 0,look:job?.look,yaw:Math.atan2(to.x-a.root.position.x,to.z-a.root.position.z)};if(a.bat)a.bat.visible=false;const sprint=vmax>=6.4,rate=Math.max(.7,vmax/(sprint?RUN_SPEED.sprint:RUN_SPEED.run));a.move.rate=rate;pose(a,sprint?'run_sprint':'run',false,{loop:true,rate:ta?Math.max(.3,rate*.15):rate,fade:.14});}
 /* 아웃된 주자는 그 자리에서 사라지지 않는다(사용자 11-13): 뛰던 방향으로 몇 걸음 더 나간 뒤 가까운 파울 지역(더그아웃 쪽)으로 천천히 뛰어 나가고, ms 뒤에 화면에서 뺀다 */
 function leave(key,ms=3200,breakOff=false){const s=active,a=s?.actors.get(key);if(!a||!a.root.visible)return;a.atBag=null;const now=performance.now();let dir=null,rest=0;if(a.move){const m=a.move,f=moveF(m,now);a.root.position.lerpVectors(m.from,m.to,f);dir=m.to.clone().sub(m.from).setY(0);rest=Math.min(12,a.root.position.distanceTo(m.to));if(dir.lengthSq()>.01)dir.normalize();else dir=null;} /* rest: 가던 베이스까지 남은 거리. 베이스를 밟고 지나간 뒤에 빠진다(1루로 뛰던 타자가 베이스 앞에서 꺾지 않게) */
@@ -944,6 +946,7 @@ function flight(from,to,ms,arc=false,ground=false,pitch=null){const s=active;if(
  s.nextBatted=null;
  if(result&&s.contactPoint&&!s.thrower)a=s.contactPoint.clone();
  if(!isPitch)s.contactPoint=null;
+ if(result&&result!=='HR')keepIn(b);
  if(result==='HR'){
   // The analysis panel and the ball use the same measured coordinates.
   // Round-off at a pole must not turn a recorded homer into a wall hit.
@@ -997,7 +1000,7 @@ function ballAt(m,f,p){
  if(m.scoop){const bounce=.82;p.y=f<bounce?m.from.y*(1-f/bounce)+.06*(f/bounce):.06+(m.to.y-.06)*(f-bounce)/(1-bounce)+.14*Math.sin(Math.PI*(f-bounce)/(1-bounce));}
 return p;}
 // 낙하 뒤 굴러가기: 지금 공 위치에서 멈출 곳까지 감속하며 구른다.
-function roll(to,ms){const s=active;if(!s?.ready)return false;const from=s.ball.position.clone();s.arcLive=false;s.ballMotion={from,to:point(to,.08),start:performance.now(),duration:ms,roll:true};s.ball.visible=true;if(s.trail)s.trail.visible=false;s.follow=from.clone();s.cameraMode='field';s.dirty=true;return true;}
+function roll(to,ms){const s=active;if(!s?.ready)return false;const from=s.ball.position.clone();s.arcLive=false;s.ballMotion={from,to:keepIn(point(to,.08)),start:performance.now(),duration:ms,roll:true};s.ball.visible=true;if(s.trail)s.trail.visible=false;s.follow=from.clone();s.cameraMode='field';s.dirty=true;return true;}
 /* The eye camera sits inside the space swept by the hitter's helmet and
    catcher. Hide the near players for this draw only. Never change their
    simulation visibility, the glove target, or the contact skeleton. */

@@ -16,6 +16,7 @@ globalThis.__src1122=rel=>__readSrc(path.join(__dirname,'..'),rel);
 /* [리뷰 P2 12-03] source slices for UI checks: __p2s1203(file, from, to) = text from 'from' up to 'to'; __p2m1203(file, start) = 'start' through its matching close brace */
 globalThis.__p2s1203=(rel,a,b)=>{const s=fs.readFileSync(path.join(__dirname,'..',rel),'utf8'),i=s.indexOf(a);if(i<0)throw new Error(rel+': no '+a);const j=b==null?s.length:s.indexOf(b,i+a.length);if(j<0)throw new Error(rel+': no '+b);return s.slice(i,j);};
 globalThis.__p2m1203=(rel,a)=>{const s=fs.readFileSync(path.join(__dirname,'..',rel),'utf8'),i=s.indexOf(a);if(i<0)throw new Error(rel+': no '+a);let d=0,j=s.indexOf('{',i);for(;j<s.length;j++){if(s[j]==='{')d++;else if(s[j]==='}'&&--d===0)break;}return s.slice(i,j+1);};
+globalThis.__qc1217Src=rel=>fs.readFileSync(path.join(__dirname,'..',rel),'utf8'); /* 12-17 broadcast QC: read a UI/3D source file */
 globalThis.__w1202Src=(rel,names)=>{const s=fs.readFileSync(path.join(__dirname,'..',rel),'utf8');return names.map(n=>{let i=s.indexOf('\nfunction '+n+'(');if(i<0)i=s.indexOf('\nconst '+n+'=');if(i<0)throw new Error(rel+': no '+n);i++;const m=/\r?\n(?=[^\s}])/g;m.lastIndex=i;const r=m.exec(s);return s.slice(i,r?r.index:s.length)+'\n';}).join('');}; /* winter review 12-02: one top-level declaration (column-0 start to the next column-0 line) */
 globalThis.__fnSrc1122=(rel,name)=>{const t=__readSrc(path.join(__dirname,'..'),rel);const i=t.indexOf('function '+name+'(');if(i<0)return '';let d=0,j=t.indexOf('{',i);for(;j<t.length;j++){if(t[j]==='{')d++;else if(t[j]==='}'&&--d===0)break;}return t.slice(i,j+1);};
 globalThis.__ladderLive1019Ui=()=>fs.readFileSync(path.join(__dirname,'../src/ui/uladder/01_uladder_ui.js'),'utf8');
@@ -43842,6 +43843,84 @@ T('[12-17 해외 구단] 에디터에서 바꾼 해외 구단 이름이 해외 �
   const r3=edrOvlLogo('NPB:7',null); ok(!r3.err&&r3.n===1&&!G.ovLogo&&U.ovLogoSrc('NPB',7,40)===''&&U.ovBadge('NPB',7,24).includes('BUILTIN_S7'),'원래 로고로: 필드 삭제');
   ok(edrOvlList().length===Object.values(OVL_C).reduce((a,x)=>a+x.length,0)&&!G.edited&&(G.editLog||[]).every(x=>x.k==='cosm'),'목록·편집 표시 없음');
   ok(__rngCalls()===rng,'본 난수 그대로'); });
+T('[12-17 중계 QC] 투구판은 지금 카메라 쪽에서 본 좌우로 그리고(중계=투수 뒤, 나머지=포수 쪽), 파울과 헛스윙은 다른 소리, 공과 야수는 펜스 안, 2사 만루 2루수 땅볼은 1루 포스, 실책 뒤 내야수는 투수에게 돌려주고 3루로 건너던지지 않음, 본 난수 그대로',()=>{ fresh(); const rc=__rngCalls();
+  const rd=__qc1217Src;
+  const Z=eval('(()=>{const UI={},clamp=(n,a,b)=>Math.max(a,Math.min(b,n));'+__w1202Src('src/ui/matches/24_pitch_board.js',['cZoneView','cZoneX','cPitchSwingTag','cPitchSoundCue','cPitchLocationText'])+'return {cZoneView,cZoneX,cPitchSwingTag,cPitchSoundCue,cPitchLocationText};})()');
+  const v=(x,y,z)=>({x,y,z}),clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
+  const kin=rd('src/scene3d/kinetics.mjs'),pp=kin.slice(kin.indexOf('export function pitchPoint('));const pitchPoint=eval('('+pp.slice(7,pp.indexOf('\\n}')+2)+')');
+  const cam=rd('src/scene3d/broadcast-camera.mjs'),ps=cam.slice(cam.indexOf('export function pitchShot('));const pitchShot=eval('('+ps.slice(7,ps.indexOf('\\n}')+2)+')');
+  for(const lens of ['broadcast','hitter','plate','wide','park'])for(const aspect of [1366/768,390/700]){
+    const s=pitchShot(lens,aspect,false),fx=s.look.x-s.pos.x,fz=s.look.z-s.pos.z,rightX=-fz; /* screen right = forward × up, x part */
+    const w=pitchPoint({x:0,y:.5},false),onRight=w.x*rightX>0,left=20+60*Z.cZoneX(0,Z.cZoneView(true,lens));
+    ok(onRight===(left>50),lens+' '+aspect.toFixed(2)+': 3루 쪽 공(x=0)이 화면 '+(onRight?'오른쪽':'왼쪽')+', 투구판 '+left+'%');
+  }
+  ok(Z.cZoneView(false,'broadcast')==='catcher'&&Z.cZoneX(.2,'catcher')===.2&&Z.cZoneX(-.3,'pitcher')===1.3,'2D 화면은 포수 시점, 몸에 맞는 공도 같은 쪽으로 뒤집힘');
+  ok(Z.cPitchLocationText({x:.1,y:.5,res:'볼'},'catcher').startsWith('왼쪽')&&Z.cPitchLocationText({x:.1,y:.5,res:'볼'},'pitcher').startsWith('오른쪽'),'코스 글도 그림과 같은 쪽');
+  const cf=Z.cPitchSoundCue('파울'),cw=Z.cPitchSoundCue('헛스윙');
+  ok(cf==='foul'&&cw==='whiff'&&cf!==cw&&Z.cPitchSoundCue('헛스윙 삼진')==='whiff'&&Z.cPitchSoundCue('스트라이크')==='mitt'&&Z.cPitchSoundCue('타격')==='','파울·헛스윙 소리 이름이 다름 '+cf+'/'+cw);
+  ok(Z.cPitchSwingTag('파울')==='foul'&&Z.cPitchSwingTag('헛스윙')==='whiff'&&Z.cPitchSwingTag('볼')==='','투구 점 표시');
+  const snd=rd('src/ui/matches/20_art_sound.js'),cast=rd('src/ui/matches/21_cast.js');
+  ok(snd.includes('SND.buf.whiff=')&&snd.includes("k==='foul'")&&snd.includes('function sndOn(){ return sndPref()'),'헛스윙 소리·파울 소리가 있고 소리 켬/끔 설정을 따름');
+  ok(cast.includes('cPitchSoundCue(q.res)')&&cast.includes("sfx('foul'")&&cast.includes("sfx('whiff'"),'중계가 투구 결과로 소리를 고름');
+  const fen=rd('src/scene3d/fence.mjs');const insideFence=eval('('+fen.slice(fen.indexOf('export function insideFence(')+7)+')');
+  let worst=-1e9,kept=true;for(let i=0;i<2000;i++){const a=(i*37%91-45)*Math.PI/180,r=40+(i*53%110),wall=95+(i*17%30),x=r*Math.sin(a),z=r*Math.cos(a),[X,Zz]=insideFence(x,z,wall,1.2),R=Math.hypot(X,Zz);worst=Math.max(worst,R-(wall-1.2));if(r<=wall-1.2&&(X!==x||Zz!==z))kept=false;}
+  ok(worst<=1e-9&&kept,'펜스 반지름을 넘는 공 자리 없음(최대 '+worst.toFixed(4)+'), 안쪽 자리는 그대로');
+  const sc=rd('src/scene3d/scene.mjs'),act=rd('src/ui/matches/25_scene_actions.js');
+  ok(sc.includes('to:keepIn(point(to,.08))')&&sc.includes("if(result&&result!=='HR')keepIn(b)")&&sc.includes('.test(key))keepIn(to,'),'3D: 구르는 공·안타 낙구·야수 이동이 펜스 안');
+  ok(act.includes('chase2=Match3D.inPark(chase2,2)')&&act.includes("if(!isHR&&!outPlay&&!wallHit&&typeof Match3D.inPark==='function')spot=Match3D.inPark(spot)"),'펜스 따라 더 구르는 공·안타 자리가 펜스 안');
+  const R0=eval('(()=>{const CBS=[[68,73],[50,56],[32,73]],CFP={P:[50,72]};'+__w1202Src('src/ui/matches/25_scene_actions.js',['cRecoveryDest'])+'return cRecoveryDest;})()');
+  const bl=['b','r1','r2'],ft=['b','r1','r3']; /* after an error the bases are full in both reports */
+  for(const sp of [[56,64],[60,62],[54,60]]){const d=R0('2B',sp,bl);ok(!d||d.pos!=='3B','만루 2루수 실책 뒤 3루로 던지지 않음 '+JSON.stringify(d));}
+  for(const sp of [[47,74],[52,76],[44,72]]){const d=R0('SS',sp,ft),e=R0('2B',sp,ft),p=R0('P',[50,78],ft);ok([d,e,p].every(x=>!x||x.pos!=='3B'),'1·3루 느린 땅볼 실책 뒤 3루로 던지지 않음 '+JSON.stringify([d,e,p]));}
+  ok(R0('LF',[30,30],bl).pos==='SS'&&R0('RF',[70,30],bl).pos==='2B','외야수는 중계 선수에게'); ok(R0('2B',[58,60],bl).pos==='P'&&R0('P',[50,76],bl)===null&&R0('SS',[51,70],ft)===null,'내야수는 투수에게, 마운드 가까이면 그대로 쥠');
+  const k={rp:[8,31],pos:'2B',t:'GB',arm:30,res:'OUT'},L={pos:'2B',k,t:'GB'},fsx={cur:null,gpPosition:null,lineup:[]};
+  const plan=fdFieldPlay(fsx,{id:1},L,'OUT',false,false,false,[],[],3,true,[1,2,3]);
+  ok(plan&&plan.first&&plan.first.to==='1B'&&!plan.extra,'2사 만루 2루수 땅볼: 1루 포스로 아웃 '+JSON.stringify(plan));
+  ok(fdExtraOut([{id:2,from:1,to:2,result:'out'},{id:3,from:3,to:3,result:'safe'}],'SS',{to:'1B'},null)===null,'1·3루 2루 포스 아웃이면 3루 송구 없음');
+  ok(__rngCalls()===rc,'본 난수 그대로');
+});
+T('[12-17 로스터 두 갈래] 능력치로: 기본 리그 전체에서 시작하고 적은 능력치를 기록으로 다시 계산하지 않음 · 성적으로: 빈 능력치를 최근 3년 기록으로 계산 · 전환은 고친 칸을 남김 · 기존 파일 수정은 고르기 없이 에디터',()=>{
+  const M=eval('(()=>{'+__w1202Src('src/ui/players/72f_roster_editor.js',['rseHead','rseMeta'])+__w1202Src('src/ui/players/72y_roster_make.js',['RSE_MAKE_ROW','rseMakeCols','rseRateSnap','rseMakeClear','rseMakeFill','rseMakeApply'])+';return {rseRateSnap,rseMakeApply};})()');
+  // engine: the 만드는 방식 row decides whether blank ratings read the stats sheet
+  const simple=m=>{ const b=rosterSetSimpleTemplate(); if(m)b['로스터'].push(['만드는 방식',m]); return b; };
+  const run=b=>{ globalThis.__seed(121701); buildWorld({lite:true,year:2027}); const rng=__rngCalls(), r=rosterSetApply(structuredClone(b));
+    ok(__rngCalls()===rng&&!r.errors.length,'주 난수 그대로, 오류 없음 '+r.errors.slice(0,2)); return Object.values(G.players).find(p=>p.name==='로아 델'&&p.team===0).r; };
+  ok(rsSettings(simple('능력치')).make==='rate'&&rsSettings(simple('성적')).make==='stats'&&rsSettings(simple('')).make==='','방식 읽기');
+  const noRec=simple('성적'); noRec['기록']=[noRec['기록'][0]];
+  const byStats=run(simple('성적')), old=run(simple('')), bare=run(noRec), rate=run(simple('능력치'));
+  ok(JSON.stringify(byStats)===JSON.stringify(old),'성적: 방식 줄이 없는 예전 파일과 같은 계산');
+  ok(byStats.pow>bare.pow+5,'성적: 홈런 기록이 파워를 올림 '+byStats.pow+' / '+bare.pow);
+  ok(JSON.stringify(rate)===JSON.stringify(bare),'능력치: 빈 칸도 기록을 읽지 않음 '+rate.pow+' / '+bare.pow);
+  const typed=simple('능력치'), th=typed['선수'][0]; th.push(EDR_RL.pow);
+  for(const row of typed['선수'].slice(1))row[th.length-1]=row[th.indexOf('이름')]==='로아 델'?31:'';
+  ok(run(typed).pow===31,'능력치: 적은 값 그대로');
+  // editor: path 1 starts from the whole base league with every rating filled
+  globalThis.__seed(121702); buildWorld({lite:true,year:2027}); patchStartingStaff();
+  const w0=structuredClone(G), book=rosterSetWorkbook('새 로스터','',G.year,{ids:true,studio:true}), P=book['선수'], h=P[0].map(exlText), c=l=>h.indexOf(l);
+  const kv=k=>(book['로스터'].find(r=>r[0]===k)||[])[1], s={sheets:book,images:{}};
+  s.rateBase=M.rseRateSnap(P); M.rseMakeApply(s,'rate',true);
+  ok(kv('만드는 방식')==='능력치'&&s.tab==='p'&&s.groups.p==='ability','능력치: 선수 탭 능력 열부터, 파일에 방식 기록');
+  const isP=r=>Object.hasOwn(EXL_PIT_POS,exlText(r[c('포지션')]).toUpperCase()), bats=P.slice(1).filter(r=>!isP(r)&&exlText(r[c('구단')])!=='소속 없음');
+  ok(P.length-1>=rsListed().length&&bats.length>100&&P.slice(1).every(r=>(isP(r)?RS_AUTO_P:RS_AUTO_B).every(k=>exlText(r[c(EDR_RL[k])])!=='')),'기본 리그 전체 선수, 능력치 모두 채움 '+(P.length-1)+'/'+rsListed().length);
+  const con=c(EDR_RL.con), a=bats[0], b=bats[1], who=r=>Object.values(G.players).find(p=>p.name===exlText(r[c('이름')])&&exlBirth(p)===exlText(r[c('생년월일')]));
+  a[con]=21;
+  M.rseMakeApply(s,'stats',false);
+  ok(kv('만드는 방식')==='성적'&&a[con]===21&&b[con]===''&&s.tab==='p','성적 전환: 고친 칸은 남고 기본값 칸만 비움');
+  G=structuredClone(w0); worldReset();
+  const r2=rosterSetApply(structuredClone(book));
+  ok(!r2.errors.length&&who(a)?.r.con===21&&who(b)?.r.con>=20&&who(b)?.r.con<=80&&r2.auto>100,'성적 파일: 고친 값 유지, 빈 칸은 기록으로 계산 '+who(a)?.r.con+' '+who(b)?.r.con+' '+r2.auto+' '+r2.errors.slice(0,2));
+  M.rseMakeApply(s,'rate',false);
+  ok(kv('만드는 방식')==='능력치'&&a[con]===21&&exlText(b[con])!==''&&Number.isFinite(+b[con])&&Object.keys(s.auto||{}).length>100,'능력치 전환: 빈 칸에 계산값을 채우고 고친 칸은 그대로 '+b[con]);
+  G=structuredClone(w0); worldReset();
+  const r3=rosterSetApply(structuredClone(book));
+  ok(!r3.errors.length&&r3.auto===0&&who(b)?.r.con===+b[con],'능력치 파일: 채운 값이 그대로 들어감 '+r3.auto+' '+who(b)?.r.con);
+  // entry: a new draft asks first, an existing file opens straight into the editor
+  const U={}, op=eval('(function(UI,rseBuild,render,window,rsCreateYear){'+__p2m1203('src/ui/players/72f_roster_editor.js','function rseOpen(')+';return rseOpen;})')(U,()=>{},()=>{},{scrollTo(){}},()=>2027);
+  op({back:'roster',pick:true}); ok(U.rse.pick&&U.sstep==='rsedit','새 로스터는 두 갈래 고르기');
+  op({back:'roster',pick:true,data:{sheets:book}}); ok(!U.rse.pick,'파일이 있으면 고르기 없음');
+  const src=__p2s1203('src/ui/players/72f_roster_editor.js','rseHome(){','rseTab(v)'), lib=src.slice(src.indexOf('async rseLib('));
+  ok(src.includes("rseNew(){ rseOpen({back:'roster',pick:true}); }")&&src.includes("rseOpen({back:'main',pick:true})")&&lib.includes('rseOpen({')&&!lib.includes('pick'),'새로 만들기·로스터 에디터는 고르기, 내 로스터 수정은 바로 에디터');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;

@@ -21,6 +21,9 @@
 ## posting-clause-1217-ready
 
 - 61p: no posting demand with 2+ contract seasons left unless clause p.postC is open; ext table row; AI aiPostClauseN. Test `12-17 포스팅 특약`. Merged main 14487c2b; seed 33 opening differs (AI clause premium, RNG count equal).
+## roster-two-path-1217 deployed
+
+- 72y_roster_make: new roster = 능력치로(base league, ratings kept) / 성적으로(untouched ratings cleared, 3-season stats). File row 만드는 방식; 22i rate mode = no stats for blank ratings. Test `12-17 로스터 두 갈래`; UI check-roster-make-1217.cjs.
 
 ## legend-league-1216-ready
 
@@ -52,22 +55,6 @@
 ## two-league-s2-1216-ready
 
 - [Plan](TWO-LEAGUE-PLAN.md) stage 2 (carries s1). Tests `12-16 양대리그 2단계`. Next: stage 4.
-
-## bracket-tree-1215-ready
-
-- 16_league psl2S/psl2View, 06_home homeLg2Body. Test `12-15 양대 리그 대진표`.
-
-## pitch-metrics-1215-ready
-
-- 46f type called/vmax, row fp/fpsw. Test 투구 지표 12-15; STRIP same-output-strip-pitch-1215.
-
-## ext-cut-1215-ready
-
-- 14_salary extHeld/extVolOk: no offseason cuts on live contracts. Test 연장삭감1215.
-
-## living-s3-1215-ready
-
-- [Stage 3](LIVING-WORLD-PLAN.md) 91h colleges. Test 3단계 12-15 대학.
 
 ## living-world-s2-1214-ready
 
