@@ -43197,6 +43197,26 @@ T('[12-17 무적 선수 공유 파일] 공유 파일 선수 시트에 소속 없
   ok(free1===free0b,'다시 가져온 무적 선수 '+free1+' = '+free0b);
   if(vet){ const v2=freeList().find(p=>p.name===vet.name&&exlBirth(p)===exlBirth(vet)); ok(v2&&(v2.hist||[]).filter(h=>h.y===2026).length===vh,'무적 선수 '+vet.name+' 2026 기록 줄 '+vh+'개 유지'); } else ok(false,'2026 1군 기록이 있는 무적 선수가 세계에 없음(테스트 설정)');
 });
+T('[12-17 투구 유형] 새 투수는 옆구리 투수가 줄고, 에디터·표·엑셀에서 투구 유형을 고른다 [12-17]',()=>{
+  fresh();
+  let side=0, old=0; const N=4000, c0=__rngCalls();
+  for(let i=1;i<=N;i++){ const q={id:900000+i}; const a=pitchDeliveryNew(q), b=pitchDelivery(q); if(a==='sidearm'||a==='submarine')side++; if(b==='sidearm'||b==='submarine')old++; }
+  ok(side/N>.09&&side/N<.15,'[12-17 투구 유형] 새 투수 옆구리 비율 약 12% ('+(side/N).toFixed(3)+')');
+  ok(old/N>.16&&old/N<.22,'[12-17 투구 유형] 기존 계산(월드 생성·옛 선수)은 약 19% 유지 ('+(old/N).toFixed(3)+')');
+  ok(__rngCalls()===c0,'[12-17 투구 유형] 주 난수 호출 없음');
+  const p=Object.values(G.players).find(x=>x.isP&&x.team!=null&&!x.foreign&&pitchDelivery(x)!=='submarine');
+  const ed0=JSON.stringify(G.edited||null);
+  const r=edrPlayer(p.id,{dl:'언더핸드'});
+  ok(!r.err&&p.delivery==='submarine','[12-17 투구 유형] 에디터로 언더핸드 지정 '+(r.err||''));
+  ok(JSON.stringify(G.edited||null)===ed0,'[12-17 투구 유형] 표시용 수정이라 편집 표시(래더 제외)가 붙지 않음');
+  ok(exlPlayerCells(p).dl==='언더핸드','[12-17 투구 유형] 엑셀 행에 투구 유형 표시');
+  const bat=Object.values(G.players).find(x=>!x.isP&&x.team!=null);
+  ok(!!edrPlayer(bat.id,{dl:'사이드암'}).err&&exlPlayerCells(bat).dl==='','[12-17 투구 유형] 타자는 투구 유형 없음');
+  ok(!!edrPlayer(p.id,{dl:'횡투'}).err,'[12-17 투구 유형] 목록에 없는 값은 거절');
+  ok((exlXlsxRules().lists['투구 유형']||[]).length===4,'[12-17 투구 유형] 엑셀 드롭다운 4종');
+  ok(edtCols('P',p.team,'basic').some(([k])=>k==='dl')&&!edtCols('B',p.team,'basic').some(([k])=>k==='dl'),'[12-17 투구 유형] 표 에디터 기본 열(투수만)');
+  ok(edtErr(p,'dl','사이드암')===''&&!!edtErr(p,'dl','옆구리'),'[12-17 투구 유형] 표 칸 검사');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;

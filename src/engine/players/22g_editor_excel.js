@@ -6,6 +6,7 @@ const EXL_PLAY=[
   ['team','구단','구단명 또는 약칭. 자유계약 풀로 보내려면 소속 없음.'],
   ['pos','포지션','C, 1B, 2B, 3B, SS, LF, CF, RF, DH. 투수는 P(투수·SP·RP도 가능). 기존 투수는 현재 보직만 유지.'],
   ['hand','투타','우투우타, 좌투좌타 등. 투는 우·좌, 타는 우·좌·양.'],
+  ['dl','투구 유형','투수만. 오버핸드, 스리쿼터, 사이드암, 언더핸드. 표시용(능력치·경기 결과에는 영향 없음).'],
   ['birth','생년월일','YYYY-MM-DD. 기존 선수는 월·일만 편집할 수 있습니다. 새 선수는 태어난 해로 나이를 정합니다(16~45세).'],
   ['ht','키','cm 정수 150~215. 표시용(능력치에는 영향 없음).'],
   ['wt','몸무게','kg 정수 50~150. 표시용(능력치에는 영향 없음).'],
@@ -426,7 +427,7 @@ const exlTeamName=id=>id==null?'소속 없음':tfull(id);
 const exlBirth=(p,year)=>bdText(p,year).replace(/\./g,'-');
 function exlPlayerCells(p){
   const signed=p.team!=null, foreign=!!p.foreign;
-  return {...exlDetailCells(p),id:p.id,name:p.name,team:exlTeamName(p.team),pos:p.pos,hand:p.th&&p.bt?p.th+'투'+p.bt+'타':'',
+  return {...exlDetailCells(p),id:p.id,name:p.name,team:exlTeamName(p.team),pos:p.pos,hand:p.th&&p.bt?p.th+'투'+p.bt+'타':'',dl:p.isP?DELIVERY_LABEL[pitchDelivery(p)]||'':'',
     birth:exlBirth(p),photo:exlImageName('p:'+p.id),ht:bodyOf(p).ht,wt:bodyOf(p).wt,no:p.noT===p.team||p.team==null?p.no:'',foreign:p.foreign||'',nat:p.foreign?p.nat||'':'',school:p.foreign?'':p.school||'',edu:p.foreign||p.prospect?'':p.college?'대졸':'고졸',pot:p.pot,twpot:p.tw?.pot,
     sal:signed?p.sal:'',yrs:signed&&!foreign?(p.yrs??0):'',multi:signed&&!foreign?(p.faC?'Y':'N'):'',
     svc:foreign?'':p.svc??0,rsy:signed&&foreign?p.rsy??0:'',fEnd:signed&&foreign?edrFEnd(p):'',
@@ -919,7 +920,7 @@ function exlPlayerNew(v,clubs,roster=false){
   }
   for(const [k,x] of Object.entries(v)){
     if(k.startsWith('r.'))(P.r??={})[k.slice(2)]=x;
-    else if(['pot','sal','yrs','svc','rsy','fEnd','mor','pop','inj'].includes(k))P[k]=x;
+    else if(['pot','sal','yrs','svc','rsy','fEnd','mor','pop','inj','dl'].includes(k))P[k]=x;
     else if(k.startsWith('pers.')||k.startsWith('rx.')||k.startsWith('px.')){
       const [group,key]=k.split('.');
       (P[group]??={})[key]=x;
@@ -1199,7 +1200,7 @@ function exlUndo(){
 
 /* Current-save edits have an ID-only workbook and an all-or-nothing transaction. */
 const EXL_BULK=[
-  ...EXL_PLAY.filter(([k])=>['id','name','team','pos','hand','no'].includes(k)),
+  ...EXL_PLAY.filter(([k])=>['id','name','team','pos','hand','dl','no'].includes(k)),
   ['age','나이','16~45세 정수.'],
   ['nat','국적','국적 이름. 외국인 등록 구분은 유지합니다.'],
   ['school','출신 학교','14자 이내.'],
