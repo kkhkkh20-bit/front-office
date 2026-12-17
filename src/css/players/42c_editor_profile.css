@@ -23,6 +23,7 @@
 .edr-sheet .pft-t select.pft-team:not(#_){width:8.8em;padding:0 2px}
 .edr-sheet .pft-t .pft-disp:not(#_){width:8.6em}
 .edr-sheet .pft-t :is(.pft-nick,.pft-abbr):not(#_){width:5.6em}
+.edr-sheet .pft-t .pft-capText:not(#_){width:4em;text-transform:uppercase}
 .edr-sheet .pft-t :is(.pft-c1,.pft-c2):not(#_){width:6em}
 .pft-ro{display:inline-block;padding:0 6px;color:var(--muted);font-size:var(--fs-ctl,12px)}
 .pft-sw{display:inline-block;width:var(--fs-ctl);height:var(--fs-ctl);border-radius:var(--r-sm,2px);vertical-align:middle;margin-right:4px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
