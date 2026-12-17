@@ -43913,6 +43913,52 @@ T('[12-17 해외 구단] 에디터에서 바꾼 해외 구단 이름이 해외 �
   const r3=edrOvlLogo('NPB:7',null); ok(!r3.err&&r3.n===1&&!G.ovLogo&&U.ovLogoSrc('NPB',7,40)===''&&U.ovBadge('NPB',7,24).includes('BUILTIN_S7'),'원래 로고로: 필드 삭제');
   ok(edrOvlList().length===Object.values(OVL_C).reduce((a,x)=>a+x.length,0)&&!G.edited&&(G.editLog||[]).every(x=>x.k==='cosm'),'목록·편집 표시 없음');
   ok(__rngCalls()===rng,'본 난수 그대로'); });
+T('[12-17 포지션 강조] 역할 보기 강조 목록은 엔진 무게(DSUB_PW·dpV·catArm·catLead·spV·penV·CLUTCH)와 같고, 기본은 선수 포지션·보직, 다른 구단 선수는 숨은 값과 무관',()=>{ fresh(); const rng=__rngCalls();
+  const src=__w1202Src('src/ui/players/35_full_player_profile.js',['PH_DS','PH_FIELD','PH_PIT','posHiKeys','posHiName','posHiList','posHiMain','posHiSides','posHiSide','posHiPitRole','posHiDefault','posHiKey','posHiOf','posHiPicker','posHiNote']);
+  const UI={}, esc=x=>String(x??'').replace(/</g,'&lt;').replace(/"/g,'&quot;'), hiI=t=>'<button data-tip="'+esc(t)+'">?</button>'; const X=eval(src+';({posHiKeys,posHiKey,posHiOf,posHiPicker,posHiNote,posHiList})');
+  const eq=(a,b,m)=>ok(JSON.stringify(a)===JSON.stringify(b),m+' '+JSON.stringify(a)+' / '+JSON.stringify(b));
+  eq(X.posHiKeys('SS'),{p:['수비 범위','송구 강도','포구','병살 처리'],s:['송구 정확도','반응 속도']},'유격수');
+  eq(X.posHiKeys('C'),{p:['도루 저지','투수 리드','송구 강도','포구'],s:['블로킹','수비 범위']},'포수');
+  eq(X.posHiKeys('CF'),{p:['수비 범위','송구 강도'],s:['포구','반응 속도']},'중견수');
+  eq(X.posHiKeys('SP'),{p:['스태미나','구위','제구'],s:['무브먼트','타순 세 바퀴째']},'선발');
+  eq(X.posHiKeys('CL'),{p:['구위','제구','승부처'],s:['회복력','무브먼트']},'마무리');
+  /* fielders: primary sub-fields are exactly the engine's position weights >= .25 (03b DSUB_PW) */
+  const L={rng:'수비 범위',arm:'송구 강도',fld:'포구'};
+  for(const pos of ['C','1B','2B','3B','SS','LF','CF','RF']){ const K=X.posHiKeys(pos), W=DSUB_PW[pos];
+    for(const k of Object.keys(W))ok((W[k]>=.25?K.p:K.s).includes(L[k]),pos+' '+k+' 무게 '+W[k]);
+    ok(K.p.includes('병살 처리')===(pos==='SS'||pos==='2B'),pos+' 병살'); ok(K.p.includes('도루 저지')===(pos==='C'),pos+' 도루 저지'); }
+  /* engine reads: SS double plays (dpV) read the dp shape; catcher arm/lead read blocking and arm; starters' value reads stamina, relievers' does not */
+  const b=playersOf(G.user).find(p=>!p.isP&&p.pos==='C')||playersOf(G.user).find(p=>!p.isP); ok(b,'타자 준비');
+  const c2={...b,trt:undefined,rx:{...(b.rx||{}),blk:10}}; ok(catLead(c2)>catLead({...b,trt:undefined,rx:{...(b.rx||{}),blk:0}}),'블로킹이 투수 리드에 들어감');
+  const P0={r:{stf:50,ctl:50,sta:50}}, P1={r:{stf:50,ctl:50,sta:80}};
+  ok(spV(P1)>spV(P0)&&penV(P1)===penV(P0),'선발 가치만 스태미나를 읽음');
+  ok(penV({r:{stf:60,ctl:50}})>penV({r:{stf:50,ctl:60}})&&penV({r:{stf:50,ctl:60}})>penV(P0),'불펜 가치는 구위>제구');
+  /* every highlighted label is a row the profile table draws (09_player_detail) */
+  const rows=__w1202Src('src/ui/players/09_player_detail.js',['detailOf','rt2MindRows']);
+  for(const k of [...X.posHiList('B'),...X.posHiList('P')]){ const K=X.posHiKeys(k); for(const l of [...K.p,...K.s])ok(rows.includes("['"+l+"'"),k+' 표에 없는 능력 '+l); ok(K.p.length>=2&&K.p.length<=5,k+' 주요 능력 수'); }
+  ok(X.posHiKeys('DH').p.join()==='컨택,홈런 파워,선구안','지명타자는 타격');
+  /* default = the player's own position / role */
+  const bats=playersOf(G.user).filter(p=>!p.isP&&!p.tw);
+  for(const p of bats.slice(0,6))ok(X.posHiKey(p)===(p.pos==='DH'?'DH':p.pos),'기본 포지션 '+p.name+' '+p.pos+' '+X.posHiKey(p));
+  const pit=playersOf(G.user).filter(p=>p.isP&&!p.tw); ok(pit.length>=4,'투수 준비'); const R0=pit.map(p=>p.role);
+  /* a pitcher with no roster role yet (pre-opening world) reads his public record: starts -> 선발 */
+  pit[0].role=null; pit[0].hist=[{y:G.year-1,lvl:'1군',g:25,gs:25,sv:0}]; ok(X.posHiKey(pit[0])==='SP','보직 없는 투수: 선발 기록이면 선발');
+  pit[0].hist=[{y:G.year-1,lvl:'1군',g:60,gs:0,sv:30}]; ok(X.posHiKey(pit[0])==='CL','보직 없는 투수: 세이브 기록이면 마무리');
+  const sp=pit[1], rp=[pit[2],pit[3]]; sp.role='SP'; rp[0].role='RP'; rp[1].role='RP';
+  ok(X.posHiKey(sp)==='SP','선발 기본');
+  ok(rp.length>=2,'불펜 준비'); G.bprole={...(G.bprole||{}),[rp[0].id]:{k:'cl',tid:G.user}};
+  ok(X.posHiKey(rp[0])==='CL'&&X.posHiKey(rp[1])==='RP','마무리·중계 기본 '+X.posHiKey(rp[0])+' '+X.posHiKey(rp[1]));
+  UI.pfFocus={id:bats[0].id,k:'SS'}; ok(X.posHiKey(bats[0])==='SS'&&X.posHiKey(bats[1])===(bats[1].pos==='DH'?'DH':bats[1].pos),'고른 역할은 그 선수에만');
+  UI.pfFocus={id:bats[0].id,k:'off'}; ok(X.posHiKey(bats[0])===null&&X.posHiOf(bats[0]).lv('수비 범위')===0,'강조 끄기');
+  UI.pfFocus={id:bats[0].id,k:'CL'}; ok(X.posHiKey(bats[0])===(bats[0].pos==='DH'?'DH':bats[0].pos),'타자에게 투수 보직은 무시');
+  UI.pfFocus=null; pit.forEach((p,i)=>p.role=R0[i]);
+  /* another club's players: the selection, picker and note never depend on hidden ratings */
+  const ot=G.teams.find(t=>t.id!==G.user).id, ob=playersOf(ot).find(p=>!p.isP&&!p.tw), op=playersOf(ot).find(p=>p.isP&&!p.tw);
+  for(const q of [ob,op]){ const snap=()=>{ const H=X.posHiOf(q); return [H.k,X.posHiPicker(q),X.posHiNote(H,null)].join('|'); }, a=snap(), r0={...q.r};
+    for(const k in q.r)if(typeof q.r[k]==='number')q.r[k]=q.r[k]>50?21:79; const z=snap(); q.r=r0;
+    ok(a===z,'다른 구단 선수 강조가 숨은 값에 따라 바뀜 '+q.name); ok(!/\\d/.test(X.posHiNote(X.posHiOf(q),null).replace(/<[^>]*>/g,'').replace(/[123]루수/g,'')),'강조 줄에 숫자 없음(태그·포지션 이름 제외)'); }
+  ok(!/\\.r\\.|ovr\\(|dv\\(|scout/.test(src),'강조 코드는 능력 값을 읽지 않음');
+  ok(__rngCalls()===rng,'본 난수 그대로'); });
 /* QC 12-17 가을야구 (owner QC on ea039e6): league-only tiebreaks, suspended games left, one tie rule for the scheduler and the odds, KS home from updated records, final standings for two-league exits */
 function psqc1217Lg2(){ __seed(1217); fresh(); LG2ADD(16); LG2ON(); G.cal=buildCalendar(G.year); G.noRain=true; G.entryY=G.year;
   G.teams.forEach((t,i)=>{ G.sea.rec[t.id]={w:40+i,l:104-i,t:0}; setEntry(t.id); }); G.sea.tl=G.teams.map(()=>[]);
