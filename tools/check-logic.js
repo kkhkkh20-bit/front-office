@@ -43274,6 +43274,23 @@ T('[12-17 감독 보강 시장] 리그·외국인 시장에 조건을 채울 선
     mgrReqNeed=()=>({slot:'RP',v:0,rank:10}); const why2=mgrReqBlock('rp'); ok(!/채울 선수가 거의 없습니다/.test(why2),'후보가 있는데 시장 부족으로 막음: '+why2);
     mgrUnreal=()=>true; G.fa=null; const fm=G.fmarket; G.fmarket=[]; try{ const free=freeList().filter(rp).length; if(!free)ok(/채울 선수가 거의 없습니다/.test(mgrReqBlock('rp')),'다른 구단 핵심만 남았는데 조름'); } finally { G.fmarket=fm; }
   } finally { mgrReqNeed=nd; mgrUnreal=ui; } });
+T('[12-17 학교 로고] 학교 이름을 바꾸며 로고도 고르면 저장·불러오기 뒤에도 남고 배지가 새 로고로 그려진다, 다른 학교·구단 로고 검사 그대로, 본 난수 그대로',()=>{ fresh(); G.diff='normal'; const rng=__rngCalls();
+  const HS=AREA.flatMap(a=>a.hs), n=HS[0], m=HS[1], k0=JSON.stringify(Object.keys(G.schools||{}).sort());
+  const pre='const esc=x=>String(x??""),EMB={별:"<g id=star></g>"},BADGE_SCH={[m]:{s:"BUILTIN_S",l:"BUILTIN_L"}},kitSchoolBase=x=>({cap:"#112233",accent:"#445566"}),kitSchool=()=>null;';
+  const U=eval('(()=>{'+pre+__w1202Src('src/ui/assets/78a_club_badges.js',['schLogoOf','SCH_LOGO_C','schLogoTok','schLogoPal','schLogoCode','schLogoSrc','clubBadgeImage','schBadge'])+__w1202Src('src/ui/runtime/00_core.js',['logoShieldBody'])+__w1202Src('src/ui/assets/78c_uniform_kits.js',['kitColor'])+__w1202Src('src/ui/draft/33c_school_park.js',['schoolMonoLetters'])+'return {schBadge,schLogoSrc};})()');
+  const dec=s=>decodeURIComponent(String(s)); ok(U.schLogoSrc(n,40)===''&&!G.schLogo,'처음엔 기본 로고(필드 없음)');
+  const r1=edrSchName(n,'한빛고'), r2=edrSchLogo(n,{emb:'별',c1:'#AA0000',code:'한빛'}); ok(!r1.err&&!r2.err&&r2.n===1,'이름·로고 적용 '+JSON.stringify([r1,r2])); ok(!G.edited,'편집 표시 없음');
+  ok(edrSchLogo(n,{emb:'없는상징'}).err&&edrSchLogo(n,{c1:'red'}).err&&edrSchLogo(n,{code:'ABCD'}).err&&edrSchLogo(n,{img:'http://x/y.png'}).err&&edrSchLogo('없는학교',{emb:'별'}).err,'잘못된 값 거부');
+  ok(edrSchLogo(n,{emb:'별'}).n===0,'같은 값은 바뀐 값 없음');
+  G=JSON.parse(JSON.stringify(G)); const L=(G.schLogo||{})[n]; ok(schNm(n)==='한빛고'&&L&&L.emb==='별'&&L.c1==='#aa0000'&&L.code==='한빛','저장·불러오기 뒤에도 이름·로고 '+JSON.stringify(L));
+  const b1=dec(U.schBadge(n,40)); ok(b1.includes('club-identity')&&b1.includes('#aa0000')&&b1.includes('id=star')&&b1.includes('한빛'),'배지가 고른 로고 '+b1.slice(0,120));
+  ok(U.schLogoSrc(m,40)===''&&U.schBadge(m,24).includes('BUILTIN_S')&&!(m in G.schLogo),'다른 학교는 원래 배지');
+  edrSchLogo(n,{c1:'#00aa00'}); const b2=dec(U.schBadge(n,40)); ok(b2.includes('#00aa00')&&!b2.includes('#aa0000'),'색을 바꾸면 배지도 새로 그림');
+  const img='data:image/png;base64,AAAA'; edrSchLogo(n,{img}); ok(U.schBadge(n,40).includes(img),'올린 이미지가 배지'); edrSchLogo(n,{img:null}); ok(!U.schBadge(n,40).includes(img)&&!G.schLogo[n].img,'이미지 지우기');
+  const r3=edrSchLogo(n,null); ok(!r3.err&&r3.n===1&&!G.schLogo&&U.schLogoSrc(n,40)==='','원래 로고로: 필드 삭제');
+  ok(JSON.stringify(Object.keys(G.schools||{}).sort())===k0,'학교 키 그대로'); ok(!G.edited&&(G.editLog||[]).every(x=>x.k==='cosm'),'기록은 편집 표시 없음');
+  const u=G.user; ok(/영문/.test(setTeamLogo(u,{code:'한빛'})),'구단 로고 글자는 그대로 영문만'); ok(setTeamLogo(u,{code:'abc'})===''&&G.teams[u].logo.code==='ABC','구단 로고 저장 그대로'); setTeamLogo(u,null); ok(!G.teams[u].logo,'구단 기본 로고로');
+  ok(__rngCalls()===rng,'본 난수 그대로'); });
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
