@@ -86,12 +86,16 @@ function scoutReport1(p){ // KBO 소속 선수는 현재 능력(오버롤)을 �
   const r=scoutReport0(p); if(p.prospect||(p.foreign&&p.team==null)||r.unseen)return r; /* 관찰하지 못한 2군 선수는 목록과 같은 기준으로 상세에서도 평가 없음(검수 11-07) */
   const ref=p.team!=null?p.team:p.faFrom; if(ref==null)return r;
   const own=p.team===G.user; const cur=Math.round(ovr(p)); let ofp=own?r.ofp:null, who=r.who, sc=r.sc, psd=own?r.sd:99;
-  if(!own){ const cv=coverOf(ref); if(cv.sc&&cv.sc.skill>=3){ const sd=scSd(cv.sc,p)*anaEff(G.user).sdm*youngPotSd(p); psd=sd; ofp=clamp(r5(p.pot-hidPen(p,cv.sc)+potZ(p)*sd),20,80); who=`${cv.sc.name} 스카우트(${cv.reg} 프로 담당)`; sc=cv.sc; }
+  let hold=null;
+  if(!own){ const cv=coverOf(ref), fresh=!!(cv.sc&&cv.sc.skill>=3); if(fresh){ const sd=scSd(cv.sc,p)*anaEff(G.user).sdm*youngPotSd(p); psd=sd; ofp=clamp(r5(p.pot-hidPen(p,cv.sc)+potZ(p)*sd),20,80); who=`${cv.sc.name} 스카우트(${cv.reg} 프로 담당)`; sc=cv.sc; }
     /* 그 지역 프로 스카우트가 없어도 트래킹 분석원이 1군 경기 데이터로 거칠게 추정한다(오차 큼) */
     { const n=scgdObs(p); if(n&&psd<99)psd*=1-.06*Math.min(5,n); if(n&&ofp!=null&&sc){ ofp=clamp(r5(p.pot-hidPen(p,cv.sc)+potZ(p)*psd),20,80); who+=` · 관찰 ${n}주`; } } /* owner 11-30: weeks on our KBO watch list narrow the estimate */
-    if(ofp==null&&scgdObs(p)>=2){ const n=scgdObs(p), sd=9*youngPotSd(p)*(1-.06*Math.min(5,n)); psd=sd; ofp=clamp(r5(p.pot-hidPen(p,null)+potZ(p)*sd),20,80); who=`우리 스카우트 관찰 ${n}주(${cv.reg} 프로 담당 없음 · 거친 추정)`; }
+    /* owner QC 12-17: no current scout covers him -> keep the report stored when the scout left (scHoldDomestic) instead of dropping to 미확인. Label from the stored scout object, since old stored labels may carry the item-4 bug */
+    const hd=!fresh&&scRulesOn()?p.scProHold?.[G.user]:null;
+    if(hd&&r.ofp!=null){ ofp=r.ofp; psd=Number.isFinite(r.sd)?r.sd:99; sc=hd.sc||null; who=`${hd.sc&&hd.sc.name?hd.sc.name+' 스카우트':String(hd.who||'스카우트')} 보관 평가 · 갱신 중단`; hold={d:G.scAway?.[G.user]?.['pro:'+cv.reg]??null,reg:cv.reg}; }
+    else if(ofp==null&&scgdObs(p)>=2){ const n=scgdObs(p), sd=9*youngPotSd(p)*(1-.06*Math.min(5,n)); psd=sd; ofp=clamp(r5(p.pot-hidPen(p,null)+potZ(p)*sd),20,80); who=`우리 스카우트 관찰 ${n}주(${cv.reg} 프로 담당 없음 · 거친 추정)`; }
     else if(ofp==null&&anaPow('trk',G.user)>=2&&publicP(p)){ const sd=9.5*anaEff(G.user).sdm*youngPotSd(p); psd=sd; ofp=clamp(r5(p.pot-hidPen(p,null)+potZ(p)*sd),20,80); who=`전력분석팀 데이터 추정(${cv.reg} 프로 스카우트 없음)`; }
-    else who=`${cv.reg} 프로 담당 스카우트 없음`; }
+    else if(ofp==null)who=cv.sc?`${cv.sc.name} 스카우트(${cv.reg} 프로 담당)`:`${cv.reg} 프로 담당 스카우트 없음`; } /* owner QC 12-17: a fresh scout estimate keeps the scout's name (this used to overwrite it) */
   /* 성장기가 끝난 선수는 잠재 능력이 현재를 크게 넘지 않는다(29세 +4, 30세 +2, 31세 이상 현재 그대로). Shared rule: potFix (04_growth) */
   if(ofp!=null)ofp=potFix(p,ofp,cur);
   const tools=Object.keys(p.r).map(k=>{ const c=Math.round(p.r[k]); const f=ofp!=null&&p.age<=26?clamp(Math.round(c+(ofp-cur)*.9),c,80):c; return {k,cur:c,fut:f}; });
@@ -100,8 +104,10 @@ function scoutReport1(p){ // KBO 소속 선수는 현재 능력(오버롤)을 �
   const notes=[...(top&&top.cur>=53&&GOOD[top.k]?[GOOD[top.k]]:[]),...(low&&low.cur<47&&typeof BAD!=='undefined'&&BAD[low.k]?[BAD[low.k]]:[]),...((r.cur!=null&&r.notes)||[]).filter(n=>!gb.has(n)&&!(ofp!=null&&/판단하지 못했습니다/.test(n)))]; /* 잠재력을 매겼으면 '판단 못 함' 문구는 지운다(검수 11-07) */ if(!notes.length&&top&&GOOD[top.k])notes.push(GOOD[top.k]);
   if(!own&&ofp==null)notes.push('잠재력은 그 지역 프로 담당 스카우트가 있어야 알 수 있습니다.');
   const gap=ofp==null?0:Math.max(0,ofp-cur),risk=ofp==null?'판단 불가':(gap>14||p.inj>.26)&&p.age<=24?'높음':gap>8||p.inj>.22?'보통':'낮음';
-  return Object.assign({},r,{who,sc,cur,ofp,tools,arch:archetype(tv,p),role:ofp!=null?roleOf(ofp,p):null,notes,risk,sd:ofp!=null?psd:99,conf:ofp!=null?sdConf(psd):'현재 능력만',exact:true});
+  return Object.assign({},r,{who,sc,cur,ofp,tools,arch:archetype(tv,p),role:ofp!=null?roleOf(ofp,p):null,notes,risk,sd:ofp!=null?psd:99,conf:ofp!=null?sdConf(psd):'현재 능력만',exact:true,holdStop:hold||undefined});
 }
+/* help text for a stored report that no current scout updates (owner QC 12-17) */
+function scHoldTip(rp){ const h=rp&&rp.holdStop; if(!h)return ''; return `${h.d!=null?dmdA(h.d)+' ':''}${h.reg} 프로 담당 스카우트가 자리를 옮겨, 그때 평가를 보관해 보여 줍니다. 지금은 새로 관찰하지 않아 숫자가 바뀌지 않습니다. ${h.reg} 프로 담당을 다시 두면 새 평가로 바뀝니다.`; }
 function scoutReport0(p){
   const saved=scRulesOn()?(p.foreign&&p.team==null?p.scRanges?.[G.user]?.report:p.team!==G.user?p.scProHold?.[G.user]:null):null;
   if(saved){ const cap=saved.ofp!=null?potAgeCap(p,Math.round(ovr(p))):Infinity; return saved.ofp>cap?{...saved,ofp:Math.max(saved.cur??0,cap)}:saved; } /* cafe 12-13 pot-est: a held report saved before 29 keeps its old ceiling; read it under today's age rule (view only, no state change) */

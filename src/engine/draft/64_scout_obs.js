@@ -126,13 +126,16 @@ function rchkAns(p,k,tid=G.user){ if(k==='건강'){ const v=p.inj+hn('rkh',p.id)
   const ks=DCHK_TOOL[k]||[]; const rp=tid===G.user&&!G.unemp?scoutReport(p):{tools:ks.map(k=>{ const e=aiDraftEst(tid,p),cur=clamp((p.r[k]||35)+hn(k+tid,p.id)*e.sd,20,80); return {k,cur,fut:clamp(cur+Math.max(0,e.v-ovr(p)),20,80)}; })}; return ks.map(t=>{ const x=(rp.tools||[]).find(q=>q.k===t); return x?`${TOOLK[t]} 지금 ${FD_G(x.cur)}등급 · 장래 ${FD_G(x.fut)}등급`:''; }).filter(Boolean).join(' · ')||'이 후보에게는 해당하지 않는 항목입니다.'; }
 function rchkDaily(){ const o=dobj(G.day);
   if((o.m===7||o.m===8)&&(o.d===1||o.d===15))for(const t of G.teams||[]){ const tid=t.id; if(tid===G.user)continue; const n=clubAmScouts(tid).length, P=obsPriL(tid); const L=(G.draftClass||[]).map(id=>G.players[id]).filter(p=>p&&p.prospect&&P[p.id]===2&&!(p.rchkT&&p.rchkT[tid]===G.year+'.'+o.m+'.'+o.d)).slice(0,n); for(const p of L){ obsAdd(p,tid,2); (p.rchkT=p.rchkT||{})[tid]=G.year+'.'+o.m+'.'+o.d; } }
-  rchkInit(); const Q=G.rchk; if(!Q||!Q.length)return; const done=[];
-  for(const x of [...Q]){ if(G.day<x.due)continue; Q.splice(Q.indexOf(x),1); const p=G.players[x.id], sc=clubAmScouts(x.tid).find(s=>s.id===x.sid&&s.region===p?.region);
-    if(!p||!p.prospect||p.team!=null||!sc||!rchkApplies(p,x.k))continue;
+  rchkInit(); const Q=G.rchk; if(!Q||!Q.length)return; const done=[], drop=[];
+  for(const x of [...Q]){ if(G.day<x.due)continue; Q.splice(Q.indexOf(x),1); const p=G.players[x.id]; let sc=clubAmScouts(x.tid).find(s=>s.id===x.sid&&s.region===p?.region);
+    if(!p||!p.prospect||p.team!=null||!rchkApplies(p,x.k))continue;
+    /* owner QC 12-17: the asked scout left the region -> another am scout of that region answers; none -> cancel with a notice (all clubs, RNG-free) */
+    if(!sc){ const alt=clubScoutFor(x.tid,p); sc=alt?clubAmScouts(x.tid).find(s=>s.id===alt.id&&s.region===p.region):null; if(!sc){ if(x.tid===G.user&&!G.unemp)drop.push({p,x}); continue; } }
     obsAdd(p,x.tid,2); obsByAdd(p,x.tid,sc.id,sc); const t=rchkAns(p,x.k,x.tid), ans={d:G.day,t,who:sc.name,tid:x.tid};
-    if(x.tid===G.user&&!G.unemp){ (p.rchkA=p.rchkA||{})[x.k]=ans; done.push({p,x,t}); }
+    if(x.tid===G.user&&!G.unemp){ (p.rchkA=p.rchkA||{})[x.k]=ans; done.push({p,x,t,who:sc.name}); }
     else { const C=(G.dClub=G.dClub||{})[x.tid]; if(C){ C.rchkA=C.rchkA||{}; (C.rchkA[p.id]=C.rchkA[p.id]||{})[x.k]=ans; } } }
-  if(done.length){ try{ _dcc=null; }catch(e){} mail('스카우트팀',done.length>1?`재확인 답 ${done.length}건`:`재확인 답: ${pidName(done[0].p)} ${done[0].x.k}`,done.map(z=>`${z.x.who} 스카우트 · ${pidName(z.p)}(${posLabel(z.p)}, ${z.p.school||''}) ${z.x.k}\n${z.t}`).join('\n\n')+'\n\n다시 본 만큼 평가 오차가 줄었습니다.',{kind:'스카우트',ref:done[0].p.id,acts:[{l:'드래프트 보드',a:'go',v:'transfer:draft'}]}); } }
+  if(done.length){ try{ _dcc=null; }catch(e){} mail('스카우트팀',done.length>1?`재확인 답 ${done.length}건`:`재확인 답: ${pidName(done[0].p)} ${done[0].x.k}`,done.map(z=>`${z.who} 스카우트${z.who!==z.x.who?`(${z.x.who} 스카우트 대신)`:''} · ${pidName(z.p)}(${posLabel(z.p)}, ${z.p.school||''}) ${z.x.k}\n${z.t}`).join('\n\n')+'\n\n다시 본 만큼 평가 오차가 줄었습니다.',{kind:'스카우트',ref:done[0].p.id,acts:[{l:'드래프트 보드',a:'go',v:'transfer:draft'}]}); }
+  if(drop.length)mail('스카우트팀',drop.length>1?`재확인 취소 ${drop.length}건`:`재확인 취소: ${pidName(drop[0].p)} ${drop[0].x.k}`,drop.map(z=>`${pidName(z.p)}(${posLabel(z.p)}, ${z.p.school||''}) ${z.x.k}\n맡았던 ${z.x.who} 스카우트가 ${z.p.region} 담당에서 빠졌고, ${z.p.region}을(를) 맡은 아마추어 스카우트가 없어 요청을 취소했습니다.`).join('\n\n')+'\n\n그 지역 담당을 두면 다시 요청할 수 있습니다.',{kind:'스카우트',ref:drop[0].p.id,acts:[{l:'스카우트 배치',a:'go',v:'staff:scouts'}]}); }
 /* ---------- 빅보드 구간·라운드 목표 ---------- */
 const DTIER=[[1,'1R 목표'],[2,'2~3R'],[4,'중위'],[8,'보험']];
 const dtierOf=rd=>!rd?0:rd===1?1:rd<=3?2:rd<=7?4:8;
