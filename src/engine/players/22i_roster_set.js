@@ -7,7 +7,10 @@
    one game build. The exported default list carries those ids and a key of that world (기본 목록). A file whose key matches is a
    bulk edit by id: changed cells overwrite, rows without id add players, listed players missing from the file are removed. */
 const RS_SHEET='로스터', RS_Y0=2027, RS_YMIN=2026, RS_YMAX=2028;
-const RS_KEYS={origin:'패치 원본',league:'리그명',logo:'리그 로고',base:'기본 목록',title:'이름',author:'제작자',ver:'버전',desc:'설명',made:'제작 게임 버전',y:'시즌',champ:'지난 시즌 우승',runner:'지난 시즌 준우승'};
+const RS_KEYS={origin:'패치 원본',league:'리그명',logo:'리그 로고',base:'기본 목록',title:'이름',author:'제작자',ver:'버전',desc:'설명',made:'제작 게임 버전',y:'시즌',champ:'지난 시즌 우승',runner:'지난 시즌 준우승',make:'만드는 방식'};
+/* 만드는 방식 (owner 12-17): 능력치 = typed ratings only, blank ratings use age/position (no stats);
+   성적 = blank ratings come from the last three seasons. A file without the row keeps the old (성적) behavior. */
+const RS_MAKE={능력치:'rate',성적:'stats'};
 const rsPick=n=>'지명 '+n+'순위';
 /* clubs by every name a file may use: the current names plus the names the file's 구단 sheet gives each id */
 function rsClubNames(sheets){
@@ -34,6 +37,7 @@ function rsSettings(sheets){
   out.title=(kv.get(RS_KEYS.title)||'').slice(0,40);
   out.author=(kv.get(RS_KEYS.author)||'').slice(0,40);
   out.base=kv.get(RS_KEYS.base)||''; out.ver=(kv.get(RS_KEYS.ver)||'').slice(0,20); out.desc=(kv.get(RS_KEYS.desc)||'').slice(0,300); out.made=(kv.get(RS_KEYS.made)||'').slice(0,20);
+  out.make=RS_MAKE[kv.get(RS_KEYS.make)]||'';
   const y=kv.get(RS_KEYS.y);
   if(y){
     if(/^\d{4}$/.test(y)&&+y>=RS_YMIN&&+y<=RS_YMAX)out.y=+y;
@@ -835,7 +839,7 @@ function rosterSetApply(sheets,images=null){
       if(mode||v)styRows.push({...who(r,i+2),v,mode,cs:rsNum(r[caught])});
     });
     play=play.map(r=>keep.filter(i=>i!==yi).map(i=>r?.[i]??''));
-    const au=rsAutoRatings(play,sheets['기록'],G.year); res.auto=au.n; res.autoEst=au.est; res.autoMatch=au.match; res.autoMix=au.mix; res.autoKeys=au.keys;
+    const au=rsAutoRatings(play,sheets['기록'],G.year,set.make==='rate'?()=>[]:undefined); res.auto=au.n; res.autoEst=au.est; res.autoMatch=au.match; res.autoMix=au.mix; res.autoKeys=au.keys;
     const col=play[0].map(exlText), ti=col.indexOf('구단'), fi=col.indexOf('외국인');
     for(const r of play.slice(1)){
       const tid=ti>=0?names.get(exlText(r[ti])):null;
