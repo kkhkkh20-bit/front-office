@@ -131,9 +131,25 @@ function ovrMigrate(){
     withRng(rngHash('ovr-build',G.year,G.wps.nid,(G.wps.L||[]).map(e=>e.i).join('|')),()=>ovrFill(y));
     /* Separate seed after the unchanged fill: CPBL/LMB people stay byte-identical to the v1 build. */
     withRng(rngHash('ovr-depth',G.year,G.ovr.nid,G.ovr.L.length),()=>ovrDepth(y,undefined,undefined,true));
+    /* 12-17 scout NaN: built after the first preseason, the rows already sit at today's league level (lgSt); mark the one-time lift (mlbLiftOnce) as done so it is not added a second time (+10 AAA/MLB, cap 80). RNG-free */
+    if(!ovsAdjOld())for(const x of LV_LIFT)G.ovr[x[2]]=1;
     return G.ovr;
   }catch(e){if(previous===undefined)delete G.ovr;else G.ovr=previous;throw e;}
 }
+/* 12-17 scout NaN (cafe 재밌게하는중: AAA catcher at 96 in every rating): an old save that built G.ovr after the one-time league lift
+   (mlbLiftOnce) got that lift a second time (+10 MLB/AAA, +8 NPB, +6 LMB, +3 CPBL, cap 80). Detected from the save itself: a normal G.ovr
+   sits 3.5~5.5 below the spotlight store (G.wps) of the same league, a doubled one above it (measured: AAA -4.8/+4.8, MLB -4.3/+2.7).
+   Both AAA and MLB must say so. The extra lift is taken back from G.ovr people and from players signed out of G.ovr (id >= OVR.nid0,
+   club or market, every club alike); their 체력(vit) never came from the row and stays. Contracts and salaries stay. RNG-free;
+   marked once repaired (G.ovr.liftFix), and a repaired store reads normal again, so a second run changes nothing. */
+function ovrLiftGap(lg){ const m=A=>{ let n=0,t=0; for(const e of A||[])if(e&&e.lg===lg&&e.r&&!e.ret&&!e.out){ const o=wpsOvr(e); if(Number.isFinite(o)){ n++; t+=o; } } return n>=20?t/n:NaN; }; return m(G.ovr&&G.ovr.L)-m(G.wps&&G.wps.L); }
+function ovrLiftDoubled(){ const S=G&&G.ovr; if(!S||S.liftFix||!Array.isArray(S.L)||!G.wps||!Array.isArray(G.wps.L)||ovsAdjOld()||typeof LV_LIFT==='undefined')return false;
+  if(!LV_LIFT.every(x=>S[x[2]]))return false; return ovrLiftGap('AAA')>0&&ovrLiftGap('MLB')>-1; }
+function ovrLiftFix(){ if(WORLD_BUILD||!ovrLiftDoubled())return 0; const S=G.ovr, D={}; for(const [lg,k] of LV_LIFT){ const L=LEAGUE_LV[k]; D[lg]=L.st-L.wbSt; }
+  const down=(r,d,keep)=>{ for(const x in r)if(x!==keep&&typeof r[x]==='number'&&Number.isFinite(r[x]))r[x]=Math.round(Math.max(20,r[x]-d)*10)/10; };
+  let n=0; for(const e of [...S.L,...(S.A||[])]){ const d=e&&e.r&&D[e.lg]; if(!d||!(Number(e.i)>=OVR.nid0))continue; down(e.r,d); if(typeof e.pt==='number')e.pt=Math.max(wpsOvr(e),Math.round((e.pt-d)*10)/10); n++; }
+  for(const p of Object.values(G.players||{})){ const q=p&&p.ovRecruit, d=q&&D[q.lg]; if(!d||!p.r||!(Number(p.id)>=OVR.nid0))continue; down(p.r,d,'vit'); if(Number.isFinite(p.pot))p.pot=Math.max(Math.round(ovr(p)*10)/10,Math.round((p.pot-d)*10)/10); if(typeof roundR==='function')roundR(p); n++; }
+  S.liftFix=G.year; return n; }
 /* Run once after the spotlight season closes, outside its RNG scope. */
 function ovrSeasonEnd(expired=new Map()){
   const S=G?.ovr;if(!S||S.y>=G.year)return 0;S.y=G.year;let changes=0;
@@ -309,4 +325,4 @@ function ovrLifecycleWeek(){
 function ovrRenewContract(e){if(e.ct&&e.ct.y>0)return false;const expired=!!(e.ct&&e.mlbContract);e.ct=wpsCt(e);if(!WORLD_BUILD&&expired&&e.lg==='AAA')e.mlbRelease={y:G.year,ct:JSON.stringify(e.ct),reason:'보존된 MLB 계약 만료 뒤 마이너 계약'};return true;}
 /* This is one saved person's actual January development, not a new roll or an
    agency rebalance. Accepted quote/talk terms and already signed people stay. */
-function ovrRecruitSnapshotSync(e){const p=G.players?.[e.i];if(WORLD_BUILD||!p?.ovRecruit||p.ovRecruit.joined||p.team!=null)return false;p.age=e.a;p.r={...e.r};p.pot=Math.max(wpsOvr(e),e.pt||0);return true;}
+function ovrRecruitSnapshotSync(e){const p=G.players?.[e.i];if(WORLD_BUILD||!p?.ovRecruit||p.ovRecruit.joined||p.team!=null)return false;p.age=e.a;p.r={...(!p.isP&&Number.isFinite(p.r?.vit)?{vit:p.r.vit}:{}),...e.r};p.pot=Math.max(wpsOvr(e),e.pt||0);return true;}

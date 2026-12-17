@@ -44689,6 +44689,32 @@ T('[12-17 해외 QC] 복귀 역제안 수락은 보이는 금액 그대로, 포�
   fresh(); r40Week(); G.day=KD(6,10); const e=r40People().find(x=>x.lg==='AAA'&&!r40Free(x)&&x.a<=28&&!(x.m>=150)&&x.t!=='s'); ok(e,'준비 선수'); r40Release(e,'시험'); e.rel.d=G.day-30;
   G.players[e.i]={id:e.i,name:e.n,team:null,ovRecruit:{lg:e.lg,c:e.c,d:G.day,mode:'fa',ct:'{}'}}; let wk=0; while(e.rel&&wk<40){ G.day+=7; wk++; r40SignFree([e]); }
   ok(!e.rel&&e.ct.mi===1,'문의 사본이 있어도 마이너 계약 '+wk+'주'); delete G.players[e.i]; });
+/* 12-17 스카우트 NaN (cafe 재밌게하는중): an unscouted ('?') overseas recruit signed with 체력 NaN; old saves had G.ovr lifted twice (all 80 = shown 96) */
+const SN1217_CORE=p=>(p.isP?['stf','ctl','sta']:['con','pow','eye','spd','def','vit']);
+const SN1217_OK=(p,tag)=>{for(const k of SN1217_CORE(p))ok(Number.isFinite(p.r[k])&&p.r[k]>=20&&p.r[k]<=80,tag+' '+k+'='+p.r[k]);for(const k in p.r)ok(Number.isFinite(p.r[k]),tag+' 비정상 '+k);ok(Number.isFinite(p.pot)&&Number.isFinite(ovr(p)),tag+' pot/ovr');const rp=scoutReport(p);ok(rp&&(rp.tools||[]).every(t=>Number.isFinite(t.cur)&&Number.isFinite(t.fut)),tag+' 보고서 NaN');};
+const SN1217_SIGN=tid=>{G.day=KD(1,10);for(const q of Object.values(G.players).filter(q=>q.team===tid&&q.foreign==='용병'))releaseForeign(q.id);
+  const C=ovrAll().filter(e=>e&&e.lg==='AAA'&&!e.P&&e.r&&e.r.vit==null&&!e.ret&&!e.out&&wkView(G.user,e).s==='stat');ok(C.length>0,'준비 실패: 미조사 트리플A 타자 없음');
+  const e=C.find(x=>x.ps==='C')||C[0];if(ovqWhy(tid,e.i)){e.fa=1;e.ct={y:0,amt:e.ct?.amt||30};}ok(!ovqWhy(tid,e.i),'준비 실패: 문의 불가 '+ovqWhy(tid,e.i));const r0={...e.r},rng=__rngState();const x=wpsExpand(e);ok(__rngState()===rng,'펼치기가 본게임 난수 사용');
+  const res=ovsInquire(tid,e.i);ok(res.p&&!res.why,'문의 실패 '+res.why);const p=res.p;ok(p.r.vit===x.r.vit,'같은 사람의 체력이 아님');const err=signForeign(tid,p.id);ok(err===''&&p.team===tid,'계약 실패 '+err);return {e,r0,p,x};};
+T('[12-17 스카우트 NaN] 미조사(?) 해외 타자를 영입하면 능력치·체력이 모두 유한하고 그의 실제 능력(기록을 만든 값)과 같다',()=>{fresh();const {e,r0,p}=SN1217_SIGN(G.user);
+  SN1217_OK(p,'우리 영입');for(const k in r0)ok(Math.abs(p.r[k]-r0[k])<1e-9,'실제 능력과 다름 '+k+' '+p.r[k]+'/'+r0[k]);ok(Math.abs(ovr(p)-ovr({isP:false,r:r0}))<1e-9,'종합이 기록을 만든 능력과 다름');
+  ok(SN1217_CORE(p).filter(k=>k!=='vit').some(k=>p.r[k]<79.5),'모든 능력이 최대치');ok(Number.isFinite(p.sal)&&p.sal>0&&p.sal<=fNewCap(),'연봉 '+p.sal);});
+T('[12-17 스카우트 NaN] AI 구단이 같은 후보를 영입해도 같은 규칙(유한한 능력치·같은 사람의 체력)',()=>{fresh();const tid=G.teams.map(t=>t.id).find(t=>t!==G.user);const {r0,p,x}=SN1217_SIGN(tid);SN1217_OK(p,'AI 영입');for(const k in r0)ok(p.r[k]===r0[k],'AI 실제 능력과 다름 '+k);ok(p.r.vit===x.r.vit,'AI 체력이 다른 사람');});
+T('[12-17 스카우트 NaN] 계약 검사: 능력치가 NaN인 선수는 고쳐진 뒤에만 명단에 들어가고, 화면은 NaN 대신 -',()=>{fresh();G.day=KD(1,10);const tid=G.user;for(const q of Object.values(G.players).filter(q=>q.team===tid&&q.foreign==='용병'))releaseForeign(q.id);
+  const e=ovrAll().find(e=>e&&e.lg==='AAA'&&!e.P&&e.r&&!e.ret&&!e.out);if(ovqWhy(tid,e.i)){e.fa=1;e.ct={y:0,amt:e.ct?.amt||30};}const res=ovsInquire(tid,e.i),p=res.p;ok(p,'준비 실패 '+res.why);p.r.vit=NaN;p.r.spd=undefined;p.pot=NaN;const rng=__rngState();const err=signForeign(tid,p.id);ok(err===''&&p.team===tid,'계약 '+err);ok(__rngState()===rng,'복구가 본게임 난수 사용');SN1217_OK(p,'검사 뒤');
+  const f=new Function('console',__fnSrc1122('src/ui/players/09_player_detail.js','rateViewSafe').replace('function rateViewSafe','const _rateViewWarn=new Set();return function')) ,w=[];const safe=f({warn:(...a)=>w.push(a)});const d=safe({id:7},{groups:[['체력·몸',[['체력',NaN],['내구성',55],['타구 방향','당겨치기','t']]]],radar:[['체력',NaN,NaN]]});safe({id:7},{groups:[['a',[['b',NaN]]]],radar:[]});
+  ok(d.groups[0][1][0][1]==='-'&&d.groups[0][1][0][2]==='t'&&d.groups[0][1][1][1]===55&&d.groups[0][1][2][1]==='당겨치기','NaN 줄 표시 '+JSON.stringify(d.groups));ok(d.radar[0].slice(1,3).every(Number.isFinite),'레이더 NaN');ok(w.length===1,'경고는 선수당 한 번 '+w.length);});
+T('[12-17 스카우트 NaN] 옛 저장 복구: 두 번 올린 해외 명단과 거기서 영입한 선수를 한 번만 되돌리고(연봉 유지), NaN 능력치를 채운다. 멱등·난수 없음',()=>{fresh();G.day=G.cal.open+1;ok(!ovsAdjOld(),'준비 실패: 개막 뒤');mlbLiftOnce();
+  const gap0=ovrLiftGap('AAA');ok(gap0<0,'정상 저장이 이미 높음 '+gap0);ok(!ovrLiftDoubled()&&ovrLiftFix()===0,'정상 저장을 고침');
+  /* prevention: an old save that builds G.ovr now is not lifted again */ const keep=G.ovr;delete G.ovr;ovrMigrate();const g1=ovrLiftGap('AAA');mlbLiftOnce();ok(Math.abs(ovrLiftGap('AAA')-g1)<1e-9&&g1<0,'새로 만든 명단을 또 올림 '+g1+' → '+ovrLiftGap('AAA'));G.ovr=keep;
+  /* the old bug: flags lost on a rebuilt store -> second lift */ for(const x of LV_LIFT)delete G.ovr[x[2]];mlbLiftOnce();ok(ovrLiftDoubled(),'두 번 올린 명단을 못 찾음 '+ovrLiftGap('AAA')+' '+ovrLiftGap('MLB'));
+  const e=ovrAll().find(x=>x.lg==='AAA'&&!x.P&&!x.ret&&!x.out&&Object.values(x.r).every(v=>v<69));const p=withRng(rngHash('ovsInq',String(e.i),G.year,G.day),()=>ovqRosterPlayer(e));p.team=G.user;p.ovRecruit.joined=G.year;p.sal=p.ask;p.yrs=1;const sal=p.sal,r1={...p.r},e1={...e.r};
+  const b=Object.values(G.players).find(q=>q.team===G.user&&!q.isP&&!q.foreign);const bv=b.r.vit;b.r.vit=NaN;b.r.con=undefined;
+  const rng=__rngState();migrateDraft();ok(__rngState()===rng,'복구가 본게임 난수 사용');
+  ok(G.ovr.liftFix===G.year&&ovrLiftGap('AAA')<0&&!ovrLiftDoubled(),'해외 명단 복구 '+ovrLiftGap('AAA'));for(const k in e1)ok(Math.abs(e.r[k]-Math.max(20,e1[k]-10))<1e-6,'해외 행 '+k+' '+e1[k]+'→'+e.r[k]);
+  for(const k of ['con','pow','eye','spd','def'])ok(Math.abs(p.r[k]-Math.max(20,Math.round((r1[k]-10)*10)/10))<1e-6,'영입 선수 '+k+' '+r1[k]+'→'+p.r[k]);ok(p.r.vit===r1.vit&&p.sal===sal&&p.yrs===1,'체력·계약을 바꿈');SN1217_OK(p,'영입 선수');
+  ok(Number.isFinite(b.r.vit)&&Number.isFinite(b.r.con)&&b.r.con>=20&&b.r.con<=80,'NaN 능력치 복구 '+b.r.vit+'/'+b.r.con);
+  const j=JSON.stringify(G);migrateDraft();ok(JSON.stringify(G)===j&&__rngState()===rng,'복구가 멱등이 아님');ok(ovrLiftFix()===0&&rateFixAll()===0,'두 번째 복구');void bv;});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
