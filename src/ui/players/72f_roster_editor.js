@@ -319,7 +319,7 @@ function rseTouched(s){
   const c=document.querySelector('[data-rse-audit]'); if(c&&s.stale)c.textContent='변경 사항을 다시 검사해 주세요.';
 }
 const rseSelected=s=>Object.keys(s.sel).filter(k=>s.sel[k]).map(Number).filter(i=>i>0).sort((a,b)=>a-b);
-function rseCellVal(h,v){ v=String(v).trim(); return !['이름','생년월일','값','구단','구단명','그해 구단','등번호','약칭','구장명','출신 학교','표시 연고지'].includes(h)&&/^-?\d+(\.\d+)?$/.test(v)?+v:v; }
+function rseCellVal(h,v){ v=String(v).trim(); return !['이름','생년월일','값','구단','구단명','그해 구단','등번호','약칭','구장명','출신 학교','고향','표시 연고지'].includes(h)&&/^-?\d+(\.\d+)?$/.test(v)?+v:v; }
 /* selection changes update the bar in place, so the grid keeps its scroll position */
 function rseSelUi(s){ const n=rseSelected(s).length, t=document.querySelector("[data-rse-n]"); if(t)t.textContent=n?n+"행 선택":"";
   document.querySelectorAll("[data-a=rseCopy],[data-a=rseDel],[data-a=rseMove]").forEach(b=>{ b.disabled=!n; }); }

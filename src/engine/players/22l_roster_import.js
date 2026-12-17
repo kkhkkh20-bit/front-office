@@ -13,7 +13,7 @@ const RS_IN_ALIAS={
   등번호:'백넘버|배번|uniform|jersey|jerseynumber|jerseyno|number|no|uniformnumber|#',
   키:'신장|키cm|신장cm|height|heightcm|ht',몸무게:'체중|체중kg|몸무게kg|weight|weightkg|wt',
   국적:'국가|nat|nation|nationality|country',외국인:'외국인구분|foreign',등록:'등록구분|등록상태|선수구분|registration',학력:'edu|education',병역:'군복무|군필여부|병역상태|military','전역 연도':'전역년도|전역예정연도|제대연도|dischargeyear',
-  '출신 학교':'학교|학교명|출신교|school',연봉:'연봉백만원|연봉만원|연봉만|연봉억원|연봉억|연봉원|salary|salarykrw|annualsalary|sal',잠재력:'pot|potential',
+  '출신 학교':'학교|학교명|출신교|school',고향:'고향권역|출신지|출신지역|hometown',연봉:'연봉백만원|연봉만원|연봉만|연봉억원|연봉억|연봉원|salary|salarykrw|annualsalary|sal',잠재력:'pot|potential',
   컨택:'컨택트|contact|con',파워:'장타력|power|pow',선구안:'eye|discipline',주력:'speed|spd',수비:'defense|fielding|def',체력:'durability|vit',
   구위:'stuff|stf',제구:'제구력|control|ctl',스태미나:'스테미너|스태미너|stamina|sta',
   프로의식:'professionalism',야망:'ambition',충성심:'loyalty',다혈질:'temper',사기:'morale','평균 구속':'평균구속kmh|직구평균구속|velocity|fbvelocity|velocitykmh',
@@ -521,7 +521,7 @@ function rsInWorkBook(book,club=''){
     '등록·병역':[[...RS_IN_IDENTITY,...rsInPartialFields('status')],...copy(ids)],
     '사진 연결':[[...RS_IN_IDENTITY,RS_PICTURE_KEY],...copy(ids)],
     '구종·성격':[[...RS_IN_IDENTITY,...EXL_PERSON_COLS.map(c=>c[1]),...EXL_PITCH_COLS.map(c=>c[1])],...copy(ids)],
-    '선수 추가':[[...RS_IN_IDENTITY,'포지션','투타','등번호','등록','병역','전역 연도','전역 월','현 구단 1군 시즌','학력','출신 학교','키','몸무게','연봉','외국인','국적']],
+    '선수 추가':[[...RS_IN_IDENTITY,'포지션','투타','등번호','등록','병역','전역 연도','전역 월','현 구단 1군 시즌','학력','출신 학교','고향','키','몸무게','연봉','외국인','국적']],
     '사용법':[
       ['작업할 곳','사용 방법'],
       ['불러오기','작업하던 로스터에서 표 가져오기 → 표 파일 열기 → 작업한 시트 모두 → 변경 확인.'],

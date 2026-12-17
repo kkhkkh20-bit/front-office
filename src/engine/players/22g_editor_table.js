@@ -6,11 +6,11 @@
  - Pure helpers (no DOM, no RNG, G untouched until edtApply) so rule tests can check paste mapping, cell checks and undo. */
 const EDT_RK={B:['con','pow','eye','spd','def','vit'],P:['stf','ctl','sta']};
 /* Owner additions 12-12: injury and 소속 columns for every club and free agents; then "almost every player value" in groups (table chips). */
-const EDT_X={mlbInterest:'메이저 선호도',twsty:'겸업 특성',rsTenure:'현 구단 1군 시즌',rsCount:'현재 인정',rsState:'경력 기준',pop:'팬 인기',...Object.fromEntries(EDR_POS.map(k=>['px.'+k,POSK[k]+' 경험'])),team:'소속',injNow:'부상',injDays:'부상 남은 일',injClear:'회복',subPos:'서브 포지션',styFix:'고정 특성',recNow:'올해 기록',clrStats:'기록 지우기'};
+const EDT_X={home:'고향',mlbInterest:'메이저 선호도',twsty:'겸업 특성',rsTenure:'현 구단 1군 시즌',rsCount:'현재 인정',rsState:'경력 기준',pop:'팬 인기',...Object.fromEntries(EDR_POS.map(k=>['px.'+k,POSK[k]+' 경험'])),team:'소속',injNow:'부상',injDays:'부상 남은 일',injClear:'회복',subPos:'서브 포지션',styFix:'고정 특성',recNow:'올해 기록',clrStats:'기록 지우기'};
 const EDT_FA='fa';
 const EDT_GROUPS=[['basic','기본'],['abil','능력'],['det','세부'],['pers','성격'],['body','몸'],['sty','특성'],['ct','계약'],['rec','기록']];
 function edtCols(g,tid,grp){ g=g==='P'?'P':'B'; const fa=tid===EDT_FA, L=k=>[k,edtLabel(k)];
-  const G0={basic:['team','age',...(fa?[]:['no']),...(g==='B'?['pos','subPos']:[]),'hand',...(g==='P'?['dl']:[]),'school','edu','nat'],abil:[...EDT_RK[g].map(k=>'r.'+k),'pot'],det:rt2EdKeys(g==='P'),
+  const G0={basic:['team','age',...(fa?[]:['no']),...(g==='B'?['pos','subPos']:[]),'hand',...(g==='P'?['dl']:[]),'school','home','edu','nat'],abil:[...EDT_RK[g].map(k=>'r.'+k),'pot'],det:rt2EdKeys(g==='P'),
     pers:['mor','mlbInterest',...Object.keys(EDR_PERS).map(k=>'pers.'+k)],body:['injNow','injDays','injClear','inj','fat'],sty:['styFix','sty'],
     ct:[...(fa?[]:['sal','yrs','multi','copt']),'svc',...(fa?[]:['leg']),...(fa?[]:['rsy','fEnd']),'mil','milY'],rec:['recNow','clrStats']};
   if(grp==='fran'&&!fa&&G?.rosterSet?.y)return ['name','rsTenure','rsCount','rsState'].map(L);
@@ -22,7 +22,7 @@ const edtLabel=k=>k.startsWith('rx.')?rt2Label(k.slice(3)):EDT_X[k]||(EXL_BULK.f
 const EDT_HINT={pop:'0~100. 팬 투표·스타 대우·계약 기대치에 영향을 줍니다. 리그·글로벌 명성은 경력으로 계산합니다.',team:'다른 구단이나 자유계약으로 옮깁니다(명단·이동 기록·라인업 정리).',injDays:'다 나을 때까지 남은 날. 0으로 하려면 회복을 켭니다.',injClear:'켜고 적용하면 지금 부상이 바로 낫습니다.',
   styFix:'숨은 타격 성향으로 정해져 바꿀 수 없습니다.',sty:'경기 확률(타구 방향·볼넷·삼진·도루 등)을 바꿉니다. 쉼표로 구분.',recNow:'올해 1군·퓨처스 출장 경기 수.',clrStats:'켜고 적용하면 올해 기록 줄을 지웁니다(통산·과거 시즌은 그대로).',
   name:'이름만 바뀌고 편집 표시는 붙지 않습니다.',age:'성장·노쇠·은퇴 시기에 영향.',pot:'성장할 수 있는 한계.',nat:'외국인 선수 소개 문구에 쓰입니다.'};
-const edtHint=k=>k==='mlbInterest'?'국내 선수의 메이저 도전 의향. 0~100 또는 자동. 포스팅·해외 FA와 트레이드 제안에 반영됩니다.':k==='rsTenure'&&G?.rosterSet?.y?`${G.rosterSet.y-1}년까지 현 구단 1군 총 시즌입니다. 자동은 연도별 출전 기록을 셉니다. 시작 후 기록과 FA 연수는 유지합니다.`:k.startsWith('rx.')?RT2_HINT[k.slice(3)]||'':k.startsWith('px.')?'0~100. 50 이상이면 그 위치를 맡을 수 있고, 높을수록 수비 손해가 적습니다. 0이면 경험 없음.':EDT_HINT[k]||(k.startsWith('r.')?'경기 시뮬레이션의 해당 능력.':(EXL_BULK.find(c=>c[0]===k)||[])[2]||'');
+const edtHint=k=>k==='home'?'국내 선수의 고향 권역. 고향 팀 선호(FA 계약), 연고 출신 인기, 선수 대화에 반영됩니다.':k==='mlbInterest'?'국내 선수의 메이저 도전 의향. 0~100 또는 자동. 포스팅·해외 FA와 트레이드 제안에 반영됩니다.':k==='rsTenure'&&G?.rosterSet?.y?`${G.rosterSet.y-1}년까지 현 구단 1군 총 시즌입니다. 자동은 연도별 출전 기록을 셉니다. 시작 후 기록과 FA 연수는 유지합니다.`:k.startsWith('rx.')?RT2_HINT[k.slice(3)]||'':k.startsWith('px.')?'0~100. 50 이상이면 그 위치를 맡을 수 있고, 높을수록 수비 손해가 적습니다. 0이면 경험 없음.':EDT_HINT[k]||(k.startsWith('r.')?'경기 시뮬레이션의 해당 능력.':(EXL_BULK.find(c=>c[0]===k)||[])[2]||'');
 /* display value -> internal 20-80 (same as the editor form's edrUnDv) */
 function edtUnDv(v){ v=+v; if(!Number.isFinite(v))return NaN; if(dv20())return clamp(v-50+DV_K,20,80); let lo=20,hi=80; if(v<=dvRaw(lo))return lo; if(v>=dvRaw(hi))return hi;
   for(let i=0;i<40;i++){ const m=(lo+hi)/2; if(dvRaw(m)<v)lo=m; else hi=m; } return Math.round((lo+hi)/2*10)/10; }
@@ -53,10 +53,10 @@ function edtLocked(p,k){ if(!p)return true;
   if(k==='rsTenure')return !!edrFranWhy(p);
   if(k==='rsCount'||k==='rsState')return true; if(k==='twpot'||k==='twsty')return !p.tw?.r; if(k.startsWith('twr.'))return p.tw?.r?.[k.slice(4)]==null; if(k.startsWith('rx.'))return !rt2Applies(p,k.slice(3)); if(k==='subPos'||k==='injNow'||k==='styFix'||k==='recNow')return true; if(k.startsWith('px.')&&(p.isP||k.slice(3)===p.pos))return true;
   if(k==='clrStats')return !(p.hist||[]).some(h=>h.y===G.year&&h.src!=='import'); if((k==='mil'||k==='milY'||k==='svc')&&p.foreign)return true;
-  if((k==='rsy'||k==='fEnd')&&(!p.foreign||p.team==null))return true; if((k==='multi'||k==='copt'||k==='leg')&&(p.foreign||p.team==null))return true; if(k==='nat'&&!p.foreign)return true; if(k.startsWith('r.')&&p.r?.[k.slice(2)]==null)return true; if((k==='school'||k==='edu')&&p.foreign)return true;
+  if((k==='rsy'||k==='fEnd')&&(!p.foreign||p.team==null))return true; if((k==='multi'||k==='copt'||k==='leg')&&(p.foreign||p.team==null))return true; if(k==='nat'&&!p.foreign)return true; if(k.startsWith('r.')&&p.r?.[k.slice(2)]==null)return true; if((k==='school'||k==='edu')&&p.foreign)return true; if(k==='home'&&(p.foreign||p.prospect))return true;
   if((k==='injDays'&&!(p.injOut>0))||(k==='injClear'&&!edtHurt(p)))return true; if(p.team==null&&['no','sal','yrs'].includes(k))return true;
   if(k==='yrs'&&(p.foreign||!p.faC))return true; if(k==='pos'&&p.isP)return true; if(k==='team'&&(p.foreign||p.prospect||p.fdPool))return true; return false; }
-const EDT_LOCK_WHY={yrs:'다년 계약 선수만 고칠 수 있습니다.',school:'국내 선수만 넣습니다.',edu:'국내 선수만 넣습니다.',pos:'투수의 포지션은 바꿀 수 없습니다.',
+const EDT_LOCK_WHY={yrs:'다년 계약 선수만 고칠 수 있습니다.',school:'국내 선수만 넣습니다.',home:'국내 선수만 넣습니다(드래프트 후보 제외).',edu:'국내 선수만 넣습니다.',pos:'투수의 포지션은 바꿀 수 없습니다.',
   injDays:'지금 다친 선수만 고칠 수 있습니다.',clrStats:'올해 기록이 없습니다.',mil:'외국인 선수는 병역이 없습니다.',milY:'외국인 선수는 병역이 없습니다.',svc:'외국인 선수는 FA 연수가 없습니다.',
   rsy:'구단에 있는 외국인 선수만 고칠 수 있습니다.',fEnd:'구단에 있는 외국인 선수만 고칠 수 있습니다.',multi:'국내 소속 선수만 고칠 수 있습니다.',leg:'구단 소속 국내 선수만 정할 수 있습니다.',copt:'국내 소속 선수만 고칠 수 있습니다.',nat:'국적은 외국인 선수만 고칩니다.',injClear:'지금 다친 선수만 회복할 수 있습니다.',team:'외국인·드래프트 대상 선수는 표에서 옮길 수 없습니다.'};
 /* cells that a pasted block does not fill (choices, not text) */
