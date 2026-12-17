@@ -45,10 +45,11 @@ function fovsMigrate(){if(!G||!G.players)return 0;let n=0;for(const p of Object.
 const OVS_PJ_DROP=['gl','spr','sprP','vs','l10','obsView','obsBy']; /* 해외 활성화 5: 아마추어 관찰 사본(obsView·obsBy, 직행 선수 한 명 약 12KB)도 뺀다. 프로 선수에게는 쓰지 않는다 */
 const ovsPj=p=>{ const o=Object.assign({},p); for(const k of OVS_PJ_DROP)delete o[k]; return JSON.stringify(o); };
 /* 떠나는 선수를 해외파 명단으로 옮긴다 (국내 선수는 나중에 돌아올 수 있다) */
-function ovsLeave(p,lg,club,yrs,amt,how,fee){ const from=p.team??p.faFrom; if(how==='해외 FA'&&from===G.user&&!G.unemp&&!(WORLD_BUILD>0))try{ mail('운영팀',`${p.name}, 해외 FA로 ${lg} 진출`,`FA 자격을 얻은 ${p.name}이(가) 국내 잔류 대신 해외 진출을 택했습니다. ${club} 구단과 ${yrs}년 계약입니다.
+function ovsLeave(p,lg,club,yrs,amt,how,fee,mi){ const from=p.team??p.faFrom; if(how==='해외 FA'&&from===G.user&&!G.unemp&&!(WORLD_BUILD>0))try{ mail('운영팀',`${p.name}, 해외 FA로 ${lg} 진출`,`FA 자격을 얻은 ${p.name}이(가) 국내 잔류 대신 해외 진출을 택했습니다. ${club} 구단과 ${yrs}년 계약입니다.
 
 통산 기록과 해외 성적은 선수 정보와 해외 리그 > 국내 리그 출신에서 계속 볼 수 있습니다. 계약이 끝나 돌아올 때 우리 구단이 먼저 협상할 수 있는지는 해외 복귀 규정을 따릅니다.`,{kind:'선수',imp:true}); }catch(e){} /* 카페 12-01 피카즈: 우리 선수가 해외 FA로 떠나도 소식함 알림이 없었다 */ G.abroad=G.abroad||[]; termsClear(p); delete p.newSal; delete p.hold; delete p.extNext; /* 출국 전 맺어 둔 다음 시즌 계약도 끝(복귀 계약과 겹치지 않게, 검수 11-07) */ mvLog('해외 진출',p,from,null,`${how} · ${club}(${lg}) ${yrs}년 총 ${usdKw(amt*yrs)}${fee?' · 포스팅 비용 '+money(fee):''}`); /* 이적 기록을 먼저: 복귀용 보관본에 출국일이 남게(검수 11-07) */ /* 출국 전 미확정 연봉 산정안은 보관본에 남기지 않는다(검수 11-06: 복귀 계약 뒤 옛 산정안이 되살아났다) */ if(!p.foreign)p.ovsY=G.year; p.e1=false; /* 해외로 가면 국내 1군 등록도 끝난다(복귀 계약에 따라오지 않게, 검수 11-06) */ /* 해외 진출 이력: 돌아온 뒤 다시 포스팅 대상이 되지 않게 */ /* 해외로 가면 국내 계약 조건은 끝난다(돌아와도 되살아나지 않게) */
   const rec={id:p.id,name:p.name,isP:p.isP,pos:posLabel(p),foreign:p.foreign||null,from,lg,club,how,yrs,amt,y:G.year,y1:dobj(G.day).m>=9||(how==='고교 직행'||how==='대졸 직행')?G.year+1:G.year, /* 고교 직행은 졸업 뒤 다음 해부터(검수 11-09c) */age:p.age,lines:[],fee:fee||0,back:false,d:G.day, /* y1: 첫 해외 시즌(국내 시즌을 마치고 가을·겨울에 떠나면 다음 해부터) */pj:p.foreign?null:ovsPj(p),ci:ovlIdx(lg,club)};
+  if(mi)rec.mi=1; /* QC 12-17: a minor-league (split) deal stays off the 40-man until he is called up */
   if(p.foreign)rec.fr=ovsSlim(p); /* 외국인은 원본이 지워지므로 기록용 최소 사본(능력치·보직)만 남긴다 */
   if(p.foreign&&!(WORLD_BUILD>0)){ try{ if(careerOf(p).war>=20)rec.hofP=ovsPj(p); }catch(e){} } /* 카페 12-01 고양스톰: 국내 통산 WAR 20 이상 외국인은 해외에서 은퇴할 때 명예의 전당 심사를 받도록 국내 경력 사본을 남긴다(ovsHofRetire) */
   rec.gmK=from===G.user&&!G.unemp?legMeK():null; /* 같은 날 세대가 바뀌어도 출국을 결정한 단장 개인에게 남긴다. AI가 보낸 기록도 구분한다(검수 11-18 #580). */
@@ -181,7 +182,7 @@ function ovsDaily(){try{mlbLiftOnce();}catch(e){}try{ ovgDaily(); }catch(e){} /*
     const lg=best.lg, yrs=best.yrs, amt=best.amt; const fee=usd(postFee(amt*yrs)); x.res=lg; x.club=best.club;
     if(x.tid===G.user&&!G.unemp)mail('운영팀',`${p.name} 포스팅 결과: ${lg} ${best.club} 선택`,`${mlbScoutTxt(p)}\n\n받은 제안:\n${offTxt}\n\n${p.name}은(는) ${best.club}(${lg})의 ${yrs}년 연 ${usdKw(amt)} 제안을 골랐습니다${lg==='MLB'&&want>=50?'(메이저리그 의지가 강해 금액보다 리그를 먼저 봤습니다)':''}. 구단은 포스팅 비용 ${money(fee)}을 받습니다.`,{kind:'해외',ref:p.id});
     if(x.tid===G.user&&!G.unemp){ G.ovsIncome=(G.ovsIncome||0)+fee; G.spend.postIn=(G.spend.postIn||0)+fee; try{ b3Gain(x.tid,fee); }catch(e){} note('재정',`${p.name} 포스팅 비용 ${money(fee)}은 이번 결산 때 '포스팅 수입'으로 들어옵니다(지금 현금에는 바로 더해지지 않음). 재정 > 예산에서 확인할 수 있습니다. 포스팅 수입은 모기업 흑자 조정에서 빠지고, 이번 결산에는 전액·다음 결산에는 절반이 유보금 회수에서 제외됩니다(보강 예산).`,p.id); } /* 카페 문의: 안내가 없어 안 들어온 줄 앎 */ else { const T=team(x.tid); T.cash+=fee; try{ b3Gain(x.tid,fee); }catch(e){} if(!(WORLD_BUILD>0))T.postIn=(T.postIn||0)+fee; } /* AI 포스팅 수입도 재정 성과 증액 기준(19_budget supBoostCalc) */ /* 우리 구단 포스팅 수입은 그 시즌 결산(재정 화면 '포스팅 수입' 줄)으로 들어간다 */
-    ovsLeave(p,lg,best.club,yrs,amt,'포스팅',fee); } }
+    ovsLeave(p,lg,best.club,yrs,amt,'포스팅',fee,lg==='MLB'&&!!best.minor); } }
 /* 나이별 해외 계약(카페 11-09c: 38세가 MLB 4년 3천만 달러). 실제 사례 기준: 20대 중반 최대 6년, 29세 4년, 31세 2년, 33~34세 1년(스플릿 포함), 35세 1년. 37세 넘어 국내에서 해외로 간 사례는 없다.
    y: 최대 연수, f: MLB 연봉 배율, m·n: MLB·NPB 응찰 확률 배율 */
 function ovsAgeT(age){ return age<=27?{y:6,f:1,m:1,n:1}:age<=29?{y:5,f:.95,m:1,n:1}:age<=31?{y:3,f:.85,m:.9,n:1}:age<=33?{y:2,f:.65,m:.6,n:.9}:age<=36?{y:1,f:.45,m:.3,n:.5}:{y:1,f:.4,m:0,n:0}; }
@@ -355,8 +356,8 @@ function ovsRetNeg(p){ const q=p.retAsk; return q.ng=q.ng||{n:0,log:[],ctr:null}
 function ovsRetCapCheck(p,sal,yrs){ const q=p&&p.retAsk; if(!q)return null; const s0=q.sal,y0=q.yrs; q.sal=sal; q.yrs=yrs; try{ return ovsCapCheck(p); }finally{ q.sal=s0; q.yrs=y0; } }
 /* 복귀 결정 소식에 협상 테이블 문(카페 11-30 폰세형 그립다: '패치노트 보고 바뀐 줄 알았는데 똑같이 뜬다' — 테이블은 해외 리그 화면에만 있었다) */
 function ovsRetDoor(p){ const e=(G.evs||[]).filter(x=>x.k==='ovsback'&&!x.done&&x.data&&x.data.pid===p.id).pop(); const m=e&&(G.mail||[]).find(x=>x.id===e.mid); if(!m)return; m.acts=m.acts||[]; if(!m.acts.some(a=>a.a==='ngtOpen'))m.acts.unshift({l:'협상 테이블에서 조건 제안',a:'ngtOpen',v:'ret:'+p.id}); if(!/협상 테이블/.test(m.body||''))m.body=(m.body||'')+'\n\n협상 테이블에서 계약 기간·연봉을 직접 제안할 수 있습니다(세 번까지, 역제안 포함).'; }
-function ovsRetOffer(p,sal,yrs){ if(!p||!ovsBackReady(p)||p.retFrom!==G.user||G.unemp)return {st:'na',msg:'이미 정리되었거나 기한이 지난 복귀 협상입니다.'};
-  const q=p.retAsk, N=ovsRetNeg(p); yrs=clamp(Math.round(yrs)||1,1,Math.max(1,ovsRetYrsCap(p))); sal=round5(Math.max(MIN_SAL,+sal||0)); const want=ovsRetWant(p,yrs), fl=ovsRetFloor(p,yrs);
+function ovsRetOffer(p,sal,yrs,ctr){ if(!p||!ovsBackReady(p)||p.retFrom!==G.user||G.unemp)return {st:'na',msg:'이미 정리되었거나 기한이 지난 복귀 협상입니다.'};
+  const q=p.retAsk, N=ovsRetNeg(p); yrs=clamp(Math.round(yrs)||1,1,Math.max(1,ovsRetYrsCap(p))); sal=round5(Math.max(MIN_SAL,+sal||0)); const want=ovsRetWant(p,yrs), fl=ctr?Math.min(sal,ovsRetFloor(p,yrs)):ovsRetFloor(p,yrs); /* QC 12-17: accepting the shown counter signs at that amount even if his floor moved since */
   const cc=sal>=fl?ovsRetCapCheck(p,sal,yrs):null; if(cc&&!cc.ok)return {st:'owner',msg:cc.msg+' 협상과 보류권은 유지됩니다.'};
   if(N.n>=RET_ROUNDS&&sal<want){ N.log.push({d:G.day,w:'선수',t:`더 낮출 수는 없습니다. ${yrs}년이면 연 ${money(want)}에 계약하겠습니다.`}); return {st:'fold',msg:`${p.name}: ${yrs}년이면 연 ${money(want)}(처음 요구 기준)에만 계약하겠다고 합니다.`}; }
   N.log.push({d:G.day,w:'구단',a:sal,y:yrs}); if(N.log.length>12)N.log.splice(0,N.log.length-12);
@@ -365,7 +366,7 @@ function ovsRetOffer(p,sal,yrs){ if(!p||!ovsBackReady(p)||p.retFrom!==G.user||G.
   if(sal>=want*.8&&N.n<RET_ROUNDS){ const c=round5(Math.max(fl,(sal+want)/2)); N.ctr={sal:c,yrs}; N.log.push({d:G.day,w:'선수',t:`${yrs}년 연 ${money(c)}이면 계약하겠습니다.`}); return {st:'counter',msg:`${p.name}이(가) ${yrs}년 연 ${money(c)}을(를) 역제안했습니다.`}; }
   p.mor=clamp((p.mor??60)-2,0,100); const last=N.n>=RET_ROUNDS; N.log.push({d:G.day,w:'선수',t:last?`더 이야기할 게 없습니다. 처음 요구한 조건(${yrs}년 연 ${money(want)})이면 계약하겠습니다.`:'그 조건으로는 어렵습니다. 조금 더 맞춰 주세요.'});
   return {st:last?'fold':'no',msg:last?`${p.name}이(가) 협상을 마쳤습니다. 처음 요구한 조건이면 지금도 계약합니다.`:`${p.name}이(가) 거절했습니다.`}; }
-function ovsRetCounterOk(p){ const N=p&&p.retAsk&&ovsRetNeg(p); if(!N||!N.ctr)return {st:'na',msg:'걸려 있는 역제안이 없습니다.'}; const c=N.ctr; const fl=ovsRetFloor(p,c.yrs); return ovsRetOffer(p,Math.max(c.sal,fl),c.yrs); }
+function ovsRetCounterOk(p){ const N=p&&p.retAsk&&ovsRetNeg(p); if(!N||!N.ctr)return {st:'na',msg:'걸려 있는 역제안이 없습니다.'}; const c=N.ctr; return ovsRetOffer(p,c.sal,c.yrs,true); }
 /* 해외 복귀 우선협상의 상한 결재(13_roster capOwnerCheck) */
 function ovsCapCheck(p){ const q=p.retAsk; if(!q||G.unemp)return null; const s=sponSeason(); const X=postCapOut(G.user,s), sk=X.ids.size?X.ids:null; return postCapNote(capOwnerCheck(capPayWith(G.user,p.id,q.sal,s,sk).tot,capPayWith(G.user,null,null,s,sk).tot,s,'ovs'+p.id),X); } /* 12-15: pending postings count as leaving, as in faCapCheck */
 function ovsBackAsk(p){ if(!ovsBackReady(p))return; const q=p.retAsk, post=ovsRetPost(p), pn=post&&!WORLD_BUILD, imp=pn?ovsRetImpSal(p):0; const n=rosterN(G.user); let room=''; try{ room=` · 지금 예산 여유 ${money(budget().roomGoal)}`; }catch(e){}
