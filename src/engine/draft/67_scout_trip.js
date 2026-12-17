@@ -86,7 +86,7 @@ function tripGoWhy(key){ const T=G.tripPend; key=key==null?'':String(key); const
   const sc=clubAmScouts(G.user),ids=sc.map(s=>String(s.id)).sort(),planned=Object.keys(T.P||{}).sort();if(T.crew?T.crew!==tripCrew(G.user):JSON.stringify(ids)!==JSON.stringify(planned))return '담당자 또는 권역이 바뀌어 이 출장 안은 끝났습니다. 출장을 다시 정해 주세요.';
   if(!sc.length||sc.some(s=>!tripAllowed(T.P[s.id],s.region,T.w0)))return '현재 담당자와 대회 일정에 맞지 않는 출장 안입니다.';
   return ''; }
-function tripPlanGo(key){ const why=tripGoWhy(key); if(why)return why; const T=G.tripPend; tripApply(G.user,T.P,T.w0); delete G.tripPend; return '팀장 출장 안대로 보냈습니다.'; }
+function tripPlanGo(key){ const why=tripGoWhy(key); if(why)return why; const T=G.tripPend, sc=clubAmScouts(G.user), b=sc.map(tripOf), man=sc.filter(tripManual).length; tripApply(G.user,T.P,T.w0); delete G.tripPend; if(!man)return '팀장 출장 안대로 보냈습니다.'; const n=sc.filter((s,i)=>tripOf(s)!==b[i]).length; return `출장 안을 승인했습니다. 수동 배정 유지, 변경 ${n}명.`; } /* owner QC 12-17: manual assignments stay, so say so instead of 'sent' */
 /* 지금 우리 구단에 걸린 출장 안(이전 구단 것은 없음으로 본다) */
 const tripPendNow=()=>!tripGoWhy()?G.tripPend:null;
 function tripSet(sid,k){ if(G.unemp)return '지금은 구단 업무를 볼 수 없습니다.'; const s=clubAmScouts(G.user).find(x=>String(x.id)===String(sid)); if(!s)return '출장할 아마추어 스카우트가 없습니다.';const w0=tripWk0(G.day);if(!tripAllowed(k,s.region,w0))return '담당 권역 또는 이번 주 일정에 맞지 않는 출장입니다.';s.trip={k,from:G.day,to:w0+6,man:true,tid:G.user,reg:s.region};return `${s.name} 스카우트를 ${tripName(k)}(으)로 보냅니다. 이번 주 일요일까지입니다.`; }

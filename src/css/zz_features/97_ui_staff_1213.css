@@ -671,3 +671,7 @@
 :is(#app,#sheet) .srt-fx{font-style:normal;font-size:var(--ui-caption);margin-left:auto;padding:0 var(--space-1);white-space:nowrap}
 :is(#app,#sheet) .srt-fx.up{color:var(--good)}
 :is(#app,#sheet) .srt-fx.dn{color:var(--bad)}
+/* cafe 12-17: attributes a proposed coach role uses (보직 변경 제안 / 후보 보직 제안) */
+:is(#app,#sheet) .cab-group .cab-r.role-hi,:is(#app,#sheet) .staff-primary-grid>.role-hi{background:color-mix(in srgb,var(--warn) 18%,transparent)!important;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--warn) 60%,transparent)}
+:is(#app,#sheet) .coach-role-hi-note{margin:4px 0;overflow-wrap:anywhere}
+:is(#app,#sheet) .coach-role-hi-k{padding:0 4px;border-radius:var(--r);background:color-mix(in srgb,var(--warn) 18%,transparent)}

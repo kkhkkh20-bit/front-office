@@ -92,7 +92,7 @@
 ## stat-real-1213-ready
 
 - [wRC+ baselines](stat-real-1213.md).
-## save-safety-1213-ready
+## 1212 deployed
 
 - Load/restore safety. Checks in HANDOFF.md.
 
@@ -107,12 +107,11 @@
 ## kit-crest-1212-ready
 
 - [Gallery & checks](kit-crest-1212/README.md) 6ba6f7d6d on 525e42ea7 passed. Three known 12-11 failures.
+- [Save crash](long-save-crash-1212.md) [Kits](kit-crest-1212/README.md) [WAR](war-drs-1212.md) [Finance](HANDOFF.md#finance-1215); pay grievances, save safety in HANDOFF.md. [Records](review2-records-1213.md) [Inbox](inbox-1213.md) [Affinity](affinity-1212.md).
 
 ## delegate-defaults-1213-ready
 
-- [Easy delegation](delegate-defaults-1213.md) AI rules. Blocks 22→0 in 3×5 seasons. Same output.
-
-- [Scouting](HANDOFF.md#scout-lock-1212-ready)
+- [Easy delegation](delegate-defaults-1213.md) [Scouting](HANDOFF.md#scout-lock-1212-ready)
 
 ## swap-ys-1217-ready
 
@@ -120,3 +119,7 @@
 ## terr-region-1217-ready
 
 - 10b terrHomeSet: roster-file starts store t.homeCity once (표시 연고지 known city, else 키움/히어로즈/넥센 on non-서울 slot -> 서울); teamArea/terr map/13p school partner read clubHomeCity. Old roster saves via migrateDraft (G.terrHome). Shares unchanged (owner call). Test `12-17 연고 권역`.
+
+## coach-qol-1217 deployed
+
+- coachAbBox(c,to) .role-hi=cRoleUseKeys(to); coachStudyFields(c,all); 'str' gain in c.strUp; 호주 close already 11/10. Tests `12-17 코치 연수`/`호주리그`.

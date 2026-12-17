@@ -18,10 +18,17 @@ function compactPlayers(){ const y=G.year; let n=0; try{ futAggFix(); }catch(e){
 /* 결산이 달력 새해로 밀렸으면 이전 시즌의 선수·회계·가을야구를 먼저 닫는다. */
 function seasonYearPending(){ return !!(G.sea?.y===G.year&&!(G.last?.y>=G.year)&&(G.ps||regularSeasonNeedsClose(G.day))); }
 function yearTurn(){ if(seasonYearPending())return false; newYear(); planSup(); ovrSnap(); try{ rhSnap(); rmSnap(); }catch(e){} try{ gmTenYear(); }catch(e){} try{ facAgeYear(); }catch(e){} try{ projSet(); G.projJan={y:G.year,L:G.proj.slice()}; }catch(e){} try{ myCNewYear(); }catch(e){} try{ freeYear(); }catch(e){} try{ stYear(); }catch(e){} try{ gmAgeYear(); }catch(e){} try{ awardsCompact(); }catch(e){} return true; }
+/* 12-17 season turn. Salary talks (user and AI alike) open on 12/1 once last season is settled, else the day after settlement; never twice a winter. */
+function contractOpenDue(day){ return day>=KD(12,1)&&G.rolled===G.year&&!!G.last&&G.last.y===G.year&&!(G.last.d>=day)&&!(G.contract&&G.contract.y>=G.year); }
+function contractOpen(){ contractStart(); try{ fgnEarlySwap(); }catch(e){ console.error(e); } aiCapAll(); try{ aiDebtDump(); }catch(e){} capWarnUser(); }
+/* FA close: 1/25 after the market's season. A market that opened late (settlement delayed past 11/6) keeps the normal length from its real open day, capped at 3/1. Derived, no stored state. */
+function faCloseDay(F=G.fa){ if(!F||F.y0==null)return null; const o=dnum(F.y0,11,6),c=dnum(F.y0+1,1,25); if(!(F.openDay>o))return c; return Math.max(F.openDay+14,Math.min(F.openDay+(c-o),dnum(F.y0+1,3,1))); }
+function faCloseDue(day){ const F=G.fa; if(!F||F.closed)return false; const c=faCloseDay(F); return c==null?day===KD(1,25):day>=c; }
 function lateYearTurn(){ if(dobj(G.day).y<=G.year||seasonYearPending())return;
   if(G.last&&G.last.y===G.year){if(G.rolled!==G.year){offseason();offseasonMgr();try{stadAI();}catch(e){}}
     if(G.fa&&!G.fa.open&&!G.fa.closed){G.faAnnY=G.year;faAnnounce();}
-    if(!G.contract||G.contract.y<G.year){contractStart();try{fgnEarlySwap();}catch(e){}aiCapAll();try{aiDebtDump();}catch(e){}capWarnUser();}
+    if(G.last.d>=G.day)return; /* 12-17: salary talks open the day after settlement; the year turn waits for them */
+    if(!G.contract||G.contract.y<G.year)contractOpen();
   }
   yearTurn();try{personalMonthlyPay();}catch(e){} /* 미뤄진 1월 급여도 새 회계연도에서 한 번 지급한다. */
 }
