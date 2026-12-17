@@ -332,7 +332,7 @@ Object.assign(A,{
         G=p.base;
         const r=patchApply(p);
         if(r.err){patchStatus(r.err,true);return;}
-        markEdited('patch',G); edSealSet(G); /* owner 12-13 -> 12-16: a .fopatch start joins the ladder/Front Cup only by the deck rules; editing after this seal still blocks (22d_edited) */
+        markEdited('patch',G); terrHomeSet(G); /* 12-17 연고 권역 */ edSealSet(G); /* owner 12-13 -> 12-16: a .fopatch start joins the ladder/Front Cup only by the deck rules; editing after this seal still blocks (22d_edited) */
         UI.patchStart={original:UI.world,originalJ:UI.worldJ};
         UI.world=G;
         UI.worldJ=true;
