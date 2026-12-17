@@ -356,3 +356,5 @@ table.rt.rt :is(th,td).rtc-cur{text-align:center;padding-right:26px!important}
 .ysw-r .btn{flex:none}
 .ysw-note{margin:var(--space-1) 0;font-size:var(--fs-ctl);color:var(--warn)}.ysw-note.bad{color:var(--bad)}
 .ysw-m{font-size:var(--fs-ctl);color:var(--muted)}
+/* cafe 12-17 (78원): a serving player's contract salary is not paid and not in the cap (36_roster_tab salary cell) */
+.rt-milpay{display:block;font-size:var(--ui-caption);color:var(--warn);white-space:nowrap}

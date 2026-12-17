@@ -42,8 +42,8 @@ function agExShort(){ const S=agExSt(); if(!S)return ''; const op=Math.round(S.o
 /* 특례 노림 발탁: 미필 가산 없이 같은 명단을 뽑아 보고, 가산 덕에 들어간 미필 선수 수(b)와 미필 선수 수(u). 난수 없음 */
 let NT_NOMB=0;
 function agFarm(N,only){ if(!N||N.k!=='ag'||!NT_EV.ag.ex)return null; let S0=[]; NT_NOMB=1; try{ S0=ntSquad('ag',null,{only}); }finally{ NT_NOMB=0; } const s0=new Set(S0.map(x=>x.id)); const sq=N.ids.map(id=>G.players[id]).filter(Boolean), un=p=>!p.foreign&&!(p.mil&&(p.mil.done||p.mil.exempt));
-  return {u:sq.filter(un).length,b:sq.filter(p=>un(p)&&!s0.has(p.id)).length}; }
-function agExAnnounce(N,only){ const S=agExSt(); const F=agFarm(N,only); if(!S||!F)return; N.farm=F; const drop=F.b*1.5+Math.max(0,F.u-16)*.5; S.op=clamp(S.op-drop,0,100);
+  const fb=sq.filter(p=>un(p)&&!s0.has(p.id)).map(p=>p.id); return {u:sq.filter(un).length,b:fb.length,fb}; }
+function agExAnnounce(N,only){ const S=agExSt(); const F=agFarm(N,only); if(!S||!F)return; N.farm={u:F.u,b:F.b}; N.fb=F.fb; /* fb: picks that needed the 미필 tiebreak (table reason '미필 우선') */ const drop=F.b*1.5+Math.max(0,F.u-16)*.5; S.op=clamp(S.op-drop,0,100);
   if(F.b>=3)news('리그',`${G.year} 아시안게임 대표팀, '병역 특례 노림' 선발 논란`,`최종 명단 ${N.ids.length}명 중 미필 선수가 ${F.u}명이고, 그중 ${F.b}명은 실력보다 병역 특례를 고려한 발탁이라는 지적이 나왔습니다. 금메달을 따면 특례 제도 자체를 두고 논란이 커질 수 있습니다.`,0,{}); }
 function agExAfter(N,ex){ const S=agExSt(); if(!S||G.agExOff)return false; const b=(N.farm&&N.farm.b)||0; S.op=clamp(S.op-2-b,0,100);
   const p=G.year<AG_EX.from?0:clamp(.03+b*.04+Math.max(0,AG_EX.back-S.op)*.015,0,.6); N.ctrvP=Math.round(p*100)/100;
@@ -67,9 +67,22 @@ function ntUpcoming(n){ const L=[]; for(let y=G.year;y<=G.year+4&&L.length<(n||4
 function ntPool(d1){ return Object.values(G.players).filter(p=>p.team!=null&&!p.foreign&&!p.prospect&&!(p.ntAway&&p.ntAway>G.day&&p.ntFrom<=G.day)&&(healthy(p)||d1&&p.injOut===1&&!(p.susp>G.day)&&!p.frehab&&!p.hold)&&!(p.joinY>G.year)&&!(milServing(p)&&p.mil.unit!=='상무')&&!ntDisp(p)); } /* 실제처럼 상무 복무·입대 예정 선수는 뽑을 수 있고, 현역 복무 중인 선수는 뽑지 않는다. 특례를 받으면 복무가 면제된다 */
 /* 대표 명단: 감독 눈(능력 + 감독마다 다른 선호 약간). 아시안게임은 나이 제한·와일드카드·구단당 3명 */
 /* 병역 특례가 걸린 대회(올림픽·아시안게임)는 같은 실력이면 미필 선수를 먼저 뽑는다: 미필 중심에 군필 몇 명이 섞이는 실제 구성 */
-function ntMilB(k){ const e=NT_EV[k]; return e&&e.ex&&!NT_NOMB?(k==='ag'?8:7):0; } /* NT_NOMB: 특례 노림 발탁 측정(agFarm) 중에는 가산 없이 */
+function ntMilB(k){ const e=NT_EV[k]; return e&&e.ex&&!NT_NOMB?NT_MIL_TB:0; } /* 12-17 cafe: was 8 (ag) / 7 (oly) internal points, enough for a 47 to beat a 55; now a tiebreak among comparable players */ /* NT_NOMB: 특례 노림 발탁 측정(agFarm) 중에는 가산 없이 */
 /* 감독 평가 점수: 최초 선발과 대체 발탁이 같이 쓴다(검수 11-09u: 대체 발탁에 미필 가산이 빠짐). dy: 대회까지 남은 해 */
-function ntVal(k,dy){ const M=ntMgr(), mb=ntMilB(k), rec=ntRecIds(k); dy=dy||0; return p=>ovr(p)+hn('nt'+M.name+G.year+k,p.id)*2.5+(mb&&!p.foreign&&!(p.mil&&(p.mil.done||p.mil.exempt))&&p.age+dy<=30?mb:0) /* 특례 대상(ntResult와 같은 기준): 입대 예약만으로 가산이 사라지지 않게(검수 11-09zj) */+(rec.has(p.id)&&p.team===G.user?5:0); } /* 구단 추천 +5(커뮤니티 요청 11-07) */
+const NT_MIL_TB=3, NT_SRV_PEN=2, NT_NZ=1.5;
+/* 12-17 cafe (weak / serving catchers over a 58 regular): recent 1st-team form for the committee score. This season + half of last season,
+   WAR pace per 600 PA (hitters) or batters faced (pitchers), shrunk by sample n/(n+250); no 1st-team record = 0. Reads stored lines only, no RNG */
+function ntPerf(p){ if(!p||!Array.isArray(p.hist))return 0; let w=0,n=0;
+  for(const [y,k] of [[G.year,1],[G.year-1,.5]]){ let h=null; try{ h=seasonTotal(p,y,'1군'); }catch(err){} if(!h)continue; const o=p.isP?(h.bf||(h.outs||0)+(h.h||0)+(h.bb||0)+(h.hbp||0)):(h.pa||0); if(!(o>0))continue;
+    let war=0; try{ war=+warOf(h,p)||0; }catch(err){} w+=war*k; n+=o*k; }
+  return n?n/(n+250)*clamp((w/n*600-1.5)*.7,-3,4):0; }
+/* 미필 tiebreak target: exemption-eligible at the tournament and not serving now (상무/경찰/현역 players already serve; they get no bonus and, in exemption events, a small penalty) */
+const ntMilT=(p,dy)=>!p.foreign&&!(p.mil&&(p.mil.done||p.mil.exempt))&&p.age+(dy||0)<=30&&!milServing(p);
+function ntVal(k,dy){ const M=ntMgr(), mb=ntMilB(k), ex=!!(NT_EV[k]&&NT_EV[k].ex), rec=ntRecIds(k); dy=dy||0; const pf=new Map(); const perf=p=>{ let v=pf.get(p.id); if(v==null){ v=ntPerf(p); pf.set(p.id,v); } return v; };
+  return p=>ovr(p)+perf(p)+clamp(hn('nt'+M.name+G.year+k,p.id)*NT_NZ,-3,3)+(mb&&ntMilT(p,dy)?mb:0)-(ex&&milServing(p)?NT_SRV_PEN:0)+(rec.has(p.id)&&p.team===G.user?5:0); } /* same rules for every club; 구단 추천 +5 is the user's own recommendation (커뮤니티 요청 11-07). Was: ovr + noise*2.5 (tails to ±10) + 미필 8, serving players included */
+/* Short committee reasons for the roster table (no RNG) */
+function ntWhy(p,N){ if(!p)return []; const L=[]; if(milServing(p))L.push(`${p.mil.unit} 복무 중`); if(ntPerf(p)>=1)L.push('최근 성적');
+  if(!p.isP&&['C','SS','2B','CF'].includes(p.pos)&&p.r&&p.r.def>=62)L.push('수비'); if(N&&(N.fb||[]).includes(p.id))L.push('미필 우선'); return L; }
 function ntSquad(k,excl,o){ o=o||{}; const e=NT_EV[k]; const ex=new Set(excl||[]); const Y=o.y||G.year, dy=Y-G.year; const v=ntVal(k,dy); const mul=o.mul||1, cap=e.cap?e.cap*mul:0, only=o.only?new Set(o.only):null;
   const base=ntPool().filter(p=>!ex.has(p.id)).map(p=>({p,v:v(p),b:ntBucket(p),ok:!e.u25||ntU25(p,Y)})).sort((a,b)=>b.v-a.v);
   const pool=only?base.filter(x=>only.has(x.p.id)).concat(base.filter(x=>!only.has(x.p.id))):base; /* 최종 명단은 예비 명단 안에서 먼저 뽑고, 모자라면 밖에서 채운다 */
@@ -77,14 +90,28 @@ function ntSquad(k,excl,o){ o=o||{}; const e=NT_EV[k]; const ex=new Set(excl||[]
   /* 투수 11명 중 선발형(isSP)은 7명까지: 레이팅이 높게 나오는 선발만 뽑혀 특급 마무리·셋업맨이 빠지던 문제(카페 12-08). 남은 자리는 불펜형 상위로, 불펜형이 모자라면 아래 빈자리 채우기가 선발형으로 채운다 */
   const spCap=Math.round(NT_SP_MAX*mul); let spc=0;
   for(const x of pool){ if(!x.ok||cnt[x.b]>=NT_SLOTS[x.b]*mul||!capOk(x))continue; if(x.b==='P'&&isSP(x.p)){ if(spc>=spCap)continue; spc++; } put(x); }
-  if(e.u25){ let w=0; for(const x of pool){ if(w>=NT_WILD*mul)break; if(x.ok||S.includes(x)||x.p.age+dy>NT_WILD_AGE)continue; const outs=S.filter(s=>s.b===x.b&&!s.wild).sort((a,b)=>a.v-b.v);
-      const out=capOk(x)?outs[0]:outs.find(s=>s.p.team===x.p.team); /* 구단 인원이 찼으면 같은 구단 선수와 바꾼다(검수 11-09u) */ if(!out||x.v<=out.v+1)continue; drop(out); x.wild=true; put(x); w++; } }
+  /* 12-17 cafe: wildcards go to the largest upgrade over the weakest same-position pick, not to the highest score (a 26-year-old 58 catcher lost to marginal pitcher upgrades) */
+  if(e.u25)for(let w=0;w<NT_WILD*mul;w++){ let best=null;
+    for(const x of pool){ if(x.ok||S.includes(x)||x.p.age+dy>NT_WILD_AGE)continue; const outs=S.filter(s=>s.b===x.b&&!s.wild).sort((a,b)=>a.v-b.v);
+      const out=capOk(x)?outs[0]:outs.find(s=>s.p.team===x.p.team); /* 구단 인원이 찼으면 같은 구단 선수와 바꾼다(검수 11-09u) */ if(!out||x.v<=out.v+1)continue; if(!best||x.v-out.v>best.g)best={x,out,g:x.v-out.v}; }
+    if(!best)break; drop(best.out); best.x.wild=true; put(best.x); }
   /* 구단당 제한 때문에 빈 포지션: 그 구단에서 다른 묶음으로 뽑힌 선수를 다른 구단 선수로 바꾸고 자리를 채운다(검수 11-06: 포수 6명이 있어도 0명으로 확정) */
   /* 12-17 QC #4: a position that cannot be filled no longer stops the others (11 pitchers blocked by the club cap left 0 catchers). Blocked positions are skipped and retried after any fill; each fill adds one player, so this ends */
   const stuck=new Set(); for(let g=0;g<400;g++){ const short=Object.keys(NT_SLOTS).find(b=>!stuck.has(b)&&cnt[b]<NT_SLOTS[b]*mul&&pool.some(x=>x.b===b&&x.ok&&!S.includes(x))); if(!short)break; let done=false;
     for(const c of pool){ if(c.b!==short||!c.ok||S.includes(c))continue; if(capOk(c)){ put(c); done=true; break; }
       const outs=S.filter(s=>s.p.team===c.p.team&&s.b!==short&&!s.wild).sort((a,b)=>a.v-b.v); for(const s of outs){ const r=pool.find(x=>x.b===s.b&&x.ok&&!S.includes(x)&&x!==c&&x.p.team!==c.p.team&&capOk(x)); if(!r)continue; drop(s); put(c); put(r); done=true; break; } if(done)break; }
     if(done)stuck.clear(); else stuck.add(short); }
+  /* 12-17 cafe: club-cap swaps. A club whose cap is filled by picks at other positions used to lose its clearly better player at a scarce position to a far weaker one
+     (a 30-rated catcher over a capped club's 43). Swap when the squad gets better: the capped player c replaces the weakest same-position pick w, and his club's pick s
+     at another position gives way to the next eligible player r there (or c replaces s directly when they share a position). Bounded, no RNG */
+  if(cap){ const isS=x=>x.b==='P'&&isSP(x.p); const spN=()=>S.filter(isS).length; /* a swap never raises the starter count past max(7, current): the shortage fill may already exceed 7 */
+    for(let g=0;g<60;g++){ let best=null;
+      for(const c of pool){ if(!c.ok||S.includes(c)||capOk(c))continue; const same=S.filter(s=>s.p.team===c.p.team&&!s.wild); const w=S.filter(s=>s.b===c.b&&!s.wild).sort((a,b)=>a.v-b.v)[0]; if(!w||c.v<=w.v+1)continue;
+        for(const s of same){ let gain, r=null; if(s.b===c.b){ gain=c.v-s.v; if(isS(c)&&!isS(s)&&spN()>=spCap)continue; }
+          else { if(w.p.team===c.p.team)continue; const n0=x=>(per[x.p.team]||0)-(x.p.team===w.p.team?1:0); const sp0=spN()-(isS(s)?1:0)-(isS(w)?1:0)+(isS(c)?1:0); r=pool.find(x=>x.b===s.b&&x.ok&&!S.includes(x)&&x!==c&&x.p.team!==c.p.team&&n0(x)<cap&&sp0+(isS(x)?1:0)<=Math.max(spCap,spN())); if(!r)continue; gain=c.v-w.v+r.v-s.v; }
+          if(gain>1&&(!best||gain>best.gain))best={c,s,w,r,gain}; } }
+      if(!best)break; if(best.r){ drop(best.w); drop(best.s); put(best.c); put(best.r); } else { drop(best.s); put(best.c); } }
+  }
   if(e.u25){ let w=S.filter(x=>x.wild).length; for(const x of pool){ if(w>=NT_WILD*mul)break; if(x.ok||S.includes(x)||x.p.age+dy>NT_WILD_AGE||cnt[x.b]>=NT_SLOTS[x.b]*mul||!capOk(x))continue; x.wild=true; put(x); w++; } } /* 일반 자격자로 못 채운 자리는 와일드카드로 */
   /* 구단당 최소 인원: 한 명도 없는 구단은 그 구단 최고 선수를 넣고, 여러 명 뽑힌 구단의 같은 묶음 하위 선수를 뺀다 */
   if(e.min&&mul===1)for(const t of G.teams){ if((per[t.id]||0)>=e.min)continue; const c=pool.find(x=>x.p.team===t.id&&(x.ok||x.p.age+dy<=NT_WILD_AGE&&S.filter(s=>s.wild).length<NT_WILD)&&!S.includes(x)&&S.some(s=>s.b===x.b&&!s.wild&&(per[s.p.team]||0)>e.min)); if(!c)continue; /* 남은 와일드카드 자리로도 채운다(검수 11-09zj) */
