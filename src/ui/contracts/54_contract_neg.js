@@ -74,7 +74,7 @@ function ngtPromRows(N,D){ const p=G.players[N.id]; const T=N.T, P=T.pm||{}, V=D
 function ngtGap(N,D){ const p=G.players[N.id]; let r;
   if(N.k==='fa'){ const P=ngtPrev(N); if(P&&P.r!=null)return [P.brk||P.st==='bad'||P.st==='far'?'bad':P.st==='counter'?'warn':'good',faPreviewTxt(P)]; r=offScore({annual:termsVal(N.T,D),years:N.T.years})/(faWantFor(p,G.user)*.97); } /* FA: 엔진과 같은 표로 예상 반응(수락 가능·역제안 예상·분위기 하락·결렬 위험) */
   else if(N.k==='ret'){ const y=N.T.years||1, a=Math.round(N.T.annual||0), w=ovsRetWant(p,y); return a>=w?['good','요구 수준입니다']:a>=w*.95?['warn','요구에 조금 못 미칩니다 · 애착이 높으면 받아들입니다']:a>=w*.8?['warn','요구와 차이가 있습니다 · 역제안이 올 수 있습니다']:['bad','요구와 차이가 큽니다']; }
-  else if(N.k==='ext'){ if(N.T.years<extMinY(p))return ['bad',`에이전트가 최소 ${extMinY(p)}년 계약을 요구합니다`]; { const ys=N.T.years||1, fl=extFloor(p,ys); if(fl&&(N.T.annual||0)<fl&&extHeld(p))return ['bad',fl>=p.sal?`계약이 남아 있어 지금 연봉(${money(p.sal)}) 아래로는 연장하지 않습니다`:`계약이 남아 있어 연 ${money(fl)}(최대 ${EXT_VOL_CUT*100}% 삭감) 아래로는 받지 않습니다`]; if(fl&&(N.T.annual||0)<fl)return ['bad',fl>=p.sal?`${ys}년 보장으로는 지금 연봉(${money(p.sal)}) 아래로 받지 않습니다${p.age>=31?' · 기간을 늘리면 조금 낮춰 받습니다':''}`:extFloor(p,1)>=p.sal?`${ys}년 보장이면 연 ${money(fl)}(지금보다 ${Math.round((1-fl/p.sal)*100)}% 낮음)까지 받습니다`:`감액 한도(연 ${money(fl)}) 아래입니다`]; } /* 카페 11-21: '지금 이상' 고정 규칙 대신 보장 기간 할인(extWill) */ r=termsVal(N.T,D)/termsVal(D,D); } else { return salAccepts(p,salNeg(N.id),Math.max(MIN_SAL,Math.round(N.T.annual)))?['good','요구액 수준입니다']:['warn',`요구까지 ${money(D.annual-N.T.annual)} 남았습니다`]; }
+  else if(N.k==='ext'){ if(N.T.years<extMinY(p))return ['bad',`에이전트가 최소 ${extMinY(p)}년 계약을 요구합니다`]; { const ys=N.T.years||1, fl=extFloor(p,ys); if(fl&&(N.T.annual||0)<fl&&extHeld(p))return ['bad',fl>=p.sal?`계약이 남아 있어 지금 연봉(${money(p.sal)}) 아래로는 연장하지 않습니다`:`계약이 남아 있어 연 ${money(fl)}(최대 ${EXT_VOL_CUT*100}% 삭감) 아래로는 받지 않습니다`]; if(fl&&(N.T.annual||0)<fl)return ['bad',fl>=p.sal?`${ys}년 보장으로는 지금 연봉(${money(p.sal)}) 아래로 받지 않습니다${p.age>=31?' · 기간을 늘리면 조금 낮춰 받습니다':''}`:extFloor(p,1)>=p.sal?`${ys}년 보장이면 연 ${money(fl)}(지금보다 ${Math.round((1-fl/p.sal)*100)}% 낮음)까지 받습니다`:`감액 한도(연 ${money(fl)}) 아래입니다`]; } /* 카페 11-21: '지금 이상' 고정 규칙 대신 보장 기간 할인(extWill) */ r=termsVal(N.T,D)/termsVal(D,D); } else { return salOfferHint(p,salNeg(N.id),N.T.annual); } /* same rules as salOffer (week lock included, QC 12-17 #4) */
   return r>=1?['good','요구 수준입니다']:r>=.9?['warn','요구에 조금 못 미칩니다']:r>=.75?['bad','요구와 차이가 큽니다']:['bad','요구와 차이가 매우 큽니다']; }
 /* FA 제안 전 예상 반응(21_block_agents faPreview): 화면에 보이는 요구·분위기만으로 */
 /* owner 12-04 KBO re-qualification: the next FA comes 4 seasons after this signing; a shorter deal leaves him our reserve until then */
@@ -242,7 +242,7 @@ function ngtExtBasis(p,years){
 function ngtSheet(){ const N=UI.ngt; const p=G.players[N.id]; if(!p)return ''; const D=ngtDemand(N); const T=N.T;
   const fn=N.k==='fa'&&G.fa&&G.fa.neg?G.fa.neg[p.id]:null; const [gc,gt]=ngtGap(N,D); const R=ngtRound(N); const C=ngtCtr(N);
   const closed=fn&&fn.closed&&!(N.k==='fa'&&faReopenOk(p.id)); /* 다시 열 수 있는 날이 되면 제안 버튼을 살린다 */
-  const cool=R&&R.cool; const salLock=N.k==='sal'&&(()=>{ const n=salNeg(N.id); return n&&n.wk===Math.floor(G.day/7)&&T.annual<n.ask; })();
+  const cool=R&&R.cool; const salLock=N.k==='sal'&&salWeekLocked(salNeg(N.id),T.annual);
   const tot=(T.bonus||0)+T.annual*(T.years||1); const nAI=N.k==='fa'?Object.keys(G.fa.ai[p.id]||{}).length:0; const dl=N.k==='fa'?faDL():null;
   const F=N.k==='fa'&&!p.foreign?ngtFinOffer(N,p):null;
   const allLk=!ngtSim(N)&&['annual','bonus'].every(f=>(N.lk||[]).includes(f));
