@@ -57,7 +57,7 @@ function ovqRosterFill(p,e){
   return p;
 }
 function ovqRosterPlayer(e){
-  const p=wpsExpand(e);if(!p)return null;ovqRosterFill(p,e);
+  const p=wpsExpand(e);if(!p)return null;ovqRosterFill(p,e);rateFix(p); /* 12-17 scout NaN */
   p.ovRecruit={lg:e.lg,c:e.c,a:e.a,d:G.day,mode:e.fa||e.ct.y<=0?'fa':'release',ct:JSON.stringify(e.ct),fee:0,window:e.kop?.id,will:kboWillOf(e).v};
   p.ask=ovqRosterQuote(e);p.sal=p.ask;if(p.foreign==='용병')p.fprice=1;p.fpkg=1;p.fsrc='agent';G.players[p.id]=p; apDirty();return p;
 }

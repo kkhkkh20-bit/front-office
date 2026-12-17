@@ -49,9 +49,9 @@ const GALN_BALL=[
   ['잡담',['{T} 이번 주 일정 빠듯하네','다음 {X}전 직관 가고 싶다'],[''],['위닝 가자','스윕 각','ㄷㄷ'],'season'],
   ['잡담',['스토브리그 누구 잡을 것 같음?','{T} 이번 겨울 보강 어디부터 해야 함'],[''],['투수','포수','돈 없음 ㅋㅋ'],'off'],
   ['잡담',['올해 {T} 몇 위 할 듯?','{T} 가을야구 가냐'],[''],['간다','못 감','중위권','희망회로 ㄴ'],'']];
-const GALN_WIN=[['이겼다 ㅋㅋㅋㅋ','오늘 {X} 상대로 {RS}점 ㅋㅋ','이 맛에 야구 본다','{T} 승리 기념 출석'],['ㅋㅋㅋㅋ','이거지','내일도 이기자','{X}팬들 조용하네 ㅋㅋ']];
-const GALN_LOSS=[['졌네','하 오늘도 야구 일찍 볼걸','{RA}점 준 거 실화냐','내일은 이기겠지','오늘 경기 3줄요약 좀'],['ㅠㅠ','그럴 수 있지','보다가 껐다','반박시 니말맞']];
-const GALN_DRAW=[['{X}랑 {RS}:{RA} 무승부','점수 한 줄씩 나눠 가진 기분','{T} 무승부 본 사람 출석'],['진 것도 이긴 것도 아님','끝까지 봄','둘 다 수고했다','무 하나 적립']];
+const GALN_WIN=[['{X}전 {RS}:{RA} 승 ㅋㅋㅋㅋ','오늘 {X} 상대로 {RS}점 ㅋㅋ','{X}전 {RS}:{RA}, 이 맛에 야구 본다','{T} {RS}:{RA} 승리 기념 출석'],['ㅋㅋㅋㅋ','이거지','내일도 이기자','{RS}점이면 할 말 없지']];
+const GALN_LOSS=[['{X}전 {RS}:{RA} 패, 졌네','{X}한테 {RA}점 준 거 실화냐','{X}전 {RS}:{RA}, 내일은 이기겠지','{X}전 {RS}:{RA} 패 3줄요약 좀'],['ㅠㅠ','그럴 수 있지','보다가 껐다','{RA}점은 너무했다']];
+const GALN_DRAW=[['{X}랑 {RS}:{RA} 무승부','{X}전 {RS}:{RA} 무, 점수 한 줄씩 나눠 가짐','{T} {X}전 {RS}:{RA} 무승부 본 사람 출석'],['진 것도 이긴 것도 아님','끝까지 봄','둘 다 수고했다','무 하나 적립']];
 const GALN_SHORT=['ㅇㅇ','ㄹㅇ','ㅋㅋㅋ','ㅋㅋㅋㅋㅋㅋ','반박시 니말맞','3줄요약 좀','개추','ㄴㄴ','ㅇㅈ','?','??','ㄱㅊ','ㅠㅠ','이게 맞냐','갤 수준 ㅋㅋ','어그로 ㄴ','출첵','ㄷㄷ','아님','일단 추천','뭐래','팝콘 각'];
 const GALN_FIGHT=[
   ['{A}팬 또 왔네 ㅋㅋ','니네 순위나 보고 와라','순위 얘기 나오면 할 말 없지? ㅋㅋ','작년 얘기는 왜 안 함 ㅋㅋ'],
@@ -61,11 +61,11 @@ const GALN_FIGHT=[
   ['{A}는 올해도 안 됨','니네보단 위일걸','내기할래?','ㅇㅋ 시즌 끝나고 보자']];
 const GALN_STOP=['둘 다 그만 좀 해라','싸우지 마라 ㅋㅋ','팝콘 각','또 시작이네','고닉끼리 싸움 났다 ㅋㅋ'];
 const galnFill=(s,v)=>String(s).replace(/\{(\w+)\}/g,(m,k)=>v[k]??'');
-/* 하루 글 수: 경기일·이벤트일은 북적, 비시즌은 한산(뻘글 비율도 높다) */
+/* 하루 글 수: 경기일·이벤트일은 북적, 비시즌은 한산 */
 function galnVol(d){ const c=G.cal; if(!c)return {n:10,fill:.75,game:false};
   const game=d>=c.open&&d<=c.end&&((c.sched&&c.sched[d])||[]).length>0, seas=d>=c.open&&d<=c.end, post=d>c.end&&!!G.ps&&d<=c.end+30, pre=d<c.open&&d>=(c.camp??c.open-60);
   let n=game?40:seas?24:post?38:pre?18:12; const ev=(G.wire||[]).slice(0,80).filter(w=>w.d===d).length+3*(G.lgTrades||[]).filter(x=>x.d===d).length; n+=Math.min(12,ev*2);
-  return {n,fill:seas||post?.7:.78,game,seas,off:!seas&&!post}; }
+  return {n,fill:seas||post?.2:.25,game,seas,off:!seas&&!post}; } /* owner 12-17: filler at most ~25% of a day; the rest argues the day's real issues (81o) */
 /* 시간대: 경기일은 저녁, 평소는 점심·퇴근·새벽 */
 function galnHour(r,tag,game){ if(tag==='day')return 11+Math.floor(r()*3); if(tag==='work')return 15+Math.floor(r()*3); if(tag==='eve')return 19+Math.floor(r()*4); if(tag==='night')return [0,1,2,3][Math.floor(r()*4)]; if(tag==='morn')return 7+Math.floor(r()*3);
   if(tag==='game')return 10+Math.floor(r()*6);
@@ -73,43 +73,45 @@ function galnHour(r,tag,game){ if(tag==='day')return 11+Math.floor(r()*3); if(ta
 function galnCond(tag,V,d){ if(!tag)return true; const o=dobj(d), m=o.m, wd=o.w;
   if(tag==='sun')return wd===0; if(tag==='fri')return wd===5; if(tag==='wkend')return wd===4||wd===5;
   return tag==='game'?V.game:tag==='nogame'?!V.game:tag==='season'?!!V.seas:tag==='off'?!!V.off:tag==='rain'?m>=6&&m<=8:tag==='rare'?true:true; }
-/* 댓글: 짧은 체인 + 가끔 고닉 싸움 */
+/* 뻘글 댓글: 그 글에 대한 반응 위주 + 짧은 체인. 타팀 팬 언쟁은 뻘글에 달지 않는다(owner 12-17: 라면 글에 "썬더스는 올해도 안 됨") */
 function galnCm(r,key,bank,v,n,hot,wtid){ const C=[], T=G.teams||[], pickT=()=>T.length?T[Math.floor(r()*T.length)].id:null;
   const anon=()=>{ const a=galAnon(r); a.tid=pickT(); return a; };
-  for(let i=0;i<n;i++){ const own=bank.length&&r()<.45, t=galnFill(own?galPick(r,bank):galPick(r,GALN_SHORT),v), gk=r()<.18?GAL_P[Math.floor(r()*GAL_P.length)][0]:null, ttid=pickT(), w=gk?{nick:galNick(ttid,gk),tid:ttid}:anon(), like=Math.floor(r()*r()*(hot?90:30));
+  for(let i=0;i<n;i++){ const own=bank.length&&r()<.72, t=galnFill(own?galPick(r,bank):galPick(r,GALN_SHORT),v), gk=r()<.18?GAL_P[Math.floor(r()*GAL_P.length)][0]:null, ttid=pickT(), w=gk?{nick:galNick(ttid,gk),tid:ttid}:anon(), like=Math.floor(r()*r()*(hot?90:30));
     if(t&&!C.some(c=>c.t===t))C.push({nick:w.nick+(w.ip?'('+w.ip+')':''),tid:w.tid,t,like,dis:Math.floor(r()*like*.3),cat:'mix',ago:Math.floor(r()*240),gonik:gk||undefined}); }
-  if(n&&T.length>1&&r()<(hot?.5:.20)){ const F=galPick(r,GALN_FIGHT), a=pickT(); let b=pickT(); if(b===a)b=T[(T.findIndex(x=>x.id===a)+1)%T.length].id;
-    const ka=GAL_P[Math.floor(r()*GAL_P.length)][0], kb=GAL_P[Math.floor(r()*GAL_P.length)][0], A={nick:galNick(a,ka),tid:a,k:ka}, B={nick:galNick(b,kb),tid:b,k:kb};
-    const at=Math.min(C.length,Math.floor(r()*3)); F.forEach((s,i)=>{ const w=i%2?B:A; C.splice(at+i,0,{nick:w.nick,tid:w.tid,t:galnFill(s,{A:tnick(i%2?a:b)}),like:Math.floor(r()*25),dis:Math.floor(r()*20),cat:'mix',ago:Math.floor(r()*60),gonik:w.k,re:i>0,fight:1}); });
-    C.splice(at+F.length,0,{...anon(),t:galPick(r,GALN_STOP),like:Math.floor(10+r()*40),dis:0,cat:'mix',ago:Math.floor(r()*50),re:true}); }
   C.forEach((c,i)=>{ c.ago=1+(C.length-i)*3; if(c.re&&i){c.parent=i-1;c.to=C[i-1].nick;} });
   const top=[...C].sort((x,y)=>y.like-x.like)[0]; if(top&&top.like>=25&&!top.re)top.best=true; return C; }
-/* 하루치 뻘글·잡담: 시드(날짜·순번)로 같은 날은 같은 글 */
-function galnDay(d){ const V=galnVol(d), T=G.teams||[]; if(!T.length)return []; const out=[], seen=new Set();
-  for(let i=0;i<V.n;i++){ const r=galRng('nz',d,i), wt=T[Math.floor(r()*T.length)].id, R=galRivalTid(wt), ot=R!=null&&r()<.5?R:T[Math.floor(r()*T.length)].id;
-    const mu=V.game?((G.cal.sched[d]||[]).find(x=>x.includes(wt))):null, xt=mu?(mu[0]===wt?mu[1]:mu[0]):ot;
-    const ps=playersOf(wt).filter(p=>!p.retired), qs=playersOf(ot).filter(p=>!p.retired), P=ps.length?ps[Math.floor(r()*ps.length)].name:'', Q=qs.length?qs[Math.floor(r()*qs.length)].name:'';
-    const gk=r()<.22?GAL_P[Math.floor(r()*GAL_P.length)][0]:null, gt=T[Math.floor(r()*T.length)].id;
-    const v={T:tnick(wt),O:tnick(ot===wt?(R??wt):ot),X:tnick(xt),P,Q,N:2+Math.floor(r()*7),H:0,W:galWeather(d),D:Math.max(1,(G.cal?G.cal.open:d)-d),G:galNick(gt,galPick(r,GAL_P)[0])};
-    /* 지난 경기 결과가 있는 팀 팬은 결과 글부터 */
-    const tl=((G.sea&&G.sea.tl)||[])[wt]||[], res=V.seas?tl.find(x=>x[5]===d):null; let head,title,body,bank,tag='',kind;
-    if(res&&r()<.25){ const S=res[0]>0?GALN_WIN:res[0]<0?GALN_LOSS:GALN_DRAW; Object.assign(v,{RS:res[1],RA:res[2],X:tnick(res[4])}); head='잡담'; title=galPick(r,S[0]); body=''; bank=S[1]; tag='eve'; kind='ball'; }
-    else { const fill=r()<V.fill; let L=(fill?GALN_FILL:GALN_BALL).filter(x=>galnCond(x[4],V,d)&&(x[4]!=='off'||V.off)&&(x[4]!=='rare'||r()<.3)&&(x[4]!=='nogame'||!V.game)); if(!L.length)L=GALN_FILL;
-      for(let k=0;k<12;k++){
-        const x=galPick(r,L); head=x[0]; title=galPick(r,x[1]); body=galPick(r,x[2]); bank=x[3]; tag=x[4]; kind=fill?'fill':'ball';
-        if((tag==='game'&&!mu)||(!P&&/[{]P[}]/.test(title))||(!Q&&/[{]Q[}]/.test(title)))continue;
-        if(!seen.has(galnFill(title,v)))break;
-      } }
-    const h=galnHour(r,tag,V.game), mn=Math.floor(r()*60); v.H=h;
-    if(seen.has(galnFill(title,v))||tag==='game'&&!mu)continue;
-    seen.add(galnFill(title,v));
-    const hot=r()<.035, id='nz'+d+':'+i, nc=hot?8+Math.floor(r()*8):r()<(kind==='fill'?.58:.28)?0:1+Math.floor(r()*r()*8);
-    const w=gk?{nick:galNick(wt,gk),gonik:gk,tid:wt}:{...galAnon(r),tid:wt};
-    const views=Math.floor((hot?900:20)+r()*(hot?2400:480)), rec=hot?Math.floor(40+r()*90):Math.floor(r()*r()*14);
-    out.push(galMk({id,d,hm:h*60+mn,head,tid:wt,op:tag==='mock'?ot:undefined,w,hot,views,rec,mood:'mix',title:galnFill(title,v),body:galnFill(body,v),nz:kind,cm:galnCm(r,id,bank,v,nc,hot,wt)})); }
-  return out.concat(galFollowUps(d)); }
+/* 글 하나(뻘글·매치업·결과): 템플릿 x=[말머리, 제목들, 본문들, 댓글 은행, 태그] */
+function galnOne(r,d,id,wt,x,kind,V,res,mu){ const T=G.teams||[], R=galRivalTid(wt), ot=R!=null&&r()<.5?R:T[Math.floor(r()*T.length)].id;
+  const xt=mu?(mu[0]===wt?mu[1]:mu[0]):res?res[4]:ot, ps=playersOf(wt).filter(p=>!p.retired), P=ps.length?ps[Math.floor(r()*ps.length)].name:'';
+  const gk=r()<.22?GAL_P[Math.floor(r()*GAL_P.length)][0]:null, gt=T[Math.floor(r()*T.length)].id;
+  const v={T:tnick(wt),O:tnick(ot===wt?(R??wt):ot),X:tnick(xt),P,Q:'',N:2+Math.floor(r()*7),H:0,W:galWeather(d),D:Math.max(1,(G.cal?G.cal.open:d)-d),G:galNick(gt,galPick(r,GAL_P)[0])};
+  if(res)Object.assign(v,{RS:res[1],RA:res[2]});
+  const title=galPick(r,x[1]); if(!P&&/[{]P[}]/.test(title))return null;
+  const h=galnHour(r,x[4],V.game), mn=Math.floor(r()*60); v.H=h;
+  const hot=r()<.035, nc=hot?8+Math.floor(r()*8):r()<(kind==='fill'?.5:.28)?0:1+Math.floor(r()*r()*7);
+  const w=gk?{nick:galNick(wt,gk),gonik:gk,tid:wt}:{...galAnon(r),tid:wt};
+  const views=Math.floor((hot?900:20)+r()*(hot?2400:480)), rec=hot?Math.floor(40+r()*90):Math.floor(r()*r()*14);
+  return galMk({id,d,hm:h*60+mn,head:x[0],tid:wt,op:x[4]==='mock'?ot:mu||res?xt:undefined,w,hot,views,rec,mood:'mix',title:galnFill(title,v),body:galnFill(galPick(r,x[2]),v),nz:kind,cm:galnCm(r,id,x[3],v,nc,hot,wt)}); }
+/* 하루치(owner 12-17): 오늘의 이슈 글(81o)이 대부분, 뻘글은 V.fill 이하(후기 짝 포함), 경기일엔 매치업·결과 글 조금.
+   뻘글 템플릿은 날짜로 돌린다(하루 최대 10개 × 사흘 < 31개) → 사흘 안에 같은 뻘글이 다시 나오지 않는다 */
+function galnRaw(d){ const V=galnVol(d), T=G.teams||[]; if(!T.length||d<0)return []; const out=[], seen=new Set(), push=q=>{ if(q&&q.title&&!seen.has(q.title)){ seen.add(q.title); out.push(q); } };
+  const fol=galFollowUps(d), nF=Math.min(10,Math.max(0,Math.floor((V.n+fol.length)*V.fill)-fol.length)), nB=V.game?Math.round(V.n*.12):0;
+  let iss=[]; try{ iss=galIssueDay(d,Math.max(4,V.n-nF-nB)).P; }catch(e){ console.error(e); iss=[]; }
+  for(const q of iss)push(q);
+  for(let j=0;j<nF;j++){ const x=GALN_FILL[(d*10+j)%GALN_FILL.length]; if(!galnCond(x[4],V,d)||x[4]==='off'&&!V.off||x[4]==='nogame'&&V.game)continue;
+    const r=galRng('nz',d,j); push(galnOne(r,d,'nz'+d+':'+j,T[Math.floor(r()*T.length)].id,x,'fill',V)); }
+  if(nB){ const pairs=(G.cal&&G.cal.sched&&G.cal.sched[d])||[], played=T.map(t=>t.id).filter(t=>galTl(t).some(x=>x[5]===d)), G2=GALN_BALL.filter(x=>x[4]==='game');
+    for(let j=0;j<nB;j++){ const r=galRng('nzb',d,j);
+      if(played.length&&j%2===0){ const wt=played[(Math.floor(j/2)+d)%played.length], res=galTl(wt).find(x=>x[5]===d), S=res[0]>0?GALN_WIN:res[0]<0?GALN_LOSS:GALN_DRAW;
+        push(galnOne(r,d,'nzr'+d+':'+wt,wt,['잡담',S[0],[''],S[1],'eve'],'ball',V,res,null)); }
+      else if(pairs.length){ const mu=pairs[(j+d)%pairs.length]; if(!mu||mu.length<2)continue; push(galnOne(r,d,'nzm'+d+':'+j,mu[j%2],G2[(d+j)%G2.length],'ball',V,null,mu)); } } }
+  for(const q of fol)push(q);
+  return out; }
+/* 사흘 안에 같은 제목은 한 번만: 그날 글에서 전날·그 전날 제목과 같은 글은 뺀다(빼기만 하므로 이웃한 날끼리 겹치지 않는다) */
+function galnDay(d,memo){ const get=x=>{ if(memo&&memo.has(x))return memo.get(x); const v=galnRaw(x); if(memo)memo.set(x,v); return v; };
+  const prev=new Set([...get(d-1),...get(d-2)].map(q=>q.title)); return get(d).filter(q=>!prev.has(q.title)); }
 /* 오늘 포함 사흘치 (오래된 날은 위에서 잘린다) */
-function galNoise(days){ const out=[]; for(let d=G.day;d>=Math.max(0,G.day-(days??2));d--)out.push(...galnDay(d)); return out; }
+function galNoise(days){ const memo=new Map(), out=[]; for(let d=G.day;d>=Math.max(0,G.day-(days??2));d--)out.push(...galnDay(d,memo)); return out; }
 
 /* A morning post and its evening update. Keep each line with its answer and the same
    two writers, including when the fan looking for help comes back in the replies. */
@@ -207,20 +209,20 @@ const GAL_FOLLOW=[
 ];
 function galFollowUps(d){
   const clubs=(G.teams||[]).map(t=>t.id); if(!clubs.length)return [];
+  /* owner 12-17: one pair a day (our board), and the evening post repeats the morning title so it reads on its own */
   const r=galRng('follow',d), pt=clubs.includes(G.user)&&!G.unemp?G.user:clubs[d%clubs.length];
-  const other=galPick(r,clubs.filter(t=>t!==pt));
-  return [pt,other].filter(t=>t!=null).flatMap((tid,i)=>{
+  return [pt].filter(t=>t!=null).flatMap((tid,i)=>{
     // Advance by one story a day on each board, half a cycle apart.
     const k=(d+i*Math.ceil(GAL_FOLLOW.length/2))%GAL_FOLLOW.length;
     const [head,title,body,question,reply,later,update,comment,last,replies]=GAL_FOLLOW[k];
     const first='chat'+d+':'+tid, second=first+':2';
     const author=galGonik(tid,galPick(r,['opt','liv','pes','old'])), who=galPick(r,['ana','gmh']);
     const early=galDialog(first,tid,null,author,[[who,question],['author',reply,0]]);
-    const late=galDialog(second,tid,null,author,[[who,comment],['author',last,0],['one',galPick(r,['아까부터 기다렸다 ㅋㅋ','후기까지 올라왔네','ㅋㅋㅋㅋㅋㅋ','이걸 끝까지 읽은 나도 참','아까 그 글이 이거였구나'])]],i===0);
+    const late=galDialog(second,tid,null,author,[[who,comment],['author',last,0],['one',galPick(r,['ㅋㅋㅋㅋㅋㅋ','결말까지 깔끔하네','이건 개념글 가야 함','후기 올려 줘서 고맙다'])]],i===0);
     const start=(9+i*2)*60+Math.floor(r()*120), end=(22-i)*60+Math.floor(r()*60);
     const common={d,tid,w:author,nz:'fill',mood:'mix'};
     return [galMk({...common,id:first,hm:start,head,title,body,cm:early,follow:second}),
-      galMk({...common,id:second,hm:end,head:'잡담',title:later,body:update,cm:late,replies,original:first,hot:i===0})];
+      galMk({...common,id:second,hm:end,head:'잡담',title:'[후기] '+title,body:later+'. '+update,cm:late,replies,original:first,hot:i===0})];
   });
 }
 
