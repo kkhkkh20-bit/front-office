@@ -43274,6 +43274,7 @@ T('[12-17 감독 보강 시장] 리그·외국인 시장에 조건을 채울 선
     mgrReqNeed=()=>({slot:'RP',v:0,rank:10}); const why2=mgrReqBlock('rp'); ok(!/채울 선수가 거의 없습니다/.test(why2),'후보가 있는데 시장 부족으로 막음: '+why2);
     mgrUnreal=()=>true; G.fa=null; const fm=G.fmarket; G.fmarket=[]; try{ const free=freeList().filter(rp).length; if(!free)ok(/채울 선수가 거의 없습니다/.test(mgrReqBlock('rp')),'다른 구단 핵심만 남았는데 조름'); } finally { G.fmarket=fm; }
   } finally { mgrReqNeed=nd; mgrUnreal=ui; } });
+T('[12-17 입부 바로가기] 1월 2일 입부 테스트 메일에 영입 화면 버튼이 붙는다. 주 난수 없음',()=>{ fresh(); schList(); resignGM(); const n=hsDirOpenings()[0]; ok(hsDirTake(n)==='','부임'); const Y=G.year, r0=__rngCalls(); G.day=dnum(Y,1,2); hsfDaily(dobj(G.day)); const m=G.mail.find(x=>x.subj.includes('입부 테스트')); ok(m&&(m.acts||[]).some(a=>a.a==='hsdGo'&&a.v==='rec'),'메일 버튼 '+JSON.stringify(m&&m.acts)); ok(__rngCalls()===r0,'주 난수'); });
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
