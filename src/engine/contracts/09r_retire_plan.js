@@ -8,7 +8,9 @@
    Old saves that load after Feb 1 keep the old season-end rule until the next Feb 1. Off while the new-game world is built. No main R() calls. */
 const RET_LATE_M=4, RET_REG_PA=300, RET_REG_OUTS=150, RET_TOP=14;
 const retPlanOn=()=>retNewOn()&&!!G&&G.retPlanY===G.year;
-function retReg(p,y){ const a=seasonTotal(p,y,'1군')||{}; return p.isP?(a.outs||0)>=RET_REG_OUTS:(a.pa||0)>=RET_REG_PA; }
+/* owner QC 12-18 #2: a two-way player is a regular when either side was (a 450-PA batter switched to pitcher keeps the bonus). twOtherSeason reads the other side, no RNG */
+const retRegSide=(q,a)=>q.isP?((a&&a.outs)||0)>=RET_REG_OUTS:((a&&a.pa)||0)>=RET_REG_PA;
+function retReg(p,y){ if(retRegSide(p,seasonTotal(p,y,'1군')))return true; const o=typeof twOtherSeason==='function'?twOtherSeason(p,y):null; return !!(o&&retRegSide(o.p,o.h)); }
 const retRegNow=p=>retReg(p,G.year-1)||retReg(p,G.year);
 const retNoticed=p=>!!(p&&p.retN&&p.retN.y===G.year);
 function retPlanRetire(p){ return p.age>=RET_CAP||lastSeason(p)||(retNoticed(p)&&!p.retN.keep)||(p.foreign&&retForeignAge(p)&&!retDelayOk(p)); }
@@ -29,15 +31,15 @@ function retPersuade(p,offer){ if(!retCanPers(p))return {ok:false,msg:'지금은
   return {ok:true,yes:true,pr,cost:c,msg:`${p.name}이(가) 은퇴를 미루고 한 시즌 더 뛰기로 했습니다.${c?` 보전 약속 ${money(c)}.`:''}`}; }
 function retAiWants(p){ if(!retCanPers(p))return false; if(retRegNow(p))return true; const L=(p.foreign?[...domestic(p.team),p]:domestic(p.team).slice()).sort((a,b)=>ovr(b)-ovr(a)); return L.indexOf(p)>=0&&L.indexOf(p)<RET_TOP; }
 const RET_K_L={fw:'"올해가 마지막 시즌"',dec:'기량 저하로 은퇴 고민',cap:'나이 한계(45세)',late:'시즌 중 기량 급락으로 은퇴 고민',farm:'2군 생활 끝에 은퇴 결심'};
-function retNotice(p,k){ p.retN={y:G.year,k,d:G.day}; const tid=p.team, mine=tid===G.user&&!G.unemp;
+function retNotice(p,k){ p.retN={y:G.year,k,d:G.day}; const tid=p.team, mine=tid===G.user&&!G.unemp, can=retCanPers(p); /* owner QC 12-18 #5: one flag for the league article and the staff mail (45: no talk-down) */
   withRng(rngHash('retPlanMsg',G.year,p.id),()=>{
     if(k!=='fw')try{ story(p,`${G.year} 은퇴 예고: ${RET_K_L[k]}`,'move'); }catch(e){}
-    if(k!=='fw'&&(ovr(p)>=45||retRegNow(p)||teamTenure(p,tid).n>=8))try{ news('리그',`${tshort(tid)} ${p.name}(${p.age}세), 올 시즌 뒤 은퇴 예고`,`${p.name}이(가) 구단에 ${RET_K_L[k]} 뜻을 전했습니다. 구단은 시즌이 끝나기 전까지 만류할 수 있습니다.`,mine?1:0,{tid,ref:p.id}); }catch(e){} });
-  if(mine)retNoticeUser(p); else if(tid!=null&&retAiWants(p))retPersuade(p,retRegNow(p)); }
-function retNoticeUser(p){ const k=p.retN.k, M=retMileNear(p), d=dv(ovr(p)), core=retRegNow(p)||ovr(p)>=45||retTalkTen(p)>=3;
+    if(k!=='fw'&&(ovr(p)>=45||retRegNow(p)||teamTenure(p,tid).n>=8))try{ news('리그',`${tshort(tid)} ${p.name}(${p.age}세), 올 시즌 뒤 은퇴 예고`,`${p.name}이(가) 구단에 ${RET_K_L[k]} 뜻을 전했습니다. ${can?'구단은 시즌이 끝나기 전까지 만류할 수 있습니다.':'만류할 수 없는 은퇴입니다.'}`,mine?1:0,{tid,ref:p.id}); }catch(e){} });
+  if(mine)retNoticeUser(p,can); else if(tid!=null&&retAiWants(p))retPersuade(p,retRegNow(p)); }
+function retNoticeUser(p,can=retCanPers(p)){ const k=p.retN.k, M=retMileNear(p), d=dv(ovr(p)), core=retRegNow(p)||ovr(p)>=45||retTalkTen(p)>=3;
   const why=k==='fw'?'이번 시즌이 마지막이라고 구단에 알렸습니다.':k==='cap'?`${RET_CAP}세가 되어 이번 시즌을 끝으로 은퇴합니다.`:k==='farm'?'올해 거의 한 시즌을 2군에서 보내 시즌 뒤 은퇴하겠다고 합니다.':k==='late'?'시즌 중 기량이 크게 떨어져 시즌 뒤 은퇴를 고민하고 있습니다.':'나이와 기량으로 보아 시즌 뒤 은퇴하겠다고 합니다.';
   const info=`${p.name}(${posLabel(p)}, ${p.age}세, 능력 ${d}${M?`, ${M.t}까지 ${M.left}`:''})${retRegNow(p)?' · 1군 주전':''}`;
-  if(!retCanPers(p)||!core){ mail('운영팀',`은퇴 예고: ${p.name}`,`${info}이(가) ${why}\n\n시즌은 평소처럼 뛰고 시즌이 끝나면 은퇴합니다.${retCanPers(p)?'':' 만류할 수 없는 은퇴입니다.'}`,{kind:'선수',cat:'retire',imp:true,ref:p.id,face:p.id,acts:[{l:'선수 보기',a:'player',v:p.id}]}); return; }
+  if(!can||!core){ mail('운영팀',`은퇴 예고: ${p.name}`,`${info}이(가) ${why}\n\n시즌은 평소처럼 뛰고 시즌이 끝나면 은퇴합니다.${can?'':' 만류할 수 없는 은퇴입니다.'}`,{kind:'선수',cat:'retire',imp:true,ref:p.id,face:p.id,acts:[{l:'선수 보기',a:'player',v:p.id}]}); return; }
   const p0=retPersP(p,false), p1=retPersP(p,true), c=retOfferCost(p), exp=Math.max(G.day+14,KD(9,30))-G.day;
   evNew('retPlan',`${p.name}: 은퇴 예고 · 만류할까요?`,`${info}이(가) ${why} 시즌이 끝나기 전까지 만류해 볼 수 있습니다(한 번). 정하지 않으면 뜻을 존중합니다.`,
     [{l:'한 해 더 뛰자고 만류',fx:`성공 가능성 약 ${Math.round(p0*100)}% · 실패하면 기분 조금 하락`},{l:`연봉 보전을 약속하며 만류 (${money(c)})`,fx:`성공 가능성 약 ${Math.round(p1*100)}% · 성공했을 때만 비용`},{l:'뜻을 존중한다',fx:'시즌 뒤 은퇴합니다. 은퇴 투어·은퇴식은 그때 정합니다'}],
