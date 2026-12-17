@@ -117,7 +117,7 @@ function entryVal(tid,p,lean,relief=false){ const f=p.sf&&p.sf.y===G.year?(p.sf.
    1군 등록 점수를 더 준다(최대 약 6, 작전 성향 높은 감독일수록). 세계 만들기 중 없음, 난수 없음, 모든 구단 같은 규칙 */
 function prRoleV(tid,p){ if(p.isP||!p.r||WORLD_BUILD>0||p.age>27||(p.r.spd??0)<58||(p.r.def??0)<42)return 0; const m=staffOff()?mgrFx(tid):G.mgr&&G.mgr[tid]; const sm=!m||m.interim?50:(mgrAttr(m),m.small??50); return clamp((p.r.spd-55)*.5,0,6)*clamp(.6+(sm-50)/80,.3,1.1); }
 function setEntry(tid){ for(const p of playersOf(tid))p.e1=false; const lean=teamLean(tid);
-  const ps=playersOf(tid).filter(p=>!p.ys&&healthy(p)&&psOk(p)&&!(p.joinY>G.year)&&!(p.isP&&rpPlanOf(tid,p)==='sp2')); const v=p=>entryVal(tid,p,lean); /* 개막 엔트리도 등록 가능 선수만(검수 11-07) */
+  const ps=playersOf(tid).filter(p=>!p.ys&&healthy(p)&&psOk(p)&&!(p.joinY>G.year)&&!(p.isP&&rpPlanOf(tid,p)==='sp2')&&!cvAdapt(p)); /* 12-17 QC: a player still adapting to a conversion is not put on the opening roster (entryManage would demote him at once and start a fresh 10-day lock) */ const v=p=>entryVal(tid,p,lean); /* 개막 엔트리도 등록 가능 선수만(검수 11-07) */
   const bats=ps.filter(p=>!p.isP).sort((a,b)=>v(b)-v(a)), pits=ps.filter(p=>p.isP);
   const sp=[...pits].sort((a,b)=>(spV(b)+roleBias(tid,b)+roleKeepSP(b))-(spV(a)+roleBias(tid,a)+roleKeepSP(a))).slice(0,spRotationSize(tid));
   const pool=pits.filter(p=>!sp.includes(p)), pick=rsOpeningPen(tid,lean,pool,v);
@@ -132,6 +132,16 @@ function futLn(p){ const h=seasonTotal(p,G.year,'퓨처스'); if(!h)return ''; r
 const isC=p=>!p.isP&&p.pos==='C', cN=L=>L.filter(p=>isC(p)&&healthy(p)).length; /* 포수 보호는 뛸 수 있는 포수만 센다(검수 11-09zh) */
 /* 포수가 아닌 선수를 올리려고 1군 포수를 2명 아래로 내리지 않는다(자동 등록·단장 콜업 공통, 검수 11-09) */
 const cProt=(x,c,L)=>isC(x)&&!isC(c)&&cN(L)<=2;
+/* 12-17 QC: the send-down attached to a call-up never leaves the 1군 short of 9 healthy position players (direct demotion: entryDownWhy).
+   x goes down, inn comes up. Every club (user GM requests, manager, AI), no RNG */
+const posN=L=>L.filter(p=>!p.isP&&healthy(p)).length;
+const pos9Ok=(ent,x,inn)=>{ if(!x||x.isP||!healthy(x))return true; const n=posN(ent), a=n-1+(inn&&!inn.isP&&healthy(inn)&&!ent.includes(inn)?1:0); return a>=9||a>=n; };
+/* 12-17 QC: directly demoting one of the last two healthy 1군 catchers is allowed, but warned when no 2군 catcher can come up */
+const C_WARN='교체 가능한 포수가 1명만 남습니다';
+function entryDownWarn(p,tid=G.user){ if(!p||!isC(p)||!p.e1||!healthy(p))return ''; const PS=playersOf(tid); return cN(PS.filter(x=>x.e1))<=2&&!PS.some(x=>isC(x)&&canUp(x))?C_WARN:''; }
+/* 12-17 QC: entry buttons (call-up / send-down) in the entry screen. Mid-series (psEntryOpen false) both are off with a short note */
+const PS_LOCK_NOTE='다음 시리즈 전 변경 가능';
+function entryBtnState(p,up){ if(psEntryOpen(p.team)===false)return {on:false,why:PS_LOCK_NOTE}; if(up&&!canUp(p))return {on:false,why:upWhy(p)}; return {on:true,why:''}; }
 /* 12-05 playtest: an AI 1군 carried 5 catchers and 2 outfielders for months (bench picks and swaps went by value alone; a catcher's glove lifts his value
    though he plays nowhere else). The manager keeps a playable bench: at most 3 catchers, at least 4 outfielders and 5 infielders (1B included) when 2군
    has them. A player counts for a group by his position or a trained one (subsOf, experience 50+). Every club (the user's manager too), no RNG, off while
@@ -184,7 +194,7 @@ function entryManage(tid,weekly,quiet){ if(!entryOn())return; if(psEntryOpen(tid
     c.e1=true; c.upDay=G.day; }
   /* 사전검사가 센 콜업 가능 투수를 실제 엔트리에도 채운다. 가득 찬 엔트리의 단기 부상·야수 여분 때문에 7명으로 치르지 않게 한다(검수 11-18 #450~451). */
   for(let g=0;g<8&&(ent=PS.filter(p=>p.e1)).filter(p=>p.isP&&healthy(p)).length<8;g++){ const c=PS.filter(p=>canUp(p)&&p.isP).sort((a,b)=>v(b)-v(a))[0]; if(!c)break;
-    if(ent.length>=lim){ const d=depth(tid), core=new Set(d.start.map(p=>p.id)); const out=ent.filter(p=>!healthy(p)).sort((a,b)=>v(a)-v(b))[0]||ent.filter(p=>!p.isP&&!core.has(p.id)&&!cProt(p,c,ent)).sort((a,b)=>v(a)-v(b))[0]; if(!out)break; out.e1=false; out.downDay=G.day; moves.push(`${out.name} 말소(건강한 투수 자리)`); }
+    if(ent.length>=lim){ const d=depth(tid), core=new Set(d.start.map(p=>p.id)); const out=ent.filter(p=>!healthy(p)).sort((a,b)=>v(a)-v(b))[0]||ent.filter(p=>!p.isP&&!core.has(p.id)&&!cProt(p,c,ent)&&pos9Ok(ent,p,c)).sort((a,b)=>v(a)-v(b))[0]; if(!out)break; out.e1=false; out.downDay=G.day; moves.push(`${out.name} 말소(건강한 투수 자리)`); }
     c.e1=true; c.upDay=G.day; moves.push(`${c.name} 콜업(건강한 투수 8명 채우기${futLn(c)})`); }
   if(tid===G.user&&moves.length&&!quiet)note('엔트리',`감독이 1군 엔트리를 조정했습니다: ${moves.join(', ')}.`); }
 /* Cafe 11-25 (리아네트): a regular sent down for injury/suspension/discipline came back eligible but stayed in 2군 for months.
@@ -222,23 +232,24 @@ function entryDownWhy(p,tid=G.user){ if(!p||p.team!==tid)return '대상이 아�
   if(!p.isP&&healthy(p)&&playersOf(tid).filter(x=>x.e1&&!x.isP&&healthy(x)).length<=9&&!playersOf(tid).some(x=>!x.isP&&canUp(x)))return '1군의 건강한 야수가 9명뿐이고 2군에서 바로 올릴 야수가 없어(재등록 대기·부상) 말소하면 타순을 채울 수 없습니다.';return ''; }
 function entryUpPlan(p,tid=G.user,cross=false){ if(!p||p.team!==tid)return {why:'선수가 우리 구단에 없습니다.'};{ const lw=psEntryLockWhy(tid,p,true); if(lw)return {why:lw}; }if(!canUp(p))return {why:upWhy(p)};const ent=playersOf(tid).filter(x=>x.e1);if(ent.length<entryLimit())return {out:null};
   const d=depth(tid),core=new Set([...d.start,...d.sp,...d.pen.slice(0,4)].map(x=>x.id)),lean=teamLean(tid);
-  const out=ent.find(x=>isC(p)&&isC(x)&&!healthy(x))||ent.filter(x=>x.isP===p.isP&&!core.has(x.id)&&!cProt(x,p,ent)).sort((a,b)=>ovr(a)-ovr(b))[0]||(cross?ent.find(x=>!core.has(x.id)&&!cProt(x,p,ent)):null);
+  const out=ent.find(x=>isC(p)&&isC(x)&&!healthy(x))||ent.filter(x=>x.isP===p.isP&&!core.has(x.id)&&!cProt(x,p,ent)&&pos9Ok(ent,x,p)).sort((a,b)=>ovr(a)-ovr(b))[0]||(cross?ent.find(x=>!core.has(x.id)&&!cProt(x,p,ent)&&pos9Ok(ent,x,p)):null);
   return out?{out}:{why:`1군 엔트리에 자리가 없어 ${p.name}을(를) 올리지 못했습니다(내릴 비핵심 선수가 없음).`}; }
 function reqEntry(id,up){ const p=G.players[id]; const m=G.mgr[G.user]; if(!p||p.team!==G.user)return '대상이 아닙니다.'; if(!entryOn())return '시즌 중에만 엔트리를 바꿀 수 있습니다.'; if(!m)return '감독이 없습니다.';
   if(up){ const lw=psEntryLockWhy(G.user,p,true); if(lw)return lw; }
   if(up&&!canUp(p))return upWhy(p);
   if(!up){const why=entryDownWhy(p);if(why)return why;} /* 검수 11-09zx */
-  if(!up&&mgrOutReq(p)){ mgrOutGrant(p,'down'); p.e1=false; p.downDay=G.day; entryManage(G.user,false,true); addLog(`${p.name}이(가) 단장 요청으로 1군에서 말소되었습니다.`); return `${m.name} 감독이 정리를 요청했던 선수라 바로 받아들였습니다. ${p.name} 말소(${dmd(G.day+10)}부터 재등록 가능). 감독 관계 조금 개선.`; } /* 감독 스스로 정리해 달라던 선수를 '필요한 선수'라며 거절하지 않게(카페 11-08) */
+  const cw=up?'':entryDownWarn(p), cwT=cw?` 주의: ${cw}.`:''; /* 12-17 QC: warn, do not block */
+  if(!up&&mgrOutReq(p)){ mgrOutGrant(p,'down'); p.e1=false; p.downDay=G.day; entryManage(G.user,false,true); addLog(`${p.name}이(가) 단장 요청으로 1군에서 말소되었습니다.`); return `${m.name} 감독이 정리를 요청했던 선수라 바로 받아들였습니다. ${p.name} 말소(${dmd(G.day+10)}부터 재등록 가능). 감독 관계 조금 개선.${cwT}`; } /* 감독 스스로 정리해 달라던 선수를 '필요한 선수'라며 거절하지 않게(카페 11-08) */
   { const br=mplBreakListen(`${p.name} ${up?'콜업':'말소'}`); if(br){ m.rel=clamp(m.rel,0,100); return br; } }
   mgrFix(m); const a=clamp(.78-(m.ego-50)/70+(m.rel-60)/120+(mplOn('listen')?.3:0),.15,mplOn('listen')?.98:.95); /* 영입 면담에서 '단장 건의 존중'을 약속받았으면 거의 받아들인다 */ const ok=hn('req'+G.day,id)>-1.2&&R()<a;
   if(!ok){ m.rel=clamp(m.rel-2,0,100); mail('감독실',`${p.name} ${up?'콜업':'말소'} 요청 거절`,`${m.name} 감독: ${up?`${p.name}은(는) 아직 1군에 올릴 때가 아니라고 봅니다.`:`${p.name}은(는) 지금 팀에 필요한 선수입니다.`} 엔트리는 제가 판단하겠습니다.`,{kind:'감독'}); return `${m.name} 감독이 요청을 받아들이지 않았습니다.`; }
   if(up){ const ent=playersOf(G.user).filter(x=>x.e1); if(ent.length>=entryLimit()){ const d=depth(G.user); const core=new Set([...d.start,...d.sp,...d.pen.slice(0,4)].map(x=>x.id)); const lean=teamLean(G.user), ev=x=>entryVal(G.user,x,lean), low=L=>L.sort((a,b)=>ev(a)-ev(b))[0];
       /* cafe 12-06 (ksh4089): two call-up requests on one day both stay. A player the GM had called up today is never the one sent down; a same-position non-core player goes first, then the same type, then any non-core (never a core regular or the 2nd catcher). No room: the request fails and says why */
-      const free=x=>!core.has(x.id)&&!cProt(x,p,ent)&&x.reqUp!==G.day; const out=ent.filter(x=>isC(p)&&isC(x)&&!healthy(x)&&x.reqUp!==G.day)[0]||low(ent.filter(x=>x.isP===p.isP&&x.pos===p.pos&&free(x)))||low(ent.filter(x=>x.isP===p.isP&&free(x)))||low(ent.filter(free));
-      if(!out){ const t=`${p.name}을(를) 올릴 자리가 없습니다: 1군에서 내릴 수 있는 선수가 없습니다(주전·선발진·필승조, 두 번째 포수, 오늘 건의로 올린 선수는 내리지 않음).`; mail('감독실',`${p.name} 콜업 건의 보류`,`${m.name} 감독: ${t}`,{kind:'감독'}); return `${m.name} 감독이 건의는 받아들였지만 ${t}`; }
+      const free=x=>!core.has(x.id)&&!cProt(x,p,ent)&&x.reqUp!==G.day&&pos9Ok(ent,x,p); const out=ent.filter(x=>isC(p)&&isC(x)&&!healthy(x)&&x.reqUp!==G.day)[0]||low(ent.filter(x=>x.isP===p.isP&&x.pos===p.pos&&free(x)))||low(ent.filter(x=>x.isP===p.isP&&free(x)))||low(ent.filter(free));
+      if(!out){ const t=`${p.name}을(를) 올릴 자리가 없습니다: 1군에서 내릴 수 있는 선수가 없습니다(주전·선발진·필승조, 두 번째 포수, 건강한 야수 9명, 오늘 건의로 올린 선수는 내리지 않음).`; mail('감독실',`${p.name} 콜업 건의 보류`,`${m.name} 감독: ${t}`,{kind:'감독'}); return `${m.name} 감독이 건의는 받아들였지만 ${t}`; }
       out.e1=false; out.downDay=G.day; addLog(`${out.name}이(가) ${p.name} 등록 자리로 1군에서 말소되었습니다.`); }
     p.e1=true; p.upDay=G.day; p.reqUp=G.day; addLog(`${p.name}이(가) 단장 요청으로 1군에 등록되었습니다.`); return `${m.name} 감독이 받아들였습니다. ${p.name} 1군 등록.`; }
-  p.e1=false; p.downDay=G.day; entryManage(G.user,false,true); addLog(`${p.name}이(가) 단장 요청으로 1군에서 말소되었습니다.`); return `${m.name} 감독이 받아들였습니다. ${p.name} 말소(${dmd(G.day+10)}부터 재등록 가능).`; }
+  p.e1=false; p.downDay=G.day; entryManage(G.user,false,true); addLog(`${p.name}이(가) 단장 요청으로 1군에서 말소되었습니다.`); return `${m.name} 감독이 받아들였습니다. ${p.name} 말소(${dmd(G.day+10)}부터 재등록 가능).${cwT}`; }
 /* 육성선수 전환: 연봉 1억 이하·FA·다년계약(다음 시즌 계약 포함) 아님. 깎인 연봉은 전환일부터만(그 전 기간은 원래 연봉, payYear의 ysAdj) */
 const ysOk=p=>!p.foreign&&!p.ys&&!p.faC&&!p.ext&&!p.extNext&&p.sal<=100;
 function ysSet(p){ { const C=G.contract; if(C&&!C.done&&(C.ended||[]).includes(p.id)){ C.ended=C.ended.filter(x=>x!==p.id); if(C.neg)delete C.neg[p.id]; delete p.newSal; } } /* 연봉 협상 중 육성 전환: 협상은 끝나고 육성 연봉으로(확정이 합의 연봉으로 덮어쓰지 않게, 검수 11-09x) */ delete p.hold; /* 미계약 협상도 육성 연봉으로 끝난다(검수 11-09zx) */ if(p.e1)p.downDay=G.day; p.ys=true; p.e1=false; const s0=p.sal; p.ysSal0=s0; p.sal=Math.min(s0,MIN_SAL); if(s0>p.sal)p.ysCut={y:G.year,d:G.day,s0,t:p.team,low:p.sal}; }
