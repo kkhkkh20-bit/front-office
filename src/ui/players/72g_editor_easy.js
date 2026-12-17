@@ -9,7 +9,7 @@
    league import (exlPreview, new players / 삭제 Y), but any row error blocks the apply (whole-file reject, like the club sheet).
  - Shortcuts: edrPen(p) on the player sheet and roster table opens 'tbl:<id>' scrolled to that row. */
 const EDR_MORE=[['grid','선수 능력 표','구단 선수의 능력치·잠재력을 한 표에서 고칩니다.'],['prof','선수 정보 표','이름·등번호·생일·키·몸무게·고향·학교를 구단 단위로 고칩니다. 모든 난이도.'],['team','구단 재정','자금·예산·구단주 신뢰·티켓 가격과 구단 이름·색을 고칩니다.'],
-  ['staff','스태프','감독·코치·스카우트를 고칩니다.'],['identity','리그·구단 이름','리그 이름과 구단 이름·약칭·로고를 바꿉니다.'],['clubs','구단 표','모든 구단 이름·약칭·색을 한 표에서 고칩니다. 모든 난이도.'],['sch','학교 이름','고교·대학 이름을 바꿉니다. 화면에 보이는 이름만 바뀝니다.'],['log','편집 기록','지금까지 바꾼 내용과 편집 표시 상태를 봅니다.']];
+  ['staff','스태프','감독·코치·스카우트를 고칩니다.'],['identity','리그·구단 이름','리그 이름과 구단 이름·약칭·로고를 바꿉니다.'],['clubs','구단 표','모든 구단 이름·약칭·색을 한 표에서 고칩니다. 모든 난이도.'],['sch','학교 이름·로고','고교·대학 이름과 로고를 바꿉니다. 화면에 보이는 이름·로고만 바뀝니다.'],['log','편집 기록','지금까지 바꾼 내용과 편집 표시 상태를 봅니다.']];
 const EDR_GROUP=v=>v==='home'||v==='wiz'?'home':v==='tbl'?'tbl':v==='trade'?'trade':v==='excel'||v==='bulk'||v==='photo'||v==='rs'?'xl':v==='patch'?'patch':'more';
 function edrNav(S){ const g=EDR_GROUP(S.v);
   const top=[['home','처음'],['tbl','게임 안에서 고치기'],['xl','엑셀로 고치기'],['patch','파일 받기'],['trade','트레이드'],['more','더 보기']]; /* trade: editor forced trade (72x, owner 12-16) */
