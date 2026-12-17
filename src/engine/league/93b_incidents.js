@@ -184,7 +184,7 @@ function dopePlan(day){ const K=incStore(); if(K.dp&&K.dp.y===G.year)return K.dp
   L.sort((x,y)=>x.d-y.d); K.dp={y:G.year,L}; return K.dp; }
 const DOPE_FAN={tone:-4,w:2,fan:-8,press:-6.8};
 function dopeHit(p,day){ const n=INC.dope.games, A=ASSOC.s, tid=p.team; p.susp=Math.max(p.susp||0,day)+gDays(n)+1; p.mor=clamp((p.mor??60)-15,0,100);
-  try{ ledger(tid,'etc',INC.dope.club,{ho:`${A} 도핑 제재금`}); }catch(e){}
+  try{ incidentCost(tid,INC.dope.club,{ho:`${A} 도핑 제재금`}); }catch(e){} /* 12-17: outside 운영비 (19_budget incidentCost) */
   const t=`${kbnNm(p)}, 금지약물 양성… ${n}경기 출장정지`, b=`${A} 도핑 검사에서 ${p.name}의 시료가 금지약물 양성으로 나왔습니다. 상벌위원회는 정규시즌 ${n}경기 출장정지와 제재금 ${fineWon(INC.dope.fine)}, ${tname(tid)}에 구단 제재금 ${fineWon(INC.dope.club)}을(를) 부과했습니다.`;
   kbnAdd('inc',t,{tid,ref:p.id,b,x:{dp:1,n}}); try{ wire('징계',t,{tid,ref:p.id}); }catch(e){} incLog({k:'dp',tid,pid:p.id,t,n,f:INC.dope.fine}); try{ story(p,`${G.year} 금지약물 양성 · ${n}경기 출장정지`,'inj'); }catch(e){}
   /* review8 12-12 #5: the owner's trust and fan opinion drop for the club that was caught, the user's or an AI club; only the news/mail go to the user */

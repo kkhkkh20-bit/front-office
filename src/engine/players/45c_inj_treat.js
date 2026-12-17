@@ -22,7 +22,7 @@ function injTreatFx(p,opt){ const rem=p.injOut||0, tid=p.team;
   if(opt==='spec'){ const n=Math.max(1,Math.round(rem*injSpecF(tid))); return `복귀 약 ${rem}일 → ${n}일. 비용 ${money(injSpecCost(rem))}(의료 예산).`; }
   return `예정대로 약 ${rem}일 치료합니다. 추가 비용 없음.`; }
 function injTreatApply(p,opt,injId,tid){ const h=injEpisode(p); if(!h||h.id!==injId||!(p.injOut>0)||!INJ_TR_L[opt])return ''; tid=tid??p.team; h.tr=opt;
-  if(opt==='spec'){ const before=p.injOut, n=Math.max(1,Math.round(before*injSpecF(tid))), c=injSpecCost(before); try{ ledger(tid,'hosp',c); }catch(e){} injSetRemaining(p,n); delete p.injB; try{ injSync(p); }catch(e){}
+  if(opt==='spec'){ const before=p.injOut, n=Math.max(1,Math.round(before*injSpecF(tid))), c=injSpecCost(before); try{ incidentCost(tid,c,undefined,'hosp'); }catch(e){} /* 12-17: treatment fee is a 돌발 비용 outside 운영비 (19_budget incidentCost) */ injSetRemaining(p,n); delete p.injB; try{ injSync(p); }catch(e){}
     return `외부 전문 병원에서 재활합니다. 복귀 예정 ${before}일 → ${n}일, 비용 ${money(c)}.`; }
   if(opt==='pain'){ const rem=p.injOut, agg=injTreatU(p,h)<medPainAgg(tid)?1:0; /* 12-09: the team doctor's judgment */ injSetRemaining(p,0); h.bk=G.day; h.ret=G.day; p.injOut=0; delete p.injB;
     p.pain={id:h.id,k:h.k,end:G.day+INJ_PAIN_N,rem,agg,t:tid}; try{ injSync(p); }catch(e){}
