@@ -91,18 +91,6 @@ if(typeof document!=='undefined'){
   });
 }
 
-/* Display old clubs under the names recorded at the time. Do not create
-   dummy teams or include a historical result twice in the league list. */
-function rsPreTitlesView(H){
-  const r=G.rosterSet; if(!r?.heritage)return '';
-  const have=new Set(H.map(h=>h.y)), rows=new Map();
-  for(const [id,years] of Object.entries(r.titles||{}))for(const y of years)if(!have.has(y))rows.set(y,{y,tid:+id,kind:'ks'});
-  for(const e of r.heritage.events)if(e.kind&&!have.has(e.y))rows.set(e.y,e);
-  if(!rows.size)return '';
-  return csec('시작 전 우승 기록',`<details><summary>${rows.size}시즌 · 당시 구단명으로 보기</summary>
-    <div class="tw"><table><thead><tr><th>연도</th><th>우승 구단</th><th>우승 구분</th></tr></thead>
-    <tbody>${[...rows.values()].sort((a,b)=>b.y-a.y).map(e=>`<tr><td>${e.y}</td><td>${esc(e.club||tfull(e.tid))}</td><td>${RS_STORY_TITLES[e.kind]}</td></tr>`).join('')}</tbody></table></div></details>`);
-}
 function rsSquadHeritage(tid){
   const z=rsLoreFor(pickWorld(),tid);
   if(!z)return '';

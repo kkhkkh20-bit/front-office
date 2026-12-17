@@ -12,7 +12,7 @@ function rsHistoryBook(g,empty=false){
     field.push([p.name,exlBirth(p),a.y,a.club,a.pos,a.g,a.gs,a.o==null?'':ipStr(a.o),a.po,a.a,a.e,a.sb,a.cs,a.pb].map(v=>v??''));
   }
   if(field.length||empty)out.수비기록=[RS_FIELD_HEADERS.slice(),...field];
-  return out;
+  return Object.assign(out,rsYearsBook(g,empty));
 }
 function rsExtraRows(book,k,max,required,res,visit){
   const sh=book?.[k]; if(!sh?.length||sh.length===1)return;
