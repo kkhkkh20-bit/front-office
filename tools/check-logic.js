@@ -35,6 +35,7 @@ globalThis.__ovrLeak1212Ui=()=>{
 };
 globalThis.__ovrTrueSites1212=()=>{const root=path.join(__dirname,'..'),ok=JSON.parse(fs.readFileSync(path.join(root,'tools/data/ovr-true-ok.json'),'utf8')),bad=[];const walk=d=>{for(const f of fs.readdirSync(path.join(root,d))){const r=d+'/'+f,st=fs.statSync(path.join(root,r));if(st.isDirectory())walk(r);else if(/\.js$/.test(f)&&r!=='src/engine/runtime/00_base.js'){const n=(fs.readFileSync(path.join(root,r),'utf8').match(/\bdvo\(|\bdv\(ovr\(|\bdv\(Math\.round\(ovr\(|FrontOfficeCore\.dv\(ovr\(/g)||[]).length;const allow=ok[r]?ok[r][0]:0;if(n>allow)bad.push(r+' '+n+'>'+allow);}}};walk('src/ui');walk('src/engine');return bad;};
 globalThis.__proLock1213=()=>{const root=path.join(__dirname,'..'),walk=d=>fs.readdirSync(d,{withFileTypes:true}).flatMap(e=>e.isDirectory()?walk(path.join(d,e.name)):e.name.endsWith('.js')?[path.join(d,e.name)]:[]);return {src:fs.readFileSync(path.join(root,'src/ui/runtime/98_pro_lock.js'),'utf8'),ui:walk(path.join(root,'src/ui')).filter(f=>!f.endsWith('98_pro_lock.js')).map(f=>fs.readFileSync(f,'utf8')).join('\n'),mods:fs.readFileSync(path.join(root,'src/modules.json'),'utf8')};};
+globalThis.__m3dBudget1217=()=>{const root=path.join(__dirname,'..'),rd=f=>fs.readFileSync(path.join(root,f),'utf8'),src=require('esbuild').transformSync(rd('src/scene3d/budget.mjs'),{format:'cjs'}).code,m={exports:{}};new Function('module','exports',src)(m,m.exports);const d=rd('src/scene3d/detail.mjs');return {...m.exports,renderScale:new Function(d.slice(d.indexOf('export function renderScale')).replace('export ','')+'\nreturn renderScale;')(),scene:rd('src/scene3d/scene.mjs'),art:rd('src/scene3d/club-art.mjs')};};
 globalThis.__faSupportUiSrc=()=>{const s=fs.readFileSync(path.join(__dirname,'..','src/ui/players/39_player_sheet.js'),'utf8');return 'const UI={},esc=x=>String(x);\n'+s.slice(s.indexOf('function pitchCard('),s.indexOf('/* 최근 3년 한눈에:',s.indexOf('function pitchCard(')))+'\n;({UI,pitchCard})';};
 
 globalThis.__draft1033UiSrc=()=>{
@@ -43274,6 +43275,28 @@ T('[12-17 감독 보강 시장] 리그·외국인 시장에 조건을 채울 선
     mgrReqNeed=()=>({slot:'RP',v:0,rank:10}); const why2=mgrReqBlock('rp'); ok(!/채울 선수가 거의 없습니다/.test(why2),'후보가 있는데 시장 부족으로 막음: '+why2);
     mgrUnreal=()=>true; G.fa=null; const fm=G.fmarket; G.fmarket=[]; try{ const free=freeList().filter(rp).length; if(!free)ok(/채울 선수가 거의 없습니다/.test(mgrReqBlock('rp')),'다른 구단 핵심만 남았는데 조름'); } finally { G.fmarket=fm; }
   } finally { mgrReqNeed=nd; mgrUnreal=ui; } });
+T('[12-17 모바일 3D] 휴대폰은 화면 배율 1.5·텍스처 512px·그림자 없음, 그래픽 연결이 끊기거나 3D 중 탭이 죽으면 다음 중계는 기본 중계로 시작', ()=>{
+  const B=__m3dBudget1217();
+  const phone=B.quality({screenMin:390,coarse:true}),pc=B.quality({screenMin:1080}),low=B.quality({screenMin:1080,deviceMemory:4}),sw=B.quality({software:true,screenMin:390,coarse:true});
+  ok(phone.name==='lite'&&phone.ratio===1.5&&phone.tex===512&&phone.ink===.5&&!phone.shadow,'휴대폰 프로필 '+JSON.stringify(phone));
+  ok(pc.name==='full'&&pc.ratio===1.8&&pc.tex===0&&pc.ink===1&&pc.shadow,'PC는 그대로 '+JSON.stringify(pc));
+  ok(low.name==='lite','메모리 4GB 이하는 가볍게');ok(sw.name==='software'&&sw.ratio===1&&sw.tex===0,'소프트웨어 렌더링은 기존대로');
+  ok(B.quality({screenMin:390,coarse:true,guard:'retry'}).name==='min'&&B.quality({screenMin:1080,guard:'retry'}).name==='lite','끊긴 뒤 다시 시도는 한 단계 낮게');
+  ok(B.blocks('context')&&B.blocks('crash')&&!B.blocks('retry')&&!B.blocks(null),'끊김·탭 재시작만 자동 3D를 막음');
+  // Pixel ratio: DPR 3 phone at 378x440 CSS px.
+  ok(B.renderScale(378,440,3,false,phone.ratio)===1.5&&B.renderScale(378,440,3,false)===1.8&&B.renderScale(378,440,3,true,1.5)===1,'배율 상한');
+  const mips=[2048,1024,512,256,128].map(w=>({width:w,height:w}));
+  ok(B.mipStart(mips,512)===2&&B.mipStart(mips,0)===0&&B.mipStart(mips,64)===4&&B.mipStart([{width:2048,height:2048}],512)===0,'KTX2 상위 밉 버림');
+  ok(JSON.stringify(B.fitSize(1024,512,512))==='[512,256]'&&B.fitSize(512,512,512)===null&&B.fitSize(1024,1024,0)===null,'이미지 축소 크기');
+  const a=new Set(['j1','h1']),b=new Set(['h1']);ok(JSON.stringify(B.unusedInks(a,[b]))==='["j1"]'&&B.unusedInks(a,[a]).length===0,'다른 선수가 입은 유니폼은 남김');
+  // Wiring: context loss records the guard, mount honours it, models shrink and sheets leave with players.
+  const s=B.scene;
+  ok(/webglcontextlost[\\s\\S]{0,200}guardSet\\('context'\\)/.test(s),'그래픽 연결 끊김 → 다음 중계 기본 중계');
+  ok(/blocks\\(gd\\)\\)\\{if\\(!options\\.background\\)/.test(s)&&/guardSet\\('retry'\\)/.test(s),'자동 3D 막고 다시 시도는 허용');
+  ok(/s\\.ready=true;liveMark\\(true\\)/.test(s)&&/function dispose\\(\\)\\{const s=active;if\\(!s\\)return;liveMark\\(false\\)/.test(s)&&/getItem\\(LIVE_KEY\\)\\)\\{liveMark\\(false\\);guardSet\\('crash'\\)/.test(s),'3D 중 탭이 다시 열리면 감지');
+  ok(/slimAssets\\(s\\.assets,q\\.tex\\)/.test(s)&&/rawModels=null; \\/\\* parsed/.test(s)&&/dropInks\\(a\\);\\}/.test(s)&&/s\\.inkUse\\?\\.add\\(tex\\)/.test(B.art)&&/const k=s\\.quality\\?\\.ink\\|\\|1/.test(B.art),'텍스처 축소·원본 버퍼 해제·유니폼 시트 해제');
+  ok(!/\\bG\\./.test(s.replace(/\\/\\*[\\s\\S]*?\\*\\//g,'')),'3D 중계는 게임 상태(G)를 읽거나 바꾸지 않음');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;

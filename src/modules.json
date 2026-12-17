@@ -982,6 +982,7 @@
       "src/scene3d/turf.mjs",
       "src/scene3d/footing.mjs",
       "src/scene3d/detail.mjs",
+      "src/scene3d/budget.mjs",
       "src/scene3d/kinetics.mjs",
       "src/scene3d/batter-forms.mjs",
       "src/scene3d/base-watch.mjs",
