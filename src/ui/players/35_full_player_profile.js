@@ -99,8 +99,8 @@ function playerProfileOverview(p,rp,h,tiles,injBox){
   // Show the visible report once, including a former player's saved grade. Growth belongs in the
   // scout and manager projections, never as a second row of exact grades.
   const core=tools.map(t=>{
-    const value=rg(t.cur);
-    return `<div class="pr-tool pf-core-cell"><span>${TOOLK[t.k]}</span><strong class="pf-core-now${typeof value==='string'?' pf-rg':''}" style="color:${ratingTextInk(value)}">${value}</strong>${dl?dTag(t.cur,dl.r[t.k]):''}<small>${scoutSaved(rp)?'이적 당시':rp.exact?'현재':'추정'}</small></div>`;
+    const fin=Number.isFinite(t.cur), value=fin?rg(t.cur):'-'; /* 12-17 scout NaN: a broken rating shows '-' (logged once by rateViewSafe) */
+    return `<div class="pr-tool pf-core-cell"><span>${TOOLK[t.k]}</span><strong class="pf-core-now${typeof value==='string'?' pf-rg':''}" style="color:${fin?ratingTextInk(value):'inherit'}">${value}</strong>${dl&&fin?dTag(t.cur,dl.r[t.k]):''}<small>${scoutSaved(rp)?'이적 당시':rp.exact?'현재':'추정'}</small></div>`;
   }).join('');
   const cols=p.isP?[['투구'],['구종','투구 정보','성향'],['정신','체력·몸']]:[['타격','구종별 대응'],['주루','수비','성향'],['정신','체력·몸']]; /* 12-14: 성향 = words (not 1-100) */ const DET=PF_DETAIL_ROWS, detOn=!!UI.pfDet; /* ratings-1213: FM columns 기술 · 기술 · 정신/신체 */ const GLB={'체력·몸':'신체'};
   const focus=posHiOf(p);

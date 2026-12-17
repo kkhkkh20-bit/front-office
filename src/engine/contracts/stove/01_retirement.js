@@ -22,8 +22,8 @@ function retForeignOK(p){ return !!(p&&p.foreign&&p.team!=null&&p.age>=RET_FOREI
 function retArchAny(p){ if(!p||p.id==null)return ''; const x=seededRand('retArch:'+p.id)(); let a=0; for(const [k,w] of RET_ARCH){ a+=w; if(x<a)return k; } return ''; } /* owner 12-03: the career-shape draw ignores nationality; retirement archetypes require eligibility */
 function retArch(p){ if(!p||(p.foreign&&!retForeignOK(p))||p.id==null)return ''; return retArchAny(p); }
 function retPlayedY(p){ if(!p.hist)return false; const f=y=>{ const a=seasonTotal(p,y,'1군')||{}; return p.isP?(a.outs||0)>=90:(a.pa||0)>=100; }; return f(G.year)||f(G.year-1); } /* this season, or last season before this one has games (Feb 1 notice, new-year free agents) */
-function retMileNear(p){ if(!p||(p.foreign&&!retForeignOK(p))||!p.hist)return null; let c; try{ c=careerOf(p); }catch(e){ return null; }
-  for(const [k,l,goals,near,isP] of MILE_W){ if(!!p.isP!==isP)continue; const v=c[k]||0, g=goals.find(x=>x>v); if(v>0&&g!=null&&g-v<=near)return {k,t:`통산 ${g}${l}`,left:g-v}; }
+function retMileNear(p){ if(!p||(p.foreign&&!retForeignOK(p))||!p.hist)return null; let S; try{ S=mileSides(p,false); }catch(e){ return null; } /* both two-way sides (owner QC 12-18 #2) */
+  for(const [k,l,goals,near,isP] of MILE_W){ const c=S[isP?'P':'B']; if(!c)continue; const v=c[k]||0, g=goals.find(x=>x>v); if(v>0&&g!=null&&g-v<=near)return {k,t:`통산 ${g}${l}`,left:g-v}; }
   if(p.team!=null){ try{ const rule=retNoRule(), s=retNoStats(p,p.team); if(s.war<rule.war&&s.war>=rule.war-RET_NO_NEAR&&s.ys>=rule.seasons-2)return {k:'retNo',t:`${tshort(p.team)} 영구결번 기준(WAR ${rule.war})`,left:+(rule.war-s.war).toFixed(1)}; }catch(e){} }
   return null; }
 function retKeepB(p,v,thr){ if(!retNewOn()||p.age>=RET_CAP)return 0; let b=retArch(p)==='iron'?RET_IRON_B:0; if(v+b>=thr)return b; if(p.age<RET_MILE_AGE&&v+b+RET_MILE_B>=thr&&retPlayedY(p)&&retMileNear(p))b+=RET_MILE_B; return b; }
@@ -91,7 +91,7 @@ function retSuggest(id){ const p=G.players[id], why=retSugWhy(p); if(why)return 
   if(retSugNow()){ try{ story(p,`${G.year} 구단과 면담 끝에 은퇴`,'move'); }catch(e){} try{ news('구단',`${tshort(G.user)} ${nm}, 현역 은퇴`,`${nm}(${p.age}세)이(가) 구단과 면담한 뒤 유니폼을 벗기로 했습니다. 남은 계약은 은퇴와 함께 끝납니다.`,1,{tid:G.user}); }catch(e){} retireNowUser(p); return {ok:true,acc:true,now:true,msg:`${nm}이(가) 은퇴 권유를 받아들여 은퇴했습니다. 남은 계약 연봉은 없습니다.`}; }
   p.lastY=G.year; try{ story(p,`${G.year} 구단과 면담 끝에 이번 시즌을 끝으로 은퇴 결정`,'move'); }catch(e){} try{ news('구단',`${tshort(G.user)} ${nm}, 올 시즌 끝으로 은퇴`,`${nm}(${p.age}세)이(가) 구단과 면담한 뒤 이번 시즌을 마지막으로 뛰기로 했습니다.`,1,{tid:G.user,ref:p.id}); }catch(e){}
   return {ok:true,acc:true,now:false,msg:`${nm}이(가) 은퇴 권유를 받아들였습니다. 이번 시즌을 마치고 은퇴합니다(남은 계약 연봉은 없습니다).`}; }
-const retTalkTen=p=>new Set((p.hist||[]).filter(h=>h.src!=='import'&&h.lvl==='1군'&&h.t===G.user).map(h=>h.y)).size;
+const retTalkTen=p=>new Set(twRowsBoth(p).map(x=>x[0]).filter(h=>h.src!=='import'&&h.lvl==='1군'&&h.t===G.user).map(h=>h.y)).size; /* both two-way sides (owner QC 12-18 #2) */
 function retTalkNew(q){ const ten=retTalkTen, pr=retTalkP(q);
       evNew('retTalk',`${q.name}: "이번 시즌을 끝으로 은퇴하고 싶습니다"`,`${q.name}(${posLabel(q)}, ${q.age}세, 우리 구단 ${(()=>{ let n=ten(q); try{ const c=careerOf(q); if(!G.fd&&c.teams.size<=1)n=Math.max(n,q.svc||0); }catch(e){} return n; })()}시즌)이(가) 면담을 청해 이번 시즌을 끝으로 유니폼을 벗고 싶다고 말했습니다. 말려 볼 수도 있고, 뜻을 존중할 수도 있습니다. (말리면 마음을 바꿀 가능성 약 ${Math.round(pr*100)}% · 기분·능력·나이에 따라 다름)`,[{l:'한 해 더 뛰자고 말린다',fx:'마음을 바꾸면 이번 겨울 은퇴하지 않습니다. 실패하면 기분 하락'},{l:'뜻을 존중한다',fx:'선수 기분 상승. 시즌 뒤 은퇴하고, 은퇴식은 그때 다시 묻습니다'}],{def:1,exp:14,data:{pid:q.id},from:q.name,ref:q.id}); }
 function retireNotice(){ if(G.unemp)return; const L=playersOf(G.user).filter(retireLikely); if(!L.length)return; mail('운영팀',`시즌 뒤 은퇴가 유력한 선수 ${L.length}명`,L.map(p=>`· ${p.name}(${posLabel(p)}, ${p.age}세, 연봉 ${money(p.sal)})`).join('\n')+'\n\n나이와 능력으로 보아 이번 시즌이 끝나면 유니폼을 벗을 가능성이 큽니다.',{kind:'선수'});
