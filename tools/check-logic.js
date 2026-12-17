@@ -43559,6 +43559,28 @@ T('[12-17 연고 권역] 실제 기반 로스터의 키움(고양 자리)은 서
   ok(terrCityNorm('서울특별시')==='서울'&&terrCityNorm('수원시')==='수원'&&terrCityNorm('')===null,'도시 이름 정리');
   ok(__rngState()===rng0,'난수 없음');
 });
+T('[12-17 연봉 협상] 감액 한도로 올린 구단안이 선수 요구액과 같으면 연봉조정이 열리지 않고 그 금액에 사인하며 기분도 그대로다',()=>{ fresh(); G.day=KD(12,1); contractStart(); const C=G.contract; salTalkInit(); const id=C.ended.find(i=>C.neg[i]&&!C.neg[i].mil&&G.players[i].team===G.user); const p=G.players[id], n=C.neg[id]; ok(p&&n,'준비 실패: 협상 대상 없음');
+  p.sal=20000; p.svc=Math.max(p.svc||0,ARB_SVC); initPers(p); p.pers.amb=99; ok(salCutFloor(p)===12000,'준비 실패: 감액 한도 '+salCutFloor(p));
+  n.st='open'; n.off=8000; n.cur=8000; n.ask=12000; p.mor=60; salArbFile(); ok(n.st==='ok'&&!n.arb&&p.newSal===12000,'같은 금액인데 연봉조정 '+n.st+' '+JSON.stringify(n.arb)+' '+p.newSal); salArbDecide(); ok(p.mor===60,'조정이 없었는데 기분 변화 '+p.mor);
+  n.st='open'; n.off=8000; n.cur=8000; n.ask=15000; delete n.arb; salArbFile(); ok(n.st==='arb'&&n.arb.club===12000&&n.arb.player===15000,'차이가 있으면 감액 한도 구단안으로 조정 신청 '+n.st+' '+JSON.stringify(n.arb));
+  n.arb={club:12000,player:12000}; p.mor=60; salArbDecide(); ok(n.st==='ok'&&p.newSal===12000&&p.mor===60,'옛 저장의 같은 금액 조정에서 기분이 바뀜 '+p.mor); });
+T('[12-17 연봉 협상] 구단안과 요구액 차이가 정확히 15%면 미리보기와 일괄 확정 모두 사인한다(15% 초과만 미계약)',()=>{ fresh(); G.day=KD(12,1); contractStart(); const C=G.contract; salTalkInit(); const id=C.ended.find(i=>C.neg[i]&&!C.neg[i].mil&&G.players[i].team===G.user); const p=G.players[id], n=C.neg[id]; ok(p&&n,'준비 실패: 협상 대상 없음');
+  ok(!salHoldGap(23000,20000)&&salHoldGap(23005,20000)&&!salHoldGap(11500,10000)&&salHoldGap(11505,10000),'15% 판정 '+[salHoldGap(23000,20000),salHoldGap(23005,20000)]);
+  p.sal=20000; n.st='open'; n.off=20000; n.cur=20000; n.ask=23000; const P=confirmPreview(); ok(!P.hold.some(x=>x.p.id===p.id)&&P.fix.some(x=>x.p.id===p.id&&x.to===20000),'미리보기에서 정확히 15%가 미계약으로 나옴');
+  confirmContracts(); ok(C.done&&!p.hold&&n.st==='ok','일괄 확정에서 정확히 15%가 미계약 '+n.st+' '+JSON.stringify(p.hold)); });
+T('[12-17 연봉 협상] 연봉조정 선수안 수락도 같은 금액 직접 제시처럼 구단주 결재를 받는다(결재가 막히면 조정 상태 그대로)',()=>{ fresh(); G.day=KD(12,1); contractStart(); const C=G.contract; salTalkInit(); const id=C.ended.find(i=>C.neg[i]&&!C.neg[i].mil&&G.players[i].team===G.user); const p=G.players[id], n=C.neg[id]; ok(p&&n,'준비 실패: 협상 대상 없음');
+  const src=__p2s1203('src/ui/actions/40c_actions_calendar_staff_draft.js','salArbAccept(v){','},'); ok(src.includes('salArbAccept(+v)')&&!src.includes('newSal'),'화면 수락 버튼이 엔진 결재 경로를 거치지 않음');
+  const c0=capOwnerCheck, calls=[]; try{ capOwnerCheck=(pay,before,s,key)=>{ calls.push(key); return pay>before?{ok:false,msg:'결재 거절 시험'}:null; };
+    n.st='open'; n.off=10000; n.cur=null; n.ask=30000; n.wk=-1; const s0=p.newSal; ok(salOffer(id,30000)==='결재 거절 시험','준비 실패: 직접 제시가 결재 거절되지 않음');
+    n.st='arb'; n.arb={club:10000,player:30000}; const r=salArbAccept(id); ok(r==='결재 거절 시험'&&n.st==='arb'&&p.newSal===s0,'선수안 수락이 결재 없이 확정됨: '+r+' '+n.st+' '+p.newSal); ok(calls.length===2&&calls[1]==='sal'+id,'선수안 수락이 결재를 보지 않음 '+calls);
+    capOwnerCheck=()=>null; const r2=salArbAccept(id); ok(n.st==='ok'&&p.newSal===30000,'결재가 통과해도 선수안이 확정되지 않음: '+r2); }finally{ capOwnerCheck=c0; } });
+T('[12-17 연봉 협상] 같은 주 두 번째 제시: 수락 가능한 요구액 아래 금액이면 초록 안내 대신 이번 주 최소 금액을 보이고 버튼 잠금과 같다',()=>{ fresh(); G.day=KD(12,1); contractStart(); const C=G.contract; salTalkInit(); const id=C.ended.find(i=>C.neg[i]&&!C.neg[i].mil&&G.players[i].team===G.user); const p=G.players[id], n=C.neg[id]; ok(p&&n,'준비 실패: 협상 대상 없음');
+  p.sal=40000; initPers(p); p.pers.loy=20; n.st='open'; n.off=40000; n.ask=50000; n.cur=45000; n.wk=Math.floor(G.day/7); ok(salAccepts(p,n,49500),'준비 실패: 4.95억을 받아들일 선수가 아님');
+  const h=salOfferHint(p,n,49500); ok(salWeekLocked(n,49500)&&h[0]!=='good'&&h[1]==='이번 주는 '+money(50000)+' 이상만 제시 가능','잠긴 금액에 안내가 '+h);
+  ok(/이번 주에는/.test(salOffer(id,49500))&&n.st==='open','준비 실패: 같은 주 제시가 막히지 않음');
+  ok(!salWeekLocked(n,50000)&&salOfferHint(p,n,50000)[0]==='good','요구액은 같은 주에도 초록 안내');
+  n.wk=Math.floor(G.day/7)-1; ok(!salWeekLocked(n,49500)&&salOfferHint(p,n,49500)[0]==='good','다음 주에는 수락 가능 금액이 초록 안내');
+  ok(__fnSrc1122('src/ui/contracts/54_contract_neg.js','ngtGap').includes('salOfferHint(')&&__fnSrc1122('src/ui/contracts/54_contract_neg.js','ngtSheet').includes('salWeekLocked('),'화면 안내·버튼이 같은 판정을 쓰지 않음'); });
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
