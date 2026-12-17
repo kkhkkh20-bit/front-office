@@ -16,7 +16,7 @@ function pfHistTab(p){ const R=pfHistRows(p); if(!R.length)return `<section clas
    <div class="pfh-tw"><table class="pfh-t"><thead><tr><th>시즌</th><th>구단</th><th>정보</th><th>리그</th>${head}<th>수상</th></tr></thead><tbody>${body}</tbody>${pfTotFoot(p,R)}</table></div>
    ${y!=null?pfSeasonBox(p,y):''}</section>`; }
 /* career totals under the season table: KBO 1군 and overseas leagues, summed from the same rows (render only, nothing stored) */
-function pfTotFoot(p,R){ const out=[]; const tot=(L,k,lg)=>{ if(!L.length)return; const h=Object.assign({},p.isP?ZP:ZB); for(const r of L)addTo(h,r.h); const ys=new Set(L.filter(r=>!r.imported).map(r=>r.y)).size, W=L.some(r=>r.war!=null)?sum(L.map(r=>r.war||0)):null, aw=k==='통산'?L.reduce((n,r)=>n+((r.aw||[]).length),0):0;
+function pfTotFoot(p,R){ const out=[]; const tot=(L,k,lg)=>{ if(!L.length)return; const h=Object.assign({},p.isP?ZP:ZB); for(const r of L)addTo(h,r.h); const ys=new Set(L.filter(r=>!r.imported).map(r=>r.y)).size, W=L.some(r=>r.war!=null)?sum(L.map(r=>r.war||0)):null, aw=k==='통산'?new Set(L.flatMap(r=>(r.aw||[]).map(a=>r.y+':'+a))).size:0; /* card QC 12-17: each award once even if a season has two club rows */
     out.push(`<tr class="pfh-tot"><td class="pfh-y">${k}</td><td>${L.some(r=>r.imported)?preStatTag():ys+'시즌'}</td><td></td><td class="pfh-lg">${esc(lg)}</td>${pfStatCells(p,{h,war:W})}<td class="pfh-aw">${aw?`<span class="pfh-awp">수상 ${aw}</span>`:''}</td></tr>`); };
   tot(R.filter(r=>r.kbo&&r.lg==='1군'&&r.h),'통산','1군'); tot(R.filter(r=>r.ovs&&r.h),'해외','해외 리그');
   return out.length?`<tfoot>${out.join('')}</tfoot>`:''; }

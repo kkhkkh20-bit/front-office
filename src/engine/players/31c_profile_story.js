@@ -25,7 +25,9 @@ function pfJoin(p,t,y0,first){
   if(first&&p.foreign)return {k:'외국인 계약',note:''};
   if(first&&p.dev)return {k:'육성선수 입단',note:''};
   return {k:first?'입단':'이적',note:''}; }
-function pfAwardsY(p,y){ const L=(p.aw||[]).filter(a=>String(a).startsWith(String(y))).map(a=>String(a).slice(5)); for(const h of G.history||[])if(h.y===y&&h.champ!=null&&(p.hist||[]).some(r=>r.y===y&&r.lvl==='1군'&&r.t===h.champ))L.push('우승'); return L; }
+/* card QC 12-17: a season with two clubs (mid-season trade) shows the player's own awards once, on main=true (the last club row of that year,
+ preferring a 1군 row), and 우승 only on the champion club's row (t). t undefined = old whole-season call. */
+function pfAwardsY(p,y,t,main){ const L=main===false?[]:(p.aw||[]).filter(a=>String(a).startsWith(String(y))).map(a=>String(a).slice(5)); for(const h of G.history||[])if(h.y===y&&h.champ!=null&&(t===undefined||t===h.champ)&&(p.hist||[]).some(r=>r.y===y&&r.lvl==='1군'&&r.t===h.champ))L.push('우승'); return L; }
 /* cafe 12-02 aging notes for a season row: a skill that collapsed the winter before, the arrival medical for an overseas veteran */
 function pfAgeTags(p,r){ const T=[]; for(const e of (p.agCl||[]))if(e.y+1===r.y)T.push('노쇠: '+agClTxt(e)); const a=p.arrD; if(a&&a.d>=4&&a.tid===r.t&&(a.fy??a.y)===r.y)T.push('입국 후 기량 하락'); return T; }
 function pfHistRows(p){ if(!p)return [];
@@ -47,7 +49,8 @@ function pfHistRows(p){ if(!p)return [];
       else if(r.prevL)r.how={k:'이전 소속',note:''};
       else { const m=(G.moves||[]).find(m=>m.pid===p.id&&m.t==='해외 진출'&&(m.y===r.y||m.y===r.y-1)); r.how={k:m?'해외 진출':'해외 리그',note:m?m.note:''}; } }
     if(r.kbo&&MY&&String(MY.unit)==='상무'&&r.y>=MY.y0&&r.y<=MY.y1&&r.lg==='2군')r.sm=1;
-    r.aw=r.kbo?pfAwardsY(p,r.y):[]; if(r.kbo)r.ag=pfAgeTags(p,r); prev=key; }
+    if(r.kbo)r.ag=pfAgeTags(p,r); prev=key; }
+  for(const r of rows){ if(!r.kbo){ r.aw=[]; continue; } const Y=rows.filter(x=>x.kbo&&x.y===r.y), Y1=Y.filter(x=>x.lg==='1군'); r.aw=pfAwardsY(p,r.y,r.t,(Y1.length?Y1:Y).slice(-1)[0]===r); }
   for(const h of p.hist||[])if(h.src==='import')rows.push({y:h.y,yl:h.y2?'시작 전 통산':String(h.y),t:h.t,
     lg:h.lvl==='퓨처스'?'2군':h.lvl||'1군',h,war:null,kbo:1,imported:true});
   return rows.sort((a,b)=>b.y-a.y||(b.kbo?1:0)-(a.kbo?1:0)||(b.now?1:0)-(a.now?1:0)); }
