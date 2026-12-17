@@ -45324,6 +45324,46 @@ T('[12-17 로스터 QC] 3·4·5. 방식 전환: 자동으로 채운 값은 성�
   ok(exlText(keep[con])!==''&&+keep[con]>+first,'고친 기록으로 다시 계산 '+first+' -> '+keep[con]);
   ok(__rngCalls()===rng,'본 난수 그대로');
 });
+T('[12-18 해외 한국인] 한국 국적 KBO 퇴단 선수는 외국인이 아니고 국내 절차로 복귀하며, 병역 값이 선수·기록을 빼지 않고, 옛 저장은 멱등 수리',()=>{
+  globalThis.__seed(181820); buildWorld({lite:true,year:2027}); G.user=0;G.unemp=false;
+  const y=G.year,club=tfull(0);
+  const H=['이름','생년월일','리그','구단 번호','시작 등급','포지션','투타','이전 구단','진출 구분','진출 시즌','국내 1군 시즌','출신 학교','신장','체중','병역','현재 능력','잠재력','국적','지명 연도','지명 구단','지명 방식'];
+  const R0=(nm,bd,mil,nat)=>[nm,bd,'LMB',8,'LMB','RP','우투우타',club,'KBO 퇴단',y,1,'덕수고',195,101,mil,43.4,51,nat,2019,club,'2차 지명'];
+  const SH=['이름','생년월일','시즌','등급','소속','경기','역할'], S0=(nm,bd)=>[nm,bd,y-1,'1군',club,2,'투수'];
+  const b={해외선수:[H,R0('홍원준','2000-10-16','','한국'),R0('홍지석','2000-03-02','군필','한국'),R0('홍민재','1999-07-11','복무중','대한민국'),R0('로페스','1995-04-04','군필','멕시코')],
+    해외기록:[SH,S0('홍원준','2000-10-16'),S0('홍지석','2000-03-02'),S0('홍민재','1999-07-11'),S0('로페스','1995-04-04')]};
+  const names=rsClubNames(b); G.abroad=[];G.ovp={v:1,L:[],y};
+  const z={errors:[],notes:[]}; rsWorldApply(b,names,z,{});
+  ok(!z.errors.length&&z.abroadN===4&&z.abroadStats===4,'병역 값과 관계없이 4명·기록 4줄 등록 '+z.errors.join(' / '));
+  ok(z.notes.some(n=>n.includes('홍민재')&&n.includes('병역'))&&z.notes.some(n=>n.includes('로페스')&&n.includes('외국인'))&&!z.notes.some(n=>n.includes('홍지석')||n.includes('홍원준')),'잘못된 병역·외국인 병역은 알림만 '+z.notes.join(' / '));
+  const by=n=>G.abroad.find(a=>a.name===n), a=by('홍원준'), pj=JSON.parse(a.pj||'null');
+  ok(!a.foreign&&!a.fr&&pj&&!pj.foreign&&pj.nat==='한국','한국 국적 KBO 퇴단은 국내 해외파 '+JSON.stringify({f:a.foreign,nat:pj&&pj.nat}));
+  ok((pj.hist||[]).some(h=>h.lvl==='1군'&&h.y===y-1&&h.g===2),'국내 1군 기록 유지');
+  ok(JSON.parse(by('홍지석').pj).mil?.done===true&&JSON.parse(by('홍민재').pj).mil==null,'군필 반영, 잘못된 값은 빈칸 처리');
+  ok(by('로페스').foreign==='용병'&&by('로페스').fr?.nat==='멕시코','외국 국적은 지금처럼 외국인');
+  ok(ovsReturnRight(a).includes('우선협상'),'복귀 권리 표시 '+ovsReturnRight(a));
+  G.day=KD(11,1); for(const x of G.abroad)if(!x.foreign)x.bn={y,v:1};
+  withRng(181821,()=>abroadYear());
+  const p=G.players[a.id];
+  ok(a.back&&p&&!p.foreign&&p.retFrom===0&&p.retAsk,'국내 복귀 절차(원소속 우선협상) '+JSON.stringify({back:a.back,f:p&&p.foreign,rf:p&&p.retFrom}));
+  const f0=foreignOf(0).length; withRng(181822,()=>ovsBackSign(p));
+  ok(p.team===0&&!p.foreign&&foreignOf(0).length===f0&&!foreignOf(0).some(q=>q.id===p.id),'복귀 계약은 외국인 보유 한도를 쓰지 않음');
+  /* old save: the same row imported by the old rule as 용병 */
+  globalThis.__seed(181823); buildWorld({lite:true,year:2027}); G.user=0;G.unemp=false; G.abroad=[];G.ovp={v:1,L:[],y};
+  G.rsIntl={clubs:{},players:[],stats:[]};
+  const mk=(row,stat)=>{ const o=Object.fromEntries(H.map((h,i)=>[h,row[i]===''?'':String(row[i])])); o.병역=''; const P=rsWorldPerson(o,names); P.foreign=true; const r=rsWorldMake(o,P);
+    G.rsIntl.players.push({...o,생년월일:P.birth,'진출 구분':P.how,id:r.p.id}); G.rsIntl.stats.push({...Object.fromEntries(SH.map((h,i)=>[h,String(stat[i])])),id:r.p.id,시즌:y-1,등급:'1군',역할:'투수'}); return r.a; };
+  const old=mk(R0('홍원준','2000-10-16','군필','한국'),S0('홍원준','2000-10-16')), real=mk(R0('로페스','1995-04-04','','멕시코'),S0('로페스','1995-04-04'));
+  G.rsIntl.players[0].병역='군필'; (G.f17??={})[old.id]=3;
+  ok(old.foreign==='용병'&&old.fr&&!old.pj,'준비: 옛 저장 형태');
+  const c0=__rngCalls(), n1=ovsKrNatFix(), c1=__rngCalls();
+  ok(n1===1&&c0===c1,'수리 1건, 본게임 난수 사용 없음 '+n1+' '+(c1-c0));
+  const q=JSON.parse(old.pj||'null');
+  ok(!old.foreign&&!old.fr&&q&&q.id===old.id&&!q.foreign&&q.mil?.done===true&&(q.hist||[]).some(h=>h.lvl==='1군'&&h.y===y-1)&&G.f17[old.id]==null,'국내 해외파로 바뀌고 병역·국내 기록·얼굴 정리');
+  ok(real.foreign==='용병'&&real.fr,'외국 국적은 그대로');
+  const snap=JSON.stringify(G.abroad), n2=ovsKrNatFix();
+  ok(n2===0&&JSON.stringify(G.abroad)===snap,'두 번 불러도 같음');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
