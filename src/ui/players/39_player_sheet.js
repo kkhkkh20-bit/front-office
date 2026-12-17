@@ -293,6 +293,13 @@ function reportCard(p,noTools){
     ${glassNote(p)}<div class="quote">${rp.notes.map(n=>`<p>${esc(n)}</p>`).join('')}</div>
   </section>`;
 }
+/* cafe 12-17 (휴민): a 육성 player blocked only by a full formal roster can be swapped with one formal player (engine ysSwapUser; the same rules as the two single moves) */
+function ysSwapOffer(p){ return !!p&&p.ys&&p.team===G.user&&!G.unemp&&ysUpWhy(p,G.user)===YS_FULL_WHY(); }
+function ysSwapPanel(p){ const L=ysSwapCands(p.id);
+  const tip='고른 정식 선수는 육성선수로 내려가고(연봉은 최저 연봉으로, 1군 엔트리에서 빠짐) '+p.name+'은(는) 정식 선수로 등록됩니다. 연봉 1억 원 이하이고 FA·다년계약이 아닌 국내 선수만 고를 수 있습니다. 가치가 낮은 선수부터 보입니다.';
+  const head=`<div class="ysw-h"><b>맞바꿀 정식 선수</b>${hiI(tip)}<span class="ysw-m">${L.length}명</span></div>`;
+  if(!L.length)return `<div class="ysw">${head}<p class="ysw-note bad">맞바꿀 수 있는 정식 선수가 없습니다.</p></div>`;
+  return `<div class="ysw">${head}<div class="ysw-l" role="list">${L.map(q=>`<div class="ysw-r" role="listitem"><span class="ysw-n"><b>${esc(q.name)}</b> <span class="ysw-m">${esc(posLabel(q))} · ${q.age}세 · ${money(q.sal)}${q.e1?' · 1군':''}</span></span><button class="btn small" data-a="ysSwap" data-v="${p.id}:${q.id}">맞바꾸기</button></div>`).join('')}</div></div>`; }
 function entryForm(p){
   const on=entryOn(); let st;
   if(p.ys)st=`<b>육성선수</b> · 정식 로스터(${ROSTER_MAX}명) 밖에서 2군 경기에 나갑니다.`;
@@ -301,9 +308,10 @@ function entryForm(p){
   else { const dw=p.downDay!=null&&G.day-p.downDay<10; const why=p.isP&&rpPlanOf(p.team,p)==='sp2'?'2군 선발 수업 중이라 보직을 바꿔야 등록 가능':p.susp>G.day?`출장 정지 중 · ${dmd(Math.max(p.susp,dw?p.downDay+10:0))}부터 등록 가능`:dw?dmd(p.downDay+10)+'부터 재등록 가능':p.downDay!=null&&canUp(p)?'재등록 가능':''; st=`<b>2군</b>${p.downDay!=null?` · ${dmd(p.downDay)} 말소`:''}${why?' · '+why:''}`; } /* 콜업이 잠긴 이유를 같이(검수 11-08). 출장 정지도 버튼과 같은 기준으로, 해제일까지(검수 11-09zi) */
   const btns=[];
   if(on&&!p.ys)btns.push(p.e1?`<button class="btn small" data-a="reqDown" data-v="${p.id}">2군 말소 요청</button>`:`<button class="btn small" data-a="reqUp" data-v="${p.id}" ${canUp(p)?'':'disabled'}>1군 콜업 요청</button>`);
-  if(p.ys)btns.push(`<button class="btn small" data-a="fromYS" data-v="${p.id}">정식 선수로 등록</button>`);
+  const swp=p.ys&&ysSwapOffer(p);
+  if(p.ys)btns.push(swp?`<button class="btn small" data-a="ysSwapPick" data-v="${p.id}" aria-expanded="${UI.ysSwapFor===p.id}">맞바꿀 정식 선수 고르기</button>`:`<button class="btn small" data-a="fromYS" data-v="${p.id}">정식 선수로 등록</button>`);
   else if(!p.foreign&&!p.faC&&p.sal<=100)btns.push(`<button class="btn small" data-a="toYS" data-v="${p.id}">육성선수로 전환</button>`);
-  return `<section class="card"><span class="eyebrow">엔트리</span><p class="small">${st}</p><div class="row">${btns.join('')}</div>${UI.entMsg&&UI.entMsg.id===p.id?`<div class="note">${esc(UI.entMsg.t)}</div>`:''}<p class="small muted">1군 엔트리 ${entryLimit()}명은 감독이 관리합니다. ${hiI('콜업·말소 요청은 감독 성향과 관계에 따라 거절될 수 있습니다. 말소 후 10일이 지나야 다시 콜업할 수 있습니다. 육성선수 정식 등록은 5월 1일~정규시즌 종료일이며, 포스트시즌 신규 등록은 제한됩니다.')}</p></section>`;
+  return `<section class="card"><span class="eyebrow">엔트리</span><p class="small">${st}</p>${swp?`<p class="ysw-note">정식 로스터 ${ROSTER_MAX}명이 꽉 찼습니다. 정식 선수 1명과 맞바꿔 등록할 수 있습니다.</p>`:''}<div class="row">${btns.join('')}</div>${swp&&UI.ysSwapFor===p.id?ysSwapPanel(p):''}${UI.entMsg&&UI.entMsg.id===p.id?`<div class="note">${esc(UI.entMsg.t)}</div>`:''}<p class="small muted">1군 엔트리 ${entryLimit()}명은 감독이 관리합니다. ${hiI('콜업·말소 요청은 감독 성향과 관계에 따라 거절될 수 있습니다. 말소 후 10일이 지나야 다시 콜업할 수 있습니다. 육성선수 정식 등록은 5월 1일~정규시즌 종료일이며, 포스트시즌 신규 등록은 제한됩니다.')}</p></section>`;
 }
 function growthCard(p){
   if(p.prospect||p.team!==G.user||!p.oh||!p.oh.length)return '';

@@ -116,18 +116,23 @@ function psEndWhy(round,res,ties,hi){ if(!res||!/^(cs|dw)/.test(round)||res[0]!=
 function psL2Losers(res){ const L=o=>Object.keys(o).filter(k=>res[k]).map(k=>res[k][1]); return {cs2Lose:L(PS_L2LAST),cs1Lose:L(PS_L2FIRST)}; }
 function psDvSeeds(st,i){ const L=st.filter(x=>lg2Of(x.tid)===i), w=[0,1].map(d=>L.find(x=>lg2Div(x.tid)===d)).filter(Boolean), W=w.map(x=>x.tid), wc=L.filter(x=>!W.includes(x.tid)).slice(0,2).map(x=>x.tid);
   return [...L.filter(x=>W.includes(x.tid)).map(x=>x.tid),...wc]; }
+/* QC 12-17: Korean Series game 1 home between the two league champions = the better regular-season record as it stands after the league tie games
+   (P.order rows carry the updated records), equal win pct by the standings tiebreak (head-to-head, runs against each other, last season's order) */
+function psKsPair(P,a,b){ const O=P.order||[], ra=O.find(x=>x.tid===a), rb=O.find(x=>x.tid===b);
+  if(!ra||!rb){ const o=O.map(x=>x.tid), ia=o.indexOf(a), ib=o.indexOf(b); return ia<=ib||ib<0?['ks',a,b]:['ks',b,a]; }
+  const hi=standingsSort([ra,rb],[])[0].tid; return hi===a?['ks',a,b]:['ks',b,a]; }
 function psLg2Next(P,rd,done){ const W=k=>P.res[k]&&P.res[k][0], S=P.seedsL;
   if(P.dv){ const lc=i=>{ const a=W(i?'dw3':'dw1'), b=W(i?'dw4':'dw2'), s=S[i]; return s.indexOf(a)<=s.indexOf(b)?[a,b]:[b,a]; };
-    if(rd==='dw1')return ['dw2',S[0][1],S[0][2]]; if(rd==='dw2')return ['dw3',S[1][0],S[1][3]]; if(rd==='dw3')return ['dw4',S[1][1],S[1][2]]; if(rd==='dw4')return ['lc0',...lc(0)]; if(rd==='lc0')return ['lc1',...lc(1)]; if(rd==='lc1'){ const a=W('lc0'), b=done[0], o=(P.order||[]).map(x=>x.tid), ia=o.indexOf(a), ib=o.indexOf(b); return ia<=ib||ib<0?['ks',a,b]:['ks',b,a]; } return null; }
+    if(rd==='dw1')return ['dw2',S[0][1],S[0][2]]; if(rd==='dw2')return ['dw3',S[1][0],S[1][3]]; if(rd==='dw3')return ['dw4',S[1][1],S[1][2]]; if(rd==='dw4')return ['lc0',...lc(0)]; if(rd==='lc0')return ['lc1',...lc(1)]; if(rd==='lc1')return psKsPair(P,W('lc0'),done[0]); return null; }
   if(rd==='cs1')return ['cs1b',S[1][1],S[1][2]]; if(rd==='cs1b')return ['cs2',S[0][0],W('cs1')]; if(rd==='cs2')return ['cs2b',S[1][0],W('cs1b')];
-  if(rd==='cs2b'){ const a=W('cs2'), b=done[0], o=(P.order||[]).map(x=>x.tid), ia=o.indexOf(a), ib=o.indexOf(b); return ia<=ib||ib<0?['ks',a,b]:['ks',b,a]; } return null; }
+  if(rd==='cs2b')return psKsPair(P,W('cs2'),done[0]); return null; }
 /* two leagues: tie games for a league's 1st/3rd place before the climax series (same flow as the single league's regularPostseasonStart) */
 function psLg2TieStart(st,q){ const day=Math.max(G.day,G.cal.end+1); regularTieNotice(st,q,day); stop('일정','정규 일정이 끝났습니다. 리그별 순위 결정전을 치른 뒤 클라이맥스 시리즈 대진을 확정합니다.');
   const upg=[...new Set(q.flatMap(x=>[x[1],x[2]]))], P=G.ps={y:G.year,names:psNameSnapshot(G.year),seeds:[],order:st,res:{},done:false,upg,tbq:q.slice(),regularTieOrder:true,lg2Pend:1};
   for(const tid of upg)try{ entryUpgrade(tid,playersOf(tid).filter(canUp),'포스트시즌 최정예'); }catch(e){}
   for(const t of G.teams)try{ entryManage(t.id,false,true); }catch(e){}
   const x=P.tbq.shift(); P.round='tb'; P.tbPos=x[0]; P.cur=regularTieSeries(st,x,day); }
-function psLg2Start(st,prev,day0){ const L=[0,1].map(i=>st.filter(x=>lg2Of(x.tid)===i)), dv=typeof lg2DivOn==='function'&&lg2DivOn(), top=dv?[0,1].map(i=>psDvSeeds(st,i)):L.map(x=>x.slice(0,3).map(y=>y.tid)), my=G.unemp?null:lg2Of(G.user);
+function psLg2Start(st,prev,day0){ const L=[0,1].map(i=>st.filter(x=>lg2Of(x.tid)===i)), dv=typeof lg2DivOn==='function'&&lg2DivOn(), top=regularSeedLists(st), my=G.unemp?null:lg2Of(G.user);
   stop('일정',`정규시즌이 끝났습니다.${my!=null?` 우리 구단 ${lg2Name(my)} ${tieRank(L[my],G.user)}위.`:''} ${lg2Name(0)} 1위 ${tname(top[0][0])}, ${lg2Name(1)} 1위 ${tname(top[1][0])}.`);
   const P=G.ps={y:G.year,names:psNameSnapshot(G.year),lg2:1,lgN:[lg2Name(0),lg2Name(1)],seedsL:top,seeds:[top[0][0],top[1][0],top[0][1],top[1][1],top[0][2],top[1][2],...(dv?[top[0][3],top[1][3]]:[])],order:st,res:{},round:dv?'dw1':'cs1',done:false,tbq:[],...(dv?{dv:1}:{}),...(prev?{tbRes:prev.tbRes,days:prev.days,regularTiePlayed:prev.regularTiePlayed}:{})};
   P.upg=[]; for(const x of P.seeds){ P.upg.push(x); try{ entryUpgrade(x,playersOf(x).filter(canUp),'포스트시즌 최정예'); }catch(e){} }

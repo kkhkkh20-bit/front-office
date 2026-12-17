@@ -513,6 +513,15 @@ function postCapTxt(X){ return X&&X.amt>0?`포스팅 신청 선수 연봉(${X.na
    is recorded so a failed posting exempts the returning player's share (postCapBack). Off during the world build. No RNG */
 function postCapMark(tid,pid,s){ if(WORLD_BUILD>0)return; const X=postCapOut(tid,s); if(X.amt>0)(G.capPostX=G.capPostX||[]).push({tid,s:X.s,pid,pend:X.list}); }
 function postCapNote(cc,X){ if(cc&&X.amt>0){ cc.postOut=X.amt; cc.postTxt=postCapTxt(X); if(cc.msg)cc.msg+=' '+cc.postTxt; } return cc; }
+/* 12-17 (cafe 스탱): next-season top 40 for an in-season extension. A confirmed pending FA (faUpcoming with sure: the FA screen's
+   "올겨울 FA가 될 우리 선수", the roster's FA 예정 mark) is off next season's books unless already re-signed (extNext); bringing one back
+   goes through the FA re-sign approval then. except: the player being extended. Same for every club. No RNG, off in world build */
+function faCapOut(tid,s,except){ const L=WORLD_BUILD>0||!(s>G.year)?[]:domPayNext(tid,s).filter(p=>{ if(p.id===except||p.extNext)return false; let u=null; try{ u=faUpcoming(p)[0]; }catch(e){} return !!u&&u.sure!==false; });
+  return {s,ids:new Set(L.map(p=>p.id)),n:L.length,amt:sum(L.map(p=>Math.round(salNext(p)+capBAt(p,s))))}; }
+/* tot: the extended player at the new charge only. before: the same roster with him at his current next-season amount (a cheaper deal stays a cut, a raise is checked by its increase) */
+function extCapPay(tid,pid,amt,s,bids){ const X=faCapOut(tid,s,pid), sk=X.ids.size?X.ids:null;
+  return {tot:capPayWith(tid,pid,amt,s,sk,bids).tot,before:capPayWith(tid,null,null,s,sk,bids).tot,X}; }
+function faCapNote(cc,X){ if(cc&&X&&X.n>0){ cc.faOut=X.amt; cc.faTxt=`올 시즌 뒤 FA 예정 선수 ${X.n}명(연봉 ${money(X.amt)})은 다음 시즌 산정에서 뺐습니다.`; if(cc.msg)cc.msg+=' '+cc.faTxt; } return cc; }
 /* 포스팅이 무산돼 돌아온 선수 몫의 상한 초과 면제: 그 선수를 뺀 결재로 선수를 데려온 구단, 그 시즌만 */
 function capPostAllow(tid,y){ return sum((G.capPostA||[]).filter(a=>a.tid===tid&&a.s===y).map(a=>a.amt||0)); }
 /* 프랜차이즈 예외(KBO판 '래리 버드 룰', 2025-09 이사회 의결, 2026시즌부터): 구단마다 해마다 1명, 그 구단 소속으로 7시즌 이상 등록한 국내 선수를 예외 선수로 지정하면
