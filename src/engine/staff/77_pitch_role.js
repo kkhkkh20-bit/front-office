@@ -105,6 +105,7 @@ function rpNow(p){ if(!p.isP)return ''; if(rpPlanOf(p.team,p)==='sp2')return '2�
 function proleSet(pid,k){ const p=G.players[pid]; if(!p||p.team!==G.user||!p.isP||G.unemp)return '우리 투수만 정할 수 있습니다.'; if(!PROLE[k])return ''; if(p.joinY>G.year)return `${p.name}은(는) ${p.joinY}년 합류 예정이라 아직 보직을 정할 수 없습니다.`; /* 훈련·포지션 전환과 같게(검수 11-06) */ G.prole=G.prole||{};
   if(k==='auto'){ delete G.prole[pid]; return `${p.name}의 보직을 감독에게 맡겼습니다.`; }
   if(k==='sp2'&&p.age>27)return '2군 선발 수업은 27세 이하만 요청할 수 있습니다.';
+  if(k==='sp2'&&p.e1){ const lw=psEntryLockWhy(G.user,p,false); if(lw)return `${p.name}은(는) 지금 1군 엔트리에 있어 2군 선발 수업을 시작할 수 없습니다. ${lw}`; } /* devplan QC 12-17: sp2 demotes at once, so the mid-series entry lock (03_depth) applies; checked before the manager's answer */
   const m=G.mgr[G.user]; const cur=G.prole[pid]; if(cur&&cur.k===k)return '';
   { const x=G.proleNo&&G.proleNo[pid]; const u=x&&(typeof x==='object'?x.u:x); if(u>G.day&&!(typeof x==='object'&&m&&x.mid!==m.id))return `${m?m.name+' 감독':'감독'}이 얼마 전 거절했습니다. ${dmd(u)}부터 다시 요청할 수 있습니다.`; } /* 거절한 감독이 바뀌었으면 새 감독이 다시 검토 */
   const view=m&&!m.interim?rpMgrView(p):null; const same=!view||view.k===k;

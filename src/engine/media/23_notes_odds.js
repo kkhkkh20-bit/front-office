@@ -148,9 +148,9 @@ function playoffOddsScore(homeWon,rnd){ const low=Math.floor(-Math.log(1-rnd())*
 const poWinP=(home,away)=>home*(1-away)/(home*(1-away)+away*(1-home))+.015;
 function playoffOdds(){
   if(period()!=='season')return null; const teams=seaTeams(), ids=new Set(teams.map(t=>t.id)); if(!teams.length)return null; /* 내년 참가 구단은 올해 계산에 넣지 않는다(검수 11-18 #709~730) */ const y=G.sea.y??G.year, rec=[]; for(const t of teams)rec[t.id]=G.sea.rec[t.id]||{w:0,l:0,t:0};
-  const rem=(G.makeup||[]).filter(x=>x.y===y).map(x=>[x.h,x.a]); for(const d in G.cal.sched){ if(+d>G.day)for(const m of G.cal.sched[d])rem.push([m[0],m[1]]); } /* 연기 경기도 남은 경기(검수 11-09k) */ for(let i=rem.length-1;i>=0;i--){ const [h,a]=rem[i]; if(h===a||!ids.has(h)||!ids.has(a))rem.splice(i,1); }
+  const rem=(G.makeup||[]).filter(x=>x.y===y).map(x=>[x.h,x.a]); for(const x of G.suspG||[])if(x.y===y)rem.push([x.h,x.a]); /* QC 12-17: a suspended game still to resume is a game left (93b_incidents) */ for(const d in G.cal.sched){ if(+d>G.day)for(const m of G.cal.sched[d])rem.push([m[0],m[1]]); } /* 연기 경기도 남은 경기(검수 11-09k) */ for(let i=rem.length-1;i>=0;i--){ const [h,a]=rem[i]; if(h===a||!ids.has(h)||!ids.has(a))rem.splice(i,1); }
   const n=G.teams.length, H0=G.teams.map(()=>new Array(n).fill(0)), L0=H0.map(r=>r.slice()), R0=H0.map(r=>r.slice()), prev=(G.last&&G.last.order)||[]; for(const t of teams){ for(const x of ((G.sea.tl||[])[t.id]||[])){ if(!ids.has(x[4])||x[4]===t.id)continue; if(x[0]>0)H0[t.id][x[4]]++; else if(x[0]<0)L0[t.id][x[4]]++; R0[t.id][x[4]]+=x[1]||0; } }
-  const split=typeof lg2Split==='function'&&lg2Split(y), dv=split&&lg2DivOn(y); /* two leagues (plan stage 1): berths are counted per league (top 3, with divisions the 4 seeds), first = league 1st; league and division membership is cache input */
+  const split=typeof lg2Split==='function'&&lg2Split(y), dv=split&&lg2DivOn(y); const pools=standingsPools(), tieGroups=regularTieGroups(teams.map(t=>t.id)); /* QC 12-17: the same pools and tie places the real standings and scheduler use */ /* two leagues (plan stage 1): berths are counted per league (top 3, with divisions the 4 seeds), first = league 1st; league and division membership is cache input */
   const k=JSON.stringify([G.year,G.day,y,teams.map(t=>[t.id,rec[t.id].w,rec[t.id].l,rec[t.id].t||0,t.expW??.5,((G.sea.tl||[])[t.id]||[]).map(x=>[x[0],x[1],x[4]])]),rem,prev,split?teams.map(t=>[lg2Of(t.id),dv?lg2Div(t.id):0]):0]); if(_poC.k===k&&_poC.g===G)return _poC.v; /* 맞대결 득점·전년 순위·남은 대진·참가 구단도 캐시 입력(검수 11-18 #552·#709~730) */
   if(sum(teams.map(t=>rec[t.id].w+rec[t.id].l+(rec[t.id].t||0)))/teams.length<20){ _poC={k,v:null,g:G}; return null; } /* 20경기 전에는 확률을 내지 않는다(무승부도 치른 경기, 검수 11-06) */
   const str0=[]; for(const t of teams){ const r=rec[t.id]; str0[t.id]=(r.w+(t.expW??.5)*60)/(r.w+r.l+60); }
@@ -158,11 +158,10 @@ function playoffOdds(){
   const w0=[], l0=[]; for(const t of teams){ w0[t.id]=rec[t.id].w; l0[t.id]=rec[t.id].l; }
   for(let s=0;s<N;s++){ const w=w0.slice(), l=l0.slice(), H=H0.map(r=>r.slice()), L=L0.map(r=>r.slice()), R=R0.map(r=>r.slice()), scoreRnd=mulberry((G.day*7919+G.year)^Math.imul(s+1,0x9E3779B1)); const str=str0.map(x=>clamp(x+(rnd()+rnd()+rnd()-1.5)*.06,.25,.75)); /* 팀 실력 자체의 불확실성 */
     for(const [h,a] of rem){ const homeWon=rnd()<poWinP(str[h],str[a]), score=playoffOddsScore(homeWon,scoreRnd); if(homeWon){w[h]++;l[a]++;H[h][a]++;L[a][h]++;} else {w[a]++;l[h]++;H[a][h]++;L[h][a]++;} R[h][a]+=score[0]; R[a][h]+=score[1]; }
-    const pc=i=>w[i]+l[i]?w[i]/(w[i]+l[i]):.5; const ord=seasonStandingsOrder(teams.map(t=>({tid:t.id,w:w[t.id],l:l[t.id]})),H,L,R,prev).map(x=>x.tid); /* 모의 최종 승률 묶음의 상대 전적 → 그 묶음 상대 득점 → 전년 순위: 실제 순위와 공용 비교(검수 11-18 #552) */
-    const eq=(a,b)=>a!=null&&b!=null&&Math.abs(pc(a)-pc(b))<1e-12; if(!split)for(const i of [0,4])if(eq(ord[i],ord[i+1])&&!eq(ord[i-1],ord[i])&&!eq(ord[i+1],ord[i+2])&&rnd()>=poWinP(str[ord[i]],str[ord[i+1]]))[ord[i],ord[i+1]]=[ord[i+1],ord[i]]; /* 두 팀 동률은 결정전 한 경기: 같은 전력 모형으로, 맞대결 우위로 앞선 팀이 홈(검수 11-18 #709~730) */ /* 동률은 팀마다 한 번 뽑은 값으로 가른다(정렬 중 난수 비교는 한쪽으로 치우쳤다, 검수 11-06) */
-    if(split){ for(const g of [0,1]){ const Lg=ord.filter(t=>lg2Of(t)===g); if(!Lg.length)continue; if(!dv)for(const i of [0,2])if(eq(Lg[i],Lg[i+1])&&!eq(Lg[i-1],Lg[i])&&!eq(Lg[i+1],Lg[i+2])&&rnd()>=poWinP(str[Lg[i]],str[Lg[i+1]]))[Lg[i],Lg[i+1]]=[Lg[i+1],Lg[i]]; /* league 1st / 3rd two-club tie: one tie game (lg2TieGroups); with divisions none */
-        for(const t of dv?psDvSeeds(Lg.map(t=>({tid:t})),g):Lg.slice(0,3))top5[t]++; first[Lg[0]]++; } continue; }
-    for(let i=0;i<Math.min(5,ord.length);i++)top5[ord[i]]++; first[ord[0]]++; }
+    const ord=standingsGrouped(seasonStandingsOrder(teams.map(t=>({tid:t.id,w:w[t.id],l:l[t.id]})),H,L,R,prev),H,L,R,prev,null,pools); /* 모의 최종 승률 묶음의 상대 전적 → 그 묶음 상대 득점 → 전년 순위: 실제 순위와 공용 비교(검수 11-18 #552). 양대 리그는 리그 안 클럽끼리만(QC 12-17) */
+    const h2h=(a,b)=>H[a][b]+L[a][b]?H[a][b]/(H[a][b]+L[a][b]):.5;
+    const fin=regularTieResolve(ord,(hi,lo)=>rnd()<poWinP(str[hi],str[lo])?hi:lo,h2h,tieGroups); /* QC 12-17: the very tie games the scheduler would play (regularTiePlan: a 1st / last-place tie between the two clubs on either side of the line, also inside a three-club tie), home by head-to-head, same strength model */
+    fin.seeds.forEach(S=>{ for(const t of S)top5[t]++; if(S.length)first[S[0]]++; }); }
   const v=teams.map(t=>({tid:t.id,ps:top5[t.id]/N,first:first[t.id]/N,str:str0[t.id]})); _poC={k,v,g:G}; return v; } /* g: 다른 세이브의 확률을 쓰지 않게(검수 11-08) */
 
 /* ===== 기록으로 보는 메모(능력치가 아니라 눈에 보이는 성적 기준) ===== */

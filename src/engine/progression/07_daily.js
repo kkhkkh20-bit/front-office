@@ -418,8 +418,22 @@ function seasonStandingsOrder(rows,heads,losses,runs,prev=[],prepare){ const pct
     const gr=x=>{ let r=0; for(const id of ids)if(id!==x.tid)r+=(runs[x.tid]||[])[id]||0; return r; }; /* KBO: 상대 경기 다득점(맞대결에서 낸 점수, 검수 11-08) */
     out.push(...grp.sort((a,b)=>(gp(b)-gp(a))||(gr(b)-gr(a))||(pr(a.tid)-pr(b.tid))||(a.tid-b.tid))); i=j; }
   return out; }
-function standingsNow(){
-  const r=G.sea.rec, heads=[], losses=[], runs=[];
+/* Pools ranked among their own clubs (QC 12-17): with two leagues each league (a league's tiebreak never reads the other league's clubs), else the calendar's postseasonGroups. Single league: none */
+function standingsPools(){ if(typeof lg2Split==='function'&&lg2Split())return [0,1].map(i=>({teams:lg2Teams(i).map(t=>t.id)})); return WORLD_BUILD?[]:G.cal?.postseasonGroups||[]; }
+/* Re-sort each pool's clubs by their own pool order in the slots they already hold in the overall order (the combined table keeps each league's own order) */
+function standingsGrouped(ordered,heads,losses,runs,prev,prepare,pools){
+  for(const group of pools||[]){
+    const teams=new Set(group.teams);
+    const inGroup=ordered.filter(o=>teams.has(o.tid));
+    const sorted=seasonStandingsOrder(inGroup,heads,losses,runs,prev,prepare);
+    let i=0;
+    for(let j=0;j<ordered.length;j++)if(teams.has(ordered[j].tid))ordered[j]=sorted[i++];
+  }
+  return ordered;
+}
+/* Official standings order of rows {tid,w,l,t} from this season's game logs */
+function standingsSort(rows,pools){
+  const heads=[], losses=[], runs=[];
   // Only tied clubs need their game logs. Reuse the same rows for group standings.
   function headToHead(tid){
     if(heads[tid])return;
@@ -431,16 +445,12 @@ function standingsNow(){
       scored[opp]=(scored[opp]||0)+(x[1]||0);
     }
   }
-  const rows=seaTeams().map(t=>({tid:t.id,w:r[t.id].w,l:r[t.id].l,t:r[t.id].t||0}));
-  const prev=G.last?.order||[], ordered=seasonStandingsOrder(rows,heads,losses,runs,prev,headToHead);
-  if(!WORLD_BUILD)for(const group of G.cal?.postseasonGroups||[]){
-    const teams=new Set(group.teams);
-    const inGroup=ordered.filter(o=>teams.has(o.tid));
-    const sorted=seasonStandingsOrder(inGroup,heads,losses,runs,prev,headToHead);
-    let i=0;
-    for(let j=0;j<ordered.length;j++)if(teams.has(ordered[j].tid))ordered[j]=sorted[i++];
-  }
-  return ordered;
+  const prev=G.last?.order||[];
+  return standingsGrouped(seasonStandingsOrder(rows,heads,losses,runs,prev,headToHead),heads,losses,runs,prev,headToHead,pools);
+}
+function standingsNow(){
+  const r=G.sea.rec;
+  return standingsSort(seaTeams().map(t=>({tid:t.id,w:r[t.id].w,l:r[t.id].l,t:r[t.id].t||0})),standingsPools());
 } /* 실제 순위와 진출 확률이 같은 동률 규칙을 쓴다(검수 11-18 #552). 11월 신생 구단은 다음 시즌부터(검수 11-17 #161) */
 const pctEq=(a,b)=>Math.abs(a.w/Math.max(1,a.w+a.l)-b.w/Math.max(1,b.w+b.l))<1e-12;
 
