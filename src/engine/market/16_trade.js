@@ -526,7 +526,7 @@ function evalTrade0(tid,give,get,cash,pk,actorTid,relOv){ const actor=actorTid??
 /* FA 신청을 앞둔 선수: 시즌 결산 뒤 FA 공시(스토브리그 시작) 전까지는 트레이드할 수 없다. 데려가도 곧 FA로 나가는 선수를 지명권·유망주와 바꾸던 허점(커뮤니티 11-12) */
 let _faLk={k:null,s:null};
 /* FA로 계약한 선수는 다음 시즌 개막 전까지 트레이드할 수 없다(계약금 크게·연봉 작게 맺고 바로 넘기는 세탁 방지, 공략 방지). 우리·AI 같은 규칙 */
-function faSignLock(p){ let y=p&&p.faTrY; if(p&&y==null&&!WORLD_BUILD){ const S=faSignOf(p); if(S&&S.t===p.team)y=S.y+1; } if(y==null||p.team==null)return false; return G.year<y||(G.year===y&&!!G.cal&&G.day<G.cal.open); } /* 12-17: an FA contract signed this winter with this club and no faTrY (start-world contracts: newGame writes lastFA, not faTrY) is locked the same way, derived from faSignOf (16b); never while the world is built */
+function faSignLock(p){ const y=p&&p.faTrY; if(y==null||p.team==null)return false; return G.year<y||(G.year===y&&!!G.cal&&G.day<G.cal.open); }
 function faLock(p){ if(faSignLock(p))return true; if(!p||p.team==null||p.foreign||!(G.last&&G.last.y>=G.year)||G.rolled===G.year)return false; /* 한 선수만 현재 계약으로 확인한다. 날짜만 같은 다른 저장이나 당일 연장 합의가 잠금을 공유하지 않는다. */ const k=G.year+':'+G.day; let locked=false; try{ locked=faUpcoming(p).some(x=>x.why!=='svc'||x.sure); }catch(e){} _faLk={k,g:G,s:new Set(locked?[p.id]:[])}; return locked; }
 function faLockMsg(ids){ { const S=ids.map(id=>G.players[id]).filter(faSignLock); if(S.length)return `${S.map(p=>p.name).join(', ')}: FA로 계약한 선수는 다음 시즌 개막 전까지 트레이드할 수 없습니다.`; } const L=ids.map(id=>G.players[id]).filter(faLock); return L.length?`${L.map(p=>p.name).join(', ')}: FA 신청을 앞둔 선수는 FA 공시(스토브리그 시작) 전까지 트레이드할 수 없습니다.`:''; }
 /* 상대가 상한 때문에 연봉을 못 받는 이유(절대 한도·긴축) */
