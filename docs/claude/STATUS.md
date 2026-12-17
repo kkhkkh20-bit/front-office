@@ -12,7 +12,7 @@
 
 ## m3d-qc-1217 deployed 26c5aab4
 
-- Cafe 3D: zone panel mirrors on 중계 lens (24_pitch_board cZoneView), foul/whiff cues, fence clamp (scene3d/fence.mjs), cMeetBall, cRecoveryDest. Engine unchanged. Test `12-17 중계 QC`; UI tools/check-cast-qc-1217.cjs.
+- Cafe 3D zone side, foul/whiff, fence, fielding, error throw. Test `12-17 중계 QC`.
 
 ## work
 
