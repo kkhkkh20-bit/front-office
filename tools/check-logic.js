@@ -44689,6 +44689,56 @@ T('[12-17 해외 QC] 복귀 역제안 수락은 보이는 금액 그대로, 포�
   fresh(); r40Week(); G.day=KD(6,10); const e=r40People().find(x=>x.lg==='AAA'&&!r40Free(x)&&x.a<=28&&!(x.m>=150)&&x.t!=='s'); ok(e,'준비 선수'); r40Release(e,'시험'); e.rel.d=G.day-30;
   G.players[e.i]={id:e.i,name:e.n,team:null,ovRecruit:{lg:e.lg,c:e.c,d:G.day,mode:'fa',ct:'{}'}}; let wk=0; while(e.rel&&wk<40){ G.day+=7; wk++; r40SignFree([e]); }
   ok(!e.rel&&e.ct.mi===1,'문의 사본이 있어도 마이너 계약 '+wk+'주'); delete G.players[e.i]; });
+T('[12-17 기록 QC 기대 타율 희생플라이] 희생플라이는 타수가 아니므로 기대 타율·장타율 분자와 리그 기준표에서도 빠지고(타구 속도·발사각은 그대로 셈), 희생플라이가 많아도 기대 타율은 1을 넘지 않는다 · 주 난수 그대로',()=>{ fresh();
+  const y=G.year, bt=Object.values(G.players).filter(q=>!q.isP&&q.team===0), pt=Object.values(G.players).find(q=>q.isP&&q.team===1); const [b,b2]=bt;
+  const orig=G.bxLg; G.bxLg={}; const r0=__rngCalls();
+  try{ const fs={}, bs={}, ball=()=>({ph:[100,30,0,30,0,0,0,0],side:'R'});
+    for(let i=0;i<3;i++)bxPA(fs,bs,b,pt,'OUT',false,false,[],ball(),false,true); /* sacrifice flies */
+    bxPA(fs,bs,b,pt,'1B',false,false,[],ball(),false,false);
+    for(let i=0;i<4;i++)bxPA(fs,bs,b2,pt,'1B',false,false,[],ball(),false,false);
+    const lines={}; lines[b.id]={y,lvl:'1군',pa:4,ab:1,h:1,sf:3}; lines[b2.id]={y,lvl:'1군',pa:4,ab:4,h:4}; lines[pt.id]={y,lvl:'1군',bf:8,sfa:3};
+    bxFlush({pbp:[],S:{h:fs,a:bs}},y,'1군',q=>lines[q.id]||null);
+    const s=bxStats(lines[b.id],false), sp=bxStats(lines[pt.id],true);
+    ok(s&&s.n===4,'희생플라이 타구도 타구 수에 들어감 '+(s&&s.n));
+    ok(s&&s.xba<=1&&Math.abs(s.xba-1)<1e-9&&Math.abs(s.xslg-1)<1e-9,'희생플라이 3개·단타 1개 타자 기대 타율·장타율 1.000 '+(s&&[s.xba,s.xslg]));
+    ok(sp&&sp.xba<=1&&Math.abs(sp.xba-1)<1e-9,'투수 기대 피안타율도 1 이하 '+(sp&&sp.xba));
+    const g=G.bxLg[y]['1군'].g; ok(g[bxCell(100,30)*4]===5&&g[bxCell(100,30)*4+1]===5,'리그 기준표는 희생플라이를 뺀 타구 5개 '+g.slice(bxCell(100,30)*4,bxCell(100,30)*4+2));
+    lines[b.id].qg=[...lines[b.id].qg]; lines[b.id].qg[bxCell(100,30)]+=3; ok(bxStats(lines[b.id],false).xba===1,'예전 줄(격자에 희생플라이 포함)도 1을 넘게 보이지 않음');
+  }finally{ G.bxLg=orig; }
+  ok(__rngCalls()===r0,'주 난수 호출'); });
+T('[12-17 기록 QC 도루 저지 리그 기준] 추적 타구가 없는 경기의 도루 저지도 리그 기준(도루·도루 실패)에 들어가, 포수 기록과 리그 합이 같은 경기에서 나온다',()=>{ fresh();
+  const y=G.year, C=Object.values(G.players).filter(q=>!q.isP&&q.team===0).slice(0,2), P=Object.values(G.players).find(q=>q.isP&&q.team===1);
+  const orig=G.bxLg; G.bxLg={};
+  try{ const lines={}, lineOf=q=>lines[q.id]||(lines[q.id]={y,lvl:'1군'});
+    bxFlush({pbp:[],S:{h:{fd:new Map([[C[0].id,{C:{cs:1}}]])},a:{}}},y,'1군',lineOf); /* no tracked ball in this game */
+    const fs={fd:new Map([[C[1].id,{C:{sb:1}}]])}; bxPA(fs,{},P,P,'1B',false,false,[],{ph:[120,10,0,20,0,0,0,0],side:'R'},false,false);
+    bxFlush({pbp:[],S:{h:fs,a:{}}},y,'1군',lineOf);
+    const T0=G.bxLg[y]['1군']; ok(T0.c[0]===1&&T0.c[1]===1,'리그 도루·도루 실패 [1,1] '+T0.c);
+    ok(Math.abs(dzLgRates(T0,'C').cs-.5)<1e-9,'리그 도루 저지율 50% '+dzLgRates(T0,'C').cs);
+    const d=dzCalc(new Array(DZN).fill(0),'C',y,'1군',{cs:1}); ok(Math.abs(d.cr-BX_CSR*.5)<1e-9,'도루 저지 득점은 50% 기준 '+d.cr);
+  }finally{ G.bxLg=orig; } });
+T('[12-17 기록 QC 포수 OAA] 추적 타구 기회가 없는 포수(도루 시도만 10회)는 OAA 비교 집단에서 빠지고(기록 없음) DRS의 도루 저지 몫은 그대로',()=>{ fresh();
+  const y=G.year, orig=G.bxLg; G.bxLg={[y]:{'1군':{d:{},g:[],a:new Array(9).fill(0),c:[60,40],hardMin:152}}};
+  try{ const h={y,lvl:'1군',pa:200,fd:{C:{g:30,o:240,sb:4,cs:6}}};
+    const v=pctDef(h); ok(v.oaa==null,'기회 0 포수 OAA 기록 없음 '+v.oaa); ok(Number.isFinite(v.drs)&&Math.abs(v.drs-BX_CSR*(6-10*.4))<1e-9,'도루 저지 DRS 그대로 '+v.drs);
+    const h2={y,lvl:'1군',pa:200,dz:{SS:Object.assign(new Array(DZN).fill(0),{0:50,12:40})}}; G.bxLg[y]['1군'].d.SS=Object.assign(new Array(24).fill(0),{0:500,12:400});
+    const v2=pctDef(h2); ok(Number.isFinite(v2.oaa),'기회 40개 이상 야수 OAA는 그대로 '+v2.oaa);
+  }finally{ G.bxLg=orig; } });
+T('[12-17 기록 QC 옛 경기 기록 상대] 상대를 저장하지 않은 옛 경기 줄은 그날 선수가 뛰던 구단(이동 기록)의 일정에서 상대를 찾고, 트레이드 뒤 지금 구단 일정으로 바뀌지 않는다. 알 수 없으면 상대를 비운다',()=>{ fresh();
+  const om=G.moves, otl=G.sea&&G.sea.tl, d1=G.day+3, d2=G.day+10; G.sea=G.sea||{};
+  try{ const tl=[]; for(let t=0;t<10;t++)tl[t]=[]; tl[0].push([1,3,2,1,5,d1,0,0]); tl[2].push([-1,1,4,0,7,d1,0,0]); G.sea.tl=tl;
+    const p={id:987654,isP:false,team:2,mvD:d2,gl:{y:G.year,g:[]}}, r=[d1,4,4,1,1,0,0,0,0,0,0];
+    G.moves=[{pid:p.id,d:d2,y:G.year,from:0,to:2}]; ok(glOpp(p,r)===5,'트레이드 전 경기는 전 구단 상대 '+glOpp(p,r));
+    G.moves=[{pid:p.id,d:d1,y:G.year,from:0,to:2}]; ok(glOpp(p,r)==null,'그날 이동은 알 수 없음 '+glOpp(p,r));
+    G.moves=[]; ok(glOpp(p,r)==null,'이동 기록이 잘려 그날 구단을 모르면 비움 '+glOpp(p,r));
+    delete p.mvD; ok(glOpp(p,r)===7,'이동이 없으면 지금 구단 '+glOpp(p,r));
+    ok(glOpp(p,[d1,4,4,1,1,0,0,0,0,0,0,3])===3,'저장된 상대는 그대로');
+  }finally{ G.moves=om; G.sea.tl=otl; } });
+T('[12-17 기록 QC 옛 투수 경기 자책] 실점이 저장되지 않은 옛 투수 경기 줄은 자책만 "N자책"으로, 실점이 있으면 "N실점(M자책)"',()=>{ fresh();
+  const q=Object.values(G.players).find(x=>x.isP);
+  const a=glText(q,[G.day,9,6,1,1,2,0,1]); ok(a.main==='2이닝 1자책 2피안타 1삼진 1볼넷','옛 줄 '+a.main);
+  const b=glText(q,[G.day,9,6,1,1,2,0,1,3,4,0,0]); ok(b.main==='2이닝 3실점(1자책) 2피안타 1삼진 1볼넷','실점 있는 줄 '+b.main);
+  const c=glText(q,[G.day,9,6,1,1,2,0,2,2,4,0,0]); ok(c.main==='2이닝 2실점 2피안타 1삼진 1볼넷','실점=자책 줄 '+c.main); });
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
