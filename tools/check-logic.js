@@ -43482,6 +43482,31 @@ T('[12-17 대졸 연고] 대학 선수의 1차 지명 연고는 출신 고교 �
   const q=G.players[(G.draftClass||[]).find(id=>G.players[id]&&G.players[id].prospect&&!G.players[id].college&&G.players[id].school&&!G.players[id].hs4School)]; if(q){ const o=terrOrigin(q); ok(o.a===homeArea0(q)&&o.s===homeSchool0(q),'고졸 후보는 그대로'); }
   ok(__rngCalls()===rc,'본 난수 없음');
 });
+T('[12-17 해외 구단] 에디터에서 바꾼 해외 구단 이름이 해외 구단 교류 목록에 그대로 나오고, 고른 로고는 저장·불러오기 뒤에도 남아 배지로 그려진다, 손대지 않은 구단은 그대로, 본 난수 그대로',()=>{ fresh(); G.diff='normal'; const rng=__rngCalls();
+  ok(OCL.length===20&&OCL.every(c=>c.o&&OVL_C[c.o[0]]&&OVL_C[c.o[0]][c.o[1]])&&new Set(OCL.map(c=>c.o.join(':'))).size===20,'교류 구단 20곳이 모두 해외 리그 구단에 연결');
+  ok(JSON.stringify(OCL.map(c=>c.id))==='["sap","sen","nii","tok","utu","shz","nag","kan","osa","hir","mat","fuk","sco","tem","peo","goo","jup","ftm","brd","clw"]','교류 구단 id·순서 그대로');
+  const n0=OCL.map(c=>c.n); ok(OCL.every(c=>c.n===ovlNm(c.o[0],c.o[1])),'처음 이름은 해외 리그 구단 이름');
+  const sap=OCL_BY.sap, [lg,ci]=sap.o, res={errors:[]}, z={clubs:{},players:[],stats:[]};
+  rsWorldClubs([{o:{리그:lg,'구단 번호':ci+1,구단명:'홋카이도 노던베어스'},line:'2행'}],res,z); ok(!res.errors.length&&res.aliasN===1,'로스터 해외구단 이름 바꾸기 '+JSON.stringify(res)); G.rsIntl=z;
+  ok(ovlNm(lg,ci)==='홋카이도 노던베어스'&&sap.n==='홋카이도 노던베어스'&&OCL_BY.sap.n==='홋카이도 노던베어스','교류 목록 이름이 바꾼 이름 '+sap.n);
+  ok(OCL.filter(c=>c.c==='jp').map(c=>c.n).includes('홋카이도 노던베어스')&&sprcOppName({k:'npb2',cid:'sap'})==='홋카이도 노던베어스 2군','교류 목록·연습경기 상대도 바꾼 이름');
+  ok(OCL.every((c,i)=>c.id==='sap'||c.n===n0[i]),'다른 교류 구단 이름 그대로');
+  G=JSON.parse(JSON.stringify(G)); ok(OCL_BY.sap.n==='홋카이도 노던베어스','저장·불러오기 뒤에도 바꾼 이름');
+  const pre='const esc=x=>String(x??""),EMB={별:"<g id=star></g>"},BADGE_OV={"NPB:7":{s:"BUILTIN_S7",l:"BUILTIN_L7",col:["#101010","#202020","#303030"]},"NPB:8":{s:"BUILTIN_S8",l:"BUILTIN_L8",col:["#111111","#222222","#333333"]}},kitAustralian=()=>null;';
+  const U=eval('(()=>{'+pre+__w1202Src('src/ui/assets/78a_club_badges.js',['ovColors','clubBadgeImage','ovBadge','ovLogoOf','ovLogoPal','ovLogoCode','ovLogoSrc','SCH_LOGO_C'])+__w1202Src('src/ui/runtime/00_core.js',['logoShieldBody'])+__w1202Src('src/ui/assets/78c_uniform_kits.js',['kitColor'])+'return {ovBadge,ovLogoSrc};})()');
+  const dec=s=>decodeURIComponent(String(s)); ok(U.ovLogoSrc('NPB',7,40)===''&&U.ovBadge('NPB',7,24).includes('BUILTIN_S7')&&!G.ovLogo,'처음엔 기본 배지(필드 없음)');
+  const r1=edrOvlLogo('NPB:7',{emb:'별',c1:'#AA0000',code:'홋카'}); ok(!r1.err&&r1.n===1&&!G.edited,'로고 적용·편집 표시 없음 '+JSON.stringify(r1));
+  ok(edrOvlLogo('NPB:7',{emb:'없는상징'}).err&&edrOvlLogo('NPB:7',{c1:'red'}).err&&edrOvlLogo('NPB:7',{code:'ABCD'}).err&&edrOvlLogo('NPB:7',{img:'http://x/y.png'}).err&&edrOvlLogo('NPB:99',{emb:'별'}).err&&edrOvlLogo('XYZ:1',{emb:'별'}).err&&edrOvlLogo('NPB:07',{emb:'별'}).err,'잘못된 값 거부');
+  ok(edrOvlLogo('NPB:7',{emb:'별'}).n===0,'같은 값은 바뀐 값 없음');
+  G=JSON.parse(JSON.stringify(G)); const Lg=(G.ovLogo||{})['NPB:7']; ok(Lg&&Lg.emb==='별'&&Lg.c1==='#aa0000'&&Lg.code==='홋카','저장·불러오기 뒤에도 로고 '+JSON.stringify(Lg));
+  const b1=dec(U.ovBadge('NPB',7,40)); ok(b1.includes('club-identity')&&b1.includes('#aa0000')&&b1.includes('id=star')&&b1.includes('홋카')&&!b1.includes('BUILTIN'),'배지가 고른 로고 '+b1.slice(0,120));
+  ok(dec(U.ovBadge(sap.o[0],sap.o[1],16)).includes('#aa0000'),'교류 목록 배지도 고른 로고');
+  ok(U.ovLogoSrc('NPB',8,40)===''&&U.ovBadge('NPB',8,24).includes('BUILTIN_S8')&&!('NPB:8' in G.ovLogo),'다른 구단은 원래 배지');
+  edrOvlLogo('NPB:7',{c1:'#00aa00'}); const b2=dec(U.ovBadge('NPB',7,40)); ok(b2.includes('#00aa00')&&!b2.includes('#aa0000'),'색을 바꾸면 배지도 새로 그림');
+  const img='data:image/png;base64,AAAA'; edrOvlLogo('NPB:7',{img}); ok(U.ovBadge('NPB',7,40).includes(img),'올린 이미지가 배지'); edrOvlLogo('NPB:7',{img:null}); ok(!U.ovBadge('NPB',7,40).includes(img)&&!G.ovLogo['NPB:7'].img,'이미지 지우기');
+  const r3=edrOvlLogo('NPB:7',null); ok(!r3.err&&r3.n===1&&!G.ovLogo&&U.ovLogoSrc('NPB',7,40)===''&&U.ovBadge('NPB',7,24).includes('BUILTIN_S7'),'원래 로고로: 필드 삭제');
+  ok(edrOvlList().length===Object.values(OVL_C).reduce((a,x)=>a+x.length,0)&&!G.edited&&(G.editLog||[]).every(x=>x.k==='cosm'),'목록·편집 표시 없음');
+  ok(__rngCalls()===rng,'본 난수 그대로'); });
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
