@@ -8897,8 +8897,11 @@ T('[해외 활성화 11-17] 포스팅 신청 빈도: 빅리그급 스타(국내 
   for(const p of [u,a]){ p.mlb=0; setOvr(p,63); } ok(!postWant(u)&&!postWant(a),'의지 0·능력 63인데 원함(스타 몫이 너무 큼)');
   G.day=KD(11,20); G.rolled=G.year; G.posting=[]; G.evs=[]; const mk=(p,o)=>{ delete p.mil; p.svc=8; p.age=28; p.faC=true; p.ext=true; p.yrs=4; p.cyrs=5; p.faN=0; delete p.lastFA; delete p.postPromise; delete p.postPromiseT; p.joinY=G.year-8; p.mlb=60; setOvr(p,o); return p; };
   const T2=otherT(), s1=mk(domestic(T2).find(q=>!q.foreign&&!q.prospect&&q!==a),66), s0=mk(domestic(T2).find(q=>!q.foreign&&!q.prospect&&q!==a&&q!==s1),58), us=mk(u,66);
-  postingSeason(); ok((G.posting||[]).some(x=>x.pid===s1.id)||s1.postPromise===G.year+1,'비FA 다년계약 중인 AI 구단 스타가 포스팅을 요청하지 않음'); ok(!(G.posting||[]).some(x=>x.pid===s0.id)&&s0.postPromise==null,'능력 58 비FA 다년계약 선수가 요청함(스타만)');
-  ok((G.evs||[]).some(e=>e.k==='post'&&e.data.pid===us.id),'비FA 다년계약 중인 우리 스타의 포스팅 요청이 없음(AI 구단 선수와 다름)'); });
+  /* old: stars asked even under a non-FA multi-year deal (11-17). new (owner 12-17): no demand under a multi-year deal without an open posting clause (61p), stars included; with the clause the old star rule applies */
+  postingSeason(); ok(!(G.posting||[]).some(x=>x.pid===s1.id)&&s1.postPromise==null&&!(G.evs||[]).some(e=>e.k==='post'&&e.data.pid===us.id),'특약 없는 다년계약 중인 스타가 포스팅을 요청함(우리·AI)');
+  for(const p of [s1,s0,us])p.postC={n:1,y:G.year,tid:p.team,sy:G.year}; G.posting=[]; G.evs=[]; postingSeason();
+  ok((G.posting||[]).some(x=>x.pid===s1.id)||s1.postPromise===G.year+1,'특약이 열린 비FA 다년계약 AI 구단 스타가 포스팅을 요청하지 않음'); ok(!(G.posting||[]).some(x=>x.pid===s0.id)&&s0.postPromise==null,'능력 58 비FA 다년계약 선수가 요청함(스타만)');
+  ok((G.evs||[]).some(e=>e.k==='post'&&e.data.pid===us.id),'특약이 열린 비FA 다년계약 우리 스타의 포스팅 요청이 없음(AI 구단 선수와 다름)'); });
 T('[해외 활성화 11-17] 해외파 소식: 주별 기록을 다 더하면 시즌 기록이고, 콜업·올스타·홈런·무실점 소식이 쌓이며(40건 한도), 7월 올스타 발표를 시즌 뒤 시상이 따르고, 본게임 난수 순서는 그대로다',()=>{ fresh(); const K=(G.abroad||[]).filter(a=>!a.foreign&&!a.cand&&a.cur&&a.cur.y===G.year); ok(K.length>=2,'준비 실패: 시작 해외파 '+K.length);
   for(const a of K){ const L=a.cur, c=ovfCum(a,L,OVF.nw-1e-9); for(const k of ['pa','hr','outs','er','so'])if(L[k]!=null)ok((c[k]||0)+(c.x&&c.x[k]||0)===L[k]+(L.x&&L.x[k]||0),a.name+' '+k+' 합이 시즌 기록과 다름'); let h0=-1; for(let t=0;t<=OVF.nw;t+=1){ const z=ovfCum(a,L,t), s=ovsParts(z).reduce((v,q)=>v+(q.pa||0)+(q.outs||0),0); ok(s>=h0,'누적 기록이 줄어듦'); h0=s; } ok(ovsCurPart(a,1)===L,'시즌 끝 기록이 확정 기록과 다름'); }
   const r0=__rngState(); G.ovsFeed=[]; delete G.ovfD; for(let d=KD(3,20);d<=KD(10,5);d+=7){ G.day=d; ovsFeedWeek(); } ok(__rngState()===r0,'해외파 소식이 본게임 난수를 씀'); ok(G.ovsFeed.length>0&&G.ovsFeed.length<=OVF.keep,'소식 수 '+G.ovsFeed.length); ok(K.every(a=>Math.abs(a.asY)===G.year),'7월 올스타 발표가 안 됨');
@@ -9904,7 +9907,7 @@ T('[계약 2단계] 약속(FA·연장): 선수 가치에 들어가 요구 충족
   faSign(q,[{tid:G.user,...G.fa.offers[q.id]}]); ok(q.team===G.user,'준비 실패: 계약 안 됨'); ok(q.cprom&&q.cprom.L.length===2&&q.cprom.L.find(x=>x.k==='pt').n===480,'계약한 선수에게 약속이 남지 않음: '+JSON.stringify(q.cprom));
   const e=domestic(G.user).find(x=>canExtend(x)&&!x.lastFA&&(x.svc||0)>=4); ok(e,'준비 실패: 연장 대상 없음'); const E=termsDemand(e,'ext',{annual:500,years:4}); ok(E.pv&&E.pv.rl===.02,'연장 요구에 역할 약속 가치가 없음');
   ok(termsVal({...E,role:0},E)>termsVal(E,E),'연장 역할 약속이 가치를 올리지 않음');
-  termsApply(e,{...E,role:0,pm:{po:3}},'ext',G.year); ok(e.postPromise===G.year+2&&e.postPromiseT===G.user&&e.roleProm,'연장 포스팅·역할 약속이 반영되지 않음: '+e.postPromise);
+  termsApply(e,{...E,role:0,pm:{po:2}},'ext',G.year); ok(e.postC&&e.postC.y===G.year+1&&e.postC.n===2&&e.postC.tid===G.user&&e.roleProm,'연장 포스팅 특약·역할 약속이 반영되지 않음: '+JSON.stringify(e.postC)); /* 12-17: clause object (61p); a 4-year deal takes a clause up to its 2nd year (was po 3 -> postPromise) */
   tradeTerms(q); ok(!q.cprom,'트레이드하면 약속이 끝나야 함'); });
 T('[계약 2단계] 약속 확인(시즌 결산): 지키면 기분·친분·기억이 오르고, 어기면 떨어지며 기분이 바닥이면 트레이드를 요청한다',()=>{ fresh(); const A=agInit(); const ag=A.find(a=>a.size==='mid'&&a.act!==false); ag.rels={}; ag.mem={};
   const mk=(pos,mor)=>{ const p=newPlayer({isP:false,pos,base:56,pot:58,age:28,team:G.user}); p.agId=ag.id; p.mor=mor; initPers(p); p.pers.amb=15; return p; };
@@ -12203,13 +12206,13 @@ T('[사용자 11-21 치명 실수 경고] 교체할 수 없는 시즌 중 외국
 const cc1121Star=(p,tid)=>{ const A=agInit(); const a=Object.values(A).find(x=>x.act!==false&&x.size==='big'); p.agId=a.id; setOvr(p,66); p.age=31; if(tid!=null)p.team=tid; return p; };
 T('[조항 점검 11-21] 트레이드는 계약 양도: 성과 옵션·거부권·구단 옵션·옵트아웃·포스팅 허용 조항은 새 구단이 잇고 구두 약속만 끝난다 [계약조항]',()=>{ fresh(); const u=G.user, b=otherT(), c=G.teams.find(t=>t.id!==u&&t.id!==b).id, y=ctSeason();
   const [p,q,r]=domestic(u).filter(z=>!z.foreign&&!z.ys&&!milServing(z)); for(const z of [p,q,r]){ z.faC=true; z.ext=true; z.yrs=3; z.ctT=u; delete z.extNext; }
-  p.opt={a:300,from:y,until:y+2,c:'b'}; p.ntc=y+2; p.ntcOk={tid:b,until:G.day+5}; p.cOpt={y:1,a:p.sal,at:y+2,dec:true}; p.pOut={y:y+1}; p.roleProm={k:0,t:'B',until:y+1,l:'주전 보장',from:'ext'}; p.cprom={tid:u,ag:null,L:[{k:'pt',c:'pa',n:350,y0:y,y1:y}]}; p.capB={a:200,until:y+2,b:600,pd:-1}; p.postPromise=y+1; p.postPromiseT=u; p.postPromiseC=y+1;
+  p.opt={a:300,from:y,until:y+2,c:'b'}; p.ntc=y+2; p.ntcOk={tid:b,until:G.day+5}; p.cOpt={y:1,a:p.sal,at:y+2,dec:true}; p.pOut={y:y+1}; p.roleProm={k:0,t:'B',until:y+1,l:'주전 보장',from:'ext'}; p.cprom={tid:u,ag:null,L:[{k:'pt',c:'pa',n:350,y0:y,y1:y}]}; p.capB={a:200,until:y+2,b:600,pd:-1}; p.postC={n:2,y:y+1,tid:u,sy:y}; /* 12-17: clause object (61p), was postPromise/postPromiseC=y+1 */
   q.postPromise=y+1; q.postPromiseT=u; /* 구두 포스팅 약속(조항 아님) */ r.extNext={annual:900,years:3,terms:{annual:900,years:3,opt:500,ntc:true,role:0,bonus:0}};
-  ok(termsKeepTxt(p).includes('트레이드 거부권')&&termsKeepTxt(p).includes('포스팅 허용')&&termsLostTxt(p).includes('역할 약속')&&!termsLostTxt(p).includes('거부권'),'트레이드 화면 안내가 승계 규칙과 다름: '+termsKeepTxt(p)+' / '+termsLostTxt(p));
+  ok(termsKeepTxt(p).includes('트레이드 거부권')&&termsKeepTxt(p).includes('포스팅 특약')&&termsLostTxt(p).includes('역할 약속')&&!termsLostTxt(p).includes('거부권'),'트레이드 화면 안내가 승계 규칙과 다름: '+termsKeepTxt(p)+' / '+termsLostTxt(p));
   const oe=optEarned; optEarned=()=>false; try{ for(const z of [p,q,r]){ tradeTerms(z,b); z.team=b; mvLog('트레이드',z,u,b); } } finally{ optEarned=oe; }
   ok(ctOn(p),'조항 주인이 새 구단으로 바뀌지 않음'); ok(p.opt&&p.opt.a===300&&p.opt.until===y+2,'성과 옵션이 트레이드로 사라짐'); ok(p.ntc===y+2&&!p.ntcOk&&ntcFor(p,c),'거부권이 새 구단에서 이어지지 않음');
   ok(p.cOpt&&p.cOpt.y===1&&p.cOpt.dec==null,'구단 연장 옵션이 사라지거나 옛 구단 결정이 남음'); ok(p.pOut&&p.pOut.y===y+1,'선수 옵트아웃이 사라짐'); ok(!p.roleProm&&!p.cprom,'구두 약속(역할·출전)이 새 구단에 남음'); ok(!p.capB,'계약금 상한 반영이 선수에게 남음(낸 구단 몫)');
-  ok(p.postPromise===y+1&&p.postPromiseT===b&&postClause(p),'포스팅 허용 조항이 트레이드로 사라짐'); ok(q.postPromise==null,'구두 포스팅 약속이 새 구단에 남음');
+  ok(postClause(p)&&p.postC.y===y+1&&p.postC.tid===b,'포스팅 특약이 트레이드로 사라짐'); ok(q.postPromise==null,'구두 포스팅 약속이 새 구단에 남음');
   ok(r.extNext&&r.extNext.terms&&r.extNext.terms.ntc&&r.extNext.terms.opt===500&&r.extNext.terms.role==null,'다음 시즌 계약 조항이 승계되지 않음: '+JSON.stringify(r.extNext&&r.extNext.terms));
   const s=domestic(b).find(z=>!z.foreign&&z!==p&&z!==q&&z!==r); s.ctT=b; s.ntc=y+1; s.opt={a:100,from:y,until:y,c:'b'}; toFree(s,'점검',0); ok(!s.ntc&&!s.opt,'방출은 계약이 끝나 조항도 끝나야 함'); });
 T('[조항 점검 11-21] AI 구단도 거부권을 요구한 선수와 계약하면 거부권을 준다(FA·비FA 다년, 같은 요구 판정) [계약조항]',()=>{ ffinSetup(); const tid=otherT(), p=cc1121Star(ffinP(G.user)); ok(ntcWant(p,'fa')&&termsDemand(p,'fa',{annual:300,years:3}).ntc,'준비 실패: 거부권 요구 선수');
@@ -12217,14 +12220,16 @@ T('[조항 점검 11-21] AI 구단도 거부권을 요구한 선수와 계약하
   const q=ffinP(G.user); q.team=tid; delete q.agId; ok(!ntcWant(q,'fa'),'준비 실패'); aiNtcGive(q,3); ok(q.ntc==null,'요구하지 않은 선수에게 거부권');
   const e=cc1121Star(domestic(tid).find(z=>!z.foreign&&!z.faC&&z!==p),tid); e.mlb=0; const T0=aiExtTerms(e,t,800,4); ok(T0&&T0.ntc&&T0.annual===800,'AI 비FA 다년에 요구한 거부권이 없음: '+JSON.stringify(T0));
   e.extNext={annual:T0.annual,years:4,terms:T0}; extNextApply(e,ctSeason()+1); ok(ctOn(e)&&e.ntc===ctSeason()+4,'다년계약 시작 때 거부권이 반영되지 않음: '+e.ntc); });
-T('[조항 점검 11-21] 포스팅 허용 조항: 그해 요청은 거절·연기할 수 없고(구두 약속은 가능), AI는 해외 의지 큰 선수에게 같은 값으로 조항을 넣는다 [계약조항][포스팅]',()=>{ const p=pt584Setup(), y=G.year; p.ctT=G.user; p.faC=true; p.ext=true; p.yrs=3; termsApply(p,{years:3,annual:p.sal,bonus:0,opt:0,pm:{po:1}},'ext',y); ok(p.postPromise===y&&postClause(p),'준비 실패: 조항 '+p.postPromise);
-  const e=pt584Request(p,true); ok(EVH.post.can(e,0)==='','허락이 막힘: '+EVH.post.can(e,0)); ok(/거절하거나 미룰 수 없/.test(EVH.post.can(e,1))&&/거절하거나 미룰 수 없/.test(EVH.post.can(e,2)),'조항인데 연기·거절할 수 있음'); const r=evPick(e.id,2); ok(!e.done&&/포스팅 허용 조항/.test(r),'조항인데 거절이 처리됨: '+r);
+/* 12-17 (owner): the clause is a right to ask from its year on (61p). Old: that year's request could be neither refused nor postponed. New: it cannot be postponed; refusing is allowed and breaks the clause (tested in [12-17 포스팅 특약]) */
+T('[조항 점검 11-21 → 12-17] 포스팅 특약: 특약 요청은 미룰 수 없고 거절은 특약 파기(구두 약속은 따로), AI는 해외 의지 큰 선수에게 같은 값으로 특약을 넣는다 [계약조항][포스팅]',()=>{ const p=pt584Setup(), y=G.year; p.ctT=G.user; p.faC=true; p.ext=true; p.yrs=3; termsApply(p,{years:3,annual:p.sal,bonus:0,opt:0,pm:{po:1}},'ext',y); ok(postClauseOpen(p)&&p.postC.y===y,'준비 실패: 특약 '+JSON.stringify(p.postC));
+  const e=pt584Request(p); e.data.cl=1; ok(EVH.post.can(e,0)==='','허락이 막힘: '+EVH.post.can(e,0)); ok(/미룰 수 없/.test(EVH.post.can(e,1)),'특약 요청을 미룰 수 있음'); ok(EVH.post.can(e,2)==='','특약 요청 거절(특약 파기)이 막힘'); const r=evPick(e.id,1); ok(!e.done&&/미룰 수 없/.test(r),'특약인데 미루기가 처리됨: '+r);
   evPick(e.id,0); ok(e.done&&(G.posting||[]).some(x=>x.pid===p.id),'허락이 신청으로 이어지지 않음');
-  const q=pt584Setup(); q.postPromise=y; q.postPromiseT=G.user; const e2=pt584Request(q,true); ok(EVH.post.can(e2,2)==='','구두 약속은 어길 수 있어야 함(대가는 따로)');
-  q.postPromiseC=y; q.mil={until:G.day+100,from:G.day-10}; const w=postApplyWhy(q,G.user); if(w)ok(EVH.post.can(e2,2)==='','신청할 수 없는 해에 다른 답까지 막아 요청이 멈춤: '+w);
-  const tid=otherT(), t=team(tid); t.plan={k:'build'}; const s=domestic(tid).find(z=>!z.foreign&&!z.faC&&!z.ys); delete s.agId; s.svc=5; s.age=27; s.faN=0; delete s.lastFA; delete s.ovsY; delete s.retFrom; s.mlb=75; const V=pmVals(s,'ext'); ok(V.po>=.05,'준비 실패: 해외 의지 '+V.po);
-  const A=aiExtTerms(s,t,1000,4); ok(A&&A.pm&&A.pm.po===2&&A.annual<1000&&A.annual>=round5(1000/(1+V.po))-5,'리빌딩 AI가 해외 의지 큰 선수에게 포스팅 조항으로 값을 낮추지 않음: '+JSON.stringify(A));
-  t.plan={k:'win'}; ok(!aiExtTerms(s,t,1000,4),'우승 도전 AI가 포스팅 조항을 줌'); });
+  const q=pt584Setup(); q.postPromise=y; q.postPromiseT=G.user; const e2=pt584Request(q,true); ok(EVH.post.can(e2,2)===''&&EVH.post.can(e2,1)==='','구두 약속은 미루거나 어길 수 있어야 함(대가는 따로)');
+  q.faC=true; q.ext=true; q.yrs=3; q.ctT=G.user; q.postC={n:1,y,tid:G.user,sy:y}; q.mil={until:G.day+100,from:G.day-10}; const e3=pt584Request(q); e3.data.cl=1; const w=postApplyWhy(q,G.user); if(w)ok(EVH.post.can(e3,1)==='','신청할 수 없는 해에 미루기까지 막아 요청이 멈춤: '+w);
+  const tid=otherT(), t=team(tid); t.plan={k:'build'}; const s=domestic(tid).find(z=>!z.foreign&&!z.faC&&!z.ys); delete s.agId; s.svc=5; s.age=27; s.faN=0; delete s.lastFA; delete s.ovsY; delete s.retFrom; s.mlb=75; ok(postCost(s,4,0).no&&JSON.stringify(postClauseNs(s,4))==='[2]','준비 실패: 해외 의지 '+JSON.stringify(postCost(s,4,0)));
+  /* old: the rebuilding club cut the pay for the clause (pmVals po). new (12-17): the negotiation already priced it (postCost in extJudge/aiExtNeg), so the pay stays */
+  const A=aiExtTerms(s,t,1000,4); ok(A&&A.pm&&A.pm.po===2&&A.annual===1000,'리빌딩 AI가 해외 의지 큰 선수에게 특약을 넣지 않음: '+JSON.stringify(A));
+  t.plan={k:'win'}; ok(aiExtTerms(s,t,1000,4)?.pm?.po===2,'우승 도전 AI가 특약 없이는 거절할 선수에게 특약을 주지 않음'); s.mlb=40; setOvr(s,62); ok(postAmbLv(s)===2&&postCost(s,4,0).c>0&&!postCost(s,4,0).no&&!aiExtTerms(s,t,1000,4),'우승 도전 AI가 웃돈으로 묶을 선수에게 특약을 줌'); });
 T('[카페 11-21 이직 후 우리 선수 잠재력] 다른 구단으로 옮기면 새 구단 선수 잠재력을 우리 선수처럼 추정하고, 떠나보낸 선수는 보관 평가를 쓴다 [이직잠재력]',()=>{fresh();G.day=KD(11,1);myCInit();const U=G.user,V=otherT(),W=G.teams.find(t=>t.id!==U&&t.id!==V).id;
   const Q=Object.values(G.players).find(p=>p.team===U&&!p.foreign&&!p.prospect);ok(Q,'준비: 옛 구단 선수');const q0=scoutReport(Q);Q.team=W;Q.tLog=(Q.tLog||[]).concat({f:U,t:W,d:G.day,y:G.year});scoutDeparture(Q,U,W);ok(scoutReport(Q).historical&&scoutReport(Q).ofp===q0.ofp,'준비: 옛 구단을 떠난 선수 보관 평가');
   const young=Object.values(G.players).filter(p=>p.team===V&&!p.foreign&&!p.prospect&&p.age<=25);ok(young.length>=3,'준비: 새 구단 젊은 선수 '+young.length);
@@ -13054,7 +13059,7 @@ T('[카페 11-25 비FA 다년 유망주] 잠재력 큰 유망주는 10년을 최
   const starSalary=3000; set(s,25,ovr(s),faSvc(s)-1,starSalary); /* The established star already earns a market-level salary. */
   ok(extPotSelf(s)===s.pot&&extParts(s,10).fut===0&&extFloor(s,10)===round5(starSalary*(1-extWill(s,10).w)),'자리 잡은 스타(잠재력=능력)의 10년 보장 할인이 바뀜'); ok(__rngState()===r0,'다년 요구 계산이 난수를 씀');
   delete p.extNg; const ok10=offerExtension(p.id,d10,10); ok(ok10.ok,'성장 몫까지 맞춘 유망주 10년을 거절: '+ok10.st+' '+ok10.msg);
-  const c=relCost(p); ok(c.tot>=Math.round(d10*9*REL_FUT),'유망주 장기계약을 방출해도 남은 보장액이 남지 않음: '+c.tot+'/'+d10); delete s.extNg; const rs=offerExtension(s.id,extFloor(s,10),10); ok(rs.ok,'스타의 10년 보장 할인 하한 제안을 거절(구단주 11-21): '+rs.st+' '+rs.msg); });
+  const c=relCost(p); ok(c.tot>=Math.round(d10*9*REL_FUT),'유망주 장기계약을 방출해도 남은 보장액이 남지 않음: '+c.tot+'/'+d10); delete s.extNg; const sn=postClauseNs(s,10), sf=extFloor(s,10); /* 12-17: a posting-eligible star prices the posting winters a 10-year deal blocks (61p); the clause from the first one isolates the guarantee discount checked here */ const rs=offerExtension(s.id,sf,10,false,sn.length?{years:10,annual:sf,bonus:0,opt:0,role:null,ntc:false,pm:{po:sn[0]}}:null); ok(rs.ok,'스타의 10년 보장 할인 하한 제안을 거절(구단주 11-21): '+rs.st+' '+rs.msg); });
 T('[검토 11-24 선수단 기금] 기금 쓰임새를 정하기 전에 단장이 다른 구단으로 옮기면 옛 구단(AI)이 같은 규칙으로 정해 닫고, 오래 안 닫힌 기금도 시즌 결산에서 닫는다(난수 없음)',()=>{ fresh(); const U=G.user, y=G.year, op=G.teams.find(t=>t.id!==U).id; G.deleg={};
   G.fineF={}; G.fineF[U]={y,fund:600,n:4,tot:{late:4},byM:{},log:[]}; const e=evNew('fineFund','기금','x',FINE_USE.map(([l,fx])=>({l,fx})),{data:{tid:U,y,fund:600,n:4},def:0,exp:7}); ok(!e.done,'준비 실패: 결정이 바로 끝남');
   ok(__src1122('src/engine/career/27_other_gms.js').includes("e.k==='fineFund'")&&__src1122('src/engine/career/27_other_gms.js').includes('fineFundAway('),'이직 처리에서 기금 결정을 넘기지 않음');
@@ -13256,20 +13261,22 @@ T('[조항 감사 11-25] 옵트아웃·구단 연장 옵션: 우리 구단과 AI
     ok(c.team===tid&&c.yrs===2&&c.pOut&&c.pOut.used&&!/옵트아웃/.test(ctText(c)),w+' 옵트아웃 안 한 선수: 계약 유지·조항 사용 처리 '+JSON.stringify({t:c.team,y:c.yrs,o:c.pOut})); }
   ok(G.mail.some(m=>(m.subj||'')===R0[G.user].b.name+' 옵트아웃'),'우리 선수 옵트아웃 알림이 없음'); });
 T('[조항 감사 11-25] 포스팅 허용 조항은 2차 드래프트·웨이버 승계에도 이어지고, 방출하면 끝나며, 미리 맺은 다음 계약의 구두 약속은 이적하면 끝난다 [조항감사1125][계약조항][포스팅]',()=>{ fresh(); const A=G.user, B=otherT(), y=G.year;
-  const [p,q,r]=domestic(A).filter(z=>!z.isP&&!z.ys&&!(z.joinY>y)&&!z.extNext&&!milServing(z)); for(const z of [p,q]){ z.faC=true; z.ext=true; z.yrs=3; termsApply(z,{years:3,annual:z.sal,bonus:0,opt:0,ntc:true,pm:{po:2}},'ext',y); ok(postClause(z)&&z.postPromise===y+1,'준비 실패: 조항'); }
-  termsCarry(p,B); mvLog('2차 드래프트',p,A,B); ok(p.team===B&&ctOn(p)&&hasNtc(p),'2차 드래프트 승계 준비 실패'); ok(postClause(p)&&p.postPromise===y+1&&p.postPromiseT===B,'2차 드래프트로 포스팅 허용 조항이 사라짐: '+JSON.stringify([p.postPromise,p.postPromiseT,p.postPromiseC]));
-  ok(ctClauseTxt(p).includes('포스팅 허용')&&ctClauseTxt(p).includes('트레이드 거부권'),'선수 카드 계약 조항 줄에 조항이 없음: '+ctClauseTxt(p));
-  toFree(q,'점검',0); ok(q.wv&&q.wv.c&&q.wv.c.postC===y+1,'웨이버 기록에 포스팅 허용 조항이 남지 않음'); ok(!postClause(q),'방출했는데 조항이 살아 있음'); q.wv.ok=true; q.wv.cl=[B]; q.wv.end=G.day;
-  const ow=wvWants, ot=tradeOpen; wvWants=()=>false; tradeOpen=()=>true; try{ wvDaily(); } finally{ wvWants=ow; tradeOpen=ot; } ok(q.team===B,'준비 실패: 웨이버 양수 '+q.team); ok(postClause(q)&&q.postPromise===y+1&&q.postPromiseT===B&&hasNtc(q),'웨이버 승계에 포스팅 허용 조항·거부권이 사라짐');
-  const s=domestic(B).find(z=>!z.isP&&!z.ys&&z!==p&&z!==q&&!(z.joinY>y)); s.faC=true; s.ext=true; s.yrs=3; termsApply(s,{years:3,annual:s.sal,bonus:0,opt:0,pm:{po:2}},'ext',y); toFree(s,'점검',0,true); s.team=B; ok(!postClause(s),'방출 뒤 같은 구단에 다시 오면 옛 포스팅 조항이 되살아남');
-  r.extNext={annual:900,years:3,terms:{years:3,annual:900,opt:0,role:0,pm:{pt:2,ptc:'pa',sg:'SP',po:2}}}; ok(termsLostTxt(r).includes('출전·보강 약속')&&termsKeepTxt(r).includes('포스팅 허용'),'트레이드 안내에 다음 계약 약속·조항이 빠짐: '+termsLostTxt(r)+' / '+termsKeepTxt(r));
+  const [p,q,r]=domestic(A).filter(z=>!z.isP&&!z.ys&&!(z.joinY>y)&&!z.extNext&&!milServing(z)); for(const z of [p,q]){ z.faC=true; z.ext=true; z.yrs=4; termsApply(z,{years:4,annual:z.sal,bonus:0,opt:0,ntc:true,pm:{po:2}},'ext',y); ok(postClause(z)&&z.postC.y===y+1,'준비 실패: 조항'); } /* 12-17: clause object (61p); a 2nd-year clause needs a 4-year deal (was 3 years, postPromise) */
+  termsCarry(p,B); mvLog('2차 드래프트',p,A,B); ok(p.team===B&&ctOn(p)&&hasNtc(p),'2차 드래프트 승계 준비 실패'); ok(postClause(p)&&p.postC.y===y+1&&p.postC.tid===B,'2차 드래프트로 포스팅 특약이 사라짐: '+JSON.stringify(p.postC));
+  ok(ctClauseTxt(p).includes('포스팅 특약 (2년차~)')&&ctClauseTxt(p).includes('트레이드 거부권'),'선수 카드 계약 조항 줄에 조항이 없음: '+ctClauseTxt(p));
+  toFree(q,'점검',0); ok(q.wv&&q.wv.c&&q.wv.c.postC&&q.wv.c.postC.y===y+1,'웨이버 기록에 포스팅 특약이 남지 않음'); ok(!postClause(q),'방출했는데 조항이 살아 있음'); q.wv.ok=true; q.wv.cl=[B]; q.wv.end=G.day;
+  const ow=wvWants, ot=tradeOpen; wvWants=()=>false; tradeOpen=()=>true; try{ wvDaily(); } finally{ wvWants=ow; tradeOpen=ot; } ok(q.team===B,'준비 실패: 웨이버 양수 '+q.team); ok(postClause(q)&&q.postC.y===y+1&&q.postC.tid===B&&hasNtc(q),'웨이버 승계에 포스팅 특약·거부권이 사라짐');
+  const s=domestic(B).find(z=>!z.isP&&!z.ys&&z!==p&&z!==q&&!(z.joinY>y)); s.faC=true; s.ext=true; s.yrs=4; termsApply(s,{years:4,annual:s.sal,bonus:0,opt:0,pm:{po:2}},'ext',y); ok(postClause(s),'준비 실패: 조항'); toFree(s,'점검',0,true); s.team=B; ok(!postClause(s),'방출 뒤 같은 구단에 다시 오면 옛 포스팅 조항이 되살아남');
+  r.extNext={annual:900,years:4,terms:{years:4,annual:900,opt:0,role:0,pm:{pt:2,ptc:'pa',sg:'SP',po:2}}}; ok(termsLostTxt(r).includes('출전·보강 약속')&&termsKeepTxt(r).includes('포스팅 특약'),'트레이드 안내에 다음 계약 약속·조항이 빠짐: '+termsLostTxt(r)+' / '+termsKeepTxt(r));
   tradeTerms(r,B); r.team=B; mvLog('트레이드',r,A,B); ok(r.extNext.terms.pm&&r.extNext.terms.pm.po===2&&!r.extNext.terms.pm.pt&&!r.extNext.terms.pm.sg,'트레이드 뒤 다음 계약의 구두 약속이 남거나 포스팅 조항이 사라짐: '+JSON.stringify(r.extNext.terms.pm));
-  extNextApply(r,y+1); ok(!r.cprom&&postClause(r)&&r.postPromiseT===B,'새 구단 계약 시작 때 옛 구단 구두 약속이 생기거나 조항이 없음: '+JSON.stringify(r.cprom)); });
-T('[조항 감사 11-25] 포스팅 허용 조항: 해외 의지가 약해도 그해 겨울 우리·AI 구단 모두 포스팅으로 이어진다 [조항감사1125][포스팅]',()=>{ const p=pt584Setup(), y=G.year, A=otherT(); const q=domestic(A).find(z=>!z.foreign&&!z.prospect&&!z.ys&&!milServing(z));
-  for(const z of [q]){ delete z.mil; delete z.lastFA; delete z.ovsY; delete z.retFrom; z.faN=0; z.svc=8; z.age=28; z.joinY=y-8; setOvr(z,65); }
-  for(const z of [p,q]){ z.faC=true; z.ext=true; z.yrs=3; termsApply(z,{years:3,annual:z.sal,bonus:0,opt:0,pm:{po:1}},'ext',y); ok(postClause(z)&&z.postPromise===y&&!postApplyWhy(z,z.team),'준비 실패: '+postApplyWhy(z,z.team)); }
+  extNextApply(r,y+1); ok(!r.cprom&&postClause(r)&&r.postC.tid===B&&r.postC.y===y+2,'새 구단 계약 시작 때 옛 구단 구두 약속이 생기거나 조항이 없음: '+JSON.stringify(r.cprom)); });
+/* 12-17 (owner): the clause is a right to ask from its year on under the usual rules (61p). Old: the clause year forced a posting even without overseas will */
+T('[조항 감사 11-25 → 12-17] 포스팅 특약: 해외 의지가 없으면 특약 해에도 요청하지 않고(특약은 남음), 의지가 있으면 우리·AI 구단 모두 요청으로 이어진다 [조항감사1125][포스팅]',()=>{ const p=pt584Setup(), y=G.year, A=otherT(); const q=domestic(A).find(z=>!z.foreign&&!z.prospect&&!z.ys&&!milServing(z));
+  for(const z of [q]){ delete z.mil; delete z.lastFA; delete z.ovsY; delete z.retFrom; z.faN=0; z.svc=8; z.age=28; z.joinY=y-8; z.mlb=75; setOvr(z,65); }
+  for(const z of [p,q]){ z.faC=true; z.ext=true; z.yrs=3; termsApply(z,{years:3,annual:z.sal,bonus:0,opt:0,pm:{po:1}},'ext',y); ok(postClauseOpen(z)&&!postApplyWhy(z,z.team),'준비 실패: '+postApplyWhy(z,z.team)); }
   const ow=postWant; postWant=()=>false; try{ postingSeason(); } finally{ postWant=ow; }
-  ok((G.posting||[]).some(x=>x.pid===q.id&&x.tid===A),'AI 구단이 포스팅 허용 조항을 지키지 않음'); const e=(G.evs||[]).find(x=>x.k==='post'&&x.data&&x.data.pid===p.id); ok(e&&e.data.promised&&/거절하거나 미룰 수 없/.test(EVH.post.can(e,2)),'우리 구단 조항 선수의 포스팅 요청이 없거나 거절할 수 있음'); });
+  ok(!(G.posting||[]).some(x=>x.pid===q.id)&&!(G.evs||[]).some(x=>x.k==='post'&&x.data&&x.data.pid===p.id),'해외 의지가 없는데 특약만으로 포스팅 요청이 옴'); ok(postClauseOpen(p)&&postClauseOpen(q),'요청이 없었는데 특약이 사라짐');
+  postingSeason(); ok((G.posting||[]).some(x=>x.pid===q.id&&x.tid===A),'AI 구단이 포스팅 특약 요청을 지키지 않음'); const e=(G.evs||[]).find(x=>x.k==='post'&&x.data&&x.data.pid===p.id); ok(e&&e.data.cl===1&&/미룰 수 없/.test(EVH.post.can(e,1)),'우리 구단 특약 선수의 포스팅 요청이 없거나 미룰 수 있음'); });
 T('[조항 감사 11-25] 트레이드 거부권: 우리·AI 선수 모두 동의 없이는 못 보내고, 상대 거부권 선수도 AI 구단끼리처럼 선수 동의를 물어 데려올 수 있다 [조항감사1125][계약조항]',()=>{ fresh(); simTo(()=>period()==='season'&&tradeOpen()&&G.day>G.cal.open+20); const U=G.user, A=otherT(), y=ctSeason();
   const el=tid=>domestic(tid).filter(z=>!isRookie(z)&&tradeEligible(z,{ntc:false})).sort((a,b)=>a.sal-b.sal); const mine=el(U)[0], his=el(A)[0]; ok(mine&&his,'준비 실패: 후보');
   for(const z of [mine,his]){ z.ctT=z.team; z.ntc=y+1; delete z.ntcOk; delete z.ntcAsk; } ok(hasNtc(mine)&&hasNtc(his),'준비 실패');
@@ -13285,10 +13292,10 @@ T('[조항 감사 11-25] 성과 옵션: 기준을 넘으면 우리·AI 구단이
     delete p.opt.paidY; p.opt.until=y-1; ok(optSettle(tid)===0,'끝난 계약 옵션을 줌'); } });
 T('[조항 감사 11-25] 계약이 끝난 보류 선수에게 옛 옵션·거부권이 조항으로 남아 보이지 않고, 조항은 저장·불러오기에도 그대로다 [조항감사1125][계약조항]',()=>{ fresh(); const y=G.year; const [p,q]=domestic(G.user).filter(z=>!z.isP&&!z.ys&&!(z.joinY>y)&&!milServing(z)&&!z.extNext&&!z.foreign);
   p.svc=2; p.faC=true; p.ext=true; p.yrs=1; termsApply(p,{years:1,annual:p.sal,opt:100,optC:'b',ntc:true},'ext',y);
-  q.faC=true; q.ext=true; q.yrs=4; termsApply(q,{years:4,annual:q.sal,bonus:0,opt:150,optC:'b',ntc:true,cOpt:1,pOut:2,pm:{po:3}},'ext',y); q.svc=Math.max(q.svc||0,faSvc(q)); const K0=JSON.stringify({o:q.opt,n:q.ntc,c:q.cOpt,po:q.pOut,pp:[q.postPromise,q.postPromiseC,q.postPromiseT],ct:q.ctT});
-  G=JSON.parse(JSON.stringify(G)); migrateDraft(); const q2=G.players[q.id]; ok(JSON.stringify({o:q2.opt,n:q2.ntc,c:q2.cOpt,po:q2.pOut,pp:[q2.postPromise,q2.postPromiseC,q2.postPromiseT],ct:q2.ctT})===K0&&postClause(q2)&&hasNtc(q2),'저장·불러오기에 조항이 바뀜');
+  q.faC=true; q.ext=true; q.yrs=4; termsApply(q,{years:4,annual:q.sal,bonus:0,opt:150,optC:'b',ntc:true,cOpt:1,pOut:2,pm:{po:2}},'ext',y); q.svc=Math.max(q.svc||0,faSvc(q)); const K0=JSON.stringify({o:q.opt,n:q.ntc,c:q.cOpt,po:q.pOut,pp:q.postC,ct:q.ctT}); /* 12-17: clause object (61p); clause year must leave 2+ seasons (po 3 -> 2 on a 4-year deal) */
+  G=JSON.parse(JSON.stringify(G)); migrateDraft(); const q2=G.players[q.id]; ok(JSON.stringify({o:q2.opt,n:q2.ntc,c:q2.cOpt,po:q2.pOut,pp:q2.postC,ct:q2.ctT})===K0&&postClause(q2)&&hasNtc(q2),'저장·불러오기에 조항이 바뀜');
   offseason(); const p2=G.players[p.id]; ok(p2.team===G.user&&!p2.faC,'준비 실패: 보류 선수 '+p2.team+' '+p2.faC); ok(!hasNtc(p2)&&!termsKeepTxt(p2).includes('성과 옵션')&&!termsKeepTxt(p2).includes('거부권')&&ctClauseTxt(p2)==='','끝난 계약 조항이 남아 보임: '+termsKeepTxt(p2)+' / '+ctClauseTxt(p2));
-  const q3=G.players[q.id]; ok(hasNtc(q3)&&ctClauseTxt(q3).includes('트레이드 거부권')&&ctClauseTxt(q3).includes('포스팅 허용'),'남은 계약 조항이 카드에 없음: '+ctClauseTxt(q3)); });
+  const q3=G.players[q.id]; ok(hasNtc(q3)&&ctClauseTxt(q3).includes('트레이드 거부권')&&ctClauseTxt(q3).includes('포스팅 특약'),'남은 계약 조항이 카드에 없음: '+ctClauseTxt(q3)); });
 T('[등번호1125] 빈 번호 목록(결번 표시·고치는 중 값 반영)과 선호 등번호(난수 없음·저장 뒤 같은 값)',()=>{ fresh(); const tid=G.user, all=()=>Object.values(G.players).filter(p=>p.team===tid);
   const used=new Set(all().map(jno)), F=freeNos(tid); ok(F.free.length>0,'준비: 빈 번호 없음'); ok(F.free.every(n=>!used.has(n)&&n>=0&&n<=99),'빈 번호 목록에 쓰는 번호');
   ok([...Array(100).keys()].every(n=>used.has(n)||F.ret.includes(n)||F.free.includes(n)),'0~99 중 빠진 빈 번호');
@@ -43571,6 +43578,46 @@ T('[12-17 얼굴 인종] 새 게임 세계는 main과 같다: 엔진에는 인�
   try{ WORLD_BUILD=1; ok(!F.faceRaceNew(id),'세계를 만드는 동안 새 규칙이 켜짐'); }finally{ WORLD_BUILD=wb; }
   ok(F.faceRaceNew(id),'새 게임 선수는 새 규칙');
 });
+/* owner 12-17 posting clause (61p): no posting demand under a multi-year deal (2+ seasons left) unless the contract has an open posting clause */
+const pc1217Pair=()=>{ const p=pt584Setup(), y=G.year, A=G.teams.map(t=>t.id).find(t=>t!==G.user); const q=domestic(A).find(z=>!z.foreign&&!z.ys&&!z.prospect&&!milServing(z)&&!(z.joinY>y)&&!z.extNext);
+  delete q.mil; delete q.lastFA; delete q.ovsY; delete q.retFrom; delete q.postPromise; delete q.postPromiseT; q.faN=0; q.svc=8; q.age=28; q.mlb=75; q.joinY=y-8; setOvr(q,65);
+  for(const z of [p,q]){ z.faC=true; z.ext=true; z.yrs=3; z.cyrs=4; } return {p,q,y,A}; };
+const pc1217Ev=p=>(G.evs||[]).find(e=>e.k==='post'&&!e.done&&e.data&&e.data.pid===p.id);
+T('[12-17 포스팅 특약] 다년 계약 중(남은 계약 2시즌 이상)에는 특약이 없으면 우리·AI 선수 모두 포스팅을 요청하지 않고, 마지막 해·1년 계약은 예전처럼 요청한다',()=>{ const {p,q}=pc1217Pair();
+  ok(postStar(p)>0&&postWant(p)&&postProt(p)&&postProt(q),'준비: 빅리그급 다년 계약 선수 '+[postStar(p),postWant(p),postProt(p),postProt(q)]);
+  postingSeason(); ok(!pc1217Ev(p),'우리 다년 계약 선수(특약 없음)가 포스팅을 요청함'); ok(!(G.posting||[]).some(x=>x.pid===q.id)&&q.postPromise==null,'AI 다년 계약 선수(특약 없음)가 포스팅을 요청함');
+  G.evs=[]; G.posting=[]; for(const z of [p,q])z.yrs=1; ok(!postProt(p)&&!postProt(q),'마지막 계약 해인데 보호됨'); postingSeason();
+  ok(pc1217Ev(p),'마지막 계약 해에 우리 선수 포스팅 요청이 없음'); ok((G.posting||[]).some(x=>x.pid===q.id)||q.postPromise===G.year+1,'마지막 계약 해에 AI 선수 포스팅 판단이 없음');
+  G.evs=[]; G.posting=[]; p.faC=false; p.ext=false; p.yrs=0; postingSeason(); ok(pc1217Ev(p),'1년(보류) 계약 선수 포스팅 요청이 없음'); });
+T('[12-17 포스팅 특약] 특약 연차 겨울부터 요청할 수 있고(AI는 지킨다), 미룰 수 없으며, 거절하면 특약이 깨지고 기분이 크게 떨어진 뒤 다시 다년 계약 보호를 받는다',()=>{ const {p,q,y,A}=pc1217Pair();
+  for(const z of [p,q])termsApply(z,{years:4,annual:z.sal,bonus:0,opt:0,pm:{po:2}},'ext',y);
+  ok(postClause(p)&&p.postC.y===y+1&&!postClauseOpen(p),'준비: 2년차 특약 '+JSON.stringify(p.postC)); ok(ctClauseTxt(p).includes('포스팅 특약 (2년차~)'),'선수 카드 계약 조항 표시: '+ctClauseTxt(p));
+  postingSeason(); ok(!pc1217Ev(p)&&!(G.posting||[]).some(x=>x.pid===q.id),'특약 연차 전에 요청함');
+  for(const z of [p,q])termsApply(z,{years:4,annual:z.sal,bonus:0,opt:0,pm:{po:2}},'ext',y-1); ok(postClauseOpen(p)&&postClauseOpen(q)&&!postProt(p),'준비: 특약 열림');
+  G.evs=[]; G.posting=[]; postingSeason(); const e=pc1217Ev(p); ok(e&&e.data.cl===1&&/포스팅 특약/.test(e.body||e.text||JSON.stringify(e)),'특약 요청이 오지 않음');
+  ok((G.posting||[]).some(x=>x.pid===q.id&&x.tid===A),'AI 구단이 특약 요청을 지키지 않음');
+  ok(EVH.post.can(e,0)==='','허락이 막힘: '+EVH.post.can(e,0)); ok(/미룰 수 없/.test(EVH.post.can(e,1)),'특약 요청을 미룰 수 있음'); ok(EVH.post.can(e,2)==='','거절(특약 파기)이 막힘');
+  const m0=p.mor=70, pr0=G.pr.press; const msg=EVH.post.pick(e,2); ok(!p.postC&&!postClause(p),'거절했는데 특약이 남음: '+msg); ok(p.mor<=m0-30&&G.pr.press<pr0,'특약 파기 벌점이 약함 '+p.mor);
+  ok(postProt(p),'특약이 깨진 뒤 다년 계약 보호가 없음'); G.evs=[]; G.posting=[]; postingSeason(); ok(!pc1217Ev(p),'특약이 깨진 뒤에도 요청함'); });
+T('[12-17 포스팅 특약] 해외 의지가 큰 선수는 특약 없이 막히는 겨울만큼 더 요구하고, 가장 큰 선수는 특약 없는 다년계약을 거절하며, 의지 없는 선수·짧은 계약·FA 이력은 상관없다(우리·AI 같은 함수)',()=>{ const p=pt584Setup(), y=G.year, t=G.teams.find(x=>x.id!==G.user);
+  delete p.agId; ok(postSy()===y+1&&JSON.stringify(postClauseNs(p,5))==='[1,2,3]','준비: 막히는 겨울 '+JSON.stringify(postClauseNs(p,5)));
+  ok(postAmbLv(p)===3&&postCost(p,5,0).no&&!postCost(p,5,1).no&&postCost(p,5,1).c===0,'의지 최고 선수의 특약 판정: '+JSON.stringify([postAmbLv(p),postCost(p,5,0),postCost(p,5,1)]));
+  const big=extDemandAll(p,5)*3; ok(extJudge(p,big,5,G.user,false,undefined,0).st==='post','특약 없는 다년계약을 받아들임'); ok(extJudge(p,big,5,G.user,false,undefined,1).st!=='post','특약을 넣었는데 거절');
+  p.mlb=30; ok(postAmbLv(p)===2,'준비: 의지 강함 '+postAmbLv(p)); const c0=postCost(p,5,0), c3=postCost(p,5,3); ok(c0.c>c3.c&&c3.c>0&&!c0.no&&postCost(p,5,1).c===0,'막히는 겨울 수만큼 요구가 늘지 않음: '+JSON.stringify([c0,c3]));
+  const d0=extJudge(p,1,5,G.user,false,undefined,0).d, d1=extJudge(p,1,5,G.user,false,undefined,1).d; ok(d0>d1&&d1===extDemandAll(p,5),'특약 없을 때 요구액이 그대로: '+[d0,d1]);
+  ok(postCost(p,2,0).c===0&&postFreeYears(p)===2&&postCost(p,3,0).c>0,'짧은 계약(막는 겨울 없음)도 더 요구함: '+postFreeYears(p));
+  t.plan={k:'build'}; ok(aiPostClauseN(p,t,5)===1,'리빌딩 AI가 첫 해 특약을 주지 않음'); t.plan={k:'win'}; ok(aiPostClauseN(p,t,5)===0,'우승 도전 AI가 의지 강한 선수에게 특약을 줌(웃돈으로 묶어야 함)');
+  p.mlb=75; ok(aiPostClauseN(p,t,5)===3,'우승 도전 AI가 의지 최고 선수에게 늦은 특약을 주지 않음'); const AT=aiExtTerms(p,t,1000,5); ok(AT&&AT.pm&&AT.pm.po===3&&AT.annual===1000,'AI 계약 조건에 같은 특약이 없음: '+JSON.stringify(AT));
+  const q=domestic(G.user).find(z=>z!==p&&!z.foreign&&!z.ys); Object.assign(q,{svc:8,age:28,faN:0,faC:false,ext:false,mlb:0}); delete q.lastFA; delete q.ovsY; delete q.retFrom; setOvr(q,50); ok(postAmbLv(q)===0&&postCost(q,5,0).c===0&&!postCost(q,5,0).no,'의지 없는 선수가 특약을 따짐');
+  p.lastFA=y-1; ok(postClauseNs(p,5).length===0&&postCost(p,5,0).c===0,'FA 계약 이력(포스팅 대상 아님) 선수가 특약을 따짐'); });
+T('[12-17 포스팅 특약] 옛 저장: 계약 중 선수의 열린 포스팅 요청은 기분 변화 없이 닫히고, 옛 한 해 조항은 그 해부터의 특약이 되며, 구두 약속은 남고, 멱등이고 난수를 쓰지 않는다 [11-09b]',()=>{ const {p,q,y}=pc1217Pair();
+  const e=pt584Request(p); q.team=G.user; q.postPromise=y+1; q.postPromiseC=y+1; q.postPromiseT=G.user; q.ctT=G.user;
+  const v=domestic(G.user).find(z=>z!==p&&z!==q&&!z.foreign); v.postPromise=y+1; v.postPromiseT=G.user; const m0=p.mor, f0=G.pr.fan, s0=G.pr.press, r=globalThis.__rngState();
+  G=JSON.parse(JSON.stringify(G)); migrateDraft(); const P=G.players[p.id], Q=G.players[q.id], V=G.players[v.id], E=G.evs.find(x=>x.id===e.id);
+  ok(E&&E.done&&!pc1217Ev(P),'계약 중 선수의 포스팅 요청이 열려 있음'); ok(P.mor===m0&&G.pr.fan===f0&&G.pr.press===s0,'요청을 닫으며 기분·여론이 바뀜');
+  ok(postClause(Q)&&Q.postC.y===y+1&&Q.postPromiseC==null&&Q.postPromise==null&&postClauseTxt(Q).includes('년차~'),'옛 조항이 새 특약이 되지 않음: '+JSON.stringify([Q.postC,Q.postPromise]));
+  ok(V.postPromise===y+1&&V.postPromiseT===G.user,'구두 포스팅 약속이 사라짐'); ok(globalThis.__rngState()===r,'옛 저장 정리가 난수를 씀');
+  const j=JSON.stringify(G); ok(postClauseMigrate()===0&&JSON.stringify(G)===j,'두 번째 정리에서 바뀜'); });
 T('[12-17 연고 권역] 실제 기반 로스터의 키움(고양 자리)은 서울 연고, 기본 세계 고양 스톰은 그대로, 이주는 한 번만(난수 없음)',()=>{
   fresh(); const rng0=__rngState(); const lbl0=G.teams.map(t=>terrLabel(t.id)), sh0=G.teams.map(t=>terrShare(t.id));
   const go=G.teams[4]; ok(go.city==='고양'&&TEAM_DEF[4].city==='고양','준비: 4번 = 고양');

@@ -13,10 +13,12 @@ function aiExtNeg(p,t,years,room,tried,priority=0){ if(tried)tried.add(p.id); if
   if(!WORLD_BUILD&&sponSeason()===G.year+1&&t.b3?.fy===G.year+1)
     room=Math.min(room,Math.max(0,signFunds(t.id))+salNext(p)-p.sal);
   const top=priority?Math.min(salCeil(),Math.max(faTop(),priority)):faTop();
-  const wtp=Math.min(top,Math.max(priority,round5(base*(t.mode==='contend'?1.05:1.02)*(ovr(p)>=62?1.03:1)*(agExtTestMarket(p,t.id)?1.08:1)*aiExtStarMul(t,p))),p.sal+room,vetExtLimit(p,years)); /* 시장 평가를 원하는 선수는 사용자처럼 그 웃돈까지 내야 묶인다(측정: 웃돈 없이 다년계약 수가 절반으로 줄었다) */
+  const po=aiPostClauseN(p,t,years), pcm=1+postCost(p,years,po).c; /* 12-17 posting clause (61p): the club knows the premium his overseas will asks for the blocked winters */
+  const wtp=Math.min(top,Math.max(priority,round5(base*pcm*(t.mode==='contend'?1.05:1.02)*(ovr(p)>=62?1.03:1)*(agExtTestMarket(p,t.id)?1.08:1)*aiExtStarMul(t,p))),p.sal+room,vetExtLimit(p,years)); /* 시장 평가를 원하는 선수는 사용자처럼 그 웃돈까지 내야 묶인다(측정: 웃돈 없이 다년계약 수가 절반으로 줄었다) */
   let a=round5(Math.min(wtp,extDemandAll(p,years,t.id)*.94));
-  for(let i=0;i<RM;i++){ const j=extJudge(p,a,years,t.id,false);
+  for(let i=0;i<RM;i++){ const j=extJudge(p,a,years,t.id,false,undefined,po);
     if(j.st==='ok')return {a};
+    if(j.st==='post')break;
     if(j.st==='counter'){ if(j.c<=wtp)return {a:j.c,ctr:true}; const na=Math.min(wtp,round5((a+j.c)/2)); if(na<=a)break; a=na; continue; }
     if(j.st==='min')break;
     const meet=priority?Math.ceil(j.d*.98/5)*5:round5(j.d*.98);
@@ -32,7 +34,7 @@ function aiExtWant(t,p,ytf,d0,years){ const ps=domestic(t.id).filter(q=>!q.ys), 
   if(ytf===0)return core||(wide&&rk<=8); return o>=60&&p.age<=30||(t.mode==='contend'&&core&&d0<=fa*.97); }
 /* AI 비FA 다년계약 조항(조항 점검 11-21, 사용자와 같은 값): 거부권을 요구한 선수에게는 거부권을 주고(AI 제안은 요구 조항을 들어준 값으로 비교), 해외 진출 의지가 큰 선수(포스팅 허용 가치 5%)는
    리빌딩·긴축 구단이 첫 포스팅 가능 해에 포스팅 허용을 넣고 선수가 쳐 주는 만큼(pmVal과 같은 식) 연봉을 낮춘다. 감액 한도(extFloor) 아래로는 내리지 않는다. 난수를 쓰지 않는다 */
-function aiExtTerms(p,t,d,years){ const ntc=ntcWant(p,'ext'); let po=0, a=d; try{ const pl=planOf(t), V=pmVals(p,'ext'); if(V.po>=.05&&(pl==='build'||pl==='tight')&&!postDone(p)){ const n=[2,3,4].find(n=>n<=years&&(p.svc||0)+n>=7&&p.age+n<=33); if(n){ po=n; a=Math.max(extFloor(p)||MIN_SAL,round5(d/(1+V.po*(n<=2?1:n===3?.75:.5)))); } } }catch(e){}
+function aiExtTerms(p,t,d,years){ const ntc=ntcWant(p,'ext'); let po=0; const a=d; try{ po=aiPostClauseN(p,t,years); }catch(e){} /* 12-17: the same clause choice the negotiation priced (aiExtNeg); the agreed pay already holds its value */
   if(!ntc&&!po)return null; return {years,annual:a,bonus:0,opt:0,...(ntc?{ntc:true}:{}),...(po?{pm:{po}}:{})}; }
 // Each fall pass used to start again at the current payroll. Once there is
 // an agreement for next year, count it before using the same room a second

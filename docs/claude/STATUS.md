@@ -18,6 +18,9 @@
 ## m3d-1217-ready
 
 - [Mobile 3D memory](m3d-1217.md): budget.mjs phone profile, sheets freed, 2D after lost context/crash. Tests `12-17 모바일 3D`; browser check-3d-mobile-memory.cjs.
+## posting-clause-1217-ready
+
+- 61p: no posting demand with 2+ contract seasons left unless clause p.postC is open; ext table row; AI aiPostClauseN. Test `12-17 포스팅 특약`. Merged main 14487c2b; seed 33 opening differs (AI clause premium, RNG count equal).
 
 ## legend-league-1216-ready
 
