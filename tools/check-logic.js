@@ -45031,6 +45031,38 @@ T('[12-18 올스타 QC] 5. 지난 올스타 명단·경기·더비의 구단 이
     game:{day:G.day,hs:2,as:1,win:'나눔',mvp:{id:p.id,n:p.name,t:tid,line:'1안타',side:'나눔'}},hrd:{v:2,L:[[p.id,p.name,tid,3,null,null,10,120],[pt.id,pt.name,tid,1,null,null,0,100]],w:p.id,rd:[[[p.id,3,120,pt.id,1,100,p.id,0,0,0]]],far:[p.id,120]}};
   G.allStars={[y-1]:A}; const ui=eval(__asgHub1202Ui().replace('({UI,asgHubView,asgCanWatch,asgCastTeam})','({asgHubRoster,asgHubDerby,asgEventCard,asgHubHist})')); const H=[ui.asgHubRoster(A,y-1),ui.asgHubDerby(A,y-1),ui.asgEventCard(A,y-1),ui.asgHubHist()].join('');
   ok(H.includes(old),'옛 이름 없음'); ok(!H.includes(cur),'지금 이름이 보임'); });
+T('[12-17 갤러리 이슈] 날마다 실제 이슈 2~4개(실명·숫자·입장)가 글의 중심이고 뻘글은 30% 이하, 사흘 안에 같은 제목 없음, 언쟁은 이슈 두 구단 팬만, 주 난수·저장 변화 없음',()=>{ fresh();
+  const me=G.user, digit=s=>/[0-9]/.test(s), names=()=>new Set([...G.teams.map(t=>tnick(t.id)),...Object.values(G.players).filter(p=>p&&p.name).map(p=>p.name)]);
+  const check=(label,gameDay)=>{ _galC=null; _galiM=null; const snap=JSON.stringify(G), r0=__rngCalls();
+    const I=galIssues(G.day); ok(I.length>=2&&I.length<=4,label+' 이슈 수 '+I.length);
+    const NM=names(); for(const x of I)ok(x.label&&[...NM].some(n=>n&&x.label.includes(n))&&GALI_B[x.k],label+' 이슈에 실명이 없음 '+x.label);
+    const LG=galPosts('lg',[]), today=LG.filter(q=>q.d===G.day), fill=today.filter(q=>q.nz==='fill'), iss=today.filter(q=>q.iss), rest=today.length-fill.length;
+    ok(today.length>=10&&fill.length/today.length<=.3,label+' 뻘글 비율 '+fill.length+'/'+today.length);
+    ok(iss.length/rest>=.5,label+' 이슈 글 비율 '+iss.length+'/'+rest);
+    ok(I.every(x=>iss.some(q=>q.issue===x.id)),label+' 이슈마다 글 '+I.filter(x=>!iss.some(q=>q.issue===x.id)).map(x=>x.k+':'+x.label+' raw='+galnRaw(G.day).filter(q=>q.issue===x.id).map(q=>q.title).join(',')).join(' / '));
+    ok(iss.every(q=>['pro','con','ana','joke'].includes(q.stance)&&q.title&&[...NM].some(n=>n&&(q.title+q.body).includes(n))),label+' 입장·실명');
+    /* jokes may skip numbers; arguments and analysis carry them */
+    const arg=iss.filter(q=>q.stance!=='joke'); ok(arg.filter(q=>digit(q.title+' '+q.body)).length>=arg.length*.8,label+' 숫자 근거 '+arg.filter(q=>digit(q.title+' '+q.body)).length+'/'+arg.length+' '+arg.filter(q=>!digit(q.title+' '+q.body)).slice(0,4).map(q=>q.iss+'/'+q.stance+':'+q.title+'|'+q.body).join(' / '));
+    const st=new Set(iss.map(q=>q.issue+':'+q.stance)); ok(I.every(x=>['pro','con','ana','joke'].filter(s=>st.has(x.id+':'+s)).length>=2),label+' 이슈마다 서로 다른 입장');
+    /* 사흘 안 같은 제목 없음: 생성 글(이슈·뻘글)은 보드 전체에서, 날짜별 생성은 열흘 동안 사흘 창으로 */
+    const gen=LG.filter(q=>(q.iss||q.nz)&&q.d>=G.day-2); ok(new Set(gen.map(q=>q.title)).size===gen.length,label+' 보드 제목 중복');
+    const memo=new Map(), days=[]; for(let d=G.day-9;d<=G.day;d++)days.push(galnDay(d,memo).map(q=>q.title));
+    for(let i=2;i<days.length;i++){ const w=[...days[i],...days[i-1],...days[i-2]]; ok(new Set(w).size===w.length,label+' 사흘 창 제목 반복 '+(G.day-9+i)); }
+    /* 댓글: 뻘글에는 타팀 언쟁 없음, 이슈 언쟁은 그 글의 두 구단 팬(고닉)만, 댓글은 이슈 사실(숫자·이름)을 받는다 */
+    ok(LG.filter(q=>q.nz).every(q=>!(q.cm||[]).some(c=>c.fight)),label+' 뻘글 언쟁');
+    for(const q of LG.filter(q=>q.iss)){ const F=(q.cm||[]).filter(c=>c.fight); if(!F.length)continue; ok(q.op!=null&&F.every(c=>c.gonik&&(c.tid===q.tid||c.tid===q.op))&&new Set(F.map(c=>c.tid)).size===2,label+' 이슈 밖 구단 언쟁 '+q.title); }
+    const talk=iss.filter(q=>(q.cm||[]).length>=3); ok(talk.filter(q=>q.cm.some(c=>digit(c.t)||[...NM].some(n=>n&&n.length>=2&&c.t.includes(n)))).length>=talk.length*.7,label+' 댓글이 글 내용과 무관');
+    for(const q of LG.filter(q=>q.iss||q.nz))for(const [i,c] of (q.cm||[]).entries())if(c.re)ok(c.parent<i&&c.to===q.cm[c.parent].nick,label+' 답글 대상 '+q.id+' '+q.title+' #'+i+' '+c.parent+' '+c.to+' / '+(q.cm[c.parent]||{}).nick);
+    const txt=iss.map(q=>q.title+' '+q.body+' '+(q.cm||[]).map(c=>c.t).join(' ')).join(' '); ok(!/undefined|NaN|null|\\{[A-Z0-9]+\\}|KBO/.test(txt),label+' 빈칸·리그명');
+    if(me!=null&&!G.unemp){ const LM=galPosts(me,[]), mi=LM.filter(q=>q.iss&&q.d===G.day); ok(mi.length>=2&&mi.every(q=>q.tid===me),label+' 구단 갤러리 이슈 글 '+mi.length); }
+    if(gameDay)ok(today.filter(q=>q.nz==='fill').length>=3,label+' 뻘글이 아예 사라짐');
+    _galC=null; _galiM=null; ok(JSON.stringify(galPosts('lg',[]))===JSON.stringify(LG),label+' 같은 상태에서 글이 바뀜');
+    ok(__rngCalls()===r0&&JSON.stringify(G)===snap,label+' 주 난수·저장 변화'); };
+  check('비시즌',false);
+  simTo(()=>period()==='season'&&G.day>=G.cal.open+12&&(G.cal.sched[G.day]||[]).length>0&&(G.cal.sched[G.day-1]||[]).length>0); check('시즌',true);
+  simTo(()=>period()==='season'&&!(G.cal.sched[G.day]||[]).length); check('휴식일',false);
+  const src=__src1122('src/engine/media/81o_gallery_issues.js').replace(/\\/\\*[\\s\\S]*?\\*\\//g,''); ok(!/[^.\\w]R\\(\\)/.test(src)&&src.includes('galRng('),'이슈 엔진이 주 난수 R()를 부름');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
