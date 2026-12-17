@@ -41,5 +41,6 @@ function twRecCard(p){ const T=p&&p.tw; if(!T)return ''; const f=twFlat(p), ys=[
   if(!ys.length&&!am)return '';
   return `<section class="card tw-rec"><span class="eyebrow">${f.isP?'투구':'타격'} 기록(${T.m==='two'?'이도류':p.cv?'전향 전':'다른 쪽'})</span>${ys.map(y=>`<p class="small"><b>${y}</b> ${twYearLine(l=>twSeason(p,y,l),f.isP,f)}</p>`).join('')}${am}</section>`; }
 Object.assign(A,{ twSide(v){ const [id,s]=String(v).split(':'); UI.twSide={id:+id,s}; renderSheet(); },
+  stSide(v){ const [id,s]=String(v).split(':'); UI.stSide={id:+id,s}; renderSheet(); }, /* cafe 12-17: season table side (39_player_sheet seasonStatsBlock) */
   twPick(v){ const [id,c]=String(v).split(':'); const r=twPick(+id,c); UI.actRes=r; if(r)toast(r); save(); render(); },
   twSw(v){ const [id,c]=String(v).split(':'); const p=G.players[+id]; if(p&&typeof confirm==='function'&&!confirm(`${p.name}에게 ${TW_CL[c]||''}로 바꾸자고 권합니다. 선수가 받아들이면 바로 바뀝니다.`))return; const r=twSwitch(+id,c); UI.actRes=r; if(r)toast(r); save(); render(); } });
