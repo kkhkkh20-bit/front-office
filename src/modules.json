@@ -972,6 +972,7 @@
       "src/scene3d/scene.mjs",
       "src/scene3d/broadcast-camera.mjs",
       "src/scene3d/flight-trace.mjs",
+      "src/scene3d/fence.mjs",
       "src/scene3d/ballpark.mjs",
       "src/scene3d/campus.mjs",
       "src/scene3d/school-park.mjs",
