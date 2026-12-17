@@ -45342,6 +45342,7 @@ T('[12-18 야인 저장] 야인도 설정 › 저장·기기에서 저장 슬롯
   const fm=rd('src/ui/shell/01b_fm_shell.js'); ok(fm.includes("['home','inbox','league','overseas','me','cfg'].includes(t)"),'PC 틀도 야인에게 설정을 연다');
   const act=rd('src/ui/actions/40f_actions_fa_misc.js'), i=act.indexOf('async slotLoad('), body=act.slice(i,act.indexOf(String.fromCharCode(10),i));
   ok(i>0&&!/unemp/.test(body),'슬롯 불러오기는 야인 여부를 보지 않는다');
+});
 T('[12-18 모자 이니셜] 구단 모자 글자: 저장·검증, 그림이 읽음, 로스터 파일 왕복, 비우면 자동',()=>{
   globalThis.__seed(121801); buildWorld({lite:true,year:2027}); patchStartingStaff();
   ok(G.teams.every(t=>!Object.hasOwn(t,'capText')),'새 게임 구단에 모자 글자가 생김');
