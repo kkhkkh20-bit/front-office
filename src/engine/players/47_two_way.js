@@ -94,7 +94,7 @@ function twSwap(p){ const T=p.tw; const r=p.r, pot=p.pot, pb=p.potB; p.r=T.r; p.
   const V=T.v||{}; T.v={l10:p.l10,use:p.use,gl:p.gl,sf:p.sf}; if(p.pexp)T.v.pexp=p.pexp; p.l10=V.l10||[]; if(V.use)p.use=V.use; else delete p.use; if(V.gl)p.gl=V.gl; else delete p.gl; if(V.sf)p.sf=V.sf; else delete p.sf; if(V.pexp)p.pexp=V.pexp; else delete p.pexp;
   /* review 13 (12-02): fielding experience (pexp) travels with its role instead of being dropped (#50: CF 99 -> 0 after batter -> pitcher -> batter); a missing incoming form (sf) is cleared, not shared (#49) */
   for(const k of ['devQ','declP'])if(p[k]&&Object.keys(p[k].D||p[k]).some(x=>p.r[x]==null))delete p[k];
-  if(p.trnF&&p.r[p.trnF]==null)delete p.trnF; delete p.gcar; if(p.gy)p.gy.o=Math.floor(ovr(p)*100+1e-6)/100; }
+  trnRoleFix(p); /* devplan QC 12-17: focus order and this season's focus gains belong to the old role */ delete p.gcar; if(p.gy)p.gy.o=Math.floor(ovr(p)*100+1e-6)/100; }
 function twApply(p,c,by){ const T=p.tw; if(!T||!TW_CL[c])return false; if((c==='B'&&p.isP)||(c!=='B'&&!p.isP))twSwap(p);
   const first=!T.ch; if(first)twStat(G.year)[c]++; if(first&&!T.cv)twWantCost(p,c); /* owner 12-16: the player's wish (47c_convert) */ T.m=c==='two'?'two':'one'; T.ch={y:first?G.year:T.ch.y,d:G.day,c,by}; if(!first)T.sw=G.year; delete T.ask;
   story(p,`${G.year} ${first?'프로 입단 진로':'진로 변경'}: ${TW_CL[c]}${c==='two'?'(투타 겸업)':''}`); return true; }

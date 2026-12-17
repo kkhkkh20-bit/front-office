@@ -86,9 +86,16 @@ function tryWhy(p,tid,ys,noCap){ const T=tryCur(); if(!T||!p||!T.ids.includes(p.
   const sal=trySal(p,ys),season=tryCapSeason();
   // Pre-settlement draft signings join next season. An unsigned FA also
   // owes compensation and consumes the normal external FA slot.
-  const fw=p.faLeft?freeFaWhy(p,tid,sal):season===sponSeason()&&b3Of(tid)?freeTransferWhy(p,tid,sal):'';
+  const fw=tryFundsWhy(p,tid,sal,season);
   if(fw)return fw;
   return domesticCapWhy(domesticCapCheck(p,tid,sal,'try'+p.id,season)); }
+/* tryWhy is also the preview and the AI candidate filter (12-16 funds check). A funds read before the first daily tick of a fiscal
+   year must not start that year's budget record (b3Quote) or lock the season budget base: the user's G.bLocks entry (budget())
+   or an AI club's trade-room base (trRoom, aiTradeParts). Restored as found, so a later real read locks them as before. No RNG */
+function tryFundsWhy(p,tid,sal,season){ const t=team(tid), hadR=!!t&&Object.hasOwn(t,'trRoom'), tr=t&&t.trRoom, LK=G.bLocks, hadL=!!LK&&Object.hasOwn(LK,tid), lk=LK&&LK[tid];
+  try{ return b3Quote(tid,()=>p.faLeft?freeFaWhy(p,tid,sal):season===sponSeason()&&b3Of(tid)?freeTransferWhy(p,tid,sal):''); }
+  finally{ if(t){ if(hadR)t.trRoom=tr; else delete t.trRoom; }
+    if(!LK)delete G.bLocks; else{ G.bLocks=LK; if(hadL)LK[tid]=lk; else delete LK[tid]; } } }
 function trySal(p,ys){ return tryKindOf(p)==='vet'?(ys?Math.max(MIN_SAL,Math.min(100,freeAsk(p))):freeAsk(p)):MIN_SAL; }
 function trySign(id,tid,ys){ tid=tid??G.user; const p=G.players[id]; const why=tryWhy(p,tid,!!ys); if(why)return why; const T=tryCur(), k=tryKindOf(p), sal=trySal(p,!!ys);
   const cc=domesticCapCheck(p,tid,sal,'try'+p.id,tryCapSeason()); postCapMark(tid,p.id,tryCapSeason()); freeFaSettle(p,tid); /* review 12-05 #79: compensation to the old club, FA contract record (signFree path) */

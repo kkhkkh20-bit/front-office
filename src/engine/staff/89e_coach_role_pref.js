@@ -9,9 +9,13 @@
  After signing, c.role becomes the new role and 지도/육성 are that role's own values (coachSync), exactly the values shown before signing.
  Same rule for every club: hireCoach (user), cmAiMonthly (AI, cross-role only after world build: G.aiTruth && !WORLD_BUILD), cmContest scores. */
 const CRP_L={like:'좋아함',ok:'괜찮음',dislike:'싫어함'};
-function cRoleFit(c,r){ const a=cAb(c), D=CDOM[r]||['teach']; return avg(D.map(k=>a[k])); }
+/* attributes a role uses for its 지도·육성 (cRoleSkDv0/coachSync): the role's own fields (CDOM) + 데이터 분석 (지도 20%) + 유망주 육성 (육성 50%).
+   cafe 12-17 부올: the coach screens highlight these when a role is proposed. */
+function cRoleUseKeys(r){ return CDOM[r]||['teach']; }
+const CROLE_COMMON=['ana','yng'];
+function cRoleFit(c,r){ const a=cAb(c), D=cRoleUseKeys(r); return avg(D.map(k=>a[k])); }
 /* 지도력·육성력 if he worked in role r, old rule (coachSync formula from his attributes, no mutation). Kept for world build. */
-function cRoleSkDv0(c,r){ const a=cAb(c), D=CDOM[r]||['teach'], dom=avg(D.map(k=>a[k])); return {sk:Math.round(clamp(dom*.8+a.ana*.2,30,90)),dv:Math.round(clamp(dom*.5+a.yng*.5,30,90))}; }
+function cRoleSkDv0(c,r){ const a=cAb(c), D=cRoleUseKeys(r), dom=avg(D.map(k=>a[k])); return {sk:Math.round(clamp(dom*.8+a.ana*.2,30,90)),dv:Math.round(clamp(dom*.5+a.yng*.5,30,90))}; }
 /* ===== Role values (owner 12-15, FM style; replaces the 12-14 role fit ratio) =====
  His 지도/육성 in any role are that role's own values from his attributes (coachSync formula, cRoleSkDv0); his current role shows his
  current values. Moving never scales anything down: if another role suits his attributes better, he is better there (cafe 재밌게하는중).

@@ -12,6 +12,10 @@ Pass a real player to `avImg(p, big)`. Use `{persona:'mgr', pid:m.id, team:tid, 
 - `G.obFace` and the original player ID allow retired players to keep their face. The staff editor can choose a different photo. Ordinary office staff retain civilian portraits. Former players with an office role use neutral clothing without a club badge.
 - Preserve custom images as complete photographs. Never paint over them. In-game templates remain dressable. A manually chosen template takes precedence over the appearance preset. Explicit `p.race` uses the four existing `CAST_RACES` keys and authored template metadata. Never classify an uploaded face. Clearing the preset reveals the stored assignment. Keep optional appearance fields through school records, archives and the compact international market.
 
+## Race tags (12-17)
+
+`FACE_RACE` (`00y_face_race_data.js`, regenerate with `tools/dump-face-crops-1217.cjs` then `tools/gen-face-race-1217.py`) has one letter per FACE17 slot; upper case marks a weak tag. Sources: v17/v27 authored text, JP/TW sets, an eye review of AU/PH, else a skin-tone kNN (82% agreement with authored labels, no black/white swaps). FACE6 keeps `portraitPreset`. `78k_face_race.js`: `faceRaceNew` is true only for IDs above the counters recorded in `G.raceFace` on the first load (all IDs in a new game, never during `WORLD_BUILD`); `face17CatalogPool` then narrows to the race (nation, quota group, whole catalogue). The progress worker ships the same functions. Saved photos never move; the editor's 인종에 맞게 얼굴 다시 고르기 (single and bulk) is the only re-pick.
+
 ## Keeping people recognizable in long careers
 
 An appearance edit reserves a matching slot and variation in `G.f29.profiles` for that player and setting. The editor prefers unused photos at the current club. Switching back restores the saved choice even after a transfer. Resetting to the default reveals the original assignment. Viewing a card never reserves an appearance preset.

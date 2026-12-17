@@ -9,7 +9,7 @@ const RSE_GROUPS={
   f:[['base','기본'],['mgr','감독'],['coach','코치'],['scout','스카우트'],['all','전체']],
   s:[['base','공통'],['bat','타격'],['pitch','투구'],['match','좌우 상대'],['all','전체']]
 };
-const rseColorField=h=>['주색','보조색','홈 유니폼','원정 유니폼'].includes(h);
+const rseColorField=h=>['주색','보조색','바탕색','홈 유니폼','원정 유니폼'].includes(h);
 const rseRole=slot=>slot==='mgr'||slot==='candidate'?'mgr':String(slot).startsWith('scout:')?'scout':'coach';
 const rseGroup=s=>s.groups?.[s.tab]||'base';
 function rseColumns(s,h){
@@ -49,7 +49,7 @@ const RSE_VS_FIELD=new Map([...EXL_VS_INPUT,EXL_SEASON_MIX].map(([k,h])=>[h,k]))
 const RSE_RX_FIELD=new Map(exlRxCols().map(([k,h])=>[h,k.slice(3)]));
 const RSE_PX_FIELD=new Map(exlPxCols().map(([k,h])=>[h,k.slice(3)]));
 function rseLocked(s,h,c,row,head){
-  if(s.tab==='w')return h!=='구단명';
+  if(s.tab==='w')return !['구단명','약칭','별칭','구장명','주색','보조색','바탕색','로고','로고 상징','로고 글자'].includes(h); /* cafe 12-17: club identity columns */
   if(s.tab==='p'){
     const pos=rsInPos(row[head.indexOf('포지션')]), isP=['P','SP','RP'].includes(pos);
     if(pos){
@@ -173,7 +173,7 @@ const RSE_MIND_HINT='프로의식·야망·충성심·다혈질은 3~20입니다
 const RSE_EXTRA_HINT='세부 능력은 20~80, 보조 수비 위치 경험은 0~100으로 입력하세요. 빈칸은 자동으로 정합니다.';
 function rseFieldHint(s){
   return ({
-    p:{dual:'SP 또는 RP로 등록한 뒤 겸업 진로에 이도류를 고르세요. 한 명이 등판하지 않는 날 지명타자로도 나올 수 있습니다. 겸업 능력은 20~80이고 빈칸은 자동으로 채웁니다.',tenure:`국내 선수만 표시합니다. ${(rsSettings(s.sheets).y||s.y)-1}년까지 이 구단 1군에서 7시즌을 보냈다면 7을 적으세요. 비워 두면 연도별 1군 출전 기록을 셉니다.`,bio:'사진 파일명에 원본 이름이나 사진 번호를 입력하면 사진 한꺼번에에서 연결합니다.',pitch:RSE_PITCH_HINT,mind:RSE_MIND_HINT,extra:RSE_EXTRA_HINT,base:'번호는 사진을 연결할 때 씁니다. 등번호와 구분해 주세요.',ability:'20~80으로 입력합니다. 빈칸은 1군과 2군의 출전량·성적, 나이, 포지션으로 계산합니다. 기록의 좌우 상대 탭에서 상대별 성적도 넣을 수 있습니다.',contract:'연봉 1억 원은 100입니다. 현 구단 1군 시즌은 작년까지의 합계입니다. 비우면 연도별 기록을 셉니다. 7시즌부터 프랜차이즈 지정이 가능합니다.'},
+    p:{dual:'SP 또는 RP로 등록한 뒤 겸업 진로에 이도류를 고르세요. 한 명이 등판하지 않는 날 지명타자로도 나올 수 있습니다. 겸업 능력은 20~80이고 빈칸은 자동으로 채웁니다.',tenure:`국내 선수만 표시합니다. ${(rsSettings(s.sheets).y||s.y)-1}년까지 이 구단 1군에서 7시즌을 보냈다면 7을 적으세요. 비워 두면 연도별 1군 출전 기록을 셉니다.`,bio:'사진 파일명에 원본 이름이나 사진 번호를 입력하면 사진 한꺼번에에서 연결합니다.',pitch:RSE_PITCH_HINT,mind:RSE_MIND_HINT,extra:RSE_EXTRA_HINT,base:'번호는 사진을 연결할 때 씁니다. 등번호와 구분해 주세요.',ability:s.make==='rate'?'20~80으로 입력합니다. 적은 값이 그대로 들어가고, 빈칸은 나이와 포지션으로 정합니다.':'20~80으로 입력합니다. 빈칸은 1군과 2군의 출전량·성적, 나이, 포지션으로 계산합니다. 기록의 좌우 상대 탭에서 상대별 성적도 넣을 수 있습니다.',contract:'연봉 1억 원은 100입니다. 현 구단 1군 시즌은 작년까지의 합계입니다. 비우면 연도별 기록을 셉니다. 7시즌부터 프랜차이즈 지정이 가능합니다.'},
     f:{base:'이름과 사진은 보직별로 적용됩니다. 감독·코치·스카우트 탭에서 능력치를 고칩니다.',mgr:'감독 능력은 0~100, 나이는 25~80입니다.',coach:'지도 능력은 0~100입니다.',scout:'등급은 1~5, 평가 보정은 −20~20입니다.'},
     s:{base:'구분에 시즌 연도 또는 통산을 입력합니다. 선수 표에서 이름을 바꾸면 기록도 함께 바뀝니다.',pitch:'이닝은 6, 6.1, 6.2처럼 씁니다. 시즌별로 경기와 이닝이 필요합니다. '+EXL_SEASON_MIX[2],bat:'시즌별로 경기와 타석이 필요합니다. 144경기 기준 규정타석은 446타석입니다.',match:EXL_VS_HELP+' 투수는 피안타를 안타 칸에 적습니다.'},
     c:{base:'구단명을 바꾸면 선수·스태프·기록도 함께 바뀝니다. 표시 연고지를 바꿔도 구단의 시장 규모와 일정은 유지됩니다.',look:'색을 눌러 고르거나 #RRGGBB를 적습니다. 유니폼을 비우면 기본 색을 씁니다.',history:'우승 연도는 쉼표로 나눕니다. 정보 탭에서 지난 시즌 우승팀과 지명 순서를 정합니다.'}

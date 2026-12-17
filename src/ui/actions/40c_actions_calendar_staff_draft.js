@@ -66,7 +66,7 @@ Object.assign(A,{
   },
   salOff(v){ const [id,a]=v.split(':'); UI.ctMsg=salOffer(+id,+a); save(); render(); },
   salOffAll(){ UI.ctMsg=salOfferAll(); save(); render(); },
-  salArbAccept(v){ const C=G.contract; const n=C&&C.neg&&C.neg[+v]; const p=G.players[+v]; if(p&&p.team!==G.user){ toast(`${p.name}은(는) 이제 우리 선수가 아닙니다.`); render(); return; } if(n&&p&&n.st==='arb'){ n.st='ok'; p.newSal=n.arb.player; p.mor=clamp((p.mor??60)+2,0,100); UI.ctMsg=`${p.name}: 선수안 ${money(n.arb.player)}을 받아들여 연봉조정 신청이 취하됐습니다.`; } save(); render(); },
+  salArbAccept(v){ const p=G.players[+v]; if(p&&p.team!==G.user){ toast(`${p.name}은(는) 이제 우리 선수가 아닙니다.`); render(); return; } UI.ctMsg=salArbAccept(+v); save(); render(); }, /* owner approval like an offer (QC 12-17 #1) */
   fneg(v){ UI.ctMsg=fReNeg(+v); save(); render(); },
   ffree(v){ const id=+v; const C=G.contract; if(!C)return; const a=C.fFree=C.fFree||[]; const i=a.indexOf(id); i>=0?a.splice(i,1):a.push(id); save(); render(); },
   fdrop(v){const id=+v; const C=G.contract; const a=C.foreignDrop; const i=a.indexOf(id); const p=G.players[id]; if(!p)return;
@@ -74,7 +74,7 @@ Object.assign(A,{
       if(full){ toast('그 사이 새 외국인과 계약해 자리가 없습니다. 재계약으로 되돌릴 수 없습니다.'); return; } a.splice(i,1); if(fReMixBad()){ a.splice(i,0,id); toast(`되돌리면 ${fReCapInfo().mix}. 재계약으로 되돌릴 수 없습니다.`); return; } } else a.push(id); save(); render();},
   relAsk(v){UI.confirmRel=+v;renderSheet();},
   relQuick(v){ UI.ptab='mgmt'; UI.confirmRel=+v; renderSheet(); setTimeout(()=>{ const b=document.querySelector('#sheet [data-a="release"]'); if(b)b.scrollIntoView({block:'center'}); },0); }, /* top-row 방출: same confirmation as the 계약 tab button */
-  ysQuick(v){ const id=+v, p=G.players[id]; if(!p)return; const was=!!p.ys; const r=was?fromYS(id):toYS(id); toast(r||(was?'정식 선수로 등록했습니다.':'육성선수로 돌렸습니다.')); if(!r)save(); render(); },
+  ysQuick(v){ const id=+v, p=G.players[id]; if(!p)return; if(p.ys&&ysSwapOffer(p)){ UI.ysSwapFor=id; UI.ptab='mgmt'; renderSheet(); setTimeout(()=>{ const b=document.querySelector('#sheet .ysw'); if(b)b.scrollIntoView({block:'center'}); },0); return; } /* full roster: the swap list (cafe 12-17) */ const was=!!p.ys; const r=was?fromYS(id):toYS(id); toast(r||(was?'정식 선수로 등록했습니다.':'육성선수로 돌렸습니다.')); if(!r)save(); render(); },
   retSugAsk(v){UI.confirmRetSug=+v;renderSheet();},
   retSugCancel(){UI.confirmRetSug=null;renderSheet();},
   retSug(v){const r=retSuggest(+v);UI.confirmRetSug=null;if(r.now)UI.sheet=null;toast(r.msg);save();render();}, /* 카페 11-21: 36세 이상 은퇴 권유 */

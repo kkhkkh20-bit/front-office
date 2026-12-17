@@ -347,3 +347,12 @@ table.rt.rt :is(th,td).rtc-cur{text-align:center;padding-right:26px!important}
 @media(min-width:1100px){ table.sqt.rt :is(th,td){padding-left:5px;padding-right:5px} table.sqt.rt.rt :is(th,td).rtc-cur{padding-right:8px!important} table.sqt.rt td.rtc-ct{max-width:84px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} table.sqt.rt td.rtc-fut .pst{transform:scale(.82);transform-origin:center;margin:0 -8px} table.sqt.rt :is(th,td).rta-c{padding-left:3px!important;padding-right:3px!important} table.sqt.rt td.rtc-pos{font-size:12px;letter-spacing:-.02em} table.sqt.rt td.rtc-pos i.f{font-size:12px} table.sqt.rt td.rtc-cur .abc{grid-template-columns:34px 14px 22px} table.sqt.rt td .btn.rt-ext{display:block;margin:1px 0 0 auto;padding:0 5px;font-size:10px;line-height:14px;min-height:0;height:auto} }
 /* 12-11 squad 능력치 view (36_roster_tab RATE_KEYS): color legend above the table */
 .rt-rate-leg{margin:2px 0 6px;line-height:22px}.rt-rate-leg .rc{min-width:0;font-size:12px;line-height:18px;padding:0 5px;margin:0 1px}
+/* cafe 12-17 정식↔육성 맞바꾸기: formal-player list in the player's 엔트리 card; the list owns its scroll */
+.ysw{margin-top:var(--space-2);border-top:1px solid var(--line,rgba(255,255,255,.08));padding-top:var(--space-2)}
+.ysw-h{display:flex;align-items:center;gap:var(--space-1);flex-wrap:wrap;margin-bottom:var(--space-1)}
+.ysw-l{max-height:240px;overflow-y:auto;overflow-x:hidden;min-height:0}
+.ysw-r{display:flex;align-items:center;justify-content:space-between;gap:var(--space-2);padding:4px 0;border-bottom:1px solid var(--line,rgba(255,255,255,.06))}
+.ysw-n{min-width:0;overflow-wrap:anywhere}
+.ysw-r .btn{flex:none}
+.ysw-note{margin:var(--space-1) 0;font-size:var(--fs-ctl);color:var(--warn)}.ysw-note.bad{color:var(--bad)}
+.ysw-m{font-size:var(--fs-ctl);color:var(--muted)}

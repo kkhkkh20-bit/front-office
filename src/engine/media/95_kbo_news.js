@@ -63,7 +63,7 @@ function kbnBench(day,h,a,g,ev){ if(kbnOff())return null; const P=kbnBenchPlan(d
   if(lv===2){ hot.susp=base+gDays(n)+1; hot.mor=clamp((hot.mor??60)-8,0,100); cool.mor=clamp((cool.mor??60)-3,0,100); }
   else hot.mor=clamp((hot.mor??60)-3,0,100);
   const f1=lv===2?KBN_BC.fine2:KBN_BC.fine1, club=lv===2?KBN_BC.club:0;
-  if(club)try{ ledger(hot.team,'etc',club,{ho:'KPBA 제재금'}); }catch(e){}
+  if(club)try{ incidentCost(hot.team,club,{ho:'KPBA 제재금'}); }catch(e){} /* 12-17: outside 운영비 (19_budget incidentCost) */
   let own=0; try{ if(fineTier(hot.team,'late'))own=fineCase(hot.team,hot,'late','벤치 클리어링',fineFor(hot.team,'late',0),false); }catch(e){}
   const pen=lv===2?`출장정지 ${n}경기와 제재금 ${fineWon(f1)}`:`제재금 ${fineWon(f1)}`;
   try{ story(hot,`${G.year} 벤치 클리어링 · ${A} ${pen}`,'inj'); }catch(e){}
