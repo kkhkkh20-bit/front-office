@@ -500,7 +500,7 @@ function renderSheet0(){
   const tiles=h?(p.isP?[['ERA',h.outs?pRate(h).era.toFixed(2):'-',1],['FIP',fipOf(h)?.toFixed(2)??'-',1] /* 카페 11-11: 요약 탭까지 가지 않고 FIP를 본다 */,['WAR',totalWar.toFixed(1),1],['이닝',ipStr(h.outs)],['탈삼진',h.so],[h.sv?'세이브':h.hld?'홀드':'승',h.sv||h.hld||h.w]]
     :[['OPS',h.pa?fmt3(bRate(h).ops):'-',1],['wRC+',h.pa?(wrcPlus(h,h.y)??'-'):'-',1],['WAR',totalWar.toFixed(1),1],['타율',fmt3(bRate(h).avg)],['홈런',h.hr]]):tw?[['WAR',totalWar.toFixed(1),1]]:null;
   const statAction=label=>{ const k=({OPS:'ops',WAR:'war','wRC+':'wrc',타율:'avg',홈런:'hr',타점:'rbi',ERA:'era',이닝:'ip',탈삼진:'so',세이브:'sv',홀드:'hld',승:'w'})[label]; return k?` data-a="recGo" data-v="${p.isP?'pit':'bat'}:${k}" role="button" tabindex="0" title="리그 순위 보기"`:''; };
-  const where=p.prospect?`드래프트 대상 · ${p.region}`:p.fdPool?`창단 드래프트 후보${p.fdFrom!=null?` · 전 ${tshort(p.fdFrom)}`:''}`:p.foreign&&p.team==null?`외국인 영입 후보 · ${p.nat}`:p.joinY>G.year?`${tname(p.team)} 입단 예정`:tname(p.team??p.faFrom);
+  const where=p.prospect?`드래프트 대상 · ${p.region}${typeof terrOrigin==='function'&&!p.foreign&&terrOrigin(p).hs&&terrOrigin(p).a!==areaOf(p)?` · 연고 ${terrOrigin(p).a}(${schNm(p.hs4School)})`:''}`:p.fdPool?`창단 드래프트 후보${p.fdFrom!=null?` · 전 ${tshort(p.fdFrom)}`:''}`:p.foreign&&p.team==null?`외국인 영입 후보 · ${p.nat}`:p.joinY>G.year?`${tname(p.team)} 입단 예정`:tname(p.team??p.faFrom);
   const pt=p.team!=null?team(p.team):null; const pst=pt?`--pt:${tpal(pt)[2]};--pt2:${tpal(pt)[3]}`:'';
   const ownP=p.team===G.user&&!G.unemp&&!(p.joinY>G.year); /* cafe 12-13: an out-of-work GM (HS director included) has no pro-club authority */ const st=careerStory(p);
   const hasM=ownP;
