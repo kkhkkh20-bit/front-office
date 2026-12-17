@@ -44775,6 +44775,26 @@ T('[12-17 해외 QC] 복귀 역제안 수락은 보이는 금액 그대로, 포�
   fresh(); r40Week(); G.day=KD(6,10); const e=r40People().find(x=>x.lg==='AAA'&&!r40Free(x)&&x.a<=28&&!(x.m>=150)&&x.t!=='s'); ok(e,'준비 선수'); r40Release(e,'시험'); e.rel.d=G.day-30;
   G.players[e.i]={id:e.i,name:e.n,team:null,ovRecruit:{lg:e.lg,c:e.c,d:G.day,mode:'fa',ct:'{}'}}; let wk=0; while(e.rel&&wk<40){ G.day+=7; wk++; r40SignFree([e]); }
   ok(!e.rel&&e.ct.mi===1,'문의 사본이 있어도 마이너 계약 '+wk+'주'); delete G.players[e.i]; });
+T('[12-18 은퇴 QC] 1. 엑셀 WAR는 은퇴(보관) 선수 통산 순위에도 남는다',()=>{ fresh(); const y=G.year-3, id=990181;
+  G.arch=G.arch||{}; G.arch[id]={id,name:'은퇴검수',isP:false,pos:'1B',age:38,y:G.year,t:0,why:'',retY:G.year-1,rows:[],preStats:[{...ZB,y,t:0,lvl:'1군',src:'import',g:120,pa:480,ab:430,h:120,hr:12,impWar:4.2}]};
+  const r=careerBoard().find(x=>String(x.id)===String(id)); ok(r&&r.hr===12,'준비: 12홈런 '+(r&&r.hr)); ok(r&&Math.abs(r.war-4.2)<1e-9,'은퇴 뒤 엑셀 WAR가 빠짐: '+(r&&r.war)); });
+T('[12-18 은퇴 QC] 2. 은퇴 이도류: 타격 쪽에만 2군 기록이 있어도 1군/2군 버튼이 나오고 2군 140타석을 볼 수 있다',()=>{ fresh(); const Y=G.year, U=G.user;
+  const a={id:990182,name:'은퇴이도류',isP:true,pos:'선발',age:35,y:Y,t:U,why:'',rows:[{y:Y-2,t:U,g:20,outs:300,h:90,bb:30,so:110,er:40,r:44,w:9,l:6}],tw:{isP:false,rows:[{y:Y-2,t:U,g:30,pa:90,ab:80,h:22,hr:3,bb:8,so:20}],fr:[{y:Y-3,t:U,g:40,pa:140,ab:125,h:35,hr:4,bb:12,so:30}]}};
+  const ui=eval((s=>s.slice(0,s.lastIndexOf(';({UI')))(__retRec1216Src())+';function seasonStatsBlock(){ return "<MAIN>"; } function optRow(k,v,L){ return L.map(x=>x[1]).join("|"); };({UI,archRecBlock})');
+  ui.UI.cLvl='2'; const h=ui.archRecBlock(a); ok(h.includes('2군만'),'기록 범위 버튼이 숨겨짐'); const t=h.slice(h.indexOf('타격 기록(이도류)')); ok(t.includes('>140<'),'타격 2군 140타석이 안 보임'); });
+T('[12-18 은퇴 QC] 3. 가을야구로만 뛴 해도 역사 표에 행이 생기고 시즌 자세히가 열린다',()=>{ fresh(); const y=G.year-2;
+  const p={id:-91831,name:'검수',isP:false,team:null,hist:[{...ZB,y:y+1,t:0,lvl:'1군',g:100,pa:400,ab:360,h:100,hr:10}],psY:{[y]:{t:0,g:2,pa:4,ab:4,h:1,isP:false}}};
+  const R=pfHistRows(p), r=R.find(x=>x.y===y); ok(r&&r.kbo&&r.t===0,'포스트시즌만 뛴 해 행이 없음'); ok(pfSeasonParts(p,y).some(x=>x.k==='포스트시즌'),'시즌 자세히에 포스트시즌이 없음');
+  ok(R.filter(x=>x.y===y+1&&x.kbo).length===1,'다음 해 행이 바뀜'); });
+T('[12-18 은퇴 QC] 4. 엑셀 기록이 그해 1군 성적을 대체해도 역사 표 수상은 남는다',()=>{ fresh(); const y=G.year-2;
+  const p={id:-91832,name:'검수',isP:false,team:null,aw:[y+' 골든글러브'],hist:[{...ZB,y,t:0,lvl:'1군',g:100,pa:400,ab:350,h:90,hr:3},{...ZB,y,t:0,lvl:'1군',src:'import',g:120,pa:500,ab:450,h:130,hr:21}]};
+  const R=pfHistRows(p).filter(r=>r.y===y&&r.kbo); ok(R.length===1&&R[0].h.hr===21,'준비: 엑셀 행만 남음'); ok((R[0].aw||[]).includes('골든글러브'),'엑셀 행에 수상이 없음: '+JSON.stringify(R[0].aw));
+  const q={id:-91833,name:'검수2',isP:false,team:null,hist:[{...ZB,y:G.year-9,y2:G.year-5,t:0,lvl:'1군',src:'import',g:500,pa:2000,ab:1800,h:500,hr:60}],aw:[(G.year-9)+' 골든글러브']};
+  ok(pfHistRows(q).every(r=>!(r.aw||[]).length),'시작 전 통산 줄에 수상이 붙음'); });
+T('[12-18 은퇴 QC] 5. 은퇴 이도류 카드: 포스트시즌·수비 탭에서는 아래 정규시즌 타격표를 숨긴다',()=>{ fresh(); const Y=G.year, U=G.user;
+  const a={id:990183,name:'은퇴이도류2',isP:true,pos:'선발',age:35,y:Y,t:U,why:'',rows:[{y:Y-2,t:U,g:20,outs:300,h:90,bb:30,so:110,er:40,r:44}],tw:{isP:false,rows:[{y:Y-2,t:U,g:10,pa:33,ab:30,h:8,hr:1,bb:3,so:7}]}};
+  const ui=eval((s=>s.slice(0,s.lastIndexOf(';({UI')))(__retRec1216Src())+';function seasonStatsBlock(){ return "<MAIN>"; } function optRow(k,v,L){ return L.map(x=>x[1]).join("|"); };({UI,archRecBlock})');
+  ui.UI.cSea='reg'; ok(ui.archRecBlock(a).includes('타격 기록(이도류)'),'준비: 정규시즌에는 타격표'); ui.UI.cSea='ps'; ok(!ui.archRecBlock(a).includes('타격 기록(이도류)'),'포스트시즌 탭에 정규시즌 타격표가 남음'); ui.UI.cSea='fd'; ok(!ui.archRecBlock(a).includes('타격 기록(이도류)'),'수비 탭에 정규시즌 타격표가 남음'); });
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;

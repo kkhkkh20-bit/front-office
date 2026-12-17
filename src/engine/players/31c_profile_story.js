@@ -42,6 +42,8 @@ function pfHistRows(p){ if(!p)return [];
   if(p.prev&&!p.fkbo){ const y=p.ovpY?+p.ovpY:(H.length?Math.min(...H.map(h=>+h.y))-1:G.year-1); if(!rows.some(r=>r.ovs&&r.y===y))rows.push({y,yl:String(y),t:null,club:p.prev.c||p.prev.club||'이전 소속',lg:p.prev.lvl||'해외 리그',h:lineFill(ovpFill(Object.assign({},fCandPitLine(p,p.prev)),!!p.isP),!!p.isP,lineKey(p.id,Object.assign({},p.prev,{y}))),war:null,ovs:1,prevL:1}); } /* stat-lines 12-16: starts/decisions a rating-drawn line lacks */
   const MY=pfMilYears(p); if(MY&&String(MY.unit)!=='상무')for(let y=MY.y0;y<=Math.min(MY.y1,G.year);y++)if(!rows.some(r=>r.y===y&&r.kbo&&r.h&&(r.h.g||0)>0))rows.push({y,yl:String(y),t:null,club:'군 복무',lg:MY.unit||'현역',h:null,war:null,mil:1});
   if(p.team!=null&&!(p.joinY>G.year)&&!rows.some(r=>r.y===G.year&&r.t===p.team))rows.push({y:G.year,yl:String(G.year),t:p.team,lg:p.e1?'1군':'2군',h:null,war:null,kbo:1,now:1});
+  /* retired QC 12-18 #3: a season played only in the postseason (debut in the fall) still gets a row, so its 시즌 자세히 opens */
+  for(const yk in (p.psY||{})){ const y=+yk, ps=p.psY[yk], n=o=>o&&typeof o==='object'?(o.g||0)+(o.pa||0)+(o.outs||0):0; if(!Number.isInteger(y)||!ps||typeof ps!=='object'||!(n(ps)+n(ps.tw)))continue; if(rows.some(r=>r.kbo&&r.y===y)||(p.hist||[]).some(h=>h&&h.src==='import'&&h.y===y&&!h.y2))continue; rows.push({y,yl:String(y),t:ps.t??null,lg:'가을야구',h:null,war:null,kbo:1,psOnly:1}); }
   /* stints: oldest first, a new stint starts when the club changes */
   rows.sort((a,b)=>a.y-b.y||(a.kbo?1:0)-(b.kbo?1:0)); let prev=null, prevR=null, firstKbo=true;
   for(const r of rows){ const key=r.kbo?'k'+r.t:r.mil?'mil':'o'+r.club;
@@ -52,9 +54,10 @@ function pfHistRows(p){ if(!p)return [];
     if(r.kbo&&MY&&String(MY.unit)==='상무'&&r.y>=MY.y0&&r.y<=MY.y1&&r.lg==='2군')r.sm=1;
     if(r.kbo)r.ag=pfAgeTags(p,r); if(key!==prev)prevR=r; prev=key; }
   /* card QC 12-17: own awards on the season's last row (1군 first), 우승 on the champion club's last row of that season, 1군 first (A→B→A has two A rows) */
-  for(const r of rows){ if(!r.kbo){ r.aw=[]; continue; } const Y=rows.filter(x=>x.kbo&&x.y===r.y), Y1=Y.filter(x=>x.lg==='1군'), YT=Y.filter(x=>x.t===r.t), YT1=YT.filter(x=>x.lg==='1군'), lastT=(YT1.length?YT1:YT).slice(-1)[0]===r; r.aw=pfAwardsY(p,r.y,lastT?r.t:null,(Y1.length?Y1:Y).slice(-1)[0]===r); }
+  /* retired QC 12-18 #4: roster-file rows join before awards are placed, so a season that only has the file line keeps its awards */
   for(const h of p.hist||[])if(h.src==='import')rows.push({y:h.y,yl:h.y2?'시작 전 통산':String(h.y),t:h.t,
     lg:h.lvl==='퓨처스'?'2군':h.lvl||'1군',h,war:null,kbo:1,imported:true});
+  for(const r of rows){ if(!r.kbo||(r.imported&&r.yl==='시작 전 통산')){ r.aw=[]; continue; } const Y=rows.filter(x=>x.kbo&&x.y===r.y), Y1=Y.filter(x=>x.lg==='1군'), YT=Y.filter(x=>x.t===r.t), YT1=YT.filter(x=>x.lg==='1군'), lastT=(YT1.length?YT1:YT).slice(-1)[0]===r; r.aw=pfAwardsY(p,r.y,lastT?r.t:null,(Y1.length?Y1:Y).slice(-1)[0]===r); }
   return rows.sort((a,b)=>b.y-a.y||(b.kbo?1:0)-(a.kbo?1:0)||(b.now?1:0)-(a.now?1:0)); }
 /* one season, every part (regular season 1군/2군 by club, postseason, national team, overseas) for the detail box under the table */
 /* history QC 12-17 #2: the season's league lines by the 역사 table's rule (a roster-file line replaces the game line of its season and level) */
@@ -90,7 +93,7 @@ function pfVerdict(p,rp){ if(!p)return {t:'',c:''}; try{ rp=rp||scoutReport(p); 
 function pfStatTxt(p,h,war){ if(!h)return ''; if(p.isP){ const r=pRate(h); return `${h.outs?'평균자책점 '+r.era.toFixed(2)+' · ':''}${h.w||0}승 ${h.l||0}패${h.sv?` ${h.sv}세이브`:''}${h.hld?` ${h.hld}홀드`:''}${war!=null?` · WAR ${war.toFixed(1)}`:''}`; }
   const r=bRate(h); return `타율 ${fmt3(r.avg)} · ${h.hr||0}홈런 · ${h.rbi||0}타점${war!=null?` · WAR ${war.toFixed(1)}`:''}`; }
 function pfBio(p){ if(!p)return []; const out=[], nm=p.name, add=(k,t)=>{ if(t)out.push({k,t}); };
-  const R=pfHistRows(p), K=R.filter(r=>r.kbo&&!r.now).sort((a,b)=>a.y-b.y), pos=p.isP?(String(posLabel(p)).includes('선발')?'선발 투수':String(posLabel(p)).includes('불펜')||String(posLabel(p)).includes('마무리')?'불펜 투수':'투수'):`${posLabel(p)} 타자`.replace('타자 타자','타자');
+  const R=pfHistRows(p), K=R.filter(r=>r.kbo&&!r.now&&!r.psOnly).sort((a,b)=>a.y-b.y), pos=p.isP?(String(posLabel(p)).includes('선발')?'선발 투수':String(posLabel(p)).includes('불펜')||String(posLabel(p)).includes('마무리')?'불펜 투수':'투수'):`${posLabel(p)} 타자`.replace('타자 타자','타자');
   /* origin */
   if(p.foreign)add('origin',`${nm}${pfJ(nm,'은','는')} ${p.nat||'해외'} 출신의 외국인 ${pos}다.${p.prev&&p.prev.lvl?` 한국에 오기 전에는 ${p.prev.lvl}에서 뛰었다.`:''}`);
   else { let home=''; try{ home=areaOf(p)||p.region||''; }catch(e){ home=p.region||''; } const sch=p.school||'';
