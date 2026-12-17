@@ -97,7 +97,7 @@ function exlStyJoin(sheets){ if(!sheets||typeof sheets!=='object')return sheets;
 function exlXlsxRules(){ const L={}, R={}, team=(()=>{ try{ return typeof G!=='undefined'&&G&&G.teams?G.teams.map(t=>exlTeamName(t.id)):TEAM_DEF.filter(d=>!d.exp).map(d=>tfull(d)); }catch(e){ return []; } })();
   L['특성']=edrStyLabels(); L['특성 적용']=['직접','추천']; if(team.length){ L['구단']=[...team,'소속 없음']; L['그해 구단']=team; }
   Object.assign(L,{'포지션':['SP','RP','C','1B','2B','3B','SS','LF','CF','RF','DH'],'투타':['우투우타','좌투좌타','우투좌타','좌투우타','우투양타','좌투양타'],'외국인':['용병','아시아'],
-    '국적':['미국','도미니카공화국','베네수엘라','쿠바','멕시코','푸에르토리코','콜롬비아','파나마','니카라과','캐나다','일본','대만','호주'],'학력':['고졸','대졸'],
+    '국적':['미국','도미니카공화국','베네수엘라','쿠바','멕시코','푸에르토리코','콜롬비아','파나마','니카라과','캐나다','일본','대만','호주'],'학력':['고졸','대졸'],'투구 유형':Object.values(DELIVERY_LABEL),
     '병역':['군필','미필','면제','상무 복무 중','현역 복무 중','사회복무 중'],'등록':['정식','육성'],'다년 계약':['Y','N'],'역할':['타자','투수'],'리그':['1군','퓨처스'],'삭제':['Y']});
   const rg=(l,min,max,dec)=>{ (R[l]??={}).min=min; R[l].max=max; R[l].dec=!!dec; };
   try{ for(const l of Object.values(EDR_RL)){ rg(l,20,80,1); rg('겸업 '+l,20,80,1); } }catch(e){}
@@ -180,6 +180,8 @@ function edrPlayer(id,P){ const why=edrWhy(); if(why)return {err:why,n:0,txt:''}
   if(P.nat!=null&&String(P.nat).trim()!==(p.nat||'')){ const e=edrNatErr(p,P.nat); if(e)return bad(e); const v=String(P.nat).trim(); A.push(()=>{ cos.push(`국적 ${p.nat||'없음'}→${v}`); p.nat=v; }); }
   if(P.school!=null&&(String(P.school).trim()==='없음'?'':String(P.school).trim())!==(p.school||'')){ const e=edrSchoolErr(p,P.school,'school'); if(e)return bad(e); const v=String(P.school).trim(); A.push(()=>{ ch.push(`출신 학교 ${p.school||'없음'}→${v}`); if(v==='없음')delete p.school; else p.school=v; }); }
   if(P.edu!=null&&EDR_EDU[String(P.edu).trim()]!==!!p.college){ const e=edrSchoolErr(p,P.edu,'edu'); if(e)return bad(e); const v=String(P.edu).trim(); A.push(()=>{ ch.push(`학력 ${p.college?'대졸':'고졸'}→${v}`); p.college=EDR_EDU[v]; }); }
+  /* cafe 12-17: pitcher delivery (display and windup only, so a cosmetic edit) */
+  if(P.dl!=null&&String(P.dl).trim()!==""){ const s=String(P.dl).trim(), k=DELIVERY_KEY[s]||(DELIVERY_LABEL[s]?s:null); if(!p.isP)return bad("투구 유형은 투수만 정할 수 있습니다."); if(!k)return bad("투구 유형은 오버핸드·스리쿼터·사이드암·언더핸드 중 하나입니다."); const o=pitchDelivery(p); if(k!==o)A.push(()=>{ p.delivery=k; cos.push(`투구 유형 ${DELIVERY_LABEL[o]}→${DELIVERY_LABEL[k]}`); }); }
   if(P.name!=null&&String(P.name).trim()!==p.name){ const e=typeof cosmNameErr==='function'?cosmNameErr(P.name):''; if(e)return bad(e); const nm=String(P.name).trim(); A.push(()=>{ const old=p.name; const e2=setPlayerName(p.id,nm); if(!e2)cos.push(`이름 ${old}→${p.name}`); }); }
   if(P.r&&typeof P.r==='object')for(const k in P.r){ if(!p.r||!(k in p.r))return bad('이 선수에게 없는 능력치입니다.'); const x=edrNum(P.r[k]); if(isNaN(x))return bad('능력치에 숫자를 넣어 주세요.'); const v=clamp(edrR1(x),20,80); if(v!==p.r[k]){ const o=p.r[k]; A.push(()=>{ p.r[k]=v; if(p.prospect&&p.amR&&Object.hasOwn(p.amR,k)){ p.amR[k]=v; _amRos=_hsqMem=null; } ch.push(`${EDR_RL[k]||k} ${o}→${v}`); }); } }
   if(P.rx&&typeof P.rx==='object')for(const k in P.rx){ if(!rt2Applies(p,k))return bad('이 선수에게 없는 세부 능력입니다.'); const x=edrNum(P.rx[k]); if(isNaN(x))return bad('세부 능력에 숫자를 넣어 주세요.'); const v=clamp(edrR1(x),20,80), o=rt2Val(p,k); /* ratings-1213 (48r): offsets on the derived value */

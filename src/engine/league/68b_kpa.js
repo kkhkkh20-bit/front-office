@@ -209,7 +209,21 @@ function kpaTalks(){ const S=kpaInit(); if(S.cd.talks===G.year)return; S.cd.talk
   if(!G.unemp)mail(KPA.name,`${KPA.s}·협회 간담회 결과`,`${S.pres?`${S.pres.name} ${KPA.head}${S.pres.acting?'(직무대행)':''}이(가) 협회와 만났습니다.`:''}\n${out.map(x=>'· '+x.t).join('\n')}${lost.length?'\n합의하지 못한 안건은 다음 겨울 다시 오릅니다(거듭될수록 협회 부담이 커집니다).':''}`,{kind:'리그'});
   kpaLog('talks',title,null); kpaAgendaSet(S); return out; }
 /* cap campaign (Dec 4) and reaction (Dec 11): only when the council actually meets */
-function kpaCapPush(){ const S=kpaInit(), A=G.assoc, y=G.year+1; if(!A||!A.cur||A.cur.y!==y||!A.cur.on||S.capPush===y)return; if(!S.agenda.some(a=>a.k==='cap'))return;
+/* owner 12-17 (cafe 냐옹지마): when the clubs fall 1-2 short of the council quorum, the KPA presses for an extra council.
+   Hash odds (no main RNG): shortfall, president's line, acting president, past cap failures, league president's stance. Same for every club. */
+const KPA_CALL={g1:.45,g2:.2,hard:.1,welfare:-.03,acting:-.1,fail:.05,grow:.1,tight:-.12,lo:.05,hi:.7};
+function kpaCapCallP(S,A,gap){ const P=S.pres, st=P?P.st:'talk', H=A&&A.head; let p=gap===1?KPA_CALL.g1:KPA_CALL.g2;
+  p+=st==='hard'?KPA_CALL.hard:st==='welfare'?KPA_CALL.welfare:0; if(P&&P.acting)p+=KPA_CALL.acting; p+=KPA_CALL.fail*Math.min(2,S.fails.cap||0);
+  if(H)p+=H.stance==='grow'?KPA_CALL.grow:H.stance==='tight'?KPA_CALL.tight:0; return clamp(p,KPA_CALL.lo,KPA_CALL.hi); }
+function kpaCapCall(S,A,y){ const C=A&&A.cur; if(!C||C.y!==y||C.on||C.kpaAsk)return; if(!S.agenda.some(a=>a.k==='cap'))return;
+  const n=(C.near||[]).length, gap=CMT_N-n; if(gap<1||gap>2)return;
+  const p=kpaCapCallP(S,A,gap), ok=kpaU('capCall',y)<p; C.kpaAsk=ok?2:1;
+  if(ok){ C.on=true; C.kpa=1;
+    news('리그',`${ASSOC.s}, 선수협 요구로 실행위원회 임시 소집`,`상한 90% 이상 구단은 ${n}곳으로 소집 요건(${CMT_N}곳)에 못 미쳤지만, ${KPA.s}의 거듭된 요구에 ${ASSOC.s}가 12월 10일 실행위원회를 열어 ${y}년 경쟁균형세 상한을 다루기로 했습니다.`,0,{});
+    kpaLog('cap',`${y}년 상한 논의 임시 소집 요구 → 받아들여짐`,null); }
+  else { news('리그',`${KPA.s} "상한 논의 열어 달라"… ${ASSOC.s}는 거절`,`${KPA.s}가 ${y}년 경쟁균형세 상한을 다룰 실행위원회 임시 소집을 요구했지만, ${ASSOC.s}는 "상한 90% 이상 구단이 ${n}곳으로 요건(${CMT_N}곳)에 못 미친다"며 받아들이지 않았습니다.`,0,{});
+    kpaLog('cap',`${y}년 상한 논의 임시 소집 요구 → 거절`,null); } }
+function kpaCapPush(){ const S=kpaInit(), A=G.assoc, y=G.year+1; try{ kpaCapCall(S,A,y); }catch(e){} if(!A||!A.cur||A.cur.y!==y||!A.cur.on||S.capPush===y)return; if(!S.agenda.some(a=>a.k==='cap'))return;
   S.capPush=y; news('리그',`${KPA.s} "${y}년 경쟁균형세 상한 올려야"`,`${KPA.s}가 12월 10일 실행위원회를 앞두고 성명을 냈습니다. "상한에 묶여 FA와 연봉 협상이 막히고 있다. 선수 몫을 키울 수 있게 상한을 인상해 달라." 단장들의 판단에 조금 영향을 줄 수 있습니다.`,0,{}); kpaLog('cap',`${y}년 상한 인상 요구 성명`,null); }
 function kpaCapReact(){ const S=G.kpa, y=G.year+1; if(!S||S.capPush!==y||S.cd.capR===y)return; S.cd.capR=y; const c=G.capY&&G.capY[y]; if(!c)return; const up=c>capOf(G.year);
   news('리그',`${KPA.s}, ${y}년 상한 ${up?'인상 환영':'동결에 유감'}`,up?'선수협은 "선수들의 목소리가 반영됐다"고 밝혔습니다.':'선수협은 "구단 재정만 본 결정"이라며 다음 협상에서 다시 다루겠다고 밝혔습니다.',0,{}); if(!up)S.fails.cap=(S.fails.cap||0)+1; kpaLog('cap',`${y}년 상한 ${up?'인상 환영':'동결 유감'}`,null); }

@@ -43298,6 +43298,39 @@ T('[12-17 이도류 2군] (owner 12-17) 2군 이도류 투수도 던지지 않�
   simTo(()=>G.day>=G.cal.open+15); let n=0;
   for(const p of PS){ ok((p.hist||[]).every(h=>!(h.pa>0)),'투수 기록 줄에 타석이 섞임'); const up=(p.tw.hist||[]).concat(p.hist||[]).some(h=>h.lvl==='1군'&&h.y===G.year&&h.g>0); if(up)continue; n++; ok((p.tw.hist||[]).some(h=>h.lvl==='퓨처스'&&h.pa>0&&h.pos==='DH'),'2군 이도류 타석이 없음 '+JSON.stringify(p.tw.hist)); }
   ok(n>0,'준비 실패: 두 선수 모두 1군에 올라감'); });
+T('[12-17 선수협 임시 소집] 요건에 1~2곳 모자라면 선수협이 실행위원회 임시 소집을 요구하고, 받아들여질 때도 거절될 때도 있다. 소집되면 표결로 상한을 정한다. 주 난수 없음',()=>{ fresh(); const S=KPA1203(), A=asInit(), y0=G.year;
+  ok(kpaCapCallP(S,A,1)>kpaCapCallP(S,A,2),'1곳 모자랄 때가 더 잘 열려야 함');
+  if(A.head){ const st0=A.head.stance; A.head.stance='tight'; const a=kpaCapCallP(S,A,1); A.head.stance='grow'; const b=kpaCapCallP(S,A,1); A.head.stance=st0; ok(a<b,'긴축형 협회장이 더 거절해야 함 '+a+' '+b); }
+  const r0=__rngCalls(); let yes=0,no=0,held=0;
+  for(let i=0;i<60;i++){ G.year=Math.max(y0,2030)+i; const y=G.year+1; S.agenda=[{k:'cap',y:G.year}]; S.capPush=null; G.capY=G.capY||{}; delete G.capY[y];
+    A.cur={y,near:G.teams.slice(0,CMT_N-1).map(t=>t.id),on:false};
+    kpaCapPush(); const C=A.cur; ok(C.kpaAsk===1||C.kpaAsk===2,'요구 기록');
+    if(C.kpaAsk===2){ yes++; ok(C.on&&C.kpa&&S.capPush===y,'임시 소집 뒤 인상 요구 성명'); capCouncil(); const r=A.cmt[0]; ok(G.capY[y]>0&&r&&r.y===y&&r.held&&r.kpa===1,'표결로 상한 결정 '+JSON.stringify(r&&{y:r.y,held:r.held,kpa:r.kpa})); held++; }
+    else { no++; ok(!C.on&&S.capPush!==y,'거절되면 소집 없음'); capCouncil(); ok(A.cmt[0].held===false,'거절된 해는 동결'); } }
+  ok(yes>0&&no>0,'받아들여짐·거절 둘 다 나와야 함 '+yes+'/'+no);
+  G.year=Math.max(y0,2030)+80; const y=G.year+1; S.agenda=[{k:'cap',y:G.year}]; A.cur={y,near:G.teams.slice(0,CMT_N-3).map(t=>t.id),on:false}; kpaCapPush(); ok(!A.cur.kpaAsk&&!A.cur.on,'3곳 이상 모자라면 요구하지 않음');
+  S.agenda=[]; A.cur={y,near:G.teams.slice(0,CMT_N-1).map(t=>t.id),on:false}; kpaCapPush(); ok(!A.cur.kpaAsk,'상한이 안건에 없으면 요구하지 않음');
+  ok(__rngCalls()===r0,'주 난수 사용 '+(__rngCalls()-r0)); A.cur=null; G.year=y0; });
+T('[12-17 투구 유형] 새 투수는 옆구리 투수가 줄고, 에디터·표·엑셀에서 투구 유형을 고른다 [12-17]',()=>{
+  fresh();
+  let side=0, old=0; const N=4000, c0=__rngCalls();
+  for(let i=1;i<=N;i++){ const q={id:900000+i}; const a=pitchDeliveryNew(q), b=pitchDelivery(q); if(a==='sidearm'||a==='submarine')side++; if(b==='sidearm'||b==='submarine')old++; }
+  ok(side/N>.09&&side/N<.15,'[12-17 투구 유형] 새 투수 옆구리 비율 약 12% ('+(side/N).toFixed(3)+')');
+  ok(old/N>.16&&old/N<.22,'[12-17 투구 유형] 기존 계산(월드 생성·옛 선수)은 약 19% 유지 ('+(old/N).toFixed(3)+')');
+  ok(__rngCalls()===c0,'[12-17 투구 유형] 주 난수 호출 없음');
+  const p=Object.values(G.players).find(x=>x.isP&&x.team!=null&&!x.foreign&&pitchDelivery(x)!=='submarine');
+  const ed0=JSON.stringify(G.edited||null);
+  const r=edrPlayer(p.id,{dl:'언더핸드'});
+  ok(!r.err&&p.delivery==='submarine','[12-17 투구 유형] 에디터로 언더핸드 지정 '+(r.err||''));
+  ok(JSON.stringify(G.edited||null)===ed0,'[12-17 투구 유형] 표시용 수정이라 편집 표시(래더 제외)가 붙지 않음');
+  ok(exlPlayerCells(p).dl==='언더핸드','[12-17 투구 유형] 엑셀 행에 투구 유형 표시');
+  const bat=Object.values(G.players).find(x=>!x.isP&&x.team!=null);
+  ok(!!edrPlayer(bat.id,{dl:'사이드암'}).err&&exlPlayerCells(bat).dl==='','[12-17 투구 유형] 타자는 투구 유형 없음');
+  ok(!!edrPlayer(p.id,{dl:'횡투'}).err,'[12-17 투구 유형] 목록에 없는 값은 거절');
+  ok((exlXlsxRules().lists['투구 유형']||[]).length===4,'[12-17 투구 유형] 엑셀 드롭다운 4종');
+  ok(edtCols('P',p.team,'basic').some(([k])=>k==='dl')&&!edtCols('B',p.team,'basic').some(([k])=>k==='dl'),'[12-17 투구 유형] 표 에디터 기본 열(투수만)');
+  ok(edtErr(p,'dl','사이드암')===''&&!!edtErr(p,'dl','옆구리'),'[12-17 투구 유형] 표 칸 검사');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
