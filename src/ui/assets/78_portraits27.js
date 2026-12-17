@@ -132,7 +132,8 @@ function schoolPortraitAddress(p){
   return {s:'hsPortrait',c,t:p.team,v:JSON.stringify([cap,accent,true,'cap24'+expPhotoVersion(p.team)]),...(l?{l}:{})};
  }
  const [cap,jersey]=SCHOOL_PORTRAIT_KITS[p.school]||[];
- return {s:'hsPortrait',c,t:p.school,v:JSON.stringify([cap||'#242b36',jersey||'#efeeeb'])};
+ const lt=typeof schLogoTok==='function'&&schLogoTok(p.school); /* edited school logo (cafe 12-17): new crop for the cap crest */
+ return {s:'hsPortrait',c,t:p.school,v:JSON.stringify(lt?[cap||'#242b36',jersey||'#efeeeb',false,'sl'+lt]:[cap||'#242b36',jersey||'#efeeeb'])};
 }
 function schoolPortraitSheets(a,b,add,L){
  const n=a.c-SCHOOL_ADULT_PHOTOS.length;
