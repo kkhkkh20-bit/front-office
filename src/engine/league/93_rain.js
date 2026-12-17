@@ -124,6 +124,8 @@ function rainGameInfo(day,h,a,i){ const rows=rainGames(day).filter(x=>!x.overflo
 function rainAttM(h,day){ const x=RAIN_GI; return x&&x.day===day&&x.h===h&&x.dh?(x.i===1?.9:.8):1; }
 /* 관중 전망(37_stadium stadProj): 실제 경기와 같은 더블헤더 배율을 넣어 잰다. seen은 같은 날 같은 대진 몇 번째인가(playDay와 같은 순서, 검수 11-17 #168) */
 function rainAttFc(h,a,d,seen){ const k=d+':'+h+':'+a, i=seen[k]=(seen[k]||0)+1; let dh=0; try{ dh=rainGameInfo(d,h,a,i).dh; }catch(e){} if(!dh)return attOf(h,a,d,null); const keep=RAIN_GI; RAIN_GI={day:d,h,a,i,dh:true}; try{ return attOf(h,a,d,null); } finally{ RAIN_GI=keep; } }
+/* 한 경기(i번째) 관중을 그 경기 더블헤더 배율로 잰다: 경기 중이면 그 경기 표시 그대로, 아니면 rainAttFc와 같은 판정(프로모션 예약 전망, QC 12-17 #3) */
+function rainAttAt(h,a,d,i,f){ const x=RAIN_GI; if(x&&x.day===d&&x.h===h&&x.a===a&&(x.i||1)===(i||1))return f(); let dh=0; try{ dh=rainGameInfo(d,h,a,i||1).dh; }catch(e){} if(!dh)return f(); const keep=RAIN_GI; RAIN_GI={day:d,h,a,i:i||1,dh:true}; try{ return f(); } finally{ RAIN_GI=keep; } }
 /* 옛 저장 수리(불러오기, 여러 번 해도 같다): 다시 비로 취소된 순연 경기 표시를 지운다(#166) */
 function rainMigrate(){ const c=G&&G.cal; if(!c||!c.mk||!c.rain)return 0; let n=0; for(const d of Object.keys(c.mk)){ const R=c.rain[d]; if(!R||!R.length)continue; const L=c.mk[d].filter(x=>!R.some(r=>r.h===x.h)); n+=c.mk[d].length-L.length; if(L.length)c.mk[d]=L; else delete c.mk[d]; } return n; }
 /* 더블헤더 2경기 휴식(06_game gameSide): 그 구단이 오늘 이미 한 경기를 치렀는가 */
