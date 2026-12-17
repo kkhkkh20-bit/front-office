@@ -20,7 +20,7 @@ function trnRoleSweep(){ let n=0; for(const id in (G.trn||{})){ const p=G.player
 function trnLearn(p){ initPers(p); return clamp(.7+(p.pers.pro-4)/16*.5+hn('lrn',p.id)*.12,.6,1.4); }
 function trnCap(p,k){ return clamp(Math.max(p.pot,ovr(p))+hn('tc'+k,p.id)*6+(k==='ctl'||k==='eye'?-1:0),25,80); }
 function trnRoom(p,k){ return trnCap(p,k)-p.r[k]; }
-function trnCoach(tid,k){ const role=(TRN.P[k]||TRN.B[k]||{}).c; try{ const C=G.coach&&G.coach[tid]; return role&&C?C[role]||null:null; }catch(e){ return null; } }
+function trnCoach(tid,k){ const role=(TRN.P[k]||TRN.B[k]||{}).c; try{ const C=G.coach&&coachesWork(tid); return role&&C?C[role]||null:null; }catch(e){ return null; } }
 /* 코치진 기본안과 의견: 같은 판단에서 나온다. 선수 역할·강약점·항목별 여력·감독 성향을 보고, 정답이 하나로 보이지 않게 다른 길도 함께 말한다 */
 function trnAdvice(p){ const r=p.r; const rm=k=>trnRoom(p,k); const m=p.team!=null&&G.mgr?mgrAttr(G.mgr[p.team]):null;
   if(p.isP){ if(p.team!=null&&rpPlanOf(p.team,p)==='sp2')return {f:'sta',t:`2군에서 선발 수업 중입니다. 선발로 등판하며 체력을 키워 긴 이닝을 던지게 하겠습니다.`};
@@ -82,7 +82,7 @@ const AI_TRNPOL={build:'grow',win:'bal',next:'bal',star:'bal',tight:'rec'};
 function trnPolOf(tid){ if(tid==null)return 'bal'; if(tid===G.user&&!G.unemp)return trnPol(); const t=G.teams&&G.teams[tid]; if(t&&TRNPOL[t.trnPol])return t.trnPol; return AI_TRNPOL[planOf(t)]||'bal'; }
 const trnDur=p=>(p.isP?p.r.sta:p.r.vit)??50; /* 훈련 부상 위험에 쓰는 몸 상태: 투수는 체력(sta), 야수는 체력(vit). 선수 화면 세부 능력의 체력과 같은 값(카페 11-18: 내구성으로 잘못 적었다) */
 let _trnCnC={g:null,d:-1,m:{}}; /* 구단별 컨디셔닝코치 값: 하루 한 번(선수마다 부르지 않게). 코치·감독이 바뀌면 그날도 다시 */
-function trnCn(tid){ try{ if(tid==null||!G.coach||staffOff())return 55; if(_trnCnC.g!==G||_trnCnC.d!==G.day)_trnCnC={g:G,d:G.day,m:{}}; const C=coachesOf(tid), m=G.mgr&&G.mgr[tid], k=(C.cn?C.cn.id:C.cn===undefined?'u':'-')+':'+(m?m.id:'');
+function trnCn(tid){ try{ if(tid==null||!G.coach||staffOff())return 55; if(_trnCnC.g!==G||_trnCnC.d!==G.day)_trnCnC={g:G,d:G.day,m:{}}; const C=coachesWork(tid), m=G.mgr&&G.mgr[tid], k=(C.cn?C.cn.id:C.cn===undefined?'u':'-')+':'+(m?m.id:'');
     const h=_trnCnC.m[tid]; if(h&&h.k===k)return h.v; const v=C.cn?effC(C.cn,tid,'sk'):C.cn===undefined?55:45; _trnCnC.m[tid]={k,v}; return v; }catch(e){ return 55; } } /* 컨디셔닝코치 지도력(빈자리 45) */
 const trnInjN=p=>(p.injHist||[]).filter(h=>h.d!=null&&G.day-h.d<=365).length; /* 최근 1년 부상 */
 /* 코치진이 고르는 강도와 그 이유: 점수 = 체력 + 젊음 + 컨디셔닝코치 - 나이 - 최근 부상 - 피로, 방침만큼 위아래로 */

@@ -71,7 +71,7 @@ function posPlanAll(){ for(const t of G.teams){ const L=posPlan(t.id); if(t.id==
  - 2군 감독: 몸놀림(다재다능)과 나이로 될지 판단하고 몇 주 걸릴지 본다. 2군 감독·2군 타격코치의 육성력이 전환 속도를 바꾼다.
  - 1군 감독: 익히면 쓸지(성적) 말한다. 주전으로 쓸 만하면 반기고, 당장은 자리가 없다고도 한다.
  - 단장(우리 구단): 허락하면 전환 훈련(2군에서 경기도 그 자리로), 기다리라고 하면 선수 기분이 내려간다. AI 구단은 2군 감독이 된다고 하면 대개 허락한다 */
-function posCoachF(tid){ const C=coachesOf(tid); const v=(effC(C.fm,tid,'dv')+effC(C.fb,tid,'dv'))/2; return clamp(.8+(v-50)/80,.75,1.3); } /* 2군 코치진 육성력 → 전환 속도 */
+function posCoachF(tid){ const C=coachesWork(tid); const v=(effC(C.fm,tid,'dv')+effC(C.fb,tid,'dv'))/2; return clamp(.8+(v-50)/80,.75,1.3); } /* 2군 코치진 육성력 → 전환 속도 */
 function posChallenge(p,ln){ if(!p||p.isP||p.foreign||p.pos==='C'||p.pconv||p.age>=32||!healthy(p))return null; if(Object.values(ln).includes(p))return null;
   let best=null; for(const q of POS_F){ if(q===p.pos||q==='C'||posExp(p,q)>=90||versOf(p)<POS_NEED[q])continue; const s=ln[q]; const v=posValLearn(p,q), sv=s?posValAt(s,q):-99; const g=v-sv; if(g>=1&&(!best||g>best.g))best={q,g,s}; }
   return best; }

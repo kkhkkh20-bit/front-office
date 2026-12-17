@@ -19,7 +19,7 @@ function gpPrepStarters(x,tid=G.user){
 const gpHandText=h=>h==='L'?'좌투':h==='R'?'우투':'미정';
 const gpBatEdge=(p,h)=>!!h&&(p.bt==='양'||p.bt===(h==='L'?'우':'좌'));
 function gpSeat(roles,tid){
-  const staff=coachesOf(tid);
+  const staff=coachesWork(tid);
   for(const role of roles){
     const person=staff[role];
     if(coachActiveNow(person))return {person,role:CROLE[role].l};

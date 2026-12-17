@@ -898,7 +898,7 @@ T('[검수 11-18 #520] 해외 연수는 당일 근무 가능한 코치 육성력
 T('[검수 11-18 #521] 코치 성장 비중은 현재 구단의 당해 출전만 센다 [코치근무검수]',()=>{fresh();for(const isP of [false,true]){const p=playersOf(G.user).find(p=>!!p.isP===isP),k=isP?'outs':'pa';p.hist=[{y:G.year,lvl:'1군',t:otherT(),[k]:450},{y:G.year,lvl:'퓨처스',t:G.user,[k]:10}];ok(oneShare(p)===0,'전 소속 기록을 현재 코치 비중에 합침: '+oneShare(p));p.hist.push({y:G.year,lvl:'1군',t:G.user,[k]:10});ok(oneShare(p)===.5,'현재 구단 기록 비중 오류');}});
 T('[검수 11-18 #522] 은퇴한 연수 코치는 수료 이력만 남기고 잔류 보고를 보내지 않는다 [코치근무검수]',()=>{fresh();const C=G.coach[G.user],c=C.fp,T={key:'ca507_retired',id:c.id,name:c.name,tid:G.user,y:G.year,program:'dom',focus:'yng',to:G.day,coachSnapshot:JSON.parse(JSON.stringify(c))};C.fp=null;G.cmarket=G.cmarket.filter(x=>x.id!==c.id);G.mail=[];sisCtBack(T);const h=G.sis.studyHistory.find(x=>x.key===T.key);ok(T.done&&h,'수료 이력이 없음');ok(h.loyalty===0&&!G.mail.some(m=>m.body&&m.body.includes('남으려는 마음')),'은퇴한 코치에게 잔류 지원 효과를 적용함');});
 T('[검수 11-18 #523] 보조 코치 시설 축소는 일일 정산하며 음수 정원과 육성 효과를 남기지 않는다 [코치근무검수]',()=>{fresh();facInit();for(const k of FACK)G.fac.it[k]=1;G.pcoach={};const c=mkCoach('fp');staffCt(c,3,G.year);c.ax=true;c.dv=70;G.coachX=[c];const p=playersOf(G.user).find(p=>p.isP);ok(axRoom(G.user)===0,'남은 정원이 음수');ok(axBoost(p)===1,'정원 밖 보조 코치 육성 효과');const due=coachSev(c),s=G.spend.coach||0;processDay();ok(!G.coachX.includes(c)&&c.yrs===0,'일일 정원 조정 누락');ok((G.spend.coach||0)>=s+due-1,'잔여 계약 정산 누락');const after=G.spend.coach;processDay();ok((G.spend.coach||0)<after+due,'중복 해지 정산');});
-T('[검수 11-18 #507] 시장 영입과 다른 구단 코치 이적 모두 현직 대행을 유지한다 [코치근무검수]',()=>{fresh();G.day=dnum(G.year,2,1);const tid=otherT(),C=G.coach[tid],old=C.hc,n=mkCoach('hc');Object.assign(old,{sk:30,dv:30,yrs:3,cs:G.year});delete old.jy;Object.assign(n,{sk:90,dv:90,sal:100,age:50,res:tid});G.cmarket=[n];G.mgr[tid]=mkInterim(tid);cmAiMonthly();ok(C.hc===n,'준비: AI 시장 교체 실패');ok(G.mgr[tid].cid!==old.id,'시장 영입 뒤 퇴임 대행 유지');G.mgr[tid]=mkInterim(tid);const c=G.coach[G.user].pc;Object.assign(c,{age:50,yrs:2,cs:G.year});delete c.jy;delete c.raidSafe;G.poachCtr={};G.day=KD(12,1);/* 11-19 계약 정리 기간: 계약 중인 코치의 이적은 포스트시즌 뒤~12월 31일에만 */const r={id:c.id,from:G.user,role:'pc',tid,to:'hc',sal:100,exp:G.day+7,occ:n.id};cmLeave(r);ok(C.hc===c,'준비: AI 이적 교체 실패');ok(G.mgr[tid].cid!==n.id,'이적 영입 뒤 퇴임 대행 유지');const m=G.mgr[tid],rng=__rngState();interimRefresh(tid);interimRefresh(tid);ok(G.mgr[tid]===m&&__rngState()===rng,'대행 재검증 중복·난수 변경');});
+T('[검수 11-18 #507] 시장 영입과 다른 구단 코치 이적 모두 현직 대행을 유지한다 [코치근무검수]',()=>{fresh();G.day=dnum(G.year,2,1);const tid=otherT(),C=G.coach[tid],old=C.hc,n=mkCoach('hc');Object.assign(old,{sk:30,dv:30,yrs:3,cs:G.year});delete old.jy;Object.assign(n,{sk:90,dv:90,sal:100,age:50,res:tid});G.cmarket=[n];G.mgr[tid]=mkInterim(tid);cmAiMonthly();ok(C.hc===n,'준비: AI 시장 교체 실패');ok(G.mgr[tid].cid!==old.id,'시장 영입 뒤 퇴임 대행 유지');G.mgr[tid]=mkInterim(tid);const c=G.coach[G.user].pc;Object.assign(c,{age:50,yrs:2,cs:G.year});delete c.jy;delete c.raidSafe;G.poachCtr={};G.day=KD(12,1);G.rolled=G.year;/* 11-19 계약 정리 기간: 계약 중인 코치의 이적은 포스트시즌 뒤~12월 31일에만. old: Dec 1 without the season turn; new (12-18 QC #1): Dec 1 is after the Nov 1 turn, otherwise a next-season signing keeps the incumbent at work */const r={id:c.id,from:G.user,role:'pc',tid,to:'hc',sal:100,exp:G.day+7,occ:n.id};cmLeave(r);ok(C.hc===c,'준비: AI 이적 교체 실패');ok(G.mgr[tid].cid!==n.id,'이적 영입 뒤 퇴임 대행 유지');const m=G.mgr[tid],rng=__rngState();interimRefresh(tid);interimRefresh(tid);ok(G.mgr[tid]===m&&__rngState()===rng,'대행 재검증 중복·난수 변경');});
 T('[검수 11-18 #510] 옛 미래 계약 대행은 저장 정리 때 한 번 교체하고 합류일부터 일한다 [코치근무검수]',()=>{fresh();const tid=otherT(),c=G.coach[tid].hc;delete c.jy;delete c.cs;G.mgr[tid]=mkInterim(tid);c.cs=G.year+1;coachRulesMigrate();ok(G.mgr[tid].cid!==c.id,'미합류 대행을 복구하지 않음');const m=G.mgr[tid],rng=__rngState();coachRulesMigrate();ok(G.mgr[tid]===m&&__rngState()===rng,'저장 정리 중복·난수 변경');G.year++;ok(coachActiveNow(c),'합류 시즌이 와도 근무하지 않음');c.sisAway=G.day+1;ok(!coachActiveNow(c),'연수 중 근무');G.day++;ok(coachActiveNow(c),'귀국일에도 근무 차단');});
 T('[검수 11-18 #507] 중복 인물 저장 정리로 교체된 AI 코치도 대행에서 빠진다 [코치근무검수]',()=>{fresh();const tid=otherT(),own=G.coach[G.user].hc,c=G.coach[tid].hc;own.ob=c.ob='ca507_duplicate_ob';delete c.jy;delete c.cs;G.mgr[tid]=mkInterim(tid);coachDedupe();ok(G.coach[G.user].hc===own&&G.coach[tid].hc!==c,'준비: 중복 코치 정리 실패');ok(G.mgr[tid].cid!==c.id,'중복 인물 정리 후 옛 대행 유지');const m=G.mgr[tid],rng=__rngState();coachDedupe();ok(G.mgr[tid]===m&&__rngState()===rng,'중복 정리 재실행 부작용');});
 
@@ -45323,6 +45323,58 @@ T('[12-17 로스터 QC] 3·4·5. 방식 전환: 자동으로 채운 값은 성�
   M.rseMakeApply(s,'rate',false);
   ok(exlText(keep[con])!==''&&+keep[con]>+first,'고친 기록으로 다시 계산 '+first+' -> '+keep[con]);
   ok(__rngCalls()===rng,'본 난수 그대로');
+});
+T('[12-18 코치 계약 QC] #1 포스트시즌에 다음 시즌 코치를 영입해도 현직 코치가 시즌이 끝날 때까지 일하고, 시즌을 넘길 때 떠난다(AI 같음·옛 저장 복구)',()=>{ fresh(); G.day=G.cal.end+5; G.rolled=G.year-1; const C=G.coach[G.user], pc=C.pc; ok(pc&&coachActiveNow(pc),'준비 실패: 투수코치');
+  const v0=effC(pc,G.user,'sk'), d0=effC(pc,G.user,'dv'); let nc=null;
+  for(const x of (G.cmarket||[]).filter(x=>x.role==='pc'&&x.res==null)){ x.age=50; if(hireCoach(x.id,1,{vac:true})===''){ nc=x; break; } }
+  ok(nc&&C.pc===nc,'새 투수코치 계약 실패'); ok(coachDuty(nc)==='pending','새 코치는 다음 시즌 합류: '+coachDuty(nc));
+  ok(coachesWork(G.user).pc===pc,'현직 코치가 자리를 비움'); ok(!G.cmarket.includes(pc),'현직 코치가 바로 시장으로 나감');
+  ok(effC(coachesWork(G.user).pc,G.user,'sk')===v0&&effC(coachesWork(G.user).pc,G.user,'dv')===d0,'포스트시즌 투수코치 값이 빈자리로 떨어짐 '+effC(coachesWork(G.user).pc,G.user,'sk')+'/'+v0);
+  ok(trnCoach(G.user,'stf')===pc||trnCoach(G.user,'ctl')===pc,'훈련 담당이 현직 코치가 아님');
+  const ai=G.teams.find(t=>t.id!==G.user).id, cur=G.coach[ai].bc, nb=(G.cmarket||[]).find(x=>x.role==='bc'&&x.res==null); ok(cur&&nb,'준비 실패: AI 타격코치');
+  cmAiTake(ai,nb,cur); ok(G.coach[ai].bc===nb&&coachDuty(nb)==='pending','AI 새 코치 계약 실패'); ok(coachesWork(ai).bc===cur&&!G.cmarket.includes(cur),'AI 구단 현직 코치가 바로 떠남');
+  coachStaySettle(); ok(coachesWork(G.user).pc===pc,'시즌 중 정리에서 떠남');
+  G.day=KD(11,1); G.rolled=G.year; coachStaySettle(); ok(!coachStayOf(G.user,'pc')&&G.cmarket.includes(pc)&&C.pc===nc,'시즌을 넘길 때 현직 코치가 떠나지 않음'); ok(!coachStayOf(ai,'bc')&&G.cmarket.includes(cur)&&G.coach[ai].bc===nb,'AI 현직 코치가 시즌을 넘길 때 떠나지 않음');
+  /* old save: the incumbent was put on the market at signing */
+  fresh(); G.day=G.cal.end+5; G.rolled=G.year-1; const C2=G.coach[G.user], pc2=C2.pc; let n2=null;
+  for(const x of (G.cmarket||[]).filter(x=>x.role==='pc'&&x.res==null)){ x.age=50; if(hireCoach(x.id,1,{vac:true})===''){ n2=x; break; } }
+  ok(n2&&coachStayOf(G.user,'pc')===pc2,'준비 실패: 옛 저장');
+  delete G.coachStay; pc2.clan=null; G.cmarket.push(pc2); ok(coachesWork(G.user).pc===n2,'옛 저장 재현 실패');
+  const rng=globalThis.__rngState(); coachRulesMigrate(); ok(coachStayOf(G.user,'pc')===pc2&&!G.cmarket.includes(pc2)&&coachesWork(G.user).pc===pc2,'옛 저장: 시장에 남은 현직 코치를 되돌리지 않음');
+  const j=JSON.stringify(G.coachStay)+JSON.stringify((G.cmarket||[]).map(x=>x.id)); coachRulesMigrate(); ok(JSON.stringify(G.coachStay)+JSON.stringify((G.cmarket||[]).map(x=>x.id))===j&&globalThis.__rngState()===rng,'옛 저장 복구가 반복되거나 난수를 씀');
+  fresh(); G.day=G.cal.end+5; G.rolled=G.year-1; const C3=G.coach[G.user], pc3=C3.pc; let n3=null;
+  for(const x of (G.cmarket||[]).filter(x=>x.role==='pc'&&x.res==null)){ x.age=50; if(hireCoach(x.id,1,{vac:true})===''){ n3=x; break; } }
+  ok(n3,'준비 실패: 옛 저장 2'); delete G.coachStay; G.cmarket=G.cmarket.filter(x=>x!==pc3); coachRulesMigrate(); ok(!coachStayOf(G.user,'pc'),'시장에 없는(다른 곳과 계약한) 현직 코치를 되돌림');
+});
+T('[12-18 코치 계약 QC] #2 연수 중인 1군 코치는 승격 맞교환으로도 옮길 수 없고 보직 변경과 같은 이유로 막힌다',()=>{ fresh(); const C=G.coach[G.user]; let pair=null;
+  for(const [from,to] of Object.entries(PROMO)){ const c=C[from], o=C[to]; if(!c||!o||CROLE[from].g!==2)continue; delete c.prY; delete c.rmY; delete o.rmY; delete c.sisAway; delete o.sisAway;
+    if(!promoteTerms(from).why&&!coachMoveTerms(from,to).why){ pair=[from,to]; break; } }
+  ok(pair,'준비 실패: 승격할 2군 코치'); const [from,to]=pair, c=C[from], o=C[to]; o.sisAway=G.day+14; ok(coachDuty(o)==='away','준비 실패: 연수');
+  const why=promoteTerms(from).why; ok(why&&why.includes('교육')&&why.includes(o.name),'연수 중인 1군 코치를 맞바꾸는 승격이 막히지 않음: '+why);
+  ok(why===coachMoveTerms(from,to).why,'보직 변경과 다른 이유: '+why+' / '+coachMoveTerms(from,to).why);
+  const r=promoteCoach(from); ok(typeof r==='string'&&r===why,'승격 실행이 막히지 않음: '+JSON.stringify(r)); ok(C[to]===o&&C[from]===c&&o.role===to&&c.role===from,'막혔는데 보직이 바뀜');
+});
+T('[12-18 코치 계약 QC] #3 보직을 바꾼 코치도 만료 알림의 재계약 제안으로 지금 보직 그대로 재계약한다',()=>{ fresh(); const C=G.coach[G.user], c=C.fp; ok(c,'준비 실패'); c.age=50; c.yrs=1; delete c.extY; delete c.rmY; delete c.sisAway; let to=null;
+  for(const k of CKEYS){ if(k==='fp')continue; const keep=C[k]; C[k]=null; const T0=coachMoveTerms('fp',k); if(T0&&!T0.why){ to=k; break; } C[k]=keep; }
+  ok(to,'준비 실패: 옮길 보직'); const key='c:fp:'+c.id; ok(!staffRenewWhy(key),'옮기기 전 재계약 불가: '+staffRenewWhy(key));
+  const m=coachMove('fp',to); ok(m&&m.msg&&C[to]===c&&c.role===to,'보직 이동 실패 '+JSON.stringify(m));
+  const why=staffRenewWhy(key); ok(!why,'보직을 옮긴 코치를 떠난 사람으로 봄: '+why); const r=staffRenewOffer(key); ok(r.ok&&c.yrs===2&&C[to]===c,'재계약 실패: '+r.msg);
+  const other=G.teams.find(t=>t.id!==G.user).id, x=G.coach[other].bc; ok(staffRenewWhy('c:bc:'+x.id)==='이미 떠났거나 바뀐 사람입니다.','다른 구단 코치를 우리 코치로 봄');
+});
+T('[12-18 코치 계약 QC] #4 단장이 구단을 옮겨도 전 구단이 미리 계약한 후임 감독은 약속대로 부임하고, 못 하면 알린다',()=>{ const setup=()=>{ fresh(); const cur=G.mgr[G.user]; cur.yrs=1; delete cur.cs; delete cur.ce; G.rolled=G.year-1; refreshMgrMarket(); const c=G.mmarket.find(x=>!x.ob&&!x._ipFrom&&(x.age||0)<60); G.day=G.cal.end+5; ok(c&&!hireMgr(c.id,2)&&G.mgrPre&&c.preT===G.user,'준비 실패: 미리 계약'); return {a:G.user,cur,c}; };
+  let {a,cur,c}=setup(); const b=G.teams.find(t=>t.id!==a).id; switchTeam(b); ok(G.user===b,'준비 실패: 이직');
+  G.day=KD(11,1); G.rolled=G.year; offseasonMgr();
+  ok(G.mgr[a]===c&&c.cs===G.year+1&&c.yrs===2,'전 구단에 후임 감독이 부임하지 않음: '+(G.mgr[a]&&G.mgr[a].name)); ok(!G.mgrPre&&c.preT==null&&!G.mmarket.includes(c),'예약·후보가 남음'); ok(G.mgr[b]!==c,'새 구단으로 따라옴');
+  ok((G.news||[]).some(n=>String(n.t).includes(c.name)),'전 구단 소식 없음');
+  ({a,cur,c}=setup()); switchTeam(b); cur.yrs=3; G.day=KD(11,1); G.rolled=G.year; offseasonMgr();
+  ok(G.mgr[a]===cur&&!G.mgrPre&&c.preT==null,'계약이 이어진 구단 처리 오류'); ok((G.news||[]).some(n=>String(n.t).includes('무산')),'무산 소식이 전 구단 기사에 없음'); ok((G.mail||[]).some(x=>String(x.subj).includes('무산')),'무산이 단장 메일에 없음');
+});
+T('[12-18 코치 계약 QC] #5 감독을 바로 교체하든 경질 후 선임하든 선수단 반응·경질 기록은 한 번, 결과가 같다',()=>{ const run=fireFirst=>{ fresh(); G.day=KD(6,1); const cur=G.mgr[G.user]; ok(cur&&!cur.interim,'준비 실패'); for(const p of playersOf(G.user))p.mor=60;
+    const c=G.mmarket.find(x=>!x.ob&&!x._ipFrom&&x.preT==null); ok(c,'준비 실패: 후보'); const f0=(G.me&&G.me.mgrFire)||0, w0=(G.wire||[]).length, want=clamp(56+(c.disc-50)/10+(c.fame>=70?3:0)+0,0,100);
+    if(fireFirst)fireMgr(); ok(!hireMgr(c.id,2,false),'선임 실패'); ok(G.mgr[G.user]===c,'선임 안 됨');
+    return {bad:playersOf(G.user).filter(p=>Math.abs(p.mor-want)>1e-9).map(p=>p.mor+'≠'+want).slice(0,2),fire:((G.me&&G.me.mgrFire)||0)-f0,news:(G.wire||[]).slice(0,(G.wire||[]).length-w0).filter(w=>w.x&&w.x.fire).length}; };
+  const A=run(false), B=run(true); ok(A.fire===1&&B.fire===1,'경질 횟수 '+A.fire+'/'+B.fire); ok(A.news===1&&B.news===1,'경질 소식 '+A.news+'/'+B.news);
+  ok(!A.bad.length,'바로 교체: 선수단 반응(-4)이 없거나 두 번 '+A.bad.join(',')); ok(!B.bad.length,'경질 후 선임: 선수단 반응 '+B.bad.join(','));
 });
 `;
 async function main(){

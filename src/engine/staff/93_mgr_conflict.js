@@ -179,11 +179,28 @@ function mgrPreSign(m,years,withClan,pl){ if(!mgrPreAble(m))return '지금은 �
   const cur=G.mgr[G.user]; m.preT=G.user; G.mgrPre={tid:G.user,y:G.year,id:m.id,yrs:years,clan:!!withClan,pl,d:G.day};
   const t=`현 ${cur.name} 감독 계약이 올해 끝나므로 재계약하지 않고 ${m.name} 감독과 ${years}년 계약을 미리 맺었습니다. 11월 1일 ${cur.name} 감독 계약이 끝나면 부임해 ${G.year+1} 시즌부터 지휘합니다(경질 아님, 정산금 없음).`;
   addLog(t); mail('운영팀',`${m.name} 감독 ${G.year+1} 시즌 선임`,t,{kind:'감독'}); return ''; }
+/* 12-18 코치 계약 QC #4: the pre-contract belongs to the club that signed it (P.tid), not to the GM. If the GM has moved on (or is out of work),
+   that club's AI honours it in offseasonMgr's AI loop on Nov 1, in place of its renew/hire draw: the expiring manager leaves as in hireMgr's
+   contract-ended path (no firing, no severance) and the successor joins on the signed years. Helpers that may draw run on a hashed RNG. */
+function mgrPreAi(t,cur){ const P=G.mgrPre; if(!P||!t||P.tid!==t.id||t.id===ME()||!cur)return false; const m=(G.mmarket||[]).find(x=>x.id===P.id); if(!m||(m.age||0)>=STAFF_RET_AGE)return false;
+  delete G.mgrPre; delete m.preT; delete m.pl; G.mmarket=G.mmarket.filter(x=>x!==m); const tid=t.id, ret=!cur.interim&&(cur.age||0)>=STAFF_RET_AGE;
+  staffHistory('mgr',cur,cur.interim?'감독대행 임무 종료':ret?'은퇴':'계약 만료',tid,'미리 계약한 후임 감독 부임'); try{ exMgrAdd(cur,tid); }catch(e){}
+  withRng(rngHash('mgrPreAi',tid,G.year,m.id),()=>{ const held0=coachHeld(tid); if(!cur.interim)try{ clanLeave(cur,tid,ret?'retire':'expire'); }catch(e){} const held=held0.filter(k=>!coachesOf(tid)[k]);
+    staffCt(m,Math.max(1,P.yrs||2),G.year+1); m.hD=G.day; G.mgr[tid]=m; try{ obTaken(m.ob,m); }catch(e){} staffHistory('mgr',m,'선임',tid,`미리 맺은 계약 · ${m.yrs}년`);
+    if(G.coach&&P.clan){ m.clan=mgrClanFor(m); try{ aiClanInstall(m,tid,G.year+1,'감독 교체에 따른 코치진 개편'); }catch(e){} } else if(G.coach)for(const c of clanFol(m))delete c.folM;
+    try{ aiCoachFill(tid,`${cur.name} 감독 사단 코치 후임`,held); }catch(e){} });
+  wire('감독',`${tname(tid)}이(가) ${m.name} 감독을 새로 선임했습니다.`,{tid,x:{mid:m.id,hire:1}});
+  try{ news('리그',`${tshort(tid)}, 새 감독에 ${m.name}`,`${tname(tid)}이(가) 미리 맺은 계약대로 ${m.name} 감독(${m.yrs}년)을 선임했습니다. 계약이 끝난 ${cur.name} 감독은 떠납니다.`,0); }catch(e){}
+  mail('운영팀',`${tshort(tid)} 후임 감독 부임`,`단장 시절 ${tname(tid)}에서 미리 계약한 ${m.name} 감독이 약속대로 ${G.year+1} 시즌 ${tshort(tid)} 감독으로 부임했습니다.`,{kind:'감독'});
+  return true; }
+/* a pre-contract its club could not honour: say so in that club's news and the GM's mail (12-18 QC #4) */
+function mgrPreLost(P,m,why){ const nm=m?m.name:'후임'; try{ news('리그',`${tshort(P.tid)}, ${nm} 감독 계약 무산`,`${tname(P.tid)}이(가) 미리 맺은 ${nm} 감독과의 계약이 무산됐습니다(${why}).`,0); }catch(e){}
+  mail('운영팀','후임 감독 계약 무산',`${tname(P.tid)}에서 미리 계약한 ${nm} 감독이 부임하지 못했습니다: ${why}.`,{imp:true,kind:'감독'}); }
 function mgrPreInstall(){ const P=G.mgrPre; if(!P)return; delete G.mgrPre; const m=(G.mmarket||[]).find(x=>x.id===P.id);
-  if(!m)return;
+  if(!m){ mgrPreLost(P,null,'후보가 더는 없음'); return; }
   /* Keep the signed terms through hireMgr, even if the same coach now qualifies for a different internal offer. */
   try{
-    if(G.unemp||P.tid!==G.user)return; const cur=G.mgr[G.user];
+    if(G.unemp||P.tid!==G.user){ const c=G.mgr&&G.mgr[P.tid]; mgrPreLost(P,m,(m.age||0)>=STAFF_RET_AGE?`${m.name} 감독이 은퇴 나이가 됨`:c&&!c.interim?`${c.name} 감독 계약이 이어짐`:'구단 사정'); return; } /* 12-18 QC #4: no silent drop; mgrPreAi already honoured it when it could */ const cur=G.mgr[G.user];
     if(cur&&!cur.interim&&!mgrDone(cur)){ mail('운영팀','후임 감독 계약 취소',`${cur.name} 감독 계약이 이어져 ${m.name} 감독과 미리 맺은 계약이 없던 일이 됐습니다.`,{kind:'감독'}); return; }
     const err=hireMgr(m.id,P.yrs,P.clan,P.pl); if(err)mail('운영팀','후임 감독 부임 실패',`${m.name} 감독이 부임하지 못했습니다: ${err}`,{imp:true,kind:'감독',acts:[{l:'감독 후보 보기',a:'goWork',v:'감독'}]});
   }finally{ delete m.preT; }

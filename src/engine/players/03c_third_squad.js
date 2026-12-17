@@ -25,12 +25,12 @@ function sq3Tag(p){ if(!p||p.team==null||!sq3Live()||p.prospect||p.e1||p.joinY>G
   return s.u<thr?{k:'dev',why:`2군 ${s.n}경기 중 ${Math.round(s.u*s.n)}경기 출전`}:null; }
 const sq3Label=t=>t?`3군 · ${SQ3_TAG[t.k]}`:'';
 /* Coverage per 3군 coach role (staff screen). run: the club has an active 잔류군 coach. */
-function sq3Cover(tid){ const C=coachesOf(tid), o={rs:0,rb:0,rd:0,rh:0,dev:0,run:['rs','rb','rd'].some(k=>coachActiveNow(C[k]))};
+function sq3Cover(tid){ const C=coachesWork(tid), o={rs:0,rb:0,rd:0,rh:0,dev:0,run:['rs','rb','rd'].some(k=>coachActiveNow(C[k]))};
   for(const p of playersOf(tid)){ const t=sq3Tag(p); if(!t)continue; if(t.k==='rehab'){ o.rh++; continue; } o.dev++; if(p.isP)o.rs++; else { o.rb++; if(p.pos!=='C')o.rd++; } } return o; }
 /* Season share of farm time as 육성 (0..1), from season totals: 1 with no futures play, 0 at the tag threshold or above. 0 in world build or when the club has no matching 잔류군 coach. */
-function sq3DevShare(p,role){ if(WORLD_BUILD>0||!p||p.team==null||!G.coach)return 0; const C=coachesOf(p.team); if(!coachActiveNow(C[role||(p.isP?'rs':'rb')]))return 0;
+function sq3DevShare(p,role){ if(WORLD_BUILD>0||!p||p.team==null||!G.coach)return 0; const C=coachesWork(p.team); if(!coachActiveNow(C[role||(p.isP?'rs':'rb')]))return 0;
   const s=sq3FutShare(p); if(!s)return 0; const thr=p.isP?SQ3_SHARE_P:SQ3_SHARE_B; return s.u>=thr?0:1-s.u/thr; }
 /* Staff screen text: players a 잔류군/재활군 coach covers now. '' for other roles */
-function sq3CoachTxt(k,tid=G.user){ if(!['rs','rb','rd','rh'].includes(k))return ''; let o; try{ if(!sq3Live())return ' · 3군 담당은 정규시즌에 정해짐'; o=sq3Cover(tid); }catch(e){ return ''; } const n=o[k], c=coachesOf(tid)[k];
+function sq3CoachTxt(k,tid=G.user){ if(!['rs','rb','rd','rh'].includes(k))return ''; let o; try{ if(!sq3Live())return ' · 3군 담당은 정규시즌에 정해짐'; o=sq3Cover(tid); }catch(e){ return ''; } const n=o[k], c=coachesWork(tid)[k];
   if(!c)return k==='rh'?(n?` · 재활 선수 ${n}명은 컨디셔닝코치가 돌봄`:''):o.run?'':` · 3군 미운영${n?` · 3군 선수 ${n}명은 2군 코치가 지도`:''}`;
   return n?` · 맡은 선수 ${n}명`:k==='rh'?' · 맡은 선수 없음':' · 맡은 선수 없음(3군 선수 없음)'; }
