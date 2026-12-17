@@ -44237,6 +44237,37 @@ T('[12-17 대표팀 QC] 5. 모든 투수가 휴식 규칙에 걸리면 가장 �
 T('[12-17 대표팀 QC] 6. 지금 뽑는다면: 같은 날 능력치가 바뀌면 예상 명단을 다시 계산한다',()=>{ fresh(); const src=__p2m1203('src/ui/league/76_national.js','function ntRosSig(')+';'+__p2m1203('src/ui/league/76_national.js','function ntProj(');
   const f=new Function('G','UI','ntSquad',src+';return ntProj;')(G,{},ntSquad); const L=f('p12'); const p=G.players[L[0].id]; ok(p,'준비: 예상 명단');
   for(const k in p.r)if(typeof p.r[k]==='number')p.r[k]=20; ok(!f('p12').some(x=>x.id===p.id),'능력치가 떨어진 선수가 예상 명단에 그대로'); });
+const ovl1217_setup=()=>{ fresh(); G.abroad=[]; G.fmarket=[]; G.fwatch=[]; const Y=G.year; const p=newForeign('용병',{market:true,isP:true}); p.age=30; p.team=G.user; p.role='SP'; p.joinY=Y-1; setOvr(p,62);
+  p.hist=[{y:Y-1,lvl:'1군',t:G.user,g:26,gs:26,outs:558,er:55,h:150,bb:40,so:170,hr:12,w:15,l:5,sv:0,hld:0,bf:760}]; G.day=KD(11,20); ovsLeave(p,'MLB',ovlNm('MLB',3),1,300,'외국인'); const a=G.abroad.find(x=>x.id===p.id);
+  a.y=Y-1; a.y1=Y; G.arch[p.id].y=Y-1; /* left in the winter after season Y-1 */ G.day=KD(7,15); a.cur=withRng(rngHash('t1217',p.id),()=>ovsLine(a.fr,a.lg,{ci:a.ci,av:1})); a.cur.y=Y; return {p,a,Y}; };
+T('[12-17 해외 이적 기록] 우리 구단을 떠나 해외 구단으로 간 외국인 투수: 해외 선수 화면과 떠난 선수 화면 모두 2030 우리 구단 + 2031 해외(진행 중)를 한 경력으로 보여 준다',()=>{ const {p,a,Y}=ovl1217_setup(), id=p.id;
+  ok(!G.players[id]&&G.arch[id]&&a.id===id,'준비: 떠난 선수 보관 카드와 해외 기록이 같은 ID가 아님'); ok(ovlFrac(Y)>0&&ovlFrac(Y)<1,'준비: 해외 시즌 진행 중 아님');
+  const r0=__rngState(), c0=__rngCalls(); const C=ovsCareerRows(id), A=archP(G.arch[id]), H=pfHistRows(A), S=ovsStatRows(A,1); ok(__rngState()===r0&&__rngCalls()===c0,'기록 조회가 주 난수를 씀');
+  const dom=C.rows.filter(r=>r.dom), ovs=C.rows.filter(r=>r.ovs); ok(dom.length===1&&dom[0].y===Y-1&&dom[0].lvl==='1군'&&dom[0].t===G.user&&dom[0].h.outs===558&&dom[0].h.g===26,'해외 화면: 우리 구단 시즌 '+JSON.stringify(dom.map(r=>[r.y,r.lvl,r.t,r.h.outs])));
+  ok(ovs.length===1&&ovs[0].y===Y&&ovs[0].live===1&&ovsParts(ovs[0].l).some(q=>ovlKey(q.lvl)==='MLB'||q.lvl==='트리플A'),'해외 화면: 진행 중 해외 시즌 '+JSON.stringify(ovs.map(r=>[r.y,r.live,r.l.lvl])));
+  ok(C.rows.indexOf(dom[0])<C.rows.indexOf(ovs[0]),'해외 화면: 연도 순서');
+  const hk=H.filter(r=>r.kbo&&!r.now), ho=H.filter(r=>r.ovs); ok(hk.length===1&&hk[0].y===Y-1&&hk[0].t===G.user,'떠난 선수 경력 표: 우리 구단 시즌 '+JSON.stringify(hk.map(r=>[r.y,r.t])));
+  ok(ho.length>=1&&ho.every(r=>r.y===Y&&r.live===1),'떠난 선수 경력 표: 진행 중 해외 시즌 '+JSON.stringify(ho.map(r=>[r.y,r.live,r.lg])));
+  ok(S.length>=1&&S.every(h=>h.live&&String(h.pre).includes('진행 중')),'떠난 선수 시즌 표: 진행 중 표시 '+JSON.stringify(S.map(h=>h.pre)));
+  ok(ovsStatRows(A).length===0,'진행 중 시즌이 통산(완료 시즌) 조회에 섞임');
+  /* the season ends: the finished overseas line replaces the live one, still one row per season */
+  a.lines.push({...a.cur,y:Y}); delete a.cur; const C2=ovsCareerRows(id); ok(C2.rows.filter(r=>r.ovs&&r.y===Y).length===1&&!C2.rows.some(r=>r.live),'시즌 마감 뒤 해외 시즌 중복 또는 진행 중 남음'); });
+T('[12-17 해외 이적 기록] 해외에서 돌아온 외국인은 일반 선수 화면에서도 우리 구단 → 해외 → 복귀 경력이 이어지고 두 번 세지 않는다',()=>{ const {p,a,Y}=ovl1217_setup(), id=p.id;
+  a.lines.push({...a.cur,y:Y}); delete a.cur; G.day=KD(12,10); const q=ovsRevive(a); ok(q&&G.players[id]===q&&a.back,'준비: 복귀 후보로 되살아나지 않음');
+  q.team=G.user; q.joinY=Y+1; q.hist.push({y:Y+1,lvl:'1군',t:G.user,g:10,gs:10,outs:180,er:20,h:50,bb:15,so:60,hr:4,w:5,l:3,bf:250});
+  const H=pfHistRows(q), C=ovsCareerRows(id); const ys=H.filter(r=>!r.now).map(r=>r.y+(r.ovs?'o':'k')).sort(); ok(JSON.stringify(ys)===JSON.stringify([(Y-1)+'k',Y+'o',(Y+1)+'k']),'선수 화면 경력 '+JSON.stringify(ys));
+  const dom=C.rows.filter(r=>r.dom); ok(dom.length===2&&dom.map(r=>r.y).join()===[Y-1,Y+1].join()&&dom[0].h.outs===558,'복귀 뒤 국내 시즌(보관 카드와 이중 집계 금지) '+JSON.stringify(dom.map(r=>[r.y,r.h.outs])));
+  ok(C.rows.filter(r=>r.ovs).length===1,'복귀 뒤 해외 시즌 '+C.rows.filter(r=>r.ovs).length); ok(C.rows.map(r=>r.y).join()===[Y-1,Y,Y+1].join(),'복귀 경력 순서 '+C.rows.map(r=>r.y).join());
+  const one=careerOf(q).seasons; ok(one.size===2,'1군 시즌 수 '+one.size); });
+T('[12-17 해외 이적 기록] 옛 저장: 다른 ID의 해외 기록은 이름·투타·외국인 구분·떠난 해·나이가 하나만 맞을 때 보관 카드와 잇고, 두 번 돌려도 같으며 난수를 쓰지 않는다',()=>{ const {p,a,Y}=ovl1217_setup(), id=p.id;
+  a.lines.push({...a.cur,y:Y}); delete a.cur; const nid=9917001; a.id=nid; if(a.fr)a.fr.id=nid; ok(!G.arch[nid]&&G.arch[id],'준비');
+  ok(ovsCareerRows(nid).dom===0,'준비: 링크 전부터 이어짐'); const r0=__rngState(), c0=__rngCalls(); const n=ovsLinkMigrate(); ok(n===1&&a.kid===id,'링크 안 됨 '+n+' '+a.kid);
+  const s=JSON.stringify(G.abroad); ok(ovsLinkMigrate()===0&&JSON.stringify(G.abroad)===s,'멱등 실패'); ok(__rngState()===r0&&__rngCalls()===c0,'마이그레이션이 주 난수를 씀');
+  const C=ovsCareerRows(nid); ok(C.kid===id&&C.dom===1&&C.rows.some(r=>r.ovs&&r.y===Y),'해외 화면에서 국내 시즌 '+JSON.stringify(C.rows.map(r=>[r.y,r.dom?'k':'o'])));
+  ok(ovsStatRows(archP(G.arch[id]),1).some(h=>h.y===Y),'보관 카드에서 해외 시즌');
+  /* ambiguous: a second archive card with the same name, side, kind, year and age -> no link */
+  delete a.kid; G.arch[9917002]={...G.arch[id],id:9917002}; ok(ovsLinkMigrate()===0&&a.kid==null,'애매한 짝을 링크함');
+  delete G.arch[9917002]; const b={...a,id:9917003,name:a.name+'X'}; G.abroad.push(b); ovsLinkMigrate(); ok(b.kid==null,'이름이 다른 기록을 링크함'); ok(a.kid===id,'유일한 짝 링크 실패'); });
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;

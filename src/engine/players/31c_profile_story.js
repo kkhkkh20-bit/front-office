@@ -35,7 +35,7 @@ function pfHistRows(p){ if(!p)return [];
     const L=H.filter(h=>(h.y2?`${h.y}~${h.y2}`:String(h.y))===ys&&String(h.t)===ts); const one=L.filter(h=>h.lvl==='1군'), two=L.filter(h=>h.lvl==='퓨처스');
     const pick=one.length?one:two.length?two:L; const tot=Object.assign({},p.isP?ZP:ZB); for(const h of pick)addTo(tot,h); let war=0; try{ war=sum(pick.map(h=>warPub(h,p))); }catch(e){}
     rows.push({y,yl:multi?`${y}~${String(ys.split('~')[1]).slice(2)}`:String(y),t,lg:one.length?'1군':two.length?'2군':(pick[0]&&pick[0].lvl)||'-',h:tot,war,kbo:1,g2:sum(two.map(h=>h.g||0))}); }
-  try{ for(const h of ovsStatRows(p)){ const lv=ovsLvlL(h.lvl), club=ovsClubNm(h)||''; rows.push({y:+h.y,yl:String(h.y),t:null,club:club||lv,lg:lv,h,war:null,ovs:1}); } }catch(e){}
+  try{ for(const h of ovsStatRows(p,1)){ const lv=ovsLvlL(h.lvl), club=ovsClubNm(h)||''; rows.push({y:+h.y,yl:String(h.y),t:null,club:club||lv,lg:lv,h,war:null,ovs:1,...(h.live?{live:1}:{})}); } }catch(e){} /* 12-17: the overseas season in progress too (진행 중) */
   if(p.prev&&!p.fkbo){ const y=p.ovpY?+p.ovpY:(H.length?Math.min(...H.map(h=>+h.y))-1:G.year-1); if(!rows.some(r=>r.ovs&&r.y===y))rows.push({y,yl:String(y),t:null,club:p.prev.c||p.prev.club||'이전 소속',lg:p.prev.lvl||'해외 리그',h:lineFill(ovpFill(Object.assign({},fCandPitLine(p,p.prev)),!!p.isP),!!p.isP,lineKey(p.id,Object.assign({},p.prev,{y}))),war:null,ovs:1,prevL:1}); } /* stat-lines 12-16: starts/decisions a rating-drawn line lacks */
   const MY=pfMilYears(p); if(MY&&String(MY.unit)!=='상무')for(let y=MY.y0;y<=Math.min(MY.y1,G.year);y++)if(!rows.some(r=>r.y===y&&r.kbo&&r.h&&(r.h.g||0)>0))rows.push({y,yl:String(y),t:null,club:'군 복무',lg:MY.unit||'현역',h:null,war:null,mil:1});
   if(p.team!=null&&!(p.joinY>G.year)&&!rows.some(r=>r.y===G.year&&r.t===p.team))rows.push({y:G.year,yl:String(G.year),t:p.team,lg:p.e1?'1군':'2군',h:null,war:null,kbo:1,now:1});
@@ -57,7 +57,7 @@ function pfSeasonParts(p,y){ const L=[];
   const ps=p.psY&&p.psY[y]; if(ps&&((ps.pa||0)+(ps.outs||0)+(ps.g||0)))L.push({k:'포스트시즌',t:ps.t??null,h:ps,war:null});
   const ev=((p.ntcr&&p.ntcr.ev)||[]).filter(e=>String(e).startsWith(String(y)));
   if(ev.length)L.push({k:'국가대표',t:null,h:null,ev:ev.map(e=>String(e).slice(5))});
-  try{ for(const h of ovsStatRows(p))if(+h.y===y)L.push({k:ovsLvlL(h.lvl),t:null,club:ovsClubNm(h)||'',h,war:null}); }catch(e){}
+  try{ for(const h of ovsStatRows(p,1))if(+h.y===y)L.push({k:ovsLvlL(h.lvl),t:null,club:ovsClubNm(h)||'',h,war:null}); }catch(e){}
   return L; }
 /* ---------- headline verdict ---------- */
 function pfLevel(c,p){ const n=p.isP?'투수':'타자'; return c>=60?`리그 정상급 ${n}`:c>=56?`팀의 핵심 ${n}`:c>=52?`1군 주전급 ${n}`:c>=48?'1군 백업':c>=44?'1군과 2군을 오가는 선수':'2군 선수'; }
