@@ -12,7 +12,7 @@ function calPhases(d){ const o=dobj(d),c=G.cal,L=[], add=(a,b,t)=>{if(a!=null&&b
   if(c&&c.y===o.y){add(c.camp,c.campEnd,'스프링캠프 기간');add(c.exh,c.open,'시범경기 기간');add(c.asg-2,c.asg+2,'올스타 휴식기');}
   add(dnum(o.y,11,5),dnum(o.y,11,25),'마무리캠프 기간');
   if(o.m===12||o.m===1)L.push({k:'me',t:'연봉 협상 기간',span:true});
-  const F=G.fa;if(F&&!F.closed&&F.openDay!=null)add(F.openDay,dnum((F.y0??G.year)+1,1,25),'FA 협상 기간');return L; }
+  const F=G.fa;if(F&&!F.closed&&F.openDay!=null)add(F.openDay,faCloseDay(F)??dnum((F.y0??G.year)+1,1,25),'FA 협상 기간');return L; }
 function calEvents(d){ const o=dobj(d); const out=[]; const c=G.cal;
   const F=G.fa&&G.fa.y0===o.y&&(G.fa.annDay!=null||!G.fa.closed)?G.fa:null; /* 그해 FA 일정은 실제 날짜로: 결산이 늦어 공시·개장이 밀릴 수 있다(검수 11-08) */
   for(const [m,dd,l,k] of CAL_FIX)if(o.m===m&&o.d===dd&&!(F&&m===11&&(dd===2||dd===6)))out.push({k,t:l});

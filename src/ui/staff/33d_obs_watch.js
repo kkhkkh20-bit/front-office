@@ -54,7 +54,7 @@ function obsDetail(x){ if(!x)return `<section class="card obs-det"><p class="sma
   else if(x.k==='ow'){ const r=x.r; L.push(`<p class="small"><b>소속</b> ${esc([r.lv,r.club].filter(Boolean).join(' ')||'-')}${r.st?` · ${esc(r.st)}`:''}</p><p class="small"><b>관찰</b> ${r.since!=null?`${dmd(r.since)}부터`:'-'}${r.h?` · 해마다 남긴 기록 ${r.h}시즌`:''}</p>`);
     L.push(`<p class="small muted">${r.live?'해외 관찰 명단 한 자리를 씁니다. 관찰한 주만큼 능력 범위가 좁아지고, 외국인 시장에 나오면 시장 관찰 명단으로 옮깁니다.':'은퇴하거나 해외 리그를 떠나 관찰 기록만 남았습니다. 해외 관찰 명단 한도에는 들지 않습니다.'}</p>`); }
   else if(x.k==='ov'){ const a=x.a; L.push(`<p class="small">${esc(a.how||'')} · ${a.y}년 출국 · ${esc(x.ret)}</p><p class="small muted">복귀 시 ${a.from===G.user?'우리 구단':'원소속 구단'} 우선 협상</p>`); }
-  else { const rp=scoutReport(x.x); L.push(obsTraitHtml(x.x)); L.push(`<p class="small"><b>스카우트</b> ${esc(rp.who||'')}</p><p class="small">${esc((rp.notes||[]).slice(0,2).join(' '))}</p><p class="small">평가 ${esc(x.ev)} · 신뢰도 ${esc(x.conf)}</p><p class="small obs-pot"><b>잠재력</b> ${potChip(rp,x.x)}</p>`); } /* 관찰 명단 합치기(11-16)에서 빠졌던 KBO 관심 선수 잠재력(스카우트 추정, 다른 목록과 같은 potChip)을 되살림 */
+  else { const rp=scoutReport(x.x); L.push(obsTraitHtml(x.x)); L.push(`<p class="small"><b>스카우트</b> ${esc(rp.who||'')}${rp.holdStop?' '+hiI(scHoldTip(rp)):''}</p><p class="small">${esc((rp.notes||[]).slice(0,2).join(' '))}</p><p class="small">평가 ${esc(x.ev)} · 신뢰도 ${esc(x.conf)}</p><p class="small obs-pot"><b>잠재력</b> ${potChip(rp,x.x)}</p>`); } /* 관찰 명단 합치기(11-16)에서 빠졌던 KBO 관심 선수 잠재력(스카우트 추정, 다른 목록과 같은 potChip)을 되살림 */
   return `<section class="card obs-det">${head}${L.join('')}</section>`; }
 // Match the public position in the player card, including archived overseas players.
 function obsPosition(x){
