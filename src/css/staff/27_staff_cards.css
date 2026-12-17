@@ -183,7 +183,7 @@ button.st-n:hover b{text-decoration:underline}
 .st-act{grid-area:act;display:flex;gap:6px;justify-content:flex-end}.st-act .btn{min-height:32px;padding:4px 12px;white-space:nowrap}
 .st-abs{grid-area:abs;display:flex;flex-wrap:wrap;gap:4px 10px}.st-ab{display:inline-flex;align-items:center;gap:3px;font-size:var(--ui-caption)}.st-ab i{font-style:normal;color:var(--muted,#9aa7b4)}
 .st-emp .st-abs{line-height:1.4}.st-emp{grid-template-areas:"n abs abs abs abs act"}
-.st-x{padding:8px 12px 12px;border-top:1px dashed var(--line,#2a323c);background:rgba(0,0,0,.15)}.st-x>.csl{max-width:none}
+.st-x{padding:8px 12px 12px;border-top:1px dashed var(--line,#2a323c);background:rgba(0,0,0,.15)}.st-x>.csl{max-width:none;min-width:0;grid-template-columns:minmax(0,1fr)}.st-x>.csl>*{min-width:0}.st-x .csl-acts{grid-template-columns:minmax(0,1fr)}.st-x .csl-acts>*{min-width:0}.st-x .csl-acts .row{flex-wrap:wrap}.st-x .csl label{max-width:100%;min-width:0}.st-x .csl select{max-width:100%;min-width:0}
 @media (max-width:760px){
   .st-h{display:none}
   .st-r{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"n act" "nums nums" "abs abs";padding:9px 10px;gap:6px 8px}

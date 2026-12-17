@@ -7,7 +7,7 @@ const GAUTH_LINK='fo-google-linked-player';
 const DV_TIP='로그인하면 클라우드 저장이 켜지고, 저장 본문(단장 이름·메모 포함)·게임 날짜·구단 이름·기기 이름이 게임 서버에 올라갑니다. 로그인하지 않아도 이 기기에서 계속 플레이할 수 있습니다.';
 function dvSignedIn(){ try{ const p=ulNet().player(); return !!(p&&clLs(GAUTH_LINK)===p.id); }catch(e){ return false; } }
 function dvCloudOn(){ return xfAvail()&&CL.st==='ok'&&clOn()&&!!clTok(); }
-function dvXfOpen(){ const v=UI.svOpen&&UI.svOpen.xf; return v===false?false:!!v||!!(XF.out||XF.inData||XF.msg); } /* closed by default; opens itself while a code, a received save or a message is showing */
+function dvXfOpen(){ const v=UI.svOpen&&UI.svOpen.xf; return v===false?false:!!v||!G||!!UI.title||!!(XF.out||XF.inData||XF.msg); } /* open on the load screen (receiving side; cafe 12-17: players missed the folded field); folded in game until clicked or while a code, a received save or a message is showing */
 function dvXfInAdv(){ return dvSignedIn()||dvCloudOn()||!!CL.choice; } /* signed in: the transfer code moves under 고급 */
 function clLastUp(){ const B=clBase(); let at=0; if(G&&!UI.title&&G.wid&&B[G.wid])at=+B[G.wid].at||0; else for(const k in B)at=Math.max(at,+(B[k]&&B[k].at)||0); return at; }
 function deviceCard(){ const web=xfAvail(); if(web){ clProbe(); xfProbe(); }

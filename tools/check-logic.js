@@ -232,7 +232,7 @@ globalThis.__saveScreen1216=()=>{
     vm.runInContext(top(rd('src/ui/actions/40g_restore_points.js'),['RP_CFG','RP_MODES','rpMode','rpModeHtml'])+'\n'+top(rd('src/ui/shell/01_layout.js'),['slotsCard','saveAdvCard']),ctx);
     const run=s=>vm.runInContext(s,ctx), settle=async()=>{for(let i=0;i<40;i++)await new Promise(r=>setTimeout(r,0));};
     const out={};
-    out.guest=run('deviceCard()');out.advGuest=run('saveAdvCard()');
+    out.guest=run('deviceCard()');out.advGuest=run('saveAdvCard()');ctx.G={day:1};ctx.UI.title=false;out.guestGame=run('deviceCard()');ctx.G=null;ctx.UI.title=true;
     await settle(); out.guestCloud=run('CL.st'); out.guest2=run('deviceCard()'); out.advGuest2=run('saveAdvCard()');
     run('var __a={seq:++GAUTH.seq,current:ulNet().account(),submitted:false};GAUTH.attempt=__a;GAUTH.busy=true;');
     await run('accountCredential(__a,{credential:"mock"})'); await settle();
@@ -40916,7 +40916,8 @@ T('[12-16 저장 화면] Google 로그인에 성공하면 클라우드 저장이
   ok(r.on===true&&r.flag==='1'&&r.linked===true,'로그인 뒤 클라우드 켜짐 '+[r.on,r.flag,r.linked]);
   ok(r.calls.includes('POST /api/v1/auth/google/login')&&r.calls.includes('PUT /api/v1/player/devices/me')&&r.calls.includes('GET /api/v1/saves'),'로그인·기기 등록·목록 '+r.calls.join(','));
   ok(!r.calls.some(c=>/^PUT .*\\/saves\\//.test(c)),'처음 화면 로그인은 저장을 올리지 않음 '+r.calls.join(','));
-  ok(/data-a="accountGoogle"/.test(r.guest)&&/data-a="dvXf"/.test(r.guest)&&/class="dv-xf" hidden/.test(r.guest),'손님 카드: Google 로그인과 기기 옮기기 코드(코드 칸은 접힘)');
+  ok(/data-a="accountGoogle"/.test(r.guest)&&/data-a="dvXf"/.test(r.guest)&&/class="dv-xf">/.test(r.guest)&&/class="dv-xf"><div class="xf">.*id="xfIn"/.test(r.guest2),'손님 카드: Google 로그인과 기기 옮기기 코드(old: 코드 칸 접힘 -> 12-17 카페: 불러오기 화면에서는 코드 칸이 바로 보임)');
+  ok(/class="dv-xf" hidden/.test(r.guestGame||''),'게임 중 저장 화면에서는 코드 칸이 접혀 있음');
   ok(/data-tip="[^"]*저장 본문[^"]*게임 날짜·구단 이름·기기 이름이 게임 서버에 올라갑니다/.test(r.guest),'개인정보 고지가 ? 도움말에 있음');
   ok(/클라우드 저장 켜짐/.test(r.signed)&&/data-a="accountLogout"/.test(r.signed)&&/data-a="clOff"/.test(r.signed)&&!/data-a="accountGoogle"/.test(r.signed)&&!/data-a="xfGet"/.test(r.signed)&&!/data-a="clLink"/.test(r.signed),'로그인 카드는 상태 한 줄과 로그아웃·끄기만');
   for(const [k,h] of [['손님',r.advGuest2],['로그인',r.advSigned]]){
@@ -43263,6 +43264,16 @@ T('[12-17 투구 유형] 새 투수는 옆구리 투수가 줄고, 에디터·�
   ok(edtCols('P',p.team,'basic').some(([k])=>k==='dl')&&!edtCols('B',p.team,'basic').some(([k])=>k==='dl'),'[12-17 투구 유형] 표 에디터 기본 열(투수만)');
   ok(edtErr(p,'dl','사이드암')===''&&!!edtErr(p,'dl','옆구리'),'[12-17 투구 유형] 표 칸 검사');
 });
+T('[12-17 감독 보강 시장] 리그·외국인 시장에 조건을 채울 선수가 2명 미만이면 감독이 그 보강을 조르지 않는다',()=>{ fresh(); const m=G.mgr[G.user]; m.interim=false; delete G.mgrReq; G.mreq=[]; G.mgrReqSeen={};
+  const rp=p=>mreqOk('rp',p)&&pSlot(p)==='RP';
+  ok(mgrMarketN(rp,0)>=2,'약한 기준이면 후보가 있어야 함 '+mgrMarketN(rp,0)); ok(mgrMarketN(rp,999)===0,'불가능한 기준인데 후보가 셈에 들어감');
+  const mine=playersOf(G.user).find(rp); if(mine)ok(mgrMarketN(p=>p===mine,0)===0,'우리 선수를 시장 후보로 셈');
+  const nd=mgrReqNeed, ui=mgrUnreal;
+  try{ mgrReqNeed=()=>({slot:'RP',v:150,rank:10}); const why=mgrReqBlock('rp'); ok(/그 자리를 지금보다 낫게 채울 선수가 거의 없습니다/.test(why),'불가능한 기준인데 막지 않음: '+why);
+    const out=mgrScnFx(m,{req:'rp'},mgrScnCtx()); ok(!G.mgrReq&&out.some(s=>s.includes('추가 보강 약속은 만들지 않습니다')),'불가능한 보강 요청이 생김 '+out.join('/'));
+    mgrReqNeed=()=>({slot:'RP',v:0,rank:10}); const why2=mgrReqBlock('rp'); ok(!/채울 선수가 거의 없습니다/.test(why2),'후보가 있는데 시장 부족으로 막음: '+why2);
+    mgrUnreal=()=>true; G.fa=null; const fm=G.fmarket; G.fmarket=[]; try{ const free=freeList().filter(rp).length; if(!free)ok(/채울 선수가 거의 없습니다/.test(mgrReqBlock('rp')),'다른 구단 핵심만 남았는데 조름'); } finally { G.fmarket=fm; }
+  } finally { mgrReqNeed=nd; mgrUnreal=ui; } });
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;

@@ -182,6 +182,15 @@ const MREQ={rp:'불펜 투수',sp:'선발 투수',bat:'주전급 타자',def:'�
 function mgrReinforceReady(p,tid=G.user){return !!p&&p.team===tid&&!p.prospect&&!p.ys&&!(p.joinY>G.year)&&healthy(p)&&!isAway(p)&&!ovsAbroad(p)&&!milServing(p)&&psOk(p)&&!(p.isP&&rpPlanOf(tid,p)==='sp2');}
 const MREQ_SLOTS={rp:['RP'],sp:['SP'],bat:['C','1B','2B','3B','SS','LF','CF','RF','DH'],def:['C','SS','2B','CF']};
 function mgrReqNeed(k){const rk=slotRanks(G.user);return (MREQ_SLOTS[k]||[]).map(slot=>({slot,...rk[slot]})).filter(x=>x.rank>=8&&!mgrSlotBack(G.user,x.slot,x.v,30)) /* 부상·대표팀·연수·전역 임박으로 곧 돌아올 주전이 있으면 그 자리는 조르지 않는다(감독 요청과 같은 판정) */.sort((a,b)=>b.rank-a.rank)[0]||null;}
+/* Cafe 12-17: the manager asked for a catcher better than any realistic target in the league. Count outside players the user could actually get:
+   other clubs (minus their core/franchise/no-trade/over-cap players, mgrUnreal), open domestic FAs and unsigned players, and foreign market players
+   we know and have a slot for. ok(p) is the position/role test, min the overall floor. No RNG. */
+function mgrMarketN(ok,min,cap){ let n=0; const fa=G.fa&&G.fa.open&&!G.fa.closed?new Set(G.fa.pool||[]):null, free=freeOpen(), fo=foreignOpen();
+  for(const p of Object.values(G.players)){ if(!p||p.team===G.user||p.ys||p.prospect||p.retired||(p.joinY>G.year)||!ok(p)||ovr(p)<min)continue;
+    let can=false; try{ if(p.team!=null)can=!p.foreign&&!mgrUnreal(p); else if(fa&&fa.has(p.id))can=true; else if(free&&isFree(p))can=true;
+      else if(fo&&p.foreign&&(G.fmarket||[]).includes(p.id)&&fKnows(G.user,p)&&!foHeld(p))can=!foreignCheck(G.user,{...p,ask:Math.min(p.ask,fNewCap())}); }catch(e){ can=false; }
+    if(can&&++n>=(cap||2))return n; }
+  return n; }
 function mgrReqUntil(k){return k!=='an'&&period()==='season'?Math.min(G.day+30,G.cal.end):G.day+30;}
 /* 생성·수락 조건. 수락 후 예산이나 정원을 소비해 약속을 취소할 수는 없다. */
 function mgrReqBlock(k){
@@ -197,6 +206,7 @@ function mgrReqBlock(k){
   if(mgrReqUntil(k)-G.day<7)return '정규시즌 종료까지 보강을 협의할 시간이 부족합니다.';
   const need=mgrReqNeed(k);if(!need)return '이 자리는 리그 하위권이 아니거나 곧 돌아올 선수가 있습니다.';
   if(entryOn()&&playersOf(G.user).some(p=>!p.e1&&canUp(p)&&mreqOk(k,p)&&pSlot(p)===need.slot&&ovr(p)>=Math.max(mreqMin(k),need.v+3)))return '먼저 2군의 출전 가능한 내부 대안을 검토하겠습니다.';
+  if(mgrMarketN(p=>mreqOk(k,p)&&pSlot(p)===need.slot,Math.max(mreqMin(k),Math.ceil(need.v+3)))<2)return '리그와 외국인 시장에 그 자리를 지금보다 낫게 채울 선수가 거의 없습니다.';
   return '';
 }
 /* 요청을 포함한 분기는 대사를 보여 주기 전에 거른다. 저장된 대화도 선택 시 재검사한다. */
