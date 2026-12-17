@@ -59,7 +59,7 @@ function galIssueCands0(d){ const club=null;
   /* 와이어 뉴스 */
   for(const w of (G.wire||[]).slice(0,80)){ const base=GALI_WIRE[w.k]; if(!base||w.d==null||w.d>d||w.d<d-3)continue; let p=w.ref!=null?G.players[w.ref]:null; if(!p&&w.tid!=null&&team(w.tid))p=playersOf(w.tid).find(q=>q.name&&q.name.length>=2&&String(w.t).includes(q.name))||null; if(p&&seen.has('p'+p.id))continue;
     if((w.k==='FA'||w.k==='트레이드')&&!p)continue; const tid=w.tid!=null&&team(w.tid)?w.tid:p&&galiLive(p)?p.team:null; if(tid==null)continue; if(p)seen.add('p'+p.id);
-    const f={...(p?galiP(p):{}),T:tnick(tid),H:galiShort(w.t,tid),HF:galiFull(w.t),NK:w.k}; f.K=f.H; if(!p){ f.P=f.T; f.S=galiTeamCtx(tid,d); }
+    const f={...(p?galiP(p):{}),T:tnick(tid),H:galiShort(w.t,tid),HF:galiFull(w.t),NK:w.k}; f.K=f.H; if(!p){ f.P=f.T; f.S=galiTeamCtx(tid,d); } else if(!f.S)f.S=[f.A&&f.A+'세',f.POS,f.SAL&&'연봉 '+f.SAL].filter(Boolean).join(', ');
     add({id:'w'+w.d+':'+w.k+':'+tid+':'+(w.ref??String(w.t).length),k:['기록','포스트시즌'].includes(w.k)?'feat':['은퇴','영구결번'].includes(w.k)&&p?'bye':/논란|갈등|태업|결장|귀국|방출|징계|경질|결별|불발|무산|사과|부상|향수병/.test(w.t)?'trouble':'news',d0:w.d,tids:[tid],pid:p?p.id:null,sc:base,f,label:tnick(tid)+' '+galiShort(w.t,tid)}); }
   /* 부상 (2주 이상) */
   for(const tid of T)for(const p of playersOf(tid)){ if(seen.has('p'+p.id))continue; for(const h of (p.injHist||[]).slice(-2)){ if(h.d==null||h.d>d||h.d<d-3||!(h.days>=14))continue;
@@ -482,7 +482,7 @@ function galIssuePostsFor(iss,d,n,pre,fixTid){
     /* fans of the issue clubs write; only some analysis posts come from other clubs' fans (first-person titles stay with the right club) */
     const own=fixTid!=null?fixTid:(stance!=='ana'||r()<.6?iss.tids[j%iss.tids.length]:T[Math.floor(r()*T.length)]);
     const v={...v0,WT:tnick(own)}, i=per[stance]=(per[stance]??-1)+1, title=galiTitle(B,stance,d,i,v,galiHash(iss.id)); if(!title||seen.has(title))continue; seen.add(title);
-    let body=galiPick(r,B.b[stance],v)||''; let ttl=title;
+    let body=galiPick(r,B.b[stance],v)||galiFill(v.HF?'{HF}':'{K}',v)||''; let ttl=title;
     /* a game issue read the next day: 오늘 -> 어제 */
     if(d>iss.d0&&['game','rout','shut','upset'].includes(iss.k)){ ttl=ttl.replace(/오늘/g,'어제'); body=body.replace(/오늘/g,'어제'); }
     const gk=stance==='ana'?'ana':stance==='con'?(r()<.5?'pes':'gmh'):stance==='pro'?(r()<.5?'opt':'liv'):galPick(r,['liv','old']);
