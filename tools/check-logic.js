@@ -43356,6 +43356,39 @@ T('[12-17 삼각 트레이드] 최종 결재에 구단별 현금(구단 약칭 +
   const i=d1.lines.findIndex(l=>l&&l.startsWith('선수 이동')); ok(i>=0&&String(d1.lines[i+1]).includes(want),'구단별 현금 줄 '+JSON.stringify(d1.lines.slice(0,3)));
   ok(JSON.stringify(d1.lines)!==JSON.stringify(d2.lines),'현금을 서로 바꿔도 결재가 같음');
   const d3=doc({[f.A]:300}); ok(d3.lines.some(l=>l==='구단별 현금: '+tshort(f.A)+' '+money(300)),'한 구단만 줄 때 '+JSON.stringify(d3.lines.slice(0,3))); ok(!doc({}).lines.some(l=>l&&l.includes('구단별 현금')),'현금 없을 때 빈 줄'); });
+T('[12-17 2차 드래프트] 우리 정원이 차도 기한이 지나면 복귀 거부로 풀지 않고, 이유와 함께 기한을 한 번 늘린 뒤 끝내 못 받으면 지명 구단에 남긴다',()=>{ fresh(); const B=otherT(); G.day=G.cal.end+1;
+  const p=domestic(B).find(q=>!q.foreign&&!q.ys); p.faC=true; p.sal=700; p.yrs=2; p.sd2={y:G.year-2,rd:1,from:G.user,to:B,dt:B,fee:400,need:50,reg:0}; G.regTrk=G.year; p.regD={y:G.year,n:0,il:0};
+  const undo=sd1217Fill(G.user); try{ ok(sdBackWhy({from:G.user,fee:400}),'준비 실패: 정원이 차지 않음'); sdRegCheck(G.day); const e=(G.evs||[]).find(x=>x.k==='sd2back'&&x.data.pid===p.id&&!x.done); ok(e,'복귀 결정 없음'); if(!e)return;
+    ok(/정원/.test(e.sit)&&/그대로 남습니다/.test(e.sit),'결정 안내에 막힌 이유·끝 처리 없음: '+e.sit); const cb=team(B).cash, x0=e.exp;
+    G.day=e.exp+1; evDaily(); ok(p.team===B,'기한이 지나자 선수가 풀림(복귀 거부로 처리): '+p.team); ok(!e.done&&e.exp>G.day&&e.exp>x0,'기한을 늘리지 않음'); ok(team(B).cash===cb,'지명 구단이 정산금을 냄');
+    const m=mailById(e.mid); ok(m&&/기한 연장/.test(m.body)&&/정원/.test(m.body)&&!m.read,'연장 이유를 알리지 않음');
+    const r=evPick(e.id,0); ok(!e.done&&/정원/.test(r)&&p.team===B,'정원이 찬 채로 복귀가 처리됨: '+r);
+    G.day=e.exp+1; evDaily(); ok(e.done&&p.team===B&&team(B).cash===cb,'연장 뒤에도 못 받을 때 지명 구단에 남지 않음: '+p.team); ok(evChoiceLabel(e)==='복귀 불가 · 현 구단 잔류','결정 기록이 실제 처리와 다름: '+evChoiceLabel(e));
+  }finally{ undo(); }
+  const q=domestic(B).find(x=>!x.foreign&&!x.ys&&x!==p); q.sd2={y:G.year-2,rd:1,from:G.user,to:B,dt:B,fee:400,need:50,reg:0}; q.regD={y:G.year,n:0,il:0}; G.day=G.cal.end+1;
+  const undo2=sd1217Fill(G.user); sdRegCheck(G.day); const e2=(G.evs||[]).find(x=>x.k==='sd2back'&&x.data.pid===q.id&&!x.done); G.day=e2.exp+1; evDaily(); undo2();
+  ok(!e2.done&&q.team===B,'준비 실패: 연장'); ok(!/정원/.test(evPick(e2.id,0)||'')&&q.team===G.user,'연장 중 자리를 비우면 복귀를 받을 수 있어야 함: '+q.team); });
+T('[12-17 2차 드래프트] AI 원소속 구단도 정원이 차면 풀지 않고 같은 기한까지 기다렸다가 자리가 나면 데려가고, 끝내 못 받으면 지명 구단에 남긴다',()=>{ fresh(); const [A,B]=G.teams.map(t=>t.id).filter(t=>t!==G.user); G.day=G.cal.end+1; G.regTrk=G.year;
+  const L=domestic(B).filter(q=>!q.foreign&&!q.ys).sort((a,b)=>ovr(b)-ovr(a)); const p=L[0], q=L[1]; for(const x of [p,q]){ x.sd2={y:G.year-2,rd:1,from:A,to:B,dt:B,fee:400,need:50,reg:0}; x.regD={y:G.year,n:0,il:0}; }
+  ok(sdBackAI(p,p.sd2)&&sdBackAI(q,q.sd2),'준비 실패: AI가 원하지 않음'); const cb=team(B).cash; const undo=sd1217Fill(A);
+  try{ sdRegCheck(G.day); ok(p.team===B&&q.team===B,'AI 정원이 찼다고 선수를 풀었음: '+p.team+'/'+q.team); ok(team(B).cash===cb,'지명 구단이 정산금을 냄'); ok((G.sd2bq||[]).length===2,'대기 목록 없음');
+    G.day+=SD_BACK_EXP+SD_BACK_EXT; sdBackQ(); ok(p.team===B&&q.team===B&&(G.sd2bq||[]).length===2,'기한 전에 끝냄'); G.sd2bq=G.sd2bq.filter(x=>x.pid!==q.id);
+    G.day+=1; sdBackQ(); ok(p.team===B&&!(G.sd2bq||[]).length&&team(B).cash===cb,'기한 뒤 지명 구단에 남기지 않음: '+p.team); }finally{ undo(); }
+  G.sd2bq=[{pid:q.id,o:{y:G.year-2,rd:1,from:A,to:B,dt:B,fee:400,need:50,reg:0,bd:G.day}}]; sdBackQ(); ok(q.team===A&&!G.sd2bq,'자리가 나도 데려가지 않음: '+q.team); });
+T('[12-17 2차 드래프트] 남은 후보가 모두 연봉 예산을 넘으면 우리 차례에서 멈추되 지명 가능 0명 · 연봉 예산 부족을 알린다',()=>{ fresh(); G.teams.forEach((t,i)=>{ G.sea.rec[t.id]={w:i,l:10-i,t:0}; }); G.day=KD(11,12); G.ps=null; sdOpen(); const S=G.sd2; sdSubmit(sdProtAI(G.user)); sdStart(); const s=S.seq[S.cur];
+  ok(S.stage==='pick'&&s.tid===G.user&&S.wait===S.cur,'준비 실패: 우리 차례가 아님'); ok(sdPickN(G.user,s.rd).n>0,'준비 실패: 지명 가능 후보 없음');
+  const U=G.user, r=b3Of(U), before=capInfo(U).pay, base=capPayAs(U,[],[]); r.room+=Math.max(before,base)-b3Allow(U,r).p; for(const q of sdCands(U))if(!wvPayWhy(U,q)){ q.sal+=Math.max(0,before-base)+100; delete q.newSal; delete q.extNext; }
+  const P=sdPickN(U,s.rd); ok(P.all>0&&P.n===0&&P.k==='연봉 예산','후보가 모두 연봉 예산을 넘는데 지명 가능으로 셈: '+JSON.stringify(P)); ok(sdPickNTxt(P)==='지명 가능 0명 · 연봉 예산 부족','문구: '+sdPickNTxt(P));
+  S.wait=-1; sdRun(); ok(S.cur===S.seq.indexOf(s)&&S.wait===S.cur,'우리 차례를 자동으로 건너뜀'); ok(G.mail.slice(0,5).some(m=>/지명 가능 0명 · 연봉 예산 부족/.test(m.body)),'메일에 지명 가능 0명 안내 없음'); });
+T('[12-17 2차 드래프트] 상한 초과 경고는 초과액 전부가 아니라 경쟁균형세 계산(capTaxEst)으로 예상 세금을 보여 준다',()=>{ fresh(); G.teams.forEach((t,i)=>{ G.sea.rec[t.id]={w:i,l:10-i,t:0}; }); G.day=KD(11,12); G.ps=null; sdOpen(); const S=G.sd2; sdSubmit(sdProtAI(G.user)); sdStart(); const s=S.seq[S.cur];
+  const c=sdCands(G.user)[0]; const rb=b3Of(G.user); rb.room+=200000; team(G.user).capOver=0; const sy=sponSeason(), cap=capOf(sy); c.sal=99000; delete c.newSal; delete c.extNext; let over=capPayAs(G.user,[c.id],[])-cap; c.sal-=over-100; over=capPayAs(G.user,[c.id],[])-cap;
+  const x=capTaxEst(over,G.user,sy), w=sdWhy(G.user,s.rd,c.id); ok(w&&w.k==='상한 초과'&&w.soft,'상한 초과 경고 없음: '+JSON.stringify(w)); ok(x.tax<over,'준비 실패: 세금이 초과액과 같음');
+  ok(w.t===\`상한 \${money(over)} 초과 · 예상 세금 \${money(x.tax)}\`,'경고 문구가 예상 세금이 아님: '+w.t); ok(/30%/.test(w.h||'')&&!/넘긴 만큼/.test(w.t+(w.h||'')),'설명에 세율 없음 또는 초과분 전액처럼 읽힘: '+w.h);
+  ok(over===100&&!x.exempt&&x.n===1,'준비 실패: 첫 초과 1억(면제 없음) '+over+'/'+x.exempt); ok(w.t==='상한 1억 초과 · 예상 세금 3,000만','1억 초과 첫 해 예상 세금은 3천만: '+w.t); });
+T('[12-17 2차 드래프트] 트레이드 잠금 선수가 둘이면 각자 자기 이유를 보여 주고, 순서를 바꿔도 같다',()=>{ fresh(); const A=otherT(); const [p,q]=domestic(A).filter(x=>!x.foreign&&!x.sd2&&!x.expSd);
+  p.expSd={t:A,y:sponSeason()}; q.sd2={y:G.year,rd:2,from:G.user,to:A,fee:300,need:30,reg:0}; ok(sdLock(p)&&sdLock(q),'준비 실패: 잠금');
+  for(const ids of [[p.id,q.id],[q.id,p.id]]){ const m=sdLockMsg(ids); ok(m.includes(\`\${p.name}: \${sdLockWhy(p)}\`)&&m.includes(\`\${q.name}: \${sdLockWhy(q)}\`),'선수별 이유가 아님: '+m); ok(/특별지명/.test(m)&&/2라운드/.test(m),'두 이유가 모두 보이지 않음: '+m); }
+  const r=domestic(A).find(x=>!x.foreign&&x!==p&&x!==q&&!x.sd2&&!x.expSd); r.expSd={t:A,y:sponSeason()}; const m3=sdLockMsg([p.id,r.id]); ok(m3===\`\${p.name}, \${r.name}: \${sdLockWhy(p)}\`,'같은 이유는 한 번에 묶음: '+m3); });
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
