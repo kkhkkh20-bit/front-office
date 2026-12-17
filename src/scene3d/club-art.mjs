@@ -33,9 +33,12 @@ export function syncClubArt(s,park,kits,letters){
 }
 function ink(s,key,w,h,paint,ref){
  const cache=s.numberTextures||(s.numberTextures=new Map());
- if(cache.has(key))return cache.get(key);
- const c=document.createElement('canvas');c.width=w;c.height=h;
+ // s.inkUse: the sheets the player being built wears (scene.mjs dropInks frees them with the player).
+ if(cache.has(key)){const tex=cache.get(key);s.inkUse?.add(tex);return tex;}
+ // Phone profiles draw the sheet at half size; the paint code keeps its full-size coordinates.
+ const k=s.quality?.ink||1,c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);
  const g=c.getContext('2d');
+ g.scale(k,k);
  paint(g,ref?.image);
  const tex=new CanvasTexture(c);
  tex.flipY=false;tex.colorSpace=SRGBColorSpace;tex.anisotropy=4;
@@ -45,7 +48,7 @@ function ink(s,key,w,h,paint,ref){
   tex.needsUpdate=true;
   s.dirty=true;
  });
- cache.set(key,tex);s.ownedTextures.push(tex);return tex;
+ cache.set(key,tex);s.ownedTextures.push(tex);s.inkUse?.add(tex);return tex;
 }
 function lettering(g,text,size,x,y,width,color,stroke){
  g.font='italic 1000 '+size+'px "Noto Sans KR","Malgun Gothic",sans-serif';

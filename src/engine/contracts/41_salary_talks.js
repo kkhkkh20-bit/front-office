@@ -30,13 +30,21 @@ function salNeg(id){ const C=G.contract; if(!C)return null; salTalkInit(); retur
 /* 연봉 협상의 상한 결재: 구단 산정안까지는 보류 선수에게 줘야 하는 돈이라 결재가 없고, 산정안보다 더 주는 몫만 본다(13_roster capOwnerCheck) */
 function salCapCheck(p,n,amt){ if(!p||!n||!(amt>n.off))return null; const s=sponSeason(); const bids=faOpenBids(G.user); return capOwnerCheck(capPayWith(G.user,p.id,amt,s,null,bids).tot,capPayWith(G.user,p.id,n.off,s,null,bids).tot,s,'sal'+p.id); }
 function salOffer(id,amt,force){ const C=G.contract; const p=G.players[id]; const n=salNeg(id); if(!C||C.done||!p||!n)return '협상 대상이 아닙니다.'; if(n.st!=='open')return `${p.name}와(과)는 이미 ${n.st==='ok'?'합의했습니다':'연봉조정 중입니다'}.`;
-  amt=Math.max(MIN_SAL,Math.round(+amt)); if(!Number.isSafeInteger(amt))return '올바른 연봉을 입력하세요.'; const wk=Math.floor(G.day/7); if(!force&&n.wk===wk&&amt<n.ask)return `${agWho(p)}: 이번 주에는 더 이야기하지 않겠습니다. 다음 주에 다시 만나시죠.`;
+  amt=Math.max(MIN_SAL,Math.round(+amt)); if(!Number.isSafeInteger(amt))return '올바른 연봉을 입력하세요.'; const wk=Math.floor(G.day/7); if(!force&&salWeekLocked(n,amt))return `${agWho(p)}: 이번 주에는 더 이야기하지 않겠습니다. 다음 주에 다시 만나시죠.`;
   const cc=salCapCheck(p,n,amt); if(cc&&!cc.ok)return cc.msg; /* 산정안보다 더 줘서 상한을 넘기면 구단주 결재(이번 주 제시 기회는 그대로) */
   n.wk=wk; n.cur=amt; const ag=hasAgent(p)?agentOf(p):null;
   if(salAccepts(p,n,amt)){ n.st='ok'; capOwnerOk(cc,`${p.name} 연봉 계약`); /* 요구액을 그대로 주면 친분과 상관없이 합의(검수 11-06) */ p.newSal=amt; if(amt>n.ask)p.salCompCap={y:sponSeason(),a:Math.max(n.ask,n.off)}; else delete p.salCompCap; /* 요구액을 넘겨 올려 준 몫은 FA 보상금 기준에 넣지 않는다(공략 방지: 예비 FA 연봉을 부풀려 다른 구단을 쫓던 것) */ if(amt>=n.ask)p.mor=clamp((p.mor??60)+2,0,100); if(preFA(p)&&amt>=preFAPremium(p,n.off)*.98){ p.prem=G.year; p.mor=clamp((p.mor??60)+3,0,100); } if(ag&&amt>=n.ask)agRelAdd(ag,1,`${p.name} 연봉 합의`); return `${ag?agWho(p):p.name}: ${money(amt)}에 합의했습니다.`; }
   /* 거절하면 요구를 조금 낮춘다. 구단 산정안 아래로는 내려가지 않고, 산정안보다 낮게 부를수록 내리는 폭이 줄고 선수가 불쾌해한다(검수 11-09s: 최저 연봉 반복 제시로 요구액이 무너짐) */
   const low=amt<n.off; if(low){ n.lows=(n.lows||0)+1; p.mor=clamp((p.mor??60)-2*n.lows,0,100); if(ag&&n.lows>=2){ agRelAdd(ag,-1,`${p.name} 연봉 헐값 제시`); agMemSet(ag,G.user,'low',p.id); } if(n.lows===2)relNegOut(p,G.user,'low'); }
   const prev=n.ask; salAskDown(n,amt); return `${agWho(p)}: ${money(amt)}으로는 어렵습니다.${amt<salCutFloor(p)?` 감액 한도(${money(salCutFloor(p))}) 아래 금액입니다.`:''}${low&&n.lows>=2?' 계속 이런 금액이면 선수가 불쾌해합니다.':''} ${n.ask<prev?`${money(n.ask)}이면 사인하겠습니다.`:`${money(n.ask)}을 원합니다.`}`; }
+/* Once-per-week rule (QC 12-17 #4): after this week's offer only the ask or more is taken. The talks screen uses the same check for its hint and button */
+function salWeekLocked(n,amt){ return !!n&&n.wk===Math.floor(G.day/7)&&Math.max(MIN_SAL,Math.round(+amt||0))<n.ask; }
+/* Talks screen reaction to an amount: same rules as salOffer, so a green hint never sits next to a locked button */
+function salOfferHint(p,n,amt){ amt=Math.max(MIN_SAL,Math.round(+amt||0)); if(!p||!n)return ['warn','협상 대상이 아닙니다']; if(salWeekLocked(n,amt))return ['warn',`이번 주는 ${money(n.ask)} 이상만 제시 가능`]; return salAccepts(p,n,amt)?['good','요구액 수준입니다']:['warn',`요구까지 ${money(Math.max(0,n.ask-amt))} 남았습니다`]; }
+/* Accepting the player's figure before the ruling is the club's own choice, so it needs the same owner approval as an offer of that amount (QC 12-17 #1). The committee's ruling (salArbDecide) stays mandatory and unchecked. AI clubs never file (no accept path) */
+function salArbAccept(id){ const C=G.contract; const n=C&&C.neg&&C.neg[id]; const p=G.players[id]; if(!p||!n||n.st!=='arb'||!n.arb)return '연봉조정 중인 선수가 아닙니다.'; if(p.team!==G.user)return `${p.name}은(는) 이제 우리 선수가 아닙니다.`;
+  const amt=n.arb.player; const cc=salCapCheck(p,n,amt); if(cc&&!cc.ok)return cc.msg;
+  n.st='ok'; n.cur=amt; p.newSal=amt; capOwnerOk(cc,`${p.name} 연봉 계약`); p.mor=clamp((p.mor??60)+2,0,100); return `${p.name}: 선수안 ${money(amt)}을 받아들여 연봉조정 신청이 취하됐습니다.`; }
 /* 거절한 뒤 요구를 낮춘다: 제시액과의 차이의 25%(헐값을 거듭할수록 덜). 산정안 아래로는 내려가지 않는다. 사용자·AI 같은 식 */
 function salAskDown(n,amt){ n.ask=Math.min(n.ask,round5(Math.max(amt,n.off,n.ask-(n.ask-amt)*.25/(1+(n.lows||0))))); return n.ask; }
 /* AI 구단 연봉 협상(계약 2단계 AI 동등성): 우리와 같은 요구(salAsk)·합의 판정(salAccepts)·요구 낮추기(salAskDown)·미계약 기준(HOLD_GAP).
@@ -56,7 +64,7 @@ function aiSalNeg(p){ if(salMilLocked(p))return {st:'mil',sal:p.sal,ask:p.sal}; 
   let v=off; for(let i=0;i<AI_SAL_WK;i++){ v=Math.min(n.ask,round5(off+(hi-off)*i/Math.max(1,AI_SAL_WK-1))); n.cur=v;
     if(salAccepts(p,n,v)){ if(v>=n.ask){ p.mor=clamp((p.mor??60)+2,0,100); try{ if(hasAgent(p))agRelAdd(agentOf(p),1,`${p.name} 연봉 합의`,p.team); }catch(e){} } return {st:'ok',sal:v,ask:n.ask}; }
     salAskDown(n,v); }
-  woSalShort(p,n.ask,v); if(n.ask>v*HOLD_GAP)return {st:'hold',sal:v,ask:n.ask};
+  woSalShort(p,n.ask,v); if(salHoldGap(n.ask,v))return {st:'hold',sal:v,ask:n.ask};
   if(n.ask>v*1.03)p.mor=clamp((p.mor??60)-4,0,100); return {st:'last',sal:v,ask:n.ask}; }
 /* 합의 판정(협상 화면 미리보기와 실제 제시가 같은 기준): 요구액 이상이면 무조건, 아니면 충성심·에이전트 친분만큼 깎아도 받는다 */
 function salAccepts(p,n,amt){ if(!n)return false; if(amt<salCutFloor(p))return false; /* 감액 한도 아래는 받지 않는다(다년계약과 같은 함수) */ if(amt>=n.ask)return true; initPers(p); const ag=hasAgent(p)?agentOf(p):null; const tol=.01+(p.pers.loy-4)*.002+(ag?(agRel(ag,p.team??G.user)-50)/2000:0)+frtOpsTol(p.team??G.user); return amt>=n.ask*(1-Math.max(0,tol)); }
@@ -66,28 +74,33 @@ function salOfferAll(){ salTalkInit(); const C=G.contract; let ok=0, no=0; for(c
 /* 1월 10일: 조건이 맞지 않는 3년차 이상 선수는 연봉조정을 신청할 수 있다 */
 function salArbFile(){ const C=G.contract; if(!C||C.done||!C.neg)return; const L=[];
   for(const id of Object.keys(C.neg)){ const n=C.neg[id]; const p=G.players[id]; if(!p||p.team!==(C.tid??G.user)||n.st!=='open'||(p.svc||0)<ARB_SVC)continue; const club=n.cur??n.off; initPers(p);
-    if(n.ask/club-1>=.05&&R()<.35+(p.pers.amb-10)*.03+(hasAgent(p)&&agentOf(p).style==='hard'?.12:0)){ n.st='arb'; n.arb={club:Math.max(club,salCutFloor(p)),player:n.ask}; L.push(p); } }
+    if(n.ask/club-1>=.05&&R()<.35+(p.pers.amb-10)*.03+(hasAgent(p)&&agentOf(p).style==='hard'?.12:0)){ /* the roll stays on the old pre-floor test so main R() calls are unchanged */
+      const cf=Math.max(club,salCutFloor(p)); /* QC 12-17 #2: the club figure is the floored one. At or above the ask there is nothing to arbitrate: sign at it */
+      if(cf>=n.ask){ n.st='ok'; n.cur=cf; p.newSal=cf; continue; }
+      if(Math.round(n.ask*100)>=Math.round(cf*105)){ n.st='arb'; n.arb={club:cf,player:n.ask}; L.push(p); } } }
   if(L.length)mail('운영팀',`연봉조정 신청 ${L.length}명`,`${L.map(p=>`${p.name}: 구단 ${money(C.neg[p.id].arb.club)} / 선수 ${money(C.neg[p.id].arb.player)}`).join('\n')}\n\n${ASSOC.s} 연봉조정위원회는 두 금액 중 하나만 고릅니다. 1월 20일에 결정이 나옵니다. 그 전에 선수안을 받아들이면 신청은 취하됩니다. 실제 리그에서 선수가 이긴 경우는 20번 중 2번입니다.`,{kind:'연봉',imp:true,acts:[{l:'연봉 협상 보기',a:'go',v:'transfer:contract'}]}); }
 /* 조정위원회: 직전 성적이 좋고 요구가 크지 않을수록 선수가 이길 가능성이 조금 오른다(그래도 대부분 구단이 이긴다) */
 function arbWin(b,a){ return R()<clamp(.06+(b.war>=3?.07:0)+(a.player<=a.club*1.12+.5?.05:0) /* 정확히 12%가 부동소수 오차로 빠지지 않게 */,.04,.22); }
 /* 단장이 떠난 구단의 조정 신청(arbP): 인계 때 앞당기지 않고 1월 20일에 같은 기준으로 판정한다(검수 11-09zzb) */
-function arbLeftDecide(){ for(const p of Object.values(G.players)){ const a=p.arbP; if(!a)continue; delete p.arbP; if(p.team==null||(a.tid!=null&&a.tid!==p.team))continue; const win=arbWin(salBasis(p),a); applyRenewalPay(p,win?a.player:a.club,a.y??G.contract?.y??G.year-1); /* review10 12-12: same settlement path (and players' association review) as every renewal */ p.mor=clamp((p.mor??60)+(win?3:-8),0,100); story(p,`연봉조정 ${win?'승리':'패배'} (${money(p.sal)})`,'move'); } }
+function arbLeftDecide(){ for(const p of Object.values(G.players)){ const a=p.arbP; if(!a)continue; delete p.arbP; if(p.team==null||(a.tid!=null&&a.tid!==p.team))continue; const win=arbWin(salBasis(p),a); applyRenewalPay(p,win?a.player:a.club,a.y??G.contract?.y??G.year-1); /* review10 12-12: same settlement path (and players' association review) as every renewal */ if(a.club<a.player)p.mor=clamp((p.mor??60)+(win?3:-8),0,100); /* QC 12-17 #2: equal figures filed before the fix have nothing to lose */ story(p,`연봉조정 ${win?'승리':'패배'} (${money(p.sal)})`,'move'); } }
 function salArbDecide(){ const C=G.contract; if(!C||!C.neg)return; const out=[];
   for(const id of Object.keys(C.neg)){ const n=C.neg[id]; const p=G.players[id]; if(!p||p.team!==(C.tid??G.user)||n.st!=='arb')continue; const b=salBasis(p);
     const win=arbWin(b,n.arb); const v=win?n.arb.player:n.arb.club;
-    n.st='ok'; p.newSal=v; p.mor=clamp((p.mor??60)+(win?3:-8),0,100); out.push(`${p.name}: ${win?'선수 승리':'구단 승리'} ${money(v)}`); story(p,`연봉조정 ${win?'승리':'패배'} (${money(v)})`,'move'); }
+    n.st='ok'; p.newSal=v; if(n.arb.club<n.arb.player)p.mor=clamp((p.mor??60)+(win?3:-8),0,100); /* QC 12-17 #2: saves filed with equal figures before the fix lose no mood */ out.push(`${p.name}: ${win?'선수 승리':'구단 승리'} ${money(v)}`); story(p,`연봉조정 ${win?'승리':'패배'} (${money(v)})`,'move'); }
   if(out.length)mail('운영팀','연봉조정위원회 결정',`${out.join('\n')}\n\n조정에서 진 선수는 서운함이 남아 기분이 크게 떨어집니다.`,{kind:'연봉',acts:[{l:'연봉 협상 보기',a:'go',v:'transfer:contract'}]}); }
 /* 일괄 확정 미리보기: 실제 확정(confirmContracts→salTalkClose)과 같은 규칙. 합의·제시액으로 정해지는 선수(fix)와 연봉조정 중이라 확정 순간 결과가 갈리는 선수(arb: 구단안/선수안)를 나눈다 */
 function confirmPreview(){ const C=G.contract; if(!C)return null; const own=id=>{ const p=G.players[id]; return p&&p.team===G.user; }; const fix=[], arb=[], hold=[];
-  for(const id of (C.ended||[]).filter(own)){ const p=G.players[id]; const n=C.neg&&C.neg[id]; if(n&&n.st==='arb'&&n.arb){ arb.push({p,from:p.sal,club:n.arb.club,player:n.arb.player}); continue; } const to=n&&n.st==='open'?Math.max(n.cur??n.off,salCutFloor(p)):p.newSal; if(to==null)continue; if(n&&n.st==='open'&&n.ask>to*HOLD_GAP){ hold.push({p,from:p.sal,to:Math.max(MIN_SAL,to),ask:n.ask}); continue; } /* 확정 때 사인을 거부할 선수(salTalkClose와 같은 기준) */ fix.push({p,from:p.sal,to:Math.max(MIN_SAL,to)}); }
+  for(const id of (C.ended||[]).filter(own)){ const p=G.players[id]; const n=C.neg&&C.neg[id]; if(n&&n.st==='arb'&&n.arb){ arb.push({p,from:p.sal,club:n.arb.club,player:n.arb.player}); continue; } const to=n&&n.st==='open'?Math.max(n.cur??n.off,salCutFloor(p)):p.newSal; if(to==null)continue; if(n&&n.st==='open'&&salHoldGap(n.ask,to)){ hold.push({p,from:p.sal,to:Math.max(MIN_SAL,to),ask:n.ask}); continue; } /* 확정 때 사인을 거부할 선수(salTalkClose와 같은 기준) */ fix.push({p,from:p.sal,to:Math.max(MIN_SAL,to)}); }
   const dFix=sum(fix.map(x=>x.to-x.from)); return {fix,arb,hold,dFix,dArbLo:sum(arb.map(x=>x.club-x.from)),dArbHi:sum(arb.map(x=>x.player-x.from))}; }
 /* 마감(확정): 남은 선수는 구단의 마지막 제시액에 사인한다. 조정 중이면 바로 결정한다 */
 function salTalkClose(quiet){ const C=G.contract; if(!C||!C.neg)return; if(Object.values(C.neg).some(n=>n.st==='arb'))salArbDecide();
   for(const id of Object.keys(C.neg)){ const n=C.neg[id]; const p=G.players[id]; if(!p||p.team!==(C.tid??G.user)||n.st!=='open')continue; const v=Math.max(n.cur??n.off,salCutFloor(p)); /* 마감 확정도 감액 한도 아래로는 사인하지 않는다(제보 11-17) */
-    if(n.ask>v*HOLD_GAP&&(C.tid??G.user)===G.user){ woSalShort(p,n.ask,v); holdStart(p,v,n.ask,quiet); n.st='hold'; continue; } /* 요구와 차이가 크면 사인하지 않고 미계약으로 버틴다(KBO: 미계약 선수는 참가활동 불가) */
+    if(salHoldGap(n.ask,v)&&(C.tid??G.user)===G.user){ woSalShort(p,n.ask,v); holdStart(p,v,n.ask,quiet); n.st='hold'; continue; } /* 요구와 차이가 크면 사인하지 않고 미계약으로 버틴다(KBO: 미계약 선수는 참가활동 불가) */
     p.newSal=v; n.st='ok'; if(n.ask>v*1.03)p.mor=clamp((p.mor??60)-4,0,100); woSalShort(p,n.ask,v); } }
 /* 연봉 미계약(홀드아웃): 구단 제시액과 선수 요구액 차이가 15% 넘게 남은 채 마감되면 사인하지 않는다. 미계약 선수는 훈련·경기 등 참가활동을 못 한다(healthy). 협상은 개막 전까지 이어진다 */
 const HOLD_GAP=1.15;
+/* "More than 15%" in whole percent points (QC 12-17 #3: 2억 vs 2.3억 is exactly 15%, but 20000*1.15 is 22999.999… in floating point). Every 15% check uses this */
+function salHoldGap(ask,v){ return Math.round(ask*100)>Math.round(v*Math.round(HOLD_GAP*100)); }
 function holdStart(p,off,ask,quiet){ p.hold={off:Math.max(MIN_SAL,off),ask,d:G.day}; delete p.newSal; if(quiet)return;
   mail('운영팀',`${p.name} 연봉 미계약`,`${p.name}(${posLabel(p)})이(가) 구단 제시액 ${money(p.hold.off)}에 사인하지 않았습니다. 요구액은 ${money(ask)}입니다.\n미계약 선수는 계약할 때까지 훈련과 경기에 참가할 수 없고, 시간이 갈수록 기분이 떨어집니다. 개막 직전까지 계약하지 못하면 중간 금액으로 계약합니다.`,{imp:true,kind:'연봉',acts:[{l:`요구액 ${money(ask)}으로 계약`,a:'holdPay',v:p.id},{l:`중간 금액 ${money(holdMidAmt(p))} 제시`,a:'holdMid',v:p.id}]}); }
 function holdMidAmt(p){ return round5((p.hold.off+p.hold.ask)/2); }
