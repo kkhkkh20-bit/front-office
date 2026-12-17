@@ -45063,6 +45063,44 @@ T('[12-17 갤러리 이슈] 날마다 실제 이슈 2~4개(실명·숫자·입�
   simTo(()=>period()==='season'&&!(G.cal.sched[G.day]||[]).length); check('휴식일',false);
   const src=__src1122('src/engine/media/81o_gallery_issues.js').replace(/\\/\\*[\\s\\S]*?\\*\\//g,''); ok(!/[^.\\w]R\\(\\)/.test(src)&&src.includes('galRng('),'이슈 엔진이 주 난수 R()를 부름');
 });
+T('[12-17 해외리그 QC] 방출한 트리플A 구단과 다시 마이너 계약하면 그 시즌 추정 기록이 계약 뒤부터 다시 쌓이고, 방출 전 기록은 그대로 남는다, 주 난수 없음 [해외] [40인] [12-17 해외 QC]',()=>{ fresh(); r40Week(); G.day=KD(6,1); const r0=__rngState(); const P=r40People(), nC=OVL_C.MLB.length, w0=Math.floor(G.day/7); let e=null, wk=-1;
+  for(const x of P){ if(x.lg!=='AAA'||x.P||r40Free(x)||x.dfa||x.a>=33||fameOfE(x)>=550||G.players?.[x.i]||(ovrObserved(x)?.pa||0)<100)continue; for(let w=w0+5;w<w0+9;w++)if(r40H('fm-sign',x.i,w)<R40.signP&&rngHash('fm-sign-club',x.i,w)%nC===x.c){ e=x; wk=w; break; } if(e)break; }
+  ok(e,'준비: 같은 구단과 다시 계약할 트리플A 타자'); if(!e)return; const c0=e.c, pa0=ovrObserved(e).pa;
+  r40Release(e,'시험'); e.rel.d=G.day-30; ok(e.fa===1,'방출'); G.day=wk*7; ok(ovrObserved(e).pa===pa0,'미계약 동안 기록이 쌓임 '+pa0+' -> '+ovrObserved(e).pa);
+  r40SignFree([e]); ok(!e.rel&&!e.fa&&e.lg==='AAA'&&e.c===c0,'같은 구단과 재계약 '+e.c+'/'+c0); const s0=ovrObserved(e)?.pa||0;
+  G.day+=14; const s1=ovrObserved(e)?.pa||0; ok(s1>s0,'재계약 뒤 14일 동안 기록이 그대로 '+s0+' -> '+s1);
+  const old=e.L.filter(l=>l.y===G.year&&ovlKey(l.l||l.lvl)==='AAA'&&l.c===c0&&(l.pa||0)>0); ok(old.reduce((n,l)=>n+(l.pa||0),0)===pa0,'방출 전 기록 '+old.reduce((n,l)=>n+(l.pa||0),0)+'/'+pa0);
+  ok(__rngState()===r0,'주 난수'); });
+T('[12-17 해외리그 QC] 양도 지명(DFA)으로 웨이버 공시 중인 선수는 트리플A 추정 기록이 쌓이지 않고, 다른 구단이 클레임해도 원소속 트리플A 기록이 남지 않으며, 새 구단 기록은 이적 뒤부터 쌓인다, 주 난수 없음 [해외] [웨이버] [12-17 해외 QC]',()=>{ fresh(); r40Week(); G.day=KD(6,1); const r0=__rngState(); const P=r40People();
+  const e=P.filter(x=>x.lg==='MLB'&&!x.P&&!r40Free(x)&&!x.dfa&&x.a<=31&&(ovrObserved(x)?.pa||0)>=50).sort((a,b)=>r40Score(b)-r40Score(a)||a.i-b.i)[0]; ok(e,'준비: 메이저 타자'); if(!e)return;
+  const c0=e.c, mlb0=ovrObserved(e).pa; ok(r40Dfa(e,'시험'),'DFA'); ok(e.lg==='AAA'&&e.dfa,'DFA 뒤 트리플A 대기'); ok(!(ovrObserved(e)?.pa),'DFA 당일 트리플A 기록');
+  G.day+=R40.dfaD; ok(!(ovrObserved(e)?.pa),'웨이버 공시 '+R40.dfaD+'일 동안 트리플A 기록 '+(ovrObserved(e)?.pa||0));
+  const cp=R40.claimP; let out=null; R40.claimP=1; try{ out=r40Resolve(e,r40People()); }finally{ R40.claimP=cp; }
+  ok(out==='claim'&&e.c!==c0&&e.lg==='AAA','준비: 클레임 이적 '+out);
+  const aaa0=e.L.filter(l=>l.y===G.year&&ovlKey(l.l||l.lvl)==='AAA'&&l.c===c0).reduce((n,l)=>n+(l.pa||0),0); ok(aaa0===0,'원소속 트리플A 기록 '+aaa0);
+  ok(e.L.filter(l=>l.y===G.year&&ovlKey(l.l||l.lvl)==='MLB'&&l.c===c0).reduce((n,l)=>n+(l.pa||0),0)===mlb0,'메이저 기록 보존');
+  G.day+=14; ok((ovrObserved(e)?.pa||0)>0,'새 구단 기록이 쌓이지 않음'); ok(__rngState()===r0,'주 난수'); });
+T('[12-17 해외리그 QC] 구버전 세이브 40인 명단 초기화는 지난해 메이저에서 트리플A로 내려간 경우만 옵션 사용으로 보고, 트리플A에서 메이저로 올라가기만 한 선수는 옵션을 쓰지 않는다. 다시 불러도 같고 난수 없음 [해외] [40인] [옵션] [12-17 해외 QC]',()=>{ fresh(); r40Week(); G.day=KD(6,1); delete G.ovr.fm; const r0=__rngState(); const Y=G.year-1;
+  const P=r40People().filter(x=>x.lg==='MLB'&&!r40Free(x)&&!x.dfa&&(x.L||[]).length); ok(P.length>=2,'준비'); const [up,down]=P;
+  const mk=(e,lv,s)=>{ const o={...e.L[0],y:Y,c:e.c,stint:s,pa:120,outs:120}; o.l=lv; if('lvl' in o)o.lvl=lv; return o; };
+  up.L=up.L.filter(l=>l.y!==Y).concat([mk(up,'AAA',0),mk(up,'MLB',1)]); up.moves=[{y:Y,d:150,from:'AAA',fc:up.c,to:'MLB',tc:up.c,why:'같은 산하 구단 승격·강등'}]; delete up.opy;
+  down.L=down.L.filter(l=>l.y!==Y).concat([mk(down,'MLB',0),mk(down,'AAA',1)]); down.moves=[{y:Y,d:150,from:'MLB',fc:down.c,to:'AAA',tc:down.c,why:'같은 산하 구단 승격·강등'}]; delete down.opy;
+  ok(r40Migrate(),'첫 초기화'); ok(!(up.opy||[]).includes(Y),'승격만 한 선수 옵션 '+JSON.stringify(up.opy)); ok((down.opy||[]).includes(Y),'강등된 선수 옵션 '+JSON.stringify(down.opy));
+  const keep=JSON.stringify([up.opy,down.opy]); ok(!r40Migrate()&&JSON.stringify([up.opy,down.opy])===keep,'다시 불러도 같음');
+  const solo=r40People().find(x=>x!==up&&x!==down&&x.lg==='MLB'&&!r40Free(x)&&(x.L||[]).length); delete G.ovr.fm; solo.L=solo.L.filter(l=>l.y!==Y).concat([{...mk(solo,'AAA',0),stint:undefined},{...mk(solo,'MLB',0),stint:undefined}]); delete solo.moves; delete solo.opy; r40Migrate(); ok(!(solo.opy||[]).includes(Y),'이동 기록 없이 트리플A→메이저 순서 '+JSON.stringify(solo.opy));
+  ok(__rngState()===r0,'주 난수'); });
+T('[12-17 해외리그 QC] 트리플A에서 방출하면 뉴스에 트리플A 구단 이름이 나오고 메이저에서 방출하면 메이저 구단 이름이 나온다 [해외] [40인] [12-17 해외 QC]',()=>{ fresh(); r40Week(); G.day=KD(6,1); const P=r40People(); G.ovsFeed=[];
+  const a=P.find(x=>x.lg==='AAA'&&!r40Free(x)&&!x.dfa), m=P.find(x=>x.lg==='MLB'&&!r40Free(x)&&!x.dfa&&x.c!==a.c); ok(a&&m,'준비');
+  (G.ovw=G.ovw||[]).push({id:a.i,y0:G.year,since:G.day},{id:m.i,y0:G.year,since:G.day}); r40Release(a,'시험'); r40Release(m,'시험');
+  const t=x=>(G.ovsFeed||[]).filter(q=>q.id===x.i&&String(q.t).includes('방출')).map(q=>q.t).join(' / ');
+  ok(a.rel.lg==='AAA'&&t(a).includes(ovlNm('AAA',a.c)+'에서 방출'),'트리플A 방출 뉴스: '+t(a)); ok(ovlNm('AAA',a.c).includes(ovlNm('MLB',a.c))||!t(a).includes(ovlNm('MLB',a.c)),'트리플A 방출 뉴스에 메이저 구단: '+t(a));
+  ok(t(m).includes(ovlNm('MLB',m.c)+'에서 방출'),'메이저 방출 뉴스: '+t(m)); });
+T('[12-17 해외리그 QC] 웨이버 클레임으로 다른 구단 40인 명단에 들어간 트리플A 선수 카드는 옵션 강등이 아니라 웨이버 클레임 이적으로 표시되고, 실제 옵션 강등 선수는 그대로 옵션 강등으로 표시된다 [해외] [웨이버] [옵션] [12-17 해외 QC]',()=>{ fresh(); r40Week(); G.day=KD(6,1); const r0=__rngState(); const P=r40People();
+  const e=P.filter(x=>x.lg==='MLB'&&!r40Free(x)&&!x.dfa&&x.a<=31).sort((a,b)=>r40Score(b)-r40Score(a)||a.i-b.i)[0]; ok(r40Dfa(e,'시험'),'DFA'); G.day+=R40.dfaD; const c0=e.c;
+  const cp=R40.claimP; let out=null; R40.claimP=1; try{ out=r40Resolve(e,r40People()); }finally{ R40.claimP=cp; } ok(out==='claim'&&e.c!==c0,'준비: 클레임 '+out);
+  const s=r40Status(e); ok(s.k==='r40','40인 상태 '+s.k); ok(!s.t.includes('옵션 강등')&&s.t.includes('웨이버'),'클레임 선수 카드: '+s.t); ok(s.t.includes('0/'+R40.opt),'옵션 사용 수 '+s.t);
+  const d=r40People().find(x=>x.lg==='MLB'&&!r40Free(x)&&!x.dfa&&x!==e&&(x.opy||[]).length<R40.opt&&ovrCanMove(x,'AAA',x.c)); ok(d,'준비: 강등할 선수'); ok(ovrMove(d,'AAA',d.c,'같은 산하 구단 승격·강등'),'강등'); r40Sync(r40People());
+  ok(d.r40===1&&r40Status(d).t.includes('옵션 강등'),'옵션 강등 선수 카드: '+r40Status(d).t); ok(__rngState()===r0,'주 난수'); });
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;

@@ -68,7 +68,9 @@ function r40Status(e){ if(!r40Big(e))return null;
   if(e.rel&&r40Free(e))return {k:'rel',l:'방출',cls:'warn',t:`${dmd(e.rel.d)} ${ovlNm(e.rel.lg||'AAA',e.rel.c)}에서 방출 · 자유계약 선수(영입 문의 가능)`};
   if(r40Free(e))return {k:'fa',l:'FA',cls:'acc',t:'계약이 끝난 자유계약 선수'};
   if(e.lg==='MLB'){ let on=false; try{ on=r40Active(e.c).has(String(e.i)); }catch(x){} const count=ovgmSeason('MLB')?ovgmLimits('MLB').active:26; return on?{k:'a26',l:count+'인',cls:'good',t:'빅리그 '+count+'인 현역 명단 · '+optT}:{k:'r40',l:'40인',cls:'acc',t:'40인 명단('+count+'인 현역 밖 대기) · '+optT}; }
-  if(r40On40(e))return {k:'r40',l:'40인',cls:'acc',t:'40인 명단 · 트리플A로 옵션 강등 · '+optT};
+  if(r40On40(e)){ const mv=(e.moves||[]).slice(-1)[0]; /* QC 12-17: a waiver claim joined this club's 40-man in AAA; it was no option */
+    if(mv&&mv.to==='AAA'&&mv.tc===e.c&&/웨이버 클레임/.test(mv.why||''))return {k:'r40',l:'40인',cls:'acc',t:'40인 명단 · 웨이버 클레임으로 이적해 트리플A 배정 · '+optT};
+    return {k:'r40',l:'40인',cls:'acc',t:'40인 명단 · 트리플A로 옵션 강등 · '+optT}; }
   return {k:'mi',l:'마이너',cls:'',t:e.outr?`${e.outr}년 40인 명단에서 빠져 마이너 이관(아웃라이트)`:'40인 명단 밖 마이너 계약 선수 · 빅리그에 오르려면 40인 명단에 들어가야 함'}; }
 /* Korean / former-league players abroad (G.abroad): status from their club and this season's level. */
 function r40AbrStatus(a,h){ if(!a||a.back||a.end!=null||ovlKey(a.lg)!=='MLB')return null; if(ovgmRosterMode('MLB')&&a.ci!=null){
@@ -98,7 +100,7 @@ function r40Dfa(e,why){ if(e.dfa||r40Free(e))return false;
     OVR_WAIVER_MOVE++;
     try{r40Relocate(e,'AAA',e.c,'양도 지명(DFA) · 웨이버 공시');}finally{OVR_WAIVER_MOVE--;}
   }
-  e.fl=e.lg;
+  e.fl=e.lg; ovrStintStop(e); /* QC 12-17: nothing accrues while he is on waivers (35g ovrObserved); a claim starts the new club's stint, an outright resumes here */
   if(ovgmSlot('MLB',e.c)&&ovgmLive())ovgmLog(ovgmSlot('MLB',e.c),e.n+' 양도 지명 · '+why);
   r40News(e,`${e.n}, ${ovlNm('MLB',e.dfa.c)} 양도 지명(DFA) · ${why}`,6); return true; }
 /* Waivers: worse-record clubs claim first. A club claims a player better than its weakest same-role 40-man member. */
@@ -112,8 +114,8 @@ function r40Waiver(e,P){ const c0=e.dfa.c, n=OVL_C.MLB.length, recM=new Map(), r
     if(G.ovgm&&ovgmClaimWhy(c,e,P))continue;
     const weak=Math.min(...mine.map(r40Score)); if(s>=weak+1&&r40H('fm-claim',e.i,e.dfa.d,c)<R40.claimP)return c; }
   return null; }
-function r40Release(e,why){ const c=e.c,lg=e.lg; { const f=ovlFrac(G.year); if(e.cu&&e.cu.y===G.year&&f>0&&f<1){ ovrSaveObserved(e,f); e.ose=f; } } /* 12-05 review #83: the stint ends here (35g ovrObserved) */ delete e.dfa; delete e.r40; delete e.ogEnd; delete e.ogLock; e.ct={...(e.ct||{amt:0}),y:0}; e.fa=1; delete e.kop; e.rel={y:G.year,d:G.day,c,lg,why};
-  r40News(e,`${e.n}, ${ovlNm('MLB',c)}에서 방출 · 자유계약 선수(${why})`,7); }
+function r40Release(e,why){ const c=e.c,lg=e.lg; { const f=ovlFrac(G.year); ovrStintStop(e,f); } /* 12-05 review #83: the stint ends here (35g ovrObserved) */ delete e.dfa; delete e.r40; delete e.ogEnd; delete e.ogLock; e.ct={...(e.ct||{amt:0}),y:0}; e.fa=1; delete e.kop; e.rel={y:G.year,d:G.day,c,lg,why};
+  r40News(e,`${e.n}, ${ovlNm(lg,c)}에서 방출 · 자유계약 선수(${why})`,7); } /* QC 12-17: the releasing level's club (an AAA release named the MLB club) */
 function r40Resolve(e,P){
   const dfa=e.dfa;if(!dfa)return null;
   const outcome=r40ResolveNow(e,P);
@@ -123,10 +125,13 @@ function r40Resolve(e,P){
 function r40ResolveNow(e,P){ const c0=e.dfa.c, c=r40Waiver(e,P);
   if(c!=null){ let mv=false; OVR_WAIVER_MOVE++; try{ mv=r40Relocate(e,'AAA',c,'웨이버 클레임 · 기존 계약 승계'); }finally{ OVR_WAIVER_MOVE--; } if(mv){ delete e.dfa; e.r40=1; e.fl=e.lg; r40News(e,`${e.n}, 웨이버 클레임으로 ${ovlNm('MLB',c0)}에서 ${ovlNm('MLB',c)} 이적 · 40인 명단`,6); return 'claim'; } }
   if(e.outr||r40MlbYears(e)>=R40.relMlbY||e.a>=R40.relAge){ r40Release(e,e.outr?'두 번째 마이너 이관 거부':'마이너 이관 거부'); return 'rel'; }
-  delete e.dfa; delete e.r40; e.outr=G.year; e.fl=e.lg; r40News(e,`${e.n}, 웨이버 통과 · ${ovlNm('AAA',c0)} 마이너 이관(40인 명단 제외)`,5); return 'out'; }
+  delete e.dfa; delete e.r40; e.outr=G.year; e.fl=e.lg; ovrStintResume(e); r40News(e,`${e.n}, 웨이버 통과 · ${ovlNm('AAA',c0)} 마이너 이관(40인 명단 제외)`,5); return 'out'; }
+/* QC 12-17: a past season used an option only if he went big league -> AAA that year (moves log, else stint order); a call-up alone is not one. Pure read. */
+function r40PastDemoted(e,y){ if((e.moves||[]).some(m=>m.y===y&&m.from==='MLB'&&m.to==='AAA'&&!/양도 지명|웨이버/.test(m.why||'')))return true;
+  const ls=(e.L||[]).map((l,i)=>({l,i})).filter(q=>q.l.y===y).sort((a,b)=>(a.l.stint??0)-(b.l.stint??0)||a.i-b.i).map(q=>ovlKey(q.l.l||q.l.lvl)), m=ls.indexOf('MLB'); return m>=0&&ls.indexOf('AAA',m+1)>m; }
 /* First 40-man state for a save that has none (old save or a new game's first week). Deterministic, no RNG. */
 function r40Init(){ const S=G?.ovr; if(!S||S.fm)return false; const P=r40People(), byC=new Map();
-  for(const e of P){ e.fl=e.lg; const past=[...new Set((e.L||[]).filter(l=>l.y<G.year).map(l=>l.y))].filter(y=>{ const ls=(e.L||[]).filter(l=>l.y===y).map(l=>ovlKey(l.l||l.lvl)); return ls.includes('MLB')&&ls.includes('AAA'); }).sort((a,b)=>a-b).slice(-R40.opt); if(past.length)e.opy=past; }
+  for(const e of P){ e.fl=e.lg; const past=[...new Set((e.L||[]).filter(l=>l.y<G.year).map(l=>l.y))].filter(y=>r40PastDemoted(e,y)).sort((a,b)=>a-b).slice(-R40.opt); if(past.length)e.opy=past; }
   for(let c=0;c<OVL_C.MLB.length;c++){ const plan=r40Plan(c); for(const e of P)if(e.c===c&&e.lg==='AAA'&&plan.has(e.i))e.r40=1; }
   S.fm={v:R40.v,y:G.year,wy:Number(S.y)>=G.year?G.year:G.year-1}; /* a season already closed this year needs no winter pass */ R40_PLAN=null; return true; }
 /* Not called on load (a load must not touch G.wps: [세계척도 P2 11-19] rebuild identity); old saves initialize on their first weekly pass (r40Week -> r40Init), RNG-free. */
@@ -165,6 +170,7 @@ function r40SignFree(P){ let n=0; const wk=Math.floor(G.day/7), nC=OVL_C.MLB.len
     const c=rngHash('fm-sign-club',e.i,wk)%nC;
     if(G.ovgm&&ovgmOwn('AAA',c))continue;
     if(!r40Relocate(e,'AAA',c,'방출 뒤 마이너 계약'))continue;
+    ovrStintResume(e); /* QC 12-17: re-signing with the releasing club moves nothing, so its paused stint restarts here (another club: ovrCommitMove) */
     e.ct=withRng(rngHash('fm-sign-ct',e.i,G.day),()=>({y:1,amt:ri(15,60),mi:1})); delete e.fa; delete e.rel; delete e.r40; e.fl=e.lg; n++;
     r40News(e,`${e.n}, ${ovlNm('AAA',c)}과 마이너 계약`,4); }
   return n; }

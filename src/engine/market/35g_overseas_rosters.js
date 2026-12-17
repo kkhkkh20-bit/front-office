@@ -226,7 +226,7 @@ function ovrOpportunityScan(week,depthMemo){
 /* Midseason compact-world stints conserve already observed statistics. A new
    projection is generated once on the actual move, never on a screen read. */
 const ovrLineKey=l=>[l.y,ovlKey(l.l||l.lvl),l.c??'',l.stint??0].join(':');
-/* 12-05 review #83: a released player's stint ends at release (e.ose, season fraction): nothing accrues while he is unsigned, and the next club's stint starts at signing (ovrMove clears it) */
+/* 12-05 review #83: a released player's stint ends at release (e.ose, season fraction): nothing accrues while he is unsigned, and the next club's stint starts at signing (ovrMove clears it; same club: ovrStintResume). QC 12-17: DFA waivers pause it too (35l r40Dfa) */
 function ovrObserved(e,f=ovlFrac(G.year)){if(!e)return null;const actual=ovsPlateCompact(e);if(actual)return actual;if(!e.cu||e.cu.y!==G.year)return null;const end=e.ose!=null?Math.min(f,e.ose):f;return ovsPart(e.cu,clamp(end-(e.osf??0),0,1));}
 function ovrCommitSeasonLine(e,line){
   if(line.sim&&!ovsPlatePlayed(line))return;
@@ -240,6 +240,11 @@ function ovrSaveObserved(e,f=ovlFrac(G.year)){
   const raw=ovrObserved(e,f);if(!raw||!(raw.sim?ovsPlatePlayed(raw):((raw.pa||0)+(raw.outs||0))))return null;const L={...raw,stint:e.osn??0};delete L.live;
   const key=ovrLineKey(L),i=e.L.findIndex(l=>ovrLineKey(l)===key);if(i<0)e.L.push(L);else e.L[i]=L;ovrKeepLines(e);wpsWatchLog(e,L);return L;
 }
+/* QC 12-17: a stint pauses without a club change (DFA waivers, release) and resumes as a new stint when the player is back on
+   the same club (outright, minor deal with the releasing club). A club change resumes through ovrCommitMove. Hash-seeded line, never main R(). */
+function ovrStintStop(e,f=ovlFrac(G.year)){if(!e?.cu||e.cu.y!==G.year||!(f>0&&f<1)||e.ose!=null)return false;ovrSaveObserved(e,f);e.ose=f;return true;}
+function ovrStintResume(e){const f=ovlFrac(G.year);if(!e?.cu||e.cu.y!==G.year||e.ose==null||!(f>0&&f<1))return false;
+  ovrSaveObserved(e,f);e.osf=f;delete e.ose;e.osn=(e.osn||0)+1;e.cu=withRng(rngHash('ovr-resume-line',e.i,G.year,G.day,e.lg,e.c,e.osn),()=>ovrLine(e,G.year,1));e.cu.stint=e.osn;if(G.ovr)delete G.ovr.lineups;return true;}
 /* 12-05 review #82: a player in DFA waivers (e.dfa) moves only through the waiver resolution (35l r40Resolve sets OVR_WAIVER_MOVE), never by a promotion, swap or trade */
 let OVR_WAIVER_MOVE=0;
 function ovrCanMove(e,lg,c){return !!(!WORLD_BUILD&&G.ovr&&e&&e.r&&!e.ret&&!e.out&&(!e.dfa||OVR_WAIVER_MOVE>0)&&OVL_C[lg]?.[c]&&!(e.lg===lg&&e.c===c)&&(lg===e.lg||['MLB','AAA'].includes(lg)&&['MLB','AAA'].includes(e.lg)));}
