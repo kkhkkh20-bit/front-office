@@ -41,7 +41,7 @@ function injTreatFx(p,opt,h){ h=h||injEpisode(p,true); const rem=h?injRecLeft(p,
 function injTreatApply(p,opt,injId,tid){ const h=injRecById(p,injId); if(!h||!INJ_TR_L[opt])return ''; const rem=injRecLeft(p,h); if(!(rem>0))return ''; tid=tid??p.team;
   if(opt==='pain'&&p.pain&&p.pain.id!==h.id){ h.tr='doc'; return `${p.name}은(는) 이미 다른 부상으로 진통제를 맞고 있어 팀닥터의 치료를 받습니다.`; }
   injRecSyncAct(p); h.tr=opt;
-  if(opt==='spec'){ const n=Math.max(1,Math.round(rem*injSpecF(tid))), c=injSpecCost(rem); try{ ledger(tid,'hosp',c); }catch(e){} h.ret=G.day+n; if(h.id===p.injId)delete p.injB; injRecompute(p); try{ injSync(p); }catch(e){}
+  if(opt==='spec'){ const n=Math.max(1,Math.round(rem*injSpecF(tid))), c=injSpecCost(rem); try{ incidentCost(tid,c,undefined,'hosp'); }catch(e){} /* 12-17: treatment fee is a 돌발 비용 outside 운영비 (19_budget incidentCost) */ h.ret=G.day+n; if(h.id===p.injId)delete p.injB; injRecompute(p); try{ injSync(p); }catch(e){}
     const o=injOtherOut(p,h); return `외부 전문 병원에서 재활합니다. 복귀 예정 ${rem}일 → ${n}일, 비용 ${money(c)}.${o&&o.left>n?injOtherTxt(o):''}`; }
   if(opt==='pain'){ const agg=injTreatU(p,h)<medPainAgg(tid)?1:0; /* 12-09: the team doctor's judgment */ h.bk=G.day; h.ret=G.day; if(h.id===p.injId)delete p.injB; injRecompute(p); /* 12-17 QC: only this injury is suspended; another open injury keeps its plan */
     p.pain={id:h.id,k:h.k,end:G.day+INJ_PAIN_N,rem,agg,t:tid}; try{ injSync(p); }catch(e){}

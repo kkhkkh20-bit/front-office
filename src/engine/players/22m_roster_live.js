@@ -229,7 +229,7 @@ function rsLiveAdditions(data,opt,report,errors){
     if(!same&&(book.해외선수?.length>1||book.해외기록?.length>1))report.skip.push('시즌이 달라 해외 구단명만 반영합니다. 해외 선수는 현재 시즌과 같은 로스터에서 추가해 주세요.');
     const res={errors,skip:report.skip}, source=same?book:{해외구단:book.해외구단};
     rsWorldApply(source,names,res,data.images,true);
-    report.abroadN=res.abroadN||0; report.aliasN=res.aliasN||0; report.abroadStats=res.abroadStats||0;
+    report.abroadN=res.abroadN||0; report.aliasN=res.aliasN||0; report.ovLogoN=res.ovLogoN||0; report.abroadStats=res.abroadStats||0;
   }
   if(opt.heritage&&!errors.length){
     const start=G.rosterSet?.y;
@@ -244,7 +244,7 @@ function rsLiveAdditions(data,opt,report,errors){
   if(errors.length)return;
   const changes=[['겸업',report.two],['해외 선수',report.abroadN],['해외 기록',report.abroadStats],['지명',report.picks],['이력',report.pastN],['수비 기록',report.fieldN],['수상',report.medalN],['메이저 선호도',report.mlbCount],['성격 기본값',report.mindN],['구단 연혁',report.storyN],['구단 인물',report.iconN]].filter(([,n])=>n);
   if(changes.length)edrCommit('player','로스터에서 '+changes.map(([l,n])=>l+' '+n).join(' · ')+' 반영',true);
-  else if(report.aliasN)edrCommit('cosm','해외 구단명 '+report.aliasN+'곳 변경',false);
+  else if(report.aliasN||report.ovLogoN)edrCommit('cosm',[report.aliasN&&'해외 구단명 '+report.aliasN+'곳',report.ovLogoN&&'해외 구단 로고 '+report.ovLogoN+'곳'].filter(Boolean).join(' · ')+' 변경',false);
 }
 
 /* Older roster starts had no marker for a missing personality. Reproduce the

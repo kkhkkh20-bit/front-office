@@ -28,13 +28,19 @@ const OVL_G={MLB:162,AAA:150,NPB:143,CPBL:120,LMB:90}, OVL_SD={MLB:.06,AAA:.055,
 const OVL_PS={MLB:'월드시리즈',AAA:'트리플A 챔피언십',NPB:'재팬시리즈',CPBL:'타이완시리즈',LMB:'세리에 델 레이'}, OVL_LBL={MLB:'MLB',AAA:'트리플A',NPB:'NPB',CPBL:'CPBL',LMB:'멕시코리그'};
 /* 기록 수준·계약 리그 문자열 → 리그 표 열쇠(트리플A→AAA, NPB 2군→NPB, 멕시코리그→LMB) */
 const ovlKey=l=>({'트리플A':'AAA','NPB 1군':'NPB','NPB 2군':'NPB','멕시코리그':'LMB'})[l]||l;
-const ovlNm=(lg,i)=>{ const L=OVL_C[ovlKey(lg)], c=L&&L[i]; return c?G?.rsIntl?.clubs?.[ovlKey(lg)]?.[i]||c[0]+' '+c[1]:''; };
+/* cafe 12-17 (김응삼): G.rsIntl.ext={'NPB:7':{nick,abbr,stad}} from the 해외구단 sheet or the in-game editor (display only).
+   Name: explicit 구단명, else city + 별칭, else built-in. Short: 약칭, else the name's last word (the domestic tnick rule). */
+const ovlExtOf=(g,lg,i)=>{ const e=g?.rsIntl?.ext?.[ovlKey(lg)+':'+i]; return e&&typeof e==='object'?e:null; };
+const ovlNmOf=(g,lg,i)=>{ const L=OVL_C[ovlKey(lg)], c=L&&L[i]; if(!c)return ''; const e=ovlExtOf(g,lg,i); return g?.rsIntl?.clubs?.[ovlKey(lg)]?.[i]||c[0]+' '+(e?.nick||c[1]); };
+const ovlNm=(lg,i)=>ovlNmOf(typeof G!=='undefined'?G:null,lg,i);
+const ovlStad=(lg,i)=>ovlExtOf(typeof G!=='undefined'?G:null,lg,i)?.stad||'';
 /* cafe 12-17 (김응삼): short name follows a roster file's renamed club (its last word), else the built-in nickname */
-const ovlNick=(lg,i)=>{ const L=OVL_C[ovlKey(lg)], c=L&&L[i]; if(!c)return ''; const n=G?.rsIntl?.clubs?.[ovlKey(lg)]?.[i]; return n?String(n).trim().split(/\s+/).pop():c[1]; };
+const ovlNick=(lg,i)=>{ const L=OVL_C[ovlKey(lg)], c=L&&L[i]; if(!c)return ''; const g=typeof G!=='undefined'?G:null, e=ovlExtOf(g,lg,i); if(e?.abbr)return e.abbr; const n=g?.rsIntl?.clubs?.[ovlKey(lg)]?.[i]; return n?String(n).trim().split(/\s+/).pop():e?.nick||c[1]; };
 /* 구단 문자열 → 번호: 전체 이름이 먼저, 예전 저장의 도시 이름은 그 도시 첫 구단 */
 function ovlIdx(lg,s){ const L=OVL_C[ovlKey(lg)]; if(!L||s==null)return -1;
   const named=G?.rsIntl?.clubs?.[ovlKey(lg)]?.indexOf(s);
   if(named>=0&&s)return named;
+  if(G?.rsIntl?.ext){ const j=L.findIndex((c,k)=>ovlNm(lg,k)===s); if(j>=0)return j; } /* renamed by 별칭 only */
   let i=L.findIndex(c=>c[0]+' '+c[1]===s); if(i<0)i=L.findIndex(c=>c[0]===s); return i; }
 /* 고정 번호(난수를 쓰지 않는다): 예전 저장 이전·외국인 후보의 트리플A 구단 */
 const ovlHashIdx=(k,id,n)=>Math.abs(Math.round(hn(k,id)*9973))%n;

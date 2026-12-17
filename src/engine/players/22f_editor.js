@@ -503,7 +503,7 @@ function edrSchLogo(n,patch){ const why=edrWhy(); if(why&&!(G.cfg&&G.cfg.hard))r
 /* Overseas club logos (cafe 12-17 김응삼): G.ovLogo={'NPB:7':{emb,c1,c2,c3,code,img,imgSmall}} keyed by league and club number in OVL_C,
    the same fields and checks as a school logo (logoMerge, letters may be Hangul). Display only: no edited flag, no RNG. patch null (or
    clearing every field) reverts; a missing entry (old saves, untouched clubs) draws the built-in badge. */
-function edrOvlList(){ const B=(G&&G.ovLogo)||{}, L=[]; for(const lg of Object.keys(OVL_C))OVL_C[lg].forEach((x,c)=>L.push({k:lg+':'+c,lg,c,n:ovlNm(lg,c),lg0:OVL_LBL[lg]||lg,lgo:!!B[lg+':'+c]})); return L; }
+function edrOvlList(){ const B=(G&&G.ovLogo)||{}, L=[]; for(const lg of Object.keys(OVL_C))OVL_C[lg].forEach((x,c)=>{ const e=ovlExtOf(G,lg,c); L.push({k:lg+':'+c,lg,c,n:ovlNm(lg,c),n0:x[0]+' '+x[1],lg0:OVL_LBL[lg]||lg,lgo:!!B[lg+':'+c],ren:!!(G.rsIntl?.clubs?.[lg]?.[c]||e)}); }); return L; }
 function edrOvlLogo(k,patch){ const why=edrWhy(); if(why&&!(G.cfg&&G.cfg.hard))return {err:why,n:0,txt:''}; k=String(k??''); const [lg,c0]=k.split(':'), c=+c0;
   if(!OVL_C[lg]||!Number.isInteger(c)||!OVL_C[lg][c]||k!==lg+':'+c)return {err:'해외 구단을 찾을 수 없습니다.',n:0,txt:''};
   const S=G.ovLogo&&typeof G.ovLogo==='object'?G.ovLogo:{}, old=S[k]||null;
@@ -511,6 +511,18 @@ function edrOvlLogo(k,patch){ const why=edrWhy(); if(why&&!(G.cfg&&G.cfg.hard))r
   if(JSON.stringify(L)===JSON.stringify(old))return {err:'',n:0,txt:''};
   if(L)S[k]=L; else delete S[k]; if(Object.keys(S).length)G.ovLogo=S; else delete G.ovLogo;
   const txt=`해외 구단 로고 ${ovlNm(lg,c)}${L?'':'(원래 로고)'}`; edrCommit('cosm',txt,false); return {err:'',n:1,txt}; }
+/* Overseas club names (cafe 12-17 김응삼): 구단명·별칭·약칭·구장명 of one club, the same fields and checks as the 해외구단 sheet
+   (ovcErr, ovcDupErr: no duplicate name or short name in its league). Display only like the domestic 구단 표: every difficulty, no edited flag,
+   no RNG. patch fields: undefined keeps, '' returns to the built-in value; patch null reverts all four. */
+function edrOvlName(k,patch){ const why=edrWhy(); if(why&&!(G.cfg&&G.cfg.hard))return {err:why,n:0,txt:''}; k=String(k??''); const [lg,c0]=k.split(':'), c=+c0;
+  if(!OVL_C[lg]||!Number.isInteger(c)||!OVL_C[lg][c]||k!==lg+':'+c)return {err:'해외 구단을 찾을 수 없습니다.',n:0,txt:''};
+  const P={}, src=patch===null?{disp:'',nick:'',abbr:'',stad:''}:patch&&typeof patch==='object'?patch:{};
+  for(const f of ['disp','nick','abbr','stad'])if(src[f]!==undefined){ const v=String(src[f]??'').replace(/[\u0000-\u001f]/g,' ').replace(/\s+/g,' ').trim(); const e=v&&ovcErr(f,v); if(e)return {err:e,n:0,txt:''}; P[f]=v; }
+  const was=ovlNm(lg,c), z=G.rsIntl&&typeof G.rsIntl==='object'?G.rsIntl:{clubs:{},players:[],stats:[]}, st=ovcStage(z);
+  if(!ovcPut(st,lg,c,P))return {err:'',n:0,txt:''};
+  const dup=ovcDupErr(st,lg); if(dup.length)return {err:dup.some(x=>x.includes('약칭'))?'같은 리그에 같은 약칭을 쓰는 구단이 있습니다.':'같은 리그에 같은 이름의 구단이 있습니다.',n:0,txt:''};
+  z.clubs??={}; z.players??=[]; z.stats??=[]; ovcCommit(st,z,new Set([k])); G.rsIntl=z;
+  const now=ovlNm(lg,c), txt=`해외 구단 이름 ${was}${now!==was?' → '+now:''}`; edrCommit('cosm',txt,false); return {err:'',n:1,txt}; }
 
 /* Move a player to another club or to the free pool (to=null) without trade logic. Same bookkeeping as a trade/release (mvLog, contract terms, lineup sweep). */
 function edrMoveWhy(p,to){ if(!p)return '선수를 찾을 수 없습니다.'; if(p.prospect||p.fdPool)return '드래프트 대상 선수는 옮길 수 없습니다.'; if(p.foreign)return '외국인 선수는 아직 옮길 수 없습니다(보유 한도 규칙).';

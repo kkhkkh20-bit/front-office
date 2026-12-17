@@ -4,7 +4,11 @@
    follow it exactly. No RNG, no writes to G. Click still opens the player screen; touch devices never build a card. */
 const HC_KEY='fronttime-hover-card', HC_DELAY=350, HC_STAT={built:0};
 let _hcCache={g:null,day:null,m:new Map()};
-function hcardPrefOn(){ try{ return localStorage.getItem(HC_KEY)!=='0'; }catch(e){ return true; } }
+/* card QC 12-17: the choice made in this window wins over storage, so a blocked localStorage still keeps the checkbox and the listener in step */
+let _hcPref=null;
+function hcardPrefOn(){ if(_hcPref!=null)return _hcPref; try{ return localStorage.getItem(HC_KEY)!=='0'; }catch(e){ return true; } }
+/* returns false when the choice could not be stored (kept for this window only) */
+function hcardPrefSet(on){ _hcPref=!!on; try{ localStorage.setItem(HC_KEY,on?'1':'0'); return true; }catch(e){ return false; } }
 function hcardDevice(){ try{ return typeof matchMedia==='function'&&matchMedia('(hover:hover) and (pointer:fine)').matches; }catch(e){ return false; } }
 /* midpoint of a shown value ('62~70' or 66) on the display scale, for the bar length only */
 function hcardMid(v){ if(typeof v==='number')return v; const m=/^(\d+)(?:~(\d+))?$/.exec(String(v??'')); return m?(m[2]?(+m[1]+ +m[2])/2:+m[1]):null; }
@@ -12,13 +16,15 @@ function hcardPct(v){ const n=hcardMid(v); if(n==null)return 0; const lo=dv20()?
 function hcardSeasons(p){
   const out=[], y0=G.year;
   for(const y of [y0,y0-1,y0-2]){
-    let h=null, lvl='1군'; try{ h=seasonTotal(p,y,'1군'); if(!h||(p.isP?!h.outs:!h.pa)){ h=seasonTotal(p,y,'퓨처스'); lvl='퓨처스'; } }catch(e){ h=null; }
-    if(!h||(p.isP?!h.outs:!h.pa))continue;
+    /* card QC 12-17: a level counts when he appeared there (games), so 1G 0 outs in 1군 still shows the 1군 line (ERA '-') */
+    const app=h=>!!h&&((h.g||0)>0||(p.isP?(h.outs||0)>0:(h.pa||0)>0));
+    let h=null, lvl='1군'; try{ h=seasonTotal(p,y,'1군'); if(!app(h)){ h=seasonTotal(p,y,'퓨처스'); lvl='퓨처스'; } }catch(e){ h=null; }
+    if(!app(h))continue;
     let war=null; try{ war=warOf(h,p); }catch(e){}
     const W=Number.isFinite(war)?war.toFixed(1):'-';
-    if(p.isP){ let f=null; try{ f=fipOf(h); }catch(e){}
-      out.push({y,lvl,c:[h.g||0,ipStr(h.outs),((h.er||0)*27/h.outs).toFixed(2),Number.isFinite(f)?f.toFixed(2):'-',h.so||0,h.bb||0,W]}); }
-    else { const r=bRate(h); out.push({y,lvl,c:[h.g||0,h.pa,h.ab?fmt3(r.avg):'-',fmt3(r.obp),h.ab?fmt3(r.slg):'-',h.hr||0,W]}); }
+    if(p.isP){ let f=null; if(h.outs)try{ f=fipOf(h); }catch(e){}
+      out.push({y,lvl,c:[h.g||0,ipStr(h.outs||0),h.outs?((h.er||0)*27/h.outs).toFixed(2):'-',Number.isFinite(f)?f.toFixed(2):'-',h.so||0,h.bb||0,W]}); }
+    else { const r=bRate(h); out.push({y,lvl,c:[h.g||0,h.pa||0,h.ab?fmt3(r.avg):'-',h.pa?fmt3(r.obp):'-',h.ab?fmt3(r.slg):'-',h.hr||0,W]}); }
   }
   return out;
 }
@@ -67,11 +73,13 @@ function hcardHtml(p,faceTok){
 <div class="hc-bars">${d.tools.map(bar).join('')}</div>${pitches}
 <p class="hc-ct">${E(d.ct)}</p>${chips?`<div class="hc-chips">${chips}</div>`:''}${stats}`;
 }
+/* card QC 12-17: role, position, name and ratings change without a new day (투타 전향, 포지션 변경, 선수 편집), so they are part of the key */
+function hcardSig(p){ let r=''; try{ r=JSON.stringify(p.r||{}); }catch(e){} return [p.isP?1:0,p.pos,p.role||'',p.name,p.team!=null&&typeof jno==='function'?jno(p):'',p.tw&&p.tw.m||'',p.cv&&p.cv.n||0,p.pot??'',r].join('~'); }
 /* Cached per player per game day (and per report-relevant state), so re-hovering a long list costs nothing. The face is drawn fresh each time (a late portrait replaces the placeholder). */
 function hcardCached(p){
   const day=G.year+':'+G.day; if(_hcCache.g!==G||_hcCache.day!==day)_hcCache={g:G,day,m:new Map()};
   let rv=false; try{ rv=!!scoutReport(p).reveal; }catch(e){}
-  const k=[p.id,p.team,p.sal,p.injOut,p.mor,rv,dv20(),typeof ratingUsePrevious!=='undefined'?ratingUsePrevious:'',typeof moneyRealOn==='function'?moneyRealOn():''].join('|'); let h=_hcCache.m.get(k);
+  const k=[p.id,hcardSig(p),p.team,p.sal,p.injOut,p.mor,rv,dv20(),typeof ratingUsePrevious!=='undefined'?ratingUsePrevious:'',typeof moneyRealOn==='function'?moneyRealOn():''].join('|'); let h=_hcCache.m.get(k);
   if(h==null){ h=hcardHtml(p,'\u0001'); HC_STAT.built++; _hcCache.m.set(k,h); }
   return h.replace('\u0001',typeof avImg==='function'?avImg(p):'');
 }
@@ -112,5 +120,5 @@ if(typeof document!=='undefined'&&typeof window!=='undefined'){
   document.addEventListener('scroll',e=>{ const t=e.target; if(src&&(t===document||t===document.documentElement||t&&t.contains&&t.contains(src)))hide(); },{capture:true,passive:true});
   window.addEventListener('blur',()=>{ if(src)hide(); });
   document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&src&&hide()){ e.preventDefault(); e.stopImmediatePropagation(); } },true);
-  document.addEventListener('change',e=>{ if(!e.target.matches?.('input[data-hcard-pref]'))return; const v=e.target.checked?'1':'0'; if(v==='0')hide(); try{ localStorage.setItem(HC_KEY,v); }catch(x){ if(typeof toast==='function')toast('미니 프로필 설정을 지금 열린 창에만 적용했습니다.'); } });
+  document.addEventListener('change',e=>{ if(!e.target.matches?.('input[data-hcard-pref]'))return; const on=!!e.target.checked; if(!on)hide(); if(!hcardPrefSet(on)&&typeof toast==='function')toast('미니 프로필 설정을 지금 열린 창에만 적용했습니다.'); });
 }

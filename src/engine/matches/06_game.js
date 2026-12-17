@@ -807,11 +807,14 @@ function injure0(p,day,ctx){ ctx=ctx||{}; day=day??G.day; if(ctx.nw&&typeof INJ_
 const PRE_B=['pa','ab','h','d','tr','hr','bb','hbp','so','sf'], PRE_P=['outs','er','h','bb','hbp','so','hr'];
 function gameRecord(day,hid,aid,g,kind){
   const side=k=>{ const s=g.S[k]; return {tid:s.tid,lineup:s.start,changes:s.changes||[],armEmergency:(s.armEmergency||[]).map(x=>({...x,finalPc:s.box.get(x.id)?.pc||0})),bat:[...s.order,...(s.out||[])].map((p,i)=>{const x=s.box.get(p.id);return {id:p.id,n:p.name,bt:p.bt,o:s.outI&&s.outI[p.id]!=null?s.outI[p.id]:i,pos:(s.out||[]).includes(p)?null:s.posOf[p.id],pa:x.pa,ab:x.ab,h:x.h,d:x.d,tr:x.tr,hr:x.hr,rbi:x.rbi,bb:x.bb,hbp:x.hbp||0,so:x.so,r:x.r,sb:x.sb,cs:x.cs||0,sf:x.sf||0,sh:x.sh||0,e:x.e||0,pre:preOf(p.id,PRE_B,x,p)}}),
-    pit:s.pitchers.map(id=>{const x=s.box.get(id);const p=G.players[id]||(s.sp?.id===id?s.sp:null)||G.arch?.[id];return {id,n:p?p.name:'',th:p?p.th:undefined,outs:x.outs,h:x.h,hr:x.hr,r:x.r||0,er:x.er,bb:x.bb,hbp:x.hbp||0,so:x.so,pc:x.pc,e:x.e||0,d:g.dec.w===id?'승':g.dec.l===id?'패':g.dec.sv===id?'세':(g.dec.hld||[]).includes(id)?'홀':'',pre:preOf(id,PRE_P,x)}})}; };
+    pit:s.pitchers.map(id=>{const x=s.box.get(id);const p=G.players[id]||(s.sp?.id===id?s.sp:null)||G.arch?.[id];return {id,n:p?p.name:'',th:p?p.th:undefined,outs:x.outs,h:x.h,hr:x.hr,r:x.r||0,er:x.er,bb:x.bb,hbp:x.hbp||0,so:x.so,pc:x.pc,bf:x.bf||0,e:x.e||0,d:g.dec.w===id?'승':g.dec.l===id?'패':g.dec.sv===id?'세':(g.dec.hld||[]).includes(id)?'홀':'',pre:preOf(id,PRE_P,x)}})}; };
   /* 중계 시점 기록용: 이 경기 직전 시즌 누계를 함께 남긴다(나중에 다른 구단 상대로 쌓은 기록이 옛 경기 중계에 섞이지 않게, 검수 11-08) */
   function preOf(id,K,x,p0){
     if(/차전/.test(kind||''))return undefined;
     const p=p0||G.players[id], y=dobj(day).y;
+    // game-qc 12-17 #4: a resumed suspended game keeps the season counts from its first day (broadcast), so games the player
+    // played between the stoppage and the resume do not shift this game's counts (HR numbers). Primary role only for two-way players.
+    if(g.resumed){ const P=G.players[id], pre=g.broadcast?.players?.[id]?.pre; if(pre&&P?.hist&&(!P.tw||!!P.isP===(K===PRE_P)))return K.map(k=>pre[k]||0); }
     if(!p?.hist){
       // suspGone stores a lightweight player without hist. The original broadcast
       // holds the pre-game counts for the primary role, never the other side of a two-way player.

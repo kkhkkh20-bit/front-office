@@ -22,18 +22,33 @@ function gmVacEnd(t,quiet){ const V=t&&t.gmVac; if(!V)return; const live=gmVacLi
   wire('단장',`${tfull(t)}, ${g.name} 단장대행을 정식 단장으로 선임`,{tid:t.id});
   try{ news('리그',`${tshort(t.id)}, ${g.name} 단장 정식 선임`,`${tname(t.id)}이(가) 공석이던 단장 자리에 ${g.name} 단장대행(${g.car||'프런트 출신'})을 정식으로 앉혔습니다. 공모 기간에 다른 후보도 만났지만 대행 체제를 이어 가기로 했습니다.`,0); }catch(e){} }
 function gmApps(){ return G.gmApps||[]; }
-function gmAppOf(V){ return V?gmApps().find(a=>a.vac===V.id)||null:null; }
+/* QC 12-17: an application belongs to the GM who sent it (who=legMeK()); a generation change voids pending ones (gmAppsVoid) and a successor
+   never inherits one. 12-16 saves have no stamp: an unstamped one sent before the current GM took over (gmP y0/d0) is the predecessor's. No RNG. */
+function gmAppMine(a){ if(!a)return false; if(a.who!=null)return a.who===legMeK(); const P=G.gmP; return !(P&&P.y0===G.year&&P.d0!=null&&a.d<P.d0); }
+function gmAppsVoid(){ for(const a of gmApps())if(!a.done){ a.done=true; a.res='void'; } }
+function gmAppOf(V){ return V?gmApps().find(a=>a.vac===V.id&&gmAppMine(a))||null:null; }
+/* a job from an application someone else sent (12-16 saves where the successor already got the offer) */
+function gmJobForeign(j){ if(!j||!j.app)return false; const a=gmApps().find(x=>x.id===j.app); return !!a&&!gmAppMine(a); }
+const GM_APPLY_CUT=4; /* applications close this many days before the posting ends (documents need 3 days) */
+function gmApplyEnd(V){ return V.until-GM_APPLY_CUT; }
+/* one row per year for "last 3 seasons" (QC 12-17): the longest stint of that year (most games, ties -> later row), so two moves in one
+   season do not push older seasons out. Rank in a split league reads the league standing the way the interview does (seasonEq r10), and a
+   postseason club never takes the bottom penalty. */
+function gmRecRk(x){ let r=x.rank; if(x.lg!=null&&x.lr!=null){ let e=null; if(!x.part)try{ e=seasonEq(seasonOf(x.y),x.tid,null); }catch(er){ e=null; }
+  r=e!=null?e:Math.min(10,x.lr*2); if(x.ps)r=Math.min(r,5); else if(x.ps===0)r=Math.max(r,6); } return r; }
+function gmRecYears(L,n){ const by=new Map(); for(const x of L||[]){ if(!x||x.y==null)continue; const g=(x.w||0)+(x.l||0)+(x.t||0), b=by.get(x.y); if(!b||g>=b.g)by.set(x.y,{x,g}); }
+  return [...by.keys()].sort((a,b)=>a-b).slice(-n).map(y=>by.get(y).x); }
 /* 서류 점수(난수 전): 명성, 최근 3시즌 성적, 그 구단과의 관계, 구단주 성향 */
 function gmApplyScore(tid){ const t=team(tid), rep=G.rep??50, own=t.owner||'win';
-  const S=((G.myC&&G.myC.seas)||[]).slice(-3); let res=0; for(const x of S)res+=x.ch===1?10:x.ch===2?6:x.rank!=null&&x.rank<=5?2:x.rank>=8?-3:0;
+  const S=gmRecYears(G.myC&&G.myC.seas,3); let res=0; for(const x of S){ const rk=gmRecRk(x); res+=x.ch===1?10:x.ch===2?6:rk!=null&&rk<=5?2:rk>=8?-3:0; }
   const s=3+(rep-50)*(own==='pr'?1.1:.8)+res*(own==='win'?1.4:own==='profit'?.8:1)+((t.rel??50)-50)*.3+(G.unemp?0:4)-(S.length?0:6);
   return {s,res,lv:s>=8?'높음':s>=-4?'보통':'낮음'}; }
 function gmApplyWhy(tid){ const t=team(tid); if(!t||!gmVacLive(t))return '지금 단장을 뽑는 구단이 아닙니다.'; const V=t.gmVac;
   if(G.gameOver)return '단장 경력을 마쳤습니다.'; if(typeof gmRetired==='function'&&gmRetired())return '정년이 지난 단장은 지원할 수 없습니다.';
   if(G.unemp&&G.unemp.from===tid)return '얼마 전 물러난 구단입니다.'; if(gmAppOf(V))return '이미 지원했습니다.';
-  if((G.jobs||[]).some(j=>!j.done&&j.tid===tid))return '이 구단 제의가 이미 와 있습니다.'; if(V.until-G.day<4)return '마감이 가까워 지원을 받지 않습니다.'; return ''; }
+  if((G.jobs||[]).some(j=>!j.done&&j.tid===tid))return '이 구단 제의가 이미 와 있습니다.'; if(G.day>gmApplyEnd(V))return '지원 마감이 지났습니다.'; return ''; }
 function gmApply(tid){ tid=+tid; const why=gmApplyWhy(tid); if(why)return why; const t=team(tid), V=t.gmVac, sc=gmApplyScore(tid);
-  const noise=withRng(rngHash('gmApply',V.id,legMeK(),G.year),()=>N(0,10)); const app={id:'app:'+(G.gmAppSeq=(G.gmAppSeq||0)+1),tid,vac:V.id,d:G.day,resD:G.day+3,pass:sc.s+noise>=0,done:false,emp:!G.unemp};
+  const noise=withRng(rngHash('gmApply',V.id,legMeK(),G.year),()=>N(0,10)); const app={id:'app:'+(G.gmAppSeq=(G.gmAppSeq||0)+1),tid,vac:V.id,who:legMeK(),d:G.day,resD:G.day+3,pass:sc.s+noise>=0,done:false,emp:!G.unemp};
   if(!G.unemp){ const leak=withRng(rngHash('gmApplyLeak',V.id,legMeK()),()=>R()<((G.rep??50)>=70?.45:.3)); /* 현직 지원은 소문이 날 수 있다 */
     if(leak){ app.leak=1; const u=team(G.user); u.trust=clamp((u.trust??55)-3,0,100);
       try{ news('언론',`${tshort(G.user)} ${meName()?meName()+' ':''}단장, ${tshort(tid)} 단장 공모에 지원설`,`${tname(G.user)} 단장이 공석인 ${tname(tid)} 단장 자리에 지원했다는 이야기가 돌고 있습니다.`,-1); }catch(e){}
@@ -41,7 +56,7 @@ function gmApply(tid){ tid=+tid; const why=gmApplyWhy(tid); if(why)return why; c
   (G.gmApps=G.gmApps||[]).push(app); if(G.gmApps.length>30)G.gmApps.splice(0,G.gmApps.length-30);
   mail(`${tfull(t)} 구단주실`,`${tfull(t)} 단장 공모 지원`,`지원서를 받았습니다. 서류 결과는 ${dmd(app.resD)}쯤 알려 드리겠습니다.${app.leak?'\n지원 사실이 밖으로 새어 나갔습니다.':''}`,{kind:'경력'});
   return ''; }
-function gmAppsDaily(){ for(const a of gmApps()){ if(a.done||G.day<a.resD)continue; a.done=true; const t=team(a.tid); if(!t)continue;
+function gmAppsDaily(){ for(const a of gmApps()){ if(a.done)continue; if(!gmAppMine(a)){ a.done=true; a.res='void'; continue; } if(G.day<a.resD)continue; a.done=true; const t=team(a.tid); if(!t)continue;
     const open=gmVacLive(t)&&t.gmVac.id===a.vac&&!G.gameOver;
     if(a.pass&&open){ const terms=withRng(rngHash('gmApplyTerms',a.id,legMeK()),()=>myCOffer(a.tid,true)); const j=jobOffer(a.tid,true,terms,false,{app:a.id}); a.jid=j&&j.id; a.res='pass'; }
     else { a.res=open?'fail':'closed'; mail(`${tfull(t)} 구단주실`,`${tfull(t)} 서류 결과`,open?'지원해 주셔서 감사합니다. 이번에는 다른 후보와 이야기를 이어 가기로 했습니다.':'단장 공모가 끝나 서류 심사를 마치지 못했습니다.',{kind:'경력'}); } } }
@@ -62,6 +77,7 @@ function gmIvPref(tid,k){ const t=team(tid), own=t.owner||'win', rk=gmIvRank(tid
   return ct?{now:2,comp:1,play:0}:rk>=7?{play:2,comp:1,now:0}:{comp:2,play:1,now:1}; }
 function gmIv(ref,ans){ const j=jobGet(ref,true); if(!j||j.done)return {err:'제의가 없습니다.'}; if(!jobIvNeed(j))return {err:'이미 면접을 봤습니다.'}; if(G.day>=j.exp)return {err:'제의 기한이 지났습니다.'};
   if(j.who!=null&&j.who!==legMeK())return {err:'전임 단장에게 온 제의입니다.'};
+  if(gmJobForeign(j)){ jobClose(j,'전임 단장이 낸 지원서로 온 제의라 종료됐습니다.'); return {err:'전임 단장이 낸 지원서로 온 제의입니다.'}; }
   const Q=gmIvQs(j); if(!Array.isArray(ans)||ans.length!==Q.length||Q.some((k,i)=>!GMIVQ[k].o.some(o=>o[0]===ans[i])))return {err:'모든 질문에 답해 주세요.'};
   const t=team(j.tid), rep=G.rep??50; let s=0; Q.forEach((k,i)=>{ s+=gmIvPref(j.tid,k)[ans[i]]||0; });
   s+=(rep>=70?1:rep<35?-1:0)+(j.app?0:1)+((t.rel??50)>=65?1:(t.rel??50)<35?-1:0)+withRng(rngHash('gmIv',j.id,legMeK()),()=>ri(-1,1));
@@ -77,7 +93,8 @@ function gmIv(ref,ans){ const j=jobGet(ref,true); if(!j||j.done)return {err:'제
 /* ===== board data (read-only) ===== */
 function gmJobBoard(){ const me=!G.unemp?G.user:null, rows=[];
   for(const t of G.teams){ if(t.id===me)continue; const j=(G.jobs||[]).find(x=>!x.done&&!x.hid&&x.tid===t.id), V=gmVacLive(t)?t.gmVac:null; if(!V&&!j)continue;
-    const a=V?gmAppOf(V):null; rows.push({tid:t.id,until:j?j.exp-1:V.until,job:j||null,app:a,why:V?gmApplyWhy(t.id):'',lv:V&&!a&&!j?gmApplyScore(t.id).lv:'',own:GMOWN[t.owner||'win']||'',rk:gmLastRank(t.id)}); }
+    const a=V?gmAppOf(V):null; const dk=j?'job':!a&&G.day<=gmApplyEnd(V)?'apply':'post'; /* QC 12-17: show the real application deadline, not the posting end */
+    rows.push({tid:t.id,until:dk==='job'?j.exp-1:dk==='apply'?gmApplyEnd(V):V.until,dk,job:j||null,app:a,why:V?gmApplyWhy(t.id):'',lv:V&&!a&&!j?gmApplyScore(t.id).lv:'',own:GMOWN[t.owner||'win']||'',rk:gmLastRank(t.id)}); }
   rows.sort((x,y)=>x.until-y.until);
   const per=typeof period==='function'?period():'off', live=per==='season'||per==='post';
   let ord=null; try{ ord=live?standingsNow().map(x=>x.tid):G.last&&G.last.order?G.last.order.map(x=>x.tid):null; }catch(e){ ord=null; }
