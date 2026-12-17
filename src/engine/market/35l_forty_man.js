@@ -39,7 +39,7 @@ function r40AbrN(c){
   if(ovgmRosterMode('MLB')){
     // During a departure the same person may still be in the market.
     const ids=new Set();
-    for(const a of G.abroad||[])if(!a.back&&a.end==null&&ovlKey(a.lg)==='MLB'&&a.ci===c)ids.add(String(a.id));
+    for(const a of G.abroad||[])if(!a.back&&a.end==null&&ovlKey(a.lg)==='MLB'&&a.ci===c&&!(a.mi&&!r40Active(c).has(String(a.id))))ids.add(String(a.id)); /* QC 12-17: a minor-league deal is off the 40-man until he reaches the active roster */
     for(const e of G.ovp?.L||[])if(ovsPlateKey(e.l)==='MLB'&&ovsPlatePoolClub(e,'MLB')===c)ids.add(String(e.i));
     for(const id of G.fmarket||[]){
       const p=G.players[id];if(!p||p.team!=null||p.ovRecruit||p.inq)continue;
@@ -73,11 +73,12 @@ function r40Status(e){ if(!r40Big(e))return null;
 /* Korean / former-league players abroad (G.abroad): status from their club and this season's level. */
 function r40AbrStatus(a,h){ if(!a||a.back||a.end!=null||ovlKey(a.lg)!=='MLB')return null; if(ovgmRosterMode('MLB')&&a.ci!=null){
     const count=ovgmLimits('MLB').active;
+    if(a.mi&&!r40Active(a.ci).has(String(a.id)))return {k:'mi',l:'마이너',cls:'',t:'마이너 계약 · 40인 명단 밖에서 성장 중'};
     return r40Active(a.ci).has(String(a.id))?{k:'a26',l:count+'인',cls:'good',t:'빅리그 '+count+'인 현역 명단'}:{k:'r40',l:'40인',cls:'acc',t:'40인 명단 · 현역 밖 대기'};
   }
   const lv=ovlKey(h?.lvl||'');
   if(lv==='MLB')return {k:'a26',l:'26인',cls:'good',t:'빅리그 26인 현역 명단'};
-  if(lv==='AAA')return a.from!=null||a.foreign?{k:'r40',l:'40인',cls:'acc',t:'보장 계약 · 40인 명단에 남아 트리플A로 옵션 강등'}:{k:'mi',l:'마이너',cls:'',t:'마이너 계약 · 40인 명단 밖에서 성장 중'};
+  if(lv==='AAA')return !a.mi&&(a.from!=null||a.foreign)?{k:'r40',l:'40인',cls:'acc',t:'보장 계약 · 40인 명단에 남아 트리플A로 옵션 강등'}:{k:'mi',l:'마이너',cls:'',t:'마이너 계약 · 40인 명단 밖에서 성장 중'};
   return a.from!=null?{k:'r40',l:'40인',cls:'acc',t:'보장 계약 · 40인 명단'}:{k:'mi',l:'마이너',cls:'',t:'마이너 계약 선수'}; }
 function r40News(e,t,pr){ try{ if(r40Spot(e))wpsEv(t,e.i); }catch(x){} try{ if((G.ovw||[]).some(w=>String(w.id)===String(e.i)))ovfPush({id:e.i,from:null},t,pr); }catch(x){} }
 /* Move between organizations/levels. In season through ovrMove (keeps observed lines); otherwise a direct transfer,
@@ -155,7 +156,7 @@ function r40Arrival(a){
 }
 /* Released free agents who stay unsigned take a minor deal with some organization (hash per week). */
 function r40SignFree(P){ let n=0; const wk=Math.floor(G.day/7), nC=OVL_C.MLB.length;
-  for(const e of P){ if(!e.rel||!r40Free(e)||e.faK!=null||G.players?.[e.i]||G.day-e.rel.d<R40.faD)continue;
+  for(const e of P){ const q=G.players?.[e.i]; if(!e.rel||!r40Free(e)||e.faK!=null||q&&!(q.ovRecruit&&!q.ovRecruit.joined&&q.team==null)||G.day-e.rel.d<R40.faD)continue; /* QC 12-17: an unsigned inquiry copy in our foreign market is not a deal; it goes stale (ovqRecruitStale) if he signs here */
     const mo=kwFreeMo(e); /* owner 12-02 현역 의지: low-will veterans retire after R40.retMo months unsigned (hash R40.retP per week) */
     const F=fameOfE(e); /* fame engine (12-02): a legend (fame 900+) 35+ will not take a minor deal or a lower league; after half a year unsigned he may retire */
     if((e.a>=R40.retAge&&kwPlay(e)<=R40.retPlay||e.a>=37||F>=900&&e.a>=35&&mo>=6)&&mo>=R40.retMo){ if(r40H('fm-retire',e.i,wk)<R40.retP){ r40Retire(e); n++; } continue; }

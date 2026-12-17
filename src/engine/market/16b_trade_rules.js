@@ -32,6 +32,25 @@ function tradeClubProtected0(p){
   }
   return (p.hist?.length||0)>=5&&isFranchise(p);
 }
+/* 12-17 (cafe: a rebuilding AI club traded the star FA it had just signed, and 37-38 year-old fan favourites, in one January day).
+   The protections above are tenure rules at the current club (franchise: 5+ first-team seasons and WAR 12 there, or 7 and 8; legend: 8+ seasons and
+   club score 80, or 12 and 60; loyal personality: 7 seasons and 1000 games / 400 pitching games), so a star who just arrived as a free agent, or a
+   long-contract regular with four seasons at the club, has no protection at all. "Face" adds a small fan/club-image cost instead (no veto):
+   - a big free-agent signing (salary x contract years >= 30억) the club made this winter or last (stoveY), recorded as p.faT={t,y} at signing
+     (06_fa_signing, roster files 22i rsFaLockMark); older saves and start-world contracts have no faT and count by p.lastFA if never traded;
+   - a fan favourite: popularity (19c plPop) >= 72 and a first-team regular this or last season (PA 250+ / 80+ innings, imported lines included).
+   One level each (max 2). Same rule for every club: evalTrade (16_trade) asks for the cost when a club gives such a player away, the AI build/tight
+   block (86_ai_plan aiPlanList) and salary dumps (09_salary_dump) skip him, and the trade itself costs that club fan mood (29f legBacklash, small).
+   Deterministic, no RNG, off while the world is built. */
+const FACE_POP=72, FACE_BIG=3000;
+/* the club and winter of a player's current FA contract: p.faT, or for contracts without it (start world, older saves) his club now and p.lastFA
+   if he was never traded (trDay===G.day: this very trade, 29f legBacklash runs after tradeTerms) */
+function faSignOf(p){ if(!p||p.foreign||!p.faC||p.team==null)return null; const T=p.faT; if(T&&typeof T==='object')return T;
+  if(p.lastFA==null||(p.trDay!=null&&p.trDay!==G.day))return null; return {t:p.team,y:p.lastFA}; }
+function tradeFaceNewFA(p,tid){ const S=faSignOf(p); if(!S||tid==null||S.t!==tid)return false;
+  const sy=stoveY(); if(S.y>sy||sy-S.y>1)return false; return (p.sal||0)*Math.max(1,p.cyrs||p.yrs||1)>=FACE_BIG; }
+function tradeFacePop(p){ if(!p||p.foreign||plPopM(p)<FACE_POP)return false; for(const y of [G.year,G.year-1]){ const h=seasonTotal(p,y,'1군',true); if(h&&((h.pa||0)>=250||(h.outs||0)>=240))return true; } return false; }
+function tradeFaceLv(p,tid){ if(!p||p.foreign||tid==null||WORLD_BUILD)return 0; return (tradeFaceNewFA(p,tid)?1:0)+(tradeFacePop(p)?1:0); }
 function tradeClubVeto(p){
   return {ok:false,msg:p.noTrade?('트레이드 불가로 지정된 선수입니다. '+p.name):clubLegend(p)?p.name+' 선수는 구단 레전드라 소속 구단이 트레이드하지 않습니다.':p.name+' 선수는 구단을 대표하는 선수라 소속 구단이 트레이드 대상에서 제외했습니다.'};
 }
