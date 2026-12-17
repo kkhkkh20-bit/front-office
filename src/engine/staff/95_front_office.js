@@ -140,9 +140,16 @@ function frtExtend(d,r,add){ if(staffOff())return STAFF_OFF_MSG; if(G.unemp||!fr
 /* ---- auto rule (AI clubs and the delegated user): fill empty heads within a salary room from the club plan and cash ---- */
 function frtRoom(tid,d){ const t=team(tid); let pl='next'; try{ pl=planOf(t)||'next'; }catch(e){} let cap=55;
   cap*=pl==='win'||pl==='star'?1.3:pl==='tight'?.7:1; if(pl==='build'&&d==='dev')cap*=1.25; if((t.cash??0)<0)cap*=.75; return cap; }
+/* 12-17 cafe (마스터쉐프): a member far older than the head is rare in a Korean office. Automatic fills (every club, same rule)
+   prefer a pair whose member is at most FRT_AGE_GAP years older than the head: a soft tie-break among near-equal candidates
+   (head pick: within FRT_AGE_NEAR ability; AI member pick: score x FRT_AGE_SOFT). Ability still wins; manual hires are never blocked. */
+const FRT_AGE_GAP=8, FRT_AGE_NEAR=2, FRT_AGE_SOFT=.85, FRT_AGE_HINT=10;
+function frtAgeOver(head,member){ return head&&member?(member.age||0)-(head.age||0):0; }
+function frtAgeOdd(tid,d,r,c){ const S=G.frt, z=S&&S.t[tid]&&S.t[tid][d]; if(!z||!c)return false; return (r==='s'?frtAgeOver(z.h,c):frtAgeOver(c,z.s))>FRT_AGE_GAP; }
+function frtAgeTie(tid,d,r,L,near){ const top=L[0]; if(!top||!frtAgeOdd(tid,d,r,top.c))return top; return L.find(x=>near(x,top)&&!frtAgeOdd(tid,d,r,x.c))||top; }
 function frtPick(tid,d){ const L=frtCands(tid,d,'h',false); if(!L.length)return null; const cap=frtRoom(tid,d);
-  const fit=L.filter(x=>x.sal<=cap).sort((a,b)=>b.ab-a.ab||a.sal-b.sal||(a.c.id<b.c.id?-1:1)); if(fit.length)return fit[0].c;
-  return L.sort((a,b)=>a.sal-b.sal||b.ab-a.ab||(a.c.id<b.c.id?-1:1))[0].c; }
+  const fit=L.filter(x=>x.sal<=cap).sort((a,b)=>b.ab-a.ab||a.sal-b.sal||(a.c.id<b.c.id?-1:1)); if(fit.length)return frtAgeTie(tid,d,'h',fit,(x,t)=>x.ab>=t.ab-FRT_AGE_NEAR).c;
+  return frtAgeTie(tid,d,'h',L.sort((a,b)=>a.sal-b.sal||b.ab-a.ab||(a.c.id<b.c.id?-1:1)),(x,t)=>x.sal<=t.sal&&x.ab>=t.ab-FRT_AGE_NEAR).c; }
 function frtAutoOn(tid){ return tid!==G.user||G.unemp?true:autoOn('fvac'); }
 function frtAutoTeam(tid){ const X=G.frt.t[tid]; if(!X)return []; const got=[]; if(FRT_K.some(d=>!(X[d]&&X[d].h)))frtMktFill(); /* every club picks from a full market (no order bias) */
   for(const d of FRT_K){ if(X[d]&&X[d].h)continue; let c=frtPick(tid,d); if(!c){ frtMktFill(); c=frtPick(tid,d); } if(!c)continue; frtPut(tid,d,'h',c,2,'공백 보강'); got.push([d,c]); }
@@ -173,7 +180,7 @@ function frtAiMembers(t){
         if(x.ab<FRT_MEMBER_MIN||x.sal>room)continue;
         const level=Math.round((base+(x.ab-45)*.25)*10)/10;
         const gain=frtShareOfLv(level)-frtShareOfLv(base);
-        const score=gain*weight[d]/Math.sqrt(x.sal);
+        const score=gain*weight[d]/Math.sqrt(x.sal)*(frtAgeOdd(tid,d,'s',x.c)?FRT_AGE_SOFT:1);
         if(score>0&&(!best||score>best.score)&&!frtHireWhy(tid,d,'s',x.c,2))
           best={d,c:x.c,score};
       }
