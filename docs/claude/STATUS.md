@@ -19,6 +19,11 @@
 - [Hub](roster-hub-1213.md) [Stats](HANDOFF.md#roster-inputs) [Roster & traits](roster-studio-1214.md).
 - [Careers](perf-1214.md) [Speed](speed-1214.md) [Savant / 감독실](HANDOFF.md#savant-1214).
 
+
+## nt-qc-1217 deployed
+
+- 84 ntReport/ntGamesLeft/ntNoShow, ntSquad fill, 84b ntTiredSp, 76 ntRosSig. Test `12-17 대표팀 QC`.
+
 ## m3d-1217-ready
 
 - [Mobile 3D memory](m3d-1217.md): budget.mjs phone profile, sheets freed, 2D after lost context/crash. Tests `12-17 모바일 3D`; browser check-3d-mobile-memory.cjs.
