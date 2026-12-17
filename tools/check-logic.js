@@ -45324,6 +45324,7 @@ T('[12-17 로스터 QC] 3·4·5. 방식 전환: 자동으로 채운 값은 성�
   ok(exlText(keep[con])!==''&&+keep[con]>+first,'고친 기록으로 다시 계산 '+first+' -> '+keep[con]);
   ok(__rngCalls()===rng,'본 난수 그대로');
 });
+T('[12-18 역할 강조 제거] 선수 능력 화면에 역할 보기 선택과 포지션 강조가 나오지 않는다',()=>{ const a=__p2s1203('src/ui/players/35_full_player_profile.js','const focus=',null), b=__p2s1203('src/ui/players/39d_two_way.js','const H=d?',null); ok(!a.includes('posHiPicker(p)')&&!a.includes('posHiOf(p)'),'본 카드에 강조가 남음'); ok(!b.includes('posHiOf('),'이도류 카드에 강조가 남음'); ok(!__p2s1203('src/ui/media/75_patch_notes.js','const ',null).includes('2026-12-17-pos-hi'),'패치노트에 빠진 기능 안내가 남음'); });
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
