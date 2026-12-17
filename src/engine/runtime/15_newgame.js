@@ -9,7 +9,7 @@ function buildWorld0(opts){ const lite=!!(opts&&opts.lite); const Y0=opts&&opts.
   TEAM_DEF.forEach((d,i)=>G.teams.push(Object.assign({id:i,cash:4000,pop:1,trust:55,rel:50,owner:d.indie?'profit':pick(['win','profit','pr','win']),
     mode:'contend',scoutSd:rnd(4,9),capOver:0,expW:.5,rot:0,fac:ri(2,4)},d)));
   /* 플레이어가 정해 둔 구단 이름(설정 → 구단 이름 바꾸기, '새 게임에도 쓰기')이 있으면 처음부터 그 이름으로 만든다(화면 쪽 teamNamesPreset) */
-  try{ if(typeof teamNamesPreset==='function'){ const L=teamNamesPreset(); if(L){ applyTeamNames(L); for(const x of L)if(x&&x.logo)setTeamLogo(+x.id,x.logo); } } }catch(e){} /* 로고도 함께(새 게임에도 쓰기) */
+  try{ if(typeof teamNamesPreset==='function'){ const L=teamNamesPreset(); if(L){ applyTeamNames(L); for(const x of L){ if(x&&x.logo)setTeamLogo(+x.id,x.logo); if(x&&x.capText)setTeamCap(+x.id,x.capText); } } } }catch(e){} /* 로고도 함께(새 게임에도 쓰기) */
   const bpos=['C','C','1B','1B','2B','2B','3B','3B','SS','SS','LF','LF','CF','CF','RF','RF','3B'];
   for(const t of G.teams){
     const tb=N(0,1.6);
@@ -380,6 +380,11 @@ function logoMerge(cur,patch,o){ const L=Object.assign({},cur||{}); const P=patc
     }
   }
   for(const k of Object.keys(L))if(L[k]==null)delete L[k]; return Object.keys(L).length?L:null; }
+/* Cap lettering override (cafe 12-18): t.capText holds 1-3 Latin letters/digits, stored uppercase.
+   Missing = the automatic cap initial. Cosmetic only (no RNG, no rules). capTextClean returns '' for blank, null for invalid. */
+const CAP_TEXT_ERR='모자 글자는 영문·숫자 1~3자로 적어 주세요.';
+function capTextClean(v){ const s=String(v??'').trim(); if(!s)return ''; return /^[A-Za-z0-9]{1,3}$/.test(s)?s.toUpperCase():null; }
+function setTeamCap(tid,v){ const t=G&&G.teams&&G.teams[tid]; if(!t)return '구단이 없습니다.'; const c=capTextClean(v); if(c==null)return CAP_TEXT_ERR; if(c)t.capText=c; else delete t.capText; return ''; }
 function resetTeamNames(){ if(!G||!G.teams)return; for(const t of G.teams){ const d=TEAM_DEF[t.id]; if(d){ tnOldNote(t,{city:d.city,nick:d.nick}); t.city=d.city; t.nick=d.nick; } delete t.disp; delete t.abbr; } }
 
 /* 시작 세계 전력 고르기(사용자 11-12 "평준화"): 무작위로 만든 선수단은 표본 운만으로도 구단 전력 차가 커서(구단 전력 표준편차 1.3~2.4)

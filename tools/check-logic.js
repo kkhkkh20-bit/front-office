@@ -25111,7 +25111,8 @@ T('[12-12 roster-easy 에디터 표] 엑셀에서 복사한 여러 칸을 붙여
   /* old: name..edu,ratings,pot,sal,yrs,injury columns -> new (owner 12-12 "almost every value"): grouped columns 기본/능력/성격/몸/특성/계약/기록 */
   /* 12-13: old '...,pos,hand,...,pot,mor,...' -> new: editor-pop 서브 포지션 (subPos) after pos, ratings-1213 세부 rx.* after pot */
   /* 12-15: the domestic MLB preference field follows morale in both views. */
-  ok(L.length>3&&view.cols.join()==='name,team,age,no,pos,subPos,hand,school,edu,nat,r.con,r.pow,r.eye,r.spd,r.def,r.vit,pot,rx.bab,rx.avk,rx.gap,rx.bunt,rx.pull,rx.pffb,rx.pfbrk,rx.pfoff,rx.vl,rx.vr,rx.sb,rx.br,rx.rng,rx.rea,rx.fld,rx.arm,rx.acc,rx.dp,rx.blk,rx.cs,rx.cmp,rx.cns,rx.big,rx.adp,rx.rec,mor,mlbInterest,pers.pro,pers.amb,pers.loy,pers.temp,injNow,injDays,injClear,inj,fat,styFix,sty,sal,yrs,multi,copt,svc,rsy,fEnd,mil,milY,recNow,clrStats','표 열 순서: '+view.cols.join());
+  // 12-18 고향 열: old ...hand,school,edu,nat... -> new ...hand,school,home,edu,nat... (고향 joins the basic group after 출신 학교)
+  ok(L.length>3&&view.cols.join()==='name,team,age,no,pos,subPos,hand,school,home,edu,nat,r.con,r.pow,r.eye,r.spd,r.def,r.vit,pot,rx.bab,rx.avk,rx.gap,rx.bunt,rx.pull,rx.pffb,rx.pfbrk,rx.pfoff,rx.vl,rx.vr,rx.sb,rx.br,rx.rng,rx.rea,rx.fld,rx.arm,rx.acc,rx.dp,rx.blk,rx.cs,rx.cmp,rx.cns,rx.big,rx.adp,rx.rec,mor,mlbInterest,pers.pro,pers.amb,pers.loy,pers.temp,injNow,injDays,injClear,inj,fat,styFix,sty,sal,yrs,multi,copt,svc,rsy,fEnd,mil,milY,recNow,clrStats','표 열 순서: '+view.cols.join());
   ok(edtCols('B',tid,'pers').map(c=>c[0]).join()==='name,mor,mlbInterest,pers.pro,pers.amb,pers.loy,pers.temp'&&edtCols('P',tid,'abil').map(c=>c[0]).join()==='name,r.stf,r.ctl,r.sta,pot','그룹 칩별 열');
   const [a,b]=[L[0],L[1]], save=JSON.stringify(G), rng=__rngState(), calls=__rngCalls(), pend={};
   const pa=a.pos==='LF'?'RF':'LF', pb=b.pos==='RF'?'LF':'RF', r=edtPaste(pend,view,a.id,'age',\`\${a.age+1}\\t7\\t\${pa}\\n\${b.age+2}\\t8\\t\${pb}\\r\\n\`);
@@ -45374,6 +45375,103 @@ T('[12-18 스폰서 QC] 재계약 협상 안내는 새 산정액 기준이라고
   sp881Fresh(); const y=G.year; G.sponV2=y; G.unemp=null; G.spon.c.kit=sp881Contract({v2:1,until:y});
   G.day=dnum(y,8,20); const n=G.mail.length; sponV2Talks(); ok(G.mail.length>n,'준비: 협상 메일');
   const b=JSON.stringify(G.mail); ok(b.indexOf('지난 조건보다')<0&&b.indexOf('새로 산정한 금액보다 5% 높게')>=0,'안내 문구');
+T('[12-18 고향 열] 로스터 파일 선수 시트: 출신 학교 옆 고향 열 내보내기 · 가져오면 저장 · 빈칸은 지금 고향 유지 · 모르는 값은 알림만 · 고향 효과(homeTie·연고 지역)는 저장 값을 따름',()=>{
+  const at=(b,l)=>b['선수'][0].map(exlText).indexOf(l);
+  // export: the template and the full roster workbook put 고향 right after 출신 학교; a domestic row carries the current (or derived) hometown
+  const tpl=rosterSetSimpleTemplate();
+  ok(at(tpl,'고향')===at(tpl,'출신 학교')+1&&at(tpl,'고향')>0,'양식: 출신 학교 바로 옆 고향 열 '+at(tpl,'고향'));
+  ok(JSON.stringify(tpl).includes('부산·울산·경남')&&JSON.stringify(tpl).includes('선수 · 고향'),'양식 설명에 쓸 수 있는 권역 목록');
+  globalThis.__seed(121801); buildWorld({lite:true,year:2027});
+  const book=rosterSetWorkbook('t','',G.year,{}), h=book['선수'][0].map(exlText), hi=h.indexOf('고향'), ni=h.indexOf('이름'), bi=h.indexOf('생년월일');
+  ok(hi===h.indexOf('출신 학교')+1,'내보내기: 출신 학교 옆 고향 '+hi);
+  const rowOf=p=>book['선수'].slice(1).find(r=>exlText(r[ni])===p.name&&exlText(r[bi])===exlBirth(p));
+  const dom=Object.values(G.players).find(p=>p.team===0&&!p.foreign&&!p.area), fr=Object.values(G.players).find(p=>p.team===0&&p.foreign);
+  ok(dom&&areaOf(dom)&&exlText(rowOf(dom)[hi])===areaOf(dom)&&exlText(rowOf(fr)[hi])==='','내보내기: 국내 선수는 지금 고향(저장값이 없으면 게임이 정한 값), 외국인은 빈칸 '+exlText(rowOf(dom)[hi]));
+  // import: build the same template three ways and compare
+  const run=(fn,drop)=>{ globalThis.__seed(121802); buildWorld({lite:true,year:2027}); const b=structuredClone(tpl), c=at(b,'고향'), n=at(b,'이름');
+    for(const r of b['선수'].slice(1))r[c]='';
+    if(fn)fn(b['선수'],c,n); if(drop)for(const r of b['선수'])r.splice(c,1);
+    const rng=__rngCalls(), res=rosterSetApply(b), who=nm=>Object.values(G.players).find(p=>p.name===nm&&p.team===0);
+    return {res,rng:__rngCalls()-rng,who}; };
+  const set=(nm,v)=>(P,c,n)=>{ for(const r of P)if(exlText(r[n])===nm)r[c]=v; };
+  const old=run(null,true), blank=run(null,false);
+  ok(!old.res.errors.length&&!blank.res.errors.length,'고향 열이 없는 예전 파일과 빈칸 파일 모두 오류 없음 '+old.res.errors.slice(0,2));
+  const a0=old.who('윤가람'), a1=blank.who('윤가람');
+  ok(a0&&a1&&!a1.area&&areaOf(a1)===areaOf(a0)&&a1.region===a0.region&&old.rng===blank.rng,'빈칸: 예전 파일과 같은 고향(게임이 정한 값), 주 난수 같음 '+areaOf(a0)+' '+areaOf(a1));
+  const tidOf=k=>G.teams.findIndex((t,i)=>teamArea(i)===k);
+  const want=AREA_K.find(k=>k!==areaOf(a0)&&k!=='서울'&&tidOf(k)>=0), wd=areaDef(want);
+  const typed=run(set('윤가람',want),false), q=typed.who('윤가람');
+  ok(!typed.res.errors.length&&q.area===want&&q.region===wd.reg&&areaOf(q)===want&&q.school==='은하대'&&typed.rng===blank.rng,'가져오기: 적은 고향 저장(권역·지역), 학교 그대로, 주 난수 같음 '+q.area+' '+q.region);
+  const city=run(set('윤가람','창원'),false).who('윤가람');
+  ok(city.area==='부산·울산·경남','도시 이름도 권역으로 '+city.area);
+  const bad=run(set('윤가람','화성시티'),false), z=bad.who('윤가람');
+  ok(!bad.res.errors.length&&z&&!z.area&&areaOf(z)===areaOf(a0)&&z.school==='은하대'&&bad.res.notes.some(n=>n.includes('고향')&&n.includes('화성시티')&&n.includes('윤가람')),'모르는 값: 가져오기는 계속, 알림 남기고 지금 고향 유지 '+bad.res.notes.filter(n=>n.includes('고향')).slice(0,1));
+  const fx=run(set('로아 델','서울'),false);
+  ok(!fx.res.errors.length&&!fx.who('로아 델').area&&fx.res.notes.some(n=>n.includes('국내 선수만')),'외국인 고향: 알림만');
+  // effect: homeTie (FA lean, contract terms, talk) and 연고 지역 follow the stored value for every club
+  const tA=tidOf(want);
+  const tOther=G.teams.findIndex((t,i)=>teamArea(i)&&teamArea(i)!==want);
+  ok(tA>=0&&tOther>=0,'고향 권역의 구단이 있음 '+want);
+  const p=run(set('윤가람',want),false).who('윤가람');
+  ok(homeTie(p,tA)&&homeTie(p,tA).k===want&&!homeTie(p,tOther),'고향 팀 선호: 적은 고향의 구단만 '+tA+' '+tOther);
+  const prev=areaOf(a0)===want?null:areaOf(a0), tPrev=prev?tidOf(prev):-1;
+  if(tPrev>=0&&tPrev!==tA)ok(!homeTie(p,tPrev),'게임이 정했던 예전 고향 구단은 고향 팀이 아님');
+  // editor: the same field (easy/normal), a cosmetic home edit (p.home0) follows the real one too
+  const k2=AREA_K.find(k=>k!==want&&tidOf(k)>=0), t2=tidOf(k2);
+  p.home0={a:want,s:'은하대'};
+  const r=edrPlayer(p.id,{home:k2});
+  ok(!r.err&&p.area===k2&&p.home0.a===k2&&homeTie(p,t2)&&!homeTie(p,tA),'에디터 고향: 저장 값과 고향 팀이 함께 바뀜 '+r.err);
+  ok(edrPlayer(p.id,{home:'엉뚱'}).err.includes('서울')&&p.area===k2,'에디터: 모르는 값은 막고 목록 안내');
+  ok(edtCell(p,'home')===k2&&edtErr(p,'home','엉뚱')&&!edtErr(p,'home',want)&&edtLocked(fr,'home'),'선수 정보 표 칸: 값·검사·외국인 잠금');
+  // id-mode file (existing player): a changed cell edits, an unchanged one leaves it alone
+  globalThis.__seed(121803); buildWorld({lite:true,year:2027});
+  const b2=rosterSetWorkbook('t','',G.year,{ids:true}), h2=b2['선수'][0].map(exlText), c2=h2.indexOf('고향'), i2=h2.indexOf('id');
+  const tgt=Object.values(G.players).find(x=>x.team===1&&!x.foreign&&!x.area), keep=Object.values(G.players).find(x=>x.team===1&&!x.foreign&&!x.area&&x!==tgt);
+  const k3=AREA_K.find(k=>k!==areaOf(tgt)), keepA=areaOf(keep);
+  for(const row of b2['선수'].slice(1))if(+exlText(row[i2])===tgt.id)row[c2]=k3;
+  const r2=rosterSetApply(b2);
+  ok(!r2.errors.length&&G.players[tgt.id].area===k3&&!G.players[keep.id].area&&areaOf(G.players[keep.id])===keepA,'id 파일: 바꾼 고향만 저장, 그대로 둔 칸은 손대지 않음 '+r2.errors.slice(0,2));
+});
+T('[12-18 모자 이니셜] 구단 모자 글자: 저장·검증, 그림이 읽음, 로스터 파일 왕복, 비우면 자동',()=>{
+  globalThis.__seed(121801); buildWorld({lite:true,year:2027}); patchStartingStaff();
+  ok(G.teams.every(t=>!Object.hasOwn(t,'capText')),'새 게임 구단에 모자 글자가 생김');
+  ok(typeof setTeamCap==='function'&&typeof capTextClean==='function','모자 글자 저장 함수가 없음');
+  const rng=__rngCalls(), t=G.teams[0];
+  ok(setTeamCap(0,' dc ')===''&&t.capText==='DC','소문자를 대문자로 저장 '+t.capText);
+  for(const bad of ['ABCD','가','D-C','Ｄ','D C'])ok(setTeamCap(0,bad)===CAP_TEXT_ERR&&t.capText==='DC','잘못된 글자를 거절하고 기존 유지: '+bad);
+  ok(setTeamCap(0,'7')===''&&t.capText==='7','숫자 한 글자');
+  ok(setTeamCap(0,'')===''&&!Object.hasOwn(t,'capText'),'비우면 자동(필드 삭제)');
+  ok(patchClubEdit(1,{capText:'x1'})===''&&G.teams[1].capText==='X1','리그·구단 이름 편집에서 저장');
+  ok(patchClubEdit(1,{capText:'!!'})===CAP_TEXT_ERR&&G.teams[1].capText==='X1','리그·구단 이름 편집에서 거절');
+  const pend={}; clbSet(pend,2,'capText','sk');
+  ok(clbApply(pend).n===1&&G.teams[2].capText==='SK','구단 표에서 저장 '+G.teams[2].capText);
+  const wrong={}; clbSet(wrong,2,'capText','한');
+  ok(!!clbApply(wrong).err&&G.teams[2].capText==='SK','구단 표에서 잘못된 글자 거절');
+  setTeamCap(0,'DC');
+  const book=rosterSetWorkbook('t','',G.year), C=book['구단'], h=C[0].map(exlText), ci=h.indexOf('모자 글자'), id=h.indexOf('id');
+  const cell=tid=>exlText((C.find((r,i)=>i&&+exlText(r[id])===tid)||[])[ci]);
+  ok(ci>0&&cell(0)==='DC'&&cell(2)==='SK'&&cell(3)==='','로스터 파일 구단 시트에 모자 글자 열(자동은 빈칸) '+[ci,cell(0),cell(3)]);
+  const res={errors:[]};
+  rsStudioIdentity({'구단':[['id','구단명','모자 글자'],[4,'','k2'],[5,'','']]},{},new Map(),{},res);
+  ok(!res.errors.length&&G.teams[4].capText==='K2'&&!Object.hasOwn(G.teams[5],'capText'),'로스터 파일 모자 글자 가져오기 '+res.errors);
+  const res2={errors:[]};
+  rsStudioIdentity({'구단':[['id','구단명','모자 글자'],[6,'','ABCD']]},{},new Map(),{},res2);
+  ok(res2.errors.length===1&&!Object.hasOwn(G.teams[6],'capText'),'로스터 파일의 잘못된 모자 글자 거절');
+  const res3={errors:[]};
+  rsStudioIdentity({'구단':[['id','구단명','표시 연고지'],[4,'','']]},{},new Map(),{},res3);
+  ok(!res3.errors.length&&G.teams[4].capText==='K2','모자 글자 열이 없는 예전 파일은 그대로');
+  const P=patchPayload('t','a','1').identity.clubs;
+  ok(P.find(c=>c.id===0)?.capText==='DC'&&!P.some(c=>c.id===3&&Object.hasOwn(c,'capText')),'패치 파일에도 모자 글자');
+  const M=eval('(()=>{let kitCapMode="upload";const KIT_NICK_INITIAL=new Map();'+__w1202Src('src/ui/assets/78j_portrait_fabric.js',['kitNameInitial','kitCapText','kitInitialSpec'])+';return {f:kitInitialSpec,mode:m=>{kitCapMode=m;}};})()');
+  const own=M.f('트윈스',{nick:'트윈스',capText:'DC'});
+  ok(own&&own.letters==='DC'&&own.initial&&own.own,'등록 로고 방식에서도 직접 정한 모자 글자 '+JSON.stringify(own));
+  ok(M.f('트윈스',{nick:'트윈스'})===undefined,'등록 로고 방식에서 모자 글자가 없으면 예전대로');
+  M.mode('initial');
+  ok(M.f('트윈스',{nick:'트윈스'}).letters==='T'&&M.f('트윈스',{nick:'트윈스',capText:'abc'}).letters==='ABC','알파벳 방식: 비우면 자동 글자, 정하면 그 글자');
+  ok(M.f('트윈스',{nick:'트윈스',capText:'A+'}).letters==='T','잘못 저장된 값은 자동 글자로');
+  const cast=__w1202Src('src/ui/matches/21b_broadcast.js',['castTeamArt']), uni=__w1202Src('src/ui/assets/77_assets_ui.js',['uniRow']);
+  ok(cast.includes('stitch?.own')&&uni.includes('stitch?.own'),'중계(3D)·유니폼 그림이 직접 정한 모자 글자를 읽음');
+  ok(__rngCalls()===rng,'본 난수 그대로');
 });
 `;
 async function main(){
