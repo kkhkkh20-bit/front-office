@@ -8,6 +8,7 @@
 const F_TMP_DAYS=rule('fTmpDays'), F_TMP_MON=rule('fTmpMonUsd')*USD;
 const fTmpMonthlyCap=()=>Math.round(F_TMP_MON*fEcoK());
 const fTmpFee=q=>Math.min(fTmpMonthlyCap(),round5(Math.min(q.ask,fNewCap())/6)); /* 한 달 지급액(시즌 6개월 기준 환산) */
+const fTmpFirstPay=q=>Math.round(fTmpFee(q)*F_TMP_DAYS/30); /* First 6 weeks paid at signing. The confirm step shows this same value (QC 12-17). */
 /* 처음 받은 진단 일수: 42일 진단 메일을 받은 다음 날 41일로 줄어 막히지 않게(검수 11-06). 규정은 진단 기준이다 */
 /* 실제 임시 입단과 정식 자격 취득은 다른 시점이다. 최초 적응 보호 날짜는 전환으로 미루지 않는다. */
 function fTmpJoined(p,tid,d=G.day){ if(!p||p.team!==tid)return false; p.fjD=d; delete p.ftmpFormal; return true; }
@@ -42,7 +43,7 @@ function signTempForeign(tid,oid,qid){ const o=G.players[oid], q=G.players[qid];
   q.ask=Math.min(q.ask,fNewCap()); const fee=fTmpFee(q); foreignSigningLine(q); if(q.ovRecruit)ovqRosterJoin(q,tid);
   story(q,`${tname(tid)} 입단 (부상 대체 외국인 · ${o.name} 대신, 월 ${money(fee)})`,'move'); { const h=foResFor(q); if(!(h&&h.tid===tid))q.rsy=0; } /* 전 구단 재계약 연차는 가져오지 않는다(검수 11-09a) */ q.team=tid; q.sal=q.ask; q.yrs=1; q.fy=G.year; if(q.adapt==null)q.adapt=Math.round(clamp(N(50,13),20,80)); try{ arrivalDecline(q,tid); }catch(e){ console.error(e); } /* cafe 12-02 arrival draw, same as a full signing */
   q.ftmp={o:o.id,d:G.day,fee,paid:F_TMP_DAYS}; delete q.fneg; /* 협상 대기 상태를 남기지 않는다 */ o.frehab=q.id; for(const k in G.lineup)if(G.lineup[k]===o.id)delete G.lineup[k];
-  fTmpCharge(tid,Math.round(fee*F_TMP_DAYS/30)); /* 첫 6주치 */
+  fTmpCharge(tid,fTmpFirstPay(q)); /* 첫 6주치 */
   G.fmarket=(G.fmarket||[]).filter(x=>x!==q.id); fTmpJoined(q,tid); mvLog('외국인',q,null,tid,`부상 대체 · ${o.name} 대신 월 ${money(fee)}`,fee);
   if(tid===G.user)addLog(`부상 대체 외국인 ${q.name}(${posLabel(q)})을(를) 월 ${money(fee)}에 등록했습니다. ${o.name}은(는) 재활 선수 명단으로 갑니다(교체 횟수 차감 없음).`);
   else wire('외국인',`${tshort(tid)}, ${o.name} 부상 대체로 ${q.name}(${posLabel(q)}) 영입`,{tid,ref:q.id});
@@ -101,10 +102,12 @@ EVH.ftmp={ canAuto:true, canLate:true, can(e,i){ const q=G.players[e.data.qid], 
     return pre+'원 선수가 돌아오고 대체 선수는 떠납니다.'; } };
 EVH.ftmp2={ canAuto:true, can(e,i){ const q=G.players[e.data.qid], stale=fTmpCardCheck(e,q); return stale||i===0&&!fTmpExitChoice(e)&&fTmpConvertErr(q)||''; }, pick(e,i){ const q=G.players[e.data.qid], stale=fTmpCardCheck(e,q); if(stale)return stale; if(i===0&&!fTmpExitChoice(e)){ const err=fTmpConvert(q); if(!err)return `${q.name}과(와) 정식 계약했습니다.`; fTmpEnd(q,'정식 전환 불가'); return err; } fTmpEnd(q,i===0?'정식 전환 불가':'대체 계약 종료'); return `${q.name}의 대체 계약을 끝냈습니다. 교체 횟수는 그대로입니다.`; } };
 /* 8월 15일 외국인 등록 마감 7일 전 안내(커뮤니티 11-13 리아네트: 마감이 지나 대체 선수를 정식 계약할 수 없게 되고 외국인 한 명이 사라졌다) */
-EVH.ftmp3={ canAuto:true, can(e,i){ const q=G.players[e.data.qid]; return i===0&&q&&q.ftmp?fTmpConvertErr(q):''; }, pick(e,i){ const q=G.players[e.data.qid]; if(!q||!q.ftmp)return '이미 정리된 계약입니다.'; if(i===0){ const err=fTmpConvert(q); return err||`${q.name}과(와) 정식 계약했습니다.`; } return `${q.name}은(는) 대체 선수로 남습니다. 8월 15일이 지나면 정식 계약은 할 수 없고, 원 선수가 돌아오면 대체 계약이 끝납니다.`; } };
+EVH.ftmp3={ canAuto:true, can(e,i){ const q=G.players[e.data.qid]; return i===0&&q&&q.ftmp?fTmpConvertErr(q):''; }, pick(e,i){ const q=G.players[e.data.qid]; if(!q||!q.ftmp)return '이미 정리된 계약입니다.'; if(i===0){ const err=fTmpConvert(q); return err||`${q.name}과(와) 정식 계약했습니다.`; } return `${q.name}은(는) 대체 선수로 남습니다. ${fTmpDLText()}`; } };
+/* QC 12-17: one deadline wording for the mail and its 'keep' answer. */
+function fTmpDLText(){ return `${dmd(foreignDL())}은 정식 전환 마감입니다. 이미 등록한 대체 선수는 이후에도 원 선수가 돌아오거나 정규시즌이 끝날 때까지 뛸 수 있습니다.`; }
 function fTmpDLWarn(){ if(G.unemp||period()!=='season')return; const dl=foreignDL(); if(G.day!==dl-7&&G.day!==dl-1)return;
   for(const q of playersOf(G.user).filter(x=>x.ftmp)){ const o=G.players[q.ftmp.o]; if((G.evs||[]).some(e=>!e.done&&e.k==='ftmp3'&&e.data&&e.data.qid===q.id))continue; const can=!fTmpConvertErr(q);
-    evNew('ftmp3',`외국인 등록 마감 ${dl-G.day}일 전: 대체 선수 ${q.name}`,`KBO 규정상 8월 15일까지 정식 계약한 외국인만 남은 시즌·포스트시즌을 뜁니다. 부상 대체 선수 ${q.name}(${posLabel(q)}, 능력 ${dvo(q)})을(를) 남기려면 마감 전에 ${o?`${o.name}을(를) 방출하고 `:''}정식 계약해야 합니다. 마감이 지나면 대체 선수는 원 선수가 돌아오거나 정규시즌이 끝날 때까지만 뜁니다. 원 선수를 먼저 방출하면 마감 뒤에는 대체 선수도 정식 계약할 수 없어 외국인 자리가 빕니다.`,
+    evNew('ftmp3',`외국인 등록 마감 ${dl-G.day}일 전: 대체 선수 ${q.name}`,`${fTmpDLText()} 부상 대체 선수 ${q.name}(${posLabel(q)}, 능력 ${dvo(q)})을(를) 포스트시즌에도 쓰려면 마감 전에 ${o?`${o.name}을(를) 방출하고 `:''}정식 계약해야 합니다. 마감 뒤 원 선수를 방출하면 대체 선수는 정식 계약할 수 없어 떠납니다.`,
       [{l:`${o?`${o.name} 방출 · `:''}${q.name} 정식 계약`,fx:can?`교체 횟수 1회 차감, 남은 경기 비율만큼 연봉 ${money(Math.round(q.sal*remainFrac(q.team)))}.`:`지금은 할 수 없습니다: ${fTmpConvertErr(q)}`},{l:'지금은 그대로',fx:'원 선수 복귀를 기다립니다.'}],{from:'운영팀',cat:'must',ref:q.id,data:{qid:q.id,oid:q.ftmp.o,tmpD:q.ftmp.d},def:1,exp:Math.max(1,dl-G.day)}); } }
 /* 매일: 연장 비용, 원 선수 복귀 처리, 시즌 종료 정리, 우리 선수 장기 부상 안내 */
 function fTmpDaily(){ const per=period(); fTmpStaleFix(); try{ fTmpDLWarn(); }catch(e){}
