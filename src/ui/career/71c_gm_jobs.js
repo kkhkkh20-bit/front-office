@@ -1,12 +1,15 @@
 /* ===== 단장 구인 게시판 · 면접 창 (owner 12-16, engine 07b_gm_jobs) ===== */
 function gmJobStatus(r){ const j=r.job||(r.app&&r.app.jid?(G.jobs||[]).find(x=>x.id===r.app.jid):null);
-  if(j&&!j.done){ const ref=esc(j.id||j.tid); return jobIvNeed(j)?`<button class="btn small primary" data-a="jobYes" data-v="${ref}">면접 보기</button>`:`<span class="pill good">${j.ivOk?'합격':'제의'}</span> <button class="btn small" data-a="jobYes" data-v="${ref}">수락 검토</button>`; }
+  if(j&&!j.done){ const ref=esc(j.id||j.tid); const no=`<button class="btn small" data-a="jobNo" data-v="${ref}">거절</button>`; /* QC 12-17: same decline path as the mail (A.jobNo -> jobAnswer) */
+    return jobIvNeed(j)?`<button class="btn small primary" data-a="jobYes" data-v="${ref}">면접 보기</button> ${no}`:`<span class="pill good">${j.ivOk?'합격':'제의'}</span> <button class="btn small" data-a="jobYes" data-v="${ref}">수락 검토</button> ${no}`; }
   if(j&&j.done)return `<span class="pill">${j.ivRes&&j.ivRes.res==='fail'?'면접 탈락':'제의 종료'}</span>`;
   const a=r.app; if(a)return !a.done?`<span class="pill">서류 심사 · ${dmd(a.resD)} 발표</span>`:`<span class="pill">${a.res==='fail'?'서류 탈락':'공모 종료'}</span>`;
   if(r.why)return `<span class="small muted">${esc(r.why)}</span>`;
   return `<button class="btn small primary" data-a="gmApply" data-v="${r.tid}">지원</button> <span class="small">서류 ${r.lv}${hq('명성, 최근 3시즌 성적, 그 구단과의 관계, 구단주 성향을 보고 서류를 봅니다. 실제 결과는 조금씩 다를 수 있습니다.','서류 가능성')}</span>`; }
+/* deadline cell: application deadline for open postings (QC 12-17: the posting end looked like 3 days left after applications closed) */
+function gmJobDue(r){ return `${dmd(r.until)}<div class="small muted">${r.dk==='apply'?'지원 마감':r.dk==='job'?'답변 기한':'공모 마감'}</div>`; }
 function gmJobsCard(){ let B; try{ B=gmJobBoard(); }catch(e){ return ''; }
-  const rows=B.rows.length?`<div class="tw"><table class="tbl gmj-t"><thead><tr><th>구단</th><th>마감</th><th>상태</th></tr></thead><tbody>${B.rows.map(r=>`<tr><td>${badge(r.tid,14)} ${esc(tshort(r.tid))}${r.job&&!r.job.app?' <span class="pill">제의</span>':''}<div class="small muted">지난 시즌 ${r.rk!=null?r.rk+'위':'-'} · ${esc(r.own)}</div></td><td>${dmd(r.until)}</td><td>${gmJobStatus(r)}</td></tr>`).join('')}</tbody></table></div>`
+  const rows=B.rows.length?`<div class="tw"><table class="tbl gmj-t"><thead><tr><th>구단</th><th>마감</th><th>상태</th></tr></thead><tbody>${B.rows.map(r=>`<tr><td>${badge(r.tid,14)} ${esc(tshort(r.tid))}${r.job&&!r.job.app?' <span class="pill">제의</span>':''}<div class="small muted">지난 시즌 ${r.rk!=null?r.rk+'위':'-'} · ${esc(r.own)}</div></td><td>${gmJobDue(r)}</td><td>${gmJobStatus(r)}</td></tr>`).join('')}</tbody></table></div>`
     :'<p class="small muted">지금 단장을 뽑는 구단이 없습니다.</p>';
   const shaky=B.shaky.length?`<h3 class="sec">흔들리는 자리${hq('성적과 구단주 신뢰를 보고 도는 소문입니다. 실제 경질 여부와 다를 수 있습니다.','흔들리는 자리')}</h3><ul class="small gmj-l">${B.shaky.map(x=>`<li>${badge(x.tid,12)} ${esc(tshort(x.tid))} ${esc(x.name)} 단장 · ${x.lv} 흔들림</li>`).join('')}</ul>`:'';
   const news=B.wire.length?`<h3 class="sec">최근 단장 소식</h3><ul class="small gmj-l">${B.wire.map(w=>`<li><span class="muted">${dmd(w.d)}</span> ${esc(w.t)}</li>`).join('')}</ul>`:'';
