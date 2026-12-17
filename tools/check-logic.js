@@ -43197,6 +43197,19 @@ T('[12-17 무적 선수 공유 파일] 공유 파일 선수 시트에 소속 없
   ok(free1===free0b,'다시 가져온 무적 선수 '+free1+' = '+free0b);
   if(vet){ const v2=freeList().find(p=>p.name===vet.name&&exlBirth(p)===exlBirth(vet)); ok(v2&&(v2.hist||[]).filter(h=>h.y===2026).length===vh,'무적 선수 '+vet.name+' 2026 기록 줄 '+vh+'개 유지'); } else ok(false,'2026 1군 기록이 있는 무적 선수가 세계에 없음(테스트 설정)');
 });
+T('[12-17 QC 안내] 전향 적응 중 콜업 이유와 날짜, 웨이버 정원은 현재·개막 중 찬 쪽, 전향 요청 기한 만료도 사기 하락 안내',()=>{ fresh(); G.day=G.cal.open+10;
+  const p=domestic(G.user).find(x=>!x.e1&&!x.ys&&!x.foreign&&healthy(x)&&!(x.joinY>G.year)); ok(!!p,'2군 선수 준비'); p.downDay=null; p.cv={y:G.year,d:G.day,from:'P',to:'B',by:'gm',n:1,ad:G.day+20};
+  ok(!canUp(p),'적응 중 콜업 막힘'); const w=upWhy(p); ok(w.includes('전향 적응 중')&&w.includes(dmd(G.day+20)),'콜업 막힘 이유 '+w); delete p.cv;
+  revFull(G.user); const incoming=domestic(otherT())[0]; incoming.team=null; incoming.wv={from:otherT(),end:G.day+3,ok:true,cl:[],c:{sal:MIN_SAL,yrs:1}};
+  const late=Object.values(G.players).find(x=>x.team===G.user&&x.joinY>G.year); if(late)delete late.joinY; const dep=domestic(G.user).find(x=>!x.mil); enlist(dep,'상무',KD(12,10));
+  const c=wvCapCheck; let r=''; try{ wvCapCheck=()=>null; r=wvClaim(incoming.id); }finally{ wvCapCheck=c; }
+  ok(rosterN(G.user)===68&&rosterProj(G.user)===67,'현재68/내년67 준비 '+rosterN(G.user)+'/'+rosterProj(G.user)); ok(!incoming.wv.cl.includes(G.user),'정원 찬 양수 승인'); ok(r.includes('지금 정식 선수가 68명')&&!r.includes('다음 개막'),'현재 정원 이유가 아님: '+r);
+  ok(String(cvAsks).includes('답하지 않으면 지금처럼 두고, 선수 기분이 조금 상합니다'),'요청 메일이 기한 만료 사기 하락을 안내하지 않음'); });
+T('[12-17 구단 연혁 별칭] 로스터 파일로 구단 별칭을 바꾸면 시작 전 구단 연혁·인물 문구도 새 별칭으로 보인다(기본 리그는 그대로)',()=>{ fresh(); G.clubLore=G.clubLore||{excluded:[]}; G.clubLore.excluded=(G.clubLore.excluded||[]).filter(x=>x!==0);
+  const d=TEAM_DEF[0].nick, txt=o=>JSON.stringify(o); const L0=clubLoreFor(0); ok(L0&&txt(L0).includes(d),'기본 리그 연혁에 기본 별칭 '+d);
+  const t=G.teams[0], n0=t.nick, d0=t.disp; t.nick='트윈스'; t.disp=t.city+' 트윈스';
+  try{ const L=clubLoreFor(0), P=clubLorePerson('lore:SC:33'), F=clubLoreFigs(0); ok(L&&!txt(L).includes(d)&&txt(L).includes('트윈스'),'연혁에 옛 별칭 '+(L&&L.root)); ok(!P||!txt(P).includes(d),'인물 연혁에 옛 별칭 '+(P&&P.career)); ok(!txt(F).includes(d),'구단 인물 목록에 옛 별칭'); }
+  finally{ t.nick=n0; if(d0===undefined)delete t.disp; else t.disp=d0; } });
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
