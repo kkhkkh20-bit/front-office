@@ -30,7 +30,9 @@ function rsYearsRead(book,names,set,res){
     if(!txt(then,40)||!txt(get('가을야구 단계'),20))return fail('당시 구단명은 40자, 가을야구 단계는 20자 이내로 입력하세요.');
     const N={rk:num(get('정규 순위'),40),w:num(get('승'),200),l:num(get('패'),200),t:num(get('무'),200),fin:num(get('최종 순위'),40)};
     if(Object.values(N).some(Number.isNaN))return fail('순위와 승·패·무는 숫자로 입력하세요.');
-    const key=['y',y,tid??'',then].join('|'); if(seen.has(key))return fail('같은 연도·구단 행이 앞에 있습니다.'); seen.add(key);
+    /* 12-18 QC: one row per club and year whatever the 당시 구단명; a later row for the same club is skipped with a note, the first stays */
+    const key=tid!=null?['y',y,'t',tid].join('|'):['y',y,'n',then].join('|');
+    if(seen.has(key)){ res.notes.push(`${RS_YEAR_SHEET}: ${y}년 ${tid!=null?tfull(tid):then} 행이 두 번 있습니다. 앞 행만 쓰고 뒤 행${then?'('+then+')':''}은 건너뜁니다.`); return; } seen.add(key);
     yrs.push({y,...(tid!=null?{tid}:{}),...(cn&&tid!=null&&cn!==tfull(tid)?{cn}:{}),club:then,...Object.fromEntries(Object.entries(N).filter(([,x])=>x!=null)),stage:get('가을야구 단계')});
   });
   rsExtraRows(book,RS_PS_SHEET,3000,['연도','라운드','승리 구단','패배 구단'],res,(get,fail)=>{
