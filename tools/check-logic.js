@@ -45375,6 +45375,7 @@ T('[12-18 스폰서 QC] 재계약 협상 안내는 새 산정액 기준이라고
   sp881Fresh(); const y=G.year; G.sponV2=y; G.unemp=null; G.spon.c.kit=sp881Contract({v2:1,until:y});
   G.day=dnum(y,8,20); const n=G.mail.length; sponV2Talks(); ok(G.mail.length>n,'준비: 협상 메일');
   const b=JSON.stringify(G.mail); ok(b.indexOf('지난 조건보다')<0&&b.indexOf('새로 산정한 금액보다 5% 높게')>=0,'안내 문구');
+});
 T('[12-18 고향 열] 로스터 파일 선수 시트: 출신 학교 옆 고향 열 내보내기 · 가져오면 저장 · 빈칸은 지금 고향 유지 · 모르는 값은 알림만 · 고향 효과(homeTie·연고 지역)는 저장 값을 따름',()=>{
   const at=(b,l)=>b['선수'][0].map(exlText).indexOf(l);
   // export: the template and the full roster workbook put 고향 right after 출신 학교; a domestic row carries the current (or derived) hometown
