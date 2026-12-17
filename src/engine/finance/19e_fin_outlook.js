@@ -3,7 +3,7 @@
    (08_season_events, budget().endCash is the same sum). Between settlements cash changes only by money paid on the spot (construction, facility
    investment) and by the GM's own loans, which are not scheduled. So the month-by-month projection to the end of next April lists exactly the scheduled
    movements: the settlement (the same figure as '결산 후 예상 현금') and, right after it, the city facility programme payments (57_club_econ facDealsYear).
-   A naming-sponsor instalment depends on that season's rank and attendance, so it is shown as conditional and kept out of the total.
+   A naming-sponsor instalment or termination refund depends on that season's rank and attendance, so both are shown as conditional and kept out of the total.
    Budget rows reuse the three budgets (19d b3Row); the 운영비 department split reuses the 운영비 line breakdown (b3OpsLines) and the report categories (19b FIN_EC).
    Payroll outlook reuses the 향후 연봉 rows (19b payFutureRows) against the salary cap (capOf). */
 /* end of the next April: this April before May, next year's April from May on */
@@ -25,8 +25,27 @@ function finOutEvents(hz){ const t=team(G.user), b=budget(), L=[], settled=!!(G.
   const closing={d:sd,l:`${sponSeason()} 시즌 결산`,v:net,rows};
   if(settled||sd>hz)return {L,set:null,closing};
   L.push(closing);
-  const y=G.year; for(const o of t.cityOb||[]){ if(facCityActive(o,y)&&!(o.lastY>=y)&&o.prog>0)L.push({d:sd,l:`${(typeof c476GrantCity==='function'&&c476GrantCity(t,o))||'지자체'} 시설 협약 분담금`,v:-Math.round(o.prog)}); }
-  const D=t.facSpon; if(D&&y>D.y0&&!(D.lastY>=y)&&D.paid!=null&&D.paid<D.help){ const a=Math.min(D.help-D.paid,y>=D.y1&&!D.miss?D.help-D.paid:Math.round(D.help/FAC_SPON.yrs)); if(a>0)L.push({d:sd,l:`${D.n} 명명권 후원금(성적·관중 조건 충족 시)`,v:Math.round(a),c:1}); }
+  /* 12-17 QC #1·#2: replay facDealsYear (57_club_econ) in its order on the cash left right after the settlement.
+     Sponsor first: its instalment needs this season's rank and attendance, so both outcomes stay conditional (c) and out of the
+     running cash; after one missed year the other outcome is the early termination and its refund. Then each city programme
+     against the cash at that moment: a class that would leave cash under -20억 is not held, and the second missed year is the
+     grant refund instead of the class fee. An independent club pays refunds from cash on the spot; a parent club books them to the
+     next settlement (ledger etc), so for it the refund is listed apart from this month's cash. */
+  const y=G.year, D=t.facSpon; let run=Math.round(b.endCash);
+  if(D&&y>=D.y0&&!(D.lastY>=y)){
+    const a=y>D.y0&&D.paid!=null&&D.paid<D.help?Math.min(D.help-D.paid,y>=D.y1&&!D.miss?D.help-D.paid:Math.round(D.help/FAC_SPON.yrs)):0;
+    const back=D.miss>=1?Math.round((D.paid??D.help)*FAC_SPON.back):0;
+    const A=G.sea&&G.sea.att&&G.sea.att[t.id], occ=A&&A.cap?A.sum/A.cap:null; let rk=null; try{ rk=rankOf(t.id); }catch(e){}
+    const now=[rk?rk+'위':'',occ!=null?`관중 ${Math.round(occ*100)}%`:''].filter(Boolean).join('·'), cond=`${FAC_SPON.rk}위 안·관중 ${Math.round(FAC_SPON.occ*100)}%`;
+    if(a>0)L.push({d:sd,l:`${D.n} 명명권 후원금(${cond} 충족 시)`,v:Math.round(a),c:1});
+    if(back>0)L.push({d:sd,l:`${D.n} 명명권 해지 반환금(${cond} 미달 시${now?', 지금 '+now:''}${t.indie?'':', 다음 결산에서 정산'})`,v:-back,c:1});
+  }
+  for(const o of t.cityOb||[]){ if(!facCityActive(o,y)||o.lastY>=y)continue; const city=(typeof c476GrantCity==='function'&&c476GrantCity(t,o))||'지자체', prog=Math.round(o.prog||0);
+    if(run-prog<-2000){ const back=o.miss>=1&&o.help?Math.round(o.help*FAC_SPON.back):0;
+      if(back){ if(t.indie){ L.push({d:sd,l:`${city} 시설 보조금 반환(지역 야구 교실 두 해 미개최)`,v:-back}); run-=back; } else L.push({d:sd,l:`${city} 시설 보조금 반환(지역 야구 교실 두 해 미개최, 다음 결산에서 정산)`,v:-back,c:1}); }
+      else L.push({d:sd,l:`${city} 지역 야구 교실 못 엶(현금 부족, 한 번 더 못 열면 보조금 ${money(Math.round((o.help||0)*FAC_SPON.back))} 반환)`,v:0,c:1});
+      continue; }
+    if(prog>0){ L.push({d:sd,l:`${city} 시설 협약 분담금`,v:-prog}); run-=prog; } }
   return {L,set:sd,closing}; }
 /* Most recent actual settlement, without changing either the ledger or an old save. */
 function finOutSettlement(tid=G.user){
