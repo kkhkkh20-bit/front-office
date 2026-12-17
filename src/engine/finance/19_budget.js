@@ -24,6 +24,32 @@ function ledger(tid,key,amt,o){
 }
 /* 지금 단장이 맡은 구단의 결산 장부에만 적는 일회성 지출·수입(이벤트 비용 등). 호출부가 이미 우리 구단 일로 정한 곳 */
 function ledgerMe(key,amt){ return ledger(G.user,key,amt,{me:true}); }
+/* owner 12-17 (cafe 부올, 운영비 always short): costs the GM cannot control (league fines on the club for a bench-clearing brawl or doping, sponsor loss after a
+   player scandal, outside-specialist injury treatment) used to land in 'etc'/'hosp' and ate the small discretionary part of 운영비 (D, usually 15억).
+   They now go to their own ledger key 'xinc' (budget line INC_L): not a running cost, so 운영비 is untouched; the user's club pays it from cash at settlement
+   (shown on the settlement statement, so the year's result and next year's owner support still see it); an AI club pays it from cash as before, but it no longer
+   counts in its 운영비 ledger (b3Led: 'xinc' is not in B3_OPS_KEYS). Same function for every club. While the world is built the old key is kept, so a new world is
+   unchanged. The first booking marks the save (G.xincMig) so the old-save migration (incidentMig) never moves a booking made by this rule. No RNG */
+const INC_L='돌발 비용(결산 정산)';
+function incidentCost(tid,amt,o,old='etc'){ if(!amt)return false; if(WORLD_BUILD>0)return ledger(tid,old,amt,o); if(G)G.xincMig=1; return ledger(tid,'xinc',amt,o); }
+/* old saves: this fiscal year's fines and scandal sponsor losses already booked in 'etc' move to 'xinc' (user) or out of the 운영비 ledger r.uO (AI), once.
+   Found from the incident log (bench-clearing level 2 and doping club fines) and the kept scandal decisions (sponsor loss, minus the half already won back).
+   Never more than the user's 'etc' still holds beyond trade cash and capex overflow. Specialist treatment fees cannot be told apart from the hospital fee in an
+   old save, so they stay where they are. Idempotent (G.xincMig), no RNG */
+function incidentMig(){
+  if(!G||WORLD_BUILD>0||G.xincMig||!Array.isArray(G.teams))return;
+  G.xincMig=1;
+  const L=(G.inc&&G.inc.L)||[], fine=(tid,from)=>sum(L.filter(x=>x&&x.tid===tid&&x.d>=from&&(x.k==='bc'&&x.lv===2||x.k==='dp')).map(x=>x.k==='dp'?INC.dope.club:KBN_BC.club));
+  for(const t of G.teams){ const r=t.b3; if(!r||t.id===G.user&&!G.unemp||r.fy!==sponSeason())continue; const v=Math.min(Math.max(0,r.uO||0),fine(t.id,r.d??-Infinity)); if(v>0)r.uO=Math.round(r.uO-v); }
+  if(G.unemp||!G.spend)return;
+  const S=G.spend, from=G.last&&G.last.d!=null?G.last.d+1:-Infinity;
+  const pend=(G.evf||[]).filter(f=>f&&f.k==='scandal');
+  let v=fine(G.user,from);
+  for(const e of G.evs||[]){ if(!e||e.k!=='scandal'||!(e.day>=from)||!(e.data&&e.data.sp>0))continue; const sp=e.data.sp; let i=e.pick; if(e.data.v==null&&i>=2)i+=2;
+    const back=e.done&&i>=4&&!pend.some(f=>f.data&&f.data.sp===sp&&f.data.c>=2)?Math.round(sp*.5):0; v+=Math.max(0,sp-back); }
+  const etc=S.etc||0, tr=Math.min(S.trC||0,etc), cx=Math.min(S.etcCx||0,Math.max(0,etc-tr)), mv=Math.round(Math.min(v,Math.max(0,etc-tr-cx)));
+  if(mv>0){ S.etc=etc-mv; S.xinc=(S.xinc||0)+mv; }
+}
 /* 공사·보수처럼 그 자리에서 치르는 지출: 우리 구단은 현금에서 낼 수 있는 만큼(spendPay)만 그 항목에 적고 모자란 몫은 spendPay가 기타 지출로 넘긴다.
  AI 구단은 현금에서 전액. 돌려주는 값: 현금에서 낸 몫(AI는 전액)
  key는 이미 낸 돈 항목(SPEND_PAID)만: 결산·이직 정산(spendHandOff)이 다시 빼지 않고 예산표에 따로 보인다. 결산 때 낼 항목(fac·etc 등)에 적으면 두 번 빠진다(원장 검수 11-19) */
@@ -155,7 +181,7 @@ function budget0(){ const EY=sponSeason(); /* 예산표 전체를 그 시즌 경
   const exp=[['국내 선수 연봉',ci.all,'pay'],[fR>fs?'외국인 선수 연봉(배정 예산)':'외국인 선수 연봉',fsB,'for'],['감독 연봉',settled&&m&&(m.interim||(G.rolled===G.year&&m.yrs<=0))?Math.round((S.mgr||0)+(m.sal||0)*Math.max(0,dnum(G.year+1,1,1)-G.day)/365):acc(S.mgr,m&&!staffOff()&&!(m.cs!=null&&m.cs>EY)?m.sal:0),'mgr'] /* 다음 시즌부터 일하는 감독은 올해 전망에 넣지 않는다(검수 11-08). 계약이 끝난 감독·대행은 연말까지만(검수 11-09x) */,['코치진 연봉',acc(S.coach,G.coach&&!staffOff()?coachSal(G.user,!settled):0),'mgr'],['스태프 운영비(평균)',acc(S.staff,staffPayFix()),'mgr'] /* 결산 전에는 다음 시즌부터인 코치를 빼고(검수 11-09x) */,['단장 연봉',(()=>{ const C=G.unemp?null:myCInit(); return myCSalaryAt(C,EY)+gmSeasonAIPay(G.user,EY); })(),'mgr'], /* 결산 때 한 해 치를 낸다(myCPay) */
     ['구단 운영비',Math.round((t.indie?19000:24000)*ecoIdx(EY))-gmSeasonAIPay(G.user,EY),'ops'],['스카우트 운영',Math.round(scoutSpent()+sum(G.scouts.map(s=>s.sal))*rem)+600,'ops'] /* 이미 쌓인 몫 + 남은 기간 */,['마케팅',G.marketing,'ops'],
     ['부상 방지·병원·의무 스태프',acc((S.med||0)+(S.hosp||0),PREV[G.med.prev].c+HOSP[G.med.hosp].c+(staffOff()?0:medSal(G.user))),'ops'],['해외 스카우트망',scNetSeasonCost(G.user,EY)??acc(S.intl,intlA),'ops'],['국내 스카우트망',scNetSeasonCost(G.user,EY,true)??0,'ops'],['전력분석원 연봉',acc(S.data,anaSal()),'ops'],['프런트 부서 연봉',acc(S.front,staffOff()?0:frtSal(G.user)),'ops'],['훈련 시설 유지비',acc(S.fac,facUpkeep()+acadFee(G.user)),'ops'],
-    ['해외 연수',S.dev||0,'ops'],['구장 시설 유지비',SPj.up,'ops'],['신인 계약금',settled?0:((G.sea.bonus&&G.sea.bonus[G.user])||0),'pay'],['신구장 분담금',newStadDue(G.user),'ops'],['단장 결정 지출',S.etc||0,'ops'],['팬 마케팅·구단 이벤트',Math.round((S.fan||0)+fanMonthCost()*Math.max(0,Math.round(rem*12))+fanPeakExtra()+fanPlanCost()),'ops'] /* 응원단·채널 월 운영비는 남은 달만큼(검수 11-08) */,['FA 보상금·양도금',S.comp||0,'pay'],['FA·다년 계약금',(S.faB||0)+(t.faBDue||0),'pay'],['계약 옵션 지급(수상)',t.optDue||0,'pay'],['계약 옵션(예상)',optProj(G.user,settled?G.year+1:G.year),'pay'],['방출 정산금',S.rel||0,'pay'],['경쟁균형세',tax,'pay'],['하한 미달 발전기금',flo,'pay']].filter(x=>x[1]>0||x[0]==='팬 마케팅·구단 이벤트'&&x[1]<0);
+    ['해외 연수',S.dev||0,'ops'],['구장 시설 유지비',SPj.up,'ops'],['신인 계약금',settled?0:((G.sea.bonus&&G.sea.bonus[G.user])||0),'pay'],['신구장 분담금',newStadDue(G.user),'ops'],['단장 결정 지출',S.etc||0,'ops'],[INC_L,S.xinc||0,'xinc'] /* 12-17: paid at settlement, outside 운영비 */,['팬 마케팅·구단 이벤트',Math.round((S.fan||0)+fanMonthCost()*Math.max(0,Math.round(rem*12))+fanPeakExtra()+fanPlanCost()),'ops'] /* 응원단·채널 월 운영비는 남은 달만큼(검수 11-08) */,['FA 보상금·양도금',S.comp||0,'pay'],['FA·다년 계약금',(S.faB||0)+(t.faBDue||0),'pay'],['계약 옵션 지급(수상)',t.optDue||0,'pay'],['계약 옵션(예상)',optProj(G.user,settled?G.year+1:G.year),'pay'],['방출 정산금',S.rel||0,'pay'],['경쟁균형세',tax,'pay'],['하한 미달 발전기금',flo,'pay']].filter(x=>x[1]>0||x[0]==='팬 마케팅·구단 이벤트'&&x[1]<0);
   const att=SPj.att;
   const inc=[['입장 수입',SPj.ticket],['중계권 배분',broadcastShare(G.user,EY)],]; const AM=finMarketingSales(G.marketing,EY,settled); inc.push(['광고 수입',AM.ad],['유니폼·상품 판매',AM.merch]); /* owner 11-26: the old '광고·상품' line split; merchandise follows stars, fans and results (19b adMerch, same as settlement) */ /* 하드 모드 광고·상품 -10%도 결산과 같게(검수 11-17 #278) */ { const sx=Math.max(0,SPj.fnb)+SPj.prem+SPj.ad; /* 결산처럼 매점 손실은 0으로(검수 11-08) */ if(sx>0)inc.push(['구장 부대 수입',sx]); }
   { sponInit(); const sp=sponIncome(); if(sp>0)inc.push(['스폰서 계약',sp]); } { const si=starIncome(G.user); if(si>0)inc.push(['스타 마케팅',si]); } { for(const r of fanInRows(G.spend))if(r[1]>0)inc.push(r); } /* 기념 유니폼 수입은 fanIn 안에서 따로 보인다 */ { const due=newStadDue(G.user); if(due&&!team(G.user).indie)inc.push(['모기업 신구장 출자',Math.round(due*.7)]); } if((S.compIn||0)>0)inc.push(['보상금·양도금 수령',Math.round(S.compIn)]); if((S.coachCompIn||0)>0)inc.push(['코치 보상금',Math.round(S.coachCompIn)]); if((S.tradeIn||0)>0)inc.push(['트레이드 현금 수령',Math.round(S.tradeIn)]); if((S.postIn||0)>0)inc.push(['포스팅 수입',Math.round(S.postIn)]); if((S.devRef||0)>0)inc.push(['연수비 환급',Math.round(S.devRef)]); /* 결산과 같은 항목 */

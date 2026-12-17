@@ -183,6 +183,9 @@ function exlCheckMatches(seasons,isP){
     // A preview may combine new cells with a partial existing season.
     if(m?.bfTotal!=null&&m.bfTotal<(h.h||0)+(h.bb||0)+(m.pitHbp||0)+(h.so||0))
       return label+'의 상대 타자 수가 피안타·볼넷·사구·삼진 합보다 작습니다.';
+    // QC 12-17: every out needs a batter (or a runner who was one); allow double plays and inherited runners
+    if(m?.bfTotal!=null&&(h.outs||0)>m.bfTotal*2+3)
+      return label+'의 상대 타자 수가 이닝(아웃 수)에 비해 너무 적습니다.';
     const key=s.h.y+'|'+s.h.lvl;
     if(!by.has(key))by.set(key,[]);
     by.get(key).push(s);
@@ -582,6 +585,8 @@ function exlApplyStats(game, rows, roster=game, clubIds, seasonOnly){
     const slot=kind==='통산'?kind:[kind,lvl,sc.t??'',sc.tn||''].join('|');
     if(pair[slot]){error('앞 행과 선수·구분·리그·구단이 같습니다.');pair.invalid=true;continue;}
     if(v.role!==(p.isP?'투수':'타자')){error('역할이 선수의 주 역할과 일치해야 합니다.');pair.invalid=true;continue;}
+    // QC 12-17: a pitcher row's plain 사구 is the hits-by-pitch he allowed; never drop it silently
+    if(p.isP&&exlText(v.hbp)!==''){ const a=exlText(v.hbp), b=exlText(v.pitHbp); if(b!==''&&b!==a){error('투수 기록의 사구와 투수 사구가 다릅니다. 한쪽만 넣어 주세요.');pair.invalid=true;continue;} v.pitHbp=a; delete v.hbp; }
     const h=Object.assign({y:kind==='통산'?y:+kind,...sc,lvl,src:'import'},p.isP?ZP:ZB);
     const fields=[...EXL_STAT_COMMON,...(p.isP?EXL_STAT_P:[...EXL_STAT_B,EXL_STAT_CS])];
     let invalid=false;
@@ -631,7 +636,7 @@ function exlApplyStats(game, rows, roster=game, clubIds, seasonOnly){
         if(total[key]<0&&career.blanks?.has(k)){
           total[key]=0; retained.add(id); coveredNames.add(title);
         }
-        if((key==='hbp'||key==='sf'||key==='cs')&&total[key]<0)total[key]=0; // optional columns: a blank career cell does not block the row
+        if((key==='hbp'||key==='sf'||key==='cs')&&total[key]<0&&exlText(career.v[k]??'')==='')total[key]=0; // optional columns: only a blank career cell does not block the row (an explicit 0 is checked, QC 12-17)
       }
       if(career.h.impWar!=null){ let w=career.h.impWar; for(const x of first)w-=x.h.impWar??0; for(const h of kept)if(h.lvl==='1군'&&h.y<=y&&!h.y2&&!h.agg&&!given.has(h.y+'|1군'))w-=warOf(h,p); total.impWar=Math.round(w*10)/10; } /* WAR may be negative: no 'below the season sum' check */
       // seasons above the entered career: an error, nothing changes (review 12-11: never show the larger season sum as the career)

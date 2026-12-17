@@ -122,3 +122,7 @@
 ## coach-qol-1217 deployed
 
 - coachAbBox(c,to) .role-hi=cRoleUseKeys(to); coachStudyFields(c,all); 'str' gain in c.strUp; 호주 close already 11/10. Tests `12-17 코치 연수`/`호주리그`.
+
+## study-qc-1217 deployed
+
+- Owner QC: staff off = no coach course/fee (user+AI); coachDuty() shared on-duty test (training, study, 2군 delegation waits while fm away/pending); study preview/result via coachStudyShownAfter/coachStudyResultText (cap note only if h.capped); AI review first offseason day Nov 2-Dec 15 (S.ctAiY, late tickets T.hr hashed); fall league prorated by sisFlDays. Test `12-17 연수 QC`.

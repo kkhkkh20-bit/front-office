@@ -89,7 +89,12 @@ function coachVacUser(why,start){ if(G.unemp||!G.coach||!G.coach[G.user])return 
    other than the 2군 감독 himself, filled by the same coachVacFill the AI clubs use (same candidates, same pay check cmCanPay, same pick cvacVal).
    Needs a 2군 감독 at work (not vacant, not waiting to join): with no futures manager nothing is delegated. The full 'cvac' delegation covers this too */
 function cvac2On(){ return !!(G&&G.auto&&G.auto.cvac2); }
-function cvac2Mgr(){ const c=G.coach&&G.coach[G.user]&&G.coach[G.user].fm; return c&&!(typeof staffPending==='function'&&staffPending(c))?c:null; }
+/* 12-17 연수 QC #2/#3: the 2군 감독 acts only while on duty (coachDuty, the same test training and coach study use). On a course or not yet
+   joined, the delegation waits for him; nobody hires in his name and no mail goes out signed by him */
+function cvac2Fm(){ return G.coach&&G.coach[G.user]&&G.coach[G.user].fm||null; }
+function cvac2Mgr(){ const c=cvac2Fm(); return c&&coachDuty(c)===''?c:null; }
+/* why the delegation waits ('' = it runs) */
+function cvac2Wait(){ const c=cvac2Fm(), d=coachDuty(c); return d==='none'?'2군 감독이 공석':d==='away'?`${c.name} 2군 감독이 연수 중(${dmd(c.sisAway)} 복귀)`:d==='pending'?`${c.name} 2군 감독이 아직 합류 전`:''; }
 function cvac2Roles(){ return cvac2Mgr()?CKEYS.filter(k=>CROLE[k].g===2&&k!=='fm'):[]; }
 function coachVacUser2(start){ if(G.unemp||!G.coach||!G.coach[G.user]||!cvac2On())return []; const R2=cvac2Roles(); if(!R2.length)return []; const fm=cvac2Mgr();
   const got=coachVacFill(G.user,'2군 코치진 공백 보강(퓨처스 감독 위임)',R2,start); if(!got.length)return got;
@@ -100,7 +105,7 @@ function coachVacUser2(start){ if(G.unemp||!G.coach||!G.coach[G.user]||!cvac2On(
 /* screen toggle: on fills right away (the daily check would do it the next day) */
 function cvac2Set(v){ G.auto=G.auto||{}; G.auto.cvac2=!!v; if(!v)return '2군 코치진 위임을 껐습니다. 2군 빈자리는 직접 채웁니다.';
   if(autoOn('cvac'))return '2군 코치진 구성을 퓨처스 감독에게 맡겼습니다. 지금은 코치 빈자리 보강 전체를 운영팀이 맡고 있습니다.';
-  if(!cvac2Mgr())return '2군 코치진 구성을 맡겼습니다. 다만 2군 감독이 공석이라 감독을 뽑을 때까지는 위임이 멈춰 있습니다.';
+  if(!cvac2Mgr()){ const w=cvac2Wait(); return `2군 코치진 구성을 맡겼습니다. 다만 ${w}이라 ${w.includes('공석')?'감독을 뽑을':w.includes('연수')?'돌아올':'합류할'} 때까지는 위임이 멈춰 있습니다.`; }
   const L=coachVacUser2(); return L.length?`2군 코치진 구성을 맡겼습니다. 퓨처스 감독이 ${L.length}명을 바로 영입했습니다(${L.map(c=>CROLE[c.role].l+' '+c.name).join(', ')}).`:'2군 코치진 구성을 맡겼습니다. 지금은 채울 2군 빈자리가 없거나 연봉 여력 안의 후보가 없습니다.'; }
 /* 코치 빈자리 소식: 받은편지함 '위임하기' 버튼(mailDelegOpts)이 이 업무로 이어지게 */
 function cvacMail(m){ if(m&&typeof m==='object'&&m.id)m.auto=[...new Set([...(m.auto||[]),'cvac'])]; return m; }
