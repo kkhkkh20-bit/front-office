@@ -466,11 +466,31 @@ function fdWelcome(){ const t=team(G.user); const B=bossOf(G.user); const f=fdFi
 
 /* 드래프트 언론 보도: 6월 15일 '최대어 TOP 10', 8월 25일 '1라운드 모의 지명'. 언론 순위는 눈에 보이는 성적·구속·체격으로 매긴 것이라 잠재력과 다를 수 있다 */
 function draftPressLine(p){ const h=p.am; if(!h)return ''; if(p.isP){ const r=pRate(h); return `ERA ${r.era.toFixed(2)} · 탈삼진 ${h.so}${p.amVelo?` · 최고 ${amVmax(p)}km`:''}`; } const r=bRate(h); return `OPS ${fmt3(r.ops)} · 홈런 ${h.hr}${h.sb>=10?` · 도루 ${h.sb}`:''}`; }
+/* owner 12-17: class buzz (황금세대/평범/흉년). Media read the class from scouts' talk: top-10 potential and the count of 55+ prospects against the usual year
+   (measured 4 seeds x 6 classes: top-10 avg 60.3 sd 1.3, 55+ count 14 sd 3.8), plus a seeded media error. Stored once on Mar 20 so June repeats the same call. No main R(). */
+const DCB_T10=[60.3,1.3], DCB_N55=[14,3.8];
+function dcBuzzCalc(){ const L=(G.draftClass||[]).map(id=>G.players[id]).filter(p=>p&&p.prospect).sort((a,b)=>b.pot-a.pot); if(L.length<20)return null;
+  const t10=L.slice(0,10).reduce((a,p)=>a+p.pot,0)/10, n55=L.filter(p=>p.pot>=55).length;
+  const z=.5*(t10-DCB_T10[0])/DCB_T10[1]+.5*(n55-DCB_N55[0])/DCB_N55[1]+withRng(rngHash('dcBuzz',G.year),()=>N(0,.35));
+  const top=L[0].pot-(L[1]?.pot??L[0].pot)>=4&&L[0].pot>=70; /* one clear ace above the rest */
+  return {y:G.year,z:Math.round(z*100)/100,k:z>=1.1?'gold':z>=.5?'good':z<=-1.1?'poor':z<=-.5?'thin':'avg',top}; }
+const DCB_LAB={gold:"'황금세대'라는",good:"'풍년'이라는",avg:"'평년작'이라는",thin:"'다소 약한 해'라는",poor:"'흉년'이라는"};
+function dcBuzzNews(){ if(G.dcBuzz?.y===G.year)return; const B=dcBuzzCalc(); if(!B)return; G.dcBuzz=B;
+  const cls=G.draftClass.map(id=>G.players[id]).filter(p=>p&&p.prospect&&p.press).sort((a,b)=>a.press-b.press).slice(0,3), nm=cls.map(p=>`${p.name}(${p.school||p.region}, ${posLabel(p)})`).join(', ');
+  const T={gold:[`"${G.year} 드래프트는 황금세대" 스카우트들 한목소리`,`${G.year} 드래프트, 10년에 한 번 나올 황금세대라는 평가`],
+    good:[`${G.year} 드래프트 풍년 예고… "1라운드 뒤에도 쓸 만한 선수 많다"`,`스카우트들 "올해 드래프트는 예년보다 두텁다"`],
+    avg:[`${G.year} 드래프트 전망은 '평년작'`,`스카우트들 "올해 드래프트는 평범한 편"`],
+    thin:[`${G.year} 드래프트, 예년보다 다소 약하다는 평가`,`"올해는 1라운드 뒤가 얇다" 스카우트들 고민`],
+    poor:[`${G.year} 드래프트 흉년 우려… "즉시 전력감이 안 보인다"`,`스카우트들 "올해 드래프트는 최근 몇 년 중 가장 약하다"`]}[B.k];
+  const t=T[Math.floor(withRng(rngHash('dcBuzzT',G.year),()=>R())*T.length)];
+  const why={gold:'상위권 유망주의 수준이 높고, 1라운드급으로 꼽히는 선수도 예년보다 훨씬 많다는 평가입니다.',good:'상위권이 탄탄하고 2~3라운드에서도 건질 선수가 많을 것으로 봅니다.',avg:'상위권과 뎁스 모두 예년과 비슷한 수준이라는 평가입니다.',thin:'상위권은 있지만 1라운드급으로 꼽히는 선수가 예년보다 적다는 평가입니다.',poor:'상위권 유망주가 예년보다 눈에 띄게 적어, 지명 순번이 앞선 구단도 고민이 깊다는 이야기가 나옵니다.'}[B.k];
+  news('드래프트',t,`고교·대학 시즌 개막을 앞두고 구단 스카우트들 사이에서 올해 신인 드래프트는 ${DCB_LAB[B.k]} 말이 나옵니다. ${why}${B.top?' 특히 맨 위 한 명은 다른 후보들과 격이 다르다는 이야기가 돕니다.':''}${nm?`\n\n지금 언론이 꼽는 상위권: ${nm}`:''}\n\n하마평은 하마평일 뿐입니다. 구단마다 스카우트 평가가 다르고, 시즌을 거치며 평가가 바뀌기도 합니다.`,0); }
 function draftPressNews(day){ if(G.unemp||!G.draftClass||!G.draftClass.length||(G.draft&&!G.draft.done&&G.draft.y===G.year))return;
+  if(day===KD(3,20)&&!(typeof WORLD_BUILD!=='undefined'&&WORLD_BUILD)){ try{ dcBuzzNews(); }catch(e){ console.error(e); } }
   const cls=G.draftClass.map(id=>G.players[id]).filter(p=>p&&p.prospect&&p.press).sort((a,b)=>a.press-b.press);
   if(day===KD(6,15)&&cls.length){ const L=cls.slice(0,10).map((p,i)=>`${i+1}. ${p.name}(${p.school||p.region}, ${posLabel(p)}) ${draftPressLine(p)}`);
     for(const p of cls){ const o=fatherOf(p); if(o&&(obMine(o)||o.retNo))news('드래프트',`${o.name}의 아들 ${p.name}, 올해 드래프트에 나온다`,`${obMine(o)?`${tname(G.user)}에서 ${obMineC(o).ys}시즌을 뛴`:`${tshort(o.team)} 출신`}${o.retNo?` 영구결번 ${o.no}번`:''} ${o.name}의 아들 ${p.name}(${p.school||p.region}, ${posLabel(p)})이(가) ${G.year} 신인 드래프트에 나옵니다. 스카우트팀은 '아버지 이름값과 별개로 지켜봐야 할 선수'라고 보고했습니다.`,0,{ref:p.id}); } /* 우리 구단 출신·영구결번 OB의 아들은 드래프트 전에 한 번 알린다(11-09r) */
-    news('드래프트',`${G.year} 신인 드래프트 최대어 TOP 10`,`언론이 꼽은 올해 드래프트 상위 10명입니다. 고교·대학 기록과 구속·체격 같은 눈에 보이는 것으로 매긴 순위라, 프로에서 얼마나 클지는 구단 스카우트의 판단이 다를 수 있습니다.\n\n${L.join('\n')}`,0); }
+    news('드래프트',`${G.year} 신인 드래프트 최대어 TOP 10`,`언론이 꼽은 올해 드래프트 상위 10명입니다. 고교·대학 기록과 구속·체격 같은 눈에 보이는 것으로 매긴 순위라, 프로에서 얼마나 클지는 구단 스카우트의 판단이 다를 수 있습니다.${G.dcBuzz?.y===G.year?`\n올해 드래프트를 두고 스카우트들 사이에선 ${DCB_LAB[G.dcBuzz.k]} 평가가 나옵니다.`:''}\n\n${L.join('\n')}`,0); }
   if(day===KD(8,25)&&cls.length&&!dmOf()){ /* the mock-draft series (69_draft_live) replaces this one-off when it runs */ const O=[...(draftPlan()||[]).filter(k=>k.rd===0&&!k.terr),...draftPickOrder()]; /* 신생 구단 우선지명이 있으면 맨 앞 */ const pool=[...cls]; const L=[]; for(const pk of O){ const p=pool.shift(); if(!p)break; L.push(`${pk.rd===0?'우선지명 ':''}${pk.no}순위 ${tshort(pk.tid)}: ${p.name}(${p.school||p.region}, ${posLabel(p)})`); }
     const mine=O.find(x=>x.tid===G.user&&x.rd!==0);
     news('드래프트',`${G.year} 신인 드래프트 1라운드 모의 지명`,`지난 시즌 순위 역순으로 정해진 1라운드 순서에, 언론 순위대로 뽑는다고 가정한 예상입니다. 실제로는 구단마다 스카우트 평가와 필요한 자리가 달라 순서가 바뀝니다.\n\n${L.join('\n')}${mine?`\n\n${tname(G.user)}은(는) 1라운드 ${mine.no}순위입니다.`:''}`,0); } }

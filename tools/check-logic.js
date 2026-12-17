@@ -43467,6 +43467,7 @@ T('[12-17 연고 권역] 실제 기반 로스터의 키움(고양 자리)은 서
   ok(__rngState()===rng0,'난수 없음');
 });
 T('[12-17 입부 바로가기] 1월 2일 입부 테스트 메일에 영입 화면 버튼이 붙는다. 주 난수 없음',()=>{ fresh(); schList(); resignGM(); const n=hsDirOpenings()[0]; ok(hsDirTake(n)==='','부임'); const Y=G.year, r0=__rngCalls(); G.day=dnum(Y,1,2); hsfDaily(dobj(G.day)); const m=G.mail.find(x=>x.subj.includes('입부 테스트')); ok(m&&(m.acts||[]).some(a=>a.a==='hsdGo'&&a.v==='rec'),'메일 버튼 '+JSON.stringify(m&&m.acts)); ok(__rngCalls()===r0,'주 난수'); });
+T('[12-17 드래프트 하마평] 3월 20일 올해 드래프트 평가 기사(황금세대~흉년) 한 번, 6월 TOP 10에 같은 평가 한 줄. 주 난수 없음',()=>{ fresh(); if(!(G.draftClass||[]).length)makeDraftClass(); delete G.dcBuzz; const r0=__rngCalls(), n0=(G.news||[]).length; G.day=KD(3,20); draftPressNews(G.day); ok(__rngCalls()===r0,'주 난수'); const B=G.dcBuzz; ok(B&&B.y===G.year&&['gold','good','avg','thin','poor'].includes(B.k),'평가 '+JSON.stringify(B)); const N=(G.news||[]).filter(x=>x.k==='드래프트'&&/하마평/.test(x.b||'')); ok(N.length===1,'기사 '+N.length); draftPressNews(G.day); ok((G.news||[]).filter(x=>/하마평/.test(x.b||'')).length===1,'두 번 안 나옴'); G.day=KD(6,15); draftPressNews(G.day); const t=(G.news||[]).find(x=>/최대어 TOP 10/.test(x.t)); ok(t&&/평가가 나옵니다/.test(t.b),'TOP 10 한 줄'); });
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
