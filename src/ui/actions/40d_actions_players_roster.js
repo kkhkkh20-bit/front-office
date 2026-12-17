@@ -139,6 +139,8 @@ Object.assign(A,{
   reqDown(v){ UI.entMsg={id:+v,t:reqEntry(+v,false)}; save(); render(); },
   toYS(v){ UI.entMsg={id:+v,t:toYS(+v)||'육성선수로 돌렸습니다.'}; save(); render(); },
   fromYS(v){ UI.entMsg={id:+v,t:fromYS(+v)||'정식 선수로 등록했습니다.'}; save(); render(); },
+  ysSwapPick(v){ const id=+v; UI.ysSwapFor=UI.ysSwapFor===id?null:id; render(); }, /* cafe 12-17: open/close the formal-player list for a swap */
+  ysSwap(v){ const [up,dn]=String(v).split(':').map(Number), a=G.players[up], b=G.players[dn]; const r=ysSwapUser(up,dn); UI.entMsg={id:up,t:r||`${a?a.name:'선수'} 정식 등록 · ${b?b.name:'선수'} 육성 전환을 마쳤습니다.`}; if(!r)UI.ysSwapFor=null; save(); render(); },
   ysNow(v){ const r=toYS(+v); if(r)UI.trimMsg=r; save(); render(); },
   blkBatch(){ const ok=[], bad=[]; for(const id of (UI.trimSel||[])){ const q=G.players[id]; if(!q||q.team!==G.user)continue; if(hasNtc(q)){ bad.push(`${q.name}: 트레이드 거부권`); continue; } if(q.foreign){ bad.push(`${q.name}: 외국인 선수는 트레이드 대상이 아님`); continue; } try{ blockAdd(id,'any'); ok.push(q.name); }catch(e){ bad.push(q.name); } } UI.trimMsg=[ok.length?`트레이드 매물로 올림: ${ok.join(', ')} (트레이드 > 매물에서 확인)`:'',...bad].filter(Boolean).join(' / '); save(); render(); }, /* 여러 명 한 번에 매물 등록(커뮤니티 11-12) */
   ysBatch(){ const ids=(UI.trimSel||[]).slice(); const ok=[], bad=[], okIds=new Set(); const L=ids.map(id=>G.players[id]).filter(Boolean); const nm=p=>L.filter(q=>q.name===p.name).length>1?`${p.name}(${posLabel(p)} ${p.age}세)`:p.name; /* QC 12-17: same-name players — clear the selection by id and tell them apart in the result */ for(const id of ids){ const p=G.players[id]; if(!p||p.ys||p.foreign||p.faC||p.sal>100)continue; const r=toYS(id); if(r)bad.push(`${nm(p)}: ${r}`); else { ok.push(nm(p)); okIds.add(id); } } UI.trimSel=(UI.trimSel||[]).filter(id=>!okIds.has(id)); UI.trimMsg=[ok.length?`육성선수로 전환: ${ok.join(', ')}`:'',...bad].filter(Boolean).join(' / '); save(); render(); }, /* 고른 선수 한 번에 육성 전환(커뮤니티 11-12) */
@@ -170,10 +172,11 @@ Object.assign(A,{
   fanMapR(v,el,event){ UI.fanMapR=v; fanReportRender(el,event); },
   ggYear(v){ UI.ggY=+v; render(); },
   dsSet(v){ const [k,x]=v.split(':'); if(k==='G'){ UI.dsG=x; UI.dsAx=null; UI.dsX=null; UI.dsYk=null; UI.dsPos=null; UI.dsSel=null; UI.dsMin=null; } else if(k==='Y')UI.dsY=x==='prev'?'prev':null; else if(k==='L')UI.dsLv=x; else if(k==='M')UI.dsMin=+x; render(); },
-  pfFocus(v,el){
-    const type=el?.dataset.listX;
-    if(!['bat','pit'].includes(type)||v&&!PF_ROLE_FOCUS[type].some(a=>a[0]===v))return;
-    UI.pfFocus={...UI.pfFocus,[type]:v};
+  pfFocus(v,el){ /* 12-17 포지션 강조: per player; a two-way player's other-side choice also flips the 투수/타자 능력 view (39d twSide) */
+    const p=G.players[+el?.dataset.listX]; if(!p)return;
+    const side=posHiSides(p).find(s=>posHiList(s).includes(v)); if(v!=='off'&&!side)return;
+    UI.pfFocus={id:p.id,k:v};
+    if(side&&side!==posHiSide(p))UI.twSide={id:p.id,s:side};
     renderSheet();
   },
   rPairStart(){
@@ -282,7 +285,7 @@ Object.assign(A,{
   trimMore(){ UI.trimN=(UI.trimN||10)+10; render(); },
   trimClr(){ UI.trimSel=[]; UI.trimYsSel=[]; render(); },
   trimYsSel(v){ const id=+v, S=UI.trimYsSel=UI.trimYsSel||[]; const i=S.indexOf(id); if(i>=0)S.splice(i,1); else S.push(id); render(); }, /* 정리 모드 육성선수 고르기(카페 11-18) */
-  trimYsUp(v){ const p=G.players[+v]; const r=fromYS(+v); UI.trimMsg=r||`${p?p.name:'선수'}을(를) 정식 선수로 등록했습니다.`; if(!r)UI.trimYsSel=(UI.trimYsSel||[]).filter(id=>id!==+v); save(); render(); },
+  trimYsUp(v){ const p=G.players[+v]; if(p&&ysSwapOffer(p)){ A.player(p.id); UI.ysSwapFor=p.id; UI.ptab='mgmt'; renderSheet(); setTimeout(()=>{ const b=document.querySelector('#sheet .ysw'); if(b)b.scrollIntoView({block:'center'}); },0); return; } /* full roster: open the swap list on the player's 계약 tab (cafe 12-17) */ const r=fromYS(+v); UI.trimMsg=r||`${p?p.name:'선수'}을(를) 정식 선수로 등록했습니다.`; if(!r)UI.trimYsSel=(UI.trimYsSel||[]).filter(id=>id!==+v); save(); render(); },
   ysRelBatch(){ const L=(UI.trimYsSel||[]).map(id=>G.players[id]).filter(p=>p&&p.ys&&p.team===G.user); L.forEach(p=>releasePlayer(p.id)); UI.trimYsSel=[]; UI.trimMsg=L.length?`육성선수 ${L.length}명을 방출했습니다.`:''; save(); render(); },
   relBatch(){ releaseMany(UI.trimSel||[]); UI.trimSel=[]; save(); render(); },
   tpartnerGo(v){UI.trade={tid:+v,give:(UI.trade&&UI.trade.give)||[],get:[],msg:'',seg:'bat',side:'get',sort:'cur'}; A.go('trade:table');},

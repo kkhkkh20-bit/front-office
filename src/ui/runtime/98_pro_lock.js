@@ -8,7 +8,7 @@ const PRO_GM_ACTS=['talk','keepP','listP','fireMgr','hireMgr','renewMgr','setHos
   'relAsk','relQuick','release','relNow','relBatch','salArbAccept','salOff','salOffAll','stAccNo','stAccOut','stAccSel','stBidDrop','stKeep','stLet','stPo',
   'stfAsk','stfGo','stfPick','ysQuick','pick','autoPick','passPick','offerYes',
   'autoTrim','blkBatch','blkOff','blkOn','blkSwap','blkUrg','capex','cfireAsk','coachMove','coachSlot','corePick','cpromAsk','cvac2','enlist','extCoach','extCoachAll',
-  'extMgr','fireAsst','fireCoach','fromYS','toYS','gmAuto','gmPlan','gmPlanBulk','hireAsst','hireCoach','noTrade','offerAsk','offerCounter','offerRevert','promoteCoach',
+  'extMgr','fireAsst','fireCoach','fromYS','toYS','ysSwap','ysSwapPick','gmAuto','gmPlan','gmPlanBulk','hireAsst','hireCoach','noTrade','offerAsk','offerCounter','offerRevert','promoteCoach',
   'reqDown','reqUp','retNo','sangmu','setPol','sponAcc','sponCnt','sponPitch','sponRej','stRenew','stRenewAll','trimSel','trimYsUp','wishTalk','ysBatch','ysNow','ysRelBatch',
   'galInquire','tcash','tcounter','tpick','tpropose','tpartner','treset','tside','tradePick','extNgt','extOpen',
   'extA','extAcc','extOffer','faAccept','faBid','faFinalDrop','faFinalKeep','faMatch','faRaise','offA','offer','unoffer','poach','protSubmit','compPick','signFree',

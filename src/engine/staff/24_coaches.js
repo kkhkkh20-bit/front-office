@@ -265,10 +265,19 @@ function coachStudyLedger(c){const L=Array.isArray(c?.studyHist)?c.studyHist:[],
 function coachStudyCopy(h){return {...h,...(h.before?{before:{...h.before,...(h.before.ab?{ab:{...h.before.ab}}:{})}}:{}),...(h.after?{after:{...h.after,...(h.after.ab?{ab:{...h.after.ab}}:{})}}:{})};}
 function coachSupportView(c,tid){const base=Number.isFinite(c?.loy)?clamp(c.loy,0,100):20,history=coachStudyLedger(c).filter(h=>h.status==='completed'&&h.tid===tid).map(coachStudyCopy),active=tid!=null&&coachEmployer(c)===tid;let bonus=0;if(active)for(const h of history){if(!Number.isFinite(h.to)||!Number.isFinite(h.loyalty)||h.loyalty<=0)continue;const age=G.day-h.to;if(age<0)continue;bonus+=h.loyalty*(age<=365?1:age<=730?.5:age<=1095?.25:0);}bonus=Math.min(18,Math.round(bonus*10)/10);return {base,bonus,loyalty:clamp(base+bonus,0,100),history};}
 function coachLoyalty(c,tid){return coachSupportView(c,tid).loyalty;}
-function coachStudyAttrs(c){return c?{...cAb(c)}:{};}
+/* cafe 12-17 부올: every coach attribute has a study path. 'str' (근력 강화) is derived (cStr), so its study gain is kept in c.strUp.
+   main: the role's own fields + 유망주 육성·베테랑 관리·지도 전달·소통·데이터 분석 (+ 근력 강화·재활 지도 for the S&C/rehab seats); AI clubs pick among main as before. */
+const COACH_STUDY_MED=['cn','fn','rh'];
+const coachStudyKey=k=>k==='str'||!!CAB[k];
+const coachStudyLabel=k=>k==='str'?'근력 강화':CAB[k]||'';
+const coachStudyCap=k=>k==='str'?85:90;
+/* the number the ability list shows: 근력 강화·체력 관리·재활 지도 are on the 100-point scale as stored, the rest through dvRaw (same as the coach card) */
+const coachStudyShown=(k,v)=>['str','sta','rehab'].includes(k)?Math.round(v*10)/10:Number(dvRaw(v).toFixed(1));
+function coachStudyAttrs(c){return c?{...cAb(c),str:cStr(c)}:{};}
 function coachStudyGained(c){return Math.round(sum(coachStudyLedger(c).filter(h=>h.status==='completed'&&Number.isFinite(h.gain)).map(h=>Math.max(0,h.gain)))*10)/10;}
-function coachStudyFields(c){const A=coachStudyAttrs(c);return [...new Set([...(CDOM[c?.role]||[]),'yng','vet','teach','com','ana'])].filter(k=>CAB[k]).map(k=>({k,l:CAB[k],value:A[k]??45}));}
-function coachStudyForecast(c,focus,raw){const value=coachStudyAttrs(c)[focus]??90,remaining=Math.max(0,COACH_STUDY_LIMIT-coachStudyGained(c)),room=Math.max(0,90-value),d=raw*clamp((90-value)/30,.2,1);return Math.max(0,Math.floor(Math.min(room,remaining,d)*10+1e-6)/10);}
-function coachStudyGrow(c,focus,raw){const A=c.ab={...cAb(c)},model0={...c,ab:{...A}};coachSync(model0);const before={value:focus&&A[focus]!=null?A[focus]:null,sk:c.sk,dv:c.dv,ab:{...A}},keys=focus&&CAB[focus]?[focus]:[...new Set([...(CDOM[c.role]||[]),'yng'])];let room=Math.max(0,COACH_STUDY_LIMIT-coachStudyGained(c)),gain=0;
+function coachStudyFields(c,all){const A=coachStudyAttrs(c),main=[...new Set([...(CDOM[c?.role]||[]),'yng','vet','teach','com','ana',...(COACH_STUDY_MED.includes(c?.role)?['str','rehab']:[])])].filter(coachStudyKey),rest=all?['str',...Object.keys(CAB)].filter(k=>!main.includes(k)):[];return [...main.map(k=>({k,l:coachStudyLabel(k),value:A[k]??45,main:true})),...rest.map(k=>({k,l:coachStudyLabel(k),value:A[k]??45,main:false}))];}
+function coachStudyForecast(c,focus,raw){const value=coachStudyAttrs(c)[focus]??90,remaining=Math.max(0,COACH_STUDY_LIMIT-coachStudyGained(c)),room=Math.max(0,coachStudyCap(focus)-value),d=raw*clamp((90-value)/30,.2,1);return Math.max(0,Math.floor(Math.min(room,remaining,d)*10+1e-6)/10);}
+function coachStudyGrow(c,focus,raw){if(focus==='str'){const v0=cStr(c),sk=c.sk,dv=c.dv,ab={...cAb(c)},want=raw*clamp((90-v0)/30,.2,1),d=Math.max(0,Math.floor(Math.min(coachStudyCap('str')-v0,want,Math.max(0,COACH_STUDY_LIMIT-coachStudyGained(c)))*10+1e-6)/10);if(d>0)c.strUp=Math.round(((c.strUp||0)+d)*10)/10;return {before:{value:v0,sk,dv,ab},after:{value:cStr(c),sk:c.sk,dv:c.dv,ab:{...ab}},gain:d};}
+  const A=c.ab={...cAb(c)},model0={...c,ab:{...A}};coachSync(model0);const before={value:focus&&A[focus]!=null?A[focus]:null,sk:c.sk,dv:c.dv,ab:{...A}},keys=focus&&CAB[focus]?[focus]:[...new Set([...(CDOM[c.role]||[]),'yng'])];let room=Math.max(0,COACH_STUDY_LIMIT-coachStudyGained(c)),gain=0;
   for(let i=0;i<keys.length;i++){const k=keys[i],v=A[k]??45,want=raw*clamp((90-v)/30,.2,1),d=Math.max(0,Math.floor(Math.min(90-v,want,room/(keys.length-i))*10+1e-6)/10);A[k]=d>0?Math.round((v+d)*10)/10:v;gain+=d;room-=d;}
   const model1={...c,ab:{...A}};coachSync(model1);for(const k of ['sk','dv']){const old=Number.isFinite(before[k])?before[k]:model0[k];c[k]=Math.max(old,Math.min(90,old+Math.max(0,model1[k]-model0[k])));}return {before,after:{value:focus&&A[focus]!=null?A[focus]:null,sk:c.sk,dv:c.dv,ab:{...A}},gain:Math.round(gain*10)/10};}
