@@ -257,6 +257,7 @@ globalThis.__saveScreen1216=()=>{
   return JSON.parse(r);
 };
 const oe=console.error; console.error=()=>{};
+globalThis.__lgHelpers1217=()=>__readSrc(path.join(__dirname,'..'),'src/ui/league/04_league_helpers.js')+';({finalStandSrc,finalStandRows})'; /* QC 12-17 가을야구: final standings source of the league screen */
 const scenarios=`
 const ok=(c,msg)=>{ if(!c)throw new Error(msg); };
 /* mailPrune can evict older messages as new ones arrive. A length delta can be zero or even negative.
@@ -43917,6 +43918,71 @@ T('[12-17 포지션 강조] 역할 보기 강조 목록은 엔진 무게(DSUB_PW
     ok(a===z,'다른 구단 선수 강조가 숨은 값에 따라 바뀜 '+q.name); ok(!/\\d/.test(X.posHiNote(X.posHiOf(q),null).replace(/<[^>]*>/g,'').replace(/[123]루수/g,'')),'강조 줄에 숫자 없음(태그·포지션 이름 제외)'); }
   ok(!/\\.r\\.|ovr\\(|dv\\(|scout/.test(src),'강조 코드는 능력 값을 읽지 않음');
   ok(__rngCalls()===rng,'본 난수 그대로'); });
+/* QC 12-17 가을야구 (owner QC on ea039e6): league-only tiebreaks, suspended games left, one tie rule for the scheduler and the odds, KS home from updated records, final standings for two-league exits */
+function psqc1217Lg2(){ __seed(1217); fresh(); LG2ADD(16); LG2ON(); G.cal=buildCalendar(G.year); G.noRain=true; G.entryY=G.year;
+  G.teams.forEach((t,i)=>{ G.sea.rec[t.id]={w:40+i,l:104-i,t:0}; setEntry(t.id); }); G.sea.tl=G.teams.map(()=>[]);
+  const st=standingsNow(); return [0,1].map(i=>st.filter(o=>lg2Of(o.tid)===i).map(o=>o.tid)); }
+function psqc1217Win(win,loss,n=1){ for(let k=0;k<n;k++){ G.sea.tl[win].push([1,4,1,1,loss,G.day-1]); G.sea.tl[loss].push([-1,1,4,0,win,G.day-1]); } }
+T('[12-17 가을야구 QC] 1. 양대 리그 동률은 그 리그 클럽끼리의 상대 전적만 본다: 북부 A가 B에 2승이면 남부 C의 전적과 무관하게 A가 앞 시드',()=>{
+  const [N,S]=psqc1217Lg2(), A=N[1], B=N[2], C=S[1];
+  for(const t of [B,C])G.sea.rec[t]={...G.sea.rec[A]};
+  psqc1217Win(A,B,2); psqc1217Win(C,A,5); psqc1217Win(B,C,6); /* combined group of three: B .75 · C .45 · A .29 → B ahead of A on the old code */
+  const st=standingsNow(), Nst=st.filter(o=>lg2Of(o.tid)===0).map(o=>o.tid);
+  ok(Nst.indexOf(A)<Nst.indexOf(B),'북부 순위에 다른 리그 상대 전적이 섞임 '+[Nst.indexOf(A),Nst.indexOf(B)]);
+  ok(raceInfo(A,st).idx===2&&raceInfo(B,st).idx===3,'리그 순서 '+[raceInfo(A,st).idx,raceInfo(B,st).idx]);
+  const ia=st.findIndex(o=>o.tid===A), ib=st.findIndex(o=>o.tid===B); ok(ia<ib,'합산 순위표도 북부 순서대로 '+[ia,ib]);
+  G.day=G.cal.end+1; G.ps=null; seasonEnd(); const P=G.ps;
+  ok(P&&P.lg2&&P.seedsL[0][1]===A&&P.seedsL[0][2]===B&&P.cur.hi===A,'북부 2·3번 시드 '+(P&&P.seedsL&&P.seedsL[0]));
+});
+T('[12-17 가을야구 QC] 2. 서스펜디드 재개 경기도 남은 경기: 6위가 이기면 5위와 동률이면 5위 확정·6위 탈락이 아니고 확률도 0이 아니다',()=>{
+  const ids=tie1212World(), X=ids[4], Y=ids[5], Z=ids[9]; G.makeup=[]; G.suspG=[];
+  G.sea.rec[X]={w:72,l:71,t:0}; G.sea.rec[Y]={w:71,l:71,t:0};
+  ok(period()==='season'&&!Object.keys(G.cal.sched).some(d=>+d>G.day),'남은 정규 일정 없음');
+  G.suspG=[{id:1,y:G.year,d0:G.day-3,day:G.day-3,h:Y,a:Z,to:G.day+1,inn:6,sc:[1,2]}];
+  ok(raceRemain()[Y]===1&&raceRemain()[Z]===1,'서스펜디드 경기가 남은 경기에 없음 '+raceRemain()[Y]);
+  ok(raceLock(X)===null&&raceLock(Y)===null,'5위 확정/6위 탈락 판정 '+[raceLock(X),raceLock(Y)]);
+  const od=playoffOdds(), o=t=>od.find(x=>x.tid===t).ps;
+  ok(o(Y)>0&&o(X)<1&&Math.abs(od.reduce((a,x)=>a+x.ps,0)-5)<1e-9,'진출 확률 '+[o(X),o(Y)]);
+  G.suspG=[]; ok(raceLock(X)==='in'&&raceLock(Y)==='out','서스펜디드가 없으면 예전대로 확정');
+});
+T('[12-17 가을야구 QC] 3. 5위 세 팀 동률: 확률도 실제 편성과 같은 5위-6위 결정전을 모의한다(공용 regularTieResolve)',()=>{
+  const ids=tie1212World(), [p5,p6,p7]=ids.slice(4,7); G.makeup=[]; G.suspG=[];
+  for(const t of [p6,p7])G.sea.rec[t]={...G.sea.rec[p5]};
+  psqc1217Win(p5,p6); psqc1217Win(p5,p7); psqc1217Win(p6,p7);
+  const st=standingsNow(), plan=regularTiePlan(st);
+  ok(plan.length===1&&plan[0][3].place===5&&plan[0][1]===p5&&plan[0][2]===p6,'실제 편성 5위-6위');
+  const od=playoffOdds(), o=t=>od.find(x=>x.tid===t).ps;
+  ok(o(p5)>0&&o(p5)<1&&o(p6)>0&&o(p7)===0&&Math.abs(o(p5)+o(p6)-1)<1e-9,'세 팀 동률 확률 '+[o(p5),o(p6),o(p7)]);
+  const r=regularTieResolve(st,(hi,lo)=>lo), q=regularTieResolve(st,(hi,lo)=>hi);
+  ok(r.seeds[0].includes(p6)&&!r.seeds[0].includes(p5)&&q.seeds[0].includes(p5)&&!q.seeds[0].includes(p7),'공용 결정 함수 시드');
+  const R0=__rngState(),C0=__rngCalls(); G.day++; closeRegularSeason(G.day);
+  ok(G.ps.cur.regularTie.place===5&&[G.ps.cur.hi,G.ps.cur.lo].sort().join()===[p5,p6].sort().join()&&G.ps.cur.hi===p5,'스케줄러 결정전 편성');
+  ok(__rngCalls()===C0&&__rngState()===R0,'주 난수');
+});
+T('[12-17 가을야구 QC] 4. 결정전 뒤 한국시리즈 1차전 홈은 갱신된 성적(결정전 승자 73-72 > 72-72)으로 정한다',()=>{
+  const [N,S]=psqc1217Lg2(), n1=N[0], n2=N[1], s1=S[0];
+  for(const t of [n1,n2,s1])G.sea.rec[t]={w:72,l:72,t:0};
+  psqc1217Win(s1,n1,3); psqc1217Win(s1,n2,3); psqc1217Win(n1,n2,1); /* s1 heads the combined group of three before the tie game */
+  const st=standingsNow(); ok(st[0].tid===s1,'합산 순서 남부 1위가 먼저');
+  G.day=G.cal.end+1; G.ps=null; seasonEnd(); ok(G.ps&&G.ps.cur&&G.ps.cur.regularTie&&G.ps.cur.regularTie.place===1,'북부 1위 결정전');
+  let k=0; while(G.ps&&!G.ps.lg2&&k++<6){ G.day++; G.stops=[]; G.live=null; G.res=null; psDay(G.day); }
+  const P=G.ps, w=P.tbRes[0].w, rw=P.order.find(o=>o.tid===w);
+  ok(P.lg2&&rw.w===73&&rw.l===72,'결정전 승자 기록 '+(rw&&[rw.w,rw.l]));
+  P.res.cs2=[w,N[2],3,1]; const ks=psLg2Next(P,'cs2b',[s1,S[2],3,1]);
+  ok(ks[0]==='ks'&&ks[1]===w&&ks[2]===s1,'한국시리즈 홈 '+ks);
+  for(const t of [w,s1])P.order.find(o=>o.tid===t).w=72; const P2={order:[{tid:s1,w:72,l:72},{tid:w,w:72,l:72}]};
+  ok(psKsPair(P2,w,s1)[1]===s1,'같은 승률은 상대 전적(남부 1위 3승)');
+});
+T('[12-17 가을야구 QC] 5. 한국시리즈 직후 최종 순위: 양대 리그 클라이맥스 1단계 탈락 팀도 결과가 나온다',()=>{
+  const [N,S]=psqc1217Lg2(), y=G.year, F=eval(__lgHelpers1217());
+  const st=standingsNow(); G.ps={y,lg2:1,lgN:[lg2Name(0),lg2Name(1)],seedsL:[N.slice(0,3),S.slice(0,3)],seeds:[N[0],S[0],N[1],S[1],N[2],S[2]],order:st,done:true,champ:N[0],runner:S[0],
+    res:{cs1:[N[1],N[2],2,0],cs1b:[S[2],S[1],2,1],cs2:[N[0],N[1],3,0],cs2b:[S[0],S[2],3,1],ks:[N[0],S[0],4,2]}};
+  G.last=G.last&&G.last.y>=y?null:G.last;
+  const src=F.finalStandSrc(); ok(src&&src.cur,'올해 최종 순위');
+  const rows=F.finalStandRows(src), r=t=>rows.find(x=>x.tid===t).res;
+  ok(r(N[2])===lg2Name(0)+' 클라이맥스 1단계 진출'&&r(S[1])===lg2Name(1)+' 클라이맥스 1단계 진출','1단계 탈락 '+[r(N[2]),r(S[1])]);
+  ok(r(N[1])===lg2Name(0)+' 클라이맥스 최종 진출'&&r(N[0])==='한국시리즈 우승'&&r(N[4])==='','최종·우승·탈락 '+[r(N[1]),r(N[0]),r(N[4])]);
+});
 globalThis.__hc1217=mm=>eval('(()=>{const matchMedia=()=>({matches:'+(!!mm)+'});'+__w1202Src('src/ui/draft/55_fd_eval.js',['fdHideNow'])+__w1202Src('src/ui/components/24_cards.js',['hideOvr','leagueRatingsPublic','leagueCurrentReport'])+__w1202Src('src/ui/players/09_player_detail.js',['reportDerived','reportPlayerView','reportPitchProfile'])+__src1122('src/ui/components/53b_hover_card.js')+';return {hcardData,hcardHtml,hcardFor,HC_STAT,lcr:leagueCurrentReport};})()');
 T('[12-17 미니 프로필] 1 우리 선수 카드는 실제 능력(종합·컨택·파워·선구안·스피드·수비)과 타자 기록 칸, 본 난수 그대로',()=>{ fresh(); const rng=__rngCalls(); const U=__hc1217(true);
   const p=playersOf(G.user).find(q=>!q.isP&&!q.prospect&&!q.foreign); ok(p,'우리 야수 준비'); const rp=U.lcr(p), d=U.hcardData(p);
