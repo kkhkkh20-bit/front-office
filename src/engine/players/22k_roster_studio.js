@@ -192,7 +192,7 @@ function rsMarkOrigin(book){
 function rsVisitImages(book,visit){
   const league=rsLeagueLogo(book);
   if(league)visit(league,1);
-  for(const [sheet,column] of [['구단','로고'],['구단','구단주 사진'],['구단','구장 전경'],['선수','사진'],['스태프','사진'],['해외선수','사진']]){
+  for(const [sheet,column] of [['구단','로고'],['구단','구단주 사진'],['구단','구장 전경'],['선수','사진'],['스태프','사진'],['해외선수','사진'],['해외구단','로고']]){
     const rows=book[sheet], c=rows?.[0]?.indexOf(column)??-1;
     if(c>=0)for(const row of rows.slice(1))visit(row,c);
   }
