@@ -32,6 +32,7 @@ Object.assign(A,{
     if(!['broadcast','hitter','plate','wide','park'].includes(v))return;
     try{localStorage.setItem('fo_pitch_view',v);}catch(e){}
     if(c3DActive())Match3D.pitchView?.(v);
+    if(typeof cPitchRefresh==='function')cPitchRefresh(); /* the zone panel follows the lens side (cafe 12-17) */
     for(const btn of document.querySelectorAll('.cs-lens button'))btn.setAttribute('aria-pressed',String(btn.dataset.v===v));
   },
   castMgr(){const open=!castPref('mgr');try{localStorage.setItem('fo-cast-mgr',open?'1':'0');}catch(e){}const d=document.querySelector('.match-dashboard');if(d)d.dataset.mgr=open?'open':'closed';const b=document.querySelector('.cs-mgr-h');if(b){b.setAttribute('aria-expanded',String(open));b.textContent='감독 운영 '+(open?'▾':'▴');}},
