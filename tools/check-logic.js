@@ -43745,6 +43745,34 @@ T('[12-17 모바일 3D] 휴대폰은 화면 배율 1.5·텍스처 512px·그림�
   ok(!/\\bG\\./.test(s.replace(/\\/\\*[\\s\\S]*?\\*\\//g,'')),'3D 중계는 게임 상태(G)를 읽거나 바꾸지 않음');
 });
 T('[12-17 입부 바로가기] 1월 2일 입부 테스트 메일에 영입 화면 버튼이 붙는다. 주 난수 없음',()=>{ fresh(); schList(); resignGM(); const n=hsDirOpenings()[0]; ok(hsDirTake(n)==='','부임'); const Y=G.year, r0=__rngCalls(); G.day=dnum(Y,1,2); hsfDaily(dobj(G.day)); const m=G.mail.find(x=>x.subj.includes('입부 테스트')); ok(m&&(m.acts||[]).some(a=>a.a==='hsdGo'&&a.v==='rec'),'메일 버튼 '+JSON.stringify(m&&m.acts)); ok(__rngCalls()===r0,'주 난수'); });
+T('[12-17 육성 QC] 1 투수→타자 전향 때 투수 시절 제구 집중 지시는 사라지고(반대도 같다) 코치진 계획으로 돌아가며, 훈련 화면은 옛 지시를 건너뛰고, 불러오기 정리는 멱등·주 난수 없음',()=>{ fresh(); const p=domestic(G.user).find(q=>q.isP&&!q.foreign&&q.age<=30&&!(q.joinY>G.year)&&!milServing(q)); ok(p,'준비 실패'); TW1127(p,{m:'one'});
+  ok(/제구/.test(trnSet(p.id,'ctl')||'')&&G.trn[p.id]&&G.trn[p.id].f==='ctl','준비 실패: 제구 지시'); p.trD={y:G.year,f:'ctl',s:1,by:{ctl:1}};
+  twSwap(p); ok(!p.isP,'준비 실패: 타자 전향'); ok(!(G.trn&&G.trn[p.id]),'타자가 된 뒤에도 투수 제구 지시가 남음 '+JSON.stringify(G.trn&&G.trn[p.id])); ok(!p.trD,'투수 시절 집중 훈련 비용이 타자 능력에 남음'); ok(TRN.B[trnPlan(p)],'코치진 계획으로 돌아가지 않음 '+trnPlan(p));
+  ok(/장타/.test(trnSet(p.id,'pow')||''),'준비 실패: 장타 지시'); twSwap(p); ok(p.isP&&!(G.trn&&G.trn[p.id]),'투수로 돌아가도 타자 지시가 남음');
+  /* an old save already in the broken state: the screen and the weekly plan skip it, the load sweep drops it */
+  twSwap(p); G.trn[p.id]={f:'ctl',by:'gm',tid:G.user,since:G.day,y:G.year,base:{stf:50,ctl:50,sta:50},snap:trnSnap(p),aw:3}; p.trnF='ctl';
+  let threw=''; try{ if(typeof trnCard==='function')trnCard(p); if(typeof trnListBody==='function')trnListBody(); }catch(e){ threw=String(e&&e.message||e); } ok(!threw,'훈련 화면 오류: '+threw);
+  ok(trnObs(p)===null&&TRN.B[trnPlan(p)],'옛 지시를 읽음 '+trnPlan(p)); const r0=__rngState(), c0=__rngCalls(); migrateDraft(); ok(!G.trn[p.id]&&p.trnF!=='ctl','불러오기에서 옛 지시가 정리되지 않음');
+  const j=JSON.stringify(G.trn); migrateDraft(); ok(JSON.stringify(G.trn)===j&&__rngState()===r0&&__rngCalls()===c0,'정리가 멱등 아님 또는 주 난수 사용'); });
+T('[12-17 육성 QC] 2 한국시리즈 도중에는 육성 탭의 2군 선발 수업 요청이 1군 선수를 말소하지 않는다(엔트리 잠금과 같은 규칙, 주 난수 없음)',()=>{ const s=ps547_setup(); G.entryY=G.year; ok(entryOn(),'준비 실패: 엔트리 운영');
+  const p=playersOf(G.user).find(q=>q.isP&&q.e1&&!q.foreign&&!(q.joinY>G.year)); ok(p,'준비 실패: 1군 투수'); p.age=24; delete (G.prole||{})[p.id]; delete (G.proleNo||{})[p.id]; const dd=p.downDay;
+  s.gi=1; ok(psEntryOpen(G.user)===false,'준비 실패: 시리즈 잠금'); const c0=__rngCalls(); const r=proleSet(p.id,'sp2');
+  ok(p.e1&&p.downDay===dd,'시리즈 도중 1군에서 말소됨 '+r); ok(!(G.prole&&G.prole[p.id]),'요청이 기록됨'); ok(/엔트리/.test(r)&&/도중/.test(r),'잠금 안내 없음: '+r); ok(__rngCalls()===c0,'주 난수 사용'); });
+T('[12-17 육성 QC] 3 특별 훈련 자동 승인 때 대표팀 차출·연수·연봉 미계약이면 진행하지 않는다(우리·AI 같은 판정, 주 난수 없음)',()=>{ fresh(); const ps=domestic(G.user).filter(q=>!q.isP&&!q.foreign).slice(0,4); ok(ps.length===4,'준비 실패'); G.tpReq=[];
+  const mk=(p,i)=>{ delete p.xtr; delete p.xtrD; p.injOut=0; p.hold=false; const q={id:'qc'+i,tid:G.user,pid:p.id,k:'bat',d:G.day-5,exp:G.day-1,st:'open',t:'검수'}; G.tpReq.push(q); return q; };
+  const [a,b,c,d]=ps, qa=mk(a,0), qb=mk(b,1), qc=mk(c,2), qd=mk(d,3); a.ntAway=G.day+10; a.ntFrom=G.day-1; G.ovs=[{pid:b.id,prog:'abl',go:true}]; c.hold=true;
+  ok(isAway(a)&&ovsAbroad(b),'준비 실패: 차출·연수'); const c0=__rngCalls(); tpDaily(); ok(__rngCalls()===c0,'주 난수 사용');
+  for(const [p,q,w] of [[a,qa,'차출'],[b,qb,'연수'],[c,qc,'미계약']])ok(q.st==='void'&&!p.xtr&&!p.xtrD,w+' 선수가 특별 훈련을 함 '+q.st);
+  ok(qd.st==='auto'&&d.xtr,'정상 선수 자동 승인 안 됨 '+qd.st); tpReqApply(a,'bat'); ok(!a.xtr,'AI 바로 진행 경로가 차출 선수에게 적용'); ok(tpReqAwayWhy(a)&&!tpReqAwayWhy(d),'후보 판정 다름'); });
+T('[12-17 육성 QC] 4 훈련을 거부한 주에는 포지션 전환 훈련 숙련이 오르지 않는다(집중 훈련과 같은 거부 판정)',()=>{ fresh(); const p=domestic(G.user).find(q=>!q.isP&&!q.foreign&&q.pos!=='1B'&&!(q.joinY>G.year)&&!milServing(q)); ok(p,'준비 실패');
+  p.age=23; p.injOut=0; p.hold=false; delete p.ntAway; delete p.use; delete p.fuse; if(p.pexp)delete p.pexp['1B']; p.pconv={pos:'1B',d:G.day}; p.boy=G.day+5; const per0=period; let e0,e1,e2;
+  try{ period=()=>'season'; e0=posExp(p,'1B'); posWeek(); e1=posExp(p,'1B'); p.boy=0; posWeek(); e2=posExp(p,'1B'); }finally{ period=per0; }
+  ok(e1===e0,'훈련 거부 주에 전환 숙련 상승 '+e0+' → '+e1); ok(e2>e1,'준비 실패: 정상 주에도 안 오름 '+e1+' → '+e2); });
+T('[12-17 육성 QC] 5 같은 해 전 구단으로 돌아와도 그사이 재계약(새 영입 회차)한 선수에게 옛 훈련 강도 지시가 되살아나지 않는다',()=>{ fresh(); const old=G.user; const ps=domestic(old).filter(q=>!q.foreign&&!q.prospect&&!(q.joinY>G.year)&&!milServing(q)&&!isAway(q)&&!q.hold).slice(0,2); ok(ps.length===2,'준비 실패'); const [p,q]=ps;
+  for(const x of ps)if(!x.acq)x.acq={tid:old,k:'draft',y:G.year-3,d:1,n:0}; ok(/건의/.test(trnISet(p.id,3)||'')&&/건의/.test(trnISet(q.id,2)||''),'준비 실패: 강도 건의');
+  const nt=G.teams.find(t=>t.id!==old); G.gmSince=G.year; switchTeam(nt.id); ok(G.user===nt.id,'준비 실패: 이직'); ok(G.trnT[old]&&G.trnT[old].I[p.id]===3,'준비 실패: 보관');
+  p.acq={tid:old,k:'FA',y:G.year,d:G.day,n:(G.acqSeq=(G.acqSeq||0)+1)}; G.gmSince=G.year; switchTeam(old); ok(G.user===old,'준비 실패: 복귀');
+  ok(trnICommand(p)==null&&trnI(p)!==3,'재계약한 선수에게 옛 아주 강하게 지시가 되살아남'); ok(trnICommand(q)===2,'재계약하지 않은 선수의 지시를 잃음 '+trnICommand(q)); });
 T('[12-17 코치 연수] 보직 변경 제안의 강조 목록은 그 보직 지도·육성 계산에 쓰는 능력과 같다',()=>{ fresh();
   const hiKeys=eval(__w1202Src('src/ui/staff/34_staff.js',['coachRoleHiKeys'])+';coachRoleHiKeys');
   const c0=Object.values(G.coach[G.user]).find(Boolean); ok(c0,'코치 준비');
