@@ -3,7 +3,7 @@ function faCompBase(p){ return p.salCompCap&&p.salCompCap.y===G.year?Math.min(p.
 const FA_SIGN_RETRY=new WeakMap();
 /* FA contract bookkeeping shared by the FA market (faSignRun) and unsigned-FA contracts (signFree with p.faLeft, review 12-05 #67/#68): FA contract flag, years,
    FA count and last FA year (requalification), and the external-FA count of this winter's market. No RNG */
-function faContractBook(p,years){ p.yrs=years; p.cyrs=years; p.faC=true; p.ext=false; p.faN=faPriorN(p)+1; p.lastFA=stoveY(); delete p.faRq; }
+function faContractBook(p,years){ p.yrs=years; p.cyrs=years; p.faC=true; p.ext=false; p.faN=faPriorN(p)+1; p.lastFA=stoveY(); delete p.faRq; if(!WORLD_BUILD&&p.team!=null)p.faT={t:p.team,y:stoveY()}; else delete p.faT; } /* faT: the club that signed him and the winter (16b tradeFaceNewFA); not written while the world is built (start world unchanged) */
 function faOutAdd(tid){ if(G.fa){ G.fa.outN=G.fa.outN||{}; G.fa.outN[tid]=(G.fa.outN[tid]||0)+1; } }
 function faSign(p,offers,meeting,force){if(!p||!G.fa||!(G.fa.pool||[]).includes(p.id))return;const C=_faPC,game=G,source=FO_RNG,signature=JSON.stringify([G.day,offers,meeting?.length?meeting:null,force||null]),book=FA_SIGN_RETRY.get(game)||new Map(),prior=book.get(p.id),values=prior&&prior.market===G.fa&&prior.source===source&&prior.signature===signature?prior.values.slice():[],undo=faSigningUndo(p,offers,meeting,force);let i=0;_faPC=null;
   FO_RNG=()=>{if(i<values.length)return values[i++];const v=(source||FO_RNG0)();values.push(v);i++;return v;};

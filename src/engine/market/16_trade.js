@@ -518,6 +518,7 @@ function evalTrade0(tid,give,get,cash,pk,actorTid,relOv){ const actor=actorTid??
   /* 친분·관심·매물 할인은 비슷한 거래를 기울게 할 뿐이다: 내주는 가치의 10%를 넘게 손해 보는 거래는 하지 않는다(매물로 내놓은 선수는 예외).
      예전에는 친분이 높으면 손해 폭이 2~3을 넘어도 받아 줘서, 백업끼리 바꾸는 작은 거래를 여러 번 하면 공짜로 전력이 올라갔다 */
   if(plainV>0)need=bench?Math.max(need,plainV*(mid?TR_TUNE.midMargin:TR_BENCH.margin),mid?TR_TUNE.midMin:TR_BENCH.min):Math.max(need,plainV*.03); /* 공략 방지: 매물이 아니면 내주는 값의 3%(비주전 거래는 1.5%, 그래도 최소 0.15)는 더 받아야 한다(예전 -10%까지 손해 감수) */
+  if(tid!==actor){ let fv=0, fl=0; for(const id of get){ const q=P(id), lv=tradeFaceLv(q,tid); if(!lv)continue; fl=Math.max(fl,lv); fv+=Math.max(1.5,seasonWorth(projO(q,0)+seenDelta(t,q)))*(lv>=2?.5:.25); } if(fv>0){ need+=fv; parts.face=fl; parts.faceV=fv; } } /* 12-17: fan/club-image cost of sending away a big FA signing of the last two winters or a fan favourite (16b tradeFaceLv; the same backlash hits the club when the trade happens, 29f). After the listing/margin rules: a block listing does not waive it */
   const pkLim=pkDealWhy(pk), pkGate=pkLim||(tid!==actor?pkGateWhy(t,pk.get,give):''); if(pkGate)parts.pkGate=true; /* cafe 12-12: 장수 한도(pkLim)와 상위 순번 관문을 화면에서 구분한다 */ /* 상위 5순번 지명권 관문: 값 비교 전에(소유자 11-18, 96_pick_trade) */
   const gain=inV-outV; const ok=!pkGate&&gain>=need&&!(domX&&domX.refuse)&&!(capT&&capT.hard)&&!parts.rivNo; /* 견제 집계는 실제 제출한 제안에만 남긴다(tradeEvalLog). */
   return {gain,need,ok,theirN,theirN0:base.n,theirPay,capT,inV,outV,hit,cashV,cashCap,cashFull,cashUse,parts,...(domX?{dom:domX}:{}),...(pkGate?{pkGate}:{}),...(pkLim?{pkLim:true}:{})};
@@ -605,7 +606,7 @@ function proposeTrade(tid,give,get,cash,pk,opt){ { const w=proRoleWhy(); if(w)re
    웃돈은 실제로 붙은 값으로 보여 준다: 독주 견제·반복 거래는 내주는 값이 1.5보다 작아도 1.5를 기준으로 붙어서, 비율(+8%)만 보이면 값 0.4짜리 백업에 실제로는 30% 넘게 붙는 걸 알 수 없었다(피드백 11-18 2차).
    현금이 한도(내주는 값의 22%, 최소 1.5 기준)를 넘었으면 얼마부터는 더 얹어도 그대로인지 알려 준다(30억을 붙여도 안 움직였다) */
 function tradeGapNote(e){ if(!e||!Number.isFinite(e.inV)||!Number.isFinite(e.outV))return ''; if(e.parts&&e.parts.rivNo)return '라이벌 구단이라 주전급이 오가지 않는 작은 거래는 하지 않습니다.'; const P=e.parts||{}, s=[], pc=x=>Math.max(1,Math.round(x*100)), vf=x=>x<1?x.toFixed(2):x.toFixed(1);
-  if(P.dom>=.005)s.push(P.domV>0?`독주 견제 +${vf(P.domV)}`:`독주 견제 +${pc(P.dom)}%`); if(P.rep>=.005)s.push(P.repV>0?`반복 거래 +${vf(P.repV)}`:`반복 거래 +${pc(P.rep)}%`); if(P.core)s.push('핵심 선수 +20%'); if(P.sub)s.push('주전 대체 요구'); if(P.rivV>0)s.push(`라이벌 구단 +${vf(P.rivV)}`);
+  if(P.dom>=.005)s.push(P.domV>0?`독주 견제 +${vf(P.domV)}`:`독주 견제 +${pc(P.dom)}%`); if(P.rep>=.005)s.push(P.repV>0?`반복 거래 +${vf(P.repV)}`:`반복 거래 +${pc(P.rep)}%`); if(P.core)s.push('핵심 선수 +20%'); if(P.sub)s.push('주전 대체 요구'); if(P.rivV>0)s.push(`라이벌 구단 +${vf(P.rivV)}`); if(P.faceV>0)s.push(`팬 반발 +${vf(P.faceV)}`);
   const cs=e.cashFull?` 현금은 이 거래에서 ${money(Math.max(10,e.cashUse||0))}어치(값 ${vf(e.cashCap)})까지만 칩니다. 더 얹어도 달라지지 않으니 선수를 바꾸거나 더해 주세요.`:'';
   const rq=Math.max(0,e.outV+e.need), dg=rq.toFixed(1)===e.inV.toFixed(1)?2:1; /* 반올림하면 같아 보이는데 거절이면 한 자리 더(1.1 대 1.1로 보여 '거의 됐다'고 오해) */
   const fill=rq>0?Math.round(clamp(e.inV/rq,0,1)*100):100, tip=fill<30?'주전급 선수가 들어가야 합니다':fill<70?'백업급 선수나 상위 지명권을 더해 주세요':'유망주나 하위 지명권을 조금 더 얹으면 됩니다'; /* Codex review 12-02: raw values read as internal numbers; lead with how far off and what to add */

@@ -116,25 +116,29 @@ function faLegPlace(p,o,day,rz){
 /* Fan backlash (owner 12-16): a club that trades or releases its own legend (big) or a protected franchise player
    (tradeClubProtected, small) loses fan mood, press tone, popularity (attendance) and owner trust. Same rule for every
    club (AI clubs normally never do it). Deterministic, no RNG, off during world build. Called from mvLog (50_moves). */
-const LEG_BL={2:{fan:6,press:4,pop:.02,tr:3},1:{fan:2,press:1,pop:.005,tr:1}};
-function legBlLv(p,tid){
-  if(!p||tid==null||p.foreign||WORLD_BUILD)return 0;
-  if(clubLegend(p,tid))return 2;
+/* 12-17: also level 1 for a club's "face" player (16b tradeFaceLv: a big FA signing of the last two winters, or a fan favourite), lighter (LEG_BL.f:
+   fan mood, press, owner trust, no attendance). evalTrade prices the same cost before any club agrees (16_trade parts.face). */
+const LEG_BL={2:{fan:6,press:4,pop:.02,tr:3},1:{fan:2,press:1,pop:.005,tr:1},f:{fan:2,press:1,pop:0,tr:1}};
+/* level and kind as seen by club tid ('leg' | 'prot' | 'face') */
+function legBlOf(p,tid){
+  if(!p||tid==null||p.foreign||WORLD_BUILD)return {lv:0};
+  if(clubLegend(p,tid))return {lv:2,k:'leg'};
   const t0=p.team, had='listed' in p, l0=p.listed;
-  try{ p.team=tid; p.listed=false; return tradeClubProtected0(p)?1:0; }
+  try{ p.team=tid; p.listed=false; return tradeClubProtected0(p)?{lv:1,k:'prot'}:tradeFaceLv(p,tid)?{lv:1,k:'face'}:{lv:0}; }
   finally{ p.team=t0; if(had)p.listed=l0; else delete p.listed; }
 }
+function legBlLv(p,tid){ return legBlOf(p,tid).lv; }
 function legBlWord(lv){ return lv>=2?'크게':lv===1?'조금':''; }
 /* the confirm-window line for players we would send away */
 function legBlLine(ids,tid=G.user){ let lv=0; for(const id of ids||[])lv=Math.max(lv,legBlLv(G.players[id],tid)); return lv?`팬 반발 예상: ${legBlWord(lv)}`:''; }
 function legBacklash(p,tid,kind){
-  const lv=legBlLv(p,tid); if(!lv)return 0; const E=LEG_BL[lv], t=team(tid); if(!t)return 0;
+  const B=legBlOf(p,tid), lv=B.lv; if(!lv)return 0; const face=B.k==='face', E=face?LEG_BL.f:LEG_BL[lv], t=team(tid); if(!t)return 0;
   const pr=fanAwayPr(tid,(G.clubT||{})[tid]); pr.fan=clamp((pr.fan??55)-E.fan,0,100); pr.press=clamp((pr.press??50)-E.press,0,100);
   if(Number.isFinite(t.pop))t.pop=Math.min(t.pop,Math.max(.4,t.pop-E.pop));
   trustUp(t,-E.tr,'leg');
-  const who=lv>=2?'레전드':'프랜차이즈 선수', act=/^방출/.test(kind)?'방출':'트레이드';
+  const who=lv>=2?'레전드':face?'간판 선수':'프랜차이즈 선수', act=/^방출/.test(kind)?'방출':'트레이드';
   const title=`${tshort(tid)}, ${who} ${p.name} ${act}에 팬들 반발`;
-  if(tid===G.user)news('팬',title,`${tname(tid)}이(가) ${who} ${p.name}을(를) ${act === '방출'?'방출했습니다':'트레이드로 보냈습니다'}. 팬 커뮤니티에는 구단의 상징을 내줬다는 성토가 쏟아지고, 구단주도 불편한 기색입니다. 팬 여론·관중·언론 논조·구단주 신뢰가 ${legBlWord(lv)} 떨어집니다.`,lv>=2?-3:-1,{ref:p.id,tid});
+  if(tid===G.user)news('팬',title,`${tname(tid)}이(가) ${who} ${p.name}을(를) ${act === '방출'?'방출했습니다':'트레이드로 보냈습니다'}. ${face?'큰돈을 들여 데려왔거나 팬들이 아끼던 선수를 내줬다는 아쉬움이 나오고, 구단주도 불편한 기색입니다. 팬 여론·언론 논조·구단주 신뢰가 조금 떨어집니다.':`팬 커뮤니티에는 구단의 상징을 내줬다는 성토가 쏟아지고, 구단주도 불편한 기색입니다. 팬 여론·관중·언론 논조·구단주 신뢰가 ${legBlWord(lv)} 떨어집니다.`}`,lv>=2?-3:-1,{ref:p.id,tid});
   else wire('팬',title,{ref:p.id,tid});
   return lv;
 }
