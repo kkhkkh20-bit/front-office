@@ -44801,6 +44801,7 @@ T('[12-18 은퇴 QC] 4. 엑셀 기록이 그해 1군 성적을 대체해도 역�
 T('[12-18 은퇴 QC] 5. 은퇴 이도류 카드: 포스트시즌·수비 탭에서는 아래 정규시즌 타격표를 숨긴다',()=>{ fresh(); const Y=G.year, U=G.user;
   const a={id:990183,name:'은퇴이도류2',isP:true,pos:'선발',age:35,y:Y,t:U,why:'',rows:[{y:Y-2,t:U,g:20,outs:300,h:90,bb:30,so:110,er:40,r:44}],tw:{isP:false,rows:[{y:Y-2,t:U,g:10,pa:33,ab:30,h:8,hr:1,bb:3,so:7}]}};
   const ui=eval((s=>s.slice(0,s.lastIndexOf(';({UI')))(__retRec1216Src())+';function seasonStatsBlock(){ return "<MAIN>"; } function optRow(k,v,L){ return L.map(x=>x[1]).join("|"); };({UI,archRecBlock})');
+T('[12-18 은퇴 QC] 6. 명예의 전당이 비어 있을 때 안내의 세이브·홀드 기준이 숫자로 나온다($ 기호 그대로 노출 없음)',()=>{ const src=__p2s1203('src/ui/career/27_history.js','hv.bar+hofWatchView()','아직 헌액자가 없습니다'); ok(src.endsWith(String.fromCharCode(96)+'<p class="small muted">'),'빈 명예의 전당 안내가 템플릿 문자열이 아님'); });
   ui.UI.cSea='reg'; ok(ui.archRecBlock(a).includes('타격 기록(이도류)'),'준비: 정규시즌에는 타격표'); ui.UI.cSea='ps'; ok(!ui.archRecBlock(a).includes('타격 기록(이도류)'),'포스트시즌 탭에 정규시즌 타격표가 남음'); ui.UI.cSea='fd'; ok(!ui.archRecBlock(a).includes('타격 기록(이도류)'),'수비 탭에 정규시즌 타격표가 남음'); });
 /* 12-17 스카우트 NaN (cafe 재밌게하는중): an unscouted ('?') overseas recruit signed with 체력 NaN; old saves had G.ovr lifted twice (all 80 = shown 96) */
 const SN1217_CORE=p=>(p.isP?['stf','ctl','sta']:['con','pow','eye','spd','def','vit']);
