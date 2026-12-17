@@ -17,7 +17,7 @@
 
 ## posting-clause-1217-ready
 
-- 61p: no posting demand with 2+ contract seasons left unless clause p.postC is open; ext table row; AI aiPostClauseN. Test `12-17 포스팅 특약`.
+- 61p: no posting demand with 2+ contract seasons left unless clause p.postC is open; ext table row; AI aiPostClauseN. Test `12-17 포스팅 특약`. Merged main 14487c2b; seed 33 opening differs (AI clause premium, RNG count equal).
 
 ## legend-league-1216-ready
 
