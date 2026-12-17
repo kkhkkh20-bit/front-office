@@ -4,12 +4,12 @@ const rseTopTab=t=>rseWorldTab(t)?'w':t;
 function rseWorldBar(s){
   const add=s.tab==='x'?'해외 선수 추가':'기록 추가', n=Object.values(s.sel).filter(Boolean).length;
   const hint={
-    w:'구단명만 고치면 순위표와 선수 소속에 함께 표시됩니다. 미국 1부와 트리플A의 번호가 같으면 모구단과 산하 구단입니다.',
+    w:'구단명·약칭·별칭·구장명과 로고 색·그림을 고치면 순위표·구단 화면·해외 구단 교류에 함께 표시됩니다. 빈칸은 지금 값 그대로입니다. 미국 1부와 트리플A의 번호가 같으면 모구단과 산하 구단입니다.',
     x:s.groups?.x==='contract'?'이전 구단이 있으면 진출 구분을 선택하세요. 포스팅은 원소속 구단이 보류권을 갖습니다. 해외 FA는 원소속과 먼저 협상하고 결렬되면 다른 구단도 계약할 수 있습니다.':'리그와 구단을 고르고, 산하 팀이라면 시작 등급을 지정하세요. AA 이하는 소속만 표시합니다. 현재 능력은 능력 탭에서 조정할 수 있습니다.',
     z:'선수 이름·생년월일로 연결합니다. 시작 시즌 이전 기록을 구단·등급별로 한 줄씩 적으세요. 투수는 1이닝이 아웃 3개입니다.'
   }[s.tab];
   return `<div class="row rse-bar">
-    <div class="seg itabs" aria-label="해외 편집">${[['w','구단명'],['x','선수'],['z','시즌 기록']].map(([k,l])=>`<button data-a="rseTab" data-v="${k}" aria-pressed="${s.tab===k}" class="${s.tab===k?'on':''}">${l}</button>`).join('')}</div>
+    <div class="seg itabs" aria-label="해외 편집">${[['w','구단'],['x','선수'],['z','시즌 기록']].map(([k,l])=>`<button data-a="rseTab" data-v="${k}" aria-pressed="${s.tab===k}" class="${s.tab===k?'on':''}">${l}</button>`).join('')}</div>
     <input data-rse-f="q" value="${esc(s.q)}" placeholder="구단·선수 찾기" aria-label="해외 표에서 찾기" autocomplete="off">
     ${s.tab==='w'?'':`<span class="rse-bulk"><button class="btn small" data-a="rseAdd">${add}</button><button class="btn small" data-a="rseDel"${n?'':' disabled'}>선택 삭제</button></span>`}
     </div><p class="small muted rse-hint">${hint}</p>`;
@@ -95,7 +95,7 @@ function rseWorldLink(s,row,change){
 }
 
 function rsWorldSummary(p){
-  const parts=[['이도류',p.twoWay,'명'],['겸업',p.two,'명'],['구장 전경',p.parkN,'곳'],['구단 연혁',p.storyN,'건'],['구단 인물',p.iconN,'명'],['영구결번',p.retiredN,'개'],['해외 구단',p.aliasN,'곳'],['해외 선수',p.abroadN,'명'],['해외 기록',p.abroadStats,'건'],['지명·입단',p.picks,'명'],['지명 기반 잠재력',p.pickPot,'명'],['지명이력',p.pastN,'건'],['수비 기록',p.fieldN,'건'],['수상',p.medalN,'건'],['메이저 선호도',p.mlbCount,'명'],['감독 후보',p.candidates,'명'],['성격 기본값',p.mindN,'명']];
+  const parts=[['이도류',p.twoWay,'명'],['겸업',p.two,'명'],['구장 전경',p.parkN,'곳'],['구단 연혁',p.storyN,'건'],['구단 인물',p.iconN,'명'],['영구결번',p.retiredN,'개'],['해외 구단',p.aliasN,'곳'],['해외 구단 로고',p.ovLogoN,'곳'],['해외 선수',p.abroadN,'명'],['해외 기록',p.abroadStats,'건'],['지명·입단',p.picks,'명'],['지명 기반 잠재력',p.pickPot,'명'],['지명이력',p.pastN,'건'],['수비 기록',p.fieldN,'건'],['수상',p.medalN,'건'],['메이저 선호도',p.mlbCount,'명'],['감독 후보',p.candidates,'명'],['성격 기본값',p.mindN,'명']];
   const labels=parts.filter(([,n])=>n>0).map(([label,n,unit])=>label+' <b>'+n+'</b>'+unit);
   return labels.length?'<p class="small rs-bulk">'+labels.join(' · ')+'</p>':'';
 }
