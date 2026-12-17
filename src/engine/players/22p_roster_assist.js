@@ -5,7 +5,7 @@ const RS_AI_TASKS=[
   ['records','시즌·통산 기록만 채우기'],['tenure','현 구단 1군 시즌만 채우기'],
   ['status','등록·병역만 채우기'],['league','구단·지난 시즌 성적 넣기']
 ];
-const RS_AI_BIO=['포지션','투타','등번호','키','몸무게','출신 학교','학력','연봉','외국인','국적'];
+const RS_AI_BIO=['포지션','투타','등번호','키','몸무게','출신 학교','고향','학력','연봉','외국인','국적'];
 function rsAiFields(task,rosterOnly=false){
   if(task==='league')return Object.keys(RS_AI_LEAGUE);
   const partial=rsInPartialFields(task);
