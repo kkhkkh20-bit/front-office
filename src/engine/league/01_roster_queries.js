@@ -109,6 +109,14 @@ function ownedOf(tid,d=G.day){
 const domPayOf=tid=>ownedOf(tid).filter(p=>!p.foreign);
 /* 다음 시즌(s) 상한 전망: 그 시즌 정규시즌에 연봉을 받는 선수만(시즌 전체 복무·시즌 뒤 전역은 빼고, 개막 전 전역은 넣는다, 검수 11-09zk) */
 const milCapOut=(p,s)=>payFrac(p,s)<=0;
+/* cafe 12-17 (78원): military service suspends the contract. The club pays nothing (payYear prorates by payFrac) and the salary is out of the cap
+   (ownedOf/domPayOf/capPay skip him in season; winter projections skip a season he serves in full). Screens read these so the player sheet,
+   salary table and team share say what the cap total does. Same for every club. Read only, no RNG */
+const milPayOff=p=>!!p&&!p.foreign&&p.team!=null&&milServing(p);
+function milCapOutNow(p){ if(!p||p.foreign||p.team==null)return false; const s=sponSeason(); return preSeason(s)?milCapOut(p,s):milServing(p); } /* the same pool capInfo uses */
+function milCapTxt(p){ const out=milCapOutNow(p), off=milPayOff(p); if(!out&&!off)return ''; const m=milPeriod(p), end=m?dmdY(m.until):'';
+  if(!off)return `${sponSeason()}시즌 군 복무로 제외`;
+  return out?`군 복무 중 제외 · 연봉 지급 정지${end?`(${end} 전역 뒤 다시 포함)`:''}`:`군 복무 중 연봉 지급 정지 · ${sponSeason()}시즌 상한 전망에는 포함(${end} 전역)`; }
 function domPayNext0(tid,s){
   const year=Math.max(s??G.year,G.year);
   return rosterFilter(tid,p=>!p.foreign&&!(p.joinY>year)&&!milCapOut(p,s));

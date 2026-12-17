@@ -148,7 +148,7 @@ function galClubPosts(tid,P){ const me=G.user, mine=tid===me, wk=Math.floor(G.da
       const a=String(big.a||'').replace(/^"|"$/g,'').slice(0,40); P.push(galMk({id:key,d:v.day+1,head:'뉴스',tid,hot:Math.abs(f)>=3,mood:f>0?'pos':f<0?'neg':'mix',title:`단장 인터뷰 "${a}${String(big.a||'').length>42?'…':''}" 어떻게 봄?`,body:`${v.outlet} ${v.rep} 기자 인터뷰(${IV_TOPIC[v.k]||'현안'}). ${v.ans.map(x=>x.a).join(' ')}`,w:galGonik(tid,'gmh'),
         cm:galCm(key,f>0?'gm':'newsNeg',f>0?'pos':f<0?'neg':'mix',{T},6,tid,[say('gmh','gm',{a},key),say('opt','gen',{},key)])})); } }
   /* 11) 순위표 짤(주 1회) */
-  if(seas){ const key='tbl'+tid+':'+wk; const tb=galStandTbl(tid); if(tb){ const rk=tb.ord.findIndex(x=>x.tid===tid)+1, ri=raceOn()?raceInfo(tid):null; P.push(galMk({id:key,d:wk*7+6,head:'짤',tid,mood:(ri&&ri.split?ri.in:rk<=5)?'pos':'neg',title:`이번 주 순위표 짤 (${T} ${ri&&ri.split?raceTxt(tid,rk):rk+'위'})`,tbl:tb.tbl,body:'',cm:galCm(key,rk<=3?'rankTop':rk<=6?'rankMid':'rankLow',rk<=5?'pos':'neg',{n:rk,T,t:T.slice(0,1),pos:''},5,tid)})); } }
+  if(seas){ const key='tbl'+tid+':'+wk; const tb=galStandTbl(tid); if(tb){ const rk=tb.ord.findIndex(x=>x.tid===tid)+1, ri=raceOn()?raceInfo(tid):null; P.push(galMk({id:key,d:Math.min(G.day,wk*7+6),head:'짤',tid,mood:(ri&&ri.split?ri.in:rk<=5)?'pos':'neg',title:`이번 주 순위표 짤 (${T} ${ri&&ri.split?raceTxt(tid,rk):rk+'위'})`,tbl:tb.tbl,body:'',cm:galCm(key,rk<=3?'rankTop':rk<=6?'rankMid':'rankLow',rk<=5?'pos':'neg',{n:rk,T,t:T.slice(0,1),pos:''},5,tid)})); } }
   /* 12) 잡담 · 질문 · 막글: 고닉 일상 글(하루 하나, 실제 다음 경기·순위만 인용) */
   if(seas){ const r=galRng('daily',tid,G.day), k=GAL_P[Math.floor(r()*GAL_P.length)][0], key='dly'+tid+':'+G.day, s=galStreak(tid);
     const title=galPick(r,s<=-2?['오늘 막글 (내일은 이긴다)','질문) 연패 끊는 법 아는 사람','탈갤 선언 (내일 또 옴)']:s>=2?['오늘 막글 ㅋㅋ 행복하다','질문) 연승 중엔 뭐 하고 놀아요','이 기세 언제까지 갈까']:['오늘 막글','질문) 다음 주 직관 어디 앉아야 함?','심심한데 레전드 경기 추천 좀','야구 없는 날 뭐 하냐']);
@@ -172,7 +172,7 @@ function galWire(P,tid,skipMine){ for(const w of (G.wire||[]).slice(0,80)){ cons
 /* 리그 갤러리 전용: 개인 타이틀 레이스(실제 기록), 순위표 짤, 우리 경기 불판 */
 function galLeaguePosts(P,mine){ const wk=Math.floor(G.day/7), seas=period()==='season';
   if(!mine)for(const g of (G.games||[]).slice(0,3)){ const b=galBul(G.user,g); if(b)P.push({...b,id:b.id+':lg'}); }
-  if(seas){ const tb=galStandTbl(); if(tb)P.push(galMk({id:'lgtbl'+wk,d:wk*7+6,head:'짤',tid:tb.ord[0].tid,mood:'mix',title:`${G.year} 순위표 ${dsh(wk*7+6)} 기준.jpg`,tbl:tb.tbl,body:'',cm:galCm('lgtbl'+wk,'rankMid','mix',{n:'',T:'',pos:''},6,null)}));
+  if(seas){ const tb=galStandTbl(); if(tb)P.push(galMk({id:'lgtbl'+wk,d:Math.min(G.day,wk*7+6),head:'짤',tid:tb.ord[0].tid,mood:'mix',title:`${G.year} 순위표 ${dsh(Math.min(G.day,wk*7+6))} 기준.jpg`,tbl:tb.tbl,body:'',cm:galCm('lgtbl'+wk,'rankMid','mix',{n:'',T:'',pos:''},6,null)}));
     const o=dobj(G.day); if(o.m>=6&&o.m<=9){ try{ const lg=typeof lg2DivOn==='function'&&lg2DivOn(G.year)?lg2Of(G.user):null, top=awRaceTop(G.year,'mvp',3,lg); if(top&&top.length){ const key='mvp'+wk, c=top[0]; P.push(galMk({id:key,d:wk*7+4,head:'분석',tid:c.t,ref:c.id,hot:true,mood:'mix',title:`${lg==null?'':lg2Name(lg)+' '}MVP 레이스 정리.txt (1위 ${c.name})`,w:galGonik(c.t,'ana'),body:top.map((x,i)=>awRaceLine(x,i)).join(' / '),
       tbl:[['순위','선수','구단','기록'],...top.map((x,i)=>[String(i+1),x.name,tshort(x.t),x.line])],cm:galCm(key,'awardB','pos',{p:c.name},6,c.t,top.slice(1).map(x=>galSay(x.t,'opt','hot',{p:x.name},key)))})); } }catch(e){} } }
   /* 시즌 예측: 리그 전체 분석러가 지난 순위로 */
@@ -183,9 +183,11 @@ let _galC=null; const GAL_MAX=400;
 function galKey(board){ return [G.year,G.day,G.user,G.unemp,board,((G.sea&&G.sea.tl&&G.sea.tl[0])||[]).length,(G.games||[]).length&&G.games[0].gid,(G.wire||[]).length&&G.wire[0].d+':'+G.wire[0].t,(G.lgTrades||[]).length,G.iv?G.iv.id+':'+!!G.iv.done:0,(G.trades||[]).length,(G.news||[]).length&&G.news[0].id,Math.round(G.pr?G.pr.fan:50)].join('|'); }
 function galBaseKey(base){ return base?base.length+':'+base.map(t=>[t.id,t.title,t.body,t.cm?.length].join(':')).join(','):'-'; }
 const GAL_CAT={경기:'잡담',트레이드:'뉴스',오피셜:'뉴스',감독:'뉴스',선수:'분석',기록:'정보',외국인:'뉴스',잡담:'잡담',기사:'뉴스',여론:'잡담',썰:'잡담'};
-function galPosts(board,base,before=Infinity){ if(board==null)return []; const desk=galDeskFeed(before), key=galKey(board)+'|'+before+'|'+galBaseKey(base); if(_galC&&_galC.G===G&&_galC.k.get(board)&&_galC.k.get(board).key===key&&_galC.k.get(board).desk===desk)return _galC.k.get(board).L;
+/* playersOf is memoized for the whole build (pure read; owner 12-17 issue posts read every roster) */
+function galPosts(board,base,before=Infinity){ return pofHold(()=>galPosts0(board,base,before)); }
+function galPosts0(board,base,before=Infinity){ if(board==null)return []; const desk=galDeskFeed(before), key=galKey(board)+'|'+before+'|'+galBaseKey(base); if(_galC&&_galC.G===G&&_galC.k.get(board)&&_galC.k.get(board).key===key&&_galC.k.get(board).desk===desk)return _galC.k.get(board).L;
   /* 리그 갤러리 = 전 구단 팬이 함께 쓰는 메인 보드(우리 구단 글 포함), 구단 갤러리 = 그 구단 글 + 그 구단 팬 뻘글 필터 (owner 12-08b) */
-  const mine=G.user!=null&&!G.unemp&&!!team(G.user), P=[]; try{ if(board==='lg'){ galLeaguePosts(P,mine); if(mine)galClubPosts(G.user,P); galWire(P,null,false); } else { const tid=+board; if(!team(tid))return []; galClubPosts(tid,P); galWire(P,tid,tid===G.user); }
+  const mine=G.user!=null&&!G.unemp&&!!team(G.user), P=[]; try{ if(board==='lg'){ galLeaguePosts(P,mine); if(mine)galClubPosts(G.user,P); galWire(P,null,false); } else { const tid=+board; if(!team(tid))return []; galClubPosts(tid,P); galWire(P,tid,tid===G.user); P.push(...galClubIssuePosts(tid,before)); }
     for(const q of galNoise())if(board==='lg'||q.tid===board)P.push(q); }catch(e){ console.error(e); }
   /* 우리 구단·리그 갤러리: 기존 팬 게시판 글(fanThreads, 화면 쪽에서 넘긴다)을 말머리로 옮겨 합친다 */
   // The same thread reaches both fan bases. Only its rank and board number are board-local.
@@ -198,7 +200,9 @@ function galPosts(board,base,before=Infinity){ if(board==null)return []; const d
   /* 작성 시각(분): 뻘글은 자기 시각, 나머지는 글 키로 정한다(불판은 경기 전 18시대) */
   for(const p of P)if(p&&p.hm==null){ const r=galRng('hm',p.id); p.hm=p.bul?18*60+Math.floor(r()*30):9*60+Math.floor(r()*14*60); }
   // Keep long-running stories reachable even on days with a full board of chat.
-  const seen=new Set(), sorted=P.filter(p=>p&&p.d<before&&p.title&&!seen.has(p.id)&&seen.add(p.id)).sort((a,b)=>b.d-a.d||b.hm-a.hm||(a.id<b.id?-1:1));
+  /* owner 12-17: a generated chat/issue title shows once on a board (they all fall inside the last three days) */
+  const seen=new Set(), said=new Set(), sorted=P.filter(p=>p&&p.d<before&&p.title&&!seen.has(p.id)&&seen.add(p.id)).sort((a,b)=>b.d-a.d||b.hm-a.hm||(a.id<b.id?-1:1))
+    .filter(p=>!(p.iss||p.nz)||!said.has(p.title)&&said.add(p.title));
   let room=Math.max(0,GAL_MAX-editions.length);
   const L=sorted.filter(p=>p.desk||room-- > 0).slice(0,GAL_MAX);
   const asc=[...L].reverse(), per={}; asc.forEach(p=>{ const d=Math.max(0,p.d); per[d]=(per[d]||0)+1; p.no=d*400+per[d]; }); for(const p of L)p.cmN=(p.cm||[]).length;

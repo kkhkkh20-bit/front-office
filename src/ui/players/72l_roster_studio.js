@@ -9,7 +9,7 @@ const RSE_GROUPS={
   f:[['base','기본'],['mgr','감독'],['coach','코치'],['scout','스카우트'],['all','전체']],
   s:[['base','공통'],['bat','타격'],['pitch','투구'],['match','좌우 상대'],['all','전체']]
 };
-const rseColorField=h=>['주색','보조색','홈 유니폼','원정 유니폼'].includes(h);
+const rseColorField=h=>['주색','보조색','바탕색','홈 유니폼','원정 유니폼'].includes(h);
 const rseRole=slot=>slot==='mgr'||slot==='candidate'?'mgr':String(slot).startsWith('scout:')?'scout':'coach';
 const rseGroup=s=>s.groups?.[s.tab]||'base';
 function rseColumns(s,h){
@@ -49,7 +49,7 @@ const RSE_VS_FIELD=new Map([...EXL_VS_INPUT,EXL_SEASON_MIX].map(([k,h])=>[h,k]))
 const RSE_RX_FIELD=new Map(exlRxCols().map(([k,h])=>[h,k.slice(3)]));
 const RSE_PX_FIELD=new Map(exlPxCols().map(([k,h])=>[h,k.slice(3)]));
 function rseLocked(s,h,c,row,head){
-  if(s.tab==='w')return h!=='구단명';
+  if(s.tab==='w')return !['구단명','약칭','별칭','구장명','주색','보조색','바탕색','로고','로고 상징','로고 글자'].includes(h); /* cafe 12-17: club identity columns */
   if(s.tab==='p'){
     const pos=rsInPos(row[head.indexOf('포지션')]), isP=['P','SP','RP'].includes(pos);
     if(pos){
@@ -256,7 +256,7 @@ function rseInput(s,head,row,i,c){
     if(v&&!clubs.includes(v))clubs.unshift(v);
     return rsxSelect('data-rse="'+key+'"',[['','지정 안 함'],...clubs],v,(rsSettings(s.sheets).y-1)+'년 '+row[0]);
   }
-  if(s.tab==='a'&&(h==='수상'||h==='부문'))return rsxSelect('data-rse="'+key+'"',h==='수상'?['MVP','골든글러브']:[['','해당 없음'],...RS_MEDAL_POS],v,h);
+  if(s.tab==='a'&&(h==='수상'||h==='부문'))return rsxSelect('data-rse="'+key+'"',h==='수상'?['MVP','골든글러브',...RS_MEDAL_MORE.map(x=>x[1])]:[['','해당 없음'],...RS_MEDAL_POS],v,h);
   if(rseLocked(s,h,c,row,head))return `<span class="rse-k">${esc(String(v))||'—'}</span>`;
   if(s.tab==='p'&&/^구종 [1-6]$/.test(h)){
     const options=[['','선택'],...PITCHES_ALL,'없음',...(h==='구종 1'?['자동']:[])];

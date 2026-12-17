@@ -7,7 +7,7 @@
 const RSE_TABS=[['p','선수','선수'],['c','구단','구단'],['s','기록','기록'],['f','스태프','스태프'],['a','수상','수상'],['w','해외','해외구단'],['x','해외 선수','해외선수'],['z','해외 기록','해외기록'],['m','정보','로스터']];
 const RSE_PAGE=50, RSE_UNDO=30, RSE_XLSX='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 const RSE_POS=['C','1B','2B','3B','SS','LF','CF','RF','DH'];
-const RSE_LISTS={'겸업 진로':['이도류','투수','타자'],'겸업 수비 위치':RSE_POS,'특성 적용':['직접','추천'],병역:RS_MIL,등록:['정식','육성'],포지션:['P','SP','RP',...RSE_POS],투타:['우투우타','좌투좌타','우투좌타','좌투우타','우투양타','좌투양타'],외국인:['용병','아시아'],학력:['고졸','대졸'],역할:['타자','투수'],'다년 계약':['Y','N']};
+const RSE_LISTS={'로고 상징':LOGO_EMB,'겸업 진로':['이도류','투수','타자'],'겸업 수비 위치':RSE_POS,'특성 적용':['직접','추천'],병역:RS_MIL,등록:['정식','육성'],포지션:['P','SP','RP',...RSE_POS],투타:['우투우타','좌투좌타','우투좌타','좌투우타','우투양타','좌투양타'],외국인:['용병','아시아'],학력:['고졸','대졸'],역할:['타자','투수'],'다년 계약':['Y','N']};
 /* club columns that roster files do not change (shown for reference) */
 const RSE_CLUB_LOCK=['id','연고지','수용 인원'];
 const rseKey=t=>(RSE_TABS.find(x=>x[0]===t)||RSE_TABS[0])[2];
@@ -37,13 +37,13 @@ function rseMergeMeta(gen,mine,resolved){
 /* Pictures (owner 12-11): the 사진 (선수) and 로고 (구단) cells name files in s.images ({file name: data URL}). A file with
    pictures is saved and exported as one .zip (the workbook plus photos/ and logos/), which roster mode reads back. */
 const rseImg=(s,v)=>{ const k=exlImageKey(v); if(!k)return ''; if(Object.hasOwn(s.images||{},v))return s.images[v]; if(Object.hasOwn(s.images||{},exlImageRef(v)))return s.images[exlImageRef(v)]; for(const [n,src] of Object.entries(s.images||{}))if(exlImageKey(n)===k)return src; return ''; };
-const rseImgCol=(s,h,row)=>(s.tab==='m'&&h==='값'&&row?.[0]===RS_KEYS.logo)||((s.tab==='p'||s.tab==='f'||s.tab==='x')&&h==='사진')||(s.tab==='c'&&(h==='로고'||h==='구단주 사진'||h==='구장 전경'));
+const rseImgCol=(s,h,row)=>(s.tab==='m'&&h==='값'&&row?.[0]===RS_KEYS.logo)||((s.tab==='p'||s.tab==='f'||s.tab==='x')&&h==='사진')||(s.tab==='c'&&(h==='로고'||h==='구단주 사진'||h==='구장 전경'))||(s.tab==='w'&&h==='로고');
 function rseImageMap(s){ const o={}; for(const [n,src] of Object.entries(s.images||{})){ o[exlImageRef(n)]=src; if(!(exlImageKey(n) in o))o[exlImageKey(n)]=src; } return o; }
 /* pictures the sheets still name, by their path in the zip */
 function rseUsedImages(s){ const out={};
   const logo=exlText(rsLeagueLogo(s.sheets)?.[1]);
   if(logo&&rseImg(s,logo))out['logos/'+logo.split(/[\\/]/).pop()]=rseImg(s,logo);
-  for(const [sheet,label,dir] of [['선수','사진','photos/'],['구단','로고','logos/'],['구단','구단주 사진','photos/'],['구단','구장 전경','photos/'],['스태프','사진','photos/'],['해외선수','사진','photos/']]){ const sh=s.sheets[sheet]||[], i=rseHead(sh).indexOf(label); if(i<0)continue;
+  for(const [sheet,label,dir] of [['선수','사진','photos/'],['구단','로고','logos/'],['구단','구단주 사진','photos/'],['구단','구장 전경','photos/'],['스태프','사진','photos/'],['해외선수','사진','photos/'],['해외구단','로고','logos/']]){ const sh=s.sheets[sheet]||[], i=rseHead(sh).indexOf(label); if(i<0)continue;
     for(const r of sh.slice(1)){ const v=exlText(r?.[i]), src=v&&rseImg(s,v); if(src)out[dir+v.split(/[\\/]/).pop()]=src; } }
   return out; }
 function rseOpen(o){
@@ -113,7 +113,7 @@ function rseBuild(){
     // Our drafts may intentionally contain incomplete or invalid rows. Restore those
     // cells verbatim, including blank ratings, without materializing the preview.
     if(s.raw&&!set?.kv?.has(RS_PART_ID)&&s.src?.sheets?.스태프?.[0]?.includes(RS_SLOT)&&['구단','스태프','선수','기록',RS_SHEET].every(k=>s.src.sheets[k]?.length)){
-      for(const k of ['구단','스태프','선수','기록','수상','지명이력','수비기록','구단연혁','구단인물',RS_SHEET,...Object.keys(RS_INTL_KEYS)]){
+      for(const k of ['구단','스태프','선수','기록','수상','지명이력','수비기록','구단연혁','구단인물',RS_YEAR_SHEET,RS_PS_SHEET,RS_SHEET,...Object.keys(RS_INTL_KEYS)]){
         if(!s.src.sheets[k]?.length)continue;
         const current=s.sheets[k][0], restored=s.src.sheets[k].map(r=>Array.from(r,v=>v??''));
         for(const key of current)if(!restored[0].includes(key))restored[0].push(key);
@@ -176,7 +176,7 @@ function rseWorldReady(y){ const s=UI.rse; if(!s)return;
   render(); }
 const rseCheckOf=p=>({total:p.summary?.players||0,edit:p.edit||0,auto:p.auto||0,autoEst:p.autoEst||0,autoMatch:p.autoMatch||0,autoMix:p.autoMix||0,players:p.players,clubs:p.clubs||[],stats:p.stats,errors:p.errors||[],warnings:p.warnings||[],notes:p.notes||[]});
 /* sheets as written to the file; copies, because applying a file strips columns from what it is given */
-function rseOut(s){ const o={}; for(const k of ['로스터','구단','선수','기록','스태프','해외구단','해외선수','해외기록','수상','지명이력','수비기록','구단연혁','구단인물','설명'])if(s.sheets[k])o[k]=s.sheets[k].map(r=>Array.isArray(r)?r.slice():r); return o; }
+function rseOut(s){ const o={}; for(const k of ['로스터','구단','선수','기록','스태프','해외구단','해외선수','해외기록','수상','지명이력','수비기록','구단연혁','구단인물',RS_YEAR_SHEET,RS_PS_SHEET,'설명'])if(s.sheets[k])o[k]=s.sheets[k].map(r=>Array.isArray(r)?r.slice():r); return o; }
 function rseRunCheck(){
   const s=UI.rse; if(!s||!s.sheets)return;
   const y=rsSettings(s.sheets).y||RS_Y0, w=rsWorld(y);
@@ -465,7 +465,7 @@ if(typeof document!=='undefined'){
       const v=el.value.toUpperCase(); rseSetCell(s,i,c,v); el.nextElementSibling.value=v; return;
     }
     if(el.matches('[data-rse-img]')){ const file=el.files&&el.files[0]; if(!file)return; const [i,c]=el.dataset.rseImg.split(':').map(Number), k=rseKey(s.tab), sh=s.sheets[k], row=sh&&sh[i]; if(!row)return;
-      const tab=s.tab, park=tab==='c'&&rseHead(sh)[c]==='구장 전경', badge=tab==='c'&&rseHead(sh)[c]==='로고', active=()=>UI.rse===s&&UI.title&&UI.sstep==='rsedit'&&s.sheets[k]===sh&&sh[i]===row&&s.tab===tab&&!s.tool;
+      const tab=s.tab, park=tab==='c'&&rseHead(sh)[c]==='구장 전경', badge=tab==='c'&&rseHead(sh)[c]==='로고'||tab==='w'&&rseHead(sh)[c]==='로고', active=()=>UI.rse===s&&UI.title&&UI.sstep==='rsedit'&&s.sheets[k]===sh&&sh[i]===row&&s.tab===tab&&!s.tool;
       const put=src=>{ if(!active())return;
         const name=(park?'park-':badge||tab==='m'?'logo-':'photo-')+Date.now().toString(36)+(s.imgN=(s.imgN||0)+1)+(/^data:image\/png/.test(src)?'.png':'.webp');
         s.images[name]=src; s.undo.push({k,t:tab,i,c,v:row[c]??''}); if(s.undo.length>RSE_UNDO)s.undo.shift();
@@ -481,7 +481,7 @@ if(typeof document!=='undefined'){
         render();return;
       }
       if(tab==='m'){ logoCrop(file,{pair:false,title:'리그 로고 자르기',done:src=>{ put(src); render(); }}); return; }
-      if(badge){ logoCrop(file,{pair:false,title:(exlText(row[rseHead(sh).indexOf('구단명')])||'구단')+' 로고 자르기',done:src=>{ put(src); render(); }}); return; }
+      if(badge){ logoCrop(file,{pair:false,title:(exlText(row[rseHead(sh).indexOf('구단명')])||exlText(row[rseHead(sh).indexOf('기본 이름')])||'구단')+' 로고 자르기',done:src=>{ put(src); render(); }}); return; }
       if(file.size>PATCH_IMAGE_INPUT_MAX){ s.msg='20MB 이하의 사진을 선택해 주세요.'; s.bad=true; render(); return; }
       if(file.type&&!/^image\/(png|webp|jpeg|gif|svg\+xml)$/.test(file.type)){ s.msg='PNG, JPG, WebP, GIF 또는 SVG를 선택해 주세요.'; s.bad=true; render(); return; }
       phCrop(file,{active,portrait:src=>{ put(src); render(); }}); return; }

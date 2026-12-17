@@ -183,6 +183,9 @@ function exlCheckMatches(seasons,isP){
     // A preview may combine new cells with a partial existing season.
     if(m?.bfTotal!=null&&m.bfTotal<(h.h||0)+(h.bb||0)+(m.pitHbp||0)+(h.so||0))
       return label+'의 상대 타자 수가 피안타·볼넷·사구·삼진 합보다 작습니다.';
+    // QC 12-17: every out needs a batter (or a runner who was one); allow double plays and inherited runners
+    if(m?.bfTotal!=null&&(h.outs||0)>m.bfTotal*2+3)
+      return label+'의 상대 타자 수가 이닝(아웃 수)에 비해 너무 적습니다.';
     const key=s.h.y+'|'+s.h.lvl;
     if(!by.has(key))by.set(key,[]);
     by.get(key).push(s);
@@ -318,7 +321,7 @@ function exlAutoPhotos(sheets,names){
   const out={...sheets}, clubs=exlClubKeys(sheets), named=new Set();
   const logo=exlText(rsLeagueLogo(sheets)?.[1]);
   const cells=logo?[{v:logo}]:[];
-  for(const [sheet,label] of [['선수','사진'],['구단','로고'],['구단','구단주 사진'],['구단','구장 전경'],['스태프','사진'],['해외선수','사진']]){ const R=sheets[sheet]; if(!Array.isArray(R)||!R.length)continue; const i=R[0].map(exlText).indexOf(label); if(i<0)continue; for(const r of R.slice(1)){ const v=exlText(r?.[i]); if(v&&!EXL_IMAGE_OFF.includes(v))cells.push({v}); } }
+  for(const [sheet,label] of [['선수','사진'],['구단','로고'],['구단','구단주 사진'],['구단','구장 전경'],['스태프','사진'],['해외선수','사진'],['해외구단','로고']]){ const R=sheets[sheet]; if(!Array.isArray(R)||!R.length)continue; const i=R[0].map(exlText).indexOf(label); if(i<0)continue; for(const r of R.slice(1)){ const v=exlText(r?.[i]); if(v&&!EXL_IMAGE_OFF.includes(v))cells.push({v}); } }
   for(const p of exlImagePick(cells,pics).pick.values())named.add(p);
   const free=pics.filter(n=>!named.has(n)), logoF=[], staffF=[], playerF=[];
   for(const n of free){ const {dirs}=exlFileParts(n); if(dirs.some(d=>EXL_LOGO_DIR.test(d)))logoF.push(n); else if(dirs.some(d=>EXL_STAFF_DIR.test(d)))staffF.push(n); else playerF.push(n); }
@@ -372,7 +375,7 @@ function exlImageRename(book,ren){
   const out={...book};
   const logo=rsLeagueLogo(book);
   if(logo&&ren.league&&exlText(logo[1]))out[RS_SHEET]=book[RS_SHEET].map(r=>r===logo?[r[0],ren.league]:r);
-  for(const [sheet,label] of [['선수','사진'],['구단','로고'],['구단','구단주 사진'],['구단','구장 전경'],['스태프','사진'],['해외선수','사진']]){
+  for(const [sheet,label] of [['선수','사진'],['구단','로고'],['구단','구단주 사진'],['구단','구장 전경'],['스태프','사진'],['해외선수','사진'],['해외구단','로고']]){
     const rows=book[sheet]; if(!Array.isArray(rows)||!rows.length)continue;
     const i=rows[0].map(exlText).indexOf(label); if(i<0)continue;
     out[sheet]=rows.map((r,j)=>{ if(!j||!Array.isArray(r))return r; const to=ren[exlImageKey(r[i])]; if(!to)return r; const c=r.slice(); c[i]=to; return c; });
@@ -389,12 +392,13 @@ function exlImageSrc(key,g=G){
     if(manual)return manual;
   }
   if(key.startsWith('club:'))return patchImage(key,g)||g.teams[+key.slice(5)]?.logo?.img||'';
+  if(key.startsWith('ovl:'))return g.ovLogo?.[key.slice(4)]?.img||''; /* overseas club logo image (G.ovLogo 'lg:n', cafe 12-17) */
   return patchImage(key,g)||g.cimg?.[key]||'';
 }
 function exlImageName(key,g=G){
   const src=exlImageSrc(key,g), ext=/^data:image\/(png|webp|jpeg|gif)/.exec(src)?.[1];
   if(!ext)return '';
-  return (key==='league'?'league':key.startsWith('club:')?'club-'+key.slice(5):key.startsWith('park:')?'park-'+key.slice(5):key.startsWith('staff:')?'staff-'+exlStaffImageId(key.slice(6)):'p'+key.slice(2))+'.'+(ext==='jpeg'?'jpg':ext);
+  return (key==='league'?'league':key.startsWith('ovl:')?'ovl-'+key.slice(4).replace(':','-'):key.startsWith('club:')?'club-'+key.slice(5):key.startsWith('park:')?'park-'+key.slice(5):key.startsWith('staff:')?'staff-'+exlStaffImageId(key.slice(6)):'p'+key.slice(2))+'.'+(ext==='jpeg'?'jpg':ext);
 }
 /* every image a workbook names, by its file path inside an image zip */
 function exlImageFiles(g=G){
@@ -402,6 +406,7 @@ function exlImageFiles(g=G){
   const league=exlImageName('league',g); if(league)out['logos/'+league]=patchImage('league',g);
   for(const t of g.teams){ const key='park:'+t.id,n=exlImageName(key,g); if(n)out['photos/'+n]=patchImage(key,g); }
   for(const t of g.teams){ const n=exlImageName('club:'+t.id,g); if(n)out['logos/'+n]=exlImageSrc('club:'+t.id,g); }
+  for(const k of Object.keys(g.ovLogo||{})){ const n=exlImageName('ovl:'+k,g); if(n)out['logos/'+n]=exlImageSrc('ovl:'+k,g); }
   for(const p of Object.values(g.players)){ const n=exlImageName('p:'+p.id,g); if(n)out['photos/'+n]=exlImageSrc('p:'+p.id,g); }
   for(const a of g.abroad||[])if(a.rsSource&&!g.players[a.id]){
     const n=exlImageName('p:'+a.id,g); if(n)out['photos/'+n]=exlImageSrc('p:'+a.id,g);
@@ -580,6 +585,8 @@ function exlApplyStats(game, rows, roster=game, clubIds, seasonOnly){
     const slot=kind==='통산'?kind:[kind,lvl,sc.t??'',sc.tn||''].join('|');
     if(pair[slot]){error('앞 행과 선수·구분·리그·구단이 같습니다.');pair.invalid=true;continue;}
     if(v.role!==(p.isP?'투수':'타자')){error('역할이 선수의 주 역할과 일치해야 합니다.');pair.invalid=true;continue;}
+    // QC 12-17: a pitcher row's plain 사구 is the hits-by-pitch he allowed; never drop it silently
+    if(p.isP&&exlText(v.hbp)!==''){ const a=exlText(v.hbp), b=exlText(v.pitHbp); if(b!==''&&b!==a){error('투수 기록의 사구와 투수 사구가 다릅니다. 한쪽만 넣어 주세요.');pair.invalid=true;continue;} v.pitHbp=a; delete v.hbp; }
     const h=Object.assign({y:kind==='통산'?y:+kind,...sc,lvl,src:'import'},p.isP?ZP:ZB);
     const fields=[...EXL_STAT_COMMON,...(p.isP?EXL_STAT_P:[...EXL_STAT_B,EXL_STAT_CS])];
     let invalid=false;
@@ -629,7 +636,7 @@ function exlApplyStats(game, rows, roster=game, clubIds, seasonOnly){
         if(total[key]<0&&career.blanks?.has(k)){
           total[key]=0; retained.add(id); coveredNames.add(title);
         }
-        if((key==='hbp'||key==='sf'||key==='cs')&&total[key]<0)total[key]=0; // optional columns: a blank career cell does not block the row
+        if((key==='hbp'||key==='sf'||key==='cs')&&total[key]<0&&exlText(career.v[k]??'')==='')total[key]=0; // optional columns: only a blank career cell does not block the row (an explicit 0 is checked, QC 12-17)
       }
       if(career.h.impWar!=null){ let w=career.h.impWar; for(const x of first)w-=x.h.impWar??0; for(const h of kept)if(h.lvl==='1군'&&h.y<=y&&!h.y2&&!h.agg&&!given.has(h.y+'|1군'))w-=warOf(h,p); total.impWar=Math.round(w*10)/10; } /* WAR may be negative: no 'below the season sum' check */
       // seasons above the entered career: an error, nothing changes (review 12-11: never show the larger season sum as the career)

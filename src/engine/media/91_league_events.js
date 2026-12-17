@@ -46,6 +46,18 @@ function allStarPool(y){
   return L.sort((a,b)=>b.score-a.score||a.p.id-b.p.id);
 }
 function allStarSnapshot(x,starter,reason,slot,d){return {id:x.p.id,name:x.p.name,t:x.p.team,t0:x.p.team,pos:x.h.pos||x.p.pos,slot:slot||x.slot,isP:!!x.p.isP,starter,reason,line:statLine(x.h,x.p),w:+x.w.toFixed(1),...(d!=null?{d}:{})};} /* d: 대체 선수 기록 기준일(검수 11-09zq) */
+/* QC 12-18: one All-Star award label for every path (league names in two-league years) and one entry per player per year. */
+function asgAwardLabel(y,side){ return `${y} 올스타(${asgSideName(side,y)})`; }
+function asgAwardYear(p,y){ const pre=`${y} 올스타(`; return (p&&p.aw||[]).find(l=>typeof l==='string'&&l.startsWith(pre)&&l.endsWith(')'))||null; }
+function asgAwardAdd(p,y,side){ if(!p||asgAwardYear(p,y))return false; return addAward(p,asgAwardLabel(y,side)); }
+const ASG_PSLOT=['SP','MR','CP'];
+/* QC 12-18: a replacement takes the dropped player's kind of slot: pitcher slots only pitchers, batter slots only batters.
+   Same club first when the club would lose its only representative, then the side's next-best by slot, then by kind. */
+function asgRepPick(old,F,needRep){ const P=ASG_PSLOT.includes(old.slot)||!!old.isP, kind=x=>!!x.p.isP===P;
+  return (needRep&&(F(x=>x.p.team===old.t&&x.slot===old.slot&&kind(x))||F(x=>x.p.team===old.t&&kind(x))))||F(x=>x.slot===old.slot&&kind(x))||F(kind); }
+/* QC 12-18: when no same-kind player of the dropped player's club can fill the slot, the club keeps a representative as a reserve (own slot, no Best-12 mark). */
+function asgClubRep(A,side,old,F){ const L=A.teams[side]; if(!L||allStarSide(old.t)!==side||L.some(y=>y.t===old.t))return null;
+  const x=F(x=>x.p.team===old.t); if(!x)return null; const next=allStarSnapshot(x,false,'구단 대표 추천',null,G.day); L.push(next); (A.clubRep||(A.clubRep=[])).push({id:next.id,side,d:G.day,for:old.id}); asgAwardAdd(x.p,A.y,side); return next; }
 function allStarSelect(){
   const y=G.year;G.allStars=G.allStars||{};if(G.allStars[y])return G.allStars[y];
   const pool=allStarPool(y),A={y,day:G.day,event:G.cal.asg,teams:{},withdrawn:[],played:false,...(typeof lg2Split==='function'&&lg2Split()?{lg:[lg2Name(0),lg2Name(1)]}:{})};
@@ -69,7 +81,7 @@ function allStarSelect(){
   }
   G.allStars[y]=A; try{ asgFanRank(A,pool); }catch(e){} /* 팬 투표 순위(93c, 올스타 화면 명단) */
   for(const side of ['나눔','드림'])for(const x of A.teams[side]){
-    const p=G.players[x.id],label=`${y} 올스타(${asgSideName(side,y)})`;if(!(p.aw||[]).includes(label))addAward(p,label);
+    asgAwardAdd(G.players[x.id],y,side);
   }
   const mine=Object.values(A.teams).flat().filter(x=>x.t===G.user);
   news('선수',`${y} ${asgVs(A.lg)} 올스타 선정 발표`,`${dmd(A.event-2)}~${dmd(A.event+1)}은 올스타 휴식기입니다. ${mine.length?`${tshort(G.user)}에서는 ${mine.map(x=>x.name+(x.starter?'(베스트12)':'(추천)')).join(', ')} 선수가 뽑혔습니다.`:'우리 구단의 선정 선수는 없습니다.'} 명단은 팬·선수 평가와 추천으로 꾸렸고, 올 시즌 1군 기록을 기준으로 했습니다.`,0,{tid:G.user,act:{l:'올스타 명단',a:'leagueEvents',v:String(y)}});
@@ -89,10 +101,10 @@ function allStarDaily(){
       if(asgCanPlay(p,side,ev,A.y))continue;
       const used=new Set([...Object.values(A.teams).flat(),...A.withdrawn].map(x=>x.id)); /* 한 해 올스타 선정은 한 번: 앞서 빠진 선수는 다른 진영 대체로도 뽑지 않는다(검수 11-09zq) */
       const F=f=>pool.find(x=>allStarSide(x.p.team)===side&&!used.has(x.p.id)&&asgCanPlay(x.p,side,ev,A.y)&&f(x)), needRep=allStarSide(old.t)===side&&!A.teams[side].some((y,j)=>j!==i&&y.t===old.t);
-      const x=(needRep&&(F(x=>x.p.team===old.t&&x.slot===old.slot)||F(x=>x.p.team===old.t&&!!x.p.isP===old.isP)||F(x=>x.p.team===old.t)))||F(x=>x.slot===old.slot)||F(x=>!!x.p.isP===old.isP); /* 구단 대표가 0명이 되면 같은 구단 후보 먼저(검수 11-09zq) */
-      if(!x){ A.withdrawn.push({...old,replacement:null,day:G.day,pending:true}); A.teams[side].splice(i,1); i--; continue; } /* 대체 후보가 없어도 출전 불가 선수는 확정 명단에서 뺀다(검수 11-06) */
+      const x=asgRepPick(old,F,needRep); /* 구단 대표가 0명이 되면 같은 구단 후보 먼저(검수 11-09zq); 투수 자리는 투수만(QC 12-18) */
+      if(!x){ A.withdrawn.push({...old,replacement:null,day:G.day,pending:true}); A.teams[side].splice(i,1); i--; asgClubRep(A,side,old,F); continue; } /* 대체 후보가 없어도 출전 불가 선수는 확정 명단에서 뺀다(검수 11-06) */
       const next=allStarSnapshot(x,old.starter,'출전 불가 선수의 대체 추천',old.slot,G.day);A.withdrawn.push({...old,replacement:next.id,day:G.day});A.teams[side][i]=next;
-      const label=`${G.year} 올스타(${side})`;if(!(x.p.aw||[]).includes(label))addAward(x.p,label);
+      asgAwardAdd(x.p,G.year,side); asgClubRep(A,side,old,F);
 
     }
     asgFillPending(A,pool,ev); try{ asgFanRank(A,pool); }catch(e){}
