@@ -45324,6 +45324,57 @@ T('[12-17 로스터 QC] 3·4·5. 방식 전환: 자동으로 채운 값은 성�
   ok(exlText(keep[con])!==''&&+keep[con]>+first,'고친 기록으로 다시 계산 '+first+' -> '+keep[con]);
   ok(__rngCalls()===rng,'본 난수 그대로');
 });
+T('[12-18 스폰서 QC] 정규시즌 뒤 결산 전에 부임해도 전임 구단 스폰서 수입은 AI 계약 조건 그대로다',()=>{
+  sp881Fresh(); const y=G.year; G.sponV2=y; G.day=G.cal.end+1; G.last=null;
+  const tid=G.teams.find(t=>t.id!==G.user&&!t.indie).id;
+  const B=sponAiBookFor(tid,y,true); const ks=Object.keys(B.c).filter(k=>B.c[k].s0<=y&&B.c[k].until>=y);
+  ok(ks.length>=2,'준비: AI 계약 2건 이상 '+ks.length);
+  B.c[ks[0]].star={pid:-1,nm:'떠난 선수'}; B.c[ks[1]].att=1000; B.c[ks[0]].ps=.13; B.c[ks[0]].ch=.29;
+  G.sea.att=G.sea.att||{}; G.sea.att[tid]={n:homeGames(tid,G.cal.open,G.cal.end).length,sum:500000};
+  ok(sponAttNow(tid)>=1000,'준비: 관중 목표 달성 '+sponAttNow(tid));
+  G.ps={seeds:[tid],champ:tid};
+  const ai=sponPay(tid,y,{settle:true,ps:G.ps});
+  sponBeforeJoin(tid); const S=G.sponT[tid]; ok(S&&S.earned&&S.earned.y===y,'준비: 인수 전 몫 보관');
+  const me=sponPay(tid,y,{S,settle:true,ps:G.ps});
+  ok(ai.tot>0&&me.tot===ai.tot&&me.ai===ai.ai&&me.aiBonus===ai.aiBonus,'AI로 남을 때 '+ai.ai+'+'+ai.aiBonus+' / 부임할 때 '+me.ai+'+'+me.aiBonus);
+  team(tid).sponX=150; const ai2=sponPay(tid,y,{settle:true,ps:G.ps}), me2=sponPay(tid,y,{S,settle:true,ps:G.ps});
+  ok(me2.tot===ai2.tot&&me2.tot>me.tot,'에디터 배율도 같게: '+ai2.tot+' / '+me2.tot);
+});
+T('[12-18 스폰서 QC] 관중 목표를 넘긴 뒤 해지해도 관중 보너스는 받는다',()=>{
+  sp881Fresh(); const y=G.year, U=G.user, S=G.spon; G.sponV2=y; G.day=G.cal.end+1;
+  G.sea.att=G.sea.att||{}; G.sea.att[U]={n:homeGames(U,G.cal.open,G.cal.end).length,sum:150000};
+  S.c.kit=sp881Contract({v2:1,att:100000,attB:18,until:y});
+  const x=sponCancel('kit','검수 해지'); ok(x&&x.cut&&x.cut.atE===18,'해지 때 얻은 관중 보너스 '+(x&&JSON.stringify(x.cut)));
+  const r=sponPay(U,y,{S,settle:true,ps:{champ:null}});
+  ok(r.base===Math.round(1000*sponPayF(U))&&r.bonus===Math.round(18*sponPayF(U)),'기본 '+r.base+' 보너스 '+r.bonus);
+  ok(r.L.some(l=>l.indexOf('해지 전에 얻은 성과 보너스')>=0),'결산 항목');
+  sp881Fresh(); G.sponV2=G.year; G.day=G.cal.open+30; G.sea.att=G.sea.att||{}; G.sea.att[G.user]={n:10,sum:50000};
+  G.spon.c.kit=sp881Contract({v2:1,att:100000,attB:18,until:G.year});
+  const z=sponCancel('kit','검수 해지'); ok(z&&!z.cut.atE,'목표 전 해지는 관중 보너스 없음');
+});
+T('[12-18 스폰서 QC] 시즌 중 계약의 관중 보너스 조항은 첫해 비율 금액으로 보인다',()=>{
+  sp881Fresh(); const y=G.year; G.sponV2=y;
+  const c=sp881Contract({v2:1,att:100000,attB:18,bf:.5,first:.5,y0:y,until:y+1});
+  const row=sponExtraTerms(c).find(r=>r[0]==='관중 보너스');
+  ok(row&&row[1].indexOf('첫해는 50%')>=0&&row[1].indexOf(money(9))>=0,'첫해 표시 '+(row&&row[1]));
+  G.spon.c.kit=c; const h=sp881Ui().sponTerms(c,'kit',y); ok(h.indexOf(money(9))>=0,'계약 조항 화면');
+  const late=Object.assign({},c,{y0:y-1}); const r2=sponExtraTerms(late).find(r=>r[0]==='관중 보너스'); ok(r2[1].indexOf('첫해')<0,'첫해가 아니면 비율 없음');
+});
+T('[12-18 스폰서 QC] 에디터 스폰서 배율은 결산·메일 항목·이력에 같은 금액으로 들어간다',()=>{
+  sp881Fresh(); const y=G.year, U=G.user, S=G.spon; G.sponV2=y; G.day=G.cal.end+1; team(U).sponX=150;
+  G.sea.att=G.sea.att||{}; G.sea.att[U]={n:homeGames(U,G.cal.open,G.cal.end).length,sum:150000};
+  S.c.kit=sp881Contract({v2:1,amt:100,att:100000,attB:18,until:y});
+  const r=sponSettle(y,{champ:null});
+  ok(r.base===150&&r.bonus===27,'결산 '+r.base+' / '+r.bonus);
+  const h=S.hist[S.hist.length-1]; ok(h&&h.paidY===150,'이력 마지막 해 수령 '+(h&&h.paidY));
+  ok(r.L.some(l=>l.indexOf('관중 보너스 '+money(27))>=0),'메일 항목: '+r.L.join(' | '));
+  const mb=JSON.stringify(G.mail); ok(mb.indexOf('성과 보너스 '+money(27))>=0&&mb.indexOf('관중 보너스 '+money(27))>=0,'메일 본문 합계와 항목');
+});
+T('[12-18 스폰서 QC] 재계약 협상 안내는 새 산정액 기준이라고 적고 지난 조건보다 높다고 하지 않는다',()=>{
+  sp881Fresh(); const y=G.year; G.sponV2=y; G.unemp=null; G.spon.c.kit=sp881Contract({v2:1,until:y});
+  G.day=dnum(y,8,20); const n=G.mail.length; sponV2Talks(); ok(G.mail.length>n,'준비: 협상 메일');
+  const b=JSON.stringify(G.mail); ok(b.indexOf('지난 조건보다')<0&&b.indexOf('새로 산정한 금액보다 5% 높게')>=0,'안내 문구');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
