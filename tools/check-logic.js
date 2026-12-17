@@ -43293,6 +43293,43 @@ T('[12-17 감독 보강 시장] 리그·외국인 시장에 조건을 채울 선
     mgrReqNeed=()=>({slot:'RP',v:0,rank:10}); const why2=mgrReqBlock('rp'); ok(!/채울 선수가 거의 없습니다/.test(why2),'후보가 있는데 시장 부족으로 막음: '+why2);
     mgrUnreal=()=>true; G.fa=null; const fm=G.fmarket; G.fmarket=[]; try{ const free=freeList().filter(rp).length; if(!free)ok(/채울 선수가 거의 없습니다/.test(mgrReqBlock('rp')),'다른 구단 핵심만 남았는데 조름'); } finally { G.fmarket=fm; }
   } finally { mgrReqNeed=nd; mgrUnreal=ui; } });
+/* 12-17 운영비 (cafe 부올): fines, scandal sponsor losses and specialist treatment fees are 돌발 비용 outside 운영비 (19_budget incidentCost) */
+const OPS1217=()=>{ fresh(); const u=G.user; ok(b3Of(u)&&b3Left(u,'o')!=null,'setup: 사용자 예산 없음'); return u; };
+T('[12-17 운영비] 벤치클리어링 구단 제재금·도핑 제재금·스캔들 후원 손실·전문 병원 치료비가 생겨도 운영비 잔액은 그대로이고, 예산표에 돌발 비용(결산 정산) 한 줄로 보인다',()=>{ const u=OPS1217(), o0=b3Left(u,'o'), cash0=team(u).cash, L=playersOf(u).filter(p=>!(p.injOut>0));
+  ok(__src1122('src/engine/media/95_kbo_news.js').includes("incidentCost(hot.team,club,{ho:'KPBA 제재금'})"),'벤치클리어링 구단 제재금이 돌발 비용 함수를 쓰지 않음');
+  incidentCost(u,KBN_BC.club,{ho:'KPBA 제재금'});
+  dopeHit(L[0],G.day);
+  EVH.scandal.make({p:L[1],ty:'drink'}); const ev=G.evs.find(e=>e.k==='scandal'&&e.data.pid===L[1].id), sp=ev.data.sp; ok(sp>0,'setup: 후원 손실 없음');
+  const p=L[2]; injStart(p,{days:40}); const h=injEpisode(p); const c=injSpecCost(p.injOut), hosp0=G.spend.hosp||0; injTreatApply(p,'spec',h.id,u);
+  const want=KBN_BC.club+INC.dope.club+sp+c, row=budget().exp.find(x=>x[0]===INC_L);
+  ok(Math.abs(b3Left(u,'o')-o0)<=1,'돌발 비용이 운영비를 깎음 '+o0+' → '+b3Left(u,'o'));
+  ok(Math.round(G.spend.xinc)===want&&row&&row[1]===want&&row[2]==='xinc','예산표 돌발 비용 줄 '+JSON.stringify(row)+' / '+want);
+  ok((G.spend.hosp||0)===hosp0,'전문 병원 치료비가 병원 제휴(운영비) 줄에 남음');
+  ok(team(u).cash===cash0,'사용자 구단 현금이 결산 전에 빠짐');
+  ok(G.xincMig===1,'새 규칙 장부에 표시가 없음(옛 저장 이전이 다시 돌 수 있음)');
+  EVH.scandal.follow({ty:'drink',sp,c:2,pid:L[1].id},u); ok(Math.round(G.spend.xinc)===want-Math.round(sp*.5),'후원사 복귀 만회가 돌발 비용 줄에서 빠지지 않음 '+G.spend.xinc); });
+T('[12-17 운영비] 돌발 비용은 결산 때 구단 현금에서 나가고 결산 명세에 한 줄로 남는다(그해 손익에 들어간다)',()=>{ const tid=f486_setup(); team(tid).cash=20000; const s=JSON.stringify(G);
+  const run=amt=>{ G=JSON.parse(s); if(amt)incidentCost(tid,amt,{me:true}); withRng(1217,()=>settlement()); const f=G.last.fins[tid]; return {cash:team(tid).cash,D:f.exp,row:f.exp.find(x=>x[0]===INC_L)}; };
+  const a=run(0), b=run(900), rest=D=>D.filter(x=>x[0]!==INC_L&&!/^모기업 광고·후원 조정/.test(x[0]));
+  ok(!a.row&&b.row&&b.row[1]===900,'결산 명세 돌발 비용 줄 '+JSON.stringify(b.row));
+  ok(JSON.stringify(rest(a.D))===JSON.stringify(rest(b.D)),'돌발 비용이 다른 결산 줄을 바꿈');
+  ok(b.cash<a.cash,'결산 현금에 반영되지 않음 '+a.cash+' / '+b.cash); });
+T('[12-17 운영비] AI 구단도 같은 함수: 제재금은 현금에서 바로 나가지만 AI 운영비 장부(uO)를 깎지 않는다. 옛 방식(기타 지출)은 깎았다',()=>{ fresh(); const t=G.teams.find(x=>x.id!==G.user&&!x.indie), r=b3Of(t.id); ok(r,'setup: AI 예산 없음');
+  const o0=b3Left(t.id,'o'), u0=r.uO, c0=t.cash; incidentCost(t.id,KBN_BC.club,{ho:'KPBA 제재금'});
+  ok(r.uO===u0&&b3Left(t.id,'o')===o0,'AI 운영비가 제재금으로 줄어듦 '+o0+' → '+b3Left(t.id,'o'));
+  ok(t.cash===c0-KBN_BC.club,'AI 현금에서 제재금이 빠지지 않음');
+  ledger(t.id,'etc',KBN_BC.club); ok(b3Left(t.id,'o')===o0-KBN_BC.club,'대조: 기타 지출은 AI 운영비를 깎아야 함'); });
+T('[12-17 운영비] 옛 저장: 올해 기타 지출에 들어간 제재금·스캔들 손실을 돌발 비용으로 한 번만 옮기고(AI는 운영비 장부에서 뺌), 다른 기타 지출은 그대로이며 난수를 쓰지 않는다',()=>{ fresh(); const u=G.user, t=G.teams.find(x=>x.id!==G.user&&!x.indie); b3Of(u); const r=b3Of(t.id), S=G.spend; delete G.xincMig;
+  const K=incStore(); K.L.unshift({y:G.year,d:G.day,k:'bc',lv:2,tid:u},{y:G.year,d:G.day,k:'bc',lv:1,tid:u},{y:G.year,d:G.day,k:'dp',tid:t.id});
+  ledgerMe('etc',KBN_BC.club); ledgerMe('etc',640); ledgerMe('etc',120); /* fine, scandal loss, a camp the GM booked */
+  G.evs=G.evs||[]; G.evs.push({id:'e1217',k:'scandal',day:G.day,done:true,pick:1,data:{sp:640,v:1},opts:[]});
+  ledger(t.id,'etc',INC.dope.club); const uO=r.uO, o0=b3Left(u,'o'), e0=S.etc, rng=__rngCalls();
+  incidentMig(); const once=JSON.stringify([G.spend,r.uO]);
+  ok(Math.round(S.xinc)===KBN_BC.club+640&&Math.round(S.etc)===e0-KBN_BC.club-640,'옮긴 금액 '+S.xinc+' / 기타 '+S.etc);
+  ok(b3Left(u,'o')-o0===KBN_BC.club+640,'운영비 잔액이 돌아오지 않음 '+o0+' → '+b3Left(u,'o'));
+  ok(r.uO===uO-INC.dope.club,'AI 운영비 장부에서 도핑 제재금이 빠지지 않음 '+uO+' → '+r.uO);
+  incidentMig(); ok(JSON.stringify([G.spend,r.uO])===once,'두 번 적용됨');
+  ok(__rngCalls()===rng,'마이그레이션이 난수를 씀'); });
 T('[12-17 학교 로고] 학교 이름을 바꾸며 로고도 고르면 저장·불러오기 뒤에도 남고 배지가 새 로고로 그려진다, 다른 학교·구단 로고 검사 그대로, 본 난수 그대로',()=>{ fresh(); G.diff='normal'; const rng=__rngCalls();
   const HS=AREA.flatMap(a=>a.hs), n=HS[0], m=HS[1], k0=JSON.stringify(Object.keys(G.schools||{}).sort());
   const pre='const esc=x=>String(x??""),EMB={별:"<g id=star></g>"},BADGE_SCH={[m]:{s:"BUILTIN_S",l:"BUILTIN_L"}},kitSchoolBase=x=>({cap:"#112233",accent:"#445566"}),kitSchool=()=>null;';
