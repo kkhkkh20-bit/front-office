@@ -389,6 +389,10 @@ function needScore(tid,p){
 
 /* 계약 표기: "FA 4년 중 2년차", 보류권은 "3시즌 뒤 FA". 전체 연수(p.cyrs)는 계약 때 기록하고, 예전 저장은 FA 체결 연도로 거꾸로 계산한다 */
 function ctSeason(){ return G.rolled===G.year?G.year+1:G.year; }
+/* cafe 12-17 (78원): the offseason keeps yrs while he serves on the FA assessment day (ctMilPause), so the last contract season moves back one season for each
+   coming assessment he is still serving. Same rule for every club. Read only, no RNG */
+function ctLastSeason(p){ const s0=ctSeason(); let e=s0+Math.max(1,p&&p.yrs||1)-1; if(!p||!p.faC||p.foreign||typeof milPeriod!=='function'||!milPeriod(p))return e;
+  for(let s=s0;s<=e&&s<=s0+12;s++)if(milOn(p,s===G.year?faAssessDay():dnum(s,11,1)))e++; return e; }
 function ctInfo(p){ if(!p||!p.faC)return null; const left=Math.max(1,p.yrs||1); let tot=p.cyrs;
   if(!tot)tot=!p.ext&&p.lastFA!=null?left+Math.max(1,ctSeason()-p.lastFA)-1:left;
   tot=Math.max(tot,left); return {tot,k:tot-left+1,left,last:left===1}; }
@@ -405,10 +409,10 @@ function faLeft(p){ const n=Math.max(0,faSvc(p)-(p.svc||0)); const re=p.lastFA!=
 function ctText(p){ if(G.fa&&(G.fa.pool||[]).includes(p.id)&&!p.faC&&!p.ext&&(p.team==null||!G.fa.closed))return p.team==null?'FA 미계약':'FA 신분 · 협상 중'; /* 지금 FA인 선수를 다음·올 시즌 뒤 FA로 보이던 것(사용자 피드백 11-05) */
   // A future agreement can overlap the final season of the current deal.
   if(p.extNext)return `다년 ${p.extNext.years}년 합의`;
-  const c=ctInfo(p); if(c){ const kind=p.ext?'다년':'FA'; const ox=(ctOn(p)&&p.cOpt&&!p.cOpt.used?` · 구단 옵션 ${p.cOpt.y}년`:'')+(ctOn(p)&&p.pOut&&!p.pOut.used?` · ${p.pOut.y}시즌 뒤 옵트아웃`:''); return (c.tot===1?`${kind} 1년 계약`:c.last?`${kind} ${c.tot}년 중 마지막 해`:`${kind} ${c.tot}년 중 ${c.k}년차`)+ox+(faRqHold(p)?` · 계약 만료 뒤 보류(재자격 ${faRqY(p)} 시즌 뒤)`:''); }
+  const c=ctInfo(p); if(c){ const kind=p.ext?'다년':'FA'; const ox=(ctOn(p)&&p.cOpt&&!p.cOpt.used?` · 구단 옵션 ${p.cOpt.y}년`:'')+(ctOn(p)&&p.pOut&&!p.pOut.used?` · ${p.pOut.y}시즌 뒤 옵트아웃`:''); return (c.tot===1?`${kind} 1년 계약`:c.last?`${kind} ${c.tot}년 중 마지막 해`:`${kind} ${c.tot}년 중 ${c.k}년차`)+ox+(faRqHold(p)?` · 계약 만료 뒤 보류(재자격 ${faRqY(p)} 시즌 뒤)`:'')+(typeof milServing==='function'&&milServing(p)?(m=>` · 군 복무로 계약 정지(연봉 지급 정지${m&&m.until?` · ${dmdY(m.until)} 전역 뒤 이어짐`:''})`)(milPeriod(p)):''); } /* cafe 12-17 78원: service pauses the contract (offseason keeps yrs) and the pay */
   if(p.retAsk&&p.retFrom!=null&&p.team==null)return `해외 복귀 · ${tshort(p.retFrom)} ${typeof ovsRetPost==='function'&&ovsRetPost(p)?'보류(원소속 구단과만 계약, FA 아님)':'우선협상 중'}`; /* 포스팅 복귀 선수는 FA가 아니다(카페 11-17) */
   if(p.foreign){ const end=p.fMulti; return p.team!=null&&end>=sponSeason()?`2년 계약 · ${end-1}~${end}시즌`:'1년 계약'; }
-  if(typeof milServing==='function'&&milServing(p)){ const m=milPeriod(p); return `군 복무 중(FA 연차 정지${m&&m.until?` · ${dmdY(m.until)} 전역`:''})`; } /* 복무 중에는 FA 연차가 쌓이지 않고 FA 신청도 못 한다(플레이 테스트 11-13) */
+  if(typeof milServing==='function'&&milServing(p)){ const m=milPeriod(p); return `군 복무 중(FA 연차·연봉 지급 정지${m&&m.until?` · ${dmdY(m.until)} 전역`:''})`; } /* 복무 중에는 FA 연차가 쌓이지 않고 FA 신청도 못 한다(플레이 테스트 11-13) */
   const n=Math.max(0,faSvc(p)-(p.svc||0)); const off=G.rolled===G.year;
   /* 등록 연수를 채운 선수: 재자격(직전 FA 후 4시즌)이 남았으면 그만큼, 아니면 이번(다음) 시즌 뒤 */
   const m=faLeft(p);
