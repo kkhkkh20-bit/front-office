@@ -2148,7 +2148,10 @@ T('[PS원자정상] [검수 11-18 #949~950] 정상 실제 끝내기 최종전은
     // Old box → identical box plus a separate tactics report. Keep both old hashes, and verify the new report against its own game.
     const report=L[0].gpReview, mail=G.mail.filter(m=>m.gpBrief?.type==='post'&&m.sgid===L[0].gid);
     ok(report?.rows.length>=7&&report.reel.every(i=>L[0].pbp[i])&&mail.length===1&&JSON.stringify(mail[0].gpBrief.rows)===JSON.stringify(report.rows),'최종전 전술 복기 또는 연결된 소식 누락');
-    const state=JSON.stringify({psSer:G.psSer,games:G.games.map(g=>{const{mvp,pg,gpReview,...r}=g;return r;}),players:ids.map(id=>[id,G.players[id].psY])});
+    // 12-17 old→new (game-qc #6): box pitcher rows also keep batters faced (bf). Same hashes without that field; bf is checked against the engine box.
+    const noBf=b=>b&&b.h&&b.a?{...b,h:{...b.h,pit:(b.h.pit||[]).map(({bf,...p})=>p)},a:{...b.a,pit:(b.a.pit||[]).map(({bf,...p})=>p)}}:b;
+    ok(['h','a'].every(k=>L[0].box[k].pit.every(p=>Number.isFinite(p.bf)&&p.bf===x.last.S[k].box.get(p.id)?.bf)),'최종전 박스의 상대 타자 수');
+    const state=JSON.stringify({psSer:G.psSer,games:G.games.map(g=>{const{mvp,pg,gpReview,...r}=g;if(r.box)r.box=noBf(r.box);return r;}),players:ids.map(id=>[id,G.players[id].psY])});
     ok(rngHash(state)===expectedHash,'기존 정상 박스·개인·시리즈 최종 상태 변화');
     if(previousHash!=null){
       // The old scorebook lacked the genuine first-pitch flag. Also compare the complete old representation.
@@ -43991,6 +43994,50 @@ T('[12-17 로스터 두 갈래] 능력치로: 기본 리그 전체에서 시작�
   const src=__p2s1203('src/ui/players/72f_roster_editor.js','rseHome(){','rseTab(v)'), lib=src.slice(src.indexOf('async rseLib('));
   ok(src.includes("rseNew(){ rseOpen({back:'roster',pick:true}); }")&&src.includes("rseOpen({back:'main',pick:true})")&&lib.includes('rseOpen({')&&!lib.includes('pick'),'새로 만들기·로스터 에디터는 고르기, 내 로스터 수정은 바로 에디터');
 });
+T('[12-17 경기 기록] #1 노히트노런 알림: 우리 투수가 내준 안타만 센다(우리 타선 안타와 무관)',()=>{ fresh(); const sp=domestic(G.user).find(p=>p.isP), op=G.teams.find(t=>t.id!==G.user).id, opP=domestic(op).find(p=>p.isP), ob=domestic(op).filter(p=>!p.isP).slice(0,9);
+  const txt=()=>JSON.stringify(G.mail||[])+JSON.stringify(G.news||[]), cnt=()=>txt().split('노히트노런 달성').length+txt().split('노히트노런 대기록').length;
+  const run=hits=>{ G.mail=[]; G.news=[]; const n0=cnt(); const g={S:{h:{tid:G.user,sp,pitchers:[sp.id],box:new Map([[sp.id,{outs:27,h:0,bf:28,er:0,so:9,pc:105}]])},a:{tid:op,sp:opP,pitchers:[opP.id],box:new Map([[opP.id,{outs:24,h:hits,bf:30,er:2}],...ob.map(b=>[b.id,{pa:3,ab:3,h:0}])])}},score:{h:hits?2:1,a:0}}; milestones(g,'h'); return cnt()>n0; };
+  ok(run(5),'우리 타선 5안타 경기에서 노히트노런 알림 없음'); ok(run(0),'우리 타선 무안타 경기 알림 없음');
+  const g2={S:{h:{tid:G.user,sp,pitchers:[sp.id],box:new Map([[sp.id,{outs:27,h:1,bf:28}]])},a:{tid:op,pitchers:[opP.id],box:new Map([[opP.id,{outs:24,h:0}],[ob[0].id,{pa:4,ab:4,h:1}]])}},score:{h:1,a:0}}; G.mail=[]; G.news=[]; const n1=cnt(); milestones(g2,'h'); ok(cnt()===n1,'안타를 내준 경기에 알림'); });
+T('[12-17 경기 기록] #2 서스펜디드 재개: 벤치에 포수가 없으면 지금 1군에서 떠난 포수를 바꾼다',()=>{ const {U:h,ai:a}=gpSetup(), day=G.day;
+  const g=simGame(day,h,a,false,{halt:{inn:3}}); ok(g.susp,'중단 경기 준비'); if(!g.susp)return; G.makeup=[]; const e=suspPark(day,h,a,g);
+  const T0=suspThaw(e.snap), s=T0.S.a, c=s.order.find(q=>s.posOf[q.id]==='C'); ok(c&&isC(c),'선발 포수 준비'); if(!c)return;
+  s.bench=s.bench.filter(q=>!isC(q)); e.snap=suspFreeze(T0); const at=T0.pbp.length;
+  const other=G.teams.find(t=>t.id!==h&&t.id!==a).id, nc=playersOf(other).find(q=>isC(q)&&q!==c&&healthy(q)&&!isAway(q)); ok(nc,'새 포수 준비'); if(!nc)return;
+  c.team=other; nc.team=a; if(entryOn())nc.e1=true; for(const p of playersOf(a))if(isC(p)&&p!==nc)p.team=other; /* the only catcher on the club now is the one who joined after the stoppage */
+  const r0=__rngCalls(); const T1=suspThaw(e.snap); suspFix(T1.S.a,e.to,at,4); ok(__rngCalls()===r0,'교체에 난수');
+  ok(!T1.S.a.order.some(q=>q.id===c.id),'떠난 포수가 라인업에 남음'); const q=T1.S.a.order.find(x=>T1.S.a.posOf[x.id]==='C'); ok(q&&q.id===nc.id,'포수 자리를 지금 1군 포수로 채우지 않음 '+(q&&q.name));
+  let g2=null; try{ g2=simGame(e.to,h,a,false,{resume:e.snap}); }catch(err){ ok(false,'재개 실패 '+err.message); } if(!g2)return;
+  const ch=g2.S.a.changes.find(x=>x.at>=at); ok(ch&&!ch.lineup.some(l=>l.id===c.id)&&ch.lineup.some(l=>l.pos==='C'&&l.id===nc.id),'재개 경기 라인업 교체 기록'); });
+T('[12-17 경기 기록] #3 서스펜디드 재개 실패 뒤 다시 잡는 날은 두 팀 모두 다른 경기가 하나 이하',()=>{ fresh(); const c=G.cal, D=c.open+10, [h,a]=G.teams.filter(x=>x.id!==G.user).map(x=>x.id);
+  const n=(t,d)=>(c.sched[d]||[]).filter(m=>m[0]===t||m[1]===t).length;
+  c.sched[D+1]=(c.sched[D+1]||[]).filter(m=>!m.includes(h)&&!m.includes(a)).concat([[h,a],[h,a]]);
+  G.makeup=[]; const SU={id:9001,y:G.year,h,a,to:D}; G.suspG=[SU]; const r0=__rngCalls(); suspRetry(SU,D); ok(__rngCalls()===r0,'난수');
+  ok(SU.to>D+1,'더블헤더가 있는 다음 날로 잡음 '+(SU.to-D)); ok(n(h,SU.to)<=1&&n(a,SU.to)<=1,'다시 잡은 날 경기 수 '+[n(h,SU.to),n(a,SU.to)]);
+  for(let d=D+1;d<SU.to;d++)ok(n(h,d)>1||n(a,d)>1,'더 이른 가능한 날을 건너뜀 '+(d-D));
+  const SU2={id:9002,y:G.year,h,a,to:D}; G.suspG.push(SU2); suspRetry(SU2,D); const L=(t,d)=>n(t,d)+(d===SU.to?1:0);
+  ok(L(h,SU2.to)<=1&&L(a,SU2.to)<=1,'다른 재개 경기와 겹쳐 하루 세 경기 '+[L(h,SU2.to),L(a,SU2.to)]); });
+T('[12-17 경기 기록] #4 서스펜디드 경기 박스의 직전 누계(홈런 번호)는 첫날 경기 시작 때 값',()=>{ const {U:h,ai:a}=gpSetup(), day=G.day, y=G.year;
+  for(const p of playersOf(h).filter(q=>!q.isP))addTo(lineFor(p,y,h,'1군'),{g:20,pa:80,ab:70,h:20,hr:6,bb:8});
+  const g=simGame(day,h,a,false,{halt:{inn:3}}), BC=g.susp?suspThaw(g.snap).broadcast:null; ok(g.susp&&BC,'중단 경기 준비'); if(!g.susp||!BC)return;
+  const b=g.S.h.order.find(q=>!q.isP&&!q.twV&&!q.tw&&g.S.h.box.get(q.id)?.pa>0); ok(b,'타자 준비'); if(!b)return; const pre0=PRE_B.map(k=>BC.players[b.id].pre[k]||0), hi=PRE_B.indexOf('hr');
+  G.makeup=[]; const e=suspPark(day,h,a,g); addTo(lineFor(b,y,h,'1군'),{g:2,pa:8,ab:8,h:2,hr:2}); /* two games between the stoppage and the resume */
+  const g2=simGame(e.to,h,a,false,{resume:e.snap}); applyGame(e.to,h,a,g2,false); const rec=gameRecord(e.to,h,a,g2,undefined), row=rec.box.h.bat.find(q=>q.id===b.id);
+  ok(row&&row.pre[hi]===6,'홈런 직전 누계가 재개일 값 '+(row&&row.pre[hi])); ok(row&&JSON.stringify(row.pre)===JSON.stringify(pre0),'직전 누계가 첫날 값과 다름');
+  const hrs=(rec.pg?.hr||[]).filter(x=>x[1]===b.id); ok(hrs.every((x,i)=>x[3]===7+i),'전광판 홈런 번호 '+JSON.stringify(hrs)); });
+T('[12-17 경기 기록] #5 서스펜디드 뒤 방출된 투수: 중단 전 실점(R)도 자책점처럼 시즌 기록에 남는다',()=>{ const {U:h,ai:a}=gpSetup(), day=G.day, y=G.year;
+  const g=simGame(day,h,a,false,{halt:{inn:3}}); ok(g.susp,'중단 경기 준비'); if(!g.susp)return; const p=g.S.a.cur; G.makeup=[]; const e=suspPark(day,h,a,g);
+  const T0=suspThaw(e.snap), x=T0.S.a.box.get(p.id); x.r=4; x.er=2; e.snap=suspFreeze(T0); const L0=lineFor(p,y,a,'1군'); addTo(L0,{g:3,outs:20,h:6,r:3,er:1});
+  const sum0=k=>(p.hist||[]).filter(r=>r.y===y&&r.t===a&&r.lvl==='1군'&&!r.y2).reduce((s,r)=>s+(r[k]||0),0), r0=sum0('r'), er0=sum0('er'), id=p.id;
+  dropP(id); const A=(G.arch||{})[id]; ok(A,'보관 기록 없음'); if(!A)return; const sum1=k=>A.rows.filter(r=>r.y===y&&r.t===a).reduce((s,r)=>s+(r[k]||0),0);
+  ok(sum1('er')===er0+2,'자책점 '+[er0,sum1('er')]); ok(sum1('r')===r0+4,'실점이 빠짐 '+[r0,sum1('r')]); });
+T('[12-17 경기 기록] #6 포스트시즌 박스에 투수 상대 타자 수를 남기고, 누락 복원이 그 값을 쓴다',()=>{ const {U:h,ai:a}=gpSetup(), y=G.year;
+  const g=simGame(G.day,h,a,false); const kind='플레이오프 1차전', rec=gameRecord(G.day,h,a,g,kind); rec.season=y;
+  const pit=[...rec.box.h.pit,...rec.box.a.pit]; ok(pit.length>=2&&pit.every(r=>Number.isFinite(r.bf)&&r.bf===(g.S.h.box.get(r.id)||g.S.a.box.get(r.id)).bf),'박스에 상대 타자 수 없음 '+JSON.stringify(pit.map(r=>r.bf)));
+  ok(pit.reduce((s,r)=>s+r.bf,0)>=50,'상대 타자 수 합 '+pit.reduce((s,r)=>s+r.bf,0));
+  const rd=psRoundOf(kind,y), q=rec.box.h.pit[0], P=G.players[q.id]; ok(rd,'라운드 준비'); G.games=[rec]; G.gamesOff=[];
+  G.psSer={[y]:{[rd]:{[q.id]:{t:h,n:P.name,isP:true,g:1,outs:q.outs,hbp:q.hbp}}}}; P.psY={[y]:{t:h,g:1,isP:true,outs:q.outs,hbp:q.hbp}};
+  psRecordMigrate(); ok(G.psSer[y][rd][q.id].bf===q.bf,'라운드 기록 복원 '+G.psSer[y][rd][q.id].bf); ok(P.psY[y].bf===q.bf,'개인 기록 복원 '+P.psY[y].bf); });
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
