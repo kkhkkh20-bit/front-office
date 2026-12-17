@@ -20,7 +20,7 @@ function trainCoachView(){
   const active=rows.find(x=>x.k===(pc?UI.tcFocus:UI.tcPhone))||(pc?rows.find(x=>!coachActiveNow(x.coach)||loadLevel(x.r)===2)||rows[0]:null);
   const coachLink=(role,c)=>c?`<button class="ui-person-hit" data-a="sfCoach" data-v="${role}" title="${esc(c.name)} · 보직 관리">${staffIdentity(c,{role:CROLE[role].l})}</button>`
     :`<button class="btn" data-a="coachFind" data-v="${role}">채용</button>`;
-  const status=c=>!c?'빈자리':staffPending(c)?'합류 전':c.sisAway>G.day?'연수 중':'';
+  const status=c=>({none:'빈자리',pending:'합류 전',away:'연수 중'})[coachDuty(c)]||''; /* 12-17 연수 QC #3: shared on-duty test */
   const row=x=>{
     const {group,k,r,label,players,coach,ability}=x;
     const count=load[r], level=loadLevel(r);

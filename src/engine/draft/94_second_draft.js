@@ -36,7 +36,7 @@ function sdCash(tid){ let c=team(tid).cash||0; if(tid===ME()){ const P=G.spend||
 // independent club. Trade cash is already held in sdCash. Immediate
 // payments already left the bank. Merchandise offsets its own event only.
 function opsUnpaid(S){
-  return Math.max(0,(S.etc||0)-(S.trC||0))+Math.max(0,S.dev||0)+
+  return Math.max(0,(S.etc||0)-(S.trC||0))+Math.max(0,S.xinc||0)+Math.max(0,S.dev||0)+
     Math.max(0,(S.fan||0)-(S.goods||0)-(S.merch||0));
 }
 /* Only the annual operating account can use predicted receipts. Hold

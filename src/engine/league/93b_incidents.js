@@ -95,7 +95,13 @@ function suspPlace(h,a,day){ const c=G.cal, mine=d=>(G.suspG||[]).some(x=>x.to==
 /* charge the pitches thrown so far to that day: rest rules and fatigue see them; applyGame later charges only the rest (box pc0) */
 /* review8 12-12 #2: a resume that failed (sim or record step) is tried the next day; like any other retried game (07_daily later) the season end
    moves with it, so the last regular-season day never closes the season with the game pending (it would be dropped at the next year's cleanup) */
-function suspRetry(SU,day){ SU.to=day+1; const c=G.cal; if(!c)return; if(c.end0==null)c.end0=c.end; if(day>=c.end)c.end=day+1; }
+/* game-qc 12-17 #3: the retry goes to the first later date where neither club has more than one other game (scheduled games incl. doubleheaders,
+   retries queued today for tomorrow, other resumes), so no club plays three games in a day. No RNG. */
+function suspDayLoad(t,d,day,SU){ const c=G.cal, has=(h,a)=>h===t||a===t; let n=(c.sched&&c.sched[d]||[]).filter(m=>has(m[0],m[1])).length;
+  if(d===day+1)n+=(G.makeup||[]).filter(r=>r.y===G.year&&r.d===day&&has(r.h,r.a)).length;
+  return n+(G.suspG||[]).filter(x=>x!==SU&&x.y===G.year&&x.to===d&&has(x.h,x.a)).length; }
+function suspRetry(SU,day){ const c=G.cal; let d=day+1; if(c)while(d<day+120&&(suspDayLoad(SU.h,d,day,SU)>1||suspDayLoad(SU.a,d,day,SU)>1))d++;
+  SU.to=d; if(!c)return; if(c.end0==null)c.end0=c.end; if(d>c.end)c.end=d; }
 function suspCharge(S,day){ for(const k of ['h','a'])for(const [id,x] of S[k].box){ const p=G.players[id]; if(!p||!p.isP||!S[k].pitchers.includes(id))continue; const add=(x.pc||0)-(x.pc0||0); if(add<=0)continue;
   const st=id===S[k].sp?.id&&!x.pc0; try{ pitchApp(p,day,add,st); p.fat=clamp((p.fat||0)+pitFatGain(p,add,st),0,100); }catch(e){} x.pc0=x.pc; } }
 function suspPark(day,h,a,g){ const T=suspThaw(g.snap), pc0=new Map(); for(const k of ['h','a'])for(const [id,x] of T.S[k].box)pc0.set(id,x.pc0||0); suspCharge(T.S,day);
@@ -107,12 +113,20 @@ function suspPark(day,h,a,g){ const T=suspThaw(g.snap), pc0=new Map(); for(const
   return e; }
 function incCalled(day,h,a,g){ if(!g||!g.halt||g.halt.k!=='called')return; const vs=`${tshort(a)}-${tshort(h)}`, t=`${vs}전 ${g.halt.inn}회 강우 콜드게임`;
   try{ wire('리그',`${t} (${g.score.a}:${g.score.h})`,{}); }catch(e){} incLog({k:'cg',tid:h,opp:a,t,inn:g.halt.inn,sc:[g.score.a,g.score.h]}); }
-/* resumed side: players gone (traded, injured, suspended, released) since the stoppage are replaced from the bench, as a manager would */
+/* resumed side: players gone (traded, injured, suspended, released) since the stoppage are replaced from the bench, as a manager would.
+   game-qc 12-17 #2: when the bench at the stoppage has nobody fit, the club's current active roster (players who have not appeared in this game)
+   is used too; catcher slots first, and a departed player is never kept in the lineup while any position player is available. No RNG. */
 function suspFix(s,day,at,half){ const here=p=>p&&p.team===s.tid&&healthy(p)&&!isAway(p);
   s.bench=(s.bench||[]).filter(here); s.pen=(s.pen||[]).filter(here); if(s.spAll)s.spAll=s.spAll.filter(here); s.out=(s.out||[]).filter(Boolean);
-  for(let i=0;i<s.order.length;i++){ const p=s.order[i]; if(here(p))continue; const pos=s.posOf[p&&p.id]||'DH';
-    const q=s.bench.find(x=>!x.isP&&!s.order.includes(x)&&(pos==='C'?isC(x):!isC(x)||s.bench.filter(isC).length>1)); if(!q)continue;
-    if(p){ (s.outI=s.outI||{})[p.id]=i; s.out.push(p); } (s.subIn=s.subIn||{})[q.id]=i; s.order[i]=q; s.posOf[q.id]=pos; s.bench.splice(s.bench.indexOf(q),1); s.box.set(q.id,bz());
+  let roster=null; const extra=()=>{ if(!roster){ roster=[]; try{ roster=actOf(s.tid).filter(x=>here(x)&&!x.isP&&!s.bench.includes(x)&&!(s.box&&s.box.has(x.id))&&!s.out.includes(x)); }catch(e){} } return roster.filter(x=>!s.order.includes(x)); };
+  const free=L=>L.filter(x=>!x.isP&&!s.order.includes(x)), cOK=L=>L.filter(isC).length>1;
+  const pick=pos=>{ const B=free(s.bench), X=extra();
+    if(pos==='C')return B.find(isC)||X.find(isC)||B[0]||X[0]||null;
+    return B.find(x=>!isC(x)||cOK(B))||X.find(x=>!isC(x)||cOK(X))||B[0]||X[0]||null; }; /* the bench rule as before: a lone backup catcher stays on the bench while anyone else can play */
+  const slots=[...s.order.keys()].filter(i=>!here(s.order[i])), posAt=i=>s.posOf[s.order[i]&&s.order[i].id]||'DH';
+  for(const i of [...slots.filter(i=>posAt(i)==='C'),...slots.filter(i=>posAt(i)!=='C')]){ const p=s.order[i], pos=posAt(i);
+    const q=pick(pos); if(!q)continue; const bi=s.bench.indexOf(q);
+    if(p){ (s.outI=s.outI||{})[p.id]=i; s.out.push(p); } (s.subIn=s.subIn||{})[q.id]=i; s.order[i]=q; s.posOf[q.id]=pos; if(bi>=0)s.bench.splice(bi,1); s.box.set(q.id,bz());
     s.changes.push({at,half,lineup:s.order.map((x,o)=>({id:x.id,n:x.name,o,pos:s.posOf[x.id]}))}); }
   try{ s.defv=sideDefV(s); sideTraits(s); }catch(e){} }
 /* snapshot: keeps shared references and cycles; players and clubs by id; Map/Set kept; only the stat-writer functions applyGame runs */
@@ -154,7 +168,10 @@ function suspCredit(p,s,x,y,T){
   if(!isP&&!((x.pa||0)>0||(x.r||0)>0))return;
   const h=lineFor(isP?p:twAs(s,p),y,s.tid,'1군');
   if(isP){
-    addTo(h,{g:1,gs:p.id===s.sp?.id?1:0,outs:x.outs||0,h:x.h||0,hr:x.hr||0,bb:x.bb||0,hbp:x.hbp||0,so:x.so||0,er:x.er||0,w:0,l:0,sv:0,hld:0,bf:x.bf||0,roe:x.roe||0,e:x.e||0});
+    /* game-qc 12-17 #5: the same fields as applyGame's pitcher line (runs allowed included, rx for a line begun before r was counted) */
+    if(h.g&&h.r==null)h.rx=1;
+    addTo(h,{g:1,gs:p.id===s.sp?.id?1:0,outs:x.outs||0,h:x.h||0,hr:x.hr||0,bb:x.bb||0,hbp:x.hbp||0,so:x.so||0,er:x.er||0,r:x.r||0,w:0,l:0,sv:0,hld:0,bf:x.bf||0,roe:x.roe||0,e:x.e||0});
+    fdHist(h,s.fd&&s.fd.get(p.id),new Set(['P']),x.outs||0);
     for(const row of T.pbp||[])if(row[2]===p.id){
       const k=bxSacKey(row); if(k)h[k]=(h[k]||0)+1;
     }
@@ -162,6 +179,7 @@ function suspCredit(p,s,x,y,T){
     addTo(h,Object.assign({g:1},x));
     const ps0=s.posOf[p.id]||p.pos;
     h.pp=h.pp||{}; h.pp[ps0]=(h.pp[ps0]||0)+(x.pa||0); h.pos=ppTop(h.pp)||ps0;
+    let FP=null; try{ FP=gameFieldPositions(s); }catch(e){} fdHist(h,s.fd&&s.fd.get(p.id),FP&&FP.get(p.id)); /* game-qc 12-17 #5: fielding as applyGame */
     playStyleGameStats(T.S,T.pbp||[],p.id);
   }
   /* The player will no longer exist when bxFlush runs. Keep his contact
@@ -184,7 +202,7 @@ function dopePlan(day){ const K=incStore(); if(K.dp&&K.dp.y===G.year)return K.dp
   L.sort((x,y)=>x.d-y.d); K.dp={y:G.year,L}; return K.dp; }
 const DOPE_FAN={tone:-4,w:2,fan:-8,press:-6.8};
 function dopeHit(p,day){ const n=INC.dope.games, A=ASSOC.s, tid=p.team; p.susp=Math.max(p.susp||0,day)+gDays(n)+1; p.mor=clamp((p.mor??60)-15,0,100);
-  try{ ledger(tid,'etc',INC.dope.club,{ho:`${A} 도핑 제재금`}); }catch(e){}
+  try{ incidentCost(tid,INC.dope.club,{ho:`${A} 도핑 제재금`}); }catch(e){} /* 12-17: outside 운영비 (19_budget incidentCost) */
   const t=`${kbnNm(p)}, 금지약물 양성… ${n}경기 출장정지`, b=`${A} 도핑 검사에서 ${p.name}의 시료가 금지약물 양성으로 나왔습니다. 상벌위원회는 정규시즌 ${n}경기 출장정지와 제재금 ${fineWon(INC.dope.fine)}, ${tname(tid)}에 구단 제재금 ${fineWon(INC.dope.club)}을(를) 부과했습니다.`;
   kbnAdd('inc',t,{tid,ref:p.id,b,x:{dp:1,n}}); try{ wire('징계',t,{tid,ref:p.id}); }catch(e){} incLog({k:'dp',tid,pid:p.id,t,n,f:INC.dope.fine}); try{ story(p,`${G.year} 금지약물 양성 · ${n}경기 출장정지`,'inj'); }catch(e){}
   /* review8 12-12 #5: the owner's trust and fan opinion drop for the club that was caught, the user's or an AI club; only the news/mail go to the user */
