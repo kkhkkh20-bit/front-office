@@ -43532,6 +43532,7 @@ T('[12-17 얼굴 인종] 새 게임 세계는 main과 같다: 엔진에는 인�
   const id=Object.values(G.players).find(p=>p.foreign).id, wb=WORLD_BUILD;
   try{ WORLD_BUILD=1; ok(!F.faceRaceNew(id),'세계를 만드는 동안 새 규칙이 켜짐'); }finally{ WORLD_BUILD=wb; }
   ok(F.faceRaceNew(id),'새 게임 선수는 새 규칙');
+});
 T('[12-17 연고 권역] 실제 기반 로스터의 키움(고양 자리)은 서울 연고, 기본 세계 고양 스톰은 그대로, 이주는 한 번만(난수 없음)',()=>{
   fresh(); const rng0=__rngState(); const lbl0=G.teams.map(t=>terrLabel(t.id)), sh0=G.teams.map(t=>terrShare(t.id));
   const go=G.teams[4]; ok(go.city==='고양'&&TEAM_DEF[4].city==='고양','준비: 4번 = 고양');
