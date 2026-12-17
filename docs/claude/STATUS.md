@@ -118,3 +118,7 @@
 ## terr-region-1217-ready
 
 - 10b terrHomeSet: roster-file starts store t.homeCity once (표시 연고지 known city, else 키움/히어로즈/넥센 on non-서울 slot -> 서울); teamArea/terr map/13p school partner read clubHomeCity. Old roster saves via migrateDraft (G.terrHome). Shares unchanged (owner call). Test `12-17 연고 권역`.
+
+## talent-growth-1217
+
+- Level ref 30/club, Jan 1 class top-up, elite ×clubs. Test `12-17 리그 성장 신인`.

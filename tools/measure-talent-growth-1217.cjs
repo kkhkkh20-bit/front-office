@@ -54,4 +54,4 @@ for (const R of out.runs) for (const y of Object.keys(R.drafts).sort()) { const 
 console.log('\n| clubs | drafts | class per club | 63+ per draft | 66+ per draft | 63+ per club | best-N (N=clubs) mean | r1 1-3 | 4-7 | 8-10 | 11+ |');
 console.log('| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |');
 for (const k of ['10', '11-12', '13+']) { const G = grp[k]; if (!G) continue;
-  console.log(`| ${k} | ${G.n} | ${f(G.cls, 1)} | ${f(G.a / G.n)} | ${f(G.b / G.n)} | ${f(G.pc / G.n)} | ${f(m(G.top), 1)} | ${G.s.map(s => f(m(s), 1)).join(' | ')} |`); }
+  console.log(`| ${k} | ${G.n} | ${f(G.cls / G.n, 1)} | ${f(G.a / G.n)} | ${f(G.b / G.n)} | ${f(G.pc / G.n)} | ${f(m(G.top), 1)} | ${G.s.map(s => f(m(s), 1)).join(' | ')} |`); }
