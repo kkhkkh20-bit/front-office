@@ -99,7 +99,7 @@ const OV_SUMK=['g','gs','pa','ab','h','d','tr','hr','r','rbi','sb','cs','bb','hb
 function ovLineSum(l,isP,id){ const P=ovsParts(l).map(h=>{ const q=ovpFill({...h,y:l.y,lvl:h.lvl??h.l??l.lvl??l.l},isP); return id!=null?lineFill(q,isP,lineKey(id,q)):q; }); /* stat-lines 12-16: starts, decisions, runs/RBI a summary line lacks (lineFill) */ if(P.length<2)return P[0]||l; const h={...P[0]}; delete h.x; for(const k of OV_SUMK){ if(P.every(x=>Number.isFinite(x[k])))h[k]=P.reduce((n,x)=>n+x[k],0); else delete h[k]; } return h; }
 function ovLineClub(l){ return ovsParts(l).map(x=>{ const lv=x.lvl??x.l??l.lvl??l.l, lg=ovlKey(lv), nm=x.c!=null&&OVL_C[lg]?ovlNm(lg,x.c):''; return `${esc(ovsLvlL(lv))}${nm?` <span class="small muted">${ovqTeamBtn(lv||lg,x.c,nm,l.y)}</span>`:''}`; }).join(' / '); }
 /* 12-17 one career (cafe 단장님입니다): our-league seasons (club, 1군/2군) and overseas seasons in one table, oldest at the bottom, with a league column. */
-function ovCareerOf(d){ try{ return ovsCareerRows(d.t.k==='abr'?d.t.a.id:d.e.i); }catch(x){ return null; } }
+function ovCareerOf(d){ const k=d?.t?.k; if(k!=='abr'&&!(k==='wps'&&d.e?.toKbo!=null))return null; /* market candidates keep their own scouting lines */ try{ return ovsCareerRows(k==='abr'?d.t.a.id:d.e.i); }catch(x){ return null; } }
 function ovLineLg(l){ return ovsParts(l).map(x=>esc(ovsLvlL(x.lvl??x.l??l.lvl??l.l))).join(' / '); }
 function ovLineTeams(l){ return ovsParts(l).map(x=>{ const lv=x.lvl??x.l??l.lvl??l.l, lg=ovlKey(lv), nm=x.c!=null&&OVL_C[lg]?ovlNm(lg,x.c):''; return nm?ovqTeamBtn(lv||lg,x.c,nm,l.y):'<span class="muted">-</span>'; }).join(' / '); }
 function ovSeasonRows(d){ const C=ovCareerOf(d), isP=d.isP;
