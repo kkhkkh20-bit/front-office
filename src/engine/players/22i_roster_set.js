@@ -1145,7 +1145,7 @@ function rosterSetWorkbook(title,author,year,opt){
   if(studio)cols.push(['photoKey',RS_PICTURE_KEY,'사진 한꺼번에에서 파일명으로 연결할 때만 입력합니다.']);
   const players=[...rsListed(),...rsFreeOut()], stats=rsStatRows(players,last,studio?opt.seasonOnly:null), statCols=rsStatCols(); /* cafe 12-17 (김응삼): free agents (구단 '소속 없음') and their records ride along */
   const cb=book['구단'], cid=cb[0].map(exlText).indexOf('id');
-  const clubSheet=cb.map((r,i)=>i?[...r,...rsSeasonCells(+exlText(r[cid]),last),...RS_KIT.map(([k])=>G.teams[r[cid]]?.patchIdentity?.[k]||''),...rsOwnerCells(+r[cid]),exlImageName('park:'+r[cid])]:[...r,...RS_CLUB_HIST.map(x=>x[1]),...RS_CLUB_EXTRAS.map(x=>x[1])]);
+  const clubSheet=cb.map((r,i)=>i?[...r,...rsSeasonCells(+exlText(r[cid]),last),...RS_KIT.map(([k])=>rsKitCell(G.teams[r[cid]],k)),...rsOwnerCells(+r[cid]),exlImageName('park:'+r[cid])]:[...r,...RS_CLUB_HIST.map(x=>x[1]),...RS_CLUB_EXTRAS.map(x=>x[1])]);
   // cafe 12-16: every roster file carries the job-addressed staff sheet (names, ages, abilities, contracts). Old photo-only sheets still import.
   const staffSheet=rsStaffSheet();
   return {[RS_SHEET]:settings,'구단':clubSheet,'스태프':staffSheet,'선수':[exlHead(cols),...players.map((p,i)=>exlRow(cols,{num:i+1,...rsPlayerCells(p),...rsMindCells(p),...rsTwoCells(p),...rsCareerCells(p),pos:studio?exlRosterPos(p):p.pos,id:ids&&p.id<baseNext?p.id:'',ys:p.ys?'육성':'정식',...(studio?rsMilDraft(p):rsMilCells(p)),fran:rsFranExport(p,y),leg:rsLegExport(p),sty:rsStyCell(p),styleMode:p.rsStyle?'직접':''}))],
@@ -1157,6 +1157,7 @@ function rosterSetWorkbook(title,author,year,opt){
         [RS_SHEET,RS_KEYS.base,'이 목록을 만든 기본 리그 표시입니다. 지우거나 고치지 마세요. 게임 버전이 바뀌면 id 대신 행 내용으로 선수단을 바꿉니다.']]:[]),
       [RS_SHEET,'리그명·리그 로고','리그명은 24자까지입니다. 로고 칸에는 함께 묶을 그림 파일 이름을 적습니다.'],
       ['구단','표시 연고지·홈 유니폼·원정 유니폼','표시 연고지는 14자까지로 구단 시장과 지역은 유지합니다. 유니폼 색은 #RRGGBB로 적습니다.'],
+      ['구단','모자 글자','모자에 수놓을 영문·숫자 1~3자입니다(예: DC). 비우면 자동 글자를 씁니다.'],
       ...(studio?[['선수',RS_PICTURE_KEY,'예를 들어 735001.jpg를 쓰면 735001 또는 735001.jpg를 적고 편집 화면에서 사진 한꺼번에를 누르세요.']]:[]),
       ...rsStaffGuide(),
       [RS_SHEET,'이름·제작자','로스터 모드 화면에 보이는 이름입니다.'],
