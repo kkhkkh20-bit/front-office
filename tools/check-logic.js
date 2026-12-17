@@ -45324,6 +45324,48 @@ T('[12-17 로스터 QC] 3·4·5. 방식 전환: 자동으로 채운 값은 성�
   ok(exlText(keep[con])!==''&&+keep[con]>+first,'고친 기록으로 다시 계산 '+first+' -> '+keep[con]);
   ok(__rngCalls()===rng,'본 난수 그대로');
 });
+T('[12-18 병역 QC] 1. 결과가 나온 올해 올림픽은 기다리지 않는다: 9월 1일 AI 상무 지원 판단(대표급 25세 백업) [병역] [상무] [올림픽]',()=>{ fresh(); G.year=2028; G.cal=buildCalendar(G.year); G.nt=null;
+  const p=domestic(otherT()).find(x=>!x.foreign&&!x.prospect&&!(x.joinY>G.year)); ok(p,'setup'); p.age=25; p.mil=null; setOvr(p,90); const ir=isRegular; isRegular=()=>false;
+  try{ G.day=KD(7,1); ok(milEventAhead(p)===true&&milWait(p)===true,'before the result the olympics is still ahead');
+    G.nt={k:'oly',y:2028,ids:[],wild:[],ref:[],res:'동메달'}; ok(milEventAhead(p)===false,'result already out on the result day');
+    G.nt=null; G.day=KD(9,1); const r0=__rngCalls(); ok(milEventAhead(p)===false,'2028-09-01 still waits for the finished olympics'); ok(milWait(p)===false,'AI still holds the application'); ok(__rngCalls()===r0,'main RNG');
+    G.year=2027; G.cal=buildCalendar(G.year); G.day=KD(9,1); p.age=24; ok(milEventAhead(p)===true,'next year olympics no longer counted'); }finally{ isRegular=ir; } });
+T('[12-18 병역 QC] 2. 해외 사본도 올림픽 동메달 기록이면 잘못 잡힌 현역 입대 예약을 같은 규칙으로 고친다(난수 없음, 두 번 불러도 같다) [병역] [해외] [11-09b]',()=>{ fresh(); G.day=KD(12,20);
+  const s=domestic(otherT()).find(x=>!x.isP&&!x.foreign&&!x.prospect&&!(x.joinY>G.year)&&x.age<=27); ok(s,'setup'); s.mil=null; s.aw=(s.aw||[]).concat(['2028 올림픽 동메달']); ovsLeave(s,'MLB',MLBT[1],3,400,'포스팅',100);
+  const a=G.abroad.find(x=>x.id===s.id&&!x.back); ok(a&&a.pj,'setup: abroad'); const q=JSON.parse(a.pj); q.mil={unit:'현역',from:G.day+14,until:G.day+14+MIL_DAYS}; a.pj=ovsPj(q);
+  G=JSON.parse(JSON.stringify(G)); const rng=__rngState(), m0=(G.mail||[]).length; ok(milProofSweep()>=1,'nothing repaired'); ok(__rngState()===rng,'main RNG');
+  const A=G.abroad.find(x=>x.id===s.id&&!x.back), Q=JSON.parse(A.pj); ok(Q.mil&&Q.mil.exempt&&!Q.mil.until,'overseas reservation kept '+JSON.stringify(Q.mil)); ok((G.mail||[]).length===m0,'mail for an overseas copy');
+  const j=JSON.stringify(G); ok(milProofSweep()===0&&JSON.stringify(G)===j,'not idempotent'); });
+T('[12-18 병역 QC] 3. 복무 중 특례 정정은 조기 전역 메일(실제 복무 날짜), 입대 전이면 입대 취소 메일 [병역] [전역]',()=>{ fresh(); G.day=KD(12,20);
+  const [p,r]=domestic(G.user).filter(x=>!x.foreign&&!x.prospect&&!(x.joinY>G.year)); ok(p&&r,'setup');
+  const f=G.day-60; p.mil={unit:'상무',from:f,until:f+MIL_DAYS}; p.aw=(p.aw||[]).concat(['2028 올림픽 동메달']); G.mail=[];
+  ok(milProofFix(p)===true,'not fixed'); ok(p.mil.exempt&&p.mil.pf===f&&p.mil.pu===G.day,'service dates '+JSON.stringify(p.mil));
+  const M=(G.mail||[]).find(m=>String(m.subj||'').includes(p.name)); ok(M,'no mail'); ok(String(M.subj).includes('조기 전역')&&!String(M.subj).includes('입대 취소'),'subject '+M.subj);
+  const body=String(M.body||M.txt||M.text||JSON.stringify(M)); ok(body.includes(dmdY(f))&&body.includes(dmdY(G.day))&&!body.includes('취소'),'body '+body);
+  r.mil={unit:'현역',from:G.day+14,until:G.day+14+MIL_DAYS}; r.aw=(r.aw||[]).concat(['2028 올림픽 동메달']); G.mail=[]; ok(milProofFix(r)===true,'pending not fixed');
+  const M2=(G.mail||[]).find(m=>String(m.subj||'').includes(r.name)); ok(M2&&String(M2.subj).includes('입대 취소'),'pending reservation is a cancel '+(M2&&M2.subj)); });
+T('[12-18 병역 QC] 4. 둘 다 복무 중인 정식↔육성 맞바꾸기는 오늘 인원이 그대로면 68명에서도 된다(전역일 정원은 따로 본다, 사용자·AI 같은 함수) [병역] [육성]',()=>{ fresh(); G.day=KD(12,1); const u=G.user;
+  const c=ysList(u).find(p=>!p.foreign&&!(p.joinY>G.year)); const w=domestic(u).find(p=>!p.ys&&!p.foreign&&!(p.joinY>G.year)&&ysOk(p)); ok(c&&w,'setup: players');
+  const x=domestic(u).find(p=>!p.ys&&!p.foreign&&!(p.joinY>G.year)&&p!==w&&!p.e1); ok(x,'setup: third');
+  const f=G.day-10; c.mil={unit:'상무',from:f,until:f+MIL_DAYS}; w.mil={unit:'상무',from:f-20,until:f+MIL_DAYS+30}; x.mil={unit:'현역',from:G.day+5,until:G.day+5+MIL_DAYS}; c.e1=false; w.e1=false;
+  let i=0; while(rosterN(u)>ROSTER_MAX&&i++<40){ const z=domestic(u).find(p=>!p.ys&&p!==x&&p!==w&&!p.foreign&&ysOk(p)&&!milServing(p)&&!(p.joinY>G.year)); if(!z)break; z.team=otherT(); }
+  i=0; while(rosterN(u)<ROSTER_MAX&&i++<40){ const z=domestic(otherT()).find(p=>!p.ys&&!p.foreign&&!milServing(p)&&!(p.joinY>G.year)&&!(p.mil&&p.mil.until)); if(!z)break; z.team=u; }
+  ok(rosterN(u)===ROSTER_MAX,'setup: roster '+rosterN(u)); ok(ysUpWhy(c,u)==='','setup: registering him alone passes: '+ysUpWhy(c,u));
+  const r0=__rngCalls(); const why=ysSwapWhy(u,c.id,w.id); ok(why==='','both serving swap blocked: '+why); ok(__rngCalls()===r0,'main RNG');
+  ok(ysSwap(u,c.id,w.id)===''&&!c.ys&&w.ys&&rosterN(u)===ROSTER_MAX,'swap result');
+  /* a non-serving up still counts today */ const c2=ysList(u).find(p=>!p.foreign&&!(p.joinY>G.year)&&!milServing(p)), w2=domestic(u).find(p=>!p.ys&&!p.foreign&&!(p.joinY>G.year)&&ysOk(p)&&!milServing(p)&&p!==x&&!(p.mil&&p.mil.until)); ok(c2&&w2,'setup: second pair');
+  w2.mil={unit:'상무',from:G.day-5,until:G.day-5+MIL_DAYS}; w2.e1=false; i=0; while(rosterN(u)<ROSTER_MAX&&i++<5){ const z=domestic(otherT()).find(p=>!p.ys&&!p.foreign&&!milServing(p)&&!(p.joinY>G.year)&&!(p.mil&&p.mil.until)); if(!z)break; z.team=u; } ok(rosterN(u)===ROSTER_MAX,'setup: back to full');
+  ok(ysSwapWhy(u,c2.id,w2.id).includes('정식 등록 불가'),'a serving down cannot free a seat for a non-serving up today'); });
+T('[12-18 병역 QC] 5. 마지막 상무 기수에서 떨어진 27세는 재지원 안내 대신 마지막 기회·현역 안내 [병역] [상무]',()=>{ fresh(); G.day=KD(10,1); const u=G.user;
+  const L=domestic(u).filter(p=>!p.foreign&&!p.prospect&&!(p.joinY>G.year)); const [p,q]=L; ok(p&&q,'setup');
+  for(const z of Object.values(G.players))if(z.mil&&z.mil.app)z.mil=null;
+  p.age=27; p.mil={app:'dec'}; setOvr(p,15); q.age=25; q.mil={app:'dec'}; setOvr(q,15);
+  const O=Object.values(G.players).filter(z=>z.team!=null&&z.team!==u&&!z.foreign&&milFree(z)&&!(z.joinY>G.year)).slice(0,SANGMU_SLOTS+2); for(const z of O){ z.mil={app:'dec'}; setOvr(z,80); }
+  G.day=KD(10,15); G.mail=[]; milDaily(); ok(p.mil==null&&q.mil==null,'setup: both rejected '+JSON.stringify([p.mil,q.mil]));
+  const M=(G.mail||[]).find(m=>m&&m.subj==='상무 합격자 발표'); ok(M,'no result mail'); const body=String(M.body||M.txt||M.text||JSON.stringify(M));
+  const lines=body.split(String.fromCharCode(10)), lp=lines.find(l=>l.includes(p.name)), lq=lines.find(l=>l.includes(q.name));
+  ok(lp&&lp.includes('마지막 기회')&&lp.includes('지원할 수 없습니다')&&lp.includes('현역')&&!lp.includes('다시 지원'),'27 told to re-apply: '+lp);
+  ok(lq&&lq.includes('다시 지원')&&!lq.includes('마지막 기회'),'25 lost re-apply advice: '+lq); });
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;

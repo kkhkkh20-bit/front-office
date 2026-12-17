@@ -9,7 +9,9 @@ const isAway=p=>!!((PROJ_LENS?milOn(p,G.day+projBack()):milServing(p))||(!PROJ_L
 /* AI 구단의 입대 시기 판단(사용자 11-16): 대표팀에 뽑힐 만한 선수는 아시안게임·올림픽 특례를 노리고 상무 지원을 미루고,
    1군 주전은 전력 공백 때문에 미룬다. 둘 다 26세부터는 상무에 지원한다(27세 입대가 상무 마지막). 대표 후보 = 국내 선수 종합 상위 60명 안 */
 function milNtThr(){ const k=G.year+':'+G.day; if(G._mnt&&G._mnt.k===k)return G._mnt.v; const L=Object.values(G.players).filter(p=>p.team!=null&&!p.foreign&&!p.ys).map(ovr).sort((a,b)=>b-a); const v=L[Math.min(59,L.length-1)]||99; G._mnt={k,v}; return v; }
-function milEventAhead(p){ const last=G.year+Math.max(0,26-p.age); for(let y=G.year;y<=last;y++){ const age=p.age+(y-G.year); if(typeof NT_EV==='undefined')return false; if(NT_EV.oly.yr(y))return true; if(NT_EV.ag.yr(y)&&NT_EV.ag.ex&&(age<=25||ovr(p)>=milNtThr()+6))return true; } return false; }
+/* 12-18 QC: a tournament this year whose result is out (result day passed, or the squad has a result/finished bracket) is no longer worth waiting for. Date/state only, no RNG */
+function milEvDone(k,y){ if(y<G.year)return true; if(y>G.year)return false; const e=NT_EV[k]; if(!e)return true; if(G.day>KD(e.res[0],e.res[1]))return true; const N=G.nt; return !!(N&&N.k===k&&N.y===y&&(N.res||N.tour&&N.tour.done)); }
+function milEventAhead(p){ const last=G.year+Math.max(0,26-p.age); for(let y=G.year;y<=last;y++){ const age=p.age+(y-G.year); if(typeof NT_EV==='undefined')return false; if(NT_EV.oly.yr(y)&&!milEvDone('oly',y))return true; if(NT_EV.ag.yr(y)&&!milEvDone('ag',y)&&NT_EV.ag.ex&&(age<=25||ovr(p)>=milNtThr()+6))return true; } return false; }
 function milWait(p){ if(p.age>=26)return false; if(ovr(p)>=milNtThr()&&milEventAhead(p))return true; try{ if(p.age<=25&&typeof isRegular==='function'&&isRegular(p))return true; }catch(e){} return false; }
 const MIL_KEEP_POT=44; /* AI 구단: 이 잠재력 이상 20대 초반은 현역으로 일찍 보내지 않는다(국내 20~24세 저능력 선수 중 상위 약 40%) */
 const MIL_FAC={'상무':{l:'상무 야구단 시설',g:1,d:1},'현역':{l:'군 복무(야구 훈련 없음)',g:1,d:1},'사회복무요원':{l:'사회복무요원(근무 뒤 개인 훈련·재활)',g:1,d:1}};
@@ -78,6 +80,11 @@ function sangmuNotice(d=G.day){ if(G.unemp||G.user==null)return null; const W=sa
    옛 저장의 문자열은 목록으로 옮긴다(두 번 불러도 같다). 지난 기수 표시는 최근 몇 해만 남긴다 */
 function smMailFix(){ if(!G||G.smMail==null)return; if(typeof G.smMail==='string')G.smMail=[G.smMail]; else if(!Array.isArray(G.smMail))G.smMail=[]; } /* 표시가 없는 옛 저장은 그대로(받은 안내 메일로 판단) */
 function smMailAdd(key){ smMailFix(); if(!G.smMail)G.smMail=[]; if(!G.smMail.includes(key))G.smMail.push(key); const y0=G.year-2; G.smMail=G.smMail.filter(k=>+String(k).split(':')[0]>=y0); }
+/* 12-18 QC: a rejected player whose entry age at the next round is over 27 cannot re-apply; tell him so instead of re-apply advice. Read only, no RNG */
+function smNoTxt(mn,d=G.day){ const W=sangmuPeriod(d), re=mn.filter(p=>sangmuEntryAge(p,W)<=27), last=mn.filter(p=>sangmuEntryAge(p,W)>27), L=[];
+  if(re.length)L.push(`불합격: ${re.map(p=>p.name).join(', ')}. 다음 지원 기간(${dobj(W.start).y}년 ${dmd(W.start)}~${dmd(W.end)})에 다시 지원하거나 현역으로 입대해야 합니다.`);
+  if(last.length)L.push(`불합격(마지막 기회): ${last.map(p=>p.name).join(', ')}. 다음 지원 기간(${dobj(W.from).y}년 ${dmd(W.from)} 입대 기수)에는 입대 연도 나이가 28세 이상이라 상무에 지원할 수 없습니다. 병역 관리에서 현역 입대 시기를 정하세요. 정하지 않으면 ${dobj(W.from).y}년 ${dmd(dnum(dobj(W.from).y,1,20))}에 현역으로 입대합니다.`);
+  return L.join('\n'); }
 function milDaily(){ const d=G.day;
   if(d===KD(9,1)||d===KD(3,1)){ const w=d===KD(9,1)?'dec':'jun';
     try{ for(const p of Object.values(G.players)){ if(p.team==null||p.team===ME()||!milFree(p)||p.mil&&p.mil.app)continue; /* 야인 기간에는 전 구단도 AI(검수 11-09g) */ if(milWait(p))continue; /* 대표 후보(특례 대회 노림)·주전은 미룬다 */ if(p.age>=24&&p.age<=27&&R()<(p.age>=26?.7:.25))p.mil={app:w}; else if(p.age>=22&&p.age<=23&&(p.pot||0)>=MIL_KEEP_POT&&ovr(p)>=38&&R()<.2)p.mil={app:w}; /* 유망주는 이르게 상무 지원(합격선은 같은 규칙) */ } }catch(e){ console.error(e); } /* AI 지원 판단이 실패해도 우리 구단 안내·합격 처리는 계속한다 */
@@ -87,7 +94,7 @@ function milDaily(){ const d=G.day;
     const ranked=apps.map(p=>({p,s:ovr(p)+hn('sm'+G.year,p.id)*4+(p.injOut>30?-10:0)+smExp(p)})).sort((a,b)=>b.s-a.s); /* 퓨처스 실적을 본다(카페 11-11: 기록 없는 신인이 능력치만으로 합격) */ const from=sangmuFrom(w);
     const ok=[],no=[]; ranked.forEach((x,i)=>{ if(i<SANGMU_SLOTS){ enlist(x.p,'상무',from); ok.push(x.p);} else { x.p.mil=null; no.push(x.p);} });
     const mo=ok.filter(p=>p.team===G.user), mn=no.filter(p=>p.team===G.user);
-    if(mo.length||mn.length)mail('운영팀','상무 합격자 발표',`${mo.length?`합격: ${mo.map(p=>p.name).join(', ')} (${dmd(from)} 입대)`:'합격자 없음'}${mn.length?`\n불합격: ${mn.map(p=>p.name).join(', ')}. 다음 지원 기간에 다시 지원하거나 현역으로 입대해야 합니다.`:''}`,{imp:true,kind:'병역'});
+    if(mo.length||mn.length)mail('운영팀','상무 합격자 발표',`${mo.length?`합격: ${mo.map(p=>p.name).join(', ')} (${dmd(from)} 입대)`:'합격자 없음'}${mn.length?'\n'+smNoTxt(mn,d):''}`,{imp:true,kind:'병역'});
     if(mo.some(p=>ovr(p)>=52))news('선수',`${tshort(G.user)} 주축 ${mo.find(p=>ovr(p)>=52).name} 상무 합격`,`전력 공백은 불가피하지만 1년 6개월 뒤 돌아올 자원입니다.`,-1); }
   try{ milRetWarn(d); }catch(e){}
   for(const p of Object.values(G.players)){ const m=p.mil; if(m&&m.until&&m.from===d){ p.e1=false; try{ ovsEnlCheck(p); }catch(e){} story(p,`${m.unit} 입대 (${dmd(m.from)})`,'mil'); milChron(p,'입대',m.unit,m.from,m.until); if(p.team===G.user)addLog(`${p.name} ${m.unit} 입대. 전역 예정 ${dmdY(m.until)}.`); } }
@@ -202,8 +209,10 @@ function milProofFix(p){
   if(plan.early)milChron(p,'조기 전역',m.unit,m.from,G.day);
   else if(m&&m.until){ try{ withRng(rngHash('milProofFix',p.id,m.from),()=>{ milNegBack(p,m); ovsEnlBack(p,m); }); }catch(e){} }
   p.mil=plan.mil;
-  if(p.team===G.user&&!G.unemp&&m&&m.until)mail('운영팀',`${p.name} 병역 기록 정정 · 입대 취소`,`${p.name}은(는) ${pr.t} 기록이 있어 ${pr.k==='exempt'?'병역 특례(체육요원) 대상':'군필'}입니다. 잘못 잡혀 있던 ${m.unit} 입대${m.from>G.day?' 예정':''}을 취소했습니다.`,{kind:'병역',ref:p.id});
+  if(p.team===G.user&&!G.unemp&&m&&m.until){ const who=`${p.name}은(는) ${pr.t} 기록이 있어 ${pr.k==='exempt'?'병역 특례(체육요원) 대상':'군필'}입니다.`; /* 12-18 QC: service already started -> early discharge with the real dates; cancel text only when service never started */
+    if(plan.early)mail('운영팀',`${p.name} 병역 기록 정정 · 조기 전역`,`${who} ${m.unit} 복무(${dmdY(m.from)} 입대)를 ${dmdY(G.day)}에 조기 전역으로 마쳤습니다. 원래 전역 예정일은 ${dmdY(m.until)}였습니다.`,{kind:'병역',ref:p.id});
+    else mail('운영팀',`${p.name} 병역 기록 정정 · 입대 취소`,`${who} 잘못 잡혀 있던 ${m.unit} 입대 예정(${dmdY(m.from)})을 취소했습니다.`,{kind:'병역',ref:p.id}); }
   return true; }
 function milProofSweep(){ let n=0; if(!G||!G.players)return 0; for(const p of Object.values(G.players))if(milProofFix(p))n++;
-  for(const a of G.abroad||[]){ if(!a||a.back||a.foreign||a.cand||!a.pj)continue; let q=null; try{ q=JSON.parse(a.pj); }catch(e){} if(q&&!q.foreign&&!(q.mil&&q.mil.until)&&milProofFix(q)){ a.pj=ovsPj(q); n++; } } return n; }
+  for(const a of G.abroad||[]){ if(!a||a.back||a.foreign||a.cand||!a.pj)continue; let q=null; try{ q=JSON.parse(a.pj); }catch(e){} if(q&&!q.foreign){ const plan=milProofPlan(q,G.day); if(plan){ q.mil=plan.mil; a.pj=ovsPj(q); n++; } } } return n; } /* 12-18 QC: overseas copies with a wrong reservation get the same correction. Copy only: no domestic negotiation, overseas-program or mail side effects; RNG-free and idempotent (the corrected mil is done/exempt) */
 const _captainEnlist=enlist;enlist=function(...args){const r=_captainEnlist(...args);try{captainReconcile(args[0]?.team);}catch(e){}return r;};

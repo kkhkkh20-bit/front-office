@@ -286,7 +286,8 @@ function ysSwapWhy(tid,upId,downId){ const c=G.players[upId], w=G.players[downId
   { const r=ysDownWhy(w,tid,true); if(r)return `${w.name} 육성 전환 불가: ${r}`; }
   { const r=ysUpWhy(c,tid,w); if(r)return `${c.name} 정식 등록 불가: ${r}`; }
   const n0=ysN(tid), n1=n0-(milServing(c)?0:1)+(milServing(w)?0:1); if(n1>Math.max(YS_MAX,n0))return `육성선수는 ${YS_MAX}명까지입니다.`;
-  if(rosterN(tid)-(ownedOf(tid).includes(w)&&!(w.frehab&&w.frehab!=='hold')?1:0)>=ROSTER_MAX)return `${c.name} 정식 등록 불가: ${YS_FULL_WHY()}`;
+  const cnt=q=>ownedOf(tid).includes(q)&&!(q.frehab&&q.frehab!=='hold'); /* 12-18 QC: today counts only who changes today (a serving player is off the roster until discharge; ysUpWhy above checks his discharge day) */
+  if(cnt(c)&&rosterN(tid)-(cnt(w)?1:0)>=ROSTER_MAX)return `${c.name} 정식 등록 불가: ${YS_FULL_WHY()}`;
   return ''; }
 function ysSwap(tid,upId,downId){ const r=ysSwapWhy(tid,upId,downId); if(r)return r; const c=G.players[upId], w=G.players[downId]; ysSet(w); ysUnset(c); return ''; }
 function ysSwapUser(upId,downId){ if(G.unemp)return '대상이 아닙니다.'; const r=ysSwap(G.user,upId,downId); if(r)return r; const c=G.players[upId], w=G.players[downId];
