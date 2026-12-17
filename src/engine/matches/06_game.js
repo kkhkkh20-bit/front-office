@@ -411,6 +411,7 @@ function simGame0(day,hid,aid,ps,options){ const CALON=!(WORLD_BUILD>0); PSG=ps&
       if(!changed&&needChange(fs,margin))bringIn(fs,inn,margin,half);
     }
     fs.hNow=half; if(fs.cur){ const x0=fs.box.get(fs.cur.id); fs.rH={id:fs.cur.id,r:x0?x0.r:0,h:half}; }
+    if(fs.pinch&&!(MG&&mgMan(MG,fs,'sub'))){ const n=dfxFollow(fs); if(n){fs.changes.push({at:pbp.length,half,lineup:fs.order.map((p,o)=>({id:p.id,n:p.name,o,pos:fs.posOf[p.id]}))});if(ev.length<400)ev.push({h:half,t:`수비 위치 조정: ${n}`});} } /* 12-17 대수비: a pinch hitter/runner left at another group's spot */
     if(inn>=8&&-lead()>=1&&-lead()<=3&&!fs.dsub&&!(MG&&mgMan(MG,fs,'sub'))){ fs.dsub=1; const n=defSub(fs); if(n){fs.changes.push({at:pbp.length,half,lineup:fs.order.map((p,o)=>({id:p.id,n:p.name,o,pos:fs.posOf[p.id]}))});if(ev.length<400)ev.push({h:half,t:`수비 강화: ${n}`});} }
     if(inn>=7&&Math.abs(lead())>=7&&!fs.bsub&&!(MG&&mgMan(MG,fs,'sub'))){ fs.bsub=1; const n=blowSub(fs); if(n){fs.changes.push({at:pbp.length,half,lineup:fs.order.map((p,o)=>({id:p.id,n:p.name,o,pos:fs.posOf[p.id]}))});if(ev.length<400)ev.push({h:half,t:`주전 휴식 교체: ${n}`});} }
     let runs=0,hh=0,runnerSeq=0;const ueR=new Set(),resp=new Map(),runnerRefs=new Map(),earnedViews=new Map(),pendingRuns=new Map();
@@ -749,7 +750,7 @@ function applyGame(day,hid,aid,g,ps){
         if(!ps){ const h=lineFor(p,y,s.tid,'1군'); addTo(h,Object.assign({g:1},x)); { const ps0=s.posOf[id]||p.pos; h.pp=h.pp||{}; h.pp[ps0]=(h.pp[ps0]||0)+(x.pa||0); h.pos=ppTop(h.pp)||ps0; } fdHist(h,s.fd&&s.fd.get(id),FP&&FP.get(id)); /* 포지션별 타석을 쌓고 대표 포지션은 가장 많이 뛴 자리 */ glAdd(p,day,x,g.S[k==='h'?'a':'h'].tid); }
         /* 선발 출장: 수비 강화로 빠진 선수는 선발로 치고, 교체로 들어온 선수는 선발이 아니다 */
         const sIn=s.subIn&&s.subIn[id]!=null, sOut=s.outI&&s.outI[id]!=null;
-        if(!ps){ const i=sIn?-1:sOut?s.outI[id]:s.order.findIndex(q=>q.id===id); if(i>=0){ const u=(p.use&&p.use.y===y)?p.use:(p.use={y,g:0,pos:{},slot:{}}); u.g++; const ps_=s.posOf[id]||'DH'; u.pos[ps_]=(u.pos[ps_]||0)+1; u.slot[i+1]=(u.slot[i+1]||0)+1; } }
+        if(!ps){ const i=sIn?-1:sOut?s.outI[id]:s.order.findIndex(q=>q.id===id); if(i>=0){ const u=(p.use&&p.use.y===y)?p.use:(p.use={y,g:0,pos:{},slot:{}}); u.g++; const ps_=(s.start&&(s.start.find(z=>z.id===id)||{}).pos)||s.posOf[id]||'DH'; /* 12-17 대수비: starts count at the starting spot even if he moved later (moves count in fpos) */ u.pos[ps_]=(u.pos[ps_]||0)+1; u.slot[i+1]=(u.slot[i+1]||0)+1; } }
         const streak=!sIn&&manageFatigue?fatigueStartStreak(player,prev?.seq)+1:0;
         if(streak)player.fatStart={year:y,game:seq,n:streak,tid:s.tid};
         const catchLoad=manageFatigue&&(s.posOf[id]==='C'||FP?.get(id)?.has('C'))?1.5:0;

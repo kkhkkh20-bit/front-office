@@ -44689,6 +44689,32 @@ T('[12-17 해외 QC] 복귀 역제안 수락은 보이는 금액 그대로, 포�
   fresh(); r40Week(); G.day=KD(6,10); const e=r40People().find(x=>x.lg==='AAA'&&!r40Free(x)&&x.a<=28&&!(x.m>=150)&&x.t!=='s'); ok(e,'준비 선수'); r40Release(e,'시험'); e.rel.d=G.day-30;
   G.players[e.i]={id:e.i,name:e.n,team:null,ovRecruit:{lg:e.lg,c:e.c,d:G.day,mode:'fa',ct:'{}'}}; let wk=0; while(e.rel&&wk<40){ G.day+=7; wk++; r40SignFree([e]); }
   ok(!e.rel&&e.ct.mi===1,'문의 사본이 있어도 마이너 계약 '+wk+'주'); delete G.players[e.i]; });
+T('[12-17 대수비] 보조 포지션 내야수가 수비 좋은 외야수보다 먼저 3루로, 출장 선수 자리 이동(유격수 → 3루수)은 더 나을 때만, 사용자·AI 같은 선택, 포지션 출장 기록',()=>{
+  fresh(); const U=G.user, op=G.teams.find(t=>t.id!==U).id;
+  const setP=(p,def,pos,ex,vers)=>{ p.r.def=def; p.injOut=0; p.fat=0; if(pos)p.pos=pos; p.pexp=Object.assign({},ex||{}); if(vers!=null)p.vers=vers; };
+  const mk=tid=>{ const s=gameSide(tid,G.day,false); s.changes=s.changes||[]; const at=k=>s.order.find(p=>s.posOf[p.id]===k);
+    for(const p of s.order)if(!isC(p)&&!p.isP)setP(p,94,s.posOf[p.id]==='DH'?null:s.posOf[p.id],{},50); /* starters play their own spot */ for(const q of s.bench)if(!isC(q)&&!q.isP)setP(q,1,null,{},50);
+    const free=s.bench.filter(q=>!q.isP&&!isC(q)); ok(free.length>=2&&at('3B')&&at('SS'),'준비: 벤치 야수 '+free.length); return {s,at,free}; };
+  const run=(s,tid)=>{ const m=mgrFx(tid); mgrAttr(m); const d0=m.dfn,i0=m.interim; try{ m.dfn=99; m.interim=false; return defSub(s); }finally{ m.dfn=d0; m.interim=i0; } };
+  /* 1: 3B starter weak; bench 2B with 3B listed (secondary) vs a better-gloved CF. The old pick (best defAt) was the outfielder */
+  const pick=tid=>{ const {s,at,free}=mk(tid), p3=at('3B'), [A,B]=free; p3.r.def=20; setP(A,70,'2B',{'3B':60},50); setP(B,95,'CF',{},80); for(const k of ['LF','CF','RF'])if(at(k))at(k).r.def=99; /* only 3B can be upgraded */
+    ok(dfxCls(A,'3B')===0&&dfxCls(B,'3B')===3&&defAt(B,'3B')>defAt(A,'3B'),'준비: 외야수가 3루 수비 수치는 더 높음 '+defAt(B,'3B').toFixed(1)+' vs '+defAt(A,'3B').toFixed(1));
+    const t=run(s,tid); ok(s.order.includes(A)&&!s.order.includes(B)&&s.out.includes(p3),'보조 포지션 내야수 대신 '+t); ok(s.posOf[A.id]==='3B','내야수가 3루로 들어가지 않음 '+s.posOf[A.id]+' / '+t); return [s.posOf[A.id],s.order.includes(B),t.replace(/[^→(),]/g,'')]; };
+  const u=pick(U), a=pick(op); ok(JSON.stringify(u)===JSON.stringify(a),'사용자·AI 다른 선택 '+JSON.stringify([u,a]));
+  /* 2: bench SS (no 3B listing, low versatility) and a starting SS who lists 3B: the SS slides to 3B, the sub plays SS */
+  { const {s,at,free}=mk(U), p3=at('3B'), ss=at('SS'), [S]=free; p3.r.def=20; setP(ss,80,'SS',{'3B':100},50); setP(S,85,'SS',{},20);
+    const t=run(s,U); ok(s.posOf[S.id]==='SS'&&s.posOf[ss.id]==='3B'&&!s.order.includes(p3),'위치 이동 없음: '+t+' / '+s.posOf[S.id]+' '+s.posOf[ss.id]); ok(t.includes('유격수 → 3루수'),'위치 이동 기록 없음: '+t);
+    /* 4: the move shows in the game's position record (both spots) and the starts ledger keeps the starting spot */
+    s.changes.push({at:0,half:15,lineup:s.order.map((p,o)=>({id:p.id,n:p.name,o,pos:s.posOf[p.id]}))}); const F=gameFieldPositions(s); ok(F.get(ss.id)&&F.get(ss.id).has('SS')&&F.get(ss.id).has('3B'),'포지션 출장 기록에 이동 없음 '+JSON.stringify([...(F.get(ss.id)||[])]));
+    const y=G.year, u0=ss.use&&ss.use.y===y&&ss.use.fpos?{...ss.use.fpos}:null; gameFieldRecord(s,y,F); const f1=ss.use.fpos, base=u0||{}; ok((f1.SS||0)===(base.SS??(ss.use.pos.SS||0))+1&&(f1['3B']||0)===(base['3B']??(ss.use.pos['3B']||0))+1,'유격·3루 출장 수 '+JSON.stringify(f1)); }
+  /* 3: a natural 3B on the bench: direct swap, nobody moves */
+  { const {s,at,free}=mk(U), p3=at('3B'), ss=at('SS'), [T3]=free; p3.r.def=20; setP(ss,80,'SS',{'3B':100},50); setP(T3,85,'3B',{},50);
+    const t=run(s,U); ok(s.posOf[T3.id]==='3B'&&s.posOf[ss.id]==='SS'&&!t.includes('→ 3루수'),'바로 바꾸는 편이 나은데 위치 이동 '+t); }
+  /* 5: a pinch runner left at 3B (an outfielder) is fixed when the side takes the field: bench infielder with 3B listed comes in */
+  { const {s,at,free}=mk(U), p3=at('3B'), [O,I]=free; setP(O,90,'LF',{},50); setP(I,70,'2B',{'3B':60},50); const i=s.order.indexOf(p3);
+    s.out.push(p3); s.order[i]=O; s.posOf[O.id]='3B'; s.bench.splice(s.bench.indexOf(O),1); s.box.set(O.id,bz()); s.pinch={[O.id]:1};
+    const t=dfxFollow(s); ok(s.posOf[I.id]==='3B'&&!s.order.includes(O)&&t,'대주자 외야수가 3루에 남음: '+t); }
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;

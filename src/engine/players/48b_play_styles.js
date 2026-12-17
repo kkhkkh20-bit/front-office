@@ -264,11 +264,12 @@ function playStyleAfterPA(bs,b,o,bip,half,inn,n,ev,fs){
 }
 /* Ejection = the same swap a pinch hitter uses (47_mgr_style phSub). No eligible bench player: a warning only. */
 function playStyleEject(bs,b){
-  const i=bs.order.indexOf(b), pos=bs.posOf[b.id]; if(i<0||!pos||!bs.bench)return null; let best=null;
+  const i=bs.order.indexOf(b), pos=bs.posOf[b.id]; if(i<0||!pos||!bs.bench)return null; let best=null; const D=new Map();
   for(const q of bs.bench){ if(q.isP||!healthy(q)||bs.order.includes(q)||bs.out.includes(q)||pos==='C'&&!isC(q))continue;
-    const g=pos==='DH'?offV(q):defAt(q,pos)+offV(q)*.3; if(!best||g>best.g)best={q,g}; }
+    const pl=DFX_GRP[pos]&&dfxOn()?dfxPlan(bs,b,q,D,3):null; /* 12-17 대수비: same group before an emergency glove, fielders may slide */
+    const g=pos==='DH'?offV(q):pl?pl.sc+offV(q)*.3:defAt(q,pos)+offV(q)*.3; if(!best||(pl&&best.pl?pl.cls<best.pl.cls||(pl.cls===best.pl.cls&&g>best.g):g>best.g))best={q,g,pl}; }
   if(!best)return null; const q=best.q;
-  (bs.outI=bs.outI||{})[b.id]=i; (bs.subIn=bs.subIn||{})[q.id]=i; bs.order[i]=q; bs.posOf[q.id]=pos; bs.out.push(b); bs.bench.splice(bs.bench.indexOf(q),1); bs.box.set(q.id,bz());
+  (bs.outI=bs.outI||{})[b.id]=i; (bs.subIn=bs.subIn||{})[q.id]=i; bs.order[i]=q; bs.posOf[q.id]=pos; bs.out.push(b); bs.bench.splice(bs.bench.indexOf(q),1); bs.box.set(q.id,bz()); if(best.pl)dfxSet(bs,best.pl);
   bs.defv=sideDefV(bs); sideTraits(bs); return q;
 }
 /* Committed with applyGame: an ejection costs the player and (a little) his teammates in that game some mood. */
