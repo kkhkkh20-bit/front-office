@@ -44544,6 +44544,33 @@ T('[12-17 해외 구단 시트] 해외구단 시트 내보내기→불러오기�
   bad({약칭:ovlNick('NPB',6)},'다른 구단 약칭과 겹침');
   const swp=[H.slice(),['NPB',1,OVL_C.NPB[1][0]+' '+OVL_C.NPB[1][1]],['NPB',2,OVL_C.NPB[0][0]+' '+OVL_C.NPB[0][1]]], r5={errors:[]}; rsWorldApply({해외구단:swp},new Map(),r5,{}); ok(!r5.errors.length&&ovlNm('NPB',0)===OVL_C.NPB[1][0]+' '+OVL_C.NPB[1][1]&&ovlNm('NPB',1)===OVL_C.NPB[0][0]+' '+OVL_C.NPB[0][1],'두 구단 이름 맞바꾸기 '+JSON.stringify(r5));
   ok(__rngCalls()===rng,'본 난수 그대로'); });
+/* ===== 12-17 player history QC (31c_profile_story, 39e_profile_tabs, 35_full_player_profile) ===== */
+T('[12-17 역사 QC] 1. 타자로 전향한 이도류: 시즌 자세히 포스트시즌은 타격(4타수 2안타 1홈런)과 투구(5이닝)를 따로 보여 준다',()=>{ fresh(); const y=G.year-1;
+  const p={id:-91217,name:'검수',isP:false,team:null,hist:[],psY:{[y]:{t:0,g:2,isP:true,outs:15,er:1,so:4,tw:{g:1,isP:false,pa:4,ab:4,h:2,hr:1,rbi:2}}}}; const raw=JSON.stringify(p);
+  const L=pfSeasonParts(p,y).filter(x=>x.k==='포스트시즌'), b=L.find(x=>x.isP===false), q=L.find(x=>x.isP===true);
+  ok(b&&b.h.ab===4&&b.h.h===2&&b.h.hr===1,'포스트시즌 타격이 기록 탭과 다름: '+JSON.stringify(b&&b.h)); ok(q&&q.h.outs===15,'포스트시즌 투구가 없음');
+  const box=eval('(esc,badge,tshort,UI)=>{'+__p2m1203('src/ui/players/39e_profile_tabs.js','function pfStatCells(')+__p2m1203('src/ui/players/39e_profile_tabs.js','function pfClubCell(')+__p2m1203('src/ui/players/39e_profile_tabs.js','function pfSeasonBox(')+';return pfSeasonBox}')(String,()=>'',String,{});
+  const h=box(p,y); ok(h.includes('투구(이도류)')&&h.includes('<td>5.0</td>')||h.includes('투구(이도류)')&&h.includes(ipStr(15)),'투구 표가 없음'); ok(h.includes('<td>4</td><td>4</td>'),'타격 칸에 4타석 4타수가 없음'); ok(JSON.stringify(p)===raw,'기록을 고침'); });
+T('[12-17 역사 QC] 2. 엑셀로 넣은 지난 기록: 역사 표와 시즌 자세히가 같은 줄(로스터 파일 21홈런)을 쓴다',()=>{ fresh(); const y=G.year-2;
+  const p={id:-91218,name:'검수',isP:false,team:null,hist:[{...ZB,y,t:0,lvl:'1군',g:100,pa:400,ab:350,h:90,hr:3},{...ZB,y,t:0,lvl:'1군',src:'import',g:120,pa:500,ab:450,h:130,hr:21}]};
+  const R=pfHistRows(p).filter(r=>r.y===y&&r.kbo&&r.lg==='1군'); ok(R.length===1&&R[0].h.hr===21,'준비: 역사 표 21홈런 '+R.map(r=>r.h.hr));
+  const S=pfSeasonParts(p,y).filter(x=>x.k==='정규시즌'); ok(S.length===1&&S[0].h.hr===21,'시즌 자세히 홈런이 역사 표와 다름: '+S.map(x=>x.h.hr)); });
+T('[12-17 역사 QC] 3. 한 시즌 A→B→A: 역사 표도 A, B, A(복귀) 세 줄을 순서대로 두고 합계는 그대로',()=>{ fresh(); const y=G.year-1;
+  const p={id:-91219,name:'검수',isP:false,team:null,hist:[{...ZB,y,t:0,lvl:'1군',g:30,pa:100,ab:90,h:25,hr:4},{...ZB,y,t:1,lvl:'1군',g:30,pa:100,ab:90,h:20,hr:3},{...ZB,y,t:0,lvl:'1군',g:20,pa:60,ab:55,h:15,hr:2}]};
+  const R=pfHistRows(p).filter(r=>r.y===y&&r.kbo); ok(R.map(r=>r.t+':'+r.h.hr).join(',')==='0:4,1:3,0:2','구간이 합쳐짐: '+R.map(r=>r.t+':'+r.h.hr).join(','));
+  ok(sum(R.map(r=>r.h.hr))===9&&sum(R.map(r=>r.h.pa))===260,'합계가 바뀜'); ok(R.every(r=>r.how),'구간마다 입단 정보가 없음');
+  ok(pfSeasonParts(p,y).filter(x=>x.k==='정규시즌').map(x=>x.t).join(',')==='0,1,0','시즌 자세히 순서'); });
+T('[12-17 역사 QC] 4. 예전 구단으로 돌아오면(2024 A → 2025 B → 2027 A) 마지막 구간만 현재 소속으로 표시',()=>{ fresh();
+  const src=__src1205k('src/ui/players/35_full_player_profile.js'), at=src.indexOf('function careerHub(');
+  const render=eval('(p,badge,tshort,esc)=>{'+src.slice(src.indexOf('const seg=[];',at),src.indexOf('const MV=',at))+'return clubs;}');
+  const p={hist:[{t:0,y:2024,lvl:'1군'},{t:1,y:2025,lvl:'1군'},{t:0,y:2027,lvl:'1군'}],team:0,joinY:2027,e1:true};
+  const h=render(p,()=>'',String,String), c=h.match(/class="ch-c( now)?"/g)||[]; ok(c.length===3,'준비: 구간 3개 '+c.length);
+  ok(c.filter(x=>x.includes(' now')).length===1&&c[2].includes(' now'),'현재 소속 표시: '+c.join(' ')); });
+T('[12-17 역사 QC] 5. 일본 → A → B: 해외 다음 구간(A)만 해외 복귀, A→B는 이적',()=>{ fresh(); const y0=G.year-4;
+  const p={id:-91220,name:'검수',isP:false,team:null,foreign:null,ovpY:y0,prev:{c:'요미우리',lvl:'NPB',g:80,pa:300,ab:270,h:70,hr:10},
+    hist:[{...ZB,y:y0+1,t:0,lvl:'1군',g:30,pa:100,ab:90,h:25},{...ZB,y:y0+2,t:1,lvl:'1군',g:30,pa:100,ab:90,h:25}]};
+  const R=pfHistRows(p), a=R.find(r=>r.kbo&&r.y===y0+1), b=R.find(r=>r.kbo&&r.y===y0+2); ok(R.some(r=>r.prevL),'준비: 해외 구간');
+  ok(a&&a.how&&a.how.k==='해외 복귀','해외 다음 구간: '+(a&&a.how&&a.how.k)); ok(b&&b.how&&b.how.k==='이적','국내 이동이 해외 복귀로 보임: '+(b&&b.how&&b.how.k)); });
 T('[12-17 프로모션 QC] 1. 서스펜디드로 멈춘 홈경기: 불꽃놀이는 열지 않고 비용·결과 메일 없이 재개 경기 뒤로 미룬다',()=>{ fresh(); simTo(()=>period()==='season'&&G.day>=G.cal.open+3); const U=G.user; G.noRain=true; stadOf(U).dome=false;
   const H=homeGames(U,G.day+2,G.cal.end); ok(H.length,'준비: 홈경기'); const d=H[0][0], a=H[0][1]; const P=promoOf(U); P.bk={}; ok(/잡았/.test(promoBook(U,d,'fire')),'준비: 불꽃놀이 예약');
   const old=incHaltPlan; incHaltPlan=(dd,h,aa)=>dd===d&&h===U&&aa===a?{inn:3}:null; try{ simTo(()=>G.day>d); } finally{ incHaltPlan=old; }

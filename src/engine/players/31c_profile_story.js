@@ -30,9 +30,10 @@ function pfAwardsY(p,y){ const L=(p.aw||[]).filter(a=>String(a).startsWith(Strin
 function pfAgeTags(p,r){ const T=[]; for(const e of (p.agCl||[]))if(e.y+1===r.y)T.push('노쇠: '+agClTxt(e)); const a=p.arrD; if(a&&a.d>=4&&a.tid===r.t&&(a.fy??a.y)===r.y)T.push('입국 후 기량 하락'); return T; }
 function pfHistRows(p){ if(!p)return [];
   const cov=impCover(p.hist), H=(p.hist||[]).filter(h=>h&&h.y!=null&&h.src!=='import'&&!cov(h)), rows=[];
-  const keys=[]; for(const h of H){ const k=h.y2?`${h.y}~${h.y2}:${h.t}`:`${h.y}:${h.t}`; if(!keys.includes(k))keys.push(k); }
-  for(const k of keys){ const [ys,ts]=k.split(':'), t=ts==='null'||ts==='undefined'?null:+ts, multi=ys.includes('~'), y=parseInt(ys,10);
-    const L=H.filter(h=>(h.y2?`${h.y}~${h.y2}`:String(h.y))===ys&&String(h.t)===ts); const one=L.filter(h=>h.lvl==='1군'), two=L.filter(h=>h.lvl==='퓨처스');
+  /* history QC 12-17 #3: a stint is a run of the season's rows at one club in record order, so A→B→A keeps three rows like 시즌 자세히 */
+  const runs=[], last=new Map(); for(const h of H){ const ys=h.y2?`${h.y}~${h.y2}`:String(h.y), ts=String(h.t), q=last.get(ys); if(q&&q.ts===ts)q.L.push(h); else { const n={ys,ts,L:[h]}; runs.push(n); last.set(ys,n); } }
+  for(const {ys,ts,L} of runs){ const t=ts==='null'||ts==='undefined'?null:+ts, multi=ys.includes('~'), y=parseInt(ys,10);
+    const one=L.filter(h=>h.lvl==='1군'), two=L.filter(h=>h.lvl==='퓨처스');
     const pick=one.length?one:two.length?two:L; const tot=Object.assign({},p.isP?ZP:ZB); for(const h of pick)addTo(tot,h); let war=0; try{ war=sum(pick.map(h=>warPub(h,p))); }catch(e){}
     rows.push({y,yl:multi?`${y}~${String(ys.split('~')[1]).slice(2)}`:String(y),t,lg:one.length?'1군':two.length?'2군':(pick[0]&&pick[0].lvl)||'-',h:tot,war,kbo:1,g2:sum(two.map(h=>h.g||0))}); }
   try{ for(const h of ovsStatRows(p)){ const lv=ovsLvlL(h.lvl), club=ovsClubNm(h)||''; rows.push({y:+h.y,yl:String(h.y),t:null,club:club||lv,lg:lv,h,war:null,ovs:1}); } }catch(e){}
@@ -40,21 +41,27 @@ function pfHistRows(p){ if(!p)return [];
   const MY=pfMilYears(p); if(MY&&String(MY.unit)!=='상무')for(let y=MY.y0;y<=Math.min(MY.y1,G.year);y++)if(!rows.some(r=>r.y===y&&r.kbo&&r.h&&(r.h.g||0)>0))rows.push({y,yl:String(y),t:null,club:'군 복무',lg:MY.unit||'현역',h:null,war:null,mil:1});
   if(p.team!=null&&!(p.joinY>G.year)&&!rows.some(r=>r.y===G.year&&r.t===p.team))rows.push({y:G.year,yl:String(G.year),t:p.team,lg:p.e1?'1군':'2군',h:null,war:null,kbo:1,now:1});
   /* stints: oldest first, a new stint starts when the club changes */
-  rows.sort((a,b)=>a.y-b.y||(a.kbo?1:0)-(b.kbo?1:0)); let prev=null, firstKbo=true;
+  rows.sort((a,b)=>a.y-b.y||(a.kbo?1:0)-(b.kbo?1:0)); let prev=null, prevR=null, firstKbo=true;
   for(const r of rows){ const key=r.kbo?'k'+r.t:r.mil?'mil':'o'+r.club;
-    if(key!==prev){ if(r.kbo){ r.how=pfJoin(p,r.t,r.y,firstKbo&&!rows.some(x=>x.ovs&&x.y<r.y)); if(rows.some(x=>x.ovs&&x.y<r.y)&&r.how.k==='이적'&&!p.foreign)r.how={k:'해외 복귀',note:''}; firstKbo=false; }
+    if(key!==prev){ if(r.kbo){ r.how=pfJoin(p,r.t,r.y,firstKbo&&!rows.some(x=>x.ovs&&x.y<r.y)); if(prevR&&prevR.ovs&&r.how.k==='이적'&&!p.foreign)r.how={k:'해외 복귀',note:''}; firstKbo=false; } /* QC 12-17 #5: only the stint right after an overseas one */
       else if(r.mil)r.how={k:MY&&MY.unit==='상무'?'상무 입대':'군 복무',note:MY?`${MY.unit||'현역'} 복무`:''};
       else if(r.prevL)r.how={k:'이전 소속',note:''};
       else { const m=(G.moves||[]).find(m=>m.pid===p.id&&m.t==='해외 진출'&&(m.y===r.y||m.y===r.y-1)); r.how={k:m?'해외 진출':'해외 리그',note:m?m.note:''}; } }
     if(r.kbo&&MY&&String(MY.unit)==='상무'&&r.y>=MY.y0&&r.y<=MY.y1&&r.lg==='2군')r.sm=1;
-    r.aw=r.kbo?pfAwardsY(p,r.y):[]; if(r.kbo)r.ag=pfAgeTags(p,r); prev=key; }
+    r.aw=r.kbo?pfAwardsY(p,r.y):[]; if(r.kbo)r.ag=pfAgeTags(p,r); if(key!==prev)prevR=r; prev=key; }
   for(const h of p.hist||[])if(h.src==='import')rows.push({y:h.y,yl:h.y2?'시작 전 통산':String(h.y),t:h.t,
     lg:h.lvl==='퓨처스'?'2군':h.lvl||'1군',h,war:null,kbo:1,imported:true});
   return rows.sort((a,b)=>b.y-a.y||(b.kbo?1:0)-(a.kbo?1:0)||(b.now?1:0)-(a.now?1:0)); }
 /* one season, every part (regular season 1군/2군 by club, postseason, national team, overseas) for the detail box under the table */
-function pfSeasonParts(p,y){ const L=[];
-  for(const h of (p.hist||[]).filter(h=>h.src!=='import'&&h.y===y&&!h.y2))L.push({k:h.lvl==='1군'?'정규시즌':'2군(퓨처스)',t:h.t,h,war:(()=>{ try{ return warPub(h,p); }catch(e){ return null; } })()});
-  const ps=p.psY&&p.psY[y]; if(ps&&((ps.pa||0)+(ps.outs||0)+(ps.g||0)))L.push({k:'포스트시즌',t:ps.t??null,h:ps,war:null});
+/* history QC 12-17 #2: the season's league lines by the 역사 table's rule (a roster-file line replaces the game line of its season and level) */
+function pfSeasonHist(q,y){ const cov=impCover(q.hist); return (q.hist||[]).filter(h=>h&&h.y===y&&!h.y2&&(h.src==='import'||!cov(h))); }
+function pfSeasonParts(p,y){ const L=[], reg=(q,isP)=>{ for(const h of pfSeasonHist(q,y))L.push({k:(h.lvl||'1군')==='1군'?'정규시즌':'2군(퓨처스)',t:h.t,h,isP,war:h.src==='import'?null:(()=>{ try{ return warPub(h,q); }catch(e){ return null; } })()}); };
+  reg(p,!!p.isP);
+  /* QC 12-17 #1: postseason batting and pitching by side, as 기록 → 포스트시즌 reads them (a two-way row keeps the other side in .tw) */
+  const ps=p.psY&&p.psY[y], side=isP=>ps&&typeof ps==='object'?(ps.isP==null?(isP===!!p.isP?ps:null):psSide(ps,isP)):null, has=o=>o&&((o.pa||0)+(o.outs||0)+(o.g||0));
+  const pm=side(!!p.isP); if(has(pm))L.push({k:'포스트시즌',t:ps.t??null,h:pm,isP:!!p.isP,war:null});
+  let q=null; try{ q=!p.twV&&p.tw&&typeof twOther==='function'?twOther(p):null; }catch(e){ q=null; } if(q)reg(q,!p.isP);
+  const po=side(!p.isP); if(has(po))L.push({k:'포스트시즌',t:ps.t??null,h:po,isP:!p.isP,war:null});
   const ev=((p.ntcr&&p.ntcr.ev)||[]).filter(e=>String(e).startsWith(String(y)));
   if(ev.length)L.push({k:'국가대표',t:null,h:null,ev:ev.map(e=>String(e).slice(5))});
   try{ for(const h of ovsStatRows(p))if(+h.y===y)L.push({k:ovsLvlL(h.lvl),t:null,club:ovsClubNm(h)||'',h,war:null}); }catch(e){}
