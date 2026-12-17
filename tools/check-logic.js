@@ -44493,6 +44493,30 @@ T('[12-17 대표팀 QC] 5. 모든 투수가 휴식 규칙에 걸리면 가장 �
 T('[12-17 대표팀 QC] 6. 지금 뽑는다면: 같은 날 능력치가 바뀌면 예상 명단을 다시 계산한다',()=>{ fresh(); const src=__p2m1203('src/ui/league/76_national.js','function ntRosSig(')+';'+__p2m1203('src/ui/league/76_national.js','function ntProj(');
   const f=new Function('G','UI','ntSquad',src+';return ntProj;')(G,{},ntSquad); const L=f('p12'); const p=G.players[L[0].id]; ok(p,'준비: 예상 명단');
   for(const k in p.r)if(typeof p.r[k]==='number')p.r[k]=20; ok(!f('p12').some(x=>x.id===p.id),'능력치가 떨어진 선수가 예상 명단에 그대로'); });
+T('[12-17 프로모션 QC] 1. 서스펜디드로 멈춘 홈경기: 불꽃놀이는 열지 않고 비용·결과 메일 없이 재개 경기 뒤로 미룬다',()=>{ fresh(); simTo(()=>period()==='season'&&G.day>=G.cal.open+3); const U=G.user; G.noRain=true; stadOf(U).dome=false;
+  const H=homeGames(U,G.day+2,G.cal.end); ok(H.length,'준비: 홈경기'); const d=H[0][0], a=H[0][1]; const P=promoOf(U); P.bk={}; ok(/잡았/.test(promoBook(U,d,'fire')),'준비: 불꽃놀이 예약');
+  const old=incHaltPlan; incHaltPlan=(dd,h,aa)=>dd===d&&h===U&&aa===a?{inn:3}:null; try{ simTo(()=>G.day>d); } finally{ incHaltPlan=old; }
+  const SU=(G.suspG||[]).find(x=>x.h===U&&x.day===d); ok(SU,'준비: 서스펜디드 선언');
+  ok(P.cost===0&&!P.log.length,'중단된 경기에 불꽃놀이 비용·결과가 잡힘 '+P.cost); ok(P.bk[d]&&P.bk[d].sus&&!P.bk[d].done,'재개 경기용 예약이 사라짐'); ok(promoUsed(U)===1,'올해 횟수에서 빠짐');
+  ok(!G.mail.some(m=>m.subj.includes('불꽃놀이 결과')),'중단된 날 결과 메일'); ok(G.mail.some(m=>m.subj.includes('재개 경기로 연기')),'연기 안내 메일 없음');
+  simTo(()=>!(G.suspG||[]).includes(SU)&&G.day>SU.to);
+  ok(P.log.length===1&&P.log[0].rs&&P.log[0].k==='fire'&&P.log[0].d0===d,'재개 경기 뒤 불꽃놀이 결과 없음 '+JSON.stringify(P.log)); const c=PROMO_EV.fire.c*ecoIdx(); ok(Math.abs(P.cost-c)<=1,'재개 뒤 행사비 '+P.cost+' / '+c); ok(!P.bk[d],'예약이 남음'); ok(G.mail.some(m=>m.subj.includes('불꽃놀이 결과')),'재개 뒤 결과 메일 없음'); });
+T('[12-17 프로모션 QC] 2. 우승 반지 수여식으로 이미 매진인 개막전: 유니폼 증정 효과는 예약 화면과 같이 +0명으로 보고한다',()=>{ const r0=rg970Opening(), U=r0.U, O=r0.O, d=r0.d; ok(/잡았/.test(promoBook(U,d,'jersey')),'준비: 예약'); const e0=promoEst(U,d,'jersey',O); ok(e0&&e0.xa===0,'준비: 예약 화면 +0 '+(e0&&e0.xa));
+  G.day=d; const pe=typeof promoPre==='function'?promoPre(d,U,O):null; const st=stadGame(d,U,O); ok(st.att===stadCap(U,d),'준비: 수여식 매진'); promoGame(d,U,O,st,{e:pe});
+  const L=promoOf(U).log[0]; ok(L&&L.xa===0&&L.tk===0,'매진 경기에 행사 효과가 잡힘 '+JSON.stringify(L&&{xa:L.xa,tk:L.tk})); ok(L&&L.cost>0,'행사비는 그대로'); });
+T('[12-17 프로모션 QC] 3. 더블헤더 2차전 예약 전망은 실제 경기와 같은 더블헤더 관중 배율로 잰다',()=>{ const s0=bk529_setup(), d=s0.d, h=s0.h, a=s0.a; team(h).market=.6; team(h).pop=.5; const D=d+1, key=gmGameKey(D,h,a,2);
+  const plain=attOf(h,a,D,null,2); RAIN_GI={day:D,h,a,i:2,dh:true}; let exp; try{ exp=attOf(h,a,D,null,2); } finally{ RAIN_GI=null; } ok(exp<plain,'준비: 더블헤더 배율 '+exp+' / '+plain);
+  const e=promoEst(h,D,'kids',a,key); ok(e&&e.w0===exp,'예약 전망이 더블헤더 배율을 빼고 잼 '+(e&&e.w0)+' / '+exp); ok(RAIN_GI===null,'전망 뒤 경기 표시가 남음'); });
+T('[12-17 프로모션 QC] 4. 스타 데이를 잡은 뒤 조건에 맞는 스타가 모두 떠나면 예산에서 바로 빠지고 취소·알림',()=>{ fresh(); simTo(()=>period()==='season'&&G.day>=G.cal.open+3); const U=G.user, H=homeGames(U,G.day+3,G.cal.end); ok(H.length,'준비'); const d=H[0][0], a=H[0][1]; const P=promoOf(U); P.bk={}; P.log=[]; P.cost=0; P.inc=0; G.mail=[];
+  P.bk[d]={k:'star',a,gk:gmGameKey(d,U,a,1)}; const old=promoStar; promoStar=()=>null; try{
+    const b=budget(); ok(!b.exp.some(x=>x[0]==='프로모션 데이 비용'),'스타가 없는데 행사비가 예산에 남음 '+JSON.stringify(b.exp.filter(x=>x[0]==='프로모션 데이 비용')));
+    promoDaily(); ok(!P.bk[d],'스타가 없는데 예약이 남음'); ok((P.cx||[]).some(x=>x.d===d&&x.k==='star'),'취소 기록 없음'); ok(G.mail.some(m=>m.subj.includes('스타 데이 취소')),'취소 알림 없음');
+  } finally{ promoStar=old; } });
+T('[12-17 프로모션 QC] 5. 경기 재처리로 밀린 경기와 겹쳐 취소된 행사는 비가 아니라 실제 사유를 기록·알림에 남긴다',()=>{ fresh(); const d=G.cal.open+10, h=G.user, a=otherT(); G.day=d-2; G.cal.sched[d]=[[h,a]]; G.cal.sched[d+1]=[[h,a]]; G.mail=[];
+  ok(/잡았/.test(promoBook(h,d,'kids'))&&/잡았/.test(promoBook(h,d+1,'cap')),'준비: 예약'); G.day=d; const P=promoOf(h), rs='경기 처리 오류로 재처리 순연';
+  promoRainout(h,d,d+1,{h,a,ordinal:1,targetOrdinal:2,sourcePairN:1,reason:rs});
+  const X=(P.cx||[]).find(x=>x.d===d); ok(X,'준비: 취소'); ok(X&&!/비로/.test(X.why)&&X.why.includes(rs)&&X.rs===rs,'기록 사유가 실제와 다름 '+(X&&X.why));
+  const m=G.mail.find(m=>m.subj.includes('어린이 행사 취소')); ok(m&&m.body.includes(rs)&&!/비로/.test(m.body),'알림 사유가 다름 '+(m&&m.body)); });
 const FO1217=(d)=>{ fresh(); G.cfg={...G.cfg,hard:false,soft:false}; G.aiTruth=1; G.day=KD(11,1); delete G.frt; frtInit(); G.ob=[];
   const mk=(id,age,ab,dd)=>{ const c={id:'fo1217'+id,name:'테스트'+id,age,apt:50,exp:0,bg:'x',car:'',yrs:0,hist:[]}; c.apt+=ab-frtAb(c,dd||d); ok(frtAb(c,dd||d)===ab,'준비: 능력 '+id+' '+frtAb(c,dd||d)+'/'+ab); return c; };
   return mk; };
