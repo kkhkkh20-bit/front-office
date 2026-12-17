@@ -45388,6 +45388,25 @@ T('[12-18 스폰서 QC] 재계약 협상 안내는 새 산정액 기준이라고
   G.day=dnum(y,8,20); const n=G.mail.length; sponV2Talks(); ok(G.mail.length>n,'준비: 협상 메일');
   const b=JSON.stringify(G.mail); ok(b.indexOf('지난 조건보다')<0&&b.indexOf('새로 산정한 금액보다 5% 높게')>=0,'안내 문구');
 });
+T('[12-18 야인 저장] 야인도 설정 › 저장·기기에서 저장 슬롯·다른 기기·고급을 보고 어느 슬롯이든 연다',()=>{
+  const rd=f=>__src1122(f);
+  const lay=rd('src/ui/shell/01_layout.js');
+  ok(lay.includes("if(G.unemp&&UI.tab==='cfg')return unempCfg()"),'야인 설정은 unempCfg로 그린다');
+  let src; try{ src=__w1202Src('src/ui/shell/01_layout.js',['unempCfg']); }catch(e){ src=''; } ok(src,'unempCfg 있음');
+  try{ src=__w1202Src('src/ui/shell/01_layout.js',['unempCfgSub'])+src; }catch(e){}
+  const run=sub=>eval('(function(curSub,subTabs,traitBook,clubBody,foSkinCard,patchCard,slotsCard,deviceCard,saveAdvCard,GAME_VER){'+src+';return unempCfg();})')(
+    ()=>sub,()=>'[TABS]',()=>'[TRAITS]',k=>'[BODY:'+k+']',()=>'[SKIN]',()=>'[PATCH]',()=>'[SLOTS]',()=>'[DEV]',()=>'[ADV]','0.9');
+  const sv=run('save');
+  ok(sv==='[TABS][BODY:setsave]','저장·기기 = 보통 저장 화면(슬롯 | 다른 기기 + 고급) '+sv.slice(0,80));
+  ok(!sv.includes('[SKIN]')&&!sv.includes('[PATCH]'),'저장·기기에 화면 스킨·패치 노트가 앞서지 않음');
+  ok(run('auth')==='[TABS][BODY:setsave]','업무 권한(구단 없음)도 저장 화면');
+  ok(run('info')==='[TABS][BODY:setinfo]'&&run('uld')==='[TABS][BODY:setuld]'&&run('traits')==='[TABS][TRAITS]','정보·래더·특성 도감은 각자 화면');
+  const st=run('set'); ok(st.startsWith('[TABS]')&&st.includes('[SKIN]')&&st.includes('data-v="cfg:save"'),'게임 설정은 화면 표시와 저장·기기 바로 가기');
+  const club=rd('src/ui/finance/35_club.js'); ok(club.includes("if(g==='save')return wrap(col('',slotsCard(false))+col('',")&&club.includes('deviceCard()+saveAdvCard()'),'저장 화면은 슬롯·다른 기기·고급');
+  const fm=rd('src/ui/shell/01b_fm_shell.js'); ok(fm.includes("['home','inbox','league','overseas','me','cfg'].includes(t)"),'PC 틀도 야인에게 설정을 연다');
+  const act=rd('src/ui/actions/40f_actions_fa_misc.js'), i=act.indexOf('async slotLoad('), body=act.slice(i,act.indexOf(String.fromCharCode(10),i));
+  ok(i>0&&!/unemp/.test(body),'슬롯 불러오기는 야인 여부를 보지 않는다');
+});
 T('[12-18 트레이드 기록 QC] 1. 1년 뒤 재평가는 거래 뒤 WAR만 센다: 내보냈다 되찾은 선수의 거래 전 우리 팀 WAR은 빼고 성적표·역대 트레이드와 같다',()=>{ fresh(); const y=G.year, U=G.user, b=otherT(), x=domestic(U).find(p=>!p.isP), z=domestic(b).find(p=>!p.isP); ok(x&&z,'준비: 선수');
   const W={}; const st=seasonTotalT, wo=warOf; seasonTotalT=(p,yy,l,tid)=>W[p.id+':'+tid+':'+yy]!=null?{w:W[p.id+':'+tid+':'+yy]}:null; warOf=h=>h.w;
   try{ G.trades=[]; const tr0={y:y-1,d:100,with:b,me:U,gi:[],go:[x.id],get:[],give:[x.name],snap:{byTeam:{[x.id]:{[U]:2.8}}},grade:'C'};
