@@ -122,3 +122,6 @@
 ## swap-ys-1217-ready
 
 - 03_depth ysSwap (user ysSwapUser, AI aiYsUp) 정식↔육성 맞바꾸기. Test `12-17 정식 육성 교체`; UI check-ys-swap-ui-1217.cjs.
+## terr-region-1217-ready
+
+- 10b terrHomeSet: roster-file starts store t.homeCity once (표시 연고지 known city, else 키움/히어로즈/넥센 on non-서울 slot -> 서울); teamArea/terr map/13p school partner read clubHomeCity. Old roster saves via migrateDraft (G.terrHome). Shares unchanged (owner call). Test `12-17 연고 권역`.
