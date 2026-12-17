@@ -83,6 +83,7 @@ function rsApplyCopy(data,w){
       if(patch.imageErrors)errors.push(...patch.imageErrors);
     }
     const r=sheets?rosterSetApply(sheets,data.images||null):{clubs:[],players:0,removed:0,stats:0,errors:[],notes:[],set:{}};
+    try{ rsFaLockMark(); G.rsFaLk=1; }catch(e){ console.error(e); } /* 12-17: this winter's FA moves in the file get the in-game FA trade lock (22i), sheets and .fopatch alike */
     const photo=data.photos?rsPhotosOnly(data.photos):data.photoReport?{...data.photoReport,ambiguous:[...data.photoReport.ambiguous],unknown:[...data.photoReport.unknown],dupes:[...data.photoReport.dupes]}:null;
     if(photo&&data.staffPhotos&&data.staffPhotos.length)rsStaffPhotos(data.staffPhotos,photo);
     if(photo&&photo.errors)errors.push(...photo.errors);
