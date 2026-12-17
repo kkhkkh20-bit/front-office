@@ -45410,7 +45410,6 @@ T('[12-18 팬마케팅 QC] 자동 테마 데이 7일 효과는 그날부터 6일
   const b=F.boost, m=x=>fanAttM(x,undefined,B), off=x=>{ F.boost=null; const v=fanAttM(x,undefined,B); F.boost=b; return v; };
   ok(m(d)>off(d)&&m(d+6)>off(d+6),'7일 안 홈경기에 테마 데이 효과 빠짐'); ok(m(d+7)===off(d+7),'8일째 홈경기에 테마 데이 효과(+'+Math.round((m(d+7)/off(d+7)-1)*100)+'%)');
   ok(b.until===d+6&&fanHomeGames(A,d,b.until).length===3,'자동 운영 판정 기간과 효과 기간이 다름 '+JSON.stringify(b)); ok((F.log[0]&&F.log[0].t||'').includes(dmd(d+6)+'까지'),'안내 날짜 '+(F.log[0]&&F.log[0].t)); });
-});
 T('[12-18 야인 저장] 야인도 설정 › 저장·기기에서 저장 슬롯·다른 기기·고급을 보고 어느 슬롯이든 연다',()=>{
   const rd=f=>__src1122(f);
   const lay=rd('src/ui/shell/01_layout.js');
