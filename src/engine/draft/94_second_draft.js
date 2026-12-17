@@ -99,7 +99,19 @@ function spendPay(c,cx){ const t=team(G.user), k=t.indie?c:clamp(Math.min(t.cash
 const sdSubd=tid=>{ const S=G.sd2; return !!S&&(!!(S.subs&&S.subs[tid])||S.sub===tid); }; /* 구단별 제출 여부: 이직해도 전 구단 제출 명단이 남는다(검수 11-09f) */
 function sdBackWhy(o){ if(Math.max(rosterN(o.from),rosterProj(o.from))>=ROSTER_MAX)return `다음 개막 예상 인원이 정원 ${ROSTER_MAX}명에 찼습니다. 선수를 정리한 뒤 복귀를 받으세요.`;
   const r=Math.round(o.fee/2); return signFunds(o.from)<r?`반환금 ${money(r)}을(를) 낼 자금이 모자랍니다.`:''; }
-const sdBackAI=(p,o)=>!sdBackWhy(o)&&aiVal(team(o.from),p)>=0;
+/* 12-17 QC: whether the original club wants him back. A full roster or short cash does not refuse him (sdBackDo waits for room, then keeps him where he is) */
+const sdBackAI=(p,o)=>aiVal(team(o.from),p)>=0;
+/* Days of grace when the return is blocked (full roster/cash). User: the 5-day decision, then one extension of SD_BACK_EXT days. AI: the same window, retried daily (sdBackQ) */
+const SD_BACK_EXP=5, SD_BACK_EXT=7;
+const sdBackEnd=o=>(o.bd??G.day)+SD_BACK_EXP+SD_BACK_EXT;
+/* Final fallback when the return is still blocked at the end of the window: the obligation ends and he stays with the club that holds him (no release, no settlement) */
+function sdBackStay(p,o){ sdObMark(p,o,'stay');
+  if(o.to===G.user||o.from===G.user||o.dt===G.user)note('드래프트',`${p.name}의 2차 드래프트 복귀 기한(${dmd(sdBackEnd(o))})까지 ${tname(o.from)}이(가) 복귀를 받을 수 없어(${sdBackWhy(o)||'조건 미충족'}) ${tname(o.to)}에 그대로 남습니다. 의무 등록은 끝나고, 양도금 반환·방출 정산은 없습니다.`,p.id); }
+/* AI-side waiting returns (same window as the user's extended decision) */
+function sdBackQ(){ const Q=G.sd2bq; if(!Q||!Q.length)return; G.sd2bq=Q.filter(x=>{ const p=G.players[x.pid], o=x.o;
+  if(!p||p.team!==o.to){ sdObMark(p||{id:x.pid},o,p&&p.team===o.from?'home':!p||p.team==null?'rel':'moved'); return false; }
+  if(!sdBackWhy(o)){ sdBackDo(p,o,true); return false; }
+  if(G.day>sdBackEnd(o)){ sdBackStay(p,o); return false; } return true; }); if(!G.sd2bq.length)delete G.sd2bq; }
 function sdOpen(){ if(G.sd2&&G.sd2.y!==G.year){ const o=G.sd2; (G.sd2h=G.sd2h||{})[o.y]={y:o.y,stage:'done',done:o.done,seq:o.seq.filter(s=>s.pid)}; } /* 지난 회차는 지명 결과만 보관 */ const order=(G.last&&G.last.y===G.year&&G.last.order?kboFinalOrder({order:G.last.order,champ:G.last.ps&&G.last.ps.champ,runner:G.last.ps&&G.last.ps.runner}):standingsNow()).map(x=>x.tid).reverse(); /* 성적 역순 = KBO 최종 순위의 역순(카페 11-21) */
   const prot={}; for(const t of G.teams)if(t.id!==ME())prot[t.id]=sdProtAI(t.id);
   G.sd2={y:G.year,stage:'protect',exp:Math.max(dnum(G.year,...SD_DAY),G.day+5),order,prot,seq:sdSeq(order),cur:0};
@@ -118,7 +130,11 @@ function sdStart(){ const S=G.sd2;
 function sdWhy(tid,rd,pid){ if(Math.max(rosterN(tid),rosterProj(tid))>=ROSTER_MAX)return {k:'정원 초과',t:`다음 개막 예상 인원이 정원 ${ROSTER_MAX}명에 찼습니다. 한 명을 정리해야 지명할 수 있습니다.`};
   if(Math.min(signFunds(tid),tid===ME()?Infinity:sdCash(tid))<sdFee(rd))return {k:'현금 부족', /* 19d: AI pays the fee in cash at once, so it needs the cash and the 영입 예산 */t:`양도금 ${money(sdFee(rd))}을(를) 낼 돈이 모자랍니다(${tid===ME()?spendTxt():'영입 예산 '+money(Math.max(0,signFunds(tid)))}).`}; /* 양도금을 낼 현금(검수 11-07·11-08) */
   if(pid!=null){ const pw=wvPayWhy(tid,G.players[pid]); if(pw)return {k:'연봉 예산',t:pw}; } /* 12-06m market review: the inherited contract needs the 연봉 예산 (same check as a waiver claim), every club */
-  if(pid!=null){ const a=capPayAs(tid,[pid],[]), c=capOf(sponSeason())*aiCapMul(team(tid)); if(a>c)return {k:'상한 초과',t:`지명하면 다음 시즌 샐러리캡 반영액이 ${money(a)}(으)로 상한 ${money(c)}을(를) 넘습니다. 넘긴 만큼 경쟁균형세를 냅니다.`,soft:tid===G.user}; } return null; } /* 상한 초과는 실제 규정처럼 막지 않고 세금을 낸다(우리 구단은 경고만, AI는 상한 안에서만 지명) */
+  if(pid!=null){ const a=capPayAs(tid,[pid],[]), c=capOf(sponSeason())*aiCapMul(team(tid)); if(a>c){ const sy=sponSeason(), over=a-capOf(sy), x=capTaxEst(over,tid,sy); /* 12-17 QC: the expected tax (13_roster capTaxEst: rate by consecutive overages, exemption), not the whole overage */
+    return {k:'상한 초과',t:over>0?`상한 ${money(over)} 초과 · 예상 세금 ${money(x.tax)}`:`구단 연봉 상한 ${money(c)} 초과`,h:`지명하면 다음 시즌 샐러리캡 반영액이 ${money(a)}(으)로 상한 ${money(capOf(sy))}을(를) ${money(over)} 넘습니다. ${x.n}회째 초과라 과세분${x.exempt?`(면제 ${money(x.exempt)} 뺀 ${money(x.taxable)})`:''}의 ${Math.round(capRate(x.n)*100)}%인 ${money(x.tax)}을(를) 경쟁균형세로 냅니다(시즌 결산 기준 예상).${x.pen?' 3회 연속 초과라 다음 해 1라운드 지명 순서도 밀립니다.':''}`,soft:tid===G.user}; } } return null; } /* 상한 초과는 실제 규정처럼 막지 않고 세금을 낸다(우리 구단은 경고만, AI는 상한 안에서만 지명) */
+/* 12-17 QC: how many candidates this club can pick now (hard reasons only; the cap warning still allows a pick). k: the most common blocking reason */
+function sdPickN(tid,rd){ const W0=sdWhy(tid,rd), C=sdCands(tid); if(W0)return {n:0,all:C.length,k:W0.k}; let n=0; const K={}; for(const q of C){ const w=sdWhy(tid,rd,q.id); if(!w||w.soft)n++; else K[w.k]=(K[w.k]||0)+1; } return {n,all:C.length,k:Object.keys(K).sort((a,b)=>K[b]-K[a])[0]||''}; }
+const sdPickNTxt=P=>`지명 가능 0명 · ${P.k==='연봉 예산'?'연봉 예산 부족':P.k||'조건 미충족'}`;
 function sdAiPick(tid,rd){ if(sdWhy(tid,rd))return null; const t=team(tid); let best=null,bv=-1e9; for(const q of sdCands(tid)){ if(sdWhy(tid,rd,q.id))continue; /* 다음 시즌 샐러리캡 안에서만 */ const v=aiVal(t,q); if(v>bv){ bv=v; best=q; } } return best&&bv>=sdFee(rd)/100?best.id:null; }
 function sdTake(s,pid){ const q=G.players[pid]; const from=q.team, fee=sdFee(s.rd); termsCarry(q,s.tid); /* 계약은 이어진다: 성과 옵션·구단 옵션·옵트아웃·거부권도 승계(계약금 상한 반영·주전 약속은 원구단 몫) */ q.listed=false; if(from===G.user&&G.lineup)for(const k in G.lineup)if(G.lineup[k]===pid)delete G.lineup[k];
   payOut(s.tid,fee,'comp'); payIn(from,fee); Object.assign(s,{pid,from,fee,nm:q.name});
@@ -130,7 +146,7 @@ function sdTake(s,pid){ const q=G.players[pid]; const from=q.team, fee=sdFee(s.r
 function sdRun(quiet){ const S=G.sd2; if(!S||S.stage!=='pick')return;
   while(S.cur<S.seq.length){ const s=S.seq[S.cur];
     if(s.tid===ME()){ const can=Math.max(rosterN(s.tid),rosterProj(s.tid))<ROSTER_MAX&&sdCands(s.tid).length; if(can&&signFunds(s.tid)<sdFee(s.rd))note('드래프트',`2차 드래프트 ${s.rd}라운드: 양도금 ${money(sdFee(s.rd))}을(를) 낼 현금이 없어 건너뛰었습니다.`); /* 아무도 지명할 수 없으면 멈추지 않는다(검수 11-09f) */
-      else if(can){ if(S.wait!==S.cur){ S.wait=S.cur; S.exp=G.day+1; if(!quiet){ const t=`2차 드래프트 ${s.rd}라운드, 우리 차례입니다. 지명하거나 건너뛰세요(내일까지 정하지 않으면 건너뜁니다).`; mail(FROM['드래프트']||'운영팀',headline(t),t,{imp:true,kind:'드래프트',acts:[{l:'2차 드래프트에서 지명',a:'go',v:'transfer:kbo'}]}); } /* 신인 드래프트 화면이 아니라 웨이버·2차 화면으로(사용자 제보 11-15) */ } return; } }
+      else if(can){ if(S.wait!==S.cur){ S.wait=S.cur; S.exp=G.day+1; if(!quiet){ const P=sdPickN(s.tid,s.rd), t=`2차 드래프트 ${s.rd}라운드, 우리 차례입니다. ${P.n?'지명하거나 건너뛰세요':`${sdPickNTxt(P)}. ${P.k==='연봉 예산'?'예산을 조정해 지명하거나 건너뛰세요':'조건을 맞춰 지명하거나 건너뛰세요'}`}(내일까지 정하지 않으면 건너뜁니다).`; /* 12-17 QC: say when nobody is pickable (no auto-skip) */ mail(FROM['드래프트']||'운영팀',headline(t),t,{imp:true,kind:'드래프트',acts:[{l:'2차 드래프트에서 지명',a:'go',v:'transfer:kbo'}]}); } /* 신인 드래프트 화면이 아니라 웨이버·2차 화면으로(사용자 제보 11-15) */ } return; } }
     else { const id=sdAiPick(s.tid,s.rd); if(id)sdTake(s,id); }
     if(!s.pid)s.pass=true; S.cur++; }
   S.stage='done'; S.done=G.day; const P=S.seq.filter(s=>s.pid);
@@ -153,10 +169,10 @@ function sdRegCheck(day){ if(!G.cal||day!==G.cal.end+1)return;
   for(const p of Object.values(G.players)){ const o=p.sd2; if(!o||o.y>=G.year||o.ly===G.year)continue; if(p.team==null||p.team===o.from){ sdSeason(p,o); delete p.sd2; sdObMark(p,o,o.reg>=o.need?'ok':p.team==null?'rel':'home'); continue; } /* 방출되거나 원소속으로 돌아가면 의무도 끝: 결과표에 사유를 남긴다(검수 11-09ze) */
     sdSeason(p,o); o.ly=G.year; o.to=p.team; /* KBO 규약: 의무 미달 선수는 트레이드할 수 없다(sdLock). 보상선수·다음 2차 드래프트로 옮기면 의무는 마지막 보유 구단이 진다. 양도금 반환은 처음 2차 지명 두 구단(from·dt) 사이(카페 11-21) */
     if(o.reg>=o.need||o.ok){ delete p.sd2; sdObMark(p,o,'ok'); continue; } if(G.year<o.y+2)continue; delete p.sd2;
-    if(o.from===G.user&&!G.unemp){ sdObMark(p,o,'wait'); /* 복귀 결정 대기도 결과표에(검수 11-09ze) */ evNew('sd2back',`${p.name} 2차 드래프트 복귀 여부`,`${p.name}(${posLabel(p)}, ${p.age}세, 능력 ${dvSeen(p)})이(가) ${tname(o.to)}에서 의무 등록(두 시즌 중 한 시즌 1군 ${o.need}일)을 채우지 못했습니다. 원소속 구단으로서 복귀를 받을지 정해야 합니다.`,[{l:'복귀를 받는다',fx:`양도금 절반 ${money(Math.round(o.fee/2))}을(를) ${tshort(o.dt??o.to)}에 돌려줍니다.`},{l:'받지 않는다',fx:'선수는 자유계약으로 풀립니다.'}],{def:0,exp:5,from:'운영팀',cat:'must',ref:p.id,data:{pid:p.id,o}}); continue; } /* 우리 구단으로 돌아오는 선수는 단장이 정한다 */
+    o.bd=G.day; if(o.from===G.user&&!G.unemp){ sdObMark(p,o,'wait'); /* 복귀 결정 대기도 결과표에(검수 11-09ze) */ evNew('sd2back',`${p.name} 2차 드래프트 복귀 여부`,`${p.name}(${posLabel(p)}, ${p.age}세, 능력 ${dvSeen(p)})이(가) ${tname(o.to)}에서 의무 등록(두 시즌 중 한 시즌 1군 ${o.need}일)을 채우지 못했습니다. 원소속 구단으로서 복귀를 받을지 정해야 합니다.${sdBackWhy(o)?`\n\n지금은 복귀를 받을 수 없습니다: ${sdBackWhy(o)}`:''}\n\n기한까지 정원·반환금 때문에 복귀를 받을 수 없으면 기한을 ${SD_BACK_EXT}일 한 번 늘립니다. 그때도 받을 수 없으면 선수는 ${tname(o.to)}에 그대로 남습니다(자유계약으로 풀지 않습니다).`,[{l:'복귀를 받는다',fx:`양도금 절반 ${money(Math.round(o.fee/2))}을(를) ${tshort(o.dt??o.to)}에 돌려줍니다.`},{l:'받지 않는다',fx:'선수는 자유계약으로 풀립니다.'}],{def:0,exp:SD_BACK_EXP,from:'운영팀',cat:'must',ref:p.id,data:{pid:p.id,o}}); continue; } /* 우리 구단으로 돌아오는 선수는 단장이 정한다 */
     sdBackDo(p,o,sdBackAI(p,o)); } } /* 야인이면 전 구단도 AI 기준(검수 11-09f) */
 function sdBackDo(p,o,back){
-  if(back&&sdBackWhy(o))return false;
+  if(back&&sdBackWhy(o)){ /* 12-17 QC: blocked, not refused. Wait for room (sdBackQ), never release him for it */ const Q=G.sd2bq=G.sd2bq||[]; if(o.bd==null)o.bd=G.day; /* old saves: the window starts now, so it still ends */ if(!Q.some(x=>x.pid===p.id))Q.push({pid:p.id,o}); sdObMark(p,o,'wait'); return 'wait'; }
   sdObMark(p,o,back?'back':'free');
   if(back){ const r=Math.round(o.fee/2); payOut(o.from,r,'comp'); payIn(o.dt??o.to,r); /* 반환은 처음 2차 지명 두 구단 사이(KBO 규약) */ termsCarry(p,o.from); /* 지명 이적 때처럼 남은 계약 조건(옵션·거부권)은 이어진다(검수 11-06) */ p.listed=false; if(o.to===G.user&&G.lineup)for(const k in G.lineup)if(G.lineup[k]===p.id)delete G.lineup[k];
       story(p,`2차 드래프트 의무 등록(1군 ${o.need}일) 미달로 ${tname(o.from)} 복귀`,'move'); mvLog('2차 드래프트',p,o.to,o.from,`의무 등록 미달 복귀 · 양도금 반환 ${money(r)}`,r);
@@ -165,11 +181,17 @@ function sdBackDo(p,o,back){
     else { const c=relCost(p).tot; payOut(o.to,c,'rel'); if(o.to===G.user&&G.lineup)for(const k in G.lineup)if(G.lineup[k]===p.id)delete G.lineup[k]; /* 일반 방출과 같은 보장계약 정산(검수 11-09f) */
       toFree(p,`2차 드래프트 의무 등록 미달 · ${tname(o.from)} 복귀 거부`,c,true); if(o.to===G.user)note('드래프트',`${p.name}이(가) 의무 등록을 채우지 못했고 ${tname(o.from)}이(가) 복귀를 원하지 않아 자유계약 선수가 됐습니다.${c?` 남은 보장계약 정산금 ${money(c)}을(를) 지급합니다.`:''}`,p.id); }
 }
-EVH.sd2back={ can(e,i){ return i===0?sdBackWhy(e.data.o):''; },
+/* 12-17 QC: at the deadline a blocked return (full roster/cash) is not taken as a refusal. First deadline: extend once by SD_BACK_EXT days and say why. Second: he stays with his club (sdBackStay). Refusal only when the GM picks it */
+EVH.sd2back={ canAuto:true,
+  can(e,i){ if(i!==0||G.unemp)return ''; const o=e.data.o, why=sdBackWhy(o); if(!why)return ''; if(!evExpired(e))return why;
+    const p=G.players[e.data.pid]; if(!p||p.team!==o.to||e.data.ext)return ''; /* closed elsewhere, or the extension is over: pick() handles it */
+    e.data.ext=1; e.exp=G.day+SD_BACK_EXT; e.warn=false; const t=`${p.name} 복귀 기한을 ${dmd(e.exp)}까지 늘렸습니다. ${why} 기한까지도 받을 수 없으면 ${tname(o.to)}에 그대로 남습니다(자유계약으로 풀지 않습니다).`;
+    const m=mailById(e.mid); if(m){ m.body+=`\n\n[기한 연장] ${t}`; m.read=false; m.imp=true; if(stopOn(m)&&!(G.stops||[]).some(x=>x.id===m.id))(G.stops=G.stops||[]).push(m); } /* stop on it again, as when it was first sent */ note('드래프트',`2차 드래프트 복귀 보류: ${t}`,p.id); return why; },
   pick(e,i){ const p=G.players[e.data.pid], o=e.data.o;
     if(!p||p.team!==o.to){ sdObMark(p||{id:e.data.pid},o,p&&p.team===o.from?'home':!p||p.team==null?'rel':'moved'); return '이미 정리된 일입니다.'; }
-    const back=G.unemp?sdBackAI(p,o):i===0&&!sdBackWhy(o); e.pick=back?0:1; sdBackDo(p,o,back);
-    return back?`${p.name}이(가) ${tname(o.from)}(으)로 돌아옵니다.`:`${p.name}은(는) 자유계약 선수가 됐습니다.`; } };
+    if(!G.unemp&&i===0&&sdBackWhy(o)){ sdBackStay(p,o); e.actualChoice={i:0,l:'복귀 불가 · 현 구단 잔류'}; return `${p.name}은(는) 복귀를 받을 수 없어 ${tname(o.to)}에 남습니다.`; } /* final fallback after the extension */
+    const back=G.unemp?sdBackAI(p,o):i===0; e.pick=back?0:1; const r=sdBackDo(p,o,back);
+    return r==='wait'?`${p.name}: 복귀를 받을 자리가 날 때까지 기다립니다.`:back?`${p.name}이(가) ${tname(o.from)}(으)로 돌아옵니다.`:`${p.name}은(는) 자유계약 선수가 됐습니다.`; } };
 /* 방출·은퇴는 계약 승계가 아니다. 의무를 즉시 닫고 결과표에 남긴다. */
 function sdObEnd(p,why){ const o=p&&p.sd2; if(!o)return; if(o.ly!==G.year&&o.y<G.year)sdSeason(p,o); sdObMark(p,o,o.reg>=o.need||o.ok?'ok':why); delete p.sd2; }
 /* KBO 규약 제182조(2025 개정): 다음 두 시즌 가운데 한 시즌에 1군 등록 1라운드 50일·2라운드 30일. 두 시즌을 더하지 않는다. 한 시즌 부상자·재활 명단 30일 이상이면 채운 것으로 본다. o.reg는 가장 많이 등록한 시즌 값(결과표 표시) */
@@ -181,7 +203,7 @@ function expSdLock(p){ const o=p&&p.expSd; return !!(o&&p.team===o.t&&sponSeason
 /* this season alone already meets the obligation (registration days counted daily by regDaily, or 30 injured-list days); never adds two seasons. The season-end snapshot (sdSeason) still records it (draft/military review 12-02: 50/50 days still blocked trades until season end) */
 function sdLiveOk(p,o){ if(!o||o.y>=G.year)return false; const R=p.regD&&p.regD.y===G.year?p.regD:null; return sdRegN(p,o)>=o.need||!!(R&&(R.il||0)>=30); }
 function sdLockWhy(p){ if(expSdLock(p))return `신생 구단 특별지명 선수는 ${p.expSd.y}시즌이 끝날 때까지 트레이드할 수 없습니다(KBO 규약).`; return `2차 드래프트 ${p.sd2.rd}라운드 지명 선수는 의무 등록(한 시즌 1군 ${p.sd2.need}일)을 채우기 전에는 트레이드할 수 없습니다(KBO 규약).`; }
-function sdLockMsg(ids){ const L=ids.map(id=>G.players[id]).filter(sdLock); return L.length?`${L.map(p=>p.name).join(', ')}: ${sdLockWhy(L[0])}`:''; }
+function sdLockMsg(ids){ const L=ids.map(id=>G.players[id]).filter(sdLock); if(!L.length)return ''; const M=new Map(); for(const p of L){ const w=sdLockWhy(p); M.set(w,[...(M.get(w)||[]),p.name]); } return [...M].map(([w,n])=>`${n.join(', ')}: ${w}`).join(' '); } /* 12-17 QC: each player's own reason (same reasons grouped) */
 /* 구버전: 의무 계약 뒤 방출 이력이 있으면 새 계약에 의무를 되살리지 않는다. */
 /* 지금 구단에 일반 트레이드로 왔는지: 지명 뒤 마지막 이동 기록(없으면 이력 문구) */
 function sdViaTrade(p,since){ const M=(G.moves||[]).filter(m=>m.pid===p.id&&m.d>=since&&m.to===p.team&&m.from!==m.to); if(M.length)return M[M.length-1].t==='트레이드';
@@ -195,7 +217,7 @@ function sdObFix(){ for(const p of Object.values(G.players||{})){ const o=p.sd2;
   if(o.dt==null){ const pk=Object.values(sdRounds()).map(S=>S.y===o.y&&(S.seq||[]).find(x=>x.pid===p.id&&x.from===o.from)).find(Boolean); o.dt=pk?pk.tid:moved?moved.to:o.to; }
   if(sdViaTrade(p,since))sdObEnd(p,'trade'); }
   for(const S of Object.values(sdRounds()))for(const s of S.seq||[])if(s.pid&&!s.ob&&!G.players[s.pid]&&G.arch&&G.arch[s.pid])s.ob='ret'; }
-function sd2Daily(day){ try{ sdRegCheck(day); }catch(e){}
+function sd2Daily(day){ try{ sdRegCheck(day); }catch(e){} try{ sdBackQ(); }catch(e){}
   if(sdYear(G.year)&&day>=dnum(G.year,...SD_OPEN)&&!(G.sd2&&G.sd2.y===G.year)&&G.last&&G.last.y===G.year&&period()==='off')sdOpen();
   const S=G.sd2; if(!S||S.y!==G.year)return;
   if(S.stage==='protect'&&day>=S.exp)sdStart();

@@ -28,11 +28,14 @@ function triView(){ const T=UI.tri, U=G.user, ai=G.teams.filter(t=>t.id!==U);
   const poolCard=`<section class="card" data-wsl="선수 고르기"><div class="tpool-head"><div class="seg tpool-pick" role="group" aria-label="삼각 트레이드 선수 고르기">${[['u','우리'],['a',tnick(team(T.a))],['b',tnick(team(T.b))]].map(([k,l])=>`<button data-a="triSide" data-v="${k}" class="${side===k?'on':''}" aria-pressed="${side===k}">${esc(l)}</button>`).join('')}${[['bat','야수'],['pit','투수']].map(([k,l])=>`<button data-a="triSeg" data-v="${k}" class="${seg===k?'on':''}" aria-pressed="${seg===k}">${l}</button>`).join('')}</div></div>
     <p class="small muted">"→ 구단"을 누르면 그 구단으로 보내는 안에 올라갑니다. 다시 누르면 뺍니다. 외국인·육성·입단 전 선수는 제외됩니다.${trHintOn()?' 선수 옆 표시는 두 상대 구단이 그 선수를 얼마나 원하는지, 원소속 구단이 내줄 마음이 있는지입니다.':''}</p><div class="trws" data-pg="tri${src}${seg}">${PG.items.map(prow).join('')||'<p class="small muted">대상 선수가 없습니다.</p>'}</div>${PG.bar}</section>`;
   return head+pickCard+`<div class="tlay">${board}${poolCard}</div>`; }
+/* QC 12-17: a club change drops only the players and cash that involve a club no longer in the deal */
+function triKeep(T){ const C=[G.user,T.a,T.b].filter(t=>t!=null); T.legs=(T.legs||[]).filter(l=>{ const p=G.players[l.pid]; return p&&C.includes(p.team)&&C.includes(l.to); });
+  const c={}; for(const t of [T.a,T.b])if(t!=null&&(T.cash||{})[t])c[t]=T.cash[t]; T.cash=c; T.msg=''; T.ok=false; }
 Object.assign(A,{
   triOpen(){ const tid=UI.trade&&UI.trade.tid; UI.tri={a:tid!=null&&tid!==G.user?tid:null,b:null,legs:[],cash:{},side:'u',seg:'bat',msg:''}; render(); },
   triClose(){ UI.tri=null; render(); },
-  triA(v){ const T=UI.tri; if(T.a===+v)return; T.a=+v; if(T.b===T.a)T.b=null; T.legs=[]; T.cash={}; T.msg=''; render(); },
-  triB(v){ const T=UI.tri; if(T.b===+v)return; T.b=+v; T.legs=[]; T.cash={}; T.msg=''; render(); },
+  triA(v){ const T=UI.tri; if(T.a===+v)return; T.a=+v; if(T.b===T.a)T.b=null; triKeep(T); render(); },
+  triB(v){ const T=UI.tri; if(T.b===+v)return; T.b=+v; triKeep(T); render(); },
   triSide(v){ UI.tri.side=v; render(); },
   triSeg(v){ UI.tri.seg=v; render(); },
   triLeg(v){ const T=UI.tri, [pid,to]=String(v).split(':').map(Number), l=T.legs.find(x=>x.pid===pid); if(l&&l.to===to)T.legs=T.legs.filter(x=>x!==l); else if(l)l.to=to; else T.legs.push({pid,to}); T.msg=''; T.ok=false; render(); },
@@ -44,4 +47,5 @@ Object.assign(A,{
 });
 /* confirmation document (결재), same as a two-club proposal (41_guard_boot tradeDoc) */
 GUARD.triGo=function(){ const T=UI.tri; if(!T||T.b==null||!(T.legs||[]).length)return null; const U=G.user, P=id=>G.players[id], L=T.legs.filter(l=>P(l.pid)); const give=L.filter(l=>P(l.pid).team===U).map(l=>l.pid), get=L.filter(l=>l.to===U).map(l=>l.pid), cash=((T.cash||{})[T.a]||0)+((T.cash||{})[T.b]||0);
-  const d=tradeDoc(T.a,give,get,cash,null); if(!d)return null; d.subj=`${tshort(T.a)}·${tshort(T.b)}와(과) 삼각 트레이드`; d.lines=[`선수 이동: ${L.map(l=>`${P(l.pid).name} ${tshort(P(l.pid).team)}→${tshort(l.to)}`).join(', ')}`,...d.lines]; d.warn=(d.warn||'').replace('상대가 받아들이면','두 구단이 모두 받아들이면'); return d; };
+  const d=tradeDoc(T.a,give,get,cash,null); if(!d)return null; d.subj=`${tshort(T.a)}·${tshort(T.b)}와(과) 삼각 트레이드`; const cs=[T.a,T.b].filter(t=>((T.cash||{})[t]||0)>0).map(t=>`${tshort(t)} ${money(T.cash[t])}`).join(' · '); /* QC 12-17: cash per club, not just the total */
+  d.lines=[`선수 이동: ${L.map(l=>`${P(l.pid).name} ${tshort(P(l.pid).team)}→${tshort(l.to)}`).join(', ')}`,cs?`구단별 현금: ${cs}`:'',...d.lines]; d.warn=(d.warn||'').replace('상대가 받아들이면','두 구단이 모두 받아들이면'); return d; };

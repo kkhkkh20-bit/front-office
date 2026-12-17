@@ -74,6 +74,10 @@ function foRePanel(p){ const C=G.contract; const N=(C.fre||{})[p.id]; let F=UI.f
 Object.assign(A,{
   foReYB(v){ const m=fReToYB(+v); if(UI.fo&&UI.fo.id===+v){ const p=G.players[+v]; UI.fo.g=Math.round(p.newSal*.85/USD)*USD; UI.fo.i=0; UI.fo.msg=m; } toast(m); save(); renderSheet(); render(); }, /* 카페 11-21: 아시아쿼터 → 일반 외국인 재계약 */
   foMulti(v){ const m=fReMulti(+v); if(UI.fo)UI.fo.msg=m; toast(m); save(); render(); },
-  fTmpStart(v){ UI.ftmpFor=v===''||v==null?null:+v; UI.ff=Object.assign({},UI.ff||{},{t:'yb'},UI.ftmpFor!=null?{r:'all',pp:'all'}:{}); if(UI.ftmpFor!=null){ UI.it=UI.it||{}; UI.it.fview='market'; } /* Clear position filters and reopen candidates as well as the foreign category. */ if(UI.tab==='transfer'&&curSub('transfer')==='foreign')render(); else A.go('transfer:foreign'); },
-  fTmpSign(v){ const err=signTempForeign(G.user,UI.ftmpFor,+v); toast(err||'부상 대체 외국인을 등록했습니다.'); if(!err)UI.ftmpFor=null; save(); render(); },
+  fTmpStart(v){ UI.ftmpFor=v===''||v==null?null:+v; UI.ftmpAsk=null; UI.ftmpAll=false; UI.ff=Object.assign({},UI.ff||{},{t:'yb'},UI.ftmpFor!=null?{r:'all',pp:'all'}:{}); if(UI.ftmpFor!=null){ UI.it=UI.it||{}; UI.it.fview='market'; } /* Clear position filters and reopen candidates as well as the foreign category. */ if(UI.tab==='transfer'&&curSub('transfer')==='foreign')render(); else A.go('transfer:foreign'); },
+  /* QC 12-17: first click shows the 6-week payment; only the confirm button signs. */
+  fTmpAsk(v){ UI.ftmpAsk=+v; render(); },
+  fTmpAskCancel(){ UI.ftmpAsk=null; render(); },
+  fTmpMore(){ UI.ftmpAll=true; render(); },
+  fTmpSign(v){ if(UI.ftmpAsk!==+v){ UI.ftmpAsk=+v; render(); return; } const err=signTempForeign(G.user,UI.ftmpFor,+v); UI.ftmpAsk=null; toast(err||'부상 대체 외국인을 등록했습니다.'); if(!err){ UI.ftmpFor=null; UI.ftmpAll=false; } save(); render(); },
 });
