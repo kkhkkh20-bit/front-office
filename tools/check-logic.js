@@ -159,6 +159,16 @@ const results=[]; const T=(name,fn)=>results.push({name,fn});
 /* [얼굴 v18] 시나리오용: 화면 쪽 얼굴 번호표(FACE6, 사진 data URI는 빼고)와 배정 함수(face6Pool·face6Idx)를 엔진 안에서 direct eval로 읽는다. 엄격 모드라 끝 식으로 꺼낸다 */
 globalThis.__faceSrc=()=>{ const R=f=>fs.readFileSync(path.join(__dirname,'..','src','ui','assets',f),'utf8').replace(/"data:image\/[^"]*"/g,'"x"'), ui=fs.readFileSync(path.join(__dirname,'..','src','ui','assets','77_assets_ui.js'),'utf8');
   return R('00d_faces_data.js')+'\n'+R('00h_more_faces2_data.js')+'\n'+R('00j_faces_v18_data.js')+'\n'+R('00l_faces_v23_data.js')+'\n'+ui.slice(ui.indexOf('function face6Pool('),ui.indexOf('function face6Cut('))+'\n'+ui.slice(ui.indexOf('function face17SignedDefault('),ui.indexOf('function face17Idx('))+'\n;({FACE6,FACE23,face6Pool,face6Idx,f6T,f6A,f6Mates})'; };
+/* [12-17 얼굴 인종] 외국인 얼굴 번호표(사진 data URI 빼고 v17·v24·v26 360장)·인종 표(00y)·인종 함수(78k)·고르기 함수와 편집기 얼굴 칸(72_cosmetic). 엄격 모드 direct eval이라 끝 식으로 꺼낸다 */
+globalThis.__faceRaceSrc=()=>{ const A=f=>fs.readFileSync(path.join(__dirname,'..','src','ui','assets',f),'utf8').replace(/"data:image\/[^"]*"/g,'"x"').replace(/'data:image\/[^']*'/g,"'x'"), cut=__p2s1203;
+  return [A('00i_foreign17_data.js'),A('00n_foreign24_data.js'),A('00o_foreign_cap_mask_data.js'),A('00q_foreign26_data.js'),A('00y_face_race_data.js'),A('78k_face_race.js'),
+    cut('src/ui/matches/21_cast.js','const CAST_RACES=','function cAppearance('),
+    cut('src/ui/assets/77_assets_ui.js','const F17N=','function face17SignedDefault('),
+    cut('src/ui/assets/77_assets_ui.js','function face17SignedDefault(','/* The portrait identity stays fixed'),
+    cut('src/ui/assets/77_assets_ui.js','function face17Idx(','/* ===== 고교·대학 선수'),
+    'const UI={},FACE6={ids:[]},F6WAIT="wait",esc=x=>String(x??""),avImg=()=>"",tname=t=>"T"+t,patchRecord=()=>{},patchImageSet=()=>{},patchImage=()=>null,patchPlayerKey=p=>p.id,face6Pool=()=>[];',
+    cut('src/ui/players/72_cosmetic.js','const COSM_PG=','/* 선수 화면의 고치기 상자'),
+    ';({FACE17,FACE_RACE,CAST_RACES,faceRaceTag,faceRaceSure,faceRaceWant,faceRacePrepare,faceRaceNew,faceRacePool,faceRaceBest,face17CatalogPool,face17CatalogChoice,face17Choice,face17Idx,foreign26Prepare,cosmFace,cosmFacePick,UI})'].join('\n'); };
 /* [cafe-1212] club color -> cap repaint helpers (pure pixel functions) and the crop cache key */
 globalThis.__capSrc=()=>{ const ui=fs.readFileSync(path.join(__dirname,'..','src','ui','assets','77_assets_ui.js'),'utf8'), i=ui.indexOf('const faceKeyOf='); return ui.slice(ui.indexOf('const CAP_REF_T='),ui.indexOf('function face8Src('))+'\n'+ui.slice(i,ui.indexOf('\n',i))+'\n;({capSelfMask,capRefMask,capPaint,capCrestBox,faceKeyOf,faceCapHex})'; };
 /* [카페 11-19 신생구단 얼굴] 감독·코치 배정 함수(face7Idx)와 FACE7·FACE8 번호표(사진 data URI는 빼고) */
@@ -43450,6 +43460,62 @@ T('[12-17 정식 육성 교체] AI 구단도 정원이 차 있으면 같은 맞�
   ok(calls.length===1&&calls[0][0]===tid&&calls[0][1]===c.id,'AI가 맞바꾸기 함수를 쓰지 않음 '+JSON.stringify(calls)); ok(r===1&&!c.ys,'AI 맞바꾸기 실패');
   const d=G.players[calls[0][2]]; ok(d&&d.ys&&d.team===tid,'AI가 내린 선수가 육성이 아님'); ok(rosterN(tid)===ROSTER_MAX&&rosterProj(tid)<=ROSTER_MAX,'AI 정원 초과 '+rosterN(tid));
   ysUnset(d); ysSet(c); for(const q of Object.values(G.players))if(q.team===tid&&!q.ys)q.sal=500; worldReset(); ok(ysRoomFull(tid,c),'준비: 다시 꽉 참'); ok(aiYsUp(tid)===0&&c.ys,'육성 전환이 안 되는 선수뿐인데 AI가 올림'); });
+T('[12-17 얼굴 인종] 외국인 얼굴 1084장 모두 인종 표가 있고, 작성 설명이 있는 사진·일본·대만 사진과 맞는다',()=>{
+  const F=eval(globalThis.__faceRaceSrc()), t=F.FACE_RACE.f17;
+  ok(t.length===1084&&[...t].every(ch=>'awbkAWBK'.includes(ch)),'표 길이·글자 '+t.length);
+  ok(F.FACE17.ids.length===360,'시험용 번호표 360장이 아님 '+F.FACE17.ids.length);
+  ok(F.FACE17.ids.every((x,i)=>!['JP','TW'].includes(x.n)||F.faceRaceTag('17',i)==='asian'),'일본·대만 사진이 아시아계가 아님');
+  ok(F.faceRaceTag('17',0)==='white'&&F.faceRaceTag('17',12)==='black'&&F.faceRaceTag('17',20)==='asian','v17 작성 태그(US White·US Black·US Asian)');
+  ok(F.faceRaceTag('17',360)==='black'&&F.faceRaceTag('17',361)==='white'&&F.faceRaceTag('17',363)==='asian','v27 작성 설명(흑인·백인·동아시아계)');
+  const n={}; for(const ch of t.toLowerCase())n[ch]=(n[ch]||0)+1; ok(n.a>100&&n.w>100&&n.b>100&&n.k>100,'네 인종 모두 충분 '+JSON.stringify(n));
+  ok(F.faceRaceSure('17',0)&&!F.faceRaceSure('17',[...t].findIndex(ch=>ch!==ch.toLowerCase())),'대문자는 불확실 표시');
+});
+T('[12-17 얼굴 인종] 새로 생긴 외국인 선수는 인종에 맞는 템플릿을 받고, 이전 선수·저장된 얼굴은 그대로다(주 난수 없음)',()=>{
+  fresh(); const F=eval(globalThis.__faceRaceSrc());
+  const old=Object.values(G.players).filter(p=>p.foreign), before=old.map(p=>F.face17CatalogChoice(p));
+  delete G.raceFace; F.faceRacePrepare(G,false);
+  ok(Array.isArray(G.raceFace.from)&&G.raceFace.from[0]===G.nextId,'저장 표시 '+JSON.stringify(G.raceFace));
+  ok(old.length>0&&old.every((p,i)=>!F.faceRaceNew(p.id)&&F.face17CatalogChoice(p)===before[i]),'이전 선수의 기본 얼굴이 바뀜');
+  const made=[]; withRng(rngHash('face-race-1217-test'),()=>{ for(let i=0;i<200;i++)made.push(newForeign(i%4===3?'아시아':'용병',{market:true})); });
+  const r1=__rngCalls(), bad=[], seen={};
+  for(const q of made){ const c=F.face17CatalogChoice(q), want=F.faceRaceWant(q); seen[want]=(seen[want]||0)+1; if(!F.faceRaceNew(q.id)||F.faceRaceTag('17',c)!==want)bad.push(q.nat+'/'+want+'→'+c+F.faceRaceTag('17',c)); }
+  ok(!bad.length,'인종이 다른 템플릿: '+bad.slice(0,6).join(', '));
+  ok(seen.black>5&&seen.white>5&&seen.brown>5&&seen.asian>5,'네 인종 후보가 고루 나옴 '+JSON.stringify(seen));
+  const nat=made.filter(q=>q.nat==='미국'), natOk=nat.filter(q=>F.FACE17.ids[F.face17CatalogChoice(q)].n==='US').length;
+  ok(natOk===nat.length,'미국 선수는 같은 인종의 미국 사진 '+natOk+'/'+nat.length);
+  const w=made.find(q=>q.team==null&&F.faceRaceWant(q)==='white'); w.race='black';
+  ok(F.faceRaceTag('17',F.face17CatalogChoice(w))==='black','직접 정한 인종(편집)이 먼저');
+  G.f26={v:1}; G.f17={...(G.f17||{}),[w.id]:0}; ok(F.face17Choice(w)===0&&F.face17Idx(w)===0,'저장된 얼굴(백인 0번)은 그대로');
+  ok(__rngCalls()===r1,'주 난수 사용 '+(__rngCalls()-r1));
+});
+T('[12-17 얼굴 인종] 편집기 얼굴 템플릿은 기본으로 같은 인종만(나이 가까운 순), 전체 보기에서도 같은 인종이 먼저 나온다',()=>{
+  fresh(); const F=eval(globalThis.__faceRaceSrc()); let p; withRng(rngHash('face-race-1217-editor'),()=>{ p=newForeign('용병',{market:true}); });
+  p.team=null; p.race='black'; p.age=27; G.players[p.id]=p; delete G.f17;
+  const tiles=h=>h.split('data-a="cosmFaceSel" data-v="'+p.id+':').slice(1).map(x=>parseInt(x,10));
+  const Fc=F.cosmFace(p); ok(Fc&&Fc.k==='17','외국인 후보의 사진 묶음 '+JSON.stringify(Fc&&Fc.k));
+  const cur=F.face17Idx(p), nSame=Fc.L.filter(i=>F.faceRaceTag('17',i)==='black').length;
+  ok(nSame>0&&nSame<Fc.L.length,'흑인 템플릿 수 '+nSame+'/'+Fc.L.length);
+  F.UI.cosmMore={[p.id]:5000};
+  const h1=F.cosmFacePick(p), t1=tiles(h1);
+  ok(h1.includes('흑인 '+nSame+'장')&&h1.includes('전체 '+Fc.L.length+'장')&&h1.includes('cosmRaceAll'),'같은 인종·전체 선택');
+  ok(t1.length===nSame+(F.faceRaceTag('17',cur)==='black'?0:1)&&t1.every(i=>i===cur||F.faceRaceTag('17',i)==='black'),'기본 목록에 다른 인종 '+t1.filter(i=>i!==cur&&F.faceRaceTag('17',i)!=='black').length);
+  const d=t1.filter(i=>i!==cur).map(i=>Math.abs((F.FACE17.ids[i].a||27)-27)); ok(d.every((x,i)=>!i||d[i-1]<=x),'같은 인종 안은 나이 가까운 순');
+  F.UI.cosmRaceAll={[p.id]:true}; const t2=tiles(F.cosmFacePick(p)).filter(i=>i!==cur), k=t2.findIndex(i=>F.faceRaceTag('17',i)!=='black');
+  ok(t2.length===Fc.L.length-1&&k>0&&t2.slice(k).every(i=>F.faceRaceTag('17',i)!=='black'),'전체 보기: 같은 인종 먼저 '+k);
+  const before=JSON.stringify(G.f17); const n=F.faceRaceBest(p,Fc,{}); ok(F.faceRaceTag('17',n)==='black'&&JSON.stringify(G.f17)===before&&F.faceRaceBest(p,Fc,{})===n,'다시 고르기 후보: 같은 인종, 저장 안 바꿈, 매번 같음');
+});
+T('[12-17 얼굴 인종] 새 게임 세계는 main과 같다: 엔진에는 인종 얼굴 코드가 없고, 세계를 만드는 동안 꺼지며, 준비는 raceFace 한 칸만 더하고 난수를 쓰지 않는다',()=>{
+  ok(typeof faceRacePrepare==='undefined'&&typeof FACE_RACE==='undefined','엔진 번들에 인종 얼굴 코드가 들어감');
+  fresh(); const F=eval(globalThis.__faceRaceSrc());
+  delete G.raceFace; const s0=JSON.stringify(G), r0=__rngCalls(), st=__rngState();
+  F.faceRacePrepare(G,true); ok(JSON.stringify(G.raceFace)==='{"v":1,"from":[0,0,0,0]}','새 게임 표시 '+JSON.stringify(G.raceFace));
+  const g2=JSON.parse(JSON.stringify(G)); delete g2.raceFace; ok(JSON.stringify(g2)===s0,'raceFace 말고 바뀐 칸이 있음');
+  F.faceRacePrepare(G,false); ok(JSON.stringify(G.raceFace)==='{"v":1,"from":[0,0,0,0]}','두 번 불러도 그대로');
+  ok(__rngCalls()===r0&&__rngState()===st,'난수 사용');
+  const id=Object.values(G.players).find(p=>p.foreign).id, wb=WORLD_BUILD;
+  try{ WORLD_BUILD=1; ok(!F.faceRaceNew(id),'세계를 만드는 동안 새 규칙이 켜짐'); }finally{ WORLD_BUILD=wb; }
+  ok(F.faceRaceNew(id),'새 게임 선수는 새 규칙');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;

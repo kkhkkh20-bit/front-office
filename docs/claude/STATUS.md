@@ -23,6 +23,10 @@
 
 - 47c_convert/39i_convert: HS two-way record (id hash), entry wish (P/B/이도류), GM suggests in meeting, player decides (cvWill, no count). 12-13 twSwitch lock → will. Test `12-16 투타 전향`; UI check-convert-ui-1216.cjs.
 
+## face-race-1217-ready
+
+- [Race tags](PORTRAITS.md#race-tags-12-17). Test `12-17 얼굴 인종`; UI check-face-race-ui-1217.cjs.
+
 ## cafe-ui2-1216-ready
 
 - 34g partner board, staff ages. Test `카페 UI2`.
