@@ -11,7 +11,7 @@ function uniRow(tid,opt){
   }
   if(!hasAsset())return ''; const U=tid==='kr'?ASSET.nat:ASSET.uni[tid]; if(!U)return ''; const sz=(opt&&opt.sz)||84; const nm=tid==='kr'?'국가대표':(G&&G.teams&&G.teams[tid]?tname(tid):U.n); /* 구단 선택(게임 전)은 G가 없다 */
   // Retain the two original illustrated shirts, including before a new game.
-  const initial=tid!=='kr'&&kitCapMode==='initial';
+  const initial=tid!=='kr'&&(kitCapMode==='initial'||!!kitDomestic(+tid)?.stitch?.own);
   const figure=([key,label])=>{
     const art=initial&&key==='c'?kitCapArt(kitClothView(kitDomestic(+tid)),sz):
       `<img src="${U[key]}" width="${sz}" height="${sz}" alt="" loading="lazy" decoding="async">`;
