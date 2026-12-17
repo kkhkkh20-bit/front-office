@@ -19,7 +19,8 @@ function wvOrder(){ const ord=(G.last&&G.last.order)||[]; const prv=id=>{ const 
   return G.teams.map(t=>t.id).sort((a,b)=>pct(a)-pct(b)||prv(b)-prv(a)); }
 function wvBar(tid){ const own=domestic(tid).filter(q=>!q.ys).map(ovr).sort((a,b)=>b-a); return (own[Math.min(own.length-1,30)]||35)+2; }
 /* 군보류 양수는 현재·개막 정원에 실제로 더해지는 자리만 심사한다. */
-function wvRosterFits(tid,p){ const counts=d=>!p.ys&&!(p.joinY>dobj(d).y)&&!milOn(p,d)&&!(p.frehab&&p.frehab!=='hold'); return rosterN(tid)+(counts(G.day)?1:0)<=ROSTER_MAX&&rosterProj(tid)+(counts(rosterOpenDay())?1:0)<=ROSTER_MAX; }
+function wvRosterFull(tid,p){ const counts=d=>!p.ys&&!(p.joinY>dobj(d).y)&&!milOn(p,d)&&!(p.frehab&&p.frehab!=='hold'); return rosterN(tid)+(counts(G.day)?1:0)>ROSTER_MAX?'now':rosterProj(tid)+(counts(rosterOpenDay())?1:0)>ROSTER_MAX?'open':''; }
+function wvRosterFits(tid,p){ return !wvRosterFull(tid,p); }
 function wvWants(tid,p,w){ if(tid===w.from||!wvRosterFits(tid,p))return false; /* 한 자리만 있어도 신청(우리와 같은 기준, 검수 11-07) */ const ready=ovr(p)>=wvBar(tid)&&p.age<=34;
   if(!ready&&!(aiReleasedValue(team(tid),p,w)>0))return false;
   const ks=Object.keys(w.c||{}), sv=ks.map(k=>[k,p[k]]); try{ for(const k of ks)if(w.c[k]!==undefined)p[k]=w.c[k]; if(aiVal(team(tid),p)<1)return false; /* 가치도 이어받을 다년계약으로(검수 11-09g: 방출로 지워진 계약 표지로 평가) */ return wvCapAi(tid,p); } finally{ for(const [k,v] of sv)p[k]=v; } } /* 상한은 이어받을 계약으로 계산(검수 11-07: 방출로 지워진 싼 연봉으로 계산해 상한을 넘겨 영입) */ /* 상위 40명 기준(안 들어가면 합계 그대로) */
@@ -35,7 +36,7 @@ function wvClaim(id){ const p=G.players[id]; const w=p&&p.wv; if(!w||p.team!=nul
   if(G.day>=w.end)return `신청 기한(${dmd(w.end-1)})이 지났습니다. 오늘 우선권을 정합니다.`; /* 마감일(공시+7일)에는 결정만(검수 11-07) */
   if(!w.ok)return '양도 가능 기간 밖(7월 25일 이후~포스트시즌)에 공시된 선수라 양수 신청을 받지 않습니다.';
   const i=w.cl.indexOf(G.user); if(i>=0){ w.cl.splice(i,1); G.wvPri=wvPri().filter(x=>x!==id); return `${p.name} 양수 신청을 취소했습니다.`; }
-  if(!wvRosterFits(G.user,p))return `다음 개막 예상 인원이 정원 ${ROSTER_MAX}명에 찼습니다. 먼저 한 명을 정리하세요.`;
+  if(!wvRosterFits(G.user,p)){ const nowFull=wvRosterFull(G.user,p)==='now'; return `${nowFull?`지금 정식 선수가 ${rosterN(G.user)}명으로 정원 ${ROSTER_MAX}명에 찼습니다`:`다음 개막 예상 인원이 ${rosterProj(G.user)}명이라 받으면 정원 ${ROSTER_MAX}명을 넘습니다`}. 먼저 한 명을 정리하세요.`; } /* QC 12-17: name the full count (current vs next opening) */
   { const pw=wvPayWhy(G.user,p); if(pw)return pw; }
   { const cc=wvCapCheck(p); if(cc&&!cc.ok)return cc.msg; } /* 상한 결재(13_roster capOwnerCheck): 우선권을 정하는 날 다시 본다 */
   w.cl.push(G.user); G.wvPri=wvPri(); /* 새 신청은 맨 뒤 */ const ov=capPayAs(G.user,[p.id],[])-capOf(sponSeason()); return `${p.name} 양수를 신청했습니다. ${dmd(w.end)}에 성적 역순으로 우선권을 정합니다.${ov>0?` 받으면 상위 40명 연봉이 상한을 ${money(ov)} 넘습니다(다른 구단은 상한을 넘기면 신청하지 않습니다. 다만 우승에 도전하는 구단은 상한의 112%까지 신청합니다. 시즌 끝까지 넘으면 경쟁균형세).`:''}`; }

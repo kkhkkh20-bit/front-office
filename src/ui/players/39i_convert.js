@@ -12,7 +12,7 @@ function cvRecCard(p){ if(!p||p.foreign)return ''; const t=cvHsTable(p); if(!t)r
 function cvCard(p){ if(!p||p.team!==G.user||G.unemp||p.foreign||p.prospect)return ''; let T=[]; try{ T=cvTargets(p); }catch(e){ return ''; }
   const w=cvWord(p), wish=cvWish(p), E=p.cvE&&p.cvE.m==='done'?p.cvE:null; if(!T.length&&!p.cv&&!w)return '';
   const rows=[w?`<p class="small">코치진: ${esc(w)}</p>`:'',wish?`<p class="small">입단 때 희망: ${CV_CL[wish]}${E&&E.mis?` · 구단이 ${CV_CL[E.c]}로 정함`:p.tw&&p.tw.mis?' · 구단이 다른 쪽으로 정함':''}</p>`:'',
-    p.cvT&&p.cvT.y===G.year&&!p.cvT.a?`<p class="small">올해 면담: 지금 쪽을 계속하고 싶다고 했습니다.</p>`:'',p.cvReq?`<p class="small">본인 요청: ${CV_CL[p.cvReq.t]} · ${dmd(p.cvReq.exp)}까지 메일로 답해 주세요.</p>`:''].join('');
+    p.cvT&&p.cvT.y===G.year&&!p.cvT.a&&!p.cvReq?`<p class="small">${p.cvT.ask?'올해 본인 요청: 받아들이지 않아 지금 쪽으로 뜁니다.':'올해 면담: 지금 쪽을 계속하고 싶다고 했습니다.'}</p>`:'',p.cvReq?`<p class="small">본인 요청: ${CV_CL[p.cvReq.t]} · ${dmd(p.cvReq.exp)}까지 메일로 답해 주세요.</p>`:''].join('');
   const btn=T.filter(t=>!cvElig(p,t)).map(t=>`<button class="btn small" data-a="meetOpen" data-v="pl:${p.id}|cv:${t}">면담에서 ${CV_CL[t]} 권하기</button>`).join('');
   const why=!btn&&T.length?cvElig(p,T[0]):'';
   return `<section class="card cv-card"><div class="row between"><h3>진로 전향</h3>${hiI(CV_HELP)}</div>${rows}${btn?`<div class="row cv-acts">${btn}</div>`:why?`<p class="small">${esc(why)}</p>`:''}</section>`; }

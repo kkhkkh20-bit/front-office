@@ -341,11 +341,13 @@ function gplDefault(tid=G.user){ const g=gpCur(tid), d=gpShowRun(()=>depth(tid))
    with ln/start/order taken from the agreed lineup for the next game (lnL when the opponent's projected starter is a lefty, else lnR), lines whose
    player left the entry filled as the plan screen shows them (gplDefault/gpLnFix). No agreed lineup (AI clubs, no plan, off season): depth as is.
    Read-only, no RNG */
+/* batting face of an 이도류 pitcher for screens: a plain copy (twFlat), never stored; DH when he has no fielding spot */
+function twBatFace(p){ const v=twFlat(p); if(!p.tw.pos)v.pos='DH'; return v; }
 function gpShowDepth(tid){ const d=depth(tid); const g=gpOn()?gpCur(tid):null; if(!g)return d; const L=g.L;
   let h='R'; try{ const x=teamGames(tid,G.day,1)[0]; const sp=x&&x.op!=null?(projStarters(x.op,1)[0]||{}).sp:null; if(sp&&sp.th==='좌')h='L'; }catch(e){}
   const raw=L['ln'+h]; if(!Array.isArray(raw)||raw.length!==9)return d;
   let fx; try{ fx=gpLnFix(raw,gpNat(tid)['ln'+h],tid); }catch(e){ return d; }
-  const ln={}, order=[]; for(const [id,pos] of fx){ const p=G.players[id]; if(!p||p.team!==tid||ln[pos]||!POSS[pos])return d; ln[pos]=p; order.push(p); }
+  const ln={}, order=[]; for(const [id,pos] of fx){ const p0=G.players[id]; if(!p0||p0.team!==tid||ln[pos]||!POSS[pos])return d; const p=pos==='DH'&&p0.isP&&twIs(p0)?twBatFace(p0):p0; ln[pos]=p; order.push(p); } /* cafe 12-17: an 이도류 pitcher at DH shows as his batting side (stats, ratings, traits), not as a pitcher row */
   const on=new Set(order.map(p=>p.id)), seen=new Set(), bench=[...d.bench,...d.start].filter(p=>!p.isP&&!on.has(p.id)&&!seen.has(p.id)&&(seen.add(p.id),true));
   return {...d,ln,start:ORDER.filter(k=>ln[k]).map(k=>ln[k]),order,bench,gpH:h}; }
 /* review 12-06 #3: an agreed line whose player left the club (trade, release) shows the manager's pick for that position, as the game does */
