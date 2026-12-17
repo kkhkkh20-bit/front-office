@@ -31,13 +31,17 @@ function leagueYears(){
   const crown=(y,tid,club,kind,src)=>{ if(!Number.isInteger(y)||!free(y))return; const e=get(y), c=lyClub(tid,club,y); if(!c.tid&&!c.club)return;
     if(e.champ){ if(lySame(e.champ,c)&&club&&!e.champ.club0){ e.champ.club=club; e.champ.club0=1; } return; }
     e.champ=c; if(club)c.club0=1; e.kind=kind||'ks'; e.src=src; };
-  for(const [id,ys] of Object.entries(RS&&RS.titles||{}))for(const y of ys||[])crown(+y,+id,'','ks','file');
+  /* 12-18 QC: a title year the club-history sheet also names keeps that sheet's kind (전·후기 통합 stays out of the 한국시리즈 count) */
+  const hk=new Map(); for(const ev of (RS&&RS.heritage&&RS.heritage.events)||[])if(ev&&ev.kind&&ev.tid!=null&&!hk.has(ev.tid+'|'+ev.y))hk.set(ev.tid+'|'+ev.y,ev.kind);
+  for(const [id,ys] of Object.entries(RS&&RS.titles||{}))for(const y of ys||[])crown(+y,+id,'',hk.get(+id+'|'+(+y))||'ks','file');
   for(const ev of (RS&&RS.heritage&&RS.heritage.events)||[])if(ev&&ev.kind)crown(ev.y,ev.tid,ev.club||'',ev.kind,'file');
   const lore=[];
   for(const t of G.teams||[]){ if(!t||typeof finClubEra==='function'&&finClubEra(t.id))continue; let L=null; try{ L=clubLoreFor(t.id); }catch(_){ L=null; } if(!L)continue;
     for(const x of L.titles||[])if(x&&x.y<pe){ if(x.der)crown(x.y,t.id,'',x.kind,L.custom?'file':'lore'); else lore.push([x.y,t.id,x.kind]); } }
   /* per-year sheets of the roster file */
-  for(const r of (RS&&RS.yrs)||[]){ if(!free(r.y))continue; const e=get(r.y); e.order.push({...lyClub(r.tid,r.club,r.y),rk:r.rk??null,w:r.w??null,l:r.l??null,t:r.t??null,fin:r.fin??null,stage:r.stage||''}); }
+  /* one row per club and year: saves imported before the 12-18 check may hold the same club twice in a year (the first row wins) */
+  const once=new Set();
+  for(const r of (RS&&RS.yrs)||[]){ if(!free(r.y))continue; const ck=r.y+'|'+(r.tid!=null?'t'+r.tid:'n'+(r.club||'')); if(once.has(ck))continue; once.add(ck); const e=get(r.y); e.order.push({...lyClub(r.tid,r.club,r.y),rk:r.rk??null,w:r.w??null,l:r.l??null,t:r.t??null,fin:r.fin??null,stage:r.stage||''}); }
   for(const r of (RS&&RS.psr)||[]){ if(!free(r.y))continue; const e=get(r.y); e.series.push({k:r.k||lyRoundKey(r.r),rn:r.r,w:lyClub(r.wt,r.wn,r.y),l:lyClub(r.lt,r.ln,r.y),ww:r.ww??null,lw:r.lw??null,t:r.t??null,file:1}); }
   for(const e of M.values()){ if(e.h)continue;
     e.order.sort((a,b)=>(a.rk??99)-(b.rk??99)||(a.fin??99)-(b.fin??99));
@@ -49,6 +53,8 @@ function leagueYears(){
   for(const [y,tid,kind] of lore){ if(!free(y))continue; const e=get(y); if(!e.champ){ e.champ=lyClub(tid,'',y); e.kind=kind||'ks'; e.src='lore'; } }
   return [...M.values()].filter(e=>e.champ||e.order.length||e.series.length||e.h).sort((a,b)=>a.y-b.y);
 }
+/* 12-18 QC: a W-L-T record with blanks kept blank: 'w-l-t' when all are known, otherwise only the known parts ('4승'); '-' when none */
+function lyWLT(w,l,t){ if(w==null&&l==null&&t==null)return '-'; if(w!=null&&l!=null&&t!=null)return w+'-'+l+'-'+t; return [w!=null?w+'승':'',l!=null?l+'패':'',t!=null?t+'무':''].filter(Boolean).join(' '); }
 function leagueYear(y){ return leagueYears().find(e=>e.y===+y)||null; }
 /* 한국시리즈 titles per franchise (a rebrand keeps them; a replacement club and a defunct club keep their own line). pre = titles before the start */
 function lyTitleCounts(L=leagueYears()){
@@ -64,5 +70,7 @@ function lyAwards(y){ const out=[], A=G.awards&&G.awards[y];
     for(const S of sets){ const lg=typeof awLgTag==='function'?awLgTag(A,S):''; if(awShown(A,'mvp')){ if(S.mvp)out.push({k:'mvp',l:lg+'MVP',name:S.mvp.name,id:S.mvp.id,tid:S.mvp.t}); if(S.roy)out.push({k:'roy',l:lg+'신인왕',name:S.roy.name,id:S.roy.id,tid:S.roy.t}); }
       if(awShown(A,'gg'))for(const [pos,x] of Object.entries(S.gg||{}))if(x)out.push({k:'gg',l:'골든글러브',pos:pos.startsWith('OF')?'외야수':pos==='P'?'투수':(typeof POSK!=='undefined'&&POSK[pos])||pos,name:x.name,id:x.id,tid:x.t}); } }
   try{ const P=typeof awardPsPublic==='function'?awardPsPublic(y):null, k=P&&P.s&&P.s.ks; if(k&&(k.n||k.name))out.push({k:'ksmvp',l:'한국시리즈 MVP',name:k.n||k.name,id:k.id,tid:k.t}); }catch(_){}
-  if(!out.length&&typeof rsAwardRows==='function')for(const o of rsAwardRows(G))if(o.y===+y)out.push({k:o.k||(o.pos?'gg':'mvp'),l:o.k?LY_AW_K[o.k]:o.pos?'골든글러브':'MVP',pos:o.pos||'',name:o.name,id:o.id,club:o.club,pre:1});
+  /* 12-18 QC: merged per award type; a stored award wins its own type and the roster file's rows fill the other types */
+  const has=new Set(out.map(x=>x.k));
+  if(typeof rsAwardRows==='function')for(const o of rsAwardRows(G))if(o.y===+y&&!has.has(o.k||(o.pos?'gg':'mvp')))out.push({k:o.k||(o.pos?'gg':'mvp'),l:o.k?LY_AW_K[o.k]:o.pos?'골든글러브':'MVP',pos:o.pos||'',name:o.name,id:o.id,club:o.club,pre:1});
   return out; }

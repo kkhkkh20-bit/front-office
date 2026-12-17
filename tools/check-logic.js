@@ -44882,6 +44882,54 @@ T('[12-17 기록 QC 옛 투수 경기 자책] 실점이 저장되지 않은 옛 
   const b=glText(q,[G.day,9,6,1,1,2,0,1,3,4,0,0]); ok(b.main==='2이닝 3실점(1자책) 2피안타 1삼진 1볼넷','실점 있는 줄 '+b.main);
   const c=glText(q,[G.day,9,6,1,1,2,0,2,2,4,0,0]); ok(c.main==='2이닝 2실점 2피안타 1삼진 1볼넷','실점=자책 줄 '+c.main); });
 T('[12-17 드래프트 하마평] 3월 20일 올해 드래프트 평가 기사(황금세대~흉년) 한 번, 6월 TOP 10에 같은 평가 한 줄. 주 난수 없음',()=>{ fresh(); if(!(G.draftClass||[]).length)makeDraftClass(); delete G.dcBuzz; const r0=__rngCalls(), n0=(G.news||[]).length; G.day=KD(3,20); draftPressNews(G.day); ok(__rngCalls()===r0,'주 난수'); const B=G.dcBuzz; ok(B&&B.y===G.year&&['gold','good','avg','thin','poor'].includes(B.k),'평가 '+JSON.stringify(B)); const N=(G.news||[]).filter(x=>x.k==='드래프트'&&/하마평/.test(x.b||'')); ok(N.length===1,'기사 '+N.length); draftPressNews(G.day); ok((G.news||[]).filter(x=>/하마평/.test(x.b||'')).length===1,'두 번 안 나옴'); G.day=KD(6,15); draftPressNews(G.day); const t=(G.news||[]).find(x=>/최대어 TOP 10/.test(x.t)); ok(t&&/평가가 나옵니다/.test(t.b),'TOP 10 한 줄'); });
+globalThis.YB1218=(more)=>{ DEMO.on=false; const y=2027; if(!globalThis.__yb1218w)globalThis.__yb1218w=withRng(7349,()=>worldForPick(null,y));
+  const b=LH1217_BOOK(y,false); if(more)more(b); G=structuredClone(globalThis.__yb1218w); worldReset(); let r; withRng(85,()=>{ patchStartingStaff(); r=rosterSetApply(b); }); return r; };
+T('[12-18 연감 QC] 1. 구단연혁의 전·후기 통합우승은 연감·역대 우승 수에서 한국시리즈가 아니라 통합우승으로 남고, 종류별 수가 구단 역사와 같다',()=>{
+  const r=YB1218(b=>{ b.구단연혁=[RS_STORY_H.slice(),[5,1989,'','전·후기 통합','']]; });
+  ok(!r.errors.length&&(G.rosterSet.titles[5]||[]).includes(1989),'준비: 가져오기 '+r.errors);
+  const e=leagueYear(1989); ok(e&&e.champ&&e.champ.tid===5&&e.kind==='league','연감 1989 우승 구분 '+(e&&e.kind));
+  const L=leagueYears(), C=lyTitleCounts(L), row=C.find(x=>x.tid===5&&!x.past), lore=clubLoreFor(5);
+  ok(row&&row.lg.includes(1989)&&!row.c.includes(1989),'역대 우승 수: 통합우승이 한국시리즈로 '+JSON.stringify(row&&{c:row.c,lg:row.lg}));
+  const ks=lore.titles.filter(x=>x.kind==='ks').length, lg=lore.titles.filter(x=>x.kind==='league').length;
+  ok(row.c.length===ks&&row.lg.length===lg,'구단 역사와 종류별 수 '+row.c.length+'/'+ks+' · '+row.lg.length+'/'+lg);
+  ok(!L.filter(e=>e.champ&&e.kind!=='league').some(e=>e.y===1989),'PC 역대 한국시리즈 우승 목록에 1989'); });
+T('[12-18 연감 QC] 2. 우승 트로피: 구단이 없던 해(순위표에 없는 시즌)는 0위로 보이지 않고 빠진다',()=>{ fresh();
+  const P=__p2m1203, H='src/ui/career/27_history.js', get=f=>{ try{ return P(H,'function '+f+'('); }catch(_){ return ''; } };
+  const F=eval('(()=>{'+['trophyIn','trophyOf','trophyPlayedOf','trophyYears'].map(get).join(String.fromCharCode(10))+String.fromCharCode(10)+'return {trophyOf,trophyYears};})()');
+  const h0=G.history.filter(h=>h&&h.order&&h.order[0]&&typeof h.order[0]==='object').pop(); ok(h0,'준비: 저장된 시즌');
+  const h1=structuredClone(h0); h1.y=h0.y+2; G.history.push(h1);
+  const tid=h0.order.map(o=>o.tid).find(t=>t!==h0.champ&&t!==h0.runner&&t!==G.user); h0.order=h0.order.filter(o=>o.tid!==tid);
+  const s=F.trophyYears(tid,null); ok(s.includes('<i>'+h1.y+'</i>')&&!s.includes('<i>'+h0.y+'</i>')&&!s.includes('<b>0위</b>'),'없던 해가 0위로 '+s.replace(/<[^>]+>/g,' '));
+  const T0=F.trophyOf(tid); ok(T0.y0===h1.y,'첫 시즌 연도 '+T0.y0); });
+T('[12-18 연감 QC] 3. 구단 연도 성적: 같은 해 같은 구단은 당시 구단명이 달라도 한 번만(뒤 행은 경고와 함께 건너뜀), 이미 들어간 옛 저장도 연감에 한 번',()=>{
+  const r=YB1218(b=>{ b['구단 연도 성적']=[RS_YEAR_H.slice(),[1992,'부산 자이언츠','',1,80,45,1,1,'우승'],[1992,'부산 자이언츠','롯데 거인',8,40,85,1,8,'']]; });
+  const ys=(G.rosterSet.yrs||[]).filter(x=>x.y===1992&&x.tid===8);
+  ok(!r.errors.length&&ys.length===1&&ys[0].rk===1&&r.yearN===1,'중복 행 저장 '+JSON.stringify(ys)+' '+r.errors);
+  ok(r.notes.some(x=>x.includes('1992년')&&x.includes('두 번')),'경고 '+JSON.stringify(r.notes));
+  ok(leagueYear(1992).order.filter(o=>o.tid===8).length===1,'연감 순위 한 번');
+  G.rosterSet.yrs.push({y:1992,tid:8,club:'롯데 거인',rk:8,w:40,l:85,t:1,fin:8,stage:''});
+  const o=leagueYear(1992).order.filter(o=>o.tid===8); ok(o.length===1&&o[0].rk===1,'옛 저장: 같은 구단 두 번 '+JSON.stringify(o)); });
+T('[12-18 연감 QC] 4. 포스트시즌·구단 연도 성적의 빈 패·무는 0이 아니라 모름: 가져오기·내보내기 왕복에 빈칸, 연감·우승팀에는 아는 값만(4승)',()=>{
+  const book=b=>{ b.포스트시즌=[RS_PS_H.slice(),[1992,'한국시리즈','부산 자이언츠','대전 이글스',4,'','']]; b['구단 연도 성적']=[RS_YEAR_H.slice(),[1991,'부산 자이언츠','',1,80,'','',1,'']]; };
+  const r=YB1218(book); ok(!r.errors.length,'준비 '+r.errors);
+  const s=leagueYear(1992).series[0]; ok(s&&s.ww===4&&s.lw==null&&s.t==null,'시리즈 값 '+JSON.stringify(s));
+  const o=leagueYear(1991).order[0]; ok(o&&o.w===80&&o.l==null&&o.t==null,'연도 성적 값 '+JSON.stringify(o));
+  const copy=rosterSetWorkbook('연습','',2027,{studio:true}), txt=v=>String(v??'');
+  ok(JSON.stringify(copy.포스트시즌[1].map(txt))===JSON.stringify(['1992','한국시리즈','부산 자이언츠','대전 이글스','4','','']),'내보내기 '+JSON.stringify(copy.포스트시즌[1]));
+  const F=eval(LH1217_UI()); F.UI.psy=1992; const ps=F.psRecView(), ch=F.champTeamsView(); F.UI.ybY=1992; const yb=F.yearbookView(); F.UI.ybY=1991; const y91=F.yearbookView();
+  ok(ps.includes('4승')&&!ps.includes('4-0-0'),'포스트시즌 기록 '+(ps.match(/<td class="num">[^<]*/g)||[]).join());
+  ok(yb.includes('4승')&&!yb.includes('4-0-0'),'연감 1992');
+  ok(/1992[^]*4승/.test(ch)&&!ch.includes('4승 0패'),'우승팀');
+  ok(y91.includes('80승')&&!y91.includes('80-0-0')&&!y91.includes('80승 0패'),'연감 1991 순위');
+  const before=JSON.stringify(leagueYears().filter(e=>!e.h)); G=structuredClone(globalThis.__yb1218w); worldReset(); let r2; withRng(85,()=>{ patchStartingStaff(); r2=rosterSetApply(copy); });
+  ok(!r2.errors.length&&JSON.stringify(leagueYears().filter(e=>!e.h))===before,'왕복 '+r2.errors); });
+T('[12-18 연감 QC] 5. 수상: 저장된 MVP가 있는 해도 로스터 파일의 다른 상(올스타전 MVP 등)은 연감에 나오고, 같은 상은 저장된 기록이 이긴다',()=>{
+  const r=YB1218(b=>{ b.수상=[RS_MEDAL_HEADERS.slice(),[1992,'MVP','','가온별','부산 자이언츠',''],[1992,'올스타전 MVP','','바다별','대전 이글스','']]; });
+  ok(!r.errors.length&&rsAwardRows(G).some(o=>o.y===1992&&o.k==='asmvp'),'준비 '+r.errors+' '+JSON.stringify(rsAwardRows(G)));
+  (G.awards??={})[1992]={mvp:{name:'저장별',id:'yb1218',t:8},gg:{}};
+  const A=lyAwards(1992), mvp=A.filter(x=>x.k==='mvp');
+  ok(mvp.length===1&&mvp[0].name==='저장별','같은 상은 저장된 기록 '+JSON.stringify(mvp));
+  ok(A.some(x=>x.k==='asmvp'&&x.name==='바다별'),'파일의 올스타전 MVP '+JSON.stringify(A)); });
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
