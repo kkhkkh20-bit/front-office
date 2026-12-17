@@ -108,7 +108,8 @@ function medPainAgg(tid){ if(!medOn()||tid==null)return INJ_PAIN_AGG; return cla
 function medRehabV(tid){ let rh=55; try{ rh=coachRehabV(tid); }catch(e){} if(!medOn()||tid==null)return rh; return rh*.7+medAb(tid,'at','rehab')*.3; }
 function medRecurV(tid){ let rh=55; try{ rh=coachRehabV(tid); }catch(e){} if(!medOn()||tid==null)return rh; return rh*.6+medAb(tid,'at','trt')*.4; }
 /* S&C: the conditioning seats. 근력 강화 is derived from the coach's ratings (no stored field, no RNG) */
-function cStr(c){ const a=cAb(c); return clamp(Math.round(a.sta*.55+a.pow*.25+a.teach*.2+hn('cstr',String(c.id))*4),25,85); }
+/* c.strUp: 근력 강화 gained in club-supported coach study (cafe 12-17 부올; 24_coaches coachStudyGrow). Absent = 0, so existing coaches keep their value */
+function cStr(c){ const a=cAb(c); return clamp(Math.round(a.sta*.55+a.pow*.25+a.teach*.2+hn('cstr',String(c.id))*4+(c.strUp||0)),25,85); }
 function medSncV(tid,farm){ if(tid==null||!G.coach||!G.coach[tid]||staffOff())return 55; const c=coachesOf(tid)[farm?'fn':'cn']; if(!coachActiveNow(c))return 45; let q=1; try{ q=staffQuality(c,'coach',tid); }catch(e){} return clamp((cStr(c)*.6+cAb(c).sta*.4)*q,25,90); }
 /* late season (Aug 1 on): fatigue gain of a game */
 function medFatF(tid){ if(!medOn()||tid==null)return 1; const o=dobj(G.day); if(o.m<8)return 1; return clamp(1-(medSncV(tid)-55)/500,.95,1.04); }

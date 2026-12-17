@@ -393,10 +393,12 @@ function amPlayDay(S,d){ if(d<=S.last||d<S.from)return 0; S.last=d; if(S.live&&S
   for(const m of L){ const g=amGame(S,m,d,R0); if(!g)continue; amRecord(S,g,d,m); res.push(Object.assign({t:m.t,i:m.i},{w:g.w,hs:g.hs,as:g.as,inn:g.inn})); }
   for(const t of amCups())amTourAdvance(S,t,res); return res.length; }
 /* 지난 시즌을 처음부터 끝까지(처음 세계 만들 때) */
-function amSimYear(y,quiet){ const S=amNewSeason(y,false); const a=dnum(y,3,1), b=dnum(y,8,31); _amRos=null; for(let d=a;d<=b;d++)amPlayDay(S,d); if(!quiet){ amHistPush(S); amFKeep(S); } _amRos=null; return S; }
+/* QC 12-17: last high-school game day of a year. The sim, the daily games and GM trip booking (53_gm_schedule gmTourn) share it */
+function amLastDay(y){ return dnum(y,8,31); }
+function amSimYear(y,quiet){ const S=amNewSeason(y,false); const a=dnum(y,3,1), b=amLastDay(y); _amRos=null; for(let d=a;d<=b;d++)amPlayDay(S,d); if(!quiet){ amHistPush(S); amFKeep(S); } _amRos=null; return S; }
 /* 매일(07_daily): 3~8월 경기, 9월 1일 시즌 정리, 월요일마다 아마 성적 표준점수 갱신 */
 function amDaily(day){ if(!amOn()||!G.amU)return; const o=dobj(day); hsoStart(day); if(!amTodayOk(day))_amToday={g:G,d:day,L:[]};
-  if(o.m>=3&&o.m<=8){ const S=amLive();
+  if(o.m>=3&&day<=amLastDay(o.y)){ const S=amLive();
     if(!S.colReady&&amCrownOn(S)&&amCollegeOpen(S.y))S.colReady=1;
     if(o.m===3&&o.d===1)amInviteDay(S,day);
     if(o.m===8&&o.d===18)amCrownPreview(S);
@@ -509,6 +511,8 @@ function amFollow(id,on,tid){ tid=tid??G.user; id=amFollowId(id); const L=amFoll
   if(off){ if(i>=0)L.splice(i,1); const SL=amFollowBoard(tid); for(let j=SL.length-1;j>=0;j--)if(amFollowId(SL[j])===id)SL.splice(j,1); if(G.amPr?.[tid])delete G.amPr[tid][id]; }
   else if(i<0){ L.push(id); while(L.length>AM_FW_MAX){ const gone=L.shift(),SL=amFollowBoard(tid); for(let j=SL.length-1;j>=0;j--)if(amFollowId(SL[j])===gone)SL.splice(j,1); if(G.amPr?.[tid])delete G.amPr[tid][gone]; } }
   amFollowFix(tid); return !off; }
+/* QC 12-17: add only; true when the id was not on the list before and is on it now (amFollow itself returns the on/off state) */
+function amFollowAdd(id,tid){ tid=tid??G.user; id=amFollowId(id); const had=amFollowFix(tid).includes(id); amFollow(id,true,tid); return !had&&amFollowL(tid).includes(id); }
 /* 경기가 열린 날: 스카우트를 둔 지역의 경기에 나온 선수, 관심 선수·관심 학교 선수는 그 구단의 관찰 횟수가 쌓인다(평가 오차 감소, 최대 15%) */
 function amWatchDaily(d){ if(!amTodayOk(d)||!_amToday.L.length)return; const regOf=n=>{ const a=AREA.find(x=>x.hs.includes(n)||x.un.includes(n)); return a?a.reg:null; };
   for(const t of G.teams){ const tid=t.id; if(tid===G.user&&G.unemp)continue; obsFocusFix(tid); const regs=amClubRegs(tid), F=obsFollowSet(tid), P=obsPriL(tid); const seen=new Set();
