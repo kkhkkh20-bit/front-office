@@ -43274,6 +43274,43 @@ T('[12-17 감독 보강 시장] 리그·외국인 시장에 조건을 채울 선
     mgrReqNeed=()=>({slot:'RP',v:0,rank:10}); const why2=mgrReqBlock('rp'); ok(!/채울 선수가 거의 없습니다/.test(why2),'후보가 있는데 시장 부족으로 막음: '+why2);
     mgrUnreal=()=>true; G.fa=null; const fm=G.fmarket; G.fmarket=[]; try{ const free=freeList().filter(rp).length; if(!free)ok(/채울 선수가 거의 없습니다/.test(mgrReqBlock('rp')),'다른 구단 핵심만 남았는데 조름'); } finally { G.fmarket=fm; }
   } finally { mgrReqNeed=nd; mgrUnreal=ui; } });
+/* 12-17 cafe 스탱: in-season extension approval projects next season without pending FAs who are not re-signed (extCapPay, faCapOut). Shared setup */
+const EXT1217=()=>{ fresh(); G.day=G.cal.open+60; const U=G.user, t=team(U), s=G.year+1, C=capOf(s); t.owner='pr'; t.trust=50; t.capOver=0; t.cash=0; t.indie=false;
+  const mk=q=>{ q.faC=true; q.ext=true; q.yrs=1; q.cyrs=1; q.svc=faSvc(q)+1; q.lastFA=null; delete q.extNext; delete q.cOpt; delete q.pOut; delete q.faHold; delete q.newSal; delete q.hold; delete q.arbP; q.age=Math.min(q.age,31); };
+  const ds=domPayNext(U,s).filter(q=>!isRookie(q)&&!(q.draft&&q.draft.y===s-1)&&!q.ys).sort((a,b)=>b.sal-a.sal);
+  const [p,q1,q2]=ds; [p,q1,q2].forEach(mk); p.sal=Math.round(C*.12); q1.sal=Math.round(C*.10); q2.sal=Math.round(C*.10);
+  const f=ds.slice(3).find(q=>!faUpcoming(q).length&&!q.faC&&q.sal>=50);
+  const old=(a)=>({tot:capPayWith(U,p.id,a,s).tot,before:capPayWith(U,null,null,s).tot});
+  const tune=(get,T)=>{ for(let i=0;i<8;i++){ const d=Math.round(T-get()); if(!d)break; f.sal=Math.max(30,f.sal+d); } };
+  return {U,t,s,C,p,q1,q2,f,old,tune,lim:Math.floor(C*(1+capOwnerLim(t)))}; };
+T('[12-17 연장 결재] 지금 연봉보다 낮은 연봉(계약금 포함 상한 반영액은 조금 높음)의 연장: FA 예정 선수를 빼면 상한 아래라 결재가 통과하고, 예전 전망(FA 예정자 포함)은 한도 초과였다',()=>{
+  const W=EXT1217(), {U,s,C,p,q1,q2,old,tune,lim}=W; ok(faUpcoming(p)[0]?.sure!==false&&faUpcoming(q1)[0]&&faUpcoming(q2)[0],'준비: 셋 다 올 시즌 뒤 FA 예정');
+  const annual=Math.round(C*.09), bonus=Math.round(C*.05)*4, a=annual+Math.round(bonus/4); ok(annual<p.sal&&a>p.sal,'준비: 연봉은 낮고 반영액은 높다 '+[annual,a,p.sal]);
+  tune(()=>old(a).tot,lim+Math.round(C*.01)); const O=old(a); ok(O.tot>lim,'준비: 예전 전망은 구단주 한도 초과 '+[O.tot,lim]);
+  const was=capOwnerCheck(O.tot,O.before,s,'ext'+p.id); ok(was&&!was.ok&&was.hard,'예전 방식이면 승인 불가(버그 재현)');
+  const r0=__rngCalls(); const E=extCapPay(U,p.id,a,s,[]), cc=extCapCheck(p,annual,bonus,4); ok(__rngCalls()===r0,'본 난수를 쓰지 않는다');
+  ok(E.X.ids.has(q1.id)&&E.X.ids.has(q2.id)&&!E.X.ids.has(p.id),'떠날 FA 예정자만 뺀다');
+  ok(E.tot<C,'실제 다음 시즌 상위 40명은 상한 아래 '+[E.tot,C]); ok(!cc||cc.ok,'연장 결재 통과 '+(cc&&cc.msg));
+  ok(!extCapCheck(p,annual,0,4),'계약금 없이 더 싼 연장은 결재 대상이 아님');
+  ok(E.tot<O.tot&&O.tot-E.tot>=Math.round(C*.15),'FA 예정자 연봉만큼 전망이 내려간다 '+[O.tot,E.tot]); });
+T('[12-17 연장 결재] 재계약하지 않은 FA 예정 선수는 빠지고, 이미 다음 시즌 계약에 합의한 선수(extNext)는 새 연봉으로 남는다. AI 구단도 같은 전망',()=>{
+  const W=EXT1217(), {U,s,C,p,q1,q2}=W; const a=Math.round(C*.11);
+  const E=extCapPay(U,p.id,a,s,[]); ok(E.X.ids.has(q1.id)&&E.X.ids.has(q2.id),'FA 예정자 제외');
+  q1.sal+=700; const E1=extCapPay(U,p.id,a,s,[]); ok(E1.tot===E.tot,'떠날 선수 연봉은 다음 시즌 전망에 영향이 없다 '+[E.tot,E1.tot]); q1.sal-=700;
+  ok(capPayWith(U,p.id,a,s).tot>E.tot,'예전 전망은 FA 예정자를 지금 연봉으로 넣었다');
+  q2.extNext={annual:round5(C*.08),years:3}; const E2=extCapPay(U,p.id,a,s,[]); ok(!E2.X.ids.has(q2.id)&&E2.tot>E.tot,'다음 시즌 계약에 합의한 선수는 남는다 '+[E.tot,E2.tot]);
+  ok(E2.tot-E.tot<=round5(C*.08)&&E2.tot-E.tot>=round5(C*.04),'합의한 새 연봉으로 센다 '+(E2.tot-E.tot)); delete q2.extNext;
+  const A=G.teams.find(x=>x.id!==U&&!x.indie); const ai=domPayNext(A.id,s).filter(q=>!isRookie(q)&&!q.ys).sort((x,y)=>y.sal-x.sal)[0]; ai.faC=true; ai.ext=true; ai.yrs=1; ai.svc=faSvc(ai)+1; ai.lastFA=null; delete ai.extNext; delete ai.cOpt; delete ai.pOut; ai.age=Math.min(ai.age,31);
+  ok(faCapOut(A.id,s).ids.has(ai.id),'AI 구단 FA 예정자도 같은 규칙으로 빠진다');
+  const ext=domPayNext(A.id,s).find(q=>q!==ai&&!isRookie(q)&&!q.ys), EA=extCapPay(A.id,ext.id,500,s,[]); ok(EA.tot===capPayWith(A.id,ext.id,500,s,faCapOut(A.id,s,ext.id).ids).tot,'AI 구단 연장 전망도 같은 함수');
+  ok(!faCapOut(U,G.year).n,'이번 시즌 산정(결산 전)에는 적용하지 않는다'); });
+T('[12-17 연장 결재] FA 예정 선수를 빼도 상한을 넘는 연장은 여전히 구단주가 막는다(한도 초과는 승인 불가, 그 아래는 결재 판정)',()=>{
+  const W=EXT1217(), {U,s,C,p,tune,lim}=W; const annual=Math.round(C*.16), a=annual; ok(a-p.sal>C*CAP_SMALL,'준비: 상한의 2%보다 큰 인상 연장');
+  tune(()=>extCapPay(U,p.id,a,s,[]).tot,lim+Math.round(C*.02)); const E=extCapPay(U,p.id,a,s,[]); ok(E.tot>lim&&E.X.n>=2,'준비: FA 예정자를 빼도 한도 초과 '+[E.tot,lim]);
+  const cc=extCapCheck(p,annual,0,4); ok(cc&&!cc.ok&&cc.hard&&cc.pay===E.tot&&/구단주 승인 불가/.test(cc.msg)&&/FA 예정 선수 \\d+명/.test(cc.msg),'한도 초과 거절, FA 제외 안내 '+(cc&&cc.msg));
+  const r=offerExtension0(p.id,annual,4,false,null,null); ok(r&&!r.ok&&r.st==='owner','협상 제출도 막힌다 '+(r&&r.st));
+  tune(()=>extCapPay(U,p.id,a,s,[]).tot,Math.round(C*1.05)); const E2=extCapPay(U,p.id,a,s,[]), c2=extCapCheck(p,annual,0,4);
+  ok(E2.tot>C&&E2.tot<=lim&&c2&&!c2.hard&&!c2.small&&c2.pay===E2.tot,'한도 아래 초과는 정상 결재 판정 '+JSON.stringify({C,lim,tot:E2.tot,ok:c2&&c2.ok,p:c2&&c2.p,small:c2&&c2.small})); });
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;

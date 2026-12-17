@@ -251,8 +251,9 @@ function aiPreFaKeep(t){
     for(const {p,years,ask,max} of targets){
       const ceiling=Math.min(max,round5(ask*1.06),Math.floor((line-plan.pay+p.sal)/5)*5);
       if(ceiling<ask)continue;
-      const pay=capPayWith(t.id,p.id,ceiling,y).tot;
-      if(pay>line||aiCapTake(t.id,pay,plan.pay,y)?.hard)continue;
+      const pay=capPayWith(t.id,p.id,ceiling,y).tot, E=extCapPay(t.id,p.id,ceiling,y);
+      // 12-17: the owner limit reads the same next-season projection as our owner's extension approval (pending FAs off).
+      if(pay>line||aiCapTake(t.id,E.tot,E.before,y)?.hard)continue;
       t.aiKeepMid={y:G.year,d:G.day,ids:[...prior,p.id]};
       const deal=aiExtNeg(p,t,years,ceiling-p.sal,null,ask);
       if(!deal)return 0;
