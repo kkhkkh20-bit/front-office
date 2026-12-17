@@ -23,12 +23,15 @@ function fAiRePrune(tid,sy){ const before=foreignOf(tid).filter(x=>x.foreign==='
   const oldOver=sum(before.map(x=>x.sal))>oldCap,draw=oldOver&&weak&&ovr(weak)>=55&&weak.age<=33?R():null;
   for(let n=0;n<before.length;n++){ const L=fReRoster(tid,sy),f=fYBInfo(tid,L,sy); if(!f.over&&!f.mix)break; if(f.over&&!f.mix&&fAiReCut(tid,sy,f.over)){ n--; continue; } /* 12-12 (84e): a loyal favourite takes a cut first, like ours (foReFloor) */ const yb=L.filter(x=>x.foreign==='용병'),np=yb.filter(x=>x.isP).length,kind=np>=f.max?true:yb.length-np>=f.max?false:null;
     const w=yb.filter(x=>kind==null||x.isP===kind).sort((a,b)=>ovr(a)-ovr(b))[0]; if(!w)break; const q=G.players[w.id],v=n===0&&weak&&w.id===weak.id&&draw!=null?draw:hn('fReRule'+sy+':'+tid,w.id); fAiReOut(q,ovr(q)>=55&&q.age<=33&&v<.5); } }
+/* Why a club foreigner is not up for renewal this winter (null = renewal target). Shared by contractStart and the opening-prep screen (12-17).
+   new: signed for next season (검수 11-09zl) · ct: next season already fixed · multi: inside a 2-year deal */
+function fRenewSkip(p){ if(p.fy>G.year)return 'new'; if(p.fCtY>G.year)return 'ct'; if(p.fMulti>G.year)return 'multi'; return null; }
+function fRenewDue(p){ return !!p&&!!p.foreign&&p.team!=null&&!(p.joinY>G.year)&&!fRenewSkip(p); }
 function contractStart(){
   const ended=[], foreignEnd=[], aiSal=[];
   for(const p of Object.values(G.players)){
     if(p.team==null||p.joinY>G.year)continue;
-    if(p.foreign&&p.fy>G.year)continue; /* 12월 1일 계약해 다음 시즌부터 뛰는 외국인은 재계약 심사 대상이 아니다(검수 11-09zl) */
-    if(p.foreign&&p.fCtY>G.year)continue; /* 같은 겨울 해외 제안을 막고 이미 확정한 다음 시즌 계약 */
+    if(p.foreign){ const sk=fRenewSkip(p); if(sk&&sk!=='multi')continue; } /* fRenewSkip: also the opening-prep screen's renewal list (12-17) */
     if(p.foreign&&p.fMulti>G.year){ p.rsy=(p.rsy||0)+1; continue; } /* 2년 계약 중인 외국인은 이번 겨울 재계약 없이 같은 연봉(커뮤니티 요청 11-07) */
     if(p.foreign){ p.newSal=newSalary(p); if(p.team===ME())foreignEnd.push(p.id); else { const pf=perfOf(seasonTotal(p,G.year,'1군'),p.isP); if(p.age>=35||pf==null||pf<52||ovr(p)<(p.foreign==='아시아'?48:54)){ fForeignEnd(p,p.team,!!p.fRel); } /* 재계약하지 않으면 우리와 같이 보류권을 남긴다(검수 11-09zzb) */ /* 성적이 평범하거나 국내 주전급보다 약한 외국인은 놓고 시장에서 더 나은 선수를 찾는다 */ else { p.sal=p.newSal; p.rsy=(p.rsy||0)+1; p.fCtY=G.year+1; if(p.foreign==='용병')fAiRePrune(p.team,G.year+1); } } continue; }
     if(p.faC)continue;
