@@ -245,3 +245,6 @@
 /* 학교 이름 (12-16) */
 .edr-sch-l{list-style:none;margin:4px 0 0;padding:0;display:flex;flex-direction:column;gap:4px}
 .edr-sch-l li{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+/* 학교 로고 (cafe 12-17): short colour labels stay on one line; the row itself wraps */
+.edr-sch-lg .lg-col label{flex:0 0 auto;white-space:nowrap}
+.edr-sch-lg .lg-col input[type=color]{flex:0 0 40px;width:40px;min-width:40px}

@@ -365,10 +365,12 @@ function applyTeamNames(L){ if(!G||!G.teams||!Array.isArray(L))return '바꿀 �
    주색·보조색·바탕색은 구단 색(tpal)에도 쓰여 화면 강조색이 같이 바뀐다. 잘못된 값은 거절(이유 문자열), 문제없으면 '' */
 const LOGO_EMB=[...TEAM_DEF.map(t=>t.nick),'별','왕관','배트','산','글자'];
 function setTeamLogo(tid,patch){ const t=G&&G.teams&&G.teams[tid]; if(!t)return '구단이 없습니다.'; if(patch===null){ delete t.logo; return ''; }
-  const L=Object.assign({},t.logo||{}); const P=patch||{};
+  const L=logoMerge(t.logo,patch); if(typeof L==='string')return L; if(L)t.logo=L; else delete t.logo; return ''; }
+/* Shared logo checks (clubs; school logos cafe 12-17 with sch:1 also take Hangul letters). Returns the merged logo, null when empty, or an error string. */
+function logoMerge(cur,patch,o){ const L=Object.assign({},cur||{}); const P=patch||{};
   if('emb' in P){ if(P.emb!=null&&!LOGO_EMB.includes(P.emb))return '고를 수 없는 상징입니다.'; L.emb=P.emb||null; }
   for(const k of ['c1','c2','c3']) if(k in P){ if(P[k]!=null&&!/^#[0-9a-fA-F]{6}$/.test(P[k]))return '색은 #RRGGBB 형식이어야 합니다.'; L[k]=P[k]?P[k].toLowerCase():null; }
-  if('code' in P){ const c=String(P.code??'').trim().toUpperCase(); if(c&&!/^[A-Z0-9]{1,3}$/.test(c))return '글자는 영문 대문자·숫자 3자까지입니다.'; L.code=c||null; }
+  if('code' in P){ const c=String(P.code??'').trim().toUpperCase(); if(c&&!(o&&o.sch?/^[가-힣A-Z0-9]{1,3}$/:/^[A-Z0-9]{1,3}$/).test(c))return o&&o.sch?'글자는 한글·영문 대문자·숫자 3자까지입니다.':'글자는 영문 대문자·숫자 3자까지입니다.'; L.code=c||null; }
   if('img' in P){ if(P.img!=null){ const s=String(P.img); if(!/^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(s))return '이미지 파일(png·jpg·webp·gif)만 쓸 수 있습니다.'; if(s.length>64000)return '이미지가 너무 큽니다(64KB까지). 작게 줄여서 올려 주세요.'; L.img=s; } else delete L.img;
     delete L.imgSmall;
     if(L.img&&P.imgSmall!=null){
@@ -377,7 +379,7 @@ function setTeamLogo(tid,patch){ const t=G&&G.teams&&G.teams[tid]; if(!t)return 
       if(small!==L.img)L.imgSmall=small;
     }
   }
-  for(const k of Object.keys(L))if(L[k]==null)delete L[k]; if(Object.keys(L).length)t.logo=L; else delete t.logo; return ''; }
+  for(const k of Object.keys(L))if(L[k]==null)delete L[k]; return Object.keys(L).length?L:null; }
 function resetTeamNames(){ if(!G||!G.teams)return; for(const t of G.teams){ const d=TEAM_DEF[t.id]; if(d){ tnOldNote(t,{city:d.city,nick:d.nick}); t.city=d.city; t.nick=d.nick; } delete t.disp; delete t.abbr; } }
 
 /* 시작 세계 전력 고르기(사용자 11-12 "평준화"): 무작위로 만든 선수단은 표본 운만으로도 구단 전력 차가 커서(구단 전력 표준편차 1.3~2.4)

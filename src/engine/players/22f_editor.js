@@ -483,7 +483,7 @@ function edrTeam(tid,P){ const why=edrWhy(); if(why)return {err:why,n:0,txt:''};
 /* School names (cafe 12-16 단장님): display alias only (schNm, 12_scout_area). Cosmetic like the owner name: no edited flag, no RNG.
    Blank or the original name reverts. 2-12 characters, same check as player names (cosmNameErr, banned words); no clash with another
    school's name or alias, and no other school name inside it as a word (keeps the text rewrite idempotent). */
-function edrSchList(){ const A=(G&&G.schAlias)||{}, L=[]; for(const a of AREA){ for(const n of a.hs)L.push({n,c:0,area:a.k,to:A[n]||''}); for(const n of a.un)L.push({n,c:1,area:a.k,to:A[n]||''}); } return L; }
+function edrSchList(){ const A=(G&&G.schAlias)||{}, B=(G&&G.schLogo)||{}, L=[]; for(const a of AREA){ for(const n of a.hs)L.push({n,c:0,area:a.k,to:A[n]||'',lg:!!B[n]}); for(const n of a.un)L.push({n,c:1,area:a.k,to:A[n]||'',lg:!!B[n]}); } return L; }
 function edrSchName(n,v){ const why=edrWhy(); if(why&&!(G.cfg&&G.cfg.hard))return {err:why,n:0,txt:''}; /* display-only: allowed on 어려움 too (cafe 12-17) */ const bad=m=>({err:m,n:0,txt:''}); n=String(n??'');
   const all=schAllNames(); if(!n||!all.has(n))return bad('학교를 찾을 수 없습니다.'); const A=G.schAlias||{}, cur=A[n]||n, nm=cosmNameClean(v);
   if(!nm||nm===n){ if(!A[n])return {err:'',n:0,txt:''}; delete A[n]; if(!Object.keys(A).length)delete G.schAlias; const txt=`학교 이름 ${cur}→${n}(원래 이름)`; edrCommit('cosm',txt,false); return {err:'',n:1,txt}; }
@@ -491,6 +491,26 @@ function edrSchName(n,v){ const why=edrWhy(); if(why&&!(G.cfg&&G.cfg.hard))retur
   if(all.has(nm)||Object.keys(A).some(k=>k!==n&&A[k]===nm))return bad('다른 학교 이름과 겹칩니다.');
   const re=schWordRe(all); if(re){ re.lastIndex=0; if(re.test(nm))return bad('새 이름 안에 학교 이름(원래 이름 포함)이 그대로 들어갈 수 없습니다.'); }
   G.schAlias=A; A[n]=nm; const txt=`학교 이름 ${cur}→${nm}`; edrCommit('cosm',txt,false); return {err:'',n:1,txt}; }
+/* School logos (cafe 12-17 단장님): G.schLogo={original name:{emb,c1,c2,c3,code,img,imgSmall}}, the same fields and checks as a club
+   logo (logoMerge). Keyed by the original name like schAlias, display only: no edited flag, no RNG. patch null (or clearing every
+   field) reverts; a missing entry (old saves, untouched schools) draws the built-in badge. */
+function edrSchLogo(n,patch){ const why=edrWhy(); if(why&&!(G.cfg&&G.cfg.hard))return {err:why,n:0,txt:''}; n=String(n??'');
+  if(!n||!schAllNames().has(n))return {err:'학교를 찾을 수 없습니다.',n:0,txt:''}; const S=G.schLogo&&typeof G.schLogo==='object'?G.schLogo:{}, old=S[n]||null;
+  const L=patch===null?null:logoMerge(old,patch,{sch:1}); if(typeof L==='string')return {err:L,n:0,txt:''};
+  if(JSON.stringify(L)===JSON.stringify(old))return {err:'',n:0,txt:''};
+  if(L)S[n]=L; else delete S[n]; if(Object.keys(S).length)G.schLogo=S; else delete G.schLogo;
+  const txt=`학교 로고 ${schNm(n)}${L?'':'(원래 로고)'}`; edrCommit('cosm',txt,false); return {err:'',n:1,txt}; }
+/* Overseas club logos (cafe 12-17 김응삼): G.ovLogo={'NPB:7':{emb,c1,c2,c3,code,img,imgSmall}} keyed by league and club number in OVL_C,
+   the same fields and checks as a school logo (logoMerge, letters may be Hangul). Display only: no edited flag, no RNG. patch null (or
+   clearing every field) reverts; a missing entry (old saves, untouched clubs) draws the built-in badge. */
+function edrOvlList(){ const B=(G&&G.ovLogo)||{}, L=[]; for(const lg of Object.keys(OVL_C))OVL_C[lg].forEach((x,c)=>L.push({k:lg+':'+c,lg,c,n:ovlNm(lg,c),lg0:OVL_LBL[lg]||lg,lgo:!!B[lg+':'+c]})); return L; }
+function edrOvlLogo(k,patch){ const why=edrWhy(); if(why&&!(G.cfg&&G.cfg.hard))return {err:why,n:0,txt:''}; k=String(k??''); const [lg,c0]=k.split(':'), c=+c0;
+  if(!OVL_C[lg]||!Number.isInteger(c)||!OVL_C[lg][c]||k!==lg+':'+c)return {err:'해외 구단을 찾을 수 없습니다.',n:0,txt:''};
+  const S=G.ovLogo&&typeof G.ovLogo==='object'?G.ovLogo:{}, old=S[k]||null;
+  const L=patch===null?null:logoMerge(old,patch,{sch:1}); if(typeof L==='string')return {err:L,n:0,txt:''};
+  if(JSON.stringify(L)===JSON.stringify(old))return {err:'',n:0,txt:''};
+  if(L)S[k]=L; else delete S[k]; if(Object.keys(S).length)G.ovLogo=S; else delete G.ovLogo;
+  const txt=`해외 구단 로고 ${ovlNm(lg,c)}${L?'':'(원래 로고)'}`; edrCommit('cosm',txt,false); return {err:'',n:1,txt}; }
 
 /* Move a player to another club or to the free pool (to=null) without trade logic. Same bookkeeping as a trade/release (mvLog, contract terms, lineup sweep). */
 function edrMoveWhy(p,to){ if(!p)return '선수를 찾을 수 없습니다.'; if(p.prospect||p.fdPool)return '드래프트 대상 선수는 옮길 수 없습니다.'; if(p.foreign)return '외국인 선수는 아직 옮길 수 없습니다(보유 한도 규칙).';

@@ -7,26 +7,30 @@
  - 결연은 해마다 11월 1일 연회비를 내고 이어진다. 그날 관계가 30 아래면 상대가 끝내고, 다른 KBO 구단과 훨씬 가까워졌으면(관계 20 이상 차이) 그쪽으로 옮긴다.
  - 혜택: 그 구단 캠프지 예약 우선(성사 +25%p, 자리가 차도 잡아 줌, 비용 20% 할인)·연습경기 잡기 쉬움, 가을 교육리그 파견(최대 4명), 코치 연수(1명 6주), 선수 정보 교환(외국인 후보 귀띔, 평가 오차 감소). */
 const OCL=[
-  {id:'sap',c:'jp',n:'삿포로 스노우베어스',city:'삿포로',lon:141.35,lat:43.06,st:'기타 돔 필드',lv:3,f2:56,fac:72,op:.6,s:[2,'oki']},
-  {id:'sen',c:'jp',n:'센다이 그린타이드',city:'센다이',lon:140.87,lat:38.27,st:'아오바 볼파크',lv:3,f2:54,fac:66,op:.7,s:[2,'oki']},
-  {id:'nii',c:'jp',n:'니가타 실버리버스',city:'니가타',lon:139.02,lat:37.9,st:'시나노 스타디움',lv:2,f2:50,fac:58,op:.8,s:[1,'jk']},
-  {id:'tok',c:'jp',n:'도쿄 센트럴스타즈',city:'도쿄',lon:139.69,lat:35.69,st:'스미다 돔',lv:5,f2:64,fac:86,op:.35,s:[2,'miy']},
-  {id:'utu',c:'jp',n:'우쓰노미야 썬더볼츠',city:'우쓰노미야',lon:139.88,lat:36.56,st:'기누 필드',lv:2,f2:52,fac:60,op:.75,s:[2,'oki']},
-  {id:'shz',c:'jp',n:'시즈오카 마운트피크스',city:'시즈오카',lon:138.38,lat:34.98,st:'스루가 구장',lv:2,f2:55,fac:62,op:.7,s:[2,'miy']},
-  {id:'nag',c:'jp',n:'나고야 골드캐슬즈',city:'나고야',lon:136.9,lat:35.18,st:'긴조 돔',lv:4,f2:60,fac:78,op:.5,s:[2,'oki']},
-  {id:'kan',c:'jp',n:'가나자와 블루크레인즈',city:'가나자와',lon:136.65,lat:36.56,st:'겐로쿠 스타디움',lv:2,f2:51,fac:57,op:.8,s:[1,'jk']},
-  {id:'osa',c:'jp',n:'오사카 썬라이저스',city:'오사카',lon:135.5,lat:34.69,st:'나니와 돔',lv:4,f2:61,fac:80,op:.45,s:[2,'oki']},
-  {id:'hir',c:'jp',n:'히로시마 리버스톤즈',city:'히로시마',lon:132.46,lat:34.39,st:'아키 볼파크',lv:3,f2:62,fac:70,op:.55,s:[2,'miy']},
-  {id:'mat',c:'jp',n:'마쓰야마 오렌지웨이브',city:'마쓰야마',lon:132.77,lat:33.84,st:'도고 스타디움',lv:1,f2:48,fac:52,op:.85,s:[1,'jk']},
-  {id:'fuk',c:'jp',n:'후쿠오카 레드피닉스',city:'후쿠오카',lon:130.4,lat:33.59,st:'하카타 돔',lv:5,f2:66,fac:88,op:.4,s:[2,'miy']},
-  {id:'sco',c:'us',n:'스코츠데일 레드메사',city:'애리조나 스코츠데일',lon:-111.93,lat:33.49,st:'페이드 캐니언 콤플렉스',lv:4,f2:62,fac:90,op:.4,s:[1,'az']},
-  {id:'tem',c:'us',n:'템피 선더버즈',city:'애리조나 템피',lon:-111.94,lat:33.43,st:'듀랑고 필드',lv:3,f2:58,fac:84,op:.5,s:[1,'az']},
-  {id:'peo',c:'us',n:'피오리아 캑터스킹즈',city:'애리조나 피오리아',lon:-112.24,lat:33.58,st:'사와로 파크',lv:3,f2:57,fac:82,op:.55,s:[1,'az']},
-  {id:'goo',c:'us',n:'굿이어 더스트데빌즈',city:'애리조나 굿이어',lon:-112.36,lat:33.44,st:'에스트렐라 스포츠파크',lv:2,f2:54,fac:78,op:.6,s:[1,'az']},
-  {id:'jup',c:'us',n:'주피터 펠리컨즈',city:'플로리다 주피터',lon:-80.09,lat:26.93,st:'로즈마리 볼파크',lv:4,f2:63,fac:88,op:.35,s:[1,'fl']},
-  {id:'ftm',c:'us',n:'포트마이어스 팜코스트',city:'플로리다 포트마이어스',lon:-81.87,lat:26.64,st:'칼루사 필드',lv:3,f2:59,fac:85,op:.45,s:[1,'fl']},
-  {id:'brd',c:'us',n:'브레이든턴 맹그로브스',city:'플로리다 브레이든턴',lon:-82.57,lat:27.5,st:'마나티 스타디움',lv:2,f2:55,fac:76,op:.6,s:[1,'fl']},
-  {id:'clw',c:'us',n:'클리어워터 블루헤론즈',city:'플로리다 클리어워터',lon:-82.8,lat:27.97,st:'헤론 베이 콤플렉스',lv:3,f2:58,fac:80,op:.5,s:[1,'fl']}];
+  {id:'sap',c:'jp',o:['NPB',7],city:'삿포로',lon:141.35,lat:43.06,st:'기타 돔 필드',lv:3,f2:56,fac:72,op:.6,s:[2,'oki']},
+  {id:'sen',c:'jp',o:['NPB',8],city:'센다이',lon:140.87,lat:38.27,st:'아오바 볼파크',lv:3,f2:54,fac:66,op:.7,s:[2,'oki']},
+  {id:'nii',c:'jp',o:['NPB',5],city:'도쿄',lon:138.92,lat:35.69,st:'네리마 스타디움',lv:2,f2:50,fac:58,op:.8,s:[1,'jk']},
+  {id:'tok',c:'jp',o:['NPB',0],city:'도쿄',lon:139.69,lat:35.69,st:'스미다 돔',lv:5,f2:64,fac:86,op:.35,s:[2,'miy']},
+  {id:'utu',c:'jp',o:['NPB',10],city:'사이타마',lon:139.62,lat:36.31,st:'오미야 필드',lv:2,f2:52,fac:60,op:.75,s:[2,'oki']},
+  {id:'shz',c:'jp',o:['NPB',4],city:'요코하마',lon:139.38,lat:35.07,st:'미나토 스타디움',lv:2,f2:55,fac:62,op:.7,s:[2,'miy']},
+  {id:'nag',c:'jp',o:['NPB',2],city:'나고야',lon:136.9,lat:35.18,st:'긴조 돔',lv:4,f2:60,fac:78,op:.5,s:[2,'oki']},
+  {id:'kan',c:'jp',o:['NPB',9],city:'지바',lon:140.46,lat:35.69,st:'이나게 볼파크',lv:2,f2:51,fac:57,op:.8,s:[1,'jk']},
+  {id:'osa',c:'jp',o:['NPB',1],city:'오사카',lon:135.5,lat:34.69,st:'나니와 돔',lv:4,f2:61,fac:80,op:.45,s:[2,'oki']},
+  {id:'hir',c:'jp',o:['NPB',3],city:'히로시마',lon:132.46,lat:34.39,st:'아키 볼파크',lv:3,f2:62,fac:70,op:.55,s:[2,'miy']},
+  {id:'mat',c:'jp',o:['NPB',11],city:'고베',lon:134.73,lat:34.69,st:'스마 볼파크',lv:1,f2:48,fac:52,op:.85,s:[1,'jk']},
+  {id:'fuk',c:'jp',o:['NPB',6],city:'후쿠오카',lon:130.4,lat:33.59,st:'하카타 돔',lv:5,f2:66,fac:88,op:.4,s:[2,'miy']},
+  {id:'sco',c:'us',o:['MLB',26],city:'애리조나 스코츠데일',lon:-111.93,lat:33.49,st:'페이드 캐니언 콤플렉스',lv:4,f2:62,fac:90,op:.4,s:[1,'az']},
+  {id:'tem',c:'us',o:['MLB',13],city:'애리조나 템피',lon:-111.94,lat:33.43,st:'듀랑고 필드',lv:3,f2:58,fac:84,op:.5,s:[1,'az']},
+  {id:'peo',c:'us',o:['MLB',27],city:'애리조나 피오리아',lon:-112.24,lat:33.58,st:'사와로 파크',lv:3,f2:57,fac:82,op:.55,s:[1,'az']},
+  {id:'goo',c:'us',o:['MLB',23],city:'애리조나 굿이어',lon:-112.36,lat:33.44,st:'에스트렐라 스포츠파크',lv:2,f2:54,fac:78,op:.6,s:[1,'az']},
+  {id:'jup',c:'us',o:['MLB',21],city:'플로리다 주피터',lon:-80.09,lat:26.93,st:'로즈마리 볼파크',lv:4,f2:63,fac:88,op:.35,s:[1,'fl']},
+  {id:'ftm',c:'us',o:['MLB',1],city:'플로리다 포트마이어스',lon:-81.87,lat:26.64,st:'칼루사 필드',lv:3,f2:59,fac:85,op:.45,s:[1,'fl']},
+  {id:'brd',c:'us',o:['MLB',24],city:'플로리다 브레이든턴',lon:-82.57,lat:27.5,st:'마나티 스타디움',lv:2,f2:55,fac:76,op:.6,s:[1,'fl']},
+  {id:'clw',c:'us',o:['MLB',16],city:'플로리다 클리어워터',lon:-82.8,lat:27.97,st:'헤론 베이 콤플렉스',lv:3,f2:58,fac:80,op:.5,s:[1,'fl']}];
+/* One name source (cafe 12-17 김응삼): every exchange club is a club of the overseas leagues (o=[league, number] in OVL_C), so its
+   name is ovlNm and a rename in the editor or roster file (G.rsIntl.clubs) shows here too. Ids, strength, camps and relations are
+   unchanged; five Japanese clubs moved to the city of their league club (map spots spread so dots in one area do not overlap). */
+for(const c of OCL)Object.defineProperty(c,'n',{get(){ return ovlNm(c.o[0],c.o[1]); },enumerable:true});
 const OCL_BY=Object.fromEntries(OCL.map(c=>[c.id,c]));
 const OCN={jp:'일본',us:'미국'};
 const sisFee=c=>c.c==='jp'?30+c.lv*6:60+c.lv*8; /* 연회비(100만 원 단위): 일본 3,600만~6,000만, 미국 6,800만~1억 */
