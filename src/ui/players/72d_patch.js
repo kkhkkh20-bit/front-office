@@ -228,7 +228,7 @@ function patchClubView(S){
     ['homeColor','홈 유니폼',I.homeColor||'#f2f4f6','color'],['awayColor','원정 유니폼',I.awayColor||P[0],'color']];
   return edrSel('patchClub',t.id,G.teams.map(c=>[c.id,tfull(c)]))+
     '<div class="row">'+badge(t.id,48)+'<b>'+esc(tfull(t))+'</b></div><div class="edr-grid2">'+
-    fields.map(f=>patchInput(...f)).join('')+'</div><button class="btn primary" data-a="patchClubSave">구단 정보 적용</button>'+
+    fields.map(f=>patchInput(...f)).join('')+capTextInput('data-patch-field="capText"',t)+'</div>'+capTextHint()+'<button class="btn primary" data-a="patchClubSave">구단 정보 적용</button>'+
     patchImageField('club:'+t.id,'구단 로고')+
 
     '<h3 class="edr-h">리그</h3>'+patchInput('league','리그 이름',G.patchLeagueName||'')+

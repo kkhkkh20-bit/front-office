@@ -57,7 +57,18 @@ function kitNameInitial(name){
   const onset=Math.floor(c/588);
   return onset===11?'AAYYEEYYOWWOYUWWWYEUI'[Math.floor(c%588/28)]:'GGNDDRMBBSSEJJCKTPH'[onset];
 }
+// A club's own cap lettering (cafe 12-18, t.capText) wins in every cap mode.
+function kitCapText(t){
+  return typeof capTextClean==='function'&&capTextClean(t?.capText)||'';
+}
+// The automatic letters, shown as the placeholder of the cap lettering fields.
+function kitCapAutoText(t){
+  if(kitCapMode!=='initial'||!t)return '자동';
+  return kitInitialSpec(tnick(t),{...t,capText:''})?.letters||'자동';
+}
 function kitInitialSpec(name,t){
+  const own=kitCapText(t);
+  if(own)return {letters:own,initial:true,own:true};
   if(kitCapMode!=='initial')return;
   const letters=kitNameInitial(name)||kitNameInitial(t?.nick)||kitNameInitial(t?.logo?.code)||kitNameInitial(t?.city)||'B';
   return {letters,initial:true};
