@@ -44689,6 +44689,37 @@ T('[12-17 해외 QC] 복귀 역제안 수락은 보이는 금액 그대로, 포�
   fresh(); r40Week(); G.day=KD(6,10); const e=r40People().find(x=>x.lg==='AAA'&&!r40Free(x)&&x.a<=28&&!(x.m>=150)&&x.t!=='s'); ok(e,'준비 선수'); r40Release(e,'시험'); e.rel.d=G.day-30;
   G.players[e.i]={id:e.i,name:e.n,team:null,ovRecruit:{lg:e.lg,c:e.c,d:G.day,mode:'fa',ct:'{}'}}; let wk=0; while(e.rel&&wk<40){ G.day+=7; wk++; r40SignFree([e]); }
   ok(!e.rel&&e.ct.mi===1,'문의 사본이 있어도 마이너 계약 '+wk+'주'); delete G.players[e.i]; });
+T('[12-17 군복무 캡] 복무 중인 FA 선수 연봉은 상한·연봉 합계·구단 지급에서 빠지고 전역하면 다시 들어간다(AI 구단도 같다)',()=>{
+  fresh(); G.day=G.cal.open+30; const y=G.year;
+  for(const tid of [G.user,otherT()]){ const w=tid===G.user?'우리':'AI';
+    const p=domPayOf(tid).filter(q=>!isRookie(q)&&!q.mil?.until&&!q.ys).sort((a,b)=>b.sal-a.sal)[0]; ok(p,w+' 준비 선수');
+    p.faC=true; p.ext=false; p.yrs=3; p.cyrs=4; p.ctT=tid; p.lastFA=y-1;
+    const c0=capPay(tid), r0=payroll(tid), ci0=capInfo0(tid).pay;
+    p.mil={unit:'현역',from:G.day,until:dnum(y+2,1,15)};
+    ok(milServing(p)&&milPayOff(p),w+' 복무 시작 준비');
+    ok(!domPayOf(tid).includes(p)&&capPay(tid)<c0&&capInfo0(tid).pay<ci0,w+' 복무 중인데 상한 합계에 남음 '+capPay(tid)+' / '+c0);
+    ok(payroll(tid)===r0-p.sal,w+' 복무 중인데 국내 연봉 합계에 남음 '+payroll(tid)+' / '+r0+' - '+p.sal);
+    ok(milCapOutNow(p)&&milCapTxt(p).includes('제외')&&milCapTxt(p).includes('지급 정지'),w+' 상한 산정 문구 '+milCapTxt(p));
+    ok(ctText(p).includes('계약 정지'),w+' 계약 문구 '+ctText(p));
+    ok(ctLastSeason(p)===y+4,w+' 복무로 미뤄진 계약 만료 시즌(11월 1일 두 번 복무) '+ctLastSeason(p)+' / '+(y+4)); { const m=ctMoney(p); ok(m&&m.pf<1&&m.cash<p.sal,w+' 올해 현금 지출에 복무 기간 연봉 포함 '+JSON.stringify(m&&{pf:m.pf,c:m.cash,s:p.sal})); }
+    const c1=capPay(tid), py1=payYear0(tid,y+1), s0=p.sal; p.sal+=1000;
+    ok(capPay(tid)===c1,w+' 복무 중 연봉 변화가 상한 합계에 반영됨');
+    ok(payFrac(p,y+1)===0&&payYear0(tid,y+1)===py1,w+' 시즌 내내 복무하는 해에 구단이 연봉을 지급 '+payFrac(p,y+1));
+    p.sal=s0;
+    G.day=p.mil.until; ok(!milServing(p)&&!milPayOff(p)&&!milCapTxt(p),w+' 전역 준비');
+    ok(domPayOf(tid).includes(p)&&capPay(tid)===c0&&payroll(tid)===r0,w+' 전역 뒤 상한·연봉 합계 복귀 '+capPay(tid)+' / '+c0);
+    G.day=G.cal.open+30; }
+});
+T('[12-17 군복무 캡] 결산 날 복무 중인 FA 계약은 연수가 멈추고 전역 뒤 남은 연수 그대로 이어진다(AI 구단도 같다)',()=>{
+  fresh(); G.day=KD(11,10); const y=G.year, P=[];
+  for(const tid of [G.user,otherT()]){ const p=domPayOf(tid).filter(q=>!isRookie(q)&&!q.mil?.until&&!q.ys&&!q.extNext&&!q.foreign).sort((a,b)=>b.sal-a.sal)[0]; p.faC=true; p.ext=false; p.yrs=3; p.cyrs=4; p.ctT=tid; p.lastFA=y-1; delete p.pOut; delete p.cOpt; p.mil={unit:'현역',from:KD(4,1),until:dnum(y+1,5,1)}; P.push([p,p.sal]); }
+  offseason();
+  for(const [p,s] of P){ const w=p.team===G.user?'우리':'AI';
+    ok(p.yrs===3&&p.faC&&p.sal===s,w+' 복무 중 계약 연수·연봉이 바뀜 '+JSON.stringify({y:p.yrs,s:p.sal,s0:s}));
+    ok(ctInfo(p).left===3&&ctText(p).includes('계약 정지'),w+' 계약 표시 '+ctText(p));
+    ok(ctLastSeason(p)===ctSeason()+2,w+' 전역 뒤 이어지는 계약 만료 시즌 '+ctLastSeason(p)+' / '+(ctSeason()+2)); }
+  G.day=dnum(y+1,5,1); for(const [p] of P){ const w=p.team===G.user?'우리':'AI'; ok(!milServing(p)&&ctInfo(p).left===3&&!ctText(p).includes('계약 정지')&&domPayOf(p.team).includes(p),w+' 전역 뒤 남은 3년 계약 그대로 복귀 '+ctText(p)); }
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
