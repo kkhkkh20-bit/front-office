@@ -115,7 +115,7 @@ function aqShape(p,reg,lv,fixAge){
     else { p.age=ri(21,23); if(p.isP){ b('stf',7); b('ctl',-6); } else { b('pow',7); b('con',-5); b('eye',-3); } }
     const gap=(a,w,d)=>{ if(r[a]-r[w]<d){ const m=(r[a]+r[w])/2; r[a]=clamp(m+d/2,20,80); r[w]=clamp(m-d/2,20,80); } }; /* the strength stays clearly above the weakness whatever the base draw */
     if(ty==='pen')gap('stf','sta',16); else if(ty==='heat')gap('stf','ctl',14); else if(ty==='glove')gap('def','pow',15); else if(ty==='tbl'){ gap('con','pow',12); gap('spd','pow',12); }
-    roundR(p); if(p.isP){ delete p.delivery; p.delivery=pitchDelivery(p); }
+    roundR(p); if(p.isP){ delete p.delivery; p.delivery=pitchDeliveryNew(p); }
     let T=clamp(N(AQ_MU[ty]+(AQ_LV[lv]||0),3),44,66)+(p.sx||0); /* p.sx (hidden game sense) rides on top of the tools, as in newForeign */ if(T>AQ_TOP)T=AQ_TOP+(T-AQ_TOP)*.5;
     setOvr(p,Math.min(ty==='pros'?52:AQ_HARD-.05,T)); 
     p.pot=ty==='pros'?Math.min(AQ_PROS_POT,ovr(p)+ri(7,11)):Math.max(ovr(p),Math.min(p.pot,ovr(p)+1));

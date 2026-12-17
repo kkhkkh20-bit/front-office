@@ -37,7 +37,7 @@ function edtSt(S){ const T=S.tb??={tid:S.tid??G.user,g:'B',grp:'basic',pend:{},c
 const edtClubSel=(attr,cur,label)=>`<label class="edt-club">${label} <select data-edr="${attr}" aria-label="${label}">${G.teams.map(t=>`<option value="${t.id}"${String(t.id)===String(cur)?' selected':''}>${esc(tfull(t))}${t.id===G.user?' (우리 구단)':''}</option>`).join('')}<option value="${EDT_FA}"${cur===EDT_FA?' selected':''}>자유계약 선수</option></select></label>`;
 const EDT_NUMK=['age','no','sal','yrs','mor','fat','inj','injDays','copt','svc','rsy','fEnd','milY'];
 const edtNarrow=()=>typeof matchMedia==='function'&&matchMedia('(max-width:560px)').matches;
-const EDT_LISTS={multi:['Y','N'],mil:RS_MIL,hand:['우투우타','좌투좌타','우투좌타','좌투우타','우투양타','좌투양타'],edu:['고졸','대졸'],pos:EDR_POS};
+const EDT_LISTS={multi:['Y','N'],mil:RS_MIL,hand:['우투우타','좌투좌타','우투좌타','좌투우타','우투양타','좌투양타'],edu:['고졸','대졸'],pos:EDR_POS,dl:Object.values(DELIVERY_LABEL)};
 const edtActiveGroups=tid=>G?.rosterSet?.y&&tid!==EDT_FA?[...EDT_GROUPS,['fran','구단 경력']]:EDT_GROUPS;
 function edtInput(T,p,k,label){ const lock=edtLocked(p,k), id=p.id, key=id+'|'+k, has=T.pend[id]&&Object.hasOwn(T.pend[id],k), v=has?T.pend[id][k]:edtCell(p,k);
   if(k==='rsTenure'&&lock){
@@ -53,6 +53,7 @@ function edtInput(T,p,k,label){ const lock=edtLocked(p,k), id=p.id, key=id+'|'+k
     if(!choices.some(([n])=>n===v))choices.push([v,v]);
     return `<select class="edt-c edt-sel edt-tenure${has?' chg':''}${err?' bad':''}" data-tc="${key}" aria-label="${esc(p.name+' '+label)}" title="${esc(err||edtHint(k))}"${err?' aria-invalid="true"':''}>${choices.map(([n,s])=>`<option value="${esc(n)}"${v===n?' selected':''}>${esc(s)}</option>`).join('')}</select>`;
   }
+  if(k==='dl')return `<select class="edt-c edt-sel edt-dl${has?' chg':''}${err?' bad':''}" data-tc="${key}" aria-label="${esc(p.name+' '+label)}"${err?` aria-invalid="true" title="${esc(err)}"`:''}>${Object.values(DELIVERY_LABEL).map(n=>`<option value="${n}"${v===n?' selected':''}>${n}</option>`).join('')}</select>`; /* cafe 12-17: pitcher delivery as a dropdown */
   if(k==='team')return `<select class="edt-c edt-sel${has?' chg':''}${err?' bad':''}" data-tc="${key}" aria-label="${esc(p.name)} 소속"${err?` aria-invalid="true" title="${esc(err)}"`:''}>${G.teams.map(t=>`<option value="${t.id}"${String(t.id)===v?' selected':''}>${esc(tnick(t))}</option>`).join('')}<option value="${EDT_FA}"${v===EDT_FA?' selected':''}>자유계약</option></select>`;
   const cls='edt-c'+(has?' chg':'')+(err?' bad':'')+(edtIsR(k)||EDT_NUMK.includes(k)||k.startsWith('pers.')?' num':'')+(k==='sty'?' wide':'');
   return `<input class="${cls}" data-tc="${key}" value="${esc(v)}"${EDT_LISTS[k]?` list="edt-l-${k}"`:''}${EDT_NUMK.includes(k)||k.startsWith('pers.')||edtIsR(k)?' inputmode="decimal"':''} aria-label="${esc(p.name+' '+label)}"${err?` aria-invalid="true" title="${esc(err)}"`:''} autocomplete="off" spellcheck="false">`; }

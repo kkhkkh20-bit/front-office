@@ -10,7 +10,7 @@ const EDT_X={mlbInterest:'메이저 선호도',twsty:'겸업 특성',rsTenure:'�
 const EDT_FA='fa';
 const EDT_GROUPS=[['basic','기본'],['abil','능력'],['det','세부'],['pers','성격'],['body','몸'],['sty','특성'],['ct','계약'],['rec','기록']];
 function edtCols(g,tid,grp){ g=g==='P'?'P':'B'; const fa=tid===EDT_FA, L=k=>[k,edtLabel(k)];
-  const G0={basic:['team','age',...(fa?[]:['no']),...(g==='B'?['pos','subPos']:[]),'hand','school','edu','nat'],abil:[...EDT_RK[g].map(k=>'r.'+k),'pot'],det:rt2EdKeys(g==='P'),
+  const G0={basic:['team','age',...(fa?[]:['no']),...(g==='B'?['pos','subPos']:[]),'hand',...(g==='P'?['dl']:[]),'school','edu','nat'],abil:[...EDT_RK[g].map(k=>'r.'+k),'pot'],det:rt2EdKeys(g==='P'),
     pers:['mor','mlbInterest',...Object.keys(EDR_PERS).map(k=>'pers.'+k)],body:['injNow','injDays','injClear','inj','fat'],sty:['styFix','sty'],
     ct:[...(fa?[]:['sal','yrs','multi','copt']),'svc',...(fa?[]:['leg']),...(fa?[]:['rsy','fEnd']),'mil','milY'],rec:['recNow','clrStats']};
   if(grp==='fran'&&!fa&&G?.rosterSet?.y)return ['name','rsTenure','rsCount','rsState'].map(L);
@@ -68,6 +68,7 @@ function edtErr(p,k,v){ if(!p)return '선수를 찾을 수 없습니다.'; const
   if(edtIsR(k)){ const n=edrNum(s), lo=dv(20), hi=dv(80); if(!Number.isFinite(n)||n<lo||n>hi)return `${lo}~${hi} 사이 숫자로 넣어 주세요.`; return ''; }
   if(k==='clrStats')return s==='1'?'':'기록 지우기는 켜기만 할 수 있습니다.'; if(k==='twsty')return edrTwStyParse(p,s).err;
   if((k==='multi'||k==='leg')&&!/^[YN]$/i.test(s))return 'Y 또는 N으로 넣어 주세요.';
+  if(k==='dl'&&!DELIVERY_KEY[s])return '오버핸드·스리쿼터·사이드암·언더핸드 중 하나입니다.';
   if(['inj','fat','mor','mlbInterest','sty','copt','svc','rsy','mil','milY','pop'].includes(k)||k.startsWith('pers.')||k.startsWith('px.'))return edrFieldErr(p,k,s);
   if(k==='injDays'){ const n=edrNum(s); return Number.isInteger(n)&&n>=1&&n<=EDR_INJ_DAYS?'':`1~${EDR_INJ_DAYS}일 정수로 넣어 주세요. 다 나으려면 회복을 고르세요.`; }
   if(k==='injClear')return s==='1'?'':'회복은 켜기만 할 수 있습니다.';
