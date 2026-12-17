@@ -236,8 +236,9 @@ function extDemandAll(p,years,tid){
 } /* 에이전트 웃돈을 얹어도 리그 상한의 25%를 넘지 않는다 */ /* 요구는 감액 한도 아래로 내려가지 않는다(제보 11-17: 예상 FA 시장가 × 다년 할인만 보고 4억 선수가 3,500만 원을 요구했다) */
 /* 다년계약 판정(계약 2단계: 사용자·AI 구단이 같은 함수). annual: 환산 연평균(조건 묶음이면 termsVal). 순서도 사용자 판정과 같다:
    최소 기간 → 감액 한도(eq: 연봉+계약금 연평균, 제보 11-17) → FA 시장 확인(요구의 98% 미만이면 거절) → 에이전트 역제안(요구의 90~98%) → 합의(98% 이상 또는 보여 준 역제안 수락) → 거절 */
-function extJudge(p,annual,years,tid,acc,eq){ const ag=hasAgent(p)?agentOf(p):null; const d=extDemandAll(p,years,tid);
+function extJudge(p,annual,years,tid,acc,eq,po){ const ag=hasAgent(p)?agentOf(p):null; const pc=postCost(p,years,po||0); const d=pc.c?round5(extDemandAll(p,years,tid)*(1+pc.c)):extDemandAll(p,years,tid); /* 12-17 posting clause (61p): an ambitious player asks more for the winters the deal blocks */
   if(years<extMinY(p))return {st:'min',d};
+  if(pc.no)return {st:'post',d,pc};
   { const fl=extFloor(p,years); if(fl&&(eq??annual)<fl)return {st:'cut',d,fl}; }
   if(agExtTestMarket(p,tid)&&annual<d*.98&&!acc)return {st:'market',d,low:annual<d*.85};
   if(ag&&!acc&&annual>=d*.9&&annual<d*.98)return {st:'counter',d,c:Math.min(vetExtLimit(p,years),round5(d*(ag.style==='hard'?1.06:ag.style==='fast'?1.01:1.04)))};
@@ -276,12 +277,13 @@ function offerExtension0(id,annual,years,acc,T,lock){
     if(g==='cool')return {ok:false,st:'locked',msg:`${who}: 지금은 더 이야기하지 않겠습니다. ${dsh(S.fold)}부터 다시 제안해 주십시오.`};
     if(g){ ctFold(S); delete p.extCounter; if(ag){ agRelAdd(ag,-1,`${p.name} 다년계약 협상 지연`); agMemSet(ag,G.user,'fold',p.id); } relNegOut(p,G.user,'fold'); return {ok:false,st:'fold',msg:`${who}: ${ctFoldTxt(g)} ${dsh(S.fold)}부터 다시 제안해 주십시오.`}; }
     ctStep(S); }
-  const d=extDemandAll(p,years); /* 화면 '요구 조건'과 같은 값: 시장 평가를 원하는 선수는 그 웃돈까지 요구에 들어 있다(플레이 테스트 11-13: 요구대로 채웠는데 거절) */
+  const d=(c=>c?round5(extDemandAll(p,years)*(1+c)):extDemandAll(p,years))(postCost(p,years,T&&T.pm&&postClauseOk(p,years,T.pm.po)?T.pm.po:0).c); /* 12-17: with the posting-clause premium, as ngtExtDem and extJudge */ /* 화면 '요구 조건'과 같은 값: 시장 평가를 원하는 선수는 그 웃돈까지 요구에 들어 있다(플레이 테스트 11-13: 요구대로 채웠는데 거절) */
   let D=null; if(T){ T={...T,years,role:T.role===0?0:null}; /* 다년계약은 '보장' 약속만(약속 탭, 계약 2단계) */ D=termsDemand(p,'ext',{annual:d,years}); annual=Math.round(termsVal(T,D)); }
   const fin=(r)=>{ if(r.st==='counter')r.msg+=ctLastTxt(S,RM); else if((S.rounds||0)>=RM){ ctFold(S); if(ag)agMemSet(ag,G.user,'fold',p.id); relNegOut(p,G.user,'fold'); r.st=r.st==='market'?'market':'fold'; r.msg+=` 정해 둔 협상 횟수(${RM}회)를 다 썼습니다. ${dsh(S.fold)}부터 다시 제안해 주십시오.`; } else r.msg+=ctLastTxt(S,RM); return r; };
   /* 강경형·대형 에이전트는 원하는 기간보다 짧으면 받지 않는다 */
-  if(T)T={...T,bonus:0}; /* 비FA 다년계약은 계약금이 없다(실제화) */ const J=extJudge(p,annual,years,G.user,acc,extCutEq(T,years,annual)); /* AI 다년계약과 같은 판정(계약 2단계) · 감액 한도(제보 11-17) */
+  if(T)T={...T,bonus:0}; /* 비FA 다년계약은 계약금이 없다(실제화) */ const po=T&&T.pm&&T.pm.po>0?T.pm.po:0; if(T&&T.pm&&po&&!postClauseOk(p,years,po)){ T={...T,pm:{...T.pm,po:0}}; } const J=extJudge(p,annual,years,G.user,acc,extCutEq(T,years,annual),T&&T.pm?T.pm.po:0); /* AI 다년계약과 같은 판정(계약 2단계) · 감액 한도(제보 11-17) */
   if(J.st==='min')return fin({ok:false,st:'no',msg:`${who}: ${years}년으로는 이야기가 안 됩니다. 최소 ${extMinY(p)}년은 보장해 주셔야 합니다.`});
+  if(J.st==='post'){ const fy=postFreeYears(p); return fin({ok:false,st:'no',post:true,msg:`${who}: 해외 진출 꿈이 큰 선수입니다. 포스팅 특약 없이 ${years}년 묶이는 계약은 하지 않겠습니다. 특약을 넣거나 ${fy}년 이하로 제안해 주십시오.`}); } /* 12-17 (61p) */
   /* 감액 한도(제보 11-17): 보장 기간이 있어도 지금 연봉에서 한도 넘게 깎는 다년계약은 받지 않는다. 역제안을 받아들인 경우도 같다 */
   if(J.st==='cut'&&extHeld(p)&&J.fl>=extHeldFloor(p,years)){ if(ag)agRelAdd(ag,-1,`${p.name} 다년계약 감액 한도 초과 제안`); return fin({ok:false,st:'no',cut:true,held:true,msg:`${who}: 계약이 남아 있습니다. ${J.fl>=p.sal?`지금 연봉 ${money(p.sal)} 아래로는 연장하지 않습니다.${extVolOk(p)&&years<2?` 2년 이상 보장하면 최대 ${EXT_VOL_CUT*100}%까지는 낮춰 받겠습니다.`:''}`:`${years}년 보장이면 연 ${money(J.fl)}(최대 ${EXT_VOL_CUT*100}% 삭감)까지는 받겠습니다.`}`}); }
   if(J.st==='cut'){ if(ag)agRelAdd(ag,-1,`${p.name} 다년계약 감액 한도 초과 제안`); return fin({ok:false,st:'no',cut:true,msg:`${who}: 지금 연봉이 ${money(p.sal)}입니다. ${J.fl>=p.sal?`${years}년 보장으로는 지금보다 낮게 받지 않습니다. 연 ${money(J.fl)} 이상이어야 이야기가 됩니다.`:extFloor(p,1)>=p.sal?`${years}년 보장이면 지금보다 ${Math.round((1-J.fl/p.sal)*100)}% 낮은 연 ${money(J.fl)}까지는 받겠지만 그 아래로는 안 됩니다.`:`다년계약이라도 연 ${money(J.fl)} 아래로는 받을 수 없습니다(감액 한도).`}`});  }

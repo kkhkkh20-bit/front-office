@@ -15,6 +15,10 @@
 - [Hub](roster-hub-1213.md) [Stats](HANDOFF.md#roster-inputs) [Roster & traits](roster-studio-1214.md).
 - [Careers](perf-1214.md) [Speed](speed-1214.md) [Savant / 감독실](HANDOFF.md#savant-1214).
 
+## posting-clause-1217-ready
+
+- 61p: no posting demand with 2+ contract seasons left unless clause p.postC is open; ext table row; AI aiPostClauseN. Test `12-17 포스팅 특약`.
+
 ## legend-league-1216-ready
 
 - 35zj: NPB raised stars ~untradable, MLB 10-5/NTC veto. Test `리그별 레전드`.
