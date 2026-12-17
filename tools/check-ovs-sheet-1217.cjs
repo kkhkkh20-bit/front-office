@@ -52,7 +52,7 @@ const NEW='홋카이도 노던베어스';
       await page.evaluate(()=>{ UI.edr.ovl='NPB:6'; renderSheet(); });
       await page.locator('#sheet [data-edr="ovlDisp"]').fill(NEW);
       await page.locator('#sheet [data-a="edrOvlNm"]').click();
-      await page.waitForFunction(()=>/겹칩니다/.test(document.querySelector('#sheet')?.innerText||''));
+      await page.waitForFunction(()=>/같은 이름의 구단이 있습니다/.test(document.querySelector('#sheet')?.innerText||''));
       assert.equal(await page.evaluate(()=>ovlNm('NPB',6)),await page.evaluate(()=>OVL_C.NPB[6][0]+' '+OVL_C.NPB[6][1]));
       await shot('editor-ovs-dup','#sheet .edr-sch');
       // standings and exchange list

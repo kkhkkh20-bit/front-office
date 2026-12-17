@@ -520,7 +520,7 @@ function edrOvlName(k,patch){ const why=edrWhy(); if(why&&!(G.cfg&&G.cfg.hard))r
   for(const f of ['disp','nick','abbr','stad'])if(src[f]!==undefined){ const v=String(src[f]??'').replace(/[\u0000-\u001f]/g,' ').replace(/\s+/g,' ').trim(); const e=v&&ovcErr(f,v); if(e)return {err:e,n:0,txt:''}; P[f]=v; }
   const was=ovlNm(lg,c), z=G.rsIntl&&typeof G.rsIntl==='object'?G.rsIntl:{clubs:{},players:[],stats:[]}, st=ovcStage(z);
   if(!ovcPut(st,lg,c,P))return {err:'',n:0,txt:''};
-  const dup=ovcDupErr(st,lg); if(dup.length)return {err:dup[0].replace(/^해외구단 · /,''),n:0,txt:''};
+  const dup=ovcDupErr(st,lg); if(dup.length)return {err:dup.some(x=>x.includes('약칭'))?'같은 리그에 같은 약칭을 쓰는 구단이 있습니다.':'같은 리그에 같은 이름의 구단이 있습니다.',n:0,txt:''};
   z.clubs??={}; z.players??=[]; z.stats??=[]; ovcCommit(st,z,new Set([k])); G.rsIntl=z;
   const now=ovlNm(lg,c), txt=`해외 구단 이름 ${was}${now!==was?' → '+now:''}`; edrCommit('cosm',txt,false); return {err:'',n:1,txt}; }
 
