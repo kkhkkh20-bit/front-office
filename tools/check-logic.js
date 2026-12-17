@@ -3185,7 +3185,7 @@ T('[감사] 이직 전 구단 이름으로 낸 FA 제안은 새 구단 계약이
 
 T('[감사] 연봉 협상 중 트레이드한 선수도 새 연봉이 적용된다',()=>{ fresh(); /* setup (11-26): since the #458 merge this seed's GM is fired at season end (owner trust 11, ME()=-99, 0 salary talks); keep owner trust >=40 like the other salary-talk scenarios so the user still runs the contract window */ simTo(()=>{ const u=team(G.user); if(u&&!G.unemp&&(u.trust??50)<40)u.trust=40; return G.contract&&!G.contract.done&&G.day>=KD(12,2); }); const C=G.contract; salTalkInit();
   const id=C.ended.find(i=>{ const q=G.players[i]; const n=C.neg&&C.neg[i]; return q&&n&&(n.cur??n.off)>q.sal&&!q.foreign; }); ok(id!=null,'준비 실패'); const p=G.players[id]; const want=C.neg[id].cur??C.neg[id].off;
-  const choices=G.teams.filter(t=>t.id!==G.user).flatMap(t=>domestic(t.id).filter(q=>!q.ys&&!q.foreign&&!hasNtc(q)).map(q=>({other:t.id,q}))).sort((a,b)=>Math.abs(a.q.sal-p.sal)-Math.abs(b.q.sal-p.sal));const legal=choices.find(({other,q})=>{if(tradeRecentMsg([q.id]))return false; /* 최근 30일 안에 트레이드된 상대 선수는 제외(준비 조건) */ if(faLockMsg([q.id]))return false; /* old→new: AI clubs sign more FAs now (owner 11-24, #427), so the closest-salary partner can be a fresh FA signing that the FA trade lock blocks; skip locked players like the 30-day rule above */const e=evalTrade(other,[p.id],[q.id],0),o=tradeOwnerCheck([p.id],[q.id],0);return e.theirN>=ROSTER_MIN&&e.theirN<=ROSTER_MAX&&(e.theirPay<=capOf(G.year)||e.theirPay<=capPay(other))&&capPay(other)>=floorOf(G.year+1)*1.15&&(!o||o.ok);});ok(legal,'준비 실패: 규정·예산에 맞는 트레이드 상대 없음'); /* 하한 아래 구단은 하한 맞추기 인상이 새 연봉을 덮는다(별도 규칙) */const {other,q:q1}=legal;G.offers=[{id:'t1',from:other,give:[q1.id],get:[p.id],exp:G.day+7,day:G.day}]; evOK(()=>answerOffer('t1',true)); ok(p.team===other,'준비 실패: 트레이드 안 됨');
+  const choices=G.teams.filter(t=>t.id!==G.user).flatMap(t=>domestic(t.id).filter(q=>!q.ys&&!q.foreign&&!hasNtc(q)).map(q=>({other:t.id,q}))).sort((a,b)=>Math.abs(a.q.sal-p.sal)-Math.abs(b.q.sal-p.sal));const legal=choices.find(({other,q})=>{if(tradeRecentMsg([q.id]))return false; /* 최근 30일 안에 트레이드된 상대 선수는 제외(준비 조건) */ if(faLockMsg([q.id]))return false; /* old→new: AI clubs sign more FAs now (owner 11-24, #427), so the closest-salary partner can be a fresh FA signing that the FA trade lock blocks; skip locked players like the 30-day rule above */ if(tradeFaceLv(q,other))return false; /* old→new 12-17: a big recent FA signing or a fan favourite now carries the club's fan-backlash cost (16b tradeFaceLv), so the offer would no longer be fair; this scenario tests salary talks, not that cost */ if(evOK(()=>offerBlockMsg({from:other,give:[q.id],get:[p.id],cash:0})))return false; /* old→new 12-17: with face players skipped, the next-closest partner can be a club short of transfer funds; pick one the offer rules accept, as answerOffer checks them */const e=evalTrade(other,[p.id],[q.id],0),o=tradeOwnerCheck([p.id],[q.id],0);return e.theirN>=ROSTER_MIN&&e.theirN<=ROSTER_MAX&&(e.theirPay<=capOf(G.year)||e.theirPay<=capPay(other))&&capPay(other)>=floorOf(G.year+1)*1.15&&(!o||o.ok);});ok(legal,'준비 실패: 규정·예산에 맞는 트레이드 상대 없음'); /* 하한 아래 구단은 하한 맞추기 인상이 새 연봉을 덮는다(별도 규칙) */const {other,q:q1}=legal;G.offers=[{id:'t1',from:other,give:[q1.id],get:[p.id],exp:G.day+7,day:G.day}]; const r1=evOK(()=>answerOffer('t1',true)); ok(p.team===other,'준비 실패: 트레이드 안 됨 '+(r1&&r1.msg)+' · '+q1.name+'('+tname(other)+')');
   simTo(()=>G.contract.done); ok(p.sal===Math.max(MIN_SAL,want)&&p.newSal==null,'트레이드한 선수 연봉 '+p.sal+'(기대 '+want+') · 남은 newSal '+p.newSal); });
 
 T('[감사] 이직하면 옛 구단이 걸린 FA 보상 절차는 그 구단(AI)이 마무리한다',()=>{ fresh(); const old=G.user; const from=G.teams.find(t=>t.id!==old).id; const nt=G.teams.find(t=>t.id!==old&&t.id!==from).id;
@@ -43222,6 +43222,74 @@ T('[12-17 무적 선수 공유 파일] 공유 파일 선수 시트에 소속 없
   const free1=freeList().filter(p=>!p.retired).length;
   ok(free1===free0b,'다시 가져온 무적 선수 '+free1+' = '+free0b);
   if(vet){ const v2=freeList().find(p=>p.name===vet.name&&exlBirth(p)===exlBirth(vet)); ok(v2&&(v2.hist||[]).filter(h=>h.y===2026).length===vh,'무적 선수 '+vet.name+' 2026 기록 줄 '+vh+'개 유지'); } else ok(false,'2026 1군 기록이 있는 무적 선수가 세계에 없음(테스트 설정)');
+});
+const TA1217_RS=()=>{ globalThis.__seed(171217);buildWorld({lite:true,year:2027});
+  const from=G.teams[2].id, to=G.teams[5].id;
+  const cand=Object.values(G.players).filter(p=>p.team===from&&!p.foreign&&!p.ys&&!p.isP&&p.faC&&(p.svc||0)>=faSvc(p)&&(p.sal||0)>=800).sort((a,b)=>ovr(b)-ovr(a));
+  const star=cand[0]; star.hist=(star.hist||[]).filter(h=>h.y!==2026); star.hist.push({y:2026,lvl:'1군',t:from,g:130,pa:520,ab:460,h:135,d:25,tr:2,hr:18,r:70,rbi:75,bb:50,so:90,hbp:5,sb:6,cs:2,sf:5,sh:0,gdp:9}); /* last season with his old club */
+  const wb=rosterSetWorkbook('t','a',2027), S=wb['선수'], hd=S[0].map(exlText), ni=hd.indexOf('이름'), ci=hd.indexOf('구단'), yi=hd.indexOf('계약 남은 연수');
+  const stay=Object.values(G.players).find(p=>p.team===to&&!p.foreign&&!p.ys&&p.faC&&(p.yrs||0)>=2&&(p.svc||0)>=faSvc(p));
+  const row=S.find(r=>exlText(r[ni])===star.name&&exlText(r[ci])===tfull(from)); row[ci]=tfull(to); if(yi>=0)row[yi]=4;
+  const K=wb['기록'], kh=K[0].map(exlText), kn=kh.indexOf('이름'), kt=kh.indexOf('구단'), kc=kh.indexOf('그해 구단');
+  for(const r of K.slice(1))if(exlText(r[kn])===star.name&&exlText(r[kt])===exlTeamName(from)){ r[kt]=exlTeamName(to); if(!exlText(r[kc]))r[kc]=exlTeamName(from); }
+  G.rosterSet={y:G.year,title:'',author:'',clubs:[]};
+  const res=rosterSetApply(wb);
+  const q=Object.values(G.players).find(p=>p.name===star.name&&p.team===to), s=stay&&Object.values(G.players).find(p=>p.name===stay.name&&p.team===to);
+  return {res,q,s,from,to}; };
+T('[12-17 AI 트레이드 로스터 FA 잠금] 로스터 파일에서 이번 겨울 FA로 팀을 옮긴 선수는 게임 안 FA처럼 개막 전까지 트레이드할 수 없다',()=>{
+  const {res,q,s,from,to}=TA1217_RS();
+  ok(!res.errors.length,'파일 오류 없음 '+res.errors.slice(0,2).join(' / '));
+  ok(q&&(q.hist||[]).some(h=>h.y===2026&&h.lvl==='1군'&&h.t===from),'지난 시즌 기록 줄이 옛 구단');
+  const c0=__rngCalls(); const n=rsFaLockMark(); ok(__rngCalls()===c0,'판정은 난수를 쓰지 않음');
+  ok(n>=1&&q.faTrY===sponSeason()&&q.faT&&q.faT.t===to,'FA 이적 선수 잠금·영입 표시 '+n+' '+q.faTrY+' '+JSON.stringify(q.faT));
+  ok(faSignLock(q)&&!tradeEligible(q,{ntc:false})&&/FA로 계약한 선수/.test(faLockMsg([q.id])),'개막 전 트레이드 불가(우리·AI 같은 tradeEligible)');
+  ok(!s||(!s.faTrY&&!faSignLock(s)),'팀을 옮기지 않은 다년 계약 선수는 잠그지 않음');
+  ok(tradeFaceNewFA(q,to),'막 영입한 대형 FA로 본다(팬 반발 비용)');
+  const j=JSON.stringify(G.players[q.id]); ok(rsFaLockMark()===0&&JSON.stringify(G.players[q.id])===j,'다시 불러도 그대로(멱등)');
+  G.day=G.cal.open; ok(!faSignLock(q),'개막일부터 트레이드 가능');
+});
+T('[12-17 AI 트레이드 로스터 FA 잠금 옛 저장] 개막 전 로스터 저장은 불러올 때 한 번 잠그고, 다시 불러도 같고 난수를 쓰지 않는다 [11-09b]',()=>{
+  const {q,to}=TA1217_RS(); delete G.rsFaLk;
+  const r0=globalThis.__rngState(); rsFaLockMigrate();
+  ok(faSignLock(q)&&q.faT&&q.faT.t===to&&G.rsFaLk===1,'옛 로스터 저장도 FA 이적 선수 잠금');
+  const j=JSON.stringify(G); rsFaLockMigrate(); ok(JSON.stringify(G)===j&&globalThis.__rngState()===r0,'두 번째 이주는 바꾸지 않고 난수 없음');
+  delete G.rsFaLk; delete q.faTrY; delete q.faT; G.day=G.cal.open; rsFaLockMigrate(); ok(q.faTrY==null&&!G.rsFaLk,'이미 개막한 저장은 건드리지 않음');
+  delete G.rosterSet; G.day=G.cal.open-5; rsFaLockMigrate(); ok(q.faTrY==null,'로스터 파일 게임이 아니면 건드리지 않음');
+});
+T('[12-17 AI 트레이드 체면] 막 들인 대형 FA를 내줄 때는 어느 구단이든 팬 반발 비용을 더 받고, 리빌딩 매물 목록에서 뺀다. 트레이드되면 그 구단 팬 여론·구단주 신뢰가 조금 떨어진다',()=>{ fresh();
+  const A=G.teams.find(t=>t.id!==G.user), B=G.teams.find(t=>t.id!==G.user&&t.id!==A.id);
+  const p=domestic(A.id).filter(x=>!x.ys&&!x.foreign&&ovr(x)>=50&&!hasNtc(x)&&!mvRecent(x)&&!tradeClubProtected0(x)&&!clubLegend(x,A.id)&&plPopM(x)<FACE_POP).sort((a,b)=>ovr(b)-ovr(a))[0];
+  const give=domestic(B.id).filter(x=>!x.ys&&!x.foreign).sort((a,b)=>ovr(b)-ovr(a)).slice(0,1).map(x=>x.id);
+  for(const k of ['faT','faTrY','trDay','aiListed','aiWhy','aiUrg','aiLd'])delete p[k]; p.faC=true; p.lastFA=stoveY()-3; p.yrs=4; p.cyrs=4; p.sal=1500; p.age=Math.max(p.age,30);
+  ok(tradeFaceLv(p,A.id)===0,'준비: 오래된 계약·인기 보통은 체면 대상 아님');
+  const e0=evalTrade(A.id,give,[p.id],0,null,B.id);
+  for(const x of domestic(A.id)){ delete x.aiListed; delete x.aiWhy; delete x.aiLd; } p.sal=9000; const L0=aiPlanList(A,'build'); ok(L0.includes(p),'준비: 연봉이 가장 큰 30대는 원래 리빌딩 매물'); for(const x of L0){ delete x.aiListed; delete x.aiWhy; delete x.aiLd; } p.sal=1500;
+  p.faT={t:A.id,y:stoveY()};
+  const c0=__rngCalls(); const e1=evalTrade(A.id,give,[p.id],0,null,B.id); ok(__rngCalls()===c0,'판정에 난수 없음');
+  ok(tradeFaceLv(p,A.id)===1&&e1.parts.face===1&&e1.parts.faceV>0&&!e0.parts.faceV&&Math.abs(e1.need-e0.need-e1.parts.faceV)<1e-6,'막 들인 대형 FA: 요구치 +'+(e1.parts.faceV||0).toFixed(2)+' ('+e0.need.toFixed(2)+'→'+e1.need.toFixed(2)+')');
+  ok(/팬 반발/.test(tradeGapNote(e1)),'거절 설명에 팬 반발 몫');
+  const eU=evalTrade(A.id,domestic(G.user).slice(0,1).map(x=>x.id),[p.id],0,null,G.user); ok(eU.parts.face===1,'우리 구단 제안에도 같은 비용');
+  ok(!tradeFaceNewFA(p,B.id)&&legBlLv(p,A.id)===1,'영입한 구단에서만 체면(확인창: 팬 반발 예상 조금)');
+  p.sal=9000; const L1=aiPlanList(A,'build'); ok(!L1.includes(p)&&!p.aiListed,'리빌딩 매물 목록(연봉 순)에서 막 영입한 FA는 빠짐'); for(const x of L1){ delete x.aiListed; delete x.aiWhy; delete x.aiLd; } p.sal=1500;
+  p.faT={t:A.id,y:stoveY()-2}; ok(!tradeFaceNewFA(p,A.id),'두 겨울 전 계약은 대상 아님');
+  p.faT={t:B.id,y:stoveY()}; ok(!tradeFaceNewFA(p,A.id),'다른 구단이 맺은 계약은 대상 아님');
+  p.sal=500; p.faT={t:A.id,y:stoveY()}; ok(!tradeFaceNewFA(p,A.id),'총액 30억 아래는 대상 아님'); p.sal=1500;
+  const pr0=fanAwayPr(A.id,(G.clubT||{})[A.id]).fan??55, tr0=A.trust??55, t0=p.team; p.team=B.id; const lv=legBacklash(p,A.id,'트레이드'); p.team=t0;
+  const pr1=fanAwayPr(A.id,(G.clubT||{})[A.id]).fan;
+  ok(lv===1&&pr1===Math.max(0,pr0-LEG_BL.f.fan)&&A.trust===clamp(tr0-LEG_BL.f.tr,0,100),'트레이드되면 그 구단 팬 여론·구단주 신뢰 하락 '+pr0+'→'+pr1+', '+tr0+'→'+A.trust);
+});
+T('[12-17 AI 트레이드 1월 분산] 겨울 보강 구매는 구단마다 정해진 1월 주에 한 번씩 하고 첫 거래일에 몰리지 않는다',()=>{ fresh();
+  const old={fdStrengthen,aiTradeTry}, calls=[]; let pay=0;
+  try{ fdStrengthen=o=>{ calls.push([G.day,o.buyers[0].id]); return 0; }; aiTradeTry=()=>{ pay++; return false; };
+    delete G.aiBuyK; delete G.aiBuyW; G.lgTrades=[];
+    const y=G.year, days=[3,10,17,24,31].map(d=>dnum(y,1,d)), c0=__rngCalls();
+    for(const d of days){ G.day=d; try{ _tcC.k=null; }catch(e){} aiStanceBuy(); }
+    ok(__rngCalls()===c0,'주 배정은 메인 난수 밖');
+    const ids=calls.map(c=>c[1]); ok(ids.length>=2&&new Set(ids).size===ids.length,'구단마다 한 번 '+ids.length);
+    const wk=d=>Math.min(3,Math.floor((dobj(d).d-1)/7));
+    ok(calls.every(([d,id])=>wk(d)===rngHash('stanceBuyW',y,id)%4),'각 구단은 제 주에 산다 '+calls.map(c=>dmd(c[0])+':'+c[1]).join(' '));
+    ok(G.aiBuyK===y+'w'&&!G.aiBuyW,'1월이 끝나면 한 번으로 닫힘');
+  } finally { fdStrengthen=old.fdStrengthen; aiTradeTry=old.aiTradeTry; }
 });
 T('[12-17 QC 안내] 전향 적응 중 콜업 이유와 날짜, 웨이버 정원은 현재·개막 중 찬 쪽, 전향 요청 기한 만료도 사기 하락 안내',()=>{ fresh(); G.day=G.cal.open+10;
   const p=domestic(G.user).find(x=>!x.e1&&!x.ys&&!x.foreign&&healthy(x)&&!(x.joinY>G.year)); ok(!!p,'2군 선수 준비'); p.downDay=null; p.cv={y:G.year,d:G.day,from:'P',to:'B',by:'gm',n:1,ad:G.day+20};
