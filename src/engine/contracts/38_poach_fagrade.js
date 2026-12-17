@@ -43,6 +43,8 @@ function faGradeBand(e,own){ const L=e.rk.lg, T=e.rk.tm, dl=8, dt=own?0:1, gOf=(
 function faGradeEstTxt(p){ const e=faGradeEst(p); if(!e)return ''; if(!e.rk)return `${e.g}등급 예상${e.why?` (${e.why})`:''} · 올 시즌 뒤 확정`; const b=faGradeBand(e,p.team===G.user); return `${b.g}등급 예상 (스카우트 추정: 최근 3년 연봉 리그 ${b.lg}·구단 ${b.tm}) · 올 시즌 뒤 확정`; }
 /* KBO 보상: A등급 보호 20명, B등급 25명(보상선수 1명 + 연봉 200%/100%, 선수 없이 300%/200%), C등급 150% */
 const COMP={A:{prot:20,kbo:20,withP:2,cash:3},B:{prot:25,kbo:25,withP:1,cash:2},C:{prot:0,kbo:0,withP:0,cash:1.5}};
+/* QC 12-17: per-grade compensation lines built from COMP so help text cannot drift from the rule */
+function compGradeLines(){ return Object.entries(COMP).map(([k,g])=>g.prot?`${k}등급 선수 1명(보호 ${g.prot}명 밖) + 직전 연봉 ${Math.round(g.withP*100)}% 또는 현금 ${Math.round(g.cash*100)}%`:`${k}등급 현금 ${Math.round(g.cash*100)}%`); }
 /* 보호선수에서 저절로 빠지는 선수: 외국인, 이번 드래프트 지명 신인·입단 예정, 군 복무 중, 이번 겨울(스토브리그 회차) FA로 계약한 선수 */
 /* 스토브리그 회차: 시즌이 끝난 뒤 겨울은 그 시즌 연도로 센다(12월과 이듬해 1~2월이 같은 회차). 보호·FA 재자격은 달력 연도 대신 이 회차를 쓴다 */
 function stoveY(){ return dobj(G.day).m<=2?G.year-1:G.year; }
@@ -87,7 +89,9 @@ function compAiPick(c){ const g=COMP[c.grade]; const ft=team(c.from); const cand
 /* 실제 승계와 같은 합계로 지명 전에 정원·구단주 결재를 검사한다. 거절은 지급·기록을 바꾸지 않는다. */
 function compPickCheck(c,pid){ if(!c||c.stage!=='pick'||!COMP[c.grade]||!Array.isArray(c.prot))return {ok:false,msg:'처리할 보상 건이 없습니다.'};
   if(!pid)return {ok:true}; if(!compCands(c).some(q=>q.id===pid))return {ok:false,msg:'지명할 수 없는 선수입니다(보호선수이거나 소속이 바뀜).'};
-  if(Math.max(rosterN(c.from),rosterProj(c.from))>=ROSTER_MAX)return {ok:false,msg:`현재 또는 다음 개막 확정 선수가 ${ROSTER_MAX}명으로 꽉 차 보상선수를 받을 수 없습니다. 먼저 한 명을 정리하거나 보상금을 고르세요.`};
+  { const q=G.players[pid]; /* QC 12-17: check the roster that actually grows (a development player keeps his 육성 status and never uses a formal spot) */
+    if(q.ys){ if(!milServing(q)&&ysN(c.from)>=YS_MAX)return {ok:false,msg:`육성선수가 ${YS_MAX}명으로 꽉 차 육성선수 ${q.name}을(를) 받을 수 없습니다. 먼저 육성선수 한 명을 정리하거나 보상금을 고르세요.`}; }
+    else if(Math.max(rosterN(c.from),rosterProj(c.from))>=ROSTER_MAX)return {ok:false,msg:`현재 또는 다음 개막 확정 선수가 ${ROSTER_MAX}명으로 꽉 차 보상선수를 받을 수 없습니다. 먼저 한 명을 정리하거나 보상금을 고르세요.`}; }
   { const pw=wvPayWhy(c.from,G.players[pid]); if(pw)return {ok:false,msg:'보상선수 '+pw}; } /* 12-06m market review: the inherited contract needs the 연봉 예산 like a waiver claim (wvPayWhy), every club; AI skips such candidates (compAiPick filters on this) */
   const pay=capPayAs(c.from,[pid],[]), before=capInfo(c.from).pay;
   const cap=c.from===ME()?capOwnerCheck(pay,before,sponSeason(),'comp'+c.id+':'+pid):aiCapTake(c.from,pay,before);

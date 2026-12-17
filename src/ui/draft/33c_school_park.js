@@ -7,10 +7,13 @@ function schoolParkButton(n){
 // Neighbouring expansion schools often start with the same city name.
 // Use the city and program initials, different outlines and a shared
 // accent on the cap, team page and backstop. Never depend on roster order.
+function schoolMonoLetters(n){
+  const name=String(n).replace(/[^가-힣A-Za-z0-9]/g,''), short=name.replace(/[고대](?:B|\d+)?$/,'');
+  return short.length>2?short[0]+short[2]:short||'고';
+}
 function schoolMonogram(n,base,edge){
   const name=String(n).replace(/[^가-힣A-Za-z0-9]/g,''), seed=rngHash('school-mark',name);
-  const short=name.replace(/[고대](?:B|\d+)?$/,'');
-  const letters=short.length>2?short[0]+short[2]:short||'고';
+  const letters=schoolMonoLetters(n);
   const college=/대(?:B|\d+)?$/.test(name);
   const outline=(college?[
     'M48 4 89 16V45Q89 75 48 92Q7 75 7 45V16Z',

@@ -16,7 +16,13 @@ const KIT_SCHOOL_COLORS=[
   ['#274838','#9ec68c'],['#1e3157','#e26842'],['#212734','#b7c7d6'],['#613664','#efcf85']
 ];
 function kitColor(v,fallback){return /^#[a-f\d]{6}$/i.test(v||'')?v.toLowerCase():fallback;}
+/* An editor school logo (cafe 12-17) recolours cap/accent like a club logo and becomes the kit mark; version keeps caches apart. */
 function kitSchool(n){
+  const k=kitSchoolBase(n),L=k&&typeof schLogoOf==='function'&&schLogoOf(n); if(!L)return k;
+  const cap=kitColor(L.c1,k.cap),accent=kitColor(L.c2,k.accent);
+  return {...k,cap,accent,away:kitRoad(k.home,cap,accent),mark:schLogoSrc(n,128),version:'sl'+schLogoTok(n)};
+}
+function kitSchoolBase(n){
   const badge=typeof BADGE_SCH!=='undefined'&&Object.hasOwn(BADGE_SCH,n)&&BADGE_SCH[n];
   if(!badge&&!AREA.some(r=>r.hs.includes(n)||r.un?.includes(n)))return null;
   const seed=rngHash('school-kit',n),[p,a,white]=badge?.col||KIT_SCHOOL_COLORS[seed%KIT_SCHOOL_COLORS.length];
