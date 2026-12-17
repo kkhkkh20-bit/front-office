@@ -45,7 +45,7 @@ function b3MeRun(tid){ return tid===G.user&&!G.unemp; }
 function b3ShareOf(t){ return t.id===G.user&&!G.unemp?B3_SIGN:(B3_PLAN_SH[planOf(t)]??B3_SIGN); }
 /* user's running costs committed for the fiscal year (spent + scheduled), from the same projection as the finance screen. Trade cash and capex overflow booked in 'etc' are not running costs */
 let _b3In=0; /* budget() must never call back into the 운영비 query (a planned-cost projection that checks funds would recurse) */
-function b3OpsNow(tid,b){ if(_b3In)throw new Error('b3OpsNow re-entered'); _b3In++; try{ return b3OpsNow0(tid,b); }finally{ _b3In--; } }
+function b3OpsNow(tid,b){ if(_b3In&&!_fanNoPlan)throw new Error('b3OpsNow re-entered'); /* fanPlanFree reads 운영비 left from inside budget(); with _fanNoPlan the nested budget() has no auto-event outlook, so it cannot loop */ _b3In++; try{ return b3OpsNow0(tid,b); }finally{ _b3In--; } }
 /* 12-06o: the new-stadium contribution (신구장 분담금, 37_stadium newStadDue) is capex paid from cash with the parent's 70% (19d rule: capex stays on spendable).
    It was tagged as a running cost, so the user's 운영비 carried it (AI 운영비 never did) and a project started after the year's budget showed a 30~93억 운영비 deficit.
    Loan interest (대출 이자, 19b loanDue) is a financing cost, not a running cost: same treatment (AI 운영비 never carried it). Both stay in cash, the forecast and settlement */
