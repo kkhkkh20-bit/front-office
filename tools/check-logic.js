@@ -44825,6 +44825,7 @@ T('[12-17 기록 QC 옛 투수 경기 자책] 실점이 저장되지 않은 옛 
   const a=glText(q,[G.day,9,6,1,1,2,0,1]); ok(a.main==='2이닝 1자책 2피안타 1삼진 1볼넷','옛 줄 '+a.main);
   const b=glText(q,[G.day,9,6,1,1,2,0,1,3,4,0,0]); ok(b.main==='2이닝 3실점(1자책) 2피안타 1삼진 1볼넷','실점 있는 줄 '+b.main);
   const c=glText(q,[G.day,9,6,1,1,2,0,2,2,4,0,0]); ok(c.main==='2이닝 2실점 2피안타 1삼진 1볼넷','실점=자책 줄 '+c.main); });
+T('[12-17 드래프트 하마평] 3월 20일 올해 드래프트 평가 기사(황금세대~흉년) 한 번, 6월 TOP 10에 같은 평가 한 줄. 주 난수 없음',()=>{ fresh(); if(!(G.draftClass||[]).length)makeDraftClass(); delete G.dcBuzz; const r0=__rngCalls(), n0=(G.news||[]).length; G.day=KD(3,20); draftPressNews(G.day); ok(__rngCalls()===r0,'주 난수'); const B=G.dcBuzz; ok(B&&B.y===G.year&&['gold','good','avg','thin','poor'].includes(B.k),'평가 '+JSON.stringify(B)); const N=(G.news||[]).filter(x=>x.k==='드래프트'&&/하마평/.test(x.b||'')); ok(N.length===1,'기사 '+N.length); draftPressNews(G.day); ok((G.news||[]).filter(x=>/하마평/.test(x.b||'')).length===1,'두 번 안 나옴'); G.day=KD(6,15); draftPressNews(G.day); const t=(G.news||[]).find(x=>/최대어 TOP 10/.test(x.t)); ok(t&&/평가가 나옵니다/.test(t.b),'TOP 10 한 줄'); });
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
