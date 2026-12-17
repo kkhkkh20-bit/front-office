@@ -597,6 +597,7 @@
       "src/ui/components/52_panel_flow.js",
       "src/ui/components/52_more_menu.js",
       "src/ui/components/53_person_card.js",
+      "src/ui/components/53b_hover_card.js",
       "src/ui/components/54_list_tools.js",
       "src/ui/components/54c_col_editor.js",
       "src/ui/components/55_guide_bar.js",
@@ -943,7 +944,8 @@
       "src/css/zz_features/99_hs_office_1215.css",
       "src/css/zz_features/99_hs_alumni_1216.css",
       "src/css/zz_features/99_gm_jobs_1216.css",
-      "src/css/components/99_controls_1215.css"
+      "src/css/components/99_controls_1215.css",
+      "src/css/components/99_hover_card_1217.css"
     ],
     "graphics": [
       "src/gfx/matches/kart.js",

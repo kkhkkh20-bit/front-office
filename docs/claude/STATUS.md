@@ -15,6 +15,10 @@
 - [Hub](roster-hub-1213.md) [Stats](HANDOFF.md#roster-inputs) [Roster & traits](roster-studio-1214.md).
 - [Careers](perf-1214.md) [Speed](speed-1214.md) [Savant / 감독실](HANDOFF.md#savant-1214).
 
+## hover-card-1217
+
+- 53b_hover_card: PC name hover card (player-screen report). Test `12-17 미니 프로필`.
+
 ## legend-league-1216-ready
 
 - 35zj: NPB raised stars ~untradable, MLB 10-5/NTC veto. Test `리그별 레전드`.
@@ -50,13 +54,7 @@
 
 - 46f type called/vmax, row fp/fpsw. Test 투구 지표 12-15; STRIP same-output-strip-pitch-1215.
 
-## ext-cut-1215-ready
 
-- 14_salary extHeld/extVolOk: no offseason cuts on live contracts. Test 연장삭감1215.
-
-## living-s3-1215-ready
-
-- [Stage 3](LIVING-WORLD-PLAN.md) 91h colleges. Test 3단계 12-15 대학.
 
 ## living-world-s2-1214-ready
 

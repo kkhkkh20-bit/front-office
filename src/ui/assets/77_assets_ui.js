@@ -684,7 +684,9 @@ function faceImageRefresh(){
     // The championship poster lives outside #app. A normal redraw keeps its old portraits.
     const award=(G?.champScene&&!G.champScene.seen||UI.cer)&&document.querySelector('#champScene [data-face-view],.cer [data-face-view]');
     const offer=(UI.ngt||UI.fo)&&document.querySelector('#sheet [data-money]');
-    if(offer||editing||profile||negotiating||award||UI.sheet==null&&(UI.tab==='staff'||stableView||document.querySelector('#app .st-list,#app [data-roster-mode="entry"]')))faceViewRefresh();
+    // An open hover card (53b): swap portraits in place so the list under the pointer and keyboard focus stay put.
+    const hover=document.querySelector('#hcard.on');
+    if(hover||offer||editing||profile||negotiating||award||UI.sheet==null&&(UI.tab==='staff'||stableView||document.querySelector('#app .st-list,#app [data-roster-mode="entry"]')))faceViewRefresh();
     else render(); /* perf 12-07: render() already redraws an open sheet (render0 -> renderSheet); the second renderSheet here drew it twice */
   }catch(e){}
   faceCastRefresh();
