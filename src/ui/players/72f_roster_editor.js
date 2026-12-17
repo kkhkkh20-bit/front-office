@@ -158,7 +158,7 @@ function rseBuild(){
     if(s.makeInit){ const v=s.makeInit; s.makeInit=null; rseMakeApply(s,v,true); if(!s.msg)s.msg=rseMakeFirstMsg(v); }
     if(s.firstTool){ rseNewTool(s.firstTool); s.firstTool=null; }
     if(s.tableFile){ rseLoadTableFile(s,s.tool,s.tableFile); s.tableFile=null; }
-    if(p){ s.check=rseCheckOf(p); s.auto=Object.fromEntries((p.autoKeys||[]).map(k=>[k,1])); }
+    if(p){ s.check=rseCheckOf(p); s.auto=Object.fromEntries((p.autoCells||[]).map(k=>[k,1])); }
   }catch(e){ console.error(e); s.msg='편집할 리그를 만들지 못했습니다. '+(e.message||''); s.bad=true; s.fail=true; }
   finally{ G=base; try{ worldReset(); }catch(x){} _nmSet=ns; _nmDay=nd; }
 }

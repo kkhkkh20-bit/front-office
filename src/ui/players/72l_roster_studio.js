@@ -89,6 +89,11 @@ function rseNextNo(sh){
 function rseMemberStats(s,players,change){
   const h=rseHead(s.sheets.선수), sh=s.sheets.기록, head=rseHead(sh);
   const keys=new Set(players.map(p=>rsRowKey(h,p)));
+  // QC 12-17 #2: rsRatingSource also gives a unique name+club player the stat rows with no birthday.
+  // Those rows follow him too, or a club/name change silently drops his seasons.
+  const short=r=>JSON.stringify([exlNameKey(r[h.indexOf('이름')]),exlNameKey(r[h.indexOf('구단')])]), count=new Map();
+  for(const r of s.sheets.선수.slice(1))if(Array.isArray(r))count.set(short(r),(count.get(short(r))||0)+1);
+  for(const p of players)if(count.get(short(p))===1)keys.add(rsInKey(p[h.indexOf('이름')],p[h.indexOf('구단')],''));
   const moving=Object.hasOwn(change||{},'구단'), oldTeam=head.indexOf('구단'), seasonTeam=head.indexOf('그해 구단');
   if(moving&&h.includes(RS_FRAN_COL[1]))for(const r of players){
     if(exlText(r[h.indexOf('구단')])!==change.구단)r[h.indexOf(RS_FRAN_COL[1])]='';
@@ -227,6 +232,12 @@ Object.assign(A,{
     UI.rse=null; UI.rsGuide=false; A.tsGo(v);
   }
 });
+/* QC 12-17 #5: the auto marker is per cell. A typed rating of a player who got other cells computed stays plain. */
+function rseAutoMark(s,head,row,h,v){
+  if(s.tab!=='p'||!s.auto||String(v)===''||!Object.values(EDR_RL).includes(h))return false;
+  const key=JSON.stringify([exlText(row[head.indexOf('이름')]),exlDate(exlText(row[head.indexOf('생년월일')]))])+'|'+h;
+  return !!s.auto[key]&&!s.autoOff?.[key];
+}
 /* The same controls work in a spreadsheet and a narrow, keyboard-friendly form.
    Editing a value must not replace the grid on blur (it would swallow the next tap). */
 function rseInput(s,head,row,i,c){
@@ -274,8 +285,7 @@ function rseInput(s,head,row,i,c){
     return rsxSelect('data-rse="'+key+'"',options,cur,name+' '+h);
   }
   const width=({'사진 파일명':12,'이름':6,'구단':8,'구단명':9,'그해 구단':8,'구장명':12,'값':22,'생년월일':7.6,'투타':4.8,'약칭':5,'항목':10,'우승 연도':16,'출신 학교':9})[h]||(rseColorField(h)?6.8:h.length>3?5:3.8);
-  const autoKey=s.auto&&JSON.stringify([name,exlDate(exlText(row[head.indexOf('생년월일')]))]);
-  const au=s.tab==='p'&&String(v)!==''&&Object.values(EDR_RL).includes(h)&&s.auto?.[autoKey]&&!s.autoOff?.[autoKey+'|'+h];
+  const au=rseAutoMark(s,head,row,h,v);
   const color=rseColorField(h)?`<input type="color" value="${/^#[\da-f]{6}$/i.test(String(v))?v:'#202c3c'}" data-rse-color="${key}" aria-label="${label} 고르기">`:'';
   // The native placeholder must still be there when a filled input is cleared without a redraw.
   const auto=s.tab==='p'&&(h===RS_FRAN_COL[1]||h===exlRxLabel('vl')||h===exlRxLabel('vr')||[...RS_AUTO_B,...RS_AUTO_P].some(k=>h===EDR_RL[k]));

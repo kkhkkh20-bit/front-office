@@ -44266,7 +44266,7 @@ T('[12-17 중계 QC] 투구판은 지금 카메라 쪽에서 본 좌우로 그�
   ok(__rngCalls()===rc,'본 난수 그대로');
 });
 T('[12-17 로스터 두 갈래] 능력치로: 기본 리그 전체에서 시작하고 적은 능력치를 기록으로 다시 계산하지 않음 · 성적으로: 빈 능력치를 최근 3년 기록으로 계산 · 전환은 고친 칸을 남김 · 기존 파일 수정은 고르기 없이 에디터',()=>{
-  const M=eval('(()=>{'+__w1202Src('src/ui/players/72f_roster_editor.js',['rseHead','rseMeta'])+__w1202Src('src/ui/players/72y_roster_make.js',['RSE_MAKE_ROW','rseMakeCols','rseRateSnap','rseMakeClear','rseMakeFill','rseMakeApply'])+';return {rseRateSnap,rseMakeApply};})()');
+  const M=eval('(()=>{'+__w1202Src('src/ui/players/72f_roster_editor.js',['rseHead','rseMeta'])+__w1202Src('src/ui/players/72y_roster_make.js',['RSE_MAKE_ROW','rseMakeCols','rseMakeId','rseRateSnap','rseMakeClear','rseMakeFill','rseMakeApply'])+';return {rseRateSnap,rseMakeApply};})()');
   // engine: the 만드는 방식 row decides whether blank ratings read the stats sheet
   const simple=m=>{ const b=rosterSetSimpleTemplate(); if(m)b['로스터'].push(['만드는 방식',m]); return b; };
   const run=b=>{ globalThis.__seed(121701); buildWorld({lite:true,year:2027}); const rng=__rngCalls(), r=rosterSetApply(structuredClone(b));
@@ -44430,6 +44430,70 @@ T('[12-17 대표팀 QC] 5. 모든 투수가 휴식 규칙에 걸리면 가장 �
 T('[12-17 대표팀 QC] 6. 지금 뽑는다면: 같은 날 능력치가 바뀌면 예상 명단을 다시 계산한다',()=>{ fresh(); const src=__p2m1203('src/ui/league/76_national.js','function ntRosSig(')+';'+__p2m1203('src/ui/league/76_national.js','function ntProj(');
   const f=new Function('G','UI','ntSquad',src+';return ntProj;')(G,{},ntSquad); const L=f('p12'); const p=G.players[L[0].id]; ok(p,'준비: 예상 명단');
   for(const k in p.r)if(typeof p.r[k]==='number')p.r[k]=20; ok(!f('p12').some(x=>x.id===p.id),'능력치가 떨어진 선수가 예상 명단에 그대로'); });
+T('[12-17 로스터 QC] 1. 같은 시즌 두 구단 좌우 기록은 더해서 읽는다: 행 순서를 바꿔도 좌우 능력치가 같다',()=>{
+  const vs=k=>EXL_VS_INPUT.find(x=>x[0]===k)[1];
+  const SH=['이름','구단','생년월일','구분','역할','리그','그해 구단','경기','타석','타수','안타','2루타','3루타','홈런','볼넷','삼진',vs('vLab'),vs('vLh'),vs('vLso'),vs('vRab'),vs('vRh'),vs('vRso')];
+  const A=['갑돌','가람','1995-01-01','2026','타자','1군','가람',70,300,270,70,12,1,8,25,50,135,27,25,135,43,25];
+  const B=['갑돌','가람','1995-01-01','2026','타자','1군','나래',70,300,270,70,12,1,8,25,50,135,43,25,135,27,25];
+  const run=rows=>{ const P=[['이름','구단','포지션','생년월일'],['갑돌','가람','CF','1995-01-01']], res=rsAutoRatings(P,[SH,...rows],2027), h=P[0].map(exlText);
+    return [P[1][h.indexOf(exlRxLabel('vl'))],P[1][h.indexOf(exlRxLabel('vr'))],res.match]; };
+  const x=run([A,B]), y=run([B,A]);
+  ok(x[2]===1&&y[2]===1,'준비: 좌우 기록 반영 '+x+' / '+y);
+  ok(x[0]===y[0]&&x[1]===y[1],'행 순서에 따라 좌우 능력치가 달라짐 '+x+' / '+y);
+  ok(x[0]===x[1],'두 구단 합계 좌우 성적이 같으면 좌우 능력치도 같음 '+x);
+  const one=run([[...A.slice(0,16),135,27,25,135,43,25],[...B.slice(0,16),'','','','','','']]), both=run([[...A.slice(0,16),135,27,25,135,43,25],[...B.slice(0,16),'','','','','','']].reverse());
+  ok(one[0]===both[0]&&one[1]===both[1]&&one[0]<one[1],'한 행에만 넣은 시즌 합계는 그대로 '+one+' / '+both);
+});
+T('[12-17 로스터 QC] 2. 생년월일 없는 기록 행도 소속·이름을 바꾸면 함께 옮긴다(동명이인은 그대로)',()=>{
+  const M=eval('(()=>{'+__w1202Src('src/ui/players/72f_roster_editor.js',['rseHead'])+__w1202Src('src/ui/players/72l_roster_studio.js',['rseMemberStats'])+';return {rseMemberStats};})()');
+  const SH=['이름','구단','생년월일','구분','역할','리그','그해 구단','경기','타석','타수','안타','2루타','3루타','홈런','볼넷','삼진'], rec=n=>[n,'가람','','2026','타자','1군','',120,400,360,100,20,2,12,35,70];
+  const mk=()=>({sheets:{'선수':[['이름','구단','포지션','생년월일'],['갑돌','가람','CF','1995-01-01'],['을순','가람','SS','1996-02-02'],['을순','가람','2B','1998-03-03']],'기록':[SH,rec('갑돌'),rec('을순')]}});
+  const lines=(s,i)=>rsRatingSource(s.sheets['선수'],s.sheets['기록'],2027)(s.sheets['선수'][i],false).length;
+  const s=mk(); ok(lines(s,1)===1&&lines(s,2)===0,'준비: 동명이인이 없는 선수만 생년월일 없는 기록과 연결');
+  M.rseMemberStats(s,[s.sheets['선수'][1]],{'구단':'나래'}); s.sheets['선수'][1][1]='나래';
+  ok(lines(s,1)===1,'소속을 바꾸면 기록 연결이 끊김 '+s.sheets['기록'][1].slice(0,7));
+  ok(s.sheets['기록'][1][1]==='나래'&&s.sheets['기록'][1][6]==='가람','기록 행은 새 구단으로, 그해 구단은 옛 구단으로 '+s.sheets['기록'][1].slice(0,7));
+  M.rseMemberStats(s,[s.sheets['선수'][1]],{'이름':'갑순'}); s.sheets['선수'][1][0]='갑순';
+  ok(lines(s,1)===1,'이름을 바꾸면 기록 연결이 끊김');
+  const t=mk(); M.rseMemberStats(t,[t.sheets['선수'][2]],{'구단':'나래'});
+  ok(t.sheets['기록'][2][1]==='가람','동명이인의 생년월일 없는 기록을 한 사람에게 옮김');
+  const u=mk(); M.rseMemberStats(u,[u.sheets['선수'][1]],null);
+  ok(u.sheets['기록'].length===2&&u.sheets['기록'][1][0]==='을순','선수를 지우면 그 선수의 생년월일 없는 기록도 지움');
+});
+T('[12-17 로스터 QC] 3·4·5. 방식 전환: 자동으로 채운 값은 성적으로 돌아오면 다시 비움 · 이름만 바꾼 기본 선수도 기본값을 비움 · 자동 표시는 계산한 칸에만',()=>{
+  const pick=(f,names)=>names.map(n=>{ try{ return __w1202Src(f,[n]); }catch(e){ return ''; } }).join('');
+  const M=eval('(()=>{'+__w1202Src('src/ui/players/72f_roster_editor.js',['rseHead','rseMeta'])+pick('src/ui/players/72y_roster_make.js',['RSE_MAKE_ROW','rseMakeCols','rseMakeId','rseRateSnap','rseMakeClear','rseMakeFill','rseMakeApply'])+pick('src/ui/players/72l_roster_studio.js',['rseAutoMark'])+
+    ';return {rseRateSnap,rseMakeApply,rseAutoMark:typeof rseAutoMark==="function"?rseAutoMark:null};})()');
+  globalThis.__seed(121703); buildWorld({lite:true,year:2027}); patchStartingStaff();
+  const rng=__rngCalls(), book=rosterSetWorkbook('새 로스터','',G.year,{ids:true,studio:true}), P=book['선수'], h=P[0].map(exlText), c=l=>h.indexOf(l), s={sheets:book,images:{}};
+  s.rateBase=M.rseRateSnap(P); M.rseMakeApply(s,'rate',true);
+  const isP=r=>Object.hasOwn(EXL_PIT_POS,exlText(r[c('포지션')]).toUpperCase()), bats=P.slice(1).filter(r=>!isP(r)&&exlText(r[c('구단')])!=='소속 없음');
+  const con=c(EDR_RL.con), pow=c(EDR_RL.pow), eye=c(EDR_RL.eye), keep=bats[3], ren=bats[4], typed=bats[5];
+  // 4: the base snapshot follows the row, not its name
+  ren[c('이름')]=exlText(ren[c('이름')])+'새';
+  M.rseMakeApply(s,'stats',false);
+  ok(keep[con]===''&&keep[pow]===''&&keep[eye]==='','준비: 그대로 둔 선수는 기본값을 비움');
+  ok(ren[con]===''&&ren[pow]===''&&ren[eye]==='','4. 이름만 바꾼 선수의 기본값이 남음 '+[ren[con],ren[pow],ren[eye]]);
+  // 5: one blank cell computed, the typed one stays plain
+  keep[pow]=77;
+  M.rseMakeApply(s,'rate',false);
+  const first=keep[con];
+  ok(exlText(first)!==''&&keep[pow]===77&&exlText(typed[con])!=='','준비: 빈 칸만 계산 '+first);
+  ok(M.rseAutoMark&&M.rseAutoMark({...s,tab:'p'},h,keep,EDR_RL.con,keep[con])&&!M.rseAutoMark({...s,tab:'p'},h,keep,EDR_RL.pow,keep[pow]),'5. 직접 적은 파워 77에도 자동 표시');
+  // 3: a computed value is not frozen as a typed one
+  typed[con]=+typed[con]===33?34:33; const mine=typed[con];
+  const SH=book['기록'][0].map(exlText), row=SH.map(()=>''), set=(k,v)=>{ row[SH.indexOf(k)]=v; };
+  for(const k of ['이름','구단','생년월일'])set(k,keep[c(k)]);
+  set('구분',String(rsSettings(book).y-1)); set('역할','타자'); set('리그','1군'); set('그해 구단',keep[c('구단')]);
+  for(const [k,v] of [['경기',144],['타석',640],['타수',580],['안타',215],['2루타',40],['3루타',3],['홈런',20],['볼넷',50],['삼진',40]])set(k,v);
+  book['기록'].push(row);
+  M.rseMakeApply(s,'stats',false);
+  ok(keep[con]==='','3. 성적으로 돌아와도 이전 자동값이 남음 '+keep[con]);
+  ok(typed[con]===mine,'자동값 위에 직접 적은 값은 남김 '+typed[con]);
+  M.rseMakeApply(s,'rate',false);
+  ok(exlText(keep[con])!==''&&+keep[con]>+first,'고친 기록으로 다시 계산 '+first+' -> '+keep[con]);
+  ok(__rngCalls()===rng,'본 난수 그대로');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
