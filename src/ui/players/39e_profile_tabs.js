@@ -2,15 +2,15 @@
  Text and rows come from the engine helpers in 31c_profile_story.js (deterministic, no main RNG). Knowledge limits: the report uses
  scoutReport/scoutTraitRead (other clubs' players are estimates), mental ratings only for our own players; records are public. */
 const pfStarOf=v=>v==null||!isFinite(v)?'?':potStars(potStarN(v));
-function pfStatCells(p,r){ const h=r.h; const W=r.war!=null?r.war.toFixed(1):'-';
-  if(!h)return p.isP?'<td>-</td><td>-</td><td>-</td><td>-</td><td>-</td>':'<td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td>';
-  if(p.isP){ const e=pRate(h); return `<td>${h.g||0}</td><td>${ipStr(h.outs||0)}</td><td class="key">${h.outs?e.era.toFixed(2):'-'}</td><td>${h.w||0}-${h.l||0}-${h.sv||0}</td><td class="key">${W}</td>`; }
+function pfStatCells(p,r){ const h=r.h; const W=r.war!=null?r.war.toFixed(1):'-', isP=r.isP!=null?!!r.isP:!!p.isP; /* r.isP: a two-way part of the other side (QC 12-17 #1) */
+  if(!h)return isP?'<td>-</td><td>-</td><td>-</td><td>-</td><td>-</td>':'<td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td>';
+  if(isP){ const e=pRate(h); return `<td>${h.g||0}</td><td>${ipStr(h.outs||0)}</td><td class="key">${h.outs?e.era.toFixed(2):'-'}</td><td>${h.w||0}-${h.l||0}-${h.sv||0}</td><td class="key">${W}</td>`; }
   const b=bRate(h); return `<td>${h.g||0}</td><td>${h.pa||0}</td><td>${h.ab||0}</td><td>${h.pa?fmt3(b.avg):'-'}</td><td>${h.hr||0}</td><td class="key">${h.pa?fmt3(b.ops):'-'}</td><td class="key">${W}</td>`; }
 function pfClubCell(r){ return r.t!=null&&G.teams[r.t]?`<span class="pfh-club">${badge(r.t,18)}<span>${esc(tshort(r.t,r.y))}</span></span>`:`<span class="pfh-club"><i class="pfh-nob" aria-hidden="true"></i><span>${esc(r.club||'-')}</span></span>`; }
 function pfHistTab(p){ const R=pfHistRows(p); if(!R.length)return `<section class="card"><p class="small muted keep">${Object.values(p.psY||{}).some(h=>h?.g>0||h?.tw?.g>0)?'정규시즌 기록이 없습니다.':'아직 기록이 없습니다.'}</p></section>`;
   const sel=UI.pfHy&&UI.pfHy.id===p.id?UI.pfHy.y:null;
   const head=p.isP?'<th>경기</th><th>이닝</th><th class="key">ERA</th><th>승-패-세</th><th class="key">WAR</th>':'<th>경기</th><th>타석</th><th>타수</th><th>타율</th><th>홈런</th><th class="key">OPS</th><th class="key">WAR</th>';
-  const body=R.map(r=>`<tr class="pfh-r${sel===r.y?' on':''}" ${r.imported?'':`data-a="pfHy" data-v="${p.id}:${r.y}" tabindex="0" title="${r.y}시즌 자세히"`}><td class="pfh-y">${esc(r.yl)}</td><td>${pfClubCell(r)}</td><td class="pfh-how">${r.imported?preStatTag():r.how?`<b>${esc(r.how.k)}</b>${r.how.note?`<span>${esc(r.how.note)}</span>`:''}`:'<span class="muted">·</span>'}</td><td class="pfh-lg">${esc(r.lg)}${r.sm?' <span class="muted">(상무)</span>':''}${r.now?' <span class="muted">(올해)</span>':''}</td>${pfStatCells(p,r)}<td class="pfh-aw">${r.aw&&r.aw.length?r.aw.map(a=>`<span class="pfh-awp">${esc(a)}</span>`).join(''):''}${(r.ag||[]).map(a=>`<span class="pfh-awp pfh-ag" title="${esc(AGCL_TIP)}">${esc(a)}</span>`).join('')}</td></tr>`).join('');
+  const body=R.map(r=>`<tr class="pfh-r${sel===r.y?' on':''}" ${r.imported&&r.yl==='시작 전 통산'?'':`data-a="pfHy" data-v="${p.id}:${r.y}" tabindex="0" title="${r.y}시즌 자세히"`}><td class="pfh-y">${esc(r.yl)}</td><td>${pfClubCell(r)}</td><td class="pfh-how">${r.imported?preStatTag():r.how?`<b>${esc(r.how.k)}</b>${r.how.note?`<span>${esc(r.how.note)}</span>`:''}`:'<span class="muted">·</span>'}</td><td class="pfh-lg">${esc(r.lg)}${r.sm?' <span class="muted">(상무)</span>':''}${r.now?' <span class="muted">(올해)</span>':''}</td>${pfStatCells(p,r)}<td class="pfh-aw">${r.aw&&r.aw.length?r.aw.map(a=>`<span class="pfh-awp">${esc(a)}</span>`).join(''):''}${(r.ag||[]).map(a=>`<span class="pfh-awp pfh-ag" title="${esc(AGCL_TIP)}">${esc(a)}</span>`).join('')}</td></tr>`).join('');
   const y=sel!=null?sel:null;
   return `<section class="card pfh"><div class="row between"><h2 class="sec">역사</h2><span class="small muted">시즌을 누르면 그해 기록을 나눠 봅니다</span></div>
    <div class="pfh-tw"><table class="pfh-t"><thead><tr><th>시즌</th><th>구단</th><th>정보</th><th>리그</th>${head}<th>수상</th></tr></thead><tbody>${body}</tbody>${pfTotFoot(p,R)}</table></div>
@@ -20,11 +20,13 @@ function pfTotFoot(p,R){ const out=[]; const tot=(L,k,lg)=>{ if(!L.length)return
     out.push(`<tr class="pfh-tot"><td class="pfh-y">${k}</td><td>${L.some(r=>r.imported)?preStatTag():ys+'시즌'}</td><td></td><td class="pfh-lg">${esc(lg)}</td>${pfStatCells(p,{h,war:W})}<td class="pfh-aw">${aw?`<span class="pfh-awp">수상 ${aw}</span>`:''}</td></tr>`); };
   tot(R.filter(r=>r.kbo&&r.lg==='1군'&&r.h),'통산','1군'); tot(R.filter(r=>r.ovs&&r.h),'해외','해외 리그');
   return out.length?`<tfoot>${out.join('')}</tfoot>`:''; }
-function pfSeasonBox(p,y){ const L=pfSeasonParts(p,y);
-  const row=x=>{ if(x.ev)return `<tr><td>${esc(x.k)}</td><td>대한민국</td><td colspan="${p.isP?5:7}">${x.ev.map(esc).join(' · ')}</td></tr>`;
-    return `<tr><td>${esc(x.k)}</td><td>${x.t!=null&&G.teams[x.t]?pfClubCell({t:x.t,y}):esc(x.club||'-')}</td>${pfStatCells(p,{h:x.h,war:x.war})}</tr>`; };
-  const head=p.isP?'<th>경기</th><th>이닝</th><th>ERA</th><th>승-패-세</th><th>WAR</th>':'<th>경기</th><th>타석</th><th>타수</th><th>타율</th><th>홈런</th><th>OPS</th><th>WAR</th>';
-  return `<div class="pfh-sea"><div class="row between"><h3>${y}시즌 자세히</h3><button class="tc-i" data-a="pfHy" data-v="${p.id}:x">닫기</button></div>${L.length?`<div class="pfh-tw"><table class="pfh-t pfh-st"><thead><tr><th>구분</th><th>구단</th>${head}</tr></thead><tbody>${L.map(row).join('')}</tbody></table></div>`:'<p class="small muted keep">이 시즌에는 경기 기록이 없습니다.</p>'}</div>`; }
+function pfSeasonBox(p,y){ const L=pfSeasonParts(p,y), mainP=!!p.isP, other=L.filter(x=>x.isP!=null&&x.isP!==mainP), main=L.filter(x=>!other.includes(x));
+  const row=x=>{ if(x.ev)return `<tr><td>${esc(x.k)}</td><td>대한민국</td><td colspan="${mainP?5:7}">${x.ev.map(esc).join(' · ')}</td></tr>`;
+    return `<tr><td>${esc(x.k)}</td><td>${x.t!=null&&G.teams[x.t]?pfClubCell({t:x.t,y}):esc(x.club||'-')}</td>${pfStatCells(p,{h:x.h,war:x.war,isP:x.isP})}</tr>`; };
+  const head=isP=>isP?'<th>경기</th><th>이닝</th><th>ERA</th><th>승-패-세</th><th>WAR</th>':'<th>경기</th><th>타석</th><th>타수</th><th>타율</th><th>홈런</th><th>OPS</th><th>WAR</th>';
+  const tbl=(R,isP,cap)=>`<div class="pfh-tw">${cap?`<div class="eyebrow">${cap}</div>`:''}<table class="pfh-t pfh-st"><thead><tr><th>구분</th><th>구단</th>${head(isP)}</tr></thead><tbody>${R.map(row).join('')}</tbody></table></div>`;
+  /* QC 12-17 #1: a two-way season shows the other side (batting or pitching) in its own table, regular season and postseason */
+  return `<div class="pfh-sea"><div class="row between"><h3>${y}시즌 자세히</h3><button class="tc-i" data-a="pfHy" data-v="${p.id}:x">닫기</button></div>${L.length?(main.length?tbl(main,mainP,other.length?(mainP?'투구':'타격'):''):'')+(other.length?tbl(other,!mainP,mainP?'타격(이도류)':'투구(이도류)'):''):'<p class="small muted keep">이 시즌에는 경기 기록이 없습니다.</p>'}</div>`; }
 /* ---------- 보고서 ---------- */
 function pfProCon(p,rp){ const pro=[], con=[], own=p.team===G.user&&!G.unemp, show=!hideOvr(p);
   if(show)for(const t of rp.tools||[]){ const l=TOOLK[t.k]; if(t.cur>=60)pro.push(t.k==='sta'||t.k==='vit'?'체력이 좋음':`${l}이(가) 뛰어남`); else if(t.cur<45)con.push(t.k==='sta'||t.k==='vit'?'체력이 약함':`${l}이(가) 약함`); }
