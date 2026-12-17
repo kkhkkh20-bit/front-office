@@ -16,6 +16,7 @@ globalThis.__src1122=rel=>__readSrc(path.join(__dirname,'..'),rel);
 /* [리뷰 P2 12-03] source slices for UI checks: __p2s1203(file, from, to) = text from 'from' up to 'to'; __p2m1203(file, start) = 'start' through its matching close brace */
 globalThis.__p2s1203=(rel,a,b)=>{const s=fs.readFileSync(path.join(__dirname,'..',rel),'utf8'),i=s.indexOf(a);if(i<0)throw new Error(rel+': no '+a);const j=b==null?s.length:s.indexOf(b,i+a.length);if(j<0)throw new Error(rel+': no '+b);return s.slice(i,j);};
 globalThis.__p2m1203=(rel,a)=>{const s=fs.readFileSync(path.join(__dirname,'..',rel),'utf8'),i=s.indexOf(a);if(i<0)throw new Error(rel+': no '+a);let d=0,j=s.indexOf('{',i);for(;j<s.length;j++){if(s[j]==='{')d++;else if(s[j]==='}'&&--d===0)break;}return s.slice(i,j+1);};
+globalThis.__qc1217Src=rel=>fs.readFileSync(path.join(__dirname,'..',rel),'utf8'); /* 12-17 broadcast QC: read a UI/3D source file */
 globalThis.__w1202Src=(rel,names)=>{const s=fs.readFileSync(path.join(__dirname,'..',rel),'utf8');return names.map(n=>{let i=s.indexOf('\nfunction '+n+'(');if(i<0)i=s.indexOf('\nconst '+n+'=');if(i<0)throw new Error(rel+': no '+n);i++;const m=/\r?\n(?=[^\s}])/g;m.lastIndex=i;const r=m.exec(s);return s.slice(i,r?r.index:s.length)+'\n';}).join('');}; /* winter review 12-02: one top-level declaration (column-0 start to the next column-0 line) */
 globalThis.__fnSrc1122=(rel,name)=>{const t=__readSrc(path.join(__dirname,'..'),rel);const i=t.indexOf('function '+name+'(');if(i<0)return '';let d=0,j=t.indexOf('{',i);for(;j<t.length;j++){if(t[j]==='{')d++;else if(t[j]==='}'&&--d===0)break;}return t.slice(i,j+1);};
 globalThis.__ladderLive1019Ui=()=>fs.readFileSync(path.join(__dirname,'../src/ui/uladder/01_uladder_ui.js'),'utf8');
@@ -43524,6 +43525,42 @@ T('[12-17 해외 구단] 에디터에서 바꾼 해외 구단 이름이 해외 �
   const r3=edrOvlLogo('NPB:7',null); ok(!r3.err&&r3.n===1&&!G.ovLogo&&U.ovLogoSrc('NPB',7,40)===''&&U.ovBadge('NPB',7,24).includes('BUILTIN_S7'),'원래 로고로: 필드 삭제');
   ok(edrOvlList().length===Object.values(OVL_C).reduce((a,x)=>a+x.length,0)&&!G.edited&&(G.editLog||[]).every(x=>x.k==='cosm'),'목록·편집 표시 없음');
   ok(__rngCalls()===rng,'본 난수 그대로'); });
+T('[12-17 중계 QC] 투구판은 지금 카메라 쪽에서 본 좌우로 그리고(중계=투수 뒤, 나머지=포수 쪽), 파울과 헛스윙은 다른 소리, 공과 야수는 펜스 안, 2사 만루 2루수 땅볼은 1루 포스, 실책 뒤 내야수는 투수에게 돌려주고 3루로 건너던지지 않음, 본 난수 그대로',()=>{ fresh(); const rc=__rngCalls();
+  const rd=__qc1217Src;
+  const Z=eval('(()=>{const UI={},clamp=(n,a,b)=>Math.max(a,Math.min(b,n));'+__w1202Src('src/ui/matches/24_pitch_board.js',['cZoneView','cZoneX','cPitchSwingTag','cPitchSoundCue','cPitchLocationText'])+'return {cZoneView,cZoneX,cPitchSwingTag,cPitchSoundCue,cPitchLocationText};})()');
+  const v=(x,y,z)=>({x,y,z}),clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
+  const kin=rd('src/scene3d/kinetics.mjs'),pp=kin.slice(kin.indexOf('export function pitchPoint('));const pitchPoint=eval('('+pp.slice(7,pp.indexOf('\\n}')+2)+')');
+  const cam=rd('src/scene3d/broadcast-camera.mjs'),ps=cam.slice(cam.indexOf('export function pitchShot('));const pitchShot=eval('('+ps.slice(7,ps.indexOf('\\n}')+2)+')');
+  for(const lens of ['broadcast','hitter','plate','wide','park'])for(const aspect of [1366/768,390/700]){
+    const s=pitchShot(lens,aspect,false),fx=s.look.x-s.pos.x,fz=s.look.z-s.pos.z,rightX=-fz; /* screen right = forward × up, x part */
+    const w=pitchPoint({x:0,y:.5},false),onRight=w.x*rightX>0,left=20+60*Z.cZoneX(0,Z.cZoneView(true,lens));
+    ok(onRight===(left>50),lens+' '+aspect.toFixed(2)+': 3루 쪽 공(x=0)이 화면 '+(onRight?'오른쪽':'왼쪽')+', 투구판 '+left+'%');
+  }
+  ok(Z.cZoneView(false,'broadcast')==='catcher'&&Z.cZoneX(.2,'catcher')===.2&&Z.cZoneX(-.3,'pitcher')===1.3,'2D 화면은 포수 시점, 몸에 맞는 공도 같은 쪽으로 뒤집힘');
+  ok(Z.cPitchLocationText({x:.1,y:.5,res:'볼'},'catcher').startsWith('왼쪽')&&Z.cPitchLocationText({x:.1,y:.5,res:'볼'},'pitcher').startsWith('오른쪽'),'코스 글도 그림과 같은 쪽');
+  const cf=Z.cPitchSoundCue('파울'),cw=Z.cPitchSoundCue('헛스윙');
+  ok(cf==='foul'&&cw==='whiff'&&cf!==cw&&Z.cPitchSoundCue('헛스윙 삼진')==='whiff'&&Z.cPitchSoundCue('스트라이크')==='mitt'&&Z.cPitchSoundCue('타격')==='','파울·헛스윙 소리 이름이 다름 '+cf+'/'+cw);
+  ok(Z.cPitchSwingTag('파울')==='foul'&&Z.cPitchSwingTag('헛스윙')==='whiff'&&Z.cPitchSwingTag('볼')==='','투구 점 표시');
+  const snd=rd('src/ui/matches/20_art_sound.js'),cast=rd('src/ui/matches/21_cast.js');
+  ok(snd.includes('SND.buf.whiff=')&&snd.includes("k==='foul'")&&snd.includes('function sndOn(){ return sndPref()'),'헛스윙 소리·파울 소리가 있고 소리 켬/끔 설정을 따름');
+  ok(cast.includes('cPitchSoundCue(q.res)')&&cast.includes("sfx('foul'")&&cast.includes("sfx('whiff'"),'중계가 투구 결과로 소리를 고름');
+  const fen=rd('src/scene3d/fence.mjs');const insideFence=eval('('+fen.slice(fen.indexOf('export function insideFence(')+7)+')');
+  let worst=-1e9,kept=true;for(let i=0;i<2000;i++){const a=(i*37%91-45)*Math.PI/180,r=40+(i*53%110),wall=95+(i*17%30),x=r*Math.sin(a),z=r*Math.cos(a),[X,Zz]=insideFence(x,z,wall,1.2),R=Math.hypot(X,Zz);worst=Math.max(worst,R-(wall-1.2));if(r<=wall-1.2&&(X!==x||Zz!==z))kept=false;}
+  ok(worst<=1e-9&&kept,'펜스 반지름을 넘는 공 자리 없음(최대 '+worst.toFixed(4)+'), 안쪽 자리는 그대로');
+  const sc=rd('src/scene3d/scene.mjs'),act=rd('src/ui/matches/25_scene_actions.js');
+  ok(sc.includes('to:keepIn(point(to,.08))')&&sc.includes("if(result&&result!=='HR')keepIn(b)")&&sc.includes('.test(key))keepIn(to,'),'3D: 구르는 공·안타 낙구·야수 이동이 펜스 안');
+  ok(act.includes('chase2=Match3D.inPark(chase2,2)')&&act.includes("if(!isHR&&!outPlay&&!wallHit&&typeof Match3D.inPark==='function')spot=Match3D.inPark(spot)"),'펜스 따라 더 구르는 공·안타 자리가 펜스 안');
+  const R0=eval('(()=>{const CBS=[[68,73],[50,56],[32,73]],CFP={P:[50,72]};'+__w1202Src('src/ui/matches/25_scene_actions.js',['cRecoveryDest'])+'return cRecoveryDest;})()');
+  const bl=['b','r1','r2'],ft=['b','r1','r3']; /* after an error the bases are full in both reports */
+  for(const sp of [[56,64],[60,62],[54,60]]){const d=R0('2B',sp,bl);ok(!d||d.pos!=='3B','만루 2루수 실책 뒤 3루로 던지지 않음 '+JSON.stringify(d));}
+  for(const sp of [[47,74],[52,76],[44,72]]){const d=R0('SS',sp,ft),e=R0('2B',sp,ft),p=R0('P',[50,78],ft);ok([d,e,p].every(x=>!x||x.pos!=='3B'),'1·3루 느린 땅볼 실책 뒤 3루로 던지지 않음 '+JSON.stringify([d,e,p]));}
+  ok(R0('LF',[30,30],bl).pos==='SS'&&R0('RF',[70,30],bl).pos==='2B','외야수는 중계 선수에게'); ok(R0('2B',[58,60],bl).pos==='P'&&R0('P',[50,76],bl)===null&&R0('SS',[51,70],ft)===null,'내야수는 투수에게, 마운드 가까이면 그대로 쥠');
+  const k={rp:[8,31],pos:'2B',t:'GB',arm:30,res:'OUT'},L={pos:'2B',k,t:'GB'},fsx={cur:null,gpPosition:null,lineup:[]};
+  const plan=fdFieldPlay(fsx,{id:1},L,'OUT',false,false,false,[],[],3,true,[1,2,3]);
+  ok(plan&&plan.first&&plan.first.to==='1B'&&!plan.extra,'2사 만루 2루수 땅볼: 1루 포스로 아웃 '+JSON.stringify(plan));
+  ok(fdExtraOut([{id:2,from:1,to:2,result:'out'},{id:3,from:3,to:3,result:'safe'}],'SS',{to:'1B'},null)===null,'1·3루 2루 포스 아웃이면 3루 송구 없음');
+  ok(__rngCalls()===rc,'본 난수 그대로');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
