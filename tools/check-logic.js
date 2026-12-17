@@ -43389,6 +43389,31 @@ T('[12-17 2차 드래프트] 트레이드 잠금 선수가 둘이면 각자 자�
   p.expSd={t:A,y:sponSeason()}; q.sd2={y:G.year,rd:2,from:G.user,to:A,fee:300,need:30,reg:0}; ok(sdLock(p)&&sdLock(q),'준비 실패: 잠금');
   for(const ids of [[p.id,q.id],[q.id,p.id]]){ const m=sdLockMsg(ids); ok(m.includes(\`\${p.name}: \${sdLockWhy(p)}\`)&&m.includes(\`\${q.name}: \${sdLockWhy(q)}\`),'선수별 이유가 아님: '+m); ok(/특별지명/.test(m)&&/2라운드/.test(m),'두 이유가 모두 보이지 않음: '+m); }
   const r=domestic(A).find(x=>!x.foreign&&x!==p&&x!==q&&!x.sd2&&!x.expSd); r.expSd={t:A,y:sponSeason()}; const m3=sdLockMsg([p.id,r.id]); ok(m3===\`\${p.name}, \${r.name}: \${sdLockWhy(p)}\`,'같은 이유는 한 번에 묶음: '+m3); });
+T('[12-17 FA 보상] 다른 구단 A등급 미계약 FA 결재는 연봉과 보상금을 실제 계약에서 나가는 금액과 같게 따로 보여 준다',()=>{const {tid,ai,p}=FA1217sign();p.faLeft={from:ai,g:'A',prev:500,d0:G.day,ask0:100};worldReset();
+  const T=freeTerms(p,tid);ok(T.comp===1500&&T.from===ai&&T.g==='A','준비 실패: 보상금 '+JSON.stringify(T));const why=freeWhy(p,tid);ok(!why,'준비 실패: 계약 불가 '+why);
+  const H=DF1057guard(),doc=H.GUARD.signFree(p.id);ok(doc,'결재가 열리지 않음');const L=(doc&&doc.lines)||[];
+  ok(L.some(s=>s==='1년 · 연 '+money(T.sal)),'결재 연봉 줄 '+JSON.stringify(L));ok(L.some(s=>/^보상금:/.test(s)&&s.includes(money(T.comp))&&s.includes(tshort(ai))),'결재에 보상금 줄 없음 '+JSON.stringify(L));
+  const sp0=(G.spend&&G.spend.comp)||0,c0=team(ai).cash;H.UI.cfm={k:'signFree',v:String(p.id),doc};H.A.cfmOk();
+  ok(p.team===tid&&p.sal===T.sal,'실제 연봉이 결재와 다름 '+p.sal+'/'+T.sal);ok(((G.spend&&G.spend.comp)||0)-sp0===T.comp&&team(ai).cash-c0===T.comp,'실제 보상금이 결재와 다름 '+(((G.spend&&G.spend.comp)||0)-sp0));});
+T('[12-17 FA 보상] 원소속 구단 미계약 FA 결재는 실제 계약과 같은 할인 연봉을 보이고 보상금 줄이 없다',()=>{const {tid,p}=FA1217sign();p.faLeft={from:tid,g:'B',prev:3000,d0:G.day,ask0:5000};worldReset();
+  const home=freeAsk(p,tid);ok(home<freeAsk(p),'준비 실패: 원구단 할인 없음 '+home+'/'+freeAsk(p));const why=freeWhy(p,tid);ok(!why,'준비 실패: 계약 불가 '+why);
+  const H=DF1057guard(),doc=H.GUARD.signFree(p.id);ok(doc,'결재가 열리지 않음');const L=(doc&&doc.lines)||[];ok(L.some(s=>s==='1년 · 연 '+money(home)),'결재가 할인 전 연봉 '+JSON.stringify(L));ok(!L.some(s=>/보상금/.test(s)),'원구단인데 보상금 줄');
+  H.UI.cfm={k:'signFree',v:String(p.id),doc};H.A.cfmOk();ok(p.team===tid&&p.sal===home,'실제 연봉이 결재와 다름 '+p.sal+'/'+home);});
+T('[12-17 FA 보상] 시장 마감 뒤 미계약 FA 현금 보상도 FA 보상 기록에 남고 AI끼리는 남기지 않는다',()=>{const {tid,ai,p}=FA1217sign();p.faLeft={from:ai,g:'B',prev:400,d0:G.day,ask0:100};worldReset();const n0=(G.comp||[]).length;
+  ok(!signFree(p.id,tid),'준비 실패: 계약 불가');const c=(G.comp||[])[0];ok((G.comp||[]).length===n0+1&&c&&c.left&&c.stage==='done'&&c.pid===p.id&&c.from===ai&&c.to===tid&&c.grade==='B'&&c.cash===800,'보상 기록 없음 '+JSON.stringify(c));
+  const ai2=G.teams.find(t=>t.id!==tid&&t.id!==ai&&!t.indie).id,q=DF1057p(null,{ovr:50,age:28});q.faLeft={from:ai,g:'C',prev:300,d0:G.day,ask0:100};team(ai2).cash=1e6;worldReset();const n1=G.comp.length;freeFaSettle(q,ai2);ok(G.comp.length===n1,'AI끼리 보상이 우리 기록을 차지');});
+T('[12-17 FA 보상] 육성선수 보상 지명은 정식 한도가 아니라 육성 한도로 막는다',()=>{const {c,q}=cpCase();q.sal=MIN_SAL;q.ys=true;delete q.mil;q.mil={done:true};
+  const pool=Object.values(G.players).filter(x=>x.team!=null&&x.team!==c.to&&x.team!==G.user&&!x.ys&&!x.foreign&&!milServing(x)&&!(x.joinY>G.year));let k=0;while(Math.max(rosterN(G.user),rosterProj(G.user))<ROSTER_MAX&&k<pool.length){pool[k++].team=G.user;}worldReset();
+  ok(Math.max(rosterN(G.user),rosterProj(G.user))>=ROSTER_MAX&&ysN(G.user)<YS_MAX,'준비 실패: 정식 '+rosterN(G.user)+' 육성 '+ysN(G.user));
+  let ck=compPickCheck(c,q.id);ok(ck.ok,'정식 정원 때문에 육성선수 지명이 막힘: '+ck.msg);
+  q.ys=false;ck=compPickCheck(c,q.id);ok(!ck.ok&&/정리하거나/.test(ck.msg),'정식 선수는 정식 정원으로 막혀야 함');q.ys=true;
+  const ysPool=Object.values(G.players).filter(x=>x.team!=null&&x.team!==c.to&&x.team!==G.user&&x.ys&&!milServing(x));let j=0;while(ysN(G.user)<YS_MAX&&j<ysPool.length)ysPool[j++].team=G.user;worldReset();
+  ok(ysN(G.user)>=YS_MAX,'준비 실패: 육성 '+ysN(G.user));ck=compPickCheck(c,q.id);ok(!ck.ok&&/육성선수가/.test(ck.msg),'육성 한도가 찼는데 지명 가능 '+ck.msg);
+  for(let i=0;i<j;i++)ysPool[i].team=-1;worldReset();const n0=rosterN(G.user),y0=ysN(G.user);compResolve(c,q.id);ok(q.team===G.user&&q.ys&&rosterN(G.user)===n0&&ysN(G.user)===y0+1,'육성선수 지명 결과 '+q.team+' '+rosterN(G.user)+'/'+n0);});
+T('[12-17 FA 보상] FA 예정자 도움말의 등급별 보상은 규정 상수에서 만든다',()=>{const L=compGradeLines();ok(L.length===Object.keys(COMP).length,'등급 수');
+  for(const [k,g] of Object.entries(COMP)){const s=L.find(x=>x.startsWith(k+'등급'));ok(s&&s.includes('현금 '+Math.round(g.cash*100)+'%')&&(g.prot?s.includes('보호 '+g.prot+'명')&&s.includes('직전 연봉 '+Math.round(g.withP*100)+'%'):!/선수/.test(s)),k+'등급 줄 '+s);}
+  const src=__fnSrc1122('src/ui/contracts/06_fa.js','faUpcomingCard'),i=src.indexOf('data-tip="'),tip=src.slice(i+10,src.indexOf('"',i+10));const txt=new Function('compGradeLines','faRoomTxt','b','return '+String.fromCharCode(96)+tip+String.fromCharCode(96)+';')(compGradeLines,()=>'',null);
+  ok(L.every(s=>txt.includes(s))&&!/200~300/.test(txt),'도움말이 규정과 다름: '+txt);});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
