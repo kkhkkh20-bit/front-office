@@ -43682,6 +43682,7 @@ T('[12-17 모바일 3D] 휴대폰은 화면 배율 1.5·텍스처 512px·그림�
   ok(/slimAssets\\(s\\.assets,q\\.tex\\)/.test(s)&&/rawModels=null; \\/\\* parsed/.test(s)&&/dropInks\\(a\\);\\}/.test(s)&&/s\\.inkUse\\?\\.add\\(tex\\)/.test(B.art)&&/const k=s\\.quality\\?\\.ink\\|\\|1/.test(B.art),'텍스처 축소·원본 버퍼 해제·유니폼 시트 해제');
   ok(!/\\bG\\./.test(s.replace(/\\/\\*[\\s\\S]*?\\*\\//g,'')),'3D 중계는 게임 상태(G)를 읽거나 바꾸지 않음');
 });
+T('[12-17 입부 바로가기] 1월 2일 입부 테스트 메일에 영입 화면 버튼이 붙는다. 주 난수 없음',()=>{ fresh(); schList(); resignGM(); const n=hsDirOpenings()[0]; ok(hsDirTake(n)==='','부임'); const Y=G.year, r0=__rngCalls(); G.day=dnum(Y,1,2); hsfDaily(dobj(G.day)); const m=G.mail.find(x=>x.subj.includes('입부 테스트')); ok(m&&(m.acts||[]).some(a=>a.a==='hsdGo'&&a.v==='rec'),'메일 버튼 '+JSON.stringify(m&&m.acts)); ok(__rngCalls()===r0,'주 난수'); });
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
