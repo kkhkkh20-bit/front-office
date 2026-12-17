@@ -44689,6 +44689,36 @@ T('[12-17 해외 QC] 복귀 역제안 수락은 보이는 금액 그대로, 포�
   fresh(); r40Week(); G.day=KD(6,10); const e=r40People().find(x=>x.lg==='AAA'&&!r40Free(x)&&x.a<=28&&!(x.m>=150)&&x.t!=='s'); ok(e,'준비 선수'); r40Release(e,'시험'); e.rel.d=G.day-30;
   G.players[e.i]={id:e.i,name:e.n,team:null,ovRecruit:{lg:e.lg,c:e.c,d:G.day,mode:'fa',ct:'{}'}}; let wk=0; while(e.rel&&wk<40){ G.day+=7; wk++; r40SignFree([e]); }
   ok(!e.rel&&e.ct.mi===1,'문의 사본이 있어도 마이너 계약 '+wk+'주'); delete G.players[e.i]; });
+const TWR1217=(tid,o)=>{ o=o||{}; const d=depth(tid), p=d.sp.filter(q=>!q.foreign).pop(); ok(!!p,'준비 실패: 국내 선발 없음'); TW1127(p,{m:o.m||'two',v:78,pot:80}); p.tw.r.vit=70; p.age=o.age??27; p.fat=0; p.injOut=0; return p; };
+const TWR1217back=(p,tid,how,from)=>{ ovsLeave(p,'NPB','테스트 구단',1,100,how,0); const a=G.abroad.find(x=>x.id===p.id); ok(a&&!G.players[p.id],'준비 실패: 해외 진출 안 됨');
+  twDaily(); ok(!(G.twIds||[]).includes(p.id),'준비 실패: 해외에 있는 동안 이도류 명단에 남음(옛 동작 재현 실패)');
+  a.y=G.year-1; a.y1=G.year; if(from!==undefined)a.from=from; abroadYear();
+  const q=G.players[p.id]; ok(q&&a.back,'준비 실패: 복귀 안 함 '+how+' '+JSON.stringify({back:a.back,lg:a.lg,yrs:a.yrs,end:a.end,mv:a.mv,q:!!q})); return q; };
+const TWR1217dh=(q,tid,msg)=>{ /* signed (FA / draft): put him on the club, in the rotation, rested, and not starting today */
+  if(q.retAsk)ovsBackClose(q,''); delete q.retAsk; delete q.retFrom; delete q.ovsWait; q.prospect=false; q.team=tid; q.e1=true; q.fat=0; q.injOut=0; q.mil=q.mil&&q.mil.done?q.mil:null; q.lastStart=G.day-3; q.lastApp=G.day-3;
+  const d=depth(tid); ok(d.sp.includes(q)||d.pen.includes(q),'준비 실패: 투수진에 없음 '+msg); ok(twIs(q)&&posLabel(q).includes('이도류'),'꼬리표 '+msg);
+  ok((twDHCands(tid,d)||[]).includes(q),'지명타자 후보에서 빠짐 '+msg);
+  let used=false; for(let k=0;k<3&&!used;k++){ const s=gameSide(tid,G.day,null); if(s.sp===q){ q.lastStart=G.day-3; continue; } used=!!(s.twB&&s.twB.id===q.id&&s.posOf[q.id]==='DH'); break; }
+  ok(used,'선발하지 않는 날 지명타자로 안 나옴 '+msg); };
+T('[12-17 이도류 복귀] 포스팅·해외 FA로 나갔다 돌아온 이도류는 이도류 명단에 다시 올라 선발하지 않는 날 지명타자로 나온다 · 꼬리표와 같은 기준 · 우리·AI 같음',()=>{ fresh(); simTo(()=>period()==='season'&&G.day>=G.cal.open+6); G.aiTruth=1;
+  const ai=G.teams.find(t=>t.id!==G.user).id;
+  for(const [tid,how] of [[G.user,'포스팅'],[ai,'해외 FA']]){ const p=TWR1217(tid,{age:27}), tw0=JSON.stringify(p.tw.r), o0=ovr(p); setOvr(p,40); /* 해외에서 자리를 못 잡아(2군) 계약이 끝나면 돌아온다(ovsBackRoll), NPB→MLB 이동 없음 */
+    const q=TWR1217back(p,tid,how); ok((G.twIds||[]).includes(q.id),'복귀했는데 이도류 명단에 없음 '+how); ok(q.tw.m==='two'&&JSON.stringify(q.tw.r)===tw0,'복귀가 진로·반대쪽 능력을 바꿈 '+how);
+    setOvr(q,o0); TWR1217dh(q,tid,how); }
+  for(const p of Object.values(G.players))if(p.team!=null&&twIs(p))ok((G.twIds||[]).includes(p.id),'이도류 꼬리표인데 명단에 없음 '+p.name); });
+T('[12-17 이도류 복귀] 아마추어 때 해외로 직행했다 돌아와 드래프트로 입단한 투타겸업 선수도 진로를 정하고, 이도류면 지명타자로 나온다(우리·AI 같음)',()=>{ fresh(); simTo(()=>period()==='season'&&G.day>=G.cal.open+6); G.aiTruth=1;
+  const ai=G.teams.find(t=>t.id!==G.user).id;
+  for(const tid of [ai,G.user]){ const p=TWR1217(tid,{m:'am',age:20}); const q=TWR1217back(p,tid,'고교 직행',null); ok(q.team==null&&q.ovsWait,'준비 실패: 2년 유예 복귀가 아님'); ok((G.twIds||[]).includes(q.id),'귀국했는데 명단에 없음');
+    q.team=tid; q.prospect=false; delete q.ovsWait; twDaily(); ok(q.tw.m!=='am','입단 뒤 진로를 정하지 않음 '+q.tw.m); if(q.tw.m==='pend')twPick(q.id,'two',true); else if(q.tw.m!=='two')cvSet(q,'two','t1217');
+    ok(twIs(q),'준비 실패: 이도류 아님'); TWR1217dh(q,tid,'드래프트 '+tid); } });
+T('[12-17 이도류 복귀] 옛 저장: 해외 복귀로 명단에서 빠진 이도류는 불러올 때 명단에 다시 오르고(멱등·주 난수 없음), 진로·능력은 그대로, 오래 한쪽만 한 선수는 다시 넣지 않는다',()=>{ fresh(); simTo(()=>period()==='season'&&G.day>=G.cal.open+6); G.aiTruth=1;
+  const ai=G.teams.find(t=>t.id!==G.user).id, A=TWR1217(G.user), B=TWR1217(ai), C=playersOf(ai).find(q=>!q.isP&&!q.foreign&&q!==B);
+  TW1127(C,{m:'one',v:25,pot:26}); C.age=30; G.twIds=G.twIds.filter(id=>id!==A.id&&id!==B.id&&id!==C.id);
+  ok(!(twDHCands(G.user,depth(G.user))||[]).includes(A),'준비 실패: 망가진 저장 재현 안 됨');
+  const tw0=JSON.stringify([A.tw,B.tw,C.tw]), c0=__rngCalls(); migrateDraft(); ok(__rngCalls()===c0,'불러오기 수리가 주 난수를 씀');
+  ok(G.twIds.includes(A.id)&&G.twIds.includes(B.id),'이도류가 명단에 돌아오지 않음'); ok(!G.twIds.includes(C.id),'오래 한쪽만 한 선수를 다시 넣음'); ok(JSON.stringify([A.tw,B.tw,C.tw])===tw0,'수리가 진로·능력을 바꿈');
+  const j=JSON.stringify(G.twIds); ok(twIdsFix()===0&&JSON.stringify(G.twIds)===j,'두 번째 수리에서 바뀜');
+  TWR1217dh(A,G.user,'옛 저장 우리'); TWR1217dh(B,ai,'옛 저장 AI'); });
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
