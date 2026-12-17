@@ -45,7 +45,7 @@ function sqbSugItems(p){ const it=(k,l)=>{ const why=sqSuggestWhy(p,k); return w
 function sqbSugMenu(p){ return `<details class="pfc-menu sqb-menu" data-k="sqSugM"${UI.open&&UI.open.sqSugM?' open':''}><summary>출전 계획 목표 제안</summary><ul>${sqbSugItems(p)}</ul></details>`; }
 function sqbPlan(p,I){ const tab=UI.sqPlan==='long'?'long':'short', m=G.mgr[p.team]; const M=p.sqMt0;
   const mt=M?`${dmd(M.d)} · ${M.r==='ok'?'역할을 받아들임':M.r==='chg'?'감독이 출전을 늘리기로 함':'불만이 남음'}`:'없음';
-  const ends=p.foreign?ctSeason():p.faC?ctSeason()+Math.max(1,p.yrs)-1:ctSeason(); const nx=sqAutoK(p);
+  const ends=p.foreign?ctSeason():p.faC?ctLastSeason(p):ctSeason(); const nx=sqAutoK(p);
   const body=tab==='short'?sqbKv([['출전 기대 · 최근',`${I.exp}% · ${I.share==null?'-':I.share+'%'}`],['출전 시간 만족도',`<span class="${I.sat.c}">${esc(I.sat.l)}</span>`],['감독 면담',esc(mt)],p.promise&&p.promise.until>=G.day?['단장 약속',`출전 늘리기 · ${dmd(p.promise.until)}까지`]:null,sqMgOn(p)?['감독 구상',`${p.sqMg.k==='up'?'출전 늘리기':'쉬어 가기'} · ${dmd(p.sqMg.until)}까지`]:null,m?['감독 선수 관리',`${esc(m.name)} · ${sqMML(sqMM(m))}`]:null])
     :sqbKv([['계약 만료',`${ends}시즌`],['지금 순위로 본 위상',nx?SQ_L[nx]:'-'],['미래 위상',I.fl?esc(I.fl):'지금 위상 유지 예상'],['다음 시즌',`개막 첫 주에 위상 재산정${I.fix?` · 계약 약속(${SQ_L[p.sqFix.k]})은 ${p.sqFix.until}시즌까지`:''}`]]);
   return `<div class="seg sqb-pt"><button data-a="sqPlan" data-v="short" class="${tab==='short'?'on':''}">단기 계획</button><button data-a="sqPlan" data-v="long" class="${tab==='long'?'on':''}">장기 계획</button></div>${body}`; }

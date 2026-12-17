@@ -46,7 +46,7 @@ function offPrepCard(){ if(!offPrepOn())return ''; const R=offPrepRows(); if(!R.
     <p class="small muted opz-f">스폰서 계약이 끝나면 다음 시즌 기본 수입이 그만큼 줄어듭니다. 재계약·신규 계약은 스폰서 화면에서 받습니다.</p></section>`; }
 
 /* 선수 시트 계약 금액: 그 시즌 현금 지출 · 보장 총액 · 연평균(상한 반영)을 한 줄씩 */
-function ctMoneyKv(p){ const o=ctOn(p)&&p.opt&&p.opt.until>=ctSeason()?p.opt:null,op=o?`<dt>옵션</dt><dd class="ctm-dd">최대${p.foreign&&optFrac(p)<1?'':' 연'} ${money(o.a)} · ${esc(optLabel(p))}${o.from!=null?' · '+o.from+(o.until!==o.from?'~'+o.until:'')+'시즌':''}</dd>`:''; const m=ctMoney(p); if(!m)return op; return `<dt>${m.sy}시즌 현금 지출</dt><dd class="ctm-dd">${money(m.cash)}${m.bNow?`<i>계약금 ${money(m.bNow)} 포함</i>`:''}</dd><dt>보장 총액</dt><dd class="ctm-dd">${money(m.tot)}<i>${m.yrs}년${m.bTot?` · 계약금 ${money(m.bTot)}`:''}${m.add?` · 구단 옵션 실행 +${m.add.y}년(연 ${money(m.add.a)})`:''}</i></dd><dt>연평균(상한 반영)</dt><dd class="ctm-dd">${money(m.avg)}</dd>${op}`; }
+function ctMoneyKv(p){ const o=ctOn(p)&&p.opt&&p.opt.until>=ctSeason()?p.opt:null,op=o?`<dt>옵션</dt><dd class="ctm-dd">최대${p.foreign&&optFrac(p)<1?'':' 연'} ${money(o.a)} · ${esc(optLabel(p))}${o.from!=null?' · '+o.from+(o.until!==o.from?'~'+o.until:'')+'시즌':''}</dd>`:''; const m=ctMoney(p); if(!m)return op; return `<dt>${m.sy}시즌 현금 지출</dt><dd class="ctm-dd">${money(m.cash)}${m.bNow?`<i>계약금 ${money(m.bNow)} 포함</i>`:''}${m.pf<1?'<i>군 복무 기간 연봉 제외</i>':''}</dd><dt>보장 총액</dt><dd class="ctm-dd">${money(m.tot)}<i>${m.yrs}년${m.bTot?` · 계약금 ${money(m.bTot)}`:''}${m.add?` · 구단 옵션 실행 +${m.add.y}년(연 ${money(m.add.a)})`:''}</i></dd><dt>연평균(상한 반영)</dt><dd class="ctm-dd">${money(m.avg)}</dd>${op}`; }
 
 /* ---------- 시즌 회고 메일: 선수별 후속 조치(유지 · 재계약 검토 · 대체 후보 찾기) ---------- */
 function rvExt(p,y){ if(canExtend(p))return {a:'ngtOpen',v:'ext:'+p.id};

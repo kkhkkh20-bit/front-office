@@ -21,7 +21,7 @@ function hrdDuel(a,b,y,r){ const x=hrdBat(a.p,y,r,a.hr), z=hrdBat(b.p,y,r,b.hr);
   while(!w&&so<5){ so++; const i=hrdSwings(a.p,y,r+'s'+so,a.hr), j=hrdSwings(b.p,y,r+'s'+so,b.hr); sa+=i; sb+=j; if(i!==j)w=i>j?a:b; }
   if(!w)w=x[1]!==z[1]?(x[1]>z[1]?a:b):(a.seed<b.seed?a:b);
   return {w,row:[a.p.id,x[0],x[1],b.p.id,z[0],z[1],w.p.id,so,sa,sb]}; }
-function hrdRun(A){ const y=A.y, P=hrdPick(A); if(P.length<2)return null; const S=P.map((p,i)=>({p,hr:hrdSeasonHr(p,y),seed:i+1}));
+function hrdRun(A,d=G.day){ const y=A.y, P=hrdPick(A,d); if(P.length<2)return null; const S=P.map((p,i)=>({p,hr:hrdSeasonHr(p,y),seed:i+1}));
   let cur=(P.length===8?[0,7,3,4,1,6,2,5]:P.length===4?[0,3,1,2]:[0,1]).map(i=>S[i]); const rd=[], cnt={}, far={};
   for(let r=1;cur.length>1;r++){ const next=[], row=[]; for(let i=0;i<cur.length;i+=2){ const D=hrdDuel(cur[i],cur[i+1],y,r); row.push(D.row); next.push(D.w); for(const [id,n,m] of [[D.row[0],D.row[1],D.row[2]],[D.row[3],D.row[4],D.row[5]]]){ (cnt[id]=cnt[id]||[])[r-1]=n; far[id]=Math.max(far[id]||0,m); } } rd.push(row); cur=next; }
   const R0=rd.length, at=(id,i)=>{ const c=cnt[id]||[]; return c[i]??null; };
@@ -31,7 +31,9 @@ function hrdRun(A){ const y=A.y, P=hrdPick(A); if(P.length<2)return null; const 
 function hrdNewsBody(H){ const nm=id=>{ const x=H.L.find(x=>x[0]===id); return x?`${x[1]}(${tshort(x[2])})`:''; }, w=H.L.find(x=>x[0]===H.w);
   if(H.v!==2)return `${tshort(w[2])} ${w[1]}이(가) 결승에서 ${w[4]}개를 넘겨 홈런 더비 정상에 올랐습니다.\n${H.L.map(x=>`${x[1]}(${tshort(x[2])}) 예선 ${x[3]}개${x[4]!=null?` · 결승 ${x[4]}개`:''}`).join('\n')}`;
   const f=H.rd[H.rd.length-1][0], wa=f[6]===f[0], mine=wa?f[1]:f[4], other=wa?f[4]:f[1], opp=wa?f[3]:f[0];
-  return `${nm(H.w)}이(가) 결승에서 ${mine}개를 넘겨 ${nm(opp)}(${other}개)를 꺾고 홈런 더비 정상에 올랐습니다.${H.far?`\n최장 비거리 ${H.far[1]}m · ${nm(H.far[0])}`:''}\n참가: ${H.L.map(x=>`${x[1]}(${x[6]}홈런)`).join(', ')}`; }
+  const so=f[7]>0?[wa?f[8]:f[9],wa?f[9]:f[8]]:null; /* QC 12-18: a tied final is decided by the stored swing-off (then the longest ball) */
+  const how=so?`결승 ${mine}-${other}, 스윙오프 ${so[0]}-${so[1]}${so[0]===so[1]?'에서도 비긴 뒤 최장 비거리로':'로'} ${nm(opp)}를 꺾고`:mine===other?`결승 ${mine}-${other}에서 최장 비거리로 ${nm(opp)}를 꺾고`:`결승에서 ${mine}개를 넘겨 ${nm(opp)}(${other}개)를 꺾고`;
+  return `${nm(H.w)}이(가) ${how} 홈런 더비 정상에 올랐습니다.${H.far?`\n최장 비거리 ${H.far[1]}m · ${nm(H.far[0])}`:''}\n참가: ${H.L.map(x=>`${x[1]}(${x[6]}홈런)`).join(', ')}`; }
 /* winner's award line (shown on the player card awards list); same rule for every club */
 function hrdAward(A){ const H=A&&A.hrd, p=H&&G.players[H.w]; if(!p)return; const lab=`${A.y} 홈런 더비 우승`; if(!(p.aw||[]).includes(lab))addAward(p,lab); }
 /* all-star game as a broadcastable record: gSeq untouched, no bench-clearing incidents, season lines (not game-adjusted) as pre */

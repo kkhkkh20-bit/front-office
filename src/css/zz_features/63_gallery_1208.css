@@ -13,6 +13,8 @@
 .gal-tabs>button.on{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:800}
 .gal-tabs>button>i{font-style:normal;margin-left:5px;font-size:var(--ui-caption,11px);opacity:.75}
 .gal-heads{margin:0}.gal-heads button{height:24px;padding:0 8px;font-size:var(--ui-caption,12px)}
+/* owner 12-17: 오늘의 이슈 chips (list filter) */
+.gal-iss{margin:0;align-items:center;flex-wrap:wrap;overflow:visible}.gal-iss>.eyebrow{flex:none;margin-right:2px}.gal-iss button{height:24px;max-width:100%;padding:0 8px;font-size:var(--ui-caption,12px);overflow:hidden;text-overflow:ellipsis}.gal-iss button>i{font-style:normal;margin-left:3px;opacity:.75}
 .gal-list{width:100%;border-collapse:collapse;table-layout:fixed;font-size:var(--ui-body,13px)}
 .gal-list thead th{position:sticky;top:0;z-index:1;background:var(--panel);border-bottom:1px solid var(--line2);padding:5px 6px;font-weight:700;color:var(--muted);font-size:var(--ui-caption,11px);text-align:left}
 .gal-list th:nth-child(1){width:64px}.gal-list th:nth-child(3){width:128px}.gal-list th:nth-child(4){width:62px}.gal-list th:nth-child(5){width:56px}.gal-list th:nth-child(6){width:44px}
@@ -42,7 +44,7 @@
 .gal-gnk{font-style:normal;margin-left:3px;padding:0 4px;border-radius:3px;background:color-mix(in srgb,var(--acc) 16%,transparent);color:var(--acc);font-size:10px;font-weight:700}
 .gal-empty{padding:18px 8px;color:var(--muted);line-height:1.6}
 /* phones: compact cards, no horizontal overflow */
-.gal-m .gal-sw,.gal-m .gal-tabs,.gal-m .gal-heads{margin-bottom:6px}
+.gal-m .gal-sw,.gal-m .gal-tabs,.gal-m .gal-heads,.gal-m .gal-iss{margin-bottom:6px}
 .gal-cards{display:flex;flex-direction:column;min-width:0}
 .gal-card{display:flex;flex-direction:column;gap:2px;width:100%;min-width:0;padding:8px 4px;border:0;border-bottom:1px solid var(--line);background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
 .gal-card.on{background:color-mix(in srgb,var(--acc) 12%,transparent)}.gal-card.me{box-shadow:inset 3px 0 0 var(--team-hi,var(--acc))}
@@ -91,7 +93,7 @@
 .gal-m .gal-open .gal-post{scroll-margin-top:var(--h-touch)}
 .gal-m .gal-open,.gal-post{min-width:0}
 .gal-post .gal-gnk,.gal-post .gal-inn,.gal-x .gal-c,.gal-m .gal-c{font-size:var(--fs-ctl);border-radius:var(--r-sm)}
-.gal-m .gal-pg>button,.gal-m .gal-heads button,.hub-m .fan-news-actions button{min-height:var(--h-touch)}
+.gal-m .gal-pg>button,.gal-m .gal-heads button,.gal-m .gal-iss button,.hub-m .fan-news-actions button{min-height:var(--h-touch)}
 .gal-list .gal-title{display:block;width:100%;padding:0;border:0;text-align:left;color:inherit;background:transparent;white-space:normal;cursor:pointer;font:inherit;line-height:1.45;overflow-wrap:anywhere}
 .gal-list tbody tr.on,.gal-card.on{outline:2px solid var(--go);outline-offset:-2px;background:var(--fr-open)}
 .gal-list tr.on .gal-tt,.gal-card.on .gal-tt{font-weight:700;text-decoration:underline;text-underline-offset:3px}

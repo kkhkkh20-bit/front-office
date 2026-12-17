@@ -201,7 +201,7 @@ function galDisputePosts(before=Infinity){
         replies:[[first?'이 글에 반박 들어왔는데 읽어 봄?':'아까 글쓴이도 여기 왔음?',first?'읽고 오는 길임. 글은 안 쓰고 댓글만 달 거야':'방금 저 위에 댓글 달았잖아','닉네임 똑바로 보고 와 나다'],
           GAL_SIDELINES[(d+(first?0:3))%GAL_SIDELINES.length]]});
     };
-    rows.push(post(k,a,b,w,visitor,title,body,x,y,z,true),post(other,b,a,visitor,w,counter,reason,u,v,end,false));
+    rows.push(post(k,a,b,w,visitor,title,body,x,y,z,true),post(other,b,a,visitor,w,counter,`"${title}" 글에 반박. ${reason}`,u,v,end,false));
   }
   return rows;
 }

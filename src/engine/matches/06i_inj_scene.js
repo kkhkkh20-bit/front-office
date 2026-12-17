@@ -35,18 +35,19 @@ function injSceneScan(s,day,live,fielding){ const out=[]; if(!s||!s.injJ)return 
 /* replace a hurt position player from the bench (best glove at his spot; a catcher for a catcher). Returns the new man or null */
 function injSceneField(s,p,C){ const i=s.order.indexOf(p); if(i<0)return null; const pos=s.posOf[p.id]; if(!pos)return null;
   const L=s.bench.filter(q=>q&&!q.isP&&healthy(q)&&!s.order.includes(q)&&!s.out.includes(q)&&(pos!=='C'||isC(q))); if(!L.length)return null;
-  const sc=q=>pos==='DH'?offV(q):defAt(q,pos); const q=L.reduce((a,b)=>sc(b)>sc(a)||(sc(b)===sc(a)&&b.id<a.id)?b:a);
+  let pl=null; if(DFX_GRP[pos]&&dfxOn()){ const D=new Map(); for(const x of L){ const t=dfxPlan(s,p,x,D,3); if(t&&(dfxBetter(t,pl)||(pl&&t.cls===pl.cls&&t.sc===pl.sc&&x.id<pl.q.id)))pl=t; } } /* 12-17 대수비: same group before an emergency glove, fielders may slide (47_mgr_style dfxPlan) */
+  const sc=q=>pos==='DH'?offV(q):defAt(q,pos); const q=pl?pl.q:L.reduce((a,b)=>sc(b)>sc(a)||(sc(b)===sc(a)&&b.id<a.id)?b:a);
   if(!C.isBat&&typeof fdOutsAt==='function')try{ fdOutsAt(s,C.outs); }catch(e){}
-  (s.outI=s.outI||{})[p.id]=i; (s.subIn=s.subIn||{})[q.id]=i; s.order[i]=q; s.posOf[q.id]=pos; s.out.push(p); s.bench.splice(s.bench.indexOf(q),1); s.box.set(q.id,bz()); s.defv=sideDefV(s); sideTraits(s);
+  (s.outI=s.outI||{})[p.id]=i; (s.subIn=s.subIn||{})[q.id]=i; s.order[i]=q; s.posOf[q.id]=pos; s.out.push(p); s.bench.splice(s.bench.indexOf(q),1); s.box.set(q.id,bz()); s.dfxT=pl?dfxSet(s,pl):''; s.defv=sideDefV(s); sideTraits(s);
   const b=C.isBat&&C.base?C.base.indexOf(p):-1;
   if(b>=0){ C.base[b]=q; const ref=C.runnerRefs.get(p.id); if(ref){ ref.id=q.id; C.runnerRefs.set(q.id,ref); C.runnerRefs.delete(p.id); } if(C.resp.has(p.id)){ C.resp.set(q.id,C.resp.get(p.id)); C.resp.delete(p.id); } if(C.ueR.delete(p.id))C.ueR.add(q.id); }
   (s.changes=s.changes||[]).push({at:C.pbp.length,half:C.half,...(b>=0?{runner:[b,p.id,q.id]}:{}),lineup:s.order.map((z,o)=>({id:z.id,n:z.name,o,pos:s.posOf[z.id]}))});
   return q; }
 /* trainer's call and the substitution; one record per injury on the side, one line in the game log */
-function injSceneAct(s,h,C){ const p=G.players[h.id]; const minor=h.k==='contus'||h.k==='liner', pol=fatiguePolicy(s.tid);
+function injSceneAct(s,h,C){ s.dfxT=''; const p=G.players[h.id]; const minor=h.k==='contus'||h.k==='liner', pol=fatiguePolicy(s.tid);
   const stay=minor&&(pol==='minimal'||(pol==='normal'&&Math.abs(C.lead)<4)); let rep=null, later=false; const onField=s.order.includes(p)||s.cur===p;
   if(C.live&&onField&&!stay){ if(s.cur===p){ const b=C.bring(s); if(b==='later')later=true; else if(b)rep=s.cur!==p?s.cur:null; } else rep=injSceneField(s,p,C); }
-  const tail=!C.live||!onField?'트레이너가 상태를 확인했습니다.':later?'트레이너가 나와 상태를 살폈고, 다음 수비 때 투수를 바꿉니다.':rep?`트레이너가 나와 상태를 살핀 뒤 ${rep.name}(으)로 교체합니다.`:stay?'트레이너가 나와 상태를 살폈고, 그대로 경기를 이어 갑니다.':'트레이너가 나와 상태를 살폈지만 바꿀 선수가 없어 그대로 뜁니다.';
+  const tail=!C.live||!onField?'트레이너가 상태를 확인했습니다.':later?'트레이너가 나와 상태를 살폈고, 다음 수비 때 투수를 바꿉니다.':rep?`트레이너가 나와 상태를 살핀 뒤 ${rep.name}(으)로 교체합니다.${s.dfxT?` 수비 위치 조정: ${s.dfxT}.`:''}`:stay?'트레이너가 나와 상태를 살폈고, 그대로 경기를 이어 갑니다.':'트레이너가 나와 상태를 살폈지만 바꿀 선수가 없어 그대로 뜁니다.';
   const t=`${p.name}, ${INJ_SCENE_T[h.kind]}. ${tail}`;
   const rec={id:p.id,tid:s.tid,kind:h.kind,i:h.i,k:h.k,at:Math.max(0,C.pbp.length-1),h:C.half,t,...(rep?{rep:rep.id}:{}),...(stay?{stay:1}:{})}; s.injS.push(rec);
   if(C.ev.length<400)C.ev.push({h:C.half,t:`부상: ${t}`,inj:1}); return rec; }
