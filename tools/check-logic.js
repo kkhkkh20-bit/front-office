@@ -45324,6 +45324,25 @@ T('[12-17 로스터 QC] 3·4·5. 방식 전환: 자동으로 채운 값은 성�
   ok(exlText(keep[con])!==''&&+keep[con]>+first,'고친 기록으로 다시 계산 '+first+' -> '+keep[con]);
   ok(__rngCalls()===rng,'본 난수 그대로');
 });
+T('[12-18 야인 저장] 야인도 설정 › 저장·기기에서 저장 슬롯·다른 기기·고급을 보고 어느 슬롯이든 연다',()=>{
+  const rd=f=>__src1122(f);
+  const lay=rd('src/ui/shell/01_layout.js');
+  ok(lay.includes("if(G.unemp&&UI.tab==='cfg')return unempCfg()"),'야인 설정은 unempCfg로 그린다');
+  let src; try{ src=__w1202Src('src/ui/shell/01_layout.js',['unempCfg']); }catch(e){ src=''; } ok(src,'unempCfg 있음');
+  try{ src=__w1202Src('src/ui/shell/01_layout.js',['unempCfgSub'])+src; }catch(e){}
+  const run=sub=>eval('(function(curSub,subTabs,traitBook,clubBody,foSkinCard,patchCard,slotsCard,deviceCard,saveAdvCard,GAME_VER){'+src+';return unempCfg();})')(
+    ()=>sub,()=>'[TABS]',()=>'[TRAITS]',k=>'[BODY:'+k+']',()=>'[SKIN]',()=>'[PATCH]',()=>'[SLOTS]',()=>'[DEV]',()=>'[ADV]','0.9');
+  const sv=run('save');
+  ok(sv==='[TABS][BODY:setsave]','저장·기기 = 보통 저장 화면(슬롯 | 다른 기기 + 고급) '+sv.slice(0,80));
+  ok(!sv.includes('[SKIN]')&&!sv.includes('[PATCH]'),'저장·기기에 화면 스킨·패치 노트가 앞서지 않음');
+  ok(run('auth')==='[TABS][BODY:setsave]','업무 권한(구단 없음)도 저장 화면');
+  ok(run('info')==='[TABS][BODY:setinfo]'&&run('uld')==='[TABS][BODY:setuld]'&&run('traits')==='[TABS][TRAITS]','정보·래더·특성 도감은 각자 화면');
+  const st=run('set'); ok(st.startsWith('[TABS]')&&st.includes('[SKIN]')&&st.includes('data-v="cfg:save"'),'게임 설정은 화면 표시와 저장·기기 바로 가기');
+  const club=rd('src/ui/finance/35_club.js'); ok(club.includes("if(g==='save')return wrap(col('',slotsCard(false))+col('',")&&club.includes('deviceCard()+saveAdvCard()'),'저장 화면은 슬롯·다른 기기·고급');
+  const fm=rd('src/ui/shell/01b_fm_shell.js'); ok(fm.includes("['home','inbox','league','overseas','me','cfg'].includes(t)"),'PC 틀도 야인에게 설정을 연다');
+  const act=rd('src/ui/actions/40f_actions_fa_misc.js'), i=act.indexOf('async slotLoad('), body=act.slice(i,act.indexOf(String.fromCharCode(10),i));
+  ok(i>0&&!/unemp/.test(body),'슬롯 불러오기는 야인 여부를 보지 않는다');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
