@@ -56,6 +56,15 @@ const edrTxtErr=(v,max,label)=>{ const s=String(v??'').trim(); if(!s)return labe
 function edrNatErr(p,v){ if(!p.foreign)return '국적은 외국인 선수만 넣습니다.'; return edrTxtErr(v,12,'국적'); }
 function edrSchoolErr(p,v,k){ if(p.foreign)return '출신 학교·학력은 국내 선수만 넣습니다.'; if(p.prospect)return '드래프트 후보의 출신 학교·학력은 바꿀 수 없습니다.';
   if(k==='edu')return Object.hasOwn(EDR_EDU,String(v).trim())?'':'학력은 고졸 또는 대졸로 넣어 주세요.'; return String(v).trim()==='없음'?'':edrTxtErr(v,20,'출신 학교'); }
+/* 고향 (cafe 김응삼 12-18): a domestic player's hometown 권역 (AREA key) from roster files, the Excel sheet and the editor. p.area/p.region are
+   what every hometown effect reads (homeTie: FA lean, contract terms, champion and affinity lines, talk; 19c 연고 출신; storylines), so this is
+   a real edit. A player whose display hometown was changed by the cosmetic edit keeps the original in p.home0 for outcomes; a real edit moves
+   home0.a too, so outcomes follow the set value. Blank keeps today's value (areaOf). No RNG; the same rule for every club's players. */
+const EDR_HOME_VALS=()=>AREA_K.join(', ');
+const EDR_HOME_HELP='국내 선수만. 권역 이름 '+AREA_K.join(', ')+' 중 하나. 인천, 경남, 수원, 창원처럼 권역에 속한 지역·도시 이름도 됩니다. 비우면 지금 고향을 그대로 씁니다(게임이 정한 값). 맞지 않는 값은 알림만 남기고 지금 고향을 씁니다.';
+function edrHomeErr(p,v){ if(p.foreign)return '고향은 국내 선수만 넣습니다.'; if(p.prospect)return '드래프트 후보의 고향은 바꿀 수 없습니다.'; return prfAreaKey(v)?'':'고향은 '+EDR_HOME_VALS()+' 중 하나로 넣어 주세요.'; }
+const edrHomeSame=(p,k)=>p.area===k&&p.region===areaDef(k)?.reg&&(!p.home0||p.home0.a===k);
+function edrHomeSet(p,k){ const a=areaDef(k); if(!p||p.foreign||!a||edrHomeSame(p,a.k))return false; p.area=a.k; p.region=a.reg; if(p.home0)p.home0.a=a.k; return true; }
 /* Owner 12-12: fields beyond ratings/contracts. [label, hint (what it changes in the game), min, max] */
 /* 숨은 값 보기 (owner 12-12): editor-only view of the true values. Turning it on marks the save edited (ladder block); off by default; hard mode never shows it. */
 const edrRevealOn=g=>{ g=g===undefined?G:g; return !!(g&&g.cfg&&g.cfg.reveal)&&!edrWhy(g); };
@@ -179,6 +188,7 @@ function edrPlayer(id,P){ const why=edrWhy(); if(why)return {err:why,n:0,txt:''}
   /* validate everything first */
   if(P.nat!=null&&String(P.nat).trim()!==(p.nat||'')){ const e=edrNatErr(p,P.nat); if(e)return bad(e); const v=String(P.nat).trim(); A.push(()=>{ cos.push(`국적 ${p.nat||'없음'}→${v}`); p.nat=v; }); }
   if(P.school!=null&&(String(P.school).trim()==='없음'?'':String(P.school).trim())!==(p.school||'')){ const e=edrSchoolErr(p,P.school,'school'); if(e)return bad(e); const v=String(P.school).trim(); A.push(()=>{ ch.push(`출신 학교 ${p.school||'없음'}→${v}`); if(v==='없음')delete p.school; else p.school=v; }); }
+  if(P.home!=null&&String(P.home).trim()!==''){ const e=edrHomeErr(p,P.home); if(e)return bad(e); const k=prfAreaKey(P.home); if(!edrHomeSame(p,k)){ const o=areaOf(p); A.push(()=>{ if(edrHomeSet(p,k))ch.push(`고향 ${o||'없음'}→${k}`); }); } }
   if(P.edu!=null&&EDR_EDU[String(P.edu).trim()]!==!!p.college){ const e=edrSchoolErr(p,P.edu,'edu'); if(e)return bad(e); const v=String(P.edu).trim(); A.push(()=>{ ch.push(`학력 ${p.college?'대졸':'고졸'}→${v}`); p.college=EDR_EDU[v]; }); }
   /* cafe 12-17: pitcher delivery (display and windup only, so a cosmetic edit) */
   if(P.dl!=null&&String(P.dl).trim()!==""){ const s=String(P.dl).trim(), k=DELIVERY_KEY[s]||(DELIVERY_LABEL[s]?s:null); if(!p.isP)return bad("투구 유형은 투수만 정할 수 있습니다."); if(!k)return bad("투구 유형은 오버핸드·스리쿼터·사이드암·언더핸드 중 하나입니다."); const o=pitchDelivery(p); if(k!==o)A.push(()=>{ p.delivery=k; cos.push(`투구 유형 ${DELIVERY_LABEL[o]}→${DELIVERY_LABEL[k]}`); }); }

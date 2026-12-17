@@ -65,7 +65,7 @@ if(typeof document!=='undefined'){
   addEventListener('resize',()=>{ const el=document.getElementById('edr-menu'); if(el)edrMenuPlace(el); }); }
 /* ---------- player window ---------- */
 const PP_TABS=[['basic','요약'],['abil','능력'],['det','세부'],['pers','성격·멘탈'],['body','몸·부상'],['sty','특성'],['pos','포지션'],['pit','구종'],['tw','겸업'],['ct','계약']]; /* tw (cafe 12-15): a two-way player's other side - ratings, potential and traits */
-const PP_KEYS={basic:p=>['name','age','no','hand','school','edu','nat','team','pop','clrStats'],abil:p=>[...EDT_RK[p.isP?'P':'B'].map(k=>'r.'+k),'pot'],tw:p=>p.tw&&p.tw.r?[...EDT_RK[p.isP?'B':'P'].filter(k=>p.tw.r[k]!=null).map(k=>'twr.'+k),'twpot']:[],det:p=>rt2EdKeys(!!p.isP).filter(k=>rt2Applies(p,k.slice(3))),
+const PP_KEYS={basic:p=>['name','age','no','hand','school','home','edu','nat','team','pop','clrStats'],abil:p=>[...EDT_RK[p.isP?'P':'B'].map(k=>'r.'+k),'pot'],tw:p=>p.tw&&p.tw.r?[...EDT_RK[p.isP?'B':'P'].filter(k=>p.tw.r[k]!=null).map(k=>'twr.'+k),'twpot']:[],det:p=>rt2EdKeys(!!p.isP).filter(k=>rt2Applies(p,k.slice(3))),
   pers:p=>['mor',...(p.foreign?[]:['mlbInterest']),...Object.keys(EDR_PERS).map(k=>'pers.'+k)],body:p=>['injNow','injDays','injClear','inj','fat'],
   pos:p=>p.isP?[]:['pos',...FIELDK.filter(k=>k!==p.pos).map(k=>'px.'+k)],ct:p=>['sal','yrs','multi','copt','svc',...(p.team!=null&&!p.foreign?['leg']:[]),...(G?.rosterSet?.y&&p.team!=null&&!p.foreign?['rsTenure']:[]),'rsy','fEnd','mil','milY']};
 function ppClone(p,pend){ const q={...p,r:{...p.r},pers:{...edrPersOf(p)}};

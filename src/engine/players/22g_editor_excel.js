@@ -14,6 +14,7 @@ const EXL_PLAY=[
   ['foreign','외국인','용병·아시아·빈칸. 기존 선수는 확인용. 새 선수는 소속 구단과 함께 넣으면 외국인 선수로 등록합니다.'],
   ['nat','국적','외국인 선수만. 미국, 도미니카공화국, 일본처럼 12자 이내. 비우면 게임이 정합니다.'],
   ['school','출신 학교','국내 선수만. 20자 이내(예: 별마루고, 은하대). 비우면 그대로, 없음이면 지웁니다.'],
+  ['home','고향',EDR_HOME_HELP], /* cafe 12-18 (김응삼): next to 출신 학교; applied apart from the row (exlPreview), a bad value only leaves a note */
   ['edu','학력','국내 선수만. 고졸 또는 대졸. 비우면 그대로(새 선수는 고졸).'],
   ...Object.entries(EDR_RL).map(([k,l])=>['r.'+k,l,'능력치 원값 20~80. 소수 첫째 자리까지.']),
   ['pot','잠재력','20~80. 넣기를 권장합니다. 비우면 나이·능력치·최근 성적으로 추정합니다(선수마다 조금씩 다름).'],
@@ -433,7 +434,7 @@ const exlBirth=(p,year)=>bdText(p,year).replace(/\./g,'-');
 function exlPlayerCells(p){
   const signed=p.team!=null, foreign=!!p.foreign;
   return {...exlDetailCells(p),id:p.id,name:p.name,team:exlTeamName(p.team),pos:p.pos,hand:p.th&&p.bt?p.th+'투'+p.bt+'타':'',dl:p.isP?DELIVERY_LABEL[pitchDelivery(p)]||'':'',
-    birth:exlBirth(p),photo:exlImageName('p:'+p.id),ht:bodyOf(p).ht,wt:bodyOf(p).wt,no:p.noT===p.team||p.team==null?p.no:'',foreign:p.foreign||'',nat:p.foreign?p.nat||'':'',school:p.foreign?'':p.school||'',edu:p.foreign||p.prospect?'':p.college?'대졸':'고졸',pot:p.pot,twpot:p.tw?.pot,
+    birth:exlBirth(p),photo:exlImageName('p:'+p.id),ht:bodyOf(p).ht,wt:bodyOf(p).wt,no:p.noT===p.team||p.team==null?p.no:'',foreign:p.foreign||'',nat:p.foreign?p.nat||'':'',school:p.foreign?'':p.school||'',home:p.foreign?'':areaOf(p)||'',edu:p.foreign||p.prospect?'':p.college?'대졸':'고졸',pot:p.pot,twpot:p.tw?.pot,
     sal:signed?p.sal:'',yrs:signed&&!foreign?(p.yrs??0):'',multi:signed&&!foreign?(p.faC?'Y':'N'):'',
     svc:foreign?'':p.svc??0,rsy:signed&&foreign?p.rsy??0:'',fEnd:signed&&foreign?edrFEnd(p):'',
     ...Object.fromEntries(Object.keys(EDR_RL).flatMap(k=>[['r.'+k,p.r?.[k]],['twr.'+k,p.tw?.r?.[k]]]))};
@@ -1091,6 +1092,19 @@ function exlPreview(sheets,images=null,options={}){
         const label=`${sheet} ${line}행`;
         // the image cell is cosmetic: it is applied apart from the row edit and never blocks it
         if(img&&Object.hasOwn(values,img.col)){ pic=values[img.col]; values=Object.fromEntries(Object.entries(values).filter(([k])=>k!==img.col)); }
+        // 고향 (cafe 12-18): like the image cell, applied after the row and never blocks it. A value the game does not know leaves a note and keeps today's hometown.
+        let home=null;
+        if(sheet==='선수'&&Object.hasOwn(values,'home')){ home=values.home; values=Object.fromEntries(Object.entries(values).filter(([k])=>k!=='home')); }
+        const putHome=(id,old)=>{
+          const p=G.players[id];
+          if(home==null||!p||home===exlText(old))return [];
+          const e=edrHomeErr(p,home), from=areaOf(p);
+          if(e){ result.notes.push(`${label}(${p.name}): 고향 ‘${home}’ — ${e}${p.foreign?'':' 지금 고향('+(from||'없음')+')을 그대로 씁니다.'}`); return []; }
+          const k=prfAreaKey(home);
+          if(!edrHomeSet(p,k))return [];
+          edrCommit('player',`${p.name}(${p.team!=null?tnick(p.team):'소속 없음'}): 고향 ${from||'없음'}→${k}`,true);
+          return ['고향 '+k];
+        };
         const putPic=(tid,old)=>{
           // same file name: a change only when the attached file differs from the stored picture (review 12-11)
           if(pic==null)return [];
@@ -1105,7 +1119,7 @@ function exlPreview(sheets,images=null,options={}){
           seen.add(key);
           const r=create(values);
           if(r.err)result.errors.push(`${label}: ${r.err}`);
-          else result.rows.push({label,name:r.p.name,isNew:true,changes:[...r.changes,...putPic(r.p.id,'')],clamped:r.clamped});
+          else result.rows.push({label,name:r.p.name,isNew:true,changes:[...r.changes,...putHome(r.p.id,''),...putPic(r.p.id,'')],clamped:r.clamped});
           continue;
         }
         if(id==null||!read(id)){result.errors.push(`${label}: 일치하는 대상을 찾을 수 없습니다.`);continue;}
@@ -1114,7 +1128,7 @@ function exlPreview(sheets,images=null,options={}){
         const old=read(id);
         const rowChanged=Object.entries(values).some(([k,v])=>exlText(old[k])!==v);
         const picSame=pic==null||(exlText(old[img.col])===pic&&(EXL_IMAGE_OFF.includes(pic)||!exlImageGet(pic,images)||exlImageGet(pic,images)===exlImageSrc(img.key(id))));
-        if(!rowChanged&&picSame)continue;
+        if(!rowChanged&&picSame&&(home==null||home===exlText(old.home)))continue;
         if(rowChanged){
           const checkpoint=rollback(values,old)?structuredClone(G):null;
           const err=edit(id,values,old);
@@ -1124,6 +1138,7 @@ function exlPreview(sheets,images=null,options={}){
             continue;
           }
         }
+        putHome(id,old.home);
         const picChanges=putPic(id,old[img?.col]);
         const diff=exlChanges(cols,old,read(id),values);
         // a new picture under the same exported file name is still a change
@@ -1264,6 +1279,7 @@ function exlBulkValueErr(p,k,v){
   if(k==='leg')return p.team==null||p.foreign?'레전드는 구단 소속 국내 선수만 정할 수 있습니다.':/^[YN]$/i.test(v)?'':'Y 또는 N으로 넣어 주세요.';
   if(k==='hand'&&!/^[우좌]투[우좌양]타$/.test(v))return '우투우타, 좌투좌타처럼 넣어 주세요(투: 우·좌, 타: 우·좌·양).';
   if(k==='edu'&&!Object.hasOwn(EDR_EDU,v))return '고졸 또는 대졸로 넣어 주세요.';
+  if(k==='home')return edrHomeErr(p,v);
   if(k==='pos'&&!p.isP&&!EDR_POS.some(x=>x===v.toUpperCase()||POSK[x]===v))return 'C, 1B, 2B, 3B, SS, LF, CF, RF, DH 중 하나로 넣어 주세요.';
   if(k==='name')return cosmNameClean(v)===v?cosmNameErr(v):'이름에 쓸 수 없는 기호가 있습니다.';
   if(k==='nat'||k==='school'){
