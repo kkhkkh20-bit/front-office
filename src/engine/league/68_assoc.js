@@ -73,7 +73,7 @@ function cmtCall(){ const y=G.year+1; if(y<=2028)return; const A=asInit(); if(A.
 /* 표결 안내: 소집 통지 때 무직이었다가 표결 전에 취임해도 받는다(검수 11-09zzd) */
 function cmtAsk(){ const A=asInit(), C=A.cur; if(!C||!C.on||!asEmp()||C.uvT!=null||C.ask===G.user||G.day>=KD(12,10))return; C.ask=G.user; const y=C.y; const near=C.near.map(id=>team(id));
   const cap=capOf(G.year), limits=cmtLimits(y); const hint=G.teams.filter(t=>t.id!==G.user&&(t.rel??50)>=60).map(t=>`${tshort(t.id)} ${gmOf(t.id).name} 단장: ${pctTxt(cmtSnap(cmtIdeal(t)))} 쪽`);
-  const sit=`올 시즌 연봉이 상한의 90% 이상이었거나 상한을 넘긴 구단이 ${near.length}곳(${near.map(t=>tshort(t.id)).join(', ')})이라 12월 10일 실행위원회(단장 회의)가 열립니다. 안건은 ${y}년 경쟁균형세 상한입니다.
+  const sit=`올 시즌 연봉이 상한의 90% 이상이었거나 상한을 넘긴 구단이 ${near.length}곳${near.length?`(${near.map(t=>tshort(t.id)).join(', ')})`:''}${C.kpa?`으로 소집 요건(${CMT_N}곳)에 못 미쳤지만 ${typeof KPA!=='undefined'?KPA.s:'선수협'} 요구로 12월 10일 실행위원회(단장 회의)가 임시로 열립니다.`:'이라 12월 10일 실행위원회(단장 회의)가 열립니다.'} 안건은 ${y}년 경쟁균형세 상한입니다.
 현재 상한 ${money(cap)} · 우리 구단 시즌 연봉 상한 대비 ${cmtPct(cmtRatio(team(G.user)))}.
 상한과 하한은 함께 오릅니다. 상한 인상으로 구단 수입이나 선수 몸값이 자동으로 오르지는 않습니다. ${cmtLimitText(limits)}
 과반이 지지한 안을 이사회(사장단)에 올립니다. 과반이 없으면 상위 두 안으로 결선 투표를 합니다.
@@ -87,6 +87,7 @@ EVH.cmt={ pick(e,i){ const A=asInit(); if(!A.cur)return ''; A.cur.uv=i<CMT_OPT.l
 function capCouncil(){ const y=G.year+1; if(y<=2028)return; G.capY=G.capY||{}; if(G.capY[y])return; const A=asInit(); const cap=capOf(G.year);
   if(!A.cur||A.cur.y!==y){ const near=cmtNear(); A.cur={y,near:near.map(t=>t.id),on:near.length>=CMT_N}; }
   const C=A.cur;
+  if(C.on&&C.kpa&&!C.rng){ C.rng=1; return withRng(rngHash('cmtKpa',y),()=>capCouncil()); } /* owner 12-17: a council the KPA forced open draws from its own stream (main R() unchanged) */
   if(!C.on){ /* 위원회가 열리지 않는 해는 매년 동결(돈의 기준 고정). 위원회가 열려 표결로 정한 결과는 동결 포함 그대로(사용자 요청 11-09) */
     const ix=0; /* 돈의 기준은 2026년으로 고정(사용자 11-13: FM·OOTP처럼 금액 감각이 흔들리지 않게). 위원회가 열리지 않는 해는 동결, 상한은 리그 연봉이 상한에 붙어 위원회가 열릴 때만 표결로 바뀐다 */
     G.capY[y]=Math.round(cap*(1+ix)); A.cmt.unshift({y,n:C.near.length,held:false,fin:ix,idx:true}); A.cmt.length=Math.min(A.cmt.length,15);
@@ -111,7 +112,7 @@ function capCouncil(){ const y=G.year+1; if(y<=2028)return; G.capY=G.capY||{}; i
   const brake=fin>L.lim?{from:fin,to:L.lim,g:L.g,reason:L.reason,...(L.reason==='income'?{budget:L.budget}:{})}:null;
   if(brake)fin=brake.to;
   G.capY[y]=Math.round(cap*(1+fin));
-  const rec={y,n:C.near.length,held:true,vote,t1,run,res,fin,adj,brake,head:H.name,uv:userVotes?C.uv:undefined,uvT:userVotes?vt:undefined,sw:swayed};
+  const rec={y,n:C.near.length,held:true,...(C.kpa?{kpa:1}:{}),vote,t1,run,res,fin,adj,brake,head:H.name,uv:userVotes?C.uv:undefined,uvT:userVotes?vt:undefined,sw:swayed};
   A.cmt.unshift(rec); A.cmt.length=Math.min(A.cmt.length,15); A.cur=null;
   const t1s=CMT_OPT.filter(o=>t1[o]).map(o=>`${pctTxt(o)} ${t1[o]}표`).join(', ');
   const runs=run?` 과반이 없어 상위 두 안으로 결선을 치렀습니다: ${pctTxt(run.a)} ${run.ca}표, ${pctTxt(run.b)} ${run.cb}표.${run.tie?' 결선에서도 과반이 없어 이사회에 올릴 안이 없었고 상한은 동결됩니다.':''}`:'';

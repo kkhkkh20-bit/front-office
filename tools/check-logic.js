@@ -43197,6 +43197,19 @@ T('[12-17 무적 선수 공유 파일] 공유 파일 선수 시트에 소속 없
   ok(free1===free0b,'다시 가져온 무적 선수 '+free1+' = '+free0b);
   if(vet){ const v2=freeList().find(p=>p.name===vet.name&&exlBirth(p)===exlBirth(vet)); ok(v2&&(v2.hist||[]).filter(h=>h.y===2026).length===vh,'무적 선수 '+vet.name+' 2026 기록 줄 '+vh+'개 유지'); } else ok(false,'2026 1군 기록이 있는 무적 선수가 세계에 없음(테스트 설정)');
 });
+T('[12-17 선수협 임시 소집] 요건에 1~2곳 모자라면 선수협이 실행위원회 임시 소집을 요구하고, 받아들여질 때도 거절될 때도 있다. 소집되면 표결로 상한을 정한다. 주 난수 없음',()=>{ fresh(); const S=KPA1203(), A=asInit(), y0=G.year;
+  ok(kpaCapCallP(S,A,1)>kpaCapCallP(S,A,2),'1곳 모자랄 때가 더 잘 열려야 함');
+  if(A.head){ const st0=A.head.stance; A.head.stance='tight'; const a=kpaCapCallP(S,A,1); A.head.stance='grow'; const b=kpaCapCallP(S,A,1); A.head.stance=st0; ok(a<b,'긴축형 협회장이 더 거절해야 함 '+a+' '+b); }
+  const r0=__rngCalls(); let yes=0,no=0,held=0;
+  for(let i=0;i<60;i++){ G.year=Math.max(y0,2030)+i; const y=G.year+1; S.agenda=[{k:'cap',y:G.year}]; S.capPush=null; G.capY=G.capY||{}; delete G.capY[y];
+    A.cur={y,near:G.teams.slice(0,CMT_N-1).map(t=>t.id),on:false};
+    kpaCapPush(); const C=A.cur; ok(C.kpaAsk===1||C.kpaAsk===2,'요구 기록');
+    if(C.kpaAsk===2){ yes++; ok(C.on&&C.kpa&&S.capPush===y,'임시 소집 뒤 인상 요구 성명'); capCouncil(); const r=A.cmt[0]; ok(G.capY[y]>0&&r&&r.y===y&&r.held&&r.kpa===1,'표결로 상한 결정 '+JSON.stringify(r&&{y:r.y,held:r.held,kpa:r.kpa})); held++; }
+    else { no++; ok(!C.on&&S.capPush!==y,'거절되면 소집 없음'); capCouncil(); ok(A.cmt[0].held===false,'거절된 해는 동결'); } }
+  ok(yes>0&&no>0,'받아들여짐·거절 둘 다 나와야 함 '+yes+'/'+no);
+  G.year=Math.max(y0,2030)+80; const y=G.year+1; S.agenda=[{k:'cap',y:G.year}]; A.cur={y,near:G.teams.slice(0,CMT_N-3).map(t=>t.id),on:false}; kpaCapPush(); ok(!A.cur.kpaAsk&&!A.cur.on,'3곳 이상 모자라면 요구하지 않음');
+  S.agenda=[]; A.cur={y,near:G.teams.slice(0,CMT_N-1).map(t=>t.id),on:false}; kpaCapPush(); ok(!A.cur.kpaAsk,'상한이 안건에 없으면 요구하지 않음');
+  ok(__rngCalls()===r0,'주 난수 사용 '+(__rngCalls()-r0)); A.cur=null; G.year=y0; });
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
