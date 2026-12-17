@@ -10,6 +10,10 @@
 - [UI](UI-FRAME.md) [pins](UI-QA-1214.md) [draft](UI-NOTICE-1213.md) [colours](HANDOFF.md#colours-1214) [chart](HANDOFF.md#radar-1215) [icon](HANDOFF.md#icon) [traits](HANDOFF.md#traits).
 - [Pitch](pitch-audit-1214.md)
 
+## m3d-qc-1217 deployed 26c5aab4
+
+- Cafe 3D: zone panel mirrors on 중계 lens (24_pitch_board cZoneView), foul/whiff cues, fence clamp (scene3d/fence.mjs), cMeetBall, cRecoveryDest. Engine unchanged. Test `12-17 중계 QC`; UI tools/check-cast-qc-1217.cjs.
+
 ## work
 
 - [Hub](roster-hub-1213.md) [Stats](HANDOFF.md#roster-inputs) [Roster & traits](roster-studio-1214.md).
