@@ -118,7 +118,7 @@ function ntRR(L){ const T=L.slice(); if(T.length%2)T.push(null); const n=T.lengt
    그래도 경기를 꾸릴 수 없으면(ntKrReady) 한국 경기는 몰수패다. 난수를 쓰지 않는다(ntSquad: 감독 눈은 해시) */
 function ntAutoSquad(N){ if((N.ids||[]).some(id=>G.players[id])||(N.ovs||[]).length)return 0; let S=[]; try{ ntMgrLive(); S=ntSquad(N.k,N.ref||[]); }catch(err){} /* appoint first: the shared-RNG slot main used here (ntSquad->ntVal->ntMgr) now that reads no longer appoint */ if(!S.length)return 0; const e=NT_EV[N.k], to=KD(e.to[0],e.to[1]);
   N.ids=S.map(x=>x.id); N.wild=S.filter(x=>x.wild).map(x=>x.id); N.bk=Object.assign(N.bk||{},Object.fromEntries(S.map(x=>[x.id,ntBucket(G.players[x.id])]))); N.auto=G.day;
-  for(const id of N.ids){ const p=G.players[id]; p.ntFrom=G.day; p.ntAway=to; p.e1=false; }
+  for(const id of N.ids)ntReport(N,G.players[id],G.day,to); /* 12-17 QC #1: postseason clubs keep their players until they are out */
   try{ if(N.ids.some(id=>G.players[id].team===G.user))ntShortGuard(G.day); }catch(err){}
   try{ addLog(`${e.n} 대표 명단이 비어 소집일에 ${N.ids.length}명을 새로 뽑았습니다.`); }catch(err){} return N.ids.length; }
 function ntTourInit(N){ const k=N.k, F=NT_FMT[k], e=NT_EV[k]; if(!F)return null; ntWorld(); const res=KD(e.res[0],e.res[1]); ntAutoSquad(N);
@@ -144,7 +144,7 @@ let NT_TMP=[];
 function ntTmpP(src,o){ const p=newPlayer({isP:!!o.isP,pos:o.isP?'P':(o.pos||'1B'),age:o.age||27,base:o.base||50,foreign:'용병'}); p.team=null; p.flTemp=1; p.ntTmp=1; p.name=o.name||p.name; if(o.r){ const K=o.isP?NT_RK.P:NT_RK.B; K.forEach((k,j)=>{ if(o.r[j]!=null)p.r[k]=clamp(o.r[j]-(o.pen||0)*(k==='vit'?0:1),20,80); }); }
   if(o.th)p.th=o.th; if(o.bt)p.bt=o.bt; if(o.v!=null)p.velo=o.v; p.ntKey=src; if(o.fill)p.ntFill=1; NT_TMP.push(p.id); return p; }
 /* 한 나라 선수단(경기용 선수 객체): 한국은 실제 선수 + WBC 해외파(임시), 상대국은 명부 선수(임시) */
-function ntReportedIds(ids,N){ const late=new Set(N?.psLate||[]); return (ids||[]).filter(id=>!late.has(id)); }
+function ntReportedIds(ids,N){ const late=new Set([...(N?.psLate||[]),...(N?.nj||[])]); return (ids||[]).filter(id=>!late.has(id)); }
 function ntKrDomestic(N){ return ntReportedIds(N.ids,N).map(id=>G.players[id]).filter(p=>p&&healthy(p)&&!(p.injOut>0)); }
 function ntForeignRoster(T,code,N){ return ntReportedIds(T.sq?.[code],N).map(ntFindPl).filter(Boolean); }
 function ntRosterObjs(T,code,N){ const out=[];
@@ -157,6 +157,10 @@ const ntKey=p=>p.ntKey||p.id;
    선발 4일이 지났어도 그 뒤 구원으로 많이 던졌으면 선발로 내지 않는다. 마지막 등판이 선발이면 선발 4일 규칙, 구원이면 투구 수만큼(등판일과의 차이):
    선발로 내려면 50구+ 4일 · 30구+ 2일 · 그 밑 1일, 구원으로 내려면 50구+ 3일 · 30구+ 2일 · 그 밑 1일 */
 const ntRestNeed=(pc,sp)=>sp?(pc>=50?4:pc>=30?2:1):(pc>=50?3:pc>=30?2:1);
+/* 12-17 QC #5: days a starter is still short of rest (0 = rested), same rules as ntRest */
+function ntRestGap(T,p,d){ const x=T.ps[ntKey(p)]; if(!x)return 0; let g=x.ls!=null?4-(d-x.ls):0; if(x.la!=null&&x.la!==x.ls)g=Math.max(g,ntRestNeed(x.lpc||0,true)-(d-x.la)); return Math.max(0,g); }
+/* nobody rested: the most rested pitcher (smallest shortfall, then fewest last pitches, then longest rest), never yesterday's starter while anyone else is there. No RNG */
+function ntTiredSp(T,P,d){ const ps=p=>T.ps[ntKey(p)]||{}; const L=P.filter(p=>ps(p).ls!==d-1); return (L.length?L:P).slice().sort((a,b)=>ntRestGap(T,a,d)-ntRestGap(T,b,d)||(ps(a).lpc||0)-(ps(b).lpc||0)||(ps(a).la??-1e9)-(ps(b).la??-1e9)||spV(b)-spV(a)||String(ntKey(a)).localeCompare(String(ntKey(b))))[0]; }
 function ntRest(T,p,d,sp){ const x=T.ps[ntKey(p)]; if(!x)return true; if(sp&&x.ls!=null&&d-x.ls<4)return false; if(x.la==null)return true; if(sp&&x.la===x.ls)return true; return d-x.la>=ntRestNeed(x.lpc||0,sp); }
 /* 대표팀 라인업(검수 11-17 #239): 소속 구단의 포지션 전환 훈련(pconv)·2군 기용 요청·주간 순번을 보지 않고 실제 포지션 수비 능력으로 자리마다 가장 나은 선수(난수 없음) */
 function ntLineup(B){ const ln={}, used=new Set(); for(const k of FGPOS){ const free=B.filter(p=>!used.has(p.id)); if(!free.length)break;
@@ -176,7 +180,7 @@ function ntSide(T,code,d,N){ const L=ntRosterObjs(T,code,N); const B=L.filter(p=
   while(P.length<6)P.push(ntTmpP(`fill${code}P${P.length}`,{isP:true,base:fb,name:'대체 투수',fill:1}));
   const tid='nt:'+code; const ln=ntLineup(B); for(const k of FGPOS)if(!ln[k]){ const f=B.find(p=>!Object.values(ln).includes(p)); if(f)ln[k]=f; }
   const posOf={}; for(const k in ln)posOf[ln[k].id]=k; const start=Object.values(ln); const order=orderList(ORDER.filter(k=>ln[k]).map(k=>ln[k]),null);
-  const rot=P.slice().sort((a,b)=>spV(b)-spV(a)).slice(0,5); let sp=rot.find(p=>ntRest(T,p,d,true))||P.find(p=>ntRest(T,p,d,true))||rot[0];
+  const rot=P.slice().sort((a,b)=>spV(b)-spV(a)).slice(0,5); let sp=rot.find(p=>ntRest(T,p,d,true))||P.find(p=>ntRest(T,p,d,true))||ntTiredSp(T,P,d);
   for(const p of P){ const x=T.ps[ntKey(p)]; if(x&&p.ntTmp){ p.lastApp=x.la; p.lastPc=x.lpc; } }
   const pen=P.filter(p=>p!==sp&&ntRest(T,p,d,false)&&!(T.ps[ntKey(p)]&&T.ps[ntKey(p)].ls===d-1)).sort((a,b)=>penV(b)-penV(a)).slice(0,9);
   const bench=B.filter(p=>!start.includes(p));
