@@ -35,7 +35,7 @@ let active=null,loaded=null,pendingData=null,rawModels=null,clipEvents=pack.even
 const v=(x,y,z)=>new T.Vector3(x,y,z),clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 /* 휴대폰 3D 예산(카페 12-17: 휴대폰은 한두 타석 만에 탭이 다시 열림). A lost WebGL context, or a tab that
    died while 3D was drawing (the live mark survives the reload in sessionStorage), starts the next broadcasts
-   of this tab in the basic view. 3D 다시 시도 still opens 3D, in the min profile (budget.mjs). */
+   of this tab in the basic view. 3D 다시 시도 still opens 3D, one profile lower (budget.mjs). */
 const tabStore=()=>{try{return globalThis.sessionStorage||null;}catch(e){return null;}};
 function guardGet(){try{return tabStore()?.getItem(GUARD_KEY)||null;}catch(e){return null;}}
 function guardSet(v){try{tabStore()?.setItem(GUARD_KEY,v);}catch(e){}}
@@ -54,7 +54,7 @@ function slimTexture(t,cap){
 function dropInks(a){const s=active;if(!s||!a.inks?.size)return;const others=[...s.actors.values(),...(s.umps||[]),...(s.coaches||[])].filter(x=>x!==a).map(x=>x.inks);for(const tex of unusedInks(a.inks,others)){for(const [k,t] of s.numberTextures||[])if(t===tex)s.numberTextures.delete(k);const i=s.ownedTextures.indexOf(tex);if(i>=0)s.ownedTextures.splice(i,1);tex.dispose();if(tex.image instanceof HTMLCanvasElement){tex.image.width=0;tex.image.height=0;}}a.inks=null;}
 function decode(s){const b=atob(s),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a;}
 /* fail: 실패 정보({kind,stage,status,mb,msg}). 제보용 정보(__fo3d.fail)에 남기고, 업데이트 직후로 보이면 새로고침 버튼을 띄운다(사용자 11-17) */
-function fallback(host,text,fail){host.dataset.state='fallback';delete host.dataset.bg;if(host.parentElement)host.parentElement.dataset.renderer='fallback';host.parentElement?.classList.remove('has-3d');const el=host.querySelector('.cs-3d-status');if(el)el.textContent=text;fail=fail||{kind:'unknown'};host.dataset.fail=fail.kind;if(fail.reload)host.dataset.reload='1';else delete host.dataset.reload;try{const o=globalThis.__fo3d||{};globalThis.__fo3d={...o,t:'기본 중계: '+fail.kind,fail:{...fail,at:Math.round(performance.now()/1000)}};}catch(e){}}
+function fallback(host,text,fail){liveMark(false);host.dataset.state='fallback';delete host.dataset.bg;if(host.parentElement)host.parentElement.dataset.renderer='fallback';host.parentElement?.classList.remove('has-3d');const el=host.querySelector('.cs-3d-status');if(el)el.textContent=text;fail=fail||{kind:'unknown'};host.dataset.fail=fail.kind;if(fail.reload)host.dataset.reload='1';else delete host.dataset.reload;try{const o=globalThis.__fo3d||{};globalThis.__fo3d={...o,t:'기본 중계: '+fail.kind,fail:{...fail,at:Math.round(performance.now()/1000)}};}catch(e){}}
 let stage='',dlAbort=null,shaderBad=null;const LOAD_MS=()=>+globalThis.__FO3D_LOAD_MS||45000; /* __FO3D_LOAD_MS: 점검용(시간 초과 재현) */
 function status(text,p){try{const o=globalThis.__fo3d||{};globalThis.__fo3d={...o,t:text,p:p??o.p,at:Math.round(performance.now()/1000),stage};}catch(e){} /* 제보용 정보: 3D가 어느 단계에서 멈췄는지 */if(active?.host&&(active.host.dataset.state!=='fallback'||active.host.dataset.bg)){const el=active.host.querySelector('.cs-3d-status');if(el)el.textContent=text;}if(p!=null)document.dispatchEvent(new CustomEvent('fo3d-progress',{detail:p}));}
 // 경기 전 화면 진행 막대(fo3d-progress, 0~1): 사이트판은 모델 받기 0~.6, 모델 해석 ~.85, 배치·그래픽 준비 ~1
