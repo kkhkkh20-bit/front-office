@@ -62,11 +62,13 @@ function trArcMigrate(){ const L=G.lgTrades||[]; if(L.length<TRARC_CAP||G.startY
 /* ---- History rows for the page (UI 14_trade_center tcHist) and the rule tests ----
    One row per trade from G.trades (the user's, never cut), G.lgTrades and G.trArc. Each side: club, players received, extras (picks/cash), WAR.
    WAR = tradeReport's basis: post-trade 1st-team WAR produced for the receiving club during the stint the trade started, retired players from G.arch,
-   picks counted by the player drafted with them. User trades use tradeReport itself (got / gave). */
+   picks counted by the player drafted with them. User trades use tradeReport itself (got / gave). All sides go through trStintWar (05, QC 12-18);
+   AI rows find the stint end in the move logs and a same-season departure value in trade snapshots (trStintDep / trDepWar).
+   Picks show the same way on every row: the pick text plus the player drafted with it (dr:1, links to his card). */
 let _trhMemo=null;
 function trhMoves(){ const M=new Map(); for(const m of G.moves||[]){ if(!m||m.pid==null)continue; let a=M.get(m.pid); if(!a)M.set(m.pid,a=[]); a.push({y:m.y,d:m.d,f:m.from??null,t:m.to??null}); } return M; }
 function trhPlayerMoves(id,MV){ const P=(G.plog&&G.plog.p&&G.plog.p['pl:'+id])||[]; return [...P.filter(e=>e.k==='move').map(e=>({y:e.y,d:e.d,f:e.f??null,t:e.t??null})),...(MV.get(id)||[])]; }
-function trhLgWar(x,ids,club,MV,snap){ let w=0; for(const id of ids){ const e=trStintEnd(x.y,x.d,id,club,trhPlayerMoves(id,MV)); w+=warSince(id,x.y,snap,club,e); } return w; }
+function trhLgWar(x,ids,club,MV,snap){ let w=0; const ix=trSnapIx(); for(const id of ids){ const dep=trStintDep(x.y,x.d,id,club,trhPlayerMoves(id,MV)); w+=trStintWar(id,club,x.y,snap,dep?dep.e:null,trDepWar(id,club,dep,ix)); } return w; }
 function trhLgRow(x,src,MV){ const ext=(names,ids)=>(names||[]).slice((ids||[]).length);
   const exA=ext(x.an,x.ag), exB=ext(x.bn,x.bg); if(x.cash>0&&!exB.some(v=>String(v).startsWith('현금 ')))exB.push('현금 '+money(x.cash));
   const snap=src==='a'?{byTeam:Object.fromEntries(Object.entries(x.sn||{}).map(([id,v])=>[id,{[(x.ag||[]).includes(+id)?x.a:x.b]:v}]))}:x.snap;
@@ -79,11 +81,14 @@ function trhUserRow(t,i){ const me=t.me??G.user, r=t.gi?tradeReport(t):null, P=t
   const pl=(ids,names)=>(ids||[]).map((id,j)=>({id,n:(names&&names[j])||trhName(id)}));
   const exU=[...(P.get||[]).map(x=>'지명권 '+x),...(c<0?['현금 '+money(-c)]:[])], exW=[...(P.give||[]).map(x=>'지명권 '+x),...(c>0?['현금 '+money(c)]:[])];
   let S;
-  if(t.tri&&t.tri.b!=null){ const legs=t.tri.legs||[], E=id=>t.end&&t.end[id]!=null?t.end[id]:null; const to=c2=>legs.filter(l=>l.t===c2);
-    const side=(c2,ex)=>({t:c2,get:to(c2).map(l=>({id:l.id,n:l.n||trhName(l.id)})),ex,war:c2===me&&r?r.got:t.gi?sum(to(c2).map(l=>warSince(l.id,t.y,t.snap,c2,E(l.id)))):null});
+  if(t.tri&&t.tri.b!=null){ const legs=t.tri.legs||[]; const to=c2=>legs.filter(l=>l.t===c2);
+    /* our players: the record's stint (tr.end/endW); a leg between the two other clubs has no record, so its end comes from the logs like an AI row */
+    const lw=(id,c2)=>{ if(t.gi.includes(id)||(t.go||[]).includes(id))return trRecWar(t,id,c2); const dep=trStintDep(t.y,t.d,id,c2); return trStintWar(id,c2,t.y,t.snap,dep?dep.e:null,trDepWar(id,c2,dep)); };
+    const side=(c2,ex)=>({t:c2,get:to(c2).map(l=>({id:l.id,n:l.n||trhName(l.id)})),ex,war:c2===me&&r?r.got:t.gi?sum(to(c2).map(l=>lw(l.id,c2))):null});
     S=[{t:me,get:pl(t.gi,t.get),ex:exU,war:r?r.got:null},side(t.with,exW),side(t.tri.b,[])]; }
   else S=[{t:me,get:pl(t.gi,t.get),ex:exU,war:r?r.got:null},{t:t.with,get:pl(t.go,t.give),ex:exW,war:r?r.gave:null}];
   if(!t.gi){ S[0].get=(t.get||[]).map(n=>({id:null,n})); if(!t.tri)S[1].get=(t.give||[]).map(n=>({id:null,n})); }
+  else for(const x of trPickIds(t)){ const s=S.find(o=>o.t===x.c); if(s&&!s.get.some(o=>o.id===x.id))s.get.push({id:x.id,n:trhName(x.id),dr:1}); } /* QC 12-18: drafted player like AI rows */
   return {k:'u:'+i,y:t.y,d:t.d,src:'u',sides:S,tri:!!(t.tri&&t.tri.b!=null),grade:t.grade||null,tags:[t.snt?'사인 앤 트레이드':null,t.ed?'에디터 트레이드':null].filter(Boolean)}; }
 function tradeHistRows(){ const k=[G.year,G.day,(G.trades||[]).length,(G.lgTrades||[]).length,(G.trArc||[]).length,G.mvN||0,G.user].join(':'); if(_trhMemo&&_trhMemo.k===k&&_trhMemo.g===G)return _trhMemo.v;
   const MV=trhMoves(), out=[]; (G.trades||[]).forEach((t,i)=>{ try{ out.push(trhUserRow(t,i)); }catch(e){} });

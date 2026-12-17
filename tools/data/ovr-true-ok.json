@@ -25,6 +25,7 @@
     "our players enlisting"
   ],
   "src/engine/players/22g_editor_table.js": [1, "editor only: filter rows by exact overall"],
+  "src/ui/players/72x_editor_trade.js": [1, "editor only: forced trade screen (owner 12-16) lists both clubs with exact overall"],
   "src/engine/players/22g_editor_excel.js": [
     1,
     "editor"
