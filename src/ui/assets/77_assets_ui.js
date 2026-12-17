@@ -187,6 +187,7 @@ function face17LegacyChoice(p){
    Freeze those defaults once at the save lifecycle boundary, never on a read. */
 function foreign26Prepare(g,fresh=false){
   if(!g||typeof FOREIGN26==='undefined')return;
+  if(typeof faceRacePrepare==='function')faceRacePrepare(g,fresh);
   if(g.f26?.v===1){
     if(typeof portrait27Prepare==='function')portrait27Prepare(g,fresh);
     if(typeof worldPhotoInit==='function')worldPhotoInit(g,fresh);
@@ -219,7 +220,10 @@ function face17Choice(p){
 function face17CatalogPool(p,limit=FACE17.ids.length){
   const q=p.foreign==='아시아'||p.fAsia||['jp','tw','kr','au','ph'].includes(p.orig)||/^(일본|대만|대한민국|한국|호주|필리핀)$/.test(p.nat||'')?1:0;
   const all=FACE17.ids.slice(0,limit).map((x,i)=>i).filter(i=>FACE17.ids[i].q===q),N=FOREIGN26_NATIONS[p.nat]||({us:['US','CA'],la:['DO','PR','CU'],ve:['VE'],mx:['MX'],jp:['JP'],tw:['TW'],au:['AU'],ph:['PH']}[p.orig]||[]),exact=all.filter(i=>FACE17.ids[i].n===N[0]),match=exact.length?exact:all.filter(i=>N.includes(FACE17.ids[i].n)),C=match.length?match:all;
-  return C;
+  // Cafe 12-17: a person created after the race tags arrived gets a photo of
+  // the same race: nationality first, then the same quota group, then all.
+  if(typeof faceRaceNew!=='function'||!faceRaceNew(p.id))return C;
+  return faceRacePool(p,[C,all,FACE17.ids.slice(0,limit).map((x,i)=>i)])??C;
 }
 function face17CatalogChoice(p,limit=FACE17.ids.length){
   if(!p||!p.foreign||p.id==null)return null;

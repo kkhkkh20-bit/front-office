@@ -10,15 +10,21 @@
 - [UI](UI-FRAME.md) [pins](UI-QA-1214.md) [draft](UI-NOTICE-1213.md) [colours](HANDOFF.md#colours-1214) [chart](HANDOFF.md#radar-1215) [icon](HANDOFF.md#icon) [traits](HANDOFF.md#traits).
 - [Pitch](pitch-audit-1214.md)
 
+## hover-card-1217
+
+- 53b_hover_card: PC name hover card (player-screen report). Test `12-17 미니 프로필`.
+
 ## work
 
 - [Hub](roster-hub-1213.md) [Stats](HANDOFF.md#roster-inputs) [Roster & traits](roster-studio-1214.md).
 - [Careers](perf-1214.md) [Speed](speed-1214.md) [Savant / 감독실](HANDOFF.md#savant-1214).
 
-## hover-card-1217
+## m3d-1217-ready
 
-- 53b_hover_card: PC name hover card (player-screen report). Test `12-17 미니 프로필`.
+- [Mobile 3D memory](m3d-1217.md): budget.mjs phone profile, sheets freed, 2D after lost context/crash. Tests `12-17 모바일 3D`; browser check-3d-mobile-memory.cjs.
+## posting-clause-1217-ready
 
+- 61p: no posting demand with 2+ contract seasons left unless clause p.postC is open; ext table row; AI aiPostClauseN. Test `12-17 포스팅 특약`. Merged main 14487c2b; seed 33 opening differs (AI clause premium, RNG count equal).
 ## roster-two-path-1217 deployed
 
 - 72y_roster_make: new roster = 능력치로(base league, ratings kept) / 성적으로(untouched ratings cleared, 3-season stats). File row 만드는 방식; 22i rate mode = no stats for blank ratings. Test `12-17 로스터 두 갈래`; UI check-roster-make-1217.cjs.
@@ -30,6 +36,10 @@
 ## conv-1216-ready
 
 - 47c_convert/39i_convert: HS two-way record (id hash), entry wish (P/B/이도류), GM suggests in meeting, player decides (cvWill, no count). 12-13 twSwitch lock → will. Test `12-16 투타 전향`; UI check-convert-ui-1216.cjs.
+
+## face-race-1217-ready
+
+- [Race tags](PORTRAITS.md#race-tags-12-17). Test `12-17 얼굴 인종`; UI check-face-race-ui-1217.cjs.
 
 ## cafe-ui2-1216-ready
 
@@ -75,12 +85,28 @@
 - [wRC+ baselines](stat-real-1213.md).
 ## 1212 deployed
 
+- Load/restore safety. Checks in HANDOFF.md.
+
+## 1212-1213 ready
+
+- [Records](review2-records-1213.md) [Inbox](inbox-1213.md) [Affinity](affinity-1212.md).
+
+## long-save-crash-1212-ready
+
+- Cafe 12-12 iPhone inbox crash (75-season save): streamed autosave, render memos, 20-season pitch ledgers. See `long-save-crash-1212.md`.
+
+## kit-crest-1212-ready
+
+- [Gallery & checks](kit-crest-1212/README.md) 6ba6f7d6d on 525e42ea7 passed. Three known 12-11 failures.
 - [Save crash](long-save-crash-1212.md) [Kits](kit-crest-1212/README.md) [WAR](war-drs-1212.md) [Finance](HANDOFF.md#finance-1215); pay grievances, save safety in HANDOFF.md. [Records](review2-records-1213.md) [Inbox](inbox-1213.md) [Affinity](affinity-1212.md).
 
 ## delegate-defaults-1213-ready
 
 - [Easy delegation](delegate-defaults-1213.md) [Scouting](HANDOFF.md#scout-lock-1212-ready)
 
+## swap-ys-1217-ready
+
+- 03_depth ysSwap (user ysSwapUser, AI aiYsUp) 정식↔육성 맞바꾸기. Test `12-17 정식 육성 교체`; UI check-ys-swap-ui-1217.cjs.
 ## terr-region-1217-ready
 
 - 10b terrHomeSet: roster-file starts store t.homeCity once (표시 연고지 known city, else 키움/히어로즈/넥센 on non-서울 slot -> 서울); teamArea/terr map/13p school partner read clubHomeCity. Old roster saves via migrateDraft (G.terrHome). Shares unchanged (owner call). Test `12-17 연고 권역`.
