@@ -20,7 +20,8 @@ function fgnCal(){ const cy=fgnCy(), w=cy-1, C=G.cal&&G.cal.y===cy?G.cal:null;
     {k:'open',d:dnum(w,12,1),l:'시장 개장',s:'개장',fut:'외국인 재계약 협상과 새 영입 협상이 시작됩니다. 해외 영입 문의는 겨울 시장 동안 3번까지입니다.',now:'외국인 재계약 협상과 새 영입 협상을 할 수 있습니다. 해외 영입 문의는 이번 겨울 시장 동안 3번까지입니다.'},
     {k:'camp',d:C?C.camp:dnum(cy,1,25),l:'캠프 합류',s:'캠프',fut:'스프링캠프가 시작됩니다. 그 전에 계약한 선수는 캠프 효과를 모두 받고, 늦게 계약하면 남은 캠프 일수만큼만 받습니다.',now:'스프링캠프가 시작됐습니다. 이제 계약하는 선수는 남은 캠프 일수만큼만 캠프 효과를 받습니다.'},
     {k:'re',d:dnum(cy,1,31),l:'재계약 마감',s:'재계약 마감',fut:'이날까지 재계약을 마쳐야 합니다. 재계약 선수까지 합친 외국인 총액이 한도를 넘으면 연봉이 높은 선수부터 재계약에서 빠집니다.',now:'재계약 마감이 지났습니다. 빈자리는 개막 전까지 새 영입으로, 개막 뒤에는 시즌 중 교체(일반 2회·아시아쿼터 1회)로 채웁니다.'},
-    {k:'dl',d:dnum(cy,8,15),l:'교체 마감',s:'교체 마감',fut:'이날까지 시즌 중 외국인 선수를 등록·교체할 수 있습니다. 교체는 시즌마다 일반 2회·아시아쿼터 1회까지입니다.',now:'8월 15일이 지나 이번 시즌에는 외국인 선수를 새로 등록할 수 없습니다. 다음 겨울 시장은 12월 1일에 열립니다.'}]; }
+    (()=>{ const d=dnum(cy,8,15), last=G.day<=d; /* 12-17 QC #5: signing stays open through the deadline day (foreignOpen: G.day<=foreignDL()) */
+      return {k:'dl',d,l:'교체 마감',s:'교체 마감',tag:last?'오늘 마감':'마감 종료',fut:'이날까지 시즌 중 외국인 선수를 등록·교체할 수 있습니다. 교체는 시즌마다 일반 2회·아시아쿼터 1회까지입니다.',now:last?'오늘까지 시즌 중 외국인 선수를 등록·교체할 수 있습니다. 내일부터는 이번 시즌에 새로 등록할 수 없습니다.':'8월 15일이 지나 이번 시즌에는 외국인 선수를 새로 등록할 수 없습니다. 다음 겨울 시장은 12월 1일에 열립니다.'}; })()]; }
 /* where today sits: seg -1 = before the first date; frac = progress inside the segment (last segment: 0) */
 function fgnNow(L=fgnCal()){ const d=G.day; let i=-1; for(let k=0;k<L.length;k++)if(d>=L[k].d)i=k; const nx=L[i+1]; const frac=i<0?0:nx?clamp((d-L[i].d)/Math.max(1,nx.d-L[i].d),0,1):1; return {i,frac}; }
 /* inquiry count shown next to the button (display only: OVQ.per and ovqKey decide) */

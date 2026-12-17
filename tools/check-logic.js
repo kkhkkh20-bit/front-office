@@ -43263,6 +43263,57 @@ T('[12-17 투구 유형] 새 투수는 옆구리 투수가 줄고, 에디터·�
   ok(edtCols('P',p.team,'basic').some(([k])=>k==='dl')&&!edtCols('B',p.team,'basic').some(([k])=>k==='dl'),'[12-17 투구 유형] 표 에디터 기본 열(투수만)');
   ok(edtErr(p,'dl','사이드암')===''&&!!edtErr(p,'dl','옆구리'),'[12-17 투구 유형] 표 칸 검사');
 });
+T('[12-17 외국인 재계약] #1 일괄 확정이 막히면(다음 시즌 아시아쿼터 0명 + 연봉조정 중) 선수·계약 상태를 하나도 바꾸지 않고, 확인 창에 결별할 선수 이름을 먼저 보여 준다',()=>{ fresh();
+  const U=G.user, sy=G.year+1, d0=G.day; for(const x of foreignOf(U).filter(x=>x.foreign==='아시아'))releaseForeign(x.id);
+  const a=withRng(rngHash('t1217a'),()=>newForeign('아시아',{isP:false})); a.team=U; a.sal=ASIA_CAP; a.fy=G.year; a.rsy=0; delete a.opt; delete a.fCtY; delete a.fMulti; delete a.kept; a.newSal=a.sal;
+  const b=domestic(U).find(q=>!q.foreign&&!milServing(q)&&!q.ys);
+  const S=KPA1203(); G.day=d0; S.aqLv={[sy]:-2}; ok(asiaMax(sy)===0,'아시아쿼터 0명 준비 '+asiaMax(sy));
+  G.contract={y:G.year,tid:U,ended:[b.id],foreignEnd:[a.id],foreignDrop:[],released:[],done:false,fre:{[a.id]:{n:1,mood:70,ok:true,base:a.sal}},neg:{[b.id]:{st:'arb',arb:{club:b.sal,player:b.sal+100},ask:b.sal+100,off:b.sal}}};
+  ok(G.day<dnum(sy,1,20),'1월 20일 전이어야 '+dmd(G.day));
+  const s0=JSON.stringify(G), r0=__rngCalls();
+  const m=confirmContracts(); ok(/연봉조정/.test(m||''),'조정 중인데 확정됨: '+m);
+  ok(JSON.stringify(G)===s0,'막힌 확정이 선수·계약 상태를 바꿈');
+  ok(!G.contract.foreignDrop.includes(a.id)&&!(G.contract.fFree||[]).includes(a.id),'막힌 확정이 아시아쿼터 선수를 결별·보류권 해제 명단에 넣음');
+  const L=fConfirmDropLines(G.contract); ok(L.some(t=>t.includes(a.name)&&t.includes('보류권 해제')),'확인 창에 결별 선수 이름 없음 '+JSON.stringify(L));
+  ok(JSON.stringify(G)===s0&&__rngCalls()===r0,'확인 창 내용이 상태·난수를 바꿈');
+  ok(__src1122('src/ui/actions/41_guard_boot.js').includes('...fConfirmDropLines(C)'),'결재 문서가 결별 명단을 쓰지 않음');
+  G.contract.neg[b.id].st='ok'; const m2=confirmContracts(); ok(!m2&&G.contract.done,'조정이 끝났는데 확정 안 됨: '+m2);
+  ok(!G.players[a.id]||G.players[a.id].team!==U,'확정했는데 결별 선수가 남음'); delete G.kpa; });
+T('[12-17 외국인 재계약] #2 아시아쿼터 2년 합의 뒤 외국인 슬롯으로 바꾸면 기간(2년)·연봉·옵션이 모두 처음으로 돌아가고, 되돌려도 2년·합의 금액이 남지 않는다',()=>{ fresh();
+  const U=G.user, mk=(k,isP)=>{ const x=newForeign(k,{isP}); x.team=U; x.sal=k==='아시아'?ASIA_CAP:300; x.fy=G.year; x.rsy=0; x.age=28; delete x.opt; delete x.fCtY; delete x.fMulti; delete x.kept; return x; };
+  for(const x of foreignOf(U))releaseForeign(x.id); mk('용병',true); mk('용병',false); const a=mk('아시아',false); setOvr(a,60); a.newSal=newSalary(a); const ns0=a.newSal;
+  G.contract={y:G.year,tid:U,ended:[],foreignEnd:[a.id],foreignDrop:[],released:[],fre:{[a.id]:{n:1,mood:70,ok:true,base:ns0}},done:false};
+  a.newSal=round5(Math.min(ns0,asiaReCap(a)*.9)); a.fInc=0; const mm=fReMulti(a.id); ok(a.fMulti===G.year+2,'2년 합의 준비 실패: '+mm); const s2=a.newSal;
+  const m=fReToYB(a.id); ok(a.foreign==='용병','슬롯 전환 실패: '+m);
+  ok(!(a.fMulti>G.contract.y),'슬롯을 바꿨는데 2년 기간이 남음 '+a.fMulti);
+  ok(!(G.contract.fre[a.id]&&G.contract.fre[a.id].ok)&&!a.fInc&&a.newSal!==s2,'합의·옵션·합의 연봉이 남음 '+a.newSal);
+  const m2=fReToYB(a.id); ok(a.foreign==='아시아'&&!(a.fMulti>G.contract.y)&&a.newSal===ns0,'되돌렸는데 2년·합의 금액이 남음: '+m2+' '+a.newSal+'/'+ns0); });
+T('[12-17 외국인 재계약] #3 총액 한도를 넘은 뒤 낮춘 조건으로 다시 제안은 보장+인센티브 합계가 실제로 줄 때만 받는다',()=>{ fresh();
+  const U=G.user, mk=isP=>{ const x=newForeign('용병',{isP}); x.team=U; x.sal=300; x.fy=G.year; x.rsy=0; x.age=29; delete x.opt; delete x.fCtY; delete x.fMulti; delete x.kept; return x; };
+  for(const x of foreignOf(U))releaseForeign(x.id); const [a,b,c]=[mk(true),mk(false),mk(true)]; a.newSal=150*USD; b.newSal=c.newSal=200*USD;
+  G.contract={y:G.year,tid:U,ended:[],foreignEnd:[a.id,b.id,c.id],foreignDrop:[],released:[],fre:{[a.id]:{n:1,mood:70,ok:true,base:a.newSal}},done:false};
+  ok(fReCapInfo().over>0,'총액 초과 준비 '+JSON.stringify(fReCapInfo())); const N=G.contract.fre[a.id], s0=a.newSal;
+  const r=foReOffer(a.id,round5(s0*1.3),0); ok(!r.ok&&a.newSal===s0&&!a.fInc&&N.ok,'30% 올린 조건이 새 합의로 저장됨: '+r.msg+' '+a.newSal);
+  const r2=foReOffer(a.id,s0-10*USD,20*USD); ok(!r2.ok&&a.newSal===s0&&!a.fInc,'보장을 낮추고 인센티브로 합계를 올린 조건이 저장됨: '+r2.msg);
+  const r3=foReOffer(a.id,s0,0); ok(!r3.ok&&a.newSal===s0,'같은 금액이 다시 합의로 저장됨: '+r3.msg);
+  const r4=foReOffer(a.id,s0-10*USD,0); ok(!/낮춘 조건만/.test(r4.msg)&&(!r4.ok||a.newSal===s0-10*USD),'실제로 낮춘 조건이 막힘: '+r4.msg); });
+T('[12-17 외국인 재계약] #4 외국인 화면 머리말의 아시아쿼터 정원은 엔진의 아시아쿼터 인원(asiaMax)을 따른다(2명이면 1/2·신규 가능, 0명이면 0/0·신규 금액 없음)',()=>{ fresh();
+  const U=G.user, d0=G.day, S=KPA1203(); G.day=d0; ok(foreignOpen(),'시장이 열린 날이어야');
+  const f=new Function('fgnSlots','period','foreignOpen','UI','fReplLeft','asiaCap','fNewCap','usdT','money','foreignDL','G','fReplMax','ovqLimitInfo',__fnSrc1122('src/ui/contracts/32b_fgn_cal.js','fgnCountsTxt')+';return fgnCountsTxt();');
+  const txt=()=>f(fgnSlots,period,foreignOpen,{ff:{t:'asia'}},fReplLeft,asiaCap,fNewCap,usdT,money,foreignDL,G,fReplMax,ovqLimitInfo).join(' | ');
+  for(const x of foreignOf(U).filter(x=>x.foreign==='아시아'))releaseForeign(x.id); const a=withRng(rngHash('t1217d'),()=>newForeign('아시아')); a.team=U; a.fy=G.year; a.sal=ASIA_CAP;
+  const q=withRng(rngHash('t1217q'),()=>newForeign('아시아',{market:true})); const sy=sponSeason();
+  S.aqLv={[sy]:2}; ok(asiaMax()===2&&!/아시아쿼터는|아시아쿼터가 없습니다/.test(foreignCheck(U,q,-1)||''),'2명 정원 준비 '+foreignCheck(U,q,-1));
+  { const t=txt(); ok(t.includes('아시아쿼터 1/2')&&t.includes('아시아쿼터 신규 1명 최대'),'2명 정원인데 1/1 또는 신규 불가로 표시: '+t); }
+  releaseForeign(a.id); S.aqLv={[sy]:-2}; ok(asiaMax()===0&&/아시아쿼터가 없습니다/.test(foreignCheck(U,q,-1)||''),'0명 정원 준비 '+foreignCheck(U,q,-1));
+  { const t=txt(); ok(t.includes('아시아쿼터 0/0')&&!t.includes('신규 1명 최대'),'0명 정원인데 0/1·신규 금액 표시: '+t); }
+  delete G.kpa; });
+T('[12-17 외국인 재계약] #5 교체 마감일(8월 15일) 당일은 일정 막대가 오늘 마감, 다음 날부터 마감 종료(영입 가능 여부 foreignOpen과 같다)',()=>{ fresh();
+  G.day=foreignDL(); ok(period()==='season'&&foreignOpen(),'마감일에 영입이 열려 있어야');
+  { const L=fgnCal(), s=L[fgnNow(L).i]; ok(s.k==='dl'&&s.tag==='오늘 마감'&&!/지나/.test(s.now),'마감일인데 지난 것으로 표시: '+JSON.stringify(s)); }
+  G.day++; ok(!foreignOpen(),'다음 날에는 닫혀야');
+  { const L=fgnCal(), s=L[fgnNow(L).i]; ok(s.k==='dl'&&s.tag==='마감 종료'&&/지나/.test(s.now),'다음 날 표시: '+JSON.stringify(s)); }
+  ok(__fnSrc1122('src/ui/contracts/32b_fgn_cal.js','fgnCalBar').includes("s.tag||'지금'"),'일정 막대가 마감 표시를 쓰지 않음'); });
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
