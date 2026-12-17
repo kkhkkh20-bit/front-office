@@ -43466,6 +43466,7 @@ T('[12-17 연고 권역] 실제 기반 로스터의 키움(고양 자리)은 서
   ok(terrCityNorm('서울특별시')==='서울'&&terrCityNorm('수원시')==='수원'&&terrCityNorm('')===null,'도시 이름 정리');
   ok(__rngState()===rng0,'난수 없음');
 });
+T('[12-17 입부 바로가기] 1월 2일 입부 테스트 메일에 영입 화면 버튼이 붙는다. 주 난수 없음',()=>{ fresh(); schList(); resignGM(); const n=hsDirOpenings()[0]; ok(hsDirTake(n)==='','부임'); const Y=G.year, r0=__rngCalls(); G.day=dnum(Y,1,2); hsfDaily(dobj(G.day)); const m=G.mail.find(x=>x.subj.includes('입부 테스트')); ok(m&&(m.acts||[]).some(a=>a.a==='hsdGo'&&a.v==='rec'),'메일 버튼 '+JSON.stringify(m&&m.acts)); ok(__rngCalls()===r0,'주 난수'); });
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
