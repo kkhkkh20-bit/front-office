@@ -94,6 +94,7 @@ function rsApplyCopy(data,w){
       G.rosterSet.title||=String(patch.manifest.title||''); G.rosterSet.author||=String(patch.manifest.author||'');
     } /* owner 12-13: .fopatch start is not ladder/cup eligible */
     rsBindStaff();
+    terrHomeSet(G); /* 12-17: club home city from the file (키움 -> 서울), before the user picks a club */
     G.previewTake=rosterSetPreview(G);
     edSealSet(G); /* owner 12-16: edits the file applied end here; later editor use still blocks the ladder (22d_edited) */
     return {...r,errors:[...errors,...r.errors],notes:[...notes,...r.notes],title:G.rosterSet.title,author:G.rosterSet.author,y:G.year,
