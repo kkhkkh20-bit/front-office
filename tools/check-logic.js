@@ -45324,6 +45324,28 @@ T('[12-17 로스터 QC] 3·4·5. 방식 전환: 자동으로 채운 값은 성�
   ok(exlText(keep[con])!==''&&+keep[con]>+first,'고친 기록으로 다시 계산 '+first+' -> '+keep[con]);
   ok(__rngCalls()===rng,'본 난수 그대로');
 });
+/* 12-18 팬마케팅 QC (owner QC on d1b90c1) */
+T('[12-18 팬마케팅 QC] 이직한 뒤 전 구단 자동 행사 비용은 그 구단 운영비 장부에 한 번만 잡힌다(현금 감소와 같다)',()=>{ const {A,B,d,F}=fb830(); team(A).indie=false; F.plans={pitch:G.year}; switchTeam(B); ok(G.user===B&&G.fanYrT[A]&&G.fanYrT[A].plans&&G.fanYrT[A].plans.pitch===G.year,'준비 실패: 전 구단 자동 시구 계획');
+  const r=b3Of(A); ok(r,'준비 실패: 전 구단 예산'); G.day=d; const u0=r.uO, c0=team(A).cash; fanPlansGame(A,d,B); const paid=c0-team(A).cash, booked=r.uO-u0;
+  ok(paid===FAN_EV.pitch.c,'준비 실패: 전 구단 시구가 열리지 않음(현금 감소 '+paid+')'); ok(booked===paid,'전 구단 운영비 장부 '+booked+' / 현금 감소 '+paid); });
+T('[12-18 팬마케팅 QC] 자동 행사 예산 전망은 실제 진행과 같은 운영비 잔액 규칙으로 잡는다(모기업 구단도 무한정 잡지 않는다)',()=>{ const {A,B,d,F}=fb830(); team(A).indie=false; G.cal.sched={[d]:[[A,B]],[d+20]:[[A,B]],[d+40]:[[A,B]]}; const r=b3Of(A); ok(r,'준비 실패: 모기업 구단 예산');
+  const freeNow=()=>{ const P=F.plans; F.plans={}; const v=Math.max(0,b3Left(A,'o')); F.plans=P; return v; }; /* 운영비 left before any auto event is booked */
+  const setLeft=v=>{ F.plans={}; const L=b3Left(A,'o'); r.gO-=L-v; F.plans={pitch:G.year}; ok(freeNow()===v,'준비 실패: 운영비 잔액 '+freeNow()+' / '+v); };
+  setLeft(20); ok(fanPlanCost()===0,'잔액 2천만인데 3천만 시구를 전망에 '+fanPlanCost()); G.day=d; setLeft(20); const s0=G.spend.fan||0; fanPlansGame(A,d,B); ok((G.spend.fan||0)===s0,'잔액 부족 시구가 열림');
+  G.day=d-1; F.last={}; setLeft(70); ok(fanPlanCost()===60,'잔액 7천만: 전망 '+fanPlanCost()+'(3천만 두 번이어야 함)');
+  G.day=d; setLeft(70); fanPlansGame(A,d,B); ok((G.spend.fan||0)-s0===30&&F.last.pitch===d,'전망에 잡힌 첫 시구가 실제로 열리지 않음(비용 '+((G.spend.fan||0)-s0)+')'); const f1=freeNow(), e1=Math.min(2,Math.floor(f1/30))*30; ok(fanPlanCost()===e1,'첫 시구 뒤 남은 전망 '+fanPlanCost()+' / 잔액 '+f1+' 기준 '+e1); });
+T('[12-18 팬마케팅 QC] 증설 명분 관중 기록은 화면과 저장이 같다: 포스트시즌 홈경기까지 넣고 해가 바뀌어도 그대로',()=>{ fresh(); const tid=G.user, S=stadOf(tid), c=G.cal, cap=stadCap(tid); delete S.xd; delete S.xdh; delete S.attStart; G.sea.att=G.sea.att||{}; G.sea.att[tid]={n:72,sum:Math.round(cap*72*.845),cap:cap*72,so:0,best:cap};
+  G.day=c.end+1; stadXpRec(); ok(S.xd&&S.xd.occ<.85&&S.xd.n===72,'준비 실패: 정규시즌 84.5% '+JSON.stringify(S.xd));
+  const A=G.sea.att[tid]; A.n+=5; A.sum+=cap*5; A.cap+=cap*5; A.so+=5; G.day=c.end+20; const D0=stadXpDem(tid); ok(D0&&D0.n===77&&stadXpDemOk(D0),'준비 실패: 포스트시즌 포함 화면 기록 '+JSON.stringify(D0));
+  stadXpRec(); G.year++; G.sea={y:G.year}; const D1=stadXpDem(tid); ok(D1&&D1.occ===D0.occ&&D1.n===D0.n&&D1.so===D0.so,'해가 바뀐 뒤 저장 기록 '+JSON.stringify(D1)+' / 화면 '+JSON.stringify(D0)); ok(stadXpDemOk(D1),'해가 바뀐 뒤 증설 명분이 다시 막힘'); });
+T('[12-18 팬마케팅 QC] 신구장 수입 전망은 경기 날짜별 좌석: 개장 전 홈경기는 옛 구장, 개장 뒤 홈경기는 새 구장',()=>{ fresh(); const tid=G.user, B=otherT(), S=stadOf(tid), c=G.cal; G.day=c.end+5; G.makeup=[]; G.cal.sched={[c.open]:[[tid,B]],[c.open+6]:[[tid,B]]}; S.cap=16000; S.lv.prem=2; S.xp=0; S.xq=null; S.proj=null; delete S.mega; delete S.giga; delete S.mx;
+  const at=attOf, rec=[]; attOf=function(h,a,dd){ rec.push([dd+(_stOff||0),stadCap(h,dd)]); return at.apply(this,arguments); };
+  try{ stadProj(tid,true); ok(rec.length===2&&rec[0][1]===16000,'준비 실패: 옛 구장 전망 '+JSON.stringify(rec)); const g1=rec[0][0], g2=rec[1][0]; S.proj={stage:'build',k:'big',cap:25000,cost:16000,paid:0,done:g1+5}; ok(g2>=g1+5,'준비 실패: 두 번째 경기 날 '+(g2-g1)); rec.length=0; stadProj(tid,true); ok(rec.length===2,'준비 실패: 전망 경기 수 '+rec.length);
+    ok(rec[0][1]===16000,'개장 전 홈경기를 새 구장 좌석으로 셈: '+JSON.stringify(rec)); ok(rec[1][1]===25000,'개장 뒤 홈경기가 새 구장 좌석이 아님: '+JSON.stringify(rec)); ok(S.proj&&S.proj.stage==='build'&&S.cap===16000&&S.lv.prem===2,'전망이 구장 상태를 바꿈'); } finally{ attOf=at; } });
+T('[12-18 팬마케팅 QC] 자동 테마 데이 7일 효과는 그날부터 6일 뒤까지이고, 자동 운영 판정과 같은 기간이다',()=>{ const {A,B,d,F}=fb830(); F.plans={theme:G.year}; G.cal.sched={[d]:[[A,B]],[d+3]:[[A,B]],[d+6]:[[A,B]],[d+7]:[[A,B]]}; G.day=d; fanPlansGame(A,d,B); ok(F.boost&&F.boost.from===d,'준비 실패: 자동 테마 데이 '+JSON.stringify(F.boost));
+  const b=F.boost, m=x=>fanAttM(x,undefined,B), off=x=>{ F.boost=null; const v=fanAttM(x,undefined,B); F.boost=b; return v; };
+  ok(m(d)>off(d)&&m(d+6)>off(d+6),'7일 안 홈경기에 테마 데이 효과 빠짐'); ok(m(d+7)===off(d+7),'8일째 홈경기에 테마 데이 효과(+'+Math.round((m(d+7)/off(d+7)-1)*100)+'%)');
+  ok(b.until===d+6&&fanHomeGames(A,d,b.until).length===3,'자동 운영 판정 기간과 효과 기간이 다름 '+JSON.stringify(b)); ok((F.log[0]&&F.log[0].t||'').includes(dmd(d+6)+'까지'),'안내 날짜 '+(F.log[0]&&F.log[0].t)); });
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;

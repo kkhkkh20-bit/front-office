@@ -37,7 +37,7 @@ function fanInRows(S){ S=S||{}; const fi=S.fanIn||0, gd=Math.min(fi,S.goods||0),
 /* 떠난 구단(야인이면 전 구단) 팬 운영: 그 구단 상태로 잠깐 바꿔 같은 계산을 돌린다. book이면 지출·수입은 그 구단 현금·장부로, 팬 여론은 그 구단에 남긴 여론으로. 메일·기사·결정은 내지 않는다(검수 11-09zs) */
 function fanAway(tid,fn,book){ const F=(G.fanYrT||{})[tid]; if(!F||!F.log||(tid===G.user&&!G.unemp))return null; const P=(G.clubT||{})[tid], pr0=fanAwayPr(tid,P), s=[G.user,G.unemp,G.fanOps,G.spend,G.pr,G._away];
   G.user=tid; G.unemp=null; G.fanOps=F; G.spend={}; G.pr=pr0; G._away=1;
-  try{ return fn(); }catch(e){ return null; } finally{ const S=G.spend; [G.user,G.unemp,G.fanOps,G.spend,G.pr]=s; if(s[5])G._away=s[5]; else delete G._away; if(book&&((S.fan||0)!==0||(S.fanIn||0)!==0)){ ledger(tid,'fan',-Math.round((S.fanIn||0)-(S.fan||0)),{me:false,ho:[fanInRows(S),[['팬 마케팅·구단 이벤트',S.fan]]]}); /* 임시 장부를 그 구단 현금으로 */ /* 환불도 같은 signed 장부에 남긴다. */ } } }
+  try{ return fn(); }catch(e){ return null; } finally{ const S=G.spend; [G.user,G.unemp,G.fanOps,G.spend,G.pr]=s; if(s[5])G._away=s[5]; else delete G._away; if(book&&((S.fan||0)!==0||(S.fanIn||0)!==0)){ _b3NoOps++; try{ ledger(tid,'fan',-Math.round((S.fanIn||0)-(S.fan||0)),{me:false,ho:[fanInRows(S),[['팬 마케팅·구단 이벤트',S.fan]]]}); }finally{ _b3NoOps--; } /* 임시 장부를 그 구단 현금으로 */ /* QC 12-18 #1: each cost inside fn() already went through ledger() once and booked that club's 운영비; this cash transfer must not book it a second time */ /* 환불도 같은 signed 장부에 남긴다. */ } } }
 /* 떠난 구단 여론: 야인 기간 전 구단은 G.pr, 이직한 구단은 남긴 여론. 없으면 처음 계산한 여론을 그 구단에 남긴다(검수 11-09zza: 매번 55에서 시작) */
 function fanAwayPr(tid,P){ let p=tid===G.user?G.pr:P&&P.pr; if(p)return p; p={fan:55,press:50,hist:[]}; if(tid===G.user)G.pr=p; else (G.clubT=G.clubT||{})[tid]=Object.assign(P||{fy:sponSeason()},{pr:p}); return p; }
 function fanAwayMonthly(){ for(const k of Object.keys(G.fanYrT||{}))fanAway(+k,fanMonthly,true); } /* 떠난 구단도 매달 유튜브 성장·응원단 청구, 1월엔 응원단장 나이·계약이 흐른다 */
@@ -66,13 +66,20 @@ function fanBookingFix(){let n=fanLedgerFix();const run=()=>{for(const b of [...
 function fanBookingRebase(to,h,a,ordinal){const F=h===G.user&&!G.unemp?G.fanOps:G.fanYrT?.[h];for(const b of F?.bk||[])if(b.gk?.d===to&&b.gk.h===h&&b.gk.a===a&&b.gk.i>=ordinal)b.gk={...b.gk,i:b.gk.i+1};}
 function fanBookingMove(h,from,to,meta={}){let n=0;const run=()=>{for(const b of [...(G.fanOps?.bk||[])]){if(b.d!==from||b.a!=null&&b.a!==meta.a)continue;if(!b.gk){if(meta.sourcePairN>1){if(fanBookingDrop(b,'예약한 더블헤더 경기 순번을 확인할 수 없어 행사를 취소하고'))n++;continue;}if(b.a==null)continue;b.gk=gmGameKey(from,h,b.a,meta.ordinal||1);}if(!gmGameMatches(b,from,h,meta.a,meta.ordinal||1)||!(to>from))continue;b.d=to;b.a=meta.a;b.gk=gmGameKey(to,h,meta.a,meta.targetOrdinal||1);b.mv=from;fanLog(`${FAN_EV[b.k].l}: ${meta.reason||'우천 취소'}로 ${dmd(to)} 경기로 옮겼습니다.`);n++;}};if(h===G.user&&!G.unemp)run();else fanAway(h,run,true);return n;}
 /* 자동 행사 자격은 실제 진행과 예산 전망이 함께 사용한다. 조회는 계획·쿨다운·난수를 바꾸지 않는다. */
+/* QC 12-18 #5: theme day lasts 7 days counted from the first day it can lift a home crowd (auto run: that game day; screen run: tomorrow, today's games are over). The auto trigger and the crowd effect use this one span */
+const FAN_THEME_DAYS=7;
+function fanThemeSpan(from){ return {from,until:from+FAN_THEME_DAYS-1}; }
 function fanHomeGames(tid,from,to){const L=[];for(let d=from;d<=to;d++)for(const m of gmGameRows(d))if(!m.overflow&&m.h===tid)L.push({d,...m});return L;}
-function fanPlanReady(F,k,d,tid){const E=FAN_EV[k];if(!E?.cd||F.plans?.[k]!==G.year||(F.bk||[]).some(b=>b.k===k)||F.last?.[k]!=null&&d-F.last[k]<E.cd)return false;if(k==='theme'&&fanHomeGames(tid,d,d+6).length<2)return false; /* 7 days = that day..6 days later (QC 12-17: day+7 counted the next Monday) */if(k==='meet'&&!playersOf(tid).some(p=>!p.foreign&&healthy(p)&&!isAway(p)&&!ovsAbroad(p)&&!(p.joinY>G.year)))return false;return true;}
-function fanPlanCost(){const F=G.fanOps,c=G.cal;if(G.unemp||!F?.plans||!Object.keys(F.plans).some(k=>F.plans[k]===G.year&&FAN_EV[k]?.cd)||!c||sponSeason()!==G.year)return 0;const V={plans:F.plans,last:{...(F.last||{})},bk:(F.bk||[]).map(b=>({...b}))},t=team(G.user);let cost=0,free=t.indie?Math.max(0,spendable(G.user))-(G.spend?.fan||0)-Math.max(0,(G.spend?.etc||0)-(G.spend?.trC||0)):Infinity;for(const m of fanHomeGames(G.user,Math.max(G.day+1,c.open),c.end)){for(const b of [...V.bk])if(b.d===m.d&&gmGameMatches(b,m.d,m.h,m.a,m.ordinal)){V.bk=V.bk.filter(x=>x!==b);if(FAN_EV[b.k]?.cd)V.last[b.k]=m.d;}for(const k of Object.keys(V.plans)){if(!fanPlanReady(V,k,m.d,G.user)||free<FAN_EV[k].c)continue;V.last[k]=m.d;cost+=FAN_EV[k].c;free-=FAN_EV[k].c;}}return cost;}
+function fanPlanReady(F,k,d,tid){const E=FAN_EV[k];if(!E?.cd||F.plans?.[k]!==G.year||(F.bk||[]).some(b=>b.k===k)||F.last?.[k]!=null&&d-F.last[k]<E.cd)return false;if(k==='theme'&&fanHomeGames(tid,d,fanThemeSpan(d).until).length<2)return false; /* 7 days = that day..6 days later (QC 12-17: day+7 counted the next Monday) */if(k==='meet'&&!playersOf(tid).some(p=>!p.foreign&&healthy(p)&&!isAway(p)&&!ovsAbroad(p)&&!(p.joinY>G.year)))return false;return true;}
+/* QC 12-18 #2: the money auto events may use = the same rule as fanCashWhy at execution, measured before any upcoming auto event is booked in the outlook
+   (budget() counts fanPlanCost as spent; without this the outlook ate the 운영비 the next event needs, and parent-company clubs were booked without limit) */
+function fanPlanFree(){ const t=team(G.user); if(!t)return 0; { const r=b3Of(G.user); if(r&&r.oMe==null&&b3MeRun(G.user)&&!_b3In)b3OpsBase(G.user,r); } /* the year's 운영비 base is fixed with the full budget, never the one without the outlook */ _fanNoPlan++; try{ if(b3Of(G.user))return opsFunds(G.user); if(!t.indie)return Infinity; return Math.max(0,spendable(G.user))-(G.spend?.fan||0)-Math.max(0,(G.spend?.etc||0)-(G.spend?.trC||0)); }finally{ _fanNoPlan--; } }
+function fanPlanWhy(c){ _fanNoPlan++; try{ return fanCashWhy(c); }finally{ _fanNoPlan--; } }
+function fanPlanCost(){if(_fanNoPlan)return 0;const F=G.fanOps,c=G.cal;if(G.unemp||!F?.plans||!Object.keys(F.plans).some(k=>F.plans[k]===G.year&&FAN_EV[k]?.cd)||!c||sponSeason()!==G.year)return 0;const V={plans:F.plans,last:{...(F.last||{})},bk:(F.bk||[]).map(b=>({...b}))};let cost=0,free=null;for(const m of fanHomeGames(G.user,Math.max(G.day+1,c.open),c.end)){for(const b of [...V.bk])if(b.d===m.d&&gmGameMatches(b,m.d,m.h,m.a,m.ordinal)){V.bk=V.bk.filter(x=>x!==b);if(FAN_EV[b.k]?.cd)V.last[b.k]=m.d;}for(const k of Object.keys(V.plans)){if(!fanPlanReady(V,k,m.d,G.user))continue;if(free==null)free=fanPlanFree();if(free<FAN_EV[k].c)continue;V.last[k]=m.d;cost+=FAN_EV[k].c;free-=FAN_EV[k].c;}}return cost;}
 function fanPlansGame(tid,day,a){ const run=()=>{ const F=G.fanOps; if(G.unemp||!F||!G.cal)return; const d=day??G.day;
     for(const b of [...(F.bk||[])])if(b.d===d&&gmGameMatches(b,d,G.user,a,RAIN_GI&&RAIN_GI.day===d&&RAIN_GI.h===G.user&&RAIN_GI.a===a?RAIN_GI.i:1))fanHold(b);
     if(!F.plans||G.day<G.cal.open||G.day>G.cal.end||period()!=='season')return;
-    for(const k of Object.keys(F.plans)){ if(!fanPlanReady(F,k,d,G.user))continue; if(fanCashWhy(FAN_EV[k].c))continue; fanEvent(k,true); } };
+    for(const k of Object.keys(F.plans)){ if(!fanPlanReady(F,k,d,G.user))continue; if(fanPlanWhy(FAN_EV[k].c))continue; fanEvent(k,true); } };
   if(tid===G.user&&!G.unemp)run(); else fanAway(tid,run,true); }
 /* 잡아 둔 행사가 그 경기에서 열린다. 비용은 잡을 때 냈다 */
 function fanHold(b){ const F=G.fanOps; F.bk=(F.bk||[]).filter(x=>x!==b); if(!F.bk.length)delete F.bk; const t=team(G.user), pop=clamp(t.pop,.4,1.6); prInit(); let msg='';
@@ -87,11 +94,11 @@ function fanGameDays(){ if(G.unemp||!G.cal)return []; const p=period(); if(p!=='
 function fanEvent(k,scheduled,day){ if(G.unemp)return '지금은 구단 단장이 아닙니다.'; const E=FAN_EV[k]; if(!E)return '없는 이벤트입니다.'; const left=fanEvLeft(k); if(left)return `${E.l}: ${left}`;
   const per=period(); if(['pitch','theme','meet'].includes(k)&&per!=='season')return `${E.l}은(는) 정규시즌 홈경기 기간에만 열 수 있습니다.`;
   if(k==='pitch'&&!scheduled&&!homeGames(G.user,G.day+1,G.day+1).length)return `${E.l}: 내일 우리 홈경기가 없습니다. 홈경기 전날 준비하거나 시즌 자동 운영을 켜세요.`;
-  if(k==='theme'&&!scheduled&&!homeGames(G.user,G.day+1,G.day+7).length)return `${E.l}: 앞으로 7일 동안 우리 홈경기가 없습니다. 홈경기 주간에 열거나 시즌 자동 운영을 켜세요.`;
+  if(k==='theme'&&!scheduled&&!homeGames(G.user,G.day+1,fanThemeSpan(G.day+1).until).length)return `${E.l}: 앞으로 7일 동안 우리 홈경기가 없습니다. 홈경기 주간에 열거나 시즌 자동 운영을 켜세요.`;
   let rg=null; if(k==='retro'){ day=+day; rg=fanGameDays().find(([d])=>d===day); if(!rg)return `${E.l}: 입고 나설 홈경기를 고르세요(이번 시즌 남은 우리 홈경기${per==='off'||per==='post'?', 다음 시즌 일정이 나온 뒤':''}).`; } /* 특정 경기에 입고 그날 판매한다(검수 11-17 #293) */
   const guests=k==='meet'?playersOf(G.user).filter(p=>!p.foreign&&healthy(p)&&!isAway(p)&&!ovsAbroad(p)&&!(p.joinY>G.year)):null;
   if(guests&&!guests.length)return '팬 사인회에 참가할 수 있는 선수가 없습니다(부상·파견·복무·합류 전 제외).';
-  { const why=fanCashWhy(E.c); if(why)return `${E.l}: ${why}`; }
+  { const why=scheduled?fanPlanWhy(E.c):fanCashWhy(E.c); if(why)return `${E.l}: ${why}`; } /* QC 12-18 #2: an auto event is checked like the outlook booked it */
   // A collaboration posts merchandise receipts in the same transaction.
   // Cover only the net cost from an independent club's signing budget.
   const F=fanOps(), t=team(G.user); prInit(); if(k!=='collab')ledgerMe('fan',E.c); const pop=clamp(t.pop,.4,1.6); let msg='';
@@ -99,7 +106,7 @@ function fanEvent(k,scheduled,day){ if(G.unemp)return '지금은 구단 단장�
   if(k==='retro'){ F.yr[k]=sponSeason(); (F.bk=F.bk||[]).push({k,d:rg[0],a:rg[1],c:E.c,y:F.yr[k],gk:gmGameKey(rg[0],G.user,rg[1],gmGamePick(rg[0],G.user,true,rg[1])?.ordinal||1)}); msg=`${dmd(rg[0])} ${tshort(rg[1])}전에 창단 기념 레트로 유니폼을 입기로 했습니다(제작비 ${money(E.c)}). 그날 경기에서 입고 구장 매장에서 팝니다. 우천 취소되면 새 날짜로 따라가고, 새 날짜가 없으면 비용을 돌려받습니다.`; fanLog(`${E.l}: ${msg}`); return msg; }
   if(E.yr)F.yr[k]=sponSeason(); else F.last[k]=G.day;
   if(k==='pitch')msg=fanPitchFx(pop);
-  if(k==='theme'){ F.boost={from:G.day,until:G.day+7}; G.pr.fan=clamp(G.pr.fan+1,0,100); msg=`테마 데이를 열었습니다. ${dmd(G.day+7)}까지 홈 관중이 늘어납니다. 팬 여론 조금 호전.`; }
+  if(k==='theme'){ F.boost=fanThemeSpan(scheduled?G.day:G.day+1); G.pr.fan=clamp(G.pr.fan+1,0,100); msg=`테마 데이를 열었습니다. ${dmd(F.boost.until)}까지 홈 관중이 늘어납니다. 팬 여론 조금 호전.`; }
   if(k==='meet'){ G.pr.fan=clamp(G.pr.fan+2,0,100); const L=legacyDrawOrder(guests).slice(0,3); L.forEach(p=>{ p.mor=clamp((p.mor??60)+2,0,100); }); msg=`팬 사인회를 열었습니다(${L.map(p=>p.name).join(', ')} 참가). 팬 여론 조금 호전, 참가 선수 기분 상승.`; }
   if(k==='collab'){ const ok=R()<clamp(.3+.3*(pop-.8)+(G.pr.fan-55)/200,.15,.8); const inc=Math.round((ok?rnd(600,1200):rnd(100,220))*ecoIdx()); ledgerMe('fanIn',inc); ledgerMe('merch',inc); ledgerMe('fan',E.c); /* 결산 '상품 판매'(검수 11-17 #294) */ if(ok)G.pr.fan=clamp(G.pr.fan+3,0,100);
     fanNews(ok?`${tshort(G.user)} 콜라보 유니폼 하루 만에 완판`:`${tshort(G.user)} 콜라보 굿즈, 반응 미지근`,ok?'한정판 유니폼과 굿즈가 출시 첫날 다 팔렸습니다. 추가 생산 요청이 이어집니다.':'출시 초반 관심에 비해 판매가 더딥니다. 재고가 남았습니다.',ok?2:0,1); msg=ok?`완판입니다. 상품 판매 ${money(inc)}, 팬 여론 호전.`:`판매가 부진했습니다. 상품 판매 ${money(inc)}(비용 ${money(E.c)}).`; }
