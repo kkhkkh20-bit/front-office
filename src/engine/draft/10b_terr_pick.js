@@ -12,7 +12,7 @@ function terrOn(y){ if(typeof WORLD_BUILD!=='undefined'&&WORLD_BUILD>0)return fa
 /* Territory map (cafe 12-11: 강릉고 belongs to the 대구 club as in reality). Follows the real 1차 지명 assignment of the 2014~2022 drafts
    (2013 assignment, 강원 영서 reassigned Oct 2013): 서울 clubs share 서울 + 제주, 인천 = 인천 schools, 수원 and 고양 share 경기 schools (고양 is the independently owned club; the real one shared its home area), 대전 = 충청 + 강원 영서,
    광주 = 광주·전남, 대구 = 대구·경북 + 강원 영동, 부산 = 부산 schools, 창원 = 울산·경남 + 전북 (all 전북 schools in the game are in 전주·군산).
-   Split areas go by the prospect's ORIGINAL school (homeSchool0; colleges by their city). Only the clubs of these cities use this map.
+   Split areas go by the prospect's ORIGINAL school (homeSchool0; college players by their high school, terrOrigin 12-17). Only the clubs of these cities use this map.
    A club founded later in a city outside this map (expansion) shares its whole home area (the earlier rule). Same rules for every club. */
 const TERR_AREA={'서울':'서울','제주':'서울','충청':'대전','광주·전남':'광주','대구·경북':'대구','전북':'창원'};
 const TERR_SPLIT={'강원':[/^(강릉|설악|속초|동해|삼척|양양)/,'대구','대전','강원 영동','강원 영서'],'인천·경기':[/^(인천|동산고|제물포고|인하대)/,'인천',['수원','고양'],'인천','경기'],'부산·울산·경남':[/^(부산|경남고|개성고|부경고|동아대|경성대|동의대)/,'부산','창원','부산','울산·경남']};
@@ -22,7 +22,14 @@ const terrTeam=tid=>(typeof G!=='undefined'&&G&&G.teams&&G.teams[tid])||TEAM_DEF
 function terrCityOf(k,sch){ const s=TERR_SPLIT[k]; if(s)return s[0].test(sch||'')?s[1]:s[2]; return TERR_AREA[k]||null; }
 const terrIn=(c,city)=>Array.isArray(c)?c.includes(city):c===city;
 function terrHasAt(tid,k,sch){ const t=terrTeam(tid); if(!t||!k)return false; return terrBaseCity(t)?terrIn(terrCityOf(k,sch),clubHomeCity(t)):teamArea(tid)===k; }
-function terrHas(tid,p){ if(!p||p.foreign)return false; return terrHasAt(tid,homeArea0(p),homeSchool0(p)); }
+/* 12-17 대졸 연고 (cafe 프로제니막): as in the real 1차 지명, a college player's territory follows the high school he graduated from
+   (p.hs4School, e.g. 목포제일고 -> 광주·전남 even at 경성대), not the university. Unknown HS (older data, generated college prospects) keeps
+   the current school (homeArea0/homeSchool0). Pure lookup: no RNG, no stored state; every club by the same rule. */
+function terrSchArea(n){ if(!n)return null; const g=typeof G!=='undefined'?G:null; const S=g&&g.schools&&g.schools[n]; if(S&&S.area&&areaDef(S.area))return S.area;
+  const a=AREA.find(x=>x.hs.includes(n)); if(a)return a.k; const x=((g&&g.amNew)||[]).find(q=>q.n===n&&!q.c); if(x&&areaDef(x.a))return x.a;
+  if(typeof AM_FILL!=='undefined')for(const k in AM_FILL)if(AM_FILL[k].includes(n)&&areaDef(k))return k; return null; }
+function terrOrigin(p){ const n=p&&p.hs4School, k=n?terrSchArea(n):null; return k?{a:k,s:n,hs:1}:{a:homeArea0(p),s:homeSchool0(p),hs:0}; }
+function terrHas(tid,p){ if(!p||p.foreign)return false; const o=terrOrigin(p); return terrHasAt(tid,o.a,o.s); }
 function terrAny(tid){ const t=terrTeam(tid); if(!t)return false; return terrBaseCity(t)?AREA.some(a=>a.hs.concat(a.un).some(n=>terrIn(terrCityOf(a.k,n),clubHomeCity(t)))):!!teamArea(tid); }
 /* label: "대구·경북 · 강원 영동" */
 function terrLabel(tid){ const t=terrTeam(tid); if(!t)return '-'; if(!terrBaseCity(t))return teamArea(tid)||'-'; const L=[], c=clubHomeCity(t);
