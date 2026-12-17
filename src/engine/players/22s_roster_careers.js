@@ -35,8 +35,9 @@ function rsCareerGuide(){
     ['지명이력','명단 밖의 과거 지명','선수·해외선수에 없는 지명자도 드래프트 이력에 남깁니다. 선수가 생기거나 지명권이 바뀌지는 않습니다.'],
     ['수비기록','이름 · 생년월일 · 연도 · 포지션 · 경기','시작 전 1군 정규시즌 수비입니다. 한 해 구단·포지션별 한 줄씩, 한 이닝과 두 아웃은 1.2로 적습니다. 모르는 수치는 비웁니다.'],
     ['수비기록','선발 · 이닝 · 수비 숙련','최근 3년의 경기·선발·이닝을 반영합니다. 선수 시트의 위치별 경험(0~100)을 직접 적으면 그 값이 우선합니다.'],
-    ['수상','연도 · 수상 · 부문','시작 전 시즌의 정규리그 MVP 또는 골든글러브. MVP의 부문은 비웁니다. 골든글러브는 '+RS_MEDAL_POS.join(', ')+' 중 하나입니다.'],
+    ['수상','연도 · 수상 · 부문','시작 전 시즌의 MVP, 골든글러브, '+RS_MEDAL_MORE.map(x=>x[1]).join(', ')+'. 골든글러브만 부문에 '+RS_MEDAL_POS.join(', ')+' 중 하나를 적고 나머지는 비웁니다.'],
     ['수상','이름 · 수상 구단 · 생년월일','당시 구단명을 기록하세요. 선수 이름과 생일이 모두 일치할 때만 개인 수상 이력에 연결됩니다.'],
+    ...RS_YEARS_HELP,
     ['구단','구장 전경','가로로 찍은 홈구장 사진의 파일명을 적습니다. 구단을 눌러 선수단을 보거나 단장 소개로 넘어가면 배경으로 나옵니다.'],
     ['구단','구단주 사진','구단주 이름과 함께 photos/ 안의 사진 파일명을 씁니다. 나이는 선택입니다.'],
     ['스태프','감독 경력','감독과 감독 후보의 이력을 96자 이내로 적습니다.'],
@@ -186,11 +187,14 @@ function rsCandidates(candidates,images,res){
    Date-less award rows still belong to league history, never to a namesake. */
 const RS_MEDAL_HEADERS=['연도','수상','부문','이름','수상 구단','생년월일'];
 const RS_MEDAL_POS=['투수','포수','1루수','2루수','3루수','유격수','외야수','지명타자'];
+// cafe 12-17: more award kinds (o.k). Rows without k stay MVP (no 부문) or 골든글러브 as before. Only 신인왕 joins the player's award list.
+const RS_MEDAL_MORE=[['roy','신인왕'],['ksmvp','한국시리즈 MVP'],['asmvp','올스타전 MVP']];
+const rsMedalLabel=o=>o.k?(RS_MEDAL_MORE.find(x=>x[0]===o.k)||[,''])[1]:o.pos?'골든글러브':'MVP';
 const rsAwardRows=g=>g?.rosterSet?.medals||g?.rsPastAwards||[];
 function rsAwardBook(g,empty=false){
   const rows=rsAwardRows(g);
   if(!empty&&!rows.length)return {};
-  return {'수상':[RS_MEDAL_HEADERS.slice(),...rows.map(o=>[o.y,o.pos?'골든글러브':'MVP',o.pos,o.name,o.club,o.birth])]};
+  return {'수상':[RS_MEDAL_HEADERS.slice(),...rows.map(o=>[o.y,rsMedalLabel(o),o.pos,o.name,o.club,o.birth])]};
 }
 function rsAwardPool(){
   const pool=new Map();
@@ -208,7 +212,8 @@ function rsAwardPool(){
   return pool;
 }
 function rsAddAward(p,o){
-  const text=o.y+' '+(o.pos?'골든글러브('+o.pos+')':'MVP');
+  if(o.k&&o.k!=='roy')return false;
+  const text=o.y+' '+(o.k?'신인왕':o.pos?'골든글러브('+o.pos+')':'MVP');
   if((p.aw||[]).includes(text))return false;
   const a=p.aw??=[];
   const i=a.findIndex(v=>+String(v).slice(0,4)>o.y);
@@ -220,7 +225,7 @@ function rsApplyAwards(sheet,res,live=false){
   if(!Array.isArray(sheet[0])||sheet.length>2001){res.errors.push('수상 시트의 제목 행과 행 수를 확인해 주세요. 최대 2,000건입니다.');return;}
   const h=sheet[0].map(exlText), rows=[], start=G.rosterSet?.y||G.startY||G.year;
   const prior=live?rsAwardRows(G):[];
-  const key=o=>[o.y,o.pos,o.name,o.club].join('|');
+  const key=o=>[o.y,o.k||'',o.pos,o.name,o.club].join('|');
   const seen=new Set(prior.map(key)), once=new Set();
   for(const k of ['연도','수상','이름'])if(!h.includes(k)||h.indexOf(k)!==h.lastIndexOf(k)){
     res.errors.push('수상 시트의 '+k+' 열을 확인해 주세요.');return;
@@ -229,12 +234,12 @@ function rsApplyAwards(sheet,res,live=false){
     if(!i||!Array.isArray(r)||!r.some(v=>exlText(v)))continue;
     const get=k=>exlText(r[h.indexOf(k)]);
     const y=rsWorldNum(get('연도'),1850,start-1), club=get('수상 구단'),name=get('이름'),birth=rsWorldBirth(get('생년월일'));
-    const gg=get('수상')==='골든글러브',pos=get('부문'), fail=m=>res.errors.push('수상 '+(i+1)+'행: '+m);
+    const gg=get('수상')==='골든글러브',pos=get('부문'), fail=m=>res.errors.push('수상 '+(i+1)+'행: '+m), more=RS_MEDAL_MORE.find(x=>x[1]===get('수상').replace(/\s+/g,' '));
     if(!y){fail('시작 시즌 전까지의 연도만 기록해 주세요.');continue;}
-    if(gg?!RS_MEDAL_POS.includes(pos):!['MVP','리그 MVP','정규시즌 MVP'].includes(get('수상'))||pos){fail('MVP의 부문은 비우고 골든글러브에는 수상 포지션을 적어 주세요.');continue;}
+    if(gg?!RS_MEDAL_POS.includes(pos):!more&&!['MVP','리그 MVP','정규시즌 MVP'].includes(get('수상'))||pos){fail('수상은 MVP, 골든글러브, '+RS_MEDAL_MORE.map(x=>x[1]).join(', ')+' 중 하나입니다. 골든글러브에만 수상 포지션을 적어 주세요.');continue;}
     if(!rsWorldText(name,32)||club&&!rsWorldText(club,48)){fail('수상자 이름이나 구단명을 확인해 주세요.');continue;}
     if(get('생년월일')&&(!birth||+birth.slice(0,4)>=y)){fail('수상자의 생년월일을 확인해 주세요.');continue;}
-    const o={y,club,name,pos,birth};
+    const o={y,club,name,pos,birth,...(more?{k:more[0]}:{})};
     if(once.has(key(o))){fail('같은 수상 기록이 두 번 있습니다.');continue;}
     once.add(key(o));
     if(!seen.has(key(o)))rows.push(o);
@@ -259,9 +264,9 @@ function rsApplyAwards(sheet,res,live=false){
 function rsAwardHistory(){
   const years=new Map();
   for(const o of rsAwardRows(G)){
-    if(!years.has(o.y))years.set(o.y,{y:o.y,rs:true,gg:[],mvps:[]});
-    const row=years.get(o.y), x={name:o.name,id:o.id,club:o.club,pos:o.pos};
-    if(o.pos)row.gg.push(x);else row.mvps.push(x);
+    if(!years.has(o.y))years.set(o.y,{y:o.y,rs:true,gg:[],mvps:[],more:[]});
+    const row=years.get(o.y), x={name:o.name,id:o.id,club:o.club,pos:o.pos,l:rsMedalLabel(o)};
+    if(o.k)row.more.push(x);else if(o.pos)row.gg.push(x);else row.mvps.push(x);
   }
   return [...years.values()].sort((a,b)=>b.y-a.y);
 }

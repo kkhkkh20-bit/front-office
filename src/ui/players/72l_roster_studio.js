@@ -245,7 +245,7 @@ function rseInput(s,head,row,i,c){
     if(v&&!clubs.includes(v))clubs.unshift(v);
     return rsxSelect('data-rse="'+key+'"',[['','지정 안 함'],...clubs],v,(rsSettings(s.sheets).y-1)+'년 '+row[0]);
   }
-  if(s.tab==='a'&&(h==='수상'||h==='부문'))return rsxSelect('data-rse="'+key+'"',h==='수상'?['MVP','골든글러브']:[['','해당 없음'],...RS_MEDAL_POS],v,h);
+  if(s.tab==='a'&&(h==='수상'||h==='부문'))return rsxSelect('data-rse="'+key+'"',h==='수상'?['MVP','골든글러브',...RS_MEDAL_MORE.map(x=>x[1])]:[['','해당 없음'],...RS_MEDAL_POS],v,h);
   if(rseLocked(s,h,c,row,head))return `<span class="rse-k">${esc(String(v))||'—'}</span>`;
   if(s.tab==='p'&&/^구종 [1-6]$/.test(h)){
     const options=[['','선택'],...PITCHES_ALL,'없음',...(h==='구종 1'?['자동']:[])];

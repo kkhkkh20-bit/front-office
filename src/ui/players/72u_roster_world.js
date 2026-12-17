@@ -95,7 +95,7 @@ function rseWorldLink(s,row,change){
 }
 
 function rsWorldSummary(p){
-  const parts=[['이도류',p.twoWay,'명'],['겸업',p.two,'명'],['구장 전경',p.parkN,'곳'],['구단 연혁',p.storyN,'건'],['구단 인물',p.iconN,'명'],['영구결번',p.retiredN,'개'],['해외 구단',p.aliasN,'곳'],['해외 선수',p.abroadN,'명'],['해외 기록',p.abroadStats,'건'],['지명·입단',p.picks,'명'],['지명 기반 잠재력',p.pickPot,'명'],['지명이력',p.pastN,'건'],['수비 기록',p.fieldN,'건'],['수상',p.medalN,'건'],['메이저 선호도',p.mlbCount,'명'],['감독 후보',p.candidates,'명'],['성격 기본값',p.mindN,'명']];
+  const parts=[['이도류',p.twoWay,'명'],['겸업',p.two,'명'],['구장 전경',p.parkN,'곳'],['구단 연혁',p.storyN,'건'],['구단 연도 성적',p.yearN,'줄'],['포스트시즌 시리즈',p.seriesN,'건'],['구단 인물',p.iconN,'명'],['영구결번',p.retiredN,'개'],['해외 구단',p.aliasN,'곳'],['해외 선수',p.abroadN,'명'],['해외 기록',p.abroadStats,'건'],['지명·입단',p.picks,'명'],['지명 기반 잠재력',p.pickPot,'명'],['지명이력',p.pastN,'건'],['수비 기록',p.fieldN,'건'],['수상',p.medalN,'건'],['메이저 선호도',p.mlbCount,'명'],['감독 후보',p.candidates,'명'],['성격 기본값',p.mindN,'명']];
   const labels=parts.filter(([,n])=>n>0).map(([label,n,unit])=>label+' <b>'+n+'</b>'+unit);
   return labels.length?'<p class="small rs-bulk">'+labels.join(' · ')+'</p>':'';
 }
@@ -111,7 +111,7 @@ function rsIntlHistory(id,abroad=false){
   let intro='';
   if(abroad){
     const source=G.rsIntl.players?.find(o=>o.id===id);
-    const medals=rsAwardRows(G).filter(o=>o.id===id).map(o=>o.y+' '+(o.pos?'골든글러브('+o.pos+')':'MVP'));
+    const medals=rsAwardRows(G).filter(o=>o.id===id).map(o=>o.y+' '+(o.k?rsMedalLabel(o):o.pos?'골든글러브('+o.pos+')':'MVP'));
     const draft=source&&rsDraftText({rsDraft:{y:source['지명 연도'],club:source['지명 구단'],kind:source['지명 방식'],round:source['지명 라운드'],no:source['전체 순번']}});
     if(draft||medals.length)intro='<div class="small" style="overflow-wrap:anywhere">'+esc([draft,...medals].filter(Boolean).join(' · '))+'</div>';
   }

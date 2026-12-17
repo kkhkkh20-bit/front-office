@@ -44237,6 +44237,61 @@ T('[12-17 대표팀 QC] 5. 모든 투수가 휴식 규칙에 걸리면 가장 �
 T('[12-17 대표팀 QC] 6. 지금 뽑는다면: 같은 날 능력치가 바뀌면 예상 명단을 다시 계산한다',()=>{ fresh(); const src=__p2m1203('src/ui/league/76_national.js','function ntRosSig(')+';'+__p2m1203('src/ui/league/76_national.js','function ntProj(');
   const f=new Function('G','UI','ntSquad',src+';return ntProj;')(G,{},ntSquad); const L=f('p12'); const p=G.players[L[0].id]; ok(p,'준비: 예상 명단');
   for(const k in p.r)if(typeof p.r[k]==='number')p.r[k]=20; ok(!f('p12').some(x=>x.id===p.id),'능력치가 떨어진 선수가 예상 명단에 그대로'); });
+globalThis.LH1217_UI=()=>{ const P=__p2m1203, H='src/ui/career/27_history.js', B='src/ui/matches/22_pbp.js', L4='src/ui/league/04_league_helpers.js';
+  const src=['const UI={},esc=x=>String(x??""),badge=()=>"",csec=(t,s)=>"<section><h2>"+t+"</h2>"+s+"</section>",hiI=()=>"",awbPS=()=>"",wOf=(h,p)=>warPub(h,p),fxTop=(arr,f)=>arr.length?arr.reduce((a,b)=>f(b)>f(a)?b:a):null,filterBar=o=>(o.groups||[]).map(g=>g.opts.map(x=>x[1]).join("|")).join("")+(o.side||""),lyPreTag=()=>"<span class=pill>시작 전</span>",lyName=c=>c?esc(c.club||(c.tid!=null?tshort(c.tid):"")):"-",YB_LD=["타율","홈런","타점","안타","도루","평균자책점","승리","탈삼진","세이브","홀드"];let _prC=null;',
+    P(B,'function ssumPre('),P(B,'function seasonSummary('),...['lySeriesTxt','lyPreChampsView','champTeamsView','lySeriesTable','psRecView','ybYears','ybEvents','ybStand','ybAwards','ybLeaders','yearbookView','atYears'].map(f=>P(H,'function '+f+'(')),
+    P('src/ui/league/16_league.js','function leaderCats('),...['playerRows','recordSideWar','recordTwoWayWar','isQual'].map(f=>P(L4,'function '+f+'(')),'return {UI,seasonSummary,champTeamsView,psRecView,yearbookView};'].join(String.fromCharCode(10));
+  return '(()=>{'+src+String.fromCharCode(10)+'})()'; };
+globalThis.LH1217_BOOK=(y,more)=>{ const b=rosterSetSimpleTemplate(y); b.구단[9][1]='부산 자이언츠'; b.구단[6][1]='대전 이글스'; delete b.선수; delete b.기록;
+  if(more){ b['구단 연도 성적']=[RS_YEAR_H.slice(),[1992,'부산 자이언츠','',1,80,45,1,1,'우승'],[1992,'대전 이글스','빙그레 독수리',2,78,47,1,2,'준우승'],[1990,'','해체 구단',5,50,70,0,'','']];
+    b.포스트시즌=[RS_PS_H.slice(),[1992,'한국시리즈','부산 자이언츠','대전 이글스',4,1,0]];
+    b.수상=[RS_MEDAL_HEADERS.slice(),[1992,'MVP','','가온별','부산 자이언츠',''],[1992,'신인왕','','나래솔','대전 이글스',''],[1992,'한국시리즈 MVP','','다솜결','부산 자이언츠',''],[1992,'골든글러브','포수','라온빛','부산 자이언츠','']]; }
+  return b; };
+T('[12-17 리그 역사] 1. 새 게임: 기본 리그의 시작 전 우승이 공유 연도 기록에 들어가 지난 시즌 요약·우승팀·역대 우승 수(시작 전/플레이 중 구분)에 나온다. 읽기 전용·주 난수 없음',()=>{ fresh(); G.clubLore={v:1,dv:CLUB_LORE_DATA_V,cutoff:CLUB_LORE_CUTOFF,excluded:[]};
+  const s=JSON.stringify(G), rng=__rngCalls(), L=leagueYears(), pre=L.filter(e=>e.pre&&e.champ);
+  ok(pre.length>=40&&pre.every(e=>e.y<clubPreEnd())&&L.filter(e=>!e.pre).every(e=>e.y>=clubPreEnd()),'시작 전 우승 연도 '+pre.length);
+  const y25=L.find(e=>e.y===CLUB_LORE_SIM_FROM); ok(y25&&y25.pre&&y25.h&&y25.champ&&y25.series.some(x=>x.k==='ks'),'시작 시즌(파생 포스트시즌)도 시작 전');
+  const C=lyTitleCounts(L), nC=C.reduce((a,x)=>a+x.c.length,0), nPre=C.reduce((a,x)=>a+x.pre,0);
+  ok(nC===L.filter(e=>e.champ&&e.kind!=='league').length&&nPre===nC&&C[0].c.length>=C[C.length-1].c.length,'역대 한국시리즈 우승 수 '+nC+'/'+nPre);
+  const lore0=clubLoreFor(C[0].tid).titles.filter(x=>x.kind==='ks').length; ok(C[0].c.length===lore0,'트로피 진열장과 같은 수 '+C[0].c.length+'/'+lore0);
+  const F=eval(LH1217_UI()), ss=F.seasonSummary(true), ch=F.champTeamsView();
+  ok(ss.includes('1984')&&ss.includes('시작 전')&&ss.split('<tr').length-2===L.length,'지난 시즌 요약에 시작 전 연도');
+  ok(ch.includes('시작 전 우승 기록')&&ch.includes('1984'),'우승팀에 시작 전 우승');
+  F.UI.ybY=1984; const yb=F.yearbookView(); ok(yb.includes('1984')&&yb.includes('시작 전')&&!yb.includes('순위</h4>')&&!yb.includes('포스트시즌</h4>')&&!yb.includes('부문별 1위'),'연감: 우승만 있는 해는 우승만');
+  ok(JSON.stringify(G)===s&&__rngCalls()===rng,'읽기 전용'); });
+T('[12-17 리그 역사] 2. 로스터 파일: 포스트시즌 한 줄(1992 한국시리즈 부산 4-1 대전)이 포스트시즌 기록·우승팀·연감에 나오고, 연도 성적·수상·기록이 연감에 모인다. 빠진 항목은 생략, 우승 기록과 다르면 경고만',()=>{
+  DEMO.on=false; const y=2027, w=withRng(7349,()=>worldForPick(null,y));
+  G=structuredClone(w); worldReset(); let r0; withRng(83,()=>{ patchStartingStaff(); const n=__rngCalls(); r0=rosterSetApply(LH1217_BOOK(y,false)); r0.rng=__rngCalls()-n; });
+  ok(!r0.errors.length&&!G.rosterSet.yrs&&!G.rosterSet.psr&&!G.rosterSet.ksT,'옛 파일은 그대로 '+r0.errors);
+  G=structuredClone(w); worldReset(); let r;
+  withRng(83,()=>{ patchStartingStaff(); const n=__rngCalls(); r=rosterSetApply(LH1217_BOOK(y,true)); r.rng=__rngCalls()-n; });
+  ok(!r.errors.length&&r.yearN===3&&r.seriesN===1&&r.medalN===4,'가져오기 '+r.errors);
+  ok(r.rng===r0.rng,'주 난수 호출 수 그대로 '+r.rng+'/'+r0.rng);
+  const e=leagueYear(1992); ok(e&&e.pre&&e.champ.tid===8&&e.runner.tid===5&&e.series.length===1&&e.series[0].ww===4&&e.series[0].lw===1&&e.series[0].t===0,'1992 공유 연도 기록');
+  ok(e.order.length===2&&e.order[1].club==='빙그레 독수리'&&e.order[0].w===80,'1992 순위(당시 이름)');
+  ok((G.rosterSet.titles[8]||[]).includes(1992)&&(G.clubLore={v:1,dv:CLUB_LORE_DATA_V,cutoff:CLUB_LORE_CUTOFF,excluded:[]},clubLoreFor(8).titles.some(x=>x.y===1992)&&!clubLoreFor(0).titles.some(x=>x.y===1992))&&leagueYear(1992).champ.tid===8,'트로피 진열장과 같은 우승 구단');
+  ok(leagueYear(1990).order[0].tid==null&&leagueYear(1990).order[0].club==='해체 구단','해체 구단 성적');
+  const id=Object.keys(G.players)[0], p=G.players[id]; p.hist.push(p.isP?{y:1992,lvl:'1군',src:'import',t:8,g:30,gs:30,outs:600,w:20,l:5,so:200,er:40,bf:800,ph:150,bb:50}:{y:1992,lvl:'1군',src:'import',t:8,g:126,pa:560,ab:500,h:170,hr:40,rbi:120,sb:20,bb:50,r:100,so:80});
+  const F=eval(LH1217_UI()); F.UI.psy=1992; const ps=F.psRecView(), ch=F.champTeamsView(); F.UI.ybY=1992; const yb=F.yearbookView();
+  ok(ps.includes('부산 자이언츠')&&ps.includes('대전 이글스')&&ps.includes('4-1-0')&&ps.includes('한국시리즈'),'포스트시즌 기록 '+ps.slice(0,300));
+  ok(/1992[^]*부산 자이언츠[^]*4승 1패/.test(ch),'우승팀');
+  ok(['순위</h4>','포스트시즌</h4>','시상</h4>','부문별 1위','빙그레 독수리','가온별','나래솔','다솜결','라온빛','한국시리즈 MVP','신인왕',p.name].every(x=>yb.includes(x)),'연감 1992');
+  F.UI.ybY=1990; const y90=F.yearbookView(); ok(y90.includes('순위</h4>')&&!y90.includes('포스트시즌</h4>')&&!y90.includes('시상</h4>'),'연감 1990: 순위만');
+  const b2=LH1217_BOOK(y,true), ti=b2.구단[0].indexOf('우승 연도'); b2.구단[1][ti]='1992'; G=structuredClone(w); worldReset(); let r2; withRng(83,()=>{ patchStartingStaff(); r2=rosterSetApply(b2); });
+  ok(!r2.errors.length&&r2.notes.some(x=>x.includes('1992년 한국시리즈 승리 구단'))&&leagueYear(1992).champ.tid===0&&!(G.rosterSet.ksT||[]).length,'우승 기록과 다르면 경고만 '+r2.errors); });
+T('[12-17 리그 역사] 3. 내보내기→가져오기 왕복: 구단 연도 성적·포스트시즌·새 수상 값이 그대로, 포스트시즌으로 생긴 우승 연도는 구단 시트에 쓰지 않는다. 기록 없는 파일은 새 시트를 만들지 않는다',()=>{
+  DEMO.on=false; const y=2027, w=withRng(7349,()=>worldForPick(null,y)), src=LH1217_BOOK(y,true);
+  G=structuredClone(w); worldReset(); withRng(84,()=>{ patchStartingStaff(); rosterSetApply(src); });
+  const before=JSON.stringify(leagueYears().filter(e=>!e.h)), copy=rosterSetWorkbook('연습','',y,{studio:true}), txt=v=>String(v??'');
+  ok(JSON.stringify(copy['구단 연도 성적'].map(r=>r.map(txt)))===JSON.stringify(src['구단 연도 성적'].map(r=>r.map(txt))),'구단 연도 성적 왕복');
+  ok(JSON.stringify(copy.포스트시즌.map(r=>r.map(txt)))===JSON.stringify(src.포스트시즌.map(r=>r.map(txt))),'포스트시즌 왕복');
+  ok(['MVP','신인왕','한국시리즈 MVP','골든글러브'].every(k=>copy.수상.some(r=>r[1]===k)),'수상 종류 왕복');
+  const ti=copy.구단[0].indexOf('우승 연도'); ok(!txt(copy.구단[9][ti]).includes('1992'),'포스트시즌 우승은 구단 시트에 중복 기록하지 않음');
+  G=structuredClone(w); worldReset(); let r; withRng(84,()=>{ patchStartingStaff(); r=rosterSetApply(copy); });
+  ok(!r.errors.length&&JSON.stringify(leagueYears().filter(e=>!e.h))===before,'다시 가져와도 같은 역사 '+r.errors);
+  G=structuredClone(w); worldReset(); withRng(84,()=>{ patchStartingStaff(); rosterSetApply(LH1217_BOOK(y,false)); });
+  const plain=rosterSetWorkbook('연습','',y,{}); ok(!plain['구단 연도 성적']&&!plain.포스트시즌,'기록 없는 파일');
+  const t=rosterSetTemplate(y); ok(t['구단 연도 성적'][0].join()===RS_YEAR_H.join()&&t.포스트시즌[0].join()===RS_PS_H.join()&&t.설명.some(x=>x[0]==='포스트시즌'),'빈 양식과 설명'); });
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;

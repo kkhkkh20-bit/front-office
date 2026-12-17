@@ -109,7 +109,7 @@ function rsSeasonCells(tid,last){
   const unset=G.rosterSet?.y===last+1&&(G.rosterSet.defaultRanks||
     G.rosterSet.champ==null&&h?.champ==null&&!h?.ps&&last!==CLUB_LORE_SIM_FROM);
   const i=h&&!unset?h.order.findIndex(o=>(o.tid??o)===tid):-1, o=i>=0?h.order[i]:null;
-  const ys=(G.rosterSet&&G.rosterSet.titles&&G.rosterSet.titles[tid])||[];
+  const ks=new Set(G.rosterSet&&G.rosterSet.ksT||[]), ys=((G.rosterSet&&G.rosterSet.titles&&G.rosterSet.titles[tid])||[]).filter(y=>!ks.has(y)); /* 12-17: 포스트시즌 시트의 한국시리즈 승리로 생긴 우승 연도는 그 시트로 돌아간다 */
   return [o?i+1:'',o&&o.w!=null?o.w:'',o&&o.l!=null?o.l:'',o&&o.w!=null?o.t||0:'',ys.join(', ')];
 }
 function rsSeasonRows(sheets,names,set){
@@ -782,6 +782,7 @@ function rosterSetApply(sheets,images=null){
   rsClubSettings(set,names);
   set.season=rsSeasonRows(sheets,names,set);
   rsHeritageRead(sheets,names,set,res,part);
+  if(part==null)rsYearsRead(sheets,names,set,res);
   if(!set.season.rank)G.rosterSet.defaultRanks=true;
   res.errors.push(...set.errors);
   // 선수: every row registers a player; ids and the release column do not carry over between worlds
