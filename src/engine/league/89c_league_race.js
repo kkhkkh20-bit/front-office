@@ -47,9 +47,9 @@ function raceRank(tid){ if(typeof lg2Split==='function'&&lg2Split()){ const r=ra
 function raceRankU(){ try{ return raceRank(G.user); }catch(e){ return 0; } }
 function raceEq(tid,old,order){ if(!(typeof lg2Split==='function'&&lg2Split()))return old; const r=raceInfo(tid,order); return r?r.r10:old; }
 function raceGroups(order,y){ return raceTable(order||raceOrder(),y).groups; }
-/* games still to play this season between participating clubs (postponed games included), per club */
+/* games still to play this season between participating clubs (postponed and suspended games included), per club */
 function raceRemain(){ const y=(G.sea&&G.sea.y)??G.year, ids=new Set(seaTeams(y).map(t=>t.id)), rem=[], add=(h,a)=>{ if(h!==a&&ids.has(h)&&ids.has(a)){ rem[h]=(rem[h]||0)+1; rem[a]=(rem[a]||0)+1; } };
-  for(const x of G.makeup||[])if(x.y===y)add(x.h,x.a); const S=G.cal&&G.cal.sched||{}; for(const d in S)if(+d>G.day)for(const m of S[d])add(m[0],m[1]); return rem; }
+  for(const x of G.makeup||[])if(x.y===y)add(x.h,x.a); for(const x of G.suspG||[])if(x.y===y)add(x.h,x.a); /* QC 12-17: a suspended game still to resume (93b_incidents) */ const S=G.cal&&G.cal.sched||{}; for(const d in S)if(+d>G.day)for(const m of S[d])add(m[0],m[1]); return rem; }
 /* clinch / elimination from records and games left only (win pct, draws excluded). A possible tie counts as "can still be caught" and "can still catch":
    ties go to a tie game or head-to-head, so nothing is certain there.
    Divisions (plan note): seeds = two division winners + the two best others.

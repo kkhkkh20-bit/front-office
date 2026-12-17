@@ -77,8 +77,9 @@ const savantReport=(()=>{
         if(!valid(v))reason=n?'표본 부족':'기록 없음';
       }else if(k==='drs'||k==='oaa'){
         const attempts=(defense?.sb||0)+(defense?.cs||0);
-        detail=`${sample} · 수비 기회 ${count(defense?.ch)}회${attempts?' · 도루 시도 '+attempts+'회':''}\n50타석 이상이며 수비 기회 40회 또는 포수 도루 시도 10회부터 비교`;
-        if(!valid(v))reason=defense?'표본 부족':'기록 없음';
+        detail=`${sample} · 수비 기회 ${count(defense?.ch)}회${attempts?' · 도루 시도 '+attempts+'회':''}\n50타석 이상이며 ${k==='oaa'?'수비 기회 40회':'수비 기회 40회 또는 포수 도루 시도 10회'}부터 비교`;
+        /* stat-qc 12-17 #3: OAA counts tracked balls only, so a catcher with steal attempts but no chance has no OAA record */
+        if(!valid(v))reason=defense&&(k!=='oaa'||defense.ch)?'표본 부족':'기록 없음';
       }else if(k==='kpp'||k==='bbpp')detail+=` · 상대 타자 ${count(h.bf)}명`;
       add(k,v,qual?pctOf(p,k,v,y):null,pool.filter(q=>valid(q[k])).length,detail,reason);
     }

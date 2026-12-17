@@ -116,23 +116,31 @@ function edrLogoEd(o){ const L0=o.L0, L=L0||{}, P=o.pal, up=!!L.img, cur=L.emb||
     <div class="lg-emb" role="group" aria-label="${esc(o.title)} 상징">${LOGO_EMB.map(k=>{ const src=o.src({emb:k,img:null}); return `<button class="lg-e${L0&&!up&&cur===k?' on':''}" data-a="${o.a}" data-v="${esc(k)}" title="${esc(k)}"><img src="${src}" width="30" height="30" alt="" aria-hidden="true"><i>${esc(k)}</i></button>`; }).join('')}</div>
     <div class="row wrapr lg-col"><label>주색 <input type="color" data-${o.d}="c1" value="${P[0]}"></label><label>보조색 <input type="color" data-${o.d}="c2" value="${P[1]}"></label><label>바탕색 <input type="color" data-${o.d}="c3" value="${P[2]}"></label><label>글자 <input type="text" data-${o.d}="code" value="${esc(o.code)}" maxlength="3" style="width:4.5em" aria-label="로고 글자(한글·영문·숫자 3자)" autocomplete="off"></label></div>
     <div class="row wrapr lg-col"><label class="btn">이미지 올리기<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" data-${o.d}img="1" hidden></label>${up?`<button class="btn" data-a="${o.a}Img">이미지 지우기</button>`:''}${L0?`<button class="btn" data-a="${o.a}Reset" data-v="${esc(o.id)}">원래 로고로</button>`:''}</div></div>`; }
-/* 해외 구단 로고 (cafe 12-17 김응삼): pick an overseas league club, then the shared logo picker; edrOvlLogo saves it (G.ovLogo). */
-function edrOvlView(S){ const L=edrOvlList(); if(!L.some(x=>x.k===S.ovl))S.ovl=L.length?L[0].k:''; const cur=L.find(x=>x.k===S.ovl), done=L.filter(x=>x.lgo);
-  const grp=Object.keys(OVL_C).map(lg=>`<optgroup label="${esc(OVL_LBL[lg]||lg)}">${L.filter(x=>x.lg===lg).map(x=>`<option value="${esc(x.k)}"${x.k===S.ovl?' selected':''}>${esc(x.n)}${x.lgo?' · 로고 바꿈':''}</option>`).join('')}</optgroup>`).join('');
+/* 해외 구단 이름·로고 (cafe 12-17 김응삼): pick an overseas league club; edrOvlName saves 구단명·별칭·약칭·구장명 (G.rsIntl),
+   the shared logo picker saves the logo through edrOvlLogo (G.ovLogo). */
+function edrOvlNameView(cur){ const e=ovlExtOf(G,cur.lg,cur.c)||{}, base=OVL_C[cur.lg][cur.c], disp=G.rsIntl?.clubs?.[cur.lg]?.[cur.c]||'';
+  const f=(k,l,n,v,ph)=>`<label>${l}<input data-edr="${k}" maxlength="${n}" autocomplete="off" value="${esc(v)}" placeholder="${esc(ph)}"></label>`;
+  return `<h3 class="edr-h">구단 이름${hq('화면에 보이는 이름만 바뀝니다. 해외 리그 순위표·구단 화면·선수 정보·스카우트의 해외 구단 교류에 함께 나옵니다. 구단명을 비우면 도시와 별칭을, 약칭을 비우면 구단명의 마지막 단어를 씁니다. 같은 리그에 같은 이름이나 약칭은 쓸 수 없습니다. 편집 표시가 붙지 않습니다.','구단 이름')}</h3>
+    <div class="edr-grid2">${f('ovlDisp','구단명(48자)',48,disp,base[0]+' '+(e.nick||base[1]))}${f('ovlNick','별칭(10자)',10,e.nick||'',base[1])}${f('ovlAbbr','약칭(6자)',6,e.abbr||'',ovlNick(cur.lg,cur.c))}${f('ovlStad','구장명(16자)',16,e.stad||'','없음')}</div>
+    <div class="row edr-pre"><button class="btn primary" data-a="edrOvlNm">이름 바꾸기</button>${cur.ren?`<button class="btn" data-a="edrOvlNmReset" data-v="${esc(cur.k)}">원래 이름으로</button>`:''}</div>`; }
+function edrOvlView(S){ const L=edrOvlList(); if(!L.some(x=>x.k===S.ovl))S.ovl=L.length?L[0].k:''; const cur=L.find(x=>x.k===S.ovl), done=L.filter(x=>x.lgo), ren=L.filter(x=>x.ren);
+  const grp=Object.keys(OVL_C).map(lg=>`<optgroup label="${esc(OVL_LBL[lg]||lg)}">${L.filter(x=>x.lg===lg).map(x=>`<option value="${esc(x.k)}"${x.k===S.ovl?' selected':''}>${esc(x.n)}${x.ren?' · 이름 바꿈':''}${x.lgo?' · 로고 바꿈':''}</option>`).join('')}</optgroup>`).join('');
   const lo=cur&&ovLogoOf(cur.lg,cur.c);
   return `<div class="edr-sch"><div class="edr-grid2"><label>해외 구단<select data-edr="ovlPick">${grp}</select></label></div>
+    ${cur?edrOvlNameView(cur):''}
     ${cur?edrLogoEd({L0:lo,pal:ovLogoPal(cur.lg,cur.c),code:ovLogoCode(cur.lg,cur.c,lo),badge:ovBadge(cur.lg,cur.c,56),src:o=>ovLogoSrc(cur.lg,cur.c,30,o),id:cur.k,a:'edrOvlLg',d:'ovllg',title:'해외 구단 로고',
-      help:'해외 리그 구단 로고를 상징·색·글자로 고르거나 이미지를 올립니다. 해외 리그 순위표·구단 화면·선수 정보·스카우트의 해외 구단 교류처럼 이 구단 배지가 나오는 곳이 모두 바뀝니다. 구단 이름은 로스터 편집의 해외구단 표에서 바꿉니다. 편집 표시가 붙지 않습니다.'}):''}
+      help:'해외 리그 구단 로고를 상징·색·글자로 고르거나 이미지를 올립니다. 해외 리그 순위표·구단 화면·선수 정보·스카우트의 해외 구단 교류처럼 이 구단 배지가 나오는 곳이 모두 바뀝니다. 편집 표시가 붙지 않습니다.'}):''}
+    ${ren.length?`<h3 class="edr-h">이름을 바꾼 해외 구단 ${ren.length}곳</h3><ul class="edr-sch-l">${ren.map(x=>`<li><span>${esc(x.n0)} → <b>${esc(x.n)}</b> <span class="small">${esc(x.lg0)}</span></span><button class="btn dense" data-a="edrOvlNmReset" data-v="${esc(x.k)}">되돌리기</button></li>`).join('')}</ul>`:''}
     ${done.length?`<h3 class="edr-h">로고를 바꾼 해외 구단 ${done.length}곳</h3><ul class="edr-sch-l">${done.map(x=>`<li><span>${ovBadge(x.lg,x.c,24)}${esc(x.n)} <span class="small">${esc(x.lg0)}</span></span><button class="btn dense" data-a="edrOvlLgReset" data-v="${esc(x.k)}">원래 로고로</button></li>`).join('')}</ul>`:''}</div>`; }
 function edrPriceSel(t){ const cur=t.stad?t.stad.price:1; return `<label>티켓 가격<select data-edr="price" data-o="${cur}">${PRICE.map((x,i)=>`<option value="${i}"${i===cur?' selected':''}>${esc(x.l)}</option>`).join('')}</select></label>`; }
 /* hard games: only the display-only pages stay reachable (cafe 12-17: 학교 이름 could not be found on 어려움) */
-function edrFreeNav(S){ return `<nav class="subtabs edr-nav" aria-label="에디터">${[['clubs','구단 표'],['sch','학교 이름·로고'],['ovl','해외 구단 로고']].map(([v,l])=>`<button data-a="edrOpen" data-v="${v}" class="${S.v===v?'on':''}"${S.v===v?' aria-current="page"':''}>${l}</button>`).join('')}</nav>`; }
+function edrFreeNav(S){ return `<nav class="subtabs edr-nav" aria-label="에디터">${[['clubs','구단 표'],['sch','학교 이름·로고'],['ovl','해외 구단 이름·로고']].map(([v,l])=>`<button data-a="edrOpen" data-v="${v}" class="${S.v===v?'on':''}"${S.v===v?' aria-current="page"':''}>${l}</button>`).join('')}</nav>`; }
 function edrSheet(){ const S=edrSt(); const ack=!!(G.cfg&&G.cfg.edrAck), why=edrWhy();
   /* roster-easy 12-12: home cards + 더 보기 replace the nine-tab row (72g_editor_easy) */
   const xl=S.v==='excel'||S.v==='bulk', free=EDR_FREE.includes(S.v)&&S.v!=='patch';
   const body=S.v==='patch'?patchEditorView(S):free?(S.v==='prof'?prfView(S):S.v==='sch'?edrSchView(S):S.v==='ovl'?edrOvlView(S):clbView(S)):why?`<p class="small bad">${esc(why)}</p>`:!ack?edrAckView():S.v==='rs'?rsRestartView(S):S.v==='home'?edrHomeView():S.v==='more'?edrMoreView(S):S.v==='tbl'?edtView(S):S.v==='trade'?edtrView(S):S.v==='wiz'?wzView(S):S.v==='p'?edrPView(S):S.v==='team'?edrTeamView(S):S.v==='sch'?edrSchView(S):S.v==='log'?`${edrStatus()}${edrLogHtml()}`:S.v==='photo'?pbView(S):xl?edrXlHead(S)+(S.v==='excel'?exlView(S):exlBulkView(S)):S.v==='staff'?patchStaffView(S):S.v==='identity'?patchClubView(S):edrGridView(S);
   const apply=free?(S.v==='prof'?prfFoot(S):S.v==='sch'||S.v==='ovl'?'':clbFoot(S)):why||!ack?'':S.v==='tbl'?edtFoot(S):['p','grid','team'].includes(S.v)?`<div class="row edr-foot"><button class="btn primary" data-a="edrApply">바꾼 값 적용</button><span class="small muted">바꾼 칸만 적용합니다. 범위를 넘는 값은 가장 가까운 값으로 맞춥니다.</span></div>`:'';
-  return `<div class="scrim" data-a="edrClose"><div class="sheet gut edr-sheet" data-stop="1" role="dialog" aria-modal="true" aria-label="에디터"><div class="sheet-head"><div><div class="eyebrow">${S.v==='patch'?'파일 불러오기·내보내기':free?'에디터 · 모든 난이도':'에디터 · 쉬움·보통 난이도 전용'}</div><h2 class="sec">${free?esc(S.v==='prof'?'선수 정보 표':S.v==='sch'?'학교 이름·로고':S.v==='ovl'?'해외 구단 로고':'구단 표'):'에디터'}</h2></div><button class="x" data-a="edrClose" aria-label="닫기">×</button></div>
+  return `<div class="scrim" data-a="edrClose"><div class="sheet gut edr-sheet" data-stop="1" role="dialog" aria-modal="true" aria-label="에디터"><div class="sheet-head"><div><div class="eyebrow">${S.v==='patch'?'파일 불러오기·내보내기':free?'에디터 · 모든 난이도':'에디터 · 쉬움·보통 난이도 전용'}</div><h2 class="sec">${free?esc(S.v==='prof'?'선수 정보 표':S.v==='sch'?'학교 이름·로고':S.v==='ovl'?'해외 구단 이름·로고':'구단 표'):'에디터'}</h2></div><button class="x" data-a="edrClose" aria-label="닫기">×</button></div>
     ${ack&&!why?edrNav(S):why&&G.cfg&&G.cfg.hard?edrFreeNav(S):''}${edrMsgH(S)}<div class="edr-body">${body}</div>${apply}</div></div>`; }
 // The original forms keep pending values only in native controls. A background
 // render (including a completed save) must not replace an unchanged form.
@@ -185,6 +193,8 @@ Object.assign(A,{
   edrSchLgReset(v){ const n=v||edrSt().sch, r=edrSchLogo(n,null); edrSay(r,r.n?'원래 로고로 되돌렸습니다.':'바뀐 값이 없습니다.'); },
   edrOvlLg(v){ const k=edrSt().ovl, r=edrOvlLogo(k,{emb:v}); edrSay(r,r.n?'적용했습니다: '+r.txt:'바뀐 값이 없습니다.'); },
   edrOvlLgImg(){ const k=edrSt().ovl, r=edrOvlLogo(k,{img:null}); edrSay(r,r.n?'로고 이미지를 지웠습니다.':'바뀐 값이 없습니다.'); },
+  edrOvlNm(){ const k=edrSt().ovl, P={}; for(const [f,a] of [['disp','ovlDisp'],['nick','ovlNick'],['abbr','ovlAbbr'],['stad','ovlStad']]){ const el=edrQ(`[data-edr="${a}"]`); if(el)P[f]=el.value; } const r=edrOvlName(k,P); edrSay(r,r.n?'적용했습니다: '+r.txt:'바뀐 값이 없습니다.'); },
+  edrOvlNmReset(v){ const r=edrOvlName(v||edrSt().ovl,null); edrSay(r,r.n?'원래 이름으로 되돌렸습니다.':'바뀐 값이 없습니다.'); },
   edrOvlLgReset(v){ const k=v||edrSt().ovl, r=edrOvlLogo(k,null); edrSay(r,r.n?'원래 로고로 되돌렸습니다.':'바뀐 값이 없습니다.'); },
   ovlLogoEdit(v){ A.edrOpen('ovl'); if(UI.edr&&UI.edr.v==='ovl'){ UI.edr.ovl=String(v); renderSheet(); } }, /* overseas club page → editor logo page with that club picked */
   edrSchSet(v){ const S=edrSt(), n=v||S.sch, el=edrQ('[data-edr="schTo"]'), to=v?'':(el?el.value:''); const r=edrSchName(n,to); edrSay(r,r.n?'적용했습니다: '+r.txt:'바뀐 값이 없습니다.'); },

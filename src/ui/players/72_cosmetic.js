@@ -60,11 +60,16 @@ function cosmFacePick(p,o){ o=o||{}; const F=cosmFace(p), own=cosmOwn(p), k='p:'
   const up=o.noUp?'':`<div class="row cosm-up"><button type="button" class="btn small" data-a="phMenu" data-v="${k}">직접 사진 넣기</button>${own?`<button type="button" class="btn small" data-a="cimgDel" data-v="${k}">직접 넣은 사진 지우기</button>`:''}</div>`;
   if(!F)return `<div class="cosm-face"><p class="small muted">${p.team==null&&!p.prospect&&!p.foreign?'소속 구단이 없는 국내 선수는 템플릿 사진이 없습니다.':'이 선수가 고를 수 있는 템플릿 사진이 아직 없습니다.'}${own?' 지금은 직접 넣은 사진을 씁니다.':''}</p>${up}</div>`;
   const ids=cosmIds(F), cur=cosmFaceCur(p), age=p.age||25, more=(UI.cosmMore||{})[p.id]||COSM_FACE_N;
-  const preset=F.k==='6'&&cRaceKey(p.race),preferred=i=>preset&&portraitPreset(i)===preset?1:0;
-  const L=F.L.slice().sort((a,b)=>(a===cur?-1:b===cur?1:0)||preferred(b)-preferred(a)||Math.abs((ids[a].a||age)-age)-Math.abs((ids[b].a||age)-age)||a-b), show=L.slice(0,more);
+  /* cafe 12-17: templates of the player's race (explicit edit, else the base look) come first; by default only those are listed */
+  const want=typeof faceRaceWant==='function'?faceRaceWant(p):'',same=i=>want&&faceRaceTag(F.k,i)===want?1:0,nSame=F.L.filter(same).length;
+  const mixed=nSame>0&&nSame<F.L.length,all=!mixed||!!(UI.cosmRaceAll||{})[p.id],base=all?F.L:F.L.filter(i=>same(i)||i===cur);
+  const L=base.slice().sort((a,b)=>(a===cur?-1:b===cur?1:0)||same(b)-same(a)||Math.abs((ids[a].a||age)-age)-Math.abs((ids[b].a||age)-age)||a-b), show=L.slice(0,more);
+  const rn=CAST_RACES[want]||'',seg=mixed?`<div class="seg cosm-race" role="group" aria-label="얼굴 템플릿 범위"><button type="button" data-a="cosmRaceAll" data-v="${p.id}:0" class="${all?'':'on'}" aria-pressed="${!all}">${rn} ${nSame}장</button><button type="button" data-a="cosmRaceAll" data-v="${p.id}:1" class="${all?'on':''}" aria-pressed="${all}">전체 ${F.L.length}장</button></div>`:'';
+  const shown=want&&!own&&typeof faceRaceShown==='function'?faceRaceShown(p):null,fix=shown&&shown.race&&shown.race!==want&&faceRaceBest(p,F,cosmFaceUsers(F,p))!=null;
+  const fixH=fix?`<div class="cosm-race-fix" role="status"><p class="small">지금 얼굴은 <b>${CAST_RACES[shown.race]}</b> 템플릿이고, 인종 설정은 <b>${rn}</b>입니다.</p><button type="button" class="btn small" data-a="cosmRaceFix" data-v="${p.id}">인종에 맞게 얼굴 다시 고르기</button></div>`:'';
   const U=cosmFaceUsers(F,p), sel=UI.cosmSel&&UI.cosmSel.id===p.id&&F.L.includes(UI.cosmSel.n)&&UI.cosmSel.n!==cur?UI.cosmSel.n:null;
   const tiles=show.map(i=>{ const src=cosmThumb(F,i,p), q=U[i]; return `<button type="button" class="pe-face${i===cur?' on':''}${i===sel?' sel':''}${q?' used':''}" data-a="cosmFaceSel" data-v="${p.id}:${i}" title="얼굴 ${i}번 · 사진 나이 ${ids[i].a??'-'}세${q?` · 사용 중: ${esc(cosmWho(q))}`:''}" aria-label="얼굴 ${i}번${q?` · ${esc(cosmWho(q))} 사용 중`:''}"${i===cur||i===sel?' aria-pressed="true"':''}>${src&&src!==F6WAIT?`<img src="${src}" alt="" loading="lazy">`:`<span class="av ini">${i}</span>`}${q?'<em class="pe-used">사용 중</em>':''}<i>${i}</i></button>`; }).join('');
-  return `<div class="cosm-face"><p class="small"><b>얼굴 템플릿</b> <span class="muted">${L.length}장 · ${preset?'기본 외형과 가까운 순':'나이 가까운 순'} · 지금 ${cur!=null?cur+'번':portraitPresetSlot(p)!=null?'인종 설정에 맞춘 기본 사진':G.schoolFaces?.[p.amDep||p.id]!=null?'고교 사진':'아마추어·이전 사진'}${own?' · <b>직접 넣은 사진 사용 중</b>(템플릿을 고르면 지웁니다)':''}</span></p>${sel!=null?cosmFacePrev(p,F,cur,sel,U):''}<div class="pe-faces">${tiles}</div>${L.length>show.length?`<button type="button" class="btn small" data-a="cosmMore" data-v="${p.id}">사진 더 보기 (${L.length-show.length}장 남음)</button>`:''}${up}${F.k==='6'?'<p class="small muted">같은 구단에서 그 얼굴을 쓰던 선수는 다른 얼굴로 바뀝니다.</p>':''}</div>`; }
+  return `<div class="cosm-face"><p class="small"><b>얼굴 템플릿</b> <span class="muted">${mixed&&!all?rn+' '+nSame:L.length}장 · ${mixed&&all?'같은 인종 먼저, 나이 가까운 순':'나이 가까운 순'} · 지금 ${cur!=null?cur+'번':portraitPresetSlot(p)!=null?'인종 설정에 맞춘 기본 사진':G.schoolFaces?.[p.amDep||p.id]!=null?'고교 사진':'아마추어·이전 사진'}${own?' · <b>직접 넣은 사진 사용 중</b>(템플릿을 고르면 지웁니다)':''}</span></p>${seg}${fixH}${sel!=null?cosmFacePrev(p,F,cur,sel,U):''}<div class="pe-faces">${tiles}</div>${L.length>show.length?`<button type="button" class="btn small" data-a="cosmMore" data-v="${p.id}">사진 더 보기 (${L.length-show.length}장 남음)</button>`:''}${up}${F.k==='6'?'<p class="small muted">같은 구단에서 그 얼굴을 쓰던 선수는 다른 얼굴로 바뀝니다.</p>':''}</div>`; }
 /* 선수 화면의 고치기 상자: 이름·등번호·얼굴(능력·나이·계약은 바꾸지 않음) */
 /* 고치기 상자 입력 중인 값(저장 전): 얼굴 고르기·오류 표시 등으로 다시 그려도 입력이 남게(외부 검수 11-17). 상자의 모든 입력칸(id)을 그대로 옮긴다 */
 let _peGame,_peSlot,_peScope=0;
@@ -87,6 +92,13 @@ function cosmList(sc){ const P=Object.values(G.players).filter(p=>!p.persona); l
   const grp=p=>p.isP?0:p.pos==='C'?1:['1B','2B','3B','SS'].includes(p.pos)?2:3;
   L.sort((a,b)=>sc==='all'||sc==='arch'?String(a.name).localeCompare(String(b.name),'ko'):grp(a)-grp(b)||String(a.name).localeCompare(String(b.name),'ko'));
   return L; }
+/* cafe 12-17: players in a list whose shown template is of another race than their setting, with the template each would get.
+   Read-only plan; cosmRaceFixMany applies it. Photos taken earlier in the same plan count as used (no two players get the same pick) */
+function cosmRaceFixPlan(L){ const out=[], taken={}; if(typeof faceRaceShown!=='function')return out;
+  for(const q of L){ const p=G.players[q.id]; if(!p||cosmOwn(p))continue; const want=faceRaceWant(p), sh=want&&faceRaceShown(p); if(!sh||!sh.race||sh.race===want)continue;
+    const F=cosmFace(p); if(!F)continue; const key=F.k==='6'?'6:'+p.team:F.k, U={...cosmFaceUsers(F,p),...(taken[key]||{})}, n=faceRaceBest(p,F,U); if(n==null)continue;
+    (taken[key]=taken[key]||{})[n]=p; out.push({p,n}); }
+  return out; }
 function cosmRowsCsv(L){ return cosmCsv(L.map(p=>{ const arch=!G.players[p.id]; return {id:p.id,team:cosmTeamTxt(p,arch),name:p.name,face:arch?'':cosmFaceCur(p)??''}; })); }
 function cosmSt(){ return UI.cosm=UI.cosm||{sc:'t:'+(G.user??(G.teams[0]||{}).id),pg:0,d:{}}; }
 function cosmSheet(){ const S=cosmSt(), L=cosmList(S.sc), np=Math.max(1,Math.ceil(L.length/COSM_PG)); S.pg=Math.min(S.pg,np-1); const pageL=L.slice(S.pg*COSM_PG,(S.pg+1)*COSM_PG);
@@ -100,7 +112,7 @@ function cosmSheet(){ const S=cosmSt(), L=cosmList(S.sc), np=Math.max(1,Math.cei
   const io=S.io?cosmIoHtml(S,L):'';
   return `<div class="scrim" data-a="cosmClose"><div class="sheet gut cosm-sheet" data-stop="1" role="dialog" aria-label="이름·얼굴 일괄 수정"><div class="sheet-head"><div><div class="eyebrow">게임 설정</div><h2 class="sec">이름·얼굴 일괄 수정</h2></div><button class="x" data-a="cosmClose" aria-label="닫기">×</button></div>
     <p class="small muted">이름과 얼굴 사진만 바꿉니다. 능력·나이·계약은 그대로이고, 래더·대회 덱에도 바꾼 이름이 실립니다. 직접 넣은 사진은 이 기기 저장에만 남고 서버로 보내지 않습니다.</p>
-    <div class="row cosm-bar">${sel}<span class="cosm-sp"></span><button type="button" class="btn small" data-a="cosmBfOpen">사진 여러 장 넣기</button><input type="file" accept="image/*,.jpg,.jpeg,.png,.webp,.gif,.bmp,.avif" multiple data-cosmbf="1" hidden tabindex="-1" aria-hidden="true"><button type="button" class="btn small${S.io?' primary':''}" data-a="cosmIo">내보내기·가져오기</button></div>${cosmBfHtml(S,L)}
+    <div class="row cosm-bar">${sel}<span class="cosm-sp"></span><button type="button" class="btn small" data-a="cosmBfOpen">사진 여러 장 넣기</button><input type="file" accept="image/*,.jpg,.jpeg,.png,.webp,.gif,.bmp,.avif" multiple data-cosmbf="1" hidden tabindex="-1" aria-hidden="true"><button type="button" class="btn small${S.io?' primary':''}" data-a="cosmIo">내보내기·가져오기</button>${(()=>{ const n=cosmRaceFixPlan(L).length; return n?`<button type="button" class="btn small" data-a="cosmRaceFixAll">인종에 맞게 얼굴 다시 고르기 (${n}명)</button>`:''; })()}</div>${cosmBfHtml(S,L)}
     ${S.msg?`<p class="small ${S.msgBad?'bad':'good'}" role="status" style="white-space:pre-line">${esc(S.msg)}</p>`:''}${io}${pick}
     <div class="tw cosm-tw"><table class="sqt cosm-t"><thead><tr><th>얼굴</th><th>이름</th><th>소속</th><th class="num">얼굴 번호</th><th class="num">id</th></tr></thead><tbody>${pageL.map(row).join('')||'<tr><td colspan="5" class="small muted">선수가 없습니다.</td></tr>'}</tbody></table></div>
     <div class="row cosm-foot">${np>1?`<button type="button" class="btn small" data-a="cosmPg" data-v="${S.pg-1}"${S.pg<=0?' disabled':''}>이전</button><span class="small">${S.pg+1} / ${np}</span><button type="button" class="btn small" data-a="cosmPg" data-v="${S.pg+1}"${S.pg>=np-1?' disabled':''}>다음</button>`:''}<span class="cosm-sp"></span><button type="button" class="btn small" data-a="cosmClose">닫기</button><button type="button" class="btn small primary" data-a="cosmSave"${nCh?'':' disabled'}>바꾼 이름 ${nCh}명 저장</button></div></div></div>`; }
@@ -143,6 +155,12 @@ Object.assign(A,{
   cosmPick(v){ cosmDraftGrab(); UI.cosm.face=v===''||v==null?null:+v; cosmRedraw(); },
   cosmIo(){ cosmDraftGrab(); const S=UI.cosm; S.io=!S.io; S.pv=null; cosmRedraw(); },
   cosmMore(v){ UI.cosmMore=UI.cosmMore||{}; UI.cosmMore[v]=((UI.cosmMore[v])||COSM_FACE_N)+COSM_FACE_N*2; if(UI.cosm)cosmDraftGrab(); if(document.getElementById('phdlg')&&typeof phRefresh==='function')phRefresh(); cosmRedraw(); },
+  cosmRaceAll(v){ const [id,on]=String(v).split(':'); if(UI.cosm)cosmDraftGrab(); pEditGrab(); (UI.cosmRaceAll=UI.cosmRaceAll||{})[id]=on==='1'; render(); cosmRedraw(); if(typeof phRefresh==='function')phRefresh(); },
+  /* cafe 12-17: user-triggered re-pick of a race-matched template (pure choice, no RNG). Saved faces are never changed automatically */
+  cosmRaceFix(v){ const p=G.players[+v], F=p&&cosmFace(p); if(!F)return; const n=faceRaceBest(p,F,cosmFaceUsers(F,p)); if(n==null){ toast('같은 인종의 템플릿 사진이 없습니다.'); return; }
+    if(UI.cosm)cosmDraftGrab(); pEditGrab(); UI.cosmSel=null; cosmSetFace(p,n); save(); render(); cosmRedraw(); if(typeof phRefresh==='function')phRefresh(); toast(`${p.name} 얼굴을 ${n}번(${CAST_RACES[faceRaceWant(p)]})으로 바꿨습니다.`); },
+  cosmRaceFixAll(){ cosmDraftGrab(); const S=UI.cosm, plan=cosmRaceFixPlan(cosmList(S.sc)); for(const x of plan)cosmSetFace(x.p,x.n);
+    S.msgBad=false; S.msg=plan.length?`인종 설정과 다른 얼굴 ${plan.length}명을 같은 인종 템플릿으로 바꿨습니다.`:'바꿀 선수가 없습니다.'; if(plan.length){ note('선수',`선수 얼굴 ${plan.length}명을 인종 설정에 맞췄습니다.`); save(); render(); } cosmRedraw(); },
   cosmFaceSel(v){ const [a,b]=String(v).split(':'), id=+a, p=G.players[id]; if(!p)return; if(UI.cosm)cosmDraftGrab(); pEditGrab(); UI.cosmSel=b===''||b==null?null:{id,n:+b}; render(); cosmRedraw(); }, /* cafe 12-10: pick = select + preview; 적용 runs cosmFace */
   cosmFace(v){ const [id,n]=String(v).split(':').map(Number), p=G.players[id]; if(!p)return; const e=cosmFaceErr(p,n); if(e){ toast(e); return; } UI.cosmSel=null; if(UI.cosm)cosmDraftGrab(); pEditGrab(); /* 고치기 상자에 적던 이름·등번호는 남긴다 */
     cosmSetFace(p,n); save(); render(); cosmRedraw(); if(typeof phRefresh==='function')phRefresh(); },

@@ -79,7 +79,7 @@ function statTable0(p){
     rows.push(...L); i+=L.length; }
   const nowR=p.now&&p.now.y===G.year&&p.team==null?[Object.assign({},p.now,{y:G.year,pre:'올해 '+ovlCandLvl(p,p.now.lvl||p.prevLvl||'',1),est:1})]:[];
   const pre=lv==='2'?[]:p.fkbo?nowR:p.prev?[...nowR,Object.assign({y:prevRowY(p),pre:ovlCandLvl(p,p.prev.lvl,1)},fCandPitLine(p,p.prev),{est:1}),...(p.prev2?[Object.assign({y:prevRowY(p)-1,pre:ovlCandLvl(p,p.prev2.lvl,1)},fCandPitLine(p,p.prev2),{est:1})]:[])]:p.am&&amIsP(p.am,p.isP)===!!p.isP?[amCareerRow(p)]:[]; /* cafe 12-16: a two-way player who switched sides keeps the other side's amateur totals in p.am; they show on the two-way card, not as NaN innings here */
-  if(lv!=='2'){ try{ const overseas=ovsStatRows(p), same=(a,b)=>a.y===b.y&&ovsCandLvlOf(a.lvl)===ovsCandLvlOf(b.lvl)&&(a.c??'')===(b.c??'')&&(a.stint??'')===(b.stint??''); for(const h of overseas){ const i=pre.findIndex(x=>same(x,h)); if(i>=0)pre.splice(i,1); pre.push(Object.assign({},h,{est:1})); } }catch(e){} } /* 해외에서 뛴 시즌(복귀 선수·KBO를 떠났다 돌아온 선수) */
+  if(lv!=='2'){ try{ const overseas=ovsStatRows(p,1), same=(a,b)=>a.y===b.y&&ovsCandLvlOf(a.lvl)===ovsCandLvlOf(b.lvl)&&(a.c??'')===(b.c??'')&&(a.stint??'')===(b.stint??''); for(const h of overseas){ const i=pre.findIndex(x=>same(x,h)); if(i>=0)pre.splice(i,1); pre.push(Object.assign({},h,{est:1})); } }catch(e){} } /* 해외에서 뛴 시즌(복귀 선수·KBO를 떠났다 돌아온 선수) */
   for(let i=0;i<pre.length;i++)if(pre[i].est&&!pre[i].amRow)pre[i]=lineFill(ovpFill(Object.assign({},pre[i]),p.isP),p.isP,lineKey(p.id,pre[i])); /* stat-lines 12-16: rating-drawn lines get consistent starts, decisions, runs/RBI (amateur rows: amCareerRow) */
   /* 합계는 고른 범위대로 다시 센다(국사왕 11-15 #7): 1군만 → 1군 합계, 2군만 → 2군 합계, 2군 포함 → 둘 다 */
   const one=p.hist.filter(h=>!cov(h)&&!fut(h)), two=p.hist.filter(h=>!cov(h)&&fut(h)); /* the same rows as the season table: a game season a roster file replaced is not summed again (review 12-11) */
@@ -293,6 +293,13 @@ function reportCard(p,noTools){
     ${glassNote(p)}<div class="quote">${rp.notes.map(n=>`<p>${esc(n)}</p>`).join('')}</div>
   </section>`;
 }
+/* cafe 12-17 (휴민): a 육성 player blocked only by a full formal roster can be swapped with one formal player (engine ysSwapUser; the same rules as the two single moves) */
+function ysSwapOffer(p){ return !!p&&p.ys&&p.team===G.user&&!G.unemp&&ysUpWhy(p,G.user)===YS_FULL_WHY(); }
+function ysSwapPanel(p){ const L=ysSwapCands(p.id);
+  const tip='고른 정식 선수는 육성선수로 내려가고(연봉은 최저 연봉으로, 1군 엔트리에서 빠짐) '+p.name+'은(는) 정식 선수로 등록됩니다. 연봉 1억 원 이하이고 FA·다년계약이 아닌 국내 선수만 고를 수 있습니다. 가치가 낮은 선수부터 보입니다.';
+  const head=`<div class="ysw-h"><b>맞바꿀 정식 선수</b>${hiI(tip)}<span class="ysw-m">${L.length}명</span></div>`;
+  if(!L.length)return `<div class="ysw">${head}<p class="ysw-note bad">맞바꿀 수 있는 정식 선수가 없습니다.</p></div>`;
+  return `<div class="ysw">${head}<div class="ysw-l" role="list">${L.map(q=>`<div class="ysw-r" role="listitem"><span class="ysw-n"><b>${esc(q.name)}</b> <span class="ysw-m">${esc(posLabel(q))} · ${q.age}세 · ${money(q.sal)}${q.e1?' · 1군':''}</span></span><button class="btn small" data-a="ysSwap" data-v="${p.id}:${q.id}">맞바꾸기</button></div>`).join('')}</div></div>`; }
 function entryForm(p){
   const on=entryOn(); let st;
   if(p.ys)st=`<b>육성선수</b> · 정식 로스터(${ROSTER_MAX}명) 밖에서 2군 경기에 나갑니다.`;
@@ -301,9 +308,10 @@ function entryForm(p){
   else { const dw=p.downDay!=null&&G.day-p.downDay<10; const why=p.isP&&rpPlanOf(p.team,p)==='sp2'?'2군 선발 수업 중이라 보직을 바꿔야 등록 가능':p.susp>G.day?`출장 정지 중 · ${dmd(Math.max(p.susp,dw?p.downDay+10:0))}부터 등록 가능`:dw?dmd(p.downDay+10)+'부터 재등록 가능':p.downDay!=null&&canUp(p)?'재등록 가능':''; st=`<b>2군</b>${p.downDay!=null?` · ${dmd(p.downDay)} 말소`:''}${why?' · '+why:''}`; } /* 콜업이 잠긴 이유를 같이(검수 11-08). 출장 정지도 버튼과 같은 기준으로, 해제일까지(검수 11-09zi) */
   const btns=[];
   if(on&&!p.ys)btns.push(p.e1?`<button class="btn small" data-a="reqDown" data-v="${p.id}">2군 말소 요청</button>`:`<button class="btn small" data-a="reqUp" data-v="${p.id}" ${canUp(p)?'':'disabled'}>1군 콜업 요청</button>`);
-  if(p.ys)btns.push(`<button class="btn small" data-a="fromYS" data-v="${p.id}">정식 선수로 등록</button>`);
+  const swp=p.ys&&ysSwapOffer(p);
+  if(p.ys)btns.push(swp?`<button class="btn small" data-a="ysSwapPick" data-v="${p.id}" aria-expanded="${UI.ysSwapFor===p.id}">맞바꿀 정식 선수 고르기</button>`:`<button class="btn small" data-a="fromYS" data-v="${p.id}">정식 선수로 등록</button>`);
   else if(!p.foreign&&!p.faC&&p.sal<=100)btns.push(`<button class="btn small" data-a="toYS" data-v="${p.id}">육성선수로 전환</button>`);
-  return `<section class="card"><span class="eyebrow">엔트리</span><p class="small">${st}</p><div class="row">${btns.join('')}</div>${UI.entMsg&&UI.entMsg.id===p.id?`<div class="note">${esc(UI.entMsg.t)}</div>`:''}<p class="small muted">1군 엔트리 ${entryLimit()}명은 감독이 관리합니다. ${hiI('콜업·말소 요청은 감독 성향과 관계에 따라 거절될 수 있습니다. 말소 후 10일이 지나야 다시 콜업할 수 있습니다. 육성선수 정식 등록은 5월 1일~정규시즌 종료일이며, 포스트시즌 신규 등록은 제한됩니다.')}</p></section>`;
+  return `<section class="card"><span class="eyebrow">엔트리</span><p class="small">${st}</p>${swp?`<p class="ysw-note">정식 로스터 ${ROSTER_MAX}명이 꽉 찼습니다. 정식 선수 1명과 맞바꿔 등록할 수 있습니다.</p>`:''}<div class="row">${btns.join('')}</div>${swp&&UI.ysSwapFor===p.id?ysSwapPanel(p):''}${UI.entMsg&&UI.entMsg.id===p.id?`<div class="note">${esc(UI.entMsg.t)}</div>`:''}<p class="small muted">1군 엔트리 ${entryLimit()}명은 감독이 관리합니다. ${hiI('콜업·말소 요청은 감독 성향과 관계에 따라 거절될 수 있습니다. 말소 후 10일이 지나야 다시 콜업할 수 있습니다. 육성선수 정식 등록은 5월 1일~정규시즌 종료일이며, 포스트시즌 신규 등록은 제한됩니다.')}</p></section>`;
 }
 function growthCard(p){
   if(p.prospect||p.team!==G.user||!p.oh||!p.oh.length)return '';
@@ -315,11 +323,13 @@ function growthCard(p){
 }
 /* 이름·등번호·얼굴 고치기 상자(pEditBox)는 72_cosmetic.js. 능력·잠재력·나이 에디터는 없앴다(구단주 결정 11-17) */
 function face6Thumb(tid,i){ return face6At(tid,i); } /* 같은 얼굴 주소·자르기(77_assets_ui.js faceCut) */
+/* 12-17 one career: the overseas record of a departed player who is still playing abroad */
+function archOvsNow(a){ try{ return typeof ovsAbroadOf==='function'?ovsAbroadOf(a.id).find(x=>!x.back&&x.end==null)||null:null; }catch(e){ return null; } }
 function archSheet(a){ const tw=sum(a.rows.concat(a.tw?.rows||[]).map(r=>r.war||0)); const f3=v=>fmt3(v), rec=archRecBlock(a); /* 12-16: the active 기록-tab season table (its 포스트시즌·수비 tabs replace the separate tables below) */
   const row=r=>a.isP?`<tr><td>${r.y}</td><td>${badge(r.t,14)} ${esc(tshort(r.t,r.y))}</td><td>${r.g||'-'}</td><td>${ipStr(r.outs||0)}</td><td>${r.outs?archLine(r).era.toFixed(2):'-'}</td><td>${r.w||0}-${r.l||0}${r.sv?` ${r.sv}세`:''}</td><td>${r.so||0}</td><td>${(r.war||0).toFixed(1)}</td></tr>`
     :(()=>{ const ab=r.ab||0, L=archLine(r); /* 현역과 같은 계산 */ return `<tr><td>${r.y}</td><td>${badge(r.t,14)} ${esc(tshort(r.t,r.y))}</td><td>${r.pa||0}</td><td>${ab}</td><td>${ab?f3(L.avg):'-'}</td><td>${r.hr||0}</td><td>${ab?f3(L.ops):'-'}</td><td>${r.sb||0}</td><td>${(r.war||0).toFixed(1)}</td></tr>`; })();
   return `<div class="scrim" data-a="closeSheet"><div class="sheet gut" data-stop="1" role="dialog" aria-label="${esc(a.name)} 기록"><div class="sheet-head"><div><span class="eyebrow">리그를 떠난 선수${a.foreign?` · ${a.foreign==='아시아'?'아시아쿼터':'외국인'}`:''}</span><h2 class="sec">${esc(a.name)}<button class="pe-b" data-a="pEditOpen" data-v="${a.id}" title="이름 바꾸기">고치기</button> <span class="small muted">${esc(a.isP?a.pos:(POSK[a.pos]||a.pos||''))} · ${a.y}년 ${a.age}세</span></h2>${UI.pEdit===a.id?pEditBox(a):''}</div><button class="x" data-a="closeSheet" aria-label="닫기">×</button></div>
-    ${(()=>{ const l=typeof lifeLine==='function'?lifeLine(a.id):''; return l?`<p class="small life-line"><b>${esc(l)}</b></p>`:''; })()}${a.why?`<p class="small">${esc(a.why)}</p>`:''}${(()=>{ const t=typeof famKidsTag==='function'?famKidsTag('pl:'+a.id):''; return t?`<p class="small">${t}</p>`:''; })()}<p class="small muted">1군 통산 WAR ${tw.toFixed(1)} · 마지막 소속 ${a.t!=null?esc(tshort(a.t)):'-'}. 리그를 떠나 지금 능력은 볼 수 없고, 남긴 기록만 보관합니다.</p>${rec}${archFullView(a)||`${a.aw&&a.aw.length?`<p class="small">수상: ${a.aw.map(esc).join(' · ')}</p>`:''}${a.feats&&a.feats.length?`<p class="small">진기록: ${a.feats.map(f=>`${f.y} ${esc(f.txt)}${f.vs?` (${esc(f.vs)})`:''}`).join(' · ')}</p>`:''}
+    ${(()=>{ const l=typeof lifeLine==='function'?lifeLine(a.id):''; return l?`<p class="small life-line"><b>${esc(l)}</b></p>`:''; })()}${a.why?`<p class="small">${esc(a.why)}</p>`:''}${(()=>{ const t=typeof famKidsTag==='function'?famKidsTag('pl:'+a.id):''; return t?`<p class="small">${t}</p>`:''; })()}<p class="small muted">1군 통산 WAR ${tw.toFixed(1)} · 마지막 소속 ${a.t!=null?esc(tshort(a.t)):'-'}. 리그를 떠나 지금 능력은 볼 수 없고, 남긴 기록만 보관합니다.${archOvsNow(a)?` 지금은 ${esc(archOvsNow(a).club||ovsLvlL(archOvsNow(a).lg))}에서 뛰고 있어 해외 시즌도 같은 표에 이어 붙입니다.`:''}</p>${archOvsNow(a)?`<div class="row"><button class="btn" data-a="ovlPlayer" data-v="${esc(String(archOvsNow(a).id))}">해외 리그 선수 정보</button></div>`:''}${rec}${archFullView(a)||`${a.aw&&a.aw.length?`<p class="small">수상: ${a.aw.map(esc).join(' · ')}</p>`:''}${a.feats&&a.feats.length?`<p class="small">진기록: ${a.feats.map(f=>`${f.y} ${esc(f.txt)}${f.vs?` (${esc(f.vs)})`:''}`).join(' · ')}</p>`:''}
     <div class="tw"><table class="mst"><thead><tr>${a.isP?'<th>시즌</th><th>구단</th><th>경기</th><th>이닝</th><th>ERA</th><th>승-패</th><th>탈삼진</th><th>WAR</th>':'<th>시즌</th><th>구단</th><th>타석</th><th>타수</th><th>타율</th><th>홈런</th><th>OPS</th><th>도루</th><th>WAR</th>'}</tr></thead><tbody>${a.rows.slice().sort((x,y)=>x.y-y.y).map(row).join('')}</tbody></table></div>`}${rec?'':psTable({isP:!!a.isP,psY:a.psY})}${!rec&&a.rows.some(r=>r.fd)?`<h3 class="sec">수비 기록</h3>${fdTable({hist:a.rows.map(r=>Object.assign({lvl:'1군'},r))})}`:''}</div></div>`; } /* 보관 카드 수비 기록: 현역 '수비' 탭과 같은 표(검수 11-23) */
 /* Archived (retired / departed, incl. foreigners) full view, cafe 11-29: same 역사 table as active players (with 통산·해외 rows), overseas seasons from G.abroad, and careerHub (awards, rings, feats, milestones, clubs).
    Derived at render time from G.arch / G.feats / G.abroad; nothing stored. Falls back to the plain table when the profile helpers are absent (rule-test eval). */

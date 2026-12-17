@@ -292,6 +292,8 @@ function rsInPlan(book,rows,opt={}){
     if(!changes){
       // A tagged total also conflicts with split lines entered in an earlier edit.
       if(t.seasons?.get(rsInStatSeason(old,y)))error(t.line,t.name+'의 '+old.구분+' 합계와 기존 구단별 기록이 겹칩니다. 구단별로 넣거나 기존 시즌 기록을 먼저 지워 주세요.');
+      // A season line saved without its club (an earlier league total loses its tag on save) also conflicts with new split lines (QC 12-17).
+      else if(old.구분!=='통산'&&!old['그해 구단']&&t.seasons?.get(rsInStatSeason(old,y))===false&&(old.역할||'')===(t.stats.size?[...t.stats.values()][0][SH.indexOf('역할')]:old.역할))error(t.line,t.name+'의 '+old.구분+' 구단별 기록이 이미 넣은 그해 합계와 겹칩니다. 기존 시즌 기록에 그해 구단을 적거나 먼저 지워 주세요.');
       return true;
     }
     if(opt.showHistory||opt.assist)(t.previous??=new Map()).set(changes,r);

@@ -109,7 +109,7 @@ function rsSeasonCells(tid,last){
   const unset=G.rosterSet?.y===last+1&&(G.rosterSet.defaultRanks||
     G.rosterSet.champ==null&&h?.champ==null&&!h?.ps&&last!==CLUB_LORE_SIM_FROM);
   const i=h&&!unset?h.order.findIndex(o=>(o.tid??o)===tid):-1, o=i>=0?h.order[i]:null;
-  const ys=(G.rosterSet&&G.rosterSet.titles&&G.rosterSet.titles[tid])||[];
+  const ks=new Set(G.rosterSet&&G.rosterSet.ksT||[]), ys=((G.rosterSet&&G.rosterSet.titles&&G.rosterSet.titles[tid])||[]).filter(y=>!ks.has(y)); /* 12-17: 포스트시즌 시트의 한국시리즈 승리로 생긴 우승 연도는 그 시트로 돌아간다 */
   return [o?i+1:'',o&&o.w!=null?o.w:'',o&&o.l!=null?o.l:'',o&&o.w!=null?o.t||0:'',ys.join(', ')];
 }
 function rsSeasonRows(sheets,names,set){
@@ -782,6 +782,7 @@ function rosterSetApply(sheets,images=null){
   rsClubSettings(set,names);
   set.season=rsSeasonRows(sheets,names,set);
   rsHeritageRead(sheets,names,set,res,part);
+  if(part==null)rsYearsRead(sheets,names,set,res);
   if(!set.season.rank)G.rosterSet.defaultRanks=true;
   res.errors.push(...set.errors);
   // 선수: every row registers a player; ids and the release column do not carry over between worlds
@@ -995,6 +996,29 @@ function rosterSetApply(sheets,images=null){
   res.set=set;
   return res;
 }
+/* 12-17 (cafe: a roster-file star who had just moved as a free agent was traded on 1월 3일): a roster file has no "signed this winter" column, so the
+   game finds this winter's free-agent moves from the file itself and gives them the in-game FA lock (p.faTrY, 16_trade faSignLock: no trade before
+   the season opens, every club) and the signing mark p.faT (16b tradeFaceNewFA). A player counts when all hold:
+   - domestic, on a club now;
+   - he has first-team lines in the last completed season (sponSeason()-1) and every one of them is with another club of this league
+     (a mid-season trade leaves a line with his current club; a line with a club outside the league = abroad or amateur, not this winter's FA);
+   - a multi-year contract (다년 계약 Y, or 2+ years left);
+   - FA service reached (svc >= faSvc) or an earlier FA contract.
+   A winter trade of such a player looks the same in a file; he is then locked until opening too, which matches the season re-trade rule (recentTr).
+   Players traded in this game (trDay; the file's own club changes leave only mvD) are skipped: that move is the game's own. Returns how many were marked.
+   Idempotent (a marked player keeps his values), no RNG. */
+function rsFaLockMark(){ let n=0; const ly=sponSeason()-1, per=period(), lockY=per==='season'||per==='post'?G.year+1:sponSeason(), sy=stoveY();
+  for(const p of Object.values(G.players)){
+    if(p.team==null||p.foreign||p.retired||p.faTrY!=null||p.trDay!=null)continue;
+    const L=(p.hist||[]).filter(h=>h&&h.y===ly&&h.lvl==='1군'&&!h.y2&&!h.agg);
+    if(!L.length||!L.every(h=>h.t!=null&&h.t!==p.team&&!!team(h.t)))continue;
+    if(!(p.faC||(p.yrs||0)>=2))continue;
+    if(!((p.svc||0)>=faSvc(p)||faPriorN(p)>=1))continue;
+    p.faTrY=lockY; if(!p.faT)p.faT={t:p.team,y:sy}; n++;
+  }
+  return n; }
+/* Older roster-file saves (11-09b rules): mark once while the file's first season has not opened yet. Idempotent, no RNG. */
+function rsFaLockMigrate(){ const S=G&&G.rosterSet; if(!S||G.rsFaLk||S.y!==G.year||!G.cal||G.day>=G.cal.open||G.last&&G.last.y>=G.year)return 0; G.rsFaLk=1; return rsFaLockMark(); }
 /* At the first camp the manager can see the previous season's actual pitching
    role. Aggregate club stints only, never career totals or farm outings. Keep
    imported lines out of salary, FA, milestones and live seasonCounts. */
