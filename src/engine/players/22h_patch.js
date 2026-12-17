@@ -190,6 +190,8 @@ function patchClubEdit(id,v){
   }
   if(Object.hasOwn(colors,'code')&&colors.code&&!/^[A-Z0-9]{1,3}$/i.test(colors.code))return '로고 글자를 확인해 주세요.';
   if(Object.hasOwn(colors,'emb')&&colors.emb&&!LOGO_EMB.includes(colors.emb))return '로고 상징을 확인해 주세요.';
+  let cap=null; /* cafe 12-18: cap lettering, blank = automatic */
+  if(Object.hasOwn(v,'capText')){ const c=capTextClean(v.capText); if(c==null)return CAP_TEXT_ERR; if(c!==(t.capText||''))cap=c; }
   const stadium=v.stad==null?null:String(v.stad).replace(/[\u0000-\u001f<>]/g,'').replace(/\s+/g,' ').trim();
   if(stadium!==null&&(!stadium||[...stadium].length>16))return '구장 이름은 1~16자까지 쓸 수 있습니다.';
   if(Object.keys(names).length){
@@ -198,9 +200,10 @@ function patchClubEdit(id,v){
   }
   if(Object.keys(colors).length)setTeamLogo(id,colors);
   if(Object.keys(identity).length)t.patchIdentity={...t.patchIdentity,...identity};
+  if(cap!=null)setTeamCap(id,cap);
   const stadiumChanged=stadium!==null&&stadium!==stadName(id);
   if(stadiumChanged)stadRenameSet(id,stadium);
-  if(Object.keys(names).length||Object.keys(colors).length||Object.keys(identity).length||stadiumChanged)
+  if(Object.keys(names).length||Object.keys(colors).length||Object.keys(identity).length||cap!=null||stadiumChanged)
     edrCommit('cosm',tfull(t)+' 구단 정보 편집',false);
   return '';
 }
@@ -230,6 +233,7 @@ function patchPayload(title,author,gameVersion){
     if(t.stad?.name)club.stad=t.stad.name;
     Object.assign(club,t.patchIdentity);
     for(const k of ['c1','c2','c3','emb','code'])if(t.logo?.[k]!=null)club[k]=t.logo[k];
+    if(t.capText)club.capText=t.capText;
     const short=tnick(t).replace(/[^\p{L}\p{N}_-]/gu,'_');
     attach(club,patchImage('club:'+t.id)||t.logo?.img,'logos/'+(short&&short!=='league'?short:'club-'+t.id));
     if(Object.keys(club).length>1)identity.clubs.push(club);

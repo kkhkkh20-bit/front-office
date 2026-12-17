@@ -1,6 +1,8 @@
 /* Portable roster extensions. A club's market and schedule still use its original location.
    Pre-appointment staff IDs are temporary, so the workbook addresses a job, never a save ID. */
-const RS_KIT=[['displayCity','표시 연고지'],['homeColor','홈 유니폼'],['awayColor','원정 유니폼']];
+const RS_KIT=[['displayCity','표시 연고지'],['homeColor','홈 유니폼'],['awayColor','원정 유니폼'],['capText','모자 글자']];
+// capText (cafe 12-18) lives on the team, the others on patchIdentity. Blank = automatic.
+const rsKitCell=(t,k)=>k==='capText'?t?.capText||'':t?.patchIdentity?.[k]||'';
 // Owner names belong to new roster starts. A mid-career cosmetic overlay
 // must not replace a live executive.
 const RS_CLUB_EXTRAS=[...RS_KIT,['ownerName','구단주'],['ownerAge','구단주 나이'],['ownerPhoto','구단주 사진'],['parkPhoto','구장 전경']];
