@@ -66,8 +66,14 @@ const AM_INJ_B=['손목 골절 이력','햄스트링 부상 반복','허리 디�
    게임 시작 때 리그 평균을 기준으로 삼고, 지금 평균이 그보다 높으면 신인 잠재력을 그만큼 낮춰(낮으면 높여) 리그 수준을 비슷하게 유지한다 */
 function lgMeanDom(){ const L=Object.values(G.players).filter(p=>!p.foreign&&!p.prospect&&(p.team!=null||p.fdPool)); return L.length?L.reduce((a,p)=>a+ovr(p),0)/L.length:null; }
 /* 리그 수준 기준: 국내 선수 상위 300명(구단당 30명 안팎) 평균. 전체 평균은 신인이 늘면 내려가 버려(인원 구성 효과) 상승을 못 잡았다(커뮤니티 피드백 11-11) */
-function lgTopDom(){ const V=Object.values(G.players).filter(p=>!p.foreign&&!p.prospect&&(p.team!=null||p.fdPool)).map(ovr).sort((a,b)=>b-a).slice(0,300); return V.length>=100?V.reduce((a,v)=>a+v,0)/V.length:null; }
-function lgTopBase(m){ if(G.lgBaseT==null&&m!=null)G.lgBaseT=+m.toFixed(2); return G.lgBaseT; }
+/* 12-17 league growth (owner): the reference group is 30 per club (300 at 10 clubs, as before). A fixed 300 in a 16-club league measured only its best
+   players, so the rookie penalty and growth brake bit harder than at 10 clubs. When the club count changes, the stored base moves by the gap between the
+   old-size and new-size averages at the first call of the new club's first season (G.lgBaseN = size the base belongs to; unset = 300), so the level target does not jump. No RNG. */
+const lgTopN=()=>Math.max(TEAM_DEF.length,(G.teams||[]).filter(t=>t.born==null||t.born<=G.year).length)*30; /* a club counts from Jan 1 of its first season (born), once its founding roster is complete */
+function lgTopV(){ return Object.values(G.players).filter(p=>!p.foreign&&!p.prospect&&(p.team!=null||p.fdPool)).map(ovr).sort((a,b)=>b-a); }
+const lgTopAvg=(V,n)=>{ V=V.slice(0,n); return V.length>=100?V.reduce((a,v)=>a+v,0)/V.length:null; };
+function lgTopDom(){ return lgTopAvg(lgTopV(),lgTopN()); }
+function lgTopBase(m){ if(G.lgBaseT==null&&m!=null){ G.lgBaseT=+m.toFixed(2); if(lgTopN()!==300)G.lgBaseN=lgTopN(); } else if(G.lgBaseT!=null&&(G.lgBaseN||300)!==lgTopN()){ const V=lgTopV(), a=lgTopAvg(V,G.lgBaseN||300), b=lgTopAvg(V,lgTopN()); if(a!=null&&b!=null){ G.lgBaseT=+(G.lgBaseT+b-a).toFixed(2); G.lgBaseN=lgTopN(); } } return G.lgBaseT; }
 /* 리그 수준 목표(11-15 밸런스: 실제 KBO 생산력에 맞춘 척도). 시작 세계는 베테랑 위주라 상위 300명 평균을 그대로 묶어 두면
    주전 평균이 표시 65~68에 머물러, 2~3 WAR 주전이 66~67·5 WAR 타자가 78~79로 나왔다(KBO: 주전 70대 초중반, 리그 상위 10명 80 중후반).
    기준을 시작 값보다 LV_UP(원래 능력)만큼 위로 잡아 몇 해에 걸쳐 국내 선수층이 그만큼 자라게 한다. 외국인 생성 폭은 그대로다 */
@@ -123,8 +129,9 @@ const STAR_MIN=56, STAR_P=.05, /* 11-20 재조정: 한 해 잠재력 56 이상 �
 let DR_ELITE=0;
 const ELITE_K=[.12,.57,.9,1], ELITE_G=.15, ELITE_LO=66, ELITE_HI=69.5;
 function eliteTail(cls){ if(WORLD_BUILD||!DR_ELITE)return 0; const sc=typeof amClubScale==='function'?amClubScale():1;
-  const u=withRng(rngHash('eliteK',G.year),()=>[R(),R()]); let k=ELITE_K.findIndex(c=>u[0]<c); if(sc>1&&u[1]<Math.min(1,(sc-1)*1.4))k++;
-  const L=cls.map(id=>G.players[id]).filter(p=>p&&p.prospect&&p.team==null&&!p.foreign&&!p.ovsRet&&!p.starT&&p.pot>=STAR_MIN).map(p=>({p,h:withRng(rngHash('eliteO',G.year,p.id),R)})).sort((a,b)=>a.h-b.h||a.p.id-b.p.id);
+  const u=withRng(rngHash('eliteK',G.year),()=>[R(),R()]); let k=ELITE_K.findIndex(c=>u[0]<c); if(sc>1){ const x=(sc-1)*1.4; k+=Math.floor(x)+(u[1]<x%1?1:0); } /* 12-17 (owner): draws grow with the clubs, about 1.41 x clubs/10 (was capped at +1 past 17 clubs); below that the same draw as before */
+  const lvA=sc>1?Math.max(0,draftLevelAdj()):0; /* 12-17 (owner): in a grown league eligibility uses the potential before the league-level penalty (amGenEntry/makeDraftClass subtract draftLevelAdj); 10 clubs unchanged */
+  const L=cls.map(id=>G.players[id]).filter(p=>p&&p.prospect&&p.team==null&&!p.foreign&&!p.ovsRet&&!p.starT&&p.pot+lvA>=STAR_MIN).map(p=>({p,h:withRng(rngHash('eliteO',G.year,p.id),R)})).sort((a,b)=>a.h-b.h||a.p.id-b.p.id);
   let n=0; for(const {p} of L.slice(0,k)){ const x=withRng(rngHash('eliteT',G.year,p.id),()=>[R(),R(),R()]); const gen=x[0]<ELITE_G;
     p.pot=Math.round(Math.max(p.pot,gen?STAR_LO+x[1]*(STAR_HI-STAR_LO):ELITE_LO+x[1]*(ELITE_HI-ELITE_LO))*10)/10; p.starT=G.year; p.starG=gen?1:0; p.potS=1;
     const gap=STAR_GAP[0]+x[2]*(STAR_GAP[1]-STAR_GAP[0])-(p.age>=21?4:0), t=Math.min(STAR_CUR,p.pot-gap); if(ovr(p)<t){ setOvr(p,t); p.ready=true; if(p.amSim)amSyncR(p); } n++; }

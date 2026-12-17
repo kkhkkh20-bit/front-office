@@ -43496,6 +43496,47 @@ T('[12-17 FA 보상] FA 예정자 도움말의 등급별 보상은 규정 상수
   for(const [k,g] of Object.entries(COMP)){const s=L.find(x=>x.startsWith(k+'등급'));ok(s&&s.includes('현금 '+Math.round(g.cash*100)+'%')&&(g.prot?s.includes('보호 '+g.prot+'명')&&s.includes('직전 연봉 '+Math.round(g.withP*100)+'%'):!/선수/.test(s)),k+'등급 줄 '+s);}
   const src=__fnSrc1122('src/ui/contracts/06_fa.js','faUpcomingCard'),i=src.indexOf('data-tip="'),tip=src.slice(i+10,src.indexOf('"',i+10));const txt=new Function('compGradeLines','faRoomTxt','b','return '+String.fromCharCode(96)+tip+String.fromCharCode(96)+';')(compGradeLines,()=>'',null);
   ok(L.every(s=>txt.includes(s))&&!/200~300/.test(txt),'도움말이 규정과 다름: '+txt);});
+T('[12-17 리그 성장 신인] 구단이 늘면 재학 학년도 그해 지명하는 구단 수/10배로 채워져(곁 난수, 놓친 겨울 성장 반영) 구단당 상위 유망주(잠재 63+) 기대 인원과 엘리트 층이 10구단과 같은 범위이고, 10구단 세계의 신인 풀은 그대로다',()=>{
+  const cls=(U,gy,c)=>Object.values(U.L).filter(e=>e.gy===gy&&!!e.c===!!c);
+  /* 10 clubs: scale 1, no in-school top-up, no RNG, pool sizes unchanged */
+  fresh(); { const U=amPipe(), Y=U.yr; ok(Y!=null,'준비 실패: 아마 리그'); ok(amDraftScale(Y)===1&&amDraftScale(Y+5)===1,'10구단 배율 '+amDraftScale(Y)); const n0=Object.keys(U.L).length, nx0=JSON.stringify(U.nx||{}), r0=__rngCalls(); let add=0;
+    for(let gy=Y;gy<=Y+2;gy++){ add+=amTopUp(gy,false,AM_NH(),1); add+=amTopUp(gy,true,AM_NC(),1); }
+    ok(add===0&&__rngCalls()===r0&&Object.keys(U.L).length===n0&&JSON.stringify(U.nx||{})===nx0,'10구단 풀이 바뀜 +'+add+' 난수 '+(__rngCalls()-r0));
+    ok(cls(U,Y+1,false).length===AM_NH()&&cls(U,Y+1,true).length===AM_NC(),'10구단 학년 인원 '+cls(U,Y+1,false).length+'/'+cls(U,Y+1,true).length); }
+  /* 14 clubs founded this year (born = next year): classes already in school grow at the next Jan 1, before the new clubs' first draft */
+  fresh(); const U=amPipe(), Y=U.yr; for(let n=G.teams.length;n<14;n++){ const E=expInit(); Object.assign(E,{city:['울산','성남','용인','화성'][n-10],region:'영남',market:1,nick:'테스트'+n,parent:'모기업'}); expAddTeam(); }
+  const b=G.teams[13].born; ok(b===Y+1&&amDraftScale(Y)===1&&Math.abs(amDraftScale(b)-1.4)<1e-9,'준비 실패: 창단 '+b+' 배율 '+amDraftScale(b));
+  const before=cls(U,b,false).length; ok(before===AM_NH(),'창단 즉시 재학 학년이 바뀜 '+before);
+  const base=new Set(Object.keys(U.L)); const r0=__rngCalls(); amYearStart(b); const used=__rngCalls()-r0;
+  const hs=cls(U,b,false), co=cls(U,b,true), hs2=cls(U,b+1,false), co3=cls(U,b+2,true);
+  ok(hs.length===Math.round(AM_NH()*1.4)&&co.length===Math.round(AM_NC()*1.4),'첫 지명 학년 인원 고교 '+hs.length+' 대학 '+co.length);
+  ok(hs2.length>=Math.round(AM_NH()*1.4)&&co3.length>=Math.round(AM_NC()*1.4),'다음 학년 인원 '+hs2.length+' '+co3.length);
+  const lj=hs.filter(e=>!base.has(String(e.id))&&e.lj===b), old=hs.filter(e=>base.has(String(e.id))); ok(lj.length>=Math.round(AM_NH()*.4)-1,'재학 보충 표시 '+lj.length);
+  const avg=a=>a.reduce((s,x)=>s+x,0)/a.length, gap=L=>avg(L.map(e=>e.pot-amOvr(!!e.P,e.r)));
+  ok(Math.abs(gap(lj)-gap(old))<=2.5,'보충 선수의 남은 성장 폭 '+gap(lj).toFixed(1)+' vs 기존 '+gap(old).toFixed(1));
+  { const nx=JSON.parse(JSON.stringify(U.nx)); const r1=__rngCalls(); let a=0; for(let gy=b;gy<=b+1;gy++)a+=amTopUp(gy,false,AM_NH(),1); ok(a===0&&__rngCalls()===r1&&JSON.stringify(U.nx)===JSON.stringify(nx),'다시 불러도 더 늘어남 '+a); }
+  /* expected top prospects per club: K classes at 14 clubs (base cohort + top-up) vs the base cohort for 10 clubs */
+  { const keep=U.L; let t10=0,t14=0,s10=0,s14=0; const K=12;
+    for(let k=0;k<K;k++){ const gy=9970+k; U.L={}; amGenCohort(gy,false,AM_NH()); amGenCohort(gy,true,AM_NC()); const B=Object.values(U.L); amTopUp(gy,false,AM_NH()); amTopUp(gy,true,AM_NC()); const A=Object.values(U.L);
+      t10+=B.filter(e=>e.pot>=63).length; t14+=A.filter(e=>e.pot>=63).length; s10+=B.filter(e=>e.pot>=56).length; s14+=A.filter(e=>e.pot>=56).length; }
+    U.L=keep; const p10=t10/K/10, p14=t14/K/14, q10=s10/K/10, q14=s14/K/14;
+    console.log('    구단당 잠재 63+ 10구단 '+p10.toFixed(3)+' · 14구단 '+p14.toFixed(3)+' | 56+ '+q10.toFixed(2)+' · '+q14.toFixed(2));
+    ok(Math.abs(q14-q10)<=q10*.15,'구단당 잠재 56+ '+q14.toFixed(2)+' vs '+q10.toFixed(2)); ok(p14>=p10*.7&&p14<=p10*1.3,'구단당 잠재 63+ '+p14.toFixed(3)+' vs '+p10.toFixed(3)); }
+  /* elite tier grows with the clubs: average stars per club at 10, 14 and 20 clubs */
+  { const oS=amClubScale, oD=DR_ELITE, y0=G.year; const P=[]; for(let i=0;i<40;i++){ const p=newPlayer({age:18,base:40,pot:60}); p.prospect=true; p.team=null; P.push(p); } const ids=P.map(p=>p.id), per={};
+    try{ DR_ELITE=1; for(const c of [10,14,20]){ amClubScale=()=>c/10; let n=0; const K=400; for(let y=0;y<K;y++){ G.year=5000+y; for(const p of P){ delete p.starT; delete p.potS; p.pot=60; } n+=eliteTail(ids); } per[c]=n/K/c; } }
+    finally{ amClubScale=oS; DR_ELITE=oD; G.year=y0; for(const p of P)delete G.players[p.id]; }
+    console.log('    구단당 엘리트 '+JSON.stringify(Object.fromEntries(Object.entries(per).map(([k,v])=>[k,+v.toFixed(3)]))));
+    ok(Math.abs(per[14]-per[10])<=per[10]*.15&&Math.abs(per[20]-per[10])<=per[10]*.15,'구단당 엘리트 '+JSON.stringify(per)); }
+  /* league-level reference: 30 per club (300 at 10 clubs), no jump in the target when clubs join; 10 clubs write nothing new */
+  { fresh(); const d0=draftLevelAdj(), t0=lgTopDom(), b0=lvBase(); ok(lgTopN()===300&&G.lgBaseN===undefined,'10구단 기준 인원 '+lgTopN()+' '+G.lgBaseN);
+    const V=Object.values(G.players).filter(p=>!p.foreign&&!p.prospect&&(p.team!=null||p.fdPool)).map(ovr).sort((a,b)=>b-a); ok(Math.abs(t0-V.slice(0,300).reduce((a,v)=>a+v,0)/300)<1e-9,'10구단 상위 300명 평균이 바뀜');
+    for(let n=G.teams.length;n<16;n++){ const E=expInit(); Object.assign(E,{city:['울산','성남','용인','화성','청주','천안'][n-10],region:'영남',market:1,nick:'테스트'+n,parent:'모기업'}); const tid=expAddTeam(); try{ expFill(tid,50); }catch(e){} }
+    ok(lgTopN()===300,'창단 첫 시즌 전에 기준 인원이 바뀜 '+lgTopN()); const ta=lgTopDom(), ba=lvBase(); ok(ba===b0,'창단 발표만으로 기준이 움직임');
+    G.year++; const t1=lgTopDom(), b1=lvBase(); ok(lgTopN()===480&&G.lgBaseN===480,'16구단 기준 인원 '+lgTopN()+' '+G.lgBaseN);
+    ok(Math.abs((t1-b1)-(ta-ba))<=.011,'확장 시점 기준 차이가 튐 '+(ta-ba).toFixed(3)+' → '+(t1-b1).toFixed(3));
+    const b2=lvBase(); ok(b2===b1,'다시 불러도 기준이 움직임 '+b1+' '+b2); console.log('    리그 수준 보정 10구단 '+d0.toFixed(2)+' · 16구단 '+draftLevelAdj().toFixed(2)); }
+});
 T('[12-17 정식 육성 교체] 정식 로스터가 꽉 차도 육성선수 1명과 정식 선수 1명을 한 번에 맞바꾼다. 바꾼 뒤 정식·육성 인원이 한도 안이다',()=>{ fresh(); G.day=KD(6,1); const U=G.user;
   const mk=(o)=>{ const q=newPlayer(Object.assign({age:24,base:25,pot:28,team:U,isP:false,pos:'LF'},o)); q.e1=false; q.injOut=0; q.mil={done:true}; q.joinY=G.year; delete q.faC; delete q.ext; delete q.extNext; return q; };
   const c=mk({age:22,base:60,pot:70}); c.ys=true; const w=mk({age:31}); w.ys=false; w.sal=60; w.e1=true;
