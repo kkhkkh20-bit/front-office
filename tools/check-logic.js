@@ -43492,6 +43492,24 @@ T('[12-17 해외 구단] 에디터에서 바꾼 해외 구단 이름이 해외 �
   const r3=edrOvlLogo('NPB:7',null); ok(!r3.err&&r3.n===1&&!G.ovLogo&&U.ovLogoSrc('NPB',7,40)===''&&U.ovBadge('NPB',7,24).includes('BUILTIN_S7'),'원래 로고로: 필드 삭제');
   ok(edrOvlList().length===Object.values(OVL_C).reduce((a,x)=>a+x.length,0)&&!G.edited&&(G.editLog||[]).every(x=>x.k==='cosm'),'목록·편집 표시 없음');
   ok(__rngCalls()===rng,'본 난수 그대로'); });
+T('[12-17 일정 QC] 자동 출장은 빈 날짜만 채우고 직접 잡은 다른 지역 출장을 바꾸지 않으며, 집계는 새로 잡은 날 수와 같다',()=>{ fresh(); G.gmPlan={}; delete G.gmAuto; const t=KD(3,27); ok(gmTourn(t)&&gmTourn(t+3),'준비 실패: 고교 대회 기간'); G.day=t-1; const rng=__rngCalls();
+  ok(/출장을 잡았습니다/.test(gmPlanSet(t,'scout','영남')),'준비 실패: 영남 출장'); const P=gmPlans(); const free=[]; for(let i=G.day+1;i<=G.day+7;i++)if(gmTourn(i)&&!P[i])free.push(i); ok(free.length>=3,'준비 실패: 빈 대회 날 '+free.length);
+  G.gmAuto={scout:'수도권'}; const n=gmAutoFill(); ok(P[t].k==='scout'&&P[t].x==='영남','자동 출장이 직접 잡은 영남 출장을 '+P[t].x+'(으)로 바꿈'); ok(n===free.length,'자동 예약 집계 '+n+' / 실제 새 날짜 '+free.length); ok(free.every(i=>P[i]&&P[i].x==='수도권'),'빈 대회 날이 자동 출장으로 채워지지 않음');
+  ok(gmAutoFill()===0&&P[t].x==='영남','두 번째 자동 예약이 일정을 바꿈');
+  G.gmPlan={}; delete G.gmAuto; gmPlanSet(t,'scout','영남'); const r=gmPlanBulk(G.day+7,'영남','upto'); const m=+(r.match(/([0-9]+)일을/)||[0,0])[1]; ok(m===free.length&&G.gmPlan[t].x==='영남','직접 한꺼번에 잡기: 이미 잡힌 같은 지역 날을 새로 센다 '+m+'/'+free.length+' '+r);
+  ok(__rngCalls()===rng,'본 난수 변화'); });
+T('[12-17 일정 QC] 하루 두 경기 한도로 밀린 경기의 직관 예약은 무효이고 구단주 동행 한도를 차지하지 않는다',()=>{ fresh(); const U=G.user, O=otherT(), X=G.teams.find(t=>t.id!==U&&t.id!==O).id, d=G.cal.open+30; G.day=d-1; G.cal.end=Math.max(G.cal.end,d+10); G.cal.rain={}; G.cal.mk={}; G.makeup=[]; G.ps=null; G.gmPlan={};
+  for(let i=d;i<=d+10;i++)G.cal.sched[i]=[]; G.cal.sched[d]=[[U,O],[U,O]]; G.cal.sched[d+2]=[[U,O]]; G.cal.sched[d+4]=[[U,O]];
+  const P=gmPlans(); P[d]={k:'attend',x:'owner',done:false,op:O,tid:U,gk:gmGameKey(d,U,O,2)}; ok(gmPlanLive(d,P[d]),'준비 실패: 더블헤더 2차전 예약');
+  G.makeup=[{y:G.year,h:U,a:X,d:d-3,rid:1,sourceDay:d-3,sourceOrdinal:1}]; const row=gmGameRows(d).find(m=>m.h===U&&m.a===O&&m.ordinal===2); ok(row&&row.overflow,'준비 실패: 재편성 경기로 2차전이 한도 초과');
+  ok(!gmGamePick(d,U,false,O)||gmGamePick(d,U,false,O).ordinal!==2,'신규 예약 후보에 한도 초과 경기');
+  ok(!gmPlanLive(d,P[d]),'한도 초과로 밀린 경기의 예약을 유효로 판정');
+  P[d+2]={k:'attend',x:'owner',done:false,op:O,tid:U,gk:gmGameKey(d+2,U,O,1)}; const r=gmPlanSet(d+4,'attend','owner'); ok(!/두 경기까지만/.test(r),'무효 예약이 구단주 동행 한도를 차지함: '+r); });
+T('[12-17 일정 QC] 하루에 다른 상대와 두 경기면 두 번째 경기도 같은 대진 순번으로 우천 순연 표시를 찾는다',()=>{ const {d,U,O,F}=cal1054Prep(); const X=G.teams.find(t=>t.id!==U&&t.id!==O).id; G.day=d-1; G.cal.end=d+1; G.cal.sched={[d]:[[U,O],[U,X]]}; G.cal.mk={[d]:[{h:U,a:X,from:d-3}]}; G.makeup=[]; G.cal.rain={};
+  const info=rainGameInfo(d,U,X,1); ok(info.mk===d-3,'준비 실패: 일정 데이터의 순연 표시 '+JSON.stringify(info));
+  const L=F.calGames(d); ok(L.length===2&&L[1].op===X,'준비 실패: 두 경기 '+JSON.stringify(L.map(g=>g.op))); ok(L[1].tag&&L[1].tag===rainTag({rmk:d-3}),'두 번째 경기 순연 표시 빠짐: '+JSON.stringify(L[1].tag)); ok(!L[0].tag,'첫 경기에 순연 표시가 잘못 붙음'); });
+T('[12-17 일정 QC] 자동 테마 데이는 그날부터 6일 뒤까지(7일)의 홈경기만 센다',()=>{ const {A,B,d,F}=fb830(); F.plans={theme:G.year}; G.cal.sched={[d]:[[A,B]],[d+7]:[[A,B]]};
+  ok(!fanPlanReady(F,'theme',d,A),'8일째 홈경기를 7일 안으로 셈'); G.cal.sched={[d]:[[A,B]],[d+6]:[[A,B]]}; ok(fanPlanReady(F,'theme',d,A),'7일째 홈경기를 세지 않음'); });
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
