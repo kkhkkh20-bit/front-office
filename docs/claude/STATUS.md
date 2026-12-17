@@ -1,6 +1,6 @@
 # Status
 
-2026-12-16 KST. [Deploy](../../DEPLOY.md) [Search](HANDOFF.md#search) [AI](club-ai-1214.md)
+2026-12-17 KST. [Deploy](../../DEPLOY.md) [Search](HANDOFF.md#search) [AI](club-ai-1214.md)
 
 - [Overseas GMs](overseas-gms-1215.md)
 - [Senders](HANDOFF.md#sender-photos-1215) [Awards](HANDOFF.md#gg-1215) [Rumors](HANDOFF.md#rumors-1215)
@@ -10,10 +10,29 @@
 - [UI](UI-FRAME.md) [pins](UI-QA-1214.md) [draft](UI-NOTICE-1213.md) [colours](HANDOFF.md#colours-1214) [chart](HANDOFF.md#radar-1215) [icon](HANDOFF.md#icon) [traits](HANDOFF.md#traits).
 - [Pitch](pitch-audit-1214.md)
 
+## hover-card-1217
+
+- 53b_hover_card: PC name hover card (player-screen report). Test `12-17 미니 프로필`.
+
 ## work
 
 - [Hub](roster-hub-1213.md) [Stats](HANDOFF.md#roster-inputs) [Roster & traits](roster-studio-1214.md).
 - [Careers](perf-1214.md) [Speed](speed-1214.md) [Savant / 감독실](HANDOFF.md#savant-1214).
+
+
+## nt-qc-1217 deployed
+
+- 84 ntReport/ntGamesLeft/ntNoShow, ntSquad fill, 84b ntTiredSp, 76 ntRosSig. Test `12-17 대표팀 QC`.
+
+## m3d-1217-ready
+
+- [Mobile 3D memory](m3d-1217.md): budget.mjs phone profile, sheets freed, 2D after lost context/crash. Tests `12-17 모바일 3D`; browser check-3d-mobile-memory.cjs.
+## posting-clause-1217-ready
+
+- 61p: no posting demand with 2+ contract seasons left unless clause p.postC is open; ext table row; AI aiPostClauseN. Test `12-17 포스팅 특약`. Merged main 14487c2b; seed 33 opening differs (AI clause premium, RNG count equal).
+## roster-two-path-1217 deployed
+
+- 72y_roster_make: new roster = 능력치로(base league, ratings kept) / 성적으로(untouched ratings cleared, 3-season stats). File row 만드는 방식; 22i rate mode = no stats for blank ratings. Test `12-17 로스터 두 갈래`; UI check-roster-make-1217.cjs.
 
 ## legend-league-1216-ready
 
@@ -22,6 +41,10 @@
 ## conv-1216-ready
 
 - 47c_convert/39i_convert: HS two-way record (id hash), entry wish (P/B/이도류), GM suggests in meeting, player decides (cvWill, no count). 12-13 twSwitch lock → will. Test `12-16 투타 전향`; UI check-convert-ui-1216.cjs.
+
+## face-race-1217-ready
+
+- [Race tags](PORTRAITS.md#race-tags-12-17). Test `12-17 얼굴 인종`; UI check-face-race-ui-1217.cjs.
 
 ## cafe-ui2-1216-ready
 
@@ -41,22 +64,6 @@
 ## two-league-s2-1216-ready
 
 - [Plan](TWO-LEAGUE-PLAN.md) stage 2 (carries s1). Tests `12-16 양대리그 2단계`. Next: stage 4.
-
-## bracket-tree-1215-ready
-
-- 16_league psl2S/psl2View, 06_home homeLg2Body. Test `12-15 양대 리그 대진표`.
-
-## pitch-metrics-1215-ready
-
-- 46f type called/vmax, row fp/fpsw. Test 투구 지표 12-15; STRIP same-output-strip-pitch-1215.
-
-## ext-cut-1215-ready
-
-- 14_salary extHeld/extVolOk: no offseason cuts on live contracts. Test 연장삭감1215.
-
-## living-s3-1215-ready
-
-- [Stage 3](LIVING-WORLD-PLAN.md) 91h colleges. Test 3단계 12-15 대학.
 
 ## living-world-s2-1214-ready
 
@@ -81,7 +88,7 @@
 ## stat-real-1213-ready
 
 - [wRC+ baselines](stat-real-1213.md).
-## save-safety-1213-ready
+## 1212 deployed
 
 - Load/restore safety. Checks in HANDOFF.md.
 
@@ -96,25 +103,22 @@
 ## kit-crest-1212-ready
 
 - [Gallery & checks](kit-crest-1212/README.md) 6ba6f7d6d on 525e42ea7 passed. Three known 12-11 failures.
-
-## cash-display-1212-ready
-
-- [Finances and renewals](HANDOFF.md#finance-1215).
-
-## war-drs-1212-ready
-
-- [WAR by DRS](war-drs-1212.md) a6948ceb. Prior * retained. DRS + load passed. Known main failures. Same RNG.
-
-## sal-grv-ext-1212-ready
-
-- 187a92b6b → 0aaf65ad9. Signed raises ease user/AI pay grievances at once. Mail explains. Checks in HANDOFF.md.
+- [Save crash](long-save-crash-1212.md) [Kits](kit-crest-1212/README.md) [WAR](war-drs-1212.md) [Finance](HANDOFF.md#finance-1215); pay grievances, save safety in HANDOFF.md. [Records](review2-records-1213.md) [Inbox](inbox-1213.md) [Affinity](affinity-1212.md).
 
 ## delegate-defaults-1213-ready
 
-- [Easy delegation](delegate-defaults-1213.md) AI rules. Blocks 22→0 in 3×5 seasons. Same output.
+- [Easy delegation](delegate-defaults-1213.md) [Scouting](HANDOFF.md#scout-lock-1212-ready)
 
-- [Scouting](HANDOFF.md#scout-lock-1212-ready)
+## swap-ys-1217-ready
 
+- 03_depth ysSwap (user ysSwapUser, AI aiYsUp) 정식↔육성 맞바꾸기. Test `12-17 정식 육성 교체`; UI check-ys-swap-ui-1217.cjs.
 ## terr-region-1217-ready
 
 - 10b terrHomeSet: roster-file starts store t.homeCity once (표시 연고지 known city, else 키움/히어로즈/넥센 on non-서울 slot -> 서울); teamArea/terr map/13p school partner read clubHomeCity. Old roster saves via migrateDraft (G.terrHome). Shares unchanged (owner call). Test `12-17 연고 권역`.
+
+## talent-growth-1217
+
+- Level ref 30/club, Jan 1 class top-up, elite ×clubs. Test `12-17 리그 성장 신인`.
+## coach-qol-1217 deployed
+
+- coachAbBox(c,to) .role-hi=cRoleUseKeys(to); coachStudyFields(c,all); 'str' gain in c.strUp; 호주 close already 11/10. Tests `12-17 코치 연수`/`호주리그`.

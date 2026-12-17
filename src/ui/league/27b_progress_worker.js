@@ -102,14 +102,17 @@ function advWorkerPhotos(){
     FACE7:{coach:{ids:FACE7.coach.ids.map(({c,a})=>({c,a}))}},
     FACE17:{ids:FACE17.ids.map(({a,n,q})=>({a,n,q}))},
     WORLD_COACH_PHOTOS:{ids:WORLD_COACH_PHOTOS.ids.map(({c,a,manager})=>({c,a,manager}))},
-    FOREIGN26_NATIONS,WORLD_LOCAL_SLOTS,WORLD_FACE_REST,PORTRAIT29_OFFSETS
+    FOREIGN26_NATIONS,WORLD_LOCAL_SLOTS,WORLD_FACE_REST,PORTRAIT29_OFFSETS,
+    FACE_RACE,FACE_RACE_KEYS,FACE_RACE_SPACES,CAST_RACES
   };
   return [
     ...Object.entries(tables).map(([k,v])=>'const '+k+'='+JSON.stringify(v)+';'),
     'const PORTRAIT_NEIGHBOURS={f7c:new Map('+JSON.stringify([...PORTRAIT_NEIGHBOURS.f7c])+')};',
     'const benchClubAsian='+benchClubAsian.toString()+';',
     schoolBenchPhotos,portraitCoachId,portraitCoachSlot,nativeBenchId,originalBenchPhoto,worldBenchPhotos,
-    face17CatalogPool,face17CatalogChoice,portraitVariation,worldFacePool,worldMarketPhoto,worldPhotoReserve
+    face17CatalogPool,face17CatalogChoice,portraitVariation,worldFacePool,worldMarketPhoto,worldPhotoReserve,
+    // Cafe 12-17: race-matched defaults for people created after the tags.
+    cRaceKey,cBaseRace,faceRaceTag,faceRaceSure,faceRaceWant,faceRaceNew,faceRacePool
   ].join('\n');
 }
 

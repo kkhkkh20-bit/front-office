@@ -83,6 +83,7 @@ function rsApplyCopy(data,w){
       if(patch.imageErrors)errors.push(...patch.imageErrors);
     }
     const r=sheets?rosterSetApply(sheets,data.images||null):{clubs:[],players:0,removed:0,stats:0,errors:[],notes:[],set:{}};
+    try{ rsFaLockMark(); G.rsFaLk=1; }catch(e){ console.error(e); } /* 12-17: this winter's FA moves in the file get the in-game FA trade lock (22i), sheets and .fopatch alike */
     const photo=data.photos?rsPhotosOnly(data.photos):data.photoReport?{...data.photoReport,ambiguous:[...data.photoReport.ambiguous],unknown:[...data.photoReport.unknown],dupes:[...data.photoReport.dupes]}:null;
     if(photo&&data.staffPhotos&&data.staffPhotos.length)rsStaffPhotos(data.staffPhotos,photo);
     if(photo&&photo.errors)errors.push(...photo.errors);
@@ -181,9 +182,10 @@ async function rsReadFile(file,parsed=null,onRead=null){
 }
 /* 로스터 만드는 법 · 등록하는 법 (owner 12-11): the same steps as docs/claude/roster-guide-1211.md and 사용법.txt in the 양식 zip */
 const RS_GUIDE_STEPS=[
+  ['두 가지 만드는 방식','새 로스터는 두 길 중 하나로 만듭니다. ‘능력치로 만들기’는 모든 구단·선수가 채워진 기본 리그에서 시작해 이름과 능력치를 직접 고칩니다. 적은 능력치가 그대로 들어가고 기록으로 다시 계산하지 않습니다. ‘성적으로 만들기’는 선수 표와 시즌 기록을 채우면 최근 3시즌 기록으로 능력치를 계산합니다(가까운 해부터 50·30·20%). 숫자를 적은 칸은 계산값 대신 그 값을 씁니다. 에디터 위쪽 ‘만드는 방식’에서 언제든 바꿀 수 있고 고친 내용은 남습니다.'],
   ['바로 시작하기','공유소에서는 원하는 글의 ‘받고 시작’을 누르세요. 이미 받은 파일은 ‘파일로 시작’에서 고릅니다. 완성한 로스터는 엑셀, ZIP, .fopatch 중 한 개만 열면 됩니다. 사진은 ZIP이나 .fopatch에 담아 주세요.'],
   ['원본을 두고 수정하기','공유소의 ‘사본 수정’이나 ‘파일 수정’으로 간편 수정을 엽니다. 구단과 선수를 찾아 고친 뒤 ‘저장하고 시작’을 누르세요. 여러 줄을 고치거나 자료를 합칠 때는 ‘표 편집·도구’를 엽니다.'],
-  ['양식 받기','새 게임 → 로스터 모드에서 기준 시즌을 고르세요. ‘새로 만들기’로 시작하거나 ‘양식 받기’에서 가상 예시 엑셀, 연습용 CSV, AI 요청문, 사진 폴더와 사용법을 받으세요. 받은 로스터에는 파일의 시즌을 사용합니다.'],
+  ['양식 받기','새 게임 → 로스터 모드에서 기준 시즌을 고르세요. ‘새 로스터 만들기’에서 두 방식 중 하나로 시작하거나 ‘양식 받기’에서 가상 예시 엑셀, 연습용 CSV, AI 요청문, 사진 폴더와 사용법을 받으세요. 받은 로스터에는 파일의 시즌을 사용합니다.'],
   ['AI로 만들기','새 명단은 ‘로스터 만들기 → AI로 만들기’, 기존 로스터는 미리보기에서 ‘AI로 사본 보충’을 누릅니다. 할 일과 찾을 자료를 정하고 ‘AI 요청문 복사’를 눌러 외부 AI에 붙여넣으세요. 답변이 길면 ‘명단만 먼저 받기’를 켜세요. 검색이 안 되면 이용이 허용된 원본을 첨부하세요. 게임은 AI에 자료를 전송하지 않습니다.'],
   ['대상 선수만 엑셀로 받기','‘시즌·통산 기록만 채우기’, ‘현 구단 1군 시즌만 채우기’, ‘등록·병역만 채우기’ 중 하나를 고르고 구단을 정하세요. ‘시즌 기록은 있고 통산만 빈 선수’처럼 범위를 좁힐 수 있습니다. 이름·구단·생년월일을 포함한 뒤 ‘작업 엑셀 받기’를 누르세요. 직접 쓰거나 AI에 첨부한 뒤 이 화면에서 다시 여세요.'],
   ['AI 답변 확인','AI 결과 파일 열기에서 CSV·엑셀을 고르거나 표를 붙여넣으세요. 열과 구단을 맞추고 출처·인원·날짜를 확인합니다. 오류가 나면 ‘수정 요청 복사’로 다시 요청하세요. 이미 만든 명단은 ‘시즌·통산 기록만 채우기’에서 ‘통산 미입력 선수만’을 골라 20명씩 보충할 수 있습니다.'],

@@ -11,6 +11,12 @@ const TRN={P:{bal:{l:'균형',k:[]},stf:{l:'구위',k:['stf'],c:'pc'},ctl:{l:'�
   B:{bal:{l:'균형',k:[]},con:{l:'컨택',k:['con'],c:'bc'},pow:{l:'장타',k:['pow'],c:'bc'},eye:{l:'선구',k:['eye'],c:'bc'},def:{l:'수비',k:['def'],c:'dc'},spd:{l:'주루',k:['spd'],c:'rc'}}};
 const TRN_TOOLS={P:['stf','ctl','sta'],B:['con','pow','eye','spd','def']};
 const trnG=p=>p.isP?'P':'B';
+/* devplan QC 12-17: an order is valid only for the role it was given to (a pitcher's 제구 order means nothing to a converted batter) */
+const trnOk=(p,T)=>!!(p&&T&&TRN[trnG(p)][T.f]);
+/* Role change (47_two_way twSwap, both directions): the GM focus order and this season's focus gains belong to the old role, so the player returns to the coaches' plan.
+   Load-time sweep (migrateDraft) drops orders whose focus does not exist for the player's current role. Idempotent, no RNG, every club alike. */
+function trnRoleFix(p){ if(!p)return; if(G.trn)delete G.trn[p.id]; delete p.trD; delete p.trnF; }
+function trnRoleSweep(){ let n=0; for(const id in (G.trn||{})){ const p=G.players[id]; if(p&&!trnOk(p,G.trn[id])){ delete G.trn[id]; if(p.trnF&&!TRN[trnG(p)][p.trnF])delete p.trnF; n++; } } return n; }
 function trnLearn(p){ initPers(p); return clamp(.7+(p.pers.pro-4)/16*.5+hn('lrn',p.id)*.12,.6,1.4); }
 function trnCap(p,k){ return clamp(Math.max(p.pot,ovr(p))+hn('tc'+k,p.id)*6+(k==='ctl'||k==='eye'?-1:0),25,80); }
 function trnRoom(p,k){ return trnCap(p,k)-p.r[k]; }
@@ -47,7 +53,7 @@ function trnAdvice(p){ const r=p.r; const rm=k=>trnRoom(p,k); const m=p.team!=nu
   return {f:'bal',t:`특별한 약점이 없습니다. 당장 생산성을 높일지(컨택), 장기적으로 타격 유형을 만들지(장타·선구) 정하시면 됩니다.`}; }
 const pow0=p=>p.r.pow>=p.r.con;
 function trnCoachPick(p){ return trnAdvice(p).f; }
-function trnPlan(p){ const T=G.trn&&G.trn[p.id]; return p.team===G.user&&T&&T.by==='gm'&&(T.tid==null||T.tid===G.user)?T.f:trnCoachPick(p); } /* 다른 구단에서 내린 지시는 되살아나지 않는다(검수 11-08) */
+function trnPlan(p){ const T=G.trn&&G.trn[p.id]; return p.team===G.user&&T&&T.by==='gm'&&trnOk(p,T)&&(T.tid==null||T.tid===G.user)?T.f:trnCoachPick(p); } /* 다른 구단에서 내린 지시는 되살아나지 않는다(검수 11-08) */
 /* 단장 지정(또는 코치에게 돌려주기) */
 /* 여러 선수 훈련 방향을 한꺼번에: 선수별 화면과 같은 뜻으로 적용한다(고른 집중 항목은 코치 추천과 같아도 단장 요청으로 고정. 코치진 계획으로 돌리려면 'coach') */
 function trnSetMany(P){ const L=[]; for(const id in (P||{})){ const p=G.players[+id]; if(!p)continue; const t=trnSet(+id,P[id]); if(t)L.push(t); } return L; }
@@ -151,7 +157,7 @@ function trnStatLine(p,f,snap,yy){ yy=yy??G.year; /* yy: 어느 시즌 기록으
 /* 코치 의견 */
 function trnOpinion(p){ const L=trnLearn(p); const lr=L>=1.15?' 배우는 속도가 빠른 선수입니다.':L<=.82?' 새로 익히는 데 시간이 걸리는 선수입니다.':''; return `"${trnAdvice(p).t}${lr}"`; }
 /* 관찰 보고: 능력 변화(코치 관찰, 정확한 숫자 대신 정도) */
-function trnObs(p,yy){ const T=G.trn&&G.trn[p.id]; if(!T||T.f==='bal')return null; const D=TRN[trnG(p)][T.f]; const k=D.k[0]; const d=p.r[k]-(T.base[k]??p.r[k]); const w=T.aw??Math.floor((G.day-T.since)/7);
+function trnObs(p,yy){ const T=G.trn&&G.trn[p.id]; if(!T||T.f==='bal'||!trnOk(p,T))return null; const D=TRN[trnG(p)][T.f]; const k=D.k[0]; const d=p.r[k]-(T.base[k]??p.r[k]); const w=T.aw??Math.floor((G.day-T.since)/7);
   const lv=d<=-.3?'오히려 조금 떨어졌습니다':d<.3?(w<4?'아직 판단하기 이릅니다':'변화가 거의 관찰되지 않습니다'):d<1?'작은 개선이 관찰됩니다':d<2?'눈에 띄게 좋아졌습니다':'확실히 달라졌습니다';
   const g0=dvGrade(T.base[k]??p.r[k]), g1=dvGrade(p.r[k]); const th=[40,50,60,70].find(x=>p.r[k]<x); const next=th==null?null:Math.max(0,th-p.r[k]); /* 등급은 훈련 목록과 같은 기준 */
   const prog=g1!==g0?(d>0?`${g0} → ${g1}로 한 단계 올랐습니다`:`${g0} → ${g1}로 한 단계 내려갔습니다`):d<=-.3?`${g1} 안에서 조금 떨어짐`:d<.3?`${g1} 그대로`:next!=null&&next<=1.5?`${g1} 안에서 개선 · 다음 등급에 근접`:`${g1} 안에서 소폭 개선`;

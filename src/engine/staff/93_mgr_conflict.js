@@ -103,7 +103,7 @@ function mcfAgdPick(e,i){ const m=G.mgr[G.user]; const S=mcf(); if(!m||m.interim
   if(o.a==='down'){const why=entryDownWhy(p);if(why)return why;}
   const up=o.a==='up'||o.a==='upsp',q=up?(o.a==='upsp'?G.players[o.cid]:p):null,plan=up?entryUpPlan(q):null;
   if(up&&plan.why){ /* cafe 12-15: a rule block (no room, 10-day rule, ...) is not the manager refusing: show why, no relation change. No room: name the bench players the GM could send down */
-    if(q&&!plan.out&&canUp(q)&&!psEntryLockWhy(G.user,q,true)){ const d=depth(G.user),core=new Set([...d.start,...d.sp,...d.pen.slice(0,4)].map(x=>x.id)); const ent=playersOf(G.user).filter(x=>x.e1); const C=ent.filter(x=>!core.has(x.id)&&!cProt(x,q,ent)).sort((a,b)=>(a.isP===q.isP?0:1)-(b.isP===q.isP?0:1)||ovr(a)-ovr(b)).slice(0,2); if(C.length)return `${plan.why} 엔트리 관리에서 먼저 내릴 선수를 정하면 올릴 수 있습니다(후보: ${C.map(x=>x.name).join(', ')}).`; }
+    if(q&&!plan.out&&canUp(q)&&!psEntryLockWhy(G.user,q,true)){ const d=depth(G.user),core=new Set([...d.start,...d.sp,...d.pen.slice(0,4)].map(x=>x.id)); const ent=playersOf(G.user).filter(x=>x.e1); const C=ent.filter(x=>!core.has(x.id)&&!cProt(x,q,ent)&&pos9Ok(ent,x,q)).sort((a,b)=>(a.isP===q.isP?0:1)-(b.isP===q.isP?0:1)||ovr(a)-ovr(b)).slice(0,2); if(C.length)return `${plan.why} 엔트리 관리에서 먼저 내릴 선수를 정하면 올릴 수 있습니다(후보: ${C.map(x=>x.name).join(', ')}).`; }
     return plan.why; }
   /* cafe 12-15: the agenda said the manager wants this call-up (or he proposed the starter himself) - he does not then refuse it. Old events without the flag recompute the agenda test */
   const agreed=o.a==='upsp'||(o.a==='up'&&(o.want!=null?!!o.want:((m.youth||50)>=62||mcfStake()===0)));
