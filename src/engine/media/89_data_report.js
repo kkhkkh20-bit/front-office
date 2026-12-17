@@ -4,7 +4,8 @@ function teamRuns(tid){ const L=((G.sea&&G.sea.tl)||[])[tid]||[]; const rs=sum(L
   const py=rs+ra?Math.pow(rs,1.83)/(Math.pow(rs,1.83)+Math.pow(ra,1.83)):.5; return {L,g:L.length,rs,ra,w,l,t,py,exW:py*(w+l)}; }
 const PCT_B=[['ops','OPS',1],['obp','출루율',1],['iso','순수 장타(ISO)',1],['bbp','볼넷%',1],['kp','삼진%',-1],['ev','평균 타구속도',1,0,1],['hh','강한 타구%',1,0,1],['whiffR','헛스윙%',-1,0,2],['chaseR','볼 스윙%',-1,0,2],['zc','존 안 컨택%',1,0,2],['oaa','OAA',1,0,3],['drs','DRS',1,0,3],['whiff','헛스윙%',-1,1],['chase','볼 스윙%',-1,1],['run','1루 도달(초)',-1,1]];
 /* DRS 12-12: index 4 = 3 marks the tracked-defense rows (46d dzSeason of the same season line). Null below 40 chances (catchers: 10 steal attempts), so a DH stays out of the pool */
-function pctDef(h){ const d=h&&!h.pre?dzSeason(h):null; if(!d||!(d.ch>=40||d.sb+d.cs>=10))return {oaa:null,drs:null}; return {oaa:d.oaa,drs:d.drs}; }
+/* stat-qc 12-17 #3: OAA is outs on tracked balls only, so it needs the 40 chances itself; a catcher in on steal attempts alone keeps DRS but no OAA */
+function pctDef(h){ const d=h&&!h.pre?dzSeason(h):null; if(!d||!(d.ch>=40||d.sb+d.cs>=10))return {oaa:null,drs:null}; return {oaa:d.ch>=40?d.oaa:null,drs:d.drs}; }
 const PCT_P=[['era','ERA',-1],['whip','WHIP',-1],['kpp','K%',1],['bbpp','BB%',-1],['k9','K/9',1],['bb9','BB/9',-1],['hr9','HR/9',-1]];
 /* stat-source 12-12: EV and hard-hit% come from the season's tracked balls in play (46d qb: [n, sum EV, max EV, LA, hard hits per bxHardMin, ...]), not from ratings.
    Index 4 of a PCT row marks these recorded-tracking rows; whiff/chase/run (index 3) stay rating-based estimates. Seasons without tracking give null. */
