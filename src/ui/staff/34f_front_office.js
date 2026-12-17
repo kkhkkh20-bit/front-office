@@ -60,14 +60,14 @@ function frtPreviewOffice(){
 function frtExtBtns(d,r){ const E=[1,2].map(a=>frtExtTerms(d,r,a)).filter(T=>T&&!T.why); if(E.length)return E.map(T=>`<button type="button" class="btn small" data-a="frtExt" data-v="${d}:${r}:${T.add}">${T.add}년 연장 · 연 ${money(T.sal)}</button>`).join('');
   const T=frtExtTerms(d,r,1); return T&&T.why?`<span class="small muted">${esc(T.why)}</span>`:''; }
 function frtCandidatePanel([d,r]){
-  const yrs=UI.foYrs||2,cur=frtSeat(G.user,d,r),role=frtJob(r);
+  const yrs=UI.foYrs||2,cur=frtSeat(G.user,d,r),role=frtJob(r),head=r==='s'?frtSeat(G.user,d,'h'):null;
   // The candidate list scrolls. Keep every eligible OB available in either order.
   const L=frtCands(G.user,d,r,true).sort((a,b)=>UI.foOrder==='cost'?a.sal-b.sal||b.ab-a.ab:b.ab-a.ab||a.sal-b.sal);
   const choices=L.map(x=>{
-    const c=x.c,delta=cur?dv(x.ab)-dv(frtAb(cur,d)):null,why=frtHireWhy(G.user,d,r,c,yrs);
+    const c=x.c,delta=cur?dv(x.ab)-dv(frtAb(cur,d)):null,why=frtHireWhy(G.user,d,r,c,yrs),over=frtAgeOver(head,c);
     return `<li class="fdp-candidate nolink">
       ${frtFace(c)}
-      <span class="fdp-who"><b>${esc(c.name)}${c.ob!=null?' <small class="fdp-ob">OB</small>':''}</b> <small>${c.age}세${frtExp(c)?' · 경력 '+frtExp(c)+'년':''}</small>
+      <span class="fdp-who"><b>${esc(c.name)}${c.ob!=null?' <small class="fdp-ob">OB</small>':''}</b> <small>${c.age}세${frtExp(c)?' · 경력 '+frtExp(c)+'년':''}${over>=FRT_AGE_HINT?` <span class="pill warn fdp-age">팀장보다 ${over}살 위</span>`:''}</small>
         <span>${esc(c.car||'')}</span></span>
       <span class="fdp-skill">${rchip(x.ab)}${cur?ratingDelta(delta):''}</span>
       <span class="fdp-sal">${money(x.sal)}</span>
@@ -78,7 +78,7 @@ function frtCandidatePanel([d,r]){
   return `<section class="card fdp-candidates" aria-label="${esc(title)} 후보">
     <header class="ui-bar"><button type="button" class="btn small fdp-back" data-a="foBack">‹ 부서</button>
       <h2>${esc(title)} 후보 <small>${L.length}명</small></h2>
-      ${hiI('은퇴한 선수(OB)와 경력직 후보입니다. 매달 초 후보가 일부 바뀝니다. 차이는 현재 같은 보직의 직원과 비교한 수치입니다.')}
+      ${hiI('은퇴한 선수(OB)와 경력직 후보입니다. 매달 초 후보가 일부 바뀝니다. 차이는 현재 같은 보직의 직원과 비교한 수치입니다.'+(head?` \'팀장보다 N살 위\'는 팀장(${head.age}세)보다 ${FRT_AGE_HINT}살 이상 많은 후보입니다. 팀장보다 훨씬 나이 많은 팀원은 드물어 자동 보강과 AI 구단은 비슷한 능력이면 피하지만, 직접 채용은 막지 않고 능력이나 효과에도 영향이 없습니다.`:''))}
       <span class="seg" role="group" aria-label="계약 기간">${[1,2,3].map(y=>`<button type="button" data-a="foYrs" data-v="${y}" aria-pressed="${yrs===y}" class="${yrs===y?'on':''}">${y}년</button>`).join('')}</span></header>
     <div class="fdp-current nolink">${cur?`${frtFace(cur)}
         <div class="fdp-who"><small>현재 ${role}</small><b>${esc(cur.name)}</b> ${rchip(frtAb(cur,d))} <small>${cur.age}세 · ${cur.yrs}년 남음</small>
