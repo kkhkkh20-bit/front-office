@@ -148,6 +148,11 @@ globalThis.__foreign993TempUiSrc=()=>{const s=fs.readFileSync(path.join(__dirnam
 
 /* allstar-display-999-final-host.js */
 globalThis.__asgHub1202Ui=()=>{const r=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8'),a=r('src/ui/league/77_league_events.js'),b=r('src/ui/league/45c_allstar_history.js'),c=r('src/ui/league/77b_all_star_hub.js'),pitch=r('src/ui/league/45f_award_scenes.js'),faces=r('src/ui/league/45_awards.js');return 'const A={},UI={it:{}},esc=x=>String(x??""),avImg=()=>"",badge=()=>"",hiI=()=>"",csec=(t,b)=>"<section><h2>"+t+"</h2>"+b+"</section>",inTabs=(k,t,d)=>({cur:UI.it[k]||d,bar:""});\n'+b.slice(0,b.indexOf('/* 리그 → 역사'))+'\n'+a.slice(a.indexOf('const asgHas='),a.indexOf('function ggVotingView('))+'\n'+a.slice(a.indexOf('const ASG_SPOT='))+'\n'+faces.slice(faces.indexOf('function awP('),faces.indexOf('function cerCard('))+'\n'+pitch+'\n'+c.slice(0,c.indexOf('Object.assign(A,'))+'\n({UI,asgHubView,asgCanWatch,asgCastTeam})';}; /* [올스타 12-02] all-star hub view (77b) with the 45c/77 helpers it reads; UI stubs only */
+// 12-18: draft report card (follows the GM) + 내 드래프트 통산, real UI source with small stubs.
+globalThis.__myDraft1218Ui=()=>['const UI={},esc=x=>String(x??""),badge=id=>\'<img data-bt="\'+id+\'">\',rchipRep=()=>"",csec=(t,b)=>"<section><h2>"+t+"</h2>"+b+"</section>";',
+  __p2s1203('src/ui/shell/03_menu.js','function hiI(','\n'),
+  __p2s1203('src/ui/staff/33_scouting_train.js','function draftHist(','/* 드래프트 보드 한 화면'),
+  ';({UI,draftHist,draftMeSum})'].join('\n');
 globalThis.__as999Ui=()=>{const a=fs.readFileSync(path.join(__dirname,'..','src/ui/league/77_league_events.js'),'utf8'),b=fs.readFileSync(path.join(__dirname,'..','src/ui/league/45c_allstar_history.js'),'utf8');return 'const UI={asgV:"list"},esc=x=>String(x??""),avImg=()=>"",badge=()=>"",hiI=()=>"",csec=(t,b)=>"<section><h2>"+t+"</h2>"+b+"</section>";\n'+b.slice(0,b.indexOf('/* 리그 → 역사'))+'\n'+a.slice(a.indexOf('const asgHas='),a.indexOf('function ggVotingView('))+'\n({UI,leagueEventsView,asgEventCard})';};
 
 /* END allstar-display-999-final-host.js */
@@ -44882,6 +44887,29 @@ T('[12-17 기록 QC 옛 투수 경기 자책] 실점이 저장되지 않은 옛 
   const b=glText(q,[G.day,9,6,1,1,2,0,1,3,4,0,0]); ok(b.main==='2이닝 3실점(1자책) 2피안타 1삼진 1볼넷','실점 있는 줄 '+b.main);
   const c=glText(q,[G.day,9,6,1,1,2,0,2,2,4,0,0]); ok(c.main==='2이닝 2실점 2피안타 1삼진 1볼넷','실점=자책 줄 '+c.main); });
 T('[12-17 드래프트 하마평] 3월 20일 올해 드래프트 평가 기사(황금세대~흉년) 한 번, 6월 TOP 10에 같은 평가 한 줄. 주 난수 없음',()=>{ fresh(); if(!(G.draftClass||[]).length)makeDraftClass(); delete G.dcBuzz; const r0=__rngCalls(), n0=(G.news||[]).length; G.day=KD(3,20); draftPressNews(G.day); ok(__rngCalls()===r0,'주 난수'); const B=G.dcBuzz; ok(B&&B.y===G.year&&['gold','good','avg','thin','poor'].includes(B.k),'평가 '+JSON.stringify(B)); const N=(G.news||[]).filter(x=>x.k==='드래프트'&&/하마평/.test(x.b||'')); ok(N.length===1,'기사 '+N.length); draftPressNews(G.day); ok((G.news||[]).filter(x=>/하마평/.test(x.b||'')).length===1,'두 번 안 나옴'); G.day=KD(6,15); draftPressNews(G.day); const t=(G.news||[]).find(x=>/최대어 TOP 10/.test(x.t)); ok(t&&/평가가 나옵니다/.test(t.b),'TOP 10 한 줄'); });
+T('[12-18 내 지명] 이직 뒤 지난 드래프트 성적표는 그해 내가 맡은 구단 지명을 내 지명으로, 올해는 새 구단. 통산은 두 구단 합, 야인 해는 없음. 주 난수 없음',()=>{ fresh(); const A=G.user, B=otherT(), Y=G.year;
+  const pa=Object.values(G.players).filter(p=>p.team===A).slice(0,3), pb=Object.values(G.players).filter(p=>p.team===B).slice(0,3);
+  const row=(p,t,no)=>({id:p.id,nm:p.name,t:t,rd:1,no:no,pos:'P'});
+  G.dlog={}; G.dlog[Y-2]=[row(pa[0],A,1),row(pb[0],B,2)]; G.dlog[Y-1]=[row(pa[1],A,1),row(pb[1],B,2)]; G.dlog[Y]=[row(pa[2],A,1),row(pb[2],B,2)];
+  myCInit().seas=[{y:Y-2,tid:A,rank:3,w:70,l:70,t:0,ch:0}]; delete G.drMe;
+  switchTeam(B); ok(G.user===B,'이직 준비');
+  const ui=eval(__myDraft1218Ui()), U=ui.UI, draftHist=ui.draftHist; const r0=__rngCalls();
+  ok(draftMeTid(Y-2)===A,Y-2+' 내 구단 '+draftMeTid(Y-2)); ok(draftMeTid(Y-1)===null,Y-1+' 야인 해 '+draftMeTid(Y-1)); ok(draftMeTid(Y)===B,'올해 '+draftMeTid(Y));
+  ok(draftMeTid(Y-3)===B&&draftMeTid(Y-3,true)===undefined,'경력 전 해는 지금 구단(통산 제외)');
+  U.dhMode='me'; U.dhy=Y-2; let h=draftHist([Y,Y-1,Y-2]);
+  ok(h.indexOf('data-a="dhMode"')>=0,'구단이 다르면 토글'); ok(h.indexOf('(당시)')>=0,'당시 구단 표시');
+  const meRow=(html,id)=>html.split('<tr').slice(1).some(r=>r.split('</tr>')[0].indexOf('data-v="'+id+'"')>=0&&r.indexOf(' class="me"')===0);
+  ok(meRow(h,pa[0].id)&&!meRow(h,pb[0].id),Y-2+' 카드는 A 지명이 내 지명');
+  U.dhMode='club'; h=draftHist([Y,Y-1,Y-2]); ok(meRow(h,pb[0].id)&&!meRow(h,pa[0].id),'지금 구단 보기는 B');
+  U.dhMode='me'; U.dhy=Y; h=draftHist([Y,Y-1,Y-2]); ok(meRow(h,pb[2].id)&&!meRow(h,pa[2].id)&&h.indexOf('data-a="dhMode"')<0,'올해 카드는 B, 토글 없음');
+  U.dhy=Y-1; h=draftHist([Y,Y-1,Y-2]); ok(!meRow(h,pa[1].id)&&!meRow(h,pb[1].id)&&h.indexOf('맡은 구단이 없었습니다')>=0,'야인 해는 내 지명 없음');
+  const D=draftMeCareer(); ok(D.rows.map(r=>r.y+':'+r.t).join(',')===(Y-2)+':'+A+','+Y+':'+B,'통산 해 '+D.rows.map(r=>r.y+':'+r.t).join(','));
+  const w=draftClass(Y-2).find(x=>x.id===pa[0].id).war+draftClass(Y).find(x=>x.id===pb[2].id).war; ok(D.n===2&&Math.abs(D.war-w)<1e-9,'통산 합 '+D.n+' '+D.war);
+  ok(h.indexOf('내 드래프트 통산')>=0&&h.indexOf('hi-i')>=0,'통산 칸과 도움말');
+  ok(__rngCalls()===r0,'주 난수 사용');
+  G.drMe={}; G.drMe[Y-1]=A; ok(draftMeTid(Y-1)===A,'드래프트 때 남긴 기록 우선'); delete G.drMe;
+  if(!(G.draftClass||[]).length)makeDraftClass(); startDraft(); ok(G.drMe&&G.drMe[Y]===B,'드래프트를 열 때 맡은 구단 기록 '+JSON.stringify(G.drMe));
+  firedFlow(Y,'검수','resign'); delete G.drMe[Y]; ok(draftMeTid(Y)===null,'올해 야인(드래프트 전 사임) '+draftMeTid(Y)); });
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;

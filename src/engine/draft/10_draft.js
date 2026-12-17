@@ -425,6 +425,7 @@ function startDraft(){ try{ dmEnsure(); }catch(e){} /* consensus for draft-room 
   if(D.pen.includes(G.user)){ const a=D.r2.indexOf(G.user)+1, b=D.r1.indexOf(G.user)+1; if(b!==a)note('드래프트',`경쟁균형세 3회 연속 초과로 1라운드 지명 순서가 ${a}순위에서 ${b}순위로 내려갔습니다.`); } /* 실제로 바뀐 만큼만(검수 11-07) */
   pkClean(); const picks=draftPlan(); void order; void o1; /* 트레이드로 넘겨받은 지명권은 원래 구단 순번에 쓴다 */
   try{ draftClassPrune(); }catch(e){ console.error(e); } /* 지명 시작 전: 계약한 선수는 명단에서 뺀다(카페 11-17) */
+  if(!WORLD_BUILD)(G.drMe=G.drMe||{})[G.year]=G.unemp?null:(G.user??null); /* 12-18: who ran the user's club at this draft (draftMeTid) */
   G.draft={cls:G.draftClass||[],picks,cur:0,done:false,y:G.year}; try{ draftPriNews(picks); }catch(e){ console.error(e); } { const P=draftRestPre(); if(P)G.draft.rest={mode:P.mode,min:P.min,tid:P.tid}; delete G.drestPre; } /* 준비 화면에서 정해 둔 자동 지명 기준 */
   stop('드래프트',`${G.year} 신인 드래프트가 열립니다. 참가 ${G.draft.cls.length}명, ${DRAFT_ROUNDS}라운드 지명 순번은 ${picks.length}개입니다(어느 라운드든 지명을 건너뛸 수 있어 실제 지명 인원은 더 적을 수 있습니다). 순서는 지난 시즌 성적의 역순이고, ${picks.some(k=>k.pri)?`1라운드 앞에 신생 구단 우선지명 ${picks.filter(k=>k.pri).length}번이 있습니다. `:''}${(()=>{ const f=picks.find(k=>k.tid===G.user); return f?`우리 첫 지명은 ${dpkTxt(f)}입니다.`:'우리 구단은 이번 드래프트 지명권이 없습니다.'; })()}`);
 }
@@ -453,6 +454,24 @@ function draftWidth(y){ const L=(G.dlog||{})[y]||[], d=G.draft&&G.draft.y===y?G.
 function draftClass(y){ const L=Array.isArray(G.dlog&&G.dlog[y])?G.dlog[y]:draftRecoveredRows(y), seen=new Set(); const r0=L.filter(x=>x&&x.rd===0).sort((a,b)=>(a.no||0)-(b.no||0)), priN=r0.length; /* 전체 순번: 우선지명·1차 지명이 맨 앞(건너뛴 순번은 세지 않는다) */
   return L.filter(x=>x&&x.id!=null&&!seen.has(String(x.id))&&seen.add(String(x.id))).map(x=>{ const p=G.players[x.id]; const c=p?careerOf(p):null; const a=!p&&G.arch&&G.arch[x.id]; /* 은퇴해도 지명 성과는 보관 기록으로 */ return Object.assign({},x,{p,war:c?c.war:a?(a.rows||[]).reduce((s,r)=>s+(r.war||0),0):0,now:p?p.team:null,ovr:p?Math.round(ovr(p)):null,n:Number.isInteger(x.rd)&&Number.isInteger(x.no)?(x.rd===0?(x.terr?r0.indexOf(x)+1:x.no):(x.rd-1)*(x.nt||draftWidth(y))+x.no+priN):null}); }); }
 function draftGrades(y){ const L=draftClass(y); const by={}; for(const x of L){ const t=x.t??(x.p&&x.p.draft?null:null); if(t==null)continue; by[t]=(by[t]||0)+x.war; } const arr=Object.entries(by).map(([t,v])=>({t:+t,v})).sort((a,b)=>b.v-a.v); return arr; }
+/* cafe 12-18 (냐옹지마): the draft report card follows the GM, not only the club. draftMeTid(y) = the club the user ran at the y draft,
+   null = 야인/overseas that year. G.drMe[y] is written when a draft opens (off in world build). Older years read the GM career
+   (G.myC.seas full seasons; a part season alone = left before the season ended). Years before the career is known fall back to the
+   current club unless strict (strict: undefined = unknown). RNG-free, stores nothing on read. */
+function draftMeTid(y,strict){ const M=G.drMe; if(M&&Object.prototype.hasOwnProperty.call(M,y))return M[y]; const C=G.myC||{}, S=C.seas||[], U=G.unemp, J=G.gmJoin;
+  const f=S.filter(s=>s&&s.y===y&&s.tid!=null), full=f.filter(s=>!s.part); if(full.length)return full[full.length-1].tid; if(f.length&&y!==G.year)return null; /* a part season alone: left before the season ended */
+  const pre=strict?undefined:(U?null:G.user??null);
+  if(y===G.year){ if(U){ const dd=G.cal&&G.cal.draft; return U.from!=null&&U.y===y&&U.since!=null&&dd!=null&&U.since>dd?U.from:null; }
+    if(J&&J.y===y&&J.tid===G.user&&J.psDone){ const s0=(C.stints||[])[0]; return s0&&s0.y1>=y&&s0.tid!==G.user?s0.tid:pre; } /* joined after the season: the draft was the previous club's */
+    return G.user??null; }
+  const ks=[...S.map(s=>s&&s.y),...(C.stints||[]).map(s=>s&&s.y0),C.tid!=null?C.y0:null,...Object.keys(M||{}).map(Number)].filter(Number.isInteger); const y0=ks.length?Math.min(...ks):G.year;
+  return y>=y0?null:pre; }
+/* 내 드래프트 통산: every year the user ran a club at the draft (any club). One row per year: {y,t,L:picks} */
+function draftMeCareer(){ const ys=new Set(Object.keys(G.dlog||{}).map(Number)); for(const p of Object.values(G.players))if(p&&p.draft&&p.draft.y!=null)ys.add(p.draft.y); for(const a of Object.values(G.arch||{}))if(a&&a.dy!=null)ys.add(a.dy);
+  const cur=G.draft&&!G.draft.done?G.draft.y:null; const out=[]; for(const y of [...ys].filter(y=>Number.isInteger(y)&&y!==cur&&y<=G.year).sort((a,b)=>a-b)){ const t=draftMeTid(y,true); if(t==null)continue; const L=draftClass(y).filter(x=>x.t===t); if(L.length)out.push({y,t,L}); }
+  const all=out.flatMap(r=>r.L.map(x=>Object.assign({y:r.y},x))); const up=x=>x.p?careerOf(x.p).seasons.size>0:((G.arch&&G.arch[x.id]&&G.arch[x.id].rows)||[]).length>0;
+  const best=all.slice().sort((a,b)=>b.war-a.war)[0]||null;
+  return {rows:out,n:all.length,up:all.filter(up).length,war:all.reduce((a,x)=>a+x.war,0),best:best&&best.war>0?best:null,clubs:[...new Set(out.map(r=>r.t))]}; }
 /* 지명 3년·5년 뒤 돌아보기: 스틸픽과 실패한 상위 지명 */
 function draftRetro(){ const now=G.year; for(const back of [3,5]){ const y=now-back; const L=draftClass(y); if(L.length<20)continue; /* 은퇴 선수도 보관 기록으로 넣는다: 성적표(draftGrades)와 같은 합계(검수 11-06) */
   const top=[...L].sort((a,b)=>b.war-a.war); const steal=top.find(x=>x.n!=null&&x.n>=15&&x.war>=3&&top.indexOf(x)<5); const bust=L.filter(x=>x.n!=null&&x.n<=3&&x.war<.5).sort((a,b)=>a.war-b.war)[0];
