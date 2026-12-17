@@ -38,25 +38,34 @@ function rseMakeCols(h,row){
   const extra=[exlRxLabel('vl'),exlRxLabel('vr'),...(isP?[]:[exlRxLabel('bab','BABIP'),exlRxLabel('avk','삼진 회피')])];
   return {core:EDR_RL[isP?'stf':'con'],main,extra};
 }
+/* QC 12-17 #4: rows are matched by the locked player id (else the row's 번호), never by name/club/birthday,
+   so renaming or moving a base player still lets rate->stats clear his untouched base ratings.
+   Added or copied rows get no id and a new 번호, so they have no base values. */
+const rseMakeId=(h,row)=>{ const i=h.indexOf('id'), n=h.indexOf('번호'), id=i<0?'':exlText(row[i]), no=n<0?'':exlText(row[n]); return id?'id:'+id:no?'no:'+no:null; };
 /* base values of a fresh draft, so rate->stats can tell untouched cells from typed ones */
 function rseRateSnap(P){
   const h=rseHead(P), out=new Map();
   for(const row of P.slice(1)){
     if(!Array.isArray(row))continue;
-    const key=rsRowKey(h,row); if(out.has(key)){ out.set(key,null); continue; }
+    const key=rseMakeId(h,row); if(key==null)continue;
+    if(out.has(key)){ out.set(key,null); continue; }
     const {main,extra}=rseMakeCols(h,row), o={};
     for(const label of [...main,...extra]){ const c=h.indexOf(label); if(c>=0&&exlText(row[c])!=='')o[label]=String(row[c]); }
     out.set(key,o);
   }
   return out;
 }
+/* QC 12-17 #3: values stats->rate filled in (s.makeAuto) are computed, not typed. While a cell still holds
+   the filled value, rate->stats clears it like an untouched base value. */
 function rseMakeClear(s){
-  const P=s.sheets.선수, h=rseHead(P), base=s.rateBase; let n=0;
-  if(!base)return n;
+  const P=s.sheets.선수, h=rseHead(P), base=s.rateBase, filled=s.makeAuto; let n=0;
+  if(!base&&!filled)return n;
   for(const row of P.slice(1)){
     if(!Array.isArray(row))continue;
-    const b=base.get(rsRowKey(h,row)); if(!b)continue;
-    const {core,main,extra}=rseMakeCols(h,row), same=label=>{ const c=h.indexOf(label); return c>=0&&exlText(row[c])!==''&&Object.hasOwn(b,label)&&String(row[c])===b[label]; };
+    const id=rseMakeId(h,row), b=id!=null&&base?.get(id), f=id!=null&&filled?.get(id);
+    if(!b&&!f)continue;
+    const {core,main,extra}=rseMakeCols(h,row), same=label=>{ const c=h.indexOf(label); if(c<0||exlText(row[c])==='')return false; const v=String(row[c]);
+      return !!b&&Object.hasOwn(b,label)&&v===b[label]||!!f&&Object.hasOwn(f,label)&&v===f[label]; };
     const hit=main.filter(same);
     if(!hit.length)continue;
     // split grades and platoon values follow the core rating: keep them when the core was typed
@@ -73,10 +82,13 @@ function rseMakeFill(s){
   for(let i=1;i<P.length;i++){
     const row=P[i], t=tmp[i]; if(!Array.isArray(row)||!Array.isArray(t))continue;
     let hit=false;
-    h.forEach((label,c)=>{ const j=th.indexOf(label); if(j<0||exlText(row[c])!==''||exlText(t[j])==='')return; row[c]=t[j]; hit=true; });
+    const id=rseMakeId(h,row), m=id==null?null:(s.makeAuto??=new Map()).get(id)||{};
+    h.forEach((label,c)=>{ const j=th.indexOf(label); if(j<0||exlText(row[c])!==''||exlText(t[j])==='')return; row[c]=t[j]; hit=true; if(m)m[label]=String(t[j]); });
+    if(m&&hit)s.makeAuto.set(id,m);
     if(hit)n++;
   }
-  if(res.keys.length)s.auto={...(s.auto||{}),...Object.fromEntries(res.keys.map(k=>[k,1]))};
+  // QC 12-17 #5: mark only the cells that were computed, not the player's typed ones
+  if(res.cells.length)s.auto={...(s.auto||{}),...Object.fromEntries(res.cells.map(k=>[k,1]))};
   return n;
 }
 function rseMakeApply(s,v,first){
