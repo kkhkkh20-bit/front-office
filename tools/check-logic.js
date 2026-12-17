@@ -43874,6 +43874,37 @@ T('[12-17 미니 프로필] 4 터치 기기(또는 끔)에서는 카드를 만�
   const T0=__hc1217(false); ok(T0.hcardFor(p.id)===null&&T0.HC_STAT.built===0,'터치: 카드 없음');
   const P=__hc1217(true); const a=P.hcardFor(p.id), b=P.hcardFor(p.id); ok(typeof a==='string'&&a.includes(p.name)&&a===b&&P.HC_STAT.built===1,'PC: 한 번 만들고 다시 씀 '+P.HC_STAT.built);
   G.day++; P.hcardFor(p.id); ok(P.HC_STAT.built===2,'다음 날은 새로'); ok(P.hcardFor('없는선수')===null,'없는 선수는 카드 없음'); });
+function hq1217(){ fresh(); makeDraftClass(); G.day=dnum(G.year,4,15); const P=gmPlans(); for(const d in P)delete P[d]; G.gmTripAcc=null;
+  const regOf=n=>{ const a=AREA.find(x=>x.hs.includes(n)); return a?a.reg:null; }; const E=Object.values(amPipe().L).filter(e=>!e.c&&e.gy>G.year&&regOf(e.s));
+  for(const reg of REG){ const C=G.draftClass.map(id=>G.players[id]).filter(p=>p&&p.prospect&&p.region===reg&&!p.college); const B=C.find(p=>regOf(p.school)===reg), e=E.find(e=>regOf(e.s)===reg); if(C.length>=2&&B&&e)return {reg,C,B,e}; }
+  return null; }
+T('[12-17 고교 관전 QC] 1. 그날 경기 기록에 없는 후보는 직접 본 것으로 치지 않는다(저학년만 뛴 날은 직접 본 후보 0명)',()=>{ const S=hq1217(); ok(S,'준비'); const {reg,C,e}=S;
+  const st=p=>JSON.stringify([p.gmObs||null,p.gmSeen||null]), before=C.map(st), fw0=JSON.stringify(amFollowL(G.user)); G.mail=G.mail.filter(m=>m.from!=='단장 노트');
+  _amToday={g:G,d:G.day,L:[{id:e.id,kind:'e',sch:e.s,b:'4타수 2안타',ev:'wl:x',gk:'a-b'}]}; gmScoutTrip(reg);
+  ok(C.every((p,i)=>st(p)===before[i]),'뛰지 않은 후보가 직접 본 것으로 기록됨'); ok(JSON.stringify(amFollowL(G.user))===fw0,'뛰지 않은 후보가 관심 명단에 들어감');
+  const m=G.mail.find(m=>m.from==='단장 노트'); ok(m&&(m.body||'').includes('직접 본 후보 0명'),'직접 본 후보 0명 보고 없음: '+(m&&m.body)); });
+T('[12-17 고교 관전 QC] 2. 경기에 나온 저학년도 관찰이 쌓이고 관전 노트에 후보 다음으로 이름이 오른다(그 지역 후보가 없어도)',()=>{ const S=hq1217(); ok(S,'준비'); const {reg,B,e}=S;
+  const chk=(m,withB)=>{ const b=m&&m.body||'', iB=b.indexOf('직접 본 후보: '), iE=b.indexOf('직접 본 저학년'); return iE>=0&&b.slice(iE).split('\\n')[0].includes(e.n)&&(!withB||iB>=0&&iB<iE&&b.slice(iB,iE).includes(B.name)); };
+  G.mail=G.mail.filter(m=>m.from!=='단장 노트'); _amToday={g:G,d:G.day,L:[{id:B.id,kind:'p',sch:B.school,b:'4타수 1안타',ev:'wl:x',gk:'a-b'},{id:e.id,kind:'e',sch:e.s,b:'3타수 2안타',ev:'wl:x',gk:'a-b'}]};
+  const o0=obsRaw(e,G.user); gmScoutTrip(reg); ok(obsRaw(e,G.user)>o0,'저학년 관찰이 쌓이지 않음'); const m=G.mail.find(m=>m.from==='단장 노트'); ok(chk(m,true),'노트에 후보 다음 저학년이 없음: '+(m&&m.body));
+  G.draftClass=G.draftClass.filter(id=>{ const p=G.players[id]; return !(p&&p.region===reg); }); G.day++; G.mail=G.mail.filter(m=>m.from!=='단장 노트'); _amToday={g:G,d:G.day,L:[{id:e.id,kind:'e',sch:e.s,b:'4타수 3안타',ev:'wl:x',gk:'a-b'}]};
+  const o1=obsRaw(e,G.user); gmScoutTrip(reg); ok(obsRaw(e,G.user)>o1,'후보 없는 지역에서 저학년 관찰이 쌓이지 않음'); const m2=G.mail.find(m=>m.from==='단장 노트'); ok(chk(m2,false),'후보 없는 지역 노트에 저학년 없음: '+(m2&&m2.body)); });
+T('[12-17 고교 관전 QC] 3. 이미 관심 명단에 있는 선수를 다시 눈여겨봐도 넣었다고 하지 않는다',()=>{ const S=hq1217(); ok(S,'준비'); const {reg,B}=S; B.press=null;
+  ok(amFollowAdd(B.id)===true&&amFollowAdd(B.id)===false&&amFollowing(G.user,B.id),'추가 여부 반환'); amFollow(B.id,false); ok(!amFollowing(G.user,B.id),'준비: 관심 해제');
+  const sr=scoutReport; let add=0, again=0, gems=0;
+  try{ scoutReport=p=>p&&p.id===B.id?{ofp:70,cur:50,sd:3}:sr(p);
+    for(let k=0;k<40&&!again;k++){ G.day++; G.gmTripAcc=null; G.mail=G.mail.filter(m=>m.from!=='단장 노트'); _amToday={g:G,d:G.day,L:[{id:B.id,kind:'p',sch:B.school,b:'4타수 2안타',ev:'wl:x',gk:'a-b'}]}; gmScoutTrip(reg);
+      const m=G.mail.find(m=>m.from==='단장 노트'&&(m.body||'').includes('눈여겨본 선수')); if(!m)continue; gems++; if(m.body.includes('관심 명단에 넣었습니다'))add++; else if(m.body.includes('이미 관심 명단'))again++; }
+  }finally{ scoutReport=sr; }
+  ok(gems>=2,'준비: 눈여겨본 날 '+gems); ok(add===1&&again>=1,'연속 관전에서 넣었다는 말 '+add+'/'+again); ok(amFollowing(G.user,B.id),'관심 명단'); });
+T('[12-17 고교 관전 QC] 4. 주말리그 출장은 고교 경기 마지막 날까지만 잡히고, 그 뒤 옛 예약은 알림과 함께 취소된다(멱등·난수 없음)',()=>{ const S=hq1217(); ok(S,'준비'); const {reg}=S; const y=G.year, last=amLastDay(y);
+  let sat=dnum(y,9,1); while(dobj(sat).w!==6)sat++; ok(gmTourn(sat)===null,'9월 토요일에 주말리그: '+gmTourn(sat));
+  let n=0; for(let d=dnum(y,3,1);d<=dnum(y,10,31);d++)if(gmTourn(d)){ n++; if(d>last){ ok(false,'고교 경기가 끝난 뒤 대회 '+dstr(d)); break; } } ok(n>0,'시즌 중 대회 날 없음');
+  G.day=dnum(y,8,20); ok(/고교 대회가 없습니다/.test(gmPlanSet(sat,'scout',reg)),'9월 출장 예약이 잡힘'); ok(!gmPlans()[sat],'예약이 남음');
+  const P=gmPlans(), keep=dnum(y,8,22); P[sat]={k:'scout',x:reg,done:false}; P[sat+7]={k:'scout',x:reg,done:false}; P[keep]={k:'scout',x:reg,done:false};
+  const r0=__rngCalls(), m0=G.mail.length; ok(gmScoutPastCut()===2,'옛 예약 취소 수'); ok(P[sat].done&&P[sat].cancelled&&P[sat+7].done&&!P[keep].done,'취소 대상'); ok(G.mail.length===m0+2,'취소 알림 '+(G.mail.length-m0));
+  const j=JSON.stringify(P), m1=G.mail.length; ok(gmScoutPastCut()===0&&JSON.stringify(P)===j&&G.mail.length===m1,'멱등 아님'); ok(__rngCalls()===r0,'난수');
+  { const src=__src1122('src/engine/draft/10_draft.js'), i=src.indexOf('function migrateDraft('); ok(i>=0&&src.slice(i,src.indexOf('\\nfunction ',i+10)).includes('gmScoutPastCut()'),'불러오기 이관에 연결되지 않음'); } });
 T('[12-17 부상 QC] 1 진통제는 고른 새 부상만 미루고, 남아 있는 수술 재활 결장은 그대로 둔다 (옛 저장도 복구)',()=>{ const {p,reset}=IJ1206(), c0=__rngCalls(), per0=period;
   try{ period=()=>'season'; const h1=injStart(p,{days:30,day:G.day-12,k:'chips'}); ok(p.injOut===18,'준비: 수술 재활 18일 '+p.injOut);
     const h2=injStart(p,{days:18,day:G.day,k:'ham1',extra:{cz:'play'}}); ok(p.injOut===18&&p.injId===h2.id,'준비: 햄스트링 18일');
