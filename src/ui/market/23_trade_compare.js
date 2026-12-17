@@ -45,7 +45,7 @@ function staffCardP(p){ const L=staffNotesR(p); if(!L.length)return '';
 function extSoon(p){ if(!canExtend(p))return false; if(p.extCounter&&p.extCounter.until>=G.day)return true; return p.faC?(p.yrs||0)<=1:faLeft(p)<=1; }
 /* 12-06: roster-status toggle for the top action row. Greyed (still clickable: the real rule answers with its reason) when the rule says no. Mirrors the first checks of toYS/fromYS; the engine functions stay the authority */
 function ysQuickItem(p){ if(!p||p.foreign||p.joinY>G.year)return null; let why='';
-  if(p.ys){ if(G.unemp)why='구단이 없습니다.'; else if(period()==='season'&&G.day<KD(5,1)&&!ysOver())why='육성선수는 5월 1일부터 정식 선수로 등록할 수 있습니다.'; else if(period()==='post'||preSettle())why='포스트시즌과 결산 전에는 정식 선수로 새로 등록할 수 없습니다.'; return {a:'ysQuick',v:p.id,l:'정식 선수로 등록',off:!!why,title:why||'정식 로스터에 등록합니다.'}; }
+  if(p.ys){ if(G.unemp)why='구단이 없습니다.'; else if(period()==='season'&&G.day<KD(5,1)&&!ysOver())why='육성선수는 5월 1일부터 정식 선수로 등록할 수 있습니다.'; else if(period()==='post'||preSettle())why='포스트시즌과 결산 전에는 정식 선수로 새로 등록할 수 없습니다.'; return {a:'ysQuick',v:p.id,l:'정식 선수로 등록',off:!!why,title:why||(ysSwapOffer(p)?'정식 로스터가 꽉 차 맞바꿀 정식 선수를 고릅니다.':'정식 로스터에 등록합니다.')}; }
   if(p.faC)return null; if(!ysOk(p))why='연봉 1억 원 이하이고 FA·다년계약이 아닌 선수만 육성선수로 돌릴 수 있습니다.'; else if(ysN(G.user)>=YS_MAX)why=`육성선수는 ${YS_MAX}명까지입니다.`;
   return {a:'ysQuick',v:p.id,l:'육성선수로 전환',off:!!why,title:why||'정식 로스터 밖 육성선수로 돌립니다.'}; }
 /* On a compact full profile, the same jump already lives next to salary. */
