@@ -465,7 +465,7 @@ if(typeof document!=='undefined'){
       const v=el.value.toUpperCase(); rseSetCell(s,i,c,v); el.nextElementSibling.value=v; return;
     }
     if(el.matches('[data-rse-img]')){ const file=el.files&&el.files[0]; if(!file)return; const [i,c]=el.dataset.rseImg.split(':').map(Number), k=rseKey(s.tab), sh=s.sheets[k], row=sh&&sh[i]; if(!row)return;
-      const tab=s.tab, park=tab==='c'&&rseHead(sh)[c]==='구장 전경', badge=(tab==='c'||tab==='w')&&rseHead(sh)[c]==='로고', active=()=>UI.rse===s&&UI.title&&UI.sstep==='rsedit'&&s.sheets[k]===sh&&sh[i]===row&&s.tab===tab&&!s.tool;
+      const tab=s.tab, park=tab==='c'&&rseHead(sh)[c]==='구장 전경', badge=tab==='c'&&rseHead(sh)[c]==='로고'||tab==='w'&&rseHead(sh)[c]==='로고', active=()=>UI.rse===s&&UI.title&&UI.sstep==='rsedit'&&s.sheets[k]===sh&&sh[i]===row&&s.tab===tab&&!s.tool;
       const put=src=>{ if(!active())return;
         const name=(park?'park-':badge||tab==='m'?'logo-':'photo-')+Date.now().toString(36)+(s.imgN=(s.imgN||0)+1)+(/^data:image\/png/.test(src)?'.png':'.webp');
         s.images[name]=src; s.undo.push({k,t:tab,i,c,v:row[c]??''}); if(s.undo.length>RSE_UNDO)s.undo.shift();
