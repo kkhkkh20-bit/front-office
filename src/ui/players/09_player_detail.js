@@ -93,7 +93,14 @@ function detailOf(p,rp,showInjuryRisk=false){
   G2.push(['성향',tendRows(p,tv)]);
   const radar=!p.isP?[['컨택',c(tv.con),c(tf.con)],['파워',c(tv.pow),c(tf.pow)],['선구안',c(tv.eye),c(tf.eye)],['주루',c(tv.spd),c(tf.spd)],['수비',tv.def,tf.def],['체력',c(tv.vit),c(tf.vit)]]
     :[['구위',c(tv.stf),c(tf.stf)],['제구',c(tv.ctl),c(tf.ctl)],['스태미나',c(tv.sta),c(tf.sta)],['무브먼트',cf('mv',(tv.stf+tv.ctl)/2+mvT(p)),cf('mv',(tf.stf+tf.ctl)/2+mvT(p))],['구속(km/h)',velocityGrade(pitch.velo),velocityGrade(pitch.velo),pitch.velo+'~'+pitch.max],['결정구',pitch.best.value,pitch.best.value]];
-  return {groups:G2,radar,pitch,exact:!!rp.exact}; }
+  return rateViewSafe(p,{groups:G2,radar,pitch,exact:!!rp.exact}); }
+/* 12-17 scout NaN: a missing or non-finite rating shows '-' (text row), never NaN or a number made from NaN; logged once per player */
+const _rateViewWarn=new Set();
+function rateViewSafe(p,d){ let bad=''; const ok=v=>typeof v!=='number'||Number.isFinite(v);
+  for(const g of d.groups)g[1]=g[1].map(r=>{ if(r[2]||ok(r[1]))return r; bad=bad||r[0]; return [r[0],'-','t']; });
+  d.radar=d.radar.map(r=>{ if(ok(r[1])&&ok(r[2]))return r; bad=bad||r[0]; return [r[0],ok(r[1])?r[1]:20,ok(r[2])?r[2]:20,r[3]??'-']; });
+  if(bad&&p&&!_rateViewWarn.has(p.id)){ _rateViewWarn.add(p.id); try{ console.warn('rating not finite',p.id,bad); }catch(e){} }
+  return d; }
 /* 12-14: fastball speed as a km/h range (average ~ top) from the shown stuff (scouted for another club's pitcher) */
 function veloRangeTxt(p,stf,unit='km'){ const vp=stf==null||stf===p.r.stf?p:{...p,r:{...p.r,stf}}; return veloOf(vp)+'~'+veloMax(vp)+unit; }
 /* 12-14 성향 (owner: "당겨치기는 특성이지 능력치가 아니다"): words from the engine's own shares (48r sprayPullShare / batGbShare / pitGbLabel, play styles steal·buntPref)

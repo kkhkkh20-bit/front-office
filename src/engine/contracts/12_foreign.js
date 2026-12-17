@@ -495,11 +495,24 @@ function remainFrac(tid=G.user){ const c=G.cal; if(!c||!c.sched||G.day<c.open)re
   const used={},ids=new Set(); for(const r of G.makeup||[]){ if(r.y!==G.year||r.h!==tid&&r.a!==tid)continue; if(r.rid!=null){if(ids.has(r.rid))continue;ids.add(r.rid);} const d=r.sourceDay??r.d,k=d+':'+r.h+':'+r.a,n=used[k]=(used[k]||0)+1;
     if(n<=(slots[k]||0)){if(d<=G.day)left++;}else{total++;left++;} }
   return total?clamp(left/total,0,1):0; } /* 실제 구단 경기 수: DH는 두 경기, 재처리 대기는 원 편성을 중복 합산하지 않는다. 조회는 무변경·무난수. */
+/* 12-17 scout NaN (cafe 재밌게하는중): a rostered player holds finite core ratings. A missing or broken one is filled per person: the overseas
+   row's own value if it has one, 체력(vit) exactly as playerLoadDefaults fills it on load (same seed), otherwise near his other tools (hash RNG).
+   Never the main R(); same for every club. rateBadKeys = core keys missing or not finite, plus any other rating saved as NaN/null */
+const RATE_CORE={B:['con','pow','eye','spd','def','vit'],P:['stf','ctl','sta']};
+function rateBadKeys(p){ if(!p||!p.r||typeof p.r!=='object')return ['r']; const out=RATE_CORE[p.isP?'P':'B'].filter(k=>!Number.isFinite(p.r[k])); for(const k in p.r){ const v=p.r[k]; if(!out.includes(k)&&(v===null||typeof v==='number'&&!Number.isFinite(v)))out.push(k); } return out; } /* a saved NaN reads back as null */
+function rateFix(p){ if(!p)return 0; if(!p.r||typeof p.r!=='object')p.r={}; const bad=rateBadKeys(p); if(!bad.length){ if(!Number.isFinite(p.pot))p.pot=Math.round(ovr(p)*10)/10; return 0; }
+  let e=null; try{ e=typeof wpsGet==='function'?wpsGet(p.id):null; }catch(x){}
+  const have=Object.values(p.r).filter(Number.isFinite), base=have.length?have.reduce((a,b)=>a+b,0)/have.length:50, inj=Number.isFinite(p.inj)?p.inj:.14;
+  for(const k of bad){ const ev=e&&e.r&&Number.isFinite(e.r[k])?e.r[k]:null;
+    p.r[k]=ev!=null?ev:k==='vit'?playerLoadValue(p,'vit',()=>Math.round(clamp(N(55-(inj-.14)*90,8),25,80))):withRng(rngHash('rateFix',p.id,k),()=>Math.round(clamp(N(base,4),20,80)*10)/10); }
+  if(!Number.isFinite(p.pot))p.pot=Math.round(ovr(p)*10)/10; return bad.length; }
+function rateFixAll(){ let n=0; for(const p of Object.values(G.players||{}))if(p&&(rateBadKeys(p).length||!Number.isFinite(p.pot)))n+=rateFix(p)||1; return n; } /* load: old saves (idempotent; hash RNG only) */
 function signForeign(tid,id){
   const p=G.players[id];
   if(p&&(period()==='post'||(period()==='season'&&G.day>foreignDL())))return '8월 15일이 지나 이번 시즌에는 외국인 선수를 새로 등록할 수 없습니다.'; if(p&&!foreignOpen())return '지금은 외국인 선수 영입 기간이 아닙니다(12월부터).'; /* 시장이 닫힌 11월(검수 11-06) */ /* 기본 계약 함수도 등록 마감을 지킨다(검수 11-06) */
   const ask0=p&&p.ask; if(period()==='season'&&p&&p.foreign!=='아시아'&&p.ask>fNewCap())p.ask=fNewCap(); /* 시즌 중 교체는 KBO 상한(월 10만 달러)으로 계약 */
   const err=foreignCheck(tid,p); if(err){ if(p)p.ask=ask0; return err; } /* 실패한 시도는 시장 요구액을 바꾸지 않는다 */
+  if(rateBadKeys(p).length){ rateFix(p); if(rateBadKeys(p).length){ p.ask=ask0; return '선수 능력 자료를 확인하지 못해 계약할 수 없습니다. 잠시 뒤 다시 시도해 주세요.'; } } /* 12-17 scout NaN: never a roster player with NaN/missing ratings */
   const mid=period()==='season';
   foreignSigningLine(p);
   if(p.ovRecruit)ovqRosterJoin(p,tid);
