@@ -16,36 +16,60 @@ function injSpecF(tid){ let rh=55; try{ rh=medRehabV(tid); }catch(e){} const pv=
 function injSpecCost(days){ return Math.round(4+days*.3); } /* 100만원 units: 30 days = 1300만원 */
 function injTreatU(p,h){ return rngHash('inj1206t',p.id,h&&h.id||'')/4294967296; }
 function injPainDays(rem,agg){ return Math.round(rem+INJ_PAIN_ADD+(agg?rem*.5:0)); }
-/* one-line consequence per option (mail cards) */
-function injTreatFx(p,opt){ const rem=p.injOut||0, tid=p.team;
-  if(opt==='pain')return `${INJ_PAIN_N}일 더 뛴 뒤 약 ${injPainDays(rem,0)}일 이탈. 악화되면 더 길어지고 그동안 다칠 위험도 커집니다.`;
-  if(opt==='spec'){ const n=Math.max(1,Math.round(rem*injSpecF(tid))); return `복귀 약 ${rem}일 → ${n}일. 비용 ${money(injSpecCost(rem))}(의료 예산).`; }
+/* 12-17 QC: a treatment targets one diagnosis record. Each open record keeps its own return day; the player's out-time is the latest open record. */
+function injRecById(p,id){ return id==null?null:injRecords(p).find(h=>h.id===id)||null; }
+function injRecLeft(p,h){ if(!h||h.bk!=null)return 0; if(h.id===p.injId&&p.injOut>0)return p.injOut; return h.ret!=null?Math.max(0,h.ret-G.day):0; }
+/* longest open record other than h (the injury that still keeps him out) */
+function injOtherOut(p,h){ let best=null,left=0; for(const q of injRecords(p)){ if(q===h)continue; const l=injRecLeft(p,q); if(l>left){ best=q; left=l; } } return best?{h:best,left}:null; }
+function injRecSyncAct(p){ const a=injRecById(p,p.injId); if(a&&a.bk==null&&p.injOut>0)a.ret=G.day+p.injOut; }
+function injRecompute(p){ let best=null; for(const q of injRecords(p))if(q.bk==null&&q.ret>G.day&&(!best||q.ret>best.ret))best=q;
+  if(!best){ p.injOut=0; return null; }
+  if(best.id!==p.injId){ p.injId=best.id; if(best.hospB&&best.hospB.id===best.id)p.injB=best.hospB; else delete p.injB; }
+  p.injOut=best.ret-G.day; if(best.k)p.injK=best.k; else delete p.injK; return best; }
+/* mail/profile state of one record: rem = its own days left, pain = deferred by 진통제, other = another injury still keeping him out */
+function injRecState(p,h){ const rem=injRecLeft(p,h), pain=!!(p.pain&&h&&p.pain.id===h.id), o=injOtherOut(p,h); return {act:rem>0,rem,pain,other:o&&o.left>0?o:null}; }
+/* days actually unavailable for this record (painkiller days are counted separately) */
+function injOutDays(p,h){ if(!h||h.d==null)return {out:0,pain:0}; const pain=!!(p.pain&&p.pain.id===h.id)||h.tr==='pain'&&h.bk!=null&&!(injRecLeft(p,h)>0);
+  if(pain){ const bk=h.bk??G.day; return {out:Math.max(0,Math.min(G.day,bk)-h.d),pain:p.pain&&p.pain.id===h.id?Math.max(0,G.day-bk):0}; }
+  const end=injRecLeft(p,h)>0?G.day:h.bk??G.day; return {out:Math.max(0,Math.min(G.day,end)-h.d),pain:0}; }
+function injOtherTxt(o){ return o?` 다만 ${injName(o.h.k)}(으)로 약 ${o.left}일은 계속 결장합니다.`:''; }
+/* one-line consequence per option (mail cards). h: the record the choice targets (default: the current episode) */
+function injTreatFx(p,opt,h){ h=h||injEpisode(p,true); const rem=h?injRecLeft(p,h):(p.injOut||0), tid=p.team, o=h?injOtherOut(p,h):null, still=o&&o.left>0?o:null;
+  if(opt==='pain')return `${INJ_PAIN_N}일 더 뛴 뒤 약 ${injPainDays(rem,0)}일 이탈. 악화되면 더 길어지고 그동안 다칠 위험도 커집니다.${injOtherTxt(still)}`;
+  if(opt==='spec'){ const n=Math.max(1,Math.round(rem*injSpecF(tid))); return `복귀 약 ${rem}일 → ${n}일. 비용 ${money(injSpecCost(rem))}(의료 예산).${still&&still.left>n?injOtherTxt(still):''}`; }
   return `예정대로 약 ${rem}일 치료합니다. 추가 비용 없음.`; }
-function injTreatApply(p,opt,injId,tid){ const h=injEpisode(p); if(!h||h.id!==injId||!(p.injOut>0)||!INJ_TR_L[opt])return ''; tid=tid??p.team; h.tr=opt;
-  if(opt==='spec'){ const before=p.injOut, n=Math.max(1,Math.round(before*injSpecF(tid))), c=injSpecCost(before); try{ ledger(tid,'hosp',c); }catch(e){} injSetRemaining(p,n); delete p.injB; try{ injSync(p); }catch(e){}
-    return `외부 전문 병원에서 재활합니다. 복귀 예정 ${before}일 → ${n}일, 비용 ${money(c)}.`; }
-  if(opt==='pain'){ const rem=p.injOut, agg=injTreatU(p,h)<medPainAgg(tid)?1:0; /* 12-09: the team doctor's judgment */ injSetRemaining(p,0); h.bk=G.day; h.ret=G.day; p.injOut=0; delete p.injB;
+function injTreatApply(p,opt,injId,tid){ const h=injRecById(p,injId); if(!h||!INJ_TR_L[opt])return ''; const rem=injRecLeft(p,h); if(!(rem>0))return ''; tid=tid??p.team;
+  if(opt==='pain'&&p.pain&&p.pain.id!==h.id){ h.tr='doc'; return `${p.name}은(는) 이미 다른 부상으로 진통제를 맞고 있어 팀닥터의 치료를 받습니다.`; }
+  injRecSyncAct(p); h.tr=opt;
+  if(opt==='spec'){ const n=Math.max(1,Math.round(rem*injSpecF(tid))), c=injSpecCost(rem); try{ ledger(tid,'hosp',c); }catch(e){} h.ret=G.day+n; if(h.id===p.injId)delete p.injB; injRecompute(p); try{ injSync(p); }catch(e){}
+    const o=injOtherOut(p,h); return `외부 전문 병원에서 재활합니다. 복귀 예정 ${rem}일 → ${n}일, 비용 ${money(c)}.${o&&o.left>n?injOtherTxt(o):''}`; }
+  if(opt==='pain'){ const agg=injTreatU(p,h)<medPainAgg(tid)?1:0; /* 12-09: the team doctor's judgment */ h.bk=G.day; h.ret=G.day; if(h.id===p.injId)delete p.injB; injRecompute(p); /* 12-17 QC: only this injury is suspended; another open injury keeps its plan */
     p.pain={id:h.id,k:h.k,end:G.day+INJ_PAIN_N,rem,agg,t:tid}; try{ injSync(p); }catch(e){}
-    return `${p.name}이(가) 진통제를 맞고 ${INJ_PAIN_N}일 더 뜁니다. 그 뒤 약 ${injPainDays(rem,0)}일 이탈하며, 악화되면 더 길어집니다.`; }
+    const o=injOtherOut(p,h); return o&&o.left>0?`${p.name}이(가) ${injName(h.k)} 치료를 진통제로 미룹니다.${injOtherTxt(o)} ${INJ_PAIN_N}일 뒤 약 ${injPainDays(rem,0)}일 재활이 시작되며, 악화되면 더 길어집니다.`:`${p.name}이(가) 진통제를 맞고 ${INJ_PAIN_N}일 더 뜁니다. 그 뒤 약 ${injPainDays(rem,0)}일 이탈하며, 악화되면 더 길어집니다.`; }
   return `${p.name}은(는) 팀닥터의 치료를 받습니다.`; }
-/* after the pain days: the deferred layoff starts (aggravated: one grade worse and longer). Same for every club. */
-function injPainTick(p){ const P=p.pain; if(!P||G.day<P.end)return false; delete p.pain; if(p.injOut>0||p.team==null)return false;
+/* after the pain days: the deferred layoff starts (aggravated: one grade worse and longer). Same for every club.
+   12-17 QC: it starts even when another injury arrived meanwhile; injStart keeps both plans (out-time = the later return). */
+function injPainTick(p){ const P=p.pain; if(!P||G.day<P.end)return false; delete p.pain; if(p.team==null)return false;
   const k=P.agg&&INJ[P.k]&&INJ[P.k].up&&INJ[INJ[P.k].up]?INJ[P.k].up:P.k, days=injPainDays(P.rem,P.agg);
-  injStart(p,{days,day:G.day,k,hosp:p.team!=null&&!milServing(p)?medOf(p.team).hosp:'none',extra:{cz:'pain',tr:'doc',cont:1,agg:P.agg,from:P.id}});
+  injRecSyncAct(p); injStart(p,{days,day:G.day,k,hosp:p.team!=null&&!milServing(p)?medOf(p.team).hosp:'none',extra:{cz:'pain',tr:'doc',cont:1,agg:P.agg,from:P.id}});
   if(p.team===G.user){
     const t=`${p.name}이(가) 진통제 투혼 뒤 ${injName(k)}${P.agg?'(악화)':''}(으)로 약 ${days}일 이탈합니다. 예상 복귀 ${injRetTxt(p)}.`;
     note('부상',t,p.id,`${p.name} · ${injName(k)} · 약 ${days}일 결장 예상`);
   }
   return true; }
+/* 12-17 QC load fix (idempotent, no RNG): saves where a painkiller zeroed the out-time while an older injury was still open */
+function injPainLoadFix(){ for(const p of Object.values(G.players||{})){ if(p.injOut>0||!p.injHist||!p.injHist.length)continue; const H=p.injHist;
+    const pr=H.filter(h=>h.tr==='pain'&&h.bk!=null); if(!pr.length)continue; const last=Math.max(...pr.map(h=>h.bk));
+    if(!H.some(q=>q.bk==null&&q.ret!=null&&q.ret>G.day&&q.d!=null&&q.d<=last))continue; injRecompute(p); } }
 /* AI policy (deterministic): contenders push important players through minor injuries; clubs pay for outside rehab for key players */
-function injTreatAi(p,days){ const tid=p.team, O=injTreatOpts(p.injK,days); let imp=false; try{ imp=isRegular(p); }catch(e){}
+function injTreatAi(p,days,O,h){ const tid=p.team; O=O||injTreatOpts(p.injK,days); if(h&&injOtherOut(p,h))O=O.filter(o=>o!=='pain'); /* 12-17 QC: no point playing through it while another injury keeps him out */ let imp=false; try{ imp=isRegular(p); }catch(e){}
   let cont=false; try{ cont=period()==='post'||raceEq(tid,rankOf(tid))<=5; /* two leagues: in a league playoff place (plan stage 4) */ }catch(e){}
   if(O.includes('pain')&&imp&&cont&&days<=21)return 'pain';
   if(O.includes('spec')&&imp&&days>=21&&(team(tid).cash??0)>=injSpecCost(days)*3)return 'spec';
   return 'doc'; }
 /* called by injure0 (new path, first team, season/postseason). Returns the mail decision data for our club, null otherwise. */
 function injTreatStart(p,h,days,ctx){ const per=period(); if(p.team==null||ctx.farm||milServing(p)||(per!=='season'&&per!=='post'))return null;
-  const O=injTreatOpts(h.k,days); if(p.team!==G.user){ const o=injTreatAi(p,days); if(o!=='doc')injTreatApply(p,o,h.id,p.team); else h.tr='doc'; return null; }
+  const O=injTreatOpts(h.k,days).filter(o=>o!=='pain'||!p.pain); /* 12-17 QC: one painkiller plan at a time */ if(p.team!==G.user){ const o=injTreatAi(p,days,O,h); if(o!=='doc')injTreatApply(p,o,h.id,p.team); else h.tr='doc'; return null; }
   h.tr='doc'; return O.length>1?O:null; }
 /* ---- shared text ---- */
 const INJ_HBP_PART={handFx:'손등',finger:'손가락',wrist:'손목',face:'얼굴',concus:'머리',contus:'몸'};
