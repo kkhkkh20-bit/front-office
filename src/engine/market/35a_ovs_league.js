@@ -30,7 +30,9 @@ const OVL_PS={MLB:'월드시리즈',AAA:'트리플A 챔피언십',NPB:'재팬시
 const ovlKey=l=>({'트리플A':'AAA','NPB 1군':'NPB','NPB 2군':'NPB','멕시코리그':'LMB'})[l]||l;
 const ovlNm=(lg,i)=>{ const L=OVL_C[ovlKey(lg)], c=L&&L[i]; return c?G?.rsIntl?.clubs?.[ovlKey(lg)]?.[i]||c[0]+' '+c[1]:''; };
 /* cafe 12-17 (김응삼): short name follows a roster file's renamed club (its last word), else the built-in nickname */
-const ovlNick=(lg,i)=>{ const L=OVL_C[ovlKey(lg)], c=L&&L[i]; if(!c)return ''; const n=G?.rsIntl?.clubs?.[ovlKey(lg)]?.[i]; return n?String(n).trim().split(/\s+/).pop():c[1]; };
+/* cafe 12-17: an explicit short name (editor or the roster sheet's 약칭, G.rsIntl.nick) wins; G.rsIntl.stad holds a display-only stadium name */
+const ovlNick=(lg,i)=>{ const L=OVL_C[ovlKey(lg)], c=L&&L[i]; if(!c)return ''; const z=G?.rsIntl, s=z?.nick?.[ovlKey(lg)]?.[i]; if(s)return String(s); const n=z?.clubs?.[ovlKey(lg)]?.[i]; return n?String(n).trim().split(/\s+/).pop():c[1]; };
+const ovlStad=(lg,i)=>{ const L=OVL_C[ovlKey(lg)]; return L&&L[i]?String(G?.rsIntl?.stad?.[ovlKey(lg)]?.[i]||''):''; };
 /* 구단 문자열 → 번호: 전체 이름이 먼저, 예전 저장의 도시 이름은 그 도시 첫 구단 */
 function ovlIdx(lg,s){ const L=OVL_C[ovlKey(lg)]; if(!L||s==null)return -1;
   const named=G?.rsIntl?.clubs?.[ovlKey(lg)]?.indexOf(s);

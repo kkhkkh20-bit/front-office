@@ -37,13 +37,13 @@ function rseMergeMeta(gen,mine,resolved){
 /* Pictures (owner 12-11): the 사진 (선수) and 로고 (구단) cells name files in s.images ({file name: data URL}). A file with
    pictures is saved and exported as one .zip (the workbook plus photos/ and logos/), which roster mode reads back. */
 const rseImg=(s,v)=>{ const k=exlImageKey(v); if(!k)return ''; if(Object.hasOwn(s.images||{},v))return s.images[v]; if(Object.hasOwn(s.images||{},exlImageRef(v)))return s.images[exlImageRef(v)]; for(const [n,src] of Object.entries(s.images||{}))if(exlImageKey(n)===k)return src; return ''; };
-const rseImgCol=(s,h,row)=>(s.tab==='m'&&h==='값'&&row?.[0]===RS_KEYS.logo)||((s.tab==='p'||s.tab==='f'||s.tab==='x')&&h==='사진')||(s.tab==='c'&&(h==='로고'||h==='구단주 사진'||h==='구장 전경'));
+const rseImgCol=(s,h,row)=>(s.tab==='m'&&h==='값'&&row?.[0]===RS_KEYS.logo)||((s.tab==='p'||s.tab==='f'||s.tab==='x')&&h==='사진')||(s.tab==='c'&&(h==='로고'||h==='구단주 사진'||h==='구장 전경'))||(s.tab==='w'&&h==='로고');
 function rseImageMap(s){ const o={}; for(const [n,src] of Object.entries(s.images||{})){ o[exlImageRef(n)]=src; if(!(exlImageKey(n) in o))o[exlImageKey(n)]=src; } return o; }
 /* pictures the sheets still name, by their path in the zip */
 function rseUsedImages(s){ const out={};
   const logo=exlText(rsLeagueLogo(s.sheets)?.[1]);
   if(logo&&rseImg(s,logo))out['logos/'+logo.split(/[\\/]/).pop()]=rseImg(s,logo);
-  for(const [sheet,label,dir] of [['선수','사진','photos/'],['구단','로고','logos/'],['구단','구단주 사진','photos/'],['구단','구장 전경','photos/'],['스태프','사진','photos/'],['해외선수','사진','photos/']]){ const sh=s.sheets[sheet]||[], i=rseHead(sh).indexOf(label); if(i<0)continue;
+  for(const [sheet,label,dir] of [['선수','사진','photos/'],['구단','로고','logos/'],['구단','구단주 사진','photos/'],['구단','구장 전경','photos/'],['스태프','사진','photos/'],['해외선수','사진','photos/'],['해외구단','로고','logos/']]){ const sh=s.sheets[sheet]||[], i=rseHead(sh).indexOf(label); if(i<0)continue;
     for(const r of sh.slice(1)){ const v=exlText(r?.[i]), src=v&&rseImg(s,v); if(src)out[dir+v.split(/[\\/]/).pop()]=src; } }
   return out; }
 function rseOpen(o){

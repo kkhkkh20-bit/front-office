@@ -71,7 +71,7 @@ function rsTwoApply(rows,find,res){
 /* The workbook stores 1-based club slots. A major league club and its AAA
    affiliate have the same slot. Never modify the shared simulation tables. */
 const RS_INTL_KEYS={
-  해외구단:['리그','구단 번호','구단명','기본 이름','지구','MLB 모구단'],
+  해외구단:['리그','구단 번호','구단명','기본 이름','지구','MLB 모구단','약칭','구장명','주색','보조색','바탕색','로고 상징','로고 글자','로고'],
   해외선수:['이름','생년월일','리그','구단 번호','시작 등급','산하 구단','포지션','투타','이전 구단','진출 구분','진출 시즌','계약 종료','연봉(만 달러)','국내 1군 시즌','출신 학교','신장','체중','병역','현재 능력','잠재력','국적','사진','지명 연도','지명 구단','지명 방식','지명 라운드','전체 순번',...Object.values(EDR_RL),...Object.values(EDR_PERS).map(([label])=>label)],
   해외기록:['이름','생년월일','시즌','등급','구단 번호','소속','경기','타석','타수','안타','2루타','3루타','홈런','타점','득점','도루','도루실패','볼넷','사구','삼진','희생플라이','아웃 수','선발','자책','승','패','세이브','홀드','상대 타자','역할']
 };
@@ -79,12 +79,63 @@ const RS_INTL_H={경기:'g',타석:'pa',타수:'ab',안타:'h','2루타':'d','3�
 const RS_INTL_LEVELS={MLB:['MLB','AAA','AA','A+','A','루키','DSL','FCL','ACL'],NPB:['NPB','NPB 2군'],CPBL:['CPBL'],LMB:['LMB']};
 const RS_INTL_INFO=['호주','일본 독립','미국 독립','국제대회','기타'];
 const RS_INTL_WAYS=['포스팅','해외 FA','고교 직행','대졸 직행','KBO 퇴단','해외 선수'];
+/* cafe 12-17 (esens11, 김응삼): overseas club identity. Text goes to G.rsIntl.{clubs,nick,stad}[lg][i] (ovlNm, ovlNick,
+   ovlStad); logo cells to G.ovLogo (logoMerge, same as the editor). Display only. A blank cell keeps the current value; 기본/없음
+   puts that field back to the built-in one. G.rsIntl is otherwise read only for roster-file players/stats (ovsWorldStart checks
+   rsIntl.players, rsWorldOpening uses a.rsSource), so holding names there changes nothing else. */
+const RS_OVL_OFF=['기본','없음'];
+const RS_OVL_TXT={구단명:['clubs',48],약칭:['nick',10],구장명:['stad',24]};
+const RS_OVL_LOGO={주색:'c1',보조색:'c2',바탕색:'c3','로고 상징':'emb','로고 글자':'code'};
+const RS_OVL_EDIT=[...Object.keys(RS_OVL_TXT),...Object.keys(RS_OVL_LOGO),'로고'];
+const OVL_ID_F=['clubs','nick','stad'];
+function ovlIdText(f,v){
+  const h=Object.keys(RS_OVL_TXT).find(x=>RS_OVL_TXT[x][0]===f)||'구단명', label=h, len=RS_OVL_TXT[h][1];
+  if(!rsWorldText(v,len)||f==='nick'&&/\s/.test(v))return label+'은(는) '+len+'자 이내의 글자·숫자로 적어 주세요'+(f==='nick'?'(띄어쓰기 없이).':'.');
+  if(typeof cosmBadWord==='function'&&cosmBadWord(v))return label+'에 쓸 수 없는 말이 들어 있습니다.';
+  return '';
+}
+/* Clashes inside one league (same rule for the editor and the sheet): a club name may not equal another club's name, custom or
+   built-in (ovlIdx still resolves old built-in names); an explicit short name may not equal another club's shown short name.
+   names/nicks: custom values by slot (holes = built-in). Returns [{i,j,f}] with i the later slot. */
+function ovlIdClash(lg,names,nicks){
+  const out=[], index=new Map(), C=OVL_C[lg]||[];
+  C.forEach(([city,n],i)=>index.set(exlNameKey(city+' '+n),i));
+  (names||[]).forEach((name,i)=>{
+    if(!name)return;
+    const key=exlNameKey(name);
+    if(index.has(key)&&index.get(key)!==i)out.push({i,j:index.get(key),f:'clubs'});
+    index.set(key,i);
+  });
+  const eff=C.map(([,n],i)=>exlNameKey(nicks?.[i]||(names?.[i]?String(names[i]).trim().split(/\s+/).pop():n)));
+  C.forEach((x,i)=>{ if(!nicks?.[i])return; const j=eff.findIndex((k,j)=>j!==i&&k===eff[i]); if(j>=0)out.push({i,j,f:'nick'}); });
+  return out;
+}
+function ovlIdPrune(z){
+  for(const f of OVL_ID_F){
+    if(!z[f])continue;
+    for(const lg of Object.keys(z[f]))if(!Array.isArray(z[f][lg])||!z[f][lg].some(Boolean))delete z[f][lg];
+    if(f!=='clubs'&&!Object.keys(z[f]).length)delete z[f];
+  }
+  return z;
+}
+const ovlIdEmpty=z=>!z||!(z.players||[]).length&&!(z.stats||[]).length&&OVL_ID_F.every(f=>!z[f]||!Object.keys(z[f]).length)&&Object.keys(z).every(k=>['clubs','players','stats',...OVL_ID_F].includes(k));
+/* active overseas players at that club (read before a rename: ovlIdx resolves the current name) */
+function ovlIdHits(lg,i){
+  return (G.abroad||[]).filter(a=>!a.back&&a.end==null&&ovlKey(a.lg)===lg&&(a.ci??ovlIdx(lg,a.club))===i);
+}
+const rsOvlImgName=(k,L)=>{ const ext=/^data:image\/(png|webp|jpeg|gif)/.exec(L?.img||'')?.[1]; return ext?'ovl-'+String(k).replace(':','-')+'.'+(ext==='jpeg'?'jpg':ext):''; };
 function rsWorldTargets(lg,base){
   return G?.rsIntl?.clubs?.[lg]?base.map((n,i)=>ovlNm(lg,i)):base;
 }
 function rsWorldGuide(){
   return [
-    ['해외구단','구단명','같은 번호의 MLB와 AAA가 모구단과 산하 구단입니다. 번호를 그대로 두고 구단명만 입력하세요. 빈칸은 기본 이름입니다.'],
+    ['해외구단','구단명','같은 번호의 MLB와 AAA가 모구단과 산하 구단입니다. 리그와 구단 번호는 그대로 두고 바꿀 칸만 적습니다. 빈칸은 지금 값을 유지하고, 기본이라고 적으면 원래 값으로 돌아갑니다. 구단명은 48자 이내이고 같은 리그의 다른 구단 이름(원래 이름 포함)과 겹칠 수 없습니다.'],
+    ['해외구단','약칭','띄어쓰기 없이 10자 이내(예: 팔콘스). 일정·드래프트처럼 좁은 자리에 씁니다. 빈칸이면 구단명의 마지막 낱말입니다.'],
+    ['해외구단','구장명','24자 이내. 해외 구단 화면의 연고·리그 칸에 나옵니다.'],
+    ['해외구단','주색·보조색·바탕색','#RRGGBB. 해외 구단 로고 색입니다. 로고 칸을 하나라도 적으면 기본 배지 대신 고른 로고를 씁니다.'],
+    ['해외구단','로고 상징',LOGO_EMB.join('·')+' 중 하나.'],
+    ['해외구단','로고 글자','한글·영문 대문자·숫자 3자까지. 빈칸이면 약칭 앞 두 글자입니다.'],
+    ['해외구단','로고','로고 그림 파일 이름(예: 매.png). 엑셀과 그림을 zip 하나로 묶어 올립니다. 없음이면 그림을 지웁니다.'],
     ['해외선수','등록','이름·생년월일·리그·구단 번호·포지션·투타·현재 능력이 필요합니다. 국내 선수와 중복 등록하지 마세요.'],
     ['해외선수','국내 복귀','포스팅은 원소속 보류권을 유지합니다. 해외 FA는 원소속 구단이 먼저 협상하고 결렬되면 자유계약 선수가 됩니다. 직행 선수는 귀국 후 드래프트 절차를 따릅니다.'],
     ['해외선수','진출 구분',RS_INTL_WAYS.join(', ')+'. 포스팅·해외 FA·KBO 퇴단은 이전 구단을 함께 적습니다. 계약 종료는 마지막 시즌, 연봉은 만 달러입니다.'],
@@ -94,12 +145,13 @@ function rsWorldGuide(){
 }
 function rsWorldBook(g,empty=false){
   const z=g?.rsIntl;
-  if(!z&&!empty)return {};
+  if(!g&&!empty)return {};
   const book=Object.fromEntries(Object.entries(RS_INTL_KEYS).map(([key,h])=>[key,[h.slice()]]));
   for(const lg of OVL_LGS)OVL_C[lg].forEach(([city,nick,d],i)=>{
-    const m=OVL_C.MLB[i];
+    const m=OVL_C.MLB[i], L=g?.ovLogo?.[lg+':'+i]||{};
     book.해외구단.push([lg,i+1,z?.clubs?.[lg]?.[i]||'',city+' '+nick,OVL_D[lg][d],
-      lg==='AAA'?(z?.clubs?.MLB?.[i]||m[0]+' '+m[1]):'']);
+      lg==='AAA'?(z?.clubs?.MLB?.[i]||m[0]+' '+m[1]):'',z?.nick?.[lg]?.[i]||'',z?.stad?.[lg]?.[i]||'',
+      L.c1||'',L.c2||'',L.c3||'',L.emb||'',L.code||'',rsOvlImgName(lg+':'+i,L)]);
   });
   if(!z)return book;
   const row=(k,o)=>book[k].push(RS_INTL_KEYS[k].map(h=>o[h]??''));
@@ -163,47 +215,82 @@ function rsWorldRows(sheets,key,res){
     const r=sheet[i];
     if(!Array.isArray(r))continue;
     const o=Object.fromEntries(ix.map(([k,j])=>[k,j<0?'':exlText(r[j])]));
-    if(key==='해외구단'?!o.구단명:!Object.values(o).some(Boolean))continue;
+    if(key==='해외구단'?!RS_OVL_EDIT.some(h=>o[h]):!Object.values(o).some(Boolean))continue;
     rows.push({o,line:key+' '+(i+1)+'행'});
   }
   return rows;
 }
-function rsWorldClubs(entries,res,z){
-  const taken=new Set(), clubs={};
-  for(const lg of OVL_LGS)if(z.clubs[lg])clubs[lg]=z.clubs[lg].slice();
+function rsWorldClubs(entries,res,z,images){
+  const taken=new Set(), F={}, from=new Map(), named=new Set(), logos=new Map(), touched=new Set(), off=v=>RS_OVL_OFF.includes(v);
+  for(const f of OVL_ID_F){F[f]={};for(const lg of OVL_LGS)if(z[f]?.[lg])F[f][lg]=z[f][lg].slice();}
   for(const {o,line} of entries){
-    const lg=ovlKey(o.리그.toUpperCase()), no=rsWorldNum(o['구단 번호'],1,OVL_LGS.includes(lg)?OVL_C[lg].length:0);
-    if(!OVL_LGS.includes(lg)||!no||!rsWorldText(o.구단명)){
+    const lg=ovlKey(String(o.리그||'').toUpperCase()), no=rsWorldNum(o['구단 번호'],1,OVL_LGS.includes(lg)?OVL_C[lg].length:0);
+    if(!OVL_LGS.includes(lg)||!no||o.구단명&&!off(o.구단명)&&!rsWorldText(o.구단명)){
       res.errors.push(line+' · 리그, 구단 번호, 구단명을 확인해 주세요.');continue;
     }
-    const k=lg+'#'+no;
+    const k=lg+'#'+no, i=no-1, key=lg+':'+i;
     if(taken.has(k)){res.errors.push(line+' · 같은 리그에 같은 구단 번호가 두 번 있습니다.');continue;}
     taken.add(k);
-    if(clubs[lg]?.[no-1]===o.구단명)continue;
-    (clubs[lg]??=[])[no-1]=o.구단명;
-    res.aliasN=(res.aliasN||0)+1;
+    let bad='';
+    for(const [h,[f]] of Object.entries(RS_OVL_TXT)){
+      const v=o[h]; if(!v)continue;
+      const to=off(v)?'':v.replace(/\s+/g,' ');
+      if(to&&(bad=ovlIdText(f,to)))break;
+      from.set(lg+'#'+f+'#'+i,line);
+      if((F[f][lg]?.[i]||'')===to)continue;
+      (F[f][lg]??=[])[i]=to||null;
+      touched.add(k); if(f==='clubs')named.add(lg+'#'+i);
+    }
+    if(bad){res.errors.push(line+' · '+bad);continue;}
+    const P={};
+    for(const [h,f] of Object.entries(RS_OVL_LOGO)){
+      const v=o[h]; if(!v)continue;
+      if(off(v)){P[f]=null;continue;}
+      if(['c1','c2','c3'].includes(f)&&!/^#?[0-9a-f]{6}$/i.test(v)){bad=h+' ‘'+v+'’은(는) #RRGGBB 형식(예: #1D3557)으로 적어 주세요.';break;}
+      if(f==='emb'&&!LOGO_EMB.includes(v)){bad='로고 상징은 '+LOGO_EMB.join('·')+' 중 하나로 적어 주세요.';break;}
+      P[f]=['c1','c2','c3'].includes(f)&&v[0]!=='#'?'#'+v:v;
+    }
+    if(bad){res.errors.push(line+' · '+bad);continue;}
+    const cur=logos.has(key)?logos.get(key):g0Logo(key), pic=o.로고;
+    if(pic){
+      if(EXL_IMAGE_OFF.includes(pic))P.img=null;
+      else{
+        const src=exlImageGet(pic,images);
+        if(src){ if(src!==cur?.img){P.img=src;P.imgSmall=images?.[exlImageRef(pic)+':small']??null;} }
+        else if(pic!==rsOvlImgName(key,cur)){res.errors.push(line+' · 로고 그림 ‘'+pic+'’을 찾을 수 없습니다. 엑셀과 그림 파일을 zip 하나로 묶어 올려 주세요.');continue;}
+      }
+    }
+    if(!Object.keys(P).length)continue;
+    const L=logoMerge(cur,P,{sch:1});
+    if(typeof L==='string'){res.errors.push(line+' · '+(L.startsWith('글자')?'로고 '+L:L));continue;}
+    if(JSON.stringify(L)===JSON.stringify(cur||null))continue;
+    logos.set(key,L); touched.add(k);
   }
-  for(const [lg,names] of Object.entries(clubs)){
-    const index=new Map();
-    OVL_C[lg].forEach(([city,n],i)=>index.set(exlNameKey(city+' '+n),i));
-    names.forEach((name,i)=>{
-      if(!name)return;
-      const key=exlNameKey(name);
-      if(index.has(key)&&index.get(key)!==i)res.errors.push('해외구단 · '+lg+' '+(i+1)+'번의 구단명이 다른 구단과 겹칩니다.');
-      index.set(key,i);
-    });
+  for(const lg of OVL_LGS)for(const {i,f} of ovlIdClash(lg,F.clubs[lg],F.nick[lg])){
+    const at=from.get(lg+'#'+f+'#'+i);
+    res.errors.push((at||'해외구단')+' · '+lg+' '+(i+1)+'번의 '+(f==='nick'?'약칭':'구단명')+'이 다른 구단과 겹칩니다.');
   }
-  if(!res.errors.length&&res.aliasN){
+  if(!res.errors.length&&touched.size){
     for(const a of G.abroad||[]){
       if(a.back||a.end!=null)continue;
       const lg=ovlKey(a.lg);
       if(!OVL_LGS.includes(lg))continue;
-      const i=a.ci??ovlIdx(lg,a.club);
-      if(clubs[lg]?.[i]){a.ci=i;a.club=clubs[lg][i];}
+      const i=a.ci??ovlIdx(lg,a.club), C=OVL_C[lg][i];
+      if(C&&(F.clubs[lg]?.[i]||named.has(lg+'#'+i))){a.ci=i;a.club=F.clubs[lg]?.[i]||C[0]+' '+C[1];}
     }
-    z.clubs=clubs;
+    for(const f of OVL_ID_F)z[f]=F[f];
+    ovlIdPrune(z);
+    if(logos.size){
+      const S=G.ovLogo&&typeof G.ovLogo==='object'?G.ovLogo:{};
+      for(const [key,L] of logos){ if(L)S[key]=L; else delete S[key]; }
+      if(Object.keys(S).length)G.ovLogo=S; else delete G.ovLogo;
+    }
+    res.aliasN=(res.aliasN||0)+touched.size;
   }
 }
+/* a logo-only change or a full revert leaves no empty G.rsIntl behind */
+function rsIntlKeep(z){ if(!ovlIdEmpty(z))G.rsIntl=z; else if(G.rsIntl===z||ovlIdEmpty(G.rsIntl))delete G.rsIntl; }
+const g0Logo=k=>{ const S=G?.ovLogo; return S&&typeof S==='object'&&Object.hasOwn(S,k)?S[k]:null; };
 
 function rsWorldPerson(o,names){
   const name=o.이름,birth=rsWorldBirth(o.생년월일),age=G.year-Number(birth.slice(0,4));
@@ -309,9 +396,9 @@ function rsWorldApply(sheets,names,res,images,live=false){
   const [clubs,players,stats]=Object.keys(RS_INTL_KEYS).map(k=>rsWorldRows(sheets,k,res));
   if(!clubs.length&&!players.length&&!stats.length)return;
   const z=G.rsIntl||{clubs:{},players:[],stats:[]};
-  rsWorldClubs(clubs,res,z);
+  rsWorldClubs(clubs,res,z,images);
   if(res.errors.length)return;
-  if(res.aliasN)G.rsIntl=z;
+  if(res.aliasN)rsIntlKeep(z);
   const byId=new Map(), byName=new Set(), ignored=new Set(), key=(n,d)=>exlNameKey(n)+'|'+d;
   const fail=(line,msg)=>res.errors.push(line+' · '+msg);
   const skip=(line,msg)=>res.skip?.push(line+' · '+msg);
@@ -385,5 +472,5 @@ function rsWorldApply(sheets,names,res,images,live=false){
     }
     a.lines=lines;
   }
-  if(res.aliasN||res.abroadN||res.abroadStats)G.rsIntl=z;
+  if(res.aliasN||res.abroadN||res.abroadStats)rsIntlKeep(z);
 }

@@ -43985,6 +43985,54 @@ T('[12-17 로스터 두 갈래] 능력치로: 기본 리그 전체에서 시작�
   const src=__p2s1203('src/ui/players/72f_roster_editor.js','rseHome(){','rseTab(v)'), lib=src.slice(src.indexOf('async rseLib('));
   ok(src.includes("rseNew(){ rseOpen({back:'roster',pick:true}); }")&&src.includes("rseOpen({back:'main',pick:true})")&&lib.includes('rseOpen({')&&!lib.includes('pick'),'새로 만들기·로스터 에디터는 고르기, 내 로스터 수정은 바로 에디터');
 });
+T('[12-17 해외 구단 편집] 에디터에서 해외 구단 이름·약칭·구장을 바꾼다: 어려움에서도 열리고, 겹치는 이름·약칭은 거절하고, 해외 진출 선수 소속도 따라가며, 원래 이름으로 되돌린다, 편집 표시·본 난수 없음',()=>{
+  fresh(); G.cfg=G.cfg||{}; G.cfg.hard=true; delete G.edited; const rng=__rngCalls(), had=JSON.stringify(G.rsIntl??null);
+  const lg='NPB', i=7, k='NPB:7', n0=ovlNm(lg,i), nick0=ovlNick(lg,i), dn=c=>OVL_C.NPB[c][0]+' '+OVL_C.NPB[c][1];
+  ok(edrWhy()&&OCL_BY.sap.o.join(':')===k,'준비: 어려움이라 다른 편집은 잠김');
+  const r1=edrOvlName(k,{name:'홋카이도 노던베어스'}); ok(!r1.err&&r1.n===1,'어려움에서도 이름 바꾸기 '+JSON.stringify(r1));
+  ok(ovlNm(lg,i)==='홋카이도 노던베어스'&&ovlNick(lg,i)==='노던베어스'&&OCL_BY.sap.n==='홋카이도 노던베어스'&&edrOvlList().find(x=>x.k===k).ren,'이름·교류 구단·목록이 바뀐 이름');
+  const r2=edrOvlName(k,{nick:'베어스',stad:'노던 돔'}); ok(r2.n===1&&ovlNick(lg,i)==='베어스'&&ovlStad(lg,i)==='노던 돔'&&ovlNm(lg,i)==='홋카이도 노던베어스','약칭·구장 '+r2.txt);
+  ok(edrOvlName(k,{nick:'베어스'}).n===0,'같은 값은 바뀐 값 없음');
+  ok(edrOvlName(k,{name:dn(0)}).err&&ovlNm(lg,i)==='홋카이도 노던베어스','다른 구단 원래 이름과 겹치면 거절');
+  ok(!edrOvlName('NPB:1',{name:'도쿄 별빛'}).err&&edrOvlName(k,{name:'도쿄 별빛'}).err&&edrOvlName(k,{name:dn(1)}).err,'바꾼 이름·바뀌기 전 원래 이름 모두 거절');
+  ok(edrOvlName(k,{nick:OVL_C.NPB[2][1]}).err&&edrOvlName(k,{nick:'별빛'}).err,'약칭이 다른 구단 약칭과 겹치면 거절');
+  ok(edrOvlName(k,{name:'<b>'}).err&&edrOvlName(k,{nick:'두 낱말'}).err&&edrOvlName('NPB:99',{name:'가나'}).err&&edrOvlName('XYZ:1',{name:'가나'}).err,'잘못된 값 거절');
+  const a={id:-1217,name:'테스트 해외파',lg:'NPB',ci:i,club:ovlNm(lg,i),lines:[],back:false}; (G.abroad=G.abroad||[]).push(a);
+  edrOvlName(k,{name:'삿포로 눈곰'}); ok(a.club==='삿포로 눈곰'&&ovlIdx(lg,a.club)===i,'해외 진출 선수 소속 이름도 따라감');
+  G=JSON.parse(JSON.stringify(G)); ok(ovlNm(lg,i)==='삿포로 눈곰'&&ovlStad(lg,i)==='노던 돔'&&ovlNick(lg,i)==='베어스','저장·불러오기 뒤에도 유지');
+  const r4=edrOvlName(k,null); ok(r4.n===1&&ovlNm(lg,i)===n0&&ovlNick(lg,i)===nick0&&ovlStad(lg,i)==='','원래 이름으로 '+r4.txt);
+  ok(G.abroad.find(x=>x.id===-1217).club===n0,'선수 소속도 원래 이름');
+  ok(edrOvlName('NPB:1',{name:''}).n===1&&JSON.stringify(G.rsIntl??null)===had,'모두 되돌리면 빈 저장 칸이 남지 않음');
+  ok(!G.edited&&(G.editLog||[]).every(x=>x.k==='cosm'),'편집 표시 없음'); ok(__rngCalls()===rng,'본 난수 0');
+  G.abroad=G.abroad.filter(x=>x.id!==-1217); G.cfg.hard=false;
+});
+T('[12-17 해외 구단 편집] 로스터 엑셀 해외구단 시트: 내보내기에 바꾼 이름·약칭·구장·색·로고가 담기고, 가져오기로 그대로 돌아오며, 빈칸은 유지·기본은 원래 값, 잘못된 값은 행 번호와 함께 거절',()=>{
+  fresh(); delete G.edited; const rng=__rngCalls();
+  ok(['약칭','구장명','주색','보조색','바탕색','로고 상징','로고 글자','로고'].every(h=>rsWorldBook(null,true).해외구단[0].includes(h)&&rsWorldGuide().some(r=>r[0]==='해외구단'&&r[1].includes(h.replace('주색','주색·보조색·바탕색').split('·')[0]))),'새 열과 설명');
+  edrOvlName('MLB:3',{name:'보스턴 등대지기',nick:'등대',stad:'등대 파크'});
+  edrOvlLogo('MLB:3',{emb:'별',c1:'#aa0000',c2:'#00aa00',c3:'#0000aa',code:'등대'});
+  const img='data:image/png;base64,AAAA'; edrOvlLogo('CPBL:2',{img});
+  const book=rsWorldBook(G), H=book.해외구단[0], col=h=>H.indexOf(h), at=(lg,no)=>book.해외구단.find(r=>r[0]===lg&&r[1]===no);
+  const row=at('MLB',4);
+  ok(row[col('구단명')]==='보스턴 등대지기'&&row[col('약칭')]==='등대'&&row[col('구장명')]==='등대 파크'&&row[col('주색')]==='#aa0000'&&row[col('보조색')]==='#00aa00'&&row[col('바탕색')]==='#0000aa'&&row[col('로고 상징')]==='별'&&row[col('로고 글자')]==='등대','내보내기에 지금 값 '+JSON.stringify(row));
+  ok(at('CPBL',3)[col('로고')]==='ovl-CPBL-2.png'&&exlImageFiles(G)['logos/ovl-CPBL-2.png']===img&&at('NPB',1)[col('주색')]===''&&at('NPB',1)[col('구단명')]==='','로고 그림 파일·손대지 않은 구단은 빈칸');
+  const keepLogo=JSON.stringify(G.ovLogo);
+  delete G.rsIntl; delete G.ovLogo; ok(ovlNm('MLB',3)!=='보스턴 등대지기','지운 뒤 원래 이름');
+  const res={errors:[]}; rsWorldApply({해외구단:book.해외구단},new Map(),res,{'ovl-cpbl-2.png':img});
+  ok(!res.errors.length&&res.aliasN===2&&JSON.stringify(G.ovLogo)===keepLogo&&ovlNm('MLB',3)==='보스턴 등대지기'&&ovlNick('MLB',3)==='등대'&&ovlStad('MLB',3)==='등대 파크','가져오기 왕복 '+res.errors+' '+res.aliasN);
+  const keep=JSON.stringify([G.rsIntl,G.ovLogo]);
+  const res2={errors:[]}; rsWorldApply({해외구단:book.해외구단},new Map(),res2); ok(!res2.errors.length&&!res2.aliasN&&JSON.stringify([G.rsIntl,G.ovLogo])===keep,'같은 파일 다시: 그림이 없어도 바뀐 값 없음 '+res2.errors);
+  const mk=o=>H.map(h=>o[h]??'');
+  const res3={errors:[]}; rsWorldApply({해외구단:[H,mk({리그:'MLB','구단 번호':4,약칭:'기본',구장명:'없음',주색:'123456'}),mk({리그:'MLB','구단 번호':5})]},new Map(),res3);
+  ok(!res3.errors.length&&res3.aliasN===1&&ovlNick('MLB',3)==='등대지기'&&ovlStad('MLB',3)===''&&ovlNm('MLB',3)==='보스턴 등대지기'&&G.ovLogo['MLB:3'].c1==='#123456'&&G.ovLogo['MLB:3'].c2==='#00aa00'&&G.ovLogo['MLB:3'].emb==='별','빈칸 유지·기본은 원래 값·# 없는 색 '+res3.errors);
+  const before=JSON.stringify([G.rsIntl,G.ovLogo]), bad={errors:[]};
+  rsWorldApply({해외구단:[H,mk({리그:'NPB','구단 번호':1,주색:'빨강'}),mk({리그:'NPB','구단 번호':2,구단명:OVL_C.NPB[0][0]+' '+OVL_C.NPB[0][1]}),mk({리그:'NPB','구단 번호':3,'로고 상징':'없는상징'}),
+    mk({리그:'NPB','구단 번호':4,'로고 글자':'ABCD'}),mk({리그:'NPB','구단 번호':5,로고:'없는그림.png'}),mk({리그:'NPB','구단 번호':6,약칭:OVL_C.NPB[0][1]})]},new Map(),bad);
+  const has=(n,w)=>bad.errors.some(e=>e.startsWith('해외구단 '+n+'행')&&e.includes(w));
+  ok(bad.errors.length===6&&has(2,'주색')&&has(3,'겹칩니다')&&has(4,'상징')&&has(5,'글자')&&has(6,'그림')&&has(7,'약칭'),'잘못된 값은 행 번호와 함께 '+bad.errors.join(' / '));
+  ok(JSON.stringify([G.rsIntl,G.ovLogo])===before,'오류가 있으면 하나도 반영하지 않음');
+  ok(!G.edited&&__rngCalls()===rng,'편집 표시·본 난수 없음');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;

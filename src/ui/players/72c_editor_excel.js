@@ -134,7 +134,7 @@ async function exlBundleImages(sheets,files,alias={},portraits=null,report=null)
   const want=new Map(), parks=new Set();
   const league=exlText(rsLeagueLogo(sheets)?.[1]);
   if(league&&!EXL_IMAGE_OFF.includes(league))want.set(league,true);
-  for(const [sheet,label,key,logo] of [['선수','사진','photo',false],['구단','로고','logo',true],['구단','구단주 사진','ownerPhoto',false],['구단','구장 전경','parkPhoto',false],['스태프','사진','photo',false],['해외선수','사진','photo',false]]){
+  for(const [sheet,label,key,logo] of [['선수','사진','photo',false],['구단','로고','logo',true],['구단','구단주 사진','ownerPhoto',false],['구단','구장 전경','parkPhoto',false],['스태프','사진','photo',false],['해외선수','사진','photo',false],['해외구단','로고','logo',true]]){
     const rows=sheets?.[sheet];
     if(!Array.isArray(rows)||!rows.length)continue;
     const i=(rows[0]||[]).map(exlText).findIndex(h=>h===label||h.toLowerCase()===key);

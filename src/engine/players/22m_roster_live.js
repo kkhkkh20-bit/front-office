@@ -244,7 +244,7 @@ function rsLiveAdditions(data,opt,report,errors){
   if(errors.length)return;
   const changes=[['겸업',report.two],['해외 선수',report.abroadN],['해외 기록',report.abroadStats],['지명',report.picks],['이력',report.pastN],['수비 기록',report.fieldN],['수상',report.medalN],['메이저 선호도',report.mlbCount],['성격 기본값',report.mindN],['구단 연혁',report.storyN],['구단 인물',report.iconN]].filter(([,n])=>n);
   if(changes.length)edrCommit('player','로스터에서 '+changes.map(([l,n])=>l+' '+n).join(' · ')+' 반영',true);
-  else if(report.aliasN)edrCommit('cosm','해외 구단명 '+report.aliasN+'곳 변경',false);
+  else if(report.aliasN)edrCommit('cosm','해외 구단 이름·로고 '+report.aliasN+'곳 변경',false);
 }
 
 /* Older roster starts had no marker for a missing personality. Reproduce the
