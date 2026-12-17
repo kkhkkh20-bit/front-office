@@ -1,0 +1,19 @@
+/* Two ways to make a roster (owner 12-17): choice cards and the editor's 만드는 방식 switch */
+#app .rse-make-pick{display:flex;flex-direction:column;gap:var(--space-3);width:min(760px,100%);padding:var(--space-4)}
+/* PC: the choice is one centred panel, not a strip at the top of an empty page */
+@media(min-width:900px){
+  #app .rse-wrap:has(>.rse-make-pick){min-height:100%;grid-template-rows:auto minmax(0,1fr)}
+  #app .rse-wrap>.rse-make-pick{align-self:center;justify-self:center}
+}
+#app .rse-make-cards{margin:0}
+#app .rse-make-card{position:relative;display:flex;min-width:0}
+#app .rse-make-card>button{flex:1 1 auto;min-width:0;padding-inline-end:calc(var(--space-4) * 2)}
+#app .rse-make-card.last>button{border-color:var(--focus)}
+#app .rse-make-card>.hi-i{position:absolute;inset-block-start:var(--space-2);inset-inline-end:var(--space-2)}
+#app .rse-make-tag{font-style:normal;font-size:var(--ui-caption);color:var(--good)}
+#app .rse-make{flex-wrap:wrap;align-items:center;gap:var(--space-2);margin-block:var(--space-1)}
+#app .rse-make>.small:last-child{flex:1 1 16em;min-width:0;overflow-wrap:anywhere;word-break:keep-all}
+#app .rse-make .seg{flex:none}
+@media(max-width:560px){
+  #app .rse-make-pick .rse-make-cards{grid-template-columns:minmax(0,1fr)}
+}
