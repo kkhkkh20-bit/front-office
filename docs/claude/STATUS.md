@@ -1,6 +1,6 @@
 # Status
 
-2026-12-16 KST. [Deploy](../../DEPLOY.md) [Search](HANDOFF.md#search) [AI](club-ai-1214.md)
+2026-12-17 KST. [Deploy](../../DEPLOY.md) [Search](HANDOFF.md#search) [AI](club-ai-1214.md)
 
 - [Overseas GMs](overseas-gms-1215.md)
 - [Senders](HANDOFF.md#sender-photos-1215) [Awards](HANDOFF.md#gg-1215) [Rumors](HANDOFF.md#rumors-1215)
@@ -14,6 +14,10 @@
 
 - [Hub](roster-hub-1213.md) [Stats](HANDOFF.md#roster-inputs) [Roster & traits](roster-studio-1214.md).
 - [Careers](perf-1214.md) [Speed](speed-1214.md) [Savant / 감독실](HANDOFF.md#savant-1214).
+
+## m3d-1217-ready
+
+- [Mobile 3D memory](m3d-1217.md): budget.mjs phone profile, sheets freed, 2D after lost context/crash. Tests `12-17 모바일 3D`; browser check-3d-mobile-memory.cjs.
 
 ## legend-league-1216-ready
 
@@ -100,18 +104,6 @@
 ## kit-crest-1212-ready
 
 - [Gallery & checks](kit-crest-1212/README.md) 6ba6f7d6d on 525e42ea7 passed. Three known 12-11 failures.
-
-## cash-display-1212-ready
-
-- [Finances and renewals](HANDOFF.md#finance-1215).
-
-## war-drs-1212-ready
-
-- [WAR by DRS](war-drs-1212.md) a6948ceb. Prior * retained. DRS + load passed. Known main failures. Same RNG.
-
-## sal-grv-ext-1212-ready
-
-- 187a92b6b → 0aaf65ad9. Signed raises ease user/AI pay grievances at once. Mail explains. Checks in HANDOFF.md.
 
 ## delegate-defaults-1213-ready
 

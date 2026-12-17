@@ -75,7 +75,8 @@ export function playerDetail(s){
 
 // Give dense phone displays enough samples to read the jersey. Bound the
 // number of fragments on large panels and leave software rendering at 1x.
-export function renderScale(w,h,dpr,software){
+// cap: the quality profile's limit (budget.mjs; phones 1.5, after a lost context 1).
+export function renderScale(w,h,dpr,software,cap=1.8){
  if(software)return 1;
- return Math.min(dpr||1,1.8,Math.max(1,Math.sqrt(1280000/(w*h))));
+ return Math.min(dpr||1,cap,Math.max(1,Math.sqrt(1280000/(w*h))));
 }

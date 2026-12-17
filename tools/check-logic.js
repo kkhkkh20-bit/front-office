@@ -35,6 +35,7 @@ globalThis.__ovrLeak1212Ui=()=>{
 };
 globalThis.__ovrTrueSites1212=()=>{const root=path.join(__dirname,'..'),ok=JSON.parse(fs.readFileSync(path.join(root,'tools/data/ovr-true-ok.json'),'utf8')),bad=[];const walk=d=>{for(const f of fs.readdirSync(path.join(root,d))){const r=d+'/'+f,st=fs.statSync(path.join(root,r));if(st.isDirectory())walk(r);else if(/\.js$/.test(f)&&r!=='src/engine/runtime/00_base.js'){const n=(fs.readFileSync(path.join(root,r),'utf8').match(/\bdvo\(|\bdv\(ovr\(|\bdv\(Math\.round\(ovr\(|FrontOfficeCore\.dv\(ovr\(/g)||[]).length;const allow=ok[r]?ok[r][0]:0;if(n>allow)bad.push(r+' '+n+'>'+allow);}}};walk('src/ui');walk('src/engine');return bad;};
 globalThis.__proLock1213=()=>{const root=path.join(__dirname,'..'),walk=d=>fs.readdirSync(d,{withFileTypes:true}).flatMap(e=>e.isDirectory()?walk(path.join(d,e.name)):e.name.endsWith('.js')?[path.join(d,e.name)]:[]);return {src:fs.readFileSync(path.join(root,'src/ui/runtime/98_pro_lock.js'),'utf8'),ui:walk(path.join(root,'src/ui')).filter(f=>!f.endsWith('98_pro_lock.js')).map(f=>fs.readFileSync(f,'utf8')).join('\n'),mods:fs.readFileSync(path.join(root,'src/modules.json'),'utf8')};};
+globalThis.__m3dBudget1217=()=>{const root=path.join(__dirname,'..'),rd=f=>fs.readFileSync(path.join(root,f),'utf8'),src=require('esbuild').transformSync(rd('src/scene3d/budget.mjs'),{format:'cjs'}).code,m={exports:{}};new Function('module','exports',src)(m,m.exports);const d=rd('src/scene3d/detail.mjs');return {...m.exports,renderScale:new Function(d.slice(d.indexOf('export function renderScale')).replace('export ','')+'\nreturn renderScale;')(),scene:rd('src/scene3d/scene.mjs'),art:rd('src/scene3d/club-art.mjs')};};
 globalThis.__faSupportUiSrc=()=>{const s=fs.readFileSync(path.join(__dirname,'..','src/ui/players/39_player_sheet.js'),'utf8');return 'const UI={},esc=x=>String(x);\n'+s.slice(s.indexOf('function pitchCard('),s.indexOf('/* 최근 3년 한눈에:',s.indexOf('function pitchCard(')))+'\n;({UI,pitchCard})';};
 
 globalThis.__draft1033UiSrc=()=>{
@@ -43622,6 +43623,28 @@ const SQ1217=()=>{fresh();G.day=G.cal.camp-2;G.camp=null;G.campA=null;G.scp=null
 T('[12-17 스프링캠프] 다른 선수를 옮겨도 재활 중인 1군 캠프 배정 선수는 1군 명단에 남고 회복 뒤 1군 캠프에 합류한다',()=>{SQ1217();const q=sprcSquadPlan(G.user),first=q.first.map(id=>G.players[id]).filter(p=>p&&!sprcSquadWhy(p,G.user)),a=first.find(p=>!p.isP),b=first.find(p=>p!==a);ok(a&&b,'준비 실패');const d=G.day+1;a.injOut=3;ok(sprcSquadWhy(a,G.user),'A 재활 상태 설정 실패');ok(sprcSquadSet(b.id,'futures')==='','B 이동 실패');ok(q.first.includes(a.id),'B만 옮겼는데 재활 중인 A가 1군 캠프 명단에서 빠짐');ok(!q.first.includes(b.id),'B가 2군으로 가지 않음');G.day=d;campAttendanceDay(d);ok(!G.campA.spring.t[G.user][a.id]?.groups?.first.includes(d),'재활 중인 날에 1군 캠프 출석');a.injOut=0;a.frehab=0;ok(!sprcSquadWhy(a,G.user),'회복 설정 실패');G.day=d+1;campAttendanceDay(d+1);const r=G.campA.spring.t[G.user][a.id];ok(r?.groups?.first.includes(d+1),'회복 뒤 1군 캠프에 합류하지 않음');ok(!r.groups.futures.length,'회복 뒤 2군 캠프에 자동 합류');ok(sprcSquadGroup(a,G.user,d+1)==='first','그날 구분이 1군이 아님');});
 T('[12-17 스프링캠프] 가용 선수가 없는 2군 연습경기는 열리지 않고 결과·경기 수·개막 컨디션에 넣지 않는다',()=>{SQ1217();const tid=G.user,F=sprcSquadPlan(tid).fut,d=G.day+1;F.pg=[{d,k:'kr2',o:SPRC_OPP.kr2.l}];F.pgR=[];const first=new Set(sprcSquadPlan(tid).first);for(const p of sprcSquadPlayers(tid))if(!first.has(p.id))p.injOut=30;ok(!sprcPracticePool(tid,'futures',d).length,'2군 가용 선수가 남음');G.day=d;sprcFuturesDay(d);ok(F.pgR.length===0,'선수 0명 경기 결과가 기록됨 '+JSON.stringify(F.pgR));ok(F.pg[0].off,'열리지 않은 경기로 표시되지 않음');ok(!lightRows(G.scp.futS,tid).length,'출전 기록이 생김');sprcFuturesDay(d);ok(F.pgR.length===0,'같은 날 다시 불러도 기록');const D=SPRC_FUT_SITES[F.site]||SPRC_FUT_SITES.home;sprcFuturesEnd();ok(F.cond===Math.round((SPRC_INT[F.int].cond-D.tr*.12)*100)/100,'열리지 않은 경기가 개막 컨디션에 반영 '+F.cond);});
 T('[12-17 스프링캠프] 투수가 정확히 8명이면 2군 연습경기 선발이 경기마다 한 칸씩 바뀐다',()=>{fresh();const tid=G.user,ps=sprcSquadPlayers(tid).filter(p=>!sprcSquadWhy(p,tid)&&healthy(p)),pit=ps.filter(p=>p.isP).slice(0,8),bat=ps.filter(p=>!p.isP).slice(0,12);ok(pit.length===8&&bat.length===12,'준비 실패');const old=simPit,starters=[];let first=null;simPit=(p,...a)=>{if(first==null)first=p.id;return old(p,...a);};try{delete (G.exhRot||{})['t1217'+tid];for(let i=0;i<6;i++){first=null;withRng(121702+i,()=>lightSide(tid,0,6,'t1217',{},{players:pit.concat(bat),rotate:true}));starters.push(first);}}finally{simPit=old;}ok(new Set(starters).size===6,'6경기 선발이 모두 달라야 함 '+starters.join(','));});
+T('[12-17 모바일 3D] 휴대폰은 화면 배율 1.5·텍스처 512px·그림자 없음, 그래픽 연결이 끊기거나 3D 중 탭이 죽으면 다음 중계는 기본 중계로 시작', ()=>{
+  const B=__m3dBudget1217();
+  const phone=B.quality({screenMin:390,coarse:true}),pc=B.quality({screenMin:1080}),low=B.quality({screenMin:1080,deviceMemory:4}),sw=B.quality({software:true,screenMin:390,coarse:true});
+  ok(phone.name==='lite'&&phone.ratio===1.5&&phone.tex===512&&phone.ink===.5&&!phone.shadow,'휴대폰 프로필 '+JSON.stringify(phone));
+  ok(pc.name==='full'&&pc.ratio===1.8&&pc.tex===0&&pc.ink===1&&pc.shadow,'PC는 그대로 '+JSON.stringify(pc));
+  ok(low.name==='lite','메모리 4GB 이하는 가볍게');ok(sw.name==='software'&&sw.ratio===1&&sw.tex===0,'소프트웨어 렌더링은 기존대로');
+  ok(B.quality({screenMin:390,coarse:true,guard:'retry'}).name==='min'&&B.quality({screenMin:1080,guard:'retry'}).name==='lite','끊긴 뒤 다시 시도는 한 단계 낮게');
+  ok(B.blocks('context')&&B.blocks('crash')&&!B.blocks('retry')&&!B.blocks(null),'끊김·탭 재시작만 자동 3D를 막음');
+  // Pixel ratio: DPR 3 phone at 378x440 CSS px.
+  ok(B.renderScale(378,440,3,false,phone.ratio)===1.5&&B.renderScale(378,440,3,false)===1.8&&B.renderScale(378,440,3,true,1.5)===1,'배율 상한');
+  const mips=[2048,1024,512,256,128].map(w=>({width:w,height:w}));
+  ok(B.mipStart(mips,512)===2&&B.mipStart(mips,0)===0&&B.mipStart(mips,64)===4&&B.mipStart([{width:2048,height:2048}],512)===0,'KTX2 상위 밉 버림');
+  ok(JSON.stringify(B.fitSize(1024,512,512))==='[512,256]'&&B.fitSize(512,512,512)===null&&B.fitSize(1024,1024,0)===null,'이미지 축소 크기');
+  const a=new Set(['j1','h1']),b=new Set(['h1']);ok(JSON.stringify(B.unusedInks(a,[b]))==='["j1"]'&&B.unusedInks(a,[a]).length===0,'다른 선수가 입은 유니폼은 남김');
+  // Wiring: context loss records the guard, mount honours it, models shrink and sheets leave with players.
+  const s=B.scene;
+  ok(/webglcontextlost[\\s\\S]{0,200}guardSet\\('context'\\)/.test(s),'그래픽 연결 끊김 → 다음 중계 기본 중계');
+  ok(/blocks\\(gd\\)\\)\\{if\\(!options\\.background\\)/.test(s)&&/guardSet\\('retry'\\)/.test(s),'자동 3D 막고 다시 시도는 허용');
+  ok(/s\\.ready=true;liveMark\\(true\\)/.test(s)&&/function dispose\\(\\)\\{const s=active;if\\(!s\\)return;liveMark\\(false\\)/.test(s)&&/getItem\\(LIVE_KEY\\)\\)\\{liveMark\\(false\\);guardSet\\('crash'\\)/.test(s),'3D 중 탭이 다시 열리면 감지');
+  ok(/slimAssets\\(s\\.assets,q\\.tex\\)/.test(s)&&/rawModels=null; \\/\\* parsed/.test(s)&&/dropInks\\(a\\);\\}/.test(s)&&/s\\.inkUse\\?\\.add\\(tex\\)/.test(B.art)&&/const k=s\\.quality\\?\\.ink\\|\\|1/.test(B.art),'텍스처 축소·원본 버퍼 해제·유니폼 시트 해제');
+  ok(!/\\bG\\./.test(s.replace(/\\/\\*[\\s\\S]*?\\*\\//g,'')),'3D 중계는 게임 상태(G)를 읽거나 바꾸지 않음');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
