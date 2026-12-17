@@ -43422,6 +43422,42 @@ T('[12-17 FA 보상] FA 예정자 도움말의 등급별 보상은 규정 상수
   for(const [k,g] of Object.entries(COMP)){const s=L.find(x=>x.startsWith(k+'등급'));ok(s&&s.includes('현금 '+Math.round(g.cash*100)+'%')&&(g.prot?s.includes('보호 '+g.prot+'명')&&s.includes('직전 연봉 '+Math.round(g.withP*100)+'%'):!/선수/.test(s)),k+'등급 줄 '+s);}
   const src=__fnSrc1122('src/ui/contracts/06_fa.js','faUpcomingCard'),i=src.indexOf('data-tip="'),tip=src.slice(i+10,src.indexOf('"',i+10));const txt=new Function('compGradeLines','faRoomTxt','b','return '+String.fromCharCode(96)+tip+String.fromCharCode(96)+';')(compGradeLines,()=>'',null);
   ok(L.every(s=>txt.includes(s))&&!/200~300/.test(txt),'도움말이 규정과 다름: '+txt);});
+T('[12-17 엔트리] 투수 콜업에 딸린 말소는 건강한 야수를 9명 아래로 줄이지 않는다: 단장 건의(우리)·비상 선발(AI) 같은 규칙, 내릴 선수가 없으면 이유를 알리고 올리지 않는다',()=>{ fresh(); simTo(()=>period()==='season'&&G.day>=G.cal.open+3&&entryOn());
+  const pn=tid=>playersOf(tid).filter(p=>p.e1&&!p.isP&&healthy(p)).length;
+  const prep=tid=>{ const lim=entryLimit(), PS=playersOf(tid); for(const p of PS)if(p.e1&&!healthy(p)){ p.e1=false; p.downDay=G.day; }
+    PS.filter(p=>p.e1&&!p.isP).slice(9).forEach(p=>{ p.e1=false; p.downDay=G.day; }); PS.filter(p=>!p.isP&&!p.e1).forEach(p=>{ p.downDay=G.day; });
+    let g=0; while(PS.filter(p=>p.e1).length<lim&&g++<40){ const q=PS.find(p=>p.isP&&!p.e1&&canUp(p)); if(!q)break; q.e1=true; q.upDay=G.day-20; }
+    ok(PS.filter(p=>p.e1).length>=lim,'준비: 1군 가득 '+tid); ok(pn(tid)===9,'준비: 건강한 야수 9명 '+pn(tid)); ok(PS.some(p=>p.isP&&!p.e1&&canUp(p)),'준비: 2군 투수');
+    const X=depth(tid).start.filter(p=>!p.isP&&!isC(p)).slice(-1)[0]; ok(X,'준비: 야수'); return X; }; /* X: a healthy position player outside the core (as a two-way DH would leave him) */
+  const U=G.user, X=prep(U), D0=depth; let r='', c=null;
+  try{ depth=(tid,...a)=>{ const d=D0(tid,...a); return tid===U?{...d,start:d.start.filter(p=>p!==X)}:d; };
+    const d=depth(U), core=new Set([...d.start,...d.sp,...d.pen.slice(0,4)].map(p=>p.id)); for(const p of playersOf(U))if(p.e1&&p.isP&&!core.has(p.id))p.reqUp=G.day; /* no non-core pitcher can go down */
+    const m=G.mgr[U]; m.ego=20; m.rel=95; const rng=FO_RNG; try{ FO_RNG=()=>0; for(const q of playersOf(U).filter(p=>p.isP&&!p.e1&&canUp(p))){ r=reqEntry(q.id,true); if(!/받아들이지 않았/.test(r)){ c=q; break; } } } finally{ FO_RNG=rng; }
+  } finally{ depth=D0; }
+  ok(c,'준비: 감독이 받아들인 콜업 건의 '+r); ok(X.e1&&pn(U)>=9,'투수 콜업으로 건강한 야수 '+pn(U)+'명: '+r); ok(c&&!c.e1&&/자리가 없/.test(r)&&/야수 9명/.test(r),'내릴 선수가 없는데 올리거나 이유 없음: '+r);
+  const A=G.teams.find(t=>t.id!==U).id, Y=prep(A); for(const k in Y.r)if(k!=='vit')Y.r[k]=5; /* lowest value: the old code sent him down first */
+  const d0=depth(A), c2=pickStarter(A,{...d0,sp:[],pen:[],start:d0.start.filter(p=>p!==Y)},G.day,null);
+  ok(c2&&c2.e1,'준비: AI 비상 선발 콜업'); ok(Y.e1&&pn(A)>=9,'AI 투수 콜업으로 건강한 야수 '+pn(A)+'명'); ok(playersOf(A).filter(p=>p.e1).length<=entryLimit(),'엔트리 초과'); });
+T('[12-17 엔트리] 전향 적응 중인 선수는 개막 엔트리에 넣지 않아 적응이 끝나는 날 바로 등록할 수 있다(새 10일 제한 없음, 우리·AI 같은 규칙)',()=>{ fresh(); simTo(()=>G.cal&&G.day>=G.cal.open-3); ok(G.day<G.cal.open-1,'준비: 개막 전 '+dmd(G.day));
+  const pick=tid=>domestic(tid).filter(p=>!p.isP&&!p.ys&&healthy(p)&&!(p.joinY>G.year)&&!p.mil).sort((a,b)=>ovr(b)-ovr(a))[0];
+  const A=G.teams.find(t=>t.id!==G.user).id, L=[pick(G.user),pick(A)], ad=G.cal.open+2; ok(L.every(Boolean),'준비: 선수');
+  for(const p of L){ p.cv={y:G.year,d:G.day,from:'P',to:'B',by:'ask',n:1,ad}; delete p.downDay; }
+  simTo(()=>G.day>=G.cal.open);
+  for(const p of L){ ok(!p.e1,p.name+' 적응 중인데 개막 엔트리'); ok(p.downDay==null,p.name+' 개막 직후 말소(새 10일 제한) '+(p.downDay!=null?dmd(p.downDay):'')); p.injOut=0; ok(entryEligible(p,ad),p.name+' 적응이 끝나는 날 등록 불가'); ok(!entryEligible(p,ad-1),'적응 중 등록 가능'); } });
+T('[12-17 엔트리] 두 번째 포수 직접 말소 건의는 막지 않지만 2군에서 올릴 포수가 없으면 "교체 가능한 포수가 1명만 남습니다"를 알린다',()=>{ fresh(); simTo(()=>period()==='season'&&G.day>=G.cal.open+3&&entryOn()); const U=G.user, PS=playersOf(U), W='교체 가능한 포수가 1명만 남습니다';
+  const C=PS.filter(p=>p.e1&&isC(p)&&healthy(p)); ok(C.length>=2,'준비: 1군 포수 '+C.length); C.slice(2).forEach(p=>{ p.e1=false; p.downDay=G.day; }); PS.filter(p=>isC(p)&&!p.e1).forEach(p=>{ p.downDay=G.day; });
+  const spare=PS.find(p=>isC(p)&&!p.e1&&healthy(p)&&!p.ys&&!isAway(p)&&!(p.joinY>G.year)&&psOk(p)); ok(spare,'준비: 2군 포수');
+  delete spare.downDay; ok(canUp(spare)&&entryDownWarn(C[1])==='','2군에서 올릴 포수가 있는데 경고: '+entryDownWarn(C[1])); spare.downDay=G.day;
+  ok(entryDownWarn(C[1])===W&&entryDownWarn(C[0])===W,'두 번째 포수 경고 없음'); ok(entryDownWhy(C[1])==='','두 번째 포수 말소를 막음: '+entryDownWhy(C[1]));
+  const m=G.mgr[U]; m.ego=20; m.rel=95; const rng=FO_RNG; let r='', K=null; try{ FO_RNG=()=>0; for(const q of [C[1],C[0]]){ r=reqEntry(q.id,false); if(!q.e1){ K=q; break; } } } finally{ FO_RNG=rng; }
+  ok(K&&r.includes(W),'말소 결과에 경고 없음: '+r);
+  ok(__fnSrc1122('src/ui/players/36_roster_tab.js','entView').includes('entryDownWarn(p)'),'말소 건의 버튼 옆 경고 없음'); });
+T('[12-17 엔트리] 포스트시즌 시리즈 도중에는 콜업·말소 건의 버튼을 처음부터 끄고 "다음 시리즈 전 변경 가능"을 보여 준다',()=>{ const s=ps547_setup(); s.gi=0;
+  const p=playersOf(G.user).find(q=>!q.e1&&!q.isP&&canUp(q)), e=playersOf(G.user).find(q=>q.e1); ok(p&&e,'준비: 콜업 가능 선수');
+  ok(entryBtnState(p,true).on&&entryBtnState(e,false).on,'시리즈 사이에 버튼이 꺼짐');
+  s.gi=1; ok(psEntryOpen(G.user)===false,'준비: 시리즈 도중'); const b=entryBtnState(p,true), b2=entryBtnState(e,false);
+  ok(!b.on&&b.why==='다음 시리즈 전 변경 가능','콜업 버튼 '+JSON.stringify(b)); ok(!b2.on&&b2.why===b.why,'말소 버튼 '+JSON.stringify(b2));
+  const src=__fnSrc1122('src/ui/players/36_roster_tab.js','entView'); ok(['entryBtnState(p,true)','esc(bs.why)','entryBtnState(p,false)'].every(x=>src.includes(x)),'화면이 버튼 상태를 쓰지 않음'); });
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
