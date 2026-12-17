@@ -2,15 +2,25 @@
 function draftYears(){ const S=new Set(Object.keys(G.dlog||{}).map(Number)); for(const p of Object.values(G.players))if(p.draft&&p.draft.y)S.add(p.draft.y); const cur=G.draft&&!G.draft.done?G.draft.y:null; return [...S].filter(y=>y!==cur&&y<=G.year).sort((a,b)=>b-a).slice(0,12); }
 function draftHist(ys){ const y=UI.dhy&&ys.includes(UI.dhy)?UI.dhy:ys[0]; const L=draftClass(y); const yrs=G.year-y;
   const chips=`<div class="chips">${ys.map(v=>`<button data-a="dhy" data-v="${v}" class="${v===y?'on':''}">${v}</button>`).join('')}</div>`;
-  const g=draftGrades(y); const rk=g.findIndex(x=>x.t===G.user)+1; const mine=L.filter(x=>x.t===G.user).sort((a,b)=>a.n-b.n); const mw=mine.reduce((a,x)=>a+x.war,0);
+  /* cafe 12-18 (냐옹지마): highlight the club the GM ran at that draft (draftMeTid), toggle to the current club when they differ */
+  const cur=G.unemp?null:(G.user??null), mt=draftMeTid(y), two=mt!==cur&&cur!=null, md=two&&UI.dhMode==='club'?'club':'me', ft=md==='club'?cur:mt;
+  const tog=two?`<div class="chips" role="group" aria-label="강조할 구단"><button data-a="dhMode" data-v="me" class="${md==='me'?'on':''}">내 지명</button><button data-a="dhMode" data-v="club" class="${md==='club'?'on':''}">지금 구단</button></div>`:'';
+  const lab=md==='club'?'지금 구단 지명':mt==null?'내 지명':mt!==cur?`내 지명 · ${esc(tshort(mt))}(당시)`:'우리 지명';
+  const g=draftGrades(y); const rk=ft==null?0:g.findIndex(x=>x.t===ft)+1; const mine=ft==null?[]:L.filter(x=>x.t===ft).sort((a,b)=>a.n-b.n); const mw=mine.reduce((a,x)=>a+x.war,0);
   const best=[...L].sort((a,b)=>b.war-a.war).slice(0,10);
-  const row=x=>`<tr class="${x.t===G.user?'me':''}"><td class="num">${dpkS(x)}</td><td>${x.t!=null?badge(x.t,14):''}</td><td style="text-align:left">${x.p?`<button class="lnk" data-a="player" data-v="${x.id}">${esc(x.nm)}</button>`:`${esc(x.nm)} <span class="small muted">은퇴</span>`}<br><span class="small muted">${esc(x.pos||'')}${x.p&&x.now!=null&&x.now!==x.t?` · 현 ${esc(tshort(x.now))}`:''}</span></td><td class="num">${x.p?rchipRep(scoutReport(x.p)):'-'}</td><td class="num">${x.war.toFixed(1)}</td></tr>`;
+  const row=x=>`<tr class="${ft!=null&&x.t===ft?'me':''}"><td class="num">${dpkS(x)}</td><td>${x.t!=null?badge(x.t,14):''}</td><td style="text-align:left">${x.p?`<button class="lnk" data-a="player" data-v="${x.id}">${esc(x.nm)}</button>`:`${esc(x.nm)} <span class="small muted">은퇴</span>`}<br><span class="small muted">${esc(x.pos||'')}${x.p&&x.now!=null&&x.now!==x.t?` · 현 ${esc(tshort(x.now))}`:''}</span></td><td class="num">${x.p?rchipRep(scoutReport(x.p)):'-'}</td><td class="num">${x.war.toFixed(1)}</td></tr>`;
   const tbl=rows=>`<table><thead><tr><th>순번</th><th></th><th style="text-align:left">선수</th><th>능력</th><th>통산 WAR</th></tr></thead><tbody>${rows.map(row).join('')}</tbody></table>`;
   const grade=rk?(rk<=2?'A':rk<=4?'B':rk<=7?'C':'D'):'-';
-  return csec(`${y} 드래프트 성적표`,`${chips}<p class="small sdesc">${yrs<=0?'올해 지명한 선수들입니다. 평가는 몇 년 뒤에 의미가 있습니다.':`${yrs}년이 지났습니다. 통산 WAR는 1군 기록 기준입니다.`}</p>
-    <dl class="tsum"><div><dt>우리 지명</dt><dd class="num">${mine.length}명</dd></div><div><dt>우리 WAR 합</dt><dd class="num">${mw.toFixed(1)}</dd></div><div><dt>리그 순위</dt><dd class="num">${rk?rk+'위 · '+grade:'-'}</dd></div></dl>
-    <div class="eyebrow">우리 지명자</div>${mine.length?tbl(mine):'<p class="small muted">기록이 없습니다.</p>'}
+  const none=ft==null?'<p class="small muted">이 드래프트 때는 맡은 구단이 없었습니다.</p>':'<p class="small muted">기록이 없습니다.</p>';
+  return csec(`${y} 드래프트 성적표`,`${draftMeSum()}${chips}${tog}<p class="small sdesc">${yrs<=0?'올해 지명한 선수들입니다. 평가는 몇 년 뒤에 의미가 있습니다.':`${yrs}년이 지났습니다. 통산 WAR는 1군 기록 기준입니다.`}</p>
+    <dl class="tsum"><div><dt>${lab}</dt><dd class="num">${ft==null?'-':mine.length+'명'}</dd></div><div><dt>WAR 합</dt><dd class="num">${ft==null?'-':mw.toFixed(1)}</dd></div><div><dt>리그 순위</dt><dd class="num">${rk?rk+'위 · '+grade:'-'}</dd></div></dl>
+    <div class="eyebrow">${md==='club'?'지금 구단 지명자':mt==null||mt!==cur?'내 지명자':'우리 지명자'}</div>${mine.length?tbl(mine):none}
     <div class="eyebrow">이 해 최고 선수 10명</div>${tbl(best)}`); }
+/* 내 드래프트 통산: every draft the GM ran, at any club (draftMeCareer) */
+function draftMeSum(){ const D=draftMeCareer(); if(!D.rows.length)return '';
+  const yr=D.rows.length>1?`${D.rows[0].y}~${D.rows[D.rows.length-1].y}`:`${D.rows[0].y}`, b=D.best;
+  return `<div class="eyebrow">내 드래프트 통산 ${hiI('내가 단장으로 있던 해의 드래프트만 셉니다. 구단을 옮겼으면 그때 맡은 구단의 지명을 모두 더합니다. 야인이던 해는 빠집니다. 1군 데뷔는 1군 경기에 한 번이라도 나온 선수, WAR는 1군 통산 기준입니다.')} <span class="small muted">${yr} · ${D.rows.length}번 · ${D.clubs.map(t=>esc(tshort(t))).join('·')}</span></div>
+    <dl class="tsum"><div><dt>지명</dt><dd class="num">${D.n}명</dd></div><div><dt>1군 데뷔</dt><dd class="num">${D.up}명</dd></div><div><dt>WAR 합</dt><dd class="num">${D.war.toFixed(1)}</dd></div><div><dt>최고 지명</dt><dd>${b?`${b.p?`<button class="lnk" data-a="player" data-v="${b.id}">${esc(b.nm)}</button>`:esc(b.nm)} <span class="small muted">${b.y} ${esc(tshort(b.t))} · ${b.war.toFixed(1)}</span>`:'-'}</dd></div></dl>`; }
 /* 드래프트 보드 한 화면(UI 3단계 3-9): 올해/지난 성적표/창단 평가 탭과 후보·요약·현황·관심 탭, 목록/상세 전환을 '보기 ▾' 하나로 묶는다 */
 function draftViews(){ const ys=draftYears(), fdT=!!(G.fd&&G.fd.done&&G.fd.picks&&G.fd.picks.some(x=>x.tid===G.user&&x.pid)), nS=(G.shortlist||[]).filter(id=>G.players[id]&&G.players[id].prospect).length;
   const L=[['board','후보 목록'],['card','후보 상세'],['mine',`관심 목록 ${nS}`],['res','지명 현황'],['sum','스카우트 요약']]; { const live=G.draft&&!G.draft.done&&G.draft.y===G.year; if(live)L.unshift(['room','드래프트 룸']); if(typeof dmOf==='function'&&(dmOf()||live||G.day>=KD(7,1)&&G.day<=G.cal.draft))L.push(['mock','모의 드래프트·소문']); if(typeof scwOf==='function'&&scwOf())L.push(['show','쇼케이스']); } /* owner 12-02 (34_draft_room) */ L.push(['combine','드래프트 컴바인']); if(ys.length)L.push(['hist','지난 드래프트 성적표']); if(rsHasPicks())L.push(['rsPicks','지명·입단 이력']); if(fdT)L.push(['fd','창단 지명 평가']); return L; }

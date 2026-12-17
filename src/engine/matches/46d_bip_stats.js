@@ -43,14 +43,16 @@ function bxBarrel(ev,la,legacy=false){
 }
 function bxOf(s,id){ const M=s.bx||(s.bx=new Map()); let o=M.get(id); if(!o)M.set(id,o={}); return o; }
 function bxArr(o,k,n){ return o[k]||(o[k]=new Array(n).fill(0)); }
-function bxQ(o,k,gk,ph,side,gi,hardMin){ const q=bxArr(o,k,QBN), ev=ph[0], la=ph[1], a=ph[2]; q[0]++; q[1]+=ev; q[2]=Math.max(q[2],ev); q[3]+=la; if(ev>=hardMin)q[4]++; if(bxBarrel(ev,la,hardMin===152))q[5]++; if(la>=8&&la<=32)q[6]++;
-  q[la<10?7:la<25?8:la<50?9:10]++; const pull=side==='R'?a<-15:a>15, oppo=side==='R'?a>15:a<-15; q[pull?11:oppo?13:12]++; bxArr(o,gk,64)[gi]++; }
-/* one ball in play (06_game, after the PA and the walk-off correction). fs fielding side, bs batting side */
-function bxPA(fs,bs,b,p,o,dp,eRun,moves,L,dpo){ if(WORLD_BUILD>0||!L||!L.ph||!fs||!bs||o==='K'||o==='BB'||o==='HBP'||o==='SAC')return; try{
+function bxQ(o,k,gk,ph,side,gi,hardMin){ /* gk null: contact counters only, the ball stays out of the expected-stat grid */ const q=bxArr(o,k,QBN), ev=ph[0], la=ph[1], a=ph[2]; q[0]++; q[1]+=ev; q[2]=Math.max(q[2],ev); q[3]+=la; if(ev>=hardMin)q[4]++; if(bxBarrel(ev,la,hardMin===152))q[5]++; if(la>=8&&la<=32)q[6]++;
+  q[la<10?7:la<25?8:la<50?9:10]++; const pull=side==='R'?a<-15:a>15, oppo=side==='R'?a>15:a<-15; q[pull?11:oppo?13:12]++; if(gk)bxArr(o,gk,64)[gi]++; }
+/* one ball in play (06_game, after the PA and the walk-off correction). fs fielding side, bs batting side.
+   stat-qc 12-17 #1: sf = sacrifice fly (pbp r[13]). It is not an at-bat, so it stays out of the batter/pitcher grids (xBA/xSLG numerator) and the
+   league table (so the table's hit rate is over the same balls and league xH = H). Its EV/LA still count as contact quality. */
+function bxPA(fs,bs,b,p,o,dp,eRun,moves,L,dpo,sf){ if(WORLD_BUILD>0||!L||!L.ph||!fs||!bs||o==='K'||o==='BB'||o==='HBP'||o==='SAC')return; try{
   const ph=L.ph, ev=ph[0], la=ph[1], a=ph[2], ct=ph[7], gi=bxCell(ev,la), tb=BX_TB[o]||0;
   const hardMin=bxHardMin(G.year);
-  bxQ(bxOf(bs,b.id),'qb','qg',ph,L.side,gi,hardMin); bxQ(bxOf(fs,p.id),'qp','qh',ph,L.side,gi,hardMin);
-  const LG=fs.bxL||(fs.bxL={d:{},g:new Array(256).fill(0),a:new Array(9).fill(0)}); LG.g[gi*4]++; if(tb){ LG.g[gi*4+1]++; LG.g[gi*4+2]+=tb; LG.g[gi*4+3]+=BX_W[o]; }
+  bxQ(bxOf(bs,b.id),'qb',sf?null:'qg',ph,L.side,gi,hardMin); bxQ(bxOf(fs,p.id),'qp',sf?null:'qh',ph,L.side,gi,hardMin);
+  const LG=fs.bxL||(fs.bxL={d:{},g:new Array(256).fill(0),a:new Array(9).fill(0)}); if(!sf)LG.g[gi*4]++; if(tb){ LG.g[gi*4+1]++; LG.g[gi*4+2]+=tb; LG.g[gi*4+3]+=BX_W[o]; }
   if(o==='HR')return; /* over the fence: not a fielding chance (a robbed one comes back as OUT) */
   const xp=BX_POS[ph[6]-1]; if(!xp)return; const out=o==='OUT'&&!eRun, gb=la<10, Lp=[ph[4],ph[5]], D=bpDim(), st=q=>bpStart(fs,q,D,L.side), dir=xyA(1,a);
   let z=null, bm=1e9; if(gb){ for(const q of ['3B','SS','2B','1B']){ const s=st(q); if(s[0]*dir[0]+s[1]*dir[1]<-2)continue; const pd=Math.abs(s[0]*dir[1]-s[1]*dir[0]); if(pd<bm){ bm=pd; z=q; } } }
@@ -90,7 +92,8 @@ function bxFlush(g,y,lvl,lineOf){ if(WORLD_BUILD>0)return; const T=bxLgOf(y,lvl)
   }
   for(const k of ['h','a']){ const s=g.S[k]; if(s.bx)for(const [id,o] of s.bx){ const p=G.players[id]; const h=p&&lineOf(p,s); if(h)bxLine(h,o); }
     const L=s.bxL; if(L){ for(const pos in L.d)T.d[pos]=bxAdd(T.d[pos]||[],L.d[pos]); T.g=bxAdd(T.g||[],L.g); bxAdd(T.a,L.a); }
-    if(s.bxL&&s.fd)for(const [id,d] of s.fd)if(d.C&&!G.players[id]?.flTemp){ T.c[0]+=d.C.sb||0; T.c[1]+=d.C.cs||0; } } }
+    /* stat-qc 12-17 #2: steals against catchers from every game (the same s.fd the catcher's line takes in fdHist), with or without tracked balls */
+    if(s.fd)for(const [id,d] of s.fd)if(d.C&&!G.players[id]?.flTemp){ T.c[0]+=d.C.sb||0; T.c[1]+=d.C.cs||0; } } }
 /* merged season total (seasonTotal / seasonTotalT): new arrays, never the line's own */
 function bxMergeTot(tot,hs){ for(const k of ['dz','qb','qp','qg','qh','qx','qy'])delete tot[k]; for(const h of hs)bxLine(tot,h); for(const k of ['qx','qy'])for(const h of hs)if(h[k])tot[k]=bxAdd(tot[k]||[],h[k]); }
 /* expected sums [hits, TB, wOBAcon] from a grid and the season's league table */
@@ -149,7 +152,8 @@ function bxStats(h,isP){ const q=h&&h[isP?'qp':'qb']; if(!q||!q[0])return null; 
   // A sacrifice bunt is a plate appearance, even though wOBA excludes it.
   const pa=isP?h.bf:(h.pa||den+(h.sh||0));
   const o={n,ev:q[1]/n,evM:q[2],la:q[3]/n,hh:q[4]/n,brl:q[5]/n,sw:q[6]/n,gb:q[7]/n,ld:q[8]/n,fb:q[9]/n,pu:q[10]/n,pull:q[11]/n,cent:q[12]/n,oppo:q[13]/n,brlPA:pa?q[5]/pa:null};
-  if(x&&ab){ o.xba=x[0]/ab; o.xslg=x[1]/ab; o.xwoba=den?(x[2]+.69*bb+.72*hbp)/den:null; }
+  /* Lines collected before stat-qc 12-17 kept sacrifice flies in the grid: cap at the possible maximum */
+  if(x&&ab){ o.xba=Math.min(1,x[0]/ab); o.xslg=Math.min(4,x[1]/ab); o.xwoba=den?(x[2]+.69*bb+.72*hbp)/den:null; }
   if(!isP&&den){ const s1=(h.h||0)-(h.d||0)-(h.tr||0)-(h.hr||0); o.woba=(.69*bb+.72*hbp+.89*s1+1.27*(h.d||0)+1.62*(h.tr||0)+2.1*(h.hr||0))/den; }
   return o; }
 /* sprint-speed-like figure from the runner model (46c bpBat1/bpRunner): metres per second between bases */

@@ -68,7 +68,7 @@ function galPostH(p,L=[]){ if(!p)return galHighlights(L);
     ${galReplyBox(p,link)}
     ${V.best.length&&V.all.length>6?`<div class="gal-best"><span class="eyebrow">베스트 댓글</span>${V.best.map(c=>`<div class="gal-bcm"><b>${esc(c.nick)}</b> ${link(c.t)} <em>추천 ${c.like}</em></div>`).join('')}</div>`:''}
     <div class="fcms">${fanCommentsHTML(V.all,link,p.d)||'<p class="small muted">아직 댓글이 없습니다.</p>'}</div>${galMorePosts(p,L)}</article>`; }
-function galRowH(p,on,phone){ const mine=(p.tid===G.user||p.clubs?.includes(G.user))&&galBoardNow()==='lg'; const t=`<span class="gal-hd h-${esc(p.head)}">${esc(p.head)}</span>${p.best?'<i class="gal-c">개념</i>':''}<b class="gal-tt">${p.retort?'[반박] ':p.desk?`<span class="gal-stage">[${esc(GAL_DESK_STAGES[p.desk])}]</span> `:p.original?'[후기] ':''}${esc(p.title)}</b> <i class="fcn">[${galCount(p)}]</i>`;
+function galRowH(p,on,phone){ const mine=(p.tid===G.user||p.clubs?.includes(G.user))&&galBoardNow()==='lg'; const t=`<span class="gal-hd h-${esc(p.head)}">${esc(p.head)}</span>${p.best?'<i class="gal-c">개념</i>':''}<b class="gal-tt">${p.retort?'[반박] ':p.desk?`<span class="gal-stage">[${esc(GAL_DESK_STAGES[p.desk])}]</span> `:p.original&&!String(p.title).startsWith('[후기]')?'[후기] ':''}${esc(p.title)}</b> <i class="fcn">[${galCount(p)}]</i>`;
   if(phone)return `<button aria-pressed="${!!on}" class="gal-card${on?' on':''}${mine?' me':''}" data-a="galO" data-v="${esc(p.id)}"><span class="gal-c1">${t}</span><span class="gal-c2">${galWho(p.w)} · ${galStamp(p)} · 조회 ${p.views.toLocaleString()} · 추천 ${p.rec}</span></button>`;
   return `<tr class="${on?'on':''}${mine?' me':''}" data-a="galO" data-v="${esc(p.id)}"><td class="n">${p.no}</td><td class="gal-tc"><button type="button" class="gal-title" aria-pressed="${!!on}">${t}</button></td><td class="gal-w">${galWho(p.w)}</td><td class="n">${galStamp(p)}</td><td class="n">${p.views.toLocaleString()}</td><td class="n">${p.rec}</td></tr>`; }
 /* 목록 쪽수: 이전 · 번호(최대 10) · 다음 */
@@ -80,6 +80,8 @@ function galleryView(){ if(UI.fbo){ UI.galO='fb:'+UI.fbo; UI.galB=G.user; UI.gal
   const writer=tab==='duel'&&head==='썰쟁이'&&board==='lg'?galTipTable(fanBefore()).find(z=>z.i===UI.galWriter):null;
   if(writer)L=L.filter(p=>p.tip?.by===writer.i||p.tip?.rival===writer.i);
   if(legacy){ const base=galBaseOf(board)||[], cat=id=>{ const t=base.find(x=>'fb:'+x.id===id); return t&&t.cat; }; L=L.filter(p=>{ const c=cat(p.id); return c&&(legacy==='트레이드'?(c==='트레이드'||c==='오피셜'):legacy==='선수'?['선수','외국인','기록'].includes(c):c===legacy); }); }
+  const issues=['all','best'].includes(tab)&&!legacy&&!writer?galIssueChips(board,L0):[];
+  if(UI.galI&&issues.some(x=>x.id===UI.galI))L=L.filter(p=>p.issue===UI.galI); else UI.galI=null;
   const open=UI.galO?galFind(L0,board,UI.galO):null, phone=!fmOn(), per=phone?20:30;
   if(UI.galLocate){ UI.galP=Math.max(0,Math.floor(L.findIndex(q=>q.id===UI.galO)/per)); UI.galLocate=false; }
   const pages=Math.max(1,Math.ceil(L.length/per)), pg=clamp(UI.galP|0,0,pages-1), Lp=L.slice(pg*per,pg*per+per), bn=board==='lg'?'야구 갤러리':`${tnick(board)} 갤러리`;
@@ -89,11 +91,12 @@ function galleryView(){ if(UI.fbo){ UI.galO='fb:'+UI.fbo; UI.galB=G.user; UI.gal
   const kinds=tab==='chat'?['잡담','질문','짤']:tab==='duel'?GAL_DUEL_HEADS.filter(k=>L0.some(p=>p.debate===k)):GAL_HEADS;
   const compose=tab==='chat'?galWriteBox(board):tab==='duel'&&board==='lg'&&['all','썰쟁이'].includes(head)?galTipScorecard(writer):'';
   const heads=`<div class="chips gal-heads">${['all',...kinds].map(k=>`<button data-a="galH" data-v="${k}" class="${head===k?'on':''}">${k==='all'?'전체':k}</button>`).join('')}${legacy?`<button data-a="fbf" data-v="${esc(legacy)}" class="on" title="필터 해제는 전체">${esc(legacy)} ✕</button>`:''}</div>`;
+  const iss=issues.length?`<div class="chips gal-iss" role="group" aria-label="오늘의 이슈"><span class="eyebrow">오늘의 이슈</span>${issues.map(x=>`<button type="button" data-a="galI" data-v="${esc(x.id)}" aria-pressed="${UI.galI===x.id}" class="${UI.galI===x.id?'on':''}" title="${esc(x.label)}">${esc(x.label)} <i>${x.n}</i></button>`).join('')}</div>`:'';
   const empty=`<p class="small muted gal-none">${L0.length?'이 탭에는 글이 없습니다.':'아직 글이 없습니다. 날짜를 진행하면 경기·이적·기록을 보고 글이 올라옵니다.'}</p>`;
   const list=L.length?(phone?`<div class="gal-cards">${Lp.map(p=>galRowH(p,open&&open.id===p.id,true)).join('')}</div>`:`<table class="gal-list"><thead><tr><th class="n">번호</th><th>제목</th><th>글쓴이</th><th class="n">작성일</th><th class="n">조회</th><th class="n">추천</th></tr></thead><tbody>${Lp.map(p=>galRowH(p,open&&open.id===p.id,false)).join('')}</tbody></table>`)+galPager(pg,pages):empty;
   const note=`<span class="small muted">${phone?'가상 팬 · ':''}팬 여론 ${Math.round(G.pr?G.pr.fan:50)} · 글 ${L0.length}</span>`;
-  if(!phone)return `<div class="fmx fmx-fit gal-x nolink ws-own">${fxBox('gal-lb',fxHead(esc(bn),board==='lg'?'전 구단 팬 · 유동·고닉':'구단 소식과 상대 팬 반응'),`${sw}${tabs}${heads}<div class="gal-scr">${compose}${list}</div>`,note)}${fxBox('gal-pv',fxHead(open?esc(open.head)+' · '+(open.no||'경기 후기'):'지금 갤러리',open?open.best?'개념글':'':'가상 팬 게시판'),`<div class="gal-scr">${galPostH(open,open?L0:L)}</div>`)}</div>`;
-  return `<section class="card gal-m"><div class="row between"><h2 class="sec">${esc(bn)}</h2>${note}</div>${sw}${tabs}${heads}${compose}${open?`<div class="gal-open"><button class="btn small" data-a="galO" data-v="">‹ 목록</button>${galPostH(open,L0)}</div>`:''}${list}</section>`; }
+  if(!phone)return `<div class="fmx fmx-fit gal-x nolink ws-own">${fxBox('gal-lb',fxHead(esc(bn),board==='lg'?'전 구단 팬 · 유동·고닉':'구단 소식과 상대 팬 반응'),`${sw}${tabs}${heads}${iss}<div class="gal-scr">${compose}${list}</div>`,note)}${fxBox('gal-pv',fxHead(open?esc(open.head)+' · '+(open.no||'경기 후기'):'지금 갤러리',open?open.best?'개념글':'':'가상 팬 게시판'),`<div class="gal-scr">${galPostH(open,open?L0:L)}</div>`)}</div>`;
+  return `<section class="card gal-m"><div class="row between"><h2 class="sec">${esc(bn)}</h2>${note}</div>${sw}${tabs}${heads}${iss}${compose}${open?`<div class="gal-open"><button class="btn small" data-a="galO" data-v="">‹ 목록</button>${galPostH(open,L0)}</div>`:''}${list}</section>`; }
 /* Short, authored prompts let a reader start a conversation with the simulated
    crowd. Nothing is sent, saved, ranked in the news hub or used for club PR. */
 const galMyPosts=new WeakMap();
@@ -102,6 +105,9 @@ function galPersonalPosts(board){
   const before=fanBefore();
   return (galMyPosts.get(G)||[]).filter(p=>p.tid===G.user&&p.d>=G.day-2&&p.d<=G.day&&p.d<before);
 }
+/* owner 12-17: the day's real issues (81o galIssues) as list filters, with the number of posts about each */
+function galIssueChips(board,L0){ const d=Math.min(G.day,fanBefore()-1); if(d<0)return []; let I=[]; try{ I=galIssues(d,board==='lg'?undefined:board); }catch(e){ I=[]; }
+  return I.map(x=>({id:x.id,label:x.label,n:L0.filter(p=>p.issue===x.id).length})).filter(x=>x.n>0); }
 function galBoardPosts(board){
   const all=galPosts(board,galBaseOf(board),fanBefore()), own=galPersonalPosts(board);
   return own.length?[...own,...all].sort((a,b)=>b.d-a.d||b.hm-a.hm):all;
@@ -147,8 +153,9 @@ function galWritePost(id,el){
 
 Object.assign(A,{
   galWrite:galWritePost,
-  galB(v){ UI.galB=v===''||v==null?UI.galB:(v==='lg'?'lg':+v); UI.galO=null; UI.galP=0; UI.galWriter=null; UI.fbf='all'; render(); galFocus('start'); },
-  galT(v){ UI.galWriter=null; UI.galT=v; UI.galH='all'; UI.fbf='all'; UI.galO=null; UI.galP=0; render(); galFocus('start'); },
+  galB(v){ UI.galI=null; UI.galB=v===''||v==null?UI.galB:(v==='lg'?'lg':+v); UI.galO=null; UI.galP=0; UI.galWriter=null; UI.fbf='all'; render(); galFocus('start'); },
+  galI(v){ UI.galI=UI.galI===v?null:v; UI.galO=null; UI.galP=0; render(); galFocus('start'); },
+  galT(v){ UI.galI=null; UI.galWriter=null; UI.galT=v; UI.galH='all'; UI.fbf='all'; UI.galO=null; UI.galP=0; render(); galFocus('start'); },
   galH(v){ UI.galWriter=null; UI.galH=v; UI.galO=null; UI.galP=0; render(); galFocus('start'); },
   galP(v){ UI.galP=Math.max(0,+v||0); UI.galO=null; render(); galFocus('list'); },
   galO(v){ const last=UI.galO; UI.galO=v&&UI.galO!==v?v:null; UI.fbo=null; render(); galFocus(UI.galO?'post':'list',last); },
