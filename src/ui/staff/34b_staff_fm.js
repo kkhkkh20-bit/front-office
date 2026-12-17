@@ -20,8 +20,8 @@ function sfPostAb(k,c){ const D=CDOM[k]||[], sub=['ana','yng'].filter(x=>!D.incl
   return `<tr class="sf-abx"><td colspan="6"><div class="sf-ab"><b class="small">${CROLE[k].l}${c?'':' · 공석'}</b>${ks.map(x=>`<span class="${D.includes(x)?'dom':sub.includes(x)?'sub':''}"><i>${esc(coachAbLabel(x)||x)}</i>${a?coachAbChip(x,a[x]):''}</span>`).join('')}</div><p class="small muted" style="margin:4px 0 0">강조한 능력이 이 보직의 지도·육성을 정합니다: 지도 = 강조 능력 평균 80% + 데이터 분석 20%, 육성 = 강조 능력 평균 50% + 유망주 육성 50%(사단·궁합 보정 전).</p></td></tr>`; }
 /* owner 12-08: 2군 코치진 구성을 퓨처스 감독에게 위임 (89c cvac2Set). Off by default */
 function cvac2Row(){ const on=cvac2On(), all=autoOn('cvac'), fm=cvac2Mgr(), n=CKEYS.filter(k=>CROLE[k].g===2&&k!=='fm'&&!coachesOf(G.user)[k]).length;
-  const tip=`켜면 2군 감독이 2군·잔류군 공석(2군 감독 자리 제외)을 AI 구단과 같은 기준으로 채웁니다: 코치 시장 후보 가운데 연봉 여력 안에서 지도+육성이 가장 높은 코치와 1~3년 계약. 2군 감독이 공석이면 멈춥니다.`;
-  return `<div class="cv2" title="${esc(tip)}"><label><input type="checkbox" data-a="cvac2" ${on?'checked':''}> 2군 코치진 구성을 퓨처스 감독에게 위임</label><span class="small muted">${all?'운영팀이 코치 빈자리 전체를 맡는 중':!fm?'2군 감독 공석: 위임 불가':`${esc(fm.name)} 2군 감독${n?` · 2군 공석 ${n}곳`:''}`}</span></div>`; }
+  const tip=`켜면 2군 감독이 2군·잔류군 공석(2군 감독 자리 제외)을 AI 구단과 같은 기준으로 채웁니다: 코치 시장 후보 가운데 연봉 여력 안에서 지도+육성이 가장 높은 코치와 1~3년 계약. 2군 감독이 공석이거나 연수 중·합류 전이면 멈춥니다.`;
+  return `<div class="cv2" title="${esc(tip)}"><label><input type="checkbox" data-a="cvac2" ${on?'checked':''}> 2군 코치진 구성을 퓨처스 감독에게 위임</label><span class="small muted">${all?'운영팀이 코치 빈자리 전체를 맡는 중':!fm?`${esc(cvac2Wait())}: 위임 멈춤`:`${esc(fm.name)} 2군 감독${n?` · 2군 공석 ${n}곳`:''}`}</span></div>`; }
 function staffFM(){ const tids=G.teams.map(t=>t.id), C=coachesOf(G.user), m=G.mgr[G.user];
   /* 코치진 */
   const CG=tids.map(t=>coachGrade(t)), me=CG[tids.indexOf(G.user)], K=[['bat','타격'],['pit','투수'],['run','주루'],['def','수비'],['dev1','1군 육성'],['dev2','2군 육성']];
@@ -36,7 +36,7 @@ function staffFM(){ const tids=G.teams.map(t=>t.id), C=coachesOf(G.user), m=G.mg
     const c=C[k], label=sfPostBtn(k), sel=UI.sfPost===k;
     const details=sel?sfPostAb(k,c):'';
     if(!c)return `<tr class="miss${sel?' sel':''}"><td><b class="vac">공석</b></td><td>${label}</td><td colspan="3">${esc(CROLE[k].d)}${sq3CoachTxt(k)}</td><td><button class="btn" data-a="coachFind" data-v="${k}">채용</button></td></tr>${details}`;
-    const tag=c.sisAway>G.day?tpill('연수 중','','warn'):staffPending(c)?tpill((c.jy||c.cs)+' 합류 전',coachJoinNote(c),'acc'):m&&c.clan===m.id?'<span class="pill good">사단</span>':'';
+    const tag=c.sisAway>G.day?tpill('연수 중','','warn'):coachDuty(c)==='pending'?tpill((c.jy||c.cs)+' 합류 전',coachJoinNote(c),'acc'):m&&c.clan===m.id?'<span class="pill good">사단</span>':'';
     const score=key=>`<td title="개인 기본 ${dv(c[key])} · 합류 후 ${dv(effC(c,G.user,key,1))}${staffPending(c)?' · '+esc(coachJoinNote(c)):''}">${rchip(coachShowV(c,G.user,key))}</td>`;
     return `<tr class="${sel?'sel':''}">
       <td><button class="ui-person-hit" data-a="sfCoach" data-v="${k}">${staffIdentity(c,{tag,meta:ageT(c)})}</button></td>
