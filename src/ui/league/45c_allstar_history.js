@@ -35,5 +35,5 @@ function rsAwardHistoryView(o,i){
   };
   return `<details class="awh-y"${i===0?' open':''}><summary><b class="awh-yr">${o.y}</b><span>${o.mvps.length?'리그 MVP '+o.mvps.map(who).join(' · '):'리그 MVP 미입력'}</span><span>골든글러브 ${o.gg.length}명</span><span class="muted">시작 전 기록</span></summary>
     <div class="awh-b"><div><div class="eyebrow">리그 MVP</div>${o.mvps.map(x=>`<p class="small">${who(x)}</p>`).join('')||'미입력'}</div>
-    <div><div class="eyebrow">골든글러브</div>${o.gg.map(x=>`<p class="small"><b>${esc(x.pos)}</b> ${who(x)}</p>`).join('')||'미입력'}</div></div></details>`;
+    <div><div class="eyebrow">골든글러브</div>${o.gg.map(x=>`<p class="small"><b>${esc(x.pos)}</b> ${who(x)}</p>`).join('')||'미입력'}</div>${(o.more||[]).length?`<div><div class="eyebrow">그 밖의 수상</div>${o.more.map(x=>`<p class="small"><b>${esc(x.l)}</b> ${who(x)}</p>`).join('')}</div>`:''}</div></details>`;
 }

@@ -6,9 +6,45 @@ const DEFW={C:.8,SS:1.4,'2B':1.1,CF:1.3,'3B':1,RF:.8,LF:.7,'1B':.5};
 function teamDefV(ln){ let s=0,w=0; for(const pos in DEFW){ const p=ln[pos]; if(!p)continue; s+=fieldV(p,pos)*DEFW[pos]; w+=DEFW[pos]; } return w?s/w:DEF0; }
 function sideDefV(fs){ const ln={}; for(const p of fs.order){ const k=fs.posOf[p.id]; if(k&&k!=='DH')ln[k]=p; } return teamDefV(ln); }
 function mgrDefW(tid){ const m=tid!=null?mgrFx(tid):null; if(!m||m.interim)return .38; mgrAttr(m); return clamp(.38+(m.dfn-50)*.005,.2,.6); }
+/* 12-17 대수비 (cafe 커브샷: a bench infielder listing 3B sat while an outfielder went to 3B; fielders already in never moved).
+   Eligibility class at a spot: 0 = primary or listed secondary (proficiency 50+; ranked by defAt, which carries the proficiency penalty),
+   2 = same group as the fielding model's posRaw sees it (2B/SS/3B among themselves, OF among themselves, anyone at 1B), 3 = out of group (emergency only; defAt carries the full posRaw penalty).
+   A sub may come in at another spot while one or two fielders slide along a chain into the vacated one (e.g. SS -> 3B, sub at SS);
+   a chain must beat the direct swap by 2 defAt points per moved fielder. C and DH never move (the DH stays). No RNG; every club
+   uses the same code (user side when the manager makes the call); off while the start world is built (new-game world unchanged). */
+const DFX_GRP={'1B':'1B','2B':'IF','3B':'IF',SS:'IF',LF:'OF',CF:'OF',RF:'OF'}, DFX_MV=2;
+const dfxOn=()=>!(WORLD_BUILD>0)&&!(typeof WORLD_WINTER!=='undefined'&&WORLD_WINTER>0);
+function dfxCls(p,pos){ if(!DFX_GRP[pos]||p.pos===pos||(pexpOf(p)[pos]||0)>=50)return 0; return pos==='1B'||DFX_GRP[p.pos]===DFX_GRP[pos]?2:3; }
+/* best way to bring q in for p (q===p: p himself changes spot). {p,q,at,mv:[[r,from,to]],gain,cls,sc}; gain = change of summed defAt on the field */
+function dfxPlan(fs,p,q,D,maxCls,minSc=-Infinity){ const pos=fs.posOf[p.id], d=(x,k)=>{ const key=x.id+'|'+k; let v=D.get(key); if(v==null)D.set(key,v=defAt(x,k)); return v; };
+  if(!DFX_GRP[pos]){ if(q===p)return null; const g=pos==='DH'?0:d(q,pos)-d(p,pos); return g>=minSc?{p,q,at:pos,mv:[],gain:g,cls:0,sc:g}:null; }
+  const hold={}; for(const r of fs.order){ const k=fs.posOf[r.id]; if(r!==p&&DFX_GRP[k])hold[k]=r; } let best=null;
+  const consider=(at,mv)=>{ let cls=dfxCls(q,at), gain=d(q,at)-d(p,pos); for(const [r,f,t] of mv){ const c=dfxCls(r,t); if(c>2)return; cls=Math.max(cls,c); gain+=d(r,t)-d(r,f); }
+    const sc=gain-2*(mv.length+(q===p?1:0)); if(cls>maxCls||sc<minSc)return; if(!best||cls<best.cls||(cls===best.cls&&sc>best.sc))best={p,q,at,mv,gain,cls,sc}; };
+  if(q!==p)consider(pos,[]);
+  for(const X in hold){ const r=hold[X]; consider(X,[[r,X,pos]]); if(DFX_MV>=2&&q!==p)for(const Y in hold){ if(Y!==X)consider(X,[[r,X,Y],[hold[Y],Y,pos]]); } }
+  return best; }
+const dfxBetter=(a,b)=>!!a&&(!b||a.cls<b.cls||(a.cls===b.cls&&a.sc>b.sc));
+/* set the planned spots (the lineup slot swap is done by the caller); returns the position-change text */
+function dfxSet(fs,pl){ for(const [r,,t] of pl.mv)fs.posOf[r.id]=t; fs.posOf[pl.q.id]=pl.at; return pl.mv.map(([r,f,t])=>`${r.name} ${POSK[f]} → ${POSK[t]}`).join(', '); }
+function dfxSwap(fs,pl){ const {p,q}=pl, i=fs.order.indexOf(p); (fs.outI=fs.outI||{})[p.id]=i; (fs.subIn=fs.subIn||{})[q.id]=i; fs.order[i]=q; fs.out.push(p); fs.bench.splice(fs.bench.indexOf(q),1); fs.box.set(q.id,bz());
+  const t=dfxSet(fs,pl); return `${p.name} → ${q.name}(${POSS[pl.at]||pl.at})${t?', '+t:''}`; }
+const dfxFree=fs=>q=>!q.isP&&healthy(q)&&!fs.order.includes(q)&&!fs.out.includes(q)&&!(isC(q)&&fs.bench.filter(x=>isC(x)&&healthy(x)&&!fs.order.includes(x)&&!fs.out.includes(x)).length<=1);
+/* a pinch hitter/runner left at a spot of another group (e.g. an outfielder running for the 3B) is fixed when his side takes the field:
+   a bench glove comes in for him or fielders slide, whichever ranks best; only when it lowers his class */
+function dfxFollow(fs){ const ids=Object.keys(fs.pinch||{}); delete fs.pinch; const out=[], D=new Map(), ok=dfxFree(fs);
+  for(const id of ids){ const n=fs.order.find(x=>String(x.id)===id); if(!n)continue; const pos=fs.posOf[n.id]; if(!DFX_GRP[pos])continue; const c0=dfxCls(n,pos); if(c0<2)continue;
+    let best=null; const self=dfxPlan(fs,n,n,D,c0-1); if(dfxBetter(self,best))best=self;
+    for(const q of fs.bench){ if(!ok(q))continue; const pl=dfxPlan(fs,n,q,D,c0-1); if(dfxBetter(pl,best))best=pl; }
+    if(!best)continue; if(best.q!==n){ out.push(dfxSwap(fs,best)); continue; } const t=dfxSet(fs,best); out.push(`${n.name} ${POSK[pos]} → ${POSK[best.at]}${t?', '+t:''}`); }
+  if(out.length){ fs.defv=sideDefV(fs); sideTraits(fs); } return out.join(', '); }
 /* 8회 이후 1~3점 앞설 때 수비 강화 교체 */
 function defSub(fs){ const m=mgrFx(fs.tid); if(!m||m.interim)return ''; mgrAttr(m); if(R()>=(m.dfn-45)/40)return '';
   const need=m.dfn>=70?5:7, maxN=m.dfn>=70?2:1; const out=[];
+  if(dfxOn()){ const D=new Map(), ok=dfxFree(fs), fresh=new Set(); /* a man who just came in is not replaced again */ for(let k=0;k<maxN;k++){ let best=null;
+    for(const p of fs.order){ const pos=fs.posOf[p.id]; if(!pos||pos==='DH'||pos==='C')continue; for(const q of fs.bench){ if(!ok(q))continue; if(fresh.has(p))continue; const pl=dfxPlan(fs,p,q,D,2,need); if(dfxBetter(pl,best))best=pl; } }
+    if(!best)break; out.push(dfxSwap(fs,best)); fresh.add(best.q); }
+    if(out.length){ fs.defv=sideDefV(fs); sideTraits(fs); } return out.join(', '); }
   for(let k=0;k<maxN;k++){ let best=null;
     for(const p of fs.order){ const pos=fs.posOf[p.id]; if(!pos||pos==='DH'||pos==='C')continue;
       for(const q of fs.bench){ if(!healthy(q)||fs.order.includes(q)||fs.out.includes(q)||(isC(q)&&fs.bench.filter(x=>isC(x)&&healthy(x)&&!fs.order.includes(x)&&!fs.out.includes(x)).length<=1))continue; /* 하나뿐인 백업 포수는 대수비로 쓰지 않는다(검수 11-09zh) */ const g=defAt(q,pos)-defAt(p,pos); if(g>=need&&(!best||g>best.g))best={p,q,pos,g}; } }
@@ -16,13 +52,13 @@ function defSub(fs){ const m=mgrFx(fs.tid); if(!m||m.interim)return ''; mgrAttr(
     out.push(`${best.p.name} → ${best.q.name}(${POSS[best.pos]||best.pos})`); }
   if(out.length){ fs.defv=sideDefV(fs); sideTraits(fs); } return out.join(', '); }
 /* 크게 벌어진 경기(7회 이후 7점 차 이상): 주전을 빼고 벤치 선수를 넣는다. 휴식 성향이 큰 감독일수록 많이 바꾼다(커뮤니티 11-12: 시즌 초반 벤치 출전이 거의 없다) */
-function blowSub(fs){ const m=mgrFx(fs.tid); const re=!m||m.interim?50:mgrRestEff(m); const maxN=re>=70?3:re>=50?2:1; const out=[];
+function blowSub(fs){ const m=mgrFx(fs.tid); const re=!m||m.interim?50:mgrRestEff(m); const maxN=re>=70?3:re>=50?2:1; const out=[]; const D=new Map();
   const freeC=()=>fs.bench.filter(x=>isC(x)&&healthy(x)&&!fs.order.includes(x)&&!fs.out.includes(x)).length;
   for(let k=0;k<maxN;k++){ let best=null;
     for(const p of fs.order){ const pos=fs.posOf[p.id]; if(!pos||pos==='C'||(fs.subIn&&fs.subIn[p.id]!=null))continue;
-      for(const q of fs.bench){ if(q.isP||!healthy(q)||fs.order.includes(q)||fs.out.includes(q)||(isC(q)&&freeC()<=1))continue; if(pos!=='DH'&&defAt(q,pos)<defAt(p,pos)-12)continue;
-        const sc=(p.fat||0)+(p.age>=32?6:0)+(ovr(q)-ovr(p))*.2+(debutOn()&&(debutDue(q)||q.age<=24&&youthOn(fs.tid))?8:0); /* 확대 엔트리 첫 1군 기회·순위가 정해진 구단의 유망주(03_depth youthOn): 크게 앞선 경기에 먼저 낸다 */ if(!best||sc>best.sc)best={p,q,pos,sc}; } }
-    if(!best)break; const i=fs.order.indexOf(best.p); (fs.outI=fs.outI||{})[best.p.id]=i; (fs.subIn=fs.subIn||{})[best.q.id]=i; fs.order[i]=best.q; fs.posOf[best.q.id]=best.pos; fs.out.push(best.p); fs.bench.splice(fs.bench.indexOf(best.q),1); fs.box.set(best.q.id,bz());
+      for(const q of fs.bench){ if(q.isP||!healthy(q)||fs.order.includes(q)||fs.out.includes(q)||(isC(q)&&freeC()<=1))continue; const pl=pos!=='DH'&&dfxOn()?dfxPlan(fs,p,q,D,2,-12):null; /* 12-17 대수비: the bench man plays a spot he can cover, fielders may slide */ if(pos!=='DH'&&(dfxOn()?!pl:defAt(q,pos)<defAt(p,pos)-12))continue;
+        const sc=(p.fat||0)+(p.age>=32?6:0)+(ovr(q)-ovr(p))*.2+(debutOn()&&(debutDue(q)||q.age<=24&&youthOn(fs.tid))?8:0); /* 확대 엔트리 첫 1군 기회·순위가 정해진 구단의 유망주(03_depth youthOn): 크게 앞선 경기에 먼저 낸다 */ if(!best||sc>best.sc)best={p,q,pos,sc,pl}; } }
+    if(!best)break; if(best.pl){ out.push(dfxSwap(fs,best.pl)); continue; } const i=fs.order.indexOf(best.p); (fs.outI=fs.outI||{})[best.p.id]=i; (fs.subIn=fs.subIn||{})[best.q.id]=i; fs.order[i]=best.q; fs.posOf[best.q.id]=best.pos; fs.out.push(best.p); fs.bench.splice(fs.bench.indexOf(best.q),1); fs.box.set(best.q.id,bz());
     out.push(`${best.p.name} → ${best.q.name}(${POSS[best.pos]||best.pos})`); }
   if(out.length){ fs.defv=sideDefV(fs); sideTraits(fs); } return out.join(', '); }
 /* 대타(카페 11-23 지뇽이: 대타가 없다. 그날 무안타 타자에게 대타를 더 내 주면 좋겠다). 7회부터 4점 차 이내, 지금 타자가 그날 2타수 이상 무안타이고
@@ -41,7 +77,7 @@ function phSub(bs,inn,lead,pit){ const tl=gpLevel(bs,'ph'), policy=gpSitAction(b
   if(prospect)best=prospect;
   if(youth&&(lead<-4||lead>3)&&!prospect&&!des)return '';
   if(des)best=des; bs.phDes=des?des.q:null;
-  if(!best)return ''; const q=best.q; (bs.outI=bs.outI||{})[p.id]=i; (bs.subIn=bs.subIn||{})[q.id]=i; bs.order[i]=q; bs.posOf[q.id]=pos; bs.out.push(p); bs.bench.splice(bs.bench.indexOf(q),1); bs.box.set(q.id,bz()); bs.phN=(bs.phN||0)+1;
+  if(!best)return ''; const q=best.q; (bs.outI=bs.outI||{})[p.id]=i; (bs.subIn=bs.subIn||{})[q.id]=i; bs.order[i]=q; bs.posOf[q.id]=pos; bs.out.push(p); bs.bench.splice(bs.bench.indexOf(q),1); bs.box.set(q.id,bz()); bs.phN=(bs.phN||0)+1; if(DFX_GRP[pos]&&dfxOn())(bs.pinch=bs.pinch||{})[q.id]=1;
   bs.defv=sideDefV(bs); sideTraits(bs); return `${p.name} → ${q.name}(${POSS[pos]||pos})`; }
 /* 대주자(카페 11-24 뚜땅·구단주: 주력이 빠른 대주자 요원이 쓰이면 좋겠다). 7회부터 동점·역전 주자가 걸린 접전(1점 앞섬~2점 뒤짐)에서
    2루(먼저)·1루의 느린 주자(주력 46 미만)를 벤치의 빠른 야수(55 이상, 12 이상 빠름)로 바꾼다. 그 자리 수비를 크게 못 하면(지명타자 제외) 쓰지 않고,
@@ -53,7 +89,7 @@ function prSub(bs,inn,lead,base){ const tl=gpLevel(bs,'pr'); if(gpSitAction(bs,'
   for(const k of [1,0]){ const p=base[k]; if(!p||!p.r||(p.r.spd??50)>=[45,48,56][tl])continue; const i=bs.order.indexOf(p); if(i<0)continue; const pos=bs.posOf[p.id]; if(!pos||pos==='C')continue;
     let best=null; const gp2=tl===2?6:tl===0?gap+4:gap; for(const q of bs.bench){ if(q.isP||!healthy(q)||bs.order.includes(q)||bs.out.includes(q)||(isC(q)&&freeC()<=1)||!q.r)continue; const s=q.r.spd??0; if(s<(tl===2?50:55)||s-p.r.spd<gp2)continue;
       if(pos!=='DH'&&defAt(q,pos)<defAt(p,pos)-15)continue; if(!best||s>best.r.spd)best=q; }
-    if(!best)continue; { const u=specU('pr1124',[G.day,bs.tid,inn,p.id,best.id].join(':')); if(u>=clamp(clamp(.55+(sm-50)/60,.08,1)*[.5,1,1.5][tl],.04,1))return null; } /* manager style: small-ball managers almost always send the runner, big-ball managers rarely (separate hashed roll, no main RNG) */ const q=best; (bs.outI=bs.outI||{})[p.id]=i; (bs.subIn=bs.subIn||{})[q.id]=i; bs.order[i]=q; bs.posOf[q.id]=pos; bs.out.push(p); bs.bench.splice(bs.bench.indexOf(q),1); bs.box.set(q.id,bz()); bs.prN=(bs.prN||0)+1;
+    if(!best)continue; { const u=specU('pr1124',[G.day,bs.tid,inn,p.id,best.id].join(':')); if(u>=clamp(clamp(.55+(sm-50)/60,.08,1)*[.5,1,1.5][tl],.04,1))return null; } /* manager style: small-ball managers almost always send the runner, big-ball managers rarely (separate hashed roll, no main RNG) */ const q=best; (bs.outI=bs.outI||{})[p.id]=i; (bs.subIn=bs.subIn||{})[q.id]=i; bs.order[i]=q; bs.posOf[q.id]=pos; bs.out.push(p); bs.bench.splice(bs.bench.indexOf(q),1); bs.box.set(q.id,bz()); bs.prN=(bs.prN||0)+1; if(DFX_GRP[pos]&&dfxOn())(bs.pinch=bs.pinch||{})[q.id]=1;
     bs.defv=sideDefV(bs); sideTraits(bs); return {k,p,q}; }
   return null; }
 /* 비슷한 백업과 나눠 쓰기(카페 11-23 지뇽이: 같은 자리에 비슷한 선수가 있어도 주전만 쓰고, 휴식 지시를 해도 로테이션을 안 돌린다).
