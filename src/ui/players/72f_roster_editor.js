@@ -49,7 +49,7 @@ function rseUsedImages(s){ const out={};
 function rseOpen(o){
   if(UI.rs?.localRequest)rsCancelLocal(UI.rs);
   const s=UI.rse={images:{},work:!!o.work,simple:!!o.simple,hubParent:o.parent||null,tab:'p',club:o.tenure||'',pos:'',q:'',sort:null,page:0,sel:{},undo:[],back:o.back||'main',libId:o.libId||null,src:o.data||null,
-    firstTool:o.tool,tableFile:o.tableFile,raw:!!o.raw,groups:o.tenure!=null?{p:'tenure'}:{},missing:false,sheets:null,check:null,stale:false,msg:'',bad:false,dirty:false,fail:false,fresh:!o.data,y:o.y||(o.back==='roster'&&!o.data?rsCreateYear():RS_Y0)};
+    firstTool:o.tool,tableFile:o.tableFile,pick:!!o.pick&&!o.data,make:o.make||'',makeInit:!o.data&&o.make||null,raw:!!o.raw,groups:o.tenure!=null?{p:'tenure'}:{},missing:false,sheets:null,check:null,stale:false,msg:'',bad:false,dirty:false,fail:false,fresh:!o.data,y:o.y||(o.back==='roster'&&!o.data?rsCreateYear():RS_Y0)};
   if(o.data&&o.data.sheets)s.y=rsSettings(o.data.sheets).y||RS_Y0;
   UI.sstep='rsedit'; rseBuild(); render(); window.scrollTo(0,0);
 }
@@ -151,6 +151,11 @@ function rseBuild(){
     if(rseGroup(s)==='tenure'&&s.club&&!rseClubs(s).includes(s.club)){
       s.club=''; s.msg='해당 구단 이름을 찾지 못해 모든 구단을 표시합니다. 구단을 선택해 주세요.';
     }
+    // 만드는 방식 (12-17): a fresh draft remembers its base ratings; an opened file keeps its own row
+    if(!p&&s.fresh)s.rateBase=rseRateSnap(s.sheets.선수);
+    const made=set?.kv?.get(RS_KEYS.make);
+    if(RS_MAKE[made]){ s.make=RS_MAKE[made]; rseMeta(s,RS_KEYS.make,made); }
+    if(s.makeInit){ const v=s.makeInit; s.makeInit=null; rseMakeApply(s,v,true); if(!s.msg)s.msg=rseMakeFirstMsg(v); }
     if(s.firstTool){ rseNewTool(s.firstTool); s.firstTool=null; }
     if(s.tableFile){ rseLoadTableFile(s,s.tool,s.tableFile); s.tableFile=null; }
     if(p){ s.check=rseCheckOf(p); s.auto=Object.fromEntries((p.autoKeys||[]).map(k=>[k,1])); }
@@ -284,6 +289,7 @@ function rseView(){
   if(s?.tool)return wrap(rseToolView(s));
   if(s?.detail)return wrap(rseDetailView(s));
   if(!s)return wrap('<h2 class="ts-h">로스터 에디터</h2>');
+  if(s.pick)return wrap(rseMakeView(s));
   if(!s.sheets){ const busy=!s.fail;
     return wrap(`<h2 class="ts-h">로스터 에디터</h2>${busy?`<div class="small" role="status">${s.y}시즌 리그를 만드는 중입니다 <b data-rspct>${Math.max(1,Math.round(((UI.rs&&UI.rs.pct)||0)*100))}%</b></div>`:''}${s.msg?`<p class="small${s.bad?' bad':''}" role="status">${esc(s.msg)}</p>`:''}`); }
   const set=rsSettings(s.sheets);
@@ -298,6 +304,7 @@ function rseView(){
       ${hubOk()?`<button class="btn small" data-a="rsePost"${s.saving?' disabled':''}>${s.hubParent?'수정본 올리기':'공유소에 올리기'}</button>`:''}</span></div>
     <div class="row rse-top"><div class="seg itabs" role="tablist">${RSE_TABS.filter(([v])=>!['x','z'].includes(v)).map(([v,l])=>`<button data-a="rseTab" data-v="${v}" class="${rseTopTab(s.tab)===v?'on':''}" role="tab" aria-selected="${rseTopTab(s.tab)===v}">${l}</button>`).join('')}</div>
       <span class="rse-acts"><button class="btn small" data-a="rseAi">AI로 만들기</button><button class="btn small" data-a="rseTable">표 가져오기</button><button class="btn small" data-a="rsePictures">사진 한꺼번에</button><button class="btn small" data-a="rseTeams">구단 주고받기</button><label class="btn small">엑셀·ZIP 열기<input type="file" data-rse-file accept=".xlsx,.zip,.fopatch" aria-label="엑셀로 한꺼번에 고치기"></label></span></div>
+    ${rseMakeBar(s)}
     ${s.msg?`<p class="small rse-msg${s.bad?' bad':''}" role="status">${esc(s.msg)}</p>`:''}
     <div class="rse-body"><section class="rse-main">${rseBar(s)}${rseFieldGroups(s)}${hint?`<p class="small muted rse-hint">${esc(hint)}</p>`:''}${rseGrid(s)}${rseLists(s)}</section>${rseSide(s)}</div>${rseStyView(s)}${rsGuideView()}`);
 }
@@ -329,8 +336,8 @@ Object.assign(A,{
     s.styMsg=''; rseStyPut(s,N.length?N.map(x=>PLAY_STYLE[x].l).join(', '):'없음'); render(); },
   rseStySet(v){ const s=UI.rse; if(!s||!s.sty)return; s.styMsg=''; rseStyPut(s,String(v||'')); render(); },
   rseStyX(){ const s=UI.rse; if(!s)return; s.sty=null; s.styMsg=''; render(); },
-  rseHome(){ if(UI.rse&&(UI.rse.sheets||!UI.rse.fail)){ UI.rse.back='main'; UI.sstep='rsedit'; rseBuild(); render(); window.scrollTo(0,0); } else rseOpen({back:'main'}); },
-  rseNew(){ rseOpen({back:'roster'}); },
+  rseHome(){ if(UI.rse&&(UI.rse.sheets||!UI.rse.fail)){ UI.rse.back='main'; UI.sstep='rsedit'; rseBuild(); render(); window.scrollTo(0,0); } else rseOpen({back:'main',pick:true}); },
+  rseNew(){ rseOpen({back:'roster',pick:true}); },
   async rseLib(id,el){
     const r=rsSt(), assist=el?.dataset?.rseAssist==='1', tenure=el?.dataset?.rseTenure, copy=assist||tenure!=null;
     if(!UI.title||UI.sstep!=='roster'||r.deleting?.has(id)||r.hubUse||copy&&r.sel!==id)return;
@@ -360,6 +367,7 @@ Object.assign(A,{
   rsePg(v){ const s=UI.rse; s.page+=+v; render(); },
   rseUndo(){ const s=UI.rse, u=s&&s.undo.pop(); if(!u)return;
     if(u.previousAuto)s.autoOff=u.previousAuto;
+    if(u.make!=null)s.make=u.make;
     if(u.addedImages)for(const name of u.addedImages)delete s.images[name];
     if(u.book){ Object.assign(s.sheets,u.book); s.club=u.club; s.move=u.move; }else if(u.rows)s.sheets[u.k]=u.rows; else if(u.traitRow)s.sheets[u.k][u.i]=u.traitRow; else{ const row=s.sheets[u.k][u.i]; if(row)row[u.c]=u.v; }
     s.tab=u.t; s.sel={}; rseTouched(s); s.msg='되돌렸습니다.'; s.bad=false; render(); },

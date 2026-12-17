@@ -68,6 +68,8 @@ function sndSynth(c){ const soundRandom=FrontOfficeCore.createSeededRandom(0x534
     norm(d,.46);
   },2);
   // The above crowd layers serve as a fallback until recordings decode.
+  // Swinging strike (cafe 12-17, last so the earlier buffers keep their noise): no wood at all, a falling 'fwip' of air into the mitt, so it never sounds like a foul tip.
+  SND.buf.whiff=mk(.2,(d,n)=>{ let y=0,z=0; for(let i=0;i<n;i++){ const t=i/sr,f=i/n,a=.42*Math.exp(-3.2*f)+.03; y+=a*((soundRandom()*2-1)-y); z+=a*(y-z); d[i]=z*Math.pow(Math.sin(Math.PI*Math.min(1,f*1.6)),2)+Math.sin(2*Math.PI*(900-600*f)*t)*.12*Math.exp(-t*30); } norm(d,.7); });
 }
 /* 실제 녹음 효과음(CC0, Freesound. 출처는 assets/match3d/audio/README.md): 경기 화면 3D 묶음에 들어 있어 받아지면 합성음을 대신한다. 못 받으면 합성음 그대로 */
 function sndFiles(c){
@@ -173,6 +175,8 @@ function sfx(k,vol=1,rate=1,row=null){
   if(k==='pitch')sndFadeGroup('band',.116);
   if(k==='mitt')sndFadeGroup('anticipate',.15);
   if(k==='cheer_run'&&!SND.buf.cheer_run)k='cheer_hit';
+  // Foul (cafe 12-17): a clear but lighter wood take than a fair ball, never the mitt.
+  if(k==='foul'){const wood=SND.buf.wood?.[1]||SND.buf.crack;return wood?sndOne(c,wood,vol,rate*1.14):null;}
   if(k==='mitt'&&SND.buf.mitt1)k=SND.buf.mitt2&&matchFxRandom()<.5?'mitt2':'mitt1';
   if(!SND.buf[k])return null;
   // Sound follows measured contact, never the future result of a deep fly.

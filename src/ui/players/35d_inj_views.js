@@ -9,20 +9,20 @@ function injStatRow(p){ const h=seasonTotal(p,G.year,'1군'); const c=(l,v)=>`<d
   const r=bRate(h); return `<div class="imx-sts">${c('타율',h.ab?r.avg.toFixed(3).replace(/^0/,''):'-')}${c('OPS',h.ab?r.ops.toFixed(3).replace(/^0/,''):'-')}${c('홈런',h.hr||0)}${c('경기',h.g||0)}</div>`; }
 function injChip(st){ const c=st==='진통제 투혼'?'bad':st==='전문의'?'good':st==='재활 중'?'warn':''; return `<span class="pill ${c} imx-chip">${esc(st)}</span>`; }
 /* our club's current injured list + league rank */
-function injClubList(tid,lim){ const L=injSquadNow(tid).map(q=>({q,h:q.pain?(q.injHist||[]).find(x=>x.id===q.pain.id):injEpisode(q,true)})).filter(x=>x.h).sort((a,b)=>(b.h.d??0)-(a.h.d??0)), R=injLeagueRank(tid);
+function injClubList(tid,lim){ const L=injSquadNow(tid).map(q=>({q,h:q.pain&&!(q.injOut>0)?(q.injHist||[]).find(x=>x.id===q.pain.id):injEpisode(q,true)})).filter(x=>x.h).sort((a,b)=>(b.h.d??0)-(a.h.d??0)), R=injLeagueRank(tid);
   const rows=L.slice(0,lim||99).map(({q,h})=>`<div class="imx-r">${injChip(injTrStatus(q,h))}<button class="lnk" data-a="player" data-v="${q.id}">${esc(q.name)}</button><span class="bad">${esc(injName(h.k))}</span><span class="small muted">${injDateS(h.d)}</span><span class="small">${q.injOut>0?injRangeTxt(q.injOut,medRangeW(q.team)):'출전 중'}</span></div>`).join('');
   return `<div class="imx-club"><div class="imx-ch"><b>현재 부상 선수 ${R.n}명</b><span class="small muted"> · 리그에서 ${R.rank}번째로 많음</span></div>${rows||'<p class="small muted">지금 부상 선수가 없습니다.</p>'}</div>`; }
 const INJ_OPT_V={doc:['팀닥터에게 맡기','팀닥터에게 맡길'],pain:['진통제를 맞고 출전을 이어가','진통제를 맞고 출전을 이어갈'],spec:['외부 전문 병원에서 재활하','외부 전문 병원에서 재활할']};
 /* the injury mail body (mailCard calls this when m.injR is set) */
 function injMailHTML(m){ const R=m.injR, p=G.players[R.pid]; if(!p)return ''; const h=(p.injHist||[]).find(x=>x.id===R.injId); if(!h)return '';
-  const e=(G.evs||[]).find(x=>x.mid===m.id), O=(e&&e.data&&e.data.opts)||[], open=!!(e&&!e.done&&O.length), nm=injName(h.k), act=p.injOut>0&&h===injEpisode(p,true)&&h.bk==null, pain=p.pain&&p.pain.id===h.id;
+  const e=(G.evs||[]).find(x=>x.mid===m.id), O=(e&&e.data&&e.data.opts)||[], open=!!(e&&!e.done&&O.length), nm=injName(h.k), S=injRecState(p,h), act=S.act, pain=S.pain; /* 12-17 QC: the state of the injury the choice targets */
   const cur=e&&e.done&&e.pick!=null&&O[e.pick]?O[e.pick]:(h.tr||'doc'), when=h.d===m.day?'오늘 ':h.d!=null?dmd(h.d)+' ':'';
-  const len=act?`${injRangeTxt(p.injOut,medRangeW(p.team))} 결장 예정`:pain?`${INJ_PAIN_N}일 출전 뒤 이탈 예정`:'복귀';
+  const len=(act?`${injRangeTxt(S.rem,medRangeW(p.team))} 결장 예정`:pain?`${INJ_PAIN_N}일 출전 뒤 이탈 예정`:'복귀')+(S.other&&S.other.left>S.rem?` · ${injName(S.other.h.k)}(으)로 ${injRangeTxt(S.other.left,medRangeW(p.team))} 결장`:'');
   const head=`<div class="imx-h"><div class="imx-av">${avImg(p,true)}</div><div class="imx-id"><div><b>${esc(p.name)}</b> <span class="small muted">${p.age}세 · ${esc(posLabel(p))}</span></div><div class="imx-dx">${esc(nm)}</div><div class="small"><b>${len}</b> · ${esc(injCauseTxt(p,h))}</div></div><button class="btn sm imx-med" data-a="go" data-v="staff:med">의료 보고서 ›</button></div>`;
   const opt=O.length>1?`<p>이 부상은 ${O.map((o,i)=>i<O.length-1?INJ_OPT_V[o][0]+'거나':INJ_OPT_V[o][1]+' 수 있습니다.').join(' ')}</p>`:'';
   const dec=cur==='pain'?`${p.name}은(는) 진통제를 맞고 출전을 이어${open?'갈 예정입니다':'갑니다'}.`:cur==='spec'?`${p.name}은(는) 외부 전문 병원에서 재활${open?'할 예정입니다':'합니다'}.`:`${p.name}은(는) 팀닥터의 치료를 받${open?'을 예정입니다':'습니다'}.`;
   const story=`<div class="imx-n"><div class="imx-tt"><span class="pill bad">부상</span><span class="small muted">${injDateS(h.d)}</span></div><p>안 좋은 소식입니다. ${esc(posLabel(p))} ${esc(p.name)}이(가) ${when}${esc(injSitTxt(p,h))} 중 ${esc(nm.replace(/ 부상$/,''))} 부상을 당했습니다.</p>${opt}<p>${esc(dec)}</p></div>`;
-  const cards=open?`<div class="imx-cs">${O.map((o,i)=>`<div class="imx-c${o===cur?' on':''}"><b>${esc(INJ_TR_L[o])}</b><div class="imx-fx">${esc(injTreatFx(p,o))}</div><button class="btn${o===cur?'':' primary'}" data-a="mailAct" data-v="${m.id}:${i}">${o===cur?'기본안으로 결정':'선택'}</button></div>`).join('')}</div>`:'';
+  const cards=open?`<div class="imx-cs">${O.map((o,i)=>`<div class="imx-c${o===cur?' on':''}"><b>${esc(INJ_TR_L[o])}</b><div class="imx-fx">${esc(injTreatFx(p,o,h))}</div><button class="btn${o===cur?'':' primary'}" data-a="mailAct" data-v="${m.id}:${i}">${o===cur?'기본안으로 결정':'선택'}</button></div>`).join('')}</div>`:'';
   return `<div class="imx">${open?story:''}${head}${cards}${injStatRow(p)}${injClubList(p.team===G.user?G.user:p.team,8)}</div>`; }
 /* medical page: FM-style current-injury table. pub: other clubs (public info only) */
 function injMedTable(tid,pub,current){
@@ -30,7 +30,7 @@ function injMedTable(tid,pub,current){
   // history still needs its own private row on both layouts.
   const own=!pub&&tid===G.user, status=new Map((own&&current||[]).map(x=>[x.p,x]));
   const L=injSquadNow(tid).map(q=>{
-    const h=q.pain?(q.injHist||[]).find(x=>x.id===q.pain.id):q.injHist?.length?injEpisode(q,true):null;
+    const h=q.pain&&!(q.injOut>0)?(q.injHist||[]).find(x=>x.id===q.pain.id):q.injHist?.length?injEpisode(q,true):null; /* 12-17 QC: another injury keeping him out comes first */
     if(own&&!h&&q.pain){
       const extra=status.get(q);
       status.set(q,{p:q,st:'pain',t:'진통제 치료 중'+(extra?' · '+extra.t:'')});
@@ -61,8 +61,8 @@ function injuryTabFM(p){ const own=p.team===G.user&&!G.unemp, act=p.injOut>0?inj
   const form=(()=>{ const f=p.sf&&p.sf.y===G.year?p.sf.m||0:0; return f>=.8?['좋음','good']:f<=-.8?['나쁨','bad']:['보통','']; })(), sta=fat>=60?['피로 누적','bad']:fat>=30?['보통','']:['좋음','good'];
   const tile=(l,v,c,s)=>`<div class="itt"><span class="small muted">${l}</span><b class="${c}">${v}</b><span class="small">${s}</span></div>`;
   const tiles=`<section class="card itts">${tile('경기 소화량',wl[0],wl[1],recent)}${tile('훈련량',own?TL[ti]||'보통':'비공개','',own?'훈련 강도 설정':'다른 구단 정보')}${tile('부상 위험도',own?rl[0]:rl[0]+' (추정)',rl[1],chr.length?'반복되는 부상: '+chr.join(', '):'반복되는 부상 없음')}${tile('몸 상태',sta[0],sta[1],`체력 ${Math.round(100-fat)} · 경기력 ${form[0]}`)}</section>`;
-  const outSoFar=cur&&cur.d!=null?Math.max(0,G.day-cur.d):0;
-  const left=`<section class="card itm"><h3>육체적 상태</h3>${(()=>{ try{ return injBodyMap(p); }catch(e){ return ''; } })()}${cur?`<div class="itm-c"><b class="bad">${esc(injName(cur.k))}</b><div class="small">치료 ${injChip(injTrStatus(p,cur))}</div><div class="small">회복 기간 ${act?injRangeTxt(p.injOut,medRangeW(p.team)):'-'} · 지금까지 결장 기간 ${outSoFar}일</div><div class="small muted">${esc(injCauseTxt(p,cur))}</div></div>`:''}</section>`;
+  const OD=injOutDays(p,cur), outSoFar=OD.out; /* 12-17 QC: painkiller days are not 결장 */
+  const left=`<section class="card itm"><h3>육체적 상태</h3>${(()=>{ try{ return injBodyMap(p); }catch(e){ return ''; } })()}${cur?`<div class="itm-c"><b class="bad">${esc(injName(cur.k))}</b><div class="small">치료 ${injChip(injTrStatus(p,cur))}</div><div class="small">회복 기간 ${act?injRangeTxt(p.injOut,medRangeW(p.team)):'-'} · 지금까지 결장 기간 ${outSoFar}일${OD.pain?` · 진통제 출전 ${OD.pain}일`:''}</div><div class="small muted">${esc(injCauseTxt(p,cur))}</div></div>`:''}</section>`;
   // Use the same return dates for the rows and both summaries. The medical
   // estimate is already public in the player report. No raw injury stat here.
   const [bodyGrade,bodyTone]=durGrade(medInj(p));

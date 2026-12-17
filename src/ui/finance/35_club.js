@@ -226,7 +226,7 @@ function gameSettingsView({psc,ivf,dif,ret,scl},col){
       `<div class="setx setp set-tabs cfg-scroll cfg-page-${key}"><div class="setc">${legacy[key]()}</div></div>`;
   }else{
     const groups={
-      view:()=>pc?[foSkinPicker()+foRatingCard()+scl+moneyViewCard(),foBackground.card()+decorPhotosCard(),menu()+fullCard()]:[foSkinCard()],
+      view:()=>pc?[foSkinPicker()+foRatingCard()+scl+moneyViewCard()+(typeof hcardPrefCard==='function'?hcardPrefCard():''),foBackground.card()+decorPhotosCard(),menu()+fullCard()]:[foSkinCard()],
       menu:()=>[menu()+scl+moneyViewCard()+fullCard()+decorPhotosCard()],
       run:()=>[stopCard()+(pc?'':castDefCard()),advSetCard()+(pc?castDefCard():'')+jobOfferCfgCard()+guideCfgCard()+bdayCfgCard()],
       rule:()=>[psc+ivf+trHintCfgCard(),dif+staffOffCard()+pace()+ret],
