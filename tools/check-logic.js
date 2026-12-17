@@ -43467,6 +43467,21 @@ T('[12-17 연고 권역] 실제 기반 로스터의 키움(고양 자리)은 서
   ok(__rngState()===rng0,'난수 없음');
 });
 T('[12-17 입부 바로가기] 1월 2일 입부 테스트 메일에 영입 화면 버튼이 붙는다. 주 난수 없음',()=>{ fresh(); schList(); resignGM(); const n=hsDirOpenings()[0]; ok(hsDirTake(n)==='','부임'); const Y=G.year, r0=__rngCalls(); G.day=dnum(Y,1,2); hsfDaily(dobj(G.day)); const m=G.mail.find(x=>x.subj.includes('입부 테스트')); ok(m&&(m.acts||[]).some(a=>a.a==='hsdGo'&&a.v==='rec'),'메일 버튼 '+JSON.stringify(m&&m.acts)); ok(__rngCalls()===r0,'주 난수'); });
+T('[12-17 대졸 연고] 대학 선수의 1차 지명 연고는 출신 고교 권역(호남 고교 → 영남 대학이어도 광주), 고교를 모르면 지금처럼 학교, AI도 같은 규칙',()=>{ fresh();
+  const ids=c=>G.teams.filter(t=>t.city===c).map(t=>t.id), GJ=ids('광주'), BS=ids('부산'), CW=ids('창원'); ok(GJ.length&&BS.length&&CW.length,'광주·부산·창원 구단');
+  const p=G.players[(G.draftClass||[]).find(id=>G.players[id]&&G.players[id].prospect)]; ok(!!p,'후보');
+  Object.assign(p,{college:true,school:'경성대',area:'부산·울산·경남',region:'영남',hs4School:'동성고',hs4Grad:G.year-4}); delete p.home0;
+  const own=()=>G.teams.filter(t=>terrHas(t.id,p)).map(t=>t.id).sort().join(','), rc=__rngCalls();
+  ok(own()===GJ.slice().sort().join(','),'동성고 출신 경성대 선수 = 광주 연고만 '+own());
+  ok(GJ.every(t=>draftTerrOk(p,{terr:true,tid:t}))&&BS.concat(CW).every(t=>!draftTerrOk(p,{terr:true,tid:t})),'1차 지명 자격: 광주 O, 부산·창원 X');
+  p.hs4School='목포제일고'; ok(terrSchArea('목포제일고')==='광주·전남'&&own()===GJ.slice().sort().join(','),'목포제일고(추가 고교) 출신도 광주 '+own());
+  for(const t of GJ)ok(aiTerrPick(t,[p.id],{terr:true,tid:t})===p.id,'AI 광주 구단이 1차 지명 가능');
+  for(const t of BS.concat(CW))ok(aiTerrPick(t,[p.id],{terr:true,tid:t})===-1,'AI 부산·창원 구단은 1차 지명 불가');
+  delete p.hs4School; ok(own()===BS.slice().sort().join(','),'출신 고교 모름: 지금처럼 경성대 = 부산 '+own());
+  p.hs4School='없는고'; ok(own()===BS.slice().sort().join(','),'모르는 고교 이름: 지금 학교 기준 '+own());
+  const q=G.players[(G.draftClass||[]).find(id=>G.players[id]&&G.players[id].prospect&&!G.players[id].college&&G.players[id].school&&!G.players[id].hs4School)]; if(q){ const o=terrOrigin(q); ok(o.a===homeArea0(q)&&o.s===homeSchool0(q),'고졸 후보는 그대로'); }
+  ok(__rngCalls()===rc,'본 난수 없음');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
