@@ -84,3 +84,7 @@
 ## coach-qol-1217 deployed
 
 - coachAbBox(c,to) .role-hi=cRoleUseKeys(to); coachStudyFields(c,all); 'str' gain in c.strUp; 호주 close already 11/10. Tests `12-17 코치 연수`/`호주리그`.
+
+## inj-qc-1217-deployed cc6d88ff
+
+- 45c: treatments target one record (injRecById/injRecLeft/injRecompute); pain suspends only its record, pain end always starts the layoff (overlap keeps both), injOutDays excludes pain days. Load fix injPainLoadFix. Test `12-17 부상 QC`.
