@@ -1,6 +1,7 @@
 /* The calendar may supply {name,teams,places} for each postseason pool.
    Today's domestic calendar uses one pool. Keep local rank separate from the national bracket's row indices. */
-function regularTiePlan(order, groups=(typeof lg2TieGroups==='function'&&lg2TieGroups())||(G.cal.postseasonGroups?.length?G.cal.postseasonGroups:[{teams:order.map(o=>o.tid),places:regularPlayoffPlaces(order.length)}])){
+function regularTieGroups(ids){ return (typeof lg2TieGroups==='function'&&lg2TieGroups())||(G.cal.postseasonGroups?.length?G.cal.postseasonGroups:[{teams:ids,places:regularPlayoffPlaces(ids.length)}]); }
+function regularTiePlan(order, groups=regularTieGroups(order.map(o=>o.tid))){
   const indices=new Map(order.map((o,i)=>[o.tid,i])), out=[];
   for(const group of groups){
     const ids=new Set(group.teams), rows=order.filter(o=>ids.has(o.tid));
@@ -24,6 +25,24 @@ function regularSeeds(order){
     return order.filter(o=>ids.has(o.tid)).slice(0,g.places).map(o=>o.tid);
   }));
   return order.filter(o=>qualifiers.has(o.tid)).map(o=>o.tid);
+}
+/* Seeds per race from a final order (no tie game pending): single league [regularSeeds]; two leagues [league 0 seeds, league 1 seeds] (top 3, with divisions psDvSeeds) */
+function regularSeedLists(order){
+  if(typeof lg2Split==='function'&&lg2Split()){ const dv=lg2DivOn(); return [0,1].map(i=>dv?psDvSeeds(order,i):order.filter(o=>lg2Of(o.tid)===i).slice(0,3).map(o=>o.tid)); }
+  return [regularSeeds(order)];
+}
+/* QC 12-17: the one rule for the tie games the scheduler plays and the odds simulate. Plays regularTiePlan's queue in order on a copy of the order,
+   with the same home club (regularTieSeries: head-to-head edge) and the same swap as regularTieFinish. play(hi,lo,meta) returns the winner's tid.
+   h2h(a,b): a's head-to-head win pct over b (default the season log). Returns {order,seeds:regularSeedLists(order)}. Pure: no RNG of its own. */
+function regularTieResolve(order,play,h2h=h2hPct,groups){
+  const o=order.slice();
+  for(const q of regularTiePlan(o,groups)){
+    const i=q[0], j=q[3].b, first=o[i].tid, second=o[j].tid;
+    const [hi,lo]=h2h(first,second)<.5?[second,first]:[first,second];
+    const win=play(hi,lo,q[3]);
+    if(win!==first)[o[i],o[j]]=[o[j],o[i]];
+  }
+  return {order:o,seeds:regularSeedLists(o)};
 }
 function regularTieName(meta){ return `${meta.group?meta.group+' ':''}${meta.place}위 결정전`; }
 function regularTieSeries(order,q,day){
