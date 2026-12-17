@@ -77,7 +77,7 @@ function hsoRoll(s){
     if(out.length)lines.push(out.map(c=>c.nm).join(' · ')+' 코치 은퇴');
     if(lines.length){
       hsfLog(lines.join(' / ')); hsDir().log.push({y:G.year,t:lines.join(' / ')});
-      mail(s.n,'새 학년 야구부 인사',lines.join('. ')+'. 내 학교 › 운영실에서 후임을 선발할 수 있습니다.',{kind:'경력'});
+      mail(s.n,'새 학년 야구부 인사',lines.join('. ')+'. 내 학교 › 운영실에서 후임을 선발할 수 있습니다.',{kind:'경력',acts:[{l:'운영실 열기',a:'hsoGo',v:'man'}]});
     }
   }
   return o;

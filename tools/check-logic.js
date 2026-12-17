@@ -43274,6 +43274,23 @@ T('[12-17 감독 보강 시장] 리그·외국인 시장에 조건을 채울 선
     mgrReqNeed=()=>({slot:'RP',v:0,rank:10}); const why2=mgrReqBlock('rp'); ok(!/채울 선수가 거의 없습니다/.test(why2),'후보가 있는데 시장 부족으로 막음: '+why2);
     mgrUnreal=()=>true; G.fa=null; const fm=G.fmarket; G.fmarket=[]; try{ const free=freeList().filter(rp).length; if(!free)ok(/채울 선수가 거의 없습니다/.test(mgrReqBlock('rp')),'다른 구단 핵심만 남았는데 조름'); } finally { G.fmarket=fm; }
   } finally { mgrReqNeed=nd; mgrUnreal=ui; } });
+T('[12-17 학교 로고] 학교 이름을 바꾸며 로고도 고르면 저장·불러오기 뒤에도 남고 배지가 새 로고로 그려진다, 다른 학교·구단 로고 검사 그대로, 본 난수 그대로',()=>{ fresh(); G.diff='normal'; const rng=__rngCalls();
+  const HS=AREA.flatMap(a=>a.hs), n=HS[0], m=HS[1], k0=JSON.stringify(Object.keys(G.schools||{}).sort());
+  const pre='const esc=x=>String(x??""),EMB={별:"<g id=star></g>"},BADGE_SCH={[m]:{s:"BUILTIN_S",l:"BUILTIN_L"}},kitSchoolBase=x=>({cap:"#112233",accent:"#445566"}),kitSchool=()=>null;';
+  const U=eval('(()=>{'+pre+__w1202Src('src/ui/assets/78a_club_badges.js',['schLogoOf','SCH_LOGO_C','schLogoTok','schLogoPal','schLogoCode','schLogoSrc','clubBadgeImage','schBadge'])+__w1202Src('src/ui/runtime/00_core.js',['logoShieldBody'])+__w1202Src('src/ui/assets/78c_uniform_kits.js',['kitColor'])+__w1202Src('src/ui/draft/33c_school_park.js',['schoolMonoLetters'])+'return {schBadge,schLogoSrc};})()');
+  const dec=s=>decodeURIComponent(String(s)); ok(U.schLogoSrc(n,40)===''&&!G.schLogo,'처음엔 기본 로고(필드 없음)');
+  const r1=edrSchName(n,'한빛고'), r2=edrSchLogo(n,{emb:'별',c1:'#AA0000',code:'한빛'}); ok(!r1.err&&!r2.err&&r2.n===1,'이름·로고 적용 '+JSON.stringify([r1,r2])); ok(!G.edited,'편집 표시 없음');
+  ok(edrSchLogo(n,{emb:'없는상징'}).err&&edrSchLogo(n,{c1:'red'}).err&&edrSchLogo(n,{code:'ABCD'}).err&&edrSchLogo(n,{img:'http://x/y.png'}).err&&edrSchLogo('없는학교',{emb:'별'}).err,'잘못된 값 거부');
+  ok(edrSchLogo(n,{emb:'별'}).n===0,'같은 값은 바뀐 값 없음');
+  G=JSON.parse(JSON.stringify(G)); const L=(G.schLogo||{})[n]; ok(schNm(n)==='한빛고'&&L&&L.emb==='별'&&L.c1==='#aa0000'&&L.code==='한빛','저장·불러오기 뒤에도 이름·로고 '+JSON.stringify(L));
+  const b1=dec(U.schBadge(n,40)); ok(b1.includes('club-identity')&&b1.includes('#aa0000')&&b1.includes('id=star')&&b1.includes('한빛'),'배지가 고른 로고 '+b1.slice(0,120));
+  ok(U.schLogoSrc(m,40)===''&&U.schBadge(m,24).includes('BUILTIN_S')&&!(m in G.schLogo),'다른 학교는 원래 배지');
+  edrSchLogo(n,{c1:'#00aa00'}); const b2=dec(U.schBadge(n,40)); ok(b2.includes('#00aa00')&&!b2.includes('#aa0000'),'색을 바꾸면 배지도 새로 그림');
+  const img='data:image/png;base64,AAAA'; edrSchLogo(n,{img}); ok(U.schBadge(n,40).includes(img),'올린 이미지가 배지'); edrSchLogo(n,{img:null}); ok(!U.schBadge(n,40).includes(img)&&!G.schLogo[n].img,'이미지 지우기');
+  const r3=edrSchLogo(n,null); ok(!r3.err&&r3.n===1&&!G.schLogo&&U.schLogoSrc(n,40)==='','원래 로고로: 필드 삭제');
+  ok(JSON.stringify(Object.keys(G.schools||{}).sort())===k0,'학교 키 그대로'); ok(!G.edited&&(G.editLog||[]).every(x=>x.k==='cosm'),'기록은 편집 표시 없음');
+  const u=G.user; ok(/영문/.test(setTeamLogo(u,{code:'한빛'})),'구단 로고 글자는 그대로 영문만'); ok(setTeamLogo(u,{code:'abc'})===''&&G.teams[u].logo.code==='ABC','구단 로고 저장 그대로'); setTeamLogo(u,null); ok(!G.teams[u].logo,'구단 기본 로고로');
+  ok(__rngCalls()===rng,'본 난수 그대로'); });
 T('[12-17 외국인 재계약] #1 일괄 확정이 막히면(다음 시즌 아시아쿼터 0명 + 연봉조정 중) 선수·계약 상태를 하나도 바꾸지 않고, 확인 창에 결별할 선수 이름을 먼저 보여 준다',()=>{ fresh();
   const U=G.user, sy=G.year+1, d0=G.day; for(const x of foreignOf(U).filter(x=>x.foreign==='아시아'))releaseForeign(x.id);
   const a=withRng(rngHash('t1217a'),()=>newForeign('아시아',{isP:false})); a.team=U; a.sal=ASIA_CAP; a.fy=G.year; a.rsy=0; delete a.opt; delete a.fCtY; delete a.fMulti; delete a.kept; a.newSal=a.sal;
@@ -43463,6 +43480,34 @@ T('[12-17 리그 성장 신인] 구단이 늘면 재학 학년도 그해 지명�
     ok(Math.abs((t1-b1)-(ta-ba))<=.011,'확장 시점 기준 차이가 튐 '+(ta-ba).toFixed(3)+' → '+(t1-b1).toFixed(3));
     const b2=lvBase(); ok(b2===b1,'다시 불러도 기준이 움직임 '+b1+' '+b2); console.log('    리그 수준 보정 10구단 '+d0.toFixed(2)+' · 16구단 '+draftLevelAdj().toFixed(2)); }
 });
+T('[12-17 연고 권역] 실제 기반 로스터의 키움(고양 자리)은 서울 연고, 기본 세계 고양 스톰은 그대로, 이주는 한 번만(난수 없음)',()=>{
+  fresh(); const rng0=__rngState(); const lbl0=G.teams.map(t=>terrLabel(t.id)), sh0=G.teams.map(t=>terrShare(t.id));
+  const go=G.teams[4]; ok(go.city==='고양'&&TEAM_DEF[4].city==='고양','준비: 4번 = 고양');
+  terrHomeSet(G); ok(!G.terrHome&&G.teams.every(t=>t.homeCity===undefined),'기본 세계: 필드·표시 없음');
+  ok(terrLabel(4)==='경기'&&teamArea(4)==='인천·경기'&&terrHasAt(4,'인천·경기','유신고')&&!terrHasAt(4,'서울','덕수고'),'고양 스톰은 경기 그대로 '+terrLabel(4));
+  go.disp='키움 히어로즈'; go.abbr='키움'; terrHomeSet(G); ok(go.homeCity===undefined&&!G.terrHome,'로스터 시작이 아닌 저장은 이름만 바꿔도 연고 그대로');
+  const j0=JSON.stringify(G);
+  G.rosterSet={y:G.year,title:'실제 기반',author:'',clubs:[]}; terrHomeSet(G);
+  ok(go.homeCity==='서울'&&G.terrHome===1&&G.teams.filter(t=>t.homeCity).length===1,'키움 -> 서울(다른 구단은 그대로)');
+  ok(teamArea(4)==='서울'&&terrLabel(4)===terrLabel(0)&&terrHasAt(4,'서울','덕수고')&&terrHasAt(4,'제주','제주고')&&!terrHasAt(4,'인천·경기','유신고'),'키움 연고 = 서울·제주 '+terrLabel(4));
+  ok(terrHasAt(3,'인천·경기','유신고')&&terrHasAt(3,'인천·경기','율곡고')&&terrLabel(3)==='경기','경기 학교는 수원 자리 구단 단독');
+  const sh=G.teams.map(t=>terrShare(t.id)); ok(Math.abs(sh[4]-sh[0])<1e-9&&Math.abs(sh[0]-sh[1])<1e-9&&sh[0]<sh0[0]&&sh[3]>sh0[3],'몫: 서울 3구단 같음, 서울 줄고 경기(수원) 늘어남 '+sh.map(x=>x.toFixed(2)).join(','));
+  const s=amHomeClub({n:'율곡고',area:'인천·경기'}); ok(s&&s.id===3,'경기 북부 학교 후원 = 수원 자리 구단');
+  const p=Object.values(G.players).find(q=>!q.foreign&&q.team!==4&&homeArea0(q)==='서울'); ok(!p||(homeTie(p,4)&&homeTie(p,4).k==='서울'),'고향 팀 연결도 서울');
+  ok(areaNet(4,'서울')>areaNet(4,'인천·경기')&&areaNet(4,'인천·경기')<areaNet(3,'인천·경기'),'정보망 연고 = 서울');
+  const j1=JSON.stringify(G); terrHomeSet(G); ok(JSON.stringify(G)===j1,'두 번 해도 같음');
+  go.patchIdentity={...(go.patchIdentity||{}),displayCity:'부산'}; terrHomeSet(G); ok(go.homeCity==='서울','정해진 뒤 표시 연고지를 바꿔도 연고는 그대로');
+  /* older roster save: no flag yet -> decided once on load (migrateDraft) */
+  G=JSON.parse(j0); worldReset(); G.rosterSet={y:G.year,clubs:[]}; migrateDraft(); ok(G.teams[4].homeCity==='서울'&&G.terrHome===1,'옛 로스터 저장 이주');
+  const h2=JSON.stringify(G.teams.map(t=>t.homeCity??null)); G.teams[4].patchIdentity={displayCity:'부산'}; migrateDraft(); ok(JSON.stringify(G.teams.map(t=>t.homeCity??null))===h2&&G.terrHome===1,'이주 멱등');
+  /* the file's 표시 연고지 decides when it is a known city; the slot city or unknown text keeps the slot */
+  G=JSON.parse(j0); worldReset(); G.rosterSet={y:G.year,clubs:[]}; G.teams[4].patchIdentity={displayCity:'고양'}; G.teams[2].patchIdentity={displayCity:'고척'}; G.teams[0].disp='키움 히어로즈'; G.teams[5].patchIdentity={displayCity:'별마루'};
+  terrHomeSet(G); ok(G.teams[4].homeCity===undefined&&G.teams[2].homeCity==='서울'&&G.teams[0].homeCity===undefined&&G.teams[5].homeCity===undefined,'표시 연고지 우선, 서울 자리 키움·모르는 도시는 그대로');
+  ok(__fnSrc1122('src/ui/players/72e_roster_mode.js','rsApplyCopy').includes('terrHomeSet(G)')&&(typeof A==='undefined'||!A.patchApplyUI||String(A.patchApplyUI).includes('terrHomeSet(G)')),'로스터 시작(파일·패치)에서 정함');
+  ok(terrCityNorm('서울특별시')==='서울'&&terrCityNorm('수원시')==='수원'&&terrCityNorm('')===null,'도시 이름 정리');
+  ok(__rngState()===rng0,'난수 없음');
+});
+T('[12-17 입부 바로가기] 1월 2일 입부 테스트 메일에 영입 화면 버튼이 붙는다. 주 난수 없음',()=>{ fresh(); schList(); resignGM(); const n=hsDirOpenings()[0]; ok(hsDirTake(n)==='','부임'); const Y=G.year, r0=__rngCalls(); G.day=dnum(Y,1,2); hsfDaily(dobj(G.day)); const m=G.mail.find(x=>x.subj.includes('입부 테스트')); ok(m&&(m.acts||[]).some(a=>a.a==='hsdGo'&&a.v==='rec'),'메일 버튼 '+JSON.stringify(m&&m.acts)); ok(__rngCalls()===r0,'주 난수'); });
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
