@@ -44548,6 +44548,36 @@ T('[12-17 리그 역사] 3. 내보내기→가져오기 왕복: 구단 연도 �
   G=structuredClone(w); worldReset(); withRng(84,()=>{ patchStartingStaff(); rosterSetApply(LH1217_BOOK(y,false)); });
   const plain=rosterSetWorkbook('연습','',y,{}); ok(!plain['구단 연도 성적']&&!plain.포스트시즌,'기록 없는 파일');
   const t=rosterSetTemplate(y); ok(t['구단 연도 성적'][0].join()===RS_YEAR_H.join()&&t.포스트시즌[0].join()===RS_PS_H.join()&&t.설명.some(x=>x[0]==='포스트시즌'),'빈 양식과 설명'); });
+/* ===== 12-17 player card QC (31c_profile_story, 39e_profile_tabs, 53b_hover_card, 39g_player_compare) ===== */
+globalThis.__cq1217=(ls)=>eval('(()=>{const matchMedia=()=>({matches:true});'+(ls?'const localStorage={getItem(){ throw new Error("blocked"); },setItem(){ throw new Error("blocked"); }};':'')+__w1202Src('src/ui/draft/55_fd_eval.js',['fdHideNow'])+__w1202Src('src/ui/components/24_cards.js',['hideOvr','leagueRatingsPublic','leagueCurrentReport'])+__w1202Src('src/ui/players/09_player_detail.js',['reportDerived','reportPlayerView','reportPitchProfile'])+__src1122('src/ui/components/53b_hover_card.js')+';return {hcardData,hcardFor,hcardPrefOn,hcardPrefCard,set:typeof hcardPrefSet==="function"?hcardPrefSet:null,HC_STAT};})()');
+T('[12-17 카드 QC] 1. 시즌 중 이적: 개인 수상은 그해 한 줄(마지막 구단)에만, 우승은 우승 구단 줄에만, 통산 수상은 한 번씩',()=>{ fresh();
+  const p=playersOf(G.user).find(q=>!q.isP&&!q.foreign&&!q.prospect), Y=G.year-1, [A,B]=G.teams.map(t=>t.id).filter(t=>t!==p.team).slice(0,2); ok(p&&A!=null&&B!=null,'준비');
+  delete p.prev; delete p.mil; p.hist=[Object.assign({},ZB,{y:Y,t:A,lvl:'1군',g:60,pa:220,ab:200,h:60}),Object.assign({},ZB,{y:Y,t:B,lvl:'1군',g:50,pa:180,ab:160,h:50})]; p.aw=[Y+' 골든글러브'];
+  const tot=eval('(pfStatCells,preStatTag,esc)=>{'+__p2m1203('src/ui/players/39e_profile_tabs.js','function pfTotFoot(')+';return pfTotFoot}')(()=>'<td></td>',()=>'',String);
+  for(const ch of [B,A]){ G.history=(G.history||[]).filter(h=>h.y!==Y); G.history.push({y:Y,champ:ch});
+    const R=pfHistRows(p), ra=R.find(r=>r.kbo&&r.y===Y&&r.t===A), rb=R.find(r=>r.kbo&&r.y===Y&&r.t===B); ok(ra&&rb,'두 구단 줄');
+    ok(rb.aw.filter(a=>a==='골든글러브').length===1&&!ra.aw.includes('골든글러브'),'개인 수상이 두 줄에 '+JSON.stringify([ra.aw,rb.aw]));
+    ok((ch===B?rb:ra).aw.includes('우승')&&!(ch===B?ra:rb).aw.includes('우승'),'우승이 우승하지 않은 구단 줄에도 '+tname(ch)+' '+JSON.stringify([ra.aw,rb.aw]));
+    ok(tot(p,R).includes('수상 2<'),'통산 수상 2가 아님 '+(/수상 \d+/.exec(tot(p,R))||[''])[0]); }
+  p.hist.push(Object.assign({},ZB,{y:Y,t:A,lvl:'퓨처스',g:5,pa:20,ab:18,h:4})); const R2=pfHistRows(p), RA=R2.filter(r=>r.kbo&&r.y===Y&&r.t===A);
+  ok(RA.length===2&&RA.filter(r=>r.aw.includes('우승')).length===1&&tot(p,R2).includes('수상 2<'),'A→B→A 우승 '+JSON.stringify(RA.map(r=>[r.lg,r.aw]))); });
+T('[12-17 카드 QC] 2. 투수→타자 전향 직후 같은 날에도 미니 프로필이 타자 카드로 바뀐다',()=>{ fresh(); const U=__cq1217(false);
+  const p=playersOf(G.user).find(q=>q.isP&&!q.foreign&&!q.prospect&&!q.tw&&cvHs(q)); ok(p,'준비'); const a=U.hcardFor(p.id); ok(a&&a.includes('구위')&&!a.includes('컨택'),'준비: 투수 카드');
+  cvDo(p,'B','gm'); ok(!p.isP,'준비: 타자 전향'); const b=U.hcardFor(p.id); ok(b&&b.includes('컨택')&&!b.includes('구위')&&!b.includes('스태미나'),'전향 뒤에도 투수 카드');
+  const c=U.hcardFor(p.id); ok(c===b&&U.HC_STAT.built===2,'같은 상태는 다시 만들지 않음 '+U.HC_STAT.built); });
+T('[12-17 카드 QC] 3. 1군 1경기 0이닝 2자책이어도 1군 줄을 보여 주고 평균자책은 -',()=>{ fresh(); const U=__cq1217(false);
+  const p=playersOf(G.user).find(q=>q.isP&&!q.foreign&&!q.prospect); ok(p,'준비'); const y=G.year;
+  p.hist=(p.hist||[]).filter(h=>h.y!==y); p.hist.push(Object.assign({},ZP,{y,t:p.team,lvl:'1군',g:1,outs:0,er:2,r:2,h:3,bb:1}),Object.assign({},ZP,{y,t:p.team,lvl:'퓨처스',g:4,outs:30,er:3,r:3,h:8,so:9,bb:2}));
+  const s=U.hcardData(p).seasons.find(x=>x.y===y); ok(s&&s.lvl==='1군','1군 기록이 숨음 '+JSON.stringify(s)); ok(s&&s.c[0]===1&&s.c[1]==='0'&&s.c[2]==='-','1군 줄 칸 '+JSON.stringify(s&&s.c)); });
+T('[12-17 카드 QC] 4. 1:1 비교: 표시값이 같으면(.300=.300, 2.00=2.00) 우위 없음, 다르면 그대로 판정',()=>{
+  const bar=eval('('+__w1202Src('src/ui/players/39g_player_compare.js',['pc2Bar'])+')'), f3=v=>v==null?'-':fmt3(v), f2=v=>v==null?'-':v.toFixed(2);
+  ok(bar('타율',30/100,300/1001,{fmt:f3}).win===0,'타율 .300 동률에 우위'); ok(bar('평균자책',2.004,1.996,{low:true,fmt:f2}).win===0,'평균자책 2.00 동률에 우위');
+  ok(bar('타율',.301,.300,{fmt:f3}).win===1&&bar('평균자책',2.10,2.00,{low:true,fmt:f2}).win===2&&bar('홈런',10,10).win===0&&bar('홈런',11,10).win===1,'다른 값 판정'); });
+T('[12-17 카드 QC] 5. 저장소가 막혀도 미니 프로필 끄기는 이 창에서 유지된다(체크박스·카드 모두 꺼짐)',()=>{ fresh(); const U=__cq1217(true); const p=playersOf(G.user)[0];
+  ok(U.hcardPrefOn()&&U.hcardFor(p.id),'준비: 켜짐'); ok(U.set&&U.set(false)===false,'저장 실패를 알리지 않음');
+  ok(!U.hcardPrefOn()&&!U.hcardPrefCard().includes(' checked')&&U.hcardFor(p.id)===null,'다시 그리면 체크박스가 켜짐');
+  ok(U.set(true)===false&&U.hcardPrefOn()&&U.hcardPrefCard().includes(' checked'),'다시 켜기');
+  ok(__p2m1203('src/ui/components/53b_hover_card.js',"document.addEventListener('change'").includes('hcardPrefSet('),'변경 처리가 같은 설정을 씀'); });
 T('[12-17 해외 구단 시트] 에디터에서 바꾼 해외 구단 이름·약칭·구장명이 해외 구단 교류·순위표·해외파 소속에 나오고, 겹치는 이름·약칭은 거부, 저장·불러오기 뒤에도 남는다, 편집 표시·본 난수 없음',()=>{ fresh(); G.diff='normal'; const rng=__rngCalls();
   const sap=OCL_BY.sap, [lg,ci]=sap.o, k=lg+':'+ci, n0=ovlNm(lg,ci), others=OCL.filter(c=>c.id!=='sap').map(c=>c.n);
   G.abroad=(G.abroad||[]).concat([{id:-917,name:'시험',lg,ci,club:n0,back:false,lines:[]}]);
