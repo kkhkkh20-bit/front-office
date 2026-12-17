@@ -27,8 +27,8 @@ function triLegal(S){ const U=G.user, P=id=>G.players[id], gmn=t=>`${tfull(team(
     if(p.ys)return {ok:false,msg:`${p.name}: 육성선수는 삼각 트레이드에 넣을 수 없습니다.`};
     if(p.joinY>G.year)return {ok:false,msg:`${p.name}: 입단 전 신인은 트레이드할 수 없습니다.`}; }
   { const m=tradeRecentMsg(ids)||sdLockMsg(ids)||faLockMsg(ids); if(m)return {ok:false,msg:m}; }
-  for(const l of S.legs){ const p=P(l.pid); /* our player: consent for that club (as ntcOut); their player: any NTC blocks (as ntcIn) */
-    if(p.team===U?ntcFor(p,l.to):hasNtc(p))return {ok:false,ntc:p.team===U?p.id:undefined,msg:p.team===U?`${p.name}은(는) 계약서에 트레이드 거부권이 있어 동의 없이 보낼 수 없습니다(${p.ntc}년까지). 선수에게 ${tshort(l.to)}행 동의를 구할 수 있습니다.`:`${tname(p.team)} ${p.name}은(는) 계약서에 트레이드 거부권이 있어 옮길 수 없습니다(${p.ntc}년까지).`}; }
+  for(const l of S.legs){ const p=P(l.pid); /* consent for the actual destination, as ntcOut/ntcIn (ntcFor: existing valid consent to l.to counts) */
+    if(ntcFor(p,l.to))return {ok:false,ntc:p.team===U?p.id:undefined,msg:p.team===U?`${p.name}은(는) 계약서에 트레이드 거부권이 있어 동의 없이 보낼 수 없습니다(${p.ntc}년까지). 선수에게 ${tshort(l.to)}행 동의를 구할 수 있습니다.`:`${tname(p.team)} ${p.name}은(는) 계약서에 트레이드 거부권이 있어 옮길 수 없습니다(${p.ntc}년까지).`}; }
   const side=triSides(S);
   if(!side[U].in.length&&!side[U].out.length)return {ok:false,msg:'우리 구단도 선수를 한 명 이상 보내거나 받아야 합니다.'}; /* no brokering of AI-only deals */
   for(const t of [S.a,S.b]){ if(!side[t].out.length)return {ok:false,msg:`${tshort(t)}도 선수를 한 명 이상 내줘야 삼각 트레이드가 됩니다.`}; if(!side[t].in.length&&!(S.cash[t]>0))return {ok:false,msg:`${tshort(t)}이(가) 받는 것이 없습니다. 선수나 현금을 보내 주세요.`}; }
@@ -41,8 +41,9 @@ function triLegal(S){ const U=G.user, P=id=>G.players[id], gmn=t=>`${tfull(team(
   }
   for(const t of [S.a,S.b]){ const cd=tradeCool(t,side[t].out,S.cash[t]); if(cd)return {ok:false,cool:true,msg:cd.cap?`${gmn(t)}: 올해 귀 구단과는 벌써 ${cd.n}번 거래했습니다. 내년에 다시 이야기합시다.`:`${gmn(t)}: 지난번 거래(${dsh(cd.d)}) 뒤 받은 선수들이 자리 잡는 걸 먼저 보겠습니다. ${dsh(cd.until)}부터 다시 이야기합시다.`};
     const ni=negInfo(t); if(!ni.left)return {ok:false,closed:true,msg:`${gmn(t)}: 이번 달은 더 시간을 내기 어렵습니다. ${ni.next}에 다시 연락 주십시오.`}; }
-  { const ab=S.legs.filter(l=>P(l.pid).team===S.b&&l.to===S.a).map(l=>l.pid), ba=S.legs.some(l=>P(l.pid).team===S.a&&l.to===S.b); /* the two AI clubs also deal with each other: same interval/yearly cap as any AI pair */
-    if((ab.length||ba)&&tradeCool(S.b,ab,0,null,S.a))return {ok:false,cool:true,msg:`${tshort(S.a)}와(과) ${tshort(S.b)}는 최근 서로 거래해 지금은 선수를 주고받을 수 없습니다.`}; }
+  { const ab=S.legs.filter(l=>P(l.pid).team===S.b&&l.to===S.a).map(l=>l.pid), ba=S.legs.filter(l=>P(l.pid).team===S.a&&l.to===S.b).map(l=>l.pid); /* the two AI clubs also deal with each other: same interval/yearly cap as any AI pair */
+    /* QC 12-17: fire-sale exception by the actual sending club, either direction, so the a/b pick order cannot change the verdict */
+    if((ab.length||ba.length)&&tradeCool(S.b,ab,0,null,S.a)&&tradeCool(S.a,ba,0,null,S.b))return {ok:false,cool:true,msg:`${tshort(S.a)}와(과) ${tshort(S.b)}는 최근 서로 거래해 지금은 선수를 주고받을 수 없습니다.`}; }
   return {ok:true,side}; }
 /* one AI club's verdict, with the same evalTrade as a two-club deal with us */
 function triClubVerdict(t,side,cash){ const T=team(t), gmn=`${tfull(T)} ${gmOf(t).name} 단장`, inn=side[t].in, out=side[t].out; const e=evalTrade(t,inn,out,cash,null,G.user);

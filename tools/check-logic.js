@@ -12637,7 +12637,7 @@ T('[소유자 11-23 삼각 트레이드] 우리·AI 두 구단이 한 번에 주
   const M=(G.moves||[]).slice(0,(G.moves||[]).length-mv0).filter(m=>m.t==='트레이드'); const ids=[x.p1,x.p2,x.q,x.r].map(p=>p.id); ok(M.length===4&&ids.every(id=>M.filter(m=>m.pid===id).length===1)&&new Set(M.map(m=>m.tr)).size===1,'선수마다 한 번씩 한 거래 번호로 이동하지 않음 '+M.length); ok(M.find(m=>m.pid===x.q.id).from===f.A&&M.find(m=>m.pid===x.q.id).to===f.B,'AI 사이 이동이 원소속→최종 구단이 아님');
   ok(ids.every(id=>G.players[id].trDay===G.day&&recentTr(G.players[id])),'옮긴 선수에 재트레이드 잠금이 없음'); ok(tradesBetween(f.U,f.B).length===1&&tradesBetween(f.U,f.A).length===1&&tradesBetween(f.A,f.B).length===1,'두 구단·AI 두 구단 사이 거래 간격 집계 누락'); ok(trClub(T0,x.p2.id)===f.B&&trClub(T0,x.p1.id)===f.A,'보낸 선수 행선지(성적 집계) 오류');
   ok(G.news&&JSON.stringify(G.news.slice(-3)).includes('삼각 트레이드')||JSON.stringify(G.log||[]).includes('삼각 트레이드')||JSON.stringify(G.wire||[]).includes('삼각 트레이드'),'소식·로그에 삼각 트레이드 표기 없음'); });
-T('[소유자 11-23 삼각 트레이드 거절] 한 구단이라도 거절하면 아무도 움직이지 않고 구단별 거절 이유를 돌려준다',()=>{ const f=triFx(); const top=tid=>domestic(tid).filter(f.el).sort((x,y)=>ovr(y)-ovr(x))[0]; const p=f.mine[f.mine.length-1], q=top(f.A), r=top(f.B); const spec={a:f.A,b:f.B,legs:[{pid:p.id,to:f.A},{pid:q.id,to:f.B},{pid:r.id,to:f.U}]};
+T('[소유자 11-23 삼각 트레이드 거절] 한 구단이라도 거절하면 아무도 움직이지 않고 구단별 거절 이유를 돌려준다',()=>{ const f=triFx(); /* setup 12-17: skip franchise players (tradeClubProtected blocks them before any club verdict) */ const top=tid=>domestic(tid).filter(p=>f.el(p)&&!tradeClubProtected(p)).sort((x,y)=>ovr(y)-ovr(x))[0]; const p=f.mine[f.mine.length-1], q=top(f.A), r=top(f.B); const spec={a:f.A,b:f.B,legs:[{pid:p.id,to:f.A},{pid:q.id,to:f.B},{pid:r.id,to:f.U}]};
   const snap=()=>JSON.stringify([p,q,r].map(x=>[x.team,x.trDay??null]))+'|'+G.trades.length+'|'+(G.moves||[]).length; const s0=snap(), c0=__rngCalls(); const e=triTradeEval(spec); ok(__rngCalls()===c0,'거절 판정이 본게임 난수를 씀'); ok(!e.ok&&[f.A,f.B].some(t=>e.clubs[t]&&!e.clubs[t].ok&&e.clubs[t].msg.length>5),'거절 구단과 이유가 없음 '+e.msg);
   const r2=triTradeExec(spec); ok(!r2.ok&&snap()===s0,'거절됐는데 선수·기록이 바뀜'); ok(r2.msg.includes('거절'),'거절 안내 문구 '+r2.msg); });
 T('[카페 11-27 삼각 트레이드 힌트] 두 상대 구단마다 지금 안의 반응(수락 가능·조금 모자람·많이 모자람·조건 문제)과 선수별 단계(우리 선수: 두 구단의 관심, 상대 선수: 원소속 태도·다른 구단 관심)를 일반 트레이드 힌트와 같은 평가로 보여 주고, 숫자 없이, 본게임 난수·저장 상태를 건드리지 않는다',()=>{ const f=triFx(); const x=triFind(f); ok(x,'준비: 두 구단이 모두 받는 안이 없음');
@@ -43263,6 +43263,35 @@ T('[12-17 투구 유형] 새 투수는 옆구리 투수가 줄고, 에디터·�
   ok(edtCols('P',p.team,'basic').some(([k])=>k==='dl')&&!edtCols('B',p.team,'basic').some(([k])=>k==='dl'),'[12-17 투구 유형] 표 에디터 기본 열(투수만)');
   ok(edtErr(p,'dl','사이드암')===''&&!!edtErr(p,'dl','옆구리'),'[12-17 투구 유형] 표 칸 검사');
 });
+/* QC 12-17 three-way trade: verdicts must not depend on which AI club is picked first; consent/club-change/approval fixes */
+const tri1217Ui=()=>eval('(()=>{ const UI={}, render=()=>{}, save=()=>{}, sfx=()=>{}, A={}, GUARD={}, tradeDoc=(tid,give,get,cash)=>({subj:"",lines:["보내는 선수: "+give.length,"현금 "+money(cash)+" 얹음"],warn:"상대가 받아들이면 바로 성사"});'+__src1122('src/ui/market/44b_tri_trade.js')+'; return {UI,A,GUARD}; })()');
+T('[12-17 삼각 트레이드] 두 상대 구단 사이 급매 예외는 실제로 보내는 구단 기준: 첫째·둘째 구단 순서를 바꿔도 같은 판정, 급매가 아니면 두 순서 모두 막힘',()=>{ const f=triFx(); const fs=f.low(f.A)[0], r=f.low(f.B)[0], p1=f.mine[0]; ok(fs&&r&&p1,'준비');
+  const so=seriesOppOf; seriesOppOf=()=>null; try{ G.lgTrades=[{y:G.year,d:G.day-3,a:f.A,b:f.B}];
+  const legs=[{pid:p1.id,to:f.A},{pid:fs.id,to:f.B},{pid:r.id,to:f.U}], ev=(a,b)=>triTradeEval({a,b,legs,cash:{}}), rc='최근 서로 거래';
+  { const x=ev(f.A,f.B), y=ev(f.B,f.A); ok(String(x.msg).includes(rc)&&String(y.msg).includes(rc),'준비: 급매가 아니면 두 순서 모두 최근 거래로 막혀야 함 '+x.msg+' / '+y.msg); }
+  fs.aiListed=true; fs.aiUrg=true; fs.aiLd=G.day; ok(tradeUrgent(f.A,fs),'준비: 급매');
+  const c0=__rngCalls(), x=ev(f.A,f.B), y=ev(f.B,f.A); ok(__rngCalls()===c0,'본게임 난수');
+  ok(!String(x.msg).includes(rc)&&!String(y.msg).includes(rc),'A의 급매 선수만 A→B로 가는데 순서에 따라 최근 거래로 막힘: '+x.msg+' / '+y.msg);
+  ok(x.ok===y.ok&&!!x.invalid===!!y.invalid&&[f.A,f.B].every(t=>!!(x.clubs[t]&&x.clubs[t].ok)===!!(y.clubs[t]&&y.clubs[t].ok)),'순서를 바꾸니 판정이 다름 '+x.msg+' / '+y.msg);
+  const legs2=legs.concat([{pid:f.low(f.B)[1].id,to:f.A}]), z=triTradeEval({a:f.A,b:f.B,legs:legs2,cash:{}}), w=triTradeEval({a:f.B,b:f.A,legs:legs2,cash:{}}); ok(String(z.msg).includes(rc)===String(w.msg).includes(rc),'양방향 이동에서 순서에 따라 판정이 다름');
+  } finally { seriesOppOf=so; } });
+T('[12-17 삼각 트레이드] 상대 구단 거부권 선수도 실제 행선지에 대한 유효한 동의가 있으면 막지 않는다(일반 트레이드와 같은 ntcFor), 다른 구단 동의·지난 동의는 막힘',()=>{ const f=triFx(); const x=triFind(f); ok(x,'준비: 성사 가능한 안 없음'); const q=x.r; q.ctT=q.team; q.ntc=G.year+2; delete q.ntcOk; ok(hasNtc(q),'준비: 거부권');
+  const ev=()=>triTradeEval(x.spec); { const e=ev(); ok(!e.ok&&e.invalid&&e.msg.includes('거부권'),'동의 없는 거부권 선수가 통과 '+e.msg); }
+  q.ntcOk={tid:f.U,until:G.day+14}; { const e=ev(); ok(!e.invalid&&!String(e.msg).includes('거부권'),'우리 구단행 유효 동의가 있는데 막힘 '+e.msg); const e2=triTradeEval({...x.spec,a:f.B,b:f.A}); ok(!e2.invalid,'순서를 바꿔도 통과해야 함 '+e2.msg); }
+  q.ntcOk={tid:f.A,until:G.day+14}; ok(ev().msg.includes('거부권'),'다른 구단행 동의로 통과');
+  q.ntcOk={tid:f.U,until:G.day-1}; ok(ev().msg.includes('거부권'),'지난 동의로 통과');
+  delete q.ntcOk; q.ntc=0; const a=x.q; a.ctT=a.team; a.ntc=G.year+2; a.ntcOk={tid:f.B,until:G.day+14}; ok(!ev().invalid,'A→B 이동 선수의 B행 동의가 무시됨 '+ev().msg); a.ntcOk={tid:f.U,until:G.day+14}; ok(ev().msg.includes('거부권'),'A→B 선수에 우리 구단행 동의로 통과'); });
+T('[12-17 삼각 트레이드] 구단을 바꾸면 빠진 구단이 낀 선수·현금만 지우고 남는 구단 사이 조건은 그대로 둔다',()=>{ const f=triFx(); const H=tri1217Ui(); const {UI,A}=H; const m=f.mine[0], a=f.low(f.A)[0], b=f.low(f.B)[0], c=f.low(f.C)[0];
+  UI.tri={a:f.A,b:f.B,legs:[{pid:m.id,to:f.A},{pid:a.id,to:f.U},{pid:b.id,to:f.U},{pid:f.mine[1].id,to:f.B}],cash:{[f.A]:300,[f.B]:500},side:'u',seg:'bat',msg:''};
+  A.triB(f.C); let T=UI.tri; ok(T.b===f.C&&T.legs.length===2&&T.legs.some(l=>l.pid===m.id&&l.to===f.A)&&T.legs.some(l=>l.pid===a.id&&l.to===f.U),'둘째 구단을 바꾸니 남는 조건이 지워짐 '+JSON.stringify(T.legs)); ok(T.cash[f.A]===300&&!T.cash[f.B],'현금 '+JSON.stringify(T.cash));
+  T.legs.push({pid:c.id,to:f.U}); T.cash[f.C]=100; A.triA(f.B); T=UI.tri; ok(T.a===f.B&&T.b===f.C&&T.legs.length===1&&T.legs[0].pid===c.id&&T.cash[f.C]===100&&!T.cash[f.A],'첫째 구단을 바꾸니 '+JSON.stringify(T));
+  A.triA(f.C); T=UI.tri; ok(T.a===f.C&&T.b==null&&T.legs.length===1&&T.legs[0].pid===c.id&&T.cash[f.C]===100&&!T.cash[f.B],'둘째와 같은 구단을 첫째로 고르면 남는 구단(우리·C) 조건만 '+JSON.stringify(T)); });
+T('[12-17 삼각 트레이드] 최종 결재에 구단별 현금(구단 약칭 + 금액)이 한 줄 나온다',()=>{ const f=triFx(); const x=triFind(f); ok(x,'준비'); const H=tri1217Ui(); const {UI,GUARD}=H;
+  const doc=cash=>{ UI.tri={a:f.A,b:f.B,legs:x.spec.legs,cash}; return GUARD.triGo(); };
+  const d1=doc({[f.A]:300,[f.B]:500}), d2=doc({[f.A]:500,[f.B]:300}), want=tshort(f.A)+' '+money(300)+' · '+tshort(f.B)+' '+money(500);
+  const i=d1.lines.findIndex(l=>l&&l.startsWith('선수 이동')); ok(i>=0&&String(d1.lines[i+1]).includes(want),'구단별 현금 줄 '+JSON.stringify(d1.lines.slice(0,3)));
+  ok(JSON.stringify(d1.lines)!==JSON.stringify(d2.lines),'현금을 서로 바꿔도 결재가 같음');
+  const d3=doc({[f.A]:300}); ok(d3.lines.some(l=>l==='구단별 현금: '+tshort(f.A)+' '+money(300)),'한 구단만 줄 때 '+JSON.stringify(d3.lines.slice(0,3))); ok(!doc({}).lines.some(l=>l&&l.includes('구단별 현금')),'현금 없을 때 빈 줄'); });
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
