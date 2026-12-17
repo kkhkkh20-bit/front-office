@@ -183,7 +183,7 @@ homeTasks(){UI.homePanel='work';UI.homePage=0;UI.homeFocus={view:'work',index:0}
   nsPick(v){ UI.stadMsg=newStadPick(v); save(); render(); },
   nsDrop(){ UI.stadMsg=newStadDrop(); save(); render(); },
   retireGM(){ retireGM(); save(); render(); },
-  dhy(v){ UI.dhy=+v; render(); },
+  dhy(v){ UI.dhy=+v; render(); }, dhMode(v){ UI.dhMode=v==='club'?'club':'me'; render(); }, /* 12-18 draft card: 내 지명 / 지금 구단 */
   dealOpen(v){ UI.dealOpen=+v; render(); },
   stadPrice(v){ stadOf(G.user).price=+v; save(); render(); },
   buildBudgetMove(v){ buildBudgetRequest(v); },

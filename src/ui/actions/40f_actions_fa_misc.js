@@ -228,7 +228,7 @@ Object.assign(A,{
     const to={title:false,slot:curSlot(),g:G,rev:SLOT_REV,j:prepG()}; saveConfirm({subj:'코드로 불러올까요?',lines:[`지금 슬롯 ${to.slot} · ${dstr(G.day)}`],warn:`가져온 저장이 지금 슬롯 ${to.slot}에 덮어씁니다. 남기려면 취소한 뒤 슬롯 ⋯ › 파일로 내보내기를 먼저 하세요.`,ok:'덮어쓰고 불러오기'},()=>importText(t,to)); },
 });
 
-Object.assign(A,{ psy(v){ UI.psy=+v; render(); } }); /* 리그 역사 > 포스트시즌 기록 연도 */
+Object.assign(A,{ psy(v){ UI.psy=+v; render(); }, ybY(v){ if(v===''||v==null)return; UI.ybY=+v; render(); } }); /* 리그 역사 > 포스트시즌 기록 연도, 리그 연감 연도 */
 
 /* 능력치 설명 펼치기(선수 상세 i) */
 Object.assign(A,{attrHelp(){ UI.attrHelpOpen=!UI.attrHelpOpen; render(); try{ if(UI.sheet!=null)renderSheet(); }catch(e){} }});

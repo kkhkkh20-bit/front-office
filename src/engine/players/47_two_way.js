@@ -67,6 +67,14 @@ function twView(p){ const T=p.tw; if(!T.hist)T.hist=[]; if(!T.v)T.v={}; const O=
     set(t,k,v){ if(k==='hist'){ T.hist=v; return true; } if(Object.prototype.hasOwnProperty.call(O,k))return true; if(TW_VK[k]){ T.v[k]=v; return true; } t[k]=v; return true; },
     deleteProperty(t,k){ if(TW_VK[k]){ delete T.v[k]; return true; } if(k==='hist'||Object.prototype.hasOwnProperty.call(O,k))return true; delete t[k]; return true; } }); }
 function twReg(p){ const L=G.twIds=G.twIds||[]; if(!L.includes(p.id))L.push(p.id); }
+/* cafe 12-17 (78원, 이도류 복귀): a player abroad is out of G.players (ovsLeave -> dropP), so twDaily drops his id from G.twIds; twDHCands reads only G.twIds,
+   so a returning 이도류 kept his label (p.tw.m) but never batted again. twKeep = the rule twDaily uses to keep scanning; twBack re-registers at the return
+   (35_abroad abroadYear); twIdsFix (load, migrateDraft) re-registers players dropped that way in old saves. p.tw itself (path, ratings) is never changed.
+   Same for every club, no RNG, idempotent. */
+const twKeep=p=>!!p&&!!p.tw&&!p.retired&&!(p.tw.m==='one'&&p.age>27&&twOvr2(p)<32&&!(p.tw.hist||[]).length);
+function twBack(p){ if(twKeep(p))twReg(p); }
+function twIdsFix(){ if(!G||!G.players)return 0; const S=new Set(G.twIds||[]); let n=0;
+  for(const id in G.players){ const p=G.players[id]; if(!p||!p.tw||S.has(p.id)||!twKeep(p))continue; twReg(p); S.add(p.id); n++; } return n; }
 
 /* ---- amateur generation (makeDraftClass, after start only) ---- */
 function twGenClass(cls){ if(!twOn())return 0; let n=0;
@@ -94,7 +102,7 @@ function twSwap(p){ const T=p.tw; const r=p.r, pot=p.pot, pb=p.potB; p.r=T.r; p.
   const V=T.v||{}; T.v={l10:p.l10,use:p.use,gl:p.gl,sf:p.sf}; if(p.pexp)T.v.pexp=p.pexp; p.l10=V.l10||[]; if(V.use)p.use=V.use; else delete p.use; if(V.gl)p.gl=V.gl; else delete p.gl; if(V.sf)p.sf=V.sf; else delete p.sf; if(V.pexp)p.pexp=V.pexp; else delete p.pexp;
   /* review 13 (12-02): fielding experience (pexp) travels with its role instead of being dropped (#50: CF 99 -> 0 after batter -> pitcher -> batter); a missing incoming form (sf) is cleared, not shared (#49) */
   for(const k of ['devQ','declP'])if(p[k]&&Object.keys(p[k].D||p[k]).some(x=>p.r[x]==null))delete p[k];
-  if(p.trnF&&p.r[p.trnF]==null)delete p.trnF; delete p.gcar; if(p.gy)p.gy.o=Math.floor(ovr(p)*100+1e-6)/100; }
+  trnRoleFix(p); /* devplan QC 12-17: focus order and this season's focus gains belong to the old role */ delete p.gcar; if(p.gy)p.gy.o=Math.floor(ovr(p)*100+1e-6)/100; }
 function twApply(p,c,by){ const T=p.tw; if(!T||!TW_CL[c])return false; if((c==='B'&&p.isP)||(c!=='B'&&!p.isP))twSwap(p);
   const first=!T.ch; if(first)twStat(G.year)[c]++; if(first&&!T.cv)twWantCost(p,c); /* owner 12-16: the player's wish (47c_convert) */ T.m=c==='two'?'two':'one'; T.ch={y:first?G.year:T.ch.y,d:G.day,c,by}; if(!first)T.sw=G.year; delete T.ask;
   story(p,`${G.year} ${first?'프로 입단 진로':'진로 변경'}: ${TW_CL[c]}${c==='two'?'(투타 겸업)':''}`); return true; }
@@ -135,7 +143,7 @@ function twDaily(){ if(!twOn()||!G.twIds||!G.twIds.length)return; const jan10=G.
     if(T.m==='am'){ if(p.team!=null&&!p.prospect){ if(p.team===G.user&&!G.unemp)twAsk(p); else twApply(p,twAiPick(p),'ai'); } continue; } /* owner 12-16: AI clubs follow the player's wish unless the gap is large */
     if(T.m==='pend'){ if(p.team!==G.user||G.unemp)twPick(id,twAiPick(p),true); else if(T.ask&&G.day>T.ask.exp)twPick(id,T.ask.want||twWant(p),true); continue; }
     if(jan10&&p.team!=null&&p.team!==G.user&&twCanSwitch(p)&&!T.cv&&!(p.cvT&&p.cvT.y===G.year)){ const c=twRule(p); if(c!=='two'&&c!==twCur(p))cvSuggest(p,c,'ai'); } /* the club suggests, the player decides (cvWill), like ours */
-    if(T.m==='one'&&p.age>27&&twOvr2(p)<32&&!(T.hist||[]).length)G.twIds=G.twIds.filter(x=>x!==id); /* long one-way: stop scanning (data kept) */ } }
+    if(!p.retired&&!twKeep(p))G.twIds=G.twIds.filter(x=>x!==id); /* long one-way: stop scanning (data kept) */ } }
 
 /* ---- growth (04_growth develop, before the potential tidy) ---- */
 function twDevelop(p,r0,T,age,svc){ const W=p.tw; if(!W||W.m==='am')return; const two=W.m==='two';

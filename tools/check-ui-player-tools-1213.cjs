@@ -228,7 +228,7 @@ async function main(){
       await go('player:'+type);
       const select=q('#sheet .pf-focus');
       const old=await q('#sheet .pf-attribute-row .pf-score').allTextContents();
-      const choice=type==='bat'?'slug':'start';
+      const choice=type==='bat'?'DH':'SP'; /* old->new 12-17: archetype list (slug/start) became the position/role list */
       await select.selectOption(choice);await settle(360);
       const expect=type==='bat'?'홈런 파워':'스태미나';
       check((await q('#sheet .pf-attributes .ui-metric.dom').allTextContents()).some(t=>t.includes(expect)),type+' key ability');
@@ -239,7 +239,7 @@ async function main(){
         check(!posIssues.length,posIssues.join(', '));
       }
       await capture('roles-'+type);
-      await select.selectOption('');await settle(320);
+      await select.selectOption('off');await settle(320); /* old->new 12-17: '' (no focus) became '강조 끄기' (off); the default is the player's own position */
       check(!await q('#sheet .pf-attributes .dom').count(),type+' focus clear');
     }
     for(const tab of ['def','off','pit']){

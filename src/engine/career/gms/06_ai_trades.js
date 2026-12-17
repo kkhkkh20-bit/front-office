@@ -227,19 +227,30 @@ function aiBuilderSell(){ const per=period(), o=dobj(G.day); const win=per==='se
     for(const a of A){ if(fdStrengthen({buyers:[a],sellers:[B],per:1,wantF:.4})){ n++; break; } } }
   return n; }
 function aiStanceBuy(){ const per=period(), o=dobj(G.day); const win=per==='season'?G.day>=KD(6,15)&&G.day<=tradeDL():(per==='off'||per==='pre')&&o.m===1; if(!win)return 0;
-  const key=G.year+(per==='season'?'s':'w'); if(G.aiBuyK===key)return 0; if((G.lgTrades||[]).filter(t=>t.y===G.year).length>=18)return 0; G.aiBuyK=key;
+  const key=G.year+(per==='season'?'s':'w'); if(G.aiBuyK===key)return 0; if((G.lgTrades||[]).filter(t=>t.y===G.year).length>=18)return 0;
+  /* 12-17 (cafe: every winter buy landed on the first market day of January, 1월 3일): in the winter each buyer acts in its own January week
+     (hash of club and year, weeks 1-4; the buyer list is fixed on the first call) and the payroll pass in its own week. Same buyers, prices and checks;
+     the summer window and world build are unchanged. G.aiBuyW holds the winter's progress until every turn has run. */
+  const spread=per!=='season'&&!WORLD_BUILD, wk=spread?Math.min(3,Math.floor((o.d-1)/7)):0, turn=id=>rngHash('stanceBuyW',G.year,id)%4;
+  const S=spread?(G.aiBuyW&&G.aiBuyW.k===key?G.aiBuyW:(G.aiBuyW={k:key,done:[],bought:[]})):null; if(!spread)G.aiBuyK=key;
   const cap=capOf(sponSeason()); const TR={}; for(const t of G.teams)TR[t.id]=teamRating(t.id); const mean=avg(Object.values(TR)); /* 평준화(사용자 11-12): 이미 리그 평균보다 크게 센 구단(+1.0 이상)은 베테랑을 더 사 오지 않는다. 강팀이 해마다 더 강해져 승률 .700 시즌이 나오던 것 */
   /* 올인·벼랑 끝 구단(86b_dynasty)은 상한을 넘겨서라도 산다(대가는 세금·빚). 독주 구단은 여기서 더 사 오지 않는다 */
   const sy=sponSeason(), L=domLead(), hot=t=>t.allIn===sy||despOf(t)>=.5||aiTitleShot(t), wn=t=>aiWinLv(t)===2&&!(L&&L.tid===t.id); /* owner 11-26: a club in its title window (86_ai_plan) buys like it means it, still under the cap unless all-in */
-  for(const t of G.teams)aiPayrollPrepare(t);
-  const B=G.teams.filter(t=>t.id!==ME()&&t.mode!=='rebuild'&&(t.cash||0)>(hot(t)?-5000:-3000)&&capPay(t.id)<cap*(hot(t)?aiCapCeil(t)-.02:wn(t)?.98:.96)&&TR[t.id]<mean+(hot(t)&&!(L&&L.tid===t.id)?1.6:wn(t)?1.4:1)).sort((a,b)=>(hot(a)?0:1)-(hot(b)?0:1)||(wn(a)?0:1)-(wn(b)?0:1)||(stanceOf(a)==='win'?0:1)-(stanceOf(b)==='win'?0:1)||capPay(a.id)-capPay(b.id)).slice(0,3);
-  const bought=new Set();
+  if(!S||!S.B)for(const t of G.teams)aiPayrollPrepare(t); /* once per window, as before (spread winter: on its first call) */
+  let B=G.teams.filter(t=>t.id!==ME()&&t.mode!=='rebuild'&&(t.cash||0)>(hot(t)?-5000:-3000)&&capPay(t.id)<cap*(hot(t)?aiCapCeil(t)-.02:wn(t)?.98:.96)&&TR[t.id]<mean+(hot(t)&&!(L&&L.tid===t.id)?1.6:wn(t)?1.4:1)).sort((a,b)=>(hot(a)?0:1)-(hot(b)?0:1)||(wn(a)?0:1)-(wn(b)?0:1)||(stanceOf(a)==='win'?0:1)-(stanceOf(b)==='win'?0:1)||capPay(a.id)-capPay(b.id)).slice(0,3);
+  if(S){ if(!S.B)S.B=B.map(t=>t.id); B=S.B.map(id=>team(id)).filter(t=>t&&!S.done.includes(t.id)&&turn(t.id)<=wk); }
+  const bought=new Set(S?S.bought:[]);
   let n=0;
   for(const b of B){
     const count=fdStrengthen({buyers:[b],per:hot(b)||wn(b)?2:1,wantF:.45})||0;
     n+=count;
-    if(count)bought.add(b.id);
+    if(count){ bought.add(b.id); if(S)S.bought.push(b.id); }
+    if(S)S.done.push(b.id);
   }
+  const payTurn=!S||(!S.pDone&&wk>=rngHash('stanceBuyP',G.year)%4);
+  if(S&&payTurn)S.pDone=1;
+  if(S&&S.pDone&&S.done.length>=S.B.length){ G.aiBuyK=key; delete G.aiBuyW; }
+  if(!payTurn)return n;
   // There may be no rebuilding seller at all. Give clubs with unused money
   // another look at the whole market, using the usual eligibility and vetoes.
   const buyers=[];

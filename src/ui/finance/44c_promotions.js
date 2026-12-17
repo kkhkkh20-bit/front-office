@@ -26,7 +26,10 @@ function promoBox(d){ if(G.unemp||!G.sea||G.sea.y!==G.year)return ''; const book
 function promoCard(){ if(G.unemp||!G.sea||!G.cal)return ''; const P=promoOf(G.user); if(!P)return ''; const used=promoUsed(G.user);
   const bk=Object.keys(P.bk).map(Number).filter(d=>!P.bk[d].done).sort((x,y)=>x-y);
   const row=(d,k,txt,btn)=>`<div class="promo-r"><span class="promo-d">${dmd(d)} ${WD[dobj(d).w]}</span><b>${esc(PROMO_EV[k].l)}</b><span class="small muted">${txt}</span>${btn||''}</div>`;
-  const bkH=bk.map(d=>{ const e=promoEst(G.user,d,P.bk[d].k,P.bk[d].a,P.bk[d].gk); return row(d,P.bk[d].k,`${e?tshort(e.a)+'전 · '+promoEstLine(e):''}`,`<button class="btn small" data-a="promoCancel" data-v="${d}">취소</button>`); }).join('');
+  const bkH=bk.map(d=>{ const B=P.bk[d], cx=`<button class="btn small" data-a="promoCancel" data-v="${d}">취소</button>`;
+    if(B.sus){ const to=(G.suspG||[]).find(x=>x.id===B.sus.id)?.to; return row(d,B.k,`${tshort(B.a)}전 서스펜디드 · ${to!=null?dmd(to)+' ':''}재개 경기 뒤 개최 · 비용 ${money(PROMO_EV[B.k].c*ecoIdx())}`,cx); }
+    const w=promoKeepWhy(G.user,B.k); if(w)return row(d,B.k,`취소 예정 · 비용 0 · ${esc(w)}`,cx);
+    const e=promoEst(G.user,d,B.k,B.a,B.gk); return row(d,B.k,`${e?tshort(e.a)+'전 · '+promoEstLine(e):''}`,cx); }).join('');
   const lgH=P.log.slice().reverse().slice(0,6).map(L=>row(L.d,L.k,`${tshort(L.a)}전 · +${promoN(L.xa)}명 · ${promoSign(L.net)}`,promoTip(promoReport(L)))).join('');
   const net=P.xtk+P.inc-P.cost; const left=PROMO_MAX-used;
   const per=period(), can=(per==='season'||per==='pre')&&G.day<G.cal.end;

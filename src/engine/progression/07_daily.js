@@ -331,7 +331,7 @@ function* playDayGames(day){ if(!G.cal.sched[day]&&!(G.makeup||[]).length&&!((G.
     const SU=match.susp||null, dropSusp=()=>{ if(SU)G.suspG=(G.suspG||[]).filter(x=>x!==SU); };
     if(doneDay[key]){ removeRetry(); dropSusp(); continue; }
     const kind=specialKind(day,h,a), rgi={dh:match.doubleheader?gi:0,mk:match.from??null}; RAIN_GI={day,h,a,i:gi,dh:rgi.dh>0}; if((h===G.user||a===G.user)&&!(SPOIL_SNAP&&SPOIL_SNAP.day===day&&SPOIL_SNAP.y===G.year))try{ spoilSnapTake(day,[h,a]); }catch(e){} /* 같은 날 두 경기: 관전하는 첫 경기 직전 사본을 지킨다(검수 11-09zzc #14) */
-    const later=e=>{ if(seasonForcedDue(match)){ seasonForcedResult(day,h,a,e); doneDay[key]='played'; removeRetry(); return; } const retry={...(match.retry||{}),tries:(match.retry?.tries||0)+1,y:G.year,h,a,d:day,rid:match.retry?.rid??(G.retrySeq=(G.retrySeq||0)+1),sourceDay:match.retry?.sourceDay??day,sourceOrdinal:match.retry?.sourceOrdinal??gi}; if(rgi.mk!=null)retry.rmk=rgi.mk; removeRetry(); G.makeup.push(retry); doneDay[key]='later'; if(G.cal.end0==null)G.cal.end0=G.cal.end; if(day>=G.cal.end)G.cal.end=day+1; /* 마지막 날 미처리 경기를 남긴 채 시즌을 닫지 않는다. */ try{ const target=rainGames(day+1).find(x=>x.retry===retry); if(typeof gamePlansInsert==='function')gamePlansInsert(day+1,h,a,target?.ordinal??1,retry); gamePlansMove(day,day+1,h,a,{...match,sourcePairN:matches.filter(x=>x.h===h&&x.a===a).length,targetOrdinal:target?.ordinal??1,reason:'경기 재처리 순연'}); }catch(x){ console.error(x); } try{ console.error('경기 처리 실패, 다음 경기일로 미룸',dmd(day),h,a,e); }catch(x){} };
+    const later=e=>{ if(seasonForcedDue(match)){ seasonForcedResult(day,h,a,e); doneDay[key]='played'; removeRetry(); return; } const retry={...(match.retry||{}),tries:(match.retry?.tries||0)+1,y:G.year,h,a,d:day,rid:match.retry?.rid??(G.retrySeq=(G.retrySeq||0)+1),sourceDay:match.retry?.sourceDay??day,sourceOrdinal:match.retry?.sourceOrdinal??gi}; if(rgi.mk!=null)retry.rmk=rgi.mk; removeRetry(); G.makeup.push(retry); doneDay[key]='later'; if(G.cal.end0==null)G.cal.end0=G.cal.end; if(day>=G.cal.end)G.cal.end=day+1; /* 마지막 날 미처리 경기를 남긴 채 시즌을 닫지 않는다. */ try{ const target=rainGames(day+1).find(x=>x.retry===retry); if(typeof gamePlansInsert==='function')gamePlansInsert(day+1,h,a,target?.ordinal??1,retry); gamePlansMove(day,day+1,h,a,{...match,sourcePairN:matches.filter(x=>x.h===h&&x.a===a).length,targetOrdinal:target?.ordinal??1,reason:e==='하루 두 경기 한도'?'하루 두 경기 한도로 순연':e==='야수 9명 미만'?'건강한 야수 부족으로 순연':'경기 처리 오류로 재처리 순연'}); }catch(x){ console.error(x); } try{ console.error('경기 처리 실패, 다음 경기일로 미룸',dmd(day),h,a,e); }catch(x){} };
     if(match.overflow&&!SU){ later('하루 두 경기 한도'); continue; }
     const short=()=>[h,a].some(t=>t!==G.user&&actOf(t).filter(p=>!p.isP&&healthy(p)).length<9); /* AI 구단 건강한 야수 9명 미만이면 2군에서 채우고, 그래도 안 되면 미룬다(검수 11-09zn) */
     if(!SU&&short()){ for(const t of [h,a])if(t!==G.user)try{ entryManage(t,false,true); }catch(e){} if(short())emgRescue(h,a,day); /* editor-safe 12-13: league emergency registration (07e) before postponing */ if(short()){ later('야수 9명 미만'); continue; } }
@@ -339,12 +339,12 @@ function* playDayGames(day){ if(!G.cal.sched[day]&&!(G.makeup||[]).length&&!((G.
     if(!SU&&!(WORLD_BUILD>0)&&thin()){ for(const t of [h,a])if(t!==G.user&&pen1(t))try{ entryManage(t,false,true); }catch(e){} if(thin())emgRescue(h,a,day); }
     const HP=SU?null:incHaltPlan(day,h,a), GO=SU?{resume:SU.snap}:HP?{halt:HP}:undefined; /* 93b_incidents: rain halt plan (hash, no main R) */
     let g; try{ g=simGame(day,h,a,false,GO); }catch(e){ if(SU){ console.error('서스펜디드 재개 실패, 다음 날 다시',dmd(day),h,a,e); suspRetry(SU,day); continue; } try{ for(const t of [h,a])entryManage(t,false); g=simGame(day,h,a,false,GO); }catch(e2){ let e3=e2; if(emgRescue(h,a,day))try{ g=simGame(day,h,a,false,GO); e3=null; }catch(x){ e3=x; } if(e3){ simFailNote(day,h,a,e3); later(e3); continue; } } } /* editor-safe 12-13: emergency registration, then the cause is kept (07e simFailNote) */
-    if(g&&g.susp){ try{ suspPark(day,h,a,g); }catch(e){ console.error(e); } doneDay[key]='susp'; removeRetry(); try{ cheerGame(day,h); }catch(e){} try{ fanPlansGame(h,day,a); }catch(e){} let st0=null; try{ st0=stadGame(day,h,a); }catch(e){} try{ promoGame(day,h,a,st0); }catch(e){} continue; } /* fans came that day: gate, cheer squad and promotion stay on the stoppage day */ /* 한 경기 오류로 같은 날 다른 경기·날짜만 반영되고 이 경기가 사라지지 않게: 등록을 다시 맞춰 한 번 더, 그래도 안 되면 다음 경기일에 치른다(검수 11-08) */
+    if(g&&g.susp){ let SE=null; try{ SE=suspPark(day,h,a,g); }catch(e){ console.error(e); } doneDay[key]='susp'; removeRetry(); try{ cheerGame(day,h); }catch(e){} try{ fanPlansGame(h,day,a); }catch(e){} let st0=null, pe0=null; try{ pe0=promoPre(day,h,a); }catch(e){} try{ st0=stadGame(day,h,a); }catch(e){} try{ promoGame(day,h,a,st0,{e:pe0,susp:SE||{id:null,to:null}}); }catch(e){} continue; } /* QC 12-17 #1: post-game events wait for the resumed game */ /* fans came that day: gate, cheer squad and promotion stay on the stoppage day */ /* 한 경기 오류로 같은 날 다른 경기·날짜만 반영되고 이 경기가 사라지지 않게: 등록을 다시 맞춰 한 번 더, 그래도 안 되면 다음 경기일에 치른다(검수 11-08) */
     { const r=G.sea.rec, n=t=>r[t].w+r[t].l+(r[t].t||0), n0=n(h), n1=n(a), l0=(G.sea.tl?.[h]||[]).length, l1=(G.sea.tl?.[a]||[]).length; let back; try{ back=boxSnap(g); applyGame(day,h,a,g,false); }catch(e){ const committed=n(h)===n0+1&&n(a)===n1+1&&(G.sea.tl?.[h]||[]).length===l0+1&&(G.sea.tl?.[a]||[]).length===l1+1; if(!committed){ back?.(); if(SU){ suspRetry(SU,day); continue; } later(e); continue; } console.error(e); } } /* 양쪽 승패와 경기 로그까지 완료한 뒤 생긴 부가 오류는 완료 경기를 보존한다. 부분 반영은 모두 되돌린다. */
     doneDay[key]='played'; removeRetry(); dropSusp(); try{ kpaGameLoad(day,g); }catch(e){ console.error(e); } try{ incGameEv(day,h,a,g); incCalled(day,h,a,g); }catch(e){ console.error(e); } const played=G.cal.playedDh=G.cal.playedDh||{}, today=played[day]=played[day]||{}; today[gk]=(today[gk]||0)+1;
     if(rgi.dh)(dhRes[gk]=dhRes[gk]||[]).push([g.score.h,g.score.a]);
     if(h!==G.user&&a!==G.user)try{ others.push({h,a,lh:(g.line&&g.line.h||[]).slice(),la:(g.line&&g.line.a||[]).slice()}); }catch(e){}
-    try{ gtAdd(gameMin(g)); }catch(e){} try{ rivalAfterGame(day,h,a,g,false); }catch(e){ console.error(e); } let st=null; if(!SU){ try{ cheerGame(day,h); }catch(e){} try{ fanPlansGame(h,day,a); }catch(e){} /* 실제로 열린 홈경기마다 응원단 무대(관중 계산 전, 검수 11-09zza) */ try{ st=stadGame(day,h,a); }catch(e){} try{ promoGame(day,h,a,st); }catch(e){} } /* a resumed suspended game had its crowd on the stoppage day */ /* 프로모션 데이 결과·원정 스타 효과(38_promotions) */
+    try{ gtAdd(gameMin(g)); }catch(e){} try{ rivalAfterGame(day,h,a,g,false); }catch(e){ console.error(e); } let st=null; if(!SU){ try{ cheerGame(day,h); }catch(e){} try{ fanPlansGame(h,day,a); }catch(e){} /* 실제로 열린 홈경기마다 응원단 무대(관중 계산 전, 검수 11-09zza) */ let pe=null; try{ pe=promoPre(day,h,a); }catch(e){} /* QC 12-17 #2: event effect from the state attendance uses */ try{ st=stadGame(day,h,a); }catch(e){} try{ promoGame(day,h,a,st,{e:pe}); }catch(e){} } else { try{ promoResume(day,h,a,SU); }catch(e){} } /* a resumed suspended game had its crowd on the stoppage day */ /* 프로모션 데이 결과·원정 스타 효과(38_promotions) */
     if(h===G.user||a===G.user)try{ if(userRec){ keepGame(userRec); ulog(userRec); try{ prAfterGame(userRec); }catch(e){} try{ campPitchHit(userRec); }catch(e){} try{ gmAttendResult(userRec); }catch(e){} } /* 더블헤더 첫 경기도 캠프 구종 활약 검사(검수 11-09zt) */ /* 직관 예약이 앞 경기 상대면 그 경기로(검수 11-09zo) */ /* 미룬 경기와 같은 날: 앞 경기도 기록 */ userRec=gameRecord(day,h,a,g,kind); if(SU)userRec.susp={d0:SU.d0,inn:SU.inn}; if(g.halt)userRec.halt=g.halt; if(rgi.dh)userRec.dh=rgi.dh; if(rgi.mk!=null)userRec.rmk=rgi.mk; try{ gmTenTick(); }catch(e){} if(st){ userRec.att=st.att; userRec.so=st.so; userRec.cap=st.cap; } /* 경기 당시 좌석 수(뒤에 공사로 좌석이 바뀌어도 지난 점유율 그대로, 검수 11-09zzd) */ milestones(g,h===G.user?'h':'a'); }catch(e){ console.error(e); } /* 우리 경기 기록 오류도 같은 날 남은 경기를 막지 않는다(검수 11-09zn) */ try{ kbnGame(day,h,a,g); }catch(e){ console.error(e); } /* 리그 뉴스: 모든 구단 같은 규칙(95_kbo_news) */
   }
   RAIN_GI=null; try{ rainDhWire(day,dhRes); }catch(e){}
@@ -363,7 +363,7 @@ function milestones(g,me){
   for(const [id,x] of s.box){ const p=G.players[id]; if(!p)continue;
     if(!p.isP&&x.hr>=3){ note('기록',`${p.name}이(가) 한 경기 홈런 ${x.hr}개를 쳤습니다.`,id); if(G.S_me===s.tid||s.tid===G.user)news('선수',`${p.name}, 한 경기 ${x.hr}홈런 폭발`,`${p.name}이(가) 한 경기에 홈런 ${x.hr}개를 몰아쳤습니다.`,1,{ref:id}); }
     if(p.isP&&x.so>=12)note('기록',`${p.name}이(가) 탈삼진 ${x.so}개를 잡았습니다.`,id);
-    if(p.isP&&id===s.sp?.id&&x.outs>=27&&x.h===0&&g.score[me==='h'?'a':'h']===0&&sum([...g.S[me==='h'?'a':'h'].box.values()].map(b=>b.h||0))===0&&[...s.box].filter(([pid,b])=>pid!==id&&G.players[pid]?.isP&&((b.outs||0)+(b.bf||0)+(b.h||0))>0).length===0){ /* 노히트노런: 혼자 끝까지 던지고(완투) 팀이 안타·실점을 하나도 내주지 않아야. 연장에 구원이 안타를 맞으면 아님(검수 11-08) */ stop('기록',`${p.name}이(가) 노히트노런을 달성했습니다.`,id); if(s.tid===G.user)news('선수',`${p.name} 노히트노런 대기록`,`${p.name}이(가) 9이닝 동안 안타를 하나도 내주지 않았습니다.`,4,{ref:id,fanW:2}); } }
+    if(p.isP&&id===s.sp?.id&&x.outs>=27&&x.h===0&&g.score[me==='h'?'a':'h']===0&&sum((s.pitchers||[...s.box.keys()].filter(pid=>G.players[pid]?.isP)).map(pid=>s.box.get(pid)?.h||0))===0&&[...s.box].filter(([pid,b])=>pid!==id&&G.players[pid]?.isP&&((b.outs||0)+(b.bf||0)+(b.h||0))>0).length===0){ /* 노히트노런: 혼자 끝까지 던지고(완투) 팀이 안타·실점을 하나도 내주지 않아야. 연장에 구원이 안타를 맞으면 아님(검수 11-08). 우리 투수가 내준 안타만 센다: 우리 타자의 안타는 무관(game-qc 12-17 #1) */ stop('기록',`${p.name}이(가) 노히트노런을 달성했습니다.`,id); if(s.tid===G.user)news('선수',`${p.name} 노히트노런 대기록`,`${p.name}이(가) 9이닝 동안 안타를 하나도 내주지 않았습니다.`,4,{ref:id,fanW:2}); } }
 }
 function futuresWeek(){
   if(period()!=='season')return; const FLX=typeof flLive==='function'&&flLive()&&!G.flHist; /* 새 게임 과거 시즌 기록 만들기(G.flHist)는 빠른 주간 기록 그대로 */
@@ -418,8 +418,22 @@ function seasonStandingsOrder(rows,heads,losses,runs,prev=[],prepare){ const pct
     const gr=x=>{ let r=0; for(const id of ids)if(id!==x.tid)r+=(runs[x.tid]||[])[id]||0; return r; }; /* KBO: 상대 경기 다득점(맞대결에서 낸 점수, 검수 11-08) */
     out.push(...grp.sort((a,b)=>(gp(b)-gp(a))||(gr(b)-gr(a))||(pr(a.tid)-pr(b.tid))||(a.tid-b.tid))); i=j; }
   return out; }
-function standingsNow(){
-  const r=G.sea.rec, heads=[], losses=[], runs=[];
+/* Pools ranked among their own clubs (QC 12-17): with two leagues each league (a league's tiebreak never reads the other league's clubs), else the calendar's postseasonGroups. Single league: none */
+function standingsPools(){ if(typeof lg2Split==='function'&&lg2Split())return [0,1].map(i=>({teams:lg2Teams(i).map(t=>t.id)})); return WORLD_BUILD?[]:G.cal?.postseasonGroups||[]; }
+/* Re-sort each pool's clubs by their own pool order in the slots they already hold in the overall order (the combined table keeps each league's own order) */
+function standingsGrouped(ordered,heads,losses,runs,prev,prepare,pools){
+  for(const group of pools||[]){
+    const teams=new Set(group.teams);
+    const inGroup=ordered.filter(o=>teams.has(o.tid));
+    const sorted=seasonStandingsOrder(inGroup,heads,losses,runs,prev,prepare);
+    let i=0;
+    for(let j=0;j<ordered.length;j++)if(teams.has(ordered[j].tid))ordered[j]=sorted[i++];
+  }
+  return ordered;
+}
+/* Official standings order of rows {tid,w,l,t} from this season's game logs */
+function standingsSort(rows,pools){
+  const heads=[], losses=[], runs=[];
   // Only tied clubs need their game logs. Reuse the same rows for group standings.
   function headToHead(tid){
     if(heads[tid])return;
@@ -431,16 +445,12 @@ function standingsNow(){
       scored[opp]=(scored[opp]||0)+(x[1]||0);
     }
   }
-  const rows=seaTeams().map(t=>({tid:t.id,w:r[t.id].w,l:r[t.id].l,t:r[t.id].t||0}));
-  const prev=G.last?.order||[], ordered=seasonStandingsOrder(rows,heads,losses,runs,prev,headToHead);
-  if(!WORLD_BUILD)for(const group of G.cal?.postseasonGroups||[]){
-    const teams=new Set(group.teams);
-    const inGroup=ordered.filter(o=>teams.has(o.tid));
-    const sorted=seasonStandingsOrder(inGroup,heads,losses,runs,prev,headToHead);
-    let i=0;
-    for(let j=0;j<ordered.length;j++)if(teams.has(ordered[j].tid))ordered[j]=sorted[i++];
-  }
-  return ordered;
+  const prev=G.last?.order||[];
+  return standingsGrouped(seasonStandingsOrder(rows,heads,losses,runs,prev,headToHead),heads,losses,runs,prev,headToHead,pools);
+}
+function standingsNow(){
+  const r=G.sea.rec;
+  return standingsSort(seaTeams().map(t=>({tid:t.id,w:r[t.id].w,l:r[t.id].l,t:r[t.id].t||0})),standingsPools());
 } /* 실제 순위와 진출 확률이 같은 동률 규칙을 쓴다(검수 11-18 #552). 11월 신생 구단은 다음 시즌부터(검수 11-17 #161) */
 const pctEq=(a,b)=>Math.abs(a.w/Math.max(1,a.w+a.l)-b.w/Math.max(1,b.w+b.l))<1e-12;
 

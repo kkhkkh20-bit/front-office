@@ -229,7 +229,7 @@ function slotClubName(g){
   const j=g.unemp&&g.ovgm?.job;
   if(g.unemp&&g.hsDir?.n&&!j)return g.hsDir.n+' 야구부'; /* 12-16 HS director (HS start or after leaving a club) */
   if(!j||!ovgmValid(j.lg,j.c))return g.unemp?.k==='overseas'?'자유 계약 단장':'';
-  return g.rsIntl?.clubs?.[j.lg]?.[j.c]||OVL_C[j.lg][j.c].slice(0,2).join(' ');
+  return ovlNmOf(g,j.lg,j.c);
 }
 function slotInfoOf(g){ const t=(g.teams||[]).find(x=>x.id===g.user); return {tid:g.user,name:slotClubName(g)||(t?`${tfull(t)}`:''),date:Number.isFinite(g.day)?dstr(g.day):'',day:g.day,y:g.year,at:Date.now(),...(g.wid?{wid:g.wid}:{})}; }
 /* 다른 탭과 겹쳐 저장하지 못한 진행을 버리기 전 한 번 묻는다(불러오기와 같은 방식). 같은 것을 다시 누르면 true(검수 11-09zr #5: 새 게임 준비만 열어도 진행이 사라짐) */

@@ -28,7 +28,8 @@ function pc2Card(p,rp,side){
       <div class="pc2-confidence">${scoutSaved(rp)?'이적 당시 · ':''}평가 확신도 ${esc(rp.conf||'-')}</div>
     </div></section>`;
 }
-function pc2Bar(l,a,b,o={}){ const fa=o.fmt||(v=>v==null?'-':String(v)), lo=o.low, has=a!=null&&b!=null, win=!has||a===b?0:(lo?a<b:a>b)?1:2, mx=o.max??Math.max(1,Math.abs(a||0),Math.abs(b||0)), w=v=>v==null?0:Math.max(2,Math.min(100,Math.abs(v)/mx*100));
+/* card QC 12-17: the winner is judged at the shown precision (.300 vs .300 is a tie even if 30/100 and 300/1001 differ) */
+function pc2Bar(l,a,b,o={}){ const fa=o.fmt||(v=>v==null?'-':String(v)), lo=o.low, has=a!=null&&b!=null, win=!has||a===b||fa(a)===fa(b)?0:(lo?a<b:a>b)?1:2, mx=o.max??Math.max(1,Math.abs(a||0),Math.abs(b||0)), w=v=>v==null?0:Math.max(2,Math.min(100,Math.abs(v)/mx*100));
   return {win,html:`<div class="pc2-r"><span class="pc2-v a${win===1?' w':''}">${fa(a)}</span>${o.bar?`<span class="pc2-b a"><i style="width:${w(a)}%"></i></span>`:'<span></span>'}<span class="pc2-l">${l}</span>${o.bar?`<span class="pc2-b b"><i style="width:${w(b)}%"></i></span>`:'<span></span>'}<span class="pc2-v b${win===2?' w':''}">${fa(b)}</span></div>`}; }
 function pc2Radar(axes){ if(axes.length<3)return ''; const N=axes.length, R=88, cx=120, cy=112;
   const unit=dv20()?v=>(v-20)/60:v=>v/100;

@@ -10,10 +10,19 @@
 - [UI](UI-FRAME.md) [pins](UI-QA-1214.md) [draft](UI-NOTICE-1213.md) [colours](HANDOFF.md#colours-1214) [chart](HANDOFF.md#radar-1215) [icon](HANDOFF.md#icon) [traits](HANDOFF.md#traits).
 - [Pitch](pitch-audit-1214.md)
 
+## hover-card-1217
+
+- 53b_hover_card: PC name hover card (player-screen report). Test `12-17 미니 프로필`.
+
 ## work
 
 - [Hub](roster-hub-1213.md) [Stats](HANDOFF.md#roster-inputs) [Roster & traits](roster-studio-1214.md).
 - [Careers](perf-1214.md) [Speed](speed-1214.md) [Savant / 감독실](HANDOFF.md#savant-1214).
+
+
+## nt-qc-1217 deployed
+
+- 84 ntReport/ntGamesLeft/ntNoShow, ntSquad fill, 84b ntTiredSp, 76 ntRosSig. Test `12-17 대표팀 QC`.
 
 ## m3d-1217-ready
 
@@ -107,6 +116,13 @@
 
 - 10b terrHomeSet: roster-file starts store t.homeCity once (표시 연고지 known city, else 키움/히어로즈/넥센 on non-서울 slot -> 서울); teamArea/terr map/13p school partner read clubHomeCity. Old roster saves via migrateDraft (G.terrHome). Shares unchanged (owner call). Test `12-17 연고 권역`.
 
+## talent-growth-1217
+
+- Level ref 30/club, Jan 1 class top-up, elite ×clubs. Test `12-17 리그 성장 신인`.
 ## coach-qol-1217 deployed
 
 - coachAbBox(c,to) .role-hi=cRoleUseKeys(to); coachStudyFields(c,all); 'str' gain in c.strUp; 호주 close already 11/10. Tests `12-17 코치 연수`/`호주리그`.
+
+## study-qc-1217 deployed
+
+- Owner QC: staff off = no coach course/fee (user+AI); coachDuty() shared on-duty test (training, study, 2군 delegation waits while fm away/pending); study preview/result via coachStudyShownAfter/coachStudyResultText (cap note only if h.capped); AI review first offseason day Nov 2-Dec 15 (S.ctAiY, late tickets T.hr hashed); fall league prorated by sisFlDays. Test `12-17 연수 QC`.

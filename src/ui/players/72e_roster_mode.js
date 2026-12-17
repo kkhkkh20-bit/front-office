@@ -83,6 +83,7 @@ function rsApplyCopy(data,w){
       if(patch.imageErrors)errors.push(...patch.imageErrors);
     }
     const r=sheets?rosterSetApply(sheets,data.images||null):{clubs:[],players:0,removed:0,stats:0,errors:[],notes:[],set:{}};
+    try{ rsFaLockMark(); G.rsFaLk=1; }catch(e){ console.error(e); } /* 12-17: this winter's FA moves in the file get the in-game FA trade lock (22i), sheets and .fopatch alike */
     const photo=data.photos?rsPhotosOnly(data.photos):data.photoReport?{...data.photoReport,ambiguous:[...data.photoReport.ambiguous],unknown:[...data.photoReport.unknown],dupes:[...data.photoReport.dupes]}:null;
     if(photo&&data.staffPhotos&&data.staffPhotos.length)rsStaffPhotos(data.staffPhotos,photo);
     if(photo&&photo.errors)errors.push(...photo.errors);
@@ -231,7 +232,7 @@ function rsPhotoView(r){
     ${r.staff.length?`<details><summary>스태프 사진 ${r.staff.length}장(아직 쓰지 않음)</summary>${li(r.staff)}</details>`:''}</div>`;
 }
 function rsSteps(cur){ return `<ol class="fdsteps">${['로스터 파일','확인','구단 선택'].map((l,i)=>`<li class="${i+1<cur?'done':i+1===cur?'on':''}"><b>${i+1}</b><span>${l}</span></li>`).join('')}</ol>`; }
-function rsCanStart(p){ return !!(p.aliasN||p.abroadN||p.abroadStats||p.twoWay||p.players||p.clubs.length||p.title||p.ids||(p.photo&&(p.photo.linked||p.photo.logos||p.photo.staffLinked))); }
+function rsCanStart(p){ return !!(p.aliasN||p.ovLogoN||p.abroadN||p.abroadStats||p.twoWay||p.players||p.clubs.length||p.title||p.ids||(p.photo&&(p.photo.linked||p.photo.logos||p.photo.staffLinked))); }
 function rsLaunch(p){
   if(UI.rs?.localRequest)rsCancelLocal(UI.rs);
   if(!UI.rsStart)UI.rsStart={original:UI.world,originalJ:UI.worldJ};
