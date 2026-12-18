@@ -72,6 +72,10 @@
 - [진통제 출전일을 실제 복귀로 잘못 세던 의무실 집계 수정](https://github.com/kkhkkh20-bit/front-office/commit/d008dd3553073bd071c872a3263c938f03b2ce17)
 - [자동 관심 등록 중 직접 해제한 유망주가 다시 등록되는 오류 수정](https://github.com/kkhkkh20-bit/front-office/commit/abb6fb06d53f90bf93f3806af57195e099f14bba)
 - [이전 저장의 드래프트 보드가 가득 차면 자동 등록이 직접 고른 선수를 밀어내는 오류 수정](https://github.com/kkhkkh20-bit/front-office/commit/abb6fb06d53f90bf93f3806af57195e099f14bba)
+- [단장 이직 시 전 구단 쇼케이스 신청·참가비 승계 방지](https://github.com/kkhkkh20-bit/front-office/commit/2f0840426bfcb6d8d6277bfa2d1f4b473f90d042)
+- [쇼케이스 초청 후 계약·명단 이탈 선수 측정 제외 및 전원 이탈 시 취소](https://github.com/kkhkkh20-bit/front-office/commit/2f0840426bfcb6d8d6277bfa2d1f4b473f90d042)
+- [조건부 자동 지명 인원에 계약 선수 포함 오류 수정](https://github.com/kkhkkh20-bit/front-office/commit/2f0840426bfcb6d8d6277bfa2d1f4b473f90d042)
+- [맞교환 수락 전 소유권이 바뀐 지명권 거래 차단](https://github.com/kkhkkh20-bit/front-office/commit/2f0840426bfcb6d8d6277bfa2d1f4b473f90d042)
 
 ## 선수단·인사·계약
 
@@ -531,3 +535,4 @@
 - [투수 이적·재영입 시 훈련 방향·부상 배수·보직 요청 초기화와 누적 성장 유지 검사](https://github.com/kkhkkh20-bit/front-office/commit/6760dee9bf788ddcab25a464e61f01a046eed9d4)
 - [이적·재영입 기용 지시와 동일 구단 재계약 보존 7건 검사](https://github.com/kkhkkh20-bit/front-office/commit/ac02f6190cfbd69c94292c0df41c9964c6cfca76)
 - [이적 시 감독 관찰·기용 건의·플레잉코치 종료와 재계약 보존 5건 검사](https://github.com/kkhkkh20-bit/front-office/commit/fc874bc54b882db96ae78caaec22a5d04d1f6f50)
+- [쇼케이스 참가비·측정 자격·자동 지명 인원·맞교환 소유권 5건 검사](https://github.com/kkhkkh20-bit/front-office/commit/2f0840426bfcb6d8d6277bfa2d1f4b473f90d042)
