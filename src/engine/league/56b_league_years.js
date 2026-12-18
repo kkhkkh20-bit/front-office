@@ -36,8 +36,8 @@ function leagueYears(){
   for(const [id,ys] of Object.entries(RS&&RS.titles||{}))for(const y of ys||[])crown(+y,+id,'',hk.get(+id+'|'+(+y))||'ks','file');
   for(const ev of (RS&&RS.heritage&&RS.heritage.events)||[])if(ev&&ev.kind)crown(ev.y,ev.tid,ev.club||'',ev.kind,'file');
   const lore=[];
-  for(const t of G.teams||[]){ if(!t||typeof finClubEra==='function'&&finClubEra(t.id))continue; let L=null; try{ L=clubLoreFor(t.id); }catch(_){ L=null; } if(!L)continue;
-    for(const x of L.titles||[])if(x&&x.y<pe){ if(x.der)crown(x.y,t.id,'',x.kind,L.custom?'file':'lore'); else lore.push([x.y,t.id,x.kind]); } }
+  for(const t of G.teams||[]){ if(!t)continue; let L=null; try{ L=clubLoreFor(t.id); }catch(_){ L=null; } if(!L)continue;
+    for(const x of L.titles||[])if(x&&x.y<pe&&!(typeof finClubEra==='function'&&finClubEra(t.id,x.y))){ if(x.der)crown(x.y,t.id,'',x.kind,L.custom?'file':'lore'); else lore.push([x.y,t.id,x.kind]); } }
   /* per-year sheets of the roster file */
   /* one row per club and year: saves imported before the 12-18 check may hold the same club twice in a year (the first row wins) */
   const once=new Set();

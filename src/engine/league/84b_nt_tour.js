@@ -139,6 +139,21 @@ function ntRef(T,x){ if(typeof x==='string')return x; const [t,a,b]=x; if(t==='W
   if(t==='S'){ if(T.games.some(g=>g.st==='G'&&g.g===a&&!g.done))return null; const s=ntStand(T,T.grp[a],'G'); return s[b-1]?s[b-1].c:null; }
   if(t==='SR'){ if(T.games.some(g=>g.st==='SR'&&!g.done))return null; const L=[...new Set(T.games.filter(g=>g.st==='SR').flatMap(g=>[g.hc,g.ac]))]; const s=ntStand(T,L,'SR'); return s[a-1]?s[a-1].c:null; } return null; }
 
+/* Unresolved tournament slots only keep a country eligible when it can still occupy one of their sources. */
+function ntCanRef(T,x,code,path=new Set()){
+  if(typeof x==='string')return x===code;
+  if(!Array.isArray(x))return true; /* old records may not store both bracket references */
+  let known=null; try{ known=ntRef(T,x); }catch(_){}
+  if(known!=null)return known===code;
+  const [k,a]=x, id=x.join(':'); if(path.has(id))return true;
+  const next=new Set(path); next.add(id);
+  if(k==='S')return !Array.isArray(T.grp?.[a])||T.grp[a].includes(code);
+  const possible=g=>ntCanRef(T,g.hc??g.h,code,next)||ntCanRef(T,g.ac??g.a,code,next);
+  if(k==='W'||k==='L'){ const g=T.games?.[a]; return !g||(!g.skip&&possible(g)); }
+  if(k==='SR'){ const Gs=(T.games||[]).filter(g=>g.st==='SR'&&!g.skip); return !Gs.length||Gs.some(possible); }
+  return true;
+}
+
 /* ===== 경기 ===== */
 let NT_TMP=[];
 function ntTmpP(src,o){ const p=newPlayer({isP:!!o.isP,pos:o.isP?'P':(o.pos||'1B'),age:o.age||27,base:o.base||50,foreign:'용병'}); p.team=null; p.flTemp=1; p.ntTmp=1; p.name=o.name||p.name; if(o.r){ const K=o.isP?NT_RK.P:NT_RK.B; K.forEach((k,j)=>{ if(o.r[j]!=null)p.r[k]=clamp(o.r[j]-(o.pen||0)*(k==='vit'?0:1),20,80); }); }
@@ -199,7 +214,7 @@ const ntTbP=(T,g)=>{ const sv=c=>c==='KR'?ntKRef():ntKRef()+(NTN[c].off||0)-(T.p
    무사 2루(앞 타자가 주자)에서 이긴 쪽이 1점: 주자 득점(비자책), 다음 타자 희생플라이 타점. 이긴 쪽 마지막 투수 승, 진 쪽 마지막 투수 패. 난수는 예전과 같은 한 번 */
 function ntTieBreak(T,g,r){ const hw=R()<ntTbP(T,g); const wk=hw?'h':'a', lk=hw?'a':'h'; const W=r.S[wk], L=r.S[lk];
   const bx=(s,id,z)=>{ if(!s.box.has(id))s.box.set(id,z()); return s.box.get(id); }; const n=W.order.length||1, run=W.order[((W.idx||0)-1+n*9)%n], bat=W.order[(W.idx||0)%n];
-  if(run)bx(W,run.id,bz).r++; if(bat){ const b=bx(W,bat.id,bz); b.pa++; b.rbi++; } else if(run)bx(W,run.id,bz).rbi++;
+  if(run)bx(W,run.id,bz).r++; if(bat){ const b=bx(W,bat.id,bz); b.pa++; b.rbi++; b.sf=(b.sf||0)+1; } else if(run)bx(W,run.id,bz).rbi++;
   /* 이긴 쪽 투수는 상대 공격 3아웃. 진 쪽 투수: 끝내기(홈 승)면 희생플라이 1아웃, 원정 승이면 3아웃 */
   const wp=bx(W,W.cur.id,pz), lp=bx(L,L.cur.id,pz); lp.r=(lp.r||0)+1; wp.outs+=3; wp.pc+=12; wp.bf+=3; if(hw){ lp.outs+=1; lp.pc+=6; lp.bf+=1; } else { lp.outs+=3; lp.pc+=14; lp.bf+=4; }
   r.line.a.push(hw?0:1); r.line.h.push(hw?1:0); if(r.hits){ r.hits.a.push(0); r.hits.h.push(0); } r.score[wk]++; r.inn=(r.inn||0)+1;
@@ -246,8 +261,8 @@ function ntTourFinish(T){ if(T.done)return; T.done=true; try{ potIntlUp(T); }cat
 const NT_BK=['g','pa','ab','h','d','tr','hr','r','rbi','bb','so','sb','hbp','sf'], NT_PK=['g','gs','outs','h','er','bb','so','hr','w','l','sv'];
 function ntCrAdd(c,S){ if(!S)return; const P=!!S.P, o=P?(c.p||(c.p={})):(c.b||(c.b={})); for(const k of (P?NT_PK:NT_BK))if(typeof S[k]==='number')o[k]=(o[k]||0)+S[k]; }
 function ntCareerAdd(T){ if(T.cr)return 0; T.cr=1; const tag=`${T.y} ${NT_EV[T.k].n} ${T.res}`; let n=0;
-  for(const key of Object.keys(T.st)){ if(!/^\d+$/.test(key))continue; try{ const p=G.players[+key]; if(!p)continue; const S=T.st[key], c=p.ntcr||(p.ntcr={ev:[]}); if(!Array.isArray(c.ev))c.ev=[];
-      ntCrAdd(c,S); if(S.x&&typeof S.x==='object')ntCrAdd(c,S.x); c.ev.push(tag); n++; }catch(err){ (G.flErr=(G.flErr||[]).slice(-9)).push('ntCr:'+key+':'+String(err&&err.message).slice(0,60)); } }
+  for(const key of Object.keys(T.st)){ if(!/^\d+$/.test(key))continue; try{ let p=G.players[+key]; const a=!p&&(G.abroad||[]).find(r=>r.id===+key&&!r.foreign&&!r.back&&!r.cand&&r.pj); if(a){ p=JSON.parse(a.pj); ntAbroadCareerRestore(a,p); } if(!p)continue; const S=T.st[key], c=p.ntcr||(p.ntcr={ev:[]}); if(!Array.isArray(c.ev))c.ev=[];
+      ntCrAdd(c,S); if(S.x&&typeof S.x==='object')ntCrAdd(c,S.x); c.ev.push(tag); if(a){ a.ntcr=JSON.parse(JSON.stringify(c)); a.pj=ovsPj(p); } n++; }catch(err){ (G.flErr=(G.flErr||[]).slice(-9)).push('ntCr:'+key+':'+String(err&&err.message).slice(0,60)); } }
   return n+ntAbroadCareerAdd(T); }
 /* 해외파도 같은 개인 대표 통산을 쌓는다. 원본 보관본과 별도 사본에 함께 남겨 복귀 때 이어받는다. */
 function ntAbroadCareerRestore(a,p){if(!a?.ntcr||!p)return p;const ev=a.ntcr.ev||[];if(!p.ntcr||(p.ntcr.ev||[]).every(e=>ev.includes(e)))p.ntcr=JSON.parse(JSON.stringify(a.ntcr));return p;}
