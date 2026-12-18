@@ -194,7 +194,7 @@ function faRzPitch(){ if(!faRzOn()||G.unemp||G.user==null)return; const F=G.fa, 
   const p=C[0]; if(!p)return; Z.pt.push(p.id); const ag=agentOf(p); faRzLog(p.id,'에이전트가 먼저 영입을 권함');
   mail(`${ag.name} 에이전트`,`${p.name} 영입을 제안드립니다`,`${ag.firm} ${ag.name}입니다. ${p.name}(${posLabel(p)}, ${p.age}세)이 단장님 구단과 잘 맞는다고 봅니다. 지금 요구는 ${p.ask.years}년 연 ${money(p.ask.annual)}입니다. 관심이 있으시면 먼저 말씀해 주십시오.`,{kind:'FA',ref:p.id,acts:[{l:'관심 등록',a:'faInt',v:p.id},{l:'협상실 열기',a:'faOpen',v:p.id}]}); }); }
 /* ---- user actions (UI: 관심 등록 / 제시 / 조건 올리기 / 포기; 조건 추가 opens the negotiation window) ---- */
-function faRzInt(id){ const F=G.fa, p=G.players[id]; if(!F||F.closed||!p||p.team!=null||G.unemp)return '이미 계약했거나 협상할 수 없는 선수입니다.'; const Z=faRzS(), I=Z.it[id]=Z.it[id]||{}; const SL=G.shortlist=G.shortlist||[];
+function faRzInt(id){ const F=G.fa, p=G.players[id]; if(!F||F.closed||!p||p.team!=null||G.unemp||!p.ask||!(F.pool||[]).includes(p.id))return '이미 계약했거나 협상할 수 없는 선수입니다.'; const Z=faRzS(), I=Z.it[id]=Z.it[id]||{}; const SL=G.shortlist=G.shortlist||[];
   if(I[G.user]&&!faOfferLive(id)){ delete I[G.user]; const i=SL.indexOf(id); if(i>=0)SL.splice(i,1); faRzLog(id,'우리 구단: 관심 철회'); return `${p.name}에 대한 관심을 거둬들였습니다.`; }
   I[G.user]={d:G.day,u:1}; if(!SL.includes(id))SL.push(id); faRzLog(id,'우리 구단: 관심 등록'); const ag=agNeg(p), n=Object.keys(I).length-1;
   return `${ag.self?p.name:`${ag.name} 에이전트`}: 관심 감사합니다. 지금 요구는 ${p.ask.years}년 연 ${money(p.ask.annual)}입니다.${n?` 다른 구단 ${n}곳도 관심을 보이고 있습니다.`:''} 다른 구단이 제시하면 바로 알려 드리겠습니다.`; }
@@ -210,8 +210,11 @@ function faRzAct(id,k){ const p=G.players[id]; if(!p||!G.fa||G.fa.closed||p.team
   const Z=faRzS(), I=Z.it[id]=Z.it[id]||{}; if(!I[G.user])I[G.user]={d:G.day,u:1}; faRzLog(id,`우리 구단 ${k==='open'?'첫 제시':'조건 올림'}: ${o.years}년 연 ${money(o.annual)}${cur&&cur.rej?' (선수 거절)':''}`); return r; }
 /* why the panel's 제시 / 조건 올리기 cannot go through right now ('' = it can): same gate as faRzAct. No RNG, no state change */
 function faRzBlock(id){ const p=G.players[id], F=G.fa; if(!p||!F||F.closed||p.team!=null||G.unemp)return {open:'',raise:''}; const one=o=>o?faUserBlock(p,o):''; return {open:one(faRzOpenO(p)),raise:one(faRzRaiseO(id))}; }
-function faRzQuit(id){ const p=G.players[id]; if(!p||!G.fa)return '협상할 수 없는 선수입니다.'; const Z=faRzS(), I=Z.it[id]||{}; const had=!!G.fa.offers[id]; let t=''; if(had)t=faFinalWithdraw(id)||''; delete I[G.user]; const SL=G.shortlist||[], i=SL.indexOf(id); if(i>=0)SL.splice(i,1); faRzLog(id,'우리 구단: 영입 포기');
-  return `${p.name} 영입에서 물러났습니다.${had&&t?' '+t:''}`; }
+function faRzQuit(id){ const F=G.fa,p=G.players[id]; if(!p||!F)return '협상할 수 없는 선수입니다.'; const Z=faRzS(), I=Z.it[id]||{}; const had=!!F.offers?.[id], ll=F.mk?.[id]?.ll;
+  const activeLastLook=!F.closed&&!G.unemp&&p.team==null&&(F.pool||[]).includes(p.id)&&ll?.tid===G.user&&G.day<=ll.until;
+  /* A final reply may still block advancement after the live offer is gone. */
+  let t=''; if(had||faFinalRecord(id)||activeLastLook)t=faFinalWithdraw(id)||''; delete I[G.user]; const SL=G.shortlist||[], i=SL.indexOf(id); if(i>=0)SL.splice(i,1); faRzLog(id,'우리 구단: 영입 포기');
+  return `${p.name} 영입에서 물러났습니다.${t?' '+t:''}`; }
 /* ---- view helpers ---- */
 /* rival terms are only known roughly: "4년 60억대" */
 function faRzVague(o){ const tot=o.annual*o.years, e=tot>=1000?Math.floor(tot/1000)*10:Math.floor(tot/100); return tot<100?`${o.years}년 1억 미만`:`${o.years}년 ${e}억대`; }
