@@ -47830,6 +47830,67 @@ T('[12-18 테스트 일정] 같은 날 다른 직원의 개인 테스트는 각�
   G.scouts.push({...s,id:7219,name:'다른 담당'});ok(combineBook(t,q)==='','보조 직원 예약');
   G.day=a.due;combineFinish(G.day);ok(combineReport(p,t)&&combineReport(q,t)&&(G.spend.etc||0)===before+2*COMBINE_COST,'다른 직원 일정 취소');
 }));
+/* 12-18 injury-driven early retirement, failed rehab and re-surgery (45e_inj_career) */
+const IR1218=()=>{ fresh(); const pick=tid=>domestic(tid).find(q=>q.isP&&!q.foreign&&!q.prospect&&!(q.injOut>0)&&!q.hold&&!(typeof milServing==='function'&&milServing(q)));
+  const p=pick(G.user), q=pick(otherT()); for(const x of [p,q]){ x.injHist=[]; delete x.injSurg; delete x.injRet; delete x.reInj; delete x.rush; delete x.rushRet; x.age=31; x.rh={}; }
+  return {p,q}; };
+/* two Tommy John surgeries (the second on the same elbow) and a drop from the best season */
+const IR1218_hurt=(p,drop)=>{ const D=G.day; p.injHist=[{y:G.year-3,d:D-1000,days:420,k:'tj',part:'팔꿈치',ret:D-580,bk:D-580},{y:G.year-1,d:D-420,days:400,k:'tj',part:'팔꿈치',ret:D-20,bk:D-20}];
+  const r={}; for(const k in p.r)r[k]=Math.min(80,p.r[k]+(drop||0)); p.rh={[G.year-2]:r}; delete p.injSurg; };
+T('[12-18 부상 은퇴] 조건 없는 젊은 선수는 은퇴 고민 대상이 아니다',()=>{ const {p}=IR1218(); p.age=24;
+  ok(injRetCand(p)===null,'부상 이력 없는 선수가 대상');
+  p.injHist=[{y:G.year-1,d:G.day-420,days:400,k:'tj',part:'팔꿈치',ret:G.day-20,bk:G.day-20}];
+  ok(injSurgList(p).length===1&&injRetCand(p)===null,'수술 한 번에 기량 하락 없는 선수가 대상');
+  injRetConsider(); ok(!p.injRet,'대상이 아닌데 은퇴 고민 기록'); });
+T('[12-18 부상 은퇴] 수술 2회 이상과 기량 하락이 있으면 대상이 된다',()=>{ const {p}=IR1218(); IR1218_hurt(p,8);
+  const c=injRetCand(p); ok(c&&c.n===2&&c.re===1&&c.drop>=INJ_RET_DROP,'대상 판정 '+JSON.stringify(c&&{n:c.n,re:c.re,drop:c.drop}));
+  ok(c.miss>=780&&c.miss<=820,'최근 3년 결장 일수 '+(c&&c.miss));
+  const o=injRetOdds(p,c); ok(o.pc>0&&o.pGo>=.35&&o.pGo<=.8&&o.pp>=.15&&o.pp<=.65,'확률 범위 '+JSON.stringify(o));
+  const young=Object.assign({},p,{age:24}), old=Object.assign({},p,{age:34}); ok(injRetOdds(old,c).pc>injRetOdds(young,c).pc,'나이가 많을수록 고민하지 않음');
+  const rich=Object.assign({},p,{faC:true,yrs:4}), none=Object.assign({},p,{faC:false,ext:false,yrs:1}); ok(injRetOdds(rich,c).pc<injRetOdds(none,c).pc,'남은 계약이 고민을 줄이지 않음'); });
+T('[12-18 부상 은퇴] 같은 조건이면 사용자와 AI가 같은 판정이다',()=>{ const {p}=IR1218(); IR1218_hurt(p,8); p.mor=55;
+  const snap=JSON.stringify(p), back=()=>{ for(const k of Object.keys(p))delete p[k]; Object.assign(p,JSON.parse(snap)); };
+  const run=tid=>{ back(); p.team=tid; const c=injRetCand(p), o=injRetOdds(p,c); p.injRet={y:G.year,d:G.day,pGo:o.pGo,pp:o.pp,ch:null,n:c.n,re:c.re,miss:c.miss,drop:c.drop}; const go=injRetGo(p); return JSON.stringify([c.n,c.re,c.miss,c.drop,o,go]); };
+  const a=run(G.user), b=run(otherT()); ok(a===b,'사용자 '+a+' / AI '+b); back(); });
+T('[12-18 부상 은퇴] 판정·재활 실패·옛 기록 채우기는 main R() 호출 수를 바꾸지 않는다',()=>{ const {p,q}=IR1218(); IR1218_hurt(p,8); IR1218_hurt(q,8);
+  const c0=__rngCalls(), s0=__rngState();
+  injSurgMigrate(); injRetConsider(); for(const x of [p,q])if(x.injRet){ x.injRet.ch=x===p?'ask':null; injRetGo(x); }
+  injStart(p,{days:400,k:'tj'}); p.injOut=INJ_RF_LEAD+1; G.day++; injRecoveryTick(p);
+  ok(__rngCalls()===c0&&__rngState()===s0,'본 난수 사용 '+(__rngCalls()-c0)); });
+T('[12-18 부상 은퇴] 재활 실패 재수술은 결장 일수가 늘고 재수술로 기록된다',()=>{ const {p}=IR1218(); const D0=G.day; let h=null, s=null;
+  for(let i=0;i<400;i++){ p.injHist=[]; delete p.injSurg; p.injOut=0; G.day=D0+i; injStart(p,{days:400,k:'tj'}); h=injEpisode(p); s=p.injSurg.find(x=>x.hid===h.id); if(injCU('rf',p.id,h.id)<injRfP(p,s))break; h=null; }
+  ok(h&&s&&!s.m,'실패하는 경우를 찾지 못함'); const m0=new Set(G.mail||[]);
+  G.day=h.d+400-INJ_RF_LEAD-1; p.injOut=INJ_RF_LEAD+1; delete p.injTick; injRecoveryTick(p);
+  ok(h.rs&&h.rs.n>=INJ_RF_DAYS[0]&&h.rs.n<=INJ_RF_DAYS[1],'재수술 기간 '+JSON.stringify(h.rs));
+  ok(p.injOut===INJ_RF_LEAD+h.rs.n&&h.ret===G.day+p.injOut,'복귀일이 늘지 않음 '+p.injOut);
+  const f=p.injSurg.filter(x=>x.fail); ok(f.length===1&&f[0].re===1&&f[0].days===h.rs.n,'재수술 기록 '+JSON.stringify(f));
+  ok((G.mail||[]).filter(x=>!m0.has(x)).some(m=>m.subj.indexOf('재수술')>=0&&m.body.indexOf('추가 재활')>=0),'재활 담당 메일 없음');
+  const n=p.injOut; G.day++; injRecoveryTick(p); ok(p.injOut===n-1&&p.injSurg.filter(x=>x.fail).length===1,'같은 수술을 다시 판정');
+  const a=injRfP(Object.assign({},p,{age:24}),{fat:0,re:0}), b=injRfP(Object.assign({},p,{age:36}),{fat:90,re:1}); ok(b>a*2,'나이·피로·재수술이 위험을 높이지 않음 '+a+' '+b);
+  const pol=G.teams[G.user].restPolicy; try{ G.teams[G.user].restPolicy='minimal'; const x=injRfP(p,s); G.teams[G.user].restPolicy='active'; ok(injRfP(p,s)<x,'휴식 운영이 위험에 반영되지 않음'); }finally{ G.teams[G.user].restPolicy=pol; } });
+T('[12-18 부상 은퇴] 우리 선수는 재활 담당 메일을 받고 면담 선택이 동작한다',()=>{ fresh(); const L=domestic(G.user).filter(q=>!q.foreign&&!q.prospect&&!(typeof milServing==='function'&&milServing(q)));
+  for(const q of L){ q.age=31; IR1218_hurt(q,8); delete q.injRet; delete q.lastY; delete q.retN; }
+  const want=(q,go)=>{ const c=injRetCand(q); if(!c)return false; const o=injRetOdds(q,c); if(injCU('retC',G.year,q.id)>=o.pc)return false; const u=injCU('retD',G.year,q.id); return go==='ask'?u>=o.pGo*(1-o.pp):go==='resp'?u<o.pGo:true; };
+  const p=L.find(q=>want(q,'ask')), r=L.find(q=>q!==p&&want(q,'resp')); ok(p&&r,'면담으로 마음이 바뀌는 선수·스스로 은퇴하는 선수를 찾지 못함');
+  const m0=new Set(G.mail||[]); const got=injRetConsider(); ok(got.includes(p)&&got.includes(r),'은퇴 고민 대상 누락');
+  const m=(G.mail||[]).filter(x=>!m0.has(x)).find(x=>x.subj.indexOf(p.name)>=0&&x.subj.indexOf('부상으로 은퇴 고민')>=0); ok(m&&m.body.indexOf('최근 3년 결장 '+p.injRet.miss+'일')>=0&&m.body.indexOf('큰 수술 2회')>=0&&/%/.test(m.body)===false,'메일 내용 '+(m&&m.body));
+  
+  const e=G.evs.find(x=>x.k==='injRet'&&x.data.pid===p.id&&!x.done), e2=G.evs.find(x=>x.k==='injRet'&&x.data.pid===r.id&&!x.done); ok(e&&e2&&e.def===1&&e.from===injStaffName(G.user)&&m.acts.length===2,'결정·보낸 사람·선택지');
+  evPick(e.id,0); ok(p.injRet.ch==='ask','면담 선택이 기록되지 않음'); G.day=e2.exp+1; evPick(e2.id,e2.def,true); ok(r.injRet.ch==='resp','기본안이 뜻 존중이 아님');
+  const mor=p.mor; ok(injRetGo(p)===false&&p.mor>mor&&p.injRet.keep===1,'면담 뒤 남은 선수의 기분·의욕'); ok(injRetGo(p)===false,'두 번 판정');
+  ok(injRetGo(r)===true&&r.retInj===G.year&&(r.story||[]).some(s=>s.t.indexOf('부상으로 이른 은퇴')>=0),'스스로 은퇴·경력 기록');
+  ok((G.news||[]).some(n=>n.t.indexOf(r.name)>=0&&n.t.indexOf('이른 은퇴')>=0),'은퇴 뉴스 없음'); });
+T('[12-18 부상 은퇴] AI 구단 선수도 같은 판정을 쓰고 메일은 오지 않는다',()=>{ fresh(); const tid=otherT(), L=domestic(tid).filter(q=>!q.foreign&&!q.prospect&&!(typeof milServing==='function'&&milServing(q)));
+  for(const q of L){ q.age=31; IR1218_hurt(q,8); delete q.injRet; delete q.lastY; delete q.retN; }
+  const m0=new Set(G.mail||[]), got=injRetConsider().filter(q=>q.team===tid); ok(got.length>0,'AI 선수 고민 대상 없음');
+  ok(!(G.mail||[]).filter(x=>!m0.has(x)).some(m=>got.some(q=>m.subj.indexOf(q.name)>=0)),'AI 선수 메일');
+  for(const q of got){ const exp=injCU('retD',G.year,q.id)<q.injRet.pGo; ok(injRetGo(q)===exp,'AI 판정이 위임 기본값(뜻 존중)과 다름'); } });
+T('[12-18 부상 은퇴] [11-09b] 옛 저장의 큰 수술 이력 채우기는 멱등이고 난수를 쓰지 않는다',()=>{ const {p,q}=IR1218(); IR1218_hurt(p,0); q.injHist=[{y:G.year-1,days:30,k:'ham2'}];
+  const c0=__rngCalls(), s0=__rngState(); const n1=injSurgMigrate(); ok(n1>0&&p.injSurg.length===2&&!q.injSurg,'채운 기록 '+JSON.stringify(p.injSurg));
+  ok(p.injSurg[0].re===0&&p.injSurg[1].re===1&&p.injSurg.every(s=>s.m===1&&s.part==='팔꿈치'&&s.days>=400),'재수술 여부·부위·일수');
+  const j=JSON.stringify(G.players); ok(injSurgMigrate()===0&&JSON.stringify(G.players)===j,'두 번째 실행이 저장을 바꿈'); ok(__rngCalls()===c0&&__rngState()===s0,'이관이 본 난수를 사용');
+  injStart(p,{days:300,k:'labrum'}); ok(p.injSurg.length===3&&p.injSurg[2].m==null&&Number.isFinite(p.injSurg[2].o),'새 수술 기록');
+  ok(injSurgTxt(p).length===3&&injSurgTxt(p)[1].indexOf('같은 부위 재수술')>=0,'선수 화면 수술 목록'); });
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
