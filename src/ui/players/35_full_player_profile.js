@@ -200,7 +200,8 @@ function injuryTabOld(p){ const S=injSummary(p), md=(()=>{ try{ return medReport
 const AWC=[['ksmvp','한국시리즈 MVP',l=>/^(?:한국시리즈 최우수선수|한국시리즈 MVP)$/.test(l)],['mvp','MVP',l=>/(^|\s)MVP/.test(l)],['roy','신인왕',l=>l.includes('신인')],['gg','골든글러브',l=>l.includes('골든글러브')],['ring','우승 반지',l=>l.includes('우승 반지')],['title','개인 타이틀',l=>TITLES.some(t=>l===t[0])],['as','올스타',l=>l.includes('올스타')],['nt','국가대표',l=>/WBC|올림픽|아시안게임|프리미어12/.test(l)],['etc','기타 수상',()=>true]];
 const awCat=l=>(AWC.find(c=>c[2](l))||['etc'])[0];
 /* 우승 반지: 그해 한국시리즈 우승 구단에서 1군 기록이 있으면(저장 없이 계산) */
-function ringYears(p){ return (G.history||[]).filter(h=>h.champ!=null&&(p.hist||[]).some(r=>r.src!=='import'&&r.y===h.y&&r.lvl==='1군'&&r.t===h.champ)).map(h=>({y:h.y,t:h.champ})); }
+function ringYears(p){ const other=!p.twV&&typeof twOther==='function'?twOther(p):null, seasons=(p.hist||[]).concat(other?.hist||[]);
+  return (G.history||[]).filter(h=>h.champ!=null&&seasons.some(r=>r.src!=='import'&&r.y===h.y&&r.lvl==='1군'&&r.t===h.champ)).map(h=>({y:h.y,t:h.champ})); }
 function careerHub(p){
   const aw=(p.aw||[]).map(l=>({y:+String(l).slice(0,4),l:String(l).slice(5)})).filter(a=>a.y);
   const rings=ringYears(p); for(const r of rings)aw.push({y:r.y,l:`${tshort(r.t,r.y)} 우승 반지`,t:r.t});

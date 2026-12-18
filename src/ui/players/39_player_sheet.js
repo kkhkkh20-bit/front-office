@@ -338,12 +338,16 @@ function archSheet(a){ const tw=sum(a.rows.concat(a.tw?.rows||[]).map(r=>r.war||
 /* Archived (retired / departed, incl. foreigners) full view, cafe 11-29: same 역사 table as active players (with 통산·해외 rows), overseas seasons from G.abroad, and careerHub (awards, rings, feats, milestones, clubs).
    Derived at render time from G.arch / G.feats / G.abroad; nothing stored. Falls back to the plain table when the profile helpers are absent (rule-test eval). */
 function archPv(a){ const q=archP(a); q.hist=q.hist.filter(h=>h.lvl==='1군'); /* drop the rookie-eligibility 2군 placeholder */ if(a.aw)q.aw=a.aw.slice();
+  if(a.draft?.y!=null)q.draft={...q.draft,...a.draft};
+  if(a.rsDraft)q.rsDraft={...a.rsDraft};
+  if(a.school)q.school=a.school;
   const own=a.feats||[], ids=new Set(own.map(f=>f.i)), lg=(G.feats||[]).filter(x=>x.pid===a.id&&!ids.has(x.id)).map(x=>({i:x.id,y:x.y,d:x.d,k:x.k,txt:x.txt,vs:x.vs||'',n:x.n,tid:x.tid}));
   q.feats=own.concat(lg).sort((x,z)=>z.y-x.y||(z.d||0)-(x.d||0)); return q; }
 function archFullView(a){ if(typeof pfHistTab!=='function'||typeof careerHub!=='function'||typeof archP!=='function'||typeof pfHistRows!=='function')return '';
   try{ const q=archPv(a), qh=archRecQ(a), R=pfHistRows(qh), ys=R.map(r=>r.y), gap=[]; if(ys.length)for(let y=Math.min(...ys)+1;y<Math.max(...ys);y++)if(!ys.includes(y))gap.push(y);
     const note=gap.length?`<p class="small muted keep">${gap.join('·')}시즌: 보관된 경기 기록이 없습니다.</p>`:'';
-    return pfHistTab(qh)+note+careerHub(q); }catch(e){ return ''; } }
+    const cv={...q,hist:q.hist.concat(qh.hist.filter(h=>h.lvl==='퓨처스'))};
+    return pfHistTab(qh)+note+careerHub(cv); }catch(e){ return ''; } }
 /* 12-16 retired records (cafe 단장님입니다, owner: "디테일한 기록 다 보여주게 해서 히스토리로"): the archived player's season table is the
    active 기록-tab table (seasonStatsBlock/statTable0: same columns and column editor, 1군·퓨처스 filter, season sums, club badges, 포스트시즌·수비 tabs).
    View-only faces built from the archive at render time, nothing stored: 1군 rows (a.rows), 퓨처스 rows (a.fr, kept from 12-16), preStats.
