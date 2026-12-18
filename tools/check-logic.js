@@ -25128,7 +25128,7 @@ T('[12-12 roster-easy 에디터 표] 엑셀에서 복사한 여러 칸을 붙여
   /* 12-13: old '...,pos,hand,...,pot,mor,...' -> new: editor-pop 서브 포지션 (subPos) after pos, ratings-1213 세부 rx.* after pot */
   /* 12-15: the domestic MLB preference field follows morale in both views. */
   // 12-18 고향 열: old ...hand,school,edu,nat... -> new ...hand,school,home,edu,nat... (고향 joins the basic group after 출신 학교)
-  ok(L.length>3&&view.cols.join()==='name,team,age,no,pos,subPos,hand,school,home,edu,nat,r.con,r.pow,r.eye,r.spd,r.def,r.vit,pot,rx.bab,rx.avk,rx.gap,rx.bunt,rx.pull,rx.pffb,rx.pfbrk,rx.pfoff,rx.vl,rx.vr,rx.sb,rx.br,rx.rng,rx.rea,rx.fld,rx.arm,rx.acc,rx.dp,rx.blk,rx.cs,rx.cmp,rx.cns,rx.big,rx.adp,rx.rec,mor,mlbInterest,pers.pro,pers.amb,pers.loy,pers.temp,injNow,injDays,injClear,inj,fat,styFix,sty,sal,yrs,multi,copt,svc,rsy,fEnd,mil,milY,recNow,clrStats','표 열 순서: '+view.cols.join());
+  ok(L.length>3&&view.cols.join()==='name,team,age,no,pos,subPos,hand,school,home,edu,nat,r.con,r.pow,r.eye,r.spd,r.def,r.vit,pot,rx.bab,rx.avk,rx.gap,rx.bunt,rx.pull,rx.pffb,rx.pfbrk,rx.pfoff,rx.vl,rx.vr,rx.sb,rx.br,rx.rng,rx.rea,rx.fld,rx.arm,rx.acc,rx.dp,rx.blk,rx.cs,rx.cmp,rx.cns,rx.big,rx.adp,rx.rec,mor,mlbInterest,pers.pro,pers.amb,pers.loy,pers.temp,injNow,injDays,injClear,inj,fat,styFix,sty,sal,yrs,multi,copt,svc,leg,joinYr,icon,rsy,fEnd,mil,milY,recNow,clrStats','표 열 순서: '+view.cols.join()); /* contract group: ...svc,rsy... -> ...svc,leg,joinYr,icon,rsy... (12-16 club legend, 12-18 club icon columns) */
   ok(edtCols('B',tid,'pers').map(c=>c[0]).join()==='name,mor,mlbInterest,pers.pro,pers.amb,pers.loy,pers.temp'&&edtCols('P',tid,'abil').map(c=>c[0]).join()==='name,r.stf,r.ctl,r.sta,pot','그룹 칩별 열');
   const [a,b]=[L[0],L[1]], save=JSON.stringify(G), rng=__rngState(), calls=__rngCalls(), pend={};
   const pa=a.pos==='LF'?'RF':'LF', pb=b.pos==='RF'?'LF':'RF', r=edtPaste(pend,view,a.id,'age',\`\${a.age+1}\\t7\\t\${pa}\\n\${b.age+2}\\t8\\t\${pb}\\r\\n\`);
@@ -47122,6 +47122,97 @@ T('[12-18 이적 갈등] 구단 이동이 없는 기록은 훈련 불참·거절
   mvLog('계약',p,id,id,'검수');
   ok(p.boy===G.day+5&&p.treqNo===1&&p.pdProm,'동일 구단에서 갈등 초기화');
 });
+/* 12-18 roster icon (29g): '구단 상징' / '현 구단 입단 연도' roster columns and clubIconOf */
+T('[12-18 로스터 상징성] 구단 상징·현 구단 입단 연도 열이 있는 로스터를 가져오면 선수에게 저장되고 판정·내보내기에 쓰인다(본 난수 그대로)',()=>{
+  const book=rosterSetTemplate(), H=book['선수'][0], ii=H.indexOf('구단 상징'), ji=H.indexOf('현 구단 입단 연도'), ni=H.indexOf('이름'), fi=H.indexOf('외국인');
+  ok(ii>=0&&ji>=0,'양식에 구단 상징·현 구단 입단 연도 열 없음 '+H.join(','));
+  const rows=book['선수'].slice(1).map((r,i)=>({r,i:i+1})).filter(o=>!String(o.r[fi]||'').trim()), a=rows[0], b=rows[1], f=book['선수'].slice(1).find(r=>String(r[fi]||'').trim());
+  ok(a&&b,'국내 선수 행 부족');
+  a.r[ii]='Y'; a.r[ji]='2019'; b.r[ii]='아니오'; if(f)f[ii]='Y';
+  globalThis.__seed(121801); buildWorld({lite:true,year:2027});
+  const rng=__rngCalls(), r=rosterSetApply(book);
+  const A=Object.values(G.players).find(p=>p.name===a.r[ni]&&!p.foreign), B=Object.values(G.players).find(p=>p.name===b.r[ni]&&!p.foreign);
+  ok(A&&B&&A.team!=null&&B.team!=null,'선수를 찾지 못함');
+  ok(A.rsIcon&&A.rsIcon.t===A.team&&A.rsIcon.v===1&&A.rsJoin&&A.rsJoin.t===A.team&&A.rsJoin.y===2019,'Y·입단 연도 저장 안 됨 '+JSON.stringify([A.rsIcon,A.rsJoin])+' '+r.errors);
+  ok(B.rsIcon&&B.rsIcon.v===0&&!B.rsJoin,'N 저장 안 됨 '+JSON.stringify(B.rsIcon));
+  const IA=clubIconOf(A), IB=clubIconOf(B);
+  ok(IA.on&&IA.lv===2&&IA.src==='file'&&IA.why.some(w=>/로스터 지정/.test(w)),'Y 판정 '+JSON.stringify(IA));
+  ok(IB.off&&!IB.why.some(w=>/젊은 간판|장기 근속|원클럽|최고 인기/.test(w)),'N이면 자동 판정이 꺼져야 함 '+JSON.stringify(IB));
+  ok(iconTenure(A)>=G.year-2019,'입단 연도가 현 구단 연수에 안 쓰임 '+iconTenure(A));
+  if(f)ok(r.errors.some(e=>/구단 상징/.test(e)),'외국인 구단 상징 지정 오류 없음 '+r.errors);
+  ok(__rngCalls()===rng,'가져오기가 본 난수를 씀');
+  const j=JSON.stringify([A.rsIcon,A.rsJoin]); iconSet(A,true); iconJoinSet(A,'2019'); iconSet(A,true); iconJoinSet(A,'2019'); ok(JSON.stringify([A.rsIcon,A.rsJoin])===j,'같은 값을 다시 넣으면 바뀜(멱등 아님)');
+  const wb=rosterSetWorkbook('t',''), WH=wb['선수'][0], wi=WH.indexOf('구단 상징'), wj=WH.indexOf('현 구단 입단 연도');
+  ok(wi>=0&&wj>=0&&wb['선수'].some(row=>row[WH.indexOf('이름')]===A.name&&row[wi]==='Y'&&+row[wj]===2019),'내보낸 파일에 구단 상징·입단 연도 없음');
+  ok(wb['선수'].some(row=>row[WH.indexOf('이름')]===B.name&&row[wi]==='N'),'내보낸 파일에 N 없음');
+  const bad=rosterSetTemplate(); bad['선수'][a.i][ii]='가끔'; bad['선수'][a.i][ji]='1900';
+  globalThis.__seed(121801); buildWorld({lite:true,year:2027}); const r2=rosterSetApply(bad);
+  ok(r2.errors.some(e=>/구단 상징은 Y 또는 N/.test(e))&&r2.errors.some(e=>/현 구단 입단 연도는/.test(e)),'잘못된 값 오류 '+r2.errors);
+});
+T('[12-18 로스터 상징성] 두 열이 없는 옛 로스터 파일도 그대로 읽히고, 옛 저장은 판정·화면 값을 읽어도 바뀌지 않는다',()=>{
+  const book=rosterSetTemplate(), drop=new Set(['구단 상징','현 구단 입단 연도']), H=book['선수'][0], keep=H.map((h,i)=>drop.has(String(h))?-1:i).filter(i=>i>=0);
+  book['선수']=book['선수'].map(r=>keep.map(i=>r[i]));
+  globalThis.__seed(121802); buildWorld({lite:true,year:2027});
+  const r=rosterSetApply(book); ok(!r.errors.length,'열 없는 파일 오류 '+r.errors);
+  ok(!Object.values(G.players).some(p=>p.rsIcon||p.rsJoin),'열이 없는데 값이 생김');
+  const tpl=rosterSetTemplate(); globalThis.__seed(121802); buildWorld({lite:true,year:2027}); const r0=rosterSetApply(tpl);
+  ok(!r0.errors.length,'빈 열 양식 오류 '+r0.errors);
+  ok(rsInColumns().includes('구단 상징')&&rsInMap(['이름','구단','생년월일','상징','입단연도']).join()==='이름,구단,생년월일,구단 상징,현 구단 입단 연도','표 붙여넣기 열 연결 '+rsInMap(['이름','구단','생년월일','상징','입단연도']));
+  fresh(); for(const p of Object.values(G.players)){ delete p.rsIcon; delete p.rsJoin; }
+  G=JSON.parse(JSON.stringify(G)); migrateDraft(); const s=JSON.stringify(G), c=__rngCalls();
+  for(const p of Object.values(G.players)){ clubIconOf(p); iconCell(p); iconJoinCell(p); if(p.team!=null)exlBulkCells(p); }
+  ok(JSON.stringify(G)===s&&__rngCalls()===c,'판정·화면 값이 저장 또는 본 난수를 바꿈');
+});
+T('[12-18 로스터 상징성] 젊은 간판(25세 이하 팀 최상위급)은 기록 없이도 상징으로 판정되고, 우리 구단·AI 구단 같은 규칙이다',()=>{ fresh();
+  for(const tid of [otherT(),G.user]){
+    const L=Object.values(G.players).filter(q=>q.team===tid&&!q.foreign&&!q.ys&&q.r&&!(q.joinY>G.year)).sort((x,y)=>ovr(y)-ovr(x));
+    const top=ovr(L[0]), p=L.find(q=>!q.isP&&q.age>=27&&!q.fr&&!clubLegend(q))||L.find(q=>!q.isP&&!q.fr), bench=L.filter(q=>q!==p&&!q.fr&&!clubLegend(q)&&!q.rsDraft)[L.length-3]||L[L.length-1];
+    ok(p&&bench,'준비 실패');
+    p.age=22; p.hist=(p.hist||[]).filter(h=>h.lvl!=='1군'); delete p.draft; delete p.rsDraft; delete p.rsIcon; delete p.rsJoin;
+    for(const k of Object.keys(p.r))p.r[k]=Math.min(80,Math.max(p.r[k],top+4));
+    const I=clubIconOf(p); ok(I.on&&I.src==='auto'&&I.why.some(w=>/젊은 간판/.test(w)),'젊은 간판 판정 안 됨 '+tnick(tid)+' '+JSON.stringify(I));
+    bench.age=22; bench.hist=(bench.hist||[]).filter(h=>h.lvl!=='1군'); delete bench.fr; delete bench.rsIcon;
+    ok(!clubIconOf(bench).on,'하위권 젊은 선수가 상징 '+JSON.stringify(clubIconOf(bench)));
+    iconSet(p,false); ok(!clubIconOf(p).on&&clubIconOf(p).off,'구단 상징 N이 자동 판정을 끄지 않음'); iconSet(p,null); ok(clubIconOf(p).on,'자동으로 돌아가지 않음');
+    const o=Object.values(G.players).find(q=>q.team!=null&&q.team!==tid&&!q.foreign); const t0=p.team; p.team=o.team; ok(!clubIconOf(p).why.some(w=>/로스터 지정/.test(w)),'다른 구단 지정이 따라감'); p.team=t0;
+  }
+  const f=Object.values(G.players).find(q=>q.foreign&&q.team!=null); if(f)ok(!clubIconOf(f).on,'외국인 선수 상징');
+  const q=Object.values(G.players).find(x=>x.team!=null&&!x.foreign&&x.fr&&x.fr.tid===x.team); if(q)ok(clubIconOf(q).on&&clubIconOf(q).lv===2&&clubIconOf(q).why.includes('프랜차이즈 스타'),'기존 프랜차이즈(p.fr)가 근거가 아님');
+  const h=Object.values(G.players).find(x=>x.team!=null&&!x.foreign&&!x.draft); h.rsDraft={y:2015,club:tfull(h.team),kind:'1차 지명'}; ok(iconHome(h),'지명 구단 = 현 구단 인식 안 됨');
+  h.rsDraft={y:2015,club:'어느 다른 구단',kind:'1차 지명'}; ok(!iconHome(h),'다른 지명 구단을 현 구단으로 봄');
+  const wb=WORLD_BUILD; try{ WORLD_BUILD=1; ok(!clubIconOf(q||h).on,'세계를 만드는 동안 판정이 켜짐'); }finally{ WORLD_BUILD=wb; }
+});
+T('[12-18 로스터 상징성] 에디터·일괄 수정: 구단 상징 Y/N/자동과 현 구단 입단 연도를 고치고 외국인은 거부한다',()=>{ fresh();
+  const p=domestic(otherT()).filter(q=>!q.ys&&!q.foreign)[0];
+  let e=edrPlayer(p.id,{icon:'Y',joinYr:'2018'}); ok(!e.err&&iconCell(p)==='Y'&&iconJoinY(p)===2018&&exlBulkCells(p).icon==='Y'&&exlBulkCells(p).joinYr===2018,'에디터 지정 '+e.err);
+  e=edrPlayer(p.id,{icon:'N'}); ok(!e.err&&iconCell(p)==='N'&&clubIconOf(p).off,'에디터 N '+e.err);
+  e=edrPlayer(p.id,{icon:'자동',joinYr:'자동'}); ok(!e.err&&!p.rsIcon&&!p.rsJoin&&exlBulkCells(p).icon==='자동','에디터 자동 '+e.err);
+  ok(edrPlayer(p.id,{joinYr:String(G.year+1)}).err,'미래 입단 연도 허용');
+  ok(exlBulkValueErr(p,'icon','가끔')&&!exlBulkValueErr(p,'icon','자동')&&exlBulkValueErr(p,'joinYr','1900'),'일괄 수정 값 검사');
+  const pv=exlBulkPreview({선수:[['id','구단 상징','현 구단 입단 연도'],[p.id,'Y','2020']]},p.team); ok(!pv.err&&!pv.errors.length,'일괄 수정 '+(pv.err||pv.errors)); exlBulkApply(pv);
+  const P=G.players[p.id]; ok(iconCell(P)==='Y'&&iconJoinY(P)===2020,'일괄 수정 적용 '+JSON.stringify([P.rsIcon,P.rsJoin]));
+  const f=Object.values(G.players).find(x=>x.foreign&&x.team!=null); if(f)ok(edrPlayer(f.id,{icon:'Y'}).err&&edtLocked(f,'icon')&&edtLocked(f,'joinYr'),'외국인 구단 상징 허용');
+});
+T('[12-18 로스터 상징성] 진행 중 세이브 가져오기: 같은 시즌 로스터의 구단 상징·입단 연도를 이름·생년월일·구단으로 찾아 넣고, 두 번 해도 같다',()=>{
+  const book=rosterSetTemplate(); globalThis.__seed(121803); buildWorld({lite:true,year:2027}); const r0=rosterSetApply(book); ok(!r0.errors.length,'시작 '+r0.errors);
+  const p=rsListed().find(q=>!q.foreign&&q.team!=null&&!q.rsIcon), wb=rosterSetWorkbook('t','',G.rosterSet.y), WH=wb['선수'][0], row=wb['선수'].find(r=>r[WH.indexOf('이름')]===p.name&&r[WH.indexOf('구단')]===tfull(p.team));
+  ok(row,'내보낸 행 없음'); row[WH.indexOf('구단 상징')]='Y'; row[WH.indexOf('현 구단 입단 연도')]='2021';
+  const run=()=>{ const report={skip:[],matched:[]}, errors=[]; rsLiveProfiles(wb,rsClubNames(wb),{career:true},report,errors); return {report,errors}; };
+  const c=__rngCalls(), a=run(); ok(!a.errors.length&&a.report.clubIconN===1&&iconCell(p)==='Y'&&iconJoinY(p)===2021,'세이브 가져오기 '+JSON.stringify([a.errors,a.report.clubIconN,a.report.skip.slice(0,3)]));
+  const s=JSON.stringify(G), b=run(); ok(!b.errors.length&&!b.report.clubIconN&&JSON.stringify(G)===s,'두 번째 가져오기에서 바뀜');
+  ok(__rngCalls()===c,'본 난수 사용');
+});
+T('[12-18 로스터 상징성] 새 게임 기본 세계는 main과 같다: 세계를 만드는 동안 상징 코드가 한 번도 불리지 않고 p.fr 규칙도 그대로, 새 코드에 본 난수 R() 호출이 없다',()=>{
+  const names=['clubIconOf','iconRanks','iconSet','iconJoinSet','iconJoinErr','iconTenure','iconHome','iconWar'], orig={}, hits={};
+  for(const n of names){ orig[n]=eval(n); hits[n]=0; eval(n+'=function(){ hits["'+n+'"]++; return orig["'+n+'"].apply(this,arguments); }'); }
+  let h1; try{ globalThis.__seed(121804); buildWorld({lite:true}); delete G.amBootMs; h1=JSON.stringify(G); }finally{ for(const n of names)eval(n+'=orig["'+n+'"]'); }
+  ok(names.every(n=>hits[n]===0),'세계 생성 중에 상징 코드가 불림 '+JSON.stringify(hits));
+  globalThis.__seed(121804); buildWorld({lite:true}); delete G.amBootMs; ok(JSON.stringify(G)===h1,'같은 시드 세계가 다름');
+  ok(!/rsIcon|rsJoin/.test(h1),'새 세계에 상징 필드가 생김');
+  const src=__src1122c('src/engine/players/29g_club_icon.js'); ok(src.length>500&&!new RegExp('(^|[^A-Za-z0-9_.$])(R|N|RI)[(]','m').test(src),'상징 코드에 본 난수 호출');
+  const nw=__src1122c('src/engine/runtime/15_newgame.js'); ok(nw.includes('p.svc>=6&&p.age>=28&&ovr(p)>=55'),'새 게임 p.fr 부여 규칙이 바뀜');
+  const c=__rngCalls(), st=__rngState(), s=JSON.stringify(G); for(const p of Object.values(G.players))clubIconOf(p); ok(__rngCalls()===c&&__rngState()===st&&JSON.stringify(G)===s,'판정이 난수나 저장을 바꿈');
+});
 function movedPitcher1218(){
   __seed(1218);fresh();G.day=G.cal.open+10;
   const u=G.user,t=otherT(),p=domestic(u).find(q=>q.isP&&!q.ys&&!q.foreign&&!milServing(q)&&!(q.joinY>G.year)&&!q.injOut);
@@ -47199,6 +47290,41 @@ T('[12-18 이적 기용] 재영입 투수의 로테이션·불펜·개인 지시
 T('[12-18 이적 기용] 동일 구단 재계약은 지시 보존',()=>{
   const {p,id}=oldMeeting1218();setRestRule('CF','n',3,p.id);G.gplan={tid:id,L:{php:{R:p.id}}};
   mvLog('계약',p,id,id,'검수');ok(rrOf('CF')?.b===p.id&&G.gplan.L.php.R===p.id,'지시 소실');
+});
+T('[12-18 이적 감독실] 재영입 시 전 포지션 건의 가산점 해제',()=>{
+  const {p,id,roundTrip}=oldMeeting1218(),m=G.mgr[id];
+  G.posAsk={[p.id]:{k:'LF',tid:id,mid:m.id,y:G.year,d:G.day}};
+  ok(posAskB(id,p,'LF')===14,'건의 준비');roundTrip();
+  ok(!posAskB(id,p,'LF'),'포지션 가산점 복구');
+});
+T('[12-18 이적 감독실] 단기 복귀 전 관찰 종료와 관찰 정원 유지',()=>{
+  __seed(1218);fresh();const t=G.user,m=G.mgr[t],D=mgrOffice,to=otherT();m.rel=65;
+  const [p,q]=playersOf(t).filter(x=>D.canWatch(x,t));
+  ok(D.watch(t,m.id,p.id,'start'),'관찰 시작');
+  p.team=to;mvLog('트레이드',p,t,to,'검수');
+  ok(D.watch(t,m.id,q.id,'start'),'다음 관찰 시작');
+  p.team=t;mvLog('트레이드',p,to,t,'검수');
+  ok(D.watches(t).length===1&&D.watches(t)[0].id===q.id,'관찰 정원 초과');
+});
+T('[12-18 이적 감독실] 일일 정리 전 복귀한 플레잉코치의 수당·자리 해제와 단일 안내',()=>{
+  __seed(1218);const p=pcPrep(),t=G.user,to=otherT();ok(pcOffer(p.id).ok,'코치 선임');
+  mvLog('트레이드',p,t,to,'검수');p.team=to;p.team=t;mvLog('트레이드',p,to,t,'검수');pcSweep();
+  ok(!pcLive(p)&&!pcN(t)&&!pcSalOf(t),'코치 복구');
+  ok(G.mail.filter(x=>x.subj.includes('플레잉코치 역할 종료')).length===1,'종료 소식');
+});
+T('[12-18 이적 감독실] 동일 구단 계약 시 관찰·기용 건의 보존',()=>{
+  const {p,id}=oldMeeting1218();G.posAsk={[p.id]:{k:'LF',tid:id,mid:G.mgr[id].id,y:G.year}};
+  team(id).mgrDesk={watch:[{id:p.id}]};mvLog('계약',p,id,id,'검수');
+  ok(posAskB(id,p,'LF')===14&&team(id).mgrDesk.watch.length===1,'재계약 초기화');
+});
+T('[12-18 이적 감독실] 타 구단 소속 기간을 감독 관찰 일수로 인정하지 않음',()=>{
+  __seed(1218);fresh();const t=G.user,m=G.mgr[t],D=mgrOffice,to=otherT();m.rel=65;
+  const p=playersOf(t).find(x=>D.canWatch(x,t));
+  const a=D.watch(t,m.id,p.id,'start');ok(a,'관찰 시작');
+  p.team=to;mvLog('트레이드',p,t,to,'검수');G.day=a.due;
+  p.team=t;mvLog('트레이드',p,to,t,'검수');D.daily();
+  ok(!D.watch(t,m.id,p.id,'finish')&&!D.progress(t).n,'타 구단 기간으로 보고 완료');
+  ok(D.watch(t,m.id,p.id,'start')?.due>G.day,'새 관찰 불가');
 });
 `;
 async function main(){
