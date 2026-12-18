@@ -62,7 +62,8 @@ function trophyFormer(tid){
     const years=H.filter(h=>h.y<x.fromYear&&(!i||h.y>=old[i-1].fromYear)).map(h=>h.y);
     if(!i&&lore)years.push(...lore.titles.filter(t=>t.kind==='ks').map(t=>t.y));
     const list=[...new Set(years)].sort((a,b)=>a-b);
-    return `<p class="small muted keep">${esc(x.old)} · ${x.fromYear-1}년까지 우승 ${list.length}회${list.length?' ('+list.join(' · ')+')':''}</p>`;
+    const src=finOldLogoSrc(x); /* 12-18 QC: the predecessor's emblem stays in its history */
+    return `<p class="small muted keep">${src?`<img class="former-logo" src="${esc(src)}" alt="${esc(x.old)} 로고" width="20" height="20" style="vertical-align:middle;object-fit:contain;margin-right:4px">`:''}${esc(x.old)} · ${x.fromYear-1}년까지 우승 ${list.length}회${list.length?' ('+list.join(' · ')+')':''}</p>`;
   });
   return `<details class="mfold" data-former-titles><summary>전신 구단 기록 · ${current.fromYear}년 창단 전</summary>${rows.join('')}</details>`;
 }

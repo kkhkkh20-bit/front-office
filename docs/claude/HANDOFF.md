@@ -1547,3 +1547,10 @@ See also [staff opinions and manager conversations](#staff-talk-1214).
 
 ## 2026-12-18 · Personal test appointments
 - [Booking checks](qc-1213.md#personal-test-appointments--dec-18-utc) cover mixed scout ID types, duplicate charges and a withdrawn player's cancellation notice. Keep same-day tests by different scouts independent.
+
+## 2026-12-18 · Playing-coach club eligibility
+- Live tenure fix: 3da208b52b05. Recorded current-club seasons only, while boot world keeps the legacy eligibility. Rule tests: playing coach 13, 12-11 135, post-deploy 11-09b 47; full new-game state and main RNG matched. Follow-up branch fix/playing-coach-staff-off blocks new contracts in staff-off mode without changing the annual AI roll or departure cleanup.
+
+## 2026-12-18 · FA last-look stale mail and staff commitments
+- FA fix deployed as 949cb2a63811. A wrong-club last-look rejection is read-only. Last-look rules 5/5, 12-11 135/135, 11-09b 47/47; full new-game state and main RNG matched.
+- Follow-up: fix/committed-assistant-pay includes assistant salaries in their contracted fiscal years and only active current-year playing-coach allowances. Tested from the commitment forecast entry point for both club ownership paths.

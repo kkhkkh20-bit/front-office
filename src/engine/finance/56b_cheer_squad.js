@@ -2,7 +2,7 @@
    - 응원단은 대행사(가상 3곳)와 계약한다. 단원은 대행사 소속이라 대행사를 바꾸면 단원이 통째로 바뀐다(시즌 중에는 못 바꾼다)
    - 단원 수는 응원단 단계(기본 8·확대 12·대폭 확대 16명), 한 홈경기 무대 인원은 5·8·12명
    - 능력(1~20): 비주얼·인기·팬서비스·댄스·체력·성실성. SNS 팔로워는 무대·화제·팬서비스로 는다
-   - 홈경기마다 무대에 선 단원은 피로가 쌓이고, 쉬면 풀린다. 피로가 높은데 무대에 서면 부상·슬럼프(성실성이 높을수록 덜하다)
+   - 홈경기마다 무대에 선 단원은 피로가 쌓이고, 쉬면 풀린다. 피로가 높은데 무대에 서면 슬럼프(성실성이 높을수록 덜하다). 부상은 없다(owner 12-12)
    - 순환: 자동(덜 지친 단원 먼저) 또는 직접(선발·휴식 버튼)
    - 효과(작게): 홈 관중(cheerAtt, -2%~+3%), 팬 여론(매달 팬서비스), 상품 수입(인기 단원), 화제 기사
    - 1월 1일: 나이·연차, 은퇴, 인기 단원을 다른 구단 대행사가 데려감, 신인 합류, 대행사 재계약 안내
@@ -43,7 +43,7 @@ function cheerPower(S){ const U=cheerStage(S); if(!U.length)return 0; const need
 function cheerGid(day){ const x=typeof RAIN_GI!=='undefined'?RAIN_GI:null; return x&&x.day===day&&x.h===G.user?x.a+':'+x.i:'0:1'; }
 function cheerAtt(day,gid){ if(G.unemp||!G.fanOps||!G.fanOps.cs)return 0; const S=G.fanOps.cs, L=S.last; let pw=null; if(day!=null&&L&&L.d===day){ const g=L.g||{}; gid=gid??cheerGid(day); pw=g[gid]??(Object.values(g)[0]??L.pw); } if(pw==null)pw=cheerPower(S); return clamp((pw-10)*.004,-.02,.03); } /* 공연한 날은 실제로 무대에 선 조의 힘(피로가 오른 뒤 다시 고르지 않게, 검수 11-09j) */ /* 무대 힘 17이면 홈 관중 +3% */
 /* 매일: 홈경기 날 무대·피로·화제, 그 밖의 날 회복 */
-/* 매일(그날 경기를 다 치른 뒤): 부상·슬럼프가 풀리고, 오늘 무대에 서지 않은 단원은 쉰다. 떠난 구단 응원단도 그 구단이 운영한다(검수 11-09zza) */
+/* 매일(그날 경기를 다 치른 뒤): 슬럼프가 풀리고, 오늘 무대에 서지 않은 단원은 쉰다. 떠난 구단 응원단도 그 구단이 운영한다(검수 11-09zza) */
 function cheerDaily(){ if(!G._away){ try{ fanBkDaily(); }catch(e){} for(const k of Object.keys(G.fanYrT||{}))if(+k!==G.user||G.unemp){ fanAway(+k,fanBkDaily,true); fanAway(+k,cheerDaily); } } /* 잡아 둔 행사 우천 순연·환불(검수 11-17 #292): 떠난 구단은 그 구단 장부로 */
   if(G.unemp||!G.fanOps||!G.fanOps.cs)return; const S=G.fanOps.cs; /* 대행사와 계약한 응원단만(유튜브만 켜도 만들어지지 않게, 검수 11-09j) */ const hg=!!(S.last&&S.last.d===G.day);
   for(const m of S.L){ if(m.inj>0)m.inj=0; /* owner 12-12: injuries removed; old saves heal at once (RNG-free) */ if(m.inj>0){ if(m.injD!==G.day)m.inj--; m.fat=Math.max(0,m.fat-12); } else if(m.sl>0)m.sl--; if(m.inj||m.pd===G.day)continue; m.fat=Math.max(0,Math.round(m.fat-(hg?6:10)-m.sta*.3)); } }
@@ -73,7 +73,7 @@ function cheerMonthly(){ if(G.unemp||!G.fanOps||!G.fanOps.cs)return; const S=G.f
   for(const m of S.L){ const k=m.fol>=300000?3:m.fol>=100000?1:0; if(k>(m.fm||0)){ m.fm=k; cheerNews(`${tshort(G.user)} 치어리더 ${m.name}, SNS 팔로워 ${k===3?'30만':'10만'} 돌파`,`${m.name}의 응원 영상과 팬서비스가 꾸준히 사랑받고 있습니다. 구단 상품 매장에서도 관련 굿즈 문의가 늘었습니다.`,1); /* 이직 중 달성도 리그 소식으로(검수 11-09zza) */ } }
   if(dobj(G.day).m===1)cheerYear(S); }
 function cheerYear(S){ const L=[];
-  for(const m of [...S.L]){ m.age++; m.yrs++; m.app=0; m.fat=0; /* 부상·슬럼프는 일일 회복으로만 끝난다 */ m.dance=clamp(m.dance+(m.age<=24?ri(0,2):m.age>=28?-ri(0,1):ri(-1,1)),3,20);
+  for(const m of [...S.L]){ m.age++; m.yrs++; m.app=0; m.fat=0; /* 슬럼프는 일일 회복으로만 끝난다 */ m.dance=clamp(m.dance+(m.age<=24?ri(0,2):m.age>=28?-ri(0,1):ri(-1,1)),3,20);
     if(R()<(m.age>=27?(m.age-26)*.15:0)+(m.yrs>=8?.2:0)){ S.L=S.L.filter(x=>x!==m); L.push(`${m.name}(${m.age}세, ${m.yrs}년 차) 은퇴`); continue; }
     if(m.pop>=15&&R()<.35-(m.dil-10)*.02){ S.L=S.L.filter(x=>x!==m); L.push(`${m.name} 다른 구단 대행사로 이적(인기 ${m.pop})`); if(m.pop>=17)cheerNews(`인기 치어리더 ${m.name}, 다른 구단 응원단으로`,`${tshort(G.user)} 응원단의 간판 ${m.name}이(가) 다른 구단 대행사와 계약했습니다. 팬들의 아쉬움이 큽니다.`,-1); } }
   const f=cheerFill(S); if(f.add.length)L.push(`신인·새 단원 합류: ${f.add.join(', ')}`);
@@ -89,7 +89,7 @@ function cheerAuto(){ if(!(G.fanOps&&G.fanOps.cs))return '먼저 응원단 대�
 /* 치어리더 팬 사인회: 인기 단원 4명이 팬을 만난다. 피로가 오르고 팬 여론·팔로워가 는다 */
 function cheerMeetLeft(){ const S=cheerSq(); return S.ev!=null&&G.day-S.ev<14?`${14-(G.day-S.ev)}일 뒤 다시 열 수 있습니다.`:''; }
 function cheerMeet(){ if(G.unemp)return '지금은 구단 단장이 아닙니다.'; if(!(G.fanOps&&G.fanOps.cs))return '먼저 응원단 대행사와 계약하세요.'; const S=cheerSq(), left=cheerMeetLeft(); if(left)return '치어리더 팬 사인회: '+left;
-  const U=S.L.filter(m=>!m.inj&&m.fat<85).sort((a,b)=>b.pop-a.pop).slice(0,4); if(U.length<2)return '나설 수 있는 단원이 모자랍니다(부상·피로).';
+  const U=S.L.filter(m=>!m.inj&&m.fat<85).sort((a,b)=>b.pop-a.pop).slice(0,4); if(U.length<2)return '나설 수 있는 단원이 모자랍니다(피로).';
   const why=fanCashWhy(5); if(why)return '치어리더 팬 사인회: '+why;
   prInit(); S.ev=G.day; ledgerMe('fan',5); const sv=avg(U.map(m=>m.svc)), up=sv>=13?2:1; G.pr.fan=clamp(G.pr.fan+up,0,100);
   for(const m of U){ m.fat=Math.min(100,m.fat+18); m.fol+=Math.round(m.pop*rnd(200,400)*(1+(m.svc-10)/20)); if(R()<m.svc/40)m.pop=Math.min(20,m.pop+1); }

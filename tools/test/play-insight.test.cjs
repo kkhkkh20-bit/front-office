@@ -68,3 +68,43 @@ dbTest('day folding, 403 without the key, reply without device numbers or IPs (s
   for (const x of [r.UID, r.UID2, r.IP]) assert.ok(!s.admin.text.includes(x) && !s.rawUid.includes(x), x);
   assert.ok(!r.client.err, r.client.err); assert.equal(r.client.off.beacons + r.client.off.fetches, 0); assert.equal(r.client.on.boomN, 1);
 });
+
+/* ---- part 2 (12-18 '프로그램 사용 통계'): worker/v1/insight2.js ---- */
+const I2 = import(path.join(root, 'worker/v1/insight2.js'));
+test('part 2 fold: whitelisted kinds only, masks clamped, bad profile/week/tab dropped, pr stored on the earlier day', async () => {
+  const { fold2, FEATS } = await I2, rows = [], add = (...r) => rows.push(r);
+  fold2({ n: 'pd', a: 'zzzzzz', b: '1.0.a.1.1.norm.base.day.0' }, add); assert.equal(rows[0][1], (parseInt('zzzzzz', 36) & ((1 << FEATS.length) - 1)).toString(36));
+  for (const e of [{ n: 'pd', a: '1', b: '1.0.a' }, { n: 'pd', a: 'A!', b: '1.0.a.1.1.norm.base.day.0' }, { n: 'pr', a: '1', g: 0 }, { n: 'pr', a: '1', g: 31 }, { n: 'sv', s: 'a:b' }, { n: 'rt', w: '2026-1-1', th: [0] }, { n: 'rt', w: '2026-12-14', th: [2] }, { n: 'fc', c: { nope: 3, trade_offer: 0 } }, { n: 'fn', k: 'nope' }, { n: 'mc', c: { 'a b|x': 1 } }, { n: 'zzz' }]) fold2(e, add);
+  assert.equal(rows.length, 1, JSON.stringify(rows));
+  fold2({ n: 'pr', a: '3', g: 5 }, add); assert.deepEqual(rows[1], ['pr', '3', '3_7', 1, 0, 5]);
+  fold2({ n: 'fc', c: { trade_offer: 9999 } }, add); assert.equal(rows.length, 2, 'count over 500 dropped');
+});
+test('part 2 retention: a week is mature for N days only after week start + 6 + N', async () => {
+  const { retentionRows } = await I2, R = [['2026-12-07', '0|v1', 10], ['2026-12-07', '1|v1', 5], ['2026-12-07', '7|v1', 2], ['2026-12-14', '0|v1', 10], ['2026-12-14', '1|v1', 9]].map(([a, b, n]) => ({ a, b, n }));
+  const w = retentionRows(R, '2026-12-20', 'week'); assert.equal(w.find(x => x.cohort_week === '2026-12-07').r1, 0.5); assert.equal(w.find(x => x.cohort_week === '2026-12-07').r7, 0.2);
+  assert.equal(w.find(x => x.cohort_week === '2026-12-14').r1, null, '12-14 + 7 > 12-20'); assert.equal(w.find(x => x.cohort_week === '2026-12-14').n1, 9);
+  const v = retentionRows(R, '2026-12-21', 'ver')[0]; assert.equal(v.r1, Math.round(14 / 20 * 1000) / 1000, 'both weeks mature for day 1'); assert.equal(v.r7, 0.2, 'only 12-07 mature for day 7');
+});
+dbTest('part 2 export: 403 without the key, csv header, zip entries with valid CRC', async () => {
+  const { J, env, clock } = await setup(); const { EXPORT_COLS } = await I2, { handle } = await W;
+  await J('POST', '/api/v1/tele', batch('uExp123456', [{ n: 'start' }, { n: 'fc', c: { trade_offer: 2 } }, { n: 'err', m: 'x is not a function', src: 'app.js:3', s: 'home', g: 1 }]));
+  assert.equal((await J('GET', '/api/v1/admin/insight/export?format=zip'))._s, 403);
+  const raw = q => handle(new Request(ORIGIN + '/api/v1/admin/insight/export?' + q, { headers: { Origin: ORIGIN, Authorization: 'Bearer s3cret' } }), env, clock.now);
+  const c = await raw('days=7&format=csv&table=features'); assert.equal(c.status, 200); assert.equal((await c.text()).replace(/^\ufeff/, '').split('\n')[0], EXPORT_COLS.features.join(','));
+  const z = Buffer.from(await (await raw('days=90&format=zip')).arrayBuffer()), zlib = require('node:zlib');
+  const eocd = z.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06])), n = z.readUInt16LE(eocd + 10); let p = z.readUInt32LE(eocd + 16); const names = [];
+  for (let i = 0; i < n; i++) { const nl = z.readUInt16LE(p + 28), off = z.readUInt32LE(p + 42), crc = z.readUInt32LE(p + 16), size = z.readUInt32LE(p + 20), name = z.slice(p + 46, p + 46 + nl).toString();
+    const ln = z.readUInt16LE(off + 26), data = z.slice(off + 30 + ln, off + 30 + ln + size); if (zlib.crc32) assert.equal(zlib.crc32(data), crc, name); names.push(name); p += 46 + nl; }
+  assert.deepEqual(names, ['README.txt', 'data.json', ...Object.keys(EXPORT_COLS).map(t => t + '.csv')]);
+  assert.ok(!z.toString('latin1').includes('uExp123456'));
+});
+dbTest('part 2 shared probe: cohort, grouping, export fields = schema doc, no device numbers or IPs', async () => {
+  const r = await require('../lib/play-insight2-1218.cjs').probe(root), s = r.server;
+  assert.ok(!s.err, s.err); assert.ok(!r.client.err, r.client.err);
+  assert.equal(s.noKey, 403); assert.equal(s.wrongKey, 403);
+  assert.equal(s.view.tables.retention.find(x => x.cohort_week === '2026-11-30').r1, 0.75);
+  assert.equal(s.view.tables.errors[0].count, 2);
+  for (const t of Object.keys(s.cols)) assert.deepEqual(r.doc.tables[t], s.cols[t], t);
+  for (const x of [r.UID, r.IP]) assert.ok(!s.json.text.includes(x) && !s.zip.text.includes(x) && !s.rawAll.includes(x), x);
+  assert.equal(r.client.off.sent, 0);
+});

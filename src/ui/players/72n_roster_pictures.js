@@ -156,7 +156,7 @@ async function rsePicConvert(s,t){
     for(const {it,target} of valid){
       const img=changes.get(it.key), src=img.large;
       const file='roster-'+Date.now().toString(36)+'-'+(s.imgN=(s.imgN||0)+1)+(/^data:image\/png/.test(src)?'.png':'.webp');
-      s.images[file]=src; s.sheets[target.sheet][target.i][target.c]=file;
+      s.images[file]=src; s.sheets[target.sheet][target.i][rsPictureColumn(s.sheets,target)]=file;
     }
     rseTouched(s); s.missing=false; s.msg=valid.length+'장 적용 · '+(rows.length-valid.length)+'장 건너뜀. '+(reduced?reduced+'장은 8MB 한도에 맞춰 줄였습니다. ':'')+'되돌리기로 한 번에 뺄 수 있습니다.'; s.bad=false;
     rseToolClose(s); render();

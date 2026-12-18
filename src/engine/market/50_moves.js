@@ -7,7 +7,7 @@ function mvLog(type,p,from,to,note,amt,tr){ if(!p)return; if(!MV_QUIET&&from!=nu
     // The dispute ends on departure. Keep league suspensions, prior
     // disciplinary settlements and career trade-request history.
     delete p.boy; delete p.pdProm; delete p.treqNo;
-    delete p.noTrade; delete p.extCounter; delete p.extNg; delete p.ntcOk; delete p.listed; delete p.lw; delete p.urgent; delete p.promise; delete p.pconv; delete p.treq; delete p.aiListed; if(p.grv)p.grv={}; delete p.pd; delete p.upW; /* 전 구단에서 쌓인 출전·콜업 불만은 새 구단으로 가져가지 않는다(커뮤니티 11-13) */ /* 옛 구단·단장이 건 표시는 끝난다 */
+    delete p.noTrade; delete p.extCounter; delete p.extNg; delete p.ntcOk; delete p.listed; delete p.lw; delete p.urgent; delete p.promise; delete p.pconv; delete p.treq; delete p.aiListed; if(p.grv)p.grv={}; delete p.pd; delete p.upW; delete p.sqD; /* 12-18: squad-status discontent too */ /* 전 구단에서 쌓인 출전·콜업 불만은 새 구단으로 가져가지 않는다(커뮤니티 11-13) */ /* 옛 구단·단장이 건 표시는 끝난다 */
     if(to!=null)hospAcquire(p,to); /* 합류한 날부터 새 구단 병원에서 남은 재활을 받는다. */
     // End instructions at departure, before a possible return between
     // weekly updates. Keep earned development (trD) and completed courses.
@@ -70,4 +70,5 @@ function mvRecent(p,days){ return !!(p&&p.mvD!=null&&G.day-p.mvD<(days||120)); }
 function migrateMoveContracts(){ for(const p of Object.values(G.players)){
   const a=p.arbP; if(a){ if(a.tid==null)a.tid=p.team; if(p.team==null||a.tid!==p.team)delete p.arbP; }
   if(p.extNg?.tid!=null&&p.extNg.tid!==p.team){ delete p.extNg; delete p.extCounter; }
+  if(p.extNg)ctExpire(p.extNg); /* 12-18 cafe: a window that expired before the fix never folded (locked for good). Fold it from its own dates; already past the wait = new talk. Idempotent, RNG-free */
 } }

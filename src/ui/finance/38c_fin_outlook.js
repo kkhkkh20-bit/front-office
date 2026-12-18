@@ -2,7 +2,7 @@
 function finOutView(){ const O=finOutlook(); if(!O)return '<section class="card"><p class="small muted">구단을 맡고 있을 때 볼 수 있습니다.</p></section>';
   const m=v=>v<0?'-'+money(-v):money(v), sg=v=>(v>0?'+':v<0?'-':'')+money(Math.abs(v)), top=Math.max(1,Math.abs(O.cash),...O.months.map(x=>Math.abs(x.end)));
   const mo=O.months.map(x=>{ const ev=x.ev.filter(e=>!e.c), cd=x.ev.filter(e=>e.c), w=Math.round(Math.abs(x.end)/top*100);
-    return `<div class="fo-m${ev.length?' ev':''}"><span>${x.y!==dobj(G.day).y?`${x.y%100}년 `:''}${x.m}월</span><i class="fo-bar"><u class="${x.end<0?'neg':''}" style="width:${w}%"></u></i><b class="num ${x.end<0?'bad':''}">${m(x.end)}</b><em>${ev.map(e=>`${esc(e.l)} <b class="${e.v>=0?'good':'bad'}">${sg(e.v)}</b>`).join(' · ')}${cd.map(e=>` <span class="muted">· ${esc(e.l)}${e.v?' '+sg(e.v):''}</span>`).join('')}</em></div>`; }).join('');
+    return `<div class="fo-m${ev.length?' ev':''}"><span>${x.y!==dobj(G.day).y?`${x.y%100}년 `:''}${x.m}월</span><i class="fo-bar"><u class="${x.end<0?'neg':''}" style="width:${w}%"></u></i><b class="num ${x.end<0?'bad':''}">${m(x.end)}</b><em>${ev.map(e=>`${esc(e.l)} <b class="${e.v>=0?'good':'bad'}">${sg(e.v)}</b>`).join(' · ')}${cd.map(e=>` <span class="muted">· ${esc(e.l)}${e.v?' '+sg(e.v):''}${e.tip?` <button type="button" class="hi-i" aria-label="조건 보기" data-tip="${esc(e.tip)}">i</button>`:''}</span>`).join('')}</em></div>`; }).join('');
   const S=O.closing, estimate=O.cash+S.v;
   const set=`<details class="fo-set fin-close"${O.set==null&&wide()?' open':''}>
     <summary>${sponSeason()}년 결산 후 예상 현금 <b class="num ${estimate<0?'bad':''}">${m(estimate)}</b></summary>
