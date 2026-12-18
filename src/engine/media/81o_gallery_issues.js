@@ -91,6 +91,8 @@ function galIssueCands0(d){ const club=null;
 
 /* 사건이 모자라는 날(비시즌·휴식일): 지금 로스터·연봉·작년 순위로 이야깃거리 */
 function galIssueFallbacks(d,club){ return galiMemo('f'+d+':'+club,()=>galIssueFallbacks0(d,club)); }
+/* QC 12-18: draft year is not the join year (a 2027 pick joins in 2028): say 입단 from joinY, else 지명 from the draft */
+function galiJoin(p){ if(p.joinY!=null)return p.joinY+(p.joinY>G.year?'년 입단 예정':'년 입단'); if(p.draft&&p.draft.y)return p.draft.y+'년 지명'; return '입단 '+Math.max(1,(p.svc||0)+1)+'년 차'; }
 function galIssueFallbacks0(d,club){
   const C=[], T=galiTeams(); if(!T.length)return C; const c=G.cal||{}, seas=c.open!=null&&d>=c.open&&d<=c.end, off=!seas, wk=Math.floor(d/7);
   const add=o=>{ if(club!=null&&!o.tids.includes(club))return; C.push(o); };
@@ -107,18 +109,22 @@ function galIssueFallbacks0(d,club){
   const vets=live.filter(p=>p.age>=35&&(p.sal||0)>=50).sort((a,b)=>b.age-a.age||(b.sal||0)-(a.sal||0));
   if(vets.length){ const p=vets[(d>>1)%vets.length], f={...galiP(p),T:tnick(p.team)}; f.K=`${f.A}세, 연봉 ${f.SAL}`; add({id:'vet'+p.id+':'+(d>>1),k:'vet',d0:d,tids:[p.team],pid:p.id,sc:off?18:9,f,label:`${p.name} ${f.A}세 시즌 (${f.T})`}); }
   const kids=live.filter(p=>p.age<=22).sort((a,b)=>(b.pot||0)-(a.pot||0)||a.age-b.age||a.id-b.id).slice(0,10);
-  if(kids.length){ const p=kids[(d*3)%kids.length], f={...galiP(p),T:tnick(p.team),DY:p.draft&&p.draft.y?p.draft.y+'년 입단':'입단 '+Math.max(1,(p.svc||0)+1)+'년 차'}; f.K=`${f.A}세 ${f.POS}, ${f.DY}`;
+  if(kids.length){ const p=kids[(d*3)%kids.length], f={...galiP(p),T:tnick(p.team),DY:galiJoin(p)}; f.K=`${f.A}세 ${f.POS}, ${f.DY}`;
     add({id:'kid'+p.id+':'+d,k:'kid',d0:d,tids:[p.team],pid:p.id,sc:off?17:8,f,label:`${f.T} 유망주 ${p.name} (${f.K})`}); }
   /* 지난 시즌 (실제 기록이 있을 때) */
   const h=(G.history||[]).filter(x=>x&&x.order&&x.order.length&&x.order.some(o=>(o.w||0)+(o.l||0)>0)).slice(-1)[0];
-  if(h&&off){ const ord=h.order.map(o=>o.tid??o).filter(t=>team(t)), ch=h.champ!=null&&team(h.champ)?h.champ:ord[0], last=ord[ord.length-1];
-    const r=h.order.find(o=>(o.tid??o)===ch)||{}, rl=h.order.find(o=>(o.tid??o)===last)||{}, me=club!=null?h.order.find(o=>(o.tid??o)===club):null;
-    const f={T:tnick(me?club:ch),Y:h.y,RC:me?`${me.w||0}승 ${me.l||0}패`:`${r.w||0}승 ${r.l||0}패`,O:tnick(last),RL:`${rl.w||0}승 ${rl.l||0}패`,RK:me?ord.indexOf(club)+1:1};
-    f.K=me?`${f.Y} 시즌 ${f.RK}위 (${f.RC})`:`${f.Y} 우승 ${f.T}, 꼴찌 ${f.O} (${f.RL})`;
-    if(ch!=null)add({id:'lsea'+h.y+':'+(me?club:ch),k:'champ',d0:d,tids:me?[club]:[ch,last],pid:null,sc:off?21:0,f,label:me?`${f.T} ${f.K}`:`${f.Y} 우승 ${f.T} 올해도?`}); }
+  /* QC 12-18: only the stored series result (h.champ) makes a champion post; a club board writes its own real finish */
+  if(h&&off){ const ord=h.order.map(o=>o.tid??o).filter(t=>team(t)), ch=h.champ!=null&&team(h.champ)?h.champ:null, ru=h.runner!=null&&team(h.runner)?h.runner:null, last=ord[ord.length-1];
+    const row=t=>h.order.find(o=>(o.tid??o)===t)||{}, rec=o=>`${o.w||0}승 ${o.l||0}패`, rl=row(last), me=club!=null?h.order.find(o=>(o.tid??o)===club):null;
+    if(me){ const rk=ord.indexOf(club)+1, won=club===ch, f={T:tnick(club),Y:h.y,RC:rec(me),O:tnick(last),RL:rec(rl),RK:rk};
+      f.K=won?`${f.Y} 우승 (정규시즌 ${rk}위, ${f.RC})`:`${f.Y} ${rk===1?'정규시즌':'시즌'} ${rk}위${club===ru?', 한국시리즈 준우승':''} (${f.RC})`;
+      add({id:'lsea'+h.y+':'+club,k:won?'champ':'lsea',d0:d,tids:[club],pid:null,sc:21,f,label:`${f.T} ${f.K}`}); }
+    else if(club==null&&ch!=null){ const f={T:tnick(ch),Y:h.y,RC:rec(row(ch)),O:tnick(last),RL:rec(rl),RK:ord.indexOf(ch)+1}; f.K=`${f.Y} 우승 ${f.T}, 꼴찌 ${f.O} (${f.RL})`;
+      add({id:'lsea'+h.y+':'+ch,k:'champ',d0:d,tids:ch===last?[ch]:[ch,last],pid:null,sc:21,f,label:`${f.Y} 우승 ${f.T} 올해도?`}); } }
   /* FA 시장에 남은 최대어 */
-  if(G.fa&&G.fa.open&&!G.fa.closed){ const pool=(G.fa.pool||[]).map(id=>G.players[id]).filter(p=>p&&!p.retired).sort((a,b)=>(b.ask0||b.sal||0)-(a.ask0||a.sal||0));
-    const p=pool[0]; if(p&&p.team!=null&&team(p.team)){ const f={...galiP(p),T:tnick(p.team),N:pool.length}; f.K=`FA 미계약 ${f.N}명 중 최대어`; add({id:'pool'+p.id+':'+d,k:'pool',d0:d,tids:[p.team],pid:p.id,sc:30,f,label:`FA 최대어 ${p.name} 아직 미계약`}); } }
+  /* QC 12-18: a market FA has no team (02_offseason clears it); his board and wording follow his former club (faFrom) */
+  if(G.fa&&G.fa.open&&!G.fa.closed){ const pool=(G.fa.pool||[]).map(id=>G.players[id]).filter(p=>p&&!p.retired&&p.team==null).sort((a,b)=>(b.ask0||b.sal||0)-(a.ask0||a.sal||0));
+    const p=pool[0], fc=p&&p.faFrom!=null&&team(p.faFrom)?p.faFrom:null; if(fc!=null){ const f={...galiP(p),T:tnick(fc),F:tnick(fc),N:pool.length}; f.K=`FA 미계약 ${f.N}명 중 최대어`; add({id:'pool'+p.id+':'+d,k:'pool',d0:d,tids:[fc],pid:p.id,sc:30,f,label:`FA 최대어 ${p.name}(원소속 ${f.F}) 아직 미계약`}); } }
   /* 시즌 중: 선두 경쟁은 늘 있다 */
   if(seas){ for(const tid of (club!=null?[club]:[])){ const rk=galiRank(tid,d); if(rk.gp<1)continue; const f={T:tnick(tid),RK:rk.rk,RC:galiRecS(galiRec(tid,d)),GB:rk.gb}; f.K=`${f.RK}위 ${f.RC}${rk.rk>1?`, 선두와 ${f.GB}경기 차`:''}`;
     add({id:'rk'+tid+':'+d,k:'rank',d0:d,tids:[tid],pid:null,sc:15,f,label:`${f.T} ${f.K}`}); } }
@@ -443,6 +449,19 @@ const GALI_B={
     N:['징크스 있음','다른 팀이 보강함','작년은 작년'],
     A:['{K}','{Y} 시즌 기록'],
     J:['하이라이트 무한 반복','기억 삭제 중','기념품 진열장']},
+  /* QC 12-18: a club's last season when it did not win the series (no 우승 words) */
+  lsea:{t:{pro:['{T} {Y} 시즌 {RK}위, 올해는 더 올라간다','{T} 올해는 {Y} 시즌보다 낫다','{T} {Y} 시즌 {RC} 발판 삼자'],
+      con:['{T} {Y} 시즌 {RK}위 그대로면 올해도 답 없다','{T} {Y} 시즌 {RK}위, 겨울 보강이 부족하다','{T} {Y} 시즌 {RC} 또 반복될 듯'],
+      ana:['{T} {Y} 시즌 돌아보기 ({RK}위)','{Y} 시즌 {T} {RC} 정리','{T} {Y} 시즌 숫자로 본 올해 전망'],
+      joke:['{T}팬 아직도 {Y} 시즌 하이라이트 봄','{T}팬 {Y} 시즌 기억 일부 삭제함','{T} {Y} 시즌 굿즈 아직 집에 있음']},
+    b:{pro:['{K}. 주축이 그대로면 올해는 더 위다.','{Y} 시즌 {RC}. 여기서 더 올라갈 전력이다.'],
+      con:['{K}. 겨울에 바뀐 게 별로 없다.','{K}. 다른 팀들이 더 보강했다.'],
+      ana:['{K}.','{Y} 시즌 {T} {RC}, {RK}위.'],
+      joke:['{K}. 하이라이트만 100번째 보는 중','{K}. 그 시즌 얘기 아직도 함']},
+    P:['주축 그대로면 올라감','{RC} 팀이다','올해는 위'],
+    N:['작년은 작년','다른 팀이 보강함','그대로면 그대로'],
+    A:['{K}','{Y} 시즌 기록'],
+    J:['하이라이트 무한 반복','기억 삭제 중','굿즈 진열장']},
   pool:{t:{pro:['FA 최대어 {P} 아직 미계약 우리가 잡자','{P} 잡는 팀이 올해 위로 간다','{P} 지금 잡으면 싸다'],
       con:['{P} 아직 미계약인 데는 이유가 있다','{P} 몸값 너무 높게 부른다','{P} 잡으면 오버페이 각'],
       ana:['FA 시장 남은 선수 정리 (최대어 {P})','{P} 아직 미계약 이유 분석','{P}({POS}) 시장 가치 따져 봄'],
@@ -474,6 +493,11 @@ function galiVars(f){ const v={...f}; if(f.A!=null&&f.Y!=null)v.A2=(+f.A)+(+f.Y)
 const galiFill=(s,v)=>{ let bad=false; const t=String(s).replace(/\{(\w+)\}/g,(m,k)=>{ const x=v[k]; if(x==null||x==='')bad=true; return x??''; }); return bad?null:t; };
 function galiPick(r,L,v){ const n=L.length, s=Math.floor(r()*n); for(let i=0;i<n;i++){ const t=galiFill(L[(s+i)%n],v); if(t)return t; } return null; }
 
+/* QC 12-18: a post about the day's own games is written after they end (21:30~23:59, behind the 18시 불판).
+   Same r() draws as before; the late minute comes from its own hashed stream. */
+const GALI_AFTER=['game','rout','shut','upset','wst','lst','up','down','lead','rank'];
+function galiHm(r,iss,d,id){ const gd=!!(G.cal&&G.cal.sched&&(G.cal.sched[d]||[]).length>0), h=galnHour(r,'',iss.k!=='pay'&&gd), m=Math.floor(r()*60);
+  return gd&&d===iss.d0&&GALI_AFTER.includes(iss.k)?galAfterGame(galRng('ish',id)):h*60+m; }
 /* 이슈 하나 → 글 n개. 입장은 돌아가며, 글쓴이 구단은 이슈 구단 위주(구단 갤러리에도 걸린다) */
 function galIssuePostsFor(iss,d,n,pre,fixTid){
   const B=GALI_B[iss.k]; if(!B||n<=0)return []; const out=[], v0=galiVars(iss.f), T=galiTeams(), seen=new Set();
@@ -490,7 +514,7 @@ function galIssuePostsFor(iss,d,n,pre,fixTid){
     const other=iss.tids.find(t=>t!==own), id=pre+d+':'+iss.id+':'+j, hot=j===0&&iss.v>=50||r()<.06;
     const cm=galIssueCm(id,iss,stance,v,own,other,w,r,hot);
     const views=Math.floor((hot?900:120)+r()*(hot?2600:900)), rec=hot?Math.floor(35+r()*80):Math.floor(r()*r()*30);
-    out.push(galMk({id,d,hm:galnHour(r,'',iss.k!=='pay'&&G.cal&&(G.cal.sched&&(G.cal.sched[d]||[]).length>0))*60+Math.floor(r()*60),head:stance==='ana'&&j===0&&iss.k==='news'?'정보':GALI_HEAD[stance],
+    out.push(galMk({id,d,hm:galiHm(r,iss,d,id),head:stance==='ana'&&j===0&&iss.k==='news'?'정보':GALI_HEAD[stance],
       tid:own,op:other,ref:iss.pid??undefined,w,hot,views,rec,mood:stance==='pro'?'pos':stance==='con'?'neg':'mix',title:ttl,body,iss:iss.k,issue:iss.id,stance,cm})); }
   return out; }
 /* 댓글: 글의 주장에 동의 · 반박 · 보충. 상대 구단 팬은 그 구단이 이슈에 들어 있을 때만 */
