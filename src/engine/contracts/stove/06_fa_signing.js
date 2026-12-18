@@ -49,9 +49,11 @@ function faSignCommit(p,offers,best,capC,ng,U){
     best.tid!==U?aiFaPayment(p,best):null;
   // A December quote can survive a January minimum-salary increase. The
   // funding check and payroll already use the floor. Record that same deal.
-  if(payment&&!best.terms&&best.annual<MIN_SAL&&
+  // QC 12-18: a November deal is for next season, so the floor is that season's minimum.
+  const minS=WORLD_BUILD?MIN_SAL:Math.max(MIN_SAL,minSalOf(sponSeason()));
+  if(payment&&!best.terms&&best.annual<minS&&
      (best.auto?withDelegateAiOffice(()=>aiRecruitOn(best.tid)):aiRecruitOn(best.tid)))
-    best={...best,annual:MIN_SAL};
+    best={...best,annual:minS};
   const lostWhy=(()=>{ const mine=G.unemp?null:offers.find(o=>o.tid===G.user); return mine&&best.tid!==G.user&&!(ng&&ng.closed)?faLostWhy(p,mine,best):''; })(); /* 소속을 바꾸기 전에(구단 매력은 그때 선수단으로 본다) */
   try{ agDealAdd(p,best.tid,best.annual); if(p.ask0&&best.annual<p.ask0*.8)p.agBad=G.year; const ag=agentOf(p); agRelAdd(ag,5,`${p.name} 계약`,best.tid); agMemSet(ag,best.tid,'ok',p.id); for(const o of offers)if(o.tid!==best.tid)agRelAdd(ag,1,`${p.name} 끝까지 경쟁`,o.tid); }catch(e){} /* 계약한 구단 +5, 끝까지 제안한 구단 +1: 사용자·AI 같은 규칙 */
   try{ const L=domLead(); if(L&&best.tid!==L.tid&&(p.faFrom===L.tid||offers.some(o=>o.tid===L.tid))&&domFaMul(team(best.tid),p)>1)domLog('outbid',p.id); }catch(e){} /* 독주 구단의 FA·노린 FA를 경쟁 구단이 가져감 */

@@ -53,7 +53,7 @@ function tryMeasure(p,y){ if(p.isP)return `최고 ${clamp(veloOf(p)+Math.round((
 /* 테스트(12월 2일): 측정 기록을 남기고 직접 온 단장을 기록한다 */
 function tryRun(){ const T=tryCur(); if(!T||T.ran)return; T.ran=G.day; T.ids=T.ids.filter(id=>{ const p=G.players[id]; return p&&p.team==null; });
   for(const id of T.ids){ const p=G.players[id]; T.res[id]=tryMeasure(p,T.y); }
-  const q=gmPlanAt(G.day); if(!G.unemp&&q&&q.k==='tryout'&&!q.done){ q.done=true; T.att[G.user]=1; }
+  const q=gmPlanAt(G.day); if(!G.unemp&&q&&q.k==='tryout'&&!q.done&&!(typeof gmAbroadCancel==='function'&&gmAbroadCancel(G.day,q))){ q.done=true; T.att[G.user]=1; } /* QC 12-18: a GM abroad that day does not attend */
   for(const t of G.teams)if(t.id!==ME()&&t.gm&&!t.gm.interim&&relU('tryatt'+T.y,t.id)<.5)T.att[t.id]=1; /* 다른 구단 단장도 절반쯤 직접 온다 */
   if(!G.unemp){ const L=T.ids.map(id=>G.players[id]).filter(p=>p&&tryKindOf(p)!=='ovs').map(p=>({p,e:tryEst(p,G.user)})).sort((a,b)=>tryVal(b.e,b.p)-tryVal(a.e,a.p)).slice(0,4);
     mail('스카우트팀장',`트라이아웃 결과${T.att[G.user]?' · 단장 참관':''}`,`${T.ids.length}명이 테스트를 받았습니다.${T.att[G.user]?' 직접 보신 덕분에 평가가 더 정확합니다.':''}\n\n눈에 띈 선수\n${L.map(x=>`${x.p.name}(${posLabel(x.p)}, ${x.p.age}세, ${TRY_K[tryKindOf(x.p)]}) ${T.res[x.p.id]||''} · ${x.e.cw}`).join('\n')||'없음'}\n\n오늘부터 계약할 수 있고, 다른 구단은 내일부터 데려가기 시작합니다. 계약은 ${dmd(T.close)}까지입니다.`,{kind:'스카우트',imp:!WORLD_BUILD,acts:[{l:'트라이아웃',a:'go',v:'transfer:tryout'}]}); } } /* cafe 11-28: first signing day is a stop (imp, must) so multi-day advance does not skip it; AI signs from T.ran+1 (tryDaily), so the user gets this whole day first. Gated off in WORLD_BUILD */
@@ -97,7 +97,7 @@ function tryFundsWhy(p,tid,sal,season){ const t=team(tid), hadR=!!t&&Object.hasO
   finally{ if(t){ if(hadR)t.trRoom=tr; else delete t.trRoom; }
     if(!LK)delete G.bLocks; else{ G.bLocks=LK; if(hadL)LK[tid]=lk; else delete LK[tid]; } } }
 /* QC 12-18 #2: the same price function as a 무적 signing (freeAsk with the club: own-club discount for his unsigned FA club). tid omitted = no club */
-function trySal(p,ys,tid){ return tryKindOf(p)==='vet'?(ys?Math.max(MIN_SAL,Math.min(100,freeAsk(p,tid))):freeAsk(p,tid)):MIN_SAL; }
+function trySal(p,ys,tid){ const m=WORLD_BUILD?MIN_SAL:minSalOf(tryCapSeason()); /* QC 12-18 (KPA #1): the minimum of the season the contract starts (a November signing joins next season); world build unchanged */ return tryKindOf(p)==='vet'?(ys?Math.max(m,Math.min(100,freeAsk(p,tid))):Math.max(m,freeAsk(p,tid))):m; }
 /* What signing him costs the club now: salary plus a one-time unsigned-FA compensation to his old club (freeFaSettle). Shared by the list, button and confirm (QC 12-18 #1) */
 function tryCost(p,ys,tid){ const sal=trySal(p,ys,tid), comp=faLeftComp(p,tid), L=p&&p.faLeft; return {sal,comp,from:L?L.from:null,g:L?L.g:null}; }
 function trySign(id,tid,ys){ tid=tid??G.user; const p=G.players[id]; const why=tryWhy(p,tid,!!ys); if(why)return why; const T=tryCur(), k=tryKindOf(p), sal=trySal(p,!!ys,tid);

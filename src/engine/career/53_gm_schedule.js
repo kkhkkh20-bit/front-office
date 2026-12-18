@@ -20,6 +20,14 @@ function gmHsLast(y){ return typeof amLastDay==='function'?amLastDay(y):dnum(y,8
 function gmScoutPastCut(){ const P=G.gmPlan; if(!P)return 0; let n=0; for(const d in P){ const q=P[d]; if(!q||q.done||q.k!=='scout'||+d<G.day||+d<=gmHsLast(dobj(+d).y))continue; q.done=true; q.miss=true; q.cancelled='고교 시즌 종료'; n++; note('일정',`${dmd(+d)} ${q.x||''} 고교 대회 관전 출장을 취소했습니다. 그해 고교 경기는 ${dmd(gmHsLast(dobj(+d).y))}에 끝나 그날은 경기가 없습니다.`); } return n; }
 function gmPlans(){ return G.gmPlan=G.gmPlan||{}; }
 function gmPlanAt(d){ return gmPlans()[d]||null; }
+/* QC 12-18: a GM abroad (83_personal_life S.trip, from<=d<to) is not at any domestic site that day. Bookings on those days are refused;
+   a booking already on such a day is cancelled with the reason and no effect. Only our GM tours, so AI clubs are unaffected. No RNG */
+function gmAbroadOn(d){ const t=G.personal&&G.personal.trip; return t&&Number.isFinite(t.to)&&+d>=(t.from??-Infinity)&&+d<t.to?t:null; }
+const GM_PLAN_L={attend:'경기 직관',scout:'고교 대회 관전 출장',school:'고교 방문',fut:'2군 경기 관전',farm:'2군 훈련장 방문',tryout:'공개 트라이아웃 참관'};
+function gmAbroadCancel(d,q){ const t=gmAbroadOn(d); if(!t||!q||q.done)return false; q.done=true; q.miss=true; q.cancelled='출장과 겹침';
+  if(q.mid){ G.mail=(G.mail||[]).filter(m=>m.id!==q.mid); G.stops=(G.stops||[]).filter(m=>m.id!==q.mid); }
+  note('일정',`${dmd(+d)} ${q.k==='school'&&q.x?q.x+' 방문':GM_PLAN_L[q.k]||'단장 일정'}을(를) 취소했습니다. 그날 단장님은 ${t.l} 출장 중입니다(${dmd(t.to)} 귀국). 효과는 없습니다.`); return true; }
+function gmAbroadSweep(){ const P=G.gmPlan; if(!P||G.unemp)return 0; let n=0; for(const d in P)if(+d>=G.day&&gmAbroadCancel(+d,P[d]))n++; return n; }
 /* Personal reminders persist with the GM. Reads and identifiers never use RNG. */
 function calNoteDay(n,y){ if(!n||!Number.isInteger(n.d))return null; const o=dobj(n.d); if(!n.repeat)return o.y===y?n.d:null; if(y<o.y)return null; const last=dnum(o.m===12?y+1:y,o.m===12?1:o.m+1,1)-1; return Math.min(dnum(y,o.m,o.d),last); }
 function calNotesAt(d){ const y=dobj(d).y; return (G.calNotes||[]).filter(n=>calNoteDay(n,y)===d); }
@@ -30,13 +38,21 @@ function calNoteSet(id,d,text,repeat){
   const L=G.calNotes||[], old=id?L.find(n=>n.id===id):null; if(id&&!old)return '이미 삭제된 메모입니다.';
   if(!old&&L.length>=100)return '메모는 100개까지 등록할 수 있습니다.';
   const n=old||{id:Math.max(0,...L.map(n=>Number(n.id)||0))+1}; Object.assign(n,{d:old&&old.repeat&&repeat?old.d:d,text,repeat:!!repeat});
-  if(!old)(G.calNotes=G.calNotes||[]).push(n); calNotesDaily(); return '';
+  if(!old)(G.calNotes=G.calNotes||[]).push(n); else calNoteSync(n.id); calNotesDaily(); return '';
 }
-function calNoteDelete(id){ const L=G.calNotes||[],i=L.findIndex(n=>n.id===id); if(i<0)return '이미 삭제된 메모입니다.'; L.splice(i,1); return ''; }
+function calNoteDelete(id){ const L=G.calNotes||[],i=L.findIndex(n=>n.id===id); if(i<0)return '이미 삭제된 메모입니다.'; L.splice(i,1); calNoteSync(id); return ''; }
+/* QC 12-18: today's alert follows its memo (linked by m.calNote = memo id). Edited: the alert shows the new text. Deleted or moved off today: the alert
+   is removed and no longer stops the advance. Earlier days' alerts stay as history. No RNG */
+function calNoteText(n){ return [`메모 알림: ${n.text.slice(0,35)}`,`${dstr(G.day)}의 메모입니다.\n\n${n.text}${n.repeat?'\n\n매년 반복하는 메모입니다.':''}`]; }
+function calNoteSync(id){ const n=(G.calNotes||[]).find(x=>x.id===id), L=(G.mail||[]).filter(m=>m.calNote===id&&m.day===G.day); if(!L.length)return;
+  if(n&&calNoteDay(n,dobj(G.day).y)===G.day){ const [subj,body]=calNoteText(n); for(const m of L){ m.subj=subj; m.body=body; try{ m.ctx=mailContext(subj,m.acts); }catch(e){} } return; }
+  const S=new Set(L); G.mail=G.mail.filter(m=>!S.has(m)); G.stops=(G.stops||[]).filter(m=>!S.has(m)&&!(m&&m.calNote===id&&m.day===G.day)); if(n&&n.sent===G.day)delete n.sent; }
+/* Old saves: an alert whose memo is gone no longer stops the advance (idempotent, RNG-free) */
+function calNoteOrphans(){ const ids=new Set((G.calNotes||[]).map(n=>n.id)), dead=m=>m&&m.calNote!=null&&!ids.has(m.calNote); for(const m of G.mail||[])if(dead(m)&&m.imp)m.imp=false; if((G.stops||[]).some(dead))G.stops=G.stops.filter(m=>!dead(m)); }
 function calNotesDaily(){
-  if(G._away)return;
+  if(G._away)return; calNoteOrphans();
   for(const n of calNotesAt(G.day)){ if(n.sent===G.day)continue; n.sent=G.day;
-    const m=mail(G.unemp?'야인':`비서 ${secName()}`,`메모 알림: ${n.text.slice(0,35)}`,`${dstr(G.day)}의 메모입니다.\n\n${n.text}${n.repeat?'\n\n매년 반복하는 메모입니다.':''}`,{imp:true,cat:'must',kind:'일정',acts:[{l:'캘린더에서 보기',a:'calJump',v:G.day}]});m.calNote=n.id;
+    const m=mail(G.unemp?'야인':`비서 ${secName()}`,...calNoteText(n),{imp:true,cat:'must',kind:'일정',acts:[{l:'캘린더에서 보기',a:'calJump',v:G.day}]});m.calNote=n.id;
   }
 }
 /* 예약은 실제 편성 순서의 한 경기에 붙인다. 조회는 난수·저장 상태를 바꾸지 않는다. */
@@ -65,6 +81,7 @@ function gmOpsOn(d){ const L=dayGames(d).filter(m=>m.includes(G.user)).map(m=>m[
 /* 직관 예약은 잡은 경기(상대)에 붙는다: 그 상대 경기가 그날 열려야 유효(옛 저장은 상대 없이 그날 경기만, 검수 11-09zo) */
 function gmPlanLive(d,q){ if(q.gk)return gmGameRows(d).some(m=>!m.overflow&&gmGameMatches(q,+d,m.h,m.a,m.ordinal)); /* same rule as gmGamePick: a game pushed out by the two-a-day cap is not live (QC 12-17) */ const L=gmOpsOn(+d); return q.op==null?L.length>0:L.includes(q.op); }
 function gmPlanSet(d,k,x){ if(d<=G.day)return '지난 날짜입니다.'; const P=gmPlans(); const drop=()=>{ const o=P[d]; if(o&&o.mid){ G.mail=G.mail.filter(m=>m.id!==o.mid); G.stops=(G.stops||[]).filter(m=>m.id!==o.mid); } }; /* 정지 목록의 알림도 함께(검수 11-09zzc #25) */ /* 같은 날 일정을 바꾸거나 지우면 옛 '내일 직관' 알림은 지운다. 변경이 거절되면 그대로 둔다(검수 11-06) */ if(!k){ drop(); delete P[d]; return '일정을 지웠습니다.'; }
+  { const ab=gmAbroadOn(d); if(ab)return `출장과 겹침: 그날은 ${ab.l} 출장 중입니다(${dmd(ab.to)} 귀국). 귀국한 뒤 날짜로 잡으세요.`; }
   const ops=gmOpsOn(d);
   if(k==='attend'&&!ops.length)return '그날은 우리 경기가 없습니다.';
   if(k==='attend'&&x==='ceo'&&typeof legCeoSelf==='function'&&legCeoSelf(G.user))return '단장님이 대표이사(사장)를 겸하고 있어 사장 동행은 없습니다.';
@@ -84,9 +101,11 @@ function gmPlanSet(d,k,x){ if(d<=G.day)return '지난 날짜입니다.'; const P
   return k==='attend'?`${dmd(d)} 경기 직관을 잡았습니다${x==='owner'?'(구단주 동행)':x==='ceo'?'(사장 동행)':''}. 전날 알려 드립니다.`:k==='scout'?`${dmd(d)} ${x} ${gmTourn(d)} 관전 출장을 잡았습니다.`:k==='school'?`${dmd(d)} ${x} 방문을 잡았습니다.`:k==='fut'?`${dmd(d)} 2군 ${flName(fg.op)}전 관전을 잡았습니다.`:`${dmd(d)} 2군 훈련장 방문을 잡았습니다.`; }
 /* 고교 시즌: 3~10월, 그해 드래프트 전까지 */
 function gmSchSeason(d){ const o=dobj(d); if(o.m<3||o.m>10)return false; const dr=G.cal&&G.cal.draft; return !(dr!=null&&d>=dr&&dobj(dr).y===o.y); }
+/* QC 12-18: G.draftClass is this year's class (made on Jan 1). A visit in a later year is booked only once that year's list is out */
+function gmSchNextYr(d){ return `${dobj(d).y}년 고교 방문은 그해 드래프트 후보 명단이 나오는 1월 1일부터 잡을 수 있습니다.`; }
 /* 올해 드래프트 후보가 있는 고교(대학 제외): [{n,reg,L}] */
 function gmSchools(reg){ const m={}; for(const id of G.draftClass||[]){ const p=G.players[id]; if(!p||!p.prospect||p.college||!p.school||reg&&p.region!==reg)continue; (m[p.school]=m[p.school]||{n:p.school,reg:p.region,L:[]}).L.push(p); } return Object.values(m).sort((a,b)=>a.n<b.n?-1:1); }
-function gmSchWhy(d,x){ if(!gmSchSeason(d))return '고교 시즌이 아닙니다.'; if(!gmSchools().some(s=>s.n===x))return '올해 드래프트 후보가 있는 학교를 고르세요.';
+function gmSchWhy(d,x){ if(!gmSchSeason(d))return '고교 시즌이 아닙니다.'; if(dobj(d).y!==dobj(G.day).y)return gmSchNextYr(d); if(!gmSchools().some(s=>s.n===x))return '올해 드래프트 후보가 있는 학교를 고르세요.';
   const near=Object.entries(gmPlans()).find(([dd,p])=>p.k==='school'&&+dd!==+d&&Math.abs(+dd-d)<7); if(near)return `학교 방문은 한 주에 한 번입니다. ${dmd(+near[0])}에 ${near[1].x} 방문이 있습니다.`; return ''; }
 /* 올해 현장 활동 기록(구단·연도가 바뀌면 새로): mon 월별 2군 방문·관전 횟수, sch 학교별 방문 횟수 */
 function gmFld(){ let F=G.gmFld; if(!F||F.t!==G.user||F.y!==G.year)F=G.gmFld={t:G.user,y:G.year,mon:{},sch:{}}; return F; }
@@ -107,7 +126,7 @@ function gmPlanSpans(a,b){ const P=gmPlans(), out=[], open={}; const D=Object.ke
 function gmPlanBulkFut(d,x,auto){ const P=gmPlans(); let n=0, kept=0; for(let i=G.day+1;i<=d;i++){ const g=flGameOn(G.user,i); if(!g||x==='home'&&!g.home)continue; const o=P[i]; if(o&&(auto||o.k!=='fut'&&o.k!=='farm')){ kept++; continue; } if(o&&o.k==='fut'&&!o.done&&o.op===g.op&&o.home===g.home)continue; /* already booked: not a new booking (QC 12-17) */ gmPlanSet(i,'fut'); if(P[i]&&P[i].k==='fut')n++; }
   return n?`${dmd(G.day+1)}~${dmd(d)} 우리 2군 ${x==='home'?'홈 ':''}경기 ${n}경기를 관전으로 잡았습니다.${kept?` 다른 일정이 있는 ${kept}일은 그대로 둡니다.`:''} 선수단 기분은 한 달에 두 번까지만 오릅니다.`:'그 기간에 잡을 우리 2군 경기가 없습니다.'; }
 /* 그 지역 학교를 한 주에 한 곳씩: 덜 가 본 학교부터. 주 1회 제한은 gmPlanSet이 그대로 지킨다 */
-function gmPlanBulkSch(d,reg,from){ if(!REG.includes(reg))return '지역을 고르세요.'; const S=gmSchools(reg); if(!S.length)return '그 지역에는 올해 후보가 있는 학교가 없습니다.'; const P=gmPlans(), F=gmFld();
+function gmPlanBulkSch(d,reg,from){ if(!REG.includes(reg))return '지역을 고르세요.'; { const a0=Math.max(G.day+1,from||0); if(dobj(a0).y!==dobj(G.day).y&&gmSchSeason(Math.min(d,dnum(dobj(a0).y,10,31))))return gmSchNextYr(a0); } const S=gmSchools(reg); if(!S.length)return '그 지역에는 올해 후보가 있는 학교가 없습니다.'; const P=gmPlans(), F=gmFld();
   const cnt=n=>(F.sch[n]||0)+Object.entries(P).filter(([dd,p])=>p.k==='school'&&p.x===n&&+dd>G.day).length; let n=0; const a=Math.max(G.day+1,from||0);
   for(let i=a;i<=d;i++){ if(P[i]||!gmSchSeason(i))continue; const s=[...S].sort((a,b)=>cnt(a.n)-cnt(b.n)||(a.n<b.n?-1:1))[0]; gmPlanSet(i,'school',s.n); if(P[i]&&P[i].k==='school')n++; }
   return n?`${dmd(a)}~${dmd(d)} ${reg} 학교 방문 ${n}곳을 한 주에 한 번씩 잡았습니다.`:'그 기간에는 더 잡을 수 있는 학교 방문이 없습니다. 학교 방문은 한 주에 한 번입니다.'; }
@@ -136,6 +155,7 @@ function gmPlanDaily(){ if(G.unemp)return; try{ gmAutoFill(); }catch(e){} try{ c
   /* 앞으로의 직관 중 그 경기가 사라졌거나(시리즈가 일찍 끝남) 상대가 바뀐 예약은 바로 취소(검수 11-09zo) */
   for(const d in P){ const q=P[d]; if(+d>=G.day&&!q.done&&q.k==='attend'&&!gmPlanLive(d,q)){ const L=gmOpsOn(+d); q.done=true; q.miss=true; if(q.mid){G.mail=G.mail.filter(m=>m.id!==q.mid);G.stops=(G.stops||[]).filter(m=>m.id!==q.mid);} note('일정',L.length?`${dmd(+d)} 직관하려던 ${tshort(q.op)}전이 그날 열리지 않고 상대가 ${L.map(tshort).join('·')}(으)로 바뀌어 직관 일정을 취소했습니다. 다시 잡을 수 있습니다.`:`${dmd(+d)} 직관하려던 경기가 열리지 않아(시리즈 종료 등) 직관 일정을 취소했습니다.`); } }
   try{ gmScoutPastCut(); }catch(e){}
+  try{ gmAbroadSweep(); }catch(e){}
   for(const d in P)if(+d<G.day-40)delete P[d];
   const p=P[G.day]; if(G.gmTripAcc&&!(p&&!p.done&&p.k==='scout'&&p.x===G.gmTripAcc.reg))gmTripFlush(); /* 출장이 끊기면(취소 등) 모아 둔 관전 노트를 보낸다 */
   if(!p||p.done)return;
@@ -146,7 +166,10 @@ function gmPlanFarmDaily(){ if(G.unemp)return; const p=gmPlanAt(G.day); if(!p||p
   if(p.k==='fut'&&g&&!flPlanMatches(p,g)){ p.cancelled='퓨처스 대진 변경'; p.miss=true; note('일정',`${dmd(G.day)} 예약한 2군 상대와 실제 대진이 달라 관전 일정을 취소했습니다. 다시 예약할 수 있습니다.`); return; }
   if(g)gmFutWatch(g); else gmFarmVisit(p.k==='fut'); }
 /* 직관 경기가 끝난 뒤(applyGame 이후 호출) */
-function gmAttendResult(rec){ const p=gmPlanAt(rec.day); if(!p||p.k!=='attend'||p.done)return; if(!gmGameMatches(p,rec.day,rec.home,rec.away,rec.dh||rec.gi||1))return; /* 날짜·대진·DH 순번까지 일치한 경기만 */ if(['owner','ceo'].includes(p.x)&&!cwActorMatches(p.x==='ceo'?'ceo':'own',p.tid,p.person)){p.done=true;p.cancelled=gmCompanion(p.x,p.tid??G.user)?'인물 교체':'동행 인물 부재';note('일정','함께 가기로 한 사람이 자리를 떠나 직관 일정을 취소했습니다. 불이익은 없습니다.');return;} if((p.x==='owner'||p.x==='ceo')&&cwStart(rec,p))return; /* 구단주·사장 동석: 동석 관람 대화로 */ p.done=true; const t=team(G.user); const ms=rec.home===G.user?rec.hs-rec.as:rec.as-rec.hs; const L=[];
+/* The booked owner/CEO is no longer the club's (or there is none): same check on the day before and on the day (QC 12-18). No RNG */
+function gmCompanionGone(p){ if(!p||!['owner','ceo'].includes(p.x)||cwActorMatches(p.x==='ceo'?'ceo':'own',p.tid,p.person))return ''; return gmCompanion(p.x,p.tid??G.user)?'인물 교체':'동행 인물 부재'; }
+function gmCompanionCancel(p){ const why=gmCompanionGone(p); if(!why)return false; p.done=true; p.cancelled=why; if(p.mid){ G.mail=(G.mail||[]).filter(m=>m.id!==p.mid); G.stops=(G.stops||[]).filter(m=>m.id!==p.mid); } note('일정','함께 가기로 한 사람이 자리를 떠나 직관 일정을 취소했습니다. 불이익은 없습니다.'); return true; }
+function gmAttendResult(rec){ const p=gmPlanAt(rec.day); if(!p||p.k!=='attend'||p.done)return; if(!gmGameMatches(p,rec.day,rec.home,rec.away,rec.dh||rec.gi||1))return; /* 날짜·대진·DH 순번까지 일치한 경기만 */ if(gmCompanionCancel(p))return; if((p.x==='owner'||p.x==='ceo')&&cwStart(rec,p))return; /* 구단주·사장 동석: 동석 관람 대화로 */ p.done=true; const t=team(G.user); const ms=rec.home===G.user?rec.hs-rec.as:rec.as-rec.hs; const L=[];
   const m=G.mgr[G.user]; if(m&&!m.interim){ m.rel=clamp(m.rel+1,0,100); L.push('감독 관계 조금 개선'); } for(const q of playersOf(G.user).filter(q=>q.e1))q.mor=clamp((q.mor??60)+1,0,100); L.push('1군 선수단 기분 조금 상승');
   if(p.x==='owner'){ const d=ms>0?.5:ms<=-5?-1.5:0; trustUp(t,d,'cw'); /* owner 12-03: win +0.5 (was +1.5), capped */ L.push(d?`구단주 신뢰 ${d>0?'조금 상승':'조금 하락'}`:'구단주 신뢰 변화 없음');
     const B=bossOf(G.user); const cm=mail('구단주실',`구단주와 함께 본 경기: ${ms>0?'승리':ms<0?'패배':'무승부'}`,`${ms>0?'"오늘 같은 경기를 자주 보고 싶군요. 수고했습니다."':ms<=-5?'"이런 경기를 보여 주려고 날 부른 겁니까?"':'"쉽지 않은 경기였군요. 계속 지켜보겠습니다."'}\n\n${L.join(' · ')}`,{kind:'구단주'}); if(cm&&cm.id)cm.sgid=rec.gid; void B; } /* 중계를 마칠 때까지 감출 소식(검수 11-09zzc #11) */
@@ -189,7 +212,9 @@ function gmDirWord(p){ const b=G.ovr0&&G.ovr0.y===G.year?G.ovr0.m[p.id]:null; if
 function gmCoachSay(p){ const ks=(p.isP?['stf','ctl','sta']:['con','pow','eye','spd','def']).filter(k=>p.r&&p.r[k]!=null).sort((a,b)=>p.r[b]-p.r[a]); if(!ks.length)return ''; const t=ks[0], l=ks[ks.length-1];
   const g=p.r[t]>=53?GOOD[t]:p.r[t]>=48?`그나마 ${TOOLK[t]}이(가) 낫습니다.`:'아직 눈에 띄는 무기는 없습니다.'; return p.r[l]<47&&BAD[l]?`${g} 다만 ${BAD[l]}`:g; }
 function gmFmRel(full){ const c=coachesOf(G.user).fm; if(c&&full)try{ staffRelAdd(c,'coach',G.user,'gm',1); }catch(e){} return c||null; }
-function gmFarmVisit(miss){ const d=depth(G.user); const F=[...d.futB,...d.futP].filter(p=>!p.ys); const full=gmFarmFull(); if(full)for(const p of F)p.mor=clamp((p.mor??60)+2,0,100); const fm=gmFmRel(full);
+function gmFarmVisit(miss){ const d=depth(G.user); const F=[...d.futB,...d.futP].filter(p=>!p.ys);
+  if(!F.length){ mail('단장 노트','2군 훈련장 방문',`${miss?'보려던 2군 경기가 열리지 않았습니다. ':''}2군에 선수가 없어 훈련장만 둘러봤습니다. 이달 2군 방문 횟수는 쓰지 않았습니다.`,{kind:'육성'}); return; } /* QC 12-18: nobody to visit, so no effect and the monthly count is kept */
+  const full=gmFarmFull(); if(full)for(const p of F)p.mor=clamp((p.mor??60)+2,0,100); const fm=gmFmRel(full);
   const best=F.filter(p=>p.age<=24).map(p=>({p,g:potGapEst(p)})).sort((a,b)=>b.g-a.g).slice(0,3).map(x=>x.p);
   const L=[]; if(miss)L.push('보려던 2군 경기가 열리지 않아 훈련장만 둘러봤습니다.'); L.push(full?'2군 선수단 분위기가 조금 밝아졌습니다.':'이달에 자주 와서 선수들이 크게 의식하지 않았습니다.');
   if(best.length)L.push('코치진이 크게 볼 만하다고 꼽은 선수\n'+best.map(p=>`${pidName(p)}: ${gmDirWord(p)}. "${gmCoachSay(p)}"`).join('\n'));
@@ -240,4 +265,4 @@ function gmAiFieldDaily(){ const o=dobj(G.day); if(o.d!==1||o.m<4||o.m>9||!G.tea
   return n; }
 
 /* 직관 전날 알림. 구단주 동행은 '구단주 초대·행사' 멈춤 설정을 따른다(검수 11-06) */
-function gmAttendWarn(tm){ const d=G.day+1; if(!gmPlanLive(d,tm))return; /* 열리지 않는 경기면 알리지 않는다(검수 11-06) */ tm.warned=true; tm.mid=mail('비서실',`내일 직관: ${(()=>{ const op=tm.op??gmOpsOn(d)[0], g=teamGames(G.user,d,4).find(x=>x.d===d&&x.op===op); return g?`${g.home?'vs':'@'} ${tname(op)}`:'우리 경기'; })()}`,`내일 경기장에 가는 일정입니다${tm.x==='owner'?'. 구단주께서 함께 보십니다':tm.x==='ceo'?'. 사장께서 함께 보십니다':''}. '경기장으로 가기'를 누르면 경기를 처음부터 봅니다.`,{imp:true,kind:'일정',...(tm.x==='owner'?{cat:'owner'}:{}),acts:[{l:'경기장으로 가기',a:'watchPlan',v:String(G.day+1)}]}).id; }
+function gmAttendWarn(tm){ const d=G.day+1; if(!gmPlanLive(d,tm))return; /* 열리지 않는 경기면 알리지 않는다(검수 11-06) */ if(gmAbroadCancel(d,tm)||gmCompanionCancel(tm))return; /* QC 12-18: abroad, or the companion changed, is told the day before */ tm.warned=true; tm.mid=mail('비서실',`내일 직관: ${(()=>{ const op=tm.op??gmOpsOn(d)[0], g=teamGames(G.user,d,4).find(x=>x.d===d&&x.op===op); return g?`${g.home?'vs':'@'} ${tname(op)}`:'우리 경기'; })()}`,`내일 경기장에 가는 일정입니다${tm.x==='owner'?'. 구단주께서 함께 보십니다':tm.x==='ceo'?'. 사장께서 함께 보십니다':''}. '경기장으로 가기'를 누르면 경기를 처음부터 봅니다.`,{imp:true,kind:'일정',...(tm.x==='owner'?{cat:'owner'}:{}),acts:[{l:'경기장으로 가기',a:'watchPlan',v:String(G.day+1)}]}).id; }
