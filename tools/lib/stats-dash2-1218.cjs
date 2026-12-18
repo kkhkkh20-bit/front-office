@@ -7,11 +7,8 @@ const path=require('node:path'),vm=require('node:vm'),{execFileSync}=require('no
 const UID='uDASH2dev77abc', IP='203.0.113.77', KEY='d2s3cret', ORIGIN='https://fronttime.example.dev', GA='https://kkhkkh20-bit.github.io/frontga4/';
 const DAY=86400e3, T0=Date.UTC(2026,11,18,3);
 const kst=t=>new Date(t+9*3600e3).toISOString().slice(0,10);
-function gaFiles(){ const days=Array.from({length:60},(x,i)=>kst(T0-(59-i)*DAY));
-  return {'data/meta.json':[{updated_at:kst(T0)+'T11:57+09:00',start:days[0],end:kst(T0),property:'0',realtime_users:17}],'data/summary.json':[{active_users:4321,new_users:4000,sessions:9000,avg_engagement_sec_per_session:1200,event_count:1,bounce_rate_pct:19.5}],
-    'data/daily.json':days.map((d,i)=>({date:d,active_users:200+i,new_users:80+i,sessions:500,avg_engagement_sec_per_session:900})),'data/realtime.json':Array.from({length:30},(x,i)=>({minutes_ago:29-i,users:10+i%5})),
-    'data/daily_newret.json':days.map((d,i)=>({date:d,new:80+i,returning:120+i})),
-    'brief.md':'# 요약\n\n## 한 줄 요약\n지금까지 4,321명이 다녀갔습니다.\n\n## 지표\n- 누적 방문자: 4,321명\n\n## 핵심 발견 (중요한 순, 1개)\n\n1. [문제] **첫 화면 이탈이 큽니다**\n   설명\n\n## 표\n'}; }
+/* 12-19 part 3: all 37 frontga4 files + brief.md, real shapes (was meta/summary/daily/realtime/daily_newret/brief only) */
+function gaFiles(){ return require('./stats-ga4-fixture-1219.cjs').make(kst(T0),60); }
 async function server(root){
   const {makeD1,hasSqlite}=require('./d1-shim.cjs'); if(!hasSqlite)return {skip:'node:sqlite'};
   const imp=f=>import(require('node:url').pathToFileURL(path.join(root,f)).href);
@@ -32,16 +29,17 @@ async function server(root){
   clock.now=T0;
   out.noKey=(await J('GET','/api/v1/admin/insight?days=7')).s; out.wrongKey=(await J('GET','/api/v1/admin/insight?days=7',null,{auth:'Bearer nope'})).s;
   out.noKeyExport=(await J('GET','/api/v1/admin/insight/export?days=7&format=json')).s;
+  const R14=await J('GET','/api/v1/admin/insight?days=14',null,{auth:'Bearer '+KEY}); out.d14={s:R14.s,days:R14.j.days}; /* 12-19: 14-day chip */
   const R=await J('GET','/api/v1/admin/insight?days=30',null,{auth:'Bearer '+KEY}); out.reply={s:R.s,j:R.j,len:R.t.length};
-  out.pages={}; for(const p of ['/stats','/stats/','/stats/app.js','/stats/app.css']){ const r=await J('GET',p); out.pages[p]={s:r.s,robots:r.h['x-robots-tag']||'',csp:r.h['content-security-policy']||'',body:r.t}; }
+  out.pages={}; for(const p of ['/stats','/stats/','/stats/lib.js','/stats/ga4.js','/stats/app.js','/stats/app.css']){ const r=await J('GET',p); out.pages[p]={s:r.s,robots:r.h['x-robots-tag']||'',csp:r.h['content-security-policy']||'',body:r.t}; }
   return out;
 }
 /* run the served client in a vm; ga: 'ok' answers the frontga4 files, 'fail' rejects every GA4 request */
-async function client(js,reply,ga){
+async function client(js,reply,ga,pre){
   const store=new Map(), root={innerHTML:''}, reqs=[], noop=()=>{};
   const el=()=>({style:{},setAttribute:noop,removeAttribute:noop,appendChild:noop,dataset:{}});
   const files=gaFiles();
-  const ctx={console,JSON,Math,Date,Promise,Object,Array,String,Number,RegExp,Error,isNaN,encodeURIComponent,setTimeout:()=>0,clearTimeout:noop,innerWidth:1366,innerHeight:768,navigator:{},
+  const ctx={URL,Blob,console,JSON,Math,Date,Promise,Object,Array,String,Number,RegExp,Error,isNaN,encodeURIComponent,setTimeout:()=>0,clearTimeout:noop,innerWidth:1366,innerHeight:768,navigator:{},
     localStorage:{getItem:k=>store.has(k)?store.get(k):null,setItem:(k,v)=>store.set(k,String(v)),removeItem:k=>store.delete(k)},
     location:{hash:'',origin:ORIGIN},
     document:{getElementById:id=>id==='app'?root:null,querySelector:()=>null,querySelectorAll:()=>[],addEventListener:noop,createElement:el,body:{appendChild:noop},documentElement:{setAttribute:noop,removeAttribute:noop,getAttribute:()=>null}},
@@ -49,6 +47,7 @@ async function client(js,reply,ga){
       if(ga!=='ok')return Promise.reject(new TypeError('Failed to fetch')); const k=String(u).slice(GA.length).split('?')[0], b=files[k];
       return Promise.resolve(b==null?{ok:false,status:404}:{ok:true,status:200,json:()=>Promise.resolve(JSON.parse(JSON.stringify(b))),text:()=>Promise.resolve(String(b))}); }};
   ctx.window=ctx; ctx.addEventListener=noop; vm.createContext(ctx);
+  (pre||[]).forEach((c,i)=>vm.runInContext(c,ctx,{filename:'stats-pre'+i+'.js'})); /* 12-19: /stats/lib.js and /stats/ga4.js load before app.js */
   vm.runInContext(js,ctx,{filename:'stats-app.js'});
   const run=s=>vm.runInContext(s,ctx);
   ctx.__reply=reply; run('__stats.key="k"; __stats.d=__reply; __stats.st="ok";');
@@ -56,14 +55,14 @@ async function client(js,reply,ga){
   const out={ga:run('__stats.ga.st'),pages:{},reqs:reqs.map(r=>({u:r.u,cred:r.o.credentials||'',hdr:JSON.stringify(r.o.headers||{})}))};
   for(const p of run('Object.keys(__statsT.pages)')){ run('__stats.page='+JSON.stringify(p)); out.pages[p]=run('__statsT.shell()'); }
   run('__stats.page="err"; __stats.escr="league:stand"'); out.errScr=run('__statsT.shell()'); out.errScrN=run('__statsT.errList().length'); run('__stats.escr=""');
-  out.ask=run('__statsT.askText()'); out.fix=run('__stats.d.tables.errors.map(function(e){ return __statsT.fixText(e); })');
+  out.ask=run('__statsT.askText()'); out.csv=run('__stats.page="err"; __statsT.shell(); __statsT.csvOf("errs")'); out.gins=JSON.parse(run('JSON.stringify(__statsT.gaIns())')); out.menu=JSON.parse(run('JSON.stringify(__statsT.menu)')); out.fix=run('__stats.d.tables.errors.map(function(e){ return __statsT.fixText(e); })');
   return out;
 }
 async function probe(root){ const r={UID,IP,KEY,GA};
   try{ r.server=await server(root); }catch(e){ r.server={err:String(e&&e.stack||e)}; return r; }
   if(r.server.skip)return r;
   const js=r.server.pages['/stats/app.js'].body;
-  for(const ga of ['ok','fail']){ try{ r['client_'+ga]=await client(js,r.server.reply.j,ga); }catch(e){ r['client_'+ga]={err:String(e&&e.stack||e)}; } }
+  for(const ga of ['ok','fail']){ try{ r['client_'+ga]=await client(js,r.server.reply.j,ga,[r.server.pages['/stats/lib.js'].body,r.server.pages['/stats/ga4.js'].body]); }catch(e){ r['client_'+ga]={err:String(e&&e.stack||e)}; } }
   return r; }
 if(require.main===module&&process.argv[2]==='run'){ probe(process.argv[3]).then(r=>process.stdout.write(JSON.stringify(r)),e=>process.stdout.write(JSON.stringify({err:String(e&&e.stack||e)}))); }
 let memo=null;

@@ -134,7 +134,7 @@ export async function teleClean(db, now) {
 
 const STAGE_ORDER = s => s === 'title' ? 0 : s === 'unemp' ? 999 : (+s.slice(1, s.indexOf(':'))) * 10 + ['pre', 'season', 'post', 'off'].indexOf(s.slice(s.indexOf(':') + 1)) + 1;
 /* Admin view: everything is a total over the window. No device number, hash or IP appears in the reply. */
-const daysOf = url => { const d = url.searchParams.get('days'); return d === '90' ? 90 : d === '30' ? 30 : 7; };
+const daysOf = url => { const d = url.searchParams.get('days'); return d === '90' ? 90 : d === '30' ? 30 : d === '14' ? 14 : 7; };
 async function teleBase(env, db, now, days, verQ) {
   const from = kstDay(now - (days - 1) * DAY), old = kstDay(now - (KEEP_DAYS - 1) * DAY), today = kstDay(now);
   const q = (s, ...a) => db.prepare(s).bind(...a).all().then(r => r.results || []);
