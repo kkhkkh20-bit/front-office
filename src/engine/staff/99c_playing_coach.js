@@ -28,6 +28,8 @@ function pcOffWin(){ const k=period(); return k==='off'||k==='pre'; }
 function pcSeason(){ return period()==='off'?G.year+1:G.year; }
 /* 제안할 수 없는 이유(없으면 '') */
 function pcWhy(p,tid){ if(!p||p.team==null)return '소속 선수가 아닙니다.'; tid=tid??p.team; if(p.team!==tid)return '그 구단 선수가 아닙니다.';
+  /* Shared manual/AI gate; keep the annual AI roll and daily departure cleanup. */
+  if(staffOff())return STAFF_OFF_MSG;
   if(p.foreign)return '외국인 선수는 맡을 수 없습니다.'; if(typeof milServing==='function'&&milServing(p))return `${p.name}은(는) 군 복무 중이라 맡을 수 없습니다.`; if(p.joinY>G.year||p.prospect)return '아직 입단 전입니다.'; if(pcLive(p))return `${p.name}은(는) 이미 플레잉코치입니다.`;
   if(p.age<PC_AGE)return `${PC_AGE}세 이상만 맡을 수 있습니다.`; if(!pcOffWin())return '비시즌에만 제안할 수 있습니다.';
   if(p.pcNo===pcSeason())return '이번 겨울에는 이미 거절했습니다.';

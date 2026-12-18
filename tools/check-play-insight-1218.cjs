@@ -1,6 +1,6 @@
 /* 관리자 › 플레이 분석 화면 점검(대표 12-18). 실제 Worker(worker/index.js)를 가짜 KV + 가짜 D1(node:sqlite)로 띄우고
    /api/v1/tele로 9일치 익명 묶음(긴 오류 메시지·많은 화면·두 버전)을 넣은 뒤 관리자 키로 '플레이 분석' 탭을 연다.
-   - 요약(멈춘 곳 3·오류 3) · 퍼널 · 여기서 멈춘다 · 연차별 이탈 · 오류 목록(새 오류) · 기간 7/30 · 버전 거르기
+   - 요약(멈춘 곳 3·오류 3) · 퍼널 · 여기서 멈춘다 · 연차별 이탈 · 오류 목록(새 오류) · 기간 7/30 · 버전 거르기 · 2차(12-18): 핵심 3줄, 하위 탭 사용 현황·기능 효과·복귀·오류 상세·내보내기(zip 받기, 키 없이 403)
    - PC 1366x768: 페이지 스크롤 없음(칸 안 스크롤), 휴대폰 390: 가로 넘침 없음. SHOT_DIR=폴더면 그림을 남긴다
    실행: bash build.sh 뒤 CHROMIUM_EXECUTABLE_PATH=... node tools/check-play-insight-1218.cjs */
 const assert = require('node:assert/strict'), path = require('node:path'), http = require('node:http'), fs = require('node:fs');
@@ -25,6 +25,17 @@ const { chromium } = require('playwright');
     if (i % 5 === 0) ev.push({ n: 'err', m: ERR[(i + d) % 3], src: 'app.js:' + (100 + i), s: SCR[i % SCR.length], f: 1 });
     if (d < 2 && i % 7 === 0) ev.push({ n: 'err', m: 'new break after deploy: G.sea.rec is undefined', src: 'app.js:9001', s: 'league:stand', f: 1 });
     ev.push({ n: 'boot', k: i % 11 ? 'ok' : 'fail' });
+    /* part 2 (12-18 사용 통계): profile, features, mail, cohort, grouped errors, paths */
+    const F2 = ['trade_offer', 'fa_talk', 'gameplan', 'deleg', 'scout', 'train', 'mail', 'hub_get', 'editor', 'ladder'];
+    ev.push({ n: 'pd', a: ((i * 37 + d) % 1024).toString(36), b: [String(1 + i % 6), ['0', '1', '2', '3_5'][i % 4], 'abcdefg'[i % 7], ['1', '2_3', '4_7', '8_14'][d % 4], ['1', '2', '3p'][i % 3], ['easy', 'norm', 'hard'][i % 3], ['base', 'roster', 'custom'][i % 3], ['day', 'week', 'auto'][(i + d) % 3], ['0', '1_25', '26_50', '51_75', '76_100'][i % 5]].join('.') });
+    if (d < 8 && i % 3) ev.push({ n: 'pr', a: ((i * 37 + d + 1) % 1024).toString(36), g: 1 + (i % 9) });
+    ev.push({ n: 'pt', a: ((i * 37 + d) % 1024).toString(36), w: 60 + i * 40 });
+    ev.push({ n: 'fc', c: Object.fromEntries(F2.filter((f, k) => (i + k + d) % 3 === 0).map((f, k) => [f, 1 + k])) });
+    ev.push({ n: 'fn', k: F2[(i + d) % F2.length], r: d % 2 }); ev.push({ n: 'sv', s: SCR[i % SCR.length].split(':')[0], r: i % 2 });
+    ev.push({ n: 'mc', c: { ['kind_' + (i % 6) + '|' + ['accept', 'reject', 'open'][i % 3]]: 1 + i % 4 } });
+    if (i % 4 === 0) ev.push({ n: 'rt', w: ['2026-11-16', '2026-11-23', '2026-11-30', '2026-12-07', '2026-12-14'][i % 5], v: ver, th: [0, 1, 3, 7, 14].slice(0, 1 + (i + d) % 5) });
+    if (i % 6 === 1) { ev.push({ n: 'fa', w: 30 + i * 60, p: ['home', 'roster', 'inbox', 'trade'].slice(0, 1 + i % 4) }); }
+    if (i % 5 === 0) { ev.push({ n: 'err', m: ERR[(i + d) % 3] + ' ' + (100 + i), src: 'app.' + (d % 2 ? 'abc123de' : 'ff00aa11') + '.js:' + (100 + i), fn: 'render', s: SCR[i % SCR.length], g: 1, t: [SCR[i % SCR.length], 'advance', 'trade_propose'] }); if (i % 10 === 0) ev.push({ n: 'ee', m: ERR[(i + d) % 3], src: 'app.js', fn: 'render' }); }
     ev.push({ n: 'end', s: SCR[(i * 7 + d) % SCR.length], w: [5, 40, 260, 900][i % 4], y: STAGES[i % STAGES.length], t: [SCR[i % SCR.length], 'advance', SCR[(i + 2) % SCR.length]] });
     assert.equal(await call('POST', '/api/v1/tele', { v: 1, d: uid, ver, ev }, { ip: '10.2.' + i + '.' + d }, at), 202); n++; }
   const server = http.createServer(async (q, r) => {
@@ -61,7 +72,23 @@ const { chromium } = require('playwright');
     assert.ok(await p.evaluate(() => PIX.d.errors.every(e => e.ver === '0.9-aaaaaaa')), '버전 거르기');
     f = await fit(p); assert.equal(f.y, 0, '30일·버전 거르기 뒤 페이지 스크롤');
     console.log('PC 1366 통과: 묶음 ' + n + ' · 멈춤 1위 ' + D.summary.stops[0].s + ' · 오류 ' + D.errors.length + '종');
+    /* part 2 sub-tabs: each one keeps the page fixed (body panel scrolls) and shows its headings */
+    const SUB = { use: ['기능 사용', '사용 프로필', '화면 방문·재방문', '메일 버튼 클릭'], eff: ['기능 효과', '다음 날 복귀'], ret: ['처음 시작한 주 코호트별 복귀', '처음 시작한 버전별 복귀', '첫 세션에서 첫 진행까지', '세션 끝 직전 화면 3개'], err: ['오류 묶음', '오류 직전 행동 3개'], exp: ['AI 분석용 내보내기', '표별 CSV'] };
+    assert.ok((await p.evaluate(() => document.querySelector('.pix-k3').innerText)).includes('이번 주 핵심 3줄'));
+    for (const [k, words] of Object.entries(SUB)) { await p.click(`.pix-tabs button[data-v="${k}"]`); await p.waitForFunction(v => PIX.sub === v && document.querySelector('.pix-body.pix-' + v), k);
+      const tx = await p.evaluate(() => document.querySelector('.pix-body').innerText); for (const w of words) assert.ok(tx.includes(w), k + ' ' + w);
+      f = await fit(p); assert.equal(f.y, 0, k + ' PC 페이지 스크롤'); assert.ok(f.sw, k + ' PC 가로 넘침');
+      const b = await p.evaluate(() => { const c = document.querySelector('.pix-body'), r = c.getBoundingClientRect(); return { bottom: Math.round(r.bottom), ih: innerHeight, sh: c.scrollHeight, ch: c.clientHeight, oy: getComputedStyle(c).overflowY }; });
+      assert.ok(b.bottom <= b.ih + 1, k + ' 본문 칸이 화면 밖 ' + JSON.stringify(b)); if (b.sh > b.ch + 2) assert.ok(/auto|scroll/.test(b.oy), k + ' 본문 칸 안 스크롤');
+      if (shots) await p.screenshot({ path: path.join(shots, 'play-insight-' + k + '-1366.png') }); }
+    const dl = await p.evaluate(async () => { const r = await fetch('/api/v1/admin/insight/export?days=30&format=zip', { headers: { Authorization: 'Bearer ' + ADM.key } }); const b = new Uint8Array(await r.arrayBuffer()); return { s: r.status, pk: b[0] === 0x50 && b[1] === 0x4b, n: b.length }; });
+    assert.ok(dl.s === 200 && dl.pk, 'zip 받기 ' + JSON.stringify(dl));
+    assert.equal(await p.evaluate(async () => (await fetch('/api/v1/admin/insight/export?days=30&format=json')).status), 403, '키 없이 내보내기 403');
+    await p.click('.pix-tabs button[data-v="exp"]'); const [d0] = await Promise.all([p.waitForEvent('download'), p.click('.pix-dl button[data-v="zip"]')]); assert.ok(/^play-insight-.*\.zip$/.test(d0.suggestedFilename()), d0.suggestedFilename());
+    console.log('PC 1366 하위 탭 5개 통과 · zip ' + dl.n + 'B');
     const q = await open(390, 844); f = await fit(q); assert.ok(f.sw, '휴대폰 390 가로 넘침 ' + f.w);
+    for (const k of Object.keys(SUB)) { await q.click(`.pix-tabs button[data-v="${k}"]`); await q.waitForFunction(v => PIX.sub === v, k); f = await fit(q); assert.ok(f.sw, k + ' 휴대폰 390 가로 넘침 ' + f.w);
+      if (shots && (k === 'use' || k === 'ret')) await q.screenshot({ path: path.join(shots, 'play-insight-' + k + '-390.png'), fullPage: true }); }
     if (shots) await q.screenshot({ path: path.join(shots, 'play-insight-390.png'), fullPage: true });
     console.log('휴대폰 390 통과');
     assert.deepEqual(errs, [], '페이지 오류 ' + errs.join(' | '));

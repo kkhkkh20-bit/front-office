@@ -126,19 +126,34 @@ function facDealsMigrate(){ const y=G.ceco&&G.ceco.yr; if(!Number.isFinite(y))re
   for(const t of G.teams||[]){ const D=t.facSpon; if(D&&D.lastY==null&&y>=D.y0&&y<=D.y1){ D.lastY=y; n++; }
     for(const o of [...(t.cityOb||[])]){ if(y>=o.y1&&fyNow()>o.y1){ facCityEnd(t,o); n++; } else if(o.lastY==null&&facCityActive(o,y)){ o.lastY=y; n++; } } } return n; }
 /* --- 해마다(결산 직후) 조건 점검: 명명권 성적·관중, 지자체 지역 교실 --- */
-function facDealsYear(t){ const me=t.id===G.user&&!G.unemp, y=G.last&&G.last.y; if(y==null)return;
-  const D=t.facSpon; if(D&&y>=D.y0&&!(D.lastY>=y)){ D.lastY=y; const A=G.sea&&G.sea.att&&G.sea.att[t.id], occ=A&&A.cap?A.sum/A.cap:.8, rk=facLastRank(t.id), ok=rk<=FAC_SPON.rk&&occ>=FAC_SPON.occ;
-    if(!ok)D.miss++; if(D.miss>=2){ const back=Math.round((D.paid??D.help)*FAC_SPON.back); if(me&&t.indie)ledgerPay(t.id,'opsP',back,{me:true}); else ledger(t.id,'etc',back,{me}); /* 우리 구단은 결산 장부로(검수 11-14). 독립구단은 현금에서 바로 내고 이미 낸 지출로 남긴다(원장 검수 11-19 #3) */ t.facSpon=null; if(me){ prInit(); G.pr.fan=clamp(G.pr.fan-1,0,100); news('구단',`${D.n}, ${FACI[D.k].l} 명명권 조기 해지`,`성적과 관중이 약속에 못 미쳤다며 ${D.n}이(가) 후원을 거뒀습니다. 구단은 후원금 일부(${money(back)})를 돌려줍니다.`,-1); } else wire('구단',`${tfull(t)}, ${D.n} 명명권 해지`,{tid:t.id}); }
-    else { if(ok&&y>D.y0&&D.paid!=null&&D.paid<D.help){ const a=Math.min(D.help-D.paid,y>=D.y1&&!D.miss?D.help-D.paid:Math.round(D.help/FAC_SPON.yrs)); D.paid+=a; t.cash=(t.cash||0)+a; if(me)note('시설',`${D.n} 명명권 후원금 ${money(a)}이 들어왔습니다.`); } } /* 해마다 조건을 지켰을 때만 다음 몫 */
-    if(!t.facSpon){}
+/* 12-18 QC #1: one decision path for the yearly check (order, conditions, amounts). Settlement calls facDealsYear(t). The finance outlook
+   (19e finOutEvents) calls it in calc mode, sim={y,ok,cash}: it runs on copies of the sponsor deal and the city programmes and on the projected
+   cash after the settlement, takes the sponsor condition as given (ok), changes nothing and returns the steps:
+   {k:'spon',v} instalment received, {k:'sponBack',v,now} termination refund, {k:'hold',o,v} class held, {k:'miss',o,back} class not held,
+   {k:'back',o,v,now} grant refund. now: leaves cash on the spot (independent club, AI); otherwise booked to the next settlement. */
+function facDealsYear(t,sim){ const me=t.id===G.user&&!G.unemp, y=sim?sim.y:G.last&&G.last.y; if(y==null)return;
+  const steps=[], T=sim?{id:t.id,indie:t.indie,city:t.city,cash:sim.cash,facSpon:t.facSpon?{...t.facSpon}:null,cityOb:(t.cityOb||[]).map(o=>({...o,_src:o}))}:t;
+  const D=T.facSpon; if(D&&y>=D.y0&&!(D.lastY>=y)){ D.lastY=y; let ok;
+    if(sim)ok=!!sim.ok; else { const A=G.sea&&G.sea.att&&G.sea.att[t.id], occ=A&&A.cap?A.sum/A.cap:.8, rk=facLastRank(t.id); ok=rk<=FAC_SPON.rk&&occ>=FAC_SPON.occ; }
+    if(!ok)D.miss++; if(D.miss>=2){ const back=Math.round((D.paid??D.help)*FAC_SPON.back);
+      if(sim){ const now=!me||!!t.indie; if(now)T.cash-=back; steps.push({k:'sponBack',v:back,now}); T.facSpon=null; }
+      else { if(me&&t.indie)ledgerPay(t.id,'opsP',back,{me:true}); else ledger(t.id,'etc',back,{me}); /* 우리 구단은 결산 장부로(검수 11-14). 독립구단은 현금에서 바로 내고 이미 낸 지출로 남긴다(원장 검수 11-19 #3) */ t.facSpon=null; if(me){ prInit(); G.pr.fan=clamp(G.pr.fan-1,0,100); news('구단',`${D.n}, ${FACI[D.k].l} 명명권 조기 해지`,`성적과 관중이 약속에 못 미쳤다며 ${D.n}이(가) 후원을 거뒀습니다. 구단은 후원금 일부(${money(back)})를 돌려줍니다.`,-1); } else wire('구단',`${tfull(t)}, ${D.n} 명명권 해지`,{tid:t.id}); } }
+    else { if(ok&&y>D.y0&&D.paid!=null&&D.paid<D.help){ const a=Math.min(D.help-D.paid,y>=D.y1&&!D.miss?D.help-D.paid:Math.round(D.help/FAC_SPON.yrs)); D.paid+=a; T.cash=(T.cash||0)+a; if(sim)steps.push({k:'spon',v:a}); else if(me)note('시설',`${D.n} 명명권 후원금 ${money(a)}이 들어왔습니다.`); } } /* 해마다 조건을 지켰을 때만 다음 몫 */
+    if(!T.facSpon||sim){}
     else if(y>=D.y1){ t.facSpon=null; const lost=Math.max(0,D.help-(D.paid??D.help)), full=ok&&!D.miss&&!lost; /* 조건을 모두 지켜 후원금을 다 받았을 때만 '약속대로'·인기 상승. 못 지킨 해가 있으면 그해 몫은 못 받은 채 끝난다(검수 11-17 #175) */
       if(full)t.pop=clamp((t.pop||1)+.01,.7,1.45);
       if(me){ if(full)news('구단',`${D.n} 명명권 계약 만료`,`${D.n}과 함께한 ${FACI[D.k].l} 후원이 약속대로 끝났습니다. 다른 기업들도 구단을 다시 보고 있습니다.`,1);
         else news('구단',`${D.n} 명명권 계약 종료`,`${D.n}과의 ${FACI[D.k].l} 명명권 계약이 기간을 채우고 끝났습니다. ${ok?'마지막 해에는 조건을 지켰지만, ':'마지막 해에도 성적·관중 조건(${FAC_SPON.rk}위 안, 관중 ${Math.round(FAC_SPON.occ*100)}%)을 지키지 못해 '}조건을 못 지킨 해의 후원금${lost?` ${money(lost)}`:''}은 받지 못했습니다. 후원사와는 아쉽게 헤어졌습니다.`,0); } }
     else if(me&&!ok)mail('마케팅팀',`${D.n}: "이대로면 곤란합니다"`,`명명권 후원사가 올해 성적과 관중에 실망했습니다. 한 번 더 기대에 못 미치면 후원을 거두고 일부를 돌려받으려 합니다.`,{kind:'시설'}); }
-  const L=t.cityOb||[]; for(const o of [...L]){ const city=c476GrantCity(t,o), here=city===t.city; if(y>o.y1){ facCityEnd(t,o,city); continue; } if(!facCityActive(o,y)||o.lastY>=y)continue; o.lastY=y; try{
-    if((t.cash||0)-o.prog<-2000){ o.miss++; if(here)cityRelAdd(t.id,-8); if(o.miss>=2&&o.help){ const back=Math.round(o.help*FAC_SPON.back); if(me&&t.indie)ledgerPay(t.id,'opsP',back,{me:true}); else ledger(t.id,'etc',back,{me}); /* 명명권 회수와 같은 결산 장부로(예전엔 우리 구단도 현금에서 바로 빠져 결산·예산에 안 보였다, AI 규칙 동등 11-19) */ t.cityOb=(t.cityOb||[]).filter(x=>x!==o); if(me)mail('운영팀',`${city}시, 시설 보조금 회수`,`약속한 지역 야구 교실을 두 해 열지 못해 ${city}시가 보조금 대부분(${money(back)})을 돌려받았습니다.`,{kind:'시설',imp:true}); continue; } /* 약속을 두 번 어기면 지급 지자체가 돌려받는다 */ if(me)mail('운영팀','지역 야구 교실을 열지 못했습니다',`돈이 모자라 ${city}시와 약속한 지역 야구 교실을 올해 열지 못했습니다. 시와의 관계가 나빠졌습니다. 교실은 결산 때 보유 현금으로 자동으로 열립니다(비용 ${money(o.prog)}). 비용을 내고도 보유 현금이 -20억 이상 남아야 열 수 있습니다. 한 번 더 못 열면 시가 보조금 대부분(${money(Math.round(o.help*FAC_SPON.back))})을 돌려받습니다. 약속 기간: ${o.y1}시즌까지.`,{kind:'시설'}); continue; }
-    ledgerPay(t.id,'opsP',o.prog,{me}); /* 현금에서 낸 몫은 이미 낸 지출: 결산 때 낼 시설 유지비(fac)에 적으면 결산·이직 정산이 또 뺐다(원장 검수 11-19 #4) */ if(here)cityRelAdd(t.id,2); } finally{ if(y>=o.y1)facCityEnd(t,o,city); } } }
+  const L=T.cityOb||[]; for(const o of [...L]){ const city=c476GrantCity(t,sim?o._src:o), here=city===t.city; if(y>o.y1){ if(!sim)facCityEnd(t,o,city); continue; } if(!facCityActive(o,y)||o.lastY>=y)continue; o.lastY=y; try{
+    if((T.cash||0)-o.prog<-2000){ o.miss++; if(here&&!sim)cityRelAdd(t.id,-8); if(o.miss>=2&&o.help){ const back=Math.round(o.help*FAC_SPON.back);
+        if(sim){ const now=!me||!!t.indie; if(now)T.cash-=back; steps.push({k:'back',o:o._src,v:back,now}); continue; }
+        if(me&&t.indie)ledgerPay(t.id,'opsP',back,{me:true}); else ledger(t.id,'etc',back,{me}); /* 명명권 회수와 같은 결산 장부로(예전엔 우리 구단도 현금에서 바로 빠져 결산·예산에 안 보였다, AI 규칙 동등 11-19) */ t.cityOb=(t.cityOb||[]).filter(x=>x!==o); if(me)mail('운영팀',`${city}시, 시설 보조금 회수`,`약속한 지역 야구 교실을 두 해 열지 못해 ${city}시가 보조금 대부분(${money(back)})을 돌려받았습니다.`,{kind:'시설',imp:true}); continue; } /* 약속을 두 번 어기면 지급 지자체가 돌려받는다 */
+      if(sim){ steps.push({k:'miss',o:o._src,back:o.help?Math.round(o.help*FAC_SPON.back):0}); continue; }
+      if(me)mail('운영팀','지역 야구 교실을 열지 못했습니다',`돈이 모자라 ${city}시와 약속한 지역 야구 교실을 올해 열지 못했습니다. 시와의 관계가 나빠졌습니다. 교실은 결산 때 보유 현금으로 자동으로 열립니다(비용 ${money(o.prog)}). 비용을 내고도 보유 현금이 -20억 이상 남아야 열 수 있습니다. 한 번 더 못 열면 시가 보조금 대부분(${money(Math.round(o.help*FAC_SPON.back))})을 돌려받습니다. 약속 기간: ${o.y1}시즌까지.`,{kind:'시설'}); continue; }
+    if(sim){ T.cash-=o.prog; steps.push({k:'hold',o:o._src,v:o.prog}); continue; } /* the outlook keeps the old full-fee estimate; a parent club short of cash books the unpaid part to the next settlement (spendPay) */
+    ledgerPay(t.id,'opsP',o.prog,{me}); /* 현금에서 낸 몫은 이미 낸 지출: 결산 때 낼 시설 유지비(fac)에 적으면 결산·이직 정산이 또 뺐다(원장 검수 11-19 #4) */ if(here)cityRelAdd(t.id,2); } finally{ if(y>=o.y1&&!sim)facCityEnd(t,o,city); } }
+  if(sim)return steps; }
 
 /* ===== AI 구단 구단주(모기업): 신뢰·우승 포상·운영비 절감·단장 경질 압박 =====
    우리 구단의 결산 평가를 줄인 식: 계획에 맞는 기대 순위 대비 성적, 수지, 모기업 지원을 얼마나 썼는지. 신뢰는 지원 한도(supportCap)·모기업 투자 승인에 그대로 쓰인다 */

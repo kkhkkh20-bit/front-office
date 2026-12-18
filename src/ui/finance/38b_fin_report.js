@@ -45,11 +45,11 @@ function finLoanView(){ const tid=G.user, t=team(tid), L=loanList(tid), fy=sponS
   }
   const F=UI.loanF={amt:3000,yrs:3,...UI.loanF,src:'bank'}, T=loanTerms(tid,'bank');
   const amts=[1000,3000,5000,10000].filter(a=>a<=T.room); const last=Math.floor(T.room/100)*100; if(last>=LOAN_MIN&&!amts.includes(last))amts.push(last); if(!amts.includes(F.amt))F.amt=amts.includes(3000)?3000:amts[0]||LOAN_MIN;
-  const y1=loanFirstRepayYear(), inst=Math.round(F.amt/F.yrs), int1=loanFirstInterest(F.amt,T.rate,y1);
+  const P=loanPreview(F.amt,T.rate,F.yrs), y1=P.first.y, inst=Math.round(F.amt/F.yrs);
   const form=csec('새 대출',`<p><b>은행 대출</b> · 연 ${(T.rate*100).toFixed(1)}% · 한도 ${money(T.limit)} · 남은 한도 ${money(T.room)}</p>
     ${T.ok?`<div class="lr-f"><span class="eyebrow">금액</span><div class="chips">${amts.map(a=>`<button data-a="loanSet" data-v="amt:${a}" class="${F.amt===a?'on':''}">${money(a)}</button>`).join('')}</div>
     <span class="eyebrow">상환 기간</span><div class="chips">${LOAN_YRS.map(y=>`<button data-a="loanSet" data-v="yrs:${y}" class="${F.yrs===y?'on':''}">${y}년</button>`).join('')}</div>
-    <p class="small">${money(F.amt)}을(를) 연 ${(T.rate*100).toFixed(1)}%로 빌려 ${y1}~${y1+F.yrs-1}시즌 결산마다 원금 약 ${money(inst)}씩 갚습니다. ${y1}시즌 결산 이자 약 ${money(int1)}.</p>
+    <p class="small keep">${money(F.amt)}을(를) 연 ${(T.rate*100).toFixed(1)}%로 빌려 ${y1}~${y1+F.yrs-1}시즌 결산마다 원금 약 ${money(inst)}씩 갚습니다.<br>올해 이자(${P.fy}시즌 결산) 약 ${money(P.now.int)}${y1>P.fy?' · 이번 결산 원금 없음':''} · 첫 원금 상환 ${y1}시즌 결산 ${money(P.first.rep)}${y1>P.fy?` · ${y1}시즌 결산 이자 약 ${money(P.first.int)}`:''}</p>
     <button class="btn primary" data-a="loanGo">${money(F.amt)} 빌리기</button></div>`:`<p class="small warn">${esc(T.why)}</p>`}
     <p class="small muted">은행 한도는 지난 시즌 자체 수입의 25%입니다. 부채가 수입의 25%를 넘으면 금리가 1%p 오릅니다. 이자는 결산 때 지출로 잡히고, 원금은 결산 때 현금에서 나갑니다. 다른 구단도 같은 조건으로 빌립니다.</p>`);
   return `<div class="fin-loan">${cur}${form}</div>`; }
