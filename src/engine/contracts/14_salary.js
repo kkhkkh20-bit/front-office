@@ -411,7 +411,7 @@ function faRqY(p){ if(!p||p.lastFA==null)return null; let y=p.lastFA+4; if(faRqO
 /* the FA contract ending this winter (season y) leaves him a reserve, not an FA */
 function faRqWait(p,y){ return faRqOn()&&!!p&&p.lastFA!=null&&p.faHold==null&&y<faRqY(p); }
 /* current FA deal (no club option pending) ends before re-qualification: after it he stays with the club as a reserve */
-function faRqHold(p){ if(!faRqOn()||!p||!p.faC||p.ext||p.lastFA==null||p.faHold!=null||p.foreign)return false; if(ctOn(p)&&p.cOpt&&!p.cOpt.used)return false; const end=ctSeason()+Math.max(1,p.yrs||1)-1; return end<faRqY(p); }
+function faRqHold(p){ if(!faRqOn()||!p||!p.faC||p.ext||p.lastFA==null||p.faHold!=null||p.foreign)return false; if(ctOn(p)&&p.cOpt&&!p.cOpt.used)return false; const end=ctLastSeason(p); return end<faRqY(p); }
 function faLeft(p){ const n=Math.max(0,faSvc(p)-(p.svc||0)); const re=p.lastFA!=null?faRqY(p)-ctSeason()+1:0; return Math.max(1,n,re,ovsRetFaLeft(p,ctSeason())); } /* posting returnee: 4 seasons back home (cafe 12-03) */
 function ctText(p){ if(G.fa&&(G.fa.pool||[]).includes(p.id)&&!p.faC&&!p.ext&&(p.team==null||!G.fa.closed))return p.team==null?'FA 미계약':'FA 신분 · 협상 중'; /* 지금 FA인 선수를 다음·올 시즌 뒤 FA로 보이던 것(사용자 피드백 11-05) */
   // A future agreement can overlap the final season of the current deal.

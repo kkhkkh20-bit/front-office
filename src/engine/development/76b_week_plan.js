@@ -18,14 +18,16 @@ const tpOn=()=>!WORLD_BUILD&&!!G.aiTruth&&period()==='season';
 const tpWk=()=>Math.floor(G.day/7);
 /* Plan in force for a club today (null outside the week it was drafted for). */
 function tpPlan(tid){ const P=G.tplan&&G.tplan[tid]; return P&&G.day>=P.d&&G.day<P.d+7?P:null; }
+/* The weekly draft is written after that day's games. The prior plan still covers those games, not stale mail actions. */
+function tpGamePlan(tid){ const P=G.tplan?.[tid]; return tpPlan(tid)||(!WORLD_BUILD&&P&&G.day===P.d+7?P:null); }
 let _tpC={g:null,d:-1,on:false};
 function tpLive(){ if(_tpC.g!==G||_tpC.d!==G.day)_tpC={g:G,d:G.day,on:!!G.tplan&&period()==='season'}; return _tpC.on; }
 const tpGrp=(p,f)=>f==='bal'||f==='rec'?1:f==='pit'?(p.isP?1:0):p.isP?0:1;
 /* Game boost (rating units, same scale as coachBoost). Only bat/pit focus get the full amount; def/rec none; bal half. */
 const TP_BM=.6, TP_PM=1.4; /* batter vs pitcher share of the same boost: measured so league runs/game stay flat (a batter boost moved runs more than the same pitcher boost) */
-function tpBoost(p){ if(!tpLive())return 0; const P=tpPlan(p.team); if(!P)return 0; const T=TPI[P.i]||TPI[1]; if(!T.b)return 0; const f=P.f, m=p.isP?TP_PM:TP_BM; return (f==='bat'&&!p.isP||f==='pit'&&p.isP?T.b:f==='bal'?T.b/2:0)*m; }
-function tpInjF(p){ if(!p||p.team==null||!tpLive())return 1; const P=tpPlan(p.team); if(!P||!trnActive(p))return 1; const T=TPI[P.i]||TPI[1]; let m=T.inj<=1?T.inj:1+(T.inj-1)*clamp(trnIF(p,2),.5,1.3); if(P.f==='rec')m*=.97; return m; }
-function tpFatF(p){ if(!p||p.team==null||!tpLive())return 1; const P=tpPlan(p.team); if(!P||!trnActive(p))return 1; const T=TPI[P.i]||TPI[1]; return T.fat*(P.f==='rec'?1.06:1); }
+function tpBoost(p){ if(!tpLive())return 0; const P=tpGamePlan(p.team); if(!P)return 0; const T=TPI[P.i]||TPI[1]; if(!T.b)return 0; const f=P.f, m=p.isP?TP_PM:TP_BM; return (f==='bat'&&!p.isP||f==='pit'&&p.isP?T.b:f==='bal'?T.b/2:0)*m; }
+function tpInjF(p){ if(!p||p.team==null||!tpLive())return 1; const P=tpGamePlan(p.team); if(!P||!trnActive(p))return 1; const T=TPI[P.i]||TPI[1]; let m=T.inj<=1?T.inj:1+(T.inj-1)*clamp(trnIF(p,2),.5,1.3); if(P.f==='rec')m*=.97; return m; }
+function tpFatF(p){ if(!p||p.team==null||!tpLive())return 1; const P=tpGamePlan(p.team); if(!P||!trnActive(p))return 1; const T=TPI[P.i]||TPI[1]; return T.fat*(P.f==='rec'?1.06:1); }
 /* Weekly focus growth (76_dev_plan trnWeek): intensity scales it; a focus matching the player's trained item adds a little. */
 function tpGrowF(p,k){ if(!p||p.team==null||!G.tplan)return 1; const P=tpPlan(p.team); if(!P)return 1; const T=TPI[P.i]||TPI[1]; const K=TP_KEYS[P.f]; return T.g*(K?(K.includes(k)?1.05:.98):1); }
 /* Team inputs used by the proposal (also shown to the GM as reasons). */
@@ -57,7 +59,7 @@ function tpWeek(){ if(!tpOn())return; G.tplan=G.tplan||{}; const me=G.unemp?null
   for(const t of G.teams){ try{ tpReqWeek(t.id); }catch(e){} } }
 function tpMail(o){ const m0=G.mgr[G.user]; const who=m0&&!m0.interim?`${m0.name} 감독과 코치진`:'코치진';
   const acts=[{l:'승인',a:'tpAct',v:'ok:'+o.d}]; for(const i of [0,1,2])if(i!==o.i)acts.push({l:`${TPI[i].l}로 조정`,a:'tpAct',v:'i'+i+':'+o.d}); if(o.last&&(o.last.i!==o.i||o.last.f!==o.f))acts.push({l:'반려(지난주대로)',a:'tpAct',v:'rej:'+o.d});
-  const body=`${who}이 이번 주(${dmd(o.d)}~${dmd(o.d+6)}) 훈련 계획을 짜 왔습니다.\n\n· 강도: ${TPI[o.i].l}\n· 중점: ${TPF[o.f].l} (${TPF[o.f].d})\n· 이유: ${[o.fw,...(o.why||[])].join(' / ')}\n· 효과: ${tpFx(o.i,o.f)}${o.last?`\n· 지난주: ${tpName(o.last)}`:''}\n\n답하지 않으면 이 계획대로 진행합니다. 스태프·육성 > 훈련·육성에서도 바꿀 수 있습니다.`;
+  const body=`${who}이 이번 주(경기 적용 ${dmd(o.d+1)}~${dmd(o.d+7)}) 훈련 계획을 짜 왔습니다.\n\n· 강도: ${TPI[o.i].l}\n· 중점: ${TPF[o.f].l} (${TPF[o.f].d})\n· 이유: ${[o.fw,...(o.why||[])].join(' / ')}\n· 효과: ${tpFx(o.i,o.f)}${o.last?`\n· 지난주: ${tpName(o.last)}`:''}\n\n답하지 않으면 이 계획대로 진행합니다. 스태프·육성 > 훈련·육성에서도 바꿀 수 있습니다.`;
   const m=mail('코칭스태프',`이번 주 훈련 계획: ${tpName(o)}`,body,{kind:'육성',acts}); if(m&&m.id)o.mid=m.id; }
 function tpMailClose(mid,t){ const m=(G.mail||[]).find(x=>x.id===mid); if(!m||!(m.acts||[]).length)return; m.acts=[]; m.read=true; m.body+=`\n\n[종료] ${t}`; }
 /* GM review: 'ok' | 'i0'/'i1'/'i2' (intensity) | 'rej' (keep last week). d: plan day (stale buttons refuse). */
@@ -87,7 +89,8 @@ const tpXFx=k=>k==='def'?'수비가 아주 조금 오르고 피로가 쌓입니�
 function tpReqApply(p,k){ if(tpReqAwayWhy(p))return; p.xtrD=G.day; if(k==='def'){ growYearBase(p); const g0={...p.r}; const add=.06*trnLearn(p)*clamp(trnRoom(p,'def')/8,.2,1); withRng(rngHash('tpx',G.day,p.id),()=>addR(p,'def',add)); growYearCap(p,g0); p.fat=clamp((p.fat||0)+5,0,100); return; }
   p.xtr={until:G.day+10,b:.3,k}; p.fat=clamp((p.fat||0)+(k==='pen'?8:6),0,100); if(p.sf&&p.sf.y===G.year)p.sf.m=clamp((p.sf.m||0)+.2,-2.5,2.5); }
 function tpReqPick(id,yes,auto){ const q=(G.tpReq||[]).find(x=>x.id===id); if(!q||q.st!=='open')return '이미 처리한 요청입니다.'; const p=G.players[q.pid];
-  if(!p||p.team!==q.tid||G.unemp||q.tid!==G.user){ q.st='void'; if(q.mid)tpMailClose(q.mid,'선수가 구단을 떠나 요청이 끝났습니다.'); return '선수가 구단을 떠나 요청이 끝났습니다.'; }
+  if(!auto&&(G.unemp||q.tid!==G.user))return '이전 구단의 훈련 요청은 직접 처리할 수 없습니다.';
+  if(!p||p.team!==q.tid){ q.st='void'; if(q.mid)tpMailClose(q.mid,'선수가 구단을 떠나 요청이 끝났습니다.'); return '선수가 구단을 떠나 요청이 끝났습니다.'; }
   if(yes&&p.injOut>0){ q.st='void'; const r=`${p.name}이(가) 부상 중이라 ${TPX[q.k].l}을(를) 하지 않습니다.`; if(q.mid)tpMailClose(q.mid,r); return r; }
   { const aw=yes&&tpReqAwayWhy(p); if(aw){ q.st='void'; const r=`${p.name}이(가) ${aw} ${TPX[q.k].l}을(를) 하지 않습니다.`; if(q.mid)tpMailClose(q.mid,r); return r; } }
   q.st=yes?(auto?'auto':'ok'):'no'; if(yes)tpReqApply(p,q.k); const r=yes?`${p.name} ${TPX[q.k].l}을(를) ${auto?'코치진 판단대로 진행했습니다':'승인했습니다'}. ${tpXFx(q.k)}`:`${p.name} ${TPX[q.k].l} 요청을 반려했습니다.`;

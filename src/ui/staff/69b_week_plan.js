@@ -6,7 +6,7 @@ function tpCard(){ if(G.unemp)return ''; const P=tpPlan(G.user), on=G.tpMail!==0
   const st=TP_ST[P.st]||TP_ST.prop; const open=(G.tpReq||[]).filter(q=>q.tid===G.user&&q.st==='open'); const done=(G.tpReq||[]).filter(q=>q.tid===G.user&&q.st!=='open').slice(-3).reverse();
   const qn=q=>{ const p=G.players[q.pid]; return p?esc(p.name):'선수'; };
   const QS={ok:'승인',no:'반려',auto:'코치진 판단(승인)',void:'취소'};
-  return `<section class="card tp-card"><div class="row between"><span class="eyebrow">주간 훈련 계획 · ${dmd(P.d)}~${dmd(P.d+6)}</span>${tog}</div>
+  return `<section class="card tp-card"><div class="row between"><span class="eyebrow">주간 훈련 계획 · 경기 적용 ${dmd(P.d+1)}~${dmd(P.d+7)}</span>${tog}</div>
   <div class="row between"><b>${esc(tpName(P))}</b><span class="pill ${st[1]}">${st[0]}</span></div>
   <p class="small keep">${esc([P.fw,...(P.why||[])].join(' / '))}</p>
   <p class="small muted keep tipme">${esc(tpFx(P.i,P.f))}</p>${P.st!=='prop'&&P.st!=='ai'&&(P.i!==P.pi||P.f!==P.pf)?`<p class="small muted keep">코치진 안: ${esc(tpName({i:P.pi,f:P.pf}))}</p>`:''}

@@ -1554,3 +1554,7 @@ See also [staff opinions and manager conversations](#staff-talk-1214).
 ## 2026-12-18 · FA last-look stale mail and staff commitments
 - FA fix deployed as 949cb2a63811. A wrong-club last-look rejection is read-only. Last-look rules 5/5, 12-11 135/135, 11-09b 47/47; full new-game state and main RNG matched.
 - Follow-up: fix/committed-assistant-pay includes assistant salaries in their contracted fiscal years and only active current-year playing-coach allowances. Tested from the commitment forecast entry point for both club ownership paths.
+
+## 2026-12-18 · Five-fix releases
+- The first five-fix batch is live as 107a0dc6cf2c: assistant pay, two FA market cases, unemployed salary actions, and physical stadium identity. Five new rules, 12-11 135/135, post-deploy 11-09b 48/48, and full new-game state and main RNG matched.
+- Follow-up branch fix/training-waiver-batch covers weekly training draft timing, former-club training requests, school visit cancellations, a military-adjusted FA contract end, and the December waiver minimum salary.
