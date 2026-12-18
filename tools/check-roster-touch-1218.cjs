@@ -116,6 +116,12 @@ async function run(){
       await page.evaluate(()=>{closeSheets();A.lteamRos('1');A.itab('roster:list');});
       await page.locator('#app [data-public-roster="1"] .rt tbody tr').first().waitFor();await settle(260);
       await checkTable(page,cdp,PUB,'390 other club');
+      // 12-19: the club page (구단 자료 › 선수단) folds its club card and tab rows while the table is pushed up; the same swipes must hold there.
+      await page.evaluate(()=>{closeSheets();UI.rosterTeam=null;UI.publicRosters={1:{scope:'all'}};A.teamInspect('1');A.teamInspectTab('roster');});
+      await page.locator('#app .club-profile [data-public-roster="1"] .rt tbody tr').first().waitFor();await settle(260);
+      await checkTable(page,cdp,PUB,'390 club page');
+      assert.ok(await page.evaluate(()=>document.querySelector('#app main.content').classList.contains('cp-fold')===document.querySelector('.club-page-mini').checkVisibility()),'fold line state');
+      await page.evaluate(()=>{UI.publicRosters={};});
       await page.evaluate(()=>{A.itab('roster:list');UI.rosterTeam=null;});
       assert.deepEqual(errors,[]);await page.close();
     }
