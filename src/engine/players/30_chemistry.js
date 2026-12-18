@@ -31,10 +31,11 @@ function chemCalc(tid){ const t=team(tid), f={}; if(!t)return {T:50,f}; const pe
   if(live&&G.sea&&G.sea.rec){ const r=G.sea.rec[tid], g=r?r.w+r.l:0; let x=g>=10?(r.w/g-.5)*18:0; const l5=(((G.sea.tl)||[])[tid]||[]).slice(-5); if(l5.length===5){ if(l5.every(z=>z[0]>0))x+=1.5; else if(l5.every(z=>z[0]<0))x-=1.5; } f.res=chR1(clamp(x,-5,5)); }
   const nw=L.filter(p=>p.mvD!=null&&G.day-p.mvD<=45).length; f.chn=-chR1(clamp((nw-(live?3:5))*.8,0,6));
   const m=G.mgr&&G.mgr[tid];if(!m||m.interim){f.mgr=-2;f.mgrState=m?'acting':'vacant';}else{let b='ok';try{b=climateOf(tid).band;}catch(e){}f.mgr={good:2.5,ok:0,loose:-3,rigid:-2}[b]||0;f.cl=b;}
-  let ds=0; for(const p of L){ const h=p.grv?grvHeat(p):0; ds+=h>=12?(v2?3:2):h>=6?(v2?1.5:1):0; } f.dsp=-clamp(ds,0,v2?8:5);
+  let ds=0; const dk={}; for(const p of L){ const h=p.grv?grvHeat(p):0, w=h>=12?(v2?3:2):h>=6?(v2?1.5:1):0; if(!w)continue; ds+=w; const g=grvTop(p); const k=g==='sal'?'sal':g==='pt'||g==='up'||g==='demo'?'pt':'oth'; dk[k]=(dk[k]||0)+w; } f.dsp=-clamp(ds,0,v2?8:5);
+  if(v2&&f.dsp<=-1){ const K=Object.keys(dk).sort((a,b)=>dk[b]-dk[a]); f.dspK=K.length===1||dk[K[0]]>=ds*.6?K[0]:'mix'; } /* 12-18 QC: the reason names the main cause (salary / playing time / other); mixed causes read as plain complaints */
   const M=core.length?sum(core.map(p=>p.mor??60))/core.length:60; f.mood=chR1(clamp((M-65)*.15,-3,3)); /* 리그 평균 기분(65 안팎)을 기준으로 */
   { const pb=typeof sqPubChem==='function'?sqPubChem(tid):0; if(pb)f.pub=pb; } /* public outbursts (30b_squad_status): only while the game runs */
-  const T=clamp(50+f.lead+f.trb+(f.res||0)+f.chn+f.mgr+f.dsp+f.mood+(f.pub||0),5,95); return {T:chR1(T),f}; }
+  const T=clamp(50+f.lead+f.trb+(f.res||0)+f.chn+f.mgr+f.dsp+f.mood+(f.pub||0),5,95), Tx=clamp(50+f.lead+f.trb+f.chn+f.mgr+f.dsp+f.mood+(f.pub||0),5,95); return {T:chR1(T),Tx:chR1(Tx),f}; }
 /* ===== Team cohesion and the dressing room's effect on games (owner 11-26, phase A) =====
    chemV2: on only once the game runs (not in world build, not before the first processed day), so a new game's start world is unchanged.
    Cohesion (0..1): how long the club's regulars (lineup, rotation, top 4 relievers) have been together: each counts min(1, days since joining / COH_DAYS).
@@ -45,15 +46,17 @@ const COH_DAYS=100, CHEM_KA=CHEM_K.a, CHEM_KC=CHEM_K.c;
 function chemV2(){ return typeof WORLD_BUILD!=='undefined'&&!WORLD_BUILD&&!!G&&!!G.aiTruth; }
 function cohCalc(tid){ let reg=[]; try{ const d=depth(tid); reg=[...d.start,...d.sp,...d.pen.slice(0,4)]; }catch(e){} reg=reg.filter(p=>p&&!p.ys); if(!reg.length)return 1;
   return Math.round(sum(reg.map(p=>p.mvD==null?1:clamp((G.day-p.mvD)/COH_DAYS,0,1)))/reg.length*1000)/1000; }
-function chemPerfCalc(tid,c){ const f=c.f||{}; const atm=(c.v-(f.res||0))-50; const a=clamp(atm/12,-1.6,.6)*CHEM_KA; const co=clamp(((c.coh??1)-.85)/.3,-1.6,.5)*CHEM_KC; /* upside capped lower (.6, was 1): a great clubhouse should not turn hitters into league leaders (11-26 wRC+ balance test: 5th place 174 vs real ~149) */ let b=a+co; if(b<0&&HARD())b*=1.3; return Math.round(b*100)/100; }
+function chemPerfCalc(tid,c){ const f=c.f||{}; const atm=(c.vx!=null?c.vx:c.v-(f.res||0))-50; /* 12-18 QC: c.vx = mood without the results share, moving at the mood's own weekly pace (subtracting today's full results share from the slow mood inverted a sudden winning run) */ const a=clamp(atm/12,-1.6,.6)*CHEM_KA; const co=clamp(((c.coh??1)-.85)/.3,-1.6,.5)*CHEM_KC; /* upside capped lower (.6, was 1): a great clubhouse should not turn hitters into league leaders (11-26 wRC+ balance test: 5th place 174 vs real ~149) */ let b=a+co; if(b<0&&HARD())b*=1.3; return Math.round(b*100)/100; }
 function chemPerf(tid){ const c=G.chem&&G.chem[tid]; return c&&c.pb||0; }
 function cohWord(v){ return v>=.92?'단단함':v>=.8?'보통':v>=.65?'손발을 맞추는 중':'어수선함'; }
 /* 화면·판단용: 저장된 값이 없으면(옛 저장·창단 직후) 지금 목표값으로 시작한다. 난수를 쓰지 않는다 */
 function clubChem(tid){ const C=G.chem=G.chem||{}; let c=C[tid]; if(!c||c.v==null){ const x=chemCalc(tid); c=C[tid]={v:x.T,T:x.T,f:x.f,d:G.day,wb:chemBand(x.T)}; } return c; }
 /* 분위기가 선수 기분에 주는 몫(한 주): 비시즌 절반 */
 function chemMoodD(tid){ const c=clubChem(tid), live=period()==='season'||period()==='post'; return clamp((c.v-50)/50,-1,1)*.5*(live?1:.5); }
-function chemWeek(){ if(!G||!G.teams)return; for(const t of G.teams){ const x=chemCalc(t.id), c=clubChem(t.id), b0=chemBand(c.v); c.v=chR1(c.v+(x.T-c.v)*(x.T>c.v?.25+FACX_FX.lockChem*facXLv(t.id,'locker'):.25)); /* 라커룸: 분위기가 나아질 때만 더 빨리(0단계면 .25 그대로) */ c.T=x.T; c.f=x.f; c.d=G.day; if(chemV2()){ c.coh=cohCalc(t.id); c.pb=chemPerfCalc(t.id,c); }
-    const d=chemMoodD(t.id); for(const p of playersOf(t.id)){ if(p.morL&&p.morL.some(x=>G.day-x[0]>MOR_KEEP)){ p.morL=p.morL.filter(x=>G.day-x[0]<=MOR_KEEP); if(!p.morL.length)delete p.morL; } if(Math.abs(d)<.05||p.ys||p.mor==null)continue; p.mor=clamp(p.mor+d,0,100); (p.morP=p.morP||{}).chem=Math.round(d*100)/100; }
+function chemWeek(){ if(!G||!G.teams)return; for(const t of G.teams){ const x=chemCalc(t.id), c=clubChem(t.id), b0=chemBand(c.v), v2=chemV2(); const rt=up=>up?.25+FACX_FX.lockChem*facXLv(t.id,'locker'):.25;
+    if(v2&&c.vx==null)c.vx=chR1(c.v-((c.f&&c.f.res)||0)); /* old saves / first live week: fill once from the current mood (no RNG, idempotent) */
+    c.v=chR1(c.v+(x.T-c.v)*rt(x.T>c.v)); /* 라커룸: 분위기가 나아질 때만 더 빨리(0단계면 .25 그대로) */ c.T=x.T; c.f=x.f; c.d=G.day; if(v2){ c.vx=chR1(c.vx+(x.Tx-c.vx)*rt(x.Tx>c.vx)); c.coh=cohCalc(t.id); c.pb=chemPerfCalc(t.id,c); }
+    const d=chemMoodD(t.id); for(const p of playersOf(t.id)){ if(p.morL&&p.morL.some(x=>G.day-x[0]>MOR_KEEP)){ p.morL=p.morL.filter(x=>G.day-x[0]<=MOR_KEEP); if(!p.morL.length)delete p.morL; } if(Math.abs(d)<.05||p.ys||p.mor==null)continue; p.mor=clamp(p.mor+d,0,100); const MP=p.morP=p.morP||{}; MP.chem=Math.round(d*100)/100; if(v2)MP.chemB=chemBand(c.v); } /* 12-18 QC: the band the effect came from, so the reason text and its sign are the same week's value */
     chemNews(t.id,c,b0); } }
 /* 분위기가 크게 바뀌면 가끔 알린다: 우리 구단은 마지막으로 알린 단계에서 두 칸 움직이거나 양 끝에 닿을 때(35일에 한 번까지), 다른 구단은 양 끝에 닿을 때만 소식 한 줄(120일에 한 번까지) */
 function chemNews(tid,c,b0){ const b=chemBand(c.v); if(c.wb==null)c.wb=b0; if(b===b0||b===c.wb)return; const me=tid===G.user&&!G.unemp, edge=b===0||b===4;
@@ -67,7 +70,7 @@ function chemWhy(tid,me){ const c=clubChem(tid), f=c.f||{}, L=[]; const add=(k,v
   add('res',f.res,'최근 성적이 좋습니다','최근 성적이 나쁩니다');
   if(f.chn<=-1)L.push({k:'chn',v:f.chn,t:'새 얼굴이 많아 아직 어색합니다'});
   if(f.mgr)L.push({k:'mgr',v:f.mgr,t:f.cl==null?(G.mgr?.[tid]?.interim?'감독대행 체제로 선수단을 이끌고 있습니다':G.mgr?.[tid]?'감독 선임 뒤 선수단이 적응하고 있습니다':'감독 자리가 비어 있습니다'):f.cl==='good'?'기강이 알맞습니다':f.cl==='loose'?'기강이 느슨합니다':'기강이 너무 엄격합니다'});
-  if(f.dsp<=-1)L.push({k:'dsp',v:f.dsp,t:'출전 시간 불만이 쌓여 있습니다'});
+  if(f.dsp<=-1)L.push({k:'dsp',v:f.dsp,t:{sal:'연봉 불만이 쌓여 있습니다',pt:'출전 시간 불만이 쌓여 있습니다',oth:'구단에 대한 불만이 쌓여 있습니다'}[f.dspK]||'선수 불만이 쌓여 있습니다'});
   if(f.pub<=-1)L.push({k:'pub',v:f.pub,t:'공개적으로 불만을 터뜨린 선수가 있습니다'});
   add('mood',f.mood,'주축 선수들 기분이 좋습니다','주축 선수들 기분이 처져 있습니다');
   if(c.coh!=null&&c.coh<.8)L.push({k:'coh',v:-chR1((.85-c.coh)*12),t:'주전들이 함께 뛴 시간이 짧아 손발이 덜 맞습니다'});
@@ -118,11 +121,13 @@ const MOR_EV={mgrVisit:['감독이 따로 이야기를 들어 줬습니다','감
   churn:['선수단 이동이 정리됐습니다','잇단 트레이드로 어수선합니다'],rumor:['트레이드 소문이 가라앉았습니다','트레이드 소문에 흔들립니다'],clim:['선수단 기강이 알맞습니다','선수단 기강이 너무 엄격합니다'],pdw:['구단이 불만을 달래 줬습니다','동료의 불만이 번지고 있습니다'],
   fdr:['구단이 사정을 챙겨 줬습니다','한국 생활과 팀 적응이 힘듭니다'],title:['개인 타이틀을 받았습니다','개인 타이틀을 놓쳤습니다'],ext:['다년계약으로 마음이 놓입니다','계약 문제로 마음이 쓰입니다'],abroad:['해외 진출 기대가 커졌습니다','해외 진출이 막혀 실망했습니다'],
   dorm:['숙소 생활이 편합니다','숙소 생활이 불편합니다'],mreq:['감독 요청이 정리됐습니다','감독 요청 건으로 마음이 쓰입니다'],ev:['구단 결정이 마음에 듭니다','구단 결정에 서운합니다']};
+/* band behind last week's mood share: stored with it (chemB); without it (old save, before the game runs) only the sign is known */
+function chemMorB(P){ const b=P.chemB; if(b!=null&&CHEM_B[b]&&(b<=1?P.chem>0:b>=3?P.chem<0:true))return b; return P.chem>0?1:P.chem<0?3:2; }
 function moraleList(p){ if(!p||p.team==null)return []; const P=p.morP||{}, out=[]; const add=(k,t,v,wk,o)=>out.push({k,t,v:chR1(v||0),big:Math.abs(v||0)>=(wk?2:5),...(o||{})});
   if(p.promise&&p.promise.until>=G.day&&!playPromKept(p))add('wait','출전 기회 약속을 기다리고 있습니다',0,1,{wait:true});
   if(P.pt){ let r=''; try{ r=squadRole(p); }catch(e){} add('pt',P.pt>0?`${r||'지금'} 역할에 만족합니다`:P.pt<=-2?'주전으로 뛰지 못해 답답합니다':'1군 기회가 더 필요합니다',P.pt,1); }
   if(P.res)add('res',P.res>0?'팀 성적이 좋아 즐겁습니다':'팀 성적이 나빠 마음이 무겁습니다',P.res,1);
-  if(P.chem){ const v=clubChem(p.team).v; if(chemBand(v)!==2)add('chem',`팀 분위기가 ${chemPred(v)}`,P.chem,1); }
+  if(P.chem){ const b=chemMorB(P); if(b!==2)add('chem',`팀 분위기가 ${CHEM_B[b][3]}`,P.chem,1); }
   if(P.cap){const s=P.capSrc,k=s?.acting?'주장 대행':'주장',club=s&&s.t!==p.team?`${tshort(s.t)}에서 `:'';add('cap',s?club+(s.id===p.id?`${k}으로서 책임감을 느낍니다`:`${k} ${s.n}이(가) 선수단을 잘 이끕니다`):'당시 주장의 리더십으로 사기가 올랐습니다',P.cap,1);}
   if(Math.abs(P.hc||0)>=.15)add('hc',P.hc>0?'수석코치와 말이 잘 통합니다':'수석코치와 말이 잘 안 통합니다',P.hc,1); else if(P.hc&&P.hc<0&&!(G.coach&&coachesWork(p.team).hc))add('hc','기댈 수석코치가 없습니다',P.hc,1);
   if(P.bd)add('bd','동기·선후배·스승과 한 팀이라 든든합니다',P.bd,1); /* 84d */
@@ -137,7 +142,7 @@ function moraleScout(p){ if(!p||p.team==null||p.team===G.user)return []; let sc=
   const P=p.morP||{}, out=[]; const add=(t,v)=>out.push({t,v:v>0?1:-1});
   if(P.pt&&P.pt<0)add('주전 경쟁에서 밀려 답답해한다는 이야기',-1); else if(P.pt>0&&ovr(p)>=55)add('지금 역할에 만족한다는 이야기',1);
   if(p.pd&&p.pd.st>=1)add(p.boy>G.day?'훈련을 거부하고 있다는 이야기':'구단에 불만을 드러냈다는 이야기',-1);
-  if(P.chem){ const b=chemBand(clubChem(p.team).v); if(b<=1)add('팀 분위기가 좋다는 이야기',1); else if(b>=3)add('더그아웃이 어수선하다는 이야기',-1); }
+  if(P.chem){ const b=chemMorB(P); if(b<=1)add('팀 분위기가 좋다는 이야기',1); else if(b>=3)add('더그아웃이 어수선하다는 이야기',-1); }
   if(P.res)add(P.res>0?'팀이 잘나가 분위기가 밝다는 이야기':'팀 성적 때문에 분위기가 무겁다는 이야기',P.res);
   for(const [d,k,v] of p.morL||[]){ if(G.day-d>21)continue; if(k==='inj'&&v<0)add('부상으로 속상해한다는 이야기',-1); else if(k==='nt')add(v>0?'대표팀 일로 들떠 있다는 이야기':'대표팀 일로 실망했다는 이야기',v); else if(k==='sal'&&v<0)add('연봉 협상에 실망했다는 이야기',-1); }
   const seen=new Set(); return out.filter(x=>!seen.has(x.t)&&seen.add(x.t)).slice(0,3); }
