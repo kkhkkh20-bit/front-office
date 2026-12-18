@@ -1595,3 +1595,8 @@ See also [staff opinions and manager conversations](#staff-talk-1214).
 - In NPB games without a DH, enter a queued pinch hitter only when he actually bats and replace the associated pitcher before he can pitch again. No box-score game is credited to an unused replacement.
 - Keep sponsor auto-accept rules while explaining which offers expire before automation. Archive the actual seeds and safely read missing rounds when a supported shortened postseason skips preliminary series.
 - Five regressions reproduce on the previous engine. Verified navigation and expiry at phone and desktop sizes; no patch-note addition.
+
+## 2026-12-18 · Trade and FA deadlines, and live batting records
+- Branch fix/trade-fa-and-broadcast-batch: stale trade offers cannot be revived through the counter or revert controls; late FA negotiation uses the last actionable day from the market's actual close schedule.
+- Overseas walk-off hits cap scoring credit at the winning runner's advance; no-DH relief pitchers inherit the slot from the departed pitcher. Domestic two-way DH broadcast snapshots use the batting view and keep older saved batting-box rows authoritative over a mismatched pitching snapshot.
+- Five rule cases were reproduced before these fixes. No release-note change.

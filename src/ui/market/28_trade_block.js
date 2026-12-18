@@ -26,7 +26,7 @@ function offerSum(o){ const P=id=>G.players[id]; const inP=o.give.map(P).filter(
   return `<div class="of-sides">${side(false,inP,picks.get,-cash)}${side(true,outP,picks.give,cash)}</div>
     <div class="of-chips">${chip(`연봉 ${dS>=0?'+':''}${money(dS)}/년`,dS>0?'bad':'good')}${chip(`정식 선수 ${dN>=0?'+':''}${dN}명`)}${gone.map(r=>chip(`${r} 빠짐`,'bad')).join('')}${mf?chip(`미필 ${mf}명`):''}</div>`;
 }
-function blockCenter(view){ const open=tradeOpen(); const OS=(G.offers||[]);
+function blockCenter(view){ const open=tradeOpen(); const OS=(G.offers||[]).filter(o=>!offerChangeWhy(o));
   const mine=domestic(G.user).filter(p=>p.listed); const f=UI.blkF||'all';
   const ai=Object.values(G.players).filter(p=>p.aiListed&&p.team!=null&&p.team!==G.user).filter(p=>f==='all'||(f==='urg'&&p.aiUrg)||(f==='p'&&p.isP)||(f==='b'&&!p.isP)).sort((a,b)=>(b.aiUrg?1:0)-(a.aiUrg?1:0)||ovr(b)-ovr(a));
   const sw={}; if(open)for(const q of ai)for(const m of mine){ try{ const e=evalTrade(q.team,[m.id],[q.id]); if(e.ok&&tradeCtrOk(q.team,{give:[m.id],get:[q.id]})){ (sw[q.id]=sw[q.id]||[]).push(m); } }catch(err){} }
