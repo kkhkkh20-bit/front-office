@@ -241,8 +241,8 @@ function ovsReturnRight(a){
   if(!a||a.foreign||a.cand)return '';
   const t=a.from!=null&&team(a.from)?tshort(a.from)+' ':'';
   if(a.how==='포스팅')return t+'보류권 · 단독 협상';
-  if(a.how==='해외 FA')return t+'우선협상 뒤 자유계약 가능';
-  return a.from==null&&['고교 직행','대졸 직행'].includes(a.how)?'귀국 뒤 2년 유예 · 신인 드래프트':'';
+  if(a.how==='해외 FA'||a.how==='KBO 퇴단'&&a.from!=null)return t+'우선협상 뒤 자유계약 가능'; /* cafe 12-18: a Korean national who left as 퇴단 takes the same domestic return path (abroadYear a.from!=null) */
+  return a.from==null&&['고교 직행','대졸 직행','해외 선수'].includes(a.how)?'귀국 뒤 2년 유예 · 신인 드래프트':'';
 }
 /* 카페 11-21(FC서울): 37세 화면 70대 복귀 선수가 1년 50억·3년 연 40억을 고집했다. 원인: 요구액이 max(나이 보정 없는 능력 시장가, 출국 전 국내 연봉)×해외 성적 웃돈이고 기간은 나이와 상관없이 1~3년이었다.
    이제 국내 FA 요구액 표(faAsk)와 같은 나이 배율·급 보정으로 국내 평가를 내고, 해외 성적 웃돈(ovsAskMul의 절반, 최대 +15%)만 더한다. 연평균 상한(salCeil) 안, 기간은 국내 FA 나이 기준(34~35세 2~3년, 36세 이상 1년). 우리·AI 구단 같은 값, 난수 없음 */

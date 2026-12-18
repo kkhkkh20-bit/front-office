@@ -112,7 +112,7 @@ function medRecurV(tid){ let rh=55; try{ rh=coachRehabV(tid); }catch(e){} if(!me
 function cStr(c){ return cStrAt(c,c.strUp||0); }
 /* cStr with a given study gain up (coach study preview, 24_coaches coachStudyShownAfter) */
 function cStrAt(c,up){ const a=cAb(c); return clamp(Math.round(a.sta*.55+a.pow*.25+a.teach*.2+hn('cstr',String(c.id))*4+(up||0)),25,85); }
-function medSncV(tid,farm){ if(tid==null||!G.coach||!G.coach[tid]||staffOff())return 55; const c=coachesOf(tid)[farm?'fn':'cn']; if(!coachActiveNow(c))return 45; let q=1; try{ q=staffQuality(c,'coach',tid); }catch(e){} return clamp((cStr(c)*.6+cAb(c).sta*.4)*q,25,90); }
+function medSncV(tid,farm){ if(tid==null||!G.coach||!G.coach[tid]||staffOff())return 55; const c=coachesWork(tid)[farm?'fn':'cn']; if(!coachActiveNow(c))return 45; let q=1; try{ q=staffQuality(c,'coach',tid); }catch(e){} return clamp((cStr(c)*.6+cAb(c).sta*.4)*q,25,90); }
 /* late season (Aug 1 on): fatigue gain of a game */
 function medFatF(tid){ if(!medOn()||tid==null)return 1; const o=dobj(G.day); if(o.m<8)return 1; return clamp(1-(medSncV(tid)-55)/500,.95,1.04); }
 /* strength growth: pow/stf training value blends in the S&C strength value (12%) */

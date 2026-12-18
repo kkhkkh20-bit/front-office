@@ -45,6 +45,38 @@ function staffEarlyJoin(c){ return !!c&&WORLD_BUILD<=0&&staffPending(c)&&(c.jy==
    season and not yet at the Nov 5 wrap-up camp, 'away' = on a club-supported course, 'none' = empty seat */
 function coachDuty(c){ if(!c)return 'none'; if(staffPending(c)&&!staffEarlyJoin(c))return 'pending'; if(c.sisAway>G.day)return 'away'; return ''; }
 function coachActiveNow(c){ return !!c&&coachDuty(c)===''; }
+/* 12-18 코치 계약 QC #1: a coach signed for next season no longer empties his seat. The incumbent he replaces keeps working it
+   (G.coachStay[tid][role]={c,mkt}) until the joiner starts work (Nov 5 camp) or the season turns (coachYear), then leaves for the
+   market. Severance and the contract-end record stay at signing. Every club alike (hireCoach, coachRelease, poach, staff offers). RNG-free. */
+function coachStayOf(tid,role){ const S=G.coachStay&&G.coachStay[tid]; return S&&S[role]?S[role].c:null; }
+function coachStayHold(tid,role,old,mkt,from){ if(!old||!CROLE[role]||WORLD_BUILD>0||!G.cal||G.rolled===G.year||ctStartS()<=G.year||staffPending(old))return false;
+  const S=(G.coachStay=G.coachStay||{})[tid]=(G.coachStay[tid]||{}); S[role]={c:old,mkt:!!mkt,...(from?{f:1}:{})}; G.cmarket=(G.cmarket||[]).filter(x=>x!==old); return true; }
+function coachStayGo(tid,role){ const S=G.coachStay&&G.coachStay[tid], r=S&&S[role]; if(!r)return null; delete S[role]; if(!Object.keys(S).length)delete G.coachStay[tid]; if(!Object.keys(G.coachStay).length)delete G.coachStay;
+  const c=r.c; if(!c)return null; if(Object.values(G.coach||{}).some(C=>C&&Object.values(C).includes(c)))return c; /* he took another seat: only the record goes */
+  c.clan=null; if(r.f){ c.from=tid; c.fromY=G.year; } G.cmarket=(G.cmarket||[]).filter(x=>x!==c); if(r.mkt&&(c.age||0)<STAFF_RET_AGE)G.cmarket.push(c); try{ interimLeft(c,tid); }catch(e){} return c; }
+/* the incumbent leaves once the joiner works (or the seat is retaken by a working coach) or the season has turned (force: coachYear) */
+function coachStaySettle(force){ const A=G.coachStay; if(!A)return 0; let n=0;
+  for(const tid of Object.keys(A).map(Number))for(const role of Object.keys(A[tid]||{})){ const j=G.coach&&G.coach[tid]?G.coach[tid][role]:null;
+    if(force||G.rolled===G.year||!team(tid)||(j&&coachDuty(j)!=='pending')){ coachStayGo(tid,role); n++; } }
+  return n; }
+/* The working staff of a club: a seat whose signed coach has not joined yet reads the incumbent who stays on. Effects use this; contracts use coachesOf */
+function coachesWork(tid){ const C=coachesOf(tid), S=G.coachStay&&G.coachStay[tid]; if(!S)return C; let o=null;
+  for(const k in S){ const j=C[k]; if(S[k]&&S[k].c&&(!j||coachDuty(j)==='pending'))(o||(o={...C}))[k]=S[k].c; } return o||C; }
+/* 12-18 코치 계약 QC #2: one eligibility test for every move path (role change coachMoveTerms, promotion promoteTerms and its swap).
+   self: the coach asked to move; otherwise the coach in the target seat who would be swapped into 'seat'. A coach on a course or not yet joined is never moved */
+function coachMoveWhy(x,seat,self){ if(!x||(coachActiveNow(x)&&(self||!staffPending(x))))return ''; const away=x.sisAway>G.day&&!staffPending(x); /* a signed joiner in the target seat is never swapped, even after the Nov 5 early join (as before) */
+  if(self)return away?`${x.name} 코치는 교육·연수 중이라(${dmd(x.sisAway)} 복귀) 지금 보직을 옮길 수 없습니다. 복귀한 뒤 옮기세요.`:`${x.name} 코치는 아직 합류 전이라(${x.jy??x.cs} 시즌 합류) 지금 보직을 옮길 수 없습니다.`;
+  return away?`${CROLE[seat].l} ${x.name} 코치가 교육·연수 중이라 맞바꿀 수 없습니다.`:`${CROLE[seat].l}에는 합류 전인 ${x.name} 코치가 계약돼 있습니다.`; }
+const coachStayAll=()=>Object.values(G.coachStay||{}).flatMap(S=>Object.values(S||{}).map(r=>r&&r.c)).filter(Boolean);
+/* old saves (12-18 QC #1): a seat emptied in this postseason by a next-season signing gets its incumbent back if he is still unsigned in the
+   market. Found by the same-day '계약 종료' + '영입' records of that seat. Idempotent (he leaves the market), RNG-free */
+function coachStayMigrate(){ if(!G.coach||!G.cal||G.rolled===G.year||!(G.day>G.cal.end))return 0; let n=0;
+  for(const t of G.teams||[]){ const C=G.coach[t.id], H=(G.clubHist&&G.clubHist[t.id])||[]; if(!C)continue;
+    for(const k of CKEYS){ const j=C[k]; if(!j||coachDuty(j)!=='pending'||coachStayOf(t.id,k))continue; const l=CROLE[k].l;
+      const hired=H.filter(e=>e.y===G.year&&e.d>G.cal.end&&typeof e.t==='string'&&e.t.startsWith(j.name+' '+l+' 영입')).map(e=>e.d); if(!hired.length)continue;
+      const x=(G.cmarket||[]).filter(c=>c&&c.role===k&&c!==j&&(c.yrs||0)<=0&&(c.res==null||c.res===t.id)&&!coachStayAll().includes(c)&&H.some(e=>e.y===G.year&&hired.includes(e.d)&&typeof e.t==='string'&&e.t.startsWith(c.name+' '+l+' 계약 종료'))).pop();
+      if(!x)continue; const S=(G.coachStay=G.coachStay||{})[t.id]=(G.coachStay[t.id]||{}); S[k]={c:x,mkt:true}; G.cmarket=G.cmarket.filter(c=>c!==x); n++; } }
+  return n; }
 function trnCoachV(c,tid,k,p){ if(staffOff())return STAFF_AVG; if(!coachActiveNow(c))return 45; const a=cAb(c), veteran=p?clamp((p.age-25)/5,0,1):0;
   const skill=k==='ctl'?a.ctl*.8+a.mech*.2:k==='stf'?a.stf*.8+a.pitch*.2:(a[k]??c.dv), approach=a.yng*(1-veteran)+a.vet*veteran;
   const base=skill*.6+approach*.25+a.com*.1+a.teach*.05;
@@ -61,7 +93,7 @@ function effC(c,tid,k,plan){ if(!plan&&staffOff())return STAFF_AVG; /* 12-16 sta
 function clanCount(tid){ const m=G.mgr[tid]; if(!m)return 0; return Object.values(coachesOf(tid)).filter(c=>c&&c.clan===m.id).length; }
 /* 옛 저장: 새로 생긴 코치 자리(불펜·보조 타격·컨디셔닝·2군 수비주루·2군 배터리)를 채운다. undefined만 채우고, 사용자가 비워 둔 자리(null)는 그대로 둔다 */
 function coachFill(){ if(!G.coach)return 0; let n=0;
-  const all=()=>Object.values(G.coach).flatMap(C=>Object.values(C||{})).concat(G.cmarket||[],G.coachX||[],Object.values(G.orgT||{}).flatMap(o=>o.coachX||[]),Object.values(G.mgr||{}).flatMap(m=>m?.clan||[]),(G.mmarket||[]).flatMap(m=>m.clan||[])).filter(Boolean);
+  const all=()=>Object.values(G.coach).flatMap(C=>Object.values(C||{})).concat(G.cmarket||[],G.coachX||[],Object.values(G.orgT||{}).flatMap(o=>o.coachX||[]),Object.values(G.mgr||{}).flatMap(m=>m?.clan||[]),(G.mmarket||[]).flatMap(m=>m.clan||[]),coachStayAll()).filter(Boolean);
   const used=new Set(all().map(c=>c.id));
   const generate=(k,tag)=>{for(let i=0;i<100;i++){const c=withRng(rngHash('coach-depth',G.year,tag,i),()=>mkCoach(k));if(!used.has(c.id)){used.add(c.id);return c;}}throw Error('코치 고유 번호 생성 실패');};
   for(const t of G.teams){const C=G.coach[t.id];if(!C)continue;for(const k of CKEYS){if(C[k]!==undefined)continue;const c=generate(k,'seat:'+t.id+':'+k);staffCt(c,1,G.year);C[k]=c;n++;}}
@@ -75,7 +107,7 @@ function coachFill(){ if(!G.coach)return 0; let n=0;
 /* 새 게임 코치진: 우리도 AI처럼26자리를 모두 채워 시작한다(구단주 승인 11-17, 검수 11-17 §5).
    전에는 우리 구단만 자리마다 35% 확률로 비어 시작했다. AI에도 같은 규칙을 넣어 재 보니(리그 4개·auto/proR) 승률은 비슷했지만, 'KBO 편제로 모든 구단이 채워진다'(피드백 11-08c)와 맞지 않아 둘 다 없앴다 */
 /* 확장 보직·추가 후보는 기존 세계의 난수 순서와 분리한다. 같은 씨앗의 번호가 이미 있으면 결정적으로 다시 뽑는다. */
-function coachDepthIds(){ return new Set(Object.values(G.coach||{}).flatMap(C=>Object.values(C||{})).concat(G.cmarket||[],G.coachX||[],Object.values(G.orgT||{}).flatMap(o=>o?.coachX||[]),Object.values(G.mgr||{}).flatMap(m=>m?.clan||[]),(G.mmarket||[]).flatMap(m=>m?.clan||[])).filter(Boolean).map(c=>c.id)); }
+function coachDepthIds(){ return new Set(Object.values(G.coach||{}).flatMap(C=>Object.values(C||{})).concat(G.cmarket||[],G.coachX||[],Object.values(G.orgT||{}).flatMap(o=>o?.coachX||[]),Object.values(G.mgr||{}).flatMap(m=>m?.clan||[]),(G.mmarket||[]).flatMap(m=>m?.clan||[]),coachStayAll()).filter(Boolean).map(c=>c.id)); }
 function coachDepthMake(role,tag,used,candidate){ const names=_nmSet,day=_nmDay; try{ /* 이름 중복 검사 캐시도 따로 둔다. 추가 이름 때문에 뒤의 기존 인물 생성이 재추첨하면 안 된다. */
     _nmSet=names?new Set(names):null;for(let i=0;i<100;i++){const c=withRng(rngHash('coach-depth-extra',G.year,G.day,tag,i),()=>candidate?mkCandCoach(role):mkCoach(role));if(!used.has(c.id)){used.add(c.id);return c;}}throw Error('추가 코치 고유 번호 생성 실패');
   }finally{_nmSet=names;_nmDay=day;} }
@@ -123,12 +155,12 @@ const coachSev=c=>Math.round(c.sal*staffLeft(c)*.5); /* 코치 잔여 연봉 절
 /* 코치 해지 정산: 현재 단장은 지출장부, AI는 현금과 이미 지급한 결산명세에 함께 남긴다. */
 function coachPaySev(tid,c){ const pay=coachSev(c); if(pay)ledger(tid,'coach',pay,{ho:'코치진 연봉'}); return pay; }
 /* 경기력: 타석 결과에 더하는 보정(보통 ±1 안팎) */
-function coachBoost(p){ if(staffOff())return 0; const C=coachesOf(p.team); if(!C)return 0; const tid=p.team,z=(c,k)=>(effC(c,tid,k)-55)/25;
+function coachBoost(p){ if(staffOff())return 0; const C=coachesWork(p.team); if(!C)return 0; const tid=p.team,z=(c,k)=>(effC(c,tid,k)-55)/25;
   let b=z(C.hc)*.1+z(C.tc)*.05; if(p.isP)b+=(isSPr(p)?z(C.pc)*.35+z(C.ap)*.1:z(C.pc)*.23+z(C.bp)*.15+z(C.ap)*.07)+z(C.cc)*.15;else b+=z(C.bc)*.34+z(C.ab)*.11;return b; }
 /* 올해 출전 중 1군 비율(타자 타석, 투수 아웃카운트). 기록이 없으면 2군에서 보낸 것으로 본다 */
 function oneShare(p){ if(SPRC_GROW_CTX?.id===p.id)return SPRC_GROW_CTX.group==='first'?1:0;const y=G.year; const a=seasonCounts(p,y,'1군',p.team), f=seasonCounts(p,y,'퓨처스',p.team); const k=p.isP?'outs':'pa'; const x=(a&&a[k])||0, z=(f&&f[k])||0; return x+z>0?x/(x+z):0; }
 /* 11-25: rd (잔류군 수비코치) was read nowhere. Non-catcher fielders' farm defense share (.15) is now fd .1 + rd .05 (same 2:1 fd:rd ratio as coachToolV farm def). Catchers keep fc .15; pitchers unchanged. */
-function coachDevMult(p){ if(p.team==null)return 1; if(staffOff())return p.age<=24&&activeMentor(p.team)?1.05:1; /* 12-16 staff off: average staff = 1x; the player mentor is a player, not staff */const C=coachesOf(p.team),tid=p.team,s=oneShare(p),v=c=>effC(c,tid,'dv');
+function coachDevMult(p){ if(p.team==null)return 1; if(staffOff())return p.age<=24&&activeMentor(p.team)?1.05:1; /* 12-16 staff off: average staff = 1x; the player mentor is a player, not staff */const C=coachesWork(p.team),tid=p.team,s=oneShare(p),v=c=>effC(c,tid,'dv');
   const v1=(p.isP?(isSPr(p)?v(C.pc)*.45+v(C.ap)*.1+v(C.bp)*.1:v(C.pc)*.3+v(C.ap)*.1+v(C.bp)*.25)+v(C.cc)*.1:v(C.bc)*.55+v(C.ab)*.2)+v(C.hc)*.25;
   const v2=(p.isP?v(C.fp)*.5+v(C.rs)*.1:v(C.fb)*.35+(p.pos==='C'?v(C.fc)*.15:v(C.fd)*.1+v(C.rd)*.05)+v(C.rb)*.1)+v(C.fm)*.3+v(C.fh)*.1;
   /* 11-25 3군·육성 (03c_third_squad): for the farm time a player spent with little or no futures play, the club's 잔류군 coach is his primary farm coach (weights sum to 1 like v2). sq3DevShare is 0 without that coach, so such clubs keep v2 exactly. */
@@ -154,13 +186,13 @@ function hireCoach(id,years,o){ if(staffOff())return STAFF_OFF_MSG; if(G.unemp)r
     if(why)return why;
   }
   { const lost=!(o&&o.vac)&&typeof cmUserContest==='function'?cmUserContest(c,prem,to):''; if(lost)return lost; } if(contest)b3Of(G.user); if(prem)c.sal=cmPremSal(c,prem); /* 얹은 연봉으로 계약(카페 11-23) */ /* 노리는 구단이 있으면 코치가 고른다(89_coach_market cmContest: 우리·AI 같은 규칙). 지면 누구에게 왜 졌는지 알린다. 빈자리 자동 보강(o.vac, 89c cvacHire)은 AI 구단의 빈자리 보강과 같이 경쟁 없이 계약한다([검수 11-18 #494]) */ cRoleSet(c,to); const C=G.coach[G.user]; const old=C[c.role];
-  if(old){ const pay=coachSev(old); ledgerMe('coach',pay); addLog(`${CROLE[c.role].l} ${old.name}와(과) 결별했습니다(잔여 연봉 정산 ${money(pay)}).`); staffHistory('coach',old,'계약 종료',G.user,'단장 결정에 따른 교체'); old.yrs=0; old.clan=null; G.cmarket.push(old); }
-  staffCt(c,years); C[c.role]=c; if(contest&&team(G.user).indie)b3IndieCover(G.user); if(old)interimLeft(old); G.cmarket=G.cmarket.filter(x=>x.id!==id); delete c.res; delete c.folM; delete c.gmFol; /* 계약하면 우선 협상권과 기다림도 끝(89b_staff_loyalty) */ if(typeof schStaffJoined==='function')schStaffJoined(c,G.user); try{ obTaken(c.ob,c); }catch(e){} obHireBonus(c.ob,CROLE[c.role].l); staffHistory('coach',c,'영입',G.user,`${years}년 · 연 ${money(c.sal)}`); addLog(`${CROLE[c.role].l}(으)로 ${c.name}을(를) ${years}년(${ctSeasonsTxt(years)}) 연 ${money(c.sal)}에 영입했습니다.`); return ''; }
+  let stay=false; if(old){ const pay=coachSev(old); ledgerMe('coach',pay); stay=coachStayHold(G.user,c.role,old,true); addLog(`${CROLE[c.role].l} ${old.name}와(과) 결별했습니다(잔여 연봉 정산 ${money(pay)}).${stay?` 새 코치가 합류할 때까지 이 자리를 맡습니다.`:''}`); staffHistory('coach',old,'계약 종료',G.user,'단장 결정에 따른 교체'); old.yrs=0; if(!stay){ old.clan=null; G.cmarket.push(old); } } /* 12-18 QC #1: next-season signing leaves the incumbent at work until the joiner starts or the season turns */
+  staffCt(c,years); C[c.role]=c; if(contest&&team(G.user).indie)b3IndieCover(G.user); if(old&&!stay)interimLeft(old); G.cmarket=G.cmarket.filter(x=>x.id!==id); delete c.res; delete c.folM; delete c.gmFol; /* 계약하면 우선 협상권과 기다림도 끝(89b_staff_loyalty) */ if(typeof schStaffJoined==='function')schStaffJoined(c,G.user); try{ obTaken(c.ob,c); }catch(e){} obHireBonus(c.ob,CROLE[c.role].l); staffHistory('coach',c,'영입',G.user,`${years}년 · 연 ${money(c.sal)}`); addLog(`${CROLE[c.role].l}(으)로 ${c.name}을(를) ${years}년(${ctSeasonsTxt(years)}) 연 ${money(c.sal)}에 영입했습니다.`); return ''; }
 function fireCoach(role){ if(staffOff())return; if(G.unemp)return; const C=G.coach[G.user]; const c=C[role]; if(!c)return; const pay=coachSev(c); ledgerMe('coach',pay); C[role]=null; staffHistory('coach',c,'계약 종료',G.user,'단장 해임'); c.yrs=0; c.clan=null; G.cmarket.push(c); addLog(`${CROLE[role].l} ${c.name}을(를) 내보냈습니다(잔여 연봉 정산 ${money(pay)}).`); interimLeft(c); }
 /* 떠난 코치가 감독대행이었으면 남은 코치로 대행을 다시 정한다(해고 검수 11-08, 시장 교체 검수 11-09m) */
 function interimLeft(c,tid=G.user){ const m=G.mgr&&G.mgr[tid]; if(c&&m&&m.interim&&(m.cid===c.id||(m.cid==null&&m.name===`${c.name}(감독대행)`))){ staffHistory('mgr',m,'감독대행 임무 종료',tid,`${c.name} 코치 퇴임`); G.mgr[tid]=mkInterim(tid); staffHistory('mgr',G.mgr[tid],'감독대행 선임',tid,'전임 대행 코치 퇴임에 따른 교체'); if(tid===ME())addLog(`감독대행은 ${G.mgr[tid].name.replace('(감독대행)','')}이(가) 맡습니다.`); } }
 /* 구버전 대행과 겨울 인사 뒤에도 실제 현직·합류·연수 상태를 다시 확인한다. 외부 대행은 코치가 없을 때 유지한다. */
-function interimRefresh(tid){ const m=G.mgr&&G.mgr[tid]; if(!m||!m.interim)return; const active=Object.values(coachesOf(tid)).filter(coachActiveNow),c=active.find(c=>m.cid!=null?c.id===m.cid:m.name===`${c.name}(감독대행)`); if(c||(m.cid==null&&m.name==='감독대행'&&!active.length))return; const n=mkInterim(tid); staffHistory('mgr',m,'감독대행 임무 종료',tid,'현직 코치 근무 상태 변경'); G.mgr[tid]=n; staffHistory('mgr',n,'감독대행 선임',tid,'현재 근무 가능한 코치로 교체'); }
+function interimRefresh(tid){ const m=G.mgr&&G.mgr[tid]; if(!m||!m.interim)return; const active=Object.values(coachesWork(tid)).filter(coachActiveNow),c=active.find(c=>m.cid!=null?c.id===m.cid:m.name===`${c.name}(감독대행)`); if(c||(m.cid==null&&m.name==='감독대행'&&!active.length))return; const n=mkInterim(tid); staffHistory('mgr',m,'감독대행 임무 종료',tid,'현직 코치 근무 상태 변경'); G.mgr[tid]=n; staffHistory('mgr',n,'감독대행 선임',tid,'현재 근무 가능한 코치로 교체'); }
 /* 코치 중도 재계약: 계약 중 언제든 1~2년 연장(계약은 최대 4년). 연장 1년마다 연봉 3%(스타 코치 6%) 인상. 64세 이상은 은퇴를 생각해 1년만. 한 해 한 번 */
 function coachExtTerms(role,add){ const c=coachesOf(G.user)[role]; if(!c)return null; const sal=round5(c.sal*(1+(c.star?.06:.03)*add)); let why='';
   if((c.age||0)>=STAFF_RET_AGE)why=`${c.name} 코치(${c.age}세)가 이번 계약을 끝으로 은퇴하겠다고 합니다.`; else if(c.extY===G.year)why=`${c.name} 코치와는 올해 이미 계약을 손봤습니다.`; else if(c.age>=64&&add>1)why=`${c.name} 코치(${c.age}세)는 은퇴를 생각하고 있어 1년만 연장합니다.`; else if(c.yrs+add>4)why='코치 계약은 최대 4년까지입니다.';
@@ -172,7 +204,7 @@ const coachBulkList=()=>G.unemp?[]:CKEYS.filter(k=>{ const c=coachesOf(G.user)[k
 function extendCoachesAll(){ const L=coachBulkList(); let n=0; for(const k of L)if(!extendCoach(k,1))n++; return n; }
 /* 우리 코치 승격(PROMO): 2군 투수·타격코치는 1군 같은 자리로, 1군 코치·2군 감독은 수석코치로. 연봉 15% 인상.
    올라갈 자리에 코치가 있으면 그 코치는 비게 되는 자리로 옮긴다(보직 맞교환, 연봉 그대로). 그 코치가 감독 사단이면 감독 관계가 조금 떨어진다. 같은 해 두 번 승격하지 않는다 */
-function promoteTerms(role){ const C=coachesOf(G.user); const c=C[role]; const to=PROMO[role]; if(!c||!to)return null; const o0=C[to]||null; return {c,to,sal:round5(c.sal*cRolePayMul(c,to,1.15)),old:o0,osal:o0?round5(o0.sal*(1+cRoleMinPrem(o0,role))):0,why:cpFirstWhy(c,to)||(cRoleTerms(c,to).no?`${c.name} 코치는 ${CROLE[to].l} 자리를 원하지 않습니다.`:'')|| (c.prY===G.year?`${c.name} 코치는 올해 이미 승격했습니다.`:!coachActiveNow(c)?(c.sisAway>G.day?`${c.name} 코치는 교육·연수 중이라(${dmd(c.sisAway)} 복귀) 지금 승격할 수 없습니다. 복귀한 뒤 승격하세요.`:`${c.name} 코치는 아직 합류 전이라(${c.jy??c.cs} 시즌 합류) 지금 승격할 수 없습니다.`):staffPending(C[to])?`${CROLE[to].l}에는 합류 전인 ${C[to].name} 코치가 이미 계약돼 있어 승격할 수 없습니다.`:promoteSwapWhy(C[to],role,to))}; } /* 일하지 않는 코치를 올리면 지금 일하는 1군 코치가 밀려나 1군 자리가 빈자리처럼 된다(검수 11-17 #270) */
+function promoteTerms(role){ const C=coachesOf(G.user); const c=C[role]; const to=PROMO[role]; if(!c||!to)return null; const o0=C[to]||null; return {c,to,sal:round5(c.sal*cRolePayMul(c,to,1.15)),old:o0,osal:o0?round5(o0.sal*(1+cRoleMinPrem(o0,role))):0,why:cpFirstWhy(c,to)||(cRoleTerms(c,to).no?`${c.name} 코치는 ${CROLE[to].l} 자리를 원하지 않습니다.`:'')|| (c.prY===G.year?`${c.name} 코치는 올해 이미 승격했습니다.`:coachMoveWhy(c,role,1)||coachMoveWhy(C[to],to)||promoteSwapWhy(C[to],role,to))}; } /* 12-18 QC #2: the same test as a role change (coachMoveWhy), so a 1군 coach on a course is not swapped down */ /* 일하지 않는 코치를 올리면 지금 일하는 1군 코치가 밀려나 1군 자리가 빈자리처럼 된다(검수 11-17 #270) */
 /* the coach pushed down by a promotion is swapped like a role move (89e coachMoveTerms): he refuses a role he dislikes and moves once a year. In promoteTerms so the button is not offered (Codex review 12-02) */
 function promoteSwapWhy(o,role,to){ if(!o)return ''; if(typeof cRoleTerms==='function'&&cRoleTerms(o,role).no)return `${CROLE[to].l} ${o.name} 코치가 ${CROLE[role].l} 자리로 가기를 원하지 않아 승격할 수 없습니다.`; return o.rmY===G.year?`${CROLE[to].l} ${o.name} 코치는 올해 이미 보직을 옮겨 맞바꿀 수 없습니다.`:''; }
 function promoteCoach(role){ if(staffOff())return STAFF_OFF_MSG; if(G.unemp)return '구단을 맡고 있지 않습니다.'; const C=G.coach&&G.coach[G.user]; if(!C||!C[role])return '그 자리에 코치가 없습니다.'; const T=promoteTerms(role); if(!T)return `${CROLE[role].l}보다 높은 코치 자리는 없습니다(감독 선임은 감독 화면에서).`; if(T.why)return T.why; /* includes the swap refusals of a role move (promoteSwapWhy) */
@@ -182,9 +214,10 @@ function promoteCoach(role){ if(staffOff())return STAFF_OFF_MSG; if(G.unemp)retu
 function clanSev(m){ const C=G.coach&&G.coach[G.user]; if(!C)return 0; return sum((m.clan||[]).map(c=>{ const o=C[c.role]; return o&&o!==c&&!coachHireWhy(G.user,c,{years:coachContractYears(c,Math.min(4,m.yrs||2)),auto:true})?coachSev(o):0; })); }
 function hireClan(m,years){ // 감독과 함께 사단 코치를 데려온다
   const C=G.coach[G.user]; const got=[];
-  m.clan=clanNow(m); for(const c of (m.clan||[])){ const y=coachContractYears(c,Math.min(4,years)); if(!CKEYS.includes(c.role)||coachHireWhy(G.user,c,{years:y,auto:true}))continue; G.cmarket=(G.cmarket||[]).filter(x=>x!==c); delete c.folM; delete c.res; c.clan=m.id; const old=C[c.role]; if(old&&old!==c){ const pay=coachSev(old); ledgerMe('coach',pay); staffHistory('coach',old,'계약 종료',G.user,'단장 결정에 따른 교체'); old.yrs=0; old.clan=null; G.cmarket.push(old); } staffCt(c,y); C[c.role]=c; if(old&&old!==c)coachInterimLeft(G.user,old); staffHistory('coach',c,'영입',G.user,`${m.name} 감독 사단 합류 · ${y}년`); got.push(`${CROLE[c.role].l} ${c.name}`); }
+  m.clan=clanNow(m); for(const c of (m.clan||[])){ const y=coachContractYears(c,Math.min(4,years)); if(!CKEYS.includes(c.role)||coachHireWhy(G.user,c,{years:y,auto:true}))continue; G.cmarket=(G.cmarket||[]).filter(x=>x!==c); delete c.folM; delete c.res; c.clan=m.id; const old=C[c.role]; let stay=false; if(old&&old!==c){ const pay=coachSev(old); ledgerMe('coach',pay); staffHistory('coach',old,'계약 종료',G.user,'단장 결정에 따른 교체'); old.yrs=0; stay=coachStayHold(G.user,c.role,old,true); if(!stay){ old.clan=null; G.cmarket.push(old); } } staffCt(c,y); C[c.role]=c; if(old&&old!==c&&!stay)coachInterimLeft(G.user,old); staffHistory('coach',c,'영입',G.user,`${m.name} 감독 사단 합류 · ${y}년`); got.push(`${CROLE[c.role].l} ${c.name}`); }
   if(got.length)addLog(`${m.name} 감독 사단 합류: ${got.join(', ')}`); return got; }
 function coachYear(){ // 겨울: 계약 정리
+  try{ coachStaySettle(true); }catch(e){ console.error(e); } /* 12-18 QC #1: incumbents kept for the postseason leave at the season turn, before the market is rebuilt */
   const cp0=cpSnap(); /* 91d_coach_pool: who leaves the coaching world this winter */
   const vacWhy=Object.fromEntries(G.teams.map(t=>[t.id,{}])); /* AI 빈자리 사유(새 시장에서 채울 때 기록) */ const myExp=[]; /* 올겨울 계약이 끝난 우리 코치(빈자리 안내에 실제로 후보에 남았는지 적는다) */
   G.cmarket=(G.cmarket||[]).filter(c=>(c.age||0)<STAFF_RET_AGE); /* 은퇴 나이 코치는 시장에서도 빠진다 */
@@ -218,7 +251,7 @@ function coachYear(){ // 겨울: 계약 정리
 function cExpMarketTxt(L){ if(!L||!L.length)return ''; const M=new Set(G.cmarket||[]), inM=L.filter(c=>M.has(c)), out=L.filter(c=>!M.has(c)), nm=c=>`${c.name}(${CROLE[c.role]?CROLE[c.role].l:'코치'}, ${c.age}세)`;
   return (inM.length?` 계약이 끝난 우리 코치 ${inM.map(nm).join(', ')}은(는) 후보 목록에 남아 있어 다시 데려올 수 있습니다.`:'')+(out.length?` ${out.map(nm).join(', ')}은(는) 은퇴를 앞두고 있어 후보 목록에 남지 않았습니다.`:''); }
 const COACH_GRADE={bat:{l:'타격',ks:['bc','ab','hc'],k:'sk'},pit:{l:'투수',ks:['pc','bp','ap','cc'],k:'sk'},run:{l:'주루',ks:['rc','r1'],k:'sk'},def:{l:'수비',ks:['dc','ic','oc','cc'],k:'sk'},dev1:{l:'1군 육성',ks:['pc','bp','ap','bc','ab','hc'],k:'dv'},dev2:{l:'2군 육성',ks:['fm','fh','fp','fb','fd','fr','fn','fc','rs','rb','rd'],k:'dv'}};
-function coachGrade(tid){ const C=coachesOf(tid); return Object.fromEntries(Object.entries(COACH_GRADE).map(([key,{ks,k}])=>{ const v=avg(ks.map(r=>effC(C[r],tid,k)));return [key,{v:Math.round(v),l:v>=66?'A':v>=59?'B':v>=52?'C':'D'}]; })); }
+function coachGrade(tid){ const C=coachesWork(tid); return Object.fromEntries(Object.entries(COACH_GRADE).map(([key,{ks,k}])=>{ const v=avg(ks.map(r=>effC(C[r],tid,k)));return [key,{v:Math.round(v),l:v>=66?'A':v>=59?'B':v>=52?'C':'D'}]; })); }
 
 /* 63세 이상은 겨울에 한 살 먹어 64세가 되면 코치 후보로 남지 않는다(coachYear의 age<64, 검수 11-09zw #24) */
 function cRetTxt(L){ const o=L.filter(c=>c.age>=63); return o.length?`\n단, ${o.map(c=>`${c.name}(${c.age}세)`).join(', ')}은(는) 은퇴를 앞둬 계약이 끝나면 코치 후보로 남지 않습니다. 함께하려면 시즌 중에 연장해야 합니다.`:''; }
@@ -229,7 +262,7 @@ function staffExpList(){ if(G.unemp||!G.coach||!G.coach[G.user])return []; const
   for(const k of CKEYS){ const c=G.coach[G.user][k]; if(end(c))L.push({key:'c:'+k+':'+c.id,s:c,name:c.name,l:CROLE[k].l,age:c.age}); }
   for(const c of G.coachX||[])if(end(c))L.push({key:'x:'+c.id,s:c,name:c.name,l:'보조 코치',age:c.age});
   const m=G.mgr&&G.mgr[G.user]; if(m&&!m.interim&&end(m)&&m.yrs>0)L.push({key:'m:'+m.id,s:m,name:m.name,l:'감독',age:m.age}); return L; }
-function staffRenewFind(key){ const P=String(key||'').split(':'); if(G.unemp)return null; if(P[0]==='c'){ const c=coachesOf(G.user)[P[1]]; return c&&c.id===P.slice(2).join(':')?{kind:'c',s:c,role:P[1]}:null; } if(P[0]==='x'){ const c=(G.coachX||[]).find(x=>x.id===P.slice(1).join(':')); return c?{kind:'x',s:c}:null; } if(P[0]==='m'){ const m=G.mgr&&G.mgr[G.user]; return m&&!m.interim&&m.id===P.slice(1).join(':')?{kind:'m',s:m}:null; } return null; }
+function staffRenewFind(key){ const P=String(key||'').split(':'); if(G.unemp)return null; if(P[0]==='c'){ const id=P.slice(2).join(':'), C=coachesOf(G.user), k=CKEYS.find(k=>C[k]&&C[k].id===id); return k?{kind:'c',s:C[k],role:k}:null; } /* 12-18 QC #3: the person in our club now, whatever role he moved to (the mail key keeps the role he had) */ if(P[0]==='x'){ const c=(G.coachX||[]).find(x=>x.id===P.slice(1).join(':')); return c?{kind:'x',s:c}:null; } if(P[0]==='m'){ const m=G.mgr&&G.mgr[G.user]; return m&&!m.interim&&m.id===P.slice(1).join(':')?{kind:'m',s:m}:null; } return null; }
 function asstExtTerms(c,add){ const sal=round5(c.sal*(1+(c.star?.06:.03)*add)); let why=''; if((c.age||0)>=STAFF_RET_AGE)why=`${c.name} 코치(${c.age}세)가 이번 계약을 끝으로 은퇴하겠다고 합니다.`; else if(c.extY===G.year)why=`${c.name} 코치와는 올해 이미 계약을 손봤습니다.`; else if(c.yrs+add>3)why='보조 코치 계약은 최대 3년까지입니다.'; return {c,add,sal,why}; }
 function extendAsst(id,add){ if(staffOff())return STAFF_OFF_MSG; if(G.unemp)return '구단을 맡고 있지 않습니다.'; const c=(G.coachX||[]).find(x=>x.id===id); if(!c)return '보조 코치가 없습니다.'; const T=asstExtTerms(c,1); if(T.why)return T.why; staffCtExtend(c,1); c.sal=T.sal; c.extY=G.year; staffHistory('coach',c,'연장 계약',G.user,`보조 코치 1년 연장 · 연 ${money(c.sal)}`); addLog(`보조 코치 ${c.name}와(과) 1년 연장 계약했습니다(연 ${money(c.sal)}).`); return ''; }
 /* 지금 제안할 수 없는 이유('', 가능). 이미 연장했으면 그 사실을 말한다 */
