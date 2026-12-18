@@ -102,9 +102,9 @@ function rsLiveCollect(data,opt){
     const entry={id}, label=tfull(id);
     if(opt.clubs){
       const t=G.teams[id], pal=tpal(t);
-      const prev={disp:label,abbr:tnick(t),stad:stadName(id),c1:pal[0],c2:pal[1],...t.patchIdentity};
-      for(const k of ['disp','abbr','stad','c1','c2','displayCity','homeColor','awayColor']){
-        const v=exlText(source[k]);
+      const prev={disp:label,abbr:tnick(t),stad:stadName(id),c1:pal[0],c2:pal[1],...t.patchIdentity,capText:t.capText||''};
+      for(const k of ['disp','abbr','stad','c1','c2','displayCity','homeColor','awayColor','capText']){
+        const v=k==='capText'?capTextClean(source[k])??exlText(source[k]):exlText(source[k]);
         if(v&&v!==prev[k])entry[k]=v;
       }
     }
@@ -176,7 +176,7 @@ function rsLiveCollect(data,opt){
     put('club:'+id,entry);
     if(Object.keys(entry).length<2)continue;
     payload.identity.clubs.push(entry);
-    const labels={disp:'이름',abbr:'약칭',stad:'구장',c1:'주색',c2:'보조색',homeColor:'홈',awayColor:'원정',displayCity:'연고지',image:'로고'};
+    const labels={disp:'이름',abbr:'약칭',stad:'구장',c1:'주색',c2:'보조색',homeColor:'홈',awayColor:'원정',displayCity:'연고지',capText:'모자 글자',image:'로고'};
     report.clubs.push(tfull(id)+(entry.disp?' → '+entry.disp:'')+' · '+Object.keys(entry).filter(k=>k!=='id').map(k=>labels[k]).join(', '));
   }
   for(const p of roster){

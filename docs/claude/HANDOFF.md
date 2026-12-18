@@ -1508,3 +1508,6 @@ See also [staff opinions and manager conversations](#staff-talk-1214).
 - `e26179ede` passed packaged progression and partial-day save checks at 1366 and 390 following a fixture correction in `check-fast-progress-1214.cjs`. The `664aca030` and release browser worlds produced identical stops and next draws for position (521214), extension (521215), reinforcement (521221) and a full week (521232). All three speeds now exercise each case.
 
 - 2026-12-16 codex-roster-share-1215 e1a494717. Protect club icons in trade paths, keep user-initiated exits. Built both outputs and site, static, RNG baseline, trade icons, fan backlash, AI trade UI and trade desk checks, plus private imported roster smoke test. Updated stale mobile selector and changed unsolicited fan test to explicit listing. Broad trade filter stopped early, full suite not run.
+
+## 2026-12-18 · Waiver funding · codex-qc-1213
+- c587e5a99 checks remaining domestic salary at filing and again at award for all clubs. No change to FA compensation picks or second drafts. Already awarded contracts are unchanged. See [QC](qc-1213.md#waiver-transfer-funds--dec-18-utc).

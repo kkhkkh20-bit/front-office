@@ -69,7 +69,7 @@ function ownerView(){
   const goals=s?`${row('정규시즌 순위',s.rank.cur?s.rank.cur+'위':'-',goalRankTxt(s.rank.t,s.rank.pre),s.rank.cur?s.rank.ok:null,s.rank.cur?(s.rank.n+1-s.rank.cur)/Math.max(1,s.rank.n+1-s.rank.t)*100:null,'')}
     ${row('재정(모기업 적자 보전)',Math.round(s.sup.cur*100)+'% 예상',Math.round(s.sup.t*100)+'% 이하',s.sup.ok,s.sup.t/Math.max(.01,s.sup.cur)*100,'연봉·운영비와 예상 관중·광고 수입으로 추정한 값입니다. 결산 때 실제 금액으로 다시 평가합니다.')}
     ${row('팬 여론',s.fan.cur,s.fan.t+' 이상',s.fan.ok,s.fan.cur/s.fan.t*100,'')}
-    ${s.youth?row('육성',`${s.youth.cur}명`,'24세 이하 주전급 1명 이상',s.youth.ok,s.youth.cur*100,'규정 타석의 절반(223타석) 또는 80이닝 이상'):''}`
+    ${s.youth?row('육성',`${s.youth.cur}명`,`24세 이하 주전급 ${s.youth.t}명 이상`,s.youth.ok,s.youth.cur*100,'규정 타석의 절반(223타석) 또는 80이닝 이상'):''}`
     :'<p class="small muted">시즌 목표는 개막일에 구단주가 정합니다.</p>';
   const log=(G.ownerLog||[]).map(x=>`<div class="olog"><span class="pill ${x.mood==='만족'?'good':x.mood==='관망'?'':'bad'}">${x.m}월 ${x.mood}</span><p class="small">${esc(x.txt)}</p><span class="small muted">신뢰 ${ownerTrustText(x.trust)} (${x.delta>=0?'+':''}${x.delta})</span></div>`).join('');
   return csec('시즌 목표와 보상',ownerGoalsPanel(t,budget()))+csec('예산 잔액과 전용',ownerBudgetPanel(t))+(typeof scnOwnerSec==='function'?scnOwnerSec():'')+ownershipCard(G.user)+csec('구단주 신뢰와 월간 보고',`<div class="row between"><div><b>이번 시즌 평가 기준: ${ow.label}</b><p class="small muted">${ow.msg}</p></div><div class="trustbox"><span class="small muted">구단주 신뢰</span><b class="num">${ownerTrustText(t.trust)}</b>${gauge(t.trust,25,60)}</div></div>

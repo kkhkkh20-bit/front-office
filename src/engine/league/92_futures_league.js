@@ -17,6 +17,7 @@ function flMigrate(){ const F=G?.fl; if(!F||F.y!==G.year)return 0; let n=0; cons
   const days=new Map(); for(const g of F.games||[]){ if(!Number.isFinite(g.d))continue; if(!days.has(g.d))days.set(g.d,[]); days.get(g.d).push(g); }
   for(const [d,L] of days)if(!F.byDay[d]){ const r=L.map(g=>g.r).find(Number.isFinite), P=L.map(g=>[g.h,g.a]), done={}; for(const [h,a]of P)done[h+':'+a]='played'; F.byDay[d]={r:r??null,P,done}; F.playedDays[d]=1;n++; } return n; }
 function flInit(){ const y=G.year; if(G.fl&&G.fl.y===y){flMigrate();return G.fl;}
+  if(G.fl&&G.fl.y<y)try{ flHistSave(G.fl.y); }catch(e){} /* owner 12-18: keep last season's summary before it is replaced (92b; no-op once saved at settlement) */
   const ids=G.teams.map(t=>t.id); const N=ids.filter(id=>FL_NORTH_REG.has(team(id).region)), S=ids.filter(id=>!FL_NORTH_REG.has(team(id).region)).concat([FL_SM]);
   const rec={}; for(const t of flTeams())rec[t]={w:0,l:0,d:0,rs:0,ra:0};
   G.fl={y,div:{N,S},rec,games:[],rot:{},round:flRoundBefore(G.day),balanceFrom:0,byDay:{},playedDays:{}}; try{ flSeedSM(); }catch(e){ console.error(e); } return G.fl; }
