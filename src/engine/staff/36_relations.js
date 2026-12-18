@@ -190,7 +190,7 @@ function ownOdds(amt,pur){ return ownOddsT(G.user,amt,pur); }
 /* 어느 구단 단장이든 같은 승인 식(사용자 11-13: AI 단장도 구단주에게 자금을 요청한다). 우리 구단만 쓰는 몫: 예산 외 수입 여유·구단주 동석 친밀도 */
 function ownOddsT(tid,amt,pur){ const t=team(tid); if(t.indie)return 0; const me=tid===G.user&&!G.unemp; const ow=t.owner; const rk=raceEq(tid,me?uRank():rankNowT(tid)); /* two leagues: league place on the 10-club scale (plan stage 2) */ let p=.35+(t.trust-50)/80;
   const contend=rk<=5||teamCtx(t).contend; if(ow==='win')p+=contend?.2:-.05; if(ow==='profit')p-=.18; if(austOn(t)?.strict)p-=.1; if(ow==='pr')p+=.05;
-  if(pur&&pur.k==='fa'){ const q=G.players[pur.pid]; if(q){ if(ovr(q)>=62)p+=ow==='pr'?.2:.1; } p+=.08; } if(pur&&pur.k==='frep')p+=.05;
+  if(pur&&(pur.k==='fa'||pur.k==='keep')){ const q=G.players[pur.pid]; if(q){ if(ovr(q)>=62)p+=ow==='pr'?.2:.1; } p+=.08; } /* 12-18: 내부 FA 잔류 weighs like an FA signing */ if(pur&&pur.k==='frep')p+=.05;
   if(me){ const ex=budgetExtra(); if(ex>0)p+=clamp(ex/Math.max(500,amt),0,1)*.2; } /* 예상보다 수입이 늘었으면(관중·광고) 구단주도 더 내줄 여유가 있다 */
   p-=Math.max(0,amt-1000)/4000; const asked=me?grants().filter(g=>g.y===sponSeason()&&g.by==='gm'&&(g.tid==null||g.tid===G.user)).length:(t.ownAsk||[]).filter(g=>g.y===sponSeason()).length; p-=asked*.08; if(me)p+=cwRapMod(); /* 구단주·사장 친밀도(동석 관람) */ return clamp(p,.03,.92); }
 function rankNowT(tid){ try{ const i=standingsNow().findIndex(x=>x.tid===tid); return i>=0?i+1:5; }catch(e){ return 5; } }
@@ -199,15 +199,15 @@ function oddsTxt(p){ return p>=.7?'받아들일 가능성이 큽니다':p>=.45?'
 /* w: 사유를 고른 요청(ownWhy 결과). 승인 확률·목적·구단주 대답이 사유에 따라 정해진다. 없으면 예전 방식(면담·동석 관람) */
 /* 화면 '가능성'과 실제 승인 확률을 같은 계산으로(사용자 제보 11-15: '가능성 높음'인데 계속 반려) */
 function ownAskP(amt,pur,w){ const rec=grants().filter(g=>g.by==='gm'&&(g.tid==null||g.tid===G.user)&&G.day-(g.d||0)<=120).length; const base=(w?w.p:ownOdds(amt,pur))*(HARD()?.75:SOFT()?1.15:1)*Math.pow(.85,rec)*(amt>=2000?.9:1); return mgrOffice.bonus(G.user,pur,base); }
-function ownerAsk(amt,pur,w){ const t=team(G.user); if(t.indie)return '독립구단이라 모기업 지원이 없습니다. 스폰서와 자체 수익으로 운영합니다.'; if(pur&&pur.k==='frep'&&G.day>foreignDL())return '외국인 등록 마감이 지나 교체 자금을 요청할 수 없습니다.'; if(pur&&pur.k==='fa'){ const q=G.players[pur.pid]; const why=faSupportTargetWhy(q); if(why)return '지금 계약할 수 있는 FA가 아니라 영입 자금을 요청할 수 없습니다. '+why; } /* 시장이 닫혔거나 외부 FA 한도를 채운 선수(검수 11-09zzd) */ /* 이행할 수 없는 요청은 받지 않는다(검수 11-08) */ if(!ownAskLeft())return ownAskNote(); if(w&&w.block)return w.block;
+function ownerAsk(amt,pur,w){ const t=team(G.user); if(t.indie)return '독립구단이라 모기업 지원이 없습니다. 스폰서와 자체 수익으로 운영합니다.'; if(pur&&pur.k==='frep'&&G.day>foreignDL())return '외국인 등록 마감이 지나 교체 자금을 요청할 수 없습니다.'; if(pur&&pur.k==='fa'){ const q=G.players[pur.pid]; const why=faSupportTargetWhy(q); if(why)return '지금 계약할 수 있는 FA가 아니라 영입 자금을 요청할 수 없습니다. '+why; } if(pur&&pur.k==='keep'){ const q=G.players[pur.pid]; const why=keepWhyNot(q); if(why)return '잔류 자금을 요청할 수 없습니다. '+why; pur=keepPur(q); } /* 시장이 닫혔거나 외부 FA 한도를 채운 선수(검수 11-09zzd) */ /* 이행할 수 없는 요청은 받지 않는다(검수 11-08) */ if(!ownAskLeft())return ownAskNote(); if(w&&w.block)return w.block;
   /* 자주·크게 요청할수록 더 자주 거절한다(설문 11-12: 좋은 구단주는 너무 쉽게 내준다): 최근 120일 요청 1건마다 ×0.85, 2천만 원 단위 이상 큰 요청 ×0.9 */ const rec=grants().filter(g=>g.by==='gm'&&(g.tid==null||g.tid===G.user)&&G.day-(g.d||0)<=120).length;
-  const p=ownAskP(amt,pur,w); /* 하드 모드: 구단주 승인이 더 어렵다 */ const ok=R()<p; const B=bossOf(G.user); const o=dobj(G.day); const g={y:sponSeason(),mk:o.y*100+o.m,d:G.day,amt,pur:pur||null,ok,by:'gm', /* y: 이 돈이 들어가는 시즌(겨울 승인분은 다음 시즌, 검수 11-08) */st:ok?'open':'no',until:pur&&pur.k==='fa'?grantFaEnd():pur&&pur.k==='frep'?Math.min(G.day+30,foreignDL()):pur&&(pur.k==='boost'||pur.k==='fac')?(w&&w.until):null};
-  const help=mgrOffice.used(G.user,pur,ok); if(help)g.mgrPoints=help.points; if(w)g.why=w.k; grantAdd(g); if(G.grants.length>40)G.grants.length=40; const what=w?`${OWN_WHY[w.k].l} 자금${pur&&pur.k==='fa'?`(${G.players[pur.pid]?.name||''})`:pur&&pur.k==='frep'?`(${G.players[pur.pid]?.name||''})`:''}`:pur?pur.k==='fa'?`FA ${G.players[pur.pid]?.name||''} 영입 자금`:pur.k==='frep'?'외국인 교체 자금':'운영 자금':'운영비 증액';
+  const p=ownAskP(amt,pur,w); /* 하드 모드: 구단주 승인이 더 어렵다 */ const ok=R()<p; const B=bossOf(G.user); const o=dobj(G.day); const g={y:sponSeason(),mk:o.y*100+o.m,d:G.day,amt,pur:pur||null,ok,by:'gm', /* y: 이 돈이 들어가는 시즌(겨울 승인분은 다음 시즌, 검수 11-08) */st:ok?'open':'no',until:pur&&pur.k==='fa'?grantFaEnd():pur&&pur.k==='keep'?keepUntil(G.players[pur.pid]):pur&&pur.k==='frep'?Math.min(G.day+30,foreignDL()):pur&&(pur.k==='boost'||pur.k==='fac')?(w&&w.until):null};
+  const help=mgrOffice.used(G.user,pur,ok); if(help)g.mgrPoints=help.points; if(w)g.why=w.k; grantAdd(g); if(G.grants.length>40)G.grants.length=40; const what=w?`${OWN_WHY[w.k].l} 자금${pur&&(pur.k==='fa'||pur.k==='frep'||pur.k==='keep')?`(${G.players[pur.pid]?.name||''})`:''}`:pur?pur.k==='fa'?`FA ${G.players[pur.pid]?.name||''} 영입 자금`:pur.k==='keep'?`${G.players[pur.pid]?.name||''} 잔류 자금`:pur.k==='frep'?'외국인 교체 자금':'운영 자금':'운영비 증액';
   const say=w?(ok?w.lineOk:w.lineNo):null; if(w)w.said=say;
-  if(ok){ const dst=grantPay(amt,pur,w&&w.k,g); if(!pur)g.st='done'; mail('구단주실',`구단주 승인: ${what} ${money(amt)}`,`${B.own.name} 구단주가 ${what} ${money(amt)}을(를) 승인했습니다.${say?` "${say}"`:''} ${pur?pur.k==='fac'?'두 달 안에 공사를 시작하지 않으면 돌려받습니다. ':'목적대로 쓰지 않으면 신뢰가 깎입니다. ':''}${dst.b>0?`${g.y>G.year?`${g.y}시즌`:'올해'} 모기업 지원 한도와 구단주 목표가 ${money(dst.b)}만큼 늘었습니다. `:''}${dst.mail}`,{kind:'구단주'}); return `승인됐습니다. ${what} ${money(amt)}(${dst.l}).`; }
+  if(ok){ const dst=grantPay(amt,pur,w&&w.k,g); if(!pur)g.st='done'; mail('구단주실',`구단주 승인: ${what} ${money(amt)}`,`${B.own.name} 구단주가 ${what} ${money(amt)}을(를) 승인했습니다.${say?` "${say}"`:''} ${pur?pur.k==='fac'?'두 달 안에 공사를 시작하지 않으면 돌려받습니다. ':pur.k==='keep'?`${dmd(g.until)}까지 이 선수와 재계약하지 못하면 돌려받고 신뢰가 깎입니다. `:'목적대로 쓰지 않으면 신뢰가 깎입니다. ':''}${dst.b>0?`${g.y>G.year?`${g.y}시즌`:'올해'} 모기업 지원 한도와 구단주 목표가 ${money(dst.b)}만큼 늘었습니다. `:''}${dst.mail}`,{kind:'구단주'}); return `승인됐습니다. ${what} ${money(amt)}(${dst.l}).`; }
   t.trust=clamp(t.trust-1,0,100); { const sj=`구단주 반려: ${what}`, bd=`${B.own.name} 구단주가 요청을 반려했습니다. "${say||(t.owner==='profit'?'지금 적자부터 줄이세요.':t.owner==='win'?'성적으로 먼저 증명하세요.':'지금은 때가 아닙니다.')}" 구단주 신뢰 조금 하락.`; if(!ownPushOffer({k:'fund',amt},sj,bd,g))mail('구단주실',sj,bd,{kind:'구단주'}); } /* 7일 안에 다시 설득하기(94_owner_push) */ return `반려됐습니다. 구단주 신뢰 조금 하락.`; }
 /* ===== 사유를 들고 가는 자금 요청: 사유 × 상황(구단주 성향·신뢰·순위·시기·재정·지난 지원의 결과)으로 확률과 대답이 달라진다 ===== */
-const OWN_WHY={fa:{l:'FA 영입',d:'FA 시장에서 데려올 선수 몫'},frep:{l:'외국인 교체',d:'부진한 외국인을 바꿀 돈'},fac:{l:'시설 투자',d:'훈련·구장 시설에 쓸 돈'},dev:{l:'육성·스카우트',d:'2군·스카우트에 쓸 돈. 금액이 작다'},push:{l:'우승 도전 보강',d:'트레이드·외국인으로 당장 전력을 채울 돈'},deficit:{l:'재정 적자 메우기',d:'구멍 난 살림을 메울 돈. 승인되면 보유 현금에 바로 들어간다'}};
+const OWN_WHY={fa:{l:'FA 영입',d:'FA 시장에서 데려올 선수 몫'},frep:{l:'외국인 교체',d:'부진한 외국인을 바꿀 돈'},fac:{l:'시설 투자',d:'훈련·구장 시설에 쓸 돈'},dev:{l:'육성·스카우트',d:'2군·스카우트에 쓸 돈. 금액이 작다'},push:{l:'우승 도전 보강',d:'트레이드·외국인으로 당장 전력을 채울 돈'},deficit:{l:'재정 적자 메우기',d:'구멍 난 살림을 메울 돈. 승인되면 보유 현금에 바로 들어간다'},keep:{l:'내부 FA 잔류',d:'우리 FA·연장 대상 선수를 붙잡을 돈. 그 선수 요구 연봉만큼, 영입 예산에 들어간다'}};
 const OWN_AMT={fac:[1000,2000,3000],dev:[500,1000,1500],push:[1000,2000,3000],deficit:[1000,2000,3000],fa:[1000,2000,3000]};
 function ownWhyFA(){
   if(!G.fa?.open||G.fa.closed)return [];
@@ -218,12 +218,44 @@ function ownWhyFA(){
   return top;
 }
 function ownWhyBadF(){ return foreignOf(G.user).filter(p=>{ const h=seasonTotal(p,G.year,'1군'); return h&&(p.isP?(h.outs>=60&&pRate(h).era>5):(h.pa>=100&&bRate(h).ops<fOpsBar(p,.700))); }); }
+/* owner 12-18 (cafe peppsi): 내부 FA 잔류 자금. Targets: our own FA still unsigned in the market (until the market's grant deadline), or before the market
+   a player of ours we can still extend (canExtend/extWhy) who becomes FA this winter or is a core player. Amount = his current demand (FA ask, or the
+   extension demand for a usual term): a stable figure the screen shows, unlike the offer gap, which is 0 before any offer. The money goes to the 영입 예산
+   (b3GrantKind 's'): an own-FA signing (faFundsCheck) and an extension (offerExtension0, b3RenewChange + bonus) both spend it. Deadline: grantFaEnd()
+   in the market, otherwise 60 days but before the FA assessment day. Unused money is returned and trust drops (grantCheck). AI: 99_ai_parity aiOwnerAsk 'keep'. No RNG here. */
+const KEEP_CORE_O=58, KEEP_DAYS=60;
+function keepMkt(p,tid=G.user){ return !!(p&&G.fa&&G.fa.open&&!G.fa.closed&&p.team==null&&p.faFrom===tid&&p.ask&&(G.fa.pool||[]).includes(p.id)); }
+function keepUp(p){ try{ const u=faUpcoming(p)[0]; return !!(u&&(u.sure||u.why!=='svc')); }catch(e){ return false; } }
+function keepWhyNot(p){ if(G.unemp)return '단장으로 재임 중일 때 요청할 수 있습니다.'; if(!p)return '선수가 없습니다.'; if(team(G.user).indie)return '독립구단이라 모기업 지원이 없습니다.';
+  if(keepMkt(p))return faSupportTargetWhy(p)||'';
+  if(p.team!==G.user)return p.team==null&&p.faFrom===G.user?'FA 시장이 열려 있을 때만 원소속 FA 잔류 자금을 요청할 수 있습니다.':'우리 구단 선수만 잔류 자금을 요청할 수 있습니다.';
+  const e=extWhy(p); if(e)return e;
+  if(ovr(p)<KEEP_CORE_O&&!keepUp(p))return '이번 겨울 FA가 되는 선수나 핵심 선수만 잔류 자금을 요청할 수 있습니다.';
+  return ''; }
+function keepYears(p){ return Math.max(extMinY(p)||1,p.age<=29?4:p.age<=32?3:2); }
+function keepAmt(p){ if(!p)return 0; if(p.team==null&&p.ask)return round5(Math.max(MIN_SAL,p.ask.annual)); let d=0; try{ d=keepQuiet(()=>extDemandAll(p,keepYears(p))); }catch(e){} return round5(Math.max(MIN_SAL,d||p.sal||0)); }
+/* the extension demand reads the winter FA mood; in season that draw (faMktOf, main R()) may not exist yet. Preview it on a side stream and put the
+   world back (mood record, market caches), so looking at the list never changes the game */
+function keepQuiet(fn){ const n=o=>o?Object.keys(o).length:-1, a=G.faMkR, b=G.faMkt, na=n(a), nb=n(b), A=a?{...a}:null, B=b?{...b}:null;
+  try{ return withRng(rngHash('keepAmt',G.day),fn); }finally{ if(n(G.faMkR)!==na||n(G.faMkt)!==nb){ if(A)G.faMkR=A; else delete G.faMkR; if(B)G.faMkt=B; else delete G.faMkt; try{ _mkP.k=null; _mkD.k=null; _mkS.k=null; }catch(e){} } } }
+function keepUntil(p){ if(keepMkt(p))return grantFaEnd(); let end=1e9; if(keepUp(p)){ try{ end=Math.max(G.day+1,faAssessDay()-1); }catch(e){} } return Math.min(G.day+KEEP_DAYS,end); }
+function keepPur(p){ return {k:'keep',pid:p.id,ey0:p.extY??null,mkt:keepMkt(p)?1:0}; }
+/* meeting/request list: up to 3 by rating, plus the own FA the manager agreed to back */
+function ownWhyKeep(){ if(G.unemp||team(G.user).indie)return [];
+  const mk=G.fa&&G.fa.open&&!G.fa.closed?(G.fa.pool||[]).map(id=>G.players[id]).filter(p=>keepMkt(p)&&!faSupportTargetWhy(p)):[];
+  const ex=Object.values(G.players).filter(p=>p.team===G.user&&canExtend(p)&&!keepWhyNot(p));
+  const top=[...mk,...ex].sort((a,c)=>ovr(c)-ovr(a)).slice(0,3);
+  const deal=mgrOffice.active(G.user), q=deal&&deal.k==='fa'?G.players[deal.pid]:null;
+  if(q&&keepMkt(q)&&!top.includes(q))top.push(q);
+  return top; }
+function keepPhase(p){ return keepMkt(p)?'FA 원소속 협상':keepUp(p)?'이번 겨울 FA 예정 · 연장 협상':'연장 협상'; }
 function ownChance(p){ return p>=.6?'높음':p>=.35?'보통':'낮음'; }
 function ownWhy(k,amt,pid){ const t=team(G.user); const W=OWN_WHY[k]; if(!W)return null; const ow=t.owner, per=period(), inS=per==='season', rk0=uRank(), rk=raceEq(G.user,rk0), rkT=raceTxt(G.user,rk0), tr=t.trust; /* two leagues: thresholds on the 10-club scale (rk), lines say the league rank (rkT) (plan stage 2) */ const F=[]; const f=(d,txt)=>F.push([d,txt]); let block=null, pur=null, until=null;
   const lastRk0=G.last&&G.last.order?G.last.order.findIndex(o=>o.tid===G.user)+1||5:5, lastRk=lastEq(G.user,lastRk0), lastT=G.last?seasonTxt(G.last,G.user,lastRk0):lastRk0+'위'; let room=0; try{ room=budget().roomGoal; }catch(e){}
   if(k==='fa'){ const p=pid!=null?G.players[pid]:null; if(p&&p.team==null&&ownWhyFA().includes(p)){ amt=faGrantAmt(p,p.ask.annual); pur={k:'fa',pid:p.id}; f(.05,'FA 철이니 지금 아니면 못 잡겠죠.'); { const h=homeTie(p,G.user); if(h)f(h.vet?.08:.05,`${h.sch} 나온 고향 선수라, 지역 팬들한테 명분은 서겠어요.`); } }
     else { amt=amt||1000; block=G.fa&&G.fa.open&&!G.fa.closed?'데려올 수 있는 FA를 골라야 요청할 수 있습니다(외부 FA 영입 한도를 채웠으면 원 소속 FA만).':'FA 영입 자금은 FA 시장이 열려 있을 때만 요청할 수 있습니다.'; } } /* 대상 없는 FA 자금은 조건 없이 끝나 버린다(검수 11-09zzd) */
   if(k==='frep'){ const p=pid!=null?G.players[pid]:null; if(!inS||G.day>foreignDL())block='외국인 교체 자금은 시즌 중 외국인 등록 마감 전에만 요청할 수 있습니다.'; else if(!p||!ownWhyBadF().includes(p))block='교체할 만큼 부진한 외국인 선수가 없습니다.'; else { amt=frepAmtOf(p); pur={k:'frep',pid:p.id}; f(G.day>KD(7,1)?-.08:.04,G.day>KD(7,1)?'시즌 후반에 바꿔서 얼마나 달라지겠어요.':'일찍 바꾸면 남은 시즌이 기니 해 볼 만해요.'); } }
+  if(k==='keep'){ const p=pid!=null?G.players[pid]:null; const why=p?keepWhyNot(p):'붙잡을 선수를 골라야 요청할 수 있습니다.'; if(why){ block=why; amt=amt||1000; } else { amt=keepAmt(p); pur=keepPur(p); until=keepUntil(p); f(.05,'키운 선수를 지키겠다니 명분은 서요.'); if(keepMkt(p))f(.03,'시장에 나간 선수를 지금 놓치면 다시 못 데려와요.'); } }
   if(k==='push'){ if(inS&&G.day>tradeDL())block='트레이드 마감이 지나 지금은 보강할 방법이 없습니다.'; else { pur={k:'boost'}; until=inS?tradeDL():G.day+60;
       if(inS){ if(rk<=3)f(.25,`지금 ${rkT}예요. 이럴 때 밀어줘야죠.`); else if(rk<=5)f(.06,`${rkT}면 가을야구는 보이지만 우승은 아직 멀었어요.`); else if(rk>=7)f(-.28,`${rkT}에서 우승 보강이라니, 꿈이 크시군요.`); }
       else { if(lastRk<=3)f(.12,`지난해 ${lastT}였으니 한 번 더 노려 볼 만해요.`); else if(lastRk>=7)f(-.2,`지난해 ${lastT} 팀이 우승 보강이라니 순서가 틀렸어요.`); }
@@ -238,7 +270,7 @@ function ownWhy(k,amt,pid){ const t=team(G.user); const W=OWN_WHY[k]; if(!W)retu
   if(tr>=65)F.push([0,'단장을 믿는 편이에요.']); else if(tr<35)F.push([0,'요즘 단장 하는 일이 영 미덥지 않아요.']);
   const pos=F.filter(x=>x[0]>=0).sort((a,b)=>b[0]-a[0])[0], neg=F.filter(x=>x[0]<0).sort((a,b)=>a[0]-b[0])[0];
   const ok0=ow==='win'?'좋아요. 대신 결과로 보여 주세요.':ow==='profit'?'...이번만이에요. 쓴 만큼 벌어 오세요.':'알겠어요. 팬들을 실망시키지 마세요.', no0=(()=>{ const per=period(), live=per==='season'||per==='post', rk=live?raceEq(G.user,uRank()):null, N=lg2Split()?10:G.teams.length; const L=ow==='profit'?(G.last&&G.last.net<0?['지난해 적자부터 메우고 다시 얘기해요.','살림이 빠듯해요. 지금은 안 돼요.']:['지금 쓸 돈이 아니에요. 다음 결산 보고 다시 봐요.','당장 급한 돈이 아니면 미뤄요.']):ow==='win'?(live&&rk!=null&&rk>Math.ceil(N/2)?['순위부터 끌어올려 봐요. 그다음에 얘기해요.','지금 성적으로는 설득이 안 돼요.']:live?['지금 전력으로도 해 볼 만하잖아요. 그걸로 먼저 보여 줘요.','이번 달은 그냥 넘어가요.']:['아직 시즌 전이에요. 준비한 걸로 먼저 보여 줘요.','이번엔 넘어가요. 개막하고 다시 봐요.']):['지금은 때가 아니에요.','이번엔 넘어가죠. 다음에 다시 얘기해요.']; return L[Math.floor(u01('ownNo'+G.day,G.user)*L.length)]; })(); /* 반려 대사는 시기·순위·재정에 맞게(사용자 제보 11-15: 비시즌인데 '성적으로 증명하라') */
-  const name=pur&&pur.pid!=null?G.players[pur.pid]?.name:''; const my=`${mySay('ask')||'구단주님, 요청드릴 것이 있습니다.'} ${k==='fa'?`FA ${name||'영입'}에 ${money(amt)}이(가) 필요합니다.${(()=>{ const c=pur&&pur.pid!=null?faGrantComp(G.players[pur.pid]):0; return c>0?` 보상금 ${money(c)}이(가) 포함된 금액입니다.`:''; })()}`:k==='frep'?`외국인 ${name}을(를) 바꾸려면 ${money(amt)}이(가) 필요합니다.`:`${W.l}에 ${money(amt)}을(를) 부탁드립니다.`}`;
+  const name=pur&&pur.pid!=null?G.players[pur.pid]?.name:''; const my=`${mySay('ask')||'구단주님, 요청드릴 것이 있습니다.'} ${k==='fa'?`FA ${name||'영입'}에 ${money(amt)}이(가) 필요합니다.${(()=>{ const c=pur&&pur.pid!=null?faGrantComp(G.players[pur.pid]):0; return c>0?` 보상금 ${money(c)}이(가) 포함된 금액입니다.`:''; })()}`:k==='frep'?`외국인 ${name}을(를) 바꾸려면 ${money(amt)}이(가) 필요합니다.`:k==='keep'?`${name}을(를) 붙잡으려면 ${money(amt)}이(가) 더 필요합니다.`:`${W.l}에 ${money(amt)}을(를) 부탁드립니다.`}`;
   return {k,amt,pur,until,p,base,f:F,block,my,lineOk:(pos&&pos[0]>0?pos[1]+' ':'')+ok0,lineNo:(neg?neg[1]+' ':'')+no0}; }
 function frepAmtOf(p){ return round5(Math.max(500,p.sal*.6)); }
 /* 사유 요청 실행 */
@@ -268,8 +300,14 @@ function grantPay(amt,pur,why,g){ const k=b3GrantKind(pur,why), c=why==='deficit
 function grantCashIn(){ const fy=grantFy(); return sum(grants().filter(g=>g.cash>0&&g.fy===fy&&(g.tid==null||g.tid===G.user)).map(g=>g.cash)); }
 function grantApply(amt,k){ try{ b3Grant(G.user,amt,k||'s'); }catch(e){} /* owner 12-02 (19d): approved money goes to the 영입 예산, running-cost requests to 운영비, facility money stays capex */ const t=team(G.user),sy=sponSeason(),g=G.goals,base=g&&g.y===sy?goalSupportBase(t,g,sy):null;t.grant={y:sy,amt:(t.grant&&t.grant.y===sy?t.grant.amt:0)+amt};if(base!=null){const cap=supportCap(t);g.sup=clamp((base*(cap-t.grant.amt)+t.grant.amt)/Math.max(1,cap),0,1.5);} } /* 기본 지원 목표율과 추가 승인 금액을 따로 보관한다. 평가에는 총 한도 대비 목표율을 쓴다. */
 /* 목적이 있는 지원금: 지켰는지 */
+/* 12-18 내부 FA 잔류: kept = signed with tid as FA by the deadline, or extended (extMark) after the grant. Missed = deadline passed, signed elsewhere, left the club, or the market closed. Same rule for AI (aiGrantCheck) */
+function keepCheck(g,tid){ const pur=g.pur||{k:g.k,pid:g.pid,ey0:g.ey0,mkt:g.mkt}, q=G.players[pur.pid]; const M=(G.moves||[]).filter(m=>m.t==='FA'&&m.pid===pur.pid&&m.d>=g.d);
+  const ok=M.some(m=>m.to===tid&&m.d<=g.until)||!!(q&&q.team===tid&&q.extY!=null&&q.extY!==(pur.ey0??null)&&G.day<=g.until+7); /* grantCheck runs weekly */
+  const fail=!ok&&(!q||G.day>g.until||M.some(m=>m.to!==tid)||q.team!=null&&q.team!==tid||!!(pur.mkt&&G.fa&&G.fa.closed));
+  return {ok,fail}; }
 function grantCheck(){ const t=team(G.user); for(const g of grants()){ if(g.st!=='open'||!g.pur)continue; let ok=false, fail=false;
     if(g.pur.k==='fa'){ const tid=g.tid??G.user; const M=(G.moves||[]).filter(m=>m.t==='FA'&&m.pid===g.pur.pid&&m.d>=g.d); ok=M.some(m=>m.to===tid&&m.d<=g.until); fail=!ok&&(M.some(m=>m.to!==tid)||G.fa&&G.fa.closed||G.day>g.until); } /* FA 계약 기록으로 판정: 점검 날 소속(뒤이은 트레이드)이 아니라 실제 FA 계약 상대(검수 11-09zzd) */
+    else if(g.pur.k==='keep'){ const r=keepCheck(g,g.tid??G.user); ok=r.ok; if(r.fail){ grantReturn(g); g.st='fail'; t.trust=clamp(t.trust-3,0,100); const q=G.players[g.pur.pid]; mail('구단주실','구단주: "잔류시키라던 돈은 돌려받겠습니다"',`기한(${dmd(g.until)})까지 ${q?q.name:'그 선수'}와(과) 재계약하지 못했습니다. 잔류 자금 ${money(g.amt)}은(는) 모기업으로 돌아갔고 구단주 신뢰가 떨어졌습니다.`,{kind:'구단주',imp:true}); continue; } }
     else if(g.pur.k==='frep'){ const s=fRepState(g.pur.pid,g.an,g.d,g.until); ok=s.ok; fail=!ok&&G.day>g.until; } /* 내보내고 새로 데려와야 교체(감독 요청과 같은 판정) */
     else if(g.pur.k==='boost'){ const fit=(o,q)=>o&&o.tid===G.user&&(o.k==='트레이드'||o.k==='외국인')&&!o.tmp&&!(q&&q.ftmp)&&(o.n!=null?o.n>(g.an||0):o.d>g.d)&&(g.until==null||o.d<=g.until); const got=new Map(); for(const x of (G.mineL||[])){ const q=G.players[x.id]; if(fit(x.o,q))got.set(x.id,q?q.sal||0:0); } for(const q of Object.values(G.players))if(q.team===G.user&&fit(q.acq,q))got.set(q.id,q.sal||0); ok=got.size>0&&sum([...got.values()])>=g.amt*BOOST_SAL; /* 데려온 선수 연봉 합이 지원금의 절반은 돼야 보강(공략 방지: 아무 트레이드나 1건으로 끝나지 않게) */ /* 영입 기록으로 판정(점검 날 로스터에 남았는지와 무관), 부상 대체 임시 계약은 보강이 아니다(검수 11-08) */ /* 구단주가 요구한 대로: 마감 전 트레이드·외국인 교체만 */ /* 자금을 받은 뒤 실제로 데려온 선수(트레이드·FA·외국인·무적 영입 등)가 있어야 한다 */ fail=!ok&&G.day>g.until; }
     else if(g.pur.k==='fac'){ const c=grantFacSpent(g.d,g.until); ok=c>=g.amt*BOOST_SAL; if(!ok&&G.day>g.until){ grantReturn(g); g.st='back'; t.trust=clamp(t.trust-1,0,100); mail('구단주실','구단주: "시설에 쓰라던 돈은 돌려받겠습니다"',`시설 투자 자금을 받고도 기한 안에 공사를 시작하지 않았습니다. 지원금은 모기업으로 돌아갔고 구단주 신뢰가 조금 떨어졌습니다.`,{kind:'구단주',imp:true}); continue; } }

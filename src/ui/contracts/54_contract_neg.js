@@ -170,6 +170,15 @@ function ngtWageStrip(N){
   const change=ngtSeasons(N)[0]!==sponSeason()?'다음 시즌부터 적용':N.T.annual<floor?`감액 한도 미달 · 최소 ${money(floor)} 반영`:`${N.k==='sal'?'예산 대비 ':''}연봉 차액 ${delta>0?'+':''}${money(delta)}`;
   return `<div class="ng-fin-check" role="status" aria-live="polite"><strong>${change}${bonus?` · 계약금 ${money(bonus)}`:''}</strong><span>이적자금 <b class="${left<0?'bad':''}">${money(now)} → ${left<0?money(-left)+' 부족':money(left)}</b></span></div>`;
 }
+/* 12-18 (cafe peppsi): re-signing our own FA or extending our player and the 영입 예산 cannot pay it -> one line to the owner's 내부 FA 잔류 request */
+function ngtKeepGap(N,p,F){ if(!p||p.foreign||G.unemp||team(G.user).indie||!b3Of(G.user))return 0; let need=0,left=0;
+  if(N.k==='fa'){ if(p.faFrom!==G.user||!F||F.left==null)return 0; need=F.need; left=F.left; }
+  else if(N.k==='ext'){ left=signFunds(G.user); need=ngtWageDelta(N)+(N.T.bonus||0); }
+  else return 0;
+  return need>left?Math.round(need-Math.max(0,left)):0; }
+function ngtKeepLink(N,p,F){ const gap=ngtKeepGap(N,p,F); if(!(gap>0))return ''; const why=keepWhyNot(p), lim=ownAskLeft()?'':ownAskNote();
+  const tip=`구단주 › 미팅 › '내부 FA 잔류 자금 요청'에서 이 선수 몫(요구 연봉 ${money(keepAmt(p))})을 요청합니다. 다른 자금 요청과 같은 횟수 제한(한 시즌 3번, 45일 간격)을 씁니다. 승인되면 영입 예산에 들어가고, 기한 안에 이 선수와 재계약하지 못하면 돌려받고 구단주 신뢰가 떨어집니다.`;
+  return `<div class="ng-keep" role="status"><span>이적자금 <b class="bad">${money(gap)} 부족</b>${why||lim?` · ${esc(why||lim)}`:''}</span><button class="btn" data-a="ngtKeepAsk"${why||lim?' disabled':''}>구단주에게 잔류 자금 요청</button><button type="button" class="hi-i" aria-label="설명 보기" data-tip="${esc(tip)}">?</button></div>`; }
 function ngtBudgetRows(N,b,F){
   const bonus=N.T.bonus||0, comp=F?.comp??0, annual=F?.annual??ngtWageDelta(N), need=bonus+comp+annual;
   const s=F?F.left:b3Left(G.user,'s'), left=s??b.roomGoal, lab=s==null?'예산 여유':'현재 이적자금';
@@ -270,7 +279,7 @@ function ngtSheet(){ const N=UI.ngt; const p=G.players[N.id]; if(!p)return ''; c
     </div>
     ${N.k==='fa'&&!closed&&G.day>=G.fa.openDay?faRivalHtml(p,false):''}
     <div class="ng-acts">
-      ${F?ngtFinStrip(F):ngtWageStrip(N)}
+      ${F?ngtFinStrip(F):ngtWageStrip(N)}${ngtKeepLink(N,p,F)}
       ${closed?`<span class="note bad small">에이전트가 협상을 끝냈습니다. ${esc(ngtReopenTxt(N,{st:'closed'}))}</span>`:''}
       <button class="btn" data-a="ngtDemand"${closed?' disabled':''}>요구대로 채우기</button>${N.k==='fa'&&!closed&&G.day>=G.fa.openDay&&(()=>{ try{ const V=faRivalView(p.id); return V&&!V.dBeats; }catch(e){ return false; } })()?'<button class="btn" data-a="ngtBeat" title="요구 묶음 모양 그대로, 다른 구단 최고 조건보다 앞서는 금액으로 채웁니다(결재·예산은 제안할 때 확인)">다른 구단 넘기기</button>':''}${N.k==='fa'&&G.fa.offers[p.id]?'<button class="btn danger" data-a="ngtWithdraw">제안 철회</button>':''}
       <button class="btn ng-close" data-a="ngtClose">닫기</button>
