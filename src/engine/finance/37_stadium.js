@@ -112,11 +112,12 @@ function stadProj(tid,next){ const S=stadOf(tid); const c=G.cal; if(!next&&c&&c.
     return {att,n,avg:n?Math.round(att/n):0,ticket:Math.round(att*TICKET*ecoIdx(y1)*PRICE[S.price].m), /* 다음 시즌 표값·구장 나이(검수 11-06) */fnb:Math.round(fb),prem:Math.round(n?pm/n:0),ad:Math.round(n?ad/n:0),up:Math.round(n?up/n:0)}; } finally{ _stY=null; _stOff=0; Object.assign(S,keep); if(keep.giga===undefined)delete S.giga; } } /* giga 키가 없던 구장에 빈 키를 남기지 않는다(새 게임 상태 동일) */
   const A=(G.sea&&G.sea.att&&G.sea.att[tid])||{n:0,sum:0}; let rest=0, rn=0;
   let done=A.sum, dn=A.n;
-  let restFb=0; if(c&&c.sched){ const dhs={}, N=S.proj, restore=S.lv, pending=!WORLD_BUILD&&N?.stage==='build'&&N.done<=c.end;
+  let restFb=0, restYr=null; if(c&&c.sched){ const dhs={}, N=S.proj, restore=S.lv, pending=!WORLD_BUILD&&N?.stage==='build'&&N.done<=c.end;
     const old=pending?Object.fromEntries(['cap','dome','mega','giga','mx','built','proj','xp','xpUp','xq'].map(k=>[k,[Object.hasOwn(S,k),S[k]]])):null;
-    let lv0=restore,isNew=false; try{ for(const [d,a] of homeGames(tid,Math.max(G.day+1,c.open),c.end)){
+    let lv0=restore,isNew=false; const future=pending?{prem:0,ad:0,up:0}:null; try{ for(const [d,a] of homeGames(tid,Math.max(G.day+1,c.open),c.end)){
       if(pending&&!isNew&&d>=N.done){ lv0=Object.fromEntries(Object.entries(restore).map(([k,v])=>[k,Math.max(v,4)])); S.cap=N.cap+(stadPower(lv0.prem)-2)*300; S.dome=N.k==='dome'; S.mega=N.k==='mega'; S.giga=N.k==='giga'; S.mx=S.mega?NEWSTAD_MEGA.mx:S.giga?NEWSTAD_GIGA.mx:0; S.built=G.year; S.proj=null; S.xp=0; S.xpUp=0; S.xq=null; isNew=true; }
-      S.lv=stadLvAt(S,d,lv0); const x=rainAttFc(tid,a,d,dhs); /* 더블헤더는 실제 경기와 같은 배율(93_rain, 검수 11-17 #168) */ rest+=x; restFb+=x*.0003*(stadPower(S.lv.fnb)-2); rn++; }
+      S.lv=stadLvAt(S,d,lv0); const x=rainAttFc(tid,a,d,dhs); /* 더블헤더는 실제 경기와 같은 배율(93_rain, 검수 11-17 #168) */ rest+=x; restFb+=x*.0003*(stadPower(S.lv.fnb)-2); rn++; if(future){ const v=stadYr(S,d); for(const k in future)future[k]+=v[k]; } }
+      if(isNew&&rn)restYr=future;
     } finally{ S.lv=restore; if(old&&isNew)for(const [k,[present,v]] of Object.entries(old)){ if(present)S[k]=v;else delete S[k]; } } /* 공사 중인 관람석·전광판·프리미엄석(좌석 감소)·매점은 완공 뒤 경기부터(검수 11-09y) */
     /* 예전 저장본처럼 시즌 중간부터 집계된 경우: 이미 치른 홈경기 수에 맞춰 늘린다 */
     const to=Math.min(G.day,c.end), pend=(G.makeup||[]).filter(x=>x.y===G.year&&x.h===tid&&x.d>=c.open&&x.d<=to&&(c.sched[x.d]||[]).some(([h,a])=>h===x.h&&a===x.a)).length; /* 미룬 경기: 원래 날짜 일정에 남아 있지만 아직 열리지 않았다. 재편성 경기로 따로 세므로 치른 경기에서 뺀다(검수 150) */ const forced=(G.sea&&G.sea.forced||[]).filter(x=>x.h===tid&&x.d>=c.open&&x.d<=to).length; /* 12-17 QC #3: a game decided by league ruling (07_daily seasonForcedResult) was never held: no gate, so it is not a played home game */ const played=homeGames(tid,c.open,to).length-pend-forced; if(played>dn){ if(dn>0){ done=A.sum/dn*played; } else { done=0; const dhs={}; for(const [d,a] of homeGames(tid,c.open,Math.min(G.day,c.end)))done+=rainAttFc(tid,a,d,dhs); } dn=played; } }
@@ -125,8 +126,12 @@ function stadProj(tid,next){ const S=stadOf(tid); const c=G.cal; if(!next&&c&&c.
   const tkNow=TICKET*ecoIdx()*PRICE[S.price].m, fbNow=.0003*(stadPower(S.lv.fnb)-2); const sc=A.n>0?done/A.sum:1; const hasR=A.tk!=null&&A.n>0&&A.sum>0;
   const tkDone=hasR?A.tk*sc:done*tkNow, fbDone=hasR?(A.fb||0)*sc:done*fbNow;
   const v=stadYr(S); let yr=v; if(A.pn!=null){ const hg=stadHG(tid), left=Math.max(0,hg-A.pn), k=A.pn>hg?hg/A.pn:1; yr={prem:A.pm*k+v.prem*left/hg,ad:A.ad*k+v.ad*left/hg,up:A.up*k+v.up*left/hg}; } /* k: a save from before 12-17 also counted postseason games here (QC #4); a year holds hg shares at most */ /* 치른 경기는 그때 단계, 남은 경기는 지금 단계 */
-  if(c&&c.sched)for(const b of (S.build||[])){ const l0=S.lv[b.k]; if(!(b.lv>l0))continue; S.lv[b.k]=b.lv; const v2=stadYr(S); S.lv[b.k]=l0; const m=homeGames(tid,Math.max(b.done,G.day+1,c.open),c.end).length/stadHG(tid); yr={prem:yr.prem+(v2.prem-v.prem)*m,ad:yr.ad+(v2.ad-v.ad)*m,up:yr.up+(v2.up-v.up)*m}; } /* 공사 중인 시설은 완공 뒤 홈경기 몫만큼(검수 11-08) */
-  { const q=S.xq, X=q&&STADX_K[q.k]; if(c&&c.sched&&X&&q.stage==='build')yr={...yr,up:yr.up+X.up*homeGames(tid,Math.max(q.done,G.day+1,c.open),c.end).length/stadHG(tid)}; } /* 공사 중인 증설: 좌석이 늘어나는 완공 뒤 홈경기 몫만큼 유지비(검수 170) */
+  if(restYr){ /* Keep the recorded fixed-line shares; project remaining shares using the venue and upgrades per home date. */
+    const H=G.sea?.hg?.[tid]??Math.max(1,homeGames(tid,c.open,c.end).length), played=clamp(A.pn??dn,0,H), paid=A.pn>H?H/A.pn:1, left=(H-played)/H;
+    yr=Object.fromEntries([['prem','pm'],['ad','ad'],['up','up']].map(([k,f])=>[k,(A.pn!=null?(A[f]||0)*paid:v[k]*played/H)+(restYr[k]/rn)*left]));
+  }
+  if(!restYr&&c&&c.sched)for(const b of (S.build||[])){ const l0=S.lv[b.k]; if(!(b.lv>l0))continue; S.lv[b.k]=b.lv; const v2=stadYr(S); S.lv[b.k]=l0; const m=homeGames(tid,Math.max(b.done,G.day+1,c.open),c.end).length/stadHG(tid); yr={prem:yr.prem+(v2.prem-v.prem)*m,ad:yr.ad+(v2.ad-v.ad)*m,up:yr.up+(v2.up-v.up)*m}; } /* 공사 중인 시설은 완공 뒤 홈경기 몫만큼(검수 11-08) */
+  { const q=S.xq, X=q&&STADX_K[q.k]; if(!restYr&&c&&c.sched&&X&&q.stage==='build')yr={...yr,up:yr.up+X.up*homeGames(tid,Math.max(q.done,G.day+1,c.open),c.end).length/stadHG(tid)}; } /* 공사 중인 증설: 좌석이 늘어나는 완공 뒤 홈경기 몫만큼 유지비(검수 170) */
   return {att,n,avg:n?Math.round(att/n):0,ticket:Math.round(tkDone+rest*tkNow),ticketLeft:Math.round(rest*tkNow),fnb:Math.round(fbDone+restFb),prem:Math.round(yr.prem),ad:Math.round(yr.ad),up:Math.round(yr.up)}; }
 /* 구장 공사 시작 가능 기간: 정규시즌이 끝난 뒤부터 2월 말까지(3월은 개막 준비) */
 function stadWindow(){ const per=period(); if(per==='season'||per==='post')return false; return !(per==='pre'&&dobj(G.day).m>=3); }

@@ -72,7 +72,7 @@ function draftOdds(tid){ tid=tid??G.user; const d=G.draft, live=d&&!d.done; cons
   const isColJ=base.map(b=>draftIsCol(b.p)), rem0={}, cg0={}; for(const c of clubs){ rem0[c]=allP.filter(k=>k.tid===c).length; cg0[c]=live?((draftColState(c)||{}).got||0):0; } const col0=isColJ.filter(Boolean).length;
   for(let n=0;n<DO_N;n++){ for(let j=0;j<nB;j++){ const b=base[j]; let u=0; while(!u){ h=Math.imul(h^(h>>>15),2246822507); h=Math.imul(h^(h>>>13),3266489909); h^=h>>>16; u=(h>>>0)/4294967296; } h=Math.imul(h^(h>>>15),2246822507); h=Math.imul(h^(h>>>13),3266489909); h^=h>>>16; T[j]=b.m+Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*((h>>>0)/4294967296))*b.s; } left.fill(1); const picked=[...picked0]; let proj=proj0; const rem={...rem0}, cg={...cg0}; let colLeft=col0;
     for(let i=0;i<picks.length;i++){ const k=picks[i]; reach[i]++; if(i===myIdx[0])for(let j=0;j<nB;j++)av[j]+=left[j]; if(i===myIdx[1])for(let j=0;j<nB;j++)av2[j]+=left[j];
-      let best=-1,bs=-1e9; const mustC=cg[k.tid]<DRAFT_COL_MIN&&rem[k.tid]===1&&colLeft>0; rem[k.tid]--;
+      let best=-1,bs=-1e9; const mustC=cg[k.tid]<DRAFT_COL_MIN&&rem[k.tid]===1&&colLeft>0&&(!k.terr||tArea[k.tid].some((local,j)=>local&&left[j]&&isColJ[j])); rem[k.tid]--;
       if(k.terr){ const ar=tArea[k.tid]; /* territorial slot: a skip only passes this slot (continue), it never ends the mock */
         if(k.tid===tid){ if(rest?.mode==='pass'||proj>=ROSTER_MAX)continue; /* ours: board order among home prospects first, else the same top-N bar on our own scores */
           if(!rest||rest.mode==='board'){ for(const j of boardJ)if(left[j]&&ar[j]&&(!mustC||isColJ[j])){ best=j; break; } }
