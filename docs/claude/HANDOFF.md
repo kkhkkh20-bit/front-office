@@ -1523,3 +1523,6 @@ See also [staff opinions and manager conversations](#staff-talk-1214).
 
 ## 2026-12-18 · Club disputes on departure
 - d1cf150cf clears the active protest, promise escalation flag and refusal count at a change of club. It closes pending pboy decisions too. Do not clear actual suspensions, discipline settlements or career request history. See [checks](qc-1213.md#club-disputes-on-departure--dec-18-utc).
+
+## 2026-12-18 · Training and pitching after a move
+- [Transfer checks](qc-1213.md#training-and-pitching-after-a-move--dec-18-utc) cover first-week injury risk and returning pitchers. Keep accumulated training and completed courses. This applies on a new departure, without rewriting old saves.
