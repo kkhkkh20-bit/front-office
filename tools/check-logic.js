@@ -45029,7 +45029,7 @@ T('[12-17 대수비] 보조 포지션 내야수가 수비 좋은 외야수보다
   { const {s,at,free}=mk(U), p3=at('3B'), ss=at('SS'), [T3]=free; p3.r.def=20; setP(ss,80,'SS',{'3B':100},50); setP(T3,85,'3B',{},50);
     const t=run(s,U); ok(s.posOf[T3.id]==='3B'&&s.posOf[ss.id]==='SS'&&!t.includes('→ 3루수'),'바로 바꾸는 편이 나은데 위치 이동 '+t); }
   /* 5: a pinch runner left at 3B (an outfielder) is fixed when the side takes the field: bench infielder with 3B listed comes in */
-  { const {s,at,free}=mk(U), p3=at('3B'), [O,I]=free; setP(O,90,'LF',{},50); setP(I,70,'2B',{'3B':60},50); const i=s.order.indexOf(p3);
+  { const {s,at,free}=mk(U), p3=at('3B'), [O,I]=free; setP(O,40,'LF',{},50); setP(I,70,'2B',{'3B':60},50); const i=s.order.indexOf(p3); /* 12-18 QC old→new: the follow-up swap now needs a real defAt gain (a 90-glove outfielder out-rated the 3B-listed infielder at 3B, so it was a downgrade); the outfielder is a weak glove here */ ok(defAt(I,'3B')>defAt(O,'3B')+2,'준비: 내야수의 3루 적합도가 더 높아야 함');
     s.out.push(p3); s.order[i]=O; s.posOf[O.id]='3B'; s.bench.splice(s.bench.indexOf(O),1); s.box.set(O.id,bz()); s.pinch={[O.id]:1};
     const t=dfxFollow(s); ok(s.posOf[I.id]==='3B'&&!s.order.includes(O)&&t,'대주자 외야수가 3루에 남음: '+t); }
 });
@@ -45850,6 +45850,78 @@ T('[12-18 모자 이니셜] 구단 모자 글자: 저장·검증, 그림이 읽�
   ok(cast.includes('stitch?.own')&&uni.includes('stitch?.own'),'중계(3D)·유니폼 그림이 직접 정한 모자 글자를 읽음');
   ok(__rngCalls()===rng,'본 난수 그대로');
 });
+T('[12-18 경기 교체 QC] 1. 감독 모드 히트앤런·런앤히트 지시는 같은 타석의 AI 희생번트·AI 도루보다 먼저(주루 수동도 같음), AI 번트 판정 난수는 그대로 쓰여 그 타석 main R() 호출 수가 고치기 전과 같다',()=>{
+  fresh(); simTo(()=>period()==='season'&&G.day>=G.cal.open+2); const U=G.user, O=G.teams.find(t=>t.id!==U).id, W=JSON.stringify(G), st=__rngState();
+  const oB=mgBunt, oP=mgPlay, oS=mgSt; let rec=null, k=-1, c1=-1, mode='new', hit=0, bad=0, gap=0, stT=0, stBad=0;
+  const prep=()=>{ G=JSON.parse(W); worldReset(); const m=mgrFx(U); mgrAttr(m); m.small=99; m.interim=false; };
+  mgPlay=function(MG,X,b){ const S=oP(MG,X,b); k=X.pbp.length; c1=__rngCalls(); return S; };
+  mgSt=function(MG,bs,to,f){ let ai=null; const r=oS(MG,bs,to,()=>(ai=f())), P=MG&&MG.sd===bs?MG.cur:null; if(mode==='new'&&P&&P.st==null&&(P.pl==='hr'||P.pl==='rh')&&ai){ stT++; if(r)stBad++; } return r; };
+  mgBunt=function(S,ai){ const c2=__rngCalls(); const r=mode==='old'&&S&&S.go&&S.bu===undefined?(ai?'sac':null):oB(S,ai);
+    if(S&&S.go&&ai){ if(c2-c1!==1)gap++; if(mode==='new'){ hit++; if(r)bad++; if(!rec)rec={k,c:c2}; } else if(rec&&k===rec.k&&rec.old==null)rec.old={c:c2,r}; } return r; };
+  try{
+    for(let i=0;i<120&&!rec;i++){ for(const run of ['a','m']){ if(rec)break; prep(); __seed(st+i); mode='new';
+      simGame(G.day,U,O,false,{pitchRecords:false,mgr:mgNew(null,'h',null,{pol:info=>info.off?(run==='m'?{pl:'hr',so:{run:'m'}}:{pl:i%2?'rh':'hr'}):null})});
+      if(rec){ prep(); __seed(st+i); mode='old'; simGame(G.day,U,O,false,{pitchRecords:false,mgr:mgNew(null,'h',null,{pol:info=>info.off?(run==='m'?{pl:'hr',so:{run:'m'}}:{pl:i%2?'rh':'hr'}):null})}); rec.run=run; } } }
+  }finally{ mgBunt=oB; mgPlay=oP; mgSt=oS; }
+  ok(rec&&hit>0,'준비: 히트앤런 지시 타석에 AI 번트 조건이 맞은 경우 없음');
+  ok(bad===0,'히트앤런 지시 타석에 AI 희생번트가 먼저 나감 '+bad+'/'+hit);
+  ok(gap===0,'AI 번트 판정 main R() 한 번이 빠지거나 늘어남 '+gap);
+  ok(stBad===0,'히트앤런 지시 타석에 AI 도루가 먼저 나감 '+stBad+'/'+stT);
+  ok(rec.old&&rec.old.r==='sac','준비: 옛 처리(번트 먼저) 재현 안 됨 '+JSON.stringify(rec));
+  ok(rec.old.c===rec.c,'히트앤런 지시 타석의 main R() 호출 수가 고치기 전과 다름 '+rec.c+' / '+rec.old.c); });
+T('[12-18 경기 교체 QC] 2. 대타 뒤 자동 수비 조정은 포지션 이름이 아니라 실제 수비 적합도(defAt)가 나아질 때만 바꾼다(유격수 52 외야수 → 29 유격수 교체 금지) · 사용자·AI 같음',()=>{
+  fresh(); simTo(()=>period()==='season'&&G.day>=G.cal.open+2); const U=G.user, op=G.teams.find(t=>t.id!==U).id;
+  const setP=(p,def,pos)=>{ p.r.def=def; p.injOut=0; p.fat=0; p.pos=pos; p.pexp={}; p.vers=50; };
+  const one=(tid,iDef)=>{ const s=gameSide(tid,G.day,false); s.changes=[]; const ss=s.order.find(p=>s.posOf[p.id]==='SS'); const fr=s.bench.filter(q=>!q.isP&&!isC(q)); ok(ss&&fr.length>=2,'준비: 유격수·벤치 야수');
+    for(const p of s.order)if(!isC(p)&&!p.isP&&s.posOf[p.id]!=='DH')setP(p,94,s.posOf[p.id]); for(const q of fr)setP(q,1,'1B');
+    const [Of,I]=fr; setP(Of,80,'LF'); setP(I,iDef,'SS'); const i=s.order.indexOf(ss); s.out.push(ss); s.order[i]=Of; s.posOf[Of.id]='SS'; s.bench.splice(s.bench.indexOf(Of),1); s.box.set(Of.id,bz()); s.pinch={[Of.id]:1};
+    const a=defAt(Of,'SS'), b=defAt(I,'SS'), t=dfxFollow(s); return {a,b,t,stay:s.posOf[Of.id]==='SS'&&s.order.includes(Of)&&!s.order.includes(I)}; };
+  const res=[];
+  for(const tid of [U,op]){ let lo=null; for(const d of [25,15,5,1]){ const r=one(tid,d); if(r.b<r.a-2){ lo=r; break; } } ok(lo,'준비: 외야수보다 유격수 적합도가 낮은 유격수 없음');
+    ok(lo.stay&&!lo.t,'적합도 '+lo.a.toFixed(0)+' 외야수를 '+lo.b.toFixed(0)+' 유격수로 바꿈: '+lo.t);
+    const hi=one(tid,99); ok(hi.b>hi.a+5&&!hi.stay&&hi.t,'준비: 더 나은 유격수는 그대로 들어가야 함 '+hi.a.toFixed(0)+'/'+hi.b.toFixed(0)+' '+hi.t); res.push([lo.stay,hi.stay]); }
+  ok(JSON.stringify(res[0])===JSON.stringify(res[1]),'사용자·AI 다름 '+JSON.stringify(res)); });
+T('[12-18 경기 교체 QC] 3. 감독 모드에서 직접 낸 대타·대주자도 AI 교체처럼 자동 수비 조정 표시를 남긴다(적용은 교체 설정이 자동일 때만: 06_game이 수동이면 dfxFollow를 부르지 않음)',()=>{
+  fresh(); simTo(()=>period()==='season'&&G.day>=G.cal.open+2); const U=G.user;
+  const mk=()=>{ const s=gameSide(U,G.day,false); s.changes=[]; const ss=s.order.find(p=>s.posOf[p.id]==='SS'); const fr=s.bench.filter(q=>!q.isP&&!isC(q)); ok(ss&&fr.length>=2,'준비');
+    for(const q of fr){ q.injOut=0; q.pos='1B'; q.pexp={}; q.r.def=1; } const [Of,I]=fr; Of.pos='LF'; Of.r.def=40; I.pos='SS'; I.r.def=99; return {s,ss,Of,I}; };
+  const MG=mgNew(null,'h',null);
+  { const {s,ss,Of,I}=mk(); MG.sd=s; s.idx=s.order.indexOf(ss); const X={bs:s,half:13,pbp:[],ev:[]};
+    ok(mgPinchHit(MG,X,Of.id),'준비: 대타 실패'); ok(s.posOf[Of.id]==='SS','준비: 대타가 유격수 자리'); ok(s.pinch&&s.pinch[Of.id]===1,'직접 낸 대타에 조정 표시 없음');
+    const t=dfxFollow(s); ok(t&&s.order.includes(I)&&s.posOf[I.id]==='SS','표시 뒤 자동 조정이 안 됨: '+t); }
+  { const {s,ss,Of}=mk(); MG.sd=s; const X={bs:s,half:13,pbp:[],ev:[],base:[ss,null,null],runnerRefs:new Map(),resp:new Map(),ueR:new Set()};
+    ok(mgPinchRun(MG,X,[0,Of.id]),'준비: 대주자 실패'); ok(X.base[0]===Of&&s.pinch&&s.pinch[Of.id]===1,'직접 낸 대주자에 조정 표시 없음'); }
+  { const {s,Of}=mk(); const dh=s.order.find(p=>s.posOf[p.id]==='DH'); if(dh){ MG.sd=s; s.idx=s.order.indexOf(dh); ok(mgPinchHit(MG,{bs:s,half:13,pbp:[],ev:[]},Of.id)&&!(s.pinch&&s.pinch[Of.id]),'지명타자 자리 대타에 조정 표시'); } } });
+T('[12-18 경기 교체 QC] 4. 2루 대주자 판단이 불발이어도 1루의 느린 주자는 곁가지 난수로 따로 검토한다(1루 주자만 있을 때처럼 대주자) · main R() 없음',()=>{
+  fresh(); simTo(()=>period()==='season'&&G.day>=G.cal.open+2); const tid=G.teams.find(t=>t.id!==G.user).id, m=mgrFx(tid); mgrAttr(m); const sm0=m.small, in0=m.interim, d0=G.day; m.small=50; m.interim=false;
+  const mk=()=>{ const s=gameSide(tid,d0,false); s.changes=[]; const rs=s.order.filter(p=>!isC(p)&&s.posOf[p.id]&&s.posOf[p.id]!=='C'); const [a,b]=rs; a.r.spd=30; b.r.spd=30;
+    const fr=s.bench.filter(q=>!q.isP&&!isC(q)); for(const q of fr){ q.r.spd=1; q.injOut=0; } const q=fr[0]; q.r.spd=95; q.r.def=99; q.pexp={[s.posOf[a.id]]:100,[s.posOf[b.id]]:100}; return {s,a,b,q}; };
+  let found=null;
+  try{ const z=mk(), tl=gpLevel(z.s,'pr'), thr=clamp(clamp(.55,.08,1)*[.5,1,1.5][tl],.04,1), I0=[7,6,6][tl];
+    ok(thr<1,'준비: 불발이 없는 감독 '+thr);
+    for(let d=0;d<200&&!found;d++)for(let inn=Math.max(7,I0);inn<=9&&!found;inn++){ const key=p=>[d0+d,tid,inn,p.id,z.q.id].join(':');
+      if(specU('pr1124',key(z.a))>=thr&&specU('pr1124',key(z.b))<thr&&specU('pr1218',key(z.b))<thr)found={d,inn}; }
+    ok(found,'준비: 2루 불발·1루 성공 경우 없음');
+    G.day=d0+found.d; const c0=__rngCalls(); const S0={order:z.s.order.slice(),posOf:Object.assign({},z.s.posOf),out:z.s.out.slice(),bench:z.s.bench.slice()};
+    const same=()=>{ const s=z.s; s.order=S0.order.slice(); s.posOf=Object.assign({},S0.posOf); s.out=S0.out.slice(); s.bench=S0.bench.slice(); s.prN=0; delete s.pinch; delete s.outI; delete s.subIn; return z; };
+    { const {s,b,q}=same(); const r=prSub(s,found.inn,0,[b,null,null]); ok(r&&r.k===0&&r.q===q,'준비: 1루 주자만 있으면 대주자 '+JSON.stringify(r&&r.k)); }
+    { const {s,a,b,q}=same(); const r=prSub(s,found.inn,0,[b,a,null]); ok(r&&r.k===0&&r.p===b&&r.q===q,'2루 불발 뒤 1루 대주자 검토 안 함 '+JSON.stringify(r&&{k:r.k})); ok(s.order.includes(a)&&!s.order.includes(b),'2루 주자가 바뀜'); }
+    ok(__rngCalls()===c0,'대주자 판단이 main R() 사용 '+(__rngCalls()-c0));
+  }finally{ G.day=d0; m.small=sm0; m.interim=in0; } });
+T('[12-18 경기 교체 QC] 5. 8회 수비 강화를 하기로 했는데 적합한 후보가 없으면 표시를 남기지 않고 9회에 다시 본다(새 main R() 없이), 실제 교체 뒤에는 다시 보지 않는다',()=>{
+  fresh(); simTo(()=>period()==='season'&&G.day>=G.cal.open+2); const U=G.user, O=G.teams.find(t=>t.id!==U).id;
+  const keep=[]; for(const tid of [U,O]){ const m=mgrFx(tid); mgrAttr(m); keep.push([m,m.dfn,m.interim]); m.dfn=99; m.interim=false; }
+  const oD=defSub; let calls=new Map(), done=new Set(), found=0, extraR=0, after=0;
+  defSub=function(fs){ if(done.has(fs))after++; const t=dsW(fs); if(t)done.add(fs); return t; };
+  const dsW=function(fs){ const n=(calls.get(fs)||0)+1; calls.set(fs,n); const fr=fs.bench.filter(q=>!q.isP&&!isC(q)&&!fs.out.includes(q));
+    if(n===1){ const sv=fr.map(q=>[q,q.r.def,q.pexp]); for(const q of fr){ q.r.def=1; q.pexp={}; } try{ return oD(fs); }finally{ for(const [q,d,e] of sv){ q.r.def=d; q.pexp=e; } } }
+    if(n===2){ const q=fr[0]; if(q){ q.r.def=99; q.pexp={'1B':100,'2B':100,'3B':100,SS:100,LF:100,CF:100,RF:100}; q.injOut=0; } const c0=__rngCalls(), t=oD(fs); if(__rngCalls()!==c0)extraR++; if(t)found++; return t; }
+    return oD(fs); };
+  try{ for(let i=0;i<300&&(!found||i<40);i++){ const a=i%2?U:O, h=i%2?O:U; simGame(G.day,h,a,false,{pitchRecords:false}); } }
+  finally{ defSub=oD; for(const [m,d,it] of keep){ m.dfn=d; m.interim=it; } }
+  ok(found>0,'8회 후보가 없어 못 바꾼 뒤 9회에 다시 보지 않음');
+  ok(extraR===0,'9회 재검토가 main R()를 새로 씀 '+extraR);
+  ok(after===0,'실제 교체 뒤에도 다시 검토 '+after); });
 T('[12-18 웨이버 QC] 1 목록·신청 메시지는 승계할 지금 계약과 확정된 다음 계약을 같이 보이고, 목록 연봉은 연봉 예산·상한 심사 금액과 같다',()=>{
   fresh(); const from=G.teams.find(t=>t.id!==G.user).id, p=domestic(from).find(q=>!q.ys&&!q.foreign&&!q.prospect);
   G.year=2027; G.day=dnum(2027,1,2); delete G.last;
