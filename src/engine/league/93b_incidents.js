@@ -104,9 +104,9 @@ function suspRetry(SU,day){ const c=G.cal; let d=day+1; if(c)while(d<day+120&&(r
   SU.to=d; if(!c)return; if(c.end0==null)c.end0=c.end; if(d>c.end)c.end=d; }
 function suspCharge(S,day){ for(const k of ['h','a'])for(const [id,x] of S[k].box){ const p=G.players[id]; if(!p||!p.isP||!S[k].pitchers.includes(id))continue; const add=(x.pc||0)-(x.pc0||0); if(add<=0)continue;
   const st=id===S[k].sp?.id&&!x.pc0; try{ pitchApp(p,day,add,st); p.fat=clamp((p.fat||0)+pitFatGain(p,add,st),0,100); }catch(e){} x.pc0=x.pc; } }
-function suspPark(day,h,a,g){ const T=suspThaw(g.snap), pc0=new Map(); for(const k of ['h','a'])for(const [id,x] of T.S[k].box)pc0.set(id,x.pc0||0); suspCharge(T.S,day);
+function suspPark(day,h,a,g,sourceDay=day){ const T=suspThaw(g.snap), pc0=new Map(); for(const k of ['h','a'])for(const [id,x] of T.S[k].box)pc0.set(id,x.pc0||0); suspCharge(T.S,day);
   try{ kpaGameLoad(day,{S:T.S},pc0); }catch(x){ console.error(x); } /* review10 12-12: the players' association workload check sees the pitches thrown before the stoppage on that day; the resume day counts only its own (pc0) */ const snap=suspFreeze(T); const to=suspPlace(h,a,day);
-  const e={id:(G.suspSeq=(G.suspSeq||0)+1),y:G.year,d0:T.d0??day,day,h,a,to,inn:g.inn,sc:[g.score.a,g.score.h],snap,hardMin:bxHardMin(G.year)}; (G.suspG=G.suspG||[]).push(e);
+  const e={id:(G.suspSeq=(G.suspSeq||0)+1),y:G.year,d0:T.d0??day,day,h,a,to,...(sourceDay===day?{}:{sourceDay}),inn:g.inn,sc:[g.score.a,g.score.h],snap,hardMin:bxHardMin(G.year)}; (G.suspG=G.suspG||[]).push(e);
   const vs=`${tshort(a)}-${tshort(h)}`, t=`${vs} 서스펜디드 경기 선언`, b=`${dmd(day)} ${vs}전이 ${e.inn}회까지 ${e.sc[0]}:${e.sc[1]}로 맞선 채 비로 중단됐습니다. ${dmd(to)}(${WD[dobj(to).w]}) 같은 구장에서 ${e.inn+1}회 초부터 이어 갑니다. 타순·점수·투구 수는 중단 시점 그대로입니다.`;
   try{ wire('리그',t,{}); }catch(x){} kbnAdd('game',t,{tid:h,b}); incLog({k:'sg',tid:h,opp:a,t,to,inn:e.inn});
   if((h===G.user||a===G.user)&&!G.unemp)try{ note('일정',b); }catch(x){}
@@ -116,7 +116,7 @@ function incCalled(day,h,a,g){ if(!g||!g.halt||g.halt.k!=='called')return; const
 /* resumed side: players gone (traded, injured, suspended, released) since the stoppage are replaced from the bench, as a manager would.
    game-qc 12-17 #2: when the bench at the stoppage has nobody fit, the club's current active roster (players who have not appeared in this game)
    is used too; catcher slots first, and a departed player is never kept in the lineup while any position player is available. No RNG. */
-function suspFix(s,day,at,half){ const here=p=>p&&p.team===s.tid&&healthy(p)&&!isAway(p);
+function suspFix(s,day,at,half,active){ const here=p=>p&&!p.gone&&p.team===s.tid&&healthy(p)&&!isAway(p)&&(!active||active.has(p.id));
   s.bench=(s.bench||[]).filter(here); s.pen=(s.pen||[]).filter(here); if(s.spAll)s.spAll=s.spAll.filter(here); s.out=(s.out||[]).filter(Boolean);
   let roster=null; const extra=()=>{ if(!roster){ roster=[]; try{ roster=actOf(s.tid).filter(x=>here(x)&&!x.isP&&!s.bench.includes(x)&&!(s.box&&s.box.has(x.id))&&!s.out.includes(x)); }catch(e){} } return roster.filter(x=>!s.order.includes(x)); };
   const free=L=>L.filter(x=>!x.isP&&!s.order.includes(x)), cOK=L=>L.filter(isC).length>1;
@@ -128,7 +128,8 @@ function suspFix(s,day,at,half){ const here=p=>p&&p.team===s.tid&&healthy(p)&&!i
     const q=pick(pos); if(!q)continue; const bi=s.bench.indexOf(q);
     if(p){ (s.outI=s.outI||{})[p.id]=i; s.out.push(p); } (s.subIn=s.subIn||{})[q.id]=i; s.order[i]=q; s.posOf[q.id]=pos; if(bi>=0)s.bench.splice(bi,1); s.box.set(q.id,bz());
     s.changes.push({at,half,lineup:s.order.map((x,o)=>({id:x.id,n:x.name,o,pos:s.posOf[x.id]}))}); }
-  try{ s.defv=sideDefV(s); sideTraits(s); }catch(e){} }
+  if(!active)suspDef(s); return s.order.every(here); }
+function suspDef(s){ try{ s.defv=sideDefV(s); sideTraits(s); }catch(e){} }
 /* snapshot: keeps shared references and cycles; players and clubs by id; Map/Set kept; only the stat-writer functions applyGame runs */
 const suspFns=()=>[typeof sprAdd==='function'?sprAdd:null,typeof splAdd==='function'?splAdd:null,typeof playStyleGameStats==='function'?playStyleGameStats:null];
 function suspFreeze(root){ const ids=new Map(), F=suspFns(); let n=0;

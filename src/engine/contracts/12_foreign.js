@@ -492,8 +492,10 @@ function foreignCheck(tid,p,excludeId,tmp){
 }
 function remainFrac(tid=G.user){ const c=G.cal; if(!c||!c.sched||G.day<c.open)return 1; let total=0,left=0; const slots={};
   for(const [date,L] of Object.entries(c.sched))for(const [h,a] of L)if(h===tid||a===tid){ total++; if(+date>G.day)left++; const k=date+':'+h+':'+a; slots[k]=(slots[k]||0)+1; }
-  const used={},ids=new Set(); for(const r of G.makeup||[]){ if(r.y!==G.year||r.h!==tid&&r.a!==tid)continue; if(r.rid!=null){if(ids.has(r.rid))continue;ids.add(r.rid);} const d=r.sourceDay??r.d,k=d+':'+r.h+':'+r.a,n=used[k]=(used[k]||0)+1;
-    if(n<=(slots[k]||0)){if(d<=G.day)left++;}else{total++;left++;} }
+  const used={},ids=new Set(); const pending=(r,d,id)=>{ if(r.y!==G.year||r.h!==tid&&r.a!==tid)return; if(id!=null){if(ids.has(id))return;ids.add(id);} const k=d+':'+r.h+':'+r.a,n=used[k]=(used[k]||0)+1;
+    if(n<=(slots[k]||0)){if(d<=G.day)left++;}else{total++;left++;} };
+  for(const r of G.makeup||[])pending(r,r.sourceDay??r.d,r.rid==null?null:'r:'+r.rid);
+  for(const r of G.suspG||[])pending(r,r.sourceDay??r.d0??r.day,r.id==null?null:'u:'+r.id);
   return total?clamp(left/total,0,1):0; } /* 실제 구단 경기 수: DH는 두 경기, 재처리 대기는 원 편성을 중복 합산하지 않는다. 조회는 무변경·무난수. */
 /* 12-17 scout NaN (cafe 재밌게하는중): a rostered player holds finite core ratings. A missing or broken one is filled per person: the overseas
    row's own value if it has one, 체력(vit) exactly as playerLoadDefaults fills it on load (same seed), otherwise near his other tools (hash RNG).
@@ -542,7 +544,7 @@ function foreignCommitSalary(p,y){
   const owed=(y===fy&&fNextOwed(p))||p.fy===y||Math.max(p.fMulti||0,p.fCtY||0)>=y;
   return owed?(p.sal||0):null;
 }
-function releaseForeign(id){ const p=G.players[id]; if(!p)return; if(p.team!=null&&!(p.joinY>sponSeason())&&fNextOwed(p))fDeadAdd(p.team,p.sal||0); { let oa=0; try{ if(p.team!=null&&G.sea&&G.sea.fspend&&optEarnedNow(p)&&p.opt.paidY!==G.year)oa=p.opt.a; /* 결산에서 이미 준 옵션은 다시 주지 않는다(검수 11-08) */ }catch(e){} if(oa){ optPaid(p.team,oa); p.opt.paidY=G.year; /* 기본 연봉이 아니라 계약 옵션 지급으로(검수 11-09zzb) */ if(p.team===G.user)addLog(`${p.name}이(가) 이미 달성한 성과 옵션 ${money(oa)}도 지급합니다.`); } } /* 방출해도 달성한 옵션은 준다(검수 11-06) */ termsClear(p); mvLog('방출',p,p.team,null,'외국인 선수'); if(p.team===G.user)addLog(`외국인 선수 ${p.name}을(를) 방출했습니다. 남은 연봉은 그대로 지급합니다.`); for(const k in G.lineup)if(G.lineup[k]===id)delete G.lineup[k]; dropP(id); }
+function releaseForeign(id){ const p=G.players[id]; if(!p)return; if(p.ftmp){ fTmpEnd(p,'선수 방출'); return; } if(p.team!=null&&!(p.joinY>sponSeason())&&fNextOwed(p))fDeadAdd(p.team,p.sal||0); { let oa=0; try{ if(p.team!=null&&G.sea&&G.sea.fspend&&optEarnedNow(p)&&p.opt.paidY!==G.year)oa=p.opt.a; /* 결산에서 이미 준 옵션은 다시 주지 않는다(검수 11-08) */ }catch(e){} if(oa){ optPaid(p.team,oa); p.opt.paidY=G.year; /* 기본 연봉이 아니라 계약 옵션 지급으로(검수 11-09zzb) */ if(p.team===G.user)addLog(`${p.name}이(가) 이미 달성한 성과 옵션 ${money(oa)}도 지급합니다.`); } } /* 방출해도 달성한 옵션은 준다(검수 11-06) */ termsClear(p); mvLog('방출',p,p.team,null,'외국인 선수'); if(p.team===G.user)addLog(`외국인 선수 ${p.name}을(를) 방출했습니다. 남은 연봉은 그대로 지급합니다.`); for(const k in G.lineup)if(G.lineup[k]===id)delete G.lineup[k]; dropP(id); }
 /* 외국인 시장은 10개 구단이 함께 쓴다. 구단마다 스카우트 오차를 안고 후보를 평가한다 */
 function fNeed(tid){ const fs=fStayOf(tid); const yb=fs.filter(x=>x.foreign==='용병'); if(yb.length<fMaxYB(tid)&&fReplLeft(tid)>0){ const needP=yb.filter(x=>x.isP).length<2, needB=yb.filter(x=>!x.isP).length<1;
     // With vacancies on both sides a premium bat can be the first signing.

@@ -54,9 +54,9 @@ function flOpenOn(d){ const c=G.cal; if(G.flOn===false||!c||d<c.open||!flDay(d))
     const end=c.rE0??c.end0??c.end; c.flDays=[...dates].map(Number).filter(day=>day>=c.open&&day<=end&&(c.sched?.[day]||[]).length+(c.rain?.[day]||[]).filter(r=>r.origin!=='retry').length>Math.max(incoming[day]||0,(c.mk?.[day]||[]).length)); }
   return c.flDays.includes(+d); }
 /* 앞날 그 구단 2군 경기: {op,home} 또는 null. 오늘까지 치른 라운드에서 열리는 날만큼 센다(우천·인원 부족 취소는 당일에 확인) */
-function flGameOn(tid,d){ d=+d; if(!flOpenOn(d)||d<=G.day)return null; const y=dobj(d).y; const F0=G.fl&&G.fl.y===y?G.fl:null; let F=F0;
+function flGameOn(tid,d){ d=+d; if(d<=G.day)return null; const days=flCalendarDays(); if(!days.includes(d))return null; const y=dobj(d).y; const F0=G.fl&&G.fl.y===y?G.fl:null; let F=F0;
   if(!F){ const ids=G.teams.map(t=>t.id); F={div:{N:ids.filter(id=>FL_NORTH_REG.has(team(id).region)),S:ids.filter(id=>!FL_NORTH_REG.has(team(id).region)).concat([FL_SM])},round:0,balanceFrom:0}; }
-  let r=F.round; for(let i=F0?G.day+1:G.cal.open;i<d;i++)if(flOpenOn(i))r++;
+  let r=F.round; const from=F0?G.day+1:G.cal.open; for(const i of days){ if(i>=d)break; if(i>=from)r++; }
   const m=flPairsR(F,r).find(x=>x[0]===tid||x[1]===tid); return m?{op:m[0]===tid?m[1]:m[0],home:m[0]===tid,r}:null; }
 function flPlanMatches(p,g){ return p.op!=null&&p.op===(g.h===G.user?g.a:g.h)&&p.home!=null&&p.home===(g.h===G.user)&&(p.fr==null||p.fr===g.r); }
 /* 오늘 치른 우리 2군 경기(박스스코어 포함) */
