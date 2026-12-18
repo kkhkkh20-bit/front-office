@@ -93,7 +93,7 @@ function tripSet(sid,k){ if(G.unemp)return '지금은 구단 업무를 볼 수 �
 /* 경기 날: 출장 중인 스카우트가 그 대회 경기를 본다(모든 구단 같은 식) */
 function tripWatchDaily(d){ if(!amTodayOk(d)||!_amToday.L.length&&!_amToday.refs?.length)return;
   const games={}, today=_amToday.refs?_amToday.L.concat(_amToday.refs):_amToday.L;
-  for(const x of today){ if(!x.ev)continue; (games[x.ev+'|'+x.gk]=games[x.ev+'|'+x.gk]||{ev:x.ev,L:[]}).L.push(x); }
+  for(const x of today){ if(!x.ev||(x.kind==='p'&&!amFollowProspect(x.id)))continue; (games[x.ev+'|'+x.gk]=games[x.ev+'|'+x.gk]||{ev:x.ev,L:[]}).L.push(x); }
   const GL=Object.values(games); if(!GL.length)return;
   for(const t of G.teams){ const tid=t.id; if(!hsrActiveClub(tid))continue; const F=obsFollowSet(tid), P=obsPriL(tid); const seenBy={};
     for(const s of clubAmScouts(tid)){ if(combineBusy(tid,s.id,d))continue; const k=tripOf(s); if(k==='sch'||k==='camp')continue; const mine=GL.filter(g=>g.ev===k&&g.L.some(x=>x.kind!=='f'||x.tid===tid)); if(!mine.length)continue;
@@ -118,11 +118,16 @@ function obsStaffAt(tid,sid){return (tid===G.user&&!G.unemp?G.scouts||[]:G.lgSta
    8d27c730은 선수 × 구단 × 스카우트마다 사본·추정치를 따로 저장해 저학년 저장이 0.19MB → 1.1MB가 됐다. 옛 행(o.obsView)은 불러올 때 obsViewMigrate가 사본 하나로 합치고 지운다 */
 function obsScSnap(src){return {id:src.id,name:src.name,role:src.role||'am',region:src.region,spec:src.spec,skill:effSkill(src),staff:JSON.parse(JSON.stringify(staffProfile(src,'scout')))};}
 function obsScOf(tid,sid){const S=G.obsSc?.[sid];if(S)return S;const s=obsStaffAt(tid,sid);return s?{id:s.id,name:s.name,role:s.role||'am',region:s.region,spec:s.spec,skill:effSkill(s)}:null;}
-function obsViewRows(o,tid=G.user){return (o?.obsBy?.[tid]||[]).map(id=>{const x=o.obsView?.[tid]?.[id];if(x&&x.s)return x; /* 불러오기 전 옛 행 */
+// Older saves may mix numeric and string IDs for the same scout.
+function obsUniqueIds(ids){
+  if(ids.length<2)return ids;
+  return ids.filter((id,i)=>ids.findIndex(x=>String(x)===String(id))===i);
+}
+function obsViewRows(o,tid=G.user){return obsUniqueIds(o?.obsBy?.[tid]||[]).map(id=>{const x=o.obsView?.[tid]?.[id];if(x&&x.s)return x; /* 불러오기 전 옛 행 */
   const s=obsScOf(tid,id);if(!s)return null;const d=o.obsDT?.[tid]??(o.obsDTid===+tid&&o.obsD!=null?o.obsD:null),y=d!=null?dobj(d).y:null,e=obsPersonEst(o,tid,s,{y:y??G.year,net:G.obsNet?.[tid]});return {s,y,d,v:e.v,sd:e.sd,t:amTierOf(e.v)};}).filter(Boolean);}
 function obsScoutFor(o,tid=G.user){const L=obsViewRows(o,tid).slice().sort((a,b)=>a.sd-b.sd||String(a.s.id).localeCompare(String(b.s.id)));return L[0]?{...L[0].s,direct:true,viewD:L[0].d}:null;}
 function obsViewDrop(o,tid,keep){const V=o.obsView;if(!V)return;const T=V[tid];if(T)for(const id of Object.keys(T))if(!keep||!keep.some(k=>String(k)===id))delete T[id];if(T&&!Object.keys(T).length)delete V[tid];if(!Object.keys(V).length)delete o.obsView;}
-function obsByAdd(o,tid,sid,staff){const source=staff||obsStaffAt(tid,sid);if(!source||String(source.id)!==String(sid))return;const B=o.obsBy=o.obsBy||{},L=B[tid]=B[tid]||[];if(!L.includes(source.id)){L.push(source.id);if(L.length>3)L.shift();}
+function obsByAdd(o,tid,sid,staff){const source=staff||obsStaffAt(tid,sid);if(!source||String(source.id)!==String(sid))return;const B=o.obsBy=o.obsBy||{},L=B[tid]=obsUniqueIds(B[tid]||[]);if(!L.some(id=>String(id)===String(source.id))){L.push(source.id);if(L.length>3)L.shift();}
   (G.obsSc=G.obsSc||{})[source.id]=obsScSnap(source);const k=o.prospect?areaOf(o):o.a;if(k){const N=(G.obsNet=G.obsNet||{})[tid]=G.obsNet[tid]||{};N[k]=areaNet(tid,k);}if(o.obsView)obsViewDrop(o,tid,L.filter(k=>String(k)!==String(source.id)));}
 /* 관찰 의견은 후보(아마추어·신인 후보)일 때만 쓴다. 구단에 입단한 선수의 옛 행은 지운다(성능 11-18). 관찰 기록(obsBy 번호)은 남긴다.
    드래프트가 끝나면 아마추어·후보 누구의 관찰자도 아닌 스카우트 사본도 지운다 */
@@ -137,12 +142,18 @@ function obsViewMigrate(){obsViewTrim(true);const O=obsViewOwners(),had=new Set(
   for(const o of O){for(const tid of Object.keys(o.obsView||{})){netFix(o,tid);obsViewDrop(o,tid,null);}
     for(const tid in o.obsBy||{})for(const sid of o.obsBy[tid])if(!had.has(String(sid))&&!best[sid]){const s=obsStaffAt(+tid,sid);if(s){if(!G.obsSc?.[s.id])(G.obsSc=G.obsSc||{})[s.id]=obsScSnap(s);netFix(o,tid);n++;}}}
   return n;}
-const obsTwo=(o,tid)=>!!(o&&o.obsBy&&(o.obsBy[tid??G.user]||[]).length>=2);
+function obsTwo(o,tid=G.user){
+  const ids=o?.obsBy?.[tid??G.user];
+  return !!ids&&ids.length>1&&ids.some(id=>String(id)!==String(ids[0]));
+}
 const obsTwoM=(o,tid)=>obsTwo(o,tid)?TRIP_TWO:1;
 /* 두 스카우트 의견(우리 화면): 같은 관찰을 각자 눈으로 본 등급 */
 function obsOpinions(o){const L=obsViewRows(o,G.user).slice(0,2);return L.length<2?null:L.map(v=>({s:v.s,t:v.t||amTierOf(v.v)}));}
 /* 현장 보고(우리 구단, 일요일, 출장이 있던 주만) */
-function tripReport(day){const W=G.tripWkT?.[G.user]||(G.tripWk?.tid===G.user?G.tripWk:null);if(!W||W.tid!==G.user||W.w0!==tripWk0(day)||!W.L.length||G.unemp)return null;const by={};for(const r of W.L){if(r[6]!=null&&r[6]!==G.user)continue;const id=(r[5]??'legacy:'+r[0])+'|'+r[1];(by[id]=by[id]||{who:r[0],k:r[1],L:[]}).L.push(r);}
+function tripReport(day){const W=G.tripWkT?.[G.user]||(G.tripWk?.tid===G.user?G.tripWk:null);if(!W||W.tid!==G.user||W.w0!==tripWk0(day)||!W.L.length||G.unemp)return null;const by={};for(const r of W.L){if(r[6]!=null&&r[6]!==G.user)continue;
+    // Resolve departed records before taking each scout's top three.
+    if(!(r[4]==='e'?amPipe().L[r[2]]:G.players[r[2]]))continue;
+    const id=(r[5]??'legacy:'+r[0])+'|'+r[1];(by[id]=by[id]||{who:r[0],k:r[1],L:[]}).L.push(r);}
   const F=obsFollowSet(G.user), P=obsPriL(G.user); const nm=r=>{ const o=r[4]==='e'?amPipe().L[r[2]]:G.players[r[2]]; return o?`${o.n||o.name}(${o.s||o.school||''})`:''; };
   const lines=Object.values(by).map(v=>{ const top=[...v.L].sort((a,b)=>(F.has(b[2])?OBS_W[P[b[2]]??1]:0)+tripStand(b[3])-(F.has(a[2])?OBS_W[P[a[2]]??1]:0)-tripStand(a[3])).filter((r,i,A)=>A.findIndex(z=>z[2]===r[2])===i).slice(0,3);
     return `${v.who} · ${tripName(v.k)}\n${top.map(r=>`  ${nm(r)}: ${r[3]}${F.has(r[2])&&P[r[2]]===2?' (집중)':''}`).join('\n')}`; });
