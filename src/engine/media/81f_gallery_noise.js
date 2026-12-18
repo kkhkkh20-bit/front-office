@@ -67,7 +67,9 @@ function galnVol(d){ const c=G.cal; if(!c)return {n:10,fill:.75,game:false};
   let n=game?40:seas?24:post?38:pre?18:12; const ev=(G.wire||[]).slice(0,80).filter(w=>w.d===d).length+3*(G.lgTrades||[]).filter(x=>x.d===d).length; n+=Math.min(12,ev*2);
   return {n,fill:seas||post?.2:.25,game,seas,off:!seas&&!post}; } /* owner 12-17: filler at most ~25% of a day; the rest argues the day's real issues (81o) */
 /* 시간대: 경기일은 저녁, 평소는 점심·퇴근·새벽 */
-function galnHour(r,tag,game){ if(tag==='day')return 11+Math.floor(r()*3); if(tag==='work')return 15+Math.floor(r()*3); if(tag==='eve')return 19+Math.floor(r()*4); if(tag==='night')return [0,1,2,3][Math.floor(r()*4)]; if(tag==='morn')return 7+Math.floor(r()*3);
+/* QC 12-18: result posts come after the game ends (games run 18:30~21:30) */
+const galAfterGame=r=>21*60+30+Math.floor(r()*150);
+function galnHour(r,tag,game){ if(tag==='res')return 22+Math.floor(r()*2); if(tag==='day')return 11+Math.floor(r()*3); if(tag==='work')return 15+Math.floor(r()*3); if(tag==='eve')return 19+Math.floor(r()*4); if(tag==='night')return [0,1,2,3][Math.floor(r()*4)]; if(tag==='morn')return 7+Math.floor(r()*3);
   if(tag==='game')return 10+Math.floor(r()*6);
   const W=game?[1,1,1,0,0,0,0,1,2,3,3,4,5,4,3,3,4,5,8,10,10,9,6,3]:[2,1,1,0,0,0,0,1,2,3,4,5,6,5,4,4,5,5,5,5,5,4,4,3]; let s=W.reduce((a,b)=>a+b,0)*r(); for(let h=0;h<24;h++){ s-=W[h]; if(s<0)return h; } return 21; }
 function galnCond(tag,V,d){ if(!tag)return true; const o=dobj(d), m=o.m, wd=o.w;
@@ -103,7 +105,7 @@ function galnRaw(d){ const V=galnVol(d), T=G.teams||[]; if(!T.length||d<0)return
   if(nB){ const pairs=(G.cal&&G.cal.sched&&G.cal.sched[d])||[], played=T.map(t=>t.id).filter(t=>galTl(t).some(x=>x[5]===d)), G2=GALN_BALL.filter(x=>x[4]==='game');
     for(let j=0;j<nB;j++){ const r=galRng('nzb',d,j);
       if(played.length&&j%2===0){ const wt=played[(Math.floor(j/2)+d)%played.length], res=galTl(wt).find(x=>x[5]===d), S=res[0]>0?GALN_WIN:res[0]<0?GALN_LOSS:GALN_DRAW;
-        push(galnOne(r,d,'nzr'+d+':'+wt,wt,['잡담',S[0],[''],S[1],'eve'],'ball',V,res,null)); }
+        push(galnOne(r,d,'nzr'+d+':'+wt,wt,['잡담',S[0],[''],S[1],'res'],'ball',V,res,null)); }
       else if(pairs.length){ const mu=pairs[(j+d)%pairs.length]; if(!mu||mu.length<2)continue; push(galnOne(r,d,'nzm'+d+':'+j,mu[j%2],G2[(d+j)%G2.length],'ball',V,null,mu)); } } }
   for(const q of fol)push(q);
   return out; }

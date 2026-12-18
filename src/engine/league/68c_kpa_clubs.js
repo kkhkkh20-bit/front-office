@@ -21,7 +21,7 @@ function kpaClubStatement(tid,kind,day,p,title,body,key){
 
 function applyRenewalPay(p,salary,season){
   const previous=p.sal;
-  p.sal=Math.max(MIN_SAL,salary);
+  p.sal=Math.max((WORLD_BUILD?MIN_SAL:Math.max(MIN_SAL,minSalOf(ctSeason()))),salary);
   kpaSalarySettled(p,previous,season);
 }
 

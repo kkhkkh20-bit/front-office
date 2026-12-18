@@ -13,7 +13,7 @@ function ngtDemand(N){ const p=G.players[N.id];
   const n=salNeg(N.id); return {years:1,annual:n?n.ask:p.sal,bonus:0,opt:0,role:null,ntc:false}; }
 const ngtClean=T=>{ const X={...T}; delete X.ov; return X; };
 // Keep generated offers within the current guarantee. A manager's own edit is kept as entered.
-function ngtExtDraft(p,y,ask){ return Math.max(extHeldFloor(p,y),round5(Math.max(MIN_SAL,ask*.94))); }
+function ngtExtDraft(p,y,ask){ return Math.max(extHeldFloor(p,y),Math.max(Math.max(MIN_SAL,minSalOf(ctSeason())),round5(Math.max(Math.max(MIN_SAL,minSalOf(ctSeason())),ask*.94)))); }
 function ngtOpen(k,id){ const p=G.players[id]; if(!p)return; let T;
   if(k==='fa'){ const o=G.fa&&G.fa.offers[id], u=UI.offer&&UI.offer.id===id?UI.offer:null; /* 조건 추가는 지금 넣어 둔 제시(입력 중인 값 → 낸 제시)에서 시작한다. 요구대로 채우기는 따로 누를 때만(겨울 리뷰 12-02) */
     if(!u&&o&&o.terms)T={...o.terms}; else { const s=u||o; const D=termsDemand(p,'fa',{annual:faWantA(p),years:p.ask.years}); T=s&&s.annual>0&&s.years>0?{...D,years:s.years,annual:s.annual,bonus:0,opt:0,role:null,ntc:false}:D; } }
@@ -289,7 +289,7 @@ function ngtSet(v){ const N=UI.ngt; if(!N)return; const [f,x]=v.split(':'); cons
   if(x[0]==='='&&f.startsWith('pm.')){ const k=f.slice(3), raw=x.slice(1), p=G.players[N.id]; const P=T.pm={...(T.pm||{})}; if(ctwPmSet(P,p,k,raw,pmStartY(N.k,p))){} else if(k==='ptc')P.ptc=pmPtC(p,raw); else if(k==='sg')P.sg=PM_SG[raw]?raw:''; else if(k==='pt'||k==='po')P[k]=clamp(Math.round(+raw)||0,0,k==='pt'?2:EXT_YMAX);
     P.ptc=pmPtC(p,P.ptc); P.n=P.pt>0?pmPtN(p,P.ptc,P.pt):0; if(!P.sg)delete P.sg; return; } /* 약속 탭 */
   if(x[0]==='='){ const raw=x.slice(1); if(f==='optC'){ if(OPT_CRIT[raw])T.optC=raw; return; } const val=+raw; if(f==='role'&&val<0){ T.role=null; return; } if(f==='ntc')T.ntc=!!val; else if(f==='years'){ ngtYears(N,val); if(N.k==='ext')N.msg=null; } else T[f]=val; }
-  else { T[f]=Math.max(f==='annual'?MIN_SAL:0,Math.round((T[f]||0)+(+x))||0); N.ed=true; N.kept=false; }
+  else { T[f]=Math.max(f==='annual'?Math.max(MIN_SAL,minSalOf(ctSeason())):0,Math.round((T[f]||0)+(+x))||0); N.ed=true; N.kept=false; }
   if(T.pOut&&(T.pOut>=(T.years||1)||(N.k==='ext'&&T.pOut<pOutMin(G.players[N.id],ngtSeasons(N)[0]))))T.pOut=0; /* 옵트아웃은 계약 기간 안쪽, 비FA는 FA 자격이 생기는 해부터 */
   if(f==='bonus'||f==='opt')T[f]=Math.max(0,Math.round(T[f]||0)); }
 function ngtLock(f){ const N=UI.ngt; if(!N)return; const L=N.lk=N.lk||[]; const i=L.indexOf(f); if(i>=0)L.splice(i,1); else L.push(f); }

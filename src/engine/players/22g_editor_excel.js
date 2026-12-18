@@ -267,6 +267,9 @@ const logoPartKey=(part,tid)=>{ const x=logoPartOf(part); return x?x[2]+tid:''; 
 /* 로고/구단명_워드마크.png -> {name:'구단명', part:'word'}; a plain 로고/구단명.png -> {name, part:''} */
 function exlLogoFile(base){ const m=LOGO_PART_RE.exec(String(base||'').normalize('NFC').trim()); if(!m)return {name:base,part:''}; return {name:m[1].trim(),part:/^(워드마크|wordmark)$/i.test(m[2])?'word':'sym'}; }
 const exlNameKey=v=>exlText(v).normalize('NFC').replace(/\s+/g,' ').toLowerCase();
+/* One person-name key for every sheet and picture of a live roster import (owner QC 12-18):
+   full/half width (NFKC), case and spaces never decide a match. Birthday and club are compared separately. */
+function rsPersonKey(v){ return exlText(v).normalize('NFKC').replace(/\s+/g,'').toLowerCase(); }
 function exlClubKeys(sheets){
   const m=new Map(), add=(k,t)=>{ k=exlNameKey(k); if(k&&!m.has(k))m.set(k,t); };
   const rows=sheets&&sheets['구단'];

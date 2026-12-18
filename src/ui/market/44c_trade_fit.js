@@ -13,11 +13,14 @@ function trFitPanel(tr){ if(!tr||tr.tid==null)return ''; const pg=pkNorm(tr.pk).
   const nm=id=>G.players[id]?G.players[id]:null;
   const card=(c,i)=>{ const T=TRF_TIER[c.tier]||TRF_TIER.fair, dSal=sum(c.get.map(id=>nm(id)?nm(id).sal:0))-sum(c.give.map(id=>nm(id)?nm(id).sal:0));
     const items=[...c.give.map(id=>{ const p=nm(id); return p?`<span class="trfit-p">${esc(p.name)}<i>${esc(posLabel(p))} · ${p.age}세</i></span>`:''; }),...c.pk.give.map(k=>{ const q=pkParse(k); return `<span class="trfit-p pk">${q.y} ${q.rd}라운드${q.o!==G.user?` (${esc(tshort(q.o))})`:''}<i>지명권</i></span>`; }),...(c.cash>0?[`<span class="trfit-p cash">${money(c.cash)}<i>현금</i></span>`]:[])].join('');
-    return `<div class="trfit-c"><div class="trfit-ch"><span class="pill ${T[1]}">${T[0]}</span><span class="pill">${TRF_KIND[c.kind]||''}</span><span class="small muted num">연봉 ${dSal>=0?'+':''}${money(dSal)}</span></div><div class="trfit-b">${items}</div><button class="btn small primary" data-a="trFitLoad" data-v="${i}">이 조합 불러오기</button></div>`; };
+    return `<div class="trfit-c"><div class="trfit-ch"><span class="pill ${T[1]}">${T[0]}</span><span class="pill">${c.kind==='cash'&&!c.give.length&&!c.pk.give.length?'현금만':TRF_KIND[c.kind]||''}</span><span class="small muted num">연봉 ${dSal>=0?'+':''}${money(dSal)}</span></div><div class="trfit-b">${items}</div><button class="btn small primary" data-a="trFitLoad" data-v="${i}">이 조합 불러오기</button></div>`; };
   const body=R.list.length?`<div class="trfit-g">${R.list.map(card).join('')}</div>`:`<p class="small trfit-none">${R.why==='gate'?esc(R.gate||'상위 지명권은 값으로 맞출 수 없습니다.'):R.why==='closed'?'트레이드 기간이 아닙니다.':'맞출 수 있는 조합이 없습니다. 받을 선수를 줄이거나 다른 선수로 바꿔 보세요.'}</p>`;
   return `<div class="trfit">${head}${body}</div>`; }
 Object.assign(A,{
   trFit(){ const tr=UI.trade; if(!tr||tr.tid==null)return; let res; try{ res=trFitPackages(tr.tid,tr.get||[],pkNorm(tr.pk).get); }catch(e){ res={list:[],n:0,why:'none'}; } UI.trFit={sig:trFitSig(tr),res}; render(); },
   trFitLoad(v){ const tr=UI.trade, F=UI.trFit; if(!tr||!F||F.sig!==trFitSig(tr))return; const c=F.res.list[+v]; if(!c)return;
-    tr.give=[...c.give]; tr.cash=c.cash||0; tr.pk={give:[...c.pk.give],get:[...c.pk.get],y:c.pk.y}; tr.counters=null; tr.ok=false; tr.want=null; tr.msg='맞춰 본 조합을 불러왔습니다. 확인하고 제안하기를 누르세요.'; render(); },
+    const f=trFitFresh(tr.tid,c); /* QC 12-18: recheck membership and tradability at load time (a player released the same day stays in old cards) */
+    tr.give=f.give; tr.cash=f.cash; tr.pk=f.pk; tr.counters=null; tr.ok=false; tr.want=null;
+    if(f.drop.length){ UI.trFit=null; tr.msg=`${f.drop.join(', ')}은(는) 맞춰 본 뒤 방출·부상 등으로 보낼 수 없게 돼 빼고 불러왔습니다. 다시 맞춰 보기를 눌러 새 조합을 찾아보세요.`; }
+    else tr.msg='맞춰 본 조합을 불러왔습니다. 확인하고 제안하기를 누르세요.'; render(); },
 });

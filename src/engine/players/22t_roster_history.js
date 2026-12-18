@@ -67,7 +67,7 @@ function rsFieldProject(rows,start){
 function rsApplyField(book,res,live=false){
   if(!(book?.수비기록?.length>1))return;
   const start=G.rosterSet?.y||G.startY||G.year, pool=new Map(), grouped=new Map(), manual=new Map();
-  const identify=(nm,bd)=>nm+'|'+bd;
+  const identify=(nm,bd)=>(live?rsPersonKey(nm):nm)+'|'+bd; /* live: shared person key (owner QC 12-18) */
   for(const p of rsListed()){
     const key=identify(p.name,exlBirth(p));
     pool.set(key,pool.has(key)?null:p);
