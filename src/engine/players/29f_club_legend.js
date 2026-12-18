@@ -82,7 +82,7 @@ function faLegOffer(p,tid){
   let worth=0; try{ worth=faWorth(t,p); }catch(e){}
   const annual=round5(Math.min(p.ask.annual,Math.max(worth,p.ask.annual*.9)));
   const o={tid,annual,years,leg:1};
-  if(annual<Math.max(MIN_SAL,faResv(p))||annual>vetValue(p,years)||faOutBlocked(tid,p)||faRosterFull(tid)||!faAiCapOk(tid,p,o))return null;
+  if(annual<Math.max((WORLD_BUILD?MIN_SAL:Math.max(MIN_SAL,minSalOf(ctSeason()))),faResv(p))||annual>vetValue(p,years)||faOutBlocked(tid,p)||faRosterFull(tid)||!faAiCapOk(tid,p,o))return null;
   return o;
 }
 /* retirement at his legend club: '친정에서 은퇴' (news for our club, wire for others). Once per player */

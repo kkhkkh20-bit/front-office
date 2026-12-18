@@ -339,7 +339,7 @@ T('[구단주 11-19 시장가] FA 요구액은 수요·공급 청산값(비슷�
   const p=L.map(q=>[q,mktSupply(q)]).sort((a,b)=>b[1]-a[1])[0]; ok(p[1]>=2,'준비 실패: 비슷한 FA가 둘 이상인 선수 없음'); const P=p[0], g=dGrp(P), b=mktBase(P); const v0=mktPrice(P), s0=mktSupply(P);
   const sim=L.filter(q=>q!==P&&dGrp(q)===g&&Math.abs(mktBase(q)-b)<=2); const keep=sim.map(q=>q.team); sim.forEach(q=>{ q.team=-99; }); G.mvN=(G.mvN||0)+1; let v1,s1; try{ s1=mktSupply(P); v1=mktPrice(P); } finally{ sim.forEach((q,i)=>{ q.team=keep[i]; }); G.mvN++; }
   ok(s1===1,'비슷한 FA를 뺐는데 공급 '+s1); ok(v1>=v0,'비슷한 FA가 빠졌는데 값이 내려감 '+v0+' → '+v1+' (공급 '+s0+'→'+s1+')');
-  ok(mktClear([3000,2500,2000,1500],1)===2500&&mktClear([3000,2500,2000,1500],3)===1500&&mktClear([3000,2500],3)===2500&&mktClear([3000,2500,2000],3)===2000&&mktClear([3000],2)===round5(3000*.7)&&mktClear([3000,1000],1)===1000&&mktClear([],2)===MIN_SAL,'청산 규칙');
+  ok(mktClear([3000,2500,2000,1500],1)===2500&&mktClear([3000,2500,2000,1500],3)===1500&&mktClear([3000,2500],3)===2500&&mktClear([3000,2500,2000],3)===2000&&mktClear([3000],2)===round5(3000*.7)&&mktClear([3000,1000],1)===1000&&mktClear([],2)===Math.max(Math.max(MIN_SAL,minSalOf(ctSeason())),round5(Math.max(MIN_SAL,minSalOf(ctSeason())))),'청산 규칙 '+JSON.stringify([mktClear([],2),MIN_SAL,minSalOf(ctSeason())])); /* 12-18 old→new: an empty market falls back to the minimum of the contract season (this winter: next season 33 -> round5 35), not this season's MIN_SAL */
   const r0=__rngCalls(); for(const q of L){ faAsk(q); mktPrice(q); } for(const q of domestic(G.user).slice(0,10)){ extDemand(q,4); } ok(__rngCalls()===r0,'시장가 계산이 본게임 난수를 씀 '+(__rngCalls()-r0)); });
 T('[구단주 11-19 시장가] 초특급 비FA 다년계약 요구는 시장 분위기를 두 번 곱하지 않고 FA 시장가의 110%·리그 상한 25%를 넘지 않는다(상한 330억 과열 시장에서 연 120억을 부르던 문제)',()=>{ fresh(); const s=sponSeason(); G.capY=G.capY||{}; G.capY[s]=33000; G.capY[G.year]=33000; G.faMkt=G.faMkt||{}; G.faMkt[G.year]=1.18;
   const p=domestic(G.user).filter(q=>!q.foreign).sort((a,b)=>ovr(b)-ovr(a))[0]; p.age=29; p.svc=faSvc(p)-1; p.pot=Math.max(p.pot||0,ovr(p)); for(const k in p.r)p.r[k]=Math.max(p.r[k],92); ok(ovr(p)>=65,'준비 실패: 초특급 아님 '+ovr(p));
@@ -30878,10 +30878,12 @@ T('[QC 12-15 연장 하한] 비시즌 자진 삭감 상한은 백만원 단위�
   ok(u&&a&&n&&canExtend(u)&&extHeld(u),'잔여 계약이 있는 선수 준비 실패');
   const before=__rngCalls();
   for(const p of [u,a]){
+    // 12-18 old→new: the extension starts next season, so its floor is that season's minimum (this winter 33, MIN_SAL is still 30).
+    const m=Math.max(MIN_SAL,minSalOf(ctSeason()));
     for(let s=MIN_SAL;s<=5000;s++){
       p.sal=s;
       const fl=extFloor(p,2);
-      ok(fl===Math.max(MIN_SAL,Math.ceil(s*4/5))&&fl<=s,'허용 삭감 경계가 다름 '+s+' → '+fl);
+      ok(fl===Math.max(m,Math.ceil(s*4/5))&&(fl<=s||s<m&&fl===m),'허용 삭감 경계가 다름 '+s+' → '+fl);
     }
   }
   ok(before===__rngCalls(),'하한 확인이 난수 소비');
@@ -46462,6 +46464,32 @@ function waiverFunds1218(mode){
 T('[12-18 웨이버 잔액] 잔여 연봉이 100만원 부족하면 신청 거절',()=>waiverFunds1218('file'));
 T('[12-18 웨이버 잔액] 우선권 결정 전 자금을 지출하면 양수 차단',()=>waiverFunds1218('spent'));
 T('[12-18 웨이버 잔액] 결정일 기준 잔여 연봉과 잔액이 같으면 양수',()=>waiverFunds1218('exact'));
+const MS1218=()=>{ fresh(); const y=G.year, S=KPA1203(); S.minAdd={[y+1]:3}; G.rolled=y; G.day=KD(11,20); const m0=minSalOf(y), m1=minSalOf(y+1);
+  ok(m1>m0&&ctSeason()===y+1,'준비: 다음 시즌 최저액 인상 '+m0+'/'+m1+' 계약 시즌 '+ctSeason());
+  const low=Object.values(G.players).filter(p=>!p.foreign&&!p.ys&&!p.isP&&p.team!=null&&!p.faC&&!p.ext).sort((a,b)=>ovr(a)-ovr(b));
+  const mine=low.find(p=>p.team===G.user), ai=low.find(p=>p.team!==G.user); ok(mine&&ai,'준비: 우리·AI 저연봉 선수');
+  for(const p of [mine,ai]){ p.sal=m0; p.yrs=0; } return {y,m0,m1,mine,ai}; };
+T('[12-18 최저연봉 시작 시즌] 1. 최저연봉 인상이 확정된 겨울 연봉 협상: 재계약 기준액·감액 하한·구단 제시액·미계약 제시액·확정 연봉이 다음 시즌 최저액 아래로 내려가지 않는다(우리·AI 같음)',()=>{ const {y,m0,m1,mine,ai}=MS1218();
+  for(const p of [mine,ai]){ const w=p===mine?'우리 ':'AI ';
+    ok(newSalaryBase(p)>=m1,w+'재계약 기준액이 새 최저액 아래 '+newSalaryBase(p)+'/'+m1); ok(salCutFloor(p)>=m1,w+'감액 하한 '+salCutFloor(p));
+    p.newSal=m0; const r=aiSalNeg(p); ok(r&&r.sal>=m1&&r.ask>=m1,w+'AI 방식 협상 결과(합의·최종 제시) '+JSON.stringify(r));
+    holdStart(p,m0,m1+10,true); ok(p.hold&&p.hold.off>=m1,w+'미계약 구단 제시액 '+(p.hold&&p.hold.off)); delete p.hold;
+    applyRenewalPay(p,m0,y); ok(p.sal>=m1,w+'확정된 재계약 연봉 '+p.sal); p.sal=m0; }
+  const id=mine.id; G.contract={y,tid:G.user,done:false,neg:{[id]:{off:m0,ask:m0,cur:null,st:'open',wk:-1}},ended:[]}; const msg=salOffer(id,m0,true), n=G.contract.neg[id];
+  ok((n.cur??mine.newSal??0)>=m1,'직접 제시한 연봉이 새 최저액 아래로 기록됨 '+JSON.stringify([n.cur,mine.newSal,msg]));
+  ok(salOfferHint(mine,n,m0)[0]!=null&&!salWeekLocked({wk:Math.floor(G.day/7),ask:m1},m0),'제시 하한이 새 최저액으로 올라가지 않음'); });
+T('[12-18 최저연봉 시작 시즌] 2. 연장 계약 하한(1·2년)과 계약 조건 요구액도 다음 시즌 최저액 이상(우리·AI 같음)',()=>{ const {m1,mine,ai}=MS1218();
+  for(const p of [mine,ai])for(const yy of [1,2]){ const f=extFloor(p,yy); ok(f>=m1,(p===mine?'우리':'AI')+' 연장 하한 '+yy+'년 '+f+'/'+m1); }
+  const d=termsDemand(mine,'fa',{annual:minSalOf(G.year),years:1}); ok(d&&d.annual>=m1,'계약 조건 연봉 요구액 '+JSON.stringify(d)); });
+T('[12-18 최저연봉 시작 시즌] 3. 겨울 FA·무적 선수 요구액(FA 요구액·최저 수용액·무적 요구액·시장 최저가)이 다음 시즌 최저액 이상(우리·AI 같음)',()=>{ const {m1,mine,ai}=MS1218();
+  for(const p of [mine,ai]){ const w=p===mine?'우리 출신 ':'AI 출신 '; ok(faAsk(p).annual>=m1,w+'FA 요구액 '+faAsk(p).annual+'/'+m1); ok(faResv(p)>=m1,w+'FA 최저 수용액 '+faResv(p));
+    const t0=p.team; p.team=null; try{ ok(freeAsk(p)>=m1,w+'무적 요구액 '+freeAsk(p)); }finally{ p.team=t0; } }
+  ok(mktClear([],1)>=m1,'시장 최저가 '+mktClear([],1)); });
+T('[12-18 최저연봉 시작 시즌] 4. 이미 맺은 계약의 올해 연봉은 겨울 계산으로 바뀌지 않고, 시즌 중 계약·세계 생성 중에는 예전(올해 최저액) 기준 그대로',()=>{ const {y,m0,m1,mine,ai}=MS1218();
+  const held=ai; held.yrs=2; held.sal=m0; const s0=JSON.stringify([held.sal,held.yrs]); newSalaryBase(held); faAsk(held); extFloor(held,2); faResv(held);
+  ok(JSON.stringify([held.sal,held.yrs])===s0,'겨울 계산이 맺은 계약 연봉을 바꿈');
+  const w0=WORLD_BUILD; WORLD_BUILD=1; let a,b; try{ a=faResv(mine); b=newSalaryBase(mine); }finally{ WORLD_BUILD=w0; } ok(a<m1&&b<m1,'세계 생성 중에도 새 최저액을 씀 '+a+'/'+b); ok(faResv(mine)>=m1&&newSalaryBase(mine)>=m1,'겨울 계산은 새 최저액 '+faResv(mine));
+  G.rolled=y-1; G.day=G.cal.open+20; ok(ctSeason()===y,'준비: 시즌 중'); ok(faResv(mine)<m1&&faResv(mine)>=m0,'시즌 중 계약이 다음 시즌 최저액을 씀 '+faResv(mine)); });
 T('[12-18 3군 QC] 이적 첫날 선수는 합류 전 새 구단 2군 경기로 3군 분류하지 않는다. 합류일(mvD, 없으면 이적 기록)과 최근 말소일 중 늦은 날부터 센다(우리·AI 같음)',()=>{ const S=SQ3S(); const open=G.cal.open;
   for(const [from,to] of [[S.ai,G.user],[G.user,S.ai]]){ const h=S.farm(from,false,1)[0]; ok(h,'준비 실패: 2군 선수 '+from); S.fut(h,0); ok(sq3Tag(h)&&sq3Tag(h).k==='dev','준비 실패: 옛 구단 3군');
     h.team=to; delete h.downDay; h.mvD=G.day; _sq3G=null; const s0=sq3FutShare(h); ok(!s0&&!sq3Tag(h),'오늘 합류한 선수가 합류 전 경기로 3군: '+JSON.stringify(s0)+' '+JSON.stringify(sq3Tag(h)));
