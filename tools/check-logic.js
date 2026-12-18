@@ -49089,6 +49089,24 @@ T('[12-18 열세 번째 묶음 QA] 의무 스태프 교체 기록에 실제 잔�
 T('[12-18 열세 번째 묶음 QA] 공식 규정타석은 팀 경기 수 3.1배의 소수점을 버림',()=>{fresh();const y=G.year,t=G.user,p=domestic(t).find(q=>!q.isP);G.sea.rec[t]={w:72,l:73,t:0};const h={y,lvl:'1군',t,pa:449,ab:440};ok(tgp(t,y)===145&&qualPA(p,h,y)&&!qualPA(p,{...h,pa:448},y),'145경기 자격은 449타석');});
 T('[12-18 열세 번째 묶음 QA] 부족 타석을 범타로 더하고도 앞선 타자에게 실제 기록으로 타이틀 수여',()=>{__seed(195);buildWorld({lite:true});claimTeam(6);const y=G.year,t=G.user,a=otherT(),p=domestic(t).find(q=>!q.isP),q=domestic(a).find(q=>!q.isP);G.sea.rec[t]={w:72,l:72,t:0};G.sea.rec[a]={w:72,l:72,t:0};p.hist=[{y,lvl:'1군',t,pa:444,ab:410,h:153,hr:25,d:27,tr:3,bb:30,hbp:4}];q.hist=[{y,lvl:'1군',t:a,pa:470,ab:440,h:154,hr:26,d:26,tr:3,bb:27,hbp:3}];Object.values(G.players).filter(x=>x!==p&&x!==q).forEach(x=>{x.hist=[];delete x.tw;});G.arch={}; G.sea.b={}; const raw=JSON.stringify(p.hist),stat=['avg','obp','slg'], r=__rngCalls();ok(awTitleHolders(y).has(p.id)&&__rngCalls()===r,'부족 타석 예외를 공식 타이틀 후보나 조회 시 난수 규칙에 적용하지 않음');const won=seasonTitles(y).filter(x=>stat.includes(x.stat));ok(won.length===3&&won.every(x=>x.ids.length===1&&x.ids[0]===p.id&&Math.abs(x.v-ttVal(p.hist[0],x.stat))<1e-9),'부족분을 메워도 1위인 타자가 타이틀 탈락·표시 기록 변형');ok(JSON.stringify(p.hist)===raw,'비교용 범타가 실제 시즌 원장에 기록됨');});
 T('[12-18 열세 번째 묶음 QA] KBO 더블헤더 두 경기는 9회 동점이면 무승부',()=>{fresh();const h=G.user,a=otherT(),d=G.day=dnum(G.year,4,26);G.entryY=G.year;G.makeup=[];G.suspG=[];for(const t of G.teams)setEntry(t.id);G.cal.sched[d]=[[h,a],[h,a]];const m=rainGames(d,true);ok(m.length===2&&m.every(x=>x.doubleheader),'두 경기 일정');const nine=(g,k)=>g.line[k].slice(0,9).reduce((s,n)=>s+(+n||0),0);let seed=null;for(let i=4500;i<4580;i++){const g=withRng(i,()=>simGame(d,h,a,false,{pitchRecords:false}));if(g.inn>9&&nine(g,'h')===nine(g,'a')){seed=i;break;}}ok(seed!=null,'보통 경기는 같은 동점에서 연장 가능');try{for(const e of m){RAIN_GI={day:d,h,a,i:e.ordinal,dh:true};let g=null;for(let i=4500;i<4580;i++){const x=withRng(i,()=>simGame(d,h,a,false,{pitchRecords:false}));if(x.inn>=9&&nine(x,'h')===nine(x,'a')){g=x;break;}}ok(g!=null,'해당 차전 9회 동점 준비');ok(g.inn===9&&g.score.h===g.score.a,e.ordinal+'차전 9회 동점에서 연장 진입 '+g.inn+'회 '+JSON.stringify(g.score));}const stop=withRng(seed,()=>simGame(d,h,a,false,{halt:{inn:3},pitchRecords:false}));ok(stop.susp&&suspThaw(stop.snap).dh9===true,'비로 중단한 더블헤더 저장에 9회 제한 누락');}finally{RAIN_GI=null;}});
+T('[12-18 명단 모바일 스크롤] 표 칸 안의 잘린 상자(포지션·별·이름·특성)에서 옆으로 밀어도 표가 움직인다: 휴대폰 전체 overscroll-behavior-x:none 규칙 뒤에 표 칸(td·th와 그 안)을 auto로 되돌리고, 칸 안 선수 이름(.pn)은 따로 스크롤되지 않는다',()=>{
+  const NL=String.fromCharCode(10), css=__qc1217Src('src/css/shell/30_mobile_workspace.css').split(String.fromCharCode(13)).join('');
+  const all=css.indexOf('@media(max-width:1000px){#app *{overscroll-behavior-x:none}}'), cell=css.indexOf('#app :is(td,th),#app :is(td,th) *{overscroll-behavior-x:auto}');
+  ok(all>=0,'전체 규칙(12-13 표 옆 튕김 방지)은 그대로');
+  ok(cell>all,'표 칸 되돌림은 전체 규칙보다 뒤(같은 명시도에서 이긴다)');
+  const media=css.lastIndexOf('@media(max-width:1000px){',cell);
+  ok(media>all&&cell<css.indexOf(NL+'}',media),'같은 휴대폰 폭(1000px 이하) 묶음 안');
+  ok(css.indexOf('#app :is(td,th) .pn{overflow:hidden}',media)>media,'칸 안 이름 상자는 overflow:auto(패치노트 .pn 규칙)를 쓰지 않는다');
+});
+T('[12-18 명단 모바일 스크롤] 선수 명단 표의 스크롤 영역은 하나: 목록·클래식은 표를 감싼 .tw 하나, 능력치는 바깥 .ws-scroll 하나이고, 그 영역은 가로·세로 끝에서 바깥을 끌지 않는다(overscroll none)',()=>{
+  const ui=__qc1217Src('src/ui/players/36_roster_tab.js'), css=__qc1217Src('src/css/shell/30_mobile_workspace.css');
+  const i=ui.indexOf('function rosterTable('), j=ui.indexOf(String.fromCharCode(10)+'function ',i+10), body=ui.slice(i,j);
+  ok(i>=0&&body.split('data-tw-scroll').length===2,'rosterTable은 스크롤 래퍼를 한 번만 만든다');
+  ok(body.indexOf('<table class="sqt rt rt-slot')>body.indexOf('data-tw-scroll'),'표는 그 래퍼 바로 안');
+  ok(css.indexOf('#app .roster-list>:is(.tw,.ws-scroll):has(>table.rt-slot,>.tw>table.rt-slot){overscroll-behavior:none!important}')>0,'명단 스크롤 영역은 양쪽 overscroll을 막는다');
+  const pan=__qc1217Src('src/css/zz_features/92_ui_roster_1213.css');
+  ok(pan.includes('[data-roster-pan=x]{overflow-y:hidden!important}')&&pan.includes('[data-roster-pan=y]{overflow-x:hidden!important}'),'처음 고른 방향만 움직이는 잠금(12-15)은 그대로');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
