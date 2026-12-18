@@ -3,7 +3,7 @@
 /* Roster files may rename preset figures (rosterSet.loreEdit, text fields only). */
 function clubLoreEdited(p){ const e=typeof G!=='undefined'&&G?.rosterSet?.loreEdit?.[p?.id]; return e?{...p,...e}:p; }
 /* cafe 12-17: preset lore text names clubs by their default nicknames; a roster file that renamed a club shows its new name there too. Display only */
-function clubLoreNicks(){ if(typeof G==='undefined'||!G||!Array.isArray(G.teams)||typeof TEAM_DEF==='undefined')return null; const P=[]; for(let i=0;i<TEAM_DEF.length;i++){ const d=TEAM_DEF[i], t=G.teams[i]; if(!d||!t)continue; const cur=t.disp?String(t.disp).trim().split(/\s+/).pop():t.nick; if(cur&&d.nick&&cur!==d.nick)P.push([d.nick,cur]); } return P.length?P:null; }
+function clubLoreNicks(){ if(typeof G==='undefined'||!G||!Array.isArray(G.teams)||typeof TEAM_DEF==='undefined')return null; const P=[]; for(let i=0;i<TEAM_DEF.length;i++){ const d=TEAM_DEF[i], t=G.teams[i]; if(!d||!t)continue; const H=G.tnames&&G.tnames[t.id], s=Array.isArray(H)&&H.length?H[0]:t, cur=s.disp?String(s.disp).trim().split(/\s+/).pop():s.nick; /* QC 12-18 #4: the name at game start (roster file), not an in-game rebrand (G.tnames[0] is the pre-rebrand name) */ if(cur&&d.nick&&cur!==d.nick)P.push([d.nick,cur]); } return P.length?P:null; }
 function clubLoreRename(o,P=clubLoreNicks()){ if(!P||o==null)return o; if(typeof o==='string'){ let s=o; for(const [a,b] of P)s=s.split(a).join(b); return s; } if(Array.isArray(o))return o.map(x=>clubLoreRename(x,P)); if(typeof o==='object'){ const r={}; for(const k of Object.keys(o))r[k]=clubLoreRename(o[k],P); return r; } return o; }
 function clubLoreFor(tid,preview=false){
   if(tid==null||tid==='')return null;

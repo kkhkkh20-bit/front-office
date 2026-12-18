@@ -54,8 +54,8 @@ function rrRest(tid,day,ps,pos,p,c0,fat){ if(!rrOn(tid,ps))return c0; const r=rr
 function rrKey(tid,ps,pos,p){ if(!p||!rrOn(tid,ps))return true; const g=typeof gpCur==='function'&&gpOn()?gpCur(tid):null; if(!g||!g.L)return true;
   for(const k of ['lnR','lnL']){ const a=g.L[k]; if(Array.isArray(a)&&a.length===9&&!a.some(x=>Array.isArray(x)&&x[0]===p.id&&x[1]===pos))return false; } return true; }
 /* QC 12-18 #2: a GM rest rule that could not be followed (no substitute) is reported after the game (an unread repeat is not sent again, 28 mail); the starter's streak keeps counting. No RNG, nothing stored */
-function rrFail(tid,day,ps,pos,p){ if(!p||!rrOn(tid,ps)||!rrRest(tid,day,ps,pos,p,false,p.fat||0))return; /* only when the GM's rule asked for the rest (rrOver: withRng, same answer as the game's own check) */
-  if(typeof note==='function')note('엔트리',`대체 선수가 없어 ${p.name}이(가) 그대로 나갔습니다(${POSS[pos]||pos} 휴식 지시).`,p.id); }
+function rrFail(tid,day,ps,pos,p,defer){ if(!p||!rrOn(tid,ps)||!rrRest(tid,day,ps,pos,p,false,p.fat||0))return; /* only when the GM's rule asked for the rest (rrOver: withRng, same answer as the game's own check) */
+  if(typeof note==='function'){ const msg=`대체 선수가 없어 ${p.name}이(가) 그대로 나갔습니다(${POSS[pos]||pos} 휴식 지시).`; const write=()=>note('엔트리',msg,p.id); if(defer)defer.push(write); else write(); } }
 function rrBack(tid,ps,pos){ if(!rrOn(tid,ps))return null; const r=rrOf(pos); const q=r&&r.b!=null?G.players[r.b]:null; return q&&q.team===tid&&!q.isP&&healthy(q)?q:null; }
 /* QC 12-18 #2: streaks follow the actual starting lineup. ln: each slot's starter (the manager's, or the plan's); returns the ids among them who did not start */
 function rrSat(ln,order){ const on=new Set((order||[]).map(p=>p&&p.id)), S=new Set(); for(const k in ln){ const p=ln[k]; if(p&&!on.has(p.id))S.add(p.id); } return S; }
@@ -63,11 +63,14 @@ function rrSat(ln,order){ const on=new Set((order||[]).map(p=>p&&p.id)), S=new S
 /* 12-05 review #66: a doubleheader is two starts. The streak row keeps the day's game number ([day,n,gi]); a repeat of the same game (retry,
    re-prepared lineup) still counts once */
 const rrGi=(tid,day)=>typeof RAIN_GI==='object'&&RAIN_GI&&RAIN_GI.day===day&&(RAIN_GI.h===tid||RAIN_GI.a===tid)?RAIN_GI.i||1:1;
-function rrTrack(tid,day,ps,ln,rest){ if(!rrOn(tid,ps))return; const A=rrAll(); let S=G.rrSt; const gi=rrGi(tid,day);
-  for(const pos in A){ const r=A[pos], p=ln&&ln[pos]; if(!r||r.k!=='n'||!p)continue; S=S||(G.rrSt={});
-    const x=S[p.id]; if(Array.isArray(x)&&x[0]===day&&(x[2]||1)>=gi)continue; if(rest.has(p.id)){ S[p.id]=gi>1?[day,0,gi]:[day,0]; continue; } S[p.id]=gi>1?[day,rrStreak(p,day)+1,gi]:[day,rrStreak(p,day)+1]; }
-  rrMine();
-  if(S)for(const id in S)if(!Array.isArray(S[id])||day-S[id][0]>30)delete S[id]; }
+function rrTrack(tid,day,ps,ln,rest,starters){ if(!rrOn(tid,ps))return; const A=rrAll(),gi=rrGi(tid,day);
+  let S=G.rrSt; const on=new Set((starters||Object.values(ln||{}).filter(p=>p&&!rest.has(p.id))).filter(Boolean).map(p=>String(p.id)));
+  const ids=new Set(Object.keys(S||{})); for(const pos in A){ const p=ln?.[pos]; if(p&&A[pos]?.k==='n')ids.add(String(p.id)); }
+  for(const id of ids){ const x=S?.[id], p=G.players[id]; if(!p||p.team!==tid||Array.isArray(x)&&day-x[0]>30&&!on.has(id)){if(S)delete S[id];continue;}
+    if(Array.isArray(x)&&x[0]===day&&(x[2]||1)>=gi)continue;
+    const n=on.has(id)?rrStreak(p,day)+1:0; if(!n&&x?.[1]===0)continue;
+    S=S||(G.rrSt={}); S[id]=gi>1?[day,n,gi]:[day,n];
+  } rrMine(); }
 /* GM sets one slot. k '' clears the rule (the backup stays if set), b null/'' clears the backup. Returns a short message. */
 function setRestRule(pos,k,v,b){ if(G.unemp)return '맡은 구단이 없습니다.'; if(!ORDER.includes(pos))return '자리를 골라 주세요.';
   rrSync(); rrMine(); const A=G.restRules&&typeof G.restRules==='object'?G.restRules:{}; const r=Object.assign({},A[pos]||{});
@@ -90,10 +93,10 @@ function lnNewOn(){ return !WORLD_BUILD&&!!G&&!!G.cal&&(period()==='season'||per
    a small-ball #5 hole and defense-first managers moving gloves to positions they never played came from the old spring-game rules). Off only while the world is built */
 function lnMgrOn(){ return !WORLD_BUILD&&!!G&&!!G.cal; }
 function restFatW(fat){ return clamp(((fat||0)-10)/40,.1,1); }
-function restDhMove(tid,day,ln,bench,rest,pos,p,best){ if(pos==='DH'||pos==='C')return false; const dh=ln.DH; if(!dh||dh===p||rest.has(dh.id)||dh.pos==='C'||posFitPen(dh,pos)>1)return false; /* only to a position he has played (natural or 50+ experience) */
+function restDhMove(tid,day,ln,bench,rest,pos,p,best,report=restLog){ if(pos==='DH'||pos==='C')return false; const dh=ln.DH; if(!dh||dh===p||rest.has(dh.id)||dh.pos==='C'||posFitPen(dh,pos)>1)return false; /* only to a position he has played (natural or 50+ experience) */
   const fp=(q,k)=>posFitPen(q,k)/1.25; let q=null, qs=-1e9; for(const b of bench){ if(!b||b.isP||rest.has(b.id)||!healthy(b)||b===p)continue; if(isC(b)&&bench.filter(isC).length<=1)continue; const v=offV(b); if(v>qs){ qs=v; q=b; } }
   if(!q)return false; const a=posScore(best,pos)-fp(best,pos)+offV(dh), b=posScore(dh,pos)-fp(dh,pos)+offV(q); if(b<=a+.5)return false;
-  ln[pos]=dh; ln.DH=q; bench.splice(bench.indexOf(q),1,p); restLog(tid,day,p,q,pos,p.fat||0,dh); return true; }
+  ln[pos]=dh; ln.DH=q; bench.splice(bench.indexOf(q),1,p); report(tid,day,p,q,pos,p.fat||0,dh); return true; }
 function restLog(tid,day,p,b,pos,fat,dh){ if(tid!==G.user||G.unemp||WORLD_BUILD||!p)return; rrSync(); rrMine(); const L=G.restLog=Array.isArray(G.restLog)?G.restLog:[]; if(L.some(x=>x.d===day&&x.p===p.id))return;
   L.unshift({d:day,p:p.id,b:b?b.id:null,pos,st:Math.round(100-clamp(fat||0,0,100)),...(dh?{dh:dh.id}:{})}); if(L.length>12)L.length=12; }
 /* Batting order sanity (cafe 12-04: weak hitters batted 1st, 2nd and 5th). The five best hitters (OPS, ratings blended with this season's line) bat 1-5,

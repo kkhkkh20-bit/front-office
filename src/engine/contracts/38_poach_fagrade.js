@@ -48,9 +48,13 @@ function compGradeLines(){ return Object.entries(COMP).map(([k,g])=>g.prot?`${k}
 /* 보호선수에서 저절로 빠지는 선수: 외국인, 이번 드래프트 지명 신인·입단 예정, 군 복무 중, 이번 겨울(스토브리그 회차) FA로 계약한 선수 */
 /* 스토브리그 회차: 시즌이 끝난 뒤 겨울은 그 시즌 연도로 센다(12월과 이듬해 1~2월이 같은 회차). 보호·FA 재자격은 달력 연도 대신 이 회차를 쓴다 */
 function stoveY(){ return dobj(G.day).m<=2?G.year-1:G.year; }
-function autoProt(q){ const sy=stoveY(); return !!(q.foreign||q.joinY>G.year||(q.draft&&q.draft.y>=sy)||isAway(q)||(q.lastFA!=null&&q.lastFA>=sy)); }
-function compPool(tid){ return domestic(tid).concat(awayOf(tid).filter(q=>!q.foreign)).filter(q=>!autoProt(q)); }
-function aiProtect(tid,n){ const t=team(tid); const V=new Map(compPool(tid).map(q=>[q,protVal(t,q)])), L=new Map([...V.keys()].map(q=>[q,legKeep(q)?1:0])); /* club legends first (29f) */ return [...V.keys()].sort((a,b)=>L.get(b)-L.get(a)||V.get(b)-V.get(a)||a.id-b.id).slice(0,n).map(q=>q.id); }
+/* Keep late market signings and their pending compensation in the same winter. */
+function faContractWinter(){ const F=G.fa; return !WORLD_BUILD&&F&&!F.closed&&Number.isFinite(F.y0)&&F.openDay<=G.day&&G.day<=faCloseDay(F)?F.y0:stoveY(); }
+function compWinter(c){ if(WORLD_BUILD)return stoveY(); if(Number.isFinite(c?.sy))return c.sy; const F=G.fa,d=c?.day; if(!Number.isFinite(d))return faContractWinter();
+  if(F&&Number.isFinite(F.y0)&&F.openDay<=d&&d<=faCloseDay(F))return F.y0; const o=dobj(d);return o.y-(o.m<=2?1:0); }
+function autoProt(q,sy=stoveY()){ return !!(q.foreign||q.joinY>G.year||(q.draft&&q.draft.y>=sy)||isAway(q)||(q.lastFA!=null&&q.lastFA>=sy)); }
+function compPool(tid,sy=stoveY()){ return domestic(tid).concat(awayOf(tid).filter(q=>!q.foreign)).filter(q=>!autoProt(q,sy)); }
+function aiProtect(tid,n,sy=stoveY()){ const t=team(tid); const V=new Map(compPool(tid,sy).map(q=>[q,protVal(t,q)])), L=new Map([...V.keys()].map(q=>[q,legKeep(q)?1:0])); /* club legends first (29f) */ return [...V.keys()].sort((a,b)=>L.get(b)-L.get(a)||V.get(b)-V.get(a)||a.id-b.id).slice(0,n).map(q=>q.id); }
 /* 12-05 playtest: an AI protection list left the club's best young starter unprotected. It ranked by the trade value aiVal, which puts a per-club
    +-3 hash on the club's own players, charges salary and counts only half of a young player's upside, so a 22-year-old SP with high potential fell
    behind paid veterans. Protection decides who stays for years: the club knows its own players (true ovr/pot), counts most of a young player's
@@ -75,15 +79,15 @@ function compStart(p,from,to,rec){ const g=COMP[p.faGrade]; const prev=p.faPrevS
   if(p.faGrade==='C'){ const cash=Math.round(prev*1.5); payOut(to,cash,'comp'); payIn(from,cash); rec.compCash=cash;
     if(to===U||from===U){ (G.comp=G.comp||[]).unshift({id:'cp'+(G.compSeq=(G.compSeq||0)+1),pid:p.id,name:p.name,grade:'C',from,to,prev,day:G.day,stage:'done',done:G.day,prot:[],cash,rec:rec.id}); compTrim(); } /* C등급도 FA 보상 기록에 남긴다(검수 11-09r) */
     return; }
-  const c={id:'cp'+(G.compSeq=(G.compSeq||0)+1),pid:p.id,name:p.name,grade:p.faGrade,from,to,prev,day:G.day,stage:'protect',exp:G.day+3,prot:null,rec:rec.id}; c._rec=rec; /* AI끼리는 계약 결과가 목록에 들어가기 전에 바로 보상을 정하므로 그 객체에 직접 적는다(검수 11-06). 저장 전에 지운다 */ /* 계약 결과는 객체를 들고 있지 않고 식별자로 다시 찾는다(저장·불러오기 뒤 복사본이 갈라지지 않게) */
+  const c={id:'cp'+(G.compSeq=(G.compSeq||0)+1),pid:p.id,name:p.name,grade:p.faGrade,from,to,prev,day:G.day,stage:'protect',exp:G.day+3,prot:null,rec:rec.id,...(!WORLD_BUILD?{sy:faContractWinter()}: {})}; c._rec=rec; /* AI끼리는 계약 결과가 목록에 들어가기 전에 바로 보상을 정하므로 그 객체에 직접 적는다(검수 11-06). 저장 전에 지운다 */ /* 계약 결과는 객체를 들고 있지 않고 식별자로 다시 찾는다(저장·불러오기 뒤 복사본이 갈라지지 않게) */
   (G.comp=G.comp||[]).unshift(c); if(to===U||from===U)compTrim(); /* AI끼리 잠깐 생성한 건은 사용자 보존 기록을 밀어내지 않는다. 먼저 목록에 넣는다: 아래에서 오류가 나도 compDaily가 마무리한다 */
   if(to===U||from===U)delete c._rec;
-  if(to!==U){ c.prot=aiProtect(to,g.prot); c.away0=awayOf(to).map(q=>q.id); c.pool0=compPool(to).map(q=>q.id); c.stage='pick'; c.exp=G.day+3; /* 단계를 먼저 바꾸고 알린다 */
+  if(to!==U){ c.prot=aiProtect(to,g.prot,compWinter(c)); c.away0=awayOf(to).map(q=>q.id); c.pool0=compPool(to,compWinter(c)).map(q=>q.id); c.stage='pick'; c.exp=G.day+3; /* 단계를 먼저 바꾸고 알린다 */
     if(from!==U){ compAiPick(c); if(c.stage==='done')G.comp=G.comp.filter(x=>x!==c); /* AI끼리 끝난 보상은 기록에 남기지 않는다(우리 기록 30건을 밀어내지 않게) */ return; }
     compPickMail(c); return; }
   mail('운영팀',`보호선수 명단 제출: ${p.name} 영입 보상`,`${p.name}(${p.faGrade}등급) 영입으로 ${tname(from)}에 보상해야 합니다. 보호선수 ${g.prot}명을 정해 ${dmd(c.exp)}까지 제출하세요. 외국인, 이번 드래프트 지명 신인(입단 예정), 군 복무 중인 선수, 이번 겨울(해가 바뀌어도 같은 스토브리그) FA 계약 선수는 저절로 보호됩니다. ${tname(from)}은(는) 명단 밖에서 1명을 데려가거나 돈으로 받습니다.`,{imp:true,kind:'FA',acts:[{l:'보호명단 정하기',a:'go',v:'trade:fa'}]}); stop('FA',`${p.name} 영입 보상: 보호선수 ${g.prot}명을 정하세요.`); }
 /* 지명 후보: 명단 제출 때 상대 소속이었고 보호되지 않은 선수(제출 뒤 영입한 선수는 대상이 아니다: 검수 11-06) */
-function compCands(c){ return compPool(c.to).filter(q=>!c.prot.includes(q.id)&&!(c.away0||[]).includes(q.id)&&(!c.pool0||c.pool0.includes(q.id))); }
+function compCands(c){ return compPool(c.to,compWinter(c)).filter(q=>!c.prot.includes(q.id)&&!(c.away0||[]).includes(q.id)&&(!c.pool0||c.pool0.includes(q.id))); }
 function compAiPick(c){ const g=COMP[c.grade]; const ft=team(c.from); const cand=compCands(c).filter(q=>compPickCheck(c,q.id).ok).sort((a,b)=>aiVal(ft,b)-aiVal(ft,a)); const best=cand[0];
   const cashDiff=compPrev(c)*(g.cash-g.withP)/100; return compResolve(c,best&&aiVal(ft,best)>=Math.max(.8,cashDiff*.15)?best.id:null); }
 /* 실제 승계와 같은 합계로 지명 전에 정원·구단주 결재를 검사한다. 거절은 지급·기록을 바꾸지 않는다. */
@@ -118,20 +122,20 @@ function compProtLast(tid){ const by=G.protByTeam||{}, old=G.protLast; if(by[tid
   let owner=old.tid; if(owner==null){ const ts=[...new Set((old.ids||[]).map(id=>G.players[id]?.team).filter(t=>t!=null))]; if(ts.length===1)owner=ts[0]; }
   if(owner!=null){ const by=G.protByTeam=G.protByTeam||{}; if(!by[owner])by[owner]={...old,tid:owner,ids:[...(old.ids||[])]}; }
   return (G.protByTeam||{})[tid]||{y:stoveY(),ids:[]}; }
-function compSubmit(id,prot){ if(G.unemp)return '지금은 맡은 구단이 없습니다.'; /* 야인은 전 구단 보호명단을 낼 수 없다 */ const c=(G.comp||[]).find(x=>x.id===id); if(!c||c.stage!=='protect'||c.to!==ME())return '처리할 명단이 없습니다.'; const g=COMP[c.grade]; const pool=compPool(G.user).map(q=>q.id); const P=[...new Set(prot||[])].filter(x=>pool.includes(x)).slice(0,g.prot); /* 같은 선수를 여러 번 넣어도 한 칸 */
+function compSubmit(id,prot){ if(G.unemp)return '지금은 맡은 구단이 없습니다.'; /* 야인은 전 구단 보호명단을 낼 수 없다 */ const c=(G.comp||[]).find(x=>x.id===id); if(!c||c.stage!=='protect'||c.to!==ME())return '처리할 명단이 없습니다.'; const g=COMP[c.grade]; const pool=compPool(G.user,compWinter(c)).map(q=>q.id); const P=[...new Set(prot||[])].filter(x=>pool.includes(x)).slice(0,g.prot); /* 같은 선수를 여러 번 넣어도 한 칸 */
   if(!P.length&&pool.length)return `보호선수를 한 명 이상 고르세요(최대 ${g.prot}명). 내지 않으면 ${dmd(c.exp)} 다음 날 운영팀 추천 순으로 냅니다.`; /* 빈 명단은 제출로 보지 않는다(검수 11-06) */
   compProtLast(c.to); /* 구버전 단일 명단도 덮어쓰기 전에 원구단에 보관 */
-  const last={y:stoveY(),tid:c.to,ids:[...P]}; (G.protByTeam=G.protByTeam||{})[c.to]=last; G.protLast=last;
+  const last={y:compWinter(c),tid:c.to,ids:[...P]}; (G.protByTeam=G.protByTeam||{})[c.to]=last; G.protLast=last;
   c.prot=P; c.away0=awayOf(G.user).map(q=>q.id); c.pool0=pool; c.stage='pick'; compAiPick(c); return c.player?`${tname(c.from)}이(가) ${c.player}을(를) 지명했습니다.`:`${tname(c.from)}이(가) 선수 대신 보상금을 택했습니다.`; }
 /* AI가 맡은 쪽 단계 처리: old는 막 떠난 구단(그 구단은 G.user와 상관없이 AI로 본다). 보호명단 → 지명 순서, 오류가 나면 보상금으로 끝낸다 */
 function compAiSide(tid,old){ return tid===old||tid!==ME(); }
 function compCashOut(c){ if(!Array.isArray(c.prot))c.prot=[]; if(c.stage==='protect')c.stage='pick'; return compResolve(c,null); }
 function compAiStep(c,old){ try{
-    if(c.stage==='protect'&&compAiSide(c.to,old)){ c.prot=aiProtect(c.to,COMP[c.grade].prot); c.away0=awayOf(c.to).map(q=>q.id); c.pool0=compPool(c.to).map(q=>q.id); /* 제출 시점 후보 고정(검수 11-06) */ c.stage='pick'; c.exp=Math.max(c.exp||0,G.day+3); /* 지명 단계는 평소처럼 3일 */
+    if(c.stage==='protect'&&compAiSide(c.to,old)){ c.prot=aiProtect(c.to,COMP[c.grade].prot,compWinter(c)); c.away0=awayOf(c.to).map(q=>q.id); c.pool0=compPool(c.to,compWinter(c)).map(q=>q.id); /* 제출 시점 후보 고정(검수 11-06) */ c.stage='pick'; c.exp=Math.max(c.exp||0,G.day+3); /* 지명 단계는 평소처럼 3일 */
       if(!compAiSide(c.from,old))compPickMail(c); }
     if(c.stage==='pick'&&compAiSide(c.from,old)){ if(!compAiPick(c))compCashOut(c); }
   }catch(e){ console.error('FA 보상 처리 실패',e); if(c.stage!=='done'&&(compAiSide(c.from,old)||compAiSide(c.to,old)))try{ compCashOut(c); }catch(x){ console.error(x); } } return c.stage==='done'; }
-function compAuto(c){ const U=ME(); if(c.stage==='protect'&&c.to===U){ compSubmit(c.id,aiProtect(G.user,COMP[c.grade].prot)); note('FA','보호선수 명단을 운영팀 추천 순으로 제출했습니다.'); }
+function compAuto(c){ const U=ME(); if(c.stage==='protect'&&c.to===U){ compSubmit(c.id,aiProtect(G.user,COMP[c.grade].prot,compWinter(c))); note('FA','보호선수 명단을 운영팀 추천 순으로 제출했습니다.'); }
     else if(c.stage==='pick'&&c.from===U){ if(!compAiPick(c))compResolve(c,null); } /* 우리 자동 처리도 AI와 같은 기준(선수 가치와 현금 차액 비교). 정원이 차면 보상금 */
     else compAiStep(c); }
 /* 안내한 날짜까지는 직접 고를 수 있고, 다음 날 처리 때 자동(검수 11-06). AI 쪽 단계에 멈춘 건(보호명단 작성 중 오류 등)은 날짜와 상관없이 바로 마무리한다 */

@@ -1575,3 +1575,28 @@ See also [staff opinions and manager conversations](#staff-talk-1214).
 ## 2026-12-18 · Roster advisories, former-club AI and draft clock
 - Branch fix/roster-advisory-followup: identical same-day cap advisories stay single after reading; hard cap messaging explains that new additions are cut last rather than never.
 - Former clubs receive the same salary holdout negotiations and injury treatment while the GM is unemployed. The draft timer ignores ineligible board names, and expired manual/timer actions cannot pick or pass for a former club. Five regressions started red.
+
+## 2026-12-18 · Stadium, scouting, loans and territorial draft
+- Branch fix/stadium-forecast-followup: date-specific premium, advertising and upkeep after a midseason ballpark opening; correct zero-revenue debt ratio display without changing debt rules.
+- Legacy AI scouts accrue time after their first recorded day and transfers bank the previous region's stint. A last territorial draft slot no longer requires a college player outside its eligible region, including the mock forecast. Five rule regressions were reproduced before the fixes.
+
+## 2026-12-18 · Refund accounting, protected cash, and league schedules
+- Branch fix/budget-schedule-and-world-series: support-funded stadium refunds reverse the construction exclusion, and loan payoffs protect other commitments while crediting the actual reduction in the payoff loan's next principal.
+- Suspended games skip dates already occupied by a shared stadium's other tenant. Japan's draft uses the current year's standings across the two circuits; a tied World Series uses the prior head-to-head, division, then league records.
+- Five regression cases fail against the parent engine. Draft classes and existing selections remain unchanged; no player-facing patch note.
+
+## 2026-12-18 · Valid game starts and former club controls
+- Branch fix/rest-and-player-availability: consecutive starts follow the lineup that actually took the field; a game that fails before a result or suspension does not write the rest log or streaks.
+- Old military actions cannot be exercised while unemployed. Rehab failure mail preserves the early-return risk it actually used, and an unemployed former GM cannot override the normal injury-retirement default.
+- Five targeted rule regressions start red. These corrections need no player-facing patch notes and add no main RNG draws.
+
+## 2026-12-18 · Draft room clock, NPB pinch hitters and deadline clarity
+- Branch fix/draft-clock-and-overseas-pinch: pause the optional draft clock on room exit, resume the remaining time on return, and invalidate off-screen timeout callbacks.
+- In NPB games without a DH, enter a queued pinch hitter only when he actually bats and replace the associated pitcher before he can pitch again. No box-score game is credited to an unused replacement.
+- Keep sponsor auto-accept rules while explaining which offers expire before automation. Archive the actual seeds and safely read missing rounds when a supported shortened postseason skips preliminary series.
+- Five regressions reproduce on the previous engine. Verified navigation and expiry at phone and desktop sizes; no patch-note addition.
+
+## 2026-12-18 · Trade and FA deadlines, and live batting records
+- Branch fix/trade-fa-and-broadcast-batch: stale trade offers cannot be revived through the counter or revert controls; late FA negotiation uses the last actionable day from the market's actual close schedule.
+- Overseas walk-off hits cap scoring credit at the winning runner's advance; no-DH relief pitchers inherit the slot from the departed pitcher. Domestic two-way DH broadcast snapshots use the batting view and keep older saved batting-box rows authoritative over a mismatched pitching snapshot.
+- Five rule cases were reproduced before these fixes. No release-note change.

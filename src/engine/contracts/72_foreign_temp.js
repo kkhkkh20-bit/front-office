@@ -109,16 +109,22 @@ function fTmpDLWarn(){ if(G.unemp||period()!=='season')return; const dl=foreignD
   for(const q of playersOf(G.user).filter(x=>x.ftmp)){ const o=G.players[q.ftmp.o]; if((G.evs||[]).some(e=>!e.done&&e.k==='ftmp3'&&e.data&&e.data.qid===q.id))continue; const can=!fTmpConvertErr(q);
     evNew('ftmp3',`외국인 등록 마감 ${dl-G.day}일 전: 대체 선수 ${q.name}`,`${fTmpDLText()} 부상 대체 선수 ${q.name}(${posLabel(q)}, 능력 ${dvo(q)})을(를) 포스트시즌에도 쓰려면 마감 전에 ${o?`${o.name}을(를) 방출하고 `:''}정식 계약해야 합니다. 마감 뒤 원 선수를 방출하면 대체 선수는 정식 계약할 수 없어 떠납니다.`,
       [{l:`${o?`${o.name} 방출 · `:''}${q.name} 정식 계약`,fx:can?`교체 횟수 1회 차감, 남은 경기 비율만큼 연봉 ${money(Math.round(q.sal*remainFrac(q.team)))}.`:`지금은 할 수 없습니다: ${fTmpConvertErr(q)}`},{l:'지금은 그대로',fx:'원 선수 복귀를 기다립니다.'}],{from:'운영팀',cat:'must',ref:q.id,data:{qid:q.id,oid:q.ftmp.o,tmpD:q.ftmp.d},def:1,exp:Math.max(1,dl-G.day)}); } }
+/* Regular tiebreakers count as regular games. This tick runs before closeRegularSeason has created their bracket. */
+function fTmpRegularTies(){ const ids=new Set(); if(WORLD_BUILD||WORLD_WINTER)return ids;
+  const P=G.ps, add=q=>{ids.add(q[1]);ids.add(q[2]);};
+  if(P?.y===G.year&&P.cur?.regularTie){ids.add(P.cur.hi);ids.add(P.cur.lo);for(const q of P.tbq||[])add(q);}
+  else if(!P&&regularSeasonNeedsClose(G.day)){for(const q of regularTiePlan(standingsNow()))add(q);}
+  return ids; }
 /* 매일: 연장 비용, 원 선수 복귀 처리, 시즌 종료 정리, 우리 선수 장기 부상 안내 */
 function fTmpDaily(){ const per=period(); fTmpStaleFix(); try{ fTmpDLWarn(); }catch(e){}
   // Most clubs have no temporary contract. Resolve the same three passes in
   // team order for affected clubs, re-reading eligibility after a release.
   const affected=new Set();
   for(const p of apList()||Object.values(G.players))if(p.ftmp||p.frehab)affected.add(p.team);
-  const clubs=G.teams.filter(t=>affected.has(t.id));
+  const clubs=G.teams.filter(t=>affected.has(t.id)), extra=clubs.length&&per!=='season'&&per!=='pre'?fTmpRegularTies():new Set();
   const evOpen=(k,q)=>(G.evs||[]).some(e=>!e.done&&e.k===k&&e.data&&e.data.qid===q.id);
   for(const t of clubs)for(const q of playersOf(t.id).filter(x=>x.ftmp)){ const o=G.players[q.ftmp.o]; if(t.id===G.user){ if(q.ftmp.ask&&!evOpen('ftmp',q))delete q.ftmp.ask; if(q.ftmp.left&&!evOpen('ftmp2',q))delete q.ftmp.left; } /* 이직으로 결정 메일이 닫혔으면 다시 묻는다(재활 명단에 묶이지 않게, 검수 11-06) */
-    if(per!=='season'&&per!=='pre'){ fTmpEnd(q,'정규시즌 종료'); continue; }
+    if(per!=='season'&&per!=='pre'&&!extra.has(t.id)){ fTmpEnd(q,'정규시즌 종료'); continue; }
     if(!o||o.team!==t.id||o.frehab!==q.id){ if(t.id===G.user&&!G.unemp){ if(q.ftmp.left)continue; q.ftmp.left=G.day; const ce=fTmpConvertErr(q), can=!ce; /* 안내도 실제 정식 계약 판정으로(검수 11-17 #236) */ /* 우리 구단은 자동 전환하지 않고 묻는다(검수 11-06: 원 선수를 방출했더니 대체 선수가 저절로 정식 계약됨) */
         const linkBad=!!(o&&o.team===t.id); evNew('ftmp2',`대체 선수 ${q.name} 거취`,`${linkBad?'원 선수는 구단에 남아 있지만 재활 명단 연결이 맞지 않습니다. 원 선수는 방출하지 않고 대체 계약을 정리합니다.':'원 선수가 팀을 떠났습니다.'} 부상 대체로 뛰는 ${q.name}(${posLabel(q)}, 능력 ${dvo(q)})을(를) 어떻게 할지 정해야 합니다.`,[...(can?[{l:`${q.name} 정식 계약`,fx:`교체 횟수 1회 차감, 남은 경기 비율만큼 연봉 ${money(Math.round(q.sal*remainFrac(q.team)))}.`}]:[{l:'정식 계약 불가',fx:`${ce} 고르면 대체 계약을 끝냅니다.`}]),{l:'대체 계약 종료',fx:`${q.name}이(가) 떠납니다. 교체 횟수는 그대로입니다.`}],{from:'운영팀',cat:'must',ref:q.id,data:{qid:q.id,oid:q.ftmp.o,tmpD:q.ftmp.d,convert:can,linkBad},def:1,exp:5}); continue; }
       if(fTmpConvert(q))fTmpEnd(q,'원 선수 이탈'); continue; } /* AI: 원 선수가 떠났으면 정식 계약으로(못 하면 계약 종료) */

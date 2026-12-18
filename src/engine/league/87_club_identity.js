@@ -6,18 +6,21 @@ const CI_NICK=['레인저스','썬더스','팰컨스','마린스','블루윙스'
 const CI_CITY=[{city:'청주',region:'충청',market:.88},{city:'전주',region:'호남',market:.86},{city:'포항',region:'영남',market:.84},{city:'천안',region:'충청',market:.9},{city:'김해',region:'영남',market:.87},{city:'원주',region:'강원',market:.82},{city:'제주',region:'제주',market:.8},{city:'춘천',region:'강원',market:.8}];
 function ciHist(tid){ G.tnames=G.tnames||{}; const t=team(tid); if(!G.tnames[tid])G.tnames[tid]=[Object.assign({y0:-Infinity,y1:null,city:t.city,nick:t.nick},t.disp?{disp:t.disp}:{},t.abbr?{abbr:t.abbr}:{})]; return G.tnames[tid]; }
 function ciNickPool(){ const used=new Set(G.teams.map(t=>t.nick)); for(const k in (G.tnames||{}))for(const e of G.tnames[k])used.add(e.nick); for(const t of G.teams)if(t.ciPend&&t.ciPend.nick)used.add(t.ciPend.nick); return CI_NICK.filter(n=>!used.has(n)); }
-function ciCityPool(){ const used=new Set(G.teams.map(t=>t.city)); for(const t of G.teams)if(t.ciPend&&t.ciPend.city)used.add(t.ciPend.city); const E=G.exp; if(E&&(E.stage==='talk'||E.stage==='approved')&&E.city)used.add(E.city); /* not the city of a pending expansion club */ return CI_CITY.filter(c=>!used.has(c.city)); }
+/* QC 12-18 #1: every city of a pending/approved expansion (two-league expansion approves a pair: E.pair) is closed to relocation, for user and AI */
+function ciExpCities(){ const E=G.exp, S=new Set(); if(!E||!(E.stage==='talk'||E.stage==='approved'))return S; for(const x of [E,E.pair])if(x)for(const c of [x.city,x.wl])if(c)S.add(c); return S; }
+function ciCityPool(){ const used=ciExpCities(); for(const t of G.teams)used.add(t.city); for(const t of G.teams)if(t.ciPend&&t.ciPend.city)used.add(t.ciPend.city); return CI_CITY.filter(c=>!used.has(c.city)); }
 /* 이름이 그날 무엇이었나(검수 11-17 #206): 이력 항목의 시작일(d0, 없으면 시작 시즌)로 찾는다. 옛 이적 장부로 연대기를 다시 만들 때 그 거래 날의 이름 */
 function tnameOn(tid,d){ if(tid==null)return '-'; const L=G.tnames&&G.tnames[tid]; if(!L||d==null)return tname(tid); const y=dobj(d).y; let x=null; for(const e of L)if(e.d0!=null?e.d0<=d:e.y0<=y)x=e; return !x||x===L[L.length-1]?tname(tid):tfull(x); }
 /* 시즌 중(개막 뒤·결산 전)에 정한 이름·연고 변경은 이번 시즌 결산 뒤에 적용한다(검수 11-17 #202: '다음 시즌부터'인데 그날 바로 바뀜). 사람·AI 구단 공통 */
 function ciMidSeason(){ const c=G.cal; return !(G.last&&G.last.y>=G.year)&&!!c&&G.day>=c.open; }
 function ciNameWhy(tid,o){ if(!team(tid))return '구단을 찾을 수 없습니다.'; const other=G.teams.filter(t=>t.id!==tid);
   if(o.nick&&other.some(t=>t.nick===o.nick||t.ciPend&&t.ciPend.nick===o.nick))return '다른 구단이 이미 사용하거나 예약한 이름입니다.';
-  if(o.city&&o.city!==team(tid).city&&other.some(t=>t.city===o.city||t.ciPend&&t.ciPend.city===o.city))return '다른 구단이 이미 연고로 사용하거나 이전을 예약한 도시입니다.'; return ''; }
+  if(o.city&&o.city!==team(tid).city&&other.some(t=>t.city===o.city||t.ciPend&&t.ciPend.city===o.city))return '다른 구단이 이미 연고로 사용하거나 이전을 예약한 도시입니다.';
+  if(o.city&&o.city!==team(tid).city&&ciExpCities().has(o.city))return '신생 구단 창단이 진행 중인 도시입니다.'; return ''; }
 function ciSched(tid,o,why){ const t=team(tid); if(!t||ciNameWhy(tid,o))return false; if(!ciMidSeason())return clubRebrand(tid,o,why); const P=t.ciPend||{}, nick=o.nick||P.nick||null, city=o.city||P.city||null;
   if((nick||t.nick)===(P.nick||t.nick)&&(city||t.city)===(P.city||t.city))return false;
   t.ciPend={...P,nick,city,why:[...new Set([P.why,why].filter(Boolean))].join(' · '),y:P.y??G.year,d:P.d??G.day}; return 'pend'; }
-function ciPendApply(){ for(const t of G.teams||[]){ const P=t.ciPend; if(!P||(P.y>=G.year&&!(G.last&&G.last.y>=P.y)))continue; delete t.ciPend; clubRebrand(t.id,{nick:P.nick,city:P.city},P.why); } } /* 결산 직후(08_season_events)·불러오기 때. 두 번 불러도 같다 */
+function ciPendApply(){ for(const t of G.teams||[]){ const P=t.ciPend; if(!P||(P.y>=G.year&&!(G.last&&G.last.y>=P.y)))continue; delete t.ciPend; if(!clubRebrand(t.id,{nick:P.nick,city:P.city},P.why)&&P.city&&P.nick)clubRebrand(t.id,{nick:P.nick},P.why); } } /* 결산 직후(08_season_events)·불러오기 때. 두 번 불러도 같다 */
 /* 이름·연고 바꾸기: 이 시즌까지는 옛 이름(시즌 중 바뀌면 다음 시즌부터 새 이름 기록) */
 function clubRebrand(tid,o,why){ const t=team(tid); if(!t||ciNameWhy(tid,o))return false; const L=ciHist(tid), cur=L[L.length-1]; const nick=o.nick||t.nick, city=o.city||t.city; if(nick===t.nick&&city===t.city)return false;
   try{ chronArchiveInit(); }catch(e){} /* 먼저 옛 이력을 복구한 뒤 이번 전이를 저장해 같은 사건을 이중 복구하지 않는다. */
@@ -29,7 +32,7 @@ function clubRebrand(tid,o,why){ const t=team(tid); if(!t||ciNameWhy(tid,o))retu
 /* 인수 완료 뒤 호출: AI 구단은 확률로, 우리 구단은 단장에게 묻는다 */
 function ciOnSale(tid){ const t=team(tid); if(!t)return; const N=ciNickPool();
   if(tid===G.user&&!G.unemp){ if(!N.length)return; const a=pick(N), b=pick(N.filter(x=>x!==a))||a, own=bossOf(tid).own.name;
-    const when=ciMidSeason()?'이번 시즌은 지금 이름, 결산 뒤 다음 시즌부터 새 이름':'다음 시즌부터 새 이름';
+    const sy=sponSeason(), when=ciMidSeason()?'이번 시즌은 지금 이름, 결산 뒤 다음 시즌부터 새 이름':`${G.last&&G.last.y>=G.year?'다가오는':'이번'} ${sy}시즌부터 새 이름(바로 적용)`; /* QC 12-18 #3: before opening day the name changes at once for the coming season (sponSeason), so the text says so */
     evNew('rebrand',`새 구단주가 구단 이름을 바꾸고 싶어 합니다`,`새 구단주 ${own}: "새 출발을 알리고 싶습니다. 연고와 기록은 그대로 두고 이름만 바꾸면 어떻겠습니까?"`,[{l:`${t.city} ${a}`,fx:when+'. 구단주 신뢰 조금 상승'},{l:`${t.city} ${b}`,fx:when+'. 구단주 신뢰 조금 상승'},{l:'지금 이름 유지',fx:'팬 여론 +3(팬들이 반김) · 구단주 신뢰 -4'}],{def:2,exp:14,data:{tid,a,b},from:'구단주'}); return; }
   const C=ciCityPool(); const small=(t.market||1)<=1&&t.region!=='수도권'&&!t.indie;
   if(small&&C.length&&R()<.12){ const c=pick(C); ciSched(tid,{city:c.city,nick:R()<.6&&N.length?pick(N):null},'새 운영 주체의 연고 이전'); return; }
@@ -78,9 +81,16 @@ function ciRelocStad(tid,from,city,y,d,fix){ const t=team(tid), S=stadOf(tid); d
   if(L.length)try{ const msg=`연고 이전으로 ${oldN} 사업 정리: ${L.join(' · ')}`; if(tid===ME())mail('운영팀','연고 이전: 옛 구장 사업 정리',msg,{kind:'구장'}); else wire('구장',`${tfull(t)}, ${msg}`,{tid}); }catch(e){}
   return L; }
 /* 불러오기(migrateDraft): 결산이 끝났는데 남은 이름 변경 적용, 이름 이력 시작일(d0) 채우기(연대기의 이름 변경 날짜), 옛 구장 속성을 그대로 들고 간 연고 이전 구단 수리. 두 번 불러도 같다 */
-function ciMigrate(){ if(!G||!G.teams)return; try{ ciPendApply(); civicMigrate(); for(const t of G.teams)ciDecisionLeave(t.id,true); }catch(e){ console.error(e); }
+function ciMigrate(){ if(!G||!G.teams)return; try{ ciPendApply(); }catch(e){ console.error(e); }
   for(const k in (G.tnames||{})){ const tid=+k, L=G.tnames[k], t=team(tid); if(!t||!Array.isArray(L))continue; let C=null;
     for(let i=1;i<L.length;i++){ const e=L[i]; if(e.d0!=null)continue; if(!C){ C=[]; try{ C=clubChron(tid); }catch(err){} } const transition=tfull(L[i-1])+' → '+tfull(e), match=C.filter(x=>x.k==='rebrand'&&(x.t===transition||String(x.t||'').startsWith(transition+' · '))), c=match.length===1?match[0]:L.filter(x=>x.y0===e.y0).length===1?C.find(x=>x.k==='rebrand'&&x.source==='rebrand:'+tid+':'+e.y0):null; if(c&&Number.isFinite(c.d))e.d0=c.d; }
     let i=L.length-1; while(i>0&&L[i].city===L[i-1].city)i--; const S=t.stad; if(i<1||!S||L[i].city!==t.city)continue; const city=CI_CITY.find(c=>c.city===t.city); if(city){ t.mkt0=city.market; t.market=typeof popMkt==='function'?popMkt(t):city.market; t.region=city.region; } if(S.reloc){ if(S.reloc.to===t.city&&Number.isFinite(S.reloc.d)){ const old=((S.names||[]).find(x=>x.until===S.reloc.d)||{}).n||S.reloc.from+' 야구장'; stadAttBegin(tid,old,S.reloc.d,true); } continue; } /* 이전 뒤 별칭만 바꾼 경우에도 마지막 도시 변경을 찾는다 */
     const d=L[i].d0??dnum(L[i].y0-1,11,1); if(ciLaterStad(S,t.city,L[i].y0,d)){ if(typeof ciCityRelocate==='function')ciCityRelocate(tid,L[i-1].city,t.city,d,true); S.reloc={y:L[i].y0,d,from:L[i-1].city,to:t.city,fix:1}; continue; } /* 이전한 뒤 새 구장을 지었으면 그 구장 그대로 */
-    ciRelocStad(tid,L[i-1].city,t.city,L[i].y0,d,true); } }
+    ciRelocStad(tid,L[i-1].city,t.city,L[i].y0,d,true); }
+  /* QC 12-18 #2: grant cities are derived only after name-history dates (d0) and relocation records are restored */
+  try{ civicMigrate(); ciGrantCityFix(); for(const t of G.teams)ciDecisionLeave(t.id,true); }catch(e){ console.error(e); } }
+/* QC 12-18 #2 old saves: a grant city stored before the dates were restored can name the later city. When every city change has a known date
+   (none on the contract day itself), the dated lookup is certain and wins. Idempotent, no RNG */
+function ciGrantCityFix(){ for(const t of G.teams||[]){ const H=(G.tnames&&G.tnames[t.id])||[]; if(H.length<2||!(t.cityOb||[]).length)continue; const D=[]; let sure=true;
+  for(let i=1;i<H.length;i++){ if(H[i].city===H[i-1].city)continue; if(!Number.isFinite(H[i].d0)){ sure=false; break; } D.push(H[i].d0); } if(!sure||!D.length)continue;
+  for(const o of t.cityOb){ if(!o.city||!Number.isFinite(o.d)||D.includes(o.d))continue; const c=c476CityAt(t,o.d,o.y0); if(c&&c!==o.city)o.city=c; } } }

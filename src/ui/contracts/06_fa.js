@@ -6,14 +6,14 @@ function faFinalControls(p){
   const showLL=ll&&(ll.tid==null||ll.tid===G.user)&&G.day<=ll.until;
   if(!f&&!showLL)return '';
   const why=showLL?agLastLookBlock(p.id):'';
-  const match=showLL?`<button class="btn primary" data-a="faLL" data-v="${p.id}" ${why?'disabled':''}>라스트 룩 맞추기 (${ll.years}년 연 ${money(ll.annual)})</button>`:'';
+  const match=showLL?`<button class="btn primary" data-a="faLL" data-v="${faLLValue(p.id)}" ${why?'disabled':''}>라스트 룩 맞추기 (${ll.years}년 연 ${money(ll.annual)})</button>`:'';
   const lastLook=showLL?`${why?`<p class="small bad keep" role="status">${esc(why)}</p>`:''}<div class="row">${match}</div>`:'';
   if(!f){
     if(why||ll.tid!==G.user)return lastLook;
     return `<div class="note keep fa-final-decision" role="status">
       <b>라스트 룩 · ${dsh(ll.until)}까지 답변 필요</b>
       <p class="small keep">조건을 맞춰 결재하면 바로 계약합니다. 거절하면 영입을 포기합니다.</p>
-      <div class="talk">${match}<button class="btn small" data-a="faLLDrop" data-v="${p.id}">마지막 제안 거절</button></div>
+      <div class="talk">${match}<button class="btn small" data-a="faLLDrop" data-v="${faLLValue(p.id)}">마지막 제안 거절</button></div>
     </div>`;
   }
   const turn=f.q.turn||0,offer=G.fa.offers?.[p.id];
@@ -87,7 +87,7 @@ function faRoom(p){ const ag=agNeg(p); const n=G.fa.neg&&G.fa.neg[p.id]; const e
       return `<div class="faap"><span class="eyebrow">${esc(p.name)}이(가) 보는 우리 구단</span>${A.parts.map(([l,v])=>`<span class="pill ${v>0?'good':v<0?'bad':''}">${esc(l)} ${v?`${effWord(v,.1,.04)} ${v>0?'유리':'불리'}`:'보통'}</span>`).join('')}<span class="small ${d>=0?'good':'bad'}">같은 돈이면 다른 구단보다 ${d?`${effWord(d,10,4)} ${d>0?'유리':'불리'}`:'비슷'}</span></div>`; })()}
     <div class="note ${mk&&mk.ll?'warn':''}">${mkTxt}${need?` <span class="small muted">· ${agTier(p)==='star'?'대어':'준척'} FA는 시장을 돌아본 뒤 결정</span>`:''}</div>
     ${ai.length&&!(mk&&mk.done)&&G.day>=G.fa.openDay?faRivalHtml(p,true):''}
-    ${G.fa.pitch&&G.fa.pitch[p.id]&&G.day<=G.fa.pitch[p.id].until?`<div class="row"><button class="btn primary" data-a="agPitchOk" data-v="${p.id}">우선 제안 수락 (${G.fa.pitch[p.id].years}년 연 ${money(G.fa.pitch[p.id].annual)})</button></div>`:''}
+    ${G.fa.pitch&&G.fa.pitch[p.id]&&G.day<=G.fa.pitch[p.id].until?(()=>{const why=agPitchBlock(p.id);return why?`<p class="small bad keep" role="status">${esc(why)}</p>`:`<div class="row"><button class="btn primary" data-a="agPitchOk" data-v="${p.id}">우선 제안 수락 (${G.fa.pitch[p.id].years}년 연 ${money(G.fa.pitch[p.id].annual)})</button></div>`;})():''}
     ${p.faFrom!==G.user&&sntOk(p)&&G.day-G.fa.openDay>=SNT_DAY?(()=>{ const why=sntUserWhy(p); if(why)return `<div class="note small fa-snt"><b>사인 앤 트레이드</b> · ${esc(why)}</div>`; const k=sntUserTerms(p); return `<div class="note small fa-snt">${esc(tshort(p.faFrom))}이(가) ${k.years}년 연 ${money(k.annual)}에 계약해 넘김 · 우리는 현금 ${money(k.ret)}, FA 보상 없음</div><div class="row"><button class="btn" data-a="sntReq" data-v="${p.id}">사인 앤 트레이드 제안</button></div>`; })():''}
     ${(()=>{ if(UI.faMsg&&UI.faMsg.d==null)UI.faMsg.d=G.day; return UI.faMsg&&UI.faMsg.id===p.id&&UI.faMsg.d===G.day?`<div class="note">${esc(UI.faMsg.t)}</div>`:''; })()}
     ${finFaLine(p,b)}

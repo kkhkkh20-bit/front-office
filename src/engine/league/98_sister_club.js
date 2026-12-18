@@ -100,12 +100,13 @@ function sisFlRefund(F,n){ const c=SIS_FL[OCL_BY[F.cid].c].c, paid=F.paid??F.ids
   if(F.tid===G.user&&!G.unemp&&(F.ep==null||F.ep===(G.spEp||0))){ G.spend=G.spend||{}; if(F.fy==null||F.fy===fyNow())G.spend.dev=Math.max(0,(G.spend.dev||0)-amount); else ledgerMe('devRef',amount); }
   else if(team(F.tid))ledger(F.tid,'dev',-amount,{me:false,ho:[[['교육리그 참가비 환급',amount]],[]]}); return amount; }
 const sisFlElig=p=>sisFlCan(p,G.user);
-function sisFlCan(p,tid){ return !!p&&p.team===tid&&!p.foreign&&p.age<=25&&!p.hold&&!(p.joinY>G.year)&&!(p.injOut>0)&&!isAway(p)&&!ovsAbroad(p); }
-function sisFlToggle(cid,pid){ const c=OCL_BY[cid]; if(!c||sisPtn(cid)!==G.user)return '자매구단에만 보낼 수 있습니다.'; if(!fallOpen())return '교육리그 신청은 9월 1일~10월 10일입니다.'; let F=sisFlOf(G.user);
+function sisFlMilBlock(p,y=G.year){ const m=milPeriod(p); return m&&m.from<dnum(y,11,15)&&m.until>dnum(y,10,11)?m:null; }
+function sisFlCan(p,tid){ return !!p&&p.team===tid&&!p.foreign&&p.age<=25&&!p.hold&&!(p.joinY>G.year)&&!(p.injOut>0)&&!isAway(p)&&!ovsAbroad(p)&&!sisFlMilBlock(p); }
+function sisFlToggle(cid,pid){ if(G.unemp)return '구단을 맡고 있을 때 교육리그를 신청할 수 있습니다.'; const c=OCL_BY[cid]; if(!c||sisPtn(cid)!==G.user)return '자매구단에만 보낼 수 있습니다.'; if(!fallOpen())return '교육리그 신청은 9월 1일~10월 10일입니다.'; let F=sisFlOf(G.user);
   if(F&&F.y===G.year&&F.cid!==cid&&F.ids.length)return `올해는 이미 ${OCL_BY[F.cid].n} 교육리그에 신청했습니다.`;
-  if(!F||F.y!==G.year||F.cid!==cid)F=sisFlStore({y:G.year,cid,tid:G.user,ids:[],names:{},go:false,paid:0,fy:fyNow(),ep:G.spEp||0}); if(F.go)return '이미 출국한 파견은 취소할 수 없습니다.'; const i=F.ids.indexOf(pid), cost=SIS_FL[c.c].c;
+  if(!F||F.y!==G.year||F.cid!==cid)F={y:G.year,cid,tid:G.user,ids:[],names:{},go:false,paid:0,fy:fyNow(),ep:G.spEp||0}; if(F.go)return '이미 출국한 파견은 취소할 수 없습니다.'; const i=F.ids.indexOf(pid), cost=SIS_FL[c.c].c;
   if(i>=0){ sisFlRefund(F,cost); F.ids.splice(i,1); sisFlStore(F); return ''; }
-  const p=G.players[pid]; if(!sisFlElig(p))return '보낼 수 없는 선수입니다(25세 이하 국내 선수, 부상·복무·미계약·해외 파견 제외).'; if(F.ids.length>=4)return '최대 4명까지 보낼 수 있습니다.';
+  const p=G.players[pid], conflict=p?.team===G.user&&sisFlMilBlock(p); if(conflict)return `입대일 ${dmdY(conflict.from)}이 교육리그 기간과 겹칩니다.`; if(!sisFlElig(p))return '보낼 수 없는 선수입니다(25세 이하 국내 선수, 부상·복무·미계약·해외 파견 제외).'; if(F.ids.length>=4)return '최대 4명까지 보낼 수 있습니다.'; const funds=opsFunds(G.user); if(funds<cost)return `운영비가 부족합니다(${money(funds)} / 참가비 ${money(cost)}).`;
   F.paid=(F.paid??F.ids.length*cost)+cost; F.ids.push(pid); (F.names=F.names||{})[pid]=p.name; sisFlStore(F); ledgerMe('dev',cost); return ''; }
 function sisFlDepart(F){ if(!F||F.y!==G.year||F.go)return; const ids=F.ids.filter(id=>sisFlCan(G.players[id],F.tid)), lost=F.ids.length-ids.length; if(lost)sisFlRefund(F,lost*SIS_FL[OCL_BY[F.cid].c].c); F.ids=ids;
   if(!ids.length){sisFlDrop(F);return;} F.go=true; F.from=dnum(F.y,10,11); F.until=dnum(F.y,11,15); for(const id of ids)G.players[id].sisFlAway={from:F.from,until:F.until,tid:F.tid,cid:F.cid}; sisFlStore(F); }
@@ -123,18 +124,18 @@ function sisFlGrow(p,c,DY){ const b=(55-c.f2)/5 /* 상대 2군이 강할수록 �
     let hot=''; if(R()<.1*fr){ const k=pick(ks); p.r[k]=clamp(p.r[k]+rnd(2,4),20,80); hot=` · ${OVS_TOOLN[k]}이(가) 눈에 띄게 좋아짐`; } roundR(p); growYearCap(p,gr0); /* 한 해 육성 상한 */ p.mor=clamp((p.mor??60)+2,0,100); return line+hot; }
 /* 12-18 교육리그 QC #4: a dispatched player whose club changes (trade, release, waiver, ...) comes home early. He keeps the growth of the
    days he really played (hashed RNG: the main stream is untouched) and is no longer away for anyone. User and AI clubs alike. */
-function sisFlBack(F,id){ const p=G.players[id], c=OCL_BY[F.cid]; F.ids=F.ids.filter(x=>x!==id); if(!p||!c)return null;
+function sisFlBack(F,id,mil=null){ const p=G.players[id], c=OCL_BY[F.cid]; F.ids=F.ids.filter(x=>x!==id); if(!p||!c)return null;
   if(p.sisFlAway&&p.sisFlAway.tid===F.tid&&p.sisFlAway.cid===F.cid)delete p.sisFlAway;
-  const DY=sisFlDays(F,G.day), nm=p.name+'('+posLabel(p)+')', row={id,d:DY.d,line:DY.d>0?`${nm}: ${DY.d}일 · 소속이 바뀌어 조기 귀국 · ${withRng(rngHash('sisFlBack',F.y,F.tid,F.cid,id,G.day),()=>sisFlGrow(p,c,DY))}`:`${nm}: 소속이 바뀌어 합류하지 못함`};
+  const DY=sisFlDays(F,Math.min(G.day,mil?.from??G.day)), nm=p.name+'('+posLabel(p)+')', cause=mil?'입대로':'소속이 바뀌어', row={id,d:DY.d,line:DY.d>0?`${nm}: ${DY.d}일 · ${cause} 조기 귀국 · ${withRng(rngHash('sisFlBack',F.y,F.tid,F.cid,id,G.day),()=>sisFlGrow(p,c,DY))}`:`${nm}: ${cause} 합류하지 못함`};
   (F.back=F.back||[]).push(row); return row; }
-function sisFlLeft(){ for(const F of sisFlAll()){ if(!F||!F.go||F.y!==G.year||!(F.ids||[]).length)continue; const gone=F.ids.filter(id=>!G.players[id]||G.players[id].team!==F.tid); if(!gone.length)continue; for(const id of gone)sisFlBack(F,id); sisFlStore(F); } }
-function sisFlRun(F=sisFlOf(G.user)){ const S=sisInit(); if(!F||F.y!==G.year||!F.go)return; for(const id of F.ids.slice())if(!G.players[id]||G.players[id].team!==F.tid)sisFlBack(F,id); sisFlDrop(F); for(const id of F.ids){const p=G.players[id];if(p&&p.sisFlAway&&p.sisFlAway.tid===F.tid&&p.sisFlAway.cid===F.cid)delete p.sisFlAway;} const c=OCL_BY[F.cid]; const L=[]; const DY=sisFlDays(F); let played=0; /* DY.d/DY.full: share of the term really played */
+function sisFlLeft(){ for(const F of sisFlAll()){ if(!F||!F.go||F.y!==G.year||!(F.ids||[]).length)continue; const gone=F.ids.filter(id=>!G.players[id]||G.players[id].team!==F.tid||milServing(G.players[id])); if(!gone.length)continue; for(const id of gone){ const p=G.players[id]; sisFlBack(F,id,p?.team===F.tid&&milServing(p)?milPeriod(p):null); } sisFlStore(F); } }
+function sisFlRun(F=sisFlOf(G.user)){ const S=sisInit(); if(!F||F.y!==G.year||!F.go)return; for(const id of F.ids.slice()){ const p=G.players[id], m=sisFlMilBlock(p,F.y); if(!p||p.team!==F.tid||m&&m.from<=G.day)sisFlBack(F,id,p?.team===F.tid?m:null); } sisFlDrop(F); for(const id of F.ids){const p=G.players[id];if(p&&p.sisFlAway&&p.sisFlAway.tid===F.tid&&p.sisFlAway.cid===F.cid)delete p.sisFlAway;} const c=OCL_BY[F.cid]; const L=[]; const DY=sisFlDays(F); let played=0; /* DY.d/DY.full: share of the term really played */
   for(const id of F.ids){ const p=G.players[id]; if(!p||p.team!==F.tid||isAway(p))continue;
     if(!(DY.d>0)){ L.push(`${p.name}(${posLabel(p)}): 포스트시즌 일정으로 합류하지 못함`); continue; }
     const line=sisFlGrow(p,c,DY); played++; L.push(`${p.name}(${posLabel(p)}): ${DY.d<DY.full?`${DY.d}일 · `:''}${line}`); }
   for(const x of F.back||[]){ L.push(x.line); if(x.d>0)played++; } /* early returns (QC #4) */
   /* 12-18 교육리그 QC #3: nobody played = only the "could not join" report, no relation gain */
-  if(played)sisAdd(F.tid,F.cid,4); if(F.tid===G.user&&!G.unemp&&L.length)mail('육성팀',`${c.n} 가을 교육리그 결과`,played?`${c.n} 2군·육성군과 ${DY.d<DY.full?`${DY.d}일(포스트시즌을 마치고 늦게 합류)`:'약 5주'} 동안 실전을 치르고 돌아왔습니다.\n\n${L.join('\n')}\n\n상대 2군 전력 ${c.f2} · 시설 ${c.fac}. 시설이 좋을수록 성장 폭이 큽니다. 관계 개선.`:`포스트시즌 일정으로 ${c.n} 교육리그에 합류하지 못했습니다. 실전 기록과 성장은 없습니다.\n\n${L.join('\n')}`,{kind:'연수'}); return L; }
+  if(played)sisAdd(F.tid,F.cid,4); if(F.tid===G.user&&!G.unemp&&L.length)mail('육성팀',`${c.n} 가을 교육리그 결과`,played?`${c.n} 2군·육성군과 ${DY.d<DY.full?`${DY.d}일(포스트시즌을 마치고 늦게 합류)`:'약 5주'} 동안 실전을 치르고 돌아왔습니다.\n\n${L.join('\n')}\n\n상대 2군 전력 ${c.f2} · 시설 ${c.fac}. 시설이 좋을수록 성장 폭이 큽니다. 관계 개선.`:`${F.back?.length?c.n+' 교육리그에 실제 참가한 선수가 없습니다.':'포스트시즌 일정으로 '+c.n+' 교육리그에 합류하지 못했습니다.'} 실전 기록과 성장은 없습니다.\n\n${L.join('\n')}`,{kind:'연수'}); return L; }
 /* 코치 교육·해외 연수: 실제 인물·지원 구단·출국일을 고정하고 한 번만 귀국 정산한다. */
 const COACH_STUDY={dom:{l:'국내 지도자 교육',days:14,cost:10,gain:[1,1]},jp:{l:'일본 코치 연수',days:42,cost:40,gain:[1,3]},us:{l:'미국 코치 연수',days:42,cost:60,gain:[1,3]}};
 function coachStudyTickets(){const S=G.sis;return S?[S.ct,...(S.ctq||[])].filter(Boolean):[];}

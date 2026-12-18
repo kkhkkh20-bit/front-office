@@ -217,8 +217,10 @@ function ovcCommit(st,z,changed){
   z.clubs=st.clubs; if(Object.keys(st.ext).length)z.ext=st.ext; else delete z.ext;
   for(const [a,lg,i] of idx){ a.ci=i; a.club=ovlNmOf({rsIntl:z},lg,i); } }
 const ovcColor=v=>/^#?[0-9a-f]{6}$/i.test(v)?('#'+v.replace('#','')).toLowerCase():v;
-function rsWorldClubs(entries,res,z,images){
-  const taken=new Set(), st=ovcStage(z), changed=new Set();
+function rsWorldClubs(entries,res,z,images,live=false){
+  const taken=new Set(), st=ovcStage(z), changed=new Set(), list=[];
+  /* cafe 12-18 (다다고): a live import never blocks a name change on a picture the file lacks; it keeps the current picture */
+  const miss=(line,h,v)=>{ if(!live)return line+' · '+h+' · 그림 파일 ‘'+v+'’을 찾을 수 없습니다. 엑셀과 그림 파일을 zip 하나로 묶어 올려 주세요.'; (res.skip||res.notes||(res.notes=[])).push(line+' · '+h+' · 그림 파일 ‘'+v+'’이 없어 지금 그림을 유지합니다.'); return ''; };
   const logo={...(G.ovLogo&&typeof G.ovLogo==='object'?G.ovLogo:{})}; let logoN=0;
   const parts=[]; // 워드마크·심볼 (owner QC 12-18): blank or a missing column keeps the current picture
   for(const {o,line} of entries){
@@ -239,8 +241,8 @@ function rsWorldClubs(entries,res,z,images){
       if(EXL_IMAGE_OFF.includes(o.로고))cur=null;
       else{
         const src=exlImageGet(o.로고,images);
-        if(!src){res.errors.push(line+' · 로고 · 그림 파일 ‘'+o.로고+'’을 찾을 수 없습니다. 엑셀과 그림 파일을 zip 하나로 묶어 올려 주세요.');continue;}
-        if(src!==cur?.img){ lp.img=src; const small=images?.[exlImageRef(o.로고)+':small']; if(small)lp.imgSmall=small; }
+        if(!src){ const e=miss(line,'로고',o.로고); if(e){res.errors.push(e);continue;} }
+        else if(src!==cur?.img){ lp.img=src; const small=images?.[exlImageRef(o.로고)+':small']; if(small)lp.imgSmall=small; }
       }
     }
     const L=Object.keys(lp).length?logoMerge(cur,lp,{sch:1}):cur;
@@ -248,21 +250,102 @@ function rsWorldClubs(entries,res,z,images){
     const put=[];
     const partBad=LOGO_PARTS.map(([part,h])=>{ const v=o[h]; if(!v)return '';
       const src=EXL_IMAGE_OFF.includes(v)?'':exlImageGet(v,images);
-      if(src==null||src===undefined||src===''&&!EXL_IMAGE_OFF.includes(v))return h+' · 그림 파일 ‘'+v+'’을 찾을 수 없습니다. 엑셀과 그림 파일을 zip 하나로 묶어 올려 주세요.';
+      if(src==null||src===undefined||src===''&&!EXL_IMAGE_OFF.includes(v)){ const e=miss(line,h,v); return e&&e.slice(line.length+3); }
       const e=ovlPartErr(src||null); if(e)return h+' · '+e;
       if(src!==ovlPartOf(G,key,part))put.push([key,part,src]); return ''; }).find(Boolean);
     if(partBad){res.errors.push(line+' · '+partBad);continue;}
     parts.push(...put);
-    if(ovcPut(st,lg,i,patch)){ changed.add(key); res.aliasN=(res.aliasN||0)+1; }
-    if(JSON.stringify(L)!==JSON.stringify(logo[key]||null)){ if(L)logo[key]=L; else delete logo[key]; logoN++; }
+    const what=[], was=ovlNmOf(G,lg,i);
+    if(ovcPut(st,lg,i,patch)){ changed.add(key); res.aliasN=(res.aliasN||0)+1; what.push('이름'); }
+    if(JSON.stringify(L)!==JSON.stringify(logo[key]||null)){ if(L)logo[key]=L; else delete logo[key]; logoN++; what.push('로고'); }
+    if(put.length)what.push(put.map(([,part])=>LOGO_PARTS.find(x=>x[0]===part)[1]).join('·'));
+    if(what.length)list.push([lg,i,was,what]);
   }
   if(changed.size)for(const lg of OVL_LGS)res.errors.push(...ovcDupErr(st,lg));
   if(res.errors.length)return null;
   if(changed.size)ovcCommit(st,z,changed);
   for(const [key,part,src] of parts)ovlPartSet(key,part,src||null);
+  /* preview list (cafe 12-18): 'NPB 1 · 도쿄 ○○ → 새 이름 · 이름, 로고' */
+  res.ovClubs=list.map(([lg,i,was,what])=>{ const now=ovlNmOf({rsIntl:z},lg,i); return (OVL_LBL[lg]||lg)+' '+(i+1)+' · '+was+(now!==was?' → '+now:'')+' · '+what.join(', '); });
   if(logoN+parts.length)res.ovLogoN=logoN+parts.length;
   if(!logoN)return null;
   return logo;
+}
+
+/* 학교 sheet (cafe 12-18 다다고): school display identity only, G.schAlias (학교명) and G.schLogo (logo), keyed by the original name.
+   Never touches school players, areas or relations. One row per AREA school; blank cells keep the current value,
+   the original name in 학교명 reverts the name, 없음 in 로고 reverts the logo. Same checks as edrSchName / edrSchLogo. */
+const RS_SCH_KEYS=['구분','지역','원래 이름','학교명','주색','보조색','바탕색','로고','로고 상징','로고 글자'];
+const rsSchFile=n=>'sch-'+String(n).replace(/[^\p{L}\p{N}_-]/gu,'_');
+function rsSchoolBook(g,empty=false){
+  const A=g?.schAlias&&typeof g.schAlias==='object'?g.schAlias:{}, B=g?.schLogo&&typeof g.schLogo==='object'?g.schLogo:{};
+  if(!empty&&!Object.keys(A).length&&!Object.keys(B).length)return {};
+  const rows=[RS_SCH_KEYS.slice()];
+  for(const a of AREA)for(const [c,list] of [['고교',a.hs],['대학',a.un]])for(const n of list){
+    const L=Object.hasOwn(B,n)&&B[n]||{};
+    rows.push([c,a.k,n,Object.hasOwn(A,n)?A[n]:'',L.c1||'',L.c2||'',L.c3||'',g?exlImageName('sch:'+n,g):'',L.emb||'',L.code||'']);
+  }
+  return {학교:rows};
+}
+function rsSchoolGuide(){
+  return [
+    ['학교','학교명','화면에 보이는 이름만 바뀝니다. 원래 이름 칸은 그대로 두세요. 2~12자이고 다른 학교 이름과 겹칠 수 없습니다. 빈칸은 지금 이름 그대로, 원래 이름을 적으면 원래 이름으로 돌아갑니다. 선수 출신교·1차 지명 권역·학교 인맥은 원래 학교 그대로입니다.'],
+    ['학교','로고·색','로고 그림 파일 이름(예: sch-덕수고.png), 로고 상징('+LOGO_EMB.join('·')+'), 로고 글자(3자), 주색·보조색·바탕색(#RRGGBB)을 적습니다. 빈칸은 지금 값 그대로, 로고에 없음을 적으면 기본 배지로 돌아갑니다.']
+  ];
+}
+function rsSchoolApply(sheets,res,images,live=false){
+  const sheet=sheets?.학교; if(!Array.isArray(sheet)||sheet.length<2)return 0;
+  if(sheet.length>301||!Array.isArray(sheet[0])){res.errors.push('학교 시트의 제목 행과 행 수를 확인해 주세요. 최대 300행입니다.');return 0;}
+  const h=sheet[0].map(exlText), ix=RS_SCH_KEYS.map(k=>[k,h.indexOf(k)]), err0=res.errors.length;
+  const all=schAllNames(), A={...(G.schAlias&&typeof G.schAlias==='object'?G.schAlias:{})}, B={...(G.schLogo&&typeof G.schLogo==='object'?G.schLogo:{})};
+  const seen=new Set(), changed=new Map(), fail=(line,m)=>res.errors.push(line+' · '+m);
+  for(let r=1;r<sheet.length;r++){
+    const row=sheet[r]; if(!Array.isArray(row))continue;
+    const o=Object.fromEntries(ix.map(([k,j])=>[k,j<0?'':exlText(row[j])])), line='학교 '+(r+1)+'행', n=o['원래 이름'];
+    if(!RS_SCH_KEYS.slice(3).some(k=>o[k]))continue;
+    if(!n||!all.has(n)){fail(line,'원래 이름 칸의 학교를 찾을 수 없습니다. 원래 이름은 고치지 마세요.');continue;}
+    if(seen.has(n)){fail(line,n+' · 같은 학교가 두 번 있습니다.');continue;}
+    seen.add(n);
+    const what=[], was=Object.hasOwn(A,n)?A[n]:n;
+    if(o.학교명){
+      const nm=cosmNameClean(o.학교명);
+      if(nm===n){ if(Object.hasOwn(A,n)){ delete A[n]; what.push('이름'); } }
+      else if(nm!==was){
+        const e=[...nm].length<2?'학교 이름은 2~12자입니다.':cosmNameErr(nm).replace(/^이름/,'학교 이름');
+        if(e){fail(line,n+' · '+e);continue;}
+        A[n]=nm; what.push('이름');
+      }
+    }
+    const lp={}; for(const [f,hd] of RS_OVC_LOGO)if(o[hd])lp[f]=f[0]==='c'&&f!=='code'?ovcColor(o[hd]):o[hd];
+    let cur=Object.hasOwn(B,n)?B[n]:null;
+    if(o.로고){
+      if(EXL_IMAGE_OFF.includes(o.로고))cur=null;
+      else{
+        const src=exlImageGet(o.로고,images);
+        if(!src){
+          if(!live){fail(line,n+' · 로고 · 그림 파일 ‘'+o.로고+'’을 찾을 수 없습니다. 엑셀과 그림 파일을 zip 하나로 묶어 올려 주세요.');continue;}
+          (res.skip||res.notes||(res.notes=[])).push(line+' · '+n+' · 로고 그림 파일 ‘'+o.로고+'’이 없어 지금 로고를 유지합니다.');
+        }else if(src!==cur?.img){ lp.img=src; const small=images?.[exlImageRef(o.로고)+':small']; if(small)lp.imgSmall=small; }
+      }
+    }
+    const L=Object.keys(lp).length?logoMerge(cur,lp,{sch:1}):cur;
+    if(typeof L==='string'){fail(line,n+' · '+L);continue;}
+    if(JSON.stringify(L)!==JSON.stringify(Object.hasOwn(B,n)?B[n]:null)){ if(L)B[n]=L; else delete B[n]; what.push('로고'); }
+    if(what.length)changed.set(n,{was,what});
+  }
+  /* the staged names as a whole: no clash with any school name or another new name, no school name inside a new name */
+  const re=schWordRe(all);
+  for(const [n,nm] of Object.entries(A)){
+    if(!changed.has(n))continue;
+    if(all.has(nm)||Object.keys(A).some(k=>k!==n&&A[k]===nm)){fail('학교',n+' → '+nm+' · 다른 학교 이름과 겹칩니다.');continue;}
+    if(re){ re.lastIndex=0; if(re.test(nm))fail('학교',n+' → '+nm+' · 새 이름 안에 학교 이름(원래 이름 포함)이 그대로 들어갈 수 없습니다.'); }
+  }
+  if(res.errors.length>err0||!changed.size)return 0;
+  if(Object.keys(A).length)G.schAlias=A; else delete G.schAlias;
+  if(Object.keys(B).length)G.schLogo=B; else delete G.schLogo;
+  res.schoolN=changed.size;
+  res.schools=[...changed].map(([n,{was,what}])=>{ const now=Object.hasOwn(A,n)?A[n]:n; return n+(was!==n?'('+was+')':'')+(now!==was?' → '+now:'')+' · '+what.join(', '); });
+  return changed.size;
 }
 
 function rsWorldPerson(o,names){
@@ -413,7 +496,7 @@ function rsWorldApply(sheets,names,res,images,live=false){
   const [clubs,players,stats]=Object.keys(RS_INTL_KEYS).map(k=>rsWorldRows(sheets,k,res));
   if(!clubs.length&&!players.length&&!stats.length)return;
   const z=G.rsIntl||{clubs:{},players:[],stats:[]};
-  const logos=rsWorldClubs(clubs,res,z,images);
+  const logos=rsWorldClubs(clubs,res,z,images,live);
   if(res.errors.length)return;
   if(res.aliasN)G.rsIntl=z;
   if(logos){ if(Object.keys(logos).length)G.ovLogo=logos; else delete G.ovLogo; }

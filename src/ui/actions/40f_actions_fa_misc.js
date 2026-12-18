@@ -20,8 +20,8 @@ Object.assign(A,{
   agPitchOk(v){ const r=agPitchOk(+v); note('FA',r); UI.faMsg={id:+v,t:r}; save(); render(); },
   faFinalKeep(v){const [raw,rev]=String(v).split(':'),id=+raw,r=faFinalAnswer(id,'keep',+(rev??0));UI.faMsg={id,t:r};note('FA',r);save();render();},
   faFinalDrop(v){const [raw,rev]=String(v).split(':'),id=+raw,r=faFinalAnswer(id,'drop',+(rev??0));UI.faMsg={id,t:r};note('FA',r);save();render();},
-  faLLDrop(v){const r=faLastLookDrop(+v);UI.faMsg={id:+v,t:r};note('FA',r);save();render();},
-  faLL(v){ const r=agLastLook(+v); note('FA',r); UI.faMsg={id:+v,t:r}; save(); render(); },
+  faLLDrop(v){const s=String(v),id=+(s.split(':')[0]),r=faLastLookDrop(id,s);UI.faMsg={id,t:r};note('FA',r);save();render();},
+  faLL(v){ const s=String(v),id=+(s.split(':')[0]),r=agLastLook(id,s); note('FA',r); UI.faMsg={id,t:r}; save(); render(); },
   faMatch(v){ const id=+v; const o=agMatchOffer(id); UI.faSel=id; if(!o){ UI.faMsg={id,t:'맞출 다른 구단 제안이 없습니다.'}; A.go('transfer:fa'); return; } const r=faNegotiate(id,o); UI.faMsg={id,t:r.msg}; save(); A.go('transfer:fa'); },
   faOpen(v){ UI.faSel=+v; UI.offer=null; A.go('transfer:fa'); },
   faInt(v){ const id=+v, t=faRzInt(id); UI.faSel=id; UI.faMsg={id,t}; save(); A.go('transfer:fa'); },
@@ -33,7 +33,7 @@ Object.assign(A,{
   myRos(){ UI.myRos=true; renderSheet(); },
   csort(v){ UI.csort=v; render(); },
   protTog(v){ const [cid,pid]=String(v).split(':'); const c=(G.comp||[]).find(x=>x.id===cid); if(!c)return; const L=protOf(c), i=L.indexOf(+pid); if(i>=0)L.splice(i,1); else L.push(+pid); render(); }, /* 명단은 카드별(검수 11-09r) */
-  protAuto(v){ const [cid,k]=String(v).split(':'); const c=(G.comp||[]).find(x=>x.id===cid); if(!c)return; protOf(c); UI.prot[c.id]=k==='ovr'?protByOvr(c):aiProtect(G.user,COMP[c.grade].prot); render(); },
+  protAuto(v){ const [cid,k]=String(v).split(':'); const c=(G.comp||[]).find(x=>x.id===cid); if(!c)return; protOf(c); UI.prot[c.id]=k==='ovr'?protByOvr(c):aiProtect(G.user,COMP[c.grade].prot,compWinter(c)); render(); },
   protSubmit(v){ if(G.unemp){ toast('지금은 맡은 구단이 없습니다.'); return; } const c=(G.comp||[]).find(x=>x.id===v); if(!c)return; const g=COMP[c.grade]; const ids=protOf(c); if(ids.length>g.prot)return; const r=compSubmit(v,ids); if(c.stage==='protect'){ toast(r); render(); return; } /* 제출이 안 됐으면 완료 도장 대신 안내만(검수 11-08) */ delete UI.prot[c.id]; UI.stamp={title:'보호명단 제출',msg:r}; save(); render(); },
   cpOpt(v){ const [k,x]=String(v).split(':'); UI['cp'+k]=x; render(); },
   cpPos(v){ UI.cpPos=v||'all'; render(); }, /* 구단 프로필 선수단 포지션 칩 */

@@ -149,16 +149,16 @@ function hs4Finish(d,tryout){
     const source=G.players[e.id]?.amDep??e.id;
     amCopySchoolPhoto(source,id);
     const entry={...e,id,s:school.n,a:school.area,c:1,gy:y+HS4_COL_YEARS,hs4School:e.s,hs4Grad:y,r:{...e.r},y:[],gp:[],spl:1};
-    if(plan.varsity){
-      if(typeof e.id==='string'){
-        const original=amDepE(e.id,y);
-        if(original){
-          entry.hsY=original.y.map(r=>amRowObj(original,r));
-          entry.amObs={...original.amObs};
-          if(original.amFrom)entry.amFrom={...original.amFrom};
-        }
-        amFollowPromote(e.id,id);
+    if(typeof e.id==='string'&&(plan.varsity||!WORLD_BUILD&&!WORLD_WINTER)){
+      const original=amDepE(e.id,y);
+      if(original){
+        entry.hsY=original.y.map(r=>amRowObj(original,r));
+        entry.amObs={...original.amObs};
+        if(original.amFrom)entry.amFrom={...original.amFrom};
       }
+    }
+    if(plan.varsity){
+      if(typeof e.id==='string')amFollowPromote(e.id,id);
       U[id]=entry;
       amInviteAdmission(e,entry);
     }

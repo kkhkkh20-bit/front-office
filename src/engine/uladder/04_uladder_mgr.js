@@ -33,7 +33,7 @@ function ulMgPeek(L,stop){ const u=ulMgUnit(L); if(!u||!ulMgDirect(L,u.key))retu
   try{ const res=ulRng(L,u.rk,()=>cupMatch(A.e,B.e,Object.assign({},u.opts,{mgr:mo}))); if(!res.ok)throw new Error('경기 실패'); ulMgLogs(L,u.key).fin=1; return {done:1,key:u.key,side:u.side,names:[A.name,B.name],games:res.games.map(g=>[g.sa,g.sb,g.inn||9,g.walk?1:0])}; }
   catch(e){ if(!e||!e.mgPause)throw e; mgReset(); return {pause:e.snap,key:u.key,side:u.side,gi:e.gi,i:e.i,games:e.games||[],best:u.best,plan:ulMgPlan(L,u.key).slice(),names:[A.name,B.name]}; } }
 /* 멈춘 곳(gi, i)에 결정을 넣는다(null = 감독에게 맡김) */
-function ulMgAct(L,key,gi,i,d){ const g=L&&L.mgl&&L.mgl[key]; if(!g||!g[gi])return false; mgLogPut(g[gi],i,d); return true; }
+function ulMgAct(L,key,gi,i,d){ const g=L&&L.mgl&&L.mgl[key]; if(!g||!g[gi])return false; delete g.actual; mgLogPut(g[gi],i,d); return true; }
 /* 연전을 마친 뒤 남길 기록(재실행 꾸러미): 덱 해시·선발 순번·결정 기록·점수. 기록은 경기마다 수십 칸 */
 function ulMgPack(L,key,mo,res){ const u0=key[0]==='P'?'P':'L', g={}; for(const i in mo.g){ const x=mo.g[i]; g[i]={d:x.d,at:x.at|0,r:x.r||null}; }
   return {v:UL_MG_V,k:key,kind:u0,side:mo.side,h:[res.a.h,res.b.h],ri:mo.ri,inj:mo.inj,g,sc:res.games.map(x=>[x.sa,x.sb])}; }
@@ -63,7 +63,7 @@ function ulMgCast(L,gi){ const asks=[]; let cap=null;
   if(!r||!r.res.ok||!cap)return null; const x=ulMgLogs(L,r.u.key)[gi]||{}; return {key:r.u.key,gi,side:r.u.side,best:r.u.best,names:r.names,asks,cap,at:x.at|0,games:r.res.games.map(g=>[g.sa,g.sb])}; }
 function ulMgSnapAt(L,gi,i){ try{ ulMgRun(L,(j,x)=>x.gi===gi&&j===i); }catch(e){ if(!e||!e.mgPause)throw e; mgReset(); return e.gi===gi&&e.i===i?e.snap:null; } return null; }
 /* 지금 볼 경기: 계획에 든 경기 가운데 아직 끝까지 보지 않은 첫 경기(-1: 없음) */
-function ulMgCur(L){ const u=ulMgNeed(L); if(!u)return -1; const P=ulMgPlan(L,u.key), g=ulMgLogs(L,u.key); for(let i=0;i<P.length;i++)if(P[i]&&!(g[i]&&g[i].w))return i; return -1; }
-function ulMgSeen(L,key,gi){ const g=ulMgLogs(L,key), x=g[gi]||(g[gi]={d:{},at:0}); x.w=1; }
+function ulMgCur(L){ const u=ulMgNeed(L); if(!u)return -1; const P=ulMgPlan(L,u.key), g=ulMgLogs(L,u.key), n=Number.isInteger(g.actual)&&g.actual>0?Math.min(P.length,g.actual):P.length; for(let i=0;i<n;i++)if(P[i]&&!(g[i]&&g[i].w))return i; return -1; }
+function ulMgSeen(L,key,gi,actual){ const g=ulMgLogs(L,key), x=g[gi]||(g[gi]={d:{},at:0}); x.w=1; if(Number.isInteger(actual)&&gi+1===actual)g.actual=actual; }
 /* 다음 연전 전체를 중계로 보기(켬)·끄기. 이미 시작한 경기는 그대로 */
 function ulMgWatch(L,on){ const n=ulMgNext(L); if(!n)return '지금 고를 수 있는 연전이 없습니다.'; let m=''; for(let i=0;i<n.best;i++){ if(!on&&(ulMgStarted(L,n.key,i)||(L.mgl&&L.mgl[n.key]&&L.mgl[n.key][i]&&L.mgl[n.key][i].w)))continue; const e=ulMgSetPlan(L,n.key,i,on); if(e&&!m)m=e; } return ulMgDirect(L,n.key)===!!on?'':m; }

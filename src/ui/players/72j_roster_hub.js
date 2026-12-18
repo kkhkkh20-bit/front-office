@@ -40,6 +40,13 @@ async function hubReq(method,path,o){ o=o||{};
 async function hubSignIn(){ try{ if(ulNet().signedIn())return true; return await clPlayer(); }catch(e){ return false; } }
 const hubMB=b=>(b/1048576).toFixed(b<10485760?1:0)+'MB';
 const hubDay=t=>{ const d=new Date(t); return d.getFullYear()+'.'+(d.getMonth()+1)+'.'+d.getDate(); };
+/* 내 로스터 copies that share a title (cafe 12-18 다다고): the save time and the newest copy are shown so the right one is picked */
+function rsLibWhen(r,rows){
+  const same=(rows||[]).filter(x=>x.title===r.title&&x.y===r.y);
+  if(same.length<2)return hubDay(r.added);
+  const d=new Date(r.added), hm=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+  return hubDay(r.added)+' '+hm+(same.every(x=>x.added<=r.added)?' · 최신':'');
+}
 const hubTag=k=>(HUB_TAGS.find(x=>x[0]===k)||['',''])[1];
 const hubLocalKey=it=>'hub-'+it.id+(it.revision?'-'+it.revision:'');
 const hubMineIds=()=>new Set((hubSt().mine||[]).map(x=>x.id));

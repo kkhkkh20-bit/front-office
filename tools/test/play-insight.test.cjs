@@ -3,7 +3,7 @@
 const test = require('node:test'), assert = require('node:assert/strict'), path = require('node:path'), fs = require('node:fs');
 const root = path.resolve(__dirname, '../..');
 const { makeD1, hasSqlite } = require('../lib/d1-shim.cjs');
-const W = import(path.join(root, 'worker/index.js')), V = import(path.join(root, 'worker/v1/index.js')), RL = import(path.join(root, 'worker/v1/ratelimit.js')), IN = import(path.join(root, 'worker/v1/insight.js'));
+const W = import(require('node:url').pathToFileURL(path.join(root, 'worker/index.js')).href), V = import(require('node:url').pathToFileURL(path.join(root, 'worker/v1/index.js')).href), RL = import(require('node:url').pathToFileURL(path.join(root, 'worker/v1/ratelimit.js')).href), IN = import(require('node:url').pathToFileURL(path.join(root, 'worker/v1/insight.js')).href);
 const ORIGIN = 'https://fronttime.example.workers.dev';
 const dbTest = (name, fn) => test(name, { skip: hasSqlite ? false : 'node:sqlite missing (node 22.5+)' }, fn);
 async function setup(extra = {}) {
@@ -16,7 +16,7 @@ const batch = (d, ev, ver = '0.9-1234567') => ({ v: 1, d, ver, ev });
 
 test('schema: migrations/0012_play_insight.sql equals TELE_SQL', async () => {
   const { TELE_SQL, teleStatements } = await IN;
-  assert.equal(TELE_SQL, fs.readFileSync(path.join(root, 'migrations/0012_play_insight.sql'), 'utf8'));
+  assert.equal(TELE_SQL, fs.readFileSync(path.join(root, 'migrations/0012_play_insight.sql'), 'utf8').replace(/\r\n/g, '\n'));
   assert.equal(teleStatements().length, 3);
 });
 dbTest('admin migrate creates the play insight tables; ingest creates them by itself too', async () => {
@@ -70,7 +70,7 @@ dbTest('day folding, 403 without the key, reply without device numbers or IPs (s
 });
 
 /* ---- part 2 (12-18 '프로그램 사용 통계'): worker/v1/insight2.js ---- */
-const I2 = import(path.join(root, 'worker/v1/insight2.js'));
+const I2 = import(require('node:url').pathToFileURL(path.join(root, 'worker/v1/insight2.js')).href);
 test('part 2 fold: whitelisted kinds only, masks clamped, bad profile/week/tab dropped, pr stored on the earlier day', async () => {
   const { fold2, FEATS } = await I2, rows = [], add = (...r) => rows.push(r);
   fold2({ n: 'pd', a: 'zzzzzz', b: '1.0.a.1.1.norm.base.day.0' }, add); assert.equal(rows[0][1], (parseInt('zzzzzz', 36) & ((1 << FEATS.length) - 1)).toString(36));
@@ -107,4 +107,55 @@ dbTest('part 2 shared probe: cohort, grouping, export fields = schema doc, no de
   for (const t of Object.keys(s.cols)) assert.deepEqual(r.doc.tables[t], s.cols[t], t);
   for (const x of [r.UID, r.IP]) assert.ok(!s.json.text.includes(x) && !s.zip.text.includes(x) && !s.rawAll.includes(x), x);
   assert.equal(r.client.off.sent, 0);
+});
+
+/* ---- part 3 (12-18 first-visit source, device environment, UTM, insights): worker/v1/insight3.js ---- */
+const I3 = import(require('node:url').pathToFileURL(path.join(root, 'worker/v1/insight3.js')).href);
+test('part 3 judge: sample >= 30 and two-proportion z, small samples only as small lines', async () => {
+  const { judge, z2, MIN_N, Z_SIG } = await I3;
+  assert.equal(MIN_N, 30); assert.equal(Z_SIG, 2.58);
+  assert.equal(judge(25, 60, 7, 50).v, 'sig'); assert.ok(Math.abs(z2(25, 60, 7, 50) - 3.18) < 0.01);
+  assert.equal(judge(5, 6, 38, 118).v, 'small'); assert.equal(judge(30, 60, 28, 60).v, ''); assert.equal(judge(31, 100, 25, 100).v, '', 'z below 2.58');
+  assert.equal(judge(90, 100, 84, 100).v, '', 'ratio below 1.25'); assert.equal(judge(2, 3, 0, 3).v, '', 'under 5 never shown');
+  assert.equal(judge(29, 29, 5, 29).v, 'small', 'n 29 is still small');
+});
+test('part 3 fold: fixed segment lists, UTM allowlist/length, host without path, unknown kinds dropped', async () => {
+  const { fold3, segOf, utmOf, hostOf } = await I3, rows = [], add = (...r) => rows.push(r), g = 'cafe.mobile.android.chrome.400_767.0.18_23.mon';
+  assert.equal(segOf(g), g); assert.equal(segOf('cafe.mobile.android.chrome.400_767.0.18_23.xyz'), ''); assert.equal(segOf('cafe.mobile'), '');
+  assert.equal(utmOf('naver_cafe|notice|notice-1218'), 'naver_cafe|notice|notice-1218'); assert.equal(utmOf('EVIL|<x>|Spring Sale'), 'etc|etc|etc');
+  assert.equal(utmOf('youtube|video|' + 'z'.repeat(30)), 'youtube|video|etc'); assert.equal(utmOf('a|b'), '');
+  assert.equal(hostOf('cafe.naver.com'), 'cafe.naver.com'); assert.equal(hostOf('search.naver.com/search?q=1'), ''); assert.equal(hostOf('x'.repeat(70) + '.com'), '');
+  fold3({ n: 'sg', g, s: 'cafe', r: 0, b: '18_23.mon', h: 'search.naver.com/search?query=secret', u: 'naver_cafe|notice|Bad!' }, add, ['title', 'adv1']);
+  const J = JSON.stringify(rows); assert.ok(!J.includes('secret') && !J.includes('/search'), J);
+  assert.ok(rows.some(r => r[0] === 'sn' && r[2] === g) && rows.some(r => r[0] === 'ut' && r[1] === 'naver_cafe|notice|etc'), J);
+  const n = rows.length; fold3({ n: 'sg', g: 'bad', s: 'evil<b>', r: 0 }, add, []); fold3({ n: 'zz', g }, add, []);
+  assert.deepEqual(rows.slice(n), [['vs', 'etc', 'n.x.x', 1, 0]], 'a broken visit only counts as an etc visit');
+});
+dbTest('part 3 shared probe: sources, UTM cap, insights, export fields = schema doc, 403, no device numbers or IPs', async () => {
+  const r = await require('../lib/play-insight3-1218.cjs').probe(root), s = r.server, c = r.client;
+  assert.ok(!s.err, s.err); assert.ok(!c.err, c.err);
+  assert.equal(c.off.sent, 0); assert.equal(c.off.src, false);
+  assert.equal(c.A.src.u, 'naver_cafe|notice|notice-1218'); assert.equal(c.A.sg[0].h, 'search.naver.com'); assert.equal(c.C.src.u, 'etc|etc|etc');
+  for (const w of [r.SECRET, r.SECRET_PATH, 'query']) assert.ok(!c.A.leak.includes(w) && !c.B.leak.includes(w), w);
+  assert.ok(c.E.src.g.startsWith('daum.mobile.android.kakao.') && c.F.src.g.startsWith('pwa.pc.') && c.G.src.g.startsWith('old.'));
+  assert.equal(s.noKey, 403); assert.equal(s.noKeyExp, 403); assert.equal(s.wrongKey, 403);
+  assert.equal(s.capKeys.length, 41); assert.ok(s.capKeys.includes('etc|etc|etc'));
+  const I = s.view.insights; assert.ok(I.some(x => x.kind === 'seg' && x.text.includes('7일 복귀율 41.7%') && x.n_a === 60 && x.n_b === 50));
+  assert.ok(I.some(x => x.kind === 'stop') && I.some(x => x.kind === 'ver' && x.level === 'alert') && I.some(x => x.kind === 'spike'));
+  assert.ok(I.filter(x => x.small).length <= 3 && I.filter(x => !x.small && x.kind === 'seg').every(x => x.n_a >= 30 && x.n_b >= 30));
+  for (const t of Object.keys(s.cols)) assert.deepEqual(r.doc.tables[t], s.cols[t], t);
+  for (const x of [r.UID, r.IP, 'uG0n1xx']) assert.ok(!s.view.text.includes(x) && !s.json.text.includes(x) && !s.rawAll.includes(x), x);
+  assert.ok(s.toolVals.s.every(v => s.usrc.includes(v)) && s.toolVals.m.every(v => s.umed.includes(v)));
+});
+dbTest('part 3 /stats dashboard: noindex pages, key only in the header, KPI windows, manifest', async () => {
+  const r = await require('../lib/play-insight3-1218.cjs').probe(root), S = r.server.stats;
+  assert.ok(!r.server.err, r.server.err);
+  for (const p of S.paths) { assert.equal(S.pages[p].s, 200, p); assert.match(S.pages[p].robots, /noindex/, p); }
+  assert.equal(S.pages['/stats'].s, 200); assert.equal(S.pages['/stats/nope'].s, 404); assert.equal(S.pages.post, 405);
+  assert.match(S.pages['/stats/'].body, /<meta name="robots" content="noindex/);
+  const js = S.pages['/stats/app.js'].body; assert.ok(!/[?&](key|token|k)=/.test(js) && js.includes("Authorization:'Bearer '+S.key"));
+  for (const x of [r.UID, r.IP, 's3cret']) assert.ok(!Object.values(S.pages).some(v => String(v.body || '').includes(x)), x);
+  assert.ok(!S.client.includes('`') && !S.client.includes('$' + '{'));
+  assert.deepEqual(S.kpi.map(w => w.win), ['today', 'd7', 'd30']); assert.equal(S.kpi[1].cur.new_devices, 125); assert.equal(S.kpi[1].prev.device_days, 20);
+  assert.equal(S.manifest.start_url, '/stats/'); assert.ok(S.site && S.ui);
 });

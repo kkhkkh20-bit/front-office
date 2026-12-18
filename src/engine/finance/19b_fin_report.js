@@ -94,9 +94,15 @@ function loanTake(tid,src,amt,yrs,o){ const t=team(tid); amt=Math.round(+amt||0)
   if(tid===G.user&&!G.unemp){ try{ chron('finance',`${src==='parent'?'모기업 차입':'은행 대출'} ${money(amt)} · 연 ${(T.rate*100).toFixed(1)}% · ${yrs}년 분할 상환`,null,tid,{source:'loan:'+l.id}); }catch(e){} }
   else if(!(o&&o.quiet)){ try{ wire('구단',`${tshort(tid)}, ${src==='parent'?'모기업에서':'은행에서'} ${money(amt)} 차입`,{tid}); }catch(e){} }
   return l; }
+/* Protect the same commitments as other cash payments. Only this loan's released fiscal principal can fund its own payoff. */
+function loanRepayCash(tid,l,amt){
+  const t=team(tid),fy=sponSeason(),day=loanSetDay(fy),released=loanDueRow(l,fy,day).rep-loanDueRow({...l,bal:l.bal-amt},fy,day).rep;
+  return Math.max(0,Math.min(t.cash||0,sdCash(tid)-(t.indie?newStadDue(tid):0)+released));
+}
+function loanRepayWhy(tid,l,amt){ const free=loanRepayCash(tid,l,amt); return free<amt?`약정 지출을 남기면 조기 상환에 쓸 현금이 모자랍니다(가용 현금 ${money(free)}).`:''; }
 /* Early repayment (all or part). Interest so far stays on the loan and is charged at the next settlement */
 function loanRepay(tid,id,amt){ const t=team(tid), l=loanList(tid).find(x=>x.id===+id); if(!l)return '대출을 찾지 못했습니다.'; amt=Math.min(l.bal,Math.round(+amt||l.bal));
-  if(amt<=0)return '갚을 금액이 없습니다.'; if((t.cash||0)<amt)return `보유 현금이 모자랍니다(현금 ${money(t.cash||0)}).`;
+  if(amt<=0)return '갚을 금액이 없습니다.'; const why=loanRepayWhy(tid,l,amt); if(why)return why;
   l.accI=Math.round((l.accI||0)+l.bal*l.rate*Math.max(0,G.day-l.from)/365); l.from=G.day; l.bal-=amt; t.cash-=amt; loanRepayB3(tid,l,amt); return l; }
 /* review 12-05 #64 (loan exploit: borrow 10억 and repay it the same day, three times = cash and debt unchanged, 영입 예산 +30억). An early repayment in the fiscal year
    of the loan takes back the 영입 예산 that loan added, up to what is still unspent (money already spent stays spent: no negative budget, no double charge with the
@@ -134,9 +140,9 @@ function aiLoanYear(t){ if(t.id===ME()||WORLD_BUILD||!G.aiTruth)return {take:0,p
 function payFutureRows(tid,includeCap=true,years=5){ const y0=ctSeason(), Y=Array.from({length:years},(_,i)=>y0+i);
   const cap=(p,year)=>includeCap?(capBAt(p,year)||0):0;
   // A national-team call-up is still on the club's payroll.
-  const pool=preSeason(y0)?domPayNext(tid,y0):domPayOf(tid);
+  const pre=preSeason(y0),pool=pre?domPayNext(tid,y0):domPayOf(tid);
   const rows=pool.map(p=>{ const v={}; let guar=0; const left=p.faC?Math.max(1,p.yrs||1):(p.ext?Math.max(1,p.yrs||1):1);
-    for(let i=0;i<left&&i<years;i++){ if(p.faC||p.ext||i===0){ v[Y[i]]=(i===0&&y0>G.year?salNext(p):p.sal)+cap(p,Y[i]); if(p.faC||p.ext)guar+=v[Y[i]]; } }
+    for(let i=0;i<left&&i<years;i++){ if(p.faC||p.ext||i===0){ v[Y[i]]=(i===0&&pre?salNext(p):p.sal)+cap(p,Y[i]); if(p.faC||p.ext)guar+=v[Y[i]]; } }
     const x=p.extNext; if(x){ const st=y0+((p.faC||p.ext)?left:1); for(let i=0;i<(x.years||1);i++){ const yy=st+i; if(yy>Y[years-1])break; v[yy]=x.annual+cap(p,yy); guar+=v[yy]; } }
     const lastY=Math.max(...Object.keys(v).map(Number)); return {p,v,guar,lastY,neg:!(p.faC||p.ext||x)}; });
   return {Y,rows:rows.sort((a,b)=>b.guar-a.guar||b.p.sal-a.p.sal)}; }

@@ -1,5 +1,10 @@
 /* ---------- 스폰서 화면 ---------- */
 /* 계약 조항 펼쳐 보기(사용자 11-06: 세부 조항을 볼 수 없었다). 엔진 정산(49_sponsors.js)과 같은 조건을 그대로 적는다 */
+function sponOfferAutoText(o,offers,blocked,fmt=dsh){
+  if(blocked)return '';
+  const last=Math.max(o.exp,...offers.filter(x=>x.slot===o.slot).map(x=>x.exp));
+  return o.exp<last?' · 자동 계약보다 먼저 만료됩니다. 원하면 기한 내 직접 수락하세요.':` · ${fmt(last)} 종료 뒤 이 자리에 남은 제안 중 자동 계약합니다.`;
+}
 function sponTerms(c,k,y){ const press=G.pr?(G.pr.press<30&&Math.round(G.pr.press)>=30?(Math.floor(G.pr.press*10)/10).toFixed(1):Math.round(G.pr.press)):null, /* 30 바로 밑(29.6 등)을 30으로 반올림해 기준을 넘은 것처럼 보이지 않게(검수 11-06) */ fan=G.pr?(G.pr.fan<25&&Math.round(G.pr.fan)>=25?(Math.floor(G.pr.fan*10)/10).toFixed(1):Math.round(G.pr.fan)):null; const L=[
   ['계약',`${c.y0??'-'}~${c.until}년 · 연 ${money(c.amt)}${c.y0===y&&c.first!=null&&c.first<1?` · 첫해는 남은 기간만큼 ${Math.round(c.first*100)}%`:''}`],
   ['가을야구 보너스',c.ps?`${lg2Split()?'가을야구에 진출하면':'정규시즌 5위 안에 들면'} 그해 +${money(c.ps)}${c.y0===y&&c.psNo?' · 첫해는 가을야구 확정 뒤 계약이라 없음':c.y0===y&&c.bf!=null&&c.bf<1?` · 첫해는 ${Math.round(c.bf*100)}%(${money(Math.round(c.ps*c.bf))})`:''}`:'없음'],
@@ -27,13 +32,14 @@ function sponView(){ sponInit(); const S=G.spon, t=team(G.user); const y=sponSea
   /* 자리별 최고값(커뮤니티 건의 11-11): 같은 자리 제안끼리 연 금액·가을야구·우승 보너스 가장 높은 값을 표시 */
   const best={}; for(const o of offers){ const B=best[o.slot]=best[o.slot]||{amt:0,ps:0,champ:0,n:0}; B.n++; for(const k of ['amt','ps','champ'])B[k]=Math.max(B[k],o[k]||0); }
   const hi=(o,k)=>best[o.slot].n>1&&(o[k]||0)>0&&o[k]===best[o.slot][k]?' best':'';
+  const autoOffers=S.off.filter(x=>x.exp>=G.day&&sponOpen(x.slot)&&!x.clash&&!sponClashSlot(x)&&!sponPartnerBlock(x));
   const card=o=>{ const cur=S.c[o.slot], acceptWhy=sponAcceptWhy(o.id); const tag={bonus:'성과형',safe:'안정형',long:'장기형',std:'표준'}[o.style];
     return `<div class="spo" data-slot="${o.slot}"><div class="row between"><b>${esc(o.co)} <span class="small muted">${esc(o.ind)}</span></b><span class="pill">${tag}</span></div>
       <div class="small">${SD(o.slot).l} · ${(y0=>o.yrs>1?`${y0}~${y0+o.yrs-1}시즌`:`${y0}시즌`)(sponFirstTerms().y0)} 계약${o.renew?' · 재계약 제안':''}${cur&&cur.until>=y?' · <span class="warn">계약 중인 자리</span>':''}</div>
       <div class="spo-n"><span><i>연 금액</i><b class="num${hi(o,'amt')}">${money(o.amt)}</b></span><span><i>기간</i><b>${o.yrs}년</b></span><span><i>가을야구</i><b class="num${hi(o,'ps')}">+${money(o.ps)}</b></span><span><i>우승</i><b class="num${hi(o,'champ')}">+${money(o.champ)}</b></span></div>${(()=>{ const f=sponFirstTerms(); return f.lateSign||f.psLock?`<div class="small muted">첫해 보너스: ${f.psLock?'진출 보너스 없음 · ':''}${f.lateSign?`${Math.round(f.first*100)}%만`:'우승 전액'} ${hiI(`지금 계약하면 첫해 보너스는 ${f.psLock?'가을야구 확정 뒤라 진출 보너스가 없고, ':''}${f.lateSign?`남은 기간 비율 ${Math.round(f.first*100)}%만`:'우승 보너스 전액'} 받습니다.`)}</div>`:''; })()}
       ${o.v2&&typeof sponCoRows==='function'?`<div class="small">${esc(sponCoRows(o.co,o.ind).slice(1).map(r=>r[0]==='본사'?r[1]:r[0]==='이미지 민감도'?'이미지 민감도 '+r[1]:r[0]==='업계 경기'?'업계 '+r[1]:r[1]).join(' · '))}</div>`:''}
       ${o.img?`<div class="small warn">이미지 조항: 언론 논조가 30 밑으로 떨어지면 다음 해 금액 20% 감액${o.v2?' · 사건·연패가 이어지면 조기 해지 가능':''}</div>`:''}${o.v2&&typeof sponClauseL==='function'?sponClauseL(Object.assign({},o,{ps:0,champ:0,img:false,clash:null})).map(l=>`<div class="small">${esc(l)}</div>`).join(''):''}${typeof sponClashWhy==='function'&&sponClashWhy(o)?`<div class="small bad">${esc(sponClashWhy(o))} 자동 계약하지 않습니다.</div>`:''}
-      <div class="small muted">답변 기한 ${o.exp-G.day}일(${dsh(o.exp)}까지)${o.clash||typeof sponClashWhy==='function'&&sponClashWhy(o)?'':' · 답이 없으면 이 자리 최고 제안으로 자동 계약'}</div>
+      <div class="small muted">답변 기한 ${o.exp-G.day}일(${dsh(o.exp)}까지)${sponOfferAutoText(o,autoOffers,!autoOffers.includes(o))}</div>
       <div class="row"><button class="btn primary small" data-a="sponAcc" data-v="${o.id}"${acceptWhy?` disabled title="${esc(acceptWhy)}"`:``}>수락</button>${o.cnt?'':`<button class="btn small" data-a="sponCnt" data-v="${o.id}:0.1">+10% 요청</button><button class="btn small" data-a="sponCnt" data-v="${o.id}:0.2">+20% 요청</button>`}<button class="btn small" data-a="sponRej" data-v="${o.id}">거절</button></div>${acceptWhy?`<p class="muted small">${esc(acceptWhy)}</p>`:''}</div>`; }; /* the disabled reason was only a hover title: invisible on phones (cafe 12-14) */
   /* With no pending offers the summary and the history share the full table width. */
   const past=S.hist.length?csec('지난 계약',`<div class="log">${S.hist.slice().reverse().slice(0,12).map(h=>`<p><span class="ticker">${h.y0===(h.termUntil??h.until)?h.y0:`${h.y0}~${h.termUntil??h.until}`}</span> ${esc(h.co)} · ${SD(h.slot).l} · 연 ${moneyY(h.amt,h.y0)}${!h.cut&&h.paidY!=null&&h.paidY!==h.amt?` · 마지막 해 수령 ${money(h.paidY)}`:''}${h.cut?(h.ns?` · <b>${dsh(h.cut.d)} 시작 전 해지</b>(${esc(h.cut.why||'')}) · 받은 금액 없음`:` · <b>${dsh(h.cut.d)} 해지</b>(${esc(h.cut.why||'')}) · 해지 전 몫 ${money(sponBasePaid(G.user,h,h.until,true))}${(h.cut.psE||h.cut.chE||h.cut.atE)?` · 해지 전 확정 보너스 ${money(sponBonusPaid(G.user,h,h.until,'cut'))}`:''}`):''}</p>`).join('')}</div>`):'';
