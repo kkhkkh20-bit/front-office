@@ -251,6 +251,13 @@ function extCutFit(ft,fl,years,lk){ if(!ft||!fl)return ft; const gap=fl-extCutEq
   if(!L.includes('annual'))return {...ft,annual:Math.ceil((ft.annual+gap)/5)*5}; if(!L.includes('bonus'))return {...ft,bonus:Math.ceil(((ft.bonus||0)+gap*years/CT_BON)/5)*5}; return null; }
 function extMinY(p){ const ag=hasAgent(p)?agentOf(p):null; return ag&&(ag.style==='hard'||ag.size==='big')?(p.age<=29?4:p.age<=32?3:2)-1:0; }
 const extNextDay=p=>p&&p.extNg&&p.extNg.fold!=null&&p.extNg.fold>G.day?p.extNg.fold:null; /* 에이전트가 협상을 접었으면 다시 제안할 수 있는 날(계약 1단계: 한 주 한 번 대신 라운드 한도) */
+/* folding costs the same wherever it happens (offer after the window, daily settle, screen open) */
+function extFoldFx(p,ag){ delete p.extCounter; if(ag){ agRelAdd(ag,-1,`${p.name} 다년계약 협상 지연`); agMemSet(ag,G.user,'fold',p.id); } relNegOut(p,G.user,'fold'); }
+/* 12-18 cafe: settle a user extension talk whose 7-day window passed (ctExpire, same rule as AI bids). Logs the fold reply once. RNG-free */
+function extNgSettle(p){ const S=p&&p.extNg; if(!S||G.unemp||p.team!==G.user)return false; const e=ctExpire(S); if(e==null)return false; const ag=hasAgent(p)?agentOf(p):null; extFoldFx(p,ag);
+  const t=`${ctFoldTxt('days')}${S.fold!=null?` ${dsh(S.fold)}부터 다시 제안해 주십시오.`:''}`; const L=S.log=S.log||[]; L.push({d:Math.min(G.day,e),w:'에이전트',t}); if(L.length>12)L.splice(0,L.length-12);
+  p.extLast={d:Math.min(G.day,e),st:'fold',t,next:S.fold??null}; return true; }
+function extNgDaily(){ if(WORLD_BUILD||G.unemp||G.user==null)return; for(const p of Object.values(G.players))if(p.extNg&&p.extNg.d0!=null)extNgSettle(p); }
 const extNgOf=p=>{ if(p.extNg&&p.extNg.tid!=null&&p.extNg.tid!==p.team){delete p.extNg;delete p.extCounter;} const S=p.extNg||(p.extNg={}); S.tid=p.team;return S; };
 /* 다년계약의 상한 결재(13_roster capOwnerCheck): 계약이 시작하는 시즌 기준, 계약금은 연평균. 시즌 중 연장은 올 시즌 뒤 FA 예정 선수를 뺀 다음 시즌 명단으로 잰다(카페 12-17) */
 function extCapCheck(p,pay,bonus,years){ const now=(G.rolled===G.year&&G.day>=KD(11,1))||period()==='pre'; const s=now?ctSeason():G.year+1; const a=pay+Math.round((bonus||0)/Math.max(1,years||1)); const bids=s===sponSeason()?faOpenBids(G.user):[]; const E=extCapPay(G.user,p.id,a,s,bids); return faCapNote(capOwnerCheck(E.tot,E.before,s,'ext'+p.id),E.X); } /* 12-17: pending FAs who are not re-signed are off next season's books (extCapPay) */
@@ -275,7 +282,7 @@ function offerExtension0(id,annual,years,acc,T,lock){
   if(ec&&years===ec.years&&(same||(acc&&annual>=ec.annual))){ acc=true; delete p.extCounter; annual=Math.max(annual,0); }
   else { acc=false; const g=ctGate(S,RM); /* 유효한 역제안이 아니면 일반 제안으로 본다 */
     if(g==='cool')return {ok:false,st:'locked',msg:`${who}: 지금은 더 이야기하지 않겠습니다. ${dsh(S.fold)}부터 다시 제안해 주십시오.`};
-    if(g){ ctFold(S); delete p.extCounter; if(ag){ agRelAdd(ag,-1,`${p.name} 다년계약 협상 지연`); agMemSet(ag,G.user,'fold',p.id); } relNegOut(p,G.user,'fold'); return {ok:false,st:'fold',msg:`${who}: ${ctFoldTxt(g)} ${dsh(S.fold)}부터 다시 제안해 주십시오.`}; }
+    if(g){ ctFold(S); extFoldFx(p,ag); return {ok:false,st:'fold',msg:`${who}: ${ctFoldTxt(g)} ${dsh(S.fold)}부터 다시 제안해 주십시오.`}; }
     ctStep(S); }
   const d=(c=>c?round5(extDemandAll(p,years)*(1+c)):extDemandAll(p,years))(postCost(p,years,T&&T.pm&&postClauseOk(p,years,T.pm.po)?T.pm.po:0).c); /* 12-17: with the posting-clause premium, as ngtExtDem and extJudge */ /* 화면 '요구 조건'과 같은 값: 시장 평가를 원하는 선수는 그 웃돈까지 요구에 들어 있다(플레이 테스트 11-13: 요구대로 채웠는데 거절) */
   let D=null; if(T){ T={...T,years,role:T.role===0?0:null}; /* 다년계약은 '보장' 약속만(약속 탭, 계약 2단계) */ D=termsDemand(p,'ext',{annual:d,years}); annual=Math.round(termsVal(T,D)); }

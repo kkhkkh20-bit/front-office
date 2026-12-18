@@ -43,7 +43,7 @@ function rseImageMap(s){ const o={}; for(const [n,src] of Object.entries(s.image
 function rseUsedImages(s){ const out={};
   const logo=exlText(rsLeagueLogo(s.sheets)?.[1]);
   if(logo&&rseImg(s,logo))out['logos/'+logo.split(/[\\/]/).pop()]=rseImg(s,logo);
-  for(const [sheet,label,dir] of [['선수','사진','photos/'],['구단','로고','logos/'],...LOGO_PARTS.map(x=>['구단',x[1],'logos/']),['구단','구단주 사진','photos/'],['구단','구장 전경','photos/'],['스태프','사진','photos/'],['해외선수','사진','photos/'],['해외구단','로고','logos/']]){ const sh=s.sheets[sheet]||[], i=rseHead(sh).indexOf(label); if(i<0)continue;
+  for(const [sheet,label,dir] of [['선수','사진','photos/'],['구단','로고','logos/'],...LOGO_PARTS.map(x=>['구단',x[1],'logos/']),['구단','구단주 사진','photos/'],['구단','구장 전경','photos/'],['스태프','사진','photos/'],['해외선수','사진','photos/'],['해외구단','로고','logos/'],...LOGO_PARTS.map(x=>['해외구단',x[1],'logos/'])]){ const sh=s.sheets[sheet]||[], i=rseHead(sh).indexOf(label); if(i<0)continue;
     for(const r of sh.slice(1)){ const v=exlText(r?.[i]), src=v&&rseImg(s,v); if(src)out[dir+v.split(/[\\/]/).pop()]=src; } }
   return out; }
 function rseOpen(o){
@@ -465,7 +465,7 @@ if(typeof document!=='undefined'){
       const v=el.value.toUpperCase(); rseSetCell(s,i,c,v); el.nextElementSibling.value=v; return;
     }
     if(el.matches('[data-rse-img]')){ const file=el.files&&el.files[0]; if(!file)return; const [i,c]=el.dataset.rseImg.split(':').map(Number), k=rseKey(s.tab), sh=s.sheets[k], row=sh&&sh[i]; if(!row)return;
-      const tab=s.tab, park=tab==='c'&&rseHead(sh)[c]==='구장 전경', badge=tab==='c'&&rseHead(sh)[c]==='로고'||tab==='w'&&rseHead(sh)[c]==='로고', part=tab==='c'&&logoPartOf(rseHead(sh)[c]), active=()=>UI.rse===s&&UI.title&&UI.sstep==='rsedit'&&s.sheets[k]===sh&&sh[i]===row&&s.tab===tab&&!s.tool;
+      const tab=s.tab, park=tab==='c'&&rseHead(sh)[c]==='구장 전경', badge=tab==='c'&&rseHead(sh)[c]==='로고'||tab==='w'&&rseHead(sh)[c]==='로고', part=(tab==='c'||tab==='w')&&logoPartOf(rseHead(sh)[c]), active=()=>UI.rse===s&&UI.title&&UI.sstep==='rsedit'&&s.sheets[k]===sh&&sh[i]===row&&s.tab===tab&&!s.tool;
       const put=src=>{ if(!active())return;
         const name=(park?'park-':badge||part||tab==='m'?'logo-':'photo-')+Date.now().toString(36)+(s.imgN=(s.imgN||0)+1)+(/^data:image\/png/.test(src)?'.png':'.webp');
         s.images[name]=src; s.undo.push({k,t:tab,i,c,v:row[c]??''}); if(s.undo.length>RSE_UNDO)s.undo.shift();

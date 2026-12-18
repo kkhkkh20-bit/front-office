@@ -189,8 +189,9 @@ function admStepCard(cfg){ const k=admStage(), R=ADM.run, n=(ADM.ents||[]).lengt
 function cupAdminView(){ admCheck(); if(!xfAvail())return '<section class="card"><p class="small muted">관리자 페이지는 웹 사이트에서만 쓸 수 있습니다.</p></section>';
   if(ADM.chk!=='ok')return `<section class="card"><h2 class="sec">프런트컵 관리자</h2>${ADM.chk==='checking'?'<p class="small muted">관리자 키를 확인하는 중입니다.</p>':'<p class="small muted">설정 › 정보 맨 아래 \'관리자\'에서 관리자 키를 넣어 주세요.</p>'}</section>`;
   /* 래더를 앞 탭·기본으로(구단주 11-18 "관리자에 래더를 좀 더 앞의 탭으로") */
-  const ld=ADM.tab!=='cup', tabs=`<nav class="adm-tabs" role="tablist"><button class="btn small${ld?' on':''}" role="tab" aria-selected="${ld}" data-a="admTab" data-v="ld">래더 현황</button><button class="btn small${!ld?' on':''}" role="tab" aria-selected="${!ld}" data-a="admTab" data-v="cup">프런트컵</button></nav>`;
+  const pl=ADM.tab==='play', ld=ADM.tab!=='cup'&&!pl, tb=(v,on,l)=>`<button class="btn small${on?' on':''}" role="tab" aria-selected="${on}" data-a="admTab" data-v="${v}">${l}</button>`, tabs=`<nav class="adm-tabs" role="tablist">${tb('ld',ld,'래더 현황')}${tb('play',pl,'플레이 분석')}${tb('cup',ADM.tab==='cup','프런트컵')}</nav>`;
   if(ld)return `<div class="setx panel-flow ws-own cupx admx ldax">${tabs}${ladderAdminView()}</div>`; /* 래더 현황: 03_ladder_admin.js */
+  if(pl)return `<div class="setx ws-own cupx admx ldax pix">${tabs}${playInsightView()}</div>`; /* 플레이 분석(대표 12-18): 05_play_insight.js. 고정 틀(요약 위, PC 두 칸 안 스크롤)이라 panel-flow를 쓰지 않는다 */
   if(ADM.cup&&!ADM.runSt)A.admRunLoad(); if(ADM.cup&&ADM.cup.id&&ADM.ents==null&&!ADM.entsAuto&&!ADM.busy){ ADM.entsAuto=1; setTimeout(()=>A.admEnts('auto'),0); } const C=FrontOfficeCore, c=ADM.cup||{}, cfg=Object.assign({},C.CUP_DEFAULT,c), R=ADM.run;
   const inp=(id,lab,v,ph,w)=>`<label class="adm-in"><span>${lab}</span><input id="${id}" value="${esc(v??'')}" placeholder="${esc(ph||'')}" autocomplete="off"${w?` style="max-width:${w}"`:''}></label>`;
   const stg=admStage(), cur=x=>ADM_SEC_OF[stg]===x?' adm-cur':'', now=x=>ADM_SEC_OF[stg]===x?' <span class="pill adm-pill">지금 단계</span>':'';

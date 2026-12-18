@@ -71,7 +71,7 @@ function rsTwoApply(rows,find,res){
 /* The workbook stores 1-based club slots. A major league club and its AAA
    affiliate have the same slot. Never modify the shared simulation tables. */
 const RS_INTL_KEYS={
-  해외구단:['리그','구단 번호','구단명','기본 이름','지구','MLB 모구단','약칭','별칭','구장명','주색','보조색','바탕색','로고','로고 상징','로고 글자'],
+  해외구단:['리그','구단 번호','구단명','기본 이름','지구','MLB 모구단','약칭','별칭','구장명','주색','보조색','바탕색','로고','로고 상징','로고 글자','워드마크','심볼'],
   해외선수:['이름','생년월일','리그','구단 번호','시작 등급','산하 구단','포지션','투타','이전 구단','진출 구분','진출 시즌','계약 종료','연봉(만 달러)','국내 1군 시즌','출신 학교','신장','체중','병역','현재 능력','잠재력','국적','사진','지명 연도','지명 구단','지명 방식','지명 라운드','전체 순번',...Object.values(EDR_RL),...Object.values(EDR_PERS).map(([label])=>label)],
   해외기록:['이름','생년월일','시즌','등급','구단 번호','소속','경기','타석','타수','안타','2루타','3루타','홈런','타점','득점','도루','도루실패','볼넷','사구','삼진','희생플라이','아웃 수','선발','자책','승','패','세이브','홀드','상대 타자','역할']
 };
@@ -94,6 +94,7 @@ function rsWorldGuide(){
     ['해외구단','약칭·별칭·구장명','약칭은 띄어쓰기 없이 6자, 별칭은 10자, 구장명은 16자 이내입니다. 구단명이 비어 있으면 도시와 별칭을 함께 씁니다. 빈칸은 지금 값 그대로입니다.'],
     ['해외구단','주색·보조색·바탕색','로고 색입니다. #RRGGBB로 적습니다. 빈칸은 지금 값 그대로이고, 색을 하나라도 넣으면 기본 배지 대신 방패 로고로 그립니다.'],
     ['해외구단','로고','로고 그림 파일 이름(예: ovl-NPB-1.png). 엑셀과 그림 파일을 zip 하나로 묶어 올리면 그 로고를 씁니다. 없음이면 기본 배지로 되돌립니다. 로고 상징('+LOGO_EMB.join('·')+')과 로고 글자(한글·영문·숫자 3자)도 적을 수 있습니다.'],
+    ['해외구단','워드마크·심볼','선택입니다. 구단 글자 로고와 모자용 작은 상징의 파일 이름을 적습니다(zip이면 로고/구단명_워드마크.png, 로고/구단명_심볼.png). 심볼은 해외 선수 사진의 모자에 쓰고, 워드마크는 저장해 두었다가 함께 내보냅니다. 없음이면 지웁니다.'],
     ['해외선수','등록','이름·생년월일·리그·구단 번호·포지션·투타·현재 능력이 필요합니다. 국내 선수와 중복 등록하지 마세요.'],
     ['해외선수','국내 복귀','포스팅은 원소속 보류권을 유지합니다. 해외 FA와 한국 국적 퇴단 선수는 원소속 구단이 먼저 협상하고 결렬되면 자유계약 선수가 됩니다. 직행 선수와 한국 국적 해외 선수는 귀국 후 드래프트 절차를 따릅니다.'],
     ['해외선수','국적','한국(대한민국)이면 진출 구분과 관계없이 국내 선수로 분류해 외국인 보유 한도를 쓰지 않습니다. 진출 구분이 퇴단 또는 해외 선수인데 국적이 비어 있으면 외국인(미국)으로 등록합니다.'],
@@ -105,12 +106,12 @@ function rsWorldGuide(){
 }
 function rsWorldBook(g,empty=false){
   const z=g?.rsIntl, logos=g?.ovLogo&&typeof g.ovLogo==='object'?g.ovLogo:null;
-  if(!z&&!empty&&!(logos&&Object.keys(logos).length))return {};
+  if(!z&&!empty&&!(logos&&Object.keys(logos).length)&&!Object.keys(g?.ovLogoPart||{}).length)return {};
   const book=Object.fromEntries(Object.entries(RS_INTL_KEYS).map(([key,h])=>[key,[h.slice()]]));
   for(const lg of OVL_LGS)OVL_C[lg].forEach(([city,nick,d],i)=>{
     const e=ovlExtOf(g,lg,i)||{}, L=logos?.[lg+':'+i]||{};
     book.해외구단.push([lg,i+1,z?.clubs?.[lg]?.[i]||'',city+' '+nick,OVL_D[lg][d],
-      lg==='AAA'?ovlNmOf(g,'MLB',i):'',e.abbr||'',e.nick||'',e.stad||'',L.c1||'',L.c2||'',L.c3||'',g?exlImageName('ovl:'+lg+':'+i,g):'',L.emb||'',L.code||'']);
+      lg==='AAA'?ovlNmOf(g,'MLB',i):'',e.abbr||'',e.nick||'',e.stad||'',L.c1||'',L.c2||'',L.c3||'',g?exlImageName('ovl:'+lg+':'+i,g):'',L.emb||'',L.code||'',...LOGO_PARTS.map(([part])=>g?exlImageName(ovlPartKey(part,lg+':'+i),g):'')]);
   });
   if(!z)return book;
   const row=(k,o)=>book[k].push(RS_INTL_KEYS[k].map(h=>o[h]??''));
@@ -219,6 +220,7 @@ const ovcColor=v=>/^#?[0-9a-f]{6}$/i.test(v)?('#'+v.replace('#','')).toLowerCase
 function rsWorldClubs(entries,res,z,images){
   const taken=new Set(), st=ovcStage(z), changed=new Set();
   const logo={...(G.ovLogo&&typeof G.ovLogo==='object'?G.ovLogo:{})}; let logoN=0;
+  const parts=[]; // 워드마크·심볼 (owner QC 12-18): blank or a missing column keeps the current picture
   for(const {o,line} of entries){
     const lg=ovlKey(String(o.리그||'').toUpperCase()), no=rsWorldNum(o['구단 번호'],1,OVL_LGS.includes(lg)?OVL_C[lg].length:0);
     if(!OVL_LGS.includes(lg)||!no||o.구단명&&ovcErr('disp',o.구단명)){
@@ -243,14 +245,23 @@ function rsWorldClubs(entries,res,z,images){
     }
     const L=Object.keys(lp).length?logoMerge(cur,lp,{sch:1}):cur;
     if(typeof L==='string'){res.errors.push(line+' · '+L);continue;}
+    const put=[];
+    const partBad=LOGO_PARTS.map(([part,h])=>{ const v=o[h]; if(!v)return '';
+      const src=EXL_IMAGE_OFF.includes(v)?'':exlImageGet(v,images);
+      if(src==null||src===undefined||src===''&&!EXL_IMAGE_OFF.includes(v))return h+' · 그림 파일 ‘'+v+'’을 찾을 수 없습니다. 엑셀과 그림 파일을 zip 하나로 묶어 올려 주세요.';
+      const e=ovlPartErr(src||null); if(e)return h+' · '+e;
+      if(src!==ovlPartOf(G,key,part))put.push([key,part,src]); return ''; }).find(Boolean);
+    if(partBad){res.errors.push(line+' · '+partBad);continue;}
+    parts.push(...put);
     if(ovcPut(st,lg,i,patch)){ changed.add(key); res.aliasN=(res.aliasN||0)+1; }
     if(JSON.stringify(L)!==JSON.stringify(logo[key]||null)){ if(L)logo[key]=L; else delete logo[key]; logoN++; }
   }
   if(changed.size)for(const lg of OVL_LGS)res.errors.push(...ovcDupErr(st,lg));
   if(res.errors.length)return null;
   if(changed.size)ovcCommit(st,z,changed);
+  for(const [key,part,src] of parts)ovlPartSet(key,part,src||null);
+  if(logoN+parts.length)res.ovLogoN=logoN+parts.length;
   if(!logoN)return null;
-  res.ovLogoN=logoN;
   return logo;
 }
 
