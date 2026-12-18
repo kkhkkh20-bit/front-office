@@ -268,6 +268,7 @@ globalThis.__saveScreen1216=()=>{
 const oe=console.error; console.error=()=>{};
 globalThis.__lgHelpers1217=()=>__readSrc(path.join(__dirname,'..'),'src/ui/league/04_league_helpers.js')+';({finalStandSrc,finalStandRows})'; /* QC 12-17 가을야구: final standings source of the league screen */
 globalThis.__pix1218=()=>require('./lib/play-insight-1218.cjs')(path.join(__dirname,'..')); /* 12-18 플레이 분석: client vm + worker on the sqlite D1 shim (child process, memoized) */
+globalThis.__pix2_1218=()=>require('./lib/play-insight2-1218.cjs')(path.join(__dirname,'..')); /* 12-18 플레이 분석 2차: profile/feature/retention/error-group/export probe (child process, memoized) */
 /* futures-hub-1218: real 16o UI source with small stubs (리그 › 퓨처스리그). */
 globalThis.__flHub1218Src=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8');
 globalThis.__flHub1218Ui=()=>{const src=fs.readFileSync(path.join(__dirname,'..','src/ui/league/16o_futures_hub.js'),'utf8');return 'const A={},UI={it:{}},esc=x=>String(x??""),avImg=()=>"",badge=()=>"",hiI=()=>"",render=()=>0,csec=(t,b,x)=>"<section><h2>"+t+"</h2>"+(x||"")+b+"</section>",inTabs=(k,t,d)=>({cur:UI.it[k]||d,bar:""}),stbl=(id,cols,rows)=>rows.map(r=>cols.map(c=>c.f?c.f(r):c.v(r)).join("|")).join("\\n"),pager=(k,a,n)=>({items:a.slice(0,n),bar:""}),flRecent=()=>"",flGameRow=x=>"<i>"+x.d+"</i>",staffIdentity=s=>String(s.name);\n'+src.slice(0,src.indexOf('Object.assign(A,'))+'\n({UI,futHubView,flhYears,flhSeason})';};
@@ -47708,7 +47709,7 @@ T('[12-18 플레이 분석] 같은 오류는 세션당 한 번만 서버로 보�
 });
 T('[12-18 플레이 분석] 서버로 보내는 칸은 화면 id·단계·숫자·오류 메시지뿐이다(이름·저장·자유 입력 없음)',()=>{
   const c=__pix1218().client; ok(!c.err,'클라이언트 점검 실패');
-  const allow=['d','f','k','m','n','s','s1','src','t','w','y']; ok(c.on.keys.every(k=>allow.includes(k)),'허용 밖 칸 '+c.on.keys.join(','));
+  const allow=['a','b','c','d','f','fn','g','k','m','n','p','r','s','s1','src','t','th','v','w','y']; /* 12-18 2차: d,f,k,m,n,s,s1,src,t,w,y -> + a,b,c(기능 비트·프로필 구간·횟수표) fn,g(오류 묶음) p(끝 직전 화면) r,th,v(재사용·코호트) */ ok(c.on.keys.every(k=>allow.includes(k)),'허용 밖 칸 '+c.on.keys.join(','));
   ok(c.on.top.join(',')==='d,ev,v,ver','묶음 머리 '+c.on.top.join(','));
   ok(c.on.end&&c.on.end.t.length<=3&&c.on.end.s==='inbox','끝 직전 3개·마지막 화면 '+JSON.stringify(c.on.end));
   ok(c.privacy.includes('게임 서버')&&c.privacy.includes('끄면 둘 다 보내지 않습니다'),'플레이 기록 설명에 게임 서버 안내');
@@ -47860,6 +47861,78 @@ T('[12-18 테스트 일정] 같은 날 다른 직원의 개인 테스트는 각�
   G.scouts.push({...s,id:7219,name:'다른 담당'});ok(combineBook(t,q)==='','보조 직원 예약');
   G.day=a.due;combineFinish(G.day);ok(combineReport(p,t)&&combineReport(q,t)&&(G.spend.etc||0)===before+2*COMBINE_COST,'다른 직원 일정 취소');
 }));
+T('[12-18 플레이 분석 2차] 끄기 설정이면 사용 통계도 보내지 않고 기기 안 요약도 만들지 않는다',()=>{
+  const c=__pix2_1218().client; ok(!c.err,'클라이언트 점검 실패: '+String(c.err).slice(0,300));
+  ok(c.off.sent===0&&c.off.q===0,'끔인데 보냄 '+JSON.stringify(c.off)); ok(!c.off.prof,'끔인데 기기 안 사용 요약(fo_tele_p)을 만듦');
+});
+T('[12-18 플레이 분석 2차] 기기 안 요약 값만 보낸다: 하루 프로필·기능 횟수·처음/다시 쓴 기능·탭·코호트 복귀',()=>{
+  const c=__pix2_1218().client; ok(!c.err,'클라이언트 점검 실패: '+String(c.err).slice(0,300));
+  const d1=c.day1, d3=c.day3, one=(L,n)=>L.filter(e=>e.n===n);
+  ok(one(d1,'pd').length===1&&/^[0-9a-z]+$/.test(one(d1,'pd')[0].a)&&one(d1,'pd')[0].b.split('.').length===9,'하루 프로필 한 번(기능 비트 + 구간 9개) '+JSON.stringify(one(d1,'pd')));
+  ok(one(d1,'pd')[0].b.split('.')[5]==='hard'&&one(d1,'pd')[0].b.split('.')[8]==='26_50','난이도·위임 비율 구간 '+one(d1,'pd')[0].b);
+  const fc=one(d1,'fc')[0]; ok(fc&&fc.c.trade_offer===2&&fc.c.trade_done===1&&fc.c.mail===1&&fc.c.deleg===1,'세션 기능 횟수 '+JSON.stringify(fc));
+  ok(one(d1,'mc')[0]&&one(d1,'mc')[0].c['fa_offer|accept']===1,'메일 종류·버튼 클릭');
+  ok(one(d1,'fn').every(e=>e.r===0)&&one(d3,'fn').length===1&&one(d3,'fn')[0].k==='trade_offer'&&one(d3,'fn')[0].r===1,'처음 쓴 기능, 다른 세션에서 다시 씀 '+JSON.stringify(one(d3,'fn')));
+  ok(one(d3,'sv').some(e=>e.s==='home'&&e.r===1)&&one(d1,'sv').every(e=>e.r===0),'탭 재방문');
+  ok(JSON.stringify(one(d1,'rt').map(e=>e.th))==='[[0]]'&&JSON.stringify(one(d3,'rt').map(e=>e.th))==='[[1]]'&&one(d1,'rt')[0].w===c.prof1.w0&&one(d3,'rt')[0].w===c.prof1.w0,'코호트: 첫날 0, 이틀 뒤 1일 복귀 '+JSON.stringify([one(d1,'rt'),one(d3,'rt')]));
+  ok(one(d3,'pr').length===1&&one(d3,'pr')[0].g===2&&one(d3,'pr')[0].a===one(d1,'pd')[0].a,'돌아옴은 지난 활동일의 기능 비트와 간격으로 '+JSON.stringify(one(d3,'pr')));
+  ok(one(d1,'fa').length===1&&one(d1,'fa')[0].p.join('>')==='home>trade','첫 진행까지 거친 탭 '+JSON.stringify(one(d1,'fa')));
+  ok(!c.old.includes('rt')&&!c.old.includes('fa'),'이 기능 전부터 하던 기기는 코호트·첫 진행 없음 '+c.old.join(','));
+  ok(c.prof3.u>0&&!('uid' in c.prof3)&&c.prof3.nd===2,'요약은 기기 안에만(비트·횟수) '+JSON.stringify(c.prof3).slice(0,200));
+  const allow=['a','b','c','d','f','fn','g','k','m','n','p','r','s','s1','src','t','th','v','w','y']; ok(c.keys.every(k=>allow.includes(k)),'허용 밖 칸 '+c.keys.join(','));
+  ok(c.feat===JSON.stringify(__pix2_1218().server.feats),'기능 비트 순서가 서버와 같다');
+});
+T('[12-18 플레이 분석 2차] 관리자 키가 없거나 틀리면 내보내기도 403',()=>{
+  const s=__pix2_1218().server; ok(!s.err,'서버 점검 실패: '+String(s.err).slice(0,400)); if(s.skip)return;
+  ok(s.noKey===403&&s.wrongKey===403&&s.noKeyView===403,'403 '+[s.noKey,s.wrongKey,s.noKeyView].join(',')); ok(s.json.s===200&&s.zip.s===200,'맞는 키');
+});
+T('[12-18 플레이 분석 2차] 응답·내보내기·저장에 IP·기기 번호·계정·키가 없다',()=>{
+  const r=__pix2_1218(), s=r.server; ok(!s.err,'서버 점검 실패'); if(s.skip)return;
+  const all=[s.view.text,s.json.text,s.zip.text,s.rawAll,...Object.values(s.csv).map(x=>x.text)].join(' ');
+  for(const x of [r.UID,r.IP,'uCohA1xxxx','uEffect1xx','uToday1xxx','s3cret','Bearer'])ok(!all.includes(x),'노출 '+x);
+  ok(!/"(uid|ip|account|token|email|pid)"/i.test(s.json.text),'계정·토큰 칸');
+});
+T('[12-18 플레이 분석 2차] 코호트 복귀: 날수를 채운 주만 비율을 내고, 처음 버전별로도 센다',()=>{
+  const s=__pix2_1218().server; ok(!s.err,'서버 점검 실패'); if(s.skip)return; const R=s.view.tables.retention, V=s.view.tables.retention_ver;
+  const a=R.find(x=>x.cohort_week==='2026-11-30'), b=R.find(x=>x.cohort_week==='2026-12-14');
+  ok(a&&a.devices===4&&a.r1===0.75&&a.r3===0.5&&a.r7===0.25,'11-30 코호트 1·3·7일 '+JSON.stringify(a));
+  ok(a.r14===null&&a.r30===null&&a.n14===0,'14·30일은 아직 날수를 못 채움 '+JSON.stringify(a));
+  ok(b&&b.devices===2&&b.r1===null&&b.n1===1,'이번 주 코호트는 비율 없이 수만 '+JSON.stringify(b));
+  const va=V.find(x=>x.first_ver==='0.9-aaaaaaa'); ok(va&&va.r1===0.75&&va.devices===4,'버전별 '+JSON.stringify(V));
+  ok(s.view.key3.ret&&s.view.key3.ret.week==='2026-11-30'&&s.view.key3.ret.r1===0.75,'핵심 3줄 복귀 '+JSON.stringify(s.view.key3.ret));
+});
+T('[12-18 플레이 분석 2차] 오류 정규화가 빌드 해시·줄 번호·숫자가 다른 같은 오류를 묶는다',()=>{
+  const r=__pix2_1218(), s=r.server, c=r.client; ok(!s.err&&!c.err,'점검 실패'); if(s.skip)return;
+  ok(s.errKeys[0]===s.errKeys[1]&&s.errKeys[0]==='Cannot read x of # @ app.js render','같은 오류 한 묶음 '+JSON.stringify(s.errKeys));
+  ok(s.errKeys[2]==='boom at # in #url @ promise'&&s.errKeys[3]==='stop @ match3d-loader.js','주소·16진 id 지움, 해시 아닌 파일 이름은 그대로 '+JSON.stringify(s.errKeys));
+  ok(JSON.stringify(c.errKeys.map(x=>x.k))===JSON.stringify(s.errKeys),'클라이언트와 서버 키가 같다 '+JSON.stringify(c.errKeys.map(x=>x.k)));
+  const E=s.view.tables.errors; ok(E.length===1&&E[0].count===2&&E[0].devices===2&&E[0].ended_after===1&&E[0].new_this_week===1,'묶음 횟수·기기·바로 끝남 '+JSON.stringify(E));
+  ok(s.view.tables.error_before.length===2&&s.view.tables.error_before.some(x=>x.before==='home>advance>trade'),'오류 직전 행동 3개');
+  ok(c.day1.filter(e=>e.n==='err').length===1&&c.day1.filter(e=>e.n==='ee').length===1,'세션 안에서 같은 묶음은 한 번, 60초 안 끝남 표시');
+});
+T('[12-18 플레이 분석 2차] 내보내기 CSV·JSON·zip 필드가 스키마 문서와 같다',()=>{
+  const r=__pix2_1218(), s=r.server, D=r.doc; ok(!s.err&&!D.err,'점검 실패'); if(s.skip)return; const C=s.cols, names=Object.keys(C);
+  ok(JSON.stringify(Object.keys(D.tables))===JSON.stringify(names),'문서의 표 목록 '+Object.keys(D.tables).join(','));
+  for(const t of names){ ok(JSON.stringify(D.tables[t])===JSON.stringify(C[t]),'문서 필드 '+t+': '+D.tables[t].join(',')+' / '+C[t].join(','));
+    ok(s.csv[t].s===200&&s.csv[t].head===C[t].join(',')&&String(s.csv[t].type).includes('text/csv'),'CSV 머리 '+t+' '+s.csv[t].head);
+    const rows=s.json.tables[t]; ok(Array.isArray(rows),'JSON 표 '+t); for(const x of rows)ok(JSON.stringify(Object.keys(x))===JSON.stringify(C[t]),'JSON 줄 필드 '+t+' '+Object.keys(x).join(',')); }
+  ok(JSON.stringify(Object.keys(s.json.tables))===JSON.stringify(names)&&JSON.stringify(s.json.cols)===JSON.stringify(C),'JSON 표·열 목록');
+  ok(s.zip.pk&&s.zip.type==='application/zip'&&names.every(t=>s.zip.names.includes(t+'.csv'))&&s.zip.names.includes('data.json'),'zip 파일 '+s.zip.names.join(','));
+  ok(/attachment; filename="play-insight-/.test(s.json.cd||''),'받기 파일 이름'); ok(s.badTable===400,'없는 표 400');
+  ok(D.text.includes('표본')&&D.text.includes('집계 지연')&&D.text.includes('D1 사용량'),'문서에 해석 주의점');
+});
+T('[12-18 플레이 분석 2차] 기능 효과·사용 프로필·경로·하루 전으로 세는 돌아옴과 관리자 하위 탭',()=>{
+  const s=__pix2_1218().server; ok(!s.err,'서버 점검 실패'); if(s.skip)return; const T=s.view.tables;
+  ok(s.posts.every(x=>x===202),'받기 '+s.posts.join(',')); ok(s.prRow.length===1&&s.prRow[0].day==='2026-12-10'&&s.prRow[0].b==='1','돌아옴은 지난 활동일에 센다 '+JSON.stringify(s.prRow));
+  const e=T.feature_effect.find(x=>x.feature==='trade_offer'); ok(e.days_used===2&&e.days_not===1&&e.ret1_used===0.5&&e.ret1_not===0&&e.ret7_used===0.5&&e.play_s_used===300&&e.year_used===3,'기능 효과 '+JSON.stringify(e));
+  const f=T.features.find(x=>x.feature==='trade_offer'); ok(f.uses===3&&f.sessions_used===1&&f.first_devices===1&&f.reuse_devices===1,'기능 사용 '+JSON.stringify(f)); ok(!T.features.some(x=>x.feature==='bogus'),'모르는 기능은 버림');
+  const p=k=>T.profile.filter(x=>x.dimension===k&&x.device_days>0).map(x=>x.value+':'+x.device_days).join(','); ok(p('diff')==='norm:1,hard:2'&&p('mode')==='base:2,roster:1'&&p('dlg')==='0:1,26_50:2','사용 프로필 '+p('diff')+' '+p('mode'));
+  ok(T.paths_end[0].path==='home>trade:offer>trade'&&T.first_path[0].path==='home>roster>inbox'&&T.first_advance.find(x=>x.bucket==='c').devices===1,'경로·첫 진행');
+  ok(T.mail_clicks.length===1&&T.mail_clicks[0].clicks===2&&T.screen_revisit.length===1,'메일 클릭·잘못된 탭 버림');
+  ok(s.view.key3.feature&&s.view.key3.feature.feature==='trade_offer'&&s.view.key3.new_err.n===1,'핵심 3줄 '+JSON.stringify(s.view.key3));
+  const S=s.subs; for(const [k,w] of [['flow','이번 주 핵심 3줄'],['flow','가장 많이 멈춘 곳 3'],['use','기능 사용'],['use','사용 프로필'],['use','화면 방문·재방문'],['use','메일 버튼 클릭'],['eff','기능 효과'],['eff','다음 날 복귀'],['ret','처음 시작한 주 코호트별 복귀'],['ret','첫 세션에서 첫 진행까지'],['ret','세션 끝 직전 화면 3개'],['err','오류 묶음'],['err','오류 직전 행동 3개'],['exp','CSV 묶음(zip) 받기'],['exp','/api/v1/admin/insight/export']])ok(S[k].includes(w),k+' 탭에 '+w);
+  for(const k of Object.keys(S))ok(['사용 현황','기능 효과','복귀','오류 상세','내보내기'].every(l=>S[k].includes('>'+l+'</button>')),'하위 탭 '+k);
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
