@@ -12,16 +12,14 @@
      else only the stored summary is shown. Game screens never touch the career world (cupMatch runs in its own world). */
 const L6={sel:null,sort:{},rtab:'bat',psh:null,pd:null,pdTab:'ln',pdHand:'R',pdSel:null,pdMsg:'',pdBad:false,m:null,mTab:'pre',gv:{},gvSel:null,away:null,awayShown:false,ctab:'mine'};
 const L6_POS9=['C','1B','2B','3B','SS','LF','CF','RF','DH'];
-/* field coordinates in a 360x420 box (outfield, middle infield, corners, battery); shown as percentages */
-const L6_SPOT={CF:[180,42],LF:[62,122],RF:[298,122],SS:[120,206],'2B':[240,206],'3B':[62,290],'1B':[298,290],C:[180,374],DH:[62,374]}; /* five rows 20% apart so boxes never overlap */
 const L6_ROLE={cl:'마무리',su:'필승조',mr:'추격조',mu:'패전조',lr:'롱릴리프'};
 const l6C=()=>FrontOfficeCore;
 const l6Dv=v=>{ try{ return FrontOfficeCore.dv(v); }catch(e){ return Math.round(v||0); } };
 const l6Won=v=>{ try{ return FrontOfficeCore.cupWon(v); }catch(e){ return String(v); } };
 const l6Rc=v=>typeof ratingChip==='function'?ratingChip(v):`<b>${esc(String(v))}</b>`;
 const l6Map=e=>new Map(((e&&e.P)||[]).map(p=>[p.id,p]));
-/* that position's ability: overall with the fielding the player has at that spot (defAt, same as the career depth chart); DH = overall */
-function l6PosAb(p,pos){ if(!p||!p.r)return 0; try{ if(pos==='DH'||p.isP)return l6Dv(ovr(p)); const q=JSON.parse(JSON.stringify(p)); q.r.def=defAt(q,pos); return l6Dv(ovr(q)); }catch(e){ return l6Dv(ovr(p)); } }
+/* that position's ability: the career depth chart's posScore (batting and that spot's fielding; DH = batting) */
+function l6PosAb(p,pos){ if(!p||!p.r)return 0; try{ return l6Dv(p.isP?ovr(p):posScore(p,pos)); }catch(e){ return l6Dv(ovr(p)); } }
 function l6Def(p,pos){ if(!p||!p.r||pos==='DH')return null; try{ return l6Dv(defAt(JSON.parse(JSON.stringify(p)),pos)); }catch(e){ return l6Dv(p.r.def); } }
 function l6Can(p,pos){ if(!p||p.isP||!p.r)return false; if(pos==='DH')return true; if(p.pos===pos)return true; const E=p.pexp||{}; return (E[pos]||0)>=50; }
 /* pen role of each reliever: the deck's bp, else the career rule (1st = closer, 2nd-4th setup) */
@@ -31,26 +29,26 @@ function l6Pay(e){ const C=l6C(); try{ const c=C.l5Cap(e); if(c&&c.known)return 
 function l6Cands(e,pos){ const P=l6Map(e), inLn=new Map((e.ln||[]).map(([id,p])=>[id,p]));
   if(pos==='P')return (e.P||[]).filter(p=>p.isP);
   return (e.P||[]).filter(p=>l6Can(p,pos)).sort((a,b)=>l6PosAb(b,pos)-l6PosAb(a,pos)||(inLn.has(a.id)?-1:1)); }
+/* deck snapshot -> the career depth chart's data shape (76b_depth_chart.js dcData), drawn by the same dcPosBox / dcMound / dcStaff.
+   Every value is the deck's own (exact, no scouting); boxes open this deck's candidate list (l6Pos), names its player sheet (l6PSheet) */
+function l6DcData(e,key){ const P=l6Map(e), ln=e.ln||[], at={}, no=new Map(); ln.forEach(([id,pos],i)=>{ at[id]=pos; no.set(id,i+1); });
+  const bats=(e.P||[]).filter(p=>!p.isP), pos={};
+  for(const k of DC_POS){ const s0=ln.find(x=>x[1]===k), s=s0?P.get(s0[0]):null, can=p=>l6Can(p,k);
+    const L=bats.filter(p=>(!s||p.id!==s.id)&&can(p)).map(p=>dcRow(p,k,'',at[p.id]||null)).sort((x,y)=>y.ab-x.ab);
+    const back=L.filter(r=>!r.at||(r.at==='DH'&&k!=='DH')).slice(0,3), start=s?Object.assign(dcRow(s,k,'',k),{no:no.get(s.id)}):null;
+    pos[k]={k,start,back,all:(start?[start]:[]).concat(L)}; }
+  const roles=l6PenRoles(e), sp=(e.rot||[]).map(id=>P.get(id)).filter(Boolean), inLn=new Set(ln.map(x=>x[0]));
+  const pen=(e.pen||[]).map(id=>P.get(id)).filter(Boolean).map(p=>({p,role:L6_ROLE[roles.get(p.id)]||'불펜'}));
+  return {tid:key,own:false,hand:null,pos,sp,pen,next:sp[0]||null,nextLab:'경기 선발',out:[],bench:bats.filter(p=>!inLn.has(p.id)),ok:()=>true,act:'l6Pos',pa:'l6PSheet',pv:p=>key+':'+p.id}; }
+const l6Rep=p=>({exact:true,cur:ovr(p),ofp:null,snap:1});
+/* one function for every deck (mine, opponent, pre-game, replay, plan preview): summary line + the shared depth chart field and pitching staff */
 function ladDepthChart(e,o){ o=o||{}; if(!e||!Array.isArray(e.P))return '<p>덱 정보가 없습니다.</p>';
-  const key=o.key||'d', P=l6Map(e), ln=e.ln||[], at={}; ln.forEach(([id,pos],i)=>{ at[pos]={p:P.get(id),i}; });
-  const starters=new Set(ln.map(x=>x[0])), roles=l6PenRoles(e), C=l6C();
-  const box=pos=>{ const s=at[pos], p=s&&s.p, [x,y]=L6_SPOT[pos];
-    const bk=l6Cands(e,pos).filter(q=>!starters.has(q.id)).slice(0,3);
-    const df=p?l6Def(p,pos):null, sel=L6.sel&&L6.sel.k===key&&L6.sel.pos===pos;
-    return `<button type="button" class="ldc-pos${sel?' on':''}" data-pos="${pos}" style="left:${(x/360*100).toFixed(2)}%;top:${(y/420*100).toFixed(2)}%" data-a="l6Pos" data-v="${esc(key)}:${pos}" aria-label="${esc(POSK[pos]||pos)} ${esc(p?p.name:'비어 있음')} 후보 보기" aria-expanded="${!!sel}">
-      <span class="ldc-h"><b>${esc(POSK[pos]||pos)}</b>${df!=null?`<small>수비 ${l6Rc(df)}</small>`:''}</span>
-      ${p?`<span class="ldc-st"><i class="ldc-no num">${s.i+1}</i><b class="ldc-nm">${esc(p.name)}</b>${l6Rc(l6PosAb(p,pos))}</span>`:'<span class="ldc-st"><b class="ldc-nm">비어 있음</b></span>'}
-      ${bk.map(q=>`<span class="ldc-bk"><span class="ldc-nm">${esc(q.name)}${q.pos!==pos&&pos!=='DH'?` <small>(${esc(POSS[q.pos]||q.pos)})</small>`:''}</span><b class="num">${l6PosAb(q,pos)}</b></span>`).join('')}
-    </button>`; };
-  const pitRow=(p,lab,tag)=>p?`<li class="ldc-pr"><span class="ldc-rl">${esc(lab)}</span><b class="ldc-nm">${esc(p.name)}</b>${tag?`<em class="ldc-tag">${esc(tag)}</em>`:''}<span class="ldc-pt num">${esc(p.th||'우')}</span>${l6Rc(l6Dv(ovr(p)))}</li>`:'';
-  const rot=(e.rot||[]).map(id=>P.get(id)).filter(Boolean), pen=(e.pen||[]).map(id=>P.get(id)).filter(Boolean);
-  const pit=`<div class="ldc-pit"><button type="button" class="ldc-ph" data-a="l6Pos" data-v="${esc(key)}:P" aria-expanded="${!!(L6.sel&&L6.sel.k===key&&L6.sel.pos==='P')}">선발 로테이션 <small>${rot.length}명</small></button><ol class="ldc-pl">${rot.map((p,i)=>pitRow(p,`${i+1}선발`,i===0?'경기 선발':'')).join('')}</ol>
-    <p class="ldc-ph">불펜 <small>${pen.length}명</small></p><ol class="ldc-pl">${pen.map(p=>pitRow(p,L6_ROLE[roles.get(p.id)]||'불펜','')).join('')}</ol></div>`;
-  const pay=o.pay!==false?l6Pay(e):null, ov=e.ovr||{};
+  const key=o.key||'d', pay=o.pay!==false?l6Pay(e):null, ov=e.ovr||{};
   const sum=`<div class="ldc-sum" role="list"><span role="listitem">팀 종합 <b class="num">${ov.t!=null?ov.t:'-'}</b></span><span role="listitem">투수 <b class="num">${ov.p!=null?ov.p:'-'}</b></span><span role="listitem">타자 <b class="num">${ov.b!=null?ov.b:'-'}</b></span>${pay?`<span role="listitem" class="${pay.ok?'':'bad'}">1군 연봉 <b class="num">${l6Won(pay.pay)}</b> / 캡 <b class="num">${l6Won(pay.cap)}</b></span>`:''}${e.mgr&&e.mgr.name?`<span role="listitem">감독 <b>${esc(e.mgr.name)}</b></span>`:''}</div>`;
-  const field=`<div class="ldc-field" role="group" aria-label="${esc(o.label||'수비 배치도')}"><svg class="ldc-art" viewBox="0 0 360 420" preserveAspectRatio="none" aria-hidden="true"><path d="M180 414 L2 150 A182 182 0 0 1 358 150 Z" class="ldc-g"></path><path d="M180 400 L280 300 L180 200 L80 300 Z" class="ldc-d"></path><path d="M180 374 L254 300 L180 226 L106 300 Z" class="ldc-g2"></path><circle cx="180" cy="304" r="12" class="ldc-d"></circle></svg>${L6_POS9.map(box).join('')}</div>`;
-  const list=L6.sel&&L6.sel.k===key?l6CandList(e,L6.sel.pos,key):'';
-  return `<div class="ldc${o.compact?' compact':''}" data-ldc="${esc(key)}">${sum}<div class="ldc-main">${field}${pit}</div>${list}</div>`; }
+  const body=dcWithRep(l6Rep,()=>{ const D=l6DcData(e,key), note=`<div class="dc-box dc-out" style="grid-area:out"><span class="dc-h"><b>타순</b><em>${(e.ln||[]).length}명</em></span><span class="dc-r none">칸의 숫자가 타순입니다</span></div>`;
+    return `<div class="dc-body"><section class="dc-field" aria-label="${esc(o.label||'수비 배치도')}"><div class="dc-park" aria-hidden="true">${lfParkSVG()}</div><div class="dc-grid">${DC_POS.map(k=>dcPosBox(D,k)).join('')}${dcMound(D)}${note}</div></section><section class="dc-staff" aria-label="투수진">${dcStaff(D)}</section></div>`; });
+  const list=L6.sel&&L6.sel.k===key?l6CandList(e,L6.sel.pos==='SP'||L6.sel.pos==='RP'?'P':L6.sel.pos,key):'';
+  return `<div class="ldc${o.compact?' compact':''}" data-ldc="${esc(key)}">${sum}${body}${list}</div>`; }
 /* sortable candidate list for one position (or all pitchers) */
 function l6CandList(e,pos,key){ const L=l6Cands(e,pos), P=l6Map(e), inLn=new Map((e.ln||[]).map(([id,p],i)=>[id,[p,i]])), roles=l6PenRoles(e), rotI=new Map((e.rot||[]).map((id,i)=>[id,i]));
   const sk='c:'+key+':'+pos, s=L6.sort[sk]||{k:pos==='P'?'ovr':'ab',d:-1};

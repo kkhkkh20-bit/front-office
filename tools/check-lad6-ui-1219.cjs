@@ -58,14 +58,15 @@ const DAY = 864e5;
     await p.click('[data-a="l5Reg"]'); await p.waitForFunction(() => L5.me && L5.me.deck && !L5.busy, null, { timeout: 60000 });
     const fit = async () => p.evaluate(() => { window.scrollTo(0, 9999); return { scroll: scrollY, w: document.documentElement.scrollWidth, vw: innerWidth }; });
     const check = async (name) => { const f = await fit(); assert.equal(f.scroll, 0, name + ': PC 페이지 스크롤 없음 ' + JSON.stringify(f)); assert.ok(f.w <= f.vw, name + ': 가로 넘침 없음'); if (shot) await p.screenshot({ path: shot + '_' + name + '_1366.png' }); };
-    const ldc = sel => p.evaluate(sel => { const c = document.querySelector(sel); if (!c) return null; const pos = [...c.querySelectorAll('.ldc-pos')];
+    /* the ladder depth chart = the career depth chart parts (dc-*) drawn from the deck snapshot */
+    const ldc = sel => p.evaluate(sel => { const c = document.querySelector(sel); if (!c) return null; const pos = [...c.querySelectorAll('.dc-pos')];
       const R = pos.map(x => x.getBoundingClientRect()), hit = R.some((a, i) => R.some((q, j) => j > i && a.left < q.right - 1 && q.left < a.right - 1 && a.top < q.bottom - 1 && q.top < a.bottom - 1));
-      return { n: pos.length, hit, filled: pos.filter(x => x.querySelector('.ldc-no')).length, rot: c.querySelectorAll('.ldc-pl')[0]?.children.length || 0, pen: c.querySelectorAll('.ldc-pl')[1]?.children.length || 0, sum: c.querySelector('.ldc-sum')?.innerText || '' }; }, sel);
+      return { n: pos.length, hit, filled: pos.filter(x => x.querySelector('.dc-no')).length, rot: c.querySelectorAll('.dc-rot .dc-r').length, pen: c.querySelectorAll('.dc-pen .dc-r').length, career: c.querySelectorAll('[data-a="dcPos"],[data-a="player"]').length, sum: c.querySelector('.ldc-sum')?.innerText || '' }; }, sel);
     /* 1) 내 덱 배치도 */
     await p.evaluate(() => { A.l5Reload(); }); await p.waitForFunction(() => L5.me && L5.me.e && document.querySelector('.ldc'), null, { timeout: 30000 });
-    { const d = await ldc('.ldc'); assert.ok(d && d.n === 9 && d.filled === 9 && !d.hit && d.rot >= 5 && d.pen >= 5, '내 덱 배치도 ' + JSON.stringify(d)); assert.match(d.sum, /팀 종합.*투수.*타자.*1군 연봉.*캡/s); }
+    { const d = await ldc('.ldc'); assert.ok(d && d.n === 9 && d.filled === 9 && !d.hit && !d.career && d.rot >= 5 && d.pen >= 5, '내 덱 배치도 ' + JSON.stringify(d)); assert.match(d.sum, /팀 종합.*투수.*타자.*1군 연봉.*캡/s); }
     await check('mine');
-    await p.click('.ldc-pos[data-pos="SS"]'); await p.waitForSelector('.ldc-cand table'); await check('mine_cand');
+    await p.click('.ldc .dc-pos[data-v$=":SS"]'); await p.waitForSelector('.ldc-cand table'); await check('mine_cand');
     /* 2) 선수단 표 */
     await p.evaluate(() => A.go('uld:squad')); await p.waitForSelector('.l6-ros table, .l6-tbl');
     { const r = await p.evaluate(() => ({ rows: document.querySelectorAll('.l6-tbl tbody tr').length, th: [...document.querySelectorAll('.l6-tbl thead th')].map(x => x.innerText).join('|') }));
@@ -128,7 +129,7 @@ const DAY = 864e5;
     await p2.click('[data-a="l6Find"]'); await p2.waitForFunction(() => L6.m && L6.m.st === 'pre', null, { timeout: 90000 });
     assert.equal(await p2.evaluate(() => [...document.querySelectorAll('.l6-two .l6-side')].filter(x => x.offsetParent).length), 1, '390: 배치도는 한 팀씩');
     await c390('pre'); await p2.click('.l6-sidetab [data-v="b"]'); await c390('pre_opp');
-    assert.ok(await p2.evaluate(() => [...document.querySelectorAll('.ldc-pos b')].every(b => parseFloat(getComputedStyle(b).fontSize) <= 14)), '390: 배치도 칸 글자 크기');
+    assert.ok(await p2.evaluate(() => [...document.querySelectorAll('.ldc .dc-pos b')].every(b => parseFloat(getComputedStyle(b).fontSize) <= 14)), '390: 배치도 칸 글자 크기');
     await p2.click('[data-a="l6Live"]'); await p2.waitForFunction(() => L6.m.step > 12, null, { timeout: 30000 }); await c390('live');
     await p2.click('.l6-livec [data-a="l6Skip"]'); await p2.waitForFunction(() => L6.m.st === 'post' && (L6.m.R || L6.m.rmsg), null, { timeout: 60000 }); await c390('post');
     console.log('휴대폰 390: 배치도·선수단·작전·순위·대전(경기 전/중/후) 가로 넘침 없음 통과');
