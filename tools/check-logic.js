@@ -47471,6 +47471,88 @@ T('[12-18 이적 훈련] 구단에 따로 저장된 선발 요청도 이적 시 
   ((G.clubT??={})[u]??={}).prole={[p.id]:{k:'sp',tid:u,d:G.day}};
   ok(rpClubRequest(u,p)?.k==='sp','준비: 저장 건의');round();ok(!rpClubRequest(u,p),'저장한 선발 건의 재개');
 });
+T('[12-18 로고 가져오기 QC] 1 진행 중 게임에 워드마크·심볼을 ZIP과 엑셀 모두 엠블럼과 함께 적용한다',()=>{
+  globalThis.__seed(121811);buildWorld({lite:true,year:2027});G.user=0;G.cfg={...G.cfg,hard:false};
+  const E='data:image/png;base64,iVBORw0KGgo=', W='data:image/webp;base64,V09SRA==', S='data:image/png;base64,U1lN', n=tfull(1);
+  const calls=__rngCalls(), keep=JSON.stringify(G);
+  const zip=rsLivePreview({sheets:null,photos:[{path:'로고/'+n+'.png',src:E},{path:'로고/'+n+'_워드마크.png',src:W},{path:'로고/'+n+'_심볼.png',src:S}]});
+  ok(!zip.errors.length&&zip.report.logos===3&&!zip.report.skip.length,'ZIP 엠블럼·워드마크·심볼 '+zip.errors+' '+JSON.stringify(zip.report));
+  ok(JSON.stringify(G)===keep,'미리보기는 저장을 바꾸지 않음');
+  ok(!patchApply(zip).err&&patchImage('club:1')===E&&teamLogoPart(1,'word')===W&&teamLogoPart(1,'sym')===S,'ZIP 적용');
+  ok(!rsLiveUndo({base:G,after:exlStateKey(),delta:zip.delta}).err&&!teamLogoPart(1,'word')&&JSON.stringify(G)===keep,'되돌리기');
+  const xl=rsLivePreview({sheets:{구단:[['id','구단명','로고','워드마크','심볼'],[2,'','e.png','w.webp','s.png']]},images:{e:E,w:W,s:S}});
+  ok(!xl.errors.length&&xl.report.logos===3,'엑셀 열 세 가지 '+xl.errors+' '+JSON.stringify(xl.report));
+  ok(!patchApply(xl).err&&patchImage('club:2')===E&&teamLogoPart(2,'word')===W&&teamLogoPart(2,'sym')===S,'엑셀 적용');
+  ok(!rsLivePreview({sheets:{구단:[['id','구단명','로고','워드마크','심볼'],[2,'','e.png','w.webp','s.png']]},images:{e:E,w:W,s:S}}).delta.length,'다시 적용해도 변화 없음');
+  const big=rsLivePreview({sheets:null,photos:[{path:'로고/'+tfull(3)+'_심볼.png',src:'data:image/png;base64,'+'A'.repeat(PATCH_IMAGE_MAX)}]});
+  ok(big.errors.length&&!big.delta.length,'로스터 제작과 같은 용량 규칙');
+  ok(__rngCalls()===calls,'주 난수 그대로');
+});
+T('[12-18 로고 가져오기 QC] 2 로스터 사진 연결: 워드마크·심볼도 파일 이름으로 찾고 직접 선택 목록에 있다',()=>{
+  const b={구단:[['id','구단명','약칭','로고'],[0,'구름 파도','파도',''],[1,'연안 별','별','']],선수:[['이름','구단','사진'],['예시준','구름 파도','']]};
+  const orig=JSON.stringify(b), calls=__rngCalls();
+  const plan=rsPicturePlan(b,['로고/구름 파도.png','로고/구름 파도_워드마크.png','로고/별_심볼.png','연안 별_워드마크.webp']);
+  ok(plan.items.map(i=>i.key).join(',')==='c1,c1word,c2sym,c2word','파일 이름으로 연결 '+plan.items.map(i=>i.key));
+  const L=[...plan.targets.values()].filter(t=>t.kind==='c').map(t=>t.label);
+  ok(L.includes('구름 파도 · 워드마크')&&L.includes('연안 별 · 심볼'),'직접 선택 대상 '+L);
+  ok(rsPicturePlan(b,['로고/별_심볼.png'],{kind:'c'}).items[0].key==='c2sym','구단 로고 종류로 골라도 찾음');
+  ok(JSON.stringify(b)===orig,'계획은 원본을 바꾸지 않음');
+  const t=plan.targets.get('c1word'); b.구단[1][rsPictureColumn(b,t)]='w.png';
+  const wi=b.구단[0].indexOf('워드마크');
+  ok(wi>0&&b.구단[1][wi]==='w.png','열이 없으면 추가해서 기록');
+  ok(rsPicturePlan(b,[]).targets.get('c1word').has&&!rsPicturePlan(b,[]).targets.get('c1sym').has,'다시 읽으면 기존 그림으로 표시');
+  ok(__rngCalls()===calls,'주 난수 그대로');
+});
+T('[12-18 로고 가져오기 QC] 3 엑셀 칸과 ZIP 이름으로 같은 파일이 두 번 오면 하나로 합치고 다른 파일만 선택을 묻는다',()=>{
+  globalThis.__seed(121813);buildWorld({lite:true,year:2027});G.user=0;G.cfg={...G.cfg,hard:false};
+  const E='data:image/png;base64,iVBORw0KGgo=', F='data:image/png;base64,iVBORw0KGgoA', n=tfull(1);
+  const same=rsLivePreview({sheets:{구단:[['id','구단명','로고'],[1,'','e.png']]},images:{e:E},photos:[{path:'로고/'+n+'.png',src:E}]});
+  ok(!same.errors.length&&same.report.logos===1&&!same.report.skip.length,'같은 파일은 한 장 '+JSON.stringify(same.report));
+  const diff=rsLivePreview({sheets:{구단:[['id','구단명','로고'],[1,'','e.png']]},images:{e:E},photos:[{path:'로고/'+n+'.png',src:F}]});
+  ok(diff.report.logos===0&&diff.report.skip.some(s=>s.includes('서로 다른')),'다른 파일은 고르게 함 '+JSON.stringify(diff.report));
+});
+T('[12-18 로고 가져오기 QC] 4 약칭이 같은 두 구단의 로고는 먼저 읽은 구단에 붙이지 않고 전체 이름이나 번호로만 연결한다',()=>{
+  globalThis.__seed(121814);buildWorld({lite:true,year:2027});G.user=0;G.cfg={...G.cfg,hard:false};
+  ok(exlClubKeys(null).dup.size===0,'기본 구단 이름은 겹치지 않음');
+  const book={구단:[['id','구단명','약칭','로고'],[0,'구름 파도','파도',''],[1,'연안 파도','파도','']]};
+  const keys=exlClubKeys(book), amb=exlLogoClub(keys,'파도');
+  ok(keys.get('파도')===null&&amb.tid==null&&amb.amb.join(',')==='0,1'&&exlLogoClub(keys,'연안 파도').tid===1&&exlLogoClub(keys,'1').tid===1,'겹친 약칭은 구단을 정하지 않음');
+  const auto=exlAutoPhotos(book,['로고/파도.png','로고/연안 파도_심볼.png','로고/0.png']), R=auto.sheets.구단, li=R[0].indexOf('로고'), si=R[0].indexOf('심볼');
+  ok(auto.rep.ambiguous.length===1&&auto.rep.ambiguous[0].names.length===2&&R[1][li]==='로고/0.png'&&R[2][si]==='로고/연안 파도_심볼.png'&&!R[2][li],'새 로스터 묶음 '+JSON.stringify(auto.rep.ambiguous));
+  let j=1; for(;j<G.teams.length;j++){ const was=G.teams[j].nick; G.teams[j].nick=G.teams[0].nick; const d=tfull(j)!==tfull(0); G.teams[j].nick=was; if(d)break; }
+  const nick=G.teams[j].nick, png='data:image/png;base64,iVBORw0KGgo=';
+  G.teams[j].nick=G.teams[0].nick;
+  const keep=JSON.stringify(G);
+  const live=rsLivePreview({sheets:null,photos:[{path:'로고/'+G.teams[0].nick+'.png',src:png}]});
+  ok(live.report.logos===0&&!live.delta.length&&live.report.skip.length===1&&live.report.skip[0].includes(tfull(0))&&live.report.skip[0].includes(tfull(j)),'진행 중 게임: 두 구단 이름을 알림 '+JSON.stringify(live.report));
+  ok(rsLivePreview({sheets:null,photos:[{path:'로고/'+tfull(j)+'.png',src:png}]}).report.logos===1,'전체 이름이면 연결');
+  ok(JSON.stringify(G)===keep,'미리보기 원본 유지');
+  G.teams[j].nick=nick;
+});
+T('[12-18 로고 가져오기 QC] 5 해외 구단: 워드마크·심볼 열 내보내기·가져오기, ZIP 이름, 사진 연결 대상, 모자 심볼, 옛 파일 그대로',()=>{
+  globalThis.__seed(121815);buildWorld({lite:true,year:2027});G.user=0;G.cfg={...G.cfg,hard:false};
+  const W='data:image/webp;base64,V09SRA==', S='data:image/png;base64,U1lN', E='data:image/png;base64,iVBORw0KGgo=';
+  ok(RS_INTL_KEYS.해외구단.includes('워드마크')&&RS_INTL_KEYS.해외구단.includes('심볼'),'해외구단 시트 열');
+  const calls=__rngCalls(), keep=JSON.stringify(G), y=[['항목','값'],[RS_KEYS.y,2027]];
+  const p=rsLivePreview({sheets:{로스터:y,해외구단:[['리그','구단 번호','워드마크','심볼'],['NPB',2,'w.webp','s.png']]},images:{w:W,s:S}},{world:true});
+  ok(!p.errors.length&&p.report.ovLogoN===2&&JSON.stringify(G)===keep,'엑셀 가져오기 미리보기 '+p.errors+' '+JSON.stringify(p.report));
+  ok(!patchApply(p).err&&ovlPartOf(G,'NPB:1','word')===W&&ovlPartOf(G,'NPB:1','sym')===S&&!(G.ovLogo&&G.ovLogo['NPB:1']),'적용: 엠블럼과 기본 배지는 그대로');
+  const book=rsWorldBook(G), H=book.해외구단[0], row=book.해외구단.find((r,i)=>i&&r[0]==='NPB'&&+r[1]===2);
+  ok(row[H.indexOf('워드마크')]==='ovl-word-NPB-1.webp'&&row[H.indexOf('심볼')]==='ovl-sym-NPB-1.png'&&exlImageFiles(G)['logos/ovl-sym-NPB-1.png']===S,'내보내기 '+row);
+  const old=rsLivePreview({sheets:{로스터:y,해외구단:[['리그','구단 번호','별칭'],['NPB',2,'바람']]}},{world:true});
+  ok(!old.errors.length&&!patchApply(old).err&&ovlPartOf(G,'NPB:1','sym')===S,'열 없는 옛 파일은 기존 그림 유지 '+old.errors);
+  const nm=ovlNm('MLB',3);
+  const z=rsLivePreview({sheets:null,photos:[{path:'로고/'+nm+'_심볼.png',src:S},{path:'로고/'+nm+'.png',src:E}]});
+  ok(!z.errors.length&&z.report.logos===2,'ZIP 이름 '+z.errors+' '+JSON.stringify(z.report));
+  ok(!patchApply(z).err&&ovlPartOf(G,'MLB:3','sym')===S&&G.ovLogo['MLB:3'].img===E,'ZIP 적용');
+  const li=book.해외구단.findIndex((r,i)=>i&&r[0]==='LMB'&&+r[1]===1), ln=book.해외구단[li][H.indexOf('구단명')]||book.해외구단[li][H.indexOf('기본 이름')];
+  const plan=rsPicturePlan({구단:[['id','구단명','약칭','로고']],해외구단:book.해외구단},['로고/'+ln+'_워드마크.png','로고/'+ln+'.png']);
+  ok(plan.items[0].key==='o'+li+'word'&&plan.items[1].key==='o'+li&&plan.targets.get('o'+li+'sym').label.includes('심볼'),'사진 연결 대상 '+plan.items.map(x=>x.key));
+  const c0=OVL_C.CPBL[0], auto=exlAutoPhotos({구단:[['id','구단명','로고']]},['로고/'+c0[0]+' '+c0[1]+'_심볼.png']), A=auto.sheets.해외구단;
+  ok(A&&A[1][0]==='CPBL'&&+A[1][1]===1&&A[1][A[0].indexOf('심볼')].endsWith('_심볼.png')&&auto.rep.parts===1,'새 로스터 ZIP은 해외구단 칸을 채움');
+  ok(__w1202Src('src/ui/assets/78c_uniform_kits.js',['kitOverseas']).includes('clubSymSrc(key)')&&__w1202Src('src/ui/assets/77_assets_ui.js',['clubPartSrc']).includes('ovlPartOf'),'해외 선수 사진 모자에 심볼');
+  ok(__rngCalls()===calls,'주 난수 그대로');
+});
 T('[12-18 이적 기용] 복귀 야수의 백업 지정 해제와 포지션 규칙 보존',()=>{
   const {p,roundTrip}=oldMeeting1218();setRestRule('CF','n',3,p.id);setRestRule('LF','',null,p.id);
   roundTrip();ok(rrOf('CF')?.v===3&&rrOf('CF').b==null&&!rrOf('LF'),'백업 잔존');
