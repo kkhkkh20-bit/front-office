@@ -26,6 +26,15 @@ let _doc=null; /* 저장하지 않는 계산 캐시 */
 const _doStat={calc:0,skip:0,full:0,ref:false}; /* 일 횟수(성능 점검용, 저장 안 함). ref: 건너뛰기·미리 세기를 끈 기준 계산(규칙 점검이 결과가 같은지 견준다) */
 /* 앞으로 남은 지명 순번(우리 차례 두 번째까지) */
 function doPicks(tid){ const d=G.draft, live=d&&!d.done; const L=live?d.picks.slice(d.cur):(draftPlan()||[]); const out=[]; let mine=0; for(const k of L){ out.push(k); if(k.tid===tid&&!k.terr&&++mine>=2)break; } return out; } /* terr (territorial, rd 0) slots stay in the list so the sim can model them, but never count as 'our turn' */
+/* Our slot status (QC 12-18), by the rules the real pick uses: 'col' = our last pick while we still owe the college pick (draftColMust; before the skip setting and the roster limit),
+   'pass' = skip setting, 'full' = delegated pick with the roster at the limit (draftRestFullSkip), 'pick' = a real pick. Each earlier real pick of ours adds one to the roster forecast.
+   'col' only when certain (no earlier real pick of ours that could have been the college one); the sim still applies the duty per run */
+function doSlotSt(tid,picks,allP,rest,proj0,cg,colN){ const st=picks.map(()=>null); let proj=proj0, before=false;
+  for(let i=0;i<picks.length;i++){ const k=picks[i]; if(k.tid!==tid)continue; if(k.terr){ before=true; continue; }
+    let rem=0; for(let j=i;j<allP.length;j++)if(allP[j].tid===tid)rem++;
+    const s=cg<DRAFT_COL_MIN&&rem===1&&colN>0&&!before?'col':rest?.mode==='pass'?'pass':draftRestFullSkip(rest,proj)?'full':'pick'; st[i]=s; if(s==='pick'||s==='col'){ proj++; before=true; } }
+  return st; }
+const DO_ST_L={col:'대졸 의무 지명',pass:'남은 지명 건너뛰기',full:'정원 초과로 건너뜀',halt:'계산 불가(스카우트 확인 필요)'};
 function draftOdds(tid){ tid=tid??G.user; const d=G.draft, live=d&&!d.done; const pool=((live?d.cls:G.draftClass)||[]).map(id=>G.players[id]).filter(p=>p&&p.prospect&&p.team==null);
   const picks=doPicks(tid), rest=tid===G.user?(live?draftRestOf():draftRestPre()):null;
   const reports=new Map(pool.map(p=>[p.id,scoutReport(p)]));
@@ -33,15 +42,19 @@ function draftOdds(tid){ tid=tid??G.user; const d=G.draft, live=d&&!d.done; cons
   const picked0=live?d.picks.filter(k=>k.tid===tid&&k.pid>0).map(k=>G.players[k.pid]).filter(Boolean):[];
   /* 성능(카페 11-19 지명마다 느림): 등록 인원 전망(rosterProj, 전 선수 훑기)과 구단별 자리 필요(draftNeed)는 한 번의 계산 안에서 바뀌지 않는다. 240번 모의마다·열쇠와 본계산에서 따로 다시 세지 않고 한 번만 센다(값은 같다) */
   const proj0=rosterProj(tid), _need=new Map(), needOf=c=>{ let v=_need.get(c); if(!v){ v=draftNeed(c); _need.set(c,v); } return v; }; _doStat.calc++;
-  const key=JSON.stringify([tid,G.year,G.day,live?d.cur:-1,picks,rest,dplanOf(),draftPolK(),boardOrder,pool.map(p=>[p.id,reports.get(p.id),obsCount(p,tid),p.press,amDraftAdj(p)]),G.teams.map(t=>[t.id,t.mode,needOf(t.id)]),proj0]);
+  const rum=draftRumors(tid); /* QC 12-18: rumor confidence follows the scouting network, which can change within a day: the rumors themselves are part of the reuse key */
+  const key=JSON.stringify([tid,G.year,G.day,live?d.cur:-1,picks,rest,dplanOf(),draftPolK(),boardOrder,rum,pool.map(p=>[p.id,reports.get(p.id),obsCount(p,tid),p.press,amDraftAdj(p)]),G.teams.map(t=>[t.id,t.mode,needOf(t.id)]),proj0]);
   if(_doc&&_doc.g===G&&_doc.k===key)return _doc.r;
-  const own=new Map(pool.map(p=>[p.id,doOwn(tid,p)])); const rum=draftRumors(tid); const RB={}; for(const r of rum)RB[r.tid+':'+r.id]=DO_RUM_B*r.q;
+  const own=new Map(pool.map(p=>[p.id,doOwn(tid,p)])); const RB={}; for(const r of rum)RB[r.tid+':'+r.id]=DO_RUM_B*r.q;
   const base=pool.map(p=>{ const o=own.get(p.id), w1=1/(o.sd*o.sd), w2=1/(DO_PUB_SD*DO_PUB_SD); const m=(o.v*w1+doPress(p)*w2)/(w1+w2); return {p,m,s:Math.sqrt(1/(w1+w2)),cur:o.cur??40,adj:amDraftAdj(p),g:dGrp(p)}; });
   const clubs=[...new Set(picks.map(k=>k.tid))]; const need={}, cw={}; for(const c of clubs){ need[c]=needOf(c); const t=team(c); cw[c]=t.mode==='contend'?.5:.25; } /* 자리 필요는 각 구단 로스터(공개)로, 성향은 운영 방향(공개)으로 */
   const board=boardOrder.filter(id=>pool.some(p=>p.id===id));
   let h=doSeed('dodds:'+G.year+':'+G.day+':'+tid+':'+(live?d.cur:-1)); /* doRand와 같은 수열을 반복문 안에서 바로 굴린다(함수 호출 없이, 값은 같다) */
   const P={}; for(const p of pool)P[p.id]={av:0,av2:0,by:{},r1:0};
-  const myIdx=picks.map((k,i)=>k.tid===tid&&!k.terr&&rest?.mode!=='pass'?i:-1) /* !terr: 'our first pick' must not land on a territorial slot */.filter(i=>i>=0); const slot=picks.map(()=>({}));
+  const allP=live?d.picks.slice(d.cur):(draftPlan()||[]), cgT=live?((draftColState(tid)||{}).got||0):0;
+  const st=doSlotSt(tid,picks,allP,rest,proj0,cgT,pool.filter(draftIsCol).length); /* QC 12-18: college-duty and roster-full slots, the same rules as the real pick */
+  const myIdx=picks.map((k,i)=>st[i]==='pick'||st[i]==='col'?i:-1) /* territorial, skipped and roster-full slots are never 'our turn' */.filter(i=>i>=0); const slot=picks.map(()=>({}));
+  const reach=new Int32Array(picks.length); let nHalt=0, haltI=-1; /* runs that reached each slot; runs halted by our conditional pick (QC 12-18 #3) */
   /* 성능(카페 11-17 드래프트 지명 렉): 240번 × 순번 × 후보 반복에서 Map 조회·문자열 키(RB)·Set을 빼고 후보 번호(j) 배열로 돈다.
      난수(gn) 부르는 순서와 더하는 순서(T+오차+성향+자리+아마+소문)는 그대로라 결과는 같다 */
   const nB=base.length, id2j=new Map(base.map((b,j)=>[b.p.id,j])), ids=base.map(b=>b.p.id);
@@ -56,9 +69,9 @@ function draftOdds(tid){ tid=tid??G.user; const d=G.draft, live=d&&!d.done; cons
   const hasT=picks.some(k=>k.terr), tArea={}, V=hasT?new Float64Array(nB):null, terrN=Math.round(G.teams.length*1.5); if(hasT)for(const c of clubs){ const a=new Uint8Array(nB); for(let j=0;j<nB;j++)a[j]=terrHas(c,base[j].p)?1:0; tArea[c]=a; } /* territory per club and prospect (10b terrHas) */
   let nSkip=0, nFull=0;
   /* KBO 대졸 의무 지명(카페 11-21): 실제 지명(aiDraftPick·draftRestPick·userAutoPick)처럼, 대졸이 없는 구단의 남은 지명이 마지막 1번이고 대졸 후보가 남았으면 그 지명은 대졸 중 1위(건너뛰기·로스터 한도와 상관없이). 난수는 쓰지 않는다 */
-  const isColJ=base.map(b=>draftIsCol(b.p)), allP=live?d.picks.slice(d.cur):(draftPlan()||[]), rem0={}, cg0={}; for(const c of clubs){ rem0[c]=allP.filter(k=>k.tid===c).length; cg0[c]=live?((draftColState(c)||{}).got||0):0; } const col0=isColJ.filter(Boolean).length;
+  const isColJ=base.map(b=>draftIsCol(b.p)), rem0={}, cg0={}; for(const c of clubs){ rem0[c]=allP.filter(k=>k.tid===c).length; cg0[c]=live?((draftColState(c)||{}).got||0):0; } const col0=isColJ.filter(Boolean).length;
   for(let n=0;n<DO_N;n++){ for(let j=0;j<nB;j++){ const b=base[j]; let u=0; while(!u){ h=Math.imul(h^(h>>>15),2246822507); h=Math.imul(h^(h>>>13),3266489909); h^=h>>>16; u=(h>>>0)/4294967296; } h=Math.imul(h^(h>>>15),2246822507); h=Math.imul(h^(h>>>13),3266489909); h^=h>>>16; T[j]=b.m+Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*((h>>>0)/4294967296))*b.s; } left.fill(1); const picked=[...picked0]; let proj=proj0; const rem={...rem0}, cg={...cg0}; let colLeft=col0;
-    for(let i=0;i<picks.length;i++){ const k=picks[i]; if(i===myIdx[0])for(let j=0;j<nB;j++)av[j]+=left[j]; if(i===myIdx[1])for(let j=0;j<nB;j++)av2[j]+=left[j];
+    for(let i=0;i<picks.length;i++){ const k=picks[i]; reach[i]++; if(i===myIdx[0])for(let j=0;j<nB;j++)av[j]+=left[j]; if(i===myIdx[1])for(let j=0;j<nB;j++)av2[j]+=left[j];
       let best=-1,bs=-1e9; const mustC=cg[k.tid]<DRAFT_COL_MIN&&rem[k.tid]===1&&colLeft>0; rem[k.tid]--;
       if(k.terr){ const ar=tArea[k.tid]; /* territorial slot: a skip only passes this slot (continue), it never ends the mock */
         if(k.tid===tid){ if(rest?.mode==='pass'||proj>=ROSTER_MAX)continue; /* ours: board order among home prospects first, else the same top-N bar on our own scores */
@@ -74,13 +87,13 @@ function draftOdds(tid){ tid=tid??G.user; const d=G.draft, live=d&&!d.done; cons
             if(T[j]+Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*u2)*DO_CLUB_SD+a1[j]+a2[j]+adj[j]+a4[j]>bs)c++; }
           if(c>=terrN)continue; } }
       else if(mustC){ const A=k.tid===tid?null:add[k.tid], bon={}; for(let j=0;j<nB;j++){ if(!left[j]||!isColJ[j])continue; const v=A?T[j]+A.a1[j]+A.a2[j]+adj[j]+A.a4[j]:usOf(j,k.rd,picked,bon); if(v>bs){bs=v;best=j;} } if(best>=0&&k.tid===tid){ picked.push(base[best].p); proj++; } }
-      else if(k.tid===tid){ if(rest?.mode==='pass'||rest&&proj>=ROSTER_MAX)continue; /* 우리 차례는 난수를 쓰지 않는다: 지명 방식(보드·조건·건너뛰기)과 등록 인원 전망대로 */
+      else if(k.tid===tid){ if(rest?.mode==='pass'||draftRestFullSkip(rest,proj))continue; /* roster limit: the real delegated-pick rule (auto still picks) */ /* 우리 차례는 난수를 쓰지 않는다: 지명 방식(보드·조건·건너뛰기)과 등록 인원 전망대로 */
         if(!rest||rest.mode==='board'){ for(const j of boardJ)if(left[j]){ best=j; break; } }
         if(best<0){ const bon={}; const cond=rest&&(rest.mode==='cond'||rest.mode==='board'); let unknown=false;
           for(let j=0;j<nB;j++){ if(!left[j])continue; const p=base[j].p, rp=repJ[j];
             if(cond){ const tier=tierOf(j); if(!tier){ unknown=true; continue; } if(tier.n<(rest.min||3))continue; }
             const v=usOf(j,k.rd,picked,bon); if(v>bs){bs=v;best=j;} }
-          if(best<0&&cond){ if(unknown&&clubAmScouts(tid).length)break;
+          if(best<0&&cond){ if(unknown&&clubAmScouts(tid).length){ nHalt++; if(haltI<0||i<haltI)haltI=i; break; } /* the real delegated pick stops here too: later slots are not computable */
             if(!unknown)continue;
             for(let j=0;j<nB;j++){ if(!left[j])continue; const v=usOf(j,k.rd,picked,bon); if(v>bs){bs=v;best=j;} } } }
         if(best>=0){ picked.push(base[best].p); proj++; } }
@@ -92,13 +105,15 @@ function draftOdds(tid){ tid=tid??G.user; const d=G.draft, live=d&&!d.done; cons
       if(best<0)break; left[best]=0; if(isColJ[best]){ cg[k.tid]++; colLeft--; } const bid=ids[best]; if(k.tid!==tid){ const o=P[bid].by; o[k.tid]=(o[k.tid]||0)+1; if(k.rd<=1)P[bid].r1++; /* 우선지명·1차 지명(rd 0)도 1라운드 안 */ } slot[i][bid]=(slot[i][bid]||0)+1; } }
   _doStat.skip+=nSkip; _doStat.full+=nFull;
   for(let j=0;j<nB;j++){ P[ids[j]].av=av[j]; P[ids[j]].av2=av2[j]; }
-  for(const id in P){ const o=P[id]; o.av=myIdx.length?o.av/DO_N:null; o.av2=myIdx.length>1?o.av2/DO_N:null; o.noPick=!myIdx.length?(rest?.mode==='pass'?'pass':'none'):null; o.r1/=DO_N; const b=Object.entries(o.by).sort((a,b)=>b[1]-a[1])[0]; o.top=b?{tid:+b[0],s:b[1]/DO_N}:null; delete o.by; }
-  const r={at:G.day,tid,live,pick:myIdx.length?picks[myIdx[0]]:null,pick2:myIdx.length>1?picks[myIdx[1]]:null,picks,slot:slot.map(o=>Object.entries(o).sort((a,b)=>b[1]-a[1])[0]).map(x=>x?{id:+x[0],s:x[1]/DO_N}:null),slotL:slot.map(o=>Object.entries(o).sort((a,b)=>b[1]-a[1]).slice(0,6).map(x=>({id:+x[0],s:x[1]/DO_N}))),P,rum};
+  const r1=myIdx.length?reach[myIdx[0]]:0, r2=myIdx.length>1?reach[myIdx[1]]:0, halt2=myIdx.length>1&&r2<DO_N/2; /* our second slot after a halt in most runs: no number (QC 12-18 #3) */
+  const noPick=myIdx.length?null:rest?.mode==='pass'?'pass':st.includes('full')?'full':'none';
+  for(const id in P){ const o=P[id]; o.av=r1?o.av/r1:null; o.av2=myIdx.length>1&&!halt2?o.av2/r2:null; o.noPick=noPick; if(halt2)o.halt2=true; o.r1/=DO_N; const b=Object.entries(o.by).sort((a,b)=>b[1]-a[1])[0]; o.top=b?{tid:+b[0],s:b[1]/DO_N}:null; delete o.by; }
+  const r={at:G.day,tid,live,pick:myIdx.length?picks[myIdx[0]]:null,pick2:myIdx.length>1?picks[myIdx[1]]:null,pickSt:myIdx.length?st[myIdx[0]]:null,pick2St:myIdx.length>1?st[myIdx[1]]:null,st,halt:nHalt?{i:haltI,n:nHalt}:null,halt2,picks,slot:slot.map(o=>Object.entries(o).sort((a,b)=>b[1]-a[1])[0]).map((x,i)=>x?{id:+x[0],s:x[1]/(reach[i]||DO_N)}:null),slotL:slot.map((o,i)=>Object.entries(o).sort((a,b)=>b[1]-a[1]).slice(0,6).map(x=>({id:+x[0],s:x[1]/(reach[i]||DO_N)}))),P,rum}; /* slot shares count the runs that reached the slot */
   _doc={g:G,k:key,r}; return r; }
 /* '1라운드에 남을 확률 40%' 같은 말 */
 const doPct=v=>v>=.995?'99%':v<=.005?'1% 미만':Math.round(v*100)+'%';
 /* 예전 모의 지명 자리(드래프트 센터): 순번마다 가장 자주 나온 이름(확률 표시용). 우리 다음 차례까지 */
-function mockDraft(n){ const O=draftOdds(G.user); const out=[]; const used=new Set(); for(let i=0;i<O.picks.length&&out.length<(n||12);i++){ const k=O.picks[i]; if(k.terr&&k.tid===G.user)continue; /* our territorial slot is not 'our turn' in the mock */ if(O.live&&k.tid===G.user)break; if(!O.live&&k.rd>1)break; const s=(O.slotL&&O.slotL[i]||[O.slot[i]]).find(x=>x&&!used.has(x.id)); if(!s)continue; if(k.terr&&s.s<.5)continue; /* territorial slot the club more likely skips: show nothing and keep the name free for later slots */ used.add(s.id); /* 앞 순번에 이미 나온 이름이면 그 순번 다음 후보(사용자 11-17 모의 지명) */ out.push({pk:k,id:s.id,mine:k.tid===G.user,s:s.s}); } return out; }
+function mockDraft(n){ const O=draftOdds(G.user); const out=[]; const used=new Set(); for(let i=0;i<O.picks.length&&out.length<(n||12);i++){ const k=O.picks[i]; if(k.terr&&k.tid===G.user)continue; /* our territorial slot is not 'our turn' in the mock */ if(k.tid===G.user&&O.st&&(O.st[i]==='pass'||O.st[i]==='full'))continue; /* skipped or roster-full slot: no pick there (QC 12-18) */ if(O.live&&k.tid===G.user)break; if(!O.live&&k.rd>1)break; const s=(O.slotL&&O.slotL[i]||[O.slot[i]]).find(x=>x&&!used.has(x.id)); if(!s)continue; if(k.terr&&s.s<.5)continue; /* territorial slot the club more likely skips: show nothing and keep the name free for later slots */ used.add(s.id); /* 앞 순번에 이미 나온 이름이면 그 순번 다음 후보(사용자 11-17 모의 지명) */ out.push({pk:k,id:s.id,mine:k.tid===G.user,s:s.s,st:O.st?O.st[i]:null}); } return out; }
 /* 보정 측정: 드래프트 시작 때 우리 첫 순번에 남을 확률을 남기고, 끝나면 실제와 견준다(브라이어 점수·구간별 적중) */
 function draftOddsSnap(){ try{ if(G.unemp)return; const O=draftOdds(G.user); if(!O.pick)return; const top=Object.entries(O.P).filter(([,v])=>v.av>.02&&v.av<.98).map(([id,v])=>[+id,Math.round(v.av*1000)/1000]); G.dOddsS={y:G.year,no:O.pick.no,rd:O.pick.rd,L:top}; }catch(e){} }
 function draftOddsCal(){ const S=G.dOddsS, d=G.draft; if(!S||!d||S.y!==(d.y||G.year))return null; const i0=d.picks.findIndex(k=>k.rd===S.rd&&k.no===S.no); if(i0<0)return null;

@@ -261,14 +261,25 @@ function gpOn(){ return !WORLD_BUILD&&!!G&&!!G.cal&&(period()==='season'||period
 /* the agreed plan of club tid, or null (never for AI clubs, other managers, the world build or with the plan switched off for a natural read) */
 function gpCur(tid){ const g=G&&G.gplan; if(!g||_gpOff||tid==null||tid!==G.user||G.unemp||g.tid!==tid||WORLD_BUILD)return null; const m=G.mgr&&G.mgr[tid]; if(!m||m.id!==g.mid||!g.L)return null; gpPurge(g); return g; }
 /* the manager's own reading with no agreed lines (for evidence and 'back to the manager' detection) */
-function gpPurge(g){ const tid=g.tid, L=g.L;
-  const ok=id=>{ const p=id!=null&&G.players[id]; if(p&&p.team===tid)return true;
+// mvLog may run before the roster changes. Only invalidate the named player then.
+function gpPurge(g,leavingId){ const tid=g.tid, L=g.L;
+  const ok=id=>{ const p=id!=null&&G.players[id]; if(leavingId!=null ? String(id)!==String(leavingId) : p&&p.team===tid)return true;
     if(id!=null){ const departed=g.departed=g.departed||{}; departed[id]={name:p?.name||'은퇴·말소 선수',closer:id===L.pen?.cl||departed[id]?.closer===true}; }
     return false; };
   let n=0; const nz=id=>{ if(id!=null&&!ok(id)){ n++; return null; } return id; };
   for(const k of ['lnR','lnL'])if(Array.isArray(L[k]))for(const x of L[k])x[0]=nz(x[0]); if(Array.isArray(L.rot)){ const a=L.rot.filter(ok); n+=L.rot.length-a.length; L.rot=a; }
   if(L.pen&&typeof L.pen==='object'){ L.pen.cl=nz(L.pen.cl); if(L.pen.lr!==undefined)L.pen.lr=nz(L.pen.lr); for(const r of ['su','mr','mu'])if(Array.isArray(L.pen[r])){ const a=L.pen[r].filter(ok); n+=L.pen[r].length-a.length; L.pen[r]=a; } }
-  if(L.php)for(const h of ['R','L'])L.php[h]=nz(L.php[h]); if(L.pi)for(const id of Object.keys(L.pi))if(!ok(+id)){ delete L.pi[id]; n++; } if(L.field)L.field=gpFieldFix(L.field,tid); return n; } /* review 12-07: ids of players who left the club are dropped (a re-signed player does not bring back old agreements); RNG-free, idempotent */
+  if(L.php)for(const h of ['R','L'])L.php[h]=nz(L.php[h]); if(L.pi)for(const id of Object.keys(L.pi))if(!ok(+id)){ delete L.pi[id]; n++; }
+  if(L.field){
+    if(leavingId==null)L.field=gpFieldFix(L.field,tid);
+    else {
+      for(const rule of Array.isArray(L.field.rules)?L.field.rules:[])delete rule?.bands?.[leavingId];
+      // Older saves use either a flat player map or maps by condition.
+      delete L.field.players?.[leavingId];
+      for(const bands of Object.values(L.field.bands||{}))delete bands?.[leavingId];
+    }
+  }
+  return n; } /* review 12-07: ids of players who left the club are dropped (a re-signed player does not bring back old agreements); RNG-free, idempotent */
 function gpNatRun(f){ _gpOff++; try{ return f(); }finally{ _gpOff--; } }
 /* cafe 12-13: before opening day (and in winter) games keep the manager's rotation (review 12-06 #5), but the plan screen built its rotation and
    bullpen from that depth, so a just-agreed SP5 swap snapped back on the board while the header said 합의. The screen reads depth through this

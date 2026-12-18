@@ -13,6 +13,8 @@ function mvLog(type,p,from,to,note,amt,tr){ if(!p)return; if(!MV_QUIET&&from!=nu
     // weekly updates. Keep earned development (trD) and completed courses.
     if(from!=null){
       const id=p.id;
+      rrDeparture(from,id);
+      if(id!=null&&G.gplan?.tid===from&&G.gplan.L)gpPurge(G.gplan,id);
       delete p.trnF;
       if(from===G.user){ delete G.trnI?.[id]; delete G.trnIS?.[id]; }
       if((G.trn?.[id]?.tid??G.user)===from)delete G.trn?.[id];

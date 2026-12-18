@@ -22,9 +22,12 @@ function dmOf(){ const M=G.dmock; return M&&M.y===G.year&&Array.isArray(M.V)?M:n
 function dmLast(){ const M=dmOf(); return M&&M.V.length?M.V[M.V.length-1]:null; }
 /* consensus rank (1-based) from the latest mock, else the press rank; null = outside the published list */
 function dmConsRank(id){ const V=dmLast(); if(V){ const i=V.rk.indexOf(id); return i<0?null:i+1; } const p=G.players[id]; return p&&p.press?p.press:null; }
-/* media mock: first round in real order, best consensus name with a small public team-need nudge */
-function dmMock(rk){ const plan=(draftPlan()||[]).filter(k=>k.rd===1||(k.rd===0&&!k.terr)); const left=rk.slice(), out=[];
-  for(const k of plan){ const need=draftNeed(k.tid); let bi=0,bs=-1e9; for(let i=0;i<Math.min(left.length,8);i++){ const s=-i+(need[dGrp(left[i])]||0)*1.2; if(s>bs){bs=s;bi=i;} } const p=left.splice(bi,1)[0]; if(!p)break; out.push([k.tid,p.id,k.rd,k.no]); }
+/* media mock: first round in real order, best consensus name with a small public team-need nudge.
+   QC 12-18: territorial (1차) picks are in the mock as well: the club takes its best home prospect in the consensus when he ranks inside the top N of those left
+   (the aiTerrPick bar, N = clubs x 1.5), else it passes. Entry [tid,id,0,no,1]; that player is no longer offered to the regular rounds. Hash-free, no RNG */
+function dmMock(rk){ const plan=(draftPlan()||[]).filter(k=>k.rd===1||k.rd===0); const left=rk.slice(), out=[], terrN=Math.round(G.teams.length*1.5);
+  for(const k of plan){ if(k.terr){ const i=left.findIndex(p=>terrHas(k.tid,p)); if(i>=0&&i<terrN){ const p=left.splice(i,1)[0]; out.push([k.tid,p.id,0,k.no,1]); } continue; }
+    const need=draftNeed(k.tid); let bi=0,bs=-1e9; for(let i=0;i<Math.min(left.length,8);i++){ const s=-i+(need[dGrp(left[i])]||0)*1.2; if(s>bs){bs=s;bi=i;} } const p=left.splice(bi,1)[0]; if(!p)break; out.push([k.tid,p.id,k.rd,k.no]); }
   return out; }
 /* rumors from AI clubs' real boards: truth = their current top choice; misdirection = another consensus name */
 function dmRumors(v,rk){ const top=rk.slice(0,DM_BOARD), L=[]; const clubs=G.teams.map(t=>t.id).filter(t=>t!==ME()).sort((a,b)=>dmU('dmrc'+G.year+':'+v,a)-dmU('dmrc'+G.year+':'+v,b)).slice(0,RUM_N);
@@ -37,7 +40,7 @@ function dmPublish(v,quiet){ if(!dmOn())return null; const pool=dmPool(); if(poo
   const V={v,d:G.day,rk:rk.slice(0,DM_TOP).map(p=>p.id),mk:dmMock(rk)}; M.V.push(V);
   const R=v>=1?dmRumors(v,rk):[]; M.R=(M.R||[]).concat(R).slice(-12);
   if(!quiet){ const nm=id=>{ const p=G.players[id]; return p?`${p.name}(${p.school||p.region||''}, ${posLabel(p)})`:''; };
-    news('드래프트',`${G.year} 모의 드래프트 ${v+1}차: 1순위 ${G.players[V.mk[0]?.[1]]?.name||'-'}`,`언론 모의 드래프트입니다. 공개 기록과 현장 평판으로 매긴 순위라 실제와 다를 수 있습니다.\n\n${V.mk.slice(0,5).map(x=>`${x[2]===0?'우선 ':''}${x[3]}순위 ${tshort(x[0])}: ${nm(x[1])}`).join('\n')}\n\n전체 모의 지명과 유망주 순위: 신인 드래프트 › 모의 드래프트`,0);
+    news('드래프트',`${G.year} 모의 드래프트 ${v+1}차: 1순위 ${G.players[V.mk[0]?.[1]]?.name||'-'}`,`언론 모의 드래프트입니다. 공개 기록과 현장 평판으로 매긴 순위라 실제와 다를 수 있습니다.\n\n${V.mk.slice(0,5).map(x=>`${x[4]?'1차 지명':`${x[2]===0?'우선 ':''}${x[3]}순위`} ${tshort(x[0])}: ${nm(x[1])}`).join('\n')}\n\n전체 모의 지명과 유망주 순위: 신인 드래프트 › 모의 드래프트`,0);
     for(const r of R){ const p=G.players[r.id]; if(p)news('드래프트',`[소문] ${tshort(r.tid)}, ${p.name} 노린다`,`${['업계 추측','업계 소문','구단 관계자 전언'][r.cr]}: ${tname(r.tid)}이(가) ${p.name}(${posLabel(p)})을(를) 1순위 후보로 본다는 이야기가 돕니다.`,0,{tid:r.tid}); } }
   return V; }
 /* old save / missed dates: make sure the draft has a consensus (silent, no RNG) */
