@@ -81,6 +81,11 @@
 - [계약 선수가 점유한 재확인 의뢰 한도 즉시 복구](https://github.com/kkhkkh20-bit/front-office/commit/82a41d5697eb1f031a2ee46798dd2d80fcac68fc)
 - [후보 명단 이탈 뒤 재확인 답변·관찰 기록 적립 방지](https://github.com/kkhkkh20-bit/front-office/commit/82a41d5697eb1f031a2ee46798dd2d80fcac68fc)
 - [AI 집중 재확인에서 계약 선수를 건너뛰고 다음 후보 관찰](https://github.com/kkhkkh20-bit/front-office/commit/82a41d5697eb1f031a2ee46798dd2d80fcac68fc)
+- [아마추어 스카우트 추천에서 프로 계약 선수를 제외하고 다음 후보로 보충](https://github.com/kkhkkh20-bit/front-office/commit/bc2b3a5feb8a5a8f0dfb2559a6c37e1479ce23a3)
+- [관심 명단 80명일 때 계약 선수 추가로 기존 선수가 밀리는 오류 수정](https://github.com/kkhkkh20-bit/front-office/commit/bc2b3a5feb8a5a8f0dfb2559a6c37e1479ce23a3)
+- [계약 완료 선수에게 집중 관찰 지시가 저장되는 오류 수정](https://github.com/kkhkkh20-bit/front-office/commit/bc2b3a5feb8a5a8f0dfb2559a6c37e1479ce23a3)
+- [집중 관찰 재선택 안내에서 관심 해제 선수 제외](https://github.com/kkhkkh20-bit/front-office/commit/bc2b3a5feb8a5a8f0dfb2559a6c37e1479ce23a3)
+- [문자열 선수 번호로 기존 집중 선수를 재지정할 때 정원 초과 오판 방지](https://github.com/kkhkkh20-bit/front-office/commit/bc2b3a5feb8a5a8f0dfb2559a6c37e1479ce23a3)
 
 ## 선수단·인사·계약
 
@@ -542,3 +547,4 @@
 - [이적 시 감독 관찰·기용 건의·플레잉코치 종료와 재계약 보존 5건 검사](https://github.com/kkhkkh20-bit/front-office/commit/fc874bc54b882db96ae78caaec22a5d04d1f6f50)
 - [쇼케이스 참가비·측정 자격·자동 지명 인원·맞교환 소유권 5건 검사](https://github.com/kkhkkh20-bit/front-office/commit/2f0840426bfcb6d8d6277bfa2d1f4b473f90d042)
 - [스카우트 재확인 구단별 집계·의뢰 취소·후보 자격 6건 검사](https://github.com/kkhkkh20-bit/front-office/commit/82a41d5697eb1f031a2ee46798dd2d80fcac68fc)
+- [아마추어 추천·관심 명단 상한·집중 관찰 재선택 5건 검사](https://github.com/kkhkkh20-bit/front-office/commit/bc2b3a5feb8a5a8f0dfb2559a6c37e1479ce23a3)
