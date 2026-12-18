@@ -258,7 +258,7 @@ function draftColState(tid){ const d=G.draft; if(!d||!Array.isArray(d.picks)||ti
   const got=own.filter(x=>x.pid>0&&draftIsCol(G.players[x.pid])).length, live=!d.done; const left=live?d.picks.slice(d.cur).filter(x=>x&&x.tid===tid).length:0;
   const avail=live?(d.cls||[]).filter(id=>{ const p=G.players[id]; return p&&p.prospect&&p.team==null&&draftIsCol(p); }).length:0;
   return {need:DRAFT_COL_MIN,got,left,avail,ok:got>=DRAFT_COL_MIN,must:live&&got<DRAFT_COL_MIN&&avail>0&&left>0&&left<=DRAFT_COL_MIN-got}; }
-function draftColMust(tid){ const d=G.draft, pk=d&&!d.done&&d.picks[d.cur]; if(!pk||pk.tid!==tid)return false; const S=draftColState(tid); return !!(S&&S.must); }
+function draftColMust(tid){ const d=G.draft, pk=d&&!d.done&&d.picks[d.cur]; if(!pk||pk.tid!==tid)return false; const S=draftColState(tid); return !!(S?.must&&(!pk.terr||d.cls.some(id=>{ const p=G.players[id]; return p?.prospect&&p.team==null&&draftIsCol(p)&&draftTerrOk(p,pk); }))); }
 const DRAFT_COL_MSG='KBO 규정상 구단마다 대졸 선수를 1명 이상 지명해야 합니다. 남은 지명이 이번 1번이라 대졸 선수만 지명할 수 있습니다.';
 function aiDraftPick(tid){ const d=G.draft; const ids=d.cls.filter(id=>G.players[id]&&G.players[id].prospect&&G.players[id].team==null);
   if(d.picks[d.cur].terr)return !ids.length?null:rosterProj(tid)>=ROSTER_MAX?-1:aiTerrPick(tid,ids); /* 1차 지명(연고 지명, 10b_terr_pick). Roster already full = skip the slot, same as the user's delegated path (parity) */
