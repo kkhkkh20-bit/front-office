@@ -12,7 +12,7 @@ const AUTO_AREAS=[
   ['fhire','외국인 영입·교체','운영팀이 다른 구단과 같은 기준으로 외국인과 아시아쿼터를 영입하고 부상·부진에 따른 교체를 검토합니다. 직접 진행 중인 협상은 단장이 마무리합니다.'],
   ['draft','신인 드래프트 지명','스카우트팀장이 드래프트 화면의 추천 순서(구단 필요와 스카우트 평가, 대졸 의무 지명과 연고 1차 지명 기준 포함)대로 우리 차례를 지명합니다. 직접 하면 드래프트 화면에서 고릅니다.'],
   ['mvac','감독 빈자리 보강','감독 자리가 비면 운영팀이 AI 구단과 같은 기준(선수단과 맞는 역할, 지명도, 경기 운영 능력)으로 감독 시장에서 후임을 골라 2년 계약합니다. 계약이 끝나는 감독과 재계약할지는 그대로 단장이 정합니다.'],
-  ['rost','로스터 정원 정리','운영팀이 AI 구단과 같은 기준으로 선수단을 정원(68명)보다 3명 적게 유지합니다. 매주 남길 가치가 낮은 선수부터 정리하고(어린 유망주는 육성선수 전환), 더 클 여지가 없는 값싼 하위 선수를 방출합니다. 군 전역·신인 합류로 경기 전에 정원을 넘으면 바로 맞춥니다.'],
+  ['rost','로스터 정원 정리','선수단이 정원(68명)을 넘으면 운영팀이 남길 가치가 가장 낮은 선수부터 정원까지만 정리합니다(어린 유망주는 육성선수 전환). 군 전역·신인 합류로 경기 전에 정원을 넘을 때도 바로 맞춥니다. 정원 안이면 정리하지 않고, 단장이 직접 영입·트레이드·정식 등록한 선수는 그 시즌 끝까지(최소 30일) 정리 대상에서 뺍니다. 맡기지 않으면 정원을 넘었을 때 운영팀 추천과 함께 메일로 알립니다.'],
   ['flr','연봉 하한 맞추기','운영팀이 AI 구단과 같은 기준으로 연봉 하한(2027년~)을 맞춥니다. 상위 40명 연봉이 하한에 못 미치면 주축 선수 연봉을 올리고(FA가 가까운 선수는 다년계약), 시즌 막판·겨울 계약 시작·캠프 전에 다시 확인합니다. 현금이 -30억보다 적으면 연봉을 올리지 않고 발전기금을 냅니다.'],
   ['ev','일상 결정','기강 문제·출전 기회 면담·부진 선수 면담·콜업 여론·연패 기자회견·베테랑 제안·팬 행사·은퇴 행사·기념 유니폼·응원가 제안 소식을 비서가 바로 처리합니다(스캔들 징계·더그아웃 충돌·감독 보강 요청 같은 핵심 결정은 계속 직접).'],
   ['ptalk','선수단 정기 면담','코칭스태프가 다른 구단과 같은 기준으로 매주 최대 6건의 면담에서 선수를 칭찬하거나, 분발을 권하거나, 출전 기회를 건의합니다. 이번 주 직접 면담한 항목은 반복하지 않습니다.'],
@@ -99,10 +99,16 @@ function mgrVacDelegate(){ if(WORLD_BUILD||G.unemp||G.mgr[G.user]||!autoOn('mvac
 function rostDelegate(){ if(WORLD_BUILD||G.unemp||!autoOn('rost'))return null; const tid=G.user; const inc=Math.max(0,rosterN(tid,G.day+1)-rosterN(tid)), max=ROSTER_MAX-inc; /* tomorrow's military returns count, as in blocker() */ if(rosterN(tid)<=max)return null;
   const out=withRng(rngHash('dlgRost',tid,G.day),()=>trimRoster(tid,max)); if(!out.length)return null; const c=out.map(p=>`${p.name}${p.ys?'(육성 전환)':''}`).join(', ');
   autoLogAdd('로스터 정원 정리(운영팀)',`${out.length}명 정리`,'',[{k:'rost'}]);
-  const m=mail('운영팀',`로스터 정원 정리: ${out.length}명`,`선수단이 정원 ${ROSTER_MAX}명을 넘어 다른 구단과 같은 기준으로 정리했습니다.\n${c}\n\n권한 탭에서 로스터 정원 정리를 가져오면 직접 방출할 선수를 고릅니다.`); if(m&&m.id)m.deleg=['rost']; return out.length; }
+  const m=mail('운영팀',`로스터 정원 정리: ${out.length}명`,`선수단이 정원 ${ROSTER_MAX}명을 넘어 정원까지만 정리했습니다.\n${c}\n${ROST_WHY()}\n\n위임 설정에서 로스터 정원 정리를 가져오면 직접 방출할 선수를 고릅니다.`,{kind:'운영',acts:ROST_ACTS}); if(m&&m.id)m.deleg=['rost']; return out.length; }
+/* 12-18: why these players, one line (mail), and the button to the delegation settings */
+const ROST_WHY=()=>`고른 이유: 남길 가치(능력·나이·잠재력·계약)가 가장 낮은 선수부터 골랐고, 최근 영입·트레이드·정식 등록한 선수(그 시즌 끝까지, 최소 ${NEW_ARR_D}일)는 뺐습니다.`, ROST_ACTS=[{l:'위임 설정',a:'go',v:'cfg:auth'}];
+/* 12-18: roster over the limit and not delegated: the GM picks; one mail (mail() drops an unread identical copy) with the ops team's recommendation (trimPreview = the cut rostDelegate would make). No RNG */
+function rostAsk(){ if(WORLD_BUILD||G.unemp||autoOn('rost'))return null; const tid=G.user, inc=Math.max(0,rosterN(tid,G.day+1)-rosterN(tid)), max=ROSTER_MAX-inc; if(rosterN(tid)<=max)return null;
+  const L=trimPreview(tid,max), c=L.map(p=>`${p.name}(${posLabel(p)}, ${p.age}세)`).join(', ');
+  return mail('운영팀',`정원 초과: 정리할 선수를 고르세요`,`선수단이 ${rosterN(tid)}명${inc?`(내일 전역 ${inc}명 포함 ${rosterN(tid)+inc}명)`:''}으로 정원 ${ROSTER_MAX}명을 넘었습니다. ${rosterN(tid)+inc-ROSTER_MAX}명을 방출·트레이드·육성 전환해야 진행할 수 있습니다.${c?`\n운영팀 추천: ${c}\n${ROST_WHY()}`:''}\n\n위임 설정에서 로스터 정원 정리를 맡기면 운영팀이 이 기준으로 정리합니다.`,{imp:true,kind:'운영',acts:[{l:'로스터 정리',a:'tab',v:'roster'},...ROST_ACTS]}); }
 /* Delegated defaults run inside advanceSteps before each blocker check and after each day (owner 12-12). */
 function dlgStep(){ if(G.unemp||WORLD_BUILD)return; if(!G.mgr[G.user]&&autoOn('mvac'))try{ mgrVacDelegate(); }catch(e){ console.error(e); }
-  if(autoOn('rost')&&/^(로스터가|내일 .*전역해 로스터가)/.test(blocker()||''))try{ rostDelegate(); }catch(e){ console.error(e); }
+  if(/^(로스터가|내일 .*전역해 로스터가)/.test(blocker()||''))try{ if(autoOn('rost'))rostDelegate(); else rostAsk(); }catch(e){ console.error(e); }
   if(autoOn('rost')&&/^육성선수가/.test(blocker()||''))try{ ysDelegate(); }catch(e){ console.error(e); }
   if(G.draft&&!G.draft.done&&autoOn('draft'))try{ draftDelegate(); }catch(e){ console.error(e); } }
 /* Delegated weekly roster upkeep (owner 12-12): AI clubs keep ROSTER_MAX-3 and release deadwood every week (07_daily, 13_roster aiDeadwood);
@@ -115,10 +121,12 @@ function flrDelegate(){ if(WORLD_BUILD||G.unemp||!autoOn('flr'))return 0; const 
 function ysDelegate(){ if(WORLD_BUILD||G.unemp||!autoOn('rost'))return 0; const tid=G.user, L=()=>ysList(tid).filter(p=>!(p.joinY>G.year)), out=[];
   withRng(rngHash('dlgYs',tid,G.day),()=>{ while(L().length>YS_MAX){ const p=L().sort((a,b)=>relKeep(a)-relKeep(b)||a.id-b.id)[0]; if(!p)break; out.push(p.name); toFree(p,'육성 정원 초과',0,true); if(p.team===tid)break; } });
   if(!out.length)return 0; autoLogAdd('육성선수 정원 정리(운영팀)',`${out.length}명 정리`,'',[{k:'rost'}]); note('로스터',`운영팀이 다른 구단과 같은 기준으로 육성선수를 정원 ${YS_MAX}명에 맞췄습니다: ${out.join(', ')}`); return out.length; }
+/* 12-18 (cafe 6/22: a signed free agent was cut twice by this weekly trim): the AI margin (ROSTER_MAX-3) and the AI deadwood release are AI club habits, not rules;
+   the user club is trimmed only above the real limit (ROSTER_MAX), lowest relKeep first, new arrivals last (13_roster newArrival). */
 function rostWeek(){ if(WORLD_BUILD||G.unemp||!autoOn('rost'))return 0; const tid=G.user, ids0=new Set(playersOf(tid).filter(p=>!p.ys).map(p=>p.id));
-  withRng(rngHash('dlgRostW',tid,G.day),()=>{ if(rosterN(tid)>ROSTER_MAX-3)trimRoster(tid,ROSTER_MAX-3); aiDeadwood(tid,true); }); ysDelegate();
+  withRng(rngHash('dlgRostW',tid,G.day),()=>{ if(rosterN(tid)>ROSTER_MAX)trimRoster(tid,ROSTER_MAX); }); ysDelegate();
   const gone=[...ids0].map(id=>G.players[id]).filter(p=>!p||p.team!==tid||p.ys); if(!gone.length)return 0; const c=gone.filter(Boolean).map(p=>`${p.name}${p.team===tid&&p.ys?'(육성 전환)':''}`).join(', ');
-  autoLogAdd('로스터 정리(운영팀)',`${gone.length}명 정리`,'',[{k:'rost'}]); note('로스터',`운영팀이 다른 구단과 같은 기준으로 선수단을 정리했습니다(정원보다 3명 적게 유지): ${c}`); return gone.length; }
+  autoLogAdd('로스터 정원 정리(운영팀)',`${gone.length}명 정리`,'',[{k:'rost'}]); const m=mail('운영팀',`로스터 정원 정리: ${gone.length}명`,`선수단이 정원 ${ROSTER_MAX}명을 넘어 정원까지만 정리했습니다.\n${c}\n${ROST_WHY()}\n\n위임 설정에서 로스터 정원 정리를 가져오면 직접 방출할 선수를 고릅니다.`,{kind:'운영',acts:ROST_ACTS}); if(m&&m.id)m.deleg=['rost']; return gone.length; }
 function autoAll(v){ for(const [k] of AUTO_AREAS)if(!AUTO_OPTIN.has(k)||!v)autoSet(k,v); G.autoMode=v?'easy':'self'; }
 // Defaults are implicit at new-game construction to keep the initial world byte-identical.
 function marketDelegationMigrate(){
