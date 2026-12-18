@@ -151,7 +151,8 @@ function finMarketingSales(amount,EY=sponSeason(),settled=G.last&&G.last.y>=G.ye
   return adMerch(tid,base*appeal*(me&&HARD()?.9:me&&SOFT()?1.05:1),
     {wp,...(!settled&&G.ps?.champ!=null?merchResOf(tid,G.ps):{})});
 }
-function budget(){ return viewMemo('B'+G.user+':'+G.day+':'+(G.unemp?1:0),budget0); }
+let _fanNoPlan=0; /* 56_fan_ops fanPlanFree: budget without the auto-event outlook */
+function budget(){ return viewMemo('B'+G.user+':'+G.day+':'+(G.unemp?1:0)+(_fanNoPlan?':np':''),budget0); }
 /* The AI's operating accruals through the day before appointment are paid
    at settlement, separately from the previous human GM's cash hand-off.
    Match the current budget's labels so those costs count once as spent. */

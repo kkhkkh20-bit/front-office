@@ -325,7 +325,7 @@ function pastPeak(p){ if(!p||!p.r)return {old:false,decl:false,d:0}; const R0=p.
   const decl=n>=2&&d<=-3; return {old:p.age>=31||(p.age>=29&&decl),decl,d:Math.round(d*10)/10}; }
 /* 코치진의 잠재력 추정(카페 12-06e): 매일 보는 담당 코치(투수=투수코치, 타자=타격코치)의 눈. 오차는 그 코치의 평가(ana)·육성(yng)·지도력(sk)에서, 같이 보낸 해가 길수록 줄어든다.
    조회 전용: 난수·저장 없음(hn 해시). 감독 추정(mgrView)과 같은 방식이다 */
-function coachPotView(p){ if(!p||p.team!==G.user||G.unemp||p.prospect||p.foreign||!p.r)return null; const k=p.isP?'pc':'bc', c=coachesOf(G.user)[k]; if(!c||!coachActiveNow(c))return null; const a=cAb(c); if(!a)return null;
+function coachPotView(p){ if(!p||p.team!==G.user||G.unemp||p.prospect||p.foreign||!p.r)return null; const k=p.isP?'pc':'bc', c=coachesWork(G.user)[k]; if(!c||!coachActiveNow(c))return null; const a=cAb(c); if(!a)return null;
   const ys=new Set(); for(const h of (p.hist||[]))if(h.t===G.user&&h.y!=null)ys.add(h.y); const n=Math.max(ys.size,p.joinY!=null?Math.max(0,G.year-p.joinY):0);
   const q=a.ana*.5+a.yng*.3+(c.sk||50)*.2, sd=Math.max(3.5,(9.5-q/10)*(1-.08*Math.min(5,n)))+(p.age<=21?2:p.age<=23?1.2:p.age<=25?.5:0); /* 바닥 ±3.5: 코치도 틀린다. 어리고 덜 자란 선수일수록 더 넓다. 상한(도달 가능한 최대치) 추정이라 실제로 그만큼 클지는 알려 주지 않는다 */
   const cur=Math.round(ovr(p)); let fut=potFix(p,clamp(Math.round(p.pot-hidPen(p,null,true)+hn('cpot'+c.id+':'+G.year,p.id)*sd),20,80),cur), sdS=sd; /* cafe 12-13 pot-est: same center and age rule as the scout (potCtr) */ const pk=pastPeak(p); if(pk.old){ fut=Math.min(fut,cur+(pk.decl?-2:1)); sdS=3.5; } /* same age/trend read as mgrView (cafe 12-09) */
