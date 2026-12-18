@@ -67,6 +67,7 @@ function ovgmDaily(){
   ovgmWinterTick();
   ovgmTradePending();
   ovcTick();
+  ovusRosterDay(); /* 35zl: US active roster and injured list */
   if(state.job)ovgmNotice(state.job,dobj(G.day));
 }
 // A retained scouting snapshot is a reference to this same player. Only an
@@ -238,9 +239,12 @@ function ovgmWeek(){
         }
       }
       if(table.gp<12||table.gp>=OVL_G[lg])continue;
-      if(lg==='MLB'&&roll('call')<.5){
+      /* 35zl (12-19): with the US active roster rule a club reviews its call-ups every week, up to two swaps */
+      const usRoster=lg==='MLB'&&ovusRosterOn();
+      if(lg==='MLB'&&(usRoster||roll('call')<.5))for(let k=0;k<(usRoster?2:1);k++){
         const farm=ovgmSlot('AAA',c),best=ovgmCallOptions(lg,c,players)[0];
-        if(best&&best.gain>=(farm.policy==='youth'?-.5:1)&&!ovgmCall(lg,c,best.up.i,best.down.i,true))actions++;
+        if(!(best&&best.gain>=(farm.policy==='youth'?-.5:1)&&!ovgmCall(lg,c,best.up.i,best.down.i,true)))break;
+        actions++;
       }
       if(date.m>=5&&ovgmWindow(lg)&&roll('trade')<(date.m===7?.12:.04)){
         const pair=ovgmTradeOptions(lg,c,players)[0];

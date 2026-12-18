@@ -49703,6 +49703,68 @@ T('[12-18 리그 공통] 단장실 출전 가능 선수 정원 줄에 리그 정
   const src=__fnSrc1122('src/ui/league/16j_ovs_office.js','ovgmPeoplePanel');
   ok(src.includes('leagueRosterNote(lg)')&&src.includes('hiI(note)'),'정원 줄 옆 공용 ? 도움말');
 });
+function __usRoster1219(take){
+  ovgmFixture();G.day=ovusStart(G.year)-1;ovgDaily();if(take!=null)ovgmTake('MLB',take);
+  const y=G.year,[a]=ovgmBounds('MLB'),big=c=>r40People().filter(e=>e.lg==='MLB'&&e.c===c),pre=OVL_C.MLB.map((_,c)=>(ovsPlateGroups('MLB',y)[c]||[]).length);
+  G.day=a;ovgDaily();return {y,a,big,pre};
+}
+T('[12-19 미국 현역 명단] 개막일에 MLB 구단은 현역 26명과 부상자 명단만 두고 나머지는 트리플A로 옵션 강등, 주 난수·반복 실행 변화 없음',()=>{
+  ovgmFixture();G.day=ovusStart(G.year)-1;ovgDaily();
+  const y=G.year,[a]=ovgmBounds('MLB'),pre=OVL_C.MLB.map((_,c)=>(ovsPlateGroups('MLB',y)[c]||[]).length),calls=__rngCalls(),st=__rngState();
+  ok(pre.some(n=>n>26),'개막 전 26명보다 많은 구단 '+Math.max(...pre));
+  G.day=a;ovgDaily();
+  const lim=ovgmLimits('MLB'),G2=ovsPlateGroups('MLB',y);
+  ok(OVL_C.MLB.every((_,c)=>(G2[c]||[]).length<=lim.active&&(G2[c]||[]).filter(p=>p.p).length<=lim.pitch),'모든 구단 현역 26명 이하·투수 13명 이하');
+  ok(OVL_C.MLB.every((_,c)=>r40Count(c)<=R40.max),'40인 정원');
+  const down=r40People().filter(e=>e.lg==='AAA'&&e.ogMoved===a&&(e.moves||[]).some(m=>m.d===a&&m.from==='MLB'&&/현역 명단 정리/.test(m.why)));
+  ok(down.length>=30&&down.every(e=>e.dfa||e.r40===1&&(e.opy||[]).includes(y)),'강등 선수는 40인 명단에 남고 옵션 연도 사용, 옵션이 없으면 DFA · '+down.length);
+  ok(__rngCalls()===calls&&__rngState()===st,'주 난수 그대로');
+  const snap=JSON.stringify([G.ovr.L,G.wps.L]);
+  ok(ovusRosterDay()===0&&JSON.stringify([G.ovr.L,G.wps.L])===snap,'같은 날 다시 실행해도 변화 없음');
+});
+T('[12-19 미국 현역 명단] 10일 이상 부상은 부상자 명단, 같은 쪽 선수 콜업, 복귀 때 가장 낮은 선수 강등·옵션 소진이면 DFA',()=>{
+  const {y,a,big}=__usRoster1219(null),c=4,o=ovgmSlot('MLB',c),[,b]=ovgmBounds('MLB');
+  const arms=ovsPlateGroups('MLB',y)[c].filter(p=>p.p&&p.k===0),star=arms.slice().sort((x,z)=>ovgmClubValue(z.e,o)-ovgmClubValue(x.e,o))[0].e;
+  const f=(a+1-a)/(b-a);star.ij={y,d:10,f};
+  G.day=a+1;ovgDaily();
+  ok(ovusOnIl(star)&&r40Status(star).k==='il'&&ovusIlLeft(star)===10,'부상자 명단 등재');
+  const G1=ovsPlateGroups('MLB',y)[c],up=G1.map(p=>p.e).filter(e=>(e.moves||[]).some(m=>m.d===a+1&&m.to==='MLB'&&/부상자 명단 대체 콜업/.test(m.why)));
+  ok(G1.length===26&&up.length>=1&&up.every(e=>!!e.P),'같은 쪽(투수) 대체 콜업 '+G1.length);
+  ok(o.log.some(l=>l.d===a+1&&l.t.includes(star.n+' 부상자 명단 등재')),'단장실 기록');
+  for(const p of ovsPlateGroups('MLB',y)[c])if(p.p&&p.e!==star&&p.k===0)p.e.opy=[y-3,y-2,y-1];
+  G.day=a+11;ovgDaily();
+  const G2=ovsPlateGroups('MLB',y)[c];
+  ok(!ovusOnIl(star)&&G2.some(p=>p.e===star)&&G2.length<=26,'복귀 뒤 현역 26명 · '+G2.length);
+  const gone=r40People().concat(G.wps.L).filter(e=>e.dfa&&e.dfa.d===a+11&&e.dfa.c===c&&/옵션 소진/.test(e.dfa.why));
+  ok(gone.length>=1&&gone.every(e=>!!e.P),'옵션이 없는 투수는 DFA');
+});
+T('[12-19 미국 현역 명단] 사용자 구단도 같은 규칙, 우선 기용 선수는 남기고 부상·DFA는 메일',()=>{
+  ovgmFixture();G.day=ovusStart(G.year)-1;ovgDaily();ok(ovgmTake('MLB',2)==='','취임');
+  const y=G.year,[a]=ovgmBounds('MLB'),o=ovgmSlot('MLB',2),pool=ovsPlateGroups('MLB',y)[2],weak=pool.filter(p=>!p.p&&p.k===0).sort((x,z)=>ovgmClubValue(x.e,o)-ovgmClubValue(z.e,o));
+  ok(pool.length>26&&weak.length>2,'개막 전 인원 '+pool.length);
+  o.focus=o.focus||{};o.focus.bat=weak[0].id;
+  G.day=a;ovgDaily();
+  const after=ovsPlateGroups('MLB',y)[2];
+  ok(after.length<=26&&after.some(p=>p.id===weak[0].id),'사용자 구단도 26명, 우선 기용 타자는 남음');
+  ok(o.log.some(l=>l.d===a&&/트리플A 강등/.test(l.t)),'단장실 기록');
+  const star=after.filter(p=>!p.p&&p.k===0)[0].e,[,b]=ovgmBounds('MLB');star.ij={y,d:12,f:1/(b-a)};const m0=G.mail.length;
+  G.day=a+1;ovgDaily();
+  ok(G.mail.length>m0&&G.mail.some(m=>m.subj==='현역 명단·부상자 명단'&&m.body.includes(star.n)),'부상자 명단 메일');
+});
+T('[12-19 미국 현역 명단] 미국 조직 부상은 시즌마다 한 번 해시로 정하고 소급하지 않음, 60일 부상자 명단은 40인 자리 비움, 새 게임 세계는 그대로',()=>{
+  __seed(1219);DEMO.on=false;buildWorld({lite:true});claimTeam(6);
+  ok(!(G.ovr?.L||[]).some(e=>e.ij)&&!G.ovr?.fm?.ijy,'새 세계에는 해외 조직 부상 없음');
+  const {y,a}=__usRoster1219(null),inj=ovrAll().filter(e=>e.ij?.y===y&&(e.lg==='MLB'||e.lg==='AAA'));
+  ok(G.ovr.fm.ijy===y&&inj.length>200,'이번 시즌 부상 '+inj.length);
+  ok(inj.every(e=>ovusIlStart(e)>=a&&e.ij.d>=OVUS_IL.min),'개막 전 소급 없음·최소 10일');
+  ok(ovusInjuries(y)===0,'시즌마다 한 번');
+  const keep=new Map(inj.map(e=>[e.i,JSON.stringify(e.ij)]));for(const e of inj)delete e.ij;delete G.ovr.fm.ijy;ovusInjuries(y);
+  ok(inj.every(e=>JSON.stringify(e.ij)===keep.get(e.i)),'같은 해시, 같은 부상');
+  const e=r40People().find(p=>p.lg==='MLB'&&p.c===7&&!p.dfa),[,b]=ovgmBounds('MLB'),n0=r40Count(7);
+  e.ij={y,d:80,f:(G.day-a)/(b-a)};
+  ok(ovusIl60(e)&&!r40On40(e)&&r40Count(7)===n0-1&&r40Status(e).l==='IL60','60일 부상자 명단은 40인 밖');
+  G.day+=80;ok(!ovusIl60(e)&&r40On40(e),'복귀하면 다시 40인');
+});
 T('[12-18 draft feedback] 요약은 남은 지명권이 없을 때 후보를 앞에서 뽑힐 선수로 분류하지 않는다',()=>{ const p={id:1,name:'후보갑'},O={pick:null,P:{1:{av:null,noPick:'pass'}},rum:[]};const src=__p2s1203('src/ui/market/23_trade_compare.js','function draftCenter(','/* 선수 카드');const render=eval('const G={user:0,year:2026,players:{1:p}},draftOdds=()=>O,DO_ST_L={pass:"남은 지명 건너뛰기"},rosterN=()=>30,ROSTER_MAX=65,amSlump=()=>false,esc=String,avImg=()=>"",posLabel=()=>"투수",doChip=()=>"건너뛰기";'+src+';draftCenter');const h=render([{p,rp:{}}],false);ok(h.includes('남은 지명 건너뛰기')&&!h.includes('앞에서 데려갈 듯')&&!h.includes('후보갑'),'지명권 없음이 낮은 잔존 확률로 분류됨'); });
 T('[12-18 draft feedback] 부진 후보에서 계산이 멈춘 두 번째 순번은 앞에서 뽑힐 것이라고 단정하지 않는다',()=>{const p={id:1,name:'후보갑'},O={pick:{rd:1},pick2:{rd:2},P:{1:{av:.2,av2:null}},rum:[]};const src=__p2s1203('src/ui/market/23_trade_compare.js','function draftCenter(','/* 선수 카드');const render=eval('const G={user:0,year:2026,players:{1:p}},draftOdds=()=>O,DO_ST_L={halt:"계산 불가(스카우트 확인 필요)"},dpkTxt=()=>"1R",rosterN=()=>30,ROSTER_MAX=65,amSlump=()=>true,amTrend=()=>[],amSlHint=()=>"",esc=String,avImg=()=>"",posLabel=()=>"투수",schNm=()=>"",doChip=()=>"";'+src+';draftCenter');const h=render([{p,rp:{}}],false).split('3학년 부진 베팅')[1];ok(h.includes('두 번째 순번')&&h.includes('계산 불가')&&!h.includes('앞에서 뽑힐 수 있음'),'확률이 null인 두 번째 순번이 낮은 확률처럼 보임'); });
 T('[12-18 draft feedback] 요약의 지명 버튼에 일반 후보 목록과 같은 대졸 의무 제한이 보인다',()=>{const p={id:1,name:'고졸 후보'},O={pick:{rd:1},P:{1:{av:.7}},rum:[]};const src=__p2s1203('src/ui/market/23_trade_compare.js','function draftCenter(','/* 선수 카드'),btn=__fnSrc1122('src/ui/draft/31_draft_board.js','dPickBtn');const render=eval('const G={user:0,year:2026,players:{1:p}},draftOdds=()=>O,draftTerrOk=()=>true,draftTerrNow=()=>null,draftColMust=()=>true,draftIsCol=()=>false,dpkTxt=()=>"1R",rosterN=()=>30,ROSTER_MAX=65,amSlump=()=>false,esc=String,avImg=()=>"",posLabel=()=>"투수",doChip=()=>"";'+btn+src+';draftCenter');const h=render([{p,rp:{}}],true);ok(h.includes('aria-disabled="true"')&&h.includes('이번 지명은 대졸 선수만'),'요약 화면 고졸 후보가 지명 가능한 버튼으로 보임'); });
