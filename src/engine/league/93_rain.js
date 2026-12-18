@@ -35,6 +35,7 @@ function rainBlocked(d){ const c=G.cal; if(d<=G.day||d<c.open)return true; if(c.
 function rainE0(){ const c=G.cal; if(c.rE0==null)c.rE0=c.end0??c.end; return c.rE0; } /* 원래 정규시즌 마지막 날(옛 저장: 처음 부를 때의 값) */
 function rainCap(){ const e0=rainE0(); let cap=clamp(KD(10,3),e0+7,e0+16); for(const [a,b] of rainNtSpans(G.year)){ const ov=Math.min(b,cap)-Math.max(a,e0+1)+1; if(ov>0)cap+=Math.min(5,ov); } return cap; }
 /* 한 경기의 순서는 모든 소비자가 공유한다. 재시도는 오늘/내일의 첫 경기부터, 그 뒤 정규 편성이다. 조회는 저장·난수를 바꾸지 않는다. */
+const rainResumes=(d,live=false)=>(G.suspG||[]).filter(x=>x.y===G.year&&(live?x.to<=d:x.to===d)&&G.cal?.gameDone?.[d]?.[x.h+':'+x.a+':u:'+x.id]!=='played');
 function rainGames(day,resume=false){ const c=G.cal; if(!c||!c.sched)return []; const rows=[], pair={}, scheduled={};
   if((day===G.day||day===G.day+1)&&day>=c.open&&day<=c.end)for(const retry of G.makeup||[])if(retry.y===G.year&&!(retry.d>=day))rows.push({h:retry.h,a:retry.a,origin:'retry',retry,from:retry.rmk??retry.from??null,orig:retry.orig??retry.rmk??retry.sourceDay??retry.d,schedOrdinal:0});
   for(const [h,a] of c.sched[day]||[]){ const k=h+':'+a, i=scheduled[k]=(scheduled[k]||0)+1, n=(c.sched[day]||[]).filter(m=>m[0]===h&&m[1]===a).length, mk=((c.mk||{})[day]||[]).filter(m=>m.h===h&&m.a===a); const m=i>n-mk.length?mk[i-(n-mk.length)-1]:null; rows.push({h,a,origin:'sched',schedOrdinal:i,from:m?m.from:null,orig:m?m.orig??m.from:day}); } /* orig: the game's first scheduled date (sched-pitch 12-14: a retried game rained out later was shown only as that later day's game) */
@@ -44,6 +45,10 @@ function rainGames(day,resume=false){ const c=G.cal; if(!c||!c.sched)return []; 
     const [h,a]=k.split(':').map(Number);
     used[h]=(used[h]||0)+n; used[a]=(used[a]||0)+n; venues[rainVenue(h,day)]=h;
     admitted[k]=pair[k]=n;
+  }
+  /* Resumes take the first slots but retain their own identity, not a new rain/doubleheader row. */
+  for(const {h,a} of rainResumes(day,resume||day===G.day)){
+    used[h]=(used[h]||0)+1; used[a]=(used[a]||0)+1; venues[rainVenue(h,day)]=h;
   }
   // Committed retries were removed from the queue, but scheduled games still occupy their original slots.
   const scheduledStatus=x=>x.origin==='sched'&&done?.[x.h+':'+x.a+':s:'+x.schedOrdinal];
@@ -61,10 +66,10 @@ function rainGames(day,resume=false){ const c=G.cal; if(!c||!c.sched)return []; 
   return rows;
 }
 function rainVenue(h,d){ if(!WORLD_BUILD)return stadVenueKey(h,d); const t=team(h)||{}, S=t.stad||{}; for(const x of S.names||[])if(d<x.until)return x.n; if(!(S.names&&S.names.length)&&S.name&&S.built&&dobj(d).y<S.built)return STAD_NM[h]||t.city+' 야구장'; return S.name||STAD_NM[h]||t.city+' 야구장'; }
-const rainHas=(t,d)=>rainGames(d).some(x=>x.h===t||x.a===t);
+const rainHas=(t,d)=>rainGames(d).some(x=>x.h===t||x.a===t)||rainResumes(d).some(x=>x.h===t||x.a===t);
 const rainPairN=(h,a,d)=>rainGames(d).filter(x=>!x.overflow&&x.h===h&&x.a===a).length;
-const rainDhOn=(t,d)=>rainGames(d).filter(x=>!x.overflow&&(x.h===t||x.a===t)).length>=2;
-const rainVenueFree=(h,d)=>!rainGames(d).some(x=>x.h!==h&&rainVenue(x.h,d)===rainVenue(h,d));
+const rainDhOn=(t,d)=>rainGames(d).filter(x=>!x.overflow&&(x.h===t||x.a===t)).length+rainResumes(d).filter(x=>x.h===t||x.a===t).length>=2;
+const rainVenueFree=(h,d)=>![...rainGames(d),...rainResumes(d)].some(x=>x.h!==h&&rainVenue(x.h,d)===rainVenue(h,d));
 const rainHeat=d=>{ const m=dobj(d).m; return m===7||m===8; };
 /* 취소된 h-a 경기를 다시 넣을 날: {d, dh(1이면 더블헤더), k(series·reserve·mon·late·ext)} */
 function rainPlace(h,a,day){ const c=G.cal, o=dobj(day), e0=rainE0(), cap=rainCap();
