@@ -47,7 +47,7 @@ function foRoom(p){return p.foreign==='용병'?Math.max(0,Math.min(foCap(p),foTo
 function foRoomWhy(p,room){ const c=foCap(p); return room<c?`일반 외국인 총액 한도에서 남은 몫이 ${usdT(room)}입니다(1인 상한 ${usdT(c)}). 보장액과 인센티브를 합산합니다.`:`신규 계약은 보장과 인센티브를 합쳐 1인 ${usdT(c)}까지입니다.`; }
 Object.assign(A,{ foRe(v){ UI.negWin={k:'fre',id:+v}; renderSheet(); }, /* 재계약 협상도 협상 창으로 */
   foStep(v){ const [k,d]=String(v).split(':'); const F=UI.fo; if(!F)return; const p=G.players[F.id]; if(!p)return;
-    const top=F.re?Math.round(p.newSal*2):foSlotRun(p,()=>foRoom(p)), g0=F.g, i0=F.i; if(k==='g')F.g=clamp(F.g+(+d)*USD,MIN_SAL,Math.max(MIN_SAL,top-F.i)); else F.i=clamp(F.i+(+d)*USD,0,Math.max(0,top-F.g)); F.msg=+d>0&&F.g===g0&&F.i===i0&&!F.re?'더 올릴 수 없습니다: '+foSlotRun(p,()=>foRoomWhy(p,top)):''; renderSheet(); },
+    const top=F.re?Math.round(p.newSal*2):foSlotRun(p,()=>foRoom(p)), g0=F.g, i0=F.i; if(k==='g')F.g=clamp(F.g+(+d)*USD,Math.max(MIN_SAL,minSalOf(ctSeason())),Math.max(Math.max(MIN_SAL,minSalOf(ctSeason())),top-F.i)); else F.i=clamp(F.i+(+d)*USD,0,Math.max(0,top-F.g)); F.msg=+d>0&&F.g===g0&&F.i===i0&&!F.re?'더 올릴 수 없습니다: '+foSlotRun(p,()=>foRoomWhy(p,top)):''; renderSheet(); },
   foSlot(v){ const F=UI.fo; if(!F||F.re)return; const s=v==='yb'?'yb':'asia'; if(F.slot===s)return; F.slot=s; F.g=null; F.i=null; F.msg=''; renderSheet(); }, /* 슬롯을 바꾸면 요구액·상한이 달라 조건을 새로 잡는다 */ /* 막히면 이유를 적는다(플레이테스트 4 #11) */
   foRel(){ const F=UI.fo; if(!F)return; F.rel=!F.rel; F.msg=''; renderSheet(); },
   foGo(v){ if(!contractMoneyValid())return; const F=UI.fo; if(!F||F.id!==+v)return;

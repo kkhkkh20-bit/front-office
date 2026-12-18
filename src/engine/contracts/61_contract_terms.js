@@ -23,7 +23,7 @@ function ntcWant(p,kind){ return kind!=='sal'&&ovr(p)>=64&&p.age>=29&&hasAgent(p
    같은 값으로 계약했으니 거부권을 요구한 선수에게는 AI도 거부권을 준다(계약 끝 시즌까지) */
 function aiNtcGive(p,years,sy){ if(!p||p.team==null||!ntcWant(p,'fa'))return; p.ctT=p.team; p.ntc=(sy??ctSeason())+Math.max(1,years||1)-1; }
 function termsDemand(p,kind,base){ const y=Math.max(1,base.years||1); const o=ovr(p);
-  const bonus=kind==='fa'?faBonusDemand(p,base.annual,y):0; /* 비FA 다년계약·연봉 협상은 계약금 없음(KBO 규약 제81조, 실제화 11-17) */ const annual=Math.max(MIN_SAL,Math.ceil((base.annual-bonus*CT_BON/y)/5)*5);
+  const bonus=kind==='fa'?faBonusDemand(p,base.annual,y):0; /* 비FA 다년계약·연봉 협상은 계약금 없음(KBO 규약 제81조, 실제화 11-17) */ const annual=Math.max((WORLD_BUILD?MIN_SAL:Math.max(MIN_SAL,minSalOf(ctSeason()))),Math.ceil((base.annual-bonus*CT_BON/y)/5)*5);
   const role=kind==='fa'?(o>=58?0:o>=50?1:2):null; const ntc=ntcWant(p,kind);
   const ag=hasAgent(p)?agentOf(p):null; return {years:y,bonus,annual,opt:0,role,ntc,ov:agOptV(ag),...(kind!=='sal'?{pv:pmVals(p,kind)}:{})}; }
 /* FA 실제 요구(환산 연봉): 에이전트 성향·경쟁 구단 수·원소속 할인을 반영한 금액. 이만큼이면 '요구 충족'(다른 구단과의 비교는 별도) */
@@ -38,7 +38,7 @@ function termsFit(t,d,val,years,lock,pref){ const L=new Set(lock||[]); const y=L
   if(L.has('annual')&&L.has('bonus')){ if(!L.has('cOpt')&&T.cOpt){ T.cOpt=0; if(gap()<=0)return T; } if(d&&!L.has('role')&&d.role!=null&&T.role!=null&&T.role>d.role){ T.role=d.role; if(gap()<=0)return T; } if(d&&d.ntc&&!T.ntc&&!L.has('ntc')){ T.ntc=true; if(gap()<=0)return T; } return null; }
   const ord=pref==='bonus'?['bonus','annual']:['annual','bonus']; const f=ord.find(k=>!L.has(k));
   const need=val/termsMul(T,d)-termsEq(T,d); if(need<=0)return T;
-  if(f==='annual')T.annual=Math.max(MIN_SAL,Math.ceil(((T.annual||0)+need)/5)*5); else T.bonus=Math.ceil(((T.bonus||0)+need*y/CT_BON)/5)*5;
+  if(f==='annual')T.annual=Math.max((WORLD_BUILD?MIN_SAL:Math.max(MIN_SAL,minSalOf(ctSeason()))),Math.ceil(((T.annual||0)+need)/5)*5); else T.bonus=Math.ceil(((T.bonus||0)+need*y/CT_BON)/5)*5;
   while(gap()>0){ if(f==='annual')T.annual+=5; else T.bonus+=5; } return T; }
 /* 두 묶음이 같은 조건인지(역제안을 그대로 다시 낸 경우) */
 function termsSame(a,b){ if(!a||!b)return false; for(const k of ['years','bonus','annual','opt','cOpt','pOut'])if((a[k]||0)!==(b[k]||0))return false; return (a.optC||'')===(b.optC||'')&&(a.role??null)===(b.role??null)&&!!a.ntc===!!b.ntc&&pmKey(a)===pmKey(b); }

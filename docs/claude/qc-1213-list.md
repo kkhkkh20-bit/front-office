@@ -121,6 +121,10 @@
 - [재영입 선수에게 이전 소속 기간의 징계가 적용되는 오류 수정](https://github.com/kkhkkh20-bit/front-office/commit/cafd10318aab997b11aa8a1f737d9b095fdeafd0)
 - [재영입 후 이적 전 2군 출전 약속으로 사기가 하락하는 오류 수정](https://github.com/kkhkkh20-bit/front-office/commit/cafd10318aab997b11aa8a1f737d9b095fdeafd0)
 - [재영입 후 과거 갈등으로 훈련 불참이 재발하는 오류 수정](https://github.com/kkhkkh20-bit/front-office/commit/cafd10318aab997b11aa8a1f737d9b095fdeafd0)
+- [이적 후 전 구단의 훈련 불참이 새 구단까지 이어지는 오류 수정](https://github.com/kkhkkh20-bit/front-office/commit/d1cf150cfc8859ceaeccddea2bd33b84faa4926a)
+- [재영입 후 옛 훈련 불참 메일로 중징계가 가능한 오류 수정](https://github.com/kkhkkh20-bit/front-office/commit/d1cf150cfc8859ceaeccddea2bd33b84faa4926a)
+- [전 구단의 출전 약속 때문에 새 구단의 일반 약속 불이행이 훈련 불참으로 번지는 오류 수정](https://github.com/kkhkkh20-bit/front-office/commit/d1cf150cfc8859ceaeccddea2bd33b84faa4926a)
+- [재영입 뒤 첫 트레이드 거절이 반복 거절로 처리돼 동료 사기가 떨어지는 오류 수정](https://github.com/kkhkkh20-bit/front-office/commit/d1cf150cfc8859ceaeccddea2bd33b84faa4926a)
 
 ## 경기·일정·기록
 
@@ -509,3 +513,4 @@
 - [사용자·AI 구단 2차 드래프트 및 FA 보상선수 지명 시 잔액 부족·정확한 잔액 검사](https://github.com/kkhkkh20-bit/front-office/commit/a5bcf99e402a2d585ab1f933acadb193d76984a3)
 - [2차 드래프트 복귀 마감일·이전 저장·소속 변경·부상자 명단 판정 검사](https://github.com/kkhkkh20-bit/front-office/commit/b2bf6c111f9a1727b08ebd774cd1d75915c15177)
 - [이적·재영입 뒤 면담 종료와 다른 선수·구단 정산·새 약속 유지 검사](https://github.com/kkhkkh20-bit/front-office/commit/cafd10318aab997b11aa8a1f737d9b095fdeafd0)
+- [이적 전후 훈련 불참·징계 결정·출전 약속·반복 거절과 동일 구단 기록 유지 검사](https://github.com/kkhkkh20-bit/front-office/commit/d1cf150cfc8859ceaeccddea2bd33b84faa4926a)
