@@ -400,7 +400,9 @@ function gplDefault(tid=G.user){ const g=gpCur(tid), d=gpShowRun(()=>depth(tid))
    Read-only, no RNG */
 /* batting face of an 이도류 pitcher for screens: a plain copy (twFlat), never stored; DH when he has no fielding spot */
 function twBatFace(p){ const v=twFlat(p); if(!p.tw.pos)v.pos='DH'; return v; }
-function gpShowDepth(tid){ const d=depth(tid); const g=gpOn()?gpCur(tid):null; if(!g)return d; const L=g.L;
+/* cafe 12-18 (선수 명단 UI): with no agreed lineup the preview applies the game's own 이도류 DH rule (twShowDH), so a two-way pitcher who bats today sits in the DH slot, not at the bottom of the roster */
+function gpShowDepth(tid){ const d=gpShowDepth0(tid); return d.gpH?d:twShowDH(tid,d); }
+function gpShowDepth0(tid){ const d=depth(tid); const g=gpOn()?gpCur(tid):null; if(!g)return d; const L=g.L;
   let h='R'; try{ const x=teamGames(tid,G.day,1)[0]; const sp=x&&x.op!=null?(projStarters(x.op,1)[0]||{}).sp:null; if(sp&&sp.th==='좌')h='L'; }catch(e){}
   const raw=L['ln'+h]; if(!Array.isArray(raw)||raw.length!==9)return d;
   let fx; try{ fx=gpLnFix(raw,gpNat(tid)['ln'+h],tid,p=>gpPlayable(p,G.day)); }catch(e){ return d; } /* QC 12-18 #4: an injured or suspended agreed starter is replaced here as in the game */

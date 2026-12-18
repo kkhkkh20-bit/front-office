@@ -165,6 +165,14 @@ function twDHCands(tid,d){ if(WORLD_BUILD>0||!G.twIds||!G.twIds.length)return nu
 /* manager's call, same for every club: the best rested 이도류 bats as DH when his bat beats the current DH */
 function twDHSet(ln,bench,cands,sp,day){ let best=null, bv=-1e9; for(const c of cands){ if(!twDHReady(c,sp,day))continue; const v=twView(c), s=offV(v); if(s>bv){ bv=s; best=v; } }
   if(!best)return null; const cur=ln.DH; if(cur&&offV(cur)>=bv-TW_DH_EDGE)return null; if(cur)bench.push(cur); ln.DH=best; return best; }
+/* cafe 12-18 (선수 명단 UI): twDHSet preview for screens with no agreed lineup. Next game's projected starter and day, the same twDHReady test and
+   TW_DH_EDGE margin; the DH shows as his batting side (twBatFace) and the replaced DH goes to the bench. Read-only: no RNG, no state writes */
+function twShowDH(tid,d){ let c=null; try{ c=twDHCands(tid,d); }catch(e){ return d; } if(!c)return d;
+  let g=null; try{ g=(projStarters(tid,1)||[])[0]||null; }catch(e){}
+  const day=g&&g.d!=null?g.d:G.day+1, sp=g?g.sp:null; let best=null, bv=-1e9;
+  for(const p of c){ if(!twDHReady(p,sp,day))continue; const v=offV(twBatFace(p)); if(v>bv){ bv=v; best=p; } }
+  if(!best)return d; const cur=d.ln.DH; if(cur&&offV(cur)>=bv-TW_DH_EDGE)return d;
+  const ln={...d.ln,DH:twBatFace(best)}; return {...d,ln,start:ORDER.filter(k=>ln[k]).map(k=>ln[k]),bench:cur?[...d.bench,cur]:d.bench}; }
 const twAs=(s,p)=>s&&s.twB&&p&&s.twB.id===p.id?s.twB:p;
 
 /* ---- stats (UI) ---- */

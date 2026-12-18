@@ -6,7 +6,13 @@ function twShowable(p){ const T=p&&p.tw; if(!T||!T.r)return false; if(T.m!=='one
 function twSecOn(p){ return twShowable(p)&&UI.twSide&&UI.twSide.id===p.id&&UI.twSide.s!==twMainSide(p); }
 function twBar(p){ if(!twShowable(p))return ''; const sec=twSecOn(p), side=sec?(p.isP?'B':'P'):twMainSide(p), T=p.tw;
   const st=T.m==='two'?'이도류(선발 등판 + 다른 날 지명타자)':T.m==='pend'?'진로 결정 대기':T.m==='am'?'아마추어 투타겸업':`${p.isP?'투수':'타자'} 전념 · ${p.isP?'타격':'투구'}은 녹스는 중`;
-  return `<div class="tw-bar row between"><div class="seg tw-seg" role="group" aria-label="능력 보기">${['P','B'].map(k=>`<button data-a="twSide" data-v="${p.id}:${k}" class="${side===k?'on':''}">${k==='P'?'투수 능력':'타자 능력'}</button>`).join('')}</div><span class="small muted tw-st">${esc(st)}</span></div>`; }
+  return `<div class="tw-bar row between"><div class="seg tw-seg" role="group" aria-label="능력 보기">${['P','B'].map(k=>`<button data-a="twSide" data-v="${p.id}:${k}" class="${side===k?'on':''}">${k==='P'?'투수 능력':'타자 능력'}</button>`).join('')}</div><span class="small muted tw-st">${esc(st)}${hiI(twNote(T))}</span></div>${twActs(p)}`; } /* cafe 12-18: the note (? help) and the choice buttons sit in the bar, the same on both sides */
+const twNote=T=>T.m==='two'?`성장은 양쪽에 나눠 ${Math.round(TW_SPLIT*100)}%씩 · 선발 다음 날과 피로 ${TW_DH_FAT} 넘는 날은 타석에 서지 않음 · 부상 위험 ${Math.round((TW_INJ-1)*100)}% 높음`:T.m==='one'?'쓰지 않는 쪽 능력은 해마다 조금씩 떨어집니다.':'프로 입단 때 투수·타자·이도류 중 하나를 고릅니다.';
+/* cafe 12-18 (선수 명단 UI): the other side's 능력 tab draws the same profile board as a one-way player of that side (playerProfileOverview on the
+   side view: twFlat ratings and records), so 투수 능력 always reads as a pitcher board and 타자 능력 as a batter board. Hidden ratings stay hidden (twScout) */
+function twAbilSubject(p){ const v=twScout(p), f=v?v.f:twFlat(p); const rp=v?v.rp:{...leagueCurrentReport(f),tools:[],cur:null,ofp:null,exact:false,reveal:false};
+  const h=curLine(f); let w=null; if(h){ try{ w=playerSeasonWar(p,h.y,h.lvl); }catch(e){ w=0; } if(!Number.isFinite(w))w=0; }
+  return {p:f,rp,h,tiles:pfSeasonTiles(f,h,w,null)}; }
 const twCell=(v,ex)=>ex?String(dv(v)):'~'+5*Math.round(dv(v)/5);
 function twLine(h,isP,p,fut){ if(!h)return '<span class="muted">기록 없음</span>'; const war=fut?'':` · WAR ${wOf(h,p).toFixed(1)}`; return isP?`${fut&&h.gs?`선발 ${h.gs}경기${h.g>h.gs?` · 구원 ${h.g-h.gs}경기`:''}`:`${h.g||0}경기`} ${ipStr(h.outs||0)}이닝 ERA ${h.outs?pRate(h).era.toFixed(2):'-'} 탈삼진 ${h.so||0}${war}`:`${h.g||0}경기 ${h.pa||0}타석 타율 ${fmt3(bRate(h).avg)} 홈런 ${h.hr||0} OPS ${h.pa?fmt3(bRate(h).ops):'-'}${war}`; }
 /* cafe 12-16: a rookie who only pitched in 2군 read "기록 없음". Show the 1군 line, else "1군 등판 없음 · 2군 …" so the user sees he is being used */
@@ -30,11 +36,9 @@ function twAbilCard(p){ const T=p.tw, view=twScout(p), f=view?view.f:twFlat(p);
   const core=tools.map(t=>`<div class="pr-tool pf-core-cell"><span>${TOOLK[t.k]}</span><strong style="color:${rcol(t.v)}">${t.mid}</strong><small>${ex?'현재':'추정'}</small></div>`).join('');
   const H=d?posHiNone():null, hc=l=>{ const x=H.lv(l); return {focus:!!x,cls:x===1?'role-hi':x===2?'role-hi2':''}; }; /* 12-17 포지션 강조: same rows as the main card */
   const groups=d?d.groups.filter(g=>g[0]!=='성격').map(g=>`<section class="pf-attribute-group"><h3>${esc(g[0])}</h3>${g[1].map(([l,v,ty])=>profileMetric(l,ty?v:twCell(v,ex),{text:!!ty,...hc(l)})).join('')}</section>`).join(''):'';
-  const note=T.m==='two'?`성장은 양쪽에 나눠 ${Math.round(TW_SPLIT*100)}%씩 · 선발 다음 날과 피로 ${TW_DH_FAT} 넘는 날은 타석에 서지 않음 · 부상 위험 ${Math.round((TW_INJ-1)*100)}% 높음`:T.m==='one'?'쓰지 않는 쪽 능력은 해마다 조금씩 떨어집니다.':'프로 입단 때 투수·타자·이도류 중 하나를 고릅니다.';
   return `<section class="card tw-card"><div class="row between"><h3>${f.isP?'투수':'타자'} 능력 <span class="small muted">${f.isP?'':esc(POSK[f.pos]||f.pos||'')+' · '}${esc(summary)}</span></h3>${d?posHiPicker(p):''}</div>
    ${core?`<div class="pf-core-grid${f.isP?' pitcher':''} tw-core">${core}</div>`:'<p class="small muted">이 포지션의 스카우트 평가가 없어 기록만 볼 수 있습니다.</p>'}${groups?`${posHiNote(H,new Set(d.groups.flatMap(g=>g[1].map(r=>r[0]))))}<div class="tw-groups">${groups}</div>`:''}
-   <div class="tw-lines"><div><span class="eyebrow">${G.year} ${p.isP?'투구':'타격'}(주 포지션)</span><p class="small">${twYearLine(l=>seasonTotal(p,G.year,l),p.isP,p)}</p></div><div><span class="eyebrow">${G.year} ${f.isP?'투구':'타격'}(${T.m==='two'?'이도류':'다른 쪽'})</span><p class="small">${twYearLine(l=>twSeason(p,G.year,l),f.isP,f)}</p></div></div>
-   <p class="small muted keep">${esc(note)}</p>${twActs(p)}</section>`; }
+   <div class="tw-lines"><div><span class="eyebrow">${G.year} ${p.isP?'투구':'타격'}(주 포지션)</span><p class="small">${twYearLine(l=>seasonTotal(p,G.year,l),p.isP,p)}</p></div><div><span class="eyebrow">${G.year} ${f.isP?'투구':'타격'}(${T.m==='two'?'이도류':'다른 쪽'})</span><p class="small">${twYearLine(l=>twSeason(p,G.year,l),f.isP,f)}</p></div></div></section>`; }
 /* 기록 tab: the other side's yearly 1군 lines */
 function twRecCard(p){ const T=p&&p.tw; if(!T)return ''; const f=twFlat(p), ys=[...new Set((T.hist||[]).filter(h=>h.lvl==='1군'||h.lvl==='퓨처스').map(h=>h.y))].sort((a,b)=>b-a);
   /* cafe 12-16: 2군 seasons count too (a rookie starting in 2군 read as having no record); the other side's amateur totals sit here when p.am belongs to it */
