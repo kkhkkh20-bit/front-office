@@ -12,8 +12,9 @@ function rDelta(p){ const ref=rRef(p); if(!ref||ref.d===G.day)return null; const
 /* 개인 타이틀 8개: [이름, 기록, 투수 여부, 낮을수록 좋은가] */
 const TITLES=[['홈런왕','hr',0],['타점왕','rbi',0],['도루왕','sb',0],['타격왕','avg',0],['득점왕','r',0],['최다안타','h',0],['출루율왕','obp',0],['장타율왕','slg',0],['다승왕','w',1],['탈삼진왕','so',1],['세이브왕','sv',1],['평균자책점왕','era',1,1],['승률왕','wpct',1],['홀드왕','hld',1]]; /* KBO 개인 타이틀 14개 부문 */
 function tgp(tid,y){const yy=y??G.year;if(yy===G.year&&(G.sea?.y==null||G.sea.y===yy)){const r=G.sea?.rec?.[tid],g=r?(r.w||0)+(r.l||0)+(r.t||0):0;if(g>0)return g;}const a=G.tsArch?.[yy]?.[tid];if(a?.g>0)return a.g;const H=[...(G.last?.y===yy?[G.last]:[]),...(G.history||[]).filter(h=>h.y===yy)];for(const h of H){const r=h.order?.find(r=>r.tid===tid);if(r)return (r.w||0)+(r.l||0)+(r.t||0);}return 0;} /* 현재 성적, 보관 경기 수, 그해 결산 승패 순서로 경기 수를 복원한다. */
-/* KBO 규정타석(팀 경기 수×3.1, 반올림)·규정이닝(팀 경기 수×1): 그해 가장 많이 뛴 구단 경기 수 기준(시즌이 짧아지거나 늘어도 맞게) */
-function qualPA(p,h,y){ return (h.pa||0)>=Math.round((tgp(awTeamOf(p,h,y),y)||144)*3.1); }
+/* KBO 9.22(a): 팀 경기 수×3.1에서 소수점 이하는 버린다. 생성 중인 새 게임 세계의 예년 규칙은 그대로. */
+function titlePAReq(p,h,y){ const g=tgp(awTeamOf(p,h,y),y)||144; return WORLD_BUILD||WORLD_WINTER?Math.round(g*3.1):Math.floor(g*31/10); }
+function qualPA(p,h,y){ return (h.pa||0)>=titlePAReq(p,h,y); }
 function qualIP(p,h,y){ return (h.outs||0)>=(tgp(awTeamOf(p,h,y),y)||144)*3; }
 function ttVal(h,k){ if(k==='avg')return h.ab?h.h/h.ab:0; if(k==='era')return h.outs?h.er*27/h.outs:99; if(k==='obp'){ const d=(h.ab||0)+(h.bb||0)+(h.hbp||0)+(h.sf||0); return d?((h.h||0)+(h.bb||0)+(h.hbp||0))/d:0; } if(k==='slg')return h.ab?((h.h||0)+(h.d||0)+2*(h.tr||0)+3*(h.hr||0))/h.ab:0; if(k==='wpct'){ const n=(h.w||0)+(h.l||0); return n?(h.w||0)/n:0; } return h[k]||0; }
 function tfmt(k,v){ return k==='avg'||k==='obp'||k==='slg'||k==='wpct'?fmt3(v):k==='era'?v.toFixed(2):String(v); }
@@ -29,15 +30,20 @@ function archSeason(a,y){ const R=(a.rows||[]).filter(r=>r.y===y); if(!R.length)
   }
   return h;
 }
-function titleBoard(y,k,isP,low){ const L=[]; const src=Object.values(G.players).map(p=>[p,null]); for(const id in (G.arch||{})){ if(G.players[id])continue; const a=G.arch[id]; if(!a||!!a.isP!==!!isP)continue; const h=archSeason(a,y); if(h)src.push([{id:a.id,name:a.name,isP:a.isP,team:null,arch:a},h]); }
+function titleBoard(y,k,isP,low,award=false){ const L=[], rate=['avg','obp','slg'].includes(k), allowShort=award&&!WORLD_BUILD&&!WORLD_WINTER; const src=Object.values(G.players).map(p=>[p,null]); for(const id in (G.arch||{})){ if(G.players[id])continue; const a=G.arch[id]; if(!a||!!a.isP!==!!isP)continue; const h=archSeason(a,y); if(h)src.push([{id:a.id,name:a.name,isP:a.isP,team:null,arch:a},h]); }
   /* review 13 (12-02, #51): a two-way player's other side competes too (60 HR as DH of a pitcher). The board keeps the real player (awards reach p.aw); q (other-side face) decides qualification */
   for(const id in (G.arch||{})){ if(G.players[id])continue; const a=G.arch[id], w=a&&a.tw; if(!w||!!w.isP!==!!isP||!!a.isP===!!isP)continue; const h=archSeason(w,y); if(h)src.push([{id:a.id,name:a.name,isP:w.isP,team:null,arch:a},h]); }
   for(const p of Object.values(G.players)){ if(!p.tw||!(p.tw.hist||[]).length||!!p.isP===!!isP)continue; const h=twSeason(p,y,'1군'); if(h)src.push([p,h,twFlat(p)]); }
   for(const [p,h0,q] of src){ if(!q&&!!p.isP!==!!isP)continue; const h=h0||seasonTotal(p,y,'1군'); if(!h)continue; /* 소속·규정 기준 팀: MVP·골든글러브와 같은 '가장 많이 뛴 구단'(검수 11-09zq) */
-    if(['avg','obp','slg'].includes(k)&&!qualPA(q||p,h,y))continue; if(k==='era'&&!qualIP(q||p,h,y))continue; if(k==='wpct'&&(h.w||0)<10)continue; /* 규정타석 144경기 446(반올림), 승률왕은 10승 이상 */ const v=ttVal(h,k); if(!low&&!(v>0))continue; L.push({p,v,t:awClub(p,h,y)}); } /* 규정 기준 팀 경기 수는 뛴 구단, 표기 소속은 수상 당시 구단 */
-  return L.sort((a,b)=>low?a.v-b.v:b.v-a.v); }
+    const short=rate?Math.max(0,titlePAReq(q||p,h,y)-(h.pa||0)):0;
+    if(short&&!allowShort)continue; if(k==='era'&&!qualIP(q||p,h,y))continue; if(k==='wpct'&&(h.w||0)<10)continue;
+    const v=ttVal(h,k); if(!low&&!(v>0))continue;
+    /* 부족 타석은 수상 비교에서만 무안타 타수로 더한다. 실제 시즌과 수상 표시 기록은 원래 비율을 유지한다. */
+    L.push({p,v,t:awClub(p,h,y),...(short?{rankV:ttVal({...h,ab:(h.ab||0)+short},k)}:{})}); }
+  const val=x=>x.rankV??x.v; return L.sort((a,b)=>low?val(a)-val(b):val(b)-val(a)); }
+function titleWinners(B){ if(!B.length)return []; const score=B[0].rankV??B[0].v; return B.filter(x=>Math.abs((x.rankV??x.v)-score)<1e-9); }
 function seasonTitles(y){awardListFix();const before=G.titles?.[y],out=[];
-  for(const [lab,k,isP,low] of TITLES){ const B=titleBoard(y,k,isP,low); if(!B.length)continue; const top=B[0].v; const W=B.filter(x=>Math.abs(x.v-top)<1e-9); /* 같으면 공동 수상 */
+  for(const [lab,k,isP,low] of TITLES){ const B=titleBoard(y,k,isP,low,true); if(!B.length)continue; const top=B[0].v, W=titleWinners(B); /* 같으면 공동 수상 */
     out.push({k:lab,stat:k,v:top,ids:W.map(x=>x.p.id),names:W.map(x=>x.p.name),tids:W.map(x=>x.t)});
     for(const x of W){ const lb=`${y} ${lab}`; if(x.p.arch){ if(!awAbroad(x.p.id,lb,x.t)){ const a=x.p.arch; (a.aw=a.aw||[]).includes(lb)||a.aw.push(lb); const r=(G.legends||[]).find(r=>(r.pid??r.id)===x.p.id); if(r&&!(r.aw||[]).includes(lb))(r.aw=r.aw||[]).push(lb);if(x.t!=null)chron('award',`${x.p.name} ${lb}`,x.p.id,x.t,{source:'award:'+lb+':'+x.p.id}); } continue; } /* 떠난 선수: 해외면 복귀 때 되살아나는 정보에, 은퇴면 보관 기록·레전드 이력에(검수 11-09zf) */const added=addAward(x.p,lb,x.t);if(added&&(G.awards?.[y]?.winter||x.p.team===G.user&&!G.unemp))x.p.mor=clamp((x.p.mor??60)+3,0,100); } }
   (G.titles=G.titles||{})[y]=out;
