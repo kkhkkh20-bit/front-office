@@ -14,7 +14,7 @@ const path=require('node:path');
     await p.route('https://**/*',r=>r.abort());
     await p.goto(server.url,{timeout:120000});
     await p.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length>0,null,{timeout:120000});
-    for(const [lg,label] of [['MLB','트레이드 거부권'],['NPB','구단 육성 스타']]){
+    for(const [lg,label] of [['MLB','10-5 거부권'],['NPB','구단 상징']]){ /* 12-18 labels */
       const ok=await p.evaluate(([lg,label])=>{
         DEMO.on=false;FO_RNG=seededRand('legend-league');buildWorld({lite:true});claimTeam(6);
         ovlInit();wpsMigrate();ovsWorldStart();G.gmP={name:'김해외',age:40,y0:G.year,bg:'corp'};

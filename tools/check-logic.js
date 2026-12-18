@@ -43105,7 +43105,7 @@ T('[12-16 리그별 레전드] 일본식은 키운 스타 트레이드 거의 �
   ovgmFixture();ovgDaily();const main=__rngCalls();
   const all=ovgmCompact(),ready=e=>ovgmTradeReady(e,e.lg),y0=G.year;
   const stars=all.filter(e=>e.lg==='NPB'&&ovlegInfo(e).star);
-  ok(stars.length>=12&&stars.every(e=>ovlegInfo(e).cy>=OVLEG.jpYs&&wpsOvr(e)>=wpsSt('NPB')),'일본 리그 육성 스타 판정');
+  ok(stars.length>=12&&stars.every(e=>ovlegInfo(e).cy>=OVLEG.jpYs&&wpsOvr(e)>=ovlegStarLine('NPB')),'일본 리그 육성 스타 판정'); /* 12-18: wpsSt('NPB') -> ovlegStarLine (league top 25%, steady after the first preseason) */
   ok(!all.some(e=>e.lg!=='NPB'&&ovlegInfo(e).star)&&!all.some(e=>e.lg!=='MLB'&&ovlegInfo(e).veto),'리그 밖에는 보호 없음');
   /* trade chance per league: NPB raised stars vs MLB players of the same profile (5+ seasons at the club, starter level) */
   let open=0,n=0;for(let y=y0;y<y0+100;y++){G.year=y;for(const e of stars){n++;if(ovlegJpOpen(e))open++;}}G.year=y0;
@@ -43119,9 +43119,9 @@ T('[12-16 리그별 레전드] 일본식은 키운 스타 트레이드 거의 �
   const x=all.find(e=>e.lg==='MLB'&&e.c!==0&&e.ct?.y>0&&!e.ct.mi&&ready(e)&&ovgmTradeReady(e,'MLB')&&!ovlegYes(e,0)&&
     all.some(a=>a.lg==='MLB'&&a.c===0&&ready(a)&&ovrRole(a)===ovrRole(e)));
   x.L=[];x.moves=[];delete x.ogDraft;x.ct.amt=100;x.us={s:10*OVUS_YEAR,y:G.year,d:0,minors:0};
-  ok(ovlegInfo(x).veto==='105'&&ovlegTag(x).l==='트레이드 거부권'&&/10년·5년/.test(ovlegTradeWhy(x,0)),'리그 10년 + 한 구단 5년 거부권');
+  ok(ovlegInfo(x).veto==='105'&&ovlegTag(x).l==='10-5 거부권'&&/10-5 거부권/.test(ovlegTradeWhy(x,0)),'리그 10년 + 한 구단 5년 거부권'); /* 12-18: label 트레이드 거부권 -> 10-5 거부권 (owner) */
   x.us.s=9*OVUS_YEAR;ok(!ovlegInfo(x).veto&&!ovlegTradeWhy(x,0)&&!ovlegTag(x),'9년차는 거부권 없음');
-  x.ct.amt=OVLEG.ntc;ok(ovlegInfo(x).veto==='ntc'&&ovlegTag(x).l==='트레이드 거부 조항','큰 계약 거부 조항');
+  x.ct.amt=ovlegNtcLine();/* 12-18: fixed 2000 -> league top-5% salary line */ok(ovlegInfo(x).veto==='ntc'&&ovlegTag(x).l==='트레이드 거부 조항','큰 계약 거부 조항');
   x.us.s=10*OVUS_YEAR;x.ct.amt=100;x.moves.push({y:G.year-2,d:G.day,from:'MLB',fc:(x.c+1)%30,to:'MLB',tc:x.c,why:'t'});
   ok(!ovlegInfo(x).veto&&ovlegInfo(x).cy===2,'이 구단 2년이면 10년차라도 거부권 없음');
   x.moves=[];
@@ -43135,7 +43135,7 @@ T('[12-16 리그별 레전드] 일본식은 키운 스타 트레이드 거의 �
   const s=stars.find(e=>!ovlegJpOpen(e)&&ready(e)),k=s.c,o=(k+1)%OVL_C.NPB.length;
   const b=all.find(a=>a.lg==='NPB'&&a.c===o&&ready(a)&&ovrRole(a)===ovrRole(s)&&!ovlegInfo(a).star);
   ok(/키운 스타/.test(ovgmTradeQuote('NPB',o,k,[b.i],[s.i]).why||'')&&/키운 스타/.test(ovgmTradeQuote('NPB',k,o,[s.i],[b.i]).why||''),'일본 리그 육성 스타 거래 차단');
-  ok(!ovgmTradeOptions('NPB',o).some(q=>q.b===s)&&!ovgmTradeOptions('NPB',k).some(q=>q.a===s)&&ovlegTag(s).l==='구단 육성 스타','AI 교환안에서도 제외');
+  ok(!ovgmTradeOptions('NPB',o).some(q=>q.b===s)&&!ovgmTradeOptions('NPB',k).some(q=>q.a===s)&&ovlegTag(s).l==='구단 상징'/* 12-18: 구단 육성 스타 -> 구단 상징 */,'AI 교환안에서도 제외');
   /* domestic legends unchanged; the switch only touches overseas players */
   const dom=Object.values(G.players).filter(p=>p.team!=null),snap=()=>dom.map(p=>[clubLegend(p)?1:0,tradeClubProtected(p)?1:0].join('')).join(',');
   const on=snap();OVLEG_OFF=1;const off=snap(),offStar=ovlegInfo(s).star;OVLEG_OFF=0;
@@ -49108,6 +49108,118 @@ T('[12-18 열여섯 번째 묶음 QA] 대학 비야구부 진학자의 실제 �
 T('[12-18 열여섯 번째 묶음 QA] 일반 협상이 결렬된 우선 제안은 결재 전 사유 안내',()=>{__seed(195);buildWorld({lite:true});claimTeam(6);const u=G.user,y=G.year;G.day=dnum(y,11,5);const p=Object.values(G.players).find(q=>q.team!=null&&q.team!==u&&!q.foreign&&ovr(q)>=58),id=p.id;p.faFrom=p.team;p.team=null;p.ask={annual:800,years:2};p.faGrade='C';p.faPrevSal=100;const ag=agInit().find(a=>a.style==='hard');p.agId=ag.id;team(u).cash=5000;agRelAdd(ag,23,'검수');G.fa={y0:y,open:false,openDay:G.day+1,closed:false,pool:[id],neg:{},ai:{[id]:{}},offers:{},cap:2,outN:{},results:[],rzV:1};faAnnounce();const F=G.fa;ok(F.pitch[id],'평소 공시에서 우선 제안 도착');F.offers[id]={annual:100,years:1};G.day=F.openDay;faDayRun(G.day);faNegotiate(id,{annual:100,years:1});ok(F.neg[id]?.closed&&F.pitch[id]&&G.day<=F.pitch[id].until,'정상 협상 경로로 결렬·유효한 과거 제안 공존');const r=__rngCalls(),rel=agRel(ag),p0=JSON.stringify(F.pitch[id]),m=agPitchOk(id);ok(m.includes('결렬')&&p.team==null&&JSON.stringify(F.pitch[id])===p0&&agRel(ag)===rel&&__rngCalls()===r,'결렬인데 우선 제안으로 사인하거나 이유를 표시하지 않음');});
 T('[12-18 열여섯 번째 묶음 QA] 개막 전 월 보수 대체 외국인은 가상 연봉을 추가로 내지 않음',()=>{const {t:u,o,q}=F993Base();G.day=G.cal.camp+1;o.injOut=60;o.injHist=[{id:'camp',d:G.day,days:60,ret:G.day+60}];ok(!signTempForeign(u,o.id,q.id)&&q.ftmp,'캠프 중 월 보수 대체 실제 등록');const before=fDeadOf(u,G.year),pre=G.sea.ftmpPreSpend[u],r=__rngCalls(),shown=fRelOwed(q);releasePlayer(q.id);ok(!G.players[q.id]&&fDeadOf(u,G.year)===before&&G.sea.ftmpPreSpend[u]===pre&&shown===0&&__rngCalls()===r,'선납 외에 정식 계약 가상 연봉이 방출에 추가됨');});
 T('[12-18 열여섯 번째 묶음 QA] 래더 경기 중 부상 때문에 치른 경기와 남은 연전을 잃지 않음',()=>{const [A,B]=cupAiEntries(2,'b16'),bench=new Set(A.bn);for(const p of A.P){if(bench.has(p.id))p.injOut=7;else if(!p.isP)p.inj=.8;}A.h=FrontOfficeCore.cupEntryHash(A);ok(FrontOfficeCore.cupValidate(A,{}).ok&&!ulDeckReady(A)&&A.P.filter(p=>!p.isP&&!p.injOut).length===9,'실제로 등록되는 건강 야수 9명');const s0=81207;let knock=s0;while(withRng(knock,()=>R())>=.0032)knock++;ladderSwap(JSON.parse(ladderWorldJson({season:'cup'})),()=>{const C=cupInstall(0,A,cupIdBase(A)),s=ladderSide(C,G.day),bat=s.order[0];bat.inj=.8;const expected=withRng(knock,()=>{R();ri(2,10);return R();});const actual=withRng(knock,()=>{ladderAfter({S:{h:{...s,box:new Map([[bat.id,bz()]])},a:{order:[],box:new Map()}}},G.day);return R();});ok(actual===expected,'부상 규칙은 본래 난수 두 번을 유지');ok(ladderBatting(C).order.length===9,'정상 등록한 9명에서 내부 부상 발생 후 다음 경기 선발 불가');});const setup=seed=>({seed,next:0,teams:[{name:A.name,e:JSON.parse(JSON.stringify(A))},{name:B.name,e:JSON.parse(JSON.stringify(B))}],cnt:[0,0],sched:[{id:0,r:0,a:0,b:1,home:[true,false,true]}],series:[],bat:{},pit:{}});const r=__rngCalls();for(let i=74;i<=105;i++){const L=setup(i),out=ulRunSeries(L);ok(out?.g?.length===3&&L.next===1&&L.series.length===1&&L.cnt.every(n=>n===3)&&__rngCalls()===r,'부상으로 연전 전체가 사라지거나 여러 번 반영 '+i);}});
+T('[12-18 리그별 레전드] 일본형 구단 상징은 AI 트레이드 후보와 방출 정리에서 빠지고 재계약을 먼저 한다. 메인 난수 불변',()=>{
+  ovgmFixture();ovgDaily();const main=__rngCalls(),all=ovgmCompact(),wset=new Set(G.wps?.L||[]);
+  const stars=all.filter(e=>e.lg==='NPB'&&ovlegKeep(e));
+  ok(stars.length>=12&&stars.every(e=>ovlegTag(e).l==='구단 상징'&&ovlegTag(e).t.includes(OVLEG_HELP)),'일본 리그 구단 상징 '+stars.length);
+  ok(!all.some(e=>e.lg!=='NPB'&&ovlegKeep(e)),'일본 리그 밖에는 방출·재계약 보호 없음');
+  /* AI trade candidates: weekly AI and quick suggestions read ovgmTradeOptions */
+  const first=ovgWin()[0];let opts=0;
+  for(let i=0;i<50;i++){G.day=first+i;ovgDaily();}
+  for(let c=0;c<OVL_C.NPB.length;c++){const Q=ovgmTradeOptions('NPB',c);opts+=Q.length;ok(!Q.some(q=>[q.a,q.b].some(e=>ovlegKeep(e)&&!ovlegJpOpen(e))),'AI 교환안에 구단 상징 '+c);}
+  ok(opts>0,'일본 리그 교환안이 하나도 없음');
+  /* season-end depth trim: stronger imports crowd his role, the raised star stays; with the switch off he is cut */
+  const now=ovgmCompact().filter(e=>e.lg==='NPB'&&ovlegKeep(e)),wnow=new Set(G.wps?.L||[]);
+  const pick=ex=>now.find(e=>!wnow.has(e)&&G.ovr.L.includes(e)&&!e.out&&!ex.includes(e.c)&&wpsOvr(e)>=ovlegStarLine('NPB')+2);
+  /* teammates hold guaranteed terms (never trimmed), so the cut chooses between him and a few stronger imports of his role */
+  const crowd=s=>{const mates=[...(G.wps?.L||[]),...G.ovr.L].filter(e=>!e.ret&&!e.out&&e.lg==='NPB'&&e.c===s.c);
+    for(const m of mates)if(m!==s&&m.ct?.y>0){m.ogEnd=G.year+1;delete m.fa;delete m.rel;}
+    const k=Math.max(0,OVJP_ORG-ovjpAbroad(s.c)-mates.length)+6;
+    for(let i=0;i<k;i++)G.ovr.L.push({...s,i:G.ovr.nid++,n:'깊이'+i,na:'미국',L:[],moves:[],ogDraft:undefined,jp:s.jp?{...s.jp}:undefined,a:30,
+    r:Object.fromEntries(Object.keys(s.r).map(k=>[k,s.r[k]+2])),ct:{y:1,amt:100},ogEnd:undefined,ogLock:undefined});};
+  const s=pick([]);ok(!!s,'정리 시험용 구단 상징');crowd(s);
+  withRng(55,()=>{ovrFill(G.year);ovrDepth(G.year,undefined,undefined,false,true);});
+  ok(!s.out&&G.ovr.L.includes(s)&&G.ovr.A.some(e=>e.c===s.c&&e.lg==='NPB'&&/^깊이/.test(e.n)),'방출 정리에서 제외 '+s.n);
+  const s2=pick([s.c]);crowd(s2);OVLEG_OFF=1;
+  withRng(56,()=>{ovrFill(G.year);ovrDepth(G.year,undefined,undefined,false,true);});OVLEG_OFF=0;
+  ok(!!s2.out,'보호를 끄면 같은 정리에서 빠짐');
+  /* monthly AI extension: the club symbol is extended before a teammate of higher value */
+  const live=ovgmCompact(),setup=ex=>{const t=live.filter(e=>e.lg==='NPB'&&ovlegKeep(e)).find(e=>!e.out&&!ex.includes(e.c)&&ovgmMovable(e)&&e.a<35&&live.some(m=>m.lg==='NPB'&&m.c===e.c&&m!==e&&!!m.P===!!e.P&&!ovlegKeep(m)&&ovgmMovable(m)&&m.a<33));
+    const b=live.find(m=>m.lg==='NPB'&&m.c===t.c&&m!==t&&!!m.P===!!t.P&&!ovlegKeep(m)&&ovgmMovable(m)&&m.a<33);
+    for(const m of live)if(m.lg==='NPB'&&m.c===t.c&&m.ct?.y===1)m.ct.y=2;
+    t.ct.y=1;b.ct.y=1;for(const k in b.r)b.r[k]=Math.max(b.r[k],(t.r[k]||b.r[k])+10);
+    const o=ovgmSlot('NPB',t.c);o.budget=1e6;o.month=null;G.ovgm.week=null;return {t,b,o};};
+  G.day=dnum(G.year,5,12);ovgDaily();
+  const A1=setup([s.c,s2.c]);ok(ovgmClubValue(A1.b,A1.o)>ovgmClubValue(A1.t,A1.o)&&!!ovgmExtendOffer('NPB',A1.t.c,A1.t)?.ok&&!!ovgmExtendOffer('NPB',A1.t.c,A1.b)?.ok,'재계약 시험 준비');
+  ovgmWeek();ok(A1.t.ct.y>1&&A1.b.ct.y===1,'구단 상징 재계약 우선 '+[A1.t.ct.y,A1.b.ct.y]);
+  const A2=setup([s.c,s2.c,A1.t.c]);OVLEG_OFF=1;ovgmWeek();OVLEG_OFF=0;
+  ok(A2.b.ct.y>1&&A2.t.ct.y===1,'보호를 끄면 가치 순 '+[A2.t.ct.y,A2.b.ct.y]);
+  ok(__rngCalls()===main,'메인 난수 수 불변');
+});
+T('[12-18 리그별 레전드] 미국형 10-5 선수는 동의 없이 트레이드되지 않고, 동의는 우승 전력·출전 기회·옛 구단·베테랑 우승 기회로 정하며 거부 이유를 보여 준다',()=>{
+  ovgmFixture();ovgDaily();const main=__rngCalls(),all=ovgmCompact(),n=OVL_C.MLB.length;
+  const x=all.find(e=>e.lg==='MLB'&&e.c!==0&&e.ct?.y>0&&!e.ct.mi&&ovgmTradeReady(e,'MLB')&&wpsOvr(e)>=ovlegStarLine('MLB',OVLEG.yes.benchTop)+1);
+  x.L=[];x.moves=[];delete x.ogDraft;x.ct.amt=100;x.us={s:10*OVUS_YEAR,y:G.year,d:0,minors:0};x.a=29;
+  ok(ovlegInfo(x).veto==='105'&&ovlegTag(x).l==='10-5 거부권'&&ovlegTag(x).t.includes(OVLEG_HELP),'10-5 판정');
+  const W=ovlegCache().wp,cl=[...Array(n).keys()].filter(c=>c!==x.c),up=cl.filter(c=>c%2),down=cl.filter(c=>c%2===0);
+  for(let c=0;c<n;c++)W.set('MLB:'+c,c===x.c?.5:c%2?.6:.4);
+  const m0=ovlegMood(x,up[0]),d0=ovlegMood(x,down[0]);
+  ok(m0.up.includes('성적이 더 좋은 팀')&&d0.p<=OVLEG.yes.down&&d0.down[0]==='지금 팀보다 성적이 낮은 팀'&&m0.p>d0.p,'우승 전력 '+[m0.p,d0.p]);
+  ok(d0.down.includes('지금 팀의 주전 자리에 만족')&&!m0.up.includes('출전 기회'),'주전은 만족');
+  x.a=34;const ring=ovlegMood(x,up[0]);ok(ring.p===m0.p+OVLEG.yes.ring&&ring.up.includes('은퇴 전 우승 기회'),'베테랑 우승 기회');x.a=29;
+  x.moves.push({y:G.year-6,d:1,from:'MLB',fc:up[1],to:'MLB',tc:x.c,why:'t'});
+  const back=ovlegMood(x,up[1]);ok(ovlegInfo(x).veto==='105'&&back.p===m0.p+OVLEG.yes.back&&back.up.includes('옛 구단 복귀'),'옛 구단 복귀 '+back.p);
+  const r0={...x.r};for(const k in x.r)x.r[k]=25;const bench=ovlegMood(x,up[0]);x.r=r0;
+  ok(bench.p===m0.p+OVLEG.yes.bench&&bench.up.includes('출전 기회'),'출전 기회 '+bench.p);
+  /* the roll: per player, season and destination, more often yes toward a better club; never the main RNG */
+  const y0=G.year;let yu=0,yd=0,eu=0,ed=0;for(let y=y0;y<y0+300;y++){G.year=y;const C=ovlegCache();for(let c=0;c<n;c++)C.wp.set('MLB:'+c,c===x.c?.5:c%2?.6:.4);
+    eu+=ovlegMood(x,up[0]).p/100;ed+=ovlegMood(x,down[0]).p/100;if(ovlegYes(x,up[0]))yu++;if(ovlegYes(x,down[0]))yd++;}G.year=y0;ovgDaily();
+  ok(Math.abs(yu-eu)<30&&Math.abs(yd-ed)<15&&yu>yd+60&&yd<=300*OVLEG.yes.down/100+15,'동의 비율 '+[yu,Math.round(eu),yd,Math.round(ed)]);
+  const C=ovlegCache();for(let c=0;c<n;c++)C.wp.set('MLB:'+c,c===x.c?.5:c%2?.6:.4);
+  const no=cl.filter(c=>!ovlegYes(x,c)),yes=cl.filter(c=>ovlegYes(x,c));
+  ok(no.length>0&&yes.length>0&&no.every(c=>/10-5 거부권/.test(ovlegTradeWhy(x,c))&&/이유: /.test(ovlegTradeWhy(x,c)))&&yes.every(c=>!ovlegTradeWhy(x,c)),'동의 없으면 거부, 이유 표시');
+  ok(no.every(c=>!ovgmTradeOptions('MLB',c).some(q=>q.b===x)),'AI 교환안에서도 거부한 행선지 제외');
+  ok(__rngCalls()===main,'메인 난수 수 불변');
+});
+T('[12-18 리그별 레전드] 큰 계약(리그 상위 5% 연봉)에 트레이드 거부 조항이 붙는다',()=>{
+  ovgmFixture();ovgDaily();const main=__rngCalls(),all=ovgmCompact();
+  const amts=[...(G.wps?.L||[]),...ovrAll()].filter(e=>e.lg==='MLB'&&!e.ret&&!e.out&&e.ct?.y>0&&!e.ct.mi).map(e=>e.ct.amt).sort((a,b)=>b-a);
+  const line=ovlegNtcLine(),share=amts.filter(a=>a>=line).length/amts.length;
+  ok(line===Math.max(OVLEG.ntcMin,amts[Math.floor(amts.length*OVLEG.ntcTop)-1])&&share>=.04&&share<=.08,'상위 5% 기준 '+line+' '+share.toFixed(3));
+  ok(all.filter(e=>e.lg==='MLB'&&ovlegInfo(e).veto==='ntc').every(e=>e.ct.amt>=line&&!e.ct.mi),'거부 조항 대상');
+  const x=all.find(e=>e.lg==='MLB'&&e.c!==0&&e.ct?.y>0&&!e.ct.mi&&ovgmTradeReady(e,'MLB'));
+  x.us={s:2*OVUS_YEAR,y:G.year,d:0,minors:0};x.ct.amt=line;
+  ok(ovlegInfo(x).veto==='ntc'&&ovlegTag(x).l==='트레이드 거부 조항'&&/상위 5%/.test(ovlegTag(x).t),'상위 연봉 계약에 거부 조항');
+  x.ct.amt=line-1;ok(!ovlegInfo(x).veto&&!ovlegTag(x),'기준 아래는 없음');
+  x.ct.amt=line;x.ct.mi=1;ok(!ovlegInfo(x).veto,'마이너 계약은 없음');delete x.ct.mi;
+  x.ct.amt=line;const no=[...Array(OVL_C.MLB.length).keys()].filter(c=>c!==x.c&&!ovlegYes(x,c));
+  ok(no.length>0&&no.every(c=>/트레이드 거부 조항/.test(ovlegTradeWhy(x,c))&&/이유: /.test(ovlegTradeWhy(x,c))),'거부 조항 행사와 이유');
+  ok(!all.some(e=>e.lg!=='MLB'&&ovlegInfo(e).veto),'미국 리그 밖에는 거부 조항 없음');
+  ok(__rngCalls()===main,'메인 난수 수 불변');
+});
+T('[12-18 리그별 레전드] 사용자가 해외 구단과 트레이드할 때도 같은 거부권·구단 상징 규칙과 거부 이유가 적용된다',()=>{
+  ovgmFixture();ovgDaily();const main=__rngCalls(),all=ovgmCompact(),n=OVL_C.MLB.length,ready=e=>ovgmTradeReady(e,e.lg);
+  ok(!ovgmTake('MLB',0),'미국 리그 단장 취임');
+  const roll=e=>withRng(rngHash('ovleg-us',G.year,e.i,0),()=>R()*100);
+  const x=all.find(e=>e.lg==='MLB'&&e.c!==0&&e.ct?.y>0&&!e.ct.mi&&ready(e)&&wpsOvr(e)>=ovlegStarLine('MLB',OVLEG.yes.benchTop)+1&&roll(e)>=OVLEG.yes.down+1&&roll(e)<OVLEG.yes.base+OVLEG.yes.up-1&&
+    all.some(a=>a.lg==='MLB'&&a.c===0&&ready(a)&&ovrRole(a)===ovrRole(e)));
+  ok(!!x,'시험 선수');x.L=[];x.moves=[];delete x.ogDraft;x.ct.amt=100;x.us={s:11*OVUS_YEAR,y:G.year,d:0,minors:0};x.a=29;
+  const setWp=(mine,his)=>{const C=ovlegCache();for(let c=0;c<n;c++)C.wp.set('MLB:'+c,c===0?mine:c===x.c?his:.5);};
+  setWp(.4,.6);
+  const give=all.find(a=>a.lg==='MLB'&&a.c===0&&ready(a)&&ovrRole(a)===ovrRole(x)&&!ovlegTradeWhy(a,x.c));
+  const q=ovgmTradeQuote('MLB',0,x.c,[give.i],[x.i]),c0=x.c;
+  ok(/10-5 거부권/.test(q.why||'')&&/이유: 지금 팀보다 성적이 낮은 팀/.test(q.why),'약팀인 우리 구단행 거부와 이유: '+q.why);
+  ok(ovgmTradePackage('MLB',0,x.c,[give.i],[x.i])===q.why&&x.c===c0&&give.c===0,'거부되면 선수 이동 없음');
+  ok(!ovgmTradeOptions('MLB',0).some(q=>q.b===x),'우리 구단 추천안에도 없음');
+  G.day++;ovgDaily();setWp(.6,.5);
+  ok(ovlegYes(x,0)&&!/거부/.test(ovgmTradeQuote('MLB',0,x.c,[give.i],[x.i]).why||''),'강팀인 우리 구단행은 같은 선수가 동의');
+  /* the user's own protected player is under the same rule when the user offers him */
+  const mine=all.find(e=>e.lg==='MLB'&&e.c===0&&ready(e));mine.L=[];mine.moves=[];delete mine.ogDraft;mine.ct.amt=100;mine.us={s:12*OVUS_YEAR,y:G.year,d:0,minors:0};
+  const C=ovlegCache();for(let c=0;c<n;c++)C.wp.set('MLB:'+c,c===0?.6:.4);
+  const to=[...Array(n).keys()].find(c=>c!==0&&!ovlegYes(mine,c)&&all.some(a=>a.lg==='MLB'&&a.c===c&&ready(a)&&ovrRole(a)===ovrRole(mine)&&!ovlegTradeWhy(a,0)));
+  const get=all.find(a=>a.lg==='MLB'&&a.c===to&&ready(a)&&ovrRole(a)===ovrRole(mine)&&!ovlegTradeWhy(a,0));
+  ok(/10-5 거부권/.test(ovgmTradeQuote('MLB',0,to,[mine.i],[get.i]).why||''),'우리 선수도 거부권 행사');
+  ok(__rngCalls()===main,'메인 난수 수 불변');
+});
+T('[12-18 리그별 레전드] 국내 리그 레전드·프랜차이즈 규칙과 트리플A·대만·멕시코는 그대로, 도움말은 세 리그 차이를 한 줄로',()=>{
+  ovgmFixture();ovgDaily();const all=ovgmCompact();
+  const dom=Object.values(G.players).filter(p=>p.team!=null),snap=()=>dom.map(p=>[clubLegend(p)?1:0,tradeClubProtected(p)?1:0,legKeep(p)?1:0].join('')).join(',');
+  const on=snap();OVLEG_OFF=1;const off=snap();OVLEG_OFF=0;
+  ok(on===off&&dom.every(p=>!ovlegTag(p)&&!ovlegKeep(p)),'국내 판정 불변');
+  ok(!all.some(e=>!['NPB','MLB'].includes(e.lg)&&(ovlegTag(e)||ovlegKeep(e))),'다른 리그 보호 없음');
+  ok(/일본/.test(OVLEG_HELP)&&/국내/.test(OVLEG_HELP)&&/미국/.test(OVLEG_HELP)&&/10-5/.test(OVLEG_HELP)&&!/KBO/.test(OVLEG_HELP)&&OVLEG_HELP.split('. ').length===1,'리그별 차이 한 줄');
+  WORLD_BUILD=1;const quiet=all.every(e=>!ovlegTag(e)&&!ovlegKeep(e));WORLD_BUILD=0;ok(quiet,'새 게임 세계 생성 중에는 꺼짐');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
