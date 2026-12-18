@@ -233,7 +233,7 @@ function keepWhyNot(p){ if(G.unemp)return '단장으로 재임 중일 때 요청
   if(ovr(p)<KEEP_CORE_O&&!keepUp(p))return '이번 겨울 FA가 되는 선수나 핵심 선수만 잔류 자금을 요청할 수 있습니다.';
   return ''; }
 function keepYears(p){ return Math.max(extMinY(p)||1,p.age<=29?4:p.age<=32?3:2); }
-function keepAmt(p){ if(!p)return 0; if(p.team==null&&p.ask)return round5(Math.max(MIN_SAL,p.ask.annual)); let d=0; try{ d=keepQuiet(()=>extDemandAll(p,keepYears(p))); }catch(e){} return round5(Math.max(MIN_SAL,d||p.sal||0)); }
+function keepAmt(p){ if(!p)return 0; if(p.team==null&&p.ask)return Math.max((WORLD_BUILD?MIN_SAL:Math.max(MIN_SAL,minSalOf(ctSeason()))),round5(Math.max((WORLD_BUILD?MIN_SAL:Math.max(MIN_SAL,minSalOf(ctSeason()))),p.ask.annual))); let d=0; try{ d=keepQuiet(()=>extDemandAll(p,keepYears(p))); }catch(e){} return Math.max((WORLD_BUILD?MIN_SAL:Math.max(MIN_SAL,minSalOf(ctSeason()))),round5(Math.max((WORLD_BUILD?MIN_SAL:Math.max(MIN_SAL,minSalOf(ctSeason()))),d||p.sal||0))); }
 /* the extension demand reads the winter FA mood; in season that draw (faMktOf, main R()) may not exist yet. Preview it on a side stream and put the
    world back (mood record, market caches), so looking at the list never changes the game */
 function keepQuiet(fn){ const n=o=>o?Object.keys(o).length:-1, a=G.faMkR, b=G.faMkt, na=n(a), nb=n(b), A=a?{...a}:null, B=b?{...b}:null;
