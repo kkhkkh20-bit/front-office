@@ -17,7 +17,7 @@ function cupPayRef(tid){ const by=new Map(G.teams.filter(t=>t.id!==tid&&!t.indie
   const T=[...by.values()].filter(L=>L.length).map(L=>L.sort((a,b)=>b-a).slice(0,26).reduce((a,b)=>a+b,0)); return T.length?Math.round(T.reduce((a,b)=>a+b,0)/T.length):0; }
 /* 지금 우리 1군으로 엔트리. o: {name(팀명), cup(대회 id)} */
 function cupEntryNow(o){ o=o||{}; const tid=o.tid??G.user, t=team(tid); if(!t)return null;
-  const d=typeof gpNatRun==='function'?gpNatRun(()=>depth(tid,5)):depth(tid,5), act=actOf(tid); /* 12-06g: cup/ladder decks never carry the league game plan */ /* Cup keeps its existing five-starter deck contract independently of the club policy. */ const posOf={}; for(const k in d.ln)posOf[d.ln[k].id]=k;
+  const d=o.plan&&typeof gpShowRun==='function'?gpShowRun(()=>depth(tid,5)):typeof gpNatRun==='function'?gpNatRun(()=>depth(tid,5)):depth(tid,5), act=actOf(tid); /* owner 12-19 ladder v5: o.plan = the deck carries the agreed game plan, so rotation and bullpen follow it (gpShowRun) */ /* 12-06g: cup/ladder decks never carry the league game plan */ /* Cup keeps its existing five-starter deck contract independently of the club policy. */ const posOf={}; for(const k in d.ln)posOf[d.ln[k].id]=k;
   const order=orderList(ORDER.filter(k=>d.ln[k]).map(k=>d.ln[k]),tid);
   /* 1군: 엔트리 제도가 켜진 시즌에는 등록 선수 전부(다친 선수 포함), 비시즌에는 감독 뎁스의 주전 9 + 벤치 5 + 선발 5 + 불펜 7 */
   const seen=new Set(), P=[]; for(const p of [...order,...d.bench,...d.sp,...d.pen,...(entryOn()?act.filter(q=>!healthy(q)):[])])if(!seen.has(p.id)){ seen.add(p.id); P.push(cupPSnap(p)); }
@@ -74,7 +74,7 @@ function cupMatch(EA,EB,o){ o=o||{}; const Core=FrontOfficeCore; const best=Math
       const aHome=Array.isArray(o.home)&&o.home[i]!=null?!!o.home[i]:i%2===0, H=aHome?CA:CB, W=aHome?CB:CA; G.day=day;
       const need=st.need||2, elim=o.all?[]:[...(st.wb===need-1||best===1||o.wc?[CB.tid]:[]),...(st.wa===need-1||best===1||(o.wc&&i>0)?[CA.tid]:[])];
       const ps=o.all&&o.tie?false:{noTie:!o.tie,elimT:elim,cup:1};
-      const sd={h:ladderSide(H,day),a:ladderSide(W,day)}, lg=o.mgr&&o.mgr.g?o.mgr.g[i]:null; let MG=null; /* 감독 모드(래더 직접 운영): 이 경기의 결정 기록. 없으면 예전 그대로 */
+      const sd={h:ladderSide(H,day),a:ladderSide(W,day)}; if(typeof l5SidePlan==='function')l5SidePlan(sd,H,W); const lg=o.mgr&&o.mgr.g?o.mgr.g[i]:null; let MG=null; /* 감독 모드(래더 직접 운영): 이 경기의 결정 기록. 없으면 예전 그대로 */
       if(lg){ const mk=aHome===(o.mgr.side==='A')?'h':'a', mC=mk==='h'?H:W; MG=mgNew(lg,mk,o.mgr.stop,{gi:i,pol:o.mgr.pol||null}); try{ const pre=mgAsk(MG,{pt:'pre',gi:i},()=>mgPreSnap(MG,mC,sd[mk],sd[mk==='h'?'a':'h'])); if(pre)mgLineup(sd[mk],mC,pre); }catch(e){ if(e&&e.mgPause)e.games=games.map(x=>[x.sa,x.sb]); throw e; } }
       let g; try{ g=simGame(day,H.tid,W.tid,ps,MG?{sides:sd,pitchRecords:false,bipLog:true,mgr:MG}:{sides:sd,pitchRecords:false,bipLog:true}); }catch(e){ if(e&&e.mgPause)e.games=games.map(x=>[x.sa,x.sb]); throw e; }
       if(lg)lg.r=aHome?[g.score.h,g.score.a]:[g.score.a,g.score.h];

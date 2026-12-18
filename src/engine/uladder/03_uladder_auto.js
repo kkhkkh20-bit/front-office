@@ -4,13 +4,14 @@
    이 파일은 이 저장(G.uld)만 다룬다: 덱 만들기(cupEntryNow)는 난수를 쓰지 않고 커리어 세계를 바꾸지 않는다. 진행 중인 래더 리그는 건드리지 않는다(다음 리그부터 새 덱).
    상태 G.uld.ar = {day(마지막으로 본 날, 한국시간 날 번호), h(서버에 올린 덱 해시), alb(본 시즌 종료 앨범 번호), pend(못 올려 다시 보낼 것), at(서버 확정), localAt(기기 확인), cap(상한 초과 1), err(서버 거절), rosterErr/rosterAt(현재 1군 실패), man(직접 다시 등록한 날), drop(직접 등록 때 뺀 선수)}.
    서버 보내기·끄기·첫 안내는 화면 쪽(src/ui/uladder/05_uladder_auto.js) */
+function ulNoKeep(fn){ const K=['no','noT','noBy'], keep=Object.values(G.players).filter(p=>p&&p.team===G.user).map(p=>[p,K.map(k=>k in p?[1,k==='noBy'&&p[k]?JSON.stringify(p[k]):p[k]]:[0])]);
+  try{ return fn(); } finally { for(const [p,v] of keep)K.forEach((k,i)=>{ if(v[i][0])p[k]=k==='noBy'&&v[i][1]?JSON.parse(v[i][1]):v[i][1]; else delete p[k]; }); } }
 function ulAutoAlb(){ let m=0; for(const a of cupAlbum())if(a&&a.k==='auto'&&(a.id|0)>m)m=a.id|0; return m; }
 /* 지금 1군 덱(구단을 맡고 있을 때만). 이름은 지금 등록한 덱 이름 → 구단 별칭. 직접 등록 때 상한을 맞추려고 뺀 선수(ar.drop)는 지금도 1군에 있으면 똑같이 뺀다 */
 function ulAutoEntry(info){ if(!G||G.unemp||G.user==null||!team(G.user))return null; const C=FrontOfficeCore, U=uld(), A=U.ar||{};
   const nm=(U.deck&&U.deck.e&&U.deck.e.name)||team(G.user).nick; let e=null;
   /* 등번호(jno)는 처음 볼 때 정해지며 G에 적힌다. 자동 등록은 커리어 세계를 바꾸지 않게 우리 선수 등번호 칸을 되돌린다(같은 규칙이라 나중에 정해져도 같은 번호) */
-  const K=['no','noT','noBy'], keep=Object.values(G.players).filter(p=>p&&p.team===G.user).map(p=>[p,K.map(k=>k in p?[1,k==='noBy'&&p[k]?JSON.stringify(p[k]):p[k]]:[0])]);
-  try{ e=cupEntryNow({name:nm}); } finally { for(const [p,v] of keep)K.forEach((k,i)=>{ if(v[i][0])p[k]=k==='noBy'&&v[i][1]?JSON.parse(v[i][1]):v[i][1]; else delete p[k]; }); }
+  e=ulNoKeep(()=>typeof l5Entry==='function'?l5Entry({name:nm,desc:U.l5desc}):cupEntryNow({name:nm})); /* ladder v5 (owner 12-19): the deck carries the game plan and 이도류 batting */
   if(!e){ if(info)info.msg='현재 1군 명단을 만들 수 없습니다. 1군 등록 인원을 확인해 주세요.'; return null; }
   /* 래더 연봉 상한 없음(구단주 11-18): 예전에 상한을 맞추려고 뺀 선수(ar.drop)는 더 이상 빼지 않는다(1군 그대로) */
   const x=C.ulSlim(e); x.h=C.cupEntryHash(x); x.ovr=cupOvr(x); const v=C.cupValidate(x,{}); if(!v.ok&&info)info.msg=v.errors&&v.errors[0]&&v.errors[0].msg||'현재 1군 덱의 선수 구성을 확인해 주세요.'; return v.ok?x:null; }

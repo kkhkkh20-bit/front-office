@@ -21,6 +21,7 @@ async function setup(o = {}) {
   const { handle } = await W; (await V)._v1Reset(); (await RL)._resetRL(); (await SE)._resetSeason(); (await US)._resetUsage(); (await LD)._metaReset(); (await LD)._genReset();
   delete globalThis.caches;
   const DB = o.noDb ? undefined : o.slow ? slowD1(makeD1()) : makeD1(), env = Object.assign({ DB, CUP_ADMIN: 's3cret' }, o.env || {});
+  if (o.kv) env.UL_KV_WRITE = '1'; /* UL_KV_WRITE: old KV ladder writes are closed since 12-19 (410 moved); these tests still cover the old routes, so they open them on purpose */
   if (o.kv) { const m = o.kv; env.SAVE_KV = { async get(k) { return m.has(k) ? m.get(k).v : null; }, async getWithMetadata(k) { const e = m.get(k); return { value: e ? e.v : null, metadata: e ? e.meta : null }; },
     async put(k, v, x = {}) { m.set(k, { v: String(v), meta: x.metadata || null }); }, async delete(k) { m.delete(k); }, async list({ prefix }) { return { keys: [...m.keys()].filter(k => k.startsWith(prefix)).map(name => ({ name, metadata: m.get(name).meta })), list_complete: true }; } }; }
   const clock = { now: o.now || Date.UTC(2026, 10, 20, 3) };

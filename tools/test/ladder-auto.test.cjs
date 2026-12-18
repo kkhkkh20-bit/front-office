@@ -41,11 +41,14 @@ test('결과 대조: 순위표와 결과 줄이 다르면 mismatch, 27전 27승�
   assert.equal(leagueFlags({ rank: 1, teams: 10, w: 27, l: 0, d: 0, ps: 'c', st: [] }), 'winrate');
   assert.equal(leagueFlags({ rank: 1, teams: 10, w: 20, l: 6, d: 0, ps: '', st: [] }), 'mismatch', '10팀인데 27경기가 아님');
 });
-dbTest('자동 등록(래더 연봉 상한 없음, 구단주 11-18): 비싼 덱도 자동·직접 모두 받고 상대 목록에 나간다(cap_ok 1·pay_x null). 직접 다시 등록은 하루 1회(자동은 세지 않음). 기기 번호는 해시만', async () => {
+dbTest('자동 등록(12-19부터 연봉 상한: 넘는 덱은 자동·직접 모두 over_cap, 안 덱은 상대 목록에 공개 덱 id로 나간다, cap_ok 1·pay_x null). 직접 다시 등록은 하루 1회(자동은 세지 않음). 기기 번호는 해시만', async () => {
   const { J, mk, sql, clock } = await setup();
   const a = await mk('부산 자이언츠#3812'), b = await mk('달빛#0001'), c = await mk('새벽별');
-  let j = await J('PUT', '/api/v1/ladder/deck', { e: deck({ sal: 1000 }), auto: 1, dev: DEV }, a.A); assert.equal(j._s, 200, JSON.stringify(j)); assert.equal(j.auto, 1); assert.equal(j.cap_ok, true, '상한 없음'); assert.equal(j.pay_x, null);
-  j = await J('PUT', '/api/v1/ladder/deck', { e: deck({ sal: 1000 }), man: 1 }, b.A); assert.equal(j._s, 200, '직접 등록도 상한 없음'); assert.equal(sql('SELECT cap_ok FROM ladder_reg WHERE player_id = ?', b.id)[0].cap_ok, 1);
+  /* old (11-18): a 1000-per-player deck (240억) was accepted with no cap. new (owner 12-19, ladder v5): the 1st-team payroll must fit the salary cap (143.97억) on every path, so it is refused with the amount over; a deck inside the cap goes through */
+  let j = await J('PUT', '/api/v1/ladder/deck', { e: deck({ sal: 1000 }), auto: 1, dev: DEV }, a.A); assert.equal(j._s, 400, JSON.stringify(j)); assert.equal(j.error, 'over_cap'); assert.equal(j.cap.over, 24000 - 14397);
+  j = await J('PUT', '/api/v1/ladder/deck', { e: deck(), auto: 1, dev: DEV }, a.A); assert.equal(j._s, 200, JSON.stringify(j)); assert.equal(j.auto, 1); assert.equal(j.cap_ok, true); assert.equal(j.pay_x, null);
+  j = await J('PUT', '/api/v1/ladder/deck', { e: deck({ sal: 1000 }), man: 1 }, b.A); assert.equal(j.error, 'over_cap', '직접 등록도 같은 상한');
+  j = await J('PUT', '/api/v1/ladder/deck', { e: deck(), man: 1 }, b.A); assert.equal(j._s, 200, '상한 안 덱은 직접 등록'); assert.equal(sql('SELECT cap_ok FROM ladder_reg WHERE player_id = ?', b.id)[0].cap_ok, 1);
   clock.now += 86400e3;
   j = await J('PUT', '/api/v1/ladder/deck', { e: deck({ name: '달빛팀' }), man: 1, dev: DEV }, b.A); assert.equal(j._s, 200); assert.equal(j.auto, 0);
   j = await J('PUT', '/api/v1/ladder/deck', { e: deck({ name: '달빛팀', tag: 2 }), man: 1 }, b.A); assert.equal(j._s, 429); assert.equal(j.error, 'reg_wait'); assert.match(j.message, /하루에 한 번/);
@@ -53,7 +56,7 @@ dbTest('자동 등록(래더 연봉 상한 없음, 구단주 11-18): 비싼 덱�
   j = await J('PUT', '/api/v1/ladder/deck', { e: deck({ name: '새벽팀' }) }, c.A); assert.equal(j._s, 200, '맞추기(자동·직접 표시 없음)는 그대로'); assert.equal(sql('SELECT auto, man_day FROM ladder_reg WHERE player_id = ?', c.id)[0].man_day, null);
   const r = sql('SELECT * FROM ladder_reg WHERE player_id = ?', a.id)[0]; assert.equal(r.cap_ok, 1); assert.equal(r.pay_x, null); assert.equal(r.auto, 1); assert.equal(r.dev.length, 16); assert.notEqual(r.dev, DEV.slice(0, 16), '기기 번호 그대로 두지 않음');
   assert.ok(!JSON.stringify(sql('SELECT * FROM ladder_reg')).includes(DEV), '기기 번호 원문 없음');
-  const o = await J('GET', '/api/v1/ladder/opponents?n=9', null, c.A); assert.equal(o._s, 200); assert.ok(o.decks.some(d => d.pid === a.id), '비싼 덱도 상대로 나감(상한 없음)'); assert.ok(o.decks.some(d => d.pid === b.id));
+  const o = await J('GET', '/api/v1/ladder/opponents?n=9', null, c.A); assert.equal(o._s, 200); /* old: opponents carried the account id (pid). new (12-19): the pid field holds the public deck id; the account id never leaves */ const pubOf = id => sql('SELECT pub FROM l5_rate WHERE player_id = ?', id)[0].pub; assert.ok(o.decks.some(d => d.pid === pubOf(a.id)), '상한 안 덱은 상대로 나감'); assert.ok(o.decks.some(d => d.pid === pubOf(b.id))); assert.ok(!JSON.stringify(o).includes(a.id) && !JSON.stringify(o).includes(b.id), '계정 id 없음');
   clock.now += 86400e3; j = await J('PUT', '/api/v1/ladder/deck', { e: deck({ name: '달빛팀', tag: 4 }), man: 1 }, b.A); assert.equal(j._s, 200, '다음 날 다시 직접 등록');
 });
 dbTest('자동 참가 끄기: 서버 덱·진행 중 리그를 지우고, 끈 동안 자동 등록은 409. 다시 켜면 받는다. 표가 없던 서버도 처음 쓸 때 만든다', async () => {
@@ -83,7 +86,7 @@ dbTest('관리자 한눈 보기: 인증, 등록 현황, 진행 중·끝난 리�
   const { J, AK, mk, sql } = await setup();
   assert.equal((await J('GET', '/api/v1/admin/dash'))._s, 401); assert.equal((await J('GET', '/api/v1/admin/decks', null, { Authorization: 'Bearer nope' }))._s, 401);
   const P = []; for (const n of ['부산 자이언츠#3812', '서울 베어스#1111', '대구 라이온즈#2222', '광주 타이거즈#3333', '인천 랜더스#4444']) P.push(await mk(n));
-  await J('PUT', '/api/v1/ladder/deck', { e: deck({ name: '자이언츠', sal: 1000 }), auto: 1, dev: DEV }, P[0].A);
+  await J('PUT', '/api/v1/ladder/deck', { e: deck({ name: '자이언츠', sal: 500 }), auto: 1, dev: DEV }, P[0].A); /* old sal 1000 (240억) is over the 12-19 cap; 500 (120억) still the priciest deck */
   await J('PUT', '/api/v1/ladder/deck', { e: deck({ name: '베어스' }), auto: 1, dev: DEV }, P[1].A);
   await J('PUT', '/api/v1/ladder/deck', { e: deck({ name: '라이온즈' }), man: 1 }, P[2].A);
   await J('PUT', '/api/v1/ladder/deck', { e: deck({ name: '타이거즈' }), auto: 1 }, P[3].A);
