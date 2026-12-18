@@ -80,10 +80,10 @@ function tryWhy(p,tid,ys,noCap){ const T=tryCur(); if(!T||!p||!T.ids.includes(p.
   if(G.day>T.close)return '계약 기간이 끝났습니다.';
   if((p.relT===tid&&G.day-(p.relD??-999)<365)||(p.relBan&&p.relBan[tid]>G.day&&!retOwnMin(p,tid)))return '방출한 구단은 1년 동안 다시 계약할 수 없습니다.'; if(retOwnMin(p,tid))return '해외 복귀 우선협상을 마친 원소속 구단은 무적 선수 계약(복귀 요구액 이상)으로만 다시 데려올 수 있습니다.';
   if(p.wv)return '웨이버 공시 중입니다.';
-  if(ys){ if(!noCap&&ysN(tid)>=YS_MAX)return `육성선수가 ${YS_MAX}명으로 꽉 찼습니다.`; if(k==='vet'&&freeAsk(p)>100)return '요구 연봉이 1억 원을 넘어 육성선수로는 계약할 수 없습니다.'; }
+  if(ys){ if(!noCap&&ysN(tid)>=YS_MAX)return `육성선수가 ${YS_MAX}명으로 꽉 찼습니다.`; if(k==='vet'&&freeAsk(p,tid)>100)return '요구 연봉이 1억 원을 넘어 육성선수로는 계약할 수 없습니다.'; }
   else if(!noCap&&tryRegN(tid)>=ROSTER_MAX)return domesticRosterWhy(tid,tryNextY());
   if(tid===G.user&&G.unemp)return '구단을 맡고 있지 않습니다.';
-  const sal=trySal(p,ys),season=tryCapSeason();
+  const sal=trySal(p,ys,tid),season=tryCapSeason();
   // Pre-settlement draft signings join next season. An unsigned FA also
   // owes compensation and consumes the normal external FA slot.
   const fw=tryFundsWhy(p,tid,sal,season);
@@ -93,14 +93,17 @@ function tryWhy(p,tid,ys,noCap){ const T=tryCur(); if(!T||!p||!T.ids.includes(p.
    year must not start that year's budget record (b3Quote) or lock the season budget base: the user's G.bLocks entry (budget())
    or an AI club's trade-room base (trRoom, aiTradeParts). Restored as found, so a later real read locks them as before. No RNG */
 function tryFundsWhy(p,tid,sal,season){ const t=team(tid), hadR=!!t&&Object.hasOwn(t,'trRoom'), tr=t&&t.trRoom, LK=G.bLocks, hadL=!!LK&&Object.hasOwn(LK,tid), lk=LK&&LK[tid];
-  try{ return b3Quote(tid,()=>p.faLeft?freeFaWhy(p,tid,sal):season===sponSeason()&&b3Of(tid)?freeTransferWhy(p,tid,sal):''); }
+  try{ return b3Quote(tid,()=>p.faLeft?freeFaWhy(p,tid,sal):season===sponSeason()&&b3Of(tid)?freeFundsWhy(p,tid,sal):''); } /* QC 12-18 #3: same funds + 연봉 예산 check as a 무적 signing (freeFundsWhy), every club */
   finally{ if(t){ if(hadR)t.trRoom=tr; else delete t.trRoom; }
     if(!LK)delete G.bLocks; else{ G.bLocks=LK; if(hadL)LK[tid]=lk; else delete LK[tid]; } } }
-function trySal(p,ys){ return tryKindOf(p)==='vet'?(ys?Math.max(MIN_SAL,Math.min(100,freeAsk(p))):freeAsk(p)):MIN_SAL; }
-function trySign(id,tid,ys){ tid=tid??G.user; const p=G.players[id]; const why=tryWhy(p,tid,!!ys); if(why)return why; const T=tryCur(), k=tryKindOf(p), sal=trySal(p,!!ys);
+/* QC 12-18 #2: the same price function as a 무적 signing (freeAsk with the club: own-club discount for his unsigned FA club). tid omitted = no club */
+function trySal(p,ys,tid){ return tryKindOf(p)==='vet'?(ys?Math.max(MIN_SAL,Math.min(100,freeAsk(p,tid))):freeAsk(p,tid)):MIN_SAL; }
+/* What signing him costs the club now: salary plus a one-time unsigned-FA compensation to his old club (freeFaSettle). Shared by the list, button and confirm (QC 12-18 #1) */
+function tryCost(p,ys,tid){ const sal=trySal(p,ys,tid), comp=faLeftComp(p,tid), L=p&&p.faLeft; return {sal,comp,from:L?L.from:null,g:L?L.g:null}; }
+function trySign(id,tid,ys){ tid=tid??G.user; const p=G.players[id]; const why=tryWhy(p,tid,!!ys); if(why)return why; const T=tryCur(), k=tryKindOf(p), sal=trySal(p,!!ys,tid);
   const cc=domesticCapCheck(p,tid,sal,'try'+p.id,tryCapSeason()); postCapMark(tid,p.id,tryCapSeason()); freeFaSettle(p,tid); /* review 12-05 #79: compensation to the old club, FA contract record (signFree path) */
   p.team=tid; p.sal=sal; p.yrs=1; p.ys=!!ys; p.e1=false; delete p.freeSince; delete p.freeDay; delete p.udY; if(tryNextY())p.joinY=G.year+1; else delete p.joinY; p.mor=clamp((p.mor??55)+8,0,100);
-  p.tryS={y:T.y,k,ys:!!ys,tid,d:G.day}; delete p.tryK; try{ draftClassPrune(); }catch(e){} /* 계약한 선수는 어떤 길이든 드래프트 명단에 남지 않는다 */
+  p.tryS={y:T.y,k,ys:!!ys,tid,d:G.day}; delete p.tryK; delete p.tryRetY; try{ draftClassPrune(); }catch(e){} /* 계약한 선수는 어떤 길이든 드래프트 명단에 남지 않는다 */
   mvLog('트라이아웃',p,null,tid,`${ys?'육성선수':'정식 선수'} · 연 ${money(sal)}`,sal); story(p,`${T.y} ${k==='ud'?'드래프트 미지명 뒤':'KBO 공개 트라이아웃'} · ${tname(tid)} ${ys?'육성선수':'정식'} 계약`,'move');
   try{ milLate(p,tid); }catch(e){}
   (G.tryLog=G.tryLog||[]).push({y:T.y,id:p.id,tid,k,ys:!!ys,d:G.day,pos:p.isP?'P':p.pos,age:p.age}); if(G.tryLog.length>300)G.tryLog.shift();
@@ -115,7 +118,7 @@ function tryAiDay(udOnly){ const T=tryCur(); if(!T)return 0; const C=T.ids.map(i
     let best=null, bv=-1e9; for(const p of C){ if(p.team!=null)continue; if(tryWhy(p,t.id,true,true)&&tryWhy(p,t.id,false,true))continue;
       const e=tryEst(p,t.id), v=tryVal(e,p)+(need[tryBk(p)]||0)*1.2, k=tryKindOf(p), young=p.age<=26;
       const reg=k!=='ud'&&regRoom>0&&e.cur>=bar-1&&!tryWhy(p,t.id,false);
-      const ysWant=!reg&&young&&e.pot>=40&&(k!=='vet'||freeAsk(p)<=100)&&!tryWhy(p,t.id,true,true);
+      const ysWant=!reg&&young&&e.pot>=40&&(k!=='vet'||freeAsk(p,t.id)<=100)&&!tryWhy(p,t.id,true,true);
       let ys=ysWant&&ysRoom>0, replace=null;
       /* 후보의 실제 계약 방식·자리·상한까지 맞는 경우만 순위를 매긴다. 육성 교체도 계약 불가 후보를 위해 먼저 방출하지 않는다. */
       if(ysWant&&ysRoom<=0){ const w=ysList(t.id).filter(q=>q.age>=22&&!(q.tryS&&q.tryS.y===T.y)).map(q=>({q,v:ovr(q)*.55+q.pot*.45-Math.max(0,q.age-27)*1.2})).sort((a,b)=>a.v-b.v)[0];
@@ -128,8 +131,13 @@ function tryAiDay(udOnly){ const T=tryCur(); if(!T)return 0; const C=T.ids.map(i
 /* 마감(1월 20일): 남은 미지명 신인은 떠나고, 독립리그·방출 선수는 무적 선수로 남는다 */
 function tryClose(){ const T=G.tryout; if(!T||T.done)return; T.done=true; let gone=0;
   for(const id of T.ids){ const p=G.players[id]; if(p&&p.team==null&&p.tryK==='ud'){ if(G.shortlist)G.shortlist=G.shortlist.filter(x=>x!==id); try{ colSeniorFate(p,T.y)||cpTrainee(p); }catch(e){} /* college seniors split (91h) */ delete G.players[id]; apDirty(); gone++; } }
+  let ret=0; for(const id of T.ids){ const p=G.players[id]; if(p&&p.tryRetY!=null){ if(p.team==null&&isFree(p)){ withRng(rngHash('tryRet',T.y,p.id),()=>freeRetire(p)); ret++; } else delete p.tryRetY; } } /* QC 12-18 #5: retirements held back for the tryout (freeYear) happen at the close; hash RNG, not the main R() */
   T.ids=T.ids.filter(id=>G.players[id]); const L=(G.tryLog||[]).filter(x=>x.y===T.y), mine=L.filter(x=>x.tid===G.user);
-  if(!G.unemp)note('스카우트',`트라이아웃 계약 마감 · 리그 ${L.length}명(우리 ${mine.length}명). 남은 미지명 신인 ${gone}명은 대학·독립리그로 갔습니다.`); }
+  if(!G.unemp)note('스카우트',`트라이아웃 계약 마감 · 리그 ${L.length}명(우리 ${mine.length}명). 남은 미지명 신인 ${gone}명은 대학·독립리그로 갔습니다.${ret?` 계약하지 못한 ${ret}명은 은퇴했습니다.`:''}`); }
+/* QC 12-18 #5: a participant of the open tryout whose new-year retirement is due (freeYear) waits until the close, every club alike, no RNG. Off during buildWorld */
+function tryRetDefer(p){ if(typeof WORLD_BUILD!=='undefined'&&WORLD_BUILD)return false; const T=tryCur(); return !!(T&&T.ann!=null&&p&&p.team==null&&T.ids.includes(p.id)&&G.day<=T.close); }
+/* A participant who still leaves the open tryout by retirement stays on the list as '은퇴로 계약 불가' (T.gone). No RNG; off during buildWorld */
+function tryGone(p,why){ if(typeof WORLD_BUILD!=='undefined'&&WORLD_BUILD)return; const T=tryCur(); if(!T||!p||p.team!=null||!T.ids.includes(p.id))return; (T.gone=T.gone||{})[p.id]={n:p.name,pos:posLabel(p),age:p.age,k:tryKindOf(p),why:why||'은퇴',d:G.day}; }
 function tryDaily(day){ const y=dobj(day).y, m=dobj(day).m;
   if(m>=11&&day>=tryAnnD(y)&&day<=tryDayD(y)){ const T=tryInit(y); if(T.ann==null)tryAnnounce(y); }
   if(m===12&&day===tryDayD(y))tryRun();
