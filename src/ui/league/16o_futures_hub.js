@@ -55,8 +55,8 @@ function flhNotable(S){ if(S.me==null)return ''; const g=flClubGames(S.me,S.y), 
 function flhNext(S,n){ if(S.y!==G.year||S.done||S.me==null||S.me!==G.user||typeof flGameOn!=='function')return []; const out=[]; for(let d=G.day+1;d<=G.day+21&&out.length<n;d++){ let m=null; try{ m=flGameOn(S.me,d); }catch(e){ m=null; } if(m)out.push({d,...m}); } return out; }
 function flhClubCard(S){ const M=flhMine(S); const t=S.me;
   if(t==null)return csec('우리 2군','<p class="flh-note">이 시즌에 맡은 구단이 없습니다.</p>');
-  const C=S.F&&S.F.y===G.year&&t===G.user&&!staffOff()?coachesOf(G.user).fm:null;
-  const mgr=S.F&&S.F.y===G.year&&t===G.user?`<div class="flh-kv"><span>2군 감독</span>${C?`<button class="lnk" data-a="go" data-v="staff:coach">${staffIdentity(C,{role:'2군 감독'})}</button>`:'<b class="muted">공석</b>'}</div>`:'';
+  const current=S.F&&S.F.y===G.year&&t===G.user, off=current&&staffOff(), C=current&&!off?coachesOf(G.user).fm:null;
+  const mgr=current?`<div class="flh-kv"><span>2군 감독</span>${C?`<button class="lnk" data-a="go" data-v="staff:coach">${staffIdentity(C,{role:'2군 감독'})}</button>`:off?'<b class="muted">스태프 운영 꺼짐</b>':'<b class="muted">공석</b>'}</div>`:'';
   const rec=M&&!(M.r[1]+M.r[2]+M.r[3])&&S.F?'<div class="flh-kv"><span>성적</span><b>첫 경기 전</b></div>':M?`<div class="flh-kv"><span>성적</span><b>${M.r[1]}승 ${M.r[2]}패${M.r[3]?' '+M.r[3]+'무':''} · 승률 ${flhPct(M.r)}</b></div><div class="flh-kv"><span>순위</span><b>${flhDivName(M.k)} ${M.rank}위${M.rank>1?` · 1위와 ${flhGB(M.top,M.r)}경기 차`:''}</b></div>`:'<p class="flh-note">이 시즌 순위 기록이 없습니다.</p>';
   const form=S.F?flhForm(S.F)[t]:null; const fm=form&&form.length?`<div class="flh-kv"><span>흐름</span><b>최근 10경기 ${flhL10(form)} · ${flhStreak(form)}</b></div>`:'';
   const nx=flhNext(S,3); const next=nx.length?`<div class="flh-kv"><span>다음 경기</span><b>${nx.map(x=>`${dmd(x.d)} ${x.home?'홈':'원정'} vs ${esc(flName(x.op))}`).join(' · ')}</b></div>`:'';
@@ -70,16 +70,16 @@ function flhGames(S){ const F=S.F; if(!F)return csec(`${S.y} 일정·결과`,'<p
   const days=[...new Set(F.games.map(x=>x.d))].sort((a,b)=>a-b); const ours=UI.flhOurs===1;
   const seg=`<div class="seg"><button data-a="flhOurs" data-v="0" class="${ours?'':'on'}">날짜별 전체</button><button data-a="flhOurs" data-v="1" class="${ours?'on':''}">우리 경기</button></div>`;
   const nx=flhNext(S,5), up=nx.length?`<p class="flh-note flh-ink">다음 우리 경기: ${nx.map(x=>`${dmd(x.d)} ${x.home?'홈':'원정'} vs ${esc(flName(x.op))}`).join(' · ')}</p>`:'';
-  if(ours){ const L=F.games.filter(x=>x.h===S.me||x.a===S.me).reverse(); const pg=pager('flhG',L,15);
-    return csec(`${S.y} 우리 2군 경기 ${L.length}경기 ${hiI('박스스코어는 우리 경기 최근 40경기만 보관합니다.')}`,up+(L.length?`<div class="fl-g">${pg.items.map(x=>flGameRow(x,S.me)).join('')}</div>${pg.bar}`:'<p class="flh-note">아직 경기가 없습니다.</p>'),seg); }
+  if(ours){ const L=F.games.filter(x=>x.h===S.me||x.a===S.me).reverse(); const pg=pager('flhG-'+S.y,L,15);
+    return csec(`${S.y} 우리 2군 경기 ${L.length}경기 ${hiI('박스스코어는 우리 경기 최근 40경기만 보관합니다.')}`,up+(L.length?`<div class="fl-g">${pg.items.map(x=>flGameRow(x,S.me,F)).join('')}</div>${pg.bar}`:'<p class="flh-note">아직 경기가 없습니다.</p>'),seg); }
   if(!days.length)return csec(`${S.y} 일정·결과`,up+'<p class="flh-note">아직 경기가 없습니다.</p>',seg);
   let d=+UI.flhD; if(!days.includes(d))d=days[days.length-1]; const i=days.indexOf(d);
   const nav=`<div class="flh-dnav"><button class="btn small" data-a="flhDay" data-v="${days[i-1]??''}"${i>0?'':' disabled'} aria-label="이전 경기일">‹</button><b>${dmd(d)}</b><button class="btn small" data-a="flhDay" data-v="${days[i+1]??''}"${i<days.length-1?'':' disabled'} aria-label="다음 경기일">›</button></div>`;
   const nm=id=>esc(flGameNm(id,F)||'육성 선수'); /* QC2 12-18 #3: kept name first, then roster / archive */
-  const rows=F.games.filter(x=>x.d===d).map(x=>{ const mine=x.h===S.me||x.a===S.me; if(mine)return flGameRow(x,S.me); /* QC2 12-18 #1: result and home/away for that season's club */
+  const rows=F.games.filter(x=>x.d===d).map(x=>{ const mine=x.h===S.me||x.a===S.me; if(mine)return flGameRow(x,S.me,F); /* QC2 12-18 #1: result and home/away for that season's club */
     const dec=[x.w!=null?`승 ${nm(x.w)}`:'',x.l!=null?`패 ${nm(x.l)}`:'',x.sv!=null?`세 ${nm(x.sv)}`:''].filter(Boolean).join(' · ');
     const hr=(x.hr||[]).map(([id,n])=>`${nm(id)}${n>1?' '+n:''}`).join(', ');
-    return `<div class="fl-r flh-g${mine?' me':''}"><span class="flh-sc"><span class="${x.as>x.hs?'w':''}">${esc(flName(x.a))} ${x.as}</span> : <span class="${x.hs>x.as?'w':''}">${x.hs} ${esc(flName(x.h))}</span>${x.inn>9?` <span class="small muted">(${x.inn}회)</span>`:''}</span> <span class="small muted">${dec}${hr?` · 홈런 ${hr}`:''}</span></div>`; }).join('');
+    return `<div class="fl-r flh-g${mine?' me':''}"><span class="flh-sc"><span class="${x.as>x.hs?'w':''}">${esc(flhClubLabel(x.a,S.y))} ${x.as}</span> : <span class="${x.hs>x.as?'w':''}">${x.hs} ${esc(flhClubLabel(x.h,S.y))}</span>${x.inn>9?` <span class="small muted">(${x.inn}회)</span>`:''}</span> <span class="small muted">${dec}${hr?` · 홈런 ${hr}`:''}</span></div>`; }).join('');
   return csec(`${S.y} 일정·결과 ${hiI('원정 팀이 왼쪽, 홈 팀이 오른쪽입니다. 우리 경기를 누르면 박스스코어가 열립니다(최근 40경기 보관).')}`,up+nav+`<div class="fl-g">${rows}</div>`,seg); }
 /* Team batting / pitching comes from appearances for that club, including Sangmu while serving. */
 function flhTeams(S){ const y=S.y, T={}; if(S.F&&!S.F.games.length)return csec(`${y} 팀 기록`,'<p class="flh-note">아직 경기가 없습니다.</p>');
