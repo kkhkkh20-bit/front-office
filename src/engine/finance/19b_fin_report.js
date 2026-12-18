@@ -163,7 +163,10 @@ function commitView(tid){ tid=tid??G.user; const t=team(tid), y0=sponSeason(), Y
   const PF=payFutureRows(tid,false), pay=Y.map(y=>Math.round(PF.rows.reduce((a,r)=>a+(r.neg&&y!==PF.Y[0]?0:(r.v[y]||0)),0)));
   const imports=playersOf(tid).filter(p=>p.foreign);
   const fsal=Y.map(y=>Math.round(sum(imports.map(p=>foreignCommitSalary(p,y)??0))));
-  const staff=Y.map((y,i)=>{ let v=0; const m=G.mgr&&G.mgr[tid]; if(m&&!m.interim&&staffCmtOn(m,y0,i))v+=m.sal||0; for(const c of Object.values((G.coach&&G.coach[tid])||{}))if(c&&staffCmtOn(c,y0,i))v+=c.sal||0; return Math.round(v); });
+  const coaches=Object.values((G.coach&&G.coach[tid])||{}).concat(axOf(tid));
+  /* A playing-coach allowance is current payroll, not a guaranteed future contract. Read the records without refreshing their positions. */
+  const pcPay=Y[0]===G.year?Object.entries(G.pcoach||{}).reduce((v,[id,r])=>{const p=G.players[id];return v+(r?.tid===tid&&p?.team===tid&&pcWorking(p,r)?r.sal||0:0);},0):0;
+  const staff=Y.map((y,i)=>{ let v=y===G.year?pcPay:0; const m=G.mgr&&G.mgr[tid]; if(m&&!m.interim&&staffCmtOn(m,y0,i))v+=m.sal||0; for(const c of coaches)if(c&&staffCmtOn(c,y0,i))v+=c.sal||0; return Math.round(v); });
   const bonus=Y.map((y,i)=>i===0?Math.round((S.faB||0)+(t.faBDue||0)):0), trade=Y.map((y,i)=>i===0?Math.round(S.trC||0):0);
   const stad=stadDueSched(tid,Y.length), L=loanSched(tid,Y);
   const rows=[['국내 선수 연봉(계약 확정)',pay,'pay'],['외국인 선수 연봉',fsal,'pay'],['감독·코치 연봉(계약 기간)',staff,'staff'],['FA·다년 계약금(결산 때 지급)',bonus,'pay'],['트레이드 약정 현금',trade,'xfer'],['신구장 분담금',stad,'fac'],['대출 원금 상환',L.rep,'loan'],['대출 이자(예상)',L.int,'int']];

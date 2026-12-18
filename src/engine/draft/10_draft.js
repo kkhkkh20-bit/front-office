@@ -45,7 +45,7 @@ function amGlassAdj(p){ if(!p||!p.prospect||typeof injGlassOn!=='function'||!inj
 function amClass(cls){ const L=cls.map(id=>G.players[id]).filter(Boolean); const ref=amRef(L);
   for(const p of L){ if(p.ovsRet){ if(!p.am)amHistory(p,17.5,ref,'ovs'); continue; } if(p.amSim){ amTotFix(p); continue; } /* 실제 아마 경기 기록(13_amateur_league) */ amHistory(p,p.amLv??17,ref); }
   amZSet(L); G.amV=2; }
-/* 언론 평가: 눈에 보이는 성적과 체격·구속만으로 매긴 순위.
+/* 언론 평가: 눈에 보이는 성적과 체격·구속으로 매긴 순위(12-18 v2: 평판·도구·화제성을 더한다, pressMix).
    투수와 타자는 척도가 달라 각자 안에서 표준점수로 바꾼 뒤 합친다(그래야 언론 상위권에 투수와 타자가 섞인다) */
 function pressRank(cls){ const raw=cls.map(id=>G.players[id]).filter(p=>p&&p.am&&!p.hs4Campus).map(p=>{ const h=amAmW(p); let s;
     if(p.isP){ const r=pRate(h); s=-r.era*6+(h.so/Math.max(1,h.outs/3))*9*1.4+((p.amVelo||veloOf(p))-143)*1.2; }
@@ -53,8 +53,32 @@ function pressRank(cls){ const raw=cls.map(id=>G.players[id]).filter(p=>p&&p.am&
     return {p,s:s+(p.ht-180)*.15}; });
   const zs=grp=>{ const L=raw.filter(x=>!!x.p.isP===grp); const m=L.reduce((a,x)=>a+x.s,0)/Math.max(1,L.length); const sd=Math.sqrt(L.reduce((a,x)=>a+(x.s-m)**2,0)/Math.max(1,L.length))||1; L.forEach(x=>x.z=(x.s-m)/sd+(grp?.15:0)); };
   zs(true); zs(false);
+  if(pressV2())pressMix(raw);
   const ps=raw.map(x=>({p:x.p,s:x.z+(x.p.hs4School?withRng(rngHash('hs4-press',G.year,G.day,x.p.id),()=>N(0,.25)):N(0,.25))})).sort((a,b)=>b.s-a.s);
   ps.forEach((x,i)=>x.p.press=i+1); }
+/* 12-18 press rank v2 (cafe 냐옹지마: a college pitcher with a public MLB offer, kept home by his club, ranked 54th because the press read only records).
+   Reporters rank on what is visible from outside the clubs, never the exact hidden ratings:
+   - potential reputation: potential minus hidden talent (as the media mock, dmConsV), seen through a per-reporter-year keyed error (PRESS_REP_SD)
+   - visible tools: pitchers' velocity (showcase or combine reading once published, else the public gun amVmax); hitters' power and speed (showcase/combine exit speed when measured)
+   - the amateur record and size (the old score, kept as one part) and a little current ability
+   - buzz: a public US offer this year (still open, or the player stayed after it) is big news; U-18 national team and showcase invitation a little
+   Weights in standard scores (PRESS_W). The main N(0,.25) draw per player stays where it was (same main R() count).
+   G.pressV turns it on: a new game sets it after the world is built (start world identical) and the year turn's new class sets it, so an old save keeps
+   the published record-only ranking for its current class and switches at the next draft class. Never during buildWorld. */
+const PRESS_V=2, PRESS_REP_SD=3, PRESS_W={rec:.45,pot:1,cur:.25,tool:.35,ovs:1.8,u18:.25,scw:.2};
+function pressV2(){ return (typeof WORLD_BUILD==='undefined'||!WORLD_BUILD)&&!!G&&(G.pressV||0)>=PRESS_V; }
+/* public overseas interest this year: an open US offer, or a prospect who stayed after one (usY tags the offer year; old saves have none) */
+function pressOvs(p,y=G.year){ return !!(p&&(p.usOff&&p.usOff.y===y||p.usStay&&(p.usY==null||p.usY===y))); }
+function pressTool(p){ const y=G.year, sw=G.scw&&G.scw.y===y&&G.scw.m&&G.scw.m[p.id], cb=G.combine&&G.combine.y===y&&G.combine.rows&&G.combine.rows[p.id];
+  if(p.isP){ const v=sw&&sw.v||cb&&!cb.absent&&cb.max||amVmax(p); return v; }
+  const ev=sw&&sw.ev||cb&&!cb.absent&&cb.exit; if(ev)return ((ev-143)/.9+45)*.5+((p.r||{}).spd??45)*.5; /* exit speed back on the power scale (scwMeas: 143 + (pow-45)*.9) */
+  const r=p.r||{}; return (r.pow??45)*.5+(r.spd??45)*.5+hn('ptool:'+y,p.id)*2; }
+function pressMix(raw){ const y=G.year, zOf=(L,f)=>{ const v=L.map(f), m=avg(v), sd=Math.sqrt(avg(v.map(a=>(a-m)**2)))||1; return v.map(a=>(a-m)/sd); };
+  const pot=zOf(raw,x=>(x.p.pot-(x.p.hidT||0))+hn('prep:'+y,x.p.id)*PRESS_REP_SD), cur=zOf(raw,x=>ovr(x.p)), tool=new Array(raw.length).fill(0);
+  for(const P of [true,false]){ const I=raw.map((x,i)=>!!x.p.isP===P?i:-1).filter(i=>i>=0); const z=zOf(I.map(i=>raw[i]),x=>pressTool(x.p)); I.forEach((i,k)=>tool[i]=z[k]); }
+  const inv=new Set(G.scw&&G.scw.y===y?G.scw.ids||[]:[]);
+  raw.forEach((x,i)=>{ const p=x.p, buzz=(pressOvs(p,y)?PRESS_W.ovs:0)+(p.u18>=y-1?PRESS_W.u18:0)+(inv.has(p.id)?PRESS_W.scw:0);
+    x.z=x.z*PRESS_W.rec+pot[i]*PRESS_W.pot+cur[i]*PRESS_W.cur+tool[i]*PRESS_W.tool+buzz; }); }
 /* 예전 저장(amV<2): 아직 지명되지 않은 올해 후보만 새 식으로 아마 기록을 다시 만든다. 이미 지명된 선수의 기록(역사)은 그대로 두고 표준점수만 붙인다.
    드래프트가 진행 중이면 이미 본 기록을 바꾸지 않고 표준점수만 붙인다 */
 function amMigrate(){ if(!G||G.amV>=2)return; G.amV=2; const cls=(G.draftClass||[]).filter(id=>G.players[id]); if(!cls.length)return; const L=cls.map(id=>G.players[id]);
@@ -223,6 +247,7 @@ function makeDraftClass(){
   for(const p of hs4DraftCandidates(G.year))if(!cls.includes(p.id))cls.push(p.id);
   eliteTail(cls);
   amClass(cls); /* 해외 복귀자는 출국 전 아마 기록이 없을 때만 새로 만든다(검수 11-09ze) */
+  if(!WORLD_BUILD)G.pressV=PRESS_V; /* 12-18: a class made in play (year turn, missing-class repair) is ranked by the public-information press (pressMix) */
   pressRank(cls);
   try{ twGenClass(cls); }catch(e){ console.error(e); } /* 투타겸업 아마추어(47_two_way): 시작 뒤 드래프트 클래스만, 선수별 시드 난수 */
   for(const p of nonSchoolDraft(G.year))cls.push(p.id);
@@ -282,7 +307,7 @@ function migrateDraft(){ worldReset(); try{ warV3Migrate(); }catch(e){} /* 12-18
   if(G.dmemo)for(const id in G.dmemo)if(!(G.players[id]&&G.players[id].prospect))delete G.dmemo[id]; /* 실제로 사라진 후보의 메모만 정리 */
   recoverDraftLogs(); try{ hsJobUndo(); }catch(e){} try{ hsdMigrate(); }catch(e){ console.error(e); } try{ cpMigrate(); }catch(e){ console.error(e); } try{ colMigrate(); }catch(e){ console.error(e); } /* college programs (91h) */ /* shared coach pool (91d) */ try{ fobMigrate(); }catch(e){ console.error(e); } /* foreign OBs (35n) */ try{ schTieMigrate(); }catch(e){ console.error(e); } /* 12-02 HS program redesign (13c_hs_dir) */ try{ prNaNFix(); prVoteFix(); }catch(e){} try{ scLocalHomeFix(); }catch(e){} draftClubInit(); try{ draftBoardSortMigrate(); }catch(e){} rchkInit(); sdObFix(); ctMilClauseFix(); sdContractFix(); salMilFix(); migrateMoveContracts(); faClosedFix(); aiBlockDates();
   /* 검수 11-18 #731~750: 실제 구단·복무 상태를 복원한 뒤 소속별 기록을 조용히 정리한다. */
-  pkMigrate(); try{ gpFieldMigrate(); }catch(e){ console.error(e); } try{ entryStaleFix(); }catch(e){} captainMigrate(); leadAdjMigrate(); playPromiseFix(); try{ faGrantMigrate(); }catch(e){} try{ b3Migrate(); }catch(e){} try{ incidentMig(); }catch(e){} /* 12-17 돌발 비용 (19_budget) */ try{ marketDelegationMigrate(); trainingDelegationMigrate(); }catch(e){} try{ mentorStateMigrate(); }catch(e){} try{ campAttendanceMigrate(); }catch(e){} try{ injPartMigrate(); }catch(e){ console.error(e); } try{ injPainLoadFix(); }catch(e){ console.error(e); } /* 12-17 inj QC */ try{ medInit(); }catch(e){ console.error(e); } /* 12-09 medical department seats (hash only, idempotent) */ try{ retOutcomeMigrate(); }catch(e){} goalSupportFix(); foResFix(); ovsRenewFix(); try{ ovsSlimFix(); }catch(e){} try{ wpsMigrate(); }catch(e){} try{ ovrLiftFix(); }catch(e){} try{ rateFixAll(); }catch(e){} /* 12-17 scout NaN: doubled overseas lift, NaN/missing ratings (idempotent, RNG-free / hash only) */ optProrationFix(); fovsMigrate(); try{ ovsLinkMigrate(); }catch(e){} /* 12-17 one career across leagues: old overseas records linked to their archive card (deterministic, idempotent, no RNG) */ facDealsMigrate(); try{ capexMigrate(); }catch(e){} newStadMigrate(); mreqDoneFix(); fTmpRecordFix(); flMigrate(); meTradeAgeMigrate();
+  pkMigrate(); try{ gpFieldMigrate(); }catch(e){ console.error(e); } try{ entryStaleFix(); }catch(e){} captainMigrate(); leadAdjMigrate(); playPromiseFix(); try{ faGrantMigrate(); }catch(e){} try{ b3Migrate(); }catch(e){} try{ incidentMig(); }catch(e){} /* 12-17 돌발 비용 (19_budget) */ try{ marketDelegationMigrate(); trainingDelegationMigrate(); }catch(e){} try{ mentorStateMigrate(); }catch(e){} try{ campAttendanceMigrate(); }catch(e){} try{ injPartMigrate(); }catch(e){ console.error(e); } try{ injSurgMigrate(); }catch(e){ console.error(e); } /* 12-18 surgery record */ try{ injPainLoadFix(); }catch(e){ console.error(e); } /* 12-17 inj QC */ try{ medInit(); }catch(e){ console.error(e); } /* 12-09 medical department seats (hash only, idempotent) */ try{ retOutcomeMigrate(); }catch(e){} goalSupportFix(); foResFix(); ovsRenewFix(); try{ ovsSlimFix(); }catch(e){} try{ wpsMigrate(); }catch(e){} try{ ovrLiftFix(); }catch(e){} try{ rateFixAll(); }catch(e){} /* 12-17 scout NaN: doubled overseas lift, NaN/missing ratings (idempotent, RNG-free / hash only) */ optProrationFix(); fovsMigrate(); try{ ovsLinkMigrate(); }catch(e){} /* 12-17 one career across leagues: old overseas records linked to their archive card (deterministic, idempotent, no RNG) */ facDealsMigrate(); try{ capexMigrate(); }catch(e){} newStadMigrate(); mreqDoneFix(); fTmpRecordFix(); flMigrate(); meTradeAgeMigrate();
   try{ psArchiveRainMigrate(); }catch(e){} try{ champGiftMigrate(); }catch(e){} try{ champFundMigrate(); }catch(e){} try{ chronSummarize(); }catch(e){} try{ pitchLedgerTrim(); }catch(e){} try{ champArchiveMvpMigrate(); }catch(e){} try{ frtMigrate(); }catch(e){ console.error(e); }
   /* Other migrations can issue mail, including season goals. Classify those on the first load too. */
   mailImportanceMigrate();

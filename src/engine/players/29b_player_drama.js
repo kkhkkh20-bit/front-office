@@ -25,7 +25,7 @@ function grvInjWin(p){ if(!p)return false; if(p.injOut>0||p.frehab)return true; 
   if(!(p.downDay!=null&&p.downDay>=h.d-1))return false; return G.day<Math.max(h.bk,p.downDay+10)+GRV_INJ_D; }
 function grvMute(p){ const s=grvSalDeal(p), i=grvInjWin(p); if(!s&&!i)return null; const M={}; if(s)M.sal=1; if(i)M.pt=M.up=M.demo=1; return M; }
 /* 2군에서 1군을 원하는 선수(팀 공통 규칙): 2군에서 잘하고, 1군 같은 자리와 견줄 만하고, 욕심이 있거나 나이가 찼거나 1군에서 뛰던 선수 */
-function wantUp(p){ if(!p||p.team==null||p.e1||p.prospect||p.ys||p.foreign||period()!=='season')return null; if(!healthy(p)||isAway(p)||(p.joinY>G.year)||(p.boy>G.day))return null; if(p.downDay!=null&&G.day-p.downDay<10)return null; if(grvInjWin(p))return null; initPers(p);
+function wantUp(p){ if(!p||p.team==null||p.e1||p.prospect||p.ys||p.foreign||period()!=='season')return null; if(!healthy(p)||isAway(p)||(p.joinY>G.year)||(p.boy>G.day))return null; if(p.downDay!=null&&G.day-p.downDay<10)return null; if(grvInjWin(p)||ptGrace(p))return null; initPers(p);
   const h=seasonTotal(p,G.year,'퓨처스'); const was=(()=>{ const a=seasonTotal(p,G.year-1,'1군'); return !!a&&(p.isP?(a.outs||0)>=150:(a.pa||0)>=250); })();
   const good=!!h&&(p.isP?(h.outs>=45&&pRate(h).era<=3.4):(h.pa>=50&&bRate(h).ops>=.8)); if(!good&&!(was&&h&&(p.isP?h.outs>=30:h.pa>=40)))return null;
   if(!(p.pers.amb>=11||p.age>=24||was))return null; let gap=0; try{ const sl=slotRanks(p.team)[pSlot(p)]; const worst=sl&&sl.ps&&sl.ps.length?Math.min(...sl.ps.map(q=>ovr(q))):0; gap=ovr(p)-worst; }catch(e){} if(gap<-5)return null;
@@ -54,7 +54,7 @@ function pdWeek(){ if(G.gameOver)return; const per=period(); if(per!=='season'&&
       if(per==='season'){ const r=reg.has(p.id); const star=ovr(p)>=55||p.sal>=500;
         if(r){ if(g.pt&&!sqOn())g.pt=Math.max(0,g.pt-1.5); if(g.demo)g.demo=Math.max(0,g.demo-1); } /* while the game runs, playing time is judged against squad status (30b_squad_status) */
         else if(!sqOn()&&healthy(p)&&!isAway(p)&&!(p.joinY>G.year)){ if(star)grvAdd(p,'pt',1.8); else if(p.e1&&p.age>=26&&ovr(p)>=46&&p.pers.amb>=11)grvAdd(p,'pt',.6); }
-        const w=wantUp(p); if(w){ p.upW=(p.upW||0)+1; if(p.upW>=3)grvAdd(p,'up',1+(p.upW>=6?.6:0)); if(t.id===G.user&&!G.unemp)pdUpVoice(p,w); } else if(p.e1&&p.upW){ p.upW=0; if(g.up)g.up=Math.round(g.up*.4*10)/10; }
+        const w=wantUp(p); if(w){ p.upW=(p.upW||0)+1; if(p.upW>=3)grvAdd(p,'up',1+(p.upW>=6?.6:0)); if(t.id===G.user&&!G.unemp)pdUpVoice(p,w); } else if(p.upW&&!p.e1&&ptGrace(p))p.upW=0; /* 12-18: the call-up wait restarts the day he is back */ else if(p.e1&&p.upW){ p.upW=0; if(g.up)g.up=Math.round(g.up*.4*10)/10; }
         if(p._e1w&&!p.e1&&healthy(p)&&!grvInjWin(p)&&p.downDay!=null&&G.day-p.downDay<=7&&ovr(p)>=50&&!(p.boy>G.day))grvAdd(p,'demo',2.5+(star?1.5:0));
         p._e1w=!!p.e1; }
       if(p.boy>G.day)boy=p; }
