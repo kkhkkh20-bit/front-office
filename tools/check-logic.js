@@ -4979,11 +4979,11 @@ T('[트레이드] 한 시즌에 트레이드를 많이 할수록 다른 단장�
 T('[트레이드] 한 구단과 트레이드를 마치면 30일 동안은 그 구단과 다시 거래하지 않는다(새 선수가 자리 잡는 기간)',()=>{ fresh(); const t=G.teams.find(x=>x.id!==G.user); G.trades.push({y:G.year,d:G.day,with:t.id,give:[],get:[]}); const q=domestic(t.id).filter(x=>!x.foreign)[8], p=domestic(G.user).filter(x=>!x.foreign)[8];
   const r=proposeTrade(t.id,[p.id],[q.id],0); ok(!r.ok&&r.cool,'거래 직후 같은 구단과 또 협상됨: '+(r.msg||'').slice(0,60)); G.day+=31; const r2=proposeTrade(t.id,[p.id],[q.id],0); ok(!r2.cool,'30일이 지났는데도 막힘'); });
 T('[트레이드] 예산을 넘겨 연봉을 떠안는 트레이드는 구단주 승인이 필요하다(신뢰가 낮거나 초과가 크면 막힌다)',()=>{ fresh(); const u=team(G.user); u.trust=30; const b=budget(); G.spend=G.spend||{}; G.spend.etc=(G.spend.etc||0)+Math.max(0,b.roomGoal);
-  const t=G.teams.find(x=>x.id!==G.user); const q=domestic(t.id).filter(x=>!x.foreign).sort((a,c)=>c.sal-a.sal)[0]; const p=domestic(G.user).filter(x=>!x.foreign).sort((a,c)=>a.sal-c.sal)[0]; q.sal=Math.max(q.sal,p.sal+2500); { const r3=b3Of(G.user); r3.line=0; r3.room=0; r3.mv=0; r3.cutP=0; r3.pay0=Math.round(capInfo(G.user).pay); } /* 12-02 old->new (three budgets, 19d): salary taken on is checked against the 연봉 예산; it is set to today's payroll so the trade goes over */ /* 세계마다 상대 최고 연봉이 달라 구단주 허용 폭(최대 22.5억) 안에 들던 경우 */
+  const t=G.teams.find(x=>x.id!==G.user); const q=domestic(t.id).filter(x=>!x.foreign&&!tradeClubProtected(x)).sort((a,c)=>c.sal-a.sal)[0]; /* 12-18 old->new: the top earner can be a league face (29g), which no club may ask for */ const p=domestic(G.user).filter(x=>!x.foreign).sort((a,c)=>a.sal-c.sal)[0]; q.sal=Math.max(q.sal,p.sal+2500); { const r3=b3Of(G.user); r3.line=0; r3.room=0; r3.mv=0; r3.cutP=0; r3.pay0=Math.round(capInfo(G.user).pay); } /* 12-02 old->new (three budgets, 19d): salary taken on is checked against the 연봉 예산; it is set to today's payroll so the trade goes over */ /* 세계마다 상대 최고 연봉이 달라 구단주 허용 폭(최대 22.5억) 안에 들던 경우 */
   const r=proposeTrade(t.id,[p.id],[q.id],0); ok(!r.ok&&r.owner,'예산 초과 '+money(q.sal-p.sal)+' 연봉 증가인데 구단주 확인 없이 진행: '+(r.msg||'').slice(0,60));
   G.offers=[{id:'tchk',from:t.id,give:[q.id],get:[p.id]}]; const r2=evOK(()=>answerOffer('tchk',true)); ok(!r2.ok&&r2.owner,'AI 제안 수락도 구단주 확인 없이 진행'); });
 T('[리그] 창단 드래프트 뒤 AI 구단끼리 보강 트레이드가 일어나 상위 구단이 리빌딩 구단의 베테랑을 사 온다(강팀·약팀 차이)',()=>{const original=fdStrengthen;try{fdStrengthen=()=>0;fresh();}finally{fdStrengthen=original;} const ai=G.teams.filter(t=>t.id!==G.user); let B=ai.find(t=>t.mode==='rebuild'); if(!B){ B=ai[ai.length-1]; B.mode='rebuild'; }
-  const p=domestic(B.id).filter(q=>!q.foreign&&!q.ys&&q.age>=29&&healthy(q)&&q.pos!=='C').sort((a,b)=>ovr(b)-ovr(a))[0]; ok(p,'준비 실패: 리빌딩 구단 베테랑 없음'); /* 포수는 빼고: 리빌딩 구단에 다른 쓸 만한 포수가 없으면 파는 쪽 가치가 커져(세계에 따라 62 포수가 113) 유망주로 대가가 맞지 않는다 */ setOvr(p,61); p.pot=61; p.sal=Math.min(p.sal,800); delete p.ntc; p.joinY=G.year-2; /* 64 → 61: current bilateral trade checks require a fair price for both teams */ /* old→new (12-11 roster): 62→64 so the veteran improves a contender enough for a mutually acceptable package. */ /* 상위 구단이 탐낼 베테랑. 연봉은 상위 구단 샐러리캡 안에 들어오게(세계 생성 난수에 따라 캡 여유가 없어 시나리오가 성립하지 않던 경우) */
+  const p=domestic(B.id).filter(q=>!q.foreign&&!q.ys&&q.age>=29&&healthy(q)&&q.pos!=='C'&&!leagueFace(q)).sort((a,b)=>ovr(b)-ovr(a))[0]; ok(p,'준비 실패: 리빌딩 구단 베테랑 없음'); /* 12-18 old->new: a league face (29g) is never sold */ /* 포수는 빼고: 리빌딩 구단에 다른 쓸 만한 포수가 없으면 파는 쪽 가치가 커져(세계에 따라 62 포수가 113) 유망주로 대가가 맞지 않는다 */ setOvr(p,61); p.pot=61; p.sal=Math.min(p.sal,800); delete p.ntc; p.joinY=G.year-2; /* 64 → 61: current bilateral trade checks require a fair price for both teams */ /* old→new (12-11 roster): 62→64 so the veteran improves a contender enough for a mutually acceptable package. */ /* 상위 구단이 탐낼 베테랑. 연봉은 상위 구단 샐러리캡 안에 들어오게(세계 생성 난수에 따라 캡 여유가 없어 시나리오가 성립하지 않던 경우) */
   for(const A of ai.filter(t=>t.mode!=='rebuild')){ A.plan={k:'win'}; B.plan={k:'build'};
     const kids=domestic(A.id).filter(q=>!q.foreign&&!q.ys&&q.age<=24&&tradeEligible(q,{foreign:false,joinY:false,ntc:false})).sort((a,b)=>ovr(b)-ovr(a));
     kids.slice(0,5).forEach((y,i)=>{ y.pot=56+4*i; y.sal=50; }); } /* 리빌딩 구단이 원할 유망주 */
@@ -40815,6 +40815,7 @@ T('[12-16 래더 자격] 예전 로스터 파일 저장 변환: 파일 적용일
 /* A trade changes each club's rounded payroll, including salary already paid before prior moves. */
 function tradeBook1216(){
   __seed(1216); fresh(); G.day=G.cal.open+19;
+  G.lgFace={s:sponSeason(),ids:[]}; /* 12-18 old->new: league faces (29g) leave tradeEligible; this rounding scenario keeps the main pairs */
   for(const t of G.teams){ const r=b3Of(t.id); r.gS+=40000; r.room+=40000; }
   const U=G.user, others=G.teams.filter(t=>t.id!==U).map(t=>t.id);
   const list=(t,dir)=>domestic(t).filter(p=>tradeEligible(p)&&!p.mil&&!p.prospect).sort((a,b)=>dir*(trueVal(b)-trueVal(a)));
@@ -47273,6 +47274,65 @@ T('[12-18 이적 갈등] 구단 이동이 없는 기록은 훈련 불참·거절
   mvLog('계약',p,id,id,'검수');
   ok(p.boy===G.day+5&&p.treqNo===1&&p.pdProm,'동일 구단에서 갈등 초기화');
 });
+T('[12-18 리그 대표 선수] 1. 성적·수상 상위 5~8명을 고르고 시즌 안에서는 유지, 다음 시즌 명단은 새로 정한다',()=>{
+  fresh(); const B=sponSeason()-1, ids=lgFaceIds();
+  ok(ids.length>=5&&ids.length<=8,'인원 '+ids.length);
+  const pool=Object.values(G.players).filter(p=>lgfPool(p)).sort((a,b)=>lgfScore(b,B)-lgfScore(a,B));
+  ok(ids.includes(pool[0].id)&&ids.includes(pool[1].id),'최상위 성적 선수 빠짐');
+  const minIn=Math.min(...ids.map(id=>lgfScore(G.players[id],B)));
+  ok(pool.filter(p=>!ids.includes(p.id)).every(p=>lgfScore(p,B)<=minIn),'명단 밖 선수가 더 높음');
+  ok(ids.every(id=>!G.players[id].foreign),'외국인 포함');
+  const dark=pool.find(p=>!ids.includes(p.id)&&p.team!=null&&!p.isP);
+  (dark.aw=dark.aw||[]).push(B+' MVP',B+' 골든글러브');
+  G.day+=40; ok(JSON.stringify(lgFaceIds())===JSON.stringify(ids)&&!leagueFace(dark),'같은 시즌에 명단이 바뀜');
+  G.last={...(G.last||{}),y:G.year}; ok(sponSeason()===B+2,'준비: 결산 뒤 다음 시즌');
+  (dark.aw=dark.aw||[]).push((B+1)+' MVP',(B+1)+' 골든글러브');
+  ok(leagueFace(dark)&&G.lgFace.s===B+2,'다음 시즌 명단에 MVP 수상자가 없음');
+  WORLD_BUILD=1; try{ ok(lgFaceIds().length===0&&!leagueFace(dark),'새 게임 세계 생성 중에 판정'); }finally{ WORLD_BUILD=0; }
+});
+T('[12-18 리그 대표 선수] 2. 관심 소문은 우리 간판·리그 대표 선수를 고르지 않고 백업·계약 마지막 해 선수만 고른다',()=>{
+  fresh(); const U=G.user, teams=G.teams.filter(t=>t.id!==U);
+  const star=domestic(U).filter(p=>!p.ys&&!(p.joinY>G.year)).sort((a,b)=>ovr(b)-ovr(a))[0];
+  G.lgFace={s:sponSeason(),ids:[star.id,...lgFaceIds().filter(id=>id!==star.id)].slice(0,8)};
+  ok(leagueFace(star)&&lgfIcon(star),'준비: 대표 선수');
+  const fr=domestic(U).filter(p=>p.id!==star.id&&!p.ys&&!(p.joinY>G.year)).sort((a,b)=>ovr(b)-ovr(a))[0]; fr.fr={tid:U}; ok(lgfIcon(fr),'준비: 간판 선수');
+  const n=__rngCalls(); let best=null; slotsHold(()=>{ best=aiInterestPick(teams); }); ok(__rngCalls()===n,'난수 사용');
+  ok(best&&best.p.id!==star.id&&best.p.id!==fr.id&&!lgfIcon(best.p),'간판·대표 선수 관심 소문 '+(best&&best.p.name));
+  const st=startersOf(U); ok(!st.has(best.p.id)||keepUp(best.p)||best.p.listed,'주전이면서 계약 마지막 해가 아닌 선수 '+best.p.name);
+  ok(!lgfRumorOk(star,st)&&!lgfRumorOk(fr,st),'간판 선수가 현실적 대상');
+  ok(String(marketWeekWork).includes('if(R()<.25)slotsHold(()=>{ const best=aiInterestPick(teams);'),'관심 소문 R() 위치 변경');
+});
+T('[12-18 리그 대표 선수] 3. FA 1년 전 영입전 소문은 시즌 중 한 번만, 연장 계약한 선수는 보내지 않는다',()=>{
+  fresh(); const U=G.user; G.day=KD(6,1); ok(period()==='season','준비: 시즌 '+period());
+  const L=domestic(U).filter(p=>!p.ys&&!(p.joinY>G.year)&&!p.mil&&p.age<34).sort((a,b)=>ovr(b)-ovr(a));
+  const mk=p=>{ p.fr={tid:U}; p.faC=false; p.ext=false; delete p.extNext; p.lastFA=null; p.svc=faSvc(p); delete p.faBuzzY; };
+  const a=L[0], b=L[1]; mk(a); mk(b); b.extNext={years:3,annual:500};
+  ok(lgfIcon(a)&&keepUp(a)&&!keepUp(b),'준비: FA 임박 간판');
+  const cnt=p=>(G.mail||[]).filter(m=>m.ref===p.id&&/영입전/.test(m.subj)).length;
+  const n=__rngCalls(); lgfFaBuzz(); ok(__rngCalls()===n,'난수 사용');
+  ok(cnt(a)===1&&cnt(b)===0,'첫 소문 '+[cnt(a),cnt(b)]);
+  G.day=KD(6,15); lgfFaBuzz(); G.day=KD(8,1); lgfFaBuzz(); ok(cnt(a)===1,'같은 해 반복 '+cnt(a));
+  const ai=lgFaceIds().map(id=>G.players[id]).find(p=>p.team!=null&&p.team!==U);
+  if(ai){ mk(ai); ai.fr=null; G.day=KD(8,15); lgfFaBuzz(); lgfFaBuzz(); ok((G.wire||[]).filter(w=>w.ref===ai.id&&/영입전/.test(w.t)).length===1,'다른 구단 대표 선수 뉴스 한 줄'); }
+  G.day=KD(2,1); delete a.faBuzzY; ok(lgfFaBuzz()===0,'비시즌 소문');
+});
+T('[12-18 리그 대표 선수] 4. 롤모델은 같은 포지션(선발·불펜 구분) 젊은 선수·유망주 일부만 꼽는다',()=>{
+  fresh(); const young=Object.values(G.players).filter(p=>rmYoung(p)), has=young.filter(p=>roleModelOf(p));
+  ok(has.length>0,'롤모델 없음'); ok(has.length<young.length*.3,'너무 흔함 '+has.length+'/'+young.length);
+  ok(has.every(q=>{ const f=roleModelOf(q); return leagueFace(f)&&rmGrp(f)===rmGrp(q)&&(q.prospect||q.fdPool||q.age<=25)&&(!q.isP||(isSPr(q)===isSPr(f))); }),'다른 포지션·나이 롤모델');
+  ok(Object.values(G.players).filter(p=>!p.prospect&&!p.fdPool&&(p.age||0)>25).every(p=>!roleModelOf(p)),'25세 넘는 선수 롤모델');
+  const q=has.find(p=>!p.prospect&&!p.fdPool), R0=relLikes('pl:'+q.id,5);
+  ok(R0.like.some(r=>r.k==='pl:'+roleModelOf(q).id&&/롤모델/.test(r.w)),'좋아하는 인물 행 없음');
+  const pr=has.find(p=>p.prospect||p.fdPool); if(pr)ok(/선배처럼 되고 싶/.test(rchkAns(pr,'성격')),'면담 인상에 롤모델 한 줄 없음');
+});
+T('[12-18 리그 대표 선수] 5. 다른 구단 대표 선수는 문의조차 어렵고 AI 거래 후보에서도 빠진다. 판정은 main R()를 쓰지 않는다',()=>{
+  fresh(); const n=__rngCalls(); delete G.lgFace; const ids=lgFaceIds(); Object.values(G.players).forEach(p=>{ roleModelOf(p); lgfIcon(p); }); ok(__rngCalls()===n,'난수 사용');
+  const f=ids.map(id=>G.players[id]).find(p=>p.team!=null&&p.team!==G.user&&!p.noTrade&&!clubLegend(p)&&!(p.fr&&p.fr.tid===p.team));
+  ok(f&&tradeClubProtected(f)&&!tradeEligible(f,{}),'대표 선수가 트레이드 후보');
+  ok(/문의조차 어렵습니다/.test(tradeClubVeto(f).msg),'거절 사유 '+tradeClubVeto(f).msg);
+  const r=tradeLegal({from:G.user,to:f.team,give:[],get:[f.id],cash:0},{path:'user'}); ok(!r.ok&&/문의조차/.test(r.msg),'요청이 막히지 않음');
+  const mine=domestic(G.user).find(p=>!p.foreign&&!p.ys); G.lgFace={s:sponSeason(),ids:[mine.id]}; mine.listed=true; ok(!tradeClubProtected(mine),'우리 구단이 내놓은 대표 선수도 막힘'); mine.listed=false;
+});
 /* 12-18 roster icon (29g): '구단 상징' / '현 구단 입단 연도' roster columns and clubIconOf */
 T('[12-18 로스터 상징성] 구단 상징·현 구단 입단 연도 열이 있는 로스터를 가져오면 선수에게 저장되고 판정·내보내기에 쓰인다(본 난수 그대로)',()=>{
   const book=rosterSetTemplate(), H=book['선수'][0], ii=H.indexOf('구단 상징'), ji=H.indexOf('현 구단 입단 연도'), ni=H.indexOf('이름'), fi=H.indexOf('외국인');
@@ -47523,6 +47583,36 @@ T('[12-18 이적 감독실] 타 구단 소속 기간을 감독 관찰 일수로 
   ok(!D.watch(t,m.id,p.id,'finish')&&!D.progress(t).n,'타 구단 기간으로 보고 완료');
   ok(D.watch(t,m.id,p.id,'start')?.due>G.day,'새 관찰 불가');
 });
+/* ---- 12-18 cafe: extension talk stuck on '협상 기한 지남' (window expired, fold never started) ---- */
+const NX1218=()=>{ const p=extAskP(); const y=3, a=round5(extDemandAll(p,y)*.8); const r=offerExtension(p.id,a,y); ok(p.extNg&&p.extNg.rounds===1&&p.extNg.d0===G.day,'준비: 1라운드 협상 아님 '+r.st+' '+JSON.stringify(p.extNg)); return {p,y,a,d0:G.day}; };
+const NX1218src=f=>eval('('+__fnSrc1122('src/ui/contracts/54_contract_neg.js',f)+')');
+T('[12-18 협상 기한 잠김] 첫 제안 뒤 7일이 지난 연장 협상은 그날부터 접힘으로 정리되고(메시지 한 번), 14일 대기 뒤 새 협상으로 열린다',()=>{ const {p,y,a,d0}=NX1218(); const back=d0+CT_ROUND_DAYS+1+CT_COOL_DAYS;
+  G.day=d0+CT_ROUND_DAYS; extNgDaily(); ok(p.extNg.rounds===1&&p.extNg.fold==null,'7일 안인데 접힘');
+  G.day=d0+CT_ROUND_DAYS+1; extNgDaily(); const S=p.extNg; ok(S&&S.fold===back&&!S.rounds&&S.d0==null,'기간이 지나도 접힘으로 정리되지 않음: '+JSON.stringify(S));
+  const n1=(S.log||[]).filter(x=>x.w==='에이전트'&&x.t&&x.t.includes(ctFoldTxt('days'))).length; extNgDaily(); G.day++; extNgDaily(); const n2=(S.log||[]).filter(x=>x.w==='에이전트'&&x.t&&x.t.includes(ctFoldTxt('days'))).length;
+  ok(n1===1&&n2===1&&S.fold===back,'접는 메시지가 한 번만 남지 않음: '+n1+'/'+n2);
+  G.day=back-1; const r1=offerExtension(p.id,a,y); ok(r1.st==='locked'&&p.extNg.fold===back,'대기 중 제안이 받아지거나 대기일이 바뀜: '+r1.st);
+  G.day=back; const r2=offerExtension(p.id,a,y); ok(r2.st!=='locked'&&r2.st!=='fold','다시 열린 날 새 협상이 안 됨: '+r2.st+' '+r2.msg); ok(p.extNg&&p.extNg.rounds===1&&p.extNg.d0===back,'새 협상 1라운드가 아님: '+JSON.stringify(p.extNg)); });
+T('[12-18 협상 기한 잠김] 매일 처리 없이 기간 뒤 바로 제안해도 대기일은 기간이 끝난 날 기준이고, 대기가 이미 지났으면 바로 새 협상이다',()=>{ const {p,y,a,d0}=NX1218(); const back=d0+CT_ROUND_DAYS+1+CT_COOL_DAYS;
+  G.day=d0+CT_ROUND_DAYS+4; const r=offerExtension(p.id,a,y); ok(r.st==='fold'&&r.msg.includes(ctFoldTxt('days')),'기간 초과 제안이 접힘 메시지가 아님: '+r.st+' '+r.msg); ok(p.extNg.fold===back,'대기일이 제안한 날 기준: '+p.extNg.fold+' vs '+back);
+  const q=NX1218(); G.day=q.d0+CT_ROUND_DAYS+1+CT_COOL_DAYS+30; const r2=offerExtension(q.p.id,q.a,q.y); ok(r2.st!=='fold'&&r2.st!=='locked'&&q.p.extNg.rounds===1&&q.p.extNg.d0===G.day,'대기가 지난 뒤에도 새 협상이 아님: '+r2.st); });
+T('[12-18 협상 기한 잠김] 협상 화면: 기간이 지난 동안 제안 버튼은 꺼진 채 "협상 기한 지남 · 다시 제안할 날"을 보여 주고, 그날부터 다시 켜진다',()=>{ const {p,d0}=NX1218(); const back=d0+CT_ROUND_DAYS+1+CT_COOL_DAYS; const ngtRound=NX1218src('ngtRound'), ngtSubmitBtn=NX1218src('ngtSubmitBtn'); const N={k:'ext',id:p.id};
+  const btn=()=>{ const R=ngtRound(N); return ngtSubmitBtn(N,R,{cool:R&&R.cool}); };
+  G.day=d0+CT_ROUND_DAYS+1; let h=btn(); ok(/disabled/.test(h)&&h.includes('협상 기한 지남')&&h.includes(dmd(back)+'부터 다시 제안'),'정리 전 화면에 다시 가능한 날이 없음: '+h);
+  extNgDaily(); h=btn(); ok(/disabled/.test(h)&&h.includes('협상 기한 지남')&&h.includes(dmd(back)+'부터 다시 제안'),'정리 뒤 화면에 다시 가능한 날이 없음: '+h);
+  G.day=back; h=btn(); ok(!/disabled/.test(h)&&!h.includes('기한 지남'),'다시 열린 날에도 버튼이 꺼져 있음: '+h);
+  const q=NX1218(); G.day=q.d0+CT_ROUND_DAYS+1+CT_COOL_DAYS+5; const R=ngtRound({k:'ext',id:q.p.id}); h=ngtSubmitBtn({k:'ext',id:q.p.id},R,{cool:R&&R.cool}); ok(!/disabled/.test(h),'대기까지 지난 옛 협상이 여전히 잠김: '+h); });
+T('[12-18 협상 기한 잠김] 옛 저장: 이미 잠긴 연장 협상(오래전 첫 제안, 접힘 없음)은 불러올 때 정리하고 멱등이다',()=>{ fresh(); G.day=G.cal.open+120; const L=playersOf(G.user).filter(p=>!p.foreign&&!p.ys); const a=L[0], b=L[1], c=L[2];
+  a.extNg={rounds:2,d0:G.day-200,tid:G.user,log:[]}; b.extNg={rounds:1,d0:G.day-10,tid:G.user,log:[]}; c.extNg={rounds:1,d0:G.day-3,tid:G.user,log:[]};
+  migrateMoveContracts(); ok(a.extNg&&!a.extNg.rounds&&a.extNg.d0==null&&a.extNg.fold==null,'대기까지 지난 잠김이 풀리지 않음: '+JSON.stringify(a.extNg));
+  ok(b.extNg.fold===G.day-10+CT_ROUND_DAYS+1+CT_COOL_DAYS&&!b.extNg.rounds&&b.extNg.d0==null,'대기 중인 잠김의 다시 받는 날이 틀림: '+JSON.stringify(b.extNg)); ok(c.extNg.rounds===1&&c.extNg.d0===G.day-3&&c.extNg.fold==null,'기간 안 협상을 건드림');
+  const s1=JSON.stringify([a.extNg,b.extNg,c.extNg]); migrateMoveContracts(); migrateMoveContracts(); ok(JSON.stringify([a.extNg,b.extNg,c.extNg])===s1,'두 번 불러오면 바뀜(멱등 아님)');
+  ok(!/\bR\(\)/.test(__fnSrc1122('src/engine/contracts/42_agents.js','ctExpire'))&&!/\bR\(\)/.test(__fnSrc1122('src/engine/market/50_moves.js','migrateMoveContracts')),'옛 저장 정리가 난수를 씀'); });
+T('[12-18 협상 기한 잠김] AI 구단 입찰·인상도 같은 함수(ctGate → ctExpire)로 기간을 넘기면 같은 날짜에 접고 같은 날 다시 받는다',()=>{ fresh(); G.day=G.cal.open+30; const RM=3, d0=G.day-(CT_ROUND_DAYS+2); const A={annual:100,years:2,rounds:1,d0}; const back=d0+CT_ROUND_DAYS+1+CT_COOL_DAYS;
+  ok(ctGate(A,RM)==='days'&&A.fold===back,'AI 기록이 기간 초과로 같은 날짜에 접히지 않음: '+JSON.stringify(A)); ctFold(A); ok(A.fold===back,'접은 뒤 대기일이 늘어남: '+A.fold);
+  ok(ctGate(A,RM)==='cool','대기 중 AI 제안이 받아짐'); G.day=back; ok(ctGate(A,RM)===null&&!A.rounds&&A.fold==null,'대기 뒤 AI 협상이 다시 열리지 않음');
+  ok(__fnSrc1122('src/engine/contracts/42_agents.js','ctGate').includes('ctExpire(')&&__fnSrc1122('src/engine/contracts/14_salary.js','extNgSettle').includes('ctExpire('),'사용자·AI가 같은 함수를 쓰지 않음');
+  const s=G.day; WORLD_BUILD=1; try{ const B={annual:100,years:2,rounds:1,d0:G.day-(CT_ROUND_DAYS+2)}; ok(ctGate(B,RM)==='days'&&B.fold==null,'새 게임 세계 만들 때 동작이 main과 다름'); } finally{ WORLD_BUILD=0; G.day=s; } });
 function showcaseMove1218(){
   __seed(1218);fresh();G.day=KD(7,25);dmDaily(G.day);
   const S=scwOf();ok(S&&scwAttend('gm')==='','초청 준비');return S;
