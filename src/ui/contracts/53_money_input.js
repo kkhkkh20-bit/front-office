@@ -33,8 +33,8 @@ function contractMoneyGroup(scope,focus,preview=true,commit=true){
   const raw={};for(const f in els){const r=contractMoneyRead(els[f].value,0);raw[f]=r.error?draft[f]||0:r.value;}
   const res={};
   for(const f in els){let min=0,max,over;
-    if(scope==='ngt'){if(f==='annual')min=MIN_SAL;}
-    else {min=f==='g'?MIN_SAL:0;const other=f==='g'?'i':'g';max=top-(raw[other]??draft[other]??0);over=`보장과 인센티브를 합쳐 ${usdT(top)}(${money(top)})까지입니다.`;}
+    if(scope==='ngt'){if(f==='annual')min=Math.max(MIN_SAL,minSalOf(ctSeason()));}
+    else {min=f==='g'?Math.max(MIN_SAL,minSalOf(ctSeason())):0;const other=f==='g'?'i':'g';max=top-(raw[other]??draft[other]??0);over=`보장과 인센티브를 합쳐 ${usdT(top)}(${money(top)})까지입니다.`;}
     const r=contractMoneyRead(els[f].value,min,max);if(r.error&&over&&r.error==='입력할 수 있는 금액을 넘었습니다.'&&Number.isFinite(max))r.error=over;res[f]=r;
     els[f].setCustomValidity(r.error||'');els[f].setAttribute('aria-invalid',String(!!r.error));const error=document.getElementById(els[f].id+'-error');if(error)error.textContent=r.error||'';}
   const okAll=Object.values(res).every(r=>!r.error);

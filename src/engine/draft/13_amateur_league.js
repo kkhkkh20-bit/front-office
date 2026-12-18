@@ -410,7 +410,7 @@ function amDaily(day){ if(!amOn()||!G.amU)return; const o=dobj(day); hsoStart(da
   try{ rchkDaily(); }catch(e){ console.error(e); } /* 빅보드 재확인 답(64_scout_obs) */
   if(o.w===3)try{ obsVisitWeek(day); }catch(e){ console.error(e); } /* 스카우트 학교 방문: 1년 내내 매주(겨울에는 동계훈련) */
   if(o.m===9&&o.d===1&&G.amL&&G.amL.y===o.y&&!G.amL.done)try{ amSeasonEnd(G.amL); }catch(e){ console.error(e); }
-  amBuzzDaily(o); amLocalAi(o); hsoMonthAll(o); hsoCalendar(o); try{ if(!hsDir()&&hsoLive())hsqDaily(o); hsDirDaily(o); }catch(e){ console.error(e); } /* 고교 운영 이사(13c_hs_dir) */ /* 전국 고교 랭킹·관심 학교 주간 결과(13d_hs_buzz) */
+  amBuzzDaily(o); amLocalAi(o); hsoMonthAll(o); hsoCalendar(o); try{ if(!hsDir()&&hsoLive())hsqDaily(o); hsDirDaily(o); }catch(e){ console.error(e); } /* 고교 운영 이사(13c_hs_dir) */ try{ hsiWaitDaily(o); }catch(e){ console.error(e); } /* unassigned first-years waiting for a place (13i, QC 12-18) */ /* 전국 고교 랭킹·관심 학교 주간 결과(13d_hs_buzz) */
   if(o.m===10&&o.d===1)try{ obsLogClean(); }catch(e){}
   if(o.m===10&&o.d===1)for(const p of Object.values(G.players))if(!p.prospect&&(p.amR||p.amObs||p.amSl)){ delete p.amR; delete p.amObs; delete p.amSl; } } /* 지명 뒤에는 아마 경기 능력·관찰 횟수가 필요 없다(저장 크기) */
 /* ---------- 시즌 정리·환경 요약 ---------- */

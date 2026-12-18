@@ -35,9 +35,9 @@ function edrXlHead(S){ const cur=S.v==='excel'?'all':String(exlBulkTeamOf(S));
 function edtSt(S){ const T=S.tb??={tid:S.tid??G.user,g:'B',grp:'basic',pend:{},cell:{},row:{}}; T.grp??='basic'; if(T.tid!==EDT_FA&&!G.teams[T.tid])T.tid=G.user; return T; }
 /* club picker shared by home and table (owner addition 12-12): user's club first by default, 자유계약 last */
 const edtClubSel=(attr,cur,label)=>`<label class="edt-club">${label} <select data-edr="${attr}" aria-label="${label}">${G.teams.map(t=>`<option value="${t.id}"${String(t.id)===String(cur)?' selected':''}>${esc(tfull(t))}${t.id===G.user?' (우리 구단)':''}</option>`).join('')}<option value="${EDT_FA}"${cur===EDT_FA?' selected':''}>자유계약 선수</option></select></label>`;
-const EDT_NUMK=['age','no','sal','yrs','mor','fat','inj','injDays','copt','svc','rsy','fEnd','milY'];
+const EDT_NUMK=['age','no','sal','yrs','mor','fat','inj','injDays','copt','svc','rsy','fEnd','milY','joinYr'];
 const edtNarrow=()=>typeof matchMedia==='function'&&matchMedia('(max-width:560px)').matches;
-const EDT_LISTS={multi:['Y','N'],mil:RS_MIL,hand:['우투우타','좌투좌타','우투좌타','좌투우타','우투양타','좌투양타'],edu:['고졸','대졸'],pos:EDR_POS,dl:Object.values(DELIVERY_LABEL)};
+const EDT_LISTS={multi:['Y','N'],icon:['Y','N','자동'],mil:RS_MIL,hand:['우투우타','좌투좌타','우투좌타','좌투우타','우투양타','좌투양타'],edu:['고졸','대졸'],pos:EDR_POS,dl:Object.values(DELIVERY_LABEL)};
 const edtActiveGroups=tid=>G?.rosterSet?.y&&tid!==EDT_FA?[...EDT_GROUPS,['fran','구단 경력']]:EDT_GROUPS;
 function edtInput(T,p,k,label){ const lock=edtLocked(p,k), id=p.id, key=id+'|'+k, has=T.pend[id]&&Object.hasOwn(T.pend[id],k), v=has?T.pend[id][k]:edtCell(p,k);
   if(k==='rsTenure'&&lock){

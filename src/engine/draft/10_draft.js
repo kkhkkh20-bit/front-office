@@ -278,7 +278,7 @@ function migrateDraft(){ worldReset(); try{ staffCareerLateFix(); }catch(e){} /*
   for(const p of Object.values(G.players))playerLoadDefaults(p);
   if(G.formY!==G.year&&G.day>=G.cal.camp)formLoadFix();
   /* 외국인 후보 채우기는 다음 날짜 진행(07_daily)에 맡긴다: 같은 저장을 두 번 열면 후보가 달라졌다(검수 11-09zr #13) */
-  migrateDraftPool(); combineMigrate(); /* 학교 정보 하나가 없거나 풀이 작다는 이유로 저장한 후보를 다시 뽑지 않는다 */
+  migrateDraftPool(); combineMigrate(); try{ scwMigrate(); }catch(e){ console.error(e); } /* QC 12-18 showcase club record */ /* 학교 정보 하나가 없거나 풀이 작다는 이유로 저장한 후보를 다시 뽑지 않는다 */
   if(G.dmemo)for(const id in G.dmemo)if(!(G.players[id]&&G.players[id].prospect))delete G.dmemo[id]; /* 실제로 사라진 후보의 메모만 정리 */
   recoverDraftLogs(); try{ hsJobUndo(); }catch(e){} try{ hsdMigrate(); }catch(e){ console.error(e); } try{ cpMigrate(); }catch(e){ console.error(e); } try{ colMigrate(); }catch(e){ console.error(e); } /* college programs (91h) */ /* shared coach pool (91d) */ try{ fobMigrate(); }catch(e){ console.error(e); } /* foreign OBs (35n) */ try{ schTieMigrate(); }catch(e){ console.error(e); } /* 12-02 HS program redesign (13c_hs_dir) */ try{ prNaNFix(); prVoteFix(); }catch(e){} try{ scLocalHomeFix(); }catch(e){} draftClubInit(); try{ draftBoardSortMigrate(); }catch(e){} rchkInit(); sdObFix(); ctMilClauseFix(); sdContractFix(); salMilFix(); migrateMoveContracts(); faClosedFix(); aiBlockDates();
   /* 검수 11-18 #731~750: 실제 구단·복무 상태를 복원한 뒤 소속별 기록을 조용히 정리한다. */
@@ -362,6 +362,10 @@ function draftRefsPrune(){if(!G)return 0;let n=0;const live=id=>!!(G.players?.[i
 /* 옛 저장의 지정 순번에는 최초 취임 구단을 붙여 이직·사임 전에 고정한다. */
 function draftClubInit(){ if(G.dr1&&G.dr1.tid==null){ const first=(G.chron||[]).find(x=>x.k==='join'&&x.gm&&x.tid!=null); G.dr1.tid=first?first.tid:(G.unemp&&G.unemp.from)??G.user; } }
 function draftClubLeave(old,rehire){ draftClubInit();
+  // A pending invitation response and live trade offer belong to the departing GM.
+  const S=scwOf();
+  if(S&&!S.m){ S.att=null; delete S.attNm; }
+  if(G.draft?.offer)delete G.draft.offer;
   const T=G.dClub=G.dClub||{}; if(!rehire)T[old]={shortlist:G.shortlist||[],dmemo:G.dmemo||{},dplan:G.dplan||null,drestPre:G.drestPre||null,dbSort:draftBoardSortState(G.dbSort,old),rchkA:Object.fromEntries(Object.values(G.players).filter(p=>p.rchkA).map(p=>[p.id,p.rchkA]))};
   const n=!G.unemp&&(G.user!==old||rehire)?T[G.user]:null;
   G.shortlist=n?n.shortlist:[]; G.dmemo=n?n.dmemo:{}; G.dplan=n?n.dplan:null; G.drestPre=n?n.drestPre:null; G.dbSort=draftBoardSortState(n&&n.dbSort,G.user);

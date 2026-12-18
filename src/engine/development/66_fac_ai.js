@@ -41,7 +41,18 @@ function facAiFut(tid){ return tid==null?0:(facImpact(facLvK(tid,'fut'))-2)*.05;
 /* 증설분 유지비: 시작 때보다 늘어난 유지비만 결산에 붙인다(기본 시설 유지비는 구단 운영비에 들어 있다) */
 /* 야인 기간 전 구단은 아직 G.fac·G.bus에 있다(검수 11-09zza). 우리가 떠난 날(hoD)이 이번 결산 기간이면 그 전 유지비는 인계 장부에 이미 냈으므로 떠난 뒤 몫만(검수 11-09zza) */
 function aiFacUpExtra(t){ const me=t.id===G.user, F=me?G.fac:t.fi, bl=me?G.bus:t.bus; const s0=F&&F.hoD!=null&&F.hoD>G.day-365?F.hoD:G.day-365, f=clamp((G.day-s0)/365,0,1);
-  const bus=bl!=null?Math.round(Math.max(0,BUS[bl].up-BUS[1].up)*f):0; /* 우리가 산 리무진의 추가 운영비(다른 구단 기본은 우등 버스, 검수 11-06) */ if(!F||!F.it)return bus; const up=sum(FACKA.map(k=>{ const l=F.it[k]||0, cur=FACI[k].up[l], d=F.dn&&F.dn[k]; if(d!=null&&d>s0&&l>0){ const pv=FACI[k].up[l-1]; return pv*f+(cur-pv)*clamp((G.day-d)/365,0,1); } return cur*f; })); return Math.max(0,Math.round(up-(F.up0||0)*f))+bus+(me?0:Math.round(facCityUp(t)*f)); } /* 올해 완공한 증설분은 쓴 기간만(우리 구단처럼 일할, 검수 11-08) */ /* 올해 완공한 증설분은 쓴 기간만(우리 구단처럼 일할, 검수 11-08) */
+  const bus=bl!=null?Math.round(Math.max(0,BUS[bl].up-BUS[1].up)*f):0; /* 우리가 산 리무진의 추가 운영비(다른 구단 기본은 우등 버스, 검수 11-06) */ if(!F||!F.it)return bus; const up=sum(FACKA.map(k=>{ const l=F.it[k]||0, cur=FACI[k].up[l], d=F.dn&&F.dn[k]; const pw=facUpLog(F,k,l,s0); if(pw!=null)return pw; if(d!=null&&d>s0&&l>0){ const pv=FACI[k].up[l-1]; return pv*f+(cur-pv)*clamp((G.day-d)/365,0,1); } return cur*f; })); return Math.max(0,Math.round(up-(F.up0||0)*f))+bus+(me?0:Math.round(facCityUp(t)*f)); } /* 올해 완공한 증설분은 쓴 기간만(우리 구단처럼 일할, 검수 11-08) */ /* 올해 완공한 증설분은 쓴 기간만(우리 구단처럼 일할, 검수 11-08) */
+/* 12-18 QC #1: an upgrade records (day, old level, new level) in S.lvH so upkeep is charged per stretch actually run at each level
+   (two upgrades in one year used to bill the whole stretch before the last one at the middle level). Saves without a log keep the old one-step formula.
+   Not recorded while building the world, so a new world stays identical. */
+function facLvLog(S,k,pv,lv){ if(WORLD_BUILD||!S||lv===pv)return; const H=(S.lvH=S.lvH||{}); const L=(H[k]||[]).filter(x=>x&&x.d>G.day-400); L.push({d:G.day,pv,lv}); H[k]=L; }
+function facUpLog(F,k,l,s0){ const H=F.lvH&&F.lvH[k]; if(!H||!H.length)return null; const L=H.filter(x=>x&&x.d>s0&&x.d<=G.day); if(!L.length||L[L.length-1].lv!==l)return null;
+  for(let i=1;i<L.length;i++)if(L[i].pv!==L[i-1].lv)return null;
+  const U=FACI[k].up; let a=s0, v=L[0].pv, tot=0; for(const x of L){ tot+=(U[v]||0)*(x.d-a)/365; a=x.d; v=x.lv; } return tot+(U[v]||0)*(G.day-a)/365; }
+/* 12-18 QC #2: a big build announced under city permit is logged as '건립 발표(인허가)'; the real '착공' line is written on the day the permit ends (b.pa marks builds announced that way) */
+function facPermitLog(tid,k,b){ if(!b||!b.pa||b.pm>G.day)return; delete b.pa; try{ clubFacilityHistory('fac',tid,FACI[k].l,'착공',{lv:b.lv,c:b.c,done:b.done}); }catch(e){} }
+/* 12-18 QC #3: a build whose target level is already reached is stale; drop it without a completion (load and daily) */
+function facStaleBld(S){ if(!S||!S.bld||!S.it)return; for(const k of Object.keys(S.bld)){ const b=S.bld[k]; if(!FACI[k])continue; const t=Number(b&&b.lv); if(t>0&&facLvN(S.it[k],k)>=facLvN(t,k))delete S.bld[k]; } }
 /* 구단 이동: 떠나는 구단에 시설을 그대로 남기고, 가는 구단의 시설을 그대로 가져온다 */
 function facMoveTeam(oldTid,newTid){ if(oldTid===newTid)return; const ot=team(oldTid), nt=team(newTid); facInit();
   const S=G.fac; S.dn=S.dn||{}; S.hist=S.hist||[]; if(S.up0==null)S.up0=Math.min(facUpOf(S.it),facUpOf(facAlloc(ot,2).it)); /* 예전 저장: 증설된 현재 단계가 아니라 리그 기본(2단계) 기준(검수 11-06) */ if(!S.pf)S.pf=facAlloc(ot,ot.fac||3).pf;
@@ -49,10 +60,10 @@ function facMoveTeam(oldTid,newTid){ if(oldTid===newTid)return; const ot=team(ol
   const N=aiFacInit(nt); delete nt.fi; N.build=null; G.fac=N; G.bus=nt.bus!=null?nt.bus:1; delete nt.bus; facInit(); }
 /* 완공과 투자 결정(매일). 야인일 때 전 소속 구단 시설도 그 구단(AI)이 운영한다 */
 /* 다른 구단 공사 완공: 우리 구단(facDaily)과 같은 판정(facDue) */
-function aiFacDone(t,S){ for(const k of Object.keys(S.bld)){ const b=S.bld[k]; if(!FACI[k]){ delete S.bld[k]; continue; } if(!facDue(b))continue; const old=facLvN(S.it[k],k),lv=facLvN(Math.min(facMax(k),b.lv>0?b.lv:old+1),k); S.it[k]=Math.max(old,lv); S.dn[k]=G.day; if(S.it[k]>old)facAgeComplete(t.id,k,S.it[k]); delete S.bld[k]; S.lv=facCalcLv(S.it); t.fac=S.lv;
+function aiFacDone(t,S){ for(const k of Object.keys(S.bld)){ const b=S.bld[k]; if(!FACI[k]){ delete S.bld[k]; continue; } facPermitLog(t.id,k,b); if(!facDue(b))continue; const old=facLvN(S.it[k],k),lv=facLvN(Math.min(facMax(k),b.lv>0?b.lv:old+1),k); if(lv<=old){ delete S.bld[k]; continue; } /* 12-18 QC #3: already at that level, no completion */ S.it[k]=lv; S.dn[k]=G.day; facLvLog(S,k,old,lv); facAgeComplete(t.id,k,S.it[k]); delete S.bld[k]; S.lv=facCalcLv(S.it); t.fac=S.lv;
   clubFacilityHistory('fac',t.id,FACI[k].l,'완공',b); wire('시설',`${t.city} ${FAC_NEWS[k][lv]} ${lv>=4?'개관':'완공'}`,{tid:t.id}); } }
 /* 불러오기 수리(제보 11-16): 완공일이 지났는데 남은 공사는 우리·다른 구단 모두 바로 완공한다 */
-function facOverdueFix(){ try{ facDaily(); }catch(e){} for(const t of G.teams||[]){ if(t.id===G.user)continue; const S=t.fi&&t.fi.it?aiFacInit(t):null; if(S)try{ aiFacDone(t,S); }catch(e){} } }
+function facOverdueFix(){ try{ facStaleBld(G.fac); }catch(e){} for(const t of G.teams||[])if(t.id!==G.user&&t.fi)try{ facStaleBld(t.fi); }catch(e){} try{ facDaily(); }catch(e){} for(const t of G.teams||[]){ if(t.id===G.user)continue; const S=t.fi&&t.fi.it?aiFacInit(t):null; if(S)try{ aiFacDone(t,S); }catch(e){} } }
 function aiFacDaily(){ if(!G||!G.teams)return; const o=dobj(G.day); const plan=(o.m===12&&o.d===1)||(o.m===6&&o.d===15); const xtra=!aiWB()&&((o.m===2&&o.d===1)||(o.m===9&&o.d===15)); /* owner 11-24: two more planning dates so AI clubs start builds like an active GM (off during world building) */
   for(const t of G.teams){ const mine=t.id===G.user; if(mine&&!G.unemp)continue; const S=mine?facSt(t.id):aiFacInit(t); if(!S)continue;
     if(!mine)aiFacDone(t,S);

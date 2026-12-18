@@ -54,7 +54,7 @@ function facCanStart(tid,k){ const S=facSt(tid); if(!S||!FACI[k])return '없는 
   return facPre(tid,k,lv+1); }
 /* 착공 기록을 만든다(우리·AI 공통). 큰 공사는 인허가 기간(pm)이 끝난 뒤 공사가 시작된다 */
 function facStartBuild(tid,k,o){ const S=facSt(tid), lv=facLvN(S.it[k],k), F=FACI[k], c=F.c[lv+1]; const b={lv:lv+1,c,...(o||{})}; let st=G.day;
-  if(facBig(k,lv+1)){ b.pm=G.day+facPermitDays(tid); st=b.pm; } b.done=st+F.days[lv+1]; S.bld[k]=b; return b; }
+  if(facBig(k,lv+1)){ b.pm=G.day+facPermitDays(tid); st=b.pm; if(!WORLD_BUILD)b.pa=1; /* 12-18 QC #2: history says '건립 발표(인허가)' now and '착공' on the permit end day */ } b.done=st+F.days[lv+1]; S.bld[k]=b; return b; }
 /* 공사 중 훈련 효율 저하: 인허가가 끝나 실제 공사가 시작된 시설만(효과 단계에서 뺀다) */
 const FAC_DIS=.4;
 function facDis(S,k){ const b=S&&S.bld&&S.bld[k]; return b&&!(b.pm>G.day)?FAC_DIS:0; }
