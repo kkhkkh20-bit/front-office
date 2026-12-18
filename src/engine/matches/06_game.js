@@ -698,7 +698,8 @@ function simGame0(day,hid,aid,ps,options){ const CALON=!(WORLD_BUILD>0); PSG=ps&
     if(SCN&&!walk)injScenePA(injC(),false); /* 12-12: steals / caught stealing that ended the half */
     fdOuts(fs,outs-(fs.oC||0)); fs.oC=0; /* outs already credited before a mid-inning defensive change (fdOutsAt) are not credited again */ line[bk].push(runs); hits[bk].push(hh);
   }
-  const maxInn=options?.deciding?Infinity:ps?(ps.noTie?99:15):11; let inn=RS?RS.inn:1; const HALT=!ps&&options&&options.halt||null; let haltK=null; /* 93b_incidents: rain stops the game after inning HALT.inn (called game or suspended) */
+  const dh9=!WORLD_BUILD&&!WORLD_WINTER&&G.year>=2026&&!!(RS?.dh9||(RAIN_GI?.day===day&&RAIN_GI.h===hid&&RAIN_GI.a===aid&&RAIN_GI.dh)); /* KBO regulation: both regular-season doubleheader games stop at nine. */
+  const maxInn=options?.deciding?Infinity:ps?(ps.noTie?99:15):dh9?9:11; let inn=RS?RS.inn:1; const HALT=!ps&&options&&options.halt||null; let haltK=null; /* 93b_incidents: rain stops the game after inning HALT.inn (called game or suspended) */
   if(RS){ if(ev.length<400)ev.push({h:(inn-1)*2,t:`서스펜디드 경기 재개: ${dmd(RS.d0)} ${RS.inn-1}회 종료 시점 ${score.a}:${score.h}에서 이어 갑니다`,susp:1});
     for(const k of ['h','a']){
       const fs=S[k], half0=(inn-1)*2, cur=fs.cur;
@@ -717,7 +718,7 @@ function simGame0(day,hid,aid,ps,options){ const CALON=!(WORLD_BUILD>0); PSG=ps&
     if(inn>=maxInn)break;
     if(HALT&&inn===HALT.inn){ if(inn>=5&&score.h!==score.a){ haltK='called'; if(ev.length<400)ev.push({h:inn*2-1,t:`강우 콜드게임: ${inn}회 종료 후 비로 경기를 끝냅니다 · ${score.a}:${score.h}`,halt:1}); break; }
       if(ev.length<400)ev.push({h:inn*2-1,t:`서스펜디드: ${inn}회 종료 후 비로 중단 · ${score.a}:${score.h}. 다른 날 같은 상황에서 이어 갑니다`,halt:1});
-      for(const write of restDone)write(); CLUTCH=0; BPH=0; PSG=0; return {susp:true,snap:suspFreeze({S,score,line,hits,ev,pbp,wc,lc,W,pitchStats,batPitch,broadcast,inn:inn+1,calN,calS,d0:RS?RS.d0:day}),S,score,line,hits,ev,pbp,inn}; }
+      for(const write of restDone)write(); CLUTCH=0; BPH=0; PSG=0; return {susp:true,snap:suspFreeze({S,score,line,hits,ev,pbp,wc,lc,W,pitchStats,batPitch,broadcast,inn:inn+1,calN,calS,d0:RS?RS.d0:day,...(dh9?{dh9:true}:{})}),S,score,line,hits,ev,pbp,inn}; }
     inn++;
   }
   if(SCN)injScenePA({live:false,day,half:Math.max(0,inn*2-1),inn,ev,pbp,base:[],outs:3,lead:score.h-score.a,bs:S.h,fs:S.a,bring:()=>false},false); /* 12-12 final sweep: events of the last play and starters' chances never reached (no substitution) */

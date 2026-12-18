@@ -58,12 +58,12 @@ function medMktFill(tag){ const S=G.medSt; if(!S)return; const ids=new Set(medAl
 function medSev(c){ return c?Math.round(c.sal*Math.max(0,(c.yrs||0)-1)*.5+c.sal*.25):0; }
 function medHireWhy(tid,c,years){ if(!c)return '후보가 없습니다.'; if(!(years>=1&&years<=3))return '계약 기간은 1~3년입니다.'; if(c.age>=MED_RET_AGE-1)return `${c.name}은(는) 은퇴를 앞두고 있어 계약하지 않습니다.`;
   if(c.ob){ try{ const ob=(G.ob||[]).find(o=>o.id===c.ob); if(ob&&obWhere(ob).k!=='free')return `${c.name}은(는) 이미 다른 자리를 맡았습니다.`; }catch(e){} } return ''; }
-function medPut(tid,c,years,why){ const S=G.medSt, X=S.t[tid]=S.t[tid]||{}, old=X[c.role]; S.mkt=S.mkt.filter(x=>x.id!==c.id);
-  if(old){ const pay=medSev(old); if(pay)ledger(tid,'coach',pay,{ho:'의무 스태프 정산'}); medHist(old,tid,'계약 종료',why||'교체'); old.yrs=0; if(old.age<MED_RET_AGE-1)S.mkt.push(old); }
-  c.yrs=years; c.sgY=G.year; X[c.role]=c; medHist(c,tid,'영입',`${years}년 · 연 ${money(c.sal)}`); return old; }
+function medPut(tid,c,years,why){ const S=G.medSt, X=S.t[tid]=S.t[tid]||{}, old=X[c.role], pay=medSev(old); S.mkt=S.mkt.filter(x=>x.id!==c.id);
+  if(old){ if(pay)ledger(tid,'coach',pay,{ho:'의무 스태프 정산'}); medHist(old,tid,'계약 종료',why||'교체'); old.yrs=0; if(old.age<MED_RET_AGE-1)S.mkt.push(old); }
+  c.yrs=years; c.sgY=G.year; X[c.role]=c; medHist(c,tid,'영입',`${years}년 · 연 ${money(c.sal)}`); return {old,pay}; }
 function medHire(id,years){ if(staffOff())return STAFF_OFF_MSG; if(G.unemp)return '구단을 맡고 있지 않습니다.'; if(!medOn())return '의무 파트가 아직 꾸려지지 않았습니다.'; years=Math.round(+years); const c=G.medSt.mkt.find(x=>x.id===id);
-  const why=medHireWhy(G.user,c,years); if(why)return why; const old=medPut(G.user,c,years,'단장 결정에 따른 교체');
-  addLog(`${MEDROLE[c.role].l}(으)로 ${c.name}을(를) ${years}년 연 ${money(c.sal)}에 영입했습니다.${old?` 기존 ${old.name}와(과) 결별했습니다(정산 ${money(medSev({...old,yrs:old.yrs}))}).`:''}`); return ''; }
+  const why=medHireWhy(G.user,c,years); if(why)return why; const {old,pay}=medPut(G.user,c,years,'단장 결정에 따른 교체');
+  addLog(`${MEDROLE[c.role].l}(으)로 ${c.name}을(를) ${years}년 연 ${money(c.sal)}에 영입했습니다.${old?` 기존 ${old.name}와(과) 결별했습니다(정산 ${money(pay)}).`:''}`); return ''; }
 function medFire(role){ if(staffOff())return STAFF_OFF_MSG; if(G.unemp||!medOn())return '구단을 맡고 있지 않습니다.'; const X=G.medSt.t[G.user], c=X&&X[role]; if(!c)return '그 자리에 사람이 없습니다.';
   const pay=medSev(c); if(pay)ledgerMe('coach',pay); X[role]=null; medHist(c,G.user,'계약 종료','단장 해임'); c.yrs=0; if(c.age<MED_RET_AGE-1)G.medSt.mkt.push(c);
   addLog(`${MEDROLE[role].l} ${c.name}을(를) 내보냈습니다(잔여 연봉 정산 ${money(pay)}).`); return ''; }
@@ -86,11 +86,13 @@ function medAiTeam(tid,upgrade){ const X=G.medSt.t[tid]=G.medSt.t[tid]||{}; let 
     if(!cur){ let c=medAiPick(tid,k,medAiRoom(tid,k,R0()),-1); if(!c){ medMktFill(); c=medAiPick(tid,k,medAiRoom(tid,k,R0()),-1); } if(c){ medPut(tid,c,2,'공백 보강'); c.aiW=G.day; } continue; }
     if(!upgrade||cur.upY===G.year||cur.sgY===G.year)continue; const need=R0()>=1.25?3:6, c=medAiPick(tid,k,medAiRoom(tid,k,R0()),medDom(cur)+need);
     if(c){ medPut(tid,c,2,R0()>=1.25?'부상 누적에 따른 의무 파트 보강':'더 나은 후보 영입'); c.upY=G.year; c.aiW=G.day; } } }
+/* A hire after the regular season already counts toward next season, even if he starts work before Nov 1. Use the existing hire history so pending contracts in saves follow the same rule. */
+function medHiredForNextSeason(c,tid,y){ const end=G.cal?.end, cutoff=dnum(y,11,1); if(WORLD_WINTER||!Number.isFinite(end)||end>=cutoff)return false; return (c.hist||[]).some(e=>e.a==='영입'&&e.t===tid&&e.y===y&&e.d>end&&e.d<cutoff); }
 /* ---- daily: contracts (Nov 1), ages (Jan 1), market (monthly), AI fill/upgrade ---- */
 function medDaily(){ if(typeof WORLD_BUILD!=='undefined'&&WORLD_BUILD)return; if(!G.medSt)medInit(); const S=G.medSt; if(!S)return; const o=dobj(G.day), me=G.unemp?null:G.user;
   for(const t of G.teams)if(!S.t[t.id])medInit();
   if(S.ageY!==o.y){ S.ageY=o.y; for(const c of medAllPeople())c.age++; S.mkt=S.mkt.filter(c=>c.age<MED_RET_AGE); }
-  if(o.m>=11&&S.ctY!==o.y){ S.ctY=o.y; for(const t of G.teams){ const X=S.t[t.id]; if(!X)continue; for(const k of MEDKEYS){ const c=X[k]; if(!c)continue; c.yrs=Math.max(0,(c.yrs||0)-1); if(c.yrs>0)continue;
+  if(o.m>=11&&S.ctY!==o.y){ S.ctY=o.y; for(const t of G.teams){ const X=S.t[t.id]; if(!X)continue; for(const k of MEDKEYS){ const c=X[k]; if(!c||medHiredForNextSeason(c,t.id,o.y))continue; c.yrs=Math.max(0,(c.yrs||0)-1); if(c.yrs>0)continue;
         if(t.id!==me&&c.age<MED_RET_AGE-2&&medDom(c)>=50){ c.yrs=2; c.sal=round5(Math.max(c.sal,medSalOf(k,medDom(c),0))); medHist(c,t.id,'재계약','2년'); continue; }
         X[k]=null; medHist(c,t.id,'계약 만료'); if(c.age<MED_RET_AGE-1)S.mkt.push(c);
         if(t.id===me)try{ mail('운영팀',`${MEDROLE[k].l} 계약이 끝났습니다`,`${MEDROLE[k].l} ${c.name}의 계약이 끝나 자리가 비었습니다. 의무실 화면에서 새 사람을 뽑아 주세요. 빈자리면 ${k==='md'?'진단과 치료 판단':'재활과 재발 예방'}이 약해집니다.`,{imp:true,kind:'감독'}); }catch(e){} } } }
