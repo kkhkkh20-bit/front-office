@@ -47024,6 +47024,41 @@ T('[12-18 이적 훈련] 구단에 따로 저장된 선발 요청도 이적 시 
   ((G.clubT??={})[u]??={}).prole={[p.id]:{k:'sp',tid:u,d:G.day}};
   ok(rpClubRequest(u,p)?.k==='sp','준비: 저장 건의');round();ok(!rpClubRequest(u,p),'저장한 선발 건의 재개');
 });
+T('[12-18 이적 기용] 복귀 야수의 백업 지정 해제와 포지션 규칙 보존',()=>{
+  const {p,roundTrip}=oldMeeting1218();setRestRule('CF','n',3,p.id);setRestRule('LF','',null,p.id);
+  roundTrip();ok(rrOf('CF')?.v===3&&rrOf('CF').b==null&&!rrOf('LF'),'백업 잔존');
+});
+T('[12-18 이적 기용] 연속 출장 초기화와 동료 기록 보존',()=>{
+  const {p,id,roundTrip}=oldMeeting1218(),q=domestic(id).find(x=>x!==p&&!x.isP);
+  setRestRule('CF','n',3);G.rrSt={[p.id]:[G.day,3],[q.id]:[G.day,2]};
+  roundTrip();ok(!rrStreak(p,G.day)&&rrStreak(q,G.day)===2,'출장 기록 혼입');
+});
+T('[12-18 이적 기용] 전임 구단 백업 해제와 휴식 이력 보존',()=>{
+  const {p,id,to,roundTrip}=oldMeeting1218();setRestRule('CF','',null,p.id);G.restLog=[{pid:p.id}];
+  G.user=to;rrSync();roundTrip();G.user=id;rrSync();
+  ok(!G.restRules&&G.restLog?.[0].pid===p.id,'전임 구단 잔존');
+});
+T('[12-18 이적 기용] 화면 조회 전 재영입해도 좌우 타순과 대타 해제',()=>{
+  const {p,id,roundTrip}=oldMeeting1218(),q=domestic(id).find(x=>x!==p&&!x.isP);
+  const L={lnR:[[p.id,'CF'],[q.id,'LF']],lnL:[[p.id,'CF']],php:{R:p.id,L:q.id}};
+  G.gplan={tid:id,mid:G.mgr[id].id,L};roundTrip();gpCur(id);
+  ok(L.lnR[0][0]==null&&L.lnL[0][0]==null&&L.php.R==null&&L.php.L===q.id&&L.lnR[1][0]===q.id,'타순 복원');
+});
+T('[12-18 이적 기용] 소속 변경 전 기록된 이적의 수비 위치 정리',()=>{
+  const {p,id,to,move}=oldMeeting1218(),L={field:{rules:[{condition:'base',bands:{[p.id]:{d:1,a:0}}}]}};
+  G.gplan={tid:id,L};mvLog('트레이드',p,id,to,'검수');p.team=to;move(to,id);
+  ok(!L.field.rules[0].bands[p.id],'수비 위치 잔존');
+});
+T('[12-18 이적 기용] 재영입 투수의 로테이션·불펜·개인 지시 해제',()=>{
+  const {id,to}=oldMeeting1218(),[p,q]=domestic(id).filter(x=>x.isP);
+  const L={rot:[p.id,q.id],pen:{cl:p.id,su:[q.id]},pi:{[p.id]:1,[q.id]:1}};
+  G.gplan={tid:id,L};p.team=to;mvLog('트레이드',p,id,to,'검수');p.team=id;mvLog('트레이드',p,to,id,'검수');
+  ok(L.rot.length===1&&L.rot[0]===q.id&&L.pen.cl==null&&L.pen.su[0]===q.id&&!L.pi[p.id]&&L.pi[q.id]&&G.gplan.departed?.[p.id]?.closer,'투수 지시 잔존');
+});
+T('[12-18 이적 기용] 동일 구단 재계약은 지시 보존',()=>{
+  const {p,id}=oldMeeting1218();setRestRule('CF','n',3,p.id);G.gplan={tid:id,L:{php:{R:p.id}}};
+  mvLog('계약',p,id,id,'검수');ok(rrOf('CF')?.b===p.id&&G.gplan.L.php.R===p.id,'지시 소실');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
