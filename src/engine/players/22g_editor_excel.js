@@ -1251,6 +1251,8 @@ const EXL_BULK=[
   ['copt','구단 옵션','0~3년. 다년 계약 중인 국내 선수만.'],
   ['svc','FA 연수','국내 선수의 FA 등록 연수 0~20.'],
   ['leg','레전드','Y 또는 N. 구단 소속 국내 선수만. Y면 지금 구단의 레전드(구단 상징 선수: 트레이드·방출 대상 아님, FA 때 잔류 선호), N이면 레전드에서 뺍니다.'],
+  ['joinYr','현 구단 입단 연도','지금 구단에 들어온 해. 구단 소속 국내 선수만. 자동이면 기록으로 셉니다. 구단 상징 판정의 현 구단 연수에 쓰입니다.'],
+  ['icon','구단 상징','Y, N 또는 자동. 구단 소속 국내 선수만. Y면 지금 구단의 상징(간판) 선수, N이면 기록·순위로 판정하지 않습니다. 레전드와 달리 트레이드 금지는 아닙니다.'],
   ['rsy','외국인 재계약 연차','구단에 있는 외국인 선수 0~20.'],
   ['mil','병역','군필, 미필, 면제, 상무 복무 중, 현역 복무 중, 사회복무 중에서 선택. 국내 선수만.'], /* RS_MIL loads later (22i) */
   ['milY','전역 연도','복무 중일 때 올해 또는 다음 해.']
@@ -1263,7 +1265,7 @@ function exlBulkCells(p){
   const pe=edrPersOf(p), m=rsMilCells(p), dom=p.team!=null&&!p.foreign, sty=edrStyValues(p);
   return {...exlPlayerCells(p),age:p.age,nat:p.nat||(p.foreign?'':'한국'),school:p.school||(!p.foreign?homeSchool(p):''),
     mor:Math.round(p.mor??62),...Object.fromEntries(Object.keys(EDR_PERS).map(k=>['pers.'+k,pe[k]])),fat:Math.round(p.fat||0),inj:edrInjV(p),
-    sty:sty.filter(k=>PLAY_STYLE[k]).map(k=>PLAY_STYLE[k].l).join(', ')||'없음',copt:dom?(p.cOpt&&!p.cOpt.used?p.cOpt.y:0):'',leg:legCell(p),mil:m.mil,milY:m.milY};
+    sty:sty.filter(k=>PLAY_STYLE[k]).map(k=>PLAY_STYLE[k].l).join(', ')||'없음',copt:dom?(p.cOpt&&!p.cOpt.used?p.cOpt.y:0):'',leg:legCell(p),joinYr:dom?(iconJoinCell(p)||'자동'):'',icon:dom?(iconCell(p)||'자동'):'',mil:m.mil,milY:m.milY};
 }
 function exlBulkWorkbook(tid){
   const why=edrWhy();
@@ -1290,6 +1292,8 @@ function exlBulkValueErr(p,k,v){
   if(k==='mor'||k==='fat'||k==='inj'||k==='sty'||k==='copt'||k==='svc'||k==='rsy'||k==='mil'||k==='milY'||k.startsWith('pers.'))return edrFieldErr(p,k,v);
   if(k==='no')return playerNoValueErr(p,v);
   if(k==='leg')return p.team==null||p.foreign?'레전드는 구단 소속 국내 선수만 정할 수 있습니다.':/^[YN]$/i.test(v)?'':'Y 또는 N으로 넣어 주세요.';
+  if(k==='icon')return p.team==null||p.foreign?'구단 상징은 구단 소속 국내 선수만 정할 수 있습니다.':/^([YN]|자동)$/i.test(v)?'':'Y, N 또는 자동으로 넣어 주세요.';
+  if(k==='joinYr')return v==='자동'?(p.team==null||p.foreign?'현 구단 입단 연도는 구단 소속 국내 선수만 적어 주세요.':''):iconJoinErr(p,v);
   if(k==='hand'&&!/^[우좌]투[우좌양]타$/.test(v))return '우투우타, 좌투좌타처럼 넣어 주세요(투: 우·좌, 타: 우·좌·양).';
   if(k==='edu'&&!Object.hasOwn(EDR_EDU,v))return '고졸 또는 대졸로 넣어 주세요.';
   if(k==='home')return edrHomeErr(p,v);
