@@ -331,7 +331,7 @@ function b3Gain(tid,amt){ if(!(amt>0))return; const r=b3Of(tid); if(r)r.gain=Mat
 function b3Grant(tid,amt,k){ if(!amt||k==='x')return; const r=b3Of(tid); if(!r)return; if(k==='o')r.gO=Math.round(r.gO+amt); else r.gS=Math.round(r.gS+amt); }
 /* title gifts (58_champion): money for the coming year. Before settlement it waits for next year's record (t.b3pre) */
 function b3GiftNext(t,amt,k){ if(!b3On()||!t||!amt)return; const fy=G.last&&G.last.y>=G.year?sponSeason():G.year+1; if(t.b3&&t.b3.fy===fy){ b3Grant(t.id,amt,k); return; } const Q=t.b3pre&&t.b3pre.fy===fy?t.b3pre:(t.b3pre={fy,s:0,o:0}); if(k==='o')Q.o+=amt; else Q.s+=amt; }
-function b3GrantKind(pur,why){ const k=(pur&&pur.k)||null; if(k==='fac'||why==='fac')return 'x'; if(k==='fa'||k==='frep'||k==='boost'||why==='fa'||why==='frep'||why==='push')return 's'; return 'o'; }
+function b3GrantKind(pur,why){ const k=(pur&&pur.k)||null; if(k==='fac'||why==='fac')return 'x'; if(k==='fa'||k==='frep'||k==='boost'||k==='keep'||why==='fa'||why==='frep'||why==='push'||why==='keep')return 's'; /* 12-18 keep: re-signs spend the 영입 예산 */ return 'o'; }
 /* ledger hook (19_budget ledger): FA bonus and compensation/second-draft fees are signing spends; compensation received returns a share */
 const B3_OPS_KEYS={etc:1,dev:1,fan:1,opsP:1}; /* AI one-off running spends (camps, study, fall league, events). Staff pay and severance are fixed costs; the user's are in the budget() projection */ let _b3NoOps=0;
 function b3Led(tid,key,amt,inc){

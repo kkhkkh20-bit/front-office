@@ -103,19 +103,26 @@ function aiOwnerAsk(t,kind){ if(!t||t.id===ME()||t.indie)return null; const pl=p
   if(kind==='fa'){ if(!['win','next','star'].includes(pl)||!(G.fa&&G.fa.open&&!G.fa.closed))return null;
     const q=(G.fa.pool||[]).map(id=>G.players[id]).filter(p=>{ if(!p||p.team!=null||!p.ask||ovr(p)<60||p.faFrom===t.id)return false; try{ return !faOutBlocked(t.id,p); }catch(e){ return true; } }).sort((a,b)=>ovr(b)-ovr(a))[0];
     if(!q)return null; amt=q.ask.annual; if(b3Of(t.id)){ try{ const comp=Math.round((q.faPrevSal??q.sal??0)*((COMP[q.faGrade]||{}).cash||0)), short=q.ask.annual+faBonusDemand(q,q.ask.annual,q.ask.years)+comp-signFunds(t.id,q.id); amt=round5(clamp(Math.max(amt,short),amt,Math.max(amt*2,amt+comp))); }catch(e){} } /* owner 12-02 (19d): same sizing as the user's FA grant (faGrantAmt): the bonus and compensation the 영입 예산 cannot cover, up to twice the salary */ pur={k:'fa',pid:q.id}; }
+  else if(kind==='keep'){ if(WORLD_BUILD||pl==='tight'||!(G.fa&&G.fa.open&&!G.fa.closed))return null; const q=aiKeepTarget(t); if(!q)return null; amt=keepAmt(q); pur={k:'keep',pid:q.id,mkt:1}; } /* 12-18: own core FA the 영입 예산 cannot cover (same amount and odds as the user's 내부 FA 잔류) */
   else { const rk=raceEqT(t.id,rankNowT(t.id)), cash=t.cash||0; /* two leagues: 10-club scale (plan stage 4) */ if(cash<-1000)amt=cash<-3000?2000:1000; else if((pl==='win'||pl==='next')&&rk<=5&&period()==='season'&&G.day<=tradeDL()){ amt=pl==='win'?2000:1000; pur={k:'push'}; } else return null; }
   const p0=ownOddsT(t.id,amt,pur); if(p0<.25)return null; /* 사람 단장처럼 될 성싶을 때만 찾아간다 */
   const rec=L.filter(g=>G.day-g.d<=120).length; const base=p0*Math.pow(.85,rec)*(amt>=2000?.9:1);
   if(!WORLD_BUILD&&pur?.k==='fa')mgrOffice.support(t.id,G.mgr[t.id]?.id,'fa',pur.pid,true);
-  const p=mgrOffice.bonus(t.id,pur,base); let ok=R()<p; mgrOffice.used(t.id,pur,ok); /* ownerAsk와 같은 감쇠 */
-  if(!ok){ t.trust=clamp((t.trust??55)-1,0,100); if(typeof aiPushTry==='function'&&aiPushTry(t,{k:'fund',amt,pur}))ok=true; } /* 반려되면 우리처럼 다시 설득해 볼 수 있다(94_owner_push, 같은 식·대가) */
-  L.push({d:G.day,mk,y:sy,amt,ok,...(ok&&pur?{k:pur.k,pid:pur.pid,an:G.acqSeq||0,until:pur.k==='fa'?grantFaEnd():tradeDL(),st:'open'}:{})}); if(L.length>12)L.shift();
+  const side=pur&&pur.k==='keep', rr=(k,fn)=>side?withRng(rngHash(k,G.day,t.id),fn):fn(); /* 12-18 keep: its rolls run on a side stream (main R() count unchanged) */
+  const p=mgrOffice.bonus(t.id,pur,base); let ok=rr('aiKeepAsk',()=>R())<p; mgrOffice.used(t.id,pur,ok); /* ownerAsk와 같은 감쇠 */
+  if(!ok){ t.trust=clamp((t.trust??55)-1,0,100); if(typeof aiPushTry==='function'&&rr('aiKeepPush',()=>aiPushTry(t,{k:'fund',amt,pur})))ok=true; } /* 반려되면 우리처럼 다시 설득해 볼 수 있다(94_owner_push, 같은 식·대가) */
+  L.push({d:G.day,mk,y:sy,amt,ok,...(ok&&pur?{k:pur.k,pid:pur.pid,an:G.acqSeq||0,until:pur.k==='fa'||pur.k==='keep'?grantFaEnd():tradeDL(),st:'open',...(pur.k==='keep'?{mkt:1}:{})}:{})}); if(L.length>12)L.shift();
   if(ok){ const c=pur?0:grantDeficitCash(t.id,amt), b=amt-c; if(c>0)L[L.length-1].cash=c; /* owner 12-13: 적자 메우기 pays the cash hole now, like the user's grantPay */ if(b>0){ t.grant={y:sy,amt:(t.grant&&t.grant.y===sy?t.grant.amt:0)+b}; try{ b3Grant(t.id,b,b3GrantKind(pur)); }catch(e){} } /* 19d: like the user's grantApply */ try{ wire('구단',`${tfull(t)} 모기업, 추가 지원`,{tid:t.id}); }catch(e){} }
   return {ok,amt,p}; }
 
+/* 12-18: the AI's own FA worth keeping (ovr 60+) whose ask plus bonus the 영입 예산 cannot pay now. No RNG */
+function aiKeepTarget(t){ const F=G.fa; if(!F||!F.open||F.closed)return null; return (F.pool||[]).map(id=>G.players[id]).filter(p=>{ if(!p||p.team!=null||p.faFrom!==t.id||!p.ask||p.foreign||ovr(p)<60)return false; try{ if(faRosterFull(t.id))return false; const need=p.ask.annual+faBonusDemand(p,p.ask.annual,p.ask.years); return signFunds(t.id,p.id)<need; }catch(e){ return false; } }).sort((a,b)=>ovr(b)-ovr(a))[0]||null; }
+/* unused keep money goes back like the user's grantReturn: off this season's support and 영입 예산, or from cash after the settlement */
+function aiGrantBack(t,g){ if(t.grant&&t.grant.y===g.y&&g.y===sponSeason()){ const x=Math.min(g.amt,t.grant.amt); t.grant.amt-=x; try{ b3Grant(t.id,-x,'s'); }catch(e){} } else t.cash=(t.cash||0)-g.amt; }
 /* 목적이 있는 AI 지원금도 우리와 같은 판정(36_relations grantCheck): FA는 그 선수 계약, 보강은 받은 뒤 데려온 선수 연봉 합이 지원금의 절반 이상 */
 function aiGrantCheck(t){ for(const g of t.ownAsk||[]){ if(g.st!=='open')continue; let ok=false, fail=false;
     if(g.k==='fa'){ const M=(G.moves||[]).filter(m=>m.t==='FA'&&m.pid===g.pid&&m.d>=g.d); ok=M.some(m=>m.to===t.id&&m.d<=g.until); fail=!ok&&(M.some(m=>m.to!==t.id)||G.fa&&G.fa.closed||G.day>g.until); }
+    else if(g.k==='keep'){ const r=keepCheck(g,t.id); ok=r.ok; if(r.fail){ aiGrantBack(t,g); g.st='fail'; t.trust=clamp((t.trust??55)-3,0,100); continue; } } /* 12-18: same keepCheck and penalty as the user's */
     else { const P=Object.values(G.players).filter(q=>q.team===t.id&&q.acq&&q.acq.tid===t.id&&(q.acq.k==='트레이드'||q.acq.k==='외국인')&&!q.ftmp&&q.acq.n>(g.an||0)&&q.acq.d<=g.until); ok=P.length>0&&sum(P.map(q=>q.sal||0))>=g.amt*BOOST_SAL; fail=!ok&&G.day>g.until; }
     if(ok){ g.st='done'; trustUp(t,1,'ev'); } /* owner 12-03: was +2 (ours: owner grant +2, CEO +1) */ else if(fail){ g.st='fail'; t.trust=clamp((t.trust??55)-3,0,100); } } }
 
