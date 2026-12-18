@@ -8,9 +8,9 @@ export function syncClubArt(s,park,kits,letters){
  const teams=s.clubArt||(s.clubArt=new Map());
  for(const team of [park,park.visitor]){
   if(!team)continue;
-  const {tid,crest,mark,kit,capMark,capLetter,pattern,primary,secondary,school}=team,old=teams.get(tid);
-  if(old&&old.crest===crest&&old.mark===mark&&old.kit===kit&&old.capMark===capMark&&old.capLetter===capLetter&&old.primary===primary&&old.secondary===secondary&&old.pattern===pattern&&old.school===school)continue;
-  const assets={tid,crest,mark,kit,capMark,capLetter,pattern,primary,secondary,school,version:(old?.version||0)+1};
+  const {tid,crest,mark,kit,capMark,capLetter,pattern,primary,secondary,school,word,sym}=team,old=teams.get(tid);
+  if(old&&old.crest===crest&&old.mark===mark&&old.kit===kit&&old.capMark===capMark&&old.capLetter===capLetter&&old.primary===primary&&old.secondary===secondary&&old.pattern===pattern&&old.school===school&&old.word===word&&old.sym===sym)continue;
+  const assets={tid,crest,mark,kit,capMark,capLetter,pattern,primary,secondary,school,word,sym,version:(old?.version||0)+1};
   teams.set(tid,assets);
   const load=src=>{
    if(typeof src!=='string'||!src.startsWith('data:image/')||typeof Image==='undefined')return null;
@@ -27,8 +27,9 @@ export function syncClubArt(s,park,kits,letters){
    return ref;
   };
   assets.badge=load(crest);
-  assets.cap=capLetter?load(capMark):load(kits?.[mark]||capMark)||assets.badge;
+  assets.cap=capLetter?load(capMark):load(sym||kits?.[mark]||capMark)||assets.badge; // sym: the club's cap symbol (cafe 12-18)
   if(kit){assets.home=load(kit.h);assets.away=load(kit.a);}
+  assets.wordmark=load(word); // optional club wordmark for the chest (cafe 12-18)
  }
 }
 function ink(s,key,w,h,paint,ref){
@@ -163,8 +164,11 @@ export function jerseySheet(s,t,inkColor,edge,light){
    // Expansion clubs, schools and custom teams keep their own lettering,
    // including when two teams play in the same city.
    g.save();g.translate(256,131);g.rotate(-.091);g.translate(-256,-131);
-   if(image)stamp(g,image,93,134,95,114,edge);
-   wordmark(g,s.letters,title,image?299:249,image?304:393,inkColor,edge);
+   if(image&&art?.wordmark?.image===image)stamp(g,image,256,140,400,124,edge); // uploaded wordmark: contain in the lettering band
+   else{
+    if(image)stamp(g,image,93,134,95,114,edge);
+    wordmark(g,s.letters,title,image?299:249,image?304:393,inkColor,edge);
+   }
    if(!art?.school){
     g.beginPath();g.moveTo(69,207);g.quadraticCurveTo(269,176,450,192);
     g.lineTo(444,202);g.quadraticCurveTo(264,190,84,221);g.closePath();
@@ -185,7 +189,7 @@ export function jerseySheet(s,t,inkColor,edge,light){
   };
   embroider(t.back,'900 97px "Noto Sans KR","Malgun Gothic",Arial,sans-serif',448,457,11);
   embroider(String(no),'900 391px "Arial Black",Arial,sans-serif',709,450,24);
- },script||art?.badge);
+ },script||art?.wordmark||art?.badge);
 }
 export function mark(s,t,bg){
  const {art,id}=identity(s,t);

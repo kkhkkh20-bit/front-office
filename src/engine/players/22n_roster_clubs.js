@@ -39,7 +39,7 @@ function rsTeamExtract(book,id,{pictures=false,staff=true}={}){
     [RS_KEYS.ver,set.ver],[RS_KEYS.made,set.made],[RS_PART_ID,id],[RS_PART_BASE,set.base]]};
   if(set.origin)rsMarkOrigin(out);
   const h=book.구단[0], skip=new Set(RS_CLUB_HIST.map(c=>c[1]));
-  if(!pictures)for(const h of ['로고','구단주 사진','구장 전경'])skip.add(h);
+  if(!pictures)for(const h of ['로고','구단주 사진','구장 전경',...LOGO_PARTS.map(x=>x[1])])skip.add(h);
   out.구단=[h.slice(),h.map((k,j)=>skip.has(k)?'':target.row[j]??'')];
   for(const sheet of ['선수','기록','스태프']){
     const [head,...rows]=book[sheet], club=head.indexOf('구단'), past=head.indexOf('그해 구단');
@@ -141,7 +141,7 @@ function rsTeamBundle(book,inputs,opt){
     for(const label of ['구단명','약칭','구장명','주색','보조색',...RS_CLUB_EXTRAS.map(c=>c[1])]){
       if(!h.includes(label)||!old.includes(label))continue;
       const value=other.row[old.indexOf(label)]??'';
-      if(label==='구장 전경'||label==='구단주 사진'){
+      if(label==='구장 전경'||label==='구단주 사진'||LOGO_PARTS.some(x=>x[1]===label)){
         if(opt.pictures)t.row[h.indexOf(label)]=photo(value,part);
       }else t.row[h.indexOf(label)]=value;
     }

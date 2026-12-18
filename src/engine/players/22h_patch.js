@@ -170,6 +170,13 @@ function patchImageSet(key,image,small){
 function patchImage(key,g=G){
   return g?.patchImages?.[g.patchImageOwners?.[key]]||'';
 }
+/* Logo parts (cafe 12-18, LOGO_PARTS): the optional wordmark / symbol image of a club, '' when none. Set or clear (src null) like a zip logo. */
+function teamLogoPart(tid,part,g=G){ const k=logoPartKey(part,tid); return k?patchImage(k,g):''; }
+function setTeamLogoPart(tid,part,src){
+  if(!G?.teams?.[tid])return '구단이 없습니다.';
+  const k=logoPartKey(part,tid); if(!k)return '로고 종류를 확인해 주세요.';
+  return patchImageSet(k,src||null);
+}
 function patchClubEdit(id,v){
   const t=G.teams[id];
   if(!t)return '구단을 찾을 수 없습니다.';
@@ -270,6 +277,13 @@ function patchPayload(title,author,gameVersion){
     attach(row,patchImage('park:'+t.id),'photos/park-'+t.id);
     if(row.image)bookParks.push(row);
   }
+  // Wordmarks and symbols (cafe 12-18) are workbook-only like the ballpark photos: 구단 sheet 워드마크·심볼 cells.
+  const bookLogos=[];
+  for(const t of G.teams)for(const x of LOGO_PARTS){
+    const row={id:t.id,part:x[0]};
+    attach(row,patchImage(x[2]+t.id),'logos/'+x[3]+t.id);
+    if(row.image)bookLogos.push(row);
+  }
   const bookFaces=[];
   const activeStaff=new Set(staff.map(row=>row.key.id));
   const addFace=id=>{
@@ -290,7 +304,7 @@ function patchPayload(title,author,gameVersion){
     attach(row,patchImage('p:'+a.id),'photos/p'+a.id);
     if(row.image)abroad.push(row);
   }
-  return {...(abroad.length?{abroad}:{}),...(bookFaces.length?{bookFaces}:{}),...(bookParks.length?{bookParks}:{}),manifest:{version:PATCH_VERSION,title:String(title||'프런트야구 패치').trim().slice(0,80),author:String(author||'').trim().slice(0,80),
+  return {...(abroad.length?{abroad}:{}),...(bookFaces.length?{bookFaces}:{}),...(bookParks.length?{bookParks}:{}),...(bookLogos.length?{bookLogos}:{}),manifest:{version:PATCH_VERSION,title:String(title||'프런트야구 패치').trim().slice(0,80),author:String(author||'').trim().slice(0,80),
     created:new Date().toISOString(),gameVersion:String(gameVersion),contents:[]},identity,players,staff,images};
 }
 function patchValidate(p){
