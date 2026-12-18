@@ -273,7 +273,7 @@ function ntPsAlive(tid){ const P=G.ps; if(tid==null||!P||P.done||WORLD_BUILD>0)r
 /* 12-17 QC #1: one postseason protection rule for every call-up (first call-up, replacement, auto squad). A player of a club still in the postseason stays and waits in N.psLate; he reports the day after his club is out. Returns true when he reported now */
 function ntReport(N,p,d,to){ if(ntPsAlive(p.team)){ const L=N.psLate=N.psLate||[]; if(!L.includes(p.id))L.push(p.id); return false; } p.ntFrom=d; p.ntAway=to; p.e1=false; return true; }
 /* 12-17 QC #2: national-team games still to play on day d or later (old saves without a tour: until the result day) */
-function ntGamesLeft(N,d){ const T=N&&N.tour; if(T)return !T.done&&(T.games||[]).some(g=>!g.done&&!g.skip&&g.d>=d); const e=N&&NT_EV[N.k]; return !!e&&!N.res&&d<=KD(e.res[0],e.res[1]); }
+function ntGamesLeft(N,d){ const T=N&&N.tour; if(T)return !T.done&&(T.games||[]).some(g=>!g.done&&!g.skip&&g.d>=d&&(ntCanRef(T,g.hc??g.h,'KR')||ntCanRef(T,g.ac??g.a,'KR'))); const e=N&&NT_EV[N.k]; return !!e&&!N.res&&d<=KD(e.res[0],e.res[1]); }
 /* 12-17 QC #3: players on the final list who never reported (still waiting, or the tournament ended first) */
 function ntNoShow(N){ return new Set([...(N&&N.psLate||[]),...(N&&N.nj||[])]); }
 function ntOutWhy(p){ if(!p||p.team==null)return '리그 이탈'; if(milServing(p)&&p.mil.unit!=='상무')return '현역 입대'; if(ntDisp(p))return '교육리그 파견'; return ''; }
