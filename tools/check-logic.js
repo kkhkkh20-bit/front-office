@@ -273,6 +273,7 @@ globalThis.__lgHelpers1217=()=>__readSrc(path.join(__dirname,'..'),'src/ui/leagu
 globalThis.__pix1218=()=>require('./lib/play-insight-1218.cjs')(path.join(__dirname,'..')); /* 12-18 플레이 분석: client vm + worker on the sqlite D1 shim (child process, memoized) */
 globalThis.__pix2_1218=()=>require('./lib/play-insight2-1218.cjs')(path.join(__dirname,'..')); /* 12-18 플레이 분석 2차: profile/feature/retention/error-group/export probe (child process, memoized) */
 globalThis.__pix3_1218=()=>require('./lib/play-insight3-1218.cjs')(path.join(__dirname,'..')); /* 12-18 플레이 분석 3차: source/device/UTM/insight probe (child process, memoized) */
+globalThis.__dash2_1218=()=>require('./lib/stats-dash2-1218.cjs')(path.join(__dirname,'..')); /* 12-18 통계 대시보드 2차: /stats server + client vm probe with GA4 ok/fail (child process, memoized) */
 /* futures-hub-1218: real 16o UI source with small stubs (리그 › 퓨처스리그). */
 globalThis.__flHub1218Src=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8');
 globalThis.__flHub1218Ui=()=>{const src=fs.readFileSync(path.join(__dirname,'..','src/ui/league/16o_futures_hub.js'),'utf8');return 'const A={},UI={it:{}},esc=x=>String(x??""),avImg=()=>"",badge=()=>"",hiI=()=>"",render=()=>0,csec=(t,b,x)=>"<section><h2>"+t+"</h2>"+(x||"")+b+"</section>",inTabs=(k,t,d)=>({cur:UI.it[k]||d,bar:""}),stbl=(id,cols,rows)=>rows.map(r=>cols.map(c=>c.f?c.f(r):c.v(r)).join("|")).join("\\n"),pager=(k,a,n)=>({items:a.slice(0,n),bar:""}),flRecent=()=>"",flGameRow=x=>"<i>"+x.d+"</i>",staffIdentity=s=>String(s.name);\n'+src.slice(0,src.indexOf('Object.assign(A,'))+'\n({UI,futHubView,flhYears,flhSeason})';};
@@ -48882,7 +48883,8 @@ T('[12-18 플레이 분석 3차] 통계 대시보드 /stats: 따로 여는 가�
   ok(js.includes("localStorage.setItem(KEY,S.key)")&&js.includes('이 기기에서 로그아웃')&&js.includes('localStorage.removeItem(KEY)'),'이 기기에만 기억·로그아웃');
   ok(S.client.indexOf(String.fromCharCode(96))<0&&S.client.indexOf(String.fromCharCode(36,123))<0,'클라이언트 코드에 백틱·달러 중괄호 없음');
   for(const w of ['개요','유입','퍼널·이탈','기능 사용','복귀','기기','오류','버전 비교','내보내기·AI','UTM 링크 만들기','이번 주 인사이트','AI에 물어보기'])ok(js.includes(w),'메뉴·화면 '+w);
-  ok(!js.includes('http://')&&!js.includes('https://')&&/default-src 'none'/.test(P['/stats/'].csp)&&/connect-src 'self'/.test(P['/stats/'].csp),'외부 라이브러리·CDN 없음');
+  /* old: no https:// at all and connect-src 'self' only. new (owner 12-18 '/stats 2차: GA4 대시보드와 합치기'): the browser may read only the owner's public frontga4 summary; scripts stay same-origin */
+  ok(!js.includes('http://')&&js.split('https://').slice(1).every(x=>x.indexOf('kkhkkh20-bit.github.io/frontga4/')===0)&&/default-src 'none'/.test(P['/stats/'].csp)&&/script-src 'self';/.test(P['/stats/'].csp)&&/connect-src 'self' https:\\/\\/kkhkkh20-bit\\.github\\.io;/.test(P['/stats/'].csp),'외부 라이브러리·CDN 없음(GA4 요약 읽기만 허용)');
   const M=S.manifest; ok(M.start_url==='/stats/'&&M.scope==='/stats/'&&M.display==='standalone'&&M.icons.some(i=>i.sizes==='512x512'),'홈 화면에 추가');
   ok(S.wrangler.includes('"run_worker_first": ["/api/*", "/stats", "/stats/*"]')&&S.site,'Worker가 /stats를 먼저 받고 robots.txt가 /stats를 막음');
   ok(S.ui,'게임 관리자 탭에 대시보드 열기 버튼');
@@ -49122,6 +49124,60 @@ T('[12-18 열여덟 번째 묶음 QA] 진통제 치료를 미뤄도 다른 부�
 T('[12-18 열여덟 번째 묶음 QA] 짧은 부상의 실제 결장일은 더 긴 부상의 회복일로 늘지 않음',()=>{const {p,big,small}=qaInj18Overlap();G.day=small.d+35;p.injOut=big.ret-G.day;const o=injOutDays(p,small);ok(o.out===21&&injOutDays(p,big).out===35,'이미 끝난 짧은 부상의 결장 기간까지 늘어남 '+JSON.stringify(o));});
 T('[12-18 열여덟 번째 묶음 QA] 무적 선수가 된 뒤에도 미뤘던 진통제 재활은 예정일에 시작',()=>{const {p,small}=qaInj18Overlap();ok(injTreatApply(p,'pain',small.id,p.team).includes('진통제'),'진통제로 부상 치료 연기');const plan={...p.pain};p.team=null;G.day=plan.end;const r=__rngCalls();ok(injPainTick(p)&&!p.pain&&injRecords(p).some(h=>h.from===small.id&&h.d===plan.end&&h.hosp==='none')&&__rngCalls()===r,'팀이 없다는 이유로 재활이 사라짐');});
 T('[12-18 열여덟 번째 묶음 QA] 지난 부상 메일은 진통제 계획의 남은 일수를 표시',()=>{const {p,big,small}=qaInj18Overlap();injTreatApply(p,'pain',small.id,p.team);const E=p.pain.end;big.bk=G.day;big.ret=G.day;p.injOut=0;G.day=E-1;const S=injRecState(p,small);ok(S.pain&&S.painLeft===1,'메일에 남은 하루가 아닌 처음 계획 기간 사용 '+JSON.stringify(S));});
+T('[12-18 통계 대시보드 2차] 키 없으면 데이터 403, 페이지는 색인 금지',()=>{
+  const r=__dash2_1218(), s=r.server; ok(!s.err,'서버 점검 실패: '+String(s.err).slice(0,300)); if(s.skip)return;
+  ok(s.noKey===403&&s.wrongKey===403&&s.noKeyExport===403,'키 없음·틀린 키 403 '+[s.noKey,s.wrongKey,s.noKeyExport]);
+  ok(s.reply.s===200,'키 있으면 200 '+s.reply.s);
+  for(const p of ['/stats','/stats/','/stats/app.js','/stats/app.css'])ok(s.pages[p].s===200&&/noindex/.test(s.pages[p].robots),'noindex 헤더 '+p);
+  const html=s.pages['/stats/'].body, js=s.pages['/stats/app.js'].body; ok(/<meta name="robots" content="noindex/.test(html),'noindex 메타');
+  ok(/connect-src 'self' https:\\/\\/kkhkkh20-bit\\.github\\.io;/.test(s.pages['/stats/'].csp)&&/script-src 'self';/.test(s.pages['/stats/'].csp),'CSP: GA4 요약 읽기만 추가, 스크립트는 같은 출처 '+s.pages['/stats/'].csp);
+  ok(!/<script[^>]+src="https?:/.test(html)&&!/cdn\\.jsdelivr|unpkg\\.com|cdnjs|d3\\.min|d3@/i.test(html+js),'외부 라이브러리·CDN 없음');
+  for(const x of [r.KEY,r.UID,r.IP])ok(!Object.values(s.pages).some(v=>String(v.body).includes(x)),'페이지에 키·기기 번호·IP '+x);
+  ok(!/ga4.*(api_key|apiKey|secret|token)|G-[A-Z0-9]{6,}|AIza[0-9A-Za-z_-]{20}/i.test(js),'GA4 키나 비밀값 없음');
+});
+T('[12-18 통계 대시보드 2차] 차트 데이터: 지난 30일 비교선, 오류 처음·마지막 버전과 14일 추이',()=>{
+  const s=__dash2_1218().server; ok(!s.err,'서버 점검 실패'); if(s.skip)return; const j=s.reply.j;
+  ok((j.kpi_series||[]).length===30&&(j.kpi_series_prev||[]).length===30,'최근 30일과 그 전 30일 '+[(j.kpi_series||[]).length,(j.kpi_series_prev||[]).length]);
+  ok(j.kpi_series_prev[29].day<j.kpi_series[0].day&&j.kpi_series_prev.some(r=>r.active>0)&&'play_s' in j.kpi_series[0],'그 전 기간 날짜·값 '+JSON.stringify(j.kpi_series_prev[29]));
+  const G=(j.error_detail||{}).groups||{}, old=Object.keys(G).find(k=>/^old fault/.test(k)), nw=Object.keys(G).find(k=>/^new fault/.test(k));
+  ok(old&&G[old].first_ver==='0.9-aaaaaaa'&&G[old].last_ver==='0.9-bbbbbbb','오래된 오류의 처음·마지막 버전 '+JSON.stringify(G[old]));
+  ok(nw&&G[nw].first_ver==='0.9-bbbbbbb'&&G[nw].last_ver==='0.9-bbbbbbb','새 오류는 새 버전만 '+JSON.stringify(G[nw]));
+  ok(G[old].days.length===14&&G[old].days.reduce((a,b)=>a+b,0)===6&&j.error_detail.days===14,'14일 하루 겪은 기기 '+JSON.stringify(G[old].days));
+  ok(!JSON.stringify(j.error_detail).includes(__dash2_1218().UID),'오류 상세에 기기 번호 없음');
+});
+T('[12-18 통계 대시보드 2차] GA4 요약을 못 읽어도 다른 화면은 정상, 그 칸만 불러오지 못함',()=>{
+  const r=__dash2_1218(); if(r.server.skip)return; const F=r.client_fail, O=r.client_ok; ok(!F.err&&!O.err,'클라이언트 실행 '+String(F.err||O.err).slice(0,400));
+  ok(F.ga==='err'&&O.ga==='ok','GA4 상태 '+F.ga+'/'+O.ga);
+  const names=['overview','ga4','src','funnel','feat','ret','env','err','ver','exp','utm']; ok(names.every(n=>n in F.pages),'메뉴 '+Object.keys(F.pages));
+  for(const n of names){ ok(!F.pages[n].includes('이 화면을 그리지 못했습니다')&&!O.pages[n].includes('이 화면을 그리지 못했습니다'),'그리기 오류 '+n); if(n!=='ga4'&&n!=='overview'&&n!=='exp')ok(F.pages[n]===O.pages[n],'GA4 실패가 다른 화면을 바꿈 '+n); }
+  ok(F.pages.overview.includes('불러오지 못함')&&F.pages.overview.includes('게임 내 활성 기기'),'개요: GA4 칸만 불러오지 못함');
+  ok(F.pages.overview.includes('활성 기기')&&F.pages.overview.includes('시작 퍼널')&&F.pages.overview.includes('이번 주 인사이트'),'개요 나머지 정상');
+  ok(F.pages.ga4.includes('GA4 요약을 불러오지 못했습니다')&&F.pages.ga4.includes('data-a="gaRetry"'),'GA4 메뉴 실패 안내와 다시 시도');
+  ok(O.pages.overview.includes('누적 4,321명')&&O.pages.overview.includes('최근 30분 17명')&&O.pages.overview.includes('플레이 기록을 켠 기기'),'개요 GA4 방문자(오늘·누적)와 게임 활성 기기, 도움말');
+  ok(O.pages.ga4.includes('GA4 하루 방문자')&&O.pages.ga4.includes('첫 화면 이탈이 큽니다')&&O.pages.ga4.includes('class="cw"'),'GA4 메뉴 차트·요약');
+  ok(O.ask.includes('"ga4":{"source":"https://kkhkkh20-bit.github.io/frontga4/brief.md"')&&O.ask.includes('첫 화면 이탈이 큽니다'),'AI 요청문에 GA4 요약');
+  ok(F.ask.includes('"ga4":{"state":"불러오지 못함"}')&&F.ask.includes('"funnel"'),'GA4 실패 시 AI 요청문');
+  const ga=O.reqs.filter(x=>x.u.indexOf(r.GA)===0); ok(ga.length===6&&ga.every(x=>x.cred==='omit'&&x.hdr==='{}'),'GA4 요청에 키·쿠키 없음 '+JSON.stringify(ga.slice(0,2)));
+});
+T('[12-18 통계 대시보드 2차] 차트 모양: 선 그래프 툴팁·지난 기간 점선, 정렬 막대와 기타, 퍼널 이탈률, 복귀 곡선, 스파크라인',()=>{
+  const r=__dash2_1218(); if(r.server.skip)return; const P=r.client_ok.pages;
+  ok(/class="ln pv dash"/.test(P.overview)&&P.overview.includes('그 전 30일')&&P.overview.includes('단위: 대'),'30일 추이: 지난 기간 점선·단위');
+  ok((P.overview.match(/class="spk"/g)||[]).length>=9,'숫자 카드 스파크라인');
+  ok(/▲|▼|–/.test(P.overview)&&/class="dl (up|dn)?"/.test(P.overview),'증감 화살표');
+  ok(P.funnel.includes('class="fun"')&&/↓ 이탈 [0-9.]+%/.test(P.funnel),'퍼널 단계 사이 이탈률');
+  ok(P.ret.includes('복귀 곡선')&&(P.ret.includes('class="cw"')||P.ret.includes('아직 모인 기록이 없습니다')),'복귀 코호트 곡선');
+  ok(/기타 [0-9]+개/.test(P.funnel)&&P.funnel.includes('class="bars"'),'멈춘 화면: 정렬 막대 상위 N개와 기타');
+  ok(P.feat.includes('class="bars"')||P.feat.includes('아직 모인 기록이 없습니다'),'기능 사용 막대 또는 빈 상태');
+  ok(P.err.includes('details class="er"')&&P.err.includes('처음 본 버전')&&P.err.includes('마지막 본 버전')&&P.err.includes('data-a="fix"')&&P.err.includes('class="spk"'),'오류: 펼치기·버전·추이·복사 버튼');
+  ok(P.err.includes('data-a="escr"')&&r.client_ok.errScrN===1,'오류 화면별 묶음 '+r.client_ok.errScrN);
+  ok(/표본 적음/.test(P.overview+P.funnel),'표본 적음 표시');
+});
+T('[12-18 통계 대시보드 2차] 오류 고치기 요청 복사문: 메시지·위치·버전·화면·영향 수, 개인정보 없음',()=>{
+  const r=__dash2_1218(); if(r.server.skip)return; const X=r.client_ok.fix||[]; ok(X.length>=2,'오류 묶음 '+X.length);
+  const a=X.find(t=>t.includes('old fault')); ok(a,'오래된 오류 복사문');
+  for(const w of ['[오류 고치기 요청]','- 메시지: old fault at #','- 발생 위치: app.js · 함수 render','처음 본 버전 0.9-aaaaaaa','마지막 본 버전 0.9-bbbbbbb','- 화면: 홈 (home)','6번','처음 겪은 기기 6대','할 일:'])ok(a.includes(w),'복사문 '+w+'\\n'+a);
+  for(const t of X){ ok(!t.includes(r.UID)&&!t.includes(r.IP)&&!t.includes(r.KEY)&&!/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[a-z]{2,}/.test(t)&&!/Bearer|Authorization/.test(t),'복사문에 기기 번호·IP·키·이메일 '+t.slice(0,200)); }
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
