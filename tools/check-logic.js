@@ -47519,6 +47519,34 @@ T('[12-18 재확인 이동] 현재 구단 요청 취소 시 타 구단의 같은
   __seed(1218);const p=revRequest(),t=otherT();G.rchk.unshift({...G.rchk[0],tid:t});
   rchkAsk(p.id,'건강');ok(G.rchk.length===1&&G.rchk[0].tid===t,'타 구단 의뢰 손상');
 });
+T('[12-18 집중 관찰] 프로 계약 선수는 기록 순위에만 남고 추천은 다음 후보로 채운다',()=>{
+  __seed(1218);const P=ow653Setup().filter(p=>p.isP),[a,b]=P,y=G.year;
+  for(const [p,so] of [[a,500],[b,400]])p.amY=[{y,gr:3,outs:30,er:0,so}];
+  a.team=otherT();a.prospect=false;
+  ok(amYearRows(y).some(x=>x.id===a.id),'기록 사라짐');
+  ok(amSuggest(y,null,1,G.user)[0]?.id===b.id,'계약 선수 추천');
+});
+T('[12-18 집중 관찰] 관심 명단이 가득 차도 이미 계약한 선수 추가로 기존 선수가 밀리지 않는다',()=>{
+  __seed(1218);const L=ow653Setup(),ids=L.slice(0,AM_FW_MAX).map(p=>p.id),p=L[AM_FW_MAX];
+  G.amFw[G.user]=ids.slice();amFollowFix(G.user);obsSetPri(ids[0],2);p.team=otherT();
+  const before=JSON.stringify([G.amFw,G.amPr,G.shortlist]);const added=amFollow(p.id,true);
+  ok(!added&&JSON.stringify([G.amFw,G.amPr,G.shortlist])===before,'기존 관심 선수 밀림');
+});
+T('[12-18 집중 관찰] 이미 계약한 선수에게 집중 지시가 저장되지 않는다',()=>{
+  __seed(1218);const [p]=ow653Setup();p.team=otherT();
+  const msg=obsSetPri(p.id,2);ok(msg&&obsPriL(G.user)[p.id]==null&&!amFollowing(G.user,p.id),'없는 집중 지시');
+});
+T('[12-18 집중 관찰] 재선택 안내에서 해제한 선수 제외 및 전원 해제 시 안내 종료',()=>{
+  __seed(1218);const L=ow653Setup().slice(0,6),t=G.user;for(const p of L)obsSetPri(p.id,2);
+  scoutFire(G.scouts[0].id);ok(obsFocusPending(t)?.ids.length===6,'재선택 준비');
+  amFollow(L[0].id,false);ok(obsFocusPending(t)?.ids.length===5,'해제한 선수 포함');
+  for(const p of L.slice(1))amFollow(p.id,false);
+  ok(!obsFocusPending(t),'빈 안내');
+});
+T('[12-18 집중 관찰] 숫자 문자열로 기존 집중을 다시 지정해도 정원 중복 차감 없음',()=>{
+  __seed(1218);const L=ow653Setup(1).slice(0,4);for(const p of L)obsSetPri(p.id,2);
+  ok(!obsSetPri(String(L[0].id),2)&&obsFocusN()===4,'기존 집중 정원 거부');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
