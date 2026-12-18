@@ -34,7 +34,7 @@ function pkSlot(orig,rd){ const D=pkYear()===G.year?draftOrders():null; let o=D?
 function pkSeasonProg(){ try{ const r=G.sea&&G.sea.rec; if(!r||(G.sea.y!=null&&G.sea.y!==G.year))return 0; const g=G.teams.map(t=>{ const x=r[t.id]||{}; return (x.w||0)+(x.l||0)+(x.t||0); }); return clamp(g.reduce((a,b)=>a+b,0)/g.length/144,0,1); }catch(e){ return 0; } }
 /* 미래 지명권의 예상 순번(카페 11-18): 그 드래프트 순서를 정할 시즌이 아직 덜 끝났으면 지금 전력(순위, 시즌 초엔 지난 순서)으로 어림하고 가운데 쪽으로 당겨 본다.
    y가 다음 드래프트면 예전 pkSlot과 같은 식, 그 뒤 해는 지금 순위(10경기 전엔 지난 시즌 순서)로. 올해 확정 순서는 그대로 */
-function pkProjIdx(o,rd,y){ if(y===pkYear())return pkSlot(o,rd); let ord; const D=draftOrders(); if(pkSeasonProg()*144>=10||!D)ord=draftBaseOrder(); else ord=[...D.r2];
+function pkProjIdx(o,rd,y){ const d=G.draft; if(d?.y===y&&!d.done){ const p=d.picks?.find(k=>k.rd===rd&&!k.terr&&!k.pri&&(k.from??k.tid)===o); if(Number.isInteger(p?.no)&&p.no>0)return p.no-1; } if(y===pkYear())return pkSlot(o,rd); let ord; const D=draftOrders(); if(pkSeasonProg()*144>=10||!D)ord=draftBaseOrder(); else ord=[...D.r2];
   if(rd===1)ord=penOrder(ord,G.teams.filter(t=>t.pickPen===y).map(t=>t.id)); const i=ord.indexOf(o); return i<0?5:i; }
 /* 화면 표시용 순번(라운드 안 1부터): 올해 드래프트 순서가 정해졌으면 확정, 아니면 지금 순위 역순 어림(pkProjIdx와 같은 식).
    첫 시즌처럼 경기가 거의 없고 지난 순서도 없으면 시즌 전 전력 예상(G.proj)의 역순으로 보인다(표시만, 거래 가치 계산은 그대로). 난수 없음 */
@@ -60,7 +60,7 @@ function pkVal(t,k){ const {rd,o,y}=pkParse(k); const m=planPickMul(t)||(t.mode=
 const PK_TOP3=2;
 /* 자기 상위 1라운드 지명권(1~5순번): 아주 비싸게 판다. 유망주 수집·내년 도전·긴축 구단은 더(공략 방지 11-14: 애매한 선수+현금으로 상위 지명권을 해마다 사 가던 것). AI끼리도 같은 값 */
 const pkTopMul=(t,sl)=>{ const keen=['build','next','tight'].includes(planOf(t)); return sl<3?(keen?2.6:PK_TOP3):sl<5?(keen?1.7:1.4):1; };
-const pkNorm=pk=>({give:[...new Set((pk&&pk.give)||[])],get:[...new Set((pk&&pk.get)||[])],y:pk&&pk.y!=null?pk.y:pkYear()}); /* y: 거래안에 넣을 때의 드래프트 연도. 드래프트가 끝나도 다음 해 것으로 바뀌지 않게(검수 11-06) */ /* 같은 지명권을 두 번 넣어도 한 장(검수 11-06) */
+const pkNorm=pk=>{ const y=pk&&pk.y!=null?pk.y:pkYear(), unique=L=>{ const out=[...new Set(L||[])]; if(out.length<2)return out; const seen=new Set(); return out.filter(k=>{ const a=String(k).split(':').map(Number); const id=Number.isFinite(a[0])&&Number.isFinite(a[1])?a[0]+':'+a[1]+':'+(Number.isFinite(a[2])?a[2]:y):k; if(seen.has(id))return false; seen.add(id); return true; }); }; return {give:unique(pk&&pk.give),get:unique(pk&&pk.get),y}; }; /* y: 거래안에 넣을 때의 드래프트 연도. 드래프트가 끝나도 다음 해 것으로 바뀌지 않게(검수 11-06) */ /* 같은 지명권을 두 번 넣어도 한 장(검수 11-06) */
 const pkSig=pk=>{ pk=pkNorm(pk); return pk.give.length||pk.get.length?'|p'+pk.y+':'+[...pk.give].sort().join(',')+'/'+[...pk.get].sort().join(','):''; };
 /* 그다음 드래프트 자기 지명권 한도: 이미 남에게 넘긴 장수 + 이번에 내줄 장수가 PK_FUT_OUT을 넘으면 안 된다. 우리·AI 같은 함수 */
 function pkFutOut(tid){ const y=pkYear(); let n=0; for(const yy of pkYears())if(yy>y)for(let rd=1;rd<=DRAFT_ROUNDS;rd++)if(pkOwner(yy,rd,tid)!==tid)n++; return n; }

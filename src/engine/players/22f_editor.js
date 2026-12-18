@@ -68,6 +68,15 @@ function edrHomeSet(p,k){ const a=areaDef(k); if(!p||p.foreign||!a||edrHomeSame(
 /* Owner 12-12: fields beyond ratings/contracts. [label, hint (what it changes in the game), min, max] */
 /* 숨은 값 보기 (owner 12-12): editor-only view of the true values. Turning it on marks the save edited (ladder block); off by default; hard mode never shows it. */
 const edrRevealOn=g=>{ g=g===undefined?G:g; return !!(g&&g.cfg&&g.cfg.reveal)&&!edrWhy(g); };
+/* owner 12-18 (cafe): '단장 해임 없음'. G.edNoFire keeps the user GM in the job when the owner would end it (trust floor, scenario failure,
+   contract not renewed, raise refused, forced out by the owner). Trust, warnings and reasons stay; a one-line mail says the editor kept the GM.
+   Off (missing in old saves) = unchanged. Turning it on marks the save edited (ladder/cup/server records refuse it). AI GMs are never covered.
+   Callers keep every main R() draw they made before; only the dismissal itself is skipped. Hard games: editor off, so the flag is inert. */
+const edrNoFireOn=g=>{ g=g===undefined?G:g; return !!(g&&g.edNoFire)&&!edrWhy(g); };
+function edrNoFireSet(on){ if(!on){ if(G&&G.edNoFire){ delete G.edNoFire; edrLog('cosm','단장 해임 없음을 껐습니다.'); } return {ok:true}; }
+  const why=edrWhy(); if(why)return {err:why}; if(G.edNoFire)return {ok:true};
+  G.edNoFire=1; edrCommit('contract','단장 해임 없음을 켰습니다(구단주가 단장을 내보내지 않음).',true); return {ok:true}; }
+function edrNoFireNote(why,extra){ try{ mail('구단주실','에디터 설정으로 해임되지 않았습니다',`에디터의 '단장 해임 없음' 설정으로 단장직을 유지합니다.${extra?' '+extra:''}\n해임 사유: ${why}`,{kind:'구단주',imp:true}); }catch(e){} }
 function edrRevealSet(on){ if(!on){ if(G&&G.cfg&&G.cfg.reveal){ delete G.cfg.reveal; edrLog('cosm','숨은 값 보기를 껐습니다.'); } return {ok:true}; }
   const why=edrWhy(); if(why)return {err:why}; if(G.cfg&&G.cfg.reveal)return {ok:true};
   (G.cfg??={}).reveal=true; edrCommit('player','숨은 값 보기를 켰습니다(실제 능력·잠재력·성격·부상 체질·특성 공개).',true); return {ok:true}; }
