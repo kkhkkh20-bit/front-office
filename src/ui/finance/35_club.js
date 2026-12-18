@@ -101,15 +101,15 @@ function clubStaffRow(label,s,kind,AV,pay){const F=clubProfileFact;if(!s)return 
     return `<details class="club-profile-person"><summary>${clubStaffAv(o||{persona:'-',pid:'-',name:s.name})}<span><b>${esc(label)} · ${esc(s.name)}</b><small>${s.age!=null?s.age+'세 · ':''}${s.sal!=null?'연 '+(pay||money)(s.sal):''}${s.yrs!=null?' · 계약 잔여 '+Math.max(0,s.yrs)+'년':''}</small></span><i>상세</i></summary><dl class="club-profile-facts">${F('부임',s.since!=null&&s.since>=0?(s.since>10000?`${dobj(s.since).y}년 ${dmd(s.since)}`:s.since+'년'):s.cs!=null?s.cs+'년':null)}${F('경력',s.career||s.car?esc(s.career||s.car):null)}${s.skill!=null?F('능력',s.skill+' / 5'):''}${s.sk!=null?F('기본 지도',String(dv(s.sk))):''}${s.dv!=null?F('기본 육성',String(dv(s.dv))):''}${s.region?F('담당 지역',esc(IREG[s.region]?.l||s.region)):''}${P?Object.entries(STAFF_MENTAL).map(([k,l])=>F(l,staffTraitWord(P.mental[k]))).join('')+F('희망 보직',esc(staffRoleLabel(kind,P.pref))):''}</dl>${history.length?`<details><summary>보관된 경력 ${history.length}건</summary>${history.map(h=>`<p class="small">${esc(typeof h==='string'?h:[h.y,h.t||h.note||h.role||''].filter(x=>x!=null).join(' · '))}</p>`).join('')}</details>`:''}</details>`; };
 /* 12-18 league parity: the staff row of the club page is shared, so the same component draws any club from clubDepts (96_club_common).
    clubDeptView(d) renders the departments of a domestic, overseas or school club; not linked from a menu yet (stage 1). */
-function clubDeptView(d){
-  if(!d)return '';
+function clubDeptView(d,opt){
+  if(!d)return ''; const skip=new Set(opt?.skip||[]);
   const pay=d.unit==='usd10k'?ovgmDollars:money, row=(l,s,k)=>clubStaffRow(l,s,k,[],pay), none=t=>'<p class="small muted">'+esc(t)+'</p>';
   const coaches=csec('감독·코치진',row(d.mgr?.interim?'감독대행':'감독',d.mgr)+Object.keys(d.coach).map(k=>row(CROLE[k]?.l||k,d.coach[k],'coach')).join('')+(d.coachX||[]).map(c=>row('보조 코치',c,'coach')).join(''));
   const med=Object.keys(d.med).length?csec('의무·트레이닝',Object.keys(d.med).map(k=>row(MEDROLE[k]?.l||k,d.med[k])).join('')):'';
   const front=Object.keys(d.front).length?csec('프런트',Object.keys(d.front).map(k=>row(FRT_D[k]?.h||k,d.front[k]?.h)).join('')):'';
   const scouts=d.lg==='hs'?'':csec('스카우트팀',d.scouts.map(s=>row(SROLE[s.role||'am']||'스카우트',s,'scout')).join('')||none('현재 스카우트가 없습니다.'));
   const ana=d.lg==='hs'?'':csec('전력분석팀',d.analysts.map(s=>row(AROLE[s.role]?.l||'분석원',s,'analyst')).join('')||none('현재 분석원이 없습니다.'));
-  return `<div class="club-profile-grid panel-flow" data-club-lg="${esc(d.lg)}">${coaches}${med}${front}${scouts}${ana}</div>`; }
+  return `<div class="club-profile-grid panel-flow" data-club-lg="${esc(d.lg)}">${skip.has('coach')?'':coaches}${skip.has('med')?'':med}${skip.has('front')?'':front}${skip.has('scouts')?'':scouts}${skip.has('analysts')?'':ana}</div>`; }
 function clubProfileStaff(tid){ const t=team(tid), B=G.boss?.[tid], ownership=typeof ownershipView==='function'?ownershipView(tid):null, ownerPerson=ownership?.owner?(B?.own?.id===ownership.ownerId?B.own:{id:ownership.ownerId,name:ownership.owner}):B?.own, mine=tid===G.user&&!G.unemp, gm=mine?G.gmP:t.gm, mgr=G.mgr?.[tid], C=coachesOf(tid), other=G.orgT?.[tid]||{}, staff=G.lgStaff?.[tid], F=clubProfileFact;
   const AV=clubStaffPeople(tid);
   const role=(label,s,kind)=>clubStaffRow(label,s,kind,AV);

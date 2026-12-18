@@ -43,6 +43,13 @@ const OUT=process.env.LP1218_OUT||path.join(os.tmpdir(),'league-parity-1218');
      const t=m.querySelector('table'),w=m.querySelector('.ui-scroll');return {rows:t?t.querySelectorAll('tbody tr').length:0,sw:document.documentElement.scrollWidth,inner:w?w.scrollWidth>w.clientWidth:false};});
    {const ok=rt.rows>=20&&rt.sw<=width+1;if(!ok)fails++;console.log((ok?'PASS ':'FAIL ')+width+' rules table rows '+rt.rows+' · page width '+rt.sw+(rt.inner?' · table scrolls inside its wrapper':''));}
    await page.screenshot({path:path.join(OUT,'rules-'+width+'.png')});
+   /* stage 2b-1: the overseas GM desk's 감독·코치 tab also shows the other departments in the domestic structure */
+   const dk=await page.evaluate(()=>{G.gmP=G.gmP||{name:'김해외',age:40,ay0:G.year};if(G.startY==null)G.startY=G.year;ovgDaily();const why=ovgmTake('NPB',3);
+     UI.tab='club';UI.clubInspect=null;UI.clubExt='ovs:NPB:3';UI.clubExtTab='gm';UI.ovgmTab='staff';render();
+     const box=document.querySelector('.ovgm-depts');return {why,people:box?box.querySelectorAll('.club-profile-person').length:0,crew:document.querySelectorAll('.ovgm-crew .ovgm-dir').length,sw:document.documentElement.scrollWidth,sh:document.documentElement.scrollHeight};});
+   {const ok=!dk.why&&dk.people>=8&&dk.crew>=10&&dk.sw<=width+1&&(width<1100||dk.sh<=height+1);if(!ok)fails++;console.log((ok?'PASS ':'FAIL ')+width+' desk staff tab · departments people '+dk.people+' · crew rows '+dk.crew+' · scroll '+dk.sw+'x'+dk.sh+(dk.why?' · '+dk.why:''));}
+   await page.evaluate(()=>{const b=document.querySelector('.ovgm-depts');b&&b.scrollIntoView({block:'start'});});
+   await page.screenshot({path:path.join(OUT,'desk-'+width+'.png')});
    if(errors.length){fails++;console.error('FAIL '+width+' page errors: '+errors.slice(0,3).join(' | '));}
    await ctx.close();
   }
