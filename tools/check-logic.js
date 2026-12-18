@@ -46470,6 +46470,39 @@ T('[12-18 복귀 검수] 날짜가 없는 이전 복귀 대기도 기한이 만�
     ok(!G.sd2bq&&p.team===B&&row.ob==='stay','기한이 매일 밀림');
   }finally{undo();}
 });
+function oldMeeting1218(){
+  __seed(1218);fresh();G.day=G.cal.open+10;
+  const id=G.user,to=otherT(),p=domestic(id).find(x=>!x.ys&&!x.foreign&&!x.mil?.until&&x.age<=24&&!x.isP);
+  const ask=(k,key)=>evNew(k,'선수 면담','요청',[{l:'선택',fx:'면담'}],{key:true,ref:p.id,data:{pid:p.id,ks:[key]}});
+  const move=(from,into)=>{p.team=into;mvLog('트레이드',p,from,into,'검수');};
+  const roundTrip=()=>{move(id,to);move(to,id);};
+  return {p,id,to,ask,move,roundTrip};
+}
+T('[12-18 이전 면담] 선수가 떠나면 면담 편지·진행 정지와 미결 요청을 함께 닫는다',()=>{
+  const {p,id,to,ask,move}=oldMeeting1218(),e=ask('pmed','talk'),m=mailById(e.mid);
+  ok(!e.done&&m.acts.length&&e.pt===id,'준비: 결정');(G.stops??=[]).push({id:m.id}); move(id,to);
+  ok(e.done&&e.void&&!m.acts.length&&m.read&&!m.imp&&!G.stops.some(x=>x.id===m.id),'떠난 선수의 면담이 남음');
+});
+T('[12-18 이전 면담] 재영입한 선수에게 이적 전 징계 결정을 적용하지 않는다',()=>{
+  const {p,ask,roundTrip}=oldMeeting1218(),e=ask('pdem','disc');roundTrip();
+  const s=p.susp,m=p.mor,n=__rngCalls();evPick(e.id,0);
+  ok(p.susp===s&&p.mor===m&&n===__rngCalls(),'이전 소속 기간의 징계 적용 '+p.susp);
+});
+T('[12-18 이전 면담] 복귀한 선수에게 예전 2군 출전 약속으로 사기를 깎지 않는다',()=>{
+  const {p,ask,roundTrip}=oldMeeting1218(),e=ask('treq','farm');evPick(e.id,0);
+  ok(G.evf.some(f=>f.data.ev===e.id),'준비: 2군 약속');roundTrip();
+  G.day+=30;p.mor=60;evDaily();ok(p.mor===60,'이전 약속으로 사기 하락 '+p.mor);
+});
+T('[12-18 이전 면담] 재영입 뒤 옛 갈등으로 훈련 불참이 재발하지 않는다',()=>{
+  const {p,roundTrip}=oldMeeting1218();evFollow(6,'pdem',{pid:p.id,hot:1,ev:'old'});roundTrip();
+  G.day+=6;delete p.boy;p.listed=false;evDaily();ok(!p.boy,'옛 징계 후속으로 훈련 불참 '+p.boy);
+});
+T('[12-18 이전 면담] 다른 선수·구단 정산·재영입 뒤 새 면담은 유지한다',()=>{
+  const {p,id,ask,roundTrip}=oldMeeting1218(),q=domestic(id).find(v=>v.id!==p.id);
+  evFollow(2,'pmed',{pid:q.id});evFollow(3,'scandal',{pid:p.id,c:2});roundTrip();
+  const e=ask('treq','farm');evPick(e.id,0);
+  ok(G.evf.some(x=>x.k==='pmed'&&x.data.pid===q.id)&&G.evf.some(x=>x.k==='scandal'&&x.data.pid===p.id)&&G.evf.some(x=>x.data.ev===e.id),'새 면담 또는 무관한 후속 삭제');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
