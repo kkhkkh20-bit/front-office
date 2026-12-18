@@ -14,10 +14,17 @@ function calPhases(d){ const o=dobj(d),c=G.cal,L=[], add=(a,b,t)=>{if(a!=null&&b
   if(o.m===12||o.m===1)L.push({k:'me',t:'연봉 협상 기간',span:true});
   const F=G.fa;if(F&&!F.closed&&F.openDay!=null)add(F.openDay,faCloseDay(F)??dnum((F.y0??G.year)+1,1,25),'FA 협상 기간');return L; }
 function calEvents(d){ const o=dobj(d); const out=[]; const c=G.cal;
-  const F=G.fa&&G.fa.y0===o.y&&(G.fa.annDay!=null||!G.fa.closed)?G.fa:null; /* 그해 FA 일정은 실제 날짜로: 결산이 늦어 공시·개장이 밀릴 수 있다(검수 11-08) */
-  for(const [m,dd,l,k] of CAL_FIX)if(o.m===m&&o.d===dd&&!(F&&m===11&&(dd===2||dd===6)))out.push({k,t:l});
+  const F=G.fa&&Number.isFinite(G.fa.y0)&&(G.fa.annDay!=null||!G.fa.closed)?G.fa:null;
+  const close=F?faCloseDay(F):null, last=Number.isFinite(close)?close-1:null;
+  /* 공시·개장과 마지막 협상일은 결산이 밀리면 해를 넘길 수 있다. */
+  for(const [m,dd,l,k] of CAL_FIX){
+    if(o.m!==m||o.d!==dd)continue;
+    if(F&&F.y0===o.y&&m===11&&(dd===2||dd===6))continue;
+    if(F&&last!=null&&F.y0+1===o.y&&m===1&&dd===24)continue;
+    out.push({k,t:l});
+  }
   { const D=fallApplicationDates(o.y); for(const [day,t,k]of [[D.open,'가을 교육리그 신청 시작','me'],[D.warn,'가을 교육리그 신청 마감 사흘 전','dl'],[D.close,'가을 교육리그 신청 마감','dl']])if(d===day)out.push({k,t,fall:true}); }
-  if(F){ const ann=F.annDay??Math.max(dnum(o.y,11,2),G.day+1), op=F.open?F.openDay:Math.max(F.openDay,ann+1); if(d===ann)out.push({k:'lg',t:'FA 공시'}); if(d===op)out.push({k:'lg',t:'FA 협상 시작'}); }
+  if(F){ const ann=F.annDay??Math.max(dnum(F.y0,11,2),G.day+1), op=F.open?F.openDay:Math.max(F.openDay,ann+1); if(d===ann)out.push({k:'lg',t:'FA 공시'}); if(d===op)out.push({k:'lg',t:'FA 협상 시작'}); if(d===last)out.push({k:'dl',t:'FA 시장 사실상 마감'}); }
   for(const [m,dd,ck,l] of CAL_CER)for(const y of new Set([o.y,...Object.keys(G.awards||{}).map(Number)])){const A=G.awards?.[y],cd=A?.cd?.[ck]??A?.days?.[ck]??(G.cerNew&&G.cerNew.y===y&&G.cerNew.k===ck?G.cerNew.d:null);if(cd!=null?d===cd:y===o.y&&o.m===m&&o.d===dd)out.push({k:'lg',t:(y!==o.y?y+'시즌 ':'')+l(),cer:y+':'+ck});} /* 예정·실제 시상일은 다음 해 달력에서도 원래 시즌에 연결한다. */
   for(const [y,A] of Object.entries(G.awards||{}))for(const E of A.winter||[]){
     if(E.key!=='league'&&d===(E.done||E.day))out.push({k:'lg',t:(+y!==o.y?y+'시즌 ':'')+WINTER_AWARDS.find(x=>x[0]===E.key)[3](E)});
@@ -37,8 +44,23 @@ function calEvents(d){ const o=dobj(d); const out=[]; const c=G.cal;
   try{ for(const r of mreqOpen())if(r.until===d)out.push({k:'dl',t:`감독과 약속한 기한: ${MREQK[r.k]||'요청'}`}); }catch(e){}
   if(G.fac&&G.fac.build&&G.fac.build.done===d)out.push({k:'me',t:'훈련 시설 완공 예정'}); if(G.fac&&G.fac.bld)for(const k in G.fac.bld){ const b=G.fac.bld[k]; if(b&&b.done===d)out.push({k:'me',t:`${(FACI[k]||{}).l||'시설'} 완공 예정`}); } /* 시설별 공사(bld) */
   try{ const m=G.mgr[G.user]; const D=mgrDir(); for(const k of ['arm','rest']){ const x=D[k]; if(m&&x&&!x.ok&&x.mid===m.id&&x.day+30===d)out.push({k:'me',t:`감독 재논의 가능: ${k==='arm'?'투수 관리':'주전 휴식'}`}); } }catch(e){}
-  if(G.fa){ for(const id in (G.fa.pitch||{})){ const x=G.fa.pitch[id]; const p=G.players[id]; if(p&&x.until===d)out.push({k:'me',t:`우선 제안 기한: ${p.name}`}); }
-    for(const id in (G.fa.mk||{})){ const x=G.fa.mk[id]; const p=G.players[id]; if(!p||p.team!=null)continue; if(x.ll&&x.ll.until===d)out.push({k:'dl',t:`라스트 룩 기한: ${p.name}`}); else if(!x.done&&(G.fa.offers[id]||p.faFrom===G.user)){ const nx=faMkNextEv(+id,x); if(nx&&nx.d===d)out.push(nx.dl?{k:'dl',t:`FA 결정 기한: ${p.name}`}:{k:'me',t:`시장 보고: ${p.name}`}); } } } /* 결정 기한이 다음 보고보다 먼저면 기한을 보여 준다(겨울 리뷰 12-02) */
+  if(G.fa&&!G.fa.closed&&!G.unemp){
+    const M=G.fa;
+    for(const [id,x] of Object.entries(M.pitch||{})){
+      const p=G.players[id];
+      if(p&&p.team==null&&x?.until===d&&(x.tid==null||x.tid===G.user)&&(!Array.isArray(M.pool)||M.pool.includes(p.id))&&!M.neg?.[id]?.closed)
+        out.push({k:'me',t:`우선 제안 기한: ${p.name}`});
+    }
+    for(const [id,x] of Object.entries(M.mk||{})){
+      const p=G.players[id];
+      if(!x||!p||p.team!=null)continue;
+      if(x.ll?.until===d&&(x.ll.tid==null||x.ll.tid===G.user))out.push({k:'dl',t:`라스트 룩 기한: ${p.name}`});
+      else if(!x.done&&(M.offers?.[id]||p.faFrom===G.user)){
+        const nx=faMkNextEv(+id,x);
+        if(nx&&nx.d===d)out.push(nx.dl?{k:'dl',t:`FA 결정 기한: ${p.name}`}:{k:'me',t:`시장 보고: ${p.name}`});
+      }
+    }
+  } /* 결정 기한이 다음 보고보다 먼저면 기한을 보여 준다(겨울 리뷰 12-02) */
   /* 코치 구단 지원 연수: 원지원 구단의 실제 파견 기간과 귀국일을 표시한다. */
   { const S=G.sis||{},seen=new Set(); for(const T of [S.ct,...(S.ctq||[])]){ if(!T||T.tid!==G.user||seen.has(T.key||T.id+':'+T.to))continue; seen.add(T.key||T.id+':'+T.to); const n=T.name||'코치'; if(Number.isFinite(T.from)&&d===T.from)out.push({k:'me',t:`${n} 코치 연수 출발`}); if(d===T.to)out.push({k:'me',t:`${n} 코치 연수 복귀${T.done?'':' 예정'}`}); else if(Number.isFinite(T.from)&&d>T.from&&d<T.to)out.push({k:'me',span:true,t:`${n} 코치 연수 중`}); } }
   /* 우리 선수: 부상 복귀 예정, 전역 */
