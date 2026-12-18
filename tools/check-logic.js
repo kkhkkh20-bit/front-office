@@ -47770,6 +47770,34 @@ T('[12-18 테스트 일정] 같은 날 다른 직원의 개인 테스트는 각�
   G.scouts.push({...s,id:7219,name:'다른 담당'});ok(combineBook(t,q)==='','보조 직원 예약');
   G.day=a.due;combineFinish(G.day);ok(combineReport(p,t)&&combineReport(q,t)&&(G.spend.etc||0)===before+2*COMBINE_COST,'다른 직원 일정 취소');
 }));
+function stxRank1218(){ return eval(globalThis.__src1205k('src/ui/league/16i_stats_tables.js')+';({stxRanked,stxModel})'); }
+T('[12-18 기록 순위] 정렬 기준 열과 방향대로 위에서부터 순위가 붙고 값이 없으면 순위가 없다',()=>{
+  const C=stxRank1218();
+  const rows=[{id:1,name:'가',hr:3,era:2.5},{id:2,name:'나',hr:9,era:4.1},{id:3,name:'다',hr:5,era:null},{id:4,name:'라',hr:1,era:3.2}];
+  const down=C.stxRanked(rows,rows,'hr',-1);
+  ok(down.map(r=>r.id).join()==='2,3,1,4'&&down.map(r=>r.rank).join()==='1,2,3,4','홈런 내림차순 순위');
+  const up=C.stxRanked(rows,rows,'era',1);
+  ok(up.map(r=>r.id).join()==='1,4,2,3'&&up.map(r=>r.rank).join()==='1,2,3,'&&up[3].rank===null,'ERA 오름차순 순위와 빈 값');
+  const flip=C.stxRanked(rows,rows,'hr',1);
+  ok(flip.map(r=>r.rank).join()==='1,2,3,4'&&flip[0].id===4,'방향을 바꾸면 순위를 다시 매김');
+});
+T('[12-18 기록 순위] 같은 값은 같은 순위이고 다음 순위는 건너뛴다',()=>{
+  const C=stxRank1218();
+  const rows=[{id:1,name:'가',hr:7,ops:.1+.2},{id:2,name:'나',hr:5,ops:.3},{id:3,name:'다',hr:7,ops:.9},{id:4,name:'라',hr:9,ops:.2}];
+  ok(C.stxRanked(rows,rows,'hr',-1).map(r=>r.id+':'+r.rank).join()==='4:1,1:2,3:2,2:4','홈런 동률 1,2,2,4');
+  ok(C.stxRanked(rows,rows,'ops',-1).map(r=>r.rank).join()==='1,2,2,4','소수 계산 오차가 있어도 같은 값은 동률');
+});
+T('[12-18 기록 순위] 구단 필터를 걸어도 리그 전체 순위가 유지되고 우리 팀 행이 표시된다',()=>{
+  fresh();
+  const C=stxRank1218(), y=G.year+5, lvl='1군', u=G.user, o=(G.user+1)%G.teams.length;
+  const bat=(t,pa,h,hr)=>({y,t,lvl,g:10,pa,ab:pa,h,hr,r:5,bb:0});
+  const P=[[1,o,8],[2,u,12],[3,o,4],[4,u,8],[5,u,2]].map(([id,t,hr])=>({id:900000+id,name:'선수'+id,isP:false,team:t,hist:[bat(t,100,30,hr)]}));
+  const league=C.stxModel(P,y,lvl,'bat','pit',null,false,null).rows, mine=C.stxModel(P,y,lvl,'bat','pit',u,false,null).rows;
+  ok(league.length===5&&mine.length===3,'리그 5명, 구단 3명');
+  const r=C.stxRanked(mine,league,'hr',-1);
+  ok(r.map(x=>(x.id-900000)+':'+x.rank).join()==='2:1,4:2,5:5','구단 안 순위가 아니라 리그 순위');
+  ok(r.every(x=>x.me)&&league.filter(x=>x.me).length===3,'우리 팀 행 표시');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
