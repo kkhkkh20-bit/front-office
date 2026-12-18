@@ -39,6 +39,7 @@ function rslView(S){
       ${report.league?`<p>리그명 → ${esc(report.league)}</p>`:''}
       ${report.clubs.length?`<details open><summary>바뀌는 구단 ${report.clubs.length}곳</summary>${rseErrors(report.clubs)}</details>`:''}
       ${report.matched.length?`<details><summary>적용 대상 목록</summary>${rseErrors(report.matched)}</details>`:''}
+      ${report.warn?.length?`<details open><summary>구단 폴더 없이 이름으로 연결한 사진 ${report.warn.length}장</summary>${rseErrors(report.warn)}</details>`:''}
       ${report.keep?`<p class="small">이미 있는 그림 ${report.keep}장 유지</p>`:''}
       ${report.skip.length?`<details><summary>건너뛴 항목 ${report.skip.length}건</summary>${rseErrors(report.skip)}</details>`:''}
       ${p.errors.length?`<div class="bad">${rseErrors(p.errors)}</div>`:''}
@@ -71,7 +72,7 @@ async function rslRead(S,file,id='',parsed=null){
     if(!file){ s.msg=''; return; }
     const data=await rsReadFile(file,parsed);
     if(!current())return;
-    if(!data.patch&&!data.photos&&!['선수','스태프','구단','로스터'].some(k=>data.sheets?.[k]?.length))throw Error('선수·스태프·구단 정보가 없는 파일입니다.');
+    if(!rsLiveHasData(data))throw Error('가져올 수 있는 선수·스태프·구단·기록 정보가 없는 파일입니다.');
     s.name=data.sheets&&rsSettings(data.sheets).title||data.patch?.manifest.title||file.name;
     s.data=data; rslPreview(S);
   }catch(e){ if(current()){ s.bad=true; s.msg=e.message||'파일을 열지 못했습니다.'; } }

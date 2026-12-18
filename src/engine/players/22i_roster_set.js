@@ -40,7 +40,7 @@ function rsSettings(sheets){
   out.make=RS_MAKE[kv.get(RS_KEYS.make)]||'';
   const y=kv.get(RS_KEYS.y);
   if(y){
-    if(/^\d{4}$/.test(y)&&+y>=RS_YMIN&&+y<=RS_YMAX)out.y=+y;
+    if(/^\d{4}$/.test(y)&&+y>=RS_YMIN&&+y<=RS_YMAX){ out.y=+y; out.yGiven=true; } /* yGiven: the season is written, not the default (owner QC 12-18) */
     else out.errors.push(`시즌은 ${RS_YMIN}~${RS_YMAX} 사이로 넣어 주세요. ${RS_Y0}시즌으로 시작합니다.`);
   }
   return {...out,kv};
@@ -1177,7 +1177,7 @@ function rosterSetWorkbook(title,author,year,opt){
         [RS_SHEET,RS_KEYS.base,'이 목록을 만든 기본 리그 표시입니다. 지우거나 고치지 마세요. 게임 버전이 바뀌면 id 대신 행 내용으로 선수단을 바꿉니다.']]:[]),
       [RS_SHEET,'리그명·리그 로고','리그명은 24자까지입니다. 로고 칸에는 함께 묶을 그림 파일 이름을 적습니다.'],
       ['구단','표시 연고지·홈 유니폼·원정 유니폼','표시 연고지는 14자까지로 구단 시장과 지역은 유지합니다. 유니폼 색은 #RRGGBB로 적습니다.'],
-      ['구단','모자 글자','모자에 수놓을 영문·숫자 1~2자입니다(예: DC). 비우면 자동 글자를 씁니다.'],
+      ['구단','모자 글자','모자에 수놓을 영문·숫자 1~2자입니다(예: DC). 비우면 자동 글자를 씁니다. 진행 중인 게임에 가져올 때 빈칸은 지금 글자를 유지하고, 자동으로 되돌리려면 ‘자동’이라고 적습니다.'],
       ...(studio?[['선수',RS_PICTURE_KEY,'예를 들어 735001.jpg를 쓰면 735001 또는 735001.jpg를 적고 편집 화면에서 사진 한꺼번에를 누르세요.']]:[]),
       ...rsStaffGuide(),
       [RS_SHEET,'이름·제작자','로스터 모드 화면에 보이는 이름입니다.'],

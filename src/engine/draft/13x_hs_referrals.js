@@ -214,22 +214,36 @@ function hsrObserve(s,tid,sc,d,via,id,box){
     hsrNote(s,r,'스카우트 면담 요청',body+' 선수와 보호자가 동의했습니다. '+dmd(r.due)+'까지 운영실 › 선수 추천에서 방과 후 면담 일정을 정하세요.',true);
   }
 }
-function hsrBusy(r,d){
-  if(combineBusy(r.tid,r.ob.sid,d))return true;
-  for(const school of Object.values(G.schools)){
+/* QC 12-18 #2: one check for an amateur scout's day, used both ways: a personal test (70_combine) and a confirmed referral
+   interview never share a scout's day. Returns the reason, or ''. skip: the interview being checked. */
+function amScoutBusy(tid,sid,d,skip){
+  if(combineBusy(tid,sid,d))return 'test';
+  for(const school of Object.values(G.schools||{})){
     if(!school.hso?.refs)continue;
-    if(school.hso.refs.some(x=>x!==r&&x.tid===r.tid&&x.at===d&&x.ob?.sid===r.ob.sid&&['book','met'].includes(x.state)))return true;
+    if(school.hso.refs.some(x=>x!==skip&&x.tid===tid&&x.at===d&&hsrSame(x.ob?.sid,sid)&&['book','met'].includes(x.state)))return 'ref';
   }
-  return false;
+  return '';
+}
+function hsrBusy(r,d){ return !!amScoutBusy(r.tid,r.ob.sid,d,r); }
+/* QC 12-18 #4: the school's own schedule without this interview (hsoSchedule counts booked interviews as occupied days) */
+function hsrSched(s,r){ const st=r.state; r.state='_chk'; try{ return hsoSchedule([s.n]); }finally{ r.state=st; } }
+/* why day d does not work for this interview, or '' */
+function hsrDayWhy(s,r,d,schedule){
+  const dt=dobj(d);
+  if(dt.w===0||dt.w===6)return '주말';
+  if(hsoExam(dt))return '시험 기간';
+  if((schedule||hsrSched(s,r)).occupied.has(d))return '학교';
+  if(G.amL?.lgD?.includes(d))return '주말리그 경기';
+  if(hsqOffDay(d))return '학교 휴무';
+  if(hsrBusy(r,d))return '스카우트의 다른';
+  return '';
 }
 function hsrSlot(s,r){
   if(!r?.consent||!r.ob||r.state!=='ask'||G.day>r.due)return null;
   const schedule=hsoSchedule([s.n]);
   // A June request must be bookable for the first school day after exams.
   for(let d=G.day+1;d<=Math.min(G.day+35,dnum(G.year,8,31));d++){
-    const dt=dobj(d);
-    if(dt.w===0||dt.w===6||hsoExam(dt)||schedule.occupied.has(d)||G.amL?.lgD?.includes(d)||hsqOffDay(d))continue;
-    if(!hsrBusy(r,d))return d;
+    if(!hsrDayWhy(s,r,d,schedule))return d;
   }
   return null;
 }
@@ -268,8 +282,21 @@ function hsrTalk(r){
 }
 function hsrInterview(s,r){
   const x=hsrMember(s,r), sc=clubAmScouts(r.tid).find(v=>hsrSame(v.id,r.ob.sid)&&v.name===r.ob.n);
-  if(r.at!==G.day||!sc||!r.consent||!hsrClear(x)||hsoExam(dobj(G.day))||hsrBusy(r,G.day)||hsqOffDay(G.day)||G.amL?.lgD?.includes(G.day)){
+  if(r.at!==G.day||!sc||!r.consent||!hsrClear(x)){
     hsrClose(s,r,'seen','선수와 스카우트의 일정을 맞추지 못해 면담을 취소했습니다. 관찰 기록은 남습니다.');
+    return;
+  }
+  /* QC 12-18 #4: the day is checked again against the school schedule (a game or event added after booking): postpone, else cancel */
+  const why=hsrDayWhy(s,r,G.day);
+  if(why){
+    const schedule=hsrSched(s,r);
+    let nd=null;
+    for(let d=G.day+1;d<=Math.min(G.day+14,dnum(G.year,8,31));d++)if(!hsrDayWhy(s,r,d,schedule)){ nd=d; break; }
+    if(nd){
+      r.at=nd;
+      hsrNote(s,r,'면담 연기',dmd(G.day)+' 면담이 '+why+' 일정과 겹쳐 '+dmd(nd)+' 방과 후로 미뤘습니다.',true);
+    }
+    else hsrClose(s,r,'seen',dmd(G.day)+' 면담이 '+why+' 일정과 겹치고, 2주 안(8월 말까지)에 다시 잡을 날이 없어 취소했습니다. 관찰 기록은 남습니다.');
     return;
   }
   r.state='met'; r.start=G.day+1; r.until=Math.min(G.day+28,dnum(G.year,8,31));

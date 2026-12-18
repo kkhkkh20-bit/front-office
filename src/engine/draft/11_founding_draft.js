@@ -299,6 +299,8 @@ function advanceDraft(stopAtUser){
 function draftRestSet(mode,min){ const d=G.draft; const r=mode?{mode,min:min||3,tid:G.user}:null; if(!d||d.done){ G.drestPre=r&&Object.assign({y:G.year},r); return; } d.rest=r; delete d.ruleMsg; }
 function draftRestPre(){ const P=G.drestPre; return P&&P.y===G.year&&P.tid===G.user&&!G.unemp?P:null; }
 /* 일괄 처리는 설정한 구단에만: 이직하면 새 구단 지명에 쓰지 않는다(검수 11-09d) */
+/* Delegated pick with the roster at the limit (QC 12-18): board and cond picks take nobody (draftRestPick stops and asks); auto picks anyway (userAutoPick), pass skips anyway. The odds sim (65_draft_odds) reads the same rule */
+function draftRestFullSkip(R0,proj){ return !!R0&&R0.mode!=='auto'&&R0.mode!=='pass'&&proj>=ROSTER_MAX; }
 function draftRestOf(){ const d=G.draft; return d&&!d.done&&d.rest&&d.rest.tid===G.user&&!G.unemp?d.rest:null; }
 function draftCondSummary(min){ const d=G.draft, ids=d&&!d.done?d.cls:G.draftClass||[]; let total=0,fit=0,unknown=0;for(const id of ids){const p=G.players[id];if(!p?.prospect)continue;total++;const T=potTierP(scoutReport(p),p);if(!T)unknown++;else if(T.n>=min)fit++;}return {total,fit,unknown,full:rosterProj(G.user)>=ROSTER_MAX}; }
 /* 우리 보드 맡기기(사용자 11-17 드래프트 전 전략): 남은 후보 중 우리 보드(관심 목록 순서) 맨 위. AI 구단도 자기 평가 순서로 고르니 같은 방식이다 */
@@ -314,15 +316,15 @@ function draftRestPick(){ const d=G.draft; const R0=draftRestOf(); const pk=R0&&
   if(pk.terr){ const full=rosterProj(G.user)>=ROSTER_MAX, off=R0.mode==='pass'||full; let id=off?null:(R0.mode==='board'?draftBoardTop():null); /* parity: without a board name the delegated pick uses the AI decision (aiTerrPick: best home prospect only if inside the club's top picks, else skip) instead of 'best home prospect, no bar' */ if(id==null&&!off){ const ids=d.cls.filter(c=>G.players[c]&&G.players[c].prospect&&G.players[c].team==null); const a=ids.length?aiTerrPick(G.user,ids):-1; id=a>0?a:null; } if(id&&doPick(id)){ pk.rule=true; return {pk,pid:id,me:true}; } pk.passReason=R0.mode==='pass'?'직접 설정: 남은 지명 건너뛰기':full?`정식 로스터 한도 ${ROSTER_MAX}명`:'1차 지명: 마땅한 연고 권역 후보 없음'; passCurrent(); return {pk,pass:true}; } /* 1차 지명(10b_terr_pick): 맡긴 지명은 연고 후보 중 보드·추천 1위 */
   if(draftColMust(G.user)){ const av=new Set(d.cls.filter(id=>G.players[id]&&G.players[id].prospect&&G.players[id].team==null&&draftIsCol(G.players[id]))); const id=(R0.mode==='board'?draftBoardOrder().find(x=>av.has(x)):null)??userAutoPick(null); /* 대졸 의무: 건너뛰기·기준·로스터 한도와 상관없이 마지막 지명은 대졸(보드 순서 → 스카우트 추천) */
     pk.rule=true; pk.col=true; if(id&&doPick(id)){ const p=G.players[id]; d.ruleMsg=`KBO 대졸 의무 지명(구단마다 1명 이상): 마지막 지명으로 대졸 ${p?p.name:''}을(를) 지명했습니다.`; return {pk,pid:id,me:true}; } delete pk.rule; delete pk.col; }
-  if(R0.mode==='board'){ const id=rosterProj(G.user)<ROSTER_MAX?draftBoardTop():null; if(id){ pk.rule=true; pk.board=true; doPick(id); return {pk,pid:id,me:true}; }
-    if(rosterProj(G.user)>=ROSTER_MAX){ d.rest=null; d.ruleMsg=`다음 개막 기준 정식 로스터가 ${rosterProj(G.user)}/${ROSTER_MAX}명으로 꽉 차서 맡긴 지명을 멈췄습니다. 방출하거나 육성선수로 돌려 자리를 만든 뒤 지명하거나, 이번 지명을 건너뛰세요(선수단 > 정리).`; return null; } /* cafe 11-28 디송: stop and ask instead of silently skipping every pick */
+  if(R0.mode==='board'){ const id=!draftRestFullSkip(R0,rosterProj(G.user))?draftBoardTop():null; if(id){ pk.rule=true; pk.board=true; doPick(id); return {pk,pid:id,me:true}; }
+    if(draftRestFullSkip(R0,rosterProj(G.user))){ d.rest=null; d.ruleMsg=`다음 개막 기준 정식 로스터가 ${rosterProj(G.user)}/${ROSTER_MAX}명으로 꽉 차서 맡긴 지명을 멈췄습니다. 방출하거나 육성선수로 돌려 자리를 만든 뒤 지명하거나, 이번 지명을 건너뛰세요(선수단 > 정리).`; return null; } /* cafe 11-28 디송: stop and ask instead of silently skipping every pick */
     R0.mode='cond'; R0.min=R0.min||3; R0.after=1; d.ruleMsg='우리 보드 후보가 모두 지명되어, 이후는 스카우트 추천 ★2(1군 백업) 이상으로 이어 갑니다.'; } /* 보드가 비면 스카우트 추천 기준으로 이어 간다 */
   const S=R0.mode==='cond'?draftCondSummary(R0.min):null;
   /* 아마추어 스카우트가 한 명도 없으면 잠재력을 알 길이 없다: 멈추지 않고 스카우트·언론 순위로 지명한다(플레이 테스트 11-13: 자동 지명이 아무 반응이 없었다) */
   if(S&&!S.full&&!S.fit&&S.unknown&&!(G.scouts||[]).some(s=>(s.role||'am')==='am')&&rosterProj(G.user)<ROSTER_MAX){ const id=userAutoPick(null); if(id){ d.ruleMsg='아마추어 스카우트가 없어 후보 잠재력을 알 수 없습니다. 스카우트·언론 순위로 지명했습니다.'; pk.rule=true; doPick(id); return {pk,pid:id,me:true}; } }
   if(S&&!S.full&&!S.fit&&S.unknown){d.ruleMsg=`기준에 맞는 후보가 없고 잠재력 미확인 후보가 ${S.unknown}명 남아 자동 지명을 멈췄습니다. 잠재력을 모른다고 기준 미달로 보지는 않습니다. 스카우트를 보내 관찰하거나 직접 지명하세요.`;d.rest=null;return null;}
-  if(R0.mode==='cond'&&rosterProj(G.user)>=ROSTER_MAX){ d.rest=null; d.ruleMsg=`다음 개막 기준 정식 로스터가 ${rosterProj(G.user)}/${ROSTER_MAX}명으로 꽉 차서 맡긴 지명을 멈췄습니다. 방출하거나 육성선수로 돌려 자리를 만든 뒤 지명하거나, 이번 지명을 건너뛰세요(선수단 > 정리).`; return null; } /* cafe 11-28 디송: stop and ask instead of silently skipping every pick */
-  const cond=R0.mode==='cond'; const fit=p=>{ const T=potTierP(scoutReport(p),p); return !!T&&T.n>=R0.min; }; const id=cond&&rosterProj(G.user)<ROSTER_MAX?userAutoPick(fit):null; const ok=!!id; /* 기준을 채운 후보 중 추천 1위(종합 1위가 미달이어도 2위 이하에서 찾는다) */
+  if(R0.mode==='cond'&&draftRestFullSkip(R0,rosterProj(G.user))){ d.rest=null; d.ruleMsg=`다음 개막 기준 정식 로스터가 ${rosterProj(G.user)}/${ROSTER_MAX}명으로 꽉 차서 맡긴 지명을 멈췄습니다. 방출하거나 육성선수로 돌려 자리를 만든 뒤 지명하거나, 이번 지명을 건너뛰세요(선수단 > 정리).`; return null; } /* cafe 11-28 디송: stop and ask instead of silently skipping every pick */
+  const cond=R0.mode==='cond'; const fit=p=>{ const T=potTierP(scoutReport(p),p); return !!T&&T.n>=R0.min; }; const id=cond&&!draftRestFullSkip(R0,rosterProj(G.user))?userAutoPick(fit):null; const ok=!!id; /* 기준을 채운 후보 중 추천 1위(종합 1위가 미달이어도 2위 이하에서 찾는다) */
   if(ok){ pk.rule=true; doPick(id); return {pk,pid:id,me:true}; }
   pk.passReason=!cond?'직접 설정: 남은 지명 건너뛰기':S.full?`정식 로스터 한도 ${ROSTER_MAX}명`:'잠재력 추정 기준을 충족한 후보 없음';
   passCurrent(); return {pk,pass:true}; }
