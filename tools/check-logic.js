@@ -46526,6 +46526,81 @@ T('[12-18 복귀 검수] 날짜가 없는 이전 복귀 대기도 기한이 만�
     ok(!G.sd2bq&&p.team===B&&row.ob==='stay','기한이 매일 밀림');
   }finally{undo();}
 });
+function cu1218(plan,mult){ fresh(); const t=G.teams.find(x=>x.id!==G.user&&!x.indie); if(plan)t.plan={k:plan}; const S=facSt(t.id); S.bld={}; t.cash=Math.round(RES_CAP*ecoIdx(G.year))*(mult??4); _tcC={k:null,m:{}}; return {t,S}; }
+T('[12-18 AI 현금 활용] 회수 예정이 큰 AI 구단은 결산 전 시설 공사로 쓴다 · 사용자와 같은 공사비·착공 조건',()=>{
+  const {t,S}=cu1218('build'); const it0={...S.it}, open=FACKA.filter(k=>!facCanStart(t.id,k)), c0=t.cash, sw0=aiCashOutlook(t).sweep;
+  ok(sw0>0,'준비: 회수 예정 '+sw0);
+  const L=aiCashUse(t,2); ok(L&&L.amt>0&&L.fac.length>=1,'시설에 쓰지 않음 '+JSON.stringify(L));
+  for(const f of L.fac){ ok(open.includes(f.k),'착공 조건에 막힌 시설 '+f.k); ok(S.bld[f.k]&&S.bld[f.k].c===FACI[f.k].c[(it0[f.k]||0)+1]&&f.c===S.bld[f.k].c,'사용자 공사비 표와 다름 '+f.k+' '+f.c); }
+  ok(t.cash===c0-L.amt,'쓴 돈과 현금 차이 '+(c0-t.cash)+'/'+L.amt);
+  ok(Object.keys(S.bld).length<=2,'공사 3곳 이상');
+  ok(aiCashOutlook(t).sweep<sw0,'회수 예정이 줄지 않음 '+sw0+' -> '+aiCashOutlook(t).sweep);
+  ok(L.amt<=L.goal,'목표보다 많이 씀 '+L.amt+'/'+L.goal);
+});
+T('[12-18 AI 현금 활용] 회수 예정이 없으면 쓰지 않는다',()=>{
+  const {t,S}=cu1218('build',.3); const c0=t.cash, n0=Object.keys(S.bld).length;
+  ok(aiCashOutlook(t).sweep===0,'준비: 회수 예정 없음 '+aiCashOutlook(t).sweep);
+  ok(aiCashUse(t,1)===null&&aiCashUse(t,2)===null,'회수 예정이 없는데 지출 판단');
+  ok(t.cash===c0&&Object.keys(S.bld).length===n0,'현금·공사 변화');
+});
+T('[12-18 AI 현금 활용] 공사 한도(동시 2곳)에 걸리면 시설에 쓰지 않는다(AI 전용 지름길 없음)',()=>{
+  const {t,S}=cu1218('build'); delete S.age; const ks=FACKA.filter(k=>!facCanStart(t.id,k)).slice(0,2); for(const k of ks)S.bld[k]={lv:(S.it[k]||0)+1,c:1,done:G.day+300};
+  const it0=JSON.stringify(S.it), c0=t.cash; const L=aiCashUse(t,2);
+  ok(ks.length===2&&L&&L.amt===0&&L.fac.length===0,'공사 2곳인데 착공 '+JSON.stringify(L));
+  ok(t.cash===c0&&JSON.stringify(S.it)===it0&&Object.keys(S.bld).length===2,'비용 없이 시설 변화 또는 현금 변화');
+});
+T('[12-18 AI 현금 활용] 공사 자리가 없으면 오래된 시설을 사용자와 같은 보수 공사(같은 보수비)로 고친다 · 연식 기록이 없으면 만들지 않는다',()=>{
+  const {t,S}=cu1218('build'); const ks=FACKA.filter(k=>!facCanStart(t.id,k)).slice(0,2); for(const k of ks)S.bld[k]={lv:(S.it[k]||0)+1,c:1,done:G.day+300};
+  const kx=FACK.find(k=>!S.bld[k]); S.it[kx]=Math.max(2,S.it[kx]||0); const old=FACK.filter(k=>(S.it[k]||0)>=2&&!S.bld[k]); ok(old.length>=1,'준비: 2단계 이상 시설');
+  S.age={}; for(const k of FACK)S.age[k]={lv:S.it[k]||0,y:G.year-1}; const k0=old[0]; S.age[k0]={lv:S.it[k0],y:G.year-8};
+  const cost=facRefurbCost(k0,t.id), c0=t.cash, it0=JSON.stringify(S.it); const L=aiCashUse(t,2);
+  const r=L&&L.fac.find(f=>f.ref); ok(r&&r.k===k0&&r.c===cost&&t.cash===c0-cost&&L.amt===cost,'보수 공사 '+JSON.stringify(L)+' cost '+cost);
+  ok(S.age[k0].y===G.year&&JSON.stringify(S.it)===it0,'연식·단계 '+JSON.stringify(S.age[k0]));
+  ok(L.fac.filter(f=>f.ref).length===1,'최근 고친 시설까지 보수');
+  const {t:t2,S:S2}=cu1218('build'); for(const k of ks)S2.bld[k]={lv:(S2.it[k]||0)+1,c:1,done:G.day+300}; delete S2.age; const r0=__rngCalls(); aiCashUse(t2,2); ok(!S2.age&&__rngCalls()===r0,'연식 기록을 새로 만듦');
+});
+T('[12-18 AI 현금 활용] 포스팅 수입 보호분(다음 시즌 절반)은 회수 예정에서 빼고 판단한다',()=>{
+  const {t}=cu1218('build'); const lim0=aiCashOutlook(t).lim; t.cash=lim0+300; delete t.postIn; const s0=aiCashOutlook(t).sweep;
+  t.postF={y:sponSeason()-1,amt:8000}; const O=aiCashOutlook(t); ok(O.lim===lim0+4000&&O.sweep<s0,'보호분 '+lim0+' -> '+O.lim+' sweep '+s0+' -> '+O.sweep);
+  t.cash=lim0+4000; ok(aiCashOutlook(t).sweep<AI_CU.min&&aiCashUse(t,2)===null,'보호분 안의 포스팅 수입을 회수 예정으로 봄');
+  t.cash=lim0+4000+Math.round(RES_CAP*ecoIdx(G.year))*2; const O2=aiCashOutlook(t), L=aiCashUse(t,2); ok(O2.lim===lim0+4000&&L&&L.amt>0&&L.ex===O2.ex,'보호분 위 현금 사용 '+JSON.stringify(L&&{ex:L.ex,amt:L.amt,lim:O2.lim}));
+  delete t.postF;
+});
+T('[12-18 AI 현금 활용] 구단 성향: 긴축·짠돌이 구단은 일부를 회수당하고, 유망주 수집·우승 도전 구단은 더 쓴다',()=>{
+  const {t}=cu1218(); const sh=k=>{ t.plan={k}; return aiCashShare(t); };
+  const tight=sh('tight'), build=sh('build'), win=sh('win'), next=sh('next');
+  ok(tight<next&&next<build&&tight<win,'성향별 비율 '+[tight,next,win,build]);
+  ok(tight<=.5,'긴축 구단이 회수 예정 대부분을 씀 '+tight);
+  t.plan={k:'tight'}; const L=aiCashUse(t,2); t.plan={k:'build'}; ok(L&&L.goal<L.ex*.5,'긴축 구단 목표 '+(L&&L.goal)+'/'+(L&&L.ex));
+});
+T('[12-18 AI 현금 활용] 결산 약 60일·30일 전에 한 번씩 판단한다',()=>{
+  const {t}=cu1218('build'); const calls=[], orig=aiCashUse; const end=finYearEnd(), E=G.ceco=G.ceco||{}; delete E.cuY; delete E.cuS;
+  aiCashUse=(x,st)=>{ calls.push([x.id,st,G.day]); return null; };
+  try{ for(const d of [end-61,end-60,end-45,end-30,end-29]){ G.day=d; clubEconDaily(); } }finally{ aiCashUse=orig; }
+  const st=calls.filter(c=>c[0]===t.id);
+  ok(st.length===2&&st[0][1]===1&&st[0][2]===end-60&&st[1][1]===2&&st[1][2]===end-30,'판단 시점 '+JSON.stringify(st));
+});
+T('[12-18 AI 현금 활용] 개막 전 마케팅 예산: 사용자와 같은 범위(5억~60억, 1억 단위), 회수 예정이 없으면 기본값',()=>{
+  const {t}=cu1218('star',6); const P=period; const M0=G.mktT;
+  try{ period=()=>'pre'; G.mktT={}; const v=aiMktPlan(t); ok(v>2000&&v<=6000&&v>=500&&v%100===0&&G.mktT[t.id].v===v&&G.mktT[t.id].fy===sponSeason(),'마케팅 '+v);
+    t.cash=Math.round(RES_CAP*ecoIdx(G.year))*40; G.mktT={}; delete t.mktW; ok(aiMktPlan(t)===6000,'상한 초과');
+    t.cash=1000; G.mktT={}; delete t.mktW; ok(aiMktPlan(t)===2000&&!G.mktT[t.id],'회수 예정이 없는데 마케팅 변경');
+    period=()=>'season'; G.mktT={}; t.cash=Math.round(RES_CAP*ecoIdx(G.year))*6; ok(aiMktPlan(t)===null&&!G.mktT[t.id],'개막 뒤 마케팅 변경');
+  }finally{ period=P; G.mktT=M0; }
+});
+T('[12-18 AI 현금 활용] 세계 생성 중에는 꺼지고 사용자 구단은 판단하지 않는다',()=>{
+  const {t}=cu1218('build'); const W0=WORLD_BUILD, c0=t.cash;
+  try{ WORLD_BUILD=1; ok(aiCashUse(t,2)===null&&aiCashOutlook(t).sweep===0&&aiSweepPress(t)===0&&aiMktPlan(t)===null,'세계 생성 중 동작'); }finally{ WORLD_BUILD=W0; }
+  ok(t.cash===c0,'세계 생성 중 현금 변화');
+  const u=team(G.user); u.cash=t.cash; ok(aiCashUse(u,2)===null&&aiCashOutlook(u).sweep===0&&aiSweepPress(u)===0,'사용자 구단 대신 판단');
+});
+T('[12-18 AI 현금 활용] 본게임 난수 R() 호출 수는 그대로 · 캡 여유가 있으면 트레이드 현금 가중치가 내려간다',()=>{
+  const {t}=cu1218('win'); t.cash=1000; _tcC={k:null,m:{}}; const m0=teamCtx(t).money;
+  t.cash=Math.round(RES_CAP*ecoIdx(G.year))*4; _tcC={k:null,m:{}}; const r0=__rngCalls(), s0=__rngState();
+  const m1=capInfo(t.id).over>0?m0:teamCtx(t).money; aiCashUse(t,1); aiCashUse(t,2); const P=period; try{ period=()=>'pre'; aiMktPlan(t); }finally{ period=P; }
+  ok(__rngCalls()===r0&&__rngState()===s0,'본게임 난수 사용 '+(__rngCalls()-r0));
+  ok(capInfo(t.id).over>0||(m1<m0&&m1>=m0*.8-1e-9),'현금 가중치 '+m0+' -> '+m1);
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;

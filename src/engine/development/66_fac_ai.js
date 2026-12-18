@@ -98,7 +98,7 @@ function aiFacPlan(t,S,summer,o){ o=o||{}; const nb=Object.keys(S.bld).length; i
   if(wl)maps.push({rehab:1.6,weight:1.6,lab:1.3,pen:1.3}); /* what helps the 1st team now */
   if(tr==='data')maps.push({lab:1.6,ana:2,hq:2}); else if(tr==='prospect')maps.push({fut:1.4,dorm:1.4}); else if(tr==='gambler')maps.push({rehab:1.3,weight:1.2});
   const base=o.reserve??(aiWB()?(pl==='build'?1500:rich?2000:2500):(pl==='build'?1000:rich?1500:2000)); /* owner 11-24: parent-company backing (aiOwnerBail) lets AI keep a smaller reserve */
-  const reserve=WORLD_BUILD?base:Math.max(base,aiDevReserve(t)+(o.development?0:aiDevHold(t)));
+  const reserve=WORLD_BUILD?base:Math.max(base,aiDevReserve(t)+(o.development||o.noHold?0:aiDevHold(t))); /* noHold (12-18 aiCashUse): cash the parent company would sweep is not kept back for the development earmark */
   const C=(aiWB()?FACK:FACKA).filter(k=>(!o.keys||o.keys.includes(k))&&!facCanStart(t.id,k)) /* 지원 시설(데이터 장비·라커룸·실내 불펜)은 세계 생성 뒤부터 고른다(시작 세계 그대로) */.map(k=>{ const lv=S.it[k]||0, c=FACI[k].c[lv+1]; let w=((S.pf&&S.pf[k])||1)*(1+(2-lv)*.25); for(const M of maps)w*=M[k]||1;
       if(tight&&c>1500)w=0; if(o.strict&&c>o.budget)w=0; if(o.budget!=null&&c>o.budget*1.6)w*=.15; return {k,lv,c,w}; }).filter(x=>x.w>0);
   if(!C.length)return null;
