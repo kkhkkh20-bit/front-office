@@ -60,7 +60,7 @@ function rainGames(day,resume=false){ const c=G.cal; if(!c||!c.sched)return []; 
   if(resume)for(const x of rows)x.doubleheader=(admitted[x.h+':'+x.a]||0)>=2;
   return rows;
 }
-function rainVenue(h,d){ const t=team(h)||{}, S=t.stad||{}; for(const x of S.names||[])if(d<x.until)return x.n; if(!(S.names&&S.names.length)&&S.name&&S.built&&dobj(d).y<S.built)return STAD_NM[h]||t.city+' 야구장'; return S.name||STAD_NM[h]||t.city+' 야구장'; }
+function rainVenue(h,d){ if(!WORLD_BUILD)return stadVenueKey(h,d); const t=team(h)||{}, S=t.stad||{}; for(const x of S.names||[])if(d<x.until)return x.n; if(!(S.names&&S.names.length)&&S.name&&S.built&&dobj(d).y<S.built)return STAD_NM[h]||t.city+' 야구장'; return S.name||STAD_NM[h]||t.city+' 야구장'; }
 const rainHas=(t,d)=>rainGames(d).some(x=>x.h===t||x.a===t);
 const rainPairN=(h,a,d)=>rainGames(d).filter(x=>!x.overflow&&x.h===h&&x.a===a).length;
 const rainDhOn=(t,d)=>rainGames(d).filter(x=>!x.overflow&&(x.h===t||x.a===t)).length>=2;
