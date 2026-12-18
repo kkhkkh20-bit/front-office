@@ -28,21 +28,32 @@ function aiRosterGuard(tid,board){
   }
   return keep;
 }
-function trimRoster(tid,max){
+/* 12-18 (cafe: a signed free agent was cut by the weekly trim the same week): a player who just joined the club (signing, trade, claim: mvLog sets mvD)
+   or was just registered from the dev roster (ysUnset sets regD) is protected until the later of 30 days and the end of the regular season he joined for.
+   Same rule for every club, no RNG, off in world build. Margin trims (soft) never cut him; a trim to the real limit cuts him only after every other candidate. */
+const NEW_ARR_D=30;
+function newArrival(p){ if(WORLD_BUILD>0||!p||!G.cal)return false; const d=Math.max(p.mvD??-1e9,p.regD??-1e9); if(d<0)return false;
+  return G.day-d<NEW_ARR_D||(d>=G.cal.open-150&&G.day<=G.cal.end); }
+function trimRoster(tid,max,soft){
   let ps=playersOf(tid).filter(p=>!p.foreign&&!p.ys&&!legHold(p)); /* club legends (29f) are never cut: they count toward the limit but are not candidates */ const out=[]; max=(max||ROSTER_MAX)-(rosterN(tid)-ps.length); /* 정원은 rosterN과 같은 기준(국가대표 차출 포함, 부상 대체를 둔 재활 외국인 제외, 검수 11-09zx) */ const ysCap=tid===ME()?YS_MAX:AI_YS_MAX;
   const guard=ps.length>max?aiRosterGuard(tid):null;
   const keep=p=>relKeep(p)+(guard?.has(p.id)?20:0)+(team(tid).mode==='contend'?(p.age>=26?1:0):(p.age<=24?1:0));
   const F=emgFloor(tid); /* sched-pitch 12-14: never cut a club below the healthy pitcher/position-player floor the league rescue tops it up to (07e); it would cut the emergency signings again the next day */
-  while(ps.length>max){ ps.sort((a,b)=>keep(a)-keep(b)); const i=ps.findIndex(q=>!F.held(q)); if(i<0)break; const p=ps.splice(i,1)[0]; out.push(p); F.drop(p); if(p.age<=24&&ysOk(p)&&p.pot-ovr(p)>=8&&ysN(tid)<ysCap){ ysSet(p); } /* 사용자와 같은 전환 조건(다음 시즌 계약 선수 제외, 검수 11-07) */ else { const c=relCost(p).tot; if(c>0)ledger(tid,'rel',c); /* 다른 방출과 같은 기준(ME): 야인 기간 전 구단 정리분이 우리 장부(G.spend)로 새지 않게(AI 규칙 동등 11-19) */ /* 일반 방출과 같은 잔여 연봉 정산(검수 11-05: AI가 계약 부담을 공짜로 없앴다) */ if(relGoFree(p))toFree(p,`${tname(tid)}에서 방출`,c); else retireOut(p,`${tname(tid)}에서 방출된 뒤 은퇴`); } }
+  const NA=new Set(ps.filter(newArrival).map(p=>p.id)), na=p=>NA.has(p.id)?1:0;
+  while(ps.length>max){ ps.sort((a,b)=>na(a)-na(b)||keep(a)-keep(b)); const i=ps.findIndex(q=>!F.held(q)&&!(soft&&na(q))); if(i<0)break; const p=ps.splice(i,1)[0]; out.push(p); F.drop(p); if(p.age<=24&&ysOk(p)&&p.pot-ovr(p)>=8&&ysN(tid)<ysCap){ ysSet(p); } /* 사용자와 같은 전환 조건(다음 시즌 계약 선수 제외, 검수 11-07) */ else { const c=relCost(p).tot; if(c>0)ledger(tid,'rel',c); /* 다른 방출과 같은 기준(ME): 야인 기간 전 구단 정리분이 우리 장부(G.spend)로 새지 않게(AI 규칙 동등 11-19) */ /* 일반 방출과 같은 잔여 연봉 정산(검수 11-05: AI가 계약 부담을 공짜로 없앴다) */ if(relGoFree(p))toFree(p,`${tname(tid)}에서 방출`,c); else retireOut(p,`${tname(tid)}에서 방출된 뒤 은퇴`); } }
   return out;
 }
+/* 12-18: who trimRoster(tid,max) would cut, without cutting (the ops team's recommendation when the roster is not delegated). Same order and floor; read-only */
+function trimPreview(tid,max){ const ps=playersOf(tid).filter(p=>!p.foreign&&!p.ys&&!legHold(p)); max=(max||ROSTER_MAX)-(rosterN(tid)-ps.length); if(ps.length<=max)return [];
+  const guard=aiRosterGuard(tid), keep=p=>relKeep(p)+(guard?.has(p.id)?20:0)+(team(tid).mode==='contend'?(p.age>=26?1:0):(p.age<=24?1:0)), NA=new Set(ps.filter(newArrival).map(p=>p.id)), na=p=>NA.has(p.id)?1:0;
+  const F=emgFloor(tid), out=[]; for(const p of ps.slice().sort((a,b)=>na(a)-na(b)||keep(a)-keep(b))){ if(out.length>=ps.length-max)break; if(F.held(p))continue; F.drop(p); out.push(p); } return out; }
 /* owner 11-30: users cut low-ceiling, low-overall players on a schedule; AI clubs now do the same. Every week an AI club over ROSTER_MAX-AI_ROOM releases up to 3 players
    from its bottom 12 by relKeep who are 24+ with no growth left (pot <= overall+3, or 30+), signed before last season and cheap to cut (release cost <= 2억).
    Same release accounting as trimRoster. Keeps room for trades, waivers and imports. No RNG; off in world build. */
 const AI_ROOM=6;
 const aiRoom=()=>typeof G!=='undefined'&&G&&G.sq1211?SQ_AI_ROOM:AI_ROOM; /* 12-11: worlds made with the real-size squads keep 3 open spots (65 registered, like real clubs); older saves keep 6 */
 function deadwoodList(tid){ const all=domestic(tid).filter(p=>!p.ys).sort((a,b)=>relKeep(a)-relKeep(b)||a.id-b.id), low=new Set(all.slice(0,12).map(p=>p.id));
-  return all.filter(p=>low.has(p.id)&&!(p.joinY>=G.year-1)&&!milServing(p)&&p.age>=24&&(p.age>=30||p.pot<=ovr(p)+3)&&relCost(p).tot<=200&&!legHold(p)); }
+  return all.filter(p=>low.has(p.id)&&!(p.joinY>=G.year-1)&&!newArrival(p)&&!milServing(p)&&p.age>=24&&(p.age>=30||p.pot<=ovr(p)+3)&&relCost(p).tot<=200&&!legHold(p)); }
 function aiDeadwood(tid,dlg){ if(WORLD_BUILD||(tid===ME()&&!dlg)||period()==='post')return 0; /* dlg: the user club's delegated roster upkeep (72_delegate rostWeek) */ let n=Math.min(3,rosterN(tid)-(ROSTER_MAX-aiRoom())); if(n<=0)return 0;
   const guard=aiRosterGuard(tid), C=deadwoodList(tid).filter(p=>!guard?.has(p.id)); let k=0;
   const F=emgFloor(tid); for(const p of C.filter(q=>!F.held(q)&&F.drop(q)).slice(0,n)){ const c=relCost(p).tot; if(c>0)ledger(tid,'rel',c); if(relGoFree(p))toFree(p,`${tname(tid)}에서 방출`,c); else retireOut(p,`${tname(tid)}에서 방출된 뒤 은퇴`); k++; }

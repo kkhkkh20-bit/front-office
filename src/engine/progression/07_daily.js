@@ -267,7 +267,7 @@ function* dayWork(sliced){ if(faDecisionBlock())return; if(!G.aiTruth&&!WORLD_BU
   if(sliced)yield;
   if(o.w===0){ try{ pwrWeek(); }catch(e){} } /* 주간 파워랭킹 */
   if(o.w===1&&!WORLD_BUILD){ try{ injRiskWeekly(); }catch(e){ console.error(e); } try{ injRiskAiRest(); }catch(e){ console.error(e); } } /* 12-11 weekly 의무팀 risk report (46e), user club, no RNG */
-  if(o.w===0){ for(const t of G.teams){ if(t.id!==ME()&&rosterN(t.id)>ROSTER_MAX-3)trimRoster(t.id,ROSTER_MAX-3); if(t.id!==ME())try{ aiDeadwood(t.id); }catch(e){} } try{ rostWeek(); }catch(e){ console.error(e); } /* delegated roster upkeep: the same weekly rule for the user club (owner 12-12) */ try{ scgdWeek(); }catch(e){} /* 국내 스카우트 센터(owner 11-30) */ /* AI는 군 제대·부상 대체 자리를 남기려고 한도보다 3명 적게 운영한다 */ for(const m of G.mail){ if(m.imp&&m.kind==='일정'&&G.day-m.day>=3)m.imp=false; } /* 날짜가 지난 일정 안내는 '중요'만 내린다. 소식을 저절로 읽음 처리하지 않는다(단장이 읽거나 '모두 읽음'을 눌러야 읽음) */ futuresWeek();
+  if(o.w===0){ for(const t of G.teams){ if(t.id!==ME()&&rosterN(t.id)>ROSTER_MAX-3)trimRoster(t.id,ROSTER_MAX-3,true); /* 12-18: the AI margin trim skips new arrivals (newArrival) */ if(t.id!==ME())try{ aiDeadwood(t.id); }catch(e){} } try{ rostWeek(); }catch(e){ console.error(e); } /* delegated roster upkeep: the same weekly rule for the user club (owner 12-12) */ try{ scgdWeek(); }catch(e){} /* 국내 스카우트 센터(owner 11-30) */ /* AI는 군 제대·부상 대체 자리를 남기려고 한도보다 3명 적게 운영한다 */ for(const m of G.mail){ if(m.imp&&m.kind==='일정'&&G.day-m.day>=3)m.imp=false; } /* 날짜가 지난 일정 안내는 '중요'만 내린다. 소식을 저절로 읽음 처리하지 않는다(단장이 읽거나 '모두 읽음'을 눌러야 읽음) */ futuresWeek();
     if(sliced){ yield; yield* aiWeekWork(true); yield; }
     else aiWeekly();
     moraleWeek();
