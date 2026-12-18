@@ -34,7 +34,7 @@ const read=page=>page.evaluate(()=>{ const b=document.querySelector('#sheet [dat
       assert.ok(a.off&&a.txt.includes('협상 기한 지남')&&a.txt.includes(a.back+'부터 다시 제안'),'expired button without reopen day');
       await page.evaluate(id=>{ A.ngtClose(); A.extNgt(id); },pid); await page.waitForTimeout(300);
       const b=await read(page); console.log(w,'after open',JSON.stringify(b));
-      assert.ok(b.off&&b.txt.includes(b.back+'부터 다시 제안')&&b.res&&b.res.includes('협상 기한 지남'),'settled screen lost the reopen day');
+      assert.ok(b.off&&b.txt.includes(b.back+'부터 다시 제안')&&b.res&&b.res.startsWith('협상 기한 지남'),'settled screen lost the reopen day');
       assert.ok(!b.hov,'horizontal overflow'); if(w>=1100)assert.ok(!b.pscroll,'PC page scroll');
       await page.screenshot({path:path.join(OUT,`neg-expired-1218-${w}.png`)});
       await page.evaluate(id=>{ A.ngtClose(); const p=G.players[id]; G.day=p.extNg.fold; A.extNgt(id); },pid); await page.waitForTimeout(300);

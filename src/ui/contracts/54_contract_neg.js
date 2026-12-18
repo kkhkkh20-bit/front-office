@@ -103,8 +103,9 @@ function ngtSubmitBtn(N,R,o){ const cool=o.cool, off=o.closed||cool||o.salLock||
   return `<button class="btn primary" data-a="ngtSubmit"${off?' disabled':''}${R&&R.fk==='days'&&nx?` title="첫 제안 뒤 ${CT_ROUND_DAYS}일 안에 마무리하지 못해 협상이 접혔습니다. ${CT_COOL_DAYS}일 뒤 새 협상으로 다시 제안할 수 있습니다."`:''}>${lab}</button>`; }
 /* 제안 결과 줄: 합의·역제안·거절·검토 중·결렬·접음과 다음에 할 수 있는 일 */
 function ngtResOf(N){ const p=G.players[N.id]; if(N.res){ if(N.k==='fa'&&N.res.st==='wait'&&!(G.fa&&G.fa.offers&&G.fa.offers[N.id]))return null; /* 철회한 제안은 '검토 중'이 아니다(검수 11-09r) */ return N.res; }
+  if(N.k==='ext'){ const Rd=ngtRound(N); if(Rd&&Rd.fk==='days'&&Rd.next)return {st:'days',next:Rd.next}; } /* cafe 12-18: window fold, before or after the engine settles it */
   if(N.k==='ext'&&p.extLast&&G.day-p.extLast.d<=6){ const c=p.extCounter&&p.extCounter.until>=G.day; const nx=extNextDay(p); if(p.extLast.st==='counter'&&c)return {st:'counter'}; if(nx)return {st:'fold',next:nx}; }
-  if(N.k==='ext'){ const Rd=ngtRound(N); if(Rd&&Rd.fk==='days'&&Rd.next)return {st:'days',next:Rd.next}; const nx=extNextDay(p); if(nx)return {st:'fold',next:nx}; } /* cafe 12-18: a folded talk keeps saying when it reopens */
+  if(N.k==='ext'){ const nx=extNextDay(p); if(nx)return {st:'fold',next:nx}; } /* a folded talk keeps saying when it reopens */
   if(N.k==='fa'){ const n=G.fa&&G.fa.neg&&G.fa.neg[p.id]; if(n&&n.closed&&!faReopenOk(p.id))return {st:'closed'}; if(n&&n.fold!=null&&n.fold>G.day)return {st:n.grace===n.fold?'grace':'fold',next:n.fold}; }
   return null; }
 function ngtResHtml(N){ const R=ngtResOf(N); if(!R)return ''; const nx=ngtReopenTxt(N,R);
