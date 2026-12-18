@@ -56,7 +56,12 @@ const hsiMyV=e=>{ try{ return amEstU(e,G.user).v; }catch(x){ return e.pot; } };
 function hsiDest(e,from,Y){ const SL=G.schools||{}, J=hsDir(), me=J&&J.n, A=areaDef(e.a)||areaDef((SL[from]||{}).area), room=n=>SL[n]&&n!==from&&n!==me&&hsiNamed(n,Y).length<HSI_Q;
   let L=((A&&A.hs)||[]).filter(room).map(n=>({n,v:hsdAppeal(n,e,{}).tot+hsqU('qd',e.id,n,Y)*.6})).sort((a,b)=>b.v-a.v||(a.n<b.n?-1:1));
   if(!L.length)L=hsqHs().filter(room).map(n=>({n,v:hsqU('qd',e.id,n,Y)})).sort((a,b)=>b.v-a.v||(a.n<b.n?-1:1)); return L.length?L[0].n:null; }
-function hsiRelease(e,from,Y){ const to=hsiDest(e,from,Y); if(!to)return null; e.s=to; e.qr=from; const J=hsDir(); if(J&&J.wv)J.wv=J.wv.filter(x=>x.id!==e.id);
+/* QC 12-18 #3: the quota is a hard cap for every school. A released first-year with no school that has a place is unassigned
+   (e.s=null, waiting for a place at another school, e.qw=Y): never counted in any squad. hsiWaitDaily retries daily until Feb 28;
+   on Mar 1 (walk-on and fill period over) a kid still waiting gives up high-school baseball (removed). Same rule for AI and the director. */
+function hsiRelease(e,from,Y){ const to=hsiDest(e,from,Y), J=hsDir(); if(J&&J.wv)J.wv=J.wv.filter(x=>x.id!==e.id);
+  if(!to){ e.s=null; e.qr=from; e.qw=Y; const Q=G.hsq&&G.hsq.qi; if(Q&&Q.y===Y){ Q.qw=Q.qw||[]; if(!Q.qw.includes(e.id))Q.qw.push(e.id); } if(G.hsq&&G.hsq.p)delete G.hsq.p[e.id]; _hsqMem=null; try{ _amRos=null; }catch(x){} return null; }
+  e.s=to; e.qr=from; delete e.qw;
   if(G.hsq&&G.hsq.p)delete G.hsq.p[e.id]; const Q=G.hsq&&G.hsq.qi; if(Q&&Q.y===Y&&Q.fx&&Q.fx.includes(to))hsiFill(to,Y); _hsqMem=null; try{ _amRos=null; }catch(x){} return to; }
 /* Jan 1 intake, every high school (see header). Idempotent per year */
 function hsiIntake(Y){ if(!hsiOn())return null; const H=hsqStore(); if(H.qi&&H.qi.y>=Y)return null; const J=G.unemp?hsDir():null, names=hsqHs().slice().sort();
@@ -72,7 +77,17 @@ function hsiIntake(Y){ if(!hsiOn())return null; const H=hsqStore(); if(H.qi&&H.q
 const HSI_D=Y=>`${Y}년 1월 ${HSI_CH_D}일`;
 /* the director's final list: release the rest, open walk-on places, fill */
 function hsiSettle(ids){ const Q=hsiQI(), J=hsDir(); if(!Q||!J)return; const Y=Q.y, keep=new Set(ids.map(String)); for(const e of hsiNamed(J.n,Y))if(!keep.has(String(e.id)))hsiRelease(e,J.n,Y);
-  Q.ch=0; Q.keep=hsiNamed(J.n,Y).map(e=>e.id); Q.wo=Math.max(0,Math.min(HSI_WO_MAX,HSI_Q-Q.keep.length)); hsiFill(J.n,Y); }
+  Q.ch=0; Q.keep=hsiNamed(J.n,Y).map(e=>e.id); Q.wo=Math.max(0,Math.min(HSI_WO_MAX,HSI_Q-Q.keep.length)); hsiFill(J.n,Y);
+  const W=hsiWaitL(J.n,Y); if(W.length)try{ mail(J.n,`입부 미배정 ${W.length}명`,`${W.map(e=>e.n).join(', ')}: 같은 권역과 다른 권역 학교의 입부 티오(${HSI_Q}명)가 모두 차서 갈 학교가 없습니다. 미배정(다른 학교 정원 대기)으로 2월 말까지 자리가 나는 학교를 기다리고, 그때까지 자리가 없으면 고교 야구부 입부를 포기합니다. 우리 학교 입부는 ${Q.keep.length}명입니다.`,{kind:'경력'}); }catch(e){} }
+/* first-years released by school n in year Y that still wait for a place (QC 12-18 #3) */
+function hsiWaitL(n,Y){ const Q=G.hsq&&G.hsq.qi, U=amPipe().L; if(!Q||Q.y!==Y||!Q.qw)return []; return Q.qw.map(id=>U[id]).filter(e=>e&&e.s==null&&e.qw===Y&&(n==null||e.qr===n)); }
+function hsiWaitDaily(o){ const Q=G.hsq&&G.hsq.qi; if(!Q||!Q.qw||!Q.qw.length||!o||o.y!==Q.y||WORLD_BUILD>0)return; const Y=Q.y, U=amPipe().L, J=hsDir();
+  for(const e of hsiWaitL(null,Y)){ const from=e.qr, mine=!!J&&from===J.n;
+    if(o.m<=2){ const to=hsiDest(e,from,Y); if(!to)continue; e.s=to; delete e.qw; if(Q.fx&&Q.fx.includes(to))hsiFill(to,Y); _hsqMem=null; try{ _amRos=null; }catch(x){}
+      if(mine)try{ mail(J.n,`${e.n} 입부 학교 결정`,`미배정으로 기다리던 ${e.n}이(가) 자리가 난 ${to}에 입부합니다.`,{kind:'경력'}); }catch(x){} }
+    else { delete U[e.id]; _hsqMem=null; try{ _amRos=null; }catch(x){}
+      if(mine)try{ mail(J.n,`${e.n} 입부 포기`,`2월 말까지 입부 티오가 남은 학교가 없어 미배정이던 ${e.n}이(가) 고교 야구부 입부를 포기했습니다.`,{kind:'경력'}); }catch(x){} } }
+  Q.qw=Q.qw.filter(id=>U[id]&&U[id].s==null&&U[id].qw===Y); }
 function hsiWhy(){ const J=hsDir(); if(!J)return '맡은 학교가 없습니다.'; if(userRole()!=='hs')return '프로 구단을 맡아 학교를 떠납니다.'; const Q=hsiQI(); if(!Q||Q.me!==J.n)return '올해 입부 정리는 없습니다.'; if(!Q.ch)return '입부할 학생을 이미 정했습니다.'; return ''; }
 /* toggle a pick (UI); confirm with hsiConfirm */
 function hsiPick(id){ const w=hsiWhy(); if(w)return w; const Q=hsiQI(), J=hsDir(), e=hsiNamed(J.n,Q.y).find(x=>String(x.id)===String(id)); if(!e)return '입부 희망 학생이 아닙니다.';

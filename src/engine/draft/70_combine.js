@@ -45,9 +45,11 @@ function combineBook(tid,p){
   if(tests[p.id])return '이미 개인 테스트를 신청했습니다.';
   if(Object.keys(tests).length>=combineLimit(tid))return '이번 시즌 개인 테스트 한도를 다 썼습니다.';
   const due=G.day+1;
-  const sc=clubAmScouts(tid).filter(s=>!combineBusy(tid,s.id,due))
+  // QC 12-18 #2: the same day check as referral interviews (13x amScoutBusy): a scout with a confirmed interview tomorrow is skipped.
+  const all=clubAmScouts(tid), why=all.map(s=>amScoutBusy(tid,s.id,due));
+  const sc=all.filter((s,i)=>!why[i])
     .sort((a,b)=>Number(b.region===p.region)-Number(a.region===p.region)||(b.skill||0)-(a.skill||0))[0];
-  if(!sc)return '내일 개인 테스트를 맡을 아마추어 스카우트가 없습니다.';
+  if(!sc)return why.includes('ref')?'내일은 아마추어 스카우트가 모두 고교 추천 선수 면담이나 다른 개인 테스트 일정이 있어 맡을 사람이 없습니다.':'내일 개인 테스트를 맡을 아마추어 스카우트가 없습니다.';
   const pending=Object.values(tests).filter(t=>!t.result).length;
   if(opsFunds(tid)<COMBINE_COST*(pending+1))return '개인 테스트를 진행할 운영비가 부족합니다.';
   (combineOf().tests[tid]||=tests)[p.id]={sid:sc.id,due,nm:sc.name};

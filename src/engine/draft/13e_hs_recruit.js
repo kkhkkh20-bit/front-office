@@ -4,7 +4,7 @@
    main R() is untouched. On Jan 1 (hsdEnroll, right after amGenCohort) the real new entries of that one area are replaced by this list,
    each going to the school he chose. If the user is not a director (or quits before Jan 1) nothing is replaced: the cohort is identical to main.
    - Each kid has a natural school (amPickSchool, as main), one rival school pitching him, and a hidden priority (playing time / facilities / track record / fee / coach) that a visit reveals.
-   - Appeal (same formula for every school): playing time at his position, facilities, coach fame, drafted alumni, strength, fee; ours adds visits (max 3 each, 4 a month) and a fee waiver (50% off, max 3 a year), minus parent discontent.
+   - Appeal (same formula for every school): playing time at his position, facilities, coach fame, drafted alumni, strength, fee; ours adds visits (max 3 each, 4 a month) and a fee waiver (50% off, max 3 a year), minus parent discontent (QC 12-18 #5: our school is scored once, with the discontent, also when it is the kid's natural school).
    - Dec 31: softmax over {natural, rival, us if we pitched} with a hashed draw. Cash inducements do not exist.
    - Transfers (any month, max 2 a year, uses a visit): grade 1~2 players stuck behind others at their school. Approved -> ineligible for 6 months (trO); schools founded within 1 year are exempt (none exist now). */
 const HSD_MSW={play:'출전 기회',fac:'시설',track:'프로 진출 실적',fee:'회비 부담',coach:'감독'};
@@ -37,7 +37,7 @@ const hsdVisUse=()=>{ const J=hsDir(), k=G.year*12+dobj(G.day).m; J.vm=J.vm||{};
    Visits and the fee waiver stay our school's own terms. neutralPrestige is kept for old callers and changes nothing now. */
 function hsdMsOdds(e,neutralPrestige=false){ const J=hsDir(); if(!J)return null; const M=J.ms, Y=M?M.y:G.year; const C={};
   const add=(n,o)=>{ if(!n||!(G.schools||{})[n])return; const a=hsdAppeal(n,e,Object.assign({Y,nat:n===e.nat,neutralPrestige:true},o)); C[n]=Math.max(C[n]??-99,a.tot); };
-  add(e.nat,{}); add(e.rv,{rv:e.rvE+Math.min(.3,(e.v||0)*.1)}); /* phase 2: the rival school answers our visits */ if(e.v>0||e.off||e.nat===J.n)add(J.n,{vis:e.v,off:!!e.off,dis:J.dis});
+  if(e.nat!==J.n)add(e.nat,{}); add(e.rv,{rv:e.rvE+Math.min(.3,(e.v||0)*.1)}); /* phase 2: the rival school answers our visits */ if(e.v>0||e.off||e.nat===J.n)add(J.n,{vis:e.v,off:!!e.off,dis:J.dis});
   const ks=Object.keys(C).sort(), ex=ks.map(k=>Math.exp(C[k])), s=ex.reduce((a,b)=>a+b,0); const out={}; ks.forEach((k,i)=>out[k]=ex[i]/s); return out; }
 function hsdMsVisit(id){ const J=hsDir(); if(!J)return '맡은 학교가 없습니다.'; if(userRole()!=='hs')return '프로 구단을 맡아 학교를 떠납니다.'; const M=hsdMs(); if(!M)return '9월부터 영입할 수 있습니다.'; if(M.dec)return '올해 영입은 끝났습니다.';
   const e=hsdMsE(id); if(!e)return '없는 선수입니다.'; if(e.v>=3)return '이미 세 번 만났습니다.'; if(!hsdVisLeft())return `이번 달 방문(${HSD_VIS}번)을 다 썼습니다.`; hsdVisUse(); e.v++; return ''; }
@@ -53,8 +53,8 @@ function hsdMsChoice(odds,id,y){
   }
   return last;
 }
-/* Dec 31: decisions + result mail */
-function hsdMsDecide(){ const J=hsDir(), S=hsDirSchool(); if(!J||!S)return 0; const M=J.ms; if(!M||M.y!==G.year||M.dec)return 0; M.dec=1; let ours=[];
+/* Dec 31: decisions + result mail. QC 12-18 #1: Jan 1 (hsdEnroll) decides a list left open on Dec 31 for its own year Y, with the same hashed draw key. */
+function hsdMsDecide(Y){ const J=hsDir(), S=hsDirSchool(); if(!J||!S)return 0; const M=J.ms; Y=Y??G.year; if(!M||M.y!==Y||M.dec)return 0; M.dec=1; let ours=[];
   for(const e of M.L){
     e.dec=hsdMsChoice(hsdMsOdds(e),e.id,M.y);
     if(e.dec===J.n)ours.push(e);
@@ -63,7 +63,7 @@ function hsdMsDecide(){ const J=hsDir(), S=hsDirSchool(); if(!J||!S)return 0; co
   try{ mail(S.n,`${M.y+1} 신입생 영입 결과`,ours.length?`${ours.length}명이 우리 학교로 옵니다: ${ours.map(e=>`${e.n}(${e.P?'투수':POSK[e.pos]||e.pos})`).join(', ')}.${top.length?` 놓친 선수: ${top.map(e=>e.n+'→'+e.dec).join(', ')}.`:''}`:'올해는 우리 학교를 고른 중학생이 없습니다. 방문과 출전 기회·시설·회비가 결정에 들어갑니다.',{kind:'경력'}); }catch(e){}
   if(ours.length)J.log.push({y:M.y,t:`신입생 ${ours.length}명 영입`}); return ours.length; }
 /* Jan 1 (amYearStart after amGenCohort): the director's area cohort becomes the autumn list with the chosen schools */
-function hsdEnroll(Y){ const J=hsDir(), S=hsDirSchool(); if(!J||!S||WORLD_BUILD>0||!G.unemp)return []; const M=J.ms; if(!M||M.y!==Y-1||M.done)return []; if(!M.dec)hsdMsDecide(); M.done=1;
+function hsdEnroll(Y){ const J=hsDir(), S=hsDirSchool(); if(!J||!S||WORLD_BUILD>0||!G.unemp)return []; const M=J.ms; if(!M||M.y!==Y-1||M.done)return []; if(!M.dec)hsdMsDecide(Y-1); M.done=1;
   const U=amPipe(); for(const id of Object.keys(U.L)){ const e=U.L[id]; if(!e.c&&e.gy===Y+2&&e.a===M.a)delete U.L[id]; }
   const got=[]; for(const e0 of M.L){ const e=Object.assign({},e0); for(const k of ['nat','rv','rvE','w','v','off','dec'])delete e[k]; e.s=e0.dec||e0.nat; e.gy=Y+2; U.L[e.id]=e; if(e.s===J.n){ got.push(e); if(e0.off)(J.wv=J.wv||[]).push({id:e.id,y1:e.gy}); } }
   try{ _amRos=null; }catch(e){} J.msH={y:Y,n:got.length}; J.ms=null; return got; }
