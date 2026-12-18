@@ -18591,8 +18591,10 @@ T('[12-07 WAR FIP] 같은 시즌 투구 합계의 FIP는 ERA와 같고 세이브
   const leagueEvents=13*h.hr+3*(h.bb+h.hbp)-2*h.so;
   const rawFip=leagueEvents/(h.outs/3);
   ok(Math.abs((fipOf(a)-pRate(h).era)-((13+15-14)/(a.outs/3)-rawFip))<1e-9,'FIP 9이닝 단위 불일치');
-  const expect=(rawFip*a.outs/27-(13+15-14)/9)/L.rpw+.03*a.outs/27;
-  ok(Math.abs(warOf({...a,g:10,gs:10},p)-warOf({...a,g:10,gs:0},p)-.09*a.outs/27)<1e-9,'선발·구원 대체선 차이 불일치');
+  // 12-18 WAR balance (old -> new): replacement .03/.12 per nine as is -> scaled to the season's 43% pitcher share (L.repP);
+  // runs per win L.rpw -> the pitcher's own (warPitRpw, FanGraphs dynamic RPW); FIP events -> ifFIP (L.ifRaw, pop-ups; none on these lines).
+  const expect=(L.ifRaw*a.outs/27-(13+15-14)/9)/warPitRpw(a,L)+L.repP*.03*a.outs/27;
+  ok(L.v===3&&L.repP>0&&Math.abs(warOf({...a,g:10,gs:10},p)-warOf({...a,g:10,gs:0},p)-L.repP*.09*a.outs/27)<1e-9,'선발·구원 대체선 차이 불일치');
   ok(L.rpw>0&&Math.abs(warOf(a,p)-expect)<1e-9,'FIP 기반 WAR 불일치');
   ok(warOf({...a,sv:30,er:0},p)===warOf(a,p),'세이브·자책으로 FIP WAR 변경');
   ok(warOf({...a,outs:0},p)<0&&fipOf({...a,outs:0})==null,'무아웃 등판의 FIP 사건 처리');
@@ -18602,7 +18604,8 @@ T('[12-07 WAR] 기록 없는 수비는 0이고 능력치나 옛 고정값에 영
   const h=seasonTotal(p,y,'1군'), without={...h,dz:null,fd:null}, L=warLeague(y,h.lvl);
   const before=warOf(without,p);
   // Old: the low-PA sample could double the replacement credit between seasons.
-  ok(Math.abs(before-warBatAbove(without,L)/L.rpw-2*without.pa/600)<1e-9,'타석 기준 대체선 불일치');
+  // 12-18 WAR balance (old -> new): 2 wins per 600 PA -> the season's 57% batter share per PA (L.repB).
+  ok(L.v===3&&L.repB>0&&Math.abs(before-warBatAbove(without,L)/L.rpw-L.repB*without.pa)<1e-9,'타석 기준 대체선 불일치');
   p.pw={[warKey(without)]:123}; p.r.def=99; p.pos='C';
   ok(before===warOf(without,p)&&before!==123,'기록 외 입력으로 WAR 변경');
   ok(dzSeason(without)==null,'미집계 수비 점수 생성');
@@ -44946,7 +44949,7 @@ const NTP1217=()=>{ G.year=2026; G.day=KD(6,11); G.ntRec=null; const Y=G.year; c
   for(const p of pool){ p.hist=(p.hist||[]).filter(h=>h.y<Y-1); p.mil={done:true}; if(ntU25(p)){ setR(p,ntBucket(p)==='C'?30:60); } else p.age=Math.max(p.age,31); }
   const Cs=pool.filter(p=>ntBucket(p)==='C'&&!p.isP); const pick=(t,used)=>Cs.find(p=>p.team===t&&!used.includes(p)); const used=[];
   const ts=teams.filter(t=>Cs.some(p=>p.team===t)).slice(0,3); const [A,B,C]=ts.map(t=>{ const p=pick(t,used); used.push(p); return p; });
-  Object.assign(A,{age:26}); A.draft={y:Y-8}; setR(A,55); A.mil=null; Object.assign(lineFor(A,Y-1,A.team,'1군'),{g:112,pa:420,ab:360,h:112,d:24,tr:2,hr:16,bb:48,hbp:6,so:76,sf:6}); /* last season (half weight; a fresh world has no league line this season yet) */
+  Object.assign(A,{age:26}); A.draft={y:Y-8}; setR(A,55); A.mil=null; Object.assign(lineFor(A,Y-1,A.team,'1군'),{g:112,pa:420,ab:360,h:116,d:24,tr:2,hr:19,bb:48,hbp:6,so:76,sf:6}); /* last season (half weight; a fresh world has no league line this season yet). 12-18 WAR balance (old -> new): h 112 hr 16 -> h 116 hr 19, the same strong regular now that batting runs use the 1.2 wOBA run scale and the 57% replacement share */
   Object.assign(B,{age:26}); B.draft={y:Y-3}; setR(B,dvInv(43)); B.mil=null; Object.assign(lineFor(B,Y-1,B.team,'1군'),{g:11,pa:22,ab:20,h:4,so:6,bb:2});
   Object.assign(C,{age:23}); C.draft={y:Y-4}; setR(C,dvInv(36)); C.mil={unit:'상무',from:G.day-60,until:G.day+300};
   return {A,B,C,pool,setR}; };
@@ -47229,6 +47232,53 @@ T('[12-18 이적 감독실] 타 구단 소속 기간을 감독 관찰 일수로 
   p.team=t;mvLog('트레이드',p,to,t,'검수');D.daily();
   ok(!D.watch(t,m.id,p.id,'finish')&&!D.progress(t).n,'타 구단 기간으로 보고 완료');
   ok(D.watch(t,m.id,p.id,'start')?.due>G.day,'새 관찰 불가');
+});
+/* 12-18 WAR balance (cafe 01mph): the new world's previous season is a full simulated 144-game season (buildWorld), so it measures the split without a slow sim. */
+const war1218Rows=y=>{ const per=new Map(); const P=new Map(Object.values(G.players).map(p=>[p.id,p])); for(const a of Object.values(G.arch||{}))if(!P.has(a.id))P.set(a.id,archP(a));
+  for(const base of P.values())for(const [h,p] of twRowsBoth(base)){ if(h.y!==y||h.lvl!=='1군'||h.pre||h.y2||h.src==='import')continue; const k=p.id+(p.isP?'P':'B'); const o=per.get(k)||{id:p.id,isP:!!p.isP,w:0,rep:0,outs:0}; o.w+=warOf(h,p); o.rep+=typeof warRepOf==='function'?warRepOf(h,p):0; o.outs+=h.outs||0; per.set(k,o); }
+  return [...per.values()].sort((a,b)=>b.w-a.w||String(a.id).localeCompare(String(b.id))); };
+T('[12-18 WAR 균형] 실제 시뮬 시즌(세계 3개): 리그 WAR 투수 비율 35~48%, 대체 수준 투수 몫 43%, wOBA 득점 스케일 1.2 x 리그 wOBA/출루율',()=>{
+  for(const sd of [1,2,3]){ __seed(sd); fresh(); const y=G.year-1, A=war1218Rows(y); ok(A.filter(x=>x.isP).length>=60&&A.filter(x=>!x.isP).length>=80,'준비 실패: 직전 시즌 선수 '+A.length);
+    const pw=sum(A.filter(x=>x.isP).map(x=>x.w)), bw=sum(A.filter(x=>!x.isP).map(x=>x.w)), share=pw/(pw+bw);
+    ok(share>=.35&&share<=.48,'세계 '+sd+' 투수 WAR 비율 '+share.toFixed(3));
+    const pr=sum(A.filter(x=>x.isP).map(x=>x.rep)), br=sum(A.filter(x=>!x.isP).map(x=>x.rep));
+    ok(Math.abs(pr/(pr+br)-.43)<.005,'세계 '+sd+' 대체 수준 투수 몫 '+(pr/(pr+br)).toFixed(4));
+    const L=warLeague(y,'1군'), B=lgBat(y,'1군'), T0=y1Rows(y).filter(z=>!z.isP&&!z.h.pre).map(z=>z.h), T1=y1Rows(y).filter(z=>z.isP&&!z.h.pre).map(z=>z.h), obp=obpOf(Object.fromEntries(['ab','h','bb','hbp','sf'].map(k=>[k,sum(T0.map(h=>h[k]||0))])));
+    ok(L.v===3&&Math.abs(L.scale-1.2*L.woba/obp)<1e-9,'WAR wOBA 스케일 '+L.scale+' / '+(1.2*L.woba/obp));
+    ok(Math.abs(L.repB*sum(T0.map(h=>h.pa||0))+L.repP*sum(T1.map(warRepRaw))-1000/2430/2*sum(T1.map(h=>h.gs||0)))<1e-6,'대체 수준 총량이 팀 경기당 .2058승과 다름');
+    const x={ab:520,h:160,d:30,tr:2,hr:25,bb:70,hbp:5,sf:5}; ok(wrcPlus(Object.assign({y,lvl:'1군',pa:600},x),y)===Math.round(100*((wobaOf(x)-B.woba)/B.scale+B.rpa)/B.rpa),'wRC+ 계산이 바뀜(이번 범위 밖)'); }
+});
+T('[12-18 WAR 균형] 실제 시뮬 시즌(세계 3개): 시즌 WAR 상위 10명에 투수 2명 이상, 상위 20명 평균 6명 이상, 투수 1위가 타자 1위의 평균 75% 이상',()=>{
+  let t20=0, ratio=0; const log=[];
+  for(const sd of [1,2,3]){ __seed(sd); fresh(); const y=G.year-1, A=war1218Rows(y), top=A.slice(0,10), p1=A.find(x=>x.isP), b1=A.find(x=>!x.isP);
+    ok(top.filter(x=>x.isP).length>=2,'세계 '+sd+' 상위 10명 중 투수 '+top.filter(x=>x.isP).length+' ('+top.map(x=>(x.isP?'P':'B')+x.w.toFixed(1)).join(' ')+')');
+    t20+=A.slice(0,20).filter(x=>x.isP).length; ratio+=p1.w/b1.w; log.push(sd+': '+A.slice(0,20).filter(x=>x.isP).length+'명 '+(p1.w/b1.w).toFixed(2));
+    const ace=A.filter(x=>x.isP).map(x=>x.outs/3).sort((a,b)=>b-a)[0]; ok(ace>=160,'세계 '+sd+' 에이스 이닝 '+ace); }
+  ok(t20/3>=6,'상위 20명 중 투수 평균 '+(t20/3).toFixed(1)+' ('+log.join(', ')+')'); /* real leagues: 3-4 of the top 10, 6-8 of the top 20 */
+  ok(ratio/3>=.75,'투수 1위 / 타자 1위 평균 '+(ratio/3).toFixed(2)+' ('+log.join(', ')+')');
+});
+T('[12-18 WAR 균형] 옛 저장: 고정된 v2 WAR 표는 남은 기록이 같은 표를 다시 낼 때만 v3, 아니면 옛 식 그대로, 멱등·난수 없음, 시상 기록 그대로',()=>{
+  __seed(1218); fresh(); const y=G.year-1, L3=warLeagueCalc(y,'1군'), v2=Object.assign({},L3,{v:2,scale:L3.scale/1.2}); for(const k of ['ifRaw','ra9','repB','repP'])delete v2[k];
+  const P=Object.values(G.players), b=P.find(p=>!p.isP&&(seasonTotal(p,y,'1군')?.pa||0)>=400), q=P.find(p=>p.isP&&(seasonTotal(p,y,'1군')?.outs||0)>=450);
+  ok(b&&q,'준비 실패: 규정 타자·투수'); const hb=seasonTotal(b,y,'1군'), hq=seasonTotal(q,y,'1군');
+  G.lg[y].war=JSON.parse(JSON.stringify(v2)); G.awards=G.awards||{}; G.awards[y]={y,mvp:{id:b.id,name:b.name,t:b.team,line:'고정',v:100},roy:null,gg:{}}; const aw=JSON.stringify(G.awards[y]);
+  _warLeague={}; const L2=warLeague(y,'1군'); ok(L2.v===2,'준비 실패: v2 표');
+  const oldB=warBatAbove(hb,L2)/L2.rpw+2*hb.pa/600; ok(Math.abs(warOf(hb,b)-oldB)<1e-9,'v2 표 타자 WAR가 옛 식과 다름');
+  const g=hq.outs/27, oldQ=(L2.fipRaw*g-fipEvents(hq)/9)/L2.rpw+(.03+.09*(hq.g?(hq.gs||0)/hq.g:0))*g; ok(Math.abs(warOf(hq,q)-oldQ)<1e-9,'v2 표 투수 WAR가 옛 식과 다름');
+  const c0=__rngCalls(), s0=__rngState(); ok(warV3Migrate()===1&&G.lg[y].war.v===3,'남은 기록이 같은데 v3로 바뀌지 않음');
+  const j=JSON.stringify(G); ok(warV3Migrate()===0&&JSON.stringify(G)===j,'두 번째 변환이 저장을 바꿈');
+  ok(__rngCalls()===c0&&__rngState()===s0,'변환이 본 난수를 씀'); ok(JSON.stringify(G.awards[y])===aw,'이미 준 상 기록이 바뀜');
+  ok(Math.abs(warOf(hb,b)-(warBatAbove(hb,L3)/L3.rpw+L3.repB*hb.pa))<1e-9&&Math.abs(warOf(hb,b)-oldB)>1e-3,'v3 표 타자 WAR가 새 식이 아님');
+  const bad=Object.assign({},v2,{woba:v2.woba+.01}); G.lg[y].war=JSON.parse(JSON.stringify(bad)); _warLeague={};
+  ok(warV3Migrate()===0&&G.lg[y].war.v===2&&Math.abs(warOf(hb,b)-(warBatAbove(hb,bad)/bad.rpw+2*hb.pa/600))<1e-9,'기록이 다른 v2 표를 바꾸거나 옛 식을 쓰지 않음');
+  G.lg[y].war=JSON.parse(JSON.stringify(v2)); _warLeague={}; migrateDraft(); ok(G.lg[y].war.v===3,'불러오기 변환(migrateDraft)에 빠짐');
+});
+T('[12-18 WAR 균형] main R() 호출 수 그대로: 시즌 WAR 표·선수 WAR·옛 저장 변환·분석 런 밸류가 본 난수를 쓰지 않음',()=>{
+  __seed(1218); fresh(); const y=G.year-1, c0=__rngCalls(), s0=__rngState(); _warLeague={}; const A=war1218Rows(y); warV3Migrate();
+  const b=Object.values(G.players).find(p=>!p.isP&&(seasonTotal(p,y,'1군')?.pa||0)>=300); const a=b?playerAnalysis(b,y):null;
+  ok(A.length>100&&a&&a.runs.bat!=null,'준비 실패');
+  ok(__rngCalls()===c0&&__rngState()===s0,'WAR 계산이 본 난수를 씀 '+(__rngCalls()-c0));
+  ok(Math.abs(a.runs.bat-warBatRuns(seasonTotal(b,y,'1군'),warLeague(y,'1군')))<1e-9,'분석 타격 런 밸류가 WAR 타격 몫과 다름');
 });
 `;
 async function main(){
