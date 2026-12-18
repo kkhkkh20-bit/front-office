@@ -106,14 +106,14 @@ function mgrSevPay(cur){ const n=new Set((cur.plv||[]).map((x,i)=>x.d==null?i:x.
 function mgrSevSettle(tid,m){ const r=mgrSevPay(m); if(r.pay>0){ if(ledger(tid,'mgr',r.pay,{ho:'감독 경질 정산금'}))ledgerMe('sev',r.pay); } return r; }
 /* 감독대행: 수석코치(없으면 다른 코치)가 맡고 코치 연봉 그대로. 코치가 아무도 없으면 외부 대행(연 1.5억). 경질된 감독의 기조 수용도는 넘기지 않는다 */
 /* 대행마다 id가 달라 직원 관계(staffRel 'mgr:'+id)가 새로 시작한다(검수 11-09zw #29) */
-function mkInterim(tid){ tid=tid??G.user; const C=(G.coach&&G.coach[tid])||{}; const c=[C.hc,C.fm,...Object.values(C)].find(coachActiveNow); if(G.policy&&tid===G.user)G.policy={k:G.policy.k,day:-99,follow:.9}; /* 운영 방침은 우리 구단 것: AI 구단 대행(coachInterimLeft)은 건드리지 않는다 */ return {id:`interim:${c?c.id:'-'}:${G.day}`,cid:c?c.id:null,name:c?`${c.name}(감독대행)`:'감독대행',age:c?c.age:50,small:50,pen:50,youth:50,disc:42,tac:45,sal:c?0:150,yrs:1,career:'감독대행',interim:true}; }
+function mkInterim(tid){ tid=tid??G.user; const C=G.coach?coachesWork(tid):{}; /* 12-18 QC #1: an incumbent working out the season can act */ const c=[C.hc,C.fm,...Object.values(C)].find(coachActiveNow); if(G.policy&&tid===G.user)G.policy={k:G.policy.k,day:-99,follow:.9}; /* 운영 방침은 우리 구단 것: AI 구단 대행(coachInterimLeft)은 건드리지 않는다 */ return {id:`interim:${c?c.id:'-'}:${G.day}`,cid:c?c.id:null,name:c?`${c.name}(감독대행)`:'감독대행',age:c?c.age:50,small:50,pen:50,youth:50,disc:42,tac:45,sal:c?0:150,yrs:1,career:'감독대행',interim:true}; }
 function hireMgr(id,years,withClan,pl){ if(staffOff())return STAFF_OFF_MSG; if(G.unemp)return '구단을 맡고 있지 않습니다.'; years=Math.round(+years); if(!(years>=1&&years<=5))return '계약 기간은 1~5년입니다.';
   const m=mgrCandOf(id); if(!m)return '후보가 없습니다.'; if(mgrPreOf())return mgrHireBlk(m); if(mgrPreAble(m))return mgrPreSign(m,years,withClan,pl); /* last contract year after the regular season: sign the successor for Nov 1 instead of firing (cafe 12-09) */ /* 외부 시장 + 우리 수석코치·2군 감독 내부 승격(74_internal_promo) */
   if(pl&&pl.length){ if(pl.some(k=>mplStance(m,k)==='no'))return mplApply(m,pl); }
   const ip=m._ipFrom?{role:m.ipMine,pref:m.ipPref}:null; if(ip){ ipMgrTaken(team(G.user),m); for(const k in G.ipMy||{})if(G.ipMy[k].m===m)delete G.ipMy[k]; delete m.ipMine; delete m.ipPref; } if(m.cm)try{ cmMgrTaken(m,G.user); }catch(e){ console.error(e); } /* 91e: a coach candidate leaves his club */ /* 내부 승격: 코치 자리를 먼저 비운다(현 감독 사단으로 함께 떠나는 일이 없게) */
   const cur=G.mgr[G.user], done=mgrDone(cur), ret=done&&(cur.age||0)>=STAFF_RET_AGE; if(G.coach&&cur&&!cur.interim){ const gone=clanLeave(cur,G.user,done?(ret?'retire':'expire'):'fire'); if(gone.length)addLog(`${cur.name} 감독 사단이 함께 떠났습니다: ${gone.join(', ')}`); }
   if(done){ try{ exMgrAdd(cur,G.user); }catch(e){} staffHistory('mgr',cur,ret?'은퇴':'계약 만료',G.user,'후임 감독 선임'); addLog(`${cur.name} 감독이 ${ret?'은퇴합니다':'계약을 마치고 떠납니다'}. 후임으로 ${m.name} 감독을 선임했습니다.`); } /* 계약이 끝난 감독의 후임: 경질이 아니어서 정산금·경질 기록이 없다(카페 11-23) */
-  else if(cur&&!cur.interim){ try{ meInc('mgrFire'); }catch(e){} try{ exMgrAdd(cur,G.user); }catch(e){} staffHistory('mgr',cur,'경질',G.user,'단장 결정'); /* 새 감독을 바로 앉혀도 경질로 센다(검수 11-07) */ const {pay,brk,n}=mgrSevSettle(G.user,cur); addLog(`${cur.name} 감독을 경질했습니다. 잔여 연봉 ${money(pay)}${brk?`(약속 위반 ${n}회로 계약 위반 조항 적용, 절반)`:''}.`); }
+  else if(cur&&!cur.interim)mgrFireDo(cur); /* 새 감독을 바로 앉혀도 경질로 센다(검수 11-07). 12-18 QC #5: the same firing as the fire button (records, settlement, news, squad reaction once) */
   if(cur&&cur.interim)staffHistory('mgr',cur,'감독대행 임무 종료',G.user,'정식 감독 선임'); delete m.pl; if(pl&&pl.length)mplApply(m,pl);
   staffCt(m,years); m.hD=G.day; /* 부임일: 선수를 얼마나 봤는지 */ G.mgr[G.user]=m; try{ plogDaily(); }catch(e){} /* 인물 이력: 부임은 선임한 날짜로 바로 적는다(검수 11-17 #201: 12월 31일 선임이 다음 날 확인돼 이듬해 부임으로 남음) */ G.mmarket=G.mmarket.filter(x=>x.id!==id); try{ obTaken(m.ob,m); }catch(e){} try{ mreqCloseOld(); }catch(e){}
   if(G.coach&&!withClan)for(const c of clanFol(m))delete c.folM; /* 사단 없이 선임하면 기다리던 코치는 시장에 그대로 남는다 */ if(G.coach&&withClan&&(m.clan=clanNow(m)).length){ const got=hireClan(m,years); if(got.length)note('감독',`${m.name} 감독 사단 코치 ${got.join(', ')}이(가) 함께 왔습니다. 같은 사단 코치는 감독과 손발이 맞아 지도 능력이 조금 더 나옵니다.`); }
@@ -126,15 +126,20 @@ function hireMgr(id,years,withClan,pl){ if(staffOff())return STAFF_OFF_MSG; if(G
   if(ip&&ip.pref){ m.rel=clamp(m.rel+6,0,100); note('감독',`${m.name} 감독은 오래 바라던 1군 감독을 맡게 되어 의욕이 큽니다. 단장과의 관계가 조금 좋아졌고, 선수단 분위기도 조금 밝아졌습니다.`); } /* 희망 보직이 1군 감독이던 코치(내부 승격): 관계 +6·선수단 기분 +1 */
   return '';
 }
-function fireMgr(){ if(staffOff())return; if(G.unemp)return; const cur=G.mgr[G.user]; if(!cur||cur.interim)return; try{ meInc('mgrFire'); }catch(e){} try{ exMgrAdd(cur,G.user); }catch(e){} if(G.coach){ const gone=clanLeave(cur,G.user,'fire'); if(gone.length)addLog(`${cur.name} 감독 사단이 함께 떠났습니다: ${gone.join(', ')}`); } const {pay,brk,n}=mgrSevSettle(G.user,cur);
+/* 12-18 코치 계약 QC #5: the one firing of our manager, used by the fire button and by appointing a successor directly (hireMgr).
+   Records (GM count, ex-manager list, history), settlement, news and the squad reaction (-4 morale unless the breach clause applies) happen once.
+   pre: work that must run between the records and the settlement (fireMgr's clan departure, in its old order). RNG-free */
+function mgrFireDo(cur,pre){ try{ meInc('mgrFire'); }catch(e){} try{ exMgrAdd(cur,G.user); }catch(e){} if(pre)pre(); const r=mgrSevSettle(G.user,cur), {pay,brk,n}=r;
   addLog(`${cur.name} 감독을 경질했습니다. 잔여 연봉 ${money(pay)}${brk?`(약속 위반 ${n}회로 계약 위반 조항 적용, 절반)`:''}.`); staffHistory('mgr',cur,'경질',G.user,'단장 결정');
-  G.mgr[G.user]=mkInterim(); staffHistory('mgr',G.mgr[G.user],'감독대행 선임',G.user,`${cur.name} 감독 퇴임 후 잔여 시즌 지휘`); try{ mreqCloseOld(); }catch(e){}
   if(!brk)for(const p of playersOf(G.user))p.mor=clamp(p.mor-4,0,100);
-  wire('감독',`${tname(G.user)}, ${cur.name} 감독 경질`,{tid:G.user,x:{fire:1,nm:cur.name}});
+  wire('감독',`${tname(G.user)}, ${cur.name} 감독 경질`,{tid:G.user,x:{fire:1,nm:cur.name}}); return r; }
+function fireMgr(){ if(staffOff())return; if(G.unemp)return; const cur=G.mgr[G.user]; if(!cur||cur.interim)return;
+  mgrFireDo(cur,()=>{ if(G.coach){ const gone=clanLeave(cur,G.user,'fire'); if(gone.length)addLog(`${cur.name} 감독 사단이 함께 떠났습니다: ${gone.join(', ')}`); } });
+  G.mgr[G.user]=mkInterim(); staffHistory('mgr',G.mgr[G.user],'감독대행 선임',G.user,`${cur.name} 감독 퇴임 후 잔여 시즌 지휘`); try{ mreqCloseOld(); }catch(e){}
   try{ ivRequest('mgr_fire',{nm:cur.name}); }catch(e){}
   stop('감독',`${cur.name} 감독을 경질했습니다. 남은 기간은 ${interimWho(G.mgr[G.user])}이(가) 감독대행을 맡습니다. 새 감독은 스태프·육성 → 감독에서 선임하세요.`); }
 /* 실제 대행이 누구인지(검수 11-17 #252: 수석코치 자리가 비면 2군 감독 등 다른 코치가 맡는다) */
-function interimWho(I){ const C=(G.coach&&G.coach[G.user])||{}; const k=I&&I.cid!=null?Object.keys(C).find(x=>C[x]&&C[x].id===I.cid):null; return k?`${(CROLE[k]||{l:'코치'}).l} ${C[k].name}`:'외부에서 데려온 감독대행'; }
+function interimWho(I){ const C=G.coach?coachesWork(G.user):{}; const k=I&&I.cid!=null?Object.keys(C).find(x=>C[x]&&C[x].id===I.cid):null; return k?`${(CROLE[k]||{l:'코치'}).l} ${C[k].name}`:'외부에서 데려온 감독대행'; }
 /* 감독 자진 사퇴: 잔여 연봉·경질 기사·선수 기분 하락 없이 감독대행 체제로 */
 function resignMgr(){ if(G.unemp)return; const cur=G.mgr[G.user]; if(!cur||cur.interim)return; if(G.coach){ const gone=clanLeave(cur,G.user,'resign'); if(gone.length)addLog(`${cur.name} 감독 사단이 함께 떠났습니다: ${gone.join(', ')}`); }
   addLog(`${cur.name} 감독이 자진 사퇴했습니다. 잔여 연봉은 없습니다.`); staffHistory('mgr',cur,'자진 사퇴',G.user);

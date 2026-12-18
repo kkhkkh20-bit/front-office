@@ -158,7 +158,7 @@ function portraitPlayerAddress(p,readOnly=!!p?.portraitReadOnly){
     return portraitProAddress(key,saved);
   }
   if(pick&&am?.k==='21'&&FACE21.ids[am.c])return portraitAmAddress(p,am.c,key);
-  const foreign=G.f17?.[p.id],origin=p.portraitOrigin||p.arch?.portraitOrigin;
+  const foreign=!p.foreign&&typeof ovsKrNat==='function'&&ovsKrNat(p.nat)?null:G.f17?.[p.id],origin=p.portraitOrigin||p.arch?.portraitOrigin; /* cafe 12-18: a Korean national never takes a foreign-pool face */
   if(foreign!=null||p.foreign&&((p.team==null||origin)&&saved==null||face17SignedDefault(p))){
     const c=readOnly||origin?foreign??face17Choice(origin?{...p,...origin}:p):face17Idx(p);
     if(c!=null){
