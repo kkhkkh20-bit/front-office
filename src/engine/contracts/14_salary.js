@@ -373,7 +373,7 @@ function releasePlayer(id){
 /* 치명 실수 경고(사용자 11-21: 교체할 수 없는 기간에 외국인 방출을 알려 달라). 확인 창이 보여 줄 '되돌릴 수 없는 숨은 결과'만 고른다. 모두 읽기 전용: G를 바꾸지 않고 난수도 쓰지 않는다 */
 function fRelNoRepl(p){ if(!p||!p.foreign||period()!=='season')return null; const kind=p.foreign==='아시아'?'아시아쿼터':'외국인';
   if(G.day>foreignDL())return `올 시즌에는 ${kind} 선수를 새로 데려올 수 없습니다(등록 마감 ${dmd(foreignDL())} 지남).`;
-  if(fReplLeft(p.team??G.user,p.foreign)<=0)return `올 시즌에는 ${kind} 선수를 새로 데려올 수 없습니다(시즌 중 교체 ${fReplMax(p.foreign)}회를 다 씀).`;
+  if(fReplLeft(p.team??G.user,p.foreign)<=0){ if(p.ftmp)return '정식 계약 교체 횟수를 모두 사용했습니다. 자격을 충족하는 부상 대체는 별도입니다.'; return `올 시즌에는 ${kind} 선수를 새로 데려올 수 없습니다(시즌 중 교체 ${fReplMax(p.foreign)}회를 다 씀).`; }
   return null; }
 /* 방출해도 내는 외국인 보장 연봉: releaseForeign·fDeadAdd와 같은 조건(개막 전, 결산 뒤 다음 시즌 계약이 확정된 선수). 개막 뒤에는 이미 올해 지출에 들어 있어 0 */
 function fRelOwed(p){ if(!p||!p.foreign||p.ftmp||p.team==null)return 0; const y=sponSeason(); if(p.joinY>y||!fNextOwed(p))return 0; if(G.sea&&G.sea.y===y&&G.cal&&G.day>=G.cal.open)return 0; return p.sal||0; }
