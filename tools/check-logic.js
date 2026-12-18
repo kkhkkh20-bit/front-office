@@ -47593,6 +47593,33 @@ T('[12-18 출장 기록] 일반 경기 관찰에서도 소속 구단이 생긴 �
   _amToday={g:G,d:G.day,L:[{id:p.id,kind:'p',b:'3안타',sch:p.school}]};
   amWatchDaily(G.day);ok(obsRaw(p,U)===n,'계약 선수 일반 관찰 적립');
 });
+const AGQ1218=()=>{ fresh(); const A=agInit(); const fi=A.find(a=>a.act!==false).ag, mates=A.filter(a=>a.ag===fi&&a.act!==false);
+  for(const a of mates.slice(1))a.act=false; let X=mates[0], Y=mates[1]; if(!Y){ Y=agMkPerson(fi,A.length,false,G.year); A.push(Y); } Y.act=true;
+  for(const p of Object.values(G.players))if(p.agId===X.id||p.agId===Y.id)delete p.agId; return {A,fi,X,Y}; };
+T('[12-18 에이전트 QC] 1. 정원 정리는 처리 순서와 상관없이 같은 결과: 구단당 3명 초과분을 모두 먼저 분리한 뒤 선수 번호 순으로 재배정해, 한쪽이 꽉 차 보이는 순간 때문에 고객을 놓치지 않는다',()=>{
+  const {X,Y}=AGQ1218(); const T0=G.teams.map(t=>t.id); const dom=t=>Object.values(G.players).filter(p=>p.team===t&&!p.foreign&&!p._rt&&!p.ys&&p.agId==null);
+  const take=(t,n)=>dom(t).slice(0,n); const tA=T0[0], tB=T0[1], rest=T0.slice(2,6);
+  const cx=take(tA,4), cy=take(tB,4).concat(take(rest[0],3),take(rest[1],3),take(rest[2],3),take(rest[3],2)); ok(cx.length===4&&cy.length===15,'준비: 고객 '+cx.length+'/'+cy.length);
+  const all=cx.concat(cy); const set=()=>{ for(const p of cx){ p.agId=X.id; delete p.agDrop; } for(const p of cy){ p.agId=Y.id; delete p.agDrop; } };
+  const run=rev=>{ set(); const P=G.players; if(rev)G.players=new Proxy(P,{ownKeys:t=>Reflect.ownKeys(t).reverse()}); try{ agCapFix(); }finally{ G.players=P; } return all.map(p=>p.agId==null?'-':p.agId).join(','); };
+  const a=run(false), b=run(true); ok(a===b,'처리 순서에 따라 결과가 다름 '+a+' / '+b);
+  set(); agCapFix(); const lost=all.filter(p=>p.agId==null); ok(lost.length===0,'자리가 생기는데도 에이전트를 잃은 선수 '+lost.map(p=>p.name).join(','));
+  const cnt=a=>all.filter(p=>p.agId===a.id), club=(a,t)=>cnt(a).filter(p=>p.team===t).length; ok(cnt(Y).length<=15&&club(X,tA)<=3&&club(Y,tB)<=3,'정원 위반 '+cnt(Y).length+' '+club(X,tA)+' '+club(Y,tB)); });
+T('[12-18 에이전트 QC] 2. 1인 에이전시 대표가 은퇴하면 후임이 먼저 등록되고 고객을 이어받는다(은퇴 인계에서 본인 협상으로 떨어지지 않음)',()=>{
+  const {A,fi,X,Y}=AGQ1218(); Y.act=false; const cl=G.teams.map(t=>Object.values(G.players).find(p=>p.team===t.id&&!p.foreign&&!p._rt&&!p.ys&&p.agId==null)).filter(Boolean).slice(0,6);
+  for(const p of cl){ p.agId=X.id; delete p.agDrop; delete p.agBad; } X.age=70; G.agTickY=null; const n0=A.length, hand=[];
+  const oH=agHandOff; agHandOff=function(p,a,C){ const r=oH(p,a,C); if(a===X)hand.push([p.id,r?r.id:null]); return r; }; try{ agSeasonTick(); }finally{ agHandOff=oH; }
+  const nw=A.slice(n0).find(a=>a.ag===fi); ok(nw&&X.act===false,'준비: 은퇴와 후임'); ok(hand.length===cl.length,'준비: 은퇴 인계 '+hand.length);
+  const lost=hand.filter(h=>h[1]==null); ok(lost.length===0,'후임이 있는데 은퇴 인계에서 본인 협상으로 떨어진 고객 '+lost.length+'/'+hand.length); ok(hand.every(h=>h[1]===nw.id),'후임이 아닌 곳으로 감 '+JSON.stringify(hand)); });
+T('[12-18 에이전트 QC] 3. 새 구단에서 전 구단에 온 FA 우선 제안을 눌러도 안내만 하고 제안은 기한까지 그대로 남는다',()=>{ fresh();
+  const p=Object.values(G.players).find(q=>!q.foreign&&q.team!=null&&q.team!==G.user); const ag=agInit().find(a=>a.act!==false); const other=G.teams.find(t=>t.id!==G.user).id;
+  p.team=null; G.fa=G.fa||{}; G.fa.pitch={[p.id]:{annual:100,years:1,until:G.day+5,ag:ag.id,tid:other}}; const msg=agPitchOk(p.id);
+  ok(/전 구단/.test(msg),'안내 문구 '+msg); ok(!!G.fa.pitch[p.id]&&G.fa.pitch[p.id].until===G.day+5,'잘못 누른 것만으로 우선 제안이 지워짐'); ok(p.team==null,'계약됨'); });
+T('[12-18 에이전트 QC] 4. 친분은 소수로 저장되어 해마다 50으로 끝까지 돌아오고(47~53에서 멈추지 않음), 화면·판정 값은 정수, 옛 정수 저장도 그대로 읽힌다',()=>{ fresh();
+  const [a,b]=agInit().filter(x=>x.act!==false), t=G.teams[0].id, u=G.teams[1].id; const R0=agRels(a), R1=agRels(b); R0[t]=53; R1[u]=47; ok(agRel(a,t)===53&&agRel(b,u)===47,'옛 정수 저장 읽기');
+  const c0=__rngCalls(); agYear(); ok(Number.isInteger(agRel(a,t))&&R0[t]>52&&R0[t]<53,'소수로 저장되지 않음 '+R0[t]);
+  for(let i=0;i<40;i++)agYear(); ok(agRel(a,t)===50&&agRel(b,u)===50,'친분이 50으로 돌아오지 않음 '+agRel(a,t)+'/'+agRel(b,u)); ok(R0[t]==null&&R1[u]==null,'보통으로 돌아온 값이 남음 '+R0[t]+'/'+R1[u]);
+  ok(__rngCalls()===c0,'main R() 사용'); });
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
