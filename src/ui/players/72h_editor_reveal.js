@@ -16,7 +16,11 @@ function edrHiddenCard(p){ try{ if(!p||!G.players[p.id]||!edrRevealOn())return '
 function edrHvRedraw(){ try{ renderSheet(); }catch(e){} }
 /* cafe 12-15: '나이별 차등' switch shared by the club presets and the table's 더하기·퍼센트 (screen state; on unless turned off) */
 function edrAgeBtn(){ const on=!UI.edrAgeOff; return `<button type="button" class="btn small edr-age${on?' on':''}" data-a="edrAgeT" aria-pressed="${on}">나이별 차등 ${on?'켜짐':'꺼짐'}</button>${hiI('일괄로 올리거나 내릴 때 선수마다 폭을 다르게 합니다. 올릴 때는 성장기 선수가 크게, 전성기는 절반쯤, 베테랑은 조금 오릅니다. 내릴 때는 반대입니다. 잠재력까지 여유가 크면 조금 더 오릅니다. 평균 폭은 입력한 값과 같고, 최고·최저값 가까이에서는 폭이 줄어 한 값에 몰리지 않습니다.')}`; }
+/* owner 12-18 (cafe): '단장 해임 없음' switch in 게임 안에서 고치기 (engine 22f edrNoFireSet); only where the editor is allowed */
+function edrNoFireBtn(){ if(!edrAllowed())return ''; const on=edrNoFireOn(); return `<span class="edr-nf"><button type="button" class="btn small${on?' on':''}" data-a="edrNoFireT" aria-pressed="${on}">단장 해임 없음 ${on?'켜짐':'꺼짐'}</button>${hiI('구단주 평가와 경고는 그대로 받지만 해임되지 않습니다. 이 저장은 에디터 사용으로 표시됩니다.')}</span>`; }
 Object.assign(A,{
+  edrNoFireT(){ const on=!edrNoFireOn(); if(on&&!editorUsed()&&typeof confirm==='function'&&!confirm('단장 해임 없음을 켜면 이 저장에 편집 표시가 붙어 래더 등록·프런트컵 신청을 할 수 없습니다. 끄더라도 편집 표시는 남습니다. 켤까요?'))return;
+    const r=edrNoFireSet(on); toast(r.err||(on?'단장 해임 없음을 켰습니다. 이 저장에 편집 표시가 붙었습니다.':'단장 해임 없음을 껐습니다.')); try{ save(); render(); }catch(e){} edrRedraw(); },
   edrRevAsk(){ if(!UI.edr)return; UI.edr.revAsk=true; edrRedraw(); },
   edrRevCancel(){ if(UI.edr)UI.edr.revAsk=false; edrRedraw(); },
   edrRevOn(){ const r=edrRevealSet(true); if(UI.edr)UI.edr.revAsk=false; toast(r.err||'숨은 값 보기를 켰습니다. 이 저장에 편집 표시가 붙었습니다.'); try{ save(); render(); }catch(e){} edrRedraw(); },

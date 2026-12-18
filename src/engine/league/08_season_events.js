@@ -474,13 +474,16 @@ function settlementCore(){
   if(!G.unemp)try{ myCRecord(y,rank,ps,uo); }catch(e){}
   teamMeetingReview(y,order);
   if(!lateGM)try{ ownerTrustWatch(); }catch(e){}
-  if(scnX&&scnX.fail){ why.push(scnX.line); withRng(rngHash('scnFire',y,G.user),()=>firedFlow(y,scnX.msg)); }
-  else if(u.trust<ownerFireFloor(u,y)&&!G.unemp&&!grace&&!lateGM){
+  const scnOut=!!(scnX&&scnX.fail), trustOut=!scnOut&&u.trust<ownerFireFloor(u,y)&&!G.unemp&&!grace&&!lateGM, noFire=edrNoFireOn(); let held=''; /* owner 12-18: editor '단장 해임 없음' skips the dismissal only (22f) */
+  if(scnX&&scnX.fail){ why.push(scnX.line); if(noFire)held=scnX.msg; else withRng(rngHash('scnFire',y,G.user),()=>firedFlow(y,scnX.msg)); }
+  else if(trustOut){
     const message=`구단주 신뢰가 ${ownerTrustText(u.trust)}까지 떨어져 ${y}시즌을 끝으로 경질되었습니다.`;
-    if(evaluation?.v===2&&before+legacyDelta>=12)withRng(rngHash('owner-rating-fire',y,u.id),()=>firedFlow(y,message));
+    if(noFire)held=message;
+    else if(evaluation?.v===2&&before+legacyDelta>=12)withRng(rngHash('owner-rating-fire',y,u.id),()=>firedFlow(y,message));
     else firedFlow(y,message);
   }
-  else if(!G.unemp&&!lateGM)try{ myCSeasonEnd(y,ps,evaluation); }catch(e){} /* 계약 마지막 해: 재계약 제안 또는 결별, 다른 구단 제의 */
+  if(held)edrNoFireNote(held);
+  if((held||!scnOut&&!trustOut)&&!G.unemp&&!lateGM)try{ myCSeasonEnd(y,ps,evaluation); }catch(e){} /* 계약 마지막 해: 재계약 제안 또는 결별, 다른 구단 제의 */
   const sm=stop('결산',`${y}시즌 결산이 나왔습니다. ${uo.w}승 ${uo.l}패 ${rank}위, 구단주 신뢰 ${ownerTrustText(before)}→${ownerTrustText(u.trust)}. 신뢰 변화 내역: ${why.filter(x=>Math.abs(x[1])>=.5).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).map(x=>`${x[0]} ${x[1]>0?'+':''}${Math.round(x[1])}`).join(', ')||'변화 없음'}.${(()=>{ const f=fins&&fins[G.user]; return f&&(f.back>0||f.sweep>0)?` 흑자 조정 ${money(f.back||0)}·유보금 회수 ${money(f.sweep||0)}: ${FIN_RET_NOTE}`:''; })()}`);
   try{ ciPendApply(); }catch(e){ console.error(e); } /* 시즌 중 정한 이름 변경·연고 이전은 결산 뒤에(87_club_identity, 검수 11-17 #202) */
   traitWinter(y);
