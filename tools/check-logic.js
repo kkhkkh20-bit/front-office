@@ -45963,6 +45963,28 @@ T('[12-18 분위기 QC] 선수 기분 카드의 팀 분위기 줄은 수치와 �
   c.v=20; p.morP={chem:0.4}; r=moraleList(p).find(x=>x.k==='chem'); ok(r&&r.v>0&&r.t.includes('좋습니다'),'플러스 몫에 나쁜 설명 '+(r&&r.t+' '+r.v));
   c.v=80; chemWeek(); r=moraleList(p).find(x=>x.k==='chem'); const v1=c.v; c.v=10; const r2=moraleList(p).find(x=>x.k==='chem');
   ok(r&&r.v>0&&r2&&r2.t===r.t,'적용한 주의 단계로 설명하지 않음 '+[v1,r&&r.t,r2&&r2.t]); });
+function waiverFunds1218(mode){
+  __seed(1216); const {U,A}=B3_1205(), p=FREE_1205();
+  p.team=A; p.sal=600; p.yrs=2; p.ctT=A; toFree(p,'테스트',0);
+  const w=p.wv, r=b3Of(U), [a,b]=payWin(G.year);
+  const need=Math.round(600*(b-w.end)/(b-a));
+  r.room+=40000;
+  const set=n=>{r.uS+=signFunds(U)-n; worldReset(); ok(signFunds(U)===n,'잔액 준비');};
+  set(mode==='file'?need-1:need);
+  const msg=wvClaim(p.id);
+  if(mode==='file'){
+    ok(!w.cl.includes(U)&&msg.includes('이적자금')&&msg.includes(money(need)),'신청 통과 '+msg);
+    return;
+  }
+  ok(w.cl.includes(U),'정확한 잔액 거절 '+msg);
+  if(mode==='spent')set(need-1);
+  const old=wvWants; wvWants=()=>false;
+  try{ G.day=w.end; worldReset(); wvDaily(); worldReset(); }finally{wvWants=old;}
+  ok(mode==='spent'?p.team!==U&&signFunds(U)===need-1:p.team===U&&signFunds(U)===0,'양수 후 잔액 '+signFunds(U));
+}
+T('[12-18 웨이버 잔액] 잔여 연봉이 100만원 부족하면 신청 거절',()=>waiverFunds1218('file'));
+T('[12-18 웨이버 잔액] 우선권 결정 전 자금을 지출하면 양수 차단',()=>waiverFunds1218('spent'));
+T('[12-18 웨이버 잔액] 결정일 기준 잔여 연봉과 잔액이 같으면 양수',()=>waiverFunds1218('exact'));
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
