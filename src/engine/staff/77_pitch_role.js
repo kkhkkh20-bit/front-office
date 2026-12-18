@@ -100,11 +100,21 @@ function rpMgrView(p){ const tid=p.team; const x=G.rplan&&G.rplan[p.id]; const k
   if(k==='sp2')return {k:'sp2',t:`2군에서 선발로 던지며 체력을 키우게 하겠습니다. ${rpWhy(p,tid)}.`};
   if(k==='rp')return {k:'rp',t:`신인이라 계투로 시작하겠습니다(1군 불펜 자리가 나면 올립니다). ${rpWhy(p,tid)}.`};
   return {k:rpFitGap(p,tid)>=0?'sp':'rp',t:`체력과 투구 내용으로 선발 5명을 정합니다. ${rpWhy(p,tid)}.`}; }
+/* cafe 12-18: a call-up promise (meeting) or the GM's '보직 바꾸고 1군 등록' ends the 2군 starter lesson: the GM request (direct or saved club request) and the
+   manager plan (marked done so rpWeek does not restart it). The role goes to his natural one (starter stamina gap). Same rule for every club; no RNG. True when it ended. */
+function rpSp2End(p){ if(!p||!p.isP||p.team==null||rpPlanOf(p.team,p)!=='sp2')return false; const tid=p.team;
+  const d=G.prole&&G.prole[p.id]; if(d&&d.k==='sp2'&&(d.tid===tid||d.tid==null&&tid===G.user))delete G.prole[p.id];
+  const c=G.clubT&&G.clubT[tid]&&G.clubT[tid].prole; if(c&&c[p.id]&&c[p.id].k==='sp2')delete c[p.id];
+  G.rplan=G.rplan||{}; G.rplan[p.id]={k:'done',tid,y:G.year};
+  p.role=rpFitGap(p,tid)>=0?'SP':'RP'; return rpPlanOf(tid,p)!=='sp2'; }
+/* old saves (cafe 12-18): an open call-up promise to a pitcher still in the 2군 starter lesson could never be kept. Idempotent, no RNG */
+function rpSp2PromMigrate(){ for(const p of Object.values(G.players||{})){ const U=p&&p.sqUp; if(U&&!p.e1&&U.tid===p.team&&p.isP&&rpPlanOf(p.team,p)==='sp2')rpSp2End(p); } }
 function rpNow(p){ if(!p.isP)return ''; if(rpPlanOf(p.team,p)==='sp2')return '2군 선발 수업'; if(!p.e1&&entryOn())return '2군'; return p.role==='SP'?'1군 선발':'1군 계투'; }
 /* 단장 요청 */
 function proleSet(pid,k){ const p=G.players[pid]; if(!p||p.team!==G.user||!p.isP||G.unemp)return '우리 투수만 정할 수 있습니다.'; if(!PROLE[k])return ''; if(p.joinY>G.year)return `${p.name}은(는) ${p.joinY}년 합류 예정이라 아직 보직을 정할 수 없습니다.`; /* 훈련·포지션 전환과 같게(검수 11-06) */ G.prole=G.prole||{};
   if(k==='auto'){ delete G.prole[pid]; return `${p.name}의 보직을 감독에게 맡겼습니다.`; }
   if(k==='sp2'&&p.age>27)return '2군 선발 수업은 27세 이하만 요청할 수 있습니다.';
+  if(k==='sp2'&&p.sqUp&&p.sqUp.tid===p.team&&p.sqUp.until>=G.day)return `${p.name}에게 ${dmd(p.sqUp.until)}까지 1군 등록을 약속해 2군 선발 수업을 시작할 수 없습니다.`; /* cafe 12-18: the lesson blocks the promised call-up */
   if(k==='sp2'&&p.e1){ const lw=psEntryLockWhy(G.user,p,false); if(lw)return `${p.name}은(는) 지금 1군 엔트리에 있어 2군 선발 수업을 시작할 수 없습니다. ${lw}`; } /* devplan QC 12-17: sp2 demotes at once, so the mid-series entry lock (03_depth) applies; checked before the manager's answer */
   const m=G.mgr[G.user]; const cur=G.prole[pid]; if(cur&&cur.k===k)return '';
   { const x=G.proleNo&&G.proleNo[pid]; const u=x&&(typeof x==='object'?x.u:x); if(u>G.day&&!(typeof x==='object'&&m&&x.mid!==m.id))return `${m?m.name+' 감독':'감독'}이 얼마 전 거절했습니다. ${dmd(u)}부터 다시 요청할 수 있습니다.`; } /* 거절한 감독이 바뀌었으면 새 감독이 다시 검토 */

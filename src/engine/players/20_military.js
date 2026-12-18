@@ -216,3 +216,23 @@ function milProofFix(p){
 function milProofSweep(){ let n=0; if(!G||!G.players)return 0; for(const p of Object.values(G.players))if(milProofFix(p))n++;
   for(const a of G.abroad||[]){ if(!a||a.back||a.foreign||a.cand||!a.pj)continue; let q=null; try{ q=JSON.parse(a.pj); }catch(e){} if(q&&!q.foreign){ const plan=milProofPlan(q,G.day); if(plan){ q.mil=plan.mil; a.pj=ovsPj(q); n++; } } } return n; } /* 12-18 QC: overseas copies with a wrong reservation get the same correction. Copy only: no domestic negotiation, overseas-program or mail side effects; RNG-free and idempotent (the corrected mil is done/exempt) */
 const _captainEnlist=enlist;enlist=function(...args){const r=_captainEnlist(...args);try{captainReconcile(args[0]?.team);}catch(e){}return r;};
+/* ===== cafe 12-18: 2군 lines played for the service team (상무) =====
+ New lines: applyFarm/futBat/futPit write a serving 상무 player's games to his own line h.milT='상무' (h.sv is saves) (parent club id kept in h.t, so club totals and
+ seasonRows by club are unchanged). The pre-start world (WORLD_BUILD) keeps the old merged line. Older lines (old saves, pre-start world) are read
+ from the service period: p.mil from/until (pf/pu after discharge), else the story lines '상무 입대 (..)' and '상무 전역' (day d).
+ A season's futures window is 3/1~10/31 (this year: up to today). Wholly inside the service -> the service team; partly -> mix (one old line holds
+ both service and parent-club games and cannot be split: shown as both clubs). Read only, no RNG. Archive rows keep milT / milM (mix). */
+const MIL_TEAM_U=new Set(['상무']);
+function futSv(p){ if(WORLD_BUILD>0||!p||!milServing(p))return undefined; const u=milPeriod(p).unit; return MIL_TEAM_U.has(u)?u:undefined; }
+function milSpan(p){ const m=milPeriod(p); if(m)return m; const S=(p&&p.story)||[]; let from=null,until=null,unit=null;
+  for(const s of S){ if(!s||s.k!=='mil'||typeof s.t!=='string'||!Number.isFinite(s.d))continue; let r=/^(\S+) 입대 \(/.exec(s.t); if(r&&MIL_TEAM_U.has(r[1])){ from=s.d; unit=r[1]; until=null; continue; } r=/^(\S+) 전역$/.exec(s.t); if(r&&r[1]===unit&&from!=null)until=s.d; }
+  return from!=null&&until!=null&&until>from?{from,until,unit}:null; }
+function histSvc(p,h){ if(!h||h.lvl!=='퓨처스')return null; if(h.milT)return {sv:h.milT}; if(h.milM)return {sv:h.milM,mix:1}; if(h.y2||h.src==='import'||!p)return null;
+  if((p.hist||[]).some(x=>x&&x!==h&&x.lvl==='퓨처스'&&x.y===h.y&&x.milT))return null; /* the season already has a service line: this one is the parent club's */ const m=milSpan(p); if(!m||!MIL_TEAM_U.has(m.unit))return null; const y=+h.y; if(!Number.isInteger(y))return null;
+  const w0=dnum(y,3,1), w1=y===G.year?Math.min(G.day,dnum(y,10,31)):dnum(y,10,31); if(w1<w0||m.until<=w0||m.from>w1)return null;
+  if(m.from<=w0&&m.until>w1)return {sv:m.unit};
+  const U=p.flSmUse; if(U&&U.y===y&&U.from===m.from&&(h.g||0)>0&&(U.g||0)>=(h.g||0))return {sv:m.unit}; /* every game of the line was a 상무 game (counted since 12-04) */
+  return {sv:m.unit,mix:1}; }
+/* old saves: a serving 상무 player's current-season 2군 line wholly inside the service becomes the service line, so new games join it. Idempotent, no RNG */
+function milSvRowMigrate(){ if(!G||!G.players)return; for(const p of Object.values(G.players)){ if(!p||!p.hist||p.team==null||!milServing(p)||!MIL_TEAM_U.has(milPeriod(p).unit))continue;
+  for(const h of p.hist){ if(!h||h.lvl!=='퓨처스'||h.milT||h.milM||h.y2||h.src==='import'||h.y!==G.year)continue; if(p.hist.some(x=>x!==h&&x.lvl==='퓨처스'&&x.y===h.y&&x.t===h.t&&x.milT))continue; const S=histSvc(p,h); if(S&&!S.mix)h.milT=S.sv; } } }

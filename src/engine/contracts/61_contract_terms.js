@@ -81,7 +81,7 @@ function tradeHoldLabel(p){
   return recentTr(p)?'이번 시즌 재트레이드 불가':'';
 } /* trade day lives in trDay: p.trD is the weekly focus-training record (76_dev_plan), which overwrote the date and lifted the trade lock (cafe review 11-22). Old saves' numeric trD still reads as the trade day */
 function tradeTerms(p,to){ if(p){ moveSalary(p,p.team); p.trDay=G.day; } try{ if(p&&p.team!=null&&!p.foreign&&optEarnedNow(p)&&p.opt.paidY!==G.year){ optPaid(p.team,p.opt.a); p.opt.paidY=G.year; if(p.team===G.user)addLog(`${p.name}이(가) 이미 달성한 성과 옵션 ${money(p.opt.a)}을(를) 트레이드와 함께 지급합니다.`); } }catch(e){} try{ capDeadBonus(p); }catch(e){}
-  if(p&&to!=null&&ctOn(p)){ optLedKeep(p); delete p.capB; delete p.roleProm; delete p.sqFix; delete p.cprom; delete p.ntcOk; if(p.cOpt)delete p.cOpt.dec; if(postClause(p))p.postC.tid=to; p.ctT=to; return; } /* 계약 양도(KBO 규약: 양수 구단이 선수계약을 그대로 승계): 성과 옵션·거부권·구단 옵션·옵트아웃·포스팅 허용 조항은 새 구단으로 이어지고, 구두 약속(역할·출전·보강)만 끝난다. 2차 드래프트·웨이버 승계(termsCarry)와 같다(조항 점검 11-21) */
+  if(p&&to!=null&&ctOn(p)){ optLedKeep(p); delete p.capB; promEndMove(p); if(p.cOpt)delete p.cOpt.dec; if(postClause(p))p.postC.tid=to; p.ctT=to; return; } /* 계약 양도(KBO 규약: 양수 구단이 선수계약을 그대로 승계): 성과 옵션·거부권·구단 옵션·옵트아웃·포스팅 허용 조항은 새 구단으로 이어지고, 구두 약속(역할·출전·보강)만 끝난다. 2차 드래프트·웨이버 승계(termsCarry)와 같다(조항 점검 11-21) */
   termsClear(p); } /* 계약금 반영액은 낸 구단 상한에 남긴다 */
 /* 끝나지 않은 수상 옵션 장부(리뷰② 11-17): 정규시즌 뒤 시상식 전에 계약이 바뀌거나(재계약·다년 시작·트레이드·방출) FA가 되면 p.opt가 지워져
    12월 골든글러브 옵션이 사라졌다. 지우기 전에 {pid,y 시즌,tid 계약 구단,a 금액,paid}를 G.optLed에 남기고 시상식에서 그 시즌 수상이면 원래 구단이 한 번만 낸다. 사용자·AI 같은 규칙 */
@@ -92,8 +92,11 @@ function optLedDone(y){ if(G.optLed)G.optLed=G.optLed.filter(x=>x.y>y||(x.paid&&
 /* 계약을 승계하는 2차 지명·복귀: 선지급 계약금과 지난 시즌 수상 옵션은 낸 구단에 남긴다. */
 function termsCarry(p,to){ const keep=ctOn(p); capDeadBonus(p); optLedKeep(p);
   if(keep&&optEarnedNow(p)&&p.opt.paidY!==G.year){ optPaid(p.team,p.opt.a); p.opt.paidY=G.year; }
-  delete p.capB; delete p.roleProm; delete p.sqFix; if(keep&&p.cOpt&&to!==p.team)delete p.cOpt.dec; /* review 12-05h: the new club makes its own option decision (as tradeTerms) */ if(keep&&postClause(p))p.postC.tid=to; /* 포스팅 허용 조항도 계약과 함께(트레이드와 같게, 조항 감사 11-25: 2차 드래프트에서 사라졌다) */ p.team=to; if(keep)p.ctT=to; else termsClear(p); }
-function termsClear(p){ optLedKeep(p); delete p.milPause; delete p.milClausePause; delete p.milPauseY; delete p.ntcOk; delete p.cprom; delete p.capB; delete p.opt; delete p.ntc; delete p.roleProm; delete p.sqFix; delete p.ctT; delete p.cOpt; delete p.pOut; delete p.ctB; delete p.cOptAdd; delete p.postC; }
+  delete p.capB; promEndMove(p); /* QC 12-18 #4: verbal promises end here too (they survived and came back on A->B->A) */ if(keep&&p.cOpt&&to!==p.team)delete p.cOpt.dec; /* review 12-05h: the new club makes its own option decision (as tradeTerms) */ if(keep&&postClause(p))p.postC.tid=to; /* 포스팅 허용 조항도 계약과 함께(트레이드와 같게, 조항 감사 11-25: 2차 드래프트에서 사라졌다) */ p.team=to; if(keep)p.ctT=to; else termsClear(p); }
+/* QC 12-18 #4: one rule for every move (trade, 2nd draft and its return, waiver/release via termsClear): the contract terms
+   (options, no-trade clause) carry, verbal promises (role, playing time, start, position, reinforcement, trade consent) end at the first move */
+function promEndMove(p){ delete p.roleProm; delete p.sqFix; delete p.cprom; delete p.ntcOk; }
+function termsClear(p){ optLedKeep(p); delete p.milPause; delete p.milClausePause; delete p.milPauseY; promEndMove(p); delete p.capB; delete p.opt; delete p.ntc; delete p.ctT; delete p.cOpt; delete p.pOut; delete p.ctB; delete p.cOptAdd; delete p.postC; }
 /* 옵트아웃을 넣을 수 있는 해: 그 시즌을 마쳤을 때 FA 자격(등록 연수)이 생기는 해부터. 비FA 다년계약에서 자격 전 옵트아웃은 FA로 나갈 수 없어 막는다.
    st: 계약 첫 시즌(지금 시즌이면 0, 다음 시즌 시작이면 1을 더한다) */
 function pOutMin(p,st){ const add=st!=null&&st>G.year?1:0; return Math.max(1,faSvc(p)-(p.svc||0)-add); } /* 계약 몇 시즌을 마치면 FA 자격(등록 연차)이 되는가: 남은 연차에서 계약 시작 전에 채울 올 시즌을 뺀다(검수 11-06: 하나 더 세어 첫해 옵트아웃이 막혔다) */
@@ -140,7 +143,7 @@ function pmVal(t,d){ const P=t&&t.pm, V=d&&d.pv; if(!V)return 0; let v=0; if(P){
 function pmCount(t){ const P=t&&t.pm||{}; return (P.pt>0?1:0)+(P.sg?1:0)+(P.po>0?1:0)+(P.st?1:0)+(P.pos?1:0)+(t&&t.role===0?1:0); }
 function pmTxt(t){ const P=t&&t.pm; if(!P)return ''; const L=[]; if(P.pt>0)L.push(P.n?`출전 ${pmPtTxt(P.ptc,P.n)}`:'출전량'); if(P.sg&&PM_SG[P.sg])L.push(`${PM_SG[P.sg]} 보강`); if(P.po>0)L.push(`포스팅 특약 (${P.po}년차~)`); if(P.st&&PM_ST[P.st])L.push(PM_ST[P.st]); if(P.pos&&PM_POSL[P.pos])L.push(`${PM_POSL[P.pos]} 기용`); return L.join(', '); }
 function pmApply(p,t,sy,y){ const P=t&&t.pm; if(!P)return; const L=[];
-  if(P.pt>0){ const c=pmPtC(p,P.ptc); L.push({k:'pt',c,n:pmPtN(p,c,P.pt),y0:sy,y1:sy+Math.min(y,2)-1}); }
+  if(P.pt>0){ const c=pmPtC(p,P.ptc); L.push({k:'pt',c,n:pmPtN(p,c,P.pt),y0:sy,y1:sy+Math.min(y,2)-1,b:pmPtBase(p,p.team,c,sy)}); }
   if(P.sg&&PM_SG[P.sg])L.push({k:'sg',g:P.sg,y0:sy,y1:sy,d:P.d??G.day,seq:G.mvN||0});
   pmApplyMore(p,P,sy,y,L); /* st/pos (61b) */
   if(L.length){ let ag=null; try{ ag=agentOf(p); }catch(e){} p.cprom={tid:p.team,ag:ag?ag.id:null,L}; }
@@ -149,8 +152,13 @@ function pmApply(p,t,sy,y){ const P=t&&t.pm; if(!P)return; const L=[];
 function promiseInjEnd(p,h){if(Number.isFinite(h.bk))return h.bk;return h===(p.injHist||[]).at(-1)&&p.injOut>0?G.day+p.injOut:h.d+(h.days||0);}
 function promiseInjDays(p,from,to){const intervals=(p.injHist||[]).filter(h=>Number.isFinite(h.d)).map(h=>[Math.max(from,h.d),Math.min(to,promiseInjEnd(p,h))]).filter(([a,b])=>b>a).sort((a,b)=>a[0]-b[0]||a[1]-b[1]);let total=0,start=null,end=null;for(const [a,b] of intervals){if(start==null){start=a;end=b;}else if(a<=end)end=Math.max(end,b);else{total+=end-start;start=a;end=b;}}return total+(start==null?0:end-start);}
 function promiseInjBack(p){const H=(p.injHist||[]).filter(h=>Number.isFinite(h.d)&&h.d<=G.day);return H.length?Math.max(...H.map(h=>promiseInjEnd(p,h))):null;}
-function cpromPt(p,x,y){ if(milServing(p))return null; const C=G.cal||{}; const open=y===G.year&&C.open?C.open:dnum(y,3,25), end=y===G.year&&C.end?C.end:dnum(y,10,1),out=promiseInjDays(p,open,end);
-  const sc=1-out/Math.max(1,end-open); if(sc<.5)return null; const h=seasonTotal(p,y,'1군')||{}; return (h[x.c]||0)>=x.n*sc; }
+/* QC 12-18 #2: only first-team records with the promising club after the promise count. b = that club's count in the starting season
+   when the promise was made. Promises saved before 12-18 have no b and still count the whole season at every club (old rule). */
+function pmPtBase(p,tid,c,sy){ if(sy!==G.year||tid==null)return 0; const h=seasonTotalT(p,sy,'1군',tid); return h&&h[c]||0; }
+function cpromPt(p,x,y,CP){ if(milServing(p))return null; const C=G.cal||{}; const open=y===G.year&&C.open?C.open:dnum(y,3,25), end=y===G.year&&C.end?C.end:dnum(y,10,1),out=promiseInjDays(p,open,end);
+  const sc=1-out/Math.max(1,end-open); if(sc<.5)return null;
+  if(x.b==null||!CP){ const h=seasonTotal(p,y,'1군')||{}; return (h[x.c]||0)>=x.n*sc; }
+  const h=seasonTotalT(p,y,'1군',CP.tid)||{}; return (h[x.c]||0)-(y===x.y0?x.b||0:0)>=x.n*sc; }
 function cpromSgKey(C,x){return JSON.stringify([C.tid,x.d,x.seq??null,x.y0,x.y1,x.g]);}
 function cpromAfter(x,d,seq){return Number.isFinite(d)&&Number.isFinite(x.d)&&(d>x.d||d===x.d&&x.seq!=null&&seq!=null&&seq>x.seq);}
 function cpromMoveGroup(m){if(m.pg)return m.pg;const pos=Object.keys(POSK).find(k=>POSK[k]===m.pos);return ({C:'C','1B':'IF','2B':'IF','3B':'IF',SS:'IF',LF:'OF',CF:'OF',RF:'OF',DH:'DH'}[pos])||(m.pos==='선발'?'SP':m.pos==='불펜'?'RP':null);}
@@ -178,8 +186,10 @@ function optForSeason(p,y){ if(y>G.year&&p.extNext){ const x=p.extNext,T=x.terms
 function optProjMet(p,y,o){ if(milServing(p))return y===G.year&&optEarned(p); /* 짧은 대표팀 차출은 복무가 아니므로 평소 페이스를 쓴다 */
   const c=o.c||optCrit(p),oc=OPT_CRIT[c]||OPT_CRIT[optCrit(p)]; if(oc[3]==='award')return c==='as'&&y===G.year&&optEarned(p);
   const h=y===G.year?seasonTotal(p,G.year,'1군'):null,r=G.sea&&G.sea.rec&&G.sea.rec[p.team],g=r?r.w+r.l+(r.t||0):0;
-  return h&&g>=20?optMet(c,h,p,144/g):isRegular(p)&&oc[3]==='play'; }
-function optProj(tid,y){ let s=y===G.year&&G.sea&&G.sea.optPd?G.sea.optPd[tid]||0:0; /* 시즌 중 이미 준 옵션 */ for(const p of Object.values(G.players)){ if(p.team!==tid||p.joinY>G.year)continue; const o=optForSeason(p,y); if(o&&optProjMet(p,y,o))s+=o.a; } return s; }
+  return h&&g>=20?optMet(c,h,p,144/g):optProjReg(p)&&oc[3]==='play'; }
+/* a player who joins later is not in today's depth chart: use his role outlook at the club (the same view the contract window shows) */
+function optProjReg(p){ if(!(p.joinY>G.year))return isRegular(p); const o=ctwRole(p,p.team); return !!o&&(o.kind==='SP'?o.lv>=1:o.lv>=2); }
+function optProj(tid,y){ let s=y===G.year&&G.sea&&G.sea.optPd?G.sea.optPd[tid]||0:0; /* 시즌 중 이미 준 옵션 */ for(const p of Object.values(G.players)){ if(p.team!==tid||p.joinY>y)continue; /* QC 12-18 #5: joins by the projected season, not this one */ const o=optForSeason(p,y); if(o&&optProjMet(p,y,o))s+=o.a; } return s; }
 /* 옵션 달성 기준: 타자 400타석, 선발 120이닝, 불펜 50이닝(규정 달성형 옵션을 단순화) */
 /* 옵션 기준: 계약 때 보직(b 타자 400타석 · sp 선발 120이닝 · rp 불펜 50이닝). 저장된 기준이 없으면(예전 계약) 지금 보직 */
 function optCrit(p){ return p.isP?(isSPr(p)?'sp':'rp'):'b'; }
