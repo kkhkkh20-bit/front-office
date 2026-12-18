@@ -554,13 +554,13 @@ function renderSheet0(){
    `:''}
    ${T==='inj'?injuryTab(p):''}
    ${T==='story'?`
-   ${p.prospect||p.fdPool?'':pfHistTab(p)+careerHub(p)+stfAptBox(p)}${personTimelineBox('pl:'+p.id)}${p.prospect||p.fdPool?(()=>{ try{ return rmLikeRows('pl:'+p.id).length?relLikesBox('pl:'+p.id):''; }catch(e){ return ''; } })():relLikesBox('pl:'+p.id)+bondBox(p)}${st}
+   ${p.prospect||p.fdPool?'':pfHistTab(p)+careerHub(p)+stfAptBox(p)}${personTimelineBox('pl:'+p.id)}${p.prospect||p.fdPool?'':relLikesBox('pl:'+p.id)+bondBox(p)}${st}
    `:''}
    ${T==='mgmt'?`
    <div class="pf-mgmt">${actions}</div>${personalAdviceBox(p,'contract')}
    `:''}
    ${T==='report'?(p.prospect?amReportTab(p):pfReportTab(p)):''}
-   ${T==='bio'?pfBioTab(p):''}
+   ${T==='bio'?pfBioTab(p)+(p.prospect||p.fdPool?(()=>{ try{ return rmLikeRows('pl:'+p.id).length?relLikesBox('pl:'+p.id):''; }catch(e){ return ''; } })():''):''}
    ${T==='sit'?sitTab(p,()=>p.team===G.user&&!(p.joinY>G.year)?'<div id="s-bond" class="panel-flow-group">'+bondCard(p)+'</div>':''):''}
   </div></div>`;
 }
