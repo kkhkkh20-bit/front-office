@@ -16,9 +16,13 @@ const assert=require('node:assert/strict'),path=require('node:path'),fs=require(
     await p.evaluate(()=>{ UI._clk=null; A.go('club:set'); A.itab('setg:team'); UI.lgEdit=G.user; render(); });
     const inp=p.locator(`input[data-lgimg="${await p.evaluate(()=>G.user)}"]`); check(await inp.count()===1,'로고 이미지 올리기 칸이 없음');
     await inp.setInputFiles({name:'wide.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')});
+    /* 12-12 로고 자르기: 올리면 자르기 창이 뜨고 '적용'을 눌러야 저장된다. 기본값(전체가 보이게 contain, 투명 유지) 그대로 적용한다 */
+    await p.waitForSelector('#phdlg .ph-logo .phc-stage canvas',{timeout:5000}); check(await p.evaluate(()=>!(team(G.user).logo&&team(G.user).logo.img)),'적용 전에 로고가 저장됨');
+    await p.locator('#phdlg [data-a="phCropOk"]').click();
     await p.waitForFunction(()=>team(G.user).logo&&team(G.user).logo.img,null,{timeout:5000});
-    const info=await p.evaluate(()=>new Promise(res=>{ const u=team(G.user).logo.img; const im=new Image(); im.onload=()=>{ const c=document.createElement('canvas'); c.width=im.width; c.height=im.height; const x=c.getContext('2d'); x.drawImage(im,0,0); const px=(a,b)=>Array.from(x.getImageData(a,b,1,1).data); res({w:im.width,h:im.height,left:px(4,96),right:px(187,96),mid:px(96,96),top:px(96,10),u:u.slice(0,16)}); }; im.src=u; }));
-    check(info.w===192&&info.h===192,'올린 로고가 192px 정사각형이 아님: '+info.w+'x'+info.h);
+    /* 저장 크기 192px → 256px(12-12 logo-hd 형식). 점검 좌표는 192px 기준 위치를 같은 비율로 옮긴다 */
+    const info=await p.evaluate(()=>new Promise(res=>{ const u=team(G.user).logo.img; const im=new Image(); im.onload=()=>{ const c=document.createElement('canvas'); c.width=im.width; c.height=im.height; const x=c.getContext('2d'); x.drawImage(im,0,0); const k=im.width/192, px=(a,b)=>Array.from(x.getImageData(Math.round(a*k),Math.round(b*k),1,1).data); res({w:im.width,h:im.height,left:px(4,96),right:px(187,96),mid:px(96,96),top:px(96,10),u:u.slice(0,16)}); }; im.src=u; }));
+    check(info.w===256&&info.h===256,'올린 로고가 256px 정사각형이 아님: '+info.w+'x'+info.h);
     check(info.left[0]>200&&info.left[3]>200,'왼쪽 끝(빨강)이 잘림: '+info.left); check(info.right[2]>200&&info.right[3]>200,'오른쪽 끝(파랑)이 잘림: '+info.right);
     check(info.top[3]===0,'남는 곳이 투명하지 않음(배경이 칠해짐): '+info.top); check(/^data:image\/(webp|png)/.test(info.u),'webp/png가 아님: '+info.u);
     for(const sz of [24,48]){ const r=await p.evaluate(sz=>{ const d=document.createElement('div'); d.id='bprobe'+sz; d.style.cssText='position:fixed;left:10px;top:10px;z-index:99999;background:#fff;padding:6px'; d.innerHTML=badge(G.user,sz); document.body.appendChild(d); const el=d.firstElementChild, b=el.getBoundingClientRect(), cs=getComputedStyle(el);
@@ -42,8 +46,10 @@ const assert=require('node:assert/strict'),path=require('node:path'),fs=require(
     const TOP='.fm-context, .club'; const top=await p.locator(TOP).first().innerText(); check(top.replace(/\s+/g,' ').includes('점검 라이온즈'),'윗줄 구단 이름에 표시 이름이 없음: '+top);
     await shot(p,'topbar.png',p.locator('header').first());
     await p.evaluate(()=>{ UI._clk=null; A.go('league:stand'); });
-    const main=await p.locator('main, #app').first().innerText(); check(main.includes('점검 라이온즈'),'순위표에 표시 이름이 없음'); check(/타이거\d/.test(main),'순위표에 상대 약칭이 없음');
+    const main=await p.locator('main, #app').first().innerText(); check(main.includes('점검 라이온즈'),'순위표에 표시 이름이 없음');
     check(!main.includes(city0.city+' 점검'),'순위표에 연고지가 앞에 붙음');
+    /* 11-21부터 비시즌 순위 화면은 '최종 순위' 탭(전체 이름)으로 열린다. 좁은 자리의 약칭은 '순위표' 탭에서 본다 */
+    await p.evaluate(()=>{ A.itab('stand:tbl'); }); const tbl=await p.locator('main, #app').first().innerText(); check(/타이거\d/.test(tbl),'순위표에 상대 약칭이 없음'); check(!tbl.includes(city0.city+' 점검'),'순위표(표)에 연고지가 앞에 붙음');
     await shot(p,'standings.png');
     await p.evaluate(()=>{ UI._clk=null; A.go('cal'); A.calJump(G.cal.open+3); }); /* 개막 달로 */ const cal=await p.locator('main, #app').first().innerText(); check(/상대 타이거즈\d|타이거\d/.test(cal),'일정(캘린더)에 상대 구단 표시 이름이 없음: '+cal.slice(0,120)); check(!/(^|\s)(?!상대)[가-힣]{2} 타이거즈\d/.test(cal),'일정에 연고지가 앞에 붙음');
     await shot(p,'schedule.png');
@@ -51,7 +57,7 @@ const assert=require('node:assert/strict'),path=require('node:path'),fs=require(
     await p.setViewportSize({width:390,height:844}); await p.evaluate(()=>{ UI._clk=null; A.go('league:stand'); });
     check(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'휴대폰 순위표 가로 넘침'); const mtxt=await p.locator('main, #app').first().innerText(); check(mtxt.includes('라이온즈'),'휴대폰 순위표에 약칭이 없음'); await p.evaluate(()=>{ UI._clk=null; A.tab('home'); }); const mtop=await p.locator(TOP).first().innerText(); await shot(p,'topbar-mobile.png',p.locator('header').first()); check(mtop.replace(/\s+/g,' ').includes('라이온즈')&&!mtop.includes(city0.city+' '),'휴대폰 윗줄 구단 이름: '+mtop);
     await shot(p,'standings-mobile.png');
-    await p.evaluate(()=>{ UI._clk=null; UI.it=Object.assign(UI.it||{},{setg:'team'}); A.go('club:set'); }); check(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'휴대폰 설정 가로 넘침'); await p.locator('.tn-l').scrollIntoViewIfNeeded(); await shot(p,'settings-mobile.png');
+    await p.evaluate(()=>{ UI._clk=null; UI.it=Object.assign(UI.it||{},{setg:'team'}); A.go('club:set'); }); check(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'휴대폰 설정 가로 넘침'); await p.evaluate(()=>document.querySelector('.tn-l').scrollIntoView({block:'nearest'})); await shot(p,'settings-mobile.png'); /* a late portrait (faceImageRefresh) redraws the page ~150ms after A.go; Playwright's scrollIntoViewIfNeeded then fails on the detached node */
     /* 4) 새 게임에도 쓰기: 저장·복원 */
     await p.setViewportSize({width:1366,height:900}); await p.evaluate(()=>{ UI._clk=null; A.go('club:set'); });
     const pre=await p.evaluate(()=>{ localStorage.removeItem(TN_KEY); tnStore(true); const o=JSON.parse(localStorage.getItem(TN_KEY)); const me=o.L.find(x=>x.id===G.user); const u=G.user; newGame(u); const r={disp:me.disp,abbr:me.abbr,img:!!(me.logo&&me.logo.img),after:tshort(u),afterLogo:!!(team(u).logo&&team(u).logo.img)}; tnStore(false); localStorage.removeItem(TN_KEY); return r; });

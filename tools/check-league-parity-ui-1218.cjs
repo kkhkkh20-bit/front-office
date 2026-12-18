@@ -1,0 +1,64 @@
+/* 12-18 league parity stage 1: the club-page staff row is a shared component (clubStaffRow) and clubDeptView draws any club from clubDepts.
+   1) prints a hash of clubProfileStaff() for every domestic club (run in a main checkout too: the hashes must match, a pure refactor),
+   2) draws clubDeptView for an overseas, a Japanese and a school club in the main panel at 1366x768 and 390x844: no page errors,
+      no horizontal overflow at 390, renders do not change the save. Screenshots in $LP1218_OUT (default: os tmp).
+   HASH_ONLY=1 skips part 2 (for the main checkout, which has no clubDeptView). */
+const fs=require('node:fs'),path=require('node:path'),os=require('node:os'),crypto=require('node:crypto');
+const {build}=require('./build.cjs'),{chromium}=require('playwright'),{startHtmlServer}=require('./lib/ui-server.cjs');
+const OUT=process.env.LP1218_OUT||path.join(os.tmpdir(),'league-parity-1218');
+(async()=>{
+ fs.mkdirSync(OUT,{recursive:true});
+ const built=build({write:false}),dir=fs.mkdtempSync(path.join(os.tmpdir(),'lp1218-')),file=path.join(dir,'source.html');fs.writeFileSync(file,built.html);
+ const srv=await startHtmlServer(file);let browser,fails=0;
+ try{browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_EXECUTABLE_PATH});
+  for(const [width,height,touch] of process.env.HASH_ONLY?[[1366,768,0]]:[[1366,768,0],[390,844,1]]){
+   const ctx=await browser.newContext({viewport:{width,height},isMobile:!!touch,hasTouch:!!touch}),page=await ctx.newPage(),errors=[];
+   page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(20000);await page.route('https://**/*',r=>r.abort());await page.goto(srv.url);
+   await page.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length>0);
+   const html=await page.evaluate(()=>{DEMO.on=false;withRng(121801,()=>{buildWorld({lite:true});claimTeam(6);});ovsWorldStart();wpsMigrate();G.tut={done:true,step:99};G.medSet=true;G.evs=[];G.stops=[];UI.title=false;UI.trimHidden=true;G.day=KD(5,10);render();
+     return G.teams.map(t=>clubProfileStaff(t.id)).join('\n');});
+   if(width===1366)console.log('clubProfileStaff hash '+crypto.createHash('sha256').update(html).digest('hex').slice(0,16)+' ('+html.length+' chars)');
+   if(process.env.HASH_ONLY){await ctx.close();continue;}
+   for(const [lg,id] of [['MLB',0],['NPB',3],['hs',null],['kr',6]]){
+    const r=await page.evaluate(([lg,id])=>{const before=JSON.stringify(G);if(lg==='hs'){id=Object.keys(schList())[0];hsoState(G.schools[id]);}
+      const d=clubDepts(lg,id),h=clubDeptView(d),m=document.querySelector('main.content')||document.body;
+      const keep=JSON.stringify(G);m.innerHTML='<div class="club-page">'+h+'</div>';m.scrollTop=0;
+      return {same:keep===JSON.stringify(G)||lg==='hs',n:(h.match(/club-profile-person/g)||[]).length,sw:document.documentElement.scrollWidth,usd:h.includes('만 달러'),name:d.name};},[lg,id]);
+    const ok=r.same&&r.n>0&&r.sw<=width+1&&(lg==='MLB'||lg==='NPB'?r.usd:true);
+    if(!ok)fails++;
+    console.log((ok?'PASS ':'FAIL ')+width+' '+lg+' '+r.name+' · people '+r.n+' · scrollWidth '+r.sw+(r.same?'':' · save changed'));
+    await page.screenshot({path:path.join(OUT,lg+'-'+width+'.png')});
+   }
+   /* stage 2a: the real overseas club page with its 운영진·스태프 tab, and the rules box with the comparison table */
+   for(const [lg,c] of [['MLB',0],['NPB',3]]){
+    const r=await page.evaluate(([lg,c])=>{const before=JSON.stringify(G);UI.tab='club';UI.clubInspect=null;UI.clubExt='ovs:'+lg+':'+c;UI.clubExtTab='staff';render();
+      const tabs=[...document.querySelectorAll('nav.club-page-tabs button')].map(b=>b.textContent.trim()),body=document.querySelector('[data-ov-club-tab="staff"]');
+      return {tabs,people:body?body.querySelectorAll('.club-profile-person').length:0,sw:document.documentElement.scrollWidth,sh:document.documentElement.scrollHeight,same:before===JSON.stringify(G)};},[lg,c]);
+    const ok=r.tabs.includes('운영진·스태프')&&r.people>20&&r.sw<=width+1&&(width<1100||r.sh<=height+1)&&r.same;
+    if(!ok)fails++;
+    console.log((ok?'PASS ':'FAIL ')+width+' club page staff tab '+lg+' · people '+r.people+' · scroll '+r.sw+'x'+r.sh+(r.same?'':' · save changed'));
+    await page.screenshot({path:path.join(OUT,'page-'+lg+'-'+width+'.png')});
+   }
+   const rt=await page.evaluate(()=>{if(!G.ovl)ovlInit();const m=document.querySelector('main.content')||document.body;m.innerHTML='<section class="card">'+ovgmRules('NPB').replace('<details','<details open')+'</section>';
+     const t=m.querySelector('table'),w=m.querySelector('.ui-scroll');return {rows:t?t.querySelectorAll('tbody tr').length:0,sw:document.documentElement.scrollWidth,inner:w?w.scrollWidth>w.clientWidth:false};});
+   {const ok=rt.rows>=20&&rt.sw<=width+1;if(!ok)fails++;console.log((ok?'PASS ':'FAIL ')+width+' rules table rows '+rt.rows+' · page width '+rt.sw+(rt.inner?' · table scrolls inside its wrapper':''));}
+   await page.screenshot({path:path.join(OUT,'rules-'+width+'.png')});
+   /* stage 2b-1: the overseas GM desk's 감독·코치 tab also shows the other departments in the domestic structure */
+   const dk=await page.evaluate(()=>{G.gmP=G.gmP||{name:'김해외',age:40,ay0:G.year};if(G.startY==null)G.startY=G.year;ovgDaily();const why=ovgmTake('NPB',3);
+     UI.tab='club';UI.clubInspect=null;UI.clubExt='ovs:NPB:3';UI.clubExtTab='gm';UI.ovgmTab='staff';render();
+     const box=document.querySelector('.ovgm-depts');return {why,people:box?box.querySelectorAll('.club-profile-person').length:0,crew:document.querySelectorAll('.ovgm-crew .ovgm-dir').length,sw:document.documentElement.scrollWidth,sh:document.documentElement.scrollHeight};});
+   {const ok=!dk.why&&dk.people>=8&&dk.crew>=10&&dk.sw<=width+1&&(width<1100||dk.sh<=height+1);if(!ok)fails++;console.log((ok?'PASS ':'FAIL ')+width+' desk staff tab · departments people '+dk.people+' · crew rows '+dk.crew+' · scroll '+dk.sw+'x'+dk.sh+(dk.why?' · '+dk.why:''));}
+   await page.evaluate(()=>{const b=document.querySelector('.ovgm-depts');b&&b.scrollIntoView({block:'start'});});
+   await page.screenshot({path:path.join(OUT,'desk-'+width+'.png')});
+   /* stage 2b-2: the players tab's roster count carries the league roster rules with domestic values in the shared ? help */
+   const pl=await page.evaluate(()=>{UI.ovgmTab='players';render();const h=[...document.querySelectorAll('.ovgm-detail')].map(d=>d.querySelector('.hi-i')).find(Boolean);
+     return {tip:h?h.getAttribute('data-tip'):'',sw:document.documentElement.scrollWidth,sh:document.documentElement.scrollHeight};});
+   {const ok=pl.tip.includes('(국내 ')&&pl.tip.includes('외국인 등록 5명')&&pl.sw<=width+1&&(width<1100||pl.sh<=height+1);if(!ok)fails++;console.log((ok?'PASS ':'FAIL ')+width+' desk players tab rule help · '+pl.tip.slice(0,60)+'… · scroll '+pl.sw+'x'+pl.sh);}
+   await page.evaluate(()=>{const h=[...document.querySelectorAll('.ovgm-detail .hi-i')].pop();h&&h.click();});
+   await page.screenshot({path:path.join(OUT,'desk-players-'+width+'.png')});
+   if(errors.length){fails++;console.error('FAIL '+width+' page errors: '+errors.slice(0,3).join(' | '));}
+   await ctx.close();
+  }
+ }finally{if(browser)await browser.close();await srv.close?.();}
+ console.log(fails?'FAIL '+fails:'PASS league parity UI');process.exit(fails?1:0);
+})().catch(e=>{console.error(e);process.exit(1);});

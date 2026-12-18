@@ -14,15 +14,17 @@ function stxSum(lines,y,lvl){
   bxMergeTot(h,lines);
   return h;
 }
-function stxSources(){
-  const live=Object.values(G.players);
-  const archived=Object.entries(G.arch||{}).filter(([id])=>!G.players[id]).map(([,a])=>archP(a));
-  return live.concat(archived).flatMap(p=>[p,twOther(p)].filter(Boolean));
+function stxSources(lvl='1군'){
+  const live=Object.values(G.players), farm=lvl==='퓨처스';
+  const archived=Object.entries(G.arch||{}).filter(([id,a])=>a&&!G.players[id]).map(([,a])=>{
+    const p=archP(a);
+    if(farm&&a.fr?.length)p.hist=p.hist.concat(a.fr.map(r=>Object.assign({lvl:'퓨처스'},archFull(r))));
+    return p;
+  });
+  return live.concat(archived).flatMap(p=>[p,twOther(p,farm)].filter(Boolean));
 }
 const stxRecorded=h=>!h.pre&&!h.y2&&h.src!=='import'&&(h.lvl==='1군'||h.lvl==='퓨처스'&&!(h.qe>0)); /* review10 12-12: a futures line holding weekly rating estimates (qe, old saves where the futures league opened mid-season) cannot be split from its real games, so it stays out of player and league tables */
-function stxFarmRecorded(y){
-  return !!G.bxLg?.[y]?.퓨처스||G.fl?.y===y&&Object.values(G.fl.rec||{}).some(r=>(r.w||0)+(r.l||0)+(r.d||0)>0);
-}
+function stxFarmRecorded(y){ return flYearReal(y); }
 function stxSeason(sources,y,lvl){
   if(lvl==='퓨처스'&&!stxFarmRecorded(y))return [];
   return sources.flatMap(p=>{
@@ -129,10 +131,13 @@ function stxGames(tid,y,lvl){
   if(lvl==='1군')return tgp(tid,y);
   return flClubGames(tid,y); /* live G.fl, else the stored season summary G.flHist (92b) */
 }
+function stxLineTeam(p,h,lvl){ return lvl==='퓨처스'?flLineClub(p,h):h.t; }
+function stxClubName(t,y){ return t===FL_SM?'상무':tshort(t,y); }
 function stxQualified(h,p,lines,tid,y,lvl){
   const weight={};
-  for(const x of lines)weight[x.t]=(weight[x.t]||0)+(p.isP?x.outs||0:x.pa||0);
-  const club=tid??Number(Object.keys(weight).sort((a,b)=>weight[b]-weight[a])[0]);
+  for(const x of lines){ const t=stxLineTeam(p,x,lvl); if(t!=null)weight[t]=(weight[t]||0)+(p.isP?x.outs||0:x.pa||0); }
+  const key=Object.keys(weight).sort((a,b)=>weight[b]-weight[a]||(a===FL_SM)-(b===FL_SM)||a-b)[0];
+  const club=tid??(key===FL_SM?FL_SM:Number(key));
   const games=stxGames(club,y,lvl);
   return games>0&&(p.isP?h.outs>=3*games:h.pa>=Math.round(3.1*games));
 }
@@ -217,20 +222,20 @@ function stxModel(sources,y,lvl,tab,side,tid,qual,dpos){
   const rows=[];
   for(const {p,lines} of tab==='def'?grouped.values():S){
     if(tab!=='def'&&!!p.isP!==isP)continue;
-    const chosen=tid==null?lines:lines.filter(h=>h.t===tid);
+    const chosen=tid==null?lines:lines.filter(h=>stxLineTeam(p,h,lvl)===tid);
     if(!chosen.length)continue;
     const h=stxSum(chosen,y,lvl);
     if(tab==='def'&&!h.fd&&!h.dz&&!(h.e>0))continue;
     if(qual&&!stxQualified(h,p,chosen,tid,y,lvl))continue;
-    const clubs=[...new Set(chosen.map(h=>h.t).filter(t=>t!=null))];
-    const club=clubs.map(t=>tshort(t,y)).join(' · ')||'-';
+    const clubs=[...new Set(chosen.map(h=>stxLineTeam(p,h,lvl)).filter(t=>t!=null))];
+    const club=clubs.map(t=>stxClubName(t,y)).join(' · ')||'-';
     const values=tab==='bat'?stxBat(h,league,chosen,parks):tab==='pit'?stxArm(h,league):tab==='def'?stxField(h,dpos):
       tab==='run'?stxRunning(h,league):stxPitch(stxLedger(p,y,lvl,tid,lines),names);
     if(!values)continue;
-    rows.push(Object.assign({id:p.id,name:p.name,club,me:G.user!=null&&chosen.some(x=>x.t===G.user)},values));
+    rows.push(Object.assign({id:p.id,name:p.name,club,me:G.user!=null&&clubs.includes(G.user)},values));
   }
   const extra=names.flatMap(n=>[['usage:'+n,n+' 비율','pct'],['speed:'+n,n+' 평균 구속','velo']]);
-  return {rows,league,cols:STX_COLS[tab].concat(extra),clubs:[...new Set(S.flatMap(x=>x.lines.map(h=>h.t)))].filter(t=>t!=null).sort((a,b)=>a-b)};
+  return {rows,league,cols:STX_COLS[tab].concat(extra),clubs:[...new Set(S.flatMap(({p,lines})=>lines.map(h=>stxLineTeam(p,h,lvl))))].filter(t=>t!=null).sort((a,b)=>(a===FL_SM)-(b===FL_SM)||a-b)};
 }
 function stxTable(tab,cols,rows,league=rows,rankTip=''){
   const available=[['club','구단','club'],...cols], id='stats:'+tab+(tab==='pitch'?':'+(UI.stx?.side==='bat'?'bat':'pit'):''), defaults=available.map(c=>c[0]);
@@ -248,21 +253,21 @@ function stxTable(tab,cols,rows,league=rows,rankTip=''){
     <tbody>${body||`<tr><td colspan="${all.length+1}" class="stx-empty">선택한 조건에 해당하는 경기 기록이 없습니다.</td></tr>`}</tbody></table></div>`};
 }
 function statsTableView(tab){
-  const f=UI.stx||{}, sources=stxSources(), lvl=STX_LEVELS[f.lvl]?f.lvl:'1군';
+  const f=UI.stx||{}, lvl=STX_LEVELS[f.lvl]?f.lvl:'1군', sources=stxSources(lvl);
   const years=[...new Set([G.year,...sources.flatMap(p=>(p.hist||[]).filter(stxRecorded).map(h=>h.y))])]
     .filter(y=>Number.isInteger(y)&&!estSeasonY(y)).sort((a,b)=>b-a);
   const defaultY=years.includes(statY())?statY():years[0];
   const y=years.includes(f.y)?f.y:defaultY, side=f.side==='bat'?'bat':'pit';
   const isPitch=tab==='pitch', isP=tab==='pit'||isPitch&&side==='pit';
   const showQual=tab!=='def';
-  const selected=/^\d+$/.test(f.team)?+f.team:null;
+  const want=lvl==='퓨처스'&&f.team===FL_SM?FL_SM:/^\d+$/.test(f.team)?+f.team:null;
   const dpos=tab==='def'&&(STX_DPOS.includes(f.dpos)||f.dpos==='OF')?f.dpos:null;
   const qual=showQual&&!!f.qual;
-  const M=stxModel(sources,y,lvl,tab,side,selected,qual,dpos);
-  const leagueRows=selected==null?M.rows:stxModel(sources,y,lvl,tab,side,null,qual,dpos).rows;
+  const all=stxModel(sources,y,lvl,tab,side,null,qual,dpos), selected=all.clubs.includes(want)?want:null;
+  const M=selected==null?all:stxModel(sources,y,lvl,tab,side,selected,qual,dpos), leagueRows=all.rows;
   const rankTip='#은 지금 정렬한 열 기준 순위(같은 값은 같은 순위)입니다. 구단을 골라도 리그 전체 순위이며, '+
     (qual?'규정 '+(isP?'이닝':'타석')+'을 채운 선수 안에서 매깁니다.':'규정 '+(isP?'이닝':'타석')+' 미달 선수도 포함합니다.');
-  const teamOptions=[['all','전체'],...M.clubs.map(t=>[t,tshort(t,y)])];
+  const teamOptions=[['all','전체'],...M.clubs.map(t=>[t,stxClubName(t,y)])];
   const notes={
     bat:'wRC+는 해당 시즌 리그 득점과 가중출루율을 기준으로 계산합니다. 홈·원정 득점 표본이 있는 구장은 보정합니다. 강한 타구는 '+bxHardMin(y)+' km/h 이상입니다.',
     pit:'FIP 상수는 해당 시즌 리그 ERA에 맞춥니다. xFIP 근사는 추적된 뜬공 비율과 리그의 뜬공당 홈런을 사용합니다.',

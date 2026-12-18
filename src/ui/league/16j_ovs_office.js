@@ -69,10 +69,16 @@ function ovgmHub(lg){
       <p>${ABROAD_START_ON?'구단을 선택하면 단장 계약과 운영 방침을 살펴보고 직접 취임할 수 있습니다.':'구단을 선택하면 단장 계약과 운영 방침을 살펴볼 수 있습니다.'}</p></section>
     <div class="ovgm-grid">${groups}</div></div>`;
 }
+/* 12-18 league parity: one table of the league's regulation numbers next to the domestic ones (96 leagueRulesRows) */
+function leagueRulesTable(lg){
+  const rows=leagueRulesRows(lg);
+  if(!rows.length)return '';
+  return `<div class="ui-scroll" role="region" aria-label="리그 규정 비교" tabindex="0"><table class="tbl"><caption>${esc(lgName(lg))}와 국내 리그 규정 비교</caption><thead><tr><th>항목</th><th>${esc(lgName(lg))}</th><th>국내</th></tr></thead><tbody>${rows.map(([l,a,k])=>`<tr${a!==k?' class="diff"':''}><td>${esc(l)}</td><td>${esc(a)}</td><td>${esc(k)}</td></tr>`).join('')}</tbody></table></div>`;
+}
 function ovgmRules(lg){
   const fresh=ovgmSeason(lg)||!G.ovl[lg].cur||G.day<=ovgWin()[0];
   return `<details class="ovgm-rules"><summary>${esc(lgName(lg))} 경기·선수 등록 규정</summary>
-    <p>${esc(OVL_HELP[lg])}</p><p>${esc(OVGM_PLAYERS[lg])}</p>
+    <p>${esc(OVL_HELP[lg])}</p><p>${esc(OVGM_PLAYERS[lg])}</p>${leagueRulesTable(lg)}
     ${fresh?'':'<p class="warn">진행 중이던 시즌은 기존 경기 방식으로 끝납니다. 새 규정과 기용 지시는 다음 시즌부터 적용됩니다.</p>'}</details>`;
 }
 const OVGM_PLAYERS={
@@ -227,7 +233,8 @@ function ovgmPeoplePanel(lg,c,o){
   }).join('');
   const filter=`<div class="seg" role="group" aria-label="포지션">${[['all','전체'],['bat','야수'],['arm','투수']].map(([k,l])=>
     `<button type="button" data-a="ovgmPos" data-v="${k}" class="${group===k?'on':''}">${l}</button>`).join('')}</div>`;
-  return ovgmPanel('출전 가능 선수 · '+pool.length+'명',`<div class="ovgm-detail"><b>${count}</b>${page.bar}</div>
+  const note=leagueRosterNote(lg);
+  return ovgmPanel('출전 가능 선수 · '+pool.length+'명',`<div class="ovgm-detail"><b>${count}</b>${note?hiI(note):''}${page.bar}</div>
     ${lg==='NPB'&&ovjpLive()?ovjpRosterNote(c,registered,active,limit):''}
     <p class="muted">투수와 야수 각 1명씩 우선 기용하거나 제외합니다. 나머지 자리는 감독이 등록 한도와 운영 방침에 맞춰 결정합니다.</p>
     ${!ovgmSeason(lg)?'<p class="warn">다음 시즌을 위한 예상 명단입니다. 개막 전에 이적·부상에 따라 바뀔 수 있습니다.</p>':''}

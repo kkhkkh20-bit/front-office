@@ -17,6 +17,7 @@
      새 기기에서 login으로 받은 토큰이 모두 같은 플레이어로 풀린다(기기마다 devices 한 줄). 다른 익명 플레이어가 있는 기기에서 login하면 그 기기는 받은 토큰으로
      바꿔 쓰면 되고, 예전 익명 플레이어는 따로 남는다(합치지 않는다. 원하면 DELETE /player). 한 계정은 한 플레이어에만: 이미 다른 플레이어에 붙어 있으면 409 linked_other(동시에 와도 하나만 성공).
    CORS(srv2 #65): 허용한 앱 출처(V1_ORIGINS)면 401·429·503·500·OPTIONS에도 CORS 머리글을 붙여 앱이 진짜 오류를 본다. Retry-After도 읽을 수 있다 */
+import { l5Public, l5Route, l5Admin, pidsToPub, pidOf, _l5Reset } from './lad5.js';
 import { json, err, readJson, cors, originOk } from './http.js';
 import { authPlayer, isAdmin, issueDevice, newPid, nickOk, platformOf, profile, PLATFORMS } from './auth.js';
 import { limited, ipKey } from './ratelimit.js';
@@ -37,7 +38,7 @@ import { hubPublic, hubRoute, hubAdmin, _hubReset } from './rosterhub.js';
 import { teleIngest, teleAdmin, teleExport, teleClean, _teleReset } from './insight.js';
 
 let schemaOk = false, fetcher = (...a) => fetch(...a);
-export function _v1Reset() { schemaOk = false; resetSnapshots(); _cloudReset(); _recReset(); _autoReset(); _googleReset(); _hubReset(); _teleReset(); }
+export function _v1Reset() { schemaOk = false; _l5Reset(); resetSnapshots(); _cloudReset(); _recReset(); _autoReset(); _googleReset(); _hubReset(); _teleReset(); }
 export function _setFetch(f) { fetcher = f || ((...a) => fetch(...a)); }
 
 async function schemaVersion(db) {
@@ -66,7 +67,8 @@ async function route(req, env, url, now) {
       if (await limited(env, 'admin', 'admin', now)) return err(429, 'rate_limited');
       if (rest === 'admin/migrate' && req.method === 'POST') { const r = await migrate(db); schemaOk = true; return r; }
       if (!(await ensureSchema(db))) return err(503, 'schema_missing');
-      { const h = await hubAdmin(rest.slice(6), req, url, db, env, now); if (h) return h; } /* 로스터 공유소 검토 */
+      { const h = await hubAdmin(rest.slice(6), req, url, db, env, now); if (h) return h; }
+      { const h = await l5Admin(rest.slice(6), req, db); if (h) return h; } /* ladder v5 deck reports */ /* 로스터 공유소 검토 */
       return await handleAdmin(rest.slice(6), req, url, db, now, env);
     }
     if (!(await ensureSchema(db))) return err(503, 'schema_missing');
@@ -75,13 +77,14 @@ async function route(req, env, url, now) {
     /* 공개 읽기 */
     if (req.method === 'GET' && (rest === 'ladder/leaderboard' || rest === 'ladder/feed' || rest === 'ladder/meta' || rest === 'ladder/records' || rest === 'ladder/top-decks')) {
       if (await limited(env, 'read', await ipKey(req, env), now)) return err(429, 'rate_limited');
-      if(rest==='ladder/top-decks')return await topDecks(url,db,now);
-      if (rest === 'ladder/records') return await records(url, db, now, await currentSeason(db, now), await cacheGen(db, now)); /* 래더 기록실(사용자 11-18) */
-      return rest === 'ladder/feed' ? await feed(url, db, now) : rest === 'ladder/meta' ? await meta(url, db, now) : await leaderboard(url, db, now);
+      if(rest==='ladder/top-decks')return await scrub(db,await topDecks(url,db,now));
+      if (rest === 'ladder/records') return await scrub(db, await records(url, db, now, await currentSeason(db, now), await cacheGen(db, now))); /* 래더 기록실(사용자 11-18) */
+      return await scrub(db, rest === 'ladder/feed' ? await feed(url, db, now) : rest === 'ladder/meta' ? await meta(url, db, now) : await leaderboard(url, db, now));
     }
-    {const pm=req.method==='GET'&&rest.match(/^ladder\/performance\/([^/]+)$/);if(pm){if(await limited(env,'read',await ipKey(req,env),now))return err(429,'rate_limited');let pid='';try{pid=decodeURIComponent(pm[1]);}catch(e){}return await deckPerformance(url,db,now,pid);}}
+    if (req.method === 'GET' && rest.startsWith('l5/')) { if (await limited(env, 'read', await ipKey(req, env), now)) return err(429, 'rate_limited'); const r = await l5Public(rest, req, url, db, now); if (r) return r; } /* ladder v5 public pages (owner 12-19) */
+    {const pm=req.method==='GET'&&rest.match(/^ladder\/performance\/([^/]+)$/);if(pm){if(await limited(env,'read',await ipKey(req,env),now))return err(429,'rate_limited');let pid='';try{pid=await pidOf(db,decodeURIComponent(pm[1]));}catch(e){}return await scrub(db,await deckPerformance(url,db,now,pid));}}
     { const dm = req.method === 'GET' && rest.match(/^ladder\/deck\/([^/]+)$/); /* 덱 구경(구단주 11-19): 순위표에서 고른 한 팀의 덱. 공개 읽기 · 120초 캐시 */
-      if (dm) { if (await limited(env, 'read', await ipKey(req, env), now)) return err(429, 'rate_limited'); let pid = ''; try { pid = decodeURIComponent(dm[1]); } catch (e) {} return await deckView(url, db, now, pid); } }
+      if (dm) { if (await limited(env, 'read', await ipKey(req, env), now)) return err(429, 'rate_limited'); let pid = ''; try { pid = await pidOf(db, decodeURIComponent(dm[1])); } catch (e) {} return await scrub(db, await deckView(url, db, now, pid)); } }
     if (rest === 'player' && req.method === 'POST') return await postPlayer(req, env, db, now);
     if (rest === 'player/login' && req.method === 'POST') return await login(req, env, db, now);
     { const c = await cloudPublic(rest, req, env, db, now); if (c) return c; } /* 클라우드 저장: 기능 확인·코드로 기기 연결(로그인 없이) */
@@ -97,21 +100,28 @@ async function route(req, env, url, now) {
     { const c = await cloudRoute(rest, req, env, db, me, now); if (c) return c; }
     { const h = await hubRoute(rest, req, env, db, me, now); if (h) return h; } /* 로스터 공유소: 올리기·내 것 지우기·신고 */
     if (rest === 'player/link' && req.method === 'POST') return await link(req, env, db, me, now);
+    { const r = await l5Route(rest, req, url, db, me, now); if (r) return r; } /* ladder v5: me, rec, challenge, result, report */
     if (rest === 'ladder/deck' && req.method === 'PUT') return await putDeck(req, db, me, now, env);
     if (rest === 'ladder/deck' && req.method === 'DELETE') { await deleteDeck(db, me.id); return json(200, { ok: true }); }
     if (rest === 'ladder/auto' && req.method === 'PUT') return await autoSet(req, db, me, now); /* 래더 v4: 자동 참가 켜기·끄기(끄면 서버 덱 지움) */
     if (rest === 'ladder/live' && req.method === 'POST') return await livePut(req, db, me, now); /* 진행 중 리그(관리자 한눈 보기) */
-    if (rest === 'ladder/opponents' && req.method === 'GET') return await opponents(url, db, me, now, env);
+    if (rest === 'ladder/opponents' && req.method === 'GET') return await scrub(db, await opponents(url, db, me, now, env));
     if (rest === 'ladder/result' && req.method === 'POST') return await postResult(req, db, me, now);
     if (rest === 'ladder/me' && req.method === 'GET') return await meView(db, me, now);
-    if (rest === 'ladder/near' && req.method === 'GET') return await near(db, me, now); /* 내 순위 둘레(순위표 50위 밖일 때) */
-    if (rest === 'ladder/rivals' && req.method === 'GET') return await rivals(db, me);
-    const hm = rest.match(/^ladder\/h2h\/([^/]+)$/); if (hm && req.method === 'GET') return await h2hWith(db, me, decodeURIComponent(hm[1]));
+    if (rest === 'ladder/near' && req.method === 'GET') return await scrub(db, await near(db, me, now)); /* 내 순위 둘레(순위표 50위 밖일 때) */
+    if (rest === 'ladder/rivals' && req.method === 'GET') return await scrub(db, await rivals(db, me));
+    const hm = rest.match(/^ladder\/h2h\/([^/]+)$/); if (hm && req.method === 'GET') return await scrub(db, await h2hWith(db, me, await pidOf(db, decodeURIComponent(hm[1]))));
     return err(404, 'not_found');
   } catch (e) {
     if (/no such table/i.test(String(e && e.message))) { schemaOk = false; return err(503, 'schema_missing'); }
     return err(500, 'server');
   }
+}
+/* public ladder answers never carry account ids (owner 12-19): p+16hex values become the public deck id (or null) */
+async function scrub(db, res) {
+  if (!res || res.status !== 200 || !/json/.test(res.headers.get('Content-Type') || '')) return res;
+  const body = await pidsToPub(db, await res.json()), h = new Headers(res.headers); h.delete('Content-Length');
+  return new Response(JSON.stringify(body), { status: 200, headers: h });
 }
 async function ensureSchema(db) { if (schemaOk) return true; schemaOk = (await schemaVersion(db)) >= 1; return schemaOk; }
 

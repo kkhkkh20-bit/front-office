@@ -19,7 +19,7 @@ const SUBS={
   cfg:[['set','게임 설정'],['auth','업무 권한'],['save','저장·기기'],['uld','래더'],['traits','특성 도감'],['info','정보']], /* 래더(구단주 11-18 래더 v4): 자동 참가 끄기·닉네임·다시 등록 */ /* 설정 정리(사용자 11-17): 저장·기기와 정보(카페·패치 노트·관리자)를 따로 */
   league:[['stand','순위'],['score','일정·결과'],['rec','기록'],['stat','통계'],['fut','퓨처스리그'],['wire','리그 뉴스'],['world','해외 뉴스'],['assoc','협회'],['nt','국가대표'],['am','고교·대학'],['asg','올스타'],['hist','역사']], /* 올스타(cafe 12-02, 77b_all_star_hub) */
   club:[['info','구단 정보'],['charts','기록·차트'],['owner','구단주·목표'],['fans','팬·언론'],['fin','재정'],['spon','스폰서'],['inv','시설 투자'],['chron','연대기'],['share','팀 카드'],['cup','프런트컵']],
-  uld:[['lobby','로비'],['league','리그'],['deck','덱'],['data','기록·데이터'],['rank','순위'],['rec','기록실']]}; /* 래더 v2 하위 탭(src/ui/uladder/02_uladder_pages.js), 기록실(사용자 11-18) */
+  uld:[['mine','내 덱'],['ch','도전'],['rank','주간 순위'],['hist','우승 기록']]}; /* ladder v5 (owner 12-19): 08_lad5_ui.js; old keys map through L5_OLD */ /* 래더 v2 하위 탭(src/ui/uladder/02_uladder_pages.js), 기록실(사용자 11-18) */
 /* 탭 정리: 보이는 탭 하나가 예전 화면 여러 개를 이어서 보여 준다 */
 const MERGE={trade:{block:['block']},staff:{train:['tc','camp','sc','dev','lead']}, /* 예전 '훈련' 메뉴는 스태프·육성 > 훈련·육성 안쪽 탭 */
   league:{hist:['hist','feat','retp'],stat:['lrep','players','gg','tdata','dist','park','fanrank'],assoc:['assoc','kpa','city']},club:{owner:['owner','rel'],fans:['hub','fans','ops','crew','news','media'],chron:['build','chron','result','ob','log']}};

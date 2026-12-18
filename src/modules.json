@@ -407,6 +407,7 @@
       "src/engine/staff/99d_ai_development.js",
       "src/engine/staff/94_owner_push.js",
       "src/engine/staff/95_front_office.js",
+      "src/engine/staff/96_club_common.js",
       "src/engine/league/93_rain.js",
       "src/engine/league/93b_incidents.js",
       "src/engine/players/94_tryout.js",
@@ -418,6 +419,7 @@
       "src/engine/uladder/02_uladder_series.js",
       "src/engine/uladder/03_uladder_auto.js",
       "src/engine/uladder/04_uladder_mgr.js",
+      "src/engine/uladder/05_lad5.js",
       "src/engine/progression/07l_limits.js"
     ],
     "ui": [
@@ -733,6 +735,7 @@
       "src/ui/matches/74_game_results.js",
       "src/ui/media/75_patch_notes.js",
       "src/ui/players/76_public_domestic_roster.js",
+      "src/ui/players/76b_depth_chart.js",
       "src/ui/career/76_club_lore.js",
       "src/ui/career/76b_club_legends.js",
       "src/ui/league/76_national.js",
@@ -763,6 +766,7 @@
       "src/ui/uladder/05_uladder_auto.js",
       "src/ui/uladder/06_uladder_top_decks.js",
       "src/ui/uladder/07_uladder_cast.js",
+      "src/ui/uladder/08_lad5_ui.js",
       "src/ui/runtime/98_pro_lock.js",
       "src/ui/runtime/99_boot.js"
     ],
@@ -862,6 +866,7 @@
       "src/css/uladder/04_uladder_series.css",
       "src/css/uladder/05_uladder_auto.css",
       "src/css/uladder/06_uladder_top_decks.css",
+      "src/css/uladder/08_lad5.css",
       "src/css/components/76_compact_controls.css",
       "src/css/zz_features/10_league_score_strip.css",
       "src/css/zz_features/11_trade_table.css",
@@ -963,7 +968,8 @@
       "src/css/zz_features/99_gm_jobs_1216.css",
       "src/css/components/99_controls_1215.css",
       "src/css/components/99_hover_card_1217.css",
-      "src/css/zz_features/99_futures_hub_1218.css"
+      "src/css/zz_features/99_futures_hub_1218.css",
+      "src/css/zz_features/99_depth_chart_1219.css"
     ],
     "graphics": [
       "src/gfx/matches/kart.js",
@@ -984,6 +990,7 @@
       "src/core/ladder.mjs",
       "src/core/cup.mjs",
       "src/core/uladder.mjs",
+      "src/core/lad5.mjs",
       "src/core/net.mjs"
     ],
     "scene3d": [

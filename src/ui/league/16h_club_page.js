@@ -12,12 +12,12 @@ const clubExtOn=()=>UI.tab==='club'&&UI.clubInspect==null&&!!clubExtParse();
 function clubPageOn(){ return UI.tab==='club'&&(UI.clubInspect!=null||clubExtOn()); }
 function ovClubPageKey(){ const p=clubExtOn()?clubExtParse():null; return p&&p.k==='ovs'?p.lg+':'+p.c:null; }
 function schPageName(){ const p=clubExtOn()?clubExtParse():null; return p&&p.k==='sch'?p.n:null; }
-const CLUB_EXT_TABS={ovs:[['home','구단 정보'],['gm','단장실'],['roster','선수단'],['lineup','라인업'],['sched','일정·결과'],['rec','역사']],sch:[['home','학교 정보'],['roster','선수단'],['res','경기·대회'],['dev','육성·투수'],['career','진로'],['alumni','졸업생 근황'],['heritage','역사'],['tie','구단과의 관계']]};
+const CLUB_EXT_TABS={ovs:[['home','구단 정보'],['gm','단장실'],['roster','선수단'],['lineup','라인업'],['staff','운영진·스태프'],['sched','일정·결과'],['rec','역사']],sch:[['home','학교 정보'],['roster','선수단'],['res','경기·대회'],['dev','육성·투수'],['career','진로'],['alumni','졸업생 근황'],['heritage','역사'],['tie','구단과의 관계']]};
 function clubPageTabList(){
   if(UI.tab==='club'&&UI.clubInspect!=null)return {list:CLUB_PROFILE_TABS,cur:UI.clubInspectTab||'overview',act:'teamInspectTab'};
   const p=clubExtOn()?clubExtParse():null; if(!p)return null;
   if(p.k==='sch'&&amSleeping(p.n))return {list:[['home','휴부 기록'],['alumni','졸업생 근황']],cur:UI.clubExtTab==='alumni'?'alumni':'home',act:'schTab'};
-  const L=CLUB_EXT_TABS[p.k].filter(x=>x[0]==='gm'?ovgmLeague(p.lg)&&(!p.y||p.y===G.year):!(p.k==='sch'&&(((['tie','career','alumni','heritage'].includes(x[0]))&&!schList()[p.n])||(x[0]==='dev'&&(!schList()[p.n]||!hs3On()))))); /* universities have no club ties */
+  const L=CLUB_EXT_TABS[p.k].filter(x=>x[0]==='gm'||x[0]==='staff'?ovgmLeague(p.lg)&&(!p.y||p.y===G.year):!(p.k==='sch'&&(((['tie','career','alumni','heritage'].includes(x[0]))&&!schList()[p.n])||(x[0]==='dev'&&(!schList()[p.n]||!hs3On()))))); /* universities have no club ties */
   return {list:L,cur:L.some(x=>x[0]===UI.clubExtTab)?UI.clubExtTab:'home',act:p.k==='ovs'?'ovClubTab':'schTab'}; }
 function clubPageTabsH(){ const T=clubPageTabList(); if(!T)return '';
   return `<nav class="subtabs club-page-tabs" aria-label="구단 화면 메뉴">${T.list.map(([k,l])=>`<button data-a="${T.act}" data-v="${k}" class="${T.cur===k?'on':''}"${T.cur===k?' aria-current="page"':''}>${l}</button>`).join('')}</nav>`; }
@@ -34,7 +34,22 @@ function clubPageInfo(){ if(UI.tab!=='club')return null;
   return {name:p.n,sub:o?`${S?'고교':'대학'} 야구부 · ${o.area} · 전력 ${o.lv}`:'학교 정보 없음',badge:schBadge(p.n,40)}; }
 /* phones (no shell second row): the same head + tab bar at the top of the page */
 function clubPageHeadH(){ if(fmOn())return ''; const I=clubPageInfo(); if(!I)return '';
-  return `<header class="club-page-head"><button class="btn small" data-a="clubBack">‹ 뒤로</button>${I.badge}<div><span class="eyebrow">${esc(I.sub)}</span><h1>${esc(I.name)}</h1></div>${typeof edrInline==='function'?edrInline(UI.clubInspect!=null?'c:'+UI.clubInspect:edrWorldHere()):''}</header>${clubPageTabsH()}`; }
+  const T=clubPageTabList(), tl=T?((T.list.find(x=>x[0]===T.cur)||[])[1]||''):'';
+  return `<button type="button" class="club-page-mini" data-a="clubUnfold" aria-label="${esc(I.name)} 구단 메뉴 펼치기"><b>${esc(I.name)}</b>${tl?`<span>${esc(tl)}</span>`:''}<i aria-hidden="true">▾</i></button><header class="club-page-head"><button class="btn small" data-a="clubBack">‹ 뒤로</button>${I.badge}<div><span class="eyebrow">${esc(I.sub)}</span><h1>${esc(I.name)}</h1></div>${typeof edrInline==='function'?edrInline(UI.clubInspect!=null?'c:'+UI.clubInspect:edrWorldHere()):''}</header>${clubPageTabsH()}`; }
+/* owner 12-19 (phones): pushing up a long table inside a club page (선수단, 라인업, 기록·차트 ...) folds the club card and the tab rows into one thin
+   line (club name + current tab), so the table gets most of the screen; back at the table's top, or a tap on that line, unfolds them.
+   Only inner scrollers the shared header slide (wsMain, 51_table_pager) does not drive. A class toggle: no scroll position is taken from the table,
+   so the 12-15/12-18 touch rules (one axis, no outer drag, pinned header and name column) are unchanged. A short table gets an empty spacer at its end while
+   folded so its scroll position is not clamped back to the top by the taller box (no fold/unfold loop). Pure view, no G. */
+const CP_FOLD_AT=24;
+function clubFoldMain(el){ const m=el&&el.closest&&el.closest('#app main.content'); return m&&m!==el&&m.querySelector(':scope > .club-page-head')?m:null; }
+function clubFoldScroll(e){ const el=e.target; if(!el||el.nodeType!==1||typeof innerWidth!=='number'||innerWidth>=1100)return; const m=clubFoldMain(el); if(!m||(typeof wsMain==='function'&&wsMain(el)))return;
+  const y=el.scrollTop, on=m.classList.contains('cp-fold');
+  if(!on&&y>CP_FOLD_AT){ const h=[...m.querySelectorAll(':scope > :is(.club-page-head,nav.club-page-tabs,.ws-navigation)')].reduce((a,x)=>a+x.offsetHeight,0); if(el.scrollHeight-el.clientHeight<h+CP_FOLD_AT*2&&!el.querySelector(':scope > .cp-pad')){ const pad=document.createElement('div'); pad.className='cp-pad'; pad.setAttribute('aria-hidden','true'); pad.style.height=(h+CP_FOLD_AT*2)+'px'; el.append(pad); } m._cpFold=el; m.classList.add('cp-fold'); }
+  else if(on&&y<=2&&m._cpFold===el)clubUnfoldOf(m); }
+function clubUnfoldOf(m){ const el=m._cpFold; m._cpFold=null; m.classList.remove('cp-fold'); if(el)el.querySelectorAll(':scope > .cp-pad').forEach(x=>x.remove()); return el; }
+if(typeof addEventListener!=='undefined')addEventListener('scroll',clubFoldScroll,{capture:true,passive:true});
+Object.assign(A,{ clubUnfold(){ const m=document.querySelector('#app main.content.cp-fold'); if(!m)return; const el=clubUnfoldOf(m); if(el&&el.isConnected)el.scrollTo({top:0}); } });
 /* PC shell second row */
 function clubPageSubRow(){ return clubPageTabsH(); } /* owner 12-04: the top-left ‹ (fmBack -> clubBack) and Esc go back */
 function extClubPage(){ const p=clubExtParse(); if(!p)return ''; const T=clubPageTabList(), tab=T?T.cur:'home';

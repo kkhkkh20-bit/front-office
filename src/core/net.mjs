@@ -112,6 +112,17 @@ export function netCreate(o) {
   N.feed = () => N.call('GET', '/ladder/feed', null, { auth: false });
   N.records = (tier, season, scope) => N.call('GET', `/ladder/records?tier=${tier === 'all' || tier == null ? 'all' : tier | 0}${season ? '&season=' + (season | 0) : ''}${scope === 'league' || scope === 'career' ? '&scope=' + scope : ''}`, null, { auth: false }); /* 래더 기록실(사용자 11-18) · scope 한 리그/통산(래더 기록 세분화 11-18) */
   N.me = () => N.call('GET', '/ladder/me');
+  /* ladder v5 (owner 12-19): one open league. Public pages need no login; challenge and result carry the server's one-use ticket */
+  N.l5Board = () => N.call('GET', '/l5/board', null, { auth: false, retries: 1 });
+  N.l5Deck = pub => N.call('GET', '/l5/deck/' + encodeURIComponent(pub), null, { auth: false, retries: 1 });
+  N.l5Search = q => N.call('GET', '/l5/search?q=' + encodeURIComponent(q), null, { auth: false, retries: 0 });
+  N.l5Hist = w => N.call('GET', '/l5/hist' + (w != null ? '?week=' + (w | 0) : ''), null, { auth: false, retries: 1 });
+  N.l5Snap = (w, r) => N.call('GET', `/l5/snap/${w | 0}/${r | 0}`, null, { auth: false, retries: 1 });
+  N.l5Me = () => N.call('GET', '/l5/me', null, { retries: 1 });
+  N.l5Rec = skip => N.call('GET', '/l5/rec?skip=' + (skip | 0), null, { retries: 1 });
+  N.l5Challenge = pub => N.call('POST', '/l5/challenge', { pub }, { retries: 0 });
+  N.l5Result = body => N.call('POST', '/l5/result', body, { retries: 1 });
+  N.l5Report = (pub, why) => N.call('POST', '/l5/report', { pub, why }, { retries: 0 });
   N.rivals = () => N.call('GET', '/ladder/rivals');
   N.h2h = pid => N.call('GET', '/ladder/h2h/' + encodeURIComponent(pid));
   /* 서버 기록 지우기(DELETE /player): 플레이어·덱·시즌·결과·맞대결·소식 전부. 지우면 이 기기 토큰도 버린다 */

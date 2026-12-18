@@ -124,7 +124,7 @@ function draftBoard(){
     const rest=draftRestOf(); /* 이 구단에서 설정한 일괄 처리만 */
     const myLeft=d.picks.slice(d.cur).filter(x=>x.tid===G.user).length;
     const recent=d.picks.slice(Math.max(0,d.cur-8),d.cur).reverse();
-    const colS=draftColState(G.user), colMust=mine&&draftColMust(G.user); const firstStar=(G.shortlist||[]).map(id=>G.players[id]).find(p=>p&&p.prospect&&p.team==null&&(!colMust||draftIsCol(p))); /* 대졸 의무 지명이면 관심 대졸 1순위 */
+    const colS=draftColState(G.user), colMust=mine&&draftColMust(G.user); const firstStar=(G.shortlist||[]).map(id=>G.players[id]).find(p=>p&&p.prospect&&p.team==null&&draftTerrOk(p,pk)&&(!colMust||draftIsCol(p))); /* 현재 연고·대졸 의무를 충족하는 관심 1순위 */
     const proj=rosterProj(G.user); const cut=trimCands(1)[0]; const crp=cut?scoutReport(cut):null;
     const capLine=`<div class="cap-line"><span>현재 정식 ${rosterN(G.user)}명 · 다음 개막 예상 <b style="color:${proj>=ROSTER_MAX?'var(--bad)':proj>=ROSTER_MAX-3?'var(--warn)':'var(--good)'}">${proj}</b> / ${ROSTER_MAX}</span>${proj>=ROSTER_MAX&&cut?`<span class="small">더 뽑으면 개막 전 방출이 필요합니다. 1순위 정리 후보: <button class="lnk" data-a="player" data-v="${cut.id}">${esc(cut.name)}</button> (${posLabel(cut)} · ${cut.age}세 · 현재 ${dvG(crp.cur,crp.exact)} / ${crp.ofp!=null?potTier(potVal(crp),crp.cur).s:'잠재력 ?'})</span>`:''}</div>`;
     const restBox=rest||!myLeft?'':drestBox(null,`남은 우리 지명 ${myLeft}번`);
@@ -198,7 +198,7 @@ function draftResults(){
 
 /* PC(FM식) 신인 드래프트: 왼쪽 큰 칸 후보 표(필터·정렬은 버튼 줄), 오른쪽 드래프트 상황 · 내 드래프트 보드 · 지역 스카우트(진행 중에는 우리 지명) */
 /* 지명 버튼: 대졸 의무 지명 차례면 고졸·해외 복귀 선수는 흐리게(눌러도 안내만) */
-function dPickBtn(p){ const tno=!draftTerrOk(p,draftTerrNow()), no=tno||(draftColMust(G.user)&&!draftIsCol(p)); return `<button class="tc-i go${no?' off':''}" data-a="pick" data-v="${p.id}"${no?` aria-disabled="true" title="${tno?'1차 지명: 연고 권역 출신 후보만':'대졸 의무 지명: 이번 지명은 대졸 선수만'}"`:''}>지명</button>`; }
+function dPickBtn(p,cls='tc-i go'){ const tno=!draftTerrOk(p,draftTerrNow()), no=tno||(draftColMust(G.user)&&!draftIsCol(p)); return `<button class="${cls}${no?' off':''}" data-a="pick" data-v="${p.id}"${no?` aria-disabled="true" title="${tno?'1차 지명: 연고 권역 출신 후보만':'대졸 의무 지명: 이번 지명은 대졸 선수만'}"`:''}>지명</button>`; }
 /* KBO 대졸 의무 지명 현황(구단마다 대졸 1명 이상, 카페 11-21) */
 function draftColChip(S){ if(!S)return ''; const c=S.ok?'good':S.must?'bad':S.avail?'warn':''; const t=S.ok?'완료':S.must?'이번 지명은 대졸만':!S.avail?'대졸 후보 없음 · 면제':`남은 대졸 후보 ${S.avail}명`; /* cafe 12-16: '완료' when met; no college candidates left = the rule is waived */
   return `<span class="pill dcol ${c}" title="리그 규정: 구단마다 대학 졸업 예정 선수를 1명 이상 지명해야 합니다. 마지막 지명까지 대졸이 없으면 그 지명은 대졸만 가능합니다.">대졸 지명 ${Math.min(S.got,S.need)}/${S.need} · ${t}</span>`; }

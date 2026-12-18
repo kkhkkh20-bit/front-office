@@ -7,7 +7,7 @@ const path=require('node:path'),fs=require('node:fs'),vm=require('node:vm'),{exe
 const UID='uPROBE2dev42xyz', IP='203.0.113.88', KEY='s3cret';
 function makeClient(root,tele,G){
   const src=fs.readFileSync(path.join(root,'src/ui/runtime/72_telemetry.js'),'utf8');
-  const store=new Map(),beacons=[],fetches=[],off={v:0};
+  const store=new Map(),beacons=[],fetches=[],off={v:Date.UTC(2026,11,18,3)-Date.now()}; /* pin day 1 to KST noon: with the wall clock, a run between 23:00 and 24:00 KST put "two days + 1h later" three KST days on (th [1,3], gap 3) */
   const RD=Date; class FD extends RD{ constructor(...a){ if(a.length)super(...a); else super(RD.now()+off.v); } static now(){ return RD.now()+off.v; } }
   const ctx={console,JSON,Math,Date:FD,Promise,Set,Map,Blob,TextEncoder,URLSearchParams,
     localStorage:{getItem:k=>store.has(k)?store.get(k):null,setItem:(k,v)=>store.set(k,String(v)),removeItem:k=>store.delete(k)},
@@ -33,7 +33,7 @@ async function client(root){
       teleEv('js_error',{msg:'Cannot read x of 12',src:'https://h.example/app.abc123de.js:10:5',fn:'render'}); teleEv('js_error',{msg:'Cannot read x of 99',src:'app.ff00aa11.js:77',fn:'render'});
       teleEv('advance',{mode:'week',days:7}); teleEv('session_end',{dur_s:120,last_screen:'trade:offer'},true);`);
     const e1=await C.evs(); out.day1=e1; out.prof1=JSON.parse(C.store.get('fo_tele_p')||'null');
-    C.off.v=2*86400e3+3600e3;
+    C.off.v+=2*86400e3+3600e3;
     C.run(`teleSrvStart(); teleEv('screen',{from:'title',to:'home',dwell_s:2}); teleEv('trade_propose',{done:false}); teleEv('session_end',{dur_s:30,last_screen:'home'},true);`);
     out.day3=await C.evs(); out.prof3=JSON.parse(C.store.get('fo_tele_p')||'null');
     out.keys=[...new Set([...out.day1,...out.day3].flatMap(e=>Object.keys(e)))].sort();

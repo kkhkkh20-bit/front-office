@@ -131,6 +131,9 @@ export async function handleLadder(req, env, url, now) {
     const dm = sub.match(/^deck\/(.+)$/); if (dm && req.method === 'DELETE') { const wid = decodeURIComponent(dm[1]); if (!WID.test(wid)) return err(400, 'bad_wid'); await kv.delete('ulD:' + wid); await idxApply(kv, url, now, wid, null, 0); return json(200, { ok: true }); }
     return err(405, 'method');
   }
+  /* owner 12-19 (ladder v5): the old KV ladder takes no more writes. A world id alone was enough to overwrite or delete a deck; decks live in /api/v1 now.
+     UL_KV_WRITE='1' only for the old-route tests (never set in wrangler config) */
+  if (env.UL_KV_WRITE !== '1' && ((rest === 'deck' || rest === 'tier') && req.method === 'PUT' || /^deck\//.test(rest) && req.method === 'DELETE')) return err(410, 'moved');
   if (rest === 'deck' && req.method === 'PUT') {
     const len = +req.headers.get('Content-Length'); if (len > UL_MAX_BYTES) return err(413, 'too_large');
     const rt = await readText(req, UL_MAX_BYTES); if (rt.error) return err(413, 'too_large'); const t = rt.text; /* 바이트로 센다(srv2 #43) */
