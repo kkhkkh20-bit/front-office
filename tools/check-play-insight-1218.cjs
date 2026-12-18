@@ -5,6 +5,7 @@
    - 통계 대시보드 /stats(12-18): 키 한 번 입력·기억·로그아웃, 메뉴 10개, 표 정렬, 내보내기, 주소에 키 없음
    - 통계 대시보드 2차(12-18): GA4 메뉴·개요 방문자 칸(GA4 요약은 가짜 응답으로 대신), GA4를 못 읽어도 나머지 정상, 다크 모드, 차트 툴팁,
      오류 펼치기·화면별 묶음·고치기 요청 복사(개인정보 없음), 밝게·어둡게 그림
+   - 통계 3차(12-19): frontga4 탭 전부(메뉴 14개, GA4와 게임 나란히), 표 찾기·CSV, 기간 14일, 지난 기간 비교 끄기, 모든 메뉴를 1366·390·다크·GA4 실패로
    - PC 1366x768: 페이지 스크롤 없음(칸 안 스크롤), 휴대폰 390: 가로 넘침 없음. SHOT_DIR=폴더면 그림을 남긴다
    실행: bash build.sh 뒤 CHROMIUM_EXECUTABLE_PATH=... node tools/check-play-insight-1218.cjs */
 const assert = require('node:assert/strict'), path = require('node:path'), http = require('node:http'), fs = require('node:fs');
@@ -108,17 +109,23 @@ const { chromium } = require('playwright');
     if (shots) await q.screenshot({ path: path.join(shots, 'play-insight-390.png'), fullPage: true });
     console.log('휴대폰 390 통과');
     /* 12-18 /stats dashboard: key once (kept only in this browser, sent only as a header), every menu, sortable tables, export, logout; PC no page scroll, 390 no overflow */
-    const MENU = [['overview', '개요', ['방문자 한눈에', 'GA4 방문자', '게임 내 활성 기기', '누적', '오늘', '최근 7일', '최근 30일', '활성 기기', '신규 기기', '1일 복귀율', '7일 복귀율', '평균 플레이', '오류 겪은 기기·일', '이번 주 인사이트', '유입 경로', '시작 퍼널', '가장 많이 멈춘 화면', '새 오류']],
-      ['ga4', 'GA4 방문', ['최근 30분 접속', '누적 방문자', 'GA4 하루 방문자', 'GA4 방문자와 게임 내 활성 기기', '신규·재방문', 'GA4 요약']],
-      ['src', '유입', ['유입 경로', '방문 경로', '첫 유입별 지표', 'UTM 링크 성과', '들어온 사이트']], ['funnel', '퍼널·이탈', ['시작 퍼널', '여기서 멈춘다', '게임 연차별 이탈']], ['feat', '기능 사용', ['기능 효과', '기능 사용']],
-      ['ret', '복귀', ['복귀 곡선', '처음 온 주별', '처음 버전별']], ['env', '기기', ['기기 종류별 지표', '접속 시간대·요일']], ['err', '오류', ['오류 묶음', '지난주 대비 오류 묶음']], ['ver', '버전 비교', ['버전별 배포 전후', '세션 100당 오류', '지난주 대비']],
+    /* old: 11 menus (GA4 방문, 퍼널·이탈, 복귀, 기기, 버전 비교 ...). new (12-19 part 3): frontga4's tabs, each topic with the GA4 column beside the game column */
+    const MENU = [['overview', '개요', ['방문자 한눈에', 'GA4 방문자', '게임 내 활성 기기', '누적', '오늘', '최근 7일', '최근 30일', '활성 기기', '신규 기기', '1일 복귀율', '7일 복귀율', '평균 플레이', '오류 겪은 기기·일', 'GA4 핵심 숫자', '이번 주 인사이트', 'GA4 핵심 발견', '먼저 확인할 것', '유입 경로', '시작 퍼널', '가장 많이 멈춘 화면', '새 오류']],
+      ['ops', '운영 관리', ['핵심 지표', '주간 리포트', '이상치 감지', '주별 재방문 곡선', '지난주 대비', '하루 활성 기기']],
+      ['ver', '변화 감지', ['어제가 평소와 달랐던 행동', '최근 패치 노트', '게임 버전별 비교', '버전별 배포 전후', '세션 100당 오류']],
+      ['src', '유입', ['어디서 알고 왔나', '유입 경로별 비교표', '유입 × 진행 단계', '유입 경로', '방문 경로', '첫 유입별 지표', '첫 유입 × 진행 단계']],
+      ['entry', '진입점', ['어느 글에서 들어왔나', '처음 연 주소의 꼬리표', '요일별 평균 방문자', 'UTM 링크 성과', '들어온 사이트']],
+      ['funnel', '진행 단계', ['처음 온 사람이 어디까지 가나', '첫 방문일별로 어디까지 갔나', '시작 퍼널', '여기서 멈춘다', '게임 연차별 이탈', '가장 큰 이탈']],
+      ['ret', '재방문', ['처음 온 뒤 며칠째에 다시 오나', '주별 × 경과일 재방문 코호트', '단장 몇 년차까지', '복귀 곡선', '처음 온 주별', '처음 버전별']],
+      ['env', '기기·운영체제', ['기기·운영체제별 비교표', '운영체제 · 브라우저별 비교', '어느 지역에서 하나', '기기 종류별 지표']],
+      ['feat', '게임 행동', ['행동 하나를 골라 날짜별로 보기', '게임 안에서 무엇을 많이 했나', '기능 효과', '기능 사용']],
+      ['err', '오류', ['어디서 오류가 많나', '가장 많은 오류 메시지', '오류 묶음', '지난주 대비 오류 묶음', '버전 × 오류']],
+      ['time', '시간대', ['몇 시에 많이 오나', '요일 × 시간대 히트맵', '날짜 × 시간대 방문자', '접속 시간대·요일']],
+      ['ga4', '최근 30분 접속자', ['최근 30분 접속', '누적 방문자', 'GA4 하루 방문자', 'GA4 방문자와 게임 내 활성 기기', 'GA4 요약']],
       ['exp', '내보내기·AI', ['전체 zip', 'AI에 물어보기', '복사하기']], ['utm', 'UTM 링크 만들기', ['붙일 곳', '매체', '캠페인 이름']]];
     /* 12-18 dashboard 2: the GA4 summary comes from the owner's frontga4 page; here a fixed fake answer (ga='ok') or a failure (ga='fail') */
-    const kst = t => new Date(t + 9 * 3600e3).toISOString().slice(0, 10), today = kst(Date.now()), GA_DAYS = Array.from({ length: 60 }, (x, i) => kst(Date.now() - (59 - i) * 86400e3));
-    const GA = { 'data/meta.json': [{ updated_at: today + 'T09:57+09:00', start: GA_DAYS[0], end: today, property: '0', realtime_users: 42 }], 'data/summary.json': [{ active_users: 5432, new_users: 5000, sessions: 20000, avg_engagement_sec_per_session: 1800, event_count: 1, bounce_rate_pct: 20.5 }],
-      'data/daily.json': GA_DAYS.map((d, i) => ({ date: d, active_users: 300 + (i * 37) % 200, new_users: 120 + (i * 13) % 90, sessions: 900, avg_engagement_sec_per_session: 1500 })), 'data/realtime.json': Array.from({ length: 30 }, (x, i) => ({ minutes_ago: 29 - i, users: 30 + (i * 7) % 20 })),
-      'data/daily_newret.json': GA_DAYS.map((d, i) => ({ date: d, new: 120 + (i * 13) % 90, returning: 150 + (i * 11) % 60 })),
-      'brief.md': '# 요약\n\n## 한 줄 요약\n지금까지 5,432명이 다녀갔습니다.\n\n## 지표\n- 오늘 방문자: 410명\n- 누적 방문자: 5,432명\n\n## 핵심 발견 (중요한 순, 2개)\n\n1. [문제] **첫 화면에서 많이 멈춥니다**\n   설명\n2. [좋음] **재방문이 늘었습니다**\n\n## 표\n' };
+    /* old: 6 hand-written GA4 files. new (12-19 part 3): all 37 frontga4 files + brief.md from the shared fixture (누적 4,321명, 최근 30분 17명) */
+    const kst = t => new Date(t + 9 * 3600e3).toISOString().slice(0, 10), today = kst(Date.now()), GA = require('./lib/stats-ga4-fixture-1219.cjs').make(today, 60);
     const dash = async (w, h, pre, o = {}) => { const ctx = await b.newContext({ viewport: { width: w, height: h }, acceptDownloads: true, colorScheme: o.dark ? 'dark' : 'light' }); const p = await ctx.newPage(), urls = []; p.on('request', x => urls.push(x.url())); p.on('pageerror', e => errs.push('stats ' + String(e)));
       await ctx.route('https://kkhkkh20-bit.github.io/**', r => { const f = r.request().url().split('/frontga4/')[1] || '', k = f.split('?')[0];
         if (o.ga === 'fail' || !(k in GA)) return r.abort('failed'); return r.fulfill({ status: 200, headers: { 'Access-Control-Allow-Origin': '*', 'Content-Type': k.endsWith('.md') ? 'text/markdown; charset=utf-8' : 'application/json' }, body: typeof GA[k] === 'string' ? GA[k] : JSON.stringify(GA[k]) }); });
@@ -131,16 +138,17 @@ const { chromium } = require('playwright');
     if (shots) await d1.screenshot({ path: path.join(shots, 'stats-login-1366.png') });
     await d1.fill('#k', 'test-admin'); await d1.click('button[data-a="login"]'); await d1.waitForSelector('.kpi .kc', { timeout: 20000 });
     assert.equal(await d1.evaluate(() => localStorage.getItem('fo-stats-key')), 'test-admin', '이 브라우저에 기억'); await d1.waitForFunction(() => window.__stats.ga.st === 'ok', null, { timeout: 15000 });
-    for (const [k, title, words] of MENU) { await d1.click('.menu a[href="#' + k + '"]'); await d1.waitForFunction(t => document.querySelector('main h2') && document.querySelector('main h2').innerText === t, title);
+    for (const [k, title, words] of MENU) { if (process.env.STEP) console.log('step', k, process.memoryUsage().rss >> 20); await d1.click('.menu a[href="#' + k + '"]'); await d1.waitForFunction(t => document.querySelector('main h2') && document.querySelector('main h2').innerText === t, title);
       const tx = await d1.evaluate(() => document.querySelector('main').innerText); for (const w of words) assert.ok(tx.includes(w), '대시보드 ' + k + ' ' + w);
       const f = await fitD(d1); assert.ok(f.y && f.sw, '대시보드 ' + k + ' PC 페이지 스크롤·넘침 ' + JSON.stringify(f));
-      if (shots && ['overview', 'src', 'env', 'ret', 'exp', 'utm'].includes(k)) await d1.screenshot({ path: path.join(shots, 'stats-' + k + '-1366.png') }); }
+      const tb = await d1.evaluate(() => [document.querySelectorAll('main .tw[data-tw]').length, document.querySelectorAll('main .tbar input[data-f]').length]); assert.equal(tb[0], tb[1], '대시보드 ' + k + ' 모든 표에 찾기 칸');
+      if (shots) await d1.screenshot({ path: path.join(shots, 'stats-' + k + '-1366.png') }); }
     /* 12-18 dashboard 2: GA4 tiles beside the game numbers, ? help, chart tooltip, error details and the fix-request copy */
     await d1.click('.menu a[href="#overview"]'); await d1.waitForFunction(() => window.__stats.ga.st === 'ok' && document.querySelector('.vis') && /오늘 [0-9,]+명/.test(document.querySelector('.vis').innerText));
-    const vis = await d1.evaluate(() => document.querySelector('.vis').innerText); assert.ok(/누적 5,432명/.test(vis) && /최근 30분 42명/.test(vis), 'GA4 방문자 칸 ' + vis);
+    const vis = await d1.evaluate(() => document.querySelector('.vis').innerText); assert.ok(/누적 4,321명/.test(vis) && /최근 30분 17명/.test(vis), 'GA4 방문자 칸 ' + vis);
     await d1.click('.vis .hlp summary'); assert.ok(/플레이 기록을 켠 기기/.test(await d1.evaluate(() => document.querySelector('.vis .hlpb').innerText)), '? 도움말: 두 숫자가 다른 이유');
     let f2 = await fitD(d1); assert.ok(f2.y && f2.sw, '도움말 연 뒤 PC 페이지 스크롤 ' + JSON.stringify(f2));
-    const cw = await d1.$('.cw'); const bb = await cw.boundingBox(); await d1.mouse.move(bb.x + bb.width * 0.6, bb.y + bb.height * 0.5);
+    const cw = await d1.$('.cw'); await cw.scrollIntoViewIfNeeded(); await d1.waitForTimeout(150); /* 12-19: the overview is longer, the first chart can start below the fold; let its scroll event pass */ const bb = await cw.boundingBox(); await d1.mouse.move(bb.x + bb.width * 0.6, bb.y + bb.height * 0.5);
     const tip = await d1.evaluate(() => { const t = document.getElementById('tip'); return t && getComputedStyle(t).display !== 'none' ? t.innerText : ''; }); assert.ok(/대|명/.test(tip) && /\d/.test(tip), '차트 툴팁 ' + tip);
     if (shots) await d1.screenshot({ path: path.join(shots, 'stats-tooltip-1366.png') });
     await d1.mouse.move(2, 2);
@@ -157,19 +165,26 @@ const { chromium } = require('playwright');
     assert.ok(!/uSeed|test-admin|10\.2\.|10\.0\.0\.1/.test(fixT), '고치기 요청문에 개인정보 ' + fixT);
     f2 = await fitD(d1); assert.ok(f2.y && f2.sw, '오류 펼친 뒤 PC 페이지 스크롤 ' + JSON.stringify(f2));
     if (shots) await d1.screenshot({ path: path.join(shots, 'stats-err-open-1366.png') });
-    await d1.click('.menu a[href="#exp"]'); assert.ok(/"ga4":\{"source":"https:\/\/kkhkkh20-bit\.github\.io\/frontga4\/brief\.md"/.test(await d1.inputValue('textarea.ask')) && (await d1.inputValue('textarea.ask')).includes('첫 화면에서 많이 멈춥니다'), 'AI 요청문에 GA4 요약');
+    await d1.click('.menu a[href="#exp"]'); assert.ok(/"ga4":\{"source":"https:\/\/kkhkkh20-bit\.github\.io\/frontga4\/brief\.md"/.test(await d1.inputValue('textarea.ask')) && (await d1.inputValue('textarea.ask')).includes('첫 화면 이탈이 큽니다'), 'AI 요청문에 GA4 요약');
+    assert.ok(/"files":\{/.test(await d1.inputValue('textarea.ask')) || /파일로 내려받기/.test(await d1.evaluate(() => document.querySelector('main').innerText)), 'AI 요청문은 기간 전체 집계');
     await d1.click('button[data-a="theme"]'); await d1.click('button[data-a="theme"]'); assert.equal(await d1.evaluate(() => document.documentElement.getAttribute('data-theme')), 'dark', '어둡게 바꾸기');
     assert.equal(await d1.evaluate(() => getComputedStyle(document.body).backgroundColor), 'rgb(27, 26, 24)', '어두운 배경');
     await d1.click('button[data-a="theme"]'); assert.equal(await d1.evaluate(() => document.documentElement.getAttribute('data-theme')), null, '자동으로 되돌림');
     await d1.click('.menu a[href="#src"]'); await d1.waitForSelector('th button[data-t="visits"]');
     await d1.click('th button[data-t="visits"][data-k="sessions_return"]'); assert.equal(await d1.getAttribute('th button[data-t="visits"][data-k="sessions_return"]', 'aria-sort'), 'descending', '표 정렬');
     await d1.click('th button[data-t="visits"][data-k="sessions_return"]'); assert.equal(await d1.getAttribute('th button[data-t="visits"][data-k="sessions_return"]', 'aria-sort'), 'ascending', '표 정렬 뒤집기');
+    /* 12-19: table filter (rows narrow in place), CSV copy, previous-period toggle */
+    const rows0 = await d1.evaluate(() => document.querySelector('.tw[data-tw="visits"] tbody').rows.length); await d1.fill('input[data-f="visits"]', 'zzzz-none');
+    assert.equal(await d1.evaluate(() => document.querySelector('.tw[data-tw="visits"] tbody').rows.length), 0, '표 찾기 ' + rows0); await d1.fill('input[data-f="visits"]', '');
+    await d1.click('button[data-a="csv"][data-t="visits"]'); await d1.waitForFunction(() => /복사함|파일로 받음/.test(document.querySelector('button[data-a="csv"][data-t="visits"]').innerText));
+    await d1.click('.menu a[href="#ops"]'); await d1.waitForFunction(() => document.querySelector('main h2').innerText === '운영 관리'); assert.ok(await d1.$('main .ln.pv.dash'), '지난 기간 점선'); await d1.click('button[data-a="cmp"]'); assert.equal(await d1.$$eval('main .ln.pv.dash', a => a.length), 0, '지난 기간 비교 끔'); await d1.click('button[data-a="cmp"]');
     await d1.click('.menu a[href="#utm"]'); await d1.selectOption('select[data-c="us"]', 'youtube'); await d1.fill('input[data-i="uc"]', 'Update 12');
     assert.ok(/\/\?utm_source=youtube&utm_medium=notice&utm_campaign=update-12$/.test(await d1.inputValue('#utmOut')), 'UTM 링크 ' + await d1.inputValue('#utmOut'));
     await d1.click('.menu a[href="#overview"]'); await d1.waitForSelector('.ins');
     const go = await d1.$('.ins button[data-a="go"]'); if (go) { await go.click(); await d1.waitForFunction(() => location.hash && location.hash !== '#overview'); }
     await d1.click('.menu a[href="#exp"]'); const [dz] = await Promise.all([d1.waitForEvent('download'), d1.click('button[data-a="dl"][data-v="zip"]')]); assert.ok(/\.zip$/.test(dz.suggestedFilename()), dz.suggestedFilename());
     await d1.selectOption('.top select[data-c="ver"]', '0.9-aaaaaaa'); await d1.waitForFunction(() => window.__stats.d && window.__stats.d.ver === '0.9-aaaaaaa');
+    await d1.click('.top button[data-a="days"][data-v="14"]'); await d1.waitForFunction(() => window.__stats.d && window.__stats.d.days === 14);
     await d1.click('.top button[data-a="days"][data-v="30"]'); await d1.waitForFunction(() => window.__stats.d && window.__stats.d.days === 30);
     assert.ok(!u1.some(x => x.includes('test-admin') || x.includes('wrong-key')), '주소에 키 ' + u1.filter(x => /admin|key/.test(x)).join(' '));
     await d1.click('button[data-a="logout"]'); await d1.waitForSelector('#k'); assert.equal(await d1.evaluate(() => localStorage.getItem('fo-stats-key') || localStorage.getItem('fo-cup-admin')), null, '로그아웃이 키를 지움');
@@ -177,19 +192,21 @@ const { chromium } = require('playwright');
     const { p: d2, urls: u2 } = await dash(390, 844, 'test-admin'); await d2.waitForSelector('.kpi .kc', { timeout: 20000 });
     for (const [k, title] of MENU) { await d2.click('.menu a[href="#' + k + '"]'); await d2.waitForFunction(t => document.querySelector('main h2').innerText === t, title);
       const f = await fitD(d2); if (!f.sw && process.env.DEBUG_WIDE) console.log(await d2.evaluate(() => [...document.querySelectorAll('main *')].filter(e => e.getBoundingClientRect().right > innerWidth + 1).slice(0, 8).map(e => e.tagName + '.' + e.className + ' ' + Math.round(e.getBoundingClientRect().right)).join('\n'))); assert.ok(f.sw, '대시보드 ' + k + ' 휴대폰 390 가로 넘침 ' + f.w);
-      if (shots && ['overview', 'src', 'exp'].includes(k)) await d2.screenshot({ path: path.join(shots, 'stats-' + k + '-390.png'), fullPage: true }); }
+      if (shots) await d2.screenshot({ path: path.join(shots, 'stats-' + k + '-390.png'), fullPage: ['overview', 'src', 'exp'].includes(k) }); } /* 12-19: full-page only for the old three (very tall pages ran out of memory) */
     assert.ok(!u2.some(x => x.includes('test-admin')), '휴대폰 주소에 키');
-    console.log('대시보드 휴대폰 390 통과');
+    console.log('대시보드 휴대폰 390 통과'); await d1.context().close(); await d2.context().close();
     /* 12-18 dashboard 2: dark mode screenshots (PC and phone) and GA4 unreachable: only its cards say so, every other menu keeps working */
     const { p: d3 } = await dash(1366, 768, 'test-admin', { dark: true }); await d3.waitForSelector('.kpi .kc', { timeout: 20000 }); await d3.waitForFunction(() => window.__stats.ga.st === 'ok');
     assert.equal(await d3.evaluate(() => getComputedStyle(document.body).backgroundColor), 'rgb(27, 26, 24)', '시스템 다크 모드 따라감');
     for (const [k] of MENU) { await d3.click('.menu a[href="#' + k + '"]'); const f = await fitD(d3); assert.ok(f.y && f.sw, '다크 ' + k + ' PC ' + JSON.stringify(f)); if (shots && ['overview', 'ga4', 'funnel', 'ret', 'err'].includes(k)) await d3.screenshot({ path: path.join(shots, 'stats-' + k + '-dark-1366.png') }); }
-    const { p: d4 } = await dash(390, 844, 'test-admin', { dark: true }); await d4.waitForSelector('.kpi .kc', { timeout: 20000 }); await d4.waitForFunction(() => window.__stats.ga.st === 'ok');
+    await d3.context().close(); const { p: d4 } = await dash(390, 844, 'test-admin', { dark: true }); await d4.waitForSelector('.kpi .kc', { timeout: 20000 }); await d4.waitForFunction(() => window.__stats.ga.st === 'ok');
     for (const [k] of MENU) { await d4.click('.menu a[href="#' + k + '"]'); const f = await fitD(d4); assert.ok(f.sw, '다크 ' + k + ' 휴대폰 390 가로 넘침 ' + f.w); if (shots && ['overview', 'ga4', 'err'].includes(k)) await d4.screenshot({ path: path.join(shots, 'stats-' + k + '-dark-390.png'), fullPage: true }); }
-    const { p: d5 } = await dash(1366, 768, 'test-admin', { ga: 'fail' }); await d5.waitForSelector('.kpi .kc', { timeout: 20000 }); await d5.waitForFunction(() => window.__stats.ga.st === 'err');
+    await d4.context().close(); const { p: d5 } = await dash(1366, 768, 'test-admin', { ga: 'fail' }); await d5.waitForSelector('.kpi .kc', { timeout: 20000 }); await d5.waitForFunction(() => window.__stats.ga.st === 'err');
     assert.ok((await d5.evaluate(() => document.querySelector('.vis').innerText)).includes('불러오지 못함'), 'GA4 실패: 개요 칸만 불러오지 못함');
     for (const [k, title, words] of MENU) { await d5.click('.menu a[href="#' + k + '"]'); await d5.waitForFunction(t => document.querySelector('main h2') && document.querySelector('main h2').innerText === t, title);
-      const tx = await d5.evaluate(() => document.querySelector('main').innerText); if (k === 'ga4') assert.ok(tx.includes('GA4 요약을 불러오지 못했습니다'), 'GA4 메뉴 실패 안내'); else for (const w of words.filter(w => !/GA4|누적/.test(w))) assert.ok(tx.includes(w), 'GA4 실패 뒤 ' + k + ' ' + w);
+      const tx = await d5.evaluate(() => document.querySelector('main').innerText); if (k === 'ga4') assert.ok(tx.includes('GA4 요약을 불러오지 못했습니다'), 'GA4 메뉴 실패 안내'); else if (k === 'overview') { for (const w of ['게임 내 활성 기기', '이번 주 인사이트', '시작 퍼널']) assert.ok(tx.includes(w), 'GA4 실패 뒤 개요 ' + w); }
+      else if (k !== 'exp' && k !== 'utm') { assert.ok(tx.includes('GA4 요약을 불러오지 못했습니다'), 'GA4 실패 뒤 ' + k + ' GA4 칸 안내'); assert.ok(await d5.$('main .col.cgm .card'), 'GA4 실패 뒤 ' + k + ' 게임 칸'); } else for (const w of words) assert.ok(tx.includes(w), 'GA4 실패 뒤 ' + k + ' ' + w);
+      const f5 = await fitD(d5); assert.ok(f5.y && f5.sw, 'GA4 실패 ' + k + ' PC ' + JSON.stringify(f5));
       assert.ok(!tx.includes('이 화면을 그리지 못했습니다'), 'GA4 실패 뒤 ' + k + ' 그리기 오류'); }
     await d5.click('.menu a[href="#exp"]'); assert.ok((await d5.inputValue('textarea.ask')).includes('"ga4":{"state":"불러오지 못함"}'), 'GA4 실패 시 AI 요청문');
     if (shots) { await d5.click('.menu a[href="#overview"]'); await d5.screenshot({ path: path.join(shots, 'stats-ga4-fail-1366.png') }); }

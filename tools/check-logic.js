@@ -49163,7 +49163,10 @@ T('[12-18 통계 대시보드 2차] GA4 요약을 못 읽어도 다른 화면은
   const r=__dash2_1218(); if(r.server.skip)return; const F=r.client_fail, O=r.client_ok; ok(!F.err&&!O.err,'클라이언트 실행 '+String(F.err||O.err).slice(0,400));
   ok(F.ga==='err'&&O.ga==='ok','GA4 상태 '+F.ga+'/'+O.ga);
   const names=['overview','ga4','src','funnel','feat','ret','env','err','ver','exp','utm']; ok(names.every(n=>n in F.pages),'메뉴 '+Object.keys(F.pages));
-  for(const n of names){ ok(!F.pages[n].includes('이 화면을 그리지 못했습니다')&&!O.pages[n].includes('이 화면을 그리지 못했습니다'),'그리기 오류 '+n); if(n!=='ga4'&&n!=='overview'&&n!=='exp')ok(F.pages[n]===O.pages[n],'GA4 실패가 다른 화면을 바꿈 '+n); }
+  /* old: F.pages[n]===O.pages[n]. new (12-19 part 3): every topic page shows a GA4 column beside the game column, so the game part
+     (page minus the GA4 column, GA4 cards, the GA4 status in the top bar and chart ids) must be identical whether GA4 loads or not */
+  const gm=h=>h.replace(/<span class="muted st">[\\s\\S]*?<\\/span><\\/header>/,'').replace(/<div class="col cga">[\\s\\S]*?(?=<div class="col cgm">)/g,'').replace(/<section class="card ga[^"]*">[\\s\\S]*?<\\/section>/g,'').replace(/data-ch="c[0-9]+"/g,'');
+  for(const n of names){ ok(!F.pages[n].includes('이 화면을 그리지 못했습니다')&&!O.pages[n].includes('이 화면을 그리지 못했습니다'),'그리기 오류 '+n); if(n!=='ga4'&&n!=='overview'&&n!=='exp')ok(gm(F.pages[n])===gm(O.pages[n]),'GA4 실패가 다른 화면을 바꿈 '+n); }
   ok(F.pages.overview.includes('불러오지 못함')&&F.pages.overview.includes('게임 내 활성 기기'),'개요: GA4 칸만 불러오지 못함');
   ok(F.pages.overview.includes('활성 기기')&&F.pages.overview.includes('시작 퍼널')&&F.pages.overview.includes('이번 주 인사이트'),'개요 나머지 정상');
   ok(F.pages.ga4.includes('GA4 요약을 불러오지 못했습니다')&&F.pages.ga4.includes('data-a="gaRetry"'),'GA4 메뉴 실패 안내와 다시 시도');
@@ -49171,14 +49174,16 @@ T('[12-18 통계 대시보드 2차] GA4 요약을 못 읽어도 다른 화면은
   ok(O.pages.ga4.includes('GA4 하루 방문자')&&O.pages.ga4.includes('첫 화면 이탈이 큽니다')&&O.pages.ga4.includes('class="cw"'),'GA4 메뉴 차트·요약');
   ok(O.ask.includes('"ga4":{"source":"https://kkhkkh20-bit.github.io/frontga4/brief.md"')&&O.ask.includes('첫 화면 이탈이 큽니다'),'AI 요청문에 GA4 요약');
   ok(F.ask.includes('"ga4":{"state":"불러오지 못함"}')&&F.ask.includes('"funnel"'),'GA4 실패 시 AI 요청문');
-  const ga=O.reqs.filter(x=>x.u.indexOf(r.GA)===0); ok(ga.length===6&&ga.every(x=>x.cred==='omit'&&x.hdr==='{}'),'GA4 요청에 키·쿠키 없음 '+JSON.stringify(ga.slice(0,2)));
+  /* old: 6 requests (meta, summary, daily, realtime, daily_newret, brief). new (12-19 part 3): all 37 frontga4 data files + brief.md */
+  const ga=O.reqs.filter(x=>x.u.indexOf(r.GA)===0); ok(ga.length===38&&ga.every(x=>x.cred==='omit'&&x.hdr==='{}'),'GA4 요청에 키·쿠키 없음 '+JSON.stringify(ga.slice(0,2)));
 });
 T('[12-18 통계 대시보드 2차] 차트 모양: 선 그래프 툴팁·지난 기간 점선, 정렬 막대와 기타, 퍼널 이탈률, 복귀 곡선, 스파크라인',()=>{
   const r=__dash2_1218(); if(r.server.skip)return; const P=r.client_ok.pages;
   ok(/class="ln pv dash"/.test(P.overview)&&P.overview.includes('그 전 30일')&&P.overview.includes('단위: 대'),'30일 추이: 지난 기간 점선·단위');
   ok((P.overview.match(/class="spk"/g)||[]).length>=9,'숫자 카드 스파크라인');
   ok(/▲|▼|–/.test(P.overview)&&/class="dl (up|dn)?"/.test(P.overview),'증감 화살표');
-  ok(P.funnel.includes('class="fun"')&&/↓ 이탈 [0-9.]+%/.test(P.funnel),'퍼널 단계 사이 이탈률');
+  /* old: class="fun". new (12-19 part 3): the funnel is a drop-off waterfall, class="fun wf" */
+  ok(P.funnel.includes('class="fun wf"')&&/↓ 이탈 [0-9.]+%/.test(P.funnel),'퍼널 단계 사이 이탈률');
   ok(P.ret.includes('복귀 곡선')&&(P.ret.includes('class="cw"')||P.ret.includes('아직 모인 기록이 없습니다')),'복귀 코호트 곡선');
   ok(/기타 [0-9]+개/.test(P.funnel)&&P.funnel.includes('class="bars"'),'멈춘 화면: 정렬 막대 상위 N개와 기타');
   ok(P.feat.includes('class="bars"')||P.feat.includes('아직 모인 기록이 없습니다'),'기능 사용 막대 또는 빈 상태');
@@ -49234,6 +49239,62 @@ T('[12-18 스물세 번째 묶음 QA] 퓨처스 일정 조회를 열어도 아�
 
 T('[12-18 스물세 번째 묶음 QA] 퓨처스 기록의 현재 소속은 포스트시즌 출전 제한을 2군 말소로 표시하지 않음',()=>{__seed(81231);buildWorld({lite:true});claimTeam(6);const y=G.year,u=G.user,p=playersOf(u).find(q=>!q.foreign&&!q.isP);G.day=G.cal.end+1;G.ps={done:false};G.entryY=y;p.mil={done:true};p.e1=true;p.acq={tid:u,y,d:foreignDL()+1,k:'trade'};const W=eval(__flHub1218Ui().replace('({UI,futHubView,flhYears,flhSeason})','flhWhere')),act=new Set(actOf(u).map(q=>q.id));ok(entryOn()&&!act.has(p.id)&&p.e1&&!psOk(p),'등록 상태와 포스트시즌 자격이 다른 준비');const txt=W(p,act);ok(txt.includes('포스트시즌')&&!txt.includes('2군'),'등록된 선수를 말소한 것으로 표시 '+txt);});
 T('[12-18 스물세 번째 묶음 QA] 퓨처스 기록의 현재 소속은 국가대표로 떠난 선수에게 2군 대신 차출 표시',()=>{__seed(81232);buildWorld({lite:true});claimTeam(6);const u=G.user,p=playersOf(u).find(q=>!q.foreign&&!q.isP);G.day=G.cal.open+3;p.e1=false;p.mil={done:true};p.ntFrom=G.day-1;p.ntAway=G.day+1;const W=eval(__flHub1218Ui().replace('({UI,futHubView,flhYears,flhSeason})','flhWhere'));ok(isAway(p),'현재 국가대표 차출 준비');const x=W(p,new Set());G.day++;ok(x==='대표팀 차출'&&W(p,new Set())==='2군','차출 또는 해제 당일 표시 '+JSON.stringify([x,W(p,new Set())]));});
+T('[12-19 통계 3차] frontga4의 모든 탭이 /stats 메뉴에 있고, 같은 주제는 GA4와 게임 기록을 나란히 보여 줌',()=>{
+  const r=__dash2_1218(); if(r.server.skip)return; const O=r.client_ok; ok(!O.err,'클라이언트 실행 '+String(O.err).slice(0,400));
+  const labs=(O.menu||[]).map(m=>m[1]);
+  for(const t of ['개요','운영 관리','변화 감지','유입','진입점','진행 단계','재방문','기기·운영체제','게임 행동','오류','시간대','최근 30분 접속자'])ok(labs.includes(t)&&O.pages.overview.includes('>'+t+'</a>'),'메뉴에 frontga4 탭 '+t+' / '+labs.join(','));
+  for(const m of O.menu)ok(m[0] in O.pages,'메뉴 화면 '+m[0]);
+  for(const n of ['ops','ver','src','entry','funnel','ret','env','feat','err','time'])ok(O.pages[n].includes('<div class="col cga">')&&O.pages[n].includes('<div class="col cgm">')&&O.pages[n].includes('class="hlp"'),'GA4·게임 나란히와 정의 차이 도움말 '+n);
+  for(const n of Object.keys(O.pages)){ ok(!O.pages[n].includes('gafail')&&!O.pages[n].includes('이 화면을 그리지 못했습니다'),'GA4 칸 그리기 오류 '+n); }
+  ok(O.pages.ops.includes('이상치 감지')&&O.pages.ops.includes('주간 리포트')&&O.pages.ver.includes('최근 패치 노트')&&O.pages.ret.includes('단장 몇 년차까지')&&O.pages.ga4.includes('최근 30분 접속자 (GA4)'),'frontga4 화면 내용');
+  ok(O.pages.entry.includes('아직 비어 있는 GA4 진입점 파일'),'빈 GA4 파일은 빈 이유를 표시');
+});
+T('[12-19 통계 3차] GA4 파일을 못 읽어도 게임 화면은 그대로, GA4 칸만 실패 안내와 다시 시도',()=>{
+  const r=__dash2_1218(); if(r.server.skip)return; const F=r.client_fail, O=r.client_ok; ok(!F.err&&!O.err,'클라이언트 실행 '+String(F.err||O.err).slice(0,400)); ok(F.ga==='err','GA4 상태 '+F.ga);
+  const gm=h=>h.replace(/<span class="muted st">[\\s\\S]*?<\\/span><\\/header>/,'').replace(/<div class="col cga">[\\s\\S]*?(?=<div class="col cgm">)/g,'').replace(/<section class="card ga[^"]*">[\\s\\S]*?<\\/section>/g,'').replace(/data-ch="c[0-9]+"/g,'');
+  for(const m of O.menu){ const n=m[0]; ok(!F.pages[n].includes('이 화면을 그리지 못했습니다'),'그리기 오류 '+n); if(n!=='overview'&&n!=='ga4'&&n!=='exp')ok(gm(F.pages[n])===gm(O.pages[n]),'GA4 실패가 게임 칸을 바꿈 '+n); }
+  for(const n of ['ops','ver','src','entry','funnel','ret','env','feat','err','time','ga4'])ok(F.pages[n].includes('GA4 요약을 불러오지 못했습니다')&&F.pages[n].includes('data-a="gaRetry"'),'GA4 칸 실패 안내 '+n);
+  ok(F.pages.overview.includes('시작 퍼널')&&F.pages.overview.includes('이번 주 인사이트')&&F.pages.err.includes('details class="er"'),'게임 칸 정상');
+  ok(F.gins.length===0,'GA4가 없으면 GA4 인사이트 없음');
+});
+T('[12-19 통계 3차] 키 없으면 403, 모든 /stats 파일 색인 금지, 외부 스크립트 없음, 14일 기간',()=>{
+  const r=__dash2_1218(); if(r.server.err)ok(false,r.server.err.slice(0,600)); if(r.server.skip)return; const S=r.server;
+  ok(S.noKey===403&&S.wrongKey===403&&S.noKeyExport===403,'키 없이 403 '+[S.noKey,S.wrongKey,S.noKeyExport]);
+  for(const p of ['/stats','/stats/','/stats/lib.js','/stats/ga4.js','/stats/app.js','/stats/app.css']){ const x=S.pages[p]; ok(x.s===200&&/noindex/.test(x.robots),'색인 금지 '+p+' '+x.s+' '+x.robots); ok(/script-src 'self';/.test(x.csp)&&/connect-src 'self' https:\\/\\/kkhkkh20-bit\\.github\\.io;/.test(x.csp),'CSP '+p); }
+  const html=S.pages['/stats/'].body; ok(html.includes('<meta name="robots" content="noindex'),'noindex 메타');
+  const src=(html.match(/<script[^>]*>/g)||[]); ok(src.length===3&&src.every(t=>/src="\\/stats\\/(lib|ga4|app)\\.js"/.test(t)),'스크립트는 /stats 안 세 파일만 '+src.join(' '));
+  for(const p of ['/stats/lib.js','/stats/ga4.js','/stats/app.js']){ const js=S.pages[p].body; ok(!js.includes('http://')&&!/cdn|unpkg|jsdelivr|d3\\.v|importScripts|createElement\\(.script/i.test(js),'외부 스크립트·CDN 없음 '+p);
+    /* the only other https is the bare prefix of outgoing post links (ref_posts), opened as rel="noopener noreferrer" links, never fetched */
+    ok((js.match(/https:\\/\\/[^'"\\s]*/g)||[]).every(u=>u==='https://'||u.indexOf('https://kkhkkh20-bit.github.io/frontga4/')===0),'https 주소는 frontga4 공개 파일과 글 링크 앞부분만 '+p);  ok(js.length<80000,'파일 크기 '+p+' '+js.length); }
+  ok(S.pages['/stats/lib.js'].body.includes('rel="noopener noreferrer"'),'바깥 글 링크는 noopener noreferrer');
+  ok(S.d14.s===200&&S.d14.days===14,'14일 기간 '+JSON.stringify(S.d14));
+  ok(S.pages['/stats/lib.js'].body.indexOf('var IJ={"MIN_N":30,"Z_SIG":2.58')===0,'인사이트 기준은 서버와 같은 값');
+  const O=r.client_ok; ok(/data-a="days" data-v="7"[\\s\\S]*data-v="14"[\\s\\S]*data-v="30"[\\s\\S]*data-v="90"[^>]*>전체/.test(O.pages.overview)&&O.pages.overview.includes('data-a="cmp"'),'기간 7·14·30·전체와 지난 기간 비교');
+});
+T('[12-19 통계 3차] 표는 정렬·찾기·CSV, 그래프는 지난 기간·툴팁·값 표시, 교차 분석과 이탈 폭포·코호트',()=>{
+  const r=__dash2_1218(); if(r.server.skip)return; const P=r.client_ok.pages, A=Object.values(P).join('');
+  ok(/data-a="sort"/.test(P.src)&&/data-f="/.test(P.src)&&/data-a="csv"/.test(P.src)&&/data-a="csv"/.test(P.time),'정렬·찾기·CSV');
+  const tw=(A.match(/<div class="tw" data-tw="/g)||[]).length, tb=(A.match(/<div class="tbar">/g)||[]).length; ok(tw>20&&tb>=tw,'모든 표에 찾기·CSV 줄 '+tw+'/'+tb);
+  ok(r.client_ok.csv.split('\\n')[0].includes('메시지')&&r.client_ok.csv.includes('old fault'),'CSV 내용 '+r.client_ok.csv.slice(0,120));
+  ok(/class="ln pv dash"/.test(P.ops)&&/class="vl /.test(P.ops)&&/data-tip="/.test(P.time),'지난 기간 점선·값 표시·툴팁');
+  ok(P.src.includes('유입 × 진행 단계 (GA4)')&&P.src.includes('첫 유입 × 진행 단계 (게임)'),'유입 × 진행 단계');
+  ok(P.err.includes('버전 × 오류')&&P.time.includes('요일 × 시간대 히트맵')&&/class="heat"/.test(P.time),'버전 × 오류, 요일 × 시간대');
+  ok(P.funnel.includes('class="fun wf"')&&P.funnel.includes('class="dr"')&&P.funnel.includes('가장 큰 이탈'),'진행 단계 이탈 폭포');
+  ok(P.ret.includes('주별 × 경과일 재방문 코호트 (GA4)')&&P.ret.includes('주별 × 경과일 복귀 코호트 (게임)')&&/style="--a:/.test(P.ret),'재방문 코호트 표(색 진하기)');
+  ok(P.src.includes('유입 × 기기')&&P.src.includes('만들지 않았습니다'),'유입 × 기기는 데이터가 없어 만들지 않은 이유 표시');
+});
+T('[12-19 통계 3차] 이번 주 인사이트에 GA4 문장을 같은 통계 기준으로, AI에 물어보기는 기간 전체 집계 JSON',()=>{
+  const r=__dash2_1218(); if(r.server.skip)return; const O=r.client_ok, F=r.client_fail; ok(O.gins.length>=3,'GA4 인사이트 '+O.gins.length);
+  for(const x of O.gins){ ok(x.ga===1&&typeof x.text==='string','GA4 표시 '+x.text); if(x.z!=null&&!x.small)ok(Math.abs(x.z)>=2.58&&x.n_a>=30&&(x.n_b==null||x.n_b>=30),'검정·표본 기준 '+JSON.stringify(x)); }
+  ok(O.pages.overview.includes('<em class="src ga">GA4</em>')&&O.pages.overview.includes('<em class="src gm">게임</em>'),'개요 인사이트에 GA4와 게임 문장');
+  const i=O.ask.indexOf('\\n\\n{'); ok(i>0,'요청문 뒤 JSON'); const J=JSON.parse(O.ask.slice(i+2));
+  ok(J.game&&J.game.tables&&J.game.tables.funnel&&J.period&&J.period.days===30,'게임 응답 전체');
+  ok(J.ga4&&J.ga4.files&&['daily','events','cohort','date_event','date_hour','version_event','src_stats','errors','cohort_funnel','browser_event'].every(k=>Array.isArray(J.ga4.files[k])),'GA4 파일 전체 '+Object.keys((J.ga4||{}).files||{}).length);
+  ok(Object.keys(J.ga4.files).length>=30&&J.ga4.calc&&J.ga4.calc.weekly_cohorts&&J.ga4.findings.length===2,'GA4 계산값·발견');
+  ok(J.insights.some(x=>x.src==='ga4')&&J.insights.some(x=>x.src==='game'),'인사이트 둘 다');
+  for(const t of [O.ask,F.ask])ok(!t.includes(r.UID)&&!t.includes(r.IP)&&!t.includes(r.KEY)&&!/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[a-z]{2,}/.test(t),'요청문에 기기 번호·IP·키·이메일 없음');
+  ok(O.pages.exp.includes('data-a="askdl"')&&O.pages.exp.includes('KB'),'크면 파일로 내려받기, 크기 표시');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
