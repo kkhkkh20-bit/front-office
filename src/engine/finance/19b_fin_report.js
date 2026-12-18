@@ -155,18 +155,18 @@ function loanSched(tid,Y){
   }
   return {rep,int};
 }
-/* 12-18 QC #3: a manager or coach contract counts from its first season (cs), as the pay does (dailyCost coachSal(tid,true); yrs is not
-   counted down before cs). Fiscal year y0+i is covered when i is inside [cs-y0, cs-y0+yrs). */
-function staffCmtOn(c,y0,i){ const off=c.cs!=null&&c.cs>y0?c.cs-y0:0; return i>=off&&i<off+(c.yrs??1); }
+/* Explicit start/end seasons survive the December accounting cutoff; remaining years alone are for older terms. */
+function staffCmtOn(c,y0,i){ if(Number.isFinite(c.cs)&&Number.isFinite(c.ce))return y0+i>=c.cs&&y0+i<=c.ce; const off=c.cs!=null&&c.cs>y0?c.cs-y0:0; return i>=off&&i<off+(c.yrs??1); }
 /* Rows [label, [per fiscal year...]] for fiscal years Y (first = the next settlement) */
 function commitView(tid){ tid=tid??G.user; const t=team(tid), y0=sponSeason(), Y=[0,1,2,3,4].map(i=>y0+i), me=tid===ME(), S=me?(G.spend||{}):{};
   const PF=payFutureRows(tid,false), pay=Y.map(y=>Math.round(PF.rows.reduce((a,r)=>a+(r.neg&&y!==PF.Y[0]?0:(r.v[y]||0)),0)));
   const imports=playersOf(tid).filter(p=>p.foreign);
   const fsal=Y.map(y=>Math.round(sum(imports.map(p=>foreignCommitSalary(p,y)??0))));
   const coaches=Object.values((G.coach&&G.coach[tid])||{}).concat(axOf(tid));
+  const current=Y.includes(G.year)&&G.coachStay?.[tid]?Object.values(coachesWork(tid)).concat(axOf(tid)):coaches;
   /* A playing-coach allowance is current payroll, not a guaranteed future contract. Read the records without refreshing their positions. */
   const pcPay=Y[0]===G.year?Object.entries(G.pcoach||{}).reduce((v,[id,r])=>{const p=G.players[id];return v+(r?.tid===tid&&p?.team===tid&&pcWorking(p,r)?r.sal||0:0);},0):0;
-  const staff=Y.map((y,i)=>{ let v=y===G.year?pcPay:0; const m=G.mgr&&G.mgr[tid]; if(m&&!m.interim&&staffCmtOn(m,y0,i))v+=m.sal||0; for(const c of coaches)if(c&&staffCmtOn(c,y0,i))v+=c.sal||0; return Math.round(v); });
+  const staff=Y.map((y,i)=>{ let v=y===G.year?pcPay:0; const m=G.mgr&&G.mgr[tid]; if(m&&!m.interim&&staffCmtOn(m,y0,i))v+=m.sal||0; for(const c of (y===G.year?current:coaches))if(c&&staffCmtOn(c,y0,i))v+=c.sal||0; return Math.round(v); });
   const bonus=Y.map((y,i)=>i===0?Math.round((S.faB||0)+(t.faBDue||0)):0), trade=Y.map((y,i)=>i===0?Math.round(S.trC||0):0);
   const stad=stadDueSched(tid,Y.length), L=loanSched(tid,Y);
   const rows=[['국내 선수 연봉(계약 확정)',pay,'pay'],['외국인 선수 연봉',fsal,'pay'],['감독·코치 연봉(계약 기간)',staff,'staff'],['FA·다년 계약금(결산 때 지급)',bonus,'pay'],['트레이드 약정 현금',trade,'xfer'],['신구장 분담금',stad,'fac'],['대출 원금 상환',L.rep,'loan'],['대출 이자(예상)',L.int,'int']];
