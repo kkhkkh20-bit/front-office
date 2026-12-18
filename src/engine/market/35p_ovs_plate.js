@@ -156,9 +156,19 @@ function ovsPlateSide(bats,arms,env,st,attack=null,defense=null){
     (defense?.t.hook==='quick'?-3:defense?.t.hook==='deep'?3:0);
   const putout=(s,p)=>{state.outs++;p.outs++;if(s===0)state.spOut++;};
   const erase=i=>{bases[i]=charge[i]=null;unearned[i]=false;};
-  state.pinch=p=>{
-    if(!p)return;
-    const index=bRows.length-1;
+  // This state bats with one club and tracks the other club's pitchers.
+  // Queue a pinch hitter until the actual plate appearance, and remove the pitcher batting in that slot.
+  let pendingPinch=null,forcedArm=0,armIndex=0; const leftMound=new Set();
+  state.pinch=(p,field)=>{ if(p)pendingPinch={p,field}; };
+  state.pinchReplace=()=>{
+    const out=arms[armIndex], next=arms.findIndex((a,i)=>i>armIndex&&a.id!==out.id&&!leftMound.has(a.id)&&!seen.has(pRows[i]));
+    if(next<0)return false; // no available pitcher to take over this no-DH slot
+    leftMound.add(out.id);forcedArm=next;return true;
+  };
+  const pinchAt=index=>{
+    if(!pendingPinch||index!==bRows.length-1)return;
+    const {p,field}=pendingPinch;pendingPinch=null;
+    if(field&&!field.pinchReplace())return;
     for(let i=0;i<OVS_PLATE_KEYS.length;i++)prior[i]+=p.row[OVS_PLATE_KEYS[i]]||0;
     p.row.g++;p.row.sb??=0;p.row.cs??=0;p.row.sh??=0;played.push(p.row);bRows[index]=p.row;
     for(let i=0;i<arms.length;i++)odds[i][index]=ovsPlateOdds(p,arms[i],env,st,factors[i]);
@@ -171,7 +181,7 @@ function ovsPlateSide(bats,arms,env,st,attack=null,defense=null){
       charge[1]=pRows[2];unearned[1]=true;
     }
     for(let n=0;n<3&&state.runs<target;){
-      const s=state.outs<start?0:state.outs<24?1:2,p=pRows[s];
+      let s=Math.max(forcedArm,state.outs<start?0:state.outs<24?1:2); if(leftMound.has(arms[s].id))s=forcedArm; const p=pRows[s]; armIndex=s;
       visit(p);
       // A caught runner can complete the inning without consuming a batter.
       if(tac?.steal&&bases[0]&&!bases[1]&&R()<tac.steal){
@@ -182,7 +192,7 @@ function ovsPlateSide(bats,arms,env,st,attack=null,defense=null){
           runner.cs=(runner.cs||0)+1;state.cs++;erase(0);putout(s,p);n++;continue;
         }
       }
-      const i=state.next++%bRows.length,b=bRows[i],o=odds[s][i];
+      const i=state.next++%bRows.length; pinchAt(i); const b=bRows[i],o=odds[s][i];
       pa(b,p);
       if(tac?.bunt&&n===0&&(bases[0]||bases[1])&&!bases[2]&&R()<tac.bunt){
         putout(s,p);n++;
@@ -345,7 +355,7 @@ function ovgmGame(lg,C,clubs,h,a,post=null){
   const auto=!post&&(lg==='MLB'||lg==='AAA'),draw=post?post.draw:!auto,max=draw?12:30;
   let inning=1;
   for(;inning<=max;inning++){
-    if(inning===7){home.pinch(H.pinch);away.pinch(A.pinch);}
+    if(inning===7){home.pinch(H.pinch,away);away.pinch(A.pinch,home);}
     away.inning(auto&&inning>9,Infinity,inning);
     if(inning>=9&&home.runs>away.runs)break;
     home.inning(auto&&inning>9,inning>=9?away.runs+1:Infinity,inning);

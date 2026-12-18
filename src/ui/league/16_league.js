@@ -6,17 +6,17 @@ function standPast(live,y){
   if(live)return null;
   const h=G.history?.[G.history.length-1];
   if(h?.y!==y||!h?.order?.length)return null;
-  const ps=h.ps||{}, dual=!!(ps.lg2||ps.seedsL), clubs=h.order.length;
+  const ps=h.ps||{}, dual=!!(ps.lg2||ps.seedsL), short=!dual&&Array.isArray(ps.seeds)&&ps.seeds.length<5, clubs=h.order.length;
   const groups=dual&&Array.isArray(ps.seedsL)?ps.seedsL.filter(Array.isArray):[];
-  const seeds=new Set(groups.flat().filter(t=>t!=null));
+  const seeds=new Set((short?ps.seeds:groups.flat()).filter(t=>t!=null));
   const size=h.order.map(o=>o.w+o.l+(o.t||0)), games=size[0]>0&&size.every(n=>n===size[0])?' · 팀당 '+size[0]+'경기':'';
-  const info=dual?(ps.dv?'각 리그에서 지구 1위 두 팀과 와일드카드 두 팀이 진출했습니다.':'각 리그 1~3위가 가을야구에 진출했습니다.'):'정규시즌 1~5위가 가을야구에 진출했습니다.';
+  const info=dual?(ps.dv?'각 리그에서 지구 1위 두 팀과 와일드카드 두 팀이 진출했습니다.':'각 리그 1~3위가 가을야구에 진출했습니다.'):short?`가을야구에 ${seeds.size}팀이 진출했습니다.`:'정규시즌 1~5위가 가을야구에 진출했습니다.';
   const label=dual?'통합 순위':'순위';
   const rules=`${clubs}개 구단${games} · ${y}년 정규시즌 ${label}입니다. ${info}`+(seeds.size?' ●는 가을야구 진출 구단입니다.':'');
-  return {h,dual,groups,seeds,rules,stats:G.tsArch?.[y]};
+  return {h,dual,short,groups,seeds,rules,stats:G.tsArch?.[y]};
 }
 function standPastZone(past,tid,i){
-  if(!past?.dual)return stZone(i);
+  if(!past?.dual&&!past?.short)return stZone(i);
   return past.seeds.has(tid)?{c:' stz4',l:'●',t:'가을야구 진출'}:{c:'',l:'',t:''};
 }
 function standPastPost(past,links){
