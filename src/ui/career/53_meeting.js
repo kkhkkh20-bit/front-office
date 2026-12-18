@@ -40,10 +40,13 @@ function frepAmt(p){ return round5(Math.max(500,p.sal*.6)); }
 function meetTopics(M){ const t=team(G.user);
   if(M.k==='own'){ if(t.indie)return [['rep','근황 보고']]; if(M.sc){ const C=talkChoices(M.sc); return talkOrder(M.sc).map(i=>['sc:'+i,C[i]]); } /* 대답 순서는 장면·마디마다 섞는다(11-12) */ const left=ownAskLeft(), od=G.day-ownScnMem().d<7; const OT=LIM_CNT.ownTalk(); const L=[['talk','구단주와 이야기 나누기',od?OT.why||'이번 주에는 이미 나눴습니다':`${OWNER[t.owner].label} · 일주일에 한 번`,false,limChip(OT)],['rep','근황 보고']]; /* 주고받는 대화(11-09e) */
     for(const a of [1000,2000,3000])L.push([`gen:${a}`,`운영비 ${money(a)} 증액 요청`,oddsTxt(ownOdds(a,null)),!left]);
+    const KP=ownWhyKeep(); /* 12-18 내부 FA 잔류: own FAs are listed there, not twice */
     for(const p of ownWhyFA()){
+      if(KP.includes(p))continue;
       const pur={k:'fa',pid:p.id},help=mgrOffice.backing(G.user,pur);
       L.push([`fa:${p.id}`,`FA ${p.name} 영입 자금 요청`,`${money(p.ask.annual)} · ${oddsTxt(ownAskP(p.ask.annual,pur))}${help?' · 감독 동의':''}`,!left]);
     }
+    for(const p of KP){ const amt=keepAmt(p),pur={k:'keep',pid:p.id},help=mgrOffice.backing(G.user,pur); L.push([`keep:${p.id}`,`내부 FA 잔류 자금 요청: ${p.name}`,`${money(amt)} · ${keepPhase(p)} · ${dmd(keepUntil(p))}까지 재계약 · ${oddsTxt(ownAskP(amt,pur))}${help?' · 감독 동의':''}`,!left]); }
     for(const p of meetBadF())L.push([`frep:${p.id}`,`외국인 ${p.name} 교체 자금 요청`,`${money(frepAmt(p))} · ${oddsTxt(ownOdds(frepAmt(p),{k:'frep',pid:p.id}))}`,!left]);
     return L; }
   if(M.k==='gm')return [['plan','앞으로의 운영 계획은?'],['trade','선수 거래에서 무엇을 봅니까?'],['check','양 구단 관계를 이야기합시다']];
@@ -69,11 +72,11 @@ function meetDo(v){ const M=UI.meet; if(!M)return; const t=team(G.user); const s
   if(M.k==='own'){ if(!meetWho(M)){say('sys','면담 상대가 자리를 떠나 이야기를 마칩니다.');M.sc=null;return;} if(v==='talk'){ say('me','구단주님, 잠깐 말씀 나누시죠.'); const r=ownTalkStart(); r.say.forEach(x=>say('them',x)); M.sc=r.st; save(); return; }
     if(v.startsWith('sc:')){ const r=ownTalkPick(M.sc,+v.slice(3)); meetScn(M,r); save(); return; }
     if(v==='rep'){ const g=goalStatus(); say('me','구단주님, 요즘 상황을 보고드리러 왔습니다.'); say('them',ownerPersonalReport()); return; }
-    const [k,x]=v.split(':'); const p=k==='gen'?null:G.players[+x]; const amt=k==='gen'?+x:k==='fa'?p.ask.annual:frepAmt(p); const tr0=t.trust;
-    say('me',k==='gen'?`구단주님, 운영비를 ${money(amt)} 더 받고 싶습니다. 보강할 자리가 있습니다.`:k==='fa'?`FA ${p.name} 선수를 잡으려면 ${money(amt)}이(가) 더 듭니다. 도와주십시오.`:`외국인 ${p.name}을(를) 바꿔야겠습니다. 새 선수를 데려오려면 ${money(amt)}이(가) 듭니다.`);
+    const [k,x]=v.split(':'); const p=k==='gen'?null:G.players[+x]; const amt=k==='gen'?+x:k==='fa'?p.ask.annual:k==='keep'?keepAmt(p):frepAmt(p); const tr0=t.trust;
+    say('me',k==='gen'?`구단주님, 운영비를 ${money(amt)} 더 받고 싶습니다. 보강할 자리가 있습니다.`:k==='fa'?`FA ${p.name} 선수를 잡으려면 ${money(amt)}이(가) 더 듭니다. 도와주십시오.`:k==='keep'?`${p.name} 선수를 우리 팀에 남기려면 ${money(amt)}이(가) 더 듭니다. 잔류 자금을 부탁드립니다.`:`외국인 ${p.name}을(를) 바꿔야겠습니다. 새 선수를 데려오려면 ${money(amt)}이(가) 듭니다.`);
     const r=k==='gen'?ownerAsk(amt,null):ownerAsk(amt,{k,pid:+x}); if(!/^(승인|반려)/.test(r)){ say('sys',r); return; } const ok=/^승인/.test(r);
     say('them',ok?(t.owner==='win'?'좋아요. 대신 결과로 보여 주세요.':t.owner==='profit'?'...이번만이에요. 돈 쓴 만큼 벌어 오세요.':'알겠어요. 팬들을 실망시키지 마세요.'):(t.owner==='profit'?'적자부터 줄이세요.':t.owner==='win'?'성적부터 내 오세요.':'지금은 때가 아니에요.'));
-    say('sys',ok?`승인: ${money(amt)} 지원${k==='fa'?' · 이 선수 영입에만 써야 합니다':''}`:`반려${t.trust<tr0?' · '+fxSoft('tr',t.trust-tr0):''}`); save(); return; }
+    say('sys',ok?`승인: ${money(amt)} 지원${k==='fa'?' · 이 선수 영입에만 써야 합니다':k==='keep'?` · 영입 예산에 들어갑니다 · ${dmd(grants()[0]?.until??G.day)}까지 이 선수와 재계약하지 못하면 돌려받고 신뢰 하락`:''}`:`반려${t.trust<tr0?' · '+fxSoft('tr',t.trust-tr0):''}`); save(); return; }
   if(M.k==='mgr'){const mm0=G.mgr[G.user];if(!meetWho(M)){say('sys','면담 상대가 자리를 떠났습니다.');return;}
     if(v.startsWith('desk:')){managerMenu.act(M,v);return;}
     if(v.startsWith('room:')){

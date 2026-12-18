@@ -7,7 +7,7 @@ function reqLine(r){ const p=r.data&&r.data.pid!=null?G.players[r.data.pid]:r.da
 function mreqView(){ const L=mreqs().slice(0,10); const m=G.mgr[G.user];
   return csec('감독의 요청',(L.length?`<div class="rql">${L.map(reqLine).join('')}</div>`:'<p class="small muted">아직 감독이 따로 요청한 일이 없습니다.</p>')+`<p class="small muted">감독은 시즌 중 약한 자리 보강, 부진한 선수 정리, 외국인 교체를 먼저 요청하고, 8월 말에는 드래프트 기조를, FA 기간에는 꼭 잡고 싶은 선수를 말합니다. 들어주면 관계가 오르고, 약속하고 못 지키면 크게 깎입니다.${m&&m.ego>=70?' 고집 센 감독이라 거절하면 더 서운해합니다.':''}</p>`); }
 function grantLine(g){ const p=g.pur&&g.pur.pid!=null?G.players[g.pur.pid]:null; const st=g.ok?(RST[g.st]||['승인','good']):['반려','bad']; const st2=g.ok&&g.st==='done'&&!g.pur?['승인','good']:st;
-  return `<div class="rq"><span class="pill ${st2[1]}">${st2[0]}</span><div><b>${g.by==='own'?'구단주 주문':g.mgrPoints?'감독과 공동 요청':'단장 요청'} · ${money(g.amt)}</b><span>${g.why&&OWN_WHY[g.why]?`사유: ${OWN_WHY[g.why].l} · `:''}${g.pur?g.pur.k==='fa'?`FA ${esc(p?p.name:'')} 영입`:g.pur.k==='frep'?'외국인 교체':g.pur.k==='fac'?'시설 투자':'전력 보강':'운영비 증액'}</span><i>${dsh(g.d)}${g.st==='open'&&g.until?` · ${dmd(g.until)}까지`:''}</i></div></div>`; }
+  return `<div class="rq"><span class="pill ${st2[1]}">${st2[0]}</span><div><b>${g.by==='own'?'구단주 주문':g.mgrPoints?'감독과 공동 요청':'단장 요청'} · ${money(g.amt)}</b><span>${g.why&&OWN_WHY[g.why]?`사유: ${OWN_WHY[g.why].l} · `:''}${g.pur?g.pur.k==='fa'?`FA ${esc(p?p.name:'')} 영입`:g.pur.k==='keep'?`${esc(p?p.name:'')} 잔류`:g.pur.k==='frep'?'외국인 교체':g.pur.k==='fac'?'시설 투자':'전력 보강':'운영비 증액'}</span><i>${dsh(g.d)}${g.st==='open'&&g.until?` · ${dmd(g.until)}까지`:''}</i></div></div>`; }
 function jointGrantToday(){
   const g=UI.ow?.res?.joint;
   return g&&g.d===G.day&&g.tid===G.user&&G.grants?.includes(g)?g:null;
@@ -30,12 +30,13 @@ function ownFundView(){ const t=team(G.user); if(t.indie||G.unemp)return ''; con
   const chip=(a,v,l,on,dis,ti)=>`<button data-a="${a}" data-v="${v}" class="${on?'on':''}"${dis?' disabled':''}${ti?` title="${esc(ti)}"`:''}>${l}</button>`;
   let body=`<div class="small">요청 사유</div><div class="chips ow-why">${Object.entries(OWN_WHY).map(([k,W])=>chip('owWhy',k,esc(W.l),S.k===k)).join('')}</div>`;
   if(S.k){ const W=OWN_WHY[S.k]; let pick='';
-    if(S.k==='fa'||S.k==='frep'){ const L=S.k==='fa'?ownWhyFA():ownWhyBadF(); if(L.length){ if(!L.some(p=>p.id===S.pid))S.pid=L[0].id; pick=`<div class="small">${S.k==='fa'?'영입할 FA':'바꿀 외국인'}</div><div class="chips">${L.map(p=>chip('owPid',p.id,`${esc(p.name)} · ${money(S.k==='fa'?p.ask.annual:frepAmtOf(p))}`,S.pid===p.id)).join('')}</div>`; } else S.pid=null; }
-    if(!(S.k==='fa'&&S.pid!=null)&&S.k!=='frep'){ const A=OWN_AMT[S.k]; if(!A.includes(S.amt))S.amt=A[0]; pick+=`<div class="small">금액</div><div class="chips">${A.map(a=>chip('owAmt',a,money(a),S.amt===a)).join('')}</div>`; }
+    if(S.k==='fa'||S.k==='frep'||S.k==='keep'){ const L=S.k==='fa'?ownWhyFA():S.k==='keep'?ownWhyKeep():ownWhyBadF(); if(L.length){ if(!L.some(p=>p.id===S.pid))S.pid=L[0].id; pick=`<div class="small">${S.k==='fa'?'영입할 FA':S.k==='keep'?'붙잡을 선수':'바꿀 외국인'}</div><div class="chips">${L.map(p=>chip('owPid',p.id,`${esc(p.name)} · ${money(S.k==='fa'?p.ask.annual:S.k==='keep'?keepAmt(p):frepAmtOf(p))}`,S.pid===p.id)).join('')}</div>`; } else S.pid=null; }
+    if(!(S.k==='fa'&&S.pid!=null)&&S.k!=='frep'&&S.k!=='keep'){ const A=OWN_AMT[S.k]; if(!A.includes(S.amt))S.amt=A[0]; pick+=`<div class="small">금액</div><div class="chips">${A.map(a=>chip('owAmt',a,money(a),S.amt===a)).join('')}</div>`; }
     const w=ownWhy(S.k,S.amt,S.pid),help=mgrOffice.backing(G.user,w.pur); const F=w.f.filter(x=>x[0]).sort((a,b)=>Math.abs(b[0])-Math.abs(a[0])).slice(0,4);
     body+=pick+`<div class="ow-box">${w.block?`<p class="small warn">${esc(w.block)}</p>`:`<p class="ow-odds"><b>가능성: ${ownChance(ownAskP(w.amt??0,w.pur||null,w))}</b><span class="small muted">${esc(W.d)}</span></p>
       ${F.length?`<ul class="small ow-f">${F.map(x=>`<li class="${x[0]>0?'good':'bad'}">${x[0]>0?'+':'−'} ${esc(x[1])}</li>`).join('')}</ul>`:''}
       ${help?`<p class="small good"><b>${esc(G.mgr[G.user].name)} 감독 동의</b> · ${esc(managerMenu.supportText(help))}</p>`:''}
+      ${S.k==='keep'&&w.until!=null?`<p class="small">승인되면 영입 예산에 들어갑니다. <b>${dmd(w.until)}까지</b> 이 선수와 재계약하지 못하면 돌려받고 구단주 신뢰가 떨어집니다.</p>`:''}
       ${help?.k==='fac'?`<p class="small">승인 후 ${FAC_GRANT_DAYS}일 안에 시설·구장 공사에 <b>${money(w.amt*BOOST_SAL)} 이상</b> 써야 합니다.</p>`:''}
       <p class="small ow-my">내 말: "${esc(w.my)}"</p><button class="btn primary block" data-a="owGo"${left?'':' disabled'}>${left?`${esc(W.l)} 자금 ${money(w.amt)} 요청하기`:'지금은 요청할 수 없습니다'}</button>${limWhy(LIM_CNT.ownAsk())}`}</div>`; }
   const R0=S.res,joint=jointGrantToday();
