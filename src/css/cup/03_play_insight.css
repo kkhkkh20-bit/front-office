@@ -32,3 +32,20 @@
 .pix .pix-tl{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr));gap:var(--space-1,4px)}.pix .pix-tl .btn{width:auto}
 .pix code{overflow-wrap:anywhere;font-size:var(--fs-ctl)}
 @media(min-width:1100px){.ldax.pix:has(>.ldx-top){grid-template-rows:auto auto auto auto minmax(0,1fr)}.ldax.pix>.setc{overscroll-behavior:contain;padding-right:2px}}
+/* 3차(12-18): 맨 위 인사이트 + 핵심 3줄(PC 두 칸, 칸 안 스크롤) · 유입·기기·변화 탭 · UTM 링크 만들기 */
+.pix .pix-hd{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:var(--space-2,8px);min-width:0}
+.pix .pix-hd>.card{margin:0;min-width:0;max-height:30vh;overflow-y:auto;scrollbar-width:thin;overscroll-behavior:contain}
+.pix .pix-ih{display:flex;align-items:center;justify-content:space-between;gap:var(--space-2,8px)}.pix .pix-ih h2{margin:0}.pix .pix-ih .btn{width:auto;flex:none}
+.pix .pix-il0{margin:var(--space-1,4px) 0 0;padding-left:1.4em;display:grid;gap:3px;font-size:var(--fs-ctl)}
+.pix .pix-il{overflow-wrap:anywhere}.pix .pix-il>span{margin-right:var(--space-1,4px)}.pix .pix-il .btn{width:auto;padding-top:0;padding-bottom:0;vertical-align:baseline}
+.pix .pix-l-alert>span{color:var(--bad,#ef6b5e)}.pix .pix-l-up::marker{color:var(--good,#4fc27c)}.pix .pix-l-down::marker{color:var(--bad,#ef6b5e)}.pix .pix-sml>span{opacity:.75}
+.pix .pix-smp{background:color-mix(in srgb,var(--muted) 25%,transparent);border-radius:var(--r-sm);padding:0 var(--space-1,4px);font-size:var(--fs-ctl)}
+.pix .pix-sm{opacity:.5}
+.pix .pix-wide .pix-t{min-width:980px}
+.pix .pix-dims3{margin:0 0 var(--space-2,8px);display:flex;flex-wrap:wrap;gap:var(--space-1,4px)}
+.pix .pix-ut{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:var(--space-2,8px)}.pix .pix-ut label{display:grid;gap:2px;font-size:var(--fs-ctl);color:var(--muted);min-width:0}
+.pix .pix-ut select,.pix .pix-ut input{min-width:0;width:100%}
+.pix .pix-uo{flex:1 1 220px;min-width:0;font-size:var(--fs-ctl)}
+@media(max-width:899px){.pix .pix-hd{grid-template-columns:minmax(0,1fr)}.pix .pix-hd>.card{max-height:none;overflow:visible}}
+/* 12-18 stats dashboard link (big, primary) */
+.ldx-top a.btn.pix-dash{font-weight:700;font-size:var(--fs-title);padding:.45rem 1.2rem;text-decoration:none;white-space:nowrap}

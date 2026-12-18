@@ -10,6 +10,7 @@
 import { json, err, readJson, kstDay } from './http.js';
 import { limited, ipKey } from './ratelimit.js';
 import { fold2, teleTables, key3, exportReply } from './insight2.js'; /* part 2 (12-18 사용 통계): profile, features, retention, grouped errors, export */
+import { fold3, capDims, teleSeg, teleChange, insights3, untoken, teleKpi, SEG_LABEL, MIN_N, Z_SIG } from './insight3.js'; /* part 3 (12-18 유입·기기·인사이트): first-visit source, device, UTM, comparisons */
 
 export const TELE_SQL = `-- Play insight (admin tab '플레이 분석'): anonymous play records folded into daily totals. Raw events are not stored.
 -- The server creates these on first use (same statements, IF NOT EXISTS). To add them ahead: admin POST /api/v1/admin/migrate or wrangler d1 migrations apply.
@@ -81,7 +82,7 @@ export function foldBatch(evs) {
   const out = new Map(), add = (k, a, b, n, s, o = 0) => { const key = k + '\u0001' + a + '\u0001' + b + '\u0001' + o, r = out.get(key); if (r) { r[3] += n; r[4] += s; } else out.set(key, o ? [k, a, b, n, s, o] : [k, a, b, n, s]); }; /* o: days before today (part 2 'pr' is stored on the earlier day) */
   for (const e of (Array.isArray(evs) ? evs : []).slice(0, EV_MAX)) {
     if (!e || typeof e !== 'object') continue;
-    const n = e.n;
+    const n = e.n; fold3(e, add, TELE_STEPS);
     if (n === 'f') { const k = tok(e.k); if (TELE_STEPS.includes(k)) add('f', k, e.s1 ? '1' : '', 1, 0); }
     else if (n === 'start') add('sess', '', '', 1, 0);
     else if (n === 'back') { const s = tok(e.s), y = STAGE.test(e.y) ? e.y : ''; if (s) add('back', s, '', 1, 0); if (y) add('yb', y, '', 1, 0); }
@@ -115,6 +116,7 @@ export async function teleIngest(req, env, db, now) {
   const ver = verOf(b.ver), cap = teleCap(env);
   const used = (await db.prepare("SELECT n FROM tele_daily WHERE day = ? AND ver = '' AND k = 'w' AND a = '' AND b = ''").bind(day).first('n')) || 0;
   if (used >= cap) { await db.prepare(UPSERT).bind(day, '', 'drop', '', '', 1, 0).run(); return json(202, { ok: true, kept: 0, full: true }); }
+  await capDims(db, day, rows); /* part 3: at most UTM_MAX utm keys / HOST_MAX hosts a day, the rest as 'etc' */
   const fresh = await db.prepare('INSERT INTO tele_dev (day, h) VALUES (?, ?) ON CONFLICT (day, h) DO NOTHING').bind(day, h).run();
   if (fresh && fresh.meta && fresh.meta.changes) rows.push(['dev', '', '', 1, 0]);
   const L = rows.map(r => db.prepare(UPSERT).bind(r[5] ? kstDay(now - r[5] * DAY) : day, ver, r[0], r[1], r[2], r[3], r[4]));
@@ -180,13 +182,18 @@ async function teleBase(env, db, now, days, verQ) {
 async function teleAll(env, db, now, days, verQ) {
   const B = await teleBase(env, db, now, days, verQ), T = await teleTables(db, now, days, verQ, B, KEEP_DAYS);
   const T7 = days === 7 ? T : await teleTables(db, now, 7, verQ, await teleBase(env, db, now, 7, verQ), KEEP_DAYS);
-  delete B.trails_all; delete B.dwell_all; return { B, T, k3: key3(T7) };
+  /* part 3: source / device tables for the window, insights always from the last 7 days (plus 90-day cohorts, week and version changes) */
+  const S = await teleSeg(db, now, days, verQ, KEEP_DAYS, TELE_STEPS), S7 = days === 7 ? S : await teleSeg(db, now, 7, verQ, KEEP_DAYS, TELE_STEPS);
+  const C = await teleChange(db, now, verQ, KEEP_DAYS, B), ins = insights3(S7, C, T7, B);
+  Object.assign(T, S, C, { insights: ins.map(x => Object.assign({}, x, { text: untoken(x.text) })) });
+  T.meta.push({ key: 'insight_min_n', value: MIN_N }, { key: 'insight_z', value: Z_SIG });
+  delete B.trails_all; delete B.dwell_all; return { B, T, k3: key3(T7), ins };
 }
 export async function teleAdmin(req, env, url, db, now) {
   if (req.method !== 'GET') return err(405, 'method');
   if (!(await ensureTele(db))) return err(503, 'schema_missing');
-  const { B, T, k3 } = await teleAll(env, db, now, daysOf(url), verOf(url.searchParams.get('ver')));
-  return json(200, Object.assign(B, { key3: k3, tables: T }));
+  const verQ = verOf(url.searchParams.get('ver')), { B, T, k3, ins } = await teleAll(env, db, now, daysOf(url), verQ), K = await teleKpi(db, now, verQ, KEEP_DAYS);
+  return json(200, Object.assign(B, { key3: k3, insights: ins, seg_labels: SEG_LABEL, kpi: K.kpi, kpi_series: K.series, tables: T }));
 }
 /* GET admin/insight/export?days=7|30|90&ver=&format=json|csv|zip&table= : the same tables as files for AI analysis (no device number, hash or IP) */
 export async function teleExport(req, env, url, db, now) {

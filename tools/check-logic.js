@@ -270,6 +270,7 @@ const oe=console.error; console.error=()=>{};
 globalThis.__lgHelpers1217=()=>__readSrc(path.join(__dirname,'..'),'src/ui/league/04_league_helpers.js')+';({finalStandSrc,finalStandRows})'; /* QC 12-17 가을야구: final standings source of the league screen */
 globalThis.__pix1218=()=>require('./lib/play-insight-1218.cjs')(path.join(__dirname,'..')); /* 12-18 플레이 분석: client vm + worker on the sqlite D1 shim (child process, memoized) */
 globalThis.__pix2_1218=()=>require('./lib/play-insight2-1218.cjs')(path.join(__dirname,'..')); /* 12-18 플레이 분석 2차: profile/feature/retention/error-group/export probe (child process, memoized) */
+globalThis.__pix3_1218=()=>require('./lib/play-insight3-1218.cjs')(path.join(__dirname,'..')); /* 12-18 플레이 분석 3차: source/device/UTM/insight probe (child process, memoized) */
 /* futures-hub-1218: real 16o UI source with small stubs (리그 › 퓨처스리그). */
 globalThis.__flHub1218Src=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8');
 globalThis.__flHub1218Ui=()=>{const src=fs.readFileSync(path.join(__dirname,'..','src/ui/league/16o_futures_hub.js'),'utf8');return 'const A={},UI={it:{}},esc=x=>String(x??""),avImg=()=>"",badge=()=>"",hiI=()=>"",render=()=>0,csec=(t,b,x)=>"<section><h2>"+t+"</h2>"+(x||"")+b+"</section>",inTabs=(k,t,d)=>({cur:UI.it[k]||d,bar:""}),stbl=(id,cols,rows)=>rows.map(r=>cols.map(c=>c.f?c.f(r):c.v(r)).join("|")).join("\\n"),pager=(k,a,n)=>({items:a.slice(0,n),bar:""}),flRecent=()=>"",flGameRow=x=>"<i>"+x.d+"</i>",staffIdentity=s=>String(s.name);\n'+src.slice(0,src.indexOf('Object.assign(A,'))+'\n({UI,futHubView,flhYears,flhSeason})';};
@@ -48687,6 +48688,130 @@ T('[12-18 세 번째 묶음 QA] 재개 경기 예약을 우천 대체 일정과 
 T('[12-18 세 번째 묶음 QA] 이미 합의한 개막 전 연봉은 방출 정산에서 보장',()=>{fresh();const u=G.user,y=G.year,p=domestic(u).find(x=>!x.stfOf&&!x.foreign&&!x.mil&&!x.extNext);G.day=dnum(y,2,1);G.rolled=null;G.last=null;p.sal=100;p.yrs=1;delete p.hold;G.contract={y:y-1,tid:u,ended:[p.id],neg:{[p.id]:{st:'no'}},done:false};p.newSal=180;ok(period()==='pre'&&relCost(p).cur===0,'협상 중에는 미보장');G.contract.neg[p.id].st='ok';ok(relCost(p).cur===180,'합의 직후 정산 '+relCost(p).cur);p.hold=true;ok(relCost(p).cur===0,'보류 중에는 미보장');});
 T('[12-18 세 번째 묶음 QA] AI 고용 스카우트도 현재 지역 근무 기간을 적립',()=>{fresh();const u=G.user,v=otherT(),d=dnum(G.year,7,1),r='jp';G.day=d;const x={id:555555,role:'intl',region:r,since:d-120};const z={...x};G.scouts=[x];(G.lgStaff[v]=G.lgStaff[v]||{}).sc=[z];const n=__rngCalls(),before=JSON.stringify(G),candidate=scFam({...x},r);ok(scFam(z,r)===scFam(x,r)&&scFam(z,r)===candidate+40,'AI 근무 경력이 시장 후보와 같음');ok(before===JSON.stringify(G)&&n===__rngCalls(),'조회가 저장 또는 난수를 변경');});
 T('[12-18 세 번째 묶음 QA] 진행 중인 시즌 전망도 신구장 개장일 이후만 좌석을 변경',()=>{fresh();const h=G.user,a=otherT(),c=G.cal,d=c.open+10;G.day=d;const S=stadOf(h);S.cap=10000;S.lv=Object.fromEntries(Object.keys(S.lv).map(k=>[k,2]));S.build=[];S.proj={stage:'build',done:d+2,k:'big',cap:20000};c.sched={[d-1]:[[h,a]],[d+1]:[[h,a]],[d+2]:[[h,a]],[d+3]:[[h,a]]};G.makeup=[];G.sea.att={};G.sea.att[h]={n:1,sum:9000,tk:123,fb:45};const o=attOf,b=JSON.stringify(S),q=__rngCalls();let r;try{attOf=(h,a,fd)=>stadCap(h,fd);r=stadProj(h,false);}finally{attOf=o;}ok(r.n===4&&r.att===59000,'개장 이후 홈경기 좌석 미반영 '+JSON.stringify(r));ok(r.ticket-r.ticketLeft===123&&b===JSON.stringify(S)&&q===__rngCalls(),'과거 실매출/구장 상태/난수 변경');});
+T('[12-18 플레이 분석 3차] 끄기 설정이면 유입·기기 기록도 보내지 않고 기기 안 유입 요약도 만들지 않는다',()=>{
+  const c=__pix3_1218().client; ok(!c.err,'클라이언트 점검 실패: '+String(c.err).slice(0,300));
+  ok(c.off.sent===0&&c.off.q===0,'끔인데 보냄 '+JSON.stringify(c.off)); ok(!c.off.src&&!c.off.prof,'끔인데 기기 안 유입 요약(fo_tele_src)·사용 요약을 만듦 '+JSON.stringify(c.off));
+});
+T('[12-18 플레이 분석 3차] 들어온 주소는 도메인만 쓰고 검색어·경로는 보내지도 저장하지도 않는다',()=>{
+  const r=__pix3_1218(), c=r.client, s=r.server; ok(!c.err&&!s.err,'점검 실패 '+String(c.err||s.err).slice(0,300));
+  ok(c.A.sg.length===1&&c.A.sg[0].h==='search.naver.com'&&c.B.sg[0].h==='cafe.naver.com','첫 방문에 도메인만 '+JSON.stringify([c.A.sg,c.B.sg]));
+  for(const L of [c.A.leak,c.B.leak])for(const w of [r.SECRET,r.SECRET_PATH,'query','nexearch','frontbaseball','/search','fbclid'])ok(!L.includes(w),'보낸 묶음·기기 저장에 주소 조각 '+w);
+  ok(JSON.stringify(Object.keys(c.A.src))==='["v","g","u","nw"]'&&JSON.stringify(Object.keys(c.B.src))==='["v","g","u","nw"]','기기 안에는 구간 값·UTM 키만 '+JSON.stringify(c.A.src));
+  if(s.skip)return; ok(!s.rawAll.includes(r.SECRET)&&!s.rawAll.includes('search.naver.com/'),'서버 저장에 검색어·경로');
+  ok(!s.badRows.some(x=>x.k==='rd'&&/[\/?=]/.test(x.a)),'경로가 붙은 도메인은 버림 '+JSON.stringify(s.badRows.filter(x=>x.k==='rd')));
+  ok(JSON.stringify(s.fold.host)==='["cafe.naver.com","",""]','도메인 검사 '+JSON.stringify(s.fold.host));
+});
+T('[12-18 플레이 분석 3차] 유입 분류와 기기 환경 구간(첫 방문 한 번, 재방문 경로는 따로)',()=>{
+  const c=__pix3_1218().client; ok(!c.err,'클라이언트 점검 실패: '+String(c.err).slice(0,300)); const p=g=>String(g).split('.').slice(0,6).join('.');
+  ok(String(c.A.src.g).split('.').length===8,'구간 값 8개 '+c.A.src.g);
+  ok(p(c.A.src.g)==='cafe.mobile.android.chrome.lt400.0','UTM 카페 링크·안드로이드 크롬 390 '+c.A.src.g);
+  ok(p(c.B.src.g)==='cafe.mobile.ios.safari.lt400.0','카페 글 링크·아이폰 사파리 '+c.B.src.g);
+  ok(p(c.E.src.g)==='daum.mobile.android.kakao.400_767.0','카카오톡 앱 안 브라우저 '+c.E.src.g);
+  ok(p(c.F.src.g)==='pwa.pc.windows.chrome.1100_1439.1','홈 화면 앱 '+c.F.src.g);
+  ok(p(c.G.src.g).startsWith('old.')&&c.G.src.nw===0&&c.G.sg[0].r===1&&c.G.x1.length===0,'이 기능 전부터 하던 기기는 old '+JSON.stringify(c.G));
+  ok(c.A.sg[0].r===0&&c.A.sg[0].s==='cafe'&&c.A.x1.length===1&&c.A.x1[0].s==='home'&&c.A.es.length===1,'첫 방문·첫 세션 끝·하루 첫 오류 '+JSON.stringify([c.A.sg,c.A.x1,c.A.es]));
+  ok(c.A.f.length===2&&c.A.f.every(e=>e.g===c.A.src.g&&e.u===c.A.src.u)&&c.A.pt.every(e=>e.g===c.A.src.g)&&c.A.pd.every(e=>e.g===c.A.src.g)&&c.A.rt.every(e=>e.g===c.A.src.g),'퍼널·플레이·프로필·코호트에 구간 값');
+  const s2=c.A2.sg[0]; ok(s2&&s2.s==='google'&&s2.r===1&&s2.g===c.A.src.g&&!('h' in s2)&&!('u' in s2)&&c.A2.x1.length===0,'재방문은 이번 경로로 따로, 첫 유입은 그대로 '+JSON.stringify(c.A2));
+  const allow=['a','b','c','d','f','fn','g','h','k','m','n','p','r','s','s1','src','t','th','u','v','w','y']; ok(c.A.keys.every(k=>allow.includes(k)),'허용 밖 칸 '+c.A.keys.join(','));
+  ok(c.privacy.includes('도메인')&&c.privacy.includes('기기 종류')&&c.privacy.includes('검색어'),'플레이 기록 도움말에 유입·기기 안내');
+  ok(__pix3_1218().doc.privacy.includes('유입 경로와 기기 종류'),'개인정보 처리방침에 유입·기기 안내');
+});
+T('[12-18 플레이 분석 3차] UTM은 세 값만, 길이·글자·허용 목록 밖은 etc, 하루 조합 상한',()=>{
+  const r=__pix3_1218(), c=r.client, s=r.server; ok(!c.err&&!s.err,'점검 실패');
+  ok(c.A.src.u==='naver_cafe|notice|notice-1218','대소문자·하이픈 정리 '+c.A.src.u); ok(c.C.src.u==='etc|etc|etc'&&c.C.src.g.startsWith('direct.'),'목록 밖·긴 값·이상한 글자 '+JSON.stringify(c.C.src));
+  ok(c.D.src.u==='youtube|video|yt-1218'&&c.D.src.g.startsWith('youtube.'),'UTM 출처가 유입 분류를 정함 '+JSON.stringify(c.D.src));
+  if(s.skip)return;
+  ok(c.lists.usrc===JSON.stringify(s.usrc)&&c.lists.umed===JSON.stringify(s.umed),'클라이언트·서버 허용 목록이 같다');
+  ok(JSON.stringify(s.fold.utm)==='["naver_cafe|notice|notice-1218","etc|etc|etc","","","youtube|video|etc"]','서버 UTM 검사 '+JSON.stringify(s.fold.utm));
+  ok(s.capKeys.length===41&&s.capKeys.includes('etc|etc|etc'),'하루 UTM 조합 40개 + etc '+s.capKeys.length);
+  ok(s.badRows.some(x=>x.k==='ut'&&x.a==='naver_cafe|notice|etc')&&!s.badRows.some(x=>/[<>A-Z ]/.test(x.a)),'잘못된 캠페인은 etc '+JSON.stringify(s.badRows.filter(x=>x.k==='ut'||x.k==='uf')));
+  ok(s.toolVals.s.every(v=>s.usrc.includes(v))&&s.toolVals.m.every(v=>s.umed.includes(v)),'UTM 링크 만들기 값이 허용 목록 안');
+  ok(s.utmLinks[0]==='https://fronttime.example.dev/?utm_source=youtube&utm_medium=video&utm_campaign=notice-1218','링크 만들기 '+s.utmLinks[0]);
+  ok(s.utmLinks[1]==='https://fronttime.example.dev/?utm_source=naver_cafe&utm_medium=notice&utm_campaign='+'a'.repeat(24),'링크 만들기 목록 밖·긴 이름 '+s.utmLinks[1]);
+});
+T('[12-18 플레이 분석 3차] 비율 차이 판정: 표본 30 이상·차이 검정을 통과할 때만, 적으면 표본 적음',()=>{
+  const s=__pix3_1218().server; ok(!s.err,'서버 점검 실패: '+String(s.err).slice(0,400)); if(s.skip)return; const J=s.judge;
+  ok(J.sig==='sig'&&J.z===3.18,'25/60 대 7/50 '+JSON.stringify(J)); ok(J.small==='small','5/6 대 38/118은 표본 적음'); ok(J.none===''&&J.smallDiff===''&&J.ratioOnly==='','차이 없음·작은 차이 '+JSON.stringify(J)); ok(J.tiny==='','표본 3은 표시 안 함');
+  const I=s.view.insights; ok(I.length>=5&&I.length<=13,'인사이트 수 '+I.length);
+  for(const x of I.filter(x=>x.kind==='seg'&&!x.small))ok(x.n_a>=30&&x.n_b>=30&&Math.abs(x.z)>=2.58,'표본·검정을 통과한 문장만 '+JSON.stringify(x));
+  const sm=I.filter(x=>x.small); ok(sm.length>=1&&sm.length<=3&&sm.some(x=>x.text.includes('홈 화면 앱'))&&I.findIndex(x=>x.small)>I.findIndex(x=>!x.small),'표본 적음은 뒤에 최대 3개 '+JSON.stringify(sm));
+  ok(!I.some(x=>/안드로이드의 첫 진행|폭 400~767의 첫 진행/.test(x.text)),'같은 숫자를 다른 차원으로 반복하지 않음');
+});
+T('[12-18 플레이 분석 3차] 유입·기기별 신규·퍼널·첫 세션 끝·복귀·플레이·오류 표',()=>{
+  const s=__pix3_1218().server; ok(!s.err,'서버 점검 실패'); if(s.skip)return; const T=s.view.tables, row=(d,v)=>T.segments.find(x=>x.dimension===d&&x.value===v);
+  ok(s.posts.every(x=>x===202),'받기 '+[...new Set(s.posts)].join(','));
+  const a=row('src','cafe'), g=row('src','google'); ok(a&&a.new_devices===61&&a.r7===0.417&&a.r7_base===60&&a.r1===0.667&&a.adv1_rate===0.656&&a.error_day_rate===0.1&&a.device_days===60&&a.play_s_per_day===600,'카페 유입 '+JSON.stringify(a));
+  ok(g&&g.r7===0.14&&g.first_end_screen==='home'&&g.first_end_share===0.9,'구글 유입 '+JSON.stringify(g));
+  const m=T.segment_first_end.find(x=>x.dimension==='dev'&&x.value==='mobile'&&x.screen==='title'); ok(m&&m.devices===25,'모바일 첫 세션 끝 '+JSON.stringify(m));
+  ok(T.segment_retention.find(x=>x.dimension==='pwa'&&x.value==='1').r7===0.833,'홈 화면 앱 복귀 곡선');
+  ok(T.segment_funnel.some(x=>x.dimension==='src'&&x.value==='google'&&x.step==='adv1'&&x.devices===15),'유입별 퍼널');
+  ok(T.segment_features.some(x=>x.dimension==='src'&&x.value==='cafe'&&x.feature==='trade_offer'&&x.share===1),'유입별 주요 기능 사용률');
+  const v=T.visits.find(x=>x.source==='naver'); ok(v&&v.sessions_return===1&&v.sessions_new===0,'재방문 경로는 따로 '+JSON.stringify(T.visits));
+  ok(T.ref_domains[0].domain==='cafe.naver.com'&&T.ref_domains[0].new_devices===60,'들어온 사이트 '+JSON.stringify(T.ref_domains));
+  const u=T.utm.find(x=>x.utm_campaign==='notice-1218'); ok(u&&u.new_devices===10&&u.reach_adv1===10&&u.r7===1&&T.utm.filter(x=>x.utm_campaign==='etc'&&x.utm_source==='etc').length<=1,'UTM 성과 '+JSON.stringify(T.utm));
+  ok(T.visit_time.some(x=>x.hour==='18_23'&&x.weekday==='mon'&&x.sessions===61),'접속 시간대·요일');
+  ok(s.view30.s===200&&s.view30.segs>0,'30일 보기');
+});
+T('[12-18 플레이 분석 3차] 이번 주 인사이트: 유입·기기 차이, 모바일 멈춤, 배포 뒤 새 오류, 오류 급증, 지난주 대비',()=>{
+  const s=__pix3_1218().server; ok(!s.err,'서버 점검 실패'); if(s.skip)return; const I=s.view.insights, has=(k,w)=>I.find(x=>x.kind===k&&w.every(t=>x.text.includes(t)));
+  ok(has('seg',['네이버 카페 유입','구글 유입','7일 복귀율 41.7%','(표본 60/50)']),'유입별 복귀율 '+I.map(x=>x.text).join(' | '));
+  const st=has('stop',['모바일은 [[scr:title]]에서 PC보다','3.7배']); ok(st&&st.go==='env:dev','모바일 멈춤 '+JSON.stringify(st));
+  ok(has('ver',['배포 0.9-bbbbbbb 이후 새 오류 2종','영향 기기 18대'])&&I[0].level==='alert','배포 뒤 새 오류 경보가 위에');
+  ok(has('spike',['오류 급증: spike thing','이번 주 15번']),'오류 급증');
+  ok(I.every(x=>x.go&&/^(src|env:[a-z]+|chg|err|eff|flow)$/.test(x.go)),'문장마다 자세히 '+I.map(x=>x.go).join(','));
+  const T=s.view.tables; ok(T.week_compare.length===6&&T.week_compare[0].metric==='device_days'&&T.week_compare[0].this_week>T.week_compare[0].last_week,'지난주 대비 '+JSON.stringify(T.week_compare[0]));
+  ok(T.ver_compare[0].ver==='0.9-bbbbbbb'&&T.ver_compare[0].new_error_groups===2&&T.ver_compare[1].errors_per_100===20,'버전별 '+JSON.stringify(T.ver_compare));
+  ok(T.error_week[0].spike===1&&T.error_week[0].group==='spike thing @ app.js render','오류 주간 '+JSON.stringify(T.error_week[0]));
+  ok(T.insights.every(x=>!x.text.includes('[['))&&T.insights.some(x=>x.text.includes('모바일은 title에서')),'내보내기 문장은 id로');
+});
+T('[12-18 플레이 분석 3차] 관리자 키가 없거나 틀리면 403, 응답·내보내기에 기기 번호·IP 없음',()=>{
+  const r=__pix3_1218(), s=r.server; ok(!s.err,'서버 점검 실패'); if(s.skip)return;
+  ok(s.noKey===403&&s.noKeyExp===403&&s.wrongKey===403,'403 '+[s.noKey,s.noKeyExp,s.wrongKey].join(','));
+  for(const x of [r.UID,r.IP,'uG0n1xx','uBad1xxxxx','s3cret'])ok(!s.view.text.includes(x)&&!s.json.text.includes(x)&&!s.rawAll.includes(x)&&!Object.values(s.csv).some(c=>c.text.includes(x)),'노출 '+x);
+});
+T('[12-18 플레이 분석 3차] 내보내기 새 표 필드가 스키마 문서와 같다',()=>{
+  const r=__pix3_1218(), s=r.server, D=r.doc; ok(!s.err&&!D.err,'점검 실패'); if(s.skip)return;
+  const NEW=['insights','segments','segment_funnel','segment_first_end','segment_retention','segment_features','visits','visit_time','ref_domains','utm','week_compare','ver_compare','error_week'];
+  for(const t of NEW){ ok(JSON.stringify(D.tables[t])===JSON.stringify(s.cols[t]),'문서 필드 '+t+': '+(D.tables[t]||[]).join(',')+' / '+(s.cols[t]||[]).join(','));
+    ok(Array.isArray(s.json.tables[t])&&s.json.tables[t].every(x=>JSON.stringify(Object.keys(x))===JSON.stringify(s.cols[t])),'JSON 줄 필드 '+t); }
+  for(const t of Object.keys(s.csv))ok(s.csv[t].s===200&&s.csv[t].head===s.cols[t].join(','),'CSV 머리 '+t+' '+s.csv[t].head);
+  ok(D.text.includes('인사이트 규칙')&&D.text.includes('2.58')&&D.text.includes('3차(유입·기기)'),'문서에 판정 규칙·D1 추정');
+});
+T('[12-18 플레이 분석 3차] 관리자 화면: 맨 위 인사이트·자세히·AI에 물어보기, 유입·기기·변화 탭, UTM 링크 만들기',()=>{
+  const s=__pix3_1218().server; ok(!s.err,'서버 점검 실패'); if(s.skip)return; const S=s.subs;
+  for(const w of ['이번 주 인사이트','AI에 물어보기','자세히','표본 적음','이번 주 핵심 3줄','오류 급증','>유입</button>','>기기</button>','>변화</button>'])ok(S.flow.includes(w),'맨 위 '+w);
+  ok(S.flow.includes('모바일은 타이틀에서'),'화면 id를 이름으로');
+  for(const w of ['유입 경로별','퍼널','복귀 곡선','주요 기능 사용률','방문 경로','UTM 링크 성과','UTM 링크 만들기','들어온 사이트','cafe.naver.com','utm_source=naver_cafe'])ok(S.src.includes(w),'유입 탭 '+w);
+  for(const w of ['기기 종류별','첫 세션이 끝난 화면','접속 시간대·요일'])ok(S.env.includes(w),'기기 탭 '+w); ok(S.envPwa.includes('실행 방식별')&&S.envPwa.includes('홈 화면 앱'),'기기 탭 차원 바꾸기');
+  for(const w of ['지난주 대비','버전별 배포 전후','급증'])ok(S.chg.includes(w),'변화 탭 '+w);
+  ok(s.go==='env:dev','자세히는 그 탭으로 '+s.go);
+  ok(s.ask.includes('프런트야구')&&s.ask.includes('"insights"')&&s.ask.includes('"sources"')&&!s.ask.includes('[[')&&s.ask.length<60000,'AI 요청문과 집계 요약');
+});
+T('[12-18 플레이 분석 3차] 통계 대시보드 /stats: 따로 여는 가벼운 페이지, 색인 금지, 키는 요청 헤더로만',()=>{
+  const r=__pix3_1218(), s=r.server; ok(!s.err,'서버 점검 실패: '+String(s.err).slice(0,300)); if(s.skip)return; const S=s.stats, P=S.pages;
+  for(const p of ['/stats','/stats/','/stats/app.js','/stats/app.css','/stats/manifest.webmanifest','/stats/icon.svg'])ok(P[p].s===200&&/noindex/.test(P[p].robots)&&/frame-ancestors 'none'/.test(P[p].csp),'페이지 '+p+' '+P[p].s+' '+P[p].robots);
+  ok(P['/stats/nope'].s===404&&/noindex/.test(P['/stats/nope'].robots)&&S.pages.post===405,'없는 주소·POST');
+  const html=P['/stats/'].body, js=P['/stats/app.js'].body; ok(/<meta name="robots" content="noindex/.test(html)&&html.includes('/stats/manifest.webmanifest')&&html.includes('apple-touch-icon'),'noindex 메타·매니페스트');
+  ok(html.length<4000&&js.length<80000&&!['index.html','engine','assets/app'].some(w=>html.includes(w)),'게임 번들 없이 가벼움 '+html.length+'/'+js.length);
+  for(const x of [r.UID,r.IP,'s3cret'])ok(!Object.values(P).some(v=>String(v.body||'').includes(x)),'페이지에 키·기기 번호 '+x);
+  ok(js.includes("Authorization:'Bearer '+S.key")&&!/[?&](key|token|k)=/.test(js)&&!/<form/.test(js+html),'키는 Authorization 헤더로만(주소·폼에 없음)');
+  ok(js.includes("localStorage.setItem(KEY,S.key)")&&js.includes('이 기기에서 로그아웃')&&js.includes('localStorage.removeItem(KEY)'),'이 기기에만 기억·로그아웃');
+  ok(S.client.indexOf(String.fromCharCode(96))<0&&S.client.indexOf(String.fromCharCode(36,123))<0,'클라이언트 코드에 백틱·달러 중괄호 없음');
+  for(const w of ['개요','유입','퍼널·이탈','기능 사용','복귀','기기','오류','버전 비교','내보내기·AI','UTM 링크 만들기','이번 주 인사이트','AI에 물어보기'])ok(js.includes(w),'메뉴·화면 '+w);
+  ok(!js.includes('http://')&&!js.includes('https://')&&/default-src 'none'/.test(P['/stats/'].csp)&&/connect-src 'self'/.test(P['/stats/'].csp),'외부 라이브러리·CDN 없음');
+  const M=S.manifest; ok(M.start_url==='/stats/'&&M.scope==='/stats/'&&M.display==='standalone'&&M.icons.some(i=>i.sizes==='512x512'),'홈 화면에 추가');
+  ok(S.wrangler.includes('"run_worker_first": ["/api/*", "/stats", "/stats/*"]')&&S.site,'Worker가 /stats를 먼저 받고 robots.txt가 /stats를 막음');
+  ok(S.ui,'게임 관리자 탭에 대시보드 열기 버튼');
+});
+T('[12-18 플레이 분석 3차] 대시보드 핵심 숫자: 오늘·7일·30일과 지난 기간 대비',()=>{
+  const s=__pix3_1218().server; ok(!s.err,'서버 점검 실패'); if(s.skip)return; const K=s.stats.kpi;
+  ok(Array.isArray(K)&&K.map(w=>w.win).join(',')==='today,d7,d30','기간 3개 '+JSON.stringify(K&&K.map(w=>w.win)));
+  const t=K[0], w=K[1], m=K[2]; ok(t.cur.active===0&&t.prev.active===126&&t.prev.new_devices===125&&t.prev.err_days===26,'오늘·어제 '+JSON.stringify(t));
+  ok(w.cur.device_days===126&&w.cur.active===18&&w.cur.new_devices===125&&w.prev.device_days===20&&w.cur.play_s===600&&w.cur.err_rate===0.21,'7일 '+JSON.stringify(w.cur));
+  ok(w.cur.r1===0.573&&w.cur.r7===0.347&&w.cur.r1_n===124&&w.prev.r1===null,'복귀는 날수를 채운 처음 온 주 '+JSON.stringify(w.cur));
+  ok(m.cur.device_days===191&&m.from==='2026-11-19'&&m.prev_to==='2026-11-18','30일 '+JSON.stringify(m.cur));
+  ok(s.stats.series===30,'하루 추이 30일');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
