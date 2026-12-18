@@ -352,7 +352,7 @@ function simGame0(day,hid,aid,ps,options){ const CALON=!(WORLD_BUILD>0); PSG=ps&
     if(svs(L,nr)&&(!svs(e0,r0)||drop>=2))return 'sv';
     if(drop>=2&&L>=0&&L<=4)return 'run';
     return null; }
-  function bringIn(fs,inn,lead,half,nr,fire,want,gpF,inj,order){
+  function bringIn(fs,inn,lead,half,nr,fire,want,gpF,inj,order,mustResume){
     const registered=fs.farm?[]:actOf(fs.tid).filter(p=>p.isP),roster=fs.farm?(fs.pitchPool||new Set([fs.sp,...fs.pen,...(fs.spAll||[])].filter(Boolean).map(p=>p.id))):new Set(registered.map(p=>p.id));
     const eligible=p=>p&&p.isP&&!mcfPitchRest(p,day)&&roster.has(p.id)&&p!==fs.cur&&p.id!==fs.twB?.id&&!fs.used.has(p.id)&&p.lastApp!==day&&healthy(p)&&!(p.susp>day)&&!(p.boy>day)&&(fs.farm||psOk(p));
     { const ace=want||gpF||order?null:psAceRelief(fs,inn,lead,day,psx); if(ace&&eligible(ace)&&(!armDirOn(fs.tid)||relAvail(ace,day,ps))){ fs.exit[fs.cur.id]=lead; fs.cur=ace; fs.curIsSP=false; fs.used.add(ace.id); (fs.multi=fs.multi||{})[ace.id]=1; fs.box.set(ace.id,pz()); fs.entry[ace.id]=lead; (fs.entryR=fs.entryR||{})[ace.id]=nr||0; fs.pitchers.push(ace.id); if(ev.length<400)ev.push({h:half,t:`총력전: 선발 ${ace.name} 불펜 등판`}); if(pbp.length<1000)pbp.push([half,'PC',ace.id]); return true; } }
@@ -363,9 +363,12 @@ function simGame0(day,hid,aid,ps,options){ const CALON=!(WORLD_BUILD>0); PSG=ps&
       if(others.length||order||fire||gpF)av=others;
     }
     if((fire||want||gpF||order)&&!av.length)return false; if(gpF&&!gpLateDue(fs,inn,av))return false; /* 리뷰 11-30: 좌우 상대 교체 시도는 불펜이 비면 그냥 실패(비상 계속 투구 기록 없이) */ /* 불 끄기는 쉬어 있는 불펜이 있을 때만(비상 계속 투구·선발 대체로 넓히지 않는다) */
-    if(!av.length&&armDirOn(fs.tid))av=[...new Map([...fs.pen,...(fs.spAll||[]),...registered].map(p=>[p.id,p])).values()].filter(p=>eligible(p)&&armReliefRest(p,day)); /* The reserve search retains hard rest rules; fully rested reserves may replace a starter at his cap. */
+    const resumeReserve=!av.length&&mustResume;
+    if(resumeReserve)av=registered.filter(p=>eligible(p)&&p.team===fs.tid&&!isAway(p)&&relAvail(p,day,ps)&&armReliefRest(p,day));
+    else if(!av.length&&armDirOn(fs.tid))av=[...new Map([...fs.pen,...(fs.spAll||[]),...registered].map(p=>[p.id,p])).values()].filter(p=>eligible(p)&&armReliefRest(p,day)); /* The reserve search retains hard rest rules; fully rested reserves may replace a starter at his cap. */
     else if(!av.length&&VAR&&!fs.farm&&!fs.fest&&!fs.curIsSP&&fs.box.get(fs.cur.id).pc>=lim(fs))av=registered.filter(p=>eligible(p)&&relAvail(p,day,ps)&&armReliefRest(p,day));
     else if(!av.length&&fs.curIsSP){ const x0=fs.box.get(fs.cur.id); if(x0&&x0.pc>=lim(fs)+25)av=fs.pen.filter(eligible); }
+    if(!av.length&&mustResume)return false;
     if(!av.length){ if(!(fs.armEmergency||[]).some(x=>x.id===fs.cur.id)){ const x=fs.box.get(fs.cur.id), e={id:fs.cur.id,half,startPc:x.pc,reason:'noHealthyReplacement'}; (fs.armEmergency=fs.armEmergency||[]).push(e); if(ev.length<400)ev.push({h:half,t:`비상 계속 투구: ${fs.cur.name} · ${fs.farm?'이번 퓨처스 명단에서':'등록 명단에서'} 등판 가능한 대체 투수가 없어${armDirOn(fs.tid)?fs.curIsSP?' 100구 관리 상한의 예외로':' 휴식 관리의 비상 예외로':''} 경기를 이어갑니다.`}); } return false; }
 
     const closer=fs.pen[0], setup=fs.gpSu?fs.pen.filter(p=>p!==closer&&fs.gpSu.includes(p.id)):fs.pen.slice(1,4);
@@ -398,7 +401,7 @@ function simGame0(day,hid,aid,ps,options){ const CALON=!(WORLD_BUILD>0); PSG=ps&
     if(!nxt) nxt=av.find(p=>mid.includes(p))||av.find(p=>p!==closer)||av[0];
     if(fs.gpNow?.cl&&nxt===closer)gpSitUsed(fs,'cl',pbp.length);
     if(order==='hook'&&ev.length<400)ev.push({h:half,t:`작전: ${inn}회 상황별 지시 → 선발 ${fs.cur.name} 교체`,tac:'hook'});
-    if(fs.curIsSP){ const x0=fs.box.get(fs.cur.id); const cp=gpCapOf(fs); if(cp&&x0&&x0.pc>=cp)tacHit(fs,'pc',`선발 투구 수 한도 ${cp}구 → ${fs.cur.name} 교체`,half); else if(tv(fs,'hook')!==1)tacHit(fs,'hook',null,half); } fs.exit[fs.cur.id]=lead; fs.cur=nxt; fs.curIsSP=false; fs.used.add(nxt.id); { const pu=mgrPush(fs.tid); if(nxt!==closer&&inn<=7&&(inj||order?withRng(rngHash(inj?'injMulti1212':'gpMulti1215',G.year,fs.tid,nxt.id,half),()=>R()):R())<clamp((pu-52)/45,0,.6)*(Math.abs(lead)<=3?1:.5)&&!gpPick)(fs.multi=fs.multi||{})[nxt.id]=1; } /* 멀티이닝 */ fs.box.set(nxt.id,pz()); fs.entry[nxt.id]=lead; (fs.entryR=fs.entryR||{})[nxt.id]=nr||0; fs.pitchers.push(nxt.id);
+    if(fs.curIsSP){ const x0=fs.box.get(fs.cur.id); const cp=gpCapOf(fs); if(cp&&x0&&x0.pc>=cp)tacHit(fs,'pc',`선발 투구 수 한도 ${cp}구 → ${fs.cur.name} 교체`,half); else if(tv(fs,'hook')!==1)tacHit(fs,'hook',null,half); } fs.exit[fs.cur.id]=lead; fs.cur=nxt; fs.curIsSP=false; fs.used.add(nxt.id); { const pu=mgrPush(fs.tid); if(nxt!==closer&&inn<=7&&(inj||order||resumeReserve?withRng(rngHash(inj?'injMulti1212':order?'gpMulti1215':'resumeReserve1218',G.year,fs.tid,nxt.id,half),()=>R()):R())<clamp((pu-52)/45,0,.6)*(Math.abs(lead)<=3?1:.5)&&!gpPick)(fs.multi=fs.multi||{})[nxt.id]=1; } /* 멀티이닝 */ fs.box.set(nxt.id,pz()); fs.entry[nxt.id]=lead; (fs.entryR=fs.entryR||{})[nxt.id]=nr||0; fs.pitchers.push(nxt.id);
     if(ev.length<400)ev.push({h:half,t:`투수 교체: ${nxt.name}`}); if(pbp.length<1000)pbp.push([half,'PC',nxt.id]);
     return true;
   }
@@ -696,7 +699,14 @@ function simGame0(day,hid,aid,ps,options){ const CALON=!(WORLD_BUILD>0); PSG=ps&
     fdOuts(fs,outs-(fs.oC||0)); fs.oC=0; /* outs already credited before a mid-inning defensive change (fdOutsAt) are not credited again */ line[bk].push(runs); hits[bk].push(hh);
   }
   const maxInn=options?.deciding?Infinity:ps?(ps.noTie?99:15):11; let inn=RS?RS.inn:1; const HALT=!ps&&options&&options.halt||null; let haltK=null; /* 93b_incidents: rain stops the game after inning HALT.inn (called game or suspended) */
-  if(RS){ if(ev.length<400)ev.push({h:(inn-1)*2,t:`서스펜디드 경기 재개: ${dmd(RS.d0)} ${RS.inn-1}회 종료 시점 ${score.a}:${score.h}에서 이어 갑니다`,susp:1}); for(const k of ['h','a']){ const fs=S[k]; suspFix(fs,day,pbp.length,(inn-1)*2); if(fs.cur&&((fs.box.get(fs.cur.id)?.pc||0)>0||fs.cur.gone||fs.cur.team!==fs.tid))bringIn( /* review8 12-12 #1: or he left the club since the stoppage */fs,inn,score[k]-score[opp(k)],(inn-1)*2,0); } } /* a pitcher who worked before the stoppage does not come back days later */
+  if(RS){ if(ev.length<400)ev.push({h:(inn-1)*2,t:`서스펜디드 경기 재개: ${dmd(RS.d0)} ${RS.inn-1}회 종료 시점 ${score.a}:${score.h}에서 이어 갑니다`,susp:1});
+    for(const k of ['h','a']){
+      const fs=S[k], half0=(inn-1)*2, cur=fs.cur;
+      suspFix(fs,day,pbp.length,half0);
+      const must=!cur||cur.gone||cur.team!==fs.tid||!healthy(cur)||isAway(cur)||!actOf(fs.tid).some(p=>p.id===cur.id);
+      const swap=cur&&(must||(fs.box.get(cur.id)?.pc||0)>0)?bringIn(fs,inn,score[k]-score[opp(k)],half0,0,null,null,null,null,null,must):false;
+      if(must&&!swap){ const err=new Error(`중단 경기 재개에 필요한 등록 투수가 없습니다(${tshort(fs.tid)}).`);err.resumePitchTid=fs.tid;throw err; }
+    } } /* an unavailable incumbent can never stay on the mound after the stoppage */
   /* noTie: 무승부가 쌓인 포스트시즌 시리즈의 남은 경기는 승부가 날 때까지(검수 11-09zo) */
   while(true){
     half('a',inn);

@@ -99,20 +99,20 @@ function starPanel(){
 /* ---------- FA 보상 절차: 보호선수 명단 · 보상선수 지명 ---------- */
 function compRuleTxt(){ return `A등급(3년 평균 연봉 구단 3위·리그 30위 이내): 보호선수 외 1명 + 직전 연봉 200%, 또는 선수 없이 300%. B등급(구단 10위·리그 60위 이내, 또는 두 번째 FA): 보호선수 외 1명 + 100%, 또는 200%. 보호선수는 A 20명, B 25명입니다(소속선수 한도 ${ROSTER_MAX}명).`+'  C등급(그 밖, 만 35세 이상, 세 번째 이상 FA): 선수 없이 150%. 외국인, 올해 신인, 군 복무 중인 선수, 이번 겨울 FA 계약 선수는 저절로 보호됩니다. FA 자격은 고졸 8시즌, 대졸 7시즌입니다.'; }
 /* 보호명단은 보상 건(카드)마다 따로 든다: 두 건을 함께 열어도 다른 카드 명단이 제출되지 않게(검수 11-09r) */
-function protOf(c){ const M=UI.prot&&!UI.prot.ids?UI.prot:(UI.prot={}); if(M[c.id])return M[c.id]; const n=COMP[c.grade].prot, pool=new Set(compPool(G.user).map(q=>q.id)), saved=compProtLast(G.user); const last=(saved.y===stoveY()?saved.ids:[]).filter(id=>pool.has(id)).slice(0,n); /* 같은 겨울 앞서 낸 보호명단을 먼저 채운다(플레이 테스트 11-13: FA마다 25명을 처음부터) */ const fill=aiProtect(G.user,n+last.length).filter(id=>!last.includes(id)); return M[c.id]=[...last,...fill].slice(0,n); }
-function protByOvr(c){ return compPool(G.user).sort((a,b)=>ovr(b)-ovr(a)).slice(0,COMP[c.grade].prot).map(q=>q.id); }
+function protOf(c){ const M=UI.prot&&!UI.prot.ids?UI.prot:(UI.prot={}); if(M[c.id])return M[c.id]; const n=COMP[c.grade].prot, pool=new Set(compPool(G.user,compWinter(c)).map(q=>q.id)), saved=compProtLast(G.user); const last=(saved.y===stoveY()?saved.ids:[]).filter(id=>pool.has(id)).slice(0,n); /* 같은 겨울 앞서 낸 보호명단을 먼저 채운다(플레이 테스트 11-13: FA마다 25명을 처음부터) */ const fill=aiProtect(G.user,n+last.length).filter(id=>!last.includes(id)); return M[c.id]=[...last,...fill].slice(0,n); }
+function protByOvr(c){ return compPool(G.user,compWinter(c)).sort((a,b)=>ovr(b)-ovr(a)).slice(0,COMP[c.grade].prot).map(q=>q.id); }
 function compView(){ const L=(G.comp||[]).filter(c=>c.from===G.user||c.to===G.user); if(!L.length)return '';
   const open=L.filter(c=>c.stage!=='done'); const done=L.filter(c=>c.stage==='done');
   const one=c=>{ const g=COMP[c.grade], prev=compPrev(c);
     if(c.stage==='protect'&&c.to===G.user){ const S=new Set(protOf(c)); /* 정렬·필터(리아네트 11-11: 잠재력 별을 보기 편하게) */
-      const RPm=new Map(compPool(G.user).map(q=>[q.id,(()=>{ try{ return scoutReport(q); }catch(e){ return null; } })()])); const stOf=q=>{ const rp=RPm.get(q.id); try{ return rp&&rp.ofp!=null?potTierP(rp,q).st:-1; }catch(e){ return -1; } };
+      const RPm=new Map(compPool(G.user,compWinter(c)).map(q=>[q.id,(()=>{ try{ return scoutReport(q); }catch(e){ return null; } })()])); const stOf=q=>{ const rp=RPm.get(q.id); try{ return rp&&rp.ofp!=null?potTierP(rp,q).st:-1; }catch(e){ return -1; } };
       const sk=UI.prS||'ovr', fk=UI.prF||'all'; const SRT={ovr:(a,b)=>ovr(b)-ovr(a),pot:(a,b)=>stOf(b)-stOf(a)||ovr(b)-ovr(a),age:(a,b)=>a.age-b.age||ovr(b)-ovr(a),sal:(a,b)=>b.sal-a.sal};
-      const all=compPool(G.user); const PG={SP:q=>isSPr(q),RP:q=>q.isP&&!isSPr(q),C:q=>!q.isP&&q.pos==='C',IF:q=>!q.isP&&['1B','2B','3B','SS'].includes(q.pos),OF:q=>!q.isP&&['LF','CF','RF'].includes(q.pos),DH:q=>!q.isP&&q.pos==='DH'}; /* 맥도 11-20: 포지션별 탭 */
+      const all=compPool(G.user,compWinter(c)); const PG={SP:q=>isSPr(q),RP:q=>q.isP&&!isSPr(q),C:q=>!q.isP&&q.pos==='C',IF:q=>!q.isP&&['1B','2B','3B','SS'].includes(q.pos),OF:q=>!q.isP&&['LF','CF','RF'].includes(q.pos),DH:q=>!q.isP&&q.pos==='DH'}; /* 맥도 11-20: 포지션별 탭 */
       const pool=all.filter(q=>fk==='all'||(PG[fk]?PG[fk](q):fk==='P'?q.isP:fk==='B'?!q.isP:fk==='on'?S.has(q.id):!S.has(q.id))).sort(SRT[sk]||SRT.ovr);
       const pgN=k=>all.filter(PG[k]).length, pgL=[['SP','선발'],['RP','불펜'],['C','포수'],['IF','내야'],['OF','외야'],['DH','지명']].filter(([k])=>pgN(k)).map(([k,l])=>[k,`${l} ${pgN(k)}`]);
       const chip=(k,cur,L)=>`<div class="chips">${L.map(([v,l])=>`<button class="${cur===v?'on':''}" data-a="protOpt" data-v="${k}:${v}">${l}</button>`).join('')}</div>`;
       const ctl=`<div class="pr-ctl">${chip('s',sk,[['ovr','종합 능력순'],['pot','잠재력순'],['age','나이 어린순'],['sal','연봉순']])}${chip('f',fk,[['all',`전체 ${all.length}`],['P','투수'],['B','타자'],['on',`보호 ${S.size}`],['off',`노출 ${all.length-S.size}`]])}${chip('f',fk,pgL)}</div>`;
-      const auto=domestic(G.user).concat(awayOf(G.user)).filter(q=>!q.foreign&&autoProt(q)&&q.id!==c.pid);
+      const auto=domestic(G.user).concat(awayOf(G.user)).filter(q=>!q.foreign&&autoProt(q,compWinter(c))&&q.id!==c.pid);
       return `<section class="card cpbox"><div class="row between"><h2 class="sec">보호선수 명단 · ${esc(c.name)} 영입 보상</h2><span class="small muted">${dmd(c.exp)}까지</span></div>
         <p class="small">${tname(c.from)}에 보상해야 합니다(${c.grade}등급). 보호할 선수 <b>${S.size}/${g.prot}</b>명. 누르면 보호·해제됩니다. 명단 밖에서 상대가 1명을 데려가거나 돈으로 받습니다.</p>
         ${ctl}<div class="prl">${pool.map(q=>`<button class="pr ${S.has(q.id)?'on':''}" data-a="protTog" data-v="${c.id}:${q.id}">${avImg(q)}<span><b>${esc(q.name)}</b><i>${posLabel(q)} · ${q.age}세 · ${money(q.sal)}</i></span><span class="pr-v"><small>현재</small>${rchip(Math.round(ovr(q)))}</span><span class="pr-v pr-pot"><small>잠재</small>${potChip(RPm.get(q.id),q)}</span><em>${S.has(q.id)?'보호':'노출'}</em></button>`).join('')||'<p class="small muted">선수 없음</p>'}</div>

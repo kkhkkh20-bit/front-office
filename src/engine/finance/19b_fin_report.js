@@ -140,9 +140,9 @@ function aiLoanYear(t){ if(t.id===ME()||WORLD_BUILD||!G.aiTruth)return {take:0,p
 function payFutureRows(tid,includeCap=true,years=5){ const y0=ctSeason(), Y=Array.from({length:years},(_,i)=>y0+i);
   const cap=(p,year)=>includeCap?(capBAt(p,year)||0):0;
   // A national-team call-up is still on the club's payroll.
-  const pool=preSeason(y0)?domPayNext(tid,y0):domPayOf(tid);
+  const pre=preSeason(y0),pool=pre?domPayNext(tid,y0):domPayOf(tid);
   const rows=pool.map(p=>{ const v={}; let guar=0; const left=p.faC?Math.max(1,p.yrs||1):(p.ext?Math.max(1,p.yrs||1):1);
-    for(let i=0;i<left&&i<years;i++){ if(p.faC||p.ext||i===0){ v[Y[i]]=(i===0&&y0>G.year?salNext(p):p.sal)+cap(p,Y[i]); if(p.faC||p.ext)guar+=v[Y[i]]; } }
+    for(let i=0;i<left&&i<years;i++){ if(p.faC||p.ext||i===0){ v[Y[i]]=(i===0&&pre?salNext(p):p.sal)+cap(p,Y[i]); if(p.faC||p.ext)guar+=v[Y[i]]; } }
     const x=p.extNext; if(x){ const st=y0+((p.faC||p.ext)?left:1); for(let i=0;i<(x.years||1);i++){ const yy=st+i; if(yy>Y[years-1])break; v[yy]=x.annual+cap(p,yy); guar+=v[yy]; } }
     const lastY=Math.max(...Object.keys(v).map(Number)); return {p,v,guar,lastY,neg:!(p.faC||p.ext||x)}; });
   return {Y,rows:rows.sort((a,b)=>b.guar-a.guar||b.p.sal-a.p.sal)}; }
