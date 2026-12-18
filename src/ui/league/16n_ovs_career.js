@@ -1,6 +1,6 @@
 /* One shared action for the career page and the original inbox offer. */
 function ovcReputationCard(){
-  if(!G.gmP||G.hsDir)return '';
+  if(!G.gmP||G.hsDir||!ABROAD_START_ON&&!ovgmJob())return ''; /* 12-18: overseas offers are off; old overseas saves still see their reputation */
   const totals=ovcTotals(),{rep,rank,years,titles,standing:k,club,world,local,japanClub:j,breakdown:b}=totals;
   const record=club?esc(club.name)+' 우승 '+club.titles+'회 · 우승 당시 최고 인기 '+club.support+'%':'우승 기록 없음';
   const badges=Object.entries(OVC_LABEL).map(([lg,label])=>`<div><dt>${label}</dt><dd class="num">${local[lg]}</dd></div>`).join('');
@@ -15,7 +15,7 @@ function ovcReputationCard(){
     <b>${esc(ovlNm(q.lg,q.c))} 단장 제의 · ${dstr(q.exp-1)}까지</b>
     <span>${q.end}년까지 · 연봉 ${money(q.sal)} · ${OVGM_GOAL[q.goal]}</span>
     <div class="ui-tools">${ovgmLink('ovcYes',q.id,'계약 검토','btn primary')}${ovgmLink('ovcNo',q.id,'거절')}</div></div>`:'';
-  const note=jobMuted()?'현재 다른 구단 단장 제의 받기가 꺼져 있습니다.':'모든 조건을 충족하면 매년 한 번 심사합니다. 제의는 11월 7일~12월 15일 사이에 도착할 수 있으며 14일 안에 답변해야 합니다.';
+  const note=!ABROAD_START_ON?'해외 구단 단장직 제의는 현재 받지 않습니다.':jobMuted()?'현재 다른 구단 단장 제의 받기가 꺼져 있습니다.':'모든 조건을 충족하면 매년 한 번 심사합니다. 제의는 11월 7일~12월 15일 사이에 도착할 수 있으며 14일 안에 답변해야 합니다.';
   const jp=j?esc(ovlNm('NPB',j.c))+' · '+j.years+'시즌 · 우승 '+j.titles+'회 · 구단 명성 '+j.prestige+'점':'일본 구단 경력 없음';
   const active=OVC_LABEL[ovgmJob()?.lg||'KBO'];
   return ovgmPanel('내 명성 · 글로벌 '+world+' / 1,000',`<div class="ovgm-rep">
@@ -32,7 +32,7 @@ function ovcReputationCard(){
     <dl class="ovgm-facts">${steps}</dl>
     <p class="small">일본 구단은 최근 ${OVC_HOME.years}년 한국 야구 위상이 ${OVC_HOME.standing}점 이상이고, 우승 당시 구단 인기가 ${OVC_HOME.support}%에 도달한 단장을 찾습니다.</p>
     <p class="small">미국 구단은 일본에서 한 구단을 명문으로 키운 경력을 봅니다. 10년 안에 같은 구단에서 ${OVC_JAPAN.seasons}시즌 이상을 맡고 ${OVC_JAPAN.titles}회 이상 우승하면서 구단 명성 ${OVC_JAPAN.prestige}점을 달성해야 합니다.</p>
-    <p class="small muted">${note} 새 게임에서는 시작 리그를 직접 선택할 수 있습니다.</p>
+    <p class="small muted">${note}${ABROAD_START_ON?' 새 게임에서는 시작 리그를 직접 선택할 수 있습니다.':''}</p>
   </div>`);
 }
 A.ovcYes=function(v){

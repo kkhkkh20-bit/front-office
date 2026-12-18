@@ -7,12 +7,13 @@ function titleMarkup(ui, engine) {
   const version = engine.match(/const GAME_VER='([^']+)'/);
   const feedback = ui.match(/const FEEDBACK_URL='([^']+)'/);
   const ladder = engine.match(/\bLADDER_ON=(true|false)\b/);
-  if (first < 0 || next < 0 || !version || !feedback || !ladder) {
+  const abroad = engine.match(/\bABROAD_START_ON=(true|false)\b/);
+  if (first < 0 || next < 0 || !version || !feedback || !ladder || !abroad) {
     throw new Error('Website title source is missing');
   }
   const context = {
     UI: {}, G: null, meta: () => ({slots: {1: {name: '저장된 게임'}}}),
-    NOT_AFFIL: '', LADDER_ON: ladder[1] === 'true', GAME_VER: version[1],
+    NOT_AFFIL: '', LADDER_ON: ladder[1] === 'true', ABROAD_START_ON: abroad[1] === 'true', GAME_VER: version[1],
     FEEDBACK_URL: feedback[1], titleResumeSlot: () => 1, slotIsLive: () => false, worldEarly() {},
     cupEventOn: () => false, inFrame: () => false, esc: value => value,
   };
