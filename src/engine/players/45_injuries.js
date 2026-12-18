@@ -94,10 +94,11 @@ function injStart(p,o){ const day=o.day??G.day, days=Math.max(1,o.days), H=injRe
   h.hospB={n:n/hospF(h.hosp,{injK:h.k}),h:h.hosp,o:n,d:G.day,c:milServing(p)?null:p.team,id:h.id,changed:false};
   /* 겹친 작은 부상은 확정된 긴 재활을 줄이지 않는다. 기록은 남겨 결장일 합집합에 포함한다. */
   if(n>=left||!left){ p.injOut=n; if(o.k)p.injK=o.k;else delete p.injK;p.injId=h.id;p.injB=h.hospB;p.injC=milServing(p)?null:p.team; }
+  if(days>=INJ_SURG_D)try{ injSurgAdd(p,h); }catch(e){ console.error(e); } /* 12-18 surgery record (45e) */
   H.push(h); delete p.rush;delete p.rushRet;delete p.rushId;delete p.reInj;p.injTick=G.day; return h;
 }
 /* 하루 처리는 중복 호출해도 같은 부상을 두 번 회복시키지 않는다. */
-function injRecoveryTick(p){ if(!(p.injOut>0)||p.injTick===G.day)return false;p.injTick=G.day;const active=injEpisode(p);if(active)active.ret=G.day+p.injOut-1;p.injOut--;if(p.injOut!==0)return false;
+function injRecoveryTick(p){ if(!(p.injOut>0)||p.injTick===G.day)return false;p.injTick=G.day;const active=injEpisode(p);if(active)active.ret=G.day+p.injOut-1;p.injOut--;if(p.injOut>0&&p.injOut<=INJ_RF_LEAD)try{ if(injRehabCheck(p))return false; }catch(e){ console.error(e); } /* 12-18 failed rehab (45e) */if(p.injOut!==0)return false;
   for(const h of injRecords(p))if(h.bk==null&&h.ret!=null)h.bk=Math.min(G.day,h.ret);const h=injEpisode(p);if(h&&h.bk==null)h.bk=G.day;if(p.rushRet&&(!p.rushId||p.rushId===injToken(p))){p.rush=G.day+30;delete p.rushRet;if(h&&injNewOn())h.rush=1;}else if(p.rushRet){delete p.rushRet;delete p.rush;}return true;
 }
 function injSync(p){ const token=injToken(p), active=injEpisode(p), ret=injRetTxt(p);for(const e of (G.evs||[])){ if(e.k!=='inj'||e.data.pid!==p.id||!injMatches(p,e.data))continue;const prev=e.sit;e.sit=e.sit.replace(/부상으로 약 \d+일/,`부상으로 약 ${p.injOut}일`).replace(/ 예상 복귀 [^.]+\./,'')+` 예상 복귀 ${ret}.`;const m=(G.mail||[]).find(m=>m.id===e.mid);if(m)m.body=m.body.replace(prev,e.sit); }

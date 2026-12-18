@@ -1,11 +1,15 @@
 /* ---------- 팬 게시판: 야구 커뮤니티식 글과 댓글 ----------
    글과 댓글은 저장하지 않는다. 사건(기사·트레이드·감독·경기·순위)과 고정 시드로 매번 같은 내용을 만든다. */
 /* 우리 팬 분위기: 여론 지수 50 기준 */
-/* 지명 반응: 전체 순번과 언론 순위 차이로 스틸·오버드래프트를 가른다 */
+/* 지명 반응: 전체 순번과 언론 순위 차이로 스틸·오버드래프트를 가른다.
+   12-18 (cafe 냐옹지마): fans also know who is famous. A player with public overseas interest that year (pressOvs: US offer, or stayed after one)
+   taken in round 1 draws the 'drStar' bank ("kept him from going abroad"); U-18 national team and showcase invitation widen the reach margin */
+const draftFame=(p,y)=>{ const ovs=typeof pressOvs==='function'&&pressOvs(p,y); return {ovs,f:(ovs?2:0)+(p.u18>=y-1?.5:0)+(G.scw&&G.scw.y===y&&(G.scw.ids||[]).includes(p.id)?.5:0)}; };
 function draftFan(p){ const d=p.draft; if(!d)return {mood:'mix',bank:'drOk',lines:[]}; /* Overall pick number: rd 0 (founding priority · territorial) is its place among the rd-0 picks; later rounds add the rd-0 picks actually made that year (they took names off the board first) and use that year's draft width instead of a fixed 10. A territorial pick is limited to home-area prospects, so it is never called a reach */
   let r0=0; try{ const D=G.draft; r0=D&&(D.y||G.year)===d.y&&D.picks?D.picks.filter(k=>k.rd===0&&k.pid>0).length:((G.dlog&&G.dlog[d.y])||[]).filter(x=>x.rd===0).length; }catch(e){}
   const n=d.rd===0?Math.max(1,d.no):(d.rd-1)*(d.nt||10)+d.no+r0; const r=p.press||n;
-  const bank=r<=n-6?'drSteal':r>=n+12&&d.rd<=3&&!d.terr?'drReach':'drOk'; const mood=bank==='drSteal'?'pos':bank==='drReach'?'neg':'mix';
+  const F=draftFame(p,d.y??G.year);
+  const bank=F.ovs&&d.rd<=1?'drStar':r<=n-6?'drSteal':r>=n+12+F.f*10&&d.rd<=3&&!d.terr?'drReach':'drOk'; const mood=bank==='drSteal'||bank==='drStar'?'pos':bank==='drReach'?'neg':'mix';
   return {bank,mood,n,r,lines:fComments('dr'+p.id,bank,mood,{p:p.name,n,r,pos:posLabel(p)},3,G.user,fanAdj())}; }
 const sn=id=>{ const p=G.players[id]; return p?p.name:''; };
 /* ---- 글 만들기 ---- */
@@ -37,7 +41,7 @@ function fanThreads(before=Infinity,recordDaily=false){ const T=[]; const me=G.u
       if(cp)add({id:'cold'+wk+cp.id,d:wk*7+1,cat:'선수',title:fPick(fRng('ct'+wk),[`${cp.name} 언제 살아나냐`,`${cp.name} 최근 10경기 OPS ${fmt3(e.c[1])}...`,`${cp.name} 2군 보내야 하지 않나`]),body:'',tid:me,ref:cp.id,cm:fComments('cc'+wk+cp.id,cp.foreign?'forBad':'cold','neg',{p:cp.name},5,me,fa)}); } }catch(e){}
   /* 4-2) 우리 드래프트 총평 */
   try{ const mine=Object.values(G.players).filter(p=>p.team===G.user&&p.draft&&p.draft.y===G.year&&p.draft.rd<=3).sort((a,b)=>a.draft.rd-b.draft.rd||a.draft.no-b.draft.no);
-    if(mine.length&&G.cal&&G.day>=G.cal.draft){ const sc=sum(mine.map(p=>{ const n=(p.draft.rd-1)*10+p.draft.no, r=p.press||n; return clamp((n-r)/10,-1.5,1.5); }))/mine.length; const mood=sc>.25?'pos':sc<-.25?'neg':'mix';
+    if(mine.length&&G.cal&&G.day>=G.cal.draft){ const sc=sum(mine.map(p=>{ const n=(p.draft.rd-1)*10+p.draft.no, r=p.press||n; return clamp((n-r)/10+(draftFame(p,p.draft.y??G.year).ovs?1:0),-1.5,1.5); }))/mine.length; const mood=sc>.25?'pos':sc<-.25?'neg':'mix';
       add({id:'dr'+G.year,d:G.cal.draft,cat:'잡담',title:`${G.year} 드래프트 우리 픽 총평: ${mine.slice(0,3).map(p=>p.name).join(', ')}`,body:mine.map(p=>`${p.draft.terr?'1차 지명'/* territorial pick has no round/number label */:(p.draft.rd===0?'우선':p.draft.rd+'R')+' '+p.draft.no+'순위'} ${p.name}(${posLabel(p)}, 언론 ${p.press||'-'}위)`).join(' / '),tid:me,ref:mine[0].id,cm:fComments('drs'+G.year,'drSum',mood,{},6,me,fa)}); } }catch(e){}
   // Keep the old IDs for PR mail and transaction receipts. AI deals appear on
   // the league board and on the two clubs' boards, never in an unrelated club.

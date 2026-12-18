@@ -267,7 +267,7 @@ function ysAdj(p,y,tid){ tid=tid??p.team; let v=0; const c=p.ysCut; if(c&&c.y===
 function ysDownWhy(p,tid,sw){ if(!p||p.team!==tid||p.foreign||p.ys)return '대상이 아닙니다.'; if(!ysOk(p))return '연봉 1억 원 이하이고 FA·다년계약이 아닌 선수만 육성선수로 돌릴 수 있습니다.'; if(!sw&&ysN(tid)>=YS_MAX)return `육성선수는 ${YS_MAX}명까지입니다.`; if(p.e1&&entryOn()){ const w=e1OutWhy(p,tid); if(w)return `1군 선수라 육성으로 돌리면 1군에서 빠집니다. ${w}`; } return ''; }
 function toYS(id){ const p=G.players[id]; if(G.unemp)return '대상이 아닙니다.'; { const w=ysDownWhy(p,G.user); if(w)return w; }
   ysSet(p); /* 1군에서 빠지는 모든 길은 같은 말소 규칙(10일 뒤 재등록) */ addLog(`${p.name}을(를) 육성선수로 돌렸습니다. 정식 로스터에서 빠집니다.`); return ''; }
-function ysUnset(p){ p.ys=false; if(p.ysCut&&(p.ysCut.t??p.team)!==p.team){ delete p.ysSal0; return; } /* cut by a former club: the new contract stands, the old salary is not restored here and the gap stays with that club's books (cafe review 11-22: 3,300만 → 6,500만 on registration) */ if(p.ysCut){ const c=p.ysCut; p.ysGap=(p.ysGap||[]).filter(g=>g.y>=G.year-1); p.ysGap.push({y:G.year,d0:c.y===G.year?c.d:dnum(G.year,1,1),d1:G.day,s0:p.ysSal0??c.s0,s:p.sal,t:p.team}); } delete p.ysCut; if(p.ysSal0!=null){ p.sal=Math.max(p.sal,p.ysSal0); delete p.ysSal0; } /* 육성으로 돌릴 때 깎인 연봉을 되돌린다 */ }
+function ysUnset(p){ p.ys=false; if(!(WORLD_BUILD>0))p.regD=G.day; /* 12-18: registration day, a fresh call-up is protected from roster trims (13_roster newArrival) */ if(p.ysCut&&(p.ysCut.t??p.team)!==p.team){ delete p.ysSal0; return; } /* cut by a former club: the new contract stands, the old salary is not restored here and the gap stays with that club's books (cafe review 11-22: 3,300만 → 6,500만 on registration) */ if(p.ysCut){ const c=p.ysCut; p.ysGap=(p.ysGap||[]).filter(g=>g.y>=G.year-1); p.ysGap.push({y:G.year,d0:c.y===G.year?c.d:dnum(G.year,1,1),d1:G.day,s0:p.ysSal0??c.s0,s:p.sal,t:p.team}); } delete p.ysCut; if(p.ysSal0!=null){ p.sal=Math.max(p.sal,p.ysSal0); delete p.ysSal0; } /* 육성으로 돌릴 때 깎인 연봉을 되돌린다 */ }
 /* fromYS와 같은 조건(5월 1일부터, 포스트시즌·결산 전 아님, 정원)으로 AI도 육성선수를 정식으로 올린다(11-17 드래프트 보정).
    예전에는 AI 구단에 이 길이 없어 미지명·트라이아웃 육성선수가 AI 구단에서는 1군을 밟을 수 없었다(사람 단장만 fromYS).
    주 1회, 가장 나은 육성선수가 정식 2군 하위(정식 국내 선수 keepScore 하위 10명 평균)보다 3 이상 나으면 올린다. 정원이 차 있으면 그중 가장 낮은 선수를 육성으로 돌릴 수 있을 때만(toYS와 같은 조건) 맞바꾼다 */
@@ -338,10 +338,14 @@ function depthPitchers(tid,pit,rotation,pb){
   // Keep the two stable sorts. Requests affect the selected group, not the order
   // of natural starters. Only a shortage puts a requested reliever in the rotation.
   const n=rotation===6?6:5;
-  const first=depthOrder(regular,rank).slice(0,n);
-  const fill=depthOrder(relief,rank).slice(0,n-first.length);
+  let first=depthOrder(regular,rank).slice(0,n);
+  let fill=depthOrder(relief,rank).slice(0,n-first.length);
+  /* cafe 12-18: a rotation hole (a starter of yesterday's rotation or one out hurt is not available) is filled by a spare starter or long man first; the closer and setup men only when nobody else can start. Without a hole the usual ability contest stands (11-15 role keeping). Regular season, every club, no RNG */
+  if(inc&&[...first,...fill].some(p=>!inc.has(p.id))&&spHole(tid,pit)){ const late=spLate(tid,pit,inc,pb), bad=p=>late.has(p.id)&&!inc.has(p.id);
+    if([...first,...fill].some(bad)){ const pool=[...depthOrder(regular,rank),...depthOrder(relief,rank)], pick=pool.filter(p=>!bad(p)).slice(0,n); for(const p of pool)if(pick.length<n&&bad(p))pick.push(p);
+      first=pool.filter(p=>pick.includes(p)&&regular.includes(p)); fill=pool.filter(p=>pick.includes(p)&&relief.includes(p)); } }
   const sp=spOrder(tid,first,p=>base(p)-spAskB(tid,p)).concat(fill);
-  const rest=penArrange(tid,depthOrder(pit.filter(p=>!sp.includes(p)),p=>penV(p)+roleKeepPen(p)+pb(p)*.6+rpB(tid,p,'RP')));
+  const rest=penDrop(tid,penArrange(tid,depthOrder(pit.filter(p=>!sp.includes(p)),p=>penV(p)+roleKeepPen(p)+pb(p)*.6+rpB(tid,p,'RP'))));
   const gp=G.gplan&&gpDepth(tid,sp,rest,pit);
   return gp?{sp:gp.sp,pen:gp.pen}:{sp,pen:rest};
 }

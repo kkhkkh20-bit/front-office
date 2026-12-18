@@ -1554,3 +1554,24 @@ See also [staff opinions and manager conversations](#staff-talk-1214).
 ## 2026-12-18 · FA last-look stale mail and staff commitments
 - FA fix deployed as 949cb2a63811. A wrong-club last-look rejection is read-only. Last-look rules 5/5, 12-11 135/135, 11-09b 47/47; full new-game state and main RNG matched.
 - Follow-up: fix/committed-assistant-pay includes assistant salaries in their contracted fiscal years and only active current-year playing-coach allowances. Tested from the commitment forecast entry point for both club ownership paths.
+
+## 2026-12-18 · Five-fix releases
+- The first five-fix batch is live as 107a0dc6cf2c: assistant pay, two FA market cases, unemployed salary actions, and physical stadium identity. Five new rules, 12-11 135/135, post-deploy 11-09b 48/48, and full new-game state and main RNG matched.
+- Follow-up branch fix/training-waiver-batch covers weekly training draft timing, former-club training requests, school visit cancellations, a military-adjusted FA contract end, and the December waiver minimum salary.
+
+## 2026-12-18 · Paused games, release pay, scout familiarity and stadium
+- Branch fix/rain-salary-scout-stadium-batch; code commit 7ba5e4b60: respect break dates and occupied game slots for suspended games, count agreed preseason release pay, count current AI scout assignments, and forecast remaining games in the venue open on each date.
+- Five regressions fail on the base and pass with the fix. Static checks and full new-game state/RNG comparison passed. Targeted historical checks and the live commit are recorded by the release run.
+
+## 2026-12-18 · Rookie and trade record corrections
+- Branch fix/draft-and-trade-records-batch: count played import seasons for rookie tenure, keep secondary-draft players trade-locked until return is resolved, and run the January two-way review at a departed GM's former club.
+- Attribute trade pick results only to the club that exercised the pick. Both roles count in new snapshots, with legacy trade baselines preserved, and compact archive rows retain the new basis.
+- Five new rule tests passed; the full untouched starting-world state and RNG match. No patch-note entry for these fixes.
+
+## 2026-12-18 · Posting returns, staff pay, fall league and position commitments
+- Branch fix/contract-pay-and-fall-batch: measure each same-season failed posting's marginal cap charge without reusing the replacement slot; keep paying retained coaches until their successors take over; honor explicit end seasons for staff commitments.
+- Paid fall league reservations follow the club when the GM becomes unemployed; a same-year position promise counts only starts since agreement. Five regressions were reproduced before the fixes and pass with them.
+
+## 2026-12-18 · Roster advisories, former-club AI and draft clock
+- Branch fix/roster-advisory-followup: identical same-day cap advisories stay single after reading; hard cap messaging explains that new additions are cut last rather than never.
+- Former clubs receive the same salary holdout negotiations and injury treatment while the GM is unemployed. The draft timer ignores ineligible board names, and expired manual/timer actions cannot pick or pass for a former club. Five regressions started red.

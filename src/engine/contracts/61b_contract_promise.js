@@ -25,9 +25,9 @@ function pmStPast(k,sy){ const d=pmStDue(k,sy); return d!=null&&G.day>=d; }
 /* start season of the contract a window promise belongs to (rookie: joining season; extension agreed in season: next season) */
 function pmStartY(k,p){ if(k==='roo')return p&&p.joinY||ctSeason(); if(k==='ext')return (G.rolled===G.year&&G.day>=KD(11,1))||period()==='pre'?ctSeason():G.year+1;
   return G.cal&&G.cal.end&&G.day>G.cal.end?Math.max(ctSeason(),G.year+1):ctSeason(); } /* a foreign deal agreed after the season (before the rollover) is for next season; it used to start in the finished season and was never judged */
-function pmApplyMore(p,P,sy,y,L){ if(P.st&&PM_ST[P.st]&&!pmStPast(P.st,sy))L.push({k:'st',st:P.st,y0:sy,y1:sy}); if(P.pos&&PM_POSL[P.pos]&&!p.isP)L.push({k:'pos',pos:P.pos,y0:sy,y1:sy+Math.min(y,2)-1}); }
+function pmApplyMore(p,P,sy,y,L){ if(P.st&&PM_ST[P.st]&&!pmStPast(P.st,sy))L.push({k:'st',st:P.st,y0:sy,y1:sy}); if(P.pos&&PM_POSL[P.pos]&&!p.isP)L.push({k:'pos',pos:P.pos,y0:sy,y1:sy+Math.min(y,2)-1,...(!WORLD_BUILD&&p.use?.y===sy?{bPos:{...(p.use.pos||{})}}:{})}); }
 function cpromStRes(x){ return x.r===1?true:x.r===0?false:null; }
-function cpromPos(p,x,y){ const u=p.use&&p.use.y===y?p.use.pos:null; if(!u)return null; let tot=0; for(const k in u)tot+=u[k]||0; if(tot<PM_POS_MIN)return null; return (u[x.pos]||0)>=tot*.5; }
+function cpromPos(p,x,y){ const u=p.use&&p.use.y===y?p.use.pos:null; if(!u)return null; const b=y===x.y0?x.bPos:null, n=k=>Math.max(0,(u[k]||0)-(b?.[k]||0)); let tot=0; for(const k in u)tot+=n(k); if(tot<PM_POS_MIN)return null; return n(x.pos)>=tot*.5; }
 function cpromRes(p,C,x,y){ return x.k==='pt'?cpromPt(p,x,y,C):x.k==='st'?cpromStRes(x):x.k==='pos'?cpromPos(p,x,y):cpromSg(p,C,x,y); }
 function cpromLabMore(x){ return x.k==='st'?`${PM_ST[x.st]||'1군'} 시작`:x.k==='pos'?`${PM_POSL[x.pos]||x.pos} 기용`:''; }
 /* daily, after entry moves: did the promised start happen? Injury, military or suspension at the deadline excuses it (-1) */

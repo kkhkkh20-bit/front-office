@@ -142,7 +142,7 @@ function twDaily(){ if(!twOn()||!G.twIds||!G.twIds.length)return; const jan10=G.
   for(const id of G.twIds.slice()){ const p=G.players[id]; if(!p||!p.tw){ G.twIds=G.twIds.filter(x=>x!==id); continue; } const T=p.tw;
     if(T.m==='am'){ if(p.team!=null&&!p.prospect){ if(p.team===G.user&&!G.unemp)twAsk(p); else twApply(p,twAiPick(p),'ai'); } continue; } /* owner 12-16: AI clubs follow the player's wish unless the gap is large */
     if(T.m==='pend'){ if(p.team!==G.user||G.unemp)twPick(id,twAiPick(p),true); else if(T.ask&&G.day>T.ask.exp)twPick(id,T.ask.want||twWant(p),true); continue; }
-    if(jan10&&p.team!=null&&p.team!==G.user&&twCanSwitch(p)&&!T.cv&&!(p.cvT&&p.cvT.y===G.year)){ const c=twRule(p); if(c!=='two'&&c!==twCur(p))cvSuggest(p,c,'ai'); } /* the club suggests, the player decides (cvWill), like ours */
+    if(jan10&&p.team!=null&&(p.team!==G.user||G.unemp)&&twCanSwitch(p)&&!T.cv&&!(p.cvT&&p.cvT.y===G.year)){ const c=twRule(p); if(c!=='two'&&c!==twCur(p))cvSuggest(p,c,'ai'); } /* the club suggests, the player decides (cvWill), like ours */
     if(!p.retired&&!twKeep(p))G.twIds=G.twIds.filter(x=>x!==id); /* long one-way: stop scanning (data kept) */ } }
 
 /* ---- growth (04_growth develop, before the potential tidy) ---- */
