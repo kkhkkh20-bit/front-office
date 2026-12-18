@@ -42,8 +42,8 @@ function l5Radar(tops,mine){ if(!tops)return ''; const K=['bat','pow','sp','rp',
   const lab=K.map((k,i)=>{ const [x,y]=pt(i,128); return `<text x="${x.toFixed(1)}" y="${(y+4).toFixed(1)}" text-anchor="middle" class="l5-rl" font-size="10">${L5_AXN[k]}</text>`; }).join('');
   return `<svg class="l5-radar" viewBox="0 0 160 150" role="img" aria-label="6축 전력 그래프">${grid}<polygon points="${poly(tops)}" class="l5-rp"/>${mine?`<polygon points="${poly(mine)}" class="l5-rm"/>`:''}${lab}</svg>`; }
 function l5Axes(tops,mine){ if(!tops)return '<p class="l5-cap">분석할 덱 정보가 없습니다.</p>'; return `<ul class="l5-ax">${['bat','pow','sp','rp','def','run'].map(k=>{ const t=tops[k]|0, v=100-t; return `<li><span>${L5_AXN[k]}</span><i class="l5-bar"><i style="width:${Math.max(3,v)}%" class="${t<=15?'hi':t>=70?'lo':''}"></i></i><b class="num">상위 ${t}%</b>${mine?`<small class="num">나 ${mine[k]|0}%</small>`:''}</li>`; }).join('')}</ul>`; }
-/* ---- the deck I would register now (cached per game day) ---- */
-function l5Preview(){ const k=G.year+':'+G.day+':'+G.user; if(L5.pv&&L5.pv.k===k)return L5.pv; const C=l5C(); let e=null, err='';
+/* ---- the current deck; roster, roster cap and plan may change without advancing the date ---- */
+function l5Preview(){ const k=G.year+':'+G.day+':'+G.user; const C=l5C(); let e=null, err='';
   try{ e=ulNoKeep(()=>l5Entry({name:L5.name||l5DefName(),desc:L5.desc})); }catch(x){ e=null; }
   if(!e)err='현재 1군 덱을 만들 수 없습니다. 1군 등록 인원과 선수 구성을 확인해 주세요.'; let x=null;
   if(e){ x=C.ulSlim(e); x.h=C.cupEntryHash(x); x.ovr=cupOvr(x); const v=C.cupValidate(x,{}); if(!v.ok)err=v.errors&&v.errors[0]&&v.errors[0].msg||'선수 구성을 확인해 주세요.'; }
@@ -51,7 +51,8 @@ function l5Preview(){ const k=G.year+':'+G.day+':'+G.user; if(L5.pv&&L5.pv.k===k
 function l5DefName(){ const U=uld(); return U&&U.l5name||(U&&U.deck&&U.deck.e&&U.deck.e.name)||(team(G.user)&&team(G.user).nick)||'내 덱'; }
 /* ---- 내 덱 ---- */
 function l5MinePage(){ const C=l5C(), M=L5.me, ed=ulEditedHard(); l5LoadMe(); const U=uld()||{};
-  if(L5.name==='')L5.name=l5DefName(); if(L5.desc===''&&U.l5desc)L5.desc=U.l5desc;
+  if(L5.name==='')L5.name=l5DefName(); if(L5.desc===''&&U.l5desc&&!L5.descTouched)L5.desc=U.l5desc;
+  if(M?.deck&&M.pub)l5LoadDeck(M.pub); const reg=L5.dk?.[M?.pub];
   const P=G.unemp?null:l5Preview(), cap=P&&P.cap, plan=P&&P.x&&C.l5PlanSum(P.x.plan);
   const capLine=cap?`<div class="l5-capm ${cap.ok?'':'bad'}"><span>1군 연봉 합계</span><b class="num">${l5C().cupWon(cap.pay)}</b><span>/ 샐러리캡 ${l5C().cupWon(cap.cap)}</span><i class="l5-bar"><i style="width:${Math.min(100,cap.pay/cap.cap*100).toFixed(1)}%"></i></i>${cap.ok?`<span class="good">${l5C().cupWon(cap.room)} 남음</span>`:`<b class="bad">${l5C().cupWon(cap.over)} 초과 — 등록할 수 없습니다</b>`}</div>`:'';
   const form=G.unemp?'<p>구단을 맡고 있을 때 덱을 등록할 수 있습니다.</p>':ed?`<div class="note bad">${esc(ed)}</div>`:`
@@ -60,7 +61,7 @@ function l5MinePage(){ const C=l5C(), M=L5.me, ed=ulEditedHard(); l5LoadMe(); co
     ${capLine}${P&&P.err?`<div class="note bad">${esc(P.err)}</div>`:''}
     <p class="l5-cap">담기는 것: 1군 ${P&&P.x?P.x.P.length:0}명 · 감독 · 경기 운영(${esc((plan||[]).slice(0,3).join(', ')||'감독 성향 그대로')}${plan&&plan.length>3?' 외':''})</p>
     <div class="btns"><button type="button" class="btn primary" data-a="l5Reg" ${L5.busy||!P||!P.x||P.err||(cap&&!cap.ok)?'disabled':''}>${M&&M.deck?'지금 1군으로 다시 등록':'내 덱 등록'}</button></div>`;
-  const mine=M&&M.deck?`<div class="l5-me">${l5Club((P&&P.x&&P.x.club)||null,34)}<div><b class="l5-big">${esc(M.deck.name)}</b><p class="l5-cap">${esc(M.deck.desc||'소개 없음')}</p><div class="l5-tags">${l5Tags(M.tags)}</div></div></div>
+  const mine=M&&M.deck?`<div class="l5-me">${l5Club(reg?.st==='ok'?reg.club:null,34)}<div><b class="l5-big">${esc(M.deck.name)}</b><p class="l5-cap">${esc(M.deck.desc||'소개 없음')}</p><div class="l5-tags">${l5Tags(M.tags)}</div></div></div>
     <div class="l5-stats"><div><span>점수</span><b class="num">${M.score|0}</b></div><div><span>이번 주 순위</span><b class="num">${M.rank?M.rank+'위':'-'}</b></div><div><span>이번 주</span><b>${l5WL(M.week_rec.w,M.week_rec.l,M.week_rec.t)}</b></div><div><span>통산</span><b>${l5WL(M.career.w,M.career.l,M.career.t)}</b></div><div><span>최고 순위</span><b class="num">${M.best_rank?M.best_rank+'위':'-'}</b></div><div><span>주간 우승</span><b class="num">${M.titles|0}회</b></div></div>
     ${l5CosHtml(M)}<div class="btns"><button type="button" class="btn" data-a="l5View" data-v="${esc(M.pub)}">내 덱 공개 화면</button><button type="button" class="btn" data-a="l5Share" data-v="${esc(M.pub)}">공유 링크 복사</button></div>`
     :L5.meSt==='loading'?'<p>내 덱 정보를 받는 중입니다.</p>':L5.meSt==='err'?`<div class="note bad">${esc(L5.meMsg||'내 덱 정보를 받지 못했습니다.')}</div><button type="button" class="btn" data-a="l5Reload">다시 받기</button>`:'<p>아직 등록한 덱이 없습니다. 아래에서 지금 1군을 등록하면 누구나 이 덱에 도전할 수 있습니다.</p>';
@@ -70,7 +71,7 @@ function l5MinePage(){ const C=l5C(), M=L5.me, ed=ulEditedHard(); l5LoadMe(); co
     +l5Card('최근 경기',games,'도전은 내가 건 경기, 방어는 다른 단장이 내 덱에 건 경기입니다. 방어 경기는 점수가 절반만 움직입니다.')]; }
 function l5CosHtml(M){ const c=l5C().l5Cosmetic(M), on=c.titles.filter(x=>x.on); return `<div class="l5-cos"><span class="ul-fr ul-fr${c.frame}" title="${esc(c.frameName||'')}">${ulEmblem(c.tier,30)}</span><span>${c.frameName?`<b>${esc(c.frameName)}</b> · `:''}${on.length?on.map(x=>esc(x.n)).join(' · '):'칭호 없음'}</span>${hiI('테두리와 칭호는 주간 순위로 정해집니다. 주간 10위 안 동 테두리, 3위 안 은 테두리, 주간 우승 금 테두리.')}</div>`; }
 /* ---- 도전 ---- */
-function l5ChPage(){ const C=l5C(), M=L5.me; l5LoadMe(); l5LoadRec(); const R=L5.rec, sc=M?M.score:C.L5_START;
+function l5ChPage(){ const C=l5C(), M=L5.me; l5LoadMe(); l5LoadRec(); const R=L5.rec, sc=M?.score??C.L5_START;
   const play=l5PlayHtml();
   const rec=!ulNet().signedIn()?'<p>덱을 등록하면 내 점수 근처 덱을 추천합니다.</p>':L5.recSt==='loading'?'<p>추천 상대를 찾는 중입니다.</p>':R&&R.decks&&R.decks.length?`<div class="l5-list">${R.decks.map(d=>{ const w=C.l5Delta(sc,d.score,1,0).a, l=C.l5Delta(sc,d.score,0,0).a;
       return `<div class="l5-opp">${l5Row(d,{extra:`<span class="l5-exp num">승률 ${Math.round(d.exp*100)}%<small>이기면 ${l5Sgn(w)} · 지면 ${l5Sgn(l)}</small></span>`})}<button type="button" class="btn primary" data-a="l5Go" data-v="${esc(d.pub)}" ${L5.busy||!(M&&M.deck)?'disabled':''}>도전</button></div>`; }).join('')}</div>`
@@ -180,14 +181,16 @@ Object.assign(A,{
     const fail=r=>{ if(seq!==L5.srSeq)return; L5.sr=null; L5.srSt='err'; L5.srMsg=l5Err(r,'검색 결과를 받지 못했습니다.'); };
     return ulNet().l5Search(q).then(r=>{ if(seq!==L5.srSeq)return; if(!l5Ok(r))return fail(r); L5.sr=r.data.decks; L5.srSt='ok'; },()=>fail(null)).finally(()=>{ if(seq===L5.srSeq)l5Done(); }); },
   l5Week(v){ const w=+v; L5.wkSel=w; if(!L5.wk[w]||L5.wk[w].st==='err'){ L5.wk[w]={st:'loading'}; ulNet().l5Hist(w).then(r=>{ L5.wk[w]=l5Ok(r)?Object.assign({st:'ok'},r.data):{st:'err',msg:l5Err(r,'주간 순위를 받지 못했습니다.')}; },()=>{ L5.wk[w]={st:'err'}; }).finally(l5Done); } render(); },
-  l5Snap(v){ const [w,k]=String(v).split(':').map(Number); L5.vsnap={st:'loading'}; render(); ulNet().l5Snap(w,k).then(r=>{ L5.vsnap=l5Ok(r)?Object.assign({st:'ok'},r.data):{st:'err'}; },()=>{ L5.vsnap={st:'err'}; }).finally(l5Done); },
+  l5Snap(v){ const [w,k]=String(v).split(':').map(Number), pending={st:'loading'}; L5.vsnap=pending; render(); let applied=false;
+    const set=x=>{if(L5.vsnap===pending){L5.vsnap=x; applied=true;}};
+    return ulNet().l5Snap(w,k).then(r=>set(l5Ok(r)?Object.assign({st:'ok'},r.data):{st:'err'}),()=>set({st:'err'})).finally(()=>{if(applied)l5Done();}); },
   l5Share(v){ const u=location.origin+location.pathname+'#l5='+String(v||''); const ok=()=>{ L5.msg='공유 링크를 복사했습니다. 받은 사람이 게임에서 열면 이 덱 화면이 열립니다.'; L5.bad=false; l5Done(); };
     try{ navigator.clipboard.writeText(u).then(ok,()=>{ L5.msg='링크: '+u; L5.bad=false; l5Done(); }); }catch(e){ L5.msg='링크: '+u; l5Done(); } },
   async l5Report(v){ const why=(L5_REPORT.find(x=>x[0]===L5.why)||L5_REPORT[0])[1]; const r=await ulV1Call(()=>ulNet().l5Report(String(v||''),why)); L5.msg=l5Ok(r)?'신고를 접수했습니다. 관리자가 확인합니다.':l5Err(r,'신고를 보내지 못했습니다.'); L5.bad=!l5Ok(r); l5Done(); },
 });
 /* text fields and the report reason keep their value without a redraw; the search form submits without leaving the page */
 if(typeof document!=='undefined'){
-  document.addEventListener('input',e=>{ const t=e.target, k=t&&t.dataset&&t.dataset.l5in; if(!k)return; if(k==='name'){ L5.name=String(t.value||'').slice(0,20); L5.pv=null; } else if(k==='desc')L5.desc=String(t.value||'').slice(0,60); });
+  document.addEventListener('input',e=>{ const t=e.target, k=t&&t.dataset&&t.dataset.l5in; if(!k)return; if(k==='name'){ L5.name=String(t.value||'').slice(0,20); L5.pv=null; } else if(k==='desc'){ L5.desc=String(t.value||'').slice(0,60); L5.descTouched=true; } });
   document.addEventListener('change',e=>{ const t=e.target; if(t&&t.dataset&&t.dataset.l5in==='why')L5.why=String(t.value||'edit'); });
   document.addEventListener('submit',e=>{ const f=e.target; if(!f||!f.classList||!f.classList.contains('l5-sf'))return; e.preventDefault(); A.l5Find(f.q?f.q.value:''); });
 }
