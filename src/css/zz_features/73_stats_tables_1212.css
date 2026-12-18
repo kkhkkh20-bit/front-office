@@ -14,15 +14,22 @@
 #app .stx-scroll{flex:1;min-width:0;min-height:0;max-width:100%;overflow:auto;overscroll-behavior:contain;border:0;border-radius:var(--r);scrollbar-width:thin}
 #app .stx-table{width:max-content;min-width:100%;border-spacing:0;border-collapse:separate;font-size:12px;font-variant-numeric:tabular-nums}
 #app .stx-table :is(th,td){padding:0 8px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line)}
-#app .stx-table :is(th,td):nth-child(2){text-align:left}
+#app .stx-table :is(th,td):nth-child(3){text-align:left}
 #app .stx-table thead th{position:sticky;top:0;z-index:2;background:var(--panel2,var(--panel));color:var(--muted)}
 #app .stx-table th button{display:block;min-height:30px;margin-left:auto;padding:0;border:0;background:none;color:inherit;cursor:pointer;font:inherit;font-weight:700;white-space:nowrap}
 #app .stx-table th[aria-sort]{color:var(--ink)}
-#app .stx-table tr>th:first-child{position:sticky;left:0;z-index:1;text-align:left;background:var(--panel);min-width:74px}
-#app .stx-table thead tr>th:first-child{z-index:3}
+#app .stx-table tr>th:nth-child(2){position:sticky;left:var(--stx-rank-w);z-index:1;text-align:left;background:var(--panel);min-width:74px}
+#app .stx-table thead tr>th:is(:first-child,:nth-child(2)){z-index:3}
 #app .stx-table .stx-key{font-weight:700}
+/* 12-18: rank column (#) pinned left of the pinned player name; own-club rows use the shared tr.me brightness. */
+#app .stx-table{--stx-rank-w:36px}
+#app .stx-table .stx-rank{position:sticky;left:0;z-index:1;box-sizing:border-box;width:var(--stx-rank-w);min-width:var(--stx-rank-w);max-width:var(--stx-rank-w);padding:0 4px;text-align:right;color:var(--muted);background:var(--panel)}
+#app .stx-table thead .stx-rank{background:var(--panel2,var(--panel));white-space:nowrap}
+#app .stx-table thead .stx-rank .hi-i{display:inline-grid;min-height:0;margin:0 0 0 2px;vertical-align:middle}
+#app .stx-table>tbody>tr:hover>th:nth-child(2){background:linear-gradient(rgb(255 255 255/.05),rgb(255 255 255/.05)),var(--panel)}
+#app .stx-table>tbody>tr.me>th:nth-child(2){background:var(--fr-open)}
 #app .stx-table .stx-empty{text-align:left;color:var(--muted)}
-#app .stx-table th:is(:first-child,:nth-child(2)) button{margin-left:0}
+#app .stx-table th:is(:nth-child(2),:nth-child(3)) button{margin-left:0}
 #app .stx-table .lnk::after{height:100%}
 #app .stx-table .stx-empty{padding:4px 8px}
 #app main.ws-frame>.stx-page{flex:1;min-height:0;overflow:hidden}
