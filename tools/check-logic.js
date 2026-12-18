@@ -45616,6 +45616,7 @@ T('[12-18 모자 이니셜] 구단 모자 글자: 저장·검증, 그림이 읽�
   ok(cast.includes('stitch?.own')&&uni.includes('stitch?.own'),'중계(3D)·유니폼 그림이 직접 정한 모자 글자를 읽음');
   ok(__rngCalls()===rng,'본 난수 그대로');
 });
+T('[12-18 모자 두 글자] 모자 글자는 최대 두 글자: 세 글자는 거절하고 기존 값을 지킨다',()=>{ fresh(); const t=G.teams[0]; ok(setTeamCap(0,'dc')===''||t.capText==='DC','두 글자 저장'); ok(t.capText==='DC','DC 저장 '+t.capText); ok(setTeamCap(0,'ABC')===CAP_TEXT_ERR&&t.capText==='DC','세 글자 거절 '+t.capText); ok(CAP_TEXT_ERR.includes('1~2자'),'안내 문구 '+CAP_TEXT_ERR); setTeamCap(0,''); });
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
