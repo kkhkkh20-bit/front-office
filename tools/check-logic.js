@@ -9743,7 +9743,7 @@ T('[플레잉코치] 방출·이적하면 역할이 끝나고 자리가 비며 �
   pcSweep(); ok(!G.pcoach[p.id],'기록이 남음'); ok((G.mail||[]).some(m=>m.subj.includes('플레잉코치 역할 종료')&&m.body.includes('방출')),'방출 소식 없음');
   const q=pcPrep(); ok(pcOffer(q.id).ok,'준비 실패 2'); const op=G.teams.find(t=>t.id!==G.user).id; q.team=op; ok(!pcLive(q),'이적한 선수가 여전히 플레잉코치'); pcSweep(); ok((G.mail||[]).some(m=>m.subj.includes(q.name)&&m.body.includes('이적')),'이적 소식 없음'); ok(!pcOf(op).length,'새 구단 플레잉코치가 됨'); });
 T('[플레잉코치] AI 구단도 같은 자격·수락 식으로 맡기고, 한 구단 한 명·보조 코치 정원을 지킨다',()=>{ fresh(); G.pcoach={}; const t=G.teams.find(x=>x.id!==G.user); t.fi=t.fi||{}; t.fi.it={}; for(const k of FACK)t.fi.it[k]=1; t.fi.it.lab=4; t.fi.it.indoor=4; orgOf(t.id).coachX=[];
-  ok(axSlots(t.id)===2,'준비 실패: AI 보조 코치 자리 '+axSlots(t.id)); const L=playersOf(t.id).filter(p=>!p.foreign&&!p.prospect&&!p.ys).slice(0,4); for(const p of L){ initPers(p); p.age=35; p.svc=8; p.pers.pro=18; p.pers.loy=14; p.sal=50; }
+  ok(axSlots(t.id)===2,'준비 실패: AI 보조 코치 자리 '+axSlots(t.id)); const L=playersOf(t.id).filter(p=>!p.foreign&&!p.prospect&&!p.ys).slice(0,4); for(const p of L){ initPers(p); p.age=35; p.svc=8; p.pers.pro=18; p.pers.loy=14; p.sal=50; /* Seed known club tenure, not just league service. */ for(let i=1;i<=3;i++)p.hist.push({y:G.year-i,t:t.id,lvl:'1군',g:90,pa:320,ab:280,h:75,outs:240,er:30}); }
   for(let i=0;i<30&&!pcN(t.id);i++){ G.pcAiY=null; pcAiYear(); } ok(pcN(t.id)===1,'AI 구단이 플레잉코치를 두지 않음'); const x=pcOf(t.id)[0];
   for(let i=0;i<10;i++){ G.pcAiY=null; pcAiYear(); } ok(pcN(t.id)===1,'AI 구단이 플레잉코치를 둘 이상 둠');
   for(let i=0;i<40;i++)aiAsstMonthly(t.id,true); ok(axOf(t.id).length+pcN(t.id)<=axSlots(t.id),'AI 보조 코치+플레잉코치가 정원 초과 '+axOf(t.id).length+'+'+pcN(t.id));
@@ -47770,6 +47770,14 @@ T('[12-18 테스트 일정] 같은 날 다른 직원의 개인 테스트는 각�
   G.scouts.push({...s,id:7219,name:'다른 담당'});ok(combineBook(t,q)==='','보조 직원 예약');
   G.day=a.due;combineFinish(G.day);ok(combineReport(p,t)&&combineReport(q,t)&&(G.spend.etc||0)===before+2*COMBINE_COST,'다른 직원 일정 취소');
 }));
+T('[12-18 플레잉코치 소속 경력] 다른 구단·추정 연차 제외, 현 구단 3시즌 인정',()=>{ const p=pcPrep(false), my=G.user, former=otherT(); G.fd=null; p.svc=8;
+  const hist=(y,t)=>({y,t,lvl:'1군',g:90,pa:320,ab:280,h:75,hr:6,bb:30,so:50});
+  p.hist=[hist(G.year-1,former)];
+  ok(pcWhy(p,my).includes('3시즌'),'다른 구단에서 뛴 이적 선수에게 추정 연차가 붙음');
+  p.hist=[]; ok(pcWhy(p,my).includes('3시즌'),'소속을 알 수 없는 연차를 현 구단 경력으로 인정함');
+  p.hist=[hist(G.year-3,former),hist(G.year-2,my),hist(G.year-1,my)];
+  ok(pcWhy(p,my).includes('3시즌'),'전 구단과 현 구단 경력을 합산함');
+  p.hist.push(hist(G.year-3,my)); ok(pcWhy(p,my)==='','현 구단의 확인된 세 시즌을 인정하지 않음'); });
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;

@@ -33,9 +33,9 @@ function pcWhy(p,tid){ if(!p||p.team==null)return '소속 선수가 아닙니다
   if(p.pcNo===pcSeason())return '이번 겨울에는 이미 거절했습니다.';
   if(pcN(tid)>=PC_MAX)return '플레잉코치는 한 구단에 한 명까지입니다.';
   if(axRoom(tid)<=0)return axSlots(tid)?'보조 코치 자리가 모두 찼습니다.':'보조 코치 자리가 없습니다(세부 훈련 시설 4단계부터).';
-  const {c,fm}=obCareer(p,null);
+  const {c,fm,ys}=obCareer(p,null);
   /* Missing seasons estimated from service time are not evidence of which club he played for. */
-  const clubYears=fm!==undefined?(fm?.ys||0):(c.byTeam[tid]?.ys.size||0);
+  const clubYears=WORLD_BUILD>0?ys:fm!==undefined?(fm?.ys||0):(c.byTeam[tid]?.ys.size||0);
   if(clubYears<PC_YS)return `이 구단에서 ${PC_YS}시즌 이상 뛴 기록이 있는 선수만 맡을 수 있습니다.`; return ''; }
 /* 선수의 대답: 의향·감독과 사이·연봉 비중 */
 function pcAnswer(p,tid){ const why=pcWhy(p,tid); if(why)return {ok:false,why,hard:true};
