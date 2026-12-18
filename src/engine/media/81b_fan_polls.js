@@ -37,9 +37,15 @@ function fpMake(b,kind){ const me=G.user, d=b*FP_BLK, r=fRng('fp'+G.year+':'+b);
   return null; }
 /* Board previews use a private list. The daily press update freezes the poll in the save. */
 function fanPolls(record=true){ if(G.user==null||G.unemp||!G.cal)return []; const b=fpBlock(G.day); const S={v:1,L:G.fanPoll?.v===1?G.fanPoll.L.slice():[]};
-  if(!S.L.some(x=>x.b===b)){ let p=null; for(let i=0;i<FP_KINDS.length&&!p;i++){ try{ p=fpMake(b,FP_KINDS[(b+i)%FP_KINDS.length]); }catch(e){ console.error(e); } } S.L.unshift(p||{b,k:null}); S.L=S.L.slice(0,FP_KEEP); }
+  if(!S.L.some(x=>x.b===b&&fpClub(x)===G.user)){ let p=null; for(let i=0;i<FP_KINDS.length&&!p;i++){ try{ p=fpMake(b,FP_KINDS[(b+i)%FP_KINDS.length]); }catch(e){ console.error(e); } } S.L.unshift({...(p||{b,k:null}),t:G.user}); S.L=S.L.slice(0,FP_KEEP); }
   if(record)G.fanPoll=S;
-  return S.L.map(fpThread).filter(Boolean); }
+  return S.L.filter(x=>fpClub(x)===G.user).map(fpThread).filter(Boolean); }
+/* QC 12-18: a poll belongs to the club whose board it was made on (t). Old polls without t: only the current
+   tenure's (made after the switch block); in the switch block an FA poll needs the player to be ours (now or as his FA club). */
+function fpClub(x){ if(!x)return null; if(x.t!==undefined)return x.t; const s=G.gmSinceD; if(s==null)return G.user; const b0=fpBlock(s); if(x.b!==b0)return x.b>b0?G.user:null;
+  if(x.k==='fa'){ const p=G.players[x.pid]; return p&&(p.team===G.user||p.faFrom===G.user)?G.user:null; }
+  if(x.k==='covet')return (x.c||[]).some(([pid])=>G.players[pid]&&G.players[pid].team===G.user)?null:G.user;
+  return G.user; }
 const FP_T={covet:['타팀 선수 중 누가 제일 탐나냐','솔직히 다른 팀에서 딱 한 명 데려온다면?','트레이드든 FA든 이 선수는 꼭 데려왔으면','타팀 선수 한 명 골라 봐라 (투표)'],
   fa:['이번 FA 우리 팀 {p} 무조건 잡아라','{p} FA 잡아야 됨? 찬반 ㄱㄱ','{p} 재계약 투표 갑니다','{p} 놓치면 진짜 큰일 남'],
   pros:['{s} {p} 쩔지 않냐','올해 드래프트 {p} 어떻게 봄?','{p} 영상 봤는데 물건이더라','{p} 1라운드감임?']};
@@ -52,7 +58,7 @@ const FP_C={covet:['{p} 무조건. 우리 {w} 보면 답 나옴','난 {p}. {O}�
 function fpoCm(key,L,vv,tid,n){ const r=fRng(key), out=[], used=new Set(); for(let i=0;i<Math.min(n,L.length);i++){ let c=fPick(r,L); for(let a=0;a<6&&used.has(c);a++)c=fPick(r,L); if(used.has(c))continue; used.add(c); const t=fFill(c,vv); if(!t)continue; const like=Math.floor(Math.pow(r(),2.2)*200);
     out.push({nick:fNick(r,tid),tid,t,like,dis:Math.floor(Math.pow(r(),2)*(like*.3+6)),cat:'mix',ago:Math.floor(r()*600),site:r()<.55?'dc':'mp'}); }
   out.sort((a,b)=>b.like-a.like); if(out[0]&&out[0].like>=40)out[0].best=true; return out; }
-function fpThread(x){ if(!x||!x.k)return null; const me=G.user, r=fRng('fpt'+x.b+x.k), T=tnick(me), id='poll'+x.b+x.k;
+function fpThread(x){ if(!x||!x.k)return null; const me=x.t??G.user, r=fRng('fpt'+x.b+x.k), T=tnick(me), id='poll'+x.b+x.k;
   if(x.k==='covet'){ const L=x.c.map(([pid,v])=>({p:G.players[pid],v})).filter(z=>z.p); if(!L.length)return null; const w=x.weak?fpSlotL(x.weak.k):'뎁스';
     const cm=[]; L.forEach((z,i)=>cm.push(...fpoCm(id+':'+z.p.id,FP_C.covet,{p:pidName(z.p),w,O:z.p.team!=null?tnick(z.p.team):'',T},me,Math.max(1,Math.round(z.v/4))))); cm.sort((a,b)=>b.like-a.like);
     const sum0=`여론 정리: ${L.slice(0,3).map((z,i)=>`${i+1}위 ${pidName(z.p)}(${z.p.team!=null?tshort(z.p.team):'-'}) ${Math.round(z.v/x.n*100)}%`).join(' · ')}.${x.weak?` 우리 ${w} 자리가 약하다는 말이 많았습니다(올 시즌 우리 ${w} ${x.weak.k==='SP'||x.weak.k==='RP'?`평균자책점 ${x.weak.v.toFixed(2)} · 리그 평균 ${x.weak.lg.toFixed(2)}`:`OPS ${fmt3(x.weak.v)} · 리그 평균 ${fmt3(x.weak.lg)}`}).`:''}`;
