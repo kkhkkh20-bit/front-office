@@ -48693,6 +48693,27 @@ T('[12-18 네 번째 묶음 QA] 2차 드래프트 복귀 결정과 양도금 정
 T('[12-18 네 번째 묶음 QA] 야인일 때 전 구단도 1월 이도류 진로 검토를 받는다',()=>{fresh();const u=G.user,v=otherT(),p=domestic(u)[0],q=domestic(v)[0],c=twRule,z=cvSuggest,n=__rngCalls(),got=[];p.tw={m:'one',ch:1,r:{}};q.tw={m:'one',ch:1,r:{}};p.isP=q.isP=false;p.age=q.age=22;delete p.cvT;delete q.cvT;G.aiTruth=true;G.day=KD(1,10);G.twIds=[p.id,q.id];try{twRule=()=>'P';cvSuggest=x=>{got.push(x.id);};G.unemp=null;twDaily();ok(got.length===1&&got[0]===q.id,'재직 중 사용자 선수에 AI 결정');got.length=0;G.unemp={from:u};twDaily();ok(got.includes(p.id)&&got.includes(q.id),'야인 전 소속팀 AI 검토 누락');ok(n===__rngCalls(),'주 난수 변경');}finally{twRule=c;cvSuggest=z;}});
 T('[12-18 네 번째 묶음 QA] 제3구단에 되판 지명권으로 뽑은 선수의 나중 영입을 원래 거래에 더하지 않음',()=>{fresh();const m=G.user,v=otherT(),t=G.teams.find(q=>q.id!==m&&q.id!==v).id,y=G.year,p=domestic(m)[0],k='1:'+v;const tr={me:m,with:v,y,d:G.cal.open,gi:[],go:[],pkk:{y,get:[k],give:[]}};p.draft={y,rd:1,from:v,tid:t};G.dlog={};G.draft=null;G.trades=[tr];ok(pkDrafted(y,k)===p.id,'준비: 같은 지명권으로 뽑은 선수');ok(!trPickIds(tr).length&&trPickClub(tr,p)==null,'제3구단 지명 선수를 원래 거래의 선수로 계산');p.draft.tid=m;ok(trPickIds(tr).some(x=>x.id===p.id&&x.c===m)&&trPickClub(tr,p)===m,'직접 사용한 지명권은 포함');});
 T('[12-18 네 번째 묶음 QA] 새 트레이드 성적표는 투타 양쪽의 해당 구단 기여만 합산',()=>{fresh();const m=G.user,v=otherT(),y=G.year,p=domestic(m).find(x=>!x.isP),orig=warOf;const row=(t,w)=>({lvl:'1군',y,t,pa:30,outs:12,w});p.hist=[row(m,1)];p.tw={m:'two',r:{},hist:[row(m,2)]};const id=p.id;try{warOf=h=>h.w||0;const sn=tradeSnap([id]),tr={y,me:m,with:v,gi:[id],go:[],snap:sn};p.hist=[row(m,2)];p.tw.hist=[row(m,4),row(v,50)];ok(tradeReport(tr).got===3,'투타 합산 후 이적 전 기여를 빼지 않음: '+tradeReport(tr).got);G.arch=G.arch||{};G.arch[id]={rows:[{y,t:m,war:2}],tw:{rows:[{y,t:m,war:4},{y,t:v,war:50}]}};delete G.players[id];ok(tradeReport(tr).got===3,'은퇴 보관 기록에서 투타 기여 달라짐');tr.snap={byTeam:{[id]:{[m]:1}}};ok(tradeReport(tr).got===1,'기존 거래 장부와 합산 기준이 뒤섞임');}finally{warOf=orig;}});
+/* 12-18 3D 가장자리: dugout roof corners from ballpark.mjs addBaselines and a clip-space x/y of a world point for a {pos,look,fov} shot (independent of the code under test) */
+function e1218Roofs(){ const out=[]; for(const sign of [-1,1]){ const cx=sign*31.8*Math.SQRT1_2,cz=10.2*Math.SQRT1_2,a=-sign*Math.PI/4,c=Math.cos(a),n=Math.sin(a); for(const q of [[-9.2,-2.645],[9.2,-2.645],[9.2,2.645],[-9.2,2.645]])out.push([cx+q[0]*c+q[1]*n,2.96,cz-q[0]*n+q[1]*c]); } return out; }
+function e1218Clip(s,aspect,p){ const f=[s.look.x-s.pos.x,s.look.y-s.pos.y,s.look.z-s.pos.z],fl=Math.hypot(f[0],f[1],f[2]); for(let i=0;i<3;i++)f[i]/=fl;
+  const r=[-f[2],0,f[0]],rl=Math.hypot(r[0],r[2]); r[0]/=rl; r[2]/=rl; const u=[r[1]*f[2]-r[2]*f[1],r[2]*f[0]-r[0]*f[2],r[0]*f[1]-r[1]*f[0]];
+  const d=[p[0]-s.pos.x,p[1]-s.pos.y,p[2]-s.pos.z],z=d[0]*f[0]+d[1]*f[1]+d[2]*f[2],t=Math.tan(s.fov*Math.PI/360);
+  return {x:(d[0]*r[0]+d[2]*r[2])/(z*t*aspect),y:(d[0]*u[0]+d[1]*u[1]+d[2]*u[2])/(z*t),z:z}; }
+function e1218Shot(){ const rd=__qc1217Src, v=(x,y,z)=>({x:x,y:y,z:z}), clamp=(n,a,b)=>Math.max(a,Math.min(b,n)); void clamp; const cam=rd('src/scene3d/broadcast-camera.mjs'), i=cam.indexOf('export function defenseShot(');
+  if(i<0)return null; const src=cam.slice(i+7); return eval('('+src.slice(0,src.indexOf('\\n}')+2)+')'); }
+T('[12-18 3D 가장자리] 세로 화면 수비 배치 시점은 더그아웃 지붕 간판(팀 색)이 좌우 끝에서 잘리지 않고, 야수 위치도 모두 화면 안이다',()=>{ const shot=e1218Shot(); ok(typeof shot==='function','수비 배치 카메라 함수(defenseShot)가 없음'); if(!shot)return;
+  const R=e1218Roofs(), Fd=[[-19,0,22],[19,0,22],[-10,0,36],[10,0,36],[-30,0,72],[30,0,72],[0,0,88],[0,0,-1.2]];
+  for(const a of [.45,.5,.6,.622,.7,.75,.8,.858,.9,.95,.99]){ const s=shot(a), rx=Math.max.apply(null,R.map(p=>Math.abs(e1218Clip(s,a,p).x)));
+    ok(R.every(p=>e1218Clip(s,a,p).z>1)&&rx<=.87,'세로 '+a+': 더그아웃 지붕이 화면 끝에 걸림 x='+rx.toFixed(2));
+    const F=Fd.map(p=>e1218Clip(s,a,p)); ok(F.every(q=>Math.abs(q.x)<=.9&&Math.abs(q.y)<=.95&&q.z>1),'세로 '+a+': 야수 자리가 화면 밖');
+    ok(s.pos.y>=44&&s.pos.z<=-30&&s.look.z===44&&s.fov===70,'세로 '+a+': 카메라가 원래 시점보다 앞으로 들어오거나 렌즈가 바뀜'); }
+  /* old fixed tall shot (0,44,-30) cut the roofs on taller phone canvases: the reported case */
+  const old={pos:{x:0,y:44,z:-30},look:{x:0,y:0,z:44},fov:70}; ok(Math.max.apply(null,R.map(p=>Math.abs(e1218Clip(old,.622,p).x)))>1,'준비 실패: 예전 시점에서도 지붕이 안 잘림'); });
+T('[12-18 3D 가장자리] 가로(PC) 수비 배치 시점과 넓은 세로 화면은 예전과 같고, 지붕 간판 위치는 실제 구장 배치(ballpark.mjs)와 같은 값이다',()=>{ const shot=e1218Shot(); ok(typeof shot==='function','수비 배치 카메라 함수(defenseShot)가 없음'); if(!shot)return;
+  for(const a of [1,1.33,1366/768,1.945,2.4]){ const s=shot(a); ok(s.pos.x===0&&s.pos.y===34&&s.pos.z===-24&&s.look.x===0&&s.look.y===0&&s.look.z===40&&s.fov===50,'가로 '+a.toFixed(2)+': PC 시점이 바뀜'); }
+  for(const a of [.95,.99]){ const s=shot(a); ok(s.pos.y===44&&s.pos.z===-30,'세로 '+a+': 지붕이 이미 들어오는데 카메라가 움직임'); }
+  const bp=__qc1217Src('src/scene3d/ballpark.mjs'); ok(bp.includes('door.position.set(sign*31.8*Math.SQRT1_2,0,10.2*Math.SQRT1_2)')&&bp.includes('door.rotation.y=-sign*Math.PI/4')&&bp.includes('screen(1024,288,18.4,5.29,2.96,0,-Math.PI/2)'),'더그아웃 지붕 배치가 바뀜: defenseShot의 지붕 좌표도 고칠 것');
+  const sc=__qc1217Src('src/scene3d/scene.mjs'); ok(sc.includes("const d=defenseShot(s.camera.aspect);pos=d.pos;look=d.look;s.camera.fov=d.fov;"),'수비 배치 카메라가 defenseShot을 쓰지 않음'); });
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
