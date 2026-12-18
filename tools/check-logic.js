@@ -48123,6 +48123,26 @@ T('[12-18 플레잉코치 소속 경력] 다른 구단·추정 연차 제외, �
   p.hist=[hist(G.year-3,former),hist(G.year-2,my),hist(G.year-1,my)];
   ok(pcWhy(p,my).includes('3시즌'),'전 구단과 현 구단 경력을 합산함');
   p.hist.push(hist(G.year-3,my)); ok(pcWhy(p,my)==='','현 구단의 확인된 세 시즌을 인정하지 않음'); });
+T('[12-18 플레잉코치 운영 끄기] 사용자·AI 신규 계약만 막고 기존 이탈 정리는 유지',()=>{
+  const p=pcPrep(false), tid=otherT(), t=team(tid); G.day=dnum(G.year,12,10); G.ps=null; G.res=null;
+  t.fi=t.fi||{}; t.fi.it=t.fi.it||{}; t.fi.it.lab=4; t.fi.it.indoor=4; orgOf(tid).coachX=[];
+  const q=playersOf(tid).find(x=>!x.foreign&&!x.prospect&&!x.ys); ok(q&&axRoom(tid)>0,'AI 준비 실패'); initPers(q); q.age=35; q.sal=1; q.pcNo=null; q.pers.pro=20; q.pers.loy=20;
+  q.hist=Array.from({length:3},(_,i)=>({y:G.year-1-i,t:tid,lvl:'1군',g:90,pa:320,ab:280,h:75,outs:240,er:30}));
+  ok(pcWhy(p,G.user)===''&&pcWhy(q,tid)===''&&pcAnswer(q,tid).ok,'켜진 상태의 자격 준비 실패');
+  const F=FO_RNG; let draws=0; FO_RNG=()=>{draws++; return .1;};
+  try {
+    const want=G.teams.filter(x=>x.id!==G.user&&pcN(x.id)<PC_MAX&&axRoom(x.id)>0).length;
+    staffOffSet(false); const wires=(G.wire||[]).length, d0=draws; G.pcAiY=null;
+    const man=pcOffer(p.id); pcDaily();
+    ok(!man.ok&&man.msg===STAFF_OFF_MSG&&!pcLive(p),'꺼져 있는데 수동 플레잉코치 계약이 생김');
+    ok(Object.keys(G.pcoach).length===0&&(G.wire||[]).length===wires&&!q.pcNo,'꺼져 있는데 AI 플레잉코치 계약·기사 또는 거절 기록이 생김');
+    ok(draws-d0===want,'기존 AI 스태프 추첨의 주 난수 자리가 바뀜');
+    G.pcoach[q.id]={tid,isP:!!q.isP,name:q.name,y:G.year}; q.team=null; pcDaily();
+    ok(!G.pcoach[q.id],'운영이 꺼져도 이탈 선수의 겸임 기록은 정리해야 함'); q.team=tid;
+    staffOffSet(true); ok(pcOffer(p.id).ok,'다시 켜도 수동 계약이 막힘');
+    G.year++; G.day=dnum(G.year,12,10); pcDaily(); ok(pcN(tid)===1,'다음 정상 연간 처리에서 AI 계약이 막힘');
+  } finally { FO_RNG=F; }
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
