@@ -47830,6 +47830,54 @@ T('[12-18 테스트 일정] 같은 날 다른 직원의 개인 테스트는 각�
   G.scouts.push({...s,id:7219,name:'다른 담당'});ok(combineBook(t,q)==='','보조 직원 예약');
   G.day=a.due;combineFinish(G.day);ok(combineReport(p,t)&&combineReport(q,t)&&(G.spend.etc||0)===before+2*COMBINE_COST,'다른 직원 일정 취소');
 }));
+T('[12-18 운영안 부상 복귀] 1. 부상 중 주전 자리에 넣은 백업 지정은 주전이 돌아오면 끝나고, 감독이 주전을 다시 선발로 넣고 단장에게 알린다(주 난수 없음)',()=>{
+  const {U,m}=gpSetup(); m.ego=0; m.rel=100; for(const q of playersOf(U))q.fat=0;
+  const X=depth(U).ln['3B']; ok(X,'준비 실패: 주전 3루수'); X.injOut=20; ok(!healthy(X)&&actOf(U).includes(X),'준비 실패: 1군 엔트리의 부상 주전');
+  const D=gplDefault(U), B=actOf(U).find(q=>!q.isP&&healthy(q)&&!D.lnR.some(x=>x[0]===q.id)&&!D.lnL.some(x=>x[0]===q.id)&&!isC(q)); ok(B,'준비 실패: 벤치 백업'); B.pos='3B';
+  for(const k of ['lnR','lnL'])D[k]=D[k].map(x=>x[1]==='3B'?[B.id,'3B']:[...x]);
+  const r=gpSubmit(D); ok(r.res!=='err'&&G.gplan&&G.gplan.L.lnR.some(x=>x[0]===B.id&&x[1]==='3B'),'준비 실패: 백업 3루 합의 '+JSON.stringify(r.err||r.res));
+  const c0=__rngCalls(); if(typeof gpSubDaily==='function')gpSubDaily(); ok(G.gplan.L.lnR.some(x=>x[0]===B.id&&x[1]==='3B'),'주전이 아직 부상인데 백업 지정이 풀림');
+  X.injOut=0; ok(healthy(X)&&actOf(U).includes(X),'준비 실패: 복귀'); if(typeof gpSubDaily==='function')gpSubDaily(); ok(__rngCalls()===c0,'복귀 처리가 주 난수를 씀');
+  for(const k of ['lnR','lnL'])ok(G.gplan.L[k].some(x=>x[0]===X.id&&x[1]==='3B')&&!G.gplan.L[k].some(x=>x[0]===B.id),k+': 복귀한 주전이 합의안 3루가 아님');
+  __seed(1218); const s=gameSide(U,G.day,false); gpSideApply(s,{sp:{th:'우'}},G.day,false); ok(s.gpLn&&s.posOf[X.id]==='3B','복귀한 주전이 '+(s.posOf[X.id]||'대타 대기')+', 3루는 '+(s.order.find(q=>s.posOf[q.id]==='3B')||{}).name);
+  ok(G.mail.some(x=>String(x.subj).includes(X.name)&&String(x.subj).includes('복귀')&&String(x.body).includes('3루')),'감독의 복귀 알림 메일 없음'); });
+T('[12-18 운영안 부상 복귀] 2. 주전이 건강할 때 일부러 정한 백업 지정은 그대로 두고, 옛 저장의 지정은 계획을 만든 날 주전이 부상 중이었는지로 가른다(멱등·주 난수 없음)',()=>{
+  const {U,m}=gpSetup(); m.ego=0; m.rel=100; for(const q of playersOf(U))q.fat=0;
+  const X=depth(U).ln['3B'], D=gplDefault(U), B=actOf(U).find(q=>!q.isP&&healthy(q)&&!D.lnR.some(x=>x[0]===q.id)&&!D.lnL.some(x=>x[0]===q.id)&&!isC(q)); ok(X&&B,'준비 실패: 주전·백업'); B.pos='3B';
+  for(const k of ['lnR','lnL'])D[k]=D[k].map(x=>x[1]==='3B'?[B.id,'3B']:[...x]);
+  gpSubmit(D); ok(G.gplan&&G.gplan.L.lnR.some(x=>x[0]===B.id&&x[1]==='3B'),'준비 실패: 백업 합의');
+  ok(G.gplan.subV===1&&!(G.gplan.sub||[]).length,'건강한 주전 자리의 지정이 부상 대체로 기록됨');
+  X.injOut=5; gpSubDaily(); X.injOut=0; gpSubDaily(); ok(G.gplan.L.lnR.some(x=>x[0]===B.id&&x[1]==='3B')&&!G.gplan.L.lnR.some(x=>x[0]===X.id),'일부러 한 지정이 주전 복귀로 풀림');
+  const L0=JSON.stringify(G.gplan.L), d0=G.day-3; X.injHist=(X.injHist||[]).concat([{y:G.year,d:d0-2,days:4,ret:d0+2,k:null,id:'inj:t1218:'+X.id}]);
+  const old=d=>{ G.gplan={tid:U,mid:m.id,d,y:G.year,L:JSON.parse(L0),ev:{d,w:0,l:0,y:G.year}}; };
+  old(d0); const c0=__rngCalls(); gpSubDaily(); ok(__rngCalls()===c0,'옛 저장 판정이 주 난수를 씀');
+  ok(G.gplan.subV===1&&G.gplan.L.lnR.some(x=>x[0]===X.id&&x[1]==='3B')&&!G.gplan.L.lnR.some(x=>x[0]===B.id),'주전 부상 중에 만든 옛 지정이 복귀 뒤에도 남음');
+  const a=JSON.stringify(G.gplan); gpSubDaily(); ok(JSON.stringify(G.gplan)===a,'옛 저장 처리가 멱등이 아님');
+  old(d0+2); gpSubDaily(); ok(G.gplan.subV===1&&G.gplan.L.lnR.some(x=>x[0]===B.id&&x[1]==='3B'),'주전이 건강할 때 만든 옛 지정이 풀림'); });
+T('[12-18 운영안 부상 복귀] 3. 합의 타순의 3·4번 주전이 빠지면 대체 선수는 그 타순을 물려받지 않고 규칙상 자리로 가며, 나머지는 합의 순서 그대로(단장이 고친 순서도)',()=>{
+  const {U,m}=gpSetup(); m.ego=0; m.rel=100; for(const q of playersOf(U))q.fat=0;
+  const N=gpNat(U), nat=N.lnR.map(x=>[...x]), fixd=[nat[8],...nat.slice(1,8),nat[0]].map(x=>[...x]);
+  for(const q of actOf(U))if(!q.isP&&!nat.some(x=>x[0]===q.id)){ q.r.con=22; q.r.pow=22; q.r.eye=22; q.r.spd=25; }
+  for(const plan of [nat,fixd]){ const out=[plan[2][0],plan[3][0]].map(id=>G.players[id]); for(const q of playersOf(U))q.injOut=0; for(const q of out)q.injOut=10;
+    G.gplan={tid:U,mid:m.id,d:G.day,y:G.year,subV:1,L:{lnR:plan.map(x=>[...x]),lnL:plan.map(x=>[...x])},ev:{d:G.day,w:0,l:0,y:G.year}};
+    __seed(1218); const s=gameSide(U,G.day,false); gpSideApply(s,{sp:{th:'우'}},G.day,false); ok(s.gpLn&&s.order.length===9,'준비 실패: 합의 라인업 적용');
+    const ids=s.order.map(q=>q.id), sub=ids.filter(id=>!plan.some(x=>x[0]===id)); ok(sub.length===2,'준비 실패: 대체 선수 '+sub.length);
+    for(const id of sub){ const i=ids.indexOf(id); ok(i!==2&&i!==3,G.players[id].name+'(대체)가 '+(i+1)+'번'); }
+    ok(ids.filter(id=>!sub.includes(id)).join()===plan.map(x=>x[0]).filter(id=>!out.some(q=>q.id===id)).join(),'나머지 합의 선수의 순서가 바뀜'); }
+  for(const q of playersOf(U))q.injOut=0; });
+T('[12-18 운영안 부상 복귀] 4. 선발이 부상으로 비면 마무리 대신 다른 투수가 채운다(우리·AI 같은 규칙, 합의한 마무리도)',()=>{
+  const {U,ai,m}=gpSetup(); const up=p=>{ p.r.sta=Math.max(p.r.sta,75); p.r.stf=Math.max(p.r.stf,88); p.r.ctl=Math.max(p.r.ctl,88); };
+  for(const tid of [U,ai]){ roleSync(tid); const d=depth(tid), C=d.pen[0], out=d.sp[4]; ok(C&&out&&d.sp.length===5,'준비 실패: 선발 5명'); up(C); out.injOut=20;
+    const e=depth(tid); ok(e.sp.length===5&&!e.sp.includes(out),'준비 실패: 선발 공백 '+e.sp.length); ok(!e.sp.includes(C),(tid===U?'우리':'AI')+' 구단: 마무리 '+C.name+'이(가) 선발로'); ok(e.pen[0]===C,(tid===U?'우리':'AI')+' 구단: 마무리가 '+(e.pen[0]||{}).name+'(으)로 바뀜'); out.injOut=0; }
+  roleSync(U); const d=depth(U), P=d.pen[5], out=d.sp[4]; ok(P&&out,'준비 실패: 합의 마무리 후보'); const rest=d.pen.filter(p=>p!==P).map(p=>p.id);
+  G.gplan={tid:U,mid:m.id,d:G.day,y:G.year,subV:1,L:{rot:d.sp.map(p=>p.id),pen:{cl:P.id,su:rest.slice(0,2),mr:rest.slice(2),mu:[],lr:null}},ev:{d:G.day,w:0,l:0,y:G.year}}; ok(gpCur(U),'준비 실패: 합의 계획');
+  up(P); out.injOut=20; const e=depth(U); ok(e.sp.length===5&&!e.sp.includes(out),'준비 실패: 합의 로테이션 공백'); ok(!e.sp.includes(P),'합의한 마무리 '+P.name+'이(가) 선발로'); ok(e.pen[0]===P,'합의한 마무리가 '+(e.pen[0]||{}).name+'(으)로 바뀜'); out.injOut=0; });
+T('[12-18 운영안 부상 복귀] 5. 6선발을 5선발로 줄이면 빠진 선발은 롱릴리프·추격조로 가고 마무리는 그대로다(다음 날도)',()=>{
+  const {U}=gpSetup(); for(const q of playersOf(U))q.fat=0; setSpRotationSize(6); const d6=depth(U); ok(d6.sp.length===6,'준비 실패: 6선발 '+d6.sp.length); const C=d6.pen[0];
+  setSpRotationSize(5); const d5=depth(U), D=d6.sp.find(p=>!d5.sp.includes(p)); ok(D&&d5.sp.length===5,'준비 실패: 빠진 선발');
+  D.r.stf=Math.max(D.r.stf,C.r.stf+8); D.r.ctl=Math.max(D.r.ctl,C.r.ctl+8); D.r.sta=25;
+  const d=depth(U); ok(!d.sp.includes(D),'준비 실패: 빠진 선발이 다시 로테이션'); ok(d.pen[0]===C,'마무리가 빠진 선발 '+(d.pen[0]||{}).name+'(으)로 바뀜'); ok(d.pen.indexOf(D)>=4,'빠진 선발이 '+(d.pen.indexOf(D)+1)+'번째 불펜(필승조)');
+  roleSync(U); G.day++; const e=depth(U); ok(!e.sp.includes(D)&&e.pen[0]===C&&e.pen.indexOf(D)>=4,'다음 날 마무리 '+(e.pen[0]||{}).name+', 빠진 선발 '+(e.pen.indexOf(D)+1)+'번째'); });
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;

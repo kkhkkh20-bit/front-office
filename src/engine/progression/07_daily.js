@@ -229,6 +229,7 @@ function* dayWork(sliced){ if(faDecisionBlock())return; if(!G.aiTruth&&!WORLD_BU
   if(day===c.draft-1)try{ draftRosterWarn(); }catch(e){} /* cafe 11-28: room for our picks */
   if(day===c.draft)startDraft();
   if(entryOn()&&(period()==='season'||period()==='post')){ const wk=o.w===1&&period()==='season'; pofHold(()=>{ for(const t of G.teams)entryManage(t.id,wk&&(t.id!==ME()||R()<.7)); }); /* perf review3: entry moves change e1 only, never membership */ if(wk)for(const t of G.teams)try{ aiYsUp(t.id); }catch(e){ console.error(e); } } try{ cpromStDay(); ctwPendDaily(); }catch(e){} /* contract window promises (61b) */ { const memo=!_rosM; if(memo)rosterMemoOn(); try{ for(const t of G.teams)try{ roleSync(t.id); }catch(e){} } finally{ if(memo)rosterMemoOff(); } } /* perf 11-21: role sync only sets p.role, never roster membership, so roster lists are read once */ /* 하루 한 번 보직 확정(뎁스 조회는 보직을 바꾸지 않는다, 검수 11-09zh) */ try{ regDaily(); }catch(e){} /* 포스트시즌에 들어가면 확장 엔트리(33명)를 기본 한도로 줄인다 */
+  try{ gpSubDaily(); }catch(e){ console.error(e); } /* cafe 12-18: a regular back from injury retakes the slot his stand-in held in the agreed plan (47d_game_plan, no main RNG) */
   try{ rainDay(day); }catch(e){ console.error(e); } /* 우천 취소·재편성(93_rain): 그날 경기를 치르기 직전 */
   if(c.sched[day]||((G.makeup||[]).length||(G.suspG||[]).length&&suspDue(day).length)&&period()==='season'){
     if(sliced)yield* playDayWork(day);
