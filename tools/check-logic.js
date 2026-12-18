@@ -47593,6 +47593,37 @@ T('[12-18 출장 기록] 일반 경기 관찰에서도 소속 구단이 생긴 �
   _amToday={g:G,d:G.day,L:[{id:p.id,kind:'p',b:'3안타',sch:p.school}]};
   amWatchDaily(G.day);ok(obsRaw(p,U)===n,'계약 선수 일반 관찰 적립');
 });
+const fq1218=()=>{ const F=fo1117(); G.day=KD(6,1); prInit(); return F; };
+T('[12-18 팬 마케팅 QC] 운영비가 0원이면 응원가를 만들지 못하고 버튼도 같은 이유로 막힌다',()=>{
+  const F=fq1218(),U=G.user; ok(b3Of(U),'준비: 운영비 예산'); const ld=crewMk('lead'); crewOf().lead=ld; ld.hype=18; ld.star=18; playersOf(U).slice(0,3).forEach(q=>{ q.e1=true; });
+  for(let i=0;i<40&&!(G.evs||[]).some(e=>!e.done&&e.k==='song');i++)crewSongAsk(); const e=G.evs.find(x=>!x.done&&x.k==='song'); ok(e,'준비: 응원가 제안');
+  const p=G.players[e.data.pid], m0=p.mor??60, f0=G.spend.fan||0, s0=F.songs||0, of=opsFunds;
+  try{ opsFunds=()=>0; const r=evPick(e.id,0);
+    ok(/운영비가 부족/.test(r)&&!e.done,'예산 부족인데 결정됨: '+r); ok(!(p.songs&&p.songs[U])&&(p.mor??60)===m0&&(G.spend.fan||0)===f0&&(F.songs||0)===s0,'예산 부족인데 응원가·기분·비용이 바뀜');
+    const r2=EVH.song.pick(e,0); ok(/운영비가 부족/.test(r2)&&!(p.songs&&p.songs[U])&&(p.mor??60)===m0&&(G.spend.fan||0)===f0,'승인 처리 안에서 예산을 다시 확인하지 않음');
+    ok(/운영비가 부족/.test(evOptWhy(e,0))&&evOptWhy(e,1)==='','버튼 판정이 다름'); e.pick=null;
+  }finally{ opsFunds=of; }
+  ok(evOptWhy(e,0)===''&&/만들었습니다/.test(evPick(e.id,0))&&p.songs[U]&&(G.spend.fan||0)>f0,'예산이 있으면 만들어야 함');
+});
+T('[12-18 팬 마케팅 QC] 운영비가 부족하면 응원단장 교체가 아무것도 바꾸지 않는다',()=>{
+  const F=fq1218(); ok(b3Of(G.user),'준비: 운영비 예산'); const c1=crewMkt().find(x=>x.job==='lead'); ok(/영입했습니다/.test(crewHire(c1.id,3)),'준비: 전임 영입');
+  const c2=crewMkt().find(x=>x.job==='lead'&&x.id!==c1.id), f0=G.spend.fan||0, acc=F.cpAcc||0, n=G.crewMkt.L.length, of=opsFunds;
+  try{ opsFunds=()=>0; const r=crewHire(c2.id,2);
+    ok(/운영비가 부족/.test(r)&&!/영입했습니다/.test(r),'예산 부족인데 영입됨: '+r);
+    ok(crewOf().lead&&crewOf().lead.id===c1.id&&(G.spend.fan||0)===f0&&(F.cpAcc||0)===acc&&G.crewMkt.L.length===n&&G.crewMkt.L.some(x=>x.id===c2.id),'예산 부족인데 전임 해지·정산금·후보 상태가 바뀜');
+    ok(/운영비가 부족/.test(crewHireWhy(c2)),'버튼 판정이 다름');
+    const need=crewSettle(crewOf().lead)+c2.sal; opsFunds=()=>need-1; ok(crewHireWhy(c2)!=='','정산금+첫 달 월급보다 적은 예산에서 통과'); opsFunds=()=>need; ok(crewHireWhy(c2)==='','정산금+첫 달 월급만큼 있으면 통과해야 함');
+  }finally{ opsFunds=of; }
+});
+T('[12-18 팬 마케팅 QC] 정산 전에 유튜브를 꺼도 지난달 구독자 증가가 켜 둔 쪽보다 커지지 않는다',()=>{
+  const run=off=>{ globalThis.__seed(1218); const F=fq1218(); fanMonthly(); fanSet('yt',1); if(off){ G.day=KD(6,30); fanSet('yt',0); } G.day=KD(7,1); globalThis.__seed(3000); const s0=F.sub, r0=globalThis.__rngState(); fanMonthly(); return {add:F.sub-s0,rng:r0}; };
+  const a=run(false), b=run(true); ok(a.add>0&&b.add>0,'준비: 증가 '+a.add+'/'+b.add);
+  ok(b.add<=a.add,'끈 쪽 증가가 더 큼: 켬 '+a.add+' / 끔 '+b.add); ok(Math.abs(b.add-a.add*29/30)<=1,'켜져 있던 날만큼만 반영되지 않음: '+b.add+' vs '+(a.add*29/30));
+});
+T('[12-18 팬 마케팅 QC] 치어리더 운영 안내에 부상 문구가 남지 않는다',()=>{
+  const ui=__qc1217Src('src/ui/finance/44b_cheer_squad.js'), en=__qc1217Src('src/engine/finance/56b_cheer_squad.js');
+  ok(!/부상·슬럼프|부상이 옵니다|부상을 /.test(ui),'응원단 안내에 부상 문구'); ok(/지친 단원을 계속 세우면 슬럼프가 옵니다/.test(ui),'슬럼프 안내 없음'); /* the legacy-save pill (inj>0 until the next daily tick) stays: tools/check-fan-cheer-837.cjs */ ok(!/'[^']*부상[^']*'/.test(en),'응원단 엔진 메시지에 부상 문구');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
