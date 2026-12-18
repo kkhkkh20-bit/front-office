@@ -203,7 +203,11 @@ function tabFail(e,view){ try{ console.error('화면 오류',UI.tab,e); }catch(x
   if(!tabFail._busy){ tabFail._busy=true; try{ tabUiReset(UI.tab); return view(); }catch(e2){ e=e2; }finally{ tabFail._busy=false; } }
   const nm=TITLE[UI.tab]||'이 화면'; setTimeout(()=>{ try{ toast(`${nm} 화면을 그리지 못했습니다. 다른 화면으로 갔다가 다시 열어 보세요.`); }catch(x){} throw e; },0); /* 오류는 감추지 않는다: 오류 기록·점검 도구(pageerror)에 그대로 잡히게 다시 던진다 */
   return `<section class="card tab-fail" role="alert"><h2 class="sec">${esc(nm)} 화면을 그리지 못했습니다</h2><p>진행 상황은 그대로입니다. 아래 버튼으로 다른 화면에 갔다가 다시 열어 보세요. 계속되면 아래 문구를 알려 주세요.</p><p><code>${esc(String(e&&e.message||e).slice(0,160))}${esc(tabFailWhere(e))}</code></p><div class="row"><button class="btn small primary" data-a="tab" data-v="inbox">소식함</button><button class="btn small" data-a="tab" data-v="home">홈</button></div></section>`; }
-function unempCfg(){ return foSkinCard()+patchCard()+`<section class="card"><div class="row between"><span class="small muted">버전 ${GAME_VER} · 진행 상황은 자동 저장됩니다.</span><button class="btn small" data-a="toTitle">처음 화면으로</button></div></section>`+slotsCard(false)+deviceCard()+saveAdvCard(); }
+/* cafe 12-18 (마스터쉐프): this used to ignore the cfg sub-tab and stack skin card + every patch note above the slots, so a jobless GM on 저장·기기 saw only display settings (PC frame clipped the slots).
+   Route by sub-tab like cfgView: 저장·기기 (and 업무 권한, which has no club) = the normal save page; 게임 설정 = display only (team settings need a club). */
+function unempCfgSub(){ const s=curSub('cfg'); return s==='auth'?'save':s; }
+function unempCfg(){ const s=unempCfgSub(); if(s==='traits')return subTabs('cfg')+traitBook(); if(s==='save'||s==='uld'||s==='info')return subTabs('cfg')+clubBody({save:'setsave',uld:'setuld',info:'setinfo'}[s]);
+  return subTabs('cfg')+`<div class="setx panel-flow setp ws-own"><div class="setc">${foSkinCard()}</div><div class="setc"><section class="card"><div class="row between"><span class="small muted">버전 ${GAME_VER} · 진행 상황은 자동 저장됩니다. 저장 슬롯은 저장·기기 탭에 있습니다.</span><button class="btn small" data-a="sub" data-v="cfg:save">저장·기기</button><button class="btn small" data-a="toTitle">처음 화면으로</button></div></section></div></div>`; }
 function anySave(){ try{ return contSlot()!=null; }catch(e){ return false; } }
 /* cafe 12-16 (마스터쉐프): the real-world save time came back on each slot (the 12-16 save screen dropped it); today shows the time only */
 function slotAtTxt(at){ const d=new Date(at); if(!Number.isFinite(d.getTime()))return ''; const n=new Date(), p=x=>String(x).padStart(2,'0'), hm=`${p(d.getHours())}:${p(d.getMinutes())}`; return d.toDateString()===n.toDateString()?`오늘 ${hm}`:`${d.getFullYear()!==n.getFullYear()?d.getFullYear()+'. ':''}${d.getMonth()+1}. ${d.getDate()}. ${hm}`; }
@@ -579,9 +583,25 @@ function lgEditor(t){ const P=tpal(t); const L=t.logo||{}; const cur=L.emb||(TEA
   const kit=kitClothView(kitDomestic(t.id));
   return `<div class="lg-ed"><div class="row wrapr">${badge(t.id,56)}${kitCapArt(kit,72)}<div class="small muted keep">${kit.stitch?.initial?`<b>모자 · ${kit.stitch.letters}</b> `:''}${kit.upload?'구단 배지에 등록한 이미지를 사용합니다. 상징을 고르려면 이미지를 지우세요.':'상징과 색을 바꾸면 구단 배지에 바로 반영됩니다.'}</div></div>
     <div class="lg-emb" role="group" aria-label="상징">${LOGO_EMB.map(k=>`<button class="lg-e${cur===k&&!kit.upload?' on':''}" data-a="lgEmb" data-v="${t.id}:${esc(k)}" title="${esc(k)}">${lgPrev(t,k)}<i>${esc(k)}</i></button>`).join('')}</div>
-    <div class="row wrapr lg-col"><label>주색 <input type="color" data-lg="${t.id}:c1" value="${P[0]}"></label><label>보조색 <input type="color" data-lg="${t.id}:c2" value="${P[1]}"></label><label>바탕색 <input type="color" data-lg="${t.id}:c3" value="${P[2]}"></label><label>글자 <input type="text" data-lg="${t.id}:code" value="${esc(L.code||t.code)}" maxlength="3" style="width:4.5em" aria-label="로고 글자"></label></div>
+    <div class="row wrapr lg-col"><label>주색 <input type="color" data-lg="${t.id}:c1" value="${P[0]}"></label><label>보조색 <input type="color" data-lg="${t.id}:c2" value="${P[1]}"></label><label>바탕색 <input type="color" data-lg="${t.id}:c3" value="${P[2]}"></label><label>글자 <input type="text" data-lg="${t.id}:code" value="${esc(L.code||t.code)}" maxlength="3" style="width:4.5em" aria-label="로고 글자"></label>${capTextInput(`data-lgcap="${t.id}" style="width:4.5em"`,t)}</div>${capTextHint()}
     <div class="row wrapr lg-col"><label class="btn">이미지 올리기<input type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml" data-lgimg="${t.id}" hidden></label>${kit.upload?`<button class="btn" data-a="lgImgDel" data-v="${t.id}">이미지 지우기</button>`:''}<button class="btn" data-a="lgReset" data-v="${t.id}">기본 로고로</button></div>
+    ${lgPartsRow(t)}
     ${UI.lgMsg?`<p class="small">${esc(UI.lgMsg)}</p>`:''}<p style="font-size:var(--ui-caption)">${PATCH_LOGO_HINT}</p></div>`; }
+/* cafe 12-18 (김응삼): optional wordmark (uniform chest) and symbol (cap) beside the logo above, which stays the emblem everywhere else */
+const LG_PART_TIP='선택 사항입니다. 위 로고(엠블럼)는 순위표 등 지금 쓰이는 곳에 그대로 씁니다. 워드마크(가로로 긴 구단 글자 로고)는 유니폼 가슴에, 심볼은 모자에 씁니다. 심볼은 모자 로고가 등록 로고·자동 선택일 때 쓰이고, 모자 글자를 적었다면 글자가 먼저입니다. 올리지 않으면 지금처럼 표시합니다. 로스터 사진 ZIP에서는 로고/구단명_워드마크.png, 로고/구단명_심볼.png로 넣습니다.';
+function lgPartsRow(t){
+  return `<div class="row wrapr lg-col lg-parts">${LOGO_PARTS.map(([k,l])=>{ const u=clubPartSrc(t.id,k);
+    return `<span class="lg-part">${u?`<img class="lg-part-${k}" src="${esc(u)}" alt="${esc(l)}">`:''}<label class="btn">${l} 올리기<input type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml" data-lgpart="${t.id}:${k}" hidden></label>${u?`<button class="btn" data-a="lgPartDel" data-v="${t.id}:${k}">${l} 지우기</button>`:''}</span>`; }).join('')}${hq(LG_PART_TIP,'워드마크·심볼')}</div>`; }
+function lgPartApply(tid,k,src){ tnKeep(); const r=setTeamLogoPart(tid,k,src), l=logoPartOf(k)?.[1]||'로고'; UI.lgMsg=r||(src?l+'를 바꿨습니다.':l+'를 지웠습니다.'); if(!r)save(); render(); }
+function lgPartFile(tid,k,file){
+  if(!file)return;
+  const world=G, t=G.teams[tid], l=logoPartOf(k)?.[1]||'';
+  logoCrop(file,{pair:false,title:(t?tfull(t)+' ':'')+l+' 자르기',done:src=>{ logoPartTrim(src).then(v=>{ if(G===world)lgPartApply(tid,k,v); }); }});
+}
+/* cafe 12-18: cap lettering (t.capText). Blank = automatic. Shared by 설정, 에디터 리그·구단 이름 */
+function capTextInput(attr,t){ return `<label>모자 글자 <input type="text" ${attr} value="${esc(t.capText||'')}" maxlength="2" placeholder="${esc(kitCapAutoText(t))}" autocomplete="off" spellcheck="false" aria-label="모자 글자(영문·숫자 1~2자, 비우면 자동)"></label>`; }
+function capTextHint(){ return '<p style="font-size:var(--ui-caption)">모자 글자: 영문·숫자 1~2자(예: DC)를 적으면 모자 로고 방식과 상관없이 선수 사진·중계 화면의 모자에 그 글자를 수놓습니다. 비우면 자동 글자로 돌아갑니다.</p>'; }
+function capApply(tid,v){ tnKeep(); const r=setTeamCap(tid,v); UI.lgMsg=r||(capTextClean(v)?'모자 글자를 바꿨습니다.':'모자 글자를 자동으로 되돌렸습니다.'); if(!r){ let on=false; try{ const o=JSON.parse(localStorage.getItem(TN_KEY)||'null'); on=!!(o&&o.on); }catch(e){} if(on)tnStore(true); save(); } render(); }
 function lgApply(tid,patch,msg){ tnKeep(); const r=setTeamLogo(tid,patch); UI.lgMsg=r||msg||''; if(!r){ if(patch===null||Object.hasOwn(patch||{},'img'))patchImageSet('club:'+tid,null); if(tid===G.user)setTeamVars(team(G.user)); let on=false; try{ const o=JSON.parse(localStorage.getItem(TN_KEY)||'null'); on=!!(o&&o.on); }catch(e){} if(on)tnStore(true); save(); } render(); }
 /* 이미지 올리기는 자르기·로고 손질 단계(logoCrop, 71b_photo_edit.js)를 거친다. 자르는 사이 다른 게임으로 바뀌면 버린다 */
 function lgImgFile(tid,file){
@@ -591,10 +611,12 @@ function lgImgFile(tid,file){
 }
 if(typeof document!=='undefined')document.addEventListener('change',e=>{ const el=e.target; if(!el||!el.dataset)return;
   if(el.dataset.lg){ const [tid,k]=el.dataset.lg.split(':'); lgApply(+tid,{[k]:el.value},k==='code'?'로고 글자를 바꿨습니다.':'로고 색을 바꿨습니다.'); }
-  else if(el.dataset.lgimg){ lgImgFile(+el.dataset.lgimg,el.files&&el.files[0]); try{ el.value=''; }catch(x){} } });
+  else if(el.dataset.lgcap){ capApply(+el.dataset.lgcap,el.value); }
+  else if(el.dataset.lgimg){ lgImgFile(+el.dataset.lgimg,el.files&&el.files[0]); try{ el.value=''; }catch(x){} }
+  else if(el.dataset.lgpart){ const [tid,k]=el.dataset.lgpart.split(':'); lgPartFile(+tid,k,el.files&&el.files[0]); try{ el.value=''; }catch(x){} } });
 function tnKeep(){ if(typeof document==='undefined'||!document.querySelector('input[data-tn]'))return; const L=tnRead(), D={}; for(const r of L)D[r.id]=r; cfgNames().teams=D; } /* 다시 그리기 전에 저장 전 이름 입력을 기억 */
 function tnRead(){ const L={}; document.querySelectorAll('input[data-tn]').forEach(el=>{ const id=+el.dataset.tn; (L[id]=L[id]||{id})[el.dataset.k]=el.value; }); return Object.values(L); }
-function tnStore(on){ try{ if(on===false){ const o=JSON.parse(localStorage.getItem(TN_KEY)||'null')||{}; o.on=false; localStorage.setItem(TN_KEY,JSON.stringify(o)); return; } localStorage.setItem(TN_KEY,JSON.stringify({on:true,L:G.teams.map(t=>({id:t.id,city:t.city,nick:t.nick,disp:t.disp||'',abbr:t.abbr||'',logo:t.logo||null}))})); }catch(e){} }
+function tnStore(on){ try{ if(on===false){ const o=JSON.parse(localStorage.getItem(TN_KEY)||'null')||{}; o.on=false; localStorage.setItem(TN_KEY,JSON.stringify(o)); return; } localStorage.setItem(TN_KEY,JSON.stringify({on:true,L:G.teams.map(t=>({id:t.id,city:t.city,nick:t.nick,disp:t.disp||'',abbr:t.abbr||'',logo:t.logo||null,capText:t.capText||''}))})); }catch(e){} }
 
 /* 휴대폰 창단 드래프트 표: iOS에서 끝 너머로 당기면 표가 통째로 밀려 빈칸이 드러난다(overscroll-behavior가 안 먹는 웹뷰가 있음).
    세로만 스크롤(touch-action:pan-y)하고 위·아래 끝에서 더 당기는 움직임을 막는다. 가로로 쓸면 열 묶음을 넘긴다(대각선으로 흔들리지 않게) */

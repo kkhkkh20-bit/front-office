@@ -103,11 +103,39 @@ function staffCareerSeats(){
   }
   return Object.entries(seats).filter(([seat])=>!seat.endsWith(':gm')).map(([seat,s])=>({key:s.key,tid:+seat.split(':')[0],role:s.role||plRoleL(seat)}));
 }
+/* cafe 12-18 (냐옹지마): a seat taken after season y's regular season counts from season y+1, for the user's club and AI clubs alike.
+   Last regular-season day of y: G.cal while it is y's calendar, else the day before y's first stored postseason game, else y's settlement day. RNG-free */
+function staffSeasonEnd(y){
+  if(G.cal&&(G.cal.y??G.year)===y&&Number.isFinite(G.cal.end))return G.cal.end;
+  const h=(G.history||[]).find(h=>h.y===y); if(!h)return null;
+  let first=null;
+  for(const s of Object.values(h.ps?.days||{}))for(const d of Array.isArray(s?.d)?s.d:[])if(Number.isFinite(d)&&(first==null||d<first))first=d;
+  return first!=null?first-1:Number.isFinite(h.d)?h.d:null;
+}
+/* the season a seat taken on day d (recorded in year y) first counts for */
+function staffSeasonOf(d,y){
+  if(!Number.isFinite(d))return y;
+  const c=dobj(d).y, e=staffSeasonEnd(c);
+  return e!=null&&d>e?c+1:c;
+}
+/* the person (key) holding tid's seat (role) took it after season y's regular season: the latest person-log start, else the acting manager's appointment day */
+function staffSeatLate(key,tid,role,y){
+  const st=(G.plog?.p?.[key]||[]).filter(e=>e.k==='start'&&e.tid===tid&&e.role===role).at(-1);
+  if(st)return staffSeasonOf(st.d,st.y)>y;
+  if(role==='감독대행'&&String(key).startsWith('mgr:interim:')){ const d=+String(key).split(':').pop(); return Number.isFinite(d)&&staffSeasonOf(d,y)>y; }
+  return false;
+}
 function staffCareerSave(y){
   if(WORLD_BUILD)return;
   const years=G.staffCareer=G.staffCareer||{};
   if(years[y])return;
-  years[y]=staffCareerSeats();
+  years[y]=staffCareerSeats().filter(x=>!staffSeatLate(x.key,x.tid,x.role,y));
+}
+/* old saves: season snapshots kept seats taken after that regular season (hired between the last regular-season game and settlement). Idempotent, RNG-free */
+function staffCareerLateFix(){
+  const Y=G&&G.staffCareer; if(!Y||typeof Y!=='object')return 0; let n=0;
+  for(const [y,L] of Object.entries(Y)){ if(!Array.isArray(L))continue; const K=L.filter(x=>!(x&&staffSeatLate(x.key,x.tid,x.role,+y))); if(K.length!==L.length){ n+=L.length-K.length; Y[y]=K; } }
+  return n;
 }
 function staffCareerRows(s,kind){
   const key=kind==='mgr'?plKeyMgr(s):plKeyCoach(s), rows=new Map();
@@ -117,23 +145,24 @@ function staffCareerRows(s,kind){
   };
   for(const [y,seats] of Object.entries(G.staffCareer||{}))
     for(const x of seats)if(x.key===key)add(+y,x.tid,x.role);
-  for(const x of staffCareerSeats())if(x.key===key)add(G.year,x.tid,x.role);
+  const held=new Set();
+  for(const x of staffCareerSeats())if(x.key===key){ held.add(x.tid+':'+x.role); if(!staffSeatLate(key,x.tid,x.role,G.year))add(G.year,x.tid,x.role); }
   const active=new Map();
   for(const e of G.plog?.p?.[key]||[]){
     if(e.k!=='start'&&e.k!=='end')continue;
     const k=e.tid+':'+e.role;
     if(e.k==='start'){active.set(k,e);continue;}
     const start=active.get(k);
-    for(let y=start?.y??e.y;y<=e.y;y++)add(y,e.tid,e.role);
+    for(let y=start?staffSeasonOf(start.d,start.y):e.y;y<=e.y;y++)add(y,e.tid,e.role);
     active.delete(k);
   }
   for(const e of active.values()){
-    const held=rows.has(G.year+':'+e.tid+':'+e.role);
-    for(let y=e.y;y<=(held?G.year:e.y);y++)add(y,e.tid,e.role);
+    const y0=staffSeasonOf(e.d,e.y);
+    for(let y=y0;y<=Math.min(G.year,held.has(e.tid+':'+e.role)?G.year:y0);y++)add(y,e.tid,e.role);
   }
   if(kind==='mgr')for(const e of G.relMgrTen||[]){
     if(e.k!==relKeyOf(s,'mgr'))continue;
-    for(let y=dobj(e.a).y;y<=(e.b==null?G.year:dobj(e.b).y);y++)add(y,e.t,'감독');
+    for(let y=staffSeasonOf(e.a,dobj(e.a).y);y<=(e.b==null?G.year:dobj(e.b).y);y++)add(y,e.t,'감독');
   }
   return [...rows.values()].sort((a,b)=>b.y-a.y||a.tid-b.tid||a.role.localeCompare(b.role)).map(r=>{
     const h=(G.history||[]).find(h=>h.y===r.y);

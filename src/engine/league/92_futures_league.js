@@ -2,7 +2,7 @@
    - 1군과 같은 경기 엔진(simGame)을 2군 라인업으로 돌린다. 박스스코어·투구 수·승패·세이브·홀드가 1군과 같은 방식으로 나온다.
    - 북부리그(수도권 구단)·남부리그(그 밖의 구단 + 상무). 상무(국군체육부대)는 복무 중인 선수로 팀을 꾸리고 늘 원정으로 편성한다(구장 없음).
    - 경기일: 1군 경기가 있는 날 가운데 화·수·목·토·일(금요일은 쉰다). 전체 리그 한 바퀴와 같은 리그 한 바퀴를 번갈아 돌려 같은 리그끼리 더 자주 만난다.
-   - 기록은 선수의 퓨처스 기록(lineFor ... '퓨처스')에 쌓인다. 상무 선수 기록은 원소속 구단 퓨처스 기록에 합친다(기존 방식 그대로).
+   - 기록은 선수의 퓨처스 기록(lineFor ... '퓨처스')에 쌓인다. 상무 선수 기록은 원소속 구단 번호에 상무 줄(milT, h.sv는 세이브)로 따로 쌓는다(카페 12-18, 세계 생성 중에는 예전처럼 합친다).
    - 2군 감독의 주간 라인업·선발 순번은 futuresWeek(07_daily)가 그대로 짜고, 시즌 중에는 가짜 주간 성적 대신 이 경기들이 기록을 만든다.
    - 저장 크기: 순위·점수는 모두 남기고, 박스스코어는 우리 구단 경기 최근 40경기만 남긴다 */
 const FL_SM='sm';
@@ -17,6 +17,7 @@ function flMigrate(){ const F=G?.fl; if(!F||F.y!==G.year)return 0; let n=0; cons
   const days=new Map(); for(const g of F.games||[]){ if(!Number.isFinite(g.d))continue; if(!days.has(g.d))days.set(g.d,[]); days.get(g.d).push(g); }
   for(const [d,L] of days)if(!F.byDay[d]){ const r=L.map(g=>g.r).find(Number.isFinite), P=L.map(g=>[g.h,g.a]), done={}; for(const [h,a]of P)done[h+':'+a]='played'; F.byDay[d]={r:r??null,P,done}; F.playedDays[d]=1;n++; } return n; }
 function flInit(){ const y=G.year; if(G.fl&&G.fl.y===y){flMigrate();return G.fl;}
+  if(G.fl&&G.fl.y<y)try{ flHistSave(G.fl.y); }catch(e){} /* owner 12-18: keep last season's summary before it is replaced (92b; no-op once saved at settlement) */
   const ids=G.teams.map(t=>t.id); const N=ids.filter(id=>FL_NORTH_REG.has(team(id).region)), S=ids.filter(id=>!FL_NORTH_REG.has(team(id).region)).concat([FL_SM]);
   const rec={}; for(const t of flTeams())rec[t]={w:0,l:0,d:0,rs:0,ra:0};
   G.fl={y,div:{N,S},rec,games:[],rot:{},round:flRoundBefore(G.day),balanceFrom:0,byDay:{},playedDays:{}}; try{ flSeedSM(); }catch(e){ console.error(e); } return G.fl; }
@@ -103,12 +104,12 @@ function applyFarm(d,g){ const y=G.year;
   for(const k of ['h','a']){ const s=g.S[k];
     for(const [id,x] of s.box){ const p=twAs(s,G.players[id]); if(!p||p.flTemp)continue; /* 이도류 지명타자는 타자 쪽(p.tw)으로 기록 */ const t=p.team; if(t==null)continue; if(!(WORLD_BUILD>0)){ const dd=p.downDay??-1, f=p.fdn; if(!f||f.y!==y||f.d!==dd||f.t!==t)p.fdn={y,d:dd,t,g:0}; p.fdn.g++; } /* futures games in the current farm stint (since the latest 1군 removal) for the 3군 share (03c sq3FutShare, season review 12-02). Not in world build */ const mil=milServing(p)&&milPeriod(p).unit==='상무'; if(mil){ const from=milPeriod(p).from; if(!p.flSmUse||p.flSmUse.y!==y||p.flSmUse.from!==from)p.flSmUse={y,from,g:0}; p.flSmUse.g++; }
       if(p.isP){ const sp=id===s.sp.id; const o={g:1,gs:sp?1:0,outs:x.outs,h:x.h,hr:x.hr,bb:x.bb,hbp:x.hbp||0,so:x.so,er:x.er,r:x.r||0,w:g.dec.w===id?1:0,l:g.dec.l===id?1:0,sv:g.dec.sv===id?1:0,hld:(g.dec.hld||[]).includes(id)?1:0,bf:x.bf||0};
-        addTo(lineFor(p,y,t,'퓨처스'),o); injRecover(p,x.outs); const cd=pitchApp(p,d,x.pc||0,sp); p.fat=clamp((p.fat||0)+pitFatGain(p,x.pc||0,sp),0,100);
+        addTo(lineFor(p,y,t,'퓨처스',futSv(p)),o); injRecover(p,x.outs); const cd=pitchApp(p,d,x.pc||0,sp); p.fat=clamp((p.fat||0)+pitFatGain(p,x.pc||0,sp),0,100);
         if(!(p.injOut>0)&&injHit(p,d,p.inj*(sp?.075*(x.pc||0)/95:.026*(x.pc||0)/17)*injMult(p)*loadMult(p,cd,d)/LOAD_NORM,'fut'+g.S.h.tid+':'+g.S.a.tid,sp?'fsp':'frp'))injure(p,d,{sp,pc:x.pc||0,farm:1,tag:'fut'+g.S.h.tid+':'+g.S.a.tid,st:sp?'fsp':'frp'}); }
-      else { const h=lineFor(p,y,t,'퓨처스'); addTo(h,Object.assign({g:1},x)); const pos=s.posOf[id]||null; if(p.twV)h.pos='DH'; /* the pitcher's fielding use (fuse) stays his own */ else { futUse(p,pos,1,{mil,days:[d]}); { const u=p.fuse; const top=Object.entries(u.pos).sort((a,b)=>b[1]-a[1])[0]; h.pos=top?top[0]:(pos||p.pos); } }
+      else { const h=lineFor(p,y,t,'퓨처스',futSv(p)); addTo(h,Object.assign({g:1},x)); const pos=s.posOf[id]||null; if(p.twV)h.pos='DH'; /* the pitcher's fielding use (fuse) stays his own */ else { futUse(p,pos,1,{mil,days:[d]}); { const u=p.fuse; const top=Object.entries(u.pos).sort((a,b)=>b[1]-a[1])[0]; h.pos=top?top[0]:(pos||p.pos); } }
         const inLn=flFarmBatterUse(p,s,id,pos,d,x);
         if(p.injFx)injRecover(p,x.pa??((x.ab||0)+(x.bb||0))); if(injHit(p,d,p.inj*.026*injMult(p)*(inLn?1:.3),'fut'+g.S.h.tid+':'+g.S.a.tid,inLn?'fstart':'fsub'))injure(p,d,{farm:1,hbp:x.hbp||0,tag:'fut'+g.S.h.tid+':'+g.S.a.tid,st:inLn?'fstart':'fsub'}); else if(injNewOn()&&injContact(p,d,x,{tag:'fut'+g.S.h.tid+':'+g.S.a.tid,start:inLn})){}; } } }
-  bxFlush(g,y,'퓨처스',(p0,s)=>{ const p=twAs(s,p0); return p.flTemp||p.team==null?null:lineFor(p,y,p.team,'퓨처스'); }); } /* batted-ball aggregates (46d) */
+  bxFlush(g,y,'퓨처스',(p0,s)=>{ const p=twAs(s,p0); return p.flTemp||p.team==null?null:lineFor(p,y,p.team,'퓨처스',futSv(p)); }); } /* batted-ball aggregates (46d) */
 function flRecord(F,d,h,a,g,round=F.round-1){ const hs=g.score.h, as=g.score.a; const R0=F.rec; const add=(t,w,l,tt,rs,ra)=>{ const r=R0[t]||(R0[t]={w:0,l:0,d:0,rs:0,ra:0}); r.w+=w; r.l+=l; r.d+=tt; r.rs+=rs; r.ra+=ra; };
   if(hs>as){ add(h,1,0,0,hs,as); add(a,0,1,0,as,hs); } else if(as>hs){ add(a,1,0,0,as,hs); add(h,0,1,0,hs,as); } else { add(h,0,0,1,hs,as); add(a,0,0,1,as,hs); }
   const nm=id=>(G.players[id]||{}).name||''; const x={d,h,a,r:round,hs,as,inn:g.inn,w:g.dec.w??null,l:g.dec.l??null,sv:g.dec.sv??null,hr:[]};

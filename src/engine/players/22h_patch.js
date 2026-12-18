@@ -170,6 +170,13 @@ function patchImageSet(key,image,small){
 function patchImage(key,g=G){
   return g?.patchImages?.[g.patchImageOwners?.[key]]||'';
 }
+/* Logo parts (cafe 12-18, LOGO_PARTS): the optional wordmark / symbol image of a club, '' when none. Set or clear (src null) like a zip logo. */
+function teamLogoPart(tid,part,g=G){ const k=logoPartKey(part,tid); return k?patchImage(k,g):''; }
+function setTeamLogoPart(tid,part,src){
+  if(!G?.teams?.[tid])return '구단이 없습니다.';
+  const k=logoPartKey(part,tid); if(!k)return '로고 종류를 확인해 주세요.';
+  return patchImageSet(k,src||null);
+}
 function patchClubEdit(id,v){
   const t=G.teams[id];
   if(!t)return '구단을 찾을 수 없습니다.';
@@ -190,6 +197,8 @@ function patchClubEdit(id,v){
   }
   if(Object.hasOwn(colors,'code')&&colors.code&&!/^[A-Z0-9]{1,3}$/i.test(colors.code))return '로고 글자를 확인해 주세요.';
   if(Object.hasOwn(colors,'emb')&&colors.emb&&!LOGO_EMB.includes(colors.emb))return '로고 상징을 확인해 주세요.';
+  let cap=null; /* cafe 12-18: cap lettering, blank = automatic */
+  if(Object.hasOwn(v,'capText')){ const c=capTextClean(v.capText); if(c==null)return CAP_TEXT_ERR; if(c!==(t.capText||''))cap=c; }
   const stadium=v.stad==null?null:String(v.stad).replace(/[\u0000-\u001f<>]/g,'').replace(/\s+/g,' ').trim();
   if(stadium!==null&&(!stadium||[...stadium].length>16))return '구장 이름은 1~16자까지 쓸 수 있습니다.';
   if(Object.keys(names).length){
@@ -198,9 +207,10 @@ function patchClubEdit(id,v){
   }
   if(Object.keys(colors).length)setTeamLogo(id,colors);
   if(Object.keys(identity).length)t.patchIdentity={...t.patchIdentity,...identity};
+  if(cap!=null)setTeamCap(id,cap);
   const stadiumChanged=stadium!==null&&stadium!==stadName(id);
   if(stadiumChanged)stadRenameSet(id,stadium);
-  if(Object.keys(names).length||Object.keys(colors).length||Object.keys(identity).length||stadiumChanged)
+  if(Object.keys(names).length||Object.keys(colors).length||Object.keys(identity).length||cap!=null||stadiumChanged)
     edrCommit('cosm',tfull(t)+' 구단 정보 편집',false);
   return '';
 }
@@ -230,6 +240,7 @@ function patchPayload(title,author,gameVersion){
     if(t.stad?.name)club.stad=t.stad.name;
     Object.assign(club,t.patchIdentity);
     for(const k of ['c1','c2','c3','emb','code'])if(t.logo?.[k]!=null)club[k]=t.logo[k];
+    if(t.capText)club.capText=t.capText;
     const short=tnick(t).replace(/[^\p{L}\p{N}_-]/gu,'_');
     attach(club,patchImage('club:'+t.id)||t.logo?.img,'logos/'+(short&&short!=='league'?short:'club-'+t.id));
     if(Object.keys(club).length>1)identity.clubs.push(club);
@@ -266,6 +277,13 @@ function patchPayload(title,author,gameVersion){
     attach(row,patchImage('park:'+t.id),'photos/park-'+t.id);
     if(row.image)bookParks.push(row);
   }
+  // Wordmarks and symbols (cafe 12-18) are workbook-only like the ballpark photos: 구단 sheet 워드마크·심볼 cells.
+  const bookLogos=[];
+  for(const t of G.teams)for(const x of LOGO_PARTS){
+    const row={id:t.id,part:x[0]};
+    attach(row,patchImage(x[2]+t.id),'logos/'+x[3]+t.id);
+    if(row.image)bookLogos.push(row);
+  }
   const bookFaces=[];
   const activeStaff=new Set(staff.map(row=>row.key.id));
   const addFace=id=>{
@@ -286,7 +304,7 @@ function patchPayload(title,author,gameVersion){
     attach(row,patchImage('p:'+a.id),'photos/p'+a.id);
     if(row.image)abroad.push(row);
   }
-  return {...(abroad.length?{abroad}:{}),...(bookFaces.length?{bookFaces}:{}),...(bookParks.length?{bookParks}:{}),manifest:{version:PATCH_VERSION,title:String(title||'프런트야구 패치').trim().slice(0,80),author:String(author||'').trim().slice(0,80),
+  return {...(abroad.length?{abroad}:{}),...(bookFaces.length?{bookFaces}:{}),...(bookParks.length?{bookParks}:{}),...(bookLogos.length?{bookLogos}:{}),manifest:{version:PATCH_VERSION,title:String(title||'프런트야구 패치').trim().slice(0,80),author:String(author||'').trim().slice(0,80),
     created:new Date().toISOString(),gameVersion:String(gameVersion),contents:[]},identity,players,staff,images};
 }
 function patchValidate(p){

@@ -70,6 +70,8 @@ function kpaRepsCheck(S,force){ for(const t of G.teams){ const id=S.reps[t.id], 
 function kpaMkSG(S,why){ const nm=withRng(rngHash('kpaSG',G.year,G.day,why||''),()=>genName()); S.sg={name:nm,age:44+Math.floor(kpaU('sgAge',G.day,nm)*16),car:KPA_SG_CAR[Math.floor(kpaU('sgCar',G.day,nm)*KPA_SG_CAR.length)%KPA_SG_CAR.length],since:G.year}; return S.sg; }
 const kpaStOf=pid=>{ const u=kpaU('st',pid); return u<.34?'hard':u<.67?'talk':'welfare'; };
 function kpaPresP(){ const S=G.kpa, P=S&&S.pres; return P&&P.pid!=null?G.players[P.pid]:null; }
+/* QC 12-18: the sitting president's club today (P.tid stays the club at election time, kept for the records); null = unsigned */
+function kpaPresTid(P){ const p=P&&P.pid!=null?G.players[P.pid]:null; return p?p.team??null:P?P.tid??null:null; }
 /* --- state --- */
 function kpaInit(){ if(kpaOn()){ kpaMigrate(); return G.kpa; }
   const S=G.kpa={v:1,reps:{},rel:{},mood:{},minAdd:{},fails:{},sp:{},cd:{},seen:{},log:[],deals:[],els:[],agenda:[],fund:{bal:3000,hist:[]},el:null,pres:null,sg:null,faCut:null,capPush:null,y0:G.year,d0:G.day};
@@ -104,7 +106,7 @@ function kpaElCall(by){ const S=kpaInit(); if(S.el)return S.el; const P=S.pres, 
   for(const c of pick){ if(C.length>=n)break; C.push(c); } if(C.length<2&&pool.length>=2)for(const c of pool){ if(C.length>=2)break; if(!C.some(x=>x.pid===c.pid))C.push(c); }
   if(!C.length)return null; for(const c of C)c.st=kpaStOf(c.pid);
   S.el={y:G.year,by,day:by==='reg'?KD(12,1):G.day+14,c:C,member:true};
-  const why=by==='reg'?`${P?`${P.name} ${KPA.head}의 임기가 올해로 끝납니다. `:''}12월 1일 정기총회에서 국내 현역 선수가 투표합니다.`:`${by==='scandal'?'회장 사퇴로':'회장 은퇴로'} 보궐선거를 엽니다. ${dmd(S.el.day)} 국내 현역 선수 투표로 남은 임기(${P?P.until:G.year+2}년 12월까지)를 맡을 회장을 뽑습니다.`;
+  const why=by==='reg'?`${P&&P.pid!=null?`${P.name} ${KPA.head}의 임기가 올해로 끝납니다. `:P?`${KPA.head} 자리가 비어 있습니다. `:''}12월 1일 정기총회에서 국내 현역 선수가 투표합니다.`:`${by==='scandal'?'회장 사퇴로':'회장 은퇴로'} 보궐선거를 엽니다. ${dmd(S.el.day)} 국내 현역 선수 투표로 남은 임기(${P?P.until:G.year+2}년 12월까지)를 맡을 회장을 뽑습니다.`;
   news('리그',`${KPA.s} ${by==='reg'?'차기 회장':'보궐선거'} 후보 ${C.length}명 확정`,`${why}\n${C.map(c=>`${c.name}(${tshort(c.tid)}, ${c.age}세, ${KPA_ST[c.st].l}${c.inc?', 현직':''})`).join(', ')}.`,0,{});
   return S.el; }
 function kpaVotePref(rep,c,clubs,member){
@@ -114,10 +116,14 @@ function kpaVotePref(rep,c,clubs,member){
   const noise=member?withRng(rngHash('kpa-member-ballot',G.year,rep,c.pid),()=>R()):kpaU('vote',G.year,rep,c.pid);
   return x+(noise-.5)*1.2; }
 function kpaElect(){ const S=kpaInit(), E=S.el; if(!E)return null; kpaRepsCheck(S,false);
-  const C=E.c.filter(c=>kpaElig(G.players[c.pid]));
+  /* QC 12-18: candidates must still be active members on voting day, like the voters (an unsigned, retired, development-list or serving player withdraws) */
+  const C=E.c.filter(c=>kpaActive(G.players[c.pid])), out=E.c.filter(c=>!C.includes(c));
+  const outTxt=out.length?`${out.map(c=>`${c.name}(${kpaOutWhy(G.players[c.pid])})`).join(', ')} 후보는 투표일에 현역 자격을 잃어 사퇴했습니다.`:'';
+  if(out.length){ news('리그',`${KPA.s} ${E.by==='reg'?'회장 선거':'보궐선거'} 후보 ${out.map(c=>c.name).join('·')} 사퇴`,outTxt,0,{}); kpaLog('el',`${out.map(c=>c.name).join('·')} ${KPA.head} 후보 사퇴(현역 자격 상실)`,null); }
   const reps=G.teams.map(t=>S.reps[t.id]).filter(id=>id!=null);
   const voters=E.member?Object.values(G.players).filter(kpaActive).map(p=>p.id):reps;
-  if(!C.length||!voters.length){ S.el=null; if(S.pres&&!S.pres.acting&&S.pres.until<=G.year)S.pres.until=G.year+1; return null; }
+  if(!C.length||!voters.length){ if(out.length){ const rec={y:G.year,d:G.day,by:E.by,c:E.c.map(c=>({pid:c.pid,name:c.name,tid:c.tid,st:c.st,inc:!!c.inc,...(out.includes(c)?{out:true}:{})})),rounds:[],win:null,n:voters.length,...(E.member?{member:true}:{})}; S.els.unshift(rec); if(S.els.length>10)S.els.length=10; }
+    S.el=null; if(S.pres&&!S.pres.acting&&S.pres.until<=G.year)S.pres.until=G.year+1; return null; }
   const voterLabel=E.member?'국내 현역 선수':'선수 대표', half=Math.floor(voters.length/2)+1;
   const clubs=new Map([...new Set([...voters,...C.map(c=>c.pid)])].map(id=>[id,new Set(
     (G.players[id]?.hist||[]).filter(h=>h.t!=null&&h.src!=='import'&&!h.y2&&h.lvl==='1군').map(h=>h.t))]));
@@ -141,13 +147,18 @@ function kpaElect(){ const S=kpaInit(), E=S.el; if(!E)return null; kpaRepsCheck(
   }
   S.pres={pid:lead.pid,name:lead.name,tid:G.players[lead.pid].team??lead.tid,st:lead.st,since:G.year,until:Math.max(until,G.year),terms:same?(P.terms||1)+1:1};
   if(!same&&(E.by!=='reg'||kpaU('sgKeep',G.year,lead.pid)>=.4))kpaMkSG(S,'el'+lead.pid);
-  const rec={y:G.year,d:G.day,by:E.by,c:E.c.map(c=>({pid:c.pid,name:c.name,tid:c.tid,st:c.st,inc:!!c.inc})),rounds,win:lead.pid,votes:Object.fromEntries(reps.filter(id=>fin.v[id]!=null).map(id=>[id,fin.v[id]])),n:voters.length,...(E.member?{member:true}:{})}; S.els.unshift(rec); if(S.els.length>10)S.els.length=10; S.el=null;
-  const r1=E.c.map(c=>`${c.name} ${rounds[0].cn[c.pid]??0}표`).join(', ');
-  news('리그',`${KPA.s} ${regular?'새 회장':'보궐선거'}: ${lead.name}(${tshort(S.pres.tid)}) ${same?'연임':'당선'}`,`${voterLabel} ${voters.length}명이 투표했습니다. 1차 ${r1}.${rounds.length>1?` 과반이 없어 결선을 치렀고 ${lead.name} ${fin.cn[lead.pid]}표.`:''} 임기는 ${S.pres.until}년 12월까지이고, ${KPA_ST[lead.st].l}로 분류됩니다. 사무총장은 ${S.sg.name}(${S.sg.car}).`,0,{tid:S.pres.tid,ref:lead.pid});
+  const rec={y:G.year,d:G.day,by:E.by,c:E.c.map(c=>({pid:c.pid,name:c.name,tid:c.tid,st:c.st,inc:!!c.inc,...(out.includes(c)?{out:true}:{})})),rounds,win:lead.pid,votes:Object.fromEntries(reps.filter(id=>fin.v[id]!=null).map(id=>[id,fin.v[id]])),n:voters.length,...(E.member?{member:true}:{})}; S.els.unshift(rec); if(S.els.length>10)S.els.length=10; S.el=null;
+  const r1=C.map(c=>`${c.name} ${rounds[0].cn[c.pid]??0}표`).join(', ');
+  news('리그',`${KPA.s} ${regular?'새 회장':'보궐선거'}: ${lead.name}(${tshort(S.pres.tid)}) ${same?'연임':'당선'}`,`${voterLabel} ${voters.length}명이 투표했습니다. 1차 ${r1}.${rounds.length>1?` 과반이 없어 결선을 치렀고 ${lead.name} ${fin.cn[lead.pid]}표.`:''} 임기는 ${S.pres.until}년 12월까지이고, ${KPA_ST[lead.st].l}로 분류됩니다.${outTxt?` ${outTxt}`:''} 사무총장은 ${S.sg.name}(${S.sg.car}).`,0,{tid:S.pres.tid,ref:lead.pid});
   if(!G.unemp){ const myRep=S.reps[G.user], mv=myRep!=null?fin.v[myRep]:null, mc=mv!=null?E.c.find(c=>c.pid===mv):null;
-    mail(KPA.name,`${KPA.s} ${KPA.head} ${regular?'선거':'보궐선거'} 결과`,`${lead.name}(${tshort(S.pres.tid)})이(가) ${KPA.head}에 ${same?'연임':'당선'}됐습니다(${KPA_ST[lead.st].l}). ${KPA_ST[lead.st].d}\n1차 투표: ${r1}.\n${mc?`우리 구단 선수 대표 ${G.players[myRep].name}은(는) ${mc.name}에게 표를 던졌습니다.`:''}${S.pres.tid===G.user?'\n우리 구단 선수가 회장이 되어 협회와 대화 창구가 넓어집니다.':''}`,{kind:'리그'}); }
+    mail(KPA.name,`${KPA.s} ${KPA.head} ${regular?'선거':'보궐선거'} 결과`,`${lead.name}(${tshort(S.pres.tid)})이(가) ${KPA.head}에 ${same?'연임':'당선'}됐습니다(${KPA_ST[lead.st].l}). ${KPA_ST[lead.st].d}\n1차 투표: ${r1}.${outTxt?` ${outTxt}`:''}\n${mc?`우리 구단 선수 대표 ${G.players[myRep].name}은(는) ${mc.name}에게 표를 던졌습니다.`:''}${S.pres.tid===G.user?'\n우리 구단 선수가 회장이 되어 협회와 대화 창구가 넓어집니다.':''}`,{kind:'리그'}); }
   if(S.pres.tid!=null&&team(S.pres.tid))kpaRelAdd(S.pres.tid,2);
   kpaAgendaSet(S); kpaLog('el',`${lead.name} ${KPA.head} ${same?'연임':'당선'}`,S.pres.tid); return rec; }
+/* QC 12-18: regular call. A vacant post (no president, or an acting chair with nobody) re-reads the pool; no eligible player -> stays vacant, announced */
+function kpaRegCall(S){ const vac=!S.pres||S.pres.pid==null; const E=kpaElCall('reg'); if(E||!vac)return E;
+  news('리그',`${KPA.s} ${KPA.head} 공석 유지`,`${KPA.head} 후보 자격(국내 현역 30세 이상, 서비스 8년 이상)을 갖춘 선수가 없어 올해 정기 선거를 열지 못했습니다. 자리는 비워 두고 내년 11월 20일 다시 후보를 찾습니다.`,0,{});
+  kpaLog('el',`${KPA.head} 후보 자격자 없음 · 공석 유지`,null); return null; }
+function kpaOutWhy(p){ return !p||p.retY!=null?'은퇴':p.team==null?'무소속':p.ys?'육성선수':(typeof milServing==='function'&&milServing(p))?'군 복무':'자격 상실'; }
 /* vacancy: retirement, leaving the league, or a scandal -> acting rep and by-election */
 function kpaVacate(why){ const S=kpaInit(), P=S.pres; if(!P||P.acting||S.el)return; const old=P.name, otid=P.tid;
   const reps=G.teams.map(t=>S.reps[t.id]).filter(id=>id!=null&&id!==P.pid).map(id=>G.players[id]).filter(Boolean).sort((a,b)=>kpaStature(b)-kpaStature(a)||a.id-b.id); const a=reps[0];
@@ -186,7 +197,7 @@ function kpaAqTalk(S,kpaAsk){ const lv=kpaAqLvAt(S,9999), pK=kpaAsk?kpaNegP(S,'a
   else { ok=null; S.aqHold=(S.aqHold||0)+1; }
   if(nl!==lv){ (S.aqLv??={})[sy]=nl; t=`아시아 쿼터 ${nl<lv?'축소':'확대'}${nl<lv?' 합의':`(${kpaAsk?'선수협 반대에도 ':''}구단 측 요구 반영)`}: ${sy}시즌부터 ${kpaAqTxt(nl,sy)}(지금 ${kpaAqTxt(kpaAqLvAt(S,kpaAqSeason()))}).`; }
   else t=`아시아 쿼터: ${kpaAsk?'선수협의 축소 요구와 구단 측의 확대 요구가 맞서':'구단 측이 확대를 요구했지만 선수협이 반대해'} 현행(${kpaAqTxt(lv)})대로 동결했습니다.`; /* lv: the newest agreed level, incl. one not yet in force */
-  return {k:'aq',ok,t,p:Math.round(pK*100),pc:Math.round(pC*100),lv:nl,club:!kpaAsk}; }
+  return {k:'aq',ok,t,p:Math.round(pK*100),pc:Math.round(pC*100),lv:nl,club:!kpaAsk,...(nl!==lv?{chg:`아시아 쿼터 ${nl<lv?'축소':'확대'}(${sy}시즌부터 ${kpaAqTxt(nl)})`}:{})}; } /* chg (QC 12-18): the league rule changed, agreed or not */
 
 function kpaTalks(){ const S=kpaInit(); if(S.cd.talks===G.year)return; S.cd.talks=G.year; if(!S.agenda.length)kpaAgendaSet(S);
   const out=[]; for(const a of S.agenda){ const k=a.k; if(k==='cap'){ out.push({k,ok:null,t:'경쟁균형세 상한: 실행위원회 결과를 지켜보기로 했습니다.'}); continue; }
@@ -204,7 +215,8 @@ function kpaTalks(){ const S=kpaInit(); if(S.cd.talks===G.year)return; S.cd.talk
   if(!S.agenda.some(a=>a.k==='aq')&&kpaAqClubP(S)>0&&kpaU('aqRaise',G.year)<KPA_AQ_CLUB)out.push(kpaAqTalk(S,false)); /* 12-16: the clubs raise the Asia quota themselves */
   S.deals.unshift({y:G.year,r:out,pres:S.pres&&S.pres.name}); if(S.deals.length>30)S.deals.length=30;
   const won=out.filter(x=>x.ok), lost=out.filter(x=>x.ok===false);
-  const title=`${KPA.s}·리그 협회 간담회${won.length?`: ${won.map(x=>KPA_AG[x.k].l).join(', ')} 합의`:': 합의 없이 끝나'}`;
+  /* QC 12-18: the headline separates "no KPA agreement" from a league rule that changed anyway (the clubs' Asia-quota push) */
+  const forced=out.filter(x=>x.chg&&!x.ok), title=`${KPA.s}·리그 협회 간담회: ${won.length?`${won.map(x=>KPA_AG[x.k].l).join(', ')} 합의`:`${KPA.s} 합의 없음`}${forced.length?` · 리그 규정 변경: ${forced.map(x=>x.chg).join(', ')}`:won.length?'':', 규정 변경 없음'}`;
   news('리그',title,out.map(x=>x.t).join('\n'),0,{});
   if(!G.unemp)mail(KPA.name,`${KPA.s}·협회 간담회 결과`,`${S.pres?`${S.pres.name} ${KPA.head}${S.pres.acting?'(직무대행)':''}이(가) 협회와 만났습니다.`:''}\n${out.map(x=>'· '+x.t).join('\n')}${lost.length?'\n합의하지 못한 안건은 다음 겨울 다시 오릅니다(거듭될수록 협회 부담이 커집니다).':''}`,{kind:'리그'});
   kpaLog('talks',title,null); kpaAgendaSet(S); return out; }
@@ -306,7 +318,7 @@ function kpaDaily(day){ if(WORLD_BUILD>0||typeof G==='undefined'||!G||!G.teams||
     if(day===KD(2,1))try{ kpaSpring(); }catch(e){}
     if(day===KD(7,1)||day===KD(11,25))try{ kpaClubMeetings(day,day===KD(7,1)?'summer':'winter'); }catch(e){}
     if(day===KD(11,15))try{ kpaAgentExam(); }catch(e){}
-    if(day===KD(11,20)&&S.pres&&S.pres.until<=G.year&&!S.el)try{ kpaElCall('reg'); }catch(e){}
+    if(day===KD(11,20)&&!S.el&&(!S.pres||S.pres.pid==null||S.pres.until<=G.year))try{ kpaRegCall(S); }catch(e){} /* QC 12-18: a vacant post looks for candidates again every Nov 20 */
     if(day===KD(11,30))try{ kpaFundYear(); }catch(e){}
     if(day===KD(12,4))try{ kpaCapPush(); }catch(e){}
     if(day===KD(12,11))try{ kpaCapReact(); }catch(e){}

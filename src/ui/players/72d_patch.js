@@ -91,10 +91,11 @@ async function patchWriteFile(payload,workbook){
   const paths=new Map(), files=Object.create(null);
   const logoPaths=new Set(), photoPaths=new Map();
   const named=new Set();
-  if(workbook&&(payload.bookFaces?.length||payload.bookParks?.length))rsVisitImages(workbook,(row,c)=>{ if(row[c])named.add(exlImageKey(row[c])); });
+  if(workbook&&(payload.bookFaces?.length||payload.bookParks?.length||payload.bookLogos?.length))rsVisitImages(workbook,(row,c)=>{ if(row[c])named.add(exlImageKey(row[c])); });
   const parks=(payload.bookParks||[]).filter(o=>named.has(exlImageKey(o.image)));
   const faces=(payload.bookFaces||[]).filter(o=>named.has(exlImageKey(o.image)));
-  for(const o of [identity.league,...identity.clubs,...players.map(r=>r.values),...staff.map(r=>r.values),...faces,...parks,...(workbook?.해외선수?payload.abroad||[]:[])]){
+  const marks=(payload.bookLogos||[]).filter(o=>named.has(exlImageKey(o.image)));
+  for(const o of [identity.league,...identity.clubs,...players.map(r=>r.values),...staff.map(r=>r.values),...faces,...parks,...marks,...(workbook?.해외선수?payload.abroad||[]:[])]){
     if(!o.image)continue;
     const path=o.image;
     let src=images[path];
@@ -126,6 +127,7 @@ async function patchWriteFile(payload,workbook){
     for(const a of payload.abroad||[])if(a.image)ren['p'+a.id]=a.image;
     for(const f of faces)ren[exlImageKey('staff-'+f.id)]=f.image;
     for(const park of parks)ren['park-'+park.id]=park.image;
+    for(const m of marks)ren[logoPartOf(m.part)[3]+m.id]=m.image;
     for(const c of identity.clubs)if(c.image)ren['club-'+c.id]=c.image;
     for(const r of staff)if(r.values?.image&&r.key?.id!=null)ren['staff-'+r.key.id]=r.values.image;
     files['data.xlsx']=codec.write(exlImageRename(workbook,ren));
@@ -228,7 +230,7 @@ function patchClubView(S){
     ['homeColor','홈 유니폼',I.homeColor||'#f2f4f6','color'],['awayColor','원정 유니폼',I.awayColor||P[0],'color']];
   return edrSel('patchClub',t.id,G.teams.map(c=>[c.id,tfull(c)]))+
     '<div class="row">'+badge(t.id,48)+'<b>'+esc(tfull(t))+'</b></div><div class="edr-grid2">'+
-    fields.map(f=>patchInput(...f)).join('')+'</div><button class="btn primary" data-a="patchClubSave">구단 정보 적용</button>'+
+    fields.map(f=>patchInput(...f)).join('')+capTextInput('data-patch-field="capText"',t)+'</div>'+capTextHint()+'<button class="btn primary" data-a="patchClubSave">구단 정보 적용</button>'+
     patchImageField('club:'+t.id,'구단 로고')+
 
     '<h3 class="edr-h">리그</h3>'+patchInput('league','리그 이름',G.patchLeagueName||'')+

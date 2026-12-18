@@ -123,7 +123,7 @@ Object.assign(A,{
   anF(v){ UI.anF=v; render(); }, medF(v){ UI.medF=v; render(); },
   ctF(v){ UI.ctF=v; render(); },
   signFree(v){ const r=signFree(+v); if(r){ if(UI._cfmPass)UI._cfmWhy=r; try{ toast(r); }catch(e){} } save(); render(); },
-  trySign(v){ const [id,ys,quoted]=String(v).split(':'), p=G.players[+id], developing=ys==='1'; const changed=p&&quoted!=null&&Number.isFinite(+quoted)&&+quoted!==trySal(p,developing)&&!tryWhy(p,G.user,developing); const r=changed?'요구 연봉이 달라졌습니다. 새 금액을 확인한 뒤 다시 계약해 주세요.':trySign(+id,G.user,developing); try{ toast(r||'계약했습니다.'); }catch(e){} save(); render(); },
+  trySign(v){ const [id,ys,quoted,qc]=String(v).split(':'), p=G.players[+id], developing=ys==='1', c=p?tryCost(p,developing,G.user):null; /* QC 12-18 #1/#2: the quoted salary and compensation are the club's own price */ const changed=p&&!tryWhy(p,G.user,developing)&&((quoted!=null&&Number.isFinite(+quoted)&&+quoted!==c.sal)||(qc!=null&&Number.isFinite(+qc)&&+qc!==c.comp)); const r=changed?'요구 연봉 또는 보상금이 달라졌습니다. 새 금액을 확인한 뒤 다시 계약해 주세요.':trySign(+id,G.user,developing); if(r&&UI._cfmPass)UI._cfmWhy=r; try{ toast(r||'계약했습니다.'); }catch(e){} save(); render(); },
   tryF(v){ UI.tryF=v; render(); },
   scF(v){ UI.scF=v; render(); },
   hireScout(v){ const [sid,rz]=String(v).split(':'); const res=stOffer('sc',sid,+rz||0); toast(res.msg); save(); render(); }, /* 명단 반영·기록은 stOffer가 한다(화면에서 넣다가 빠뜨려 후보가 사라졌다, 카페 11-15) */
@@ -216,7 +216,8 @@ Object.assign(A,{
   },
   lgEmb(v){ const i=v.indexOf(':'); const tid=+v.slice(0,i), k=v.slice(i+1); lgApply(tid,{emb:k},''); },
   lgImgDel(v){ lgApply(+v,{img:null},'로고 이미지를 지웠습니다.'); },
-  lgReset(v){ lgApply(+v,null,'기본 로고로 되돌렸습니다.'); },
+  lgReset(v){ for(const [k] of LOGO_PARTS)setTeamLogoPart(+v,k,null); lgApply(+v,null,'기본 로고로 되돌렸습니다.'); },
+  lgPartDel(v){ const [tid,k]=String(v).split(':'); lgPartApply(+tid,k,null); },
   injDelegTg(){ G.injDeleg=G.injDeleg!==true; UI.mf='default'; save(); render(); },
  stopTg(v){ if(!STOP_DEF.hasOwnProperty(v))return; G.stopCfg=G.stopCfg||{}; const cur=G.stopCfg[v]!=null?!!G.stopCfg[v]:STOP_DEF[v]; G.stopCfg[v]=!cur; save(); render(); },
   cfgTeamPage(v){ cfgNames().page=Math.max(0,Number(v)|0); render(); },

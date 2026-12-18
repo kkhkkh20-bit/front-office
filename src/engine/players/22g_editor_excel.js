@@ -14,6 +14,7 @@ const EXL_PLAY=[
   ['foreign','외국인','용병·아시아·빈칸. 기존 선수는 확인용. 새 선수는 소속 구단과 함께 넣으면 외국인 선수로 등록합니다.'],
   ['nat','국적','외국인 선수만. 미국, 도미니카공화국, 일본처럼 12자 이내. 비우면 게임이 정합니다.'],
   ['school','출신 학교','국내 선수만. 20자 이내(예: 별마루고, 은하대). 비우면 그대로, 없음이면 지웁니다.'],
+  ['home','고향',EDR_HOME_HELP], /* cafe 12-18 (김응삼): next to 출신 학교; applied apart from the row (exlPreview), a bad value only leaves a note */
   ['edu','학력','국내 선수만. 고졸 또는 대졸. 비우면 그대로(새 선수는 고졸).'],
   ...Object.entries(EDR_RL).map(([k,l])=>['r.'+k,l,'능력치 원값 20~80. 소수 첫째 자리까지.']),
   ['pot','잠재력','20~80. 넣기를 권장합니다. 비우면 나이·능력치·최근 성적으로 추정합니다(선수마다 조금씩 다름).'],
@@ -257,6 +258,14 @@ function exlImagePick(cells,names,alias={}){
    name, or the only one of that name in the club its folder names (사진/구단명/김하늘.jpg); 로고/구단명.png is that club's logo.
    An explicit 사진·로고 cell always wins. Ambiguous or unmatched pictures are reported, never guessed. Pure: no G writes. */
 const EXL_LOGO_DIR=/^(로고|logos?)$/i, EXL_STAFF_DIR=/^(스태프\s*사진|스태프|staff)$/i;
+/* Logo parts (cafe 12-18 김응삼): beside the emblem (club:<tid>) a club may carry an optional wordmark (uniform chest) and symbol (cap).
+   Same storage as a zip logo (patchImages, PNG/WebP, 64KB each). Zip names: 로고/구단명_워드마크.png, 로고/구단명_심볼.png. Workbook columns on 구단. */
+const LOGO_PARTS=[['word','워드마크','clubWord:','word-'],['sym','심볼','clubSym:','sym-']];
+const LOGO_PART_RE=/^(.+?)[\s_-]+(워드마크|심볼|wordmark|symbol)$/i;
+const logoPartOf=part=>LOGO_PARTS.find(x=>x[0]===part||x[1]===part);
+const logoPartKey=(part,tid)=>{ const x=logoPartOf(part); return x?x[2]+tid:''; };
+/* 로고/구단명_워드마크.png -> {name:'구단명', part:'word'}; a plain 로고/구단명.png -> {name, part:''} */
+function exlLogoFile(base){ const m=LOGO_PART_RE.exec(String(base||'').normalize('NFC').trim()); if(!m)return {name:base,part:''}; return {name:m[1].trim(),part:/^(워드마크|wordmark)$/i.test(m[2])?'word':'sym'}; }
 const exlNameKey=v=>exlText(v).normalize('NFC').replace(/\s+/g,' ').toLowerCase();
 function exlClubKeys(sheets){
   const m=new Map(), add=(k,t)=>{ k=exlNameKey(k); if(k&&!m.has(k))m.set(k,t); };
@@ -321,7 +330,7 @@ function exlAutoPhotos(sheets,names){
   const out={...sheets}, clubs=exlClubKeys(sheets), named=new Set();
   const logo=exlText(rsLeagueLogo(sheets)?.[1]);
   const cells=logo?[{v:logo}]:[];
-  for(const [sheet,label] of [['선수','사진'],['구단','로고'],['구단','구단주 사진'],['구단','구장 전경'],['스태프','사진'],['해외선수','사진'],['해외구단','로고']]){ const R=sheets[sheet]; if(!Array.isArray(R)||!R.length)continue; const i=R[0].map(exlText).indexOf(label); if(i<0)continue; for(const r of R.slice(1)){ const v=exlText(r?.[i]); if(v&&!EXL_IMAGE_OFF.includes(v))cells.push({v}); } }
+  for(const [sheet,label] of [['선수','사진'],['구단','로고'],...LOGO_PARTS.map(x=>['구단',x[1]]),['구단','구단주 사진'],['구단','구장 전경'],['스태프','사진'],['해외선수','사진'],['해외구단','로고']]){ const R=sheets[sheet]; if(!Array.isArray(R)||!R.length)continue; const i=R[0].map(exlText).indexOf(label); if(i<0)continue; for(const r of R.slice(1)){ const v=exlText(r?.[i]); if(v&&!EXL_IMAGE_OFF.includes(v))cells.push({v}); } }
   for(const p of exlImagePick(cells,pics).pick.values())named.add(p);
   const free=pics.filter(n=>!named.has(n)), logoF=[], staffF=[], playerF=[];
   for(const n of free){ const {dirs}=exlFileParts(n); if(dirs.some(d=>EXL_LOGO_DIR.test(d)))logoF.push(n); else if(dirs.some(d=>EXL_STAFF_DIR.test(d)))staffF.push(n); else playerF.push(n); }
@@ -355,14 +364,15 @@ function exlAutoPhotos(sheets,names){
     let C=Array.isArray(sheets['구단'])&&sheets['구단'].length?sheets['구단'].map(r=>Array.isArray(r)?r.slice():r):[['id','로고']];
     let h=C[0].map(exlText), id=h.indexOf('id'); if(id<0){ rep.unknown.push(...logoF); }
     else{
-      let li=h.indexOf('로고'); if(li<0){ li=h.length; C[0]=[...C[0],'로고']; }
+      const col=label=>{ let i=h.indexOf(label); if(i<0){ i=C[0].length; C[0]=[...C[0],label]; h=C[0].map(exlText); } return i; };
       const seen=new Set();
-      for(const n of logoF){ const tid=clubs.get(exlNameKey(exlFileParts(n).base));
+      for(const n of logoF){ const lf=exlLogoFile(exlFileParts(n).base), tid=clubs.get(exlNameKey(lf.name));
         if(tid==null){ rep.unknown.push(n); continue; }
-        if(seen.has(tid)){ rep.dupes.push({f:n,name:tfullDef(tid)}); continue; } seen.add(tid);
+        if(seen.has(tid+lf.part)){ rep.dupes.push({f:n,name:tfullDef(tid)}); continue; } seen.add(tid+lf.part);
+        const li=col(lf.part?logoPartOf(lf.part)[1]:'로고');
         let row=C.find((r,j)=>j&&exlText(r?.[id])===String(tid)); if(!row){ row=Array(C[0].length).fill(''); row[id]=tid; C.push(row); }
         if(exlText(row[li])){ rep.kept.push(n); continue; }
-        while(row.length<=li)row.push(''); row[li]=n; rep.logos++; }
+        while(row.length<=li)row.push(''); row[li]=n; if(lf.part)rep.parts=(rep.parts||0)+1; else rep.logos++; }
       out['구단']=C;
     }
   }
@@ -375,7 +385,7 @@ function exlImageRename(book,ren){
   const out={...book};
   const logo=rsLeagueLogo(book);
   if(logo&&ren.league&&exlText(logo[1]))out[RS_SHEET]=book[RS_SHEET].map(r=>r===logo?[r[0],ren.league]:r);
-  for(const [sheet,label] of [['선수','사진'],['구단','로고'],['구단','구단주 사진'],['구단','구장 전경'],['스태프','사진'],['해외선수','사진'],['해외구단','로고']]){
+  for(const [sheet,label] of [['선수','사진'],['구단','로고'],...LOGO_PARTS.map(x=>['구단',x[1]]),['구단','구단주 사진'],['구단','구장 전경'],['스태프','사진'],['해외선수','사진'],['해외구단','로고']]){
     const rows=book[sheet]; if(!Array.isArray(rows)||!rows.length)continue;
     const i=rows[0].map(exlText).indexOf(label); if(i<0)continue;
     out[sheet]=rows.map((r,j)=>{ if(!j||!Array.isArray(r))return r; const to=ren[exlImageKey(r[i])]; if(!to)return r; const c=r.slice(); c[i]=to; return c; });
@@ -398,7 +408,7 @@ function exlImageSrc(key,g=G){
 function exlImageName(key,g=G){
   const src=exlImageSrc(key,g), ext=/^data:image\/(png|webp|jpeg|gif)/.exec(src)?.[1];
   if(!ext)return '';
-  return (key==='league'?'league':key.startsWith('ovl:')?'ovl-'+key.slice(4).replace(':','-'):key.startsWith('club:')?'club-'+key.slice(5):key.startsWith('park:')?'park-'+key.slice(5):key.startsWith('staff:')?'staff-'+exlStaffImageId(key.slice(6)):'p'+key.slice(2))+'.'+(ext==='jpeg'?'jpg':ext);
+  return (key==='league'?'league':key.startsWith('ovl:')?'ovl-'+key.slice(4).replace(':','-'):key.startsWith('club:')?'club-'+key.slice(5):key.startsWith('park:')?'park-'+key.slice(5):LOGO_PARTS.some(x=>key.startsWith(x[2]))?(x=>x[3]+key.slice(x[2].length))(LOGO_PARTS.find(x=>key.startsWith(x[2]))):key.startsWith('staff:')?'staff-'+exlStaffImageId(key.slice(6)):'p'+key.slice(2))+'.'+(ext==='jpeg'?'jpg':ext);
 }
 /* every image a workbook names, by its file path inside an image zip */
 function exlImageFiles(g=G){
@@ -406,6 +416,7 @@ function exlImageFiles(g=G){
   const league=exlImageName('league',g); if(league)out['logos/'+league]=patchImage('league',g);
   for(const t of g.teams){ const key='park:'+t.id,n=exlImageName(key,g); if(n)out['photos/'+n]=patchImage(key,g); }
   for(const t of g.teams){ const n=exlImageName('club:'+t.id,g); if(n)out['logos/'+n]=exlImageSrc('club:'+t.id,g); }
+  for(const t of g.teams)for(const x of LOGO_PARTS){ const k=x[2]+t.id,n=exlImageName(k,g); if(n)out['logos/'+n]=patchImage(k,g); }
   for(const k of Object.keys(g.ovLogo||{})){ const n=exlImageName('ovl:'+k,g); if(n)out['logos/'+n]=exlImageSrc('ovl:'+k,g); }
   for(const p of Object.values(g.players)){ const n=exlImageName('p:'+p.id,g); if(n)out['photos/'+n]=exlImageSrc('p:'+p.id,g); }
   for(const a of g.abroad||[])if(a.rsSource&&!g.players[a.id]){
@@ -425,7 +436,7 @@ function exlImagePut(key,cell,images){
   if(err)return err;
   if(key.startsWith('club:')){ const t=G.teams[+key.slice(5)]; if(t?.logo?.img){delete t.logo.img; delete t.logo.imgSmall;} }
   else if(G.cimg){ delete G.cimg[key]; if(G.cimgO)delete G.cimgO[key]; }
-  edrCommit('cosm',(key==='league'?'리그 로고':key.startsWith('staff:')?'스태프 사진':key.startsWith('club:')?tfull(+key.slice(5))+' 로고':key.startsWith('park:')?tfull(+key.slice(5))+' 구장 전경':(G.players[+key.slice(2)]?.name||'')+' 사진')+(off?' 되돌림':' 변경'),false);
+  edrCommit('cosm',(key==='league'?'리그 로고':key.startsWith('staff:')?'스태프 사진':key.startsWith('club:')?tfull(+key.slice(5))+' 로고':key.startsWith('park:')?tfull(+key.slice(5))+' 구장 전경':LOGO_PARTS.some(x=>key.startsWith(x[2]))?(x=>tfull(+key.slice(x[2].length))+' '+x[1])(LOGO_PARTS.find(x=>key.startsWith(x[2]))):(G.players[+key.slice(2)]?.name||'')+' 사진')+(off?' 되돌림':' 변경'),false);
   return '';
 }
 const exlTeamName=id=>id==null?'소속 없음':tfull(id);
@@ -433,7 +444,7 @@ const exlBirth=(p,year)=>bdText(p,year).replace(/\./g,'-');
 function exlPlayerCells(p){
   const signed=p.team!=null, foreign=!!p.foreign;
   return {...exlDetailCells(p),id:p.id,name:p.name,team:exlTeamName(p.team),pos:p.pos,hand:p.th&&p.bt?p.th+'투'+p.bt+'타':'',dl:p.isP?DELIVERY_LABEL[pitchDelivery(p)]||'':'',
-    birth:exlBirth(p),photo:exlImageName('p:'+p.id),ht:bodyOf(p).ht,wt:bodyOf(p).wt,no:p.noT===p.team||p.team==null?p.no:'',foreign:p.foreign||'',nat:p.foreign?p.nat||'':'',school:p.foreign?'':p.school||'',edu:p.foreign||p.prospect?'':p.college?'대졸':'고졸',pot:p.pot,twpot:p.tw?.pot,
+    birth:exlBirth(p),photo:exlImageName('p:'+p.id),ht:bodyOf(p).ht,wt:bodyOf(p).wt,no:p.noT===p.team||p.team==null?p.no:'',foreign:p.foreign||'',nat:p.foreign?p.nat||'':'',school:p.foreign?'':p.school||'',home:p.foreign?'':areaOf(p)||'',edu:p.foreign||p.prospect?'':p.college?'대졸':'고졸',pot:p.pot,twpot:p.tw?.pot,
     sal:signed?p.sal:'',yrs:signed&&!foreign?(p.yrs??0):'',multi:signed&&!foreign?(p.faC?'Y':'N'):'',
     svc:foreign?'':p.svc??0,rsy:signed&&foreign?p.rsy??0:'',fEnd:signed&&foreign?edrFEnd(p):'',
     ...Object.fromEntries(Object.keys(EDR_RL).flatMap(k=>[['r.'+k,p.r?.[k]],['twr.'+k,p.tw?.r?.[k]]]))};
@@ -1091,6 +1102,19 @@ function exlPreview(sheets,images=null,options={}){
         const label=`${sheet} ${line}행`;
         // the image cell is cosmetic: it is applied apart from the row edit and never blocks it
         if(img&&Object.hasOwn(values,img.col)){ pic=values[img.col]; values=Object.fromEntries(Object.entries(values).filter(([k])=>k!==img.col)); }
+        // 고향 (cafe 12-18): like the image cell, applied after the row and never blocks it. A value the game does not know leaves a note and keeps today's hometown.
+        let home=null;
+        if(sheet==='선수'&&Object.hasOwn(values,'home')){ home=values.home; values=Object.fromEntries(Object.entries(values).filter(([k])=>k!=='home')); }
+        const putHome=(id,old)=>{
+          const p=G.players[id];
+          if(home==null||!p||home===exlText(old))return [];
+          const e=edrHomeErr(p,home), from=areaOf(p);
+          if(e){ result.notes.push(`${label}(${p.name}): 고향 ‘${home}’ — ${e}${p.foreign?'':' 지금 고향('+(from||'없음')+')을 그대로 씁니다.'}`); return []; }
+          const k=prfAreaKey(home);
+          if(!edrHomeSet(p,k))return [];
+          edrCommit('player',`${p.name}(${p.team!=null?tnick(p.team):'소속 없음'}): 고향 ${from||'없음'}→${k}`,true);
+          return ['고향 '+k];
+        };
         const putPic=(tid,old)=>{
           // same file name: a change only when the attached file differs from the stored picture (review 12-11)
           if(pic==null)return [];
@@ -1105,7 +1129,7 @@ function exlPreview(sheets,images=null,options={}){
           seen.add(key);
           const r=create(values);
           if(r.err)result.errors.push(`${label}: ${r.err}`);
-          else result.rows.push({label,name:r.p.name,isNew:true,changes:[...r.changes,...putPic(r.p.id,'')],clamped:r.clamped});
+          else result.rows.push({label,name:r.p.name,isNew:true,changes:[...r.changes,...putHome(r.p.id,''),...putPic(r.p.id,'')],clamped:r.clamped});
           continue;
         }
         if(id==null||!read(id)){result.errors.push(`${label}: 일치하는 대상을 찾을 수 없습니다.`);continue;}
@@ -1114,7 +1138,7 @@ function exlPreview(sheets,images=null,options={}){
         const old=read(id);
         const rowChanged=Object.entries(values).some(([k,v])=>exlText(old[k])!==v);
         const picSame=pic==null||(exlText(old[img.col])===pic&&(EXL_IMAGE_OFF.includes(pic)||!exlImageGet(pic,images)||exlImageGet(pic,images)===exlImageSrc(img.key(id))));
-        if(!rowChanged&&picSame)continue;
+        if(!rowChanged&&picSame&&(home==null||home===exlText(old.home)))continue;
         if(rowChanged){
           const checkpoint=rollback(values,old)?structuredClone(G):null;
           const err=edit(id,values,old);
@@ -1124,6 +1148,7 @@ function exlPreview(sheets,images=null,options={}){
             continue;
           }
         }
+        putHome(id,old.home);
         const picChanges=putPic(id,old[img?.col]);
         const diff=exlChanges(cols,old,read(id),values);
         // a new picture under the same exported file name is still a change
@@ -1264,6 +1289,7 @@ function exlBulkValueErr(p,k,v){
   if(k==='leg')return p.team==null||p.foreign?'레전드는 구단 소속 국내 선수만 정할 수 있습니다.':/^[YN]$/i.test(v)?'':'Y 또는 N으로 넣어 주세요.';
   if(k==='hand'&&!/^[우좌]투[우좌양]타$/.test(v))return '우투우타, 좌투좌타처럼 넣어 주세요(투: 우·좌, 타: 우·좌·양).';
   if(k==='edu'&&!Object.hasOwn(EDR_EDU,v))return '고졸 또는 대졸로 넣어 주세요.';
+  if(k==='home')return edrHomeErr(p,v);
   if(k==='pos'&&!p.isP&&!EDR_POS.some(x=>x===v.toUpperCase()||POSK[x]===v))return 'C, 1B, 2B, 3B, SS, LF, CF, RF, DH 중 하나로 넣어 주세요.';
   if(k==='name')return cosmNameClean(v)===v?cosmNameErr(v):'이름에 쓸 수 없는 기호가 있습니다.';
   if(k==='nat'||k==='school'){

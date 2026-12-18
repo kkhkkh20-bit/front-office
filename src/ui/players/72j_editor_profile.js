@@ -10,7 +10,7 @@ const PRF_NUM=new Set(['no','ht','wt']);
 const PRF_TIP={name:`${COSM_NAME_MAX}자까지. 기록·명단은 새 이름으로 보입니다.`,no:'0~99. 같은 구단 선수와 겹치거나 영구결번이면 적용되지 않습니다.',bd:'월·일만 바꿉니다(3-15, 3월 15일, 2001-03-15 모두 됨). 태어난 해는 나이를 따릅니다.',
   ht:'150~215cm',wt:'50~150kg',area:AREA_K.join(', '),school:'14자까지',hand:PRF_HANDS.join(', '),pos:'타자만. '+EDR_POS.map(x=>POSK[x]).join(', '),team:'다른 구단이나 자유계약으로 옮깁니다.'};
 const PRF_HELP='Enter는 아래 칸, Tab은 옆 칸으로 갑니다. 엑셀·구글 시트에서 한 열(또는 여러 칸)을 복사한 뒤 표의 첫 칸을 누르고 붙여 넣으면 그 칸부터 아래로 채웁니다. 고친 칸은 아래 변경 목록에 쌓이고 적용을 눌러야 게임에 들어갑니다. 이름·등번호·생일·키·몸무게·고향·출신 학교는 모든 난이도에서 바꿀 수 있고 래더 등록에 영향이 없습니다. 투타·포지션·소속은 쉬움·보통 난이도 에디터에서만 바꿀 수 있고, 적용하면 그 저장은 래더에서 빠집니다.';
-const CLB_HELP='구단 이름·별칭·약칭과 주색·보조색을 한 표에서 고칩니다. 색은 #12ab34처럼 넣습니다. 구단 이름을 비우면 연고지+별칭, 약칭을 비우면 별칭을 씁니다. 겹치는 이름이 있으면 아무것도 적용하지 않습니다. 모든 난이도에서 쓸 수 있고 래더 등록에 영향이 없습니다.';
+const CLB_HELP='구단 이름·별칭·약칭과 주색·보조색, 모자 글자를 한 표에서 고칩니다. 색은 #12ab34처럼 넣습니다. 모자 글자는 영문·숫자 1~2자(예: DC)이고 비우면 자동 글자를 씁니다. 구단 이름을 비우면 연고지+별칭, 약칭을 비우면 별칭을 씁니다. 겹치는 이름이 있으면 아무것도 적용하지 않습니다. 모든 난이도에서 쓸 수 있고 래더 등록에 영향이 없습니다.';
 function prfSt(S){ const T=S.pf??={tid:S.tid??G.user,pend:{},cell:{}}; if(T.tid!==EDT_FA&&!G.teams[T.tid])T.tid=G.user??0; return T; }
 function clbSt(S){ return S.cf??={pend:{},cell:{}}; }
 const prfQ=s=>document.querySelector('#sheet '+s);
@@ -33,7 +33,7 @@ function prfView(S){ const T=prfSt(S), tid=T.tid, L=prfRows(tid), cols=PRF_COLS;
 const prfFootH=(n,a,u,label)=>`<div class="row edr-foot pft-foot"><button class="btn primary" data-a="${a}"${n?'':' disabled'}>적용 (변경 ${n}건)</button><button class="btn" data-a="${u}"${label?'':' disabled'} title="${esc(label?'마지막 적용 되돌리기: '+label:'되돌릴 적용이 없습니다.')}">되돌리기</button></div>`;
 const prfFoot=S=>prfFootH(edtCount(prfSt(S).pend),'prfApply','prfUndoLast',prfUndoLabel(PRF_UNDO));
 function clbInput(C,t,k){ const key=t.id+'|'+k, has=!!(C.pend[t.id]&&Object.hasOwn(C.pend[t.id],k)), v=has?C.pend[t.id][k]:clbCell(t,k), err=C.cell[key]||(has?clbErr(t,k,v):''), col=k==='c1'||k==='c2';
-  return `${col?`<span class="pft-sw" style="background:${/^#[0-9a-f]{6}$/i.test(v)?v:'transparent'}" aria-hidden="true"></span>`:''}<input class="pft-c pft-${k}${has?' chg':''}${err?' bad':''}" data-ck="${key}" value="${esc(v)}" aria-label="${esc(tfull(t)+' '+clbLabel(k))}"${err?` aria-invalid="true" title="${esc(err)}"`:''} autocomplete="off" spellcheck="false">`; }
+  return `${col?`<span class="pft-sw" style="background:${/^#[0-9a-f]{6}$/i.test(v)?v:'transparent'}" aria-hidden="true"></span>`:''}<input class="pft-c pft-${k}${has?' chg':''}${err?' bad':''}" data-ck="${key}" value="${esc(v)}" aria-label="${esc(tfull(t)+' '+clbLabel(k))}"${k==='capText'?` maxlength="3" placeholder="${esc(kitCapAutoText(t))}"`:''}${err?` aria-invalid="true" title="${esc(err)}"`:''} autocomplete="off" spellcheck="false">`; }
 function clbView(S){ const C=clbSt(S); C.ids=G.teams.map(t=>t.id); C.cols=CLB_COLS.map(c=>c[0]);
   const D=clbDiff(C.pend);
   return `<div class="pft"><div class="row pft-bar"><b>${G.teams.length}개 구단</b>${hiI(CLB_HELP)}</div>
