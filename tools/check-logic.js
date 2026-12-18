@@ -49128,6 +49128,59 @@ T('[12-18 열아홉 번째 묶음 QA] 상무 복무와 전역 뒤 퓨처스 기�
 T('[12-18 열아홉 번째 묶음 QA] 스퀴즈 희생번트 득점 알림에 올바른 전술 이름 표시',()=>{__seed(81219);buildWorld({lite:true});claimTeam(6);const day=G.day=G.cal.open+4,h=G.user,a=(h+1)%G.teams.length;G.entryY=G.year;for(const t of G.teams)setEntry(t.id);const raw=JSON.stringify(G);let found=false;for(let j=1;j<=22&&!found;j++){G=JSON.parse(raw);worldReset();__seed(j);const mg=mgNew(null,'a',null,{pol:(i,mk)=>{if(i.pt!=='pa'||!i.off||i.outs>=2||!i.risp)return;const s=mk();if(s.base[2]&&!(s.base[0]&&s.base[1]))return{pl:'sq'};}}),g=simGame(day,h,a,false,{mgr:mg,pitchRecords:false}),r=g.pbp.find(x=>x[18]?.sq==='sq'&&x[3]==='SAC'&&x[6]>0);if(!r)continue;found=true;const E=g.ev.find(e=>e.h===r[0]&&e.run&&e.t.includes(G.players[r[1]].name+' ')&&e.t.endsWith(r[7]+':'+r[8]));ok(E?.t.includes('스퀴즈 희생번트')&&!E.t.includes('undefined'),'실제 희생번트 득점인데 전술명이 잘못됨 '+JSON.stringify(E));}ok(found,'정상 조작으로 스퀴즈 득점한 고정 시드 필요');});
 T('[12-18 열아홉 번째 묶음 QA] 파산 대체 창단 후에도 리그 연감은 전신의 옛 우승을 보존',()=>{__seed(195);buildWorld({lite:true});claimTeam(6);clubLoreStart(true);ownershipInit();const y=G.year,before=leagueYears().find(x=>x.src==='lore'&&x.champ?.tid!=null&&x.kind==='ks'),id=before?.champ?.tid,t=team(id),s=G.ownership.clubs[id];ok(before&&s,'프리셋의 한국시리즈 우승 기록');G.startY=y;G.day=dnum(y,11,5);t.cash=-3100;G.last={y,d:G.day,fins:{[id]:{cash:t.cash}}};finReviewAnnual(y);ok(!!s.review,'의무 재정 심사');G.year++;G.day=dnum(G.year,11,5);G.last={y:G.year,d:G.day,fins:{[id]:{cash:t.cash}}};const rng=__rngCalls();finReviewAnnual(G.year);ok(s.reviewResult?.stage==='replaced','정상 시즌 결산 대체 창단');const after=leagueYear(before.y),A=lyTitleCounts(),old=A.find(x=>x.k==='club:'+id),next=A.find(x=>x.k===finClubId(id));ok(after?.champ?.tid===id&&after.champ.club===before.champ.club&&old?.c.includes(before.y)&&!next?.c.includes(before.y)&&__rngCalls()===rng,'전신의 옛 우승이 사라졌거나 새 구단에 넘어감');});
 T('[12-18 열아홉 번째 묶음 QA] 2사 실책으로 이어진 고교 이닝의 홈런 득점은 같은 투수에게 비자책',()=>{__seed(81219);withRng(81219,()=>{buildWorld({lite:true});claimTeam(6);schList();});G.day=dnum(G.year,4,1);const R0=amRosters(G.year), qaEarnedAudit=[];let src=__p2m1203('src/engine/draft/13_amateur_league.js','function amGame(');src=src.replace('if(rnd0()<err){','if(rnd0()<err){ qaEarnedAudit.push({k,inn,outs,p:p.id,error:1});').replace('else if(x<hbp+bb+kk+hr){','else if(x<hbp+bb+kk+hr){ qaEarnedAudit.push({k,inn,outs,p:p.id,b:b.id,hr:1});').replace('const pb=amBoxP(M,rn.p); pb.r++;','const pb=amBoxP(M,rn.p), pre=pb.er; pb.r++;').replace('if(rbi&&bx)bx.rbi++;','qaEarnedAudit.push({k,inn,outs,p:rn.p.id,b:rn.u.id,run:1,earned:pb.er-pre}); if(rbi&&bx)bx.rbi++;');const game=eval('('+src+')');let seen=false;for(let j=75;j<=75&&!seen;j++){qaEarnedAudit.length=0;const day=G.day+j,h='장충고',a='경동고',S=amNewSeason(G.year,true),g=game(S,{h,a,lvl:'hs'},day,R0);if(!g)continue;for(const [i,x] of qaEarnedAudit.entries()){if(!x.error||x.outs!==2)continue;const hr=qaEarnedAudit.slice(i+1).find(o=>o.hr&&o.k===x.k&&o.inn===x.inn&&o.p===x.p);if(!hr)continue;const run=qaEarnedAudit.slice(qaEarnedAudit.indexOf(hr)+1).find(o=>o.run&&o.b===hr.b&&o.k===hr.k&&o.inn===hr.inn&&o.p===hr.p);if(!run)continue;seen=true;amRecord(S,g,day,{lvl:'hs'});ok(run.earned===0,'실책이 없었으면 끝난 이닝에서 같은 투수에게 자책점 추가 '+JSON.stringify(run));break;}}ok(seen,'실제 2사 실책 뒤 같은 투수의 홈런 고정 시드 필요');});
+
+T('[12-18 리그 공통] 해외·고교 구단도 국내와 같은 부서 구조(감독·코치 자리·의무·프런트·스카우트·분석)',()=>{
+  ovgmFixture();const r0=__rngCalls(),keys=['mgr','coach','coachX','med','front','scouts','analysts','office','rules'],shape=d=>!!d&&keys.every(k=>k in d);
+  const dom=clubDepts('kr',G.user),abKeys=Object.keys(cAb(Object.values(coachesOf(G.user)).find(Boolean))).sort().join();
+  ok(shape(dom)&&Object.keys(dom.coach).length===CKEYS.length&&dom.mgr===G.mgr[G.user],'국내 구단은 저장된 사람 그대로');
+  for(const lg of OVGM_LEAGUES)for(const c of [0,clubRefs(lg).length-1]){
+    const d=clubDepts(lg,c),S=leagueRules(lg).staff,tag=lg+' '+c+' ';
+    ok(shape(d)&&!!d.name&&!!d.mgr&&Number.isFinite(d.mgr.tac)&&Number.isFinite(d.mgr.youth),tag+'감독');
+    ok(Object.keys(d.coach).join()===S.coach.join()&&S.coach.every(k=>{const x=d.coach[k];return !!x&&x.role===k&&!!CROLE[k]&&Object.keys(x.ab).sort().join()===abKeys&&Number.isFinite(x.sk)&&Number.isFinite(x.dv)&&x.sal>0&&!!x.name&&x.yrs>=0;}),tag+'코치 자리와 능력치');
+    ok(S.med.length===2&&S.med.every(k=>{const m=d.med[k];return !!m&&m.role===k&&Object.keys(MEDAB).every(a=>Number.isFinite(m.ab[a]))&&m.sal>0;}),tag+'의무팀');
+    ok(S.front.every(k=>!!d.front[k].h&&Number.isFinite(d.front[k].h.apt)&&!!d.front[k].h.name),tag+'프런트');
+    ok(d.scouts.length===S.scouts&&d.analysts.length===S.analysts&&d.scouts.every(s=>s.skill>=1&&s.skill<=5)&&d.analysts.every(a=>!!AROLE[a.role]),tag+'스카우트·분석');
+  }
+  const crew=ovgmStaff('NPB',0),d=clubDepts('NPB',0);
+  ok(d.mgr.id===crew.mgr.id&&d.coach.pc.id===crew.pc.id&&d.coach.fm.id===crew.dev.id&&d.scouts[0].id===crew.sc.id,'35x 직책과 같은 사람');
+  ok(Object.keys(d.coach).length===CKEYS.length&&Object.keys(clubDepts('AAA',0).coach).length<Object.keys(clubDepts('MLB',0).coach).length,'리그별 자리 수');
+  ok(JSON.stringify(clubDepts('MLB',3))===JSON.stringify(clubDepts('MLB',3))&&clubDeptPeople(clubDepts('CPBL',1)).length>15,'같은 날 같은 사람');
+  ok(__rngCalls()===r0,'조회가 본게임 난수를 씀');
+  const n=Object.keys(schList())[0],s=G.schools[n];hsoState(s);const h=clubDepts('hs',n);
+  ok(shape(h)&&Object.keys(h.coach).join()==='pc,bc,dc'&&!!h.coach.pc&&Object.keys(h.coach.pc.ab).sort().join()===abKeys&&(!s.coach||h.mgr.name===s.coach.name),'고교 감독·코치도 같은 모양');
+  ok(!Object.keys(h.med).length&&!Object.keys(h.front).length&&!h.scouts.length,'고교에 없는 부서는 비움');
+});
+T('[12-18 리그 공통] 리그 규칙 객체가 리그별 값을 돌려줌',()=>{
+  fresh();const K=leagueRules('kr'),M=leagueRules('MLB'),A=leagueRules('AAA'),J=leagueRules('NPB'),C=leagueRules('CPBL'),H=leagueRules('hs'),keys=o=>Object.keys(o).sort().join();
+  ok([M,A,J,C,H].every(x=>keys(x)===keys(K)&&keys(x.roster)===keys(M.roster)),'같은 항목');
+  ok(K.roster.registered===rule('entryBase')&&K.roster.dev===rule('ysMax')&&K.foreign.registered===3&&K.foreign.asia===asiaMax(G.year)&&K.draft.rounds===rule('draftRounds')&&K.fa.svc===rule('faSvc')&&K.pay.min===minSalOf(G.year)&&K.pay.cap===capOf(G.year)&&K.unit==='krw1m','국내');
+  ok(M.roster.org===40&&M.roster.active===26&&M.roster.activeLate===28&&M.draft.rounds===20&&M.foreign.registered===null&&M.fa.svc===6&&M.pay.min===OVUS_MIN&&M.unit==='usd10k','미국형');
+  ok(J.roster.org===70&&J.roster.registered===31&&J.roster.active===26&&J.foreign.registered===5&&J.foreign.active===4&&J.foreign.oneSide===3&&J.fa.intl===9&&J.draft.rounds===6,'일본형');
+  ok(C.foreign.registered===4&&C.foreign.active===3&&C.games===120&&A.draft.shared===true&&A.roster.registered===28,'대만·트리플A');
+  ok(H.school.grades===3&&H.school.tournaments.length===GM_TOURN.length&&!H.staff.med.length&&H.foreign.registered===null,'고교');
+  ok(leagueRules('LMB')===null&&clubDepts('LMB',0)===null,'운영하지 않는 리그');
+  ok(K.staff.coach.length===CKEYS.length&&M.staff.coach.length<K.staff.coach.length&&J.staff.coach.length===CKEYS.length,'리그별 스태프 상한');
+});
+T('[12-18 리그 공통] 옛 저장의 해외 코치 계약에 국내 능력치를 채우는 마이그레이션은 멱등',()=>{
+  ovgmFixture();ovgDaily();const lg='MLB',c=2,o=ovgmSlot(lg,c),seen=clubDepts(lg,c).coach.pc.ab;
+  o.crew={pc:{...ovgmCoach(lg,c,'pc'),end:G.year+1},mgr:{...ovgmCoach(lg,c,'mgr'),end:G.year+1}};delete o.crew.pc.ab;delete o.crew.mgr.ab;
+  const r0=__rngCalls();ok(clubParMigrate()===1,'코치 한 명 채움');
+  const once=JSON.stringify(G);ok(clubParMigrate()===0&&JSON.stringify(G)===once,'두 번 돌려도 같음');
+  ok(__rngCalls()===r0,'마이그레이션이 난수를 씀');
+  ok(!o.crew.mgr.ab&&JSON.stringify(o.crew.pc.ab)===JSON.stringify(seen)&&JSON.stringify(clubDepts(lg,c).coach.pc.ab)===JSON.stringify(seen),'저장값과 조회값이 같음');
+  const q=ovgmCoachMarket(lg,c,'bc').map(p=>ovgmCoachQuote(lg,c,'bc',p.id,1)).find(x=>x&&x.ok);
+  ok(!!q&&!ovgmCoachSign(lg,c,'bc',q.next.id,1,true,q.old.id)&&!!o.crew.bc.ab&&clubDepts(lg,c).coach.bc.id===q.next.id,'새 계약도 같은 능력치 구조');
+  ok(__rngCalls()===r0,'선임이 난수를 씀');
+});
+T('[12-18 리그 공통] 새 게임 세계는 그대로이고 부서 조회는 저장·난수를 바꾸지 않음',()=>{
+  __seed(1218);buildWorld({lite:true});claimTeam(6);
+  const before=JSON.stringify(G),r0=__rngCalls(),st=__rngState();
+  ok(!('clubPar' in G)&&!G.ovgm,'새 세계에 새 저장 필드 없음');
+  let n=0;for(const lg of CLUB_PAR_LGS){leagueRules(lg);for(const id of clubRefs(lg))if(clubDepts(lg,id))n++;}
+  ok(n>=G.teams.length+78,'모든 리그 구단 조회 '+n);
+  ok(JSON.stringify(G)===before&&__rngCalls()===r0&&__rngState()===st,'조회가 저장·난수를 바꿈');
+  ok(clubParMigrate()===0&&JSON.stringify(G)===before,'새 세계에는 옮길 것이 없음');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;

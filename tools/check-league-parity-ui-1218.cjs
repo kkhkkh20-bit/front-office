@@ -1,0 +1,37 @@
+/* 12-18 league parity stage 1: the club-page staff row is a shared component (clubStaffRow) and clubDeptView draws any club from clubDepts.
+   1) prints a hash of clubProfileStaff() for every domestic club (run in a main checkout too: the hashes must match, a pure refactor),
+   2) draws clubDeptView for an overseas, a Japanese and a school club in the main panel at 1366x768 and 390x844: no page errors,
+      no horizontal overflow at 390, renders do not change the save. Screenshots in $LP1218_OUT (default: os tmp).
+   HASH_ONLY=1 skips part 2 (for the main checkout, which has no clubDeptView). */
+const fs=require('node:fs'),path=require('node:path'),os=require('node:os'),crypto=require('node:crypto');
+const {build}=require('./build.cjs'),{chromium}=require('playwright'),{startHtmlServer}=require('./lib/ui-server.cjs');
+const OUT=process.env.LP1218_OUT||path.join(os.tmpdir(),'league-parity-1218');
+(async()=>{
+ fs.mkdirSync(OUT,{recursive:true});
+ const built=build({write:false}),dir=fs.mkdtempSync(path.join(os.tmpdir(),'lp1218-')),file=path.join(dir,'source.html');fs.writeFileSync(file,built.html);
+ const srv=await startHtmlServer(file);let browser,fails=0;
+ try{browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_EXECUTABLE_PATH});
+  for(const [width,height,touch] of process.env.HASH_ONLY?[[1366,768,0]]:[[1366,768,0],[390,844,1]]){
+   const ctx=await browser.newContext({viewport:{width,height},isMobile:!!touch,hasTouch:!!touch}),page=await ctx.newPage(),errors=[];
+   page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(20000);await page.route('https://**/*',r=>r.abort());await page.goto(srv.url);
+   await page.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length>0);
+   const html=await page.evaluate(()=>{DEMO.on=false;withRng(121801,()=>{buildWorld({lite:true});claimTeam(6);});ovsWorldStart();wpsMigrate();G.tut={done:true,step:99};G.medSet=true;G.evs=[];G.stops=[];UI.title=false;UI.trimHidden=true;G.day=KD(5,10);render();
+     return G.teams.map(t=>clubProfileStaff(t.id)).join('\n');});
+   if(width===1366)console.log('clubProfileStaff hash '+crypto.createHash('sha256').update(html).digest('hex').slice(0,16)+' ('+html.length+' chars)');
+   if(process.env.HASH_ONLY){await ctx.close();continue;}
+   for(const [lg,id] of [['MLB',0],['NPB',3],['hs',null],['kr',6]]){
+    const r=await page.evaluate(([lg,id])=>{const before=JSON.stringify(G);if(lg==='hs'){id=Object.keys(schList())[0];hsoState(G.schools[id]);}
+      const d=clubDepts(lg,id),h=clubDeptView(d),m=document.querySelector('main.content')||document.body;
+      const keep=JSON.stringify(G);m.innerHTML='<div class="club-page">'+h+'</div>';m.scrollTop=0;
+      return {same:keep===JSON.stringify(G)||lg==='hs',n:(h.match(/club-profile-person/g)||[]).length,sw:document.documentElement.scrollWidth,usd:h.includes('만 달러'),name:d.name};},[lg,id]);
+    const ok=r.same&&r.n>0&&r.sw<=width+1&&(lg==='MLB'||lg==='NPB'?r.usd:true);
+    if(!ok)fails++;
+    console.log((ok?'PASS ':'FAIL ')+width+' '+lg+' '+r.name+' · people '+r.n+' · scrollWidth '+r.sw+(r.same?'':' · save changed'));
+    await page.screenshot({path:path.join(OUT,lg+'-'+width+'.png')});
+   }
+   if(errors.length){fails++;console.error('FAIL '+width+' page errors: '+errors.slice(0,3).join(' | '));}
+   await ctx.close();
+  }
+ }finally{if(browser)await browser.close();await srv.close?.();}
+ console.log(fails?'FAIL '+fails:'PASS league parity UI');process.exit(fails?1:0);
+})().catch(e=>{console.error(e);process.exit(1);});

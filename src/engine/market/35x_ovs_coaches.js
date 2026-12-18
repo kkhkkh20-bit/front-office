@@ -96,6 +96,7 @@ function ovgmCoachSign(lg,c,r,id,years,ai=false,expected=null){
   }
   if(o.fees?.y!==G.year)o.fees={y:G.year,amt:0};
   o.fees.amt+=fee;
+  if(CLUB_PAR_MAP[r]&&!next.ab)next.ab=clubParAb(CLUB_PAR_MAP[r],next); /* 12-18 league parity: same ability map as domestic coaches (hash-only) */
   (o.crew??={})[r]=next;
   ovgmLog(o,OVGM_ROLES[r][0]+' · '+(extend?old.n+' 재계약':old.n+' 퇴임, '+next.n+(fire?' 대행':' 선임'))+' · '+next.end+'년까지');
   ovgmInvalidate();return '';
