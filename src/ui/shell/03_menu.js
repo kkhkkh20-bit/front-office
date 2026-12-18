@@ -19,7 +19,7 @@ const SUBS={
   cfg:[['set','게임 설정'],['auth','업무 권한'],['save','저장·기기'],['uld','래더'],['traits','특성 도감'],['info','정보']], /* 래더(구단주 11-18 래더 v4): 자동 참가 끄기·닉네임·다시 등록 */ /* 설정 정리(사용자 11-17): 저장·기기와 정보(카페·패치 노트·관리자)를 따로 */
   league:[['stand','순위'],['score','일정·결과'],['rec','기록'],['stat','통계'],['fut','퓨처스리그'],['wire','리그 뉴스'],['world','해외 뉴스'],['assoc','협회'],['nt','국가대표'],['am','고교·대학'],['asg','올스타'],['hist','역사']], /* 올스타(cafe 12-02, 77b_all_star_hub) */
   club:[['info','구단 정보'],['charts','기록·차트'],['owner','구단주·목표'],['fans','팬·언론'],['fin','재정'],['spon','스폰서'],['inv','시설 투자'],['chron','연대기'],['share','팀 카드'],['cup','프런트컵']],
-  uld:[['lobby','로비'],['league','리그'],['deck','덱'],['data','기록·데이터'],['rank','순위'],['rec','기록실']]}; /* 래더 v2 하위 탭(src/ui/uladder/02_uladder_pages.js), 기록실(사용자 11-18) */
+  uld:[['mine','내 덱'],['ch','도전'],['rank','주간 순위'],['hist','우승 기록']]}; /* ladder v5 (owner 12-19): 08_lad5_ui.js; old keys map through L5_OLD */ /* 래더 v2 하위 탭(src/ui/uladder/02_uladder_pages.js), 기록실(사용자 11-18) */
 /* 탭 정리: 보이는 탭 하나가 예전 화면 여러 개를 이어서 보여 준다 */
 const MERGE={trade:{block:['block']},staff:{train:['tc','camp','sc','dev','lead']}, /* 예전 '훈련' 메뉴는 스태프·육성 > 훈련·육성 안쪽 탭 */
   league:{hist:['hist','feat','retp'],stat:['lrep','players','gg','tdata','dist','park','fanrank'],assoc:['assoc','kpa','city']},club:{owner:['owner','rel'],fans:['hub','fans','ops','crew','news','media'],chron:['build','chron','result','ob','log']}};
@@ -38,7 +38,7 @@ function mergedBody(tab,s,H){ const ks=((MERGE[tab]&&MERGE[tab][s])||[s]).filter
   const lab=k=>MLBL[tab+':'+k]||MFOLD[tab+':'+k]||((SUBS[tab].find(x=>x[0]===k)||[])[1])||k;
   const it=inTabs(`mg_${tab}_${s}`,ks.map(k=>[k,lab(k)]),tab==='club'&&s==='fans'?(UI.fbo?'fans':'hub'):s); /* owner 12-08: 팬·언론 opens on 뉴스 허브 */ return why+it.bar+H[it.cur](); }
 const GW={구장:['club','stad'],감독:['staff','mgr'],코치진:['staff','coach'],외국인선수:['transfer','foreign'],'부상방지·병원':['staff','med'],'2군연수':['staff','dev'],트레이드:['trade','block'],병역:['staff','mil'],비FA다년계약:['transfer','contract'],드래프트후보:['transfer','draft'],스카우트팀:['staff','scouts'],해외스카우트망:['scout','intl'],전력분석:['staff','data'],마케팅:['club','mkt'],일지:['club','log'],연봉협상:['transfer','contract'],신인드래프트:['transfer','draft'],FA시장:['transfer','fa'],시즌결산:['club','result'],스프링캠프:['staff','sc'],순위:['league','stand']};
-function curSub(tab){ if(tab==='league')return (ALIAS.league[UI.lseg]||UI.lseg); UI.sub=UI.sub||{}; const raw=UI.sub[tab]||SUBS[tab][0][0]; return (ALIAS[tab]&&ALIAS[tab][raw])||raw; }
+function curSub(tab){ if(tab==='league')return (ALIAS.league[UI.lseg]||UI.lseg); UI.sub=UI.sub||{}; const raw=UI.sub[tab]||(SUBS[tab]?SUBS[tab][0][0]:''); return (ALIAS[tab]&&ALIAS[tab][raw])||raw; } /* GA4 12-19: the 12-09/12-10 builds threw SUBS[tab][0] here for the roster tab (137 players, fixed in fmSecTitle on 12-10). A tab without sub-tabs (roster, home, inbox...) now simply has no current sub */
 function faLive(){ return !!(G.fa&&!G.fa.closed&&(G.fa.open||G.day>=dnum(G.fa.y0??G.year,11,1))); } /* 해가 바뀐 1월에도 열린 시장(검수 11-08 카페 제보: 1월에 FA 예정자 화면이 떠서 미계약 FA와 협상할 수 없던 원인) */
 /* 하위 탭 알림 점: 묻는 항목 하나만 계산한다(성능: 한 화면에 80~100번 불린다). 후원 초기화(sponInit)는 예전처럼 매번 먼저 해 둔다(처음 부를 때 난수를 쓴다) */
 const SUB_ALERT={

@@ -111,7 +111,7 @@ function frtFxTxt(d,lv){ const w=frtFxWord(lv);
   if(d==='intl')return `외국인 선수 적응이 ${w} 빨라짐`;
   return ''; }
 /* ---- hiring ---- */
-function frtPut(tid,d,r,c,years,why){ const S=G.frt, z=S.t[tid][d], old=z[r]; S.mkt=S.mkt.filter(x=>x.id!==c.id);
+function frtPut(tid,d,r,c,years,why){ const S=G.frt; if(!S.t[tid]){ S.t[tid]={}; for(const k of FRT_K)S.t[tid][k]={h:null,s:null}; } const z=S.t[tid][d]=S.t[tid][d]||{h:null,s:null}, old=z[r]; /* GA4 12-19: a club or department added after the office was set up had no seat table (S.t[tid][d] threw); RNG-free */ S.mkt=S.mkt.filter(x=>x.id!==c.id);
   if(old){ const pay=frtSev(old); if(pay)ledger(tid,'front',pay,{ho:'프런트 부서 정산'}); frtHist(old,tid,'계약 종료',why||'교체'); old.yrs=0; if(old.ob==null&&old.age<FRT_RET-1)S.mkt.push(old); }
   c.sal=frtSalOf(frtAb(c,d),r); c.yrs=years; c.sgY=G.year; z[r]=c; frtHist(c,tid,'영입',`${FRT_D[d].l} ${r==='h'?'팀장':'팀원'} · ${years}년 · 연 ${money(c.sal)}`);
   if(c.ob!=null){ const ob=frtObOf(c); if(ob){ let tn=''; try{ tn=tfull(team(tid)); }catch(e){} ob.alt={k:'front',tid,t:`${tn} ${FRT_D[d].l}${r==='h'?'장':''}`}; } }

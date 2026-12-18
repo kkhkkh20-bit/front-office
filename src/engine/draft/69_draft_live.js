@@ -40,7 +40,8 @@ function dmPublish(v,quiet){ if(!dmOn())return null; const pool=dmPool(); if(poo
   const V={v,d:G.day,rk:rk.slice(0,DM_TOP).map(p=>p.id),mk:dmMock(rk)}; M.V.push(V);
   const R=v>=1?dmRumors(v,rk):[]; M.R=(M.R||[]).concat(R).slice(-12);
   if(!quiet){ const nm=id=>{ const p=G.players[id]; return p?`${p.name}(${p.school||p.region||''}, ${posLabel(p)})`:''; };
-    news('드래프트',`${G.year} 모의 드래프트 ${v+1}차: 1순위 ${G.players[V.mk[0]?.[1]]?.name||'-'}`,`언론 모의 드래프트입니다. 공개 기록과 현장 평판으로 매긴 순위라 실제와 다를 수 있습니다.\n\n${V.mk.slice(0,5).map(x=>`${x[4]?'1차 지명':`${x[2]===0?'우선 ':''}${x[3]}순위`} ${tshort(x[0])}: ${nm(x[1])}`).join('\n')}\n\n전체 모의 지명과 유망주 순위: 신인 드래프트 › 모의 드래프트`,0);
+    const first=V.mk.find(x=>x[2]===1&&!x[4]), firstName=G.players[first?.[1]]?.name;
+    news('드래프트',`${G.year} 모의 드래프트 ${v+1}차${firstName?`: 1순위 ${firstName}`:''}`,`언론 모의 드래프트입니다. 공개 기록과 현장 평판으로 매긴 순위라 실제와 다를 수 있습니다.\n\n${V.mk.slice(0,5).map(x=>`${x[4]?'1차 지명':`${x[2]===0?'우선 ':''}${x[3]}순위`} ${tshort(x[0])}: ${nm(x[1])}`).join('\n')}\n\n전체 모의 지명과 유망주 순위: 신인 드래프트 › 모의 드래프트`,0);
     for(const r of R){ const p=G.players[r.id]; if(p)news('드래프트',`[소문] ${tshort(r.tid)}, ${p.name} 노린다`,`${['업계 추측','업계 소문','구단 관계자 전언'][r.cr]}: ${tname(r.tid)}이(가) ${p.name}(${posLabel(p)})을(를) 1순위 후보로 본다는 이야기가 돕니다.`,0,{tid:r.tid}); } }
   return V; }
 /* old save / missed dates: make sure the draft has a consensus (silent, no RNG) */
@@ -49,11 +50,11 @@ function dmEnsure(){ if(!dmOn()||dmLast())return; dmPublish(3,true); }
 function scwOf(){ const S=G.scw; return S&&S.y===G.year?S:null; }
 function scwInvite(){ if(!dmOn()||scwOf())return; const pool=dmPool().filter(p=>!p.ovsRet); if(pool.length<SCW_N)return; const L=dmRank(0,pool).slice(0,SCW_N);
   G.scw={y:G.year,ids:L.map(p=>p.id),d:KD(SCW_DAY[0],SCW_DAY[1]),att:null,m:null};
-  news('드래프트',`${G.year} 드래프트 쇼케이스 초청 ${SCW_N}명`,`${dmd(G.scw.d)} 공개 쇼케이스에서 상위 유망주 ${SCW_N}명의 구속·타구 속도·주력·송구를 잽니다. 모든 구단 스카우트가 참석합니다.`,0);
+  news('드래프트',`${G.year} 드래프트 쇼케이스 초청 ${SCW_N}명`,`${dmd(G.scw.d)} 공개 쇼케이스에서 상위 유망주 ${SCW_N}명의 구속·타구 속도·주력·송구를 잽니다. 아마추어 스카우트가 있는 구단은 현장에 보낼 수 있습니다.`,0);
   if(!G.unemp)mail('스카우트팀',`쇼케이스 ${dmd(G.scw.d)}: 참석할까요?`,`초청 ${SCW_N}명. 현장에 가면(${money(SCW_COST)}) 측정값과 함께 직접 보고 평가 폭이 더 좁아집니다. 안 가도 공개 숫자는 받습니다.`,{kind:'업무',imp:true,acts:[{l:'쇼케이스 보기',a:'dview',v:'show'}]}); } /* cafe 12-08 (보더룩): the invite is an important notice so advancing stops on it */
 /* who: 'gm' or a scout id; null cancels. Only before the event */
-function scwAttend(who){ const S=scwOf(); if(!S||S.m||G.unemp)return '쇼케이스 참석을 정할 수 없습니다.'; if(who==null||who===''){ S.att=null; return ''; }
-  if(who!=='gm'&&!(G.scouts||[]).some(s=>String(s.id)===String(who)))return '스카우트를 찾을 수 없습니다.'; S.att=who==='gm'?'gm':String(who); S.attNm=who==='gm'?null:((G.scouts||[]).find(s=>String(s.id)===String(who))||{}).name||null; return ''; }
+function scwAttend(who){ const S=scwOf(); if(!S||S.m||G.unemp||G.day>S.d)return '쇼케이스 참석을 정할 수 없습니다.'; if(who==null||who===''){ S.att=null; return ''; }
+  if(who!=='gm'&&!clubAmScouts(G.user).some(s=>String(s.id)===String(who)))return '현재 아마추어 담당 스카우트를 찾을 수 없습니다.'; S.att=who==='gm'?'gm':String(who); S.attNm=who==='gm'?null:((G.scouts||[]).find(s=>String(s.id)===String(who))||{}).name||null; return ''; }
 function scwWho(S){ S=S||scwOf(); if(S&&S.m&&S.A){ if(G.unemp||!S.A[G.user])return null; return (S.W&&S.W[G.user])||'스카우트'; } /* after the event: the club's own record (QC 12-18) */
   if(!S||!S.att)return null; if(S.att==='gm')return '단장'; const s=(G.scouts||[]).find(x=>String(x.id)===S.att); return s?s.name+' 스카우트':'스카우트'; }
 /* measurables from current ratings + fixed hash noise (same numbers for every club) */
@@ -65,22 +66,22 @@ function scwMeas(p){ const k='scw'+G.year, r=p.r||{}, n=t=>hn(k+t,p.id);
    (another amateur scout if he has left, none -> absent, no fee); an AI club sends any amateur scout it has. S.A[tid]=1/0 keeps the
    club's record, so a later GM move does not swap effects. No invited player left to measure -> the event is cancelled (no fee, no record). */
 function scwSub(){ return clubAmScouts(G.user).slice().sort((a,b)=>effSkill(b)-effSkill(a)||String(a.id).localeCompare(String(b.id)))[0]||null; }
-function scwRun(){ const S=scwOf(); if(!dmOn()||!S||S.m)return; S.m={};
+function scwRun(){ const S=scwOf(); if(!dmOn()||!S||S.m)return; S.m={}; S.info={};
   // An invitation does not keep a signed or withdrawn player eligible.
   const eligible=new Set(dmPool().map(p=>p.id));
-  for(const id of S.ids)if(eligible.has(id))S.m[id]=scwMeas(G.players[id]);
+  for(const id of S.ids)if(eligible.has(id)){ const p=G.players[id]; S.m[id]=scwMeas(p); S.info[id]={name:p.name,isP:!!p.isP,pos:posLabel(p),school:p.school||''}; }
   const P=S.ids.map(id=>G.players[id]).filter(p=>p&&S.m[p.id]);
   if(!P.length){ S.cx=1; S.A={}; news('드래프트',`${G.year} 드래프트 쇼케이스 취소`,`초청 선수가 모두 빠져 ${dmd(S.d)} 쇼케이스가 열리지 않았습니다. 참가비는 없습니다.`,0);
     if(!G.unemp)mail('스카우트팀','쇼케이스 취소',`측정할 초청 선수가 남지 않아 ${dmd(S.d)} 쇼케이스가 취소됐습니다. 참가비는 나가지 않았고 평가 보정도 없습니다.`,{kind:'업무'}); return; }
-  S.A={}; let gone=null, sub=null, nAi=0;
+  S.A={}; let gone=null, reassigned=false, sub=null, nAi=0;
   for(const t of G.teams){ let on=0;
-    if(t.id===ME()){ let w=null; if(S.att==='gm')w='단장'; else if(S.att){ const s=(G.scouts||[]).find(x=>String(x.id)===S.att); if(s)w=s.name+' 스카우트'; else { gone=S.attNm||'담당'; sub=scwSub(); if(sub)w=sub.name+' 스카우트'; } }
+    if(t.id===ME()){ let w=null; if(S.att==='gm')w='단장'; else if(S.att){ const s=(G.scouts||[]).find(x=>String(x.id)===S.att); if(s&&(s.role||'am')==='am'&&s.region)w=s.name+' 스카우트'; else { reassigned=!!s; gone=s?.name||S.attNm||'담당'; sub=scwSub(); if(sub)w=sub.name+' 스카우트'; } }
       if(w){ on=1; (S.W=S.W||{})[t.id]=w; ledgerMe('etc',SCW_COST); } }
     else { on=clubAmScouts(t.id).length?1:0; if(on){ ledger(t.id,'etc',SCW_COST); nAi++; } }
     S.A[t.id]=on; }
   const fp=P.filter(p=>p.isP).sort((a,b)=>S.m[b.id].v-S.m[a.id].v)[0], fb=P.filter(p=>!p.isP).sort((a,b)=>S.m[b.id].ev-S.m[a.id].ev)[0];
   news('드래프트',`쇼케이스: ${fp?`${fp.name} ${S.m[fp.id].v}km`:''}${fp&&fb?' · ':''}${fb?`${fb.name} 타구 ${S.m[fb.id].ev}km`:''}`,`${G.year} 드래프트 쇼케이스 측정 결과가 공개됐습니다. 초청 ${P.length}명.`,0);
-  if(!G.unemp){ const me=S.A[G.user], w=scwWho(S), sw=gone?(sub?`${gone} 스카우트가 팀을 떠나 ${sub.name} 스카우트가 대신 다녀왔습니다. `:`${gone} 스카우트가 팀을 떠났고 대신 보낼 아마추어 스카우트가 없어 참석하지 못했습니다. 참가비는 나가지 않았습니다. `):'';
+  if(!G.unemp){ const me=S.A[G.user], w=scwWho(S), sw=gone?(sub?`${gone} 스카우트가 ${reassigned?'아마추어 담당에서 빠져':'팀을 떠나'} ${sub.name} 스카우트가 대신 다녀왔습니다. `:`${gone} 스카우트가 ${reassigned?'아마추어 담당에서 빠졌고':'팀을 떠났고'} 대신 보낼 아마추어 스카우트가 없어 참석하지 못했습니다. 참가비는 나가지 않았습니다. `):'';
     mail('스카우트팀',`쇼케이스 결과${me&&w?` · ${w} 참석`:gone?' · 불참':''}`,sw+(me?`${w||'우리 스카우트'}이(가) 현장에서 봤습니다. 초청 선수 평가 폭이 좁아졌습니다(오차 x${SCW_M_ATT}).`:`현장에 가지 않아 공개 숫자만 받았습니다(오차 x${SCW_M_PUB}). 다른 구단 ${nAi}곳이 참석했습니다.`),{kind:'업무',acts:[{l:'결과 보기',a:'dview',v:'show'}]}); } }
 /* old save (event done before S.A): the record was kept only for the user club, so give it to the club the user runs at load time; every other club attended
    (the old rule). Idempotent, no RNG */

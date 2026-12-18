@@ -558,11 +558,32 @@ function dcBuzzNews(){ if(G.dcBuzz?.y===G.year)return; const B=dcBuzzCalc(); if(
   const why={gold:'상위권 유망주의 수준이 높고, 1라운드급으로 꼽히는 선수도 예년보다 훨씬 많다는 평가입니다.',good:'상위권이 탄탄하고 2~3라운드에서도 건질 선수가 많을 것으로 봅니다.',avg:'상위권과 뎁스 모두 예년과 비슷한 수준이라는 평가입니다.',thin:'상위권은 있지만 1라운드급으로 꼽히는 선수가 예년보다 적다는 평가입니다.',poor:'상위권 유망주가 예년보다 눈에 띄게 적어, 지명 순번이 앞선 구단도 고민이 깊다는 이야기가 나옵니다.'}[B.k];
   news('드래프트',t,`고교·대학 시즌 개막을 앞두고 구단 스카우트들 사이에서 올해 신인 드래프트는 ${DCB_LAB[B.k]} 말이 나옵니다. ${why}${B.top?' 특히 맨 위 한 명은 다른 후보들과 격이 다르다는 이야기가 돕니다.':''}${nm?`\n\n지금 언론이 꼽는 상위권: ${nm}`:''}\n\n하마평은 하마평일 뿐입니다. 구단마다 스카우트 평가가 다르고, 시즌을 거치며 평가가 바뀌기도 합니다.`,0); }
 function draftPressNews(day){ if(G.unemp||!G.draftClass||!G.draftClass.length||(G.draft&&!G.draft.done&&G.draft.y===G.year))return;
-  if(day===KD(3,20)&&!(typeof WORLD_BUILD!=='undefined'&&WORLD_BUILD)){ try{ dcBuzzNews(); }catch(e){ console.error(e); } }
+  if(day===KD(3,20)&&!(typeof WORLD_BUILD!=='undefined'&&WORLD_BUILD)){ try{ dcBuzzNews(); }catch(e){ console.error(e); } try{ dcMailBuzz(); }catch(e){ console.error(e); } }
   const cls=G.draftClass.map(id=>G.players[id]).filter(p=>p&&p.prospect&&p.press).sort((a,b)=>a.press-b.press);
   if(day===KD(6,15)&&cls.length){ const L=cls.slice(0,10).map((p,i)=>`${i+1}. ${p.name}(${p.school||p.region}, ${posLabel(p)}) ${draftPressLine(p)}`);
     for(const p of cls){ const o=fatherOf(p); if(o&&(obMine(o)||o.retNo))news('드래프트',`${o.name}의 아들 ${p.name}, 올해 드래프트에 나온다`,`${obMine(o)?`${tname(G.user)}에서 ${obMineC(o).ys}시즌을 뛴`:`${tshort(o.team)} 출신`}${o.retNo?` 영구결번 ${o.no}번`:''} ${o.name}의 아들 ${p.name}(${p.school||p.region}, ${posLabel(p)})이(가) ${G.year} 신인 드래프트에 나옵니다. 스카우트팀은 '아버지 이름값과 별개로 지켜봐야 할 선수'라고 보고했습니다.`,0,{ref:p.id}); } /* 우리 구단 출신·영구결번 OB의 아들은 드래프트 전에 한 번 알린다(11-09r) */
-    news('드래프트',`${G.year} 신인 드래프트 최대어 TOP 10`,`언론이 꼽은 올해 드래프트 상위 10명입니다. 고교·대학 기록과 구속·체격 같은 눈에 보이는 것으로 매긴 순위라, 프로에서 얼마나 클지는 구단 스카우트의 판단이 다를 수 있습니다.${G.dcBuzz?.y===G.year?`\n올해 드래프트를 두고 스카우트들 사이에선 ${DCB_LAB[G.dcBuzz.k]} 평가가 나옵니다.`:''}\n\n${L.join('\n')}`,0); }
+    news('드래프트',`${G.year} 신인 드래프트 최대어 TOP 10`,`언론이 꼽은 올해 드래프트 상위 10명입니다. 고교·대학 기록과 구속·체격 같은 눈에 보이는 것으로 매긴 순위라, 프로에서 얼마나 클지는 구단 스카우트의 판단이 다를 수 있습니다.${G.dcBuzz?.y===G.year?`\n올해 드래프트를 두고 스카우트들 사이에선 ${DCB_LAB[G.dcBuzz.k]} 평가가 나옵니다.`:''}\n\n${L.join('\n')}`,0); try{ dcMailTop(L); }catch(e){ console.error(e); } }
+  if(day===KD(8,25)&&cls.length&&dmOf()){ try{ dcMailMockDm(); }catch(e){ console.error(e); } }
   if(day===KD(8,25)&&cls.length&&!dmOf()){ /* the mock-draft series (69_draft_live) replaces this one-off when it runs */ const O=[...(draftPlan()||[]).filter(k=>k.rd===0&&!k.terr),...draftPickOrder()]; /* 신생 구단 우선지명이 있으면 맨 앞 */ const pool=[...cls]; const L=[]; for(const pk of O){ const p=pool.shift(); if(!p)break; L.push(`${pk.rd===0?'우선지명 ':''}${pk.no}순위 ${tshort(pk.tid)}: ${p.name}(${p.school||p.region}, ${posLabel(p)})`); }
     const mine=O.find(x=>x.tid===G.user&&x.rd!==0);
-    news('드래프트',`${G.year} 신인 드래프트 1라운드 모의 지명`,`지난 시즌 순위 역순으로 정해진 1라운드 순서에, 언론 순위대로 뽑는다고 가정한 예상입니다. 실제로는 구단마다 스카우트 평가와 필요한 자리가 달라 순서가 바뀝니다.\n\n${L.join('\n')}${mine?`\n\n${tname(G.user)}은(는) 1라운드 ${mine.no}순위입니다.`:''}`,0); } }
+    news('드래프트',`${G.year} 신인 드래프트 1라운드 모의 지명`,`지난 시즌 순위 역순으로 정해진 1라운드 순서에, 언론 순위대로 뽑는다고 가정한 예상입니다. 실제로는 구단마다 스카우트 평가와 필요한 자리가 달라 순서가 바뀝니다.\n\n${L.join('\n')}${mine?`\n\n${tname(G.user)}은(는) 1라운드 ${mine.no}순위입니다.`:''}`,0);
+    try{ const i=O.indexOf(mine), p=mine&&i>=0&&i<cls.length?cls[i]:null; dcMailMock(mine?mine.no:null,p,'언론 모의 지명이 나왔습니다.'); }catch(e){ console.error(e); } } }
+/* owner 12-19: the three draft press pieces (Mar 20 buzz, Jun 15 top 10, Aug 25 mock) also reach the inbox as a scout report, once per kind per year.
+   Same gate as the articles (not while unemployed, not during world build); mail() itself skips while away. Text only, no RNG. */
+const DCM_LAB={gold:'황금세대',good:'풍년',avg:'평년작',thin:'다소 약한 해',poor:'흉년'};
+function dcMailOk(k){ if(G.unemp||G._away||(typeof WORLD_BUILD!=='undefined'&&WORLD_BUILD))return false; const M=G.dcMail; return !(M&&M.y===G.year&&(M.s||[]).includes(k)); }
+function dcMailSend(k,subj,body,acts){ if(!dcMailOk(k))return null; const c=scoutChief(); const m=mail(c?'스카우트팀장':'단장실',subj,`${c?`단장님, ${c.name} 팀장입니다.`:'단장님, 단장실입니다. 스카우트팀장 자리가 비어 있어 대신 정리했습니다.'}\n${body}`,{kind:'스카우트',acts});
+  if(!m||m.id==null)return null; if(!G.dcMail||G.dcMail.y!==G.year)G.dcMail={y:G.year,s:[]}; G.dcMail.s.push(k); return m; }
+const dcmNm=p=>`${p.name}(${p.school||p.region}, ${posLabel(p)})`;
+const DCM_ACTS=[{l:'기사 보기',a:'go',v:'club:news'},{l:'드래프트 보드',a:'go',v:'transfer:draft'}];
+function dcMailBuzz(){ const B=G.dcBuzz; if(!B||B.y!==G.year||!dcMailOk('buzz'))return null;
+  const top=(G.draftClass||[]).map(id=>G.players[id]).filter(p=>p&&p.prospect&&p.press).sort((a,b)=>a.press-b.press).slice(0,3);
+  return dcMailSend('buzz',`${G.year} 드래프트 하마평: 올해는 '${DCM_LAB[B.k]}'`,`고교·대학 시즌을 앞두고 다른 구단 스카우트들과 이야기해 보니, 올해 드래프트는 ${DCB_LAB[B.k]} 평가가 많습니다.${top.length?`\n\n언론이 꼽는 상위 ${top.length}명입니다.\n${top.map((p,i)=>`${i+1}. ${dcmNm(p)}`).join('\n')}`:''}${B.top?'\n\n맨 위 한 명은 다른 후보들과 격이 다르다는 이야기도 돕니다.':''}\n\n하마평은 언론 예상이라 빗나갈 수 있습니다.`,DCM_ACTS); }
+function dcMailTop(L){ if(!L||!L.length||!dcMailOk('top'))return null; const B=G.dcBuzz?.y===G.year?G.dcBuzz:dcBuzzCalc();
+  return dcMailSend('top',`${G.year} 드래프트 최대어 TOP 10이 나왔습니다`,`언론이 올해 드래프트 상위 ${L.length}명을 발표했습니다. 기록과 구속·체격으로 매긴 순위라 우리 평가와는 다를 수 있습니다.\n\n${L.join('\n')}${B?`\n\n올해 드래프트를 두고 스카우트들 사이에선 ${DCB_LAB[B.k]} 평가가 나옵니다.`:''}`,DCM_ACTS); }
+function dcMailMock(no,p,src){ if(!dcMailOk('mock'))return null;
+  const body=no==null?`${src} 이번 예상 1라운드에는 우리 순번이 없습니다.`:`${src} 우리 구단은 1라운드 ${no}순위입니다.${p?`\n\n이 예상대로라면 우리 차례에는 ${dcmNm(p)}이(가) 뽑힐 것으로 봅니다.`:''}\n\n언론 예상이라 실제 지명 순서와는 다를 수 있습니다.`;
+  return dcMailSend('mock',no==null?`${G.year} 1라운드 모의 지명이 나왔습니다`:`${G.year} 모의 지명: 우리는 1라운드 ${no}순위${p?`, ${p.name} 예상`:''}`,body,DCM_ACTS); }
+/* With the mock-draft series running (69_draft_live) the one-off Aug 25 article is replaced; the Aug 25 mail then reads the latest published mock */
+function dcMailMockDm(){ if(!dcMailOk('mock'))return null; const V=dmLast(); if(!V||!V.mk)return null; const x=V.mk.find(r=>r[0]===G.user&&r[2]===1&&!r[4]); const no=x?x[3]:((draftPickOrder()||[]).find(k=>k.tid===G.user&&k.rd!==0)?.no??null);
+  return dcMailMock(no,x?G.players[x[1]]:null,`최근 언론 모의 드래프트(${V.v+1}차, ${dmd(V.d)}) 기준입니다.`); }

@@ -45,6 +45,16 @@ function pfHistRows(p){ if(!p)return [];
   /* retired QC 12-18 #3: a season played only in the postseason (debut in the fall) still gets a row, so its 시즌 자세히 opens */
   for(const yk in (p.psY||{})){ const y=+yk, ps=p.psY[yk], n=o=>o&&typeof o==='object'?(o.g||0)+(o.pa||0)+(o.outs||0):0; if(!Number.isInteger(y)||!ps||typeof ps!=='object'||!(n(ps)+n(ps.tw)))continue; if(rows.some(r=>r.kbo&&r.y===y)||(p.hist||[]).some(h=>h&&h.src==='import'&&h.y===y&&!h.y2))continue; rows.push({y,yl:String(y),t:ps.t??null,lg:'가을야구',h:null,war:null,kbo:1,psOnly:1}); }
   /* stints: oldest first, a new stint starts when the club changes */
+  // A season only played on the archived other side must still have an entry point.
+  // Its statistics belong in the side's detail table, not under the primary role's columns or totals.
+  if(p.arch?.tw&&!p.twV&&typeof twOther==='function'){
+    const q=twOther(p,true);
+    if(q)for(const y of new Set(q.hist.filter(h=>h&&!h.y2&&Number.isInteger(h.y)).map(h=>h.y))){
+      if(rows.some(r=>r.kbo&&r.y===y)||(p.hist||[]).some(h=>h&&h.src==='import'&&h.y===y&&!h.y2))continue;
+      const L=pfSeasonHist(q,y), h=L.find(r=>(r.lvl||'1군')==='1군')||L[0];
+      if(h){ const S=histSvc(p,h); rows.push({y,yl:String(y),t:h.t??null,lg:(h.lvl||'1군')==='1군'?'1군':'2군',h:null,war:null,kbo:1,...(S?{[S.mix?'svm':'sv']:S.sv}:{})}); }
+    }
+  }
   rows.sort((a,b)=>a.y-b.y||(a.kbo?1:0)-(b.kbo?1:0)); let prev=null, prevR=null, firstKbo=true;
   for(const r of rows){ const key=r.kbo?'k'+r.t+(r.sv?'|'+r.sv:''):r.mil?'mil':'o'+r.club;
     if(key!==prev){ if(r.kbo&&r.sv){ r.how={k:`${r.sv} 입대`,note:`${r.sv} 복무`}; firstKbo=false; } /* cafe 12-18 */ else if(r.kbo&&prevR&&prevR.sv&&prevR.t===r.t){ r.how={k:'전역 복귀',note:''}; firstKbo=false; } else if(r.kbo){ r.how=pfJoin(p,r.t,r.y,firstKbo&&!rows.some(x=>x.ovs&&x.y<r.y)); if(prevR&&prevR.ovs&&r.how.k==='이적'&&!p.foreign)r.how={k:'해외 복귀',note:''}; firstKbo=false; } /* QC 12-17 #5: only the stint right after an overseas one */
@@ -66,7 +76,7 @@ function pfSeasonParts(p,y){ const L=[], reg=(q,isP)=>{ for(const h of pfSeasonH
   /* QC 12-17 #1: postseason batting and pitching by side, as 기록 → 포스트시즌 reads them (a two-way row keeps the other side in .tw) */
   const ps=p.psY&&p.psY[y], side=isP=>ps&&typeof ps==='object'?(ps.isP==null?(isP===!!p.isP?ps:null):psSide(ps,isP)):null, has=o=>o&&((o.pa||0)+(o.outs||0)+(o.g||0));
   const pm=side(!!p.isP); if(has(pm))L.push({k:'포스트시즌',t:ps.t??null,h:pm,isP:!!p.isP,war:null});
-  let q=null; try{ q=!p.twV&&p.tw&&typeof twOther==='function'?twOther(p):null; }catch(e){ q=null; } if(q)reg(q,!p.isP);
+  let q=null; try{ q=!p.twV&&(p.tw||p.arch?.tw)&&typeof twOther==='function'?twOther(p,true):null; }catch(e){ q=null; } if(q)reg(q,!p.isP);
   const po=side(!p.isP); if(has(po))L.push({k:'포스트시즌',t:ps.t??null,h:po,isP:!p.isP,war:null});
   const ev=((p.ntcr&&p.ntcr.ev)||[]).filter(e=>String(e).startsWith(String(y)));
   if(ev.length)L.push({k:'국가대표',t:null,h:null,ev:ev.map(e=>String(e).slice(5))});

@@ -418,6 +418,7 @@
       "src/engine/uladder/02_uladder_series.js",
       "src/engine/uladder/03_uladder_auto.js",
       "src/engine/uladder/04_uladder_mgr.js",
+      "src/engine/uladder/05_lad5.js",
       "src/engine/progression/07l_limits.js"
     ],
     "ui": [
@@ -763,6 +764,7 @@
       "src/ui/uladder/05_uladder_auto.js",
       "src/ui/uladder/06_uladder_top_decks.js",
       "src/ui/uladder/07_uladder_cast.js",
+      "src/ui/uladder/08_lad5_ui.js",
       "src/ui/runtime/98_pro_lock.js",
       "src/ui/runtime/99_boot.js"
     ],
@@ -862,6 +864,7 @@
       "src/css/uladder/04_uladder_series.css",
       "src/css/uladder/05_uladder_auto.css",
       "src/css/uladder/06_uladder_top_decks.css",
+      "src/css/uladder/08_lad5.css",
       "src/css/components/76_compact_controls.css",
       "src/css/zz_features/10_league_score_strip.css",
       "src/css/zz_features/11_trade_table.css",
@@ -984,6 +987,7 @@
       "src/core/ladder.mjs",
       "src/core/cup.mjs",
       "src/core/uladder.mjs",
+      "src/core/lad5.mjs",
       "src/core/net.mjs"
     ],
     "scene3d": [
@@ -1004,6 +1008,7 @@
       "src/scene3d/footing.mjs",
       "src/scene3d/detail.mjs",
       "src/scene3d/budget.mjs",
+      "src/scene3d/compile-ready.mjs",
       "src/scene3d/kinetics.mjs",
       "src/scene3d/batter-forms.mjs",
       "src/scene3d/base-watch.mjs",
