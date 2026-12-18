@@ -286,6 +286,24 @@ export async function teleKpi(db, now, verQ, keepDays) {
     const cur = n === 30 ? pack(sum(a, today), ret(1, dayAdd(today, -35), today), ret(7, dayAdd(today, -35), today)) : pack(sum(a, today), lastMature(1, 0), lastMature(7, 0));
     const prev = n === 30 ? pack(sum(pa, pb), ret(1, dayAdd(today, -71), dayAdd(today, -36)), ret(7, dayAdd(today, -71), dayAdd(today, -36))) : pack(sum(pa, pb), lastMature(1, 1), lastMature(7, 1));
     return { win: key, days: n, from: a, to: today, prev_from: pa, prev_to: pb, cur, prev }; };
-  const series = []; for (let d = dayAdd(today, -29); d <= today; d = dayAdd(d, 1)) { const x = by[d] || {}; series.push({ day: d, active: Math.round(x.dev || 0), new_devices: Math.round(x.new || 0), sessions: Math.round(x.sess || 0), err_days: Math.round(x.es || 0) }); }
-  return { kpi: [win('today', 1), win('d7', 7), win('d30', 30)], series };
+  /* series: last 30 days; prev (12-18 dashboard 2): the 30 days before, same fields, drawn dashed for comparison. play_s = play seconds per device-day */
+  const day1 = d => { const x = by[d] || {}; return { day: d, active: Math.round(x.dev || 0), new_devices: Math.round(x.new || 0), sessions: Math.round(x.sess || 0), err_days: Math.round(x.es || 0), play_s: x.ds ? Math.round((x.ps_s || 0) / x.ds) : null }; };
+  const series = [], prev = []; for (let d = dayAdd(today, -29); d <= today; d = dayAdd(d, 1)) { series.push(day1(d)); prev.push(day1(dayAdd(d, -30))); }
+  return { kpi: [win('today', 1), win('d7', 7), win('d30', 30)], series, prev };
+}
+
+/* ---------- error detail for the dashboard's error tab (12-18 dashboard 2; reply only, not an export table) ----------
+   Per error group (same key as tables.errors): first/last version (the version with the earliest first day / latest last day in the keep window)
+   and devices that first hit it per day for the last 14 days (s of k='eg', the same count as tables.errors.devices). No device id: daily totals only. */
+export async function teleErrDetail(db, now, verQ, keepDays, groups) {
+  const today = kstDay(now), old = kstDay(now - (keepDays - 1) * DAY), from = dayAdd(today, -13), want = new Set(groups || []);
+  if (!want.size) return {};
+  const R = await db.prepare("SELECT day, a, ver, SUM(n) AS n, SUM(s) AS s FROM tele_daily WHERE k = 'eg' AND day >= ? AND (? = '' OR ver = ?) GROUP BY day, a, ver").bind(old, verQ, verQ).all().then(r => r.results || []);
+  const out = {};
+  for (const r of R) { if (!want.has(r.a)) continue; const o = out[r.a] || (out[r.a] = { first_ver: '', last_ver: '', f: '', l: '', days: new Array(14).fill(0), counts: new Array(14).fill(0) });
+    if (r.ver && (!o.f || r.day < o.f || (r.day === o.f && r.ver < o.first_ver))) { o.f = r.day; o.first_ver = r.ver; }
+    if (r.ver && (!o.l || r.day > o.l || (r.day === o.l && r.ver > o.last_ver))) { o.l = r.day; o.last_ver = r.ver; }
+    if (r.day >= from) { const i = Math.round((Date.parse(r.day) - Date.parse(from)) / DAY); if (i >= 0 && i < 14) { o.days[i] += r.s || 0; o.counts[i] += r.n || 0; } } }
+  for (const o of Object.values(out)) { delete o.f; delete o.l; }
+  return { from, days: 14, groups: out };
 }

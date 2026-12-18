@@ -208,10 +208,10 @@ function amNativeFill(sch,y,lvl,lv,all,keep,readOnly,openingYear){ const C=AMC[l
     for(let i=0;i<nb;i++){ const f=mk(false,i); if(all||!amFConv(sch,ey,false,i))L.push(f); } for(let i=0;i<np;i++){ const f=mk(true,i); if(all||!amFConv(sch,ey,true,i))L.push(f); } } /* 프로 지원한 졸업반 부원은 드래프트 후보로 뛴다 */
   return L; }
 /* 일반 부원 올해 기록: 학교·입학 연도·번호별 짧은 숫자 줄만(이름표·능력은 저장하지 않는다). 학교 페이지 선수단용 */
-const AM_FBK=['g','pa','ab','h','d','tr','hr','bb','hbp','so','r','rbi','sb','cs'], AM_FPK=['g','gs','outs','h','hr','bb','so','er','bf','hbp','r','w','l','np']; /* 뒤 칸은 11-17 부원 실제 선수화에서 더함(예전 줄은 짧아 0) */
-function amFillAdd(S,u,b){ const f=u.src; if(f.ey==null)return; const F=S.fr||(S.fr={}), Sc=F[u.sch]||(F[u.sch]={}), E=Sc[f.ey]||(Sc[f.ey]={b:[],p:[]}), L=u.isP?E.p:E.b, K=u.isP?AM_FPK:AM_FBK;
-  const r=L[f.i]||(L[f.i]=new Array(K.length).fill(0)); r[0]++; for(let k=1;k<K.length;k++)r[k]+=b[K[k]]||0; }
-function amFillRow(S,sch,ey,isP,i){ const r=S&&S.fr&&S.fr[sch]&&S.fr[sch][ey]&&S.fr[sch][ey][isP?'p':'b'][i]; if(!r)return null; const K=isP?AM_FPK:AM_FBK, o={}; K.forEach((k,j)=>o[k]=r[j]||0); return o; }
+const AM_FBK=['g','pa','ab','h','d','tr','hr','bb','hbp','so','r','rbi','sb','cs'], AM_FPK0=['g','gs','outs','h','hr','bb','so','er','bf','hbp','r','w','l','np'], AM_FPK=[...AM_FPK0,'sv','hld']; /* 뒤 칸은 11-17 부원 실제 선수화에서 더함(예전 줄은 짧아 0) */
+function amFillAdd(S,u,b){ const f=u.src; if(f.ey==null)return; const F=S.fr||(S.fr={}), Sc=F[u.sch]||(F[u.sch]={}), E=Sc[f.ey]||(Sc[f.ey]={b:[],p:[]}), L=u.isP?E.p:E.b, K=u.isP?(WORLD_BUILD||WORLD_WINTER?AM_FPK0:AM_FPK):AM_FBK;
+  const r=L[f.i]||(L[f.i]=new Array(K.length).fill(0)); r[0]++; for(let k=1;k<K.length;k++)r[k]=(r[k]||0)+(b[K[k]]||0); }
+function amFillRow(S,sch,ey,isP,i){ const r=S&&S.fr&&S.fr[sch]&&S.fr[sch][ey]&&S.fr[sch][ey][isP?'p':'b'][i]; if(!r)return null; const K=isP?AM_FPK:AM_FBK, o={}; K.forEach((k,j)=>{ if(j<r.length||k!=='sv'&&k!=='hld')o[k]=r[j]||0; }); return o; }
 /* 그해 학교별 선수단(경기 단위). 진행 중 시즌은 메모리에 한 번만 만든다 */
 /* 아마 경기에 나갈 수 있는 후보(카페 11-17 프로 선수 아마 기록): 어느 구단과도 계약하지 않은 올해 후보만. 지명·트라이아웃·육성 계약·해외 복귀 계약을 한 선수는 그날부터 아마 경기에 나오지 않는다(모든 구단 같다) */
 const amPlayable=(p,y)=>!!p&&!!p.prospect&&p.team==null&&!(p.draft&&p.draft.y<y);
@@ -252,6 +252,8 @@ function amQual(S,h,top){ const G0=amGroups(); if(h===2&&!S.rec2)h=0; const tot=
   return q.flatMap(x=>amStand(S,x.g,h).filter(r=>amOpenIn(r.n,S.y)).slice(0,x.n).map(r=>r.n)); }
 /* a program that opened later (G.amNew x.y) did not exist in season y; every older school did */
 function amOpenIn(n,y){ const x=(typeof G!=='undefined'&&G&&G.amNew||[]).find(q=>q.n===n); return !x||x.y<=y&&!(x.gaps||[]).some(([off,back])=>y>=off&&(!back||y<back)); }
+const amCurrentFixtureRules=S=>!!S?.live&&!WORLD_BUILD&&!HSD_REPLAY&&S.y===G.year;
+const amSeasonSchools=(S,L)=>amCurrentFixtureRules(S)?L.filter(n=>amOpenIn(n,S.y)):L;
 function amRounds(L){ const n=L.length+(L.length%2), half=n-1; const R0=[]; for(let r=0;r<half;r++)R0.push(flRR(L,r)); for(let r=0;r<half;r++)R0.push(flRR(L,r).map(([h,a])=>[a,h])); return R0; }
 function amHsRound(rounds, li, start){
   const half=rounds.length/2, second=Math.max(start,half);
@@ -260,8 +262,8 @@ function amHsRound(rounds, li, start){
 /* league fixtures of day d (주말리그·U-리그) into out; also read on a copy for upcoming rival games (13g_am_rival) */
 function amLgGames(S,d,out){ const y=S.y;
   if(!S.lgD)S.lgD=amLeagueDays(y,false); if(!S.clD)S.clD=amCollegeDays(y,S);
-  const li=S.lgD.indexOf(d); if(li>=0){ const k1=amHalfStart(S); for(const [g,L] of amGroups()){ const R0=amRounds(L), r=amHsRound(R0,li,k1); if(r>=0&&r<R0.length)for(const [h,a] of R0[r])out.push({h,a,g,lvl:'hs',h2:r>=R0.length/2?1:0}); } }
-  const ci=S.clD.indexOf(d); if(ci>=0)for(const [g,L] of amColGroups()){ const R0=amRounds(L); if(ci<R0.length)for(const [h,a] of R0[ci])out.push({h,a,g,lvl:'col'}); }
+  const li=S.lgD.indexOf(d); if(li>=0){ const k1=amHalfStart(S); for(const [g,L] of amGroups()){ const R0=amRounds(amSeasonSchools(S,L)), r=amHsRound(R0,li,k1); if(r>=0&&r<R0.length)for(const [h,a] of R0[r])out.push({h,a,g,lvl:'hs',h2:r>=R0.length/2?1:0}); } }
+  const ci=S.clD.indexOf(d); if(ci>=0)for(const [g,L] of amColGroups()){ const R0=amRounds(amSeasonSchools(S,L)); if(ci<R0.length)for(const [h,a] of R0[ci])out.push({h,a,g,lvl:'col'}); }
   return out; }
 function amDayGames(S,d){ const y=S.y, out=[]; amLgGames(S,d,out);
   for(const t of amCups()){ const [a,b]=amTourSpan(y,t); if(d<a||d>b)continue; const T=amTourGet(S,t,d); if(!T||T.ch)continue; const k=T.days.indexOf(d); if(k<0||k!==T.rd.length)continue;
@@ -283,8 +285,8 @@ function amTourGet(S,t,d){ let T=S.tour[t.k]; if(T)return T; const [a,b]=amTourS
   T=S.tour[t.k]={k:t.k,n:t.n,cur:pairs.flat(),rd:[],days,ch:null,ru:null,n0:ent.length}; return T; }
 /* 그날 대회 한 라운드가 끝나면 다음 라운드 대진을 만든다. 부전승은 그대로 올라간다 */
 function amTourAdvance(S,t,res){ const T=S.tour[t.k]; if(!T||T.ch)return; const k=T.days.indexOf(S.last); if(k<0||k!==T.rd.length)return;
-  const B=T.cur, nx=[], row=[]; for(let i=0;i<B.length;i+=2){ const h=B[i], a=B[i+1]; if(!h||!a){ nx.push(h||a); row.push([h||a,null]); continue; } const g=res.find(x=>x.t===t.k&&x.i===i); if(!g){ nx.push(h); continue; } nx.push(g.w); row.push([h,a,g.hs,g.as,g.inn]); }
-  T.rd.push(row); T.cur=nx; if(nx.length===1){ T.ch=nx[0]; const f=row.find(x=>x[1]); T.ru=f?(f[0]===T.ch?f[1]:f[0]):null; amTourNews(S,T); }
+  const B=T.cur, nx=[], row=[], live=amCurrentFixtureRules(S); for(let i=0;i<B.length;i+=2){ const h=B[i], a=B[i+1]; if(!h||!a){ nx.push(h||a||null); if(h||a||!live)row.push([h||a,null]); continue; } const g=res.find(x=>x.t===t.k&&x.i===i); if(!g){ nx.push(live?null:h); if(live)(T.off||(T.off=[])).push({d:S.last,h,a}); continue; } nx.push(g.w); row.push([h,a,g.hs,g.as,g.inn]); }
+  T.rd.push(row); T.cur=nx; if(nx.length===1&&(!live||nx[0])){ T.ch=nx[0]; const f=row.find(x=>x[1]); T.ru=f?(f[0]===T.ch?f[1]:f[0]):null; amTourNews(S,T); }
   try{ amRvTour(S,T,row,nx); }catch(e){ console.error(e); } } /* rival semis/finals record + previews (13g_am_rival, live only) */
 /* ---------- 투수 휴식(규정) ---------- */
 function amCanPitch(S,u,d){ if(S.hsLoad&&hs3Injury(S,u)>d)return false; const x=S.rest[u.id]; if(!x)return true; if(d<x[0])return false; if(x[1]===d-1&&x[2]>=2)return false; return true; }
@@ -305,7 +307,7 @@ function amPitchIn(s,start,last){
   const strict=s.sty==='엄격형', P=s.pol, push=P?(s.ko||P.pri==='lg'):(s.ko||strict); s.lim=Math.min(s.practice?45:P?P.ace:AM_LIM,start?(push?u.lim+8:u.lim):Math.round(30+u.E.sta*.35)+(s.ko?10:0)); if(s.load)s.lim-=Math.round(Math.max(0,hs3Fat(s.load[u.id],s.day)-30)/5); return u; } /* P: stage 2 policy replaces the style rule (엄격형 default = lg push, so the same) */
 function amBoxB(M,u){ let b=M.get(u.id); if(!b){ b={u,pa:0,ab:0,h:0,d:0,tr:0,hr:0,bb:0,hbp:0,so:0,r:0,rbi:0,sb:0,cs:0}; M.set(u.id,b); } return b; }
 function amBoxP(M,u){ let b=M.get(u.id); if(!b){ b={u,gs:0,outs:0,bf:0,h:0,hr:0,bb:0,hbp:0,so:0,r:0,er:0,np:0,w:0,l:0,sv:0,hld:0}; M.set(u.id,b); } return b; }
-function amGame(S,g,d,R0){ const rnd0=seededRand('amg:'+S.y+':'+d+':'+g.h+':'+g.a), ko=!!g.t; const env=S.env;
+function amGame(S,g,d,R0){ if(!R0?.[g.h]||!R0?.[g.a])return null; const rnd0=seededRand('amg:'+S.y+':'+d+':'+g.h+':'+g.a), ko=!!g.t; const env=S.env;
   const H=amSide(S,g.h,d,ko,R0), A=amSide(S,g.a,d,ko,R0); if(H.lineup.length<9||A.lineup.length<9)return null;
   { const mv=amRvMv(S,g,d); if(mv){ H.mv=mv[0]; A.mv=mv[1]; } } /* rivalry game focus (13g_am_rival): live seasons only, hashed, mean 0 */
   const M=new Map(); for(const s of [H,A]){
@@ -314,12 +316,12 @@ function amGame(S,g,d,R0){ const rnd0=seededRand('amg:'+S.y+':'+d+':'+g.h+':'+g.
   const sc={h:0,a:0}; let inn=0; const rec={w:{},l:{}};
   /* saves·holds (stat-lines 12-16): each pitcher's lead on entry and exit (his side's runs minus the other side's); no draws */
   const ent=new Map(), lead=s=>s===H?sc.h-sc.a:sc.a-sc.h, pin=s=>{ const u=s.cur, prev=s._pc; if(prev===u)return; if(prev){ const e=ent.get(prev); if(e&&e.x==null)e.x=lead(s); } s._pc=u; if(u&&!ent.has(u))ent.set(u,{n:lead(s),x:null,o:amBoxP(M,u).outs,s}); }; pin(H); pin(A); const LG=LGP, LV=AMC[g.lvl]||AMC.hs;
-  const half=(bat,fld,k,tb)=>{ let outs=0; const bs=[null,null,null]; let runs=0;
+  const half=(bat,fld,k,tb)=>{ let outs=0, errors=0; const bs=[null,null,null], inheritedErrors=new Map(); let runs=0;
     if(tb){ const n=bat.lineup.length; bs[0]={u:bat.lineup[(bat.idx+n-1)%n],p:fld.cur,e:0}; bs[1]={u:bat.lineup[(bat.idx+n-2)%n],p:fld.cur,e:0}; } /* 승부치기: 무사 1·2루 */
-    const score=(rn,bx,rbi)=>{ runs++; amBoxB(M,rn.u).r++; const pb=amBoxP(M,rn.p); pb.r++; if(rn.e)pb.er++; if(rbi&&bx)bx.rbi++; fld.runAll++; const was=sc[k]<=sc[k==='h'?'a':'h']; sc[k]++; const lead=sc[k]>sc[k==='h'?'a':'h']; if(was&&lead){ rec.w[k]=bat.cur; rec.l[k==='h'?'a':'h']=fld.cur; } };
+    const score=(rn,bx,rbi,hr=false)=>{ if(!hr&&!WORLD_BUILD&&!WORLD_WINTER&&k==='h'&&inn>=9&&sc.h>sc.a)return; runs++; amBoxB(M,rn.u).r++; const pb=amBoxP(M,rn.p); pb.r++; if(rn.e&&(WORLD_BUILD||WORLD_WINTER||outs+errors-(inheritedErrors.get(rn.p)||0)<3))pb.er++; if(rbi&&bx)bx.rbi++; fld.runAll++; const was=sc[k]<=sc[k==='h'?'a':'h']; sc[k]++; const lead=sc[k]>sc[k==='h'?'a':'h']; if(was&&lead){ rec.w[k]=bat.cur; rec.l[k==='h'?'a':'h']=fld.cur; } };
     while(outs<3){ if(k==='h'&&inn>=9&&sc.h>sc.a)break; /* 끝내기 */
       if(fld.pc>=fld.lim||fld.runAll>=7&&fld.used.length<4){ amPitchIn(fld,false); pin(fld); }
-      const p=fld.cur, pq=p.q, pb=amBoxP(M,p);
+      const p=fld.cur, pq=p.q, pb=amBoxP(M,p); if(!inheritedErrors.has(p))inheritedErrors.set(p,errors); /* a reliever does not benefit from missed outs before he entered */
       if(bs[0]&&!bs[1]&&outs<2){ const sp=bs[0].u.E.spd; if(rnd0()<clamp((sp-55)*.004,0,.16)){ const bx=amBoxB(M,bs[0].u); if(rnd0()<clamp(.55+(sp-50)*.006,.4,.88)){ bx.sb++; bs[1]=bs[0]; bs[0]=null; } else { bx.cs++; bs[0]=null; outs++; pb.outs++; continue; } } }
       const b=bat.lineup[bat.idx%bat.lineup.length]; bat.idx++; const q=b.q, bx=amBoxB(M,b); bx.pa++; pb.bf++;
       const f=Math.max(0,fld.pc-p.ft)/60;
@@ -328,7 +330,7 @@ function amGame(S,g,d,R0){ const rnd0=seededRand('amg:'+S.y+':'+d+':'+g.h+':'+g.
       if(x<hbp){ o='hbp'; pitch(3); bx.hbp++; pb.hbp++; }
       else if(x<hbp+bb){ o='bb'; pitch(AM_PPA.bb); bx.bb++; pb.bb++; }
       else if(x<hbp+bb+kk){ pitch(AM_PPA.k); bx.ab++; bx.so++; pb.so++; pb.outs++; outs++; continue; }
-      else if(x<hbp+bb+kk+hr){ pitch(AM_PPA.ip); bx.ab++; bx.h++; bx.hr++; pb.h++; pb.hr++; for(let i=2;i>=0;i--)if(bs[i]){ score(bs[i],bx,1); bs[i]=null; } score({u:b,p,e:1},bx,1); continue; }
+      else if(x<hbp+bb+kk+hr){ pitch(AM_PPA.ip); bx.ab++; bx.h++; bx.hr++; pb.h++; pb.hr++; for(let i=2;i>=0;i--)if(bs[i]){ score(bs[i],bx,1,true); bs[i]=null; } score({u:b,p,e:1},bx,1,true); continue; }
       else { pitch(AM_PPA.ip); bx.ab++; const wall=x<hbp+bb+kk+hr+hx*AM_WALL; /* 나무 배트로 담장을 못 넘긴 큰 타구 일부는 2루타 */
         if(wall||rnd0()<bab){ bx.h++; pb.h++; const y2=wall?1:rnd0(); const t=wall?2:y2<q.d3?3:y2<q.d3+q.d2*pq.x2?2:1; if(t===3)bx.tr++; else if(t===2)bx.d++;
           const me={u:b,p,e:1};
@@ -336,7 +338,7 @@ function amGame(S,g,d,R0){ const rnd0=seededRand('amg:'+S.y+':'+d+':'+g.h+':'+g.
           else if(t===2){ if(bs[2]){ score(bs[2],bx,1); bs[2]=null; } if(bs[1]){ score(bs[1],bx,1); bs[1]=null; } if(bs[0]){ if(rnd0()<.45)score(bs[0],bx,1); else bs[2]=bs[0]; bs[0]=null; } bs[1]=me; }
           else { if(bs[2]){ score(bs[2],bx,1); bs[2]=null; } if(bs[1]){ if(rnd0()<.6)score(bs[1],bx,1); else bs[2]=bs[1]; bs[1]=null; } if(bs[0]){ if(!bs[2]&&rnd0()<.28)bs[2]=bs[0]; else bs[1]=bs[0]; bs[0]=null; } bs[0]=me; }
           continue; }
-        const err=clamp(.045-(fld.dv-50)*.0007,.012,.08); if(rnd0()<err){ if(bs[2]){ score(bs[2],bx,0); bs[2]=null; } if(bs[1]){ bs[2]=bs[1]; bs[1]=null; } if(bs[0]){ bs[1]=bs[0]; } bs[0]={u:b,p,e:0}; continue; }
+        const err=clamp(.045-(fld.dv-50)*.0007,.012,.08); if(rnd0()<err){ errors++; if(bs[2]){ score(bs[2],bx,0); bs[2]=null; } if(bs[1]){ bs[2]=bs[1]; bs[1]=null; } if(bs[0]){ bs[1]=bs[0]; } bs[0]={u:b,p,e:0}; continue; }
         if(bs[0]&&outs<2&&rnd0()<.12){ bs[0]=null; outs+=2; pb.outs+=2; if(outs<3&&bs[2]&&rnd0()<.5){ score(bs[2],null,0); bs[2]=null; } continue; }
         outs++; pb.outs++; if(outs<3){ if(bs[2]&&rnd0()<.3){ score(bs[2],bx,1); bs[2]=null; } if(bs[1]&&!bs[2]&&rnd0()<.3){ bs[2]=bs[1]; bs[1]=null; } }
         continue; }
@@ -401,8 +403,9 @@ function amDaily(day){ if(!amOn()||!G.amU)return; const o=dobj(day); hsoStart(da
   if(o.m>=3&&day<=amLastDay(o.y)){ const S=amLive();
     if(!S.colReady&&amCrownOn(S)&&amCollegeOpen(S.y))S.colReady=1;
     if(o.m===3&&o.d===1)amInviteDay(S,day);
+    try{ amPlayDay(S,day); }catch(e){ console.error(e); }
     if(o.m===8&&o.d===18)amCrownPreview(S);
-    try{ amPlayDay(S,day); }catch(e){ console.error(e); } if(o.w===1||o.d===1)try{ amZSet((G.draftClass||[]).map(id=>G.players[id]).filter(p=>p&&(p.prospect||p.amV))); }catch(e){} if(o.d===1&&o.m>=4)try{ pressRank(G.draftClass||[]); }catch(e){}
+    if(o.w===1||o.d===1)try{ amZSet((G.draftClass||[]).map(id=>G.players[id]).filter(p=>p&&(p.prospect||p.amV))); }catch(e){} if(o.d===1&&o.m>=4)try{ pressRank(G.draftClass||[]); }catch(e){}
     try{ tripWatchDaily(day); }catch(e){ console.error(e); } /* 경기장 관찰은 출장한 대회에서만(스카우트 2단계, 예전 amWatchDaily) */ if(o.d===1)try{ amMonthNews(o); }catch(e){} }
   if(o.d===1)try{ amAiFollow(o); }catch(e){} /* 1·4·7월(1월은 시즌 밖) */
   if(o.m===8||o.m===9)try{ u18Daily(o); }catch(e){ console.error(e); } /* U-18 청소년 대표 선발(8/1)·대회(9/8), 68_u18 */
@@ -416,7 +419,7 @@ function amDaily(day){ if(!amOn()||!G.amU)return; const o=dobj(day); hsoStart(da
 /* ---------- 시즌 정리·환경 요약 ---------- */
 function amEnvSum(T){ return {avg:T.ab?+(T.h/T.ab).toFixed(3):0,era:T.outs?+(T.er*27/T.outs).toFixed(2):0,hr:T.pa?+(T.hr/T.pa*100).toFixed(2):0,k:T.pa?+(T.so/T.pa*100).toFixed(1):0,bb:T.pa?+(T.bb/T.pa*100).toFixed(1):0,rg:T.g?+(T.r/T.g/2).toFixed(2):0,g:T.g}; }
 function amHistPush(S){ const H=G.amH=G.amH||[]; const i=H.findIndex(x=>x.y===S.y); const ch={}; for(const k in S.tour)if(S.tour[k].ch)ch[k]=[S.tour[k].ch,S.tour[k].ru];
-  const lg={}; for(const g in S.rec){ const st=amStand(S,g); if(st[0])lg[g]=st[0].n; }
+  const lg={}; for(const g in S.rec){ const st=amStand(S,g); const first=amCurrentFixtureRules(S)?st.find(r=>r.w+r.l+r.d>0&&amOpenIn(r.n,S.y)):st[0]; if(first)lg[g]=first.n; }
   const row={y:S.y,hs:amEnvSum(S.tot.hs),col:amEnvSum(S.tot.col),ch,lg,env:S.env}; if(S.live){ const mvp={}; for(const k in S.tour){ const m=S.tour[k].mvp; if(m)mvp[k]=[m.n,m.s,m.g,m.P,m.ref]; } if(Object.keys(mvp).length)row.mvp=mvp; try{ row.aw=amSeasonAwards(S); }catch(e){ console.error(e); } } /* tournament MVPs and season awards for the league history view (11-21) */ if(i>=0)H[i]=row; else H.push(row); H.sort((a,b)=>a.y-b.y); if(H.length>30)H.shift(); return row; }
 /* 투고타저·타고투저: 지난 시즌들 평균과 견준다(기록이 없으면 평년) */
 function amEnvWord(y,lvl){ const H=(G.amH||[]), L=G.amL&&G.amL.y===y?G.amL:null; const cur=L&&!L.done?{y,hs:amEnvSum(L.tot.hs),col:amEnvSum(L.tot.col)}:H.find(x=>x.y===y); if(!cur)return null; /* 진행 중 시즌은 지금까지 경기로 */ const P=H.filter(x=>x.y<y&&x.y>=y-6&&x[lvl].g>50&&!x.boot); const c=cur[lvl]; if(!P.length||c.g<50)return {w:'평년',c};

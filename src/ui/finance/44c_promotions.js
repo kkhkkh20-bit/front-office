@@ -4,7 +4,7 @@ const promoSign=v=>(v>=0?'+':'')+money(v);
 function promoTip(t){ return `<button type="button" class="hi-i" aria-label="설명 보기" data-tip="${esc(t)}">i</button>`; }
 const PROMO_HELP=`홈경기마다 행사 하나, 시즌 ${PROMO_MAX}번까지. 행사비는 경기 날 들고, 경기가 열리지 않으면 들지 않습니다.\n\n효과는 평일·주말, 달(추위·더위·방학), 상대, 팀 성적, 팬 여론에 따라 달라집니다. 매진이면 더 들어올 자리가 없고, 같은 행사를 자주 하면 효과가 줄어듭니다.\n\n늘어난 관중 표값은 입장 수입에, 행사 매출은 '프로모션 부대 수입'에 잡힙니다. 다른 구단도 같은 규칙으로 행사를 엽니다.`;
 /* 캘린더 칸·일정 목록: 잡힌 행사와 치른 행사 */
-function promoCalEv(d){ if(G.unemp||!G.sea||!G.sea.promo)return []; const P=G.sea.promo[G.user]; if(!P)return []; const B=P.bk[d]; if(B&&!B.done)return [{k:'me',t:`프로모션: ${PROMO_EV[B.k].l}`}];
+function promoCalEv(d){ if(G.unemp||!G.sea||!G.sea.promo)return []; const P=G.sea.promo[G.user]; if(!P)return []; const B=P.bk[d]; if(B&&!B.done&&(B.sus||+d<=G.day||promoScheduledGame(G.user,+d,B.a,B.gk)))return [{k:'me',t:`프로모션: ${PROMO_EV[B.k].l}`}];
   const L=P.log.find(x=>x.d===d); return L?[{k:'me',t:`프로모션: ${PROMO_EV[L.k].l} +${promoN(L.xa)}명`}]:[]; }
 function promoEstLine(e){ return `예상 +${promoN(e.xa)}명 · ${promoSign(e.net)}${e.fan?` · 여론 +${Math.round(e.fan*10)/10}`:''}`; }
 /* 날짜 상세(27_calendar calDetail): 홈경기 날 행사 예약·결과 */
@@ -15,6 +15,7 @@ function promoBox(d){ if(G.unemp||!G.sea||G.sea.y!==G.year)return ''; const book
   const B=P.bk[d], used=promoUsed(G.user), full=!B&&used>=PROMO_MAX;
   const ks=Object.keys(PROMO_EV).filter(k=>!promoWhyNot(G.user,d,k)); const fv=PROMO_FANV*ecoIdx();
   const E=ks.map(k=>promoEst(G.user,d,k,a,B?.gk)).filter(Boolean).sort((x,y)=>(y.net+y.fan*fv)-(x.net+x.fan*fv));
+  if(B&&!E.length)return `<div class="gpl promo"><span class="small muted">예약 경기 없음 · 예상 비용 0</span><button class="btn small" data-a="promoCancel" data-v="${d}">취소</button></div>`;
   const cur=B?E.find(e=>e.k===B.k):null;
   const chip=e=>`<button class="btn small${B&&B.k===e.k?' primary':''}" data-a="promoBook" data-v="${d}:${e.k}" title="${esc(PROMO_EV[e.k].d)}"${full?' disabled':''}>${esc(PROMO_EV[e.k].l)} <i class="muted">${promoSign(e.net)}</i></button>`;
   const top=E.slice(0,4), rest=E.slice(4);
@@ -29,7 +30,7 @@ function promoCard(){ if(G.unemp||!G.sea||!G.cal)return ''; const P=promoOf(G.us
   const bkH=bk.map(d=>{ const B=P.bk[d], cx=`<button class="btn small" data-a="promoCancel" data-v="${d}">취소</button>`;
     if(B.sus){ const to=(G.suspG||[]).find(x=>x.id===B.sus.id)?.to; return row(d,B.k,`${tshort(B.a)}전 서스펜디드 · ${to!=null?dmd(to)+' ':''}재개 경기 뒤 개최 · 비용 ${money(PROMO_EV[B.k].c*ecoIdx())}`,cx); }
     const w=promoKeepWhy(G.user,B.k); if(w)return row(d,B.k,`취소 예정 · 비용 0 · ${esc(w)}`,cx);
-    const e=promoEst(G.user,d,B.k,B.a,B.gk); return row(d,B.k,`${e?tshort(e.a)+'전 · '+promoEstLine(e):''}`,cx); }).join('');
+    const e=promoEst(G.user,d,B.k,B.a,B.gk); return row(d,B.k,e?tshort(e.a)+'전 · '+promoEstLine(e):'예약 경기 없음 · 예상 비용 0',cx); }).join('');
   const lgH=P.log.slice().reverse().slice(0,6).map(L=>row(L.d,L.k,`${tshort(L.a)}전 · +${promoN(L.xa)}명 · ${promoSign(L.net)}`,promoTip(promoReport(L)))).join('');
   const net=P.xtk+P.inc-P.cost; const left=PROMO_MAX-used;
   const per=period(), can=(per==='season'||per==='pre')&&G.day<G.cal.end;

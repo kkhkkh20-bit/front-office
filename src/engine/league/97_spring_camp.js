@@ -39,8 +39,8 @@ const sprcPgKind=(P,r)=>r.k||((P.pg||[]).find(g=>g.d===r.d)||{}).k; /* 옛 기�
 function sprcPgFx(P){ const lv=sprcPgLvOf(P),F=SPRC_PGFX[lv]; let s=0,q=0,sl=0; if(P)for(const r of P.pgR||[]){ const k=sprcPgKind(P,r); if(!k)continue; if(SPRC_STRONG[k]){ s++; if(r.us<r.op)sl++; } else q++; }
   const ns=s; s=Math.min(6,s); q=Math.min(8,q); return {lv,s,q,ns,sl,ev:F.ev,c:Math.round((F.cs*s+F.cp*q)*100)/100}; }
 /* 강한 상대 경기에 나간 선수와 그 경기 기록(P.sg: 선수별 강팀 상대 합계). lightSide가 쌓는 기록의 앞뒤 차이로 구한다(난수 없음) */
-function sprcStrongTrack(P,tid,store,fn){ const L0=(store._teams||{})[tid]||{}, before={}; for(const id in L0)before[id]=L0[id].slice(); const out=fn(); const L=(store._teams||{})[tid]||{}, SG=P.sg=P.sg||{};
-  for(const id in L){ const a=L[id], b=before[id]; if(b&&b[0]===a[0])continue; const d=a.map((v,i)=>v-(b?b[i]||0:0)), c=SG[id]; SG[id]=c&&c.length===d.length?c.map((v,i)=>v+d[i]):d; } return out; }
+function sprcStrongTrack(P,tid,store,fn){ const L0=(store._teams||{})[tid]||{}, before={}; for(const id in L0)before[id+':'+L0[id].length]=L0[id].slice();for(const [id,row] of Object.entries(store._otherRole?.[tid]||{}))before[id+':'+row.a.length]=row.a.slice(); const out=fn(); const L=(store._teams||{})[tid]||{}, SG=P.sg=P.sg||{};
+  for(const id in L){ const a=L[id], b=before[id+':'+a.length]; if(b&&b[0]===a[0])continue; const d=a.map((v,i)=>v-(b?b[i]||0:0)), c=SG[id]; SG[id]=c&&c.length===d.length?c.map((v,i)=>v+d[i]):d; } return out; }
 /* 강팀 상대 출전 n경기 × 방침 비율(ev): 우리 선수 잠재력 추정 오차가 경기당 4%씩, 최대 24% 좁아진다 */
 const sprcEvalN=(p,tid)=>{ const e=p&&p.campEv; return e&&e.y===G.year&&e.t===tid?e.n||0:0; };
 const sprcEvalSdF=(p,tid)=>1-.04*Math.min(6,sprcEvalN(p,tid));
@@ -138,9 +138,9 @@ function sprcPairSchedules(){ const S=G.scp,rows=[]; for(const t of G.teams){ co
   }
 }
 /* 새 기록은 경기 당시 구단별로 나눈다. 옛 평면 기록은 출전 구단을 추정하지 않는다. */
-function lightRows(st,tid){ if(!st||!st._teams)return [];const L=st._teams[tid]||{};return Object.entries(L).map(([id,a])=>{const snap=st._people?.[tid+':'+id],p=snap?Object.assign({},G.players[id],snap):G.players[id];return {p,a};}).filter(x=>x.p); }
+function lightRows(st,tid){ if(!st||!st._teams)return [];const L=st._teams[tid]||{};const row=(id,a,snap)=>({p:snap?Object.assign({},G.players[id],snap):G.players[id],a});return Object.entries(L).map(([id,a])=>row(id,a,st._people?.[tid+':'+id])).concat(Object.entries(st._otherRole?.[tid]||{}).map(([id,x])=>row(id,x.a,x.p))).filter(x=>x.p); }
 const lightLegacyCount=st=>Object.values(st&&st._teams?st._legacy||{}:st||{}).filter(a=>Array.isArray(a)).length;
-function lightTotal(st,id,n){const a=Array(n).fill(0),old=st._legacy&&st._legacy[id];if(old&&old.length===n)old.forEach((v,i)=>a[i]+=v);for(const L of Object.values(st._teams))if(L[id]&&L[id].length===n)L[id].forEach((v,i)=>a[i]+=v);st[id]=a;}
+function lightTotal(st,id,n){const a=Array(n).fill(0),old=st._legacy&&st._legacy[id];if(old&&old.length===n)old.forEach((v,i)=>a[i]+=v);for(const L of Object.values(st._teams))if(L[id]&&L[id].length===n)L[id].forEach((v,i)=>a[i]+=v);for(const L of Object.values(st._otherRole||{})){const x=L[id]?.a;if(x?.length===n)x.forEach((v,i)=>a[i]+=v);}st[id]=a;}
 /* 가벼운 경기 모형: 선발 9명 3타석 + 교체 3명 2타석, 선발 투수가 정한 아웃만큼 던지고 나머지는 계투(젊은 투수 포함)가 한 이닝씩.
    득점 = 우리 타자 득점 추정과 상대 투수 자책을 반씩. 연장 없음(비기면 무승부). 기록은 정규 기록(hist)에 남지 않는다 */
 function lightSide(tid,b,spOuts,rotKey,store,selection){ if(selection)return lightSquadSide(tid,b,spOuts,rotKey,store,selection);const d=depth(tid); const ok=p=>p&&healthy(p)&&!isAway(p)&&!ovsAbroad(p)&&!(p.joinY>G.year); const st=d.start.filter(ok).slice(0,9); const subs=d.bench.concat(d.futB||[]).filter(ok).sort((x,y)=>x.age-y.age).slice(0,3);

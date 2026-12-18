@@ -42,7 +42,7 @@ function amCollegeDays(y,S){
   if(!amCrownOn(S))return days;
   const [start]=amTourSpan(y,AM_CROWN);
   const before=days.filter(d=>d<start);
-  const needed=Math.max(...amColGroups().map(([,L])=>2*(L.length+L.length%2-1)));
+  const needed=Math.max(0,...amColGroups().map(([,L])=>{const n=amSeasonSchools(S,L).length;return 2*(n+n%2-1);}));
   if(needed<=before.length)return before;
   const [a,b]=amTourSpan(y,AM_COLT);
   // Add Sundays first. If several expansion clubs share a region, distribute
@@ -81,12 +81,12 @@ function amCrownResult(n,y){
 function amLeagueComplete(S){
   const days=S.clD||amCollegeDays(S.y,S), start=amCrownDates(S.y)[0];
   return amColGroups().every(([,L])=>{
-    const last=2*(L.length+L.length%2-1)-1;
+    const n=amSeasonSchools(S,L).length,last=2*(n+n%2-1)-1;
     return last<0||days[last]<start&&days[last]<=S.last;
   });
 }
 function amCrownPreview(S){
-  if(!amCrownOn(S)||S.tour.uc||S.last>=G.day)return;
+  if(!amCrownOn(S)||S.tour.uc||S.last>G.day)return;
   if(!amLeagueComplete(S))return;
   const T=amCrownDraw(S);
   if(!T)return;

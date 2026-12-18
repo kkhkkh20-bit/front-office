@@ -190,6 +190,21 @@ function ovgmTrade(lg,c,outId,inId,ai=false){
   return ovgmTradePackage(lg,c,b.c,[outId],[inId],ai);
 }
 
+/* US-style deadline sale (35zj, 12-18): seller c offers one of its three best 28+ veterans to a top-third AI club for a younger
+   player of the same role; the normal quote decides (window, consent, roster room, budget and both clubs' value). 1 when done. */
+function ovgmDeadlineSale(lg,c,rows,players){
+  const n=Math.ceil(rows.length/3),pct=r=>r.w/Math.max(1,r.w+r.l);
+  const buyers=rows.filter(r=>r.i!==c&&!ovgmSlot(lg,r.i)?.user).sort((a,b)=>pct(b)-pct(a)||a.i-b.i).slice(0,n).map(r=>r.i)
+    .sort((x,y)=>rngHash('ovgm-sell',c,x,G.day)-rngHash('ovgm-sell',c,y,G.day)||x-y);
+  const vets=players.filter(e=>e.lg===lg&&e.c===c&&e.a>=28&&ovgmTradeReady(e,lg)).sort((a,b)=>wpsOvr(b)-wpsOvr(a)||a.i-b.i).slice(0,3);
+  for(const v of vets)for(const k of buyers){
+    if(ovlegTradeWhy(v,k))continue;
+    const o=ovgmSlot(lg,c),backs=players.filter(e=>e.lg===lg&&e.c===k&&e.a<v.a&&ovrRole(e)===ovrRole(v)&&ovgmTradeReady(e,lg))
+      .sort((a,b)=>ovgmClubValue(b,o)-ovgmClubValue(a,o)||a.i-b.i).slice(0,4);
+    for(const b of backs)if(!ovgmTradeQuote(lg,c,k,[v.i],[b.i],players).why&&!ovgmTradePackage(lg,c,k,[v.i],[b.i],true))return 1;
+  }
+  return 0;
+}
 function ovgmWeek(){
   const state=G.ovgm,week=Math.floor(G.day/7);
   if(!ovgmLive()||!state||state.week===week)return 0;
@@ -218,8 +233,8 @@ function ovgmWeek(){
         if(date.m>=4&&date.m<=9){
           const fin=ovgmFinance(lg,c,players);
           const extend=players.filter(e=>e.lg===lg&&e.c===c&&ovgmExtendOffer(lg,c,e,fin)?.ok)
-            .sort((a,b)=>ovgmClubValue(b,o)-ovgmClubValue(a,o)||a.i-b.i)[0];
-          if(extend&&ovgmClubValue(extend,o)>=wpsSt(lg)-2&&!ovgmExtend(lg,c,extend.i,true))actions++;
+            .sort((a,b)=>ovlegKeep(b)-ovlegKeep(a)||ovgmClubValue(b,o)-ovgmClubValue(a,o)||a.i-b.i)[0]; /* 35zj: a Japan-style club symbol is extended first */
+          if(extend&&(ovlegKeep(extend)||ovgmClubValue(extend,o)>=wpsSt(lg)-2)&&!ovgmExtend(lg,c,extend.i,true))actions++;
         }
       }
       if(table.gp<12||table.gp>=OVL_G[lg])continue;
@@ -231,6 +246,8 @@ function ovgmWeek(){
         const pair=ovgmTradeOptions(lg,c,players)[0];
         if(pair&&pair.gain>=.5&&!ovgmTrade(lg,c,pair.a.i,pair.b.i,true))actions++;
       }
+      /* 35zj US style (12-18): a losing club sells a veteran to a contender before the deadline; consent rules still apply */
+      if(lg==='MLB'&&date.m>=6&&ovgmWindow(lg)&&pct<.46&&roll('sell')<OVLEG.usSell&&ovgmDeadlineSale(lg,c,clubs,players))actions++;
     }
   }
   return actions;

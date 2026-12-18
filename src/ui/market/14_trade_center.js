@@ -197,12 +197,12 @@ function stampView(){ const s=UI.stamp; return `<div class="stamp-w" data-a="sta
 function unempJobs(J){ return J.length?`<div class="eyebrow">받은 제의</div>${J.map(j=>`<div class="job">${badge(j.tid,36)}<div><b>${esc(tname(j.tid))}</b>${j.terms&&j.terms.broke?'<span class="small bad">생활비가 바닥 · 연봉을 낮춰 제시</span>':''}<span class="small muted">${j.terms?`연봉 ${money(j.terms.sal)} · ${j.terms.yrs}년 · `:''}${esc(needText(j.tid))} · ${dmd(j.exp)}까지 답변</span><span class="small">${esc(jobBrief(j.tid).join(' · '))}</span></div><button class="btn primary" data-a="jobYes" data-v="${jobRef(j)}">수락</button><button class="btn" data-a="jobNo" data-v="${jobRef(j)}">거절</button></div>`).join('')}`:'<p class="small">받은 제의 없음</p>'; }
 function unempView(){ const J=(G.jobs||[]).filter(j=>!j.done&&!j.hid); const U=G.unemp; const days=G.day-(U.since??G.day); const mo=Math.floor(days/30);
   const rep=gmFame(),odds=rep>=700?'자주':rep>=500?'가끔':rep>=300?'드물게':'거의 오지 않음';
-  return `<section class="card hero"><div class="eyebrow">${U.k==='hs'?'프로 구단 단장 제의':`야인 · ${mo?`${mo}개월째`:`${days}일째`}`}</div>${U.k==='hs'?'':`<h2 class="sec">${U.k==='overseas'?'다음 구단을 선택하세요':esc(tname(U.from??G.user))+' 단장에서 물러났습니다'}</h2>`}<p class="small">${esc(U.msg)}</p>
+  return `<section class="card hero"><div class="eyebrow">${U.k==='hs'?'프로 구단 단장 제의':`야인 · ${mo?`${mo}개월째`:`${days}일째`}`}</div>${U.k==='hs'?'':`<h2 class="sec">${U.k==='overseas'?(ABROAD_START_ON?'다음 구단을 선택하세요':'해외 구단 단장직을 마쳤습니다'):esc(tname(U.from??G.user))+' 단장에서 물러났습니다'}</h2>`}<p class="small">${esc(U.msg)}</p>
     <dl class="tsum"><div><dt>단장 명성</dt><dd class="num">${rep}</dd></div><div><dt>평판</dt><dd>${esc(repLabel(rep))}</dd></div><div><dt>제의 가능성</dt><dd>${odds}</dd></div></dl>
     ${(()=>{ const S=personalState(), c=LIVE_UNEMP[S.life||0]; return `<p class="small${personalBroke()?' bad':''}">개인 잔액 ${money(S.cash)} · 월 생활비 ${money(c)}(${esc(PERSONAL_LIFE[S.life||0].l)})${personalBroke()?' · 생활비가 바닥났습니다. 제의 연봉이 10% 낮게 들어옵니다.':''}</p>`; })()}
     <p class="small sdesc">${U.k==='hs'?'운영 이사로 일하는 동안에도 프로 구단의 단장 제의를 받을 수 있습니다. 대회 성적과 제자들의 프로 지명이 명성을 올립니다. ':''}시간은 그대로 흐릅니다. 다른 구단이 단장을 바꿀 때(주로 시즌이 끝난 뒤, 가끔 7월) 명성을 보고 제의가 옵니다. 쉬는 지 한 달이 지나면 매달 중순 하위권 구단이 쇄신을 이유로 연락해 오기도 합니다. 쉬는 동안 명성은 500점까지 조금씩 회복됩니다. 오른쪽 위 계속을 누르며 기다리세요.</p>
     ${unempJobs(J)}
-    <div class="row" style="margin-top:8px">${!G.hsDir?ovgmLink('ovgmOpen','MLB','해외 단장 취임','btn primary'):''}<button class="btn small" data-a="retireGM">단장 경력 마치기</button></div></section>`; }
+    <div class="row" style="margin-top:8px">${!G.hsDir&&ABROAD_START_ON?ovgmLink('ovgmOpen','MLB','해외 단장 취임','btn primary'):''}<button class="btn small" data-a="retireGM">단장 경력 마치기</button></div></section>`; }
 
 /* 야인 리그 열람(구단주 11-26, 카페 불꽃남자정대만): 구단별 감독·단장과 리그 전체 소식. 읽기 전용 */
 function unempLeagueLinks(){ const L=[['stand','순위'],['score','일정·결과'],['rec','기록'],['stat','통계'],['wire','리그 뉴스'],['world','해외 뉴스'],['nt','국가대표'],['am','고교·대학'],['hist','역사']];
