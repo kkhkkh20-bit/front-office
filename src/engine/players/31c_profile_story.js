@@ -33,11 +33,11 @@ function pfAgeTags(p,r){ const T=[]; for(const e of (p.agCl||[]))if(e.y+1===r.y)
 function pfHistRows(p){ if(!p)return [];
   const cov=impCover(p.hist), H=(p.hist||[]).filter(h=>h&&h.y!=null&&h.src!=='import'&&!cov(h)), rows=[];
   /* history QC 12-17 #3: a stint is a run of the season's rows at one club in record order, so A→B→A keeps three rows like 시즌 자세히 */
-  const runs=[], last=new Map(); for(const h of H){ const ys=h.y2?`${h.y}~${h.y2}`:String(h.y), ts=String(h.t), q=last.get(ys); if(q&&q.ts===ts)q.L.push(h); else { const n={ys,ts,L:[h]}; runs.push(n); last.set(ys,n); } }
-  for(const {ys,ts,L} of runs){ const t=ts==='null'||ts==='undefined'?null:+ts, multi=ys.includes('~'), y=parseInt(ys,10);
+  const runs=[], last=new Map(); for(const h of H){ const ys=h.y2?`${h.y}~${h.y2}`:String(h.y), S=histSvc(p,h), ts=String(h.t)+(S?'|'+S.sv+(S.mix?'*':''):''), q=last.get(ys); if(q&&q.ts===ts)q.L.push(h); else { const n={ys,ts,t0:h.t,S,L:[h]}; runs.push(n); last.set(ys,n); } } /* cafe 12-18: a 상무 line is its own stint (club cell 상무) */
+  for(const {ys,t0,S,L} of runs){ const t=t0==null?null:+t0, multi=ys.includes('~'), y=parseInt(ys,10);
     const one=L.filter(h=>h.lvl==='1군'), two=L.filter(h=>h.lvl==='퓨처스');
     const pick=one.length?one:two.length?two:L; const tot=Object.assign({},p.isP?ZP:ZB); for(const h of pick)addTo(tot,h); let war=0; try{ war=sum(pick.map(h=>warPub(h,p))); }catch(e){}
-    rows.push({y,yl:multi?`${y}~${String(ys.split('~')[1]).slice(2)}`:String(y),t,lg:one.length?'1군':two.length?'2군':(pick[0]&&pick[0].lvl)||'-',h:tot,war,kbo:1,g2:sum(two.map(h=>h.g||0))}); }
+    rows.push({y,yl:multi?`${y}~${String(ys.split('~')[1]).slice(2)}`:String(y),t,lg:one.length?'1군':two.length?'2군':(pick[0]&&pick[0].lvl)||'-',h:tot,war,kbo:1,g2:sum(two.map(h=>h.g||0)),...(S?{[S.mix?'svm':'sv']:S.sv}:{})}); }
   try{ for(const h of ovsStatRows(p,1)){ const lv=ovsLvlL(h.lvl), club=ovsClubNm(h)||''; rows.push({y:+h.y,yl:String(h.y),t:null,club:club||lv,lg:lv,h,war:null,ovs:1,...(h.live?{live:1}:{})}); } }catch(e){} /* 12-17: the overseas season in progress too (진행 중) */
   if(p.prev&&!p.fkbo){ const y=p.ovpY?+p.ovpY:(H.length?Math.min(...H.map(h=>+h.y))-1:G.year-1); if(!rows.some(r=>r.ovs&&r.y===y))rows.push({y,yl:String(y),t:null,club:p.prev.c||p.prev.club||'이전 소속',lg:p.prev.lvl||'해외 리그',h:lineFill(ovpFill(Object.assign({},fCandPitLine(p,p.prev)),!!p.isP),!!p.isP,lineKey(p.id,Object.assign({},p.prev,{y}))),war:null,ovs:1,prevL:1}); } /* stat-lines 12-16: starts/decisions a rating-drawn line lacks */
   const MY=pfMilYears(p); if(MY&&String(MY.unit)!=='상무')for(let y=MY.y0;y<=Math.min(MY.y1,G.year);y++)if(!rows.some(r=>r.y===y&&r.kbo&&r.h&&(r.h.g||0)>0))rows.push({y,yl:String(y),t:null,club:'군 복무',lg:MY.unit||'현역',h:null,war:null,mil:1});
@@ -46,12 +46,11 @@ function pfHistRows(p){ if(!p)return [];
   for(const yk in (p.psY||{})){ const y=+yk, ps=p.psY[yk], n=o=>o&&typeof o==='object'?(o.g||0)+(o.pa||0)+(o.outs||0):0; if(!Number.isInteger(y)||!ps||typeof ps!=='object'||!(n(ps)+n(ps.tw)))continue; if(rows.some(r=>r.kbo&&r.y===y)||(p.hist||[]).some(h=>h&&h.src==='import'&&h.y===y&&!h.y2))continue; rows.push({y,yl:String(y),t:ps.t??null,lg:'가을야구',h:null,war:null,kbo:1,psOnly:1}); }
   /* stints: oldest first, a new stint starts when the club changes */
   rows.sort((a,b)=>a.y-b.y||(a.kbo?1:0)-(b.kbo?1:0)); let prev=null, prevR=null, firstKbo=true;
-  for(const r of rows){ const key=r.kbo?'k'+r.t:r.mil?'mil':'o'+r.club;
-    if(key!==prev){ if(r.kbo){ r.how=pfJoin(p,r.t,r.y,firstKbo&&!rows.some(x=>x.ovs&&x.y<r.y)); if(prevR&&prevR.ovs&&r.how.k==='이적'&&!p.foreign)r.how={k:'해외 복귀',note:''}; firstKbo=false; } /* QC 12-17 #5: only the stint right after an overseas one */
+  for(const r of rows){ const key=r.kbo?'k'+r.t+(r.sv?'|'+r.sv:''):r.mil?'mil':'o'+r.club;
+    if(key!==prev){ if(r.kbo&&r.sv){ r.how={k:`${r.sv} 입대`,note:`${r.sv} 복무`}; firstKbo=false; } /* cafe 12-18 */ else if(r.kbo&&prevR&&prevR.sv&&prevR.t===r.t){ r.how={k:'전역 복귀',note:''}; firstKbo=false; } else if(r.kbo){ r.how=pfJoin(p,r.t,r.y,firstKbo&&!rows.some(x=>x.ovs&&x.y<r.y)); if(prevR&&prevR.ovs&&r.how.k==='이적'&&!p.foreign)r.how={k:'해외 복귀',note:''}; firstKbo=false; } /* QC 12-17 #5: only the stint right after an overseas one */
       else if(r.mil)r.how={k:MY&&MY.unit==='상무'?'상무 입대':'군 복무',note:MY?`${MY.unit||'현역'} 복무`:''};
       else if(r.prevL)r.how={k:'이전 소속',note:''};
       else { const m=(G.moves||[]).find(m=>m.pid===p.id&&m.t==='해외 진출'&&(m.y===r.y||m.y===r.y-1)); r.how={k:m?'해외 진출':'해외 리그',note:m?m.note:''}; } }
-    if(r.kbo&&MY&&String(MY.unit)==='상무'&&r.y>=MY.y0&&r.y<=MY.y1&&r.lg==='2군')r.sm=1;
     if(r.kbo)r.ag=pfAgeTags(p,r); if(key!==prev)prevR=r; prev=key; }
   /* card QC 12-17: own awards on the season's last row (1군 first), 우승 on the champion club's last row of that season, 1군 first (A→B→A has two A rows) */
   /* retired QC 12-18 #4: roster-file rows join before awards are placed, so a season that only has the file line keeps its awards */
@@ -62,7 +61,7 @@ function pfHistRows(p){ if(!p)return [];
 /* one season, every part (regular season 1군/2군 by club, postseason, national team, overseas) for the detail box under the table */
 /* history QC 12-17 #2: the season's league lines by the 역사 table's rule (a roster-file line replaces the game line of its season and level) */
 function pfSeasonHist(q,y){ const cov=impCover(q.hist); return (q.hist||[]).filter(h=>h&&h.y===y&&!h.y2&&(h.src==='import'||!cov(h))); }
-function pfSeasonParts(p,y){ const L=[], reg=(q,isP)=>{ for(const h of pfSeasonHist(q,y))L.push({k:(h.lvl||'1군')==='1군'?'정규시즌':'2군(퓨처스)',t:h.t,h,isP,war:h.src==='import'?null:(()=>{ try{ return warPub(h,q); }catch(e){ return null; } })()}); };
+function pfSeasonParts(p,y){ const L=[], reg=(q,isP)=>{ for(const h of pfSeasonHist(q,y)){ const S=histSvc(p,h); L.push({k:(h.lvl||'1군')==='1군'?'정규시즌':'2군(퓨처스)',t:h.t,...(S?{[S.mix?'svm':'sv']:S.sv}:{}),h,isP,war:h.src==='import'?null:(()=>{ try{ return warPub(h,q); }catch(e){ return null; } })()}); } };
   reg(p,!!p.isP);
   /* QC 12-17 #1: postseason batting and pitching by side, as 기록 → 포스트시즌 reads them (a two-way row keeps the other side in .tw) */
   const ps=p.psY&&p.psY[y], side=isP=>ps&&typeof ps==='object'?(ps.isP==null?(isP===!!p.isP?ps:null):psSide(ps,isP)):null, has=o=>o&&((o.pa||0)+(o.outs||0)+(o.g||0));

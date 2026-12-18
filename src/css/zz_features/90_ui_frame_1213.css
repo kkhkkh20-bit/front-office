@@ -641,6 +641,9 @@ nav.bnav button::before,nav.bnav button.on::before{content:none!important;backgr
  width:var(--h-icon)!important;height:var(--h-icon)!important;object-fit:contain;flex:none;margin:0!important;
 }
 :is(#sheet,#app) :is(.pf-fm-team,.ui-club-season)>.badge{filter:drop-shadow(0 1px 2px #0006)}
+/* cafe 12-18: service team (상무) mark, the size of a club badge */
+:is(#sheet,#app) .svc-mark{display:inline-grid;place-items:center;inline-size:var(--h-icon);block-size:var(--h-icon);flex:none;border-radius:50%;background:#4a6340;color:#f2f5ee;font-size:var(--ui-caption);font-weight:700;line-height:1;box-shadow:0 0 0 1px #10182060}
+:is(#sheet,#app) .pfh-club>.svc-mark{inline-size:18px;block-size:18px}
 :is(#sheet,#app) .pf-fm-team>.badge{width:var(--h-bar)!important;height:var(--h-bar)!important;object-fit:contain}
 
 /* The calendar keeps equal weeks. Never shrink a line of text in a game

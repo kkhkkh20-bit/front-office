@@ -45341,6 +45341,98 @@ T('[12-17 로스터 QC] 3·4·5. 방식 전환: 자동으로 채운 값은 성�
   ok(exlText(keep[con])!==''&&+keep[con]>+first,'고친 기록으로 다시 계산 '+first+' -> '+keep[con]);
   ok(__rngCalls()===rng,'본 난수 그대로');
 });
+T('[12-18 단장님 3건] 1. 2군 선발 수업 중인 투수에게 콜업을 약속하면 수업이 끝나 1군에 올릴 수 있다 · AI 구단도 같다 · 약속 중 수업 재요청 거절 · 옛 저장 수리',()=>{
+  fresh(); G.day=G.cal.open+10; G.ps=null; G.entryY=G.year; for(const t of G.teams)setEntry(t.id);
+  const pick=tid=>playersOf(tid).find(q=>q.isP&&!q.foreign&&!q.ys&&!q.e1&&q.age<=27&&healthy(q)&&!isAway(q)&&!q.hold&&!(q.joinY>G.year)&&!(q.susp>G.day));
+  const p=pick(G.user); ok(p,'준비: 2군 투수');
+  p.downDay=null; G.prole=G.prole||{}; G.prole[p.id]={k:'sp2',d:G.day,tid:G.user}; G.rplan=G.rplan||{}; G.rplan[p.id]={k:'sp2',tid:G.user,y:G.year};
+  ok(rpPlanOf(G.user,p)==='sp2'&&!canUp(p),'준비: 수업 중이라 콜업 불가');
+  const opt=sqOpts(p).find(o=>o[0]==='up'); ok(opt&&/2군 선발 수업은 여기서 마칩니다/.test(opt[2]),'면담 선택지에 수업 종료 안내: '+(opt&&opt[2]));
+  const c0=__rngCalls(), t=sqAnswer(p,'up','user');
+  ok(__rngCalls()===c0,'본 난수 그대로');
+  ok(rpPlanOf(G.user,p)!=='sp2','콜업 약속 뒤에도 2군 선발 수업 중');
+  ok(!G.prole[p.id]&&G.rplan[p.id]&&G.rplan[p.id].k==='done','단장 요청·감독 계획이 모두 끝나야 함 '+JSON.stringify([G.prole[p.id],G.rplan[p.id]]));
+  ok(canUp(p),'약속했는데 콜업 불가: '+upWhy(p));
+  ok(/2군 선발 수업을 마쳐/.test(t),'답에 수업 종료 안내 없음: '+t);
+  ok(/약속/.test(proleSet(p.id,'sp2'))&&rpPlanOf(G.user,p)!=='sp2','약속 기간 중에는 수업 재요청을 받지 않아야 함');
+  const ai=G.teams.find(x=>x.id!==G.user).id, q=pick(ai); ok(q,'준비: AI 2군 투수');
+  q.downDay=null; G.rplan[q.id]={k:'sp2',tid:ai,y:G.year}; ok(rpPlanOf(ai,q)==='sp2','준비: AI 수업');
+  sqAnswer(q,'up','ai'); ok(rpPlanOf(ai,q)!=='sp2'&&canUp(q)&&q.sqUp,'AI 구단 콜업 약속도 수업을 끝내야 함');
+  const r=playersOf(G.user).find(x=>x!==p&&x.isP&&!x.foreign&&!x.ys&&!x.e1&&healthy(x)&&!isAway(x)); ok(r,'준비: 옛 저장 선수');
+  G.rplan[r.id]={k:'sp2',tid:G.user,y:G.year}; r.sqUp={d:G.day-3,until:G.day+7,tid:G.user};
+  const c1=__rngCalls(); rpSp2PromMigrate(); ok(rpPlanOf(G.user,r)!=='sp2','옛 저장: 열린 콜업 약속의 수업이 남음');
+  const snap=JSON.stringify([G.rplan,G.prole||{},r.role]); rpSp2PromMigrate(); ok(JSON.stringify([G.rplan,G.prole||{},r.role])===snap&&__rngCalls()===c1,'옛 저장 수리는 두 번 같고 난수 없음');
+});
+T('[12-18 단장님 3건] 2. 수업 때문에 막힌 콜업에는 보직 바꾸고 1군 등록 버튼이 보이고, 누르면 수업을 끝내고 등록을 요청한다',()=>{
+  fresh(); G.day=G.cal.open+10; G.ps=null; G.entryY=G.year; for(const t of G.teams)setEntry(t.id);
+  const M=eval('(()=>{const esc=x=>String(x??"");'+__w1202Src('src/ui/players/39_player_sheet.js',['sp2UpOk','sp2UpBtn'])+';return {sp2UpOk,sp2UpBtn};})()');
+  const p=playersOf(G.user).find(q=>q.isP&&!q.foreign&&!q.ys&&!q.e1&&healthy(q)&&!isAway(q)&&!q.hold&&!(q.joinY>G.year)); ok(p,'준비');
+  p.downDay=null; G.rplan=G.rplan||{}; G.rplan[p.id]={k:'sp2',tid:G.user,y:G.year};
+  const b=M.sp2UpBtn(p); ok(/data-a="sp2Up"/.test(b)&&b.includes('보직 바꾸고 1군 등록')&&b.includes('data-v="'+p.id+'"'),'막힌 콜업에 버튼 없음: '+b);
+  ok(/보직 바꾸고 1군 등록/.test(upWhy(p)),'콜업 불가 사유가 버튼을 안내해야 함: '+upWhy(p));
+  const src=f=>__qc1217Src(f);
+  ok(src('src/ui/players/36_roster_tab.js').includes('sp2UpBtn(p)')&&src('src/ui/players/46d_pitch_reserves.js').includes('sp2UpBtn(p)')&&src('src/ui/players/39_player_sheet.js').includes('sp2UpOk(p)?sp2UpBtn(p)'),'엔트리 화면·2군 투수·선수 화면에 버튼');
+  const actL=src('src/ui/actions/40d_actions_players_roster.js').split(String.fromCharCode(10)).find(l=>l.includes('sp2Up(v){'))||''; ok(actL.includes('rpSp2End(p)')&&actL.indexOf('rpSp2End(p)')<actL.indexOf('reqEntry(p.id,true)'),'버튼 동작: 수업 종료 뒤 등록 요청');
+  rpSp2End(p); ok(rpPlanOf(G.user,p)!=='sp2'&&canUp(p)&&!M.sp2UpOk(p),'수업을 끝내면 등록 가능, 버튼은 사라짐');
+  const e1=playersOf(G.user).find(q=>q.isP&&q.e1); ok(e1&&M.sp2UpBtn(e1)==='','1군 선수에게는 버튼 없음');
+});
+T('[12-18 단장님 3건] 3. 상무 복무 중 2군 경기는 상무 줄로 따로 쌓이고 전역 뒤 원소속 2군 줄과 나뉜다 · 기록 탭·역사·시즌 자세히·내보내기 · 옛 기록은 복무 기간으로 읽는다',()=>{
+  fresh(); G.day=G.cal.open+10; G.ps=null; G.entryY=G.year; G.res=null; G.stops=[];
+  for(const t of G.teams){ for(const p of playersOf(t.id)){ p.injOut=0; p.fat=0; p.hold=false; p.frehab=false; p.fLeave=0; p.boy=0; p.susp=0; if(p.isP){ p.ld=[]; delete p.lastApp; delete p.lastStart; } } setEntry(t.id); }
+  const h=G.user, d=G.day; G.fl={y:G.year,rot:{},games:[],rec:Object.fromEntries(G.teams.map(t=>[t.id,{w:0,l:0,d:0,rs:0,ra:0}]))};
+  const A=G.teams.filter(t=>t.id!==h).map(t=>t.id), mil=Object.values(G.players).filter(p=>A.includes(p.team)&&!p.foreign&&!p.prospect), B=mil.filter(p=>!p.isP).slice(0,14), P=mil.filter(p=>p.isP).slice(0,12);
+  for(const p of [...B,...P]){ p.mil={unit:'상무',from:d-1,until:d+500}; p.e1=true; p.injOut=0; p.fat=0; p.ld=[]; p.hist=p.hist.filter(x=>!(x.y===G.year&&x.lvl==='퓨처스')); }
+  for(const p of playersOf(h))if(!p.isP)p.e1=false;
+  const S={h:flSide(h,d),a:flSide(FL_SM,d)}; ok(S.h&&S.a,'준비: 상무 경기');
+  const g=simGame(d,h,FL_SM,false,{sides:S,pitchRecords:false}); applyFarm(d,g);
+  const x=[...B,...P].find(p=>p.hist.some(r=>r.y===G.year&&r.lvl==='퓨처스')); ok(x,'상무 경기 기록 없음');
+  let L=x.hist.filter(r=>r.y===G.year&&r.lvl==='퓨처스'); ok(L.length===1&&L[0].milT==='상무'&&L[0].t===x.team,'상무 경기가 상무 줄이 아님: '+JSON.stringify(L.map(r=>[r.t,r.milT])));
+  const g0=L[0].g; ok(seasonTotalT(x,G.year,'퓨처스',x.team).g===g0,'원소속 구단 합계는 그대로');
+  x.mil={done:true,unit:'상무',pf:d-500,pu:d+1}; G.day=d+2; ok(futSv(x)===undefined,'전역 뒤에는 상무 줄이 아님');
+  addTo(lineFor(x,G.year,x.team,'퓨처스',futSv(x)),Object.assign({},x.isP?ZP:ZB,{g:3}));
+  L=x.hist.filter(r=>r.y===G.year&&r.lvl==='퓨처스'); ok(L.length===2&&L[0].milT==='상무'&&!L[1].milT&&L[1].g===3&&L[0].g===g0,'전역 뒤 경기가 상무 줄과 나뉘지 않음: '+JSON.stringify(L.map(r=>[r.milT,r.g])));
+  ok(seasonTotal(x,G.year,'퓨처스').g===g0+3,'시즌 합계는 두 줄을 더함');
+  const F=eval(globalThis.__sheetSrc()); F.UI.cLvl='2'; const html=F.statTable0(x);
+  ok(html.includes('svc-mark')&&html.includes('>상무<'),'기록 탭에 상무 구단 표시 없음: '+html.slice(0,500));
+  const R=pfHistRows(x).filter(r=>r.kbo&&r.y===G.year); const rs=R.find(r=>r.sv==='상무'), rp=R.find(r=>!r.sv&&!r.now&&r.t===x.team);
+  ok(rs&&rp&&rs.h.g===g0&&rp.h.g===3,'역사: 상무 줄과 원소속 줄 '+JSON.stringify(R.map(r=>[r.t,r.sv,r.h&&r.h.g])));
+  ok(rs.how&&/상무 입대/.test(rs.how.k)&&rp.how&&rp.how.k==='전역 복귀','역사: 입대·전역 복귀 '+JSON.stringify([rs.how,rp.how]));
+  const SP=pfSeasonParts(x,G.year).filter(o=>o.k==='2군(퓨처스)'); ok(SP.some(o=>o.sv==='상무')&&SP.some(o=>!o.sv),'시즌 자세히: 상무·원소속 나눔');
+  const EX=rsStatRows([x],G.year).filter(o=>o.kind===String(G.year)&&o.lvl==='퓨처스'); ok(EX.some(o=>o.club==='상무'&&o.g===g0)&&EX.some(o=>o.club!=='상무'&&o.g===3),'내보내기: 상무 줄 '+JSON.stringify(EX.map(o=>[o.club,o.g])));
+  // old save: merged lines without sv, read from the stored service period
+  const o=playersOf(h).find(q=>!q.foreign&&!q.prospect), Y=G.year; o.mil={done:true,unit:'상무',pf:dnum(Y-3,12,10),pu:dnum(Y-1,6,10)};
+  const a=Object.assign({},o.isP?ZP:ZB,{y:Y-2,t:h,lvl:'퓨처스',g:60}), b2=Object.assign({},o.isP?ZP:ZB,{y:Y-1,t:h,lvl:'퓨처스',g:50}), c=Object.assign({},o.isP?ZP:ZB,{y:Y-4,t:h,lvl:'퓨처스',g:40});
+  o.hist=o.hist.filter(r=>!(r.lvl==='퓨처스'&&r.y>=Y-4&&r.y<Y)).concat([c,a,b2]);
+  const c2=__rngCalls(), j=JSON.stringify(o.hist);
+  ok(JSON.stringify(histSvc(o,a))==='{"sv":"상무"}','옛 기록: 복무 기간 안 시즌은 상무 '+JSON.stringify(histSvc(o,a)));
+  ok(histSvc(o,b2)&&histSvc(o,b2).mix===1,'옛 기록: 전역한 시즌은 함께 묶인 줄로 표시 '+JSON.stringify(histSvc(o,b2)));
+  ok(histSvc(o,c)===null,'옛 기록: 복무 전 시즌은 원소속');
+  o.flSmUse={y:Y-1,from:o.mil.pf,g:50}; ok(JSON.stringify(histSvc(o,b2))==='{"sv":"상무"}','옛 기록: 그해 경기가 모두 상무 경기면 상무');
+  const o2=JSON.parse(JSON.stringify(o)); o2.mil={done:true}; o2.story=[{y:Y-3,d:dnum(Y-3,12,10),t:'상무 입대 ('+dmd(dnum(Y-3,12,10))+')',k:'mil'},{y:Y-1,d:dnum(Y-1,6,10),t:'상무 전역',k:'mil'}]; delete o2.flSmUse;
+  ok(JSON.stringify(histSvc(o2,o2.hist.find(r=>r.y===Y-2&&r.lvl==='퓨처스')))==='{"sv":"상무"}','복무 날짜가 없는 저장은 이야기 기록으로 읽음');
+  ok(JSON.stringify(o.hist)===j&&__rngCalls()===c2,'읽기만 하고 난수 없음');
+  const html2=F.statTable0(o); ok(html2.includes('>상무<'),'옛 기록도 기록 탭에 상무');
+  // the current season's old merged line of a serving player becomes the service line (idempotent)
+  const s=playersOf(h).find(q=>q!==o&&!q.foreign&&!q.prospect); s.mil={unit:'상무',from:dnum(Y-1,12,10),until:G.day+300}; s.hist=s.hist.filter(r=>!(r.y===Y&&r.lvl==='퓨처스')); s.hist.push(Object.assign({},s.isP?ZP:ZB,{y:Y,t:h,lvl:'퓨처스',g:4}));
+  milSvRowMigrate(); const sr=s.hist.filter(r=>r.y===Y&&r.lvl==='퓨처스'); ok(sr.length===1&&sr[0].milT==='상무','옛 저장: 복무 중 올해 줄은 상무 줄로');
+  const j2=JSON.stringify(s.hist); milSvRowMigrate(); ok(JSON.stringify(s.hist)===j2,'두 번 같음');
+  // h.sv is the saves count: a non-serving pitcher's line with saves is his club's line and new games join it
+  const pq=playersOf(h).find(q=>q.isP&&!q.mil&&q!==o&&q!==s); pq.hist=pq.hist.filter(r=>!(r.y===Y&&r.lvl==='퓨처스')); const l1=lineFor(pq,Y,pq.team,'퓨처스',futSv(pq)); l1.sv=4; l1.g=9;
+  const l2=lineFor(pq,Y,pq.team,'퓨처스',futSv(pq)); ok(l1===l2&&pq.hist.filter(r=>r.y===Y&&r.lvl==='퓨처스').length===1,'세이브가 있는 2군 줄에 그대로 쌓임');
+  ok(histSvc(pq,l1)===null&&!F.statTable0(pq).includes('svc-mark'),'세이브 수는 복무 표시가 아님');
+});
+T('[12-18 단장님 3건] 4. 3D 중계 공은 흰 가죽(자체 밝기)과 얇고 옅은 테두리를 쓴다',()=>{
+  const s=__qc1217Src('src/scene3d/scene.mjs');
+  const i0=s.indexOf('const BALL_LOOK={'), m=i0<0?'':s.slice(i0+17,s.indexOf('}',i0)); ok(m,'공 모양 설정 없음');
+  const v=k=>{ const e=m.split(',').find(x=>x.split(':')[0]===k); return e?Number(e.split(':')[1]):NaN; };
+  const col=v('leather'), rgb=[col>>16&255,col>>8&255,col&255]; ok(rgb.every(c=>c>=235),'가죽이 흰색이 아님 '+rgb);
+  ok(v('glowDay')>=.2&&v('glowNight')>=v('glowDay'),'밤에도 밝게 보일 자체 밝기 없음');
+  ok(v('contour')>.0369&&v('contour')<=.04&&v('lineOpacity')<=.5,'테두리가 두껍거나 진함 '+[v('contour'),v('lineOpacity')]);
+  const line=v('line'), lum=(.2126*(line>>16&255)+.7152*(line>>8&255)+.0722*(line&255)); ok(lum>=50,'테두리 색이 너무 어두움 '+lum);
+  ok(!/0x0a1429/.test(s),'예전 남색 테두리가 남음');
+  ok(s.includes('s.ball=new T.Group();const real=whiteBall(s,')&&s.includes('heldBall=whiteBall(s,')&&s.includes('caughtBall=whiteBall(s,'),'날아가는 공·손·글러브의 공 모두 흰 가죽');
+  ok(s.includes('emissive:0xffffff')&&s.includes("n.material?.name==='ball_leather')n.material=s.ballLeather"),'가죽 재질 교체');
+});
 T('[12-18 구단주 단장 QC] 구단주 계획이 있는 시즌의 목표 메일과 육성 목표 수는 결산 판정 기준(관중·육성 수·수지)과 같다',()=>{fresh();G.goals=null;G.mail=[];G.day=G.cal.exh;goalsPreseason();const P=team(G.user).ownerPlan;ok(P&&P.y===G.year,'구단주 계획 없음');const m=G.mail.find(x=>x.subj===G.year+' 시즌 구단 목표');ok(m,'목표 메일 없음');const b=String(m.body);ok(b.includes('24세 이하 선수 '+P.youth+'명 이상')&&b.includes('홈 관중 점유율 '+Math.round(P.crowd*100)+'% 이상'),'목표 메일 육성·관중 기준이 판정과 다름: '+b.slice(0,260));ok(!b.includes('팬 여론'),'판정하지 않는 여론 목표가 메일에 있음');const s=goalStatus();ok(s&&s.youth&&s.youth.t===P.youth,'육성 목표 수 '+(s&&s.youth&&s.youth.t)+' / 판정 '+P.youth);});
 T('[12-18 구단주 단장 QC] 관중 점유율 목표는 화면에 보이는 퍼센트로 판정한다(75.96%는 76% 달성)',()=>{fresh();G.goals=null;G.day=G.cal.exh;goalsPreseason();const P=team(G.user).ownerPlan;ok(P&&P.y===G.year,'구단주 계획 없음');P.crowd=.76;const s=ownerSeasonStatus(G.user,3,null,{att:7596,cap:10000},0);ok(Math.round(s.crowd.value*100)===76,'표시 값 '+s.crowd.value);ok(s.crowd.ok,'76%로 보이는데 미달 판정');const s2=ownerSeasonStatus(G.user,3,null,{att:7549,cap:10000},0);ok(!s2.crowd.ok,'75%가 달성으로 판정');});
 T('[12-18 구단주 단장 QC] 계약 만료 때 구단주 신뢰가 45 미만이면 AI 단장도 우리 단장처럼 재계약하지 않는다',()=>{fresh();const L=G.teams.filter(x=>x.id!==G.user&&!x.indie&&!expYr(x.id)&&gmOf(x.id)&&!gmOf(x.id).interim).slice(0,2);ok(L.length===2,'준비 실패');const a=L[0],b=L[1];for(const t of L){const g=gmOf(t.id);g.age=45;g.since=G.year;gmCon(g,t.id).y1=G.year;delete t.ownerResult;}a.trust=30;b.trust=60;const ga=gmOf(a.id),gb=gmOf(b.id);gmTurnover();ok(gmOf(a.id)&&gmOf(a.id).id!==ga.id,'신뢰 30 AI 단장이 재계약됨');ok(gmOf(b.id)===gb&&gmCon(gb,b.id).y1>G.year,'신뢰 60 AI 단장이 재계약되지 않음');
