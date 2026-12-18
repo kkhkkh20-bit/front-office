@@ -1544,3 +1544,6 @@ See also [staff opinions and manager conversations](#staff-talk-1214).
 
 ## 2026-12-18 · Scout identities and field reports
 - [Observation checks](qc-1213.md#scout-identities-and-field-reports--dec-18-utc) cover mixed ID types, missing players and signed prospects in game feeds. Distinguish scouts by ID even when names match. Filter missing players before ranking weekly highlights.
+
+## 2026-12-18 · Personal test appointments
+- [Booking checks](qc-1213.md#personal-test-appointments--dec-18-utc) cover mixed scout ID types, duplicate charges and a withdrawn player's cancellation notice. Keep same-day tests by different scouts independent.

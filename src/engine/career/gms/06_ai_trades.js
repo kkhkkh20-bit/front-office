@@ -338,10 +338,15 @@ function* marketWeekWork(sliced){ if(!tradeOpen()||G.gameOver)return; gmInit(); 
   if(n.weak.length&&R()<.6)wire('루머',`${tfull(t)} ${gmOf(t.id).name} 단장, ${SLOTK[n.weak[0]]} 보강을 추진 중이라는 소문입니다.`,{tid:t.id});
   /* 운영 전략 소문: 다른 구단이 무엇을 모으는지 귀띔(난수 흐름을 건드리지 않게 날짜·구단 고정값) */
   { const t2=teams[Math.floor(u01('plr'+G.year,G.day)*teams.length)], pl=planOf(t2); const L={build:`${tshort(t2.id)} 단장이 "베테랑은 값만 맞으면 내준다. 지명권과 어린 선수를 달라"고 했다는 이야기가 돕니다.`,tight:`${tshort(t2.id)}이(가) 연봉 큰 선수를 받아 줄 구단을 찾는다는 소문입니다.`,win:`${tshort(t2.id)}이(가) 유망주를 내주더라도 주전급을 데려오려 한다는 소문입니다.`,star:`${tshort(t2.id)} 구단주가 이름값 있는 선수를 원한다는 이야기가 돕니다.`}[pl]; if(L&&u01('plq'+G.year,G.day+t2.id)<.3)wire('루머',L,{tid:t2.id}); }
-  if(R()<.25)slotsHold(()=>{ let best=null; for(const T of teams){ for(const p of domestic(G.user)){ if(p.ys||(p.joinY>G.year))continue; const v=tval(T,p,'in')-tradeNeed(T,0); if(v>=3&&(!best||v>best.v))best={T,p,v}; } }
+  if(R()<.25)slotsHold(()=>{ const best=aiInterestPick(teams);
     if(best&&(WORLD_BUILD||!(((G.intM=G.intM||{})[best.p.id]??-1e9)>G.day-90)&&(G.intM[best.p.id]=G.day,true)))mail('운영팀',`${tfull(best.T)}, ${best.p.name}에 관심`,`${tfull(best.T)} ${gmOf(best.T.id).name} 단장이 ${best.p.name}(${posLabel(best.p)})에 관심을 보인다는 이야기가 들립니다. 시장 가치를 확인해 보세요.`,{kind:'트레이드',ref:best.p.id,face:best.p.id,acts:[{l:'시장 가치 보기',a:'findMine',v:best.p.id}]}); }); /* 읽기만 하는 평가 묶음: 리그 자리표를 한 번만(성능) */
 }
-function marketDaily(){ if(G.gameOver)return; gmInit(); const per=period(); try{ stOverCheck(); }catch(e){} try{ foDaily(); }catch(err){} try{ aiForeignDaily(); }catch(err){} /* 기다려 준 기한이 지난 선수를 먼저 정리해야 약속(가장 적극적인 구단)과 결과가 맞는다 */
+/* "club X is interested in our player" rumor target: the user's player another club values most, among realistic targets only
+   (owner 12-18: never a club icon or league face, 29h lgfRumorOk; world build keeps the old pick). No RNG */
+function aiInterestPick(teams){ let best=null; const ok=WORLD_BUILD?null:(st=>{ const M=new Map(); return p=>{ if(!M.has(p.id))M.set(p.id,lgfRumorOk(p,st)); return M.get(p.id); }; })(startersOf(G.user));
+  for(const T of teams){ for(const p of domestic(G.user)){ if(p.ys||(p.joinY>G.year)||ok&&!ok(p))continue; const v=tval(T,p,'in')-tradeNeed(T,0); if(v>=3&&(!best||v>best.v))best={T,p,v}; } }
+  return best; }
+function marketDaily(){ if(G.gameOver)return; gmInit(); const per=period(); try{ stOverCheck(); }catch(e){} try{ foDaily(); }catch(err){} try{ aiForeignDaily(); }catch(err){} try{ lgfFaBuzz(); }catch(err){} /* FA buzz for league faces / club icons (29h, owner 12-18) */ /* 기다려 준 기한이 지난 선수를 먼저 정리해야 약속(가장 적극적인 구단)과 결과가 맞는다 */
   if(per==='season'&&G.day===tradeDL()-(WORLD_BUILD?0:3)){ for(let i=0;i<2;i++){ try{ if((G.offers||[]).length<4)aiOffer(); }catch(e){} } } /* cafe 12-07: last-minute offers to our club came on deadline day itself and expired that night before we could answer; they now come 3 days earlier (world build unchanged) */
   if(per==='season'&&G.day===tradeDL()){ for(let i=0;i<3;i++)if((G.lgTrades||[]).filter(t=>t.y===G.year).length<(WORLD_BUILD?20:32))aiTradeTry(); /* 마감일 막판 거래 */  }
   if(per==='season')try{ aiDeadlinePush(); }catch(e){}

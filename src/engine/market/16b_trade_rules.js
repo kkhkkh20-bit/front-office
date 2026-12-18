@@ -19,6 +19,7 @@ function tradeClubProtected0(p){
   if(p.noTrade)return true;
   if(p.foreign||p.team===G.user&&!G.unemp&&p.listed)return false;
   if(p.fr?.tid===p.team||clubLegend(p))return true; /* club legend (29f): one step above the franchise rule */
+  if(leagueFace(p))return true; /* league face (29h, owner 12-18): no club shops or asks for one */
   const loyal=(p.pers?.loy??0)>=18;
   if(!loyal&&(p.hist?.length||0)<5)return false;
   if(loyal&&franYrs(p,p.team,G.year)>=7){
@@ -89,7 +90,7 @@ function tradeStarOff(p,t){ return !!p&&!!t&&tradeStarShut(p,t); }
 function tradeStarPrem(t,q,v){ if(!t||!q)return 0; const lv=tradeStarLv(q,t.id); if(!lv)return 0; const k=tradeStarK(q,t); if(!(k>0))return 0;
   return Math.max(2,v??tval(t,q,'out'),seasonWorth(projO(q,0)+seenDelta(t,q)))*(lv>=2?1.2:.7)*k; }
 function tradeClubVeto(p){
-  return {ok:false,msg:p.noTrade?('트레이드 불가로 지정된 선수입니다. '+p.name):clubLegend(p)?p.name+' 선수는 구단 레전드라 소속 구단이 트레이드하지 않습니다.':p.name+' 선수는 구단을 대표하는 선수라 소속 구단이 트레이드 대상에서 제외했습니다.'};
+  return {ok:false,msg:p.noTrade?('트레이드 불가로 지정된 선수입니다. '+p.name):clubLegend(p)?p.name+' 선수는 구단 레전드라 소속 구단이 트레이드하지 않습니다.':p.name+(leagueFace(p)?' 선수는 리그를 대표하는 구단 상징 선수라 문의조차 어렵습니다.':' 선수는 구단을 대표하는 선수라 소속 구단이 트레이드 대상에서 제외했습니다.')};
 }
 function tradeEligible(p,ctx){ const c=ctx||{}; if(!p)return false;
   if(c.tid!=null&&p.team!==c.tid)return false;

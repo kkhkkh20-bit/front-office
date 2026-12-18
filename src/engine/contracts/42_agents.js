@@ -142,10 +142,15 @@ function agOfferRel(ag,r,tid,name,pid){ if(!ag)return; if(r>=1&&r<1.15)agRelAdd(
 const CT_ROUND_DAYS=7, CT_COOL_DAYS=14;
 function ctRoundsMax(ag){ const s=ag?ag.style:'fast'; return s==='hard'?TRADE_ROUNDS-1:s==='rel'?TRADE_ROUNDS+1:TRADE_ROUNDS; } /* 본인 협상(self)은 기본 횟수 */
 /* 라운드 상태 s: {rounds, d0(첫 제안 날), fold(다시 받는 날)}. 새 제안 전에 부른다: 'cool'(접은 뒤 대기) · 'days'(기간 초과) · 'rounds'(횟수 초과) · null(진행) */
-function ctGate(s,RM){ if(s.fold!=null&&G.day<s.fold)return 'cool'; if(s.fold!=null){ delete s.fold; s.rounds=0; s.d0=null; }
-  if(s.d0!=null&&G.day-s.d0>CT_ROUND_DAYS&&(s.rounds||0)>0)return 'days'; if((s.rounds||0)>=RM)return 'rounds'; return null; }
+/* 12-18 cafe: the window closes by itself. From d0+CT_ROUND_DAYS+1 the talk counts as folded and reopens CT_COOL_DAYS later,
+   whether or not anyone offers again (the old rule folded only on the next offer, so a UI that blocked that offer locked it forever).
+   Returns the day it folded, or null. Same for user and AI records; RNG-free. Off while the world is built (pre-season sims stay as main) */
+function ctExpire(s){ if(!s||WORLD_BUILD||s.fold!=null||s.d0==null||!((s.rounds||0)>0)||G.day-s.d0<=CT_ROUND_DAYS)return null;
+  const e=s.d0+CT_ROUND_DAYS+1; s.fold=e+CT_COOL_DAYS; s.fk='days'; s.rounds=0; s.d0=null; if(s.fold<=G.day){ delete s.fold; delete s.fk; } return e; }
+function ctGate(s,RM){ const ex=ctExpire(s); if(s.fold!=null&&G.day<s.fold)return ex!=null?'days':'cool'; if(s.fold!=null){ delete s.fold; delete s.fk; s.rounds=0; s.d0=null; }
+  if(s.d0!=null&&G.day-s.d0>CT_ROUND_DAYS&&(s.rounds||0)>0)return 'days'; if((s.rounds||0)>=RM)return 'rounds'; return null; } /* 'days' below ctExpire: only while the world is built */
 function ctStep(s){ if(s.d0==null)s.d0=G.day; s.rounds=(s.rounds||0)+1; }
-function ctFold(s){ s.fold=G.day+CT_COOL_DAYS; s.rounds=0; s.d0=null; }
+function ctFold(s){ if(!(s.fold!=null&&s.fold>G.day&&s.fk==='days')){ s.fold=G.day+CT_COOL_DAYS; delete s.fk; } s.rounds=0; s.d0=null; } /* a window fold (ctExpire) keeps its own reopen day */
 function ctReset(s){ s.rounds=0; s.d0=null; }
 function ctFoldTxt(g){ return g==='days'?'협상을 너무 오래 끌었습니다. 이번 건은 여기서 접겠습니다.':'이미 여러 번 오갔습니다. 이번 건은 여기서 접겠습니다.'; }
 function ctLastTxt(s,RM){ const n=s.rounds||0; return n>=RM?' 이번이 마지막 조건입니다.':n===RM-1?' 다음 제안이 마지막 라운드입니다.':''; }

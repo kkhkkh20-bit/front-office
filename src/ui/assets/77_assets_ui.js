@@ -244,7 +244,7 @@ const CLUB_LOGO_TOK=new Map();
 function clubLogoTok(src){ if(!src)return ''; let k=CLUB_LOGO_TOK.get(src); if(k!=null)return k; if(!/^data:image\/(png|jpeg|webp|gif|svg\+xml);base64,[A-Za-z0-9+/=]+$/.test(src)){ CLUB_LOGO_TOK.set(src,''); return ''; } let h=2166136261; for(let i=0;i<src.length;i++){ h^=src.charCodeAt(i); h=Math.imul(h,16777619); } k=src.length.toString(36)+(h>>>0).toString(36); if(CLUB_LOGO_TOK.size>32)CLUB_LOGO_TOK.clear(); CLUB_LOGO_TOK.set(src,k); return k; }
 function clubLogoTag(tid){ const u=clubLogoSrc(tid); return u?tid+'~'+clubLogoTok(u):''; }
 /* cafe 12-18: optional wordmark (uniform chest) and symbol (cap). '' when missing, so every caller keeps its old drawing. */
-function clubPartSrc(tid,part){ const t=tid!=null&&typeof G!=='undefined'&&G&&G.teams?G.teams[tid]:null; if(!t||typeof teamLogoPart!=='function')return ''; const u=teamLogoPart(tid,part); return typeof u==='string'&&clubLogoTok(u)?u:''; }
+function clubPartSrc(tid,part){ if(typeof tid==='string'&&/^[A-Z]+:\d+$/.test(tid)){ const u=typeof ovlPartOf==='function'&&typeof G!=='undefined'?ovlPartOf(G,tid,part):''; return u&&clubLogoTok(u)?u:''; } /* overseas club 'lg:i' (owner QC 12-18) */ const t=tid!=null&&typeof G!=='undefined'&&G&&G.teams?G.teams[tid]:null; if(!t||typeof teamLogoPart!=='function')return ''; const u=teamLogoPart(tid,part); return typeof u==='string'&&clubLogoTok(u)?u:''; }
 function clubWordSrc(tid){ return clubPartSrc(tid,'word'); }
 function clubSymSrc(tid){ return clubPartSrc(tid,'sym'); }
 function clubSymMark(tid){ const u=clubSymSrc(tid); if(!u)return null; const im=faceImg('clubSym:'+tid+':'+clubLogoTok(u),u); if(im)im.fit=1; return im; }

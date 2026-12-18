@@ -55,8 +55,10 @@ function kitOverseas(lg,c){
   const key=lg+':'+c,b=typeof BADGE_OV!=='undefined'&&BADGE_OV[key],club=OVL_C[lg]?.[c];
   if(!b||!club||!Number.isInteger(c))return null;
   const [cap,accent,home]=b.col;
+  // Owner QC 12-18: an overseas club's own cap symbol (roster file) is used like a domestic one.
+  const sym=kitCapMode!=='initial'&&typeof clubSymSrc==='function'?clubSymSrc(key):'';
   return {key,name:club[1],cap,accent,home,away:kitRoad(home,cap,accent),
-    pattern:clubUniformPattern(c+OVL_LGS.indexOf(lg)*3),mark:b.l,stitch:kitInitialSpec(club[1])};
+    pattern:clubUniformPattern(c+OVL_LGS.indexOf(lg)*3),mark:b.l,stitch:kitInitialSpec(club[1]),...(sym?{sym:true,version:JSON.stringify([clubLogoTok(sym)])}:{})};
 }
 function kitDomestic(id){
   const t=G?.teams?.[id]||TEAM_DEF[id],e=expKit(id);
