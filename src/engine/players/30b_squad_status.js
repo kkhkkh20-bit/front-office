@@ -142,7 +142,9 @@ function sqGradeS(p){ const h=p&&p.grv?grvHeat(p):0, m=p.mor??60; return Math.ro
 function sqPubOn(p){ const P=p&&p.sqPub; return !!P&&P.tid===p.team&&P.until>=G.day; }
 function sqDemand(p){ return !!((p.pd&&p.pd.st>=2&&G.day-p.pd.d<60)||(p.treq&&!p.treq.done&&G.day-(p.treq.day??-999)<60)||p.boy>G.day); }
 function sqGrade(p){ if(!p||p.team==null)return 0; if(sqDemand(p)||sqPubOn(p)||(p.pd&&p.pd.st===1&&G.day-p.pd.d<42))return 4; const s=sqGradeS(p); return s>=SQ_TH[2]?3:s>=SQ_TH[1]?2:s>=SQ_TH[0]?1:0; }
-function sqGradeL(p){ const g=sqGrade(p); return g<4?SQ_GL[g]:sqDemand(p)?'이적 요구':'공개 불만'; }
+function sqGradeL(p){ const g=sqGrade(p); return g<4?SQ_GL[g]:sqDemand(p)?(sqDemandTrade(p)?'이적 요구':'거취 설명 요구'):'공개 불만'; }
+/* 12-18 QC: a foreign player's formal demand (pdDemand) and his boycott ask for a playing plan and his future, not a trade; a real trade request (treq) still reads as one */
+function sqDemandTrade(p){ if(p.treq&&!p.treq.done&&G.day-(p.treq.day??-999)<60)return true; return !p.foreign; }
 function sqInfo(p){ if(!p||p.team==null||p.prospect)return null; const k=sqOf(p); if(!k)return null; const g=sqGrade(p), s=sqShare(p);
   const a=sqActK(p), t=sqTgt(p), f=sqFutK(p), w=sqWantK(p), S=sqSat(p);
   return {k,l:SQ_L[k],fix:sqFixOk(p),hoard:sqHoard(p),exp:Math.round(sqExp(p,k)*100),share:s==null?null:Math.round(Math.min(1,s)*100),g,gl:sqGradeL(p),gc:SQ_GC[g],src:sqAgOk(p)?p.sqA.src:'auto',act:a,al:a?SQ_AL[a]:null,tgt:t,fut:f,fl:f?SQ_L[f]:null,want:w,sat:S,d:Math.round((p.sqD||0)*10)/10,why:sqWhy(p),dev:sqDevExp(p)&&sqDevShare(p)!=null?Math.round(Math.min(1,sqDevShare(p))*100):null}; }
@@ -173,7 +175,7 @@ function sqAskWeek(t,L){ const me=t.id===G.user&&!G.unemp; if(me&&!G.mgr[G.user]
   for(const p of C.slice(0,2)){ sqStat().a++; sqAnswer(p,sqAiPick(p),'ai'); } }
 function sqOpts(p){ const L=[];
   if(sqAvail(p)&&(p.e1||canUp(p)))L.push(['pt',`${SQ_PT_N}경기 안에 출전을 늘려 주겠다`,'감독에게 기용을 늘리게 합니다. 지키면 불만이 크게 줄고, 어기면 공개 불만으로 번집니다.']);
-  if(!p.e1)L.push(['up','곧 1군에 올리겠다','열흘 안팎에 1군에 등록합니다. 지키면 불만이 줄고, 어기면 공개 불만으로 번집니다.']);
+  if(!p.e1)L.push(['up','곧 1군에 올리겠다','열흘 안팎에 1군에 등록합니다.'+(p.isP&&rpPlanOf(p.team,p)==='sp2'?' 2군 선발 수업은 여기서 마칩니다.':'')+' 지키면 불만이 줄고, 어기면 공개 불만으로 번집니다.']);
   if(!p.foreign&&!hasNtc(p)&&!(p.faTrY>G.year))L.push(['trade','다음 이적시장에서 트레이드를 검토하겠다','트레이드 명단에 올립니다. 그 사이 옮기지 못해도 명단에 두면 크게 실망하지 않습니다.']);
   L.push(['no','지금은 약속할 수 없다','불만 단계가 바로 한 단계 오릅니다. 매우 불만이면 공개 불만으로 번집니다.']);
   return L; }
@@ -195,7 +197,7 @@ function sqAskEv(p){ const A=p&&p.sqAsk; return A?(G.evs||[]).find(e=>e.id===A.e
 function sqAnswer(p,k,src){ if(!p||p.team==null)return ''; initPers(p); const me=p.team===G.user&&!G.unemp, dk=sqDiff(), N=sqStat(), g0=sqGrade(p); N.m++; p.sqMt={d:G.day,k}; delete p.sqAsk;
   let line='', fx='';
   if(k==='pt'){ delete p.promise; p.promise=mkPromise(p,SQ_PT_D); p.promise.sq=1; p.mor=clamp((p.mor??60)+4,0,100); line='알겠습니다. 이번에는 믿어 보겠습니다. 기회가 오면 보여 드리겠습니다.'; fx=`약속: ${dmd(p.promise.until)}까지 출전 증가 · 기분 조금 상승`; }
-  else if(k==='up'){ p.sqUp={d:G.day,until:Math.max(G.day+10,(p.downDay??-99)+12),tid:p.team}; p.mor=clamp((p.mor??60)+3,0,100); line='1군에서 증명하겠습니다. 기다리고 있겠습니다.'; fx=`약속: ${dmd(p.sqUp.until)}까지 1군 등록 · 기분 조금 상승`; }
+  else if(k==='up'){ const sp2=rpSp2End(p); /* cafe 12-18: the lesson would block the promised call-up */ p.sqUp={d:G.day,until:Math.max(G.day+10,(p.downDay??-99)+12),tid:p.team}; p.mor=clamp((p.mor??60)+3,0,100); line='1군에서 증명하겠습니다. 기다리고 있겠습니다.'; fx=`약속: ${dmd(p.sqUp.until)}까지 1군 등록${sp2?' · 2군 선발 수업을 마쳐 1군에 올릴 수 있습니다':''} · 기분 조금 상승`; }
   else if(k==='trade'){ if(me)listPlayer(p.id); else if(!tradeClubProtected(p)){ /* a club legend or franchise player is never listed by his AI club (29f, 16b) */ p.aiListed=true; p.aiWhy='mood'; p.aiLd=G.day; p.aiUrg=false; } p.sqTr={d:G.day,until:G.day+(tradeOpen()?60:120),tid:p.team}; grvCut(p,.7); p.mor=clamp((p.mor??60)+2,0,100); line='들어주셔서 감사합니다. 여기 있는 동안은 최선을 다하겠습니다.'; fx='트레이드 명단 등록 · 불만 조금 줄어듦'; }
   else { p.mor=clamp((p.mor??60)-5*dk,0,100); let i=0; while(g0<3&&sqGrade(p)<=g0&&i++<60)p.sqD=Math.min(10,Math.round(((p.sqD||0)+.25)*100)/100); line='...알겠습니다. 제 생각도 정리해 보겠습니다.'; fx='기분 하락 · 불만 단계 상승'; if(g0>=3){ sqPublic(p,'no'); fx+=' · 공개 불만'; } }
   SQ_LAST={pid:p.id,line,fx}; if(me&&src==='ai')note('면담',`${p.name}: "${line}" (${fx})`,p.id);

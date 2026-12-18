@@ -23,6 +23,13 @@ function uiClubSeason(id,year){
   if(id==null||!G.teams[id])return '';
   return `<span class="ui-club-season">${badge(id,16)}<span>${esc(tshort(id,year))}</span></span>`;
 }
+/* cafe 12-18: a service team (상무) has no club id or emblem: a round letter mark of the badge size beside its name */
+function svcBadge(sv){ return `<span class="svc-mark" aria-hidden="true">${esc(String(sv||'').slice(0,1))}</span>`; }
+function uiSvcSeason(sv){ return `<span class="ui-club-season">${svcBadge(sv)}<span>${esc(sv)}</span></span>`; }
+/* the club of a season line (engine histSvc): the service team, or both for an old line that holds service and parent-club games */
+function uiHistClub(p,h){ const S=typeof histSvc==='function'?histSvc(p,h):null, c=uiClubSeason(h.t,h.y); if(!S)return c; if(!S.mix)return uiSvcSeason(S.sv);
+  return `<span class="ui-club-season" title="${esc(SVC_MIX_TIP)}">${svcBadge(S.sv)}<span>${esc(S.sv)}·</span></span>${c}`; }
+const SVC_MIX_TIP='복무 전후의 2군 경기가 한 줄로 저장된 예전 기록이라 나눌 수 없습니다. 지금은 상무 경기를 따로 적습니다.';
 function reportMark(key){
   const icon=({스카우트:'search',코치:'clip',트레이너:'med',운영팀:'brief',감독:'users'})[key];
   return icon?`<i class="pf-source-mark" aria-hidden="true">${navIco(icon)}</i>`:'';

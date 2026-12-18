@@ -135,6 +135,7 @@ Object.assign(A,{
   enlistCancel(v){ UI.milMsgD=G.day; UI.milMsg=enlistCancel(+v)||`${G.players[+v].name} 입대 예약을 취소했습니다.`; save(); render(); },
   entSort(v){ const [k,c]=String(v).split(':'); UI.entSort=UI.entSort||{bat:'ops',pit:'era'}; UI.entSort[k]=c; render(); },
   reqUp(v){ UI.entMsg={id:+v,t:reqEntry(+v,true)}; save(); render(); },
+  sp2Up(v){ const p=G.players[+v]; if(!sp2UpOk(p)){ toast('2군 선발 수업 중인 우리 2군 투수만 바꿀 수 있습니다.'); return; } rpSp2End(p); const t=`${p.name}의 2군 선발 수업을 마쳤습니다(이제 ${p.role==='SP'?'선발':'계투'}로 경쟁합니다). `+reqEntry(p.id,true); UI.entMsg={id:p.id,t}; toast(t); save(); if(UI.sheet!=null)renderSheet(); render(); }, /* cafe 12-18 */
   wishTalk(v){ const [id,k]=String(v).split(':'); UI.entMsg={id:+id,t:callWishTalk(+id,k)}; save(); render(); },
   reqDown(v){ UI.entMsg={id:+v,t:reqEntry(+v,false)}; save(); render(); },
   toYS(v){ UI.entMsg={id:+v,t:toYS(+v)||'육성선수로 돌렸습니다.'}; save(); render(); },
