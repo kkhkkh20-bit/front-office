@@ -9944,14 +9944,14 @@ T('[계약 2단계] 약속 확인(시즌 결산): 지키면 기분·친분·기�
   termsApply(c,{years:2,annual:300,bonus:0,opt:0,role:null,pm:{pt:2,ptc:'pa',n:480}},'fa',G.year); c.injHist=[{y:G.year,d:G.cal.open+1,days:150,t:G.user}];
   ok(a.cprom&&b.cprom&&c.cprom,'준비 실패: 약속 없음');
   const nw=newPlayer({isP:false,pos:'3B',base:60,pot:60,age:27,team:G.user}); nw.mvD=d0+1; /* 약속 뒤 데려온 내야수 */
-  const st=seasonTotal; seasonTotal=(q,y,l)=>l==='1군'&&(q===a||q===b||q===c)?{pa:q===a?500:120,g:q===a?130:40}:st(q,y,l);
-  try{ cpromSeason(G.year); }finally{ seasonTotal=st; }
+  const st=seasonTotal; seasonTotal=(q,y,l)=>l==='1군'&&(q===a||q===b||q===c)?{pa:q===a?500:120,g:q===a?130:40}:st(q,y,l); const stT=seasonTotalT; seasonTotalT=(q,y,l,t,i)=>l==='1군'&&(q===a||q===b||q===c)?seasonTotal(q,y,l):stT(q,y,l,t,i); /* 12-18: new promises read the promising club's split */
+  try{ cpromSeason(G.year); }finally{ seasonTotal=st; seasonTotalT=stT; }
   ok(a.mor===66,'지킨 약속 2개인데 기분 +6이 아님: '+a.mor); ok(b.mor===11,'어긴 약속 2개인데 기분 -14가 아님: '+b.mor); ok(c.mor===60,'시즌 절반 넘게 다친 선수 출전 약속을 따짐: '+c.mor);
   ok(b.grv&&b.grv.prom>0,'어긴 약속이 불만으로 남지 않음'); ok(b.treq&&G.mail.some(m=>m.subj==='트레이드 요청'&&m.ref===b.id),'기분이 바닥인데 트레이드 요청이 없음');
   ok(ag.mem[G.user]&&ag.mem[G.user][1]==='broke','마지막 결과(어김)를 기억하지 않음: '+JSON.stringify(ag.mem)); ok(agRel(ag)<50,'어긴 약속인데 친분이 오름: '+agRel(ag));
   ok(!a.cprom||a.cprom.L.every(x=>x.y1>G.year),'끝난 약속이 남음'); ok(a.cprom&&a.cprom.L.length===1&&a.cprom.L[0].k==='pt','두 시즌짜리 출전 약속이 다음 해로 이어지지 않음');
   const ai=G.teams.find(t=>t.id!==G.user).id; const z=newPlayer({isP:false,pos:'LF',base:56,pot:58,age:28,team:ai}); z.agId=ag.id; z.mor=60; termsApply(z,{years:1,annual:300,bonus:0,opt:0,role:null,pm:{pt:1,ptc:'pa',n:350}},'fa',G.year);
-  const s2=seasonTotal; seasonTotal=(q,y,l)=>l==='1군'&&q===z?{pa:400}:s2(q,y,l); try{ cpromSeason(G.year); }finally{ seasonTotal=s2; } ok(ag.mem[ai]&&ag.mem[ai][1]==='kept'&&agRel(ag,ai)>50,'AI 구단 약속도 같은 규칙으로 기억·친분이 바뀌어야 함'); });
+  const s2=seasonTotal, s2T=seasonTotalT; seasonTotal=(q,y,l)=>l==='1군'&&q===z?{pa:400}:s2(q,y,l); seasonTotalT=(q,y,l,t,i)=>l==='1군'&&q===z?{pa:400}:s2T(q,y,l,t,i); try{ cpromSeason(G.year); }finally{ seasonTotal=s2; seasonTotalT=s2T; } ok(ag.mem[ai]&&ag.mem[ai][1]==='kept'&&agRel(ag,ai)>50,'AI 구단 약속도 같은 규칙으로 기억·친분이 바뀌어야 함'); });
 T('[계약 2단계] 에이전트 기억: 지난 협상 결과가 첫 분위기·요구·첫마디를 바꾸고, 구단마다 따로이며 3년 뒤 잊는다(FA·연봉·연장 공통)',()=>{ fresh(); const ai=G.teams.find(t=>t.id!==G.user).id;
   const p=CT1_FA(55,500,2,'rel'); const ag=agentOf(p); ag.rels={}; ag.mem={}; const w0=faWantFor(p,G.user), wa=faWantFor(p,ai);
   delete G.fa.neg[p.id]; const m0=negOf(p.id).mood; agMemSet(ag,G.user,'broke',p.id); delete G.fa.neg[p.id]; const m1=negOf(p.id).mood; agMemSet(ag,G.user,'kept',p.id); delete G.fa.neg[p.id]; const m2=negOf(p.id).mood;
@@ -45758,6 +45758,37 @@ T('[12-18 모자 이니셜] 구단 모자 글자: 저장·검증, 그림이 읽�
   ok(cast.includes('stitch?.own')&&uni.includes('stitch?.own'),'중계(3D)·유니폼 그림이 직접 정한 모자 글자를 읽음');
   ok(__rngCalls()===rng,'본 난수 그대로');
 });
+T('[12-18 약속 QC] 신인 출전 약속을 고치면 같은 시즌 옛 약속을 바꾸고, 옛 저장의 중복은 최근 것만 남긴다(멱등·본 난수 없음)',()=>{ fresh(); const p=playersOf(G.user).find(q=>!q.isP&&!q.foreign); delete p.cprom; const j0=p.joinY, d0=p.draft, day0=G.day, y1=G.year+1; p.draft={y:G.year,rd:1,no:3,bonus:20000}; p.joinY=y1; const r0=__rngCalls();
+  try{ ctwPendSet(p.id,'roo',{pt:1,ptc:'pa'}); ctwPendDaily(); ok(p.cprom&&p.cprom.L.some(x=>x.k==='pt'&&x.n===350),'준비: 350타석 약속 '+JSON.stringify(p.cprom));
+    G.day++; ctwPendSet(p.id,'roo',{pt:2,ptc:'pa'}); ctwPendDaily(); const L=p.cprom.L.filter(x=>x.k==='pt'&&x.y0===y1); ok(L.length===1&&L[0].n===480,'고친 약속만 남아야 함 '+JSON.stringify(p.cprom.L));
+    p.cprom.L=[{k:'pt',c:'pa',n:350,y0:y1,y1:y1+1},{k:'st',st:'open',y0:y1,y1:y1},{k:'pt',c:'pa',n:480,y0:y1,y1:y1+1}]; cpromDedupe(); const s1=JSON.stringify(p.cprom.L); cpromDedupe(); ok(s1===JSON.stringify(p.cprom.L),'옛 저장 정리 멱등');
+    const M=p.cprom.L.filter(x=>x.k==='pt'); ok(M.length===1&&M[0].n===480&&p.cprom.L.some(x=>x.k==='st'),'옛 저장 중복은 가장 최근 것만 '+s1); ok(__rngCalls()===r0,'본 난수 사용'); }
+  finally{ G.day=day0; p.joinY=j0; if(d0)p.draft=d0; else delete p.draft; delete p.cprom; if(G.ctwPend)delete G.ctwPend[p.id]; } });
+T('[12-18 약속 QC] 출전 약속은 약속한 구단에서 약속 뒤 쌓은 1군 기록만 센다(옛 약속은 저장된 기준이 없어 예전대로)',()=>{ fresh(); const u=G.user, o=G.teams.find(t=>t.id!==u).id, y=G.year; const p=playersOf(u).find(q=>!q.isP&&!q.foreign&&!milServing(q)); const h0=p.hist, i0=p.injHist;
+  try{ p.injHist=[]; p.hist=[Object.assign({},ZB,{y,t:o,lvl:'1군',pa:360,g:90})]; delete p.cprom;
+    termsApply(p,{years:2,annual:p.sal,bonus:0,opt:0,role:null,ntc:false,pm:{pt:1,ptc:'pa'}},'ext',y,true); const x=p.cprom&&p.cprom.L.find(z=>z.k==='pt'); ok(x&&x.n===350,'준비: 350타석 약속 '+JSON.stringify(p.cprom));
+    p.hist.push(Object.assign({},ZB,{y,t:u,lvl:'1군',pa:10,g:5})); ok(cpromRes(p,p.cprom,x,y)===false,'전 소속 360 + 우리 10타석으로 이행됨');
+    p.hist[1].pa=355; ok(cpromRes(p,p.cprom,x,y)===true,'우리 구단에서 350타석 넘기면 이행');
+    const old=Object.assign({},x); delete old.b; p.hist[1].pa=10; ok(cpromRes(p,p.cprom,old,y)===true,'옛 약속은 예전 방식(모든 구단 합계)'); }
+  finally{ p.hist=h0; p.injHist=i0; delete p.cprom; } });
+T('[12-18 약속 QC] 지난 시작 마감은 새 약속으로 고를 수 없고, 판정은 마감일 1군 등록 기록으로 한다(7월 등록은 5월 약속 불이행)',()=>{ fresh(); const p=playersOf(G.user).find(q=>!q.isP&&!q.foreign), pd=period, d0=G.day, y=G.year; const sv={e1:p.e1,up:p.upDay,dn:p.downDay,mv:p.mvD}; const r0=__rngCalls();
+  try{ period=()=>'season'; G.day=KD(7,10); ok(G.cal.open<KD(5,1)&&G.day>KD(5,1),'준비: 7월');
+    delete p.mvD; delete p.downDay; p.cprom={tid:G.user,ag:null,L:[{k:'st',st:'may',y0:y,y1:y}]}; p.e1=true; p.upDay=G.day; cpromStDay(); ok(p.cprom.L[0].r===0,'7월 등록으로 5월 1일 약속 이행 '+p.cprom.L[0].r);
+    p.cprom.L=[{k:'st',st:'may',y0:y,y1:y}]; p.upDay=KD(4,20); cpromStDay(); ok(p.cprom.L[0].r===1,'마감 전부터 계속 1군이면 이행 '+p.cprom.L[0].r);
+    p.cprom.L=[{k:'st',st:'may',y0:y,y1:y}]; p.e1=false; p.downDay=KD(4,25); cpromStDay(); ok(p.cprom.L[0].r===0,'마감 전에 말소됐으면 불이행 '+p.cprom.L[0].r);
+    const L=[]; pmApplyMore(p,{st:'may'},y,2,L); ok(!L.some(x=>x.k==='st'),'지난 마감이 약속됨'); const L2=[]; pmApplyMore(p,{st:'open'},y+1,2,L2); ok(L2.some(x=>x.k==='st'),'다음 시즌 시작 약속은 가능');
+    if(typeof ctwPmSet==='function'){ const P={}; ctwPmSet(P,p,'st','may',y); ok(!P.st,'계약 창에서 지난 마감 선택됨'); }
+    ok(__rngCalls()===r0,'본 난수 사용'); }
+  finally{ period=pd; G.day=d0; delete p.cprom; p.e1=sv.e1; for(const [k,v] of [['upDay',sv.up],['downDay',sv.dn],['mvD',sv.mv]]){ if(v==null)delete p[k]; else p[k]=v; } } });
+T('[12-18 약속 QC] 2차 지명·복귀로 계약을 승계해도 구두 약속은 첫 이적에서 끝나고 옵션·거부권은 넘어간다(사용자·AI 같음)',()=>{ fresh(); const A=G.user, B=G.teams.find(t=>t.id!==A).id, C=G.teams.find(t=>t.id!==A&&t.id!==B).id, y=G.year;
+  for(const [from,to] of [[A,B],[B,C]]){ const p=playersOf(from).find(q=>!q.isP&&!q.foreign);
+    p.ctT=from; p.opt={a:300,from:y,until:y+1,c:'b'}; p.ntc=y+1; p.cprom={tid:from,ag:null,L:[{k:'pos',pos:p.pos,y0:y,y1:y+1}]}; p.roleProm={k:0,t:'B',until:y+1,l:'주전',from:'fa'};
+    termsCarry(p,to); ok(p.team===to&&ctOn(p)&&p.opt&&p.opt.a===300&&p.ntc===y+1,'계약 조건 승계 '+from+'->'+to);
+    ok(!p.cprom&&!p.roleProm,'구두 약속이 첫 이적에서 끝나지 않음 '+from+'->'+to);
+    termsCarry(p,from); ok(p.team===from&&!p.cprom&&!p.roleProm,'되돌아오면 옛 약속이 되살아남 '+from); } });
+T('[12-18 약속 QC] 내년에 합류할 선수의 성과 옵션도 내년 예산 전망에 들어간다',()=>{ fresh(); const u=G.user, y=G.year; const p=playersOf(u).find(q=>!q.isP&&!q.foreign&&isRegular(q)&&(ctwRole(q,u)||{}).lv>=2); ok(p,'준비: 주전 타자'); const j0=p.joinY;
+  try{ p.ctT=u; delete p.extNext; p.joinY=y+1; p.opt={a:300,from:y+1,until:y+2,c:'b'}; const w1=optProj(u,y+1); delete p.opt; const w0=optProj(u,y+1); ok(w1-w0===300,'내년 합류 선수 옵션이 내년 전망에서 빠짐 '+w1+'/'+w0); }
+  finally{ if(j0==null)delete p.joinY; else p.joinY=j0; delete p.opt; } });
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
