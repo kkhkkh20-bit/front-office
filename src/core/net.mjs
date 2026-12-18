@@ -118,9 +118,10 @@ export function netCreate(o) {
   N.l5Search = q => N.call('GET', '/l5/search?q=' + encodeURIComponent(q), null, { auth: false, retries: 0 });
   N.l5Hist = w => N.call('GET', '/l5/hist' + (w != null ? '?week=' + (w | 0) : ''), null, { auth: false, retries: 1 });
   N.l5Snap = (w, r) => N.call('GET', `/l5/snap/${w | 0}/${r | 0}`, null, { auth: false, retries: 1 });
-  N.l5Me = () => N.call('GET', '/l5/me', null, { retries: 1 });
-  N.l5Rec = skip => N.call('GET', '/l5/rec?skip=' + (skip | 0), null, { retries: 1 });
-  N.l5Challenge = pub => N.call('POST', '/l5/challenge', { pub }, { retries: 0 });
+  N.l5Me = since => N.call('GET', '/l5/me' + (since ? '?since=' + Math.max(0, +since || 0) : ''), null, { retries: 1 });
+  N.l5Match = () => N.call('POST', '/l5/match', {}, { retries: 0 }); /* v6: the server picks the opponent (no direct challenge) */
+  N.l5Plan = plan => N.call('POST', '/l5/plan', { plan }, { retries: 0 });
+  N.l5Game = id => N.call('GET', '/l5/game/' + (id | 0), null, { retries: 1 });
   N.l5Result = body => N.call('POST', '/l5/result', body, { retries: 1 });
   N.l5Report = (pub, why) => N.call('POST', '/l5/report', { pub, why }, { retries: 0 });
   N.rivals = () => N.call('GET', '/ladder/rivals');
