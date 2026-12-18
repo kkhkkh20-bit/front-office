@@ -39,13 +39,14 @@ let _lgfSet=null;
 function lgFaceSet(){ const ids=lgFaceIds(); if(!_lgfSet||_lgfSet.a!==ids)_lgfSet={a:ids,s:new Set(ids)}; return _lgfSet.s; }
 /* is p a league face now (retired or departed abroad players drop out) */
 function leagueFace(p){ if(!p||WORLD_BUILD||!lgfPool(p))return false; return lgFaceSet().has(p.id); }
-/* club icon: protected franchise player / legend / league face, or a 'face' player of his club (16b tradeFaceLv) */
-function clubIcon(p){ if(!p||p.team==null||p.foreign)return false; if(leagueFace(p))return true; let v=false;
-  const had='listed' in p, l0=p.listed; try{ p.listed=false; v=tradeClubProtected0(p); }finally{ if(had)p.listed=l0; else delete p.listed; }
-  return v||(!WORLD_BUILD&&tradeFaceLv(p,p.team)>0); }
+/* icon for rumors and FA buzz: a league face, a club icon (29g isClubIcon: legend, franchise star, roster flag, young face, core),
+   a club star of the AI-trade rule (16b tradeStarLv) or a 'face' player (16b tradeFaceLv). Reuses those judgements; no new club-level rule */
+function lgfIcon(p){ if(!p||p.team==null||p.foreign)return false; if(leagueFace(p))return true; if(WORLD_BUILD)return false;
+  try{ if(isClubIcon(p))return true; }catch(e){} try{ if(tradeStarLv(p,p.team)>0)return true; }catch(e){} try{ if(tradeFaceLv(p,p.team)>0)return true; }catch(e){}
+  return false; }
 /* a realistic target for a "club X is interested" rumor about one of our players: never an icon; a bench player, a regular in his
    last contract year, or one we listed */
-function lgfRumorOk(p,starters){ if(!p||clubIcon(p))return false; if(p.listed)return true; if(!starters||!starters.has(p.id))return true;
+function lgfRumorOk(p,starters){ if(!p||lgfIcon(p))return false; if(p.listed)return true; if(!starters||!starters.has(p.id))return true;
   let up=false; try{ up=keepUp(p); }catch(e){} return up; }
 /* ----- role models ----- */
 const rmGrp=p=>p.isP?(isSPr(p)?'SP':'RP'):({LF:'OF',CF:'OF',RF:'OF',DH:'1B'})[p.pos]||p.pos;
@@ -66,7 +67,7 @@ function rmVoice(q){ const f=roleModelOf(q); return f?` "${f.name} 선배처럼 
 function lgfFaBuzz(){
   if(WORLD_BUILD||period()!=='season')return 0; const o=dobj(G.day); if(o.m<5||(o.d!==1&&o.d!==15))return 0;
   let n=0; const up=p=>{ try{ return keepUp(p); }catch(e){ return false; } };
-  if(!G.unemp)for(const p of domestic(G.user)){ if(p.faBuzzY===G.year||!(leagueFace(p)||clubIcon(p))||!up(p))continue;
+  if(!G.unemp)for(const p of domestic(G.user)){ if(p.faBuzzY===G.year||!lgfIcon(p)||!up(p))continue;
     p.faBuzzY=G.year; n++;
     mail('운영팀',`${p.name}, FA 앞두고 영입전 예고`,`${p.name}(${posLabel(p)}, ${p.age}세)이(가) 올 시즌을 마치면 FA가 됩니다. ${leagueFace(p)?'리그를 대표하는 선수라':'구단을 대표하는 선수라'} FA가 되면 여러 구단이 영입전에 뛰어들 것으로 보입니다. 붙잡으려면 시즌 중 연장 계약을 검토해 보세요.`,{kind:'계약',ref:p.id,face:p.id,acts:[{l:'선수 보기',a:'player',v:p.id}]}); }
   for(const id of lgFaceIds()){ const p=G.players[id]; if(!p||p.team==null||p.team===G.user||p.faBuzzY===G.year||!leagueFace(p)||!up(p))continue;

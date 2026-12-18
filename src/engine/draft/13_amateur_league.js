@@ -410,7 +410,7 @@ function amDaily(day){ if(!amOn()||!G.amU)return; const o=dobj(day); hsoStart(da
   try{ rchkDaily(); }catch(e){ console.error(e); } /* 빅보드 재확인 답(64_scout_obs) */
   if(o.w===3)try{ obsVisitWeek(day); }catch(e){ console.error(e); } /* 스카우트 학교 방문: 1년 내내 매주(겨울에는 동계훈련) */
   if(o.m===9&&o.d===1&&G.amL&&G.amL.y===o.y&&!G.amL.done)try{ amSeasonEnd(G.amL); }catch(e){ console.error(e); }
-  amBuzzDaily(o); amLocalAi(o); hsoMonthAll(o); hsoCalendar(o); try{ if(!hsDir()&&hsoLive())hsqDaily(o); hsDirDaily(o); }catch(e){ console.error(e); } /* 고교 운영 이사(13c_hs_dir) */ /* 전국 고교 랭킹·관심 학교 주간 결과(13d_hs_buzz) */
+  amBuzzDaily(o); amLocalAi(o); hsoMonthAll(o); hsoCalendar(o); try{ if(!hsDir()&&hsoLive())hsqDaily(o); hsDirDaily(o); }catch(e){ console.error(e); } /* 고교 운영 이사(13c_hs_dir) */ try{ hsiWaitDaily(o); }catch(e){ console.error(e); } /* unassigned first-years waiting for a place (13i, QC 12-18) */ /* 전국 고교 랭킹·관심 학교 주간 결과(13d_hs_buzz) */
   if(o.m===10&&o.d===1)try{ obsLogClean(); }catch(e){}
   if(o.m===10&&o.d===1)for(const p of Object.values(G.players))if(!p.prospect&&(p.amR||p.amObs||p.amSl)){ delete p.amR; delete p.amObs; delete p.amSl; } } /* 지명 뒤에는 아마 경기 능력·관찰 횟수가 필요 없다(저장 크기) */
 /* ---------- 시즌 정리·환경 요약 ---------- */
@@ -501,22 +501,30 @@ const amFollowId=id=>typeof id==='string'&&/^\d+$/.test(id)?+id:id;
 function amFollowBoard(tid){ return tid===G.user?G.shortlist||[]:G.dClub?.[tid]?.shortlist||[]; }
 function amFollowProspect(id,sen=[]){ const p=G.players?.[id]||sen.find(p=>p.id===id); return !!(p&&p.prospect&&p.team==null); }
 /* 드래프트 보드는 같은 관심 명단의 후보 부분이다. 옛 두 목록도 같은 80명으로 합친다. */
-function amFollowIds(tid){ return [...new Set([...(G.amFw?.[tid]||[]),...amFollowBoard(tid).filter(id=>amFollowProspect(amFollowId(id)))].map(amFollowId))].filter(id=>typeof id!=='number'||G.amU?.L?.[id]||amFollowProspect(id)).slice(-AM_FW_MAX); }
+// Validate new entries before making room in a full list. School and
+// ordinary member keys are strings, unlike prospect and pipeline ids.
+function amFollowEligible(id){ return typeof id!=='number'||!!G.amU?.L?.[id]||amFollowProspect(id); }
+function amFollowIds(tid){ return [...new Set([...(G.amFw?.[tid]||[]),...amFollowBoard(tid).filter(id=>amFollowProspect(amFollowId(id)))].map(amFollowId))].filter(amFollowEligible).slice(-AM_FW_MAX); }
 function amFollowFix(tid,sen=[]){ const L=amFollowL(tid), ids=amFollowIds(tid), S=new Set(ids); L.splice(0,L.length,...ids);
   const P=G.amPr?.[tid]; if(P)for(const k of Object.keys(P))if(!S.has(amFollowId(k)))delete P[k];
+  const pick=G.obsFocusPick?.[tid];
+  if(pick?.ids){
+    pick.ids=pick.ids.filter(id=>S.has(amFollowId(id)));
+    if(!pick.ids.length)delete G.obsFocusPick[tid];
+  }
   /* 카페 11-18: 보드 순서(사용자가 ▲▼로 바꾼 순서)는 그대로 두고, 빠진 후보만 지우고 새 후보는 끝에 붙인다(예전에는 매일 관심 등록 순서로 다시 짜여 하루 지나면 되돌아갔다). 결정적·RNG 없음, 여러 번 불러도 같다 */
   const old=amFollowBoard(tid).map(amFollowId), SL=[], seen=new Set(); for(const id of old){ if(seen.has(id)||amFollowProspect(id,sen)&&!S.has(id))continue; seen.add(id); SL.push(id); } for(const id of ids)if(!seen.has(id)&&amFollowProspect(id,sen)){ seen.add(id); SL.push(id); }
   if(tid===G.user)G.shortlist=SL; else if(G.dClub?.[tid])G.dClub[tid].shortlist=SL; return L; }
 function amFollow(id,on,tid){ tid=tid??G.user; id=amFollowId(id); const L=amFollowFix(tid), i=L.indexOf(id), off=on===false||on==null&&i>=0;
   if(off){ if(i>=0)L.splice(i,1); const SL=amFollowBoard(tid); for(let j=SL.length-1;j>=0;j--)if(amFollowId(SL[j])===id)SL.splice(j,1); if(G.amPr?.[tid])delete G.amPr[tid][id]; }
-  else if(i<0){ L.push(id); while(L.length>AM_FW_MAX){ const gone=L.shift(),SL=amFollowBoard(tid); for(let j=SL.length-1;j>=0;j--)if(amFollowId(SL[j])===gone)SL.splice(j,1); if(G.amPr?.[tid])delete G.amPr[tid][gone]; } }
+  else if(i<0){ if(!amFollowEligible(id))return false; L.push(id); while(L.length>AM_FW_MAX){ const gone=L.shift(),SL=amFollowBoard(tid); for(let j=SL.length-1;j>=0;j--)if(amFollowId(SL[j])===gone)SL.splice(j,1); if(G.amPr?.[tid])delete G.amPr[tid][gone]; } }
   amFollowFix(tid); return !off; }
 /* QC 12-17: add only; true when the id was not on the list before and is on it now (amFollow itself returns the on/off state) */
 function amFollowAdd(id,tid){ tid=tid??G.user; id=amFollowId(id); const had=amFollowFix(tid).includes(id); amFollow(id,true,tid); return !had&&amFollowL(tid).includes(id); }
 /* 경기가 열린 날: 스카우트를 둔 지역의 경기에 나온 선수, 관심 선수·관심 학교 선수는 그 구단의 관찰 횟수가 쌓인다(평가 오차 감소, 최대 15%) */
 function amWatchDaily(d){ if(!amTodayOk(d)||!_amToday.L.length)return; const regOf=n=>{ const a=AREA.find(x=>x.hs.includes(n)||x.un.includes(n)); return a?a.reg:null; };
   for(const t of G.teams){ const tid=t.id; if(tid===G.user&&G.unemp)continue; obsFocusFix(tid); const regs=amClubRegs(tid), F=obsFollowSet(tid), P=obsPriL(tid); const seen=new Set();
-    for(const x of _amToday.L){ if(seen.has(x.id))continue; const fol=F.has(x.id); const here=regs.includes(regOf(x.sch))||F.has('s:'+x.sch); if(!fol&&!(here&&u01('amw'+d+':'+tid,x.id)<.25))continue; if(fol&&u01('amwf'+d+':'+tid,x.id)>=OBS_SP[P[x.id]??1])continue; seen.add(x.id);
+    for(const x of _amToday.L){ if(seen.has(x.id)||(x.kind==='p'&&!amFollowProspect(x.id)))continue; const fol=F.has(x.id); const here=regs.includes(regOf(x.sch))||F.has('s:'+x.sch); if(!fol&&!(here&&u01('amw'+d+':'+tid,x.id)<.25))continue; if(fol&&u01('amwf'+d+':'+tid,x.id)>=OBS_SP[P[x.id]??1])continue; seen.add(x.id);
       const s=x.kind==='e'?amPipe().L[x.id]:G.players[x.id]; if(!s)continue; obsAdd(s,tid,fol?1:.5); if(fol&&tid===G.user)try{ obsLogGame(s,x,regOf(x.sch),d); }catch(e){} } } } /* 관심 선수 경기는 우선순위만큼 더 자주 본다(집중 30%·보통 20%·참고 10% 경기, 스카우트 1단계) */
 function amObsM(p,tid){ const n=obsRaw(p,tid); return 1-Math.min(.2,n*.0125); } /* 1~3학년 내내 쌓인 관찰(최대 20% 감소) */
 const amObsN=(p,tid)=>obsCount(p,tid); /* 화면마다 같은 관찰 횟수(64_scout_obs) */
@@ -541,7 +549,7 @@ function amAiFollow(o){ if(o.d!==1||(o.m!==1&&o.m!==4&&o.m!==7))return; const y=
     if(o.m===4)try{ schAiSponsor(t); }catch(e){} } } /* AI 구단도 연고 권역 고교를 우리와 같은 규칙(1천만 원·친분 +8·연고 인기)으로 후원한다(91_schools schAiSponsor) */
 /* 공개 기록 기준 눈에 띄는 선수(지역 한정): 타자 OPS, 투수 평균자책점·탈삼진을 학년 안에서 견준다 */
 function amSuggest(y,regs,n,tid){ const reg=x=>{ const a=AREA.find(z=>z.hs.includes(x.sch)||z.un.includes(x.sch)); return a?a.reg:null; };
-  const L=amYearRows(y).filter(x=>!regs||regs.includes(reg(x))); const sc=x=>{ const h=x.row; if(x.isP){ if(h.outs<30)return -9; return (4.5-h.er*27/h.outs)*.6+(h.so*27/h.outs-7)*.25; } if(h.pa<35)return -9; return (bRate(h).ops-.8)*5; };
+  const L=amYearRows(y).filter(x=>(x.kind!=='p'||amFollowProspect(x.id))&&(!regs||regs.includes(reg(x)))); const sc=x=>{ const h=x.row; if(x.isP){ if(h.outs<30)return -9; return (4.5-h.er*27/h.outs)*.6+(h.so*27/h.outs-7)*.25; } if(h.pa<35)return -9; return (bRate(h).ops-.8)*5; };
   let R0=L.map(x=>Object.assign({s:sc(x)+(x.gr<=2?.3:0)},x)).filter(x=>x.s>-9).sort((a,b)=>b.s-a.s);
   if(tid!=null){ /* 기록 상위 안에서 그 구단 스카우트 평가 등급을 더한다(우리 추천·AI 관심 선수 같은 식) */ R0=R0.slice(0,n*3).map(x=>{ const est=x.kind==='e'&&x.e?amEstU(x.e,tid):x.p&&x.p.prospect?amEstP(x.p,tid):null; return Object.assign(x,{s:x.s+(est?(est.v-46)*.05:0)}); }).sort((a,b)=>b.s-a.s); }
   return R0.slice(0,n); }

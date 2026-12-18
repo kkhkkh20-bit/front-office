@@ -43,7 +43,9 @@ function obsWatchFix(){ const ids=new Set([...(G.teams||[]).map(t=>t.id),...Obje
    (and could hold a 집중 slot) while the 관찰 명단 tab skipped it. Ours only (AI school visits stay as they were); load-time, RNG-free, idempotent. */
 function amFollowPrune(){ const tid=G.user; if(tid==null||G.unemp||!G.amFw||!Array.isArray(G.amFw[tid]))return 0; const L=G.amFw[tid];
   const keep=L.filter(id=>!(typeof id==='string'&&id[0]==='f'&&!amDepE(id))); const n=L.length-keep.length; if(n){ L.splice(0,L.length,...keep); amFollowFix(tid); } return n; }
-function obsSetPri(id,v,tid){ tid=tid??G.user; amFollowFix(tid); obsFocusFix(tid); v=clamp(+v,0,2); if(v===2&&obsPri(id,tid)!==2&&obsFocusN(tid)>=obsCap(tid))return `집중 관찰은 ${obsCap(tid)}명까지입니다(아마추어 담당 ${obsScN(tid)}명 × ${OBS_CAP_K}). 다른 선수를 보통으로 내리세요.`;
+function obsSetPri(id,v,tid){ tid=tid??G.user; id=amFollowId(id);
+  if(!amFollowEligible(id))return '더 이상 관찰할 수 없는 선수입니다.';
+  amFollowFix(tid); obsFocusFix(tid); v=clamp(+v,0,2); if(v===2&&obsPri(id,tid)!==2&&obsFocusN(tid)>=obsCap(tid))return `집중 관찰은 ${obsCap(tid)}명까지입니다(아마추어 담당 ${obsScN(tid)}명 × ${OBS_CAP_K}). 다른 선수를 보통으로 내리세요.`;
   if(!amFollowing(tid,id))amFollow(id,true,tid); obsPriL(tid)[id]=v; if(G.obsFocusPick?.[tid]&&obsFocusN(tid)>=obsCap(tid))delete G.obsFocusPick[tid]; return ''; }
 /* ---------- 학교 방문(매주 수요일, 모든 구단 같은 규칙) ---------- */
 function obsSchoolsOf(reg){ return AREA.filter(a=>a.reg===reg).flatMap(a=>a.hs.concat(a.un)); }
@@ -106,29 +108,39 @@ function clubLean(sc,p,fut){ if(!sc||!p||!p.prospect)return 0; const pk=scoutPet
 /* ---------- 빅보드 '재확인' 요청(드래프트 후보): 담당 스카우트가 1~2주 뒤 답한다 ----------
    동시에 아마추어 스카우트 수만큼. 답이 오면 그 항목 답과 함께 관찰 +2회(평가 오차 감소). AI 구단은 7·8월 1·15일에 자기 집중 후보에게 같은 수만큼 같은 효과 */
 const DCHK_TOOL={타격:['con','pow'],제구:['ctl'],구위:['stf'],수비:['def'],주루:['spd']};
-const rchkQ=()=>G.rchk=G.rchk||[];
+// The board only counts actionable requests for this club. G.rchk also
+// holds the previous club's outstanding requests after a GM change.
+function rchkEligible(p){
+  const d=G.draft;
+  return !!(p?.prospect&&p.team==null&&(d&&!d.done?d.cls:G.draftClass)?.includes(p.id));
+}
+const rchkQ=()=>(G.rchk||[]).filter(x=>(x.tid??G.user)===G.user&&rchkEligible(G.players[x.id])&&rchkApplies(G.players[x.id],x.k));
 const rchkCap=()=>clubAmScouts(G.user).length;
 /* 옛 요청도 구단·담당자에 한 번 귀속한다. 난수 없이 반복해도 같다. */
 function rchkInit(){ for(const x of G.rchk||[]){ if(x.tid==null)x.tid=(G.unemp&&G.unemp.from)??G.user;
     if(x.sid==null){ const sc=clubAmScouts(x.tid).find(s=>s.name===x.who); if(sc)x.sid=sc.id; } }
   for(const p of Object.values(G.players))for(const a of Object.values(p.rchkA||{}))if(a.tid==null)a.tid=G.user; }
-const rchkOf=(id,k)=>rchkQ().find(x=>x.id===id&&x.k===k&&(x.tid??G.user)===G.user)||null;
+const rchkOf=(id,k)=>rchkQ().find(x=>x.id===id&&x.k===k)||null;
 const rchkApplies=(p,k)=>!!p&&(k==='건강'||k==='성격'||(p.isP?['제구','구위']:['타격','수비','주루']).includes(k));
-function rchkAsk(id,k){ const p=G.players[id]; if(G.unemp||!p||!p.prospect||p.team!=null)return '드래프트 후보만 다시 볼 수 있습니다.';
+function rchkAsk(id,k){ const p=G.players[id]; if(G.unemp||!rchkEligible(p))return '드래프트 후보만 다시 볼 수 있습니다.';
   if(!rchkApplies(p,k))return '이 후보에게 해당하지 않는 재확인 항목입니다.';
-  rchkInit(); const Q=rchkQ(), i=Q.findIndex(x=>x.id===id&&x.k===k&&x.tid===G.user); if(i>=0){ Q.splice(i,1); return '재확인 요청을 거뒀습니다.'; }
+  rchkInit(); const Q=G.rchk=G.rchk||[], i=Q.findIndex(x=>x.id===id&&x.k===k&&x.tid===G.user); if(i>=0){ Q.splice(i,1); return '재확인 요청을 거뒀습니다.'; }
   const sc=bestScout(p.region,p); if(!sc)return `${p.region} 담당 아마추어 스카우트가 없어 다시 볼 사람이 없습니다.`;
-  if(Q.filter(x=>x.tid===G.user).length>=rchkCap())return `재확인은 한 번에 ${rchkCap()}건까지입니다(아마추어 스카우트 수). 답을 받은 뒤 다시 요청하세요.`;
+  if(rchkQ().length>=rchkCap())return `재확인은 한 번에 ${rchkCap()}건까지입니다(아마추어 스카우트 수). 답을 받은 뒤 다시 요청하세요.`;
   const due=G.day+7+Math.floor(u01('rck'+G.day+k,id)*8); Q.push({id,k,tid:G.user,sid:sc.id,d0:G.day,due,who:sc.name});
   return `${sc.name} 스카우트가 ${pidName(p)}의 ${k}을(를) 다시 봅니다. 약 ${due-G.day}일 뒤 답이 옵니다.`; }
 function rchkAns(p,k,tid=G.user){ if(k==='건강'){ const v=p.inj+hn('rkh',p.id)*.03; return (v>.24?'잔부상이 잦은 체질로 봅니다.':v>.18?'평범한 체질입니다. 큰 걱정은 없습니다.':'몸이 튼튼합니다.')+(p.amInj?` ${p.amInj} 이력은 확인했습니다.`:''); }
-  if(k==='성격')return `면담 인상: ${gmMakeup(p)}`+rmVoice(p); /* role model line (29g) */
+  if(k==='성격')return `면담 인상: ${gmMakeup(p)}`+rmVoice(p); /* role model line (29h) */
   const ks=DCHK_TOOL[k]||[]; const rp=tid===G.user&&!G.unemp?scoutReport(p):{tools:ks.map(k=>{ const e=aiDraftEst(tid,p),cur=clamp((p.r[k]||35)+hn(k+tid,p.id)*e.sd,20,80); return {k,cur,fut:clamp(cur+Math.max(0,e.v-ovr(p)),20,80)}; })}; return ks.map(t=>{ const x=(rp.tools||[]).find(q=>q.k===t); return x?`${TOOLK[t]} 지금 ${FD_G(x.cur)}등급 · 장래 ${FD_G(x.fut)}등급`:''; }).filter(Boolean).join(' · ')||'이 후보에게는 해당하지 않는 항목입니다.'; }
 function rchkDaily(){ const o=dobj(G.day);
-  if((o.m===7||o.m===8)&&(o.d===1||o.d===15))for(const t of G.teams||[]){ const tid=t.id; if(tid===G.user)continue; const n=clubAmScouts(tid).length, P=obsPriL(tid); const L=(G.draftClass||[]).map(id=>G.players[id]).filter(p=>p&&p.prospect&&P[p.id]===2&&!(p.rchkT&&p.rchkT[tid]===G.year+'.'+o.m+'.'+o.d)).slice(0,n); for(const p of L){ obsAdd(p,tid,2); (p.rchkT=p.rchkT||{})[tid]=G.year+'.'+o.m+'.'+o.d; } }
+  if((o.m===7||o.m===8)&&(o.d===1||o.d===15))for(const t of G.teams||[]){ const tid=t.id; if(tid===G.user)continue; const n=clubAmScouts(tid).length, P=obsPriL(tid); const L=(G.draftClass||[]).map(id=>G.players[id]).filter(p=>p&&p.prospect&&p.team==null&&P[p.id]===2&&!(p.rchkT&&p.rchkT[tid]===G.year+'.'+o.m+'.'+o.d)).slice(0,n); for(const p of L){ obsAdd(p,tid,2); (p.rchkT=p.rchkT||{})[tid]=G.year+'.'+o.m+'.'+o.d; } }
   rchkInit(); const Q=G.rchk; if(!Q||!Q.length)return; const done=[], drop=[];
-  for(const x of [...Q]){ if(G.day<x.due)continue; Q.splice(Q.indexOf(x),1); const p=G.players[x.id]; let sc=clubAmScouts(x.tid).find(s=>s.id===x.sid&&s.region===p?.region);
-    if(!p||!p.prospect||p.team!=null||!rchkApplies(p,x.k))continue;
+  for(const x of [...Q]){
+    const p=G.players[x.id];
+    if(!rchkEligible(p)||!rchkApplies(p,x.k)){ Q.splice(Q.indexOf(x),1); continue; }
+    if(G.day<x.due)continue;
+    Q.splice(Q.indexOf(x),1);
+    let sc=clubAmScouts(x.tid).find(s=>s.id===x.sid&&s.region===p.region);
     /* owner QC 12-17: the asked scout left the region -> another am scout of that region answers; none -> cancel with a notice (all clubs, RNG-free) */
     if(!sc){ const alt=clubScoutFor(x.tid,p); sc=alt?clubAmScouts(x.tid).find(s=>s.id===alt.id&&s.region===p.region):null; if(!sc){ if(x.tid===G.user&&!G.unemp)drop.push({p,x}); continue; } }
     obsAdd(p,x.tid,2); obsByAdd(p,x.tid,sc.id,sc); const t=rchkAns(p,x.k,x.tid), ans={d:G.day,t,who:sc.name,tid:x.tid};

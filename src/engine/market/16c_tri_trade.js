@@ -50,7 +50,7 @@ function triClubVerdict(t,side,cash){ const T=team(t), gmn=`${tfull(T)} ${gmOf(t
   if(!tradeSizeOk(e))return {ok:false,e,msg:e.theirN>ROSTER_MAX?`${tfull(T)} 로스터가 ${ROSTER_MAX}명을 넘게 됩니다(지금 ${e.theirN0}명 → ${e.theirN}명).`:`${tfull(T)} 로스터가 ${ROSTER_MIN}명 아래로 내려갑니다(지금 ${e.theirN0}명 → ${e.theirN}명).`};
   if(e.capT&&e.capT.hard)return {ok:false,e,msg:aiCapMsg(T,e.capT)};
   if(e.dom&&e.dom.refuse)return {ok:false,e,msg:`${gmn}: 우승 경쟁팀을 도와줄 수는 없습니다. 주전은 시즌이 끝날 때까지 내주지 않겠습니다.`};
-  if(!e.ok){ const why=((e.capT?`이 연봉을 받으면 상한을 넘겨 경쟁균형세(약 ${money(e.capT.tax)})를 내야 해 그만큼 더 받아야 합니다. `:'')+tradeWhyNot(T,inn,out,null)+' '+tradeGapNote(e)).trim(); return {ok:false,e,msg:`${gmn}: 이대로는 어렵습니다.${why?' '+why:''}`}; }
+  if(!e.ok){ const why=((e.parts&&e.parts.starN?tradeStarWhy(e.parts.starN):'')+(e.capT?`이 연봉을 받으면 상한을 넘겨 경쟁균형세(약 ${money(e.capT.tax)})를 내야 해 그만큼 더 받아야 합니다. `:'')+tradeWhyNot(T,inn,out,null)+' '+tradeGapNote(e)).trim(); return {ok:false,e,msg:`${gmn}: 이대로는 어렵습니다.${why?' '+why:''}`}; }
   return {ok:true,e,msg:`${gmn}: 저희 쪽은 좋습니다.${e.capT?` 상한을 넘겨 경쟁균형세 약 ${money(e.capT.tax)}를 감수합니다.`:''}`}; }
 /* coarse live read of one AI club's verdict (cafe 11-27 랄프111112): accept / a little short / far short / a non-value condition.
    Same knowledge as the two-club reaction bar (trMoodRead: one read error per club per year, scaled by relation): no numbers, and an
