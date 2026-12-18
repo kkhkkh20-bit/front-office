@@ -14,6 +14,16 @@ function mvLog(type,p,from,to,note,amt,tr){ if(!p)return; if(!MV_QUIET&&from!=nu
     if(from!=null){
       const id=p.id;
       rrDeparture(from,id);
+      // End active assignments even if he returns before daily cleanup.
+      // Completed observation reports and manager progress stay with the club.
+      if(G.posAsk?.[id]?.tid===from)delete G.posAsk[id];
+      const desk=team(from)?.mgrDesk;
+      if(Array.isArray(desk?.watch)&&desk.watch.some(a=>a?.id===id))
+        desk.watch=desk.watch.filter(a=>a?.id!==id);
+      if(G.pcoach?.[id]?.tid===from){
+        const how=to!=null?`${tshort(to)}(으)로 이적해`:type==='방출'?'방출돼':'팀을 떠나';
+        pcEnd(id,nm=>`${nm}이(가) ${how}`,!!MV_QUIET);
+      }
       if(id!=null&&G.gplan?.tid===from&&G.gplan.L)gpPurge(G.gplan,id);
       delete p.trnF;
       if(from===G.user){ delete G.trnI?.[id]; delete G.trnIS?.[id]; }

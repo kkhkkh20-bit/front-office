@@ -47195,6 +47195,41 @@ T('[12-18 이적 기용] 동일 구단 재계약은 지시 보존',()=>{
   const {p,id}=oldMeeting1218();setRestRule('CF','n',3,p.id);G.gplan={tid:id,L:{php:{R:p.id}}};
   mvLog('계약',p,id,id,'검수');ok(rrOf('CF')?.b===p.id&&G.gplan.L.php.R===p.id,'지시 소실');
 });
+T('[12-18 이적 감독실] 재영입 시 전 포지션 건의 가산점 해제',()=>{
+  const {p,id,roundTrip}=oldMeeting1218(),m=G.mgr[id];
+  G.posAsk={[p.id]:{k:'LF',tid:id,mid:m.id,y:G.year,d:G.day}};
+  ok(posAskB(id,p,'LF')===14,'건의 준비');roundTrip();
+  ok(!posAskB(id,p,'LF'),'포지션 가산점 복구');
+});
+T('[12-18 이적 감독실] 단기 복귀 전 관찰 종료와 관찰 정원 유지',()=>{
+  __seed(1218);fresh();const t=G.user,m=G.mgr[t],D=mgrOffice,to=otherT();m.rel=65;
+  const [p,q]=playersOf(t).filter(x=>D.canWatch(x,t));
+  ok(D.watch(t,m.id,p.id,'start'),'관찰 시작');
+  p.team=to;mvLog('트레이드',p,t,to,'검수');
+  ok(D.watch(t,m.id,q.id,'start'),'다음 관찰 시작');
+  p.team=t;mvLog('트레이드',p,to,t,'검수');
+  ok(D.watches(t).length===1&&D.watches(t)[0].id===q.id,'관찰 정원 초과');
+});
+T('[12-18 이적 감독실] 일일 정리 전 복귀한 플레잉코치의 수당·자리 해제와 단일 안내',()=>{
+  __seed(1218);const p=pcPrep(),t=G.user,to=otherT();ok(pcOffer(p.id).ok,'코치 선임');
+  mvLog('트레이드',p,t,to,'검수');p.team=to;p.team=t;mvLog('트레이드',p,to,t,'검수');pcSweep();
+  ok(!pcLive(p)&&!pcN(t)&&!pcSalOf(t),'코치 복구');
+  ok(G.mail.filter(x=>x.subj.includes('플레잉코치 역할 종료')).length===1,'종료 소식');
+});
+T('[12-18 이적 감독실] 동일 구단 계약 시 관찰·기용 건의 보존',()=>{
+  const {p,id}=oldMeeting1218();G.posAsk={[p.id]:{k:'LF',tid:id,mid:G.mgr[id].id,y:G.year}};
+  team(id).mgrDesk={watch:[{id:p.id}]};mvLog('계약',p,id,id,'검수');
+  ok(posAskB(id,p,'LF')===14&&team(id).mgrDesk.watch.length===1,'재계약 초기화');
+});
+T('[12-18 이적 감독실] 타 구단 소속 기간을 감독 관찰 일수로 인정하지 않음',()=>{
+  __seed(1218);fresh();const t=G.user,m=G.mgr[t],D=mgrOffice,to=otherT();m.rel=65;
+  const p=playersOf(t).find(x=>D.canWatch(x,t));
+  const a=D.watch(t,m.id,p.id,'start');ok(a,'관찰 시작');
+  p.team=to;mvLog('트레이드',p,t,to,'검수');G.day=a.due;
+  p.team=t;mvLog('트레이드',p,to,t,'검수');D.daily();
+  ok(!D.watch(t,m.id,p.id,'finish')&&!D.progress(t).n,'타 구단 기간으로 보고 완료');
+  ok(D.watch(t,m.id,p.id,'start')?.due>G.day,'새 관찰 불가');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
