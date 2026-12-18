@@ -35259,7 +35259,7 @@ T('[로스터 해외 12-15] 모구단과 산하 이름·소속·기록은 저장
 T('[로스터 해외 12-15] 진행 게임은 선택한 항목만 추가하고 되돌리기·중복 방지·난이도 잠금을 지킨다',()=>{
   globalThis.__seed(151214);buildWorld({lite:true,year:2027});G.user=0;G.cfg={...G.cfg,hard:false};
   const p=Object.values(G.players).find(q=>q.team===0&&q.isP&&!q.tw), birth=exlBirth(p);
-  const data={sheets:{로스터:[[RS_KEYS.y,2027]],선수:[['이름','구단','생년월일','겸업 진로','겸업 파워'],[p.name,tfull(0),birth,'이도류',42]],
+  const data={sheets:{로스터:[['항목','값'],[RS_KEYS.y,2027]],선수:[['이름','구단','생년월일','겸업 진로','겸업 파워'],[p.name,tfull(0),birth,'이도류',42]],
     해외구단:[['리그','구단 번호','구단명'],['MLB',2,'파도 골든샌드']],
     해외선수:[['이름','생년월일','리그','구단 번호','포지션','투타','현재 능력','진출 구분'],['예이든','2006-08-01','MLB',2,'RP','우투우타',43,'고교 직행']]}};
   const keep=JSON.stringify(G), opt={two:true,world:true};
@@ -45508,6 +45508,86 @@ T('[12-18 모자 이니셜] 구단 모자 글자: 저장·검증, 그림이 읽�
   const cast=__w1202Src('src/ui/matches/21b_broadcast.js',['castTeamArt']), uni=__w1202Src('src/ui/assets/77_assets_ui.js',['uniRow']);
   ok(cast.includes('stitch?.own')&&uni.includes('stitch?.own'),'중계(3D)·유니폼 그림이 직접 정한 모자 글자를 읽음');
   ok(__rngCalls()===rng,'본 난수 그대로');
+});
+T('[12-18 로스터 가져오기 QC] 1 사진 ZIP: 없는 구단 폴더의 선수 사진은 건너뛰고, 폴더 밖 사진만 유일한 이름으로 경고와 함께 연결한다',()=>{
+  fresh();
+  const png='data:image/png;base64,iVBORw0KGgo=', a=domestic(G.user)[0];
+  a.name='Kim Jun';
+  const keep=JSON.stringify(G), preview=path=>rsLivePreview({sheets:{},photos:[{path,src:png}]});
+  const bad=preview('사진/없는구단/Kim Jun.jpg');
+  ok(bad.report.players===0&&!bad.delta.length&&bad.report.skip.length===1&&bad.report.skip[0].includes('구단 폴더'),'없는 구단 폴더는 다른 구단 선수에게 연결하지 않음 '+JSON.stringify(bad.report));
+  const odd=preview('내 사진들/Kim Jun.jpg');
+  ok(odd.report.players===0&&odd.report.skip.length===1,'구단이 아닌 폴더도 건너뜀');
+  const wide=preview('사진/KIM JUN.jpg');
+  ok(wide.report.players===1&&wide.report.warn.length===1&&wide.report.warn[0].includes('Kim Jun')&&wide.report.warn[0].includes(exlBirth(a))&&wide.report.warn[0].includes(tnick(G.user)),'폴더 밖 사진은 연결 대상을 경고로 보여줌 '+JSON.stringify(wide.report));
+  const club=preview('사진/'+tfull(G.user)+'/Kim Jun.jpg');
+  ok(club.report.players===1&&!club.report.warn.length&&!club.report.skip.length,'정확한 구단 폴더는 경고 없이 연결');
+  const other=domestic((G.user+1)%G.teams.length)[0], was=other.name; other.name='Kim Jun';
+  const two=preview('Kim Jun.jpg');
+  ok(two.report.players===0&&!two.report.warn.length&&two.report.skip.length===1&&two.report.skip[0].includes('동명이인'),'동명이인은 연결하지 않음');
+  ok(preview('사진/'+tfull(G.user)+'/Kim Jun.jpg').report.players===1,'구단 폴더가 동명이인을 가림');
+  other.name=was;
+  ok(JSON.stringify(G)===keep,'미리보기는 저장을 바꾸지 않음');
+});
+T('[12-18 로스터 가져오기 QC] 2 시즌을 적지 않은 파일은 해외 선수 추가를 건너뛰고 다른 시트는 반영한다',()=>{
+  globalThis.__seed(121802);buildWorld({lite:true,year:2027});G.user=0;G.cfg={...G.cfg,hard:false};
+  const ovs=[['이름','생년월일','리그','구단 번호','포지션','투타','현재 능력','진출 구분'],['예이든','2006-08-01','MLB',2,'RP','우투우타',43,'고교 직행']];
+  const club=[['리그','구단 번호','구단명'],['MLB',2,'파도 골든샌드']];
+  const keep=JSON.stringify(G), calls=__rngCalls();
+  const none=rsLivePreview({sheets:{해외구단:club,해외선수:ovs}},{world:true});
+  ok(!none.errors.length&&!none.report.abroadN&&none.report.aliasN===1&&none.report.skip.some(s=>s.includes('시즌이 없어')),'시즌 없는 파일 '+none.errors+' '+JSON.stringify(none.report));
+  ok(rsSettings({}).y===RS_Y0&&!rsSettings({}).yGiven&&rsSettings({로스터:[['항목','값'],[RS_KEYS.y,2027]]}).yGiven===true,'기본 시즌과 적은 시즌 구분');
+  const bad=rsLivePreview({sheets:{로스터:[['항목','값'],[RS_KEYS.y,'2099']],해외구단:club,해외선수:ovs}},{world:true});
+  ok(!bad.report.abroadN,'잘못 적은 시즌도 기본값으로 쓰지 않음');
+  const written=rsLivePreview({sheets:{로스터:[['항목','값'],[RS_KEYS.y,2027]],해외구단:club,해외선수:ovs}},{world:true});
+  ok(!written.errors.length&&written.report.abroadN===1&&written.report.aliasN===1,'시즌을 적은 파일은 추가 '+written.errors);
+  ok(JSON.stringify(G)===keep&&__rngCalls()===calls,'미리보기는 저장·주 난수를 바꾸지 않음');
+});
+T('[12-18 로스터 가져오기 QC] 3 수상 시트만 있는 엑셀도 가져올 수 있는 시트로 보고 미리보기를 연다',()=>{
+  ok(typeof rsLiveHasData==='function','파일 검사 함수 없음');
+  for(const k of ['수상','지명이력','수비기록','해외선수','해외기록','해외구단','구단연혁','구단인물','선수','스태프','구단','로스터'])ok(rsLiveHasData({sheets:{[k]:[['x'],['y']]}}),'가져올 수 있는 시트 '+k);
+  ok(!rsLiveHasData({sheets:{기타:[['x'],['y']]}})&&!rsLiveHasData({sheets:{}})&&!rsLiveHasData(null),'가져올 시트가 없는 파일은 열지 않음');
+  ok(rsLiveHasData({sheets:null,photos:[{path:'a.png',src:'x'}]})&&rsLiveHasData({patch:{}}),'사진 묶음과 패치 파일');
+  globalThis.__seed(121803);buildWorld({lite:true,year:2027});G.user=0;G.cfg={...G.cfg,hard:false};G.day=dnum(G.year,1,2);
+  const data={sheets:{로스터:[['항목','값'],[RS_KEYS.y,2027]],수상:[RS_MEDAL_HEADERS,[2025,'MVP','','예하늘',tfull(0),'']]}};
+  const p=rsLivePreview(data,{career:true});
+  ok(!p.errors.length&&p.report.medalN===1&&p.delta.length,'수상만 있는 파일 미리보기 '+p.errors+' '+JSON.stringify(p.report));
+});
+T('[12-18 로스터 가져오기 QC] 4 같은 행의 사진·지명·수상은 같은 이름 대조(대소문자·띄어쓰기·전각)를 쓴다',()=>{
+  globalThis.__seed(121804);buildWorld({lite:true,year:2027});G.user=0;G.cfg={...G.cfg,hard:false};G.day=dnum(G.year,1,2);
+  const b=rosterSetSimpleTemplate(2027),c=tfull(0),d='2002-01-10';
+  b.선수=[['이름','생년월일','구단','포지션','투타'],['예우주',d,c,'3B','우투우타']];b.기록=[];
+  ok(!rosterSetApply(b).errors.length,'초기 명단');
+  const p=domestic(0).find(x=>x.name==='예우주'); p.name='Kim Jun';
+  ok(rsPersonKey('ＫＩＭ  jun')===rsPersonKey('Kim Jun')&&rsPersonKey('KimJun')===rsPersonKey('kim jun'),'이름 정규화');
+  const png='data:image/png;base64,iVBORw0KGgo=';
+  const data={sheets:{로스터:[['항목','값'],[RS_KEYS.y,2027]],선수:[['이름','생년월일','구단','사진','지명 연도','지명 방식'],['KIM JUN',d,c,'face.png',2021,'1차 지명']],
+    수상:[RS_MEDAL_HEADERS,[2025,'MVP','','ＫＩＭ ＪＵＮ',c,d]]},images:{face:png}};
+  const keep=JSON.stringify(G), calls=__rngCalls();
+  const on=rsLivePreview(data,{career:true});
+  ok(!on.errors.length&&on.report.players===1&&on.report.picks===1&&on.report.medalN===1,'사진과 지명을 같은 행에서 함께 '+on.errors+' '+JSON.stringify(on.report));
+  ok(JSON.stringify(G)===keep&&__rngCalls()===calls,'미리보기는 저장·주 난수를 바꾸지 않음');
+  ok(!patchApply(on).err,'적용');
+  const q=G.players[p.id];
+  ok(q.rsDraft&&q.rsDraft.y===2021&&(q.aw||[]).includes('2025 MVP')&&patchImage('p:'+p.id)===png,'지명·수상·사진 모두 같은 선수 '+JSON.stringify(q.rsDraft)+' '+q.aw);
+  ok(__rngCalls()===calls,'주 난수 그대로');
+});
+T('[12-18 로스터 가져오기 QC] 5 모자 글자: 빈칸은 유지, 자동·auto는 자동 글자로, 내보내기는 자동을 빈칸으로',()=>{
+  globalThis.__seed(121805);buildWorld({lite:true,year:2027});G.user=0;G.cfg={...G.cfg,hard:false};
+  setTeamCap(0,'DC');setTeamCap(1,'K2');setTeamCap(2,'SK');setTeamCap(3,'LT');
+  ok(capTextClean('자동')===''&&capTextClean(' AUTO ')===''&&capTextClean('ABCD')===null,'자동 단어 인식');
+  const calls=__rngCalls();
+  const data={sheets:{구단:[['id','구단명','모자 글자'],[0,'','자동'],[1,'',''],[2,'','auto'],[3,'','k9']]}};
+  const p=rsLivePreview(data,{clubs:true,logos:false,players:false,staff:false});
+  ok(!p.errors.length&&p.delta.length,'미리보기 '+p.errors);
+  ok(!patchApply(p).err,'적용');
+  ok(!Object.hasOwn(G.teams[0],'capText')&&G.teams[1].capText==='K2'&&!Object.hasOwn(G.teams[2],'capText')&&G.teams[3].capText==='K9','자동은 되돌리고 빈칸은 유지 '+[G.teams[0].capText,G.teams[1].capText,G.teams[2].capText,G.teams[3].capText]);
+  ok(!rsLivePreview(data,{clubs:true,logos:false,players:false,staff:false}).delta.length,'다시 적용해도 변화 없음');
+  const book=rosterSetWorkbook('t','',G.year), C=book['구단'], h=C[0].map(exlText), ci=h.indexOf('모자 글자'), id=h.indexOf('id');
+  const cell=tid=>exlText((C.find((r,i)=>i&&+exlText(r[id])===tid)||[])[ci]);
+  ok(cell(0)===''&&cell(1)==='K2','자동은 빈칸으로 내보냄');
+  ok(JSON.stringify(book).includes('‘자동’'),'설명 시트에 자동 입력법');
+  ok(__rngCalls()===calls,'주 난수 그대로');
 });
 `;
 async function main(){

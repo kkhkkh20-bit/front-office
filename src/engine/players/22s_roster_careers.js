@@ -196,11 +196,12 @@ function rsAwardBook(g,empty=false){
   if(!empty&&!rows.length)return {};
   return {'수상':[RS_MEDAL_HEADERS.slice(),...rows.map(o=>[o.y,rsMedalLabel(o),o.pos,o.name,o.club,o.birth])]};
 }
-function rsAwardPool(){
+/* nk: name key. A live import uses the shared person key (owner QC 12-18); a roster start keeps exact names. */
+function rsAwardPool(nk=String){
   const pool=new Map();
   const add=(p,birth,a)=>{
     if(!p||!birth)return;
-    const k=(a?.name||p.name)+'|'+birth;
+    const k=nk(a?.name||p.name)+'|'+birth;
     pool.set(k,pool.has(k)?null:{p,a});
   };
   for(const p of Object.values(G.players))if(p.team!=null)add(p,exlBirth(p));
@@ -245,10 +246,10 @@ function rsApplyAwards(sheet,res,live=false){
     if(!seen.has(key(o)))rows.push(o);
   }
   if(res.errors.length||!rows.length)return;
-  const pool=rsAwardPool(), modified=new Set();
+  const nk=live?rsPersonKey:String, pool=rsAwardPool(nk), modified=new Set();
   for(const o of rows.sort((a,b)=>a.y-b.y)){
     if(!o.birth)continue;
-    const match=pool.get(o.name+'|'+o.birth);
+    const match=pool.get(nk(o.name)+'|'+o.birth);
     if(!match){ res.medalUnlinked=(res.medalUnlinked||0)+1; continue; }
     o.id=match.p.id;
     if(rsAddAward(match.p,o))modified.add(match);

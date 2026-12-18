@@ -259,6 +259,9 @@ function exlImagePick(cells,names,alias={}){
    An explicit 사진·로고 cell always wins. Ambiguous or unmatched pictures are reported, never guessed. Pure: no G writes. */
 const EXL_LOGO_DIR=/^(로고|logos?)$/i, EXL_STAFF_DIR=/^(스태프\s*사진|스태프|staff)$/i;
 const exlNameKey=v=>exlText(v).normalize('NFC').replace(/\s+/g,' ').toLowerCase();
+/* One person-name key for every sheet and picture of a live roster import (owner QC 12-18):
+   full/half width (NFKC), case and spaces never decide a match. Birthday and club are compared separately. */
+function rsPersonKey(v){ return exlText(v).normalize('NFKC').replace(/\s+/g,'').toLowerCase(); }
 function exlClubKeys(sheets){
   const m=new Map(), add=(k,t)=>{ k=exlNameKey(k); if(k&&!m.has(k))m.set(k,t); };
   const rows=sheets&&sheets['구단'];

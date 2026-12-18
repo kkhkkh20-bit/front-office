@@ -381,9 +381,9 @@ function logoMerge(cur,patch,o){ const L=Object.assign({},cur||{}); const P=patc
   }
   for(const k of Object.keys(L))if(L[k]==null)delete L[k]; return Object.keys(L).length?L:null; }
 /* Cap lettering override (cafe 12-18): t.capText holds 1-3 Latin letters/digits, stored uppercase.
-   Missing = the automatic cap initial. Cosmetic only (no RNG, no rules). capTextClean returns '' for blank, null for invalid. */
+   Missing (or the word 자동/auto, owner QC 12-18) = the automatic cap initial. Cosmetic only (no RNG, no rules). capTextClean returns '' for blank, null for invalid. */
 const CAP_TEXT_ERR='모자 글자는 영문·숫자 1~3자로 적어 주세요.';
-function capTextClean(v){ const s=String(v??'').trim(); if(!s)return ''; return /^[A-Za-z0-9]{1,3}$/.test(s)?s.toUpperCase():null; }
+function capTextClean(v){ const s=String(v??'').trim(); if(!s||/^(자동|auto)$/i.test(s))return ''; return /^[A-Za-z0-9]{1,3}$/.test(s)?s.toUpperCase():null; }
 function setTeamCap(tid,v){ const t=G&&G.teams&&G.teams[tid]; if(!t)return '구단이 없습니다.'; const c=capTextClean(v); if(c==null)return CAP_TEXT_ERR; if(c)t.capText=c; else delete t.capText; return ''; }
 function resetTeamNames(){ if(!G||!G.teams)return; for(const t of G.teams){ const d=TEAM_DEF[t.id]; if(d){ tnOldNote(t,{city:d.city,nick:d.nick}); t.city=d.city; t.nick=d.nick; } delete t.disp; delete t.abbr; } }
 
