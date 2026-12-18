@@ -50,7 +50,7 @@ function jobMigrate(){
     m.acts=(m.acts||[]).filter(a=>a.a!=='jobYes'&&a.a!=='jobNo');m.imp=false;closed.add(m.id);
   }
   if(closed.size)G.stops=(G.stops||[]).filter(m=>!closed.has(m.id));
-  try{myCStartMigrate();}catch(e){}
+  try{myCStartMigrate();}catch(e){} try{myCProMigrate();}catch(e){}
 }
 /* audit 12-13 (owner "역할 경계 하나로"): one role rule for user-only actions. 'pro' = domestic club, 'overseas' = overseas club; 'hs' = out of a pro job and running a
    high-school program (13c); 'none' = out of a job. G.user keeps pointing at the old club while unemployed (AI runs it), so user-only pro actions
@@ -64,7 +64,7 @@ function jobOffer(tid,fired,terms,exp0,o){ o=o||{}; jobMigrate();const t=team(ti
   if(jobMuted()&&!j.app){ j.hid=1; j.muted=1; return j; } /* owner 12-12 setting: same hide-only pattern for an employed GM */
   return jobMail(j); }
 function jobMail(j){ const tid=j.tid,t=team(tid),terms=j.terms,exp0=j.exp0,iv=jobIvNeed(j);
-  mail(`${tfull(t)} 구단주실`,j.app?`${tfull(t)} 서류 합격 · 면접 안내`:`${tfull(t)} 단장직 제의`,`${tfull(t)} 구단주실입니다. ${j.app?'단장 공모 서류 심사를 통과하셨습니다. 구단주님과 면접을 보러 와 주십시오.':`단장님의 운영을 지켜봐 왔습니다. 저희 구단의 새 단장을 맡아 주실 수 있겠습니까?${exp0?' 계약이 끝나는 때라 미리 연락드립니다.':''}`}\n제시 조건: 연봉 ${money(terms.sal)}, ${terms.yrs}년${terms.broke?` (생활비가 바닥난 사정을 알고 평소 ${money(terms.broke)}보다 낮게 불렀습니다)`:''}${!G.unemp&&G.myC&&G.myC.tid!=null&&G.myC.sal?` (지금 연봉 ${money(G.myC.sal)})`:''}\n${tname(tid)} · ${(r=>r!=null?`지난 시즌 ${r}위`:'지난 시즌 기록 없음')(gmLastRank(tid))} · ${needText(tid)}\n${iv?`먼저 구단주 면접(질문 3개)을 봅니다. 답에 따라 조건이 조금 낮아지거나 떨어질 수 있습니다. 면접 기한: ${dmd(j.exp-1)}\n`:''}${iv?'합격해 ':''}${G.unemp?`수락하면 바로 ${tfull(t)}를 맡아 단장 경력을 다시 시작합니다.`:`수락하면 바로 ${tfull(t)}를 맡게 되고, 지금 구단과는 작별합니다.`}\n${jobBrief(tid).join(' · ')}`,
+  mail(`${tfull(t)} 구단주실`,j.app?`${tfull(t)} 서류 합격 · 면접 안내`:`${tfull(t)} 단장직 제의`,`${tfull(t)} 구단주실입니다. ${j.app?'단장 공모 서류 심사를 통과하셨습니다. 구단주님과 면접을 보러 와 주십시오.':`단장님의 운영을 지켜봐 왔습니다. 저희 구단의 새 단장을 맡아 주실 수 있겠습니까?${exp0?' 계약이 끝나는 때라 미리 연락드립니다.':''}`}\n제시 조건: 연봉 ${money(terms.sal)}, ${terms.yrs}년${terms.broke?` (생활비가 바닥난 사정을 알고 평소 ${money(terms.broke)}보다 낮게 불렀습니다)`:''}${!G.unemp&&G.myC&&G.myC.tid!=null&&G.myC.sal?` (지금 연봉 ${money(G.myC.sal)})`:''}${(x=>x?`\n${x}. 다음 해부터는 계약 연봉 전액입니다.`:'')(myCProText(terms.sal))}\n${tname(tid)} · ${(r=>r!=null?`지난 시즌 ${r}위`:'지난 시즌 기록 없음')(gmLastRank(tid))} · ${needText(tid)}\n${iv?`먼저 구단주 면접(질문 3개)을 봅니다. 답에 따라 조건이 조금 낮아지거나 떨어질 수 있습니다. 면접 기한: ${dmd(j.exp-1)}\n`:''}${iv?'합격해 ':''}${G.unemp?`수락하면 바로 ${tfull(t)}를 맡아 단장 경력을 다시 시작합니다.`:`수락하면 바로 ${tfull(t)}를 맡게 되고, 지금 구단과는 작별합니다.`}\n${jobBrief(tid).join(' · ')}`,
     {imp:true,kind:'경력',acts:[{l:iv?`면접 보기: ${tfull(t)}`:`수락: ${tfull(t)}(으)로 이동`,a:'jobYes',v:j.id},{l:'거절',a:'jobNo',v:j.id},...(G.unemp&&!ovgmJob()?[]:[{l:'앞으로 제의 받지 않기',a:'jobMute',v:j.id}])]});const m=G.mail.find(m=>m.ctx?.jobId===j.id);if(m)j.mid=m.id;return j; }
 /* owner 12-12 (cafe): setting '다른 구단 단장 제의 받기' (G.noJobOffer=1 means OFF). OFF hides new offers to an employed GM only. The offer is still generated
    (same myCOffer main R() draws, same pending/expiry that firing, interim GM and unemployed-offer logic check), so firing, owner trust, AI and RNG are identical ON vs OFF.
