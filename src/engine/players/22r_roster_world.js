@@ -79,6 +79,12 @@ const RS_INTL_H={경기:'g',타석:'pa',타수:'ab',안타:'h','2루타':'d','3�
 const RS_INTL_LEVELS={MLB:['MLB','AAA','AA','A+','A','루키','DSL','FCL','ACL'],NPB:['NPB','NPB 2군'],CPBL:['CPBL'],LMB:['LMB']};
 const RS_INTL_INFO=['호주','일본 독립','미국 독립','국제대회','기타'];
 const RS_INTL_WAYS=['포스팅','해외 FA','고교 직행','대졸 직행','KBO 퇴단','해외 선수'];
+/* cafe 12-18: nationality decides foreign status. A Korean national abroad (KBO 퇴단, posting, direct) is a domestic
+   player abroad: domestic return path, no foreign slot, military service applies. Non-Korean KBO 퇴단/해외 선수 stay 용병. */
+const OVS_KR_NAT=['한국','대한민국','korea','south korea','republic of korea','kor','kr'];
+function ovsKrNat(n){ return OVS_KR_NAT.includes(String(n??'').trim().toLowerCase()); }
+function rsIntlForeign(how,nat){ return (how==='KBO 퇴단'||how==='해외 선수')&&!ovsKrNat(nat); }
+const RS_INTL_MIL=['군필','미필','면제'];
 function rsWorldTargets(lg,base){
   return G?.rsIntl?.clubs?.[lg]||Object.keys(G?.rsIntl?.ext||{}).some(k=>k.startsWith(lg+':'))?base.map((n,i)=>ovlNm(lg,i)):base; /* 별칭-only renames too (cafe 12-17) */
 }
@@ -89,7 +95,9 @@ function rsWorldGuide(){
     ['해외구단','주색·보조색·바탕색','로고 색입니다. #RRGGBB로 적습니다. 빈칸은 지금 값 그대로이고, 색을 하나라도 넣으면 기본 배지 대신 방패 로고로 그립니다.'],
     ['해외구단','로고','로고 그림 파일 이름(예: ovl-NPB-1.png). 엑셀과 그림 파일을 zip 하나로 묶어 올리면 그 로고를 씁니다. 없음이면 기본 배지로 되돌립니다. 로고 상징('+LOGO_EMB.join('·')+')과 로고 글자(한글·영문·숫자 3자)도 적을 수 있습니다.'],
     ['해외선수','등록','이름·생년월일·리그·구단 번호·포지션·투타·현재 능력이 필요합니다. 국내 선수와 중복 등록하지 마세요.'],
-    ['해외선수','국내 복귀','포스팅은 원소속 보류권을 유지합니다. 해외 FA는 원소속 구단이 먼저 협상하고 결렬되면 자유계약 선수가 됩니다. 직행 선수는 귀국 후 드래프트 절차를 따릅니다.'],
+    ['해외선수','국내 복귀','포스팅은 원소속 보류권을 유지합니다. 해외 FA와 한국 국적 퇴단 선수는 원소속 구단이 먼저 협상하고 결렬되면 자유계약 선수가 됩니다. 직행 선수와 한국 국적 해외 선수는 귀국 후 드래프트 절차를 따릅니다.'],
+    ['해외선수','국적','한국(대한민국)이면 진출 구분과 관계없이 국내 선수로 분류해 외국인 보유 한도를 쓰지 않습니다. 진출 구분이 퇴단 또는 해외 선수인데 국적이 비어 있으면 외국인(미국)으로 등록합니다.'],
+    ['해외선수','병역','한국 국적 선수만 '+RS_INTL_MIL.join('·')+' 중 하나를 적습니다. 빈칸이면 게임이 나이에 맞게 정합니다. 외국인 선수의 병역이나 그 밖의 값은 알림을 띄우고 빈칸으로 처리하며, 선수와 기록은 그대로 등록합니다.'],
     ['해외선수','진출 구분',RS_INTL_WAYS.join(', ')+'. 포스팅·해외 FA·KBO 퇴단은 이전 구단을 함께 적습니다. 계약 종료는 마지막 시즌, 연봉은 만 달러입니다.'],
     ['해외선수','시작 등급','미국은 리그에 MLB, 시작 등급에 MLB·AAA·AA·A+·A·루키·DSL·FCL·ACL 중 하나를 적습니다. AA 이하는 시작 시 소속을 표시하며 별도 경기는 없습니다.'],
     ['해외기록','기록','이름과 생년월일이 같은 해외선수 또는 국내 복귀 선수의 시작 시즌 이전 기록입니다. 구단·등급·시즌별 한 줄씩 적습니다. 국내 기록은 1군과 소속 구단명, 해외 기록은 등급과 구단 번호를 씁니다. 투수는 1이닝을 아웃 수 3으로 적습니다.']
@@ -258,7 +266,7 @@ function rsWorldPerson(o,names){
   const prev=o['이전 구단'],from=prev?names.get(prev):null;
   if(prev&&!o['진출 구분'])return {err:'이전 구단이 있습니다. 국내 복귀 권리를 정할 진출 구분(포스팅, 해외 FA, KBO 퇴단)을 선택해 주세요.'};
   const how=/^(해외\s*)?FA$/i.test(o['진출 구분'])?'해외 FA':o['진출 구분']||'고교 직행';
-  const foreign=how==='KBO 퇴단'||how==='해외 선수';
+  const foreign=rsIntlForeign(how,o.국적);
   if(!RS_INTL_WAYS.includes(how)||(prev&&from==null)||(['포스팅','해외 FA','KBO 퇴단'].includes(how)!==(from!=null)))return {err:'진출 구분과 국내 이전 구단을 함께 확인해 주세요.'};
   const y1=rsWorldNum(o['진출 시즌'],G.year-age+15,G.year,G.year), end=rsWorldNum(o['계약 종료'],G.year,G.year+20,G.year);
   const amt=rsWorldNum(o['연봉(만 달러)'],0,15000,0,true),svc=rsWorldNum(o['국내 1군 시즌'],0,Math.min(32,age-14),0);
@@ -273,7 +281,13 @@ function rsWorldPerson(o,names){
     ratings[k]=edrR1(n);
   }
   if(o['출신 학교']&&!rsWorldText(o['출신 학교'],20)||o.국적&&!rsWorldText(o.국적,20))return {err:'출신 학교 또는 국적을 확인해 주세요.'};
-  if(o.병역&&(foreign||!['군필','면제','미필'].includes(o.병역)))return {err:'국내 선수만 병역에 군필·면제·미필을 적습니다.'};
+  // A bad 병역 cell never drops the player or his record rows: warn and treat it as blank.
+  const warn=[]; let mil=null; const milV=String(o.병역??'').trim();
+  if(milV){
+    if(foreign)warn.push('외국인 선수라 병역('+milV+')은 넣지 않았습니다.');
+    else if(RS_INTL_MIL.includes(milV))mil=milV;
+    else warn.push('병역 '+milV+'은(는) 해외선수 시트에서 쓰지 않는 값이라 빈칸으로 처리했습니다('+RS_INTL_MIL.join('·')+' 가능).');
+  }
   const ht=rsWorldNum(o.신장,140,230),wt=rsWorldNum(o.체중,45,180);
   if(Number.isNaN(ht)||Number.isNaN(wt))return {err:'신장은 cm, 체중은 kg으로 적어 주세요.'};
   if(o.사진&&(o.사진.length>160||cosmNameClean(o.사진)!==o.사진||o.사진.includes('..')))return {err:'사진은 파일 이름만 적어 주세요.'};
@@ -285,7 +299,7 @@ function rsWorldPerson(o,names){
   }
   const info=rsReadCareer(Object.fromEntries(RS_CAREER_COLS.slice(0,5).map(([k,h])=>[k,o[h]])),{age,foreign},G.year);
   if(info.err)return info;
-  return {name,birth,age,lg,pers,draft:info.draft,ci:no-1,level,affiliate,pos,isP,hand,from,how,y1,end,amt,svc,base,pot,ratings,foreign,ht,wt};
+  return {name,birth,age,lg,pers,draft:info.draft,ci:no-1,level,affiliate,pos,isP,hand,from,how,y1,end,amt,svc,base,pot,ratings,foreign,ht,wt,mil,warn};
 }
 function rsWorldMake(o,p){
   const next=G.nextId;
@@ -303,7 +317,7 @@ function rsWorldMake(o,p){
       if(p.isP)q.role=p.pos;
       if(o['출신 학교'])q.school=o['출신 학교'];
       if(p.how==='대졸 직행')q.college=true;
-      if(o.병역)rsMilSet(q,o.병역);
+      if(p.mil)rsMilSet(q,p.mil);
       setOvr(q,p.base);
       Object.assign(q.r,p.ratings);
       q.pot=Math.max(ovr(q),p.pot);
@@ -321,6 +335,44 @@ function rsWorldMake(o,p){
       return {p:q,a};
     });
   }finally{G.nextId=next;}
+}
+/* cafe 12-18 old saves: Korean-national overseas rows imported as 용병 (KBO 퇴단/해외 선수) become domestic players abroad.
+   Real foreigners (no roster row, or a non-Korean 국적) are untouched. Idempotent; the player rebuild uses its own hash seed
+   (withRng, main R() untouched) and restores G.nextId. Returned players flip p.foreign and leave the foreign market. */
+function ovsKrNatFix(){
+  const z=G?.rsIntl; if(!z||!Array.isArray(z.players)||!z.players.length||!Array.isArray(G.abroad))return 0;
+  const rows=new Map(z.players.filter(r=>r&&r.id!=null).map(r=>[String(r.id),r])); let n=0, names=null;
+  const face=id=>{ if(G.f17)delete G.f17[id]; if(G.f29?.book)delete G.f29.book[id]; if(G.f29?.looks)delete G.f29.looks[id]; };
+  for(const a of G.abroad){
+    const row=rows.get(String(a?.id));
+    if(!row||!a.foreign||!['KBO 퇴단','해외 선수'].includes(row['진출 구분'])||!ovsKrNat(row.국적))continue;
+    const live=G.players[a.id];
+    if(live){ if(live.foreign){ live.foreign=null; if(Array.isArray(G.fmarket))G.fmarket=G.fmarket.filter(id=>String(id)!==String(a.id)); face(a.id); } a.foreign=null; delete a.cand; n++; continue; }
+    if(!a.fr){ a.foreign=null; delete a.cand; n++; continue; } /* finished record: label only */
+    const fr=a.fr, next=G.nextId, svc=Math.max(0,Number(row['국내 1군 시즌'])||0), y1=a.y1??a.y+1;
+    let q;
+    try{ q=withRng(rngHash('ovs-kr-fix',a.id,a.name),()=>newPlayer({name:a.name,age:fr.age??a.age,base:50,pot:fr.pot,isP:!!fr.isP,pos:fr.isP?(fr.role||'RP'):(fr.pos||'1B'),team:a.from??null,svc,nat:row.국적})); }
+    finally{ G.nextId=next; }
+    delete G.players[q.id]; apDirty(); q.id=a.id;
+    q.r={...fr.r}; q.pot=Math.max(ovr(q),fr.pot||0);
+    for(const k of ['role','velo','addP','race','orig','sx','th','bt','inj','mlbG','bd','rsMind','rsDraft'])if(fr[k]!=null)q[k]=fr[k];
+    if(fr.pers)Object.assign(q.pers,fr.pers);
+    if(row['출신 학교'])q.school=row['출신 학교'];
+    if(Number(row.신장))q.ht=Number(row.신장);
+    if(Number(row.체중))q.wtE=Number(row.체중);
+    if(row['진출 구분']==='대졸 직행')q.college=true;
+    if(RS_INTL_MIL.includes(String(row.병역??'').trim()))rsMilSet(q,String(row.병역).trim());
+    q.ovsY=y1-1; if(a.from!=null)q.joinY=y1-svc;
+    for(const o of z.stats||[]){
+      if(String(o.id)!==String(a.id)||o.등급!=='1군')continue;
+      names??=rsClubNames({});
+      const s=rsWorldStat(o,{a,p:q},names);
+      if(!s.err&&s.domestic&&s.isP===q.isP&&!q.hist.some(h=>h.y===s.L.y&&h.t===s.L.t&&h.lvl==='1군'))q.hist.push(s.L);
+    }
+    q.hist.sort((x,y)=>x.y-y.y);
+    a.pj=ovsPj(q); a.pos=posLabel(q); a.foreign=null; delete a.fr; delete a.cand; delete a.nat; face(a.id); n++;
+  }
+  return n;
 }
 function rsWorldStat(o,ref,names){
   const y=rsWorldNum(o.시즌,1870,G.year-1), s=o.등급.toUpperCase().replace('트리플A','AAA');
@@ -373,6 +425,7 @@ function rsWorldApply(sheets,names,res,images,live=false){
   for(const {o,line} of players){
     const p=rsWorldPerson(o,names);
     if(p.err){fail(line,p.err);continue;}
+    for(const w of p.warn||[])(res.notes||res.skip||(res.notes=[])).push(line+' · '+p.name+' · '+w);
     const k=key(p.name,p.birth);
     if(seen.has(k)){fail(line,p.name+' 선수가 두 번 있습니다.');continue;}
     seen.add(k);

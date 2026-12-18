@@ -78,7 +78,7 @@ function castTeamArt(tid){
   }
   const kit=original&&typeof ASSET!=='undefined'&&ASSET.uni?.[tid];
   // Keep the full crest on scoreboards and the original jersey sheet.
-  const cap=kitCapMode==='initial'&&kitClothView(kitDomestic(tid));
+  const own=kitDomestic(tid),cap=(kitCapMode==='initial'||own?.stitch?.own)&&kitClothView(own);
   if(cap)capMark=kitCapSource(cap);
   return {tid,...castClub(tid),crest:typeof crest==='string'?crest:'',capMark,capLetter:cap?.stitch?.letters,pattern:clubUniformPattern(tid),
     mark:original?.k||'',kit:kit&&kit.k===original.k?kit:null};
