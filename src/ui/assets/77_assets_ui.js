@@ -6,7 +6,7 @@
 function hasAsset(){ return typeof ASSET!=='undefined'&&ASSET; }
 function uniRow(tid,opt){
   const t=tid!=='kr'&&G?.teams?.[tid];
-  if(t&&(clubVectorTeam(t,tid)||clubLogoSrc(tid))){ /* an uploaded logo also uses the drawn kit, which carries it on the chest (cafe 12-13) */
+  if(t&&(clubVectorTeam(t,tid)||clubLogoSrc(tid)||clubWordSrc(tid)||kitDomestic(+tid)?.sym)){ /* an uploaded logo also uses the drawn kit, which carries it on the chest (cafe 12-13) */
     return kitRow(kitDomestic(+tid),opt?.sz||84);
   }
   if(!hasAsset())return ''; const U=tid==='kr'?ASSET.nat:ASSET.uni[tid]; if(!U)return ''; const sz=(opt&&opt.sz)||84; const nm=tid==='kr'?'국가대표':(G&&G.teams&&G.teams[tid]?tname(tid):U.n); /* 구단 선택(게임 전)은 G가 없다 */
@@ -243,6 +243,11 @@ function clubLogoSrc(tid){ const t=tid!=null&&typeof G!=='undefined'&&G&&G.teams
 const CLUB_LOGO_TOK=new Map();
 function clubLogoTok(src){ if(!src)return ''; let k=CLUB_LOGO_TOK.get(src); if(k!=null)return k; if(!/^data:image\/(png|jpeg|webp|gif|svg\+xml);base64,[A-Za-z0-9+/=]+$/.test(src)){ CLUB_LOGO_TOK.set(src,''); return ''; } let h=2166136261; for(let i=0;i<src.length;i++){ h^=src.charCodeAt(i); h=Math.imul(h,16777619); } k=src.length.toString(36)+(h>>>0).toString(36); if(CLUB_LOGO_TOK.size>32)CLUB_LOGO_TOK.clear(); CLUB_LOGO_TOK.set(src,k); return k; }
 function clubLogoTag(tid){ const u=clubLogoSrc(tid); return u?tid+'~'+clubLogoTok(u):''; }
+/* cafe 12-18: optional wordmark (uniform chest) and symbol (cap). '' when missing, so every caller keeps its old drawing. */
+function clubPartSrc(tid,part){ const t=tid!=null&&typeof G!=='undefined'&&G&&G.teams?G.teams[tid]:null; if(!t||typeof teamLogoPart!=='function')return ''; const u=teamLogoPart(tid,part); return typeof u==='string'&&clubLogoTok(u)?u:''; }
+function clubWordSrc(tid){ return clubPartSrc(tid,'word'); }
+function clubSymSrc(tid){ return clubPartSrc(tid,'sym'); }
+function clubSymMark(tid){ const u=clubSymSrc(tid); if(!u)return null; const im=faceImg('clubSym:'+tid+':'+clubLogoTok(u),u); if(im)im.fit=1; return im; }
 function clubLogoMark(tid){ const u=clubLogoSrc(tid); if(!u)return null; const im=faceImg('clubLogo:'+tid+':'+clubLogoTok(u),u); if(im)im.fit=1; return im; }
 /* draw a mark inside a box keeping its aspect ratio (uploaded logos are not always square) */
 function drawContain(g,im,x,y,w,h){ const iw=im.naturalWidth||im.width||1, ih=im.naturalHeight||im.height||1, k=Math.min(w/iw,h/ih), dw=iw*k, dh=ih*k; g.drawImage(im,x+(w-dw)/2,y+(h-dh)/2,dw,dh); }
@@ -534,7 +539,7 @@ function expPortraitCanvas(im,cs,cell,photo){
   if(photo.mark?.ok)for(const patch of photo.patches){
     if(!patch)continue;
     // The player's custom upload is a cap mark. Do not stamp it twice.
-    if(photo.uniform?.upload&&patch===chest&&!photo.coach)continue;
+    if((photo.uniform?.upload||photo.uniform?.sym)&&patch===chest&&!photo.coach)continue;
     const [x,y,w,h]=patch,head=photo.uniform&&patch===cap;
     const art=head?kitEmbroidery(photo.uniform,photo.mark):photo.mark;
     const frame=head&&kitPhotoStamp(cs,patch,k=>greenAt(k*4)>.65);
