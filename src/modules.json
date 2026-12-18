@@ -766,6 +766,7 @@
       "src/ui/uladder/06_uladder_top_decks.js",
       "src/ui/uladder/07_uladder_cast.js",
       "src/ui/uladder/08_lad5_ui.js",
+      "src/ui/uladder/09_lad6_ui.js",
       "src/ui/runtime/98_pro_lock.js",
       "src/ui/runtime/99_boot.js"
     ],
@@ -866,6 +867,7 @@
       "src/css/uladder/05_uladder_auto.css",
       "src/css/uladder/06_uladder_top_decks.css",
       "src/css/uladder/08_lad5.css",
+      "src/css/uladder/09_lad6.css",
       "src/css/components/76_compact_controls.css",
       "src/css/zz_features/10_league_score_strip.css",
       "src/css/zz_features/11_trade_table.css",
