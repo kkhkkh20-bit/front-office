@@ -138,6 +138,19 @@ async function test(B){
         await page.evaluate(()=>{rosterClassic(false);UI.rlayout='table';});
       }
     }
+    // 12-19: another club's page (구단 자료 › 선수단) folds its head while the table is pushed up. Same gestures, same rules, plus the fold.
+    await page.setViewportSize({width:390,height:844});await settle(460);
+    await page.evaluate(()=>{closeSheets();UI.publicRosters={1:{scope:'all'}};A.teamInspect('1');A.teamInspectTab('roster');});await settle(420);
+    const pub='#app .club-profile [data-public-roster] :is(.tw,.ws-scroll):has(> table.rt,> .tw > table.rt)';
+    await page.locator(pub).first().evaluate(instrument);
+    { const e=await state(); assert(e.maxX>31&&e.maxY>120,'club page table '+JSON.stringify(e)); const x=Math.min(160,Math.floor(e.maxX/2)), fold=()=>page.evaluate(()=>document.querySelector('#app main.content').classList.contains('cp-fold'));
+      await reset(x,0);await drag('y',-94,-167); assert(await fold(),'club head folds after pushing the table up');
+      await reset(x,120);await drag('x',-146,-175,{first:[-86,-29]});
+      await reset(0,120);await drag('x',-170,-96);
+      await reset(0,145);await drag('x',150,-96,{edge:true});
+      await reset(x,0); assert(!(await fold()),'club head unfolds at the top'); await drag('y',-96,156,{edge:true});
+      console.log('PASS 390 club page fold'); }
+    await page.evaluate(()=>{UI.publicRosters={};});
     assert.deepEqual(errors,[]);
   }finally{await page.close();}
 }

@@ -41,7 +41,9 @@ function ovgmStaffPanel(lg,c){
         <span>연 ${ovgmDollars(p.sal)}<small>잔여 ${ovgmDollars(q.left)}</small></span>
         ${q.ok?call(p.id,'선임'):'<small class="warn">예산 부족</small>'}</div>`;
     }).join('')}`,years);
-  return `<div class="ovgm-grid ovgm-crew">${team}<div class="ovgm-stack ovgm-candidates">${vacancy}${candidates}</div></div>`;
+  /* 12-18 league parity: the other departments of the club in the domestic structure (96 clubDepts); hiring them comes in a later stage */
+  const depts=clubDeptView(clubDepts(lg,c),{skip:['coach']});
+  return `<div class="ovgm-grid ovgm-crew">${team}<div class="ovgm-stack ovgm-candidates">${vacancy}${candidates}</div></div>${depts?`<section class="ovgm-depts" aria-label="의무·프런트·스카우트·전력분석">${depts}</section>`:''}`;
 }
 Object.assign(A,{
   ovgmRole(v,el){
