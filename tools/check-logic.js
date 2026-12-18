@@ -45971,6 +45971,7 @@ T('[12-18 로스터 가져오기 QC] 5 모자 글자: 빈칸은 유지, 자동·
   ok(cell(0)===''&&cell(1)==='K2','자동은 빈칸으로 내보냄');
   ok(JSON.stringify(book).includes('‘자동’'),'설명 시트에 자동 입력법');
   ok(__rngCalls()===calls,'주 난수 그대로');
+});
 T('[12-18 갤러리 QC] 1. 우승 글은 저장된 우승 기록으로만 쓰고 준우승·정규시즌 1위는 그 순위로, 기록이 없으면 우승 글이 없다',()=>{ fresh(); const r0=__rngCalls();
   ok(!(G.day>=G.cal.open&&G.day<=G.cal.end),'준비: 비시즌');
   const ids=G.teams.map(t=>t.id), y=G.year-1, ord=ids.map((t,i)=>({tid:t,w:90-i*3,l:54+i*3})), first=ids[0], run=ids[1], champ=ids[2];
