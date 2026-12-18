@@ -277,6 +277,12 @@ function edrPlayer(id,P){ const why=edrWhy(); if(why)return {err:why,n:0,txt:''}
   /* club legend (12-16, 29f): Y names him a legend of his club, N takes the status away (also the automatic one) */
   if(P.leg!=null){ if(p.team==null||p.foreign)return bad('레전드는 구단 소속 국내 선수만 정할 수 있습니다.'); const on=typeof P.leg==='string'?/^y$/i.test(P.leg.trim()):!!P.leg, was=clubLegend(p);
     if(on!==was)A.push(()=>{ legSet(p,on); ch.push(`레전드 ${was?'Y':'N'}→${on?'Y':'N'}`); }); }
+  /* club icon (12-18, 29g): Y/N names him a symbol of his club or switches the automatic judgement off, 자동 clears; 입단 연도 feeds his tenure */
+  if(P.icon!=null&&String(P.icon).trim()!==''){ if(p.team==null||p.foreign)return bad('구단 상징은 구단 소속 국내 선수만 정할 수 있습니다.'); const s=String(P.icon).trim(), on=s==='자동'?null:iconVal(s), was=iconCell(p)||'자동';
+    if(on===null&&s!=='자동')return bad('구단 상징은 Y, N 또는 자동으로 넣어 주세요.'); const now=on==null?'자동':on?'Y':'N';
+    if(now!==was)A.push(()=>{ iconSet(p,on); ch.push(`구단 상징 ${was}→${now}`); }); }
+  if(P.joinYr!=null&&String(P.joinYr).trim()!==''){ const s=String(P.joinYr).replace(/년$/,'').trim(), err=s==='자동'?(p.team==null||p.foreign?'현 구단 입단 연도는 구단 소속 국내 선수만 적어 주세요.':''):iconJoinErr(p,s); if(err)return bad(err);
+    const was=String(iconJoinCell(p)||'자동'), now=s==='자동'?'자동':String(+s); if(now!==was)A.push(()=>{ iconJoinSet(p,now); ch.push(`현 구단 입단 연도 ${was}→${now}`); }); }
   /* FA service years (p.svc, 등록 연수): domestic only. FA grade is decided when a player files (faGradeOf), so it is not a stored field to edit */
   if(P.svc!=null){ if(p.foreign)return bad('외국인 선수는 FA 등록 연수가 없습니다.'); const x=edrNum(P.svc); if(isNaN(x))return bad('등록 연수에 숫자를 넣어 주세요.'); const v=clamp(Math.round(x),0,20); if(v!==(p.svc||0)){ const o=p.svc||0; A.push(()=>{ p.svc=v; ch.push(`등록 연수 ${o}년→${v}년`); }); } }
   /* foreign: re-sign years with the club (p.rsy: +10만 달러 cap each, 01_rules fYBCap) and the last season of the deal (p.fMulti: no re-sign talk until then) */

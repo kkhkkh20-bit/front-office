@@ -72,6 +72,15 @@
 - [진통제 출전일을 실제 복귀로 잘못 세던 의무실 집계 수정](https://github.com/kkhkkh20-bit/front-office/commit/d008dd3553073bd071c872a3263c938f03b2ce17)
 - [자동 관심 등록 중 직접 해제한 유망주가 다시 등록되는 오류 수정](https://github.com/kkhkkh20-bit/front-office/commit/abb6fb06d53f90bf93f3806af57195e099f14bba)
 - [이전 저장의 드래프트 보드가 가득 차면 자동 등록이 직접 고른 선수를 밀어내는 오류 수정](https://github.com/kkhkkh20-bit/front-office/commit/abb6fb06d53f90bf93f3806af57195e099f14bba)
+- [단장 이직 시 전 구단 쇼케이스 신청·참가비 승계 방지](https://github.com/kkhkkh20-bit/front-office/commit/2f0840426bfcb6d8d6277bfa2d1f4b473f90d042)
+- [쇼케이스 초청 후 계약·명단 이탈 선수 측정 제외 및 전원 이탈 시 취소](https://github.com/kkhkkh20-bit/front-office/commit/2f0840426bfcb6d8d6277bfa2d1f4b473f90d042)
+- [조건부 자동 지명 인원에 계약 선수 포함 오류 수정](https://github.com/kkhkkh20-bit/front-office/commit/2f0840426bfcb6d8d6277bfa2d1f4b473f90d042)
+- [맞교환 수락 전 소유권이 바뀐 지명권 거래 차단](https://github.com/kkhkkh20-bit/front-office/commit/2f0840426bfcb6d8d6277bfa2d1f4b473f90d042)
+- [이직 후 드래프트 보드에 전 구단 재확인 건수 합산 방지](https://github.com/kkhkkh20-bit/front-office/commit/82a41d5697eb1f031a2ee46798dd2d80fcac68fc)
+- [드래프트 명단 밖 선수의 신규 재확인 의뢰 차단](https://github.com/kkhkkh20-bit/front-office/commit/82a41d5697eb1f031a2ee46798dd2d80fcac68fc)
+- [계약 선수가 점유한 재확인 의뢰 한도 즉시 복구](https://github.com/kkhkkh20-bit/front-office/commit/82a41d5697eb1f031a2ee46798dd2d80fcac68fc)
+- [후보 명단 이탈 뒤 재확인 답변·관찰 기록 적립 방지](https://github.com/kkhkkh20-bit/front-office/commit/82a41d5697eb1f031a2ee46798dd2d80fcac68fc)
+- [AI 집중 재확인에서 계약 선수를 건너뛰고 다음 후보 관찰](https://github.com/kkhkkh20-bit/front-office/commit/82a41d5697eb1f031a2ee46798dd2d80fcac68fc)
 
 ## 선수단·인사·계약
 
@@ -130,6 +139,15 @@
 - [재영입 투수에게 과거 선발·계투 보직 요청이 재적용되는 오류 수정](https://github.com/kkhkkh20-bit/front-office/commit/6760dee9bf788ddcab25a464e61f01a046eed9d4)
 - [주간 갱신 전 복귀한 투수의 과거 2군 선발 수업 재개 차단](https://github.com/kkhkkh20-bit/front-office/commit/6760dee9bf788ddcab25a464e61f01a046eed9d4)
 - [재영입 투수에게 이전 마무리 건의가 다시 적용되는 오류 수정](https://github.com/kkhkkh20-bit/front-office/commit/6760dee9bf788ddcab25a464e61f01a046eed9d4)
+- [재영입 야수의 이전 백업 지정 해제](https://github.com/kkhkkh20-bit/front-office/commit/ac02f6190cfbd69c94292c0df41c9964c6cfca76)
+- [재영입 후 이전 연속 출장 누적으로 인한 휴식 방지](https://github.com/kkhkkh20-bit/front-office/commit/ac02f6190cfbd69c94292c0df41c9964c6cfca76)
+- [단장이 떠난 구단의 이적 선수 백업 지정 정리](https://github.com/kkhkkh20-bit/front-office/commit/ac02f6190cfbd69c94292c0df41c9964c6cfca76)
+- [재영입 시 좌우 선발 타순·우선 대타 지시 부활 방지](https://github.com/kkhkkh20-bit/front-office/commit/ac02f6190cfbd69c94292c0df41c9964c6cfca76)
+- [소속 변경 전 이적 기록 시 개인 수비 위치 정리](https://github.com/kkhkkh20-bit/front-office/commit/ac02f6190cfbd69c94292c0df41c9964c6cfca76)
+- [재영입 투수의 이전 로테이션·불펜·개인 지시 해제](https://github.com/kkhkkh20-bit/front-office/commit/ac02f6190cfbd69c94292c0df41c9964c6cfca76)
+- [재영입 시 이전 포지션 기용 건의 가산점 부활 방지](https://github.com/kkhkkh20-bit/front-office/commit/fc874bc54b882db96ae78caaec22a5d04d1f6f50)
+- [감독의 유망주 관찰 기간에 타 구단 소속 일수가 포함되는 오류 수정](https://github.com/kkhkkh20-bit/front-office/commit/fc874bc54b882db96ae78caaec22a5d04d1f6f50)
+- [당일 재영입 시 플레잉코치 자리·수당 부활 방지](https://github.com/kkhkkh20-bit/front-office/commit/fc874bc54b882db96ae78caaec22a5d04d1f6f50)
 
 ## 경기·일정·기록
 
@@ -520,3 +538,7 @@
 - [이적·재영입 뒤 면담 종료와 다른 선수·구단 정산·새 약속 유지 검사](https://github.com/kkhkkh20-bit/front-office/commit/cafd10318aab997b11aa8a1f737d9b095fdeafd0)
 - [이적 전후 훈련 불참·징계 결정·출전 약속·반복 거절과 동일 구단 기록 유지 검사](https://github.com/kkhkkh20-bit/front-office/commit/d1cf150cfc8859ceaeccddea2bd33b84faa4926a)
 - [투수 이적·재영입 시 훈련 방향·부상 배수·보직 요청 초기화와 누적 성장 유지 검사](https://github.com/kkhkkh20-bit/front-office/commit/6760dee9bf788ddcab25a464e61f01a046eed9d4)
+- [이적·재영입 기용 지시와 동일 구단 재계약 보존 7건 검사](https://github.com/kkhkkh20-bit/front-office/commit/ac02f6190cfbd69c94292c0df41c9964c6cfca76)
+- [이적 시 감독 관찰·기용 건의·플레잉코치 종료와 재계약 보존 5건 검사](https://github.com/kkhkkh20-bit/front-office/commit/fc874bc54b882db96ae78caaec22a5d04d1f6f50)
+- [쇼케이스 참가비·측정 자격·자동 지명 인원·맞교환 소유권 5건 검사](https://github.com/kkhkkh20-bit/front-office/commit/2f0840426bfcb6d8d6277bfa2d1f4b473f90d042)
+- [스카우트 재확인 구단별 집계·의뢰 취소·후보 자격 6건 검사](https://github.com/kkhkkh20-bit/front-office/commit/82a41d5697eb1f031a2ee46798dd2d80fcac68fc)

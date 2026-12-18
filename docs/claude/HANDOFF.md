@@ -1526,3 +1526,15 @@ See also [staff opinions and manager conversations](#staff-talk-1214).
 
 ## 2026-12-18 · Training and pitching after a move
 - [Transfer checks](qc-1213.md#training-and-pitching-after-a-move--dec-18-utc) cover first-week injury risk and returning pitchers. Keep accumulated training and completed courses. This applies on a new departure, without rewriting old saves.
+
+## 2026-12-18 · Rest and game plans on departure
+- [Quick return tests](qc-1213.md#rest-and-game-plans-on-departure--dec-18-utc) cover a player leaving and returning before the plan screen opens. Clear only that player's instructions, including parked club rest settings. Keep rest logs and position rules.
+
+## 2026-12-18 · Manager assignments on departure
+- [Manager checks](qc-1213.md#manager-assignments-on-departure--dec-18-utc) cover the old position bonus, observation time spent at another club and playing-coach salary on immediate return. Preserve completed reports, progress and same-club contracts.
+
+## 2026-12-18 · Draft eligibility and ownership
+- [Draft checks](qc-1213.md#draft-eligibility-and-ownership--dec-18-utc) cover GM changes before the showcase, invitees leaving the pool, conditional counts and a stale swap offer. Preserve completed attendance and recheck all pick owners before swapping.
+
+## 2026-12-18 · Scouting rechecks after a move
+- [Recheck tests](qc-1213.md#scouting-rechecks-after-a-move--dec-18-utc) cover club changes, departed candidates and AI priorities. G.rchk stores all clubs. rchkQ now returns the current club's eligible requests for display and capacity. Mutate G.rchk directly when cancelling.

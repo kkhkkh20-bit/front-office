@@ -306,7 +306,7 @@ function rsLiveAdditions(data,opt,report,errors){
   }
   if(!errors.length&&(opt.career||opt.field||opt.mind))rsLiveProfiles(book,names,opt,report,errors);
   if(errors.length)return;
-  const changes=[['겸업',report.two],['해외 선수',report.abroadN],['해외 기록',report.abroadStats],['지명',report.picks],['이력',report.pastN],['수비 기록',report.fieldN],['수상',report.medalN],['메이저 선호도',report.mlbCount],['성격 기본값',report.mindN],['구단 연혁',report.storyN],['구단 인물',report.iconN]].filter(([,n])=>n);
+  const changes=[['겸업',report.two],['해외 선수',report.abroadN],['해외 기록',report.abroadStats],['지명',report.picks],['이력',report.pastN],['수비 기록',report.fieldN],['수상',report.medalN],['메이저 선호도',report.mlbCount],['구단 상징',report.clubIconN],['성격 기본값',report.mindN],['구단 연혁',report.storyN],['구단 인물',report.iconN]].filter(([,n])=>n);
   if(changes.length)edrCommit('player','로스터에서 '+changes.map(([l,n])=>l+' '+n).join(' · ')+' 반영',true);
   else if(report.aliasN||report.ovLogoN)edrCommit('cosm',[report.aliasN&&'해외 구단명 '+report.aliasN+'곳',report.ovLogoN&&'해외 구단 로고 '+report.ovLogoN+'곳'].filter(Boolean).join(' · ')+' 변경',false);
 }
@@ -335,10 +335,12 @@ function rsLiveProfiles(book,names,opt,report,errors){
   const find=rsLiveIndex(rsListed()),seen=new Set();
   const rows=new Map(opt.career&&sh.length?rsCareerRows(sh,false).map(r=>[r.line,r.v]):[]);
   if(opt.mind&&!G.rosterSet?.baseNext)report.skip.push('성격 복구는 로스터로 시작한 게임에만 적용됩니다.');
+  const ic=opt.career&&(head.includes(RS_ICON_COL[1])||head.includes(RS_JOIN_COL[1])); /* 12-18 club icon columns (29g) ride with 지명·수상 */
   for(let i=1;i<sh.length;i++){
     const row=sh[i],name=get(row,'이름'),birth=rsInDate(get(row,'생년월일')),club=get(row,'구단');
     const v=rows.get(i+1), found=find(name,birth,names.get(club)??null), p=found.length===1?found[0]:null;
-    if(!v&&!opt.mind)continue;
+    const iv=ic?get(row,RS_ICON_COL[1]):'', jv=ic?get(row,RS_JOIN_COL[1]):'';
+    if(!v&&!opt.mind&&!iv&&!jv)continue;
     if(!p){if(name)report.skip.push(name+' · 같은 구단·이름·생년월일의 한 명을 찾지 못했습니다.');continue;}
     if(seen.has(p.id)){errors.push(name+' · 같은 선수가 여러 행에 있습니다.');continue;}
     seen.add(p.id);
@@ -352,6 +354,14 @@ function rsLiveProfiles(book,names,opt,report,errors){
       if(info.mlb!=null&&p.rsMlb==null&&!ovsBeen(p)){
         p.mlb=p.rsMlb=info.mlb;report.mlbCount=(report.mlbCount||0)+1;updated.push('메이저 선호도');
       }
+    }
+    if(iv||jv){
+      const on=iv?iconVal(iv):null, err=iv&&(p.foreign||p.team==null)?'구단 상징은 구단 소속 국내 선수만 적어 주세요.':iv&&on==null?'구단 상징은 Y 또는 N으로 적어 주세요(비우면 자동).':jv?iconJoinErr(p,jv):'';
+      if(err){errors.push(name+' · '+err);continue;}
+      const before=iconCell(p)+':'+iconJoinCell(p);
+      if(iv)iconSet(p,on);
+      if(jv)iconJoinSet(p,jv);
+      if(iconCell(p)+':'+iconJoinCell(p)!==before){report.clubIconN=(report.clubIconN||0)+1;updated.push('구단 상징·입단 연도');}
     }
     if(opt.mind){
       const keys=Object.keys(RS_NEUTRAL_MIND).filter(k=>head.includes(EDR_PERS[k][0])&&!get(row,EDR_PERS[k][0]));
