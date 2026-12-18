@@ -164,10 +164,11 @@ function kitSingleThread(mark){
 function kitEmbroidery(kit,mark){
   const initial=kit?.stitch?.initial;
   if((!kit?.mark&&!initial)||typeof document==='undefined')return null;
-  if(kit.upload&&!initial){
+  if((kit.upload||kit.sym)&&!initial){
     const image=mark||kitMark(kit);
     // Never cache a substitute monogram while the actual image is loading.
-    if(image&&!image.bad&&(!kit.autoCap||!image.ok||kitSingleThread(image)))return image;
+    // A club's own cap symbol (cafe 12-18) is meant for the cap, so the automatic mode keeps it.
+    if(image&&!image.bad&&(!kit.autoCap||kit.sym||!image.ok||kitSingleThread(image)))return image;
   }
   const {shape,letters}=kit.stitch||{},[lg,id]=String(kit.key).split(':');
   const label=letters||(lg==='sch'?kit.name[0]:KIT_CITY_LETTERS[lg]?.split(' ')[id])||kitCapInitial(kit.name);

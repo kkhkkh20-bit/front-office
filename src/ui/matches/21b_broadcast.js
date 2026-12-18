@@ -76,12 +76,15 @@ function castTeamArt(tid){
         encodeURIComponent(new XMLSerializer().serializeToString(node)):node?.src;
     }
   }
-  const kit=original&&typeof ASSET!=='undefined'&&ASSET.uni?.[tid];
+  // cafe 12-18: a wordmark replaces the chest lettering (and the original printed shirt); a symbol is the cap in the image cap modes.
+  const word=typeof clubWordSrc==='function'?clubWordSrc(tid):'';
+  const kit=!word&&original&&typeof ASSET!=='undefined'&&ASSET.uni?.[tid];
   // Keep the full crest on scoreboards and the original jersey sheet.
   const own=kitDomestic(tid),cap=(kitCapMode==='initial'||own?.stitch?.own)&&kitClothView(own);
   if(cap)capMark=kitCapSource(cap);
+  const sym=!cap&&own?.sym&&typeof clubSymSrc==='function'?clubSymSrc(tid):'';
   return {tid,...castClub(tid),crest:typeof crest==='string'?crest:'',capMark,capLetter:cap?.stitch?.letters,pattern:clubUniformPattern(tid),
-    mark:original?.k||'',kit:kit&&kit.k===original.k?kit:null};
+    mark:original?.k||'',kit:kit&&kit.k===original.k?kit:null,...(word?{word}:{}),...(sym?{sym}:{})};
 }
 function castStadiumArt(g){
   const tid=g.home,club=castTeamArt(tid);

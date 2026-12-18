@@ -168,11 +168,15 @@ function ownerSeasonStatus(tid,rank,fin,attendance,projection,y=G.year){
   const youth=ownerYouthCount(tid,p.y);
   return {
     rank:{target:rankGoal,value:rank??null,ok:rank!=null&&rank<=rankGoal,...(lg?{lg:1}:{}),...(lgTop?{lgTop:1}:{}),...(p.v===2?{difficulty:rankGoal<p.expected?'hard':rankGoal>p.expected?'easy':'normal'}:{})},
-    crowd:{...(p.difficulty?{difficulty:p.difficulty.crowd}:{}),target:p.crowd,value:Number.isFinite(occ)?occ:null,ok:Number.isFinite(occ)&&occ>=p.crowd},
+    crowd:{...(p.difficulty?{difficulty:p.difficulty.crowd}:{}),target:p.crowd,value:Number.isFinite(occ)?occ:null,ok:Number.isFinite(occ)&&Math.round(occ*100)>=Math.round(p.crowd*100)}, /* 12-18: judged on the whole percent the mail and screen show (75.96% shows as 76%) */
     youth:{...(p.difficulty?{difficulty:p.difficulty.youth}:{}),target:p.youth,value:youth,ok:youth>=p.youth},
     finance:{...(p.difficulty?{difficulty:p.difficulty.finance}:{}),target,value:money,ok:Number.isFinite(money)&&(operating||t.indie?money>=target:money<=target)}
   };
 }
+/* 12-18 owner/GM QC: the plan that judges this season (null: old goal set G.goals), and its goal lines in the same wording as the settlement mail */
+function ownerPlanNow(t,y=G.year){ const p=t&&ownerRealOn()?t.ownerPlan:null; return p&&p.y===y?p:null; }
+function ownerPlanLines(t,p){ return [`홈 관중 점유율 ${Math.round(p.crowd*100)}% 이상`,`국내 24세 이하 선수 ${p.youth}명 이상(223타석 또는 80이닝)`,p.v===2?`지원·출자 제외 구단 수지 ${money(p.finance)} 이상`:t.indie?'구단 수지 흑자 또는 균형':`모기업 지원 비율 ${Math.round((p.support??0)*100)}% 이하`]; }
+function ownerGoalNames(t){ return ownerPlanNow(t)?'순위·관중·육성·수지':'순위·재정·여론'; }
 function ownerGoalsMet(goals){ return Object.values(goals).filter(x=>x.ok).length; }
 function ownerGoalTrust(delta){ return Math.min(delta,4); }
 function ownerSeasonSettle(t,y,rank,fin,attendance){
