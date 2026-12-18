@@ -37,7 +37,7 @@ function rrAll(){ rrSync(); const A=G&&G.restRules; return A&&typeof A==='object
 function rrOf(pos){ const A=rrAll(), r=A&&A[pos]; return r&&typeof r==='object'?r:null; }
 function rrOn(tid,ps){ return !ps&&!WORLD_BUILD&&tid===G.user&&!G.unemp&&!!rrAll(); }
 /* stamina % the UI shows (fatigue 0-100 is p.fat) */
-const rrSta=p=>Math.round(100-clamp(p&&p.fat||0,0,100));
+const rrStaOf=fat=>Math.round(100-clamp(fat||0,0,100)), rrSta=p=>rrStaOf(p&&p.fat); /* QC 12-18 #5: the 'fat' rule compares this shown integer % (69.6% shows 70% and passes a 70% rule) */
 function rrStreak(p,day){ const x=G.rrSt&&G.rrSt[p.id]; if(!Array.isArray(x))return 0; return day-x[0]>RR_GAP?0:x[1]|0; }
 /* the manager keeps his own call now and then: stubborn (ego) managers more, close relations less. 2%~25%, fixed per day and slot */
 function rrOverCh(m){ if(!m||m.interim)return .02; return clamp(.04+((m.ego??50)-50)/250-((m.rel??60)-60)/400,.02,.25); }
@@ -46,14 +46,19 @@ function rrOver(tid,day,pos){ const ch=rrOverCh(mgrFx(tid)); return withRng(rngH
 function rrRest(tid,day,ps,pos,p,c0,fat){ if(!rrOn(tid,ps))return c0; const r=rrOf(pos); if(!r||!r.k||!p)return c0;
   if(r.k==='never'){ if(!c0)return false; return (fat||0)>=RR_HARD||rrOver(tid,day,pos); }
   if(c0)return true;
-  const want=r.k==='fat'?100-(fat||0)<r.v:r.k==='n'?rrStreak(p,day)>=r.v:false;
+  const want=r.k==='fat'?rrStaOf(fat)<r.v:r.k==='n'?rrStreak(p,day)>=r.v:false;
   return want&&!rrOver(tid,day,pos); }
 /* cafe 12-12 (뤼롱): with an agreed game-plan lineup (47d) the slot's starter is the plan's player there, as 포지션 배치도 (gpShowDepth) and the game
    (gpLnApply) use, not the manager's depth pick. gameSide applies a slot rule/backup to the manager's starter only when every agreed line puts that same
    player in that slot; gpLnApply checks the plan's starters. True when no agreed lineup applies. Read-only, no RNG. */
 function rrKey(tid,ps,pos,p){ if(!p||!rrOn(tid,ps))return true; const g=typeof gpCur==='function'&&gpOn()?gpCur(tid):null; if(!g||!g.L)return true;
   for(const k of ['lnR','lnL']){ const a=g.L[k]; if(Array.isArray(a)&&a.length===9&&!a.some(x=>Array.isArray(x)&&x[0]===p.id&&x[1]===pos))return false; } return true; }
+/* QC 12-18 #2: a GM rest rule that could not be followed (no substitute) is reported after the game (an unread repeat is not sent again, 28 mail); the starter's streak keeps counting. No RNG, nothing stored */
+function rrFail(tid,day,ps,pos,p){ if(!p||!rrOn(tid,ps)||!rrRest(tid,day,ps,pos,p,false,p.fat||0))return; /* only when the GM's rule asked for the rest (rrOver: withRng, same answer as the game's own check) */
+  if(typeof note==='function')note('엔트리',`대체 선수가 없어 ${p.name}이(가) 그대로 나갔습니다(${POSS[pos]||pos} 휴식 지시).`,p.id); }
 function rrBack(tid,ps,pos){ if(!rrOn(tid,ps))return null; const r=rrOf(pos); const q=r&&r.b!=null?G.players[r.b]:null; return q&&q.team===tid&&!q.isP&&healthy(q)?q:null; }
+/* QC 12-18 #2: streaks follow the actual starting lineup. ln: each slot's starter (the manager's, or the plan's); returns the ids among them who did not start */
+function rrSat(ln,order){ const on=new Set((order||[]).map(p=>p&&p.id)), S=new Set(); for(const k in ln){ const p=ln[k]; if(p&&!on.has(p.id))S.add(p.id); } return S; }
 /* streaks only for slots with an 'n' rule (keeps the save small); the starter the manager picked counts a start unless he rested */
 /* 12-05 review #66: a doubleheader is two starts. The streak row keeps the day's game number ([day,n,gi]); a repeat of the same game (retry,
    re-prepared lineup) still counts once */

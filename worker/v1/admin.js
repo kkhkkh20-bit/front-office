@@ -14,6 +14,7 @@ import { ensureAuto, autoDelete, autoStatements, adminDash, adminDecks, adminLea
 import { ladderStats, ladderPlayers, ladderPlayer } from './ladstats.js';
 import { ensureGoogle, googleStatements } from './google.js';
 import { deleteHub, rosterStatements } from './rosterhub.js';
+import { teleStatements } from './insight.js';
 
 /* 무료 한도(2026-11 Cloudflare 문서 기준. 바뀔 수 있다) */
 export const FREE = Object.freeze({ d1_r: 5e6, d1_w: 1e5, kv_w: 1000, req: 1e5 });
@@ -139,6 +140,6 @@ export async function deleteDeck(db, pid) {
 }
 /* 표 만들기: 같은 SQL을 문장별로(여러 번 해도 안전) */
 export async function migrate(db) {
-  const L = schemaStatements().concat([META_SQL,SNAP_SQL], cloudStatements(), recStatements(), autoStatements(), googleStatements(), rosterStatements()); /* Google nonce table is additive; old accounts and saves remain unchanged. */ await db.batch(L.map(q => db.prepare(q))); /* ladder_lines·ladder_teams: migrations/0004_ladder_records.sql(래더 기록실) */ /* deck_meta: migrations/0002_deck_meta.sql(래더 v2), cloud_*: migrations/0003_cloud_saves.sql(클라우드 저장) */
+  const L = schemaStatements().concat([META_SQL,SNAP_SQL], cloudStatements(), recStatements(), autoStatements(), googleStatements(), rosterStatements(), teleStatements()); /* Google nonce table is additive; old accounts and saves remain unchanged. */ await db.batch(L.map(q => db.prepare(q))); /* ladder_lines·ladder_teams: migrations/0004_ladder_records.sql(래더 기록실) */ /* deck_meta: migrations/0002_deck_meta.sql(래더 v2), cloud_*: migrations/0003_cloud_saves.sql(클라우드 저장) */
   return json(200, { ok: true, schema: SCHEMA_VERSION, statements: L.length });
 }
