@@ -325,15 +325,15 @@ function simGame0(day,hid,aid,ps,options){ const CALON=!(WORLD_BUILD>0); PSG=ps&
   if(options&&options.sides){ for(const k of ['h','a']){ const s=options.sides[k]; for(const q of [...s.order,...s.bench,...s.pen,...(s.sp?[s.sp]:[])]){ q.gc=N(0,.55*volF(q)); q.gcD=day; } } } else for(const tid of [hid,aid])for(const q of playersOf(tid)){ q.gc=N(0,.55*volF(q)); q.gcD=day; } /* 그날 컨디션: 기복이 큰 선수일수록 흔들림이 크다 */
   const S=RS?RS.S:options&&options.sides?options.sides:{h:gameSide(hid,day,ps),a:gameSide(aid,day,ps)}; /* 퓨처스리그: 2군 라인업을 넘겨받는다(92_futures_league) */
   if(!WORLD_BUILD&&!WORLD_WINTER)for(const k of ['h','a'])if(!S[k].battery)gameBatteryRestore(S[k],k,RS?.pbp);
-  if(G.gplan&&!(options&&options.sides)&&!RS){ gpSideApply(S.h,S.a,day,ps); gpSideApply(S.a,S.h,day,ps); } const fieldBoard=BPH&&!options?.sides&&!options?.farm; gpApSet(S);
+  if(G.gplan&&!(options&&options.sides)&&!RS){ gpSideApply(S.h,S.a,day,ps); gpSideApply(S.a,S.h,day,ps); } const fieldBoard=BPH&&(!options?.sides||!!(S.h.dtac||S.a.dtac))&&!options?.farm; /* owner 12-19 ladder v5: deck sides that carry a game plan (l5SidePlan) use the same field board as the career club */ gpApSet(S);
   const restDone=[];
   if(!RS)for(const s of [S.h,S.a]){
     if(s.restWrites){restDone.push(...s.restWrites); delete s.restWrites;}
     if(!s.gpRr)continue; const r=s.gpRr,first=s.order.slice(); delete s.gpRr;
     const ln=s.gpLn?(s.gpRrLn||Object.fromEntries(first.map(p=>[s.posOf[p.id],p]))):r.ln; delete s.gpRrLn;
     restDone.push(()=>rrTrack(s.tid,r.day,r.ps,ln,rrSat(ln,first),first));
-  } if(CALON)for(const k of ['h','a']){ const s=S[k]; s.tac=options&&options.sides||s.farm?null:RS&&s.gpTrace?.tac||tacOf(s.tid); s.tacN=RS&&s.tacN||{}; } /* 12-06g2: tactics levels (user plan or the manager's defaults) */ /* 12-06g agreed game plan (47d_game_plan): the user club's lineup by the other starter's hand, late relief, pitch cap */
-  if(fieldBoard&&!WORLD_BUILD)for(const s of [S.h,S.a])if(s.tid!==G.user||G.unemp)s.gpField=GP_FIELD_MANAGER[s.tac.al];
+  } if(CALON)for(const k of ['h','a']){ const s=S[k]; s.tac=options&&options.sides?(s.dtac||null):s.farm?null:RS&&s.gpTrace?.tac||tacOf(s.tid); s.tacN=RS&&s.tacN||{}; } /* 12-06g2: tactics levels (user plan or the manager's defaults) */ /* 12-06g agreed game plan (47d_game_plan): the user club's lineup by the other starter's hand, late relief, pitch cap */
+  if(fieldBoard&&!WORLD_BUILD)for(const s of [S.h,S.a])if(s.dfield)s.gpField=s.dfield; else if(s.tid!==G.user||G.unemp)s.gpField=GP_FIELD_MANAGER[s.tac.al];
   if(CALON&&!RS&&!options?.sides&&!options?.farm)gpTraceStart(S);
   const SCN=injSceneOn(S,options)&&(!RS||S.h.injTag!=null); if(SCN&&!RS){ const tg=injGameTag(hid,aid,day,ps); injSceneInit(S.h,tg,day); injSceneInit(S.a,tg,day); } /* 12-12 contact injuries judged in the game (06i_inj_scene) */
   const broadcast=RS?RS.broadcast:options?.pitchRecords===false?null:gameBroadcastContext(day,S,!ps);

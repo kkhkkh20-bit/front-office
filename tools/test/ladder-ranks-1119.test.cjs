@@ -11,6 +11,7 @@ function deck(o = {}) { const P = []; const POS = ['C', '1B', '2B', '3B', 'SS', 
   POS.forEach((pos, i) => P.push({ id: i + 1, name: '타자' + i, age: 27, isP: false, pos, th: '우', bt: '우', r: { con: 50, pow: 50, eye: 50, spd: 50, def: 50, vit: 60 }, pot: 55, sal: 300 }));
   for (let i = 0; i < 12; i++) P.push({ id: 100 + i, name: '투수' + i, age: 28, isP: true, pos: 'P', th: '우', bt: '우', r: { stf: 50, ctl: 50, sta: i < 5 ? 60 : 40 }, pot: 55, role: i < 5 ? 'SP' : 'RP', sal: 300 });
   return Object.assign({ v: 1, kind: 'cup-entry', name: '와이', year: 2035, club: {}, mgr: { name: '김감독' }, P, ln: [[1, 'C'], [2, '1B'], [3, '2B'], [4, '3B'], [5, 'SS'], [6, 'LF'], [7, 'CF'], [8, 'RF'], [10, 'DH']], bn: [9, 11, 12], rot: [100, 101, 102, 103, 104], pen: [105, 106, 107, 108, 109, 110, 111], bp: {}, ovr: { t: 60, p: 61, b: 59 }, payRef: 9000 }, o); }
+const pubOf = (DB, id) => DB._sqlite.prepare('SELECT pub FROM l5_rate WHERE player_id = ?').get(id)?.pub; /* old: rows and deck pages carried the account id (pid). new (owner 12-19): pid holds the public deck id from l5_rate; the account id never appears */
 async function setup() {
   const { handle } = await W; (await V)._v1Reset(); (await RL)._resetRL(); (await SE)._resetSeason(); (await US)._resetUsage(); (await LD)._metaReset(); (await LD)._genReset();
   const DB = makeD1(), env = { DB, CUP_ADMIN: 's3cret' }, clock = { now: Date.UTC(2026, 10, 20, 3) };
@@ -62,7 +63,7 @@ dbTest('덱 구경: 한 팀의 공개 덱만, 숨김·덱 없음·틀린 id는 �
   assert.equal((await J('PUT', '/api/v1/ladder/deck', { e: deck({ name: '비숍팀' }), tier: 1, wid: b.wid }, b.A))._s, 200);
   await result(J, a, 'LGX-a', 3);
   const d = await J('GET', '/api/v1/ladder/deck/' + a.id); assert.equal(d._s, 200, JSON.stringify(d).slice(0, 200));
-  assert.deepEqual([d.pid, d.nickname, d.name, d.tier, d.ovr.t, d.year], [a.id, '에이스', '에이스팀', 1, 71, 2035]); assert.deepEqual(d.entry, { points: 19, leagues: 1, wins: 0, best_tier: 1 });
+  assert.deepEqual([d.pid, d.nickname, d.name, d.tier, d.ovr.t, d.year], [pubOf(DB, a.id), '에이스', '에이스팀', 1, 71, 2035]); assert.deepEqual(d.entry, { points: 19, leagues: 1, wins: 0, best_tier: 1 });
   assert.deepEqual(Object.keys(d).filter(k => k !== '_s').sort(), ['at', 'e', 'entry', 'name', 'nickname', 'ok', 'ovr', 'pid', 'season', 'tier', 'year'], '덱 구경 응답의 칸');
   assert.deepEqual(Object.keys(d.e).sort(), ['P', 'bn', 'bp', 'club', 'kind', 'ln', 'mgr', 'name', 'ovr', 'pen', 'rot', 'v', 'year'], '덱 본문은 아는 칸만(세계 id·대회·시각·표시·모르는 칸 없음)');
   assert.equal(d.e.P.length, 24); assert.equal(d.e.ln.length, 9); assert.equal(d.e.rot.length, 5); assert.equal(d.e.pen.length, 7); assert.equal(d.e.mgr.name, '김감독'); assert.ok(d.e.P.every(p => p.f === undefined), '사진 없음');
@@ -93,22 +94,22 @@ dbTest('덱 구경은 요청 제한(read)에 든다', async () => {
 });
 
 dbTest('덱 구경은 자기 단계 상위 50위까지: 50위는 보이고 51위·숨긴 플레이어는 안 보인다(순위표와 같은 기준)', async () => {
-  const { J, mk, AK } = await setup(), { BOARD_N, boardTop } = await LD; assert.equal(BOARD_N, 50); assert.equal(typeof boardTop, 'function');
+  const { J, mk, AK, DB } = await setup(), { BOARD_N, boardTop } = await LD; assert.equal(BOARD_N, 50); assert.equal(typeof boardTop, 'function');
   const P = [];
   for (let i = 1; i <= 53; i++) { const wid = 'w' + String(i).padStart(16, '0'), p = await mk('유저' + i, '10.5.' + (i >> 4) + '.' + (i & 15), wid); P.push(p);
     assert.equal((await J('PUT', '/api/v1/ladder/deck', { e: deck({ name: '팀' + i }), tier: 2, wid, auto: 1 }, p.A))._s, 200); await result(J, p, 'LGT-' + i, 5); }
   const board = async () => (await J('GET', '/api/v1/ladder/leaderboard?tier=2')).rows, see = async p => J('GET', '/api/v1/ladder/deck/' + p.id);
-  let lb = await board(); assert.equal(lb.length, 50); assert.equal(lb[49].pid, P[49].id, '50위 = 유저50');
+  let lb = await board(); assert.equal(lb.length, 50); assert.equal(lb[49].pid, pubOf(DB, P[49].id), '50위 = 유저50');
   const d50 = await see(P[49]); assert.equal(d50._s, 200, '50위 덱은 보인다'); assert.equal(d50.name, '팀50'); assert.equal(d50.nickname, '유저50');
   const d51 = await see(P[50]); assert.equal(d51._s, 404, '51위 덱은 안 보인다'); assert.equal(d51.error, 'not_top'); assert.match(d51.message, /상위 50위 안의 팀만 볼 수 있습니다/);
   assert.deepEqual(Object.keys(d51).filter(k => k !== '_s').sort(), ['error', 'message', 'ok'], '못 보는 응답은 이유뿐'); noSecrets(d51, P, '51위 응답');
   assert.equal((await see(P[52]))._s, 404, '53위');
   /* 순위표의 모든 줄은 보이고, 순위표에 없는 플레이어는 하나도 안 보인다(둘이 어긋나지 않는다) */
-  const inb = new Set(lb.map(x => x.pid)); for (const p of [P[0], P[24], P[48], P[49], P[50], P[51], P[52]]) assert.equal((await see(p))._s, inb.has(p.id) ? 200 : 404, '순위표와 덱 구경 자격이 같다');
+  const inb = new Set(lb.map(x => x.pid)); for (const p of [P[0], P[24], P[48], P[49], P[50], P[51], P[52]]) assert.equal((await see(p))._s, inb.has(pubOf(DB, p.id)) ? 200 : 404, '순위표와 덱 구경 자격이 같다');
   /* 숨긴 플레이어(1위): 덱은 not_found, 순위표에서 빠지고 51위가 50위로 올라와 보인다 */
   assert.equal((await J('PUT', '/api/v1/admin/hide', { pid: P[0].id, hide: 1 }, AK))._s, 200); (await LD)._genReset();
   { const h = await see(P[0]); assert.equal(h._s, 404, '숨긴 플레이어'); assert.equal(h.error, 'not_found'); }
-  lb = await board(); assert.ok(!lb.some(x => x.pid === P[0].id)); assert.equal(lb[49].pid, P[50].id, '숨김 뒤 50위 = 유저51');
+  lb = await board(); assert.ok(!lb.some(x => x.pid === pubOf(DB, P[0].id))); assert.equal(lb[49].pid, pubOf(DB, P[50].id), '숨김 뒤 50위 = 유저51');
   assert.equal((await see(P[50]))._s, 200, '50위로 올라온 유저51'); assert.equal((await see(P[51]))._s, 404, '이제 51위인 유저52');
   assert.equal((await J('PUT', '/api/v1/admin/hide', { pid: P[0].id, hide: 0 }, AK))._s, 200); (await LD)._genReset();
   /* 다른 단계로 올라가면 그 단계 순위표 기준: 유저53이 우승 → 승격한 단계에서 1위 → 보인다 */

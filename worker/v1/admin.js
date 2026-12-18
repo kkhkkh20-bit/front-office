@@ -15,6 +15,7 @@ import { ladderStats, ladderPlayers, ladderPlayer } from './ladstats.js';
 import { ensureGoogle, googleStatements } from './google.js';
 import { deleteHub, rosterStatements } from './rosterhub.js';
 import { teleStatements } from './insight.js';
+import { l5Statements, l5DeletePlayer, l5DistReset } from './lad5.js';
 
 /* 무료 한도(2026-11 Cloudflare 문서 기준. 바뀔 수 있다) */
 export const FREE = Object.freeze({ d1_r: 5e6, d1_w: 1e5, kv_w: 1000, req: 1e5 });
@@ -122,6 +123,7 @@ export async function handleAdmin(rest, req, url, db, now, env) {
    한 batch(트랜잭션)라 동시에 온 결과·덱 등록과 섞여도 반쯤 지워진 상태가 없다(그쪽 쓰기는 플레이어가 있을 때만 들어간다: srv2 #61). 공개 캐시 세대도 올린다 */
 export async function deletePlayer(db, pid, env) {
   await deleteHub(env, db, pid); /* 로스터 공유소에 올린 것과 낸 신고 */
+  await l5DeletePlayer(db, pid); /* ladder v5 score, games, weekly history, reports (owner 12-19) */
   await deleteCloud(env, db, pid); /* 클라우드 저장: R2 본문과 cloud_* 줄(먼저: 실패하면 플레이어도 남아 다시 지울 수 있다) */
   const snapshots=await ensureSnapshots(db);
   const meta = await ensureMeta(db), rec = await ensureRec(db), au = await ensureAuto(db); /* 기록실 줄·자동 등록 줄도 지운다(사용자 11-18) */
@@ -136,10 +138,10 @@ export async function deletePlayer(db, pid, env) {
 export async function deleteDeck(db, pid) {
   const meta = await ensureMeta(db), au = await ensureAuto(db);
   await db.batch([db.prepare('DELETE FROM decks WHERE player_id = ?').bind(pid), ...(meta ? [db.prepare('DELETE FROM deck_meta WHERE player_id = ?').bind(pid)] : []), ...(au ? [db.prepare('DELETE FROM ladder_live WHERE player_id = ?').bind(pid)] : []), bumpStmt(db)]);
-  _genReset();
+  _genReset(); l5DistReset();
 }
 /* 표 만들기: 같은 SQL을 문장별로(여러 번 해도 안전) */
 export async function migrate(db) {
-  const L = schemaStatements().concat([META_SQL,SNAP_SQL], cloudStatements(), recStatements(), autoStatements(), googleStatements(), rosterStatements(), teleStatements()); /* Google nonce table is additive; old accounts and saves remain unchanged. */ await db.batch(L.map(q => db.prepare(q))); /* ladder_lines·ladder_teams: migrations/0004_ladder_records.sql(래더 기록실) */ /* deck_meta: migrations/0002_deck_meta.sql(래더 v2), cloud_*: migrations/0003_cloud_saves.sql(클라우드 저장) */
+  const L = schemaStatements().concat([META_SQL,SNAP_SQL], cloudStatements(), recStatements(), autoStatements(), googleStatements(), rosterStatements(), teleStatements(), l5Statements()); /* Google nonce table is additive; old accounts and saves remain unchanged. */ await db.batch(L.map(q => db.prepare(q))); /* ladder_lines·ladder_teams: migrations/0004_ladder_records.sql(래더 기록실) */ /* deck_meta: migrations/0002_deck_meta.sql(래더 v2), cloud_*: migrations/0003_cloud_saves.sql(클라우드 저장) */
   return json(200, { ok: true, schema: SCHEMA_VERSION, statements: L.length });
 }

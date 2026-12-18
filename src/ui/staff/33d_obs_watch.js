@@ -4,6 +4,7 @@
 const OBS_F=[['all','전체'],['am','저학년'],['dr','드래프트 후보'],['fo','외국인'],['ow','해외 리그'],['ov','해외파'],['kbo','국내']]; /* ow: 해외 관찰 명단(G.ovw, 12-06y) */
 /* 12-06y 관찰명단: rows for ids whose player can no longer be shown still appear (they hold a slot) and can be removed */
 const obsGoneRow=(k,id,n,sub,extra)=>Object.assign({k,id,av:{id:String(id),name:n},n,sub,pri:-1,obs:null,conf:'-',ev:'-',gone:1},extra||{});
+const obsRowKey=(k,id)=>k+':'+String(id);
 const obsId=s=>{ s=String(s); return /^\d+$/.test(s)?+s:s; };
 const obsConf=sd=>sd==null||sd>=8?'낮음':sd>=5?'보통':'높음';
 /* 저학년 선수를 화면용 얼굴 객체로(같은 번호라 졸업 학년 뒤에도 같은 얼굴) */
@@ -35,7 +36,7 @@ function obsRecVsEval(x){ try{ const has=(isP,h)=>!!h&&(isP?(h.outs||0)>0:(h.pa|
 /* 성향 평(카페 11-23): 다른 구단·드래프트 후보 선수의 프로의식·야망·예민도·부상 빈도를 스카우트 말로 */
 function obsTraitHtml(p){ const s=scoutTraitRead(p); return s?`<p class="small"><b>성향(스카우트 평)</b> ${esc(s.txt)} <span class="muted">· ${esc(s.src)} · 신뢰도 ${esc(s.conf)}</span></p>`:'<p class="small muted"><b>성향</b> 담당 스카우트가 없어 들은 이야기가 없습니다.</p>'; }
 function obsDetail(x){ if(!x)return `<section class="card obs-det"><p class="small muted">왼쪽에서 선수를 고르면 리포트가 여기에 나옵니다.</p></section>`;
-  const go=x.gone||x.school?'':x.k==='am'?`<button class="btn small" data-a="amP" data-v="${x.id}">선수 기록</button>`:x.k==='ov'?'':x.k==='ow'?`<button class="btn small" data-a="ovlPlayer" data-v="${esc(String(x.id))}">선수 카드</button>`:`<button class="btn small" data-a="player" data-v="${x.id}">선수 화면</button>`;
+  const go=x.gone||x.school?'':x.k==='am'?`<button class="btn small" data-a="amP" data-v="${x.id}">선수 기록</button>`:x.k==='ov'&&!x.overseas?'':x.k==='ow'||x.k==='ov'?`<button class="btn small" data-a="ovlPlayer" data-v="${esc(String(x.id))}">선수 카드</button>`:`<button class="btn small" data-a="player" data-v="${x.id}">선수 화면</button>`;
   if(x.gone||x.school){ const msg=x.school?'관심 학교는 담당 스카우트가 학교 방문 순서를 정할 때 먼저 고릅니다. 아마추어 관심 명단 80명 안에 함께 셉니다.':'선수 정보를 더 볼 수 없지만 명단 한 자리를 차지하고 있습니다. 관심 해제로 뺄 수 있습니다(날짜를 넘기면 스카우트팀이 정리합니다).';
     return `<section class="card obs-det"><div class="obs-dh">${avImg(x.av,true)}<div><h3 class="sec">${esc(x.n)}</h3><p class="small">${esc(x.sub)}</p><div class="row">${obsPriBtns(x)}${obsDropBtn(x)}</div></div></div><p class="small muted">${msg}</p></section>`; }
   const head=`<div class="obs-dh">${avImg(x.av,true)}<div><h3 class="sec">${esc(x.n)}</h3><p class="small">${esc(x.sub)}</p>${x.vm?`<p class="small"><b>${esc(x.vm)}</b></p>`:''}<div class="row">${obsPriBtns(x)}${go}${obsDropBtn(x)}</div></div></div>`;
@@ -81,21 +82,21 @@ function obsWatchPage(){ if(G.unemp)return '<section class="card"><p class="smal
     return obsPosHit(x.position,pos);
   });
   const L=filtered.filter(x=>f==='zero'?(x.k==='am'||x.k==='dr')&&!x.obs:f==='all'||x.k===f).sort((a,b)=>(b.pri-a.pri)||((b.obs??-1)-(a.obs??-1))||a.n.localeCompare(b.n));
-  const cap=obsCap(G.user), fN=obsFocusN(G.user); const amL=all.filter(x=>x.k==='am'||x.k==='dr'); const zero=amL.filter(x=>!x.obs), low=amL.filter(x=>x.conf==='낮음');
-  const sel=L.find(x=>String(x.id)===String(UI.obsSel))||L[0]||null;
+  const cap=obsCap(G.user), fN=obsFocusN(G.user); const amL=filtered.filter(x=>x.k==='am'||x.k==='dr'); const zero=amL.filter(x=>!x.obs), low=amL.filter(x=>x.conf==='낮음');
+  const sel=L.find(x=>obsRowKey(x.k,x.id)===String(UI.obsSel))||L[0]||null;
   const cnt=k=>filtered.filter(x=>k==='all'||x.k===k).length;
   const kl={am:'저학년',dr:'후보',fo:'외국인',ow:'해외 리그',ov:'해외파',kbo:'국내'}; const RC=new Map(), R=x=>{ if(!RC.has(x))RC.set(x,obsRate(x)); return RC.get(x); };
   const nameBtn=(x,phone=false)=>{
     const act=x.gone||x.school?'obsSel':x.k==='am'?'amP':x.k==='ow'||x.k==='ov'?(x.overseas?'ovlPlayer':'obsSel'):'player';
     const info=[x.sub,x.k==='ow'?(POSK[x.position]||({P:'투수',B:'야수'})[x.position]):'',phone?kl[x.k]:''].filter(Boolean).join(' · ');
-    return `<button class="candidate-name" data-a="${act}" data-v="${esc(String(x.id))}">${avImg(x.av)}<span>${esc(x.n)}<small>${esc(info)}</small></span></button>`;
+    return `<button class="candidate-name" data-a="${act}" data-v="${esc(act==='obsSel'?obsRowKey(x.k,x.id):String(x.id))}">${avImg(x.av)}<span>${esc(x.n)}<small>${esc(info)}</small></span></button>`;
   };
-  const report=x=>`<button class="btn small" data-a="obsSel" data-v="${esc(String(x.id))}" aria-label="${esc(x.n)} 리포트">리포트</button>`;
-  const row=x=>`<tr class="${sel&&sel.id===x.id?'on':''}"><td>${nameBtn(x)}</td><td>${report(x)}</td><td><span class="pill">${kl[x.k]}</span></td><td class="obs-cur">${R(x).cur}</td><td class="obs-pot">${R(x).pot}</td><td>${x.pri>=0?obsPriBtns(x):x.k==='fo'?`<span class="small">파악 ${x.know}%${x.dk?` <i class="good">+${x.dk}</i>`:''}</span>`:x.k==='ov'||x.k==='ow'?`<span class="small">${esc(x.ret)}</span>`:'<span class="small muted">-</span>'}</td><td class="num">${x.obs==null?'-':x.obs?`${x.obs}회`:'<b class="bad">0회</b>'}</td><td class="small">${x.last!=null?obsDay(x.last):'-'}</td><td class="small ${x.conf==='낮음'?'warn':''}">${esc(x.conf)}</td><td class="small">${esc(x.ev)}</td><td>${obsDropBtn(x,true)}</td></tr>`;
+  const report=x=>`<button class="btn small" data-a="obsSel" data-v="${esc(obsRowKey(x.k,x.id))}" aria-label="${esc(x.n)} 리포트">리포트</button>`;
+  const row=x=>`<tr class="${sel===x?'on':''}"><td>${nameBtn(x)}</td><td>${report(x)}</td><td><span class="pill">${kl[x.k]}</span></td><td class="obs-cur">${R(x).cur}</td><td class="obs-pot">${R(x).pot}</td><td>${x.pri>=0?obsPriBtns(x):x.k==='fo'?`<span class="small">파악 ${x.know}%${x.dk?` <i class="good">+${x.dk}</i>`:''}</span>`:x.k==='ov'||x.k==='ow'?`<span class="small">${esc(x.ret)}</span>`:'<span class="small muted">-</span>'}</td><td class="num">${x.obs==null?'-':x.obs?`${x.obs}회`:'<b class="bad">0회</b>'}</td><td class="small">${x.last!=null?obsDay(x.last):'-'}</td><td class="small ${x.conf==='낮음'?'warn':''}">${esc(x.conf)}</td><td class="small">${esc(x.ev)}</td><td>${obsDropBtn(x,true)}</td></tr>`;
   const warn=zero.length||low.length?`<p class="note warn small obs-warn" role="status">관찰 0회 ${zero.length}명 · 신뢰도 낮음 ${low.length}명${zero.length?` <button class="btn small" data-a="obsF" data-v="zero">0회만 보기</button>`:''}</p>`:'';
   const rows=L, pick=obsFocusPending(G.user), focusWarn=pick?`<p class="note warn small obs-warn" role="status">아마추어 담당이 줄어 기존 집중 ${pick.ids.length}명은 보통으로 관찰합니다. 계속 집중할 선수를 최대 ${cap}명 다시 골라 주세요. <button class="btn small" data-a="obsFocusDone">선택 마침</button></p>`:'';
   const sp=schSponSum(G.user);
-  const rowM=x=>`<div class="obs-m${sel&&sel.id===x.id?' on':''}">${nameBtn(x,true)}<span class="small obs-mr">${R(x).cur}${R(x).pot} ${x.obs==null?'':x.obs?`관찰 ${x.obs}회 · `:'<b class="bad">관찰 0회</b> · '}${esc(x.ev)} · 신뢰도 ${esc(x.conf)}</span><div class="obs-mact">${x.pri>=0?obsPriBtns(x):x.k==='fo'?`<span class="small">파악 ${x.know}%${x.dk?` (+${x.dk})`:''}</span>`:x.k==='ov'||x.k==='ow'?`<span class="small">${esc(x.ret)}</span>`:''}${report(x)}${obsDropBtn(x)}</div></div>`;
+  const rowM=x=>`<div class="obs-m${sel===x?' on':''}">${nameBtn(x,true)}<span class="small obs-mr">${R(x).cur}${R(x).pot} ${x.obs==null?'':x.obs?`관찰 ${x.obs}회 · `:'<b class="bad">관찰 0회</b> · '}${esc(x.ev)} · 신뢰도 ${esc(x.conf)}</span><div class="obs-mact">${x.pri>=0?obsPriBtns(x):x.k==='fo'?`<span class="small">파악 ${x.know}%${x.dk?` (+${x.dk})`:''}</span>`:x.k==='ov'||x.k==='ow'?`<span class="small">${esc(x.ret)}</span>`:''}${report(x)}${obsDropBtn(x)}</div></div>`;
   const left=`<section class="card obs-list"><div class="row between wrapr"><h2 class="sec">관찰 명단 ${L.length}/${all.length}</h2><select data-a="obsPos" aria-label="관찰 포지션">${Object.entries(options).map(([k,v])=>`<option value="${k}"${k===pos?' selected':''}>${v}</option>`).join('')}</select><span class="small">집중 <b class="${fN>=cap?'warn':''}">${fN}/${cap}</b> <span class="muted">(아마추어 담당 ${obsScN(G.user)}명 × ${OBS_CAP_K})</span> · 연고 후원 ${sp.home}/${sp.homeAll}곳</span></div>
     <div class="chips">${OBS_F.map(([k,l])=>`<button data-a="obsF" data-v="${k}" class="${f===k?'on':''}">${l} ${cnt(k)}</button>`).join('')}</div>${focusWarn}${warn}
     ${!wide()?`<div class="obs-mlist">${rows.map(rowM).join('')||'<p class="small muted">조건에 맞는 선수가 없습니다.</p>'}</div>`:''}<div class="tw obs-scroll${wide()?'':' hide'}"><table class="sqt candidate-table obs-tbl"><thead><tr><th>선수</th><th>보고</th><th>구분</th><th>능력</th><th>잠재력</th><th>우선순위</th><th class="num">관찰</th><th>마지막</th><th>신뢰도</th><th>평가</th><th>행동</th></tr></thead><tbody>${rows.map(row).join('')||`<tr><td colspan="11" class="small muted">조건에 맞는 선수가 없습니다 ${hiI("아마추어 야구 › 선수에서 ☆, 드래프트 후보 ☆, 외국인 시장 '관찰', 선수 화면 '관심 선수'로 담습니다.")}</td></tr>`}</tbody></table></div>
@@ -112,7 +113,7 @@ Object.assign(A,{ obsF(v){ UI.obsF=v; UI.obsSel=null; render(); }, obsSel(v){ UI
     else if(k==='fo'){ if(fwatchOn(id))fwatchToggle(id); }
     else if(k==='ow'){ if(ovwOn(id))fwatchToggle(id); }
     else if(k==='kbo'){ if((G.pwatch||[]).includes(id))pwatchToggle(id); }
-    if(String(UI.obsSel)===String(id))UI.obsSel=null; toast('관찰 명단에서 뺐습니다.'); save(); render(); },
+    if(String(UI.obsSel)===obsRowKey(k,id))UI.obsSel=null; toast('관찰 명단에서 뺐습니다.'); save(); render(); },
   obsPri(v){ const s=String(v), j=s.lastIndexOf(':'); const id=obsId(s.slice(0,j)), e=obsSetPri(id,+s.slice(j+1)); if(e)toast(e); else amAutoChoice(id,true); save(); render(); },
   /* 12-06y: a full-list toast opens the matching filter here */
   obsOpen(v){ UI.obsPos='all'; try{ closeSheets(); }catch(e){} UI.obsF=OBS_F.some(([k])=>k===v)?v:'all'; UI.obsSel=null; UI.tab='staff'; UI.sub=UI.sub||{}; UI.sub.staff='scouts'; UI.it=UI.it||{}; UI.it.scoutpg='watch'; render(); } });

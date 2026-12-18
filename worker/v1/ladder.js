@@ -12,6 +12,8 @@ import { ensureAuto, regGet, regCheck, regStmt, leagueStmts } from './ladauto.js
 import { deckGuard, guardStatus } from './guard.js';
 import { publicDeck, ensureSnapshots, snapshotStmts } from './deck-public.js';
 import { cachedJson } from './apicache.js';
+import { simDeck, pidOf, rateStmts, ensureL5, l5Tick, l5DistReset } from './lad5.js';
+import { l5Cap, l5PlanClean, l5Desc } from '../../src/core/lad5.mjs';
 
 export const DECK_MAX = 40 * 1024, OPP_MAX = 9, BOARD_N = 50, FEED_N = 30, STALE = 45 * 86400e3;
 /* 순위 규칙 하나(srv2 #36): 포인트 많은 순 → 우승(리그 1위) 많은 순 → 그 점수에 먼저 도달한 순(updated 이른 순) → 플레이어 id.
@@ -59,7 +61,11 @@ export async function putDeck(req, db, me, now, env) {
   const e = ulSlim(b.e); e.name = cupName(e.name); const v = cupValidate(e, {}); if (!v.ok) return err(400, 'bad_deck', { errors: v.errors.map(x => x.msg) });
   /* 편집된 저장(edited)·이상치(능력치 범위·OVR 분포·연봉 합계) 거절(구단주 11-18 §8). 받은 덱에는 edited를 남기지 않는다(해시가 화면과 같게) */
   { const an = deckGuard(e, b, 'v1', me.id); if (an) { try { await db.batch(statStmts(db, now, { ['rej_' + an.code]: 1 })); } catch (x) {} return err(guardStatus(an), an.code, { errors: an.errors }); } delete e.edited; delete e.rs; }
+  /* ladder v5 (owner 12-19): the 1st-team payroll must fit the salary cap (same number on the screen: l5Cap); the deck carries its game plan, a one-line intro and two-way batting */
+  { const c = l5Cap(e); if (!c.ok) return err(400, c.known ? 'over_cap' : 'no_pay', { errors: [c.known ? `1군 연봉 합계가 샐러리캡보다 ${Math.round(c.over).toLocaleString('ko-KR')}만 원 많습니다.` : '연봉 기록이 없는 덱입니다. 게임을 새로 고친 뒤 다시 등록해 주세요.'], cap: { pay: c.pay, cap: c.cap, over: c.over } }); }
+  l5Fields(e);
   e.h = cupEntryHash(e); const body = JSON.stringify(e), bytes = byteLen(body); if (bytes > DECK_MAX) return err(413, 'too_large');
+  if (await ensureL5(db)) await l5Tick(db, now); /* close a finished week and carry old decks over before this deck is written */
   const s = await currentSeason(db, now);
   const anyEntry = await db.prepare('SELECT 1 AS x FROM ladder_entries WHERE player_id = ? LIMIT 1').bind(me.id).first();
   let first = 0; if (!anyEntry) { first = clampTier(b.tier); const cap = await ladderKvTier(env, String(b.wid || me.wid || '')); if (cap != null) first = Math.min(first, cap); }
@@ -80,10 +86,22 @@ export async function putDeck(req, db, me, now, env) {
   ]);
   /* 검사 뒤 끄기 요청이 먼저 확정되면 같은 batch의 쓰기도 막는다. 거절된 덱을 성공으로 알리거나 구성 요약을 되살리지 않는다. */
   if (!wrote[rg ? 1 : 0]?.meta?.changes) { const stopped = await regGet(db, me.id); return err(stopped?.off ? 409 : 401, stopped?.off ? 'auto_off' : 'auth'); }
+  if (await ensureL5(db)) { await db.batch(rateStmts(db, me.id, e, b, now, had ? en.tier : 0)); l5DistReset(); } /* ladder v5 score row: kept on re-registration */
   await metaPut(db, me.id, e, now); /* 덱 구성 요약(래더 v2 메타, 사용자 11-17): 실패해도 덱 등록은 된다 */
   return json(200, { ok: true, at: now, man_day: rg&&rg.man ? kstDay(now) : null, season: s.id, name: e.name, ovr, tier: en.tier, bytes, h: e.h, auto: rg ? rg.auto : null, cap_ok: true, pay_x: null });
 }
 
+/* v5 deck extras: cleaned plan, plain intro, two-way batting lines (pid-free, values only) */
+export function l5Fields(e) {
+  if (e.plan != null) { const p = l5PlanClean(e.plan, e); if (p) e.plan = p; else delete e.plan; }
+  if (e.desc != null) { const d = l5Desc(e.desc); if (d) e.desc = d; else delete e.desc; }
+  const ids = new Set((e.P || []).map(p => p && p.id));
+  for (const p of e.P || []) if (p && p.tw != null) { const t = p.tw; if (t && t.m === 'two' && t.r && typeof t.r === 'object') { const r = {}; for (const k of ['con', 'pow', 'eye', 'spd', 'def', 'vit']) if (typeof t.r[k] === 'number' && isFinite(t.r[k])) r[k] = t.r[k]; p.tw = { m: 'two', r, pos: typeof t.pos === 'string' ? t.pos.slice(0, 3) : 'DH' }; } else delete p.tw; }
+  if (e.twDH != null) { if (Array.isArray(e.twDH)) e.twDH = e.twDH.filter(id => ids.has(id)).slice(0, 3); else delete e.twDH; }
+  if (e.l5 != null) e.l5 = e.l5 | 0;
+  if (e.diff != null && !['easy', 'norm', 'hard'].includes(e.diff)) delete e.diff;
+  return e;
+}
 /* 연봉 상한 검사(예전, 사용자 11-17). 래더 상한 없음(구단주 11-18) 뒤로는 부르지 않는다. UL_CAP_ON을 다시 켜면 putDeck에서 쓴다 */
 export function capErr(e, tier) {
   if (!UL_CAP_ON) return null;
@@ -108,14 +126,14 @@ export async function opponents(url, db, me, now, env) {
   const pick = all.map(x => [Math.abs(x.ovr - ovr), x]).sort((a, b) => a[0] - b[0] || b[1].at - a[1].at).slice(0, n).map(x => x[1]);
   const avg = all.length ? Math.round(all.reduce((a, x) => a + x.ovr, 0) / all.length * 10) / 10 : 0;
   const decks = [];
-  for (const x of pick) decks.push({ pid: x.player_id, nickname: x.nickname, name: x.name, year: x.year, ovr: x.ovr_json ? JSON.parse(x.ovr_json) : { t: x.ovr }, at: x.at, e: x.e });
+  for (const x of pick) decks.push({ pid: x.player_id, nickname: x.nickname, name: x.name, year: x.year, ovr: x.ovr_json ? JSON.parse(x.ovr_json) : { t: x.ovr }, at: x.at, e: simDeck(x.e) }); /* allowlist (owner 12-19); pid becomes the public deck id in index.js */
   let kv = 0, near = all.length, av = avg;
   if (decks.length < n && env && env.SAVE_KV) {
     const hs = new Set(decks.map(d => d.e && d.e.h));
     const drop = async wids => new Set(((await db.prepare(`SELECT wid FROM players WHERE wid IN (${wids.map(() => '?').join(',')})`).bind(...wids).all()).results || []).map(x => x.wid));
     try {
       const P = await ladderKvPool(env, url, now, tier, ovr, n - decks.length, { skip: [me.wid].filter(Boolean), since, drop });
-      for (const d of P.decks) { if (hs.has(d.e && d.e.h)) continue; hs.add(d.e && d.e.h); decks.push({ pid: null, nickname: null, kv: 1, name: d.name, year: d.year, ovr: d.ovr, at: d.at, e: d.e }); kv++; }
+      for (const d of P.decks) { if (hs.has(d.e && d.e.h)) continue; hs.add(d.e && d.e.h); decks.push({ pid: null, nickname: null, kv: 1, name: d.name, year: d.year, ovr: d.ovr, at: d.at, e: simDeck(d.e) }); kv++; }
       if (P.count) { av = Math.round((avg * all.length + P.avg * P.count) / (all.length + P.count) * 10) / 10; near += P.count; }
     } catch (e) {}
   }
@@ -135,7 +153,7 @@ export async function postResult(req, db, me, now) {
   const opps = [], seen = new Set();
   for (const o of Array.isArray(b.opps) ? b.opps.slice(0, 19) : []) {
     if (!o || typeof o !== 'object') continue;
-    const pid = String(o.pid || ''), ow = int(o.w ?? 0, 0, 99), ol = int(o.l ?? 0, 0, 99), od = int(o.d ?? 0, 0, 99);
+    const pid = await pidOf(db, String(o.pid || '')), ow = int(o.w ?? 0, 0, 99), ol = int(o.l ?? 0, 0, 99), od = int(o.d ?? 0, 0, 99);
     if (!PID.test(pid) || pid === me.id || seen.has(pid) || ow == null || ol == null || od == null || ow + ol + od === 0) continue;
     seen.add(pid); opps.push({ pid, w: ow, l: ol, d: od });
   }

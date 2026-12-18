@@ -259,6 +259,8 @@ function ovClubPageBody(value,tab){
   const [lg,rawC,rawY]=String(value).split(':'),c=Number(rawC),years=OVL_C[lg]&&G.ovl?.[lg]?ovlYears(lg):[];
   if(!OVL_C[lg]||!Number.isInteger(c)||c<0||c>=OVL_C[lg].length)return emptyState('구단을 찾을 수 없습니다.');
   if(tab==='gm'&&ovgmLeague(lg)&&(!rawY||Number(rawY)===G.year))return `<section class="club-page-body ws-own ov-club-card" data-ov-club="${lg}:${c}" data-ov-club-tab="gm"><div class="ov-club-scroll">${ovgmDesk(lg,c)}</div></section>`;
+  /* 12-18 league parity: the same staff view as a domestic club page (96 clubDepts + 35 clubDeptView) */
+  if(tab==='staff'&&ovgmLeague(lg)&&(!rawY||Number(rawY)===G.year))return `<section class="club-page-body ws-own ov-club-card" data-ov-club="${lg}:${c}" data-ov-club-tab="staff"><div class="ov-club-scroll">${clubDeptView(clubDepts(lg,c))}</div></section>`;
   const requested=Number(rawY),y=Number.isInteger(requested)&&requested>0&&requested<=G.year?requested:(years[0]??G.year),r=ovlTeamRec(lg,c,y),players=ovClubPlayers(lg,c,y),saved=UI.ovClubFilter?.key===lg+':'+c?UI.ovClubFilter:{},f={kind:'B',pos:'all',view:'record',layout:'list',will:'all',...saved};
   const job=ovgmJob(),canTrade=job?.lg===lg&&ovgmWindow(lg);
   if(job)f.will='all';
