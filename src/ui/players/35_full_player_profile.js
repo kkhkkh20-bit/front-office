@@ -6,9 +6,14 @@ function pAgeHtml(p){ const m=typeof manAge==='function'?manAge(p):null; return 
 function pBdHtml(p){ const bt=typeof bdText==='function'?bdText(p):''; return bt?`<span class="p-bd" data-bd="1" title="${esc(pAgeTip(p))}"> · 생년월일 ${bt}</span>`:''; }
 /* 연장 협상 입구(카페 11-25): 연봉 옆에서 바로 관리 탭의 연봉·계약·다년계약 칸으로. canExtend와 같은 조건(AI 구단 선수·외국인·FA 계약 중인 선수는 없음) */
 function pfExtBtn(p){ return typeof canExtend==='function'&&canExtend(p)?`<button class="tc-i pf-ext-b${extSoon(p)?' on':''}" data-a="jump" data-v="ext" title="연봉·계약과 비FA 다년계약(연장 협상) 칸 열기">연장 협상</button>`:''; }
-/* club legend (12-16, 29f): '레전드' next to the name, ? explains what it means. A legend of another club shows that club */
-function legBadge(p){ let on=false, home=null; try{ on=clubLegend(p); if(!on)home=legHome(p); }catch(e){ return ''; } if(!on&&home==null)return '';
-  return `<span class="pill leg-p">${on?'레전드':esc(tshort(home))+' 레전드'}</span>${hiI(on?'구단 상징 선수: 트레이드·방출 대상이 아니며 원소속 구단 잔류를 선호합니다.':`${tname(home)} 상징 선수: FA가 되면 친정 복귀를 선호합니다.`)}`; }
+/* club legend (12-16, 29f) and club icon (12-18, 29g) share one mark next to the name: '레전드' (his club or another club's) or
+   '구단 상징' (roster file, franchise star or the automatic judgement). The ? lists the evidence */
+function legBadge(p){ let on=false, home=null, I=null; try{ on=clubLegend(p); if(!on)home=legHome(p); I=clubIconOf(p); }catch(e){ return ''; }
+  const why=I&&I.why.length?' 근거: '+I.why.join(', ')+'.':'', facts=I&&I.facts?' 참고: '+I.facts.join(' · ')+'.':'';
+  if(on)return `<span class="pill leg-p">레전드</span>${hiI('구단 상징 선수: 트레이드·방출 대상이 아니며 원소속 구단 잔류를 선호합니다.'+why+facts)}`;
+  if(I&&I.on)return `<span class="pill leg-p icon-p">구단 상징</span>${hiI(`${tname(p.team)}의 간판 선수로 봅니다.${why}${facts}${home!=null?` ${tname(home)} 레전드이기도 합니다.`:''}`)}`;
+  if(home==null)return '';
+  return `<span class="pill leg-p">${esc(tshort(home))} 레전드</span>${hiI(`${tname(home)} 상징 선수: FA가 되면 친정 복귀를 선호합니다.`)}`; }
 function playerFullscreenHeader(p,rp,where,isFA){
   const fc=p.foreign&&p.team==null?fScout(p,rp):null; /* 외국인 후보: 종합은 추정 범위, 연봉은 요구액 */
   const cur=fc&&fc.mid!=null?`${fc.lo}~${fc.hi}`:rp.cur==null?'미확인':p.prospect?showRg(scoutShow(p,rp).cur):dvG(rp.cur,rp.exact), pot=rp.ofp==null?'미확인':potTierP(rp,p).s;

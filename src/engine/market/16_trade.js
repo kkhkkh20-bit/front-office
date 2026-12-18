@@ -78,7 +78,7 @@ function teamCtx(t){ const k=G.year+':'+G.day; if(_tcC.k!==k||_tcC.g!==G)_tcC={k
   const per=period(); const st=per==='season'&&G.day>G.cal.open+20?standingsNow():null; const rk=st?st.findIndex(x=>x.tid===t.id)+1:null;
   const rq=rk?raceEq(t.id,rk):null; /* two leagues: league place on the 10-club scale (plan stage 4); v.rk stays the overall place */ const contend=rq?rq<=4||(t.mode==='contend'&&rq<=6):t.mode==='contend'; const ci=capInfo(t.id);
   const tr=gmTrait(t.id); const money=clamp((t.indie?1.5:t.owner==='profit'?1.25:t.owner==='win'?.85:1)*(ci.over>0?1.25:1)*(contend?.9:1.1)*(tr==='miser'?1.3:tr==='data'?1.15:tr==='gambler'?.9:1),.8,1.5); /* 여러 사정이 겹쳐도 연봉 부담은 1.5배까지(겹쳐서 2.2배가 되면 멀쩡한 고액 선수 값이 0이 됐다) */
-  const strap=!WORLD_BUILD&&aiStrapped(t), shot=!strap&&!WORLD_BUILD&&t.id!==ME()&&aiTitleShot(t); /* owner 11-30: a club chasing the title cares less about salary (x0.8) */ /* owner 11-30: a cash-strapped AI club (spendable < 0, cash < 30억) weighs salary at least 1.4x and lets paid regulars go (floors below) */ const v={contend,money:strap?Math.min(1.5,Math.max(1.4,money*1.2)):shot?Math.max(.6,money*.8):money,strap,shot,H:contend?2:t.mode==='rebuild'?5:4,now:contend?1.15:.8,rk}; _tcC.m[t.id]=v; return v; }
+  const strap=!WORLD_BUILD&&aiStrapped(t), shot=!strap&&!WORLD_BUILD&&t.id!==ME()&&aiTitleShot(t); /* owner 11-30: a club chasing the title cares less about salary (x0.8) */ /* owner 11-30: a cash-strapped AI club (spendable < 0, cash < 30억) weighs salary at least 1.4x and lets paid regulars go (floors below) */ const sw=!strap&&!WORLD_BUILD&&t.id!==ME()&&!(ci.over>0)?aiSweepPress(t):0; /* 12-18: under the cap with cash the parent company would sweep, money weighs up to 20% less (57_club_econ) */ const v={contend,money:strap?Math.min(1.5,Math.max(1.4,money*1.2)):Math.max(sw?.65:.6,(shot?Math.max(.6,money*.8):money)*(1-.2*sw)),strap,shot,H:contend?2:t.mode==='rebuild'?5:4,now:contend?1.15:.8,rk}; _tcC.m[t.id]=v; return v; }
 function pSlot(p){ return p.isP?(isSPr(p)?'SP':'RP'):p.pos; }
 /* 트레이드 평가 중 상대가 내주는 주전 자리: 같은 자리 선수를 받으면 그 빈자리를 메우므로 '쓸모없는 영입'으로 깎지 않는다 */
 let _evOut=null, _evOutB=null; /* _evOutB: 중간급끼리 거래에서 상대가 내주는 비주전 자리(같은 자리 백업을 받으면 그 자리를 채운다, 11-18 4차) */
@@ -314,6 +314,17 @@ function tradeFunding(tid,give=[],get=[],cash=0){
   const need=wages+transfer;
   return {before,wages,transfer,need,after:before-need};
 }
+// Second drafts and FA compensation also transfer an existing contract.
+// Cash paid costs the full fee. Only the signing share of receipts is usable.
+function inheritedFundsWhy(tid,p,cash){
+  if(!p||!b3Of(tid))return '';
+  const left=signFunds(tid),y=sponSeason();
+  const fee=cash<0?-Math.round(-cash*B3_SALE):cash;
+  // Avoid repricing the full roster for every affordable candidate.
+  if(left>=fee+Math.max(0,preSeason(y)?salNext(p):p.sal))return '';
+  const need=fee+tradeWageChange(tid,[],[p.id]);
+  return need>0&&left<need?`이적자금 부족 · 승계 연봉과 ${cash<0?'보상금 수입':'양도금'}을 반영하면 ${money(need-left)}이 더 필요합니다.`:'';
+}
 function tradeFundsShort(tid,give,get,cash){
   if(!b3Of(tid))return null;
   const cost=tradeFunding(tid,give,get,cash);
@@ -477,7 +488,7 @@ function evalTrade0(tid,give,get,cash,pk,actorTid,relOv){ const actor=actorTid??
   const t=team(tid); const P=id=>G.players[id];
   const I=aiInterest(tid,actor); const hit=give.filter(id=>I.includes(id));
   const mid=bench&&trMidOnly(tid,get); const heldOut=_evOut,heldB=_evOutB,heldRole=_evRole; /* 11-18 4차: 중간급끼리 */
-  let inV, outV, premiumV, listedV=0,plainV=0; try{ _evOutB=null; _evOut=new Set(); _evRole={tid,m:tradeRolePlan(t,give,get,mid,_evOut)}; inV=stackIn(give.map(id=>tval(t,P(id),'in')*(I.includes(id)?1.2:1)).concat(pk.give.map(k=>pkVal(t,k)))); /* 현금은 아래에서 상한을 두고 더한다 */ /* 지명권도 여러 장이면 덜 친다(stackIn, 공략 방지) */ const outs=get.map(id=>({p:P(id),v:tval(t,P(id),'out')})), other=sum(pk.get.map(k=>pkVal(t,k)*pkKeep(t,k)*pkHoard(actor,k,pk.give,pk.get)))+cashCost(t,cash); outV=sum(outs.map(x=>x.v))+other; listedV=sum(outs.filter(x=>x.p&&x.p.aiListed).map(x=>Math.max(0,x.v))); plainV=Math.max(0,sum(outs.filter(x=>!x.p||!x.p.aiListed).map(x=>x.v))+other); premiumV=get.some(id=>tradeUrgent(tid,P(id)))?sum(outs.filter(x=>!tradeUrgent(tid,x.p)).map(x=>x.v))+other:outV; /* 급매 선수만 제외: 함께 받는 일반 선수·지명권·현금에는 기존 웃돈을 붙인다 */ } finally { _evOut=heldOut; _evOutB=heldB; _evRole=heldRole; }
+  let inV, outV, premiumV, listedV=0,plainV=0, outL=[]; try{ _evOutB=null; _evOut=new Set(); _evRole={tid,m:tradeRolePlan(t,give,get,mid,_evOut)}; inV=stackIn(give.map(id=>tval(t,P(id),'in')*(I.includes(id)?1.2:1)).concat(pk.give.map(k=>pkVal(t,k)))); /* 현금은 아래에서 상한을 두고 더한다 */ /* 지명권도 여러 장이면 덜 친다(stackIn, 공략 방지) */ const outs=get.map(id=>({p:P(id),v:tval(t,P(id),'out')})), other=sum(pk.get.map(k=>pkVal(t,k)*pkKeep(t,k)*pkHoard(actor,k,pk.give,pk.get)))+cashCost(t,cash); outV=sum(outs.map(x=>x.v))+other; outL=outs; listedV=sum(outs.filter(x=>x.p&&x.p.aiListed).map(x=>Math.max(0,x.v))); plainV=Math.max(0,sum(outs.filter(x=>!x.p||!x.p.aiListed).map(x=>x.v))+other); premiumV=get.some(id=>tradeUrgent(tid,P(id)))?sum(outs.filter(x=>!tradeUrgent(tid,x.p)).map(x=>x.v))+other:outV; /* 급매 선수만 제외: 함께 받는 일반 선수·지명권·현금에는 기존 웃돈을 붙인다 */ } finally { _evOut=heldOut; _evOutB=heldB; _evRole=heldRole; }
   const cashCap=trCashCap(outV,bench), cashV=Math.min(cashVal(t,cash),cashCap); inV+=cashV; /* 현금은 내주는 값의 22%까지만 메운다(바닥 1.5, 비주전 거래는 3) */
   const cashFull=cash>0&&cashVal(t,cash)>cashCap+1e-9, cashUse=cashFull?cashFor(t,cashCap):0; /* 한도를 넘긴 현금: 얼마부터 더 얹어도 값이 그대로인지(피드백 11-18: 30억을 붙여도 반응 막대가 안 움직였다) */
   const base=tradeBaseOf(tid), theirN=base.n+give.filter(tradeCntN).length-get.filter(tradeCntN).length;
@@ -518,9 +529,10 @@ function evalTrade0(tid,give,get,cash,pk,actorTid,relOv){ const actor=actorTid??
   /* 친분·관심·매물 할인은 비슷한 거래를 기울게 할 뿐이다: 내주는 가치의 10%를 넘게 손해 보는 거래는 하지 않는다(매물로 내놓은 선수는 예외).
      예전에는 친분이 높으면 손해 폭이 2~3을 넘어도 받아 줘서, 백업끼리 바꾸는 작은 거래를 여러 번 하면 공짜로 전력이 올라갔다 */
   if(plainV>0)need=bench?Math.max(need,plainV*(mid?TR_TUNE.midMargin:TR_BENCH.margin),mid?TR_TUNE.midMin:TR_BENCH.min):Math.max(need,plainV*.03); /* 공략 방지: 매물이 아니면 내주는 값의 3%(비주전 거래는 1.5%, 그래도 최소 0.15)는 더 받아야 한다(예전 -10%까지 손해 감수) */
-  if(tid!==actor){ let fv=0, fl=0; for(const id of get){ const q=P(id), lv=tradeFaceLv(q,tid); if(!lv)continue; fl=Math.max(fl,lv); fv+=Math.max(1.5,seasonWorth(projO(q,0)+seenDelta(t,q)))*(lv>=2?.5:.25); } if(fv>0){ need+=fv; parts.face=fl; parts.faceV=fv; } } /* 12-17: fan/club-image cost of sending away a big FA signing of the last two winters or a fan favourite (16b tradeFaceLv; the same backlash hits the club when the trade happens, 29f). After the listing/margin rules: a block listing does not waive it */
+  if(tid!==actor){ let fv=0, fl=0; for(const id of get){ const q=P(id), lv=tradeFaceLv(q,tid); if(!lv)continue; fl=Math.max(fl,lv); fv+=Math.max(1.5,seasonWorth(projO(q,0)+seenDelta(t,q)))*(lv>=2?.5:.25); } if(fv>0){ need+=fv; parts.face=fl; parts.faceV=fv; } }
+  if(tid!==actor){ let sv=0, sl=0, sb=0, sn=''; for(const id of get){ const q=P(id), lv=tradeStarLv(q,tid); if(!lv)continue; const o=outL.find(x=>x.p===q), v=tradeStarPrem(t,q,o?o.v:0), shut=tradeStarShut(q,t); if(!(v>0)&&!shut)continue; if(shut&&!parts.starNo){ parts.starNo=true; sn=q.name; sl=Math.max(sl,lv); } sv+=v; if(!parts.starNo&&(lv>sl||lv===sl&&v>sb)){ sl=lv; sb=v; sn=q.name; } } if(sv>0){ need+=sv; parts.starV=sv; } if(sn){ parts.star=sl; parts.starN=sn; } } /* 12-18: a club star (16b tradeStarLv) is not sold at the ordinary price: about 1.7x (lv 1) or 2.2x (lv 2) of his value, less for a realistic exit (tradeStarK). After the listing/margin rules like the face cost */
   const pkLim=pkDealWhy(pk), pkGate=pkLim||(tid!==actor?pkGateWhy(t,pk.get,give):''); if(pkGate)parts.pkGate=true; /* cafe 12-12: 장수 한도(pkLim)와 상위 순번 관문을 화면에서 구분한다 */ /* 상위 5순번 지명권 관문: 값 비교 전에(소유자 11-18, 96_pick_trade) */
-  const gain=inV-outV; const ok=!pkGate&&gain>=need&&!(domX&&domX.refuse)&&!(capT&&capT.hard)&&!parts.rivNo; /* 견제 집계는 실제 제출한 제안에만 남긴다(tradeEvalLog). */
+  const gain=inV-outV; const ok=!pkGate&&gain>=need&&!(domX&&domX.refuse)&&!(capT&&capT.hard)&&!parts.rivNo&&!parts.starNo; /* 12-18: a star his club will not discuss this season (16b tradeStarShut) */ /* 견제 집계는 실제 제출한 제안에만 남긴다(tradeEvalLog). */
   return {gain,need,ok,theirN,theirN0:base.n,theirPay,capT,inV,outV,hit,cashV,cashCap,cashFull,cashUse,parts,...(domX?{dom:domX}:{}),...(pkGate?{pkGate}:{}),...(pkLim?{pkLim:true}:{})};
 }
 /* FA 신청을 앞둔 선수: 시즌 결산 뒤 FA 공시(스토브리그 시작) 전까지는 트레이드할 수 없다. 데려가도 곧 FA로 나가는 선수를 지명권·유망주와 바꾸던 허점(커뮤니티 11-12) */
@@ -535,6 +547,10 @@ function aiCapMsg(t,c){ return `${tfull(t)} 단장: ${c.tight?'모기업이 지�
    상대가 거의 값을 치지 않는 선수(TRADE_ADD_MIN 이하)도 뺀다. 예전에는 값 0짜리 선수를 얹으라고 해 따라 해도 한 번도 성사되지 않았다 */
 const TRADE_ADD_MIN=.5;
 function tradeAddable(tid,give,p){ return !!p&&postOpenToTrade(p)&&!give.includes(p.id)&&tradeEligible(p,{tid:G.user,ntc:tid}); }
+/* QC 12-18: why our player cannot be offered at all, by the same per-player rules a submitted proposal runs (TRADE_RULES.user: re-trade hold, second-draft duty, FA lock, foreign) plus a no-trade clause. '' = may be offered */
+function marketWhy(pid){ const p=G.players[pid]; if(!p||p.team!==G.user)return '우리 구단 선수가 아닙니다.'; const d={from:G.user,to:null,give:[pid],get:[]}, x={cash:0};
+  for(const k of ['recent','sd2','faLock','foreign']){ const r=TRADE_RULE[k](d,{path:'user'},x); if(r&&!r.ok)return r.msg; }
+  return hasNtc(p)?`${p.name}: 트레이드 거부권이 있어 동의 없이 보낼 수 없습니다.`:''; }
 /* 상대가 낸 역제안을 그대로 수락하면 proposeTrade의 모든 검사(FA 잠금·소속·거부권·외국인·현금·지명권·간격·구단주·연봉 상한·로스터)를 통과하고 받아들여지는지 */
 function tradeCtrOk(tid,c){ const give=c.give||[], get=c.get||[], cash=Math.round(c.cash||0), pk=pkNorm(c.pk);
   if(!tradePreflight(tid,give,get,cash,pk,false,false,false).ok)return false; /* 역제안은 그대로 받으면 성사돼야 하므로 거부권 선수는 동의가 이미 있어야 한다 */
@@ -590,8 +606,9 @@ function proposeTrade(tid,give,get,cash,pk,opt){ { const w=proRoleWhy(); if(w)re
   }
   const gap=e.need-e.gain; if(!isCtr)nt.neg++; /* 맞대결 기간도 횟수를 센다(그 기간은 한도 +2, negInfo) */ nt.seen[sig]=G.day; nt.ask=nt.ask||{}; for(const id of get){ if(tradeUrgent(tid,G.players[id]))continue; const a=nt.ask[id]||{m:0,until:0}; a.m=Math.min(.25,(a.until>=G.day?a.m:0)+.04); a.until=G.day+7; nt.ask[id]=a; }
   for(const id of give){ const q=G.players[id]; if(q&&R()<.12){ q.mor=clamp((q.mor??60)-4,0,100); if(R()<.5)wire('루머',`${q.name}, ${tfull(t)}와(과) 트레이드 대상으로 거론됐다는 소문`,{ref:q.id}); } } if(gmTrait(tid)==='hard'&&nt.neg>=3)t.rel=clamp(t.rel-1,0,100);
+  if(e.parts&&e.parts.starNo){ galDeskReply(lead,'pass'); return {ok:false,msg:`${gmn}: ${tradeStarWhy(e.parts.starN)}이번 시즌에는 트레이드 대상으로 보지 않습니다.${aiQ(tid,'no')}`}; } /* 12-18 (16b tradeStarShut): no counter offer, no price helps */
   if(e.dom&&e.dom.refuse&&e.gain>=e.need){ galDeskReply(lead,'pass'); return {ok:false,msg:`${gmn}: 우승 경쟁팀을 도와줄 수는 없습니다. 주전은 시즌이 끝날 때까지 내주지 않겠습니다.${aiQ(tid,'no')}`}; }
-  const why=((e.dom&&e.dom.k>=.12?'선두를 달리는 팀에 전력을 보태 주는 거래라 값을 더 받아야겠습니다. ':'')+(e.capT?`이 연봉을 받으면 상한을 넘겨 경쟁균형세(약 ${money(e.capT.tax)})를 내야 해 그만큼 더 받아야 합니다. `:'')+tradeWhyNot(t,give,get,pk)+' '+tradeGapNote(e)).trim();
+  const why=((e.parts&&e.parts.starN?tradeStarWhy(e.parts.starN):'')+(e.dom&&e.dom.k>=.12?'선두를 달리는 팀에 전력을 보태 주는 거래라 값을 더 받아야겠습니다. ':'')+(e.capT?`이 연봉을 받으면 상한을 넘겨 경쟁균형세(약 ${money(e.capT.tax)})를 내야 해 그만큼 더 받아야 합니다. `:'')+tradeWhyNot(t,give,get,pk)+' '+tradeGapNote(e)).trim();
   if(gap>9){ galDeskReply(lead,'pass'); t.rel=clamp(t.rel-2,0,100); return {ok:false,msg:`${gmn}: 진지한 제안으로 보기 어렵습니다.${why?` ${why}`:''}${aiQ(tid,'no')} (친분 조금 하락)`}; }
   /* 상대 단장이 조건을 고쳐 다시 제안한다(사용자 11-17: 우리만 끌고 가지 않게). 한 협상에서 몇 번 오가면 접는다 */
   const ch=nt.chain&&G.day-nt.chain.d<=7?nt.chain.n:0; if(ch>=(gmTrait(tid)==='hard'?TRADE_ROUNDS-1:TRADE_ROUNDS)){ nt.chain=null; galDeskReply(lead,'drop'); return {ok:false,ended:true,msg:`${gmn}: 이 정도면 어렵겠습니다. 이번 건은 여기서 접고 다음에 다시 이야기하시죠.${why?` ${why}`:''}${aiQ(tid,'no')}`}; }
@@ -605,8 +622,8 @@ function proposeTrade(tid,give,get,cash,pk,opt){ { const w=proRoleWhy(); if(w)re
 /* 거절 때 값 계산 요약(피드백 11-18): 상대 눈에 필요한 값(내주는 값+요구치)과 제시한 값(현금 포함), 붙은 웃돈.
    웃돈은 실제로 붙은 값으로 보여 준다: 독주 견제·반복 거래는 내주는 값이 1.5보다 작아도 1.5를 기준으로 붙어서, 비율(+8%)만 보이면 값 0.4짜리 백업에 실제로는 30% 넘게 붙는 걸 알 수 없었다(피드백 11-18 2차).
    현금이 한도(내주는 값의 22%, 최소 1.5 기준)를 넘었으면 얼마부터는 더 얹어도 그대로인지 알려 준다(30억을 붙여도 안 움직였다) */
-function tradeGapNote(e){ if(!e||!Number.isFinite(e.inV)||!Number.isFinite(e.outV))return ''; if(e.parts&&e.parts.rivNo)return '라이벌 구단이라 주전급이 오가지 않는 작은 거래는 하지 않습니다.'; const P=e.parts||{}, s=[], pc=x=>Math.max(1,Math.round(x*100)), vf=x=>x<1?x.toFixed(2):x.toFixed(1);
-  if(P.dom>=.005)s.push(P.domV>0?`독주 견제 +${vf(P.domV)}`:`독주 견제 +${pc(P.dom)}%`); if(P.rep>=.005)s.push(P.repV>0?`반복 거래 +${vf(P.repV)}`:`반복 거래 +${pc(P.rep)}%`); if(P.core)s.push('핵심 선수 +20%'); if(P.sub)s.push('주전 대체 요구'); if(P.rivV>0)s.push(`라이벌 구단 +${vf(P.rivV)}`); if(P.faceV>0)s.push(`팬 반발 +${vf(P.faceV)}`);
+function tradeGapNote(e){ if(!e||!Number.isFinite(e.inV)||!Number.isFinite(e.outV))return ''; if(e.parts&&e.parts.rivNo)return '라이벌 구단이라 주전급이 오가지 않는 작은 거래는 하지 않습니다.'; if(e.parts&&e.parts.starNo)return tradeStarWhy(e.parts.starN||'')+'이번 시즌에는 트레이드 대상으로 보지 않습니다.'; const P=e.parts||{}, s=[], pc=x=>Math.max(1,Math.round(x*100)), vf=x=>x<1?x.toFixed(2):x.toFixed(1);
+  if(P.dom>=.005)s.push(P.domV>0?`독주 견제 +${vf(P.domV)}`:`독주 견제 +${pc(P.dom)}%`); if(P.rep>=.005)s.push(P.repV>0?`반복 거래 +${vf(P.repV)}`:`반복 거래 +${pc(P.rep)}%`); if(P.core)s.push('핵심 선수 +20%'); if(P.sub)s.push('주전 대체 요구'); if(P.rivV>0)s.push(`라이벌 구단 +${vf(P.rivV)}`); if(P.faceV>0)s.push(`팬 반발 +${vf(P.faceV)}`); if(P.starV>0)s.push(`간판 선수 +${vf(P.starV)}`);
   const cs=e.cashFull?` 현금은 이 거래에서 ${money(Math.max(10,e.cashUse||0))}어치(값 ${vf(e.cashCap)})까지만 칩니다. 더 얹어도 달라지지 않으니 선수를 바꾸거나 더해 주세요.`:'';
   const rq=Math.max(0,e.outV+e.need), dg=rq.toFixed(1)===e.inV.toFixed(1)?2:1; /* 반올림하면 같아 보이는데 거절이면 한 자리 더(1.1 대 1.1로 보여 '거의 됐다'고 오해) */
   const fill=rq>0?Math.round(clamp(e.inV/rq,0,1)*100):100, tip=fill<30?'주전급 선수가 들어가야 합니다':fill<70?'백업급 선수나 상위 지명권을 더해 주세요':'유망주나 하위 지명권을 조금 더 얹으면 됩니다'; /* Codex review 12-02: raw values read as internal numbers; lead with how far off and what to add */

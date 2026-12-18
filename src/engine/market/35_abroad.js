@@ -253,7 +253,7 @@ function ovsReturnRight(a){
    이제 국내 FA 요구액 표(faAsk)와 같은 나이 배율·급 보정으로 국내 평가를 내고, 해외 성적 웃돈(ovsAskMul의 절반, 최대 +15%)만 더한다. 연평균 상한(salCeil) 안, 기간은 국내 FA 나이 기준(34~35세 2~3년, 36세 이상 1년). 우리·AI 구단 같은 값, 난수 없음 */
 const ovsRetAgeF=a=>a<30?1.15:a<=30?1.05:a<=31?.97:a<=33?.9:a<=34?.8:.65;
 function ovsRetDom(p){ const b=ovr(p)+(p.foreign?0:pvShift(p)), t=b>=62?1:clamp(.7+(b-50)*.025,.7,1), mk=(G.faMkt&&G.faMkt[G.year])||1; return marketSal(b)*1.05*ovsRetAgeF(p.age)*t*mk; }
-function ovsRetSal(p,a){ return round5(clamp(ovsRetDom(p)*(1+(ovsAskMul(a)-1)*.5),MIN_SAL,salCeil())); }
+function ovsRetSal(p,a){ return Math.max((WORLD_BUILD?MIN_SAL:Math.max(MIN_SAL,minSalOf(ctSeason()))),round5(clamp(ovsRetDom(p)*(1+(ovsAskMul(a)-1)*.5),(WORLD_BUILD?MIN_SAL:Math.max(MIN_SAL,minSalOf(ctSeason()))),salCeil()))); }
 function ovsRetYrsCap(p){ const b=ovr(p)+(p.foreign?0:pvShift(p)); return p.age<=33?3:p.age<=35?(b>=55?3:2):1; }
 /* cafe 12-03 (owner wants realism: "posting returnee should be bound to the original club, not walk into free agency"). Real league rules as used here
    (league bylaws on reserve lists; precise article numbers not verified): a player posted abroad stays on the original club's reserve list (voluntary-retired/임의해지 status) while away;
@@ -271,9 +271,9 @@ function ovsRetPostSal(p,a){
     const market=Math.max(faResv(p),mktPricePreview(p));
     d=Math.min(d,market,vetValue(p,ovsRetYrsCap(p)));
   }
-  return round5(clamp(Math.max(Math.min(ls,d),d*RET_POST_F*ovsAskMul(a)),MIN_SAL,salCeil()*RET_POST_CAP));
+  return Math.max((WORLD_BUILD?MIN_SAL:Math.max(MIN_SAL,minSalOf(ctSeason()))),round5(clamp(Math.max(Math.min(ls,d),d*RET_POST_F*ovsAskMul(a)),(WORLD_BUILD?MIN_SAL:Math.max(MIN_SAL,minSalOf(ctSeason()))),salCeil()*RET_POST_CAP)));
 }
-function ovsRetImpFloor(p){ const q=p&&p.retAsk; if(!q)return MIN_SAL; return round5(Math.min(q.sal,Math.max(MIN_SAL,q.ls??p.sal??MIN_SAL,q.sal*RET_IMP_F))); }
+function ovsRetImpFloor(p){ const q=p&&p.retAsk; if(!q)return (WORLD_BUILD?MIN_SAL:Math.max(MIN_SAL,minSalOf(ctSeason()))); return Math.max((WORLD_BUILD?MIN_SAL:Math.max(MIN_SAL,minSalOf(ctSeason()))),round5(Math.min(q.sal,Math.max((WORLD_BUILD?MIN_SAL:Math.max(MIN_SAL,minSalOf(ctSeason()))),q.ls??p.sal??MIN_SAL,q.sal*RET_IMP_F)))); }
 function ovsRetImpSal(p){ const q=p&&p.retAsk; if(!q)return MIN_SAL; const L=(q.ng&&q.ng.log||[]).filter(x=>x&&x.w==='구단'&&Number.isFinite(x.a)), last=L.length?L[L.length-1].a:0; return round5(Math.min(q.sal,Math.max(ovsRetImpFloor(p),last))); }
 /* FA clock: ovsRetY = the offseason he came back; FA from the offseason 4 seasons later (same arithmetic as the re-FA gap after lastFA) */
 /* Review C1205-03: the clock counts credited service after the return, not calendar years. ovsRetSv = service days at return (svc*145+svcD, the svcCredit ledger incl. partial-day carry); a season of 145 registered days (or carried days reaching 145) is one season back.
@@ -312,7 +312,7 @@ function ovsRetRelease(p,why){ const q=p&&p.retAsk; if(!q||p.team!=null)return; 
   if(tid===G.user&&!G.unemp&&good)news('선수',`${tshort(tid)}, ${p.name} 보류권 해제`,`${tshort(tid)}이(가) 해외에서 돌아온 ${p.name}의 보류권을 풀었습니다. 다른 구단이 보상 없이 데려갈 수 있습니다.${star?' 팬들 사이에서 거센 비판이 나옵니다.':''}`,star?-3:-1,{ref:p.id,fanW:star?1.5:1});
   ovsRetMark(p,q.by??G.year); /* the 4-season FA clock runs wherever he plays */ ovsBackFree(p,why||'보류권 해제(임의 해지): 다른 구단과 계약할 수 있습니다.'); }
 /* 조정 제안(카페 11-21: 요구가 협상 불가였다): 한 번, 연봉 10% 낮춰 제안. 선수 애착·기분이 높을수록 받는다(씨앗 난수, 우리·AI 같은 식). 거절해도 원래 요구는 남는다 */
-const ovsCntSal=q=>round5(Math.max(MIN_SAL,q.sal*.9));
+const ovsCntSal=q=>Math.max((WORLD_BUILD?MIN_SAL:Math.max(MIN_SAL,minSalOf(ctSeason()))),round5(Math.max((WORLD_BUILD?MIN_SAL:Math.max(MIN_SAL,minSalOf(ctSeason()))),q.sal*.9)));
 function ovsCntP(p){ initPers(p); return clamp(.45+((p.pers.loy??10)-10)*.03+((p.mor??60)-60)/100,.15,.85); }
 function ovsCntOk(p){ return withRng(rngHash('ovsCnt',p.id,G.year,p.retAsk&&p.retAsk.sal),()=>R()<ovsCntP(p)); }
 /* 불러오기 수리(카페 11-21): 아직 계약하지 않은 복귀 요구(retAsk)가 새 기준을 크게 넘으면(1.3배 초과, 오차 여유) 새 기준으로 다시 매긴다. 기간도 나이 상한으로. 난수 없음·여러 번 불러도 같음 */
@@ -358,15 +358,15 @@ function ovsBackAI(p){ if(!ovsBackReady(p))return; const tid=p.retFrom, t=team(t
    that sits up to ~13% under the ask the more he likes the club (ovsCntP: loyalty, morale); 80% of the ask or more brings a counter halfway, lower is a no.
    Three rounds; after that only the full ask for the chosen length. Same cap approval as the plain return deal. No RNG. */
 const RET_ROUNDS=3;
-function ovsRetWant(p,y){ const q=p&&p.retAsk; if(!q)return 0; const yy=clamp(Math.round(y)||1,1,Math.max(1,ovsRetYrsCap(p))); return round5(clamp(q.sal*(1+.04*((q.yrs||1)-yy)),MIN_SAL,salCeil())); }
+function ovsRetWant(p,y){ const q=p&&p.retAsk; if(!q)return 0; const yy=clamp(Math.round(y)||1,1,Math.max(1,ovsRetYrsCap(p))); return Math.max((WORLD_BUILD?MIN_SAL:Math.max(MIN_SAL,minSalOf(ctSeason()))),round5(clamp(q.sal*(1+.04*((q.yrs||1)-yy)),(WORLD_BUILD?MIN_SAL:Math.max(MIN_SAL,minSalOf(ctSeason()))),salCeil()))); }
 const ovsRetAff=p=>p.pers?ovsCntP(p):clamp(.45+((p.mor??60)-60)/100,.15,.85); /* no initPers here: it may draw main R() */
-function ovsRetFloor(p,y){ return round5(Math.max(MIN_SAL,ovsRetWant(p,y)*(1-.16*ovsRetAff(p)))); }
+function ovsRetFloor(p,y){ return Math.max((WORLD_BUILD?MIN_SAL:Math.max(MIN_SAL,minSalOf(ctSeason()))),round5(Math.max((WORLD_BUILD?MIN_SAL:Math.max(MIN_SAL,minSalOf(ctSeason()))),ovsRetWant(p,y)*(1-.16*ovsRetAff(p))))); }
 function ovsRetNeg(p){ const q=p.retAsk; return q.ng=q.ng||{n:0,log:[],ctr:null}; }
 function ovsRetCapCheck(p,sal,yrs){ const q=p&&p.retAsk; if(!q)return null; const s0=q.sal,y0=q.yrs; q.sal=sal; q.yrs=yrs; try{ return ovsCapCheck(p); }finally{ q.sal=s0; q.yrs=y0; } }
 /* 복귀 결정 소식에 협상 테이블 문(카페 11-30 폰세형 그립다: '패치노트 보고 바뀐 줄 알았는데 똑같이 뜬다' — 테이블은 해외 리그 화면에만 있었다) */
 function ovsRetDoor(p){ const e=(G.evs||[]).filter(x=>x.k==='ovsback'&&!x.done&&x.data&&x.data.pid===p.id).pop(); const m=e&&(G.mail||[]).find(x=>x.id===e.mid); if(!m)return; m.acts=m.acts||[]; if(!m.acts.some(a=>a.a==='ngtOpen'))m.acts.unshift({l:'협상 테이블에서 조건 제안',a:'ngtOpen',v:'ret:'+p.id}); if(!/협상 테이블/.test(m.body||''))m.body=(m.body||'')+'\n\n협상 테이블에서 계약 기간·연봉을 직접 제안할 수 있습니다(세 번까지, 역제안 포함).'; }
 function ovsRetOffer(p,sal,yrs,ctr){ if(!p||!ovsBackReady(p)||p.retFrom!==G.user||G.unemp)return {st:'na',msg:'이미 정리되었거나 기한이 지난 복귀 협상입니다.'};
-  const q=p.retAsk, N=ovsRetNeg(p); yrs=clamp(Math.round(yrs)||1,1,Math.max(1,ovsRetYrsCap(p))); sal=round5(Math.max(MIN_SAL,+sal||0)); const want=ovsRetWant(p,yrs), fl=ctr?Math.min(sal,ovsRetFloor(p,yrs)):ovsRetFloor(p,yrs); /* QC 12-17: accepting the shown counter signs at that amount even if his floor moved since */
+  const q=p.retAsk, N=ovsRetNeg(p); yrs=clamp(Math.round(yrs)||1,1,Math.max(1,ovsRetYrsCap(p))); sal=Math.max((WORLD_BUILD?MIN_SAL:Math.max(MIN_SAL,minSalOf(ctSeason()))),round5(Math.max((WORLD_BUILD?MIN_SAL:Math.max(MIN_SAL,minSalOf(ctSeason()))),+sal||0))); const want=ovsRetWant(p,yrs), fl=ctr?Math.min(sal,ovsRetFloor(p,yrs)):ovsRetFloor(p,yrs); /* QC 12-17: accepting the shown counter signs at that amount even if his floor moved since */
   { const rw=ovsBackRosterWhy(); if(rw)return {st:'owner',msg:rw}; } /* QC 12-18 #1 */
   const cc=sal>=fl?ovsRetCapCheck(p,sal,yrs):null; if(cc&&!cc.ok)return {st:'owner',msg:cc.msg+' 협상과 보류권은 유지됩니다.'};
   if(N.n>=RET_ROUNDS&&sal<want){ N.log.push({d:G.day,w:'선수',t:`더 낮출 수는 없습니다. ${yrs}년이면 연 ${money(want)}에 계약하겠습니다.`}); return {st:'fold',msg:`${p.name}: ${yrs}년이면 연 ${money(want)}(처음 요구 기준)에만 계약하겠다고 합니다.`}; }

@@ -51,6 +51,43 @@ function tradeFaceNewFA(p,tid){ const S=faSignOf(p); if(!S||tid==null||S.t!==tid
   const sy=stoveY(); if(S.y>sy||sy-S.y>1)return false; return (p.sal||0)*Math.max(1,p.cyrs||p.yrs||1)>=FACE_BIG; }
 function tradeFacePop(p){ if(!p||p.foreign||plPopM(p)<FACE_POP)return false; for(const y of [G.year,G.year-1]){ const h=seasonTotal(p,y,'1군',true); if(h&&((h.pa||0)>=250||(h.outs||0)>=240))return true; } return false; }
 function tradeFaceLv(p,tid){ if(!p||p.foreign||tid==null||WORLD_BUILD)return 0; return (tradeFaceNewFA(p,tid)?1:0)+(tradeFacePop(p)?1:0); }
+/* 12-18 (cafe: with a real-based roster AI clubs swapped long-time franchise players, an ace and a young star all winter).
+   The hard protection above counts only seasons played in this save (teamTenure skips imported lines), so a roster file's
+   franchise players had none. "Club star" (간판) uses the club seasons franYrs counts (imported seasons and the file's
+   tenure column included), the club's own ranks and fan popularity:
+   - lv 2: 10+ club seasons and a top-6 player or top-3 salary, or 7+ club seasons and a top-3 player;
+   - lv 1: 7+ seasons and top-6 / top-3 salary, 5+ seasons and top-3 / top-3 salary, the club's best two players (overall 60+),
+     or a fan favourite (popularity 72+) among its top six.
+   evalTrade (16_trade) asks a large premium when a club gives such a player away. Realistic exits lower it: the player asked
+   out (29e, no premium), a rebuilding club selling a player of 30+ (x0.7), the last controlled season (x0.7).
+   Same rule for every club, our club included when it is the one asked. Deterministic, no RNG, off while the world is built. */
+const STAR_YRS=7;
+function tradeStarRanks(tid){ const f=()=>{ const ds=domestic(tid).filter(q=>!q.ys), ov=new Map(), sal=new Map();
+    [...ds].sort((a,b)=>ovr(b)-ovr(a)||a.id-b.id).forEach((q,i)=>ov.set(q.id,i)); [...ds].sort((a,b)=>(b.sal||0)-(a.sal||0)||a.id-b.id).forEach((q,i)=>sal.set(q.id,i)); return {ov,sal}; };
+  const H=typeof tradeHoldState==='function'?tradeHoldState():null; if(!H)return f(); const M=H.star||(H.star=new Map()); let v=M.get(tid); if(!v){ v=f(); M.set(tid,v); } return v; }
+function tradeStarLv(p,tid){ if(!p||p.foreign||p.ys||tid==null||p.team!==tid||WORLD_BUILD)return 0;
+  const R=tradeStarRanks(tid), ro=R.ov.get(p.id)??99, rs=R.sal.get(p.id)??99, y=franYrs(p,tid);
+  if(y>=10&&(ro<6||rs<3)||y>=STAR_YRS&&ro<3)return 2;
+  if(y>=STAR_YRS&&(ro<6||rs<3)||y>=5&&(ro<3||rs<3)||ro<2&&ovr(p)>=60||ro<6&&plPopM(p)>=FACE_POP)return 1;
+  return 0; }
+/* the refusal reason shown on our trade screens (proposeTrade, three-way trades) */
+function tradeStarWhy(name){ return name+' 선수는 구단 간판 선수라 내주기 어렵습니다. '; }
+/* the share of the premium a club still asks: 0 when the player asked out, x0.7 for a rebuilding club's 30+ player, x0.7 in his last controlled season */
+const STAR_REB=.7, STAR_LAST=.7;
+function tradeStarK(p,t){ if(!p||!t)return 0; if(woActive(p,t.id))return 0; let k=1; if((planOf(t,true)==='build'||t.mode==='rebuild')&&p.age>=30)k*=STAR_REB; if(!p.extNext&&ctrlYears(p)<=1)k*=STAR_LAST; return k; }
+/* Whether a club discusses a star at all this season (sponSeason: one answer for a winter and the season after it). Realistic exits open
+   him more often: base 20% (lv 2: 8%), +25 for a rebuilding club's 30+ player, +25 in his last controlled season; always when he asked out.
+   A shut star is not for sale at any price (evalTrade parts.starNo). One hash per season, club and player, no main RNG, like legOutOk (29f). */
+function tradeStarShut(p,t){ if(!p||!t)return false; const lv=tradeStarLv(p,t.id); if(!lv||woActive(p,t.id))return false;
+  let pct=lv>=2?8:20; if((planOf(t,true)==='build'||t.mode==='rebuild')&&p.age>=30)pct+=25; if(!p.extNext&&ctrlYears(p)<=1)pct+=25;
+  return rngHash('starOpen',sponSeason(),t.id,p.id)%100>=pct; }
+/* AI candidate order (06_ai_trades): a star his club would charge for goes after the other candidates, so a limited search is not spent on him */
+function tradeStarLast(p,t){ return p&&t&&tradeStarLv(p,t.id)&&tradeStarK(p,t)>0?1:0; }
+/* AI candidate searches skip a star his club will not discuss this season (no package can pass evalTrade) */
+function tradeStarOff(p,t){ return !!p&&!!t&&tradeStarShut(p,t); }
+/* the premium club t asks for sending star q away (0 for other players); v: his value to t ('out'), when the caller has it */
+function tradeStarPrem(t,q,v){ if(!t||!q)return 0; const lv=tradeStarLv(q,t.id); if(!lv)return 0; const k=tradeStarK(q,t); if(!(k>0))return 0;
+  return Math.max(2,v??tval(t,q,'out'),seasonWorth(projO(q,0)+seenDelta(t,q)))*(lv>=2?1.2:.7)*k; }
 function tradeClubVeto(p){
   return {ok:false,msg:p.noTrade?('트레이드 불가로 지정된 선수입니다. '+p.name):clubLegend(p)?p.name+' 선수는 구단 레전드라 소속 구단이 트레이드하지 않습니다.':p.name+' 선수는 구단을 대표하는 선수라 소속 구단이 트레이드 대상에서 제외했습니다.'};
 }

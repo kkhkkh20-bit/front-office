@@ -39,11 +39,20 @@ function flLeaders(y,n=5,rows=flPlayerSeason(y)){ const out={};
   return out; }
 function flStandRows(F,div){ return (F.div[div]||[]).map(t=>{ const r=F.rec[t]||{}; return [t,r.w||0,r.l||0,r.d||0,r.rs||0,r.ra||0]; })
   .sort((a,b)=>{ const pa=a[1]+a[2]?a[1]/(a[1]+a[2]):0, pb=b[1]+b[2]?b[1]/(b[1]+b[2]):0; return pb-pa||(b[4]-b[5])-(a[4]-a[5]); }); }
+/* The club the user ran in season y (futures QC 12-18 #2: past seasons keep that club after a job move). Order: the season's
+   settled career line (G.gmLine/G.myC seas, pushed at settlement), the stored summary's me, the settlement club (G.last),
+   the current club while season y is still open (a mid-season move counts for the new club), then a part-season career line. null = no club. Read-only, no RNG. */
+function flSeasonClub(y){ y=+y; const seas=[...(G.gmLine||[]).flatMap(x=>x.seasL||[]),...(G.myC?.seas||[])].filter(s=>s&&s.y===y&&s.tid!=null);
+  const full=seas.filter(s=>!s.part); if(full.length)return full[full.length-1].tid;
+  const H=G.flHist?.[y]; if(H&&typeof H==='object'&&'me' in H)return H.me??null;
+  if(G.last&&G.last.y===y&&G.last.tid!=null)return G.last.tid;
+  if(y===G.year&&!(G.last&&G.last.y>=y)&&!G.unemp&&G.user!=null)return G.user;
+  return seas.length?seas[seas.length-1].tid:null; }
 /* Store the finished season once. Returns 1 when written. */
 function flHistSave(y){ if(flHistOff())return 0; const F=G.fl; if(!F||F.y!==y||!Array.isArray(F.games)||!F.games.length||!F.div)return 0;
   if(G.flHist&&G.flHist[y])return 0;
   const div={N:flStandRows(F,'N'),S:flStandRows(F,'S')};
-  const H={v:1,y,me:G.unemp?null:G.user,n:F.games.length,div,champ:{N:div.N[0]?.[0]??null,S:div.S[0]?.[0]??null},lead:{}};
+  const H={v:1,y,me:flSeasonClub(y),n:F.games.length,div,champ:{N:div.N[0]?.[0]??null,S:div.S[0]?.[0]??null},lead:{}};
   (G.flHist=G.flHist||{})[y]=H; /* standings first: flClubGames reads them only when G.fl is gone, here it reads G.fl */
   try{ H.lead=flLeaders(y); }catch(e){ H.lead={}; }
   return 1; }
