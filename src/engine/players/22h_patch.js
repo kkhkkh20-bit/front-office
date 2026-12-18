@@ -284,6 +284,13 @@ function patchPayload(title,author,gameVersion){
     attach(row,patchImage(x[2]+t.id),'logos/'+x[3]+t.id);
     if(row.image)bookLogos.push(row);
   }
+  /* cafe 12-18 (다다고): overseas club logos, their wordmarks and symbols, and school logos ride in the same list.
+     ref is the workbook cell's file name (ovl-NPB-0.png, sch-덕수고.png); the written file keeps that name. */
+  const bookMark=key=>{ const n=exlImageName(key); if(!n)return; const base=n.replace(/\.[a-z]+$/i,''), row={id:base,part:'',ref:n};
+    attach(row,exlImageSrc(key),'logos/'+base); if(row.image)bookLogos.push(row); };
+  for(const k of Object.keys(G.ovLogo&&typeof G.ovLogo==='object'?G.ovLogo:{}))bookMark('ovl:'+k);
+  for(const k of Object.keys(G.ovLogoPart&&typeof G.ovLogoPart==='object'?G.ovLogoPart:{}))for(const part of Object.keys(OVL_PART_PRE))bookMark(ovlPartKey(part,k));
+  for(const k of Object.keys(G.schLogo&&typeof G.schLogo==='object'?G.schLogo:{}))bookMark('sch:'+k);
   const bookFaces=[];
   const activeStaff=new Set(staff.map(row=>row.key.id));
   const addFace=id=>{

@@ -62,6 +62,17 @@ function ovgmRanks(lg,gm){
   if(gm.usCal||gm.jpCal)return ovgmDatedRank(lg,gm,ovgmSeq(gm.W.length));
   return ovgmOrder(lg,gm.W,gm.T,gm.W.map((w,c)=>ovgmGP(gm,c)),gm.hh,gm.RS,gm.RA);
 }
+/* World Series finalists are in different leagues, so the regional seeding order is not a tiebreak. */
+function ovgmSeriesHostDiff(gm,a,b){
+  const div=c=>OVL_C.MLB[c][2],side=c=>Math.floor(div(c)/3);
+  const rate=(c,inGroup)=>{ let w=0,l=0;
+    for(let k=0;k<gm.W.length;k++)if(k!==c&&inGroup(c,k)){w+=gm.hh[c][k];l+=gm.hh[k][c];}
+    return w/Math.max(1,w+l);
+  };
+  const sameDiv=(c,k)=>div(c)===div(k),sameLeague=(c,k)=>side(c)===side(k);
+  return gm.W[a]-gm.W[b]||gm.hh[a][b]-gm.hh[b][a]||
+    rate(a,sameDiv)-rate(b,sameDiv)||rate(a,sameLeague)-rate(b,sameLeague);
+}
 const ovgmRegional=(lg,group,rank)=>rank.filter(c=>Math.floor(OVL_C[lg][c][2]/(lg==='MLB'?3:lg==='AAA'?2:1))===group);
 function ovgmBracket(lg,gm,y){
   const order=ovgmRanks(lg,gm),series=[],po=[];
@@ -90,7 +101,7 @@ function ovgmBracket(lg,gm,y){
     // Only potential finalists need a World Series home-field comparison.
     ps.home={};
     for(const a of po.slice(0,6))for(const b of po.slice(6)){
-      const diff=gm.W[a]-gm.W[b]||gm.hh[a][b]-gm.hh[b][a];
+      const diff=ovgmSeriesHostDiff(gm,a,b);
       ps.home[a+':'+b]=diff>=0?a:b;
     }
   }

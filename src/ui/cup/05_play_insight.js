@@ -2,8 +2,9 @@
    서버: GET /api/v1/admin/insight?days=7|30|90&ver= (worker/v1/insight.js, 관리자 키 CUP_ADMIN 뒤 읽기 전용). 모두 하루 단위 합계라 기기 번호·IP는 없다.
    맨 위 요약: 이 기간 가장 많이 멈춘 곳 3 · 가장 많은 오류 3. 칸: 시작 퍼널 · 여기서 멈춘다 · 연차별 이탈 · 오류 목록 · 로딩 · 끝 직전 3개 · 머문 시간 · 수집 상태.
    2차(12-18): 맨 위 '이번 주 핵심 3줄' 아래 하위 탭(멈춤·오류 = 1차 칸 · 사용 현황 · 기능 효과 · 복귀 · 오류 상세 · 내보내기). 기간 7/30/90일.
+   3차(12-18): 맨 위 '이번 주 인사이트'(규칙 기반 문장·자세히·AI에 물어보기)와 핵심 3줄, 하위 탭 유입 · 기기 · 변화(지난주·버전), UTM 링크 만들기.
    틀은 래더 현황(ldax)과 같다: PC는 본문 칸(.pix-body) 안에서 스크롤(페이지 스크롤 없음), 390은 위에서 아래로 쌓고 표는 칸 안에서 가로 스크롤 */
-const PIX={days:7,ver:'',st:'',d:null,err:'',sub:'flow',msg:'',dl:''};
+const PIX={days:7,ver:'',st:'',d:null,err:'',sub:'flow',msg:'',msgAt:'',dl:'',dim:'dev',utm:{s:'naver_cafe',m:'notice',c:''}};
 const PIX_STEP={title:'첫 화면',team_pick:'구단 고름',gm_created:'단장 만듦',guide:'안내 시작',adv1:'첫 진행',mail1:'첫 메일 처리',recruit1:'첫 영입 시도',season_open:'첫 개막',game1:'첫 경기',guide_done:'안내 끝',season_end:'첫 시즌 끝',gm_out:'단장 물러남'};
 const PIX_PER={pre:'개막 전',season:'시즌 중',post:'포스트시즌',off:'스토브리그'};
 const PIX_ACT={advance:'진행',mail_action:'메일 처리',trade_propose:'트레이드 제안',trade_offer_answer:'트레이드 답',fa_negotiate:'FA 협상',fa_accept_counter:'FA 역제안 수락',fa_signed:'FA 계약',foreign_sign:'외국인 계약',draft_begin:'드래프트 시작',draft_pick:'지명',draft_done:'드래프트 끝',train_set:'훈련 지정',role_set:'역할 지정',pos_conv:'포지션 전향',mgr_request:'감독 건의',mgr_hire:'감독 선임',mgr_fire:'감독 경질',interview_done:'인터뷰',interview_skip:'인터뷰 넘김',press_play:'언론 대응',scoop:'특종',overseas_program:'해외 연수'};
@@ -50,7 +51,7 @@ function pixSide(d){ const B=d.boot||{}, bt=PIX_BOOT.reduce((a,[k])=>a+(B[k]||0)
 /* 관리자 › 플레이 분석 화면(02_cup_admin.js의 cupAdminView가 부른다) */
 /* ===== 2차(대표 12-18 '프로그램 사용 통계'): 하위 탭 사용 현황 · 기능 효과 · 복귀 · 오류 상세 · 내보내기, 맨 위 '이번 주 핵심 3줄'.
    데이터: 같은 응답의 tables(worker/v1/insight2.js teleTables)와 key3. 표·필드 뜻은 docs/claude/PLAY-INSIGHT-SCHEMA.md */
-const PIX_SUBS=[['flow','멈춤·오류'],['use','사용 현황'],['eff','기능 효과'],['ret','복귀'],['err','오류 상세'],['exp','내보내기']];
+const PIX_SUBS=[['flow','멈춤·오류'],['src','유입'],['env','기기'],['chg','변화'],['use','사용 현황'],['eff','기능 효과'],['ret','복귀'],['err','오류 상세'],['exp','내보내기']];
 const PIX_FEAT={trade_offer:'트레이드 제안',trade_done:'트레이드 성사',fa_talk:'FA 협상',fa_sign:'FA·외국인 계약',draft:'드래프트',gameplan:'게임 플랜',lineup:'라인업 수정',train:'훈련 지시',editor:'편집기',hub_get:'로스터 받기',hub_put:'로스터 올리기',ladder:'래더',hs:'고교 감독 모드',deleg:'위임 설정',owner:'구단주 요청',facility:'시설',scout:'스카우트 배치',mail:'메일 버튼',role:'역할 지정',manager:'감독 건의·인사',media:'인터뷰·언론',overseas:'해외 연수',posconv:'포지션 전향'};
 const PIX_DIM={yr:'도달 연차',seas:'지난 시즌 수',pt:'누적 플레이',days:'접속 일수',slots:'세이브 슬롯',diff:'난이도',mode:'시작 방식',unit:'진행 단위',dlg:'위임 비율'};
 const PIX_VAL={pt:{a:'10분 미만',b:'10~30분',c:'30분~1시간',d:'1~3시간',e:'3~10시간',f:'10~30시간',g:'30시간 이상'},diff:{easy:'쉬움',norm:'보통',hard:'어려움'},mode:{base:'기본',roster:'로스터',custom:'커스텀'},unit:{day:'하루',week:'주',auto:'자동(일정까지)'},yr:{0:'단장 전'}};
@@ -115,18 +116,109 @@ async function pixDownload(v){ const [fmt,table]=String(v||'json').split(':'), q
   catch(e){ PIX.msg='서버에 연결할 수 없습니다.'; }
   PIX.dl=''; try{ render(); }catch(e){} }
 function playInsightView(){ if(!PIX.st)setTimeout(pixLoad,0); const d=PIX.d, vers=d&&d.vers||[];
-  const top=`<div class="ldx-top"><div class="row"><h2 class="sec">플레이 분석</h2><span class="small muted">${PIX.st==='loading'?'받는 중':d?ldaAgo(d.at)+' 받음':''}</span>
+  const top=`<div class="ldx-top"><div class="row"><h2 class="sec">플레이 분석</h2><a class="btn primary pix-dash" href="/stats/" target="_blank" rel="noopener" title="게임과 따로 여는 통계 페이지(휴대폰 홈 화면에도 추가할 수 있습니다)">통계 대시보드 열기 ↗</a><span class="small muted">${PIX.st==='loading'?'받는 중':d?ldaAgo(d.at)+' 받음':''}</span>
       <span class="chips ldx-rg">${[[7,'7일'],[30,'30일'],[90,'90일']].map(([k,l])=>`<button data-a="pixDays" data-v="${k}" class="${PIX.days===k?'on':''}" aria-pressed="${PIX.days===k}">${l}</button>`).join('')}</span>
       <select data-a="pixVer" aria-label="버전"><option value="">모든 버전</option>${vers.map(v=>`<option value="${esc(v.ver)}"${PIX.ver===v.ver?' selected':''}>${esc(v.ver)}${v.ver===d.latest?' (최신)':''}</option>`).join('')}</select>
       <button class="btn small" data-a="pixRefresh"${PIX.st==='loading'?' disabled':''}>새로고침</button></div>${PIX.err?`<div class="note bad">${esc(PIX.err)}</div>`:''}</div>`;
   if(!d)return `${top}<div class="setc pix-body"><section class="card"><p class="small muted">${PIX.st==='err'?'집계를 받지 못했습니다.':'불러오는 중입니다.'}</p></section></div>`;
   const sub=PIX_SUBS.some(([k])=>k===PIX.sub)?PIX.sub:'flow', nav=`<nav class="seg itabs pix-tabs" role="tablist" aria-label="플레이 분석 보기">${PIX_SUBS.map(([k,l])=>`<button data-a="pixSub" data-v="${k}" class="${sub===k?'on':''}" role="tab" aria-selected="${sub===k}">${l}</button>`).join('')}</nav>`;
-  const body=sub==='use'?pixUse(d):sub==='eff'?pixEff(d):sub==='ret'?pixRet(d):sub==='err'?pixErr2(d):sub==='exp'?pixExp(d):`${pixSummary(d)}<div class="pix-g2 pix-main"><div class="pix-col">${pixFunnel(d)}${pixStops(d)}${pixErrors(d)}${pixYears(d)}</div><div class="pix-col">${pixSide(d)}</div></div>`;
-  return `${top}${pixKey3(d)}${nav}<div class="setc pix-body pix-${sub}" role="tabpanel">${body}</div>`; }
+  const body=sub==='src'?pixSrc(d):sub==='env'?pixEnv(d):sub==='chg'?pixChg(d):sub==='use'?pixUse(d):sub==='eff'?pixEff(d):sub==='ret'?pixRet(d):sub==='err'?pixErr2(d):sub==='exp'?pixExp(d):`${pixSummary(d)}<div class="pix-g2 pix-main"><div class="pix-col">${pixFunnel(d)}${pixStops(d)}${pixErrors(d)}${pixYears(d)}</div><div class="pix-col">${pixSide(d)}</div></div>`;
+  return `${top}<div class="pix-hd">${pixIns(d)}${pixKey3(d)}</div>${nav}<div class="setc pix-body pix-${sub}" role="tabpanel">${body}</div>`; }
 Object.assign(A,{
   pixDays(v){ PIX.days=+v===90?90:+v===30?30:7; pixLoad(); },
   pixSub(v){ PIX.sub=PIX_SUBS.some(([k])=>k===v)?v:'flow'; PIX.msg=''; render(); },
   pixDl(v){ if(!PIX.dl)pixDownload(v); },
   pixVer(v){ PIX.ver=String(v||'').slice(0,24); pixLoad(); },
   pixRefresh(){ pixLoad(); },
+});
+/* ===== 3차(대표 12-18 '어디서 온 유저인지부터, 인사이트를 바로'): 맨 위 '이번 주 인사이트'(AI에 물어보기), 하위 탭 유입 · 기기 · 변화, UTM 링크 만들기.
+   데이터: 같은 응답의 insights·seg_labels와 tables(segments·segment_*·visits·visit_time·ref_domains·utm·week_compare·ver_compare·error_week, worker/v1/insight3.js).
+   인사이트 문장은 서버가 규칙(표본 30 이상, 두 비율 차이 검정 |z|>=2.58, 차이 5%p·1.25배 이상)으로 만든다. [[scr:id]]·[[feat:id]]는 여기서 화면·기능 이름으로 바꾼다 */
+const PIX3_DIMS=[['dev','기기 종류'],['os','운영체제'],['br','브라우저'],['scr','화면 폭'],['pwa','실행 방식'],['hr','첫 접속 시간'],['wd','첫 접속 요일']];
+const PIX3_STEPS=['title','team_pick','gm_created','adv1','recruit1','season_open','game1','season_end'];
+const PIX3_KF=['trade_offer','fa_talk','draft','gameplan','train','deleg','scout','hub_get'];
+const PIX3_USRC=[['naver_cafe','네이버 카페'],['youtube','유튜브'],['dc','디시인사이드'],['fmkorea','에펨코리아'],['ruliweb','루리웹'],['arca','아카라이브'],['inven','인벤'],['theqoo','더쿠'],['clien','클리앙'],['community','기타 커뮤니티'],['naver','네이버'],['blog','블로그'],['google','구글'],['kakao','카카오톡'],['daum','다음'],['x','X(트위터)'],['instagram','인스타그램'],['facebook','페이스북'],['threads','스레드'],['discord','디스코드'],['tiktok','틱톡'],['band','밴드'],['sns','기타 SNS'],['email','이메일']]; /* 값은 서버 UTM_SRC 안에서만 */
+const PIX3_UMED=[['notice','공지'],['post','글'],['comment','댓글'],['video','영상'],['description','영상 설명'],['shorts','쇼츠'],['banner','배너'],['profile','프로필'],['chat','채팅방'],['share','공유'],['social','소셜'],['referral','소개'],['email','이메일']];
+const PIX3_WK={device_days:'활동 기기·일',sessions:'세션',new_devices:'새 기기',adv1_rate:'새 기기 첫 진행 도달률',error_day_rate:'오류 겪은 날 비율',play_s_per_day:'기기·일당 플레이'};
+const PIX3_HR={'0_5':'0~6시','6_11':'6~12시','12_17':'12~18시','18_23':'18~24시',x:'모름'}, PIX3_WD=[['mon','월'],['tue','화'],['wed','수'],['thu','목'],['fri','금'],['sat','토'],['sun','일']];
+const pix3Q=(t,l)=>typeof hq==='function'?hq(t,l):'';
+function pixSegL(d,dim,v){ const L=(d&&d.seg_labels||{})[dim]||{}; return L[v]||String(v); }
+const pixInTxt=t=>esc(String(t==null?'':t)).replace(/\[\[scr:([^\]]+)\]\]/g,(m,id)=>esc(pixScr(id))).replace(/\[\[feat:([^\]]+)\]\]/g,(m,id)=>esc(pixFeat(id)));
+const pix3Sm=(r,b)=>r==null?'-':`<span${b!=null&&b<30?` class="pix-sm" title="표본 ${pixN(b)}"`:''}>${pixPct(r)}</span>`;
+const pix3Div=(a,b)=>b>0?a/b:null;
+/* 맨 위 '이번 주 인사이트': 문장마다 근거 숫자와 '자세히'(그 표로). 표본이 적은 큰 차이는 '표본 적음' */
+function pixIns(d){ const L=d.insights||[];
+  const li=x=>`<li class="pix-il pix-l-${esc(x.level)}${x.small?' pix-sml':''}"><span>${pixInTxt(x.text)}${x.small?' <span class="pill pix-smp">표본 적음</span>':''}</span><button class="btn small" data-a="pixGo" data-v="${esc(x.go||'flow')}">자세히</button></li>`;
+  const help='유입·기기·버전·기능 사용 여부별 비율을 비교해, 두 쪽 모두 표본 30 이상이고 차이 검정(|z| 2.58 이상, 약 p<0.01)을 통과하며 차이가 5%p·1.25배 이상일 때만 보여 줍니다. 표본이 30 미만인데 차이가 아주 큰 것(15%p·1.5배 이상)은 표본 적음으로 따로 붙입니다. 복귀율은 최근 90일 코호트, 지난주 대비는 오늘을 뺀 7일끼리, 오류 급증은 이번 주가 지난주의 3배 이상이고 10번 이상일 때입니다.';
+  return `<section class="card pix-ins"><div class="pix-ih"><h2 class="sec">이번 주 인사이트 <small class="muted">최근 7일${d.ver?` · 버전 ${esc(d.ver)}`:''}</small>${pix3Q(help,'인사이트 기준')}</h2><button class="btn small" data-a="pixAsk">AI에 물어보기</button></div>
+    ${L.length?`<ol class="pix-il0">${L.map(li).join('')}</ol>`:'<p class="small muted">아직 뚜렷한 차이가 없습니다. 표본이 쌓이면 나옵니다.</p>'}${PIX.msg&&PIX.msgAt==='ask'?`<p class="small">${esc(PIX.msg)}</p>`:''}</section>`; }
+/* 유입·기기 공용 표 */
+function pix3Rows(d,k,dim){ return ((d.tables||{})[k]||[]).filter(x=>x.dimension===dim); }
+function pixSegTbl(d,dim,title){ const L=pix3Rows(d,'segments',dim);
+  return pixCard(title+' <small class="muted">새 기기 기준 · 복귀는 90일 코호트</small>',pixTbl(title,[pixSegL(d,'dims',dim)||'구분','새 기기','단장 만듦','첫 진행','첫 개막','첫 세션 끝 1위','첫 세션','1일 복귀','7일 복귀','30일 복귀','하루 플레이','평균 연차','오류 겪은 날'],
+    L.map(x=>{ const base=x.funnel_title||x.new_devices; return `<tr><th>${esc(pixSegL(d,dim,x.value))}</th><td class="num"><b>${pixN(x.new_devices)}</b></td><td class="num">${pix3Sm(pix3Div(x.funnel_gm_created,base),base)}</td><td class="num">${pix3Sm(x.adv1_rate,base)}</td><td class="num">${pix3Sm(x.season_open_rate,base)}</td>
+      <td>${x.first_end_screen?`${esc(pixScr(x.first_end_screen))} <span class="muted">${pixR(x.first_end_share)}</span>`:'-'}</td><td class="num">${x.first_session_s==null?'-':pixSec(x.first_session_s)}</td>
+      <td class="num">${pix3Sm(x.r1,x.r1_base)}</td><td class="num">${pix3Sm(x.r7,x.r7_base)}</td><td class="num">${pix3Sm(x.r30,x.r30_base)}</td><td class="num">${x.play_s_per_day==null?'-':pixSec(x.play_s_per_day)}</td><td class="num">${x.year_avg==null?'-':x.year_avg}</td><td class="num">${pix3Sm(x.error_day_rate,x.device_days)}</td></tr>`; }))+
+    `<p class="pix-kn">흐린 숫자는 표본 30 미만입니다. 하루 플레이·평균 연차·오류 겪은 날은 기기·일 기준입니다.</p>`,'pix-wide'); }
+function pixSegFun(d,dim){ const L=pix3Rows(d,'segment_funnel',dim), vals=[...new Set(L.map(x=>x.value))];
+  const cell=(v,k)=>{ const x=L.find(y=>y.value===v&&y.step===k); return x?`<td style="--a:${Math.min(1,x.rate||0).toFixed(3)}" title="${pixN(x.devices)}">${pixPct(x.rate)}</td>`:'<td class="na">-</td>'; };
+  return pixCard('퍼널 <small class="muted">첫 화면 대비 도달</small>',`<div class="pix-tw" role="region" aria-label="유입별 퍼널" tabindex="0"><table class="ldx-coh pix-coh"><thead><tr><th></th>${PIX3_STEPS.map(k=>`<th>${PIX_STEP[k]||k}</th>`).join('')}</tr></thead><tbody>${vals.map(v=>`<tr><th>${esc(pixSegL(d,dim,v))}</th>${PIX3_STEPS.map(k=>cell(v,k)).join('')}</tr>`).join('')||'<tr><td class="na">아직 모인 기록이 없습니다.</td></tr>'}</tbody></table></div>`); }
+function pixSegRet(d,dim){ const L=pix3Rows(d,'segment_retention',dim), TH=[1,3,7,14,30];
+  const cell=(x,t)=>x['r'+t]==null?'<td class="na">-</td>':`<td class="${x['b'+t]<30?'thin':''}" style="--a:${Math.min(1,x['r'+t]).toFixed(3)}" title="표본 ${x['b'+t]}">${pixPct(x['r'+t])}</td>`;
+  return pixCard('복귀 곡선 <small class="muted">처음 온 날로부터 N일 이후 다시 온 비율</small>',`<div class="pix-tw" role="region" aria-label="복귀 곡선" tabindex="0"><table class="ldx-coh pix-coh"><thead><tr><th></th><th>기기</th>${TH.map(t=>`<th>${t}일</th>`).join('')}</tr></thead><tbody>${L.map(x=>`<tr><th>${esc(pixSegL(d,dim,x.value))}</th><td class="n">${pixN(x.devices)}</td>${TH.map(t=>cell(x,t)).join('')}</tr>`).join('')||'<tr><td class="na">아직 모인 기록이 없습니다.</td></tr>'}</tbody></table></div>`); }
+function pixSegFeat(d,dim){ const L=pix3Rows(d,'segment_features',dim), vals=[...new Set(L.map(x=>x.value))];
+  return pixCard('주요 기능 사용률 <small class="muted">써 본 기기·일 비율</small>',pixTbl('주요 기능 사용률',['',...PIX3_KF.map(pixFeat)],vals.map(v=>`<tr><th>${esc(pixSegL(d,dim,v))}</th>${PIX3_KF.map(f=>{ const x=L.find(y=>y.value===v&&y.feature===f); return `<td class="num">${x?pixR(x.share):'-'}</td>`; }).join('')}</tr>`))); }
+function pixSegEnd(d,dim){ const L=pix3Rows(d,'segment_first_end',dim), vals=[...new Set(L.map(x=>x.value))];
+  return pixCard('첫 세션이 끝난 화면 <small class="muted">새 기기, 상위 3</small>',`<ol class="pix-tr pix-eb">${vals.map(v=>`<li><b>${esc(pixSegL(d,dim,v))}</b><ul>${L.filter(x=>x.value===v).slice(0,3).map(x=>`<li><span>${esc(pixScr(x.screen))}</span> <b class="num">${pixN(x.devices)} · ${pixR(x.share)}</b></li>`).join('')}</ul></li>`).join('')||'<li class="muted">아직 없습니다.</li>'}</ol>`); }
+/* UTM 링크: 붙일 곳·매체·캠페인 이름으로 게임 주소 뒤에 utm 값을 붙인다(값은 서버 허용 목록 안). 이 칸은 관리자 화면 안에서만 쓰고 보내지 않는다 */
+function pixUtmCamp(c){ return String(c==null?'':c).trim().toLowerCase().replace(/\s+/g,'-').replace(/[^a-z0-9_-]/g,'').replace(/^[_-]+/,'').slice(0,24); }
+function pixUtmLink(base,u){ const s=PIX3_USRC.some(x=>x[0]===u.s)?u.s:'naver_cafe', m=PIX3_UMED.some(x=>x[0]===u.m)?u.m:'notice', c=pixUtmCamp(u.c);
+  return String(base||'').split(/[?#]/)[0]+'?utm_source='+s+'&utm_medium='+m+(c?'&utm_campaign='+c:''); }
+function pixUtmBase(){ try{ return location.origin+location.pathname; }catch(e){ return ''; } }
+function pixUtmTool(){ const u=PIX.utm, opt=(L,v)=>L.map(([k,l])=>`<option value="${k}"${k===v?' selected':''}>${l}</option>`).join('');
+  const help='카페 공지·유튜브 설명란 같은 곳에 게임 주소 대신 이 링크를 붙이면, 그 링크로 처음 들어온 기기가 아래 UTM 표에 따로 잡힙니다. 붙일 곳과 매체를 고르고 캠페인 이름(영문 소문자·숫자·-·_ 24자, 예: notice-1218)을 쓰면 바로 링크가 만들어집니다. 같은 글에는 같은 이름을 쓰세요.';
+  return pixCard(`UTM 링크 만들기${pix3Q(help,'UTM 링크')}`,`<div class="pix-ut"><label>붙일 곳<select data-pixu="s" aria-label="붙일 곳">${opt(PIX3_USRC,u.s)}</select></label><label>매체<select data-pixu="m" aria-label="매체">${opt(PIX3_UMED,u.m)}</select></label>
+    <label>캠페인 이름<input data-pixu="c" maxlength="24" value="${esc(u.c)}" placeholder="notice-1218" autocomplete="off" spellcheck="false"></label></div>
+    <div class="row pix-dl"><input id="pixUtmOut" class="pix-uo" readonly aria-label="만든 링크" value="${esc(pixUtmLink(pixUtmBase(),u))}"><button class="btn small" data-a="pixUtmCopy">복사</button></div>${PIX.msg&&PIX.msgAt==='utm'?`<p class="small">${esc(PIX.msg)}</p>`:''}`); }
+if(typeof document!=='undefined'&&document.addEventListener)['input','change'].forEach(t=>document.addEventListener(t,e=>{ const el=e.target; if(!el||!el.dataset||!el.dataset.pixu)return; PIX.utm[el.dataset.pixu]=String(el.value||'').slice(0,40); const o=document.getElementById('pixUtmOut'); if(o)o.value=pixUtmLink(pixUtmBase(),PIX.utm); }));
+function pixSrc(d){ const T=d.tables||{}, V=T.visits||[], R=T.ref_domains||[], U=T.utm||[];
+  const vis=pixCard('방문 경로 <small class="muted">페이지를 연 세션, 첫 방문·재방문 따로</small>',pixTbl('방문 경로',['경로','첫 방문','재방문','재방문 비율'],V.map(x=>`<tr><th>${esc(pixSegL(d,'src',x.source))}</th><td class="num">${pixN(x.sessions_new)}</td><td class="num">${pixN(x.sessions_return)}</td><td class="num">${pixR(x.return_share)}</td></tr>`)));
+  const ref=pixCard('들어온 사이트 <small class="muted">새 기기, 도메인만</small>',`<ol class="pix-tr">${R.slice(0,15).map(x=>`<li><span>${esc(x.domain)} <span class="muted">${esc(pixSegL(d,'src',x.source))}</span></span><b class="num">${pixN(x.new_devices)}</b></li>`).join('')||'<li class="muted">아직 없습니다.</li>'}</ol>`);
+  const utm=pixCard('UTM 링크 성과 <small class="muted">그 링크로 처음 온 기기</small>',pixTbl('UTM 링크 성과',['출처','매체','캠페인','새 기기','단장 만듦','첫 진행','첫 개막','1일 복귀','7일 복귀'],U.map(x=>`<tr><th>${esc(x.utm_source)}</th><td>${esc(x.utm_medium)}</td><td>${esc(x.utm_campaign)}</td><td class="num"><b>${pixN(x.new_devices)}</b></td><td class="num">${pixN(x.reach_gm_created)}</td><td class="num">${pixN(x.reach_adv1)}</td><td class="num">${pixN(x.reach_season_open)}</td><td class="num">${pix3Sm(x.r1,x.r1_base)}</td><td class="num">${pix3Sm(x.r7,x.r7_base)}</td></tr>`)));
+  return `<div class="pix-g1">${pixSegTbl(d,'src','유입 경로별')}</div><div class="pix-g2">${pixSegFun(d,'src')}${pixSegRet(d,'src')}${pixSegFeat(d,'src')}${vis}${utm}${pixUtmTool()}${ref}${pixSegEnd(d,'src')}</div>`; }
+function pixEnv(d){ const dim=PIX3_DIMS.some(([k])=>k===PIX.dim)?PIX.dim:'dev', VT=(d.tables||{}).visit_time||[], mx=Math.max(1,...VT.map(x=>x.sessions));
+  const chips=`<div class="chips pix-dims3" role="group" aria-label="기기 구분">${PIX3_DIMS.map(([k,l])=>`<button data-a="pixDim" data-v="${k}" class="${dim===k?'on':''}" aria-pressed="${dim===k}">${l}</button>`).join('')}</div>`;
+  const vt=pixCard('접속 시간대·요일 <small class="muted">페이지를 연 세션</small>',`<div class="pix-tw" role="region" aria-label="접속 시간대" tabindex="0"><table class="ldx-coh pix-coh"><thead><tr><th></th>${PIX3_WD.map(([,l])=>`<th>${l}</th>`).join('')}</tr></thead><tbody>${Object.keys(PIX3_HR).filter(h=>VT.some(x=>x.hour===h)).map(h=>`<tr><th>${PIX3_HR[h]}</th>${PIX3_WD.map(([w])=>{ const x=VT.find(y=>y.hour===h&&y.weekday===w); return x?`<td style="--a:${(x.sessions/mx).toFixed(3)}">${pixN(x.sessions)}</td>`:'<td class="na">-</td>'; }).join('')}</tr>`).join('')||'<tr><td class="na">아직 모인 기록이 없습니다.</td></tr>'}</tbody></table></div>`);
+  return `${chips}<div class="pix-g1">${pixSegTbl(d,dim,PIX3_DIMS.find(([k])=>k===dim)[1]+'별')}</div><div class="pix-g2">${pixSegFun(d,dim)}${pixSegRet(d,dim)}${pixSegEnd(d,dim)}${pixSegFeat(d,dim)}${vt}</div>`; }
+function pixChg(d){ const T=d.tables||{}, W=T.week_compare||[], V=T.ver_compare||[], E=(T.error_week||[]).slice(0,20);
+  const val=(m,x)=>x==null?'-':/_rate$/.test(m)?pixPct(x):m==='play_s_per_day'?pixSec(x):pixN(x);
+  const chg=x=>x.change==null?'-':/_rate$/.test(x.metric)?`${x.change>0?'+':''}${Math.round(x.change*1000)/10}%p`:`${x.change>0?'+':''}${Math.round(x.change*100)}%`;
+  const wk=pixCard('지난주 대비 <small class="muted">오늘을 뺀 7일끼리, 표본 비율로 보정</small>',pixTbl('지난주 대비',['지표','지난주','이번 주','변화','판정'],W.map(x=>`<tr><th>${PIX3_WK[x.metric]||esc(x.metric)}</th><td class="num">${val(x.metric,x.last_week)}</td><td class="num"><b>${val(x.metric,x.this_week)}</b></td><td class="num">${chg(x)}</td><td>${x.significant?'<span class="pill pix-new">뚜렷함</span>':'<span class="muted">-</span>'}</td></tr>`)));
+  const ver=pixCard('버전별 배포 전후 <small class="muted">새 버전부터</small>',pixTbl('버전별 배포 전후',['버전','처음 본 날','세션','오류','세션 100개당','새 기기','첫 진행','새 오류 묶음','영향 기기'],V.map(x=>`<tr><th>${esc(x.ver)}</th><td>${esc(String(x.first_day||'').slice(5))}</td><td class="num">${pixN(x.sessions)}</td><td class="num">${pixN(x.errors)}</td><td class="num">${x.errors_per_100==null?'-':x.errors_per_100}</td><td class="num">${pixN(x.new_devices)}</td><td class="num">${pixR(x.adv1_rate)}</td><td class="num">${x.new_error_groups?`<b>${pixN(x.new_error_groups)}</b>`:'0'}</td><td class="num">${pixN(x.new_error_devices)}</td></tr>`)));
+  const er=pixCard('오류 묶음 이번 주·지난주',pixTbl('오류 묶음 주간',['오류','이번 주','지난주','기기',''],E.map(x=>{ const i=x.group.lastIndexOf(' @ '); return `<tr class="${x.spike?'pix-nr':''}"><th class="pix-m">${esc(i>0?x.group.slice(0,i):x.group)}</th><td class="num">${pixN(x.this_week)}</td><td class="num">${pixN(x.last_week)}</td><td class="num">${pixN(x.devices)}</td><td>${x.spike?'<span class="pill pix-new">급증</span>':''}</td></tr>`; })));
+  return `<div class="pix-g2">${wk}${ver}</div><div class="pix-g1">${er}</div>`; }
+/* AI에 물어보기: 지금 기간의 핵심 집계 요약(JSON 일부)과 분석 요청문을 클립보드로. 외부 AI를 부르거나 키를 두지 않는다 */
+function pixAskText(d){ const T=d.tables||{}, un=t=>String(t==null?'':t).replace(/\[\[(?:scr|feat):([^\]]+)\]\]/g,'$1'), top=(L,n)=>(L||[]).slice(0,n);
+  const sum={period_days:d.days,from:d.from,ver:d.ver||'all',latest_ver:d.latest,totals:d.totals,insights:(d.insights||[]).map(x=>({text:un(x.text),small:x.small,z:x.z})),key3:d.key3,
+    week_compare:T.week_compare,ver_compare:top(T.ver_compare,6),sources:(T.segments||[]).filter(x=>x.dimension==='src'),devices:(T.segments||[]).filter(x=>x.dimension==='dev'||x.dimension==='br'),
+    utm:top(T.utm,10),funnel:T.funnel,stops:top(T.stops,10),errors:top(T.errors,10).map(x=>({group:x.group,count:x.count,devices:x.devices,top_screen:x.top_screen,new_in_latest:x.new_in_latest})),
+    features:top(T.features,12),retention:top(T.retention,6),first_end_by_device:(T.segment_first_end||[]).filter(x=>x.dimension==='dev')};
+  let j=JSON.stringify(sum); if(j.length>40000){ delete sum.devices; delete sum.first_end_by_device; j=JSON.stringify(sum).slice(0,40000); }
+  return `아래는 야구 단장 웹게임 '프런트야구'의 최근 ${d.days}일 익명 플레이 집계입니다(하루 합계, 기기 번호·IP 없음). 필드 뜻은 저장소의 docs/claude/PLAY-INSIGHT-SCHEMA.md와 같습니다.
+다음을 한국어로 짧게 정리해 주세요.
+1. 유입 경로·기기별로 새 유저가 어디서 멈추는지와 그 근거 숫자
+2. 복귀율(1·7·30일)을 올리려면 무엇부터 고칠지 우선순위 3개
+3. 지난주·직전 버전과 비교해 나빠진 것
+4. 표본이 적어 믿기 어려운 결론은 따로 표시
+집계(JSON):
+${j}`; }
+async function pixAskCopy(){ const d=PIX.d; if(!d)return; const t=pixAskText(d); let ok=false;
+  try{ ok=typeof inappCopy==='function'?await inappCopy(t):(navigator.clipboard?await navigator.clipboard.writeText(t).then(()=>true,()=>false):false); }catch(e){ ok=false; }
+  PIX.msgAt='ask'; PIX.msg=ok?`분석 요청문과 집계 요약(${Math.max(1,Math.round(t.length/1024))}KB)을 복사했습니다. AI 대화창에 붙여 넣으세요.`:'복사하지 못했습니다. 브라우저의 클립보드 권한을 확인하세요.'; try{ render(); }catch(e){} }
+Object.assign(A,{
+  pixGo(v){ const [s,dim]=String(v||'').split(':'); PIX.sub=PIX_SUBS.some(([k])=>k===s)?s:'flow'; if(dim&&PIX3_DIMS.some(([k])=>k===dim))PIX.dim=dim; PIX.msg=''; render(); try{ const b=document.querySelector('.pix-body'); if(b)b.scrollTop=0; }catch(e){} },
+  pixDim(v){ PIX.dim=PIX3_DIMS.some(([k])=>k===v)?v:'dev'; render(); },
+  pixAsk(){ pixAskCopy(); },
+  pixUtmCopy(){ const t=pixUtmLink(pixUtmBase(),PIX.utm); const done=ok=>{ PIX.msgAt='utm'; PIX.msg=ok?'링크를 복사했습니다: '+t:'복사하지 못했습니다. 링크 칸을 길게 눌러 복사하세요.'; try{ render(); }catch(e){} };
+    try{ (typeof inappCopy==='function'?inappCopy(t):navigator.clipboard.writeText(t).then(()=>true,()=>false)).then(done,()=>done(false)); }catch(e){ done(false); } },
 });

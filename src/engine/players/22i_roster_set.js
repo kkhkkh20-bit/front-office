@@ -1018,6 +1018,7 @@ function rosterSetApply(sheets,images=null){
   rsApplyField(sheets,res);
   if(part==null){
     rsWorldApply(sheets,names,res,images);
+    rsSchoolApply(sheets,res,images); /* 학교 sheet (cafe 12-18): display names and logos only */
     rsApplyAwards(sheets.수상,res);
     rsApplyPicks(sheets,res);
   }
@@ -1177,7 +1178,7 @@ function rosterSetWorkbook(title,author,year,opt){
   // cafe 12-16: every roster file carries the job-addressed staff sheet (names, ages, abilities, contracts). Old photo-only sheets still import.
   const staffSheet=rsStaffSheet();
   return {[RS_SHEET]:settings,'구단':clubSheet,'스태프':staffSheet,'선수':[exlHead(cols),...players.map((p,i)=>exlRow(cols,{num:i+1,...rsPlayerCells(p),...rsMindCells(p),...rsTwoCells(p),...rsCareerCells(p),pos:studio?exlRosterPos(p):p.pos,id:ids&&p.id<baseNext?p.id:'',ys:p.ys?'육성':'정식',...(studio?rsMilDraft(p):rsMilCells(p)),fran:rsFranExport(p,y),leg:rsLegExport(p),joinYr:iconJoinCell(p),icon:iconCell(p),sty:rsStyCell(p),styleMode:p.rsStyle?'직접':''}))],
-    ...rsWorldBook(G,studio),...rsAwardBook(G,studio),...rsHistoryBook(G,studio),
+    ...rsWorldBook(G,studio),...rsSchoolBook(G,studio),...rsAwardBook(G,studio),...rsHistoryBook(G,studio),
     '기록':[exlHead(statCols),...stats.map(s=>exlRow(statCols,s))],
     '설명':[['시트','열','설명'],
       ['선수','번호·사진','사진 파일을 엑셀과 함께 zip으로 묶어 올리면 이름이 같은 선수에게 붙습니다. 번호로 지어도 됩니다(예: 12.jpg = 번호 12). 동명이인은 생년월일(예시준_20010406.jpg)이나 구단 폴더(사진/구단명/이름.jpg)로 구분합니다. 구단 로고는 로고/구단명.png. 워드마크(유니폼 가슴)·심볼(모자)은 선택이며 로고/구단명_워드마크.png, 로고/구단명_심볼.png로 넣습니다.'],
@@ -1202,7 +1203,7 @@ function rosterSetWorkbook(title,author,year,opt){
       ['기록','리그·그해 구단','리그는 1군 또는 퓨처스(비우면 1군). 그해 구단은 그 시즌 소속(비우면 지금 구단). 한 해에 두 구단이면 구단마다 한 줄.'],
       ['기록','비율 기록','시즌 타율과 평균자책점은 비웁니다. 게임이 경기·타석·안타·이닝·자책점 같은 누적 기록으로 계산합니다.'],
       ...[...RS_MIL_COLS,RS_MONTH_COL,RS_FRAN_COL,RS_LEG_COL,RS_JOIN_COL,RS_ICON_COL].map(([,l,h])=>['선수',l,h]),RS_OWNER_HINT,
-      ...[...RS_TW_COLS,...RS_CAREER_COLS].map(([,l,h])=>['선수',l,h]),...rsWorldGuide(),...rsCareerGuide(),
+      ...[...RS_TW_COLS,...RS_CAREER_COLS].map(([,l,h])=>['선수',l,h]),...rsWorldGuide(),...rsSchoolGuide(),...rsCareerGuide(),
       ['선수',RS_STY_COL[1],RS_STY_COL[2]],['선수',RS_STYLE_MODE[1],RS_STYLE_MODE[2]],
       ...book['설명'].slice(1).filter(r=>['구단','선수'].includes(r[0])&&!['id','삭제','방출','새 선수 등록'].includes(r[1]))]};
 }
@@ -1217,7 +1218,7 @@ function rosterSetTemplate(year=RS_Y0){
   return {[RS_SHEET]:[['항목','값'],[RS_KEYS.title,'예시 로스터'],[RS_KEYS.author,''],[RS_KEYS.ver,'1'],[RS_KEYS.desc,'가상 예시입니다.'],[RS_KEYS.made,String(typeof GAME_VER!=='undefined'?GAME_VER:'')],[RS_KEYS.y,year],[RS_KEYS.league,''],[RS_KEYS.logo,''],[RS_KEYS.champ,''],[RS_KEYS.runner,''],
       ...TEAM_DEF.filter(d=>!d.exp).map((d,i)=>[rsPick(i+1),''])],
     '구단':[[...exlHead(EXL_CLUB.filter(([k])=>!['city','cap'].includes(k))),...RS_CLUB_HIST.map(x=>x[1]),...RS_CLUB_EXTRAS.map(x=>x[1])],[0,club,TEAM_DEF[0].nick,'','','']],
-    ...rsWorldBook(null,true),...rsAwardBook(null,true),...rsHistoryBook(null,true),
+    ...rsWorldBook(null,true),...rsSchoolBook(null,true),...rsAwardBook(null,true),...rsHistoryBook(null,true),
     '선수':[exlHead([RS_NUM_COL,...cols]),...[a,b,c].map((o,i)=>exlRow([RS_NUM_COL,...cols],{num:i+1,...o}))],
     '스태프':[exlHead(rsStaffCols())],
     '기록':[exlHead(statCols),
@@ -1240,7 +1241,7 @@ function rosterSetTemplate(year=RS_Y0){
       ...exlPlayerCols().filter(([k])=>!['id','del'].includes(k)).map(([,l,h])=>['선수',l,h]),
       ['선수','등록','정식 또는 육성. 빈칸은 정식.'],
       ...[...RS_MIL_COLS,RS_MONTH_COL,RS_FRAN_COL,RS_LEG_COL,RS_JOIN_COL,RS_ICON_COL].map(([,l,h])=>['선수',l,h]),RS_OWNER_HINT,
-      ...[...RS_TW_COLS,...RS_CAREER_COLS].map(([,l,h])=>['선수',l,h]),...rsWorldGuide(),...rsCareerGuide(),
+      ...[...RS_TW_COLS,...RS_CAREER_COLS].map(([,l,h])=>['선수',l,h]),...rsWorldGuide(),...rsSchoolGuide(),...rsCareerGuide(),
       ['선수',RS_STY_COL[1],RS_STY_COL[2]],['선수',RS_STYLE_MODE[1],RS_STYLE_MODE[2]],
       ['기록','구분','시즌 연도(1982년부터, 한 해에 한 줄씩), 올해(시작 직전 시즌) 또는 통산. 통산은 1군 통산이고 적은 1군 시즌을 포함합니다. 둘 다 적으면 통산이 기준이며, 시즌으로 적지 않은 나머지는 이전 합계 한 줄이 됩니다. 통산을 비우면 적은 시즌만 합칩니다.'],
       ['기록','리그·그해 구단','리그는 1군 또는 퓨처스(비우면 1군). 그해 구단은 그 시즌 소속(비우면 지금 구단). 한 해에 두 구단이면 구단마다 한 줄.'],

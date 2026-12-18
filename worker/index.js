@@ -16,6 +16,7 @@ export const WORKER_BUILD = 'kv2-2026-11-17';
 import { handleV1, scheduledV1 } from './v1/index.js';
 import { countKV } from './v1/usage.js';
 import { readText } from './v1/http.js';
+import { statsPage } from './stats/page.js'; /* 12-18 /stats dashboard */
 
 export const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // 0·O·1·I·L 없음, 31자 → 8자리 약 39.6비트
 export const CODE_LEN = 8;
@@ -90,6 +91,7 @@ async function rateLimited(req, env, now) {
 
 export async function handle(req, env, now = Date.now()) {
   const url = new URL(req.url);
+  if (url.pathname === '/stats' || url.pathname.startsWith('/stats/')) return statsPage(req, url); /* 12-18 standalone stats dashboard (noindex, key only in the request header) */
   if (!url.pathname.startsWith('/api/')) return env.ASSETS ? env.ASSETS.fetch(req) : new Response('Not found', { status: 404 });
   if (url.pathname === '/api/health') return json(200, { ok: true, build: (env.CF_VERSION_METADATA && env.CF_VERSION_METADATA.id) || env.BUILD || WORKER_BUILD, kv: !!env.SAVE_KV });
   if (url.pathname.replace(/\/+$/, '') === '/api/admin/usage') {

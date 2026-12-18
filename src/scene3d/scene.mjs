@@ -25,7 +25,7 @@ import {fitGround,fenceRadius,fenceHeight} from './venue.mjs';
 import {insideFence} from './fence.mjs';
 import {createSchoolPark} from './school-park.mjs';
 import {createPark} from './ballpark.mjs';
-import {pitchShot,airborneShot,contactHold} from './broadcast-camera.mjs';
+import {pitchShot,airborneShot,contactHold,defenseShot} from './broadcast-camera.mjs';
 import {makeLabel,updateLabel,layoutLabels} from './labels.mjs';
 import {surface,gradeLights,createContactShadows} from './turf.mjs';
 import {createFooting} from './footing.mjs';
@@ -709,7 +709,7 @@ function setCamera(snap=false,dt=1/60){const s=active;if(!s)return;let pos,look;
  if(s.cameraMode==='flip'&&s.flip){batCamera(s);return;}
  if(s.dugouts){ /* 타구를 따라가는 카메라에서 더그아웃이 화면을 가리지 않게(플레이테스트 4 #5). 예전에는 타구 화면 내내 양쪽을 다 숨겨, 벤치 인원이 맨바닥에 앉은 것처럼 보였다(사용자 11-14). 이제 실제로 시야를 막는 쪽만 숨기고, 숨길 때는 그 안의 사람도 함께 숨긴다 */
   const cp=s.camera.position,tp=s.follow||cp,blocks=x=>{if(s.cameraMode!=='field'||camFixed)return false;const dx=tp.x-cp.x,dz=tp.z-cp.z,len=dx*dx+dz*dz,t=len>1e-6?clamp(((x-cp.x)*dx+(7.1-cp.z)*dz)/len,0,1):0;return Math.hypot(cp.x+dx*t-x,cp.z+dz*t-7.1)<10||Math.hypot(cp.x-x,cp.z-7.1)<13;},hide={h:blocks(-22.6),a:blocks(22.6)};
-  for(const d of s.dugouts){const off=hide[/3B/.test(d.name)?'a':'h'];if(d.visible===off)d.visible=!off;}hideBenchSide(s.bench,hide);}if(s.cameraMode==='defense'){ /* 수비 배치 보기(사용자 11-16, OOTP 참고): 홈 뒤 높은 곳에서 내야·외야 전체를 내려다본다 */const tall=s.camera.aspect<1;pos=v(0,tall?44:34,tall?-30:-24);look=v(0,0,tall?44:40);s.camera.fov=tall?70:50;s.camera.updateProjectionMatrix();}else if(s.cameraMode==='incident'){if(s.incident?.party&&s.incident.center){const c=s.incident.center;pos=v(c.x,6.4,c.z-16);look=v(c.x,1.1,c.z+.5);s.camera.fov=s.camera.aspect<1?62:42;} /* 세리머니: 모이는 곳을 가까이서 */else{pos=v(0,7.5,-13);look=v(0,1,9);s.camera.fov=s.camera.aspect<1?65:50;}s.camera.updateProjectionMatrix();}else if(s.cameraMode==='scoreboard'&&s.boardCenter){look=s.boardCenter.clone();pos=look.clone().addScaledVector(s.boardNormal,29);s.camera.fov=34;s.camera.updateProjectionMatrix();}else if(!camFixed&&s.cameraMode==='hero'&&s.heroKey&&s.actors.get(s.heroKey)){const a=s.actors.get(s.heroKey),c=a.root.position;
+  for(const d of s.dugouts){const off=hide[/3B/.test(d.name)?'a':'h'];if(d.visible===off)d.visible=!off;}hideBenchSide(s.bench,hide);}if(s.cameraMode==='defense'){ /* 수비 배치 보기(사용자 11-16, OOTP 참고): 홈 뒤 높은 곳에서 내야·외야 전체를 내려다본다. 세로 화면은 더그아웃 지붕 간판이 좌우 끝에서 잘리지 않게 물러난다(카페 12-18, broadcast-camera defenseShot) */const d=defenseShot(s.camera.aspect);pos=d.pos;look=d.look;s.camera.fov=d.fov;s.camera.updateProjectionMatrix();}else if(s.cameraMode==='incident'){if(s.incident?.party&&s.incident.center){const c=s.incident.center;pos=v(c.x,6.4,c.z-16);look=v(c.x,1.1,c.z+.5);s.camera.fov=s.camera.aspect<1?62:42;} /* 세리머니: 모이는 곳을 가까이서 */else{pos=v(0,7.5,-13);look=v(0,1,9);s.camera.fov=s.camera.aspect<1?65:50;}s.camera.updateProjectionMatrix();}else if(s.cameraMode==='scoreboard'&&s.boardCenter){look=s.boardCenter.clone();pos=look.clone().addScaledVector(s.boardNormal,29);s.camera.fov=34;s.camera.updateProjectionMatrix();}else if(!camFixed&&s.cameraMode==='hero'&&s.heroKey&&s.actors.get(s.heroKey)){const a=s.actors.get(s.heroKey),c=a.root.position;
  const portrait=s.heroCut?.portrait,yaw=(a.atBag?.open??a.root.rotation.y)+(a.atBag?.greet?.arm ? .44 : 0);
  const dir=portrait?v(Math.sin(yaw),0,Math.cos(yaw)):v(-c.x,0,-c.z);
  if(dir.lengthSq()<1e-6)dir.set(0,0,-1);dir.normalize();

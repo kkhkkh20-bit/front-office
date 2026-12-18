@@ -127,7 +127,7 @@ async function patchWriteFile(payload,workbook){
     for(const a of payload.abroad||[])if(a.image)ren['p'+a.id]=a.image;
     for(const f of faces)ren[exlImageKey('staff-'+f.id)]=f.image;
     for(const park of parks)ren['park-'+park.id]=park.image;
-    for(const m of marks)ren[logoPartOf(m.part)[3]+m.id]=m.image;
+    for(const m of marks)ren[m.ref?exlImageKey(m.ref):logoPartOf(m.part)[3]+m.id]=m.image;
     for(const c of identity.clubs)if(c.image)ren['club-'+c.id]=c.image;
     for(const r of staff)if(r.values?.image&&r.key?.id!=null)ren['staff-'+r.key.id]=r.values.image;
     files['data.xlsx']=codec.write(exlImageRename(workbook,ren));

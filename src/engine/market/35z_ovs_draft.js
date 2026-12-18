@@ -48,9 +48,22 @@ function ovgmDraftView(lg){
   const y=now?G.year:G.year+1;
   return ovgmDraft(lg,y)||ovgmDraftCreate(lg,y);
 }
+/* The October draft can predate the Japan Series archive. A complete live standings table is sufficient. */
+function ovgmNpbDraftOrder(y){
+  const L=G.ovl?.NPB,gm=L?.cur?.y===y?L.cur.gm:null;
+  const rank=gm?.rules===1&&gm.W.every((_,c)=>ovgmGP(gm,c)===OVL_G.NPB)
+    ?ovgmRanks('NPB',gm):L?.h?.find(row=>row.y===y)?.order;
+  if(!rank||rank.length!==OVL_C.NPB.length)return null;
+  // 2026 Pacific, 2025 Central; the leagues alternate priority.
+  const last=side=>rank.filter(c=>OVL_C.NPB[c][2]===side).reverse();
+  const priority=1-y%2,one=last(priority),two=last(1-priority);
+  return one.flatMap((c,i)=>[c,two[i]]);
+}
 function ovgmDraftOrder(d,r){
   if(r===1)return d.first;
-  return d.lg==='NPB'&&r%2===1?d.order.slice().reverse():d.order;
+  if(d.lg!=='NPB')return d.order;
+  const order=d.roundOrder||(!d.done&&d.picks.length<=d.order.length?ovgmNpbDraftOrder(d.y):null)||d.order;
+  return r%2===1?order.slice().reverse():order;
 }
 const ovgmDraftToken=d=>[d.y,d.picks.length,d.wave||0].join('-');
 const ovgmDraftRound=d=>Math.min(d.rounds,1+Math.floor(d.picks.length/d.order.length));
@@ -108,6 +121,7 @@ function ovgmScoutMark(lg,c,y,x){
 }
 function ovgmDraftRun(d,manual=null,auto=false){
   if(d.done||G.day<d.day)return;
+  if(d.lg==='NPB'&&!d.roundOrder&&d.picks.length<=d.order.length){ const final=ovgmNpbDraftOrder(d.y); if(final)d.roundOrder=final; }
   if(d.twoDays&&auto)d.delegate=1;
   const j=ovgmJob(),user=ovgmDraftTeam(d,j),n=d.order.length;
   const boards=[],taken=new Set(d.picks.map(p=>p.x)),pool=ovgmClass(d);

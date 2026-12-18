@@ -46,7 +46,7 @@ function stxLeague(rows,y,lvl){
   const bases=(bat.h||0)+(bat.d||0)+2*(bat.tr||0)+3*(bat.hr||0)+(bat.bb||0)+(bat.hbp||0)+(bat.sb||0);
   const sbValue=stxRatio(bat.r||0,bases), csCost=stxRatio(bat.r||0,pit.outs);
   const attempts=(bat.sb||0)+(bat.cs||0);
-  return {woba,scale:woba>0&&obp>0?woba/obp:null,rpa:stxRatio(bat.r||0,pa),
+  return {woba,scale:woba>0&&obp>0?wobaRunScale(woba/obp,warSeasonV(y,lvl)):null,rpa:stxRatio(bat.r||0,pa),
     fipC:safeFip,era,hrfb:stxRatio(sum(validFly.map(([h])=>h.hr||0)),sum(validFly.map(([,f])=>f))),
     sbValue,csCost:sbValue!=null&&csCost!=null?sbValue+csCost:null,
     sbRate:stxRatio(bat.sb||0,attempts)};
