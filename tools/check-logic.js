@@ -267,6 +267,7 @@ globalThis.__saveScreen1216=()=>{
 };
 const oe=console.error; console.error=()=>{};
 globalThis.__lgHelpers1217=()=>__readSrc(path.join(__dirname,'..'),'src/ui/league/04_league_helpers.js')+';({finalStandSrc,finalStandRows})'; /* QC 12-17 가을야구: final standings source of the league screen */
+globalThis.__pix1218=()=>require('./lib/play-insight-1218.cjs')(path.join(__dirname,'..')); /* 12-18 플레이 분석: client vm + worker on the sqlite D1 shim (child process, memoized) */
 /* futures-hub-1218: real 16o UI source with small stubs (리그 › 퓨처스리그). */
 globalThis.__flHub1218Src=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8');
 globalThis.__flHub1218Ui=()=>{const src=fs.readFileSync(path.join(__dirname,'..','src/ui/league/16o_futures_hub.js'),'utf8');return 'const A={},UI={it:{}},esc=x=>String(x??""),avImg=()=>"",badge=()=>"",hiI=()=>"",render=()=>0,csec=(t,b,x)=>"<section><h2>"+t+"</h2>"+(x||"")+b+"</section>",inTabs=(k,t,d)=>({cur:UI.it[k]||d,bar:""}),stbl=(id,cols,rows)=>rows.map(r=>cols.map(c=>c.f?c.f(r):c.v(r)).join("|")).join("\\n"),pager=(k,a,n)=>({items:a.slice(0,n),bar:""}),flRecent=()=>"",flGameRow=x=>"<i>"+x.d+"</i>",staffIdentity=s=>String(s.name);\n'+src.slice(0,src.indexOf('Object.assign(A,'))+'\n({UI,futHubView,flhYears,flhSeason})';};
@@ -47356,6 +47357,53 @@ T('[12-18 드래프트 이동] 제3 구단 소유로 바뀐 지명권은 맞교�
   d.offer={k:'down',tid:t,get:[j,s],give:[i]};ddtSwap(s,u);
   const before=JSON.stringify([d.picks,G.pkOwn]);
   ok(ddtAnswer(true)&&!d.offer&&JSON.stringify([d.picks,G.pkOwn])===before,'제3자 지명권 이전');
+});
+T('[12-18 플레이 분석] 끄기 설정이면 GA와 함께 게임 서버로도 보내지 않는다(켜면 /api/v1/tele로 묶어 보낸다)',()=>{
+  const r=__pix1218(), c=r.client; ok(!c.err,'클라이언트 점검 실패: '+String(c.err).slice(0,300));
+  ok(c.off.beacons===0&&c.off.fetches===0,'끔인데 서버로 보냄 '+JSON.stringify(c.off)); ok(c.off.ga===0&&c.off.q===0,'끔인데 GA·대기열 '+JSON.stringify(c.off));
+  ok(c.on.n>=1&&c.on.urls.length===1&&c.on.urls[0]==='/api/v1/tele'&&c.on.uid,'켜면 게임 서버로 묶음 '+JSON.stringify(c.on.urls));
+  ok(c.on.kinds.includes('start')&&c.on.kinds.includes('sc')&&c.on.kinds.includes('end'),'세션·화면 기록 '+c.on.kinds.join(','));
+});
+T('[12-18 플레이 분석] 같은 오류는 세션당 한 번만 서버로 보낸다(다른 오류·새 세션은 따로)',()=>{
+  const c=__pix1218().client; ok(!c.err,'클라이언트 점검 실패: '+String(c.err).slice(0,300));
+  ok(c.on.boomN===1,'같은 오류 중복 '+c.on.boomN); ok(c.on.errN===2,'다른 오류는 보냄 '+c.on.errN); ok(c.on.next===1,'새 세션에서는 다시 한 번 '+c.on.next);
+  ok(c.on.back.length===1&&c.on.back[0]==='inbox','새 세션은 지난 끝 화면에서 돌아왔다고 알림 '+JSON.stringify(c.on.back));
+});
+T('[12-18 플레이 분석] 서버로 보내는 칸은 화면 id·단계·숫자·오류 메시지뿐이다(이름·저장·자유 입력 없음)',()=>{
+  const c=__pix1218().client; ok(!c.err,'클라이언트 점검 실패');
+  const allow=['d','f','k','m','n','s','s1','src','t','w','y']; ok(c.on.keys.every(k=>allow.includes(k)),'허용 밖 칸 '+c.on.keys.join(','));
+  ok(c.on.top.join(',')==='d,ev,v,ver','묶음 머리 '+c.on.top.join(','));
+  ok(c.on.end&&c.on.end.t.length<=3&&c.on.end.s==='inbox','끝 직전 3개·마지막 화면 '+JSON.stringify(c.on.end));
+  ok(c.privacy.includes('게임 서버')&&c.privacy.includes('끄면 둘 다 보내지 않습니다'),'플레이 기록 설명에 게임 서버 안내');
+});
+T('[12-18 플레이 분석] 집계가 하루 단위로 더해진다(원시 기록 없음, 하루 고유 기기)',()=>{
+  const s=__pix1218().server; ok(!s.err,'서버 점검 실패: '+String(s.err).slice(0,400)); if(s.skip)return;
+  ok(s.post1===202&&s.post2===202&&s.post3===202&&s.post4===202&&s.bad===400,'받기 '+[s.post1,s.post2,s.post3,s.post4,s.bad].join(','));
+  ok(s.days.length===2,'날짜 두 개 '+s.days.join(','));
+  const d=s.day1; ok(d.sess===3&&d.dev===2,'첫날 세션 3·기기 2 '+JSON.stringify(d)); ok(d.endInbox===2&&d.backInbox===1,'끝·돌아옴 '+JSON.stringify(d));
+  ok(d.err.n===2&&d.err.s===1,'오류 2번·처음 겪은 기기 1 '+JSON.stringify(d.err)); ok(d.yr===2&&d.dwHomeB===1&&d.stuck===1,'연차·머문 구간·오래 머묾 '+JSON.stringify(d));
+  ok(d.bad===0,'모르는 칸·자유 입력이 저장됨'); ok(s.day2.sess===1&&s.day2.dev===1,'다음 날은 새 줄 '+JSON.stringify(s.day2));
+  ok(s.afterClean===0,'90일 지난 집계 지움 '+s.afterClean);
+});
+T('[12-18 플레이 분석] 관리자 키가 없거나 틀리면 403',()=>{
+  const s=__pix1218().server; ok(!s.err,'서버 점검 실패'); if(s.skip)return;
+  ok(s.noKey===403,'키 없음 '+s.noKey); ok(s.wrongKey===403,'틀린 키 '+s.wrongKey); ok(s.admin.s===200,'맞는 키 '+s.admin.s);
+});
+T('[12-18 플레이 분석] 응답과 저장에 기기 번호·IP가 없다(해시도 응답에 없음)',()=>{
+  const r=__pix1218(), s=r.server; ok(!s.err,'서버 점검 실패'); if(s.skip)return;
+  for(const x of [r.UID,r.UID2,r.IP])ok(!s.admin.text.includes(x)&&!s.rawUid.includes(x)&&!s.view.includes(x),'노출 '+x);
+  ok(s.devRows.length===3&&s.devRows.every(x=>/^[0-9a-f]{16}$/.test(x.h)),'기기는 하루 해시만 '+JSON.stringify(s.devRows));
+  ok(s.devRows.every(x=>!s.admin.text.includes(x.h)),'응답에 해시');
+});
+T('[12-18 플레이 분석] 여기서 멈춘다·연차별 이탈·새 오류·요약 3개와 관리자 화면',()=>{
+  const s=__pix1218().server; ok(!s.err,'서버 점검 실패'); if(s.skip)return; const A=s.admin;
+  ok(A.stops[0].s==='inbox'&&A.stops[0].left===2&&A.stops[0].back===1,'멈춤 = 끝 - 돌아옴 '+JSON.stringify(A.stops[0]));
+  const y=A.years.find(x=>x.y==='y1:pre'); ok(y&&y.left===2&&y.end===3,'1년 차 개막 전 '+JSON.stringify(A.years));
+  const f=A.errors.find(x=>x.m==='fresh fail'), o=A.errors.find(x=>x.m==='boom at x'); ok(f&&f.new&&o&&!o.new,'새 버전에서만 나온 오류 표시 '+JSON.stringify(A.errors));
+  ok(A.latest==='0.9-bbbbbbb'&&A.vers.length===2,'버전 목록 '+JSON.stringify(A.vers)); ok(s.adminVer.length===1&&s.adminVer[0].ver==='0.9-aaaaaaa','버전 거르기');
+  ok(A.summary.stops.length===2&&A.summary.errors.length===2,'요약'); ok(A.funnel[0].k==='title'&&A.funnel[1].rate===1,'퍼널 비율');
+  for(const w of ['가장 많이 멈춘 곳 3','가장 많은 오류 3','시작 퍼널','여기서 멈춘다','게임 연차별 이탈','오류 목록','새 오류','1년 차 개막 전','소식함'])ok(s.view.includes(w),'화면에 '+w);
+  const adm=__src1122('src/ui/cup/02_cup_admin.js'); ok(adm.includes("tb('play',pl,'플레이 분석')")&&adm.includes('playInsightView()'),'관리자 탭');
 });
 `;
 async function main(){
