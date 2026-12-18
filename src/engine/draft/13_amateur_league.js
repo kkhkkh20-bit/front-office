@@ -316,7 +316,7 @@ function amGame(S,g,d,R0){ const rnd0=seededRand('amg:'+S.y+':'+d+':'+g.h+':'+g.
   const ent=new Map(), lead=s=>s===H?sc.h-sc.a:sc.a-sc.h, pin=s=>{ const u=s.cur, prev=s._pc; if(prev===u)return; if(prev){ const e=ent.get(prev); if(e&&e.x==null)e.x=lead(s); } s._pc=u; if(u&&!ent.has(u))ent.set(u,{n:lead(s),x:null,o:amBoxP(M,u).outs,s}); }; pin(H); pin(A); const LG=LGP, LV=AMC[g.lvl]||AMC.hs;
   const half=(bat,fld,k,tb)=>{ let outs=0; const bs=[null,null,null]; let runs=0;
     if(tb){ const n=bat.lineup.length; bs[0]={u:bat.lineup[(bat.idx+n-1)%n],p:fld.cur,e:0}; bs[1]={u:bat.lineup[(bat.idx+n-2)%n],p:fld.cur,e:0}; } /* 승부치기: 무사 1·2루 */
-    const score=(rn,bx,rbi)=>{ runs++; amBoxB(M,rn.u).r++; const pb=amBoxP(M,rn.p); pb.r++; if(rn.e)pb.er++; if(rbi&&bx)bx.rbi++; fld.runAll++; const was=sc[k]<=sc[k==='h'?'a':'h']; sc[k]++; const lead=sc[k]>sc[k==='h'?'a':'h']; if(was&&lead){ rec.w[k]=bat.cur; rec.l[k==='h'?'a':'h']=fld.cur; } };
+    const score=(rn,bx,rbi,hr=false)=>{ if(!hr&&!WORLD_BUILD&&!WORLD_WINTER&&k==='h'&&inn>=9&&sc.h>sc.a)return; runs++; amBoxB(M,rn.u).r++; const pb=amBoxP(M,rn.p); pb.r++; if(rn.e)pb.er++; if(rbi&&bx)bx.rbi++; fld.runAll++; const was=sc[k]<=sc[k==='h'?'a':'h']; sc[k]++; const lead=sc[k]>sc[k==='h'?'a':'h']; if(was&&lead){ rec.w[k]=bat.cur; rec.l[k==='h'?'a':'h']=fld.cur; } };
     while(outs<3){ if(k==='h'&&inn>=9&&sc.h>sc.a)break; /* 끝내기 */
       if(fld.pc>=fld.lim||fld.runAll>=7&&fld.used.length<4){ amPitchIn(fld,false); pin(fld); }
       const p=fld.cur, pq=p.q, pb=amBoxP(M,p);
@@ -328,7 +328,7 @@ function amGame(S,g,d,R0){ const rnd0=seededRand('amg:'+S.y+':'+d+':'+g.h+':'+g.
       if(x<hbp){ o='hbp'; pitch(3); bx.hbp++; pb.hbp++; }
       else if(x<hbp+bb){ o='bb'; pitch(AM_PPA.bb); bx.bb++; pb.bb++; }
       else if(x<hbp+bb+kk){ pitch(AM_PPA.k); bx.ab++; bx.so++; pb.so++; pb.outs++; outs++; continue; }
-      else if(x<hbp+bb+kk+hr){ pitch(AM_PPA.ip); bx.ab++; bx.h++; bx.hr++; pb.h++; pb.hr++; for(let i=2;i>=0;i--)if(bs[i]){ score(bs[i],bx,1); bs[i]=null; } score({u:b,p,e:1},bx,1); continue; }
+      else if(x<hbp+bb+kk+hr){ pitch(AM_PPA.ip); bx.ab++; bx.h++; bx.hr++; pb.h++; pb.hr++; for(let i=2;i>=0;i--)if(bs[i]){ score(bs[i],bx,1,true); bs[i]=null; } score({u:b,p,e:1},bx,1,true); continue; }
       else { pitch(AM_PPA.ip); bx.ab++; const wall=x<hbp+bb+kk+hr+hx*AM_WALL; /* 나무 배트로 담장을 못 넘긴 큰 타구 일부는 2루타 */
         if(wall||rnd0()<bab){ bx.h++; pb.h++; const y2=wall?1:rnd0(); const t=wall?2:y2<q.d3?3:y2<q.d3+q.d2*pq.x2?2:1; if(t===3)bx.tr++; else if(t===2)bx.d++;
           const me={u:b,p,e:1};
