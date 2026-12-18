@@ -1535,3 +1535,6 @@ See also [staff opinions and manager conversations](#staff-talk-1214).
 
 ## 2026-12-18 · Draft eligibility and ownership
 - [Draft checks](qc-1213.md#draft-eligibility-and-ownership--dec-18-utc) cover GM changes before the showcase, invitees leaving the pool, conditional counts and a stale swap offer. Preserve completed attendance and recheck all pick owners before swapping.
+
+## 2026-12-18 · Scouting rechecks after a move
+- [Recheck tests](qc-1213.md#scouting-rechecks-after-a-move--dec-18-utc) cover club changes, departed candidates and AI priorities. G.rchk stores all clubs. rchkQ now returns the current club's eligible requests for display and capacity. Mutate G.rchk directly when cancelling.

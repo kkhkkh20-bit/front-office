@@ -76,6 +76,11 @@
 - [쇼케이스 초청 후 계약·명단 이탈 선수 측정 제외 및 전원 이탈 시 취소](https://github.com/kkhkkh20-bit/front-office/commit/2f0840426bfcb6d8d6277bfa2d1f4b473f90d042)
 - [조건부 자동 지명 인원에 계약 선수 포함 오류 수정](https://github.com/kkhkkh20-bit/front-office/commit/2f0840426bfcb6d8d6277bfa2d1f4b473f90d042)
 - [맞교환 수락 전 소유권이 바뀐 지명권 거래 차단](https://github.com/kkhkkh20-bit/front-office/commit/2f0840426bfcb6d8d6277bfa2d1f4b473f90d042)
+- [이직 후 드래프트 보드에 전 구단 재확인 건수 합산 방지](https://github.com/kkhkkh20-bit/front-office/commit/82a41d5697eb1f031a2ee46798dd2d80fcac68fc)
+- [드래프트 명단 밖 선수의 신규 재확인 의뢰 차단](https://github.com/kkhkkh20-bit/front-office/commit/82a41d5697eb1f031a2ee46798dd2d80fcac68fc)
+- [계약 선수가 점유한 재확인 의뢰 한도 즉시 복구](https://github.com/kkhkkh20-bit/front-office/commit/82a41d5697eb1f031a2ee46798dd2d80fcac68fc)
+- [후보 명단 이탈 뒤 재확인 답변·관찰 기록 적립 방지](https://github.com/kkhkkh20-bit/front-office/commit/82a41d5697eb1f031a2ee46798dd2d80fcac68fc)
+- [AI 집중 재확인에서 계약 선수를 건너뛰고 다음 후보 관찰](https://github.com/kkhkkh20-bit/front-office/commit/82a41d5697eb1f031a2ee46798dd2d80fcac68fc)
 
 ## 선수단·인사·계약
 
@@ -536,3 +541,4 @@
 - [이적·재영입 기용 지시와 동일 구단 재계약 보존 7건 검사](https://github.com/kkhkkh20-bit/front-office/commit/ac02f6190cfbd69c94292c0df41c9964c6cfca76)
 - [이적 시 감독 관찰·기용 건의·플레잉코치 종료와 재계약 보존 5건 검사](https://github.com/kkhkkh20-bit/front-office/commit/fc874bc54b882db96ae78caaec22a5d04d1f6f50)
 - [쇼케이스 참가비·측정 자격·자동 지명 인원·맞교환 소유권 5건 검사](https://github.com/kkhkkh20-bit/front-office/commit/2f0840426bfcb6d8d6277bfa2d1f4b473f90d042)
+- [스카우트 재확인 구단별 집계·의뢰 취소·후보 자격 6건 검사](https://github.com/kkhkkh20-bit/front-office/commit/82a41d5697eb1f031a2ee46798dd2d80fcac68fc)
