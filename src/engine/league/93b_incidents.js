@@ -100,7 +100,7 @@ function suspPlace(h,a,day){ const c=G.cal, mine=d=>(G.suspG||[]).some(x=>x.to==
 function suspDayLoad(t,d,day,SU){ const c=G.cal, has=(h,a)=>h===t||a===t; let n=(c.sched&&c.sched[d]||[]).filter(m=>has(m[0],m[1])).length;
   if(d===day+1)n+=(G.makeup||[]).filter(r=>r.y===G.year&&r.d===day&&has(r.h,r.a)).length;
   return n+(G.suspG||[]).filter(x=>x!==SU&&x.y===G.year&&x.to===d&&has(x.h,x.a)).length; }
-function suspRetry(SU,day){ const c=G.cal; let d=day+1; if(c)while(d<day+120&&(suspDayLoad(SU.h,d,day,SU)>1||suspDayLoad(SU.a,d,day,SU)>1))d++;
+function suspRetry(SU,day){ const c=G.cal; let d=day+1; if(c)while(d<day+120&&(rainBlocked(d)||suspDayLoad(SU.h,d,day,SU)>1||suspDayLoad(SU.a,d,day,SU)>1))d++;
   SU.to=d; if(!c)return; if(c.end0==null)c.end0=c.end; if(d>c.end)c.end=d; }
 function suspCharge(S,day){ for(const k of ['h','a'])for(const [id,x] of S[k].box){ const p=G.players[id]; if(!p||!p.isP||!S[k].pitchers.includes(id))continue; const add=(x.pc||0)-(x.pc0||0); if(add<=0)continue;
   const st=id===S[k].sp?.id&&!x.pc0; try{ pitchApp(p,day,add,st); p.fat=clamp((p.fat||0)+pitFatGain(p,add,st),0,100); }catch(e){} x.pc0=x.pc; } }
