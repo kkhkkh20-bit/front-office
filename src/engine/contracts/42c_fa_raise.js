@@ -199,7 +199,7 @@ function faRzInt(id){ const F=G.fa, p=G.players[id]; if(!F||F.closed||!p||p.team
   I[G.user]={d:G.day,u:1}; if(!SL.includes(id))SL.push(id); faRzLog(id,'우리 구단: 관심 등록'); const ag=agNeg(p), n=Object.keys(I).length-1;
   return `${ag.self?p.name:`${ag.name} 에이전트`}: 관심 감사합니다. 지금 요구는 ${p.ask.years}년 연 ${money(p.ask.annual)}입니다.${n?` 다른 구단 ${n}곳도 관심을 보이고 있습니다.`:''} 다른 구단이 제시하면 바로 알려 드리겠습니다.`; }
 /* opening price: a feeler a little under the ask (the agent answers through the normal negotiation) */
-function faRzOpenO(p){ return {annual:round5(Math.max(MIN_SAL,p.ask.annual*.92)),years:p.ask.years}; }
+function faRzOpenO(p){ return {annual:Math.max((WORLD_BUILD?MIN_SAL:Math.max(MIN_SAL,minSalOf(ctSeason()))),round5(Math.max((WORLD_BUILD?MIN_SAL:Math.max(MIN_SAL,minSalOf(ctSeason()))),p.ask.annual*.92))),years:p.ask.years}; }
 /* raise: beat the best rival offer (agMatchOffer), else +5% on our offer, else the ask itself */
 function faRzRaiseO(id){ const p=G.players[id], F=G.fa; if(!p)return null; const uo=F.offers[id]; const rv=faRzTop(p); const mine=uo&&!uo.rej?{tid:G.user,annual:uo.annual,years:uo.years,...(uo.terms?{terms:uo.terms}:{})}:null;
   if(rv&&(!mine||faScore(p,mine)<faScore(p,rv))){ const m=agMatchOffer(id); if(m)return {annual:m.annual,years:m.years}; }

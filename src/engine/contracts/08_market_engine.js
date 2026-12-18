@@ -33,7 +33,7 @@ function mktWinPrice(t,p,mood){ const st=t.mode==='contend'?(t.owner==='win'?1.4
 /* 지불 의사(연평균, 백만원): 추가 승수 × 1승의 값 × 남는 연봉 여유(faRoomPush) × 구단주가 찍은 선수 웃돈. 한 선수 연평균 상한(faTop)을 넘지 않는다 */
 function mktWTP(t,p,ai,mood){ /* ai: value the club by the AI rule even when it is the user's (team meeting quotes, review9 12-12) */ const w=mktWins(t,p)*mktWinPrice(t,p,mood)*injGlassF(p); /* 12-10: clubs pay less for a glass body (45b injGlass, same for every club) */ const k=(typeof faTgt==='function'&&faTgt(t,p)?faOverpay(t):1)*(t.id===ME()&&!ai?1:faRoomPush(t,p,ai)*domFaMul(t,p,ai)); /* 독주 견제: 독주 구단의 FA·그 구단이 노리는 FA에는 경쟁 구단이 더 쓴다(86b_dynasty) */ const top=faTop(); /* 급에 따른 천장: 특급(종합 62+)만 리그 최고액까지, 주전급(58)은 75%, 평범한 주전(54)은 절반. 빈자리가 급해도 어중간한 선수에게 특급 값을 주지 않는다 */ /* 구단 상한(faTop, 리그 상한의 20%)은 딱 자르지 않는다(PR #261 검사 [커뮤니티 11-08]: 종합 62의 2위 지불 의사까지 같은 값에 붙어 중간층과 특급의 차이가 줄었다).
      상한을 넘는 몫은 절반만 쳐서 더 좋은 선수가 계속 더 비싸게 하고, 마지막 안전선은 한 선수 연평균 상한(salCeil, 리그 상한의 25%) 하나다 */
-  const v=w*k; return round5(Math.max(MIN_SAL,v<=top?v:Math.min(salCeil(),top+(v-top)*.5))); }
+  const v=w*k; return Math.max((WORLD_BUILD?MIN_SAL:Math.max(MIN_SAL,minSalOf(ctSeason()))),round5(Math.max((WORLD_BUILD?MIN_SAL:Math.max(MIN_SAL,minSalOf(ctSeason()))),v<=top?v:Math.min(salCeil(),top+(v-top)*.5)))); }
 /* 시장가: 실제로 입찰할 수 있는 AI 구단들의 지불 의사 가운데 두 번째로 높은 값(경쟁이 가격을 만든다). 원하는 구단이 하나뿐이면 그 구단 값의 70%.
    입찰 구단은 faInterest와 같은 문턱으로 고른다(긴축·리빌딩 계획, 외부 FA 한도, 정원, 현금). 구단 값은 실제 입찰(faWorth)처럼 계획 배율을 곱하고,
    외부 구단은 원소속 구단에 줄 보상금을 계약 기간에 나눠 뺀다(검수 11-14: 입찰하지 않을 구단까지 세어 요구액이 실제 계약보다 높았다) */
@@ -67,7 +67,7 @@ function mktClear(L,m){ m=Math.max(1,m|0);
      원하는 구단이 공급보다 적으면 가장 낮은 지불 의사가 값이다(예전의 '그 값의 70%' 추가 할인은 없앴다: 값이 낮으면 구단이 더 붙어 올라가는 것은 입찰 경쟁(09_stoveleague faBidUp)이 한다).
      바닥은 두지 않는다: 리그에 쓸 구단이 없는 선수는 싸다. 원하는 구단이 하나뿐이면 그 구단 값의 70%, 없으면 최저 연봉 */
   /* 구단이 둘 이상이면 1위 값의 70% 바닥도 두지 않는다(PR #261 검사 [커뮤니티 11-08]: 소속 구단 지불 의사 29억의 70%가 종합 55의 값이 되어 2위 15.75억보다 높았고, 특급과의 차이가 줄었다). 이기는 구단은 2위 구단 값을 낸다 */
-  const n=L.length, v=n>m?L[m]:n>=2?L[n-1]:n?L[0]*.7:MIN_SAL; return round5(Math.max(MIN_SAL,v)); }
+  const n=L.length, v=n>m?L[m]:n>=2?L[n-1]:n?L[0]*.7:(WORLD_BUILD?MIN_SAL:Math.max(MIN_SAL,minSalOf(ctSeason()))); return Math.max((WORLD_BUILD?MIN_SAL:Math.max(MIN_SAL,minSalOf(ctSeason()))),round5(Math.max((WORLD_BUILD?MIN_SAL:Math.max(MIN_SAL,minSalOf(ctSeason()))),v))); }
 /* 공급: 이번 겨울 시장에 남은 비슷한 FA 수(같은 역할 SP·RP·C·IF·OF, 시장 능력 ±2 안, 본인 포함, 최대 3). 계약하면 빠져 남은 선수 값이 다시 정해진다(캐시 열쇠에 남은 FA 수가 들어 있다) */
 let _mkS={k:null,m:{}};
 function mktSupply(p){ const F=G.fa; if(!F||!F.pool)return 1; const k=mktKey(); if(_mkS.k!==k||_mkS.g!==G){ const L=F.pool.map(i=>G.players[i]).filter(q=>q&&q.team==null&&!q.foreign).map(q=>[q.id,dGrp(q),mktBase(q)]); _mkS={k,g:G,m:{},L}; }
