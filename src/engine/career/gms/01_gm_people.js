@@ -3,7 +3,7 @@ const GMT={hard:{l:'강경 협상가',d:'쉽게 양보하지 않고 조건을 �
   loyal:{l:'의리파',d:'친한 단장에게는 조건을 너그럽게 봐줍니다.'},gambler:{l:'승부사',d:'스타라면 비싸도 데려가려 합니다.'},miser:{l:'짠돌이',d:'연봉 부담을 가장 싫어합니다.'}};
 const GMCAR=['스카우트 출신','전력분석원 출신','구단 프런트 공채','선수 출신','모기업 기획실 출신','에이전트 출신'];
 const GMTALK=['요즘 어떻게 지내십니까. 시즌 길게 보고 갑시다.','좋은 선수 있으면 저희 먼저 생각해 주십시오.','다음에 식사 한번 하시죠.','우리 감독이 요즘 불펜 걱정이 많습니다.','시장 분위기가 조용하네요. 큰 거래 하나 나올 때가 됐는데.','작년 트레이드 얘기는 이제 그만합시다. 하하.'];
-function gmAppoint(tid,g){ if(!g)return g; g.tid=tid; g.since=G.year; g.sinceD=G.day; g.recordY=G.year+((G.ps?.done&&G.ps.finDay!=null&&dobj(G.ps.finDay).y>=G.year&&(G.sea?.y??G.year)===G.year||G.last?.y===G.year||(G.history||[]).some(h=>h.y===G.year))?1:0); return g; }
+function gmAppoint(tid,g){ if(!g)return g; g.tid=tid; g.since=G.year; g.sinceD=G.day; g.recordY=G.year+((G.ps?.done&&G.ps.finDay!=null&&dobj(G.ps.finDay).y>=G.year&&(G.sea?.y??G.year)===G.year||G.last?.y===G.year||(G.history||[]).some(h=>h.y===G.year))?1:0); if(g.recordY===G.year&&gmInSeason()){ const k=gmPayLeft(G.day,dnum(G.year,1,1)-1); if(k<12)g.pk={y:G.year,k}; } /* owner 12-18: in season, pay the months left (AI paydays run January to settlement) */ return g; }
 function mkGM(tid){ return gmAppoint(tid,{id:'m'+Math.floor(R()*1e9),name:genName(),age:ri(38,60),trait:pick(Object.keys(GMT)),car:pick(GMCAR),since:G.year,tid,f:R()<.12}); }
 /* 다른 구단 단장 계약: 연봉·계약 기간. 능력·재임·구단 규모로 정하고 예전 저장은 단장 id로 같은 값을 만든다(난수 흐름을 건드리지 않는다).
    재계약은 시즌 뒤 단장 교체 판정(gmTurnover)에서 성적에 따라 인상한다. 결산에서는 구단 운영비 안의 '단장 연봉'으로 따로 적는다 */
