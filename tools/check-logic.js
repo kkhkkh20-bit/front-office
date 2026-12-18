@@ -46526,6 +46526,54 @@ T('[12-18 복귀 검수] 날짜가 없는 이전 복귀 대기도 기한이 만�
     ok(!G.sd2bq&&p.team===B&&row.ob==='stay','기한이 매일 밀림');
   }finally{undo();}
 });
+T('[12-18 고교 영입 QC] 12월 31일에 결정하지 못한 영입 명단은 1월 1일 입학 때 전년도 기준으로 결정해 고른 학교로 입학한다(주 난수 그대로)',()=>{ fresh(); schList(); resignGM(); const n=hsDirOpenings()[0], S=schList()[n]; ok(hsDirTake(n)==='','준비 실패: 부임'); const J=G.hsDir, Y=G.year;
+  G.day=dnum(Y,9,2); const M=hsdMs(); ok(M&&M.L.length>=4,'준비 실패: 중3 명단'); const e=M.L.find(x=>x.nat!==n)||M.L[0];
+  for(let i=0;i<3;i++){ G.day=dnum(Y,9+i,2); ok(hsdMsVisit(e.id)==='','방문 '+(i+1)); } ok(hsdMsOffer(e.id)===''&&e.off===1,'회비 감면');
+  const U=amPipe().L; G.year=Y+1; G.day=dnum(Y+1,1,1); const c0=__rngCalls(), r0=__rngState();
+  hsdEnroll(Y+1); ok(__rngCalls()===c0&&__rngState()===r0,'주 난수 그대로');
+  ok(M.dec===1&&M.L.every(x=>[x.nat,x.rv,n].includes(x.dec)),'전년도 미결 명단도 결정: '+M.L.map(x=>x.dec).join(','));
+  ok(U[e.id]&&U[e.id].s===e.dec,'세 번 방문·감면한 학생도 평가받아 고른 학교로: '+(U[e.id]&&U[e.id].s)+' / '+e.dec);
+  ok(G.mail.some(m=>m.subj.includes((Y+1)+' 신입생 영입 결과')),'영입 결과 메일'); ok(hsdEnroll(Y+1).length===0,'한 번만'); });
+T('[12-18 고교 영입 QC] 개인 테스트는 같은 스카우트의 확정 면담 날을 피하고, 맡을 스카우트가 없으면 이유를 보여 주며 면담은 그대로 진행된다',()=>{
+  fresh(); const {s,n,r,tid,sc}=refTalk1215(); const d=hsrSlot(s,r); ok(d&&!hsrMeet(s,r.key,'work',d)&&r.state==='book'&&r.at===d,'준비 실패: 면담 확정');
+  const p=draftBoardPool()[0]; ok(p,'준비 실패: 드래프트 후보'); if(!(G.draftClass||[]).includes(p.id))(G.draftClass=G.draftClass||[]).push(p.id); p.prospect=p.prospect||1;
+  G.day=d-1; G.combine={y:G.year,day:G.day,rows:{},tests:{}}; const funds=opsFunds;
+  try{ opsFunds=()=>1000; ok(combineWindow(),'준비 실패: 신청 기간');
+    const why=combineBook(tid,p); ok(why.includes('면담')&&!combineTests(tid)[p.id],'면담 날에 같은 스카우트로 개인 테스트 예약 안 됨: '+why);
+    const sc2={id:920216,name:'보조담당',region:sc.region,role:'am',skill:2}; G.lgStaff[tid].sc.push(sc2);
+    ok(combineBook(tid,p)===''&&hsrSame(combineTests(tid)[p.id].sid,sc2.id),'다른 스카우트가 개인 테스트를 맡음');
+    ok(amScoutBusy(tid,sc.id,d,null)==='ref'&&amScoutBusy(tid,sc2.id,d,null)==='test'&&hsrBusy(r,d)===false,'양방향 같은 검사');
+    G.day=d; hsrDay(dobj(d)); ok(r.state==='met','면담은 취소되지 않음: '+r.state);
+  }finally{ opsFunds=funds; } });
+T('[12-18 고교 영입 QC] 다른 학교 정원이 모두 차면 고르지 않은 학생은 우리 학교에 남지 않고 미배정(다른 학교 정원 대기)이 되며, 자리가 나면 그 학교로, 3월까지 없으면 입부를 포기한다. AI 학교도 같은 규칙',()=>{ const {n,J,S}=H1206h3(); const Y=G.year+1;
+  G.year=Y; G.day=dnum(Y,1,1); const ai=areaDef(S.area).hs.find(x=>x!==n&&G.schools[x]); ok(ai,'준비 실패: 같은 권역 AI 학교');
+  for(const s of hsqHs())for(const e of hsiNamed(s,Y))delete amPipe().L[e.id];
+  for(const s of hsqHs())if(s!==n&&s!==ai)H1206h3e(s,Y,HSI_Q,'full');
+  const aiL=H1206h3e(ai,Y,HSI_Q+1,'ai'), mine=H1206h3e(n,Y,HSI_Q+1,'me'); const c0=__rngCalls();
+  const Q=hsiIntake(Y); ok(Q&&Q.ch===1,'준비 실패: 선택 대기');
+  ok(hsiNamed(ai,Y).length===HSI_Q,'AI 학교도 12명: '+hsiNamed(ai,Y).length); const aw=hsiWaitL(ai,Y); ok(aw.length===1&&aw[0].s==null,'AI 학교 초과 학생도 미배정');
+  for(const e of mine.slice(0,HSI_Q))ok(hsiPick(e.id)==='','고르기');
+  ok(hsiConfirm()==='','확정'); ok(hsiNamed(n,Y).length===HSI_Q&&Q.keep.length===HSI_Q,'확정 인원은 티오 12명: '+hsiNamed(n,Y).length);
+  const w=mine[HSI_Q]; ok(w.s==null&&w.qw===Y&&w.qr===n&&hsiWaitL(n,Y).length===1,'고르지 않은 학생은 미배정(대기)');
+  ok(G.mail.some(m=>m.subj.includes('입부 미배정')),'미배정 안내'); ok(!hsqMembers(n).some(x=>String(x.id)===String(w.id)),'우리 부원 아님');
+  const X=hsqHs().find(s=>s!==n&&s!==ai); const gone=hsiNamed(X,Y)[0]; delete amPipe().L[gone.id]; _hsqMem=null;
+  hsiWaitDaily(dobj(dnum(Y,1,2))); const placed=[w,aw[0]].filter(e=>e.s===X); ok(placed.length===1&&placed[0].qw==null,'자리가 난 학교로 입부: '+[w.s,aw[0].s].join(','));
+  const left=[w,aw[0]].find(e=>e.s==null); ok(left&&Q.qw.length===1,'남은 대기 1명');
+  hsiWaitDaily(dobj(dnum(Y,3,1))); ok(!amPipe().L[left.id]&&!Q.qw.length,'3월까지 자리가 없으면 입부 포기');
+  ok(__rngCalls()===c0,'주 난수 그대로'); });
+T('[12-18 고교 영입 QC] 확정한 면담 날에 학교 일정이 새로 잡히면 당일 다시 확인해 면담을 미루고 알린다',()=>{
+  fresh(); const {s,n,r}=refTalk1215(), l=hsDir().desk; const d=hsrSlot(s,r); ok(d&&!hsrMeet(s,r.key,'work',d)&&r.state==='book','준비 실패: 면담 확정');
+  const H=hsqStore(); H.s=H.s||{}; const st=H.s[n]||(H.s[n]={pg:[]}); (st.pg=st.pg||[]).push({d,n:'시험상대고',k:'hs',res:1});
+  ok(hsoSchedule([n]).occupied.has(d),'준비 실패: 당일 학교 일정');
+  const c0=__rngCalls(); G.day=d; hsrDay(dobj(d));
+  ok(r.state==='book'&&r.at>d,'겹친 날에는 면담하지 않고 미룸: '+r.state+' '+r.at); ok(l.some(x=>x.k==='ref'&&x.title.includes('면담 연기')),'연기 알림');
+  ok(!l.some(x=>x.title.includes('면담 완료')),'면담 완료 아님'); const d2=r.at; G.day=d2; hsrDay(dobj(d2)); ok(r.state==='met','미룬 날 진행');
+  ok(__rngCalls()===c0,'주 난수 그대로'); });
+T('[12-18 고교 영입 QC] 원래 우리 학교를 희망한 학생도 학부모 불만이 오르면 입학 확률이 내려간다(희망 학교 가산은 유지)',()=>{ fresh(); schList(); resignGM(); const n=hsDirOpenings()[0]; ok(hsDirTake(n)==='','준비 실패: 부임'); const J=G.hsDir, Y=G.year;
+  G.day=dnum(Y,9,2); const M=hsdMs(); ok(M&&M.L.length,'준비 실패: 중3 명단'); const e=M.L[0]; e.nat=n; e.v=0; e.off=0;
+  J.dis=30; const a=hsdMsOdds(e)[n]; J.dis=75; const b=hsdMsOdds(e)[n]; J.dis=30;
+  ok(a>0&&b<a,'불만 30→75면 확률 하락: '+a+' → '+b);
+  const base=hsdAppeal(n,e,{Y,nat:true,neutralPrestige:true,vis:0,off:false,dis:30}).tot, plain=hsdAppeal(n,e,{Y,neutralPrestige:true,vis:0,off:false,dis:30}).tot; ok(base>plain,'희망 학교 가산 유지'); });
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
