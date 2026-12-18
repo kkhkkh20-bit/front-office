@@ -45,12 +45,14 @@ function combineBook(tid,p){
   if(tests[p.id])return '이미 개인 테스트를 신청했습니다.';
   if(Object.keys(tests).length>=combineLimit(tid))return '이번 시즌 개인 테스트 한도를 다 썼습니다.';
   const due=G.day+1;
-  const sc=clubAmScouts(tid).filter(s=>!combineBusy(tid,s.id,due))
+  // QC 12-18 #2: the same day check as referral interviews (13x amScoutBusy): a scout with a confirmed interview tomorrow is skipped.
+  const all=clubAmScouts(tid), why=all.map(s=>amScoutBusy(tid,s.id,due));
+  const sc=all.filter((s,i)=>!why[i])
     .sort((a,b)=>Number(b.region===p.region)-Number(a.region===p.region)||(b.skill||0)-(a.skill||0))[0];
-  if(!sc)return '내일 개인 테스트를 맡을 아마추어 스카우트가 없습니다.';
+  if(!sc)return why.includes('ref')?'내일은 아마추어 스카우트가 모두 고교 추천 선수 면담이나 다른 개인 테스트 일정이 있어 맡을 사람이 없습니다.':'내일 개인 테스트를 맡을 아마추어 스카우트가 없습니다.';
   const pending=Object.values(tests).filter(t=>!t.result).length;
   if(opsFunds(tid)<COMBINE_COST*(pending+1))return '개인 테스트를 진행할 운영비가 부족합니다.';
-  (combineOf().tests[tid]||=tests)[p.id]={sid:sc.id,due};
+  (combineOf().tests[tid]||=tests)[p.id]={sid:sc.id,due,nm:sc.name};
   return '';
 }
 
@@ -72,8 +74,11 @@ function combineFinish(day){
     for(const [pid,t] of Object.entries(tests)){
       if(t.result||t.due>day)continue;
       const p=G.players[pid], sc=clubAmScouts(tid).find(s=>s.id===t.sid);
-      if(!combineEligible(p)||!team(tid)||!sc||day>=G.cal.draft||opsFunds(tid)<COMBINE_COST){
+      const why=!team(tid)?null:!combineEligible(p)?'선수가 드래프트 대상에서 빠졌습니다':!sc?`담당 ${t.nm?t.nm+' ':''}스카우트가 팀을 떠났습니다`:
+        day>=G.cal.draft?'드래프트가 시작됐습니다':opsFunds(tid)<COMBINE_COST?'운영비가 부족합니다':'';
+      if(why!==''){
         delete tests[pid];
+        if(why&&tid===G.user&&!G.unemp)combineCancelMail(p,why,day); /* QC 12-18 #4: the user hears why the booking was dropped */
         continue;
       }
       ledger(tid,'etc',COMBINE_COST,{ho:'드래프트 개인 테스트'});
@@ -82,6 +87,14 @@ function combineFinish(day){
       _dcc=null;
     }
   }
+}
+
+/* QC 12-18 #4: no fee was charged; rebooking stays open until the last booking day (window needs G.day+1<draft) */
+function combineCancelMail(p,why,day){
+  const last=G.cal.draft-2, nm=p?.name||'선수', open=!G.draft&&day<=last;
+  mail('스카우트팀',`개인 테스트 취소: ${nm}`,`${dmd(day)} ${nm} 개인 테스트가 취소됐습니다. ${why}.\n비용은 나가지 않았습니다.`+
+    (open?` 신청 기간 안이라 다시 예약할 수 있습니다(마감 ${dmd(last)}). 개인 테스트 한도도 돌려받았습니다.`:' 신청 기간이 끝나 다시 예약할 수 없습니다.'),
+    {kind:'업무',acts:open?[{l:'컴바인 보기',a:'dview',v:'combine'}]:[]});
 }
 
 function combineAi(day){
