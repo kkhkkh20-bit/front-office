@@ -468,14 +468,21 @@ function recFm(rows,y){ const me=G.user, C=leaderCats(rows,y), by=l=>C.find(c=>c
 function flRecent(n){ const F=G.fl; if(!F)return ''; const L=F.games.filter(x=>x.h===G.user||x.a===G.user).slice(-n).reverse(); if(!L.length)return '';
   return csec(`우리 2군 최근 경기 ${L.length}경기`,`<div class="fl-g">${L.map(x=>flGameRow(x)).join('')}</div>`); }
 /* tid = the club the row is read for (futures QC2 12-18 #1: a past season's club after a job move); default the current club. Call as flGameRow(x) or flGameRow(x,tid), never as a map callback. */
-function flGameRow(x,tid=G.user){ const me=x.h===tid?'h':'a', ms=me==='h'?x.hs:x.as, os=me==='h'?x.as:x.hs, opp=me==='h'?x.a:x.h; const r=ms>os?'승':ms<os?'패':'무';
-  const nm=id=>esc((typeof flGameNm==='function'?flGameNm(id,G.fl):(G.players[id]||{}).name)||'육성 선수'); /* a fill-in 육성 선수 is removed after the game (92 flTemp); names kept at settlement first (92b flGameNm) */ const dec=[x.w!=null?`승 ${nm(x.w)}`:'',x.l!=null?`패 ${nm(x.l)}`:'',x.sv!=null?`세 ${nm(x.sv)}`:''].filter(Boolean).join(' · '); const hr=(x.hr||[]).map(([id,n])=>`${nm(id)}${n>1?' '+n:''}`).join(', ');
-  return `<details class="fl-r"><summary><span class="pill ${r==='승'?'good':r==='패'?'bad':''}">${r}</span> <b>${dmd(x.d)}</b> ${me==='h'?'홈':'원정'} vs ${esc(flName(opp))} <b>${ms}:${os}</b>${x.inn>9?` <span class="small muted">(${x.inn}회)</span>`:''} <span class="small muted">${dec}${hr?` · 홈런 ${hr}`:''}</span></summary>${x.box?flBox(x):'<p class="small muted">박스스코어는 최근 경기만 보관합니다.</p>'}</details>`; }
-function flBox(x){ const side=k=>{ const B=x.box[k]; const nm=(id,n)=>G.players[id]&&!G.players[id].flTemp?`<button class="lnk" data-a="player" data-v="${id}">${esc(G.players[id].name)}</button>`:esc(n||'육성 선수');
-    return `<div class="fl-bx"><h4>${esc(flName(x[k]))} ${k==='h'?x.hs:x.as}점</h4><table class="tbl small"><thead><tr><th>타자</th><th>위치</th><th>타수</th><th>득점</th><th>안타</th><th>타점</th><th>홈런</th><th>볼넷</th><th>삼진</th></tr></thead><tbody>${B.bat.map(r=>`<tr><td>${nm(r[0],r[9])}</td><td>${esc(POSS[r[1]]||r[1]||'-')}</td><td>${r[2]}</td><td>${r[3]}</td><td>${r[4]}</td><td>${r[5]}</td><td>${r[6]}</td><td>${r[7]}</td><td>${r[8]}</td></tr>`).join('')}</tbody></table>
+function flGameRow(x,tid=G.user,F=G.fl){ const me=x.h===tid?'h':'a', ms=me==='h'?x.hs:x.as, os=me==='h'?x.as:x.hs, opp=me==='h'?x.a:x.h; const r=ms>os?'승':ms<os?'패':'무';
+  const nm=id=>esc((typeof flGameNm==='function'?flGameNm(id,F):(G.players[id]||{}).name)||'육성 선수'); /* a fill-in 육성 선수 is removed after the game (92 flTemp); names kept at settlement first (92b flGameNm) */ const dec=[x.w!=null?`승 ${nm(x.w)}`:'',x.l!=null?`패 ${nm(x.l)}`:'',x.sv!=null?`세 ${nm(x.sv)}`:''].filter(Boolean).join(' · '); const hr=(x.hr||[]).map(([id,n])=>`${nm(id)}${n>1?' '+n:''}`).join(', ');
+  return `<details class="fl-r"><summary><span class="pill ${r==='승'?'good':r==='패'?'bad':''}">${r}</span> <b>${dmd(x.d)}</b> ${me==='h'?'홈':'원정'} vs ${esc(opp===FL_SM?'상무':tshort(opp,F?.y??G.year))} <b>${ms}:${os}</b>${x.inn>9?` <span class="small muted">(${x.inn}회)</span>`:''} <span class="small muted">${dec}${hr?` · 홈런 ${hr}`:''}</span></summary>${x.box?flBox(x,F):'<p class="small muted">박스스코어는 최근 경기만 보관합니다.</p>'}</details>`; }
+function flBox(x,F=G.fl){
+  const club=t=>t===FL_SM?'상무':tshort(t,F?.y??G.year);
+  const nm=(id,n)=>{
+    const p=G.players[id], live=p&&!p.flTemp?p:null, archive=G.arch?.[id];
+    const name=live?.name||n||archive?.name||(typeof flGameNm==='function'?flGameNm(id,F):'')||'육성 선수';
+    return live||archive?`<button class="lnk" data-a="player" data-v="${id}">${esc(name)}</button>`:esc(name);
+  };
+  const side=k=>{ const B=x.box[k];
+    return `<div class="fl-bx"><h4>${esc(club(x[k]))} ${k==='h'?x.hs:x.as}점</h4><table class="tbl small"><thead><tr><th>타자</th><th>위치</th><th>타수</th><th>득점</th><th>안타</th><th>타점</th><th>홈런</th><th>볼넷</th><th>삼진</th></tr></thead><tbody>${B.bat.map(r=>`<tr><td>${nm(r[0],r[9])}</td><td>${esc(POSS[r[1]]||r[1]||'-')}</td><td>${r[2]}</td><td>${r[3]}</td><td>${r[4]}</td><td>${r[5]}</td><td>${r[6]}</td><td>${r[7]}</td><td>${r[8]}</td></tr>`).join('')}</tbody></table>
     <table class="tbl small"><thead><tr><th>투수</th><th>이닝</th><th>피안타</th><th>실점</th><th>자책</th><th>볼넷</th><th>삼진</th><th>투구 수</th></tr></thead><tbody>${B.pit.map(r=>`<tr><td>${nm(r[0],r[8])}</td><td>${ipStr(r[1])}</td><td>${r[2]}</td><td>${r[3]}</td><td>${r[4]}</td><td>${r[5]}</td><td>${r[6]}</td><td>${r[7]}</td></tr>`).join('')}</tbody></table></div>`; };
   const ln=k=>(x.box[k].line||[]).map(v=>v==null?'-':v).join(' '); 
-  return `<div class="fl-box"><p class="small mono">${esc(flName(x.a))} ${ln('a')}<br>${esc(flName(x.h))} ${ln('h')}</p>${side('a')}${side('h')}</div>`; }
+  return `<div class="fl-box"><p class="small mono">${esc(club(x.a))} ${ln('a')}<br>${esc(club(x.h))} ${ln('h')}</p>${side('a')}${side('h')}</div>`; }
 
 /* 주간 파워랭킹(OOTP Power Rankings 참고) */
 function pwrView(){ const P=G.pwr; if(!P||P.y!==G.year){ let R0=[]; try{ R0=projNow().map(x=>({t:x.tid,r:x.r})); }catch(e){} /* 홈·구단주 목표 예상 순위와 같은 줄(전력 + 그 시즌 고정 잡음, 검수 11-14: 이 화면만 잡음 없이 줄 세워 순위가 달랐다) */ if(!R0.length)return csec('파워랭킹','<p class="small muted">정규시즌 매주 월요일에 발표합니다.</p>'); /* 지금 전력으로 다시 줄 세운다(저장된 개막 예상은 그때 기준이라 지수와 어긋날 수 있다) */
