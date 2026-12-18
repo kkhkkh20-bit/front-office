@@ -1,7 +1,7 @@
 # League parity plan (owner 12-18)
 
 Owner: "a high-school club, a Japanese club or an American club should run in the same style as ours, only the rules differ. Why is the interface different?"
-Target: the domestic first-team GM desk is the reference. Every managed club (domestic, school, MLB, Triple-A, Japan, Taiwan) uses the same menus, screens and department structure. League differences live in data (`leagueRules(lg)`). AI clubs use the same structure (parity).
+Target: the domestic first-team GM desk is the reference. Every managed pro club (domestic, MLB, Triple-A, Japan, Taiwan) uses the same menus, screens and department structure. League differences live in data (`leagueRules(lg)`). AI clubs use the same structure (parity).
 
 ## 1. What the domestic user club has
 
@@ -65,15 +65,21 @@ Biggest gaps: (1) no medical staff or injury episodes abroad, (2) overseas coach
 
 ## 5. Stages
 
+Scope change (owner 12-19 night): the school director mode keeps its own logic and is out of this unification (`clubDepts('hs',…)` stays as a read-only view). Japan, the US leagues and other overseas pro leagues use the domestic screens, departments and staff structure; only `leagueRules(lg)` differs. The US organization gets real minor-league linkage (Triple-A and a new Double-A), shown like the domestic first team / futures / third squad.
+
+MLB↔Triple-A movement already exists (12-19 check): `35t ovgmCall`/`ovgmCallOptions` (same-role swaps, minimum stay 15 days pitchers / 10 days hitters via `e.ogMoved`, five option moves a season), `35l` 40-man (`R40`: 40 max, 26 active, 3 option years, DFA after 7 days, waivers, outright, release, winter rule-5-style protection up to 39), AI clubs use the same functions. Double-A exists only as the "origin level" string of foreign candidates (`12_foreign`).
+
 | Stage | Work | Done when |
 |---|---|---|
-| 1 (this branch) | `leagueRules(lg)`, `clubDepts(lg,id)`, derived overseas/school departments in domestic shapes (nothing stored), shared `clubStaffRow` + `clubDeptView` component | Tests `12-18 리그 공통` pass and fail on main; same-output equals main at every stage; domestic staff HTML hash equals main |
-| 2 | Club page staff tab for overseas and school clubs uses `clubDeptView`; overseas GM desk staff panel (`16k ovgmStaffPanel`) replaced by the domestic staff screen reading `clubDepts`; coach effects abroad read `cAb` keys (`ovgmDevelop`, `ovgmFactors`) instead of `skill/grow` | Overseas user sees the domestic 스태프 screen; parity tests for effect formulas; 1366/390 screenshots |
-| 3 | Overseas medical: injury episodes in the plate engine from the shared injury model (hash streams), medical seats act through `medAb`-style lookups keyed by club ref | Injuries abroad use the same tables; same-output explained; size measured |
-| 4 | Club ref keys in shared stores (`'NPB:3'` style) for hires/fires/extensions of every department abroad (store on change only); domestic hire/market functions take a club ref | Overseas GM can hire coach/medical/front/scout/analyst with the domestic flows |
-| 5 | Rule readers move to `leagueRules`: roster/foreign/draft/FA/posting checks for all leagues read it; constants removed | No rule constant read outside `leagueRules`; rule tests per league |
-| 6 | School director runs on the same menus (staff, medical none, finances = school account), with `school` rules (grades, graduation, tournaments) | School office screens replaced by shared screens |
-| 7 | Meetings, player talks, media/fans for overseas clubs through the same modules | Same menus for all leagues; overseas start can be shown again |
+| 1 (deployed) | `leagueRules(lg)`, `clubDepts(lg,id)`, derived overseas departments in domestic shapes (nothing stored), shared `clubStaffRow` + `clubDeptView` | Tests `12-18 리그 공통` pass and fail on main; same-output equals main at every stage; domestic staff HTML hash equals main |
+| 2a | Overseas club page gets the domestic 운영진·스태프 tab (`clubDeptView`); `leagueRules` adds DH, extra innings, re-registration wait, options, minors, legend protection; the desk's rules box shows a league-vs-domestic table (`leagueRulesRows`) | Tests; 1366/390 screenshots; same-output equals main |
+| 2b | Overseas GM desk: 단장실 tabs become the domestic menu entries (스태프, 선수단, 경기 운영, 영입·계약, 트레이드, 스카우트, 재정) rendered by the domestic screens with a club ref; `ovgm*` panels become adapters or go away | Overseas GM uses the same menu; no `ovgm*` desk panel left except league-only tools (40-man, posting) |
+| 3 | Staff hiring abroad through the domestic flows for every department (coach, medical, scouts, analysts, front office); stored per club only on change; coach effects abroad read `cAb` keys (`ovgmDevelop`, `ovgmFactors`); AI overseas clubs hire by the same rules | Hire/fire/extend parity tests user vs AI; size per season measured |
+| 4 | US minors: Double-A league (fictional names, same naming scheme as Triple-A, one affiliate per MLB index), MLB / AAA / AA shown as first team / futures / third squad on the domestic entry and futures screens; minor games through the futures sim path; minor lines kept for call-up decisions and MLE; AI call-ups for injury, slump and September 28 | Season counts of MLB↔AAA moves, 0 clubs over 40, out-of-options players waived; rough comparison with public transaction counts (source cited); new-game world unchanged (AA built after the world, `withRng`) |
+| 5 | Finance and budget abroad on the domestic 재정 screen (payroll, tax, staff budget, owner goal) | Same screen; numbers equal the existing `ovgmFinance` |
+| 6 | Injuries and medical abroad: shared injury model in the plate engine (hash streams), medical seats act | Same injury tables; same-output explained |
+| 7 | Rule readers move to `leagueRules` (roster/foreign/draft/FA/posting checks); constants removed. Rule-5 draft (deferred from 4) | No rule constant read outside `leagueRules` |
+| 8 | Meetings, player talks, media/fans abroad through the same modules; decide whether the overseas start can be switched on again (`ABROAD_START_ON` stays false until the owner decides) | Report |
 
 ## Checks of stage 1
 
