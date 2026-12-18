@@ -254,13 +254,13 @@ const TRUST_WARN=[35,20,10];
 function ownerTrustWatch(){ if(G.unemp||G.gameOver||(G.fd&&!G.fd.done))return; const t=team(G.user); if(!t||t.trust==null)return; const tr=t.trust, fire=ownerFireFloor(t);
   const ownerId=opOwnerId(G.user), W=G.trW&&G.trW.tid===G.user&&G.trW.ownerId===ownerId?G.trW:(G.trW={tid:G.user,ownerId,lv:0}); const cur=TRUST_WARN.filter(v=>tr<=v).length;
   { const o=dobj(G.day); if(period()==='season'&&o.d===1&&o.m>=7&&W.fy!==G.year&&!(expYr(G.user)&&!expFinDisaster(G.user))){ /* 창단 유예 중에는 성적으로 경질되지 않는다 */ let L=null; try{ L=ownerTrustOutlook(); }catch(e){} if(L&&L.end<fire){ W.fy=G.year; /* 결산 때 한꺼번에 깎여 경고 없이 경질되지 않게: 지금 흐름이면 결산 뒤 신뢰가 경질선 아래라는 예고 */
-    mail('구단주실',`[경고] 이대로면 시즌 결산 때 경질됩니다`,`지금 구단주 신뢰는 ${ownerTrustText(tr)}입니다. 현재 성적·순위·수지·여론이 시즌 끝까지 이어지면 결산 때 신뢰가 약 ${L.d>=0?'+':''}${L.d} 바뀌어 ${ownerTrustText(L.end)} 안팎이 됩니다. 결산 때 ${fire} 미만이면 경질됩니다.\n\n크게 움직이는 항목: ${L.why}\n남은 경기 성적, 구단주 목표(순위·재정·여론) 달성 여부가 결과를 바꿉니다.`,{imp:true,kind:'구단주',cat:'must',acts:[{l:'구단주 보기',a:'go',v:'club:owner'},{l:'재정 보기',a:'go',v:'club:fin'}]}); } } }
+    mail('구단주실',`[경고] 이대로면 시즌 결산 때 경질됩니다`,`지금 구단주 신뢰는 ${ownerTrustText(tr)}입니다. 현재 성적·순위·수지·여론이 시즌 끝까지 이어지면 결산 때 신뢰가 약 ${L.d>=0?'+':''}${L.d} 바뀌어 ${ownerTrustText(L.end)} 안팎이 됩니다. 결산 때 ${fire} 미만이면 경질됩니다.\n\n크게 움직이는 항목: ${L.why}\n남은 경기 성적, 구단주 목표(${ownerGoalNames(team(G.user))}) 달성 여부가 결과를 바꿉니다.`,{imp:true,kind:'구단주',cat:'must',acts:[{l:'구단주 보기',a:'go',v:'club:owner'},{l:'재정 보기',a:'go',v:'club:fin'}]}); } } }
   if(cur<W.lv){ while(W.lv>cur&&tr>TRUST_WARN[W.lv-1]+5)W.lv--; return; } if(cur===W.lv)return; W.lv=cur;
   const lim=TRUST_WARN[cur-1]; const last=(G.ownerLog||[]).find(x=>(x.tid==null||x.tid===G.user)&&opBindOwner(G.user,x).ownerId===opOwnerId(G.user));
   const why=last&&last.txt?`\n최근 구단주 보고: ${last.txt}`:'';
   const grace=expYr(G.user)&&!expFinDisaster(G.user), late=gmJoinedAfterSeason(G.user);
   const head=late?`구단주 신뢰가 ${ownerTrustText(tr)}입니다.`:grace&&cur>=2?`구단주 신뢰가 ${ownerTrustText(tr)}까지 내려갔습니다. 창단 유예 중이라 당장 자리를 걱정할 단계는 아니지만, 구단주가 눈여겨보고 있습니다.`:cur===1?`구단주 신뢰가 ${ownerTrustText(tr)}까지 내려갔습니다(경고 기준 ${lim}).`:cur===2?`구단주 신뢰가 ${ownerTrustText(tr)}입니다. 구단주실에서 단장 교체를 검토하기 시작했습니다.`:`구단주 신뢰가 ${ownerTrustText(tr)}입니다. 이대로면 시즌 결산 때 경질됩니다.`;
-  const tail=`\n\n${ownerFireNotice(t)}`+(late?'':grace?' 신뢰는 유예가 끝난 뒤 평가의 출발점이 됩니다.':` 신뢰를 올리는 길: 시즌 목표(순위·재정·여론) 달성, 월간 보고 만족, 구단주 면담에서 약속을 지키기. 반려된 요청과 목표 초과 지출은 신뢰를 깎습니다.`);
+  const tail=`\n\n${ownerFireNotice(t)}`+(late?'':grace?' 신뢰는 유예가 끝난 뒤 평가의 출발점이 됩니다.':` 신뢰를 올리는 길: 시즌 목표(${ownerGoalNames(t)}) 달성, 월간 보고 만족, 구단주 면담에서 약속을 지키기. 반려된 요청과 목표 초과 지출은 신뢰를 깎습니다.`);
   mail('구단주실',cur===3?`[최종 경고] 구단주 신뢰 ${ownerTrustText(tr)}`:`[경고] 구단주 신뢰 ${ownerTrustText(tr)}`,head+why+tail,{imp:true,kind:'구단주',cat:'must',acts:[{l:'구단주 보기',a:'go',v:'club:owner'},{l:'목표 확인',a:'go',v:'club:fin'}]}); }
 /* 시즌 결산 때 신뢰 변화 예상(08_season_events 결산식을 지금 값으로 어림): 성적·포스트시즌·수지·구단주 목표·언론 */
 function ownerTrustOutlook(){ const u=team(G.user); const r=G.sea&&G.sea.rec&&G.sea.rec[G.user]; if(!u||!r||r.w+r.l<40)return null; const y=G.year, wp=r.w/(r.w+r.l);
