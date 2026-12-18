@@ -7,10 +7,13 @@ function dmBoardChip(id){ const i=(G.shortlist||[]).indexOf(id); return i>=0?`<s
 /* ---------- draft room ---------- */
 function droomAuto(){ const d=G.draft; if(dlSame('am')||UI.dlAuto||UI.rev||!d||d.done)return; const pk=d.picks[d.cur]; if(!pk||(pk.tid===G.user&&!draftRestOf())||d.offer)return; UI.dlAuto=1; const g0=G; setTimeout(()=>{ if(G!==g0)return; UI.dlAuto=0; if(!dlSame('am'))dliveStart('am'); },900); }
 function droomOn(){ return !!(G&&G.draft&&!G.draft.done&&UI.tab==='transfer'&&curSub('transfer')==='draft'&&UI.df&&UI.df.seg==='room'); }
-function droomClockArm(){ const d=G.draft, s=dclkOf(); clearTimeout(UI._dclkT); clearInterval(UI._dclkI); if(!s||!d||d.done||!droomOn())return; const pk=d.picks[d.cur]; if(!pk||pk.tid!==G.user||G.unemp||d.offer)return;
-  const L=UI.dl||(UI.dl={on:false,kind:'am',y:G.year,feed:[]}); if(!L.clk||L.clk.i!==d.cur)L.clk={i:d.cur,end:Date.now()+s*1000}; const left=Math.max(0,L.clk.end-Date.now()), i0=d.cur, g0=G;
+function droomClockPause(){ const c=UI.dl?.clk; if(droomOn()||!c||c.end==null)return;
+  c.left=Math.max(0,c.end-Date.now()); c.end=null; clearTimeout(UI._dclkT); clearInterval(UI._dclkI);
+}
+function droomClockArm(){ const d=G.draft, s=dclkOf(); clearTimeout(UI._dclkT); clearInterval(UI._dclkI); if(!droomOn()){droomClockPause();return;} if(!s||!d||d.done)return; const pk=d.picks[d.cur]; if(!pk||pk.tid!==G.user||G.unemp||d.offer)return;
+  const L=UI.dl||(UI.dl={on:false,kind:'am',y:G.year,feed:[]}); if(UI._dclkG!==G||!L.clk||L.clk.i!==d.cur){ UI._dclkG=G; L.clk={i:d.cur,left:s*1000}; } const c=L.clk; if(c.end==null)c.end=Date.now()+c.left; const end=c.end,left=Math.max(0,end-Date.now()),i0=d.cur,g0=G;
   UI._dclkI=setInterval(()=>{ const el=document.getElementById('dclk-n'); if(el)el.textContent=Math.max(0,Math.ceil((L.clk.end-Date.now())/1000)); },500);
-  UI._dclkT=setTimeout(()=>{ clearInterval(UI._dclkI); if(G!==g0||G.unemp||!G.draft||G.draft.offer||G.draft.cur!==i0||G.draft.done)return; const board=draftBoardTop(),id=board??userAutoPick(); if(id){ toast(board!=null?'시간 종료: 보드에서 지명 가능한 첫 후보를 지명했습니다.':'시간 종료: 스카우트 추천 후보를 지명했습니다.'); A.pick(id); } else { passPick(); save(); render(); setTimeout(()=>dliveStart('am'),350); } },left); }
+  UI._dclkT=setTimeout(()=>{ if(G!==g0||L.clk!==c||c.end!==end)return; if(!droomOn()){droomClockPause();return;} clearInterval(UI._dclkI); if(G.unemp||G.draft.offer||G.draft.cur!==i0||G.draft.done)return; const board=draftBoardTop(),id=board??userAutoPick(); if(id){ toast(board!=null?'시간 종료: 보드에서 지명 가능한 첫 후보를 지명했습니다.':'시간 종료: 스카우트 추천 후보를 지명했습니다.'); A.pick(id); } else { passPick(); save(); render(); setTimeout(()=>dliveStart('am'),350); } },left); }
 function droomPick(p,mine){ if(!mine)return ''; const no=droomNo(p); return no?`<button class="btn small" disabled title="${esc(no[1])}">${no[0]}</button>`:`<button class="btn small primary" data-a="pick" data-v="${p.id}">지명</button>`; }
 /* cafe 12-16: the same pick limits the engine enforces (1st-round territorial pick, college quota on the last pick), shown before the click. [label, reason] or null */
 function droomNo(p){ if(!draftTerrOk(p,draftTerrNow()))return ['연고 외','1차 지명: 연고 권역 출신 후보만 지명할 수 있습니다.']; if(draftColMust(G.user)&&!draftIsCol(p))return ['대졸만 가능',DRAFT_COL_MSG]; return null; }
@@ -18,7 +21,7 @@ function draftRoom(){ const d=G.draft; if(!d||d.done)return '<p class="small mut
   droomAuto(); setTimeout(droomClockArm,0);
   const pk=d.picks[d.cur], mine=!!(pk&&pk.tid===G.user&&!G.unemp), L=dlSame('am')?UI.dl:null, on=!!(L&&L.on), sp=UI.dspeed||'live';
   const nx=d.picks.findIndex((k,j)=>j>=d.cur&&k.tid===G.user), until=nx<0?null:nx-d.cur, P=tpal(pk.tid);
-  const clk=dclkOf(), ms=on?dlPace():mine&&clk?Math.max(0,((L&&L.clk&&L.clk.i===d.cur?L.clk.end:Date.now()+clk*1000)-Date.now())):0;
+  const clk=dclkOf(), ms=on?dlPace():mine&&clk?Math.max(0,((L&&L.clk&&L.clk.i===d.cur?(L.clk.end??Date.now()+L.clk.left):Date.now()+clk*1000)-Date.now())):0;
   const banner=`<div class="dr-clock${mine?' me':''}" style="--tc:${P[0]}">${badge(pk.tid,44)}<div class="dr-ct"><i>${esc(dpkTxt(pk))} · 전체 ${d.cur+1}번</i><b>${esc(tshort(pk.tid))}</b><span>${mine?'우리 차례':on?'지명 중…':'대기'}</span></div>
     <div class="dr-next">${until===0?'<b>지금 우리 차례</b>':until!=null?`우리 차례까지 <b>${until}</b>픽`:'남은 지명 없음'}</div>
     ${ms?`<div class="dr-bar"><span style="animation-duration:${ms}ms"></span></div>`:'<div class="dr-bar idle"></div>'}${mine&&clk?`<em class="dr-sec"><b id="dclk-n">${Math.ceil(ms/1000)}</b>초</em>`:''}</div>`;
@@ -40,7 +43,7 @@ function draftRoom(){ const d=G.draft; if(!d||d.done)return '<p class="small mut
   /* offer */
   const of=d.offer; const ofTxt=L2=>L2.map(j=>esc(dpkS(d.picks[j]))).join(' + '); const vv=L2=>L2.reduce((a,j)=>a+ddtVal(G.user,d.picks[j]),0);
   const offer=of?`<div class="dr-offer" role="alert">${badge(of.tid,28)}<div><b>${esc(tshort(of.tid))} 제안</b><span>우리 <b>${ofTxt(of.give)}</b> ↔ <b>${ofTxt(of.get)}</b> ${hiI(`${of.k==='down'?'그 구단이 우리 자리로 올라오려 합니다.':'그 구단이 내려가려 합니다.'} 지명권 가치(순번 곡선): 주는 쪽 ${vv(of.give).toFixed(1)} · 받는 쪽 ${vv(of.get).toFixed(1)}`)}</span></div><div class="dr-ob"><button class="btn small primary" data-a="ddtYes">수락</button><button class="btn small" data-a="ddtNo">거절</button></div></div>`:'';
-  const ctl=`<div class="dr-ctl"><span class="chips">${[['live','중계'],['norm','보통'],['fast','빠르게']].map(([k,l])=>`<button data-a="dlSpd" data-v="${k}" class="${sp===k?'on':''}">${l}</button>`).join('')}</span>${on?'<button class="btn small" data-a="dlStop">멈춤</button>':!mine&&!of?'<button class="btn small primary" data-a="advDraft">진행</button>':''}${!mine?'<button class="btn small" data-a="dlSkip">우리 차례로</button>':''}<span class="chips" title="우리 차례 제한 시간. 끝나면 보드 맨 위 후보를 지명합니다">${DCLK.map(([v,l])=>`<button data-a="dclk" data-v="${v}" class="${clk===v?'on':''}">⏱${l}</button>`).join('')}</span></div>`;
+  const ctl=`<div class="dr-ctl"><span class="chips">${[['live','중계'],['norm','보통'],['fast','빠르게']].map(([k,l])=>`<button data-a="dlSpd" data-v="${k}" class="${sp===k?'on':''}">${l}</button>`).join('')}</span>${on?'<button class="btn small" data-a="dlStop">멈춤</button>':!mine&&!of?'<button class="btn small primary" data-a="advDraft">진행</button>':''}${!mine?'<button class="btn small" data-a="dlSkip">우리 차례로</button>':''}<span class="chips" title="드래프트룸 안에서만 우리 차례 시간이 흐릅니다. 끝나면 지명 가능한 보드 후보를 지명합니다">${DCLK.map(([v,l])=>`<button data-a="dclk" data-v="${v}" class="${clk===v?'on':''}">⏱${l}</button>`).join('')}</span></div>`;
   return `<section class="droom">${ctl}${offer}<div class="dr-grid"><div class="dr-l">${banner}${card}<ul class="dr-tick">${tk}</ul></div><div class="dr-r">${turn}${ba}</div></div></section>`; }
 /* ---------- mock drafts & rumors ---------- */
 const DM_CR=['추측','소문','관계자'];

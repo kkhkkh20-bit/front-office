@@ -70,7 +70,7 @@ function raceLock(tid){ if(typeof G==='undefined'||!G||!G.sea)return null; const
   const rows=post?P.order:standingsNow(), split=lg2Split(), dv=split&&lg2DivOn(), n=split?rows.filter(o=>lg2Of(o.tid)===lg2Of(tid)).length:rows.length;
   return raceLockOf(tid,rows,post?[]:raceRemain(),split,dv,split?(dv?4:Math.min(3,n)):raceCutN(n)); }
 /* ---------- archived seasons (h = a G.history row). League membership is read from today's G.lg2.L (no code moves a club between leagues) ---------- */
-function psQualified(h,tid){ if(!h)return false; const S=h.ps&&h.ps.seedsL; if(S)return S.some(s=>(s||[]).includes(tid)); const i=(h.order||[]).findIndex(o=>raceId(o)===tid); return i>=0&&i<5; }
+function psQualified(h,tid){ if(!h)return false; const S=h.ps&&h.ps.seedsL; if(S)return S.some(s=>(s||[]).includes(tid)); if(Array.isArray(h.ps?.seeds))return h.ps.seeds.includes(tid); const i=(h.order||[]).findIndex(o=>raceId(o)===tid); return i>=0&&i<5; }
 function seasonPlace(h,tid){ if(!h||!h.order)return null; const ids=h.order.map(raceId), ovr=ids.indexOf(tid)+1; if(!ovr)return null; const ps=h.ps, split=!!(ps&&ps.lg2&&ps.seedsL), dv=!!(split&&ps.dv);
   if(!split)return {split:false,dv:false,lg:null,lgN:'',rank:ovr,ovr,n:ids.length,in:psQualified(h,tid),title:ovr===1};
   const of=t=>ps.L&&ps.L[t]!=null?ps.L[t]:lg2Of(t); /* stage 6: membership archived with the season, else today's */
@@ -97,7 +97,7 @@ function goalPlace(tid,lg,ovr,h){ if(!lg||ovr==null)return ovr; if(h){ const s=h
 function goalPre(lg,tid){ const i=lg?lg2Of(tid):null; return i!=null?lg2Name(i)+' ':!lg&&goalLg()?'통합 ':''; } /* an old goal still judged on the overall table says so while the league is split */
 function goalTxt(lg,tid,rank){ return `${goalPre(lg,tid)}${rank}위`; }
 /* did the club really play in the postseason (or hold a seed) of this season: ps = settlement ps object or live G.ps, order = final order. Single league: top 5 as before */
-function psMade(ps,order,tid){ const P=typeof G!=='undefined'&&G&&G.ps, S=(ps&&ps.seedsL)||(P&&P.lg2&&P.seedsL&&!(P.y<G.year)&&(P===ps||P.order===order)?P.seedsL:null); return psQualified({ps:S?{seedsL:S}:null,order},tid); } /* callers that pass only {champ,runner} with the live order still read the live league seeds */
+function psMade(ps,order,tid){ const P=typeof G!=='undefined'&&G&&G.ps, S=(ps&&ps.seedsL)||(P&&P.lg2&&P.seedsL&&!(P.y<G.year)&&(P===ps||P.order===order)?P.seedsL:null); const small=ps?.seeds||(P?.seeds?.length>=2&&P.seeds.length<5&&!(P.y<G.year)&&(P===ps||P.order===order)?P.seeds:null); return psQualified({ps:S?{seedsL:S}:small?{seeds:small}:null,order},tid); } /* callers that pass only {champ,runner} with the live order still read the live league seeds */
 /* ---------- stage 4: AI season decisions (plan stage 4). With one league every helper gives the old overall answer ---------- */
 function raceOn(){ return typeof lg2Split==='function'&&lg2Split(); }
 /* rows a club races against: its own league when split (order kept), else the whole order */

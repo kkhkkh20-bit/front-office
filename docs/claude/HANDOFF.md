@@ -1589,3 +1589,9 @@ See also [staff opinions and manager conversations](#staff-talk-1214).
 - Branch fix/rest-and-player-availability: consecutive starts follow the lineup that actually took the field; a game that fails before a result or suspension does not write the rest log or streaks.
 - Old military actions cannot be exercised while unemployed. Rehab failure mail preserves the early-return risk it actually used, and an unemployed former GM cannot override the normal injury-retirement default.
 - Five targeted rule regressions start red. These corrections need no player-facing patch notes and add no main RNG draws.
+
+## 2026-12-18 · Draft room clock, NPB pinch hitters and deadline clarity
+- Branch fix/draft-clock-and-overseas-pinch: pause the optional draft clock on room exit, resume the remaining time on return, and invalidate off-screen timeout callbacks.
+- In NPB games without a DH, enter a queued pinch hitter only when he actually bats and replace the associated pitcher before he can pitch again. No box-score game is credited to an unused replacement.
+- Keep sponsor auto-accept rules while explaining which offers expire before automation. Archive the actual seeds and safely read missing rounds when a supported shortened postseason skips preliminary series.
+- Five regressions reproduce on the previous engine. Verified navigation and expiry at phone and desktop sizes; no patch-note addition.
