@@ -86,6 +86,10 @@
 - [계약 완료 선수에게 집중 관찰 지시가 저장되는 오류 수정](https://github.com/kkhkkh20-bit/front-office/commit/bc2b3a5feb8a5a8f0dfb2559a6c37e1479ce23a3)
 - [집중 관찰 재선택 안내에서 관심 해제 선수 제외](https://github.com/kkhkkh20-bit/front-office/commit/bc2b3a5feb8a5a8f0dfb2559a6c37e1479ce23a3)
 - [문자열 선수 번호로 기존 집중 선수를 재지정할 때 정원 초과 오판 방지](https://github.com/kkhkkh20-bit/front-office/commit/bc2b3a5feb8a5a8f0dfb2559a6c37e1479ce23a3)
+- [동일 스카우트 번호 중복으로 두 번째 의견 보정이 적용되는 오류 수정](https://github.com/kkhkkh20-bit/front-office/commit/250edf90be156128cf615d14139633620acfda8b)
+- [옛 관찰 기록의 중복 행이 다른 스카우트 의견을 가리는 오류 수정](https://github.com/kkhkkh20-bit/front-office/commit/250edf90be156128cf615d14139633620acfda8b)
+- [주간 현장 보고에서 사라진 선수 제외 및 빈 보고 발송 방지](https://github.com/kkhkkh20-bit/front-office/commit/250edf90be156128cf615d14139633620acfda8b)
+- [아마추어 대회 출장·일반 경기에서 계약 선수 관찰 적립 차단](https://github.com/kkhkkh20-bit/front-office/commit/250edf90be156128cf615d14139633620acfda8b)
 
 ## 선수단·인사·계약
 
@@ -548,3 +552,4 @@
 - [쇼케이스 참가비·측정 자격·자동 지명 인원·맞교환 소유권 5건 검사](https://github.com/kkhkkh20-bit/front-office/commit/2f0840426bfcb6d8d6277bfa2d1f4b473f90d042)
 - [스카우트 재확인 구단별 집계·의뢰 취소·후보 자격 6건 검사](https://github.com/kkhkkh20-bit/front-office/commit/82a41d5697eb1f031a2ee46798dd2d80fcac68fc)
 - [아마추어 추천·관심 명단 상한·집중 관찰 재선택 5건 검사](https://github.com/kkhkkh20-bit/front-office/commit/bc2b3a5feb8a5a8f0dfb2559a6c37e1479ce23a3)
+- [스카우트 번호 중복·주간 현장 보고·계약 선수 관찰 6건 검사](https://github.com/kkhkkh20-bit/front-office/commit/250edf90be156128cf615d14139633620acfda8b)

@@ -1541,3 +1541,6 @@ See also [staff opinions and manager conversations](#staff-talk-1214).
 
 ## 2026-12-18 · Amateur watch lists and focus
 - [Watch list checks](qc-1213.md#amateur-watch-lists-and-focus--dec-18-utc) cover signed players, the 80-person limit, priority keys and the re-selection notice. Keep historical standings intact. Check eligibility before evicting anyone.
+
+## 2026-12-18 · Scout identities and field reports
+- [Observation checks](qc-1213.md#scout-identities-and-field-reports--dec-18-utc) cover mixed ID types, missing players and signed prospects in game feeds. Distinguish scouts by ID even when names match. Filter missing players before ranking weekly highlights.
