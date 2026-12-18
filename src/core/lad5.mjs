@@ -4,7 +4,7 @@
    Repeats: the 3rd and later challenge of the same pair inside 24 hours counts at L5_REPEAT_F of the change.
    Week: Monday 00:00 to Sunday 23:59 KST (ulWeekId). A new week pulls every score halfway back to 1000 (l5Soft). */
 import { ulWeekId, UL_KST, UL_DAY, ulPOvr, UL_FRAMES } from './uladder.mjs';
-import { cupPayCheck } from './cup.mjs';
+import { cupPayCheck, CUP_RULES } from './cup.mjs';
 
 export const L5_V = 1, L5_START = 1000, L5_K = 32, L5_DEF = 0.5, L5_REPEAT_N = 2, L5_REPEAT_F = 0.2, L5_REPEAT_MS = 864e5;
 export const L5_GAP_MS = 10e3; /* minimum gap between two results of one account (server abuse guard only; no daily cap) */
@@ -162,4 +162,56 @@ export const L5_TITLES = Object.freeze([['w1', '첫 승리', r => (r.cw | 0) >= 
 export function l5Cosmetic(r) {
   r = r || {}; const br = r.best_rank == null ? null : +r.best_rank, frame = (r.titles | 0) >= 1 ? 3 : br != null && br <= 3 ? 2 : br != null && br <= 10 ? 1 : 0;
   return { frame, frameName: UL_FRAMES[frame][1], tier: [0, 2, 3, 4][frame], titles: L5_TITLES.map(([k, n, t]) => ({ k, n, on: !!t(r) })) };
+}
+
+/* ---- Ladder v6 (owner 12-19 "게임에서 매칭해 줘야"): the server picks the opponent; the deck carries its own plan ---- */
+/* matching: decks near my score. Window ±50, then ±100, ±200, ±400, ±800, then any score, widening while fewer than L5_MATCH_MIN decks fit.
+   Left out: my own deck, decks from the same save (my other accounts), hidden decks, decks I reported, decks with L5_REPORT_HIDE+ reports,
+   and the opponents of my last L5_RECENT_N games (only when nothing else is left are recent opponents allowed back). The pick is
+   l5Hash32(seed + the ordered candidate ids) mod n: the same seed and pool always give the same deck (server seed, never Math.random). */
+export const L5_MATCH_STEPS = Object.freeze([50, 100, 200, 400, 800]), L5_MATCH_MIN = 3, L5_RECENT_N = 5, L5_REPORT_HIDE = 3, L5_POOL_N = 400;
+export function l5Hash32(s) { let h = 0x811c9dc5; s = String(s); for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h >>> 0; }
+/* rows: [{k (private key), pub, score, hidden, reports, byMe, same}] · me: {k, score, recent:[k]} -> {row, step (0 = any score), n, relaxed} or null */
+export function l5MatchPick(rows, me, seed) {
+  me = me || {}; const sc = +me.score || 0, d = r => Math.abs((+r.score || 0) - sc);
+  const pool = (Array.isArray(rows) ? rows : []).filter(r => r && r.pub && r.k !== me.k && !r.hidden && !r.byMe && !r.same && (r.reports | 0) < L5_REPORT_HIDE);
+  const rec = new Set(Array.isArray(me.recent) ? me.recent : []);
+  let base = pool.filter(r => !rec.has(r.k)), relaxed = false;
+  if (!base.length) { base = pool; relaxed = true; }
+  if (!base.length) return null;
+  let cand = [], step = 0;
+  for (const s of L5_MATCH_STEPS) { cand = base.filter(r => d(r) <= s); step = s; if (cand.length >= L5_MATCH_MIN) break; }
+  if (cand.length < L5_MATCH_MIN) { cand = base.slice(); step = 0; }
+  cand.sort((a, b) => d(a) - d(b) || (a.pub < b.pub ? -1 : a.pub > b.pub ? 1 : 0));
+  const i = l5Hash32(String(seed) + '|' + cand.map(r => r.pub).join(',')) % cand.length;
+  return { row: cand[i], step, n: cand.length, relaxed };
+}
+export const l5StepText = s => (s ? `내 점수 ±${s}` : '점수 제한 없음');
+/* the ladder plan of a registered deck (owner 12-19: edited on the ladder, never the career G.gplan). Returns a new deck: plan cleaned against
+   the deck, lineup and bench from the plan's lineup against right-handers, rotation from plan.rot (1..5 pitchers), bullpen order and roles
+   (bp) from plan.pen (마무리 first, 필승조, 추격조, 롱릴리프 last). Pure, no randomness; the game engine reads exactly these fields. */
+export function l5DeckPlan(e, plan) {
+  if (!e || !Array.isArray(e.P)) return null;
+  const x = JSON.parse(JSON.stringify(e)), p = l5PlanClean(plan, x) || { tac: {} }, P = new Map(x.P.map(q => [q.id, q]));
+  x.plan = p;
+  if (p.lnR && p.lnR.every(([id]) => P.get(id) && !P.get(id).isP)) { x.ln = p.lnR.map(a => [a[0], a[1]]); const inLn = new Set(x.ln.map(a => a[0])); x.bn = x.P.filter(q => !q.isP && !inLn.has(q.id)).map(q => q.id); }
+  const pit = x.P.filter(q => q.isP).map(q => q.id);
+  if (p.rot) { const r = [...new Set(p.rot.filter(id => P.get(id) && P.get(id).isP))].slice(0, CUP_RULES.rot); if (r.length) x.rot = r; }
+  const inRot = new Set(x.rot || []), order = (x.pen || []).filter(id => !inRot.has(id)).concat(pit.filter(id => !inRot.has(id) && !(x.pen || []).includes(id)));
+  if (p.pen) { const pe = p.pen, take = id => inRot.has(id) ? null : id, cl = take(pe.cl), su = (pe.su || []).map(take).filter(v => v != null && v !== cl), lr = take(pe.lr);
+    const used = new Set([cl, ...su, lr].filter(v => v != null)), mid = order.filter(id => !used.has(id));
+    x.pen = [...(cl != null ? [cl] : []), ...su, ...mid, ...(lr != null && lr !== cl && !su.includes(lr) ? [lr] : [])];
+    const bp = {}; if (cl != null) bp[cl] = 'cl'; for (const id of su) bp[id] = 'su'; for (const id of mid) bp[id] = 'mr'; if (lr != null && bp[lr] == null) bp[lr] = 'lr'; x.bp = bp;
+  } else x.pen = order;
+  return x;
+}
+/* replay of a stored game: same engine commit and same decks, else only the stored summary is shown */
+export const l5ReplayOk = (g, eng) => !!(g && g.a && g.b && g.seed && g.eng && eng && String(g.eng) === String(eng));
+/* a stored game summary (from the client's result, trimmed; names only, no ids) */
+export function l5SumClean(s) {
+  if (!s || typeof s !== 'object') return null; const t = v => typeof v === 'string' ? l5Desc(v).slice(0, 24) : null, o = {};
+  for (const k of ['w', 'l', 'sv', 'mvp', 'spa', 'spb']) { const v = t(s[k]); if (v) o[k] = v; }
+  const ln = a => Array.isArray(a) && a.length <= 20 && a.every(v => v == null || (Number.isInteger(v) && v >= 0 && v <= 40)) ? a : null;
+  if (ln(s.la)) o.la = s.la; if (ln(s.lb)) o.lb = s.lb;
+  return o;
 }

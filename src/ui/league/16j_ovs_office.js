@@ -233,7 +233,8 @@ function ovgmPeoplePanel(lg,c,o){
   }).join('');
   const filter=`<div class="seg" role="group" aria-label="포지션">${[['all','전체'],['bat','야수'],['arm','투수']].map(([k,l])=>
     `<button type="button" data-a="ovgmPos" data-v="${k}" class="${group===k?'on':''}">${l}</button>`).join('')}</div>`;
-  return ovgmPanel('출전 가능 선수 · '+pool.length+'명',`<div class="ovgm-detail"><b>${count}</b>${page.bar}</div>
+  const note=leagueRosterNote(lg);
+  return ovgmPanel('출전 가능 선수 · '+pool.length+'명',`<div class="ovgm-detail"><b>${count}</b>${note?hiI(note):''}${page.bar}</div>
     ${lg==='NPB'&&ovjpLive()?ovjpRosterNote(c,registered,active,limit):''}
     <p class="muted">투수와 야수 각 1명씩 우선 기용하거나 제외합니다. 나머지 자리는 감독이 등록 한도와 운영 방침에 맞춰 결정합니다.</p>
     ${!ovgmSeason(lg)?'<p class="warn">다음 시즌을 위한 예상 명단입니다. 개막 전에 이적·부상에 따라 바뀔 수 있습니다.</p>':''}

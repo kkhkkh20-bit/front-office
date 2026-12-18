@@ -1,0 +1,82 @@
+/* Ladder v6 (owner 12-19): 09_lad6_ui.js. Depth chart, roster table, plan editor, match pages. Shared tokens only */
+/* ---- depth chart: the career depth chart parts (76b_depth_chart.js, 99_depth_chart_1219.css) inside a ladder panel ---- */
+.ldc{display:flex;flex-direction:column;gap:var(--space-2);min-width:0;container-type:inline-size}
+.ldc-sum{display:flex;flex-wrap:wrap;gap:var(--space-1) var(--space-3);align-items:baseline;font-size:var(--ui-caption)}
+.ldc-sum b{font-size:var(--ui-body)}
+.ldc-sum .bad b{color:var(--bad)}
+#app .ldc .dc-body{grid-template-columns:minmax(0,1fr);flex:none}
+#app .ldc .dc-field,#app .ldc .dc-staff{overflow:visible}
+#app .ldc .dc-field{padding:var(--space-1);border-radius:var(--r)}
+#app .ldc .dc-grid{min-height:0;row-gap:var(--space-3)}
+.dc-no{flex:none;min-width:1.5em;text-align:center;font-style:normal;font-weight:700;border-radius:var(--r-sm);background:var(--sf2);color:var(--ink)}
+@container (min-width:760px){ #app .ldc .dc-body{grid-template-columns:minmax(0,1.8fr) minmax(0,1fr)} }
+.ldc-cand{display:flex;flex-direction:column;gap:var(--space-1);min-width:0}
+.ldc-cand .ui-bar h3{margin:0;font-size:var(--ui-body)}
+.ldc-cand .ui-bar h3 small{font-weight:400;opacity:.75}
+/* ---- tables ---- */
+.l6-tbl{width:100%;border-collapse:collapse;font-size:var(--ui-caption)}
+.l6-tbl th,.l6-tbl td{padding:2px var(--space-1);white-space:nowrap;text-align:center}
+.l6-tbl .tl{text-align:left}
+.l6-tbl thead th{position:sticky;top:0;z-index:1;background:var(--panel,#1a212b)}
+.l6-tbl tbody tr:nth-child(even) td{background:rgba(255,255,255,.03)}
+.l6-tbl tr.me td{background:color-mix(in srgb,var(--good) 12%,transparent)}
+.th-s{border:0;background:none;color:inherit;font:inherit;font-weight:700;cursor:pointer;padding:0;white-space:nowrap}
+.lnk{border:0;background:none;color:inherit;font:inherit;padding:0;cursor:pointer;text-decoration:underline dotted;text-align:left}
+.l6-nmc{display:flex;gap:var(--space-1);align-items:center;min-width:0}
+.l6-tbl .good{color:var(--good)}.l6-tbl .bad{color:var(--bad)}
+/* ---- player sheet ---- */
+.l6-ps{display:flex;flex-direction:column;gap:var(--space-2);min-width:0}
+.l6-psh{display:flex;gap:var(--space-2);align-items:center;min-width:0;flex-wrap:wrap}
+.l6-posl{display:flex;flex-wrap:wrap;gap:var(--space-1) var(--space-2);font-size:var(--ui-caption)}
+.l6-pk{display:flex;flex-wrap:wrap;gap:var(--space-1) var(--space-3);align-items:center;font-size:var(--ui-caption)}
+.l6-mets{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:var(--space-1)}
+.l6-met{display:flex;justify-content:space-between;gap:var(--space-1);align-items:center;font-size:var(--ui-caption)}
+.l6-dts{white-space:nowrap}
+.l6-dts .l5-dots,.l6-dts{line-height:1}
+.l6-pbar{display:flex;flex-direction:column;gap:var(--space-2);position:sticky;bottom:0;padding-top:var(--space-2);background:var(--panel,#1a212b)}
+.l6-pbody{min-width:0}
+.l6-go .btn{min-width:min(100%,240px)}
+/* ---- plan editor ---- */
+.l6-pln{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:var(--space-3);align-items:start;min-width:0}
+.l6-pcol{display:flex;flex-direction:column;gap:var(--space-2);min-width:0}
+.l6-pcol>.seg{align-self:flex-start}
+.l6-bn{display:flex;flex-wrap:wrap;gap:var(--space-1)}
+.l6-frm{display:flex;flex-direction:column;gap:var(--space-2);font-size:var(--ui-caption)}
+.l6-frm label{display:flex;flex-wrap:wrap;gap:var(--space-1) var(--space-2);align-items:center}
+.l6-ord{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px;min-width:0}
+.l6-oi{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:var(--space-1);align-items:center;min-height:var(--h-ctl);padding:0 var(--space-1);border-radius:var(--r-sm);background:rgba(255,255,255,.04);font-size:var(--ui-caption)}
+.l6-tok{display:inline-flex;gap:var(--space-1);align-items:baseline;border:1px solid rgba(255,255,255,.16);border-radius:var(--r-sm);background:none;color:inherit;font:inherit;padding:0 var(--space-1);min-height:var(--h-tag);cursor:pointer;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
+.l6-tok small{opacity:.8}
+.l6-tok.sel{border-color:var(--good);background:color-mix(in srgb,var(--good) 18%,transparent)}
+.l6-ud{display:inline-flex;gap:2px}
+.l6-tac,.l6-ck{display:flex;flex-wrap:wrap;gap:var(--space-1) var(--space-2);align-items:center;font-size:var(--ui-caption)}
+.l6-forms{flex-wrap:wrap}
+.l6-tr{display:grid;grid-template-columns:minmax(6em,auto) minmax(0,1fr);gap:var(--space-2);align-items:center;font-size:var(--ui-caption)}
+.l6-tr select{min-width:0;max-width:100%}
+.l6-rules{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:2px;font-size:var(--ui-caption)}
+/* ---- match ---- */
+.l6-vs{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:var(--space-2);align-items:center;text-align:center}
+.l6-vs>div{display:flex;flex-direction:column;min-width:0;overflow-wrap:anywhere}
+.l6-vs b{font-size:var(--ui-heading)}
+.l6-vs em{font-style:normal;font-weight:700;opacity:.8}
+.l6-spm{display:flex;flex-wrap:wrap;gap:var(--space-1) var(--space-2);align-items:center;justify-content:center;font-size:var(--ui-caption)}
+.l6-spm em{font-style:normal;opacity:.7}
+.l6-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-3);min-width:0}
+.l6-side{display:flex;flex-direction:column;gap:var(--space-2);min-width:0}
+.l6-sidetab{display:none}
+.l6-relay{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px;font-size:var(--ui-caption);max-height:calc(var(--h-touch) * 7);overflow:auto}
+.l6-relay li{padding:2px var(--space-1);border-radius:var(--r-sm);overflow-wrap:anywhere}
+.l6-relay li.inn{font-weight:700;background:rgba(255,255,255,.06)}
+.l6-relay li.run{color:var(--good)}
+.l6-dec{display:flex;flex-wrap:wrap;gap:var(--space-1) var(--space-3);font-size:var(--ui-caption)}
+.l6-hl{margin:0;padding-left:1.4em;display:flex;flex-direction:column;gap:2px;font-size:var(--ui-caption)}
+.l6-away{margin:0}
+.l6-ros{display:flex;flex-direction:column;gap:var(--space-2);min-width:0}
+@media(min-width:1100px){
+  .l6-twoc .l5-body,.l6-boxc .l5-body{min-height:0}
+}
+@media(max-width:700px){
+  .l6-sidetab{display:inline-flex}
+  .l6-two{grid-template-columns:minmax(0,1fr)}
+  .l6-two.l6-sa>.l6-side:nth-child(2),.l6-two.l6-sb>.l6-side:nth-child(1){display:none}
+}

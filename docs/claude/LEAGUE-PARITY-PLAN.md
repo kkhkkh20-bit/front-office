@@ -72,14 +72,44 @@ MLB↔Triple-A movement already exists (12-19 check): `35t ovgmCall`/`ovgmCallOp
 | Stage | Work | Done when |
 |---|---|---|
 | 1 (deployed) | `leagueRules(lg)`, `clubDepts(lg,id)`, derived overseas departments in domestic shapes (nothing stored), shared `clubStaffRow` + `clubDeptView` | Tests `12-18 리그 공통` pass and fail on main; same-output equals main at every stage; domestic staff HTML hash equals main |
-| 2a | Overseas club page gets the domestic 운영진·스태프 tab (`clubDeptView`); `leagueRules` adds DH, extra innings, re-registration wait, options, minors, legend protection; the desk's rules box shows a league-vs-domestic table (`leagueRulesRows`) | Tests; 1366/390 screenshots; same-output equals main |
+| 2a (deployed 433f2fa0) | Overseas club page gets the domestic 운영진·스태프 tab (`clubDeptView`); `leagueRules` adds DH, extra innings, re-registration wait, options, minors, legend protection; the desk's rules box shows a league-vs-domestic table (`leagueRulesRows`) | Tests; 1366/390 screenshots; same-output equals main |
+| 2b-1 (deployed c2e0158c) | The desk's 감독·코치 tab also shows medical, front office, scouts and analysts through `clubDeptView` (read-only, derived) | UI check at 1366/390; 해외 group 420/420 |
+| 2b-2 (deployed d0dfe74a) | The desk's 출전 가능 선수 count line has the shared ? help with the league roster rules and the domestic value where it differs (`leagueRosterNote`) | UI check at 1366/390; 해외 group 427/427; same-output equals main |
 | 2b | Overseas GM desk: 단장실 tabs become the domestic menu entries (스태프, 선수단, 경기 운영, 영입·계약, 트레이드, 스카우트, 재정) rendered by the domestic screens with a club ref; `ovgm*` panels become adapters or go away | Overseas GM uses the same menu; no `ovgm*` desk panel left except league-only tools (40-man, posting) |
 | 3 | Staff hiring abroad through the domestic flows for every department (coach, medical, scouts, analysts, front office); stored per club only on change; coach effects abroad read `cAb` keys (`ovgmDevelop`, `ovgmFactors`); AI overseas clubs hire by the same rules | Hire/fire/extend parity tests user vs AI; size per season measured |
+| 4a (12-19) | US active roster + injured list (see the measured section) | Tests `12-19 미국 현역 명단`; same-output new-game equal to main |
 | 4 | US minors: Double-A league (fictional names, same naming scheme as Triple-A, one affiliate per MLB index), MLB / AAA / AA shown as first team / futures / third squad on the domestic entry and futures screens; minor games through the futures sim path; minor lines kept for call-up decisions and MLE; AI call-ups for injury, slump and September 28 | Season counts of MLB↔AAA moves, 0 clubs over 40, out-of-options players waived; rough comparison with public transaction counts (source cited); new-game world unchanged (AA built after the world, `withRng`) |
 | 5 | Finance and budget abroad on the domestic 재정 screen (payroll, tax, staff budget, owner goal) | Same screen; numbers equal the existing `ovgmFinance` |
 | 6 | Injuries and medical abroad: shared injury model in the plate engine (hash streams), medical seats act | Same injury tables; same-output explained |
 | 7 | Rule readers move to `leagueRules` (roster/foreign/draft/FA/posting checks); constants removed. Rule-5 draft (deferred from 4) | No rule constant read outside `leagueRules` |
 | 8 | Meetings, player talks, media/fans abroad through the same modules; decide whether the overseas start can be switched on again (`ABROAD_START_ON` stays false until the owner decides) | Report |
+
+## US affiliate traffic, measured 12-19
+
+`tools/measure-us-moves-1218.cjs` (measurement only, wraps engine functions, no RNG draws), seeds 11/22/33, first MLB season (2026), 30 clubs:
+
+| seed | MLB←AAA per club | DFA per club | DFA for the option limit | waiver claims | club-days over 40 | largest MLB club | players on an MLB club roster in the season (avg / min / max) |
+|---|---|---|---|---|---|---|---|
+| 11 | 4.9 | 0.9 | 0 | 6 | 0 | 32 | 35.4 / 31 / 43 |
+| 22 | 5.4 | 0.8 | 0 | 3 | 0 | 32 | 36.2 / 31 / 42 |
+| 33 | 4.9 | 0.6 | 0 | 1 | 0 | 32 | 36.8 / 34 / 42 |
+
+Public comparison: the record for players used by one club in a season is 70 (2024 Marlins; matched by the 2025 Orioles), and a club using 60 is a franchise record for the 2024 White Sox (Guinness World Records, fishonfirst.com, mlb.com). Since 2022 a player can be optioned at most five times a season, an option year is spent after 20 days in the minors, and the active roster is 28 from September 1 (mlb.com glossary "Minor League Options"; Wikipedia "Major League Baseball transactions"). The game already uses the five-options limit, 26/28 active and the 40-man rule; 0 clubs went over 40.
+
+Gap: about 5 call-ups and 36 players per club per season, roughly half of real club turnover. Cause: an MLB club keeps 30-32 people (28 from `OVR_SLOTS` + spotlight players) and the plate engine picks the 26 active from them, so injuries and slumps are covered from inside the club instead of by a call-up; AI looks for one swap a week with a 50% roll (`ovgmWeek`). No out-of-options player was designated in the season (the option-limit DFA path did not fire).
+
+Stage 4a (built 12-19, `35zl_us_roster.js`): MLB clubs hold 26/28 active plus the injured list in the US-calendar regular season; extras are optioned (option year via `r40Sync`, out of options -> DFA, a sixth option move -> DFA); a short club recalls the best healthy Triple-A player of the short side (missing position first, 40-man first, 15/10-day stay unless nobody else fits); US-organization roster people get one hash injury per season (10-170 days, mean ~50; per-person rate ~0.6, near the 2024 public figures: 826 IL placements and 43,253 IL days league-wide per AP, 778 distinct injured players per Baseball Prospectus); a 60-day injury frees the 40-man spot; after the regular season the players the rule optioned rejoin the big club; org capacity counts them with the big club. AI looks for slump swaps every week (up to two) while the rule is on. Same rule for the user's club (focus picks kept, mail for injuries/DFA).
+
+Measured after 4a (seed 11, three seasons): MLB←AAA 28-30 per club per season (including the season-end return), MLB→AAA 21-23, DFA 1.6-2.0 per club, waiver claims 15-18 a season, 0 club-days over 40, largest healthy MLB club 28, distinct injured-list players 16 per club, players on an MLB club roster 42.0-42.6 per club (max 52), out-of-options people in US organizations 90 by the third season. Players-used is still under the 45-60 target: the remaining real-world churn comes from trades, waiver claims and minor-league signings (a later stage), not from the active-roster rule.
+
+Stage 4 design (remaining items; 1-3 are done in 4a):
+1. MLB club membership = 26 (28 in September) active + injured list; extra people live on the Triple-A club. Done once for old saves at the first day of a season (idempotent, RNG-free: lowest-value players by `ovgmClubValue` move down, ties by id), never in `buildWorld`.
+2. Injured list: an MLB injury of 10+ days (`e.ij`) places the player on the IL (`e.il`), which frees an active spot; the same-role best AAA player is recalled (user: a notice with a one-click recall; AI: automatic). Return from IL sends the lowest same-role player down (option) or to DFA when out of options.
+3. Slump swap: AI checks daily instead of weekly with the minimum stay still enforced; threshold by policy as today.
+4. Double-A: a new league key `AA` with 30 fictional clubs (one per MLB index, Triple-A naming scheme), rosters built lazily with `withRng(rngHash('aa-build',y,c))` on the first overseas day after the world exists, games through the futures sim path, lines kept for call-ups and MLE. Saves grow by about 30 × 28 compact people (size not measured yet; measure before shipping).
+5. Foreign-candidate origin "Double-A"/"Triple-A" links to the real club only for candidates created after the AA league exists (existing candidates keep their string; the main `R()` flow of candidate creation is unchanged).
+6. Rule 5 draft: later (stage 7).
+Done when: the measurement shows 40-60 players per club, 15+ call-ups per club, at least some option-limit DFAs, 0 clubs over 40, and the new-game world equals main.
 
 ## Checks of stage 1
 

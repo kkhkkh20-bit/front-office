@@ -1,0 +1,87 @@
+/* 12-19 뎁스 차트 (src/ui/players/76b_depth_chart.js): the roster tab's first page. PC: header + field / pitching columns,
+   each column scrolls inside itself (no page scroll at 1366x768). Below 1100px the page scrolls as one stack; the field keeps the
+   viewport width (3 boxes per row at 390px, long names end in an ellipsis). Tokens only (90_ui_frame_1213.css). */
+.dc-page{display:flex;flex-direction:column;min-width:0;min-height:0;gap:var(--space-2)}
+#app main.ws-frame>.dc-page.ws-own{flex:1 1 0;min-height:0;overflow:hidden}
+.dc-page>:not(.dc-body){flex:none}
+.dc-head{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2);min-width:0}
+.dc-club{display:flex;align-items:center;gap:var(--space-1);min-width:0}
+.dc-club select{max-width:11rem;min-width:0}
+.dc-sum{display:flex;flex-wrap:wrap;gap:var(--space-1);flex:1 1 auto;min-width:0}
+.dc-m{display:flex;align-items:center;gap:var(--space-1);padding:0 var(--space-2);min-height:var(--h-ctl);background:var(--sf1);border-radius:var(--r-sm);font-size:var(--fs-ctl);white-space:nowrap}
+.dc-m>span{color:var(--muted)}
+.dc-m>b{color:var(--ink);font-weight:600}
+.dc-m>em{font-style:normal;color:var(--muted)}
+.dc-tools{display:flex;align-items:center;gap:var(--space-1);margin-left:auto}
+.dc-body{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(0,1fr);gap:var(--space-2);flex:1 1 0;min-height:0;min-width:0}
+#app .dc-body>.card{margin:0;min-height:0;min-width:0;padding:var(--space-2)}
+.dc-field{position:relative;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.dc-park{position:absolute;inset:0;pointer-events:none;opacity:.5}
+.dc-park .lf-bg{filter:none}
+.dc-grid{position:relative;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-template-areas:"lf lf cf cf rf rf" ". ss ss b2 b2 ." "b3 b3 p p b1 b1" "dh dh c c out out";gap:var(--space-2);align-content:space-between;min-height:100%}
+.dc-staff{display:flex;flex-direction:column;gap:var(--space-2);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.dc-box{display:flex;flex-direction:column;align-items:stretch;gap:2px;min-width:0;padding:var(--space-1) 6px;background:color-mix(in srgb,var(--panel) 90%,transparent);border:1px solid var(--line);border-radius:var(--r);color:var(--ink);text-align:left;font:inherit;line-height:1.25}
+button.dc-box{cursor:pointer}
+button.dc-box:hover{background:var(--fr-hover)}
+button.dc-box:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
+.dc-p,.dc-out{align-self:center}
+.dc-h{display:flex;align-items:baseline;justify-content:space-between;gap:var(--space-1);font-size:var(--fs-ctl);color:var(--muted);padding-bottom:2px;border-bottom:1px solid var(--line)}
+.dc-h b{color:var(--ink);font-size:var(--fs-body);font-weight:700}
+.dc-h em{font-style:normal}
+.dc-r{display:flex;align-items:center;gap:var(--space-1);min-width:0;min-height:var(--h-tag);font-size:var(--fs-ctl);color:var(--muted);background:none;border:0;padding:0;text-align:left;font-family:inherit}
+.dc-r.st{color:var(--ink);font-weight:700}
+.dc-r.none{color:var(--muted);font-style:italic}
+.dc-pos.thin .dc-r.none:not(.st){color:var(--warn)}
+.dc-nm{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:inherit;color:inherit}
+.dc-mk{flex:none;min-width:1.5em;text-align:center;font-style:normal;border-radius:var(--r-sm);background:var(--sf2);color:var(--muted)}
+.dc-r.sub .dc-mk,.dc-mk.sub{background:var(--info-bg);color:var(--info)}
+.dc-rl{flex:none;min-width:3.4em;font-style:normal;color:var(--muted);font-weight:400}
+.dc-rl small{font-size:var(--fs-ctl);opacity:.8}
+.dc-bench .dc-r{cursor:pointer}
+.dc-tg{flex:none;padding:0 4px;font-style:normal;font-weight:400;border-radius:var(--r-sm);background:var(--sf2);color:var(--muted)}
+.dc-tg.warn{background:var(--warn-bg);color:var(--warn)}
+.dc-tg.good{background:var(--good-bg);color:var(--good)}
+.dc-r .rc{flex:none}
+.dc-pt{flex:none;min-width:2.6em;text-align:right;font-style:normal;font-weight:400;color:var(--ink)}
+.dc-pt.q{color:var(--muted)}
+.dc-sheet .dc-links{gap:var(--space-1);margin:0 0 var(--space-2)}
+.dc-sheet .tw{max-height:min(60vh,520px);overflow:auto}
+@media(max-width:1099px){
+  #app main.ws-frame>.dc-page.ws-own{overflow:hidden auto}
+  .dc-body{grid-template-columns:minmax(0,1fr);flex:none}
+  .dc-field,.dc-staff{overflow:visible}
+}
+@media(max-width:699px){
+  .dc-head{gap:var(--space-1)}
+  .dc-club{flex:1 1 auto}
+  .dc-tools{margin-left:0;order:1}
+  .dc-sum{order:2;flex-basis:100%}
+  .dc-m{padding:0 var(--space-1)}
+  .dc-grid{gap:4px}
+  #app .dc-body>.card{padding:var(--space-1)}
+  .dc-box{padding:2px 4px;gap:1px}
+  .dc-pos .dc-pt{display:none} /* phone: potential stays in the box's full list (opted out here for width) */
+  .dc-pos .dc-mk{display:none} /* phone: the sub-position mark becomes the name colour (opted in here for width) */
+  .dc-pos .dc-r.sub .dc-nm{color:var(--info)}
+  .dc-pos .dc-tg{padding:0 2px}
+  .dc-rl{min-width:3em}
+}
+@media(max-width:699px){.dc-p .dc-rl{display:none}}
+#app .dc-staff>.dc-box{border:1px solid var(--line);background:color-mix(in srgb,var(--panel) 90%,transparent);border-radius:var(--r);padding:var(--space-1) 6px}
+#app .dc-staff>button.dc-box:hover{background:var(--fr-hover)}
+/* 12-19 club pages on phones (16h_club_page.js clubFoldScroll): pushing a long inner table up folds the club card and tab rows into one thin line */
+.club-page-mini{display:none}
+@media(max-width:1099px){
+  #app main.content.cp-fold>:is(.club-page-head,nav.club-page-tabs,.ws-navigation),
+  #app main.content.cp-fold .club-profile .public-domestic-roster>:is(.public-roster-heading,.public-roster-notice){display:none}
+  #app main.content.cp-fold>.club-page-mini{display:flex;align-items:center;gap:var(--space-2);width:100%;min-width:0;min-height:var(--h-ctl);margin:0 0 var(--space-1);padding:var(--space-1) var(--space-2);background:var(--panel);border:1px solid var(--line2);border-radius:var(--r);color:var(--ink);font:inherit;font-size:var(--fs-ctl);text-align:left;flex:none}
+  .club-page-mini b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .club-page-mini span{flex:none;color:var(--muted)}
+  .club-page-mini i{flex:none;margin-left:auto;font-style:normal;color:var(--muted)}
+}
+/* 12-19 lineup board (dcLineupBoard): the depth chart grid with one starter per box, reused on the club page 라인업 tab */
+.dc-lu{position:relative;padding:var(--space-1);border-radius:var(--r);overflow:hidden}
+.dc-lu .dc-grid{min-height:0;row-gap:var(--space-3)}
+.dc-lu .dc-h em{color:var(--ink);font-weight:700}
+.dc-lun{align-self:center;font-size:var(--fs-ctl);color:var(--muted)}
+@media(max-width:699px){.dc-lu .dc-pos .dc-mk{display:none}.dc-lu .dc-pos .dc-r.sub .dc-nm{color:var(--info)}.dc-lu{padding:2px}}
