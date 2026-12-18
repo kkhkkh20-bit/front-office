@@ -341,8 +341,8 @@ function archPv(a){ const q=archP(a); q.hist=q.hist.filter(h=>h.lvl==='1군'); /
   const own=a.feats||[], ids=new Set(own.map(f=>f.i)), lg=(G.feats||[]).filter(x=>x.pid===a.id&&!ids.has(x.id)).map(x=>({i:x.id,y:x.y,d:x.d,k:x.k,txt:x.txt,vs:x.vs||'',n:x.n,tid:x.tid}));
   q.feats=own.concat(lg).sort((x,z)=>z.y-x.y||(z.d||0)-(x.d||0)); return q; }
 function archFullView(a){ if(typeof pfHistTab!=='function'||typeof careerHub!=='function'||typeof archP!=='function'||typeof pfHistRows!=='function')return '';
-  try{ const q=archPv(a), qh=a.fr&&a.fr.length?archRecQ(a):q, R=pfHistRows(qh), ys=R.map(r=>r.y), gap=[]; if(ys.length)for(let y=Math.min(...ys)+1;y<Math.max(...ys);y++)if(!ys.includes(y))gap.push(y);
-    const note=gap.length?`<p class="small muted keep">${gap.join('·')}시즌: ${qh===q?'1군 기록이 없습니다(2군·군 복무·부상 등). 리그를 떠난 선수는 1군 기록만 보관합니다.':'경기 기록이 없습니다(군 복무·부상 등).'}</p>`:'';
+  try{ const q=archPv(a), qh=archRecQ(a), R=pfHistRows(qh), ys=R.map(r=>r.y), gap=[]; if(ys.length)for(let y=Math.min(...ys)+1;y<Math.max(...ys);y++)if(!ys.includes(y))gap.push(y);
+    const note=gap.length?`<p class="small muted keep">${gap.join('·')}시즌: 보관된 경기 기록이 없습니다.</p>`:'';
     return pfHistTab(qh)+note+careerHub(q); }catch(e){ return ''; } }
 /* 12-16 retired records (cafe 단장님입니다, owner: "디테일한 기록 다 보여주게 해서 히스토리로"): the archived player's season table is the
    active 기록-tab table (seasonStatsBlock/statTable0: same columns and column editor, 1군·퓨처스 filter, season sums, club badges, 포스트시즌·수비 tabs).
@@ -356,7 +356,7 @@ function archRecQ(a){ const q=archPv(a), pos0=q.isP?'P':a.pos; q.hist=(a.rows||[
 function archRecTw(a,q){ const T=a.tw; if(!T||!((T.rows||[]).length||(T.fr||[]).length||(T.preStats||[]).length))return null; const isP=!!T.isP, pos0=isP?'P':'DH';
   const o=Object.assign({},q,{isP,pos:pos0,role:null,twV:1,hist:(T.rows||[]).map(r=>archRecRow(r,'1군',isP,pos0)).concat((T.fr||[]).map(r=>archRecRow(r,'퓨처스',isP,pos0)),(T.preStats||[]).map(h=>({...h})))}); delete o.psY; Object.defineProperty(o,'twBase',{value:q}); return o; }
 function archRecBlock(a){ if(typeof seasonStatsBlock!=='function'||typeof statTable0!=='function'||typeof archPv!=='function'||typeof archFull!=='function')return '';
-  try{ const q=archRecQ(a), o=archRecTw(a,q), tip=`리그를 떠난 선수가 남긴 시즌 기록입니다. F는 2군(퓨처스) 기록입니다.${a.fr&&a.fr.length?'':' 이 선수는 1군 기록만 보관돼 있습니다.'} 투수 실점이 '-'인 시즌은 실점을 따로 보관하지 않은 기록입니다.`;
+  try{ const q=archRecQ(a), o=archRecTw(a,q), tip=`리그를 떠난 선수가 남긴 시즌 기록입니다. F는 2군(퓨처스) 기록입니다.${q.hist.some(h=>h.lvl==='퓨처스')||o?.hist.some(h=>h.lvl==='퓨처스')?'':' 이 선수의 보관 자료에는 퓨처스 기록이 없습니다.'} 투수 실점이 '-'인 시즌은 실점을 따로 보관하지 않은 기록입니다.`;
     const lvO=o&&!(q.hist||[]).some(h=>h.lvl==='퓨처스')&&typeof statLvlBar==='function'?statLvlBar(o):''; /* retired QC 12-18 #2: 1군/2군 buttons when only the other side has 2군 rows; #5: the side table hides on 포스트시즌/수비 like the active card */
     const side=o&&UI.cSea!=='ps'&&UI.cSea!=='fd'?`<div class="st-head"><span class="eyebrow">${o.isP?'투구':'타격'} 기록(이도류)</span>${lvO}${typeof colEditBtn==='function'?colEditBtn(stColKey(o)):''}</div>${typeof colTableWrap==='function'?colTableWrap(statTable0(o),'st-colw'):`<div class="tw">${statTable0(o)}</div>`}`:'';
     return `<section class="card arch-rec"><div class="pf-rec-season">${seasonStatsBlock(q,`<span class="eyebrow">시즌별 기록</span>${typeof hiI==='function'?hiI(tip):''}`)}${side}</div></section>`; }catch(e){ return ''; } }

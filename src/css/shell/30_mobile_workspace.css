@@ -144,3 +144,11 @@
 /* 12-13 owner: no rubber-band on the page itself (inner scrollers handled on touch start). */
 @media(max-width:1000px){html,body{overscroll-behavior:none}}
 @media(max-width:1000px){#app *{overscroll-behavior-x:none}}
+/* 12-18 owner (roster swipe): overscroll-behavior on a clipped box inside a table cell (position label, stars, name,
+   traits) ends the sideways scroll chain there, so a swipe that starts on it never reaches the table scroller.
+   Cells never scroll on their own: let them chain. The table scroller itself keeps none (no bounce, no pulled page). */
+@media(max-width:1000px){
+ #app :is(td,th),#app :is(td,th) *{overscroll-behavior-x:auto}
+ #app :is(td,th) .pn{overflow:hidden}
+ #app .roster-list>:is(.tw,.ws-scroll):has(>table.rt-slot,>.tw>table.rt-slot){overscroll-behavior:none!important}
+}

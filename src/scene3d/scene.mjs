@@ -30,6 +30,7 @@ import {makeLabel,updateLabel,layoutLabels} from './labels.mjs';
 import {surface,gradeLights,createContactShadows} from './turf.mjs';
 import {createFooting} from './footing.mjs';
 import {playerDetail,renderScale} from './detail.mjs';
+import {compileReady} from './compile-ready.mjs';
 import {GUARD_KEY,LIVE_KEY,quality,blocks,mipStart,fitSize,unusedInks,AUTO,AUTO_KEY,autoProfile,autoState,autoHold,autoFrame,autoDevice,autoLoad,autoSave} from './budget.mjs';
 const pack=FO3D_PACK;
 let active=null,loaded=null,pendingData=null,rawModels=null,clipEvents=pack.events,shared=null;
@@ -680,7 +681,7 @@ async function mount(host,options={}){
  status('선수와 경기 화면을 준비하고 있습니다');
  syncClubArt(s,s.desired?.park,pack.kits,pack.letters);
  if(s.desired){const data=s.desired;for(const t of data.targets){if(active!==s)return false;const a=makeActor(t);s.actors.set(t.k,a);a.root.position.copy(startPoint(t));if(a.pitcher)a.root.position.y=.26;a.root.rotation.y=actorFacing(a);if(a.atBag)updatePose(a,0);await new Promise(requestAnimationFrame);}scoreboard(data.board||data);}
- setCamera(true);stage='compile';status('그래픽을 준비하고 있습니다',.92);if(renderer.compileAsync)await waitMax(renderer.compileAsync(scene,camera),8000,true);if(shaderBad)throw failTag(new Error('셰이더 '+shaderBad),'shader'); /* 일부 기기는 병렬 셰이더 컴파일 완료 신호가 오지 않는다: 첫 렌더에서 컴파일된다 */
+ setCamera(true);stage='compile';status('그래픽을 준비하고 있습니다',.92);if(renderer.compile)await compileReady(renderer,scene,camera,{alive:()=>active===s,ms:8000});if(shaderBad)throw failTag(new Error('셰이더 '+shaderBad),'shader'); /* 일부 기기는 병렬 셰이더 컴파일 완료 신호가 오지 않는다: 첫 렌더에서 컴파일된다 */
  if(active!==s)return false;s.ready=true;liveMark(true);if(s.auto){autoHold(s.auto.st,performance.now(),3000);autoDiag(s);}if(s.desired)sync(s.desired);s.umps=UMPIRES.map(makeUmpire);setCamera(true);cullStands(s.visibility,s.camera,performance.now(),s.height);s.detail.update();s.contacts.update();s.park.prepare(performance.now());renderer.render(scene,camera);if(shaderBad){s.ready=false;throw failTag(new Error('셰이더 '+shaderBad),'shader');}layoutLabels(s);stage='ready';
  delete host.dataset.bg;host.dataset.state='ready';host.parentElement.dataset.renderer='ready';host.parentElement.classList.add('has-3d');status('',1);tick(performance.now());return true;
  }catch(e){if(active===s){console.error('3D 경기장 로드 실패',e);await failed(host,e,renderer);}return false;}
