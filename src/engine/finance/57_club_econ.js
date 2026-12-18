@@ -215,9 +215,9 @@ function clubEconDaily(){ if(!G||!G.teams)return; const E=G.ceco=G.ceco||{}; con
   if(!WORLD_BUILD)aiDevDaily();
   if(winter||summer){ const k=G.year+(winter?'w':'s'); if(E.sp!==k){ E.sp=k; for(const t of G.teams){ if(t.id===ME())continue; try{ aiSpend(t,winter); }catch(e){} if(summer)try{ aiOwnerAsk(t,'mid'); }catch(e){} } } }
   /* FA 시장이 열린 날: 다른 구단 단장도 구단주에게 영입 자금을 요청한다(우리와 같은 승인 식·간격·신뢰 비용) */
-  if(G.fa&&G.fa.open&&!G.fa.closed&&G.day>=G.fa.openDay&&E.oa!==sponSeason()){ E.oa=sponSeason(); for(const t of G.teams){ if(t.id===ME())continue; try{ aiOwnerAsk(t,'fa'); }catch(e){} } }
+  if(G.fa&&G.fa.open&&!G.fa.closed&&G.day>=G.fa.openDay&&E.oa!==sponSeason()){ E.oa=sponSeason(); for(const t of G.teams){ if(t.id===ME())continue; try{ aiOwnerAsk(t,'fa'); }catch(e){} try{ aiOwnerAsk(t,'keep'); }catch(e){} } } /* 12-18 keep after fa: only when the FA request did not use the gate */
   /* 매달 1일: 우리처럼 언제든 찾아갈 수 있다(같은 달력이 횟수를 막는다). 목적 있는 지원금은 그때 판정 */
-  if(o.d===1&&E.om!==G.day){ E.om=G.day; const faOn=G.fa&&G.fa.open&&!G.fa.closed; for(const t of G.teams){ if(t.id===ME())continue; try{ aiGrantCheck(t); }catch(e){} try{ aiOwnerAsk(t,faOn?'fa':'mid'); }catch(e){} } }
+  if(o.d===1&&E.om!==G.day){ E.om=G.day; const faOn=G.fa&&G.fa.open&&!G.fa.closed; for(const t of G.teams){ if(t.id===ME())continue; try{ aiGrantCheck(t); }catch(e){} try{ aiOwnerAsk(t,faOn?'fa':'mid'); }catch(e){} if(faOn)try{ aiOwnerAsk(t,'keep'); }catch(e){} } }
   if(!aiWB())for(const t of G.teams){ if(t.id===ME()&&!finDlg(t))continue; try{ aiOwnerBail(t,o.d===1); }catch(e){} } }
 /* Owner 11-24: parent companies back other clubs a little more generously than the rules a user must ask through ("slightly favourable" by request).
    Negative cash: the parent company clears it at once and adds 30% of the reserve. 1st of each month: tops up half of what is missing below half the reserve.

@@ -45892,6 +45892,63 @@ T('[12-18 모자 이니셜] 구단 모자 글자: 저장·검증, 그림이 읽�
   ok(cast.includes('stitch?.own')&&uni.includes('stitch?.own'),'중계(3D)·유니폼 그림이 직접 정한 모자 글자를 읽음');
   ok(__rngCalls()===rng,'본 난수 그대로');
 });
+function KEEP1218_MKT(n){ const y=G.year; G.day=dnum(y,12,2); G.rolled=y; G.last={y}; G.grants=[]; G.pitched={}; const t=team(G.user); t.owner='pr'; t.trust=80; const L=domestic(G.user).filter(p=>!p.foreign&&!p.ys&&!p.prospect).sort((a,b)=>ovr(b)-ovr(a)).slice(0,n||1); L.forEach((p,i)=>{ p.faFrom=G.user; p.team=null; p.ask={annual:800-i*50,years:3}; }); G.fa={pool:L.map(p=>p.id),offers:{},ai:{},neg:{},open:true,openDay:dnum(y,11,6),closed:false,results:[],cap:3,outN:{},y0:y}; return {L,t,y}; }
+function KEEP1218_MEET(){ const X={G,team,ownAskLeft,OWNER,money,oddsTxt,ownOdds,ownWhyKeep,ownWhyFA,mgrOffice,ownAskP,keepAmt,keepPhase,dmd,keepUntil,foreignOf,seasonTotal,pRate,bRate,round5,LIM_CNT:typeof LIM_CNT==='undefined'?{ownTalk:()=>({})}:LIM_CNT,limChip:typeof limChip==='undefined'?()=>'':limChip,ownScnMem:typeof ownScnMem==='undefined'?()=>({d:-99}):ownScnMem}; const K=Object.keys(X); return new Function(...K,__w1202Src('src/ui/career/53_meeting.js',['meetBadF','frepAmt','meetTopics'])+';return meetTopics;')(...K.map(k=>X[k])); }
+T('[12-18 잔류 자금] 미팅 목록: 시즌 중 연장 대상·FA 시장의 원소속 FA를 가치 순 최대 3명 + 감독 합의 선수로 보이고, 외부 FA 줄과 겹치지 않으며 주 난수를 쓰지 않는다',()=>{ fresh(); const U=G.user; G.day=G.cal.open+40; G.grants=[]; const rng=__rngCalls();
+  const K=ownWhyKeep(); ok(K.length>0&&K.length<=3,'시즌 중 잔류 대상 수 '+K.length); ok(K.every(p=>p.team===U&&canExtend(p)&&!keepWhyNot(p)),'연장할 수 없는 선수가 대상');
+  ok(K.every((p,i)=>!i||ovr(K[i-1])>=ovr(p)),'가치 순이 아님');
+  const meetTopics=KEEP1218_MEET(); const T0=meetTopics({k:'own'}); ok(K.every(p=>T0.some(x=>x[0]==='keep:'+p.id&&/내부 FA 잔류 자금 요청/.test(x[1])&&x[2].includes(money(keepAmt(p))))),'미팅에 잔류 자금 줄 없음');
+  ok(K.every(p=>keepUntil(p)>G.day&&keepUntil(p)<=G.day+KEEP_DAYS),'시즌 중 기한 '+K.map(keepUntil).join(','));
+  const far=domestic(U).find(p=>!p.foreign&&canExtend(p)&&ovr(p)<KEEP_CORE_O&&!keepUp(p)); if(far)ok(/FA가 되는 선수나 핵심 선수/.test(keepWhyNot(far)),'핵심도 FA 예정도 아닌 선수가 대상');
+  ok(__rngCalls()===rng,'목록·금액 계산이 주 난수를 씀'); { const j0=JSON.stringify(G); K.forEach(p=>keepAmt(p)); meetTopics({k:'own'}); ok(JSON.stringify(G)===j0,'목록을 보기만 했는데 저장 상태가 바뀜'); }
+  const {L}=KEEP1218_MKT(5); const K2=ownWhyKeep(); ok(K2.length===3&&K2.every(p=>keepMkt(p)),'시장 원소속 FA 3명 아님: '+K2.length);
+  ok(keepAmt(K2[0])===K2[0].ask.annual&&keepUntil(K2[0])===grantFaEnd(),'시장 FA 금액·기한');
+  const T1=meetTopics({k:'own'}); ok(K2.every(p=>T1.some(x=>x[0]==='keep:'+p.id)&&!T1.some(x=>x[0]==='fa:'+p.id)),'원소속 FA가 외부 FA 줄과 겹침');
+  const low=L[4], oa=mgrOffice.active; mgrOffice.active=()=>({k:'fa',pid:low.id,points:5}); try{ const K3=ownWhyKeep(); ok(K3.length===4&&K3[3]===low,'감독 합의 선수가 목록에 없음'); }finally{ mgrOffice.active=oa; }
+  ok(__rngCalls()===rng,'주 난수 사용'); });
+T('[12-18 잔류 자금] 승인되면 요구 연봉만큼 영입 예산이 늘고(운영비 그대로), 기한·사유가 남으며 연장 대상도 같다',()=>{ fresh(); const U=G.user; ok(b3Of(U),'준비 실패: 예산 없음'); const oP=ownAskP; ownAskP=()=>1; try{
+  const {L}=KEEP1218_MKT(1), q=L[0]; const s0=b3Of(U).gS, o0=b3Row(U,'o').a; const r=ownerAskWhy('keep',null,q.id); ok(r.ok,'승인 안 됨 '+r.msg); const g=grants()[0];
+  ok(g.why==='keep'&&g.pur.k==='keep'&&g.pur.pid===q.id&&g.amt===800&&g.st==='open','기록 '+JSON.stringify(g.pur)); ok(g.until===grantFaEnd(),'시장 FA 기한 '+g.until);
+  ok(b3Of(U).gS===s0+800,'영입 예산에 안 들어감 '+(b3Of(U).gS-s0)); ok(b3Row(U,'o').a===o0,'운영비 예산이 바뀜'); ok(r.msg.includes('영입 예산 +'+money(800)),'승인 문구 행선지 '+r.msg);
+  fresh(); G.day=G.cal.open+40; G.grants=[]; const p=ownWhyKeep()[0], amt=keepAmt(p), s1=b3Of(U).gS; G.mail=[]; const m=ownerAsk(amt,{k:'keep',pid:p.id}); ok(/^승인/.test(m),'미팅 경로 승인 안 됨 '+m); const g2=grants()[0];
+  ok(g2.pur.k==='keep'&&g2.until===keepUntil(p)&&b3Of(U).gS===s1+amt,'연장 대상 기록·예산 '+g2.until); ok((G.mail||[]).some(x=>/재계약하지 못하면 돌려받고/.test(x.body||x.b||x.t||JSON.stringify(x))),'승인 메일에 기한 안내 없음');
+ }finally{ ownAskP=oP; } });
+T('[12-18 잔류 자금] 횟수 제한(시즌 3번·45일)을 다른 자금 요청과 함께 쓰고, 막힌 요청은 횟수를 쓰지 않는다',()=>{ fresh(); const oP=ownAskP; ownAskP=()=>1; try{ G.day=G.cal.open+40; G.grants=[]; const p=ownWhyKeep()[0];
+  ok(/^(승인|반려)/.test(ownerAskWhy('dev',500).msg),'준비: 육성 요청'); const n=grants().length; const r=ownerAskWhy('keep',null,p.id); ok(!r.ok&&/시간을 두고|전에 요청/.test(r.msg)&&grants().length===n,'45일 간격을 같이 쓰지 않음 '+r.msg);
+  G.grants=[0,1,2].map(i=>({y:sponSeason(),d:G.day-200-i*50,amt:500,ok:false,by:'gm',tid:G.user,st:'no'})); const r2=ownerAskWhy('keep',null,p.id); ok(!r2.ok&&/이번 시즌 요청은 다 했습니다/.test(r2.msg),'시즌 3번 제한 '+r2.msg);
+  G.grants=[]; const r3=ownerAskWhy('keep',null,null); ok(r3.w&&r3.w.block&&grants().length===0&&ownAskLeft(),'대상 없는 요청이 횟수를 씀');
+  const other=Object.values(G.players).find(x=>x.team!=null&&x.team!==G.user&&!x.foreign); const m=ownerAsk(500,{k:'keep',pid:other.id}); ok(/잔류 자금을 요청할 수 없습니다/.test(m)&&grants().length===0,'남의 선수 요청이 통과 '+m);
+ }finally{ ownAskP=oP; } });
+T('[12-18 잔류 자금] 목적 검사: 기한 안에 재계약하면 신뢰 상승, 다른 구단과 계약·기한 경과면 돈을 돌려받고 신뢰 -3',()=>{ fresh(); const U=G.user; const oP=ownAskP; ownAskP=()=>1; try{
+  let {L,t}=KEEP1218_MKT(1); let q=L[0]; ownerAskWhy('keep',null,q.id); let g=grants()[0]; const o=G.teams.find(x=>x.id!==U&&!x.indie).id; const s0=b3Of(U).gS, tr0=t.trust;
+  (G.moves=G.moves||[]).unshift({t:'FA',pid:q.id,from:null,to:o,d:G.day,y:G.year}); q.team=o; grantCheck();
+  ok(g.st==='fail'&&t.trust===tr0-3,'다른 구단 계약 판정 '+g.st+' '+(t.trust-tr0)); ok(b3Of(U).gS===s0-800,'돌려받지 않음 '+(b3Of(U).gS-s0)); ok((G.mail||[]).some(m=>/잔류시키라던 돈/.test(JSON.stringify(m))),'회수 메일 없음');
+  fresh(); ({L,t}=KEEP1218_MKT(1)); q=L[0]; ownerAskWhy('keep',null,q.id); g=grants()[0]; const tr1=t.trust; (G.moves=G.moves||[]).unshift({t:'FA',pid:q.id,from:null,to:U,d:G.day,y:G.year}); q.team=U; grantCheck(); ok(g.st==='done'&&t.trust>tr1,'잔류 계약이 목적 달성 아님 '+g.st);
+  fresh(); G.day=G.cal.open+40; G.grants=[]; let p=ownWhyKeep()[0]; ownerAskWhy('keep',null,p.id); g=grants()[0]; p.extY=extSeasonKey(); grantCheck(); ok(g.st==='done','연장 계약이 목적 달성 아님 '+g.st);
+  fresh(); G.day=G.cal.open+40; G.grants=[]; p=ownWhyKeep()[0]; ownerAskWhy('keep',null,p.id); g=grants()[0]; const t2=team(U), tr2=t2.trust, s2=b3Of(U).gS; grantCheck(); ok(g.st==='open','기한 전에 끝남'); G.day=g.until+8; grantCheck(); ok(g.st==='fail'&&t2.trust===tr2-3&&b3Of(U).gS===s2-g.amt,'기한 경과 판정 '+g.st);
+ }finally{ ownAskP=oP; } });
+T('[12-18 잔류 자금] 연장·원소속 FA 협상 화면: 영입 예산이 모자라면 구단주 잔류 자금 요청 바로 가기와 ? 도움말 한 줄, 충분하면 없음',()=>{ fresh(); G.day=G.cal.open+40; G.grants=[]; const p=ownWhyKeep()[0]; ok(p,'준비 실패: 대상 없음');
+  const X={G,team,b3Of,signFunds,sponSeason,period,ctSeason,KD,b3RenewChange,keepWhyNot,ownAskLeft,ownAskNote,keepAmt,money,esc:x=>String(x).replace(/"/g,'&quot;'),faCompMax:()=>0}; const K=Object.keys(X);
+  const F=new Function(...K,__w1202Src('src/ui/contracts/54_contract_neg.js',['ngtSeasons','ngtWageDelta','ngtKeepGap','ngtKeepLink'])+';return ngtKeepLink;')(...K.map(k=>X[k]));
+  const left=signFunds(G.user); const h=F({k:'ext',id:p.id,T:{annual:p.sal,years:3,bonus:Math.max(0,left)+500}},p,null);
+  ok(h.includes('data-a="ngtKeepAsk"')&&h.includes('구단주에게 잔류 자금 요청')&&h.includes('class="hi-i"')&&h.includes('내부 FA 잔류 자금 요청'),'모자란데 바로 가기 없음: '+h.slice(0,200));
+  ok(F({k:'ext',id:p.id,T:{annual:p.sal,years:3,bonus:0}},p,null)==='','예산이 충분한데 바로 가기');
+  ok(F({k:'sal',id:p.id,T:{annual:p.sal*9,years:1}},p,null)==='','연봉 협상에도 바로 가기');
+  G.grants=[{y:sponSeason(),d:G.day-1,amt:500,ok:false,by:'gm',tid:G.user,st:'no'}]; const h2=F({k:'ext',id:p.id,T:{annual:p.sal,years:3,bonus:Math.max(0,left)+500}},p,null); ok(/disabled/.test(h2)&&/시간을 두고/.test(h2),'요청 간격 중인데 버튼이 살아 있음'); });
+T('[12-18 잔류 자금] AI 구단도 같은 승인식·금액으로 예산이 모자란 핵심 원소속 FA에 요청하고(곁가지 난수), 놓치면 회수·신뢰 -3, 새 게임 세계 만들 때는 꺼진다',()=>{ fresh(); const U=G.user, y=G.year; G.day=dnum(y,12,2); G.rolled=y; G.last={y};
+  const a=G.teams.find(x=>x.id!==U&&!x.indie&&b3Of(x.id)); ok(a,'준비 실패: AI 예산'); const q=domestic(a.id).filter(p=>!p.foreign&&!p.ys).sort((x,z)=>ovr(z)-ovr(x))[0]; ok(ovr(q)>=60,'준비: 핵심 선수 '+ovr(q));
+  q.faFrom=a.id; q.team=null; q.ask={annual:900,years:3}; G.fa={pool:[q.id],offers:{},ai:{},neg:{},open:true,openDay:dnum(y,11,6),closed:false,results:[],cap:3,outN:{},y0:y};
+  ok(ownOddsT(a.id,900,{k:'keep',pid:q.id})===ownOddsT(a.id,900,{k:'fa',pid:q.id}),'잔류와 FA 영입의 승인식이 다름');
+  const sf=signFunds; signFunds=()=>0; const rng=__rngCalls(); let ar=null; try{
+    WORLD_BUILD++; try{ a.ownAsk=[]; ok(aiOwnerAsk(a,'keep')===null,'새 게임 세계 생성 중 잔류 요청'); }finally{ WORLD_BUILD--; }
+    ok(aiKeepTarget(a)===q,'예산이 모자란 원소속 FA를 대상으로 안 봄');
+    const g0=b3Of(a.id).gS; for(let i=0;i<60;i++){ a.ownAsk=[]; a.trust=90; a.owner='pr'; delete a.grant; b3Of(a.id).gS=g0; G.day=dnum(y,12,2)+i; ar=aiOwnerAsk(a,'keep'); if(ar&&ar.ok)break; }
+    ok(ar&&ar.ok&&ar.amt===900,'AI 잔류 요청 승인 안 됨 '+JSON.stringify(ar)); const g=a.ownAsk[a.ownAsk.length-1]; ok(g.k==='keep'&&g.pid===q.id&&g.until===grantFaEnd()&&g.st==='open','AI 기록 '+JSON.stringify(g)); ok(b3Of(a.id).gS===g0+900,'AI 영입 예산에 안 들어감');
+    ok(__rngCalls()===rng,'AI 잔류 요청이 주 난수를 씀');
+    signFunds=()=>1e9; ok(aiKeepTarget(a)===null,'예산이 넉넉한데 요청 대상');
+    const tr=a.trust; G.moves=G.moves||[]; G.moves.unshift({t:'FA',pid:q.id,from:null,to:U,d:G.day,y:G.year}); q.team=U; aiGrantCheck(a); ok(g.st==='fail'&&a.trust===tr-3&&b3Of(a.id).gS===g0,'AI 놓친 판정·회수 '+g.st+' '+(a.trust-tr));
+    G.day+=50; a.ownAsk=[{d:G.day-10,y:sponSeason(),amt:500,ok:false,mk:0}]; q.team=null; signFunds=()=>0; ok(aiOwnerAsk(a,'keep')===null,'AI도 45일 간격을 같이 씀');
+  }finally{ signFunds=sf; } });
 T('[12-18 모자 두 글자] 모자 글자는 최대 두 글자: 세 글자는 거절하고 기존 값을 지킨다',()=>{ fresh(); const t=G.teams[0]; ok(setTeamCap(0,'dc')===''||t.capText==='DC','두 글자 저장'); ok(t.capText==='DC','DC 저장 '+t.capText); ok(setTeamCap(0,'ABC')===CAP_TEXT_ERR&&t.capText==='DC','세 글자 거절 '+t.capText); ok(CAP_TEXT_ERR.includes('1~2자'),'안내 문구 '+CAP_TEXT_ERR); setTeamCap(0,''); });
 T('[12-18 로고 세분화] 1. 워드마크·심볼 저장·지우기: 로고(엠블럼)와 따로, 같은 크기 제한, 난수 없음',()=>{ fresh(); const rng=__rngCalls();
   const W='data:image/webp;base64,V09SRA==', S='data:image/png;base64,U1lN', E='data:image/png;base64,RU1C';
