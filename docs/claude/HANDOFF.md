@@ -1514,3 +1514,6 @@ See also [staff opinions and manager conversations](#staff-talk-1214).
 
 ## 2026-12-18 · Second draft and FA compensation budgets
 - a5bcf99e4 checks the net commitment before user and AI picks. See [QC](qc-1213.md#inherited-contracts--dec-18-utc). No changes to existing deals or cap thresholds. Use ONLY="12-18 승계 이적자금" node tools/check-logic.js.
+
+## 2026-12-18 · Second draft returns
+- See [return checks](qc-1213.md#second-draft-return-deadlines--dec-18-utc). The AI can still complete on the final day. A legacy wait missing its start date gets one window from first inspection. No historical transfers or payments are reversed.
