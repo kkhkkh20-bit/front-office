@@ -48622,6 +48622,30 @@ T('[12-18 묶음 QA] 구장 표시명 변경은 공동구장과 순연 판정을
   t0.opened=d; t0.opens=[d]; t0.built=G.year;
   ok(rainVenue(0,d-1)===rainVenue(1,d-1)&&rainVenue(0,d)!==rainVenue(1,d),'개장 전과 후 구장 위치가 구분되지 않음');
   ok(!calStadGroups().some(g=>g.includes(0)&&g.includes(1))&&!rainGames(d).some(x=>x.overflow),'구장을 실제로 옮긴 뒤에도 경기가 밀림'); });
+T('[12-18 두 번째 묶음 QA] 새 주간 훈련안 작성 전의 경기는 직전 계획을 이어 받음',()=>{ fresh();const u=G.user,p=domestic(u).find(x=>!x.isP);let d=G.cal.open+21;while(dobj(d).w!==0)d++;
+  G.day=d-1;G.tplan={[u]:{d:d-7,i:2,f:'bat',pi:2,pf:'bat'}};const old=tpBoost(p),rng=__rngCalls();ok(old>0,'준비: 직전 계획의 경기 효과');
+  G.day=d;ok(!tpPlan(u)&&tpReview('ok',d-7).includes('지난 주'),'옛 계획은 편집할 수 없어야 함');ok(tpBoost(p)===old,'새 계획 작성 전 같은 날 경기에 훈련 효과가 사라짐');
+  G.tplan[u]={d,i:1,f:'bal',pi:1,pf:'bal'};G.day=d+1;ok(tpBoost(p)===0&&__rngCalls()===rng,'새 계획 적용과 주 난수'); });
+T('[12-18 두 번째 묶음 QA] 단장이 이직해도 원래 구단 선수의 특별훈련 요청은 기한에 처리',()=>{ fresh();const u=G.user,v=otherT(),p=domestic(u).find(x=>!x.isP&&!tpReqAwayWhy(x)&&!(x.injOut>0));
+  ok(!!p,'준비: 훈련 가능한 선수');const q={id:'xq',tid:u,pid:p.id,k:'bat',exp:G.day+1,st:'open'};G.tpReq=[q];G.user=v;
+  const rng=__rngCalls();ok(tpReqPick(q.id,true,false).includes('이전 구단')&&q.st==='open'&&!p.xtr,'이전 구단 수동 클릭이 원래 팀의 요청을 소비함');
+  G.day=q.exp+1;tpDaily();ok(q.st==='auto'&&p.xtr?.k==='bat'&&p.team===u,'이직만 했는데 원래 구단의 자동 훈련이 취소됨');
+  const a={id:'xvoid',tid:u,pid:p.id,k:'bat',exp:G.day-1,st:'open'};G.tpReq=[a];p.team=v;tpDaily();ok(a.st==='void'&&__rngCalls()===rng,'실제 이적시 취소·난수 확인'); });
+T('[12-18 두 번째 묶음 QA] 취소된 고교 방문은 주간 방문 한도에서 제외',()=>{ fresh();const u=G.user,y=G.year,s=gmSchools()[0];ok(!!s,'준비: 드래프트 후보의 학교');
+  G.day=dnum(y,5,1);const d=G.day+6,k=d-3,P=gmPlans();ok(!gmSchWhy(d,s.n),'준비: 같은 해 고교 방문 날짜');
+  P[k]={k:'school',x:s.n,done:true,miss:true,cancelled:'출장과 겹침'};ok(!gmSchWhy(d,s.n),'실제로 가지 않은 취소 방문이 주간 한도를 막음');
+  P[k]={k:'school',x:s.n,done:true};ok(gmSchWhy(d,s.n).includes('한 주에 한 번'),'실제로 완료한 방문이 한도에 반영되지 않음');
+  P[k]={k:'school',x:s.n};ok(gmSchWhy(d,s.n).includes('한 주에 한 번'),'예정된 방문이 한도에 반영되지 않음'); });
+T('[12-18 두 번째 묶음 QA] 군 복무로 미뤄진 계약 종료를 FA 재자격과 같은 시즌으로 비교',()=>{ fresh();const u=G.user,y=G.year,p=domestic(u)[0];G.rolled=null;
+  p.faC=true;p.lastFA=y-3;p.yrs=2;delete p.ext;delete p.cOpt;delete p.faHold;p.mil={from:dnum(y,10,1),until:faAssessDay()+10,unit:'현역'};
+  const rng=__rngCalls();ok(ctLastSeason(p)===y+2&&faRqY(p)===y+2,'준비: 계약 만료와 재자격 모두 두 시즌 뒤');
+  ok(!faRqHold(p),'같은 시즌에 계약이 끝나고 재자격을 얻는데 만료 뒤 보류로 표시');p.yrs=1;ok(faRqHold(p)&&__rngCalls()===rng,'재자격 전에 실제 종료되면 보류'); });
+T('[12-18 두 번째 묶음 QA] 12월 웨이버 양수도 심사와 같은 다음 시즌 최저연봉',()=>{ fresh(); G.year=2026;syncMinSal();decNow();const u=G.user,v=otherT(),p=domestic(v).find(q=>!q.ys&&!q.prospect&&!isRookie(q)&&!milServing(q)&&!q.extNext);
+  ok(p&&sponSeason()===2027&&MIN_SAL===30,'준비: 2026년 결산 뒤');toFree(p,'검수');const w=p.wv;ok(!!w,'준비: 웨이버 공시');
+  w.c.sal=30;delete w.c.capB;w.c.extNext={annual:120,years:2};w.ok=true;w.cl=[u];G.day=w.end;
+  const expected=wvSalary(w.c,wvInhAt(w.c).s);ok(expected===33&&wvInhAt(w.c).sal===120,'준비: 기존 계약의 다음 시즌 하한과 확정 연장 연봉은 다름');
+  const a=wvWants,b=wvCapCheck,c=wvClaimWhy,r=wvRosterFits;try{wvWants=()=>false;wvCapCheck=()=>null;wvClaimWhy=()=>'';wvRosterFits=()=>true;wvDaily();}finally{wvWants=a;wvCapCheck=b;wvClaimWhy=c;wvRosterFits=r;}
+  ok(p.team===u,'준비: 양수 결정');ok(p.sal===expected&&p.extNext?.annual===120,'양수 뒤 기존 계약 하한 또는 다음 연장 계약이 심사와 다름'); });
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
