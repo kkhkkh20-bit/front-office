@@ -1584,3 +1584,8 @@ See also [staff opinions and manager conversations](#staff-talk-1214).
 - Branch fix/budget-schedule-and-world-series: support-funded stadium refunds reverse the construction exclusion, and loan payoffs protect other commitments while crediting the actual reduction in the payoff loan's next principal.
 - Suspended games skip dates already occupied by a shared stadium's other tenant. Japan's draft uses the current year's standings across the two circuits; a tied World Series uses the prior head-to-head, division, then league records.
 - Five regression cases fail against the parent engine. Draft classes and existing selections remain unchanged; no player-facing patch note.
+
+## 2026-12-18 · Valid game starts and former club controls
+- Branch fix/rest-and-player-availability: consecutive starts follow the lineup that actually took the field; a game that fails before a result or suspension does not write the rest log or streaks.
+- Old military actions cannot be exercised while unemployed. Rehab failure mail preserves the early-return risk it actually used, and an unemployed former GM cannot override the normal injury-retirement default.
+- Five targeted rule regressions start red. These corrections need no player-facing patch notes and add no main RNG draws.
