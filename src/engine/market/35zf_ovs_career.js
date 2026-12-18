@@ -227,6 +227,7 @@ function ovcTick(){
   state.offerSeed??=rngHash('ovc-source',G.startY,G.year,(G.wps?.L||[]).slice(0,6).map(p=>p.n).join('|'));
   const prev=state.offer;
   if(prev&&!ovcCurrent(prev.id))ovcClose(G.day>=prev.exp?'답변 기한이 지났습니다.':'소속 또는 계약 조건이 달라졌습니다.');
+  if(!ABROAD_START_ON){ovcClose('해외 구단 단장직 제의가 중단되었습니다.');return;} /* 12-18: no overseas offers while the flag is off */
   if(!G.gmP||G.hsDir||G.gameOver||G.demoEnd||gmRetired()||jobMuted()||expGmCanCancel())return;
   // Skip all off-window processing. No new chance after rejecting a job.
   const date=dobj(G.day);
@@ -257,5 +258,5 @@ function ovcAnswer(id,yes){
   const q=ovcCurrent(id);
   if(!q)return '이미 끝났거나 조건이 달라진 제의입니다.';
   if(!yes){ovcClose('단장직 제의를 거절했습니다.');return '';}
-  return ovgmTake(q.lg,q.c,q);
+  return ovgmOpenWhy()||ovgmTake(q.lg,q.c,q);
 }

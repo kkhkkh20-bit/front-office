@@ -41356,7 +41356,8 @@ T('[해외 단장 12-15] 분할 시즌 진출 조건과 대만 우승팀 1승 �
   }
   ok(__rngCalls()===start,'가을야구 주 난수');
 });
-T('[해외 단장 12-15] 겨울에 직접 해외 취임, 국내 구단과 기존 시즌 유지, 새 경기 규정은 다음 개막 전부터',()=>{
+function abroadOn1218(fn){const was=ABROAD_START_ON;ABROAD_START_ON=true;try{return fn();}finally{ABROAD_START_ON=was;}}
+T('[해외 단장 12-15] 겨울에 직접 해외 취임, 국내 구단과 기존 시즌 유지, 새 경기 규정은 다음 개막 전부터',()=>abroadOn1218(()=>{ /* 12-18 old→new: overseas start/offers are behind ABROAD_START_ON; this world test turns it on */
   DEMO.on=false;buildWorld({lite:true});
   const home=team(0),gm=home.gm,players=foreignOf(0).map(p=>p.id);
   claimTeam(0,undefined,true);G.startY=G.year;G.gmP={name:'김해외',age:41,y0:G.year,bg:'corp'};
@@ -41374,7 +41375,7 @@ T('[해외 단장 12-15] 겨울에 직접 해외 취임, 국내 구단과 기존
   G.day=dnum(G.year,11,1);withRng(7,()=>ovlSeasonEnd());
   G.year++;G.day=dnum(G.year,1,1);withRng(8,()=>ovlNewYear());ovgDaily();
   ok(OVGM_LEAGUES.every(lg=>ovgmSeason(lg))&&ovgmOwn('NPB',0),'새 시즌 전환');
-});
+}));
 T('[해외 단장 12-15] 주간 진행과 월별 일정·팀 기록 정합성, 다음 경기와 우승일의 단장 스냅샷',()=>{
   ovgmFixture();ovgDaily();ok(!ovgmTake('AAA',0),'취임');
   const lg='AAA',L=G.ovl[lg],gm=L.cur.gm,main=__rngCalls();
@@ -41948,7 +41949,7 @@ function ovcTestRoll(roll){
   }
   throw Error('제의 추첨용 표본 없음');
 }
-T('[해외 단장 제의 12-16] 30시즌 전에는 우승과 명성만으로 제의 불가, 리그별 연차·우승 횟수·명성·확률',()=>{
+T('[해외 단장 제의 12-16] 30시즌 전에는 우승과 명성만으로 제의 불가, 리그별 연차·우승 횟수·명성·확률',()=>abroadOn1218(()=>{ /* 12-18 old→new: overseas start/offers are behind ABROAD_START_ON; this world test turns it on */
   ovcFixture(29,29,1000);ovcTick();ok(!G.ovgm.offer,'29시즌은 전승 우승도 제외');
   G.myC.seas.push({y:G.year-30,part:1,ch:1},{...G.myC.seas[0]});
   ok(ovcTotals().years===29&&ovcTotals().titles===29,'중도 사임과 중복 집계 방지');
@@ -41964,8 +41965,8 @@ T('[해외 단장 제의 12-16] 30시즌 전에는 우승과 명성만으로 제
   ovcFixture(35,12,1000,50);const seed=ovcDraw();
   for(let i=0;i<38;i++){G.day++;ovcTick();ok(!G.ovgm.offer&&ovcDraw()===seed,'하루마다 재추첨 금지');}
   G=JSON.parse(JSON.stringify(G));worldReset();ok(ovcDraw()===seed,'저장 복원 시 추첨 고정');
-});
-T('[해외 단장 제의 12-16] 국내 우승, 수신 설정, 저장 후 일본 단장 부임, 해외 경력과 후임 인계',()=>{
+}));
+T('[해외 단장 제의 12-16] 국내 우승, 수신 설정, 저장 후 일본 단장 부임, 해외 경력과 후임 인계',()=>abroadOn1218(()=>{ /* 12-18 old→new: overseas start/offers are behind ABROAD_START_ON; this world test turns it on */
   ovcFixture(29,7,850);const y=G.year,main=__rngCalls();
   repSeason(y,1,true,false,0);myCRecord(y,1,{champ:G.user},{w:91,l:53});
   const t=ovcTotals();ok(t.rep===950&&t.titles===8&&t.years===30,'준우승 제외와 시즌 평가');
@@ -41999,8 +42000,8 @@ T('[해외 단장 제의 12-16] 국내 우승, 수신 설정, 저장 후 일본 
   ok(b?.lg==='MLB'&&!ovcAnswer(b.id,true)&&ovgmOwn('MLB',b.c),'국내 30시즌, 일본 8시즌과 트리플A 2시즌 뒤 미국 이직');
   ok(!Object.values(G.ovgm.clubs).flat().some(o=>Object.values(o.crew||{}).some(p=>p.id===legMeK())),'단장직만 취임');
   switchTeam(3);ok(!G.unemp&&!ovgmJob()&&G.user===3&&ovcTotals().years===40,'국내 복귀');
-});
-T('[해외 단장 제의 12-16] 거절·만료와 직책 변경, 야인 및 세대 교체, 직접 취임',()=>{
+}));
+T('[해외 단장 제의 12-16] 거절·만료와 직책 변경, 야인 및 세대 교체, 직접 취임',()=>abroadOn1218(()=>{ /* 12-18 old→new: overseas start/offers are behind ABROAD_START_ON; this world test turns it on */
   ovcFixture();ovcTick();const a=G.ovgm.offer;
   ok(!ovcAnswer(a.id,false)&&!G.ovgm.offer&&!mailById(a.mid).acts.length&&!G.unemp,'거절은 기존 직책 유지');
   G.day++;ovcTick();ok(!G.ovgm.offer&&!!ovcAnswer(a.id,true),'중복 제의와 이전 소식함 차단');
@@ -42014,7 +42015,7 @@ T('[해외 단장 제의 12-16] 거절·만료와 직책 변경, 야인 및 세�
   ok(!G.ovgm.offer&&!!ovcAnswer(b.id,true)&&ovcTotals().years===0,'다음 세대에 경력·제의 승계 금지');
   ovcFixture();ovcTick();const r=G.ovgm.offer;
   gmFameSet(100);ok(!ovgmTake('CPBL',2)&&!G.ovgm.offer&&!!ovcAnswer(r.id,true)&&ovgmOwn('CPBL',2),'직접 취임 가능, 기존 제의 정리');
-});
+}));
 T('[일본 일정·선수 12-16] 858경기, 편성 공백과 순연, 경기장·시각, 교류전, 포스트시즌 시점',()=>{
   ovgmFixture();ovgDaily();const lg='NPB',y=G.year,L=G.ovl.NPB,gm=L.cur.gm,main=__rngCalls();
   const [a,b]=ovgmBounds(lg),grid=ovgmSchedule(lg,y);
@@ -42096,7 +42097,7 @@ T('[미국 일정·계약 12-16] 연장 인상분 예약과 다음 시즌 연봉
   ok(ovusRoll(e)&&e.ct.y===quote.extra&&e.ct.amt===quote.amt&&!e.ct.next,'이듬해부터 새 연봉');
   ok(ovgmFinance('MLB',0).reserved===before.reserved,'계약과 예약 중복 방지');
 });
-T('[명성 12-16] 종전 저장 평판을 유지하고 시즌 평가와 제의에 1점 단위 명성을 쓴다',()=>{
+T('[명성 12-16] 종전 저장 평판을 유지하고 시즌 평가와 제의에 1점 단위 명성을 쓴다',()=>abroadOn1218(()=>{ /* 12-18 old→new: overseas start/offers are behind ABROAD_START_ON; this world test turns it on */
   ovcFixture();const old=G.rep,main=__rngCalls();
   ok(old===95&&gmFame()===950&&ovcTotals().rep===950,'저장 평판 95 → 950점');
   gmFameSet(949);ovcTick();
@@ -42112,7 +42113,7 @@ T('[명성 12-16] 종전 저장 평판을 유지하고 시즌 평가와 제의�
   ok(gmFame()===503&&G.ovgm.evaluation.before===500&&G.ovgm.evaluation.after===503,'시즌 평가에서 1점 단위 적용');
   ok(repLabel(800)==='리그 최고의 단장'&&repLabel(799)!==repLabel(800),'평판 등급');
   ok(__rngCalls()===main,'난수 무변경');
-});
+}));
 T('[명성 12-16] 선수·구단·리그 1000점 상한과 등급, 이적 감점 및 구단 매력의 단위 유지',()=>{
   fresh();ovlInit();wpsMigrate();
   const main=__rngCalls(),org=JSON.stringify(G);
@@ -42189,7 +42190,7 @@ T('[명성 12-16] 국내 대표팀·해외 활약·관중으로 위상 상승, �
   ok(!!ovgmTake('NPB',1)&&!!ovgmTake('MLB',2)&&!ovgmJob(),'경력 중 제의 없이 일본·미국으로 바로 이직 금지');
   ok(__rngCalls()===main,'경력 집계는 난수를 쓰지 않음');
 });
-T('[명성 12-16] 최고 명성도 일본의 같은 구단 8시즌·5회 우승·명성 800을 대체하지 못한다',()=>{
+T('[명성 12-16] 최고 명성도 일본의 같은 구단 8시즌·5회 우승·명성 800을 대체하지 못한다',()=>abroadOn1218(()=>{ /* 12-18 old→new: overseas start/offers are behind ABROAD_START_ON; this world test turns it on */
   ovcFixture(38,38,1000,8);
   ovcTick();ok(!G.ovgm.offer,'국내 전승 우승만으로 미국행 불가');
   ovcFixture(30,8,1000,8);ovcTestJapan();
@@ -42205,7 +42206,7 @@ T('[명성 12-16] 최고 명성도 일본의 같은 구단 8시즌·5회 우승�
   ovcRecordYear(j,year,true);ok(!rows[year],'정규시즌 절반이 지난 뒤 합류한 우승 제외');
   G=JSON.parse(JSON.stringify(G));worldReset();ovcTick();
   ok(G.ovgm.offer?.lg==='MLB'&&G.ovgm.offer.world===974,'저장 복원 후 글로벌 명성 유지');
-});
+}));
 T('[명성 12-16] 선수 리그별 경력과 글로벌 명성, 이적 후 인지도 및 국내 복귀 경력',()=>{
   fresh();const y=G.year,main=__rngCalls();
   const line=(lvl,i)=>({lvl,y:y-i,g:135,pa:610,ab:530,h:185,d:30,tr:4,hr:34,bb:65,hbp:8,sf:7});
@@ -49128,6 +49129,43 @@ T('[12-18 열아홉 번째 묶음 QA] 상무 복무와 전역 뒤 퓨처스 기�
 T('[12-18 열아홉 번째 묶음 QA] 스퀴즈 희생번트 득점 알림에 올바른 전술 이름 표시',()=>{__seed(81219);buildWorld({lite:true});claimTeam(6);const day=G.day=G.cal.open+4,h=G.user,a=(h+1)%G.teams.length;G.entryY=G.year;for(const t of G.teams)setEntry(t.id);const raw=JSON.stringify(G);let found=false;for(let j=1;j<=22&&!found;j++){G=JSON.parse(raw);worldReset();__seed(j);const mg=mgNew(null,'a',null,{pol:(i,mk)=>{if(i.pt!=='pa'||!i.off||i.outs>=2||!i.risp)return;const s=mk();if(s.base[2]&&!(s.base[0]&&s.base[1]))return{pl:'sq'};}}),g=simGame(day,h,a,false,{mgr:mg,pitchRecords:false}),r=g.pbp.find(x=>x[18]?.sq==='sq'&&x[3]==='SAC'&&x[6]>0);if(!r)continue;found=true;const E=g.ev.find(e=>e.h===r[0]&&e.run&&e.t.includes(G.players[r[1]].name+' ')&&e.t.endsWith(r[7]+':'+r[8]));ok(E?.t.includes('스퀴즈 희생번트')&&!E.t.includes('undefined'),'실제 희생번트 득점인데 전술명이 잘못됨 '+JSON.stringify(E));}ok(found,'정상 조작으로 스퀴즈 득점한 고정 시드 필요');});
 T('[12-18 열아홉 번째 묶음 QA] 파산 대체 창단 후에도 리그 연감은 전신의 옛 우승을 보존',()=>{__seed(195);buildWorld({lite:true});claimTeam(6);clubLoreStart(true);ownershipInit();const y=G.year,before=leagueYears().find(x=>x.src==='lore'&&x.champ?.tid!=null&&x.kind==='ks'),id=before?.champ?.tid,t=team(id),s=G.ownership.clubs[id];ok(before&&s,'프리셋의 한국시리즈 우승 기록');G.startY=y;G.day=dnum(y,11,5);t.cash=-3100;G.last={y,d:G.day,fins:{[id]:{cash:t.cash}}};finReviewAnnual(y);ok(!!s.review,'의무 재정 심사');G.year++;G.day=dnum(G.year,11,5);G.last={y:G.year,d:G.day,fins:{[id]:{cash:t.cash}}};const rng=__rngCalls();finReviewAnnual(G.year);ok(s.reviewResult?.stage==='replaced','정상 시즌 결산 대체 창단');const after=leagueYear(before.y),A=lyTitleCounts(),old=A.find(x=>x.k==='club:'+id),next=A.find(x=>x.k===finClubId(id));ok(after?.champ?.tid===id&&after.champ.club===before.champ.club&&old?.c.includes(before.y)&&!next?.c.includes(before.y)&&__rngCalls()===rng,'전신의 옛 우승이 사라졌거나 새 구단에 넘어감');});
 T('[12-18 열아홉 번째 묶음 QA] 2사 실책으로 이어진 고교 이닝의 홈런 득점은 같은 투수에게 비자책',()=>{__seed(81219);withRng(81219,()=>{buildWorld({lite:true});claimTeam(6);schList();});G.day=dnum(G.year,4,1);const R0=amRosters(G.year), qaEarnedAudit=[];let src=__p2m1203('src/engine/draft/13_amateur_league.js','function amGame(');src=src.replace('if(rnd0()<err){','if(rnd0()<err){ qaEarnedAudit.push({k,inn,outs,p:p.id,error:1});').replace('else if(x<hbp+bb+kk+hr){','else if(x<hbp+bb+kk+hr){ qaEarnedAudit.push({k,inn,outs,p:p.id,b:b.id,hr:1});').replace('const pb=amBoxP(M,rn.p); pb.r++;','const pb=amBoxP(M,rn.p), pre=pb.er; pb.r++;').replace('if(rbi&&bx)bx.rbi++;','qaEarnedAudit.push({k,inn,outs,p:rn.p.id,b:rn.u.id,run:1,earned:pb.er-pre}); if(rbi&&bx)bx.rbi++;');const game=eval('('+src+')');let seen=false;for(let j=75;j<=75&&!seen;j++){qaEarnedAudit.length=0;const day=G.day+j,h='장충고',a='경동고',S=amNewSeason(G.year,true),g=game(S,{h,a,lvl:'hs'},day,R0);if(!g)continue;for(const [i,x] of qaEarnedAudit.entries()){if(!x.error||x.outs!==2)continue;const hr=qaEarnedAudit.slice(i+1).find(o=>o.hr&&o.k===x.k&&o.inn===x.inn&&o.p===x.p);if(!hr)continue;const run=qaEarnedAudit.slice(qaEarnedAudit.indexOf(hr)+1).find(o=>o.run&&o.b===hr.b&&o.k===hr.k&&o.inn===hr.inn&&o.p===hr.p);if(!run)continue;seen=true;amRecord(S,g,day,{lvl:'hs'});ok(run.earned===0,'실책이 없었으면 끝난 이닝에서 같은 투수에게 자책점 추가 '+JSON.stringify(run));break;}}ok(seen,'실제 2사 실책 뒤 같은 투수의 홈런 고정 시드 필요');});
+function abroadStartUi1218(ui){const src=globalThis.__src1205k('src/ui/league/16j_ovs_office.js'),pick=src.split('\\n').find(l=>l.startsWith('const ovgmStartPick=')),nav=__p2m1203('src/ui/league/16j_ovs_office.js','function ovgmPickNav('),tabs=globalThis.__src1205k('src/ui/league/16b_ovs_league.js').split('\\n').find(l=>l.startsWith('const OVL_TABS='));const UI=ui,esc=x=>String(x),lgName=x=>String(x);return eval(tabs+'\\n'+pick+'\\n'+nav+'\\n;({ovgmStartPick,ovgmPickNav})');}
+T('[12-18 해외 시작 숨김] 새 게임 시작 화면 선택지에 해외 구단이 없다',()=>{
+  ok(typeof ABROAD_START_ON!=='undefined'&&ABROAD_START_ON===false,'해외 시작 플래그가 꺼져 있지 않음');
+  for(const extra of [{},{scn:null,rsStart:false,patchStart:false},{ovgmLeague:'NPB'}]){
+    const ui={title:true,smode:'take',ovgmLeague:'',ovgmPick:{lg:'NPB',c:0},...extra},f=abroadStartUi1218(ui);
+    ok(f.ovgmStartPick()===null,'해외 구단을 고른 시작이 남아 있음 '+JSON.stringify(extra));
+    ok(!f.ovgmPickNav().includes('ovgmPickLeague'),'시작 화면에 해외 리그 탭이 보임 '+JSON.stringify(extra));
+  }
+  DEMO.on=false;buildWorld({lite:true});claimTeam(0,undefined,true);G.startY=G.year;G.gmP={name:'김해외',age:41,y0:G.year,bg:'corp'};
+  const main=__rngCalls();
+  ok(!!ovgmBegin('AAA',0)&&!ovgmJob()&&!G.ovgm?.job,'해외 구단 직접 시작이 막히지 않음');
+  ok(__rngCalls()===main,'막힌 시작이 주 난수를 씀');
+  abroadOn1218(()=>{const ui={title:true,smode:'take',ovgmLeague:'',ovgmPick:{lg:'NPB',c:0}},f=abroadStartUi1218(ui);ok(f.ovgmStartPick()?.lg==='NPB'&&f.ovgmPickNav().includes('ovgmPickLeague'),'플래그를 켜면 해외 시작 선택지 복구');});
+});
+T('[12-18 해외 시작 숨김] 해외 구단 단장 옛 저장이 그대로 열리고 하루 진행된다',()=>{
+  ok(typeof ABROAD_START_ON!=='undefined'&&ABROAD_START_ON===false,'해외 시작 플래그가 꺼져 있지 않음');
+  ovgmFixture();ovgDaily();
+  abroadOn1218(()=>ok(!ovgmTake('NPB',0)&&ovgmOwn('NPB',0),'옛 저장 준비: 일본 구단 단장'));
+  G=JSON.parse(JSON.stringify(G));worldReset();
+  ok(ovgmOwn('NPB',0)&&userRole()==='overseas','옛 저장의 해외 단장직이 열리지 않음');
+  const d=G.day;G.stops=[];advance('day');
+  ok(G.day===d+1,'해외 단장 옛 저장이 하루 진행되지 않음 '+d+'→'+G.day);
+  ok(ovgmOwn('NPB',0)&&userRole()==='overseas'&&!!G.unemp&&G.ovgm.job.day<G.day,'진행 뒤 해외 단장직이 바뀜');
+  ok(!!ovgmOpenWhy(),'옛 저장에서 다른 해외 구단 지원이 열려 있음');
+});
+T('[12-18 해외 시작 숨김] 해외 구단 이직 제의가 생기지 않는다',()=>{
+  ok(typeof ABROAD_START_ON!=='undefined'&&ABROAD_START_ON===false,'해외 시작 플래그가 꺼져 있지 않음');
+  ovcFixture();const main=__rngCalls();ovcTick();
+  ok(!G.ovgm.offer,'해외 구단 단장직 제의가 생김');
+  for(let i=0;i<20;i++){G.day++;ovcTick();}
+  ok(!G.ovgm.offer&&!(G.mail||[]).some(m=>(m.acts||[]).some(a=>a.a==='ovcYes')),'제의 기간 중 해외 제의 메일이 생김');
+  ok(__rngCalls()===main,'제의 차단이 주 난수를 씀');
+  ovcFixture();const q=abroadOn1218(()=>{ovcTick();return G.ovgm.offer;});
+  ok(q?.lg==='NPB','플래그를 켜면 같은 조건에서 제의가 옴');
+  ok(!!ovcAnswer(q.id,true)&&!G.unemp&&!ovgmJob(),'옛 저장에 남은 제의로 해외 구단 취임');
+  G.day++;ovcTick();ok(!G.ovgm.offer&&!mailById(q.mid).acts.length,'옛 제의가 정리되지 않음');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;

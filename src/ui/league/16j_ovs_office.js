@@ -5,8 +5,9 @@ const ovgmRecord=r=>r?`${r.w}승 ${r.l}패${r.t?' '+r.t+'무':''}`:'시즌 준�
 const ovgmDollars=x=>x.toLocaleString('ko-KR')+'만 달러';
 const ovgmClubTitle=j=>ovlNm(j.lg,j.c);
 const ovgmNameAtStart=(lg,c)=>OVL_C[lg][c].slice(0,2).join(' ');
-const ovgmStartPick=()=>UI.smode==='take'&&!UI.scn&&!UI.patchStart&&!UI.rsStart&&ovgmValid(UI.ovgmPick?.lg,UI.ovgmPick?.c)?UI.ovgmPick:null;
+const ovgmStartPick=()=>ABROAD_START_ON&&UI.smode==='take'&&!UI.scn&&!UI.patchStart&&!UI.rsStart&&ovgmValid(UI.ovgmPick?.lg,UI.ovgmPick?.c)?UI.ovgmPick:null;
 function ovgmPickNav(){
+  if(!ABROAD_START_ON)return ''; /* 12-18: overseas start hidden (35r ABROAD_START_ON) */
   const lg=UI.ovgmLeague;
   return `<nav class="ovgm-nav" aria-label="취임할 리그"><div class="seg">${[['','국내 구단'],...OVL_TABS.filter(([k])=>ovgmLeague(k))].map(([k,l])=>
     `<button type="button" data-a="ovgmPickLeague" data-v="${k}" class="${k===(lg||'')?'on':''}" aria-pressed="${k===(lg||'')}">${esc(l)}</button>`).join('')}</div></nav>`;
@@ -65,7 +66,7 @@ function ovgmHub(lg){
   return `<div class="ovgm ws-own" data-ovgm="directory">
     <section class="card ovgm-panel"><header class="ui-bar"><h2>단장 선임 현황</h2>
       ${j?`<div class="ui-tools">${ovgmLink('tab','home','내 단장실')}</div>`:''}</header>
-      <p>구단을 선택하면 단장 계약과 운영 방침을 살펴보고 직접 취임할 수 있습니다.</p></section>
+      <p>${ABROAD_START_ON?'구단을 선택하면 단장 계약과 운영 방침을 살펴보고 직접 취임할 수 있습니다.':'구단을 선택하면 단장 계약과 운영 방침을 살펴볼 수 있습니다.'}</p></section>
     <div class="ovgm-grid">${groups}</div></div>`;
 }
 function ovgmRules(lg){
@@ -84,7 +85,7 @@ const OVGM_PLAYERS={
 function ovgmDesk(lg,c){
   if(!ovgmValid(lg,c)||!G.ovr||!G.wps)return emptyState('해외 구단 자료를 준비 중입니다.');
   const o=ovgmOffice(lg,c),own=ovgmOwn(lg,c),j=ovgmJob(),key=ovgmClubKey(lg,c);
-  const record=ovlTeamRec(lg,c,G.year),why=ovgmReason(lg,c);
+  const record=ovlTeamRec(lg,c,G.year),why=ovgmOpenWhy()||ovgmReason(lg,c);
   const tabs=[['main','구단 현황'],['players','기용 명단'],['lineup','타순·투수진'],['tactics','전술'],['staff','감독·코치'],['draft','드래프트'],...(['MLB','AAA'].includes(lg)?[['call','승격·강등']]:[]),...(lg==='MLB'?[['forty','40인·웨이버']]:[]),['trade','트레이드'],['extend',lg==='NPB'?'선수 계약':'계약 연장'],...(G.ovgm?.market?[['winter','겨울 협상']]:[])];
   const tab=own&&tabs.some(([k])=>k===UI.ovgmTab)?UI.ovgmTab:'main';
   const tools=ovgmLink('ovlClub',key,'구단 정보')+ovgmLink('ovgmOpen',lg,'단장 명단')+
@@ -314,7 +315,7 @@ function ovgmCareerCard(){
       ${r?`<span>${r.seasons}시즌 · ${ovgmRecord(r)} · 포스트시즌 ${r.po}회 · 우승 ${r.titles}회 · 목표 달성 ${r.met}회</span>`:''}</div>`;
   };
   return ovgmPanel('해외 구단 경력',(j?stint(j):'')+list.map(stint).join(''),
-    j?ovgmLink('tab','home','내 단장실'):ovgmLink('ovgmOpen','MLB','해외 단장 취임'));
+    j?ovgmLink('tab','home','내 단장실'):ABROAD_START_ON?ovgmLink('ovgmOpen','MLB','해외 단장 취임'):'');
 }
 function ovgmChange(err,msg,home=false){
   if(err){toast(err,{error:true});return;}
@@ -342,12 +343,12 @@ const ovgmParseKey=v=>{
 };
 Object.assign(A,{
   ovgmPickLeague(v){
-    if(!UI.title||UI.smode!=='take'||UI.rsStart||UI.patchStart)return;
+    if(!ABROAD_START_ON||!UI.title||UI.smode!=='take'||UI.rsStart||UI.patchStart)return;
     UI.ovgmPick=null;UI.ovgmLeague=ovgmLeague(v)?v:'';render();
   },
   ovgmPickClub(v){
     const [lg,c]=ovgmParseKey(v);
-    if(!UI.title||UI.smode!=='take'||UI.rsStart||UI.patchStart||!ovgmValid(lg,c))return;
+    if(!ABROAD_START_ON||!UI.title||UI.smode!=='take'||UI.rsStart||UI.patchStart||!ovgmValid(lg,c))return;
     UI.ovgmPick={lg,c};UI.scn=null;UI.shuffleS=false;UI.weakS=false;UI.shufflePreview=null;
     UI.pickT=0;UI.gp=UI.gp||gpDefault();UI.gpMsg='';UI.sstep='prof';render();window.scrollTo(0,0);
   },
@@ -376,7 +377,7 @@ Object.assign(A,{
     ovgmChange(ovgmAssign(lg,c,+id,mode),'기용 방침을 적용했습니다.');
   },
   ovgmJoin(v){
-    const [lg,c]=ovgmParseKey(v),why=ovgmReason(lg,c);
+    const [lg,c]=ovgmParseKey(v),why=ovgmOpenWhy()||ovgmReason(lg,c);
     if(why)return toast(why,{error:true});
     const job=ovgmJob(),old=job?ovgmClubTitle(job):!G.unemp?tname(G.user):'';
     const warning=job?'남은 계약 기간의 급여는 지급되지 않습니다.':!G.unemp?'자진 사임으로 남은 연봉을 받지 못하며 계약 기간과 시즌 진행에 따라 명성이 하락할 수 있습니다.':'취임한 날부터 해당 구단의 인사를 결정합니다.';
