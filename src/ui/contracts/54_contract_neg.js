@@ -91,13 +91,20 @@ const ngtMoodLab=m=>m>=70?'좋음':m>=50?'보통':m>=35?'냉랭':m>=FA_CLOSE_MOO
 /* 다시 제안할 수 있는 날과 그 규칙(접음 14일 · 결렬 45일+14일 · 원소속 유예 14일) */
 function ngtReopenTxt(N,R){ const p=G.players[N.id]; if(R.st==='closed'){ if(N.k!=='fa'||!G.fa||G.fa.closed)return '이 에이전트는 이번 겨울 더 이상 우리와 협상하지 않습니다.'; const n=G.fa.neg&&G.fa.neg[p.id]; return `${dmd(faReopenDay(p.id))}부터 다시 제안할 수 있습니다. 결렬 규칙: FA 시장 개장 45일 뒤(${dsh(G.fa.openDay+45)})이면서 마지막 협상 14일 뒤(${n&&n.lastD!=null?dsh(n.lastD+14):'-'}).`; }
   if(R.next==null)return ''; const ng=N.k==='fa'&&G.fa&&G.fa.neg&&G.fa.neg[p.id]; if(R.st==='grace'||(ng&&ng.grace!=null&&ng.grace===R.next))return `${dmd(R.next)}부터 다시 제안할 수 있습니다. 원소속 구단 유예: 결렬 대신 ${CT_COOL_DAYS}일 협상 중단(이번 겨울 한 번). 다시 결렬되면 45일+14일 규칙이 적용됩니다.`;
+  if(R.st==='days'||N.k==='ext'&&p.extNg&&p.extNg.fk==='days'&&p.extNg.fold===R.next)return `첫 제안 뒤 ${CT_ROUND_DAYS}일 안에 마무리하지 못해 협상이 접혔습니다. ${dmd(R.next)}부터 새 협상으로 다시 제안할 수 있습니다.`;
   return `${dmd(R.next)}부터 다시 제안할 수 있습니다(협상 접음: ${CT_COOL_DAYS}일 뒤 다시 열림).`; }
 /* 라운드 상태(FA: G.fa.neg · 비FA: p.extNg) */
 function ngtRound(N){ const p=G.players[N.id]; if(N.k==='sal')return null; if(N.k==='ret'){ const q=p.retAsk; if(!q)return null; const S=ovsRetNeg(p); return {S,RM:RET_ROUNDS,n:S.n||0,cool:null,last:(S.n||0)===RET_ROUNDS-1,end:q.exp??null}; } const S=N.k==='fa'?(G.fa&&G.fa.neg&&G.fa.neg[p.id])||{}:p.extNg||{}; const ag=hasAgent(p)||N.k==='fa'?agentOf(p):null; const RM=N.k==='fa'?agRoundsMax(p):ctRoundsMax(ag);
-  const cool=S.fold!=null&&S.fold>G.day?S.fold:null, expired=N.k!=='fa'&&!cool&&S.d0!=null&&G.day-S.d0>CT_ROUND_DAYS&&(S.rounds||0)>0; /* same as ctGate days (Codex long play 12-02: expired window still offered a proposal) */ return {S,RM,n:S.rounds||0,cool,expired,last:!cool&&(S.rounds||0)===RM-1,end:S.d0!=null?S.d0+CT_ROUND_DAYS:null}; }
+  const cool=S.fold!=null&&S.fold>G.day?S.fold:null, back=!cool&&S.d0!=null&&G.day-S.d0>CT_ROUND_DAYS&&(S.rounds||0)>0?S.d0+CT_ROUND_DAYS+1+CT_COOL_DAYS:null, expired=N.k!=='fa'&&back!=null&&back>G.day; /* same as ctGate/ctExpire (Codex long play 12-02: expired window still offered a proposal; cafe 12-18: show the reopen day, reopen after the wait) */
+  return {S,RM,n:back!=null&&!expired?0:S.rounds||0,cool,expired,next:expired?back:cool,fk:expired||cool&&S.fk==='days'?'days':null,last:!cool&&!expired&&back==null&&(S.rounds||0)===RM-1,end:S.d0!=null&&back==null?S.d0+CT_ROUND_DAYS:null}; }
+/* submit button: why it is off and from when it works again (cafe 12-18: '협상 기한 지남' had no date and never came back) */
+function ngtSubmitBtn(N,R,o){ const cool=o.cool, off=o.closed||cool||o.salLock||R&&R.expired, nx=R&&R.next;
+  const lab=R&&R.fk==='days'&&nx?`협상 기한 지남 · ${dmd(nx)}부터 다시 제안`:cool?`제안 ${dsh(cool)}부터`:R&&R.last?'제안(마지막 라운드)':'제안';
+  return `<button class="btn primary" data-a="ngtSubmit"${off?' disabled':''}${R&&R.fk==='days'&&nx?` title="첫 제안 뒤 ${CT_ROUND_DAYS}일 안에 마무리하지 못해 협상이 접혔습니다. ${CT_COOL_DAYS}일 뒤 새 협상으로 다시 제안할 수 있습니다."`:''}>${lab}</button>`; }
 /* 제안 결과 줄: 합의·역제안·거절·검토 중·결렬·접음과 다음에 할 수 있는 일 */
 function ngtResOf(N){ const p=G.players[N.id]; if(N.res){ if(N.k==='fa'&&N.res.st==='wait'&&!(G.fa&&G.fa.offers&&G.fa.offers[N.id]))return null; /* 철회한 제안은 '검토 중'이 아니다(검수 11-09r) */ return N.res; }
   if(N.k==='ext'&&p.extLast&&G.day-p.extLast.d<=6){ const c=p.extCounter&&p.extCounter.until>=G.day; const nx=extNextDay(p); if(p.extLast.st==='counter'&&c)return {st:'counter'}; if(nx)return {st:'fold',next:nx}; }
+  if(N.k==='ext'){ const Rd=ngtRound(N); if(Rd&&Rd.fk==='days'&&Rd.next)return {st:'days',next:Rd.next}; const nx=extNextDay(p); if(nx)return {st:'fold',next:nx}; } /* cafe 12-18: a folded talk keeps saying when it reopens */
   if(N.k==='fa'){ const n=G.fa&&G.fa.neg&&G.fa.neg[p.id]; if(n&&n.closed&&!faReopenOk(p.id))return {st:'closed'}; if(n&&n.fold!=null&&n.fold>G.day)return {st:n.grace===n.fold?'grace':'fold',next:n.fold}; }
   return null; }
 function ngtResHtml(N){ const R=ngtResOf(N); if(!R)return ''; const nx=ngtReopenTxt(N,R);
@@ -106,6 +113,7 @@ function ngtResHtml(N){ const R=ngtResOf(N); if(!R)return ''; const nx=ngtReopen
     no:['bad','거절',N.k==='sal'?'선수가 요구액을 조금 낮춰 답했습니다. 그 금액이면 바로 합의됩니다.':'조건을 바꿔 다시 제안할 수 있습니다.'],
     market:['bad','거절 · FA 시장을 보겠다고 합니다',nx],
     fold:['bad','에이전트가 협상을 접었습니다',nx||'잠시 뒤 다시 제안할 수 있습니다.'],
+    days:['bad','협상 기한 지남',nx],
     cool:['bad','지금은 협상하지 않습니다',nx],
     locked:['bad','이번 주 협상은 끝났습니다',N.k==='sal'?'요구액 이상이면 지금도 바로 합의됩니다. 더 낮게 부르려면 다음 주에 다시 하세요.':nx],
     wait:['warn','검토 중 · 아직 계약 아님',R.shop?`선수가 시장 반응을 보고 ${dsh(R.shop)}쯤 답합니다. 결과는 소식으로 알려 드립니다.`:'다른 구단 조건과 비교해 결정합니다. 사인하면(또는 다른 구단으로 가면) 소식으로 알려 드립니다.'],
@@ -227,7 +235,8 @@ function ngtChat(N,D){ const p=G.players[N.id]; const ag=hasAgent(p)||N.k==='fa'
   const expr=fn?(fn.counter?'flat':fn.hot||fn.deal?'smile':fn.mood<40?'angry':null):null; const st=ag?(AG_STYLE[ag.style]||AG_STYLE.rel):null; const pf=ag?agPref(ag):null;
   const head=`<div class="ng-agc">${ag?agAv(ag,expr):avImg(p)}<div><b>${ag?esc(ag.name):esc(p.name)+' 본인'}</b><span class="small muted">${ag?`<button class="lnk" data-a="agSel" data-v="${ag.id}">${esc(ag.firm)}</button> · ${esc(st.l)} · 경력 ${ag.exp||1}년 · 친분 ${agRelLab(agRel(ag))}`:'에이전트 없이 직접 협상합니다 · 수수료 없음'}</span>${ag&&N.k!=='sal'?`<span class="small muted ng-fee">수수료는 선수가 냅니다(${agFee(ag)}%, 상한 ${AG_FEE_CAP}%). 그래서 ${AG_PREF_L[pf]}을(를) 먼저 챙깁니다.</span>`:!ag&&N.k!=='sal'?'<span class="small muted ng-fee">요구가 소박한 대신 원소속 구단 정을 크게 봅니다.</span>':''}</div></div>`;
   const left=R?Math.max(0,R.RM-Math.min(R.n,R.RM)):0; const md=fn?fn.mood:N.k==='fa'?faMood0(p):null; const mc=md==null?'':md>=60?'good':md>=35?'warn':'bad';
-  const rd=R?`<div class="ng-rdw"><div class="ng-kpi"><div class="ng-kp ${R.cool?'bad':left<=1?'warn':''}"><i>남은 제안 횟수</i><b class="num">${R.cool?'중단':`${left}회`}</b><em>${R.cool?`${dsh(R.cool)}부터 다시`:`${R.RM}회 중 ${Math.min(R.n,R.RM)}회 사용${R.end!=null?` · ${dsh(R.end)}까지`:''}`}</em></div>${md!=null?`<div class="ng-kp ${mc}"><i>협상 분위기</i><b class="num">${md} · ${ngtMoodLab(md)}</b><em>${FA_CLOSE_MOOD} 아래로 내려가면 결렬</em><span class="gauge"><i style="width:${md}%;background:var(--${mc})"></i></span></div>`:''}</div>${R.last?'<div class="ng-rd small"><span class="warn">다음 제안이 마지막입니다</span></div>':''}</div>`:'<div class="ng-rd small"><span>한 주에 한 번 제시</span></div>';
+  const rc=R&&(R.cool||(R.expired?R.next:null)); /* window fold not settled yet counts as stopped too (12-18) */
+  const rd=R?`<div class="ng-rdw"><div class="ng-kpi"><div class="ng-kp ${rc?'bad':left<=1?'warn':''}"><i>남은 제안 횟수</i><b class="num">${rc?'중단':`${left}회`}</b><em>${rc?`${dsh(rc)}부터 다시`:`${R.RM}회 중 ${Math.min(R.n,R.RM)}회 사용${R.end!=null?` · ${dsh(R.end)}까지`:''}`}</em></div>${md!=null?`<div class="ng-kp ${mc}"><i>협상 분위기</i><b class="num">${md} · ${ngtMoodLab(md)}</b><em>${FA_CLOSE_MOOD} 아래로 내려가면 결렬</em><span class="gauge"><i style="width:${md}%;background:var(--${mc})"></i></span></div>`:''}</div>${R.last?'<div class="ng-rd small"><span class="warn">다음 제안이 마지막입니다</span></div>':''}</div>`:'<div class="ng-rd small"><span>한 주에 한 번 제시</span></div>';
   return `<aside class="ng-chat${N.chatOpen?' open':''}">${head}${rd}<div class="ng-msgs" aria-live="polite">${ngtMsgs(N,D,ag)}</div><button class="ng-more small" data-a="ngtChat">${N.chatOpen?'대화 접기':'대화 전체 보기'}</button>${C?ngtCtrCard(N,C):''}</aside>`; }
 /* 협상 왼쪽 선수 카드(owner 12-01, 농구 FM류 협상 화면 참고): 능력·유형·성격·기분·원하는 조건·부상 */
 function ngtPlayer(N,D){ const p=G.players[N.id]; if(!p)return ''; try{ initPers(p); }catch(e){} const rp=scoutReport(p), r=(k,l)=>`<div><dt>${l}</dt><dd>${esc(mentalRead(p,k).t)}</dd></div>`;
@@ -284,7 +293,7 @@ function ngtSheet(){ const N=UI.ngt; const p=G.players[N.id]; if(!p)return ''; c
       <button class="btn" data-a="ngtDemand"${closed?' disabled':''}>요구대로 채우기</button>${N.k==='fa'&&!closed&&G.day>=G.fa.openDay&&(()=>{ try{ const V=faRivalView(p.id); return V&&!V.dBeats; }catch(e){ return false; } })()?'<button class="btn" data-a="ngtBeat" title="요구 묶음 모양 그대로, 다른 구단 최고 조건보다 앞서는 금액으로 채웁니다(결재·예산은 제안할 때 확인)">다른 구단 넘기기</button>':''}${N.k==='fa'&&G.fa.offers[p.id]?'<button class="btn danger" data-a="ngtWithdraw">제안 철회</button>':''}
       <button class="btn ng-close" data-a="ngtClose">닫기</button>
       <button class="btn" data-a="ngtCounter"${C&&!closed?'':' disabled'}>역제안 수락</button>
-      <button class="btn primary" data-a="ngtSubmit"${closed||cool||salLock||R&&R.expired?' disabled':''}>${R&&R.expired?'협상 기한 지남':cool?`제안 ${dsh(cool)}부터`:R&&R.last?'제안(마지막 라운드)':'제안'}</button></div></div></div>`; }
+      ${ngtSubmitBtn(N,R,{closed,cool,salLock})}</div></div></div>`; }
 function ngtSet(v){ const N=UI.ngt; if(!N)return; const [f,x]=v.split(':'); const T=N.T;
   if(x[0]==='='&&f.startsWith('pm.')){ const k=f.slice(3), raw=x.slice(1), p=G.players[N.id]; const P=T.pm={...(T.pm||{})}; if(ctwPmSet(P,p,k,raw,pmStartY(N.k,p))){} else if(k==='ptc')P.ptc=pmPtC(p,raw); else if(k==='sg')P.sg=PM_SG[raw]?raw:''; else if(k==='pt'||k==='po')P[k]=clamp(Math.round(+raw)||0,0,k==='pt'?2:EXT_YMAX);
     P.ptc=pmPtC(p,P.ptc); P.n=P.pt>0?pmPtN(p,P.ptc,P.pt):0; if(!P.sg)delete P.sg; return; } /* 약속 탭 */

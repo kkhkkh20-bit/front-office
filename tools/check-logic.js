@@ -47321,6 +47321,36 @@ T('[12-18 이적 감독실] 타 구단 소속 기간을 감독 관찰 일수로 
   ok(!D.watch(t,m.id,p.id,'finish')&&!D.progress(t).n,'타 구단 기간으로 보고 완료');
   ok(D.watch(t,m.id,p.id,'start')?.due>G.day,'새 관찰 불가');
 });
+/* ---- 12-18 cafe: extension talk stuck on '협상 기한 지남' (window expired, fold never started) ---- */
+const NX1218=()=>{ const p=extAskP(); const y=3, a=round5(extDemandAll(p,y)*.8); const r=offerExtension(p.id,a,y); ok(p.extNg&&p.extNg.rounds===1&&p.extNg.d0===G.day,'준비: 1라운드 협상 아님 '+r.st+' '+JSON.stringify(p.extNg)); return {p,y,a,d0:G.day}; };
+const NX1218src=f=>eval('('+__fnSrc1122('src/ui/contracts/54_contract_neg.js',f)+')');
+T('[12-18 협상 기한 잠김] 첫 제안 뒤 7일이 지난 연장 협상은 그날부터 접힘으로 정리되고(메시지 한 번), 14일 대기 뒤 새 협상으로 열린다',()=>{ const {p,y,a,d0}=NX1218(); const back=d0+CT_ROUND_DAYS+1+CT_COOL_DAYS;
+  G.day=d0+CT_ROUND_DAYS; extNgDaily(); ok(p.extNg.rounds===1&&p.extNg.fold==null,'7일 안인데 접힘');
+  G.day=d0+CT_ROUND_DAYS+1; extNgDaily(); const S=p.extNg; ok(S&&S.fold===back&&!S.rounds&&S.d0==null,'기간이 지나도 접힘으로 정리되지 않음: '+JSON.stringify(S));
+  const n1=(S.log||[]).filter(x=>x.w==='에이전트'&&x.t&&x.t.includes(ctFoldTxt('days'))).length; extNgDaily(); G.day++; extNgDaily(); const n2=(S.log||[]).filter(x=>x.w==='에이전트'&&x.t&&x.t.includes(ctFoldTxt('days'))).length;
+  ok(n1===1&&n2===1&&S.fold===back,'접는 메시지가 한 번만 남지 않음: '+n1+'/'+n2);
+  G.day=back-1; const r1=offerExtension(p.id,a,y); ok(r1.st==='locked'&&p.extNg.fold===back,'대기 중 제안이 받아지거나 대기일이 바뀜: '+r1.st);
+  G.day=back; const r2=offerExtension(p.id,a,y); ok(r2.st!=='locked'&&r2.st!=='fold','다시 열린 날 새 협상이 안 됨: '+r2.st+' '+r2.msg); ok(p.extNg&&p.extNg.rounds===1&&p.extNg.d0===back,'새 협상 1라운드가 아님: '+JSON.stringify(p.extNg)); });
+T('[12-18 협상 기한 잠김] 매일 처리 없이 기간 뒤 바로 제안해도 대기일은 기간이 끝난 날 기준이고, 대기가 이미 지났으면 바로 새 협상이다',()=>{ const {p,y,a,d0}=NX1218(); const back=d0+CT_ROUND_DAYS+1+CT_COOL_DAYS;
+  G.day=d0+CT_ROUND_DAYS+4; const r=offerExtension(p.id,a,y); ok(r.st==='fold'&&r.msg.includes(ctFoldTxt('days')),'기간 초과 제안이 접힘 메시지가 아님: '+r.st+' '+r.msg); ok(p.extNg.fold===back,'대기일이 제안한 날 기준: '+p.extNg.fold+' vs '+back);
+  const q=NX1218(); G.day=q.d0+CT_ROUND_DAYS+1+CT_COOL_DAYS+30; const r2=offerExtension(q.p.id,q.a,q.y); ok(r2.st!=='fold'&&r2.st!=='locked'&&q.p.extNg.rounds===1&&q.p.extNg.d0===G.day,'대기가 지난 뒤에도 새 협상이 아님: '+r2.st); });
+T('[12-18 협상 기한 잠김] 협상 화면: 기간이 지난 동안 제안 버튼은 꺼진 채 "협상 기한 지남 · 다시 제안할 날"을 보여 주고, 그날부터 다시 켜진다',()=>{ const {p,d0}=NX1218(); const back=d0+CT_ROUND_DAYS+1+CT_COOL_DAYS; const ngtRound=NX1218src('ngtRound'), ngtSubmitBtn=NX1218src('ngtSubmitBtn'); const N={k:'ext',id:p.id};
+  const btn=()=>{ const R=ngtRound(N); return ngtSubmitBtn(N,R,{cool:R&&R.cool}); };
+  G.day=d0+CT_ROUND_DAYS+1; let h=btn(); ok(/disabled/.test(h)&&h.includes('협상 기한 지남')&&h.includes(dmd(back)+'부터 다시 제안'),'정리 전 화면에 다시 가능한 날이 없음: '+h);
+  extNgDaily(); h=btn(); ok(/disabled/.test(h)&&h.includes('협상 기한 지남')&&h.includes(dmd(back)+'부터 다시 제안'),'정리 뒤 화면에 다시 가능한 날이 없음: '+h);
+  G.day=back; h=btn(); ok(!/disabled/.test(h)&&!h.includes('기한 지남'),'다시 열린 날에도 버튼이 꺼져 있음: '+h);
+  const q=NX1218(); G.day=q.d0+CT_ROUND_DAYS+1+CT_COOL_DAYS+5; const R=ngtRound({k:'ext',id:q.p.id}); h=ngtSubmitBtn({k:'ext',id:q.p.id},R,{cool:R&&R.cool}); ok(!/disabled/.test(h),'대기까지 지난 옛 협상이 여전히 잠김: '+h); });
+T('[12-18 협상 기한 잠김] 옛 저장: 이미 잠긴 연장 협상(오래전 첫 제안, 접힘 없음)은 불러올 때 정리하고 멱등이다',()=>{ fresh(); G.day=G.cal.open+120; const L=playersOf(G.user).filter(p=>!p.foreign&&!p.ys); const a=L[0], b=L[1], c=L[2];
+  a.extNg={rounds:2,d0:G.day-200,tid:G.user,log:[]}; b.extNg={rounds:1,d0:G.day-10,tid:G.user,log:[]}; c.extNg={rounds:1,d0:G.day-3,tid:G.user,log:[]};
+  migrateMoveContracts(); ok(a.extNg&&!a.extNg.rounds&&a.extNg.d0==null&&a.extNg.fold==null,'대기까지 지난 잠김이 풀리지 않음: '+JSON.stringify(a.extNg));
+  ok(b.extNg.fold===G.day-10+CT_ROUND_DAYS+1+CT_COOL_DAYS&&!b.extNg.rounds&&b.extNg.d0==null,'대기 중인 잠김의 다시 받는 날이 틀림: '+JSON.stringify(b.extNg)); ok(c.extNg.rounds===1&&c.extNg.d0===G.day-3&&c.extNg.fold==null,'기간 안 협상을 건드림');
+  const s1=JSON.stringify([a.extNg,b.extNg,c.extNg]); migrateMoveContracts(); migrateMoveContracts(); ok(JSON.stringify([a.extNg,b.extNg,c.extNg])===s1,'두 번 불러오면 바뀜(멱등 아님)');
+  ok(!/\bR\(\)/.test(__fnSrc1122('src/engine/contracts/42_agents.js','ctExpire'))&&!/\bR\(\)/.test(__fnSrc1122('src/engine/market/50_moves.js','migrateMoveContracts')),'옛 저장 정리가 난수를 씀'); });
+T('[12-18 협상 기한 잠김] AI 구단 입찰·인상도 같은 함수(ctGate → ctExpire)로 기간을 넘기면 같은 날짜에 접고 같은 날 다시 받는다',()=>{ fresh(); G.day=G.cal.open+30; const RM=3, d0=G.day-(CT_ROUND_DAYS+2); const A={annual:100,years:2,rounds:1,d0}; const back=d0+CT_ROUND_DAYS+1+CT_COOL_DAYS;
+  ok(ctGate(A,RM)==='days'&&A.fold===back,'AI 기록이 기간 초과로 같은 날짜에 접히지 않음: '+JSON.stringify(A)); ctFold(A); ok(A.fold===back,'접은 뒤 대기일이 늘어남: '+A.fold);
+  ok(ctGate(A,RM)==='cool','대기 중 AI 제안이 받아짐'); G.day=back; ok(ctGate(A,RM)===null&&!A.rounds&&A.fold==null,'대기 뒤 AI 협상이 다시 열리지 않음');
+  ok(__fnSrc1122('src/engine/contracts/42_agents.js','ctGate').includes('ctExpire(')&&__fnSrc1122('src/engine/contracts/14_salary.js','extNgSettle').includes('ctExpire('),'사용자·AI가 같은 함수를 쓰지 않음');
+  const s=G.day; WORLD_BUILD=1; try{ const B={annual:100,years:2,rounds:1,d0:G.day-(CT_ROUND_DAYS+2)}; ok(ctGate(B,RM)==='days'&&B.fold==null,'새 게임 세계 만들 때 동작이 main과 다름'); } finally{ WORLD_BUILD=0; G.day=s; } });
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
