@@ -105,8 +105,9 @@ function gmSchSeason(d){ const o=dobj(d); if(o.m<3||o.m>10)return false; const d
 function gmSchNextYr(d){ return `${dobj(d).y}년 고교 방문은 그해 드래프트 후보 명단이 나오는 1월 1일부터 잡을 수 있습니다.`; }
 /* 올해 드래프트 후보가 있는 고교(대학 제외): [{n,reg,L}] */
 function gmSchools(reg){ const m={}; for(const id of G.draftClass||[]){ const p=G.players[id]; if(!p||!p.prospect||p.college||!p.school||reg&&p.region!==reg)continue; (m[p.school]=m[p.school]||{n:p.school,reg:p.region,L:[]}).L.push(p); } return Object.values(m).sort((a,b)=>a.n<b.n?-1:1); }
+const gmSchoolCounts=p=>p?.k==='school'&&!p.miss&&!p.cancelled;
 function gmSchWhy(d,x){ if(!gmSchSeason(d))return '고교 시즌이 아닙니다.'; if(dobj(d).y!==dobj(G.day).y)return gmSchNextYr(d); if(!gmSchools().some(s=>s.n===x))return '올해 드래프트 후보가 있는 학교를 고르세요.';
-  const near=Object.entries(gmPlans()).find(([dd,p])=>p.k==='school'&&+dd!==+d&&Math.abs(+dd-d)<7); if(near)return `학교 방문은 한 주에 한 번입니다. ${dmd(+near[0])}에 ${near[1].x} 방문이 있습니다.`; return ''; }
+  const near=Object.entries(gmPlans()).find(([dd,p])=>gmSchoolCounts(p)&&+dd!==+d&&Math.abs(+dd-d)<7); if(near)return `학교 방문은 한 주에 한 번입니다. ${dmd(+near[0])}에 ${near[1].x} 방문이 있습니다.`; return ''; }
 /* 올해 현장 활동 기록(구단·연도가 바뀌면 새로): mon 월별 2군 방문·관전 횟수, sch 학교별 방문 횟수 */
 function gmFld(){ let F=G.gmFld; if(!F||F.t!==G.user||F.y!==G.year)F=G.gmFld={t:G.user,y:G.year,mon:{},sch:{}}; return F; }
 /* 2군 기분·관계 효과는 한 달에 두 번까지(관전·훈련장 방문 합산) */
@@ -127,7 +128,7 @@ function gmPlanBulkFut(d,x,auto){ const P=gmPlans(); let n=0, kept=0; for(let i=
   return n?`${dmd(G.day+1)}~${dmd(d)} 우리 2군 ${x==='home'?'홈 ':''}경기 ${n}경기를 관전으로 잡았습니다.${kept?` 다른 일정이 있는 ${kept}일은 그대로 둡니다.`:''} 선수단 기분은 한 달에 두 번까지만 오릅니다.`:'그 기간에 잡을 우리 2군 경기가 없습니다.'; }
 /* 그 지역 학교를 한 주에 한 곳씩: 덜 가 본 학교부터. 주 1회 제한은 gmPlanSet이 그대로 지킨다 */
 function gmPlanBulkSch(d,reg,from){ if(!REG.includes(reg))return '지역을 고르세요.'; { const a0=Math.max(G.day+1,from||0); if(dobj(a0).y!==dobj(G.day).y&&gmSchSeason(Math.min(d,dnum(dobj(a0).y,10,31))))return gmSchNextYr(a0); } const S=gmSchools(reg); if(!S.length)return '그 지역에는 올해 후보가 있는 학교가 없습니다.'; const P=gmPlans(), F=gmFld();
-  const cnt=n=>(F.sch[n]||0)+Object.entries(P).filter(([dd,p])=>p.k==='school'&&p.x===n&&+dd>G.day).length; let n=0; const a=Math.max(G.day+1,from||0);
+  const cnt=n=>(F.sch[n]||0)+Object.entries(P).filter(([dd,p])=>gmSchoolCounts(p)&&p.x===n&&+dd>G.day).length; let n=0; const a=Math.max(G.day+1,from||0);
   for(let i=a;i<=d;i++){ if(P[i]||!gmSchSeason(i))continue; const s=[...S].sort((a,b)=>cnt(a.n)-cnt(b.n)||(a.n<b.n?-1:1))[0]; gmPlanSet(i,'school',s.n); if(P[i]&&P[i].k==='school')n++; }
   return n?`${dmd(a)}~${dmd(d)} ${reg} 학교 방문 ${n}곳을 한 주에 한 번씩 잡았습니다.`:'그 기간에는 더 잡을 수 있는 학교 방문이 없습니다. 학교 방문은 한 주에 한 번입니다.'; }
 /* 국사왕 제안: 고교 방문을 달 단위·시즌 전체로 한꺼번에. schm은 d가 든 달, schs는 그해 고교 시즌(3~10월, 드래프트 전) 끝까지. 남은 날이 없으면 null.

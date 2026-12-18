@@ -231,7 +231,9 @@ function awCand(x,extra){ const tt=awTeamOf(x.p,x.h); /* 성적을 낸 구단(�
   const b=awBase(x,rk), noise=N(0,.25);
   return {id:x.p.id,name:x.p.name,t:awClub(x.p,x.h),pos:(()=>{ try{ return posLabel(x.p); }catch(e){ return ''; } })(), /* 후보에 오른 때의 포지션(나중에 바꿔도 과거 시상은 그대로, 검수 11-09zz) */line:statLine(x.h,x.p),w:+x.w.toFixed(1),b:+b.toFixed(3) /* 기록 점수(시상 전 예상) */,s:WORLD_BUILD?b+noise+(extra||0):b}; }
 /* 신인상 자격(KBO 표창규정 제7조) — 시상과 시즌 중 신인왕 경쟁 기사가 같이 쓴다 */
-function awRookieOK(x,y,mainOnly){ const HB=(mainOnly?(x.p.hist||[]):twRowsBoth(x.p).map(r=>r[0])).filter(h=>h.src!=='import'); /* both two-way sides (review 12-06t); mainOnly = the old main-side rule, used only to keep the main N() count */ const joinY=p=>p.draft&&p.draft.y!=null?p.draft.y+1:Math.min(...HB.map(h=>h.y).concat([p.joinY??y,y,y-Math.max(0,(p.svc||0)-1)])); /* 드래프트 다음 해가 입단 첫 시즌이다. 기록이 짧은 옛 선수는 등록 연차도 함께 본다. */
+function awRookieOK(x,y,mainOnly){ if(!mainOnly)return ((x.h.pa||0)+(x.h.outs||0))>0&&proRookie(x.p,y,twRowsBoth(x.p).map(r=>r[0])); /* both two-way sides (review 12-06t); one rule with every rookie check (proRookie, 02_season_totals: imported careers, cafe 12-18) */
+  /* mainOnly = the old main-side rule, kept as it was only to count the main N() draws of the rookie ballot (seasonAwards) */
+  const HB=(x.p.hist||[]).filter(h=>h.src!=='import'); const joinY=p=>p.draft&&p.draft.y!=null?p.draft.y+1:Math.min(...HB.map(h=>h.y).concat([p.joinY??y,y,y-Math.max(0,(p.svc||0)-1)])); /* 드래프트 다음 해가 입단 첫 시즌이다. 기록이 짧은 옛 선수는 등록 연차도 함께 본다. */
   return !x.p.foreign&&!x.p.ovsExp&&!(G.abroad||[]).some(a=>a.id===x.p.id)&&joinY(x.p)>=y-4&&((x.h.pa||0)+(x.h.outs||0))>0&&(()=>{ const H=HB.filter(h=>h.lvl==='1군'&&h.y<y&&!h.y2); return sum(H.map(h=>h.pa||0))<=60&&sum(H.map(h=>h.outs||0))<=90; })(); } /* 카페 11-11(알중식): 홀드도 누적 기록으로 치고, 기자 표심의 흔들림(표준편차)을 0.45→0.25로 줄여 WAR 1 이상 앞선 후보가 밀리는 일을 줄인다 */
 /* GG 수비 출전은 실제 경기 장부 우선. 옛 저장의 확인된 선발·대표포지션 근거는 유지한다. */
 /* Golden Glove innings gate (review C1205-01): defensive outs from h.fd when the season line has fielding evidence. null = no fd at all (legacy: games rule).

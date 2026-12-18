@@ -222,6 +222,7 @@
       "src/engine/players/45b_inj_body.js",
       "src/engine/players/45c_inj_treat.js",
       "src/engine/players/45c_med_overview.js",
+      "src/engine/players/45e_inj_career.js",
       "src/engine/players/46_workload.js",
       "src/engine/players/46e_inj_risk.js",
       "src/engine/players/47_two_way.js",

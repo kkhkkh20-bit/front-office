@@ -338,10 +338,14 @@ function depthPitchers(tid,pit,rotation,pb){
   // Keep the two stable sorts. Requests affect the selected group, not the order
   // of natural starters. Only a shortage puts a requested reliever in the rotation.
   const n=rotation===6?6:5;
-  const first=depthOrder(regular,rank).slice(0,n);
-  const fill=depthOrder(relief,rank).slice(0,n-first.length);
+  let first=depthOrder(regular,rank).slice(0,n);
+  let fill=depthOrder(relief,rank).slice(0,n-first.length);
+  /* cafe 12-18: a rotation hole (a starter of yesterday's rotation or one out hurt is not available) is filled by a spare starter or long man first; the closer and setup men only when nobody else can start. Without a hole the usual ability contest stands (11-15 role keeping). Regular season, every club, no RNG */
+  if(inc&&[...first,...fill].some(p=>!inc.has(p.id))&&spHole(tid,pit)){ const late=spLate(tid,pit,inc,pb), bad=p=>late.has(p.id)&&!inc.has(p.id);
+    if([...first,...fill].some(bad)){ const pool=[...depthOrder(regular,rank),...depthOrder(relief,rank)], pick=pool.filter(p=>!bad(p)).slice(0,n); for(const p of pool)if(pick.length<n&&bad(p))pick.push(p);
+      first=pool.filter(p=>pick.includes(p)&&regular.includes(p)); fill=pool.filter(p=>pick.includes(p)&&relief.includes(p)); } }
   const sp=spOrder(tid,first,p=>base(p)-spAskB(tid,p)).concat(fill);
-  const rest=penArrange(tid,depthOrder(pit.filter(p=>!sp.includes(p)),p=>penV(p)+roleKeepPen(p)+pb(p)*.6+rpB(tid,p,'RP')));
+  const rest=penDrop(tid,penArrange(tid,depthOrder(pit.filter(p=>!sp.includes(p)),p=>penV(p)+roleKeepPen(p)+pb(p)*.6+rpB(tid,p,'RP'))));
   const gp=G.gplan&&gpDepth(tid,sp,rest,pit);
   return gp?{sp:gp.sp,pen:gp.pen}:{sp,pen:rest};
 }

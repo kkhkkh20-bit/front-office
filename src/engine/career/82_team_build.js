@@ -57,7 +57,7 @@ function tbPrev(p,ms){ for(let y=G.year-1;y>=G.year-25;y--){ const h=seasonTotal
 /* 매주(시즌 중): 내가 꾸린 선수의 기록 달성 */
 function tbWeek(fin){ if(G.unemp||(period()!=='season'&&!fin))return; const out=[]; /* fin: 정규시즌 마지막 날 다음 날 한 번 더(마지막 주 기록, 검수 11-07) */
   for(const p of playersOf(G.user)){ if(!mineOf(p))continue; const h=seasonTotalT(p,G.year,'1군',G.user); if(!h)continue; /* 우리 구단에서 쌓은 기록만(이적 전 성적을 새 단장 성과로 세지 않는다, 검수 11-06) */ const M=p.msY&&p.msY.y===G.year?p.msY:(p.msY={y:G.year,k:[]});
-    for(const ms of TB_MS){ if(ms.isP!==!!p.isP||M.k.includes(ms.k)||ms.v(h)<ms.n)continue; M.k.push(ms.k); const first=!tbPrev(p,ms); out.push({p,ms,first}); } }
+    for(const ms of TB_MS){ if(ms.isP!==!!p.isP||M.k.includes(ms.k)||ms.v(h)<ms.n)continue; M.k.push(ms.k); const first=!tbPrev(p,ms)&&!proDebuted(p,G.year); /* an imported regular's earlier seasons are unknown: not called a career first (cafe 12-18) */ out.push({p,ms,first}); } }
   if(!out.length)return; const o=tbOrigin;
   for(const x of out.slice(0,2)){ const p=x.p, O=o(p); const now=Math.round(ovr(p)); const t=`${p.name}, ${x.first?'데뷔 첫 ':'시즌 '}${x.ms.t}`;
     tbLogAdd(p.id,`${t} (${originLabel(O,p)})`);
