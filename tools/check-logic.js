@@ -49677,6 +49677,7 @@ T('[12-18 리그 공통] 리그 규칙에 지명타자·연장·재등록·옵�
   ok(a.length>=20&&a.length===b.length&&a.every((r,i)=>r[0]===b[i][0]&&r[2]===b[i][2]&&r.every(x=>typeof x==='string'&&x.length)),'같은 항목, 같은 국내 값');
   ok(a.find(r=>r[0]==='말소 뒤 재등록(투수·야수)')[1]==='15일·10일'&&b.find(r=>r[0]==='외국인 출전')[1]==='4명'&&a.find(r=>r[0]==='최저 연봉')[1].includes('만 달러'),'표 값');
   ok(leagueRulesRows('LMB').length===0&&__rngCalls()===r0,'없는 리그·난수');
+  ok(OVGM_LEAGUES.every(lg=>clubRefs(lg).every(c=>{const L=clubDeptPeople(clubDepts(lg,c)).map(p=>p.name);return new Set(L).size===L.length;})),'한 구단 안에 같은 이름 없음');
 });
 `;
 async function main(){

@@ -111,7 +111,13 @@ function clubParCoach(role,p,y,extra){
   if(p.fo!=null)c.fo=p.fo;
   return Object.assign(c,extra||{});
 }
-function clubParKey(lg,c,seat,y){ const n=ovsNative(lg,c,seat,y); return {n,key:[lg,c,seat,n.sy].join(':')}; }
+/* names already used in the club being read (clubDepts sets it): a derived person whose hashed name repeats takes the next hashed name */
+let CLUB_PAR_TAKEN=null;
+function clubParKey(lg,c,seat,y){
+  let n=ovsNative(lg,c,seat,y);
+  if(CLUB_PAR_TAKEN){ for(let k=1;CLUB_PAR_TAKEN.has(n.n)&&k<8;k++)n={...n,n:ovsNative(lg,c,seat+'~'+k,y).n}; CLUB_PAR_TAKEN.add(n.n); }
+  return {n,key:[lg,c,seat,n.sy].join(':')};
+}
 /* a derived coach for a seat the 35x crew does not have */
 function clubParLocalCoach(lg,c,role,y){
   const {n,key}=clubParKey(lg,c,'cp-'+role,y), id='lp-'+key;
@@ -184,12 +190,15 @@ function clubDepts(lg,id,y){
   const crew=ovgmStaff(lg,id,y);
   out.mgr=crew.mgr?clubParManager(lg,crew.mgr,y):null;
   const mapped={};
+  CLUB_PAR_TAKEN=new Set(Object.values(crew).filter(Boolean).map(p=>p.n));
+  try{
   for(const r in CLUB_PAR_MAP)if(crew[r])mapped[CLUB_PAR_MAP[r]]=clubParCoach(CLUB_PAR_MAP[r],crew[r],y,{lg,src:crew[r].fo!=null?'fob':'crew',ovr:r});
   for(const k of seats.coach)out.coach[k]=mapped[k]||clubParLocalCoach(lg,id,k,y);
   for(const k of seats.med)out.med[k]=clubParMedPerson(lg,id,k,y);
   for(const d of seats.front)out.front[d]={h:clubParFrontPerson(lg,id,d,y),s:null};
   for(let i=0;i<seats.scouts;i++)out.scouts.push(clubParScout(lg,id,i,y,i===0?crew.sc:null));
   for(let i=0;i<seats.analysts;i++)out.analysts.push(clubParAnalyst(lg,id,i,y));
+  }finally{ CLUB_PAR_TAKEN=null; }
   const o=ovgmOffice(lg,id,y);
   out.office=o?{gm:{id:o.id,name:o.n,policy:o.policy,goal:o.goal,end:o.end},budget:OVGM_STAFF_RATE[lg]*24}:null;
   return out;

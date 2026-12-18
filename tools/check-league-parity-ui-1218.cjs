@@ -29,6 +29,20 @@ const OUT=process.env.LP1218_OUT||path.join(os.tmpdir(),'league-parity-1218');
     console.log((ok?'PASS ':'FAIL ')+width+' '+lg+' '+r.name+' · people '+r.n+' · scrollWidth '+r.sw+(r.same?'':' · save changed'));
     await page.screenshot({path:path.join(OUT,lg+'-'+width+'.png')});
    }
+   /* stage 2a: the real overseas club page with its 운영진·스태프 tab, and the rules box with the comparison table */
+   for(const [lg,c] of [['MLB',0],['NPB',3]]){
+    const r=await page.evaluate(([lg,c])=>{const before=JSON.stringify(G);UI.tab='club';UI.clubInspect=null;UI.clubExt='ovs:'+lg+':'+c;UI.clubExtTab='staff';render();
+      const tabs=[...document.querySelectorAll('nav.club-page-tabs button')].map(b=>b.textContent.trim()),body=document.querySelector('[data-ov-club-tab="staff"]');
+      return {tabs,people:body?body.querySelectorAll('.club-profile-person').length:0,sw:document.documentElement.scrollWidth,sh:document.documentElement.scrollHeight,same:before===JSON.stringify(G)};},[lg,c]);
+    const ok=r.tabs.includes('운영진·스태프')&&r.people>20&&r.sw<=width+1&&(width<1100||r.sh<=height+1)&&r.same;
+    if(!ok)fails++;
+    console.log((ok?'PASS ':'FAIL ')+width+' club page staff tab '+lg+' · people '+r.people+' · scroll '+r.sw+'x'+r.sh+(r.same?'':' · save changed'));
+    await page.screenshot({path:path.join(OUT,'page-'+lg+'-'+width+'.png')});
+   }
+   const rt=await page.evaluate(()=>{if(!G.ovl)ovlInit();const m=document.querySelector('main.content')||document.body;m.innerHTML='<section class="card">'+ovgmRules('NPB').replace('<details','<details open')+'</section>';
+     const t=m.querySelector('table'),w=m.querySelector('.ui-scroll');return {rows:t?t.querySelectorAll('tbody tr').length:0,sw:document.documentElement.scrollWidth,inner:w?w.scrollWidth>w.clientWidth:false};});
+   {const ok=rt.rows>=20&&rt.sw<=width+1;if(!ok)fails++;console.log((ok?'PASS ':'FAIL ')+width+' rules table rows '+rt.rows+' · page width '+rt.sw+(rt.inner?' · table scrolls inside its wrapper':''));}
+   await page.screenshot({path:path.join(OUT,'rules-'+width+'.png')});
    if(errors.length){fails++;console.error('FAIL '+width+' page errors: '+errors.slice(0,3).join(' | '));}
    await ctx.close();
   }
