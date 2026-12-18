@@ -207,12 +207,13 @@ function sdObEnd(p,why){ const o=p&&p.sd2; if(!o)return; if(o.ly!==G.year&&o.y<G
 /* KBO 규약 제182조(2025 개정): 다음 두 시즌 가운데 한 시즌에 1군 등록 1라운드 50일·2라운드 30일. 두 시즌을 더하지 않는다. 한 시즌 부상자·재활 명단 30일 이상이면 채운 것으로 본다. o.reg는 가장 많이 등록한 시즌 값(결과표 표시) */
 function sdSeason(p,o){ const n=sdRegN(p,o), R=p.regD&&p.regD.y===G.year?p.regD:null; o.reg=Math.max(o.reg||0,n); if(n>=o.need||(R&&(R.il||0)>=30))o.ok=1; }
 /* 2025 개정 규약: 의무를 채우기 전 1·2라운드 지명 선수는 다른 구단으로 트레이드할 수 없다(3라운드 이하는 의무가 없어 p.sd2가 없다). 우리·AI 같은 검사 */
-function sdLock(p){ if(expSdLock(p))return true; const o=p&&p.sd2; return !!(o&&o.rd<=SD_REG.length&&!o.ok&&!(o.reg>=o.need)&&!sdLiveOk(p,o)); }
+function sdBackPending(p){ if(WORLD_BUILD||!p||p.team==null)return false; const match=x=>x?.pid===p.id&&x.o?.to===p.team; return (G.sd2bq||[]).some(match)||(G.evs||[]).some(e=>e.k==='sd2back'&&!e.done&&match(e.data)); }
+function sdLock(p){ if(expSdLock(p)||sdBackPending(p))return true; const o=p&&p.sd2; return !!(o&&o.rd<=SD_REG.length&&!o.ok&&!(o.reg>=o.need)&&!sdLiveOk(p,o)); }
 /* Expansion special-draft picks (89 expSdTake, longrun 12-12): no trade through the new club's first season (KBO new-club rule). Same for user and AI clubs; saves without p.expSd are unaffected */
 function expSdLock(p){ const o=p&&p.expSd; return !!(o&&p.team===o.t&&sponSeason()<=o.y); } /* review10 12-12: fiscal season, so the lock ends at the first season's settlement (trades reopen then), not on Jan 1 */
 /* this season alone already meets the obligation (registration days counted daily by regDaily, or 30 injured-list days); never adds two seasons. The season-end snapshot (sdSeason) still records it (draft/military review 12-02: 50/50 days still blocked trades until season end) */
 function sdLiveOk(p,o){ if(!o||o.y>=G.year)return false; const R=p.regD&&p.regD.y===G.year?p.regD:null; return sdRegN(p,o)>=o.need||!!(R&&(R.il||0)>=30); }
-function sdLockWhy(p){ if(expSdLock(p))return `신생 구단 특별지명 선수는 ${p.expSd.y}시즌이 끝날 때까지 트레이드할 수 없습니다(KBO 규약).`; return `2차 드래프트 ${p.sd2.rd}라운드 지명 선수는 의무 등록(한 시즌 1군 ${p.sd2.need}일)을 채우기 전에는 트레이드할 수 없습니다(KBO 규약).`; }
+function sdLockWhy(p){ if(expSdLock(p))return `신생 구단 특별지명 선수는 ${p.expSd.y}시즌이 끝날 때까지 트레이드할 수 없습니다(KBO 규약).`; if(sdBackPending(p))return '2차 드래프트 복귀 결정·처리가 끝날 때까지 트레이드할 수 없습니다.'; return `2차 드래프트 ${p.sd2.rd}라운드 지명 선수는 의무 등록(한 시즌 1군 ${p.sd2.need}일)을 채우기 전에는 트레이드할 수 없습니다(KBO 규약).`; }
 function sdLockMsg(ids){ const L=ids.map(id=>G.players[id]).filter(sdLock); if(!L.length)return ''; const M=new Map(); for(const p of L){ const w=sdLockWhy(p); M.set(w,[...(M.get(w)||[]),p.name]); } return [...M].map(([w,n])=>`${n.join(', ')}: ${w}`).join(' '); } /* 12-17 QC: each player's own reason (same reasons grouped) */
 /* 구버전: 의무 계약 뒤 방출 이력이 있으면 새 계약에 의무를 되살리지 않는다. */
 /* 지금 구단에 일반 트레이드로 왔는지: 지명 뒤 마지막 이동 기록(없으면 이력 문구) */

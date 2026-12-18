@@ -463,34 +463,39 @@ function rsMatchGrades(lines,isP,core){
    K rate and a positional prior can otherwise erase a proven hitter's average
    or walk rate. Use a smooth exposure weight and no award/name modifiers.
    Approximate changes in the game are .0028 AVG per contact point and
-   .0023 BB/PA per eye point. Do not extrapolate those rates to the minors. */
+   .0023 BB/PA per eye point. Do not extrapolate those rates to the minors.
+   12-18: rating 50 is the league average. A line is moved to the reference league by its own
+   season's AVG/BB (rsLeague) and compared with the same reference, so a league-average line
+   adds nothing. The reference is the engine league the component fit uses (RR_COEF.lg, 22g);
+   it was .265/.104 for the move and .258/.082 at 50 before, which lifted average hitters. */
+function rsBatRef(lvl){ const b=RR_COEF.lg[lvl].bat, ab=1-b.bb; return {bb:b.bb,avg:(b.hr+(ab-b.k-b.hr)*b.babip)/ab}; }
 function rsBatCalibration(r,lines,sample){
-  let ab=0,h=0,n=0,bb=0,hr=0,pa=0;
+  let ab=0,h=0,n=0,bb=0,hr=0,pa=0; const ref=rsBatRef('1군');
   for(const l of lines){
     if(l.career||l.lvl!=='1군'||!l.pa||!l.ab||l.skip.avg||l.skip.hr||l.skip.k||l.ab>l.pa||l.h>l.ab)continue;
     const w=l.weight;
     ab+=l.ab*w;
     if(l.hr>=0&&l.hr<=l.h){ hr+=l.hr*w; pa+=l.pa*w; }
-    h+=(l.h-l.ab*((l.lg?.bat?.avg??.265)-.265))*w;
+    h+=(l.h-l.ab*((l.lg?.bat?.avg??ref.avg)-ref.avg))*w;
     if(!l.skip.bb&&l.bb+l.ab<=l.pa){
       n+=l.pa*w;
-      bb+=(l.bb-l.pa*((l.lg?.bat?.bb??.104)-.104))*w;
+      bb+=(l.bb-l.pa*((l.lg?.bat?.bb??ref.bb)-ref.bb))*w;
     }
   }
   if(!ab)return;
   const trust=sample.ready*rsUnit(sample.major/RS_QUAL_PA);
   if(n){
-    const expected=.082+.0023*(r.eye-50);
+    const expected=ref.bb+.0023*(r.eye-50);
     r.eye+=trust*rrClamp((bb-expected*n)*340/(n+175),-6,8);
   }
-  const expected=.258+.0028*(r.con-50)+.0004*(r.pow-50)+.00016*(r.eye-50)+.00018*(r.spd-50);
+  const expected=ref.avg+.0028*(r.con-50)+.0004*(r.pow-50)+.00016*(r.eye-50)+.00018*(r.spd-50);
   r.con+=trust*rrClamp((h-expected*ab)*325/(ab+145),-6,8);
   // Contact and power are partially substituted in component estimates.
   // At high HR rates the power grade saturates but a sustained high batting
   // average still needs contact. Both rates must be supported in the majors.
   if(pa){
     const slug=rsUnit((hr/pa-.035)/.030);
-    const average=rsUnit((h/ab-.256)/.052);
+    const average=rsUnit((h/ab-ref.avg+.009)/.052); /* 9 points under the reference AVG, as before (.256 vs .265) */
     r.con+=trust*slug*average*6.5*ab/(ab+145);
   }
 }

@@ -1562,3 +1562,16 @@ See also [staff opinions and manager conversations](#staff-talk-1214).
 ## 2026-12-18 · Paused games, release pay, scout familiarity and stadium
 - Branch fix/rain-salary-scout-stadium-batch; code commit 7ba5e4b60: respect break dates and occupied game slots for suspended games, count agreed preseason release pay, count current AI scout assignments, and forecast remaining games in the venue open on each date.
 - Five regressions fail on the base and pass with the fix. Static checks and full new-game state/RNG comparison passed. Targeted historical checks and the live commit are recorded by the release run.
+
+## 2026-12-18 · Rookie and trade record corrections
+- Branch fix/draft-and-trade-records-batch: count played import seasons for rookie tenure, keep secondary-draft players trade-locked until return is resolved, and run the January two-way review at a departed GM's former club.
+- Attribute trade pick results only to the club that exercised the pick. Both roles count in new snapshots, with legacy trade baselines preserved, and compact archive rows retain the new basis.
+- Five new rule tests passed; the full untouched starting-world state and RNG match. No patch-note entry for these fixes.
+
+## 2026-12-18 · Posting returns, staff pay, fall league and position commitments
+- Branch fix/contract-pay-and-fall-batch: measure each same-season failed posting's marginal cap charge without reusing the replacement slot; keep paying retained coaches until their successors take over; honor explicit end seasons for staff commitments.
+- Paid fall league reservations follow the club when the GM becomes unemployed; a same-year position promise counts only starts since agreement. Five regressions were reproduced before the fixes and pass with them.
+
+## 2026-12-18 · Roster advisories, former-club AI and draft clock
+- Branch fix/roster-advisory-followup: identical same-day cap advisories stay single after reading; hard cap messaging explains that new additions are cut last rather than never.
+- Former clubs receive the same salary holdout negotiations and injury treatment while the GM is unemployed. The draft timer ignores ineligible board names, and expired manual/timer actions cannot pick or pass for a former club. Five regressions started red.
