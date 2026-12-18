@@ -39009,16 +39009,20 @@ T('[구단 AI 12-14] [집중 스카우트 12-15] 취임 직전 배경 시즌은 
   G.unemp={k:'fire',from:G.user,since:G.day};
   ok(aiRecruitOn(tid)&&aiRecruitOn(G.user)&&__rngCalls()===calls,'실제 야인 기간 누락 또는 주 난수 변경');
 });
-function clubScouts1215(){
+/* 12-18 old→new: 09883869 lets AI club scouts build regional familiarity from tenure like the user's (scFam). With 180+ days
+   served by the test day, familiarity passes SC_FAM_HI and the skill-4 duplicate rates 5 like the skill-5 lead, so the lead
+   becomes the spare. Tests that rely on "the lead outranks its duplicate" pass their test day: 90 days served keeps familiarity
+   under SC_FAM_HI (base 15-30 + 90/3) and past the 30-day settling-in. */
+function clubScouts1215(day){
   const {tid,A}=club1214();
   const sc=[5,4,5,2,3,3].map((skill,i)=>({id:709920+i,skill,name:'스카우트'+i,role:'am',
-    region:REG[Math.floor(i/2)],since:G.day-180}));
+    region:REG[Math.floor(i/2)],since:day!=null?day-90:G.day-180}));
   (G.lgStaff=G.lgStaff||{})[tid]={sc};
   G.amFw={[tid]:[]};G.amPr={[tid]:{}};G.scNet={};G.last=null;A.scoutSd=9;
   return {tid,A,sc};
 }
 T('[구단 AI 12-14] [집중 스카우트 12-15] 겨울에 주력 국내 담당자는 남기고 중복 배치된 스카우트를 미국으로 파견한다',()=>{
-  fresh();const {tid,A,sc}=clubScouts1215();
+  fresh();const {tid,A,sc}=clubScouts1215(KD(11,1));
   G.day=KD(11,1);
   const calls=__rngCalls(),before=JSON.stringify(G.scouts);
   scNetTick();
@@ -39034,7 +39038,7 @@ T('[구단 AI 12-14] [집중 스카우트 12-15] 겨울에 주력 국내 담당�
   ok(before===JSON.stringify(G.scouts)&&__rngCalls()===calls,'사용자 스카우트 또는 주 난수 변경');
 });
 T('[구단 AI 12-14] [집중 스카우트 12-15] 담당자 이동 제한과 국내 집중 관찰 정원, 수동 설정, 쉬움을 지킨다',()=>{
-  fresh();const {tid,A,sc}=clubScouts1215();
+  fresh();const {tid,A,sc}=clubScouts1215(KD(3,1));
   G.day=KD(3,1); G.startY=G.year;
   const book=scNetEnsure(tid,G.year),calls=__rngCalls();
   const none=()=>!sc.some(s=>s.role==='intl');
@@ -39054,7 +39058,7 @@ T('[구단 AI 12-14] [집중 스카우트 12-15] 담당자 이동 제한과 국�
   ok(intlScoutFor('us',tid)===sc[1]&&calls===__rngCalls(),'창단 구단의 캠프 파견 또는 주 난수 변경');
 });
 T('[구단 AI 12-14] [집중 스카우트 12-15] 창단 첫해는 학교 방문 기본 일정 중에도 국내 공백부터 메우고 여유 인원을 해외로 보낸다',()=>{
-  fresh();const {tid,sc}=clubScouts1215();
+  fresh();const {tid,sc}=clubScouts1215(KD(3,1));
   G.day=KD(3,1);G.startY=G.year;
   for(const s of sc){
     s.region=REG[0];
@@ -39068,7 +39072,7 @@ T('[구단 AI 12-14] [집중 스카우트 12-15] 창단 첫해는 학교 방문 
   ok(away&&scAdapting(away)&&!away.trip&&__rngCalls()===calls,'미국 파견, 출장 종료 또는 주 난수');
 });
 T('[구단 AI 12-14] [집중 스카우트 12-15] 3월 첫날까지 이어지는 2월 자동 전지훈련 방문도 기본 일정이다',()=>{
-  fresh();const {tid,A,sc}=clubScouts1215();
+  fresh();const {tid,A,sc}=clubScouts1215(KD(2,28));
   G.day=KD(2,28);
   const book=scNetEnsure(tid,G.year),calls=__rngCalls();
   for(const s of sc){
