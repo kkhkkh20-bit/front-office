@@ -47593,6 +47593,36 @@ T('[12-18 출장 기록] 일반 경기 관찰에서도 소속 구단이 생긴 �
   _amToday={g:G,d:G.day,L:[{id:p.id,kind:'p',b:'3안타',sch:p.school}]};
   amWatchDaily(G.day);ok(obsRaw(p,U)===n,'계약 선수 일반 관찰 적립');
 });
+function testBooking1218(run){
+  __seed(1218);fresh();G.day=combineDay();combineMigrate();
+  const t=G.user,[p,q]=draftBoardPool(),s=clubAmScouts(t)[0],funds=opsFunds;
+  G.scouts=[s];s.id=7218;
+  try{
+    opsFunds=()=>1000;ok(combineBook(t,p)==='','예약 준비');
+    const tests=combineTests(t),a=tests[p.id],before=G.spend.etc||0;
+    run({t,p,q,s,a,tests,before});
+  }finally{opsFunds=funds;}
+}
+T('[12-18 테스트 일정] 저장된 문자 번호와 같은 직원에게 이중 예약 금지',()=>testBooking1218(({t,q,a,tests})=>{
+  a.sid=String(a.sid);ok(combineBook(t,q)!==''&&!tests[q.id],'한 직원에게 두 건 예약');
+}));
+T('[12-18 테스트 일정] 직원 번호 형식이 달라도 당일 검사와 비용 1회 유지',()=>testBooking1218(({t,p,a,before})=>{
+  a.sid=String(a.sid);G.day=a.due;combineFinish(G.day);combineFinish(G.day);
+  ok(combineReport(p,t)&&(G.spend.etc||0)===before+COMBINE_COST,'재직 직원을 퇴사 처리');
+}));
+T('[12-18 테스트 일정] 옛 중복 예약은 한 건만 검사·결제',()=>testBooking1218(({t,p,q,a,tests,before})=>{
+  tests[q.id]={...a};G.day=a.due;combineFinish(G.day);combineFinish(G.day);
+  ok([p,q].filter(x=>combineReport(x,t)).length===1&&Object.keys(tests).length===1&&(G.spend.etc||0)===before+COMBINE_COST,'중복 검사비');
+}));
+T('[12-18 테스트 일정] 후보 자격을 잃은 선수에게 재예약을 안내하지 않는다',()=>testBooking1218(({p,a,before,tests})=>{
+  p.team=otherT();G.day=a.due;combineFinish(G.day);
+  const m=G.mail.find(x=>x.subj.includes('개인 테스트 취소')&&x.subj.includes(p.name));
+  ok(!tests[p.id]&&(G.spend.etc||0)===before&&m&&!m.body.includes('다시 예약할 수 있습니다'),'탈락 선수 재예약 안내');
+}));
+T('[12-18 테스트 일정] 같은 날 다른 직원의 개인 테스트는 각각 진행',()=>testBooking1218(({t,p,q,s,a,before})=>{
+  G.scouts.push({...s,id:7219,name:'다른 담당'});ok(combineBook(t,q)==='','보조 직원 예약');
+  G.day=a.due;combineFinish(G.day);ok(combineReport(p,t)&&combineReport(q,t)&&(G.spend.etc||0)===before+2*COMBINE_COST,'다른 직원 일정 취소');
+}));
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
