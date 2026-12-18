@@ -45719,6 +45719,71 @@ T('[12-18 모자 이니셜] 구단 모자 글자: 저장·검증, 그림이 읽�
   ok(cast.includes('stitch?.own')&&uni.includes('stitch?.own'),'중계(3D)·유니폼 그림이 직접 정한 모자 글자를 읽음');
   ok(__rngCalls()===rng,'본 난수 그대로');
 });
+T('[12-18 웨이버 QC] 1 목록·신청 메시지는 승계할 지금 계약과 확정된 다음 계약을 같이 보이고, 목록 연봉은 연봉 예산·상한 심사 금액과 같다',()=>{
+  fresh(); const from=G.teams.find(t=>t.id!==G.user).id, p=domestic(from).find(q=>!q.ys&&!q.foreign&&!q.prospect);
+  G.year=2027; G.day=dnum(2027,1,2); delete G.last;
+  const X={annual:450,years:3,terms:{}};
+  p.team=null; p.sal=100; p.yrs=1; delete p.mil; p.wv={from,d:G.day-1,end:G.day+6,ok:true,paid:0,ep:-1,cl:[],c:{role:p.role,sal:100,yrs:1,extNext:JSON.parse(JSON.stringify(X))}};
+  const html=eval(globalThis.__ovrLeak1212Ui()); const row=html.split('</tr>').find(r=>r.includes('data-v="'+p.id+'"'))||'';
+  ok(row.includes('class="num m4-sal">'+money(450)+'</td>'),'목록 연봉이 심사 금액(다음 계약 연 4억 5천)과 다름: '+row.split('m4-sal')[1]);
+  ok(row.includes(money(100))&&row.includes('3년')&&row.includes(money(450)),'목록 계약에 지금 계약·다음 계약이 둘 다 없음');
+  while(rosterN(G.user)>=ROSTER_MAX-1){ const q=domestic(G.user).filter(x=>!x.foreign&&!x.ys).pop(); q.team=null; }
+  const oc=capOwnerCheck, ob=b3Of; let msg='';
+  try{ capOwnerCheck=()=>null; b3Of=()=>null; msg=wvClaim(p.id); } finally{ capOwnerCheck=oc; b3Of=ob; }
+  ok(p.wv.cl.includes(G.user),'신청 실패: '+msg);
+  ok(msg.includes(money(100))&&msg.includes(money(450))&&msg.includes('3년'),'신청 메시지에 승계할 두 계약이 없음: '+msg);
+  ok(wvInhAt(p.wv.c).amt===450,'심사 금액이 다음 계약과 다름');
+});
+T('[12-18 웨이버 QC] 2 신청 때 정원은 결정일 기준: 결정일에 입대하는 선수 자리는 비는 것으로 본다',()=>{
+  fresh(); G.day=G.cal.open+30; const u=G.user, A=G.teams.find(t=>t.id!==u).id;
+  const p=domestic(A).find(q=>!q.ys&&!q.foreign&&!q.prospect); const end=G.day+7; delete p.mil;
+  p.team=null; p.wv={from:A,d:G.day,end,ok:true,paid:0,ep:-1,cl:[],c:{role:p.role,sal:p.sal,yrs:1}};
+  const donors=G.teams.filter(t=>t.id!==u&&t.id!==A).flatMap(t=>domestic(t.id).filter(q=>!q.ys&&!q.foreign&&!milOn(q,G.day)));
+  while(rosterN(u)<ROSTER_MAX)donors.pop().team=u; while(rosterN(u)>ROSTER_MAX){ const q=domestic(u).filter(x=>!x.foreign&&!x.ys).pop(); q.team=null; }
+  const x=domestic(u).find(q=>!q.ys&&!q.foreign&&!milPeriod(q)); x.mil={from:end,until:end+540};
+  ok(rosterN(u)===ROSTER_MAX&&!milOn(x,G.day)&&milOn(x,end),'준비: 지금 정원 꽉 참, 결정일 입대 '+rosterN(u));
+  const oc=capOwnerCheck, ob=b3Of; let msg='';
+  try{ capOwnerCheck=()=>null; b3Of=()=>null; msg=wvClaim(p.id); } finally{ capOwnerCheck=oc; b3Of=ob; }
+  ok(p.wv.cl.includes(u),'결정일에 빌 자리가 있는데 신청을 막음: '+msg);
+  ok(wvRosterFull(u,p,end)==='','결정일 판정이 꽉 참');
+});
+T('[12-18 웨이버 QC] 3 결정일 전에 전역하는 선수로 결정일 정원이 차면 목록에 정원 초과 예상을 보이고 같은 판정으로 신청을 막는다',()=>{
+  fresh(); G.day=G.cal.open+30; const u=G.user, A=G.teams.find(t=>t.id!==u).id;
+  const p=domestic(A).find(q=>!q.ys&&!q.foreign&&!q.prospect); const end=G.day+7; delete p.mil;
+  p.team=null; p.wv={from:A,d:G.day,end,ok:true,paid:0,ep:-1,cl:[],c:{role:p.role,sal:p.sal,yrs:1}};
+  const y=domestic(u).find(q=>!q.ys&&!q.foreign&&!milPeriod(q)); y.mil={from:G.day-300,until:end-2};
+  const donors=G.teams.filter(t=>t.id!==u&&t.id!==A).flatMap(t=>domestic(t.id).filter(q=>!q.ys&&!q.foreign&&!milOn(q,G.day)));
+  while(rosterN(u)<ROSTER_MAX-1)donors.pop().team=u; while(rosterN(u)>ROSTER_MAX-1){ const q=domestic(u).filter(x=>!x.foreign&&!x.ys&&x!==y).pop(); q.team=null; }
+  ok(rosterN(u)===ROSTER_MAX-1&&!milOn(y,end),'준비: 지금 한 자리, 결정일 전 전역 '+rosterN(u));
+  const html=eval(globalThis.__ovrLeak1212Ui()); const row=html.split('</tr>').find(r=>r.includes('data-v="'+p.id+'"'))||'';
+  ok(row.includes('정원 초과 예상'),'목록에 결정일 정원 초과 경고 없음');
+  const oc=capOwnerCheck, ob=b3Of; let msg='';
+  try{ capOwnerCheck=()=>null; b3Of=()=>null; msg=wvClaim(p.id); } finally{ capOwnerCheck=oc; b3Of=ob; }
+  ok(!p.wv.cl.includes(u)&&msg.includes('결정일'),'결정일에 정원이 차는데 경고 없이 신청받음: '+msg);
+});
+T('[12-18 웨이버 QC] 4 우리 신청 순위는 구단별로 저장: 이직했다 돌아와도 직접 정한 순위가 남고, 옛 저장의 순위는 지금 구단 것으로 옮긴다(여러 번 해도 같음)',()=>{
+  fresh(); G.day=G.cal.open+30; const U=G.user, os=G.teams.map(t=>t.id).filter(t=>t!==U), A=os[0], B=os[1];
+  const mk=q=>{ delete q.mil; q.team=null; q.wv={from:A,d:G.day,end:G.day+7,ok:true,paid:0,ep:-1,cl:[],c:{role:q.role,sal:q.sal,yrs:1}}; return q; };
+  const L=domestic(A).filter(q=>!q.ys&&!q.foreign&&!q.prospect).slice(0,3).sort((a,b)=>a.id-b.id).map(mk), x=L[0], y=L[1], z=L[2];
+  for(const t of [U,B])while(rosterN(t)>=ROSTER_MAX-3){ const q=domestic(t).filter(v=>!v.foreign&&!v.ys).pop(); q.team=null; }
+  const oc=capOwnerCheck, ob=b3Of;
+  try{ capOwnerCheck=()=>null; b3Of=()=>null;
+    wvClaim(x.id); wvClaim(y.id); wvPriMove(y.id,-1); ok(wvPri().join()===[y.id,x.id].join(),'준비: 순위 바꿈');
+    G.user=B; wvClaim(z.id); ok(wvPri().join()===String(z.id),'새 구단 순위');
+    G.user=U; ok(wvPri().join()===[y.id,x.id].join(),'돌아오니 직접 정한 순위가 사라짐: '+wvPri().join());
+  } finally{ capOwnerCheck=oc; b3Of=ob; G.user=U; }
+  delete G.wvPriT; G.wvPri=[y.id,x.id]; wvPriMigrate(); const s1=JSON.stringify(G.wvPriT); wvPriMigrate(); migrateDraft();
+  ok(G.wvPri===undefined&&JSON.stringify(G.wvPriT)===s1&&wvPri().join()===[y.id,x.id].join(),'옛 저장 변환이 멱등이 아님: '+s1);
+});
+T('[12-18 웨이버 QC] 5 메이저 40인 웨이버는 승률이 낮은 구단부터: 20승 80패(.200)가 21승 82패(.204)보다 먼저',()=>{
+  fresh(); r40Week(); const e=r40People().find(x=>x.lg==='AAA'&&x.r40===1&&!r40Free(x)); ok(e,'준비');
+  const n=OVL_C.MLB.length, cs=[...Array(n).keys()].filter(c=>c!==e.c), c1=cs[0], c2=cs[1];
+  const od=e.dfa, oa=e.a, og=G.ovgm, orec=ovlTeamRec, ow=ovgmClaimWhy; let got=null;
+  try{ e.a=28; e.dfa={c:e.c,d:G.day,claims:[c2,c1]}; G.ovgm={}; ovgmClaimWhy=()=>''; ovlTeamRec=(lg,c)=>c===c1?{w:20,l:80}:c===c2?{w:21,l:82}:{w:60,l:40};
+    got=r40Waiver(e,r40People()); }
+  finally{ e.dfa=od; e.a=oa; G.ovgm=og; ovlTeamRec=orec; ovgmClaimWhy=ow; if(od===undefined)delete e.dfa; }
+  ok(got===c1,'승률이 높은 구단(.204)이 먼저 데려감: '+got+' (기대 '+c1+')');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
