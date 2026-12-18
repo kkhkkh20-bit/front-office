@@ -46470,6 +46470,32 @@ T('[12-18 복귀 검수] 날짜가 없는 이전 복귀 대기도 기한이 만�
     ok(!G.sd2bq&&p.team===B&&row.ob==='stay','기한이 매일 밀림');
   }finally{undo();}
 });
+T('[12-18 지명 확률 QC] 1 대졸 의무 지명: 일괄 건너뛰기여도 마지막 지명은 대졸 의무 지명 순번으로 보이고, 확률도 그 순번에서 센다',()=>{ const L=revPool().slice(0,2), b=otherT(); L[0].college=true; delete L[0].ovsRet; L[1].college=false; revLive(L,[revPick(G.user),revPick(b)]); draftRestSet('pass');
+  const O=draftOdds(); ok(O.pick===O.picks[0],'대졸 의무 지명 순번이 우리 차례로 잡히지 않음 '+JSON.stringify(O.pick)); ok(O.pickSt==='col'&&DO_ST_L[O.pickSt]==='대졸 의무 지명','순번 표시가 대졸 의무 지명이 아님 '+O.pickSt);
+  ok(O.P[L[0].id].av===1&&O.P[L[1].id].av===1&&O.P[L[0].id].noPick==null,'의무 지명 순번 남을 확률이 계산되지 않음 '+JSON.stringify(O.P[L[0].id]));
+  ok(O.slot[0]&&O.slot[0].id===L[0].id,'모의가 대졸을 뽑지 않음');
+  draftRestPick(); ok(G.draft.picks[0].pid===L[0].id,'실제 지명과 다름'); });
+T('[12-18 지명 확률 QC] 2 정원 초과: 맡긴 지명이 정원 때문에 건너뛸 순번은 우리 차례로 세지 않고, 다음 실제 지명(대졸 의무) 순번 기준으로 센다',()=>{ const p0=rosterProj; try{
+  { const L=revPool().slice(0,3), b=otherT(); L.forEach(p=>{ p.college=false; }); revLive(L,[revPick(G.user,1,1),revPick(b,1,2),revPick(G.user,2,1)]); draftRestSet('board'); rosterProj=()=>ROSTER_MAX;
+    const O=draftOdds(); ok(!O.pick,'정원이 찬 순번이 우리 다음 지명으로 잡힘 '+JSON.stringify(O.pick)); ok(O.st[0]==='full'&&O.st[2]==='full','건너뛸 순번 표시 '+JSON.stringify(O.st)); ok(Object.values(O.P).every(o=>o.av==null&&o.noPick==='full'),'정원 초과인데 남을 확률을 계산 '+JSON.stringify(O.P[L[0].id])); ok(DO_ST_L.full==='정원 초과로 건너뜀','표시 문구');
+    ok(draftRestFullSkip(draftRestOf(),rosterProj(G.user)),'실제 지명 정원 판정과 다름'); const r=draftRestPick(); ok(!(r&&r.pid),'실제 맡긴 지명이 정원 초과에도 지명함'); }
+  { const L=revPool().slice(0,3), b=otherT(); L.forEach((p,i)=>{ p.college=i===0; delete p.ovsRet; }); revLive(L,[revPick(G.user,1,1),revPick(b,1,2),revPick(G.user,2,1)]); draftRestSet('board'); rosterProj=()=>ROSTER_MAX;
+    const O=draftOdds(); ok(O.st[0]==='full'&&O.pick===O.picks[2]&&O.pickSt==='col','다음 실제 지명(대졸 의무) 순번 기준이 아님 '+JSON.stringify([O.st,O.pick])); ok(O.P[L[1].id].av!=null,'다음 실제 지명 기준 확률 없음'); }
+  { const L=revPool().slice(0,2), b=otherT(); L.forEach(p=>{ p.college=false; }); revLive(L,[revPick(G.user,1,1),revPick(b,1,2)]); draftRestSet('auto'); rosterProj=()=>ROSTER_MAX;
+    const O=draftOdds(); ok(O.pick===O.picks[0]&&O.slot[0],'맡긴 추천 지명(auto)은 실제처럼 정원과 상관없이 지명 '+JSON.stringify(O.st)); }
+  } finally { rosterProj=p0; _doc=null; } });
+T('[12-18 지명 확률 QC] 3 조건부 자동 지명이 등급 모르는 후보 때문에 멈추면, 멈춘 뒤 순번은 0% 대신 계산 불가(스카우트 확인 필요)',()=>{ const t0=potTierP; try{ const L=revPool().slice(0,4), b=otherT(); L.forEach(p=>{ p.college=false; }); revLive(L,[revPick(G.user,1,1),revPick(b,1,2),revPick(G.user,2,1)]); draftRestSet('cond',3); potTierP=()=>null;
+    ok(clubAmScouts(G.user).length>0,'준비: 아마추어 스카우트'); const O=draftOdds(); ok(O.pick===O.picks[0]&&O.pick2===O.picks[2],'준비: 우리 두 차례');
+    ok(O.halt&&O.halt.n===DO_N&&O.halt2,'모의가 멈춘 것을 알리지 않음 '+JSON.stringify(O.halt)); ok(Object.values(O.P).every(o=>o.av2==null),'멈춘 뒤 순번을 0%로 표시 '+JSON.stringify(O.P[L[0].id])); ok(Object.values(O.P).every(o=>o.av!=null),'첫 순번은 계산돼야 함'); ok(DO_ST_L.halt==='계산 불가(스카우트 확인 필요)','표시 문구');
+    const r=draftRestPick(); ok(r===null&&/멈췄/.test(G.draft.ruleMsg||''),'실제 일괄 처리도 멈춰야 함'); } finally { potTierP=t0; _doc=null; } });
+T('[12-18 지명 확률 QC] 4 같은 날 정보망(그 지역 프로 담당 스카우트)이 바뀌어 소문 신뢰도가 달라지면 지명 확률을 다시 계산한다',()=>{ revPool(); const c0=coverOf; try{ coverOf=()=>({reg:null,sc:null}); _doc=null; const A=draftOdds(); ok(A.rum.length,'준비: 소문');
+    coverOf=()=>({reg:null,sc:{skill:5}}); const B=draftOdds(), now=draftRumors(); ok(B!==A,'같은 날 정보망이 바뀌었는데 예전 결과를 돌려줌'); ok(JSON.stringify(B.rum)===JSON.stringify(now)&&JSON.stringify(B.rum)!==JSON.stringify(A.rum),'소문 신뢰도가 새 정보망을 따르지 않음 '+JSON.stringify([A.rum[0],B.rum[0]]));
+    const C=draftOdds(); ok(C===B,'바뀐 것이 없으면 재사용해야 함'); } finally { coverOf=c0; _doc=null; } });
+T('[12-18 지명 확률 QC] 5 언론 모의 드래프트는 1차 지명(연고)을 넣어, 연고 구단이 데려갈 선수를 정규 1라운드에 다시 놓지 않는다',()=>{ const L=revPool(); G.terrD={on:true,from:G.year,last:null,prop:null,hist:[]}; const P=draftPlan(), TP=P.filter(k=>k.terr); ok(TP.length>1,'준비: 1차 지명');
+  const X=L.find(p=>!p.foreign&&!terrHas(G.user,p)&&TP.some(k=>terrHas(k.tid,p))); ok(X,'준비: 연고 후보'); const c=TP.find(k=>terrHas(k.tid,X)).tid; const rk=[X].concat(L.filter(p=>p!==X));
+  const mk=dmMock(rk), e=mk.filter(x=>x[1]===X.id); ok(e.length===1&&e[0][0]===c&&e[0][2]===0&&e[0][4]===1,'연고 1순위 후보가 그 구단 1차 지명으로 들어가지 않음 '+JSON.stringify(e)); ok(!mk.some(x=>x[1]===X.id&&x[2]>=1),'1차 지명 선수가 정규 1라운드에 다시 나옴');
+  ok(new Set(mk.map(x=>x[1])).size===mk.length,'한 선수가 두 번'); ok(mk.filter(x=>x[2]>=1).length===P.filter(k=>k.rd===1).length,'정규 1라운드 순번 수');
+  const r0=__rngCalls(); dmMock(rk); ok(__rngCalls()===r0,'본게임 난수 사용'); });
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
