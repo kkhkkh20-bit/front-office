@@ -221,7 +221,12 @@ function upcomingGames(n){ const per=period(); if(per!=='season'&&per!=='post'&&
   return `<section class="card"><div class="row between"><h2 class="sec">앞으로의 경기</h2><button class="btn small" data-a="calOpen">캘린더</button></div><div class="ug">${rows}</div><p class="small muted">선발은 로테이션 순번과 휴식일로 본 예상입니다. 줄을 누르면 캘린더에서 그날을 엽니다.</p></section>`; }
 
 /* 단장 일정 잡기: 직관(혼자·구단주·사장), 고교 대회 출장(지역), 고교 방문(학교), 2군 경기 관전, 2군 훈련장 방문 */
-function gmPlanBox(d,g){ const pl=gmPlanAt(d); const T=gmTourn(d); const B=[]; const fg=flGameOn(G.user,d);
+function gmPlanBox(d,g){
+  const q=gmPlanAt(d), pl=q&&!q.done&&!q.miss&&!q.cancelled?q:null;
+  const cancel=pl?`<button class="btn small" data-a="gmPlan" data-v="${d}:">취소</button>`:'';
+  const ab=gmAbroadOn(d);
+  if(ab)return `<div class="gpl"><div class="row between"><span class="eyebrow">단장 일정</span>${cancel}</div><p class="note">출장과 겹침: 그날은 ${esc(ab.l)} 출장 중입니다(${dmd(ab.to)} 귀국). 현장 일정을 잡을 수 없습니다.</p></div>`;
+  const T=gmTourn(d), B=[], fg=flGameOn(G.user,d);
   const lab=pl?(pl.k==='attend'?`직관${pl.x==='owner'?' · 구단주 동행':pl.x==='ceo'?' · 사장 동행':''}`:pl.k==='scout'?`${pl.x} ${T||'고교 대회'} 출장`:pl.k==='school'?`${pl.x} 방문`:pl.k==='tryout'?'공개 트라이아웃 참관':pl.k==='fut'?`2군 ${pl.op!=null?flName(pl.op)+'전 ':''}관전`:'2군 훈련장 방문'):'';
   if(g)B.push(`<div class="gpl-r"><span class="small">경기 직관</span>${[['solo','혼자'],['owner','구단주와'],['ceo','사장과']].map(([x,l])=>`<button class="btn small${pl&&pl.k==='attend'&&pl.x===x?' primary':''}" ${x!=='solo'&&!gmCompanion(x)?'disabled title="현재 동행할 인물이 없습니다."':''} data-a="gmPlan" data-v="${d}:attend:${x}">${l}</button>`).join('')}</div>`);
   if(T)B.push(`<div class="gpl-r"><span class="small">${esc(T)} 출장</span>${REG.map(r=>`<button class="btn small${pl&&pl.k==='scout'&&pl.x===r?' primary':''}" data-a="gmPlan" data-v="${d}:scout:${r}">${r}</button>`).join('')}</div>`);
@@ -234,9 +239,8 @@ function gmPlanBox(d,g){ const pl=gmPlanAt(d); const T=gmTourn(d); const B=[]; c
   if(fg)B.push(`<div class="gpl-r"><span class="small">2군 경기 관전</span><button class="btn small${pl&&pl.k==='fut'?' primary':''}" data-a="gmPlan" data-v="${d}:fut:">${fg.home?'vs':'@'} ${esc(flName(fg.op))}</button><button class="btn small" data-a="gmPlanBulk" data-v="${d}:home:fut">이 날까지 홈 경기</button><button class="btn small" data-a="gmPlanBulk" data-v="${d}:all:fut">이 날까지 전 경기</button></div>`);
   else if(dobj(d).m>=4&&dobj(d).m<=9)B.push(`<div class="gpl-r"><span class="small">2군 훈련장 방문</span><button class="btn small${pl&&pl.k==='farm'?' primary':''}" data-a="gmPlan" data-v="${d}:farm:">훈련장 방문</button></div>`);
   if(tryIsDay(d))B.push(`<div class="gpl-r"><span class="small">KPBA 공개 트라이아웃</span><button class="btn small${pl&&pl.k==='tryout'?' primary':''}" data-a="gmPlan" data-v="${d}:tryout:">직접 참관</button></div>`); /* 94_tryout: 직접 보면 평가 오차가 준다 */
-  if(!B.length)return '';
-  { const ab=gmAbroadOn(d); if(ab)B.unshift(`<p class="note">출장과 겹침: 그날은 ${esc(ab.l)} 출장 중입니다(${dmd(ab.to)} 귀국). 현장 일정을 잡을 수 없습니다.</p>`); } /* QC 12-18 */
-  return `<div class="gpl"><div class="row between"><span class="eyebrow">단장 일정</span>${pl?`<span class="row"><span class="pill acc">${esc(lab)}</span><button class="btn small" data-a="gmPlan" data-v="${d}:">취소</button></span>`:'<span class="small muted">경기는 결과 보고로 받습니다. 볼 경기나 출장, 방문을 잡아 두세요.</span>'}</div>${B.join('')}<p class="small muted">2군 선수단 기분은 한 달에 두 번까지만 오릅니다. 학교 방문은 한 주에 한 번입니다.</p></div>`; }
+  if(!B.length&&!pl)return '';
+  return `<div class="gpl"><div class="row between"><span class="eyebrow">단장 일정</span>${pl?`<span class="row"><span class="pill acc">${esc(lab)}</span>${cancel}</span>`:'<span class="small muted">경기는 결과 보고로 받습니다. 볼 경기나 출장, 방문을 잡아 두세요.</span>'}</div>${B.join('')}<p class="small muted">2군 선수단 기분은 한 달에 두 번까지만 오릅니다. 학교 방문은 한 주에 한 번입니다.</p></div>`; }
 /* 단장 일정 한눈에 보기: 종류별 색·짧은 이름, 여러 날 묶음은 띠(gmPlanSpans), 이달 목록 */
 const GPL_K={scout:{c:'#d99a2b',l:'출장'},school:{c:'#d9667c',l:'고교 방문'},fut:{c:'#2fa878',l:'2군 관전'},farm:{c:'#4f97ad',l:'2군 시설'},attend:{c:'#8577e6',l:'직관'},tryout:{c:'#7a8f3a',l:'트라이아웃'}}; /* tryout: 12월 공개 트라이아웃 참관(94_tryout) */
 /* 관심 선수(★, obsFollowSet)가 있는 학교 이름 모음(카페 11-19: 달력·방문 선택에서 표시하고 앞으로). 읽기만 한다 */
@@ -262,13 +266,22 @@ function gplGrid(first,last,w0){ const S=gmPlanSpans(first,last), M=gplLanes(S.f
 /* 이달 단장 일정 목록: 기간과 할 일, 누르면 그날을 연다 */
 /* 일괄 취소(카페 다다고 11-19 '일정 일괄 취소가 모바일에서 힘들다'): 전에는 날짜를 하나씩 눌러 그날 칸의 작은 '취소'를 눌러야 했다(12일 출장이면 12번).
    이달 목록에서 '일괄 취소'를 켜면 줄마다 체크 칸이 생기고, 고른 묶음의 남은 날(내일부터)을 결재 한 번으로 지운다. 지우는 일은 하루 취소와 같은 gmPlanSet(d,null) */
-function gplCanDays(s){ return s.days.filter(d=>d>G.day&&!(gmPlanAt(d)||{}).done); }
+function gplCanDays(s,min,max){
+  const o=UI.gplYM||UI.calYM||dobj(G.day);
+  const a=min??dnum(o.y,o.m,1);
+  const b=max??(UI.gplEdit&&gplSeason()?dnum(o.y,12,31):dnum(o.m===12?o.y+1:o.y,o.m===12?1:o.m+1,1)-1);
+  return s.days.filter(d=>{
+    if(d<=G.day||d<a||d>b)return false;
+    const p=gmPlanAt(d);
+    return p&&!p.done&&!p.miss&&!p.cancelled;
+  });
+}
 function gplPicked(S){ const P=new Set((UI.gplSel||[]).map(Number)); return S.filter(s=>P.has(s.a)&&gplCanDays(s).length); }
 /* 취소 범위(카페 11-19): '이번 달까지'(지금 보는 달 안에서 시작하는 묶음) 또는 '시즌 끝까지'(그해 남은 묶음 모두). 일괄 취소·모두 고르기가 같은 목록을 쓴다 */
 function gplSeason(){ return UI.gplScope==='season'; }
-function gplMonthSpans(){ const o=UI.gplYM||UI.calYM||dobj(G.day), a=dnum(o.y,o.m,1), b=gplSeason()?dnum(o.y,12,31):dnum(o.m===12?o.y+1:o.y,o.m===12?1:o.m+1,1)-1; return gmPlanSpans(a,b); }
+function gplMonthSpans(){ const o=UI.gplYM||UI.calYM||dobj(G.day), a=dnum(o.y,o.m,1), b=UI.gplEdit&&gplSeason()?dnum(o.y,12,31):dnum(o.m===12?o.y+1:o.y,o.m===12?1:o.m+1,1)-1; return gmPlanSpans(a,b); }
 function gplMonth(y,m){ const a=dnum(y,m,1), b=dnum(m===12?y+1:y,m===12?1:m+1,1)-1, now=dobj(G.day); UI.gplYM={y,m}; /* 일괄 취소가 지금 보이는 달의 목록을 쓰게 */
-  const canY=gmPlanSpans(a,dnum(y,12,31)).filter(s=>gplCanDays(s).length), ed=!!UI.gplEdit&&canY.length>0, S=ed&&gplSeason()?gmPlanSpans(a,dnum(y,12,31)):gmPlanSpans(a,b);
+  const yearEnd=dnum(y,12,31), canY=gmPlanSpans(a,yearEnd).filter(s=>gplCanDays(s,a,yearEnd).length), ed=!!UI.gplEdit&&canY.length>0, S=ed&&gplSeason()?gmPlanSpans(a,yearEnd):gmPlanSpans(a,b);
   const can=S.filter(s=>gplCanDays(s).length), pk=ed?gplPicked(S):[]; if(ed)UI.gplSel=pk.map(s=>s.a); const pkD=pk.reduce((n,s)=>n+gplCanDays(s).length,0);
   const rows=S.map(s=>{ const st=s.b<G.day?'지남':s.a<=G.day?'진행 중':'', v=Math.max(s.a,a), o=dobj(s.a), D=gplCanDays(s), md=s.multi?`${gplMD(s.a)}~${gplMD(s.b)}`:`${gplMD(s.a)} (${WD[o.w]})`;
     if(ed){ const ok=D.length>0, on=ok&&pk.includes(s); return `<button class="gpl-mr gpl-pk${on?' on':''}${st==='지남'?' past':''}" data-a="gplPick" data-v="${s.a}" role="checkbox" aria-checked="${on}" ${ok?'':'disabled'}><span class="gpl-ck" aria-hidden="true">${on?'✓':''}</span><span class="gpl-md">${md}</span><span class="gpl-mt"><i style="background:${GPL_K[s.k].c}"></i><b>${esc(gplLong(s))}</b></span>${st?`<em>${st}</em>`:''}</button>`; }
