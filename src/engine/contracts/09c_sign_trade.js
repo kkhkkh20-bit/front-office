@@ -35,7 +35,7 @@ function sntPlayerWhy(p,k){
 function sntYears(p){ return Math.max(1,Math.min((p.ask&&p.ask.years)||1,p.age<=31?3:2)); }
 function sntOk(p){ if(!WORLD_BUILD&&recentTr(p))return false; const F=G.fa, h=p&&p.faFrom!=null?team(p.faFrom):null; return !!(F&&!F.closed&&p&&p.team==null&&(F.pool||[]).includes(p.id)&&!p.foreign&&!p.prospect&&p.ask&&h&&!h.indie&&(p.faGrade==='A'||p.faGrade==='B')); }
 /* price: the player's current ask or the buyer's worth, whichever is lower, never under his pride floor (faResv) */
-function sntPrice(p,w){ return round5(Math.max(MIN_SAL,faResv(p),Math.min(p.ask.annual,w==null?p.ask.annual:w))); }
+function sntPrice(p,w){ return Math.max((WORLD_BUILD?MIN_SAL:Math.max(MIN_SAL,minSalOf(ctSeason()))),round5(Math.max((WORLD_BUILD?MIN_SAL:Math.max(MIN_SAL,minSalOf(ctSeason()))),faResv(p),Math.min(p.ask.annual,w==null?p.ask.annual:w)))); }
 /* best AI buyer (tid: only that club) */
 function sntPick(p,tid){ if(!sntOk(p))return null; const from=p.faFrom, U=ME(), ret=sntRet(p); let best=null;
   for(const t of G.teams){ if(t.id===from||t.id===U||t.indie||(tid!=null&&t.id!==tid))continue; if(faOutBlocked(t.id,p)||faRosterFull(t.id))continue;

@@ -49,7 +49,7 @@ function injRiskRestFor(tid,p){ if(injRiskRestBlockFor(tid,p))return false; if(f
 function injRiskRest(p){ return injRiskRestFor(G.user,p); }
 /* AI staff default: 적극 rests 높음+ (up to 3), 보통 매우 높음 (up to 2), 최소 매우 높음 (1). Same list and handler as the user's report. No RNG. */
 const INJR_AI_RULE={active:[2,3],normal:[3,2],minimal:[3,1]};
-function injRiskAiRest(){ if(!fatigueOn()||period()!=='season'||G.flHist)return 0; let n=0;
+function injRiskAiRest(){ if(!fatigueOn()||period()!=='season'||G.flPast)return 0; let n=0;
   for(const t of G.teams){ if(!t||(!G.unemp&&t.id===G.user))continue; const r=INJR_AI_RULE[fatiguePolicy(t.id)]||INJR_AI_RULE.normal;
     for(const x of injRiskList(t.id,r[0]).slice(0,r[1]))if(injRiskRestFor(t.id,x.p))n++; }
   return n; }
@@ -58,7 +58,7 @@ function injRiskMailRestOpen(m,a){ const d=a.reportDay??m.day0??m.day; return Nu
 /* first-team players worth a rest this week, highest risk first */
 function injRiskList(tid,minTier){ return actOf(tid).filter(p=>p&&!(p.injOut>0)&&!fatigueWeekRest(p,G.day+1)).map(p=>injRiskOf(p)).filter(x=>x.t>=(minTier??2)).sort((a,b)=>b.v-a.v); }
 /* weekly 의무팀 report: regular season, user club, only when someone is at 높음 or above */
-function injRiskWeekly(){ if(!fatigueOn()||G.unemp||period()!=='season'||G.flHist)return null; const me=G.user; if(me==null||!G.teams[me])return null;
+function injRiskWeekly(){ if(!fatigueOn()||G.unemp||period()!=='season'||G.flPast)return null; const me=G.user; if(me==null||!G.teams[me])return null;
   const L=injRiskList(me,2).slice(0,INJR_REPORT_N); if(!L.length)return null;
   const line=x=>`· ${x.p.name}(${posLabel(x.p)}) 부상 위험 ${INJR_TL[x.t]}${(()=>{ const w=injRiskWhy(x); return w.length?' · '+w.slice(0,3).join(' · '):''; })()}`;
   const body=`이번 주 ${INJR_LABEL}이 높은 1군 선수입니다. ${INJR_SCOPE}\n\n${L.map(line).join('\n')}\n\n보고일을 포함해 7일 동안 휴식을 요청할 수 있습니다. 요청하면 다음 날부터 7일 동안 선발·등판에서 빠집니다(대체 선수가 있을 때). 경기 운영 화면에서도 바꿀 수 있습니다.`;

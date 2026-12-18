@@ -308,13 +308,14 @@ function entryForm(p){
   if(p.ys)st=`<b>육성선수</b> · 정식 로스터(${ROSTER_MAX}명) 밖에서 2군 경기에 나갑니다.`;
   else if(!on)st='시즌 중이 아니라 1군 엔트리가 없습니다.';
   else if(p.e1)st=`<b>1군 등록</b> · ${p.upDay!=null?dmd(p.upDay)+' 등록':''}`;
-  else { const dw=p.downDay!=null&&G.day-p.downDay<10; const why=p.isP&&rpPlanOf(p.team,p)==='sp2'?'2군 선발 수업 중 · 아래 \'보직 바꾸고 1군 등록\'으로 수업을 마치고 올릴 수 있음':p.susp>G.day?`출장 정지 중 · ${dmd(Math.max(p.susp,dw?p.downDay+10:0))}부터 등록 가능`:dw?dmd(p.downDay+10)+'부터 재등록 가능':p.downDay!=null&&canUp(p)?'재등록 가능':''; st=`<b>2군</b>${p.downDay!=null?` · ${dmd(p.downDay)} 말소`:''}${why?' · '+why:''}`; } /* 콜업이 잠긴 이유를 같이(검수 11-08). 출장 정지도 버튼과 같은 기준으로, 해제일까지(검수 11-09zi) */
+  else { const dw=p.downDay!=null&&!reupOpen(p); /* 12-18 QC: the real re-registration rule (between postseason series: at once) */ const why=p.isP&&rpPlanOf(p.team,p)==='sp2'?'2군 선발 수업 중 · 아래 \'보직 바꾸고 1군 등록\'으로 수업을 마치고 올릴 수 있음':p.susp>G.day?`출장 정지 중 · ${dmd(Math.max(p.susp,dw?p.downDay+10:0))}부터 등록 가능`:dw?dmd(p.downDay+10)+'부터 재등록 가능':p.downDay!=null&&canUp(p)?'재등록 가능':''; st=`<b>2군</b>${p.downDay!=null?` · ${dmd(p.downDay)} 말소`:''}${why?' · '+why:''}`; } /* 콜업이 잠긴 이유를 같이(검수 11-08). 출장 정지도 버튼과 같은 기준으로, 해제일까지(검수 11-09zi) */
   const btns=[];
-  if(on&&!p.ys)btns.push(p.e1?`<button class="btn small" data-a="reqDown" data-v="${p.id}">2군 말소 요청</button>`:(sp2UpOk(p)?sp2UpBtn(p):`<button class="btn small" data-a="reqUp" data-v="${p.id}" ${canUp(p)?'':'disabled'}>1군 콜업 요청</button>`));
+  const dbs=on&&p.e1?entryBtnState(p,false):null; /* 12-18 QC: off with the reason when the send-down check fails */
+  if(on&&!p.ys)btns.push(p.e1?`<button class="btn small" data-a="reqDown" data-v="${p.id}" ${dbs.on?'':'disabled'}>2군 말소 요청</button>`:(sp2UpOk(p)?sp2UpBtn(p):`<button class="btn small" data-a="reqUp" data-v="${p.id}" ${canUp(p)?'':'disabled'}>1군 콜업 요청</button>`));
   const swp=p.ys&&ysSwapOffer(p);
   if(p.ys)btns.push(swp?`<button class="btn small" data-a="ysSwapPick" data-v="${p.id}" aria-expanded="${UI.ysSwapFor===p.id}">맞바꿀 정식 선수 고르기</button>`:`<button class="btn small" data-a="fromYS" data-v="${p.id}">정식 선수로 등록</button>`);
   else if(!p.foreign&&!p.faC&&p.sal<=100)btns.push(`<button class="btn small" data-a="toYS" data-v="${p.id}">육성선수로 전환</button>`);
-  return `<section class="card"><span class="eyebrow">엔트리</span><p class="small">${st}</p>${swp?`<p class="ysw-note">정식 로스터 ${ROSTER_MAX}명이 꽉 찼습니다. 정식 선수 1명과 맞바꿔 등록할 수 있습니다.</p>`:''}<div class="row">${btns.join('')}</div>${swp&&UI.ysSwapFor===p.id?ysSwapPanel(p):''}${UI.entMsg&&UI.entMsg.id===p.id?`<div class="note">${esc(UI.entMsg.t)}</div>`:''}<p class="small muted">1군 엔트리 ${entryLimit()}명은 감독이 관리합니다. ${hiI('콜업·말소 요청은 감독 성향과 관계에 따라 거절될 수 있습니다. 말소 후 10일이 지나야 다시 콜업할 수 있습니다. 육성선수 정식 등록은 5월 1일~정규시즌 종료일이며, 포스트시즌 신규 등록은 제한됩니다.')}</p></section>`;
+  return `<section class="card"><span class="eyebrow">엔트리</span><p class="small">${st}</p>${swp?`<p class="ysw-note">정식 로스터 ${ROSTER_MAX}명이 꽉 찼습니다. 정식 선수 1명과 맞바꿔 등록할 수 있습니다.</p>`:''}<div class="row">${btns.join('')}</div>${dbs&&!dbs.on?`<p class="small">${esc(dbs.why)}</p>`:''}${swp&&UI.ysSwapFor===p.id?ysSwapPanel(p):''}${UI.entMsg&&UI.entMsg.id===p.id?`<div class="note">${esc(UI.entMsg.t)}</div>`:''}<p class="small muted">1군 엔트리 ${entryLimit()}명은 감독이 관리합니다. ${hiI('콜업·말소 요청은 감독 성향과 관계에 따라 거절될 수 있습니다. 말소 후 10일이 지나야 다시 콜업할 수 있습니다. 육성선수 정식 등록은 5월 1일~정규시즌 종료일이며, 포스트시즌 신규 등록은 제한됩니다.')}</p></section>`;
 }
 function growthCard(p){
   if(p.prospect||p.team!==G.user||!p.oh||!p.oh.length)return '';
@@ -596,7 +597,7 @@ function extForm(p){
   /* 슬라이더 범위는 에이전트 요구 수준을 기준으로 잡는다(요구액까지 올릴 수 있게) */
   const dem=y=>extDemandAll(p,y); const e=UI.ext&&UI.ext.id===p.id?UI.ext:{id:p.id,years:4,annual:round5(Math.max(p.sal,dem(4)*.92)),msg:''};
   UI.ext=e; const d=dem(e.years);
-  const min=round5(Math.max(MIN_SAL,Math.min(p.sal,d*.5))), max=round5(Math.max(d*1.6,p.sal*1.5,min+100));
+  const min=Math.max(Math.max(MIN_SAL,minSalOf(ctSeason())),round5(Math.max(Math.max(MIN_SAL,minSalOf(ctSeason())),Math.min(p.sal,d*.5)))), max=round5(Math.max(d*1.6,p.sal*1.5,min+100));
   const agk=hasAgent(p)?agRel(agentOf(p)):50; const est=round5(d*(1+(agk>=60?0:agk>=40?.03:.06)+hn('xe'+G.year,p.id)*.02));
   const ag=hasAgent(p)?agentOf(p):null;
   return `<section class="card"><div class="eyebrow">비FA 다년계약 제안 · ${ctText(p)}</div>

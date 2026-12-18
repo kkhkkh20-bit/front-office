@@ -46,6 +46,23 @@ function evPick(id,i,auto){ const e=(G.evs||[]).find(x=>x.id===id); if(!e||e.don
   G.stops=(G.stops||[]).filter(x=>x.id!==e.mid);
   G.evlog.unshift({d:G.day,y:G.year,t:e.title,c:choice,r,k:e.k,id:e.id,auto:!!auto}); if(G.evlog.length>80)G.evlog.length=80;
   return r; }
+// A grievance belongs to one stint. Checking the club only on the due
+// date would revive it after a return. Keep club settlements and injury care.
+function evEndMeetings(pid,from){
+  const related=(k,data)=>data?.pid===pid&&(k==='treq'||k==='pmed'||k==='pdem'||k==='pboy');
+  for(const e of G.evs||[]){
+    if(e.done||e.pt!==from||!related(e.k,e.data))continue;
+    e.done=true; e.void=true; e.res='선수가 구단을 떠나 면담이 종료됐습니다.';
+    const m=mailById(e.mid);
+    if(m){
+      m.acts=[]; m.read=true; m.imp=false;
+      m.closed={label:'면담 종료',text:e.res};
+      m.body=(m.body||'')+'\n\n[종료] '+e.res;
+    }
+    if(G.stops&&e.mid!=null)G.stops=G.stops.filter(x=>x.id!==e.mid);
+  }
+  if(G.evf?.length)G.evf=G.evf.filter(f=>(f.tid??G.user)!==from||!related(f.k,f.data));
+}
 function evFollow(days,k,data){ evInit(); G.evf.push({day:G.day+days,k,data,tid:G.user}); } /* tid: 결정한 구단(이직해도 구단 몫 후속은 그 구단에, 검수 11-09za) */
 function evResult(evId,txt){ const L=(G.evlog||[]).find(x=>x.id===evId); if(L)L.f=txt; }
 function evDaily(){ if(!G.evs)return;
