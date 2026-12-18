@@ -106,12 +106,15 @@ const SD_BACK_EXP=5, SD_BACK_EXT=7;
 const sdBackEnd=o=>(o.bd??G.day)+SD_BACK_EXP+SD_BACK_EXT;
 /* Final fallback when the return is still blocked at the end of the window: the obligation ends and he stays with the club that holds him (no release, no settlement) */
 function sdBackStay(p,o){ sdObMark(p,o,'stay');
-  if(o.to===G.user||o.from===G.user||o.dt===G.user)note('드래프트',`${p.name}의 2차 드래프트 복귀 기한(${dmd(sdBackEnd(o))})까지 ${tname(o.from)}이(가) 복귀를 받을 수 없어(${sdBackWhy(o)||'조건 미충족'}) ${tname(o.to)}에 그대로 남습니다. 의무 등록은 끝나고, 양도금 반환·방출 정산은 없습니다.`,p.id); }
+  if(o.to===G.user||o.from===G.user||o.dt===G.user)note('드래프트',`${p.name}의 2차 드래프트 복귀 기한(${dmd(sdBackEnd(o))})까지 ${tname(o.from)}이(가) 복귀를 받을 수 없어(${sdBackWhy(o)||'복귀 기한 경과'}) ${tname(o.to)}에 그대로 남습니다. 의무 등록은 끝나고, 양도금 반환·방출 정산은 없습니다.`,p.id); }
 /* AI-side waiting returns (same window as the user's extended decision) */
 function sdBackQ(){ const Q=G.sd2bq; if(!Q||!Q.length)return; G.sd2bq=Q.filter(x=>{ const p=G.players[x.pid], o=x.o;
   if(!p||p.team!==o.to){ sdObMark(p||{id:x.pid},o,p&&p.team===o.from?'home':!p||p.team==null?'rel':'moved'); return false; }
+  // Anchor undated saves once. The deadline itself is still playable.
+  if(o.bd==null)o.bd=G.day;
+  if(G.day>sdBackEnd(o)){ sdBackStay(p,o); return false; }
   if(!sdBackWhy(o)){ sdBackDo(p,o,true); return false; }
-  if(G.day>sdBackEnd(o)){ sdBackStay(p,o); return false; } return true; }); if(!G.sd2bq.length)delete G.sd2bq; }
+  return true; }); if(!G.sd2bq.length)delete G.sd2bq; }
 function sdOpen(){ if(G.sd2&&G.sd2.y!==G.year){ const o=G.sd2; (G.sd2h=G.sd2h||{})[o.y]={y:o.y,stage:'done',done:o.done,seq:o.seq.filter(s=>s.pid)}; } /* 지난 회차는 지명 결과만 보관 */ const order=(G.last&&G.last.y===G.year&&G.last.order?kboFinalOrder({order:G.last.order,champ:G.last.ps&&G.last.ps.champ,runner:G.last.ps&&G.last.ps.runner}):standingsNow()).map(x=>x.tid).reverse(); /* 성적 역순 = KBO 최종 순위의 역순(카페 11-21) */
   const prot={}; for(const t of G.teams)if(t.id!==ME())prot[t.id]=sdProtAI(t.id);
   G.sd2={y:G.year,stage:'protect',exp:Math.max(dnum(G.year,...SD_DAY),G.day+5),order,prot,seq:sdSeq(order),cur:0};
@@ -170,7 +173,7 @@ function sdObMark(p,o,v){ const S=sdRounds()[o.y]||(G.sd2&&G.sd2.y===o.y?G.sd2:n
 /* 끝난 회차 결과: 해마다 따로 보관한다. 새 회차가 열려도 지난 결과·의무 이력을 덮어쓰지 않는다(검수 11-09ze) */
 function sdRounds(){ const o=Object.assign({},G.sd2h||{}); if(G.sd2&&G.sd2.stage==='done')o[G.sd2.y]=G.sd2; return o; }
 function sdRegCheck(day){ if(!G.cal||day!==G.cal.end+1)return;
-  for(const p of Object.values(G.players)){ const o=p.sd2; if(!o||o.y>=G.year||o.ly===G.year)continue; if(p.team==null||p.team===o.from){ sdSeason(p,o); delete p.sd2; sdObMark(p,o,o.reg>=o.need?'ok':p.team==null?'rel':'home'); continue; } /* 방출되거나 원소속으로 돌아가면 의무도 끝: 결과표에 사유를 남긴다(검수 11-09ze) */
+  for(const p of Object.values(G.players)){ const o=p.sd2; if(!o||o.y>=G.year||o.ly===G.year)continue; if(p.team==null||p.team===o.from){ sdSeason(p,o); delete p.sd2; sdObMark(p,o,o.reg>=o.need||o.ok?'ok':p.team==null?'rel':'home'); continue; } /* 방출되거나 원소속으로 돌아가면 의무도 끝: 결과표에 사유를 남긴다(검수 11-09ze) */
     sdSeason(p,o); o.ly=G.year; o.to=p.team; /* KBO 규약: 의무 미달 선수는 트레이드할 수 없다(sdLock). 보상선수·다음 2차 드래프트로 옮기면 의무는 마지막 보유 구단이 진다. 양도금 반환은 처음 2차 지명 두 구단(from·dt) 사이(카페 11-21) */
     if(o.reg>=o.need||o.ok){ delete p.sd2; sdObMark(p,o,'ok'); continue; } if(G.year<o.y+2)continue; delete p.sd2;
     o.bd=G.day; if(o.from===G.user&&!G.unemp){ sdObMark(p,o,'wait'); /* 복귀 결정 대기도 결과표에(검수 11-09ze) */ evNew('sd2back',`${p.name} 2차 드래프트 복귀 여부`,`${p.name}(${posLabel(p)}, ${p.age}세, 능력 ${dvSeen(p)})이(가) ${tname(o.to)}에서 의무 등록(두 시즌 중 한 시즌 1군 ${o.need}일)을 채우지 못했습니다. 원소속 구단으로서 복귀를 받을지 정해야 합니다.${sdBackWhy(o)?`\n\n지금은 복귀를 받을 수 없습니다: ${sdBackWhy(o)}`:''}\n\n기한까지 정원·반환금 때문에 복귀를 받을 수 없으면 기한을 ${SD_BACK_EXT}일 한 번 늘립니다. 그때도 받을 수 없으면 선수는 ${tname(o.to)}에 그대로 남습니다(자유계약으로 풀지 않습니다).`,[{l:'복귀를 받는다',fx:`양도금 절반 ${money(Math.round(o.fee/2))}을(를) ${tshort(o.dt??o.to)}에 돌려줍니다.`},{l:'받지 않는다',fx:'선수는 자유계약으로 풀립니다.'}],{def:0,exp:SD_BACK_EXP,from:'운영팀',cat:'must',ref:p.id,data:{pid:p.id,o}}); continue; } /* 우리 구단으로 돌아오는 선수는 단장이 정한다 */
@@ -187,12 +190,14 @@ function sdBackDo(p,o,back){
 }
 /* 12-17 QC: at the deadline a blocked return (full roster/cash) is not taken as a refusal. First deadline: extend once by SD_BACK_EXT days and say why. Second: he stays with his club (sdBackStay). Refusal only when the GM picks it */
 EVH.sd2back={ canAuto:true,
-  can(e,i){ if(i!==0||G.unemp)return ''; const o=e.data.o, why=sdBackWhy(o); if(!why)return ''; if(!evExpired(e))return why;
-    const p=G.players[e.data.pid]; if(!p||p.team!==o.to||e.data.ext)return ''; /* closed elsewhere, or the extension is over: pick() handles it */
+  can(e,i){ if(i!==0||G.unemp)return ''; const o=e.data.o, p=G.players[e.data.pid];
+    if(!p||p.team!==o.to)return '';
+    const why=sdBackWhy(o); if(!why)return ''; if(!evExpired(e))return why;
+    if(e.data.ext)return ''; /* closed elsewhere, or the extension is over: pick() handles it */
     e.data.ext=1; e.exp=G.day+SD_BACK_EXT; e.warn=false; const t=`${p.name} 복귀 기한을 ${dmd(e.exp)}까지 늘렸습니다. ${why} 기한까지도 받을 수 없으면 ${tname(o.to)}에 그대로 남습니다(자유계약으로 풀지 않습니다).`;
     const m=mailById(e.mid); if(m){ m.body+=`\n\n[기한 연장] ${t}`; m.read=false; m.imp=true; if(stopOn(m)&&!(G.stops||[]).some(x=>x.id===m.id))(G.stops=G.stops||[]).push(m); } /* stop on it again, as when it was first sent */ note('드래프트',`2차 드래프트 복귀 보류: ${t}`,p.id); return why; },
   pick(e,i){ const p=G.players[e.data.pid], o=e.data.o;
-    if(!p||p.team!==o.to){ sdObMark(p||{id:e.data.pid},o,p&&p.team===o.from?'home':!p||p.team==null?'rel':'moved'); return '이미 정리된 일입니다.'; }
+    if(!p||p.team!==o.to){ e.actualChoice={i,l:'복귀 결정 종료 · 소속 변경'}; sdObMark(p||{id:e.data.pid},o,p&&p.team===o.from?'home':!p||p.team==null?'rel':'moved'); return '이미 정리된 일입니다.'; }
     if(!G.unemp&&i===0&&sdBackWhy(o)){ sdBackStay(p,o); e.actualChoice={i:0,l:'복귀 불가 · 현 구단 잔류'}; return `${p.name}은(는) 복귀를 받을 수 없어 ${tname(o.to)}에 남습니다.`; } /* final fallback after the extension */
     const back=G.unemp?sdBackAI(p,o):i===0; e.pick=back?0:1; const r=sdBackDo(p,o,back);
     return r==='wait'?`${p.name}: 복귀를 받을 자리가 날 때까지 기다립니다.`:back?`${p.name}이(가) ${tname(o.from)}(으)로 돌아옵니다.`:`${p.name}은(는) 자유계약 선수가 됐습니다.`; } };

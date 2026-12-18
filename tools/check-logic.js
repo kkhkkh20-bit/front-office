@@ -46432,6 +46432,44 @@ for(const [label,comp] of [['2차 드래프트',false],['FA 보상선수',true]]
     T('[12-18 승계 이적자금] '+label+' '+club+' 합의 연봉 포함 정확한 잔액 허용',()=>inheritedFunds1218(comp,ai,false));
   }
 }
+function backCase1218(ai=false){
+  __seed(1216); fresh(); G.day=G.cal.end+1; G.regTrk=G.year;
+  const [A,B]=G.teams.filter(t=>t.id!==G.user&&!t.indie).map(t=>t.id);
+  const from=ai?A:G.user, p=domestic(B).find(q=>!q.foreign&&!q.ys&&!q.mil?.until);
+  const o={y:G.year-2,rd:1,from,to:B,dt:B,fee:400,need:50,reg:0,bd:G.day};
+  const row={pid:p.id,tid:B,from,rd:1,ob:'wait'};
+  (G.sd2h??={})[o.y]={y:o.y,stage:'done',seq:[row]};
+  p.regD={y:G.year,n:0,il:0}; b3Of(from).gS+=10000; team(from).cash=30000;
+  return {p,o,row,from,B,A};
+}
+for(const late of [0,1])T('[12-18 복귀 검수] AI 복귀 대기 '+(late?'기한 다음 날 자리가 나도 이적·반환금 없음':'마지막 날까지 복귀 가능'),()=>{
+  const {p,o,row,from,B}=backCase1218(true),undo=sd1217Fill(from);
+  try{ok(sdBackDo(p,o,true)==='wait','준비: 대기');G.day=sdBackEnd(o)-1;sdBackQ();}finally{undo();}
+  G.day=sdBackEnd(o)+late;worldReset();ok(!sdBackWhy(o),'준비: 자리 확보');
+  const cash=team(B).cash;sdBackQ();
+  ok(!G.sd2bq&&p.team===(late?B:from)&&row.ob===(late?'stay':'back')&&team(B).cash===cash+(late?0:200),'복귀 기한 판정 '+[p.team,row.ob,team(B).cash-cash]);
+});
+T('[12-18 복귀 검수] 소속이 바뀐 선수의 복귀 결정은 정원이 차도 종료',()=>{
+  const {p,o,row,from,A}=backCase1218();p.sd2=o;sdRegCheck(G.day);
+  const e=G.evs.find(x=>x.k==='sd2back'&&x.data.pid===p.id&&!x.done);
+  const undo=sd1217Fill(from);try{
+    p.team=A;worldReset();ok(sdBackWhy(o),'준비: 정원');
+    const msg=evPick(e.id,0);
+    ok(e.done&&row.ob==='moved'&&p.team===A&&evChoiceLabel(e).includes('소속 변경'),'이전 소속 결정 잔존 '+msg);
+  }finally{undo();}
+});
+T('[12-18 복귀 검수] 원소속으로 돌아온 선수의 30일 부상자 명단 의무 충족 기록',()=>{
+  const {p,o,row,from}=backCase1218();p.sd2=o;p.regD.il=30;p.team=from;
+  sdRegCheck(G.day);ok(!p.sd2&&row.ob==='ok'&&row.obN===0,'부상자 명단 충족 누락 '+row.ob);
+});
+T('[12-18 복귀 검수] 날짜가 없는 이전 복귀 대기도 기한이 만료된다',()=>{
+  const {p,o,row,from,B}=backCase1218(true),undo=sd1217Fill(from);
+  try{
+    delete o.bd;G.sd2bq=[{pid:p.id,o}];sdBackQ();
+    G.day+=SD_BACK_EXP+SD_BACK_EXT+1;sdBackQ();
+    ok(!G.sd2bq&&p.team===B&&row.ob==='stay','기한이 매일 밀림');
+  }finally{undo();}
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
