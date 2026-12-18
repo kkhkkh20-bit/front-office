@@ -49161,16 +49161,15 @@ T('[12-18 리그 공통] 리그 규칙 객체가 리그별 값을 돌려줌',()=
   ok(leagueRules('LMB')===null&&clubDepts('LMB',0)===null,'운영하지 않는 리그');
   ok(K.staff.coach.length===CKEYS.length&&M.staff.coach.length<K.staff.coach.length&&J.staff.coach.length===CKEYS.length,'리그별 스태프 상한');
 });
-T('[12-18 리그 공통] 옛 저장의 해외 코치 계약에 국내 능력치를 채우는 마이그레이션은 멱등',()=>{
-  ovgmFixture();ovgDaily();const lg='MLB',c=2,o=ovgmSlot(lg,c),seen=clubDepts(lg,c).coach.pc.ab;
-  o.crew={pc:{...ovgmCoach(lg,c,'pc'),end:G.year+1},mgr:{...ovgmCoach(lg,c,'mgr'),end:G.year+1}};delete o.crew.pc.ab;delete o.crew.mgr.ab;
-  const r0=__rngCalls();ok(clubParMigrate()===1,'코치 한 명 채움');
-  const once=JSON.stringify(G);ok(clubParMigrate()===0&&JSON.stringify(G)===once,'두 번 돌려도 같음');
-  ok(__rngCalls()===r0,'마이그레이션이 난수를 씀');
-  ok(!o.crew.mgr.ab&&JSON.stringify(o.crew.pc.ab)===JSON.stringify(seen)&&JSON.stringify(clubDepts(lg,c).coach.pc.ab)===JSON.stringify(seen),'저장값과 조회값이 같음');
+T('[12-18 리그 공통] 옛 저장은 마이그레이션 없이 같은 구조로 읽히고 반복 불러오기는 저장·난수를 바꾸지 않음',()=>{
+  ovgmFixture();ovgDaily();const lg='MLB',c=2,seen=clubDepts(lg,c).coach.pc;
   const q=ovgmCoachMarket(lg,c,'bc').map(p=>ovgmCoachQuote(lg,c,'bc',p.id,1)).find(x=>x&&x.ok);
-  ok(!!q&&!ovgmCoachSign(lg,c,'bc',q.next.id,1,true,q.old.id)&&!!o.crew.bc.ab&&clubDepts(lg,c).coach.bc.id===q.next.id,'새 계약도 같은 능력치 구조');
-  ok(__rngCalls()===r0,'선임이 난수를 씀');
+  ok(!!q&&!ovgmCoachSign(lg,c,'bc',q.next.id,1,true,q.old.id),'AI 구단 타격코치 선임');
+  const o=ovgmSlot(lg,c),hired=clubDepts(lg,c).coach.bc;
+  ok(hired.id===q.next.id&&!o.crew.bc.ab&&Object.keys(hired.ab).length===Object.keys(seen.ab).length&&hired.role==='bc','고용 계약은 예전 모양 그대로, 읽을 때 같은 능력치 구조');
+  G=JSON.parse(JSON.stringify(G));const r0=__rngCalls();migrateDraft();const once=JSON.stringify(G);migrateDraft();
+  ok(JSON.stringify(G)===once&&__rngCalls()===r0,'반복 불러오기가 저장·난수를 바꿈');
+  ok(!once.includes('clubPar')&&JSON.stringify(clubDepts(lg,c).coach.bc)===JSON.stringify(hired)&&JSON.stringify(clubDepts(lg,c).coach.pc)===JSON.stringify(seen),'불러온 뒤 같은 사람·같은 값');
 });
 T('[12-18 리그 공통] 새 게임 세계는 그대로이고 부서 조회는 저장·난수를 바꾸지 않음',()=>{
   __seed(1218);buildWorld({lite:true});claimTeam(6);
@@ -49179,7 +49178,6 @@ T('[12-18 리그 공통] 새 게임 세계는 그대로이고 부서 조회는 �
   let n=0;for(const lg of CLUB_PAR_LGS){leagueRules(lg);for(const id of clubRefs(lg))if(clubDepts(lg,id))n++;}
   ok(n>=G.teams.length+78,'모든 리그 구단 조회 '+n);
   ok(JSON.stringify(G)===before&&__rngCalls()===r0&&__rngState()===st,'조회가 저장·난수를 바꿈');
-  ok(clubParMigrate()===0&&JSON.stringify(G)===before,'새 세계에는 옮길 것이 없음');
 });
 `;
 async function main(){

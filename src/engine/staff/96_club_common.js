@@ -6,8 +6,9 @@
      Domestic clubs return their stored people. Overseas and school clubs map their existing staff (35x crews, 13t assistants) and derive the
      remaining seats from hashes of league/club/seat/era (ovsNative): nothing is stored, no main R(), no withRng, nothing changes while reading.
      Seat lists per league come from leagueRules(lg).staff, which also caps how many derived people a club can have.
-   clubParMigrate(): old saves. Stored overseas coach contracts (G.ovgm.clubs[lg][c].crew) get the domestic ability map (ab) derived from
-     their id/skill/grow; ovgmCoachSign stores it for new contracts too. Idempotent, hash-only. */
+   Old saves need no migration: nothing new is stored, so a loaded save reads the same structure. Stored overseas contracts (35x crew) keep
+     their shape; their ability map is derived from id/skill/grow on read. It is not stored because the season review copies hired crews into
+     its archive (35r summary.staff, kept OVL_KEEP seasons): storing it would grow every save. Stage 2+ stores it only once it can change. */
 const CLUB_PAR_V=1;
 const CLUB_PAR_LGS=['kr','MLB','AAA','NPB','CPBL','hs'];
 /* overseas crew role (35x OVGM_ROLES) -> domestic coach seat (24 CROLE). mgr is the manager, sc the first scout. */
@@ -95,7 +96,6 @@ function clubParCoach(role,p,y,extra){
   if(p.fo!=null)c.fo=p.fo;
   return Object.assign(c,extra||{});
 }
-const clubParAb=(role,p)=>({...cAb({id:p.id,role,sk:p.skill??50,dv:p.grow??50})});
 function clubParKey(lg,c,seat,y){ const n=ovsNative(lg,c,seat,y); return {n,key:[lg,c,seat,n.sy].join(':')}; }
 /* a derived coach for a seat the 35x crew does not have */
 function clubParLocalCoach(lg,c,role,y){
@@ -189,13 +189,4 @@ function clubDeptPeople(d){
   for(const k in d.med)if(d.med[k])L.push(d.med[k]);
   for(const k in d.front){ const f=d.front[k]; if(f?.h)L.push(f.h); if(f?.s)L.push(f.s); }
   return L.concat(d.scouts||[],d.analysts||[]);
-}
-/* old saves: stored overseas coach contracts get the domestic ability map. Idempotent, hash-only. */
-function clubParMigrate(){
-  const C=G?.ovgm?.clubs; if(!C)return 0; let n=0;
-  for(const lg in C)for(const o of C[lg]||[]){
-    if(!o?.crew)continue;
-    for(const r in o.crew){ const p=o.crew[r], role=CLUB_PAR_MAP[r]; if(!p||!role||p.ab)continue; p.ab=clubParAb(role,p); n++; }
-  }
-  return n;
 }
