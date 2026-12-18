@@ -92,7 +92,7 @@ function pfVerdict(p,rp){ if(!p)return {t:'',c:''}; try{ rp=rp||scoutReport(p); 
 function pfStatTxt(p,h,war){ if(!h)return ''; if(p.isP){ const r=pRate(h); return `${h.outs?'평균자책점 '+r.era.toFixed(2)+' · ':''}${h.w||0}승 ${h.l||0}패${h.sv?` ${h.sv}세이브`:''}${h.hld?` ${h.hld}홀드`:''}${war!=null?` · WAR ${war.toFixed(1)}`:''}`; }
   const r=bRate(h); return `타율 ${fmt3(r.avg)} · ${h.hr||0}홈런 · ${h.rbi||0}타점${war!=null?` · WAR ${war.toFixed(1)}`:''}`; }
 function pfBio(p){ if(!p)return []; const out=[], nm=p.name, add=(k,t)=>{ if(t)out.push({k,t}); };
-  const R=pfHistRows(p), K=R.filter(r=>r.kbo&&!r.now&&!r.psOnly).sort((a,b)=>a.y-b.y), pos=p.isP?(String(posLabel(p)).includes('선발')?'선발 투수':String(posLabel(p)).includes('불펜')||String(posLabel(p)).includes('마무리')?'불펜 투수':'투수'):`${posLabel(p)} 타자`.replace('타자 타자','타자');
+  const pre0=p.foreign?null:proPre(p,G.year), R=pfHistRows(p), K=R.filter(r=>r.kbo&&!r.now&&!r.psOnly).sort((a,b)=>a.y-b.y), pos=p.isP?(String(posLabel(p)).includes('선발')?'선발 투수':String(posLabel(p)).includes('불펜')||String(posLabel(p)).includes('마무리')?'불펜 투수':'투수'):`${posLabel(p)} 타자`.replace('타자 타자','타자');
   /* origin */
   if(p.foreign)add('origin',`${nm}${pfJ(nm,'은','는')} ${p.nat||'해외'} 출신의 외국인 ${pos}다.${p.prev&&p.prev.lvl?` 한국에 오기 전에는 ${p.prev.lvl}에서 뛰었다.`:''}`);
   else { let home=''; try{ home=areaOf(p)||p.region||''; }catch(e){ home=p.region||''; } const sch=p.school||'';
@@ -100,11 +100,13 @@ function pfBio(p){ if(!p)return []; const out=[], nm=p.name, add=(k,t)=>{ if(t)o
   /* entry */
   if(p.prospect)add('entry',`아직 프로 구단에 입단하지 않은 아마추어 선수로, ${G.year}년 신인 드래프트를 앞두고 있다.`);
   else if(p.draft&&p.draft.tid!=null&&G.teams[p.draft.tid])add('entry',`${p.draft.y}년 신인 드래프트에서 ${tname(p.draft.tid)}의 ${dpkTxt(p.draft)} 지명을 받아 프로에 입단했다.`);
+  else if(pre0&&pre0.svc>=1&&!pre0.data)add('entry',`${pre0.S}년 이전부터 1군 무대에서 뛰었다(${pre0.S}년 전 1군 등록 ${pre0.svc}시즌).`); /* cafe 12-18: an imported regular has no recorded start, only his registered seasons */
   else if(p.dev)add('entry',`육성선수로 프로 유니폼을 입었다.`);
   else if(K.length)add('entry',`${K[0].y}년 ${tname(K[0].t)} 유니폼을 입고 ${p.foreign?'한국 무대에 데뷔했다':'프로 생활을 시작했다'}.`);
   const one=K.filter(r=>r.lg==='1군');
-  if(one.length&&!p.foreign){ const d=(p.story||[]).find(s=>s.k==='debut'); add('debut',`1군 무대는 ${one[0].y}년에 처음 밟았다${d?`(${String(d.t).replace(/[.]$/,'')})`:''}. 지금까지 1군에서 ${new Set(one.map(r=>r.y)).size}시즌을 뛰었다.`); }
-  else if(!one.length&&K.length&&!p.prospect)add('debut',`아직 1군 기록은 없고 2군에서 기회를 기다리고 있다.`);
+  if(one.length&&!p.foreign&&pre0&&pre0.svc>=1&&!pre0.data&&one[0].y>=pre0.S)add('debut',`${pre0.S}년부터 1군에서 ${new Set(one.map(r=>r.y)).size}시즌을 더 뛰었다.`); /* cafe 12-18: the first recorded season is not his 1군 debut */
+  else if(one.length&&!p.foreign){ const d=(p.story||[]).find(s=>s.k==='debut'); add('debut',`1군 무대는 ${one[0].y}년에 처음 밟았다${d?`(${String(d.t).replace(/[.]$/,'')})`:''}. 지금까지 1군에서 ${new Set(one.map(r=>r.y)).size}시즌을 뛰었다.`); }
+  else if(!one.length&&K.length&&!p.prospect&&!(pre0&&pre0.svc>=1))add('debut',`아직 1군 기록은 없고 2군에서 기회를 기다리고 있다.`);
   /* notable seasons + milestones */
   if(one.length>=2){ const b=[...one].sort((a,b)=>(b.war||0)-(a.war||0)||b.y-a.y)[0]; if((b.war||0)>=1.5)add('peak',pfPick('pk',p,[`가장 빛난 시즌은 ${b.y}년이다. ${tshort(b.t,b.y)}에서 ${pfStatTxt(p,b.h,b.war)}의 성적을 남겼다.`,`${b.y}년이 커리어 최고의 해로 꼽힌다(${pfStatTxt(p,b.h,b.war)}).`])); }
   const mi=(p.feats||[]).filter(x=>x.k==='mile').slice(-3), fe=(p.feats||[]).filter(x=>x.k!=='mile'&&x.k!=='ovs').slice(-2);
