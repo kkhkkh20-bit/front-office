@@ -18766,6 +18766,8 @@ T('[12-08 경기 운영 검수] a two-way DH keeps his slot while the left-hande
   p.lastApp=p.lastStart=G.day-3;
   const s=gameSide(U,G.day,null);
   ok(s.twB?.id===p.id,'two-way DH fixture was not selected');
+  /* old→new QC 12-18 #1: the game-day two-way DH used to replace the agreed DH; now the agreed DH plays, so the plan names the two-way at DH (포지션 배치도 '지명타자로', 12-17) */
+  const iDH=plan.findIndex(x=>x[1]==='DH'); ok(iDH>=0,'plan has no DH'); plan[iDH]=[p.id,'DH'];
   G.gplan={tid:U,mid:m.id,L:{lnL:plan}};
   gpSideApply(s,{sp:{th:'좌'}},G.day,false);
   const expected=plan.map(([id,pos])=>pos==='DH'?p.id:id);
@@ -47195,6 +47197,52 @@ T('[12-18 이적 기용] 동일 구단 재계약은 지시 보존',()=>{
   const {p,id}=oldMeeting1218();setRestRule('CF','n',3,p.id);G.gplan={tid:id,L:{php:{R:p.id}}};
   mvLog('계약',p,id,id,'검수');ok(rrOf('CF')?.b===p.id&&G.gplan.L.php.R===p.id,'지시 소실');
 });
+T('[12-18 라인업 휴식 QC] 1. 합의한 지명타자(일반 야수)가 감독이 경기 준비 때 고른 이도류 지명타자보다 먼저 나서고, 그 이도류는 투수로 돌아간다',()=>{
+  const {U,m}=gpSetup(); const p=depth(U).pen[0]; TW1127(p,{m:'two',v:85,pot:90}); for(const q of playersOf(U))q.fat=0; p.lastApp=p.lastStart=G.day-3;
+  const plan=gpNat(U).lnR.map(x=>[...x]), X=G.players[plan.find(x=>x[1]==='DH')[0]]; ok(X&&!X.isP&&X.id!==p.id,'준비 실패: 계획 지명타자가 일반 야수');
+  __seed(1218); const s=gameSide(U,G.day,null); ok(s.twB&&s.twB.id===p.id,'준비 실패: 감독이 이도류 지명타자를 고름');
+  G.gplan={tid:U,mid:m.id,L:{lnR:plan.map(x=>[...x]),lnL:plan.map(x=>[...x])}}; gpSideApply(s,{sp:{th:'우'}},G.day,false);
+  ok(s.gpLn&&s.posOf[X.id]==='DH','합의한 지명타자 대신 '+(s.order.find(q=>s.posOf[q.id]==='DH')||{}).name+'이(가) 지명타자');
+  ok(!s.twB&&!s.order.some(q=>q.id===p.id),'이도류가 타순에 남음'); ok(s.pen.includes(p),'지명타자로 안 나간 이도류가 불펜에 없음');
+  X.injOut=10; __seed(1218); const s2=gameSide(U,G.day,null); G.gplan={tid:U,mid:m.id,L:{lnR:plan.map(x=>[...x]),lnL:plan.map(x=>[...x])}}; gpSideApply(s2,{sp:{th:'우'}},G.day,false);
+  ok(s2.gpLn&&s2.twB&&s2.twB.id===p.id&&s2.posOf[p.id]==='DH','합의 지명타자가 못 나오면 감독의 이도류 지명타자'); X.injOut=0; });
+T('[12-18 라인업 휴식 QC] 2. 대체 선수가 없어 휴식 지시가 실패하면 실제 선발대로 연속 출장이 이어지고 경기 뒤 알림 한 줄(주 난수 수 그대로)',()=>{
+  const {U,ai,m}=gpSetup(); m.ego=0; m.rel=100; const day=G.day, d0=depth(U), on0=new Set(Object.values(d0.ln).map(q=>q.id));
+  for(const q of playersOf(U))if(!q.isP&&!on0.has(q.id))q.injOut=30; for(const q of [...playersOf(U),...playersOf(ai)])q.fat=0;
+  const d=depth(U), p=d.ln['3B']; ok(p&&!d.bench.some(q=>!q.isP),'준비 실패: 야수 9명 '+d.bench.filter(q=>!q.isP).length);
+  setRestRule('3B','n',3); G.rrSt={[p.id]:[day-1,3]}; ok(rrRest(U,day,false,'3B',p,false,0),'준비 실패: 규칙이 휴식을 원함');
+  const N=gpNat(U), plan=()=>{ G.gplan={tid:U,mid:m.id,d:day,y:G.year,L:{lnR:N.lnR.map(x=>[...x]),lnL:N.lnL.map(x=>[...x])},ev:{d:day,w:0,l:0,y:G.year}}; }; plan(); ok(gpCur(U),'준비 실패: 합의 계획');
+  const sides=()=>{ __seed(77); const S={h:gameSide(U,day,false),a:gameSide(ai,day,false)}; gpSideApply(S.h,S.a,day,false); gpSideApply(S.a,S.h,day,false); return [__rngCalls(),S.h.order.map(q=>q.id+S.h.posOf[q.id]).join()]; };
+  const a=sides(); setRestRule('3B',''); const b=sides(); setRestRule('3B','n',3); ok(a[0]===b[0],'휴식 지시 실패가 주 난수 수를 바꿈 '+a[0]+'/'+b[0]); ok(a[1]===b[1],'휴식 지시가 실패했는데 합의 라인업이 안 나옴');
+  const bad=x=>/대체 선수가 없어/.test(x.body||'')&&String(x.body).includes(p.name), run=gp=>{ G.mail=G.mail.filter(x=>!bad(x)); G.rrSt={[p.id]:[day-1,3]}; if(gp)plan(); else G.gplan=null; __seed(5); const g=simGame(day,U,ai,false); return g.S.h.start||[]; };
+  for(const gp of [true,false]){ const st=run(gp), w=gp?'합의 라인업':'감독 라인업'; ok(st.some(r=>r.id===p.id&&r.pos==='3B'),w+': 3루수가 실제 선발이 아님');
+    ok(G.rrSt[p.id]&&G.rrSt[p.id][0]===day&&G.rrSt[p.id][1]===4,w+': 실제 선발했는데 연속 선발 '+JSON.stringify(G.rrSt[p.id]));
+    ok(G.mail.filter(bad).length===1,w+': 휴식 실패 알림 '+G.mail.filter(bad).length+'건'); } });
+T('[12-18 라인업 휴식 QC] 3. 주전이 쉴 때 출전 가능한 지정 백업이 지명타자 재배치보다 먼저 그 자리에 나선다',()=>{
+  const {U,m}=gpSetup(); m.ego=0; m.rel=100; for(const q of playersOf(U))q.fat=0; const d=depth(U), dh=d.ln.DH;
+  const pos=['1B','2B','3B','SS','LF','CF','RF'].find(k=>d.ln[k]&&posFitPen(dh,k)<=1); ok(pos,'준비 실패: 지명타자가 맡을 수 있는 수비 자리');
+  const p=d.ln[pos], B=d.bench.filter(q=>!q.isP&&!isC(q)&&healthy(q)); ok(B.length>=2,'준비 실패: 벤치 야수 '+B.length);
+  const bk=B[B.length-1]; bk.pos=['LF','CF','RF'].includes(pos)?'SS':'LF'; for(const k of ['con','pow','eye','def'])bk.r[k]=25; /* a weak glove there: the old DH move beat him */
+  setRestRule(pos,'fat',80); setRestRule(pos,undefined,undefined,bk.id); p.fat=50; ok(rrRest(U,G.day,false,pos,p,false,50),'준비 실패: 규칙 휴식');
+  __seed(1218); const s=gameSide(U,G.day,false); ok(!s.order.includes(p),'준비 실패: 주전이 쉬지 않음');
+  ok(s.posOf[bk.id]===pos,'지정 백업 대신 '+(s.order.find(q=>s.posOf[q.id]===pos)||{}).name+'이(가) '+pos+' (백업 '+(s.posOf[bk.id]||'벤치')+')');
+  ok(s.posOf[dh.id]==='DH','기존 지명타자가 자리를 옮김 '+s.posOf[dh.id]); });
+T('[12-18 라인업 휴식 QC] 4. 포지션 배치도는 실전과 같은 출전 가능 판정으로 엔트리에 남은 부상·출장정지 합의 주전을 빼고 보여 준다',()=>{
+  const {U,m}=gpSetup(); for(const q of playersOf(U))q.fat=0; const N=gpNat(U); G.gplan={tid:U,mid:m.id,d:G.day,y:G.year,L:{lnR:N.lnR.map(x=>[...x]),lnL:N.lnL.map(x=>[...x])},ev:{d:G.day,w:0,l:0,y:G.year}}; ok(gpCur(U),'준비 실패: 합의 계획');
+  const X=G.players[N.lnR.find(x=>x[1]==='SS')[0]], Y=G.players[N.lnR.find(x=>x[1]==='CF')[0]]; X.injOut=10; Y.susp=G.day+3; ok(actOf(U).includes(X)&&actOf(U).includes(Y)&&!healthy(X),'준비 실패: 엔트리에 남은 부상·출장정지');
+  const S=gpShowDepth(U); ok(!S.order.includes(X)&&S.ln.SS&&S.ln.SS!==X,'부상자가 배치도 유격수로 남음'); ok(!S.order.includes(Y)&&S.ln.CF&&S.ln.CF!==Y,'출장정지 선수가 배치도 중견수로 남음');
+  ok(S.order.length===9&&new Set(S.order.map(q=>q.id)).size===9&&S.order.every(q=>healthy(q)&&!(q.susp>G.day)),'배치도 주전에 출전 불가 선수');
+  __seed(1218); const s=gameSide(U,G.day,false); gpSideApply(s,{sp:{th:S.gpH==='L'?'좌':'우'}},G.day,false); ok(s.gpLn,'준비 실패: 합의 라인업 적용');
+  for(const k of ['SS','CF'])ok(s.order.find(q=>s.posOf[q.id]===k)?.id===S.ln[k].id,k+' 배치도 '+S.ln[k].name+' / 경기 '+(s.order.find(q=>s.posOf[q.id]===k)||{}).name);
+  X.injOut=0; Y.susp=0; const S2=gpShowDepth(U); ok(S2.ln.SS===X&&S2.ln.CF===Y,'돌아오면 합의 주전 그대로'); });
+T('[12-18 라인업 휴식 QC] 5. 체력 기준 휴식은 화면에 보이는 정수 %로 판정한다(69.6%는 70%로 보여 70% 기준 통과)',()=>{
+  const {U,ai,m}=gpSetup(); m.ego=0; m.rel=100; for(const q of playersOf(U))q.fat=0; const d=depth(U), p=d.ln['3B']; setRestRule('3B','fat',70); const c0=__rngCalls();
+  p.fat=30.4; ok(rrSta(p)===70&&rrToday('3B',p)==='ok','준비 실패: 화면 70% 정상');
+  ok(rrRest(U,G.day,false,'3B',p,false,p.fat)===false,'화면은 70% 정상인데 경기 판정은 휴식(69.6%를 그대로 비교)');
+  p.fat=30.6; ok(rrSta(p)===69&&rrToday('3B',p)==='rest','69% 표시가 휴식 아님'); ok(rrRest(U,G.day,false,'3B',p,false,p.fat)===!rrOver(U,G.day,'3B'),'69%인데 경기 판정이 화면과 다름');
+  p.fat=29.5; ok(rrSta(p)===71&&rrRest(U,G.day,false,'3B',p,false,p.fat)===false,'71% 휴식'); ok(rrRest(ai,G.day,false,'3B',depth(ai).ln['3B'],false,40)===false,'AI 구단 판정이 바뀜');
+  ok(__rngCalls()===c0,'판정이 주 난수를 씀');
+  p.fat=30.4; __seed(1218); const s=gameSide(U,G.day,false); ok(s.posOf[p.id]==='3B','70%로 보이는 3루수가 경기에서 쉼'); });
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
