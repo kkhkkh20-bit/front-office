@@ -23,13 +23,13 @@ function flInit(){ const y=G.year; if(G.fl&&G.fl.y===y){flMigrate();return G.fl;
   G.fl={y,div:{N,S},rec,games:[],rot:{},round:flRoundBefore(G.day),balanceFrom:0,byDay:{},playedDays:{}}; try{ flSeedSM(); }catch(e){ console.error(e); } return G.fl; }
 /* 상무 선수단이 모자라면(새 게임 첫해 등) AI 구단 2군의 군 미필 21~26세를 상무에 입대시켜 채운다. 우리 구단 선수는 건드리지 않는다.
    보충은 오늘 실제 입대한다. 확정된 지난 시즌 연봉·1군 출장일을 소급해 복무로 바꾸지 않는다. */
-function flSeedSM(){ const sv=Object.values(G.players).filter(p=>p.team!=null&&milServing(p)&&milPeriod(p).unit==='상무'); let nb=sv.filter(p=>!p.isP).length, np=sv.filter(p=>p.isP).length; if(nb>=13&&np>=10)return 0;
+function flSeedSM(have){ const sv=have?null:Object.values(G.players).filter(p=>p.team!=null&&milServing(p)&&milPeriod(p).unit==='상무'); let nb=have?have.B.length:sv.filter(p=>!p.isP).length, np=have?have.P.length:sv.filter(p=>p.isP).length; if(nb>=13&&np>=10)return 0; /* have: the players able to play that day (flEnsureSM), so injured service players do not count toward the refill (QC 12-18); flInit's first seed still counts the whole roster */
   const per={}; const C=Object.values(G.players).filter(p=>p.team!=null&&p.team!==ME()&&!(p.joinY>G.year)&&!p.foreign&&!p.prospect&&!p.e1&&!p.ys&&p.age>=21&&p.age<=26&&milFree(p)&&!(p.mil&&p.mil.app)&&healthy(p)).sort((a,b)=>ovr(b)-ovr(a)); let n=0;
   for(const p of C){ if(nb>=13&&np>=10)break; if(p.isP?np>=10:nb>=13)continue; if((per[p.team]||0)>=3)continue; per[p.team]=(per[p.team]||0)+1;
     if(G.unemp&&p.team===G.user)withRng(rngHash(G.year,G.day,'fl-former:'+p.id),()=>ri(0,300)); else ri(0,300); /* 기존 AI 후보의 주 난수 순서 유지. 새 야인 전 구단 경계만 격리한다. */ enlist(p,'상무',G.day); try{ story(p,`${G.year} 상무 입대`,'mil'); }catch(e){} if(p.isP)np++; else nb++; n++; }
   return n; }
 /* 시즌 도중 전역 등으로 경기를 못 꾸릴 때만 보충한다. 최초 flInit의 기존 보충은 그대로 둔다. */
-function flEnsureSM(d){ const P=flPool(FL_SM,d); if(P.B.length>=6&&P.P.length>=2)return 0; return withRng(rngHash(G.year,d,'fl-refill'),()=>flSeedSM()); }
+function flEnsureSM(d){ const P=flPool(FL_SM,d); if(P.B.length>=6&&P.P.length>=2)return 0; return withRng(rngHash(G.year,d,'fl-refill'),()=>flSeedSM(P)); }
 function flDay(d){ const w=dobj(d).w; return w!==1&&w!==5; } /* 월·금 휴식 */
 /* 원 돌리기(circle method) 대진: 홀수면 '쉼'을 넣는다 */
 function flRR(L,r){ const a=L.slice(); if(a.length%2)a.push(null); const n=a.length, fix=a[0], rest=a.slice(1); const k=r%(n-1); const rot=rest.slice(k).concat(rest.slice(0,k)); const A=[fix,...rot]; const P=[]; for(let i=0;i<n/2;i++){ const x=A[i], y=A[n-1-i]; if(x!=null&&y!=null)P.push((r+i)%2?[x,y]:[y,x]); } return P; }
@@ -156,8 +156,8 @@ function* flDayWork(d){ if(!flLive()||!flOpenOn(d))return; const F=flInit(); if(
       const sh=flSide(h,d,home), sa=flSide(a,d,away);
       if(!sh||!sa){
         back();
-        const skips=G.flSkip||(G.flSkip={}), tid=sh?a:h;
-        skips[tid]=(skips[tid]||0)+1;
+        const skips=G.flSkip||(G.flSkip={});
+        for(const [tid,side] of [[h,sh],[a,sa]])if(!side)skips[tid]=(skips[tid]||0)+1; /* QC 12-18: each short side is counted, both when both are short */
         D.done[key]='skip';
         continue;
       }

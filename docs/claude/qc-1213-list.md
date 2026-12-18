@@ -113,6 +113,14 @@
 - [신청 후 이적자금 지출로 웨이버 결정일 잔액이 음수가 되는 오류 수정](https://github.com/kkhkkh20-bit/front-office/commit/c587e5a99f9ed4d1e0dd9c880e34159b1ab41baa)
 - [2차 드래프트 지명 시 양도금과 승계 연봉 합산 누락 수정](https://github.com/kkhkkh20-bit/front-office/commit/a5bcf99e402a2d585ab1f933acadb193d76984a3)
 - [FA 보상선수 지명 시 승계 연봉과 보상금 반영 후 이적자금 초과 방지](https://github.com/kkhkkh20-bit/front-office/commit/a5bcf99e402a2d585ab1f933acadb193d76984a3)
+- [2차 드래프트 복귀 기한이 지난 뒤 AI 구단의 선수 영입·반환금 지급 차단](https://github.com/kkhkkh20-bit/front-office/commit/b2bf6c111f9a1727b08ebd774cd1d75915c15177)
+- [시작일이 없는 이전 저장본에서 복귀 대기가 무기한 연장되는 오류 수정](https://github.com/kkhkkh20-bit/front-office/commit/b2bf6c111f9a1727b08ebd774cd1d75915c15177)
+- [소속이 바뀐 선수의 복귀 결정이 정원 제한으로 남는 오류 수정](https://github.com/kkhkkh20-bit/front-office/commit/b2bf6c111f9a1727b08ebd774cd1d75915c15177)
+- [원소속 복귀 선수의 부상자 명단 30일 등록 의무 충족 기록 수정](https://github.com/kkhkkh20-bit/front-office/commit/b2bf6c111f9a1727b08ebd774cd1d75915c15177)
+- [이적한 선수의 미결 면담 메일과 진행 정지 해제](https://github.com/kkhkkh20-bit/front-office/commit/cafd10318aab997b11aa8a1f737d9b095fdeafd0)
+- [재영입 선수에게 이전 소속 기간의 징계가 적용되는 오류 수정](https://github.com/kkhkkh20-bit/front-office/commit/cafd10318aab997b11aa8a1f737d9b095fdeafd0)
+- [재영입 후 이적 전 2군 출전 약속으로 사기가 하락하는 오류 수정](https://github.com/kkhkkh20-bit/front-office/commit/cafd10318aab997b11aa8a1f737d9b095fdeafd0)
+- [재영입 후 과거 갈등으로 훈련 불참이 재발하는 오류 수정](https://github.com/kkhkkh20-bit/front-office/commit/cafd10318aab997b11aa8a1f737d9b095fdeafd0)
 
 ## 경기·일정·기록
 
@@ -499,3 +507,5 @@
 - [트라이아웃 계약의 결산 전후 예산과 AI 구단 잔액 검사](https://github.com/kkhkkh20-bit/front-office/commit/85a512bebd1b51eb0aee1ef5cbc04530eecf2e7e)
 - [웨이버 신청·결정일 잔여 연봉과 100만 원 부족·정확한 잔액 검사](https://github.com/kkhkkh20-bit/front-office/commit/c587e5a99f9ed4d1e0dd9c880e34159b1ab41baa)
 - [사용자·AI 구단 2차 드래프트 및 FA 보상선수 지명 시 잔액 부족·정확한 잔액 검사](https://github.com/kkhkkh20-bit/front-office/commit/a5bcf99e402a2d585ab1f933acadb193d76984a3)
+- [2차 드래프트 복귀 마감일·이전 저장·소속 변경·부상자 명단 판정 검사](https://github.com/kkhkkh20-bit/front-office/commit/b2bf6c111f9a1727b08ebd774cd1d75915c15177)
+- [이적·재영입 뒤 면담 종료와 다른 선수·구단 정산·새 약속 유지 검사](https://github.com/kkhkkh20-bit/front-office/commit/cafd10318aab997b11aa8a1f737d9b095fdeafd0)
