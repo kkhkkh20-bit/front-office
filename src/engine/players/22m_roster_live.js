@@ -1,11 +1,11 @@
 /* Reuse a local roster on an existing career. Rebuild a strict subset of the
    payload using the destination's keys. No external player or staff ID is ever
    used to locate a person. All inspection runs on a copy, even on hard mode. */
-const RS_LIVE_DEFAULTS={players:true,staff:true,logos:true,clubs:false,replace:false,world:false,two:false,career:false,field:false,mind:false,heritage:false};
+const RS_LIVE_DEFAULTS={players:true,staff:true,logos:true,clubs:false,replace:false,world:false,two:false,career:false,field:false,mind:false,heritage:false,schools:false};
 /* Folders that hold pictures without naming a club (owner QC 12-18). */
 const RS_LIVE_PHOTO_ROOT=/^((선수\s*)?사진|선수|photos?|players?|pictures?|images?)$/i;
 /* Every sheet the live import can apply. A file with any of them can open a preview. */
-const RS_LIVE_SHEETS=['선수','스태프','구단','로스터','수상','지명이력','수비기록','해외선수','해외기록','해외구단','구단연혁','구단인물'];
+const RS_LIVE_SHEETS=['선수','스태프','구단','로스터','수상','지명이력','수비기록','해외선수','해외기록','해외구단','구단연혁','구단인물','학교'];
 const rsLiveHasData=data=>!!(data&&(data.patch||data.photos||RS_LIVE_SHEETS.some(k=>data.sheets?.[k]?.length)));
 /* Shared player matcher for every sheet of a live import (owner QC 12-18): the
    same name key and birthday everywhere. Returns all candidates; club, when
@@ -29,8 +29,11 @@ function rsLivePreview(data,opts={}){
   const plan=exlDraft(()=>rsLiveCollect(data,opt));
   const p=patchPreview(plan.payload,null,{sameVersion:false});
   const edits=opt.world||opt.two||opt.heritage||opt.career||opt.field||opt.mind;
-  if((edits||plan.owners.length||plan.parts.length)&&!p.errors.length){
-    const reason=edits&&edrWhy();
+  /* 학교 이름·로고 (cafe 12-18) is display only like the editor's school page: allowed on 어려움 too */
+  const school=opt.schools&&!!book0(data).학교;
+  if(opt.schools&&!school)plan.report.skip.push('이 파일에는 학교 시트가 없어 학교 이름·로고는 건너뜁니다.');
+  if((edits||school||plan.owners.length||plan.parts.length)&&!p.errors.length){
+    const why=(edits||school)&&edrWhy(), reason=edits?why:why&&!G.cfg?.hard?why:'';
     if(reason)p.errors.push(reason);
     else exlDraft(base=>{
       exlDeltaWrite(p.delta,2);
@@ -50,12 +53,13 @@ function rsLivePreview(data,opts={}){
         const err=!ov?patchImageSet(x.key,x.src):ov[1]?ovlPartSet(k,ov[1]==='Word'?'word':'sym',x.src):rsLiveOvlLogo(k,x.src,x.small);
         if(err)p.errors.push(x.label+' · '+err);
       }
-      if(edits)rsLiveAdditions(data,opt,plan.report,p.errors);
+      if(edits||school)rsLiveAdditions(data,opt,plan.report,p.errors);
       p.delta=p.errors.length?[]:exlDelta(base,G);
     });
   }
   return {...p,report:plan.report,ownerChecks:plan.owners.map(({tid,id,name,before})=>({tid,id,name,before}))};
 }
+const book0=data=>data?.sheets||{};
 /* the overseas emblem from a picture zip: same checks as the 해외구단 sheet (logoMerge) */
 function rsLiveOvlLogo(key,src,small){
   const S={...(G.ovLogo&&typeof G.ovLogo==='object'?G.ovLogo:{})}, L=logoMerge(S[key]||null,{img:src,...(small?{imgSmall:small}:{})},{sch:1});
@@ -293,6 +297,13 @@ function rsLiveAdditions(data,opt,report,errors){
     const res={errors,skip:report.skip}, source=same?book:{해외구단:book.해외구단};
     rsWorldApply(source,names,res,data.images,true);
     report.abroadN=res.abroadN||0; report.aliasN=res.aliasN||0; report.ovLogoN=res.ovLogoN||0; report.abroadStats=res.abroadStats||0;
+    report.ovClubs=res.ovClubs||[];
+  }
+  /* cafe 12-18 (다다고): school names and logos from the 학교 sheet, any season (display only) */
+  if(opt.schools&&!errors.length){
+    const res={errors,skip:report.skip};
+    rsSchoolApply(book,res,data.images,true);
+    report.schoolN=res.schoolN||0; report.schools=res.schools||[];
   }
   if(opt.heritage&&!errors.length){
     const start=G.rosterSet?.y;
@@ -308,7 +319,7 @@ function rsLiveAdditions(data,opt,report,errors){
   if(errors.length)return;
   const changes=[['겸업',report.two],['해외 선수',report.abroadN],['해외 기록',report.abroadStats],['지명',report.picks],['이력',report.pastN],['수비 기록',report.fieldN],['수상',report.medalN],['메이저 선호도',report.mlbCount],['구단 상징',report.clubIconN],['성격 기본값',report.mindN],['구단 연혁',report.storyN],['구단 인물',report.iconN]].filter(([,n])=>n);
   if(changes.length)edrCommit('player','로스터에서 '+changes.map(([l,n])=>l+' '+n).join(' · ')+' 반영',true);
-  else if(report.aliasN||report.ovLogoN)edrCommit('cosm',[report.aliasN&&'해외 구단명 '+report.aliasN+'곳',report.ovLogoN&&'해외 구단 로고 '+report.ovLogoN+'곳'].filter(Boolean).join(' · ')+' 변경',false);
+  else if(report.aliasN||report.ovLogoN||report.schoolN)edrCommit('cosm',[report.aliasN&&'해외 구단명 '+report.aliasN+'곳',report.ovLogoN&&'해외 구단 로고 '+report.ovLogoN+'곳',report.schoolN&&'학교 '+report.schoolN+'곳'].filter(Boolean).join(' · ')+' 변경',false);
 }
 
 /* Older roster starts had no marker for a missing personality. Reproduce the

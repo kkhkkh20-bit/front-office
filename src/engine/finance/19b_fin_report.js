@@ -94,9 +94,15 @@ function loanTake(tid,src,amt,yrs,o){ const t=team(tid); amt=Math.round(+amt||0)
   if(tid===G.user&&!G.unemp){ try{ chron('finance',`${src==='parent'?'모기업 차입':'은행 대출'} ${money(amt)} · 연 ${(T.rate*100).toFixed(1)}% · ${yrs}년 분할 상환`,null,tid,{source:'loan:'+l.id}); }catch(e){} }
   else if(!(o&&o.quiet)){ try{ wire('구단',`${tshort(tid)}, ${src==='parent'?'모기업에서':'은행에서'} ${money(amt)} 차입`,{tid}); }catch(e){} }
   return l; }
+/* Protect the same commitments as other cash payments. Only this loan's released fiscal principal can fund its own payoff. */
+function loanRepayCash(tid,l,amt){
+  const t=team(tid),fy=sponSeason(),day=loanSetDay(fy),released=loanDueRow(l,fy,day).rep-loanDueRow({...l,bal:l.bal-amt},fy,day).rep;
+  return Math.max(0,Math.min(t.cash||0,sdCash(tid)-(t.indie?newStadDue(tid):0)+released));
+}
+function loanRepayWhy(tid,l,amt){ const free=loanRepayCash(tid,l,amt); return free<amt?`약정 지출을 남기면 조기 상환에 쓸 현금이 모자랍니다(가용 현금 ${money(free)}).`:''; }
 /* Early repayment (all or part). Interest so far stays on the loan and is charged at the next settlement */
 function loanRepay(tid,id,amt){ const t=team(tid), l=loanList(tid).find(x=>x.id===+id); if(!l)return '대출을 찾지 못했습니다.'; amt=Math.min(l.bal,Math.round(+amt||l.bal));
-  if(amt<=0)return '갚을 금액이 없습니다.'; if((t.cash||0)<amt)return `보유 현금이 모자랍니다(현금 ${money(t.cash||0)}).`;
+  if(amt<=0)return '갚을 금액이 없습니다.'; const why=loanRepayWhy(tid,l,amt); if(why)return why;
   l.accI=Math.round((l.accI||0)+l.bal*l.rate*Math.max(0,G.day-l.from)/365); l.from=G.day; l.bal-=amt; t.cash-=amt; loanRepayB3(tid,l,amt); return l; }
 /* review 12-05 #64 (loan exploit: borrow 10억 and repay it the same day, three times = cash and debt unchanged, 영입 예산 +30억). An early repayment in the fiscal year
    of the loan takes back the 영입 예산 that loan added, up to what is still unspent (money already spent stays spent: no negative budget, no double charge with the
@@ -155,18 +161,18 @@ function loanSched(tid,Y){
   }
   return {rep,int};
 }
-/* 12-18 QC #3: a manager or coach contract counts from its first season (cs), as the pay does (dailyCost coachSal(tid,true); yrs is not
-   counted down before cs). Fiscal year y0+i is covered when i is inside [cs-y0, cs-y0+yrs). */
-function staffCmtOn(c,y0,i){ const off=c.cs!=null&&c.cs>y0?c.cs-y0:0; return i>=off&&i<off+(c.yrs??1); }
+/* Explicit start/end seasons survive the December accounting cutoff; remaining years alone are for older terms. */
+function staffCmtOn(c,y0,i){ if(Number.isFinite(c.cs)&&Number.isFinite(c.ce))return y0+i>=c.cs&&y0+i<=c.ce; const off=c.cs!=null&&c.cs>y0?c.cs-y0:0; return i>=off&&i<off+(c.yrs??1); }
 /* Rows [label, [per fiscal year...]] for fiscal years Y (first = the next settlement) */
 function commitView(tid){ tid=tid??G.user; const t=team(tid), y0=sponSeason(), Y=[0,1,2,3,4].map(i=>y0+i), me=tid===ME(), S=me?(G.spend||{}):{};
   const PF=payFutureRows(tid,false), pay=Y.map(y=>Math.round(PF.rows.reduce((a,r)=>a+(r.neg&&y!==PF.Y[0]?0:(r.v[y]||0)),0)));
   const imports=playersOf(tid).filter(p=>p.foreign);
   const fsal=Y.map(y=>Math.round(sum(imports.map(p=>foreignCommitSalary(p,y)??0))));
   const coaches=Object.values((G.coach&&G.coach[tid])||{}).concat(axOf(tid));
+  const current=Y.includes(G.year)&&G.coachStay?.[tid]?Object.values(coachesWork(tid)).concat(axOf(tid)):coaches;
   /* A playing-coach allowance is current payroll, not a guaranteed future contract. Read the records without refreshing their positions. */
   const pcPay=Y[0]===G.year?Object.entries(G.pcoach||{}).reduce((v,[id,r])=>{const p=G.players[id];return v+(r?.tid===tid&&p?.team===tid&&pcWorking(p,r)?r.sal||0:0);},0):0;
-  const staff=Y.map((y,i)=>{ let v=y===G.year?pcPay:0; const m=G.mgr&&G.mgr[tid]; if(m&&!m.interim&&staffCmtOn(m,y0,i))v+=m.sal||0; for(const c of coaches)if(c&&staffCmtOn(c,y0,i))v+=c.sal||0; return Math.round(v); });
+  const staff=Y.map((y,i)=>{ let v=y===G.year?pcPay:0; const m=G.mgr&&G.mgr[tid]; if(m&&!m.interim&&staffCmtOn(m,y0,i))v+=m.sal||0; for(const c of (y===G.year?current:coaches))if(c&&staffCmtOn(c,y0,i))v+=c.sal||0; return Math.round(v); });
   const bonus=Y.map((y,i)=>i===0?Math.round((S.faB||0)+(t.faBDue||0)):0), trade=Y.map((y,i)=>i===0?Math.round(S.trC||0):0);
   const stad=stadDueSched(tid,Y.length), L=loanSched(tid,Y);
   const rows=[['국내 선수 연봉(계약 확정)',pay,'pay'],['외국인 선수 연봉',fsal,'pay'],['감독·코치 연봉(계약 기간)',staff,'staff'],['FA·다년 계약금(결산 때 지급)',bonus,'pay'],['트레이드 약정 현금',trade,'xfer'],['신구장 분담금',stad,'fac'],['대출 원금 상환',L.rep,'loan'],['대출 이자(예상)',L.int,'int']];

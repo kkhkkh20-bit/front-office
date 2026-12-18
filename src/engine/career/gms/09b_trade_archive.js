@@ -9,7 +9,7 @@ const TRARC_CAP=60, TRARC_KEEP=['sw','dump','fd','cs','snt','cash','pk','pky','e
 function trArcPack(x){ const o={y:x.y,d:x.d,a:x.a,b:x.b}; if(x.ga!=null)o.ga=x.ga; if(x.gb!=null)o.gb=x.gb; o.ag=(x.ag||[]).slice(); o.bg=(x.bg||[]).slice(); o.an=(x.an||[]).slice(); o.bn=(x.bn||[]).slice();
   for(const k of TRARC_KEEP)if(x[k]!=null&&x[k]!==0)o[k]=Array.isArray(x[k])?x[k].slice():x[k];
   const S=x.snap&&x.snap.byTeam; if(S){ const sn={}; for(const [L,c] of [[o.ag,o.a],[o.bg,o.b]])for(const id of L){ const v=S[id]&&S[id][c]; if(v)sn[id]=Math.round(v*1000)/1000; } if(Object.keys(sn).length)o.sn=sn; }
-  if(x.rc)o.rc=1; return o; }
+  if(x.snap?.twWar)o.twWar=1; if(x.rc)o.rc=1; return o; }
 /* Called where G.lgTrades used to be cut to 60: the overflow moves to the archive instead of being lost */
 function lgTrCap(){ const L=G.lgTrades; if(!L||L.length<=TRARC_CAP)return; const A=G.trArc=G.trArc||[]; for(const x of L.slice(TRARC_CAP).reverse())A.push(trArcPack(x)); L.length=TRARC_CAP; }
 const trhKey=(y,d,a,b)=>y+':'+(d??'')+':'+Math.min(a,b)+':'+Math.max(a,b);
@@ -68,11 +68,11 @@ function trArcMigrate(){ const L=G.lgTrades||[]; if(L.length<TRARC_CAP||G.startY
 let _trhMemo=null;
 function trhMoves(){ const M=new Map(); for(const m of G.moves||[]){ if(!m||m.pid==null)continue; let a=M.get(m.pid); if(!a)M.set(m.pid,a=[]); a.push({y:m.y,d:m.d,f:m.from??null,t:m.to??null}); } return M; }
 function trhPlayerMoves(id,MV){ const P=(G.plog&&G.plog.p&&G.plog.p['pl:'+id])||[]; return [...P.filter(e=>e.k==='move').map(e=>({y:e.y,d:e.d,f:e.f??null,t:e.t??null})),...(MV.get(id)||[])]; }
-function trhLgWar(x,ids,club,MV,snap){ let w=0; const ix=trSnapIx(); for(const id of ids){ const dep=trStintDep(x.y,x.d,id,club,trhPlayerMoves(id,MV)); w+=trStintWar(id,club,x.y,snap,dep?dep.e:null,trDepWar(id,club,dep,ix)); } return w; }
+function trhLgWar(x,ids,club,MV,snap){ let w=0; const ix=trSnapIx(); for(const id of ids){ const dep=trStintDep(x.y,x.d,id,club,trhPlayerMoves(id,MV)); w+=trStintWar(id,club,x.y,snap,dep?dep.e:null,trDepWar(id,club,dep,ix,!!snap?.twWar)); } return w; }
 function trhLgRow(x,src,MV){ const ext=(names,ids)=>(names||[]).slice((ids||[]).length);
   const exA=ext(x.an,x.ag), exB=ext(x.bn,x.bg); if(x.cash>0&&!exB.some(v=>String(v).startsWith('현금 ')))exB.push('현금 '+money(x.cash));
-  const snap=src==='a'?{byTeam:Object.fromEntries(Object.entries(x.sn||{}).map(([id,v])=>[id,{[(x.ag||[]).includes(+id)?x.a:x.b]:v}]))}:x.snap;
-  const pk=(x.pk||[]).map(k=>{ try{ return pkDrafted(x.pky,k); }catch(e){ return null; } }).filter(id=>id!=null);
+  const snap=src==='a'?{twWar:x.twWar,byTeam:Object.fromEntries(Object.entries(x.sn||{}).map(([id,v])=>[id,{[(x.ag||[]).includes(+id)?x.a:x.b]:v}]))}:x.snap;
+  const pk=(x.pk||[]).map(k=>{ try{ return pkDrafted(x.pky,k,x.b); }catch(e){ return null; } }).filter(id=>id!=null);
   const pl=(ids,names)=>(ids||[]).map((id,i)=>({id,n:(names&&names[i])||trhName(id)}));
   const S=[{t:x.a,get:pl(x.ag,x.an),ex:exA,war:trhLgWar(x,x.ag||[],x.a,MV,snap)},{t:x.b,get:pl(x.bg,x.bn).concat(pl(pk,null).map(o=>({...o,dr:1}))),ex:exB,war:trhLgWar(x,[...(x.bg||[]),...pk],x.b,MV,snap)}];
   const tags=[x.dump?'연봉 정리':null,x.snt?'사인 앤 트레이드':null,x.cs?'현금 매각':null,x.sw?'맞트레이드':null,x.rc?'기록 복원':null,x.ed?'에디터 트레이드':null].filter(Boolean);
@@ -83,7 +83,7 @@ function trhUserRow(t,i){ const me=t.me??G.user, r=t.gi?tradeReport(t):null, P=t
   let S;
   if(t.tri&&t.tri.b!=null){ const legs=t.tri.legs||[]; const to=c2=>legs.filter(l=>l.t===c2);
     /* our players: the record's stint (tr.end/endW); a leg between the two other clubs has no record, so its end comes from the logs like an AI row */
-    const lw=(id,c2)=>{ if(t.gi.includes(id)||(t.go||[]).includes(id))return trRecWar(t,id,c2); const dep=trStintDep(t.y,t.d,id,c2); return trStintWar(id,c2,t.y,t.snap,dep?dep.e:null,trDepWar(id,c2,dep)); };
+    const lw=(id,c2)=>{ if(t.gi.includes(id)||(t.go||[]).includes(id))return trRecWar(t,id,c2); const dep=trStintDep(t.y,t.d,id,c2); return trStintWar(id,c2,t.y,t.snap,dep?dep.e:null,trDepWar(id,c2,dep,null,!!t.snap?.twWar)); };
     const side=(c2,ex)=>({t:c2,get:to(c2).map(l=>({id:l.id,n:l.n||trhName(l.id)})),ex,war:c2===me&&r?r.got:t.gi?sum(to(c2).map(l=>lw(l.id,c2))):null});
     S=[{t:me,get:pl(t.gi,t.get),ex:exU,war:r?r.got:null},side(t.with,exW),side(t.tri.b,[])]; }
   else S=[{t:me,get:pl(t.gi,t.get),ex:exU,war:r?r.got:null},{t:t.with,get:pl(t.go,t.give),ex:exW,war:r?r.gave:null}];

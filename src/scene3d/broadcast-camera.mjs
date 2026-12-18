@@ -32,6 +32,23 @@ export function pitchShot(view,aspect,left,school=false){
  return {pos:v(side*x,y,z),look:v(side*(x+aim*slopeX),y+aim*slopeY,10),
    fov:360/Math.PI*Math.atan(.5/focal)};
 }
+/* Inning-start defensive layout ('수비 배치', 11-16): high behind home, whole field. Landscape is unchanged.
+   Portrait (cafe 12-18, 390x844 Sajik): the two dugout roof signs (ballpark.mjs addBaselines: 18.4 x 5.29 m team-colour
+   panels at y 2.96, centred at (+-31.8, 10.2)/sqrt2 and turned 45 deg) sat on the left and right edges and were cut off on
+   taller phone canvases (clip x 0.90 at aspect .86, 1.03 at .75). Back the camera away along its own line of sight
+   (same aim and lens) until both roofs fit inside |x| <= .86; the fielders stay well inside. */
+export function defenseShot(aspect){
+ if(!(aspect<1))return {pos:v(0,34,-24),look:v(0,0,40),fov:50};
+ const look=v(0,0,44),fov=70,t=Math.tan(fov*Math.PI/360)*aspect,roofs=[];
+ for(const sign of [-1,1]){const cx=sign*31.8*Math.SQRT1_2,cz=10.2*Math.SQRT1_2,a=-sign*Math.PI/4,c=Math.cos(a),n=Math.sin(a);
+  for(const [x,z] of [[-9.2,-2.645],[9.2,-2.645],[9.2,2.645],[-9.2,2.645]])roofs.push([cx+x*c+z*n,2.96,cz-x*n+z*c]);}
+ const edge=pos=>{const fx=look.x-pos.x,fy=look.y-pos.y,fz=look.z-pos.z,fl=Math.hypot(fx,fy,fz),rl=Math.hypot(fx,fz);let m=0;
+  for(const [x,y,z] of roofs){const dx=x-pos.x,dy=y-pos.y,dz=z-pos.z,depth=(dx*fx+dy*fy+dz*fz)/fl,side=(dz*fx-dx*fz)/rl;m=Math.max(m,Math.abs(side)/(depth*t));}
+  return m;};
+ let k=1,pos=v(0,44,-30);
+ while(k<1.7&&edge(pos)>.86){k+=.02;pos=v(0,44*k,44-74*k);}
+ return {pos,look,fov};
+}
 // A high ball is photographed from the upper concourse. Keep the tripod on
 // one side of the play. Pan with the trajectory and tighten only as the
 // fielder closes on the ball. A home run retains the wall and its landing row.

@@ -64,7 +64,7 @@ function rsFileList(s){
   return `<ul class="rs-lib">${lib.map(r=>`<li class="${s.sel===r.id?'on':''}">
     <button class="rs-pick" data-a="rsPick" data-v="${esc(r.id)}" aria-pressed="${s.sel===r.id}">
       <b>${esc(r.title)}</b><span>${r.author?esc(r.author)+' · ':''}${r.ver?'v'+esc(r.ver)+' · ':''}${r.y}시즌 · ${r.players?'선수 '+r.players+'명':'사진·구단 정보'}</span>
-      <span>${r.editor?'내 작업':String(r.id).startsWith('hub-')?'공유소':'가져옴'} · ${esc(r.kind.toUpperCase())} · ${hubDay(r.added)}${r.temporary?' · 임시 보관':''}</span></button>
+      <span>${r.editor?'내 작업':String(r.id).startsWith('hub-')?'공유소':'가져옴'} · ${esc(r.kind.toUpperCase())} · ${rsLibWhen(r,s.lib)}${r.temporary?' · 임시 보관':''}</span></button>
     ${!hubClassic?`<button class="btn primary rs-play" data-a="rsLocalPlay" data-v="${esc(r.id)}"${s.localRequest?' disabled':''}>시작하기</button>`:''}
     <button class="btn small rs-ed" data-a="rseLib" data-rse-easy="1" data-v="${esc(r.id)}"${s.localRequest?.editId===r.id?' disabled':''}>${r.editor?'수정':'사본 수정'}</button>
     <button class="btn small rs-del" data-a="rsDel" data-v="${esc(r.id)}" aria-label="${esc(r.title)} 지우기">삭제</button></li>`).join('')}</ul>`;

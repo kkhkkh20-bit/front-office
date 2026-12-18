@@ -232,7 +232,7 @@ function rsPhotoView(r){
     ${r.staff.length?`<details><summary>스태프 사진 ${r.staff.length}장(아직 쓰지 않음)</summary>${li(r.staff)}</details>`:''}</div>`;
 }
 function rsSteps(cur){ return `<ol class="fdsteps">${['로스터 파일','확인','구단 선택'].map((l,i)=>`<li class="${i+1<cur?'done':i+1===cur?'on':''}"><b>${i+1}</b><span>${l}</span></li>`).join('')}</ol>`; }
-function rsCanStart(p){ return !!(p.aliasN||p.ovLogoN||p.abroadN||p.abroadStats||p.twoWay||p.players||p.clubs.length||p.title||p.ids||(p.photo&&(p.photo.linked||p.photo.logos||p.photo.parts||p.photo.staffLinked))); }
+function rsCanStart(p){ return !!(p.aliasN||p.ovLogoN||p.schoolN||p.abroadN||p.abroadStats||p.twoWay||p.players||p.clubs.length||p.title||p.ids||(p.photo&&(p.photo.linked||p.photo.logos||p.photo.parts||p.photo.staffLinked))); }
 function rsLaunch(p){
   if(UI.rs?.localRequest)rsCancelLocal(UI.rs);
   if(!UI.rsStart)UI.rsStart={original:UI.world,originalJ:UI.worldJ};

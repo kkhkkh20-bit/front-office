@@ -1562,3 +1562,30 @@ See also [staff opinions and manager conversations](#staff-talk-1214).
 ## 2026-12-18 · Paused games, release pay, scout familiarity and stadium
 - Branch fix/rain-salary-scout-stadium-batch; code commit 7ba5e4b60: respect break dates and occupied game slots for suspended games, count agreed preseason release pay, count current AI scout assignments, and forecast remaining games in the venue open on each date.
 - Five regressions fail on the base and pass with the fix. Static checks and full new-game state/RNG comparison passed. Targeted historical checks and the live commit are recorded by the release run.
+
+## 2026-12-18 · Rookie and trade record corrections
+- Branch fix/draft-and-trade-records-batch: count played import seasons for rookie tenure, keep secondary-draft players trade-locked until return is resolved, and run the January two-way review at a departed GM's former club.
+- Attribute trade pick results only to the club that exercised the pick. Both roles count in new snapshots, with legacy trade baselines preserved, and compact archive rows retain the new basis.
+- Five new rule tests passed; the full untouched starting-world state and RNG match. No patch-note entry for these fixes.
+
+## 2026-12-18 · Posting returns, staff pay, fall league and position commitments
+- Branch fix/contract-pay-and-fall-batch: measure each same-season failed posting's marginal cap charge without reusing the replacement slot; keep paying retained coaches until their successors take over; honor explicit end seasons for staff commitments.
+- Paid fall league reservations follow the club when the GM becomes unemployed; a same-year position promise counts only starts since agreement. Five regressions were reproduced before the fixes and pass with them.
+
+## 2026-12-18 · Roster advisories, former-club AI and draft clock
+- Branch fix/roster-advisory-followup: identical same-day cap advisories stay single after reading; hard cap messaging explains that new additions are cut last rather than never.
+- Former clubs receive the same salary holdout negotiations and injury treatment while the GM is unemployed. The draft timer ignores ineligible board names, and expired manual/timer actions cannot pick or pass for a former club. Five regressions started red.
+
+## 2026-12-18 · Stadium, scouting, loans and territorial draft
+- Branch fix/stadium-forecast-followup: date-specific premium, advertising and upkeep after a midseason ballpark opening; correct zero-revenue debt ratio display without changing debt rules.
+- Legacy AI scouts accrue time after their first recorded day and transfers bank the previous region's stint. A last territorial draft slot no longer requires a college player outside its eligible region, including the mock forecast. Five rule regressions were reproduced before the fixes.
+
+## 2026-12-18 · Refund accounting, protected cash, and league schedules
+- Branch fix/budget-schedule-and-world-series: support-funded stadium refunds reverse the construction exclusion, and loan payoffs protect other commitments while crediting the actual reduction in the payoff loan's next principal.
+- Suspended games skip dates already occupied by a shared stadium's other tenant. Japan's draft uses the current year's standings across the two circuits; a tied World Series uses the prior head-to-head, division, then league records.
+- Five regression cases fail against the parent engine. Draft classes and existing selections remain unchanged; no player-facing patch note.
+
+## 2026-12-18 · Valid game starts and former club controls
+- Branch fix/rest-and-player-availability: consecutive starts follow the lineup that actually took the field; a game that fails before a result or suspension does not write the rest log or streaks.
+- Old military actions cannot be exercised while unemployed. Rehab failure mail preserves the early-return risk it actually used, and an unemployed former GM cannot override the normal injury-retirement default.
+- Five targeted rule regressions start red. These corrections need no player-facing patch notes and add no main RNG draws.
