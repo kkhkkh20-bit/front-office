@@ -25,7 +25,7 @@ function scFsFix(){ if(WORLD_BUILD>0)return; for(const s of G.scouts||[])if((s.s
 const scMix=k=>{ let x=rngHash(k)>>>0; x^=x>>>16; x=Math.imul(x,0x45d9f3b)>>>0; x^=x>>>16; x=Math.imul(x,0x45d9f3b)>>>0; x^=x>>>16; return (x>>>0)/4294967296; };
 function scOvHome(s){ if(!s||s.nat)return null; if(scMix("scov:"+s.id)>=.3)return null; const K=Object.keys(IREG); return K[Math.floor(scMix("scovk:"+s.id)*K.length)]; }
 function scFam(s,r){ if(!s||!r)return 0; const dom=REG.includes(r); let home=null; if(dom)try{ home=scHomeReg(s); }catch(e){}
-  const base=s.nat===r?85:!dom&&scOvHome(s)===r?60:dom?(home===r?55:15+Math.floor(u01('scfam',String(s.id)+':'+r)*16)):Math.floor(u01('scfam',String(s.id)+':'+r)*21), past=(s.famD&&s.famD[r])||0, now=s.region===r&&(dom?(s.role||'am')!=='intl':s.role==='intl')&&(G.scouts||[]).includes(s)?scStint(s):0; /* 시장 후보는 근무일 없음 */
+  const base=s.nat===r?85:!dom&&scOvHome(s)===r?60:dom?(home===r?55:15+Math.floor(u01('scfam',String(s.id)+':'+r)*16)):Math.floor(u01('scfam',String(s.id)+':'+r)*21), past=(s.famD&&s.famD[r])||0, now=s.region===r&&(dom?(s.role||'am')!=='intl':s.role==='intl')&&((G.scouts||[]).includes(s)||(!WORLD_BUILD&&Object.values(G.lgStaff||{}).some(x=>x?.sc?.includes(s))))?scStint(s):0; /* 시장 후보는 근무일 없음 */
   return Math.min(100,Math.round(base+(past+now)/3)); }
 const scFamF=(s,r)=>.55+.45*scFam(s,r)/100;
 /* 배치를 바꿀 때 지난 해외 파견 날을 이해도로 남긴다(assignScout가 부른다) */

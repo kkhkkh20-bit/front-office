@@ -1558,3 +1558,7 @@ See also [staff opinions and manager conversations](#staff-talk-1214).
 ## 2026-12-18 · Five-fix releases
 - The first five-fix batch is live as 107a0dc6cf2c: assistant pay, two FA market cases, unemployed salary actions, and physical stadium identity. Five new rules, 12-11 135/135, post-deploy 11-09b 48/48, and full new-game state and main RNG matched.
 - Follow-up branch fix/training-waiver-batch covers weekly training draft timing, former-club training requests, school visit cancellations, a military-adjusted FA contract end, and the December waiver minimum salary.
+
+## 2026-12-18 · Paused games, release pay, scout familiarity and stadium
+- Branch fix/rain-salary-scout-stadium-batch; code commit 7ba5e4b60: respect break dates and occupied game slots for suspended games, count agreed preseason release pay, count current AI scout assignments, and forecast remaining games in the venue open on each date.
+- Five regressions fail on the base and pass with the fix. Static checks and full new-game state/RNG comparison passed. Targeted historical checks and the live commit are recorded by the release run.
