@@ -41,6 +41,7 @@ function injRfWhy(p,s){ const f=injRfFactors(p,s), L=[]; if(f.re>1)L.push('같�
 function injRehabCheck(p){ if(!injCarOn()||!(p.injOut>0)||p.injOut>INJ_RF_LEAD)return false; const h=injEpisode(p); if(!h||h.rf||!((h.days||0)>=INJ_SURG_D))return false;
   const s=(p.injSurg||[]).find(x=>x.hid===h.id&&!x.m); if(!s)return false; h.rf=1;
   const pf=injRfP(p,s); if(injCU('rf',p.id,h.id)>=pf)return false;
+  const why=injRfWhy(p,s); /* Preserve the factors used by the roll before clearing the failed return plan. */
   const extra=INJ_RF_DAYS[0]+Math.floor(injCU('rfD',p.id,h.id)*(INJ_RF_DAYS[1]-INJ_RF_DAYS[0]+1)); h.rs={d:G.day,n:extra};
   injSetRemaining(p,p.injOut+extra); delete p.rushRet; delete p.rushId;
   const I=INJ[h.k]||{}, part=s.part; let loss=0; for(const st of Object.keys(I.fx||(I.tj?{stf:1,ctl:1}:{}))){ if(p.r[st]==null||p.isP!==(st==='stf'||st==='ctl'||st==='sta'))continue; const a=1+injCU('rfL',p.id,h.id,st)*1.5, b=p.r[st]; p.r[st]=clamp(b-a,20,80); loss+=b-p.r[st]; }
@@ -50,7 +51,7 @@ function injRehabCheck(p){ if(!injCarOn()||!(p.injOut>0)||p.injOut>INJ_RF_LEAD)r
   try{ injSync(p); }catch(e){}
   withRng(rngHash('injRfMsg',p.id,h.id),()=>{ const nm=injName(h.k), mon=Math.round(extra/30);
     try{ story(p,`${G.year} ${nm} 재활 중 통증 재발, 재수술(약 ${mon}개월 추가)`,'inj'); }catch(e){}
-    if(p.team===G.user&&!G.unemp){ const who=injStaffName(G.user), why=injRfWhy(p,s);
+    if(p.team===G.user&&!G.unemp){ const who=injStaffName(G.user);
       try{ mail(who,`${p.name} 재활 실패 · 재수술`,`단장님, ${p.name}(${posLabel(p)}, ${p.age}세) 재활 건입니다.\n\n복귀를 ${INJ_RF_LEAD}일 남기고 실전 투구·주루 단계에서 ${part} 통증이 다시 올라왔습니다. 정밀 검진 결과 수술 부위가 버티지 못해 재수술이 필요합니다.\n\n· 첫 수술: ${s.d!=null?dmdA(s.d):(s.y||'')+'년'} ${nm}, 재활 ${s.days}일\n· 재수술 뒤 추가 재활: 약 ${mon}개월(${extra}일) · 예상 복귀 ${injRetTxt(p)}\n${why.length?`· 위험을 키운 요인: ${why.join(', ')}\n`:''}\n재수술은 복귀 뒤 기량 회복이 더 더딥니다. 다음 재활 때는 무리하지 않게 일정을 잡겠습니다.`,{imp:true,kind:'부상',ref:p.id,face:p.id,acts:[{l:'선수 보기',a:'player',v:p.id}]}); }catch(e){}
       try{ news('선수',`${tshort(G.user)} ${p.name}, 재활 막바지에 재수술`,`복귀를 앞두고 있던 ${p.name}이(가) ${nm} 부위 통증 재발로 다시 수술대에 오릅니다. 약 ${mon}개월이 더 걸립니다.`,-1,{ref:p.id}); }catch(e){} }
     else if(p.team!=null)try{ wire('부상',`${tshort(p.team)} ${p.name}, 재활 중 통증 재발로 재수술(약 ${mon}개월)`,{tid:p.team,ref:p.id}); }catch(e){} });
@@ -88,7 +89,7 @@ function injRetMail(p,c){ const who=injStaffName(G.user), yrs=injRetYrs(p), surg
   const r=p.injRet, exp=Math.max(7,KD(10,31)-G.day);
   const sit=`단장님, ${who}입니다. ${p.name}(${posLabel(p)}, ${p.age}세) 선수 건으로 말씀드립니다.\n\n요즘 재활실에서 이야기를 나누다 보면 "몸이 예전 같지 않다"는 말을 자주 합니다. 은퇴를 진지하게 고민하고 있습니다.\n\n· 큰 수술 ${c.n}회${surg.length?`: ${surg.join(' / ')}`:''}\n· 최근 3년 결장 ${c.miss}일\n· 능력 ${dv(c.now)} (가장 좋았을 때 ${dv(c.peak)})\n· 남은 계약 ${yrs?`${yrs}년 · 연봉 ${money(p.sal||0)}`:'올해로 끝'}\n\n본인은 은퇴 쪽으로 ${injLeanW(r.pGo)} 기울어 있습니다. 스토브리그가 시작되면 스스로 결정합니다. 단장님이 직접 만나 한 번 더 도전해 보자고 하면 마음이 바뀔 수도 있습니다.`;
   evNew('injRet',`${p.name}, 부상으로 은퇴 고민`,sit,[{l:'면담으로 한 번 더 도전 권유',fx:`마음을 돌릴 가능성 ${injPersW(r.pp)} 있음 · 남으면 의욕이 오릅니다 · 결과는 보장되지 않습니다`},{l:'뜻 존중',fx:'스토브리그가 시작되면 선수가 스스로 결정합니다'}],{def:1,exp,cat:'retire',data:{pid:p.id,y:G.year},from:who,ref:p.id,face:p.id}); }
-EVH.injRet={ pick(e,i){ const p=G.players[e.data.pid]; if(!p||p.team!==G.user)return '이제 우리 선수가 아닙니다.'; const r=p.injRet; if(!r||r.y!==e.data.y||e.data.y!==G.year||r.done)return '지난 시즌의 일입니다.';
+EVH.injRet={ canBtn:true, can(e){ return G.unemp?'맡은 구단이 없습니다.':''; }, pick(e,i){ const p=G.players[e.data.pid]; if(!p||p.team!==G.user)return '이제 우리 선수가 아닙니다.'; const r=p.injRet; if(!r||r.y!==e.data.y||e.data.y!==G.year||r.done)return '지난 시즌의 일입니다.';
   if(i===0){ r.ch='ask'; try{ story(p,`${G.year} 부상 은퇴 고민 중 단장 면담`,'move'); }catch(x){} return `${p.name}을(를) 만났습니다. "단장님 말씀은 잘 알겠습니다. 조금 더 생각해 보겠습니다." 결정은 스토브리그가 시작될 때 나옵니다.`; }
   r.ch='resp'; return `${p.name}의 뜻을 존중하기로 했습니다. 스토브리그가 시작되면 스스로 결정합니다.`; } };
 /* season-end retirement step (02_offseason): true = retires now through the normal path. Same function for every club */
