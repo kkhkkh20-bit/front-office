@@ -19,16 +19,27 @@ function pmValsMore(p,reg,a){ const r3=v=>Math.round(v*1000)/1000; const k=(reg?
 function pmValMore(P,V){ let v=0; if(!P||!V)return 0; if(P.st&&V.st&&PM_ST[P.st])v+=V.st[P.st==='open'?0:1]||0; if(P.pos&&V.pos&&P.pos===V.posK)v+=V.pos; return v; }
 /* positions a hitter can be promised: his own first, then where he can field near his own level */
 function pmPosOpts(p){ if(!p||p.isP)return []; const own=p.pos; const L=[own]; try{ const b=defAt(p,own); for(const k of ['C','1B','2B','3B','SS','LF','CF','RF']){ if(k!==own&&defAt(p,k)>=b-8)L.push(k); } }catch(e){} return L.filter(k=>PM_POSL[k]).slice(0,4); }
-function pmApplyMore(p,P,sy,y,L){ if(P.st&&PM_ST[P.st])L.push({k:'st',st:P.st,y0:sy,y1:sy}); if(P.pos&&PM_POSL[P.pos]&&!p.isP)L.push({k:'pos',pos:P.pos,y0:sy,y1:sy+Math.min(y,2)-1}); }
+/* QC 12-18 #3: a start deadline already behind us cannot be promised (window buttons, pending deals, AI signings all go through here) */
+function pmStDue(k,sy){ if(sy!==G.year||!G.cal||!G.cal.open)return null; return k==='open'?G.cal.open:KD(5,1); }
+function pmStPast(k,sy){ const d=pmStDue(k,sy); return d!=null&&G.day>=d; }
+/* start season of the contract a window promise belongs to (rookie: joining season; extension agreed in season: next season) */
+function pmStartY(k,p){ if(k==='roo')return p&&p.joinY||ctSeason(); if(k==='ext')return (G.rolled===G.year&&G.day>=KD(11,1))||period()==='pre'?ctSeason():G.year+1;
+  return G.cal&&G.cal.end&&G.day>G.cal.end?Math.max(ctSeason(),G.year+1):ctSeason(); } /* a foreign deal agreed after the season (before the rollover) is for next season; it used to start in the finished season and was never judged */
+function pmApplyMore(p,P,sy,y,L){ if(P.st&&PM_ST[P.st]&&!pmStPast(P.st,sy))L.push({k:'st',st:P.st,y0:sy,y1:sy}); if(P.pos&&PM_POSL[P.pos]&&!p.isP)L.push({k:'pos',pos:P.pos,y0:sy,y1:sy+Math.min(y,2)-1}); }
 function cpromStRes(x){ return x.r===1?true:x.r===0?false:null; }
 function cpromPos(p,x,y){ const u=p.use&&p.use.y===y?p.use.pos:null; if(!u)return null; let tot=0; for(const k in u)tot+=u[k]||0; if(tot<PM_POS_MIN)return null; return (u[x.pos]||0)>=tot*.5; }
-function cpromRes(p,C,x,y){ return x.k==='pt'?cpromPt(p,x,y):x.k==='st'?cpromStRes(x):x.k==='pos'?cpromPos(p,x,y):cpromSg(p,C,x,y); }
+function cpromRes(p,C,x,y){ return x.k==='pt'?cpromPt(p,x,y,C):x.k==='st'?cpromStRes(x):x.k==='pos'?cpromPos(p,x,y):cpromSg(p,C,x,y); }
 function cpromLabMore(x){ return x.k==='st'?`${PM_ST[x.st]||'1군'} 시작`:x.k==='pos'?`${PM_POSL[x.pos]||x.pos} 기용`:''; }
 /* daily, after entry moves: did the promised start happen? Injury, military or suspension at the deadline excuses it (-1) */
 function cpromStDay(){ if(period()!=='season'||!G.cal||!G.cal.open)return; const may=KD(5,1);
   for(const p of Object.values(G.players)){ const C=p.cprom; if(!C||!C.L||p.team!==C.tid)continue;
-    for(const x of C.L){ if(x.k!=='st'||x.y0!==G.year||x.r!=null)continue; if(p.e1){ x.r=1; continue; }
-      const due=x.st==='open'?G.cal.open:may; if(G.day<due)continue; let ex=p.injOut>0; try{ ex=ex||milServing(p)||isAway(p); }catch(e){} x.r=ex?-1:0; } } }
+    for(const x of C.L){ if(x.k!=='st'||x.y0!==G.year||x.r!=null)continue; const due=x.st==='open'?G.cal.open:may;
+      /* QC 12-18 #3: only a registration on or before the deadline keeps it. A promise first seen after its deadline (old saves,
+         July signings) is judged by the registration record of the deadline day, not by today's entry */
+      if(G.day>due){ x.r=cpromRegAt(p,C.tid,due)?1:0; continue; }
+      if(p.e1){ x.r=1; continue; } if(G.day<due)continue; let ex=p.injOut>0; try{ ex=ex||milServing(p)||isAway(p); }catch(e){} x.r=ex?-1:0; } } }
+/* was he on the club's first-team entry on day d? upDay/downDay are the last registration/removal days; mvD the day he joined the club */
+function cpromRegAt(p,tid,d){ if(!p||p.team!==tid||p.mvD>d||!Number.isFinite(p.upDay)||p.upDay>d)return false; return p.e1?true:Number.isFinite(p.downDay)&&p.downDay>d&&p.downDay>p.upDay; }
 /* ---------- role outlook at a club ---------- vf: value getter (engine: ovr; UI passes what our scouts show) */
 function ctwRole(p,tid,vf){ if(!p||tid==null)return null; const sy=ctSeason(); const kind=p.isP?(isSPr(p)?'SP':'RP'):'B';
   const v=vf||(q=>kind==='SP'?spV(q):kind==='RP'?penV(q):ovr(q));
@@ -45,9 +56,15 @@ function ctwAiProm(p,tid,years){ if(WORLD_BUILD>0||!p||p.team!==tid||tid===G.use
   let ag=null; try{ ag=hasAgent(p)?agentOf(p):null; }catch(e){} const C=p.cprom&&p.cprom.tid===tid?p.cprom:{tid,ag:ag?ag.id:null,L:[]}; C.L=C.L.filter(x=>x.k!=='st'&&x.k!=='pos').concat(L); p.cprom=C; p.ctT=tid; } /* ctT: the promise belongs to the signing club (same as aiNtcGive) */
 /* ---------- promises chosen for foreign / rookie deals: wait until the contract exists ---------- */
 function ctwPendSet(pid,k,P){ G.ctwPend=G.ctwPend||{}; const n=(P.pt>0?1:0)+(P.st?1:0)+(P.pos?1:0); if(!n){ delete G.ctwPend[pid]; return; } G.ctwPend[pid]={k,tid:G.user,d:G.day,pm:{...P}}; }
-function ctwPendApply(p,X){ const P=X.pm||{}, sy=X.k==='roo'?(p.joinY||ctSeason()):ctSeason(), y=Math.max(1,p.yrs||1), L=[];
-  if(P.pt>0){ const c=pmPtC(p,P.ptc); L.push({k:'pt',c,n:pmPtN(p,c,P.pt),y0:sy,y1:sy+Math.min(y,2)-1}); } pmApplyMore(p,P,sy,y,L); if(!L.length)return false;
-  let ag=null; try{ ag=hasAgent(p)?agentOf(p):null; }catch(e){} p.cprom={tid:X.tid,ag:ag?ag.id:null,L:(p.cprom&&p.cprom.tid===X.tid?p.cprom.L:[]).concat(L)}; p.ctT=X.tid; return true; }
+function ctwPendApply(p,X){ const P=X.pm||{}, sy=pmStartY(X.k,p), y=Math.max(1,p.yrs||1), L=[];
+  if(P.pt>0){ const c=pmPtC(p,P.ptc); L.push({k:'pt',c,n:pmPtN(p,c,P.pt),y0:sy,y1:sy+Math.min(y,2)-1,b:pmPtBase(p,X.tid,c,sy)}); } pmApplyMore(p,P,sy,y,L); if(!L.length)return false;
+  let ag=null; try{ ag=hasAgent(p)?agentOf(p):null; }catch(e){} p.cprom={tid:X.tid,ag:ag?ag.id:null,L:cpromKeepOld(p.cprom&&p.cprom.tid===X.tid?p.cprom.L:[],L).concat(L)}; p.ctT=X.tid; return true; }
+/* QC 12-18 #1: an edited promise replaces the one of the same kind and season under the same contract (350 -> 480 PA left both) */
+function cpromKeepOld(old,L){ return old.filter(x=>!L.some(n=>n.k===x.k&&n.y0===x.y0)); }
+/* old saves: keep only the latest of duplicated window promises (same kind, same season). Idempotent, no RNG */
+function cpromDedupe(){ for(const p of Object.values(G.players||{})){ const C=p.cprom; if(!C||!Array.isArray(C.L)||C.L.length<2)continue; const seen=new Set(), keep=[];
+    for(let i=C.L.length-1;i>=0;i--){ const x=C.L[i], key=['pt','st','pos'].includes(x&&x.k)?x.k+'|'+x.y0:null; if(key&&seen.has(key))continue; if(key)seen.add(key); keep.unshift(x); }
+    if(keep.length!==C.L.length)C.L=keep; } }
 function ctwPendDaily(){ const M=G.ctwPend; if(!M)return; for(const id of Object.keys(M)){ const X=M[id], p=G.players[id];
     if(!p||G.day-X.d>120||X.tid!==G.user||G.unemp){ delete M[id]; continue; } /* stale or GM left */
     if(p.team===X.tid&&(X.k!=='fre'||!(G.contract&&!G.contract.done))){ /* re-signing: once the contract window closes with him still ours */ try{ if(ctwPendApply(p,X)&&X.tid===G.user)note('운영팀',`${p.name} 계약 약속을 시작합니다: ${ctwPmTxt(X.pm,p)}`); }catch(e){} delete M[id]; }
