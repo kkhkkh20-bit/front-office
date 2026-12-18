@@ -28266,7 +28266,9 @@ T('[중계 수비 12-13] 실제 경기 삼중살·협살은 타석을 고정하�
     [918415,6,1,'3B',null,[918406,1,6]],[920508,7,6,'SS'],[921948,7,6,'SS'],
     [918000,0,6,'PKE','P-1B-SS'],[918021,6,3,'CS','C-SS-1B',[918012,3,6]],[918029,6,2,'PK','P-1B-SS'],
     [918062,9,6,'PKE','P-1B-SS-1B',[918053,6,9]],[921171,6,3,'CS','C-SS-1B-SS'],
-    [918122,5,6,'tag','LF-3B-2B'],[921935,6,2,'tag','RF-3B-SS'],[922644,0,6,'tag','CF-3B-2B']
+    // 12-18 old→new: 922644 → 924224 (same clubs 0 vs 6, CF-3B-2B tag-up rundown). 9204168444 (12-17 대수비) changes that game's
+    // substitutions; 924224 is the next seed from 922645 with this play in this mode.
+    [918122,5,6,'tag','LF-3B-2B'],[921935,6,2,'tag','RF-3B-SS'],[924224,0,6,'tag','CF-3B-2B']
   ];
   /* 12-14 old→new: keep all original selective-mode games below. The
      different PA results in full mode also produce natural triples and
