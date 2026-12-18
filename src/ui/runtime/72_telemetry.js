@@ -12,6 +12,7 @@
  4) 세션: session_start · session_end(플레이 시간, 읽은 소식 수, 진행 횟수, 마지막 화면과 게임 날짜)
  5) 오류: js_error(메시지, 위치, 화면, 게임 날짜)
  6) 앱 안 브라우저 안내(00_core.js inappBanner): inapp_notice_shown(app 앱 종류, os) · inapp_notice_click(app, act chrome/copy/close, os)
+ 7) 게임 서버(대표 12-18 플레이 분석): 위 기록 가운데 이탈·오류 집계용 일부만 묶어서 /api/v1/tele로(teleSrv*). 끄면 함께 꺼진다
  모든 기록의 ver: 게임 버전-배포 커밋(없으면 빌드 번호 앞 8자). 단독 파일은 게임 버전만 */
 var TELE={ph:'',phHost:'https://us.i.posthog.com',replay:true,ga:'G-78C5MN0LHM',lib:'https://cdn.jsdelivr.net/npm/posthog-js@1.435.5/dist/array.full.js'};
 var TELE_GA=TELE.ga; /* 예전 이름 호환 */
@@ -32,7 +33,48 @@ function telePost(evs,beacon){ if(!TELE.ph||!evs.length)return; const body=JSON.
   try{ if(beacon&&navigator.sendBeacon){ navigator.sendBeacon(TELE.phHost+'/batch/',new Blob([body],{type:'application/json'})); return; } fetch(TELE.phHost+'/batch/',{method:'POST',headers:{'Content-Type':'application/json'},body,keepalive:true}).catch(()=>{}); }catch(e){} }
 function teleFlush(beacon){ const Q=TS.q.splice(0); if(!Q.length)return; if(TS.ready&&window.posthog&&window.posthog.capture){ for(const e of Q)try{ window.posthog.capture(e.n,e.p,beacon?{transport:'sendBeacon'}:undefined); }catch(x){} } else if(TS.fail)telePost(Q,beacon); else TS.q.unshift(...Q); }
 function teleEv(name,p,beacon){ try{ if(!teleOn())return; teleLoad(); const e={n:name,p:Object.assign(teleBase(),p||{}),ts:new Date().toISOString()};
-  if(TELE.ga&&window.gtag)try{ gtag('event',name,e.p); }catch(x){} if(!TELE.ph)return; TS.q.push(e); if(TS.ready||TS.fail)teleFlush(beacon); }catch(x){} }
+  if(TELE.ga&&window.gtag)try{ gtag('event',name,e.p); }catch(x){} teleSrvEv(name,e.p); if(!TELE.ph)return; TS.q.push(e); if(TS.ready||TS.fail)teleFlush(beacon); }catch(x){} }
+/* 게임 서버로도(대표 12-18 '플레이 분석', 관리자 화면 src/ui/cup/05_play_insight.js · 서버 worker/v1/insight.js): 같은 기록 가운데 이탈·오류 집계에 쓰는 것만 골라 /api/v1/tele로 묶어 보낸다.
+ - 끄기 설정·자동 점검·로컬 실행 제외는 teleOn() 그대로(끄면 GA와 서버 둘 다 안 보낸다). http(s) 사이트에서만.
+ - 보내는 것: 화면 id·머문 초, 세션 시작·끝(마지막 화면, 게임 연차 단계, 끝 직전 화면·행동 3개), 첫 도달 단계 id, 오류 메시지 앞 120자·위치, 로딩 결과. 이름·얼굴·저장 내용·자유 입력은 없다.
+ - 묶음: 40개마다, 세션 끝·화면 숨김 때 beacon. 세션당 최대 300개, 한 번에 12KB. 같은 오류는 세션당 한 번
+ - 시작 단계(fo_tele_f)는 기기마다 처음 한 번만. 이 기능 전부터 하던 기기(저장이 있음)는 시작 단계를 세지 않는다 */
+var TSV={q:[],n:0,max:300,errs:{},trail:[],f:null,first:false};
+const TSV_URL='/api/v1/tele', TSV_BATCH=40, TSV_MAXB=12000;
+const TSV_ACT=new Set(['trade_propose','trade_offer_answer','fa_negotiate','fa_accept_counter','fa_signed','foreign_sign','draft_begin','draft_pick','draft_done','train_set','role_set','pos_conv','mgr_request','mgr_hire','mgr_fire','interview_done','interview_skip','press_play','scoop','overseas_program','mail_action','advance']);
+const TSV_STEP={title_view:'title',team_pick:'team_pick',gm_created:'gm_created',advance:'adv1',mail_action:'mail1',trade_propose:'recruit1',fa_negotiate:'recruit1',foreign_sign:'recruit1',fa_signed:'recruit1',season_open:'season_open',season_end:'season_end',gm_out:'gm_out'};
+function teleSrvOk(){ try{ return teleOn()&&/^https?:$/.test(location.protocol); }catch(e){ return false; } }
+const teleTok=x=>String(x==null?'':x).replace(/[^A-Za-z0-9_.:-]/g,'_').slice(0,40);
+function teleStage(){ try{ if(!G||UI.title)return 'title'; if(G.unemp)return 'unemp'; const y=Math.max(1,Math.min(10,(G.year-((G.gmP&&G.gmP.y0)||G.startY||G.year))+1)); return 'y'+y+':'+period(); }catch(e){ return 'title'; } }
+function teleTrail(x){ const t=teleTok(x); if(!t)return; const L=TSV.trail; if(L[L.length-1]!==t)L.push(t); if(L.length>3)L.splice(0,L.length-3); }
+function teleSteps(){ if(TSV.f)return TSV.f; let m=null; try{ m=JSON.parse(localStorage.getItem('fo_tele_f')||'null'); }catch(e){}
+  if(!m||typeof m!=='object'){ m={}; try{ if(G||(typeof anySave==='function'&&anySave()))m.old=1; }catch(e){} try{ localStorage.setItem('fo_tele_f',JSON.stringify(m)); }catch(e){} } return TSV.f=m; }
+function teleStep(k){ const m=teleSteps(); if(m.old||m[k])return; m[k]=1; try{ localStorage.setItem('fo_tele_f',JSON.stringify(m)); }catch(e){} teleSrv({n:'f',k,s1:TSV.first?1:0}); }
+function teleGames(){ try{ const r=G&&!G.unemp&&G.sea&&G.sea.rec&&G.sea.rec[G.user]; return r?(r.w|0)+(r.l|0)+(r.t|0):0; }catch(e){ return 0; } }
+/* 기기마다 처음 본 오류인지(영향받은 기기 수): 버전+메시지+위치의 짧은 해시만 기기에 남긴다(최대 100개) */
+function teleErrFirst(k){ let h=5381; for(let i=0;i<k.length;i++)h=((h<<5)+h+k.charCodeAt(i))|0; const id=(h>>>0).toString(36);
+  try{ const L=JSON.parse(localStorage.getItem('fo_tele_e')||'[]'); if(L.includes(id))return 0; L.push(id); localStorage.setItem('fo_tele_e',JSON.stringify(L.slice(-100))); return 1; }catch(e){ return 0; } }
+function teleSrv(e,force){ if(!teleSrvOk())return; if(TSV.n>=TSV.max+(force?5:0))return; TSV.n++; TSV.q.push(e); if(TSV.q.length>=TSV_BATCH)teleSrvFlush(false); }
+function teleSrvFlush(beacon){ if(!TSV.q.length)return; if(!teleSrvOk()){ TSV.q.length=0; return; }
+  const ev=TSV.q.splice(0,60), mk=()=>JSON.stringify({v:1,d:teleUid(),ver:teleVer(),ev}), size=b=>{ try{ return new TextEncoder().encode(b).length; }catch(e){ return b.length*3; } };
+  let body=mk(); while(size(body)>TSV_MAXB&&ev.length>1){ ev.pop(); body=mk(); }
+  if(size(body)<=TSV_MAXB)try{ if(!(beacon&&navigator.sendBeacon&&navigator.sendBeacon(TSV_URL,new Blob([body],{type:'application/json'}))))fetch(TSV_URL,{method:'POST',headers:{'Content-Type':'application/json'},body,keepalive:true,credentials:'omit'}).catch(()=>{}); }catch(e){}
+  if(TSV.q.length)teleSrvFlush(beacon); }
+/* 새 세션(창을 열거나 숨겼다 다시 볼 때): 지난 세션이 끝난 화면·단계에서 돌아왔다고 알린다(세션 끝 - 돌아옴 = 멈춤) */
+function teleSrvStart(){ TSV.n=0; TSV.errs={}; TSV.trail=[]; let last=null; try{ last=JSON.parse(localStorage.getItem('fo_tele_last')||'null'); localStorage.removeItem('fo_tele_last'); }catch(e){}
+  try{ TSV.first=!localStorage.getItem('fo_tele_s'); localStorage.setItem('fo_tele_s','1'); }catch(e){ TSV.first=false; } teleSteps();
+  teleSrv({n:'start'}); if(last&&last.s)teleSrv({n:'back',s:teleTok(last.s),y:teleTok(last.y)}); }
+function teleSrvEv(name,p){ try{ if(!teleSrvOk())return; p=p||{};
+  if(name==='session_start')return teleSrvStart();
+  if(TSV_STEP[name])teleStep(TSV_STEP[name]);
+  if(name==='advance'&&teleGames()>0)teleStep('game1');
+  if(name==='title_view')teleSrv({n:'boot',k:'ok'});
+  else if(name==='screen'){ teleSrv({n:'sc',s:teleTok(p.from),w:Math.max(0,p.dwell_s|0)}); teleTrail(p.to); }
+  else if(name==='js_error'){ const m=String(p.msg||'').slice(0,120), src=String(p.src||'').slice(0,60), k=m+'|'+src; if(TSV.errs[k])return; TSV.errs[k]=1; teleSrv({n:'err',m,src,s:teleTok(TS.scr||'title'),f:teleErrFirst(teleVer()+'|'+k)},true); }
+  else if(name==='session_end'){ const s=teleTok(p.last_screen)||'title', y=teleStage(); teleSrv({n:'end',s,w:Math.max(0,Math.round((Date.now()-TS.scrT)/1000)),y,t:TSV.trail.slice(-3),d:p.dur_s|0},true);
+    try{ localStorage.setItem('fo_tele_last',JSON.stringify({s,y})); }catch(e){} teleSrvFlush(true); }
+  else if(TSV_ACT.has(name))teleTrail(name);
+}catch(e){} }
 /* 함수 감싸기: 원래 함수는 그대로 실행하고 끝난 뒤 기록만 남긴다 */
 function teleWrap(name,fn){ const f=window[name]; if(typeof f!=='function'||f._tw)return; const w=function(...a){ const pre={tr:(G&&G.trades||[]).length,fa:(G&&G.fa&&G.fa.results||[]).length,iv:G&&G.iv&&!G.iv.done}; const r=f.apply(this,a); try{ fn(a,r,pre); }catch(e){} return r; }; w._tw=1; window[name]=w; }
 function teleActWrap(k,fn){ const f=A[k]; if(typeof f!=='function'||f._tw)return; const w=function(...a){ let pre=null; try{ pre=fn.pre?fn.pre(a):null; }catch(e){} const r=f.apply(this,a); try{ fn(a,r,pre); }catch(e){} return r; }; w._tw=1; w._gw=f._gw; A[k]=w; } /* 결재창 감싸기 표시(_gw)를 물려받아 guardWrap이 두 번 감싸지 않게 */
@@ -74,18 +116,18 @@ function teleHooks(){ if(window._teleH)return; window._teleH=1; const ev=teleEv,
   teleActWrap('tsGo',Object.assign((a,r,pre)=>{ if(a[0]==='team'&&pre!=='team')ev('team_list',{mode:UI.smode==='take'?'take':'fd'}); },{pre:()=>UI.sstep}));
   teleActWrap('start',Object.assign((a,r,pre)=>{ if(UI.sstep==='prof'&&UI.pickT===+a[0]&&pre!==UI.sstep+':'+UI.pickT)ev('team_pick',{pick:+a[0],mode:UI.smode==='take'?'take':'fd'}); },{pre:()=>UI.sstep+':'+UI.pickT})); /* 창단 지명 순서를 안 고르면 막힌다(fdNeed): 그때는 빼고 */
   /* 화면 이동: 렌더할 때 화면이 바뀌었으면 이전 화면에 머문 시간과 함께 */
-  const R0=window.render; if(typeof R0==='function'&&!R0._tw){ const w=function(...a){ const r=R0.apply(this,a); try{ const k=UI.title?'title':(UI.tab||'')+(UI.sub&&UI.sub[UI.tab]?':'+UI.sub[UI.tab]:''); if(k!==TS.scr){ const now=Date.now(); if(TS.scr)ev('screen',{from:TS.scr,to:k,dwell_s:Math.round((now-TS.scrT)/1000)}); TS.scr=k; TS.scrT=now; } }catch(e){} return r; }; w._tw=1; window.render=w; }
+  const R0=window.render; if(typeof R0==='function'&&!R0._tw){ const w=function(...a){ const r=R0.apply(this,a); try{ const k=UI.title?'title':(UI.tab||'')+(UI.sub&&UI.sub[UI.tab]?':'+UI.sub[UI.tab]:''); if(k!==TS.scr){ const now=Date.now(); if(TS.scr)ev('screen',{from:TS.scr,to:k,dwell_s:Math.round((now-TS.scrT)/1000)}); TS.scr=k; TS.scrT=now; } if(G&&teleSrvOk()){ const m=teleSteps(); if(!m.old){ if(!m.guide&&typeof guideOn==='function'&&guideOn())teleStep('guide'); if(m.guide&&!m.guide_done&&G.tut&&G.tut.done)teleStep('guide_done'); } } }catch(e){} return r; }; w._tw=1; window.render=w; }
   /* 오류 */
   window.addEventListener('error',e=>{ if(TS.err++>=10)return; ev('js_error',{msg:String(e.message||'').slice(0,200),src:String(e.filename||'').split('/').pop()+':'+(e.lineno||0)}); });
   window.addEventListener('unhandledrejection',e=>{ if(e.reason==='stop'||e.defaultPrevented)return; /* closing/skipping the broadcast cancels its waits on purpose; not an error (GA4 12-02: 'stop' was the top error, 579 people) */ if(TS.err++>=10)return; ev('js_error',{msg:String(e.reason&&e.reason.message||e.reason||'').slice(0,200),src:'promise'}); });
   /* 세션 끝: 창을 닫거나 다른 탭으로 갈 때 */
   const end=()=>{ if(!teleOn()||TS.ended)return; TS.ended=true; ev('session_end',{dur_s:Math.round((Date.now()-TS.t0)/1000),reads:TS.reads,advances:TS.adv,mail_actions:TS.acts,last_screen:TS.scr||''},true); teleFlush(true); };
-  window.addEventListener('pagehide',end); document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden')end(); else if(TS.ended){ TS.ended=false; TS.t0=Date.now(); TS.reads=TS.adv=TS.acts=0; } });
+  window.addEventListener('pagehide',end); document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden')end(); else if(TS.ended){ TS.ended=false; TS.t0=Date.now(); TS.reads=TS.adv=TS.acts=0; TS.scrT=Date.now(); try{ if(teleOn())teleSrvStart(); }catch(e){} } });
   teleSession(); ev('title_view',{returning:!!(G||(typeof anySave==='function'&&anySave())),load_s:Math.round(performance.now()/100)/10}); }
 function teleSession(){ if(TS.sess)return; TS.sess=1; teleEv('session_start',{}); }
 /* 개인정보 처리 안내(설정 카드·크레딧 공용). 보내는 항목이 바뀌면 이 문구와 docs/privacy.md를 같이 고친다 */
 function telePrivacyTxt(){ const by=[TELE.ga&&'Google Analytics(Google)',TELE.ph&&'PostHog'].filter(Boolean).join('와 ');
-  return `웹판은 게임을 다듬기 위해 ${by}로 플레이 기록을 보냅니다: 기기마다 무작위로 만든 번호, 화면 이동과 머문 시간, 기능 사용(트레이드·FA 금액 같은 게임 수치 포함), 게임 날짜·연차·구단과 시작 방식, 오류 메시지와 게임을 여는 데 걸린 시간, 앱 안 브라우저 안내를 눌렀는지. ${TELE.ga?'Google은 접속 IP·쿠키·브라우저 정보를 함께 처리합니다. ':''}이름·얼굴·저장 내용은 보내지 않습니다.${TELE.ph&&TELE.replay?' 화면 녹화에서는 입력칸을 가립니다.':''} 내려받은 파일이나 내 컴퓨터에서 실행하면 보내지 않습니다. 설정의 '플레이 기록' 카드에서 언제든 끌 수 있습니다.`; }
+  return `웹판은 게임을 다듬기 위해 ${by}로 플레이 기록을 보냅니다: 기기마다 무작위로 만든 번호, 화면 이동과 머문 시간, 기능 사용(트레이드·FA 금액 같은 게임 수치 포함), 게임 날짜·연차·구단과 시작 방식, 오류 메시지와 게임을 여는 데 걸린 시간, 앱 안 브라우저 안내를 눌렀는지. ${TELE.ga?'Google은 접속 IP·쿠키·브라우저 정보를 함께 처리합니다. ':''}같은 익명 통계(화면 이동·머문 시간, 시작 단계, 게임 연차, 오류 메시지)를 게임 서버에도 보내 어디서 멈추고 어디서 오류가 나는지 집계합니다. 이름·얼굴·저장 내용은 보내지 않습니다.${TELE.ph&&TELE.replay?' 화면 녹화에서는 입력칸을 가립니다.':''} 내려받은 파일이나 내 컴퓨터에서 실행하면 보내지 않습니다. 설정의 '플레이 기록' 카드에서 언제든 끌 수 있고, 끄면 둘 다 보내지 않습니다.`; }
 function teleCard(){ if(!TELE.ph&&!TELE.ga)return ''; const on=teleOn();
   return `<section class="card"><div class="row between"><h2 class="sec">플레이 기록</h2><button class="btn small" data-a="teleTog">${on?'끄기':'켜기'}</button></div><p class="small muted">${telePrivacyTxt()} 지금: <b>${on?'켜짐':'꺼짐'}</b></p></section>`; }
 Object.assign(A,{ inappGo(v){ const k=inappKind(); try{ teleEv('inapp_notice_click',{app:k,act:v,os:inappOs()}); }catch(e){}
