@@ -447,8 +447,8 @@ function exlImageRename(book,ren){
   const out={...book};
   const logo=rsLeagueLogo(book);
   if(logo&&ren.league&&exlText(logo[1]))out[RS_SHEET]=book[RS_SHEET].map(r=>r===logo?[r[0],ren.league]:r);
-  for(const [sheet,label] of [['선수','사진'],['구단','로고'],...LOGO_PARTS.map(x=>['구단',x[1]]),['구단','구단주 사진'],['구단','구장 전경'],['스태프','사진'],['해외선수','사진'],['해외구단','로고'],...LOGO_PARTS.map(x=>['해외구단',x[1]])]){
-    const rows=book[sheet]; if(!Array.isArray(rows)||!rows.length)continue;
+  for(const [sheet,label] of [['선수','사진'],['구단','로고'],...LOGO_PARTS.map(x=>['구단',x[1]]),['구단','구단주 사진'],['구단','구장 전경'],['스태프','사진'],['해외선수','사진'],['해외구단','로고'],...LOGO_PARTS.map(x=>['해외구단',x[1]]),['학교','로고']]){
+    const rows=out[sheet]; if(!Array.isArray(rows)||!rows.length)continue; /* out: a sheet with several picture columns keeps every rename (cafe 12-18) */
     const i=rows[0].map(exlText).indexOf(label); if(i<0)continue;
     out[sheet]=rows.map((r,j)=>{ if(!j||!Array.isArray(r))return r; const to=ren[exlImageKey(r[i])]; if(!to)return r; const c=r.slice(); c[i]=to; return c; });
   }
@@ -465,13 +465,14 @@ function exlImageSrc(key,g=G){
   }
   if(key.startsWith('club:'))return patchImage(key,g)||g.teams[+key.slice(5)]?.logo?.img||'';
   if(key.startsWith('ovl:'))return g.ovLogo?.[key.slice(4)]?.img||'';
+  if(key.startsWith('sch:')){ const S=g.schLogo, n=key.slice(4); return S&&typeof S==='object'&&Object.hasOwn(S,n)&&typeof S[n]?.img==='string'?S[n].img:''; } /* school logo (G.schLogo, cafe 12-18) */
   for(const [part,pre] of Object.entries(OVL_PART_PRE))if(key.startsWith(pre))return ovlPartOf(g,key.slice(pre.length),part); /* overseas club logo image (G.ovLogo 'lg:n', cafe 12-17) */
   return patchImage(key,g)||g.cimg?.[key]||'';
 }
 function exlImageName(key,g=G){
   const src=exlImageSrc(key,g), ext=/^data:image\/(png|webp|jpeg|gif)/.exec(src)?.[1];
   if(!ext)return '';
-  return (key==='league'?'league':key.startsWith('ovl:')?'ovl-'+key.slice(4).replace(':','-'):key.startsWith('ovlWord:')?'ovl-word-'+key.slice(8).replace(':','-'):key.startsWith('ovlSym:')?'ovl-sym-'+key.slice(7).replace(':','-'):key.startsWith('club:')?'club-'+key.slice(5):key.startsWith('park:')?'park-'+key.slice(5):LOGO_PARTS.some(x=>key.startsWith(x[2]))?(x=>x[3]+key.slice(x[2].length))(LOGO_PARTS.find(x=>key.startsWith(x[2]))):key.startsWith('staff:')?'staff-'+exlStaffImageId(key.slice(6)):'p'+key.slice(2))+'.'+(ext==='jpeg'?'jpg':ext);
+  return (key==='league'?'league':key.startsWith('sch:')?rsSchFile(key.slice(4)):key.startsWith('ovl:')?'ovl-'+key.slice(4).replace(':','-'):key.startsWith('ovlWord:')?'ovl-word-'+key.slice(8).replace(':','-'):key.startsWith('ovlSym:')?'ovl-sym-'+key.slice(7).replace(':','-'):key.startsWith('club:')?'club-'+key.slice(5):key.startsWith('park:')?'park-'+key.slice(5):LOGO_PARTS.some(x=>key.startsWith(x[2]))?(x=>x[3]+key.slice(x[2].length))(LOGO_PARTS.find(x=>key.startsWith(x[2]))):key.startsWith('staff:')?'staff-'+exlStaffImageId(key.slice(6)):'p'+key.slice(2))+'.'+(ext==='jpeg'?'jpg':ext);
 }
 /* every image a workbook names, by its file path inside an image zip */
 function exlImageFiles(g=G){
@@ -482,6 +483,7 @@ function exlImageFiles(g=G){
   for(const t of g.teams)for(const x of LOGO_PARTS){ const k=x[2]+t.id,n=exlImageName(k,g); if(n)out['logos/'+n]=patchImage(k,g); }
   for(const k of Object.keys(g.ovLogo||{})){ const n=exlImageName('ovl:'+k,g); if(n)out['logos/'+n]=exlImageSrc('ovl:'+k,g); }
   for(const k of Object.keys(g.ovLogoPart||{}))for(const part of Object.keys(OVL_PART_PRE)){ const key=ovlPartKey(part,k),n=exlImageName(key,g); if(n)out['logos/'+n]=exlImageSrc(key,g); }
+  for(const k of Object.keys(g.schLogo&&typeof g.schLogo==='object'?g.schLogo:{})){ const n=exlImageName('sch:'+k,g); if(n)out['logos/'+n]=exlImageSrc('sch:'+k,g); }
   for(const p of Object.values(g.players)){ const n=exlImageName('p:'+p.id,g); if(n)out['photos/'+n]=exlImageSrc('p:'+p.id,g); }
   for(const a of g.abroad||[])if(a.rsSource&&!g.players[a.id]){
     const n=exlImageName('p:'+a.id,g); if(n)out['photos/'+n]=exlImageSrc('p:'+a.id,g);

@@ -48708,6 +48708,93 @@ T('[12-18 여섯 번째 묶음 QA] 단장이 없는 전 구단의 부상 치료�
 T('[12-18 여섯 번째 묶음 QA] 드래프트룸 시간 종료 때 지명 가능한 보드 후보만 선택',()=>{fresh();const u=G.user,[h,c]=domestic(u).slice(0,2);h.prospect=c.prospect=true;h.team=c.team=null;h.college=false;c.college=true;delete c.ovsRet;G.shortlist=[h.id,c.id];G.dbSort={};G.draft={y:G.year,cur:0,done:false,cls:[h.id,c.id],picks:[{tid:u,rd:10,no:1}]};const r=__rngCalls();ok(draftColMust(u),'준비: 마지막 지명은 대졸만');ok(draftBoardTop()===c.id,'시간 종료 후보가 고졸이라 선택이 거절됨');G.shortlist=[h.id];ok(draftBoardTop()==null&&userAutoPick()===c.id,'보드 밖 대졸 추천으로 대체');G.draft.picks.push({tid:u,rd:11,no:2});ok(draftBoardTop()===h.id&&__rngCalls()===r,'의무가 아닌 차례는 기존 보드 순서');});
 
 T('[12-18 여섯 번째 묶음 QA] 사임 뒤 남아 있던 드래프트 조작으로 전 구단 지명과 패스를 하지 못함',()=>{fresh();const u=G.user,v=otherT(),[p,q]=domestic(u).slice(0,2);for(const x of [p,q]){x.team=null;x.prospect=true;x.college=false;}const d={y:G.year,cur:0,done:false,cls:[p.id,q.id],picks:[{tid:u,rd:9,no:1},{tid:v,rd:9,no:2}]};G.draft=d;G.unemp={from:u};const rng=__rngCalls();ok(!!userPick(p.id)&&d.cur===0&&p.team==null,'사임 뒤 열린 조작이 전 구단 선수 지명');ok(!!passPick()&&d.cur===0&&!d.picks[0].pass&&__rngCalls()===rng,'사임 뒤 열린 조작이 전 구단 순번을 건너뜀');G.unemp=null;ok(userPick(p.id)===''&&d.cur===1&&p.team===u,'재직 중 정상 지명이 되지 않음');});
+/* cafe 12-18 (다다고): overseas clubs and schools travel in roster files. rwc1218Edit makes the edits in G;
+   rwc1218Pack reads the export the way a .fopatch reader does (cells renamed to the written files). */
+function rwc1218Edit(){
+  const png='data:image/png;base64,iVBORw0KGgo=', sym='data:image/png;base64,U1lNMQ==', n=AREA[0].hs[0];
+  ok(!edrOvlName('NPB:0',{disp:'파도 하늘새'}).err,'해외 구단명 편집');
+  ok(!edrOvlLogo('NPB:0',{img:png,c1:'#aa0000'}).err,'해외 구단 로고 편집');
+  ok(!ovlPartSet('NPB:0','sym',sym),'해외 구단 심볼 편집');
+  ok(!edrSchName(n,'푸른솔고').err,'학교 이름 편집');
+  ok(!edrSchLogo(n,{img:png,c1:'#003366'}).err,'학교 로고 편집');
+  return {png,sym,n};
+}
+function rwc1218Pack(){
+  const raw=rsPatchBook('해외학교',''), pay=patchPayload('해외학교','',1), ren={}, images={};
+  for(const m of pay.bookLogos||[]){ const file=m.image+'.png'; ren[m.ref?exlImageKey(m.ref):logoPartOf(m.part)[3]+m.id]=file; images[exlImageRef(file)]=pay.images[m.image]; }
+  return {raw,pay,images,book:exlImageRename(raw,ren)};
+}
+T('[12-18 로스터 해외·학교] 1 내보낸 파일에 해외 구단 로고와 학교가 있다',()=>{
+  globalThis.__seed(121821);buildWorld({lite:true,year:2026});G.user=0;G.cfg={...G.cfg,hard:false};
+  const e=rwc1218Edit(), {raw,pay}=rwc1218Pack(), H=raw.해외구단[0], row=raw.해외구단.find((r,i)=>i&&r[0]==='NPB'&&+r[1]===1);
+  ok(row&&row[H.indexOf('구단명')]==='파도 하늘새'&&row[H.indexOf('로고')]==='ovl-NPB-0.png'&&row[H.indexOf('심볼')]==='ovl-sym-NPB-0.png'&&row[H.indexOf('주색')]==='#aa0000','해외구단 행 '+row);
+  const S=raw.학교;
+  ok(Array.isArray(S)&&S.length>1,'학교 시트 없음 '+Object.keys(raw).join(','));
+  const h=S?S[0]:[], r=(S||[]).find((x,i)=>i&&x[h.indexOf('원래 이름')]===e.n);
+  ok(r&&r[h.indexOf('학교명')]==='푸른솔고'&&r[h.indexOf('로고')]==='sch-'+e.n+'.png'&&r[h.indexOf('주색')]==='#003366'&&r[h.indexOf('구분')]==='고교','학교 행 '+r);
+  const marks=(pay.bookLogos||[]).filter(m=>m.ref), refs=marks.map(m=>m.ref);
+  ok(['ovl-NPB-0.png','ovl-sym-NPB-0.png','sch-'+e.n+'.png'].every(x=>refs.includes(x))&&marks.every(m=>pay.images[m.image]),'.fopatch 그림 '+refs);
+  const zip=rsBookImages(raw,exlImageFiles());
+  ok(zip['logos/sch-'+e.n+'.png']===e.png&&zip['logos/ovl-NPB-0.png']===e.png&&zip['logos/ovl-sym-NPB-0.png']===e.sym,'zip 그림 '+Object.keys(zip));
+  const tpl=rosterSetTemplate(), all=AREA.reduce((s,a)=>s+a.hs.length+a.un.length,0);
+  ok(tpl.학교&&tpl.학교.length-1===all,'빈 양식 학교 시트');
+  ok((raw.설명||[]).some(x=>x[0]==='학교'),'설명 시트 안내');
+});
+T('[12-18 로스터 해외·학교] 2 진행 중 저장에 가져오면 해외 구단명이 바뀐다',()=>{
+  globalThis.__seed(121822);buildWorld({lite:true,year:2026});G.user=0;G.cfg={...G.cfg,hard:false};
+  const e=rwc1218Edit(), {book,images}=rwc1218Pack();
+  globalThis.__seed(121823);buildWorld({lite:true,year:2026});G.user=0;G.cfg={...G.cfg,hard:false};
+  const calls=__rngCalls(), p=rsLivePreview({sheets:book,images},{world:true});
+  ok(!p.errors.length,'오류 '+p.errors.join(' / '));
+  ok((p.report.ovClubs||[]).some(x=>x.includes('파도 하늘새')&&x.includes('로고')),'미리보기 해외 구단 목록 '+JSON.stringify(p.report.ovClubs));
+  ok(!patchApply(p).err&&ovlNm('NPB',0)==='파도 하늘새'&&G.ovLogo&&G.ovLogo['NPB:0']&&G.ovLogo['NPB:0'].img===e.png,'적용 '+ovlNm('NPB',0));
+  ok(__rngCalls()===calls,'RNG 호출 변화');
+});
+T('[12-18 로스터 해외·학교] 3 시즌이 달라도 이름·로고는 바뀐다',()=>{
+  globalThis.__seed(121824);buildWorld({lite:true,year:2026});G.user=0;G.cfg={...G.cfg,hard:false};
+  const e=rwc1218Edit(), {book,images}=rwc1218Pack(), y=rsSettings(book).y;
+  globalThis.__seed(121825);buildWorld({lite:true,year:2025});G.user=0;G.cfg={...G.cfg,hard:false};
+  ok(y!==G.year,'시즌이 같음 '+y);
+  const p=rsLivePreview({sheets:book,images},{world:true});
+  ok(!p.errors.length,'오류 '+p.errors.join(' / '));
+  ok(!patchApply(p).err&&ovlNm('NPB',0)==='파도 하늘새'&&G.ovLogo&&G.ovLogo['NPB:0']&&G.ovLogo['NPB:0'].img===e.png&&ovlPartOf(G,'NPB:0','sym')===e.sym,'다른 시즌 적용 '+ovlNm('NPB',0));
+  const lost=rsLivePreview({sheets:{로스터:book.로스터,해외구단:[['리그','구단 번호','구단명','로고'],['NPB',2,'바다 별빛','없는그림.png']]}},{world:true});
+  ok(!lost.errors.length&&lost.report.aliasN===1&&lost.report.skip.some(x=>x.includes('없는그림')),'그림이 없어도 이름은 바꿈 '+lost.errors+' '+JSON.stringify(lost.report.skip));
+});
+T('[12-18 로스터 해외·학교] 4 학교 이름이 바뀐다',()=>{
+  globalThis.__seed(121826);buildWorld({lite:true,year:2026});G.user=0;G.cfg={...G.cfg,hard:false};
+  const e=rwc1218Edit(), {book,images}=rwc1218Pack();
+  globalThis.__seed(121827);buildWorld({lite:true,year:2025});G.user=0;G.cfg={...G.cfg,hard:true};
+  const strip=()=>{ const c={...G}; for(const k of ['schAlias','schLogo','editLog','mvN'])delete c[k]; return JSON.stringify(c); };
+  const keep=strip(), calls=__rngCalls();
+  ok(RS_LIVE_DEFAULTS.schools===false,'학교 기본값은 꺼짐');
+  const p=rsLivePreview({sheets:book,images},{players:false,staff:false,logos:false,schools:true});
+  ok(!p.errors.length,'어려움에서도 가져옴 '+p.errors.join(' / '));
+  ok((p.report.schools||[]).length===1&&p.report.schools[0].includes('푸른솔고'),'미리보기 학교 목록 '+JSON.stringify(p.report.schools));
+  ok(!patchApply(p).err&&schNm(e.n)==='푸른솔고'&&G.schLogo&&G.schLogo[e.n]&&G.schLogo[e.n].img===e.png,'학교 적용 '+schNm(e.n));
+  ok(strip()===keep,'학교 표시 정보 밖의 데이터가 바뀜');
+  ok(__rngCalls()===calls,'RNG 호출 변화');
+  const old=rsLivePreview({sheets:{로스터:book.로스터,해외구단:book.해외구단}},{schools:true,players:false,staff:false,logos:false});
+  ok(!old.errors.length&&old.report.skip.some(x=>x.includes('학교 시트')),'학교 시트 없는 옛 파일 '+old.errors);
+});
+T('[12-18 로스터 해외·학교] 5 로스터 모드 새 게임에 적용된다',()=>{
+  globalThis.__seed(121828);buildWorld({lite:true,year:2026});G.user=0;G.cfg={...G.cfg,hard:false};
+  const e=rwc1218Edit(), {book,images}=rwc1218Pack(), y=rsSettings(book).y;
+  globalThis.__seed(121829);buildWorld({lite:true,year:y});
+  const r=rosterSetApply(book,images), bad=r.errors.filter(x=>/학교|해외구단/.test(x));
+  ok(!bad.length,'오류 '+bad.join(' / '));
+  ok(r.schoolN===1&&schNm(e.n)==='푸른솔고'&&G.schLogo&&G.schLogo[e.n]&&G.schLogo[e.n].img===e.png,'새 게임 학교 '+schNm(e.n)+' '+r.schoolN);
+  ok(ovlNm('NPB',0)==='파도 하늘새'&&G.ovLogo&&G.ovLogo['NPB:0']&&G.ovLogo['NPB:0'].img===e.png&&ovlPartOf(G,'NPB:0','sym')===e.sym,'새 게임 해외 구단 '+ovlNm('NPB',0));
+});
+T('[12-18 로스터 해외·학교] 6 기본 새 게임은 그대로다',()=>{
+  globalThis.__seed(121830);buildWorld({lite:true,year:2026});
+  ok(!G.schAlias&&!G.schLogo&&!G.ovLogo&&!G.ovLogoPart,'기본 세계에 학교·해외 편집 값');
+  ok(!rsPatchBook('기본','').학교&&!Object.keys(rsSchoolBook(G)).length,'편집하지 않은 저장은 학교 시트 없음');
+  const tpl=rosterSetTemplate(); ok(tpl.학교&&tpl.학교.length>1,'빈 양식 학교 시트');
+  globalThis.__seed(121831);buildWorld({lite:true,year:2027});
+  const r=rosterSetApply(tpl);
+  ok(!r.errors.some(x=>x.includes('학교'))&&!r.schoolN&&!G.schAlias&&!G.schLogo,'빈 학교 시트는 아무것도 바꾸지 않음 '+r.errors);
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
