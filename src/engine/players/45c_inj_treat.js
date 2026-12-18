@@ -27,11 +27,11 @@ function injRecompute(p){ let best=null; for(const q of injRecords(p))if(q.bk==n
   if(best.id!==p.injId){ p.injId=best.id; if(best.hospB&&best.hospB.id===best.id)p.injB=best.hospB; else delete p.injB; }
   p.injOut=best.ret-G.day; if(best.k)p.injK=best.k; else delete p.injK; return best; }
 /* mail/profile state of one record: rem = its own days left, pain = deferred by 진통제, other = another injury still keeping him out */
-function injRecState(p,h){ const rem=injRecLeft(p,h), pain=!!(p.pain&&h&&p.pain.id===h.id), o=injOtherOut(p,h); return {act:rem>0,rem,pain,other:o&&o.left>0?o:null}; }
+function injRecState(p,h){ const rem=injRecLeft(p,h), pain=!!(p.pain&&h&&p.pain.id===h.id), o=injOtherOut(p,h); return {act:rem>0,rem,pain,painLeft:pain?Math.max(0,(p.pain.end??G.day)-G.day):0,other:o&&o.left>0?o:null}; }
 /* days actually unavailable for this record (painkiller days are counted separately) */
 function injOutDays(p,h){ if(!h||h.d==null)return {out:0,pain:0}; const pain=!!(p.pain&&p.pain.id===h.id)||h.tr==='pain'&&h.bk!=null&&!(injRecLeft(p,h)>0);
   if(pain){ const bk=h.bk??G.day; return {out:Math.max(0,Math.min(G.day,bk)-h.d),pain:p.pain&&p.pain.id===h.id?Math.max(0,G.day-bk):0}; }
-  const end=injRecLeft(p,h)>0?G.day:h.bk??G.day; return {out:Math.max(0,Math.min(G.day,end)-h.d),pain:0}; }
+  const end=injRecLeft(p,h)>0?G.day:h.bk??h.ret??G.day; return {out:Math.max(0,Math.min(G.day,end)-h.d),pain:0}; }
 function injOtherTxt(o){ return o?` 다만 ${injName(o.h.k)}(으)로 약 ${o.left}일은 계속 결장합니다.`:''; }
 /* one-line consequence per option (mail cards). h: the record the choice targets (default: the current episode) */
 function injTreatFx(p,opt,h){ h=h||injEpisode(p,true); const rem=h?injRecLeft(p,h):(p.injOut||0), tid=p.team, o=h?injOtherOut(p,h):null, still=o&&o.left>0?o:null;
@@ -49,10 +49,10 @@ function injTreatApply(p,opt,injId,tid){ const h=injRecById(p,injId); if(!h||!IN
   return `${p.name}은(는) 팀닥터의 치료를 받습니다.`; }
 /* after the pain days: the deferred layoff starts (aggravated: one grade worse and longer). Same for every club.
    12-17 QC: it starts even when another injury arrived meanwhile; injStart keeps both plans (out-time = the later return). */
-function injPainTick(p){ const P=p.pain; if(!P||G.day<P.end)return false; delete p.pain; if(p.team==null)return false;
+function injPainTick(p){ const P=p.pain; if(!P||G.day<P.end)return false; delete p.pain;
   const k=P.agg&&INJ[P.k]&&INJ[P.k].up&&INJ[INJ[P.k].up]?INJ[P.k].up:P.k, days=injPainDays(P.rem,P.agg);
   injRecSyncAct(p); injStart(p,{days,day:G.day,k,hosp:p.team!=null&&!milServing(p)?medOf(p.team).hosp:'none',extra:{cz:'pain',tr:'doc',cont:1,agg:P.agg,from:P.id}});
-  if(p.team===G.user){
+  if(p.team!=null&&p.team===G.user&&!G.unemp){
     const t=`${p.name}이(가) 진통제 투혼 뒤 ${injName(k)}${P.agg?'(악화)':''}(으)로 약 ${days}일 이탈합니다. 예상 복귀 ${injRetTxt(p)}.`;
     note('부상',t,p.id,`${p.name} · ${injName(k)} · 약 ${days}일 결장 예상`);
   }
@@ -91,7 +91,7 @@ function injRangeTxt(days,w=1){ if(!(days>0))return '곧 복귀'; const s=x=>1-(
   if(days<70){ const a=Math.max(1,Math.min(Math.floor(days/7),Math.floor(days*s(.8)/7))), b=Math.max(a+1,Math.ceil(days/7),Math.ceil(days*t(1.2)/7)); return `${a}~${b}주`; }
   if(days>=240)return `${Math.min(Math.floor(days/30),Math.round(days*s(.85)/30))}~${Math.max(Math.ceil(days/30),Math.round(days*t(1.15)/30))}개월`; return `${Math.max(1,Math.min(Math.floor(days/30),Math.floor(days*s(.85)/30)))}~${Math.max(Math.ceil(days/30),Math.ceil(days*t(1.2)/30))}개월`; }
 /* treatment status chip */
-function injTrStatus(p,h){ if(!h)return ''; const act=p.injOut>0&&h===injEpisode(p,true)&&h.bk==null; if(p.pain&&p.pain.id===h.id)return INJ_TR_S.pain;
+function injTrStatus(p,h){ if(!h)return ''; const act=injRecLeft(p,h)>0; if(p.pain&&p.pain.id===h.id)return INJ_TR_S.pain;
   if(act&&h.d!=null&&G.day-h.d>Math.max(7,(h.days||0)*.5))return INJ_TR_S.rehab; return INJ_TR_S[h.tr]||INJ_TR_S.doc; }
 /* role in the squad */
 function injRoleTxt(p){ if(p.team==null)return ''; let reg=false; try{ reg=isRegular(p); }catch(e){} let top=false; try{ const L=Object.values(G.players).filter(q=>q.team===p.team&&q.isP===p.isP).sort((a,b)=>ovr(b)-ovr(a)||a.id-b.id); top=L.slice(0,3).some(q=>q.id===p.id); }catch(e){}
@@ -99,10 +99,10 @@ function injRoleTxt(p){ if(p.team==null)return ''; let reg=false; try{ reg=isReg
 /* one sentence for the medical list */
 function injInfoTxt(p,h){ if(!h)return ''; const o=h.d!=null?dobj(h.d):null, dt=o?`${o.m}월 ${o.d}일 `:'', g=h.g, nm=injName(h.k);
   const where=g&&g.o!=null?`${tshort(g.o)}전 ${g.f}-${g.a} ${g.f>g.a?'승리':g.f<g.a?'패배':'무승부'} 경기에서 `:h.cz==='camp'?'스프링캠프에서 ':h.cz==='trn'?'훈련 중 ':'';
-  const how=injCauseTxt(p,h), act=p.injOut>0&&h===injEpisode(p,true)&&h.bk==null, st=injTrStatus(p,h);
-  const now=act?(st==='전문의'?'현재 전문의 치료 중':st==='재활 중'?'현재 재활 중':'현재 치료 중'):p.pain&&p.pain.id===h.id?'진통제를 맞고 출전 중':'복귀';
+  const how=injCauseTxt(p,h), S=injRecState(p,h), act=S.act, st=injTrStatus(p,h);
+  const now=act?(st==='전문의'?'현재 전문의 치료 중':st==='재활 중'?'현재 재활 중':'현재 치료 중'):S.pain?(S.other?'진통제로 치료를 미뤘으나 다른 부상으로 결장 중':'진통제를 맞고 출전 중'):'복귀';
   const lead=/^(퓨처스 )?경기 중 부상$/.test(how)?(where?`${dt}${where.replace(/에서 $/,'')} 중 부상`:`${dt}${how}`):`${dt}${where}${how}`;
-  return `${lead}. ${nm} 진단, ${now}.${act?` ${injRangeTxt(p.injOut,medRangeW(p.team))} 결장 예상.`:''}`; }
+  return `${lead}. ${nm} 진단, ${now}.${act?` ${injRangeTxt(S.rem,medRangeW(p.team))} 결장 예상.`:''}`; }
 /* our first-team injured list and its league rank (mail bottom, medical page) */
 function injSquadNow(tid){ return Object.values(G.players).filter(q=>q.team===tid&&!(q.joinY>G.year)&&(q.injOut>0||q.pain)&&!milServing(q)); }
 function injLeagueRank(tid){ const n=t=>injSquadNow(t).length, me=n(tid); const all=G.teams.map(t=>n(t.id)); return {n:me,rank:1+all.filter(x=>x>me).length,teams:all.length}; }
