@@ -30,7 +30,7 @@ function facBaseEff(lv){ const v=FAC[lv]||FAC[2]; if(WORLD_BUILD)return v; retur
 function facFatRecovery(tid,p){ if(tid==null)return 1; const lv=k=>facImpact(facLvK(tid,k)); if(WORLD_BUILD)return 1+lv('rehab')*.06; const young=p&&p.age<=23; return clamp(1+lv('rehab')*.04+lv('weight')*.01+lv('dorm')*(young?.01:.005),1,1.216); }
 function facEff(p){ if(p.team==null)return FAC[2]; let S=null; try{ S=p.team===G.user?G.fac:facSt(p.team); }catch(e){ S=null; } /* 어느 구단 시설 상태를 읽을지만 다르다(우리 구단은 G.fac, 다른 구단은 team.fi). 계산식은 아래 하나 */ if(!S||!S.it)return facBaseEff(facLv(p.team));
   const fo=k=>Math.max(0,facImpact(S.it[k]||0)-facDis(S,k)); /* 공사 중인 시설은 훈련 효율이 잠시 떨어진다(57_club_econ) */
-  const young=p.age<=23; const futP=(()=>{ const a=seasonTotal(p,G.year,'1군'), f=seasonTotal(p,G.year,'퓨처스'); return f&&(!a||(p.isP?(f.outs||0)>(a.outs||0):(f.pa||0)>(a.pa||0))); })();
+  const young=p.age<=23; const futP=SPRC_GROW_CTX?.id===p.id?SPRC_GROW_CTX.group==='futures':(()=>{ const a=seasonTotal(p,G.year,'1군'), f=seasonTotal(p,G.year,'퓨처스'); return f&&(!a||(p.isP?(f.outs||0)>(a.outs||0):(f.pa||0)>(a.pa||0))); })();
   /* 모든 구단 같은 식(11-19 성장 점검, 구단주 원칙: 사용자 = AI). 예전에는 다른 구단만 세부 시설 평균으로 계산해(.94+평균×.03, 숙소·2군 구장은 평균과의 차이만) 같은 단계에서 젊은 2군 선수가 우리 구단에서 4~6% 더 컸다.
      시설마다 맡은 몫이 있는 공통 식을 쓴다. 현재 규칙은 실내·랩·2군 경기 환경이 훈련을 소폭 보조하고, 숙소·웨이트·재활은 피로·회복 관리가 중심이다. 분석팀도 그 구단의 anaPow를 쓴다. 과거 세계 생성에는 원래 효과를 보존한다 */
   let trk=0; try{ trk=anaPow('trk',p.team); }catch(e){ trk=0; }
