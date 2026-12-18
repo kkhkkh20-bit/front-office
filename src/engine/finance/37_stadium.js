@@ -153,7 +153,7 @@ function fenceEffData(tid){ const y=G.year, lines=(p,yy)=>(p.hist||[]).filter(h=
   let ab=0,hh=0,d=0,tr=0,hr=0,so=0,sf=0,r=0,gs=0,bfR=0,bfA=0; const hS={R:0,L:0,S:0};
   for(const z of y1Rows(yb)){ const h=z.h; if(z.isP){ gs+=h.gs||0; continue; } ab+=h.ab||0; hh+=h.h||0; d+=h.d||0; tr+=h.tr||0; hr+=h.hr||0; so+=h.so||0; sf+=h.sf||0; r+=h.r||0; }
   for(const p of Object.values(G.players))for(const h of lines(p,yb)){ if(p.isP){ bfA+=h.bf||0; if(p.th!=='좌')bfR+=h.bf||0; } else hS[p.bt==='양'?'S':p.bt==='좌'?'L':'R']+=h.hr||0; }
-  const bip=ab-so-hr+sf, wB=bip>0?(.89*(hh-d-tr-hr)+1.27*d+1.62*tr)/bip:null, L=lgBat(yb,'1군'), sc=L&&L.scale>0?L.scale:null, rpg=gs?r/gs:0;
+  const bip=ab-so-hr+sf, wB=bip>0?(.89*(hh-d-tr-hr)+1.27*d+1.62*tr)/bip:null, L=lgBat(yb,'1군'), sc=L&&L.scale>0?wobaRunScale(L.scale,warSeasonV(yb,'1군')):null, rpg=gs?r/gs:0;
   const rv=wB!=null&&sc?{rHR:(2.10-wB)/sc,r2B:(1.27-wB)/sc,lw:1}:{rHR:1.4,r2B:.75,lw:0}, rpw=rpg>0?rpg*4/1.83:10;
   const rhp=bfA?bfR/bfA:.7, hT=hS.R+hS.L+hS.S, mixP=th=>hT?(th==='좌'?{R:(hS.R+hS.S)/hT,L:hS.L/hT}:{R:hS.R/hT,L:(hS.L+hS.S)/hT}):{R:.55,L:.45};
   const team=Object.values(G.players).filter(p=>p.team===tid&&!p.retired), last={n:0};

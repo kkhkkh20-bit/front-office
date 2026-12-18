@@ -47686,7 +47686,7 @@ T('[12-18 WAR 균형] 실제 시뮬 시즌(세계 3개): 리그 WAR 투수 비�
     const L=warLeague(y,'1군'), B=lgBat(y,'1군'), T0=y1Rows(y).filter(z=>!z.isP&&!z.h.pre).map(z=>z.h), T1=y1Rows(y).filter(z=>z.isP&&!z.h.pre).map(z=>z.h), obp=obpOf(Object.fromEntries(['ab','h','bb','hbp','sf'].map(k=>[k,sum(T0.map(h=>h[k]||0))])));
     ok(L.v===3&&Math.abs(L.scale-1.2*L.woba/obp)<1e-9,'WAR wOBA 스케일 '+L.scale+' / '+(1.2*L.woba/obp));
     ok(Math.abs(L.repB*sum(T0.map(h=>h.pa||0))+L.repP*sum(T1.map(warRepRaw))-1000/2430/2*sum(T1.map(h=>h.gs||0)))<1e-6,'대체 수준 총량이 팀 경기당 .2058승과 다름');
-    const x={ab:520,h:160,d:30,tr:2,hr:25,bb:70,hbp:5,sf:5}; ok(wrcPlus(Object.assign({y,lvl:'1군',pa:600},x),y)===Math.round(100*((wobaOf(x)-B.woba)/B.scale+B.rpa)/B.rpa),'wRC+ 계산이 바뀜(이번 범위 밖)'); }
+    const x={ab:520,h:160,d:30,tr:2,hr:25,bb:70,hbp:5,sf:5}; /* 12-18 wRC+ scale: old /B.scale -> new /wobaRunScale(B.scale) (wRC+ now shares the WAR run scale) */ ok(wrcPlus(Object.assign({y,lvl:'1군',pa:600},x),y)===Math.round(100*((wobaOf(x)-B.woba)/wobaRunScale(B.scale)+B.rpa)/B.rpa),'wRC+ 계산이 WAR 스케일과 다름'); }
 });
 T('[12-18 WAR 균형] 실제 시뮬 시즌(세계 3개): 시즌 WAR 상위 10명에 투수 2명 이상, 상위 20명 평균 6명 이상, 투수 1위가 타자 1위의 평균 75% 이상',()=>{
   let t20=0, ratio=0; const log=[];
@@ -48475,6 +48475,41 @@ T('[12-18 묶음 QA] 구장 표시명 변경은 공동구장과 순연 판정을
   t0.opened=d; t0.opens=[d]; t0.built=G.year;
   ok(rainVenue(0,d-1)===rainVenue(1,d-1)&&rainVenue(0,d)!==rainVenue(1,d),'개장 전과 후 구장 위치가 구분되지 않음');
   ok(!calStadGroups().some(g=>g.includes(0)&&g.includes(1))&&!rainGames(d).some(x=>x.overflow),'구장을 실제로 옮긴 뒤에도 경기가 밀림'); });
+/* 12-18 wRC+ scale (WAR balance follow-up): wRC+ reads runs per wOBA point from wobaRunScale, the WAR v3 scale (1.2 x league wOBA/OBP).
+   The new world's previous season is a full simulated season, so three worlds give three seasons without a slow sim. */
+const wrc1218=sd=>{ __seed(sd); fresh(); const y=G.year-1, B=lgBat(y,'1군'), L=warLeague(y,'1군');
+  const Q=Object.values(G.players).filter(p=>!p.isP).map(p=>({p,h:seasonTotal(p,y,'1군')})).filter(x=>x.h&&(x.h.pa||0)>=446)
+    .map(x=>({...x,w:wrcPlus(Object.assign({},x.h,{y,lvl:'1군'}),y),old:Math.round(100*((wobaOf(x.h)-B.woba)/B.scale+B.rpa)/B.rpa)})).sort((a,b)=>b.w-a.w||String(a.p.id).localeCompare(String(b.p.id)));
+  return {y,B,L,Q}; };
+T('[12-18 wRC+ 스케일] 실제 시뮬 시즌(세계 3개): 리그 타석 가중 평균 wRC+ 97~103, 상위 타자의 wRC+ 득점이 WAR 타격 득점과 같다',()=>{
+  for(const sd of [1,2,3]){ const {y,B,L,Q}=wrc1218(sd); const R=y1Rows(y).filter(z=>!z.isP&&!z.h.pre&&z.h.pa); ok(R.length>=80&&Q.length>=40,'준비 실패: 직전 시즌 타자 '+R.length+'/'+Q.length);
+    let a=0,n=0; for(const z of R){ const w=wrcPlus(Object.assign({},z.h,{y,lvl:'1군'}),y); if(w==null)continue; a+=w*z.h.pa; n+=z.h.pa; }
+    ok(Math.abs(a/n-100)<=3,'세계 '+sd+' 리그 평균 wRC+ '+(a/n).toFixed(2));
+    for(const x of Q.slice(0,10)){ const runs=(x.w-100)/100*B.rpa*x.h.pa, war=warBatRuns(x.h,L);
+      ok(Math.abs(runs-war)<=1+.03*Math.abs(war),'세계 '+sd+' '+x.p.name+' wRC+ '+x.w+' 득점 '+runs.toFixed(1)+' / WAR 타격 득점 '+war.toFixed(1)); } }
+});
+T('[12-18 wRC+ 스케일] WAR와 같은 스케일 함수: v3 시즌은 둘 다 1.2배, v2로 남은 옛 시즌은 둘 다 옛 스케일, 읽기만 해서 저장·본 난수 그대로',()=>{
+  ok(typeof wobaRunScale==='function'&&typeof warSeasonV==='function','스케일 함수 없음');
+  __seed(1218); fresh(); const y=G.year-1, B=lgBat(y,'1군'), x={ab:520,h:160,d:30,tr:2,hr:25,bb:70,hbp:5,sf:5}, h=Object.assign({y,lvl:'1군',pa:600},x);
+  const bats=y1Rows(y).filter(z=>!z.isP&&!z.h.pre).map(z=>z.h), raw=lgBat(y,'1군',bats).scale;
+  const implied=()=>{ const w=wrcPlus(h,y); return (wobaOf(x)-B.woba)/((w/100-1)*B.rpa); };
+  const c0=__rngCalls(), s0=__rngState(), j0=JSON.stringify(G);
+  const L3=warLeague(y,'1군'); ok(L3.v===3&&Math.abs(L3.scale-wobaRunScale(raw))<1e-12&&Math.abs(L3.scale/raw-1.2)<1e-9,'WAR v3 스케일이 wobaRunScale이 아님');
+  ok(Math.abs(implied()/B.scale-L3.scale/raw)<.01,'wRC+ 스케일 배율 '+(implied()/B.scale).toFixed(3)+' / WAR '+(L3.scale/raw).toFixed(3));
+  ok(wrcPlus(h,y)===Math.round(100*((wobaOf(x)-B.woba)/wobaRunScale(B.scale,warSeasonV(y,'1군'))+B.rpa)/B.rpa),'wRC+가 wobaRunScale을 쓰지 않음');
+  ok(__rngCalls()===c0&&__rngState()===s0&&JSON.stringify(G)===j0,'wRC+ 읽기가 저장이나 본 난수를 바꿈');
+  const L2=Object.assign({},L3,{v:2,scale:L3.scale/1.2,woba:L3.woba+.01}); for(const k of ['ifRaw','ra9','repB','repP'])delete L2[k];
+  G.lg[y].war=JSON.parse(JSON.stringify(L2)); _warLeague={}; ok(warV3Migrate()===0&&warLeague(y,'1군').v===2,'준비 실패: v2로 남는 옛 시즌');
+  ok(warSeasonV(y,'1군')===2&&Math.abs(implied()/B.scale-1)<.01,'v2로 남은 시즌의 wRC+가 옛 스케일이 아님 '+(implied()/B.scale).toFixed(3));
+  if(typeof stxLeague==='function'){ G.lg[y].war=L3; _warLeague={}; const S=stxLeague([],y,'1군'); ok(S.scale!=null&&Math.abs(S.scale/L3.scale-1)<1e-6,'기록 표 wRC+ 스케일 '+S.scale+' / WAR '+L3.scale); }
+});
+T('[12-18 wRC+ 스케일] 실제 시뮬 시즌(세계 3개): 상위 타자 wRC+가 옛 스케일보다 낮아지고(100 위 몫이 1/1.2), 1위 평균 150~195',()=>{
+  let top=0, old=0; const log=[];
+  for(const sd of [1,2,3]){ const {Q}=wrc1218(sd); const T5=Q.slice(0,5);
+    for(const x of T5){ ok(x.w<x.old,'세계 '+sd+' '+x.p.name+' wRC+ '+x.w+' (옛 '+x.old+')가 낮아지지 않음'); ok(Math.abs((x.w-100)-(x.old-100)/1.2)<=1.5,'세계 '+sd+' '+x.p.name+' 100 위 몫 '+(x.w-100)+' / 옛 '+(x.old-100)); }
+    top+=Q[0].w; old+=Q[0].old; log.push(sd+': '+Q[0].w+'(옛 '+Q[0].old+')'); }
+  ok(top/3>=150&&top/3<=195&&top<old,'wRC+ 1위 평균 '+(top/3).toFixed(1)+' ('+log.join(', ')+')');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;

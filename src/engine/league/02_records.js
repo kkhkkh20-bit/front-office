@@ -197,6 +197,16 @@ let _warLeague={};
    - Pitchers: FanGraphs fWAR's ifFIP (pop-ups, launch angle 50+, count with strikeouts) and per-pitcher runs per win (dynamic RPW).
    v2 snapshots that the surviving rows cannot reproduce keep the v2 formula (warRaw reads L.v); warV3Migrate upgrades the rest on load. */
 const WAR_V=3, WAR_WOBA_SCALE=1.2, WAR_REP_TG=1000/2430/2, WAR_REP_BAT=.57;
+/* 12-18 wRC+ scale: runs per wOBA point, shared by WAR batting runs, wRC+, the stats tables and the fence estimate (one number, here).
+   raw = league wOBA / league OBP (lgBat().scale, stored raw in G.lg[y]); v3 seasons read it x WAR_WOBA_SCALE.
+   A season whose saved WAR table stays v2 (old saves whose surviving rows cannot reproduce it, see warV3Migrate) keeps the raw scale,
+   so a season's WAR and wRC+ always use the same scale. Read-time only: nothing stored changes, no RNG, stored awards untouched. */
+function warSeasonV(y,lvl){
+  lvl=lvl||'1군';
+  const s=lvl==='퓨처스'?G.futWar?.[y]:lvl==='1군'?G.lg?.[y]?.war:null;
+  return s?.v>=2&&(lvl==='퓨처스'||y<G.year||G.warFz===y)?s.v:WAR_V;
+}
+function wobaRunScale(raw,v=WAR_V){ return v>=3?raw*WAR_WOBA_SCALE:raw; }
 const warPu=h=>(h&&Array.isArray(h.qp)&&h.qp[10])||0;
 const warIfEvents=h=>fipEvents(h)-2*warPu(h);
 const warRepRaw=h=>(.03+.09*(h.g?Math.min(1,(h.gs||0)/h.g):0))*(h.outs||0)/27;
@@ -229,7 +239,7 @@ function warLeagueCalc(y,lvl){
   // Convert runs to wins using the local slope of the league's run-based win model.
   const {woba,scale}=lgBat(y,lvl,bats);
   const pa=total(bats,'pa'), rep=WAR_REP_TG*starts, rawP=sum(arms.map(warRepRaw));
-  const L={v:WAR_V,woba,scale:scale*WAR_WOBA_SCALE,rpg,rpw:rpg*4/1.83,fipC:F==null?null:total(arms,'er')*27/outs-F,
+  const L={v:WAR_V,woba,scale:wobaRunScale(scale),rpg,rpw:rpg*4/1.83,fipC:F==null?null:total(arms,'er')*27/outs-F,
     fipRaw:F,sbValue:bases?runs/bases:0,csCost:0,stealMean:0,pos:{},
     ifRaw:outs?sum(arms.map(warIfEvents))*3/outs:null,ra9:outs?runs*27/outs:null,
     repB:pa?WAR_REP_BAT*rep/pa:0,repP:rawP?(1-WAR_REP_BAT)*rep/rawP:0};
@@ -317,7 +327,7 @@ function warRaw(h,p){
 
 /* ===== wRC+ (조정 득점 창출력) =====
    wOBA(가중출루율) = (0.69×볼넷 + 0.89×단타 + 1.27×2루타 + 1.62×3루타 + 2.10×홈런) / (타수 + 볼넷 + 희생플라이). 가중치는 FanGraphs 표준 근삿값.
-   wRC+ = 100 × ((wOBA - 리그 wOBA) / wOBA 스케일 + 리그 타석당 득점) / 리그 타석당 득점. 스케일 = 리그 wOBA / 리그 출루율.
+   wRC+ = 100 × ((wOBA - 리그 wOBA) / wOBA 스케일 + 리그 타석당 득점) / 리그 타석당 득점. 스케일 = WAR와 같은 wobaRunScale(1.2 × 리그 wOBA / 리그 출루율, 12-18).
    구장 보정은 넣지 않았다. 100이 리그 평균, 150이면 평균보다 득점 기여가 50% 많다 */
 function wobaOf(h){ const ab=h.ab||0, bb=h.bb||0, sf=h.sf||0,hbp=h.hbp||0, den=ab+bb+hbp+sf; if(!den)return null; const s1=(h.h||0)-(h.d||0)-(h.tr||0)-(h.hr||0); return (.69*bb+.72*hbp+.89*s1+1.27*(h.d||0)+1.62*(h.tr||0)+2.10*(h.hr||0))/den; }
 /* 개인 기록을 압축하거나 리그에서 떠날 때 빠지는 연도별 퓨처스 타격 합계를 보존한다.
@@ -352,7 +362,7 @@ function futAggFix(){ if(!G||!G.players)return 0; let n=0;
   for(const p of Object.values(G.players)){ for(const h of p.hist||[]){ if(h.lvl!=='퓨처스'||!h.y2||h.agg)continue;
       let war=null; if(!p.isP&&p.pw){ const by={}; let ok=true, pa=0, w=0; for(const k in p.pw){ const m=/^(-?\d+):퓨처스:([^:]*):(\d+)$/.exec(k); if(!m)continue; const y=+m[1]; if(y<h.y||y>h.y2||m[2]!==String(h.t??''))continue; if(by[y]){ ok=false; break; } by[y]=1; pa+=+m[3]; w+=p.pw[k]; } if(ok&&Object.keys(by).length&&pa===(h.pa||0))war=w; }
       if(war==null)war=warRaw(h,p);
-      let ws=0, wn=0; if(!p.isP&&h.pa){ const w=wobaOf(h); let a=0,b=0,c=0,k=0; for(let y=h.y;y<=h.y2;y++){ const L=lgBat(y,'퓨처스'); if(!(L.rpa>0))continue; a+=L.woba; b+=L.scale; c+=L.rpa; k++; } if(w!=null&&k){ const v=Math.round(100*((w-a/k)/(b/k)+c/k)/(c/k)); ws=v*h.pa; wn=h.pa; } }
+      let ws=0, wn=0; if(!p.isP&&h.pa){ const w=wobaOf(h); let a=0,b=0,c=0,k=0; for(let y=h.y;y<=h.y2;y++){ const L=lgBat(y,'퓨처스'); if(!(L.rpa>0))continue; a+=L.woba; b+=wobaRunScale(L.scale,warSeasonV(y,'퓨처스')); c+=L.rpa; k++; } if(w!=null&&k){ const v=Math.round(100*((w-a/k)/(b/k)+c/k)/(c/k)); ws=v*h.pa; wn=h.pa; } }
       h.agg={war,ws,wn,est:1}; n++; } }
   return n; }
 function lgBat(y,lvl,recorded){
@@ -393,7 +403,7 @@ function lgBat(y,lvl,recorded){
   if(!recorded)_lgbC.m[ck]=o;
   return o;
 }
-function wrcPlus(h,y){ if(!h||!h.pa)return null; const yy=y??h.y; if(typeof yy!=='number')return null; const w=wobaOf(h); if(w==null)return null; const L=lgBat(yy,h.lvl==='퓨처스'?'퓨처스':'1군'); if(!(L.rpa>0))return null; return Math.round(100*((w-L.woba)/L.scale+L.rpa)/L.rpa); } /* 퓨처스 기록은 퓨처스 리그 기준 */
+function wrcPlus(h,y){ if(!h||!h.pa)return null; const yy=y??h.y; if(typeof yy!=='number')return null; const w=wobaOf(h); if(w==null)return null; const lv=h.lvl==='퓨처스'?'퓨처스':'1군', L=lgBat(yy,lv); if(!(L.rpa>0))return null; return Math.round(100*((w-L.woba)/wobaRunScale(L.scale,warSeasonV(yy,lv))+L.rpa)/L.rpa); } /* 퓨처스 기록은 퓨처스 리그 기준 */
 /* 여러 시즌 wRC+: 시즌별 값을 타석으로 가중 평균(통산·최근 3년 합계용) */
 function wrcMulti(L){ let a=0,n=0; for(const h of L){ if(h.src==='import')continue; if(h.y2){ const g=futAgg(h); if(g&&g.wn){ a+=g.ws; n+=g.wn; } continue; } /* 여러 해 합산 줄: 연도별 wRC+×타석 합(검수 11-17 #210) */ const w=wrcPlus(h,h.y); if(w==null)continue; a+=w*h.pa; n+=h.pa; } return n?Math.round(a/n):null; }
 /* 한 시즌 1군 기록 줄 전부: 지금 선수 목록 + 리그를 떠난 선수의 보관 기록(시즌 중 교체된 외국인 등). 팀·리그 합계는 이걸로 센다(이미 치른 경기 기록은 선수가 떠나도 그대로) */
