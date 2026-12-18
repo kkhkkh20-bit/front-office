@@ -1520,3 +1520,6 @@ See also [staff opinions and manager conversations](#staff-talk-1214).
 
 ## 2026-12-18 · Player meetings after transfers
 - cafd10318 closes unresolved treq, pmed and pdem events for the departing player and removes their matching follow-ups from the former club. See [meeting checks](qc-1213.md#player-meetings-after-transfers--dec-18-utc). Applies at the time of a move. No reconstruction of previous stints.
+
+## 2026-12-18 · Club disputes on departure
+- d1cf150cf clears the active protest, promise escalation flag and refusal count at a change of club. It closes pending pboy decisions too. Do not clear actual suspensions, discipline settlements or career request history. See [checks](qc-1213.md#club-disputes-on-departure--dec-18-utc).
