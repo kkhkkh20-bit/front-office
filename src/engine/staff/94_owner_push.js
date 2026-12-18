@@ -111,8 +111,9 @@ function opRun(tid,ctx,a,rolls,approve){ rolls=rolls||OP_TEST; const roll=()=>ro
   return {ok,p,cost,out,warned,applied,line:lines.join(' ')}; }
 /* 구단주가 사표를 받거나 사퇴를 권고하면: 사람 단장은 야인, AI 단장은 교체 */
 function opForcedOut(tid,kind){ const t=team(tid);
-  if(tid===ME()){ gmFameAdd(-30); const msg=kind==='accept'?'자금 문제로 구단주에게 사표 카드를 꺼냈다가 그대로 수리됐습니다.':'자금 문제로 구단주와 거듭 부딪힌 끝에 사퇴 권고를 받고 물러났습니다.';
-    try{ news('언론',`${tshort(tid)} ${meName()?meName()+' ':''}단장 사퇴`,`${tname(tid)} 단장이 구단주와 갈등 끝에 물러났습니다.`,-1); }catch(e){} firedFlow(G.year,`${msg} 명성 하락.`,'resign'); return; }
+  if(tid===ME()){ if(kind!=='accept'&&edrNoFireOn()){ edrNoFireNote('자금 문제로 구단주와 거듭 부딪힌 끝에 사퇴 권고를 받았습니다.'); return false; } /* owner 12-18: editor '단장 해임 없음' (22f); a resignation the GM offered stays the GM's own choice */
+    gmFameAdd(-30); const msg=kind==='accept'?'자금 문제로 구단주에게 사표 카드를 꺼냈다가 그대로 수리됐습니다.':'자금 문제로 구단주와 거듭 부딪힌 끝에 사퇴 권고를 받고 물러났습니다.';
+    try{ news('언론',`${tshort(tid)} ${meName()?meName()+' ':''}단장 사퇴`,`${tname(tid)} 단장이 구단주와 갈등 끝에 물러났습니다.`,-1); }catch(e){} firedFlow(G.year,`${msg} 명성 하락.`,'resign'); return true; }
   const g=gmOf(tid); if(!g||g.interim)return; t.trust=45; delete t.opush;
   gmReplace(t,g,{chron:`${g.name} 단장 사퇴 · 구단주와 자금 갈등`,why:kind==='accept'?'자금 문제로 사표를 던졌고 구단주가 받아들였다는 이야기입니다':'자금 문제로 구단주와 거듭 부딪힌 끝에 사퇴 권고를 받았다는 평가입니다'}); }
 /* 결산: 그 시즌 약속을 지켰는지(우리는 settlement, AI는 aiOwnerYear에서 부른다). 돌려주는 값은 신뢰 변화 */
@@ -155,7 +156,7 @@ EVH.opush={
     else txt+=`\n설득하지 못했습니다.${r.cost?` 구단주 신뢰 -${r.cost}.`:''}`;
     if(r.warned)txt+='\n구단주가 경고했습니다. 한 번 더 밀어붙였다 안 되면 자리가 위험합니다.';
     mail('구단주실',r.ok?`구단주 승인(재설득): ${OP_ARG[a.k].l}`:r.out?'구단주: "물러나 주세요"':`구단주 재반려: ${OP_ARG[a.k].l}`,txt,{kind:'구단주',imp:!r.ok});
-    if(r.out){ opForcedOut(G.user,r.out); return '구단주가 사표를 받았습니다.'; } return r.ok?'다시 설득했습니다.':'설득하지 못했습니다.'; } };
+    if(r.out){ return opForcedOut(G.user,r.out)===false?'에디터 설정으로 해임되지 않았습니다.':'구단주가 사표를 받았습니다.'; } return r.ok?'다시 설득했습니다.':'설득하지 못했습니다.'; } };
 
 /* --- AI 단장: 반려되면 같은 식으로 근거를 고르고, 될 성싶을 때만 다시 찾아간다. 돌려주는 값: 설득 성공 여부 --- */
 function aiPushTry(t,ctx){ if(!t||t.indie||t.id===ME())return false; const g=gmOf(t.id); if(!g||g.interim)return false;

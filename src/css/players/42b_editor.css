@@ -86,6 +86,7 @@
 .edr-steps-s{display:flex;flex-wrap:wrap;gap:4px 16px;margin:0;padding-left:18px;font-size:var(--ui-caption)}
 .edt{display:flex;flex-direction:column;gap:8px}
 .edt-bar{gap:8px 12px}
+.edr-nf{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
 .edt-club{display:flex!important;flex-direction:row!important;align-items:center;gap:6px}
 .tw.edt-tw{margin:0;max-height:min(46vh,520px);overflow:auto;border:1px solid var(--line,#2a3540);border-radius:6px}
 .edt-t{border-collapse:separate;border-spacing:0;width:max-content;min-width:100%}

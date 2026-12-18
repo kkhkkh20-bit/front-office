@@ -492,8 +492,10 @@ function foreignCheck(tid,p,excludeId,tmp){
 }
 function remainFrac(tid=G.user){ const c=G.cal; if(!c||!c.sched||G.day<c.open)return 1; let total=0,left=0; const slots={};
   for(const [date,L] of Object.entries(c.sched))for(const [h,a] of L)if(h===tid||a===tid){ total++; if(+date>G.day)left++; const k=date+':'+h+':'+a; slots[k]=(slots[k]||0)+1; }
-  const used={},ids=new Set(); for(const r of G.makeup||[]){ if(r.y!==G.year||r.h!==tid&&r.a!==tid)continue; if(r.rid!=null){if(ids.has(r.rid))continue;ids.add(r.rid);} const d=r.sourceDay??r.d,k=d+':'+r.h+':'+r.a,n=used[k]=(used[k]||0)+1;
-    if(n<=(slots[k]||0)){if(d<=G.day)left++;}else{total++;left++;} }
+  const used={},ids=new Set(); const pending=(r,d,id)=>{ if(r.y!==G.year||r.h!==tid&&r.a!==tid)return; if(id!=null){if(ids.has(id))return;ids.add(id);} const k=d+':'+r.h+':'+r.a,n=used[k]=(used[k]||0)+1;
+    if(n<=(slots[k]||0)){if(d<=G.day)left++;}else{total++;left++;} };
+  for(const r of G.makeup||[])pending(r,r.sourceDay??r.d,r.rid==null?null:'r:'+r.rid);
+  for(const r of G.suspG||[])pending(r,r.sourceDay??r.d0??r.day,r.id==null?null:'u:'+r.id);
   return total?clamp(left/total,0,1):0; } /* 실제 구단 경기 수: DH는 두 경기, 재처리 대기는 원 편성을 중복 합산하지 않는다. 조회는 무변경·무난수. */
 /* 12-17 scout NaN (cafe 재밌게하는중): a rostered player holds finite core ratings. A missing or broken one is filled per person: the overseas
    row's own value if it has one, 체력(vit) exactly as playerLoadDefaults fills it on load (same seed), otherwise near his other tools (hash RNG).

@@ -10,7 +10,7 @@
 import { json, err, readJson, kstDay } from './http.js';
 import { limited, ipKey } from './ratelimit.js';
 import { fold2, teleTables, key3, exportReply } from './insight2.js'; /* part 2 (12-18 사용 통계): profile, features, retention, grouped errors, export */
-import { fold3, capDims, teleSeg, teleChange, insights3, untoken, teleKpi, SEG_LABEL, MIN_N, Z_SIG } from './insight3.js'; /* part 3 (12-18 유입·기기·인사이트): first-visit source, device, UTM, comparisons */
+import { fold3, capDims, teleSeg, teleChange, insights3, untoken, teleKpi, teleErrDetail, SEG_LABEL, MIN_N, Z_SIG } from './insight3.js'; /* part 3 (12-18 유입·기기·인사이트): first-visit source, device, UTM, comparisons */
 
 export const TELE_SQL = `-- Play insight (admin tab '플레이 분석'): anonymous play records folded into daily totals. Raw events are not stored.
 -- The server creates these on first use (same statements, IF NOT EXISTS). To add them ahead: admin POST /api/v1/admin/migrate or wrangler d1 migrations apply.
@@ -193,7 +193,8 @@ export async function teleAdmin(req, env, url, db, now) {
   if (req.method !== 'GET') return err(405, 'method');
   if (!(await ensureTele(db))) return err(503, 'schema_missing');
   const verQ = verOf(url.searchParams.get('ver')), { B, T, k3, ins } = await teleAll(env, db, now, daysOf(url), verQ), K = await teleKpi(db, now, verQ, KEEP_DAYS);
-  return json(200, Object.assign(B, { key3: k3, insights: ins, seg_labels: SEG_LABEL, kpi: K.kpi, kpi_series: K.series, tables: T }));
+  const ED = await teleErrDetail(db, now, verQ, KEEP_DAYS, (T.errors || []).map(e => e.group)); /* 12-18 dashboard 2: error versions and 14-day trend */
+  return json(200, Object.assign(B, { key3: k3, insights: ins, seg_labels: SEG_LABEL, kpi: K.kpi, kpi_series: K.series, kpi_series_prev: K.prev, error_detail: ED, tables: T }));
 }
 /* GET admin/insight/export?days=7|30|90&ver=&format=json|csv|zip&table= : the same tables as files for AI analysis (no device number, hash or IP) */
 export async function teleExport(req, env, url, db, now) {
