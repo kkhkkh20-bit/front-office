@@ -93,13 +93,14 @@ function domesticCapWhy(c){ return c&&(c.hard||c.ok===false)?(c.msg||'구단주 
 /* The top-40 check uses the face salary. Transfer funds pay only the
    change in this club's rounded payroll and any full cash compensation. */
 function milLateDue(p){ return milFree(p)&&p.age>=28&&!(p.mil&&p.mil.app); }
-function freeWageChange(p,tid,sal){
+function freeWageChange(p,tid,sal,day=G.day,from=null){
   const y=sponSeason(),q={...p,team:tid,sal,joinY:undefined};
+  if(p.wv?.c?.extNext)q.extNext=p.wv.c.extNext;
   milInit(q);
-  const proof=milProofPlan(q,G.day);
+  const proof=milProofPlan(q,day);
   if(proof)q.mil=proof.mil;
-  if(milLateDue(q))q.mil={unit:'현역',from:G.day+14,until:G.day+14+MIL_DAYS};
-  if(y===G.year)q.tLog=(p.tLog||[]).concat({y,d:G.day,f:null,t:tid,s:sal});
+  if(milLateDue(q))q.mil={unit:'현역',from:day+14,until:day+14+MIL_DAYS};
+  if(y===G.year)q.tLog=(p.tLog||[]).concat({y,d:day,f:from,t:tid,s:sal});
   return payYear0(tid,y,apVals().map(v=>v.id===q.id?q:v))-payYear(tid,y);
 }
 function freeTransferWhy(p,tid,sal,fc=0){
