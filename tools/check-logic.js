@@ -24764,7 +24764,8 @@ function ovsPlateFixture(){
 T('[ovs-league1-1212 해외 리그] 5개 리그 경기 합과 타자·투수 기록이 일치하고 같은 날은 재처리하지 않는다',()=>{
   ovsPlateFixture();const state=__rngState(), calls=__rngCalls(), [a,b]=[ovusStart(G.year),ovgmBounds('NPB')[1]], old=JSON.stringify(G.ovr.L[0].L);
   for(let day=a-1;day<=b;day++){G.day=day;ovgDaily();}
-  const all=[...G.ovr.L,...G.wps.L].map(p=>p.cu).concat(G.abroad.map(p=>p.plate),G.ovp.L.map(p=>p.plate),(G.fmarket||[]).map(id=>G.players[id]?.ovPlateLive)).filter(p=>p?.sim);
+  /* old→new (12-19 미국 현역 명단): big leaguers now move between MLB and Triple-A during the season (35zl); a finished stint is kept in e.L, so count it with the current one. */
+  const all=[...G.ovr.L,...G.wps.L].flatMap(p=>[p.cu,...(p.L||[]).filter(l=>l.y===G.year&&l.sim&&l.stint!=null&&l.stint!==p.cu?.stint)]).concat(G.abroad.map(p=>p.plate),G.ovp.L.map(p=>p.plate),(G.fmarket||[]).map(id=>G.players[id]?.ovPlateLive)).filter(p=>p?.sim);
   for(const lg of OVL_LGS){
     const gm=G.ovl[lg].cur.gm;
     /* old→new: include draws, pitcher batting lines and unearned automatic runners. */
@@ -24786,7 +24787,10 @@ T('[ovs-league1-1212 해외 리그] 5개 리그 경기 합과 타자·투수 기
     });
   }
   const raw=JSON.stringify(G.ovl);ok(ovgDaily()===0&&JSON.stringify(G.ovl)===raw,'같은 날 중복');
-  ok(__rngState()===state&&__rngCalls()===calls&&JSON.stringify(G.ovr.L[0].L)===old,'본 난수 또는 옛 기록 변경');
+  /* old→new (12-19 미국 현역 명단): a big leaguer optioned this season keeps his finished stint in e.L; earlier seasons stay untouched. */
+  const past=L=>JSON.stringify((L||[]).filter(l=>l.y<G.year));
+  ok(__rngState()===state&&__rngCalls()===calls,'본 난수');
+  ok(past(G.ovr.L[0].L)===past(JSON.parse(old)),'옛 기록 변경');
 });
 T('[ovs-league1-1212 외국인 시장] 관측 줄은 실제 경기만 사용하며 구단 이동 뒤 이전 재임 기록을 보존한다',()=>{
   ovsPlateFixture();const [a]=ovgWin();ovgDaily();
@@ -41328,7 +41332,8 @@ T('[해외 단장 12-15] 기용 지시와 승격·강등, 교환·연장 가격 
   const lg='MLB',c=0,people=ovsPlateGroups(lg,G.year)[c],t=ovgmField(lg,c,people,0);
   const bat=t.roster.pool.find(p=>!p.p&&!t.bat.includes(p));
   ok(!ovgmAssign(lg,c,bat.id,'focus')&&ovgmLineup(lg,c).batting.some(b=>b.id===bat.id),'우선 기용');
-  ok(!ovgmAssign(lg,c,bat.id,'reserve')&&!r40Active(c).has(String(bat.id)),'명단 제외');
+  /* old→new (12-19 미국 현역 명단): in season an MLB club holds exactly its active 26 (35zl), so excluding a player needs a spare; the GM options him instead. */
+  ok(ovgmAssign(lg,c,bat.id,'reserve')==='대신 등록할 수 있는 선수가 부족합니다.'&&r40Active(c).has(String(bat.id))&&ovsPlateGroups(lg,G.year)[c].length===ovgmLimits(lg).active,'26명뿐인 빅리그는 명단 제외 대신 강등');
   ok(!ovgmAssign(lg,c,bat.id,'auto')&&!!ovgmAssign(lg,1,bat.id,'focus'),'위임과 잘못된 권한');
   const {up,down}=ovgmCallOptions(lg,c)[0],off=ovgmSlot('MLB',c);
   ok(!ovgmCall(lg,c,up.i,down.i)&&up.lg==='MLB'&&down.lg==='AAA'&&r40On40(up)&&r40Count(c)<=40,'40인 승격');
@@ -41537,7 +41542,8 @@ T('[해외 단장 12-15] 먼저 진출한 구단의 다음 날짜와 홈 어드�
 T('[해외 단장 12-15] 비시즌에도 같은 40인·기용 명단, 연장 계약 선수는 겨울 보강 뒤에도 남는다',()=>{
   ovgmFixture();ovgDaily();ok(!ovgmTake('MLB',0),'취임');
   const main=__rngCalls();
-  G.day=dnum(G.year,11,10);G.ovr.y=G.year;delete G.ovl.MLB.cur;
+  /* old→new (12-19 미국 현역 명단): after the regular season the players optioned by the active-roster rule rejoin the big club (35zl ovusSeasonRecall), as the daily pass does before the season is closed. */
+  G.day=dnum(G.year,11,10);ok(ovusSeasonRecall()>0,'정규시즌 뒤 빅리그 40인 복귀');G.ovr.y=G.year;delete G.ovl.MLB.cur;
   const c=0,lg='MLB',o=ovgmSlot(lg,c);
   const bat=ovgmExpectedField(lg,c).bat.find(p=>p.k===0&&ovgmFortyReady(p.e,c));
   ok(r40Active(c).has(String(bat.id))&&!!ovgmFortyAction(c,bat.id,false),'현역 제외 선행');
@@ -49721,6 +49727,11 @@ T('[12-19 미국 현역 명단] 개막일에 MLB 구단은 현역 26명과 부�
   ok(__rngCalls()===calls&&__rngState()===st,'주 난수 그대로');
   const snap=JSON.stringify([G.ovr.L,G.wps.L]);
   ok(ovusRosterDay()===0&&JSON.stringify([G.ovr.L,G.wps.L])===snap,'같은 날 다시 실행해도 변화 없음');
+  const [,b]=ovgmBounds('MLB'),back=down.filter(e=>!e.dfa&&e.lg==='AAA'&&e.usDown===y);
+  ok(back.length>=20&&back.every(e=>ovusHomeLg(e)==='MLB'),'강등 선수는 구단 정원에서 빅리그로 계산');
+  G.day=b+1;const n=ovusSeasonRecall();
+  ok(n===back.length&&back.every(e=>e.lg==='MLB'&&e.usDown==null&&e.r40===1)&&ovusSeasonRecall()===0,'정규시즌 뒤 빅리그 40인 복귀 · '+n);
+  ok(__rngCalls()===calls,'복귀도 주 난수 없음');
 });
 T('[12-19 미국 현역 명단] 10일 이상 부상은 부상자 명단, 같은 쪽 선수 콜업, 복귀 때 가장 낮은 선수 강등·옵션 소진이면 DFA',()=>{
   const {y,a,big}=__usRoster1219(null),c=4,o=ovgmSlot('MLB',c),[,b]=ovgmBounds('MLB');

@@ -13,6 +13,7 @@
      fuller side. r40Sync charges the option year or designates an out-of-options player (DFA, waivers as before);
      a sixth option move in one season is a DFA (same as ovgmCall).
    - 60-day injured list (ovusIl60): an injury of 60+ days takes the player off the 40-man count while it lasts.
+   - Regular season over: the players this rule optioned rejoin the big-league club (ovusSeasonRecall).
    - Same rule for every club, the user's included (its focus picks are kept; a mail for injuries and designations, every move in the desk log).
    - Deterministic and RNG-free (sorting by value then id; rngHash for injuries), so a save that is already
      in season is put in order on its next day and a second pass changes nothing. Off during world build
@@ -58,6 +59,7 @@ function ovusDown(e,c,why){
     if(five)r40Dfa(e,'이번 시즌 옵션 강등 5회 사용');
     else e.ogOptions={y:G.year,n:1+(e.ogOptions?.y===G.year?e.ogOptions.n:0)};
   }
+  if(!e.dfa)e.usDown=G.year;
   return true;
 }
 function ovusUp(e,c,why){
@@ -105,7 +107,25 @@ function ovusRosterClub(c,pool,farm,lim,P){
   }
   return log;
 }
+/* After the regular season the optioned players rejoin the big-league club (the offseason 40-man is the big-league
+   reserve list), so the winter roster work (ovrFill, ovrDepth, r40Winter) sees the same club shape as before this rule.
+   Only people this rule optioned this season (e.usDown) come back; once per season (G.ovr.fm.usRec). */
+/* Org capacity (ovgmWinterRoom) counts a player this rule optioned this season with the big club he returns to. */
+const ovusHomeLg=e=>e.lg==='AAA'&&e.usDown===G.year?'MLB':e.lg;
+function ovusSeasonRecall(){
+  const S=G.ovr?.fm,y=G.year;
+  if(!S||S.usRec===y||!ovusLive()||!ovgmRosterMode('MLB')||!ovgmSeason('MLB')||G.day<=ovgmBounds('MLB')[1])return 0;
+  S.usRec=y;let n=0;
+  for(const e of r40People()){
+    if(e.usDown!==y)continue;
+    if(e.lg==='AAA'&&e.r40===1&&!e.dfa&&!r40Free(e)&&ovgmMovable(e)&&ovrMove(e,'MLB',e.c,'정규시즌 종료 · 빅리그 40인 복귀')){e.fl='MLB';n++;}
+    delete e.usDown;
+  }
+  if(n){R40_ACT=null;ovgmInvalidate();}
+  return n;
+}
 function ovusRosterDay(){
+  ovusSeasonRecall();
   if(!ovusRosterOn())return 0;
   const y=G.year;ovusInjuries(y);
   const lim=ovgmLimits('MLB'),groups=ovsPlateGroups('MLB',y),P=r40People();
