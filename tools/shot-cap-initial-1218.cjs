@@ -10,7 +10,7 @@ const {chromium}=require('playwright'),{startHtmlServer}=require('./lib/ui-serve
  await page.goto(server.url);await page.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length>0,{},{timeout:180000});
  await page.evaluate(()=>{DEMO.on=false;newGame(6);fdStart();fdAdvance(false);let n=0;while(G.fd&&!G.fd.done&&n++<500)fdAdvance(true);hireMgr(G.mmarket[0].id,3);G.tut={done:true,step:99};G.medSet=true;
    const other=G.teams.find(t=>t.id!==G.user).id;
-   if(setTeamCap(G.user,'dc')||setTeamCap(other,'ABC'))throw Error('setTeamCap');
+   if(setTeamCap(G.user,'dc')||setTeamCap(other,'K2'))throw Error('setTeamCap');
    window.__other=other;UI.title=false;render();});
  const fit=async(size,name)=>{const m=await page.evaluate(()=>({sw:document.documentElement.scrollWidth,cw:document.documentElement.clientWidth,sh:document.documentElement.scrollHeight,ch:document.documentElement.clientHeight}));
    console.log(name,size.width,JSON.stringify(m));assert.ok(m.sw<=m.cw+1,name+' 가로 넘침');if(size.width>1000)assert.ok(m.sh<=m.ch+1,name+' PC 페이지 스크롤');};
@@ -40,7 +40,7 @@ const {chromium}=require('playwright'),{startHtmlServer}=require('./lib/ui-serve
  await page.evaluate(()=>{localStorage.setItem('fo_pitch_view','broadcast');closeSheets?.();G.day=G.cal.open+2;for(const t of G.teams)setEntry(t.id);const other=window.__other,g=simGame(G.day,G.user,other,false);applyGame(G.day,G.user,other,g,false);G.games=[gameRecord(G.day,G.user,other,g,'')];UI.tab='home';render();A.cast(0);castJump(0,false);});
  await page.waitForFunction(()=>Match3D.ready(),{},{timeout:240000});
  const art=await page.evaluate(()=>{const a=castTeamArt(G.user),b=castTeamArt(window.__other);return [a.capLetter,b.capLetter,!!a.capMark,!!b.capMark];});
- console.log('cast art',JSON.stringify(art));assert.deepEqual(art,['DC','ABC',true,true]);
+ console.log('cast art',JSON.stringify(art));assert.deepEqual(art,['DC','K2',true,true]);
  await page.evaluate(()=>{UI.cast.mode='all';UI.cast.spd=1;A.castPlay();});
  await page.waitForFunction(()=>UI.cast?.pitch?.shown>0,{},{timeout:120000});
  await page.evaluate(()=>{if(UI.cast.play)A.castPlay();});await page.waitForTimeout(1500);

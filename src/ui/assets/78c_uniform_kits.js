@@ -66,6 +66,8 @@ function kitDomestic(id){
   const home=kitColor(edit.homeColor,cLum(cap)>.84?'#101c30':'#f7f8fc');
   const away=kitColor(edit.awayColor,kitRoad(home,cap,accent));
   const badge=domesticBadgeData(id),upload=clubLogoSrc(id);
+  // cafe 12-18: a cap symbol replaces the uploaded logo (or letters) on the cap when the cap mode uses images.
+  const sym=kitCapMode!=='initial'&&typeof clubSymSrc==='function'?clubSymSrc(id):'';
   const edited=!!(t&&(logo.emb||logo.code||t.disp||t.abbr||TEAM_DEF[id]&&t.nick!==TEAM_DEF[id].nick));
   // The profile badge also switches to clubVectorArt on palette edits.
   // A cap-only colour edit can keep the native home photograph.
@@ -73,16 +75,16 @@ function kitDomestic(id){
   // The earliest photographs include the original club's artwork. Replace
   // it even if the user has never opened the team editor.
   const name=t?tnick(t):EXP_NICK[id-TEAM_DEF.length]||e.key,initial=kitInitialSpec(name,t);
-  const custom=!!(initial||vector||edit.homeColor||edit.awayColor||upload);
+  const custom=!!(initial||vector||edit.homeColor||edit.awayColor||upload||sym);
   const stock=tpBase(t)||e?.pal;
   const shirtEdit=!!(kitAway(id)?edit.awayColor:edit.homeColor||logo.c2&&accent.toLowerCase()!==stock?.[1]?.toLowerCase());
   const homeLetter=!!initial&&!shirtEdit&&cap.toLowerCase()===stock?.[0]?.toLowerCase();
   // A player-edited name or symbol must not leave the old club's letter on the cap.
   const mark=upload||(vector?kitEditedMark(t,id):badge?.l||badge?.s),stitch=initial||kitStitchSpec(t,id);
-  const autoCap=!!upload&&kitCapMode==='auto';
-  const version=JSON.stringify([upload?[clubLogoTok(upload),autoCap]:badge?.n,stitch,vector&&[tnick(t),logo.emb,logo.c3],shirtEdit]);
+  const autoCap=!!(upload||sym)&&kitCapMode==='auto';
+  const version=JSON.stringify([upload?[clubLogoTok(upload),autoCap]:badge?.n,stitch,vector&&[tnick(t),logo.emb,logo.c3],shirtEdit,...(sym?[clubLogoTok(sym)]:[])]);
   return {key:id,name,cap,accent,home,away,jacket:kitColor(edit.homeColor,cap),pattern:clubUniformPattern(id),
-    mark,custom,shirtEdit,homeLetter,stitch,version,upload:!!upload,autoCap};
+    mark,custom,shirtEdit,homeLetter,stitch,version,upload:!!upload,autoCap,...(sym?{sym:true}:{})};
 }
 function kitEditedMark(t,id){
   const emb=t.logo?.emb;
@@ -136,6 +138,7 @@ function kitVersion(kit){
 }
 function kitMark(kit){
   if(!kit?.mark)return null;
+  if(kit.sym)return clubSymMark(kit.key); /* the cap symbol (cafe 12-18) */
   if(kit.upload)return clubLogoMark(kit.key);
   return faceImg('kit:'+JSON.stringify([kit.key,kit.version,kit.cap,kit.accent]),kit.mark);
 }

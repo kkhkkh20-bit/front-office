@@ -24,6 +24,7 @@ function rsePictureView(s,t){
       <b>동명이인 구분</b><p>예시준_20010406.jpg · 17_예시준.jpg<br>이름과 생년월일 또는 등번호로 구분합니다. 구단 폴더도 함께 쓸 수 있습니다.</p>
       <b>스태프 이름과 구단명</b><p>예민호.jpg · 파도.png<br>같은 이름이 둘 이상이면 직접 선택하세요.</p>
       <b>구단별 폴더</b><p>사진/구단명/예시준.jpg<br>스태프사진/구단명/예민호.jpg<br>로고/구단명.png</p>
+      <b>워드마크·심볼(선택)</b><p>로고/구단명_워드마크.png · 로고/구단명_심볼.png<br>워드마크는 유니폼 가슴, 심볼은 모자에 씁니다.</p>
       <p class="small muted">리그 로고는 정보 탭에서 넣으세요. 로고 한 장씩 넣을 때는 크기와 여백을 조정할 수 있습니다.</p>
     </aside></div><div class="rsx-foot">${rsxBack()}</div>`;
   if(t.step===2)return `<div class="card rsx-running"><h3 class="sec">사진을 줄이고 있습니다</h3><p role="status" data-rsp-progress>0 / ${t.total}</p>
