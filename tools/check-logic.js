@@ -17808,13 +17808,13 @@ T('[카페 12-06z 선수단 첫 화면] 설정값마다 열리는 하위 탭과 
   const src=__p2s1203('src/ui/shell/01b_fm_shell.js','const ROSTER_START_KEY','function rosterStartCard');
   const mem={}, ls={getItem:k=>(k in mem?mem[k]:null),setItem:(k,v)=>{mem[k]=String(v);}};
   const F=new Function('localStorage',src+';return {rosterStartSaved,rosterStartSub,ROSTER_START_OPTS,ROSTER_PAGES};')(ls);
-  ok(F.rosterStartSub()==='list'&&F.rosterStartSaved()==='list','기본은 선수 명단');
-  for(const [v,want] of [['diag','diag'],['ent','ent'],['list','list']]){ mem['fronttime-roster-start']=v; ok(F.rosterStartSub()===want,'설정 '+v+' -> '+F.rosterStartSub()); }
-  mem['fronttime-roster-start']='bogus'; ok(F.rosterStartSub()==='list','알 수 없는 값은 선수 명단');
+  /* owner 12-19: the default start page moved 선수 명단 -> 뎁스 차트 (old: 'list') */ ok(F.rosterStartSub()==='dc'&&F.rosterStartSaved()==='dc','기본은 뎁스 차트');
+  for(const [v,want] of [['diag','diag'],['ent','ent'],['list','list'],['dc','dc']]){ mem['fronttime-roster-start']=v; ok(F.rosterStartSub()===want,'설정 '+v+' -> '+F.rosterStartSub()); }
+  mem['fronttime-roster-start']='bogus'; ok(F.rosterStartSub()==='dc','알 수 없는 값은 기본(뎁스 차트, 12-19; old: 선수 명단)');
   mem['fronttime-roster-start']='last'; ok(F.rosterStartSub()==='list','마지막 화면 기록이 없으면 선수 명단');
   mem['fronttime-roster-last']='diag'; ok(F.rosterStartSub()==='diag','마지막으로 본 화면 -> 포지션 진단');
   mem['fronttime-roster-last']='nope'; ok(F.rosterStartSub()==='list','잘못된 마지막 화면은 선수 명단');
-  ok(F.ROSTER_START_OPTS.map(x=>x[1]).join('|')==='선수 명단|포지션 진단|엔트리 관리|마지막으로 본 화면','선택지 이름');
+  ok(F.ROSTER_START_OPTS.map(x=>x[1]).join('|')==='뎁스 차트|선수 명단|포지션 진단|엔트리 관리|마지막으로 본 화면','선택지 이름'); /* 12-19: 뎁스 차트 added first */
   /* history keys carry the sub-tab */
   const ksrc=__p2s1203('src/ui/shell/01b_fm_shell.js','function fmKey()','function fmNavRec()');
   const K=new Function('UI','G','SUBS','curSub',ksrc+';return fmKey;');
