@@ -8,7 +8,8 @@ const ACQ_K={fd:'창단 지명',draft:'신인 지명','트레이드':'트레이�
 /* 방금 끝났거나 진행 중인 시즌: 11~12월(off)은 그해, 1~3월(pre)은 지난해(검수 11-07: 11월에 한 해 전 시즌을 읽음) */
 function tbLastY(){ return period()==='pre'?G.year-1:G.year; }
 function acqStamp(p,k,tid,o){ if(!p||tid==null)return; G.acqSeq=(G.acqSeq||0)+1; let w0; try{ if(k!=='fd'&&k!=='draft'){ const y=tbLastY(); const h=seasonTotal(p,y,'1군'); if(h)w0=Math.round(warOf(h,p)*10)/10; } }catch(e){}
-  p.acq=Object.assign({k,y:G.year,d:G.day,n:G.acqSeq,tid,o0:Math.round(ovr(p)),age0:p.age},w0!=null?{w0}:{},o||{});
+  let tb0=null; if(!WORLD_BUILD&&!WORLD_WINTER&&k!=='fd'&&k!=='draft')try{ const h=seasonTotalT(p,G.year,'1군',tid), g=tbTeamGames(p,G.year,tid); if(g>0)tb0={g,war:playerSeasonWar(p,G.year,'1군',tid),w:h?.w||0,sv:h?.sv||0,hr:h?.hr||0,hld:h?.hld||0}; }catch(e){}
+  p.acq=Object.assign({k,y:G.year,d:G.day,n:G.acqSeq,tid,o0:Math.round(ovr(p)),age0:p.age},w0!=null?{w0}:{},tb0?{tb0}:{},o||{});
   if(typeof mcfAcquired==='function')mcfAcquired(p,tid);
   if(tid===G.user&&!G.unemp){ const L=G.mineL=G.mineL||[]; L.push({id:p.id,o:Object.assign({},p.acq)}); if(L.length>400)L.splice(0,L.length-400); } } /* 내가 데려온 선수: 떠나도 재임 성과에 남긴다 */
 /* 취임 당시 주전 9자리(창단 구단은 창단 드래프트가 끝난 때): 나이·인원. 재임 성과의 비교 기준 */
@@ -17,11 +18,18 @@ function tbTakeSnap(){ if(G.user==null||G.unemp)return; let d=null; try{ d=depth
 function tbMineAll(){ const out=[], seen=new Set(); const since=G.gmSinceD;
   for(const p of Object.values(G.players)){ if(p.team!==G.user||p.joinY>G.year||!mineOf(p))continue; seen.add(p.id); out.push({p,o:tbOrigin(p),gone:false,away:isAway(p)}); } /* 소속·영입 이력 기준(대표팀 차출·군 복무로 잠시 빠져도 집계에 남고, 상태만 따로 표시) */
   for(const x of (G.mineL||[])){ if(seen.has(x.id)||x.o.tid!==G.user||(since!=null&&x.o.d!=null&&x.o.d<since))continue; const p=G.players[x.id]; if(p&&p.team===G.user)continue; if(!p){ const a=G.arch&&G.arch[x.id]; if(!a)continue; seen.add(x.id); /* 은퇴 등으로 지워진 선수는 보관 기록으로 이어서 */
-      const R=(a.rows||[]).filter(r=>r.t===G.user&&r.y>=x.o.y); let best=null; for(const r of R)if(!best||r.war>best.w)best={y:r.y,w:r.war||0};
-      out.push({p:{id:a.id,name:a.name,age:a.age,isP:a.isP,role:a.pos==='선발'?'SP':'RP',pos:a.isP?'P':a.pos,arch:true},o:x.o,gone:true,W:{sum:sum(R.map(r=>r.war||0)),best}}); continue; }
+      const Y=[...new Set((a.rows||[]).concat(a.tw?.rows||[]).filter(r=>r.t===G.user&&r.y>=x.o.y).map(r=>r.y))]; let best=null,s=0; for(const y of Y){ const w=tbAcqWAR({arch:a},y,G.user,x.o); s+=w; if(w!==0&&(!best||w>best.w))best={y,w}; }
+      out.push({p:{id:a.id,name:a.name,age:a.age,isP:a.isP,role:a.pos==='선발'?'SP':'RP',pos:a.isP?'P':a.pos,arch:true},o:x.o,gone:true,W:{sum:s,best}}); continue; }
     seen.add(x.id); out.push({p,o:x.o,gone:true}); }
   return out; }
-function warWithT(p,tid,y0){ let s=0, best=null; for(let y=y0;y<=G.year;y++){ const h=seasonTotalT(p,y,'1군',tid); if(!h)continue; const w=warOf(h,p); s+=w; if(!best||w>best.w)best={y,w}; } return {sum:s,best}; }
+/* Same-team career rows aggregate a player's earlier stint, so remember where this acquisition started. */
+function tbTeamGames(p,y,tid){
+  if(p?.arch){ const a=p.arch===true?G.arch?.[p.id]:p.arch, rows=(a?.rows||[]).concat(a?.tw?.rows||[]).filter(r=>r.y===y&&r.t===tid); return rows.every(r=>Number.isFinite(r.g))?sum(rows.map(r=>r.g)):null; }
+  const q=typeof twOther==='function'?twOther(p):null; return (seasonTotalT(p,y,'1군',tid)?.g||0)+(q?(seasonTotalT(q,y,'1군',tid)?.g||0):0);
+}
+function tbAcqWAR(p,y,tid,o){ if(p?.arch===true){ const a=G.arch?.[p.id]; if(!a)return 0; p={arch:a}; } const W=playerSeasonWar(p,y,'1군',tid); if(o?.y!==y||!o.tb0)return W;
+  const g=tbTeamGames(p,y,tid); return g!=null&&g<=o.tb0.g?0:W-o.tb0.war; }
+function warWithT(p,tid,y0,o){ let s=0, best=null; for(let y=y0;y<=G.year;y++){ const g=tbTeamGames(p,y,tid); if(g!=null&&o?.y===y&&o.tb0&&g<=o.tb0.g)continue; const w=tbAcqWAR(p,y,tid,o); if(!g&&!w)continue; s+=w; if(!best||w>best.w)best={y,w}; } return {sum:s,best}; }
 /* 요약 줄: 물려받은 선수·내가 데려온 선수, 주전 평균 나이(취임 당시 대비), 이번 시즌 뒤 계약 결정(주전급 FA 예정), 주전 9자리 구성 */
 /* 소속 선수 전부(대표팀 차출·군 복무로 잠시 빠진 선수 포함, 검수 11-07) */
 function tbOwn(){ return Object.values(G.players).filter(p=>p.team===G.user&&!p.prospect&&!(p.joinY>G.year)); }
@@ -50,23 +58,23 @@ function mineOf(p){ const o=tbOrigin(p); if(!o||o.tid!==G.user)return false; if(
 function originLabel(o,p){ if(!o)return '물려받은 선수'; const k=o.k; const terr=!!(o.terr||k==='draft'&&o.rd===0&&p&&p.draft&&p.draft.terr&&p.draft.y===o.y); return k==='fd'?(o.auto?`${o.y} 창단 배분`:`${o.y} 창단 드래프트${o.rd?` ${o.rd}라운드`:''}${o.how?` · ${ACQ_HOW[o.how]}`:''}`):k==='draft'?`${o.y} 신인 드래프트${terr?' 1차 지명':o.rd===0?' 우선지명':o.rd?` ${o.rd}라운드`:''}${o.how?` · ${ACQ_HOW[o.how]}`:''}`:k==='트레이드'?`${o.y} 트레이드${o.from!=null?`(${tshort(o.from)})`:''}`:`${o.y} ${ACQ_K[k]||k}`; }
 function originCat(p){ const o=tbOrigin(p); if(!o||!mineOf(p))return '물려받음'; return ACQ_K[o.k]||'기타'; }
 /* 우리 팀에서 쌓은 WAR(데려온 해부터) */
-function warWithUs(p){ const o=tbOrigin(p); const y0=o?o.y:G.year-10; let s=0, best=null; for(let y=y0;y<=G.year;y++){ const h=seasonTotalT(p,y,'1군',G.user); if(!h)continue; const w=warOf(h,p); s+=w; if(!best||w>best.w)best={y,w}; } return {sum:s,best}; }
+function warWithUs(p){ const o=tbOrigin(p); return warWithT(p,G.user,o?o.y:G.year-10,o); }
 function tbLogAdd(pid,t){ const L=G.tbLog=G.tbLog||[]; L.unshift({y:G.year,d:G.day,pid,t,tid:G.user}); /* 구단을 남긴다: 이직하면 옛 구단 연표는 보이지 않게 */ if(L.length>120)L.length=120; }
 const TB_MS=[{k:'w10',isP:true,v:h=>h.w||0,n:10,t:'10승'},{k:'sv20',isP:true,v:h=>h.sv||0,n:20,t:'20세이브'},{k:'hr20',isP:false,v:h=>h.hr||0,n:20,t:'20홈런'},{k:'hld20',isP:true,v:h=>h.hld||0,n:20,t:'20홀드'}];
 function tbPrev(p,ms){ for(let y=G.year-1;y>=G.year-25;y--){ const h=seasonTotal(p,y,'1군'); if(h&&ms.v(h)>=ms.n)return true; } return false; }
 /* 매주(시즌 중): 내가 꾸린 선수의 기록 달성 */
 function tbWeek(fin){ if(G.unemp||(period()!=='season'&&!fin))return; const out=[]; /* fin: 정규시즌 마지막 날 다음 날 한 번 더(마지막 주 기록, 검수 11-07) */
-  for(const p of playersOf(G.user)){ if(!mineOf(p))continue; const h=seasonTotalT(p,G.year,'1군',G.user); if(!h)continue; /* 우리 구단에서 쌓은 기록만(이적 전 성적을 새 단장 성과로 세지 않는다, 검수 11-06) */ const M=p.msY&&p.msY.y===G.year?p.msY:(p.msY={y:G.year,k:[]});
-    for(const ms of TB_MS){ if(ms.isP!==!!p.isP||M.k.includes(ms.k)||ms.v(h)<ms.n)continue; M.k.push(ms.k); const first=!tbPrev(p,ms)&&!proDebuted(p,G.year); /* an imported regular's earlier seasons are unknown: not called a career first (cafe 12-18) */ out.push({p,ms,first}); } }
+  for(const p of playersOf(G.user)){ if(!mineOf(p))continue; const h=seasonTotalT(p,G.year,'1군',G.user); if(!h)continue; /* Only this club's performance since the acquisition, not an older stint for the same club. */ const o=tbOrigin(p), prior=o?.y===G.year?o.tb0:null, M=p.msY&&p.msY.y===G.year?p.msY:(p.msY={y:G.year,k:[]});
+    for(const ms of TB_MS){ if(ms.isP!==!!p.isP||M.k.includes(ms.k)||ms.v(h)-ms.v(prior||{})<ms.n)continue; M.k.push(ms.k); const first=!tbPrev(p,ms)&&!proDebuted(p,G.year); /* an imported regular's earlier seasons are unknown: not called a career first (cafe 12-18) */ out.push({p,ms,first,since:ms.v(prior||{})>0}); } }
   if(!out.length)return; const o=tbOrigin;
-  for(const x of out.slice(0,2)){ const p=x.p, O=o(p); const now=Math.round(ovr(p)); const t=`${p.name}, ${x.first?'데뷔 첫 ':'시즌 '}${x.ms.t}`;
+  for(const x of out.slice(0,2)){ const p=x.p, O=o(p); const now=Math.round(ovr(p)); const t=`${p.name}, ${x.since?'영입 후 ':x.first?'데뷔 첫 ':'시즌 '}${x.ms.t}`;
     tbLogAdd(p.id,`${t} (${originLabel(O,p)})`);
-    mail('전력분석팀',`[내 팀] ${t}`,`${originLabel(O,p)}로 데려온 ${p.name}(${posLabel(p)}, ${p.age}세)이(가) ${x.first?'프로 데뷔 첫':'올 시즌'} ${x.ms.t}을(를) 달성했습니다.${O&&O.o0!=null?`\n데려올 때 능력 ${dv(O.o0)} → 지금 ${dv(now)}.`:''}\n\n단장님이 꾸린 선수입니다. 구단 > 연대기 > 내가 꾸린 팀에서 모아 볼 수 있습니다.`,{kind:'선수',ref:p.id,face:p.id,acts:[{l:'선수 정보',a:'player',v:p.id},{l:'내가 꾸린 팀',a:'go',v:'club:build'}]}); }
+    mail('전력분석팀',`[내 팀] ${t}`,`${originLabel(O,p)}로 데려온 ${p.name}(${posLabel(p)}, ${p.age}세)이(가) ${x.since?'영입 후':x.first?'프로 데뷔 첫':'올 시즌'} ${x.ms.t}을(를) 달성했습니다.${O&&O.o0!=null?`\n데려올 때 능력 ${dv(O.o0)} → 지금 ${dv(now)}.`:''}\n\n단장님이 꾸린 선수입니다. 구단 > 연대기 > 내가 꾸린 팀에서 모아 볼 수 있습니다.`,{kind:'선수',ref:p.id,face:p.id,acts:[{l:'선수 정보',a:'player',v:p.id},{l:'내가 꾸린 팀',a:'go',v:'club:build'}]}); }
   if(out.length>2)tbLogAdd(null,`그 밖에 ${out.slice(2).map(x=>`${x.p.name} ${x.ms.t}`).join(', ')}`); }
 /* 시즌 회고에 붙일 줄: 내가 꾸린 선수 WAR, 처음 주전이 된 선수 */
-function tbReviewLines(y){ const ps=playersOf(G.user); const W=p=>{ if(p.arch){ const a=G.arch&&G.arch[p.id]; return a?sum((a.rows||[]).filter(r=>r.y===y&&r.t===G.user).map(r=>r.war||0)):0; } const h=seasonTotalT(p,y,'1군',G.user); return h?warOf(h,p):0; }; const L=[];
+function tbReviewLines(y){ const ps=playersOf(G.user); const W=p=>tbAcqWAR(p,y,G.user); const L=[];
   /* 시즌 도중 떠난 선수도 우리 구단에서 쌓은 WAR는 회고에 넣는다(검수 11-06) */ const gone=Object.values(G.players).filter(p=>p.team!==G.user&&(p.hist||[]).some(h=>h.y===y&&h.t===G.user&&h.lvl==='1군')); const arch=Object.values(G.arch||{}).filter(a=>!G.players[a.id]&&(a.rows||[]).some(r=>r.y===y&&r.t===G.user)).map(a=>({id:a.id,arch:true}));
-  const mineA=tbMineAll().map(x=>({p:x.p,o:x.o,w:W(x.p)})), mine=mineA.filter(x=>x.w>=.5).sort((a,b)=>b.w-a.w);
+  const mineA=tbMineAll().map(x=>({p:x.p,o:x.o,w:tbAcqWAR(x.p,y,G.user,x.o)})), mine=mineA.filter(x=>x.w>=.5).sort((a,b)=>b.w-a.w);
   const all=ps.concat(gone,arch).map(W).reduce((a,b)=>a+Math.max(0,b),0), mw=mineA.reduce((a,x)=>a+Math.max(0,x.w),0); /* 기여율은 데려온 선수 전부(0.5 미만 포함, 검수 11-07) */
   if(mine.length)L.push(`[내가 꾸린 선수] 팀 WAR의 ${all>0?Math.round(mw/all*100):0}%. `+mine.slice(0,6).map(x=>`${x.p.name}(${originLabel(x.o,x.p)}) WAR ${x.w.toFixed(1)}`).join(' / '));
   const reg=p=>{ const h=seasonTotalT(p,y,'1군',G.user); if(!h)return false; /* 우리 구단에서 주전급으로 뛴 시즌(검수 11-07) */ return p.isP?(h.outs>=330||(h.g||0)>=50):h.pa>=400; };

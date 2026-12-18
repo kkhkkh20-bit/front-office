@@ -17,7 +17,7 @@ const INJ_OPT_V={doc:['팀닥터에게 맡기','팀닥터에게 맡길'],pain:['
 function injMailHTML(m){ const R=m.injR, p=G.players[R.pid]; if(!p)return ''; const h=(p.injHist||[]).find(x=>x.id===R.injId); if(!h)return '';
   const e=(G.evs||[]).find(x=>x.mid===m.id), O=(e&&e.data&&e.data.opts)||[], open=!!(e&&!e.done&&O.length), nm=injName(h.k), S=injRecState(p,h), act=S.act, pain=S.pain; /* 12-17 QC: the state of the injury the choice targets */
   const cur=e&&e.done&&e.pick!=null&&O[e.pick]?O[e.pick]:(h.tr||'doc'), when=h.d===m.day?'오늘 ':h.d!=null?dmd(h.d)+' ':'';
-  const len=(act?`${injRangeTxt(S.rem,medRangeW(p.team))} 결장 예정`:pain?`${INJ_PAIN_N}일 출전 뒤 이탈 예정`:'복귀')+(S.other&&S.other.left>S.rem?` · ${injName(S.other.h.k)}(으)로 ${injRangeTxt(S.other.left,medRangeW(p.team))} 결장`:'');
+  const len=(act?`${injRangeTxt(S.rem,medRangeW(p.team))} 결장 예정`:pain?`${S.painLeft?S.painLeft+'일 뒤':'곧'} 재활 시작 예정${S.other?'':' · 진통제 출전 중'}`:'복귀')+(S.other&&S.other.left>S.rem?` · ${injName(S.other.h.k)}(으)로 ${injRangeTxt(S.other.left,medRangeW(p.team))} 결장`:'');
   const head=`<div class="imx-h"><div class="imx-av">${avImg(p,true)}</div><div class="imx-id"><div><b>${esc(p.name)}</b> <span class="small muted">${p.age}세 · ${esc(posLabel(p))}</span></div><div class="imx-dx">${esc(nm)}</div><div class="small"><b>${len}</b> · ${esc(injCauseTxt(p,h))}</div></div><button class="btn sm imx-med" data-a="go" data-v="staff:med">의료 보고서 ›</button></div>`;
   const opt=O.length>1?`<p>이 부상은 ${O.map((o,i)=>i<O.length-1?INJ_OPT_V[o][0]+'거나':INJ_OPT_V[o][1]+' 수 있습니다.').join(' ')}</p>`:'';
   const dec=cur==='pain'?`${p.name}은(는) 진통제를 맞고 출전을 이어${open?'갈 예정입니다':'갑니다'}.`:cur==='spec'?`${p.name}은(는) 외부 전문 병원에서 재활${open?'할 예정입니다':'합니다'}.`:`${p.name}은(는) 팀닥터의 치료를 받${open?'을 예정입니다':'습니다'}.`;

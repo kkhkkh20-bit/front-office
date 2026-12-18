@@ -40,9 +40,9 @@ function ladderSide(C,day){ const ok=p=>p&&!(p.injOut>0), {ln,order,used,bench,p
   const s={tid:C.tid,rot:null,order,posOf,bench:bench.filter(b=>!used.has(b.id)),out:[],defv:teamDefV(ln),spAll:C.rot,short:false,pen,used:new Set([sp.id]),cur:sp,sp,curIsSP:true,idx:0,box:new Map(),pitchers:[sp.id],entry:{},exit:{}};
   s.start=order.map((p,o)=>({id:p.id,n:p.name,o,pos:posOf[p.id]})); s.changes=[]; s.box.set(sp.id,pz()); order.forEach(p=>s.box.set(p.id,bz())); sideTraits(s); return s; }
 /* 경기 뒤: 투수 피로·등판일, 야수 피로, 드문 부상(시리즈 안에서만). 하루가 지나면 피로가 풀린다 */
-function ladderAfter(g,day){ for(const k of ['h','a']){ const s=g.S[k], fit=new Set([...(s.order||[]),...(s.bench||[]),...(s.out||[])].filter(p=>p&&!p.isP&&!(p.injOut>0)).map(p=>p.id));
+function ladderAfter(g,day){ for(const k of ['h','a']){ const s=g.S[k], fit=new Set([...(s.order||[]),...(s.bench||[]),...(s.out||[])].filter(p=>p&&!p.isP&&!(p.injOut>0)).map(p=>p.id)), arms=new Set([...(s.spAll||[]),...(s.pen||[]),...(s.pitchers||[]).map(id=>G.players[id])].filter(p=>p&&p.isP&&!(p.injOut>0)).map(p=>p.id));
     for(const [id,x] of s.box){ const p=G.players[id]; if(!p)continue;
-      if(p.isP){ const st=id===s.sp.id; p.fat=clamp((p.fat||0)+pitFatGain(p,x.pc||0,st),0,100); p.lastApp=day; if(st)p.lastStart=day; if(R()<(p.inj||.15)*(st?.02:.006))p.injOut=ri(3,12); }
+      if(p.isP){ const st=id===s.sp.id; p.fat=clamp((p.fat||0)+pitFatGain(p,x.pc||0,st),0,100); p.lastApp=day; if(st)p.lastStart=day; if(R()<(p.inj||.15)*(st?.02:.006)){ const days=ri(3,12); if(!arms.has(id)||arms.size>1){p.injOut=days;arms.delete(id);} } }
       else { const inLn=s.order.some(q=>q.id===id); if(inLn)p.fat=clamp((p.fat||0)+(s.posOf[id]==='C'?12:6),0,100); if(R()<(p.inj||.15)*.004){ const days=ri(2,10); /* An in-series-only knock cannot leave a valid deck without nine registered batters. Keep both original draws. */ if(!fit.has(id)||fit.size>9){p.injOut=days;fit.delete(id);} } } } } }
 function ladderRest(){ for(const p of Object.values(G.players)){ if(p.team==null)continue; p.fat=Math.max(0,(p.fat||0)*.55-4); if(p.injOut>0)p.injOut--; } }
 /* 시리즈: A·B 스냅샷(같은 시즌), 시리즈 시드, 경기 수(기본 30). 반환은 JSON으로 그대로 쓸 수 있는 결과 */

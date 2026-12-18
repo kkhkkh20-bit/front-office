@@ -5,7 +5,7 @@ function dmSign(cur,prev){ if(prev==null)return '<i class="dm-ar new">NEW</i>'; 
 function dmRankChip(id){ const r=dmConsRank(id); return r?`<span class="dm-rk" title="언론 모의 순위">모의 ${r}</span>`:''; }
 function dmBoardChip(id){ const i=(G.shortlist||[]).indexOf(id); return i>=0?`<span class="dm-me">보드 ${i+1}</span>`:''; }
 /* ---------- draft room ---------- */
-function droomAuto(){ const d=G.draft; if(dlSame('am')||UI.dlAuto||UI.rev||!d||d.done)return; const pk=d.picks[d.cur]; if(!pk||(pk.tid===G.user&&!draftRestOf())||d.offer)return; UI.dlAuto=1; const g0=G; setTimeout(()=>{ if(G!==g0)return; UI.dlAuto=0; if(!dlSame('am'))dliveStart('am'); },900); }
+function droomAuto(){ const d=G.draft; if(dlSame('am')||UI.dlAuto||UI.rev||!d||d.done)return; const pk=d.picks[d.cur]; if(!pk||(pk.tid===G.user&&!draftRestOf())||d.offer)return; UI.dlAuto=1; const g0=G; setTimeout(()=>{ if(G!==g0)return; UI.dlAuto=0; const now=G.draft, next=now&&!now.done&&now.picks[now.cur]; if(!droomOn()||UI.rev||!next||now.offer||(next.tid===G.user&&!draftRestOf())||dlSame('am'))return; dliveStart('am'); },900); }
 function droomOn(){ return !!(G&&G.draft&&!G.draft.done&&UI.tab==='transfer'&&curSub('transfer')==='draft'&&UI.df&&UI.df.seg==='room'); }
 function droomClockPause(){ const c=UI.dl?.clk; if(droomOn()||!c||c.end==null)return;
   c.left=Math.max(0,c.end-Date.now()); c.end=null; clearTimeout(UI._dclkT); clearInterval(UI._dclkI);

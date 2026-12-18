@@ -25,17 +25,18 @@ function flYearReal(y){ return !!G.bxLg?.[y]?.퓨처스||!!G.flHist?.[y]||G.fl?.
 function flClubGames(t,y){ const F=G.fl; if(F&&F.y===y){ const r=F.rec?.[t]; return r?(r.w||0)+(r.l||0)+(r.d||0):0; }
   const H=G.flHist?.[y]; if(!H)return 0; for(const k of ['N','S'])for(const r of H.div?.[k]||[])if(r[0]===t)return r[1]+r[2]+r[3]; return 0; }
 /* Season totals per player from futures lines: [{p,h,t,games}] (t = club with the most PA / outs, as stxQualified). */
+function flLineClub(p,h){ const s=histSvc(p,h); return s?.sv==='상무'&&!s.mix?FL_SM:h.t; }
 function flPlayerSeason(y){ if(!flYearReal(y))return [];
   const live=Object.values(G.players||{}), arch=typeof archP==='function'?Object.entries(G.arch||{}).filter(([id])=>!G.players[id]).map(([,a])=>archP(a)):[];
   const out=[]; for(const p of live.concat(arch)){ if(!p||p.flTemp)continue; for(const q of [p,typeof twOther==='function'?twOther(p):null]){ if(!q)continue;
     const L=(q.hist||[]).filter(h=>flLineOk(h,y)); if(!L.length)continue; const h=Object.assign({},q.isP?ZP:ZB); const wt={};
-    for(const x of L){ addTo(h,x); wt[x.t]=(wt[x.t]||0)+(q.isP?x.outs||0:x.pa||0); }
-    const t=Number(Object.keys(wt).sort((a,b)=>wt[b]-wt[a]||a-b)[0]); out.push({p:q,h,t:Number.isFinite(t)?t:null,lines:L,ts:flLineClubs(L)}); } }
+    for(const x of L){ addTo(h,x); const t=flLineClub(q,x); if(t!=null)wt[t]=(wt[t]||0)+(q.isP?x.outs||0:x.pa||0); }
+    const k=Object.keys(wt).sort((a,b)=>wt[b]-wt[a]||(a===FL_SM)-(b===FL_SM)||a-b)[0], t=k===FL_SM?FL_SM:Number(k); out.push({p:q,h,t:t===FL_SM||Number.isFinite(t)?t:null,lines:L,ts:flLineClubs(L,q)}); } }
   return out; }
 /* Clubs of a season's lines in the order they first appear (hist order = when the club line was opened). QC2 12-18 #4. */
-function flLineClubs(L){ const ts=[]; for(const x of L)if(x.t!=null&&!ts.includes(x.t))ts.push(x.t); return ts; }
+function flLineClubs(L,p){ const ts=[]; for(const x of L){ const t=flLineClub(p,x); if(t!=null&&!ts.includes(t))ts.push(t); } return ts; }
 /* One category value per club for a player who played for 2+ clubs: [[t,value],...] (value null = no rate). */
-function flLeadSplit(c,x){ return (x.ts||[]).map(t=>{ const h=Object.assign({},x.p.isP?ZP:ZB); for(const l of x.lines)if(l.t===t)addTo(h,l); const v=c.v(h); return [t,v==null||!Number.isFinite(v)?null:c.r?+v.toFixed(c.r+1):v]; }); }
+function flLeadSplit(c,x){ return (x.ts||[]).map(t=>{ const h=Object.assign({},x.p.isP?ZP:ZB); for(const l of x.lines)if(flLineClub(x.p,l)===t)addTo(h,l); const v=c.v(h); return [t,v==null||!Number.isFinite(v)?null:c.r?+v.toFixed(c.r+1):v]; }); }
 /* Season age (QC2 12-18 #5): annual age rises with the year (04b bdYear), so age in season y = age now - (year now - y). Archived players keep a.age as of a.y. */
 function flAgeAt(p,y){ if(!p)return null; const a=p.arch; const age=a?a.age:p.age, at=a?(a.y??G.year):G.year; if(age==null||!Number.isFinite(+age)||!Number.isFinite(+y))return null; return +age-(at-y); }
 /* A player name for a futures game line (QC2 12-18 #3): the name kept at settlement (F.nm), else the roster, else the retired archive. '' = unknown (a fill-in 육성 선수). */
@@ -45,7 +46,7 @@ function flKeepNames(F){ if(!F||!Array.isArray(F.games))return 0; let n=0; const
   for(const x of F.games){ put(x.w); put(x.l); put(x.sv); for(const r of x.hr||[])put(r[0]); } return n; }
 /* Club totals from the season's lines, stored at settlement (QC2 12-18 #2): {t:{b:{...ZB},p:{...ZP}}}, keys with 0 left out. */
 function flClubTotals(y,rows=flPlayerSeason(y)){ const T={};
-  for(const x of rows)for(const h of x.lines){ if(h.t==null)continue; const o=T[h.t]=T[h.t]||{}; const k=x.p.isP?'p':'b', Z=x.p.isP?ZP:ZB, s=o[k]=o[k]||{};
+  for(const x of rows)for(const h of x.lines){ const t=flLineClub(x.p,h); if(t==null)continue; const o=T[t]=T[t]||{}; const k=x.p.isP?'p':'b', Z=x.p.isP?ZP:ZB, s=o[k]=o[k]||{};
     for(const f in Z)if(typeof h[f]==='number'&&h[f])s[f]=(s[f]||0)+h[f]; }
   return T; }
 function flQual(x,y){ const g=flClubGames(x.t,y); return g>0&&(x.p.isP?(x.h.outs||0)>=3*g:(x.h.pa||0)>=Math.round(3.1*g)); }

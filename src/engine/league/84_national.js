@@ -133,16 +133,16 @@ function ntDaily(d){ ntState(); for(const k of Object.keys(NT_EV)){ const e=NT_E
     if(e.pre&&d===D(e.pre))ntPreAnnounce(k);
     if(d===D(e.ann))ntAnnounce(k);
     const N=G.nt; if(!N||N.k!==k||N.y!==G.year)continue;
-    if(d===D(e.from)){ let mo=[]; if(k==='wbc')try{ ntOvsRecheck(N); }catch(err){} /* 해외파도 소집일에 다시 본다(검수 11-17 #224) */ try{ mo=ntMedCheck(N); }catch(err){} try{ const dp=depth(G.user); N.role={}; N.rpos={}; for(const id of N.ids){ const p=G.players[id]; if(p&&p.team===G.user)N.rpos[id]=posLabel(p); if(p&&p.team===G.user)N.role[id]=dp.sp.some(x=>x.id===id)?'sp':p.isP?'pen':dp.start.some(x=>x.id===id)?'start':'bench'; } }catch(err){} /* 소집 직전 역할(대표팀 화면 영향 표시용) */ for(const id of N.ids){ const p=G.players[id]; if(!p)continue; ntReport(N,p,d,D(e.to)); } const mine=N.ids.map(id=>G.players[id]).filter(p=>p&&p.team===G.user);
+    if(d===D(e.from)){ let mo=[]; if(k==='wbc')try{ ntOvsRecheck(N); }catch(err){} /* 해외파도 소집일에 다시 본다(검수 11-17 #224) */ try{ mo=ntMedCheck(N); }catch(err){} try{ const dp=depth(G.user); N.role={}; N.rpos={}; for(const id of N.ids){ const p=G.players[id]; if(p&&p.team===G.user)N.rpos[id]=posLabel(p); if(p&&p.team===G.user)N.role[id]=dp.sp.some(x=>x.id===id)?'sp':p.isP?'pen':dp.start.some(x=>x.id===id)?'start':'bench'; } }catch(err){} /* 소집 직전 역할(대표팀 화면 영향 표시용) */ const mine=[], waiting=[]; for(const id of N.ids){ const p=G.players[id]; if(!p)continue; const reported=ntReport(N,p,d,D(e.to)); if(p.team===G.user)(reported?mine:waiting).push(p); }
       if(mo.some(x=>x.r&&x.r.team===G.user))try{ ntShortGuard(d); }catch(err){}
-      if(mine.length)addLog(`${e.n} 대표 소집: ${mine.map(p=>p.name).join(', ')} (${dmd(D(e.to))} 복귀)`); }
+      if(mine.length)addLog(`${e.n} 대표 소집: ${mine.map(p=>p.name).join(', ')} (${dmd(D(e.to))} 복귀)`); if(waiting.length)addLog(`${e.n} 대표 소집 대기: ${waiting.map(p=>p.name).join(', ')} (포스트시즌 종료 뒤 합류 여부 확인)`); }
     if(N.psLate&&N.psLate.length&&d>D(e.from)&&d<D(e.to)){ if(!ntGamesLeft(N,d)){ N.nj=[...new Set([...(N.nj||[]),...N.psLate])]; delete N.psLate; } /* 12-17 QC #2: no games left, nobody is called any more; N.nj keeps who never joined (no title, no return mail) */ else { const L=N.psLate.filter(id=>{ const p=G.players[id]; if(!p||!N.ids.includes(id))return false; if(ntPsAlive(p.team))return true; ntReport(N,p,d,D(e.to)); return false; }); if(L.length)N.psLate=L; else delete N.psLate; } } /* cafe 12-09: a club still playing the postseason keeps its national-team players until it is out; they report the day after */
     /* 실제 대회(84b_nt_tour): 소집일에 대진·상대국 명단을 만들고, 대회 기간 하루씩 경기. 예전 저장에서 대회 중이던 대회는 대진 없이 예전 방식(전력 확률)으로 끝난다 */
     if(d===D(e.from)&&!N.tour&&!N.res)try{ ntTourInit(N); }catch(err){ (G.flErr=(G.flErr||[]).slice(-9)).push('ntInit:'+String(err&&err.message).slice(0,80)); }
     if(d>D(e.from)&&d<D(e.to)&&!(N.tour&&N.tour.done))try{ ntDayCheck(N,d); }catch(err){ (G.flErr=(G.flErr||[]).slice(-9)).push('ntChk:'+String(err&&err.message).slice(0,80)); } /* 소집 기간 매일(경기 전): 현역 입대·방출·교육리그 파견 선수는 빼고 대체(검수 11-17 #225~227) */
     if(N.tour&&!N.tour.done)try{ ntTourDay(N,d); }catch(err){ (G.flErr=(G.flErr||[]).slice(-9)).push('ntDay:'+String(err&&err.message).slice(0,80)); }
     if(d===D(e.res)&&!N.res)ntResult(k);
-    if(d===D(e.to)){ const sv=p=>milServing(p); const back=N.ids.map(id=>G.players[id]).filter(p=>p&&p.team===G.user&&!sv(p)&&!(N.psLate||[]).includes(p.id)&&!(N.nj||[]).includes(p.id)), inMil=N.ids.map(id=>G.players[id]).filter(p=>p&&p.team===G.user&&sv(p)); for(const t of G.teams){ try{ entryUpgrade(t.id,N.ids.map(id=>G.players[id]).filter(p=>p&&p.team===t.id&&!sv(p)),'대표팀 복귀'); }catch(err){} }
+    if(d===D(e.to)){ const sv=p=>milServing(p), no=ntNoShow(N), joined=N.ids.filter(id=>!no.has(id)).map(id=>G.players[id]).filter(Boolean); const back=joined.filter(p=>p.team===G.user&&!sv(p)), inMil=joined.filter(p=>p.team===G.user&&sv(p)); for(const t of G.teams){ try{ entryUpgrade(t.id,joined.filter(p=>p.team===t.id&&!sv(p)),'대표팀 복귀'); }catch(err){} }
       if(inMil.length&&!G.unemp)mail('운영팀',`${e.n} 대표 소집 해제 · 군 복무 ${inMil.length}명`,`${inMil.map(p=>`${p.name}(${p.mil.unit}, ${dmdY(p.mil.until)} 전역 예정)`).join(', ')}은(는) 대표팀 소집이 끝났지만 군 복무 중이라 구단에 돌아오지 않습니다. 전역할 때까지 우리 경기에 쓸 수 없고, 엔트리 등록도 전역 뒤에 합니다.`,{kind:'병역'}); /* 소집 중 입대한 선수에게 '돌아왔다'·엔트리 안내를 보내지 않는다(검수 11-17 #242) */
       if(back.length){ const off=back.filter(p=>!p.e1); mail('운영팀',`${e.n} 대표 선수 복귀`,`${back.map(p=>p.name).join(', ')}이(가) 돌아왔습니다.${back.some(p=>p.e1)?` 감독이 ${back.filter(p=>p.e1).map(p=>p.name).join(', ')}을(를) 1군에 다시 등록했습니다.`:''}${off.length?(entryOn()?`\n${off.map(p=>p.name).join(', ')}은(는) 아직 2군입니다(부상·기용 순위). 필요하면 선수 화면에서 감독에게 콜업을 요청하세요.`:`\n${off.map(p=>p.name).join(', ')}은(는) 개막 엔트리 결정 때 감독이 함께 판단합니다(개막 전에는 엔트리를 바꿀 수 없습니다).`):''}`,{kind:'선수',imp:off.length>0}); } } } }
 function ntAnnounce(k){ const e=NT_EV[k]; const M=ntMgrLive(); const pre=G.ntPre&&G.ntPre.k===k&&G.ntPre.y===G.year?G.ntPre.ids:null; const S=ntSquad(k,null,{only:pre}); G.nt={k,y:G.year,ids:S.map(x=>x.id),wild:S.filter(x=>x.wild).map(x=>x.id),ref:[],res:null,ovs:k==='wbc'?ntAbroad():[], /* 해외파는 실제처럼 WBC만(아시안게임·올림픽·프리미어12는 메이저리그 구단이 보내지 않는다) */bk:Object.fromEntries(S.map(x=>[x.id,ntBucket(G.players[x.id])]))}; /* bk: 발표 뒤 은퇴·해외로 기록이 지워져도 대체 자리를 알 수 있게 */
@@ -256,7 +256,8 @@ function ntOvsTmp(x){ ntOvsFix(x); const sn=x.sn; const pos=x.isP?'P':(sn&&sn.po
   if(Number.isFinite(x.id)&&!G.players[x.id]){ const i=NT_TMP.indexOf(p.id); delete G.players[p.id]; apDirty(); p.id=x.id; G.players[p.id]=p; apDirty(); if(i>=0)NT_TMP[i]=p.id; else NT_TMP.push(p.id); }
   p.injOut=0; p.fat=0; return p; }
 /* 대회 기록실 명단: 국내 선수 + WBC 해외파(검수 11-17 #223). 해외파 칸: ['o'+id, 이름, null(국내 구단 없음), 포지션, 소속] */
-function ntArcRos(N){ const ns=ntNoShow(N); const L=N.ids.filter(id=>!ns.has(id)).map(id=>{ const p=G.players[id]; return p?[id,p.name,p.team,posLabel(p)]:null; }).filter(Boolean);
+function ntArcRos(N){ const ns=ntNoShow(N), ids=new Set(N.ids.filter(id=>!ns.has(id))); for(const [key,s] of Object.entries(N.tour?.st||{}))if(/^\d+$/.test(key)&&((s?.g||0)>0||(s?.x?.g||0)>0))ids.add(+key); /* actually played before a mid-tournament exit */
+  const L=[...ids].map(id=>{ const p=G.players[id], a=G.arch?.[id]; if(p)return [id,p.name,p.team,posLabel(p)]; if(a)return [id,a.name,(a.rows||[]).filter(r=>r.y===N.y).at(-1)?.t??null,posLabel(archP(a))]; return null; }).filter(Boolean);
   for(const x of N.ovs||[]){ ntOvsFix(x); L.push(['o'+x.id,x.name,null,x.pl||(x.isP?'투수':POSK[x.pos]||''),`${x.lg||''} ${x.club||''}`.trim()]); } return L; }
 /* WBC 해외파 소집일 재검사(검수 11-17 #224): 발표(1월 20일) 때 재활 중이라 빠졌다가 소집일(2월 24일)까지 나은 해외파도 합류한다.
    발표 때 뽑힌 해외파는 그대로 두고(국내 복귀·재활이면 뺀다), 빈자리(최대 3명)를 지금 뽑을 수 있는 해외파로 채운다 */
@@ -273,13 +274,13 @@ function ntPsAlive(tid){ const P=G.ps; if(tid==null||!P||P.done||WORLD_BUILD>0)r
 /* 12-17 QC #1: one postseason protection rule for every call-up (first call-up, replacement, auto squad). A player of a club still in the postseason stays and waits in N.psLate; he reports the day after his club is out. Returns true when he reported now */
 function ntReport(N,p,d,to){ if(ntPsAlive(p.team)){ const L=N.psLate=N.psLate||[]; if(!L.includes(p.id))L.push(p.id); return false; } p.ntFrom=d; p.ntAway=to; p.e1=false; return true; }
 /* 12-17 QC #2: national-team games still to play on day d or later (old saves without a tour: until the result day) */
-function ntGamesLeft(N,d){ const T=N&&N.tour; if(T)return !T.done&&(T.games||[]).some(g=>!g.done&&!g.skip&&g.d>=d); const e=N&&NT_EV[N.k]; return !!e&&!N.res&&d<=KD(e.res[0],e.res[1]); }
+function ntGamesLeft(N,d){ const T=N&&N.tour; if(T)return !T.done&&(T.games||[]).some(g=>!g.done&&!g.skip&&g.d>=d&&(ntCanRef(T,g.hc??g.h,'KR')||ntCanRef(T,g.ac??g.a,'KR'))); const e=N&&NT_EV[N.k]; return !!e&&!N.res&&d<=KD(e.res[0],e.res[1]); }
 /* 12-17 QC #3: players on the final list who never reported (still waiting, or the tournament ended first) */
 function ntNoShow(N){ return new Set([...(N&&N.psLate||[]),...(N&&N.nj||[])]); }
 function ntOutWhy(p){ if(!p||p.team==null)return '리그 이탈'; if(milServing(p)&&p.mil.unit!=='상무')return '현역 입대'; if(ntDisp(p))return '교육리그 파견'; return ''; }
 /* 소집 기간 매일 검사(경기 전): 자격을 잃은 선수는 최종 명단에서 빼고 같은 자리 대체 선수를 그날 소집한다. 부상은 규정대로 명단에 남고 경기에만 나오지 않는다(ntRosterObjs).
    84b(대회 경기)가 경기 직전에 다시 불러도 된다: 두 번 불러도 같다 */
-function ntDayCheck(N,d){ N=N||G.nt; d=d==null?G.day:d; if(!N||!N.ids)return []; const e=NT_EV[N.k]; if(!e||N.y!==G.year)return []; const from=KD(e.from[0],e.from[1]), to=KD(e.to[0],e.to[1]); if(d<from||d>=to||N.tour&&N.tour.done)return [];
+function ntDayCheck(N,d){ N=N||G.nt; d=d==null?G.day:d; if(!N||!N.ids)return []; const e=NT_EV[N.k]; if(!e||N.y!==G.year)return []; const from=KD(e.from[0],e.from[1]), to=KD(e.to[0],e.to[1]); if(d<from||d>=to||(N.tour&&(N.tour.done||(Array.isArray(N.tour.games)&&!ntGamesLeft(N,d)))))return [];
   const out=[];
   for(const id of N.ids.slice()){ const p=G.players[id]; const why=ntOutWhy(p); if(!why)continue;
     N.ids=N.ids.filter(x=>x!==id); N.wild=(N.wild||[]).filter(x=>x!==id); (N.ref=N.ref||[]).push(id); if(p&&p.ntAway>d)p.ntAway=d; /* 대표팀 이탈이 끝난다 */
