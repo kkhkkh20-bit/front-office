@@ -1,0 +1,81 @@
+# League parity plan (owner 12-18)
+
+Owner: "a high-school club, a Japanese club or an American club should run in the same style as ours, only the rules differ. Why is the interface different?"
+Target: the domestic first-team GM desk is the reference. Every managed club (domestic, school, MLB, Triple-A, Japan, Taiwan) uses the same menus, screens and department structure. League differences live in data (`leagueRules(lg)`). AI clubs use the same structure (parity).
+
+## 1. What the domestic user club has
+
+| Area | Menu / screen (src/ui) | Engine (src/engine) | Store |
+|---|---|---|---|
+| Coaches: 26 seats (1st team 14, farm 8, third/rehab 4), 12 ability keys, contracts, clans, raids, interim, study leave, internal promotion, growth effect | 스태프 (`staff/34_staff`, `34b_staff_fm`, `34c_train_coach`, `48b_coach_study`) | `staff/24_coaches`, `89_coach_market`..`89e`, `73_firings`, `74_internal_promo`, `99c_playing_coach` | `G.coach[tid][role]`, `G.cmarket`, `G.coachX` / `G.orgT[tid].coachX` |
+| Manager: style, tactics, pledges, conflicts, visits, voice | 스태프, 감독실 (`career/53c_manager_room`) | `staff/30_manager`, `43`..`47k`, `79_mgr_pledge`, `85_mgr_fit`, `93_mgr_conflict` | `G.mgr[tid]`, `G.mmarket` |
+| Medical: team doctor (md), trainer (at), S&C seats; injuries, rehab, pain injections | 의료 (`staff/34d_med_overview`, `34e_med_staff`, `players/35c_inj_body_map`, `35d_inj_views`) | `staff/24m_med_staff`, `development/31_dev_medical`, `matches/06i_inj_scene` | `G.medSt.t[tid]` |
+| Scouts | 스카우트 (`staff/33*`, `61_scout_chief`) | `market/17_scouting`, `66_scout_chief`, `draft/12_scout_area`, `64_scout_obs`, `67_scout_trip` | `G.scouts` (user), `G.lgStaff[tid].sc` (AI) |
+| Data team (analysts) | 데이터 분석 (`staff/34f_analyst_board`, `players/39j_savant_report`) | `staff/40_analysts`, `media/89_data_report` | `G.analysts` (user), `G.lgStaff[tid].an` |
+| Front office: ops, dev, pr, mkt, intl | 스태프 > 프런트 (`staff/34f_front_office`) | `staff/95_front_office` | `G.frt.t[tid]` |
+| Finance, budget, owner | 재정, 구단주·목표 (`finance/38*`, `career/29_owner_media`) | `finance/19*`, `staff/94_owner_push`, `finance/57_club_econ` | `G.spend`, `G.goals`, `G.boss[tid]`, `t.cash` |
+| Game plan / prep / reviews | 경기 운영 (`players/46*`) | `staff/47d`..`47k`, `86_ai_plan` | `G.mgr[tid]`, `G.gp*` |
+| Team meetings, player talks | 감독실, 선수 면담 (`career/53*`) | `career/53b_team_meetings`, `83b_player_talk`, `media/52_interviews` | `G.meet*`, player fields |
+| Contracts, FA, trades, foreign | 영입·계약, 트레이드 (`contracts/*`, `market/*`) | `contracts/*`, `market/16*`, `26*`, `08_market_engine` | player fields, `G.fa` |
+| Draft | 스카우트 > 드래프트 (`draft/31_draft_board`, `34_draft_room`) | `draft/10_draft`, `62`..`70`, `94_second_draft` | `G.draft`, `G.dpool` |
+| Farm, development plans, camps | 훈련·육성 (`staff/69_dev_plan`, `69b_week_plan`) | `development/76_dev_plan`, `76b`, `79_camps`, `players/03c_third_squad`, `league/92_futures_league` | player fields |
+| Fans, media | 소식함, 팬 (`media/*`) | `media/18`..`95c`, `finance/56_fan_ops` | `G.news`, `G.fan*` |
+
+## 2. Same item for other clubs
+
+S = same system, D = different (thinner) system, N = none.
+
+| Item | Overseas, user GM | Overseas, AI | School (director) | School, AI | Files |
+|---|---|---|---|---|---|
+| Coaching seats | D: 10 roles, `skill`/`grow` only, no ability map, no clans | D: same, hash natives (`ovsNative`), AI swaps in Feb/Jul/Sep | D: 2–3 assistants (`p`,`b`,`d`), one `dv` value | D: same, derived | `market/35x_ovs_coaches`, `35n_ovs_staff`, `draft/13t_hs_staff` |
+| Manager | D: style key, `skill` | D | D: head coach `sty`/`rep` | D | `35x`, `staff/91_schools` |
+| Medical staff | N | N | N | N | — |
+| Injuries / rehab | N (season sim has no injury episodes) | N | D: amateur injuries (`amInj`, `hsfSetOut`) | D | `draft/13f_hs_season`, `13_amateur_league` |
+| Scouts | D: one `sc` seat sets estimate accuracy | D | N | N | `35x ovgmScoutView`, `35f_world_scout` |
+| Data team | N | N | D: student manager (stat) | N | `13t` |
+| Front office departments | N | N | D: student managers (kit, road) | N | `13t` |
+| Finance / budget | D: payroll, tax, staff budget, owner budget | D | D: school account, parents, support (`13p`) | D | `35t_ovs_moves`, `draft/13p_school_support` |
+| Owner / board | D: goal + trust in the office | D | D: school support | D | `35r_ovs_office` |
+| Game plan | D: 8 tactic keys, batting/rotation slots | D: manager defaults | D: school policy (`13j`) | D | `35y_ovs_tactics`, `35p_ovs_plate` |
+| Team meetings, player talks | N | N | D: decide/convert talks (`13n`, `39i_convert`) | N | — |
+| Contracts, FA, trades | D: own rules per league (arbitration, posting, 40-man, Japan FA) | D | N (recruiting `13e`) | N | `35q_fa_japan`, `35v`, `35w`, `35zb`, `35ze`, `35zi` |
+| Draft | D: own draft room | D | N (players are drafted) | N | `35z_ovs_draft`, `35za_ovs_prospects` |
+| Farm / development | D: `ovgmDevelop` (coach effect only) | D | D: `13k_hs_development`, academy | D | `35x`, `13k`, `13v` |
+| Fans / media | N | N | D: community, buzz (`13u`, `13d`) | D | — |
+| Screens | separate desk (`league/16j_ovs_office`, `16k_ovs_team`, `16l`, `16m`, `16n`) | club page | separate office (`draft/34d_hs_office`) | club page | — |
+
+Biggest gaps: (1) no medical staff or injury episodes abroad, (2) overseas coaches have a different person shape (no ability map, no growth, no clans), (3) no front office / data team / scouting department abroad or at schools, (4) separate desks and screens per league (`ovgm*`, `hso*` UI) instead of the domestic menus, (5) rule numbers scattered as constants (`ovgmLimits`, `R40`, `OVGM_DRAFT_ROUNDS`, `OVJP_*`, `OVUS_*`, `GM_TOURN`) next to the domestic `RULESETS`.
+
+## 3. Why they differ
+
+- Storage: domestic departments are keyed by domestic team id (`G.coach[tid]`, `G.medSt.t[tid]`, `G.frt.t[tid]`). Overseas clubs are `(lg, index)` pairs with no team object; schools are keyed by name. None of the stores accept them.
+- UI: domestic screens read `G.user`, `coachesOf(G.user)`, `medSeat(G.user,…)`; overseas desks were written from scratch (`ovgm*`) and school offices too (`hso*`).
+- Cost: domestic coach markets draw main `R()` per seat; abroad (78 clubs) that would change the world and the RNG stream, so 35x/35n derive staff from hashes and store only replacements.
+- Engines: overseas seasons run the light plate engine (`35p`), which has no injury model, so medical staff had nothing to act on.
+
+## 4. Design
+
+1. **League rules object.** `leagueRules(lg)` (96_club_common) returns the same keys for `kr`, `MLB`, `AAA`, `NPB`, `CPBL`, `hs`: `games`, `roster{org,registered,active,activeLate,pitch,rotation,dev}`, `foreign{registered,active,oneSide,asia,native,exempt}`, `draft{rounds,order,lottery,date,shared}`, `fa{svc,svcCollege,intl,arb,days}`, `posting{out,in}`, `pay{min,cap,tax,floor}`, `school{grades,gradMonth,entryMonth,tournaments}`, `staff{coach[],med[],front[],scouts,analysts}`, `unit`. Domestic values come from `ruleset()`; overseas from the existing constants. Later stages move readers to it (one league at a time) and then move the constants into it.
+2. **Club interface.** `clubDepts(lg,id)` returns `{mgr, coach{CROLE seat}, coachX[], med{md,at}, front{ops..intl:{h,s}}, scouts[], analysts[], office, rules, unit}` in the domestic person shapes. Domestic clubs return stored people. Overseas and school clubs map the existing crew (35x roles -> CROLE: hc,pc,bp,bc,dc,cc,rc, dev->fm; mgr -> manager; sc -> first scout; school p/b/d -> pc/bc/dc) and derive the other seats.
+3. **Filling abroad.** Derived, not stored: seats come from `ovsNative(lg,c,seat,y)` tenure eras (3–6 years) plus hash traits; abilities from `cAb` (hash), medical people from `mkMed(role,key)`, front office from `mkFrt(key)` (both already hash-only). Only a contract a GM signs is stored (35x `crew`), now with the domestic ability map. Seat caps per league (`leagueRules(lg).staff`): MLB 15 coach seats, Triple-A 8, Japan all 26 (first team, farm, third squad), Taiwan 11, school 3; medical 2 per pro club, none at schools; front office 5/1/5/4/0; scouts 4/0/3/2/0; analysts 6/1/3/1/0.
+4. **AI parity.** AI and user clubs of a league get the identical structure from the same function; a user taking a club changes nothing in it.
+5. **World and RNG.** No main `R()`, no `withRng`, nothing during `buildWorld`; reading writes nothing. New-game world identical.
+6. **Old saves.** Stage 1 stores nothing, so an old save reads the same structure without a migration (repeated loads leave the save and the RNG unchanged). The ability map of a signed overseas coach is derived from id/skill/grow on read, not stored: the season review copies hired crews into its archive (`35r` `summary.staff`, kept `OVL_KEEP` seasons), so storing it would grow every save (first try did exactly that; caught by same-output at season end). Once a stage lets overseas staff change (growth, injuries, hires of new departments), that stage adds the stored field and a load migration that fills it with the derived value: idempotent, hash-only, no visible change on load.
+7. **Size and speed (seed 11, new game):** save 4.6 MB; a domestic coach record ~504 B, 260 coaches = 133 KB. All 78 overseas clubs derive 1,986 people in 48 ms. Storing them would add ~0.9 MB (+20%) and every winter roll; so stay derived, store only signed contracts and people who change state (hired, injured, grown). Cap: stored overseas staff only for clubs a GM has touched plus signed contracts; never full stores for 78 clubs.
+
+## 5. Stages
+
+| Stage | Work | Done when |
+|---|---|---|
+| 1 (this branch) | `leagueRules(lg)`, `clubDepts(lg,id)`, derived overseas/school departments in domestic shapes (nothing stored), shared `clubStaffRow` + `clubDeptView` component | Tests `12-18 리그 공통` pass and fail on main; same-output equals main at every stage; domestic staff HTML hash equals main |
+| 2 | Club page staff tab for overseas and school clubs uses `clubDeptView`; overseas GM desk staff panel (`16k ovgmStaffPanel`) replaced by the domestic staff screen reading `clubDepts`; coach effects abroad read `cAb` keys (`ovgmDevelop`, `ovgmFactors`) instead of `skill/grow` | Overseas user sees the domestic 스태프 screen; parity tests for effect formulas; 1366/390 screenshots |
+| 3 | Overseas medical: injury episodes in the plate engine from the shared injury model (hash streams), medical seats act through `medAb`-style lookups keyed by club ref | Injuries abroad use the same tables; same-output explained; size measured |
+| 4 | Club ref keys in shared stores (`'NPB:3'` style) for hires/fires/extensions of every department abroad (store on change only); domestic hire/market functions take a club ref | Overseas GM can hire coach/medical/front/scout/analyst with the domestic flows |
+| 5 | Rule readers move to `leagueRules`: roster/foreign/draft/FA/posting checks for all leagues read it; constants removed | No rule constant read outside `leagueRules`; rule tests per league |
+| 6 | School director runs on the same menus (staff, medical none, finances = school account), with `school` rules (grades, graduation, tournaments) | School office screens replaced by shared screens |
+| 7 | Meetings, player talks, media/fans for overseas clubs through the same modules | Same menus for all leagues; overseas start can be shown again |
+
+## Checks of stage 1
+
+- `ONLY="12-18 리그 공통"` 4/4 pass; the same tests on the main engine 4/4 fail.
+- `tools/check-league-parity-ui-1218.cjs`: `clubProfileStaff` HTML hash for all domestic clubs is identical on main and this branch (`6a29bbedadc03e9d`); `clubDeptView` draws MLB, Japan, school and domestic clubs at 1366 and 390 without overflow or page errors. The component is not linked from a menu yet (the injected preview has no page layout).
