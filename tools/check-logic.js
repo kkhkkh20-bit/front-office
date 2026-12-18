@@ -15638,11 +15638,14 @@ T('[병역 기록 리뷰 12-02 직선타 병살 타점] 런앤히트 직선타 �
   // 12-14 old→new: the selective fixture now reaches it in game 727
   // (63 on a077bc36d). Check every scoring GB DP along the way. Both plays
   // in the new full mode have their own real game seeds at the end.
+  // 12-18 old→new: 064747b9 (12-18 AI trades: club stars rarely traded, fewer off-season AI-AI trades) changes the
+  // fixture rosters and moves the scoring LD double play from game 727 to 1186; the
+  // search runs 1500 games (was 1000) and still checks every scoring GB double play on the way.
   const prior=PITCH_ENGINE;
   try{
     PITCH_ENGINE=0;
     const {U,O}=BM1202(); let found=null, gbBad=0;
-    for(let i=0;i<1000&&!found;i++){
+    for(let i=0;i<1500&&!found;i++){
       const mgr=mgNew(null,'h',null,{pol:info=>info.off?{pl:'hr'}:null});
       const g=simGame(G.day,U,O,false,{mgr});
       for(const r of g.pbp||[]){
