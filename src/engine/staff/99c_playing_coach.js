@@ -1,5 +1,5 @@
 /* ===== 플레잉코치: 베테랑 선수가 뛰면서 보조 코치 한 자리를 맡는다 =====
- 자격: 33세 이상 국내 선수, 지금 구단에서 3시즌 이상(obCareer: OB와 같은 구단 경력 셈), 지도자 의향(프로의식·충성심)이 있는 선수. 제안은 비시즌(스토브리그·시즌 준비)에만.
+ 자격: 33세 이상 국내 선수, 지금 구단에서 기록으로 확인되는 3시즌 이상(창단 구단은 창단 이후만), 지도자 의향(프로의식·충성심)이 있는 선수. 제안은 비시즌(스토브리그·시즌 준비)에만.
  수락: 의향이 클수록, 감독과 사이(선수-감독 관계)가 좋을수록 받고, 팀 연봉 비중이 큰 선수는 경기에 집중하겠다며 거절하기 쉽다.
  능력: 은퇴 OB와 같은 식(obSkDv: 통산 WAR·포수 출신·프로의식·충성심). 선수 능력치는 그대로다.
  효과: 같은 육성력 보조 코치(axBoost)의 절반, 자기 쪽(투수/야수) 선수만, 그해 주전(400타석·100이닝)이면 ×0.7. 본인 성장·경기에는 영향이 없다.
@@ -33,7 +33,10 @@ function pcWhy(p,tid){ if(!p||p.team==null)return '소속 선수가 아닙니다
   if(p.pcNo===pcSeason())return '이번 겨울에는 이미 거절했습니다.';
   if(pcN(tid)>=PC_MAX)return '플레잉코치는 한 구단에 한 명까지입니다.';
   if(axRoom(tid)<=0)return axSlots(tid)?'보조 코치 자리가 모두 찼습니다.':'보조 코치 자리가 없습니다(세부 훈련 시설 4단계부터).';
-  if(obCareer(p,null).ys<PC_YS)return `이 구단에서 ${PC_YS}시즌 이상 뛴 선수만 맡을 수 있습니다.`; return ''; }
+  const {c,fm}=obCareer(p,null);
+  /* Missing seasons estimated from service time are not evidence of which club he played for. */
+  const clubYears=fm!==undefined?(fm?.ys||0):(c.byTeam[tid]?.ys.size||0);
+  if(clubYears<PC_YS)return `이 구단에서 ${PC_YS}시즌 이상 뛴 기록이 있는 선수만 맡을 수 있습니다.`; return ''; }
 /* 선수의 대답: 의향·감독과 사이·연봉 비중 */
 function pcAnswer(p,tid){ const why=pcWhy(p,tid); if(why)return {ok:false,why,hard:true};
   const will=pcWill(p); if(will<PC_WILL)return {ok:false,why:'"아직 지도자 생각은 없습니다. 선수로만 뛰겠습니다."',k:'will'};
