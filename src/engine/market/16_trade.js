@@ -314,6 +314,17 @@ function tradeFunding(tid,give=[],get=[],cash=0){
   const need=wages+transfer;
   return {before,wages,transfer,need,after:before-need};
 }
+// Second drafts and FA compensation also transfer an existing contract.
+// Cash paid costs the full fee. Only the signing share of receipts is usable.
+function inheritedFundsWhy(tid,p,cash){
+  if(!p||!b3Of(tid))return '';
+  const left=signFunds(tid),y=sponSeason();
+  const fee=cash<0?-Math.round(-cash*B3_SALE):cash;
+  // Avoid repricing the full roster for every affordable candidate.
+  if(left>=fee+Math.max(0,preSeason(y)?salNext(p):p.sal))return '';
+  const need=fee+tradeWageChange(tid,[],[p.id]);
+  return need>0&&left<need?`이적자금 부족 · 승계 연봉과 ${cash<0?'보상금 수입':'양도금'}을 반영하면 ${money(need-left)}이 더 필요합니다.`:'';
+}
 function tradeFundsShort(tid,give,get,cash){
   if(!b3Of(tid))return null;
   const cost=tradeFunding(tid,give,get,cash);
