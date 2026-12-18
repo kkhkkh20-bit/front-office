@@ -12,7 +12,7 @@ function mgrDefW(tid){ const m=tid!=null?mgrFx(tid):null; if(!m||m.interim)retur
    A sub may come in at another spot while one or two fielders slide along a chain into the vacated one (e.g. SS -> 3B, sub at SS);
    a chain must beat the direct swap by 2 defAt points per moved fielder. C and DH never move (the DH stays). No RNG; every club
    uses the same code (user side when the manager makes the call); off while the start world is built (new-game world unchanged). */
-const DFX_GRP={'1B':'1B','2B':'IF','3B':'IF',SS:'IF',LF:'OF',CF:'OF',RF:'OF'}, DFX_MV=2;
+const DFX_GRP={'1B':'1B','2B':'IF','3B':'IF',SS:'IF',LF:'OF',CF:'OF',RF:'OF'}, DFX_MV=2, DFX_FIT=.001;
 const dfxOn=()=>!(WORLD_BUILD>0)&&!(typeof WORLD_WINTER!=='undefined'&&WORLD_WINTER>0);
 function dfxCls(p,pos){ if(!DFX_GRP[pos]||p.pos===pos||(pexpOf(p)[pos]||0)>=50)return 0; return pos==='1B'||DFX_GRP[p.pos]===DFX_GRP[pos]?2:3; }
 /* best way to bring q in for p (q===p: p himself changes spot). {p,q,at,mv:[[r,from,to]],gain,cls,sc}; gain = change of summed defAt on the field */
@@ -34,12 +34,13 @@ const dfxFree=fs=>q=>!q.isP&&healthy(q)&&!fs.order.includes(q)&&!fs.out.includes
    a bench glove comes in for him or fielders slide, whichever ranks best; only when it lowers his class */
 function dfxFollow(fs){ const ids=Object.keys(fs.pinch||{}); delete fs.pinch; const out=[], D=new Map(), ok=dfxFree(fs);
   for(const id of ids){ const n=fs.order.find(x=>String(x.id)===id); if(!n)continue; const pos=fs.posOf[n.id]; if(!DFX_GRP[pos])continue; const c0=dfxCls(n,pos); if(c0<2)continue;
-    let best=null; const self=dfxPlan(fs,n,n,D,c0-1); if(dfxBetter(self,best))best=self;
-    for(const q of fs.bench){ if(!ok(q))continue; const pl=dfxPlan(fs,n,q,D,c0-1); if(dfxBetter(pl,best))best=pl; }
+    let best=null; const self=dfxPlan(fs,n,n,D,c0-1,DFX_FIT); if(dfxBetter(self,best))best=self; /* 12-18 QC: only when the summed fit (defAt) really improves, not for a lower class alone (a 52 outfielder at SS was swapped for a 29 listed SS) */
+    for(const q of fs.bench){ if(!ok(q))continue; const pl=dfxPlan(fs,n,q,D,c0-1,DFX_FIT); if(dfxBetter(pl,best))best=pl; }
     if(!best)continue; if(best.q!==n){ out.push(dfxSwap(fs,best)); continue; } const t=dfxSet(fs,best); out.push(`${n.name} ${POSK[pos]} → ${POSK[best.at]}${t?', '+t:''}`); }
   if(out.length){ fs.defv=sideDefV(fs); sideTraits(fs); } return out.join(', '); }
 /* 8회 이후 1~3점 앞설 때 수비 강화 교체 */
-function defSub(fs){ const m=mgrFx(fs.tid); if(!m||m.interim)return ''; mgrAttr(m); if(R()>=(m.dfn-45)/40)return '';
+/* 12-18 QC: the caller marks fs.dsub only after a real swap. The manager's yes/no is one main R() draw (as before): a no marks fs.dsub here, a yes with no fit candidate keeps fs.dsubY and the next half-inning looks again without a new draw. While the start world is built (dfxOn off) the old one-look rule stays. */
+function defSub(fs){ const m=mgrFx(fs.tid); if(!m||m.interim){ fs.dsub=1; return ''; } mgrAttr(m); if(!fs.dsubY){ if(R()>=(m.dfn-45)/40){ fs.dsub=1; return ''; } fs.dsubY=1; } if(!dfxOn())fs.dsub=1;
   const need=m.dfn>=70?5:7, maxN=m.dfn>=70?2:1; const out=[];
   if(dfxOn()){ const D=new Map(), ok=dfxFree(fs), fresh=new Set(); /* a man who just came in is not replaced again */ for(let k=0;k<maxN;k++){ let best=null;
     for(const p of fs.order){ const pos=fs.posOf[p.id]; if(!pos||pos==='DH'||pos==='C')continue; for(const q of fs.bench){ if(!ok(q))continue; if(fresh.has(p))continue; const pl=dfxPlan(fs,p,q,D,2,need); if(dfxBetter(pl,best))best=pl; } }
@@ -86,10 +87,10 @@ function phSub(bs,inn,lead,pit){ const tl=gpLevel(bs,'ph'), policy=gpSitAction(b
 function prSub(bs,inn,lead,base){ const tl=gpLevel(bs,'pr'); if(gpSitAction(bs,'pr')==='ban')return null; /* 12-06g2 plan level: 0 from the 7th, once, slower runners only, half as often / 2 up to three times, more runners, more often */ if(WORLD_BUILD>0||bs.farm||inn<[7,6,6][tl]||lead<-3||lead>2||(bs.prN||0)>=[1,2,3][tl])return null; /* engine audit 11-30: 6회부터, -3~+2점 */
   const m=mgrFx(bs.tid); const sm=!m||m.interim?50:(mgrAttr(m),m.small??50); const gap=sm>=65?10:12;
   const freeC=()=>bs.bench.filter(x=>isC(x)&&healthy(x)&&!bs.order.includes(x)&&!bs.out.includes(x)).length;
-  for(const k of [1,0]){ const p=base[k]; if(!p||!p.r||(p.r.spd??50)>=[45,48,56][tl])continue; const i=bs.order.indexOf(p); if(i<0)continue; const pos=bs.posOf[p.id]; if(!pos||pos==='C')continue;
+  let miss2=0; for(const k of [1,0]){ const p=base[k]; if(!p||!p.r||(p.r.spd??50)>=[45,48,56][tl])continue; const i=bs.order.indexOf(p); if(i<0)continue; const pos=bs.posOf[p.id]; if(!pos||pos==='C')continue;
     let best=null; const gp2=tl===2?6:tl===0?gap+4:gap; for(const q of bs.bench){ if(q.isP||!healthy(q)||bs.order.includes(q)||bs.out.includes(q)||(isC(q)&&freeC()<=1)||!q.r)continue; const s=q.r.spd??0; if(s<(tl===2?50:55)||s-p.r.spd<gp2)continue;
       if(pos!=='DH'&&defAt(q,pos)<defAt(p,pos)-15)continue; if(!best||s>best.r.spd)best=q; }
-    if(!best)continue; { const u=specU('pr1124',[G.day,bs.tid,inn,p.id,best.id].join(':')); if(u>=clamp(clamp(.55+(sm-50)/60,.08,1)*[.5,1,1.5][tl],.04,1))return null; } /* manager style: small-ball managers almost always send the runner, big-ball managers rarely (separate hashed roll, no main RNG) */ const q=best; (bs.outI=bs.outI||{})[p.id]=i; (bs.subIn=bs.subIn||{})[q.id]=i; bs.order[i]=q; bs.posOf[q.id]=pos; bs.out.push(p); bs.bench.splice(bs.bench.indexOf(q),1); bs.box.set(q.id,bz()); bs.prN=(bs.prN||0)+1; if(DFX_GRP[pos]&&dfxOn())(bs.pinch=bs.pinch||{})[q.id]=1;
+    if(!best)continue; { const u=specU(miss2?'pr1218':'pr1124',[G.day,bs.tid,inn,p.id,best.id].join(':')); if(u>=clamp(clamp(.55+(sm-50)/60,.08,1)*[.5,1,1.5][tl],.04,1)){ if(k===1){ miss2=1; continue; } return null; } } /* 12-18 QC: a 2nd-base no still looks at 1st, on its own hashed roll */ /* manager style: small-ball managers almost always send the runner, big-ball managers rarely (separate hashed roll, no main RNG) */ const q=best; (bs.outI=bs.outI||{})[p.id]=i; (bs.subIn=bs.subIn||{})[q.id]=i; bs.order[i]=q; bs.posOf[q.id]=pos; bs.out.push(p); bs.bench.splice(bs.bench.indexOf(q),1); bs.box.set(q.id,bz()); bs.prN=(bs.prN||0)+1; if(DFX_GRP[pos]&&dfxOn())(bs.pinch=bs.pinch||{})[q.id]=1;
     bs.defv=sideDefV(bs); sideTraits(bs); return {k,p,q}; }
   return null; }
 /* 비슷한 백업과 나눠 쓰기(카페 11-23 지뇽이: 같은 자리에 비슷한 선수가 있어도 주전만 쓰고, 휴식 지시를 해도 로테이션을 안 돌린다).

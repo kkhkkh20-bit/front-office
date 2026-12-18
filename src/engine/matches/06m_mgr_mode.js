@@ -25,7 +25,8 @@ function mgPcHold(MG,fs){ if(!MG||MG.sd!==fs||MG.so.pc!=='m'||!fs.cur)return fal
 const mgHoldT=(MG,fs)=>MG.sd===fs&&MG.hold?.55:1, mgHoldS=(MG,fs)=>MG.sd===fs&&MG.hold?.05:0;
 /* steal decision: f() is the AI's existing attempt check (main R() draws stay exactly where they were); an order overrides it */
 function mgStOrd(MG,bs){ return !!MG&&MG.sd===bs&&!!MG.cur&&MG.cur.st!=null; } /* the user's own steal order this PA (overrides the AI decision in mgSt) */
-function mgSt(MG,bs,to,f){ if(!MG||MG.sd!==bs)return f(); const ai=f(), P=MG.cur; if(P&&P.st!=null){ const s=P.st; return s==='d'?true:+s===to; } return MG.so.run==='m'?false:ai; }
+const MG_RUNPL=new Set(['hr','rh','sac','bh','sq','ss']); /* 12-18 QC: the user's own runner/bunt play this PA also calls off the AI's steal (the AI's draws in f() are still made) */
+function mgSt(MG,bs,to,f){ if(!MG||MG.sd!==bs)return f(); const ai=f(), P=MG.cur; if(P&&P.st!=null){ const s=P.st; return s==='d'?true:+s===to; } if(P&&MG_RUNPL.has(P.pl))return false; return MG.so.run==='m'?false:ai; }
 /* fielding alignment from a compact order {i: infield in, dp: double-play depth, c: corners in, l: guard lines, s: shift -1..1, o: OF -1 shallow / 0 / +1 deep} */
 function mgAlign(a){ if(!a||typeof a!=='object')return null; const s=clamp(+a.s||0,-1,1), o=+a.o||0, A={};
   if(a.i)A.ifIn=1; else if(a.dp)A.dp=1; if(a.c)A.cin=1; if(a.l)A.ln=1; if(s)A.shift=s; if(o)A.of=o<0?-7:6; return Object.keys(A).length?A:null; }
@@ -49,9 +50,9 @@ function mgDefSub(MG,X,ds){ const fs=X.fs; if(!Array.isArray(ds))return false; c
   const pos=ds[2]&&ORDER.includes(ds[2])?ds[2]:fs.posOf[p.id]; if(!pos)return false; const old=fs.posOf[p.id]; if(pos!==old&&!fs.order.some(z=>z!==p&&fs.posOf[z.id]===pos))return false; fdOutsAt(fs,X.outs); if(pos!==old){ const o=fs.order.find(z=>z!==p&&fs.posOf[z.id]===pos); if(!o)return false; fs.posOf[o.id]=old; } /* the new man takes pos; whoever played pos moves to the vacated spot */
   mgSwap(fs,p,q,pos); mgLineupMark(fs,X); if(X.ev.length<400)X.ev.push({h:X.half,t:`수비 교체: ${p.name} → ${q.name}(${POSS[pos]||pos})`}); return true; }
 function mgPinchHit(MG,X,id){ const bs=X.bs, i=bs.idx%bs.order.length, p=bs.order[i], q=G.players[id]; if(!p||!mgBenchOk(bs,q))return false; const pos=bs.posOf[p.id];
-  mgSwap(bs,p,q,pos); bs.phN=(bs.phN||0)+1; mgLineupMark(bs,X); if(X.ev.length<400)X.ev.push({h:X.half,t:`대타: ${p.name} → ${q.name}(${POSS[pos]||pos})`}); return true; }
+  mgSwap(bs,p,q,pos); bs.phN=(bs.phN||0)+1; if(DFX_GRP[pos]&&dfxOn())(bs.pinch=bs.pinch||{})[q.id]=1; /* 12-18 QC: same follow-up mark as the AI's pinch hitter (06_game dfxFollow runs only while subs are on auto) */ mgLineupMark(bs,X); if(X.ev.length<400)X.ev.push({h:X.half,t:`대타: ${p.name} → ${q.name}(${POSS[pos]||pos})`}); return true; }
 function mgPinchRun(MG,X,pr){ const bs=X.bs; if(!Array.isArray(pr))return false; const k=pr[0]|0, o=X.base[k], q=G.players[pr[1]]; if(k<0||k>2||!o||!bs.order.includes(o)||!mgBenchOk(bs,q))return false;
-  mgSwap(bs,o,q,bs.posOf[o.id]); bs.prN=(bs.prN||0)+1; X.base[k]=q; const {runnerRefs,resp,ueR}=X; const ref=runnerRefs.get(o.id); if(ref){ ref.id=q.id; runnerRefs.set(q.id,ref); runnerRefs.delete(o.id); } if(resp.has(o.id)){ resp.set(q.id,resp.get(o.id)); resp.delete(o.id); } if(ueR.delete(o.id))ueR.add(q.id); /* the runner's scoring responsibility moves with the base (as prSub) */
+  const pos=bs.posOf[o.id]; mgSwap(bs,o,q,pos); bs.prN=(bs.prN||0)+1; if(DFX_GRP[pos]&&dfxOn())(bs.pinch=bs.pinch||{})[q.id]=1; X.base[k]=q; const {runnerRefs,resp,ueR}=X; const ref=runnerRefs.get(o.id); if(ref){ ref.id=q.id; runnerRefs.set(q.id,ref); runnerRefs.delete(o.id); } if(resp.has(o.id)){ resp.set(q.id,resp.get(o.id)); resp.delete(o.id); } if(ueR.delete(o.id))ueR.add(q.id); /* the runner's scoring responsibility moves with the base (as prSub) */
   mgLineupMark(bs,X,[k,o.id,q.id]); if(X.ev.length<400)X.ev.push({h:X.half,t:`대주자: ${o.name} → ${q.name}`}); return true; }
 /* pickoff throw ordered by the manager: separate stream; a good move (hold) and a slow runner make outs more likely, a bad throw moves him up */
 function mgPickoff(MG,X){ const fs=X.fs, k=X.base[0]&&!X.base[1]?0:X.base[1]&&!X.base[2]?1:-1; if(k<0)return null; const r=X.base[k], u=MG.R('pko');
@@ -89,13 +90,14 @@ function mgPlay(MG,X,b){ const off=MG.sd===X.bs, def=MG.sd===X.fs; if(!off&&!def
       if(u<pd)S.sq={pl,down:1,hit:MG.R('sqh')<clamp(.08+((b.r.spd||50)-50)*.004,.02,.2),safe:pl==='sq'?1:MG.R('sss')<clamp(.5+((r.r.spd||50)-50)*.012,.15,.9)?1:0};
       else if(pl==='sq'){ const pop=MG.R('sqp')<.35; S.sq=pop?{pl,pop:1,dbl:MG.R('sqx')<.5?1:0}:{pl,again:1,cs:1}; }
       else S.sq={pl,again:1}; }
-    else if((pl==='hr'||pl==='rh')&&base[0]&&!base[1]&&outs<3){ const r=base[0]; S.go=r.id; S.pl=pl; mul(MG_PLAY[pl]); S.alT={hrun:1};
+    else if((pl==='hr'||pl==='rh')&&base[0]&&!base[1]&&outs<3){ const r=base[0]; S.go=r.id; S.pl=pl; S.ord=1; mul(MG_PLAY[pl]); S.alT={hrun:1};
       S.dbl=MG.R('dbl')<.45; S.ksb=MG.R('ksb')<clamp(.65+((r.r.spd||50)-50)*.007+coachRunAdj(X.bs.tid)+stealAdj(r,X.fs)-(pl==='hr'?.12:0),.3,.9); }
-    else if(pl==='tk'||pl==='sw')mul(MG_PLAY[pl]);
+    else if(pl==='tk'||pl==='sw'){ mul(MG_PLAY[pl]); S.ord=1; }
     else if(MG.so.run==='m')S.bu=0; }
   S.q=q; return S.q||S.ibb||S.bu!==undefined||S.sq||S.go||S.fp||S.pcd?S:null; }
 /* bunt decision: aiTry is the AI's existing attempt (its R() draw already made); returns null | 'sac' | 'bh' */
-function mgBunt(S,aiTry){ if(!S||S.bu===undefined)return aiTry?'sac':null; return S.bu||null; }
+/* 12-18 QC: an applied swing order of the user (hit-and-run, run-and-hit, take, swing away) beats the AI's bunt on the same PA; the AI's draw was already made, so main R() is unchanged */
+function mgBunt(S,aiTry){ if(!S||S.bu===undefined)return aiTry&&!(S&&S.ord)?'sac':null; return S.bu||null; }
 /* ---- snapshots for the manager screen (plain data: the game world is gone after the pause) ---- */
 function mgPl(p){ if(!p)return null; const r=p.r||{}, o={id:p.id,n:p.name,pos:p.pos,isP:p.isP?1:0,bt:p.bt||'',th:p.th||'',ovr:Math.round(ovr(p)),fat:Math.round(p.fat||0),inj:p.injOut>0?1:0};
   o.r=p.isP?{stf:Math.round(r.stf||0),ctl:Math.round(r.ctl||0),sta:Math.round(r.sta||0)}:{con:Math.round(r.con||0),pow:Math.round(r.pow||0),eye:Math.round(r.eye||0),spd:Math.round(r.spd||0),def:Math.round(r.def||0)}; return o; }
