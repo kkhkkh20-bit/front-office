@@ -29,15 +29,16 @@ function proPre(p,y,rows){
   return {S,svc,pa,outs,data,cov:impCover(H)};
 }
 /* entry year (the season after the draft). Draft year first (game draft, then the file's 지명 연도); else the earliest of his rows,
-   p.joinY, the file's 현 구단 입단 연도 (p.rsJoin: pro entry is no later) and y-(svc-1). HB = native rows */
-function proJoinY(p,y,HB){ const D=proDraftY(p); if(D!=null)return D+1; const J=+(p.rsJoin&&p.rsJoin.y);
-  return Math.min(...HB.map(h=>h.y).concat([p.joinY??y,y,y-Math.max(0,(p.svc||0)-1)],J>0?[J]:[])); }
+   p.joinY, the file's 현 구단 입단 연도 (p.rsJoin: pro entry is no later) and y-(svc-1). Played imported domestic pro rows are also evidence; a range gives only an upper bound. */
+function proJoinY(p,y,rows){ const D=proDraftY(p); if(D!=null)return D+1; const J=+(p.rsJoin&&p.rsJoin.y);
+  const Y=rows.filter(h=>h&&(h.src!=='import'||((!h.lvl||h.lvl==='1군'||h.lvl==='2군')&&((h.g||0)+(h.pa||0)+(h.outs||0)>0)))).map(h=>Number(h.src==='import'?(h.y2??h.y):h.y)).filter(n=>Number.isInteger(n)&&n>0);
+  return Math.min(...Y.concat([p.joinY??y,y,y-Math.max(0,(p.svc||0)-1)],J>0?[J]:[])); }
 /* still new by playing time before season y: at most 60 PA and 90 outs in earlier 1군 seasons (native + imported), and fewer than PRO_PRE_ROOKIE pre-record seasons */
 function proNew(p,y,rows){ const B=rows||p.hist||[], pre=proPre(p,y,B); if(pre&&pre.svc>=PRO_PRE_ROOKIE)return false;
   const H=B.filter(h=>h&&h.src!=='import'&&h.lvl==='1군'&&h.y<y&&!h.y2&&!(pre&&pre.cov(h)));
   return sum(H.map(h=>h.pa||0))+(pre?pre.pa:0)<=60&&sum(H.map(h=>h.outs||0))+(pre?pre.outs:0)<=90; }
 /* rookie award rule (표창규정 제7조) for season y (awards, award race): domestic, never with a pro club abroad, entry within five years, new by playing time */
-function proRookie(p,y,rows){ const B=rows||p.hist||[]; return !p.foreign&&!p.ovsExp&&!(G.abroad||[]).some(a=>a.id===p.id)&&proJoinY(p,y,B.filter(h=>h.src!=='import'))>=y-4&&proNew(p,y,B); }
+function proRookie(p,y,rows){ const B=rows||p.hist||[]; return !p.foreign&&!p.ovsExp&&!(G.abroad||[]).some(a=>a.id===p.id)&&proJoinY(p,y,B)>=y-4&&proNew(p,y,B); }
 /* already played in the 1군 before the league's records: an imported 1군 line with play, or a credited pre-record season */
 function proDebuted(p,y){ const pre=proPre(p,y); return !!pre&&(pre.data||pre.svc>=1); }
 
