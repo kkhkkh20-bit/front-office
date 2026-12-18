@@ -47321,6 +47321,37 @@ T('[12-18 이적 감독실] 타 구단 소속 기간을 감독 관찰 일수로 
   ok(!D.watch(t,m.id,p.id,'finish')&&!D.progress(t).n,'타 구단 기간으로 보고 완료');
   ok(D.watch(t,m.id,p.id,'start')?.due>G.day,'새 관찰 불가');
 });
+function showcaseMove1218(){
+  __seed(1218);fresh();G.day=KD(7,25);dmDaily(G.day);
+  const S=scwOf();ok(S&&scwAttend('gm')==='','초청 준비');return S;
+}
+T('[12-18 드래프트 이동] 부임한 구단에 이전 쇼케이스 참가비가 청구되지 않는다',()=>{
+  const S=showcaseMove1218();switchTeam(otherT());const before=G.spend?.etc||0,who=scwWho(S);
+  G.day=S.d;dmDaily(G.day);
+  ok(!who&&!S.A[G.user]&&(G.spend?.etc||0)===before,'이전 신청 승계');
+});
+T('[12-18 드래프트 이동] 초청 뒤 계약한 선수만 남으면 측정·비용 취소',()=>{
+  const S=showcaseMove1218(),before=G.spend?.etc||0;
+  for(const id of S.ids)G.players[id].team=G.user;
+  G.day=S.d;dmDaily(G.day);
+  ok(S.cx&&!Object.keys(S.m).length&&(G.spend?.etc||0)===before,'계약 선수 측정');
+});
+T('[12-18 드래프트 이동] 후보 명단에서 빠진 초청 선수만 측정 제외',()=>{
+  const S=showcaseMove1218(),[a,b]=S.ids;G.draftClass=G.draftClass.filter(id=>id!==a);
+  G.day=S.d;dmDaily(G.day);ok(!S.m[a]&&S.m[b]&&S.A[G.user],'명단 밖 측정');
+});
+T('[12-18 드래프트 이동] 조건부 자동 지명 인원은 계약 선수 제외',()=>{
+  const S=showcaseMove1218();G.players[S.ids[0]].team=otherT();
+  ok(draftCondSummary(3).total===draftBoardPool().length,'자동 지명 인원 과다');
+});
+T('[12-18 드래프트 이동] 제3 구단 소유로 바뀐 지명권은 맞교환 불가',()=>{
+  __seed(1218);fresh();G.day=G.cal.draft;startDraft();const d=G.draft,t=otherT(),u=G.teams.find(x=>x.id!==t&&x.id!==G.user).id;
+  const slot=(team,rd)=>d.picks.findIndex(k=>k.tid===team&&k.rd===rd&&ddtOk(k));
+  const i=slot(G.user,1),j=slot(t,1),s=slot(t,2);ok(Math.min(i,j,s)>=0,'순번 준비');
+  d.offer={k:'down',tid:t,get:[j,s],give:[i]};ddtSwap(s,u);
+  const before=JSON.stringify([d.picks,G.pkOwn]);
+  ok(ddtAnswer(true)&&!d.offer&&JSON.stringify([d.picks,G.pkOwn])===before,'제3자 지명권 이전');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
