@@ -142,7 +142,9 @@ function sqGradeS(p){ const h=p&&p.grv?grvHeat(p):0, m=p.mor??60; return Math.ro
 function sqPubOn(p){ const P=p&&p.sqPub; return !!P&&P.tid===p.team&&P.until>=G.day; }
 function sqDemand(p){ return !!((p.pd&&p.pd.st>=2&&G.day-p.pd.d<60)||(p.treq&&!p.treq.done&&G.day-(p.treq.day??-999)<60)||p.boy>G.day); }
 function sqGrade(p){ if(!p||p.team==null)return 0; if(sqDemand(p)||sqPubOn(p)||(p.pd&&p.pd.st===1&&G.day-p.pd.d<42))return 4; const s=sqGradeS(p); return s>=SQ_TH[2]?3:s>=SQ_TH[1]?2:s>=SQ_TH[0]?1:0; }
-function sqGradeL(p){ const g=sqGrade(p); return g<4?SQ_GL[g]:sqDemand(p)?'이적 요구':'공개 불만'; }
+function sqGradeL(p){ const g=sqGrade(p); return g<4?SQ_GL[g]:sqDemand(p)?(sqDemandTrade(p)?'이적 요구':'거취 설명 요구'):'공개 불만'; }
+/* 12-18 QC: a foreign player's formal demand (pdDemand) and his boycott ask for a playing plan and his future, not a trade; a real trade request (treq) still reads as one */
+function sqDemandTrade(p){ if(p.treq&&!p.treq.done&&G.day-(p.treq.day??-999)<60)return true; return !p.foreign; }
 function sqInfo(p){ if(!p||p.team==null||p.prospect)return null; const k=sqOf(p); if(!k)return null; const g=sqGrade(p), s=sqShare(p);
   const a=sqActK(p), t=sqTgt(p), f=sqFutK(p), w=sqWantK(p), S=sqSat(p);
   return {k,l:SQ_L[k],fix:sqFixOk(p),hoard:sqHoard(p),exp:Math.round(sqExp(p,k)*100),share:s==null?null:Math.round(Math.min(1,s)*100),g,gl:sqGradeL(p),gc:SQ_GC[g],src:sqAgOk(p)?p.sqA.src:'auto',act:a,al:a?SQ_AL[a]:null,tgt:t,fut:f,fl:f?SQ_L[f]:null,want:w,sat:S,d:Math.round((p.sqD||0)*10)/10,why:sqWhy(p),dev:sqDevExp(p)&&sqDevShare(p)!=null?Math.round(Math.min(1,sqDevShare(p))*100):null}; }
