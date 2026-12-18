@@ -16,7 +16,7 @@ function rslView(S){
   const s=rslState(S), p=s.preview, report=p?.report;
   if(!s.files&&!s.loading)rslList(S);
   const fields=[['players','선수 사진'],['staff','스태프·구단주 사진'],['logos','구단·리그 로고'],['clubs','리그·구단명, 구장, 색상'],['replace','기존 그림도 교체']];
-  if(edrAllowed())fields.push(['world','해외 구단명·선수·경력'],['two','이도류·겸업'],['career','지명·수상·메이저 선호도'],['field','수비 기록·보조 포지션 숙련'],['mind','이전 로스터의 빈 성격 복구'],['heritage','구단 연혁·레전드·영구결번']);
+  if(edrAllowed())fields.push(['world','해외 구단명·선수·경력'],['two','이도류·겸업'],['career','지명·수상·메이저 선호도·구단 상징'],['field','수비 기록·보조 포지션 숙련'],['mind','이전 로스터의 빈 성격 복구'],['heritage','구단 연혁·레전드·영구결번']);
   return `<div class="rsl">
     <h3 class="edr-h">내 로스터에서 가져오기</h3>
     <p>기본 선택은 사진과 로고입니다. 국내 선수단을 통째로 바꾸려면 새 게임에서 로스터 모드를 선택하세요.</p>

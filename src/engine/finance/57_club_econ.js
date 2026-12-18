@@ -126,19 +126,34 @@ function facDealsMigrate(){ const y=G.ceco&&G.ceco.yr; if(!Number.isFinite(y))re
   for(const t of G.teams||[]){ const D=t.facSpon; if(D&&D.lastY==null&&y>=D.y0&&y<=D.y1){ D.lastY=y; n++; }
     for(const o of [...(t.cityOb||[])]){ if(y>=o.y1&&fyNow()>o.y1){ facCityEnd(t,o); n++; } else if(o.lastY==null&&facCityActive(o,y)){ o.lastY=y; n++; } } } return n; }
 /* --- 해마다(결산 직후) 조건 점검: 명명권 성적·관중, 지자체 지역 교실 --- */
-function facDealsYear(t){ const me=t.id===G.user&&!G.unemp, y=G.last&&G.last.y; if(y==null)return;
-  const D=t.facSpon; if(D&&y>=D.y0&&!(D.lastY>=y)){ D.lastY=y; const A=G.sea&&G.sea.att&&G.sea.att[t.id], occ=A&&A.cap?A.sum/A.cap:.8, rk=facLastRank(t.id), ok=rk<=FAC_SPON.rk&&occ>=FAC_SPON.occ;
-    if(!ok)D.miss++; if(D.miss>=2){ const back=Math.round((D.paid??D.help)*FAC_SPON.back); if(me&&t.indie)ledgerPay(t.id,'opsP',back,{me:true}); else ledger(t.id,'etc',back,{me}); /* 우리 구단은 결산 장부로(검수 11-14). 독립구단은 현금에서 바로 내고 이미 낸 지출로 남긴다(원장 검수 11-19 #3) */ t.facSpon=null; if(me){ prInit(); G.pr.fan=clamp(G.pr.fan-1,0,100); news('구단',`${D.n}, ${FACI[D.k].l} 명명권 조기 해지`,`성적과 관중이 약속에 못 미쳤다며 ${D.n}이(가) 후원을 거뒀습니다. 구단은 후원금 일부(${money(back)})를 돌려줍니다.`,-1); } else wire('구단',`${tfull(t)}, ${D.n} 명명권 해지`,{tid:t.id}); }
-    else { if(ok&&y>D.y0&&D.paid!=null&&D.paid<D.help){ const a=Math.min(D.help-D.paid,y>=D.y1&&!D.miss?D.help-D.paid:Math.round(D.help/FAC_SPON.yrs)); D.paid+=a; t.cash=(t.cash||0)+a; if(me)note('시설',`${D.n} 명명권 후원금 ${money(a)}이 들어왔습니다.`); } } /* 해마다 조건을 지켰을 때만 다음 몫 */
-    if(!t.facSpon){}
+/* 12-18 QC #1: one decision path for the yearly check (order, conditions, amounts). Settlement calls facDealsYear(t). The finance outlook
+   (19e finOutEvents) calls it in calc mode, sim={y,ok,cash}: it runs on copies of the sponsor deal and the city programmes and on the projected
+   cash after the settlement, takes the sponsor condition as given (ok), changes nothing and returns the steps:
+   {k:'spon',v} instalment received, {k:'sponBack',v,now} termination refund, {k:'hold',o,v} class held, {k:'miss',o,back} class not held,
+   {k:'back',o,v,now} grant refund. now: leaves cash on the spot (independent club, AI); otherwise booked to the next settlement. */
+function facDealsYear(t,sim){ const me=t.id===G.user&&!G.unemp, y=sim?sim.y:G.last&&G.last.y; if(y==null)return;
+  const steps=[], T=sim?{id:t.id,indie:t.indie,city:t.city,cash:sim.cash,facSpon:t.facSpon?{...t.facSpon}:null,cityOb:(t.cityOb||[]).map(o=>({...o,_src:o}))}:t;
+  const D=T.facSpon; if(D&&y>=D.y0&&!(D.lastY>=y)){ D.lastY=y; let ok;
+    if(sim)ok=!!sim.ok; else { const A=G.sea&&G.sea.att&&G.sea.att[t.id], occ=A&&A.cap?A.sum/A.cap:.8, rk=facLastRank(t.id); ok=rk<=FAC_SPON.rk&&occ>=FAC_SPON.occ; }
+    if(!ok)D.miss++; if(D.miss>=2){ const back=Math.round((D.paid??D.help)*FAC_SPON.back);
+      if(sim){ const now=!me||!!t.indie; if(now)T.cash-=back; steps.push({k:'sponBack',v:back,now}); T.facSpon=null; }
+      else { if(me&&t.indie)ledgerPay(t.id,'opsP',back,{me:true}); else ledger(t.id,'etc',back,{me}); /* 우리 구단은 결산 장부로(검수 11-14). 독립구단은 현금에서 바로 내고 이미 낸 지출로 남긴다(원장 검수 11-19 #3) */ t.facSpon=null; if(me){ prInit(); G.pr.fan=clamp(G.pr.fan-1,0,100); news('구단',`${D.n}, ${FACI[D.k].l} 명명권 조기 해지`,`성적과 관중이 약속에 못 미쳤다며 ${D.n}이(가) 후원을 거뒀습니다. 구단은 후원금 일부(${money(back)})를 돌려줍니다.`,-1); } else wire('구단',`${tfull(t)}, ${D.n} 명명권 해지`,{tid:t.id}); } }
+    else { if(ok&&y>D.y0&&D.paid!=null&&D.paid<D.help){ const a=Math.min(D.help-D.paid,y>=D.y1&&!D.miss?D.help-D.paid:Math.round(D.help/FAC_SPON.yrs)); D.paid+=a; T.cash=(T.cash||0)+a; if(sim)steps.push({k:'spon',v:a}); else if(me)note('시설',`${D.n} 명명권 후원금 ${money(a)}이 들어왔습니다.`); } } /* 해마다 조건을 지켰을 때만 다음 몫 */
+    if(!T.facSpon||sim){}
     else if(y>=D.y1){ t.facSpon=null; const lost=Math.max(0,D.help-(D.paid??D.help)), full=ok&&!D.miss&&!lost; /* 조건을 모두 지켜 후원금을 다 받았을 때만 '약속대로'·인기 상승. 못 지킨 해가 있으면 그해 몫은 못 받은 채 끝난다(검수 11-17 #175) */
       if(full)t.pop=clamp((t.pop||1)+.01,.7,1.45);
       if(me){ if(full)news('구단',`${D.n} 명명권 계약 만료`,`${D.n}과 함께한 ${FACI[D.k].l} 후원이 약속대로 끝났습니다. 다른 기업들도 구단을 다시 보고 있습니다.`,1);
         else news('구단',`${D.n} 명명권 계약 종료`,`${D.n}과의 ${FACI[D.k].l} 명명권 계약이 기간을 채우고 끝났습니다. ${ok?'마지막 해에는 조건을 지켰지만, ':'마지막 해에도 성적·관중 조건(${FAC_SPON.rk}위 안, 관중 ${Math.round(FAC_SPON.occ*100)}%)을 지키지 못해 '}조건을 못 지킨 해의 후원금${lost?` ${money(lost)}`:''}은 받지 못했습니다. 후원사와는 아쉽게 헤어졌습니다.`,0); } }
     else if(me&&!ok)mail('마케팅팀',`${D.n}: "이대로면 곤란합니다"`,`명명권 후원사가 올해 성적과 관중에 실망했습니다. 한 번 더 기대에 못 미치면 후원을 거두고 일부를 돌려받으려 합니다.`,{kind:'시설'}); }
-  const L=t.cityOb||[]; for(const o of [...L]){ const city=c476GrantCity(t,o), here=city===t.city; if(y>o.y1){ facCityEnd(t,o,city); continue; } if(!facCityActive(o,y)||o.lastY>=y)continue; o.lastY=y; try{
-    if((t.cash||0)-o.prog<-2000){ o.miss++; if(here)cityRelAdd(t.id,-8); if(o.miss>=2&&o.help){ const back=Math.round(o.help*FAC_SPON.back); if(me&&t.indie)ledgerPay(t.id,'opsP',back,{me:true}); else ledger(t.id,'etc',back,{me}); /* 명명권 회수와 같은 결산 장부로(예전엔 우리 구단도 현금에서 바로 빠져 결산·예산에 안 보였다, AI 규칙 동등 11-19) */ t.cityOb=(t.cityOb||[]).filter(x=>x!==o); if(me)mail('운영팀',`${city}시, 시설 보조금 회수`,`약속한 지역 야구 교실을 두 해 열지 못해 ${city}시가 보조금 대부분(${money(back)})을 돌려받았습니다.`,{kind:'시설',imp:true}); continue; } /* 약속을 두 번 어기면 지급 지자체가 돌려받는다 */ if(me)mail('운영팀','지역 야구 교실을 열지 못했습니다',`돈이 모자라 ${city}시와 약속한 지역 야구 교실을 올해 열지 못했습니다. 시와의 관계가 나빠졌습니다. 교실은 결산 때 보유 현금으로 자동으로 열립니다(비용 ${money(o.prog)}). 비용을 내고도 보유 현금이 -20억 이상 남아야 열 수 있습니다. 한 번 더 못 열면 시가 보조금 대부분(${money(Math.round(o.help*FAC_SPON.back))})을 돌려받습니다. 약속 기간: ${o.y1}시즌까지.`,{kind:'시설'}); continue; }
-    ledgerPay(t.id,'opsP',o.prog,{me}); /* 현금에서 낸 몫은 이미 낸 지출: 결산 때 낼 시설 유지비(fac)에 적으면 결산·이직 정산이 또 뺐다(원장 검수 11-19 #4) */ if(here)cityRelAdd(t.id,2); } finally{ if(y>=o.y1)facCityEnd(t,o,city); } } }
+  const L=T.cityOb||[]; for(const o of [...L]){ const city=c476GrantCity(t,sim?o._src:o), here=city===t.city; if(y>o.y1){ if(!sim)facCityEnd(t,o,city); continue; } if(!facCityActive(o,y)||o.lastY>=y)continue; o.lastY=y; try{
+    if((T.cash||0)-o.prog<-2000){ o.miss++; if(here&&!sim)cityRelAdd(t.id,-8); if(o.miss>=2&&o.help){ const back=Math.round(o.help*FAC_SPON.back);
+        if(sim){ const now=!me||!!t.indie; if(now)T.cash-=back; steps.push({k:'back',o:o._src,v:back,now}); continue; }
+        if(me&&t.indie)ledgerPay(t.id,'opsP',back,{me:true}); else ledger(t.id,'etc',back,{me}); /* 명명권 회수와 같은 결산 장부로(예전엔 우리 구단도 현금에서 바로 빠져 결산·예산에 안 보였다, AI 규칙 동등 11-19) */ t.cityOb=(t.cityOb||[]).filter(x=>x!==o); if(me)mail('운영팀',`${city}시, 시설 보조금 회수`,`약속한 지역 야구 교실을 두 해 열지 못해 ${city}시가 보조금 대부분(${money(back)})을 돌려받았습니다.`,{kind:'시설',imp:true}); continue; } /* 약속을 두 번 어기면 지급 지자체가 돌려받는다 */
+      if(sim){ steps.push({k:'miss',o:o._src,back:o.help?Math.round(o.help*FAC_SPON.back):0}); continue; }
+      if(me)mail('운영팀','지역 야구 교실을 열지 못했습니다',`돈이 모자라 ${city}시와 약속한 지역 야구 교실을 올해 열지 못했습니다. 시와의 관계가 나빠졌습니다. 교실은 결산 때 보유 현금으로 자동으로 열립니다(비용 ${money(o.prog)}). 비용을 내고도 보유 현금이 -20억 이상 남아야 열 수 있습니다. 한 번 더 못 열면 시가 보조금 대부분(${money(Math.round(o.help*FAC_SPON.back))})을 돌려받습니다. 약속 기간: ${o.y1}시즌까지.`,{kind:'시설'}); continue; }
+    if(sim){ T.cash-=o.prog; steps.push({k:'hold',o:o._src,v:o.prog}); continue; } /* the outlook keeps the old full-fee estimate; a parent club short of cash books the unpaid part to the next settlement (spendPay) */
+    ledgerPay(t.id,'opsP',o.prog,{me}); /* 현금에서 낸 몫은 이미 낸 지출: 결산 때 낼 시설 유지비(fac)에 적으면 결산·이직 정산이 또 뺐다(원장 검수 11-19 #4) */ if(here)cityRelAdd(t.id,2); } finally{ if(y>=o.y1&&!sim)facCityEnd(t,o,city); } }
+  if(sim)return steps; }
 
 /* ===== AI 구단 구단주(모기업): 신뢰·우승 포상·운영비 절감·단장 경질 압박 =====
    우리 구단의 결산 평가를 줄인 식: 계획에 맞는 기대 순위 대비 성적, 수지, 모기업 지원을 얼마나 썼는지. 신뢰는 지원 한도(supportCap)·모기업 투자 승인에 그대로 쓰인다 */
@@ -208,6 +223,39 @@ function aiSpend(t,winter){ if(t.id===ME())return null; const pl=planOf(t)||'nex
   /* 팬 행사·지역 공헌: 인기 조금, 지역 관계 조금 */ const fb2=Math.round(Math.min(ex*W.fan-(ops?ops.fanY:0),1500)); /* 응원단 운영비로 쓴 만큼 뺀다 */ if(fb2>=200){ t.cash-=fb2; t.pop=clamp((t.pop||1)+fb2/60000,.7,1.45); cityRelAdd(t.id,fb2/500); L.fan=fb2; }
   (t.spendLog=t.spendLog||[]).push(L); if(t.spendLog.length>12)t.spendLog.shift(); return L; }
 
+/* ===== 12-18 AI cash use before the settlement sweep (owner 12-18) =====
+   The reserve sweep rule stays. A user learns from the finance mail to spend cash above the reserve cap before the settlement;
+   AI clubs use the same options about 60 and 30 days before it, through the same paths: facility builds (aiFacPlan: same cost table,
+   facCanStart conditions, two sites / one big site), next season's marketing in the pre-season (same 500~6000 range in 100 steps)
+   and a lighter cash weight in trades while under the cap (teamCtx). Priorities follow the club plan; low-spending clubs let part be swept.
+   Off while the world is built; no main R(): facility picks use facU hashes, the rest is deterministic */
+const AI_CU={days:[60,30],min:300,refAge:6,share:{win:.75,next:.6,build:.8,star:.6,tight:.25},mkt:{min:500,max:6000,step:100,base:2000}};
+/* Projected sweep at the coming settlement from current cash and last season's operating result (same financeCashReturns formula) */
+function aiCashOutlook(t){ const z={sweep:0,ex:0,lim:0,net:0}; if(!t||t.indie||aiWB()||t.id===ME())return z;
+  const y=G.last&&G.last.y>=G.year?G.year+1:G.year, f=capexLastFin(t.id), ear=champFundEarmark(t.id), cash=(t.cash||0)-loanHold(t.id)-stadXpHold(t.id)-(typeof faCompReserve==='function'?faCompReserve(t.id):0); /* loan principal leaves cash before the sweep; a promised stadium share and FA compensation are spent */
+  let net=0; const rec=finRecurringIncome(f); if(rec!=null){ const lp=(f.exp||[]).find(x=>x[0]==='국내 선수 연봉'), once=x=>/^(FA·다년 계약금|계약 옵션 지급)/.test(x[0]), gap=sum((f.exp||[]).filter(x=>!once(x)).map(x=>x[1]))-(f.back||0)-rec+(lp?payYear(t.id,y)-lp[1]:0)+(t.faBDue||0)+(t.optDue||0); /* last season's recurring receipts against its running costs (no postseason, bonus or posting money; last year's FA bonuses and options out), with this season's domestic payroll (as aiTradeParts) and the FA bonuses and options this settlement pays */ if(gap>0){ const self=finSelfCover(gap,cash,ear); net=Math.min(gap-self,supportCap(t))-gap; } else net=Math.round(-gap*.5); } /* a surplus is counted at half: attendance, sales and payroll move during the season */
+  const R0=financeCashReturns(t.id,y,cash,net,{ear,owner:financeSeasonOwner(t.id,y).owner}), lim=financeReserveLimit(t.id,y,ear+(R0.postEar||0)).total;
+  const after=cash+net-R0.back; return {sweep:R0.sweep,ex:Math.max(0,Math.round(after-lim)),lim,net:Math.round(net)}; }
+function aiCashShare(t){ const pl=planOf(t)||'next', tr=gmTrait(t.id); let s=AI_CU.share[pl]??.6; if(tr==='miser')s*=.6; if(t.owner==='profit')s*=.8; else if(t.owner==='win')s*=1.1; if(pl!=='tight'&&typeof aiWinLv==='function'&&aiWinLv(t))s+=.05; return clamp(s,.1,.9); }
+function aiCashUse(t,stage){ if(!t||aiWB()||t.id===ME()||t.indie)return null; return withRng(rngHash('aiCashUse',t.id,G.day,stage),()=>aiCashUse0(t,stage)); }
+function aiCashUse0(t,stage){ const O=aiCashOutlook(t); if(O.sweep<AI_CU.min||O.ex<=0)return null;
+  const share=aiCashShare(t), goal=Math.round(O.ex*Math.min(1,share*1.5)*(stage>=2?1:.6)); if(goal<AI_CU.min)return null; /* a build the club would make anyway is brought forward: up to the whole projected excess for a club that spends, about a third for a tight one */
+  const S=facSt(t.id); if(!S||!S.it)return null; const res=aiBuffer(t)+stadXpHold(t.id); /* floor on spendable cash (aiFacPlan's measure: loan principal, FA bonuses and compensation already out); spending stays inside the projected excess, which counts the year's costs */ const L={y:G.year,d:G.day,stage,est:O.sweep,ex:O.ex,goal,share:Math.round(share*100)/100,fac:[],amt:0};
+  let fb=goal; for(let i=0;i<2&&fb>=AI_CU.min;i++){ const c0=t.cash; const k=aiFacPlan(t,S,false,{force:true,cashOnly:true,strict:true,resFix:res,budget:fb,tag:'cu'+stage+'_'+i}); if(!k)break;
+    const used=Math.max(0,Math.round(c0-t.cash)); if(!used)break; L.fac.push({k,lv:(S.it[k]||0)+1,c:used}); L.amt+=used; fb-=used; }
+  /* then the user's refurbishment path for ageing facilities (facRefurbCost/facRefurbCommit: 25% of the level's cost, the age count restarts). Only age records that already exist: creating one here would move the main R() of facAgeYear */
+  const box=t.fi, A=box&&box.age; if(fb>=AI_CU.min&&A&&box.it){ const ks=FACK.filter(k=>(box.it[k]||0)>=2&&!(box.bld||{})[k]&&A[k]&&A[k].lv===box.it[k]&&G.year-A[k].y>=AI_CU.refAge).sort((a,b)=>A[a].y-A[b].y||FACK.indexOf(a)-FACK.indexOf(b));
+    for(const k of ks.slice(0,2)){ const c=facRefurbCost(k,t.id); if(c>fb||spendable(t.id)-c<res)continue; if(facRefurbCommit(t,{it:box.it,A,bld:box.bld||{}},k,c)){ L.fac.push({k,ref:1,lv:box.it[k],c}); L.amt+=c; fb-=c; } } }
+  t.mktW={y:sponSeason(),ex:O.ex,share}; /* next pre-season's marketing plan reads it (aiMktPlan) */
+  (t.aiCashUse=t.aiCashUse||[]).push(L); if(t.aiCashUse.length>8)t.aiCashUse.shift(); return L; }
+/* Pre-season marketing (the user's window: period 'pre', 500~6000 in 100 steps). A club that faced a sweep spends part of that cash on next season's marketing; others go back toward the league default */
+function aiMktPlan(t){ if(!t||aiWB()||t.id===ME()||t.indie||period()!=='pre')return null; const fy=sponSeason(), M=G.mktT||{}, cur=M[t.id]&&M[t.id].fy===fy?M[t.id]:null; if(cur)return cur.v; /* a setting already made for this season stays (an AI plan, or the one a departing GM left) */
+  const W=t.mktW&&t.mktW.y>=fy-1?t.mktW:null, pl=planOf(t)||'next', O=aiCashOutlook(t), ex=Math.max(W?W.ex:0,O.ex);
+  const k={star:.5,next:.35,win:.3,build:.2,tight:0}[pl]??.3, w=(t.owner==='pr'?1.2:t.owner==='profit'?.7:1)*(gmTrait(t.id)==='miser'?.5:1);
+  const C=AI_CU.mkt, v=clamp(Math.round((C.base+Math.min(ex*k*w,C.max-C.base))/C.step)*C.step,C.min,C.max);
+  if(v!==C.base)(G.mktT=M)[t.id]={fy,v,ai:1}; return v; } /* the league default needs no entry: settlement reads 2000 without one */
+/* Trade cash weight: a club under the cap that faces a sweep values the cash that would be swept less (teamCtx.money) */
+function aiSweepPress(t){ if(!t||WORLD_BUILD||t.indie||t.id===ME())return 0; const O=aiCashOutlook(t); return O.sweep>=AI_CU.min?clamp(O.sweep/Math.round(RES_CAP*ecoIdx(sponSeason())),0,1):0; }
 /* ===== 매일(aiFacDaily 끝에서): 결산 직후 처리, 지출 시점 ===== */
 function clubEconDaily(){ if(!G||!G.teams)return; const E=G.ceco=G.ceco||{}; const H=G.history||[], h=H[H.length-1];
   if(h&&h.y!=null&&E.yr!==h.y&&G.last&&G.last.y===h.y){ E.yr=h.y; try{ aiOwnerYear(h); }catch(e){} for(const t of G.teams)try{ facDealsYear(t); }catch(e){} for(const t of G.teams){ if(t.id!==ME())try{ aiPriceYear(t); }catch(e){} } }
@@ -218,7 +266,11 @@ function clubEconDaily(){ if(!G||!G.teams)return; const E=G.ceco=G.ceco||{}; con
   if(G.fa&&G.fa.open&&!G.fa.closed&&G.day>=G.fa.openDay&&E.oa!==sponSeason()){ E.oa=sponSeason(); for(const t of G.teams){ if(t.id===ME())continue; try{ aiOwnerAsk(t,'fa'); }catch(e){} try{ aiOwnerAsk(t,'keep'); }catch(e){} } } /* 12-18 keep after fa: only when the FA request did not use the gate */
   /* 매달 1일: 우리처럼 언제든 찾아갈 수 있다(같은 달력이 횟수를 막는다). 목적 있는 지원금은 그때 판정 */
   if(o.d===1&&E.om!==G.day){ E.om=G.day; const faOn=G.fa&&G.fa.open&&!G.fa.closed; for(const t of G.teams){ if(t.id===ME())continue; try{ aiGrantCheck(t); }catch(e){} try{ aiOwnerAsk(t,faOn?'fa':'mid'); }catch(e){} if(faOn)try{ aiOwnerAsk(t,'keep'); }catch(e){} } }
-  if(!aiWB())for(const t of G.teams){ if(t.id===ME()&&!finDlg(t))continue; try{ aiOwnerBail(t,o.d===1); }catch(e){} } }
+  if(!aiWB())for(const t of G.teams){ if(t.id===ME()&&!finDlg(t))continue; try{ aiOwnerBail(t,o.d===1); }catch(e){} }
+  /* 12-18: cash use about 60 and 30 days before the settlement; marketing in the pre-season (AI_CU) */
+  if(!aiWB()&&!(G.last&&G.last.y>=G.year)){ const left=finYearEnd()-G.day, st=left>0&&left<=AI_CU.days[1]?2:left>0&&left<=AI_CU.days[0]?1:0;
+    if(st&&!(E.cuY===G.year&&E.cuS>=st)){ E.cuY=G.year; E.cuS=st; for(const t of G.teams){ if(t.id===ME())continue; try{ aiCashUse(t,st); }catch(e){} } } }
+  if(!aiWB()&&period()==='pre'&&(o.d===1||o.d===15))for(const t of G.teams){ if(t.id===ME())continue; try{ aiMktPlan(t); }catch(e){} } }
 /* Owner 11-24: parent companies back other clubs a little more generously than the rules a user must ask through ("slightly favourable" by request).
    Negative cash: the parent company clears it at once and adds 30% of the reserve. 1st of each month: tops up half of what is missing below half the reserve.
    In-season debt is cleared up to 6000 a year (bigger debts go to the settlement's debt relief); the cushion and monthly top-ups share a yearly cap of 4000 (economy index). Independent clubs have no parent company. Off during world building; no randomness */

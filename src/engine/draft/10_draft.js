@@ -362,6 +362,10 @@ function draftRefsPrune(){if(!G)return 0;let n=0;const live=id=>!!(G.players?.[i
 /* 옛 저장의 지정 순번에는 최초 취임 구단을 붙여 이직·사임 전에 고정한다. */
 function draftClubInit(){ if(G.dr1&&G.dr1.tid==null){ const first=(G.chron||[]).find(x=>x.k==='join'&&x.gm&&x.tid!=null); G.dr1.tid=first?first.tid:(G.unemp&&G.unemp.from)??G.user; } }
 function draftClubLeave(old,rehire){ draftClubInit();
+  // A pending invitation response and live trade offer belong to the departing GM.
+  const S=scwOf();
+  if(S&&!S.m){ S.att=null; delete S.attNm; }
+  if(G.draft?.offer)delete G.draft.offer;
   const T=G.dClub=G.dClub||{}; if(!rehire)T[old]={shortlist:G.shortlist||[],dmemo:G.dmemo||{},dplan:G.dplan||null,drestPre:G.drestPre||null,dbSort:draftBoardSortState(G.dbSort,old),rchkA:Object.fromEntries(Object.values(G.players).filter(p=>p.rchkA).map(p=>[p.id,p.rchkA]))};
   const n=!G.unemp&&(G.user!==old||rehire)?T[G.user]:null;
   G.shortlist=n?n.shortlist:[]; G.dmemo=n?n.dmemo:{}; G.dplan=n?n.dplan:null; G.drestPre=n?n.drestPre:null; G.dbSort=draftBoardSortState(n&&n.dbSort,G.user);

@@ -6,6 +6,7 @@ const RS_IN_ALIAS={
   '현 구단 1군 시즌':'현구단등록시즌|현구단1군등록시즌|프랜차이즈시즌|래리버드시즌|franchiseseasons|clubseasons',
   '상대 타자 수':'타자수|상대타자|타자상대수|tbf|bf|battersfaced', '투수 사구':'피사구|pitcherhbp', '시즌 구종':'구종별 구사율|구종표|pitchmix|arsenal',
   '전역 월':'전역예정월|소집해제월|dischargemonth',
+  '현 구단 입단 연도':'입단연도|현구단입단연도|현구단입단년도|입단년도|joinyear|clubjoinyear', '구단 상징':'상징|상징선수|구단상징선수|간판|간판선수|clubicon|faceoffranchise',
   '사진 파일명':'사진이름|사진번호|얼굴파일명|사진코드|선수사진코드|파일명|photoid|portraitfile|photofile|imagefile|filename|faceid',
   이름:'성명|선수|선수명|선수이름|name|player|playername|fullname',구단:'팀|구단명|팀명|소속|소속구단|소속팀|team|club|teamname|franchise',
   생년월일:'생일|생년일|출생일|birth|dob|birthdate|dateofbirth|birthday',포지션:'위치|주포지션|pos|position|primaryposition',
@@ -28,7 +29,7 @@ const RS_IN_NATIONS={
 };
 const rsInNorm=v=>exlText(v).normalize('NFKC').replace(/[\s._()/\-]/g,'').toLowerCase();
 const rsInColumns=()=>[...exlPlayerCols().filter(([k])=>!['id','del','photo','twpot'].includes(k)&&!k.startsWith('twr.')).map(c=>c[1]),
-  '투구손','타격손',RS_PICTURE_KEY,'등록',...RS_MIL_COLS.map(c=>c[1]),RS_MONTH_COL[1],RS_FRAN_COL[1],RS_LEG_COL[1],'특성',RS_STYLE_MODE[1],...rsStatCols().slice(3).map(c=>c[1]).filter(l=>l!=='역할')];
+  '투구손','타격손',RS_PICTURE_KEY,'등록',...RS_MIL_COLS.map(c=>c[1]),RS_MONTH_COL[1],RS_FRAN_COL[1],RS_LEG_COL[1],RS_JOIN_COL[1],RS_ICON_COL[1],'특성',RS_STYLE_MODE[1],...rsStatCols().slice(3).map(c=>c[1]).filter(l=>l!=='역할')];
 function rsInMap(header){
   const dict=new Map();
   for(const k of rsInColumns())for(const v of [k,...(RS_IN_ALIAS[k]||'').split('|')])if(v)dict.set(rsInNorm(v),k);
@@ -127,6 +128,7 @@ function rsInStatus(o){
   if(o['전역 월'])o['전역 월']=o['전역 월'].replace(/월$/,'');
   if(o['현 구단 1군 시즌'])o['현 구단 1군 시즌']=o['현 구단 1군 시즌'].replace(/(?:시즌|년)$/,'').trim();
   if(o['전역 연도'])o['전역 연도']=o['전역 연도'].replace(/년$/,'');
+  if(o['현 구단 입단 연도'])o['현 구단 입단 연도']=o['현 구단 입단 연도'].replace(/년$/,'').trim();
   return '';
 }
 /* Merge by club, name and full birthday, or replace exactly the listed clubs. Multiple
@@ -137,7 +139,7 @@ function rsInPlan(book,rows,opt={}){
   const P=book['선수'], H=P[0].map(exlText), S=book['기록'], SH=S[0].map(exlText), replace=!partial&&!!opt.replace;
   // Older drafts may lack optional roster columns. Extend the copy only
   // when the incoming table actually provides a value.
-  for(const k of [RS_MONTH_COL[1],RS_FRAN_COL[1],RS_LEG_COL[1]]){
+  for(const k of [RS_MONTH_COL[1],RS_FRAN_COL[1],RS_LEG_COL[1],RS_JOIN_COL[1],RS_ICON_COL[1]]){
     const at=map.indexOf(k);
     if(at>=0&&!H.includes(k)&&rows.some((r,i)=>i&&exlText(r[at])))H.push(k);
   }
@@ -448,15 +450,40 @@ function rsPictureTargets(book){
       const label=[name,kind==='c'?'구단 로고':club,kind==='f'?get('보직'):get('포지션'),birth,no?'#'+no:'',num?'번호 '+num:''].filter(Boolean).join(' · ');
       const file=exlText(row[c]), alias=kind==='p'?exlImageKey(get(RS_PICTURE_KEY)):'';
       targets.set(key,{key,kind,sheet,i,c,name,birth:rsInDate(birth),abbr:kind==='c'?get('약칭'):'',label,club,num,no,file,alias,has:!!file&&!EXL_IMAGE_OFF.includes(file)});
+      // Wordmark and symbol (owner QC 12-18): optional club targets. A missing
+      // column is added when a picture is applied (rsPictureColumn).
+      if(kind==='c')for(const [part,col] of LOGO_PARTS){
+        const pc=h.indexOf(col), pf=pc<0?'':exlText(row?.[pc]);
+        targets.set(key+part,{key:key+part,kind,part,col,sheet,i,c:pc,name,birth:'',abbr:get('약칭'),label:name+' · '+col,club,num:'',no:'',file:pf,alias:'',has:!!pf&&!EXL_IMAGE_OFF.includes(pf)});
+      }
+    }
+  }
+  // Overseas clubs (owner QC 12-18): emblem, wordmark and symbol of each 해외구단 row.
+  const O=book?.해외구단||[], oh=O[0]?.map(exlText)||[];
+  for(let i=1;i<O.length;i++){
+    const row=O[i], get=k=>exlText(row?.[oh.indexOf(k)]), name=get('구단명')||get('기본 이름');
+    if(!name)continue;
+    for(const [part,col] of [['','로고'],...LOGO_PARTS]){
+      const pc=oh.indexOf(col), pf=pc<0?'':exlText(row?.[pc]), key='o'+i+part;
+      targets.set(key,{key,kind:'c',ov:true,part,col,sheet:'해외구단',i,c:pc,name,base:get('기본 이름'),birth:'',abbr:get('약칭'),
+        label:name+' · '+(part?'해외 '+col:'해외 구단 로고'),club:name,num:'',no:'',file:pf,alias:'',has:!!pf&&!EXL_IMAGE_OFF.includes(pf)});
     }
   }
   return targets;
+}
+/* The sheet column a picture target writes to; a logo-part column is added on first use. */
+function rsPictureColumn(book,t){
+  if(t.c>=0)return t.c;
+  const H=book[t.sheet][0], at=H.map(exlText).indexOf(t.col);
+  if(at>=0)return at;
+  H.push(t.col);
+  return H.length-1;
 }
 function rsPicturePlan(book,paths,opt={}){
   const targets=rsPictureTargets(book), {byName}=rsInClubs(book), all=[...targets.values()];
   const aliases=new Set(all.map(x=>x.alias).filter(Boolean));
   const items=paths.map((path,index)=>{
-    const q=pbParse(path), {dirs,base}=exlFileParts(path), k=exlNameKey(base);
+    const q=pbParse(path), {dirs,base}=exlFileParts(path), k=exlNameKey(base), lf=exlLogoFile(base);
     const folder=dirs.slice().reverse().find(d=>byName.has(d));
     const hinted=folder!==undefined?byName.get(folder):'';
     // Flat file pickers lose folder names. Accept an exact, unique staff
@@ -467,7 +494,10 @@ function rsPicturePlan(book,paths,opt={}){
     const exact=list.filter(t=>t.has&&exlImageRef(t.file)===exlImageRef(path));
     const fileKey=exlImageKey(path), named=(!kind||kind==='p')&&aliases.has(fileKey);
     const cands=named?list.filter(t=>t.alias===fileKey):exact.length?exact:list.filter(t=>{
-      if(t.kind==='c')return t.club===byName.get(k);
+      if(t.kind==='c'){
+        const nk=lf.part?exlNameKey(lf.name):k;
+        return (t.part||'')===lf.part&&(t.ov?[t.name,t.base,t.abbr].some(v=>v&&exlNameKey(v)===nk):t.club===byName.get(nk));
+      }
       if(q.birth)return t.kind==='p'&&t.birth===q.birth&&exlNameKey(t.name)===exlNameKey(q.name);
       if(t.kind==='p'&&q.bare!=null)return /^\d+$/.test(t.num)&&+t.num===q.bare;
       if(t.kind==='p'&&q.no!=null)return t.no!==''&&+t.no===q.no&&exlNameKey(t.name)===exlNameKey(q.name);

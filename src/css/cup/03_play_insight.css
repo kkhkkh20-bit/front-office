@@ -1,0 +1,34 @@
+/* 관리자 › 플레이 분석(src/ui/cup/05_play_insight.js). 틀은 래더 현황(.ldax, 02_ladder_admin.css)을 그대로 쓴다: PC는 칸 안 스크롤, 390은 쌓기 */
+.pix .pix-card,.pix .pix-sum{margin:0 0 var(--space-2,8px)}
+.pix .ldx-top select{max-width:14em;min-width:0}
+.pix .pix-sum2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:var(--space-2,8px) var(--space-3,12px)}
+.pix .pix-top{margin:var(--space-1,4px) 0 0;padding-left:1.4em;display:grid;gap:var(--space-1,4px);font-size:var(--fs-body)}
+.pix .pix-top li{overflow-wrap:anywhere}.pix .pix-top .muted{font-size:var(--fs-ctl)}
+.pix .pix-kn{margin:var(--space-1,4px) 0 0;font-size:var(--fs-ctl);color:var(--muted);line-height:1.45;overflow-wrap:anywhere}
+.pix .pix-new{background:color-mix(in srgb,var(--bad,#ef6b5e) 22%,transparent);color:var(--ink);border-radius:var(--r-sm);padding:0 var(--space-1,4px);font-size:var(--fs-ctl)}
+.pix .pix-tw{overflow-x:auto;max-width:100%;scrollbar-width:thin}
+.pix .pix-t{min-width:560px}.pix .pix-t th,.pix .pix-t td{white-space:nowrap}
+.pix .pix-t .pix-m{white-space:normal;min-width:16em;max-width:28em;overflow-wrap:anywhere;font-weight:500}
+.pix .pix-t td:not(.num){text-align:left}.pix .pix-t .pix-src{color:var(--muted)}.pix .pix-t tr.pix-nr .pix-m{color:var(--bad,#ef6b5e)}
+.pix .pix-fn>div,.pix .pix-yr>div{grid-template-columns:minmax(6em,8.5em) minmax(0,1fr) auto}
+.pix .pix-tr{margin:var(--space-1,4px) 0 0;padding-left:1.4em;display:grid;gap:var(--space-1,4px);font-size:var(--fs-ctl)}
+.pix .pix-tr li>span{overflow-wrap:anywhere}.pix .pix-tr li{display:flex;justify-content:space-between;gap:var(--space-2,8px)}
+@media(max-width:699px){.pix .pix-fn>div,.pix .pix-yr>div{grid-template-columns:minmax(5em,7em) minmax(0,1fr) auto}}
+.pix>.pix-sum{grid-column:1/-1;margin:0}
+/* 2차(12-18): 핵심 3줄 · 하위 탭 · 본문 칸 하나(PC는 이 칸만 스크롤) */
+.ldax.pix>*{grid-column:1/-1;min-width:0}
+.pix .pix-k3{margin:0}.pix .pix-k3 .pix-top{gap:2px}
+.pix .pix-tabs{margin:0;overflow-x:auto;scrollbar-width:thin}.pix .pix-tabs button{white-space:nowrap}
+.pix .pix-g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));gap:var(--space-2,8px);align-items:start}
+.pix .pix-g1{display:grid;gap:var(--space-2,8px)}.pix .pix-col{display:grid;gap:0;min-width:0;align-content:start}.pix .pix-g2>.card,.pix .pix-g1>.card{margin:0;min-width:0}
+.pix .pix-h3{margin:var(--space-1,4px) 0 0;font-size:var(--fs-ctl);color:var(--muted);font-weight:600}
+.pix .pix-dims{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr));gap:var(--space-1,4px) var(--space-3,12px)}
+.pix .pix-pv>div{grid-template-columns:minmax(5em,7.5em) minmax(0,1fr) auto}
+.pix .pix-bc{display:flex;gap:var(--space-1,4px);align-items:center;justify-content:flex-end}.pix .pix-bc .pix-hb{width:56px;flex:none}
+.pix .pix-up{color:var(--good,#4fc27c)}.pix .pix-dn{color:var(--bad,#ef6b5e)}
+.pix .pix-coh{min-width:420px}.pix .pix-coh th{text-align:left}
+.pix .pix-eb ul{margin:2px 0 var(--space-1,4px);padding-left:1.2em;display:grid;gap:2px}.pix .pix-eb ul li{display:flex;justify-content:space-between;gap:var(--space-2,8px)}.pix .pix-eb>li{display:block}
+.pix .pix-dl{display:flex;flex-wrap:wrap;gap:var(--space-2,8px);margin:var(--space-2,8px) 0}.pix .pix-dl .btn{width:auto}
+.pix .pix-tl{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr));gap:var(--space-1,4px)}.pix .pix-tl .btn{width:auto}
+.pix code{overflow-wrap:anywhere;font-size:var(--fs-ctl)}
+@media(min-width:1100px){.ldax.pix:has(>.ldx-top){grid-template-rows:auto auto auto auto minmax(0,1fr)}.ldax.pix>.setc{overscroll-behavior:contain;padding-right:2px}}
