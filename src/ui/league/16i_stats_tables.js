@@ -42,7 +42,7 @@ function stxLeague(rows,y,lvl){
   const era=stxRatio(27*(pit.er||0),pit.outs);
   const fipRaw=stxRatio(3*fipEvents(pit),pit.outs);
   const saved=lvl==='퓨처스'&&stxFarmRecorded(y)?G.futWar?.[y]:null;
-  const safeFip=saved?.v===2&&Number.isFinite(saved.fipC)?saved.fipC:era==null?null:era-fipRaw;
+  const safeFip=saved?.v>=2&&Number.isFinite(saved.fipC)?saved.fipC:era==null?null:era-fipRaw;
   const bases=(bat.h||0)+(bat.d||0)+2*(bat.tr||0)+3*(bat.hr||0)+(bat.bb||0)+(bat.hbp||0)+(bat.sb||0);
   const sbValue=stxRatio(bat.r||0,bases), csCost=stxRatio(bat.r||0,pit.outs);
   const attempts=(bat.sb||0)+(bat.cs||0);
