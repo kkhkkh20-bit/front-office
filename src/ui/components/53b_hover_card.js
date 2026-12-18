@@ -22,9 +22,10 @@ function hcardSeasons(p){
     if(!app(h))continue;
     let war=null; try{ war=warOf(h,p); }catch(e){}
     const W=Number.isFinite(war)?war.toFixed(1):'-';
+    let sv=null; if(lvl==='퓨처스'&&typeof histSvc==='function'){ const L=[].concat(seasonRows(p.hist||[],y,'퓨처스',false,null,false)||[]).map(x=>histSvc(p,x)); if(L.length&&L.every(x=>x&&!x.mix&&x.sv===L[0].sv))sv=L[0].sv; } /* cafe 12-18: a season played only for 상무 */
     if(p.isP){ let f=null; if(h.outs)try{ f=fipOf(h); }catch(e){}
-      out.push({y,lvl,c:[h.g||0,ipStr(h.outs||0),h.outs?((h.er||0)*27/h.outs).toFixed(2):'-',Number.isFinite(f)?f.toFixed(2):'-',h.so||0,h.bb||0,W]}); }
-    else { const r=bRate(h); out.push({y,lvl,c:[h.g||0,h.pa||0,h.ab?fmt3(r.avg):'-',h.pa?fmt3(r.obp):'-',h.ab?fmt3(r.slg):'-',h.hr||0,W]}); }
+      out.push({y,lvl,sv,c:[h.g||0,ipStr(h.outs||0),h.outs?((h.er||0)*27/h.outs).toFixed(2):'-',Number.isFinite(f)?f.toFixed(2):'-',h.so||0,h.bb||0,W]}); }
+    else { const r=bRate(h); out.push({y,lvl,sv,c:[h.g||0,h.pa||0,h.ab?fmt3(r.avg):'-',h.pa?fmt3(r.obp):'-',h.ab?fmt3(r.slg):'-',h.hr||0,W]}); }
   }
   return out;
 }
@@ -67,7 +68,7 @@ function hcardHtml(p,faceTok){
   const pitches=d.isP&&d.pitches.length?`<div class="hc-pitch"><span class="hc-k">구종${d.velo?' · '+E(d.velo):''}</span>${d.pitches.map(x=>`<span class="hc-pt${x.best?' best':''}">${E(x.n)} <b class="num"${ink(x.v)}>${E(x.v)}</b></span>`).join('')}</div>`:'';
   const chips=[...d.chips.map(c=>`<span class="pill ${c.c}">${E(c.t)}</span>`),...d.traits.map(t=>`<span class="pill">${E(t)}</span>`),...(d.hiddenTraits&&typeof traitHiddenLabel==='function'?[`<span class="pill">${E(traitHiddenLabel(d.hiddenTraits))}</span>`]:[])].join('');
   const head=d.isP?['G','IP','ERA','FIP','K','BB','WAR']:['G','PA','AVG','OBP','SLG','HR','WAR'];
-  const stats=d.seasons.length?`<table class="hc-st"><thead><tr><th></th>${head.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${d.seasons.map(s=>`<tr><td>${s.y}${s.lvl==='퓨처스'?'<small>2군</small>':''}</td>${s.c.map(v=>`<td class="num">${E(v)}</td>`).join('')}</tr>`).join('')}</tbody></table>`:`<p class="hc-none">${p.prospect||p.fdPool||p.foreign&&p.team==null?'프로 기록 없음':'최근 기록 없음'}</p>`;
+  const stats=d.seasons.length?`<table class="hc-st"><thead><tr><th></th>${head.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${d.seasons.map(s=>`<tr><td>${s.y}${s.lvl==='퓨처스'?`<small>${s.sv?esc(s.sv):'2군'}</small>`:''}</td>${s.c.map(v=>`<td class="num">${E(v)}</td>`).join('')}</tr>`).join('')}</tbody></table>`:`<p class="hc-none">${p.prospect||p.fdPool||p.foreign&&p.team==null?'프로 기록 없음':'최근 기록 없음'}</p>`;
   return `<div class="hc-top">${face}<div class="hc-id"><b>${no}${E(d.name)}</b><span>${team}${E(d.club)} · ${E(d.pos)}</span><span>${d.age}세 · ${E(hnd)} · ${E(d.body)}</span></div></div>
 <div class="hc-key"><div><span class="hc-l">${d.curLabel}</span><b class="num"${ink(d.cur)}>${E(d.cur)}</b>${curStars}</div><div><span class="hc-l">잠재력</span><b>${potHtml}</b></div></div>
 <div class="hc-bars">${d.tools.map(bar).join('')}</div>${pitches}
