@@ -154,19 +154,19 @@ function sqLine(p){ const I=sqInfo(p); if(!I)return ''; return `동의한 위상
 /* weekly mood share (moraleWeek, replaces the old star/age rule while sqOn) */
 function sqMoodPt(p){ const d=sqDef(p); if(d==null||!sqAvail(p))return 0; initPers(p); const k=sqOf(p);
   const gap=!sqFixOk(p)&&sqLv(sqWantK(p))-sqLv(k)>=2?-.5:0; /* a player kept well below his level is a little unhappy even when he plays his role (mild hoarding check) */
-  if(d>SQ_D0)return Math.round((-Math.min(2,.3+.25*(p.sqD||0))*(p.pers.temp>=14?1.3:1)*sqDiff()+gap)*10)/10; /* rebuild 11-27: was -(d-.1)*5 up to 3.5 (x1.15 hoarded) */
+  if(d>SQ_D0)return ptGrace(p)?0:Math.round((-Math.min(2,.3+.25*(p.sqD||0))*(p.pers.temp>=14?1.3:1)*sqDiff()+gap)*10)/10; /* rebuild 11-27: was -(d-.1)*5 up to 3.5 (x1.15 hoarded) */
   return (k==='key'||k==='reg'||k==='rot')&&d<=.05?1+gap:gap; }
 /* weekly, per club, in season (called from pdWeek before escalation) */
 function sqTeamWeek(t,L){ sqAutoTeam(t.id); const dk=sqDiff();
   for(const p of L){ if(p.ys||(p.foreign&&p.foreign!=='용병'&&p.foreign!=='아시아'))continue; sqORec(p); sqTrack(p); sqVTrack(p); sqPromWeek(p); sqMgWeek(p);
-    const d=sqDef(p); if(d==null||!sqAvail(p))continue; const D0=p.sqD||0;
+    const d=sqDef(p); if(d==null||!sqAvail(p)||ptGrace(p))continue; const D0=p.sqD||0; /* 12-18: the first days back (discharge, injury, new club) are not waiting */
     if(d>SQ_D0)p.sqD=Math.min(10,Math.round((D0+Math.min(1.5,(d-.1)*2.5)*sqYoungK(p)*sqPersK(p)*dk*(p.sqOk>=G.day?.5:1))*100)/100); /* rebuild 11-27: discontent builds only while the shortfall lasts (was: grievance 'pt' x4 beyond .15, x1.15 hoarded) */
     else if(D0)p.sqD=Math.max(0,Math.round((D0-(d<=.05?1:.3))*100)/100);
     if(p.sqD>D0&&sqDefK(p)==='dev')p.sqD=Math.max(D0,Math.min(p.sqD,SQ_GM-.5)); /* 12-06p: development-play discontent stays below the GM meeting level */
     if(!p.sqD)delete p.sqD; sqMgrStep(p); } }
 /* meeting requests (after escalation) */
 function sqAskStale(p){ const A=p.sqAsk; if(!A)return false; if((G.evs||[]).some(e=>e.id===A.ev&&!e.done))return false; delete p.sqAsk; return true; }
-function sqAskOk(p){ if(p.ys||p.prospect||p.team==null||!sqAvail(p)||p.promise||p.listed||p.aiListed||p.sqUp||p.sqTr||(p.pd&&p.pd.st>=2)||sqMgOn(p))return false;
+function sqAskOk(p){ if(p.ys||p.prospect||p.team==null||!sqAvail(p)||ptGrace(p)||p.promise||p.listed||p.aiListed||p.sqUp||p.sqTr||(p.pd&&p.pd.st>=2)||sqMgOn(p))return false;
   if(p.sqAsk&&!sqAskStale(p))return false; if(p.sqMt&&G.day-p.sqMt.d<35)return false; const g=sqGrade(p); if(g<2||g>3)return false;
   const M=p.sqMt0; return (p.sqD||0)>=SQ_GM&&!!M&&G.day-M.d>=7&&G.day-M.d<=70; } /* rebuild 11-27: only after the manager talked to him and it did not settle it */
 function sqAskWeek(t,L){ const me=t.id===G.user&&!G.unemp; if(me&&!G.mgr[G.user])return;
@@ -223,7 +223,7 @@ function sqPubChem(tid){ if(!sqOn())return 0; let n=0; for(const p of playersOf(
 function sqUpB(tid,p){ const U=p.sqUp; return U&&!p.e1&&U.tid===tid&&U.until>=G.day?14:0; }
 /* weekly promise checks (call-up, trade); playing-time promises go through playPromFinish -> pdPromKept/pdPromBroken */
 function sqPromWeek(p){ const U=p.sqUp;
-  if(U){ if(U.tid!==p.team)delete p.sqUp; else if(p.e1){ delete p.sqUp; sqKept(p,'up'); } else if(G.day>=U.until){ if(!healthy(p)||isAway(p)||grvInjWin(p))U.until=G.day+7; else { delete p.sqUp; sqBroken(p,'up'); } } }
+  if(U){ { const r=ptRet(p,U.d); if(r!=null&&U.until<r+10)U.until=r+10; } /* 12-18: a call-up promise restarts from the day he was back */ if(U.tid!==p.team)delete p.sqUp; else if(p.e1){ delete p.sqUp; sqKept(p,'up'); } else if(G.day>=U.until){ if(!healthy(p)||isAway(p)||grvInjWin(p))U.until=G.day+7; else { delete p.sqUp; sqBroken(p,'up'); } } }
   const X=p.sqTr;
   if(X){ if(X.tid!==p.team){ delete p.sqTr; sqStat().k++; } else if(G.day>=X.until){ delete p.sqTr; if(p.listed||p.aiListed){ p.mor=clamp((p.mor??60)-3,0,100); grvAdd(p,'prom',2); sqStat().s++; } else sqBroken(p,'trade'); } } }
 /* contract status promise: our deals (role 0) and AI deals (what the player asks) */
