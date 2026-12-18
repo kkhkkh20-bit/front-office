@@ -125,6 +125,20 @@
 - [재영입 후 옛 훈련 불참 메일로 중징계가 가능한 오류 수정](https://github.com/kkhkkh20-bit/front-office/commit/d1cf150cfc8859ceaeccddea2bd33b84faa4926a)
 - [전 구단의 출전 약속 때문에 새 구단의 일반 약속 불이행이 훈련 불참으로 번지는 오류 수정](https://github.com/kkhkkh20-bit/front-office/commit/d1cf150cfc8859ceaeccddea2bd33b84faa4926a)
 - [재영입 뒤 첫 트레이드 거절이 반복 거절로 처리돼 동료 사기가 떨어지는 오류 수정](https://github.com/kkhkkh20-bit/front-office/commit/d1cf150cfc8859ceaeccddea2bd33b84faa4926a)
+- [이적 직후 전 구단 집중 훈련이 부상 위험에 반영되는 오류 수정](https://github.com/kkhkkh20-bit/front-office/commit/6760dee9bf788ddcab25a464e61f01a046eed9d4)
+- [재영입하면 전 구단의 집중 훈련 방향·기간이 되살아나는 오류 수정](https://github.com/kkhkkh20-bit/front-office/commit/6760dee9bf788ddcab25a464e61f01a046eed9d4)
+- [재영입 투수에게 과거 선발·계투 보직 요청이 재적용되는 오류 수정](https://github.com/kkhkkh20-bit/front-office/commit/6760dee9bf788ddcab25a464e61f01a046eed9d4)
+- [주간 갱신 전 복귀한 투수의 과거 2군 선발 수업 재개 차단](https://github.com/kkhkkh20-bit/front-office/commit/6760dee9bf788ddcab25a464e61f01a046eed9d4)
+- [재영입 투수에게 이전 마무리 건의가 다시 적용되는 오류 수정](https://github.com/kkhkkh20-bit/front-office/commit/6760dee9bf788ddcab25a464e61f01a046eed9d4)
+- [재영입 야수의 이전 백업 지정 해제](https://github.com/kkhkkh20-bit/front-office/commit/ac02f6190cfbd69c94292c0df41c9964c6cfca76)
+- [재영입 후 이전 연속 출장 누적으로 인한 휴식 방지](https://github.com/kkhkkh20-bit/front-office/commit/ac02f6190cfbd69c94292c0df41c9964c6cfca76)
+- [단장이 떠난 구단의 이적 선수 백업 지정 정리](https://github.com/kkhkkh20-bit/front-office/commit/ac02f6190cfbd69c94292c0df41c9964c6cfca76)
+- [재영입 시 좌우 선발 타순·우선 대타 지시 부활 방지](https://github.com/kkhkkh20-bit/front-office/commit/ac02f6190cfbd69c94292c0df41c9964c6cfca76)
+- [소속 변경 전 이적 기록 시 개인 수비 위치 정리](https://github.com/kkhkkh20-bit/front-office/commit/ac02f6190cfbd69c94292c0df41c9964c6cfca76)
+- [재영입 투수의 이전 로테이션·불펜·개인 지시 해제](https://github.com/kkhkkh20-bit/front-office/commit/ac02f6190cfbd69c94292c0df41c9964c6cfca76)
+- [재영입 시 이전 포지션 기용 건의 가산점 부활 방지](https://github.com/kkhkkh20-bit/front-office/commit/fc874bc54b882db96ae78caaec22a5d04d1f6f50)
+- [감독의 유망주 관찰 기간에 타 구단 소속 일수가 포함되는 오류 수정](https://github.com/kkhkkh20-bit/front-office/commit/fc874bc54b882db96ae78caaec22a5d04d1f6f50)
+- [당일 재영입 시 플레잉코치 자리·수당 부활 방지](https://github.com/kkhkkh20-bit/front-office/commit/fc874bc54b882db96ae78caaec22a5d04d1f6f50)
 
 ## 경기·일정·기록
 
@@ -514,3 +528,6 @@
 - [2차 드래프트 복귀 마감일·이전 저장·소속 변경·부상자 명단 판정 검사](https://github.com/kkhkkh20-bit/front-office/commit/b2bf6c111f9a1727b08ebd774cd1d75915c15177)
 - [이적·재영입 뒤 면담 종료와 다른 선수·구단 정산·새 약속 유지 검사](https://github.com/kkhkkh20-bit/front-office/commit/cafd10318aab997b11aa8a1f737d9b095fdeafd0)
 - [이적 전후 훈련 불참·징계 결정·출전 약속·반복 거절과 동일 구단 기록 유지 검사](https://github.com/kkhkkh20-bit/front-office/commit/d1cf150cfc8859ceaeccddea2bd33b84faa4926a)
+- [투수 이적·재영입 시 훈련 방향·부상 배수·보직 요청 초기화와 누적 성장 유지 검사](https://github.com/kkhkkh20-bit/front-office/commit/6760dee9bf788ddcab25a464e61f01a046eed9d4)
+- [이적·재영입 기용 지시와 동일 구단 재계약 보존 7건 검사](https://github.com/kkhkkh20-bit/front-office/commit/ac02f6190cfbd69c94292c0df41c9964c6cfca76)
+- [이적 시 감독 관찰·기용 건의·플레잉코치 종료와 재계약 보존 5건 검사](https://github.com/kkhkkh20-bit/front-office/commit/fc874bc54b882db96ae78caaec22a5d04d1f6f50)

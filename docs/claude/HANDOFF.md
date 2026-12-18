@@ -1523,3 +1523,12 @@ See also [staff opinions and manager conversations](#staff-talk-1214).
 
 ## 2026-12-18 · Club disputes on departure
 - d1cf150cf clears the active protest, promise escalation flag and refusal count at a change of club. It closes pending pboy decisions too. Do not clear actual suspensions, discipline settlements or career request history. See [checks](qc-1213.md#club-disputes-on-departure--dec-18-utc).
+
+## 2026-12-18 · Training and pitching after a move
+- [Transfer checks](qc-1213.md#training-and-pitching-after-a-move--dec-18-utc) cover first-week injury risk and returning pitchers. Keep accumulated training and completed courses. This applies on a new departure, without rewriting old saves.
+
+## 2026-12-18 · Rest and game plans on departure
+- [Quick return tests](qc-1213.md#rest-and-game-plans-on-departure--dec-18-utc) cover a player leaving and returning before the plan screen opens. Clear only that player's instructions, including parked club rest settings. Keep rest logs and position rules.
+
+## 2026-12-18 · Manager assignments on departure
+- [Manager checks](qc-1213.md#manager-assignments-on-departure--dec-18-utc) cover the old position bonus, observation time spent at another club and playing-coach salary on immediate return. Preserve completed reports, progress and same-club contracts.

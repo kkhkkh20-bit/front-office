@@ -19,12 +19,12 @@ function cpWhy(q,S){ const per=period(); const inSea=per==='season'||per==='post
 
 /* 시설과 관련된 운영 기록 한 줄: 지금 데이터로 셀 수 있는 것만 센다 */
 function cpFacStat(k){ const ps=playersOf(G.user); const dev=(G.devProg||[]).length; const young=ps.filter(p=>p.age<=23).length;
-  const inj30=ps.reduce((a,p)=>a+(p.injHist||[]).filter(h=>h.y===G.year&&h.d>G.day-30).length,0);
+  const inj30=ps.reduce((a,p)=>a+(p.injHist||[]).filter(h=>h&&Number.isFinite(h.d)&&h.d>G.day-30&&h.d<=G.day).length /* 12-18 QC #5: day difference, so December injuries still count in January */,0);
   if(k==='rehab'){ const R=ps.filter(p=>p.injOut>0); const avg=R.length?Math.round(sum(R.map(p=>p.injOut))/R.length):0; return `지금 재활 중 ${R.length}명${R.length?`(평균 ${avg}일 남음)`:''} · 최근 30일 새 부상 ${inj30}건`; }
   if(k==='weight')return `최근 30일 새 부상 ${inj30}건 · 30세 이상 선수 ${ps.filter(p=>p.age>=30).length}명`;
   if(k==='lab')return `훈련 방향 요청 ${Object.keys(G.trn||{}).length}명 · 23세 이하 선수 ${young}명`;
   if(k==='indoor')return `선수단 ${ps.length}명 · 해외 연수 ${(G.ovs||[]).length}명`;
-  if(k==='fut'){ const n=ps.filter(p=>{ const f=seasonTotal(p,G.year,'퓨처스'); return f&&((f.pa||0)>0||(f.outs||0)>0); }).length; return `올해 2군 경기에 나선 선수 ${n}명`; }
+  if(k==='fut'){ const n=ps.filter(p=>{ const f=seasonTotal(p,G.year,'퓨처스'); return f&&((f.g||0)>0||(f.pa||0)>0||(f.outs||0)>0); }).length; /* 12-18 QC #4: games count, so defensive subs and pinch runners (0 PA) appear */ return `올해 2군 경기에 나선 선수 ${n}명`; }
   if(k==='dorm')return `23세 이하 선수 ${young}명`;
   return ''; }
 

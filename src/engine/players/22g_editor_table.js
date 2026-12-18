@@ -12,7 +12,7 @@ const EDT_GROUPS=[['basic','기본'],['abil','능력'],['det','세부'],['pers',
 function edtCols(g,tid,grp){ g=g==='P'?'P':'B'; const fa=tid===EDT_FA, L=k=>[k,edtLabel(k)];
   const G0={basic:['team','age',...(fa?[]:['no']),...(g==='B'?['pos','subPos']:[]),'hand',...(g==='P'?['dl']:[]),'school','home','edu','nat'],abil:[...EDT_RK[g].map(k=>'r.'+k),'pot'],det:rt2EdKeys(g==='P'),
     pers:['mor','mlbInterest',...Object.keys(EDR_PERS).map(k=>'pers.'+k)],body:['injNow','injDays','injClear','inj','fat'],sty:['styFix','sty'],
-    ct:[...(fa?[]:['sal','yrs','multi','copt']),'svc',...(fa?[]:['leg']),...(fa?[]:['rsy','fEnd']),'mil','milY'],rec:['recNow','clrStats']};
+    ct:[...(fa?[]:['sal','yrs','multi','copt']),'svc',...(fa?[]:['leg','joinYr','icon']),...(fa?[]:['rsy','fEnd']),'mil','milY'],rec:['recNow','clrStats']};
   if(grp==='fran'&&!fa&&G?.rosterSet?.y)return ['name','rsTenure','rsCount','rsState'].map(L);
   const keys=grp&&G0[grp]?G0[grp]:EDT_GROUPS.flatMap(([k])=>G0[k]);
   return [L('name'),...keys.map(L)]; }
@@ -53,7 +53,7 @@ function edtLocked(p,k){ if(!p)return true;
   if(k==='rsTenure')return !!edrFranWhy(p);
   if(k==='rsCount'||k==='rsState')return true; if(k==='twpot'||k==='twsty')return !p.tw?.r; if(k.startsWith('twr.'))return p.tw?.r?.[k.slice(4)]==null; if(k.startsWith('rx.'))return !rt2Applies(p,k.slice(3)); if(k==='subPos'||k==='injNow'||k==='styFix'||k==='recNow')return true; if(k.startsWith('px.')&&(p.isP||k.slice(3)===p.pos))return true;
   if(k==='clrStats')return !(p.hist||[]).some(h=>h.y===G.year&&h.src!=='import'); if((k==='mil'||k==='milY'||k==='svc')&&p.foreign)return true;
-  if((k==='rsy'||k==='fEnd')&&(!p.foreign||p.team==null))return true; if((k==='multi'||k==='copt'||k==='leg')&&(p.foreign||p.team==null))return true; if(k==='nat'&&!p.foreign)return true; if(k.startsWith('r.')&&p.r?.[k.slice(2)]==null)return true; if((k==='school'||k==='edu')&&p.foreign)return true; if(k==='home'&&(p.foreign||p.prospect))return true;
+  if((k==='rsy'||k==='fEnd')&&(!p.foreign||p.team==null))return true; if((k==='multi'||k==='copt'||k==='leg'||k==='icon'||k==='joinYr')&&(p.foreign||p.team==null))return true; if(k==='nat'&&!p.foreign)return true; if(k.startsWith('r.')&&p.r?.[k.slice(2)]==null)return true; if((k==='school'||k==='edu')&&p.foreign)return true; if(k==='home'&&(p.foreign||p.prospect))return true;
   if((k==='injDays'&&!(p.injOut>0))||(k==='injClear'&&!edtHurt(p)))return true; if(p.team==null&&['no','sal','yrs'].includes(k))return true;
   if(k==='yrs'&&(p.foreign||!p.faC))return true; if(k==='pos'&&p.isP)return true; if(k==='team'&&(p.foreign||p.prospect||p.fdPool))return true; return false; }
 const EDT_LOCK_WHY={yrs:'다년 계약 선수만 고칠 수 있습니다.',school:'국내 선수만 넣습니다.',home:'국내 선수만 넣습니다(드래프트 후보 제외).',edu:'국내 선수만 넣습니다.',pos:'투수의 포지션은 바꿀 수 없습니다.',
