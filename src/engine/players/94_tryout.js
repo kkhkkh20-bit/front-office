@@ -97,7 +97,7 @@ function tryFundsWhy(p,tid,sal,season){ const t=team(tid), hadR=!!t&&Object.hasO
   finally{ if(t){ if(hadR)t.trRoom=tr; else delete t.trRoom; }
     if(!LK)delete G.bLocks; else{ G.bLocks=LK; if(hadL)LK[tid]=lk; else delete LK[tid]; } } }
 /* QC 12-18 #2: the same price function as a 무적 signing (freeAsk with the club: own-club discount for his unsigned FA club). tid omitted = no club */
-function trySal(p,ys,tid){ return tryKindOf(p)==='vet'?(ys?Math.max(MIN_SAL,Math.min(100,freeAsk(p,tid))):freeAsk(p,tid)):MIN_SAL; }
+function trySal(p,ys,tid){ const m=WORLD_BUILD?MIN_SAL:minSalOf(tryCapSeason()); /* QC 12-18 (KPA #1): the minimum of the season the contract starts (a November signing joins next season); world build unchanged */ return tryKindOf(p)==='vet'?(ys?Math.max(m,Math.min(100,freeAsk(p,tid))):Math.max(m,freeAsk(p,tid))):m; }
 /* What signing him costs the club now: salary plus a one-time unsigned-FA compensation to his old club (freeFaSettle). Shared by the list, button and confirm (QC 12-18 #1) */
 function tryCost(p,ys,tid){ const sal=trySal(p,ys,tid), comp=faLeftComp(p,tid), L=p&&p.faLeft; return {sal,comp,from:L?L.from:null,g:L?L.g:null}; }
 function trySign(id,tid,ys){ tid=tid??G.user; const p=G.players[id]; const why=tryWhy(p,tid,!!ys); if(why)return why; const T=tryCur(), k=tryKindOf(p), sal=trySal(p,!!ys,tid);
