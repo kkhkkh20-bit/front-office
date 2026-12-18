@@ -46456,6 +46456,74 @@ T('[12-18 퓨처스 QC] 시즌 요약(G.flHist)이 생긴 뒤에도 퓨처스리
   const qe=()=>{ let n=0; for(const p of Object.values(G.players))for(const h of p.hist||[])if(h.y===y&&h.lvl==='퓨처스'&&h.qe>0)n+=h.qe; return n; };
   ok(flLive(),'준비: 퓨처스리그 진행'); const n0=qe(); futuresWeek(); ok(qe()===n0,'지난 시즌 요약이 있으면 주간 추정 2군 기록이 실제 경기 기록에 겹침 '+n0+'->'+qe());
   const src=__flHub1218Src('src/engine/runtime/15_newgame.js'); ok(!src.includes('G.flHist=1'),'세계 생성 임시 표시가 시즌 요약 이름을 씀');
+function inheritedFunds1218(comp,ai,short){
+  __seed(1216); const {U,A}=B3_1205(),tid=ai?A:U,other=ai?U:A;
+  G.day=KD(11,19); G.last={...(G.last||{}),y:G.year,tid:U}; G.rolled=G.year; G.ps=null; worldReset();
+  const c={id:'cp1218',pid:-999,name:'점검 FA',grade:'A',from:tid,to:other,prev:100,day:G.day,stage:'pick',prot:[],away0:[]};
+  const s={tid,rd:1};
+  if(!comp)G.sd2={y:G.year,stage:'pick',order:[tid],prot:{},seq:[s],cur:0};
+  const q=(comp?compCands(c):sdCands(tid)).find(x=>x.team===other&&!x.mil?.until&&!x.ys&&!x.extNext&&!x.hold&&!x.arbP&&!x.joinY);
+  ok(q,'준비: 지명 후보');
+  q.sal=60; q.newSal=350; worldReset();
+  const r=b3Of(tid); r.room+=40000; r.gS+=40000; team(tid).cash=50000;
+  const need=comp?350-Math.round(100*COMP.A.withP*.5):350+sdFee(1);
+  const check=()=>comp?compPickCheck(c,q.id):sdWhy(tid,1,q.id);
+  ok(sponSeason()===G.year+1&&salNext(q)===350,'준비: 겨울 연봉');
+  const valid=check(); ok(comp?valid.ok:!valid||valid.soft,'준비: 지명 가능 '+JSON.stringify(valid));
+  r.uS+=signFunds(tid)-need+(short?1:0);worldReset();
+  const left=signFunds(tid),n=__rngCalls(),w=check();
+  ok(left===need-(short?1:0)&&n===__rngCalls(),'잔액 또는 난수');
+  if(comp)compResolve(c,q.id);
+  else if(!ai)sdPick(q.id);
+  else if(!w||w.soft)sdTake(s,q.id);
+  if(short){
+    ok(q.team===other&&/이적자금/.test(w?.msg||w?.t||''),'잔액 부족인데 지명됨 '+signFunds(tid));
+    ok(comp&&ai?c.stage==='done'&&c.cash===Math.round(100*COMP.A.cash):signFunds(tid)===left,'거절 또는 현금 보상');
+  }else ok(q.team===tid&&signFunds(tid)===0,'정확한 잔액으로 지명 실패 '+signFunds(tid));
+}
+for(const [label,comp] of [['2차 드래프트',false],['FA 보상선수',true]]){
+  for(const [club,ai] of [['사용자',false],['AI',true]]){
+    T('[12-18 승계 이적자금] '+label+' '+club+' 100만원 부족 시 지명 차단',()=>inheritedFunds1218(comp,ai,true));
+    T('[12-18 승계 이적자금] '+label+' '+club+' 합의 연봉 포함 정확한 잔액 허용',()=>inheritedFunds1218(comp,ai,false));
+  }
+}
+function backCase1218(ai=false){
+  __seed(1216); fresh(); G.day=G.cal.end+1; G.regTrk=G.year;
+  const [A,B]=G.teams.filter(t=>t.id!==G.user&&!t.indie).map(t=>t.id);
+  const from=ai?A:G.user, p=domestic(B).find(q=>!q.foreign&&!q.ys&&!q.mil?.until);
+  const o={y:G.year-2,rd:1,from,to:B,dt:B,fee:400,need:50,reg:0,bd:G.day};
+  const row={pid:p.id,tid:B,from,rd:1,ob:'wait'};
+  (G.sd2h??={})[o.y]={y:o.y,stage:'done',seq:[row]};
+  p.regD={y:G.year,n:0,il:0}; b3Of(from).gS+=10000; team(from).cash=30000;
+  return {p,o,row,from,B,A};
+}
+for(const late of [0,1])T('[12-18 복귀 검수] AI 복귀 대기 '+(late?'기한 다음 날 자리가 나도 이적·반환금 없음':'마지막 날까지 복귀 가능'),()=>{
+  const {p,o,row,from,B}=backCase1218(true),undo=sd1217Fill(from);
+  try{ok(sdBackDo(p,o,true)==='wait','준비: 대기');G.day=sdBackEnd(o)-1;sdBackQ();}finally{undo();}
+  G.day=sdBackEnd(o)+late;worldReset();ok(!sdBackWhy(o),'준비: 자리 확보');
+  const cash=team(B).cash;sdBackQ();
+  ok(!G.sd2bq&&p.team===(late?B:from)&&row.ob===(late?'stay':'back')&&team(B).cash===cash+(late?0:200),'복귀 기한 판정 '+[p.team,row.ob,team(B).cash-cash]);
+});
+T('[12-18 복귀 검수] 소속이 바뀐 선수의 복귀 결정은 정원이 차도 종료',()=>{
+  const {p,o,row,from,A}=backCase1218();p.sd2=o;sdRegCheck(G.day);
+  const e=G.evs.find(x=>x.k==='sd2back'&&x.data.pid===p.id&&!x.done);
+  const undo=sd1217Fill(from);try{
+    p.team=A;worldReset();ok(sdBackWhy(o),'준비: 정원');
+    const msg=evPick(e.id,0);
+    ok(e.done&&row.ob==='moved'&&p.team===A&&evChoiceLabel(e).includes('소속 변경'),'이전 소속 결정 잔존 '+msg);
+  }finally{undo();}
+});
+T('[12-18 복귀 검수] 원소속으로 돌아온 선수의 30일 부상자 명단 의무 충족 기록',()=>{
+  const {p,o,row,from}=backCase1218();p.sd2=o;p.regD.il=30;p.team=from;
+  sdRegCheck(G.day);ok(!p.sd2&&row.ob==='ok'&&row.obN===0,'부상자 명단 충족 누락 '+row.ob);
+});
+T('[12-18 복귀 검수] 날짜가 없는 이전 복귀 대기도 기한이 만료된다',()=>{
+  const {p,o,row,from,B}=backCase1218(true),undo=sd1217Fill(from);
+  try{
+    delete o.bd;G.sd2bq=[{pid:p.id,o}];sdBackQ();
+    G.day+=SD_BACK_EXP+SD_BACK_EXT+1;sdBackQ();
+    ok(!G.sd2bq&&p.team===B&&row.ob==='stay','기한이 매일 밀림');
+  }finally{undo();}
 });
 `;
 async function main(){
