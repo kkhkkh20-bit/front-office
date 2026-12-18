@@ -6,14 +6,14 @@ function faFinalControls(p){
   const showLL=ll&&(ll.tid==null||ll.tid===G.user)&&G.day<=ll.until;
   if(!f&&!showLL)return '';
   const why=showLL?agLastLookBlock(p.id):'';
-  const match=showLL?`<button class="btn primary" data-a="faLL" data-v="${p.id}" ${why?'disabled':''}>라스트 룩 맞추기 (${ll.years}년 연 ${money(ll.annual)})</button>`:'';
+  const match=showLL?`<button class="btn primary" data-a="faLL" data-v="${faLLValue(p.id)}" ${why?'disabled':''}>라스트 룩 맞추기 (${ll.years}년 연 ${money(ll.annual)})</button>`:'';
   const lastLook=showLL?`${why?`<p class="small bad keep" role="status">${esc(why)}</p>`:''}<div class="row">${match}</div>`:'';
   if(!f){
     if(why||ll.tid!==G.user)return lastLook;
     return `<div class="note keep fa-final-decision" role="status">
       <b>라스트 룩 · ${dsh(ll.until)}까지 답변 필요</b>
       <p class="small keep">조건을 맞춰 결재하면 바로 계약합니다. 거절하면 영입을 포기합니다.</p>
-      <div class="talk">${match}<button class="btn small" data-a="faLLDrop" data-v="${p.id}">마지막 제안 거절</button></div>
+      <div class="talk">${match}<button class="btn small" data-a="faLLDrop" data-v="${faLLValue(p.id)}">마지막 제안 거절</button></div>
     </div>`;
   }
   const turn=f.q.turn||0,offer=G.fa.offers?.[p.id];

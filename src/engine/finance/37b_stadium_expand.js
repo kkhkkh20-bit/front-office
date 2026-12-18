@@ -86,6 +86,7 @@ function stadXpStart(tid){ const S=stadOf(tid), q=S.xq; if(!q||q.stage!=='ok')re
 function stadXpDaily(){ if(!G||!G.teams)return; try{ stadXpRec(); }catch(e){} for(const t of G.teams){ const S=t.stad, q=S&&S.xq; if(!q)continue; const me=t.id===ME(), X=STADX_K[q.k]; if(!X){ S.xq=null; continue; }
     if(S.proj&&q.stage!=='build'){ stadXpRefund(t,S); S.xq=null; if(me)mail('운영팀','관중석 증설 합의 취소',`${t.city}시와 신구장 사업을 진행하게 돼 ${X.l} ${q.stage==='ok'?'합의':'협의'}를 거뒀습니다. 낸 공사비는 없습니다.`,{kind:'구장'}); continue; } /* 검수 174: 예전 저장에서 신구장 협상이 먼저 열린 경우 증설을 분명히 취소한다(사람·AI 같은 규칙, 떼어 둔 부담분은 돌려준다) */
     if(q.stage==='talk'&&G.day>=q.res){ if(R()<(q.p??stadXpOdds(t.id))){ q.stage='ok'; q.exp=stadXpExp(); cityRelAdd(t.id,1);
+        if(!me&&!WORLD_BUILD&&!WORLD_WINTER&&G.day===q.exp&&stadWindow())withRng(rngHash('stadLastPermit1218',G.year,t.id,G.day,q.k),()=>stadXpStart(t.id)); /* An inherited approval can arrive on the final valid day: use the same manual gate immediately. */
         if(me){ stop('구장',`${t.city}시가 ${X.l}에 합의했습니다. 공사비의 40%를 시가 냅니다. ${dmd(q.exp)}까지 구장 관리 → 구장 시설에서 착공하세요.`); news('구단',`${t.city}시-${tnick(t)}, 관중석 증설 합의`,`${stadName(t.id)}에 ${X.seats.toLocaleString('ko-KR')}석이 늘어납니다.`,2); } }
       else { stadXpRefund(t,S); S.xq=null; S.xpRetry=G.day+STADX_RULE.retry; if(me)stop('구장',`${t.city}시가 ${X.l}을(를) 올해 예산에 넣기 어렵다고 합니다. ${dmd(S.xpRetry)} 뒤 다시 협의할 수 있습니다. 지역 관계가 좋을수록 잘 됩니다.`); }
       continue; }
