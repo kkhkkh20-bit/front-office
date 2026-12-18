@@ -261,8 +261,8 @@ function ntTourFinish(T){ if(T.done)return; T.done=true; try{ potIntlUp(T); }cat
 const NT_BK=['g','pa','ab','h','d','tr','hr','r','rbi','bb','so','sb','hbp','sf'], NT_PK=['g','gs','outs','h','er','bb','so','hr','w','l','sv'];
 function ntCrAdd(c,S){ if(!S)return; const P=!!S.P, o=P?(c.p||(c.p={})):(c.b||(c.b={})); for(const k of (P?NT_PK:NT_BK))if(typeof S[k]==='number')o[k]=(o[k]||0)+S[k]; }
 function ntCareerAdd(T){ if(T.cr)return 0; T.cr=1; const tag=`${T.y} ${NT_EV[T.k].n} ${T.res}`; let n=0;
-  for(const key of Object.keys(T.st)){ if(!/^\d+$/.test(key))continue; try{ const p=G.players[+key]; if(!p)continue; const S=T.st[key], c=p.ntcr||(p.ntcr={ev:[]}); if(!Array.isArray(c.ev))c.ev=[];
-      ntCrAdd(c,S); if(S.x&&typeof S.x==='object')ntCrAdd(c,S.x); c.ev.push(tag); n++; }catch(err){ (G.flErr=(G.flErr||[]).slice(-9)).push('ntCr:'+key+':'+String(err&&err.message).slice(0,60)); } }
+  for(const key of Object.keys(T.st)){ if(!/^\d+$/.test(key))continue; try{ let p=G.players[+key]; const a=!p&&(G.abroad||[]).find(r=>r.id===+key&&!r.foreign&&!r.back&&!r.cand&&r.pj); if(a){ p=JSON.parse(a.pj); ntAbroadCareerRestore(a,p); } if(!p)continue; const S=T.st[key], c=p.ntcr||(p.ntcr={ev:[]}); if(!Array.isArray(c.ev))c.ev=[];
+      ntCrAdd(c,S); if(S.x&&typeof S.x==='object')ntCrAdd(c,S.x); c.ev.push(tag); if(a){ a.ntcr=JSON.parse(JSON.stringify(c)); a.pj=ovsPj(p); } n++; }catch(err){ (G.flErr=(G.flErr||[]).slice(-9)).push('ntCr:'+key+':'+String(err&&err.message).slice(0,60)); } }
   return n+ntAbroadCareerAdd(T); }
 /* 해외파도 같은 개인 대표 통산을 쌓는다. 원본 보관본과 별도 사본에 함께 남겨 복귀 때 이어받는다. */
 function ntAbroadCareerRestore(a,p){if(!a?.ntcr||!p)return p;const ev=a.ntcr.ev||[];if(!p.ntcr||(p.ntcr.ev||[]).every(e=>ev.includes(e)))p.ntcr=JSON.parse(JSON.stringify(a.ntcr));return p;}
