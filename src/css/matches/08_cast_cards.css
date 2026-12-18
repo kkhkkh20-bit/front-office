@@ -104,6 +104,7 @@
 .dec-o{display:grid;gap:6px}
 .dec-b{display:grid;gap:3px;text-align:left;background:var(--panel2);border:1px solid var(--line2);border-radius:4px;padding:9px 12px;color:var(--ink);cursor:pointer}
 .dec-b:hover{border-color:var(--team-hi);background:#ffffff0a}
+.dec-b:disabled{cursor:default;opacity:.8}.dec-b:disabled:hover{border-color:var(--line2);background:var(--panel2)}
 .dec-b b{font-size:14px}.dec-b span{font-size:13px;color:var(--muted);line-height:1.5}.dec-b i{font-style:normal;font-size:11px;color:var(--dim)}
 .dec-rs{display:grid;gap:6px}
 .dec-r{display:grid;gap:2px;background:#0b1014;border-radius:4px;padding:8px 10px;font-size:13px}.dec-r b{font-size:13px}.dec-r span{color:var(--muted)}.dec-r em{font-style:normal;color:var(--ink)}.dec-r em.f{color:#ffd24d}

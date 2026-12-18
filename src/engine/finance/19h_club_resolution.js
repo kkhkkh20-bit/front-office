@@ -28,11 +28,19 @@ function finReviewResult(review,cash){
 function finReviewRules(review){
   return `명목 기준으로 결산 후 현금 부족액이 ${money0(FIN_REVIEW.watch)} 미만이면 관리 해제, ${money0(FIN_REVIEW.watch)} 이상 ${money0(review.limit)} 미만이면 기존 구단 매각, ${money0(review.limit)} 이상이면 운영 법인 파산 후 새 구단이 참가합니다.`;
 }
+// A takeover talk that was already running when the review opened is its
+// improvement plan. It never replaces the review or its deadline.
+function finReviewPlanOn(q){
+  return !!(q?.plan&&q.plan.end==null);
+}
 function finReviewStage(q){
-  return q?.stage==='failed'?'운영 법인 파산':q?.stage==='tender'?'인수 심사·대체 구단 공모':'경영 개선 중';
+  const plan=finReviewPlanOn(q)?'(인수 추진 중)':'';
+  return q?.stage==='failed'?'운영 법인 파산':q?.stage==='tender'?'인수 심사·대체 구단 공모'+plan:'경영 개선 중'+plan;
 }
 function finReviewDetail(q){
-  return `${q.opened}년 결산 때 지원과 대출 상환을 반영한 뒤에도 현금이 ${money0(q.initialGap)} 부족했습니다. ${q.due}년 결산에서 결정합니다. ${finReviewRules(q)}`;
+  const plan=!q.plan?'':q.plan.end==null?' 개선 계획: 진행 중인 인수 협상(인수 추진 중). 기한 안에 인수가 성사되면 심사를 인수로 해소하고, 성사되지 않으면 원래 절차대로 판정합니다.':
+    ' 개선 계획이던 인수 협상은 인수 없이 끝났습니다.';
+  return `${q.opened}년 결산 때 지원과 대출 상환을 반영한 뒤에도 현금이 ${money0(q.initialGap)} 부족했습니다. ${q.due}년 결산에서 결정합니다. ${finReviewRules(q)}${plan}`;
 }
 /* The archived licence identifies the operator that fielded this team in
    a particular season. The stable slot identifies payroll, schedule, stats
@@ -66,37 +74,72 @@ function finReviewEntry(id,y){
   const gap=finGapAtClose(G.last.fins?.[id]?.cash);
   if(gap==null||gap<FIN_REVIEW.watch)return null;
   // A recapitalised predecessor's default never counts against a buyer.
+  // Only an actual takeover (':buyer' funds) changes the owner. Extra funds
+  // from the same parent and league bridge support keep the streak.
   const s=G.ownership?.clubs?.[id];
-  const newOwner=s?.reviewResult?.y===y-1||G.ownership?.capital?.some(c=>c.tid===id&&(c.fy??c.y)===y);
+  const newOwner=s?.reviewResult?.y===y-1||G.ownership?.capital?.some(c=>c.tid===id&&(c.fy??c.y)===y&&/:buyer$/.test(c.id||''));
   const prev=newOwner||y===finFirstYear()?null:finGapAtClose(finSeasonBook(y-1)?.fins?.[id]?.cash);
   return gap>=FIN_REVIEW.acute||prev>=FIN_REVIEW.watch?{gap,prev}:null;
 }
 /* Run the ordinary ownership lottery on its existing main stream. The
    independent review is mandatory for every qualifying club, even with
-   another team for sale. Wire, mail and identity use only a keyed stream. */
+   another team for sale or a takeover talk of its own (that talk becomes
+   the improvement plan). Wire, mail and identity use only a keyed stream. */
+function finReviewOpen(t,s,entry,y){
+  const id=t.id,{gap,prev}=entry,p=s.pending;
+  withRng(rngHash('fin-review-open',id,y),()=>{
+    const from=ownershipSnapshot(id);
+    const r=s.review={id:'review:'+id+':'+y,opened:y,due:y+1,stage:'review',initialGap:gap,previousGap:prev,
+      limit:finReviewLimit(gap)};
+    if(p&&(p.kind==='acquisition'||p.kind==='crisis'))r.plan={id:p.id,kind:p.kind,y:G.year,d:G.day};
+    const reason=gap>=FIN_REVIEW.acute?'한 시즌에 '+money0(FIN_REVIEW.acute)+' 이상':'두 시즌 연속 '+money0(FIN_REVIEW.watch)+' 이상';
+    ownershipRecord(id,'review','한 시즌 경영 개선 기간 부여',
+      `${reason}의 자금이 부족해 리그가 경영 개선을 요구했습니다. ${finReviewDetail(r)} 예산을 옮겨도 현금은 늘지 않습니다.`,from);
+  });
+}
 function finReviewAnnual(y){
   if(WORLD_BUILD>0||!G.ownership||G.last?.y!==y||!G.last.fins||y<finFirstYear())return;
   for(const t of G.teams){
     const id=t.id,s=G.ownership.clubs[id],f=G.last.fins[id];
-    if(!s||s.pending||s.reviewResult?.y===y||!f)continue;
+    if(!s||s.reviewResult?.y===y||!f)continue;
     const q=s.review;
     if(q){
+      // A takeover still unsigned at the deadline does not delay the decision.
       if(y<q.due||!Number.isFinite(f.cash))continue;
       withRng(rngHash('fin-review-close',id,y),()=>finReviewClose(t,s,q,f,y));
       continue;
     }
     const entry=finReviewEntry(id,y);
-    if(!entry)continue;
-    const {gap,prev}=entry;
-    withRng(rngHash('fin-review-open',id,y),()=>{
-      const from=ownershipSnapshot(id);
-      const r=s.review={id:'review:'+id+':'+y,opened:y,due:y+1,stage:'review',initialGap:gap,previousGap:prev,
-        limit:finReviewLimit(gap)};
-      const reason=gap>=FIN_REVIEW.acute?'한 시즌에 '+money0(FIN_REVIEW.acute)+' 이상':'두 시즌 연속 '+money0(FIN_REVIEW.watch)+' 이상';
-      ownershipRecord(id,'review','한 시즌 경영 개선 기간 부여',
-        `${reason}의 자금이 부족해 리그가 경영 개선을 요구했습니다. ${finReviewDetail(r)} 예산을 옮겨도 현금은 늘지 않습니다.`,from);
-    });
+    if(entry)finReviewOpen(t,s,entry,y);
   }
+}
+/* Old saves (before 12-18) skipped the review of a club with a takeover talk
+   or extra funds from its own parent. Open the missed review once, after the
+   annual pass of that settlement, unless a new owner already took over. */
+function finReviewMissed(){
+  const O=G.ownership,y=G.last?.y;
+  if(!(y>=finFirstYear())||!(O.lastAnnual>=y)||!G.last.fins)return;
+  for(const t of G.teams){
+    const s=O.clubs[t.id];
+    if(!s||s.review||s.reviewResult?.y===y||!G.last.fins[t.id])continue;
+    if(O.capital?.some(c=>c.tid===t.id&&(c.fy??c.y)>y&&/:buyer$/.test(c.id||'')))continue;
+    const entry=finReviewEntry(t.id,y);
+    if(entry)finReviewOpen(t,s,entry,y);
+  }
+}
+/* The planned takeover closed before the deadline: the new owner funds the
+   shortfall, so the review ends as resolved by acquisition. */
+function finReviewAcquired(tid,deal,from,capital){
+  const s=G.ownership?.clubs?.[tid],q=s?.review;
+  if(!q)return;
+  withRng(rngHash('fin-review-acquired',tid,q.id),()=>{
+    const t=team(tid),name=tfull(t),debt=loanDebt(tid);
+    delete s.review;
+    s.reviewResult={id:q.id,y:q.opened,stage:'acquired',gap:q.initialGap,initialGap:q.initialGap,limit:q.limit,
+      old:name,name,debt,amount:capital?.amount||0,balance:capital?.cashAfter,from:from.parent,to:s.parent.name,via:deal.id,closedY:G.year,closedD:G.day};
+    ownershipRecord(tid,'resolved','경영 심사 종료 · 인수로 해소',
+      `개선 계획이던 인수가 ${q.due}년 결산 기한 전에 성사됐습니다. 운영 주체 ${from.parent} → ${s.parent.name}.${capital?' 새 운영 주체가 '+money0(capital.amount)+'을 출자했습니다.':''} 리그는 인수 심사와 대체 구단 공모를 종료합니다. 대출 잔액 ${money0(debt)}과 유효 계약은 승계합니다.`);
+  });
 }
 /* In July the league invites both continuity bids and a fallback operator.
    Neither the tender nor its projections authorise a change before close. */
@@ -110,8 +153,11 @@ function finReviewTender(t,s){
 }
 function finReviewDaily(){
   if(WORLD_BUILD>0||!G.ownership?.clubs)return;
+  finReviewMissed();
   for(const t of G.teams){
     const s=G.ownership.clubs[t.id],q=s?.review;
+    // The planned talk ended without a takeover: the review goes on as before.
+    if(finReviewPlanOn(q)&&s.pending?.id!==q.plan.id)q.plan.end=G.day;
     if(q?.stage==='review'&&G.year===q.due&&G.day>=dnum(q.due,7,1))
       withRng(rngHash('fin-review-tender',t.id,q.due),()=>finReviewTender(t,s));
   }
@@ -171,14 +217,39 @@ function finReviewPayment(q){
   const balance=q.balance??(q.amount-q.gap);
   return `일회성 출자 ${money0(q.amount)} 중 이전 결손 보전 ${money0(q.gap)} · 출자 직후 현금 ${money0(balance)}`;
 }
+/* The predecessor's emblem, wordmark and symbol stay in its history entry.
+   Uploaded images move to archive keys so the image store keeps them; the
+   current club then uses the prepared successor logo (or the automatic one). */
+const FIN_LOGO_KEYS=[['emb','club:','clubOld:'],['word','clubWord:','clubOldWord:'],['sym','clubSym:','clubOldSym:']];
+function finArchiveLogo(t,fy){
+  const id=t.id,keep={},img={};
+  if(t.logo&&!t.logo.successor)Object.assign(keep,JSON.parse(JSON.stringify(t.logo)));
+  else if(t.logo?.successor)for(const k of ['code','emb','c1','c2','c3'])if(t.logo[k]!=null)keep[k]=t.logo[k];
+  for(const [k,cur,arc] of FIN_LOGO_KEYS){
+    const src=patchImage(cur+id);
+    if(!src)continue;
+    const key=arc+id+':'+fy;
+    if(!patchImageSet(key,src))img[k]=key;
+    patchImageSet(cur+id,null);
+  }
+  return Object.keys(keep).length||Object.keys(img).length?{...keep,...(Object.keys(img).length?{images:img}:{})}:null;
+}
+function finOldLogoSrc(entry){
+  const L=entry?.oldLogo;
+  const u=(L?.images?.emb&&patchImage(L.images.emb))||L?.img||'';
+  return typeof u==='string'&&/^data:image\/(png|jpeg|webp|gif|svg\+xml);base64,[A-Za-z0-9+/=]+$/.test(u)?u:'';
+}
 function finReviewRegister(t,q,from,capital){
   const id=t.id,s=G.ownership.clubs[id],r=q.decision,y=r.y,fy=y+1,re=q.replacement;
   const old=re?tshort(id,y):tfull(t),prevId=finClubId(id,y);
   if(re){
     if(!clubRebrand(id,{nick:re.nick,successor:true},'운영 법인 파산에 따른 대체 창단'))throw Error('successor name unavailable');
-    if(!t.logo||t.logo.successor)t.logo={...re.logo,successor:1};
+    const oldLogo=finArchiveLogo(t,fy);
+    t.logo=re.logo?{...re.logo,successor:1}:undefined;
+    if(!t.logo)delete t.logo;
     const entry={fromYear:fy,caseId:q.id,clubId:'club:'+id+':'+fy,oldClubId:prevId,old,name:tfull(t),
       fromParent:from.parentId,parent:s.parent.id,day:G.day};
+    if(oldLogo)entry.oldLogo=oldLogo;
     (s.successors=s.successors||[]).push(entry);
     chron('found',`${entry.name} 창단 · ${fy}시즌부터 ${old}의 리그 참가권 승계`,null,id,{source:'successor:'+q.id});
   }

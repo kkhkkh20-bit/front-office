@@ -34,6 +34,8 @@ function evNew(k,title,sit,opts,o){ evInit(); o=o||{};
   return e; }
 /* 답변 기한이 지난 미결 결정: 소식함·홈 결정 카드·직접 선택이 같은 판정을 쓴다(다음 날 처리 때 기본안으로, 검수 11-09zzc #26) */
 function evExpired(e){ return !!e&&!e.done&&e.exp!=null&&G.day>e.exp; }
+/* QC 12-18 #1: kinds marked canBtn show their can() reason on the decision buttons (home card and mail), the same check evPick runs */
+function evOptWhy(e,i){ const H=e&&!e.done&&EVH[e.k]; if(!H||!H.canBtn||!H.can)return ''; try{ return H.can(e,i)||''; }catch(err){ return ''; } }
 function evCanLate(e){ return !!(e&&!e.done&&EVH[e.k]?.canLate&&e.waitLegal); }
 function evPick(id,i,auto){ const e=(G.evs||[]).find(x=>x.id===id); if(!e||e.done)return '이미 정한 일입니다.'; if(!auto&&evExpired(e)&&!evCanLate(e))return '결정 답변 기한이 지났습니다. 다음 날 기본안으로 처리됩니다.';
   if(!Number.isInteger(i)||i<0||i>=e.opts.length)return '선택할 수 없는 항목입니다.';
