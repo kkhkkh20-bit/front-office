@@ -266,18 +266,54 @@ const logoPartOf=part=>LOGO_PARTS.find(x=>x[0]===part||x[1]===part);
 const logoPartKey=(part,tid)=>{ const x=logoPartOf(part); return x?x[2]+tid:''; };
 /* 로고/구단명_워드마크.png -> {name:'구단명', part:'word'}; a plain 로고/구단명.png -> {name, part:''} */
 function exlLogoFile(base){ const m=LOGO_PART_RE.exec(String(base||'').normalize('NFC').trim()); if(!m)return {name:base,part:''}; return {name:m[1].trim(),part:/^(워드마크|wordmark)$/i.test(m[2])?'word':'sym'}; }
+/* Overseas logo parts (owner QC 12-18): G.ovLogoPart['lg:i']={word,sym}, kept apart from G.ovLogo so a club with only a
+   wordmark or symbol keeps its built-in badge. Image keys ovlWord:lg:i / ovlSym:lg:i; same PNG/WebP and 64KB rule as club parts. */
+const OVL_PART_PRE={word:'ovlWord:',sym:'ovlSym:'};
+const ovlPartKey=(part,key)=>(OVL_PART_PRE[part]||'')+key;
+const ovlPartOf=(g,key,part)=>{ const v=g?.ovLogoPart?.[key]?.[part]; return typeof v==='string'?v:''; };
+function ovlPartErr(src){ return src!=null&&(typeof src!=='string'||src.length>PATCH_IMAGE_MAX||!/^data:image\/(png|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(src))?'PNG 또는 WebP 이미지 용량을 확인해 주세요.':''; }
+function ovlPartSet(key,part,src){
+  if(!OVL_PART_PRE[part])return '로고 종류를 확인해 주세요.';
+  const err=ovlPartErr(src||null); if(err)return err;
+  const S={...(G.ovLogoPart&&typeof G.ovLogoPart==='object'?G.ovLogoPart:{})}, e={...(S[key]||{})};
+  if(src)e[part]=src; else delete e[part];
+  if(Object.keys(e).length)S[key]=e; else delete S[key];
+  if(Object.keys(S).length)G.ovLogoPart=S; else delete G.ovLogoPart;
+  return '';
+}
+/* the overseas club a picture name means: its current or built-in name, short name or nickname. Unique only:
+   null = none, false = several clubs. */
+function ovlClubByName(g,name){
+  const k=exlNameKey(name), hit=new Set();
+  if(!k||typeof OVL_LGS==='undefined')return null;
+  for(const lg of OVL_LGS)OVL_C[lg].forEach((c,i)=>{ const e=ovlExtOf(g,lg,i)||{};
+    if([ovlNmOf(g,lg,i),c[0]+' '+c[1],c[1],e.abbr,e.nick].some(v=>v&&exlNameKey(v)===k))hit.add(lg+':'+i); });
+  return hit.size===1?[...hit][0]:hit.size?false:null;
+}
 const exlNameKey=v=>exlText(v).normalize('NFC').replace(/\s+/g,' ').toLowerCase();
 /* One person-name key for every sheet and picture of a live roster import (owner QC 12-18):
    full/half width (NFKC), case and spaces never decide a match. Birthday and club are compared separately. */
 function rsPersonKey(v){ return exlText(v).normalize('NFKC').replace(/\s+/g,'').toLowerCase(); }
+/* Names by source: the file's 구단 sheet, then the current clubs, then the defaults; an earlier source wins.
+   A name two clubs share inside one source maps to null and m.dup lists the clubs (owner QC 12-18): never guessed. */
 function exlClubKeys(sheets){
-  const m=new Map(), add=(k,t)=>{ k=exlNameKey(k); if(k&&!m.has(k))m.set(k,t); };
+  const m=new Map(), dup=new Map();
+  const tier=fill=>{ const own=new Map(); fill((k,t)=>{ k=exlNameKey(k); if(!k)return; if(!own.has(k))own.set(k,new Set()); own.get(k).add(t); });
+    for(const [k,s] of own){ if(m.has(k))continue; if(s.size===1)m.set(k,[...s][0]); else{ m.set(k,null); dup.set(k,[...s]); } } };
   const rows=sheets&&sheets['구단'];
-  if(Array.isArray(rows)&&rows.length>1){ const h=rows[0].map(exlText), id=h.indexOf('id'), d=h.indexOf('구단명'), a=h.indexOf('약칭');
-    for(const r of rows.slice(1)){ const t=exlText(r?.[id]); if(!/^\d+$/.test(t))continue; if(d>=0)add(r[d],+t); if(a>=0)add(r[a],+t); } }
-  if(typeof G!=='undefined'&&G&&Array.isArray(G.teams))for(const t of G.teams){ add(tfull(t),t.id); add(t.nick,t.id); add(t.logo?.code,t.id); }
-  TEAM_DEF.forEach((d,i)=>{ add(d.city+' '+d.nick,i); add(d.nick,i); add(d.code,i); });
+  if(Array.isArray(rows)&&rows.length>1)tier(add=>{ const h=rows[0].map(exlText), id=h.indexOf('id'), d=h.indexOf('구단명'), a=h.indexOf('약칭');
+    for(const r of rows.slice(1)){ const t=exlText(r?.[id]); if(!/^\d+$/.test(t))continue; if(d>=0)add(r[d],+t); if(a>=0)add(r[a],+t); } });
+  if(typeof G!=='undefined'&&G&&Array.isArray(G.teams))tier(add=>{ for(const t of G.teams){ add(tfull(t),t.id); add(t.nick,t.id); add(t.logo?.code,t.id); } });
+  tier(add=>TEAM_DEF.forEach((d,i)=>{ add(d.city+' '+d.nick,i); add(d.nick,i); add(d.code,i); }));
+  m.dup=dup;
   return m;
+}
+/* The club a logo file names: a unique name or a club number. A shared short name -> {tid:null, amb:[tids]}. */
+function exlLogoClub(clubs,name){
+  const k=exlNameKey(name);
+  if(/^\d+$/.test(k)&&[...clubs.values()].includes(+k))return {tid:+k,amb:null};
+  const tid=clubs.get(k);
+  return {tid:tid??null,amb:tid==null&&clubs.dup?.get(k)||null};
 }
 const exlFileParts=f=>{ const parts=exlText(f).replace(/\\/g,'/').split('/').filter(Boolean), file=parts.pop()||''; return {dirs:parts.map(exlNameKey),base:file.replace(/\.[^.]+$/,'').normalize('NFC').trim()}; };
 /* Birth dates disambiguate names across seasons and transfers. Never fall
@@ -325,6 +361,28 @@ function exlPhotoMatch(rows,files,clubs){
   return out;
 }
 const exlPicFile=n=>/\.(png|jpe?g|webp|gif|svg)$/i.test(n)&&!/(^|\/)(__MACOSX|\.)/.test(n);
+/* 로고/해외구단명(_워드마크|_심볼).png fills that club's 해외구단 row (owner QC 12-18). A name must mean one club
+   (built-in name or nickname, or the row's 구단명·약칭·별칭). Returns false when it does not. */
+function exlOvlLogoCell(out,n,lf,rep){
+  if(typeof OVL_LGS==='undefined'||typeof RS_INTL_KEYS==='undefined')return false;
+  const src=out.해외구단, O=Array.isArray(src)&&src.length?src.map(r=>Array.isArray(r)?r.slice():r):[RS_INTL_KEYS.해외구단.slice()];
+  let h=O[0].map(exlText);
+  const li=h.indexOf('리그'), ni=h.indexOf('구단 번호'), k=exlNameKey(lf.name), hit=new Set();
+  if(li<0||ni<0||!k)return false;
+  for(const lg of OVL_LGS)OVL_C[lg].forEach((c,i)=>{ if([c[0]+' '+c[1],c[1]].some(v=>exlNameKey(v)===k))hit.add(lg+'#'+(i+1)); });
+  for(const r of O.slice(1))if(['구단명','약칭','별칭'].some(c=>{ const j=h.indexOf(c); return j>=0&&exlText(r?.[j])&&exlNameKey(r[j])===k; }))hit.add(exlText(r[li]).toUpperCase()+'#'+exlText(r[ni]));
+  if(hit.size!==1)return false;
+  const [lg,no]=[...hit][0].split('#');
+  const col=c=>{ let j=h.indexOf(c); if(j<0){ j=O[0].length; O[0]=[...O[0],c]; h=O[0].map(exlText); } return j; };
+  const ci=col(lf.part?logoPartOf(lf.part)[1]:'로고');
+  let row=O.find((r,j)=>j&&exlText(r?.[li]).toUpperCase()===lg&&exlText(r?.[ni])===no);
+  if(!row){ row=Array(O[0].length).fill(''); row[li]=lg; row[ni]=+no; O.push(row); }
+  out.해외구단=O;
+  if(exlText(row[ci])){ rep.kept.push(n); return true; }
+  while(row.length<=ci)row.push(''); row[ci]=n;
+  if(lf.part)rep.parts=(rep.parts||0)+1; else rep.logos++;
+  return true;
+}
 /* Fill the empty 사진·로고 cells of a workbook from the pictures in its zip. Returns {sheets, rep}. */
 function exlAutoPhotos(sheets,names){
   const rep={linked:0,logos:0,staffLinked:0,ambiguous:[],unknown:[],dupes:[],kept:[],staff:[],noPhoto:0,rows:0};
@@ -333,7 +391,7 @@ function exlAutoPhotos(sheets,names){
   const out={...sheets}, clubs=exlClubKeys(sheets), named=new Set();
   const logo=exlText(rsLeagueLogo(sheets)?.[1]);
   const cells=logo?[{v:logo}]:[];
-  for(const [sheet,label] of [['선수','사진'],['구단','로고'],...LOGO_PARTS.map(x=>['구단',x[1]]),['구단','구단주 사진'],['구단','구장 전경'],['스태프','사진'],['해외선수','사진'],['해외구단','로고']]){ const R=sheets[sheet]; if(!Array.isArray(R)||!R.length)continue; const i=R[0].map(exlText).indexOf(label); if(i<0)continue; for(const r of R.slice(1)){ const v=exlText(r?.[i]); if(v&&!EXL_IMAGE_OFF.includes(v))cells.push({v}); } }
+  for(const [sheet,label] of [['선수','사진'],['구단','로고'],...LOGO_PARTS.map(x=>['구단',x[1]]),['구단','구단주 사진'],['구단','구장 전경'],['스태프','사진'],['해외선수','사진'],['해외구단','로고'],...LOGO_PARTS.map(x=>['해외구단',x[1]])]){ const R=sheets[sheet]; if(!Array.isArray(R)||!R.length)continue; const i=R[0].map(exlText).indexOf(label); if(i<0)continue; for(const r of R.slice(1)){ const v=exlText(r?.[i]); if(v&&!EXL_IMAGE_OFF.includes(v))cells.push({v}); } }
   for(const p of exlImagePick(cells,pics).pick.values())named.add(p);
   const free=pics.filter(n=>!named.has(n)), logoF=[], staffF=[], playerF=[];
   for(const n of free){ const {dirs}=exlFileParts(n); if(dirs.some(d=>EXL_LOGO_DIR.test(d)))logoF.push(n); else if(dirs.some(d=>EXL_STAFF_DIR.test(d)))staffF.push(n); else playerF.push(n); }
@@ -369,8 +427,9 @@ function exlAutoPhotos(sheets,names){
     else{
       const col=label=>{ let i=h.indexOf(label); if(i<0){ i=C[0].length; C[0]=[...C[0],label]; h=C[0].map(exlText); } return i; };
       const seen=new Set();
-      for(const n of logoF){ const lf=exlLogoFile(exlFileParts(n).base), tid=clubs.get(exlNameKey(lf.name));
-        if(tid==null){ rep.unknown.push(n); continue; }
+      for(const n of logoF){ const lf=exlLogoFile(exlFileParts(n).base), {tid,amb}=exlLogoClub(clubs,lf.name);
+        if(amb){ rep.ambiguous.push({f:n,names:amb.map(tfullDef)}); continue; }
+        if(tid==null){ if(!exlOvlLogoCell(out,n,lf,rep))rep.unknown.push(n); continue; }
         if(seen.has(tid+lf.part)){ rep.dupes.push({f:n,name:tfullDef(tid)}); continue; } seen.add(tid+lf.part);
         const li=col(lf.part?logoPartOf(lf.part)[1]:'로고');
         let row=C.find((r,j)=>j&&exlText(r?.[id])===String(tid)); if(!row){ row=Array(C[0].length).fill(''); row[id]=tid; C.push(row); }
@@ -388,7 +447,7 @@ function exlImageRename(book,ren){
   const out={...book};
   const logo=rsLeagueLogo(book);
   if(logo&&ren.league&&exlText(logo[1]))out[RS_SHEET]=book[RS_SHEET].map(r=>r===logo?[r[0],ren.league]:r);
-  for(const [sheet,label] of [['선수','사진'],['구단','로고'],...LOGO_PARTS.map(x=>['구단',x[1]]),['구단','구단주 사진'],['구단','구장 전경'],['스태프','사진'],['해외선수','사진'],['해외구단','로고']]){
+  for(const [sheet,label] of [['선수','사진'],['구단','로고'],...LOGO_PARTS.map(x=>['구단',x[1]]),['구단','구단주 사진'],['구단','구장 전경'],['스태프','사진'],['해외선수','사진'],['해외구단','로고'],...LOGO_PARTS.map(x=>['해외구단',x[1]])]){
     const rows=book[sheet]; if(!Array.isArray(rows)||!rows.length)continue;
     const i=rows[0].map(exlText).indexOf(label); if(i<0)continue;
     out[sheet]=rows.map((r,j)=>{ if(!j||!Array.isArray(r))return r; const to=ren[exlImageKey(r[i])]; if(!to)return r; const c=r.slice(); c[i]=to; return c; });
@@ -405,13 +464,14 @@ function exlImageSrc(key,g=G){
     if(manual)return manual;
   }
   if(key.startsWith('club:'))return patchImage(key,g)||g.teams[+key.slice(5)]?.logo?.img||'';
-  if(key.startsWith('ovl:'))return g.ovLogo?.[key.slice(4)]?.img||''; /* overseas club logo image (G.ovLogo 'lg:n', cafe 12-17) */
+  if(key.startsWith('ovl:'))return g.ovLogo?.[key.slice(4)]?.img||'';
+  for(const [part,pre] of Object.entries(OVL_PART_PRE))if(key.startsWith(pre))return ovlPartOf(g,key.slice(pre.length),part); /* overseas club logo image (G.ovLogo 'lg:n', cafe 12-17) */
   return patchImage(key,g)||g.cimg?.[key]||'';
 }
 function exlImageName(key,g=G){
   const src=exlImageSrc(key,g), ext=/^data:image\/(png|webp|jpeg|gif)/.exec(src)?.[1];
   if(!ext)return '';
-  return (key==='league'?'league':key.startsWith('ovl:')?'ovl-'+key.slice(4).replace(':','-'):key.startsWith('club:')?'club-'+key.slice(5):key.startsWith('park:')?'park-'+key.slice(5):LOGO_PARTS.some(x=>key.startsWith(x[2]))?(x=>x[3]+key.slice(x[2].length))(LOGO_PARTS.find(x=>key.startsWith(x[2]))):key.startsWith('staff:')?'staff-'+exlStaffImageId(key.slice(6)):'p'+key.slice(2))+'.'+(ext==='jpeg'?'jpg':ext);
+  return (key==='league'?'league':key.startsWith('ovl:')?'ovl-'+key.slice(4).replace(':','-'):key.startsWith('ovlWord:')?'ovl-word-'+key.slice(8).replace(':','-'):key.startsWith('ovlSym:')?'ovl-sym-'+key.slice(7).replace(':','-'):key.startsWith('club:')?'club-'+key.slice(5):key.startsWith('park:')?'park-'+key.slice(5):LOGO_PARTS.some(x=>key.startsWith(x[2]))?(x=>x[3]+key.slice(x[2].length))(LOGO_PARTS.find(x=>key.startsWith(x[2]))):key.startsWith('staff:')?'staff-'+exlStaffImageId(key.slice(6)):'p'+key.slice(2))+'.'+(ext==='jpeg'?'jpg':ext);
 }
 /* every image a workbook names, by its file path inside an image zip */
 function exlImageFiles(g=G){
@@ -421,6 +481,7 @@ function exlImageFiles(g=G){
   for(const t of g.teams){ const n=exlImageName('club:'+t.id,g); if(n)out['logos/'+n]=exlImageSrc('club:'+t.id,g); }
   for(const t of g.teams)for(const x of LOGO_PARTS){ const k=x[2]+t.id,n=exlImageName(k,g); if(n)out['logos/'+n]=patchImage(k,g); }
   for(const k of Object.keys(g.ovLogo||{})){ const n=exlImageName('ovl:'+k,g); if(n)out['logos/'+n]=exlImageSrc('ovl:'+k,g); }
+  for(const k of Object.keys(g.ovLogoPart||{}))for(const part of Object.keys(OVL_PART_PRE)){ const key=ovlPartKey(part,k),n=exlImageName(key,g); if(n)out['logos/'+n]=exlImageSrc(key,g); }
   for(const p of Object.values(g.players)){ const n=exlImageName('p:'+p.id,g); if(n)out['photos/'+n]=exlImageSrc('p:'+p.id,g); }
   for(const a of g.abroad||[])if(a.rsSource&&!g.players[a.id]){
     const n=exlImageName('p:'+a.id,g); if(n)out['photos/'+n]=exlImageSrc('p:'+a.id,g);

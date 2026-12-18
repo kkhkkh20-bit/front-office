@@ -205,7 +205,10 @@ function rsPhotosOnly(photos){
   for(const [r,f] of m.assign){ const e=patchImageSet('p:'+r.p.id,src.get(f)); if(e){ rep.errors.push(f+': '+e); continue; } if(G.cimg)delete G.cimg['p:'+r.p.id]; rep.linked++; }
   Object.assign(rep,{ambiguous:m.ambiguous,unknown:m.unknown,dupes:m.dupes,kept:m.kept});
   const seen=new Set(), small=new Map(photos.map(x=>[x.path,x.small]));
-  for(const f of logoF){ const lf=exlLogoFile(exlFileParts(f).base), tid=clubs.get(exlNameKey(lf.name)); if(tid==null||!G.teams[tid]){ rep.unknown.push(f); continue; } if(seen.has(tid+lf.part)){ rep.dupes.push({f,name:tfull(tid)}); continue; } seen.add(tid+lf.part);
+  for(const f of logoF){ const lf=exlLogoFile(exlFileParts(f).base), {tid,amb}=exlLogoClub(clubs,lf.name); if(amb){ rep.ambiguous.push({f,names:amb.map(t=>tfull(t))}); continue; } if(tid==null||!G.teams[tid]){ const ov=ovlClubByName(G,lf.name); /* overseas club (owner QC 12-18) */
+      if(!ov){ rep.unknown.push(f); continue; } if(seen.has(ov+lf.part)){ rep.dupes.push({f,name:ovlNm(...ov.split(':').map((v,j)=>j?+v:v))}); continue; } seen.add(ov+lf.part);
+      const e=lf.part?ovlPartSet(ov,lf.part,src.get(f)):rsLiveOvlLogo(ov,src.get(f),small.get(f)); if(e)rep.errors.push(f+': '+e); else if(lf.part)rep.parts=(rep.parts||0)+1; else rep.logos++; continue; }
+    if(seen.has(tid+lf.part)){ rep.dupes.push({f,name:tfull(tid)}); continue; } seen.add(tid+lf.part);
     if(lf.part){ const e=patchImageSet(logoPartKey(lf.part,tid),src.get(f)); if(e)rep.errors.push(f+': '+e); else rep.parts=(rep.parts||0)+1; continue; } /* 워드마크·심볼 (cafe 12-18) */
     const e=patchImageSet('club:'+tid,src.get(f),small.get(f)); if(e){ rep.errors.push(f+': '+e); continue; } if(G.teams[tid].logo?.img){delete G.teams[tid].logo.img; delete G.teams[tid].logo.imgSmall;} rep.logos++; }
   rep.rows=rows.length; rep.noPhoto=players.filter(p=>!patchImage('p:'+p.id)).length;

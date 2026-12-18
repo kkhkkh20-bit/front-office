@@ -448,15 +448,40 @@ function rsPictureTargets(book){
       const label=[name,kind==='c'?'구단 로고':club,kind==='f'?get('보직'):get('포지션'),birth,no?'#'+no:'',num?'번호 '+num:''].filter(Boolean).join(' · ');
       const file=exlText(row[c]), alias=kind==='p'?exlImageKey(get(RS_PICTURE_KEY)):'';
       targets.set(key,{key,kind,sheet,i,c,name,birth:rsInDate(birth),abbr:kind==='c'?get('약칭'):'',label,club,num,no,file,alias,has:!!file&&!EXL_IMAGE_OFF.includes(file)});
+      // Wordmark and symbol (owner QC 12-18): optional club targets. A missing
+      // column is added when a picture is applied (rsPictureColumn).
+      if(kind==='c')for(const [part,col] of LOGO_PARTS){
+        const pc=h.indexOf(col), pf=pc<0?'':exlText(row?.[pc]);
+        targets.set(key+part,{key:key+part,kind,part,col,sheet,i,c:pc,name,birth:'',abbr:get('약칭'),label:name+' · '+col,club,num:'',no:'',file:pf,alias:'',has:!!pf&&!EXL_IMAGE_OFF.includes(pf)});
+      }
+    }
+  }
+  // Overseas clubs (owner QC 12-18): emblem, wordmark and symbol of each 해외구단 row.
+  const O=book?.해외구단||[], oh=O[0]?.map(exlText)||[];
+  for(let i=1;i<O.length;i++){
+    const row=O[i], get=k=>exlText(row?.[oh.indexOf(k)]), name=get('구단명')||get('기본 이름');
+    if(!name)continue;
+    for(const [part,col] of [['','로고'],...LOGO_PARTS]){
+      const pc=oh.indexOf(col), pf=pc<0?'':exlText(row?.[pc]), key='o'+i+part;
+      targets.set(key,{key,kind:'c',ov:true,part,col,sheet:'해외구단',i,c:pc,name,base:get('기본 이름'),birth:'',abbr:get('약칭'),
+        label:name+' · '+(part?'해외 '+col:'해외 구단 로고'),club:name,num:'',no:'',file:pf,alias:'',has:!!pf&&!EXL_IMAGE_OFF.includes(pf)});
     }
   }
   return targets;
+}
+/* The sheet column a picture target writes to; a logo-part column is added on first use. */
+function rsPictureColumn(book,t){
+  if(t.c>=0)return t.c;
+  const H=book[t.sheet][0], at=H.map(exlText).indexOf(t.col);
+  if(at>=0)return at;
+  H.push(t.col);
+  return H.length-1;
 }
 function rsPicturePlan(book,paths,opt={}){
   const targets=rsPictureTargets(book), {byName}=rsInClubs(book), all=[...targets.values()];
   const aliases=new Set(all.map(x=>x.alias).filter(Boolean));
   const items=paths.map((path,index)=>{
-    const q=pbParse(path), {dirs,base}=exlFileParts(path), k=exlNameKey(base);
+    const q=pbParse(path), {dirs,base}=exlFileParts(path), k=exlNameKey(base), lf=exlLogoFile(base);
     const folder=dirs.slice().reverse().find(d=>byName.has(d));
     const hinted=folder!==undefined?byName.get(folder):'';
     // Flat file pickers lose folder names. Accept an exact, unique staff
@@ -467,7 +492,10 @@ function rsPicturePlan(book,paths,opt={}){
     const exact=list.filter(t=>t.has&&exlImageRef(t.file)===exlImageRef(path));
     const fileKey=exlImageKey(path), named=(!kind||kind==='p')&&aliases.has(fileKey);
     const cands=named?list.filter(t=>t.alias===fileKey):exact.length?exact:list.filter(t=>{
-      if(t.kind==='c')return t.club===byName.get(k);
+      if(t.kind==='c'){
+        const nk=lf.part?exlNameKey(lf.name):k;
+        return (t.part||'')===lf.part&&(t.ov?[t.name,t.base,t.abbr].some(v=>v&&exlNameKey(v)===nk):t.club===byName.get(nk));
+      }
       if(q.birth)return t.kind==='p'&&t.birth===q.birth&&exlNameKey(t.name)===exlNameKey(q.name);
       if(t.kind==='p'&&q.bare!=null)return /^\d+$/.test(t.num)&&+t.num===q.bare;
       if(t.kind==='p'&&q.no!=null)return t.no!==''&&+t.no===q.no&&exlNameKey(t.name)===exlNameKey(q.name);
