@@ -8702,7 +8702,7 @@ T('[트라이아웃 방출] AI 구단은 필요한 자리 위주로 같은 한�
   for(const t of G.teams){ ok(ysN(t.id)<=YS_MAX,'육성 한도 초과 '+t.id); ok(tryRegN(t.id)<=ROSTER_MAX,'정원 초과 '+t.id); ok(L.filter(x=>x.tid===t.id).length<=TRY_AI_MAX,'AI 한 해 한도 초과'); }
   ok(L.every(x=>{ const q=G.players[x.id]; return q&&q.team===x.tid&&q.tryS; }),'계약 상태가 어긋남'); G=JSON.parse(JSON.stringify(G)); ok(G.tryout.ids.length===T0.ids.length&&(G.tryLog||[]).length===(L.length),'저장 후 트라이아웃 기록 유실'); });
 T('[트라이아웃 육성 한도] 12월에 계약해 내년에 합류하는 육성선수도 한도에 들어가고, 육성 전환·트라이아웃·AI 정리가 사람과 AI 모두 같은 수로 센다',()=>{ fresh(); const y=G.year, u=G.user; G.day=tryAnnD(y); tryDaily(G.day); G.day=tryDayD(y); tryDaily(G.day); const T0=G.tryout; G.day=T0.ran+1;
-  const C=T0.ids.map(id=>G.players[id]).filter(q=>q&&q.team==null&&tryKindOf(q)!=='ovs'&&trySal(q,true)<=MIN_SAL); ok(C.length>=2,'준비 실패: 후보 '+C.length);
+  const C=T0.ids.map(id=>G.players[id]).filter(q=>q&&q.team==null&&tryKindOf(q)!=='ovs'&&trySal(q,true)<=minSalOf(tryCapSeason())); /* old→new (QC 12-18): a December contract pays the joining season's minimum, not this season's MIN_SAL */ ok(C.length>=2,'준비 실패: 후보 '+C.length);
   const setYs=(tid,k)=>{ while(ysN(tid)>k)ysList(tid)[0].ys=false; while(ysN(tid)<k){ const q=newPlayer({age:20,base:30,pot:40,team:tid}); q.ys=true; } };
   setYs(u,YS_MAX-1); const p=C[0]; ok(trySign(p.id,u,true)==='','계약 실패: '+tryWhy(p,u,true)); ok(p.joinY===y+1,'12월 계약이 내년 합류가 아님'); ok(ysN(u)===YS_MAX,'내년 합류 육성선수를 한도에서 빼고 셈: '+ysN(u));
   const c=playersOf(u).find(q=>ysOk(q)&&!(q.joinY>G.year)); ok(c,'준비 실패: 전환 대상'); ok(toYS(c.id).includes('까지')&&!c.ys,'트라이아웃 육성 계약 뒤 한도를 넘겨 육성 전환됨'); ok(/꽉/.test(tryWhy(C[1],u,true)),'한도가 찼는데 트라이아웃 육성 계약이 열림');
@@ -11306,7 +11306,7 @@ function DF1057p(tid,o={}){const template=Object.values(G.players).find(p=>!p.fo
 function DF1057roster(tid,n){for(const p of Object.values(G.players))if(p.team===tid){p.team=null;delete p.freeSince;}const L=[];for(let i=0;i<n;i++)L.push(DF1057p(tid,{isP:i%2===0}));worldReset();return L;}
 function DF1057try(p){const T=tryInit(G.year);T.ids=[p.id];T.ann=tryAnnD(G.year);T.ran=tryDayD(G.year);T.day=tryDayD(G.year);return T;}
 function DF1057ui(){const e={UI:{},G,scoutReport /* 12-05u setup: 45_tryout.js wraps scoutReport at load (since 12-02) */,abilSlots:()=>'',rchipG:()=>'',potChip:()=>'',r5:x=>Math.round(x/5)*5,clamp:(x,a,b)=>Math.max(a,Math.min(b,x)),tryCur,tryAnnD,tryDayD,tryCloseD,limDl,dmd,YS_MAX,ysN,ROSTER_MAX,tryRegN,tryNextY,tryKindOf,tryEst,tryVal,tryWhy,trySal,tryDraftY,TRY_K,posLabel,money,tfP:p=>p.name,badge:()=>'',tshort,csec:(t,b)=>t+b,emptyState:x=>x,esc:x=>String(x??''),hiI:()=>'',rosterSumLine:()=>'',avImg:()=>'',rowQuiet:x=>x /* screens-1213: shared mkt4 table helpers (45c_mkt4.js) */};return new Function('e','with(e){'+__domestic1057Ui().tryout+';return tryView();}')(e);}
-T('[검수 #1057] 최저연봉 트라이아웃도 실제 상한 구단주 허용선을 넘으면 계약하지 않는다 [국내영입추가검수]',()=>{const {tid}=DF1057fresh(),L=DF1057roster(tid,39),p=DF1057p(null,{isP:true});p.tryK='indie';DF1057try(p);team(tid).indie=false;team(tid).owner='profit';team(tid).trust=50;const s=sponSeason(),lim=Math.floor(capOf(s)*(1+capOwnerLim(team(tid))));L[0].sal+=lim-MIN_SAL*39;worldReset();const before=capPayWith(tid,null,null,s).tot,after=capPayWith(tid,p.id,trySal(p,false),s).tot,cc=capOwnerCheck(after,before,s,'try'+p.id);ok(before===lim&&after>lim&&cc&&!cc.ok&&cc.hard&&trySal(p,false)===MIN_SAL,'준비: 최저연봉 후보의 실제 상한 승인 불가');const raw=JSON.stringify([p,G.tryLog,team(tid).trust]);const r=trySign(p.id,tid,false);ok(r&&JSON.stringify([p,G.tryLog,team(tid).trust])===raw,'최저연봉이면 구단주 허용선 밖에서도 즉시 계약');});
+T('[검수 #1057] 최저연봉 트라이아웃도 실제 상한 구단주 허용선을 넘으면 계약하지 않는다 [국내영입추가검수]',()=>{const {tid}=DF1057fresh(),L=DF1057roster(tid,39),p=DF1057p(null,{isP:true});p.tryK='indie';DF1057try(p);team(tid).indie=false;team(tid).owner='profit';team(tid).trust=50;const s=sponSeason(),lim=Math.floor(capOf(s)*(1+capOwnerLim(team(tid))));L[0].sal+=lim-MIN_SAL*39;worldReset();const before=capPayWith(tid,null,null,s).tot,after=capPayWith(tid,p.id,trySal(p,false),s).tot,cc=capOwnerCheck(after,before,s,'try'+p.id);ok(before===lim&&after>lim&&cc&&!cc.ok&&cc.hard&&trySal(p,false)===minSalOf(s)/* old→new (QC 12-18): the minimum of the contract season s, was MIN_SAL */,'준비: 최저연봉 후보의 실제 상한 승인 불가');const raw=JSON.stringify([p,G.tryLog,team(tid).trust]);const r=trySign(p.id,tid,false);ok(r&&JSON.stringify([p,G.tryLog,team(tid).trust])===raw,'최저연봉이면 구단주 허용선 밖에서도 즉시 계약');});
 T('[검수 #1058] 무적 영입은 내년 신인 합류를 포함한 다음 개막 정원을 넘기지 않는다 [국내영입추가검수]',()=>{const {tid}=DF1057fresh();DF1057roster(tid,67);const rookie=DF1057p(tid);rookie.joinY=G.year+1;const p=DF1057p(null);worldReset();ok(freeOpen()&&rosterN(tid)===67&&rosterProj(tid)===68,'준비: 현재67/다음개막68');const raw=JSON.stringify(p),r=signFree(p.id,tid);ok(r&&p.team==null&&JSON.stringify(p)===raw&&rosterProj(tid)===68,'무적 영입으로 내년 정원이69명');});
 T('[검수 #1059] 트라이아웃은 다음 개막 전 상무 전역자까지 정원에 포함한다 [국내영입추가검수]',()=>{const {tid}=DF1057fresh();DF1057roster(tid,67);const back=DF1057p(tid);back.mil={unit:'상무',from:G.day-300,until:dnum(G.year,12,31)};const p=DF1057p(null);p.tryK='indie';DF1057try(p);worldReset();ok(rosterN(tid)===67&&rosterProj(tid)===68,'준비: 현재67/전역포함68');const raw=JSON.stringify(p),r=trySign(p.id,tid,false);ok(r&&p.team==null&&JSON.stringify(p)===raw&&rosterProj(tid)===68,'트라이아웃에서 개막 전 전역자를 누락해69명');});
 T('[검수 #1060] 실제 트라이아웃 후보 행은 정식 계약 버튼을 누르기 전에 선수별 요구 연봉을 표시한다 [국내영입추가검수]',()=>{DF1057fresh();const p=DF1057p(null,{name:'고액후보1060'});p.retMin={until:G.day+100,sal:2000};DF1057try(p);const sal=trySal(p,false),html=DF1057ui();ok(sal===2000&&html.includes(p.name),'준비: 실제20억 후보 행');ok(html.includes(money(sal)),'정식 버튼의 실제20억 연봉을 계약 전 화면에서 볼 수 없음');});
@@ -45719,6 +45719,32 @@ T('[12-18 모자 이니셜] 구단 모자 글자: 저장·검증, 그림이 읽�
   ok(cast.includes('stitch?.own')&&uni.includes('stitch?.own'),'중계(3D)·유니폼 그림이 직접 정한 모자 글자를 읽음');
   ok(__rngCalls()===rng,'본 난수 그대로');
 });
+T('[12-18 선수협 QC] 1. 최저연봉이 오르는 시즌에 합류하는 계약(11월 트라이아웃·9월 신인 지명)은 계약 시작 시즌의 최저액을 받는다',()=>{ const L=revPool(); const S=KPA1203(), y=G.year; S.minAdd={[y+1]:3}; ok(minSalOf(y+1)>minSalOf(y),'준비: 다음 시즌 최저액 인상 '+minSalOf(y)+'/'+minSalOf(y+1));
+  const p=DF1057p(null); ok(p&&p.team==null,'준비: 무적 선수'); p.tryK='indie'; G.day=dnum(y,11,10); ok(tryCapSeason()===y+1,'준비: 11월 계약은 다음 시즌');
+  ok(trySal(p,false)===minSalOf(y+1),'11월 독립리그 정식 계약 연봉이 다음 시즌 최저액이 아님 '+trySal(p,false)+'/'+minSalOf(y+1)); ok(trySal(p,true)===minSalOf(y+1),'육성 계약 연봉이 다음 시즌 최저액이 아님 '+trySal(p,true));
+  G.day=dnum(y,7,10); ok(tryCapSeason()===y&&trySal(p,false)===minSalOf(y),'시즌 중 계약은 올해 최저액 '+trySal(p,false));
+  const d=L[0]; G.day=G.cal.draft; revLive([d],[revPick(G.user)]); doPick(d.id); ok(d.team===G.user&&d.joinY===y+1,'준비: 지명'); ok(d.sal===minSalOf(y+1),'신인 연봉이 합류 시즌 최저액이 아님 '+d.sal+'/'+minSalOf(y+1));
+  ok(__qc1217Src('src/engine/contracts/stove/06_fa_signing.js').includes('minSalOf(sponSeason())'),'FA 계약 최저액 보정이 계약 시즌 기준이 아님'); });
+T('[12-18 선수협 QC] 2. 회장이 공석이면 11월 20일 후보를 다시 찾아 선거를 열고, 자격자가 없으면 공석 유지를 알린다',()=>{ fresh(); const S=KPA1203(); S.pres=null; S.el=null;
+  const P=domestic(G.user).filter(q=>!q.foreign), keep=Object.values(G.players).map(q=>[q,q.svc]); for(const [q] of keep)if(q.team!=null)q.svc=0;
+  G.day=KD(11,20); kpaDaily(G.day); ok(!S.el&&!S.pres,'자격자가 없는데 선거가 열림'); ok(S.log.some(r=>r.t.includes('공석 유지')),'공석 유지 안내 없음 '+JSON.stringify(S.log.slice(0,3)));
+  for(const [q,v] of keep)q.svc=v; G.year++; G.day=KD(11,20); kpaDaily(G.day); ok(S.el&&S.el.by==='reg'&&S.el.c.length>=1&&S.el.day===KD(12,1),'공석인데 자격자가 생겨도 선거가 열리지 않음 '+JSON.stringify(S.el&&S.el.c.length));
+  G.day=KD(12,1); kpaDaily(G.day); ok(S.pres&&S.pres.pid!=null&&!S.el,'선거 뒤에도 공석'); void P; });
+T('[12-18 선수협 QC] 3. 후보 확정 뒤 무소속이 된 후보는 투표일에 사퇴 처리되고 당선되지 않는다',()=>{ fresh(); const S=KPA1203(); G.day=KD(11,20); const E=kpaElCall('reg'); ok(E&&E.c.length>=2,'준비: 후보 2명 이상');
+  const c0=E.c[0], p0=G.players[c0.pid]; for(const c of E.c.slice(1))c.s=-99; c0.s=999; p0.team=null; G.day=KD(12,1); const rec=kpaElect();
+  ok(rec&&rec.win!==c0.pid,'무소속 후보가 당선됨'); ok(S.pres&&S.pres.pid!==c0.pid,'무소속 회장'); const r=rec.c.find(c=>c.pid===c0.pid); ok(r&&r.out,'선거 기록에 사퇴 표시 없음');
+  ok(rec.rounds.every(x=>x.cn[c0.pid]==null),'사퇴 후보가 개표에 남음'); ok((G.news||[]).some(x=>x.t.includes(c0.name)&&x.t.includes('사퇴')),'사퇴 기사 없음'); });
+T('[12-18 선수협 QC] 4. 회장이 이적하면 협회 화면 회장 카드는 현재 소속을, 선거 기록은 당시 소속을 보여 준다',()=>{ fresh(); const S=KPA1203(); G.day=KD(11,20); kpaElCall('reg'); G.day=KD(12,1); const rec=kpaElect(); ok(rec&&S.pres,'준비: 당선');
+  const P=S.pres, p=G.players[P.pid], t0=P.tid, t1=G.teams.find(t=>t.id!==t0&&tshort(t.id)!==tshort(t0)).id; p.team=t1;
+  const view=eval('(()=>{const esc=x=>String(x??""),csec=(t,b)=>b,hiI=()=>"",badge=()=>"";'+__w1202Src('src/ui/career/63b_kpa.js',['kpaPl','kpaView'])+';return kpaView;})()'); const html=view(), head=html.split('사무총장')[0];
+  ok(head.includes(tshort(t1)),'회장 카드에 현재 소속이 없음'); ok(!head.includes(' · '+tshort(t0)+' · '),'회장 카드에 당선 당시 소속이 남음'); ok(html.includes(p.name+'('+tshort(t0)+') 당선'),'선거 기록에 당시 소속이 없음');
+  p.team=null; ok(view().split('사무총장')[0].includes('무소속'),'무소속 회장 표시'); });
+T('[12-18 선수협 QC] 5. 선수협 반대에도 구단 측 요구로 아시아쿼터가 바뀌면 간담회 제목이 합의 없음과 규정 변경을 구분한다',()=>{ fresh(); const S=KPA1203(), y0=G.year; let hit=null;
+  for(let i=0;i<120&&!hit;i++){ G.year=y0+i; S.cd.talks=null; S.agenda=[{k:'aq',y:G.year}]; S.aqLv={}; S.aqHold=0; S.fails.aq=0; const x=kpaTalks().find(q=>q.k==='aq'); if(x&&x.ok===false&&x.lv===1)hit={x,t:S.log.find(r=>r.k==='talks').t}; }
+  ok(hit,'준비: 구단 측 요구로 확대된 해'); const t=hit.t; ok(!t.includes('합의 없이 끝나'),'규정이 바뀌었는데 합의 없이 끝났다는 제목 '+t);
+  ok(t.includes('선수협 합의 없음')&&t.includes('리그 규정 변경')&&t.includes('아시아 쿼터 확대')&&t.includes(kpaAqTxt(1)),'제목에 합의 없음·규정 변경 내용이 없음 '+t);
+  G.year=y0+200; let calm=null; for(let i=0;i<60&&!calm;i++){ G.year=y0+200+i; S.cd.talks=null; S.agenda=[{k:'rest',y:G.year}]; S.aqLv={}; S.aqHold=0; const r=kpaTalks(); if(r.every(x=>!x.ok&&!x.chg))calm=S.log.find(q=>q.k==='talks').t; }
+  ok(calm&&calm.includes('합의 없음')&&calm.includes('규정 변경 없음'),'아무것도 바뀌지 않은 간담회 제목 '+calm); G.year=y0; });
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;

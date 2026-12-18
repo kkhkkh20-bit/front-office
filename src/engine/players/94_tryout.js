@@ -96,7 +96,7 @@ function tryFundsWhy(p,tid,sal,season){ const t=team(tid), hadR=!!t&&Object.hasO
   try{ return b3Quote(tid,()=>p.faLeft?freeFaWhy(p,tid,sal):season===sponSeason()&&b3Of(tid)?freeTransferWhy(p,tid,sal):''); }
   finally{ if(t){ if(hadR)t.trRoom=tr; else delete t.trRoom; }
     if(!LK)delete G.bLocks; else{ G.bLocks=LK; if(hadL)LK[tid]=lk; else delete LK[tid]; } } }
-function trySal(p,ys){ return tryKindOf(p)==='vet'?(ys?Math.max(MIN_SAL,Math.min(100,freeAsk(p))):freeAsk(p)):MIN_SAL; }
+function trySal(p,ys){ const m=WORLD_BUILD?MIN_SAL:minSalOf(tryCapSeason()); /* QC 12-18: the minimum of the season the contract starts (a November signing joins next season); world build unchanged */ return tryKindOf(p)==='vet'?(ys?Math.max(m,Math.min(100,freeAsk(p))):Math.max(m,freeAsk(p))):m; }
 function trySign(id,tid,ys){ tid=tid??G.user; const p=G.players[id]; const why=tryWhy(p,tid,!!ys); if(why)return why; const T=tryCur(), k=tryKindOf(p), sal=trySal(p,!!ys);
   const cc=domesticCapCheck(p,tid,sal,'try'+p.id,tryCapSeason()); postCapMark(tid,p.id,tryCapSeason()); freeFaSettle(p,tid); /* review 12-05 #79: compensation to the old club, FA contract record (signFree path) */
   p.team=tid; p.sal=sal; p.yrs=1; p.ys=!!ys; p.e1=false; delete p.freeSince; delete p.freeDay; delete p.udY; if(tryNextY())p.joinY=G.year+1; else delete p.joinY; p.mor=clamp((p.mor??55)+8,0,100);
