@@ -50,6 +50,12 @@ const OUT=process.env.LP1218_OUT||path.join(os.tmpdir(),'league-parity-1218');
    {const ok=!dk.why&&dk.people>=8&&dk.crew>=10&&dk.sw<=width+1&&(width<1100||dk.sh<=height+1);if(!ok)fails++;console.log((ok?'PASS ':'FAIL ')+width+' desk staff tab · departments people '+dk.people+' · crew rows '+dk.crew+' · scroll '+dk.sw+'x'+dk.sh+(dk.why?' · '+dk.why:''));}
    await page.evaluate(()=>{const b=document.querySelector('.ovgm-depts');b&&b.scrollIntoView({block:'start'});});
    await page.screenshot({path:path.join(OUT,'desk-'+width+'.png')});
+   /* stage 2b-2: the players tab's roster count carries the league roster rules with domestic values in the shared ? help */
+   const pl=await page.evaluate(()=>{UI.ovgmTab='players';render();const h=[...document.querySelectorAll('.ovgm-detail')].map(d=>d.querySelector('.hi-i')).find(Boolean);
+     return {tip:h?h.getAttribute('data-tip'):'',sw:document.documentElement.scrollWidth,sh:document.documentElement.scrollHeight};});
+   {const ok=pl.tip.includes('(국내 ')&&pl.tip.includes('외국인 등록 5명')&&pl.sw<=width+1&&(width<1100||pl.sh<=height+1);if(!ok)fails++;console.log((ok?'PASS ':'FAIL ')+width+' desk players tab rule help · '+pl.tip.slice(0,60)+'… · scroll '+pl.sw+'x'+pl.sh);}
+   await page.evaluate(()=>{const h=[...document.querySelectorAll('.ovgm-detail .hi-i')].pop();h&&h.click();});
+   await page.screenshot({path:path.join(OUT,'desk-players-'+width+'.png')});
    if(errors.length){fails++;console.error('FAIL '+width+' page errors: '+errors.slice(0,3).join(' | '));}
    await ctx.close();
   }

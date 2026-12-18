@@ -233,3 +233,9 @@ function leagueRulesRows(lg,y){
     ['레전드 보호',R=>R.legend.note||'—']];
   return R.map(([l,f])=>[l,f(A),f(K)]);
 }
+/* Stage 2b-2 (12-19): one-line roster-rule note for a league, each item with the domestic value when it differs. Text only (the UI wraps it in the shared ? help). */
+const LEAGUE_ROSTER_NOTE=['1군 등록','경기 출전 명단','확대 명단(9월)','외국인 등록','외국인 출전','투수·야수 한쪽 출전 상한','말소 뒤 재등록(투수·야수)','마이너 옵션'];
+function leagueRosterNote(lg,y){
+  const rows=leagueRulesRows(lg,y).filter(r=>LEAGUE_ROSTER_NOTE.includes(r[0])&&r[1]!=='—');
+  return rows.map(([l,a,k])=>l+' '+a+(a!==k?' (국내 '+(k==='—'?'없음':k)+')':'')).join(' · ');
+}
