@@ -8,14 +8,14 @@ function scoutMapSVG(S,sel){ const ord=[...S].sort((a,b)=>(a.k===sel)-(b.k===sel
     ${ord.map(a=>{ const m=KMAP.a[a.k]; if(!m)return ''; const c=KMAP_LBL[a.k]||m.c, sm=a.k==='서울', home=a.home;
       return `<g class="scm-l" pointer-events="none">${home?`<circle cx="${c[0]}" cy="${c[1]-(sm?10:17)}" r="3" fill="#fff" stroke="#0b1014"/>`:''}<text x="${c[0]}" y="${c[1]-(sm?2:3)}" class="scm-n${sm?' sm':''}">${esc(a.k==='부산·울산·경남'?'부울경':a.k)}</text><text x="${c[0]}" y="${c[1]+(sm?6:9)}" class="scm-v${sm?' sm':''}">${a.net}</text></g>`; }).join('')}</svg>`; }
 /* 관찰 범위(사용자 11-17 "어느 선수까지 체크할지 보여야"): 권역 × 학년마다 우리 스카우트가 한 번이라도 본 선수 / 전체(부원 포함) */
-let _covC=null;
-function obsCoverage(){ const k=G.year+':'+G.day+':'+(G.scouts||[]).length; if(_covC&&_covC.g===G&&_covC.k===k)return _covC.r; const Y=G.year, U=amPipe().L, me=G.user;
+let _covC=null; /* kept for the older UI cache reset; coverage is now scoped to one render */
+function obsCoverage(){ const me=G.user; return viewMemo('scout:coverage:'+me,()=>{ const Y=G.year, U=amPipe().L;
   const r=AREA.map(a=>{ const C={1:[0,0,0],2:[0,0,0],3:[0,0,0],c:[0,0,0]}; const add=(g,n)=>{ const o=C[g]; o[1]++; if(n>0)o[0]++; if(n>=5)o[2]++; };
     for(const e of Object.values(U))if(e.a===a.k){ const g=amGrade(e,Y); if(g>=1&&g<=(e.c?4:3))add(e.c?'c':g,obsCount(e,me)); }
     for(const id of G.draftClass||[]){ const p=G.players[id]; if(p&&p.prospect&&!p.ovsRet&&p.area===a.k)add(p.college?'c':3,obsCount(p,me)); }
     for(const [n,lv] of [...a.hs.map(x=>[x,'hs']),...a.un.map(x=>[x,'col'])])for(const f of amFill(n,Y,lv,amLvOf(n)))add(lv==='col'?'c':f.gr,amFObs(n,f.ey,f.id,me));
     return {k:a.k,C}; });
-  _covC={g:G,k,r}; return r; }
+  return r; }); }
 function obsCovTbl(sel){ const R=obsCoverage(); const cell=o=>{ const q=o[1]?o[0]/o[1]:0; return `<td class="${q<.2?'c0':q<.6?'c1':'c2'}" title="본 선수 ${o[0]}명 · 5회 이상 ${o[2]}명 · 전체 ${o[1]}명">${o[0]}/${o[1]}</td>`; };
   return `<table class="tbl scm-cov"><thead><tr><th>관찰 범위</th><th>1학년</th><th>2학년</th><th>3학년</th><th>대학</th></tr></thead><tbody>${R.map(x=>`<tr class="${x.k===sel?'on':''}" data-a="scArea" data-v="${esc(x.k)}"><td>${esc(x.k==='부산·울산·경남'?'부울경':x.k)}</td>${[1,2,3,'c'].map(g=>cell(x.C[g])).join('')}</tr>`).join('')}</tbody></table><p class="small muted">본 선수/전체(부원 포함). 스카우트가 학교를 찾으면 그 학교 전 학년이 1회씩 보입니다.</p>`; }
 /* 고른 권역에서 기록은 좋은데 우리가 아직 한 번도 못 본 선수 */
