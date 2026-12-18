@@ -49,7 +49,7 @@ function evPick(id,i,auto){ const e=(G.evs||[]).find(x=>x.id===id); if(!e||e.don
 // A grievance belongs to one stint. Checking the club only on the due
 // date would revive it after a return. Keep club settlements and injury care.
 function evEndMeetings(pid,from){
-  const related=(k,data)=>data?.pid===pid&&(k==='treq'||k==='pmed'||k==='pdem');
+  const related=(k,data)=>data?.pid===pid&&(k==='treq'||k==='pmed'||k==='pdem'||k==='pboy');
   for(const e of G.evs||[]){
     if(e.done||e.pt!==from||!related(e.k,e.data))continue;
     e.done=true; e.void=true; e.res='선수가 구단을 떠나 면담이 종료됐습니다.';

@@ -46607,6 +46607,39 @@ T('[12-18 이전 면담] 다른 선수·구단 정산·재영입 뒤 새 면담�
   const e=ask('treq','farm');evPick(e.id,0);
   ok(G.evf.some(x=>x.k==='pmed'&&x.data.pid===q.id)&&G.evf.some(x=>x.k==='scandal'&&x.data.pid===p.id)&&G.evf.some(x=>x.data.ev===e.id),'새 면담 또는 무관한 후속 삭제');
 });
+T('[12-18 이적 갈등] 이적한 선수의 훈련 불참은 새 구단에 이어지지 않는다',()=>{
+  const {p,id,to,move}=oldMeeting1218();
+  pdBoycott(p);ok(p.boy>G.day,'준비: 훈련 불참');
+  p.susp=G.day+2;const end=p.susp, n=pdCnt(id).bo;
+  move(id,to);
+  ok(!(p.boy>G.day)&&p.susp===end&&pdCnt(id).bo===n,'새 구단 훈련 불참 또는 출장 정지 변경 '+p.boy);
+});
+T('[12-18 이적 갈등] 옛 훈련 불참 메일로 재영입 선수를 중징계할 수 없다',()=>{
+  const {p,roundTrip}=oldMeeting1218();pdBoycott(p);
+  const e=evOpen().find(x=>x.k==='pboy'&&x.data.pid===p.id),i=e.data.ks.indexOf('hard');
+  ok(i>=0,'준비: 중징계');roundTrip();const mor=p.mor,n=(G.discL||[]).length;
+  evPick(e.id,i);
+  ok(e.done&&e.void&&!mailById(e.mid).acts.length&&p.mor===mor&&(G.discL||[]).length===n,'이전 훈련 불참으로 징계 '+[mor,p.mor]);
+});
+T('[12-18 이적 갈등] 전 구단의 갈등성 출전 약속이 새 구단의 일반 약속을 시위로 바꾸지 않는다',()=>{
+  const {p,id,to,ask,move}=oldMeeting1218();const e=ask('pdem','promise');evPick(e.id,0);
+  ok(p.promise&&p.pdProm,'준비: 갈등성 약속');move(id,to);ok(!p.promise,'옛 약속 유지');
+  p.promise=mkPromise(p,30);const n=pdCnt(to).bo;playPromFinish(p,false);
+  ok(!(p.boy>G.day)&&pdCnt(to).bo===n,'새 구단에서 첫 일반 약속 불이행으로 시위 '+p.boy);
+});
+T('[12-18 이적 갈등] 재영입 뒤 첫 트레이드 거절이 반복 거절로 처리되지 않는다',()=>{
+  const {p,id,roundTrip,ask}=oldMeeting1218();
+  const refuse=()=>{p.treq={day:G.day,ev:1};evPick(ask('treq','wait').id,0);};
+  refuse();ok(p.treqNo===1,'준비: 첫 거절');roundTrip();
+  const q=playersOf(id).find(v=>v!==p&&!isRegular(v)&&!v.foreign);initPers(q);q.pers.amb=15;q.mor=50;
+  refuse();ok(q.mor===50&&p.treqNo===1,'복귀 후 첫 거절로 동료 사기 하락 '+q.mor);
+  refuse();ok(q.mor===48&&p.treqNo===2,'같은 소속 기간의 반복 거절 효과 누락');
+});
+T('[12-18 이적 갈등] 구단 이동이 없는 기록은 훈련 불참·거절 횟수·약속을 유지한다',()=>{
+  const {p,id}=oldMeeting1218();p.boy=G.day+5;p.treqNo=1;p.pdProm=true;
+  mvLog('계약',p,id,id,'검수');
+  ok(p.boy===G.day+5&&p.treqNo===1&&p.pdProm,'동일 구단에서 갈등 초기화');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
