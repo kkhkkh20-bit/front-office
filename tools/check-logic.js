@@ -47357,6 +47357,33 @@ T('[12-18 드래프트 이동] 제3 구단 소유로 바뀐 지명권은 맞교�
   const before=JSON.stringify([d.picks,G.pkOwn]);
   ok(ddtAnswer(true)&&!d.offer&&JSON.stringify([d.picks,G.pkOwn])===before,'제3자 지명권 이전');
 });
+T('[12-18 재확인 이동] 이직 후 보드에서 전 구단의 진행 건수 제외',()=>{
+  __seed(1218);const p=revRequest(),t=G.user;switchTeam(otherT());
+  ok(!rchkQ().length&&G.rchk.some(x=>x.id===p.id&&x.tid===t),'전 구단 의뢰가 합산됨');
+});
+T('[12-18 재확인 이동] 명단 밖 후보는 새 의뢰 불가',()=>{
+  __seed(1218);const p=revPool().find(x=>bestScout(x.region,x));G.draftClass=G.draftClass.filter(id=>id!==p.id);
+  rchkAsk(p.id,'건강');ok(!G.rchk?.length,'명단 밖 요청 등록');
+});
+T('[12-18 재확인 이동] 후보 이탈 즉시 동시 의뢰 한도 복구',()=>{
+  __seed(1218);const L=revPool().filter(p=>bestScout(p.region,p)),cap=rchkCap();
+  ok(cap>0&&L.length>cap,'준비');for(const p of L.slice(0,cap))rchkAsk(p.id,'건강');
+  ok(rchkQ().length===cap,'한도 준비');L[0].team=otherT();
+  rchkAsk(L[cap].id,'건강');ok(rchkOf(L[cap].id,'건강')&&!rchkOf(L[0].id,'건강')&&rchkQ().length===cap,'계약 선수가 한도 차지');
+});
+T('[12-18 재확인 이동] 명단 이탈 시 관찰 적립·답변 중단',()=>{
+  __seed(1218);const p=revRequest(),n=obsRaw(p,G.user);G.draftClass=G.draftClass.filter(id=>id!==p.id);
+  G.day=G.rchk[0].due;rchkDaily();ok(!p.rchkA?.건강&&obsRaw(p,G.user)===n&&!G.rchk.length,'명단 밖 답변');
+});
+T('[12-18 재확인 이동] AI 집중 재확인에서 계약 선수를 빼고 다음 후보 관찰',()=>{
+  __seed(1218);const L=revPool(),t=G.teams.find(x=>x.id!==G.user&&clubAmScouts(x.id).length).id,n=clubAmScouts(t).length;
+  G.day=KD(7,1);G.draftClass=L.slice(0,n+1).map(p=>p.id);for(const id of G.draftClass)obsPriL(t)[id]=2;
+  L[0].team=G.user;rchkDaily();ok(!L[0].rchkT?.[t]&&L[n].rchkT?.[t],'계약 선수를 AI가 재확인');
+});
+T('[12-18 재확인 이동] 현재 구단 요청 취소 시 타 구단의 같은 의뢰 유지',()=>{
+  __seed(1218);const p=revRequest(),t=otherT();G.rchk.unshift({...G.rchk[0],tid:t});
+  rchkAsk(p.id,'건강');ok(G.rchk.length===1&&G.rchk[0].tid===t,'타 구단 의뢰 손상');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
