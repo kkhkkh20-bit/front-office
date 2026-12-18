@@ -2394,7 +2394,9 @@ T('[검수 #980 정상경기RNG] 공통편성추출뒤 건강한정상덱 실제
     PITCH_ENGINE=0;
     series(['bcf58faf','b47e62fc'],['a69f4c52','015bcfd4'],['f4eacf56','70a12e73']);
   }finally{ PITCH_ENGINE=pe; }
-  series(['fa8eb4af','d73d511f'],['1fd2d96c','0f9e6f77'],['a5908d15','2126ad89']);
+  // 12-19 old->new live series a5908d15/2126ad89 -> 2a06d036/f7e8c572: 92041684 (12-17 대수비: eligibility-first defensive subs, in-game position shifts)
+  // changes the default detailed-ratings games; 92041684^ still gives the old pair, 92041684 alone gives the new pair. The other five series are unchanged.
+  series(['fa8eb4af','d73d511f'],['1fd2d96c','0f9e6f77'],['2a06d036','f7e8c572']);
 });
 function ld985Legacy(){const e=ld980Fresh();for(const p of e.P){delete p.pexp;delete p.vers;delete p.dsb;}const q=e.P.find(p=>p.id===e.ln.find(x=>x[1]==='SS')[0]);q.injOut=3;for(const p of e.P.filter(p=>!p.isP&&e.bn.includes(p.id))){p.pos='RF';p.r={con:50,pow:50,eye:50,spd:50,def:50,vit:50};}e.h=FrontOfficeCore.cupEntryHash(e);return e;}
 function ld985Installed(a,b){return withRng(985101,()=>ladderSwap(JSON.parse(ladderWorldJson({season:'cup'})),()=>{const kA=cupIdBase(a),CA=cupInstall(0,a,kA),CB=cupInstall(1,b,cupIdBase(b,kA)),D=FrontOfficeCore.dv;return [CA,CB].map(C=>{const s=ladderSide(C,G.day),rot=C.rot.filter(p=>!(p.injOut>0)),pen=C.pen.filter(p=>!(p.injOut>0)).map(penV).sort((a,b)=>b-a).slice(0,5);return{ids:s.order.map(p=>p.id),p:{off:D(avg(s.order.map(offV))),pow:D(avg(s.order.map(p=>p.r.pow))),con:D(avg(s.order.map(p=>p.r.con))),def:D(avg(s.order.filter(p=>s.posOf[p.id]!=='DH').map(p=>defAt(p,s.posOf[p.id])))),sp:D(avg(rot.map(spV))),pen:D(pen.length?avg(pen):0)}};});}));}
