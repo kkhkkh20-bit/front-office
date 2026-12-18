@@ -1579,3 +1579,8 @@ See also [staff opinions and manager conversations](#staff-talk-1214).
 ## 2026-12-18 · Stadium, scouting, loans and territorial draft
 - Branch fix/stadium-forecast-followup: date-specific premium, advertising and upkeep after a midseason ballpark opening; correct zero-revenue debt ratio display without changing debt rules.
 - Legacy AI scouts accrue time after their first recorded day and transfers bank the previous region's stint. A last territorial draft slot no longer requires a college player outside its eligible region, including the mock forecast. Five rule regressions were reproduced before the fixes.
+
+## 2026-12-18 · Refund accounting, protected cash, and league schedules
+- Branch fix/budget-schedule-and-world-series: support-funded stadium refunds reverse the construction exclusion, and loan payoffs protect other commitments while crediting the actual reduction in the payoff loan's next principal.
+- Suspended games skip dates already occupied by a shared stadium's other tenant. Japan's draft uses the current year's standings across the two circuits; a tied World Series uses the prior head-to-head, division, then league records.
+- Five regression cases fail against the parent engine. Draft classes and existing selections remain unchanged; no player-facing patch note.
