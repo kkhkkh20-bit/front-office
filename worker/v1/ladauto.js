@@ -98,8 +98,9 @@ export function regStmt(db, pid, o, now) {
 /* 덱 등록 전 검사: {auto, man, dev, capOk, payX} 또는 {error: Response}. 연봉 상한은 없다(구단주 11-18) */
 export async function regCheck(db, me, b, e, tier, had, now) {
   const auto = b.auto ? 1 : b.man ? 0 : null, man = b.man ? 1 : 0, reg = await regGet(db, me.id);
-  if (reg && reg.off) return { error: err(409, 'auto_off') };
-  if (man && had && reg && reg.man_day === kstDay(now)) return { error: err(429, 'reg_wait', {at:now,man_day:reg.man_day}) };
+  if (reg && reg.off && !b.l5) return { error: err(409, 'auto_off') };
+  if (reg && reg.off && b.l5) { await db.prepare('UPDATE ladder_reg SET off = 0 WHERE player_id = ?').bind(me.id).run(); reg.off = 0; } /* ladder v5 (owner 12-19): registering a deck by hand is consent again */
+  if (man && had && reg && reg.man_day === kstDay(now) && !b.l5) return { error: err(429, 'reg_wait', {at:now,man_day:reg.man_day}) };
   return { auto, man, dev: await devHash(b.dev), capOk: 1, payX: null }; /* 래더 상한 없음(구단주 11-18): cap_ok·pay_x 열은 남기되 1·null로만 적는다 */
 }
 /* PUT /ladder/auto {on}: 끄면 서버 덱(덱·구성 요약·진행 중 리그)을 지우고 off=1. 켜면 off=0(덱은 다음 자동 갱신 때 다시 올라온다) */

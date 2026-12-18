@@ -22,7 +22,7 @@ function fakeKV() { const m = new Map(); return { m,
 function fakeCaches() { const c = new Map(); globalThis.caches = { default: { async match(q) { const e = c.get(q.url); return e ? new Response(e.b, { status: e.s, headers: e.h }) : undefined; }, async put(q, r) { c.set(q.url, { b: await r.text(), s: r.status, h: [...r.headers] }); }, async delete(q) { return c.delete(q.url); } } }; }
 async function setup(o = {}) {
   const { handle } = await W; (await V)._v1Reset(); (await RL)._resetRL(); (await SE)._resetSeason(); (await US)._resetUsage(); (await LD)._metaReset(); (await LD)._genReset(); fakeCaches();
-  const env = { DB: o.db ? makeD1() : undefined, SAVE_KV: fakeKV(), CUP_ADMIN: 's3cret' }, clock = { now: Date.UTC(2026, 10, 20, 3) };
+  const env = { DB: o.db ? makeD1() : undefined, SAVE_KV: fakeKV(), UL_KV_WRITE: '1', CUP_ADMIN: 's3cret' }, clock = { now: Date.UTC(2026, 10, 20, 3) }; /* UL_KV_WRITE: old KV ladder writes are closed since 12-19 (410 moved); these tests still cover the old routes, so they open them on purpose */
   const J = async (m, p, b, h = {}) => { const r = await handle(new Request(ORIGIN + p, { method: m, body: b == null ? undefined : typeof b === 'string' ? b : JSON.stringify(b), headers: Object.assign({ Origin: ORIGIN, 'CF-Connecting-IP': '203.0.113.7' }, h) }), env, clock.now); clock.now += 1000; return Object.assign({ _s: r.status }, await r.json()); };
   const AK = { Authorization: 'Bearer s3cret' };
   if (env.DB) assert.equal((await J('POST', '/api/v1/admin/migrate', null, AK))._s, 200);

@@ -58,7 +58,7 @@ function emgNote(t,day,got,what){ const L=got.map(p=>`${p.name}(${posLabel(p)})`
 /* Try an inactive player first, then a spare from the opposite group. Keep
    the lineup, rotation, late relievers and the last two catchers in place. */
 function emgRoom(t,E,c){
-  const out=E.filter(p=>!healthy(p)).sort((a,b)=>a.id-b.id)[0];
+  const out=E.filter(p=>!emgCan(p)).sort((a,b)=>a.id-b.id)[0];
   if(out)return out;
   const d=depth(t), core=new Set([...d.start,...d.sp,...d.pen.slice(0,4)].map(p=>p.id));
   return E.filter(p=>!!p.isP!==!!c.isP&&!core.has(p.id)&&!cProt(p,c,E)).sort((a,b)=>ovr(a)-ovr(b)||a.id-b.id)[0];
@@ -70,7 +70,7 @@ function emgEntry(t,keepStaff=false){
   const target=keepStaff&&playersOf(t).some(p=>p.e1&&p.isP&&emgCan(p))?1:EMG_P;
   const lim=entryLimit(); let n=0;
   for(let g=0;g<EMG_B+EMG_P+2;g++){
-    const PS=playersOf(t), E=PS.filter(p=>p.e1), H=E.filter(healthy);
+    const PS=playersOf(t), E=PS.filter(p=>p.e1), H=E.filter(emgCan);
     const nb=EMG_B-H.filter(p=>!p.isP).length, np=target-H.filter(p=>p.isP).length;
     if(nb<=0&&np<=0)break;
     /* Bypass a recall wait only as the last emergency option. */
@@ -83,7 +83,7 @@ function emgEntry(t,keepStaff=false){
   return n;
 }
 function emgRescue(h,a,day){ if(WORLD_BUILD>0)return 0; let n=0; for(const t of [h,a]){
-    const keepStaff=t===G.user&&!emgShort(t).p;
+    const keepStaff=t===ME()&&!emgShort(t).p;
     try{ n+=emgSign(t,day).length; }catch(e){ console.error('리그 긴급 등록 실패',t,e); }
     try{ n+=emgYs(t,day).length; }catch(e){ console.error('육성 긴급 등록 실패',t,e); }
     try{ n+=emgMake(t,day).length; }catch(e){ console.error('독립리그 긴급 등록 실패',t,e); }
@@ -100,9 +100,9 @@ function simFailNote(day,h,a,e){ const msg=String(e&&e.message||e).slice(0,200),
   try{ console.error('경기 처리 실패 원인',dmd(day),h,a,JSON.stringify(rec)); }catch(x){}
   try{ if(typeof teleEv==='function')teleEv('sim_error',{msg:msg.slice(0,120),at:at.slice(0,120)}); }catch(x){}
   return rec; }
-/* Old saves (load only; savePrepareGame also runs migrateDraft, so not while saving): 1군 flags on players no longer on a club go,
+/* Old saves (load only; savePrepareGame also runs migrateDraft, so not while saving): remove 1군 flags on retired, unattached, developmental and not-yet-joined players,
    and a club whose entry lacks 9 healthy position players or a healthy pitcher calls up from its own players. Idempotent, no RNG. */
 function emgLoadFix(){ if(!G||!G.players||!Array.isArray(G.teams)||(typeof _saveGStage!=='undefined'&&_saveGStage))return 0; let n=0;
-  for(const p of Object.values(G.players))if(p.e1&&(p.team==null||p.retired)){ p.e1=false; n++; }
+  for(const p of Object.values(G.players))if(p.e1&&(p.team==null||p.retired||p.ys||p.joinY>G.year)){ p.e1=false; n++; }
   if(G.cal&&period()==='season')for(const t of G.teams)n+=emgEntry(t.id,true);
   return n; }

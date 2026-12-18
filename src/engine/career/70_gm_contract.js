@@ -78,6 +78,9 @@ function myCFired(y){ const C=G.myC; if(!C||C.tid==null)return ''; const left=Ma
 /* 다른 구단 제의 조건 */
 function myCOffer(tid,fired){ const b=myCBase(tid); let sal=Math.round(b*(fired?rnd(1,1.12):rnd(1.08,1.25))/10)*10; const cur=!G.unemp&&G.myC&&G.myC.tid!=null?G.myC.sal||0:0; if(cur)sal=Math.max(sal,Math.round(cur*rnd(1.15,1.35)/10)*10); sal=gmSalCap(sal); /* 현직 단장 빼 오기: 지금 연봉보다 높게 */ return {sal,yrs:G.rep>=70?3:R()<.5?3:2}; }
 
+/* owner 12-18: editor '단장 해임 없음' (22f edrNoFireOn): a contract the owner would not renew runs one more year on the same salary. No RNG. */
+function myCKeep(y,why){ const C=G.myC; if(!C||C.tid==null)return; C.stints.unshift({tid:C.tid,y0:C.y0,y1:C.y1,sal:C.sal,how:'재계약'}); C.stints.length=Math.min(C.stints.length,20); C.y0=y+1; C.y1=y+1; delete C.offer;
+  try{ chron('join',`재계약(에디터 단장 해임 없음): 연봉 ${money(C.sal)}, ${C.y0}년`,null,G.user); }catch(e){} edrNoFireNote(why,`계약은 같은 연봉으로 ${y+1}시즌까지 1년 연장됩니다.`); }
 /* 계약 마지막 해 결산 뒤: 구단주의 재계약 의사, 다른 구단 제의 */
 function myCSeasonEnd(y,ps,evaluation){ const C=myCInit(); if(!C||G.unemp||C.y1!==y)return; const t=team(G.user); const tr=t.trust, rep=G.rep??50;
   const champ=ps.champ===G.user, recent=(C.seas||[]).filter(s=>s.y>y-3&&s.ch===1).length;
@@ -85,9 +88,10 @@ function myCSeasonEnd(y,ps,evaluation){ const C=myCInit(); if(!C||G.unemp||C.y1!
   if(rep>=58){ const cands=G.teams.filter(x=>x.id!==G.user&&!(G.jobs||[]).some(j=>!j.done&&j.tid===x.id)).map(x=>({x,rk:G.last&&G.last.order?G.last.order.findIndex(o=>o.tid===x.id)+1:5,g:gmOf(x.id)})).sort((a,b)=>b.rk-a.rk+(b.g&&b.g.age>=60?2:0)-(a.g&&a.g.age>=60?2:0));
     for(const c of cands.slice(0,rep>=75?2:1)){ if(R()<.25)continue; jobOffer(c.x.id,false,myCOffer(c.x.id,false),true); } }
   const will=tr>=45||(tr>=35&&rep>=60)||(!!expYr(G.user,y+1)&&!expFinDisaster(G.user)); /* 창단 유예 중에는 성적으로 재계약을 끊지 않는다(89_league_expansion) */
-  if(!will){ firedFlow(y,`${y}시즌으로 계약이 끝났고, 구단주가 재계약하지 않기로 했습니다(구단주 신뢰 ${ownerTrustText(tr)}).`,'expire'); return; }
+  if(!will){ const m=`${y}시즌으로 계약이 끝났고, 구단주가 재계약하지 않기로 했습니다(구단주 신뢰 ${ownerTrustText(tr)}).`; if(edrNoFireOn())return myCKeep(y,m); firedFlow(y,m,'expire'); return; }
   if(evaluation&&!evaluation.earned&&!ownerTitleSeason(evaluation,G.user,ps.champ)){ /* a title season is not ended by the goal count (19f ownerTitleSeason) */
-    withRng(rngHash('owner-goal-expire',y,G.user),()=>firedFlow(y,`시즌 목표를 ${evaluation.met}개 달성해 계약 연장 기준인 ${OWNER_GOAL_MIN}개에 미치지 못했습니다.`,'expire')); return;
+    const m=`시즌 목표를 ${evaluation.met}개 달성해 계약 연장 기준인 ${OWNER_GOAL_MIN}개에 미치지 못했습니다.`; if(edrNoFireOn())return myCKeep(y,m);
+    withRng(rngHash('owner-goal-expire',y,G.user),()=>firedFlow(y,m,'expire')); return;
   }
   const yrs=champ||recent>=2?4:tr>=70?3:2; const raise=(tr>=70?.15:tr>=55?.08:0)+(champ?.1:0)+(rep>=70?.05:0);
   const sal=gmSalCap(Math.round(Math.max(GMC_MIN,Math.min(Math.max(C.sal,myCBase(G.user))*(1+raise),C.sal*1.35))/10)*10); /* 한 번에 35%까지만 오른다. 7억 상한은 기본 연봉에만: 영입 제안처럼 지금 연봉 위로 오른다(검수 11-09zb) */ const B=bossOf(G.user);
@@ -102,7 +106,7 @@ EVH.gmRenew={ pick(e,i){ const C=G.myC; const O=C&&C.offer; if(!O||G.unemp)retur
   const sign=(sal)=>{ C.stints.unshift({tid:C.tid,y0:C.y0,y1:C.y1,sal:C.sal,how:'재계약'}); sal=gmSalCap(sal); C.sal=sal; C.y0=O.y+1; C.y1=O.y+O.yrs; chron('join',`재계약: 연봉 ${money(sal)}, ${C.y0}~${C.y1}년`,null,G.user); return `재계약했습니다. 연봉 ${money(sal)}, ${C.y0}~${C.y1}년.`; };
   if(i===0)return sign(O.sal);
   if(i===1){ const p=clamp((t.trust-40)/60+((G.rep??50)-50)/100,.1,.9); if(R()<p){ t.trust=clamp(t.trust-1,0,100); return '구단주가 인상을 받아들였습니다. '+sign(Math.round(O.sal*1.15/10)*10)+' 신뢰 조금 하락.'; }
-    if(t.trust<55&&R()<.3){ firedFlow(O.y,`연봉 인상을 요구하자 구단주가 재계약 제안을 거뒀습니다.`,'expire'); return '구단주가 제안을 거뒀습니다. 계약이 끝나 구단을 떠납니다.'; }
+    if(t.trust<55&&R()<.3){ const m=`연봉 인상을 요구하자 구단주가 재계약 제안을 거뒀습니다.`; if(!edrNoFireOn()){ firedFlow(O.y,m,'expire'); return '구단주가 제안을 거뒀습니다. 계약이 끝나 구단을 떠납니다.'; } edrNoFireNote(m,'원래 조건으로 재계약합니다.'); } /* editor '단장 해임 없음' (22f): the draw stays, a withdrawal becomes the plain refusal below */
     t.trust=clamp(t.trust-3,0,100); return '구단주가 인상은 어렵다고 했습니다. '+sign(O.sal)+' 신뢰 하락.'; }
   firedFlow(O.y,`${O.y}시즌으로 계약이 끝나 재계약을 고사했습니다.`,'leave'); return '재계약을 고사했습니다. 이제 다른 구단 제의를 기다립니다.'; } };
 EV_KEY.add('gmRenew');

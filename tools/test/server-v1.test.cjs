@@ -13,6 +13,7 @@ function deck(o = {}) { const P = []; const POS = ['C', '1B', '2B', '3B', 'SS', 
 async function setup(o = {}) {
   const { handle } = await W; (await V)._v1Reset(); (await RL)._resetRL(); (await SE)._resetSeason(); (await US)._resetUsage(); (await LD)._metaReset(); (await LD)._genReset();
   const DB = o.noDb ? undefined : makeD1(), env = { DB, CUP_ADMIN: 's3cret' };
+  if (o.kv) env.UL_KV_WRITE = '1'; /* UL_KV_WRITE: old KV ladder writes are closed since 12-19 (410 moved); these tests still cover the old routes, so they open them on purpose */
   if (o.kv) { const m = o.kv; env.SAVE_KV = { async get(k) { return m.has(k) ? m.get(k).v : null; }, async getWithMetadata(k) { const e = m.get(k); return { value: e ? e.v : null, metadata: e ? e.meta : null }; },
     async put(k, v, x = {}) { m.set(k, { v: String(v), meta: x.metadata || null }); }, async delete(k) { m.delete(k); }, async list({ prefix }) { return { keys: [...m.keys()].filter(k => k.startsWith(prefix)).map(name => ({ name, metadata: m.get(name).meta })), list_complete: true }; } }; }
   const clock = { now: o.now || Date.UTC(2026, 10, 20, 3) };
@@ -216,14 +217,14 @@ dbTest('KV에서 옮겨 오기: 첫 덱 시작 단계는 같은 세계 id의 KV 
   assert.equal((await J('PUT', '/api/v1/ladder/deck', { e: deck({ name: '씨2' }), tier: 4, wid: W3 }, c.A)).tier, 0, '두 번째 등록은 단계를 안 바꿈');
 });
 dbTest('상대 채우기: D1 덱이 모자라면 같은 단계 KV 덱으로(pid 없음, kv 수), 이미 옮겨 온 세계 id와 나는 빼고, D1이 충분하면 KV를 안 씀', async () => {
-  const kv = new Map(); const { J, mk } = await setup({ kv }); const w = i => 'w' + String(i).padStart(16, '0');
+  const kv = new Map(); const { J, mk, env } = await setup({ kv }); const w = i => 'w' + String(i).padStart(16, '0');
   for (let i = 1; i <= 6; i++) await J('PUT', '/api/ladder/deck', { wid: w(i), tier: 1, e: deck({ name: 'KV팀' + i, ovr: { t: 60 + i, p: 60, b: 60 } }) });
   await J('PUT', '/api/ladder/deck', { wid: w(9), tier: 2, e: deck({ name: '다른단계' }) });
   const me = await mk('나야나', '10.8.0.1'); await J('PUT', '/api/v1/ladder/deck', { e: deck({ name: 'KV팀1', ovr: { t: 61, p: 60, b: 60 } }), tier: 1, wid: w(1) }, me.A); // 내 KV 덱(w1)을 옮김
   const mv = await mk('옮긴이', '10.8.0.2'); assert.equal((await J('PUT', '/api/v1/ladder/deck', { e: deck({ name: '새이름', ovr: { t: 62, p: 60, b: 60 } }), tier: 1, wid: w(2) }, mv.A)).tier, 1); // w2는 v1으로 옮겨 옴
   const o = await J('GET', '/api/v1/ladder/opponents?n=9', null, me.A); assert.equal(o._s, 200, JSON.stringify(o)); assert.equal(o.tier, 1);
   const names = o.decks.map(d => d.name).sort(); assert.deepEqual(names, ['KV팀3', 'KV팀4', 'KV팀5', 'KV팀6', '새이름'], '내 KV 덱·옮겨 온 KV 덱·다른 단계 빼기 ' + names);
-  assert.equal(o.kv, 4); assert.ok(o.decks.filter(d => d.kv).every(d => d.pid === null && d.e.P.length === 24)); assert.equal(o.decks.find(d => d.name === '새이름').pid, mv.id);
+  assert.equal(o.kv, 4); assert.ok(o.decks.filter(d => d.kv).every(d => d.pid === null && d.e.P.length === 24)); /* old: pid was the account id. new (owner 12-19): the public deck id; the account id never appears */ assert.equal(o.decks.find(d => d.name === '새이름').pid, env.DB._sqlite.prepare('SELECT pub FROM l5_rate WHERE player_id = ?').get(mv.id).pub); assert.ok(!JSON.stringify(o).includes(mv.id));
   const r = await J('POST', '/api/v1/ladder/result', { key: 'kvmix-1', rank: 3, teams: 10, opps: [{ pid: mv.id, w: 2, l: 1 }] }, me.A); assert.equal(r._s, 200);
   for (let i = 0; i < 9; i++) { const p = await mk('찐유저' + i, '10.8.1.' + i); await J('PUT', '/api/ladder/deck', { wid: w(100 + i), tier: 1, e: deck({ name: 'D1팀' + i, ovr: { t: 60 + i, p: 60, b: 60 } }) }); await J('PUT', '/api/v1/ladder/deck', { e: deck({ name: 'D1팀' + i, ovr: { t: 60 + i, p: 60, b: 60 } }), tier: 1, wid: w(100 + i) }, p.A); }
   const o2 = await J('GET', '/api/v1/ladder/opponents?n=9', null, me.A); assert.equal(o2.kv, 0, 'D1이 충분하면 KV 안 씀'); assert.equal(o2.decks.length, 9); assert.ok(o2.decks.every(d => d.pid));
@@ -261,14 +262,18 @@ dbTest('래더 v2: 전체 순위(높은 단계 먼저)와 관리자 내보내기
   const d = await J('GET', '/api/v1/admin/export?kind=decks', null, AK); assert.equal(d.rows.length, 2); assert.ok(d.rows[0].meta && d.rows[0].meta.v === 1, '덱 요약');
   const r = await J('GET', '/api/v1/admin/export?kind=results', null, AK); assert.equal(r.rows.length, 2); assert.ok(r.rows.every(x => x.nickname && x.lkey));
 });
-dbTest('래더 연봉 상한 없음(구단주 11-18 "래더는 일단 상한을 두지 말고 자유롭게"): 비싼 덱·연봉 기록 없는 덱·합이 안 맞는 덱도 받고, 상대 목록에도 나온다. 능력치 범위·편집 표시는 그대로 거절', async () => {
+dbTest('래더 연봉 상한(11-18 없음 → 12-19 v5: 1군 연봉 합이 샐러리캡 이하): 넘는 덱·연봉 기록 없는 덱은 거절, 합이 안 맞는 덱은 선수 연봉 합으로 보고 상대 목록에도 나온다. 능력치 범위·편집 표시는 그대로 거절', async () => {
   const { J, mk, env, clock } = await setup(); const C = await import(path.join(root, 'src/core/uladder.mjs'));
   assert.equal(C.UL_CAP_ON, false); assert.ok(C.ulCapGate({ P: [] }, 4, Date.now()).ok, '공용 규칙도 언제나 통과');
   const a = await mk('상한일', '10.1.0.1'), b = await mk('상한이', '10.1.0.2'), c = await mk('상한삼', '10.1.0.3'), d = await mk('상한사', '10.1.0.4');
   const pricey = o => { const e = deck(o); for (const p of e.P) p.sal = 700; return e; }; /* 700 × 24 = 168억: 예전 상한(143.97억)을 넘는다 */
-  let j = await J('PUT', '/api/v1/ladder/deck', { e: pricey({ name: '넘침' }), tier: 0 }, a.A); assert.equal(j._s, 200, JSON.stringify(j)); assert.equal(j.cap_ok, true); assert.equal(j.pay_x, null);
-  const nosal = deck({ name: '예전' }); delete nosal.P[3].sal; j = await J('PUT', '/api/v1/ladder/deck', { e: nosal, tier: 0 }, b.A); assert.equal(j._s, 200, '연봉 기록이 빠져도 받음(no_pay 없음)');
-  const fake = deck({ name: '합틀림' }); fake.P[0].sal = 9000; fake.pay = 100; j = await J('PUT', '/api/v1/ladder/deck', { e: fake, tier: 0 }, c.A); assert.equal(j._s, 200, '연봉 합 불일치(bad_pay)도 래더에서는 받음');
+  /* old (11-18): no cap, so the 168억 deck and a deck without salaries were taken. new (owner 12-19, ladder v5): the payroll must fit the cap (143.97억) and must be known.
+     The old tier gate (ulCapGate) stays off; the v5 gate is l5Cap. Rating range and the editor mark are still refused as before */
+  let j = await J('PUT', '/api/v1/ladder/deck', { e: pricey({ name: '넘침' }), tier: 0 }, a.A); assert.equal(j._s, 400, JSON.stringify(j)); assert.equal(j.error, 'over_cap'); assert.equal(j.cap.over, 16800 - 14397); assert.match(j.errors[0], /2,403만 원 많습니다/);
+  j = await J('PUT', '/api/v1/ladder/deck', { e: deck({ name: '넘침' }), tier: 0 }, a.A); assert.equal(j._s, 200, JSON.stringify(j)); assert.equal(j.cap_ok, true); assert.equal(j.pay_x, null);
+  const nosal = deck({ name: '예전' }); delete nosal.P[3].sal; j = await J('PUT', '/api/v1/ladder/deck', { e: nosal, tier: 0 }, b.A); assert.equal(j.error, 'no_pay', '연봉 기록이 빠진 덱은 상한을 알 수 없어 거절');
+  j = await J('PUT', '/api/v1/ladder/deck', { e: deck({ name: '예전' }), tier: 0 }, b.A); assert.equal(j._s, 200);
+  const fake = deck({ name: '합틀림' }); fake.P[0].sal = 3000; fake.pay = 100; /* old 9000 (159억 total) is over the 12-19 cap; 3000 keeps the sum mismatch inside it */ j = await J('PUT', '/api/v1/ladder/deck', { e: fake, tier: 0 }, c.A); assert.equal(j._s, 200, '연봉 합 불일치(bad_pay)도 래더에서는 받음');
   { const w = console.warn; console.warn = () => {}; try { const bad = deck({ name: '범위밖' }); bad.P[0].r.con = 95; assert.equal((await J('PUT', '/api/v1/ladder/deck', { e: bad, tier: 0 }, d.A)).error, 'bad_rating', '능력치 20~80 밖은 그대로 거절');
     assert.equal((await J('PUT', '/api/v1/ladder/deck', { e: deck(), tier: 0, edited: true }, d.A)).error, 'edited', '편집 표시는 그대로 거절'); } finally { console.warn = w; } }
   assert.equal((await J('PUT', '/api/v1/ladder/deck', { e: deck({ name: '나' }), tier: 0 }, d.A))._s, 200);

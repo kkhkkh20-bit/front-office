@@ -490,9 +490,18 @@
 
 - 접근: 처음 한 번 관리자 키를 넣으면 그 브라우저의 localStorage(`fo-stats-key`)에만 기억합니다. 같은 브라우저에서 게임 관리자 탭에 키를 넣어 두었다면(`fo-cup-admin`) 그 키를 씁니다. 키는 `Authorization` 헤더로만 보내고 주소·폼에는 넣지 않습니다. '이 기기에서 로그아웃'은 두 키를 모두 지웁니다. 키가 없거나 틀리면 데이터 API가 403을 줍니다.
 - 색인 금지: 모든 /stats 응답에 `X-Robots-Tag: noindex, nofollow, noarchive`와 noindex 메타, robots.txt에 `Disallow: /stats`. CSP는 같은 출처만 허용합니다.
-- 메뉴: 개요 / 유입 / 퍼널·이탈 / 기능 사용 / 복귀 / 기기 / 오류 / 버전 비교 / 내보내기·AI / UTM 링크 만들기. 기간(7·30·90일)·버전 필터, 표 머리를 누르면 정렬.
+- 메뉴: 개요 / GA4 방문 / 유입 / 퍼널·이탈 / 기능 사용 / 복귀 / 기기 / 오류 / 버전 비교 / 내보내기·AI / UTM 링크 만들기. 기간(7·30·90일)·버전 필터, 표 머리를 누르면 정렬.
+- 2차(12-18): 차트는 자체 SVG(마우스오버·탭 툴팁, 30일 추이는 그 전 30일 점선, 정렬 막대 상위 N개 + 기타, 퍼널 단계 사이 이탈률, 처음 온 주별 복귀 곡선 1·3·7·30일, 숫자 카드 스파크라인). 밝게·어둡게·자동(시스템) 화면, 색은 GA4 대시보드 팔레트. 분모 30 미만은 '표본 적음'.
+- GA4: 브라우저가 대표의 GA4 대시보드(https://kkhkkh20-bit.github.io/frontga4/)가 매시간 만드는 공개 요약 `data/{meta,summary,daily,realtime,daily_newret}.json`과 `brief.md`를 직접 읽습니다(쿠키·키 없이). 이 저장소와 Worker에는 GA4 키가 없습니다. CSP connect-src에 그 출처만 더했습니다. 못 읽으면 GA4 칸만 '불러오지 못함'. 'AI에 물어보기' 복사문의 `ga4`에 brief.md 핵심(한 줄 요약·지표·핵심 발견 8개·최근 14일)이 들어갑니다.
+- 오류 탭: 묶음별 펼치기(메시지 전체, 처음·마지막 본 버전, 최근 14일 겪은 기기), 화면별 묶음, '고치기 요청 복사'(메시지·위치·버전·화면·영향 수를 한국어 작업 지시문으로. 기기 번호·IP 없음).
 - 홈 화면에 추가: `/stats/manifest.webmanifest`(시작 주소 /stats/, standalone).
 - 게임 관리자 › 플레이 분석 탭 위의 '통계 대시보드 열기' 버튼이 이 주소를 새 탭으로 엽니다.
+- 3차(12-19, GA4 통째로 합침): 메뉴는 frontga4 탭 그대로(개요 / 운영 관리 / 변화 감지 / 유입 / 진입점 / 진행 단계 / 재방문 / 기기·운영체제 / 게임 행동 / 오류 / 시간대 / 최근 30분 접속자) + 내보내기·AI / UTM 링크 만들기. 주제마다 왼쪽 GA4, 오른쪽 게임 기록을 나란히 두고 화면 제목 옆 ?에 두 정의 차이를 적었습니다.
+  - 파일: `/stats/lib.js`(상태·표·SVG 차트·검정), `/stats/ga4.js`(frontga4 37개 data 파일 + brief.md를 읽어 계산), `/stats/app.js`(화면). 모두 같은 출처, d3·CDN 없음. GA4 파일은 여전히 브라우저가 frontga4 공개 주소에서 직접 읽습니다.
+  - 기간 7·14·30·전체(게임 기록은 보관 90일, GA4는 집계 시작부터), '지난 기간 비교' 켜고 끄기. 모든 표는 정렬·찾기·CSV 복사(복사가 막히면 파일).
+  - 교차: 유입 × 진행 단계(GA4 src_stats, 게임 segment_funnel), 버전 × 오류(GA4 version_event + 게임 ver_compare), 요일 × 시간대(GA4 date_hour, 게임 visit_time). 진행 단계는 이탈 폭포, 재방문은 주 × 경과일 코호트 표. 유입 × 기기는 두 쪽 모두 함께 담은 데이터가 없어 만들지 않았습니다. GA4의 entry_event·entry1_event·app_event·entryref_event·feature_use·visit_n·notes는 아직 빈 파일이라 빈 이유만 보입니다.
+  - 이번 주 인사이트: 게임 문장 + GA4 문장. 비율 비교는 서버와 같은 기준(양쪽 분모 30 이상, |z| ≥ 2.58, 차이 5%p 이상, 1.25배 이상, insight3.js 값을 lib.js 앞에 넣음), 방문자 수 변화는 포아송 z, 시간대 몰림은 서술만. 날짜 없는 GA4 합계로 만든 문장에는 '(전체 기간)'.
+  - AI에 물어보기: 요청문 + 기간 전체 집계 JSON(`game` = 관리자 응답 전체, `ga4` = 기간으로 자른 frontga4 파일 전체와 계산값·brief.md 발견, `insights`). 300KB를 넘으면 파일로 내려받기만. 오류 메시지의 숫자·긴 16진 id는 #로 접습니다.
 
 ## 관리자 응답의 핵심 숫자(kpi, 내보내기 표 아님)
 
@@ -501,7 +510,8 @@
 - `active`: 하루 평균 활성 기기(기기·일 / 날수, 오늘은 오늘 기기 수) · `device_days` · `new_devices`(첫 화면에 온 새 기기) · `sessions`
 - `r1`, `r7`(+`_n` 분모): 처음 온 주 코호트 복귀율. 오늘·7일은 날수를 채운 가장 최근 주(prev는 그 전 주), 30일은 최근 36일 안에 시작한 주들(prev는 그 전 36일)
 - `play_s`: 기기·일당 플레이 초 · `err_days`: 오류를 겪은 기기·일 · `err_rate`: err_days / 기기·일
-- 횟수는 그날 표본 비율로 나눠 보정합니다. `kpi_series`는 최근 30일 하루별 active·new_devices·sessions·err_days입니다.
+- 횟수는 그날 표본 비율로 나눠 보정합니다. `kpi_series`는 최근 30일 하루별 active·new_devices·sessions·err_days·play_s(기기·일당 플레이 초)이고, `kpi_series_prev`는 그 바로 앞 30일 같은 필드입니다(대시보드 점선).
+- `error_detail`(2차): `{from, days:14, groups:{<errors.group>: {first_ver, last_ver, days[14], counts[14]}}}`. first_ver/last_ver는 보관 기간 안에서 처음 본 날·마지막 본 날의 버전, days는 `from`부터 14일 동안 하루별 처음 겪은 기기(errors.devices와 같은 셈), counts는 하루별 횟수. 버전 필터를 따릅니다.
 
 ## 인사이트 규칙(3차)
 

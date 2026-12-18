@@ -5,7 +5,7 @@ function dmSign(cur,prev){ if(prev==null)return '<i class="dm-ar new">NEW</i>'; 
 function dmRankChip(id){ const r=dmConsRank(id); return r?`<span class="dm-rk" title="언론 모의 순위">모의 ${r}</span>`:''; }
 function dmBoardChip(id){ const i=(G.shortlist||[]).indexOf(id); return i>=0?`<span class="dm-me">보드 ${i+1}</span>`:''; }
 /* ---------- draft room ---------- */
-function droomAuto(){ const d=G.draft; if(dlSame('am')||UI.dlAuto||UI.rev||!d||d.done)return; const pk=d.picks[d.cur]; if(!pk||(pk.tid===G.user&&!draftRestOf())||d.offer)return; UI.dlAuto=1; const g0=G; setTimeout(()=>{ if(G!==g0)return; UI.dlAuto=0; if(!dlSame('am'))dliveStart('am'); },900); }
+function droomAuto(){ const d=G.draft; if(dlSame('am')||UI.dlAuto||UI.rev||!d||d.done)return; const pk=d.picks[d.cur]; if(!pk||(pk.tid===G.user&&!draftRestOf())||d.offer)return; UI.dlAuto=1; const g0=G; setTimeout(()=>{ if(G!==g0)return; UI.dlAuto=0; const now=G.draft, next=now&&!now.done&&now.picks[now.cur]; if(!droomOn()||UI.rev||!next||now.offer||(next.tid===G.user&&!draftRestOf())||dlSame('am'))return; dliveStart('am'); },900); }
 function droomOn(){ return !!(G&&G.draft&&!G.draft.done&&UI.tab==='transfer'&&curSub('transfer')==='draft'&&UI.df&&UI.df.seg==='room'); }
 function droomClockPause(){ const c=UI.dl?.clk; if(droomOn()||!c||c.end==null)return;
   c.left=Math.max(0,c.end-Date.now()); c.end=null; clearTimeout(UI._dclkT); clearInterval(UI._dclkI);
@@ -68,13 +68,17 @@ function scwBar(k,v){ const [l,a,b,u]=SCW_BAR[k]; const f=clamp((v-a)/(b-a),0,1)
 function draftShowView(){ const S=scwOf(); const inv=dmd(KD(SCW_INV[0],SCW_INV[1])), ev=dmd(KD(SCW_DAY[0],SCW_DAY[1]));
   if(!S)return `<section class="card sw"><h2 class="sec">쇼케이스</h2><p class="small muted">${inv} 초청 발표 · ${ev} 측정</p></section>`;
   const P=S.ids.map(id=>G.players[id]).filter(Boolean), who=scwWho(S);
-  if(!S.m){ const sc=(G.scouts||[]).filter(s=>(s.role||'am')==='am'); const opt=[['gm','단장'],...sc.map(s=>[String(s.id),s.name])];
+  if(!S.m&&G.day>S.d)return `<section class="card sw"><h2 class="sec">쇼케이스 · ${dmd(S.d)}</h2><p class="small">참가 신청 마감 · 보관된 측정 결과가 없습니다.</p></section>`;
+  if(!S.m){ const sc=clubAmScouts(G.user); const opt=[['gm','단장'],...sc.map(s=>[String(s.id),s.name])];
     return `<section class="card sw"><div class="row between"><h2 class="sec">쇼케이스 · ${dmd(S.d)}</h2>${who?`<span class="sw-att">${esc(who)} 참석</span>`:''}</div>
       <div class="sw-pick"><span class="small">참석 ${money(SCW_COST)} ${hiI(`현장에 가면 초청 선수 평가 오차 x${SCW_M_ATT}, 안 가면 공개 숫자만 x${SCW_M_PUB}. 다른 구단도 아마추어 스카우트를 보냅니다. 행사 날 보낸 스카우트가 팀을 떠났으면 다른 아마추어 스카우트가 대신 가고, 없으면 불참(비용 없음)입니다.`)}</span><span class="chips">${opt.map(([v,l])=>`<button data-a="scwAtt" data-v="${esc(v)}" class="${S.att===v?'on':''}">${esc(l)}</button>`).join('')}<button data-a="scwAtt" data-v="" class="${S.att?'':'on'}">안 감</button></span></div>
       <div class="sw-inv">${P.map(p=>`<span>${avImg(p)}<button class="lnk" data-a="player" data-v="${p.id}">${esc(p.name)}</button><i>${esc(posLabel(p))}</i></span>`).join('')}</div></section>`; }
   if(S.cx)return `<section class="card sw"><h2 class="sec">쇼케이스 · ${dmd(S.d)}</h2><p class="small">행사 취소 · 측정할 초청 선수가 남지 않았습니다. 참가비와 평가 보정은 없습니다.</p></section>`; /* QC 12-18 */
-  const f=UI.swf||'P', L=P.filter(p=>!!p.isP===(f==='P')&&S.m[p.id]);
-  const cardH=p=>{ const m=S.m[p.id]; const bars=p.isP?scwBar('v',m.v)+scwBar('sp',m.sp)+scwBar('st',m.st):scwBar('ev',m.ev)+scwBar('run',m.sp)+scwBar('arm',m.arm); return `<div class="sw-card">${avImg(p)}<div><button class="lnk" data-a="player" data-v="${p.id}"><b>${esc(p.name)}</b></button><i>${esc(posLabel(p))} · ${esc(schNm(p.school)||'')}</i></div>${bars}</div>`; };
+  const f=UI.swf||'P', L=S.ids.flatMap(id=>{
+    const m=S.m[id]; if(!m)return []; const p=G.players[id], a=S.info?.[id], old=G.arch?.[id], isP=Number.isFinite(m.v);
+    if(isP!==(f==='P'))return [];
+    return [{id,m,p,old,isP,nm:a?.name||p?.name||old?.name||'이름 미보관',pos:a?.pos||(p?posLabel(p):old?.pos)||'',school:a?.school||p?.school||old?.school||''}]; });
+  const cardH=x=>{ const {m,p,old,isP}=x, name=`<b>${esc(x.nm)}</b>`, link=p||old?`<button class="lnk" data-a="player" data-v="${x.id}">${name}</button>`:name; const bars=isP?scwBar('v',m.v)+scwBar('sp',m.sp)+scwBar('st',m.st):scwBar('ev',m.ev)+scwBar('run',m.sp)+scwBar('arm',m.arm); return `<div class="sw-card">${p?avImg(p):''}<div>${link}<i>${esc(x.pos)}${x.school?` · ${esc(schNm(x.school)||'')}`:''}</i></div>${bars}</div>`; };
   return `<section class="card sw"><div class="row between"><h2 class="sec">쇼케이스 결과</h2>${who?`<span class="sw-att">우리 ${esc(who)} 참석</span>`:`<span class="sw-att off">불참 · 공개 숫자</span>`}<span class="chips"><button data-a="swf" data-v="P" class="${f==='P'?'on':''}">투수</button><button data-a="swf" data-v="B" class="${f==='B'?'on':''}">야수</button></span></div><div class="sw-grid">${L.map(cardH).join('')}</div></section>`; }
 /* actions: merged into A by 40c_actions_calendar_staff_draft.js (A is declared later) */
 const DROOM_A={
