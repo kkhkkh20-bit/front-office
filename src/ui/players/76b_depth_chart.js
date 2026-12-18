@@ -72,6 +72,23 @@ function dcView(tid,pre){
   const field=`<section class="card dc-field" aria-label="야수 뎁스 차트"><div class="dc-park" aria-hidden="true">${lfParkSVG()}</div><div class="dc-grid">${DC_POS.map(k=>dcPosBox(D,k)).join('')}${dcMound(D)}${dcOut(D)}</div></section>`;
   const staff=`<section class="card dc-staff" aria-label="투수진">${dcStaff(D)}</section>`;
   return `<div class="dc-page ws-own" data-dc="${tid}">${pre||''}${dcHead(tid,S,own)}<div class="dc-body">${field}${staff}</div></div>`; }
+/* 12-19 lineup board (owner: other clubs' 라인업 shows the defence at a glance). Shared part, reused by the club page 라인업 tab and the
+   pregame / next-opponent fields:
+   - dcLineupBoard(tid,o) -> the depth chart's field grid with one box per position: batting order no., starter name, that position's ability
+     (posScore, DH = offV; same visibility as the depth chart), sub-position mark, and the starting pitcher on the mound.
+     o = {rows:[{p,pos,no}], sp:player, note:html} ; default rows = the manager's shown lineup (gpShowDepth) and next starter (projStarters).
+   - dcAbH(p,pos) -> that ability as a chip (html) for lineupField cards (x.ovH). Read-only, no RNG. */
+function dcAbH(p,pos){ if(!p||!pos||pos==='P'||!G.players[p.id])return undefined; try{ const r=scoutReport(p); if(!r||r.cur==null)return undefined; return rchipG(Math.round(dcRow(p,pos,'',0).ab),r.exact!==false); }catch(e){ return undefined; } } /* same visibility as the card's own number (lfOvr: scoutReport cur); hidden stays '-' */
+function dcLineupRows(tid){ const d=gpShowDepth(tid), order=d.order||orderList(d.start,tid), posOf={}; for(const k in d.ln)posOf[d.ln[k].id]=k;
+  let sp=null; try{ sp=(projStarters(tid,1)[0]||{}).sp||null; }catch(e){} if(!sp)sp=(d.sp||[])[0]||null;
+  return {rows:order.map((p,i)=>({p,pos:posOf[p.id]||p.pos,no:i+1})),sp}; }
+function dcLineupBoard(tid,o){ o=o||{}; const L=o.rows?o:dcLineupRows(tid), ok=o.ok||dcVis(tid), by={};
+  for(const r of L.rows||[])if(r&&r.p&&DC_AREA[r.pos])by[r.pos]=r;
+  const box=k=>{ const r=by[k]; if(!r)return `<div class="dc-box dc-pos dc-lub" style="grid-area:${DC_AREA[k]}"><span class="dc-h"><b>${POSS[k]}</b></span><span class="dc-r st none">없음</span></div>`;
+    const p=r.p, see=ok(p), rw=dcRow(p,k,'',0), rp=see?dcRep(p):null, st=dcState(p,{has:()=>true});
+    return `<button type="button" class="dc-box dc-pos dc-lub" style="grid-area:${DC_AREA[k]}" data-a="player" data-v="${p.id}" aria-label="${r.no?r.no+'번 ':''}${esc(POSK[k]||k)} ${esc(p.name)}"><span class="dc-h"><b>${POSS[k]}</b><em>${r.no?r.no+'번':''}</em></span><span class="dc-r st${rw.sub?' sub':''}"><i class="dc-mk" title="${rw.sub?'서브 포지션':'주 포지션'}">${rw.sub?'서':'주'}</i><b class="dc-nm">${esc(p.name)}</b>${st?`<em class="dc-tg">${esc(st)}</em>`:''}${see?dcAbChip(rw.ab,rp):rchip(null)}</span></button>`; };
+  const sp=L.sp, mound=sp?`<button type="button" class="dc-box dc-p" style="grid-area:p" data-a="player" data-v="${sp.id}" aria-label="선발 ${esc(sp.name)}"><span class="dc-h"><b>선발</b><em>${esc(sp.th||'')}투</em></span><span class="dc-r st"><b class="dc-nm">${esc(sp.name)}</b>${ok(sp)?rchipRep(dcRep(sp)):rchip(null)}</span></button>`:'<div class="dc-box dc-p" style="grid-area:p"><span class="dc-h"><b>선발</b></span><span class="dc-r none">미정</span></div>';
+  return `<div class="dc-lu" data-dc-lu="${tid}"><div class="dc-park" aria-hidden="true">${lfParkSVG()}</div><div class="dc-grid">${DC_POS.map(box).join('')}${mound}${o.note?`<div class="dc-box dc-lun" style="grid-area:out">${o.note}</div>`:''}</div></div>`; }
 /* full candidate list for one box (shared sheet, sortable). v = 'tid:pos', pos one of DC_POS / SP / RP */
 function dcSheet(v){ const [ts,k]=String(v).split(':'), tid=+ts; if(!G.teams.some(t=>t.id===tid))return '';
   const own=tid===G.user&&!G.unemp, D=dcData(tid,dcVis(tid)), ok=D.ok, act=new Set(actOf(tid).map(p=>p.id)), y=G.year;

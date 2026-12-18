@@ -79,3 +79,9 @@ button.dc-box:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
   .club-page-mini span{flex:none;color:var(--muted)}
   .club-page-mini i{flex:none;margin-left:auto;font-style:normal;color:var(--muted)}
 }
+/* 12-19 lineup board (dcLineupBoard): the depth chart grid with one starter per box, reused on the club page 라인업 tab */
+.dc-lu{position:relative;padding:var(--space-1);border-radius:var(--r);overflow:hidden}
+.dc-lu .dc-grid{min-height:0;row-gap:var(--space-3)}
+.dc-lu .dc-h em{color:var(--ink);font-weight:700}
+.dc-lun{align-self:center;font-size:var(--fs-ctl);color:var(--muted)}
+@media(max-width:699px){.dc-lu .dc-pos .dc-mk{display:none}.dc-lu .dc-pos .dc-r.sub .dc-nm{color:var(--info)}.dc-lu{padding:2px}}

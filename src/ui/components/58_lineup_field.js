@@ -15,16 +15,16 @@ const lfOvr=p=>{ if(!p)return null; try{ const r=scoutReport(p); return r&&r.cur
 /* 카드 하나: 얼굴(타순 원·OVR 칩) + 이름표(이름·포지션). act면 눌러서 선수 화면 */
 function lfCard(x,act){ const [sx,sy]=LF_SPOT[x.pos]||LF_SPOT.DH, p=x.p, nm=p?p.name:x.name||'', ov=lfOvr(p), tag=x.pos==='P'?'선발':x.no||'', pk=x.pos==='P'?'선발투수':x.pos==='DH'?'지명타자':POSK[x.pos]||x.pos;
   const at=x.btn?`button type="button" ${x.btn}`:act&&p?`button type="button" data-a="player" data-v="${p.id}"`:'div'; /* x.btn/x.av/x.ovH: people outside G.players (overseas club lineup) */
-  return `<${at} class="lf-m${x.pos==='P'?' sp':''}${x.me?' me':''}" style="left:${(sx/LF_W*100).toFixed(2)}%;top:${(sy/LF_H*100).toFixed(2)}%" data-pos="${x.pos}" title="${esc(pk)} ${esc(nm)}${ov!=null?' · 현재 능력 '+dv(ov):''}"><span class="lf-ph"${p?` data-fpid="${p.id}" data-fbig="1"`:''}>${x.av!=null?x.av:p?avImg(p,true):`<span class="av ini big">${esc(nm.slice(0,1)||'?')}</span>`}<i class="lf-no">${tag}</i><span class="lf-ov">${x.ovH!=null?x.ovH:rchip(ov)}</span></span><span class="lf-nb"><b>${esc(nm)}</b><em>${esc(x.pos==='P'?'선발':POSS[x.pos]||x.pos)}</em></span></${at.split(' ')[0]}>`; }
+  return `<${at} class="lf-m${x.pos==='P'?' sp':''}${x.me?' me':''}" style="left:${(sx/LF_W*100).toFixed(2)}%;top:${(sy/LF_H*100).toFixed(2)}%" data-pos="${x.pos}" title="${esc(pk)} ${esc(nm)}${x.abT?' · 숫자는 이 자리 능력':ov!=null?' · 현재 능력 '+dv(ov):''}"><span class="lf-ph"${p?` data-fpid="${p.id}" data-fbig="1"`:''}>${x.av!=null?x.av:p?avImg(p,true):`<span class="av ini big">${esc(nm.slice(0,1)||'?')}</span>`}<i class="lf-no">${tag}</i><span class="lf-ov">${x.ovH!=null?x.ovH:rchip(ov)}</span></span><span class="lf-nb"><b>${esc(nm)}</b><em>${esc(x.pos==='P'?'선발':POSS[x.pos]||x.pos)}</em></span></${at.split(' ')[0]}>`; }
 /* o={tid, rows:[{p,name,pos,no}], sp:{p,name}, sub, act, note} → 경기장 보드 한 장 */
 function lineupField(o){ const tid=o.tid, col=o.col||(tid!=null&&typeof cTeamCol==='function'?cTeamCol(tid):'#c33');
-  const cards=(o.rows||[]).map(r=>lfCard(r,o.act)).join('')+(o.sp?lfCard({...o.sp,pos:'P'},o.act):'');
+  const cards=(o.rows||[]).map(r=>lfCard(o.posAb&&r.ovH!=null?{...r,abT:1}:r,o.act)).join('')+(o.sp?lfCard({...o.sp,pos:'P'},o.act):'');
   const ovs=(o.rows||[]).map(r=>lfOvr(r.p)).filter(v=>v!=null), avg=ovs.length===(o.rows||[]).length&&ovs.length?Math.round(ovs.reduce((a,b)=>a+b,0)/ovs.length):null;
   return `<div class="lf" style="--tc:${col}"><div class="lf-box">${lfParkSVG()}<div class="lf-hd">${o.badge!=null?o.badge:badge(tid,30)}<span><b>${esc(o.name||tname(tid))}</b>${o.sub?`<small>${esc(o.sub)}</small>`:''}</span></div>${avg!=null?`<div class="lf-avg" title="선발 타자 9명 현재 능력 평균"><span>야수 평균</span>${rchip(avg)}</div>`:''}${cards}${o.note?`<div class="lf-note">${o.note}</div>`:''}</div></div>`; }
 /* 다음 경기 기준 감독 라인업(전력 구성): 타순·수비 위치(depth)와 예상 선발(projStarters) */
 function lineupFieldTeam(tid,act){ const d=gpShowDepth(tid), order=d.order||orderList(d.start,tid), posOf={}; for(const k in d.ln)posOf[d.ln[k].id]=k;
   let sp=null; try{ sp=(projStarters(tid,1)[0]||{}).sp||null; }catch(e){}
-  return lineupField({tid,act,sub:`${G.mgr[tid]?G.mgr[tid].name+' 감독 · ':''}${tid===G.user?'감독 라인업':'예상 라인업'}`,rows:order.map((p,i)=>({p,pos:posOf[p.id]||p.pos,no:i+1,me:false})),sp:sp?{p:sp}:null}); }
+  return lineupField({tid,act,sub:`${G.mgr[tid]?G.mgr[tid].name+' 감독 · ':''}${tid===G.user?'감독 라인업':'예상 라인업'}`,rows:order.map((p,i)=>({p,pos:posOf[p.id]||p.pos,no:i+1,me:false,ovH:typeof dcAbH==='function'?dcAbH(p,posOf[p.id]||p.pos):undefined})),posAb:1,sp:sp?{p:sp}:null}); } /* 12-19: card number = ability at that position (dcAbH) */
 /* 벤치·투수진 요약(경기장 보기 아래): 이름 + 자리 + 능력 칩 */
 function lineupFieldBench(tid){ const d=depth(tid), chip=(p,l)=>`<button class="lnk" data-a="player" data-v="${p.id}">${esc(p.name)}<i>${l} ${rchip(lfOvr(p))}</i></button>`, roles=['마무리','필승조','필승조','추격조','추격조','롱릴리프','롱릴리프'];
   let next=null; try{ next=(projStarters(tid,1)[0]||{}).sp||null; }catch(e){}
