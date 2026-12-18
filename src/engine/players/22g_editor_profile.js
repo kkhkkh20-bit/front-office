@@ -148,16 +148,17 @@ const prfUndoLabel=pre=>{ const s=edrStack()[0]; return s&&String(s.label).start
 function prfUndoLast(pre){ pre=pre||PRF_UNDO; if(!prfUndoLabel(pre))return {err:'되돌릴 적용이 없습니다.'}; return edrUndoLast(); }
 
 /* ---------- 구단 표 ---------- */
-const CLB_COLS=[['disp','구단 이름'],['nick','별칭'],['abbr','약칭'],['c1','주색'],['c2','보조색']];
+const CLB_COLS=[['disp','구단 이름'],['nick','별칭'],['abbr','약칭'],['c1','주색'],['c2','보조색'],['capText','모자 글자']]; /* capText: cafe 12-18 */
 const clbLabel=k=>(CLB_COLS.find(c=>c[0]===k)||[])[1]||k;
 function clbCell(t,k){ if(!t)return ''; if(k==='disp')return tfull(t); if(k==='nick')return String(t.nick||''); if(k==='abbr')return tnick(t);
-  if(k==='c1'||k==='c2')return String(tpal(t)[k==='c1'?0:1]||'').toLowerCase(); return ''; }
-function clbNorm(k,v){ let s=String(v??'').replace(/[\u0000-\u001f]/g,' ').replace(/\s+/g,' ').trim(); if((k==='c1'||k==='c2')&&/^#?[0-9a-f]{6}$/i.test(s))s=('#'+s.replace('#','')).toLowerCase(); return s; }
+  if(k==='c1'||k==='c2')return String(tpal(t)[k==='c1'?0:1]||'').toLowerCase(); if(k==='capText')return t.capText||''; return ''; }
+function clbNorm(k,v){ let s=String(v??'').replace(/[\u0000-\u001f]/g,' ').replace(/\s+/g,' ').trim(); if((k==='c1'||k==='c2')&&/^#?[0-9a-f]{6}$/i.test(s))s=('#'+s.replace('#','')).toLowerCase(); if(k==='capText'&&capTextClean(s)!=null)s=capTextClean(s); return s; }
 function clbErr(t,k,v){ if(!t)return '구단을 찾을 수 없습니다.'; const s=String(v??'').trim(), bad=/[<>&"'`]/.test(s);
   if(k==='disp'){ if([...s].length>14)return '구단 이름은 14자까지입니다.'; return bad?'이름에 쓸 수 없는 기호가 있습니다.':''; }
   if(k==='nick'){ if(!s)return '별칭을 적어 주세요.'; if(s.length>10)return '별칭은 10자까지입니다.'; return bad?'이름에 쓸 수 없는 기호가 있습니다.':''; }
   if(k==='abbr'){ if(s.length>6)return '약칭은 6자까지입니다.'; if(/\s/.test(s))return '약칭에는 띄어쓰기를 쓸 수 없습니다.'; return bad?'이름에 쓸 수 없는 기호가 있습니다.':''; }
   if(k==='c1'||k==='c2')return /^#[0-9a-f]{6}$/i.test(s)?'':'색은 #RRGGBB 형식이어야 합니다.';
+  if(k==='capText')return capTextClean(s)==null?CAP_TEXT_ERR:'';
   return '알 수 없는 칸입니다.'; }
 function clbSet(pend,tid,k,v){ const t=G.teams[tid]; if(!t||!CLB_COLS.some(c=>c[0]===k))return false; const s=clbNorm(k,v);
   if(s===clbCell(t,k)){ if(pend[tid]){ delete pend[tid][k]; if(!Object.keys(pend[tid]).length)delete pend[tid]; } return false; }
@@ -177,5 +178,5 @@ function clbCheck(pend){ const cell={}, errors=[]; if(!edtCount(pend))return {er
 function clbApply(pend){ const c=clbCheck(pend); if(c.err)return c; if(c.errors.length)return {...c,err:'아무것도 적용하지 않았습니다. '+c.errors.join(' / ')};
   const tids=Object.keys(pend).map(Number).filter(t=>G.teams[t]); let err='';
   edrWithUndo(`${CLB_UNDO} ${tids.length}개 구단`,[],tids,()=>{ const L=clbNames(pend); if(L.length)err=applyTeamNames(L);
-    if(!err)for(const tid of tids){ const v=pend[tid], col={}; for(const k of ['c1','c2'])if(Object.hasOwn(v,k))col[k]=v[k]; if(Object.keys(col).length){ const e=setTeamLogo(tid,col); if(e){ err=e; break; } } } },{cosm:true,keys:['tnOld']});
+    if(!err)for(const tid of tids){ const v=pend[tid], col={}; for(const k of ['c1','c2'])if(Object.hasOwn(v,k))col[k]=v[k]; if(Object.keys(col).length){ const e=setTeamLogo(tid,col); if(e){ err=e; break; } } if(Object.hasOwn(v,'capText')){ const e=setTeamCap(tid,v.capText); if(e){ err=e; break; } } } },{cosm:true,keys:['tnOld']});
   if(err)return {...c,err}; edrLog('cosm',`${CLB_UNDO}: ${tids.map(t=>tnick(t)).join(', ')}`); return {...c,n:tids.length}; }

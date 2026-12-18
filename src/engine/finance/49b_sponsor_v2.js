@@ -147,7 +147,7 @@ function sponV2Talks(){ if(!sponV2On()||G.unemp)return; const S=G.spon; if(!S)re
   const L=E.filter(k=>SPON2[k]), gone=E.filter(k=>!SPON2[k]); /* retired 12-13 slots end without renewal */
   if(!L.length){ mail('마케팅팀',`올해 끝나는 스폰서 ${gone.length}곳`,`${gone.map(k=>`${sponDef(k).l}: ${S.c[k].co}`).join('\n')}\n\n정리된 자리라 재계약 없이 올 시즌으로 끝납니다.`,{kind:'스폰서',acts:[{l:'스폰서 보기',a:'go',v:'club:spon'}]}); return; }
   const big=L.map(k=>[k,S.c[k]]).sort((a,b)=>b[1].amt-a[1].amt)[0];
-  mail('마케팅팀',`재계약 협상 시작: 올해 끝나는 스폰서 ${L.length}곳`,`${L.map(k=>`${sponDef(k).l}: ${S.c[k].co}(${S.c[k].ind}) 연 ${money(S.c[k].amt)}`).join('\n')}\n\n시즌이 끝나면 11월 10일부터 재계약 제안과 다른 기업의 제안이 함께 들어옵니다. 재계약 제안은 지난 조건보다 조금 높게 시작합니다.${gone.length?`\n\n정리된 자리라 재계약 없이 끝나는 계약: ${gone.map(k=>`${S.c[k].co}(${sponDef(k).l})`).join(', ')}`:''}`,{kind:'스폰서',acts:[{l:'스폰서 보기',a:'go',v:'club:spon'}]});
+  mail('마케팅팀',`재계약 협상 시작: 올해 끝나는 스폰서 ${L.length}곳`,`${L.map(k=>`${sponDef(k).l}: ${S.c[k].co}(${S.c[k].ind}) 연 ${money(S.c[k].amt)}`).join('\n')}\n\n시즌이 끝나면 11월 10일부터 재계약 제안과 다른 기업의 제안이 함께 들어옵니다. 재계약 제안은 그때 구단 가치로 새로 산정한 금액보다 5% 높게 시작합니다. 구단 가치가 내려갔으면 지난 계약보다 낮을 수 있습니다.${gone.length?`\n\n정리된 자리라 재계약 없이 끝나는 계약: ${gone.map(k=>`${S.c[k].co}(${sponDef(k).l})`).join(', ')}`:''}`,{kind:'스폰서',acts:[{l:'스폰서 보기',a:'go',v:'club:spon'}]});
   if(big)news('구단',`${tshort(G.user)}, ${big[1].co}와(과) ${sponDef(big[0]).l} 재계약 협상`,`올 시즌으로 계약이 끝나는 ${big[1].co}와(과) 재계약 협상을 시작했습니다.`,0); }
 /* Image clause: a sensitive sponsor warns after a scandal, a losing streak or bad press, then may leave early */
 function sponImgWhy(tid){ const P=prOf(tid); const w=[]; if(P&&P.press<35)w.push(`언론 논조 ${Math.round(P.press)}`); let st=0; try{ st=truckStreak(tid); }catch(e){} if(st>=6)w.push(`${st}연패`);
@@ -216,9 +216,9 @@ function sponV2Migrate(){ if(!G)return 0; let n=0; if(G.sponV2!=null&&!(G.sponV2
 /* ---- display helpers (screen, person card, mail) ---- */
 /* Settlement checks the actual headcount. Rounding to units of 10,000 can put a club on the wrong side of the bonus. */
 function sponAttGoal(n){ return Number(n).toLocaleString('ko-KR')+'명'; }
-function sponExtraTerms(c){
-  const rows=[];
-  if(c.attB&&c.att)rows.push(['관중 보너스',`시즌 관중 ${sponAttGoal(c.att)} 이상이면 +${money(c.attB)}`]);
+function sponExtraTerms(c,y){
+  const rows=[]; y=y??sponSeason();
+  if(c.attB&&c.att)rows.push(['관중 보너스',`시즌 관중 ${sponAttGoal(c.att)} 이상이면 +${money(c.attB)}${c.y0===y&&c.bf!=null&&c.bf<1?` · 첫해는 ${Math.round(c.bf*100)}%(${money(Math.round(c.attB*c.bf))})`:''}`]); /* 12-18 QC #3: the first-year share shown like the postseason bonus (sponBonusPaid pays attB x bf) */
   if(c.star)rows.push(['스타 선수 조항',`${c.star.nm} 선수가 팀을 떠나면 다음 해 20% 감액`]);
   if(c.loc)rows.push(['지역 행사 의무',`연 ${c.loc}회(시즌 결산 때 팬 여론 조금 상승)`]);
   return rows;

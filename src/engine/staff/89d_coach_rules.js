@@ -55,7 +55,8 @@ function coachCompPay(payer,recv,amt){ if(!(amt>0))return 0; payOut(payer,amt,'c
   if(payer!==ME())try{ hoBook(payer,[],[['코치 보상금',amt]]); }catch(e){} if(recv!==ME())try{ hoBook(recv,[['코치 보상금',amt]],[]); }catch(e){} return amt; }
 /* 자리에 있던 코치를 내보내는 정산: 잔여 연봉 절반, 기록, 시장으로(mkt: 시장에 내놓는 조건). 감독대행이었으면 대행도 다시 정한다 */
 function coachRelease(tid,cur,why,mkt){ if(!cur)return 0; staffHistory('coach',cur,'계약 종료',tid,why||'후임 코치 영입'); const pay=coachPaySev(tid,cur);
-  cur.yrs=0; cur.clan=null; cur.from=tid; cur.fromY=G.year; G.cmarket=(G.cmarket||[]).filter(x=>x!==cur); if(mkt??(cur.age<64&&!cur.ob))G.cmarket.push(cur); const C=G.coach&&G.coach[tid]; if(C)for(const k of CKEYS)if(C[k]===cur)C[k]=null; coachInterimLeft(tid,cur); return pay; }
+  cur.yrs=0; const C=G.coach&&G.coach[tid], k=C&&CKEYS.find(k=>C[k]===cur); if(k&&coachStayHold(tid,k,cur,mkt??(cur.age<64&&!cur.ob),1)){ C[k]=null; return pay; } /* 12-18 QC #1: a next-season signing leaves him at work until the joiner starts */
+  cur.clan=null; cur.from=tid; cur.fromY=G.year; G.cmarket=(G.cmarket||[]).filter(x=>x!==cur); if(mkt??(cur.age<64&&!cur.ob))G.cmarket.push(cur); if(C)for(const k of CKEYS)if(C[k]===cur)C[k]=null; coachInterimLeft(tid,cur); return pay; }
 /* 감독대행이던 코치가 떠나면 그 구단 대행을 다시 정한다(우리는 interimLeft, AI 구단도 같게: 단장이 떠난 구단에 남은 대행) */
 function coachInterimLeft(tid,c){ if(!c||!G.mgr)return; return interimLeft(c,tid); }
 /* 다른 구단 제안(G.cmRaid)이 아직 유효한가: 그 구단 한도·자리 사정이 바뀌면 없던 일(검수 #261·#263·#266) */
@@ -64,6 +65,7 @@ function cmRaidStale(r,c){ const TC=G.coach&&G.coach[r.tid]; if(!TC||!c)return '
   const occ=TC[r.to]; if(r.occ===undefined||r.occUnknown||(occ?occ.id:null)!==r.occ)return `${tshort(r.tid)}이(가) 그 자리(${CROLE[r.to].l})에 다른 코치를 앉혔거나 제안 당시 자리를 확인할 수 없습니다.`; return ''; }
 /* 옛 저장 정리(불러올 때, 여러 번 해도 같음): 떠난 코치를 가리키는 감독대행, 자리 정보가 없는 열린 제안 */
 function coachRulesMigrate(){ if(!G||!G.coach||!G.mgr)return;
+  try{ coachStayMigrate(); }catch(e){ console.error(e); } /* 12-18 QC #1: a seat emptied this postseason by a next-season signing gets its incumbent back */
   for(const t of G.teams||[]){ if(t.id===G.user&&G.unemp)continue; interimRefresh(t.id); }
   for(const r of G.cmRaid||[]){ if(r.occ!==undefined)continue; r.occUnknown=true; }
   staffMoveClean(); }
