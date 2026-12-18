@@ -127,9 +127,7 @@ function stxLedger(p,y,lvl,tid,lines){
 }
 function stxGames(tid,y,lvl){
   if(lvl==='1군')return tgp(tid,y);
-  if(G.fl?.y!==y)return 0;
-  const r=G.fl.rec?.[tid];
-  return (r?.w||0)+(r?.l||0)+(r?.d||0);
+  return flClubGames(tid,y); /* live G.fl, else the stored season summary G.flHist (92b) */
 }
 function stxQualified(h,p,lines,tid,y,lvl){
   const weight={};
@@ -266,7 +264,7 @@ function statsTableView(tab){
       ${tab==='def'?stxSelect('dpos','포지션',[['all','전체'],...STX_DPOS.map(k=>[k,POSS[k]||k]),['OF','외야 전체']],dpos||'all'):''}
       ${showQual?`<button class="btn small${f.qual?' primary':''}" type="button" data-a="stxQual" aria-pressed="${!!f.qual}">규정 ${isP?'이닝':'타석'}</button>`:''}
     </div>
-    ${showQual&&f.qual&&lvl==='퓨처스'&&G.fl?.y!==y?'<p class="small muted stx-note">이 시즌의 구단 경기 수가 보관되어 있지 않습니다.</p>':''}
+    ${showQual&&f.qual&&lvl==='퓨처스'&&G.fl?.y!==y&&!G.flHist?.[y]?'<p class="small muted stx-note">이 시즌의 구단 경기 수가 보관되어 있지 않습니다.</p>':''}
     ${table}
   </section>`;
 }
