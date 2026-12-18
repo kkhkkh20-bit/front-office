@@ -41,6 +41,7 @@ globalThis.__ovrLeak1212Ui=()=>{
 globalThis.__ovrTrueSites1212=()=>{const root=path.join(__dirname,'..'),ok=JSON.parse(fs.readFileSync(path.join(root,'tools/data/ovr-true-ok.json'),'utf8')),bad=[];const walk=d=>{for(const f of fs.readdirSync(path.join(root,d))){const r=d+'/'+f,st=fs.statSync(path.join(root,r));if(st.isDirectory())walk(r);else if(/\.js$/.test(f)&&r!=='src/engine/runtime/00_base.js'){const n=(fs.readFileSync(path.join(root,r),'utf8').match(/\bdvo\(|\bdv\(ovr\(|\bdv\(Math\.round\(ovr\(|FrontOfficeCore\.dv\(ovr\(/g)||[]).length;const allow=ok[r]?ok[r][0]:0;if(n>allow)bad.push(r+' '+n+'>'+allow);}}};walk('src/ui');walk('src/engine');return bad;};
 globalThis.__proLock1213=()=>{const root=path.join(__dirname,'..'),walk=d=>fs.readdirSync(d,{withFileTypes:true}).flatMap(e=>e.isDirectory()?walk(path.join(d,e.name)):e.name.endsWith('.js')?[path.join(d,e.name)]:[]);return {src:fs.readFileSync(path.join(root,'src/ui/runtime/98_pro_lock.js'),'utf8'),ui:walk(path.join(root,'src/ui')).filter(f=>!f.endsWith('98_pro_lock.js')).map(f=>fs.readFileSync(f,'utf8')).join('\n'),mods:fs.readFileSync(path.join(root,'src/modules.json'),'utf8')};};
 globalThis.__m3dBudget1217=()=>{const root=path.join(__dirname,'..'),rd=f=>fs.readFileSync(path.join(root,f),'utf8'),src=require('esbuild').transformSync(rd('src/scene3d/budget.mjs'),{format:'cjs'}).code,m={exports:{}};new Function('module','exports',src)(m,m.exports);const d=rd('src/scene3d/detail.mjs');return {...m.exports,renderScale:new Function(d.slice(d.indexOf('export function renderScale')).replace('export ','')+'\nreturn renderScale;')(),scene:rd('src/scene3d/scene.mjs'),art:rd('src/scene3d/club-art.mjs')};};
+globalThis.__ga4Err1219=()=>{const root=path.join(__dirname,'..'),rd=f=>fs.readFileSync(path.join(root,f),'utf8');let compileReady=null;try{const src=require('esbuild').transformSync(rd('src/scene3d/compile-ready.mjs'),{format:'cjs'}).code,m={exports:{}};new Function('module','exports',src)(m,m.exports);compileReady=m.exports.compileReady;}catch(e){}return {compileReady,scene:rd('src/scene3d/scene.mjs'),menu:rd('src/ui/shell/03_menu.js'),tele:rd('src/ui/runtime/72_telemetry.js'),cast:rd('src/ui/matches/21_cast.js'),undecl:(names,extra)=>require('./lib/undeclared-names.cjs')(root,names,['ui'],extra||[])};}; /* 12-19 GA4 player errors */
 globalThis.__faSupportUiSrc=()=>{const s=fs.readFileSync(path.join(__dirname,'..','src/ui/players/39_player_sheet.js'),'utf8');return 'const UI={},esc=x=>String(x);\n'+s.slice(s.indexOf('function pitchCard('),s.indexOf('/* 최근 3년 한눈에:',s.indexOf('function pitchCard(')))+'\n;({UI,pitchCard})';};
 
 globalThis.__draft1033UiSrc=()=>{
@@ -49234,6 +49235,39 @@ T('[12-18 스물세 번째 묶음 QA] 퓨처스 일정 조회를 열어도 아�
 
 T('[12-18 스물세 번째 묶음 QA] 퓨처스 기록의 현재 소속은 포스트시즌 출전 제한을 2군 말소로 표시하지 않음',()=>{__seed(81231);buildWorld({lite:true});claimTeam(6);const y=G.year,u=G.user,p=playersOf(u).find(q=>!q.foreign&&!q.isP);G.day=G.cal.end+1;G.ps={done:false};G.entryY=y;p.mil={done:true};p.e1=true;p.acq={tid:u,y,d:foreignDL()+1,k:'trade'};const W=eval(__flHub1218Ui().replace('({UI,futHubView,flhYears,flhSeason})','flhWhere')),act=new Set(actOf(u).map(q=>q.id));ok(entryOn()&&!act.has(p.id)&&p.e1&&!psOk(p),'등록 상태와 포스트시즌 자격이 다른 준비');const txt=W(p,act);ok(txt.includes('포스트시즌')&&!txt.includes('2군'),'등록된 선수를 말소한 것으로 표시 '+txt);});
 T('[12-18 스물세 번째 묶음 QA] 퓨처스 기록의 현재 소속은 국가대표로 떠난 선수에게 2군 대신 차출 표시',()=>{__seed(81232);buildWorld({lite:true});claimTeam(6);const u=G.user,p=playersOf(u).find(q=>!q.foreign&&!q.isP);G.day=G.cal.open+3;p.e1=false;p.mil={done:true};p.ntFrom=G.day-1;p.ntAway=G.day+1;const W=eval(__flHub1218Ui().replace('({UI,futHubView,flhYears,flhSeason})','flhWhere'));ok(isAway(p),'현재 국가대표 차출 준비');const x=W(p,new Set());G.day++;ok(x==='대표팀 차출'&&W(p,new Set())==='2군','차출 또는 해제 당일 표시 '+JSON.stringify([x,W(p,new Set())]));});
+T('[12-19 실사용 오류] 1 중계를 닫거나 건너뛸 때 멈춘 연출 대기(stop)는 오류로 보내지 않고, 진짜 promise 오류는 그대로 보낸다',()=>{ const X=__ga4Err1219(), t=X.tele, i=t.indexOf("window.addEventListener('unhandledrejection',"); ok(i>=0,'준비 실패: 처리기 없음');
+  const line=t.slice(i,t.indexOf('\\n',i)), hs={}, sent=[]; new Function('window','TS','ev','teleErrFn',line)({addEventListener:(k,f)=>{ hs[k]=f; }},{err:0},(n,p)=>sent.push([n,p]),()=>'');
+  const H=hs.unhandledrejection; ok(typeof H==='function','처리기 등록 안 됨');
+  H({reason:'stop',defaultPrevented:false}); ok(!sent.length,'stop 중단 신호가 js_error로 감 '+JSON.stringify(sent));
+  H({reason:new Error('boom'),defaultPrevented:false}); ok(sent.length===1&&sent[0][0]==='js_error'&&sent[0][1].msg==='boom'&&sent[0][1].src==='promise','진짜 promise 오류가 빠짐 '+JSON.stringify(sent));
+  ok(X.cast.includes("addEventListener('unhandledrejection',e=>{ if(e.reason==='stop')e.preventDefault(); })"),'중계 쪽 stop 처리 빠짐');
+  ok(t.includes("ver:teleVer()")&&t.includes("c.slice(0,7)"),'오류 기록에 배포 커밋(ver) 없음'); });
+T('[12-19 실사용 오류] 2 3D 셰이더 준비를 기다리는 동안 중계를 닫거나(재질 해제) 그래픽 연결이 끊겨도 currentProgram.isReady 오류가 나지 않고 대기가 멈춘다',()=>{ const X=__ga4Err1219(), CR=X.compileReady; ok(typeof CR==='function','compileReady 없음(src/scene3d/compile-ready.mjs)');
+  const mk=()=>{ const F={t:0,q:[],gone:false,live:true,ready:false,mats:[{},{},{}]}; const prog={isReady:()=>F.ready};
+    F.r={compile:()=>new Set(F.mats),properties:{get:m=>F.gone?{}:{currentProgram:prog}}};
+    F.opt={alive:()=>F.live,ms:8000,step:10,now:()=>F.t,later:f=>F.q.push(f)};
+    F.step=()=>{ F.t+=10; const f=F.q.shift(); if(f)f(); }; return F; };
+  const run=(name,F,hit)=>{ let err=''; try{ CR(F.r,{},{},F.opt); for(let k=0;k<5;k++)F.step(); hit(F); for(let k=0;k<3;k++)F.step(); }catch(e){ err=String(e&&e.message||e); } ok(!err,name+': 오류 '+err); ok(F.q.length===0,name+': 대기가 멈추지 않음'); };
+  run('재질 해제(중계 닫기)',mk(),F=>{ F.gone=true; });
+  run('장면 교체(active 바뀜)',mk(),F=>{ F.live=false; });
+  run('컴파일 끝',mk(),F=>{ F.ready=true; });
+  { const F=mk(); let err=''; try{ CR(F.r,{},{},F.opt); for(let k=0;k<900&&F.q.length;k++)F.step(); }catch(e){ err=String(e&&e.message||e); } ok(!err&&F.q.length===0&&F.t<=8100,'완료 신호가 끝내 안 오는 기기: 8초 뒤 멈춤 '+F.t+' '+err); }
+  const s=X.scene; ok(!s.includes('compileAsync(')&&s.includes('await compileReady(renderer,scene,camera,{alive:()=>active===s'),'3D 장면이 아직 three compileAsync를 씀'); });
+T('[12-19 실사용 오류] 3 하위 탭이 없는 화면(선수단·홈·소식함·해외 리그)에서 현재 하위 탭을 물어도 SUBS[tab][0] 오류가 나지 않는다',()=>{ const m=__ga4Err1219().menu, i=m.indexOf('function curSub('); ok(i>=0,'준비 실패'); const src=m.slice(i,m.indexOf('\\n',i));
+  const UI={sub:{},lseg:'stand'}, SUBS={trade:[['market','a'],['sell','b']]}, ALIAS={trade:{offers:'block'},league:{}}; const cs=new Function('UI','SUBS','ALIAS',src+';return curSub;')(UI,SUBS,ALIAS);
+  for(const t of ['roster','home','inbox','overseas']){ let e='', r; try{ r=cs(t); }catch(x){ e=String(x&&x.message||x); } ok(!e&&r==='',t+' 화면에서 오류 '+e); }
+  ok(cs('trade')==='market','하위 탭 기본값 바뀜'); UI.sub.trade='offers'; ok(cs('trade')==='block','예전 하위 탭 이름 연결 바뀜'); });
+T('[12-19 실사용 오류] 4 화면 코드에 선언 없이 쓰는 이름(pri, unSelectAll)이 없다',()=>{ const X=__ga4Err1219();
+  ok(X.undecl(['pri'],[['probe.js','function f(a){ return a?pri:0; }']]).length===1,'준비 실패: 검사기가 선언 없는 이름을 못 찾음');
+  ok(X.undecl(['pri'],[['probe.js','function f(a,pri){ return a?pri:0; } const g=b=>{ const pri=b; return pri; };']]).length===0,'준비 실패: 선언된 이름을 오류로 봄');
+  const bad=X.undecl(['pri','unSelectAll']); ok(!bad.length,'선언 없이 쓰는 이름 '+bad.join(', ')); });
+T('[12-19 실사용 오류] 5 투타 전향 등으로 맞지 않게 남은 훈련 지시가 있어도 훈련 회고·관찰이 오류 없이 돌고, 불러오기에서 정리된다(주 난수 없음)',()=>{ fresh(); const p=domestic(G.user).find(q=>!q.isP&&!q.foreign&&!(q.joinY>G.year)); ok(p,'준비 실패');
+  G.trn=G.trn||{}; G.trn[p.id]={f:'ctl',by:'gm',tid:G.user,since:G.day-30,y:G.year,base:{},snap:trnSnap(p),aw:3}; p.trnF='ctl'; ok(!TRN[trnG(p)].ctl,'준비 실패: 타자에게 없는 지시');
+  let e=''; try{ trnObs(p); trnYearNote(G.year); }catch(x){ e=String(x&&x.message||x); } ok(!e,'옛 지시로 오류 '+e);
+  const c0=__rngCalls(); migrateDraft(); ok(!G.trn[p.id]&&p.trnF!=='ctl','불러오기에서 정리 안 됨'); ok(__rngCalls()===c0,'주 난수 사용'); });
+T('[12-19 실사용 오류] 6 프런트 부서 자리표가 없는 구단에 사람을 앉혀도 S.t[tid][d] 오류가 나지 않는다(주 난수 없음)',()=>{ fresh(); const S=frtInit(); ok(S&&S.mkt.length,'준비 실패: 프런트 시장'); const d=FRT_K[0], c=S.mkt[0];
+  delete S.t[G.user]; const c0=__rngCalls(); let e=''; try{ frtPut(G.user,d,'h',c,2,'점검'); }catch(x){ e=String(x&&x.message||x); } ok(!e,'자리표 없는 구단에서 오류 '+e);
+  ok(S.t[G.user]&&S.t[G.user][d].h===c&&FRT_K.every(k=>S.t[G.user][k]),'자리표가 만들어지지 않음'); ok(__rngCalls()===c0,'주 난수 사용'); });
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
