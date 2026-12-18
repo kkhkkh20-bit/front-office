@@ -118,8 +118,8 @@ function gmLoyalJoin(tid,g){ if(tid===ME()||!g||g.interim)return []; const gk=gm
   for(const x of loyPool(gk,tid).sort((a,b)=>gmLoyP(b.s,b.kind,tid,gk)-gmLoyP(a.s,a.kind,tid,gk))){ if(got.length>=LOY_N)break; const s=x.s;
     if(x.kind==='coach'){ const C=G.coach&&G.coach[tid]; if(!C||!CKEYS.includes(s.role))continue; const cur=C[s.role], m=G.mgr[tid];
       if(cur&&(staffPending(cur)||(m&&cur.clan===m.id)||cmVal(s)<cmVal(cur)-6))continue; if(coachHireWhy(tid,s,{years:coachContractYears(s,2),auto:true,cur}))continue;
-      G.cmarket=G.cmarket.filter(y=>y!==s); if(cur){ staffHistory('coach',cur,'계약 종료',tid,'후임 코치 영입'); coachPaySev(tid,cur); cur.yrs=0; cur.clan=null; cur.from=tid; cur.fromY=G.year; if(cur.age<64&&!cur.ob)G.cmarket.push(cur); }
-      s.clan=null; delete s.res; delete s.gmFol; staffCt(s,coachContractYears(s,ri(1,3))); C[s.role]=s; if(cur)coachInterimLeft(tid,cur); stAttr(s); s.loy=20; staffHistory('coach',s,'영입',tid,`${g.name} 단장을 따라 합류`); got.push(x); continue; }
+      G.cmarket=G.cmarket.filter(y=>y!==s); let stay=false; if(cur){ staffHistory('coach',cur,'계약 종료',tid,'후임 코치 영입'); coachPaySev(tid,cur); cur.yrs=0; stay=coachStayHold(tid,s.role,cur,cur.age<64&&!cur.ob,1); if(!stay){ cur.clan=null; cur.from=tid; cur.fromY=G.year; if(cur.age<64&&!cur.ob)G.cmarket.push(cur); } } /* 12-18 QC #1 */
+      s.clan=null; delete s.res; delete s.gmFol; staffCt(s,coachContractYears(s,ri(1,3))); C[s.role]=s; if(cur&&!stay)coachInterimLeft(tid,cur); stAttr(s); s.loy=20; staffHistory('coach',s,'영입',tid,`${g.name} 단장을 따라 합류`); got.push(x); continue; }
     const k=x.kind==='scout'?'sc':'an', f=s.gmFol; delete s.gmFol; let ok=false; try{ ok=stJoin(k,s,tid,s.sal,true); }catch(e){ ok=false; } if(ok)got.push(x); else s.gmFol=f; }
   if(got.length)try{ news('리그',`${got.map(x=>x.s.name).join('·')}, ${g.name} 단장 따라 ${tshort(tid)}행`,`${tname(tid)} 새 단장 ${g.name}과(와) 전 구단에서 함께 일했던 ${got.map(x=>`${loyRole(x)} ${x.s.name}`).join(', ')}이(가) 합류했습니다.`,0,{tid}); }catch(e){}
   return got; }

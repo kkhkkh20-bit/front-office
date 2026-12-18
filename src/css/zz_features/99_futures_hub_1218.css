@@ -1,0 +1,33 @@
+/* 리그 › 퓨처스리그 (16o_futures_hub, owner 12-18). One scroll owner on PC, like the all-star hub. */
+#app main.ws-frame>.flh,.ws-frame>.flh{flex:1 1 auto;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:var(--space-2);overscroll-behavior:contain;scrollbar-width:thin}
+.flh{min-width:0}
+.flh-top{gap:var(--space-2);align-items:center}.flh-top>.row{gap:var(--space-2);align-items:center;min-width:0}
+.flh-top h2.sec{margin:0}
+.flh-nav{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2)}.flh-nav .itabs{margin:0}
+.flh-body{display:flex;flex-direction:column;gap:var(--space-2);min-width:0}
+.flh-body .card{margin:0}
+.flh-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-2);align-items:start}
+.flh-col{display:flex;flex-direction:column;gap:var(--space-2);min-width:0}
+.flh-st{width:100%}.flh-st+.flh-st,.flh .tw+.tw{margin-top:var(--space-2)}
+.flh .tw{margin-top:var(--space-1)}
+.flh-club{display:grid;gap:var(--space-1)}
+.flh-kv{display:grid;grid-template-columns:5em minmax(0,1fr);align-items:center;gap:var(--space-2);font-size:var(--fs-body)}
+.flh-kv>span:first-child{color:var(--muted)}
+.flh-kv>b{min-width:0;overflow-wrap:anywhere;word-break:keep-all}
+.flh-kv .lnk{display:inline-flex;align-items:center;text-align:left}
+.flh-h4{margin:var(--space-3) 0 var(--space-1);font-size:var(--fs-body)}
+.flh-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-2)}
+.flh-two h4{margin:0 0 var(--space-1);font-size:var(--fs-body)}
+.flh-ol{margin:0;padding:0 0 0 1.4em;display:grid;gap:var(--space-1);font-size:var(--fs-body)}
+.flh-ol li>span{min-width:0}
+.flh-ol li{display:list-item}.flh-ol li b.num{float:right;font-weight:600;margin-left:var(--space-2)}
+.flh-g{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2)}
+.flh-g.me{border-color:var(--fr-open,var(--line))}
+.flh-sc .w{font-weight:700}
+.flh-lt{grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
+.flh-none{padding:var(--space-2);margin:0}
+.flh-dnav{display:flex;flex-direction:row;align-items:center;gap:var(--space-2);margin:var(--space-1) 0 var(--space-2)}.flh-dnav>b{min-width:5em;text-align:center}
+@media (max-width:760px){.flh-grid,.flh-two{grid-template-columns:minmax(0,1fr)}.flh-nav>.itabs{flex:1 1 auto;min-width:0}}
+.flh-sm{margin-left:var(--space-1)}
+.flh-note{margin:var(--space-1) 0;color:var(--muted);font-size:var(--fs-ctl)}.flh-note.flh-ink{color:var(--ink)}
+.flh-stat{color:var(--muted);font-size:var(--fs-ctl)}

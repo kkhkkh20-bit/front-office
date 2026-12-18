@@ -75,7 +75,7 @@ function statTable0(p){
      합계 줄은 화면에만 있고(sum) 통산 합계(one·two)는 p.hist 원본으로만 세므로 두 번 더해지지 않는다 */
   const hi=new Map(p.hist.map((h,i)=>[h,i])), cov=impCover(p.hist), rows0=[...p.hist].filter(h=>!cov(h)&&(lv==='all'||(lv==='2')===fut(h))).sort((a,b)=>b.y-a.y||(a.lvl===b.lvl?hi.get(b)-hi.get(a):a.lvl<b.lvl?-1:1));
   const rows=[]; for(let i=0;i<rows0.length;){ let j=i; while(j<rows0.length&&rows0[j].y===rows0[i].y&&rows0[j].lvl===rows0[i].lvl&&!rows0[j].y2&&rows0[j].src!=='import'&&rows0[i].src!=='import')j++; const L=rows0.slice(i,Math.max(j,i+1));
-    if(L.length>1&&new Set(L.map(h=>h.t)).size>1){ const t=Object.assign({},p.isP?ZP:ZB,{y:L[0].y,lvl:L[0].lvl,sum:1,war:sum(L.map(h=>stRowWar(h,p)))}); for(const h of L)addTo(t,h); delete t.y2; delete t.t; t.L=L; rows.push(t); }
+    const ck=h=>h.t+'|'+((typeof histSvc==='function'&&histSvc(p,h)||{}).sv||''); /* cafe 12-18: a 상무 line counts as its own club */ if(L.length>1&&new Set(L.map(ck)).size>1){ const t=Object.assign({},p.isP?ZP:ZB,{y:L[0].y,lvl:L[0].lvl,sum:1,war:sum(L.map(h=>stRowWar(h,p)))}); for(const h of L)addTo(t,h); delete t.y2; delete t.t; t.L=L; rows.push(t); }
     rows.push(...L); i+=L.length; }
   const nowR=p.now&&p.now.y===G.year&&p.team==null?[Object.assign({},p.now,{y:G.year,pre:'올해 '+ovlCandLvl(p,p.now.lvl||p.prevLvl||'',1),est:1})]:[];
   const pre=lv==='2'?[]:p.fkbo?nowR:p.prev?[...nowR,Object.assign({y:prevRowY(p),pre:ovlCandLvl(p,p.prev.lvl,1)},fCandPitLine(p,p.prev),{est:1}),...(p.prev2?[Object.assign({y:prevRowY(p)-1,pre:ovlCandLvl(p,p.prev2.lvl,1)},fCandPitLine(p,p.prev2),{est:1})]:[])]:p.am&&amIsP(p.am,p.isP)===!!p.isP?[amCareerRow(p)]:[]; /* cafe 12-16: a two-way player who switched sides keeps the other side's amateur totals in p.am; they show on the two-way card, not as NaN innings here */
@@ -86,7 +86,7 @@ function statTable0(p){
   const mk=(L,l2)=>{ if(L.length<2)return null; const t=Object.assign({},p.isP?ZP:ZB,{tot:l2?2:1,war:sum(L.map(h=>stRowWar(h,p)))}); for(const h of L)addTo(t,h); delete t.y2; t.y='통산'; t.L=L; return t; };
   const tots=[lv!=='2'?mk(one,0):null,lv!=='1'?mk(two,1):null].filter(Boolean);
   const all=[...tots,...[...rows,...pre].sort((a,b)=>b.y-a.y)]; /* 해외 시즌도 연도 순서 안에(같은 해는 국내 기록 먼저) */ if(!all.length)return `<p class="small muted">${lv==='2'?'2군 기록이 없습니다.':lv==='1'&&two.length?'1군 기록이 없습니다. 2군 기록은 위에서 고르면 보입니다.':'기록이 없습니다.'}</p>`;
-  const club=h=>h.t!=null&&G.teams[h.t]?tshort(h.t,h.y):h.tn||'이전 소속', lab=h=>lab0(h)+stEstTag(h), lab0=h=>h.src==='import'?(uiClubSeason(h.t,h.y)||esc(club(h)))+' '+preStatTag():h.tot?(h.tot===2?'2군 합계':'1군 합계'):h.sum?`${[...new Set([...h.L].reverse().map(x=>uiClubSeason(x.t,x.y)||esc(club(x))))].join('/')}${h.lvl==='퓨처스'?' F':''}`:typeof h.pre==='string'?h.pre:`${uiClubSeason(h.t,h.y)||'이전 소속'}${h.lvl==='퓨처스'?' F':''}`; /* pre:1은 지난 시즌 기록 표시(구단 이름 아님) */
+  const club=h=>h.t!=null&&G.teams[h.t]?tshort(h.t,h.y):h.tn||'이전 소속', lab=h=>lab0(h)+stEstTag(h), lab0=h=>h.src==='import'?(uiClubSeason(h.t,h.y)||esc(club(h)))+' '+preStatTag():h.tot?(h.tot===2?'2군 합계':'1군 합계'):h.sum?`${[...new Set([...h.L].reverse().map(x=>uiHistClub(p,x)||esc(club(x))))].join('/')}${h.lvl==='퓨처스'?' F':''}`:typeof h.pre==='string'?h.pre:`${uiHistClub(p,h)||'이전 소속'}${h.lvl==='퓨처스'?' F':''}`; /* pre:1은 지난 시즌 기록 표시(구단 이름 아님) */
   if(p.isP){
     return stColTable(p,all,lab);
   }
@@ -300,14 +300,17 @@ function ysSwapPanel(p){ const L=ysSwapCands(p.id);
   const head=`<div class="ysw-h"><b>맞바꿀 정식 선수</b>${hiI(tip)}<span class="ysw-m">${L.length}명</span></div>`;
   if(!L.length)return `<div class="ysw">${head}<p class="ysw-note bad">맞바꿀 수 있는 정식 선수가 없습니다.</p></div>`;
   return `<div class="ysw">${head}<div class="ysw-l" role="list">${L.map(q=>`<div class="ysw-r" role="listitem"><span class="ysw-n"><b>${esc(q.name)}</b> <span class="ysw-m">${esc(posLabel(q))} · ${q.age}세 · ${money(q.sal)}${q.e1?' · 1군':''}</span></span><button class="btn small" data-a="ysSwap" data-v="${p.id}:${q.id}">맞바꾸기</button></div>`).join('')}</div></div>`; }
+/* cafe 12-18: a 2군 pitcher in the starter lesson cannot be called up; one button ends the lesson and sends the call-up request (sheet, entry tab, 2군 pitchers) */
+function sp2UpOk(p){ return !!p&&!G.unemp&&p.team===G.user&&p.isP&&!p.e1&&!p.ys&&entryOn()&&rpPlanOf(p.team,p)==='sp2'; }
+function sp2UpBtn(p){ return sp2UpOk(p)?`<button type="button" class="btn small" data-a="sp2Up" data-v="${p.id}">보직 바꾸고 1군 등록</button>`:''; }
 function entryForm(p){
   const on=entryOn(); let st;
   if(p.ys)st=`<b>육성선수</b> · 정식 로스터(${ROSTER_MAX}명) 밖에서 2군 경기에 나갑니다.`;
   else if(!on)st='시즌 중이 아니라 1군 엔트리가 없습니다.';
   else if(p.e1)st=`<b>1군 등록</b> · ${p.upDay!=null?dmd(p.upDay)+' 등록':''}`;
-  else { const dw=p.downDay!=null&&G.day-p.downDay<10; const why=p.isP&&rpPlanOf(p.team,p)==='sp2'?'2군 선발 수업 중이라 보직을 바꿔야 등록 가능':p.susp>G.day?`출장 정지 중 · ${dmd(Math.max(p.susp,dw?p.downDay+10:0))}부터 등록 가능`:dw?dmd(p.downDay+10)+'부터 재등록 가능':p.downDay!=null&&canUp(p)?'재등록 가능':''; st=`<b>2군</b>${p.downDay!=null?` · ${dmd(p.downDay)} 말소`:''}${why?' · '+why:''}`; } /* 콜업이 잠긴 이유를 같이(검수 11-08). 출장 정지도 버튼과 같은 기준으로, 해제일까지(검수 11-09zi) */
+  else { const dw=p.downDay!=null&&G.day-p.downDay<10; const why=p.isP&&rpPlanOf(p.team,p)==='sp2'?'2군 선발 수업 중 · 아래 \'보직 바꾸고 1군 등록\'으로 수업을 마치고 올릴 수 있음':p.susp>G.day?`출장 정지 중 · ${dmd(Math.max(p.susp,dw?p.downDay+10:0))}부터 등록 가능`:dw?dmd(p.downDay+10)+'부터 재등록 가능':p.downDay!=null&&canUp(p)?'재등록 가능':''; st=`<b>2군</b>${p.downDay!=null?` · ${dmd(p.downDay)} 말소`:''}${why?' · '+why:''}`; } /* 콜업이 잠긴 이유를 같이(검수 11-08). 출장 정지도 버튼과 같은 기준으로, 해제일까지(검수 11-09zi) */
   const btns=[];
-  if(on&&!p.ys)btns.push(p.e1?`<button class="btn small" data-a="reqDown" data-v="${p.id}">2군 말소 요청</button>`:`<button class="btn small" data-a="reqUp" data-v="${p.id}" ${canUp(p)?'':'disabled'}>1군 콜업 요청</button>`);
+  if(on&&!p.ys)btns.push(p.e1?`<button class="btn small" data-a="reqDown" data-v="${p.id}">2군 말소 요청</button>`:(sp2UpOk(p)?sp2UpBtn(p):`<button class="btn small" data-a="reqUp" data-v="${p.id}" ${canUp(p)?'':'disabled'}>1군 콜업 요청</button>`));
   const swp=p.ys&&ysSwapOffer(p);
   if(p.ys)btns.push(swp?`<button class="btn small" data-a="ysSwapPick" data-v="${p.id}" aria-expanded="${UI.ysSwapFor===p.id}">맞바꿀 정식 선수 고르기</button>`:`<button class="btn small" data-a="fromYS" data-v="${p.id}">정식 선수로 등록</button>`);
   else if(!p.foreign&&!p.faC&&p.sal<=100)btns.push(`<button class="btn small" data-a="toYS" data-v="${p.id}">육성선수로 전환</button>`);

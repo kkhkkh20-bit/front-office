@@ -11,6 +11,8 @@ function gmTurnover(){ gmInit(); const st=G.last&&G.last.order?G.last.order:null
       const evaluation=t.ownerResult, expired=gmCon(g)?.y1<=G.year;
       if(expired&&evaluation?.y===G.last?.y&&evaluation?.earned===false&&!ownerTitleSeason(evaluation,t.id,G.last?.ps?.champ)){ /* same title rule as ours (19f ownerTitleSeason) */
         withRng(rngHash('owner-goal-expire',evaluation.y,t.id),()=>gmReplace(t,g,{expired:true,rk,ten,why:'시즌 목표를 3개 이상 달성하지 못해 계약이 만료됐습니다'}));
+      } else if(expired&&!WORLD_BUILD&&!((t.trust??55)>=45||!!expYr(t.id,G.year+1)&&!expFinDisaster(t.id))){ /* 12-18 parity: an owner below trust 45 does not renew at contract end, like ours (myCSeasonEnd) */
+        withRng(rngHash('owner-trust-expire',G.year,t.id),()=>gmReplace(t,g,{expired:true,rk,ten,why:'구단주 신뢰가 낮아 계약 만료 뒤 재계약하지 않았습니다'}));
       } else gmConRenew(g,lastEq(t.id,rk),!!(G.last&&G.last.ps&&G.last.ps.champ===t.id),G.last?seasonTxt(G.last,t.id,rk):null); /* two leagues: league place on the 10-club scale, league rank in the record line (plan stage 2) */
       continue;
     }
