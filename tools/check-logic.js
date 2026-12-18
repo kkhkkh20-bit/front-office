@@ -45830,6 +45830,34 @@ T('[12-18 경기 교체 QC] 5. 8회 수비 강화를 하기로 했는데 적합�
   ok(found>0,'8회 후보가 없어 못 바꾼 뒤 9회에 다시 보지 않음');
   ok(extraR===0,'9회 재검토가 main R()를 새로 씀 '+extraR);
   ok(after===0,'실제 교체 뒤에도 다시 검토 '+after); });
+function chq1218(){ fresh(); G.day=G.cal.open+60; G.aiTruth=G.aiTruth||1; const U=G.user; const L=playersOf(U).filter(p=>!p.ys); for(const q of playersOf(U)){ q.grv=null; delete q.pd; delete q.treq; } G.evs=[]; G.evlog=G.evlog||[]; return {U,L}; }
+T('[12-18 분위기 QC] 성적 몫이 갑자기 오르면 경기용 분위기 보정이 내려가지 않고, 내려가면 오르지 않는다(옛 저장은 현재 분위기에서 한 번 채움)',()=>{ const {U}=chq1218(); ok(chemV2(),'준비: 경기 중 분위기 계산이 켜지지 않음');
+  G.sea.tl=G.sea.tl||{}; G.sea.tl[U]=[]; const r0=G.sea.rec[U]; G.sea.rec[U]={...r0,w:10,l:10}; chemWeek(); chemWeek();
+  const c0=JSON.stringify(G.chem), m0=new Map(Object.values(G.players).map(p=>[p,[p.mor,p.morP]])); const back=()=>{ G.chem=JSON.parse(c0); for(const [p,[m,P]] of m0){ p.mor=m; if(P)p.morP=P; else delete p.morP; } };
+  const run=(w,l)=>{ back(); G.sea.rec[U]={...r0,w,l}; const rng=__rngCalls(); chemWeek(); ok(__rngCalls()===rng,'본 난수 그대로'); return {pb:G.chem[U].pb,res:G.chem[U].f.res||0}; };
+  const n=run(10,10), up=run(20,5), dn=run(5,20); ok(n.res===0&&up.res>=4&&dn.res<=-4,'준비: 성적 몫 '+[n.res,up.res,dn.res]);
+  ok(up.pb>=n.pb-1e-9,'성적이 좋아졌는데 경기용 보정이 깎임 '+n.pb+' -> '+up.pb); ok(dn.pb<=n.pb+1e-9,'성적이 나빠졌는데 경기용 보정이 오름 '+n.pb+' -> '+dn.pb);
+  back(); G.sea.rec[U]={...r0,w:10,l:10}; for(const k in G.chem)delete G.chem[k].vx; const c=G.chem[U], v0=c.v, res0=(c.f&&c.f.res)||0, Tx=chemCalc(U).Tx, f0=v0-res0; const rng=__rngCalls(); chemWeek(); ok(__rngCalls()===rng,'옛 저장 채우기에서 본 난수 사용');
+  ok(c.vx!=null&&c.vx>=Math.min(f0,Tx)-.11&&c.vx<=Math.max(f0,Tx)+.11&&Math.abs(c.vx-f0)<=Math.abs(Tx-f0)*.6+.11,'옛 저장: 현재 분위기에서 채우지 않음 '+[c.vx,v0,res0,Tx]);
+  G.sea.rec[U]=r0; });
+T('[12-18 분위기 QC] 그해 두 번째 훈련 거부는 실제로 불참하지 않으므로 결정 결과에도 불참이라고 쓰지 않는다',()=>{ const {U,L}=chq1218(); const p=L.find(q=>!q.foreign); initPers(p); p.grv={pt:30}; p.listed=false;
+  pdCnt(U).bo=1; G.evlog.push({id:'chq2',f:''}); EVH.pdem.follow({pid:p.id,ev:'chq2',hot:1},U); const e=G.evlog.find(x=>x.id==='chq2');
+  ok(!(p.boy>G.day),'준비: 두 번째 시위가 실제로 일어남'); ok(e.f&&!e.f.includes('나오지 않고'),'훈련에 나왔는데 불참 결과 '+e.f);
+  const q=L.find(x=>!x.foreign&&x!==p); initPers(q); q.grv={pt:30}; q.listed=false; pdCnt(U).bo=0; G.evlog.push({id:'chq2b',f:''}); EVH.pdem.follow({pid:q.id,ev:'chq2b',hot:1},U);
+  ok(q.boy>G.day&&G.evlog.find(x=>x.id==='chq2b').f.includes('나오지 않고'),'첫 시위는 그대로 불참으로 안내'); });
+T('[12-18 분위기 QC] 팀 분위기 이유는 불만의 실제 원인(연봉·출전 시간·섞이면 선수 불만)을 말한다',()=>{ const {U,L}=chq1218(); const [a,b]=L.filter(q=>!q.foreign); for(const q of [a,b]){ initPers(q); Object.assign(q.pers,{amb:12,temp:12,loy:8,pro:10}); }
+  const why=()=>{ delete G.chem; clubChem(U); chemWeek(); return chemWhy(U,true).find(x=>x.k==='dsp'); };
+  a.grv={sal:30}; let r=why(); ok(r&&r.t.includes('연봉')&&!r.t.includes('출전'),'연봉 불만만 있는데 '+(r&&r.t));
+  a.grv={pt:30}; r=why(); ok(r&&r.t.includes('출전'),'출전 불만 '+(r&&r.t));
+  a.grv={sal:30}; b.grv={pt:30}; r=why(); ok(r&&r.t.includes('선수 불만')&&!r.t.includes('출전'),'섞인 불만 '+(r&&r.t)); });
+T('[12-18 분위기 QC] 외국인 선수의 출전·거취 설명 요청은 이적 요구 배지로 보이지 않는다',()=>{ const {U,L}=chq1218(); const f=L.find(q=>q.foreign)||L[0]; const d=L.find(q=>!q.foreign&&q!==f); f.foreign=f.foreign||'용병';
+  f.pd={st:2,d:G.day}; d.pd={st:2,d:G.day}; ok(sqGrade(f)===4&&sqGrade(d)===4,'준비: 요구 단계가 아님');
+  ok(sqGradeL(f)!=='이적 요구'&&sqGradeL(f).includes('설명'),'외국인 설명 요청이 '+sqGradeL(f)); ok(sqGradeL(d)==='이적 요구','국내 선수 트레이드 요구는 그대로 '+sqGradeL(d)); });
+T('[12-18 분위기 QC] 선수 기분 카드의 팀 분위기 줄은 수치와 설명이 같은 주의 값이다',()=>{ const {U,L}=chq1218(); const p=L.find(q=>q.mor!=null); const c=clubChem(U);
+  c.v=80; p.morP={chem:-0.4}; let r=moraleList(p).find(x=>x.k==='chem'); ok(r&&r.v<0&&!r.t.includes('좋습니다'),'마이너스 몫에 좋다는 설명 '+(r&&r.t+' '+r.v));
+  c.v=20; p.morP={chem:0.4}; r=moraleList(p).find(x=>x.k==='chem'); ok(r&&r.v>0&&r.t.includes('좋습니다'),'플러스 몫에 나쁜 설명 '+(r&&r.t+' '+r.v));
+  c.v=80; chemWeek(); r=moraleList(p).find(x=>x.k==='chem'); const v1=c.v; c.v=10; const r2=moraleList(p).find(x=>x.k==='chem');
+  ok(r&&r.v>0&&r2&&r2.t===r.t,'적용한 주의 단계로 설명하지 않음 '+[v1,r&&r.t,r2&&r2.t]); });
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
