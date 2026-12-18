@@ -15320,7 +15320,7 @@ T('[드래프트 12-02 쇼케이스] 7/25 초청 24명, 8/12 측정: 실제 능�
   const ai=G.teams.find(t=>t.id!==G.user).id, a0=aiDraftSd(ai,b), c0=team(ai).cash; ok(scwM(b,G.user)===1&&scwM(b,ai)===1,'측정 전');
   ok(scwAttend('gm')===''&&S.att==='gm','참석 지정'); const e0=(G.spend&&G.spend.etc)||0;
   G.day=KD(8,12); dmDaily(G.day); ok(S.m&&Object.keys(S.m).length===SCW_N,'측정 수'); ok(((G.spend&&G.spend.etc)||0)-e0===SCW_COST,'우리 비용'); ok(c0-team(ai).cash===SCW_COST,'AI 비용');
-  ok(scwM(b,G.user)===SCW_M_ATT,'참석 배수'); ok(Math.abs(aiDraftSd(ai,b)/a0-SCW_M_ATT)<1e-9,'AI 배수'); S.att=null; ok(scwM(b,G.user)===SCW_M_PUB,'불참 배수'); ok(scwAttend('gm')!=='','측정 뒤 참석 변경');
+  ok(scwM(b,G.user)===SCW_M_ATT,'참석 배수'); ok(Math.abs(aiDraftSd(ai,b)/a0-SCW_M_ATT)<1e-9,'AI 배수'); S.A[G.user]=0; /* old: S.att=null -> new (QC 12-18): the effect reads the club's event-day record S.A */ ok(scwM(b,G.user)===SCW_M_PUB,'불참 배수'); ok(scwAttend('gm')!=='','측정 뒤 참석 변경');
   const out=dmPool().find(p=>!S.m[p.id]); ok(!out||scwM(out,G.user)===1&&scwM(out,ai)===1,'초청 밖');
   for(const p of P){ const m=S.m[p.id]; ok(JSON.stringify(scwMeas(p))===JSON.stringify(m),'측정 고정'); if(p.isP)ok(Math.abs(m.v-veloOf(p))<=5,'구속이 능력과 다름 '+m.v+'/'+veloOf(p)); else ok(Math.abs(m.ev-(143+(p.r.pow-45)*.9+(p.r.con-45)*.2))<=10&&m.sp>=3.85&&m.sp<=4.9,'타구·주력 '+JSON.stringify(m)); }
   ok(__rngState()===r0,'난수 변경'); const W0=WORLD_BUILD; WORLD_BUILD=1; try{ ok(scwM(b,ai)===1,'월드 빌드 중 배수'); } finally{ WORLD_BUILD=W0; } });
@@ -46526,6 +46526,52 @@ T('[12-18 복귀 검수] 날짜가 없는 이전 복귀 대기도 기한이 만�
     ok(!G.sd2bq&&p.team===B&&row.ob==='stay','기한이 매일 밀림');
   }finally{undo();}
 });
+T('[12-18 쇼케이스 QC] 1. 참석하기로 한 스카우트가 행사 전에 팀을 떠나면 다른 아마추어 스카우트가 대신 가고, 없으면 불참(비용 없음)과 알림, AI도 스카우트가 없으면 불참',()=>{ fresh();
+  G.day=KD(7,25); dmDaily(G.day); const S=scwOf(); ok(S,'준비: 초청'); const b=S.ids.map(id=>G.players[id]).find(p=>p&&!p.isP);
+  const A=G.scouts.filter(s=>(s.role||'am')==='am'); ok(A.length>=1,'준비: 아마추어 스카우트'); const s0=A[0]; ok(scwAttend(String(s0.id))==='','준비: 참석 지정');
+  const snap=JSON.stringify(G);
+  G.scouts=G.scouts.filter(s=>(s.role||'am')!=='am'); const ai=G.teams.find(t=>t.id!==G.user&&clubAmScouts(t.id).length); ok(ai,'준비: 스카우트 있는 AI');
+  const L=G.lgStaff[ai.id]; L.sc=L.sc.filter(s=>(s.role||'am')!=='am'||!s.region); ok(!clubAmScouts(ai.id).length,'준비: AI 아마추어 스카우트 없음');
+  const e0=(G.spend&&G.spend.etc)||0, c0=team(ai.id).cash; G.day=KD(8,12); dmDaily(G.day);
+  ok(((G.spend&&G.spend.etc)||0)===e0,'떠난 스카우트 참가비가 나감'); ok(scwM(b,G.user)===SCW_M_PUB,'떠난 스카우트로 참석 보정 '+scwM(b,G.user)); ok(scwWho(S)===null,'참석 보고 '+scwWho(S));
+  ok(G.mail.some(m=>m.subj.includes('쇼케이스 결과')&&m.body.includes(s0.name)&&m.body.includes('떠')&&m.body.includes('참가비는 나가지 않았습니다')),'불참 알림 없음');
+  ok(team(ai.id).cash===c0&&scwM(b,ai.id)===SCW_M_PUB,'스카우트 없는 AI가 참석 처리');
+  G=JSON.parse(snap); worldReset(); const S2=scwOf(); const sub=G.scouts.find(s=>(s.role||'am')==='am'&&s.id!==s0.id&&s.region)||Object.assign({},s0,{id:'t1218sub',name:'대타시험',ob:null});
+  if(!G.scouts.includes(sub))G.scouts.push(sub); G.scouts=G.scouts.filter(s=>s.id!==s0.id); const e1=(G.spend&&G.spend.etc)||0;
+  G.day=KD(8,12); dmDaily(G.day); const b2=G.players[b.id];
+  ok(((G.spend&&G.spend.etc)||0)-e1===SCW_COST&&scwM(b2,G.user)===SCW_M_ATT,'대신 보낸 스카우트 참석 처리 안 됨'); ok(scwWho(S2)===sub.name+' 스카우트','참석자 이름 '+scwWho(S2));
+  ok(G.mail.some(m=>m.subj.includes('쇼케이스 결과')&&m.body.includes(sub.name)&&m.body.includes('대신')),'대체 참석 알림 없음'); });
+T('[12-18 쇼케이스 QC] 2. 단장이 이직해도 끝난 쇼케이스 참석 효과는 구단별 기록대로(A 불참 x0.93, B 참석 x0.85), 옛 저장은 그 시점 사용자 구단으로 옮기고 멱등·난수 없음',()=>{ fresh();
+  G.day=KD(7,25); dmDaily(G.day); const S=scwOf(); const b=S.ids.map(id=>G.players[id]).find(p=>p&&!p.isP); ok(scwAttend('')===''&&!S.att,'준비: 불참');
+  G.day=KD(8,12); dmDaily(G.day); const A=G.user, B=G.teams.find(t=>t.id!==A&&clubAmScouts(t.id).length).id;
+  ok(scwM(b,A)===SCW_M_PUB&&scwM(b,B)===SCW_M_ATT,'준비: 이직 전');
+  G.user=B; ok(scwM(b,A)===SCW_M_PUB,'이직 뒤 A '+scwM(b,A)); ok(scwM(b,B)===SCW_M_ATT,'이직 뒤 B '+scwM(b,B)); G.user=A;
+  /* old save: S.A missing, the record exists only as S.att for the user */
+  delete S.A; delete S.W; const r0=__rngState(), calls=__rngCalls(); scwMigrate(); const one=JSON.stringify(G.scw); scwMigrate();
+  ok(JSON.stringify(G.scw)===one&&__rngState()===r0&&__rngCalls()===calls,'변환 멱등·난수');
+  ok(G.scw.A[A]===0&&G.scw.A[B]===1,'옛 기록 변환 '+JSON.stringify(G.scw.A));
+  G.user=B; ok(scwM(b,A)===SCW_M_PUB&&scwM(b,B)===SCW_M_ATT,'변환 뒤 이직 '+scwM(b,A)+'/'+scwM(b,B)); G.user=A; });
+T('[12-18 쇼케이스 QC] 3. 옛 저장에서 공개 측정 기록이 없어도 신청 기간이면 컴바인 화면에 개인 테스트 예약 버튼이 보인다',()=>{ fresh();
+  G.day=combineDay()+2; delete G.combine; combineMigrate(); const S=combineOf(); ok(S&&S.none&&!Object.keys(S.rows).length&&combineWindow(),'준비: 기록 없는 옛 저장');
+  const X={G,combineOf,combineDay,combineTests,combineWindow,combineEligible,combineLimit,draftBoardPool,dmd,money,posLabel,COMBINE_COST,pager:(k,L,n)=>({items:L.slice(0,n),bar:''}),UI:{},esc:x=>String(x==null?'':x),schNm:x=>String(x||'')}, K=Object.keys(X);
+  const view=new Function(...K,__src1122('src/ui/draft/35_combine_view.js')+';return combineView;')(...K.map(k=>X[k]));
+  const h=view(); ok(h.includes('data-a="combineBook"'),'예약 버튼 없음'); ok(h.includes('기록 없음'),'기록 없음 안내가 사라짐');
+  const p=draftBoardPool().find(p=>clubScoutFor(G.user,p)&&combineEligible(p)), f=opsFunds; try{ opsFunds=()=>1000; ok(combineBook(G.user,p)==='','준비: 예약'); } finally{ opsFunds=f; }
+  ok(view().includes('테스트 예약'),'예약 상태 표시'); G.day=G.cal.draft-1; ok(!view().includes('data-a="combineBook"'),'기간 밖 예약 버튼'); });
+T('[12-18 쇼케이스 QC] 4. 개인 테스트 담당 스카우트가 빠져 당일 취소되면 이유·비용 없음·다시 예약 가능과 마감일을 알린다',()=>{ fresh();
+  G.day=combineDay(); combineMigrate(); const f=opsFunds;
+  try{ opsFunds=()=>1000; const p=draftBoardPool().find(p=>clubScoutFor(G.user,p)&&combineEligible(p)); ok(combineBook(G.user,p)==='','준비: 예약');
+    const t=combineTests(G.user)[p.id], sc=G.scouts.find(s=>s.id===t.sid); ok(sc,'준비: 담당자'); G.scouts=G.scouts.filter(s=>s!==sc); const e0=(G.spend&&G.spend.etc)||0;
+    G.day++; combineFinish(G.day); ok(!combineTests(G.user)[p.id]&&((G.spend&&G.spend.etc)||0)===e0,'준비: 취소·비용 없음');
+    const m=G.mail.find(x=>x.subj.includes('개인 테스트 취소')&&x.subj.includes(p.name)); ok(m,'취소 메일 없음');
+    ok(m&&m.body.includes(sc.name)&&m.body.includes('떠났')&&m.body.includes('비용은 나가지 않았습니다')&&m.body.includes('다시 예약')&&m.body.includes(dmd(G.cal.draft-2)),'메일 내용 '+(m&&m.body)); }
+  finally{ opsFunds=f; } });
+T('[12-18 쇼케이스 QC] 5. 측정할 초청 선수가 0명이면 쇼케이스는 취소: 비용·참석 보정 없음, 빈 제목 뉴스 없음',()=>{ fresh();
+  G.day=KD(7,25); dmDaily(G.day); const S=scwOf(); ok(S&&scwAttend('gm')==='','준비'); const P=S.ids.map(id=>G.players[id]); for(const p of P)p.prospect=false;
+  const ai=G.teams.find(t=>t.id!==G.user).id, c0=team(ai).cash, e0=(G.spend&&G.spend.etc)||0; G.day=KD(8,12); dmDaily(G.day);
+  ok(((G.spend&&G.spend.etc)||0)===e0&&team(ai).cash===c0,'취소된 행사 비용'); ok(!(G.news||[]).some(n=>/쇼케이스: $/.test(n.t)),'빈 제목 뉴스');
+  ok((G.news||[]).some(n=>n.t.includes('쇼케이스 취소')),'취소 안내 없음'); ok(scwWho(S)===null,'취소 행사 참석 보고');
+  for(const p of P){ p.prospect=true; ok(scwM(p,G.user)===1&&scwM(p,ai)===1,'취소 행사 보정'); } });
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
