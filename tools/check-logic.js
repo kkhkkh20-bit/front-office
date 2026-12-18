@@ -47560,6 +47560,39 @@ T('[12-18 집중 관찰] 숫자 문자열로 기존 집중을 다시 지정해�
   __seed(1218);const L=ow653Setup(1).slice(0,4);for(const p of L)obsSetPri(p.id,2);
   ok(!obsSetPri(String(L[0].id),2)&&obsFocusN()===4,'기존 집중 정원 거부');
 });
+T('[12-18 출장 기록] 같은 직원의 숫자·문자 번호로 두 번째 의견 보정이 생기지 않는다',()=>{
+  __seed(1218);const {U,s}=tr644_setup();s.id=7101;const p=G.players[G.draftClass[0]];
+  p.obsBy={[U]:['7101']};obsByAdd(p,U,s.id,s);
+  ok(obsTwoM(p,U)===1&&!obsOpinions(p)&&p.obsBy[U].length===1,'한 사람이 두 명으로 계산됨');
+});
+T('[12-18 출장 기록] 옛 중복 행을 읽을 때 다른 담당자의 의견 보존',()=>{
+  __seed(1218);const {U,s}=tr644_setup(2),p=G.players[G.draftClass[0]],q=G.scouts[1];s.id=7101;
+  p.obsBy={[U]:['7101',7101,q.id]};const before=__rngState(),L=obsOpinions(p);
+  ok(L?.length===2&&L[1].s.id===q.id&&__rngState()===before,'다른 관찰자가 가려짐');
+});
+T('[12-18 출장 기록] 주간 보고에서 삭제된 선수 자리를 다음 선수로 채운다',()=>{
+  __seed(1218);const {U,s}=tr644_setup(),ids=G.draftClass.slice(0,3),w0=tripWk0(G.day);
+  G.tripWk={tid:U,w0,L:[-999999,...ids].map((id,i)=>[s.name,'t0',id,(3+i)+'안타','p',s.id,U])};
+  ok(tripReport(w0+6)===1&&G.mail[0].body.includes('6안타')&&!G.mail[0].body.includes('3안타'),'빈 이름이 유효한 경기 밀어냄');
+});
+T('[12-18 출장 기록] 유효 선수가 없는 주간 보고는 발송하지 않는다',()=>{
+  __seed(1218);const {U,s}=tr644_setup(),w0=tripWk0(G.day),n=G.mail.length;
+  G.tripWk={tid:U,w0,L:[[s.name,'t0',-999999,'3안타','p',s.id,U]]};
+  ok(!tripReport(w0+6)&&G.mail.length===n&&!G.tripWk,'빈 보고 발송');
+});
+T('[12-18 출장 기록] 아마추어 대회 명단에 남은 계약 선수는 관찰 제외',()=>{
+  __seed(1218);const {U,V,s}=tr644_setup(),t=AM_TOURS()[0];G.day=amTourSpan(G.year,t)[0];tripSet(s.id,t.k);
+  const [p,q]=G.draftClass.slice(0,2).map(id=>G.players[id]);p.team=V;const a=obsRaw(p,U),b=obsRaw(q,U);
+  _amToday={g:G,d:G.day,L:[p,q].map(x=>({ev:t.k,gk:'시험',id:x.id,kind:'p',b:'3안타',sch:x.school}))};
+  tripWatchDaily(G.day);ok(obsRaw(p,U)===a&&obsRaw(q,U)>b&&!G.tripWk.L.some(r=>r[2]===p.id),'계약 선수 출장 적립');
+});
+T('[12-18 출장 기록] 일반 경기 관찰에서도 소속 구단이 생긴 선수 제외',()=>{
+  __seed(1218);const {U,V}=tr644_setup(),p=G.players[G.draftClass[0]];p.team=V;
+  const n=obsRaw(p,U);amFollow('s:'+p.school,true);
+  const end=G.day+100;while(G.day<end&&u01('amw'+G.day+':'+U,p.id)>=.25)G.day++;ok(G.day<end,'관찰일 준비');
+  _amToday={g:G,d:G.day,L:[{id:p.id,kind:'p',b:'3안타',sch:p.school}]};
+  amWatchDaily(G.day);ok(obsRaw(p,U)===n,'계약 선수 일반 관찰 적립');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
