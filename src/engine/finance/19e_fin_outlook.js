@@ -25,27 +25,33 @@ function finOutEvents(hz){ const t=team(G.user), b=budget(), L=[], settled=!!(G.
   const closing={d:sd,l:`${sponSeason()} 시즌 결산`,v:net,rows};
   if(settled||sd>hz)return {L,set:null,closing};
   L.push(closing);
-  /* 12-17 QC #1·#2: replay facDealsYear (57_club_econ) in its order on the cash left right after the settlement.
-     Sponsor first: its instalment needs this season's rank and attendance, so both outcomes stay conditional (c) and out of the
-     running cash; after one missed year the other outcome is the early termination and its refund. Then each city programme
-     against the cash at that moment: a class that would leave cash under -20억 is not held, and the second missed year is the
-     grant refund instead of the class fee. An independent club pays refunds from cash on the spot; a parent club books them to the
-     next settlement (ledger etc), so for it the refund is listed apart from this month's cash. */
-  const y=G.year, D=t.facSpon; let run=Math.round(b.endCash);
-  if(D&&y>=D.y0&&!(D.lastY>=y)){
-    const a=y>D.y0&&D.paid!=null&&D.paid<D.help?Math.min(D.help-D.paid,y>=D.y1&&!D.miss?D.help-D.paid:Math.round(D.help/FAC_SPON.yrs)):0;
-    const back=D.miss>=1?Math.round((D.paid??D.help)*FAC_SPON.back):0;
+  /* 12-17 QC #1·#2, 12-18 QC #1: the settlement's own yearly facility check (57_club_econ facDealsYear) runs in calc mode on the cash left
+     right after the settlement, in its order: sponsor first, then each city programme against the cash at that moment. The sponsor needs
+     this season's rank and attendance, so it runs twice (condition met / missed). A step both runs take is a fixed movement; a step only one
+     run takes is conditional (c), kept out of the running cash and shown with its condition in a tip. A refund a parent club books to the
+     next settlement is listed apart from this month's cash (c). */
+  const y=G.year, D=t.facSpon, run=Math.round(b.endCash), pend=!!(D&&y>=D.y0&&!(D.lastY>=y));
+  const S1=facDealsYear(t,{y,ok:true,cash:run})||[], S0=pend?facDealsYear(t,{y,ok:false,cash:run})||[]:S1;
+  const cond=`${FAC_SPON.rk}위 안·관중 ${Math.round(FAC_SPON.occ*100)}%`; let now='';
+  if(pend){
     const A=G.sea&&G.sea.att&&G.sea.att[t.id], occ=A&&A.cap?A.sum/A.cap:null; let rk=null; try{ rk=rankOf(t.id); }catch(e){}
-    const now=[rk?rk+'위':'',occ!=null?`관중 ${Math.round(occ*100)}%`:''].filter(Boolean).join('·'), cond=`${FAC_SPON.rk}위 안·관중 ${Math.round(FAC_SPON.occ*100)}%`;
-    if(a>0)L.push({d:sd,l:`${D.n} 명명권 후원금(${cond} 충족 시)`,v:Math.round(a),c:1});
-    if(back>0)L.push({d:sd,l:`${D.n} 명명권 해지 반환금(${cond} 미달 시${now?', 지금 '+now:''}${t.indie?'':', 다음 결산에서 정산'})`,v:-back,c:1});
+    now=[rk?rk+'위':'',occ!=null?`관중 ${Math.round(occ*100)}%`:''].filter(Boolean).join('·');
+    const a=S1.find(s=>s.k==='spon'), back=S0.find(s=>s.k==='sponBack');
+    if(a)L.push({d:sd,l:`${D.n} 명명권 후원금(${cond} 충족 시)`,v:Math.round(a.v),c:1});
+    if(back)L.push({d:sd,l:`${D.n} 명명권 해지 반환금(${cond} 미달 시${now?', 지금 '+now:''}${t.indie?'':', 다음 결산에서 정산'})`,v:-Math.round(back.v),c:1});
   }
-  for(const o of t.cityOb||[]){ if(!facCityActive(o,y)||o.lastY>=y)continue; const city=(typeof c476GrantCity==='function'&&c476GrantCity(t,o))||'지자체', prog=Math.round(o.prog||0);
-    if(run-prog<-2000){ const back=o.miss>=1&&o.help?Math.round(o.help*FAC_SPON.back):0;
-      if(back){ if(t.indie){ L.push({d:sd,l:`${city} 시설 보조금 반환(지역 야구 교실 두 해 미개최)`,v:-back}); run-=back; } else L.push({d:sd,l:`${city} 시설 보조금 반환(지역 야구 교실 두 해 미개최, 다음 결산에서 정산)`,v:-back,c:1}); }
-      else L.push({d:sd,l:`${city} 지역 야구 교실 못 엶(현금 부족, 한 번 더 못 열면 보조금 ${money(Math.round((o.help||0)*FAC_SPON.back))} 반환)`,v:0,c:1});
-      continue; }
-    if(prog>0){ L.push({d:sd,l:`${city} 시설 협약 분담금`,v:-prog}); run-=prog; } }
+  const cityN=o=>(typeof c476GrantCity==='function'&&c476GrantCity(t,o))||'지자체', later=t.indie?'':', 다음 결산에서 정산';
+  const row=s=>{ const nm=cityN(s.o);
+    if(s.k==='hold')return {d:sd,l:`${nm} 시설 협약 분담금`,v:-Math.round(s.v)};
+    if(s.k==='back')return {d:sd,l:`${nm} 시설 보조금 반환(지역 야구 교실 두 해 미개최${s.now?'':later})`,v:-Math.round(s.v),...(s.now?{}:{c:1})};
+    return {d:sd,l:`${nm} 지역 야구 교실 못 엶(현금 부족, 한 번 더 못 열면 보조금 ${money(Math.round(s.back||0))} 반환)`,v:0,c:1}; };
+  for(const o of t.cityOb||[]){ const m=S1.find(s=>s.o===o), x=S0.find(s=>s.o===o); if(!m&&!x)continue;
+    if(m&&x&&m.k===x.k&&m.v===x.v){ if(m.k!=='hold'||m.v>0)L.push(row(m)); continue; }
+    const nm=cityN(o), fee=Math.round(o.prog||0), give=Math.round((o.help||0)*FAC_SPON.back), sp=S1.find(s=>s.k==='spon');
+    const tip=`결산 직후에는 명명권 후원금을 먼저 정산하고, 그다음 ${nm} 지역 야구 교실을 엽니다. 교실 비용 ${money(fee)}을 내고도 보유 현금이 -20억 이상 남아야 열 수 있고, 두 해 못 열면 보조금 ${money(give)}을 돌려줍니다. `+
+      `이번 시즌 ${cond}을 지키면 후원금${sp?' '+money(Math.round(sp.v)):''}이 들어와 ${m&&m.k==='hold'?'교실을 열 수 있고':m&&m.k==='back'?'그래도 반환합니다':'그래도 교실을 열지 못하고'}, 못 지키면 ${x&&x.k==='hold'?'그래도 교실을 엽니다':x&&x.k==='back'?'교실을 열지 못해 보조금을 돌려줍니다':'교실을 열지 못합니다'}.${now?' 지금 '+now+'.':''}`;
+    if(m){ const r=row(m); r.l+='(명명권 조건 충족 시)'; L.push({...r,c:1,tip}); }
+    if(x){ const r=row(x); if(x.k==='back')r.l=`${nm} 시설 보조금 반환 가능성(명명권 조건 미달 시${x.now?'':later})`; else r.l+='(명명권 조건 미달 시)'; L.push({...r,c:1,tip}); } }
   return {L,set:sd,closing}; }
 /* Most recent actual settlement, without changing either the ledger or an old save. */
 function finOutSettlement(tid=G.user){
