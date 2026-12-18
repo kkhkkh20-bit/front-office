@@ -12,12 +12,12 @@ const clubExtOn=()=>UI.tab==='club'&&UI.clubInspect==null&&!!clubExtParse();
 function clubPageOn(){ return UI.tab==='club'&&(UI.clubInspect!=null||clubExtOn()); }
 function ovClubPageKey(){ const p=clubExtOn()?clubExtParse():null; return p&&p.k==='ovs'?p.lg+':'+p.c:null; }
 function schPageName(){ const p=clubExtOn()?clubExtParse():null; return p&&p.k==='sch'?p.n:null; }
-const CLUB_EXT_TABS={ovs:[['home','구단 정보'],['gm','단장실'],['roster','선수단'],['lineup','라인업'],['sched','일정·결과'],['rec','역사']],sch:[['home','학교 정보'],['roster','선수단'],['res','경기·대회'],['dev','육성·투수'],['career','진로'],['alumni','졸업생 근황'],['heritage','역사'],['tie','구단과의 관계']]};
+const CLUB_EXT_TABS={ovs:[['home','구단 정보'],['gm','단장실'],['roster','선수단'],['lineup','라인업'],['staff','운영진·스태프'],['sched','일정·결과'],['rec','역사']],sch:[['home','학교 정보'],['roster','선수단'],['res','경기·대회'],['dev','육성·투수'],['career','진로'],['alumni','졸업생 근황'],['heritage','역사'],['tie','구단과의 관계']]};
 function clubPageTabList(){
   if(UI.tab==='club'&&UI.clubInspect!=null)return {list:CLUB_PROFILE_TABS,cur:UI.clubInspectTab||'overview',act:'teamInspectTab'};
   const p=clubExtOn()?clubExtParse():null; if(!p)return null;
   if(p.k==='sch'&&amSleeping(p.n))return {list:[['home','휴부 기록'],['alumni','졸업생 근황']],cur:UI.clubExtTab==='alumni'?'alumni':'home',act:'schTab'};
-  const L=CLUB_EXT_TABS[p.k].filter(x=>x[0]==='gm'?ovgmLeague(p.lg)&&(!p.y||p.y===G.year):!(p.k==='sch'&&(((['tie','career','alumni','heritage'].includes(x[0]))&&!schList()[p.n])||(x[0]==='dev'&&(!schList()[p.n]||!hs3On()))))); /* universities have no club ties */
+  const L=CLUB_EXT_TABS[p.k].filter(x=>x[0]==='gm'||x[0]==='staff'?ovgmLeague(p.lg)&&(!p.y||p.y===G.year):!(p.k==='sch'&&(((['tie','career','alumni','heritage'].includes(x[0]))&&!schList()[p.n])||(x[0]==='dev'&&(!schList()[p.n]||!hs3On()))))); /* universities have no club ties */
   return {list:L,cur:L.some(x=>x[0]===UI.clubExtTab)?UI.clubExtTab:'home',act:p.k==='ovs'?'ovClubTab':'schTab'}; }
 function clubPageTabsH(){ const T=clubPageTabList(); if(!T)return '';
   return `<nav class="subtabs club-page-tabs" aria-label="구단 화면 메뉴">${T.list.map(([k,l])=>`<button data-a="${T.act}" data-v="${k}" class="${T.cur===k?'on':''}"${T.cur===k?' aria-current="page"':''}>${l}</button>`).join('')}</nav>`; }

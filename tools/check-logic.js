@@ -49668,6 +49668,16 @@ T('[12-18 ladder deck view] 주간 덱에서 뒤로 간 뒤 늦은 응답이 화
 T('[12-18 ladder deck view] 저장해 둔 한 줄 소개를 지워도 다음 렌더에서 되살리지 않는다',()=>{ const state={name:'내 덱',desc:'',descTouched:true,me:null,meSt:'ok'};const src=__fnSrc1122('src/ui/uladder/08_lad5_ui.js','l5MinePage');const f=eval('const L5=state,G={unemp:true},uld=()=>({l5desc:"예전 소개"}),l5C=()=>({}),ulEditedHard=()=>null,l5LoadMe=()=>0,l5Note=()=>"",l5Card=(t,h)=>h;'+src+';l5MinePage');f();ok(state.desc==='','지운 소개가 렌더 중 되살아남 '+state.desc);});
 T('[12-18 ladder deck view] 등록 덱 구단 문장은 현재 커리어가 아니라 등록 당시 공개 덱에서 읽는다',()=>{ const deckPub='d001122334455',state={name:'덱',desc:'',me:{deck:{name:'예전 덱'},pub:deckPub,week_rec:{},career:{},games:[]},dk:{[deckPub]:{st:'ok',club:{code:'등록구단'}}}};const src=__fnSrc1122('src/ui/uladder/08_lad5_ui.js','l5MinePage');const f=eval('const L5=state,G={unemp:false},uld=()=>({}),l5C=()=>({l5PlanSum:()=>[]}),ulEditedHard=()=>null,l5LoadMe=()=>0,l5LoadDeck=()=>0,l5Note=()=>"",l5Card=(t,h)=>h,l5Preview=()=>({x:{club:{code:"현재구단"},P:[],plan:{}}}),l5Club=c=>c?.code||"",l5Tags=()=>"",esc=x=>String(x??""),l5WL=()=>"",l5CosHtml=()=>"";'+src+';l5MinePage');const h=f().join('');ok(h.includes('등록구단')&&!h.includes('현재구단'),'등록한 덱에 다른 커리어 구단 문장 표시');});
 T('[12-18 ladder deck view] 덱이 없어 점수가 아직 null이면 추천 점수는 시작값으로 보인다',()=>{const state={me:{deck:null,score:null},sr:null,recSt:'',q:''};const src=__fnSrc1122('src/ui/uladder/08_lad5_ui.js','l5ChPage');const f=eval('const L5=state,l5C=()=>({L5_START:1000}),l5LoadMe=()=>{},l5LoadRec=()=>{},l5PlayHtml=()=>"",ulNet=()=>({signedIn:()=>false}),l5Note=()=>"",l5Card=(t,h)=>t+h,esc=x=>String(x??"");'+src+';l5ChPage');ok(f().join('').includes('내 점수 1000'),'점수 미산정 상태를 0점으로 표시');});
+T('[12-18 리그 공통] 리그 규칙에 지명타자·연장·재등록·옵션·레전드 보호·하위 팀과 국내 비교표',()=>{
+  fresh();const K=leagueRules('kr'),M=leagueRules('MLB'),J=leagueRules('NPB',2026),J7=leagueRules('NPB',2027),r0=__rngCalls();
+  ok(K.game.tieAfter===11&&M.game.runnerFrom===10&&J.game.tieAfter===12&&J.game.dh==='pacific'&&J7.game.dh==='all','지명타자·연장');
+  ok(K.move.minStayP===10&&M.move.minStayP===15&&M.move.minStayB===10&&M.move.options===R40.opt&&M.move.minors[0]==='AAA'&&K.move.minors[0]==='퓨처스','재등록·옵션·하위 팀');
+  ok(K.legend.style==='kr'&&M.legend.style==='us'&&M.legend.ys===OVLEG.usYs&&J.legend.style==='jp'&&J.legend.ys===OVLEG.jpYs,'레전드 보호');
+  const a=leagueRulesRows('MLB'),b=leagueRulesRows('NPB');
+  ok(a.length>=20&&a.length===b.length&&a.every((r,i)=>r[0]===b[i][0]&&r[2]===b[i][2]&&r.every(x=>typeof x==='string'&&x.length)),'같은 항목, 같은 국내 값');
+  ok(a.find(r=>r[0]==='말소 뒤 재등록(투수·야수)')[1]==='15일·10일'&&b.find(r=>r[0]==='외국인 출전')[1]==='4명'&&a.find(r=>r[0]==='최저 연봉')[1].includes('만 달러'),'표 값');
+  ok(leagueRulesRows('LMB').length===0&&__rngCalls()===r0,'없는 리그·난수');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;

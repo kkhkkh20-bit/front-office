@@ -40,7 +40,10 @@ function leagueRules(lg,y){
     draft:{rounds:null,order:null,lottery:null,date:null,shared:null},
     fa:{svc:null,svcCollege:null,intl:null,arb:null,days:null},
     posting:{out:null,in:null},
-    pay:{min:null,cap:null,tax:null,floor:null}};
+    pay:{min:null,cap:null,tax:null,floor:null},
+    game:{dh:null,tieAfter:null,runnerFrom:null},
+    move:{minStayP:null,minStayB:null,options:null,minors:[]},
+    legend:{style:null,ys:null,note:null}};
   if(lg==='kr'){
     const R0=ruleset();
     return {...base,unit:'krw1m',games:144,
@@ -49,7 +52,10 @@ function leagueRules(lg,y){
       draft:{rounds:R0.draftRounds,order:'reverse',lottery:false,date:'9월',shared:false,pool:R0.draftPool},
       fa:{svc:R0.faSvc,svcCollege:R0.faSvcCollege,intl:null,arb:R0.arbSvc,days:null},
       posting:{out:true,in:false},
-      pay:{min:minSalOf(y),cap:capOf(y),tax:null,floor:y>=R0.floorFromY?floorOf(y):null}};
+      pay:{min:minSalOf(y),cap:capOf(y),tax:null,floor:y>=R0.floorFromY?floorOf(y):null},
+      game:{dh:'all',tieAfter:11,runnerFrom:null},
+      move:{minStayP:10,minStayB:10,options:null,minors:['퓨처스']},
+      legend:{style:'kr',ys:LEG_YS,note:'구단 레전드는 FA 때 남을 가능성이 큼'}};
   }
   if(lg==='hs'){
     const T=typeof GM_TOURN!=='undefined'?GM_TOURN.map(t=>t[4]):[];
@@ -70,17 +76,26 @@ function leagueRules(lg,y){
     out.fa={svc:6,svcCollege:null,intl:null,arb:3,days:OVUS_YEAR};
     out.posting={out:false,in:true};
     out.pay={min:OVUS_MIN,cap:null,tax:24400,floor:null};
+    out.game={dh:'all',tieAfter:null,runnerFrom:10};
+    out.move={minStayP:15,minStayB:10,options:R40.opt,minors:['AAA']};
+    out.legend={style:'us',ys:OVLEG.usYs,club:OVLEG.usClub,ntc:OVLEG.ntc,note:'10년·5년 권리나 거부 특약 선수는 트레이드를 거부할 수 있음'};
   }else if(lg==='AAA'){
     out.roster={...out.roster,org:R40.max};
     out.draft={...out.draft,order:'parent',shared:true,date:'7월'};
+    out.game={dh:'all',tieAfter:null,runnerFrom:10};
+    out.move={minStayP:15,minStayB:10,options:R40.opt,minors:[]};
   }else if(lg==='NPB'){
     out.roster={...out.roster,org:OVJP_ORG,activeLate:L.active??null};
     out.foreign={...out.foreign,exempt:8};
     out.draft={...out.draft,order:'reverse',lottery:1,date:'10월'};
     out.fa={svc:8,svcCollege:7,intl:9,arb:null,days:OVJP_YEAR};
     out.posting={out:true,in:true};
+    out.game={dh:y>=2027?'all':'pacific',tieAfter:12,runnerFrom:null};
+    out.move={minStayP:10,minStayB:10,options:null,minors:['2군']};
+    out.legend={style:'jp',ys:OVLEG.jpYs,trade:OVLEG.jpTrade,note:'직접 키운 주전급 스타는 거의 트레이드하지 않음'};
   }else if(lg==='CPBL'){
     out.draft={...out.draft,order:'reverse',lottery:false,date:'6월'};
+    out.game={dh:'all',tieAfter:12,runnerFrom:null};
   }
   return out;
 }
@@ -189,4 +204,23 @@ function clubDeptPeople(d){
   for(const k in d.med)if(d.med[k])L.push(d.med[k]);
   for(const k in d.front){ const f=d.front[k]; if(f?.h)L.push(f.h); if(f?.s)L.push(f.s); }
   return L.concat(d.scouts||[],d.analysts||[]);
+}
+/* rows for the league rules comparison (league vs domestic). Text only; '—' = the league has no such rule. */
+function leagueRulesRows(lg,y){
+  const A=leagueRules(lg,y),K=leagueRules('kr',y); if(!A)return [];
+  const n=v=>v==null?'—':String(v), cnt=v=>v==null?'—':v+'명', yr=v=>v==null?'—':v+'년', day=v=>v==null?'—':v+'일';
+  const money=(R,v)=>v==null?'—':R.unit==='usd10k'?v.toLocaleString('ko-KR')+'만 달러':money0(v);
+  const dh=v=>v==='all'?'전 경기 지명타자':v==='pacific'?'퍼시픽 홈만 지명타자':'—';
+  const order=v=>({reverse:'역순',parent:'모구단이 지명',drafted:'지명 대상'})[v]||'—';
+  const R=[
+    ['정규시즌 경기',R=>n(R.games)],
+    ['보유 선수',R=>cnt(R.roster.org)],['1군 등록',R=>cnt(R.roster.registered)],['경기 출전 명단',R=>cnt(R.roster.active)],['확대 명단(9월)',R=>cnt(R.roster.activeLate)],['육성 선수',R=>cnt(R.roster.dev)],
+    ['외국인 등록',R=>cnt(R.foreign.registered)],['외국인 출전',R=>cnt(R.foreign.active)],['투수·야수 한쪽 출전 상한',R=>cnt(R.foreign.oneSide)],['아시아 쿼터',R=>cnt(R.foreign.asia)],
+    ['드래프트 라운드',R=>n(R.draft.rounds)],['지명 순서',R=>order(R.draft.order)+(R.draft.lottery?' · 추첨 '+(R.draft.lottery===1?'1라운드':R.draft.lottery+'순위'):'')],
+    ['FA 자격',R=>yr(R.fa.svc)+(R.fa.svcCollege?' (대졸 '+R.fa.svcCollege+'년)':'')],['해외 FA',R=>yr(R.fa.intl)],['연봉 조정',R=>R.fa.arb?R.fa.arb+'년 차부터':'—'],['포스팅 이적',R=>R.posting.out?'가능':'—'],
+    ['최저 연봉',R=>money(R,R.pay.min)],['연봉 상한·사치세 기준',R=>money(R,R.pay.cap??R.pay.tax)],
+    ['지명타자',R=>dh(R.game.dh)],['연장',R=>R.game.runnerFrom?R.game.runnerFrom+'회부터 무사 2루':R.game.tieAfter?R.game.tieAfter+'회까지, 이후 무승부':'—'],
+    ['말소 뒤 재등록(투수·야수)',R=>R.move.minStayP==null?'—':R.move.minStayP===R.move.minStayB?R.move.minStayP+'일':R.move.minStayP+'일·'+R.move.minStayB+'일'],['마이너 옵션',R=>R.move.options?R.move.options+'시즌':'—'],['하위 팀',R=>R.move.minors.join('·')||'—'],
+    ['레전드 보호',R=>R.legend.note||'—']];
+  return R.map(([l,f])=>[l,f(A),f(K)]);
 }
