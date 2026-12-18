@@ -46402,7 +46402,7 @@ T('[12-18 웨이버 잔액] 잔여 연봉이 100만원 부족하면 신청 거�
 T('[12-18 웨이버 잔액] 우선권 결정 전 자금을 지출하면 양수 차단',()=>waiverFunds1218('spent'));
 T('[12-18 웨이버 잔액] 결정일 기준 잔여 연봉과 잔액이 같으면 양수',()=>waiverFunds1218('exact'));
 function flQc1218Play(days){ const {d}=FC889(); let day=d,n=0; while(n<days){ if(flOpenOn(day)){ flPlayDay(day); n++; } day++; } G.day=day; return G.fl.y; }
-function flQc1218Cells(h,n){ return h.split(/\\n|<\\/?section>|<\\/h2>/).map(l=>l.replace(/<[^>]*>/g,'')).filter(l=>l.split('|').length===n).map(l=>l.split('|')); }
+function flQc1218Cells(h,n){ const noTag=l=>{ let o='',d=0; for(const ch of l){ if(ch==='<')d=1; else if(ch==='>')d=0; else if(!d)o+=ch; } return o; }; return h.split('</section>').join('\\n').split('<section>').join('\\n').split('</h2>').join('\\n').split('\\n').map(noTag).filter(l=>l.split('|').length===n).map(l=>l.split('|')); }
 T('[12-18 퓨처스 QC] #1 끝난 시즌 개인 순위는 결산 때 저장한 최종 순위를 쓴다(남은 상세 기록이 있어도)',()=>{ const y=flQc1218Play(6);
   ok(flPlayerSeason(y).length>0,'준비: 상세 기록'); ok(flHistSave(y)===1,'준비: 시즌 요약'); const H=G.flHist[y];
   H.lead.hr=[[987654321,'보관홈런왕',null,30]].concat((H.lead.hr||[]).slice(0,4)); G.day=G.cal.end+20;
@@ -46456,6 +46456,7 @@ T('[12-18 퓨처스 QC] 시즌 요약(G.flHist)이 생긴 뒤에도 퓨처스리
   const qe=()=>{ let n=0; for(const p of Object.values(G.players))for(const h of p.hist||[])if(h.y===y&&h.lvl==='퓨처스'&&h.qe>0)n+=h.qe; return n; };
   ok(flLive(),'준비: 퓨처스리그 진행'); const n0=qe(); futuresWeek(); ok(qe()===n0,'지난 시즌 요약이 있으면 주간 추정 2군 기록이 실제 경기 기록에 겹침 '+n0+'->'+qe());
   const src=__flHub1218Src('src/engine/runtime/15_newgame.js'); ok(!src.includes('G.flHist=1'),'세계 생성 임시 표시가 시즌 요약 이름을 씀');
+});
 function inheritedFunds1218(comp,ai,short){
   __seed(1216); const {U,A}=B3_1205(),tid=ai?A:U,other=ai?U:A;
   G.day=KD(11,19); G.last={...(G.last||{}),y:G.year,tid:U}; G.rolled=G.year; G.ps=null; worldReset();
