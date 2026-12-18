@@ -76,11 +76,12 @@ function injuryTabFM(p){ const own=p.team===G.user&&!G.unemp, act=p.injOut>0?inj
     ${fact(own?'부상 체질':'부상 체질(추정)',esc(bodyGrade),bodyTone)}
     ${fact('최근 3년',S.n3+'회 · '+S.d3+'일 결장')}
     ${fact('통산',S.n+'회 · '+S.d+'일 결장')}
+    ${(()=>{ let L=[]; try{ L=injSurgList(p); }catch(e){} if(!L.length)return ''; const re=L.filter(x=>x.re||x.fail).length; return `<div><span>큰 수술 ${hq(injSurgTxt(p).join(' · ')+' · 240일 이상 걸린 수술·부상입니다. 수술이 거듭되면 은퇴를 고민할 수 있습니다.','큰 수술 이력')}</span><b class="${L.length>=2?'warn':''}">${L.length}회${re?` · 재수술 ${re}`:''}</b></div>`; })()}
   </div>`;
   const rows=[...S.R].reverse().map(r=>`<div class="ith-r${r.act||r.h===pain?' on':''}">
       <span class="num muted">${date(r.h)}</span>
       <span>${esc(r.part)}${injPartInferred(r.h)?' <span class="muted">(추정)</span>':''}</span>
-      <span>${esc(r.name)}${r.surg?' <span class="pill warn">수술</span>':''}</span>
+      <span>${esc(r.name)}${r.surg?' <span class="pill warn">수술</span>':''}${r.h.rs?' <span class="pill bad">재수술</span>':''}</span>
       <span class="num">${r.act?'재활 중 '+r.out+'일째':r.out+'일'}</span>
     </div>`).join('');
   const hist=`<section class="card ith">

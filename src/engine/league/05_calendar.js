@@ -36,8 +36,8 @@ let _calNx=null;
 function calNextHome(tid,y){ const c=G.cal; if(!c||!c.sched||calNT(c)===G.teams.length)return null; const k=y+':'+G.teams.length;
   if(!_calNx||_calNx.g!==G||_calNx.k!==k)_calNx={g:G,k,c:withRng(rngHash('calNext',y,G.teams.length),()=>buildCalendar(y))}; const L=[], S=_calNx.c.sched;
   for(const d of Object.keys(S).map(Number).sort((a,b)=>a-b))for(const [h,a] of S[d])if(h===tid)L.push([d,a]); return L; }
-/* 같은 구장을 쓰는 구단 묶음(검수 11-17 #163: 서울 두 구단이 같은 날 홈경기). 구장 이름이 같으면 같은 구장 */
-function calStadGroups(){ const by={}; for(const t of G.teams){ const n=(t.stad&&t.stad.name)||(typeof STAD_NM!=='undefined'&&STAD_NM[t.id])||t.city+' 야구장'; (by[n]=by[n]||[]).push(t.id); } return Object.values(by).filter(g=>g.length>1); }
+/* The schedule and rain makeup must agree about physical shared parks. Preserve the original boot schedule. */
+function calStadGroups(){ const by=Object.create(null); for(const t of G.teams){ const n=WORLD_BUILD?((t.stad&&t.stad.name)||(typeof STAD_NM!=='undefined'&&STAD_NM[t.id])||t.city+' 야구장'):stadVenueKey(t.id); (by[n]=by[n]||[]).push(t.id); } return Object.values(by).filter(g=>g.length>1); }
 /* per-pair home split for buildCalendar (two leagues, 17+ clubs): rounds in order, each series to the club with fewer home games so far (longer series first).
    A club sharing a ballpark takes the opposite side of its partner whenever both play that round, so they are never home on the same day. Pure, no RNG.
    Returns flags[r][j][len] = [flip per series of that length in round r, pair j] */

@@ -605,7 +605,7 @@ const usHsAiI=(tid,p)=>{ const t=team(tid), pl=t&&planOf(t); return (pl==='build
 function usHsShadow(p,main,mainAi,mainUser){ let st=0; if(mainAi)st=R()<usHsCh(main.tid,p,usHsAiI(main.tid,p))?1:0; else if(mainUser)mlbOf(p); p.usSh={y:G.year,st}; }
 function hsUsDaily(){ const D=G.draftClass; if(!D||!D.length||G.unemp&&false)return; const C=D.map(id=>G.players[id]).filter(p=>p&&p.prospect&&!p.hs4School); /* returning graduates enter the domestic draft without adding draws to the fixed overseas intake */
   if(G.day===KD(7,10)){ /* 대졸 최대어도 미국 구단이 본다(사용자 11-11: 대학 4년 최대어가 그대로 드래프트에 나옴). 미국 스카우트는 실제 능력을 본다: 잠재력과 지금 능력을 함께 */ const usV=p=>p.pot+(p.college?Math.max(0,ovr(p)-50)*.5:0); const top=C.filter(p=>p.college?p.pot>=US_HS.co&&ovr(p)>=US_HS.coO:p.pot>=US_HS.hs).sort((a,b)=>usV(b)-usV(a)).slice(0,US_HS.top); let k=0;
-    for(const p of top){ if(k>=US_HS.max||R()>=US_HS.p)continue; k++; const bonus=Math.round(clamp((p.pot-56)*25+N(0,20),60,300)); p.usOff={club:pick(rsWorldTargets('MLB',MLBT)),bonus,y:G.year};
+    for(const p of top){ if(k>=US_HS.max||R()>=US_HS.p)continue; k++; const bonus=Math.round(clamp((p.pot-56)*25+N(0,20),60,300)); p.usOff={club:pick(rsWorldTargets('MLB',MLBT)),bonus,y:G.year}; p.usY=G.year; /* 12-18: the offer year stays after a persuasion clears usOff (press buzz, pressOvs) */
       hsoUsUpdate(p,'offer');
       wire('드래프트',`${p.college?'대학':'고교'} 최대어 ${p.name}(${p.school}), MLB 직행 검토 · ${p.usOff.club} 계약금 ${usdKw(bonus)} 제시설`,{ref:p.id});
       const main=usHsMainHolder(p), first=usHsHolder(p,C), me=x=>x&&x.tid===G.user&&!G.unemp; delete p.usSh;
