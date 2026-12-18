@@ -37,9 +37,9 @@ export const EE_S = 60;
 const TOK = /^[A-Za-z0-9_.:-]{1,40}$/, MASK = /^[0-9a-z]{1,6}$/, WEEK = /^20\d\d-\d\d-\d\d$/;
 const tok = v => { const s = String(v == null ? '' : v); return TOK.test(s) ? s : ''; };
 const int = (v, lo, hi) => { const n = Math.floor(Number(v)); return Number.isFinite(n) && n >= lo && n <= hi ? n : null; };
-const maskOf = v => { const s = String(v == null ? '' : v); if (!MASK.test(s)) return ''; const n = parseInt(s, 36); return Number.isFinite(n) ? (n & FMAX).toString(36) : ''; };
+export const maskOf = v => { const s = String(v == null ? '' : v); if (!MASK.test(s)) return ''; const n = parseInt(s, 36); return Number.isFinite(n) ? (n & FMAX).toString(36) : ''; };
 const verOf = v => { const s = String(v == null ? '' : v).slice(0, 24); return /^[A-Za-z0-9_.-]{1,24}$/.test(s) ? s : ''; };
-const profOf = v => { const p = String(v == null ? '' : v).split('.'); return p.length === PROF.length && p.every((x, i) => PROF[i][1].includes(x)) ? p.join('.') : ''; };
+export const profOf = v => { const p = String(v == null ? '' : v).split('.'); return p.length === PROF.length && p.every((x, i) => PROF[i][1].includes(x)) ? p.join('.') : ''; };
 const trail = (t, n) => { const L = (Array.isArray(t) ? t : []).slice(-n).map(tok); return L.length && L.every(Boolean) ? L.join('>') : ''; };
 const edgeB = (w, E) => 'abcdefg'[E.filter(e => w >= e).length];
 
@@ -101,6 +101,21 @@ export const EXPORT_COLS = Object.freeze({
   error_before: ['group', 'before', 'count'],
   mail_clicks: ['mail_kind', 'act', 'clicks'],
   boot: ['result', 'count'],
+  /* part 3 (12-18 유입·기기·인사이트): worker/v1/insight3.js */
+  insights: ['rank', 'level', 'kind', 'text', 'a', 'b', 'n_a', 'n_b', 'z', 'small', 'go'],
+  segments: ['dimension', 'value', 'new_devices', 'funnel_title', 'funnel_gm_created', 'funnel_adv1', 'funnel_season_open', 'adv1_rate', 'season_open_rate', 'first_end_screen', 'first_end_share', 'first_session_s',
+    'r1', 'r7', 'r30', 'r1_base', 'r7_base', 'r30_base', 'device_days', 'sessions', 'play_s_per_day', 'year_avg', 'error_day_rate'],
+  segment_funnel: ['dimension', 'value', 'step', 'devices', 'rate'],
+  segment_first_end: ['dimension', 'value', 'screen', 'devices', 'share'],
+  segment_retention: ['dimension', 'value', 'devices', 'r1', 'r3', 'r7', 'r14', 'r30', 'b1', 'b3', 'b7', 'b14', 'b30'],
+  segment_features: ['dimension', 'value', 'feature', 'device_days_with', 'share'],
+  visits: ['source', 'sessions_new', 'sessions_return', 'return_share'],
+  visit_time: ['hour', 'weekday', 'sessions'],
+  ref_domains: ['domain', 'source', 'new_devices'],
+  utm: ['utm_source', 'utm_medium', 'utm_campaign', 'new_devices', 'reach_gm_created', 'reach_adv1', 'reach_season_open', 'r1', 'r7', 'r1_base', 'r7_base'],
+  week_compare: ['metric', 'this_week', 'last_week', 'change', 'z', 'significant'],
+  ver_compare: ['ver', 'first_day', 'sessions', 'errors', 'errors_per_100', 'new_devices', 'adv1', 'adv1_rate', 'new_error_groups', 'new_error_devices'],
+  error_week: ['group', 'this_week', 'last_week', 'devices', 'spike'],
 });
 const r3 = x => x == null || !Number.isFinite(x) ? null : Math.round(x * 1000) / 1000;
 const r1 = x => x == null || !Number.isFinite(x) ? null : Math.round(x * 10) / 10;
@@ -127,7 +142,7 @@ export function retentionRows(rows, today, key) {
 
 /* Feature effect from device-day profiles. Returns are counted on the earlier day, so day D's denominator is the profiles of D.
    ret1 = came back the next day, over days [from-1, today-1]; ret7 = came back within 7 days, over [from-7, today-7]. Play and year over [from, today]. */
-export function effectRows(P, from, today) {
+export function effectRows(P, from, today, raw) { /* raw (part 3 insights): the day-1 return counts behind ret1_used / ret1_not */
   const t1 = dayAdd(today, -1), t7 = dayAdd(today, -7), f1 = dayAdd(from, -1), f7 = dayAdd(from, -7);
   const pd = P.filter(r => r.k === 'pd'), pr = P.filter(r => r.k === 'pr'), pt = P.filter(r => r.k === 'pt');
   const has = (m, i) => (parseInt(m, 36) >> i) & 1;
@@ -138,6 +153,7 @@ export function effectRows(P, from, today) {
       if (r.day >= f1 && r.day <= t1) o.d1 += r.n; if (r.day >= f7 && r.day <= t7) o.d7 += r.n; }
     for (const r of pr) { const o = has(r.a, i) ? S.u : S.x; if (r.b === '1' && r.day >= f1 && r.day <= t1) o.r1 += r.n; if (r.b !== '8_30' && r.day >= f7 && r.day <= t7) o.r7 += r.n; }
     for (const r of pt) if (r.day >= from) (has(r.a, i) ? S.u : S.x).ps += r.s;
+    if (raw) return { feature: f, n_used: S.u.d1, n_not: S.x.d1, back_used: S.u.r1, back_not: S.x.r1 };
     return { feature: f, days_used: S.u.d, days_not: S.x.d, ret1_used: r3(div(S.u.r1, S.u.d1)), ret1_not: r3(div(S.x.r1, S.x.d1)), ret7_used: r3(div(S.u.r7, S.u.d7)), ret7_not: r3(div(S.x.r7, S.x.d7)),
       play_s_used: div(S.u.ps, S.u.d) == null ? null : Math.round(S.u.ps / S.u.d), play_s_not: div(S.x.ps, S.x.d) == null ? null : Math.round(S.x.ps / S.x.d), year_used: r1(div(S.u.y, S.u.d)), year_not: r1(div(S.x.y, S.x.d)) };
   });
@@ -167,7 +183,7 @@ export async function teleTables(db, now, days, verQ, base, keepDays) {
   T.screen_revisit = Object.entries(sv).map(([t, o]) => ({ tab: t, first_devices: o.f, revisit_devices: o.r, revisit_rate: r3(div(o.r, o.f)) })).sort((x, y) => y.first_devices - x.first_devices || y.revisit_devices - x.revisit_devices);
   /* features */
   const fu = {}, fn = {}; for (const r of by('fu')) { const o = fu[r.a] || (fu[r.a] = { n: 0, s: 0 }); o.n += r.n; o.s += r.s; } for (const r of by('fn')) { const o = fn[r.a] || (fn[r.a] = { f: 0, r: 0 }); if (r.b === '2') o.r += r.n; else o.f += r.n; }
-  T.feature_effect = effectRows(P, from, today);
+  T.feature_effect = effectRows(P, from, today); Object.defineProperty(T, 'effect_base', { value: effectRows(P, from, today, true), enumerable: false }); /* part 3 insights only, not in the reply */
   const pdAll = P.filter(r => r.k === 'pd' && r.day >= from), ddays = pdAll.reduce((x, r) => x + r.n, 0);
   T.features = FEATS.map((f, i) => { const u = fu[f] || { n: 0, s: 0 }, o = fn[f] || { f: 0, r: 0 }, w = pdAll.filter(r => (parseInt(r.a, 36) >> i) & 1).reduce((x, r) => x + r.n, 0);
     return { feature: f, uses: u.n, sessions_used: u.s, uses_per_session: r1(div(u.n, u.s)), first_devices: o.f, reuse_devices: o.r, reuse_rate: r3(div(o.r, o.f)), device_days_with: w, device_days_share: r3(div(w, ddays)) }; })

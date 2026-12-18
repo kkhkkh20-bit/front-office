@@ -1575,3 +1575,7 @@ See also [staff opinions and manager conversations](#staff-talk-1214).
 ## 2026-12-18 · Roster advisories, former-club AI and draft clock
 - Branch fix/roster-advisory-followup: identical same-day cap advisories stay single after reading; hard cap messaging explains that new additions are cut last rather than never.
 - Former clubs receive the same salary holdout negotiations and injury treatment while the GM is unemployed. The draft timer ignores ineligible board names, and expired manual/timer actions cannot pick or pass for a former club. Five regressions started red.
+
+## 2026-12-18 · Stadium, scouting, loans and territorial draft
+- Branch fix/stadium-forecast-followup: date-specific premium, advertising and upkeep after a midseason ballpark opening; correct zero-revenue debt ratio display without changing debt rules.
+- Legacy AI scouts accrue time after their first recorded day and transfers bank the previous region's stint. A last territorial draft slot no longer requires a college player outside its eligible region, including the mock forecast. Five rule regressions were reproduced before the fixes.
