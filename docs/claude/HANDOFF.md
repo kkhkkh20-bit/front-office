@@ -1538,3 +1538,15 @@ See also [staff opinions and manager conversations](#staff-talk-1214).
 
 ## 2026-12-18 · Scouting rechecks after a move
 - [Recheck tests](qc-1213.md#scouting-rechecks-after-a-move--dec-18-utc) cover club changes, departed candidates and AI priorities. G.rchk stores all clubs. rchkQ now returns the current club's eligible requests for display and capacity. Mutate G.rchk directly when cancelling.
+
+## 2026-12-18 · Amateur watch lists and focus
+- [Watch list checks](qc-1213.md#amateur-watch-lists-and-focus--dec-18-utc) cover signed players, the 80-person limit, priority keys and the re-selection notice. Keep historical standings intact. Check eligibility before evicting anyone.
+
+## 2026-12-18 · Scout identities and field reports
+- [Observation checks](qc-1213.md#scout-identities-and-field-reports--dec-18-utc) cover mixed ID types, missing players and signed prospects in game feeds. Distinguish scouts by ID even when names match. Filter missing players before ranking weekly highlights.
+
+## 2026-12-18 · Personal test appointments
+- [Booking checks](qc-1213.md#personal-test-appointments--dec-18-utc) cover mixed scout ID types, duplicate charges and a withdrawn player's cancellation notice. Keep same-day tests by different scouts independent.
+
+## 2026-12-18 · Playing-coach club eligibility
+- Live tenure fix: 3da208b52b05. Recorded current-club seasons only, while boot world keeps the legacy eligibility. Rule tests: playing coach 13, 12-11 135, post-deploy 11-09b 47; full new-game state and main RNG matched. Follow-up branch fix/playing-coach-staff-off blocks new contracts in staff-off mode without changing the annual AI roll or departure cleanup.

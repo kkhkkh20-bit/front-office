@@ -18,6 +18,8 @@ export const LIMITS = Object.freeze({
   roster_dlc: [1, 86400],   // one counted download per IP per item per day
   roster_comment: [20, 600], // posting or editing a roster discussion
   roster_report: [10, 3600], // roster hub reports per player
+  tele: [60, 86400],         // play insight batches per hashed device per day (in memory only)
+  tele_ip: [300, 3600],      // play insight batches per IP per hour (hashed key in memory only)
 });
 const mem = new Map();
 export function _resetRL() { mem.clear(); }

@@ -5,6 +5,7 @@ function finReviewLabel(q){
   if(q.stage==='recovered')return '관리 해제';
   if(q.stage==='replaced')return '대체 창단';
   if(q.stage==='sold')return '매각 완료';
+  if(q.stage==='acquired')return '인수로 해소';
   return finReviewStage(q);
 }
 function finReviewOutcome(r){
@@ -13,9 +14,12 @@ function finReviewOutcome(r){
 function finReviewBadge(tid){
   const q=finClubReview(tid);
   if(!q)return '';
-  const label=q.due?'경영 개선 중':finReviewLabel(q);
+  const label=finReviewLabel(q); /* 12-18 QC: the same stage value as the detail record */
   const book=q.stage==='replaced'?`<small class="fin-review-mark muted" title="${esc(q.old)}">결산 · ${esc(q.old)}</small>`:'';
   return `<small class="fin-review-mark ${q.due?'warn':'muted'}">${label}</small>${book}`;
+}
+function finReviewAcqText(q){
+  return `${q.from} → ${q.to} · 출자 ${money0(q.amount||0)} · 승계 대출 ${money0(q.debt||0)}`;
 }
 function finReviewNeed(q,gap){
   const need=gap-FIN_REVIEW.watch+1;
@@ -31,7 +35,7 @@ function finReviewSummary(tid,cash,offer=false){
   if(!q.due){
     if(offer)return '';
     const re=q.stage==='replaced';
-    const change=q.stage==='recovered'?'기존 운영 주체가 계속 맡습니다.':
+    const change=q.stage==='recovered'?'기존 운영 주체가 계속 맡습니다.':q.stage==='acquired'?esc(finReviewAcqText(q)):
       `${re?esc(q.old)+' → '+esc(q.name)+' · ':''}${finReviewPayment(q)} · 승계 대출 ${money0(q.debt)}`;
     return `<div class="fin-review-line" data-fin-result="${q.stage}"><b>${finReviewLabel(q)}</b> · ${change} <button class="lnk" data-a="go" data-v="club:owner">경영 이력</button></div>`;
   }
@@ -55,7 +59,7 @@ function finReviewLeague(){
   for(const t of G.teams){
     const q=finClubReview(t.id);
     if(!q)continue;
-    const detail=q.due?finReviewDetail(q):q.stage==='recovered'?`${q.y}년 결산 후 현금 부족액이 1억 원 미만으로 줄었습니다.`:
+    const detail=q.due?finReviewDetail(q):q.stage==='acquired'?`${q.y}년 결산으로 시작한 심사를 기한 전 인수로 마쳤습니다. ${finReviewAcqText(q)}.`:q.stage==='recovered'?`${q.y}년 결산 후 현금 부족액이 1억 원 미만으로 줄었습니다.`:
       `${q.stage==='replaced'?q.y+'년 결산은 '+q.old+'의 기록입니다. '+q.name+'이 참가권을 승계했습니다. ':''}${q.from} → ${q.to}. ${finReviewPayment(q)}, 승계 대출 ${money0(q.debt)}.`;
     lines.push(`<li><b>${esc(tname(t.id))} · ${finReviewLabel(q)}</b><p>${esc(detail)}</p></li>`);
   }

@@ -11,6 +11,7 @@
      GET    /api/v1/ladder/leaderboard?tier=|all&season= (상위 50)   GET /api/v1/ladder/deck/PID (덱 구경: 한 팀 명단, 공개, 120초 캐시)   GET /api/v1/ladder/near (내 순위 위·아래 3명, 로그인)   GET /api/v1/ladder/feed   GET /api/v1/ladder/meta?tier=|all (덱 구성 집계, 10분 캐시)   GET /api/v1/ladder/records?season=&tier=|all (기록실: 시즌 개인·팀 순위·우승 벽, 120초 캐시)   GET /api/v1/ladder/me   GET /api/v1/ladder/rivals   GET /api/v1/ladder/h2h/PID
      클라우드 저장(R2 env.SAVES, 없으면 503 not_configured): GET cloud · GET/PUT/DELETE saves[/SLOT] · POST player/link-code[/redeem] · POST player/recovery[/redeem] · GET player/devices · PUT player/devices/me · DELETE player/devices/ID (worker/v1/cloud.js)
      로스터 공유소(R2 env.ROSTERS 또는 env.SAVES의 rosters/, 없으면 503): GET rosters · GET rosters/ID[/file|/cover] · GET rosters/mine · POST rosters · DELETE rosters/ID · POST rosters/ID/report · 관리자 GET admin/rosters · PUT/DELETE admin/rosters/ID (worker/v1/rosterhub.js)
+     플레이 분석(worker/v1/insight.js): POST tele (익명 묶음, 로그인 없음) · 관리자 GET admin/insight?days=7|30|90&ver= · GET admin/insight/export?days=&ver=&format=json|csv|zip&table= (AI 분석용 내보내기, worker/v1/insight2.js. 키 없으면 403)
      관리자: GET admin/stats · GET admin/export?kind=decks|results&n=&cursor=&from=&to= (CSV용 줄, 페이지) · GET admin/players?q= · PUT admin/hide {pid, hide} · DELETE admin/player/PID · DELETE admin/deck/PID · POST admin/season/roll · POST admin/migrate · GET admin/dash · GET admin/decks?q=&tier= · GET admin/league?id=|live= (래더 v4 한눈 보기)
    계정 연결과 기기 토큰(srv2 #64): 연결(POST player/link)은 지금 플레이어에 계정을 붙일 뿐 토큰을 바꾸지 않는다. 그래서 연결 전의 익명 기기 토큰과
      새 기기에서 login으로 받은 토큰이 모두 같은 플레이어로 풀린다(기기마다 devices 한 줄). 다른 익명 플레이어가 있는 기기에서 login하면 그 기기는 받은 토큰으로
@@ -33,9 +34,10 @@ import {topDecks,deckPerformance} from './topdecks.js';
 import {resetSnapshots} from './deck-public.js';
 import { googlePublic, googleRoute, _googleReset } from './google.js';
 import { hubPublic, hubRoute, hubAdmin, _hubReset } from './rosterhub.js';
+import { teleIngest, teleAdmin, teleExport, teleClean, _teleReset } from './insight.js';
 
 let schemaOk = false, fetcher = (...a) => fetch(...a);
-export function _v1Reset() { schemaOk = false; resetSnapshots(); _cloudReset(); _recReset(); _autoReset(); _googleReset(); _hubReset(); }
+export function _v1Reset() { schemaOk = false; resetSnapshots(); _cloudReset(); _recReset(); _autoReset(); _googleReset(); _hubReset(); _teleReset(); }
 export function _setFetch(f) { fetcher = f || ((...a) => fetch(...a)); }
 
 async function schemaVersion(db) {
@@ -53,6 +55,12 @@ async function route(req, env, url, now) {
   if (!env.DB) return err(503, 'not_configured', { fallback: 'kv' });
   const db = countDB(env.DB), rest = (url.pathname.replace(/\/+$/, '').match(/^\/api\/v1(?:\/(.*))?$/) || [])[1] || '';
   try {
+    if (rest === 'tele') return await teleIngest(req, env, db, now); /* play insight: anonymous batches, no login (worker/v1/insight.js) */
+    if (rest === 'admin/insight' || rest === 'admin/insight/export') { /* play insight admin view and export: 403 without the admin key */
+      if (!isAdmin(req, env)) return err(403, 'admin');
+      if (await limited(env, 'admin', 'admin', now)) return err(429, 'rate_limited');
+      return await (rest === 'admin/insight' ? teleAdmin : teleExport)(req, env, url, db, now);
+    }
     if (rest.startsWith('admin/') || rest === 'admin') {
       if (!isAdmin(req, env)) return err(401, 'admin');
       if (await limited(env, 'admin', 'admin', now)) return err(429, 'rate_limited');
@@ -164,5 +172,6 @@ export async function scheduledV1(env, now) {
   if (!env.DB) return;
   const db = countDB(env.DB); if (!(await ensureSchema(db))) return;
   await currentSeason(db, now);
+  try { await teleClean(db, now); } catch (e) {} /* play insight: 90-day retention */
 }
 export { rollSeason };

@@ -187,16 +187,35 @@ function warDrsReady(y,lvl){ const d=G.bxLg?.[y]?.[lvl||'1군']?.d; if(!d)return
 function warFieldSrc(h){ if(!h||!(h.dz||h.fd?.C))return null; return warDrsReady(h.y,h.lvl)?'drs':'old'; }
 function warFieldRuns(h){ const d=dzSeason(h); if(!d)return 0; return warDrsReady(h.y,h.lvl)?d.drs:dzSeason(h,true).runs; }
 let _warLeague={};
+/* 12-18 WAR balance (cafe 01mph: batters took nearly every MVP after the 12-07 real-event WAR). Measured on new worlds (seed 11, 3 seasons):
+   pitchers 38% of league WAR (real leagues ~43%), 0 pitchers in the season top 10, top pitcher 5.2 vs top batter 9.1, ace 182-188 IP (innings fine).
+   Calculation only (v3; the game is untouched):
+   - wOBA run scale: the weights in wobaOf are FanGraphs' already-scaled weights (raw run values above an out x ~1.2), so runs per wOBA point are
+     1.2 x (league wOBA / league OBP) of that season, not wOBA/OBP alone (that read every batting run ~22% too large; team runs vs team wOBA confirm ~1.1-1.2).
+   - Replacement level: FanGraphs' 1000 wins per 2430 games (a .294 club = .2058 wins per team-game), 57% to batters by PA and 43% to pitchers
+     by innings (starter .12 / reliever .03 per nine, scaled to the 43%), from that season's own games, PA and innings.
+   - Pitchers: FanGraphs fWAR's ifFIP (pop-ups, launch angle 50+, count with strikeouts) and per-pitcher runs per win (dynamic RPW).
+   v2 snapshots that the surviving rows cannot reproduce keep the v2 formula (warRaw reads L.v); warV3Migrate upgrades the rest on load. */
+const WAR_V=3, WAR_WOBA_SCALE=1.2, WAR_REP_TG=1000/2430/2, WAR_REP_BAT=.57;
+const warPu=h=>(h&&Array.isArray(h.qp)&&h.qp[10])||0;
+const warIfEvents=h=>fipEvents(h)-2*warPu(h);
+const warRepRaw=h=>(.03+.09*(h.g?Math.min(1,(h.gs||0)/h.g):0))*(h.outs||0)/27;
 function warLeague(y,lvl){
   lvl=lvl||'1군';
   const saved=lvl==='퓨처스'?G.futWar?.[y]:G.lg?.[y]?.war;
-  if(lvl==='퓨처스'&&saved?.v===2)return saved;
-  if(lvl==='1군'&&saved?.v===2&&(y<G.year||G.warFz===y))return saved;
+  if(lvl==='퓨처스'&&saved?.v>=2)return saved;
+  if(lvl==='1군'&&saved?.v>=2&&(y<G.year||G.warFz===y))return saved;
   const stamp=y<G.year?G.year:[G.year,G.day,G.games?.length,G.mvN,G.warFz].join(':');
   if(_warLeague.g!==G)_warLeague={g:G,m:new Map()};
   const key=y+':'+lvl;
   const cached=_warLeague.m.get(key);
   if(cached?.stamp===stamp)return cached.L;
+  const L=warLeagueCalc(y,lvl);
+  _warLeague.m.set(key,{stamp,L});
+  return L;
+}
+/* One season's WAR table from its rows (no cache, no saved snapshot). warLeague caches it; warV3Migrate compares it with an old snapshot. */
+function warLeagueCalc(y,lvl){
   const rows=lvl==='1군'?y1Rows(y):Object.values(G.players).flatMap(p=>(p.hist||[])
     .filter(h=>h.y===y&&h.lvl===lvl&&!h.y2).map(h=>({h,isP:p.isP})));
   const bats=rows.filter(x=>!x.isP&&!x.h.pre).map(x=>x.h);
@@ -209,8 +228,11 @@ function warLeague(y,lvl){
   const F=outs?sum(arms.map(fipEvents))*3/outs:null;
   // Convert runs to wins using the local slope of the league's run-based win model.
   const {woba,scale}=lgBat(y,lvl,bats);
-  const L={v:2,woba,scale,rpg,rpw:rpg*4/1.83,fipC:F==null?null:total(arms,'er')*27/outs-F,
-    fipRaw:F,sbValue:bases?runs/bases:0,csCost:0,stealMean:0,pos:{}};
+  const pa=total(bats,'pa'), rep=WAR_REP_TG*starts, rawP=sum(arms.map(warRepRaw));
+  const L={v:WAR_V,woba,scale:scale*WAR_WOBA_SCALE,rpg,rpw:rpg*4/1.83,fipC:F==null?null:total(arms,'er')*27/outs-F,
+    fipRaw:F,sbValue:bases?runs/bases:0,csCost:0,stealMean:0,pos:{},
+    ifRaw:outs?sum(arms.map(warIfEvents))*3/outs:null,ra9:outs?runs*27/outs:null,
+    repB:pa?WAR_REP_BAT*rep/pa:0,repP:rawP?(1-WAR_REP_BAT)*rep/rawP:0};
   L.csCost=L.sbValue+(outs?runs/outs:0);
   L.stealMean=sb+cs?(sb*L.sbValue-cs*L.csCost)/(sb+cs):0;
   const spots={};
@@ -226,8 +248,36 @@ function warLeague(y,lvl){
   const posPA=sum(tracked.map(x=>x.pa));
   const posMean=posPA?sum(tracked.map(x=>x.bat))/posPA:0;
   for(const [pos,x] of Object.entries(spots))if(x.pa)L.pos[pos]=posMean-x.bat/x.pa;
-  _warLeague.m.set(key,{stamp,L});
   return L;
+}
+/* Pitcher runs per win (FanGraphs dynamic RPW): the pitcher's own FIP-based runs per nine fill his share of the game; equals L.rpw for a league-average pitcher. */
+function warPitRpw(h,L){
+  const ipg=h.g?Math.min(9,(h.outs||0)/3/h.g):0, r9=h.outs?3*warIfEvents(h)/h.outs-L.ifRaw+L.ra9:L.ra9;
+  const own=(((18-ipg)*L.ra9+ipg*r9)/18+2)*1.5, lg=(L.ra9+2)*1.5;
+  return Math.max(L.rpw*.5,L.rpw*own/lg);
+}
+/* Replacement wins in a line (v3 tables): the season's share by PA (batters) or innings (pitchers); v2 tables keep their fixed rates. */
+function warRepOf(h,p,L){
+  if(!h||h.y==null||h.y2||h.pre)return 0;
+  L=L||warLeague(h.y,h.lvl==='MLB'||h.lvl==='NPB'?'1군':h.lvl);
+  if(!L.rpw)return 0;
+  if(p.isP)return L.v>=3?L.repP*warRepRaw(h):(.03+.09*(h.g?(h.gs||0)/h.g:0))*(h.outs||0)/27;
+  return (L.v>=3?L.repB:2/600)*(h.pa||0);
+}
+/* Old saves: a season table frozen before v3 (G.lg[y].war.v 2) becomes v3 only when that season's surviving rows give back the same table
+   (same wOBA, runs per game, FIP and running values); otherwise the season keeps its old WAR. Runs on load: idempotent, no RNG, stored awards untouched. */
+function warV3Migrate(){
+  if(!G||!G.lg)return 0; let n=0;
+  const same=(a,b)=>a===b||(a!=null&&b!=null&&Math.abs(a-b)<=1e-9*Math.max(1,Math.abs(a),Math.abs(b)));
+  for(const k of Object.keys(G.lg)){
+    const y=+k, old=G.lg[k]?.war;
+    if(!Number.isInteger(y)||old?.v!==2||!(y<G.year||G.warFz===y))continue;
+    let L=null; try{ L=warLeagueCalc(y,'1군'); }catch(e){ continue; }
+    if(!['woba','rpg','fipRaw','fipC','sbValue','csCost','stealMean'].every(f=>same(L[f],old[f])))continue;
+    G.lg[k].war=L; n++;
+  }
+  if(n)_warLeague={};
+  return n;
 }
 function fipOf(h){
   if(!h||!h.outs||h.y==null||h.pre)return null;
@@ -252,14 +302,17 @@ function warRaw(h,p){
   if(p.isP){
     if(L.fipRaw==null)return 0;
     const games=(h.outs||0)/27;
+    if(L.v>=3){
+      if(L.ifRaw==null||L.ra9==null)return 0;
+      return (L.ifRaw*games-warIfEvents(h)/9)/warPitRpw(h,L)+warRepOf(h,p,L);
+    }
     // FanGraphs replacement wins per nine innings, weighted by starting share.
     const replacement=.03+.09*(h.g?(h.gs||0)/h.g:0);
     // FIP is already on the ERA scale. Its event numerator divided by nine is runs.
     const runsAboveAverage=L.fipRaw*games-fipEvents(h)/9;
     return runsAboveAverage/L.rpw+replacement*games;
   }
-  // Preserve the legacy replacement credit: two wins per 600 PA.
-  return warBatAbove(h,L)/L.rpw+2*(h.pa||0)/600;
+  return warBatAbove(h,L)/L.rpw+warRepOf(h,p,L);
 }
 
 /* ===== wRC+ (조정 득점 창출력) =====
