@@ -101,11 +101,13 @@ function rostDelegate(){ if(WORLD_BUILD||G.unemp||!autoOn('rost'))return null; c
   autoLogAdd('로스터 정원 정리(운영팀)',`${out.length}명 정리`,'',[{k:'rost'}]);
   const m=mail('운영팀',`로스터 정원 정리: ${out.length}명`,`선수단이 정원 ${ROSTER_MAX}명을 넘어 정원까지만 정리했습니다.\n${c}\n${ROST_WHY()}\n\n위임 설정에서 로스터 정원 정리를 가져오면 직접 방출할 선수를 고릅니다.`,{kind:'운영',acts:ROST_ACTS}); if(m&&m.id)m.deleg=['rost']; return out.length; }
 /* 12-18: why these players, one line (mail), and the button to the delegation settings */
-const ROST_WHY=()=>`고른 이유: 남길 가치(능력·나이·잠재력·계약)가 가장 낮은 선수부터 골랐고, 최근 영입·트레이드·정식 등록한 선수(그 시즌 끝까지, 최소 ${NEW_ARR_D}일)는 뺐습니다.`, ROST_ACTS=[{l:'위임 설정',a:'go',v:'cfg:auth'}];
-/* 12-18: roster over the limit and not delegated: the GM picks; one mail (mail() drops an unread identical copy) with the ops team's recommendation (trimPreview = the cut rostDelegate would make). No RNG */
+const ROST_WHY=()=>`고른 이유: 남길 가치(능력·나이·잠재력·계약)가 가장 낮은 선수부터 골랐고, 최근 영입·트레이드·정식 등록한 선수(그 시즌 끝까지, 최소 ${NEW_ARR_D}일)는 후순위지만, 다른 선수만으로 정원을 맞출 수 없으면 포함될 수 있습니다.`, ROST_ACTS=[{l:'위임 설정',a:'go',v:'cfg:auth'}];
+/* The same blocked attempt sends one advisory per club/day and recommendation, even after it is read. Other mail deduplication is unchanged. */
 function rostAsk(){ if(WORLD_BUILD||G.unemp||autoOn('rost'))return null; const tid=G.user, inc=Math.max(0,rosterN(tid,G.day+1)-rosterN(tid)), max=ROSTER_MAX-inc; if(rosterN(tid)<=max)return null;
   const L=trimPreview(tid,max), c=L.map(p=>`${p.name}(${posLabel(p)}, ${p.age}세)`).join(', ');
-  return mail('운영팀',`정원 초과: 정리할 선수를 고르세요`,`선수단이 ${rosterN(tid)}명${inc?`(내일 전역 ${inc}명 포함 ${rosterN(tid)+inc}명)`:''}으로 정원 ${ROSTER_MAX}명을 넘었습니다. ${rosterN(tid)+inc-ROSTER_MAX}명을 방출·트레이드·육성 전환해야 진행할 수 있습니다.${c?`\n운영팀 추천: ${c}\n${ROST_WHY()}`:''}\n\n위임 설정에서 로스터 정원 정리를 맡기면 운영팀이 이 기준으로 정리합니다.`,{imp:true,kind:'운영',acts:[{l:'로스터 정리',a:'tab',v:'roster'},...ROST_ACTS]}); }
+  const subj='정원 초과: 정리할 선수를 고르세요', body=`선수단이 ${rosterN(tid)}명${inc?`(내일 전역 ${inc}명 포함 ${rosterN(tid)+inc}명)`:''}으로 정원 ${ROSTER_MAX}명을 넘었습니다. ${rosterN(tid)+inc-ROSTER_MAX}명을 방출·트레이드·육성 전환해야 진행할 수 있습니다.${c?`\n운영팀 추천: ${c}\n${ROST_WHY()}`:''}\n\n위임 설정에서 로스터 정원 정리를 맡기면 운영팀이 이 기준으로 정리합니다.`;
+  const prev=(G.mail||[]).find(m=>m.day===G.day&&m.from==='운영팀'&&m.subj===subj&&m.body===body&&(m.rostAskTid==null||m.rostAskTid===tid)); if(prev)return prev;
+  const m=mail('운영팀',subj,body,{imp:true,kind:'운영',acts:[{l:'로스터 정리',a:'tab',v:'roster'},...ROST_ACTS]}); if(m?.id)m.rostAskTid=tid; return m; }
 /* Delegated defaults run inside advanceSteps before each blocker check and after each day (owner 12-12). */
 function dlgStep(){ if(G.unemp||WORLD_BUILD)return; if(!G.mgr[G.user]&&autoOn('mvac'))try{ mgrVacDelegate(); }catch(e){ console.error(e); }
   if(/^(로스터가|내일 .*전역해 로스터가)/.test(blocker()||''))try{ if(autoOn('rost'))rostDelegate(); else rostAsk(); }catch(e){ console.error(e); }

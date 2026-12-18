@@ -1571,3 +1571,7 @@ See also [staff opinions and manager conversations](#staff-talk-1214).
 ## 2026-12-18 · Posting returns, staff pay, fall league and position commitments
 - Branch fix/contract-pay-and-fall-batch: measure each same-season failed posting's marginal cap charge without reusing the replacement slot; keep paying retained coaches until their successors take over; honor explicit end seasons for staff commitments.
 - Paid fall league reservations follow the club when the GM becomes unemployed; a same-year position promise counts only starts since agreement. Five regressions were reproduced before the fixes and pass with them.
+
+## 2026-12-18 · Roster advisories, former-club AI and draft clock
+- Branch fix/roster-advisory-followup: identical same-day cap advisories stay single after reading; hard cap messaging explains that new additions are cut last rather than never.
+- Former clubs receive the same salary holdout negotiations and injury treatment while the GM is unemployed. The draft timer ignores ineligible board names, and expired manual/timer actions cannot pick or pass for a former club. Five regressions started red.

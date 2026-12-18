@@ -69,7 +69,7 @@ function injTreatAi(p,days,O,h){ const tid=p.team; O=O||injTreatOpts(p.injK,days
   return 'doc'; }
 /* called by injure0 (new path, first team, season/postseason). Returns the mail decision data for our club, null otherwise. */
 function injTreatStart(p,h,days,ctx){ const per=period(); if(p.team==null||ctx.farm||milServing(p)||(per!=='season'&&per!=='post'))return null;
-  const O=injTreatOpts(h.k,days).filter(o=>o!=='pain'||!p.pain); /* 12-17 QC: one painkiller plan at a time */ if(p.team!==G.user){ const o=injTreatAi(p,days,O,h); if(o!=='doc')injTreatApply(p,o,h.id,p.team); else h.tr='doc'; return null; }
+  const O=injTreatOpts(h.k,days).filter(o=>o!=='pain'||!p.pain); /* 12-17 QC: one painkiller plan at a time */ if(p.team!==G.user||G.unemp){ const o=injTreatAi(p,days,O,h); if(o!=='doc')injTreatApply(p,o,h.id,p.team); else h.tr='doc'; return null; }
   h.tr='doc'; return O.length>1?O:null; }
 /* ---- shared text ---- */
 const INJ_HBP_PART={handFx:'손등',finger:'손가락',wrist:'손목',face:'얼굴',concus:'머리',contus:'몸'};
