@@ -90,6 +90,10 @@
 - [옛 관찰 기록의 중복 행이 다른 스카우트 의견을 가리는 오류 수정](https://github.com/kkhkkh20-bit/front-office/commit/250edf90be156128cf615d14139633620acfda8b)
 - [주간 현장 보고에서 사라진 선수 제외 및 빈 보고 발송 방지](https://github.com/kkhkkh20-bit/front-office/commit/250edf90be156128cf615d14139633620acfda8b)
 - [아마추어 대회 출장·일반 경기에서 계약 선수 관찰 적립 차단](https://github.com/kkhkkh20-bit/front-office/commit/250edf90be156128cf615d14139633620acfda8b)
+- [스카우트 번호 형식 차이로 같은 날 개인 테스트 이중 예약 방지](https://github.com/kkhkkh20-bit/front-office/commit/d98b603904cdcfa29b6feb57e46f6d5e5b526141)
+- [재직 중인 스카우트를 퇴사자로 오인해 개인 테스트가 취소되는 오류 수정](https://github.com/kkhkkh20-bit/front-office/commit/d98b603904cdcfa29b6feb57e46f6d5e5b526141)
+- [동일 스카우트의 당일 중복 개인 테스트 비용 이중 차감 방지](https://github.com/kkhkkh20-bit/front-office/commit/d98b603904cdcfa29b6feb57e46f6d5e5b526141)
+- [드래프트 자격을 잃은 선수의 개인 테스트 재예약 안내 수정](https://github.com/kkhkkh20-bit/front-office/commit/d98b603904cdcfa29b6feb57e46f6d5e5b526141)
 
 ## 선수단·인사·계약
 
@@ -553,3 +557,4 @@
 - [스카우트 재확인 구단별 집계·의뢰 취소·후보 자격 6건 검사](https://github.com/kkhkkh20-bit/front-office/commit/82a41d5697eb1f031a2ee46798dd2d80fcac68fc)
 - [아마추어 추천·관심 명단 상한·집중 관찰 재선택 5건 검사](https://github.com/kkhkkh20-bit/front-office/commit/bc2b3a5feb8a5a8f0dfb2559a6c37e1479ce23a3)
 - [스카우트 번호 중복·주간 현장 보고·계약 선수 관찰 6건 검사](https://github.com/kkhkkh20-bit/front-office/commit/250edf90be156128cf615d14139633620acfda8b)
+- [개인 테스트 일정·직원 번호·비용·취소 안내 5건 검사](https://github.com/kkhkkh20-bit/front-office/commit/d98b603904cdcfa29b6feb57e46f6d5e5b526141)
