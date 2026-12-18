@@ -53,20 +53,38 @@ function scwInvite(){ if(!dmOn()||scwOf())return; const pool=dmPool().filter(p=>
   if(!G.unemp)mail('스카우트팀',`쇼케이스 ${dmd(G.scw.d)}: 참석할까요?`,`초청 ${SCW_N}명. 현장에 가면(${money(SCW_COST)}) 측정값과 함께 직접 보고 평가 폭이 더 좁아집니다. 안 가도 공개 숫자는 받습니다.`,{kind:'업무',imp:true,acts:[{l:'쇼케이스 보기',a:'dview',v:'show'}]}); } /* cafe 12-08 (보더룩): the invite is an important notice so advancing stops on it */
 /* who: 'gm' or a scout id; null cancels. Only before the event */
 function scwAttend(who){ const S=scwOf(); if(!S||S.m||G.unemp)return '쇼케이스 참석을 정할 수 없습니다.'; if(who==null||who===''){ S.att=null; return ''; }
-  if(who!=='gm'&&!(G.scouts||[]).some(s=>String(s.id)===String(who)))return '스카우트를 찾을 수 없습니다.'; S.att=who==='gm'?'gm':String(who); return ''; }
-function scwWho(S){ S=S||scwOf(); if(!S||!S.att)return null; if(S.att==='gm')return '단장'; const s=(G.scouts||[]).find(x=>String(x.id)===S.att); return s?s.name+' 스카우트':'스카우트'; }
+  if(who!=='gm'&&!(G.scouts||[]).some(s=>String(s.id)===String(who)))return '스카우트를 찾을 수 없습니다.'; S.att=who==='gm'?'gm':String(who); S.attNm=who==='gm'?null:((G.scouts||[]).find(s=>String(s.id)===String(who))||{}).name||null; return ''; }
+function scwWho(S){ S=S||scwOf(); if(S&&S.m&&S.A){ if(G.unemp||!S.A[G.user])return null; return (S.W&&S.W[G.user])||'스카우트'; } /* after the event: the club's own record (QC 12-18) */
+  if(!S||!S.att)return null; if(S.att==='gm')return '단장'; const s=(G.scouts||[]).find(x=>String(x.id)===S.att); return s?s.name+' 스카우트':'스카우트'; }
 /* measurables from current ratings + fixed hash noise (same numbers for every club) */
 function scwMeas(p){ const k='scw'+G.year, r=p.r||{}, n=t=>hn(k+t,p.id);
   if(p.isP)return {v:Math.round(Math.min(162,veloOf(p)+n('v')*1.2)),sp:Math.round(2150+((r.stf||40)-40)*18+n('s')*60),st:Math.round(clamp(58+((r.ctl||40)-40)*.7+n('c')*3,35,80))};
   const armB={C:3,SS:3,RF:4,CF:2,'3B':2}[p.pos]||0;
   return {ev:Math.round(clamp(143+((r.pow||45)-45)*.9+((r.con||45)-45)*.2+n('e')*2.5,115,175)),sp:Math.round(clamp(4.30-((r.spd||45)-50)*.012+n('r')*.04,3.85,4.9)*100)/100,arm:Math.round(clamp(122+((r.def||45)-45)*.6+armB+n('a')*3,100,150))}; }
+/* QC 12-18: attendance is decided per club on the event day. A club attends with a scout on staff that day: ours sends the chosen person
+   (another amateur scout if he has left, none -> absent, no fee); an AI club sends any amateur scout it has. S.A[tid]=1/0 keeps the
+   club's record, so a later GM move does not swap effects. No invited player left to measure -> the event is cancelled (no fee, no record). */
+function scwSub(){ return clubAmScouts(G.user).slice().sort((a,b)=>effSkill(b)-effSkill(a)||String(a.id).localeCompare(String(b.id)))[0]||null; }
 function scwRun(){ const S=scwOf(); if(!dmOn()||!S||S.m)return; S.m={}; for(const id of S.ids){ const p=G.players[id]; if(p&&p.prospect)S.m[id]=scwMeas(p); }
-  for(const t of G.teams){ if(t.id===ME()){ if(S.att)ledgerMe('etc',SCW_COST); continue; } ledger(t.id,'etc',SCW_COST); } /* every AI club sends a scout (same cost) */
-  const P=S.ids.map(id=>G.players[id]).filter(p=>p&&S.m[p.id]); const fp=P.filter(p=>p.isP).sort((a,b)=>S.m[b.id].v-S.m[a.id].v)[0], fb=P.filter(p=>!p.isP).sort((a,b)=>S.m[b.id].ev-S.m[a.id].ev)[0];
+  const P=S.ids.map(id=>G.players[id]).filter(p=>p&&S.m[p.id]);
+  if(!P.length){ S.cx=1; S.A={}; news('드래프트',`${G.year} 드래프트 쇼케이스 취소`,`초청 선수가 모두 빠져 ${dmd(S.d)} 쇼케이스가 열리지 않았습니다. 참가비는 없습니다.`,0);
+    if(!G.unemp)mail('스카우트팀','쇼케이스 취소',`측정할 초청 선수가 남지 않아 ${dmd(S.d)} 쇼케이스가 취소됐습니다. 참가비는 나가지 않았고 평가 보정도 없습니다.`,{kind:'업무'}); return; }
+  S.A={}; let gone=null, sub=null, nAi=0;
+  for(const t of G.teams){ let on=0;
+    if(t.id===ME()){ let w=null; if(S.att==='gm')w='단장'; else if(S.att){ const s=(G.scouts||[]).find(x=>String(x.id)===S.att); if(s)w=s.name+' 스카우트'; else { gone=S.attNm||'담당'; sub=scwSub(); if(sub)w=sub.name+' 스카우트'; } }
+      if(w){ on=1; (S.W=S.W||{})[t.id]=w; ledgerMe('etc',SCW_COST); } }
+    else { on=clubAmScouts(t.id).length?1:0; if(on){ ledger(t.id,'etc',SCW_COST); nAi++; } }
+    S.A[t.id]=on; }
+  const fp=P.filter(p=>p.isP).sort((a,b)=>S.m[b.id].v-S.m[a.id].v)[0], fb=P.filter(p=>!p.isP).sort((a,b)=>S.m[b.id].ev-S.m[a.id].ev)[0];
   news('드래프트',`쇼케이스: ${fp?`${fp.name} ${S.m[fp.id].v}km`:''}${fp&&fb?' · ':''}${fb?`${fb.name} 타구 ${S.m[fb.id].ev}km`:''}`,`${G.year} 드래프트 쇼케이스 측정 결과가 공개됐습니다. 초청 ${P.length}명.`,0);
-  if(!G.unemp)mail('스카우트팀',`쇼케이스 결과${S.att?` · ${scwWho(S)} 참석`:''}`,S.att?`${scwWho(S)}이(가) 현장에서 봤습니다. 초청 선수 평가 폭이 좁아졌습니다(오차 x${SCW_M_ATT}).`:`현장에 가지 않아 공개 숫자만 받았습니다(오차 x${SCW_M_PUB}). 다른 구단은 모두 참석했습니다.`,{kind:'업무',acts:[{l:'결과 보기',a:'dview',v:'show'}]}); }
+  if(!G.unemp){ const me=S.A[G.user], w=scwWho(S), sw=gone?(sub?`${gone} 스카우트가 팀을 떠나 ${sub.name} 스카우트가 대신 다녀왔습니다. `:`${gone} 스카우트가 팀을 떠났고 대신 보낼 아마추어 스카우트가 없어 참석하지 못했습니다. 참가비는 나가지 않았습니다. `):'';
+    mail('스카우트팀',`쇼케이스 결과${me&&w?` · ${w} 참석`:gone?' · 불참':''}`,sw+(me?`${w||'우리 스카우트'}이(가) 현장에서 봤습니다. 초청 선수 평가 폭이 좁아졌습니다(오차 x${SCW_M_ATT}).`:`현장에 가지 않아 공개 숫자만 받았습니다(오차 x${SCW_M_PUB}). 다른 구단 ${nAi}곳이 참석했습니다.`),{kind:'업무',acts:[{l:'결과 보기',a:'dview',v:'show'}]}); } }
+/* old save (event done before S.A): the record was kept only for the user club, so give it to the club the user runs at load time; every other club attended
+   (the old rule). Idempotent, no RNG */
+function scwMigrate(){ const S=G.scw; if(!S||!S.m||S.A)return; S.A={}; for(const t of G.teams)S.A[t.id]=t.id===G.user&&!G.unemp?(S.att?1:0):1;
+  if(S.att&&!G.unemp&&!(S.W&&S.W[G.user]!=null)){ const s=S.att==='gm'?null:(G.scouts||[]).find(x=>String(x.id)===S.att); (S.W=S.W||{})[G.user]=S.att==='gm'?'단장':s?s.name+' 스카우트':'스카우트'; } }
 /* estimate sd multiplier for an invited prospect after the showcase (prosSd for us, aiDraftSd for AI) */
-function scwM(p,tid){ if(!dmOn())return 1; const S=G.scw; if(!S||!S.m||S.y!==G.year||!p||!S.m[p.id])return 1; return tid===G.user&&!G.unemp?(S.att?SCW_M_ATT:SCW_M_PUB):SCW_M_ATT; }
+function scwM(p,tid){ if(!dmOn())return 1; const S=G.scw; if(!S||!S.m||S.y!==G.year||!p||!S.m[p.id])return 1; if(S.A)return S.A[tid]?SCW_M_ATT:SCW_M_PUB; return tid===G.user&&!G.unemp?(S.att?SCW_M_ATT:SCW_M_PUB):SCW_M_ATT; }
 /* ---------- daily ---------- */
 function dmDaily(day){ if(!dmOn()||!G.cal||G.cal.draft==null||day>=G.cal.draft)return;
   try{ if(day===KD(SCW_INV[0],SCW_INV[1]))scwInvite(); if(day===KD(SCW_DAY[0],SCW_DAY[1]))scwRun(); }catch(e){ console.error(e); }

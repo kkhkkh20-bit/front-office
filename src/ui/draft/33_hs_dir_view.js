@@ -359,7 +359,7 @@ Object.assign(A,{
   hsqPgX(v){ const e=hsqPgCancel(String(v)); toast(e||'친선경기를 취소했습니다. 경비를 돌려받았습니다.'); save(); render(); },
   hsfAdmit(v){ const e=hsfWoAdmit(v); toast(e||'입부를 허락했습니다.'); save(); render(); },
   hsiPick(v){ const e=hsiPick(v); if(e)toast(e); save(); render(); },
-  hsiOk(){ const e=hsiConfirm(); toast(e||'입부할 신입생을 확정했습니다.'); save(); render(); },
+  hsiOk(){ const e=hsiConfirm(), J=hsDir(), Q=hsiQI(), w=!e&&J&&Q?hsiWaitL(J.n,Q.y).length:0; toast(e||'입부할 신입생을 확정했습니다.'+(w?` ${w}명은 다른 학교 정원이 차서 미배정(다른 학교 정원 대기)입니다.`:'')); save(); render(); },
   hsfPlanM(v){ const [k,f,h]=String(v).split(':'); const e=hsfPlanSet(+k,f,+h); if(e)toast(e); save(); render(); },
   hsMon(){ if(UI.advRun){ A.advStop(); return; } if(!hsDir())return A.adv('event'); const T=hsdNextM1(), d0=G.day; return advRunStart(hsMonthSteps(T),paused=>{ const stp=!G.live&&G.stops.length>0; if(stp){ closeSheets(); stopsOpen(); } save(); render(); if(!paused&&G.day<T)toast(`${dmd(G.day)}에 멈췄습니다. 확인할 소식이 있습니다.`); else if(!paused&&G.day>d0)toast(`${dmd(G.day)}입니다.`); }); },
   hsfAns(v){ const e=hsnAnswer('hsfAns',v); toast(e||'정했습니다.'); save(); render(); },
