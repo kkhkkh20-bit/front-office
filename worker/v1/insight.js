@@ -9,6 +9,7 @@
    otherwise automatic from yesterday (writes + refused batches at yesterday's rate) so that a full day fits in 80% of the cap. */
 import { json, err, readJson, kstDay } from './http.js';
 import { limited, ipKey } from './ratelimit.js';
+import { fold2, teleTables, key3, exportReply } from './insight2.js'; /* part 2 (12-18 사용 통계): profile, features, retention, grouped errors, export */
 
 export const TELE_SQL = `-- Play insight (admin tab '플레이 분석'): anonymous play records folded into daily totals. Raw events are not stored.
 -- The server creates these on first use (same statements, IF NOT EXISTS). To add them ahead: admin POST /api/v1/admin/migrate or wrangler d1 migrations apply.
@@ -77,7 +78,7 @@ export async function teleSample(env, db, now) {
 
 /* Fold one batch into {k|a|b: [k, a, b, n, s]}. Unknown kinds and malformed fields are skipped (never stored as text). */
 export function foldBatch(evs) {
-  const out = new Map(), add = (k, a, b, n, s) => { const key = k + '\u0001' + a + '\u0001' + b, r = out.get(key); if (r) { r[3] += n; r[4] += s; } else out.set(key, [k, a, b, n, s]); };
+  const out = new Map(), add = (k, a, b, n, s, o = 0) => { const key = k + '\u0001' + a + '\u0001' + b + '\u0001' + o, r = out.get(key); if (r) { r[3] += n; r[4] += s; } else out.set(key, o ? [k, a, b, n, s, o] : [k, a, b, n, s]); }; /* o: days before today (part 2 'pr' is stored on the earlier day) */
   for (const e of (Array.isArray(evs) ? evs : []).slice(0, EV_MAX)) {
     if (!e || typeof e !== 'object') continue;
     const n = e.n;
@@ -90,9 +91,11 @@ export function foldBatch(evs) {
       if (s) { add('end', s, '', 1, Math.max(0, w)); if (w >= 0) add('dw', s, bucket(w), 1, w); if (w >= STUCK_S) add('stuck', s, '', 1, w); }
       if (y) add('yr', y, '', 1, 0);
       const t = (Array.isArray(e.t) ? e.t : []).slice(-3).map(tok); if (t.length && t.every(Boolean)) add('tr', t.join('>'), '', 1, 0);
+      fold2(e, add);
     }
-    else if (n === 'err') { const m = msgOf(e.m); if (m) add('err', m, (srcOf(e.src) || '?') + '|' + (tok(e.s) || '?'), 1, e.f ? 1 : 0); }
+    else if (n === 'err') { const m = msgOf(e.m); if (m) add('err', m, (srcOf(e.src) || '?') + '|' + (tok(e.s) || '?'), 1, e.f ? 1 : 0); fold2(e, add); }
     else if (n === 'boot') { const k = tok(e.k); if (BOOT.includes(k)) add('boot', k, '', 1, 0); }
+    else fold2(e, add);
   }
   return [...out.values()];
 }
@@ -114,7 +117,7 @@ export async function teleIngest(req, env, db, now) {
   if (used >= cap) { await db.prepare(UPSERT).bind(day, '', 'drop', '', '', 1, 0).run(); return json(202, { ok: true, kept: 0, full: true }); }
   const fresh = await db.prepare('INSERT INTO tele_dev (day, h) VALUES (?, ?) ON CONFLICT (day, h) DO NOTHING').bind(day, h).run();
   if (fresh && fresh.meta && fresh.meta.changes) rows.push(['dev', '', '', 1, 0]);
-  const L = rows.map(r => db.prepare(UPSERT).bind(day, ver, r[0], r[1], r[2], r[3], r[4]));
+  const L = rows.map(r => db.prepare(UPSERT).bind(r[5] ? kstDay(now - r[5] * DAY) : day, ver, r[0], r[1], r[2], r[3], r[4]));
   L.push(db.prepare(UPSERT).bind(day, '', 'w', '', '', L.length + 2, 1)); /* n ~ row writes of this batch (upserts + device row + this counter), s = batches */
   if (fresh && fresh.meta && fresh.meta.changes) L.push(db.prepare("INSERT INTO tele_daily (day, ver, k, a, b, n, s) VALUES (?, '', 'pct', '', '', ?, 0) ON CONFLICT (day, ver, k, a, b) DO NOTHING").bind(day, pct)); /* today's rate, for tomorrow's automatic rate */
   await db.batch(L);
@@ -129,13 +132,12 @@ export async function teleClean(db, now) {
 
 const STAGE_ORDER = s => s === 'title' ? 0 : s === 'unemp' ? 999 : (+s.slice(1, s.indexOf(':'))) * 10 + ['pre', 'season', 'post', 'off'].indexOf(s.slice(s.indexOf(':') + 1)) + 1;
 /* Admin view: everything is a total over the window. No device number, hash or IP appears in the reply. */
-export async function teleAdmin(req, env, url, db, now) {
-  if (req.method !== 'GET') return err(405, 'method');
-  if (!(await ensureTele(db))) return err(503, 'schema_missing');
-  const days = url.searchParams.get('days') === '30' ? 30 : 7, verQ = verOf(url.searchParams.get('ver')), from = kstDay(now - (days - 1) * DAY), old = kstDay(now - (KEEP_DAYS - 1) * DAY), today = kstDay(now);
+const daysOf = url => { const d = url.searchParams.get('days'); return d === '90' ? 90 : d === '30' ? 30 : 7; };
+async function teleBase(env, db, now, days, verQ) {
+  const from = kstDay(now - (days - 1) * DAY), old = kstDay(now - (KEEP_DAYS - 1) * DAY), today = kstDay(now);
   const q = (s, ...a) => db.prepare(s).bind(...a).all().then(r => r.results || []);
   const [W, E, V, U] = await Promise.all([
-    q("SELECT k, a, b, SUM(n) AS n, SUM(s) AS s FROM tele_daily WHERE day >= ? AND k NOT IN ('err', 'w', 'drop', 'pct') AND (? = '' OR ver = ?) GROUP BY k, a, b", from, verQ, verQ),
+    q("SELECT k, a, b, SUM(n) AS n, SUM(s) AS s FROM tele_daily WHERE day >= ? AND k IN ('f', 'dev', 'sess', 'end', 'back', 'yr', 'yb', 'dw', 'stuck', 'tr', 'boot') AND (? = '' OR ver = ?) GROUP BY k, a, b", from, verQ, verQ),
     q("SELECT ver, a, b, SUM(n) AS n, SUM(s) AS s, MIN(day) AS first, MAX(day) AS last, SUM(CASE WHEN day >= ? THEN n ELSE 0 END) AS nw, SUM(CASE WHEN day >= ? THEN s ELSE 0 END) AS sw FROM tele_daily WHERE k = 'err' AND day >= ? GROUP BY ver, a, b", from, from, old),
     q("SELECT ver, MIN(day) AS first, MAX(day) AS last, SUM(n) AS n FROM tele_daily WHERE k = 'sess' AND day >= ? AND ver != '' GROUP BY ver", old),
     q("SELECT day, k, SUM(n) AS n FROM tele_daily WHERE day >= ? AND k IN ('w', 'drop') GROUP BY day, k", from),
@@ -165,12 +167,32 @@ export async function teleAdmin(req, env, url, db, now) {
     return { m: r.a, src, s, ver: r.ver, n: r.nw, devs: r.sw, first: r.first, last: r.last, total: r.n, new: !!latest && vs.every(v => v === latest.ver) && r.ver === latest.ver }; });
   errors.sort((x, y) => y.n - x.n || y.devs - x.devs); const errN = errors.reduce((x, r) => x + r.n, 0); errors = errors.slice(0, 60);
   const boot = {}; for (const k of BOOT) boot[k] = one('boot', k);
-  const trails = by('tr').sort((x, y) => y.n - x.n).slice(0, 12).map(r => ({ t: r.a.split('>'), n: r.n }));
-  const dwell = Object.entries(dwAll).map(([s, d]) => ({ s, n: d.n, avg: d.n ? Math.round(d.s / d.n) : 0, b: d.b })).sort((x, y) => y.n - x.n).slice(0, 20);
+  const trails_all = by('tr').sort((x, y) => y.n - x.n).slice(0, 100).map(r => ({ t: r.a.split('>'), n: r.n })), trails = trails_all.slice(0, 12);
+  const dwell_all = Object.entries(dwAll).map(([s, d]) => ({ s, n: d.n, avg: d.n ? Math.round(d.s / d.n) : 0, b: d.b })).sort((x, y) => y.n - x.n), dwell = dwell_all.slice(0, 20);
   const wToday = U.filter(r => r.day === today && r.k === 'w').reduce((x, r) => x + r.n, 0);
   const usage = { w_today: wToday, w_days: U.filter(r => r.k === 'w').reduce((x, r) => x + r.n, 0), drop: U.filter(r => r.k === 'drop').reduce((x, r) => x + r.n, 0), cap: teleCap(env), sample: await teleSample(env, db, now), sample_set: !!sampleSet(env) };
-  return json(200, { ok: true, at: now, days, from, ver: verQ, vers, latest: latest && latest.ver,
+  return { ok: true, at: now, days, from, ver: verQ, vers, latest: latest && latest.ver,
     totals: { devices: one('dev', ''), sessions: one('sess', ''), ends: endSum, errors: errN },
     summary: { stops: stops.slice(0, 3).map(r => ({ s: r.s, left: r.left, share: r.share, avg_dwell: r.avg_dwell })), errors: errors.slice(0, 3).map(r => ({ m: r.m, s: r.s, n: r.n, devs: r.devs, new: r.new })) },
-    funnel, stops, years, errors, boot, trails, dwell, edges: DW_EDGES, stuck_s: STUCK_S, usage, keep_days: KEEP_DAYS });
+    funnel, stops, years, errors, boot, trails, dwell, edges: DW_EDGES, stuck_s: STUCK_S, usage, keep_days: KEEP_DAYS, trails_all, dwell_all };
+}
+/* Part 1 view + part 2 tables (worker/v1/insight2.js) for the same window, and this week's three lines (always 7 days) */
+async function teleAll(env, db, now, days, verQ) {
+  const B = await teleBase(env, db, now, days, verQ), T = await teleTables(db, now, days, verQ, B, KEEP_DAYS);
+  const T7 = days === 7 ? T : await teleTables(db, now, 7, verQ, await teleBase(env, db, now, 7, verQ), KEEP_DAYS);
+  delete B.trails_all; delete B.dwell_all; return { B, T, k3: key3(T7) };
+}
+export async function teleAdmin(req, env, url, db, now) {
+  if (req.method !== 'GET') return err(405, 'method');
+  if (!(await ensureTele(db))) return err(503, 'schema_missing');
+  const { B, T, k3 } = await teleAll(env, db, now, daysOf(url), verOf(url.searchParams.get('ver')));
+  return json(200, Object.assign(B, { key3: k3, tables: T }));
+}
+/* GET admin/insight/export?days=7|30|90&ver=&format=json|csv|zip&table= : the same tables as files for AI analysis (no device number, hash or IP) */
+export async function teleExport(req, env, url, db, now) {
+  if (req.method !== 'GET') return err(405, 'method');
+  if (!(await ensureTele(db))) return err(503, 'schema_missing');
+  const days = daysOf(url), verQ = verOf(url.searchParams.get('ver')), { T, k3 } = await teleAll(env, db, now, days, verQ);
+  T.meta.push({ key: 'key3', value: JSON.stringify(k3) });
+  return exportReply(url, T, kstDay(now - (days - 1) * DAY) + '_' + kstDay(now) + (verQ ? '-' + verQ : ''));
 }

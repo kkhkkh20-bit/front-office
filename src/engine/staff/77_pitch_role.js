@@ -168,6 +168,21 @@ function roleKeep(p){ if(!p||!p.isP||!p.hist)return null; const roster=G.rosterS
   _rkC.set(p.id,v); return v; }
 function roleKeepSP(p){ const k=roleKeep(p); return k==='sp'?RK.sp:k==='rp'?RK.rp:k==='cl'?RK.cl:0; }
 function roleKeepPen(p){ return roleKeep(p)==='cl'?RK.clPen:0; }
+/* cafe 12-18 (마무리가 선발로 / 빠진 6선발이 마무리로): late relievers are the closer and setup men a whole rotation would leave in the pen
+   (the GM's bullpen roles, the agreed plan, a closer's record, else the top four of the pen without yesterday's starters). spLate: they fill a
+   rotation hole only when nobody else can (03_depth depthPitchers). penDrop: a starter who just left the rotation (fewer starters, a new arm, back
+   from injury) or who has mostly started this season (4+ games this year, not last year's role) goes to the end of the pen (long relief, mop-up), not to closer or setup. Regular season only,
+   every club, no RNG. A GM request to start (rpPlanOf 'sp') or to relieve ('rp') keeps the old ranking */
+function penLateOwn(tid){ const g=G.gplan&&typeof gpCur==='function'?gpCur(tid):null, P=g&&g.L&&g.L.pen, S=new Set(P&&typeof P==='object'?[P.cl,...(P.su||[])].filter(x=>x!=null):[]);
+  if(G.bprole)for(const id in G.bprole){ const x=G.bprole[id], p=G.players[id]; if(p&&x&&(x.k==='cl'||x.k==='su')&&bproleOf(tid,p))S.add(p.id); } return S; }
+function spHole(tid,pit){ const o=team(tid)?.spO; if(!o||o.y!==G.year)return false; const on=new Set(pit.map(p=>p.id)); return [...(o.ids||[]),...(o.away||[]).map(x=>x[0])].some(id=>!on.has(id)&&G.players[id]?.team===tid); }
+function spLate(tid,pit,inc,pb){ const S=new Set(), own=penLateOwn(tid), free=p=>rpPlanOf(tid,p)!=='sp'&&roleKeep(p)!=='sp';
+  for(const p of pit)if(free(p)&&(own.has(p.id)||roleKeep(p)==='cl'))S.add(p.id);
+  const pen=penArrange(tid,depthOrder(pit.filter(p=>!inc.has(p.id)),p=>penV(p)+roleKeepPen(p)+pb(p)*.6+rpB(tid,p,'RP')));
+  for(const p of pen.slice(0,4))if(free(p))S.add(p.id); return S; }
+function penDrop(tid,pen){ if(!spHoldOn()||pen.length<2)return pen; const inc=spIncumbents(tid), t=team(tid), dr=new Set((t&&t.spO&&t.spO.y===G.year&&t.spO.dr||[]).map(x=>x[0]));
+  const own=penLateOwn(tid), out=p=>!own.has(p.id)&&!rpPlanOf(tid,p)&&(inc&&inc.has(p.id)||dr.has(p.id)||roleKeep(p)==='sp'&&(seasonCounts(p,G.year,'1군')?.g||0)>=4);
+  const a=pen.filter(p=>!out(p)); if(a.length===pen.length||!a.length)return pen; return [...a,...pen.filter(out)]; }
 /* ===== 12-06p veteran starter -> bullpen (cafe: "a 30+ starter around 50 should move to the pen naturally; he can't start anyway") =====
  Spring camp (period 'pre'), once a season per pitcher, every club by the same rule (the manager's decision, 감독이 기용):
  a starter (role SP) aged 30+ who is low (ovr <= RP_VC_OVR) or declined (2+ below last spring), whose stamina is short of the manager's

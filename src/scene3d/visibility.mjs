@@ -323,12 +323,12 @@ export function cullStands(state,camera,now,height=540){
   for(const cell of b.cells){
    if(!state.frustum.intersectsSphere(cell.bounds))continue;
    for(const i of cell.indices){
-    if(b.crowd&&rnd(b.keys[i],0)>=state.keep)continue;
+    if(b.crowd&&rnd(b.keys[i],0)>=state.keep*(state.thin??1))continue; /* thin: 자동 화질 3단계(관중 수만 줄임, 관중석 점유율 keep은 그대로) */
     const p=state.sphere.center.fromArray(b.centers,i*3);
     state.sphere.radius=b.radii[i]+(b.crowd?.53:.16);
     if(!state.frustum.intersectsSphere(state.sphere))continue;
     const d2=p.distanceToSquared(camera.position);
-    const detail=fine&&fine.count<limit&&d2<reach*reach;
+    const detail=fine&&state.fine!==false&&fine.count<limit&&d2<reach*reach;
     const far=tiny&&144*d2>pixelScale*pixelScale;
     const mesh=detail?fine:far?tiny:b.mesh,n=mesh.count++,o=n*16,M=mesh.instanceMatrix.array;
     for(let k=0;k<16;k++)M[o+k]=b.original[i*16+k];

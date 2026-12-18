@@ -42,7 +42,7 @@ function stxLeague(rows,y,lvl){
   const era=stxRatio(27*(pit.er||0),pit.outs);
   const fipRaw=stxRatio(3*fipEvents(pit),pit.outs);
   const saved=lvl==='퓨처스'&&stxFarmRecorded(y)?G.futWar?.[y]:null;
-  const safeFip=saved?.v===2&&Number.isFinite(saved.fipC)?saved.fipC:era==null?null:era-fipRaw;
+  const safeFip=saved?.v>=2&&Number.isFinite(saved.fipC)?saved.fipC:era==null?null:era-fipRaw;
   const bases=(bat.h||0)+(bat.d||0)+2*(bat.tr||0)+3*(bat.hr||0)+(bat.bb||0)+(bat.hbp||0)+(bat.sb||0);
   const sbValue=stxRatio(bat.r||0,bases), csCost=stxRatio(bat.r||0,pit.outs);
   const attempts=(bat.sb||0)+(bat.cs||0);
@@ -172,6 +172,24 @@ function stxSortRows(rows,k,dir){
     return dir*order||a.name.localeCompare(b.name,'ko')||a.id-b.id;
   });
 }
+/* 12-18: rank by the current sort column (1,2,2,4). league = the unfiltered league rows (same tab/qualifier), so a club filter keeps league ranks;
+   a row's own league line is left out of the count. Empty values get no rank. */
+function stxCmp(x,y){
+  if(typeof x==='string')return x.localeCompare(y,'ko');
+  return Math.abs(x-y)<=1e-9*Math.max(1,Math.abs(x),Math.abs(y))?0:x-y;
+}
+function stxRanked(rows,league,k,dir){
+  const better=(a,b)=>dir*stxCmp(a,b)<0;
+  const vals=league.filter(r=>r[k]!=null).map(r=>r[k]).sort((a,b)=>dir*stxCmp(a,b));
+  const own=new Map(league.filter(r=>r[k]!=null).map(r=>[r.id,r[k]]));
+  return stxSortRows(rows,k,dir).map(r=>{
+    const v=r[k];
+    if(v==null)return {...r,rank:null};
+    let lo=0,hi=vals.length;
+    while(lo<hi){ const m=(lo+hi)>>1; if(better(vals[m],v))lo=m+1; else hi=m; }
+    return {...r,rank:1+lo-(own.has(r.id)&&better(own.get(r.id),v)?1:0)};
+  });
+}
 function stxSelect(key,label,choices,current){
   const selected=choices.find(([v])=>String(v)===String(current))||choices[0];
   return `<label class="stx-select"><span>${label}</span><span class="stx-value" aria-hidden="true">${esc(selected?.[1]||'')}</span><select data-a="stxSelect" data-k="${key}" aria-label="${label}">${choices.map(([v,name])=>
@@ -209,25 +227,25 @@ function stxModel(sources,y,lvl,tab,side,tid,qual,dpos){
     const values=tab==='bat'?stxBat(h,league,chosen,parks):tab==='pit'?stxArm(h,league):tab==='def'?stxField(h,dpos):
       tab==='run'?stxRunning(h,league):stxPitch(stxLedger(p,y,lvl,tid,lines),names);
     if(!values)continue;
-    rows.push(Object.assign({id:p.id,name:p.name,club},values));
+    rows.push(Object.assign({id:p.id,name:p.name,club,me:G.user!=null&&chosen.some(x=>x.t===G.user)},values));
   }
   const extra=names.flatMap(n=>[['usage:'+n,n+' 비율','pct'],['speed:'+n,n+' 평균 구속','velo']]);
   return {rows,league,cols:STX_COLS[tab].concat(extra),clubs:[...new Set(S.flatMap(x=>x.lines.map(h=>h.t)))].filter(t=>t!=null).sort((a,b)=>a-b)};
 }
-function stxTable(tab,cols,rows){
+function stxTable(tab,cols,rows,league=rows,rankTip=''){
   const available=[['club','구단','club'],...cols], id='stats:'+tab+(tab==='pitch'?':'+(UI.stx?.side==='bat'?'bat':'pit'):''), defaults=available.map(c=>c[0]);
   const control=rcolControl(id,available,defaults,'선수 이름');
   cols=rcolResolve(id,available,defaults).map(k=>available.find(c=>c[0]===k));
   const state=UI.ls?.[tab]||{k:STX_DEFAULT[tab],dir:STX_LOW.has(STX_DEFAULT[tab])?1:-1};
   const all=[['name','선수'],...cols];
   const k=all.some(c=>c[0]===state.k)?state.k:STX_DEFAULT[tab];
-  const sorted=stxSortRows(rows,k,state.dir);
-  const heads=all.map(([key,label])=>`<th scope="col"${key===k?` aria-sort="${state.dir>0?'ascending':'descending'}"`:''}>
+  const sorted=stxRanked(rows,league,k,state.dir);
+  const heads=`<th scope="col" class="stx-rank"><span aria-label="순위">#</span>${rankTip?hiI(rankTip):''}</th>`+all.map(([key,label])=>`<th scope="col"${key===k?` aria-sort="${state.dir>0?'ascending':'descending'}"`:''}>
     <button type="button" data-a="stxSort" data-v="${esc(key)}">${esc(label)}${key===k?(state.dir>0?' ▲':' ▼'):''}</button></th>`).join('');
-  const body=sorted.map(r=>`<tr><th scope="row"><button class="lnk" data-a="player" data-v="${r.id}">${esc(r.name)}</button></th>
+  const body=sorted.map(r=>`<tr${r.me?' class="me"':''}><td class="stx-rank">${r.rank??'-'}</td><th scope="row"><button class="lnk" data-a="player" data-v="${r.id}">${esc(r.name)}</button></th>
     ${cols.map(([key,,fmt])=>`<td class="${key===k?'stx-key':''}">${fmt==='club'?esc(r.club):fmt==='wl'?r.wlText:stxDisplay(r[key],fmt)}</td>`).join('')}</tr>`).join('');
   return {control,table:`<div class="stx-scroll" tabindex="0" role="region" aria-label="${STX_TABS[tab]} 표"><table class="stx-table"><thead><tr>${heads}</tr></thead>
-    <tbody>${body||`<tr><td colspan="${all.length}" class="stx-empty">선택한 조건에 해당하는 경기 기록이 없습니다.</td></tr>`}</tbody></table></div>`};
+    <tbody>${body||`<tr><td colspan="${all.length+1}" class="stx-empty">선택한 조건에 해당하는 경기 기록이 없습니다.</td></tr>`}</tbody></table></div>`};
 }
 function statsTableView(tab){
   const f=UI.stx||{}, sources=stxSources(), lvl=STX_LEVELS[f.lvl]?f.lvl:'1군';
@@ -239,7 +257,11 @@ function statsTableView(tab){
   const showQual=tab!=='def';
   const selected=/^\d+$/.test(f.team)?+f.team:null;
   const dpos=tab==='def'&&(STX_DPOS.includes(f.dpos)||f.dpos==='OF')?f.dpos:null;
-  const M=stxModel(sources,y,lvl,tab,side,selected,showQual&&!!f.qual,dpos);
+  const qual=showQual&&!!f.qual;
+  const M=stxModel(sources,y,lvl,tab,side,selected,qual,dpos);
+  const leagueRows=selected==null?M.rows:stxModel(sources,y,lvl,tab,side,null,qual,dpos).rows;
+  const rankTip='#은 지금 정렬한 열 기준 순위(같은 값은 같은 순위)입니다. 구단을 골라도 리그 전체 순위이며, '+
+    (qual?'규정 '+(isP?'이닝':'타석')+'을 채운 선수 안에서 매깁니다.':'규정 '+(isP?'이닝':'타석')+' 미달 선수도 포함합니다.');
   const teamOptions=[['all','전체'],...M.clubs.map(t=>[t,tshort(t,y)])];
   const notes={
     bat:'wRC+는 해당 시즌 리그 득점과 가중출루율을 기준으로 계산합니다. 홈·원정 득점 표본이 있는 구장은 보정합니다. 강한 타구는 '+bxHardMin(y)+' km/h 이상입니다.',
@@ -250,7 +272,7 @@ function statsTableView(tab){
   };
   const context=tab==='bat'?`리그 wOBA ${stxDisplay(M.league.woba,'r3')} · PA당 득점 ${stxDisplay(M.league.rpa,'r3')}`:
     tab==='pit'?`리그 ERA ${stxDisplay(M.league.era,'r2')} · FIP 상수 ${stxDisplay(M.league.fipC,'r2')}`:'';
-  const {control,table}=stxTable(tab,M.cols,M.rows);
+  const {control,table}=stxTable(tab,M.cols,M.rows,leagueRows,tab==='def'?'#은 지금 정렬한 열 기준 순위(같은 값은 같은 순위)이며, 구단을 골라도 리그 전체 순위입니다.':rankTip);
   return `<section class="card stx-page ws-own" aria-label="리그 통계">
     <div class="stx-top">
       <header class="stx-head"><h2 class="sec">리그 통계 ${hiI(notes[tab])}</h2><span class="small muted">${M.rows.length}명${context?' · '+context:''}</span></header>

@@ -33,10 +33,22 @@ function mkPromise(p,days){if(p.promise&&(p.promise.tid??p.team)===p.team)return
 /* 옛 기준은 시즌 전체 합계였다. 약속 구단 밖의 확정 기록만 빼 같은 구단 기준으로 복원한다. */
 function playPromBase(p,P){const b={...P.b},tid=P.tid??p.team,y=Number.isInteger(b.y)?b.y:G.year;if(b.tid==null){const all=seasonTotal(p,y,'1군')||{},here=playPromNow(p,y,tid);for(const k of ['pa','outs','g'])b[k]=Math.max(0,(b[k]||0)-Math.max(0,(all[k]||0)-here[k]));b.tid=tid;}b.y=y;return b;}
 function playPromKept(p,P=p.promise){if(!P||(P.tid??p.team)!==p.team)return false;if(!P.b)return isRegular(p);const b=playPromBase(p,P),n={pa:0,outs:0,g:0};for(const h of p.hist||[])if(h.y>=b.y&&h.y<=G.year&&!h.y2&&h.lvl==='1군'&&h.t===b.tid)for(const k of ['pa','outs','g'])n[k]+=h[k]||0;return p.isP?((n.outs-b.outs)>=15||(n.g-b.g)>=4):(n.pa-b.pa)>=25;}
-function playPromiseFix(p0){for(const p of p0?[p0]:Object.values(G.players||{})){const P=p.promise;if(!P)continue;if(P.tid==null)P.tid=p.team;if(p.team==null||P.tid!==p.team){delete p.promise;delete p.pdProm;continue;}if(P.b&&P.b.tid==null)P.b=playPromBase(p,P);if(P.n==null)P.n=(p.playPromN||0)+1;p.playPromN=Math.max(p.playPromN||0,P.n);}}
+/* cafe 12-18 (냐옹지마): playing-time waiting counts only days the player could play. ptRet = the latest day (after `from`, up to today) his waiting
+   clock restarted: discharge, back from injury or long rehab, back from the national team or a dispatch, joining a club, and the day after a
+   promise holder was last out (P.ab, marked daily). Same rule for every club; reads stored data only (no RNG); off during the world build. */
+const PT_GRACE=14;
+function ptOut(p){ return p.injOut>0||!!p.frehab||p.fLeave>G.day||milServing(p)||isAway(p); }
+function ptRet(p,from=-1e9){ if(!p||WORLD_BUILD)return null; let r=null; const f=x=>{ if(Number.isFinite(x)&&x>from&&x<=G.day&&(r==null||x>r))r=x; };
+  const m=milPeriod(p); if(m)f(m.until); for(const h of p.injHist||[])if(h&&h.bk!=null)f(h.bk); if(p.ntFrom!=null)f(p.ntAway); if(p.sisFlAway)f(p.sisFlAway.until); f(p.mvD);
+  const P=p.promise; if(P&&P.ab!=null)f(P.ab+1); return r; }
+/* the first PT_GRACE days back are not counted as waiting (no new discontent) */
+function ptGrace(p){ const r=ptRet(p); return r!=null&&G.day<r+PT_GRACE; }
+/* a promise restarts its own length (30 days, squad-status 18) from the day he was back; idempotent (max) */
+function playPromRestart(p,P=p&&p.promise){ if(!P||!Number.isFinite(P.until))return; const len=P.sq?SQ_PT_D:30, r=ptRet(p,P.d??(P.until-len)); if(r!=null&&P.until<r+len)P.until=r+len; }
+function playPromiseFix(p0){for(const p of p0?[p0]:Object.values(G.players||{})){if(p.sqD&&p.sqU&&p.team!=null&&p.sqU.tid!==p.team)delete p.sqD; /* 12-18: discontent built at a former club does not follow him (old saves) */const P=p.promise;if(!P)continue;if(P.tid==null)P.tid=p.team;if(p.team==null||P.tid!==p.team){delete p.promise;delete p.pdProm;continue;}if(P.b&&P.b.tid==null)P.b=playPromBase(p,P);if(P.n==null)P.n=(p.playPromN||0)+1;p.playPromN=Math.max(p.playPromN||0,P.n);playPromRestart(p,P);}}
 function playPromFinish(p,kept){const P=p.promise;if(!P)return 0;const tid=P.tid??p.team,d=kept?5:-12;p.playPromLast={d:G.day,tid,kept,until:P.until,n:P.n};try{relPlGm(p,tid,kept?'kpt':'brp',kept?12:-12);}catch(e){}try{morLog(p,'prom',d,'club:'+tid);if(kept)pdPromKept(p);else pdPromBroken(p);}catch(e){}delete p.promise;if(tid===G.user&&!G.unemp){if(kept)note('면담',`${p.name}: 감독님께 말씀해 주셔서 기회를 얻었습니다. 감사합니다.`,p.id);else stop('면담',`${p.name}이(가) ${P.sq?'약속한 기간 안에':'한 달이 지나도'} 기회를 얻지 못해 실망했습니다. 감독은 다른 선수를 기용하고 있습니다.`,p.id);}return d;}
 /* 실제 출전이 늘어난 날 이행한다. 조회에서는 기분·약속·난수를 바꾸지 않는다. */
-function playPromiseTick(){playPromiseFix();for(const p of Object.values(G.players||{}))if(p.promise&&playPromKept(p))p.mor=clamp((p.mor??60)+playPromFinish(p,true),0,100);}
+function playPromiseTick(){playPromiseFix();for(const p of Object.values(G.players||{})){if(p.promise&&playPromKept(p))p.mor=clamp((p.mor??60)+playPromFinish(p,true),0,100);if(p.promise&&!WORLD_BUILD&&ptOut(p))p.promise.ab=G.day; /* 12-18: a day he could not play */}}
 function isRegular(p){ if(p.team==null)return false; const d=depth(p.team); return [...d.start,...d.sp,...d.pen.slice(0,4)].some(x=>x.id===p.id); }
 function playedReg(p){ if(p.team==null)return false; const r=G.sea&&G.sea.rec[p.team]; const g=r?r.w+r.l+(r.t||0):0; if(g<10)return false; const h=seasonTotalT(p,G.year,'1군',p.team); if(!h)return false;
   return p.isP?((h.gs||0)>=g/7||(h.g||0)>=g/3):(h.pa||0)>=g*2.5; }
@@ -94,6 +106,7 @@ function moraleWeek(){
       if(per==='season'){ let a=0; if(sqOn())a=sqMoodPt(p); /* squad status vs actual playing time (30b_squad_status) */ else if(star&&!r&&healthy(p))a=-3*(p.pers.temp>=14?1.3:1); else if(!r&&healthy(p)&&p.age>=27&&ovr(p)>=46)a=-1; else if(r)a=1; const b=wp>.56?1:wp<.44?-1:0; dd+=a+b; if(a)MP.pt=a; if(b)MP.res=b; const bv=bondMoodWk(p); if(bv){ dd+=bv; MP.bd=bv; } /* 동기·선후배·스승 on the club (84d) */ }
       if(Object.keys(MP).length)p.morP=MP; else delete p.morP;
       if(p.promise&&playPromKept(p))dd+=playPromFinish(p,true);
+      if(p.promise)playPromRestart(p); /* 12-18: the waiting clock restarts the day he is back (discharge, injury, dispatch) */
       if(p.promise&&G.day>=p.promise.until&&!healthy(p)&&per==='season'){ p.promise.until=G.day+Math.min(30,Math.max(7,p.injOut||7)); p.promise.inj=(p.promise.inj||0)+1; } /* 아직 채우지 못한 약속만 부상으로 평가를 미룬다 */
       if(p.promise&&G.day>=p.promise.until&&per!=='season'){ p.promise.until=G.day+30; p.promise.off=1; } /* 경기가 없는 기간은 약속 기한에서 빼고 시즌 경기로 평가한다 */
       if(p.promise&&G.day>=p.promise.until)dd+=playPromFinish(p,false);

@@ -73,12 +73,18 @@ function loanTerms(tid,src){ const t=team(tid), P=pcStrOf(t), rev=loanRevBase(ti
   return {ok:room>=LOAN_MIN,why:room>=LOAN_MIN?'':'은행 대출 한도(지난 시즌 자체 수입 기준)를 모두 썼습니다.',limit:lim,room,rate}; }
 /* settlement day estimate for a fiscal year (Nov 5) */
 const loanSetDay=y=>dnum(y,11,5);
-function loanFirstRepayYear(){ return loanSetDay(G.year)-G.day>=120&&sponSeason()===G.year?G.year:G.year+1; }
+/* 12-18 QC #2: the first principal is due at the first settlement at least 120 days away, by the real settlement day (finYearEnd), not Nov 5 */
+function loanFirstRepayYear(){ return sponSeason()===G.year&&finYearEnd()-G.day>=120?G.year:G.year+1; }
 function loanFirstInterest(amount,rate,year){
   const fiscal=sponSeason(), first=finYearEnd();
   const start=year>fiscal?first:G.day, end=year>fiscal?loanSetDay(year):first;
   return Math.round(amount*rate*Math.max(0,end-start)/365);
 }
+/* 12-18 QC #4: what a new loan costs before and at its first principal, by the settlement's own rows (loanDueRow). now: this fiscal year's
+   settlement (interest from today, principal only when it is also the first principal year); first: the first principal year, its principal and interest. Pure */
+function loanPreview(amount,rate,yrs){ const fy=sponSeason(), y1=loanFirstRepayYear(), l={amt:amount,bal:amount,rate,n:yrs,y1,from:G.day,accI:0};
+  const now=loanDueRow(l,fy,finYearEnd()), rep1=y1===fy?now.rep:loanDueRow(l,y1,loanSetDay(y1)).rep;
+  return {fy,now:{int:now.int,rep:now.rep},first:{y:y1,rep:rep1,int:y1===fy?now.int:loanFirstInterest(amount,rate,y1)}}; }
 /* Take a loan. First instalment at the first settlement at least 120 days away. Returns the loan or an error string */
 function loanTake(tid,src,amt,yrs,o){ const t=team(tid); amt=Math.round(+amt||0); yrs=+yrs||3; if(G.unemp&&tid===G.user)return '구단을 맡고 있지 않습니다.';
   if(!LOAN_YRS.includes(yrs))return '상환 기간은 1·2·3·5년 중에서 고릅니다.'; const T=loanTerms(tid,src); if(!T.ok)return T.why;
@@ -149,12 +155,18 @@ function loanSched(tid,Y){
   }
   return {rep,int};
 }
+/* 12-18 QC #3: a manager or coach contract counts from its first season (cs), as the pay does (dailyCost coachSal(tid,true); yrs is not
+   counted down before cs). Fiscal year y0+i is covered when i is inside [cs-y0, cs-y0+yrs). */
+function staffCmtOn(c,y0,i){ const off=c.cs!=null&&c.cs>y0?c.cs-y0:0; return i>=off&&i<off+(c.yrs??1); }
 /* Rows [label, [per fiscal year...]] for fiscal years Y (first = the next settlement) */
 function commitView(tid){ tid=tid??G.user; const t=team(tid), y0=sponSeason(), Y=[0,1,2,3,4].map(i=>y0+i), me=tid===ME(), S=me?(G.spend||{}):{};
   const PF=payFutureRows(tid,false), pay=Y.map(y=>Math.round(PF.rows.reduce((a,r)=>a+(r.neg&&y!==PF.Y[0]?0:(r.v[y]||0)),0)));
   const imports=playersOf(tid).filter(p=>p.foreign);
   const fsal=Y.map(y=>Math.round(sum(imports.map(p=>foreignCommitSalary(p,y)??0))));
-  const staff=Y.map((y,i)=>{ let v=0; const m=G.mgr&&G.mgr[tid]; if(m&&!m.interim&&(m.yrs??1)>i)v+=m.sal||0; for(const c of Object.values((G.coach&&G.coach[tid])||{}))if(c&&(c.yrs??1)>i)v+=c.sal||0; return Math.round(v); });
+  const coaches=Object.values((G.coach&&G.coach[tid])||{}).concat(axOf(tid));
+  /* A playing-coach allowance is current payroll, not a guaranteed future contract. Read the records without refreshing their positions. */
+  const pcPay=Y[0]===G.year?Object.entries(G.pcoach||{}).reduce((v,[id,r])=>{const p=G.players[id];return v+(r?.tid===tid&&p?.team===tid&&pcWorking(p,r)?r.sal||0:0);},0):0;
+  const staff=Y.map((y,i)=>{ let v=y===G.year?pcPay:0; const m=G.mgr&&G.mgr[tid]; if(m&&!m.interim&&staffCmtOn(m,y0,i))v+=m.sal||0; for(const c of coaches)if(c&&staffCmtOn(c,y0,i))v+=c.sal||0; return Math.round(v); });
   const bonus=Y.map((y,i)=>i===0?Math.round((S.faB||0)+(t.faBDue||0)):0), trade=Y.map((y,i)=>i===0?Math.round(S.trC||0):0);
   const stad=stadDueSched(tid,Y.length), L=loanSched(tid,Y);
   const rows=[['국내 선수 연봉(계약 확정)',pay,'pay'],['외국인 선수 연봉',fsal,'pay'],['감독·코치 연봉(계약 기간)',staff,'staff'],['FA·다년 계약금(결산 때 지급)',bonus,'pay'],['트레이드 약정 현금',trade,'xfer'],['신구장 분담금',stad,'fac'],['대출 원금 상환',L.rep,'loan'],['대출 이자(예상)',L.int,'int']];
