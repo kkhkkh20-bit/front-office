@@ -196,7 +196,7 @@ function rsSeasonApply(set,res){
 /* A zip of pictures only (owner 12-11): names (and club folders) match the world's current players; 로고/구단명.png sets that logo.
    photos: [{path, src}] already resized. Cosmetic only (no edited flag, no RNG). Returns the same report as exlAutoPhotos. */
 function rsPhotosOnly(photos){
-  const rep={linked:0,logos:0,ambiguous:[],unknown:[],dupes:[],kept:[],staff:[],noPhoto:0,rows:0,errors:[]};
+  const rep={linked:0,logos:0,parts:0,ambiguous:[],unknown:[],dupes:[],kept:[],staff:[],noPhoto:0,rows:0,errors:[]};
   const clubs=exlClubKeys(null), src=new Map(photos.map(x=>[x.path,x.src])), logoF=[], playerF=[];
   for(const x of photos){ const {dirs}=exlFileParts(x.path); if(dirs.some(d=>EXL_LOGO_DIR.test(d)))logoF.push(x.path); else if(dirs.some(d=>EXL_STAFF_DIR.test(d)))rep.staff.push(x.path); else playerF.push(x.path); }
   const players=Object.values(G.players).filter(p=>p.team!=null);
@@ -205,7 +205,8 @@ function rsPhotosOnly(photos){
   for(const [r,f] of m.assign){ const e=patchImageSet('p:'+r.p.id,src.get(f)); if(e){ rep.errors.push(f+': '+e); continue; } if(G.cimg)delete G.cimg['p:'+r.p.id]; rep.linked++; }
   Object.assign(rep,{ambiguous:m.ambiguous,unknown:m.unknown,dupes:m.dupes,kept:m.kept});
   const seen=new Set(), small=new Map(photos.map(x=>[x.path,x.small]));
-  for(const f of logoF){ const tid=clubs.get(exlNameKey(exlFileParts(f).base)); if(tid==null||!G.teams[tid]){ rep.unknown.push(f); continue; } if(seen.has(tid)){ rep.dupes.push({f,name:tfull(tid)}); continue; } seen.add(tid);
+  for(const f of logoF){ const lf=exlLogoFile(exlFileParts(f).base), tid=clubs.get(exlNameKey(lf.name)); if(tid==null||!G.teams[tid]){ rep.unknown.push(f); continue; } if(seen.has(tid+lf.part)){ rep.dupes.push({f,name:tfull(tid)}); continue; } seen.add(tid+lf.part);
+    if(lf.part){ const e=patchImageSet(logoPartKey(lf.part,tid),src.get(f)); if(e)rep.errors.push(f+': '+e); else rep.parts=(rep.parts||0)+1; continue; } /* 워드마크·심볼 (cafe 12-18) */
     const e=patchImageSet('club:'+tid,src.get(f),small.get(f)); if(e){ rep.errors.push(f+': '+e); continue; } if(G.teams[tid].logo?.img){delete G.teams[tid].logo.img; delete G.teams[tid].logo.imgSmall;} rep.logos++; }
   rep.rows=rows.length; rep.noPhoto=players.filter(p=>!patchImage('p:'+p.id)).length;
   if(rep.staff.length)rsStaffPhotos(photos.filter(x=>rep.staff.includes(x.path)),rep);
@@ -1146,14 +1147,14 @@ function rosterSetWorkbook(title,author,year,opt){
   if(studio)cols.push(['photoKey',RS_PICTURE_KEY,'사진 한꺼번에에서 파일명으로 연결할 때만 입력합니다.']);
   const players=[...rsListed(),...rsFreeOut()], stats=rsStatRows(players,last,studio?opt.seasonOnly:null), statCols=rsStatCols(); /* cafe 12-17 (김응삼): free agents (구단 '소속 없음') and their records ride along */
   const cb=book['구단'], cid=cb[0].map(exlText).indexOf('id');
-  const clubSheet=cb.map((r,i)=>i?[...r,...rsSeasonCells(+exlText(r[cid]),last),...RS_KIT.map(([k])=>rsKitCell(G.teams[r[cid]],k)),...rsOwnerCells(+r[cid]),exlImageName('park:'+r[cid])]:[...r,...RS_CLUB_HIST.map(x=>x[1]),...RS_CLUB_EXTRAS.map(x=>x[1])]);
+  const clubSheet=cb.map((r,i)=>i?[...r,...rsSeasonCells(+exlText(r[cid]),last),...RS_KIT.map(([k])=>rsKitCell(G.teams[r[cid]],k)),...rsOwnerCells(+r[cid]),exlImageName('park:'+r[cid]),...LOGO_PARTS.map(x=>exlImageName(x[2]+r[cid]))]:[...r,...RS_CLUB_HIST.map(x=>x[1]),...RS_CLUB_EXTRAS.map(x=>x[1])]);
   // cafe 12-16: every roster file carries the job-addressed staff sheet (names, ages, abilities, contracts). Old photo-only sheets still import.
   const staffSheet=rsStaffSheet();
   return {[RS_SHEET]:settings,'구단':clubSheet,'스태프':staffSheet,'선수':[exlHead(cols),...players.map((p,i)=>exlRow(cols,{num:i+1,...rsPlayerCells(p),...rsMindCells(p),...rsTwoCells(p),...rsCareerCells(p),pos:studio?exlRosterPos(p):p.pos,id:ids&&p.id<baseNext?p.id:'',ys:p.ys?'육성':'정식',...(studio?rsMilDraft(p):rsMilCells(p)),fran:rsFranExport(p,y),leg:rsLegExport(p),sty:rsStyCell(p),styleMode:p.rsStyle?'직접':''}))],
     ...rsWorldBook(G,studio),...rsAwardBook(G,studio),...rsHistoryBook(G,studio),
     '기록':[exlHead(statCols),...stats.map(s=>exlRow(statCols,s))],
     '설명':[['시트','열','설명'],
-      ['선수','번호·사진','사진 파일을 엑셀과 함께 zip으로 묶어 올리면 이름이 같은 선수에게 붙습니다. 번호로 지어도 됩니다(예: 12.jpg = 번호 12). 동명이인은 생년월일(예시준_20010406.jpg)이나 구단 폴더(사진/구단명/이름.jpg)로 구분합니다. 구단 로고는 로고/구단명.png.'],
+      ['선수','번호·사진','사진 파일을 엑셀과 함께 zip으로 묶어 올리면 이름이 같은 선수에게 붙습니다. 번호로 지어도 됩니다(예: 12.jpg = 번호 12). 동명이인은 생년월일(예시준_20010406.jpg)이나 구단 폴더(사진/구단명/이름.jpg)로 구분합니다. 구단 로고는 로고/구단명.png. 워드마크(유니폼 가슴)·심볼(모자)은 선택이며 로고/구단명_워드마크.png, 로고/구단명_심볼.png로 넣습니다.'],
       ...(ids?[['선수','id','id는 지우지 마세요. 새 선수는 id를 비워 두세요. 행을 지운 선수는 리그에서 빠집니다. 고친 칸만 바뀝니다.'],
         [RS_SHEET,RS_KEYS.base,'이 목록을 만든 기본 리그 표시입니다. 지우거나 고치지 마세요. 게임 버전이 바뀌면 id 대신 행 내용으로 선수단을 바꿉니다.']]:[]),
       [RS_SHEET,'리그명·리그 로고','리그명은 24자까지입니다. 로고 칸에는 함께 묶을 그림 파일 이름을 적습니다.'],
@@ -1199,7 +1200,7 @@ function rosterSetTemplate(year=RS_Y0){
       exlRow(statCols,{...p,kind:String(year-1),g:27,gs:27,w:10,l:8,outs:'152.1',ph:141,phr:12,bb:48,so:139,pr:65,er:58}),
       exlRow(statCols,{...p,kind:'통산',g:56,gs:53,w:20,l:17,outs:'303.2',ph:287,phr:26,bb:95,so:270,pr:139,er:121})],
     '설명':[['시트','열','설명'],
-      ['선수','번호·사진','사진 파일을 엑셀과 함께 zip으로 묶어 올리면 이름이 같은 선수에게 붙습니다. 번호로 지어도 됩니다(예: 12.jpg = 번호 12). 동명이인은 생년월일(예시준_20010406.jpg)이나 구단 폴더(사진/구단명/이름.jpg)로 구분합니다. 구단 로고는 로고/구단명.png.'],
+      ['선수','번호·사진','사진 파일을 엑셀과 함께 zip으로 묶어 올리면 이름이 같은 선수에게 붙습니다. 번호로 지어도 됩니다(예: 12.jpg = 번호 12). 동명이인은 생년월일(예시준_20010406.jpg)이나 구단 폴더(사진/구단명/이름.jpg)로 구분합니다. 구단 로고는 로고/구단명.png. 워드마크(유니폼 가슴)·심볼(모자)은 선택이며 로고/구단명_워드마크.png, 로고/구단명_심볼.png로 넣습니다.'],
       [RS_SHEET,'이름·제작자','로스터 모드 화면에 보이는 이름입니다.'],
       [RS_SHEET,'시즌',`시작 시즌. ${RS_YMIN}~${RS_YMAX}, 빈칸이면 ${RS_Y0}.`],
       [RS_SHEET,'지난 시즌 우승·준우승','시작 직전 시즌의 우승·준우승 구단명입니다. 정규시즌 순위와 따로 입력하세요.'],

@@ -623,3 +623,7 @@ td.num.warn{color:var(--warn,#d90)} td.num.bad{color:var(--bad,#c33)}
 .rs-guide{max-width:640px;width:100%;max-height:calc(100vh - 24px);overflow:auto;box-sizing:border-box}
 .rs-guide ol{margin:8px 0;padding-left:1.4em}.rs-guide li{margin:6px 0}.rs-guide li p{margin:2px 0 0}
 .rs-photo{margin:8px 0}.rs-photo ul{max-height:160px;overflow:auto;margin:4px 0;padding-left:1.2em;overflow-wrap:anywhere}
+/* cafe 12-18: wordmark / symbol previews in the logo editor */
+.lg-parts .lg-part{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
+.lg-parts .lg-part img{height:32px;width:auto;max-width:96px;object-fit:contain;border-radius:4px;background:var(--line)}
+.lg-parts .lg-part img.lg-part-sym{width:32px}

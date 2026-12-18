@@ -205,7 +205,7 @@ const RS_GUIDE_STEPS=[
   ['리그 꾸미기','정보 탭에서 리그 이름·로고와 지명 순서를 정하세요. 구단 탭에서 구장·유니폼 색·지난 성적, 스태프 탭에서 이름·사진과 보직별 능력치를 바꿀 수 있습니다.'],
   ['홈구장 사진과 구단 역사','구단 탭에서 구장 전경에 가로 사진을 한 장 넣으세요. 엑셀에서는 구단 시트의 구장 전경에 파일명을 적고 photos 폴더와 함께 ZIP으로 묶습니다. 구단명과 이 구단 선택을 차례로 누르면 두 화면에서 사진을 볼 수 있습니다. 구단 연혁에 역대 우승을, 레전드·영구결번에 인물과 번호를 적으세요.'],
   ['구단별로 합치기','같은 시즌의 기본 명단에서 각자 담당 구단을 편집하세요. ‘구단 주고받기 → 담당 구단 파일 받기’로 담당한 구단만 전달할 수 있습니다. 받는 분은 ‘파일에서 열기’에서 여러 파일을 고르고 구단별로 확인하세요. 사진·스태프·구단 정보도 선택할 수 있습니다. 순위와 지명 순서는 작업 중인 로스터에 맞춥니다.'],
-  ['사진 넣기','‘사진 한꺼번에’에서 사진 여러 장이나 폴더, ZIP을 여세요. 이름.jpg 또는 선수 시트 번호(12.jpg)로 연결됩니다. 사진 파일명이 다르면 작업용 엑셀의 사진 연결 시트에 그 파일명을 적고 먼저 반영하세요. 동명이인은 예시준_20010406.jpg처럼 생년월일을 붙이거나 사진/구단명/이름.jpg로 구분하세요. 스태프는 스태프사진/구단명/이름.jpg, 로고는 로고/구단명.png로 구분합니다.'],
+  ['사진 넣기','‘사진 한꺼번에’에서 사진 여러 장이나 폴더, ZIP을 여세요. 이름.jpg 또는 선수 시트 번호(12.jpg)로 연결됩니다. 사진 파일명이 다르면 작업용 엑셀의 사진 연결 시트에 그 파일명을 적고 먼저 반영하세요. 동명이인은 예시준_20010406.jpg처럼 생년월일을 붙이거나 사진/구단명/이름.jpg로 구분하세요. 스태프는 스태프사진/구단명/이름.jpg, 로고는 로고/구단명.png로 구분합니다. 워드마크(유니폼 가슴)와 심볼(모자)은 선택이며 로고/구단명_워드마크.png, 로고/구단명_심볼.png로 넣습니다.'],
   ['검사하고 시작하기','저장 후 미리보기에서 인원과 사진을 확인하고 ‘이 로스터로 구단 고르기’를 누르세요. 받은 로스터는 ‘내 로스터’에서 다음 새 게임에도 쓸 수 있습니다.'],
   ['수정본 올리기','공유소에서 글 제목을 누르면 소개와 댓글을 봅니다. ‘사본 수정’으로 고친 뒤 ‘수정본 올리기’에서 달라진 점을 적으세요. 새 글에 원본이 연결됩니다. 수정과 재배포가 허용된 자료만 사용하세요.'],
   ['공유하기','미리보기에서 ‘공유 파일 받기’로 .fopatch를 만들거나 로스터 공유소에 직접 올리세요. ‘적용 안내 복사’로 파일 사용법을 함께 전하세요. 공유소의 ‘링크 복사’로 전달하면 시작 화면 → 공유 로스터 보기 → 받기로 열립니다. 공유 코드로도 찾을 수 있습니다. 사진과 로고를 뺄 수 있습니다. 직접 만들었거나 공유할 권리가 있는 자료만 사용하세요.']];
@@ -222,9 +222,9 @@ const RS_HOWTO_TXT=()=>['프런트야구 로스터 만드는 법','',...RS_GUIDE
 function rsPhotoView(r){
   if(!r)return '';
   const bad=r.ambiguous.length+r.unknown.length+r.dupes.length+r.kept.length+r.staff.length;
-  if(!r.linked&&!r.logos&&!r.staffLinked&&!bad)return '';
+  if(!r.linked&&!r.logos&&!r.parts&&!r.staffLinked&&!bad)return '';
   const li=items=>`<ul>${items.slice(0,100).map(t=>`<li>${esc(t)}</li>`).join('')}${items.length>100?`<li>… 외 ${items.length-100}개</li>`:''}</ul>`;
-  return `<div class="rs-photo" data-rs-photo><p class="small"><b>사진 ${r.linked}장 연결</b>${r.logos?` · 로고 ${r.logos}개`:''}${r.staffLinked?` · 스태프 사진 ${r.staffLinked}장`:''}${r.rows?` · 사진 없는 선수 ${r.noPhoto}명`:''}</p>
+  return `<div class="rs-photo" data-rs-photo><p class="small"><b>사진 ${r.linked}장 연결</b>${r.logos?` · 로고 ${r.logos}개`:''}${r.parts?` · 워드마크·심볼 ${r.parts}개`:''}${r.staffLinked?` · 스태프 사진 ${r.staffLinked}장`:''}${r.rows?` · 사진 없는 선수 ${r.noPhoto}명`:''}</p>
     ${r.ambiguous.length?`<details class="bad" open><summary>이름이 겹쳐 못 붙인 사진 ${r.ambiguous.length}장</summary><p class="small muted">같은 이름 선수가 여럿입니다. 생년월일(예시준_20010406.jpg), 구단 폴더(사진/구단명/이름.jpg) 또는 선수 시트 번호(12.jpg)로 구분해 주세요.</p>${li(r.ambiguous.map(a=>a.f+' → '+a.names.join(', ')))}</details>`:''}
     ${r.unknown.length?`<details class="bad"><summary>맞는 선수·구단이 없는 사진 ${r.unknown.length}장</summary><p class="small muted">파일 이름이 선수 이름(또는 번호), 로고는 구단명과 같아야 합니다.</p>${li(r.unknown)}</details>`:''}
     ${r.dupes.length?`<details><summary>같은 선수에 사진이 여러 장 ${r.dupes.length}장</summary><p class="small muted">번호 → 구단 폴더 → 이름 순으로 먼저 맞는 사진 하나만 씁니다.</p>${li(r.dupes.map(d=>d.f+' → '+d.name))}</details>`:''}
@@ -232,7 +232,7 @@ function rsPhotoView(r){
     ${r.staff.length?`<details><summary>스태프 사진 ${r.staff.length}장(아직 쓰지 않음)</summary>${li(r.staff)}</details>`:''}</div>`;
 }
 function rsSteps(cur){ return `<ol class="fdsteps">${['로스터 파일','확인','구단 선택'].map((l,i)=>`<li class="${i+1<cur?'done':i+1===cur?'on':''}"><b>${i+1}</b><span>${l}</span></li>`).join('')}</ol>`; }
-function rsCanStart(p){ return !!(p.aliasN||p.ovLogoN||p.abroadN||p.abroadStats||p.twoWay||p.players||p.clubs.length||p.title||p.ids||(p.photo&&(p.photo.linked||p.photo.logos||p.photo.staffLinked))); }
+function rsCanStart(p){ return !!(p.aliasN||p.ovLogoN||p.abroadN||p.abroadStats||p.twoWay||p.players||p.clubs.length||p.title||p.ids||(p.photo&&(p.photo.linked||p.photo.logos||p.photo.parts||p.photo.staffLinked))); }
 function rsLaunch(p){
   if(UI.rs?.localRequest)rsCancelLocal(UI.rs);
   if(!UI.rsStart)UI.rsStart={original:UI.world,originalJ:UI.worldJ};

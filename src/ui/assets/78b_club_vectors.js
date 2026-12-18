@@ -48,7 +48,9 @@ function clubVectorArt(t,id,kind,kit){
         +label(year,50,83,9,year==='★'?10:19,ink(p));
     }
   }else{
-    logo=typeof id==='number'&&typeof clubLogoSrc==='function'?clubLogoSrc(id):'';
+    // cafe 12-18: a wordmark takes the chest band (wide box, contain); otherwise the uploaded logo, otherwise the club name.
+    const word=typeof id==='number'&&typeof clubWordSrc==='function'?clubWordSrc(id):'';
+    logo=word||(typeof id==='number'&&typeof clubLogoSrc==='function'?clubLogoSrc(id):'');
     const away=kind==='away', base=kit?(away?kit.away:kit.home):hex(t.patchIdentity?.[away?'awayColor':'homeColor'],away?p:cLum(p)>.84?dark:'#f7f8fc');
     const trim=Math.abs(cLum(base)-cLum(p))>.26?p:edge, print=ink(base);
     const cut='M39 6Q50 10 61 6L78 12Q82 13 85 18L98 37 82 48 74 38 75 89Q50 97 25 89L26 38 18 48 2 37 15 18Q18 13 22 12Z';
@@ -73,7 +75,8 @@ function clubVectorArt(t,id,kind,kit){
       +path('M38 6Q50 10 62 6Q60 16 50 25Q40 16 38 6',dark,`stroke="${trim}" stroke-width="3"`)
       +path('M39 7Q42 15 50 22Q58 15 61 7','none',`stroke="${ink(trim)}" stroke-width="1.3"`)
       +[31,56,68,80].map(y=>`<circle cx="50.5" cy="${y}" r="1.2" fill="${white}" stroke="#45536a" stroke-width=".5"/>`).join('')
-      +(logo?'<image href="@LOGO@" x="37" y="28" width="26" height="24" preserveAspectRatio="xMidYMid meet"/>' /* uploaded logo in place of the wordmark (cafe 12-13) */
+      +(word?'<image href="@LOGO@" x="28" y="31" width="44" height="22" transform="rotate(-7 50 42)" preserveAspectRatio="xMidYMid meet"/>'
+        :logo?'<image href="@LOGO@" x="37" y="28" width="26" height="24" preserveAspectRatio="xMidYMid meet"/>' /* uploaded logo in place of the wordmark (cafe 12-13) */
         :label(name,50,48,11,Math.min(42,11*name.length),print,`transform="rotate(-7 50 44)" paint-order="stroke" stroke="${base}" stroke-width="2.5"`))
       +label('12',62,66,14,15,print,`paint-order="stroke" stroke="${base}" stroke-width="2"`)
       +path('M32 80h10v5H32Z',white,'stroke="#495369" stroke-width=".5"')+path('M33 81h3v3h-3ZM37 81h4v1h-4Z',p);

@@ -91,10 +91,11 @@ async function patchWriteFile(payload,workbook){
   const paths=new Map(), files=Object.create(null);
   const logoPaths=new Set(), photoPaths=new Map();
   const named=new Set();
-  if(workbook&&(payload.bookFaces?.length||payload.bookParks?.length))rsVisitImages(workbook,(row,c)=>{ if(row[c])named.add(exlImageKey(row[c])); });
+  if(workbook&&(payload.bookFaces?.length||payload.bookParks?.length||payload.bookLogos?.length))rsVisitImages(workbook,(row,c)=>{ if(row[c])named.add(exlImageKey(row[c])); });
   const parks=(payload.bookParks||[]).filter(o=>named.has(exlImageKey(o.image)));
   const faces=(payload.bookFaces||[]).filter(o=>named.has(exlImageKey(o.image)));
-  for(const o of [identity.league,...identity.clubs,...players.map(r=>r.values),...staff.map(r=>r.values),...faces,...parks,...(workbook?.해외선수?payload.abroad||[]:[])]){
+  const marks=(payload.bookLogos||[]).filter(o=>named.has(exlImageKey(o.image)));
+  for(const o of [identity.league,...identity.clubs,...players.map(r=>r.values),...staff.map(r=>r.values),...faces,...parks,...marks,...(workbook?.해외선수?payload.abroad||[]:[])]){
     if(!o.image)continue;
     const path=o.image;
     let src=images[path];
@@ -126,6 +127,7 @@ async function patchWriteFile(payload,workbook){
     for(const a of payload.abroad||[])if(a.image)ren['p'+a.id]=a.image;
     for(const f of faces)ren[exlImageKey('staff-'+f.id)]=f.image;
     for(const park of parks)ren['park-'+park.id]=park.image;
+    for(const m of marks)ren[logoPartOf(m.part)[3]+m.id]=m.image;
     for(const c of identity.clubs)if(c.image)ren['club-'+c.id]=c.image;
     for(const r of staff)if(r.values?.image&&r.key?.id!=null)ren['staff-'+r.key.id]=r.values.image;
     files['data.xlsx']=codec.write(exlImageRename(workbook,ren));

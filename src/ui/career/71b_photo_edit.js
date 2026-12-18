@@ -147,6 +147,20 @@ function logoBox(px,w,h,bg,tol){ let x0=w,y0=h,x1=-1,y1=-1; const op=bg&&bg.a;
 function logoFit(b,V,m){ const s=V*(1-2*m)/Math.max(b.w,b.h); return {s,x:V/2-(b.x+b.w/2)*s,y:V/2-(b.y+b.h/2)*s}; }
 /* 저장 인코딩: WebP(투명 유지) → 못 만들면 PNG. JPEG는 쓰지 않는다. 한도를 넘으면 WebP 품질을 낮춰 한 번 더, 그래도 넘으면 '' */
 function logoEncode(cv,q,max){ for(const k of [q,.68]){ let u=''; try{ u=cv.toDataURL('image/webp',k); }catch(e){} if(!/^data:image\/webp/.test(u))u=cv.toDataURL('image/png'); if(u.length<=max)return u; } return ''; }
+/* Logo parts (cafe 12-18): a wordmark or symbol keeps only its drawn area (transparent or plain corner background around it, 3% margin),
+   so a wide wordmark fills the chest band instead of floating in a square. Long side up to 256, same encoder and 64KB limit as logos.
+   Resolves to the input when there is nothing to cut or the image cannot be read. */
+function logoPartTrim(src){ return new Promise(res=>{ if(typeof document==='undefined'||!/^data:image\//.test(src||''))return res(src);
+  const im=new Image(); im.onerror=()=>res(src);
+  im.onload=()=>{ try{ const w=im.naturalWidth, h=im.naturalHeight; if(!w||!h)return res(src);
+      const c=document.createElement('canvas'); c.width=w; c.height=h; const g=c.getContext('2d',{willReadFrequently:true}); g.drawImage(im,0,0);
+      const px=g.getImageData(0,0,w,h).data, bg=logoBg(px,w,h), b=logoBox(px,w,h,bg&&bg.a?bg:null,LOGO_TOL); if(!b)return res(src);
+      const m=Math.round(Math.max(b.w,b.h)*.03), x0=Math.max(0,b.x-m), y0=Math.max(0,b.y-m), cw=Math.min(w,b.x+b.w+m)-x0, ch=Math.min(h,b.y+b.h+m)-y0;
+      const k=Math.min(1,256/Math.max(cw,ch)), ow=Math.max(1,Math.round(cw*k)), oh=Math.max(1,Math.round(ch*k));
+      if(ow===w&&oh===h)return res(src);
+      const out=document.createElement('canvas'); out.width=ow; out.height=oh; const q=out.getContext('2d'); q.imageSmoothingQuality='high'; q.drawImage(c,x0,y0,cw,ch,0,0,ow,oh);
+      res(logoEncode(out,.88,PATCH_IMAGE_MAX)||src); }catch(e){ res(src); } };
+  im.src=src; }); }
 function lgcSide(o){ const b=logoBgFrom(o), hex=b&&b.a?'#'+[b.r,b.g,b.b].map(v=>v.toString(16).padStart(2,'0')).join(''):'';
   const why=!b?'모서리 색이 서로 달라 지울 배경색을 찾지 못했습니다.':!b.a?'모서리가 이미 투명합니다.':`모서리 색 <i class="lgc-sw" style="background:${hex}"></i> ${hex}와 비슷하고 바깥에서 이어진 부분을 투명하게 합니다.`;
   const pv=(cls,name)=>`<div class="lgc-pv ${cls}" role="group" aria-label="${name} 미리보기"><span><canvas data-lgp="104"></canvas>구단 정보 104</span><div class="lgc-sm"><span><canvas data-lgp="32"></canvas>목록 32</span><span><canvas data-lgp="24"></canvas>24</span><span><i class="lgc-sb"><canvas data-lgp="22"></canvas><b>3</b></i>점수판 22</span></div></div>`;
