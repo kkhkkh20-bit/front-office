@@ -158,19 +158,32 @@ function ovsPlateSide(bats,arms,env,st,attack=null,defense=null){
   const erase=i=>{bases[i]=charge[i]=null;unearned[i]=false;};
   // This state bats with one club and tracks the other club's pitchers.
   // Queue a pinch hitter until the actual plate appearance, and remove the pitcher batting in that slot.
-  let pendingPinch=null,forcedArm=0,armIndex=0; const leftMound=new Set();
+  let pendingPinch=null,forcedArm=0,armIndex=0,pitcherSlot=null; const leftMound=new Set();
+  state.armAt=()=>arms[armIndex];
+  state.linkPitcherSlot=(field,toBat)=>{ pitcherSlot={field,toBat,id:field.armAt().id}; };
   state.pinch=(p,field)=>{ if(p)pendingPinch={p,field}; };
   state.pinchReplace=()=>{
     const out=arms[armIndex], next=arms.findIndex((a,i)=>i>armIndex&&a.id!==out.id&&!leftMound.has(a.id)&&!seen.has(pRows[i]));
     if(next<0)return false; // no available pitcher to take over this no-DH slot
     leftMound.add(out.id);forcedArm=next;return true;
   };
-  const pinchAt=index=>{
-    if(!pendingPinch||index!==bRows.length-1)return;
-    const {p,field}=pendingPinch;pendingPinch=null;
-    if(field&&!field.pinchReplace())return;
-    for(let i=0;i<OVS_PLATE_KEYS.length;i++)prior[i]+=p.row[OVS_PLATE_KEYS[i]]||0;
-    p.row.g++;p.row.sb??=0;p.row.cs??=0;p.row.sh??=0;played.push(p.row);bRows[index]=p.row;
+  const battingSlotAt=index=>{
+    if(index!==bRows.length-1)return;
+    let p=null;
+    if(pendingPinch){
+      const {p:pinch,field}=pendingPinch;pendingPinch=null;
+      if(!field||field.pinchReplace())p=pinch;
+    }
+    if(!p&&pitcherSlot){
+      const arm=pitcherSlot.field.armAt();
+      if(arm.id!==pitcherSlot.id){ pitcherSlot.id=arm.id; p=pitcherSlot.toBat(arm); }
+    }
+    if(!p)return;
+    if(!played.includes(p.row)){
+      for(let i=0;i<OVS_PLATE_KEYS.length;i++)prior[i]+=p.row[OVS_PLATE_KEYS[i]]||0;
+      p.row.g++;p.row.sb??=0;p.row.cs??=0;p.row.sh??=0;played.push(p.row);
+    }
+    bRows[index]=p.row;
     for(let i=0;i<arms.length;i++)odds[i][index]=ovsPlateOdds(p,arms[i],env,st,factors[i]);
   };
   state.inning=(automatic=false,target=Infinity,inning=1)=>{
@@ -192,7 +205,7 @@ function ovsPlateSide(bats,arms,env,st,attack=null,defense=null){
           runner.cs=(runner.cs||0)+1;state.cs++;erase(0);putout(s,p);n++;continue;
         }
       }
-      const i=state.next++%bRows.length; pinchAt(i); const b=bRows[i],o=odds[s][i];
+      const i=state.next++%bRows.length; battingSlotAt(i); const b=bRows[i],o=odds[s][i];
       pa(b,p);
       if(tac?.bunt&&n===0&&(bases[0]||bases[1])&&!bases[2]&&R()<tac.bunt){
         putout(s,p);n++;
@@ -208,8 +221,7 @@ function ovsPlateSide(bats,arms,env,st,attack=null,defense=null){
         if(bases[0]){if(bases[1]){if(bases[2])score(2,b);move(1,2);}move(0,1);} add(b,p);
       }else if(u<o[3]&&u>=o[2]){ b.ab++;homer(b,p); }
       else if(u>=o[3]&&u<o[4]){
-        b.ab++;b.h++;p.h++;const x=R(), extra=x<o[5]?x<o[5]*.095?3:2:1;
-        if(extra===3)b.tr++;else if(extra===2)b.d++;
+        b.ab++;b.h++;p.h++;const x=R(), extra=x<o[5]?x<o[5]*.095?3:2:1; let credit=extra;
         for(let j=2;j>=0;j--)if(bases[j]){
           let to=j+extra;
           if(!tac){
@@ -221,9 +233,10 @@ function ovsPlateSide(bats,arms,env,st,attack=null,defense=null){
             }
             state.advance++;to++;
           }
-          if(to>=3){score(j,b);if(state.runs>=target)break;}else move(j,to);
+          if(to>=3){score(j,b);if(state.runs>=target){credit=Math.min(credit,3-j);break;}}else move(j,to);
         }
-        bases[extra-1]=b;charge[extra-1]=p;
+        if(credit===3)b.tr++;else if(credit===2)b.d++;
+        if(state.runs<target){bases[extra-1]=b;charge[extra-1]=p;}
       }else{
         putout(s,p);n++;
         if(u<o[2]){b.ab++;b.so++;p.so++;}
@@ -352,6 +365,9 @@ function ovgmGame(lg,C,clubs,h,a,post=null){
   }
   const hp=ovgmMatchPlan(lg,h),ap=ovgmMatchPlan(lg,a);
   const home=ovsPlateSide(H.bat,A.arms,env,st,hp,ap),away=ovsPlateSide(A.bat,H.arms,env,st,ap,hp),dk=ovsDecTrack(home,away);
+  // A relief pitcher inherits the pitcher's batting-order spot in a no-DH game.
+  const armBat=(p,c)=>({...ovgmAsBatter(p,lg),row:ovgmPitcherBatLine(p.row,lg,C.y,c)});
+  if(H.pinch)home.linkPitcherSlot(away,p=>armBat(p,h)); if(A.pinch)away.linkPitcherSlot(home,p=>armBat(p,a));
   const auto=!post&&(lg==='MLB'||lg==='AAA'),draw=post?post.draw:!auto,max=draw?12:30;
   let inning=1;
   for(;inning<=max;inning++){

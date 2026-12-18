@@ -30,12 +30,13 @@ function blkRejNote(o){ const R0=G.blkRej=G.blkRej||{}; R0[blkRejKey(o)]={d:G.da
   for(const k of Object.keys(R0))if(G.day-R0[k].d>BLK_REJ.win)delete R0[k]; for(const k of Object.keys(P)){ P[k]=P[k].filter(d=>G.day-d<BLK_REJ.win); if(!P[k].length)delete P[k]; } }
 function blkRejSkip(o){ if(offRejSeen(o))return true; const r=G.blkRej&&G.blkRej[blkRejKey(o)]; if(r&&G.day-r.d<BLK_REJ.club)return true;
   const L=((G.blkRejP||{})[o.get[0]]||[]).filter(d=>G.day-d<BLK_REJ.win); return L.length>=BLK_REJ.n; }
-function offerMore(id){ const o=(G.offers||[]).find(x=>x.id===id); if(!o)return '제안이 없습니다.'; const t=team(o.from); if(o.more)return `${tfull(t)} 단장: 이미 한 번 올렸습니다. 이게 마지막입니다.`;
+function offerChangeWhy(o){ return o.exp<G.day?'기한이 지난 제안입니다.':!tradeOpen()?'트레이드 기간이 아닙니다.':G.unemp?'맡은 구단이 없습니다.':''; }
+function offerMore(id){ const o=(G.offers||[]).find(x=>x.id===id); if(!o)return '제안이 없습니다.'; const why=offerChangeWhy(o); if(why)return why; const t=team(o.from); if(o.more)return `${tfull(t)} 단장: 이미 한 번 올렸습니다. 이게 마지막입니다.`;
   o.more=true; const x=R(); if(x<.33+(t.rel-50)/100){ const p=G.players[o.get[0]]; const add=pickPackage(t.id,Math.max(1.5,tval(t,p,'in')*.35),'any',o.give); const ng=add&&o.give.concat(add.slice(0,1)); if(add&&!offerBlockMsg({...o,give:ng})){ o.prev={give:o.give.slice(),adv:o.adv,pot:o.pot,exp:o.exp}; /* 얹기 전 조건(되돌리기, 카페 11-11 리아네트) */ o.give=ng; delete o.adv; delete o.pot; /* 정원 등으로 막히는 조건이면 얹지 않고 원래 제안을 둔다. 받는 선수가 바뀌었으니 의견·메디컬은 다시 받는다(검수 11-08c) */ o.exp=period()==="season"?Math.min(G.day+3,tradeDL()):G.day+3; /* 거래 마감을 넘기지 않는다(검수 11-05) */ return `${tfull(t)} 단장: 좋습니다. ${G.players[add[0]].name}을(를) 더 얹겠습니다.`; } }
   if(x>.8){ offerMailDone(o.id); G.offers=G.offers.filter(y=>y.id!==id); t.rel=clamp(t.rel-2,0,100); return `${tfull(t)} 단장: 그 조건이면 없던 일로 하겠습니다. (제안 철회)`; }
   return `${tfull(t)} 단장: 이게 저희가 낼 수 있는 최선입니다.`; }
 /* '더 올려 달라'로 얹은 선수가 마음에 들지 않으면 처음 제안으로 되돌린다: 상대가 먼저 낸 조건이라 그대로 유효하다 */
-function offerRevert(id){ const o=(G.offers||[]).find(x=>x.id===id); if(!o||!o.prev)return '되돌릴 이전 조건이 없습니다.'; const t=team(o.from); const exp=o.prev.exp??o.exp; if(exp<G.day)return '이전 제안은 기한이 지났습니다.'; const back={...o,give:o.prev.give,exp};
+function offerRevert(id){ const o=(G.offers||[]).find(x=>x.id===id); if(!o||!o.prev)return '되돌릴 이전 조건이 없습니다.'; const why=offerChangeWhy(o); if(why)return why; const t=team(o.from); const exp=o.prev.exp??o.exp; if(exp<G.day)return '이전 제안은 기한이 지났습니다.'; const back={...o,give:o.prev.give,exp};
   if(offerBlockMsg(back))return `이전 조건은 지금 성립하지 않습니다: ${offerBlockMsg(back)}`;
   o.exp=exp; o.give=o.prev.give; if(o.prev.adv!==undefined)o.adv=o.prev.adv; else delete o.adv; if(o.prev.pot!==undefined)o.pot=o.prev.pot; else delete o.pot; delete o.prev;
   return `${tfull(t)} 단장: 알겠습니다. 처음 제안한 조건대로 하죠.`; }
@@ -126,8 +127,8 @@ function faReopenDay(id){ const F=G.fa, n=F&&F.neg&&F.neg[id]; if(!n)return null
 function faCapCheck(p,o){ if(!p||!o)return null; const T=o.terms; const a=T?T.annual+Math.round((T.bonus||0)/Math.max(1,T.years||o.years||1)):o.annual; const s=sponSeason(), X=postCapOut(G.user,s), sk=X.ids.size?X.ids:null; const cc=capOwnerCheck(faCapPledges(G.user,p.id,a,s,sk).tot,capPayWith(G.user,null,null,s,sk).tot,s,'fa'+p.id); if(cc&&X.amt>0){ cc.postOut=X.amt; cc.postTxt=postCapTxt(X); if(cc.msg)cc.msg+=' '+cc.postTxt; } /* 포스팅 신청 선수는 떠날 선수로 본다(구단주 승인 11-19) */ if(cc&&!cc.ok&&!cc.hard&&faGrantOpen(p.id)>0)return {...cc,ok:true,p:1,grant:true,msg:''}; /* 구단주가 영입 자금까지 낸 선수는 상한 초과 결재도 승인한다(절대 한도는 그대로, 피드백 11-18) */ return cc; }
 /* FA 요구 기준(환산 점수): 구단마다 그 구단과의 에이전트 친분으로 달라진다(사용자·AI 같은 식) */
 function faWantFor(p,tid){ const ag=agNeg(p); const ai=Object.entries((G.fa&&G.fa.ai&&G.fa.ai[p.id])||{}).filter(([k,o])=>o&&faAiOk(+k,p,o)).length; const w=offScore(p.ask)*agWantMul(ag,tid)*(1+.03*ai)*(p.faFrom===tid?.95:1)*legWantK(p,tid)*relWantMul(p,tid)*affWantMul(p,tid,p.ask&&p.ask.annual); /* 12-03: disliked GM pays more (84c) */ return p.foreign?w:Math.min(w,offScore({annual:vetValue(p,p.ask.years),years:p.ask.years}),Math.max(offScore(p.ask),offScore({annual:salCeil(),years:p.ask.years}))); } /* 에이전트 웃돈·경쟁 구단 수(구단당 +3%)를 얹은 요구도 연평균 상한(리그 상한의 25%, salCeil)에서 멈춘다(구단주 검수 11-19). 구단이 스스로 더 얹어 주는 것은 막지 않는다 */
-/* FA 마감일(1월 24일) */
-function faDL(){ return G.day<=KD(1,24)?KD(1,24):dnum(G.year+1,1,24); }
+/* 마지막으로 답할 수 있는 날. faCloseDay is the first closed day. */
+function faDL(){ const F=G.fa,close=F&&!F.closed?faCloseDay(F):null; return Number.isFinite(close)?close-1:G.day<=KD(1,24)?KD(1,24):dnum(G.year+1,1,24); }
 /* 잠금 해제 권유: 모두 잠가 역제안을 낼 수 없을 때 어떤 잠금을 풀면 되는지 */
 function ctUnlockTip(ag,lk){ const pref=agPref(ag); const f=pref==='bonus'?'bonus':'annual'; const L={annual:'연봉',bonus:'계약금',years:'계약 기간',cOpt:'구단 연장 옵션',ntc:'트레이드 거부권',role:'역할 약속'}; return `${L[lk.includes(f)?f:lk.find(k=>k==='annual'||k==='bonus')||f]} 잠금을 풀어 주시면 그 항목으로 맞춰 드리겠습니다.`; }
 /* A broken-off talk keeps our last terms on the side (n.cutO, not a live offer): faRejRevive may take them back late in the market if nothing better is left (cafe 11-22 follow-up). A new offer or a withdrawal clears it */
