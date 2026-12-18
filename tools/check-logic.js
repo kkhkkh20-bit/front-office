@@ -47860,6 +47860,73 @@ T('[12-18 테스트 일정] 같은 날 다른 직원의 개인 테스트는 각�
   G.scouts.push({...s,id:7219,name:'다른 담당'});ok(combineBook(t,q)==='','보조 직원 예약');
   G.day=a.due;combineFinish(G.day);ok(combineReport(p,t)&&combineReport(q,t)&&(G.spend.etc||0)===before+2*COMBINE_COST,'다른 직원 일정 취소');
 }));
+function autoRun1218(B,st,q,from,ms,gap,log){let now=from;while(now<from+ms){now+=gap;const l=B.autoFrame(st,q,now,gap);if(l!=null)log.push([Math.round(now),l]);}return now;}
+T('[12-18 3D 자동 화질] 느린 프레임이 2초 넘게 이어지면 한 단계 내린다',()=>{
+  const B=__m3dBudget1217(),q=B.quality({}),st=B.autoState(0),log=[];
+  let now=autoRun1218(B,st,q,1000,1900,50,log);
+  ok(log.length===0,'2초가 차기 전에는 그대로: '+JSON.stringify(log));
+  now=autoRun1218(B,st,q,now,700,50,log);
+  ok(log.length===1&&log[0][1]===1&&st.level===1,'20fps가 2초 넘게: 한 단계: '+JSON.stringify(log));
+  const p=B.autoProfile(q,1);ok(p.ratio===1.5&&p.shadow===true&&p.crowd===1&&p.scale===1,'첫 단계는 픽셀 비율만(1.8 -> 1.5)');
+  autoRun1218(B,st,q,now,1500,50,log);ok(log.length===1,'바꾼 직후 대기 시간에는 재지 않음');
+  const s2=B.autoState(0);B.autoHold(s2,0,5000);autoRun1218(B,s2,q,0,4900,50,[]);ok(s2.level===0&&s2.gaps.length===0,'로딩·화면 전환 대기 중 프레임은 빼기');
+  const order=[1,2,3,4].map(l=>B.autoProfile(q,l));
+  ok(order[1].shadow===false&&order[1].aa===false&&order[1].crowd===1,'2단계: 그림자·안티에일리어싱');
+  ok(order[2].crowd<1&&order[2].detail<1&&order[2].scale===1,'3단계: 관중·세부');
+  ok(order[3].scale<1&&order[3].ratio===1.5,'4단계: 해상도 배율');
+  ok(B.autoProfile({...q,eff:1.1},1).ratio===1&&B.autoNext({...q,eff:1},0,1)===2,'실제 비율 기준: PC 큰 창(1.1배)은 1배로, 1배 화면은 비율 단계를 건너뜀');
+  const phone=B.quality({coarse:true,screenMin:390,guard:'retry'});
+  ok(phone.name==='min'&&B.autoNext(phone,0,1)===3,'바뀌는 것이 없는 단계는 건너뜀(가벼운 화질 1배·그림자 없음)');
+});
+T('[12-18 3D 자동 화질] 짧은 순간 느린 것과 멈춤은 무시한다',()=>{
+  const B=__m3dBudget1217(),q=B.quality({}),st=B.autoState(0),log=[];
+  let now=autoRun1218(B,st,q,0,4000,16.7,log);
+  ok(B.autoFrame(st,q,now+=900,900)===null,'한 번 걸린 프레임(0.9초)');
+  now=autoRun1218(B,st,q,now,400,100,log);
+  now=autoRun1218(B,st,q,now,3000,16.7,log);
+  ok(B.autoFrame(st,q,now+=1500,1500)===null&&st.gaps.length===0,'1초 넘는 멈춤은 측정을 처음부터');
+  now=autoRun1218(B,st,q,now,1500,40,log);
+  now=autoRun1218(B,st,q,now,3000,16.7,log);
+  ok(log.length===0&&st.level===0,'짧게 느린 구간은 단계 유지: '+JSON.stringify(log));
+  const s30=B.autoState(0),l30=[];autoRun1218(B,s30,q,0,20000,33.6,l30);
+  ok(l30.length===0,'30Hz로 묶인 화면(절전 모드)은 느린 것으로 보지 않음');
+});
+T('[12-18 3D 자동 화질] 충분히 빠르면 대기 뒤 한 단계 올린다',()=>{
+  const B=__m3dBudget1217(),q=B.quality({}),st=B.autoState(2),log=[];
+  let now=autoRun1218(B,st,q,0,15000,16.7,log);
+  ok(log.length===0&&st.level===2,'15초로는 아직 올리지 않음');
+  now=autoRun1218(B,st,q,now,8000,16.7,log);
+  ok(log.length===1&&log[0][1]===1,'약 22초 빠르면 한 단계 올림: '+JSON.stringify(log));
+  autoRun1218(B,st,q,now,30000,16.7,log);ok(log.length===1,'다음 올림은 두 배(40초) 기다림');
+  const s2=B.autoState(1),l2=[];autoRun1218(B,s2,q,0,60000,22,l2);
+  ok(l2.length===0,'45fps(어중간)면 올리지도 내리지도 않음');
+});
+T('[12-18 3D 자동 화질] 위아래로 반복해서 깜빡이지 않는다',()=>{
+  const B=__m3dBudget1217(),q=B.quality({}),st=B.autoState(1),log=[];
+  let now=autoRun1218(B,st,q,0,23000,16.7,log);
+  ok(st.level===0,'빠름: 0단계로 올림');
+  now=autoRun1218(B,st,q,now,3000,50,log);
+  ok(st.level===1&&st.top===1,'올린 직후 다시 느려짐: 내리고 이 단계에 고정');
+  now=autoRun1218(B,st,q,now,120000,16.7,log);
+  ok(st.level===1&&log.length===2,'고정 뒤에는 오래 빨라도 다시 올리지 않음: '+JSON.stringify(log));
+  const s2=B.autoState(0),l2=[];let t=0;
+  for(let i=0;i<20;i++){t=autoRun1218(B,s2,q,t,4000,50,l2);t=autoRun1218(B,s2,q,t,25000,16.7,l2);}
+  ok(l2.length<=6&&s2.ups===1,'느림·빠름이 20번 번갈아도 단계 변경은 몇 번뿐: '+l2.length);
+});
+T('[12-18 3D 자동 화질] 기억한 단계로 시작하고 기기·브라우저가 바뀌면 다시 잰다',()=>{
+  const B=__m3dBudget1217(),ua='Mozilla/5.0 (Linux; Android 14) Chrome/131.0.0.0 Mobile Safari/537.36';
+  const dev=B.autoDevice({ua,screenW:390,screenH:844}),raw=B.autoSave(dev,'Adreno (TM) 740',3);
+  ok(B.autoLoad(raw,dev,'Adreno (TM) 740')===3,'같은 기기: 기억한 단계');
+  ok(B.autoLoad(raw,dev,null)===3,'렌더러를 만들기 전(그래픽 이름 모름): 기기만 비교');
+  ok(B.autoLoad(raw,dev,'Mali-G78')===0,'그래픽이 바뀌면 0단계부터');
+  ok(B.autoLoad(raw,B.autoDevice({ua:ua.replace('Chrome','Firefox'),screenW:390,screenH:844}),'Adreno (TM) 740')===0,'브라우저가 바뀌면 0단계부터');
+  ok(B.autoLoad(raw,B.autoDevice({ua,screenW:1920,screenH:1080}),'Adreno (TM) 740')===0,'화면이 바뀌면 0단계부터');
+  ok(B.autoDevice({ua:ua.replace('131.0.0.0','132.0.1.5'),screenW:844,screenH:390})===dev,'브라우저 업데이트·화면 회전은 같은 기기');
+  ok(B.autoLoad('x{',dev,null)===0&&B.autoLoad(null,dev,null)===0&&B.autoLoad(JSON.stringify({dev,gpu:'',level:9}),dev,null)===4,'깨진 값·범위 밖 값');
+  ok(!/Adreno|Android|Chrome|390/.test(raw)&&Object.keys(JSON.parse(raw)).join()==='dev,gpu,level','저장값은 해시와 단계뿐');
+  const st=B.autoState(B.autoLoad(raw,dev,'Adreno (TM) 740')),p=B.autoProfile(B.quality({}),st.level);
+  ok(st.level===3&&p.shadow===false&&p.crowd<1,'시작 단계가 화질에 반영');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;

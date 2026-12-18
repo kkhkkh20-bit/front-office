@@ -64,7 +64,7 @@ export function playerDetail(s){
  }
  return {
   update(){
-   const scale=s.height*.5*s.camera.projectionMatrix.elements[5]*s.renderer.getPixelRatio();
+   const scale=s.height*.5*s.camera.projectionMatrix.elements[5]*s.renderer.getPixelRatio()*(s.detailScale||1);
    for(const a of s.actors.values())adjust(a,scale);
    for(const a of s.umps||[])adjust(a,scale);
    for(const a of s.coaches||[])adjust(a,scale);
