@@ -46401,6 +46401,37 @@ function waiverFunds1218(mode){
 T('[12-18 웨이버 잔액] 잔여 연봉이 100만원 부족하면 신청 거절',()=>waiverFunds1218('file'));
 T('[12-18 웨이버 잔액] 우선권 결정 전 자금을 지출하면 양수 차단',()=>waiverFunds1218('spent'));
 T('[12-18 웨이버 잔액] 결정일 기준 잔여 연봉과 잔액이 같으면 양수',()=>waiverFunds1218('exact'));
+T('[12-18 3군 QC] 이적 첫날 선수는 합류 전 새 구단 2군 경기로 3군 분류하지 않는다. 합류일(mvD, 없으면 이적 기록)과 최근 말소일 중 늦은 날부터 센다(우리·AI 같음)',()=>{ const S=SQ3S(); const open=G.cal.open;
+  for(const [from,to] of [[S.ai,G.user],[G.user,S.ai]]){ const h=S.farm(from,false,1)[0]; ok(h,'준비 실패: 2군 선수 '+from); S.fut(h,0); ok(sq3Tag(h)&&sq3Tag(h).k==='dev','준비 실패: 옛 구단 3군');
+    h.team=to; delete h.downDay; h.mvD=G.day; _sq3G=null; const s0=sq3FutShare(h); ok(!s0&&!sq3Tag(h),'오늘 합류한 선수가 합류 전 경기로 3군: '+JSON.stringify(s0)+' '+JSON.stringify(sq3Tag(h)));
+    h.mvD=open+5; const s1=sq3FutShare(h); ok(s1&&s1.n===15&&s1.since===open+5,'합류일부터 세지 않음: '+JSON.stringify(s1));
+    h.downDay=open+10; const s2=sq3FutShare(h); ok(s2&&s2.n===10&&s2.since===open+10,'합류 뒤 말소일이 더 늦은데 그날부터 세지 않음: '+JSON.stringify(s2)); delete h.downDay;
+    delete h.mvD; const mv=G.moves||(G.moves=[]); mv.push({pid:h.id,from,to,d:G.day,y:G.year,t:'트레이드'}); _sq3G=null; ok(!sq3FutShare(h)&&!sq3Tag(h),'합류일 필드가 없을 때 이적 기록에서 찾지 않음');
+    mv.pop(); h.acq=null; h.tLog=[]; h.story=[]; _sq3G=null; const s3=sq3FutShare(h); ok(s3&&s3.n===20&&s3.since===open,'합류 기록이 없으면 예전처럼 시즌 전체: '+JSON.stringify(s3)); } });
+T('[12-18 3군 QC] 상무 보충은 출전 가능 인원 기준: 명부는 타자 13·투수 10명이어도 부상으로 5·1명뿐이면 보충한다',()=>{ fresh(); G.day=G.cal.open+40; const L=fs900Candidates(otherT());
+  const all=Object.values(G.players).filter(p=>p.team!=null&&!p.foreign&&!L.includes(p)&&!(p.joinY>G.year)&&!(p.ntAway>G.day)), B=all.filter(p=>!p.isP).slice(0,13), P=all.filter(p=>p.isP).slice(0,10);
+  for(const p of B.concat(P)){ p.mil={unit:'상무',from:G.day-10,until:G.day+500}; p.injOut=0; p.susp=0; delete p.frehab; } B.slice(5).concat(P.slice(1)).forEach(p=>{ p.injOut=30; });
+  const P0=flPool(FL_SM,G.day); ok(P0.B.length===5&&P0.P.length===1,'준비 실패: 출전 가능 '+P0.B.length+'/'+P0.P.length);
+  const rng=__rngState(), n=flEnsureSM(G.day), P1=flPool(FL_SM,G.day); ok(n===3&&L.every(milServing),'출전 가능 인원이 최소 인원에 못 미치는데 보충 '+n+'명');
+  ok(P1.B.length===7&&P1.P.length===2,'보충 뒤 출전 가능 '+P1.B.length+'/'+P1.P.length); ok(__rngState()===rng,'보충이 본게임 난수를 씀'); });
+T('[12-18 3군 QC] 2군 경기 수 캐시는 다른 저장·바뀐 데이터·불러오기에서 이전 값을 돌려주지 않는다',()=>{ const S=SQ3S(); const U=G.user, open=G.cal.open; ok(sq3ClubG(U,open)===20,'준비 실패: '+sq3ClubG(U,open));
+  const mk=tid=>Array.from({length:G.fl.games.length},(_,i)=>({d:open+(i%20),h:tid,a:-99,r:i}));
+  G.fl=Object.assign({},G.fl,{games:mk(-98)}); ok(sq3ClubG(U,open)===0,'다른 데이터(같은 연도·날짜·경기 수)인데 이전 값: '+sq3ClubG(U,open));
+  const G0=G; try{ G=JSON.parse(JSON.stringify(G0)); G.fl.games=mk(U).slice(0,G.fl.games.length); for(const g of G.fl.games)g.d=open+30; ok(sq3ClubG(U,open)===G.fl.games.length,'다른 저장인데 이전 값: '+sq3ClubG(U,open)); } finally{ G=G0; }
+  ok(sq3ClubG(U,open)===0,'원래 저장으로 돌아왔는데 다른 저장 값'); for(const g of G.fl.games)g.h=U; worldReset(); ok(sq3ClubG(U,open)===G.fl.games.length,'불러오기(worldReset) 뒤에도 이전 캐시: '+sq3ClubG(U,open)); });
+T('[12-18 3군 QC] 3군·재활 선수는 잔류군 코치 담당 인원과 같이 잔류군 육성 성장 보정에서도 빠진다(우리·AI 같음)',()=>{ const S=SQ3S();
+  for(const tid of [G.user,S.ai]){ const C=G.coach[tid]; ok(C.rs&&C.rb,'준비 실패: 잔류군 코치 '+tid); const [tp]=S.farm(tid,true,1), [tb]=S.farm(tid,false,1); S.fut(tp,0); S.fut(tb,0); ok(sq3DevShare(tp)===1&&sq3DevShare(tb)===1,'준비 실패: 육성 비중');
+    const sw=(c,v,f)=>{ const d0=c.dv; c.dv=v; try{ return f(); } finally{ c.dv=d0; } };
+    for(const [p,c,k] of [[tp,C.rs,'rs'],[tb,C.rb,'rb']])for(const set of [q=>{ q.injOut=28; },q=>{ q.injOut=0; q.frehab=1; }]){ const keep={injOut:p.injOut,frehab:p.frehab}; set(p);
+      try{ ok(sq3Tag(p)&&sq3Tag(p).k==='rehab','준비 실패: 재활 태그'); const dd=()=>sw(c,80,()=>coachDevMult(p))-sw(c,55,()=>coachDevMult(p)), d=dd(), sh0=sq3DevShare; let d0; sq3DevShare=()=>0; try{ d0=dd(); } finally{ sq3DevShare=sh0; }
+        ok(sq3DevShare(p)===0&&Math.abs(d-d0)<1e-12,'재활 선수에게 잔류군 코치('+k+') 육성 성장 보정: 비중 '+sq3DevShare(p)+' 55→80 배율 차이 '+d.toFixed(4)+' (2군 정규 '+d0.toFixed(4)+')'); } finally{ p.injOut=keep.injOut; if(keep.frehab==null)delete p.frehab; else p.frehab=keep.frehab; } }
+    ok(sq3DevShare(tp)===1,'재활이 끝난 육성 선수 비중이 돌아오지 않음'); } });
+T('[12-18 3군 QC] 퓨처스 경기에서 양 팀 모두 최소 인원 부족이면 두 팀 각각 취소 1건, 한 팀만 부족하면 그 팀만',()=>{ fresh(); let d=G.cal.open+40; while(!flOpenOn(d))d++; G.day=d; const F=flInit();
+  const ids=G.teams.map(t=>t.id).slice(0,4), [h1,a1,h2,a2]=ids; F.byDay[d]={r:F.round,P:[[h1,a1],[h2,a2]],done:{}}; delete F.playedDays[d]; G.flSkip={};
+  const short=new Set([h1,a1,a2]), pool0=flPool; flPool=(t,dd)=>short.has(t)?{B:[],P:[]}:pool0(t,dd);
+  try{ withRng(121801,()=>flPlayDay(d)); } finally{ flPool=pool0; }
+  ok(G.flSkip[h1]===1&&G.flSkip[a1]===1,'양 팀 부족인데 각각 기록되지 않음: '+JSON.stringify(G.flSkip)); ok(G.flSkip[a2]===1&&!G.flSkip[h2],'한 팀만 부족한 경기 기록: '+JSON.stringify(G.flSkip));
+  ok(F.byDay[d].done[h1+':'+a1]==='skip'&&F.byDay[d].done[h2+':'+a2]==='skip','취소 처리'); });
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
