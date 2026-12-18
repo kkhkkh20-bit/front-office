@@ -70,4 +70,5 @@ function mvRecent(p,days){ return !!(p&&p.mvD!=null&&G.day-p.mvD<(days||120)); }
 function migrateMoveContracts(){ for(const p of Object.values(G.players)){
   const a=p.arbP; if(a){ if(a.tid==null)a.tid=p.team; if(p.team==null||a.tid!==p.team)delete p.arbP; }
   if(p.extNg?.tid!=null&&p.extNg.tid!==p.team){ delete p.extNg; delete p.extCounter; }
+  if(p.extNg)ctExpire(p.extNg); /* 12-18 cafe: a window that expired before the fix never folded (locked for good). Fold it from its own dates; already past the wait = new talk. Idempotent, RNG-free */
 } }
