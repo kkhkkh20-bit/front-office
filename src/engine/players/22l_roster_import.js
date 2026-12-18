@@ -6,6 +6,7 @@ const RS_IN_ALIAS={
   '현 구단 1군 시즌':'현구단등록시즌|현구단1군등록시즌|프랜차이즈시즌|래리버드시즌|franchiseseasons|clubseasons',
   '상대 타자 수':'타자수|상대타자|타자상대수|tbf|bf|battersfaced', '투수 사구':'피사구|pitcherhbp', '시즌 구종':'구종별 구사율|구종표|pitchmix|arsenal',
   '전역 월':'전역예정월|소집해제월|dischargemonth',
+  '현 구단 입단 연도':'입단연도|현구단입단연도|현구단입단년도|입단년도|joinyear|clubjoinyear', '구단 상징':'상징|상징선수|구단상징선수|간판|간판선수|clubicon|faceoffranchise',
   '사진 파일명':'사진이름|사진번호|얼굴파일명|사진코드|선수사진코드|파일명|photoid|portraitfile|photofile|imagefile|filename|faceid',
   이름:'성명|선수|선수명|선수이름|name|player|playername|fullname',구단:'팀|구단명|팀명|소속|소속구단|소속팀|team|club|teamname|franchise',
   생년월일:'생일|생년일|출생일|birth|dob|birthdate|dateofbirth|birthday',포지션:'위치|주포지션|pos|position|primaryposition',
@@ -28,7 +29,7 @@ const RS_IN_NATIONS={
 };
 const rsInNorm=v=>exlText(v).normalize('NFKC').replace(/[\s._()/\-]/g,'').toLowerCase();
 const rsInColumns=()=>[...exlPlayerCols().filter(([k])=>!['id','del','photo','twpot'].includes(k)&&!k.startsWith('twr.')).map(c=>c[1]),
-  '투구손','타격손',RS_PICTURE_KEY,'등록',...RS_MIL_COLS.map(c=>c[1]),RS_MONTH_COL[1],RS_FRAN_COL[1],RS_LEG_COL[1],'특성',RS_STYLE_MODE[1],...rsStatCols().slice(3).map(c=>c[1]).filter(l=>l!=='역할')];
+  '투구손','타격손',RS_PICTURE_KEY,'등록',...RS_MIL_COLS.map(c=>c[1]),RS_MONTH_COL[1],RS_FRAN_COL[1],RS_LEG_COL[1],RS_JOIN_COL[1],RS_ICON_COL[1],'특성',RS_STYLE_MODE[1],...rsStatCols().slice(3).map(c=>c[1]).filter(l=>l!=='역할')];
 function rsInMap(header){
   const dict=new Map();
   for(const k of rsInColumns())for(const v of [k,...(RS_IN_ALIAS[k]||'').split('|')])if(v)dict.set(rsInNorm(v),k);
@@ -127,6 +128,7 @@ function rsInStatus(o){
   if(o['전역 월'])o['전역 월']=o['전역 월'].replace(/월$/,'');
   if(o['현 구단 1군 시즌'])o['현 구단 1군 시즌']=o['현 구단 1군 시즌'].replace(/(?:시즌|년)$/,'').trim();
   if(o['전역 연도'])o['전역 연도']=o['전역 연도'].replace(/년$/,'');
+  if(o['현 구단 입단 연도'])o['현 구단 입단 연도']=o['현 구단 입단 연도'].replace(/년$/,'').trim();
   return '';
 }
 /* Merge by club, name and full birthday, or replace exactly the listed clubs. Multiple
@@ -137,7 +139,7 @@ function rsInPlan(book,rows,opt={}){
   const P=book['선수'], H=P[0].map(exlText), S=book['기록'], SH=S[0].map(exlText), replace=!partial&&!!opt.replace;
   // Older drafts may lack optional roster columns. Extend the copy only
   // when the incoming table actually provides a value.
-  for(const k of [RS_MONTH_COL[1],RS_FRAN_COL[1],RS_LEG_COL[1]]){
+  for(const k of [RS_MONTH_COL[1],RS_FRAN_COL[1],RS_LEG_COL[1],RS_JOIN_COL[1],RS_ICON_COL[1]]){
     const at=map.indexOf(k);
     if(at>=0&&!H.includes(k)&&rows.some((r,i)=>i&&exlText(r[at])))H.push(k);
   }
