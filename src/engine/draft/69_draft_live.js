@@ -65,7 +65,10 @@ function scwMeas(p){ const k='scw'+G.year, r=p.r||{}, n=t=>hn(k+t,p.id);
    (another amateur scout if he has left, none -> absent, no fee); an AI club sends any amateur scout it has. S.A[tid]=1/0 keeps the
    club's record, so a later GM move does not swap effects. No invited player left to measure -> the event is cancelled (no fee, no record). */
 function scwSub(){ return clubAmScouts(G.user).slice().sort((a,b)=>effSkill(b)-effSkill(a)||String(a.id).localeCompare(String(b.id)))[0]||null; }
-function scwRun(){ const S=scwOf(); if(!dmOn()||!S||S.m)return; S.m={}; for(const id of S.ids){ const p=G.players[id]; if(p&&p.prospect)S.m[id]=scwMeas(p); }
+function scwRun(){ const S=scwOf(); if(!dmOn()||!S||S.m)return; S.m={};
+  // An invitation does not keep a signed or withdrawn player eligible.
+  const eligible=new Set(dmPool().map(p=>p.id));
+  for(const id of S.ids)if(eligible.has(id))S.m[id]=scwMeas(G.players[id]);
   const P=S.ids.map(id=>G.players[id]).filter(p=>p&&S.m[p.id]);
   if(!P.length){ S.cx=1; S.A={}; news('드래프트',`${G.year} 드래프트 쇼케이스 취소`,`초청 선수가 모두 빠져 ${dmd(S.d)} 쇼케이스가 열리지 않았습니다. 참가비는 없습니다.`,0);
     if(!G.unemp)mail('스카우트팀','쇼케이스 취소',`측정할 초청 선수가 남지 않아 ${dmd(S.d)} 쇼케이스가 취소됐습니다. 참가비는 나가지 않았고 평가 보정도 없습니다.`,{kind:'업무'}); return; }
@@ -127,6 +130,9 @@ function ddtMaybe(){ const d=G.draft; if(!dmOn()||!d||d.done||d.offer||G.unemp||
 function ddtSwap(j,to){ const d=G.draft, k=d.picks[j]; const orig=k.from??k.tid; try{ pkSet(pkKey(k.rd,orig,G.year),to); }catch(e){} k.tid=to; if(orig===to)delete k.from; else k.from=orig; }
 function ddtAnswer(yes){ const d=G.draft, of=d&&d.offer; if(!of)return ''; delete d.offer; if(!yes){ addLog(`${tshort(of.tid)}의 지명권 맞교환 제안을 거절했습니다.`); return ''; }
   if([...of.get,...of.give].some(j=>j<d.cur||!ddtOk(d.picks[j])))return '이미 지난 순번이라 거래할 수 없습니다.';
+  // Check both sides before changing the first pick or the ownership ledger.
+  if(d.done||G.unemp||of.tid===G.user||of.get.some(j=>d.picks[j].tid!==of.tid)||of.give.some(j=>d.picks[j].tid!==G.user))
+    return '구단 또는 지명권 소유자가 바뀌어 거래할 수 없습니다.';
   const tx=L=>L.map(j=>dpkTxt(d.picks[j])).join('+'); const a=tx(of.give), b=tx(of.get);
   of.give.forEach(j=>ddtSwap(j,of.tid)); of.get.forEach(j=>ddtSwap(j,G.user));
   news('드래프트',`드래프트 당일 거래: ${tshort(G.user)}·${tshort(of.tid)} 지명권 맞교환`,`${tname(G.user)}이(가) ${a}을(를) ${tname(of.tid)}에 주고 ${b}을(를) 받았습니다.`,0,{tid:of.tid});
