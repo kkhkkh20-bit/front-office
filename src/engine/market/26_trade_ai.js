@@ -112,7 +112,7 @@ function findPackages(pid){ if(_rosM)return findPackages0(pid); rosterMemoOn(); 
 function findPackages0(pid){ const p=G.players[pid]; if(!p||p.team==null||p.team===G.user)return []; const t=team(p.team); const out=[]; const used=new Set(); let core=myCoreIds();
   for(let i=0;i<4&&out.length<3;i++){ const ex=new Set([...core,...used]); const pk=buildPackage(t,p,ex); if(!pk){ if(core.size){ core=new Set(); continue; } break; } out.push(pk); pk.forEach(id=>used.add(id)); }
   return out; }
-function marketFor(pid){ const p=G.players[pid]; if(!p||hasNtc(p))return []; /* 거부권 선수는 보낼 수 없다(검수 11-09w) */ const out=[]; const U=team(G.user);
+function marketFor(pid){ const p=G.players[pid]; if(!p||hasNtc(p)||marketWhy(pid))return []; /* QC 12-18: same eligibility as a submitted proposal */ /* 거부권 선수는 보낼 수 없다(검수 11-09w) */ const out=[]; const U=team(G.user);
   for(const T of G.teams){ if(T.id===G.user)continue; const v=tval(T,p,'in'); const budget=v-tradeNeed(T,v*.6); if(budget<1)continue; const give=pickPackage(T.id,budget,'any'); if(!give||tradeCool(T.id,give))continue; if(!evalTrade(T.id,[pid],give).ok)continue;
     out.push({tid:T.id,give,u:stackIn(give.map(id=>tval(U,G.players[id],'in')))}); }
   return out.sort((a,b)=>b.u-a.u).slice(0,4); }

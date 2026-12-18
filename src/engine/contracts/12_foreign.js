@@ -47,7 +47,7 @@ function fPosBat(p){ if(!p||p.isP||p.foreign!=='용병'||!fImportFutureOn())retu
    so every D/E-grade candidate asked 1억 while domestic players of that grade earn 3,000~4,000만. The same slope (16 per overall point) now runs
    on down to the league minimum salary; 44 and up is unchanged (still capped at asiaCap). A steeper slope was tried and dropped: the ±3.5 ask
    noise then let C-grade players ask the minimum. Same for every club; off while the world is built and through the first preseason (aqCapOn). */
-function aqAsk(o,k){ const b=round5((100+(o-44)*16)*k); return aqCapOn()?clamp(b,MIN_SAL,asiaCap()):clamp(b,round5(100*k),asiaCap()); }
+function aqAsk(o,k){ const b=round5((100+(o-44)*16)*k); return aqCapOn()?clamp(b,(WORLD_BUILD?MIN_SAL:Math.max(MIN_SAL,minSalOf(ctSeason()))),asiaCap()):clamp(b,round5(100*k),asiaCap()); }
 function fAsk(p,o){ o=o??ovr(p); const k=fEcoK(); if(p.foreign==='아시아')return aqAsk(o,k);
   if(!WORLD_BUILD)return Math.round(fMarketAsk(p,o));
   return clamp(round5((980+(o-46)*55)*k),round5(700*k),fNewCap()); }
@@ -171,7 +171,7 @@ function newForeign(kind,opts){
     p.mlbG=g; }
   if(aqRaw){ const capR=p.r,capPot=p.pot; p.r=aqRaw.r; p.pot=aqRaw.pot; if(aqShape(p,reg,lvl[0],opts.age!=null)){ fRecResim(p,'aq-new-record'); if(p.isP&&p.prev2)p.prev2.g=Math.max(1,Math.round((p.prev2.outs||0)/(isSPr(p)?17:3.5))); } else { p.r=capR; p.pot=capPot; } }
   /* 몸값은 시장이 보는 가치(기록·경력·소문)라 실제 능력과 어긋난다. 몸값만 보고 실력을 알 수는 없다 */
-  p.ask=fAsk(p,ovr(p)+N(0,3.5)+(p.mlbG>=30?1.5:p.mlbG>0?.7:0)); if(WORLD_BUILD||asia){ if(reg==='la')p.ask=round5(p.ask*.8); if(lvl[0]==='MLB')p.ask=round5(Math.min(fNewCap(),p.ask*1.2)); if(flaw)p.ask=round5(p.ask*.88); if(asia&&aqCapOn())p.ask=Math.max(MIN_SAL,p.ask); } else if(!asia)p.fprice=1; p.sal=p.ask;
+  p.ask=fAsk(p,ovr(p)+N(0,3.5)+(p.mlbG>=30?1.5:p.mlbG>0?.7:0)); if(WORLD_BUILD||asia){ if(reg==='la')p.ask=round5(p.ask*.8); if(lvl[0]==='MLB')p.ask=round5(Math.min(fNewCap(),p.ask*1.2)); if(flaw)p.ask=round5(p.ask*.88); if(asia&&aqCapOn())p.ask=Math.max((WORLD_BUILD?MIN_SAL:Math.max(MIN_SAL,minSalOf(ctSeason()))),p.ask); } else if(!asia)p.fprice=1; p.sal=p.ask;
   if(src){ p.fsrc=src; p.fday=G.day; if(src==='scout'){ p.fknow=[opts.finder]; p.fpub=G.day+ri(14,45)-(base>=60?10:0); } else p.fpub=G.day; }
   fPosBat(p);fAgencyBalance(p,src);fEliteCap(p,src,flv);if(fImportFutureOn())p.fpkg=1;return p;
 }
@@ -738,7 +738,7 @@ function fBidWeek(){ try{ scoutFindWeek(); }catch(err){} if(!foreignOpen())retur
    (no rival interest, no watchers) who has waited AQ_WAIT days drops AQ_DROP a week, down to AQ_FLOOR of his first weekly ask (never below the
    league minimum). Interest still raises it (+4% a week, above). Active talks (q.fneg) are never repriced. Same for every club, no RNG, off with aqCapOn. */
 const AQ_WAIT=21, AQ_DROP=.95, AQ_FLOOR=.75;
-function aqAskDrop(q){ if(!q||q.team!=null||q.foreign!=='아시아'||q.fneg||!aqCapOn()||G.day-(q.fday??G.day)<AQ_WAIT)return 0; const fl=Math.max(MIN_SAL,round5((q.ask0??q.ask)*AQ_FLOOR));
+function aqAskDrop(q){ if(!q||q.team!=null||q.foreign!=='아시아'||q.fneg||!aqCapOn()||G.day-(q.fday??G.day)<AQ_WAIT)return 0; const fl=Math.max((WORLD_BUILD?MIN_SAL:Math.max(MIN_SAL,minSalOf(ctSeason()))),round5((q.ask0??q.ask)*AQ_FLOOR));
   if(!(q.ask>fl))return 0; const a0=q.ask; q.ask=Math.max(fl,round5(q.ask*AQ_DROP)); return a0-q.ask; }
 function aiForeignFillAll(tid){ for(let i=0;i<4;i++)aiForeignFill(tid); }
 function aiForeignFill(tid){

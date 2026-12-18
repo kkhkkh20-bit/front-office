@@ -15,7 +15,7 @@ function perfOvr(p,n){
    비FA 다년계약은 따로 extFloor(지금 연봉 × 보장 기간 할인, 카페 11-21)이고, 하락세 베테랑만 이 한도를 쓴다. FA·다년계약이 끝나는 선수(salReset·FA 계약 중)와 외국인은 시장가로 다시 매기므로 한도가 없다.
    연봉 협상(newSalary 산정안 하한·salAccepts·마감 확정), 비FA 다년계약(요구·판정·역제안), AI 구단 다년계약이 모두 이 함수를 쓴다 */
 function salCutRate(sal){ return sal>=200?.4:sal>=100?.3:.25; }
-function salCutFloor(p,multi){ if(!p||p.foreign||p.faC||salReset(p))return 0; return Math.max(MIN_SAL,round5(p.sal*(1-salCutRate(p.sal)))); } /* multi(다년계약): 하락세 베테랑의 다년 하한(extFloor) */
+function salCutFloor(p,multi){ if(!p||p.foreign||p.faC||salReset(p))return 0; return Math.max((WORLD_BUILD?MIN_SAL:Math.max(MIN_SAL,minSalOf(ctSeason()))),round5(p.sal*(1-salCutRate(p.sal)))); } /* multi(다년계약): 하락세 베테랑의 다년 하한(extFloor) */
 function newSalary(p){ return vetRenewLimit(p,newSalaryBase(p)); }
 function newSalaryBase(p){
   const pf=perfOvr(p,2); const base=(pf==null?ovr(p):pf)+(p.foreign?0:pvShift(p)); /* 국내 선수 연봉은 포지션 가치까지 */
@@ -31,13 +31,13 @@ function newSalaryBase(p){
   const skip=p.svc>=faSvc(p)&&!p.faC&&!p.ext;
   const f=nonFaF(p,skip);
   /* FA·다년계약이 끝난 뒤 첫 연봉은 계약 연봉이 아니라 지금 시장가(성적·나이, faAsk)로 다시 매긴다. 올리지는 않는다(실제 FA 종료 뒤 84% 삭감 사례가 있다) */
-  if(salReset(p))return round5(Math.max(MIN_SAL,Math.min(p.sal,faAsk(p).annual)));
+  if(salReset(p))return Math.max((WORLD_BUILD?MIN_SAL:Math.max(MIN_SAL,minSalOf(ctSeason()))),round5(Math.max((WORLD_BUILD?MIN_SAL:Math.max(MIN_SAL,minSalOf(ctSeason()))),Math.min(p.sal,faAsk(p).annual))));
   /* 삭감 폭: 감액 한도(salCutFloor, 연봉 협상·비FA 다년계약·AI 같은 함수) */
   const lo=salCutFloor(p);
   /* 올해 1군 표본이 적으면(120타석·25이닝 미만) 시장가가 아니라 올해 기여로 소폭만 움직인다 */
   const h=seasonTotal(p,G.year,'1군'); const enough=h&&(p.isP?h.outs>=75:h.pa>=120); const war=h?warOf(h,p):0;
-  if(!enough){ const fu=seasonTotal(p,G.year,'퓨처스'); const fw=fu?warOf(fu,p):0; const s1=round5(Math.max(MIN_SAL,clamp(p.sal*(1+clamp(war*.15+fw*.05,-.1,.15)),lo,p.sal*1.15)));
-    /* cafe 12-06 (인스타그램): an aging bench veteran on an old big salary is offered his current value, not 90% of the old deal (cut limit still holds) */ if(p.age>=32&&war<=0&&fw<1){ const mv=round5(marketSal(ovr(p)+pvShift(p))*f); if(mv<s1)return round5(Math.max(MIN_SAL,lo,mv)); } return s1; }
+  if(!enough){ const fu=seasonTotal(p,G.year,'퓨처스'); const fw=fu?warOf(fu,p):0; const s1=Math.max((WORLD_BUILD?MIN_SAL:Math.max(MIN_SAL,minSalOf(ctSeason()))),round5(Math.max((WORLD_BUILD?MIN_SAL:Math.max(MIN_SAL,minSalOf(ctSeason()))),clamp(p.sal*(1+clamp(war*.15+fw*.05,-.1,.15)),lo,p.sal*1.15))));
+    /* cafe 12-06 (인스타그램): an aging bench veteran on an old big salary is offered his current value, not 90% of the old deal (cut limit still holds) */ if(p.age>=32&&war<=0&&fw<1){ const mv=round5(marketSal(ovr(p)+pvShift(p))*f); if(mv<s1)return Math.max((WORLD_BUILD?MIN_SAL:Math.max(MIN_SAL,minSalOf(ctSeason()))),round5(Math.max((WORLD_BUILD?MIN_SAL:Math.max(MIN_SAL,minSalOf(ctSeason()))),lo,mv))); } return s1; }
   /* 인상 폭 상한은 올해 WAR로 정한다: WAR 0 이하 동결, 0.5면 +20%, 1이면 +40%, 3이면 +120%, 5 이상이면 +190% */
   const up=war<=0?1.0:1+clamp(war*.4,.03,1.9);
   /* 잘한 선수는 깎지 않고 올려 준다: WAR 3 이상 +15% 이상, 2 이상 +8% 이상, 1 이상 동결 이상, 0 이상 최대 -15% */
@@ -77,7 +77,7 @@ function vetValue(p,years){
   const y=p.team==null&&G.fa?.pool?.includes(p.id)?G.fa.y0:(G.contract&&!G.contract.done?G.contract.y:G.year);
   const previous=p.sal??p.faPrevSal??0;
   const ceiling=previous>MIN_SAL&&seasonWar(p,y)<3?previous:Infinity;
-  return round5(Math.max(MIN_SAL,Math.min(total/n,ceiling)));
+  return Math.max((WORLD_BUILD?MIN_SAL:Math.max(MIN_SAL,minSalOf(ctSeason()))),round5(Math.max((WORLD_BUILD?MIN_SAL:Math.max(MIN_SAL,minSalOf(ctSeason()))),Math.min(total/n,ceiling))));
 }
 function vetRenewLimit(p,annual){
   if(WORLD_BUILD||p.foreign||p.age<34)return annual;
@@ -89,7 +89,7 @@ function vetExtLimit(p,years){ const value=vetValue(p,years); return value===Inf
 /* FA 자존심 하한(카페 11-23 클리파스: 화면 58 베테랑이 FA 마지막 날 최저 연봉 3,300만원에 계약). 시장가는 원하는 구단이 없으면 최저 연봉까지 내려가지만(08_market_engine mktClear),
    선수는 기량 시장가의 25% 또는 무적 선수 하한(freeAsk: 시장가 35%와 직전 연봉 60% 중 작은 값) 아래로는 FA 계약하지 않는다. 우리·AI 같은 규칙, 난수 없음.
    아무도 이 값을 내지 않으면 마감 때 원소속 헐값 계약·무적·은퇴 경로(기존 faClose)를 탄다 */
-function faResv(p){ const mv=marketSal(ovr(p)+pvShift(p)), ps=p.faPrevSal??p.sal??MIN_SAL; return round5(Math.max(MIN_SAL,mv*.25,Math.min(mv*.35,ps*.6))); }
+function faResv(p){ const mv=marketSal(ovr(p)+pvShift(p)), ps=p.faPrevSal??p.sal??MIN_SAL; return Math.max((WORLD_BUILD?MIN_SAL:Math.max(MIN_SAL,minSalOf(ctSeason()))),round5(Math.max((WORLD_BUILD?MIN_SAL:Math.max(MIN_SAL,minSalOf(ctSeason()))),mv*.25,Math.min(mv*.35,ps*.6)))); }
 function faAsk(p){
   const pf=perfOvr(p,3); const base=(pf==null?ovr(p):pf*.7+ovr(p)*.3)+(p.foreign?0:pvShift(p));
   const af=p.age<30?1.15:p.age<=30?1.05:p.age<=31?.97:p.age<=33?.9:p.age<=34?.8:.65; /* 31세는 전성기 끝 해라 30세보다 낮게(커뮤니티 피드백 11-08) */
@@ -105,7 +105,7 @@ function faAsk(p){
   let ann=tab; if(!p.foreign&&typeof mktPrice==='function'){ try{ ann=mktPrice(p); }catch(e){ ann=tab; } }
   { const dp=domPrem(p.team??p.faFrom); ann*=dp*(p.foreign?1:winAskMul(p,dp)); } if(typeof faRzAskAdj==='function')ann=faRzAskAdj(p,ann); if(typeof winterAwardAskMul==='function')ann*=winterAwardAskMul(p); /* 12-11 winter awards: +1% each, up to 4% (22e) */ /* raise market (owner 11-26): about 5-10억 per expected WAR by age, injuries, scarcity (42c; FA pool only) */ /* 우승 프리미엄: 독주 구단 선수는 시장에서 더 부른다 */
   if(!p.foreign&&!(WORLD_BUILD>0))ann=Math.max(ann,faResv(p)); /* 자존심 하한(카페 11-23 클리파스): 찾는 구단이 없어도 기량 있는 베테랑이 최저 연봉으로 내려가지 않는다 */
-  return {annual:round5(clamp(ann,MIN_SAL,Math.min(salCeil(),vetValue(p,years)))),years};
+  return {annual:Math.max((WORLD_BUILD?MIN_SAL:Math.max(MIN_SAL,minSalOf(ctSeason()))),round5(clamp(ann,(WORLD_BUILD?MIN_SAL:Math.max(MIN_SAL,minSalOf(ctSeason()))),Math.min(salCeil(),vetValue(p,years))))),years};
 }
 /* 한 선수 연평균 상한: 리그 연봉 상한의 25%(실제 KBO 최고 연봉은 상한의 20~25%). 시장가·다년계약 요구·연봉 협상 요구가 모두 넘지 않는 안전선(우리·AI 같은 값) */
 const SAL_CEIL_R=.25; function salCeil(s){ return round5(capOf(s??sponSeason())*SAL_CEIL_R); }
@@ -144,7 +144,7 @@ function extParts(p,years){ const ytf=Math.max(0,faSvc(p)-(p.svc||0)); const age
     disc=clamp(disc,.86,1.06); }
   const yadj=(typeof WORLD_BUILD!=='undefined'&&WORLD_BUILD>0)?(p.age<=29?1+.025*(years-1):p.age>=34?1-.025*(years-1):1-.01*(years-1)):1-extWill(p,years).w; /* 보장 기간 할인(구단주 11-21). 새 게임 세계를 만드는 동안은 예전 식(시작 세계가 main과 같게) */ /* 예전 식: 젊은 선수는 길수록 연평균을 더 불렀다 */ const mood=1-((p.mor??60)-60)/400;
   if(preWhy)why.push(preWhy); /* after the guarantee-discount line, which stays first */
-  const lim=Math.min(Math.max(MIN_SAL,faAsk(p).annual)*1.1,salCeil()), raw=expFA*disc*yadj*mood; if(raw>lim)why.push(`시장가 상한 연 ${money(round5(lim))}(지금 FA 시장가의 110%, 리그 상한의 25% 이내)`);
+  const lim=Math.min(Math.max((WORLD_BUILD?MIN_SAL:Math.max(MIN_SAL,minSalOf(ctSeason()))),faAsk(p).annual)*1.1,salCeil()), raw=expFA*disc*yadj*mood; if(raw>lim)why.push(`시장가 상한 연 ${money(round5(lim))}(지금 FA 시장가의 110%, 리그 상한의 25% 이내)`);
   const F=extFut(p,years,ytf,yadj); if(F.v>0)why.push(F.txt);
   return {ytf,mkt,expFA:round5(expFA),faP:round5(faP),disc,elite,yadj,mood,why,lim:round5(lim),capped:raw>lim,fut:F.v,futPost:F.post}; }
 /* 성장 기대 몫(카페 11-25 노르디: 잠재력 큰 유망주가 10년을 최저 연봉에 받아 줬다). 선수는 FA 자격을 파는 값을 안다:
@@ -179,7 +179,7 @@ function extVolOk(p){ if(!p)return false; let dec=false; try{ const a=perfOvr(p,
 function extHeldFloor(p,years){
   if(!extHeld(p))return 0;
   // Contract inputs accept whole millions. A lower bound cannot round down to the nearest five.
-  return (years||1)>=2&&extVolOk(p)?Math.max(MIN_SAL,Math.ceil(p.sal*(1-EXT_VOL_CUT))):p.sal;
+  return (years||1)>=2&&extVolOk(p)?Math.max((WORLD_BUILD?MIN_SAL:Math.max(MIN_SAL,minSalOf(ctSeason()))),Math.ceil(p.sal*(1-EXT_VOL_CUT))):p.sal;
 }
 const extDoneNow=p=>!!p&&p.extY!=null&&p.extY===extSeasonKey();
 function extMark(p){ if(p&&!WORLD_BUILD)p.extY=extSeasonKey(); }
@@ -224,8 +224,8 @@ function extDec(p){ let pf=null,pf1=null; try{ pf=perfOvr(p,3); pf1=perfOvr(p,1)
 /* FA 계약 선수의 연장 하한(카페 12-01 마스터쉐프 "연 40억 선수가 14억 연장을 받았다"): 큰 계약을 했던 선수는 시장 가치가 떨어져도 지금 연봉의 일정 비율 아래로는 연장하지 않는다(31세 이하 55% · 32~34세 45% · 그 이상 35%). 모든 구단 같은 규칙 */
 const extFaAnchor=p=>p.age<=31?.55:p.age<=34?.45:.35;
 function extFloor(p,years){ if(!p||p.foreign||salReset(p))return 0; const veteran=!WORLD_BUILD&&p.age>=34;
-  const hf=extHeldFloor(p,years); if(p.faC)return Math.max(hf,veteran?0:Math.max(MIN_SAL,round5(p.sal*extFaAnchor(p))));
-  const floor=extDec(p)?salCutFloor(p,true):Math.max(MIN_SAL,round5(p.sal*(1-extWill(p,years).w)));
+  const hf=extHeldFloor(p,years); if(p.faC)return Math.max(hf,veteran?0:Math.max((WORLD_BUILD?MIN_SAL:Math.max(MIN_SAL,minSalOf(ctSeason()))),round5(p.sal*extFaAnchor(p))));
+  const floor=extDec(p)?salCutFloor(p,true):Math.max((WORLD_BUILD?MIN_SAL:Math.max(MIN_SAL,minSalOf(ctSeason()))),round5(p.sal*(1-extWill(p,years).w)));
   return Math.max(hf,veteran?Math.min(floor,salCutFloor(p,true)):floor); } /* years 없으면 1년(할인 없음) */
 /* 12-06d review: the winner's ask once. The market cap (lim, from faAsk) already carries it, so it goes on the uncapped demand before the cap */
 function extDemandW(p,years){ const x=extParts(p,years); return round5(Math.min(Math.min(x.expFA*x.disc*x.yadj*x.mood*winAskMul(p),x.lim)+x.fut,vetExtLimit(p,years))); }
