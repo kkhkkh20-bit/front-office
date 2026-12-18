@@ -87,7 +87,7 @@ function psSeedsNow(P){
   const c=P.cur&&P.cur.round==='tb'?[P.tbPos,...(P.tbq||[]).map(q=>q[0])]:[]; return (P.seeds||[]).map((t,i)=>c.some(k=>i===k||i===k+1)?null:t); }
 /* 대진 기록은 시즌 연도와 당시 명칭을 보관한다. 1월 순연도 다음 시즌 기록으로 옮기지 않는다. */
 function psNameSnapshot(y){const out={};for(const t of G.teams||[]){const L=(G.tnames&&G.tnames[t.id])||[],h=L.filter(x=>x.y0<=y&&(x.y1==null||x.y1>=y)).slice(-1)[0]||t;out[t.id]={city:h.city,nick:h.nick,...(h.disp?{disp:h.disp}:{}),...(h.abbr?{abbr:h.abbr}:{})};}return out;}
-function psArchiveSnapshot(P,y){const r=P.res||P;return JSON.parse(JSON.stringify({y:P.y??y,names:P.names||psNameSnapshot(y),wc:r.wc,spo:r.spo,po:r.po,ks:r.ks,...(r.cs1?{lg2:1,cs1:r.cs1,cs1b:r.cs1b,cs2:r.cs2,cs2b:r.cs2b,seedsL:P.seedsL,lgN:P.lgN,...lgSnap()}:{}),...(r.dw1?{lg2:1,dv:1,dw1:r.dw1,dw2:r.dw2,dw3:r.dw3,dw4:r.dw4,lc0:r.lc0,lc1:r.lc1,seedsL:P.seedsL,lgN:P.lgN,...lgSnap()}:{}),days:P.days||{},resD:P.resD||{},tbRes:P.tbRes||[],rain:P.rain||[]}));}
+function psArchiveSnapshot(P,y){const r=P.res||P;return JSON.parse(JSON.stringify({y:P.y??y,names:P.names||psNameSnapshot(y),wc:r.wc,spo:r.spo,po:r.po,ks:r.ks,...(!P.lg2&&P.seeds?.length>=2&&P.seeds.length<5?{seeds:P.seeds}:{}),...(r.cs1?{lg2:1,cs1:r.cs1,cs1b:r.cs1b,cs2:r.cs2,cs2b:r.cs2b,seedsL:P.seedsL,lgN:P.lgN,...lgSnap()}:{}),...(r.dw1?{lg2:1,dv:1,dw1:r.dw1,dw2:r.dw2,dw3:r.dw3,dw4:r.dw4,lc0:r.lc0,lc1:r.lc1,seedsL:P.seedsL,lgN:P.lgN,...lgSnap()}:{}),days:P.days||{},resD:P.resD||{},tbRes:P.tbRes||[],rain:P.rain||[]}));}
 function psArchiveMetaMigrate(){let n=0;const fix=(P,y)=>{if(!P)return;if(P.y==null){P.y=y;n++;}if(!P.names){P.names=psNameSnapshot(P.y);n++;}};fix(G.ps,G.sea&&G.sea.y||G.year);for(const h of G.history||[])fix(h.ps,h.y);if(G.last)fix(G.last.ps,G.last.y);return n;}
 function mkSeries(round,hi,lo,start){
   const off={dw1:[0,1,2],dw2:[0,1,2],dw3:[0,1,2],dw4:[0,1,2],lc0:[0,1,3,4,6],lc1:[0,1,3,4,6],cs1:[0,1,2],cs1b:[0,1,2],cs2:[0,1,2,3,4,5],cs2b:[0,1,2,3,4,5],tb:[0],wc:[0,1],spo:[0,1,3,4,6],po:[0,1,3,4,6],ks:[0,1,3,4,5,7,8]}[round];
@@ -303,7 +303,7 @@ function settlementCore(){
   const fanSeason=WORLD_BUILD?null:fanSeasonRows();
   if(fanSeason)G.sea.fanMapClose=fmClose(y); /* cleared with G.sea after popYear */
   const order=P.order.map(x=>({tid:x.tid,w:G.sea.rec[x.tid].w,l:G.sea.rec[x.tid].l,t:G.sea.rec[x.tid].t||0}));
-  const ps={...psArchiveSnapshot(P,y),champ:P.champ,runner:P.runner,...(P.lg2?psL2Losers(P.res):{poLose:P.res.po[1],spoLose:P.res.spo[1],wcLose:P.res.wc[1]}),first:order[0].tid}; /* 12-10 two leagues: climax losers (final, first stage) */
+  const ps={...psArchiveSnapshot(P,y),champ:P.champ,runner:P.runner,...(P.lg2?psL2Losers(P.res):{poLose:P.res.po?.[1],spoLose:P.res.spo?.[1],wcLose:P.res.wc?.[1]}),first:order[0].tid}; /* 12-10 two leagues: climax losers (final, first stage) */
   { const F=pennantsOf({order,ps}).map(x=>x.tid); if(F.length>1)ps.firsts=F; } /* two leagues: both league winners share the regular-season dividend (plan 6, finPsPayment) */
   const gate=Math.round(rnd(FIN_PS_GATE.low,FIN_PS_GATE.high)*100),pool=Math.round(gate*.6);
   const fins={}; const fins_self={};
