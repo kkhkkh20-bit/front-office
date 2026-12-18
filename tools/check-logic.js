@@ -45758,6 +45758,34 @@ T('[12-18 모자 이니셜] 구단 모자 글자: 저장·검증, 그림이 읽�
   ok(cast.includes('stitch?.own')&&uni.includes('stitch?.own'),'중계(3D)·유니폼 그림이 직접 정한 모자 글자를 읽음');
   ok(__rngCalls()===rng,'본 난수 그대로');
 });
+T('[12-18 감독 경력] 시즌 뒤 다른 구단에 선임된 감독·코치의 올해 줄은 전 구단·전 구단 기록, 새 구단 줄은 다음 시즌부터(사용자·AI 같은 규칙), 시즌 중 교체는 구단별, 옛 저장 변환 멱등',()=>{ fresh(); plogDaily(); const y=G.year, U=G.user, ais=G.teams.filter(t=>t.id!==U&&G.mgr[t.id]&&!G.mgr[t.id].interim), A=ais[0].id, B=ais[1].id, C=ais[2].id, D=ais[3].id, m=G.mgr[A], m2=G.mgr[C];
+  G.day=G.cal.end+15; G.history.push({y,d:G.day,order:[{tid:A,w:70,l:70,t:4},{tid:U,w:72,l:69,t:3},{tid:C,w:66,l:75,t:3},{tid:D,w:75,l:66,t:3}],champ:B,ps:{days:{wc:{d:[G.cal.end+3]},ks:{d:[G.cal.end+12]}}}});
+  staffHistory('mgr',m,'계약 만료',A,'시즌 종료'); G.mgr[A]=mkInterim(A); plogDaily(); G.mmarket.push(m); const r=hireMgr(m.id,2); ok(G.mgr[U]===m,'준비: 사용자 구단 선임 '+r); plogDaily();
+  staffHistory('mgr',m2,'계약 만료',C,'시즌 종료'); G.mgr[C]=mkInterim(C); staffHistory('mgr',G.mgr[D],'경질',D,'시즌 뒤'); G.mgr[D]=m2; staffHistory('mgr',m2,'선임',D,'2년'); plogDaily();
+  const roles=Object.keys(G.coach[A]||{}).filter(k=>G.coach[A][k]&&G.coach[A][k].id!=null&&G.coach[B]&&G.coach[B][k]), rk=roles[0], c=G.coach[A][rk]; ok(rk&&c,'준비: 코치');
+  delete G.coach[A][rk]; G.coach[B][rk]=c; plogDaily();
+  const rowOf=(s,k)=>staffCareerRows(s,k).filter(x=>x.y===y).map(x=>x.tid+':'+x.role+':'+(x.record?x.record.w:'-')).sort().join(',');
+  ok(rowOf(m,'mgr')===A+':감독:70','사용자 구단이 시즌 뒤 선임: 올해 줄은 전 구단·전 구단 기록 '+rowOf(m,'mgr'));
+  ok(rowOf(m2,'mgr')===C+':감독:66','AI 구단이 시즌 뒤 선임: 같은 규칙 '+rowOf(m2,'mgr'));
+  const cl=CROLE[rk].l; ok(staffCareerRows(c,'coach').filter(x=>x.y===y).every(x=>x.tid===A)&&staffCareerRows(c,'coach').some(x=>x.y===y&&x.tid===A&&x.role===cl),'코치도 같은 규칙');
+  G.staffCareer=null; staffCareerSave(y); const S=G.staffCareer[y]; ok(!S.some(x=>x.key===plKeyMgr(m)||x.key===plKeyMgr(m2)||x.key===plKeyCoach(c))&&!S.some(x=>x.tid===A&&x.role==='감독대행'),'시즌 기록에 시즌 뒤 선임 자리(감독대행 포함)는 빠짐');
+  /* old save: the snapshot taken at settlement kept the late seats */
+  S.push({key:plKeyMgr(m),tid:U,role:'감독'},{key:plKeyMgr(m2),tid:D,role:'감독'},{key:plKeyMgr(m),tid:A,role:'감독'}); const r0=__rngCalls(); const n1=staffCareerLateFix(), j1=JSON.stringify(G.staffCareer), n2=staffCareerLateFix();
+  ok(n1===2&&n2===0&&JSON.stringify(G.staffCareer)===j1&&__rngCalls()===r0,'옛 저장 변환: 늦은 자리만 지우고 멱등·난수 없음 '+n1+'/'+n2);
+  ok(G.staffCareer[y].some(x=>x.key===plKeyMgr(m)&&x.tid===A)&&rowOf(m,'mgr')===A+':감독:70','변환 뒤에도 전 구단 줄 유지');
+  /* next season: the new club row starts */
+  G.year++; G.cal=Object.assign({},G.cal,{y:G.year,open:G.cal.open+365,end:G.cal.end+365}); G.day=G.cal.open+1;
+  const nx=staffCareerRows(m,'mgr'); ok(nx.some(x=>x.y===y+1&&x.tid===U)&&!nx.some(x=>x.y===y&&x.tid===U)&&nx.some(x=>x.y===y&&x.tid===A),'다음 시즌부터 새 구단 줄');
+  ok(staffCareerRows(m2,'mgr').some(x=>x.y===y+1&&x.tid===D)&&!staffCareerRows(m2,'mgr').some(x=>x.y===y&&x.tid===D),'AI 구단도 다음 시즌부터');
+});
+T('[12-18 감독 경력] 시즌 중 교체(대행 포함)는 기존처럼 구단별로 나뉜다',()=>{ fresh(); plogDaily(); const y=G.year, ais=G.teams.filter(t=>t.id!==G.user&&G.mgr[t.id]&&!G.mgr[t.id].interim), A=ais[0].id, B=ais[1].id, m=G.mgr[A];
+  G.day=G.cal.open+30; staffHistory('mgr',m,'경질',A,'성적'); G.mgr[A]=mkInterim(A); staffHistory('mgr',G.mgr[A],'감독대행 선임',A,'잔여 시즌'); plogDaily();
+  staffHistory('mgr',G.mgr[B],'경질',B,'성적'); G.mgr[B]=m; staffHistory('mgr',m,'선임',B,'2년'); plogDaily();
+  const R=staffCareerRows(m,'mgr').filter(x=>x.y===y).map(x=>x.tid).sort((a,b)=>a-b).join(',');
+  ok(R===[A,B].sort((a,b)=>a-b).join(','),'시즌 중 이동: 두 구단 줄 '+R);
+  ok(staffCareerRows(G.mgr[A],'mgr').some(x=>x.y===y&&x.tid===A&&x.role==='감독대행'),'감독대행 줄');
+  staffCareerSave(y); ok(G.staffCareer[y].some(x=>x.key===plKeyMgr(m)&&x.tid===B)&&G.staffCareer[y].some(x=>x.tid===A&&x.role==='감독대행'),'시즌 기록에 시즌 중 부임 자리 유지');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
