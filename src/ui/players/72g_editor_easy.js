@@ -95,7 +95,7 @@ function edtView(S,o){ o=o||{}; const T=edtSt(S); if(o.tid!=null)T.tid=o.tid;
   const scale=dv20()?'20-80':'100점';
   const bar=`<div class="row edr-bar edt-bar">${o.lockClub?`<b>${esc(tfull(tid))}</b>`:edtClubSel('tbt',tid,'구단')}
     <div class="chips" role="group" aria-label="타자·투수">${[['B','타자'],['P','투수']].map(([v,l])=>`<button data-a="edtG" data-v="${v}" class="${g===v?'on':''}" aria-pressed="${g===v}">${l}</button>`).join('')}</div>
-    <span class="edt-g">${L.length}${L.length!==L0.length?'/'+L0.length:''}명 · 능력치 ${scale} 표기 · Enter 아래 칸, Tab 옆 칸 · 엑셀에서 복사한 칸 붙여 넣기 가능</span></div>
+    <span class="edt-g">${L.length}${L.length!==L0.length?'/'+L0.length:''}명 · 능력치 ${scale} 표기 · Enter 아래 칸, Tab 옆 칸 · 엑셀에서 복사한 칸 붙여 넣기 가능</span>${!o.lockClub&&typeof edrNoFireBtn==='function'?edrNoFireBtn():''}</div>
     <div class="chips edt-grp" role="group" aria-label="고칠 항목">${edtActiveGroups(tid).map(([v,l])=>`<button data-a="edtGrp" data-v="${v}" class="${T.grp===v?'on':''}" aria-pressed="${T.grp===v}">${l}</button>`).join('')}</div>
     <div class="edt-g edt-gd">${esc(T.grp==='fran'?edtHint('rsTenure')+(preSeason(sponSeason())?' 현재 인정은 적용 후 바뀝니다.':' 경력 수정은 결산 뒤부터 개막 전까지 가능합니다.'):EDT_GRP_DESC[T.grp]||'')}${T.grp==='sty'?` 최대 ${PLAY_STYLE_MAX}개(고정 특성 포함), 없음이면 모두 지웁니다.<details class="edt-styl"><summary>넣을 수 있는 ${g==='P'?'투수':'타자'} 특성 보기</summary>${esc(Object.keys(PLAY_STYLE).filter(k=>!!PS_PIT[k]===(g==='P')).map(k=>PLAY_STYLE[k].l).join(', '))}</details>`:''}</div>`;
   const lists=Object.entries(EDT_LISTS).map(([k,a])=>`<datalist id="edt-l-${k}">${a.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>`).join('');
