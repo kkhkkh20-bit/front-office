@@ -31074,7 +31074,9 @@ T('[카페 12-15b 폰세형 그립다] 시장 확인 3/3 가장 좋음 → 요�
   ok(p.team===G.user,'요구를 채우고 확정한 가장 좋은 제안인데 계약 안 됨: '+p.team);
   ok(n.log.some(l=>String(l.t||'')==='결론: 단장님 제안으로 계약했습니다.'),'결론 없음');});
 T('[카페 12-15b 폰세형 그립다] 요구대로 채우기로 시장 보고 때보다 낮아진 조건을 확정하면, 확정할 때와 계약할 때 밀린 까닭을 분명히 알린다 [FA협상검수]',()=>{
-  const {p,mk,n,a,t2}=FA1215B(.85,1.15,4);
+  /* old→new (known-fails 12-19): the scene is our offer against one rival (t2 at 0.85x the ask). The star's ask (800) sits well under what other AI clubs value him (~10억), so three more clubs bid on day 1 and one (score 1266) already beat our 1254 at the market report: the setup failed in every commit this history has (3867a5e9 onward). Keep every club but the seeded rival out of this market (faAiOk) so the two-offer scene holds; the messages checked below are unchanged */
+  const ok0=faAiOk; let r; try{ faAiOk=(tid,...x)=>{ const riv=G.teams.filter(t=>t.id!==G.user)[1]?.id; /* FA1215B's t2, the seeded rival */ return tid===G.user||tid===riv?ok0(tid,...x):false; }; r=FA1215B(.85,1.15,4); } finally{ faAiOk=ok0; }
+  const {p,mk,n,a,t2}=r;
   ok(p.team!=null&&p.team!==G.user,'준비: 낮아진 조건이 경쟁 구단에 밀리는 장면 '+p.team);
   ok(a.includes('밀려')&&a.includes(tname(p.team))&&a.includes('시장 보고 때 걸어 두신 조건'),'확정 때 밀린다는 안내 없음: '+a);
   const L=n.log.filter(l=>String(l.t||'').startsWith('결론:')).pop();
