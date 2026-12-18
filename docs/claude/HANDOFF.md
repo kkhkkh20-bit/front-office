@@ -1511,3 +1511,30 @@ See also [staff opinions and manager conversations](#staff-talk-1214).
 
 ## 2026-12-18 · Waiver funding · codex-qc-1213
 - c587e5a99 checks remaining domestic salary at filing and again at award for all clubs. No change to FA compensation picks or second drafts. Already awarded contracts are unchanged. See [QC](qc-1213.md#waiver-transfer-funds--dec-18-utc).
+
+## 2026-12-18 · Second draft and FA compensation budgets
+- a5bcf99e4 checks the net commitment before user and AI picks. See [QC](qc-1213.md#inherited-contracts--dec-18-utc). No changes to existing deals or cap thresholds. Use ONLY="12-18 승계 이적자금" node tools/check-logic.js.
+
+## 2026-12-18 · Second draft returns
+- See [return checks](qc-1213.md#second-draft-return-deadlines--dec-18-utc). The AI can still complete on the final day. A legacy wait missing its start date gets one window from first inspection. No historical transfers or payments are reversed.
+
+## 2026-12-18 · Player meetings after transfers
+- cafd10318 closes unresolved treq, pmed and pdem events for the departing player and removes their matching follow-ups from the former club. See [meeting checks](qc-1213.md#player-meetings-after-transfers--dec-18-utc). Applies at the time of a move. No reconstruction of previous stints.
+
+## 2026-12-18 · Club disputes on departure
+- d1cf150cf clears the active protest, promise escalation flag and refusal count at a change of club. It closes pending pboy decisions too. Do not clear actual suspensions, discipline settlements or career request history. See [checks](qc-1213.md#club-disputes-on-departure--dec-18-utc).
+
+## 2026-12-18 · Training and pitching after a move
+- [Transfer checks](qc-1213.md#training-and-pitching-after-a-move--dec-18-utc) cover first-week injury risk and returning pitchers. Keep accumulated training and completed courses. This applies on a new departure, without rewriting old saves.
+
+## 2026-12-18 · Rest and game plans on departure
+- [Quick return tests](qc-1213.md#rest-and-game-plans-on-departure--dec-18-utc) cover a player leaving and returning before the plan screen opens. Clear only that player's instructions, including parked club rest settings. Keep rest logs and position rules.
+
+## 2026-12-18 · Manager assignments on departure
+- [Manager checks](qc-1213.md#manager-assignments-on-departure--dec-18-utc) cover the old position bonus, observation time spent at another club and playing-coach salary on immediate return. Preserve completed reports, progress and same-club contracts.
+
+## 2026-12-18 · Draft eligibility and ownership
+- [Draft checks](qc-1213.md#draft-eligibility-and-ownership--dec-18-utc) cover GM changes before the showcase, invitees leaving the pool, conditional counts and a stale swap offer. Preserve completed attendance and recheck all pick owners before swapping.
+
+## 2026-12-18 · Scouting rechecks after a move
+- [Recheck tests](qc-1213.md#scouting-rechecks-after-a-move--dec-18-utc) cover club changes, departed candidates and AI priorities. G.rchk stores all clubs. rchkQ now returns the current club's eligible requests for display and capacity. Mutate G.rchk directly when cancelling.

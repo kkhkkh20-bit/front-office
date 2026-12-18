@@ -314,6 +314,17 @@ function tradeFunding(tid,give=[],get=[],cash=0){
   const need=wages+transfer;
   return {before,wages,transfer,need,after:before-need};
 }
+// Second drafts and FA compensation also transfer an existing contract.
+// Cash paid costs the full fee. Only the signing share of receipts is usable.
+function inheritedFundsWhy(tid,p,cash){
+  if(!p||!b3Of(tid))return '';
+  const left=signFunds(tid),y=sponSeason();
+  const fee=cash<0?-Math.round(-cash*B3_SALE):cash;
+  // Avoid repricing the full roster for every affordable candidate.
+  if(left>=fee+Math.max(0,preSeason(y)?salNext(p):p.sal))return '';
+  const need=fee+tradeWageChange(tid,[],[p.id]);
+  return need>0&&left<need?`이적자금 부족 · 승계 연봉과 ${cash<0?'보상금 수입':'양도금'}을 반영하면 ${money(need-left)}이 더 필요합니다.`:'';
+}
 function tradeFundsShort(tid,give,get,cash){
   if(!b3Of(tid))return null;
   const cost=tradeFunding(tid,give,get,cash);
@@ -536,6 +547,10 @@ function aiCapMsg(t,c){ return `${tfull(t)} 단장: ${c.tight?'모기업이 지�
    상대가 거의 값을 치지 않는 선수(TRADE_ADD_MIN 이하)도 뺀다. 예전에는 값 0짜리 선수를 얹으라고 해 따라 해도 한 번도 성사되지 않았다 */
 const TRADE_ADD_MIN=.5;
 function tradeAddable(tid,give,p){ return !!p&&postOpenToTrade(p)&&!give.includes(p.id)&&tradeEligible(p,{tid:G.user,ntc:tid}); }
+/* QC 12-18: why our player cannot be offered at all, by the same per-player rules a submitted proposal runs (TRADE_RULES.user: re-trade hold, second-draft duty, FA lock, foreign) plus a no-trade clause. '' = may be offered */
+function marketWhy(pid){ const p=G.players[pid]; if(!p||p.team!==G.user)return '우리 구단 선수가 아닙니다.'; const d={from:G.user,to:null,give:[pid],get:[]}, x={cash:0};
+  for(const k of ['recent','sd2','faLock','foreign']){ const r=TRADE_RULE[k](d,{path:'user'},x); if(r&&!r.ok)return r.msg; }
+  return hasNtc(p)?`${p.name}: 트레이드 거부권이 있어 동의 없이 보낼 수 없습니다.`:''; }
 /* 상대가 낸 역제안을 그대로 수락하면 proposeTrade의 모든 검사(FA 잠금·소속·거부권·외국인·현금·지명권·간격·구단주·연봉 상한·로스터)를 통과하고 받아들여지는지 */
 function tradeCtrOk(tid,c){ const give=c.give||[], get=c.get||[], cash=Math.round(c.cash||0), pk=pkNorm(c.pk);
   if(!tradePreflight(tid,give,get,cash,pk,false,false,false).ok)return false; /* 역제안은 그대로 받으면 성사돼야 하므로 거부권 선수는 동의가 이미 있어야 한다 */

@@ -163,7 +163,7 @@ function foBidLock(q,rows){
   n.bids=Object.fromEntries(rows.map(r=>[r.tid,{g:r.g,i:r.i,up:r.up??null,kind:q.foreign,start:r.start,total0:r.total0,stage:r.stage,raises:r.raises}]));
 }
 function foBidLegal(tid,q,up,plan,g,i){
-  if(!Number.isFinite(g+i)||g<MIN_SAL||i<0||g+i>foCap(q)||foPackageWhy(q,g,i))return false;
+  if(!Number.isFinite(g+i)||g<(WORLD_BUILD?MIN_SAL:Math.max(MIN_SAL,minSalOf(ctSeason())))||i<0||g+i>foCap(q)||foPackageWhy(q,g,i))return false;
   if(foBidCost(plan,g,i)>plan.left)return false;
   // Keep the original candidate for the overseas-contract refresh.
   const ask=q.ask;
@@ -182,7 +182,7 @@ function foBidLadder(tid,q,up,opening,old){
   if(old&&(old.kind!==q.foreign||(old.up??null)!==(up??null)))return [];
   const plan=foBidPlan(tid,up),cap=foCap(q),t=team(tid),A=foAppeal(q,tid),floor=foFloor(q);
   const total=old?.total0??opening,from=old?.stage??0;
-  const g0=Math.max(MIN_SAL,Math.min(total,Math.round(total*.85/USD)*USD));
+  const g0=Math.max((WORLD_BUILD?MIN_SAL:Math.max(MIN_SAL,minSalOf(ctSeason()))),Math.min(total,Math.round(total*.85/USD)*USD));
   const start=foBidSplit(total,g0,floor,A.f,USD);
   const bids=[];
   const liquid=Math.max(0,sdCash(tid)-(t.optDue||0)-(t.indie?newStadDue(tid):0));
