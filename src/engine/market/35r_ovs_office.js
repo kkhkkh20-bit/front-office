@@ -1,6 +1,12 @@
 /* One office per overseas club. Domestic IDs remain strictly domestic. Like the
    school director job, G.unemp delegates all domestic business to the existing
    AI. G.ovgm.job identifies the sole overseas appointment of the current GM. */
+/* Owner 12-18: overseas GM mode lacks the domestic departments (coaches, medical team...). Until it runs like a domestic
+   club with only the rules differing, no user path may start or move into an overseas job: the new-game pick, the
+   in-game join button and the recruitment offers. Saves already in an overseas job keep it and play on. ovgmTake stays
+   the engine primitive (world tests use it); turn this back on when the shared GM mode is complete. */
+let ABROAD_START_ON=false;
+const ovgmOpenWhy=()=>ABROAD_START_ON?'':'해외 구단 단장 취임은 아직 열려 있지 않습니다.';
 const OVGM_POLICY={win:'즉시 전력',balanced:'균형 운영',youth:'유망주 육성'};
 const OVGM_GOAL={post:'포스트시즌 진출',even:'승률 5할',grow:'승률 4할 5푼',promote:'상위 구단 승격 1명'};
 const ovgmValid=(lg,c)=>ovgmLeague(lg)&&Number.isInteger(c)&&!!OVL_C[lg][c];
@@ -220,6 +226,7 @@ function ovgmReview(lg,h){
 }
 
 function ovgmBegin(lg,c){
+  if(ovgmOpenWhy())return ovgmOpenWhy();
   if(!G.unemp||G.unemp.k!=='overseas'||G.ovgm?.job||!G.gmP||!ovgmValid(lg,c))return '해외 구단 선택을 다시 확인해 주세요.';
   withRng(rngHash('ovgm-start',G.year),()=>{ovlInit();wpsMigrate();ovsWorldStart();});
   const reason=ovgmTake(lg,c);

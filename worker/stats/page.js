@@ -5,16 +5,18 @@
    12-18 part 2: light/dark theme (GA4 dashboard palette) and the GA4 menu: the browser reads the owner's public frontga4 summary
    (https://kkhkkh20-bit.github.io/frontga4/, GitHub Pages, CORS *) with fetch; connect-src allows exactly that origin, scripts stay same-origin. */
 import { CLIENT_JS } from './client.js';
-import { UTM_SRC, UTM_MED } from '../v1/insight3.js';
+import { LIB_JS } from './lib.js';
+import { GA_JS } from './ga4.js';
+import { UTM_SRC, UTM_MED, MIN_N, Z_SIG, MIN_DIFF, MIN_RATIO, SMALL_N, SMALL_DIFF, SMALL_RATIO } from '../v1/insight3.js';
 
 const CSS = `
 :root{color-scheme:light;--bg:#faf9f6;--pn:#ffffff;--pn2:#f3f1ec;--ln:#e6e3dc;--grid:#ece9e2;--axis:#d6d2c8;--tx:#1f1e1c;--mu:#6b6862;--ac:#2f6fde;--onac:#fff;
  --s1:#2f6fde;--s2:#e07b39;--s3:#8a5cd6;--s4:#2e9e7a;--s5:#d4a017;--pv:#9b978e;--oth:#b9b5ac;--band:rgba(47,111,222,.10);--heat:47,111,222;
- --up:#2e8b57;--dn:#c8452f;--warn:#a87410;--tipbg:#ffffff;--shadow:0 4px 14px rgba(0,0,0,.12)}
+ --up:#2e8b57;--dn:#c8452f;--warn:#a87410;--s6:#b8467f;--tipbg:#ffffff;--shadow:0 4px 14px rgba(0,0,0,.12)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#1b1a18;--pn:#242320;--pn2:#2c2b28;--ln:#3a3833;--grid:#33312d;--axis:#4a4740;--tx:#ecebe7;--mu:#a8a49c;--ac:#5b8eea;--onac:#fff;
- --s1:#5b8eea;--s2:#d97a3c;--s3:#9c7ae6;--s4:#3aa784;--s5:#b8921c;--pv:#8a867d;--oth:#5e5b55;--band:rgba(91,142,234,.16);--heat:91,142,234;--up:#5cb884;--dn:#e8735e;--warn:#e0b04a;--tipbg:#2c2b28;--shadow:0 4px 14px rgba(0,0,0,.5)}}
+ --s1:#5b8eea;--s2:#d97a3c;--s3:#9c7ae6;--s4:#3aa784;--s5:#b8921c;--pv:#8a867d;--oth:#5e5b55;--band:rgba(91,142,234,.16);--heat:91,142,234;--up:#5cb884;--dn:#e8735e;--warn:#e0b04a;--s6:#d276ad;--tipbg:#2c2b28;--shadow:0 4px 14px rgba(0,0,0,.5)}}
 :root[data-theme="dark"]{color-scheme:dark;--bg:#1b1a18;--pn:#242320;--pn2:#2c2b28;--ln:#3a3833;--grid:#33312d;--axis:#4a4740;--tx:#ecebe7;--mu:#a8a49c;--ac:#5b8eea;--onac:#fff;
- --s1:#5b8eea;--s2:#d97a3c;--s3:#9c7ae6;--s4:#3aa784;--s5:#b8921c;--pv:#8a867d;--oth:#5e5b55;--band:rgba(91,142,234,.16);--heat:91,142,234;--up:#5cb884;--dn:#e8735e;--warn:#e0b04a;--tipbg:#2c2b28;--shadow:0 4px 14px rgba(0,0,0,.5)}
+ --s1:#5b8eea;--s2:#d97a3c;--s3:#9c7ae6;--s4:#3aa784;--s5:#b8921c;--pv:#8a867d;--oth:#5e5b55;--band:rgba(91,142,234,.16);--heat:91,142,234;--up:#5cb884;--dn:#e8735e;--warn:#e0b04a;--s6:#d276ad;--tipbg:#2c2b28;--shadow:0 4px 14px rgba(0,0,0,.5)}
 *{box-sizing:border-box}#app{height:100%}html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:14px/1.45 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",Pretendard,"Noto Sans KR","Malgun Gothic","Segoe UI",sans-serif}
 body{overflow:hidden}h1{font-size:1.1rem;margin:0}h2{font-size:1.15rem;margin:.1rem 0 .8rem}h3{font-size:.95rem;margin:0;font-weight:600}h4{font-size:.82rem;margin:.8rem 0 .3rem;color:var(--mu)}
 button,select,input,textarea{font:inherit;color:inherit}.muted{color:var(--mu)}.bad{color:var(--dn)}.ok{color:var(--up);font-size:.8rem}a{color:var(--ac)}
@@ -60,11 +62,32 @@ thead th{position:sticky;top:0;background:var(--pn2);z-index:1}th button{backgro
 .form{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.6rem}.form label{display:flex;flex-direction:column;gap:.2rem;font-size:.8rem;color:var(--mu)}
 textarea.ask{width:100%;height:14rem;font-size:.75rem;font-family:ui-monospace,Consolas,monospace}.ex{margin:0;padding-left:1.2rem}
 .login{display:grid;place-items:center;height:100%;padding:1rem}.login .card{width:min(420px,100%)}.login label{display:block;margin:.8rem 0 .3rem;font-size:.85rem;color:var(--mu)}.login input{width:100%}
+.ph{display:flex;align-items:center;gap:.4rem .8rem;flex-wrap:wrap;margin-bottom:.6rem}.ph h2{margin:0}.ph .hlpb{left:0;right:auto}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 1rem;align-items:start}.col{min-width:0}.colh{display:flex;gap:.5rem;align-items:baseline;padding:.25rem .6rem;margin-bottom:.6rem;border-radius:8px;background:var(--pn2);border-left:3px solid var(--s1);font-size:.85rem}.cgm .colh{border-left-color:var(--s3)}.colh span{color:var(--mu);font-size:.78rem}
+.col .g2,.col .g3{grid-template-columns:minmax(0,1fr)}.col .g3 .span2{grid-column:auto}.col .kr{grid-template-columns:repeat(3,minmax(0,1fr))}.col .chart{max-height:13rem}
+.card.ga{border-top:2px solid var(--s1)}.card.xc{border-top:2px solid var(--s5)}.gafail .bad{margin:0}
+.tbar{display:flex;gap:.5rem;align-items:center;margin:0 0 .35rem;flex-wrap:wrap}.tbar input{flex:0 1 12rem;min-width:0;padding:.2rem .45rem;font-size:.8rem}.tbar .tn{font-size:.75rem}.tbar .lnk{margin-left:auto}
+.chart .vl{font-size:10px;stroke:none;paint-order:stroke;stroke:var(--pn);stroke-width:3px;font-weight:600}.chart text.vl.s1{fill:var(--s1)}.chart text.vl.s2{fill:var(--s2)}.chart text.vl.s3{fill:var(--s3)}.chart text.vl.s4{fill:var(--s4)}.chart text.vl.s5{fill:var(--s5)}.chart text.vl{fill:var(--tx)}
+.bandA{fill:var(--band);stroke:none}.vm{stroke:var(--warn);stroke-width:1;stroke-dasharray:3 3}.vm.hot{stroke:var(--dn)}.vmb{fill:var(--warn);opacity:.5}.vmb.hot{fill:var(--dn)}
+.mk{fill:none;stroke-width:2}.mk.good{stroke:var(--up)}.mk.bad{stroke:var(--dn)}.mk.out{stroke:var(--warn)}
+.dr{fill:var(--dn);opacity:.45}.lg .k.dr:before{border-top-color:var(--dn)}.fg.bad{fill:var(--dn)}.fg.mute{fill:var(--oth)}.fg.s2{fill:var(--s2)}.fg.s3{fill:var(--s3)}
+.s6{stroke:var(--s6);fill:var(--s6)}.ln.s6{fill:none}.lg .k.s6:before,.tip .sw.s6{border-top-color:var(--s6)}
+.bub{fill-opacity:.35;stroke-width:1.5}.bub.c1{fill:var(--s1);stroke:var(--s1)}.bub.c2{fill:var(--s2);stroke:var(--s2)}.bub.c3{fill:var(--s3);stroke:var(--s3)}.bub.c4{fill:var(--s4);stroke:var(--s4)}.bub.c5{fill:var(--s5);stroke:var(--s5)}.bub.c6{fill:var(--s6);stroke:var(--s6)}.cw0 .chart .vl{fill:var(--tx)}
+.pill{font-size:.72rem;border:1px solid var(--ln);border-radius:999px;padding:0 .5rem;color:var(--mu);white-space:nowrap}.pill.on{border-color:var(--ac);color:var(--ac)}
+.kr.k4{grid-template-columns:repeat(4,minmax(0,1fr))}.kr.k5{grid-template-columns:repeat(5,minmax(0,1fr))}.kr.k6{grid-template-columns:repeat(6,minmax(0,1fr))}.kc{padding:.1rem 0}.kc.ops{border-left:3px solid var(--ln);padding-left:.5rem}.kc.ops.good{border-left-color:var(--up)}.kc.ops.bad{border-left-color:var(--dn)}.kc.ops.flat{border-left-color:var(--pv)}
+.finds{margin:0;padding-left:1.3rem;font-size:.86rem}.finds li{margin:.25rem 0}.finds summary{cursor:pointer}.finds p{margin:.3rem 0}.lvb{font-style:normal;font-size:.7rem;border-radius:4px;padding:0 .3rem;border:1px solid var(--ln);white-space:nowrap}.lvb.bad{color:var(--dn);border-color:var(--dn)}.lvb.warn{color:var(--warn);border-color:var(--warn)}.lvb.info{color:var(--ac);border-color:var(--ac)}.lvb.ok{color:var(--up);border-color:var(--up)}
+.todo{background:var(--pn2);border-radius:6px;padding:.3rem .5rem;font-size:.82rem}.shf.up b{color:var(--up)}.shf.dn b{color:var(--dn)}.ins .lv-bad{color:var(--dn)}
+.ins .src{font-style:normal;font-size:.68rem;border-radius:4px;padding:0 .3rem;margin-right:.1rem;border:1px solid var(--s1);color:var(--s1)}.ins .src.gm{border-color:var(--s3);color:var(--s3)}.zt{font-size:.72rem}
+.heat td.hi{color:#fff}.heat td.na{background:none;color:var(--mu)}.heat th{position:sticky;left:0;background:var(--pn2)}.heat thead th{z-index:2}
+[data-tip]{cursor:default}.bar[data-tip]:hover .fg{opacity:.85}
+@media (min-width:1101px){.pg-time .cgm{position:sticky;top:0}}
+@media (max-width:1100px){.pair{grid-template-columns:minmax(0,1fr)}.kr.k5,.kr.k6{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:1100px){.kr{grid-template-columns:repeat(3,minmax(0,1fr))}.g3{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:820px){body{overflow:auto}.app{display:block;height:auto}.top{position:sticky;top:0;z-index:3}.top .ctl{margin-left:0}
  .menu{flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--ln);position:sticky;top:0;z-index:2}.menu a{white-space:nowrap;padding:.4rem .6rem}.menu a.on{box-shadow:inset 0 -2px 0 var(--tx)}
  main{overflow:visible;padding:.8rem}.g2,.g3,.form{grid-template-columns:minmax(0,1fr)}.g3 .span2{grid-column:auto}.kr{grid-template-columns:repeat(2,minmax(0,1fr))}.tw{max-height:none}
- .bar,.fs{grid-template-columns:minmax(4rem,7.5rem) minmax(0,1fr) auto}.fun .drop{padding-left:8rem}}
+ .bar,.fs{grid-template-columns:minmax(4rem,7.5rem) minmax(0,1fr) auto}.fun .drop{padding-left:8rem}
+ .kr.k4,.kr.k5,.kr.k6,.col .kr{grid-template-columns:repeat(2,minmax(0,1fr))}.tbar input{flex:1 1 8rem}.top h1{width:100%}}
 `;
 
 const ICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="96" fill="#0e131c"/><rect x="96" y="276" width="64" height="140" rx="10" fill="#4f8cff"/><rect x="192" y="196" width="64" height="220" rx="10" fill="#4f8cff"/><rect x="288" y="236" width="64" height="180" rx="10" fill="#4f8cff"/><rect x="384" y="116" width="64" height="300" rx="10" fill="#3ecf8e"/><path d="M112 220 L224 140 L320 180 L416 76" fill="none" stroke="#f2b84b" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -79,9 +102,11 @@ const HTML = '<!doctype html>\n<html lang="ko"><head><meta charset="utf-8">\n<me
   + '<meta name="robots" content="noindex,nofollow,noarchive">\n<meta name="referrer" content="no-referrer">\n<meta name="color-scheme" content="light dark">\n<meta name="theme-color" content="#faf9f6" media="(prefers-color-scheme: light)">\n<meta name="theme-color" content="#1b1a18" media="(prefers-color-scheme: dark)">\n'
   + '<meta name="apple-mobile-web-app-capable" content="yes">\n<meta name="mobile-web-app-capable" content="yes">\n<meta name="apple-mobile-web-app-title" content="프런트 통계">\n'
   + '<title>프런트야구 통계</title>\n<link rel="manifest" href="/stats/manifest.webmanifest">\n<link rel="icon" href="/stats/icon.svg" type="image/svg+xml">\n<link rel="apple-touch-icon" href="/icons/icon-192.png">\n'
-  + '<link rel="stylesheet" href="/stats/app.css">\n<script src="/stats/app.js" defer></script>\n</head><body><div id="app"><p style="padding:1rem">불러오는 중입니다.</p></div>'
+  + '<link rel="stylesheet" href="/stats/app.css">\n<script src="/stats/lib.js" defer></script>\n<script src="/stats/ga4.js" defer></script>\n<script src="/stats/app.js" defer></script>\n</head><body><div id="app"><p style="padding:1rem">불러오는 중입니다.</p></div>'
   + '<noscript><p style="padding:1rem">이 페이지는 자바스크립트가 필요합니다.</p></noscript></body></html>\n';
 
+/* lib.js gets the same comparison thresholds the worker uses (worker/v1/insight3.js), so GA4 lines pass the same test as game lines */
+const LIB = 'var IJ=' + JSON.stringify({ MIN_N, Z_SIG, MIN_DIFF, MIN_RATIO, SMALL_N, SMALL_DIFF, SMALL_RATIO }) + ';\n' + LIB_JS;
 const APP_JS = 'var UTM_SRC=' + JSON.stringify(UTM_SRC) + ',UTM_MED=' + JSON.stringify(UTM_MED) + ';\n' + CLIENT_JS;
 
 const BASE = {
@@ -90,6 +115,8 @@ const BASE = {
 };
 const FILES = {
   '/stats/': [HTML, 'text/html; charset=utf-8', 'no-store'],
+  '/stats/lib.js': [LIB, 'text/javascript; charset=utf-8', 'no-cache'],
+  '/stats/ga4.js': [GA_JS, 'text/javascript; charset=utf-8', 'no-cache'],
   '/stats/app.js': [APP_JS, 'text/javascript; charset=utf-8', 'no-cache'],
   '/stats/app.css': [CSS, 'text/css; charset=utf-8', 'no-cache'],
   '/stats/manifest.webmanifest': [JSON.stringify(STATS_MANIFEST), 'application/manifest+json; charset=utf-8', 'no-cache'],
