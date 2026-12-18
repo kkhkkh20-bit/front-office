@@ -1562,3 +1562,8 @@ See also [staff opinions and manager conversations](#staff-talk-1214).
 ## 2026-12-18 · Paused games, release pay, scout familiarity and stadium
 - Branch fix/rain-salary-scout-stadium-batch; code commit 7ba5e4b60: respect break dates and occupied game slots for suspended games, count agreed preseason release pay, count current AI scout assignments, and forecast remaining games in the venue open on each date.
 - Five regressions fail on the base and pass with the fix. Static checks and full new-game state/RNG comparison passed. Targeted historical checks and the live commit are recorded by the release run.
+
+## 2026-12-18 · Rookie and trade record corrections
+- Branch fix/draft-and-trade-records-batch: count played import seasons for rookie tenure, keep secondary-draft players trade-locked until return is resolved, and run the January two-way review at a departed GM's former club.
+- Attribute trade pick results only to the club that exercised the pick. Both roles count in new snapshots, with legacy trade baselines preserved, and compact archive rows retain the new basis.
+- Five new rule tests passed; the full untouched starting-world state and RNG match. No patch-note entry for these fixes.
