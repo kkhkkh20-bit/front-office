@@ -24,6 +24,7 @@ globalThis.__ladderPhase1020Ui=()=>fs.readFileSync(path.join(__dirname,'../src/u
 globalThis.__gmJobsUi1217=()=>fs.readFileSync(path.join(__dirname,'../src/ui/career/71c_gm_jobs.js'),'utf8');
 globalThis.__gmJobsActs1217=()=>fs.readFileSync(path.join(__dirname,'../src/ui/actions/40f_actions_fa_misc.js'),'utf8');
 globalThis.__campusUi1218=()=>fs.readFileSync(path.join(__dirname,'../src/ui/facilities/60_campus_panel.js'),'utf8');
+globalThis.__clubResUi1218=()=>fs.readFileSync(path.join(__dirname,'../src/ui/finance/38f_club_resolution.js'),'utf8');
 globalThis.__ovrLeak1212Ui=()=>{
   const read=(file,from,to)=>{
     const s=__readSrc(path.join(__dirname,'..'),file),a=s.indexOf(from),b=s.indexOf(to,a);
@@ -36638,7 +36639,8 @@ T('[12-15 경영 심사] 다른 구단 인수와 병행, 당해 중복 불가, 7
   ok(ownershipStart(4,'crisis',{seed:'test:pending'}),'기존 위기');
   review15Book(y,{1:-3500,2:-3000,3:-5000,4:-4000});
   finReviewAnnual(y);
-  ok(!c[4].review&&c[4].pending&&c[1].review&&c[2].review&&c[3].review,'다른 구단 처리');
+  // 12-18 owner QC: the mandatory review opens even during a takeover talk (old: !c[4].review), the talk becomes its plan.
+  ok(c[4].review?.plan?.id===c[4].pending?.id&&c[4].pending&&c[1].review&&c[2].review&&c[3].review,'다른 구단 처리');
   G.year=y+1;G.cal=buildCalendar(G.year);G.day=dnum(G.year,6,30);
   c[4].pending.nextD=G.day+160;
   ownershipDaily();ok(ownershipView(1).stageKey==='review','공모 조기');
@@ -36652,7 +36654,8 @@ T('[12-15 경영 심사] 다른 구단 인수와 병행, 당해 중복 불가, 7
     ok(n===__rngCalls()&&JSON.stringify([G.ownership,G.rescues,G.tnames,G.hoL])===first,'중복 결산이나 난수');
     return first;
   };
-  const first=run();ok(c[1].reviewResult.stage==='replaced'&&c[2].reviewResult.stage==='sold'&&c[3].reviewResult.stage==='recovered'&&!c[4].reviewResult,'동시 판정');
+  // 12-18 owner QC: a talk still unsigned at the deadline does not delay the decision (old: !c[4].reviewResult).
+  const first=run();ok(c[1].reviewResult.stage==='replaced'&&c[2].reviewResult.stage==='sold'&&c[3].reviewResult.stage==='recovered'&&c[4].reviewResult?.stage==='replaced'&&!c[4].pending,'동시 판정');
   G=JSON.parse(str);worldReset();ok(run()===first,'저장 판정 불일치');
 });
 T('[12-15 경영 심사] 1억 미만이 된 뒤 동일 운영자, 매각은 기존 구단과 역사 유지, 새 운영자는 전임자 적자에서 분리',()=>{
@@ -36704,7 +36707,8 @@ T('[12-15 경영 심사] 동시 파산은 서로 다른 이름, 미리 예약한
   review15Book(y+1,all);finReviewAnnual(y+1);
   const names=G.teams.map(t=>t.nick);
   ok(!names.includes(reserved)&&new Set(names).size===a.length&&a.every((i,j)=>tshort(i,y+1)===orig[j]&&tshort(i)!==orig[j]),'동시 등록·예약 이름');
-  ok(ownershipSupportPct(t,y+2)===0&&t.logo.code==='ZZ'&&t.indie,'독립구단·사용자 패치');
+  // 12-18 owner QC: the successor shows its own logo; the old one stays in the history entry (old: t.logo.code==='ZZ').
+  ok(ownershipSupportPct(t,y+2)===0&&t.logo.code!=='ZZ'&&G.ownership.clubs[id].successors[0].oldLogo?.code==='ZZ'&&t.indie,'독립구단·사용자 패치');
   ok(a.every(i=>G.ownership.clubs[i].successors.length===1)&&G.ownership.capital.length===a.length,'동시 참가');
 });
 T('[12-15 경영 심사] 실제 결산에서 지원과 상환을 마친 장부 사용, 새 구단 자금과 직전 연도 손익 분리',()=>{
@@ -47725,6 +47729,89 @@ T('[12-18 드래프트 이동] 제3 구단 소유로 바뀐 지명권은 맞교�
   d.offer={k:'down',tid:t,get:[j,s],give:[i]};ddtSwap(s,u);
   const before=JSON.stringify([d.picks,G.pkOwn]);
   ok(ddtAnswer(true)&&!d.offer&&JSON.stringify([d.picks,G.pkOwn])===before,'제3자 지명권 이전');
+});
+/* 12-18 owner QC of the club review, sale and successor club. */
+const qc1218Png=n=>'data:image/png;base64,iVBORw0KGgo'+'A'.repeat(n)+'=';
+T('[12-18 구단 매각 QC] 같은 모기업 추가 출자는 소유권 변경이 아니어서 두 해 연속 부족 심사 유지',()=>{
+  const y=review15Init(),c=G.ownership.clubs;
+  review15Book(y,{1:-200,2:-200,3:-200});finReviewAnnual(y);
+  ok(!c[1].review&&!c[2].review&&!c[3].review,'첫해 소액 부족');
+  ownershipCapital(1,'episode:91:recovery',300,'기존 모기업 운영자금');
+  ownershipCapital(3,'episode:93:bridge',300,'리그 임시 운영 지원');
+  ownershipCapital(2,'episode:92:buyer',300,'인수기업 운영자금');
+  ok(G.ownership.capital.every(x=>x.fy===y+1),'출자 회계연도');
+  review15Book(y+1,{1:-500,2:-500,3:-500});finReviewAnnual(y+1);
+  ok(c[1].review?.previousGap===200&&c[1].review.initialGap===500,'추가 출자로 연속 부족 무시');
+  ok(c[3].review?.previousGap===200,'리그 임시 지원으로 연속 부족 무시');
+  ok(!c[2].review,'실제 인수자는 전임자 부족과 분리');
+});
+T('[12-18 구단 매각 QC] 인수 협상 중에도 30억 넘는 부족은 그해 심사, 기한 안 인수 성사는 인수로 해소',()=>{
+  const ai=G.teams.find(t=>t.id!==G.user).id;
+  for(const id of [G.user,ai]){
+    const y=review15Init(),s=G.ownership.clubs[id];
+    G.ownership.since=y-9;s.parent.health=51;
+    ok(ownershipStart(id,'crisis',{seed:'qc1218:'+id}),'협상 시작 '+id);
+    const talk=s.pending.id,parent=s.parent.id;
+    review15Book(y,{[id]:-3200});
+    const rng=__rngCalls();finReviewAnnual(y);
+    ok(__rngCalls()===rng&&s.review?.opened===y&&s.review.plan?.id===talk&&s.pending?.id===talk,'의무 심사 누락 '+id);
+    ok(s.history.at(-1).kind==='review'&&finReviewStage(s.review).includes('인수 추진 중'),'개선 계획 표시 '+id);
+    G.year=y+1;G.cal=buildCalendar(G.year);G.day=dnum(G.year,3,2);
+    Object.assign(s.pending,{stage:'negotiation',outcome:'sale',nextD:G.day});
+    ownershipDaily();
+    const r=s.reviewResult;
+    ok(!s.review&&!s.pending&&r?.stage==='acquired'&&r.id==='review:'+id+':'+y&&r.via===talk&&s.parent.id!==parent,'인수로 해소 '+id);
+    ok(s.history.some(h=>h.kind==='resolved')&&finClubReview(id)?.stage==='acquired','해소 기록 '+id);
+    review15Book(y+1,{[id]:-400});finReviewAnnual(y+1);
+    ok(!s.review&&s.reviewResult.stage==='acquired','새 운영자에 전임 부족 승계 '+id);
+  }
+  // Not closed by the deadline: the review decides as usual and ends the talk.
+  let y=review15Init(),s=G.ownership.clubs[ai];
+  G.ownership.since=y-9;s.parent.health=51;ownershipStart(ai,'crisis',{seed:'qc1218:late'});
+  review15Book(y,{[ai]:-3200});finReviewAnnual(y);
+  s.pending.nextD=dnum(y+3,1,1);
+  review15Book(y+1,{[ai]:-3100});finReviewAnnual(y+1);
+  ok(s.reviewResult?.stage==='replaced'&&!s.review&&!s.pending,'기한 후 원래 절차');
+  // Talk ended without a takeover: the plan is marked ended, the review stays.
+  y=review15Init();s=G.ownership.clubs[ai];
+  G.ownership.since=y-9;s.parent.health=51;ownershipStart(ai,'crisis',{seed:'qc1218:recovery'});
+  review15Book(y,{[ai]:-3200});finReviewAnnual(y);
+  G.year=y+1;G.cal=buildCalendar(G.year);G.day=dnum(G.year,3,2);
+  Object.assign(s.pending,{stage:'negotiation',outcome:'recovery',nextD:G.day});
+  ownershipDaily();ownershipDaily();
+  ok(s.review&&s.review.plan.end!=null&&!finReviewStage(s.review).includes('인수 추진'),'협상 종료 후 표시');
+  // Old save: the settlement already skipped the club with a pending talk.
+  y=review15Init();s=G.ownership.clubs[ai];
+  G.ownership.since=y-9;s.parent.health=51;ownershipStart(ai,'crisis',{seed:'qc1218:old'});
+  review15Book(y,{[ai]:-3200,[G.user]:-3500});G.ownership.lastAnnual=y;
+  const u=G.ownership.clubs[G.user];u.review=null;delete u.review;
+  ownershipCapital(G.user,'episode:77:buyer',100,'인수기업 운영자금');
+  const rng=__rngCalls();finReviewDaily();
+  const first=JSON.stringify(G.ownership);finReviewDaily();
+  ok(__rngCalls()===rng&&s.review?.plan&&s.review.opened===y&&!u.review&&JSON.stringify(G.ownership)===first,'옛 저장 누락 심사');
+});
+T('[12-18 구단 매각 QC] 파산 후 대체 창단은 옛 엠블럼·워드마크·심볼을 연혁에 남기고 새 구단 로고 사용',()=>{
+  const y=review15Init(),id=G.teams.find(t=>t.id!==G.user).id,t=team(id),s=G.ownership.clubs[id];
+  t.logo={code:'ZZ',emb:'별',c1:'#112233',c2:'#445566',c3:'#778899'};
+  const emb=qc1218Png(8),word=qc1218Png(12),sym=qc1218Png(16);
+  ok(!patchImageSet('club:'+id,emb)&&!setTeamLogoPart(id,'word',word)&&!setTeamLogoPart(id,'sym',sym),'로고 준비');
+  review15Book(y,{[id]:-4000});finReviewAnnual(y);
+  review15Book(y+1,{[id]:-3100});finReviewAnnual(y+1);
+  const e=s.successors?.at(-1);
+  ok(e&&t.logo?.successor&&t.logo.code!=='ZZ'&&t.logo.c1!=='#112233','새 구단 로고 '+JSON.stringify(t.logo));
+  ok(!patchImage('club:'+id)&&!teamLogoPart(id,'word')&&!teamLogoPart(id,'sym'),'옛 이미지가 현 구단에 남음');
+  ok(e.oldLogo?.code==='ZZ'&&e.oldLogo.c1==='#112233'&&patchImage(e.oldLogo.images.emb)===emb&&patchImage(e.oldLogo.images.word)===word&&patchImage(e.oldLogo.images.sym)===sym,'연혁 보관');
+  ok(finOldLogoSrc(e)===emb,'연혁 표시');
+});
+T('[12-18 구단 매각 QC] 7월 공모 단계가 되면 요약 배지도 상세와 같은 단계 문구',()=>{
+  const y=review15Init(),c=G.ownership.clubs;
+  const ui=__clubResUi1218(),badge=new Function('finClubReview','finReviewStage','esc',ui+';return finReviewBadge;')(finClubReview,finReviewStage,x=>String(x??''));
+  review15Book(y,{1:-4000});finReviewAnnual(y);
+  ok(badge(1).includes('경영 개선 중'),'심사 시작 배지');
+  G.year=y+1;G.cal=buildCalendar(G.year);G.day=dnum(G.year,7,1);finReviewDaily();
+  ok(c[1].review.stage==='tender','공모 단계');
+  const b=badge(1);
+  ok(b.includes(finReviewStage(c[1].review))&&b.includes('인수 심사·대체 구단 공모')&&!b.includes('경영 개선 중'),'배지 '+b);
 });
 function flQc2Ui(withRow){ let c=__flHub1218Ui(); if(withRow){ const stub='flGameRow=x=>"<i>"+x.d+"</i>",'; ok(c.includes(stub),'준비: 하네스 경기 행'); c=__fnSrc1122('src/ui/league/16_league.js','flGameRow')+';'+__fnSrc1122('src/ui/league/16_league.js','flBox')+';'+c.replace(stub,'').replace('({UI,futHubView,flhYears,flhSeason})','({UI,futHubView,flhYears,flhSeason,flGameRow})'); } return c; }
 function flQc2Move(y,A,B,years){ G.myC=G.myC||{}; (G.myC.seas=G.myC.seas||[]).push({y,tid:A,rank:1,w:1,l:1,t:0,ch:0}); G.day=G.cal.end+20; G.last={y:y+(years||1)-1,tid:A}; G.year=y+(years||1); G.user=B; }
