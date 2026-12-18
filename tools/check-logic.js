@@ -48412,6 +48412,25 @@ T('[12-18 플레잉코치 운영 끄기] 사용자·AI 신규 계약만 막고 �
     G.year++; G.day=dnum(G.year,12,10); pcDaily(); ok(pcN(tid)===1,'다음 정상 연간 처리에서 AI 계약이 막힘');
   } finally { FO_RNG=F; }
 });
+const PT1218=(ai)=>{const p0=pp744Setup();let p=p0;if(ai){const v=otherT();p=domestic(v).find(q=>!q.foreign&&!q.isP&&!q.ys&&!isRegular(q)&&!isAway(q)&&healthy(q));ok(p,'AI 벤치 타자 준비');p.mor=60;p.pers={pro:10,amb:10,loy:15,temp:10};p.hist=p.hist.filter(h=>h.y!==G.year);delete p.promise;delete p.morL;delete p.grv;delete p.pdProm;delete p.playPromLast;}const D0=G.cal.open+5;G.day=D0;p.promise=mkPromise(p,30);return {p,D0,n:()=>(G.mail||[]).filter(m=>JSON.stringify(m).includes(p.name+'이(가) 한 달이 지나도')).length};};
+T('[12-18 복귀 출전 불만] 전역 당일과 1주 뒤에는 출전 약속 불만이 없고, 복귀 뒤 한 달 동안 못 뛰면 불만이 나온다 [출전 기회] [전역] [군 복무]',()=>{const {p,D0,n}=PT1218(false),R=D0+60;p.mil={unit:'상무',from:D0+2,until:R};G.day=R-1;ok(isAway(p),'복무 중');playPromiseTick();ok(p.promise,'복무 중 약속 유지');
+  G.day=R;ok(!isAway(p),'전역일 복귀');moraleWeek();ok(p.promise&&!p.playPromLast&&n()===0,'전역 당일 기회 불만 '+n());
+  G.day=R+7;moraleWeek();ok(p.promise&&!p.playPromLast&&n()===0,'전역 1주 뒤 기회 불만');
+  G.day=R+31;moraleWeek();ok(!p.promise&&p.playPromLast&&p.playPromLast.kept===false&&n()===1,'복귀 뒤 한 달 못 뛰었는데 불만 없음 '+n());});
+T('[12-18 복귀 출전 불만] 부상 복귀 당일과 1주 뒤에는 출전 약속 불만이 없고, 복귀 뒤 한 달 동안 못 뛰면 불만이 나온다 [출전 기회] [부상 복귀]',()=>{const {p,D0,n}=PT1218(false),R=D0+50;G.day=D0+3;injStart(p,{days:R-G.day});ok(p.injOut===R-G.day,'부상 준비 '+p.injOut);
+  for(let d=D0+4;d<=R;d++){G.day=d;injRecoveryTick(p);if(d===D0+31)moraleWeek();playPromiseTick();}ok(!(p.injOut>0)&&healthy(p),'복귀 '+p.injOut);
+  moraleWeek();ok(p.promise&&!p.playPromLast&&n()===0,'부상 복귀 당일 기회 불만');G.day=R+7;moraleWeek();ok(p.promise&&!p.playPromLast&&n()===0,'부상 복귀 1주 뒤 기회 불만');
+  G.day=R+31;moraleWeek();ok(!p.promise&&p.playPromLast&&p.playPromLast.kept===false&&n()===1,'복귀 뒤 한 달 못 뛰었는데 불만 없음');});
+T('[12-18 복귀 출전 불만] AI 구단 선수도 전역 당일·1주 뒤에는 약속 불만이 없고 한 달 뒤에는 나온다 [출전 기회] [전역]',()=>{const {p,D0}=PT1218(true),R=D0+60;p.mil={unit:'상무',from:D0+2,until:R};
+  G.day=R;moraleWeek();ok(p.promise&&!p.playPromLast,'AI 전역 당일 약속 위반');G.day=R+7;moraleWeek();ok(p.promise&&!p.playPromLast,'AI 전역 1주 뒤 약속 위반');
+  G.day=R+31;moraleWeek();ok(!p.promise&&p.playPromLast&&p.playPromLast.kept===false,'AI 복귀 뒤 한 달 못 뛰었는데 위반 없음');});
+T('[12-18 복귀 출전 불만] 이적 직후와 1주 뒤에는 출전 불만이 쌓이지 않고 전 구단 불만도 따라오지 않으며, 한 달 동안 못 뛰면 쌓인다(AI 구단) [출전 시간] [불만]',()=>{const L=SQ1126().filter(q=>!q.isP);const p=L.find(q=>sqOf(q)==='reg'&&q.age>=24)||L[0];ok(p,'준비');const u=p.team,v=otherT();p.sqD=5;
+  p.team=v;mvLog('트레이드',p,u,v,'검수');ok(!p.sqD,'전 구단 출전 불만이 새 구단으로 따라옴 '+p.sqD);const J=G.day;
+  const wk=()=>{p.pers={pro:10,amb:10,loy:10,temp:10};p.sqA={k:'reg',tid:v,y:G.year,d:J,src:'gm'};p.sqO=[[G.year,ovr(p)]];p.sqU={tid:v,y:G.year,gp:teamGP(v),pa:0,outs:0,g:0,n:30,s:0};sqTeamWeek(team(v),[p]);return p.sqD||0;};
+  ok(wk()===0,'이적 당일 출전 불만');G.day=J+7;ok(wk()===0,'이적 1주 뒤 출전 불만');ok(sqMoodPt(p)===0,'이적 1주 뒤 기분 하락');G.day=J+30;ok(wk()>0,'이적 한 달 뒤 못 뛰는데 불만 없음');});
+T('[12-18 복귀 출전 불만] 옛 저장: 이미 지난 약속 기한은 불러올 때 전역일 기준으로 다시 맞추고(멱등), 다른 구단에서 쌓인 불만은 지운다. 주 난수 무사용 [전역] [11-09b]',()=>{const {p,D0}=PT1218(false),R=D0+60;p.mil={done:true,unit:'상무',pf:D0+2,pu:R};p.promise.until=D0+30;delete p.promise.ab;G.day=R+3;
+  const q=domestic(otherT()).find(x=>!x.foreign);q.sqD=6;q.sqU={tid:G.user,y:G.year,gp:0,pa:0,outs:0,g:0,n:0,s:0};const r0=__rngState();
+  playPromiseFix();const a=JSON.stringify(p.promise);ok(p.promise.until===R+30,'전역일 기준 재설정 '+(p.promise.until-R));ok(!q.sqD,'다른 구단 불만 유지');playPromiseFix();ok(JSON.stringify(p.promise)===a,'두 번째 변환에서 바뀜');ok(__rngState()===r0,'주 난수 사용');});
 T('[12-18 FA 라스트 룩 거절] 이전 구단 메일은 보류 조건을 지우지 않음',()=>{ fresh(); const u=G.user, former=otherT(), p=domestic(u)[0], id=p.id; p.team=null;
   const mk={ll:{tid:former,until:G.day+3,annual:1200,years:2},done:false};
   const n={cutO:{annual:1000,years:2}}, offers={[id]:{annual:1100,years:2}};
