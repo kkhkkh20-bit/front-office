@@ -48325,6 +48325,15 @@ T('[12-18 플레잉코치 운영 끄기] 사용자·AI 신규 계약만 막고 �
     G.year++; G.day=dnum(G.year,12,10); pcDaily(); ok(pcN(tid)===1,'다음 정상 연간 처리에서 AI 계약이 막힘');
   } finally { FO_RNG=F; }
 });
+T('[12-18 FA 라스트 룩 거절] 이전 구단 메일은 보류 조건을 지우지 않음',()=>{ fresh(); const u=G.user, former=otherT(), p=domestic(u)[0], id=p.id; p.team=null;
+  const mk={ll:{tid:former,until:G.day+3,annual:1200,years:2},done:false};
+  const n={cutO:{annual:1000,years:2}}, offers={[id]:{annual:1100,years:2}};
+  G.fa={pool:[id],mk:{[id]:mk},neg:{[id]:n},offers}; const before=JSON.stringify(G.fa), calls=__rngCalls();
+  ok(faLastLookDrop(id).includes('이전 구단'),'잘못된 메일이 유효한 제안으로 처리됨');
+  ok(JSON.stringify(G.fa)===before,'이전 구단 메일을 거절했는데 현재 협상 상태가 바뀜');
+  mk.ll.tid=u; ok(faLastLookDrop(id).includes('영입을 포기'),'유효한 제안 거절이 막힘');
+  ok(!n.cutO&&!offers[id]&&!mk.ll&&mk.done,'유효한 거절의 정리 처리 누락');
+  ok(__rngCalls()===calls,'거절 처리에 본 난수가 추가됨'); });
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
