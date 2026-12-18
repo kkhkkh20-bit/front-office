@@ -376,7 +376,7 @@ function fRelNoRepl(p){ if(!p||!p.foreign||period()!=='season')return null; cons
   if(fReplLeft(p.team??G.user,p.foreign)<=0)return `올 시즌에는 ${kind} 선수를 새로 데려올 수 없습니다(시즌 중 교체 ${fReplMax(p.foreign)}회를 다 씀).`;
   return null; }
 /* 방출해도 내는 외국인 보장 연봉: releaseForeign·fDeadAdd와 같은 조건(개막 전, 결산 뒤 다음 시즌 계약이 확정된 선수). 개막 뒤에는 이미 올해 지출에 들어 있어 0 */
-function fRelOwed(p){ if(!p||!p.foreign||p.team==null)return 0; const y=sponSeason(); if(p.joinY>y||!fNextOwed(p))return 0; if(G.sea&&G.sea.y===y&&G.cal&&G.day>=G.cal.open)return 0; return p.sal||0; }
+function fRelOwed(p){ if(!p||!p.foreign||p.ftmp||p.team==null)return 0; const y=sponSeason(); if(p.joinY>y||!fNextOwed(p))return 0; if(G.sea&&G.sea.y===y&&G.cal&&G.day>=G.cal.open)return 0; return p.sal||0; }
 /* 포수를 모두(또는 뛸 수 있는 포수를 모두) 내보내는지: 주 포지션 포수와 포수 숙련 50 이상만 포수로 센다. 육성선수는 뺀다 */
 const canC=p=>!p.isP&&!p.ys&&(p.pos==='C'||((pexpOf(p)||{}).C||0)>=50);
 function catcherLeftWhy(tid,outIds,inIds){ const out=new Set((outIds||[]).map(Number)); const L=playersOf(tid); if(!L.some(p=>out.has(p.id)&&canC(p)))return null;

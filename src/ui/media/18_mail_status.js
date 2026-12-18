@@ -35,7 +35,7 @@ function mailActionStatus(m,a){
   if(['faOpen','faMatch','faLL','faLLDrop','agPitchOk','faInt','faRaise','faQuit'].includes(a.a)){
     if(p?.team!=null)return mailEnd(p.team===G.user?'이미 우리 구단과 계약한 선수입니다.':'이미 다른 구단과 계약한 선수입니다.');
     const F=G.fa,fy=c.fa??dobj(d).y;if(!p||!F||F.closed||F.y0!==fy)return mailEnd('이 FA 협상 기간은 끝났습니다.',true);
-    if(a.a==='agPitchOk'){const o=F.pitch?.[id];if(!o||G.day>o.until)return mailEnd('우선 제안을 이미 처리했거나 기한이 지났습니다.',true);}
+    if(a.a==='agPitchOk'){const why=agPitchBlock(+id);if(why)return mailEnd(why,true);}
     if(a.a==='faLL'||a.a==='faLLDrop'){const why=agLastLookBlock(+id,String(a.v));if(why)return mailEnd(why,true);}return null;
   }
   if(a.a==='renewMgr'){const [,tid,mid]=String(a.v).split(':'),M=G.mgr[G.user];if(!M||M.interim||old||(tid!=null&&+tid!==G.user)||(mid&&mid!==M.id))return mailEnd('당시 감독의 재계약 요청은 끝났습니다.',true);return M.yrs>0?mailEnd('이미 감독 계약을 확정했습니다.'):null;}
