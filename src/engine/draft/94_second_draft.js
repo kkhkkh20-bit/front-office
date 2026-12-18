@@ -130,6 +130,10 @@ function sdStart(){ const S=G.sd2;
 function sdWhy(tid,rd,pid){ if(Math.max(rosterN(tid),rosterProj(tid))>=ROSTER_MAX)return {k:'정원 초과',t:`다음 개막 예상 인원이 정원 ${ROSTER_MAX}명에 찼습니다. 한 명을 정리해야 지명할 수 있습니다.`};
   if(Math.min(signFunds(tid),tid===ME()?Infinity:sdCash(tid))<sdFee(rd))return {k:'현금 부족', /* 19d: AI pays the fee in cash at once, so it needs the cash and the 영입 예산 */t:`양도금 ${money(sdFee(rd))}을(를) 낼 돈이 모자랍니다(${tid===ME()?spendTxt():'영입 예산 '+money(Math.max(0,signFunds(tid)))}).`}; /* 양도금을 낼 현금(검수 11-07·11-08) */
   if(pid!=null){ const pw=wvPayWhy(tid,G.players[pid]); if(pw)return {k:'연봉 예산',t:pw}; } /* 12-06m market review: the inherited contract needs the 연봉 예산 (same check as a waiver claim), every club */
+  if(pid!=null){
+    const why=inheritedFundsWhy(tid,G.players[pid],sdFee(rd));
+    if(why)return {k:'이적자금 부족',t:why};
+  }
   if(pid!=null){ const a=capPayAs(tid,[pid],[]), c=capOf(sponSeason())*aiCapMul(team(tid)); if(a>c){ const sy=sponSeason(), over=a-capOf(sy), x=capTaxEst(over,tid,sy); /* 12-17 QC: the expected tax (13_roster capTaxEst: rate by consecutive overages, exemption), not the whole overage */
     return {k:'상한 초과',t:over>0?`상한 ${money(over)} 초과 · 예상 세금 ${money(x.tax)}`:`구단 연봉 상한 ${money(c)} 초과`,h:`지명하면 다음 시즌 샐러리캡 반영액이 ${money(a)}(으)로 상한 ${money(capOf(sy))}을(를) ${money(over)} 넘습니다. ${x.n}회째 초과라 과세분${x.exempt?`(면제 ${money(x.exempt)} 뺀 ${money(x.taxable)})`:''}의 ${Math.round(capRate(x.n)*100)}%인 ${money(x.tax)}을(를) 경쟁균형세로 냅니다(시즌 결산 기준 예상).${x.pen?' 3회 연속 초과라 다음 해 1라운드 지명 순서도 밀립니다.':''}`,soft:tid===G.user}; } } return null; } /* 상한 초과는 실제 규정처럼 막지 않고 세금을 낸다(우리 구단은 경고만, AI는 상한 안에서만 지명) */
 /* 12-17 QC: how many candidates this club can pick now (hard reasons only; the cap warning still allows a pick). k: the most common blocking reason */

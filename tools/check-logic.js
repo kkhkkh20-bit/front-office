@@ -46401,6 +46401,37 @@ function waiverFunds1218(mode){
 T('[12-18 웨이버 잔액] 잔여 연봉이 100만원 부족하면 신청 거절',()=>waiverFunds1218('file'));
 T('[12-18 웨이버 잔액] 우선권 결정 전 자금을 지출하면 양수 차단',()=>waiverFunds1218('spent'));
 T('[12-18 웨이버 잔액] 결정일 기준 잔여 연봉과 잔액이 같으면 양수',()=>waiverFunds1218('exact'));
+function inheritedFunds1218(comp,ai,short){
+  __seed(1216); const {U,A}=B3_1205(),tid=ai?A:U,other=ai?U:A;
+  G.day=KD(11,19); G.last={...(G.last||{}),y:G.year,tid:U}; G.rolled=G.year; G.ps=null; worldReset();
+  const c={id:'cp1218',pid:-999,name:'점검 FA',grade:'A',from:tid,to:other,prev:100,day:G.day,stage:'pick',prot:[],away0:[]};
+  const s={tid,rd:1};
+  if(!comp)G.sd2={y:G.year,stage:'pick',order:[tid],prot:{},seq:[s],cur:0};
+  const q=(comp?compCands(c):sdCands(tid)).find(x=>x.team===other&&!x.mil?.until&&!x.ys&&!x.extNext&&!x.hold&&!x.arbP&&!x.joinY);
+  ok(q,'준비: 지명 후보');
+  q.sal=60; q.newSal=350; worldReset();
+  const r=b3Of(tid); r.room+=40000; r.gS+=40000; team(tid).cash=50000;
+  const need=comp?350-Math.round(100*COMP.A.withP*.5):350+sdFee(1);
+  const check=()=>comp?compPickCheck(c,q.id):sdWhy(tid,1,q.id);
+  ok(sponSeason()===G.year+1&&salNext(q)===350,'준비: 겨울 연봉');
+  const valid=check(); ok(comp?valid.ok:!valid||valid.soft,'준비: 지명 가능 '+JSON.stringify(valid));
+  r.uS+=signFunds(tid)-need+(short?1:0);worldReset();
+  const left=signFunds(tid),n=__rngCalls(),w=check();
+  ok(left===need-(short?1:0)&&n===__rngCalls(),'잔액 또는 난수');
+  if(comp)compResolve(c,q.id);
+  else if(!ai)sdPick(q.id);
+  else if(!w||w.soft)sdTake(s,q.id);
+  if(short){
+    ok(q.team===other&&/이적자금/.test(w?.msg||w?.t||''),'잔액 부족인데 지명됨 '+signFunds(tid));
+    ok(comp&&ai?c.stage==='done'&&c.cash===Math.round(100*COMP.A.cash):signFunds(tid)===left,'거절 또는 현금 보상');
+  }else ok(q.team===tid&&signFunds(tid)===0,'정확한 잔액으로 지명 실패 '+signFunds(tid));
+}
+for(const [label,comp] of [['2차 드래프트',false],['FA 보상선수',true]]){
+  for(const [club,ai] of [['사용자',false],['AI',true]]){
+    T('[12-18 승계 이적자금] '+label+' '+club+' 100만원 부족 시 지명 차단',()=>inheritedFunds1218(comp,ai,true));
+    T('[12-18 승계 이적자금] '+label+' '+club+' 합의 연봉 포함 정확한 잔액 허용',()=>inheritedFunds1218(comp,ai,false));
+  }
+}
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
