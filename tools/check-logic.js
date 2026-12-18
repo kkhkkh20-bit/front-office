@@ -45610,7 +45610,7 @@ T('[12-18 모자 이니셜] 구단 모자 글자: 저장·검증, 그림이 읽�
   ok(own&&own.letters==='DC'&&own.initial&&own.own,'등록 로고 방식에서도 직접 정한 모자 글자 '+JSON.stringify(own));
   ok(M.f('트윈스',{nick:'트윈스'})===undefined,'등록 로고 방식에서 모자 글자가 없으면 예전대로');
   M.mode('initial');
-  ok(M.f('트윈스',{nick:'트윈스'}).letters==='T'&&M.f('트윈스',{nick:'트윈스',capText:'abc'}).letters==='ABC','알파벳 방식: 비우면 자동 글자, 정하면 그 글자');
+  ok(M.f('트윈스',{nick:'트윈스'}).letters==='T'&&M.f('트윈스',{nick:'트윈스',capText:'ab'}).letters==='AB','알파벳 방식: 비우면 자동 글자, 정하면 그 글자'); /* old: 'abc'->'ABC'; new (owner 12-18): at most two letters, a stored 3-letter value draws the automatic letter */ ok(M.f('트윈스',{nick:'트윈스',capText:'ABC'}).letters==='T','세 글자로 저장된 예전 값은 자동 글자');
   ok(M.f('트윈스',{nick:'트윈스',capText:'A+'}).letters==='T','잘못 저장된 값은 자동 글자로');
   const cast=__w1202Src('src/ui/matches/21b_broadcast.js',['castTeamArt']), uni=__w1202Src('src/ui/assets/77_assets_ui.js',['uniRow']);
   ok(cast.includes('stitch?.own')&&uni.includes('stitch?.own'),'중계(3D)·유니폼 그림이 직접 정한 모자 글자를 읽음');
