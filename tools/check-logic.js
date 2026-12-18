@@ -32058,7 +32058,9 @@ T('[공별 검증 12-14] 취임 전 포스트시즌만 예전 모형으로 치�
 
 T('[공별 검증 12-14 직선타 병살 타점] 득점한 직선타·땅볼 병살의 타점, 희생플라이, 구종별 상대 타수가 맞는다',()=>{
   // old→new: runs scored on line and ground double plays, 120937 → 120891 and 120258 → 120209.
-  for(const [seed,type,sf] of [[120891,'LD',1],[120209,'GB',0]]){
+  // 12-18 old→new: 120891 → 120109 (LD) and 120209 → 120001 (GB). 9204168444 (12-17 대수비: eligibility-first subs,
+  // in-game position shifts) and later 12-17/18 engine changes moved these plays; the first seeds from 120000 that give each play.
+  for(const [seed,type,sf] of [[120109,'LD',1],[120001,'GB',0]]){
     __seed(11);
     const {U,O}=BM1202();
     const g=withRng(seed,()=>{
