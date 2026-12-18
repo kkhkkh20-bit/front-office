@@ -364,6 +364,7 @@
       "src/engine/media/90_player_analysis.js",
       "src/engine/media/91_league_events.js",
       "src/engine/league/92_futures_league.js",
+      "src/engine/league/92b_futures_hist.js",
       "src/engine/league/87_club_identity.js",
       "src/engine/league/88_league_rules.js",
       "src/engine/league/88c_city_pop.js",
@@ -678,6 +679,7 @@
       "src/ui/league/16g_club_home.js",
       "src/ui/league/16h_club_page.js",
       "src/ui/league/16i_stats_tables.js",
+      "src/ui/league/16o_futures_hub.js",
       "src/ui/league/16j_ovs_office.js",
       "src/ui/league/16k_ovs_team.js",
       "src/ui/league/16l_ovs_draft.js",
@@ -954,7 +956,8 @@
       "src/css/zz_features/99_hs_alumni_1216.css",
       "src/css/zz_features/99_gm_jobs_1216.css",
       "src/css/components/99_controls_1215.css",
-      "src/css/components/99_hover_card_1217.css"
+      "src/css/components/99_hover_card_1217.css",
+      "src/css/zz_features/99_futures_hub_1218.css"
     ],
     "graphics": [
       "src/gfx/matches/kart.js",

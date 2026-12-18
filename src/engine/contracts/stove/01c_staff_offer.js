@@ -89,7 +89,7 @@ function stfJoin(ob,p){ const s=p.stfOf; if(!s||!ob)return; delete p.stfOf; if(G
         say(`${rl}(으)로 합류했습니다.`,`${ob.name}, ${rl} 합류`,`${ob.name}이(가) 약속대로 ${rl}(으)로 합류했습니다(2년, 연 ${money(s.sal)}).`,'코치'); return; }
       const C=G.coach&&G.coach[s.tid]; if(!C){ wait('코치진 정보 없음'); return; }
       let err=''; try{ err=coachHireWhy(s.tid,c,{years:2,to:s.role})||''; }catch(e){ err='계약 처리 오류'; } if(err){ wait(err); return; }
-      const old=C[s.role]; if(old){ coachPaySev(s.tid,old); try{ staffHistory('coach',old,'계약 종료',s.tid,'은퇴 선수 코치 전향에 따른 교체'); }catch(e){} old.yrs=0; old.clan=null; G.cmarket.push(old); try{ interimLeft(old,s.tid); }catch(e){} }
+      const old=C[s.role]; if(old){ coachPaySev(s.tid,old); try{ staffHistory('coach',old,'계약 종료',s.tid,'은퇴 선수 코치 전향에 따른 교체'); }catch(e){} old.yrs=0; if(!coachStayHold(s.tid,s.role,old,true)){ old.clan=null; G.cmarket.push(old); try{ interimLeft(old,s.tid); }catch(e){} } } /* 12-18 QC #1 */
       staffCt(c,2); C[s.role]=c; try{ obTaken(ob.id,c); }catch(e){} try{ staffHistory('coach',c,'영입',s.tid,`은퇴 후 전향 · 연 ${money(c.sal)}`); }catch(e){} try{ wire('코치',`${tshort(s.tid)} 프랜차이즈 ${ob.name}, 은퇴 후 ${rl}로`,{tid:s.tid}); }catch(e){}
       STF_MSG=`${rl}(으)로 합류했습니다.`; return; }
     if(s.k==='scout'){ const sc=obScout(ob); sc.skill=s.sc; sc.sal=s.sal;

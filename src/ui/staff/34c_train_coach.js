@@ -5,7 +5,7 @@ const tcStars=v=>{ const n=clamp(Math.round((v-20)/12),0,5); return `<span class
 /* One workload per job, one headcount per training area. A coach can cover
    several areas. The allocation and the players' focus are read-only here. */
 function trainCoachView(){
-  const C=coachesOf(G.user), ps=playersOf(G.user).filter(p=>!p.ys), on=ps.filter(trnFirst), off=ps.filter(p=>!trnFirst(p));
+  const C=coachesWork(G.user), ps=playersOf(G.user).filter(p=>!p.ys), on=ps.filter(trnFirst), off=ps.filter(p=>!trnFirst(p));
   const who=(k,g)=>g==='C'?on.filter(p=>p.pos==='C'):g==='F'?off.filter(p=>k==='f:all'||(k==='f:P')===!!p.isP):on.filter(p=>(g==='P')===!!p.isP&&trnPlan(p)===k);
   const load={}, pc=fmOn();
   const rows=TC_GROUPS.flatMap(([group,items])=>items.map(([k,g,r],j)=>{
