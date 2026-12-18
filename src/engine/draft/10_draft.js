@@ -451,14 +451,30 @@ function recoverDraftLogs(){ const years=new Set(); for(const p of Object.values
 function draftWidth(y){ const L=(G.dlog||{})[y]||[], d=G.draft&&G.draft.y===y?G.draft:null, h=(G.history||[]).find(h=>h.y===y-1&&h.order);
   const saved=L.find(x=>x.nt>0); if(saved)return saved.nt;
   return Math.max(1,...(d?d.picks.map(k=>k.no||0):[]),h?h.order.length:0,...L.map(x=>Number(x.no)||0),y===G.year?G.teams.length:10); }
-function draftClass(y){ const L=Array.isArray(G.dlog&&G.dlog[y])?G.dlog[y]:draftRecoveredRows(y), seen=new Set(); const r0=L.filter(x=>x&&x.rd===0).sort((a,b)=>(a.no||0)-(b.no||0)), priN=r0.length; /* 전체 순번: 우선지명·1차 지명이 맨 앞(건너뛴 순번은 세지 않는다) */
-  return L.filter(x=>x&&x.id!=null&&!seen.has(String(x.id))&&seen.add(String(x.id))).map(x=>{ const p=G.players[x.id]; const c=p?careerOf(p):null; const a=!p&&G.arch&&G.arch[x.id]; /* 은퇴해도 지명 성과는 보관 기록으로 */ return Object.assign({},x,{p,war:c?c.war:a?(a.rows||[]).reduce((s,r)=>s+(r.war||0),0):0,now:p?p.team:null,ovr:p?Math.round(ovr(p)):null,n:Number.isInteger(x.rd)&&Number.isInteger(x.no)?(x.rd===0?(x.terr?r0.indexOf(x)+1:x.no):(x.rd-1)*(x.nt||draftWidth(y))+x.no+priN):null}); }); }
-function draftGrades(y){ const L=draftClass(y); const by={}; for(const x of L){ const t=x.t??(x.p&&x.p.draft?null:null); if(t==null)continue; by[t]=(by[t]||0)+x.war; } const arr=Object.entries(by).map(([t,v])=>({t:+t,v})).sort((a,b)=>b.v-a.v); return arr; }
+/* archived pick's 1군 rows, both sides of a two-way career (a.tw.rows) */
+function draftArchRows(a){ return a?[...(a.rows||[]),...((a.tw&&a.tw.rows)||[])]:[]; }
+function draftClass(y,both){ /* both: two-way picks count both sides (GM views only: QC 12-18 #4). Engine news (draftRetro) keeps one side */ const L=Array.isArray(G.dlog&&G.dlog[y])?G.dlog[y]:draftRecoveredRows(y), seen=new Set(); const r0=L.filter(x=>x&&x.rd===0).sort((a,b)=>(a.no||0)-(b.no||0)), priN=r0.length; /* 전체 순번: 우선지명·1차 지명이 맨 앞(건너뛴 순번은 세지 않는다) */
+  return L.filter(x=>x&&x.id!=null&&!seen.has(String(x.id))&&seen.add(String(x.id))).map(x=>{ const p=G.players[x.id]; const c=p?(both?careerOfAll(p):careerOf(p)):null; const a=!p&&G.arch&&G.arch[x.id]; /* 은퇴해도 지명 성과는 보관 기록으로. QC 12-18 #4: 이도류는 투타 양쪽 */ return Object.assign({},x,{p,war:c?c.war:a?(both?draftArchRows(a):a.rows||[]).reduce((s,r)=>s+(r.war||0),0):0,now:p?p.team:null,ovr:p?Math.round(ovr(p)):null,n:Number.isInteger(x.rd)&&Number.isInteger(x.no)?(x.rd===0?(x.terr?r0.indexOf(x)+1:x.no):(x.rd-1)*(x.nt||draftWidth(y))+x.no+priN):null}); }); }
+function draftGrades(y,both){ const L=draftClass(y,both); const by={}; for(const x of L){ const t=x.t??(x.p&&x.p.draft?null:null); if(t==null)continue; by[t]=(by[t]||0)+x.war; } const arr=Object.entries(by).map(([t,v])=>({t:+t,v})).sort((a,b)=>b.v-a.v); return arr; }
 /* cafe 12-18 (냐옹지마): the draft report card follows the GM, not only the club. draftMeTid(y) = the club the user ran at the y draft,
    null = 야인/overseas that year. G.drMe[y] is written when a draft opens (off in world build). Older years read the GM career
    (G.myC.seas full seasons; a part season alone = left before the season ended). Years before the career is known fall back to the
    current club unless strict (strict: undefined = unknown). RNG-free, stores nothing on read. */
-function draftMeTid(y,strict){ const M=G.drMe; if(M&&Object.prototype.hasOwnProperty.call(M,y))return M[y]; const C=G.myC||{}, S=C.seas||[], U=G.unemp, J=G.gmJoin;
+/* QC 12-18 내 지명: draft day of year y (calendar rule, no RNG) */
+function draftDayOf(y){ const c=G.cal; return c&&c.y===y&&Number.isFinite(c.draft)?c.draft:onOrAfter(y,9,14,3); }
+/* QC 12-18 #1: a successor GM (세대 교체) is a new person. Drafts before his start day are the predecessor's. null = no handover. */
+function draftMePersonaDay(){ if(!(G.gmLine||[]).length)return null; const P=G.gmP||{}; if(Number.isFinite(P.d0))return P.d0; if(Number.isFinite(G.gmSinceD))return G.gmSinceD; const y=P.y0??G.gmSince; return Number.isInteger(y)?dnum(y,1,1):null; }
+/* QC 12-18 #2: the club the user ran on day d from dated job records (join/fired chron entries written while running a club, gm:1).
+   undefined = no record on or before d (then the season-end career rows decide). */
+function draftMeHeldOn(d){ let b=null; const seq=x=>+String(x.id||'').replace(/\D/g,'')||0;
+  for(const L of Object.values(G.clubHist||{}))for(const x of (Array.isArray(L)?L:[])){ if(!x||x.gm!==1||(x.k!=='join'&&x.k!=='fired')||!Number.isFinite(x.d)||x.d>d)continue; if(!b||x.d>b.d||x.d===b.d&&seq(x)>seq(b))b=x; }
+  return b?(b.k==='join'&&team(b.tid)?b.tid:null):undefined; }
+/* one predicate for the report card and 내 드래프트 통산: the club the user ran at the y draft, null = none/unknown (QC 12-18 #3) */
+function draftMine(y){ const t=draftMeTid(y,true); return t===undefined?null:t; }
+function draftMeTid(y,strict){ const dd=draftDayOf(y), P0=draftMePersonaDay(); if(P0!=null&&dd<P0)return null; /* the predecessor's draft */
+  const M=G.drMe; if(M&&Object.prototype.hasOwnProperty.call(M,y))return M[y];
+  if(y<G.year||G.day>dd){ const h=draftMeHeldOn(dd); if(h!==undefined)return h; } /* club held on the draft day, not the season-end club */
+  const C=G.myC||{}, S=C.seas||[], U=G.unemp, J=G.gmJoin;
   const f=S.filter(s=>s&&s.y===y&&s.tid!=null), full=f.filter(s=>!s.part); if(full.length)return full[full.length-1].tid; if(f.length&&y!==G.year)return null; /* a part season alone: left before the season ended */
   const pre=strict?undefined:(U?null:G.user??null);
   if(y===G.year){ if(U){ const dd=G.cal&&G.cal.draft; return U.from!=null&&U.y===y&&U.since!=null&&dd!=null&&U.since>dd?U.from:null; }
@@ -468,8 +484,8 @@ function draftMeTid(y,strict){ const M=G.drMe; if(M&&Object.prototype.hasOwnProp
   return y>=y0?null:pre; }
 /* 내 드래프트 통산: every year the user ran a club at the draft (any club). One row per year: {y,t,L:picks} */
 function draftMeCareer(){ const ys=new Set(Object.keys(G.dlog||{}).map(Number)); for(const p of Object.values(G.players))if(p&&p.draft&&p.draft.y!=null)ys.add(p.draft.y); for(const a of Object.values(G.arch||{}))if(a&&a.dy!=null)ys.add(a.dy);
-  const cur=G.draft&&!G.draft.done?G.draft.y:null; const out=[]; for(const y of [...ys].filter(y=>Number.isInteger(y)&&y!==cur&&y<=G.year).sort((a,b)=>a-b)){ const t=draftMeTid(y,true); if(t==null)continue; const L=draftClass(y).filter(x=>x.t===t); if(L.length)out.push({y,t,L}); }
-  const all=out.flatMap(r=>r.L.map(x=>Object.assign({y:r.y},x))); const up=x=>x.p?careerOf(x.p).seasons.size>0:((G.arch&&G.arch[x.id]&&G.arch[x.id].rows)||[]).length>0;
+  const cur=G.draft&&!G.draft.done?G.draft.y:null; const out=[]; for(const y of [...ys].filter(y=>Number.isInteger(y)&&y!==cur&&y<=G.year).sort((a,b)=>a-b)){ const t=draftMine(y); if(t==null)continue; const L=draftClass(y,true).filter(x=>x.t===t); if(L.length)out.push({y,t,L}); }
+  const all=out.flatMap(r=>r.L.map(x=>Object.assign({y:r.y},x))); const up=x=>x.p?careerOfAll(x.p).seasons.size>0:draftArchRows(G.arch&&G.arch[x.id]).length>0; /* QC 12-18 #4: either side of a two-way player */
   const best=all.slice().sort((a,b)=>b.war-a.war)[0]||null;
   return {rows:out,n:all.length,up:all.filter(up).length,war:all.reduce((a,x)=>a+x.war,0),best:best&&best.war>0?best:null,clubs:[...new Set(out.map(r=>r.t))]}; }
 /* 지명 3년·5년 뒤 돌아보기: 스틸픽과 실패한 상위 지명 */

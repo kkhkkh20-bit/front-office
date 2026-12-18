@@ -11,11 +11,13 @@ function careerOfAll(p){ const c=careerOf(p), q=twOther(p); if(!q)return c; cons
  보관 기록이 없는 옛 은퇴 기록은 추정치를 뺀 값을 쓰고, 뺄 수 없으면 '추정 포함'으로 밝힌다(검수 11-09zp) */
 /* an archived player's 1군 career lines: game rows (minus seasons a roster file replaced) plus the imported ones (review 12-11) */
 function archCareerRows(a){ const pre=(a.preStats||[]).filter(h=>(h.lvl||'1군')==='1군'), cov=impCover(pre); return [...(a.rows||[]).filter(r=>!cov(r)),...pre].filter(careerPlayed); }
+/* a player who left the league: playing abroad (open G.abroad record: league, club) or not (retired/unknown). Career board and draft report card (QC 12-18 내 지명 #5) */
+function careerAway(id){ const a=(G.abroad||[]).find(r=>r&&String(r.id)===String(id)&&!r.back&&r.end==null); return a?{k:'abroad',id:a.id,lg:a.lg||'',club:a.club||''}:{k:'ret'}; }
 function careerBoard(){ const L=[], seen=new Set(), A=G.arch||{}; let ix=null;
   for(const p of Object.values(G.players)){ if(p.fdPool)continue; const c=careerOf(p,true);if(!c.seasons.size&&!c.pa&&!c.outs)continue;seen.add(String(p.id)); /* owner 12-11: seasons imported from a roster file count in the career records */
     L.push({name:p.name,id:p.id,by:Number.isFinite(+p.age)?G.year-p.age:null,t:p.team,isP:!!p.isP,war:c.war,h:c.h,hr:c.hr,w:c.w,sv:c.sv,act:p.team!=null,lab:p.team!=null?'':p.retY!=null?`${p.retY} 은퇴`:p.faFrom!=null?'FA':'무적'}); }
   for(const id in A){ const a=A[id]; if(seen.has(id)||!a||!a.rows)continue;const rows=archCareerRows(a);if(!rows.length)continue; seen.add(id); const s=k=>rows.reduce((t,r)=>t+(r[k]||0),0),ry=a.retY!=null?a.retY:retiredYearOf(a,ix=ix||retiredYearIx());
-    L.push({name:a.name,id:a.id,by:Number.isFinite(+a.age)?(a.y??G.year)-a.age:null,isP:!!a.isP,war:rows.reduce((t,r)=>t+(Number.isFinite(r.impWar)?r.impWar:r.src==='import'?0:(r.war||0)),0), /* retired QC 12-18 #1: a roster-file line keeps its WAR in impWar, as careerOf reads it */h:s('h'),hr:s('hr'),w:s('w'),sv:s('sv'),act:false,lab:ry!=null?`${ry} 은퇴`:(G.abroad||[]).some(r=>r.id===a.id&&!r.back&&r.end==null)?'해외':'소속 미확인'}); }
+    L.push({name:a.name,id:a.id,by:Number.isFinite(+a.age)?(a.y??G.year)-a.age:null,isP:!!a.isP,war:rows.reduce((t,r)=>t+(Number.isFinite(r.impWar)?r.impWar:r.src==='import'?0:(r.war||0)),0), /* retired QC 12-18 #1: a roster-file line keeps its WAR in impWar, as careerOf reads it */h:s('h'),hr:s('hr'),w:s('w'),sv:s('sv'),act:false,lab:ry!=null?`${ry} 은퇴`:careerAway(a.id).k==='abroad'?'해외':'소속 미확인'}); }
   for(const r of (G.legends||[]).concat(G.hof||[])){ const id=String(r.pid??r.id); if(seen.has(id))continue; /* 옛 저장의 G.hof에만 남은 헌액자도(hofList와 같은 대상, 검수 11-09zz) */ seen.add(id); const est=!!r.est&&r.warA==null;
     L.push({name:r.name,id:r.pid??r.id,isP:!!r.isP,war:r.warA??r.war,h:r.h,hr:r.hr,w:r.w,sv:r.sv,act:false,lab:`${r.y} 은퇴${est?' · 추정 포함':''}`}); }
   return nameDis(L); }
