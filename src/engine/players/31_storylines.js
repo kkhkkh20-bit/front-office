@@ -204,7 +204,7 @@ deb:{
 function slCyOk(p){ try{ if(milServing(p))return false; if(p.faC){ const c=ctInfo(p); return !!c&&c.last&&!(p.cOpt&&!p.cOpt.used)&&!faRqHold(p); } if(p.ext)return false; const n=Math.max(0,faSvc(p)-(p.svc||0)); if(n===0&&p.age>37)return false; return faLeft(p)<=1; }catch(e){ return false; } }
 /* 신인왕 자격(시상식 후보 기준과 같다) 선수 가운데 성적 순 */
 function slRookies(){ const y=G.year, out=[]; for(const p of Object.values(G.players)){ if(p.team==null||p.foreign||p.ovsExp||p.prospect)continue; const h=seasonTotal(p,y,'1군'); if(!h)continue;
-    const jy=p.draft&&p.draft.y!=null?p.draft.y+1:Math.min(...p.hist.map(x=>x.y).concat([y,y-Math.max(0,(p.svc||0)-1)])); if(jy<y-5)continue; const H=p.hist.filter(x=>x.lvl==='1군'&&x.y<y&&!x.y2); if(sum(H.map(x=>x.pa||0))>60||sum(H.map(x=>x.outs||0))>90)continue;
+    const jy=proDraftY(p)!=null?proDraftY(p)+1:Math.min(...p.hist.map(x=>x.y).concat([y,y-Math.max(0,(p.svc||0)-1)])); if(jy<y-5)continue; if(!proNew(p,y))continue; /* playing time: one rule with the award (proNew, imported careers, cafe 12-18) */
     const w=warOf(h,p); let hot=false; if(p.isP)hot=((h.outs||0)>=120&&pRate(h).era<=3.2)||((h.outs||0)>=60&&(h.g||0)>=20&&pRate(h).era<=2.2); else hot=(h.pa||0)>=90&&bRate(h).ops>=.84; if(!hot&&w<.5)continue; out.push({p,h,w,hot:hot&&w>=1}); }
   return out.sort((a,b)=>b.w-a.w); }
 /* 결혼 여부: 게임 시작 전 결혼은 나이로 정한 해시값(저장하지 않는다), 게임 중 결혼·출산은 p.fam */
