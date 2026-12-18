@@ -90,7 +90,7 @@ Object.assign(A,{
     LDA.csvRange=R0; LDA.csvPage={kind,page,total,returned:R.length,from:R.length?from:0,to:from+R.length-1,truncated:!!j.truncated,next:j.next||null};
     const name='ladder-admin-'+kind+(R0.from||R0.to?'-'+(R0.from||'')+'_'+(R0.to||''):'')+(page>1?'-p'+page:'');
     LDA.msg=ulDownload(name,csv)?`${R.length}줄을 CSV로 받았습니다.${j.truncated?` 전체 ${ldaN(total)}줄 가운데 일부입니다. 아래 '다음 페이지'로 이어 받으세요.`:''}`:'이 브라우저에서는 파일을 받을 수 없습니다.'; LDA.bad=false; LDA.csv=csv; render(); },
-  admTab(v){ ADM.tab=v==='cup'?'cup':'ld'; if(ADM.tab==='ld'&&LDA.st!=='loading')LDA.st=''; render(); },
+  admTab(v){ ADM.tab=v==='cup'?'cup':v==='play'?'play':'ld'; if(ADM.tab==='ld'&&LDA.st!=='loading')LDA.st=''; if(ADM.tab==='play'&&PIX.st!=='loading')PIX.st=''; render(); },
 });
 /* ===== 래더 v4 관리자 한눈 보기(구단주 11-18, docs/design/ladder-v4-2026-11-18.md §10) =====
    GET /api/v1/admin/dash(등록 현황·리그 상황·시즌 판·이상 감지) + admin/decks(검색·단계 필터) + admin/league(들여다보기). 30초마다 조용히 새로 받는다(입력 중이면 미룬다).
@@ -153,4 +153,4 @@ Object.assign(A,{
 });
 /* 30초마다 새로고침: 래더 현황이 열려 있고, 화면이 보이고, 검색 칸에 입력 중이 아닐 때만 */
 const LDA_REFRESH_MS=30e3;
-try{ setInterval(()=>{ try{ if(typeof ADM==='undefined'||ADM.tab==='cup'||(typeof LDX!=='undefined'&&LDX.tab!=='ops')||LDA.st!=='d1'||!document.querySelector('.ldax')||document.visibilityState==='hidden')return; const f=document.activeElement; if(f&&f.closest&&f.closest('.ldax')&&/INPUT|SELECT|TEXTAREA/.test(f.tagName))return; if(Date.now()-LDA.at>=LDA_REFRESH_MS-1e3)ldaLoad(true,true); }catch(e){} },5e3); }catch(e){}
+try{ setInterval(()=>{ try{ if(typeof ADM==='undefined'||ADM.tab==='cup'||ADM.tab==='play'||(typeof LDX!=='undefined'&&LDX.tab!=='ops')||LDA.st!=='d1'||!document.querySelector('.ldax')||document.visibilityState==='hidden')return; const f=document.activeElement; if(f&&f.closest&&f.closest('.ldax')&&/INPUT|SELECT|TEXTAREA/.test(f.tagName))return; if(Date.now()-LDA.at>=LDA_REFRESH_MS-1e3)ldaLoad(true,true); }catch(e){} },5e3); }catch(e){}
