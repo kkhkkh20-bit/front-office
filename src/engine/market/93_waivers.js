@@ -19,7 +19,10 @@ function wvOrder(){ const ord=(G.last&&G.last.order)||[]; const prv=id=>{ const 
   return G.teams.map(t=>t.id).sort((a,b)=>pct(a)-pct(b)||prv(b)-prv(a)); }
 function wvBar(tid){ const own=domestic(tid).filter(q=>!q.ys).map(ovr).sort((a,b)=>b-a); return (own[Math.min(own.length-1,30)]||35)+2; }
 /* 군보류 양수는 현재·개막 정원에 실제로 더해지는 자리만 심사한다. */
-function wvRosterFull(tid,p){ const counts=d=>!p.ys&&!(p.joinY>dobj(d).y)&&!milOn(p,d)&&!(p.frehab&&p.frehab!=='hold'); return rosterN(tid)+(counts(G.day)?1:0)>ROSTER_MAX?'now':rosterProj(tid)+(counts(rosterOpenDay())?1:0)>ROSTER_MAX?'open':''; }
+/* QC 12-18 #2·#3: registered count on day d (the decision day when filing): enlistments, discharges and next-year joins already scheduled for d count as they will that day. d=today is rosterN exactly */
+function wvRosterAt(tid,d){ if(d==null||d===G.day)return rosterN(tid); const y=G.year+(dobj(d).y-dobj(G.day).y); return apVals().filter(q=>q.team===tid&&!(q.joinY>y)&&!q.ys&&!(q.frehab&&q.frehab!=='hold')&&!milOn(q,d)).length; }
+/* d: the day the claim is judged (filing uses the decision day w.end; the decision itself runs on that day). 'now' = full on day d */
+function wvRosterFull(tid,p,d=G.day){ const counts=d=>!p.ys&&!(p.joinY>dobj(d).y)&&!milOn(p,d)&&!(p.frehab&&p.frehab!=='hold'); return wvRosterAt(tid,d)+(counts(d)?1:0)>ROSTER_MAX?'now':rosterProj(tid)+(counts(rosterOpenDay())?1:0)>ROSTER_MAX?'open':''; }
 function wvRosterFits(tid,p){ return !wvRosterFull(tid,p); }
 function wvWants(tid,p,w){ if(tid===w.from||!wvRosterFits(tid,p))return false; /* 한 자리만 있어도 신청(우리와 같은 기준, 검수 11-07) */ const ready=ovr(p)>=wvBar(tid)&&p.age<=34;
   if(!ready&&!(aiReleasedValue(team(tid),p,w)>0))return false;
@@ -35,14 +38,21 @@ function wvPayWhy(tid,p){ const r3=b3Of(tid); if(!r3||!p)return ''; const after=
 function wvClaim(id){ const p=G.players[id]; const w=p&&p.wv; if(!w||p.team!=null)return '웨이버 공시 중인 선수가 아닙니다.'; if(w.from===G.user)return '우리 구단이 공시한 선수는 신청할 수 없습니다.';
   if(G.day>=w.end)return `신청 기한(${dmd(w.end-1)})이 지났습니다. 오늘 우선권을 정합니다.`; /* 마감일(공시+7일)에는 결정만(검수 11-07) */
   if(!w.ok)return '양도 가능 기간 밖(7월 25일 이후~포스트시즌)에 공시된 선수라 양수 신청을 받지 않습니다.';
-  const i=w.cl.indexOf(G.user); if(i>=0){ w.cl.splice(i,1); G.wvPri=wvPri().filter(x=>x!==id); return `${p.name} 양수 신청을 취소했습니다.`; }
-  if(!wvRosterFits(G.user,p)){ const nowFull=wvRosterFull(G.user,p)==='now'; return `${nowFull?`지금 정식 선수가 ${rosterN(G.user)}명으로 정원 ${ROSTER_MAX}명에 찼습니다`:`다음 개막 예상 인원이 ${rosterProj(G.user)}명이라 받으면 정원 ${ROSTER_MAX}명을 넘습니다`}. 먼저 한 명을 정리하세요.`; } /* QC 12-17: name the full count (current vs next opening) */
+  const i=w.cl.indexOf(G.user); if(i>=0){ w.cl.splice(i,1); wvPriSet(wvPri().filter(x=>x!==id)); return `${p.name} 양수 신청을 취소했습니다.`; }
+  { const why=wvRosterWhy(G.user,p); if(why)return why+' 먼저 한 명을 정리하세요.'; } /* QC 12-17: name the full count. QC 12-18 #2: judged on the decision day (the claim is decided then), not today */
   { const pw=wvPayWhy(G.user,p); if(pw)return pw; }
   { const cc=wvCapCheck(p); if(cc&&!cc.ok)return cc.msg; } /* 상한 결재(13_roster capOwnerCheck): 우선권을 정하는 날 다시 본다 */
-  w.cl.push(G.user); G.wvPri=wvPri(); /* 새 신청은 맨 뒤 */ const ov=capPayAs(G.user,[p.id],[])-capOf(sponSeason()); return `${p.name} 양수를 신청했습니다. ${dmd(w.end)}에 성적 역순으로 우선권을 정합니다.${ov>0?` 받으면 상위 40명 연봉이 상한을 ${money(ov)} 넘습니다(다른 구단은 상한을 넘기면 신청하지 않습니다. 다만 우승에 도전하는 구단은 상한의 112%까지 신청합니다. 시즌 끝까지 넘으면 경쟁균형세).`:''}`; }
+  w.cl.push(G.user); wvPriSet(wvPri()); /* 새 신청은 맨 뒤 */ const ov=capPayAs(G.user,[p.id],[])-capOf(sponSeason()), I=wvInhAt(w.c); return `${p.name} 양수를 신청했습니다. 이어받을 계약: ${wvCtTxt(w.c)}. 연봉 예산·상한은 ${I.s}시즌 연 ${money(I.sal)} 기준으로 심사합니다. ${dmd(w.end)}에 성적 역순으로 우선권을 정합니다.${ov>0?` 받으면 상위 40명 연봉이 상한을 ${money(ov)} 넘습니다(다른 구단은 상한을 넘기면 신청하지 않습니다. 다만 우승에 도전하는 구단은 상한의 112%까지 신청합니다. 시즌 끝까지 넘으면 경쟁균형세).`:''}`; }
 /* 우리 신청 순위(같은 날 마감되고 자리가 하나면 앞 순위부터, 기본은 신청한 순서, 검수 11-09g) */
-function wvPri(){ const L=wvList().filter(p=>p.wv.cl.includes(G.user)).map(p=>p.id), P=[...new Set((G.wvPri||[]).filter(id=>L.includes(id)))]; return P.concat(L.filter(id=>!P.includes(id))); }
-function wvPriMove(id,d){ const L=wvPri(), i=L.indexOf(id), j=i+d; if(i<0||j<0||j>=L.length)return; [L[i],L[j]]=[L[j],L[i]]; G.wvPri=L; }
+/* QC 12-18 #2·#3: why our claim would not fit on the decision day ('' = fits). The list warns with it and filing refuses with it */
+function wvRosterWhy(tid,p,short){ const w=p.wv, d=w?w.end:G.day, f=wvRosterFull(tid,p,d); if(!f)return ''; const n=wvRosterAt(tid,d), m=rosterN(tid); if(short)return f==='now'?`결정일(${dmd(d)}) 정식 선수 ${n}명${n!==m?`(지금 ${m}명)`:''} · 정원 ${ROSTER_MAX}명`:`다음 개막 예상 ${rosterProj(tid)}명 · 정원 ${ROSTER_MAX}명`; /* list cell */ return f==='now'?(n===m?`지금 정식 선수가 ${m}명으로 결정일(${dmd(d)})에도 정원 ${ROSTER_MAX}명이 찹니다.`:`결정일(${dmd(d)})에는 정식 선수가 ${n}명(지금 ${m}명, 그날까지 정해진 입대·전역·합류 반영)으로 정원 ${ROSTER_MAX}명이 찹니다.`):`다음 개막 예상 인원이 ${rosterProj(tid)}명이라 받으면 정원 ${ROSTER_MAX}명을 넘습니다.`; }
+/* QC 12-18 #4: claim order is kept per club (G.wvPriT[tid]) so a GM who moves and comes back finds the old club's order */
+function wvPriGet(){ return ((G.wvPriT||{})[G.user])||[]; }
+function wvPriSet(L){ (G.wvPriT=G.wvPriT||{})[G.user]=L; }
+/* old saves: the single list belonged to the current club. Idempotent, no RNG */
+function wvPriMigrate(){ if(!G||!Array.isArray(G.wvPri))return; const T=G.wvPriT=G.wvPriT||{}; if(G.user!=null&&!Array.isArray(T[G.user]))T[G.user]=G.wvPri; delete G.wvPri; }
+function wvPri(){ const L=wvList().filter(p=>p.wv.cl.includes(G.user)).map(p=>p.id), P=[...new Set(wvPriGet().filter(id=>L.includes(id)))]; return P.concat(L.filter(id=>!P.includes(id))); }
+function wvPriMove(id,d){ const L=wvPri(), i=L.indexOf(id), j=i+d; if(i<0||j<0||j>=L.length)return; [L[i],L[j]]=[L[j],L[i]]; wvPriSet(L); }
 function wvDaily(){ const pr=wvPri(), rk=p=>{ const i=pr.indexOf(p.id); return i<0?1e9:i; }; for(const p of wvList().sort((a,b)=>rk(a)-rk(b))){ const w=p.wv; if(G.day<w.end)continue; let to=null, wcc=null, denied=false;
     if(w.ok&&tradeOpen()){ const want=new Set(w.cl.filter(t=>t!==w.from&&wvRosterFits(t,p)&&(t===G.user&&!G.unemp||wvCapAi(t,p)))); /* 신청한 구단 기준(단장이 이직해도 전 구단 신청은 유효). 지금 AI가 맡은 구단의 신청은 마감 날 AI 상한 기준으로 다시 본다(이직 전 사람 신청이 상한 심사 없이 성사됐다, 검수 11-17 #192) */ for(const t of G.teams)if(t.id!==ME()&&wvWants(t.id,p,w))want.add(t.id); for(const t of [...want]){ const pw=wvPayWhy(t,p); if(pw){ want.delete(t); if(t===G.user&&!G.unemp){ denied=true; note('트레이드',`${p.name} 양수 신청은 연봉 예산이 모자라 빠졌습니다. ${pw}`,p.id); } } } /* review 12-05 #70: the budget is checked again on the award day (a claim filed with room can no longer land after the room is gone) */ if(want.has(G.user)&&!G.unemp){ wcc=wvCapCheck(p); if(wcc&&!wcc.ok){ want.delete(G.user); denied=true; note('트레이드',`${p.name} 양수 신청은 구단주 결재가 나지 않아 빠졌습니다. ${wcc.msg}`,p.id); wcc=null; } } to=wvOrder().find(t=>want.has(t)); if(to===undefined)to=null; } delete p.wv; /* 심사가 끝난 뒤 지운다: 승계할 계약금 반영액까지 캡 심사에(검수 11-08b) */
     const row={d:G.day,pid:p.id,n:p.name,from:w.from,to}; (G.wvLog=G.wvLog||[]).unshift(row); if(G.wvLog.length>30)G.wvLog.length=30;
