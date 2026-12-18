@@ -184,9 +184,9 @@ const mgrOffice=(()=>{
     return deal;
   }
   function backing(tid,pur){
-    if(!pur||!['fac','fa'].includes(pur.k)||!team(tid)?.mgrDesk?.support)return null;
-    const a=active(tid);
-    return a?.k===pur.k&&(a.k!=='fa'||a.pid===pur.pid)?a:null;
+    if(!pur||!['fac','fa','keep'].includes(pur.k)||!team(tid)?.mgrDesk?.support)return null;
+    const a=active(tid),k=pur.k==='keep'?'fa':pur.k; /* 12-18: an agreed own FA backs the 내부 FA 잔류 request too */
+    return a?.k===k&&(a.k!=='fa'||a.pid===pur.pid)?a:null;
   }
   function bonus(tid,pur,p){
     const a=backing(tid,pur);
