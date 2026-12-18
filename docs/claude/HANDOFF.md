@@ -1529,3 +1529,6 @@ See also [staff opinions and manager conversations](#staff-talk-1214).
 
 ## 2026-12-18 · Rest and game plans on departure
 - [Quick return tests](qc-1213.md#rest-and-game-plans-on-departure--dec-18-utc) cover a player leaving and returning before the plan screen opens. Clear only that player's instructions, including parked club rest settings. Keep rest logs and position rules.
+
+## 2026-12-18 · Manager assignments on departure
+- [Manager checks](qc-1213.md#manager-assignments-on-departure--dec-18-utc) cover the old position bonus, observation time spent at another club and playing-coach salary on immediate return. Preserve completed reports, progress and same-club contracts.
