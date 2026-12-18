@@ -61,6 +61,8 @@ function gmGameKey(d,h,a,i=1){ return {d:+d,h,a,i}; }
 function gmGamePick(d,tid,home,op){ return gmGameRows(d).find(m=>!m.overflow&&(home?m.h===tid:m.h===tid||m.a===tid)&&(op==null||(m.h===tid?m.a:m.h)===op)); }
 function gmWatchBooking(next){ const row=gmGamePick(next.d,G.user,false,next.op); return {day:next.d,op:next.op,...(row?{gk:gmGameKey(next.d,row.h,row.a,row.ordinal)}:{})}; }
 function gmWatchChoose(next,saved){ if(saved&&saved.day>G.day&&gmPlanLive(saved.day,saved))return saved; const p=next&&gmPlanAt(next.d); return p&&p.k==='attend'&&!p.done&&gmPlanLive(next.d,p)?{day:next.d,op:p.op,...(p.gk?{gk:p.gk}:{})}:next?gmWatchBooking(next):null; }
+/* Next-game label: a booking for another opponent or the later leg of a doubleheader is not for this card. */
+function gmWatchSameNext(n,p){ if(!n||!p||+p.day!==+n.d)return false; if(!p.gk)return (p.op==null||p.op===n.op)&&gmPlanLive(n.d,p); const h=n.home?G.user:n.op,a=n.home?n.op:G.user; const row=gmGameRows(n.d).find(m=>!m.overflow&&m.h===h&&m.a===a); return !!row&&gmGameMatches(p,n.d,h,a,row.ordinal); }
 function gmWatchResult(p){ if(!p)return null; const L=(G.games||[]).map((g,i)=>({g,i})).filter(({g})=>g.gid!=null&&g.day===p.day&&(g.home===G.user||g.away===G.user)&&gmGameMatches(p,g.day,g.home,g.away,g.dh||g.gi||1)); return L.length?{i:L.reduce((a,b)=>b.g.gid<a.g.gid?b:a).i}:null; }
 /* 관전·결과만 보기 버튼(카페 11-19: '3D 중계로 보기'를 눌렀는데 중계 없이 경기만 지나갔다).
    비로 밀린 경기의 예약은 새 날짜(몇 주 뒤일 수 있다)로 옮겨 둔다. 그 예약이 '다음 경기' 요청을 대신하면 누를 때마다 다음 경기를 치르고도 예약 날짜의 기록만 찾아 화면 없이 넘어갔다.
@@ -79,7 +81,7 @@ function gmPlanLeave(tid){const text='소속 구단을 떠나 직관 일정을 �
 /* 그날 우리 경기 상대(엔진이 치를 순서: 미룬 경기·정규 편성·포스트시즌 차전) */
 function gmOpsOn(d){ const L=dayGames(d).filter(m=>m.includes(G.user)).map(m=>m[0]===G.user?m[1]:m[0]); const q=psOursAt(d); if(q)L.push(q.op); return L; }
 /* 직관 예약은 잡은 경기(상대)에 붙는다: 그 상대 경기가 그날 열려야 유효(옛 저장은 상대 없이 그날 경기만, 검수 11-09zo) */
-function gmPlanLive(d,q){ if(q.gk)return gmGameRows(d).some(m=>!m.overflow&&gmGameMatches(q,+d,m.h,m.a,m.ordinal)); /* same rule as gmGamePick: a game pushed out by the two-a-day cap is not live (QC 12-17) */ const L=gmOpsOn(+d); return q.op==null?L.length>0:L.includes(q.op); }
+function gmPlanLive(d,q){ const rows=gmGameRows(d).filter(m=>!m.overflow&&(m.h===G.user||m.a===G.user)); if(rows.some(m=>gmGameMatches(q,+d,m.h,m.a,m.ordinal)))return true; if(q.gk)return false; /* no ordinal in old bookings: don't promise a game that execution can't identify */ const ps=psOursAt(+d); return !!ps&&(q.op==null||q.op===ps.op)&&(q.home==null||q.home===ps.home); }
 function gmPlanSet(d,k,x){ if(d<=G.day)return '지난 날짜입니다.'; const P=gmPlans(); const drop=()=>{ const o=P[d]; if(o&&o.mid){ G.mail=G.mail.filter(m=>m.id!==o.mid); G.stops=(G.stops||[]).filter(m=>m.id!==o.mid); } }; /* 정지 목록의 알림도 함께(검수 11-09zzc #25) */ /* 같은 날 일정을 바꾸거나 지우면 옛 '내일 직관' 알림은 지운다. 변경이 거절되면 그대로 둔다(검수 11-06) */ if(!k){ drop(); delete P[d]; return '일정을 지웠습니다.'; }
   { const ab=gmAbroadOn(d); if(ab)return `출장과 겹침: 그날은 ${ab.l} 출장 중입니다(${dmd(ab.to)} 귀국). 귀국한 뒤 날짜로 잡으세요.`; }
   const ops=gmOpsOn(d);
@@ -154,7 +156,7 @@ function gmPlanDaily(){ if(G.unemp)return; try{ gmAutoFill(); }catch(e){} try{ c
   /* 우천 순연 등으로 열리지 않은 직관 일정은 취소한다(구단주 동행 한도를 계속 차지하지 않게). 오늘 할 일이 없어도 먼저 정리한다 */
   for(const d in P){ const q=P[d]; if(+d<G.day&&!q.done&&q.k==='attend'){ q.done=true; q.miss=true; if(q.mid){G.mail=G.mail.filter(m=>m.id!==q.mid);G.stops=(G.stops||[]).filter(m=>m.id!==q.mid);} note('일정',`${dmd(+d)} 직관하려던 경기가 열리지 않아 일정을 취소했습니다.`); } }
   /* 앞으로의 직관 중 그 경기가 사라졌거나(시리즈가 일찍 끝남) 상대가 바뀐 예약은 바로 취소(검수 11-09zo) */
-  for(const d in P){ const q=P[d]; if(+d>=G.day&&!q.done&&q.k==='attend'&&!gmPlanLive(d,q)){ const L=gmOpsOn(+d); q.done=true; q.miss=true; if(q.mid){G.mail=G.mail.filter(m=>m.id!==q.mid);G.stops=(G.stops||[]).filter(m=>m.id!==q.mid);} note('일정',L.length?`${dmd(+d)} 직관하려던 ${tshort(q.op)}전이 그날 열리지 않고 상대가 ${L.map(tshort).join('·')}(으)로 바뀌어 직관 일정을 취소했습니다. 다시 잡을 수 있습니다.`:`${dmd(+d)} 직관하려던 경기가 열리지 않아(시리즈 종료 등) 직관 일정을 취소했습니다.`); } }
+  for(const d in P){ const q=P[d]; if(+d>=G.day&&!q.done&&q.k==='attend'&&!gmPlanLive(d,q)){ const L=gmOpsOn(+d); q.done=true; q.miss=true; if(q.mid){G.mail=G.mail.filter(m=>m.id!==q.mid);G.stops=(G.stops||[]).filter(m=>m.id!==q.mid);} const same=L.length&&(q.op==null||L.includes(q.op)); note('일정',same?`${dmd(+d)} 예약한 경기 순번을 확인할 수 없어 직관 일정을 취소했습니다. 달력에서 다시 잡을 수 있습니다.`:L.length?`${dmd(+d)} 직관하려던 ${tshort(q.op)}전이 그날 열리지 않고 상대가 ${[...new Set(L)].map(tshort).join('·')}(으)로 바뀌어 직관 일정을 취소했습니다. 다시 잡을 수 있습니다.`:`${dmd(+d)} 직관하려던 경기가 열리지 않아(시리즈 종료 등) 직관 일정을 취소했습니다.`); } }
   try{ gmScoutPastCut(); }catch(e){}
   try{ gmAbroadSweep(); }catch(e){}
   for(const d in P)if(+d<G.day-40)delete P[d];
@@ -266,4 +268,4 @@ function gmAiFieldDaily(){ const o=dobj(G.day); if(o.d!==1||o.m<4||o.m>9||!G.tea
   return n; }
 
 /* 직관 전날 알림. 구단주 동행은 '구단주 초대·행사' 멈춤 설정을 따른다(검수 11-06) */
-function gmAttendWarn(tm){ const d=G.day+1; if(!gmPlanLive(d,tm))return; /* 열리지 않는 경기면 알리지 않는다(검수 11-06) */ if(gmAbroadCancel(d,tm)||gmCompanionCancel(tm))return; /* QC 12-18: abroad, or the companion changed, is told the day before */ tm.warned=true; tm.mid=mail('비서실',`내일 직관: ${(()=>{ const op=tm.op??gmOpsOn(d)[0], g=teamGames(G.user,d,4).find(x=>x.d===d&&x.op===op); return g?`${g.home?'vs':'@'} ${tname(op)}`:'우리 경기'; })()}`,`내일 경기장에 가는 일정입니다${tm.x==='owner'?'. 구단주께서 함께 보십니다':tm.x==='ceo'?'. 사장께서 함께 보십니다':''}. '경기장으로 가기'를 누르면 경기를 처음부터 봅니다.`,{imp:true,kind:'일정',...(tm.x==='owner'?{cat:'owner'}:{}),acts:[{l:'경기장으로 가기',a:'watchPlan',v:String(G.day+1)}]}).id; }
+function gmAttendWarn(tm){ const d=G.day+1; if(!gmPlanLive(d,tm))return; /* 열리지 않는 경기면 알리지 않는다(검수 11-06) */ if(gmAbroadCancel(d,tm)||gmCompanionCancel(tm))return; /* QC 12-18: abroad, or the companion changed, is told the day before */ tm.warned=true; tm.mid=mail('비서실',`내일 직관: ${(()=>{ const key=tm.gk; if(key){ const home=key.h===G.user, op=home?key.a:key.h; return `${home?'vs':'@'} ${tname(op)}`; } const op=tm.op??gmOpsOn(d)[0], g=teamGames(G.user,d,4).find(x=>x.d===d&&x.op===op); return g?`${g.home?'vs':'@'} ${tname(op)}`:'우리 경기'; })()}`,`내일 경기장에 가는 일정입니다${tm.x==='owner'?'. 구단주께서 함께 보십니다':tm.x==='ceo'?'. 사장께서 함께 보십니다':''}. '경기장으로 가기'를 누르면 경기를 처음부터 봅니다.`,{imp:true,kind:'일정',...(tm.x==='owner'?{cat:'owner'}:{}),acts:[{l:'경기장으로 가기',a:'watchPlan',v:String(G.day+1)}]}).id; }
