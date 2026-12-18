@@ -62,6 +62,17 @@ async function main() {
           });
           assert.ok(sticky <= 1, `${width} ${tab}: name stays fixed`);
         }
+        const rank = await scroller.evaluate(el => { /* 12-18: # column pinned left of the name, ranks follow the sort column */
+          const cell = el.querySelector('tbody td.stx-rank'), name = el.querySelector('tbody th');
+          const left = cell.getBoundingClientRect().left;
+          el.scrollLeft = Math.min(180, el.scrollWidth-el.clientWidth);
+          const moved = Math.abs(cell.getBoundingClientRect().left-left), gap = Math.abs(name.getBoundingClientRect().left-cell.getBoundingClientRect().right);
+          el.scrollLeft = 0;
+          return {first:cell.textContent, moved, gap, width:cell.getBoundingClientRect().width,
+            ranks:[...el.querySelectorAll('tbody td.stx-rank')].map(x=>x.textContent).filter(x=>x!=='-').map(Number)};
+        });
+        assert.ok(rank.first==='1' && rank.moved<=1 && rank.gap<=1 && rank.width<=40, `${width} ${tab}: rank column ${JSON.stringify({...rank,ranks:rank.ranks.length})}`);
+        assert.ok(rank.ranks.every((r,i,L)=>!i||r>=L[i-1]) && rank.ranks.every((r,i)=>r<=i+1), `${width} ${tab}: ranks follow row order`);
         const header = table.locator(`thead button[data-v="${key}"]`);
         await header.click();
         const order = await header.locator('..').getAttribute('aria-sort');
@@ -133,10 +144,16 @@ async function main() {
       assert.equal(await seasons.inputValue(),previous,'historical season filter');
       await seasons.selectOption(current);
       const all = await table.locator('tbody th').count();
+      const rankOf = () => table.evaluate(t => Object.fromEntries([...t.querySelectorAll('tbody tr')].map(r => [r.querySelector('th button').dataset.v, r.querySelector('.stx-rank').textContent])));
+      const leagueRanks = await rankOf();
       const clubs = page.getByLabel('구단',{exact:true});
       const club = await clubs.locator('option').nth(1).getAttribute('value');
       await clubs.selectOption(club);
       const filtered = await table.locator('tbody th').count();
+      const clubRanks = await rankOf();
+      const changed = Object.entries(clubRanks).filter(([id,r]) => leagueRanks[id] !== r);
+      assert.ok(changed.length <= 2 && Object.values(clubRanks).some(r => Number(r) > filtered), `club filter keeps league ranks ${JSON.stringify(changed)}`); /* traded players may differ */
+      await page.evaluate(() => { const c = document.querySelector('.stx-rank .hi-i'); if (!c || !c.dataset.tip.includes('리그 전체')) throw new Error('rank help'); });
       assert.ok(filtered>0&&filtered<all,'team filter');
       await page.getByRole('button',{name:'규정 타석',exact:true}).click();
       assert.ok(await table.locator('tbody th').count()<=filtered,'qualification filter');

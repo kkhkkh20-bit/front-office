@@ -29,7 +29,7 @@ function rsLivePreview(data,opts={}){
   const plan=exlDraft(()=>rsLiveCollect(data,opt));
   const p=patchPreview(plan.payload,null,{sameVersion:false});
   const edits=opt.world||opt.two||opt.heritage||opt.career||opt.field||opt.mind;
-  if((edits||plan.owners.length)&&!p.errors.length){
+  if((edits||plan.owners.length||plan.parts.length)&&!p.errors.length){
     const reason=edits&&edrWhy();
     if(reason)p.errors.push(reason);
     else exlDraft(base=>{
@@ -44,22 +44,40 @@ function rsLivePreview(data,opts={}){
         const err=patchImageSet(patchPhotoPath(x.id),x.src);
         if(err)p.errors.push(x.label+' · '+err);
       }
+      // Wordmark and symbol (logo parts) use the same storage and size rule as the studio.
+      for(const x of plan.parts){
+        const ov=/^ovl(Word|Sym)?:/.exec(x.key), k=ov&&x.key.slice(x.key.indexOf(':')+1);
+        const err=!ov?patchImageSet(x.key,x.src):ov[1]?ovlPartSet(k,ov[1]==='Word'?'word':'sym',x.src):rsLiveOvlLogo(k,x.src,x.small);
+        if(err)p.errors.push(x.label+' · '+err);
+      }
       if(edits)rsLiveAdditions(data,opt,plan.report,p.errors);
       p.delta=p.errors.length?[]:exlDelta(base,G);
     });
   }
   return {...p,report:plan.report,ownerChecks:plan.owners.map(({tid,id,name,before})=>({tid,id,name,before}))};
 }
+/* the overseas emblem from a picture zip: same checks as the 해외구단 sheet (logoMerge) */
+function rsLiveOvlLogo(key,src,small){
+  const S={...(G.ovLogo&&typeof G.ovLogo==='object'?G.ovLogo:{})}, L=logoMerge(S[key]||null,{img:src,...(small?{imgSmall:small}:{})},{sch:1});
+  if(typeof L==='string')return L;
+  S[key]=L; G.ovLogo=S;
+  return '';
+}
 function rsLiveCollect(data,opt){
   const book=data.sheets||{}, patch=data.patch, names=rsClubNames(book);
   const report={players:0,staff:0,owners:0,logos:0,clubs:[],keep:0,skip:[],warn:[],matched:[],league:''};
   const payload={manifest:{version:PATCH_VERSION},identity:{league:{},clubs:[]},players:[],staff:[],images:Object.create(null),imageSmalls:Object.create(null)};
   const roster=rsListed(), staff=patchStaffRows(), set=rsSettings(book);
-  const photos=new Map(), clubs=new Map(), seen=new Set();
+  const photos=new Map(), clubs=new Map(), seen=new Map();
   const link=(dest,label,src,small,warn)=>{
     if(!src){ report.skip.push(label+' · 그림을 찾지 못했습니다.'); return; }
-    if(seen.has(dest)){ photos.delete(dest); report.skip.push(label+' · 같은 대상의 그림이 여러 장입니다.'); return; }
-    seen.add(dest);
+    // Owner QC 12-18: one file reached twice (sheet cell and zip name) is one
+    // picture. Only two different pictures for one target ask for a choice.
+    if(seen.has(dest)){
+      if(seen.get(dest)===src){ const pic=photos.get(dest); if(pic&&!pic.small&&small)pic.small=small; return; }
+      photos.delete(dest); report.skip.push(label+' · 같은 대상에 서로 다른 그림이 여러 장입니다. 하나만 남겨 주세요.'); return;
+    }
+    seen.set(dest,src);
     const current=exlImageSrc(dest);
     if(current&&(!opt.replace||current===src)){ report.keep++; return; }
     photos.set(dest,{src,small,label,warn});
@@ -136,7 +154,9 @@ function rsLiveCollect(data,opt){
       const get=k=>exlText(row?.[h.indexOf(k)]), id=get('id');
       const src={disp:get('구단명'),abbr:get('약칭'),stad:get('구장명'),c1:get('주색'),c2:get('보조색')};
       for(const [k,tag] of RS_KIT)src[k]=get(tag);
-      addClub(id?/^\d+$/.test(id)?+id:null:names.get(src.disp),src,get('로고'));
+      const tid=id?/^\d+$/.test(id)?+id:null:names.get(src.disp);
+      addClub(tid,src,get('로고'));
+      if(opt.logos&&Number.isInteger(tid)&&G.teams[tid])for(const x of LOGO_PARTS)img(x[2]+tid,tfull(tid)+' '+x[1],get(x[1]));
     }
     if(!rows.length&&patch)for(const c of patch.identity.clubs)addClub(c.id,c,c.image,true);
     const league=set.league||patch?.identity?.league.name;
@@ -167,9 +187,17 @@ function rsLiveCollect(data,opt){
     }
     if(logo){
       if(!opt.logos)continue;
-      const id=pictureClubs.get(exlNameKey(base));
-      if(id!=null&&G.teams[id]){ link('club:'+id,tfull(id),photo.src,photo.small); if(!clubs.has(id))clubs.set(id,{id}); }
-      else report.skip.push(photo.path+' · 구단을 찾지 못했습니다.');
+      // 로고/구단명.png is the emblem; _워드마크/_심볼 are the optional logo parts.
+      const lf=exlLogoFile(base), {tid:id,amb}=exlLogoClub(pictureClubs,lf.name), part=lf.part&&logoPartOf(lf.part);
+      if(amb)report.skip.push(photo.path+' · 이름이 같은 구단('+amb.map(t=>tfull(t)).join(', ')+')이 있습니다. 구단 전체 이름이나 구단 번호로 적어 주세요.');
+      else if(id==null||!G.teams[id]){
+        // Owner QC 12-18: an overseas club name takes the overseas emblem or part.
+        const ov=ovlClubByName(G,lf.name);
+        if(ov)link(part?ovlPartKey(part[0],ov):'ovl:'+ov,ovlNm(...ov.split(':').map((v,j)=>j?+v:v))+' '+(part?part[1]:'로고'),photo.src,part?null:photo.small);
+        else report.skip.push(photo.path+' · '+(ov===false?'이름이 같은 해외 구단이 여럿입니다. 구단 전체 이름으로 적어 주세요.':'구단을 찾지 못했습니다.'));
+      }
+      else if(part)link(part[2]+id,tfull(id)+' '+part[1],photo.src);
+      else{ link('club:'+id,tfull(id),photo.src,photo.small); if(!clubs.has(id))clubs.set(id,{id}); }
       continue;
     }
     if(!(isStaff?opt.staff:opt.players))continue;
@@ -219,7 +247,19 @@ function rsLiveCollect(data,opt){
     report.matched.push(pic.label);
   }
   report.owners=owners.length;
-  return {payload,report,owners};
+  const parts=[];
+  for(const t of G.teams)for(const x of LOGO_PARTS){
+    const key=x[2]+t.id, pic=photos.get(key);
+    if(!pic)continue;
+    parts.push({key,src:pic.src,label:pic.label});
+    report.matched.push(pic.label); report.logos++;
+  }
+  // Overseas emblems and parts are written in the draft like the club parts.
+  for(const [key,pic] of photos)if(/^ovl(Word|Sym)?:/.test(key)){
+    parts.push({key,src:pic.src,small:pic.small,label:pic.label});
+    report.matched.push(pic.label); report.logos++;
+  }
+  return {payload,report,owners,parts};
 }
 function rsLiveUndo(change){
   if(!change||G.live||change.base!==G||change.after!==exlStateKey()||!exlDeltaCheck(change.delta,2))

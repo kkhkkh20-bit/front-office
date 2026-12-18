@@ -99,20 +99,24 @@ function agSeed(mig){ const C={n:new Map(),club:new Map()}; const F=G.fa; const 
     if(!keep&&agU('ag0',p.id)>=AG_USE[c])continue;
     const a=(old!=null?agPick(p,C,{firm:old}):null)||agPick(p,C); if(a)agSet(p,a,C); } }
 /* 정원 정리: 15명·구단당 3명을 넘으면 값어치가 낮은 고객부터 동료에게 넘기거나 놓는다(사용자·AI 구단 같은 규칙) */
-function agCapFix(){ const A=agInit(); const C=agCount(); const val=p=>(p.sal||0)+ovr(p)*8;
+function agCapFix(old){ const A=agInit(); const one=!!old||!!WORLD_BUILD; /* old: the founding draft (part of the new-game world) keeps the old one-pass order */ const C=agCount(); const val=p=>(p.sal||0)+ovr(p)*8;
   const by=new Map(); for(const p of Object.values(G.players)){ if(p.agId==null||p.foreign||p._rt)continue; const a=A[p.agId]; if(!a||a.act===false)continue; (by.get(a.id)||by.set(a.id,[]).get(a.id)).push(p); }
-  let moved=0; for(const [id,L] of by){ const a=A[id]; L.sort((x,y)=>val(x)-val(y)||x.id-y.id);
+  /* QC 12-18: two passes so the result does not depend on which agent is tidied first. 1) every agent lets go of all clients over the caps;
+     2) the released clients are placed with a colleague by player id (no RNG). */
+  const out=[]; let n=0; for(const [id,L] of by){ const a=A[id]; L.sort((x,y)=>val(x)-val(y)||x.id-y.id);
     const cl={}; for(const p of L)if(p.team!=null)(cl[p.team]=cl[p.team]||[]).push(p);
-    for(const t in cl){ const X=cl[t]; while(X.length>AG_MAX_CLUB){ const p=X.shift(); agHandOff(p,a,C); moved++; } }
-    const rest=L.filter(p=>p.agId===id); while(rest.length>AG_MAX_CL){ const p=rest.shift(); agHandOff(p,a,C); moved++; } }
-  return moved; }
+    for(const t in cl){ const X=cl[t]; while(X.length>AG_MAX_CLUB){ const p=X.shift(); if(one)agHandOff(p,a,C); else { agSet(p,null,C); out.push([p,a]); } n++; } }
+    const rest=L.filter(p=>p.agId===id); while(rest.length>AG_MAX_CL){ const p=rest.shift(); if(one)agHandOff(p,a,C); else { agSet(p,null,C); out.push([p,a]); } n++; } }
+  out.sort((x,y)=>x[0].id-y[0].id); for(const [p,a] of out)agHandOff(p,a,C);
+  return n; }
 /* 해마다(스토브리그 시작, FA 명단이 정해진 뒤): 담당자 은퇴·새 대리인, 평판 변화, 고객을 얻고 잃기, 나쁜 협상 뒤 에이전트 교체, 정원 정리 */
 function agSeasonTick(){ const A=agInit(); const Y=G.year;
   if(G.agTickY===Y)return; G.agTickY=Y;
   for(let i=0;i<AG_FIRMS.length;i++){ const b=AG_FIRMS[i].rep; G.agRep[i]=Math.round((b+((G.agRep[i]??b)-b)*.8)*10)/10; } /* 평판은 기본값 쪽으로 천천히 돌아온다 */
   for(const a of A.filter(a=>a.act!==false)){ a.age=(a.age||45)+1; a.exp=(a.exp||1)+1; if(a.age>=64||(a.age>=56&&agU('agret'+Y,a.id)<.06)){ a.act=false; a.out=Y;
-      const C=agCount(); for(const p of Object.values(G.players))if(p.agId===a.id)agHandOff(p,a,C);
+      const hand=()=>{ const C=agCount(); for(const p of Object.values(G.players))if(p.agId===a.id)agHandOff(p,a,C); }; if(WORLD_BUILD)hand(); /* QC 12-18: the successor is registered first, so a one-person agency keeps its clients (start world: old order) */
       const nw=agMkPerson(a.ag,A.length,false,Y); nw.age=29+Math.floor(agU('agnew',nw.id)*6); nw.exp=1; A.push(nw); /* 새로 공인받은 대리인이 그 회사에 들어온다 */
+      if(!WORLD_BUILD)hand();
       try{ wire('에이전트',`${a.firm} ${a.name} 에이전트가 은퇴했습니다. 고객은 같은 회사 동료가 이어 맡고, 새 공인 대리인 ${nw.name}이(가) 합류했습니다.`); }catch(e){} } }
   const C=agCount();
   for(const p of Object.values(G.players)){ if(p.foreign||p._rt)continue; const c=agCat(p); const a=agentOf(p);
@@ -186,14 +190,14 @@ function agMemWant(ag,tid){ const m=agMemOf(ag,tid); return m?1+AG_MEM[m.c][1]*m
 const AG_MEM_T={ok:n=>`지난번 ${n} 건은 잘 마무리했습니다. 이번에도 좋게 이야기했으면 합니다.`,kept:n=>`지난번 ${n} 건에서 약속을 지켜 주셨습니다. 이번에는 편하게 이야기하겠습니다.`,fold:n=>`지난번 ${n} 건은 결론 없이 끝났습니다. 이번에는 빨리 정리했으면 합니다.`,
   low:n=>`지난번 ${n} 건 제안은 솔직히 서운했습니다. 이번에는 다르길 바랍니다.`,close:n=>`지난번 ${n} 건이 결렬된 뒤 처음 뵙습니다. 조심스럽게 시작하겠습니다.`,broke:n=>`지난번 ${n} 건 약속이 지켜지지 않았습니다. 이번에는 말보다 조건을 보겠습니다.`};
 function agMemTxt(ag,tid){ const m=agMemOf(ag,tid); if(!m)return ''; const q=G.players[m.pid]; return AG_MEM_T[m.c](q?q.name:'다른 고객'); }
-function agYear(){ for(const a of agInit()){ const R0=agRels(a); for(const k of Object.keys(R0)){ const v=Math.round(50+(R0[k]-50)*.85); if(v===50)delete R0[k]; else R0[k]=v; } } } /* 모든 구단 친분이 같은 속도로 보통으로 돌아온다 */
+function agYear(){ for(const a of agInit()){ const R0=agRels(a); for(const k of Object.keys(R0)){ const v=WORLD_BUILD?Math.round(50+(R0[k]-50)*.85):Math.round((50+(R0[k]-50)*.85)*1000)/1000; if(WORLD_BUILD?v===50:Math.abs(v-50)<.05)delete R0[k]; else R0[k]=v; } } } /* QC 12-18: stored as a decimal (agRel rounds for screens and checks); a yearly integer round froze it at 47~53 */ /* 모든 구단 친분이 같은 속도로 보통으로 돌아온다 */
 /* 우선 제안: 친하거나 거래를 많이 한 에이전트는 협상 시작 전에 고객 한 명을 먼저 보여 준다. 경매형은 하지 않는다 */
 function agPitch(){ const F=G.fa; if(!F||G.unemp)return; F.pitch={};
   for(const ag of agInit()){ if(ag.style==='auction')continue; const r=agRel(ag), dl=(ag.deals&&ag.deals[G.user])||0; if(r<65&&!(dl>=2&&r>=50))continue;
     const c=F.pool.map(id=>G.players[id]).filter(p=>p&&p.team==null&&p.faFrom!==G.user&&agentOf(p)===ag&&!faOutBlocked(G.user,p)&&ovr(p)>=50&&!faUserBlock(p,{tid:G.user,annual:p.ask.annual,years:p.ask.years})).sort((a,b)=>ovr(b)-ovr(a))[0]; if(!c)continue;
     const disc=r>=80?.94:r>=65?.97:1; const o={annual:round5(c.ask.annual*disc),years:c.ask.years,until:F.openDay+1,ag:ag.id,tid:G.user}; F.pitch[c.id]=o;
     mail(`${ag.name} 에이전트`,`[우선 제안] ${c.name} 건`,`${ag.firm} ${ag.name}입니다. 협상이 열리기 전에 단장님께 먼저 말씀드립니다.\n\n${c.name}(${posLabel(c)}, ${c.age}세, ${c.faGrade}등급, 원소속 ${tshort(c.faFrom)})\n${o.years}년 연 ${money(o.annual)}이면 시장에 내놓지 않고 바로 사인하겠습니다. ${disc<1?`요구액(연 ${money(c.ask.annual)})보다 낮춘 조건입니다. `:''}${dstr(o.until)}까지만 유효합니다.\n\n${r>=65?'그동안의 관계를 생각해서 드리는 기회입니다.':'저희와 거래를 많이 해 주셔서 먼저 연락드립니다.'}`,{imp:true,kind:'FA',ref:c.id,face:null,acts:[{l:'이 조건으로 계약',a:'agPitchOk',v:c.id},{l:'선수 보기',a:'player',v:c.id}]}); } }
-function agPitchOk(id){ const F=G.fa; const p=G.players[id]; const o=F&&F.pitch&&F.pitch[id]; if(!p||!o||p.team!=null)return '이미 끝난 제안입니다.'; if(G.day>o.until)return '우선 제안 기한이 지났습니다.'; if(o.tid!=null&&o.tid!==G.user){ delete F.pitch[id]; return '전 구단에 온 우선 제안이라 지금 구단에서는 쓸 수 없습니다.'; } if(faOutBlocked(G.user,p))return `다른 구단 FA는 ${faCapN()}명까지만 영입할 수 있습니다.`;
+function agPitchOk(id){ const F=G.fa; const p=G.players[id]; const o=F&&F.pitch&&F.pitch[id]; if(!p||!o||p.team!=null)return '이미 끝난 제안입니다.'; if(G.day>o.until)return '우선 제안 기한이 지났습니다.'; if(o.tid!=null&&o.tid!==G.user)return '전 구단에 온 우선 제안이라 지금 구단에서는 쓸 수 없습니다.'; /* QC 12-18: a mis-click from the new club only explains; the offer stays until its deadline */ if(faOutBlocked(G.user,p))return `다른 구단 FA는 ${faCapN()}명까지만 영입할 수 있습니다.`;
   { const o2={tid:G.user,annual:o.annual,years:o.years}, why=faUserBlock(p,o2); if(why)return `${p.name}과(와) 지금은 계약할 수 없습니다. ${why} 우선 제안은 ${dstr(o.until)}까지 그대로 남아 있습니다.`; const cc=faCapCheck(p,o2); if(cc&&!cc.ok)return `${cc.msg} 우선 제안은 그대로 남아 있습니다.`; } /* 사인 관문과 같은 검사를 먼저: 막힌 이유를 그대로 알린다(제보 11-19) */
   faSign(p,[{tid:G.user,annual:o.annual,years:o.years}]); if(p.team!==G.user)return `${p.name}과(와) 계약이 성사되지 않았습니다. 우선 제안은 그대로 남아 있습니다.`; /* 협상 결렬 등으로 faSign이 사인하지 않으면 제안·보상 유지 */
   delete F.pitch[id]; agRelAdd(agById(o.ag),3,'우선 제안 수락'); return `${p.name}과(와) ${o.years}년 연 ${money(o.annual)}에 계약했습니다.`; }
