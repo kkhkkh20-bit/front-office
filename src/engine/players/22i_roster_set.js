@@ -1119,11 +1119,12 @@ function rsStatRows(players,last,seasonOnly){
     if(!all.length)continue;
     const base={name:p.name,team:exlTeamName(p.team),birth:exlBirth(p),role:p.isP?'투수':'타자'};
     const by=new Map();
-    for(const h of all){ if(h.y2)continue; const k=[h.y,h.lvl==='1군'?0:1,h.t??'',h.tn||''].join('|'); if(!by.has(k))by.set(k,[]); by.get(k).push(h); }
+    const svOf=h=>{ const S=h.lvl==='퓨처스'?histSvc(p,h):null; return S&&!S.mix?S.sv:''; }; /* cafe 12-18: a 상무 season exports as its own line under the service team's name */
+    for(const h of all){ if(h.y2)continue; const k=[h.y,h.lvl==='1군'?0:1,h.t??'',h.tn||'',svOf(h)].join('|'); if(!by.has(k))by.set(k,[]); by.get(k).push(h); }
     for(const [k,R] of [...by].sort((a,b)=>{ const x=a[0].split('|'), y2=b[0].split('|'); return x[0]-y2[0]||x[1]-y2[1]; })){
       if(!R.some(h=>h.g))continue;
       const h=R[0];
-      stats.push({...base,kind:String(h.y),lvl:h.lvl,club:h.tn||exlTeamName(h.t??null),...sumRows(R,p,true)});
+      stats.push({...base,kind:String(h.y),lvl:h.lvl,club:svOf(h)||h.tn||exlTeamName(h.t??null),...sumRows(R,p,true)});
     }
     if(rows.length&&!seasonOnly?.has(p.id))stats.push({...base,kind:'통산',...sumRows(rows,p)});
   }

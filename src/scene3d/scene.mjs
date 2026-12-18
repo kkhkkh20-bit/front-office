@@ -46,6 +46,13 @@ if(typeof addEventListener==='function'){addEventListener('pagehide',()=>liveMar
 function deviceQuality(software){let mem=0,min=Infinity,coarse=false;try{mem=+navigator.deviceMemory||0;min=Math.min(screen.width,screen.height)||Infinity;coarse=!!globalThis.matchMedia?.('(pointer:coarse)').matches;}catch(e){}return quality({software,deviceMemory:mem,screenMin:min,coarse,guard:guardGet(),forced:globalThis.__FO3D_QUALITY});}
 /* Phone profiles keep model textures at most cap px: drop the top mip levels of KTX2 textures and redraw
    decoded images smaller. Runs on the cached models before upload; a smaller cap later shrinks them again. */
+/* Ball colour (cafe 12-18: "the ball looks black"). The GLB leather was lit only by the scene through a KTX2 colour map: on night games, on phones whose
+   compressed-texture decode or mip chain goes dark, and at broadcast distances where the map averages to grey, it read grey to black, and the navy
+   contour (13% of the radius, .56 opacity) covered most of a ball a few pixels wide. Every ball clone now wears one white leather of its own: no texture
+   to fail, a small white glow so night lighting cannot darken it, and a thin light-slate outline. Stitches keep the GLB red thread. */
+const BALL_LOOK={leather:0xf7f6f0,glowDay:.3,glowNight:.45,rough:.5,contour:.0392,line:0x3a4a60,lineOpacity:.42};
+function whiteBall(s,o){if(!s.ballLeather){s.ballLeather=new T.MeshStandardMaterial({name:'ball_leather',color:BALL_LOOK.leather,roughness:BALL_LOOK.rough,metalness:0,emissive:0xffffff,emissiveIntensity:s.day?BALL_LOOK.glowDay:BALL_LOOK.glowNight});s.customMaterials.push(s.ballLeather);}
+ o.traverse(n=>{if(n.isMesh&&n.material?.name==='ball_leather')n.material=s.ballLeather;});return o;}
 function slimAssets(result,cap){if(!cap)return;const seen=new Set();for(const key in result)result[key]?.scene?.traverse?.(n=>{for(const m of [].concat(n.material||[]))for(const k in m){const t=m[k];if(t?.isTexture&&!seen.has(t)){seen.add(t);slimTexture(t,cap);}}});}
 function slimTexture(t,cap){
  if(t.isCompressedTexture){const i=mipStart(t.mipmaps,cap);if(i>0){t.mipmaps=t.mipmaps.slice(i);t.image={...t.image,width:t.mipmaps[0].width,height:t.mipmaps[0].height};t.needsUpdate=true;}return;}
@@ -225,7 +232,7 @@ function makeActor(t,poseNow=true){const s=active;s.inkUse=new Set();const role=
 
  }
  if(role==='field'&&!a.pitcher||role==='catcher')a.post=fieldMechanics;
- if(a.pitcher){a.post=pitchMechanics;a.releaseGrip=o.getObjectByName('Ball_Grip');if(a.releaseGrip){a.heldBall=s.assets.ball.scene.clone();a.heldBall.scale.multiplyScalar(1/look.scale);a.releaseGrip.add(a.heldBall);}}
+ if(a.pitcher){a.post=pitchMechanics;a.releaseGrip=o.getObjectByName('Ball_Grip');if(a.releaseGrip){a.heldBall=whiteBall(s,s.assets.ball.scene.clone());a.heldBall.scale.multiplyScalar(1/look.scale);a.releaseGrip.add(a.heldBall);}}
  o.traverse(n=>{if(n.isBone&&/Head$/.test(n.name))a.head=n;if(n.isBone&&/LeftShoulder$/.test(n.name))a.shoulderL=n;if(n.isBone&&/RightShoulder$/.test(n.name))a.shoulderR=n;});a.gloveGrip=o.getObjectByName('Glove_Pocket');a.throwGrip=o.getObjectByName('Ball_Grip');makeLabel(s,a,t);
  if(poseNow){a.zone=zoneOf(t);actorSide(a,t);pose(a,idle(a),true);}
  return a;
@@ -639,9 +646,9 @@ async function mount(host,options={}){
  s.park=(school?createSchoolPark:createPark)(s,s.assets.grandstand.scene);
  if(s.venue?.dim)s.fit=fitGround(s,scenery);
  s.visibility=dressStands(s,scenery,s.assets.grandstand.scene);s.contacts=createContactShadows(s);s.footing=createFooting(s);s.detail=playerDetail(s);s.minMotion=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');try{s.bench=createBench(scene,s.assets.player);}catch(e){s.bench=null;console.warn('bench',e);}
- s.ball=new T.Group();const real=s.assets.ball.scene.clone();s.ball.add(real);
- // Subtle dark contour keeps the white ball visible against sky and lamps.
- const contour=new T.Mesh(new T.SphereGeometry(.0416,16,10),new T.MeshBasicMaterial({side:T.BackSide,color:0x0a1429,transparent:true,depthWrite:false,opacity:.56}));
+ s.ball=new T.Group();const real=whiteBall(s,s.assets.ball.scene.clone());s.ball.add(real);
+ // A thin, light contour keeps the white ball visible against sky and lamps without darkening a ball a few pixels wide (cafe 12-18).
+ const contour=new T.Mesh(new T.SphereGeometry(BALL_LOOK.contour,16,10),new T.MeshBasicMaterial({side:T.BackSide,color:BALL_LOOK.line,transparent:true,depthWrite:false,opacity:BALL_LOOK.lineOpacity}));
  s.ball.add(contour);s.customMaterials.push(contour.material);s.ballContour=contour.geometry;
  s.ball.scale.setScalar(1.8);s.ball.visible=false;scene.add(s.ball);s.ring=new T.Mesh(new T.RingGeometry(.65,.86,36),new T.MeshBasicMaterial({color:0xffd979,side:T.DoubleSide,transparent:true,opacity:.85}));s.ring.rotation.x=-Math.PI/2;s.ring.visible=false;scene.add(s.ring);s.trail=createTrace();s.traceOn=showTrace;scene.add(s.trail);
  s.landingRing=new T.Mesh(new T.RingGeometry(1.2,1.6,40),new T.MeshBasicMaterial({color:0xffe1a0,side:T.DoubleSide,depthTest:false,transparent:true,opacity:.9}));s.landingRing.rotation.x=-Math.PI/2;s.landingRing.renderOrder=9;s.landingRing.visible=false;scene.add(s.landingRing);s.landingLabel=document.createElement('div');s.landingLabel.className='cs-landing-label';s.landingLabel.hidden=true;s.labels.append(s.landingLabel);
@@ -892,7 +899,7 @@ function fieldReadTick(s,now){
  }
 }
 function caught(key,phase='포구'){const s=active,a=s?.actors.get(key);if(!a)return;hideBall();
- if(s.fieldRead)fieldRead(s,a.root.position,36,key);if(a.gloveGrip){if(!a.caughtBall){a.caughtBall=s.assets.ball.scene.clone();a.caughtBall.scale.multiplyScalar(1/a.look.scale);a.gloveGrip.add(a.caughtBall);}a.caughtBall.visible=true;}focus(key,phase);}
+ if(s.fieldRead)fieldRead(s,a.root.position,36,key);if(a.gloveGrip){if(!a.caughtBall){a.caughtBall=whiteBall(s,s.assets.ball.scene.clone());a.caughtBall.scale.multiplyScalar(1/a.look.scale);a.gloveGrip.add(a.caughtBall);}a.caughtBall.visible=true;}focus(key,phase);}
 function throwing(key,to,ms,runFrom=null,underhand=false){
  const s=active;if(s)s.followRunner=null;const a=s?.actors.get(key);if(!a)return;
  const now=performance.now(),m=a.move;
@@ -979,6 +986,9 @@ function flight(from,to,ms,arc=false,ground=false,pitch=null){const s=active;if(
  s.thrower=null;s.ball.position.copy(a);s.ball.visible=true;s.ball.scale.setScalar(isPitch?1.45:2);if(batted){s.cameraHoldUntil=performance.now()+(result?s.followDelay||0:0);s.cameraMode=s.cameraHoldUntil>performance.now()?'pitch':'field';s.fieldShots++;s.follow=a.clone();}
  return true;
 }
+/* check tool (cafe 12-18 ball colour): put the flight ball at a world point in view and read its leather material and screen spot */
+function ballProbe(at){const s=active;if(!s?.ready)return null;if(typeof at==='number'){s.camera.updateMatrixWorld();at=s.camera.getWorldDirection(new T.Vector3()).multiplyScalar(at).add(s.camera.getWorldPosition(new T.Vector3())).toArray();}if(at){s.ball.position.set(at[0],at[1],at[2]);s.ball.visible=true;s.ballMotion=null;s.dirty=true;}let leather=null;s.ball.traverse(o=>{if(o.isMesh&&o.material?.name==='ball_leather')leather=o.material;});s.camera.updateMatrixWorld();const p=s.ball.getWorldPosition(new T.Vector3()).project(s.camera),c=s.renderer.domElement.getBoundingClientRect();
+ return {color:leather?.color?.getHexString(),emissive:leather?.emissive?.getHexString(),ei:leather?.emissiveIntensity,map:!!leather?.map,contour:s.ballContour?.parameters?.radius,x:c.left+(p.x+1)/2*c.width,y:c.top+(1-p.y)/2*c.height,day:s.day};}
 function hideBall(){if(active?.ready){active.ball.visible=false;active.ballMotion=null;if(active.trail)active.trail.visible=false;active.dirty=true;}}
 const tmp=new T.Vector3();
 let showTrace=true;
@@ -1196,4 +1206,4 @@ function info(details=false){const s=active;if(!s)return null;const r={venue:s.v
  if(details&&s.ready){s.scene.updateMatrixWorld(true);r.players=[...s.actors.values()].map(a=>({leaveIn:a.leaveAt?Math.round(a.leaveAt-performance.now()):0,tickLag:Math.round(performance.now()-s.last),key:a.key,id:a.id,role:a.role,pitcher:a.pitcher,left:a.left,visible:a.root.visible,moving:!!a.move,playing:!!a.action&&!a.action.paused&&a.action.isRunning(),delivery:a.delivery,actionTime:a.action?.time,actionDuration:a.action?.getClip().duration,battingForm:a.form?.key,actualClip:a.action?.getClip().name,actionRate:a.action?.getEffectiveTimeScale(),motionHistory:a.motionHistory,motion:a.motion,highlight:a.highlight,label:a.labelName?.textContent,yaw:a.root.rotation.y,position:a.root.position.toArray(),headForward:a.head?v(0,0,1).transformDirection(a.head.matrixWorld).toArray():null,headPosition:a.head?.getWorldPosition(new T.Vector3()).toArray(),chestForward:a.shoulderL&&a.shoulderR?a.shoulderL.getWorldPosition(new T.Vector3()).sub(a.shoulderR.getWorldPosition(new T.Vector3())).cross(v(0,1,0)).normalize().toArray():null,batVisible:a.bat?.visible,heldBallVisible:a.heldBall?.visible,grip:a.releaseGrip?.getWorldPosition(new T.Vector3()).toArray()}));const pitcher=[...s.actors.values()].find(a=>a.pitcher);if(pitcher)r.pitcherBones=Object.fromEntries(BONES.map(n=>[n,pitcher.model.getObjectByName('mixamorig'+n)?.getWorldPosition(new T.Vector3()).toArray()]));r.ball=s.ball.position.toArray();r.flight=s.ballMotion?{from:s.ballMotion.from.toArray(),to:s.ballMotion.to.toArray(),pitch:s.ballMotion.pitch}:null;r.look=s.look.toArray();}
  return r;}
 
-export {ballTrace,champions,victoryPhase,pitchView,inPark,wallGap,hero,cameraStyle,celebrate,celebrateCheer,brace,cheer,leave,umpireCall,meshProbe,bonesOf,posePreview,audioData,viewPitcher,viewBatter,carom,roll,mount,sync,hitByPitch,move,slide,fieldSlide,tag,hide,windup,swing,pitchReleaseMs,swingContactMs,swingFollowRemainingMs,batterWalkIn,distance,actorDistance,batFlip,pitcherBeat,benchClear,benchGather,benchReturn,flight,hideBall,cancelMotion,dispose,ready,info,scoreboard,focus,receive,caught,throwing,prefetch,viewBoard,defenseView,endDefenseView,batted,trackRunner,viewHome,reactToPlay,confirmLanding,landed};
+export {ballProbe,ballTrace,champions,victoryPhase,pitchView,inPark,wallGap,hero,cameraStyle,celebrate,celebrateCheer,brace,cheer,leave,umpireCall,meshProbe,bonesOf,posePreview,audioData,viewPitcher,viewBatter,carom,roll,mount,sync,hitByPitch,move,slide,fieldSlide,tag,hide,windup,swing,pitchReleaseMs,swingContactMs,swingFollowRemainingMs,batterWalkIn,distance,actorDistance,batFlip,pitcherBeat,benchClear,benchGather,benchReturn,flight,hideBall,cancelMotion,dispose,ready,info,scoreboard,focus,receive,caught,throwing,prefetch,viewBoard,defenseView,endDefenseView,batted,trackRunner,viewHome,reactToPlay,confirmLanding,landed};

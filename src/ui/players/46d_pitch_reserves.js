@@ -29,7 +29,7 @@ function gpReserves(){
   const select=`<select data-list-action="gpFarmPick" aria-label="2군 투수 선택">${opt('all','전체 '+all.length+'명')}${opt('ready','등록 가능 '+ready.length+'명')}${all.map(({p,why})=>opt(p.id,p.name+' · '+p.age+'세'+(why?' · 등록 불가':''))).join('')}</select>`;
   const html=rows.map(({p,why})=>{
     const line=entLine(p,'퓨처스',G.year), stat=line?`ERA ${line.era.toFixed(2)} · ${ipStr(line.ip)}이닝`:'퓨처스 기록 없음';
-    const action=why?`<span class="gp-farm-why">등록 불가</span><small class="gp-farm-explain">${esc(why)}</small>`:`<button type="button" class="btn small" data-a="gpRequestUp" data-v="${p.id}" aria-label="${esc(p.name)} 1군 등록 요청"${UI.advRun?' disabled':''}>등록 요청</button>`;
+    const action=why?`<span class="gp-farm-why">등록 불가</span><small class="gp-farm-explain">${esc(why)}</small>${sp2UpBtn(p)}`:`<button type="button" class="btn small" data-a="gpRequestUp" data-v="${p.id}" aria-label="${esc(p.name)} 1군 등록 요청"${UI.advRun?' disabled':''}>등록 요청</button>`;
     return `<div class="gp-farm-row" data-farm="${p.id}">
       <button type="button" class="gp-farm-player" data-a="player" data-v="${p.id}">${avImg(p)}<span><b>${esc(p.name)}</b><small>${p.th==='좌'?'좌투':'우투'} · ${p.age}세</small></span></button>
       <div class="gp-farm-info"><span>${playerStateIcon(p,'cond')} 피로 ${Math.round(p.fat||0)}</span><small>${esc(stat)}</small></div>
