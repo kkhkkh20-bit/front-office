@@ -27034,7 +27034,7 @@ T('[위임 12-13] 드래프트를 맡기면 추천 순서대로 지명을 끝내
 T('[위임 12-13] 감독 빈자리와 정원 초과는 AI와 같은 기준으로 운영팀이 정리하고 본게임 난수는 그대로다',()=>{ fresh(); G.auto={}; G.autoMode='easy'; G.mgr[G.user]=null; const c0=__rngCalls(), s0=__rngState();
   ok(mgrVacDelegate()&&G.mgr[G.user]&&G.mgr[G.user].yrs===2,'감독을 못 뽑음'); ok(G.mail.some(m=>(m.deleg||[]).includes('mvac')),'감독 보고 없음');
   for(const t of G.teams.filter(t=>t.id!==G.user))for(const p of domestic(t.id).filter(x=>!x.ys)){ if(rosterN(G.user)>ROSTER_MAX+2)break; p.team=G.user; }
-  ok(rosterN(G.user)>ROSTER_MAX,'준비 실패: 정원 안'); ok(rostDelegate()>0&&rosterN(G.user)<=ROSTER_MAX,'정원을 못 맞춤'); ok(rostWeek()>0&&rosterN(G.user)<=ROSTER_MAX-3,'매주 정리가 AI처럼 3자리를 비우지 않음'); ok(__rngCalls()===c0&&__rngState()===s0,'본게임 난수를 씀'); ok(G.mail.some(m=>(m.deleg||[]).includes('rost')),'정원 보고 없음'); });
+  ok(rosterN(G.user)>ROSTER_MAX,'준비 실패: 정원 안'); ok(rostDelegate()>0&&rosterN(G.user)<=ROSTER_MAX,'정원을 못 맞춤'); /* 12-18 old→new: the weekly upkeep no longer keeps the user club 3 under the limit (AI margin); at the limit it cuts no one */ ok(rostWeek()===0&&rosterN(G.user)===ROSTER_MAX,'정원에 맞췄는데 매주 정리가 AI 여유 기준으로 더 줄임'); ok(__rngCalls()===c0&&__rngState()===s0,'본게임 난수를 씀'); ok(G.mail.some(m=>(m.deleg||[]).includes('rost')),'정원 보고 없음'); });
 T('[롱런 12-13 A] 현금이 -30억 아래인 구단(AI·하한 위임 사용자 구단)은 그 시즌 하한 미달 발전기금을 면제받고 모기업 적자 보전이 한도 없이 적자를 메운다. 직접 진행하는 사용자 구단은 그대로',()=>{
   const run=(ai,cash,dlg)=>{ const tid=f486_setup(ai); G.year=Math.max(G.year,2028); G.auto=G.auto||{}; G.auto.flr=!!dlg; const t=team(tid); for(const p of domestic(tid))p.sal=Math.min(p.sal,5); t.cash=cash; const c0=t.cash; withRng(1213,()=>settlement()); const f=G.last.fins[tid]; return {f,c0,fee:f.exp.some(x=>x[0]==='하한 미달 발전기금'),dis:finDistress(t,G.year)}; };
   const a=run(true,-8000); ok(!a.fee,'위기 AI 구단에 하한 발전기금 부과'); ok(a.f.cash>=a.c0-1,'위기 AI 구단 현금이 더 떨어짐: '+a.c0+'→'+a.f.cash);
@@ -48524,6 +48524,39 @@ T('[12-18 플레잉코치 운영 끄기] 사용자·AI 신규 계약만 막고 �
     G.year++; G.day=dnum(G.year,12,10); pcDaily(); ok(pcN(tid)===1,'다음 정상 연간 처리에서 AI 계약이 막힘');
   } finally { FO_RNG=F; }
 });
+/* 12-18 운영팀 자동 방출: helpers. ar1218Fill moves players in or out by p.team (no mvLog, so they are not new arrivals) until rosterN(tid)===n.
+   ar1218Free makes a weak free agent (lowest relKeep among healthy domestic players of the other clubs) and returns him; ar1218Sign signs him through signFree */
+function ar1218Fill(tid,n){ const oth=G.teams.filter(t=>t.id!==tid);
+  for(const p of oth.flatMap(t=>domestic(t.id)).filter(x=>!x.ys&&!milServing(x)&&!legHold(x)).sort((a,b)=>relKeep(b)-relKeep(a)||a.id-b.id)){ if(rosterN(tid)>=n)break; p.team=tid; }
+  for(const p of domestic(tid).filter(x=>!x.ys&&!milServing(x)).sort((a,b)=>b.id-a.id)){ if(rosterN(tid)<=n)break; p.team=oth[0].id; }
+  return rosterN(tid)===n; }
+function ar1218Free(tid){ const L=G.teams.filter(t=>t.id!==tid).flatMap(t=>domestic(t.id)).filter(p=>!p.ys&&!milServing(p)&&!legHold(p)&&healthy(p)&&p.age>=25).sort((a,b)=>relKeep(a)-relKeep(b)||a.id-b.id); const p=L[0]; toFree(p,'테스트 방출',0,true); p.sal=Math.min(p.sal||5,5); return p; }
+function ar1218Low(tid,p){ const o=G.teams.find(t=>t.id!==tid).id; for(const q of domestic(tid).filter(x=>!x.ys&&x!==p&&relKeep(x)<=relKeep(p)))q.team=o; } /* moves out every player valued at or below p, so p is the lowest */
+function ar1218TP(tid,max){ return typeof trimPreview==='function'?trimPreview(tid,max):[]; } /* read-only recommendation (absent before 12-18) */
+function ar1218Sign(tid,p){ const t=team(tid); t.cash=(t.cash||0)+100000; const w=freeWhy(p,tid); if(w)return w; return tid===G.user?signFree(p.id):signFree(p.id,tid); }
+T('[12-18 운영팀 자동 방출] 정원 여유가 있을 때 단장이 영입한 무적 선수는 매주 정리에서 방출되지 않고, 정원 안이면 아무도 정리하지 않는다(우리 구단에 AI의 정원-3 기준을 강제하지 않음)',()=>{ fresh(); G.auto={}; G.autoMode='easy'; ok(autoOn('rost'),'준비 실패: 정원 정리 위임이 꺼짐');
+  ok(ar1218Fill(G.user,ROSTER_MAX-2),'준비 실패: 인원'); const p=ar1218Free(G.user), r=ar1218Sign(G.user,p); ok(!r&&p.team===G.user,'준비 실패: 영입 '+r);
+  const n0=rosterN(G.user), ids=playersOf(G.user).map(q=>q.id).join(','), c0=__rngCalls(), s0=__rngState(); ok(n0===ROSTER_MAX-1&&n0>ROSTER_MAX-3,'준비 실패: '+n0);
+  const k=rostWeek(); ok(p.team===G.user&&!p.ys,'방금 영입한 '+p.name+' 선수를 운영팀이 정리함'); ok(k===0&&rosterN(G.user)===n0&&playersOf(G.user).map(q=>q.id).join(',')===ids,'정원 안인데 운영팀이 '+k+'명 정리');
+  ok(typeof newArrival==='function'&&newArrival(p),'방금 영입한 선수가 보호 대상이 아님'); ok(!G.mail.some(m=>/정원보다 3명 적게/.test((m.subj||'')+(m.body||''))),'정원-3 기준 문구가 남음'); ok(__rngCalls()===c0&&__rngState()===s0,'본게임 난수를 씀'); });
+T('[12-18 운영팀 자동 방출] 정원 정리를 맡기지 않았으면 정원을 넘어도 자동 방출하지 않고 운영팀 추천을 담은 메일(정원 초과: 정리할 선수를 고르세요)을 보낸다',()=>{ fresh(); simTo(()=>G.day>=G.cal.open); G.res=null; G.live=null; G.auto={}; G.autoMode='self'; ok(!autoOn('rost'),'준비 실패: 위임이 켜짐');
+  ok(ar1218Fill(G.user,ROSTER_MAX+2),'준비 실패: 인원'); const ids=playersOf(G.user).map(q=>q.id).join(','), rec=ar1218TP(G.user,ROSTER_MAX), c0=__rngCalls(), s0=__rngState(); 
+  ok(/^로스터가/.test(blocker()||''),'준비 실패: 정원 초과가 진행을 막지 않음 '+blocker()); dlgStep(); dlgStep();
+  ok(playersOf(G.user).map(q=>q.id).join(',')===ids,'맡기지 않았는데 자동 방출'); const M=G.mail.filter(m=>m.subj==='정원 초과: 정리할 선수를 고르세요'); ok(M.length===1,'정원 초과 메일 '+M.length+'통'); ok(rec.length===2,'추천 인원이 초과 인원과 다름 '+rec.length);
+  ok(M[0]&&rec.every(q=>M[0].body.includes(q.name))&&/운영팀 추천/.test(M[0].body)&&/고른 이유/.test(M[0].body),'메일에 운영팀 추천·이유가 없음'); ok(M[0]&&(M[0].acts||[]).some(a=>a.v==='cfg:auth'),'위임 설정 버튼 없음');
+  ok(__rngCalls()===c0&&__rngState()===s0,'본게임 난수를 씀'); });
+T('[12-18 운영팀 자동 방출] 정원 정리를 맡기면 정원을 넘은 만큼만, 방금 영입한 선수가 아닌 최저 가치 선수를 정리하고 이유와 위임 설정 버튼을 메일로 남긴다',()=>{ fresh(); G.auto={}; G.autoMode='easy';
+  const p=ar1218Free(G.user); ar1218Low(G.user,p); ok(ar1218Fill(G.user,ROSTER_MAX-1),'준비 실패: 인원'); const r=ar1218Sign(G.user,p); ok(!r&&p.team===G.user,'준비 실패: 영입 '+r);
+  ok(ar1218Fill(G.user,ROSTER_MAX+2),'준비 실패: 초과'); const old=playersOf(G.user).filter(q=>!q.foreign&&!q.ys&&!legHold(q)&&q!==p);
+  ok(old.every(q=>relKeep(p)<=relKeep(q)),'준비 실패: 영입 선수가 최저 가치가 아님'); const rec=ar1218TP(G.user,ROSTER_MAX); 
+  const n=rostDelegate(); ok(n===2&&rosterN(G.user)===ROSTER_MAX,'정원까지만 정리하지 않음: '+n+'명, '+rosterN(G.user)); ok(p.team===G.user,'방금 영입한 '+p.name+' 선수를 정리함');
+  ok(rec.length===2&&!rec.includes(p),'추천에 방금 영입한 선수가 들어감'); ok(rec.every(q=>q.team!==G.user||q.ys),'운영팀 추천과 실제 정리가 다름'); const M=G.mail.find(m=>(m.deleg||[]).includes('rost')); ok(M&&/고른 이유/.test(M.body)&&(M.acts||[]).some(a=>a.v==='cfg:auth'),'이유 한 줄·위임 설정 버튼 없음');
+  ok(rostWeek()===0&&rosterN(G.user)===ROSTER_MAX,'정원에 맞췄는데 매주 정리가 더 줄임'); });
+T('[12-18 운영팀 자동 방출] AI 구단도 방금 영입한 선수를 매주 여유 정리(정원-3)·하위 선수 방출로 바로 내보내지 않는다. 실제 정원 정리에서는 맨 뒤에 고른다',()=>{ fresh(); const tid=G.teams.find(t=>t.id!==G.user).id;
+  ok(ar1218Fill(tid,ROSTER_MAX-4),'준비 실패: 인원'); const p=ar1218Free(tid), r=ar1218Sign(tid,p); ok(!r&&p.team===tid,'준비 실패: AI 영입 '+r); ok(ar1218Fill(tid,ROSTER_MAX),'준비 실패: 초과');
+  ok(playersOf(tid).filter(q=>!q.foreign&&!q.ys&&!legHold(q)&&q!==p).every(q=>relKeep(p)<=relKeep(q)),'준비 실패: 영입 선수가 최저 가치가 아님');
+  trimRoster(tid,ROSTER_MAX-3,true); try{ aiDeadwood(tid); }catch(e){} ok(p.team===tid&&!p.ys,'AI가 방금 영입한 '+p.name+' 선수를 바로 정리함'); ok(rosterN(tid)<=ROSTER_MAX-3,'AI 여유 정리가 다른 선수로 3자리를 비우지 않음 '+rosterN(tid));
+  ok(!deadwoodList(tid).includes(p),'하위 선수 방출 후보에 방금 영입한 선수'); const n0=rosterN(tid); ar1218Fill(tid,ROSTER_MAX+1); trimRoster(tid,ROSTER_MAX); ok(p.team===tid,'정원 정리에서 방금 영입한 선수를 먼저 고름'); void n0; });
 function ir1218Setup(){const y=ta617Setup();G.abroad=[];G.rosterSet={y:y,title:'ir1218',author:'',clubs:[]};return y;}
 function ir1218Imp(p,y,svc){p.hist=[];p.foreign=null;p.ovsExp=0;delete p.draft;delete p.rsDraft;delete p.rsJoin;delete p.joinY;p.svc=svc;ta617Bat(p,y,40);return p;}
 function ir1218Roy(y){return withRng(1218,()=>seasonAwards(y)).cand.roy.map(c=>c.id);}
