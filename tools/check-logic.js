@@ -45929,6 +45929,7 @@ T('[12-18 로스터 가져오기 QC] 5 모자 글자: 빈칸은 유지, 자동·
   ok(cell(0)===''&&cell(1)==='K2','자동은 빈칸으로 내보냄');
   ok(JSON.stringify(book).includes('‘자동’'),'설명 시트에 자동 입력법');
   ok(__rngCalls()===calls,'주 난수 그대로');
+});
 T('[12-18 모자 두 글자] 모자 글자는 최대 두 글자: 세 글자는 거절하고 기존 값을 지킨다',()=>{ fresh(); const t=G.teams[0]; ok(setTeamCap(0,'dc')===''||t.capText==='DC','두 글자 저장'); ok(t.capText==='DC','DC 저장 '+t.capText); ok(setTeamCap(0,'ABC')===CAP_TEXT_ERR&&t.capText==='DC','세 글자 거절 '+t.capText); ok(CAP_TEXT_ERR.includes('1~2자'),'안내 문구 '+CAP_TEXT_ERR); setTeamCap(0,''); });
 T('[12-18 로고 세분화] 1. 워드마크·심볼 저장·지우기: 로고(엠블럼)와 따로, 같은 크기 제한, 난수 없음',()=>{ fresh(); const rng=__rngCalls();
   const W='data:image/webp;base64,V09SRA==', S='data:image/png;base64,U1lN', E='data:image/png;base64,RU1C';
