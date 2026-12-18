@@ -122,7 +122,7 @@ function rchkAsk(id,k){ const p=G.players[id]; if(G.unemp||!p||!p.prospect||p.te
   const due=G.day+7+Math.floor(u01('rck'+G.day+k,id)*8); Q.push({id,k,tid:G.user,sid:sc.id,d0:G.day,due,who:sc.name});
   return `${sc.name} 스카우트가 ${pidName(p)}의 ${k}을(를) 다시 봅니다. 약 ${due-G.day}일 뒤 답이 옵니다.`; }
 function rchkAns(p,k,tid=G.user){ if(k==='건강'){ const v=p.inj+hn('rkh',p.id)*.03; return (v>.24?'잔부상이 잦은 체질로 봅니다.':v>.18?'평범한 체질입니다. 큰 걱정은 없습니다.':'몸이 튼튼합니다.')+(p.amInj?` ${p.amInj} 이력은 확인했습니다.`:''); }
-  if(k==='성격')return `면담 인상: ${gmMakeup(p)}`;
+  if(k==='성격')return `면담 인상: ${gmMakeup(p)}`+rmVoice(p); /* role model line (29g) */
   const ks=DCHK_TOOL[k]||[]; const rp=tid===G.user&&!G.unemp?scoutReport(p):{tools:ks.map(k=>{ const e=aiDraftEst(tid,p),cur=clamp((p.r[k]||35)+hn(k+tid,p.id)*e.sd,20,80); return {k,cur,fut:clamp(cur+Math.max(0,e.v-ovr(p)),20,80)}; })}; return ks.map(t=>{ const x=(rp.tools||[]).find(q=>q.k===t); return x?`${TOOLK[t]} 지금 ${FD_G(x.cur)}등급 · 장래 ${FD_G(x.fut)}등급`:''; }).filter(Boolean).join(' · ')||'이 후보에게는 해당하지 않는 항목입니다.'; }
 function rchkDaily(){ const o=dobj(G.day);
   if((o.m===7||o.m===8)&&(o.d===1||o.d===15))for(const t of G.teams||[]){ const tid=t.id; if(tid===G.user)continue; const n=clubAmScouts(tid).length, P=obsPriL(tid); const L=(G.draftClass||[]).map(id=>G.players[id]).filter(p=>p&&p.prospect&&P[p.id]===2&&!(p.rchkT&&p.rchkT[tid]===G.year+'.'+o.m+'.'+o.d)).slice(0,n); for(const p of L){ obsAdd(p,tid,2); (p.rchkT=p.rchkT||{})[tid]=G.year+'.'+o.m+'.'+o.d; } }

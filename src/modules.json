@@ -153,6 +153,7 @@
       "src/engine/players/29d_player_concerns.js",
       "src/engine/players/29e_want_out.js",
       "src/engine/players/29f_club_legend.js",
+      "src/engine/players/29g_league_face.js",
       "src/engine/staff/30_manager.js",
       "src/engine/development/31_dev_medical.js",
       "src/engine/career/32_people.js",

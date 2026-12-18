@@ -554,7 +554,7 @@ function renderSheet0(){
    `:''}
    ${T==='inj'?injuryTab(p):''}
    ${T==='story'?`
-   ${p.prospect||p.fdPool?'':pfHistTab(p)+careerHub(p)+stfAptBox(p)}${personTimelineBox('pl:'+p.id)}${p.prospect||p.fdPool?'':relLikesBox('pl:'+p.id)+bondBox(p)}${st}
+   ${p.prospect||p.fdPool?'':pfHistTab(p)+careerHub(p)+stfAptBox(p)}${personTimelineBox('pl:'+p.id)}${p.prospect||p.fdPool?(()=>{ try{ return rmLikeRows('pl:'+p.id).length?relLikesBox('pl:'+p.id):''; }catch(e){ return ''; } })():relLikesBox('pl:'+p.id)+bondBox(p)}${st}
    `:''}
    ${T==='mgmt'?`
    <div class="pf-mgmt">${actions}</div>${personalAdviceBox(p,'contract')}

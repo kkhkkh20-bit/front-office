@@ -19,6 +19,7 @@ function tradeClubProtected0(p){
   if(p.noTrade)return true;
   if(p.foreign||p.team===G.user&&!G.unemp&&p.listed)return false;
   if(p.fr?.tid===p.team||clubLegend(p))return true; /* club legend (29f): one step above the franchise rule */
+  if(leagueFace(p))return true; /* league face (29g, owner 12-18): no club shops or asks for one */
   const loyal=(p.pers?.loy??0)>=18;
   if(!loyal&&(p.hist?.length||0)<5)return false;
   if(loyal&&franYrs(p,p.team,G.year)>=7){
@@ -52,7 +53,7 @@ function tradeFaceNewFA(p,tid){ const S=faSignOf(p); if(!S||tid==null||S.t!==tid
 function tradeFacePop(p){ if(!p||p.foreign||plPopM(p)<FACE_POP)return false; for(const y of [G.year,G.year-1]){ const h=seasonTotal(p,y,'1군',true); if(h&&((h.pa||0)>=250||(h.outs||0)>=240))return true; } return false; }
 function tradeFaceLv(p,tid){ if(!p||p.foreign||tid==null||WORLD_BUILD)return 0; return (tradeFaceNewFA(p,tid)?1:0)+(tradeFacePop(p)?1:0); }
 function tradeClubVeto(p){
-  return {ok:false,msg:p.noTrade?('트레이드 불가로 지정된 선수입니다. '+p.name):clubLegend(p)?p.name+' 선수는 구단 레전드라 소속 구단이 트레이드하지 않습니다.':p.name+' 선수는 구단을 대표하는 선수라 소속 구단이 트레이드 대상에서 제외했습니다.'};
+  return {ok:false,msg:p.noTrade?('트레이드 불가로 지정된 선수입니다. '+p.name):clubLegend(p)?p.name+' 선수는 구단 레전드라 소속 구단이 트레이드하지 않습니다.':p.name+(leagueFace(p)?' 선수는 리그를 대표하는 구단 상징 선수라 문의조차 어렵습니다.':' 선수는 구단 상징 선수라 문의조차 어렵습니다.')};
 }
 function tradeEligible(p,ctx){ const c=ctx||{}; if(!p)return false;
   if(c.tid!=null&&p.team!==c.tid)return false;
