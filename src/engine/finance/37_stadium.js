@@ -34,6 +34,12 @@ function stadNameAt(tid,d){ const S=stadOf(tid); let next=null; for(const x of S
 /* cafe 11-30 (총체적난국): the user may rename the home stadium (e.g. a legacy '단장 이름 필드'). Earlier games keep the old name through S.names (stadNameAt). Cosmetic only, no RNG */
 function stadRenameSet(tid,v){ const n=String(v??'').replace(/[\u0000-\u001f<>]/g,'').replace(/\s+/g,' ').trim(); if(!n)return '구장 이름을 입력하세요.'; if([...n].length>16)return '구장 이름은 16자까지 쓸 수 있습니다.'; if(n===stadName(tid))return ''; const S=stadOf(tid); (S.names=S.names||[]).push({until:G.day,n:stadName(tid)}); S.name=n; return ''; }
 function stadName(tid){ const S=stadOf(tid); return S.name||STAD_NM[tid]||`${team(tid).city} 야구장`; }
+/* Physical occupancy is independent of sponsor/custom labels. Only the original shared parks retain a common key until a tenant moves. */
+const STAD_SHARED_KEYS=new Set(STAD_NM.filter((n,i)=>STAD_NM.indexOf(n)!==i));
+function stadVenueKey(tid,d=G.day){ const label=STAD_NM[tid]; if(!STAD_SHARED_KEYS.has(label))return 'club:'+tid; const S=team(tid)?.stad||{};
+  const opened=[S.opened,S.reloc?.d,...(S.opens||[]),...(S.names||[]).filter(x=>x?.open).map(x=>x.until)].filter(Number.isFinite);
+  const moved=opened.length?opened.some(x=>x<=d):S.built>STAD_BUILT[tid]&&dobj(d).y>=S.built;
+  return moved?'club:'+tid:'shared:'+label; }
 /* 구장 치수(m): 좌·중·우 담장 거리와 높이. 실제 한국 구장 규모를 참고한 가상 구장의 기본값(새 구장·공사로 바뀔 수 있음) */
 const STAD_DIM=[{lf:100,cf:125,rf:100,wl:2.6,wc:2.6,wr:2.6},{lf:100,cf:125,rf:100,wl:2.6,wc:2.6,wr:2.6},{lf:95,cf:120,rf:95,wl:2.4,wc:2.4,wr:2.4},{lf:98,cf:120,rf:98,wl:4,wc:4,wr:4},{lf:99,cf:122,rf:99,wl:4,wc:4,wr:4},
   {lf:99,cf:122,rf:95,wl:3.2,wc:3.2,wr:8},{lf:99,cf:121,rf:99,wl:3,wc:3,wr:3},{lf:99.5,cf:122.5,rf:99.5,wl:3.6,wc:3.6,wr:3.6},{lf:95.8,cf:120.5,rf:95.8,wl:6,wc:6,wr:6},{lf:101,cf:123,rf:101,wl:3.3,wc:3.3,wr:3.3}];
