@@ -50100,6 +50100,14 @@ T('[12-19 관찰 명단 다중 해제] 관찰 명단은 줄 수와 관계없이 
   ok(s.includes('obsDropPick(')&&s.includes('obsPickAll(')&&s.includes('function obsDropOne('),'다중 선택 해제 동작 없음');
   ok(typeof obsDropOne!=='function'||obsDropOne('zz')===false,'잘못된 키를 뺀 것으로 셈');
 });
+T('[12-19 중계 확대] 3D 중계는 확대·축소 버튼과 두 손가락 확대가 있고, 구단 자막이 투구판 밑으로 이어지지 않는다',()=>{
+  const sc=globalThis.__src1205k('src/scene3d/scene.mjs'),ui=globalThis.__src1205k('src/ui/matches/21_cast.js'),css=globalThis.__src1205k('src/css/matches/28_cast_portrait.css');
+  ok(/export \{viewZoom,/.test(sc)&&sc.includes('function viewZoom('),'3D 화면 확대 함수 없음');
+  ok(ui.includes('data-a="castZoom" data-v="-1"')&&ui.includes('data-a="castZoom" data-v="1"'),'확대·축소 버튼 없음');
+  ok(ui.includes('function castPinchBind(')&&ui.includes('touchmove'),'두 손가락 확대 없음');
+  ok(typeof castZoomSet!=='function'||(castZoomSet(9,false)===1.6&&castZoomSet(.1,false)===.5),'확대 범위 제한 없음');
+  ok(css.includes('.md-field-panel>.cs-cap{margin-right:98px}')&&!css.includes(':is(.cs-cap,.cs-log){padding-right'),'자막 배경이 투구판 밑으로 이어짐');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
