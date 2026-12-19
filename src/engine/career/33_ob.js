@@ -50,9 +50,9 @@ function obWhere(ob){ for(const t of G.teams){ const m=G.mgr[t.id]; if(m&&m.ob==
   for(const [tid,X] of [[G.user,G.coachX],...Object.entries(G.orgT||{}).map(([k,o])=>[+k,o&&o.coachX])]){ const c=(X||[]).find(x=>x.ob===ob.id); if(c)return {k:'coach',tid,ax:c,t:`${tshort(tid)} 보조 코치`}; } /* 떠난 구단에 남긴 보조 코치도 재직(검수 11-09zv #2). ax: 보조 코치 본인(정식 보직 role이 없다) */
   for(const tid in (G.lgStaff||{}))if((G.lgStaff[tid].sc||[]).some(s=>s.ob===ob.id))return {k:'scout',tid:+tid,t:`${tshort(+tid)} 스카우트`}; /* 다른 구단 스카우트도 재직으로 본다(검수 11-09e #15) */
   if(ob.alt&&ob.alt.k==='abroad')return {k:'abroad',t:ob.alt.t}; /* foreign OB working in his home league (35n) */
-  if(G.year<ob.readyY)return {k:'wait',t:ob.path==='media'?'해설위원':ob.path==='coach'?'지도자 연수 중':'휴식 중'};
+  if(G.year<ob.readyY)return {k:'wait',t:obcText(ob,1)||(ob.path==='media'?'해설위원':ob.path==='coach'?'지도자 연수 중':'휴식 중')};
   if(ob.alt)return {k:ob.alt.k,tid:ob.alt.tid,t:ob.alt.t};
-  return {k:'free',t:ob.am||(ob.path==='media'?'해설위원':`${OBPATH[ob.path]} 자리를 찾는 중`)}; } /* am: 아마추어 지도자(프로 자리는 비어 있어 후보로 남는다) */
+  return {k:'free',t:obcText(ob)||ob.am||(ob.path==='media'?'해설위원':`${OBPATH[ob.path]} 자리를 찾는 중`)}; } /* am: 아마추어 지도자(프로 자리는 비어 있어 후보로 남는다) */
 function obRole(ob){ if(ob.isP)return ob.cy>=6?'hc':ob.cy<2&&R()<.5?'fp':'pc'; if(ob.pos==='포수')return 'cc'; const r=pick(['bc','bc','dc','rc','fb']); return ob.cy>=6&&R()<.4?'hc':r; }
 /* 은퇴 선수 코치의 세부 능력: 지도자 수준(ob.sk·dv, 경력으로 오름)에 선수 시절 강점의 모양을 얹는다. 제구가 좋던 투수는 제구 지도, 포수 출신은 포수 지도.
    소통은 충성심·성격(무던할수록), 데이터는 프로의식, 유망주 육성은 육성력 */
@@ -69,7 +69,7 @@ function obCoach(ob){ const role=obRole(ob); const c={id:'c'+ob.id,name:ob.name,
 /* review8 12-12 #1: foreign OBs working abroad (35n, obWhere k 'abroad') were 'free' before living-staff stage 2. AI hiring paths pass ab=true so
    their main R() gates and pick() see the same list as before; a chosen abroad OB is then not posted (obAbroad). Screens keep ab off. */
 function obAbroad(o){ return !!(o&&o.alt&&o.alt.k==='abroad'&&obWhere(o).k==='abroad'); }
-function obCands(kind,minor,ab){ obInit(); return G.ob.filter(o=>{ const w=obWhere(o); return (w.k==='free'||(ab&&w.k==='abroad'))&&o.age<=66&&(kind==='coach'?!o.cRet&&(minor||!o.minor)&&(o.path==='coach'||o.path==='media'&&o.my>=3):kind==='scout'?(o.path==='scout'||o.path==='front'&&o.fy<3):false); }); }
+function obCands(kind,minor,ab){ obInit(); return G.ob.filter(o=>{ const w=obWhere(o); return (w.k==='free'||(ab&&w.k==='abroad'))&&o.age<=66&&!obcAway(o)&&(kind==='coach'?!o.cRet&&(minor||!o.minor)&&(o.path==='coach'||o.path==='media'&&o.my>=3):kind==='scout'?(o.path==='scout'||o.path==='front'&&o.fy<3):false); }); }
 function obMgrCands(ab){ obInit(); return G.ob.filter(o=>{ const w=obWhere(o); if(w.k==='mgr'||w.k==='gm'||(!ab&&w.k==='abroad')||o.age>66||o.age<42)return false; if((G.mmarket||[]).some(x=>x.preT!=null&&x.ob===o.id))return false; /* signed in advance as our next manager (93_mgr_conflict mgrPreSign) */ return (o.cy>=5&&(o.sk>=58||o.aim==='mgr'))||(o.fame>=72&&(o.cy>=2||o.my>=4))||(obMine(o)&&obMineC(o).ys>=8&&o.cy>=3); }); } /* 우리 구단 레전드(8시즌 이상)는 지도자 3년이면 감독 후보(사용자 11-08) */
 function obMgr(ob){ const m=mkMgr(); m.name=ob.name; m.age=ob.age; m.fame=clamp(ob.fame+Math.min(10,ob.cy),20,95); m.tac=clamp(Math.round(ob.sk+N(0,4)),30,90); m.youth=clamp(Math.round(ob.dv+N(0,8)),15,88); m.ego=clamp(Math.round(ob.pers.temp*3.5+20+(ob.fame>=70?10:0)),20,95);
   m.career=`${tshort(ob.team)} ${ob.fame>=70?'레전드':''} 출신 · 지도자 경력 ${ob.cy}년${ob.my?` · 해설 ${ob.my}년`:''}`; m.ob=ob.id; m.id='g'+ob.id; G.obFace[m.id]=ob.fid; m.sal=round5(clamp(220+(m.tac-50)*9+Math.max(0,m.fame-55)*9,180,1200)); m.clan=[]; return applyPersonRelation(m,'mgr'); }
@@ -82,7 +82,7 @@ function obYear(){ obInit(); for(const ob of G.ob)try{ if(ob.retY!==G.year)ob.ag
     else if(w.k==='mgr'){ ob.cy++; } else if(w.k==='scout'){ ob.sy++; const s=G.scouts.find(x=>x.ob===ob.id); if(s&&ob.sy%3===0&&s.skill<5)s.skill++; ob.sc=s?s.skill:ob.sc; }
     else if(w.k==='front'||ob.alt&&ob.alt.k==='front'){ ob.fy++; try{ stfFrontPay(ob); }catch(e){} } else if(ob.path==='media'&&G.year>=ob.retY){ ob.my++; }
     else if((w.k==='free'||w.k==='abroad')&&G.year>=ob.readyY){ /* review8 12-12 #1: abroad OBs take the same main R() draws as before stage 2; only the domestic posting is skipped */ // 자리를 못 찾으면 일부는 다른 구단 프런트·2군으로 간다
-      if(ob.path==='front'||ob.path==='scout'){ if(R()<.6){ const tid=R()<.5?ob.team:pick(G.teams).id; if(tid!==G.user&&w.k!=='abroad')ob.alt={k:'front',tid,t:`${tshort(tid)} ${ob.path==='scout'?'스카우트':'프런트'}`}; } }
+      if(ob.path==='front'||ob.path==='scout'){ if(R()<.6){ const tid=R()<.5?ob.team:pick(G.teams).id; if(tid!==G.user&&w.k!=='abroad'&&!obcAway(ob))ob.alt={k:'front',tid,t:`${tshort(tid)} ${ob.path==='scout'?'스카우트':'프런트'}`}; } }
       if(ob.alt&&ob.alt.k==='front'){ ob.fy++; if(ob.path==='scout'){ ob.sy++; ob.fy--; } } }
     if(ob.path==='media'&&ob.my>=3&&R()<.25){ ob.path='coach'; ob.log.push({y:G.year,t:'해설을 접고 지도자의 길을 택했습니다'}); } }catch(e){} /* 한 사람의 오류가 뒤 사람의 연간 처리를 멈추지 않게(검수 11-09zv #1) */
   /* OB 명단 정리: 75세 이상, 또는 66세 이상이면서 지금 자리가 없고 우리 구단 출신·명예의 전당이 아니면 명단에서 내린다(명단이 끝없이 커지지 않게) */
