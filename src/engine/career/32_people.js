@@ -108,7 +108,7 @@ function faceSVG(o){ { const k=cimgKey(o);
   FACEC.set(key,out); return out;
 }
 function offseasonMgr(){
-  try{ obYear(); }catch(e){} try{ obMinorPrune(); }catch(e){} try{ fobYear(); }catch(e){} /* foreign OBs abroad (35n) */
+  try{ obYear(); }catch(e){} try{ obMinorPrune(); }catch(e){} try{ obcYear(); }catch(e){} /* retired-player careers (33c) */ try{ fobYear(); }catch(e){} /* foreign OBs abroad (35n) */
   const sOff=staffOff(); /* 12-16 staff off (24n): contract years, AI hiring/firing, markets and staff mail of managers and coaches stop */
   let cpPrepared=0; if(!sOff)try{ cpPrepared=cpPrepareYear(); }catch(e){ console.error(e); }
   if(G.coach&&!sOff){ try{ clanYear(); }catch(e){} /* 감독 사단이 자라고 줄어든다(89b_staff_loyalty) */ coachYear(); try{ asstYear(); }catch(e){} /* 무직이어도 떠난 구단 보조 코치 계약은 흐른다(검수 11-09zv #3) */ } try{ schYear(); }catch(e){} if(!sOff)try{ cpYear(cpPrepared); }catch(e){ console.error(e); } /* shared coach pool: trainees, pool -> pro market (91d_coach_pool) */ /* 코치 시장을 새로 짠 뒤 고교 감독 후보를 올린다 */ MGR_YRS_DUE=G.year; /* 아래 감독 계약 연차 넘기기 전: 이 사이 AI 경질(gmTurnover→gmReformStaff·mgrFireOff) 정산은 아직 올해 연차가 남은 계약으로 센다(원장 검수 11-19 #1) */ try{ gmTurnover(); }catch(e){} if(!sOff)try{ mgrFireOff(); }catch(e){}

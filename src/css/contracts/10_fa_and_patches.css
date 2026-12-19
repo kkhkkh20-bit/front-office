@@ -433,3 +433,5 @@ a.pl,a.tl{color:inherit;text-decoration:underline;text-decoration-color:rgba(143
 }
 /* cafe 12-13 다다고: tryout applicants sign only through the tryout until it closes */
 .free-held{font-size:var(--ui-caption);color:var(--muted);margin:4px 0;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+/* 12-19 운영팀 연장 지시: in a table cell the 운영팀에 맡기기 button sits under 연장 협상 (narrow side boxes keep their columns) */
+#app td>[data-a="extOpen"]+[data-a="extDlg"]{display:flex;margin-top:var(--space-1)}

@@ -5,12 +5,13 @@
      first line = starter with batting order and that position's ability, then up to three backups who can play there, sub positions included),
      a DH box, starters 1-5 and the bullpen by role, a summary line (team/pitching/batting overall, 1st-team payroll / cap). A box opens the full
      candidate list (sortable). Kept as one function so the career depth chart (depth-chart-1219) can share or replace it later.
-   - ladRosterTable(e,o): batters / pitchers table (sortable columns, face, role, overall, potential, ratings, pay); a name opens the snapshot sheet.
+   - ladRosterTable(e,o): the career roster table (rosterSlot, face, overall, potential, ratings, record, pay); a row opens the career player sheet (10_lad_player.js ladPlayerSheet).
+   - ladTeamView(e,o): 12-19 the career depth-chart page frame (dc-head summary, the field with the pitchers on it, ladder cards beside, then the roster) for 내 덱 and any deck page.
    - Plan: a draft of the registered deck's plan (L6.pd). Saving sends it to the server (POST /l5/plan), which applies it to the deck only
      (FrontOfficeCore.l5DeckPlan) under the salary cap. The career G.gplan is never read for writing; 커리어 작전 다시 가져오기 copies l5Plan().
    - Games run on this device (l5Play) from the server ticket; a past game is computed again from its stored decks, seed and engine commit,
      else only the stored summary is shown. Game screens never touch the career world (cupMatch runs in its own world). */
-const L6={sel:null,sort:{},rtab:'bat',psh:null,pd:null,pdTab:'ln',pdHand:'R',pdSel:null,pdMsg:'',pdBad:false,m:null,mTab:'pre',gv:{},gvSel:null,away:null,awayShown:false,ctab:'mine'};
+const L6={sel:null,sort:{},rtab:'bat',pd:null,pdTab:'ln',pdHand:'R',pdSel:null,pdMsg:'',pdBad:false,m:null,mTab:'pre',gv:{},gvSel:null,away:null,awayShown:false,ctab:'mine'};
 const L6_POS9=['C','1B','2B','3B','SS','LF','CF','RF','DH'];
 const L6_ROLE={cl:'마무리',su:'필승조',mr:'추격조',mu:'패전조',lr:'롱릴리프'};
 const l6C=()=>FrontOfficeCore;
@@ -29,7 +30,7 @@ function l6Pay(e){ const C=l6C(); try{ const c=C.l5Cap(e); if(c&&c.known)return 
 function l6Cands(e,pos){ const P=l6Map(e), inLn=new Map((e.ln||[]).map(([id,p])=>[id,p]));
   if(pos==='P')return (e.P||[]).filter(p=>p.isP);
   return (e.P||[]).filter(p=>l6Can(p,pos)).sort((a,b)=>l6PosAb(b,pos)-l6PosAb(a,pos)||(inLn.has(a.id)?-1:1)); }
-/* deck snapshot -> the career depth chart's data shape (76b_depth_chart.js dcData), drawn by the same dcFieldH (field, mound and pitcher groups).
+/* deck snapshot -> the career depth chart's data shape (76b_depth_chart.js dcData), drawn by the same dcFieldH (field, mound and pitcher groups) in ladDepthChart and ladTeamView.
    A deck has no farm: every deck fielder is 1군 and sits once in his main position's cell (dcCells: lineup starter there first, then that spot's ability).
    Every value is the deck's own (exact, no scouting); cells open this deck's candidate list (l6Pos), names its player sheet (l6PSheet). Read-only */
 function l6DcData(e,key){ const P=l6Map(e), ln=e.ln||[], at={}, no={}; ln.forEach(([id,pos],i)=>{ at[id]=pos; no[id]=i+1; });
@@ -44,8 +45,7 @@ function ladDepthChart(e,o){ o=o||{}; if(!e||!Array.isArray(e.P))return '<p>덱 
   const sum=`<div class="ldc-sum" role="list"><span role="listitem">팀 종합 <b class="num">${ov.t!=null?ov.t:'-'}</b></span><span role="listitem">투수 <b class="num">${ov.p!=null?ov.p:'-'}</b></span><span role="listitem">타자 <b class="num">${ov.b!=null?ov.b:'-'}</b></span>${pay?`<span role="listitem" class="${pay.ok?'':'bad'}">1군 연봉 <b class="num">${l6Won(pay.pay)}</b> / 캡 <b class="num">${l6Won(pay.cap)}</b></span>`:''}${e.mgr&&e.mgr.name?`<span role="listitem">감독 <b>${esc(e.mgr.name)}</b></span>`:''}</div>`;
   const body=dcWithRep(l6Rep,()=>{ const D=l6DcData(e,key);
     return `<div class="dc-body"><section class="dc-field">${dcFieldH(D,o.label||'수비 배치도')}</section></div>`; }); /* 12-19 third round: rotation and bullpen core sit on the field (dcGroupH) */
-  const list=L6.sel&&L6.sel.k===key?l6CandList(e,L6.sel.pos==='SP'||L6.sel.pos==='RP'?'P':L6.sel.pos,key):'';
-  return `<div class="ldc${o.compact?' compact':''}" data-ldc="${esc(key)}">${sum}${body}${list}</div>`; }
+  return `<div class="ldc${o.compact?' compact':''}" data-ldc="${esc(key)}">${sum}${body}</div>`; }
 /* sortable candidate list for one position (or all pitchers) */
 function l6CandList(e,pos,key){ const L=l6Cands(e,pos), P=l6Map(e), inLn=new Map((e.ln||[]).map(([id,p],i)=>[id,[p,i]])), roles=l6PenRoles(e), rotI=new Map((e.rot||[]).map((id,i)=>[id,i]));
   const sk='c:'+key+':'+pos, s=L6.sort[sk]||{k:pos==='P'?'ovr':'ab',d:-1};
@@ -54,32 +54,59 @@ function l6CandList(e,pos,key){ const L=l6Cands(e,pos), P=l6Map(e), inLn=new Map
   const val=(p,k)=>k==='name'?p.name:k==='age'?p.age|0:k==='role'||k==='now'?where(p):k==='ab'?l6PosAb(p,pos):k==='def'?(l6Def(p,pos)??0):k==='bat'?(p.r.con+p.r.pow+p.r.eye):k==='ovr'?l6Dv(ovr(p)):k==='sal'?p.sal||0:l6Dv(p.r[k]||0);
   const rows=L.slice().sort((a,b)=>{ const x=val(a,s.k), y=val(b,s.k); return (typeof x==='string'?String(x).localeCompare(String(y),'ko'):x-y)*s.d; });
   const cell=(p,k)=>k==='name'?`<td class="tl"><button type="button" class="lnk" data-a="l6PSheet" data-v="${esc(key)}:${p.id}">${esc(p.name)}</button></td>`:k==='bat'?`<td>${l6Rc(l6Dv(p.r.con))} ${l6Rc(l6Dv(p.r.pow))} ${l6Rc(l6Dv(p.r.eye))}</td>`:k==='sal'?`<td class="num">${l6Won(p.sal||0)}</td>`:k==='age'?`<td class="num">${p.age|0}</td>`:k==='role'||k==='now'?`<td>${esc(where(p))}</td>`:k==='def'&&pos==='DH'?'<td>-</td>':`<td>${l6Rc(val(p,k))}</td>`;
-  return `<div class="ldc-cand"><header class="ui-bar"><h3>${pos==='P'?'투수':esc(POSK[pos]||pos)} 후보 <small>${L.length}명</small></h3><div class="ui-tools"><button type="button" class="btn dense" data-a="l6Pos" data-v="">닫기</button></div></header>
+  return `<div class="ldc-cand"><header class="ui-bar"><h3>${pos==='P'?'투수':esc(POSK[pos]||pos)} 후보 <small>${L.length}명</small></h3></header>
     <div class="ui-scroll" role="region" aria-label="${pos==='P'?'투수':esc(POSK[pos]||pos)} 후보 목록" tabindex="0"><table class="tbl l6-tbl"><thead><tr>${cols.map(([k,l])=>`<th${s.k===k?` aria-sort="${s.d>0?'ascending':'descending'}"`:''}><button type="button" class="th-s" data-a="l6Sort" data-v="${esc(sk)}|${k}">${l}${s.k===k?(s.d>0?' ▲':' ▼'):''}</button></th>`).join('')}</tr></thead><tbody>${rows.map(p=>`<tr>${cols.map(([k])=>cell(p,k)).join('')}</tr>`).join('')||`<tr><td colspan="${cols.length}">이 자리를 볼 수 있는 선수가 없습니다.</td></tr>`}</tbody></table></div></div>`; }
-/* ---- roster table (the squad list look: sortable columns, face, role, overall, potential, ratings, pay) ---- */
-const L6_BCOL=[['name','이름'],['role','자리'],['pos','포지션'],['age','나이'],['bt','타석'],['ovr','종합'],['pot','잠재'],['con','컨택'],['pow','파워'],['eye','선구'],['spd','주력'],['def','수비'],['sal','연봉']];
-const L6_PCOL=[['name','이름'],['role','역할'],['age','나이'],['th','투구'],['ovr','종합'],['pot','잠재'],['stf','구위'],['ctl','제구'],['sta','체력'],['velo','구속'],['sal','연봉']];
-function ladRosterTable(e,o){ o=o||{}; if(!e||!Array.isArray(e.P))return ''; const key=o.key||'r', tab=L6.rtab==='pit'?'pit':'bat', P=l6Map(e);
+/* ---- compact roster under the team view (the career 선수 명단 look: slot badge, face, name, age, overall, potential, position, ratings,
+   season line, pay). A row opens the career player sheet on this snapshot (10_lad_player.js). Potential: our own players only, from our
+   scouts (same as the career); other GMs' players show 미확인. ---- */
+const L6_BCOL=[['slot','구분'],['name','선수'],['age','나이'],['ovr','종합'],['pot','잠재력'],['pos','포지션'],['con','컨택'],['pow','파워'],['eye','선구'],['spd','주력'],['def','수비'],['ops','OPS'],['hr','홈런'],['war','WAR'],['sal','연봉']];
+const L6_PCOL=[['slot','구분'],['name','선수'],['age','나이'],['ovr','종합'],['pot','잠재력'],['th','투구'],['stf','구위'],['ctl','제구'],['sta','체력'],['velo','구속'],['era','ERA'],['ip','이닝'],['war','WAR'],['sal','연봉']];
+function l6OwnRep(p,own){ if(!own||typeof G==='undefined'||!G||!G.players)return null; const cp=G.players[p.id]; if(!cp||cp.name!==p.name||cp.team!==G.user)return null; try{ return {cp,rp:scoutReport(cp)}; }catch(e){ return null; } }
+function ladRosterTable(e,o){ o=o||{}; if(!e||!Array.isArray(e.P))return ''; const key=o.key||'r', tab=L6.rtab==='pit'?'pit':'bat', own=!!o.own;
   const ln=new Map((e.ln||[]).map(([id,pos],i)=>[id,[pos,i]])), rotI=new Map((e.rot||[]).map((id,i)=>[id,i])), roles=l6PenRoles(e);
-  const role=p=>p.isP?(rotI.has(p.id)?`${rotI.get(p.id)+1}선발`:L6_ROLE[roles.get(p.id)]||'불펜'):ln.has(p.id)?`${ln.get(p.id)[1]+1}번 ${POSS[ln.get(p.id)[0]]||''}`:'벤치';
+  const slot=p=>p.isP?(rotI.has(p.id)?[`${rotI.get(p.id)+1}선발`,'선발 로테이션']:[L6_ROLE[roles.get(p.id)]||'불펜','불펜']):ln.has(p.id)?[POSK[ln.get(p.id)[0]]||ln.get(p.id)[0],'주전']:[POSK[p.pos]||p.pos,'벤치'];
   const ord=p=>p.isP?(rotI.has(p.id)?rotI.get(p.id):10+(e.pen||[]).indexOf(p.id)):ln.has(p.id)?ln.get(p.id)[1]:20;
-  const COLS=tab==='pit'?L6_PCOL:L6_BCOL, sk='r:'+key+':'+tab, s=L6.sort[sk]||{k:'role',d:1};
-  const val=(p,k)=>k==='name'?p.name:k==='role'?ord(p):k==='pos'?(POSS[p.pos]||p.pos):k==='age'?p.age|0:k==='bt'?p.bt||'':k==='th'?p.th||'':k==='ovr'?l6Dv(ovr(p)):k==='pot'?(p.pot!=null?l6Dv(p.pot):0):k==='sal'?p.sal||0:k==='velo'?(+p.velo||0):l6Dv(p.r[k]||0);
+  const pr=new Map(e.P.map(p=>[p.id,l6OwnRep(p,own)])), potV=p=>{ const x=pr.get(p.id); try{ return x&&x.rp&&x.rp.ofp!=null?potVal(x.rp):-1; }catch(er){ return -1; } };
+  const st=p=>p.st||{}, f3=v=>v==null?'-':Number(v).toFixed(3).replace(/^0/,'');
+  const COLS=tab==='pit'?L6_PCOL:L6_BCOL, sk='r:'+key+':'+tab, s=L6.sort[sk]||{k:'slot',d:1};
+  const val=(p,k)=>k==='name'?p.name:k==='slot'?ord(p):k==='pos'?(POSS[p.pos]||p.pos):k==='age'?p.age|0:k==='th'?p.th||'':k==='ovr'?l6Dv(ovr(p)):k==='pot'?potV(p):k==='sal'?p.sal||0:k==='velo'?(+p.velo||0)
+    :k==='ops'?(st(p).ops??-1):k==='hr'?(st(p).hr??-1):k==='war'?(st(p).war??-99):k==='era'?-(st(p).era??99):k==='ip'?(st(p).outs??-1):l6Dv(p.r[k]||0);
   const rows=(e.P||[]).filter(p=>!!p.isP===(tab==='pit')).sort((a,b)=>{ const x=val(a,s.k), y=val(b,s.k); return (typeof x==='string'?String(x).localeCompare(String(y),'ko'):x-y)*s.d; });
-  const cell=(p,k)=>k==='name'?`<td class="tl l6-nmc"><button type="button" class="l6-pn" data-a="l6PSheet" data-v="${esc(key)}:${p.id}">${avImg(p)}<b>${esc(p.name)}</b>${p.tw?' <span class="ul-k">이도류</span>':''}</button></td>`
-    :k==='role'?`<td>${esc(role(p))}</td>`:k==='pos'?`<td>${esc(POSS[p.pos]||p.pos||'')}</td>`:k==='age'?`<td class="num">${p.age|0}</td>`:k==='bt'?`<td>${esc((p.bt||'우')+'타')}</td>`:k==='th'?`<td>${esc((p.th||'우')+'투')}</td>`
-    :k==='sal'?`<td class="num">${l6Won(p.sal||0)}</td>`:k==='velo'?`<td class="num">${p.velo?Math.round(p.velo)+'km':'-'}</td>`:k==='pot'?`<td>${p.pot!=null?l6Rc(l6Dv(p.pot)):'-'}</td>`:`<td>${l6Rc(val(p,k))}</td>`;
+  const sub=p=>{ const L=L6_POS9.filter(x=>x!=='DH'&&x!==p.pos&&l6Can(p,x)).map(x=>POSS[x]); return L.length?` <i class="rt-sub">${esc(L.join('·'))}</i>`:''; };
+  const cell=(p,k)=>{ switch(k){
+    case 'slot':{ const [l,g]=slot(p); return typeof rosterSlot==='function'?rosterSlot(p,g,l,p.no):`<td class="rtc-slot">${esc(l)}</td>`; }
+    case 'name':return `<td class="rta-l rtc-name"><span class="pn">${avImg((l6OwnRep(p,own)||{}).cp||p)}<span class="rt-player-name" title="${esc(p.name)}">${esc(p.name)}</span>${p.tw?' <span class="ul-k">이도류</span>':''}</span></td>`;
+    case 'pos':return `<td class="rta-l rtpos"><span class="rt-pos">${esc(POSS[p.pos]||p.pos||'')}${sub(p)}</span></td>`;
+    case 'age':return `<td class="num">${p.age|0}</td>`; case 'th':return `<td>${esc((p.th||'우')+'투')}</td>`;
+    case 'pot':{ const x=pr.get(p.id); return `<td>${x&&x.rp&&typeof potChip==='function'?potChip(x.rp,x.cp):'<span class="small muted" title="다른 단장의 선수라 잠재력을 알 수 없습니다">-</span>'}</td>`; }
+    case 'sal':return `<td class="num">${l6Won(p.sal||0)}</td>`; case 'velo':return `<td class="num">${p.velo?Math.round(p.velo)+'km':'-'}</td>`;
+    case 'ops':return `<td class="num">${f3(st(p).ops)}</td>`; case 'hr':return `<td class="num">${st(p).hr??'-'}</td>`; case 'war':return `<td class="num">${st(p).war!=null?Number(st(p).war).toFixed(1):'-'}</td>`;
+    case 'era':return `<td class="num">${st(p).era!=null?Number(st(p).era).toFixed(2):'-'}</td>`; case 'ip':return `<td class="num">${st(p).outs!=null&&typeof ipStr==='function'?ipStr(st(p).outs):'-'}</td>`;
+    default:return `<td>${l6Rc(val(p,k))}</td>`; } };
   const seg=`<div class="seg" role="group" aria-label="야수·투수"><button type="button" data-a="l6RTab" data-v="bat" class="${tab==='bat'?'on':''}" aria-pressed="${tab==='bat'}">야수 ${(e.P||[]).filter(p=>!p.isP).length}</button><button type="button" data-a="l6RTab" data-v="pit" class="${tab==='pit'?'on':''}" aria-pressed="${tab==='pit'}">투수 ${(e.P||[]).filter(p=>p.isP).length}</button></div>`;
-  return `<div class="l6-ros">${seg}<div class="ui-scroll" role="region" aria-label="${tab==='pit'?'투수':'야수'} 명단" tabindex="0"><table class="tbl l6-tbl"><thead><tr>${COLS.map(([k,l])=>`<th${s.k===k?` aria-sort="${s.d>0?'ascending':'descending'}"`:''}><button type="button" class="th-s" data-a="l6Sort" data-v="${esc(sk)}|${k}">${l}${s.k===k?(s.d>0?' ▲':' ▼'):''}</button></th>`).join('')}</tr></thead><tbody>${rows.map(p=>`<tr>${COLS.map(([k])=>cell(p,k)).join('')}</tr>`).join('')}</tbody></table></div></div>`; }
-/* player sheet from the deck snapshot (in place, back button) */
-function l6PSheetHtml(e,id){ const p=l6Map(e).get(+id); if(!p)return ''; const R=p.r||{};
-  const keys=p.isP?[['stf','구위'],['ctl','제구'],['sta','체력']]:[['con','컨택'],['pow','파워'],['eye','선구'],['spd','주력'],['def','수비']];
-  const met=keys.map(([k,l])=>typeof profileMetric==='function'?profileMetric(l,l6Dv(R[k]||0)):`<div class="l6-met"><span>${l}</span>${l6Rc(l6Dv(R[k]||0))}</div>`).join('');
-  const pos=p.isP?'':L6_POS9.filter(x=>x!=='DH'&&l6Can(p,x)).map(x=>`<li><span>${esc(POSK[x])}</span>${l6Rc(l6PosAb(p,x))}<small>수비 ${l6Def(p,x)}</small></li>`).join('');
-  return `<div class="l6-ps"><div class="btns"><button type="button" class="btn" data-a="l6PSheet" data-v="">← 명단으로</button></div>
-    <div class="l6-psh">${avImg(p,true)}<div><b class="l5-big">${esc(p.name)}</b><p>${p.isP?esc((p.th||'우')+'투 투수'):esc((POSK[p.pos]||p.pos)+' · '+(p.bt||'우')+'타')} · ${p.age|0}세 · 연봉 ${l6Won(p.sal||0)}</p>
-    <div class="l6-pk"><span>종합 ${l6Rc(l6Dv(ovr(p)))}</span>${p.pot!=null?`<span>잠재 ${l6Rc(l6Dv(p.pot))}</span>`:''}${p.velo?`<span>구속 <b class="num">${Math.round(p.velo)}km</b></span>`:''}</div></div></div>
-    <div class="l6-mets">${met}</div>${pos?`<p class="dk-t">포지션별 능력</p><ul class="l6-posl">${pos}</ul>`:''}<p class="l5-cap">등록할 때의 덱 기준입니다. 래더 경기에서는 부상·피로 없이 모두 정상으로 뜁니다.</p></div>`; }
+  const yr=(e.P.find(p=>p.st&&p.st.y)||{}).st;
+  return `<section class="card l6-ros"><header class="ui-bar"><h3>선수 명단</h3>${seg}<span class="small muted">${yr?esc(yr.y+' 시즌 성적'):'시즌 성적 없음'}</span><div class="ui-tools">${hiI('등록한 덱의 1군 전원입니다. 열 제목을 누르면 정렬하고, 줄을 누르면 선수 정보가 열립니다. 성적은 덱을 등록할 때의 커리어 시즌 기록입니다.'+(own?'':' 다른 단장의 선수라 잠재력은 알 수 없습니다.'))}</div></header>
+    <div class="ui-scroll" role="region" aria-label="${tab==='pit'?'투수':'야수'} 명단" tabindex="0"><table class="sqt rt rt-slot l6-tbl l6-rt"><thead><tr>${COLS.map(([k,l])=>`<th class="${k==='name'?'rta-l rtc-name':k==='slot'?'rtc-slot':''}"${s.k===k?` aria-sort="${s.d>0?'ascending':'descending'}"`:''}><button type="button" class="th-s" data-a="l6Sort" data-v="${esc(sk)}|${k}">${l}${s.k===k?(s.d>0?' ▲':' ▼'):''}</button></th>`).join('')}</tr></thead>
+    <tbody>${rows.map(p=>`<tr class="click" data-rowtap tabindex="0" role="button" data-a="l6PSheet" data-v="${esc(key)}:${p.id}" aria-label="${esc(p.name)} 선수 정보">${COLS.map(([k])=>cell(p,k)).join('')}</tr>`).join('')}</tbody></table></div></section>`; }
+/* career club summary (76b dcRate0) on the deck's own players: plain means of current ability (ovr). 타자 = the nine starters,
+   투수 = rotation .65 + bullpen .35, 팀 = 타자 .55 + 투수 .45 */
+function l6Rate(e){ const P=l6Map(e), m=L=>L.length?L.reduce((a,p)=>a+ovr(p),0)/L.length:0, g=ids=>(ids||[]).map(id=>P.get(id)).filter(Boolean);
+  const bat=m(g((e.ln||[]).map(x=>x[0]))), pit=m(g(e.rot).slice(0,5))*.65+m(g(e.pen))*.35; return {team:bat*.55+pit*.45,bat,pit}; }
+/* the career club page frame (76b dcView): header with the summary metrics, the field and the pitching staff, the compact roster below.
+   o = {key, own, badge, sub, tools, scout (the scouting line), side (ladder cards under the pitching staff)} */
+function ladTeamView(e,o){ o=o||{}; if(!e||!Array.isArray(e.P))return '<p>덱 정보가 없습니다.</p>';
+  const key=o.key||'d', pay=l6Pay(e), S=l6Rate(e), age=e.P.reduce((a,p)=>a+(p.age||0),0)/Math.max(1,e.P.length);
+  const m=(l,v,cls,tip)=>`<div class="dc-m${cls?' '+cls:''}"${tip?` title="${esc(tip)}"`:''}><span>${l}</span><b>${v}</b></div>`;
+  const help='야수 칸: 덱 야수가 주 포지션 칸에 한 번씩 나옵니다. 맨 위가 그 자리 선수(숫자는 타순)이고 숫자는 그 자리 능력(타격과 그 자리 수비)입니다. 선발 로테이션과 불펜은 그라운드 양옆에 있습니다. 칸 제목을 누르면 후보 전체를 봅니다. 종합은 주전 9명과 선발 5명·불펜의 현재 능력 평균입니다(커리어 뎁스 차트와 같은 식).';
+  const head=`<header class="dc-head l6-tvh"><div class="dc-club">${o.badge||''}<b class="l6-tvn">${esc(e.name||'')}</b>${o.sub?`<span class="l6-tvs">${o.sub}</span>`:''}</div>
+    <div class="dc-sum">${m('팀 종합',rchip(S.team))}${m('타자',rchip(S.bat))}${m('투수',rchip(S.pit))}${pay?m('1군 연봉',l6Won(pay.pay),pay.ok?'':'bad'):''}${pay?m('샐러리캡',l6Won(pay.cap)):''}${m('평균 나이',age.toFixed(1)+'세')}${e.mgr&&e.mgr.name?m('감독',esc(e.mgr.name)):''}</div>
+    <div class="dc-tools">${o.tools||''}${hiI(help)}</div></header>${o.scout?`<p class="l6-tvsc">${o.scout}</p>`:''}`;
+  const body=dcWithRep(l6Rep,()=>{ const D=l6DcData(e,key); /* 12-19 third round: the shared field (dcFieldH, pitchers on the field); ladder cards beside it */
+    return `<div class="dc-body"><section class="card dc-field">${dcFieldH(D,o.label||'수비 배치도')}</section>${o.side?`<div class="l6-tvr">${o.side}</div>`:''}</div>`; });
+  return `<div class="dc-page ws-own l6-tv" data-ldc="${esc(key)}">${head}<div class="l6-tvb">${body}${ladRosterTable(e,{key,own:o.own})}</div></div>`; }
+/* a box's full candidate list: the career depth chart's list sheet frame (76b dcSheet) on the deck */
+function ladPosSheet(){ const S=UI.ladPos, e=S&&l6DeckOf(S.k); if(!e)return ''; const pos=S.pos==='SP'||S.pos==='RP'?'P':S.pos;
+  return `<div class="scrim" data-a="closeSheet"><div class="sheet gut dc-sheet" data-stop="1" role="dialog" aria-label="후보 목록"><div class="sheet-head"><div><div class="eyebrow">${esc(e.name||'')} · 배치도</div><h2 class="sec">${pos==='P'?'투수':esc(POSK[pos]||pos)} 후보</h2></div><button class="x" data-a="closeSheet" aria-label="닫기">×</button></div>${l6CandList(e,pos,S.k)}</div></div>`; }
 /* ---- 작전 (the registered deck's own plan) ---- */
 function l6PdLoad(force){ const M=L5.me; if(!M||!M.e)return null; const h=M.e.h||'';
   if(!force&&L6.pd&&L6.pd.h===h)return L6.pd;
@@ -247,15 +274,13 @@ function l6RankPage(){ l5LoadBoard(); l5LoadMe(); const B=L5.board, M=L5.me;
 /* ---- 내 덱 / 선수단 ---- */
 function l6Away(M){ if(!M||!M.away||L6.awayShown)return ''; const a=M.away; return `<div class="note ${a.d>=0?'good':'bad'} l6-away" role="status">내가 없는 사이 방어 ${l5WL(a.w,a.l,a.t)}, ${l5Sgn(a.d)}점 <button type="button" class="btn dense" data-a="l6AwayOk">확인</button></div>`; }
 function l6SquadPage(){ l5LoadMe(); const M=L5.me; if(!M||!M.deck||!M.e)return [l5Card('선수단',M&&!M.deck?'<p>먼저 내 덱을 등록해 주세요.</p>':'<p>내 덱을 받는 중입니다.</p>')];
-  if(L6.psh&&L6.psh.k==='my')return [l5Card('선수',l6PSheetHtml(M.e,L6.psh.id))];
-  return [l5Card(`래더 선수단 <small>${esc(M.deck.name)} · ${M.e.P.length}명</small>`,ladRosterTable(M.e,{key:'my'}),'등록한 덱의 1군 명단입니다. 열 제목을 누르면 정렬합니다. 이름을 누르면 그 선수의 덱 기준 능력을 봅니다.','l6-rosc')]; }
-/* snapshot sheet on another deck page */
-function l6DeckRoster(D,pub){ if(L6.psh&&L6.psh.k==='o:'+pub)return l6PSheetHtml(D.e,L6.psh.id); return ladRosterTable(D.e,{key:'o:'+pub}); }
+  return [`<div class="l6-sq">${ladRosterTable(M.e,{key:'my',own:true})}</div>`]; }
+const l6Sheet=()=>typeof renderSheet==='function'?renderSheet():render();
 Object.assign(A,{
-  l6Pos(v){ const s=String(v||''); if(!s){ L6.sel=null; return render(); } const i=s.lastIndexOf(':'), k=s.slice(0,i), pos=s.slice(i+1); L6.sel=L6.sel&&L6.sel.k===k&&L6.sel.pos===pos?null:{k,pos}; render(); },
+  l6Pos(v){ const s=String(v||''); if(!s){ UI.ladPos=null; return l6Sheet(); } const i=s.lastIndexOf(':'); UI.ladPos={k:s.slice(0,i),pos:s.slice(i+1)}; UI.ladP=null; l6Sheet(); }, /* 12-19: the career depth chart's list sheet */
   l6Sort(v){ const [k,c]=String(v||'').split('|'); const s=L6.sort[k]; L6.sort[k]={k:c,d:s&&s.k===c?-s.d:(c==='name'||c==='role'||c==='now'?1:-1)}; render(); },
   l6RTab(v){ L6.rtab=v==='pit'?'pit':'bat'; render(); },
-  l6PSheet(v){ const s=String(v||''); if(!s){ L6.psh=null; return render(); } const i=s.lastIndexOf(':'); L6.psh={k:s.slice(0,i),id:+s.slice(i+1)}; render(); },
+  l6PSheet(v){ const s=String(v||''); if(!s){ UI.ladP=null; return l6Sheet(); } const i=s.lastIndexOf(':'); UI.ladP={k:s.slice(0,i),id:+s.slice(i+1)}; l6Sheet(); }, /* 12-19: the career player sheet on the deck snapshot (10_lad_player.js) */
   l6PTab(v){ L6.pdTab=String(v||'ln'); L6.pdSel=null; render(); },
   l6Hand(v){ L6.pdHand=v==='L'?'L':'R'; L6.pdSel=null; render(); },
   l6Tap(v){ const D=L6.pd; if(!D)return; const t=String(v||''), s=L6.pdSel; if(!s||s===t){ L6.pdSel=s===t?null:t; return render(); }

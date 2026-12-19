@@ -5,10 +5,10 @@ const OVR={v:2,nid0:3000001,keep:4};
 const OVR_SLOTS=[['C',2],['1B',2],['2B',2],['3B',1],['SS',2],['LF',1],['CF',2],['RF',1],['DH',1],['SP',5],['RP',9]];
 const ovrAll=()=>Array.isArray(G?.ovr?.L)?G.ovr.L:[];
 function ovrGet(id){
-  const S=G?.ovr;if(!S)return null;const L=ovrAll(),A=Array.isArray(S.A)?S.A:[],AA=Array.isArray(S.AA)?S.AA:[],m=S._m; /* AA: US Double-A (35zm) */
-  if(m&&m.L===L&&m.n===L.length&&m.A===A&&m.a===A.length&&m.AA===AA&&m.aa===AA.length)return m.M.get(String(id))||null;
-  const M=new Map([...A,...AA,...L].map(e=>[String(e.i),e]));
-  Object.defineProperty(S,'_m',{value:{L,n:L.length,A,a:A.length,AA,aa:AA.length,M},enumerable:false,configurable:true,writable:true});
+  const S=G?.ovr;if(!S)return null;const L=ovrAll(),A=Array.isArray(S.A)?S.A:[],AA=Array.isArray(S.AA)?S.AA:[],JF=Array.isArray(S.JF)?S.JF:[],m=S._m; /* AA: US Double-A (35zm); JF: Japan farm (35zo) */
+  if(m&&m.L===L&&m.n===L.length&&m.A===A&&m.a===A.length&&m.AA===AA&&m.aa===AA.length&&m.JF===JF&&m.jf===JF.length)return m.M.get(String(id))||null;
+  const M=new Map([...A,...AA,...JF,...L].map(e=>[String(e.i),e]));
+  Object.defineProperty(S,'_m',{value:{L,n:L.length,A,a:A.length,AA,aa:AA.length,JF,jf:JF.length,M},enumerable:false,configurable:true,writable:true});
   return M.get(String(id))||null;
 }
 function ovrRoster(lg,c,y=G.year){
@@ -16,10 +16,10 @@ function ovrRoster(lg,c,y=G.year){
   return [...ovrAll(),...(Array.isArray(G?.ovr?.A)?G.ovr.A:[])].filter(e=>(e.L||[]).some(h=>h.y===y&&ovlKey(h.l||h.lvl)===lg&&h.c===c));
 }
 function ovrIds(){
-  return new Set([...Object.keys(G.players||{}),...(G.wps?.L||[]).map(e=>e.i),...(G.ovp?.L||[]).map(e=>e.i),...(G.abroad||[]).map(e=>e.id),...ovrAll().map(e=>e.i),...(G.ovr?.A||[]).map(e=>e.i),...(G.ovr?.AA||[]).map(e=>e.i)].map(String));
+  return new Set([...Object.keys(G.players||{}),...(G.wps?.L||[]).map(e=>e.i),...(G.ovp?.L||[]).map(e=>e.i),...(G.abroad||[]).map(e=>e.id),...ovrAll().map(e=>e.i),...(G.ovr?.A||[]).map(e=>e.i),...(G.ovr?.AA||[]).map(e=>e.i),...(G.ovr?.JF||[]).map(e=>e.i)].map(String));
 }
 function ovrNames(){
-  return new Set([...Object.values(G.players||{}).map(p=>p.name),...(G.wps?.L||[]).map(e=>e.n),...(G.ovp?.L||[]).map(e=>e.n),...(G.abroad||[]).map(e=>e.name),...ovrAll().map(e=>e.n),...(G.ovr?.A||[]).map(e=>e.n),...(G.ovr?.AA||[]).map(e=>e.n)]);
+  return new Set([...Object.values(G.players||{}).map(p=>p.name),...(G.wps?.L||[]).map(e=>e.n),...(G.ovp?.L||[]).map(e=>e.n),...(G.abroad||[]).map(e=>e.name),...ovrAll().map(e=>e.n),...(G.ovr?.A||[]).map(e=>e.n),...(G.ovr?.AA||[]).map(e=>e.n),...(G.ovr?.JF||[]).map(e=>e.n)]);
 }
 const ovrRole=e=>e.P?(e.ro==='SP'?'SP':'RP'):e.ps;
 /* Spotlight removal is not person removal in the complete league model. */
@@ -196,7 +196,19 @@ function ovrNewYear(){
 /* Foreign opportunity windows are actual club decisions, persisted on the same
    person. These rates/durations are gameplay choices, not real release rates. */
 function ovrMlbReleased(e){return !!(e?.mlbRelease&&e.mlbRelease.y<=G.year&&e.mlbRelease.ct===JSON.stringify(e.ct));}
-function ovrOpportunityActive(e){const w=e?.kop;return !!(w&&w.start<=G.day&&G.day<=w.end&&w.lg===e.lg&&w.c===e.c&&w.ct===JSON.stringify(e.ct)&&w.consent===1);}
+/* 12-19 foreign signing flow (owner, cafe 1156: an inquiry lapsed mid-negotiation). Real releases to Asia run the whole winter, and in
+   season up to the 8/15 registration deadline; a club that has started talks lets them finish. kop.hold extends the club's consent for
+   an inquiry (OVQ_HOLD days) and for live negotiation (OVQ_HOLD_NEG days after each offer / rival deadline). Same for every club, RNG-free. */
+const OVQ_HOLD=21, OVQ_HOLD_NEG=14;
+function ovrWinEnd(e){const w=e?.kop;return w?Math.max(w.end,w.hold||0):-Infinity;}
+/* Window length: in season until the registration deadline (28-42 days, never past 8/15 while it is ahead); winter 35-56 days and,
+   before the 12/1 market opens, at least three weeks into it. One hashed draw per window (the old 14-27 draw used the same key). */
+function ovrWinDays(week,i){const u=withRng(rngHash('ovr-opportunity-duration',week,i),()=>R()),per=period();
+  if(per==='season'){const left=foreignDL()-G.day;return left>0?Math.min(Math.max(left,7),28+Math.floor(u*15)):14+Math.floor(u*14);}
+  const d=35+Math.floor(u*22),open=KD(12,1);return per!=='pre'&&G.day<open?Math.max(d,open+21-G.day):d;}
+/* Keep a club's consent alive while a KBO club talks to the player (inquiry or offer on this window). Pure apart from kop.hold. */
+function ovrHoldFor(e,days,id){const w=e?.kop;if(WORLD_BUILD||!w||!ovrOpportunityActive(e)||id!=null&&id!==w.id)return 0;const h=Math.max(w.hold||0,G.day+days);if(h===w.hold)return 0;w.hold=h;return 1;}
+function ovrOpportunityActive(e){const w=e?.kop;return !!(w&&w.start<=G.day&&G.day<=ovrWinEnd(e)&&w.lg===e.lg&&w.c===e.c&&w.ct===JSON.stringify(e.ct)&&w.consent===1);}
 /* A ready minor leaguer with a clear five-point MLB upgrade is held for that
    route; otherwise the existing affiliate starter/depth can block promotion.
    Clubs know their own tools. The public UI exposes the depth, not exact grades. */
@@ -232,8 +244,8 @@ function ovrOpportunityScan(week,depthMemo){
     const roll=withRng(rngHash('ovr-opportunity-club',week,k),()=>R());if(roll>=.6)continue;
     const score=e=>ovqRosterQuote(e)/USD+withRng(rngHash('ovr-opportunity-person',week,e.i),()=>rnd(0,18));
     const e=L.map(e=>({e,s:score(e)})).sort((a,b)=>b.s-a.s||a.e.i-b.e.i)[0].e;
-    const days=withRng(rngHash('ovr-opportunity-duration',week,e.i),()=>ri(14,27)),id=week+':'+e.i;
-    e.kop={id,y:G.year,start:G.day,end:G.day+days,next:G.day+84,lg:e.lg,c:e.c,ct:JSON.stringify(e.ct),consent:1,reason:'빅리그 자리 경쟁 · 원 구단 해외 이적 검토'};n++;
+    const days=ovrWinDays(week,e.i),id=week+':'+e.i;
+    e.kop={id,y:G.year,start:G.day,end:G.day+days,next:G.day+Math.max(84,days+42),lg:e.lg,c:e.c,ct:JSON.stringify(e.ct),consent:1,reason:'빅리그 자리 경쟁 · 원 구단 해외 이적 검토'};n++;
     if((G.ovw||[]).some(w=>String(w.id)===String(e.i)))try{ovfPush({id:e.i,from:null},e.n+', 원 구단이 '+dmd(e.kop.end)+'까지 해외 이적 검토 · 무상 방출 동의',7);}catch(x){}
   }
   return n;
@@ -254,6 +266,7 @@ function ovrCommitSeasonLine(e,line){
 function ovrKeepLines(e){const min=G.year-OVR.keep+1,kept=e.L.filter(l=>l.y>=min);ovqKeepMlbProof(e,kept);e.L=fameArchive(e,e.L,kept);}
 function ovrSaveObserved(e,f=ovlFrac(G.year)){
   const raw=ovrObserved(e,f);if(!raw||!(raw.sim?ovsPlatePlayed(raw):((raw.pa||0)+(raw.outs||0))))return null;const L={...raw,stint:e.osn??0};delete L.live;
+  if(e.cu&&e.cu.y===G.year&&e.cu.stint==null)e.cu={...e.cu,stint:L.stint}; /* 12-19: a player who never moved this season and is released keeps one stint key, so his current row and the saved copy are not counted twice (35zq made mid-season releases more frequent) */
   const key=ovrLineKey(L),i=e.L.findIndex(l=>ovrLineKey(l)===key);if(i<0)e.L.push(L);else e.L[i]=L;ovrKeepLines(e);wpsWatchLog(e,L);return L;
 }
 /* 12-05 review #82: a player in DFA waivers (e.dfa) moves only through the waiver resolution (35l r40Resolve sets OVR_WAIVER_MOVE), never by a promotion, swap or trade */

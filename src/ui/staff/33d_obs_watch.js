@@ -73,7 +73,7 @@ function obsPosHit(pos,key){
   if(key==='OF')return ['LF','CF','RF'].includes(pos);
   return pos===key;
 }
-function obsWatchPage(){ if(G.unemp)return '<section class="card"><p class="small muted">구단을 맡고 있지 않습니다.</p></section>';
+function obsWatchPage(){ if(G.unemp){ obsPickReset(); return '<section class="card"><p class="small muted">구단을 맡고 있지 않습니다.</p></section>'; }
   const all=obsRowsAll(), f=UI.obsF||'all', pos=UI.obsPos||'all';
   const options={all:'포지션 전체',P:'투수',B:'야수',IF:'내야수',OF:'외야수',...POSK};
   const filtered=all.filter(x=>{
@@ -92,7 +92,9 @@ function obsWatchPage(){ if(G.unemp)return '<section class="card"><p class="smal
     return `<button class="candidate-name" data-a="${act}" data-v="${esc(act==='obsSel'?obsRowKey(x.k,x.id):String(x.id))}">${avImg(x.av)}<span>${esc(x.n)}<small>${esc(info)}</small></span></button>`;
   };
   const report=x=>`<button class="btn small" data-a="obsSel" data-v="${esc(obsRowKey(x.k,x.id))}" aria-label="${esc(x.n)} 리포트">리포트</button>`;
-  const pk=obsPickSet(), canPick=x=>x.k!=='ov', pkKey=x=>x.k+':'+x.id, pickable=L.filter(canPick), allOn=pickable.length>0&&pickable.every(x=>pk.has(pkKey(x))); UI.obsVis=pickable.map(pkKey);
+  const pk=obsPickSet(), canPick=x=>x.k!=='ov', pkKey=x=>x.k+':'+x.id, pickable=L.filter(canPick), visible=new Set(pickable.map(pkKey)); UI.obsVis=[...visible];
+  for(const k of pk)if(!visible.has(k))pk.delete(k);
+  const allOn=visible.size>0&&[...visible].every(k=>pk.has(k));
   const ck=x=>canPick(x)?`<button class="obs-ck${pk.has(pkKey(x))?' on':''}" data-a="obsPick" data-v="${esc(pkKey(x))}" aria-pressed="${pk.has(pkKey(x))}" aria-label="${esc(x.n)} 선택"></button>`:'';
   const row=x=>`<tr class="${sel===x?'on':''}"><td class="obs-ckc">${ck(x)}</td><td>${nameBtn(x)}</td><td>${report(x)}</td><td><span class="pill">${kl[x.k]}</span></td><td class="obs-cur">${R(x).cur}</td><td class="obs-pot">${R(x).pot}</td><td>${x.pri>=0?obsPriBtns(x):x.k==='fo'?`<span class="small">파악 ${x.know}%${x.dk?` <i class="good">+${x.dk}</i>`:''}</span>`:x.k==='ov'||x.k==='ow'?`<span class="small">${esc(x.ret)}</span>`:'<span class="small muted">-</span>'}</td><td class="num">${x.obs==null?'-':x.obs?`${x.obs}회`:'<b class="bad">0회</b>'}</td><td class="small">${x.last!=null?obsDay(x.last):'-'}</td><td class="small ${x.conf==='낮음'?'warn':''}">${esc(x.conf)}</td><td class="small">${esc(x.ev)}</td><td>${obsDropBtn(x,true)}</td></tr>`;
   const warn=zero.length||low.length?`<p class="note warn small obs-warn" role="status">관찰 0회 ${zero.length}명 · 신뢰도 낮음 ${low.length}명${zero.length?` <button class="btn small" data-a="obsF" data-v="zero">0회만 보기</button>`:''}</p>`:'';
@@ -111,21 +113,32 @@ function obsCapLine(f){ try{ const n=ovwCount(), m=ovwMax(), lv=ovwNetN(), fw=(G
 /* cafe 12-19 multi-select: row keys 'k:id' picked on the watch list (screen state only, never saved) */
 function obsPickSet(){ if(!(UI.obsPick instanceof Set))UI.obsPick=new Set(); return UI.obsPick; }
 function obsPickVisible(){ return Array.isArray(UI.obsVis)?UI.obsVis:[]; }
-function obsDropOne(v){ const i=String(v).indexOf(':'), k=String(v).slice(0,i), raw=String(v).slice(i+1), id=obsId(raw); if(i<0||raw==='')return false; /* 12-06y: string ids (school follows, school members, overseas) too */
-    if(k==='am'||k==='dr')amUserFollow(id,false);
-    else if(k==='fo'){ if(fwatchOn(id))fwatchToggle(id); }
-    else if(k==='ow'){ if(ovwOn(id))fwatchToggle(id); }
-    else if(k==='kbo'){ if((G.pwatch||[]).includes(id))pwatchToggle(id); }
-    if(String(UI.obsSel)===obsRowKey(k,id))UI.obsSel=null; return true; }
-Object.assign(A,{ obsF(v){ UI.obsF=v; UI.obsSel=null; obsPickSet().clear(); render(); }, obsSel(v){ UI.obsSel=v; render(); },
+function obsPickReset(){ obsPickSet().clear(); UI.obsVis=[]; }
+function obsDropOne(v){
+  const key=String(v), i=key.indexOf(':'); if(i<0||G.unemp)return false;
+  const k=key.slice(0,i), raw=key.slice(i+1); if(!raw)return false;
+  const id=obsId(raw), selected=obsRowKey(k,id); obsPickSet().delete(key); obsPickSet().delete(selected);
+  let present, drop;
+  if(k==='am'||k==='dr'){ present=()=>obsFollowSet(G.user).has(id); drop=()=>amUserFollow(id,false); }
+  else if(k==='fo'){ present=()=>fwatchOn(id); drop=()=>fwatchToggle(id); }
+  else if(k==='ow'){ present=()=>ovwOn(id); drop=()=>fwatchToggle(id); }
+  else if(k==='kbo'){ present=()=>(G.pwatch||[]).includes(id); drop=()=>pwatchToggle(id); }
+  else return false;
+  if(!present())return false;
+  drop();
+  if(present())return false;
+  if(String(UI.obsSel)===selected)UI.obsSel=null;
+  return true;
+}
+Object.assign(A,{ obsF(v){ UI.obsF=v; UI.obsSel=null; obsPickReset(); render(); }, obsSel(v){ UI.obsSel=v; render(); },
   obsFocusDone(){ obsFocusFix(G.user); if(G.obsFocusPick)delete G.obsFocusPick[G.user]; save(); render(); },
-  obsDrop(v){ if(!obsDropOne(v))return; toast('관찰 명단에서 뺐습니다.'); save(); render(); },
+  obsDrop(v){ if(obsDropOne(v)){ toast('관찰 명단에서 뺐습니다.'); save(); } render(); },
   /* cafe 12-19: pick several rows and drop them at once */
-  obsPick(v){ const p=obsPickSet(); p.has(v)?p.delete(v):p.add(v); render(); },
+  obsPick(v){ if(!obsPickVisible().includes(v))return; const p=obsPickSet(); p.has(v)?p.delete(v):p.add(v); render(); },
   obsPickAll(){ const p=obsPickSet(), vis=obsPickVisible(); const all=vis.length&&vis.every(k=>p.has(k)); for(const k of vis)all?p.delete(k):p.add(k); render(); },
   obsPickNone(){ obsPickSet().clear(); render(); },
-  obsDropPick(){ const p=obsPickSet(); let n=0; for(const v of [...p])if(obsDropOne(v))n++; p.clear(); toast(n+'명을 관찰 명단에서 뺐습니다.'); save(); render(); },
+  obsDropPick(){ const p=obsPickSet(), visible=new Set(obsPickVisible()); let n=0; for(const v of [...p])if(visible.has(v)&&obsDropOne(v))n++; p.clear(); if(n){ toast(n+'명을 관찰 명단에서 뺐습니다.'); save(); } else toast('뺄 선수가 없습니다.'); render(); },
 
   obsPri(v){ const s=String(v), j=s.lastIndexOf(':'); const id=obsId(s.slice(0,j)), e=obsSetPri(id,+s.slice(j+1)); if(e)toast(e); else amAutoChoice(id,true); save(); render(); },
   /* 12-06y: a full-list toast opens the matching filter here */
-  obsOpen(v){ UI.obsPos='all'; try{ closeSheets(); }catch(e){} UI.obsF=OBS_F.some(([k])=>k===v)?v:'all'; UI.obsSel=null; UI.tab='staff'; UI.sub=UI.sub||{}; UI.sub.staff='scouts'; UI.it=UI.it||{}; UI.it.scoutpg='watch'; render(); } });
+  obsOpen(v){ obsPickReset(); UI.obsPos='all'; try{ closeSheets(); }catch(e){} UI.obsF=OBS_F.some(([k])=>k===v)?v:'all'; UI.obsSel=null; UI.tab='staff'; UI.sub=UI.sub||{}; UI.sub.staff='scouts'; UI.it=UI.it||{}; UI.it.scoutpg='watch'; render(); } });

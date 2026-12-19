@@ -50,12 +50,12 @@ function traitDescription(k){
   return `<p class="trait-effect">${esc(effect)}</p><dl class="trait-guide"><div><dt>필요 능력</dt><dd>${req}</dd></div><div><dt>잘 맞는 자리</dt><dd>${position}${pos?.b?' · 덜 맞는 자리 '+pos.b:''}</dd></div><div><dt>운영 방침</dt><dd>${esc(plan)}</dd></div>${PS_SYN[k]?'<div><dt>조합</dt><dd>'+esc(PS_SYN[k])+'</dd></div>':''}</dl>`;
 }
 function traitPlayerBody(p){
-  const tid=ME(), view=traitVisibility(p,tid);
+  const tid=ME(), view=p.lad?{styles:playStyles(p),hidden:0}:traitVisibility(p,tid); /* 12-19 ladder deck player: the snapshot's own traits, no reports */
   const rows=view.styles.map(k=>{
     const key='play-style:'+p.id+':'+k;
     return `<details class="trait-line" data-k="${key}"${UI.open[key]?' open':''}><summary>${TRAIT_TEXT[k][0]}</summary>${traitDescription(k)}<button type="button" class="lnk trait-book-go" data-a="traitBookGo" data-v="${k}">특성 도감에서 보기</button></details>`;
   }).join('');
-  const reports=traitLearned(p,tid).filter(r=>r.s!=='club').slice().reverse();
+  const reports=p.lad?[]:traitLearned(p,tid).filter(r=>r.s!=='club').slice().reverse();
   const history=(p.styHistory||[]).filter(r=>traitOwn(p,tid)||r.tid===tid).slice().reverse();
   return `<header><h3>특성</h3><button type="button" class="tc-i" data-a="traitBookGo" data-v="${view.styles[0]||''}">특성 도감</button></header><div class="trait-body">
     ${rows}${view.hidden?`<p>${traitHiddenLabel(view.hidden)}</p>`:rows?'':'<p>두드러진 특성 없음</p>'}

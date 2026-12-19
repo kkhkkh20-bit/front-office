@@ -1652,3 +1652,11 @@ See also [staff opinions and manager conversations](#staff-talk-1214).
 ## 2026-12-19 · tor70-historical-home-highlight-20261219
 
 - “Our club” emphasis in award cards/races and All-Star rosters/Derby now requires an employed GM and a matching franchise era. It does not change the MVP, winner or Best-12 markers, stored records or in-game results.
+
+## 2026-12-19 · tor71-observation-selection-20261219
+
+- The watchlist clears selection when filters or save slots change, prunes hidden rows, and limits bulk removal to visible picks. Individual removal also prunes selection; the success count reflects actual removals. School and overseas string keys continue to work.
+
+## 2026-12-19 · tor73-japan-roster-20261219
+
+- Japan active draft validates net registered places before any moves, including two-way exchanges. Farm walk-offs stop at the winning plate appearance; accelerated dates replay missing games before archiving and drafting. Registration changes use the previous and incoming organization. Past seasons show archived farm standings, not the current farm roster.
