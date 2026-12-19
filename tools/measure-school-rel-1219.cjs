@@ -64,9 +64,9 @@ function report(all) {
   const pct = (a, b) => b ? (100 * a / b).toFixed(1) + '%' : '-';
   for (const tag of ['before', 'after']) {
     const R = all.filter(x => x.tag === tag), acc = {}, club = {};
-    for (const { r } of R) {
+    for (const { r, f } of R) {
       for (const [tid, rel, ok] of r.log) { const b = band(rel), o = acc[b] || (acc[b] = [0, 0]); o[0] += ok; o[1]++; }
-      for (const [tid, rel, ok] of r.log) if (ok) { const who = tid === r.user ? 'user' : 'ai', c = club[who] || (club[who] = { n: 0, close: 0, clubs: new Set(), w: 0 }); c.n++; if (rel != null && rel >= 60) c.close++; c.clubs.add(r.f + ':' + tid); }
+      for (const [tid, rel, ok] of r.log) if (ok) { const who = tid === r.user ? 'user' : 'ai', c = club[who] || (club[who] = { n: 0, close: 0, clubs: new Set(), w: 0 }); c.n++; if (rel != null && rel >= 60) c.close++; c.clubs.add(f + ':' + tid); }
     }
     console.log(`== ${tag} (${R.length} windows)`);
     console.log('  ud offer acceptance by relation with his high school: ' + Object.keys(acc).sort().map(b => `${b} ${pct(acc[b][0], acc[b][1])} (n=${acc[b][1]})`).join(' · '));
