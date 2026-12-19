@@ -110,7 +110,7 @@ function exlStyJoin(sheets){ if(!sheets||typeof sheets!=='object')return sheets;
     out[n]=rows.map((r,i)=>{ const row=Array.isArray(r)?r:[], v=idx.map(j=>String(row[j]??'').trim()).filter(Boolean), keep=Array.from(row).filter((x,j)=>!idx.includes(j)); // Preserve empty XLSX cells skipped by filter on sparse arrays.
       if(base>=0){ const b=base-idx.filter(j=>j<base).length; if(i){ const all=[String(keep[b]??'').trim(),...v].filter(Boolean); keep[b]=all.length>1?all.filter(x=>x!=='없음').join(', '):all[0]||''; } return keep; }
       keep.splice(idx[0],0,i?(v.length>1?v.filter(x=>x!=='없음').join(', '):v[0]||''):'특성'); return keep; }); }
-  return out; }
+  return typeof rsNoPrep==='function'?rsNoPrep(out):out; } /* 12-19: 인물번호·구단번호 (22ia) */
 /* Excel helpers (owner 12-13 bulk): dropdown lists, number ranges and one-line notes keyed by the column header, for every xlsx download */
 function exlXlsxRules(){ const L={}, R={}, team=(()=>{ try{ return typeof G!=='undefined'&&G&&G.teams?G.teams.map(t=>exlTeamName(t.id)):TEAM_DEF.filter(d=>!d.exp).map(d=>tfull(d)); }catch(e){ return []; } })();
   L['특성']=edrStyLabels(); L['특성 적용']=['직접','추천']; if(team.length){ L['구단']=[...team,'소속 없음']; L['그해 구단']=team; }
