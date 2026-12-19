@@ -1,6 +1,8 @@
 'use strict';
 /* 12-19 league-style franchise protection: one run per seed, SEASONS seasons (owner 12-16/12-18/12-19).
-   Same star definition as measure-legend-league-1218 (opening snapshot, 5+ seasons at the club, top-25% rating; Japan: raised there).
+   Stars at each opening: Japan = the engine's own club-symbol rule (ovlegKeep, read with the switch on even in OFF runs);
+   US = 5+ seasons at the club and a top-25% rating; domestic as in measure-legend-league-1218. A Japan star on his club's farm
+   (35zo 'JF') has not left.
    Adds: how each tracked Japan star left (trade / posting / overseas FA / domestic FA / FA compensation / active draft / release),
    US veto holders at each opening (10-5, no-trade clause; clause holders by remaining years), and veto use: distinct
    (season, player, club) consent checks a trade path asked, refused vs agreed, and trades of veto holders.
@@ -14,7 +16,8 @@ const BODY=String.raw`
 ${HEADLESS.measure}
 if(OFF)OVLEG_OFF=1;
 const top=(a,q)=>{a=a.slice().sort((x,y)=>y-x);return a.length?a[Math.max(0,Math.floor(a.length*q)-1)]:Infinity;};
-const comp=()=>{const m=new Map();for(const e of [...(G.wps?.L||[]),...(G.ovr?ovrAll():[])])if(e&&!e.ret&&!e.out)m.set(e.i,e);return m;};
+const comp=()=>{const m=new Map();for(const e of [...(G.wps?.L||[]),...(G.ovr?ovrAll():[]),...(typeof ovjfAll==='function'?ovjfAll():[])])if(e&&!e.ret&&!e.out)m.set(e.i,e);return m;};
+const keep=e=>{const o=OVLEG_OFF;OVLEG_OFF=0;try{return !!ovlegKeep(e);}catch(x){return false;}finally{OVLEG_OFF=o;}};
 const info=e=>{try{return ovlegInfo(e);}catch(x){return {veto:''};}};
 const joinY=e=>{try{const j=ovlegJoin(e);return j==null?(e.ogDraft?G.year-e.ogDraft.y:99):G.year-j;}catch(x){return 0;}};
 const R0={NPB:{n:0,t:0},DOM:{n:0,t:0},MLB:{n:0,t:0},MLBV:{n:0,t:0}};
@@ -28,8 +31,8 @@ function snapshot(){
   const M=comp(),T={};vhold=new Map();
   const npbAll=[...M.values()].filter(e=>e.lg==='NPB'),mlbAll=[...M.values()].filter(e=>e.lg==='MLB');
   const npbLine=top(npbAll.map(wpsOvr),.25),mlbLine=top(mlbAll.map(wpsOvr),.25);
-  for(const e of npbAll){const home=e.na==='일본'||e.ogDraft?.lg==='NPB';
-    if(home&&ovlegJoin(e)==null&&joinY(e)>=5&&wpsOvr(e)>=npbLine)T['o'+e.i]={k:'NPB',c:e.c,lg:'NPB',open:typeof ovlegJpOpen==='function'&&ovlegJpOpen(e)?1:0};}
+  for(const e of npbAll){
+    if(keep(e))T['o'+e.i]={k:'NPB',c:e.c,lg:'NPB',open:typeof ovlegJpOpen==='function'&&ovlegJpOpen(e)?1:0};}
   V.open++;
   for(const e of mlbAll){if(!(e.ct?.y>0&&!e.ct.mi))continue;const v=info(e).veto;
     if(v){vhold.set(e.i,{c:e.c});if(v==='105')V.v105++;else{V.ntc++;if(e.ct.y>1)V.ntcN++;else V.ntc1++;}}
@@ -43,7 +46,8 @@ function check(){
   for(const k in track){const t=track[k];if(t.done)continue;
     if(k[0]==='o'){const e=M.get(+k.slice(1));
       if(!e){t.done=1;if(t.k==='NPB'){let g=null;try{g=wpsGet(+k.slice(1));}catch(x){}const w='gone:'+(g?.ret?'retired':g?.out?'out':'other');JP[w]=(JP[w]||0)+1;}continue;}
-      if(e.c!==t.c||e.lg!==t.lg){t.done=1;const m=(e.moves||[]).slice(-1)[0];const w=m?.why||(e.rel||e.dfa?'방출':'?');
+      const home=t.lg==='NPB'?(e.lg==='NPB'||e.lg==='JF'):e.lg===t.lg;
+      if(e.c!==t.c||!home){t.done=1;const m=(e.moves||[]).slice(-1)[0];const w=m?.why||(e.rel||e.dfa?'방출':'?');
         if(/트레이드/.test(w))t.tr=1; if(t.k==='NPB'){const p=e.lg==='NPB'||e.lg==='MLB'||e.lg==='AAA'?path(w):'other:'+e.lg;JP[p]=(JP[p]||0)+1;if(p==='trade')JP[t.open?'tradeOpenYear':'tradeClosedYear']=(JP[t.open?'tradeOpenYear':'tradeClosedYear']||0)+1;if(p.startsWith('other'))(JP.otherWhy=JP.otherWhy||[]).push(e.lg+':'+w+':'+(e.rel?'rel':'')+(e.dfa?'dfa':''));}}}
     else{const p=G.players[k.slice(1)];if(!p)continue;if(p.team!==t.c){t.done=1;const s=(p.story||[]).slice(-1)[0];if(/트레이드/.test(JSON.stringify(s||'')))t.tr=1;}}
   }

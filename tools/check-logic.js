@@ -50915,6 +50915,11 @@ T('[12-19 리그별 레전드 보호] 일본 현역 드래프트에 구단이 �
   ok(!on.includes(s),'구단 상징이 현역 드래프트 지명 후보 '+on.map(e=>e.n).join(','));
   OVLEG_OFF=1; let off; try{ off=ovjdNominees(s.c,y); } finally { OVLEG_OFF=0; }
   ok(off.includes(s),'보호를 끄면 같은 선수가 후보(설정 확인) '+off.map(e=>e.n).join(','));
+  /* injured to his club's farm (35zo 'JF'): still the club's star, still not nominated, not cut at the farm's new year */
+  ok(ovjfDown(s,s.c,'부상 · 2군 재활')&&s.lg===OVJF.lg,'2군 이동'); ok(ovlegKeep(s)&&ovlegTag(s)?.l==='구단 상징','2군에서도 구단 상징');
+  ok(!ovjdNominees(s.c,y).includes(s),'2군 구단 상징이 현역 드래프트 후보');
+  s.a=33; G.ovr.jf.yr=y-1; s.jfY=y+1; const m2=__rngCalls(); ovjfYear(); ok(__rngCalls()===m2,'2군 새해 메인 난수 불변');
+  ok(ovjfAll().includes(s),'2군 새해 정리에서 33세 구단 상징이 빠짐');
 });
 T('[12-19 리그별 레전드 보호] 일본 FA 보상 선수로 구단이 키운 스타를 데려가지 않는다(보호 28명 밖이어도)',()=>{
   ovgmFixture();ovgDaily();const all=ovgmCompact();

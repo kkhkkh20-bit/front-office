@@ -20,8 +20,8 @@ const OVLEG={jpYs:5,jpTop:.25,jpTrade:.03,usYs:10,usClub:5,usSell:.5,ntcTop:.05,
 /* one line on the difference between leagues, shown with every protection label */
 const OVLEG_HELP='리그마다 다릅니다: 일본 리그는 구단이 키운 스타를 거의 트레이드하지 않고 FA·포스팅으로만 보내며, 국내 리그는 구단 레전드·프랜차이즈 선수를 지키고, 미국 리그는 트레이드가 흔한 대신 10-5 거부권과 상위 연봉 계약의 트레이드 거부 조항이 있습니다.';
 let OVLEG_OFF=0; /* test switch: 1 restores the old behaviour */
-const ovlegStyle=lg=>lg==='NPB'?'jp':lg==='MLB'?'us':'';
-const ovlegOrg=lg=>lg==='AAA'?'MLB':lg; /* a US organization owns its major and Triple-A club under one index */
+const ovlegStyle=lg=>lg==='NPB'||lg==='JF'?'jp':lg==='MLB'?'us':''; /* 12-19: a raised star sent to his club's farm (35zo 'JF') keeps the Japan-style protection */
+const ovlegOrg=lg=>lg==='AAA'?'MLB':lg==='JF'?'NPB':lg; /* one organization: US majors + Triple-A, Japan first team + farm (same club index) */
 let _ovlegC=null;
 function ovlegCache(){ const k=G.year+':'+G.day; if(!_ovlegC||_ovlegC.g!==G||_ovlegC.k!==k)_ovlegC={g:G,k,m:new Map(),wp:new Map(),yes:new Map(),ntc:null,st:new Map()}; return _ovlegC; }
 /* the latest season he joined his current organization from another club or league; null when he came up there */
