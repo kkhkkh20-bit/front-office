@@ -50732,6 +50732,30 @@ T('[12-18 해외 엑셀 역사 QA] 승패에 서로 다른 표기를 쓴 같은 
 T('[12-18 해외 엑셀 역사 QA] 국내가 명시된 행은 해외 구단명과 같아도 자동 분류하지 않는다',()=>{const book={},res={},end=v=>rsOvSide(book,wb77Get({'리그':v,'구단':ovlNmOf(null,'NPB',0)}),'검수',2,res,()=>false,['구단']);ok(['국내','한국','KBO'].every(v=>end(v)==='')&&end('')==='NPB'&&end('NPB')==='NPB'&&end('화성리그')===null&&res.notes.length===1,'명시 국내/빈칸/미지원 리그 구분');});
 T('[12-18 해외 엑셀 역사 QA] 패전 공란을 0패로 표시하지 않지만 실제 0패는 유지한다',()=>{const f={lg:'NPB',y:2019,r:OVL_PS.NPB,f:1,wc:0,lc:1,ww:4};const a=wb77Html({psr:[f]}),b=wb77Html({psr:[{...f,lw:0}]});ok(a.includes('<b>구단0</b>')&&a.includes('준우승 구단1')&&!a.includes('4-0')&&b.includes('4-0'),'누락 전적과 실제 4-0 구분');});
 T('[12-18 해외 엑셀 역사 QA] 연혁 우승자에게 다른 구단 결승의 점수를 붙이지 않는다',()=>{const ev=[{lg:'NPB',c:0,y:2019,kind:'ch',club:'검수A'}],f={lg:'NPB',y:2019,r:OVL_PS.NPB,f:1,wc:1,wn:'검수B',lc:2,ww:4,lw:2};const a=wb77Html({ev,psr:[f]}),b=wb77Html({ev,psr:[{...f,wc:0,wn:'검수A'}]});ok(a.includes('<b>구단0</b>')&&!a.includes('4-2')&&!a.includes('준우승 구단2')&&b.includes('4-2')&&b.includes('준우승 구단2'),'우승 우선순위 또는 해당 시리즈 전적 표시');});
+function pfQa1218(src,stub){ return new Function('UI','G','renderSheet',src)(stub.UI,stub.G,()=>{}); }
+function pfQaBasket1218(items){ const rel='src/ui/market/23_trade_compare.js', a='src/ui/actions/40d_actions_players_roster.js', b='src/ui/actions/40f_actions_fa_misc.js';
+  const U={pcmp:items}, W={players:{1:{id:1,team:1},2:{id:2,team:0},3:{id:3,team:0},4:{id:4,team:0}},user:0};
+  const read=__qc1217Src(rel);
+  const pool=read.includes('function pcmpIds(')?__w1202Src(rel,['pcmpIds']):'';
+  const source=pool+__w1202Src(rel,['pfCmpItems'])+';const A={'+__p2s1203(a,'pcmpTg(v){','  pcmpOpen()')+__p2s1203(b,'pcmpSwap(){',' pcmpB(')+'}; return {A,pfCmpItems};';
+  return {...pfQa1218(source,{UI:U,G:W}),U,W}; }
+T('[12-18 선수 화면 일관성] 비교 보기에는 남아 있는 선수만 센다',()=>{const q=pfQaBasket1218([1,99]);
+  const before=q.pfCmpItems(q.W.players[2]); ok(!before.some(x=>x.a==='pcmpOpen'),'없는 선수로 비교 보기 표시'); q.U.pcmp=[1,2,99];
+  ok(q.pfCmpItems(q.W.players[2]).some(x=>x.a==='pcmpOpen'&&x.l.includes('2명')),'실제 두 명 표시'); });
+T('[12-18 선수 화면 일관성] 이미 없는 선수가 비교 자리 하나를 차지하지 않는다',()=>{const q=pfQaBasket1218([1,99,2]);q.A.pcmpTg('3');
+  ok(q.U.pcmp.join(',')==='1,2,3','남은 1번 선수를 잘못 밀어냄');q.A.pcmpTg('4');ok(q.U.pcmp.join(',')==='2,3,4','세 명을 넘으면 기존 순서대로 교체'); });
+T('[12-18 선수 화면 일관성] 삭제된 선수가 섞여도 실제 두 선수의 좌우를 바꾼다',()=>{const q=pfQaBasket1218([1,99,2]);q.A.pcmpSwap();
+  ok(q.U.pcmp.join(',')==='2,1','정상 선수 두 명인데 좌우 교체가 무시됨'); });
+function pfQaAsk1218(fm,ps){ const who={id:4,team:0}, m={name:'1군'}, gap=__w1202Src('src/engine/career/53_gm_schedule.js',['futUpGap']);
+  const build=new Function('G','entryOn','entryBtnState','fmAskWhy','coachesOf','slotRanks','pSlot','ovr',gap+__ask1219Ui().replace(';({mgrAskItems})',';return mgrAskItems;'));
+  return build({year:2026,user:0,mgr:{0:m}},()=>true,()=>({on:true}),()=> '2군 기용 건의 제외',()=>({fm}),()=>({C:{ps}}),()=> 'C',p=>p.id===4?55:p.rate)(who).find(x=>x.a==='askUp'); }
+T('[12-18 선수 화면 일관성] 2군 감독이 없으면 콜업 의견을 인용하지 않는다',()=>{const a=pfQaAsk1218(null,[{rate:70}]);
+  ok(a&&!a.off&&!a.s.includes('2군 감독 의견'),'없는 감독의 의견을 표시'); });
+T('[12-18 선수 화면 일관성] 같은 자리의 1군 비교 대상이 있을 때만 콜업 의견을 표시한다',()=>{const fm={name:'2군'};
+  const absent=pfQaAsk1218(fm,[]);ok(absent&&!absent.off&&!absent.s.includes('2군 감독 의견'),'빈 자리를 정상 비교로 표시');
+  ok(pfQaAsk1218(fm,[{rate:70}]).s.includes('아직 처짐')&&pfQaAsk1218(fm,[{rate:54}]).s.includes('손색없음'),'비교가 가능한 때는 두 의견을 그대로 표시'); });
+T('[12-18 선수 화면 일관성] PC 보조 비교 메뉴는 본문에 비교 버튼이 있는 경우만 숨긴다',()=>{const css=__qc1217Src('src/css/players/22_full_player_profile.css');
+  ok(!css.includes('#sheet .pf-cmp-x{display:none')&&css.includes('.pf-screen:has(.pf-fm-pay) .pf-cmp-x{display:none'),'아마추어 또는 기록 탭에도 PC 비교 숨김 규칙 적용'); });
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
