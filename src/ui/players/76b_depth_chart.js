@@ -36,28 +36,31 @@ function dcSum(tid){ const by=dcRates(), r=by[tid]||dcRate0(tid), ids=Object.key
   return {team:r[0],bat:r[1],pit:r[2],rk:[rk(0),rk(1),rk(2)],n:ids.length,pay,cap:ci,age}; }
 /* dc-view */
 function dcVis(tid){ const own=tid===G.user&&!G.unemp, all=!own&&leagueRatingsPublic(tid); return p=>own||all||!scoutReport(p).unseen||publicP(p); }
-function dcRep(p){ const rp=scoutReport(p); return p.team===G.user?rpOwnView(p,rp):leagueCurrentReport(p,rp); }
+/* DC_REP: a deck snapshot (ladder) supplies its own exact reports while it draws through dcWithRep; null = the career world */
+let DC_REP=null;
+function dcWithRep(rep,fn){ const o=DC_REP; DC_REP=rep; try{ return fn(); } finally{ DC_REP=o; } }
+function dcRep(p){ if(DC_REP)return DC_REP(p); const rp=scoutReport(p); return p.team===G.user?rpOwnView(p,rp):leagueCurrentReport(p,rp); }
 function dcAbChip(v,rp){ return rp&&rp.exact?rchipG(Math.round(v),true):rchip(null); }
-function dcStar(p,rp){ const T=rp&&rp.ofp!=null?potTierP(rp,p):null; return T?`<i class="dc-pt" title="${esc(potLine(p,rp,{short:1}))}">★${T.st}</i>`:'<i class="dc-pt q" title="잠재력 판단 불가">★?</i>'; }
+function dcStar(p,rp){ if(rp&&rp.snap)return ''; const T=rp&&rp.ofp!=null?potTierP(rp,p):null; return T?`<i class="dc-pt" title="${esc(potLine(p,rp,{short:1}))}">★${T.st}</i>`:'<i class="dc-pt q" title="잠재력 판단 불가">★?</i>'; }
 function dcLine(r,cls){ const p=r.p, rp=dcRep(p), tag=r.rest?'<em class="dc-tg warn">휴식</em>':r.st?`<em class="dc-tg">${esc(r.st)}</em>`:'';
-  return `<span class="dc-r${cls?' '+cls:''}${r.sub?' sub':''}"><i class="dc-mk" title="${r.sub?'서브 포지션':'주 포지션'}">${r.sub?'서':'주'}</i><b class="dc-nm">${esc(p.name)}</b>${tag}${dcAbChip(r.ab,rp)}${dcStar(p,rp)}</span>`; }
+  return `<span class="dc-r${cls?' '+cls:''}${r.sub?' sub':''}">${r.no?`<i class="dc-no" title="타순">${r.no}</i>`:''}<i class="dc-mk" title="${r.sub?'서브 포지션':'주 포지션'}">${r.sub?'서':'주'}</i><b class="dc-nm">${esc(p.name)}</b>${tag}${dcAbChip(r.ab,rp)}${dcStar(p,rp)}</span>`; }
 const DC_AREA={LF:'lf',CF:'cf',RF:'rf',SS:'ss','2B':'b2','3B':'b3','1B':'b1',C:'c',DH:'dh'};
 function dcPosBox(D,k){ const X=D.pos[k], ok=D.ok, rows=[], n=X.all.filter(r=>ok(r.p)).length;
   if(X.start&&ok(X.start.p))rows.push(dcLine(X.start,'st')); else rows.push('<span class="dc-r st none">주전 없음</span>');
   for(const r of X.back)rows.push(dcLine(r,''));
   if(!X.back.length)rows.push(`<span class="dc-r none">${k==='DH'?'대기 타자 없음':'백업 없음'}</span>`);
-  return `<button type="button" class="dc-box dc-pos${X.back.length?'':' thin'}" style="grid-area:${DC_AREA[k]}" data-a="dcPos" data-v="${D.tid}:${k}" aria-label="${POSK[k]} 후보 ${n}명 전체 보기"><span class="dc-h"><b>${POSS[k]}</b><em>${n}명</em></span>${rows.join('')}</button>`; }
+  return `<button type="button" class="dc-box dc-pos${X.back.length?'':' thin'}" style="grid-area:${DC_AREA[k]}" data-a="${D.act||'dcPos'}" data-v="${D.tid}:${k}" aria-label="${POSK[k]} 후보 ${n}명 전체 보기"><span class="dc-h"><b>${POSS[k]}</b><em>${n}명</em></span>${rows.join('')}</button>`; }
 function dcPitLine(p,label,D,cls){ const rp=dcRep(p), st=!healthy(p)?'부상':'';
   return `<span class="dc-r${cls?' '+cls:''}"><i class="dc-rl">${esc(label)}</i><b class="dc-nm">${esc(p.name)}</b>${D.next&&D.next.id===p.id?'<em class="dc-tg good">다음</em>':''}${st?`<em class="dc-tg">${st}</em>`:''}${rchipRep(rp)}${dcStar(p,rp)}</span>`; }
 function dcStaff(D){ const ok=D.ok, sp=D.sp.filter(ok), pen=D.pen.filter(x=>ok(x.p));
-  const rot=`<button type="button" class="dc-box dc-rot" data-a="dcPos" data-v="${D.tid}:SP" aria-label="선발 투수 전체 보기"><span class="dc-h"><b>선발</b><em>${sp.length}명</em></span>${sp.map((p,i)=>dcPitLine(p,(i+1)+'선발',D,'')).join('')||'<span class="dc-r none">선발 없음</span>'}</button>`;
-  const bp=`<button type="button" class="dc-box dc-pen" data-a="dcPos" data-v="${D.tid}:RP" aria-label="불펜 투수 전체 보기"><span class="dc-h"><b>불펜</b><em>${pen.length}명</em></span>${pen.map(x=>dcPitLine(x.p,x.role,D,'')).join('')||'<span class="dc-r none">불펜 없음</span>'}</button>`;
-  const bn=`<div class="dc-box dc-bench"><span class="dc-h"><b>${entryOn()?'1군 벤치':'벤치'}</b><em>${D.bench.length}명</em></span>${D.bench.map(p=>{ const rp=dcRep(p), sb=subsOf(p); return `<button type="button" class="dc-r" data-a="player" data-v="${p.id}"><i class="dc-rl">${esc(POSS[p.pos]||'')}${sb.length?`<small>·${esc(sb.slice(0,2).map(x=>POSS[x]).join('·'))}</small>`:''}</i><b class="dc-nm">${esc(p.name)}</b>${rchipRep(rp)}${dcStar(p,rp)}</button>`; }).join('')||'<span class="dc-r none">없음</span>'}</div>`;
+  const rot=`<button type="button" class="dc-box dc-rot" data-a="${D.act||'dcPos'}" data-v="${D.tid}:SP" aria-label="선발 투수 전체 보기"><span class="dc-h"><b>선발</b><em>${sp.length}명</em></span>${sp.map((p,i)=>dcPitLine(p,(i+1)+'선발',D,'')).join('')||'<span class="dc-r none">선발 없음</span>'}</button>`;
+  const bp=`<button type="button" class="dc-box dc-pen" data-a="${D.act||'dcPos'}" data-v="${D.tid}:RP" aria-label="불펜 투수 전체 보기"><span class="dc-h"><b>불펜</b><em>${pen.length}명</em></span>${pen.map(x=>dcPitLine(x.p,x.role,D,'')).join('')||'<span class="dc-r none">불펜 없음</span>'}</button>`;
+  const bn=`<div class="dc-box dc-bench"><span class="dc-h"><b>${entryOn()?'1군 벤치':'벤치'}</b><em>${D.bench.length}명</em></span>${D.bench.map(p=>{ const rp=dcRep(p), sb=subsOf(p); return `<button type="button" class="dc-r" data-a="${D.pa||'player'}" data-v="${D.pv?esc(D.pv(p)):p.id}"><i class="dc-rl">${esc(POSS[p.pos]||'')}${sb.length?`<small>·${esc(sb.slice(0,2).map(x=>POSS[x]).join('·'))}</small>`:''}</i><b class="dc-nm">${esc(p.name)}</b>${rchipRep(rp)}${dcStar(p,rp)}</button>`; }).join('')||'<span class="dc-r none">없음</span>'}</div>`;
   return rot+bp+bn; }
 function dcOut(D){ const L=D.out.filter(x=>D.ok(x.p)); if(!L.length)return `<div class="dc-box dc-out" style="grid-area:out"><span class="dc-h"><b>이탈 야수</b><em>0명</em></span><span class="dc-r none">없음</span></div>`;
   return `<div class="dc-box dc-out" style="grid-area:out"><span class="dc-h"><b>이탈 야수</b><em>${L.length}명</em></span>${L.slice(0,3).map(x=>`<button type="button" class="dc-r" data-a="player" data-v="${x.p.id}"><i class="dc-mk">${esc(POSS[x.p.pos]||'')}</i><b class="dc-nm">${esc(x.p.name)}</b><em class="dc-tg">${esc(x.st)}</em></button>`).join('')}${L.length>3?`<span class="dc-r none">외 ${L.length-3}명</span>`:''}</div>`; }
-function dcMound(D){ const p=D.next; if(!p||!D.ok(p))return `<div class="dc-box dc-p" style="grid-area:p"><span class="dc-h"><b>다음 선발</b></span><span class="dc-r none">미정</span></div>`;
-  return `<button type="button" class="dc-box dc-p" style="grid-area:p" data-a="player" data-v="${p.id}" aria-label="다음 선발 ${esc(p.name)}"><span class="dc-h"><b>다음 선발</b></span><span class="dc-r st"><i class="dc-rl">${p.th||''}투</i><b class="dc-nm">${esc(p.name)}</b>${rchipRep(dcRep(p))}</span></button>`; }
+function dcMound(D){ const p=D.next; if(!p||!D.ok(p))return `<div class="dc-box dc-p" style="grid-area:p"><span class="dc-h"><b>${D.nextLab||'다음 선발'}</b></span><span class="dc-r none">미정</span></div>`;
+  return `<button type="button" class="dc-box dc-p" style="grid-area:p" data-a="${D.pa||'player'}" data-v="${D.pv?esc(D.pv(p)):p.id}" aria-label="다음 선발 ${esc(p.name)}"><span class="dc-h"><b>${D.nextLab||'다음 선발'}</b></span><span class="dc-r st"><i class="dc-rl">${p.th||''}투</i><b class="dc-nm">${esc(p.name)}</b>${rchipRep(dcRep(p))}</span></button>`; }
 function dcHead(tid,S,own){
   const opt=G.teams.map(t=>`<option value="${t.id}"${t.id===tid?' selected':''}>${esc(tname(t.id))}${t.id===G.user&&!G.unemp?' (우리)':''}</option>`).join('');
   const m=(l,v,x,tip)=>`<div class="dc-m"${tip?` title="${esc(tip)}"`:''}><span>${l}</span><b>${v}</b>${x?`<em>${x}</em>`:''}</div>`;

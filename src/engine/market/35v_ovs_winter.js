@@ -51,7 +51,7 @@ function ovgmHeld(lg,c){
 }
 function ovgmWinterRoom(lg,c,players=ovgmCompact()){
   const jp=lg==='NPB'&&ovjpLive(),cap=jp?OVJP_ORG:OVR_DEEP[lg]?OVR_DN.max:34;
-  const count=players.filter(p=>p.lg===lg&&p.c===c&&!p.dfa&&!p.fa).length+(jp?ovjpAbroad(c):0);
+  const count=players.filter(p=>ovusHomeLg(p)===lg&&p.c===c&&!p.dfa&&!p.fa).length+(jp?ovjpAbroad(c):0); /* 35zl: a player the active-roster rule optioned this season still belongs to the big club */
   const room=lg==='MLB'?Math.min(cap-count,R40.max-r40Count(c,players)):cap-count;
   const {spots}=ovgmHeld(lg,c);
   return {room:room-spots,fin:ovgmFinance(lg,c,players)};

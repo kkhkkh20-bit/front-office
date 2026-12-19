@@ -25,7 +25,7 @@ const r40Score=e=>{const o=wpsOvr(e);return e.a<=25?Math.max(o,(e.pt||o)-(e.a<=2
 const r40MlbYears=e=>new Set((e.L||[]).filter(l=>ovlKey(l.l||l.lvl)==='MLB'&&((l.pa||0)+(l.outs||0))>0).map(l=>l.y)).size+((e.m||0)>=300?1:0);
 /* Option year charged now: after the overseas season closes a demotion counts for the next season. */
 const r40OptY=()=>ovlFrac(G.year)>=1?G.year+1:G.year;
-function r40On40(e){ if(!r40Big(e)||r40Free(e)||e.dfa)return false; if(e.lg==='MLB')return true; if(G.ovr?.fm)return e.r40===1; return r40Plan(e.c).has(e.i); }
+function r40On40(e){ if(!r40Big(e)||r40Free(e)||e.dfa)return false; if(e.lg==='MLB')return !ovusIl60(e); /* 35zl: 60-day injured list */ if(G.ovr?.fm)return e.r40===1; return r40Plan(e.c).has(e.i); }
 /* Before the first initialization (a brand-new game before its first week) the would-be 40-man is derived, not stored. */
 let R40_PLAN=null;
 function r40Plan(c){ const k=G.year+':'+G.day+':'+ovrAll().length; if(!R40_PLAN||R40_PLAN.k!==k||R40_PLAN.g!==G)R40_PLAN={k,g:G,m:new Map()}; /* review 12-05 #81: bound to this world (a save loaded on the same day reused the previous world's plan) */ if(R40_PLAN.m.has(c))return R40_PLAN.m.get(c);
@@ -67,6 +67,7 @@ function r40Status(e){ if(!r40Big(e))return null;
   if(e.dfa)return {k:'dfa',l:'DFA',cls:'bad',t:`${dmd(e.dfa.d)} 양도 지명 · 40인 명단에서 빠져 웨이버 공시 중(${R40.dfaD}일). 다른 구단이 데려가지 않으면 마이너 이관 또는 방출`};
   if(e.rel&&r40Free(e))return {k:'rel',l:'방출',cls:'warn',t:`${dmd(e.rel.d)} ${ovlNm(e.rel.lg||'AAA',e.rel.c)}에서 방출 · 자유계약 선수(영입 문의 가능)`};
   if(r40Free(e))return {k:'fa',l:'FA',cls:'acc',t:'계약이 끝난 자유계약 선수'};
+  if(ovusOnIl(e))return {k:'il',l:ovusIl60(e)?'IL60':'IL',cls:'warn',t:(ovusIl60(e)?'60일 부상자 명단(40인 명단 밖)':'부상자 명단')+' · '+ovusIlLeft(e)+'일 남음 · '+optT}; /* 35zl */
   if(e.lg==='MLB'){ let on=false; try{ on=r40Active(e.c).has(String(e.i)); }catch(x){} const count=ovgmSeason('MLB')?ovgmLimits('MLB').active:26; return on?{k:'a26',l:count+'인',cls:'good',t:'빅리그 '+count+'인 현역 명단 · '+optT}:{k:'r40',l:'40인',cls:'acc',t:'40인 명단('+count+'인 현역 밖 대기) · '+optT}; }
   if(r40On40(e))return {k:'r40',l:'40인',cls:'acc',t:'40인 명단 · 트리플A로 옵션 강등 · '+optT};
   return {k:'mi',l:'마이너',cls:'',t:e.outr?`${e.outr}년 40인 명단에서 빠져 마이너 이관(아웃라이트)`:'40인 명단 밖 마이너 계약 선수 · 빅리그에 오르려면 40인 명단에 들어가야 함'}; }

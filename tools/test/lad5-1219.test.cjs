@@ -15,7 +15,10 @@ async function three() {
   for (const [p, n] of [[a, '도전팀'], [b, '수비팀'], [c, '구경팀']]) assert.equal((await S.put(p, deck(n)))._s, 200);
   return Object.assign(S, { a, b, c });
 }
-const play = async (S, p, pub, sa, sb, extra = {}) => { const t = await S.J('POST', '/api/v1/l5/challenge', { pub }, p.A); assert.equal(t._s, 200, JSON.stringify(t)); S.clock.now += 11e3;
+/* v6: the server picks opponents (POST /l5/match); these score tests need a known opponent, so they take a ticket through the test-only _l5TicketVs (same issue path) */
+const LW = import(path.join(root, 'worker/v1/lad5.js'));
+const ticket = async (S, p, pub) => Object.assign({ _s: 200 }, await (await LW)._l5TicketVs(S.DB, p.id, pub, S.clock.now));
+const play = async (S, p, pub, sa, sb, extra = {}) => { const t = await ticket(S, p, pub); assert.equal(t._s, 200, JSON.stringify(t)); S.clock.now += 11e3;
   return S.J('POST', '/api/v1/l5/result', Object.assign({ ticket: t.ticket, sa, sb, inn: sa === sb ? 12 : 9, eng: 'abc1234' }, extra), p.A); };
 
 dbTest('[12-19 래더 v5] 등록: 연봉 상한을 넘으면 넘은 금액과 함께 막고, 상한 안 덱은 점수 1000으로 시작하며 다시 등록해도 점수가 남는다', async () => {
@@ -35,7 +38,7 @@ dbTest('[12-19 래더 v5] 등록: 연봉 상한을 넘으면 넘은 금액과 �
 dbTest('[12-19 래더 v5] 점수: 도전권으로만 결과를 받고, 공격 쪽은 K×(결과−기대), 수비 쪽은 절반, 같은 도전권·빠른 연속·말이 안 되는 점수는 거절', async () => {
   const S = await three(), { a, b } = S, L = await C, pb = pubOf(S.DB, b.id);
   S.DB._sqlite.prepare('UPDATE l5_rate SET score = 900 WHERE player_id = ?').run(b.id);
-  const t = await S.J('POST', '/api/v1/l5/challenge', { pub: pb }, a.A); assert.equal(t._s, 200);
+  const t = await ticket(S, a, pb); assert.equal(t._s, 200);
   assert.equal(t.win, L.l5Delta(1000, 900, 1, 0).a); assert.equal(t.lose, L.l5Delta(1000, 900, 0, 0).a); secretsOut(t, [a, b, S.c], '도전권');
   assert.equal(t.e.P.length, 24); assert.ok(!('wid' in t.e) && !('cup' in t.e), '덱은 허용 목록만');
   assert.equal((await S.J('POST', '/api/v1/l5/result', { ticket: t.ticket, sa: 50, sb: 1, inn: 9 }, a.A)).error, 'implausible');
@@ -47,7 +50,7 @@ dbTest('[12-19 래더 v5] 점수: 도전권으로만 결과를 받고, 공격 �
   assert.ok(Math.abs(d.b) <= Math.ceil(Math.abs(d.a) / 2), '수비 쪽은 절반');
   assert.equal((await S.J('POST', '/api/v1/l5/result', { ticket: t.ticket, sa: 3, sb: 1, inn: 9 }, a.A))._s, 409, '같은 도전권 두 번 없음');
   const g = sq(S.DB, 'SELECT * FROM l5_games')[0]; assert.equal(g.seed, t.ticket); assert.equal(g.eng, 'abc1234'); assert.ok(g.ha && g.hb, '덱 버전'); assert.equal(g.cb, 1, '역전승');
-  const t2 = await S.J('POST', '/api/v1/l5/challenge', { pub: pb }, a.A); assert.equal((await S.J('POST', '/api/v1/l5/result', { ticket: t2.ticket, sa: 3, sb: 1, inn: 9 }, a.A))._s, 429, '10초 안 연속 제출');
+  const t2 = await ticket(S, a, pb); assert.equal((await S.J('POST', '/api/v1/l5/result', { ticket: t2.ticket, sa: 3, sb: 1, inn: 9 }, a.A))._s, 429, '10초 안 연속 제출');
   /* a win over a lower deck gains less than a win over a higher deck */
   assert.ok(L.l5Delta(1000, 800, 1, 0).a < L.l5Delta(1000, 1200, 1, 0).a);
 });
@@ -66,7 +69,7 @@ dbTest('[12-19 래더 v5] 주간 마감: 다음 주 첫 요청이 지난주 1위
   const bd = await S.J('GET', '/api/v1/l5/board'); assert.equal(bd.week, wk + 1); assert.equal(bd.top.length, 0, '새 주는 도전 기록부터');
   assert.equal(bd.champ.pub, pubOf(S.DB, a.id)); assert.equal(bd.champ.name, '도전팀'); assert.equal(bd.champ.nickname, '도전자');
   const h = await S.J('GET', '/api/v1/l5/hist'); assert.equal(h.champs.length, 1); assert.deepEqual([h.champs[0].w, h.champs[0].l], [2, 0]);
-  const wk10 = await S.J('GET', '/api/v1/l5/hist?week=' + wk); assert.equal(wk10.top.length, 2, '그 주 도전한 덱만 순위'); 
+  const wk10 = await S.J('GET', '/api/v1/l5/hist?week=' + wk); assert.equal(wk10.top.length, 3, '그 주 경기한 덱만 순위(v6: 방어 경기도 셈, 예전 2 -> 3)'); 
   const sn = await S.J('GET', `/api/v1/l5/snap/${wk}/1`); assert.equal(sn._s, 200); assert.equal(sn.e.name, '도전팀');
   for (const [id, s] of before) assert.equal(sq(S.DB, 'SELECT score FROM l5_rate WHERE player_id = ?', id)[0].score, L.l5Soft(s), '절반 당기기');
   assert.equal(sq(S.DB, 'SELECT titles FROM l5_rate WHERE player_id = ?', a.id)[0].titles, 1);
@@ -78,7 +81,7 @@ dbTest('[12-19 래더 v5] 공개 응답(순위·덱·검색·기록·상대·옛
   await play(S, b, pa, 2, 1);
   assert.equal((await S.J('POST', '/api/v1/l5/report', { pub: pa, why: '편집 의심' }, c.A))._s, 200);
   const out = [await S.J('GET', '/api/v1/l5/board'), await S.J('GET', '/api/v1/l5/deck/' + pa), await S.J('GET', '/api/v1/l5/search?q=' + encodeURIComponent('팀')),
-    await S.J('GET', '/api/v1/l5/hist'), await S.J('GET', '/api/v1/l5/rec', null, c.A), await S.J('GET', '/api/v1/ladder/opponents?n=9', null, c.A),
+    await S.J('GET', '/api/v1/l5/hist'), await S.J('GET', '/api/v1/l5/me', null, c.A), await S.J('GET', '/api/v1/ladder/opponents?n=9', null, c.A),
     await S.J('GET', '/api/v1/ladder/leaderboard?tier=all'), await S.J('GET', '/api/v1/ladder/feed'), await S.J('GET', '/api/v1/l5/me', null, b.A)];
   for (const o of out) assert.equal(o._s, 200, JSON.stringify(o).slice(0, 200));
   secretsOut(out, [a, b, c], '공개 응답'); assert.ok(!JSON.stringify(out).includes('편집 의심'), '신고 내용 없음'); assert.ok(!JSON.stringify(out[1]).includes('구경꾼'), '신고자 없음');
@@ -100,7 +103,7 @@ dbTest('[12-19 래더 v5] 덱 분석: 6축 백분위가 등록 덱 분포로 계
   assert.equal(dk.aces.b.id != null && dk.aces.p.id != null, true);
   const plain = await S.J('GET', '/api/v1/l5/deck/' + pubOf(S.DB, P[0].id)); assert.ok(!plain.tags.includes('가성비'), '평범한 덱은 태그 없음');
   assert.equal(L.l5Expect(1000, 1200), 1 / (1 + Math.pow(10, 200 / 400)));
-  const rc = await S.J('GET', '/api/v1/l5/rec', null, P[0].A); assert.equal(rc.decks.length, 5); for (const d of rc.decks) assert.equal(d.exp, Math.round(L.l5Expect(rc.score, d.score) * 1000) / 1000);
+  const rc = await S.J('POST', '/api/v1/l5/match', {}, P[0].A); assert.equal(rc._s, 200); assert.equal(rc.exp, Math.round(L.l5Expect(rc.me.score, rc.opp.score) * 1000) / 1000, 'v6: 추천 목록 대신 매칭 기대 승률');
 });
 dbTest('[12-19 래더 v5] 옛 단계 덱 옮기기: 덱마다 1000+25×단계로 한 번만, 예전 KV 래더는 덮어쓰기·지우기를 받지 않는다', async () => {
   const S = await setup(), a = await S.mk('옛유저', 1);
@@ -114,8 +117,70 @@ dbTest('[12-19 래더 v5] 옛 단계 덱 옮기기: 덱마다 1000+25×단계로
   for (const [m, p] of [['PUT', '/api/ladder/deck'], ['PUT', '/api/ladder/tier'], ['DELETE', '/api/ladder/deck/w0000000000000001']]) { const r = await S.H(m, p, { wid: 'w0000000000000001', tier: 0, e: deck() }); assert.equal(r.status, 410, m + ' ' + p); }
   assert.equal(kv.size, 0);
 });
-test('[12-19 래더 v5] 스키마: migrations/0013_lad5.sql이 worker/v1/lad5.js L5_SQL과 같다', async () => {
+test('[12-19 래더 v5] 스키마: migrations/0013_lad5.sql + 0014_lad6.sql이 worker/v1/lad5.js L5_SQL과 같다', async () => {
   const fs = require('node:fs'), { L5_SQL } = await import(path.join(root, 'worker/v1/lad5.js'));
-  const body = fs.readFileSync(path.join(root, 'migrations/0013_lad5.sql'), 'utf8').split('\n').filter(l => l && !l.startsWith('--'));
+  const body = ['0013_lad5.sql', '0014_lad6.sql'].flatMap(f => fs.readFileSync(path.join(root, 'migrations', f), 'utf8').split('\n').filter(l => l && !l.startsWith('--')));
   assert.deepEqual(body, L5_SQL.map(q => q.replace(/\n\s+/g, ' ') + ';'));
+});
+/* ---- v6 (owner 12-19): server matching, ladder plan, replays, defence games on the board ---- */
+dbTest('[12-19 래더 v6] 매칭: 서버가 점수 창 안에서 seed로 결정적으로 고르고, 최근 상대·같은 저장·숨김·신고 덱은 뺀다', async () => {
+  const S = await setup(), L = await C, P = [];
+  for (let i = 0; i < 8; i++) { const p = await S.mk('단장' + i, 20 + i); P.push(p); assert.equal((await S.put(p, deck('팀' + i)))._s, 200); }
+  const twin = await S.mk('부계정', 20); assert.equal((await S.put(twin, deck('부캐팀')))._s, 200); /* same save (wid) as P[0] */
+  const sc = [1000, 1010, 1030, 1045, 1300, 1500, 990, 1700];
+  P.forEach((p, i) => S.DB._sqlite.prepare('UPDATE l5_rate SET score = ? WHERE player_id = ?').run(sc[i], p.id)); S.DB._sqlite.prepare('UPDATE l5_rate SET score = 1001 WHERE player_id = ?').run(twin.id);
+  const m = await S.J('POST', '/api/v1/l5/match', {}, P[0].A); assert.equal(m._s, 200, JSON.stringify(m)); secretsOut(m, [...P, twin], '매칭');
+  assert.equal(m.match.step, 50); assert.equal(m.match.n, 4, '±50 안 4개(1010·1030·1045·990), 같은 저장 덱 빠짐');
+  assert.ok([1010, 1030, 1045, 990].includes(m.opp.score)); assert.ok(m.e && m.mine && m.seed === m.ticket, '상대 덱·내 덱·seed');
+  const W = await LW, again = await W.matchFor(S.DB, { id: P[0].id }, S.clock.now, m.ticket); assert.equal((await again.json()).opp.pub, m.opp.pub, '같은 seed = 같은 상대');
+  /* hidden, reported and recent decks drop out; the window widens */
+  assert.equal((await S.J('PUT', '/api/v1/admin/hide', { pid: P[1].id, hide: 1 }, S.AK))._s, 200);
+  assert.equal((await S.J('POST', '/api/v1/l5/report', { pub: pubOf(S.DB, P[2].id), why: '편집' }, P[0].A))._s, 200);
+  S.clock.now += 11e3; const t = await ticket(S, P[0], pubOf(S.DB, P[3].id)); S.clock.now += 11e3;
+  assert.equal((await S.J('POST', '/api/v1/l5/result', { ticket: t.ticket, sa: 3, sb: 2, inn: 9 }, P[0].A))._s, 200);
+  S.clock.now += 11e3; const m2 = await S.J('POST', '/api/v1/l5/match', {}, P[0].A); assert.equal(m2._s, 200);
+  assert.equal(m2.match.step, 800, '숨김·내가 신고·최근 상대를 빼면 ±400까지 2개뿐이라 ±800으로 넓힌다'); assert.equal(m2.match.n, 4);
+  assert.ok([6, 4, 5, 7].map(i => pubOf(S.DB, P[i].id)).includes(m2.opp.pub), '남은 990·1300·1500·1700 가운데');
+  const pick = L.l5MatchPick([{ k: 'x', pub: 'd000000000001', score: 1000 }], { k: 'me', score: 1000, recent: ['x'] }, 's'); assert.equal(pick.relaxed, true, '남은 덱이 최근 상대뿐이면 다시 허용');
+});
+dbTest('[12-19 래더 v6] 직접 지목 도전과 추천 목록은 410으로 거절한다', async () => {
+  const S = await three(), { a, b } = S;
+  const r = await S.J('POST', '/api/v1/l5/challenge', { pub: pubOf(S.DB, b.id) }, a.A); assert.equal(r._s, 410); assert.equal(r.error, 'direct_off');
+  assert.equal((await S.J('GET', '/api/v1/l5/rec', null, a.A))._s, 410);
+  assert.equal(sq(S.DB, 'SELECT COUNT(*) AS n FROM l5_tickets')[0].n, 0, '도전권 없음');
+});
+dbTest('[12-19 래더 v6] 래더 작전 저장: 등록 덱에만 저장되고 경기에 쓰는 필드(타순·로테이션·불펜 역할)가 바뀌며, 연봉 상한을 넘으면 막는다', async () => {
+  const S = await three(), { a, b } = S;
+  const e0 = JSON.parse(sq(S.DB, 'SELECT body FROM decks WHERE player_id = ?', a.id)[0].body), bats = e0.ln.map(x => x[0]), pits = e0.P.filter(p => p.isP).map(p => p.id);
+  const lnR = e0.ln.map((x, i) => [bats[(i + 1) % 9], e0.ln.find(y => y[0] === bats[(i + 1) % 9])[1]]);
+  const plan = { tac: { st: 2, bu: 0 }, lnR, rot: [pits[4], pits[3], pits[2], pits[1], pits[0]], pen: { cl: pits[6], su: [pits[7]], lr: pits[5] }, pc: 95 };
+  const r = await S.J('POST', '/api/v1/l5/plan', { plan }, a.A); assert.equal(r._s, 200, JSON.stringify(r)); secretsOut(r, [a, b, S.c], '작전 저장');
+  const e = JSON.parse(sq(S.DB, 'SELECT body FROM decks WHERE player_id = ?', a.id)[0].body);
+  assert.deepEqual(e.ln, lnR); assert.deepEqual(e.rot, plan.rot); assert.equal(e.pen[0], pits[6]); assert.equal(e.bp[pits[6]], 'cl'); assert.equal(e.bp[pits[5]], 'lr'); assert.equal(e.pen[e.pen.length - 1], pits[5]);
+  assert.deepEqual([e.plan.tac.st, e.plan.tac.bu, e.plan.pc], [2, 0, 95]); assert.notEqual(e.h, e0.h, '해시 다시 계산');
+  const me = await S.J('GET', '/api/v1/l5/me', null, a.A); assert.deepEqual(me.e.ln, lnR); assert.ok(me.plan.includes('도루 적극'));
+  S.DB._sqlite.prepare('UPDATE decks SET body = ? WHERE player_id = ?').run(JSON.stringify(Object.assign(e, { P: e.P.map(p => Object.assign(p, { sal: 900 })) })), a.id);
+  const over = await S.J('POST', '/api/v1/l5/plan', { plan }, a.A); assert.equal(over._s, 400); assert.equal(over.error, 'over_cap', '저장할 때도 연봉 상한 검사');
+});
+dbTest('[12-19 래더 v6] 지난 경기: 두 덱(해시)·seed·엔진·요약이 남아 다시 계산할 수 있고, 두 당사자만 연다', async () => {
+  const S = await three(), { a, b, c } = S;
+  const m = await S.J('POST', '/api/v1/l5/match', {}, a.A); S.clock.now += 11e3;
+  const r = await S.J('POST', '/api/v1/l5/result', { ticket: m.ticket, sa: 4, sb: 2, inn: 9, la: [0, 0, 1, 0, 0, 3, 0, 0, 0], lb: [0, 2, 0, 0, 0, 0, 0, 0, 0], eng: 'abc1234', sum: { w: '김승리', l: '이패전', sv: '박세이브', mvp: '<b>최타자</b>', spa: '선발A', spb: '선발B' } }, a.A);
+  assert.equal(r._s, 200); assert.ok(r.id > 0, '경기 번호');
+  const g = await S.J('GET', '/api/v1/l5/game/' + r.id, null, a.A); assert.equal(g._s, 200); secretsOut(g, [a, b, c], '지난 경기');
+  assert.equal(g.seed, m.ticket); assert.equal(g.eng, 'abc1234'); assert.deepEqual(g.a.e, m.mine); assert.deepEqual(g.b.e, m.e, '그때 덱 그대로');
+  assert.deepEqual([g.sum.w, g.sum.sv], ['김승리', '박세이브']); assert.match(g.sum.mvp, /최타자/); assert.ok(!/[<>]/.test(g.sum.mvp), '요약 글 정리'); assert.deepEqual(g.sum.la, [0, 0, 1, 0, 0, 3, 0, 0, 0]);
+  const opp = m.opp.pub === pubOf(S.DB, b.id) ? b : c, other = opp === b ? c : b;
+  assert.equal((await S.J('GET', '/api/v1/l5/game/' + r.id, null, opp.A)).r, 'L', '상대도 연다(방어 경기 다시 보기)');
+  assert.equal((await S.J('GET', '/api/v1/l5/game/' + r.id, null, other.A))._s, 404, '남의 경기는 못 연다');
+});
+dbTest('[12-19 래더 v6] 방어만 한 덱도 주간 상위 10에 들고, 내 덱에 공격·방어 전적과 자리 비운 사이 방어 결과가 나온다', async () => {
+  const S = await three(), { a, b, c } = S, pb = pubOf(S.DB, b.id), t0 = S.clock.now;
+  await play(S, a, pb, 1, 4); S.clock.now += 11e3; await play(S, c, pb, 0, 2);
+  const bd = await S.J('GET', '/api/v1/l5/board'); const row = bd.top.find(x => x.pub === pb);
+  assert.ok(row, '도전 0회, 방어 2승인 덱이 순위에'); assert.equal(row.rank, 1); assert.deepEqual([row.w, row.l, row.streak], [2, 0, 2]); assert.deepEqual(row.last10, ['W', 'W']);
+  const me = await S.J('GET', '/api/v1/l5/me?since=' + t0, null, b.A); assert.equal(me.rank, 1);
+  assert.deepEqual([me.sides.att.n, me.sides.def.n, me.sides.def.w, me.sides.def.l], [0, 2, 2, 0]); assert.ok(me.sides.def.d > 0, '방어 점수 변동 합');
+  assert.deepEqual([me.away.n, me.away.w, me.away.l], [2, 2, 0]); assert.equal(me.away.d, me.sides.def.d);
+  assert.equal(me.games.filter(g => g.role === 'b').length, 2); assert.ok(me.games.every(g => g.id > 0), '방어 경기도 다시 보기 번호');
 });
