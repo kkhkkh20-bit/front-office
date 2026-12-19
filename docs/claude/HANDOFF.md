@@ -1604,3 +1604,7 @@ See also [staff opinions and manager conversations](#staff-talk-1214).
 ## 2026-12-19 · Imported draft history (53)
 - Branch tor53-20261219, based on 5429bdd72c2d. Derive the menu from available records, preserve distinct player IDs, link retired cards and filter by an active domestic or overseas club.
 - Five regressions failed before and passed after, plus two roster rules. Verified draft history and the neighbouring board at 1366px and 390px; the compiled engine and seeded new-game state match main.
+
+## 2026-12-19 · All-Star presentation (54)
+- Branch tor54-20261219. Match the recorded league labels in the roster, MVP, boxes and awards; open the selected season from the history table; distinguish an unheld derby from missing data.
+- Five rule regressions, static checks and desktop/phone All-Star and news navigation verified. No game engine or patch notes edits.
