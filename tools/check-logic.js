@@ -50094,6 +50094,41 @@ function retTimeline1219(book1,book2,chron){const src=__p2s1203('src/ui/career/6
 T('[12-18 retired number tenure] 이적 전 직접 지정한 영구결번은 같은 해 옛 구단의 단장 연대기에 남는다',()=>{const row={y:2030,no:19,name:'이적 전 선수',pid:890};const h=retTimeline1219([row],[],[{tid:1,k:'retNo',y:2030,d:3000,gm:1,ref:890,t:'이적 전 선수 19번 영구결번 지정'}]);ok(h.includes('구단1-2030 19번 이적 전 선수 영구결번'),'이적한 해에 직접 지정한 옛 구단 영구결번 누락');ok(h.includes('구단1-2030 단장 취임')&&h.includes('구단2-2030 단장 취임'),'두 구단 취임 모두 유지');});
 T('[12-18 retired number tenure] 부임 전에 AI가 지정한 영구결번은 개인 연대기에 넣지 않는다',()=>{const h=retTimeline1219([],[{y:2030,no:31,name:'부임 전 선수',pid:891,auto:true}],[{tid:2,k:'retNo',y:2030,d:3001,gm:0,ref:891,t:'부임 전 선수 31번 영구결번'}]);ok(!h.includes('부임 전 선수'),'AI 지정 결번을 새 단장의 개인 연대기로 표시');});
 T('[12-18 retired number tenure] 옛 결번 장부만 남은 행은 단장 개인 지정으로 단정하지 않는다',()=>{const h=retTimeline1219([],[{y:2030,no:32,name:'옛 장부 선수',pid:892}],[]);ok(h.includes('<i>구단 결번</i>구단2-2030 32번 옛 장부 선수 영구결번'),'출처 없는 예전 연도는 구단 기록으로만 표시');});
+function ovaw1219Season(){ ovsPlateFixture(); const y=G.year,[a,b]=[ovusStart(y),ovgmBounds('NPB')[1]],seen={rng:true,rows:true};
+  for(let day=a-1;day<=b;day++){ G.day=day; ovgDaily(); const D=['MLB','NPB'].map(lg=>ovawAsDays(lg,y)), gameDay=D.some(x=>x&&x.g.includes(day));
+    const rows=gameDay?JSON.stringify([...G.ovr.L,...G.wps.L].map(e=>e.cu&&{...e.cu,aw:undefined})):null, st=__rngState(), n=__rngCalls();
+    ovawDaily(); if(__rngState()!==st||__rngCalls()!==n)seen.rng=false;
+    if(gameDay&&rows!==JSON.stringify([...G.ovr.L,...G.wps.L].map(e=>e.cu&&{...e.cu,aw:undefined})))seen.rows=false; }
+  return {y,seen}; }
+T('[12-19 해외 시상] 리그 전체 선수의 시즌 기록으로 MLB·트리플A·NPB·CPBL 시상을 정하고, 수상은 선수 시즌 기록에 남으며, 주 난수를 쓰지 않고 다시 불러도 같다',()=>{
+  const {y,seen}=ovaw1219Season(); ok(typeof ovawSeasonEnd==='function','해외 시상 함수 없음');
+  const st=__rngState(), n0=__rngCalls(), n=ovawSeasonEnd(y); ok(n===4,'시상한 리그 수 '+n); ok(__rngState()===st&&__rngCalls()===n0,'시상이 주 난수를 씀');
+  const A=G.ovaw.aw[y], once=JSON.stringify(G.ovaw); ok(ovawSeasonEnd(y)===0&&JSON.stringify(G.ovaw)===once,'두 번째 마감이 결과를 바꿈');
+  const k=(lg,key,s)=>A[lg].rows.filter(r=>r.k===key&&(s==null||r.s===s));
+  for(const s of [0,1]){ ok(k('MLB','MVP',s).length===1&&k('MLB','CY',s).length===1,'MLB 리그별 MVP·최고 투수상 '+s); ok(k('MLB','GG',s).length>=6&&k('MLB','SS',s).length>=6,'MLB 골드글러브·실버슬러거 '+s); ok(k('NPB','MVP',s).length===1&&k('NPB','SS',s).length>=6,'NPB 리그별 MVP·베스트나인 '+s); }
+  ok(k('NPB','CY').length===1&&k('NPB','CY')[0].s===-1,'NPB 최고 투수상은 하나'); ok(k('AAA','MVP').length===1&&k('CPBL','MVP').length===1&&!k('AAA','GG').length,'트리플A·CPBL은 MVP·신인왕만');
+  const all=lg=>[...G.wps.L,...G.ovr.L].filter(e=>e.cu?.sim&&e.cu.y===y&&ovsPlateKey(e.cu.l)===lg);
+  ok(new Set(A.MLB.rows.map(r=>r.id)).size>=12&&A.MLB.rows.some(r=>!all('MLB').some(e=>String(e.i)===r.id&&e.t==='s')),'시상이 일부 선수(주목 선수)에게만 감');
+  const mvp=k('MLB','MVP',0)[0], e=[...G.wps.L,...G.ovr.L].find(e=>String(e.i)===mvp.id); ok(e&&(e.cu.aw||[]).includes('MVP'),'MVP 수상이 선수 시즌 기록에 없음');
+  const G0=ovawGames('MLB',y), pool=ovawPool('MLB',y); ovawVals('MLB',y,pool); const best=pool.filter(o=>o.s===0&&(o.P?o.p.outs>=2.4*G0:o.b.pa>=2*G0)).sort((a,b)=>b.mv-a.mv)[0]; ok(best&&best.id===mvp.id,'MVP가 시즌 가치 1위가 아님');
+  ok(ovawKeys(mvp.id,'MLB',y).includes('MVP')&&ovawKeys('nobody','MLB',y).length===0&&ovawKeys(mvp.id,'MLB',y-5)===null,'해외파 줄에 넘길 수상 목록');
+  const car=G.ovaw.car.MLB[mvp.id]; ok(car&&car[2]===y&&G.ovaw.cy.MLB===y&&Array.isArray(car[5])&&car[5].length===OVAW_B.length,'통산 기록 한 줄');
+  ok(['hr','avg','so','era'].every(c=>(G.ovaw.best.MLB[c]||[]).length>0),'시즌 최고 기록');
+  /* all-star: rosters a week before, one MLB game and two NPB games; no main RNG, season rows untouched */
+  const S=G.ovaw.as[y]; ok(S&&S.MLB&&S.NPB&&S.MLB.r.every(r=>r.length>=20&&r.filter(x=>x[5]).length===9)&&S.MLB.g.length===1&&S.NPB.g.length===2,'올스타 명단·경기 수');
+  ok(S.MLB.g[0].mvp&&S.NPB.g.every(g=>g.sc.length===2&&g.box.length>0),'올스타 결과·MVP'); ok(seen.rng,'올스타가 주 난수를 씀'); ok(seen.rows,'올스타전 기록이 시즌 기록에 들어감');
+  const as1=S.MLB.r[0].find(x=>x[5]), ae=[...G.wps.L,...G.ovr.L].find(e=>String(e.i)===as1[0]); ok(ae&&(ae.cu.aw||[]).includes('AS'),'올스타 선정이 시즌 기록에 없음'); });
+T('[12-19 해외 시상] 새 세계에는 해외 시상 기록이 없고, 상 이름에 실존 인물 이름을 쓰지 않으며, 해외파 줄은 리그 시상을 따른다',()=>{
+  fresh(); ok(G.ovaw===undefined,'새 세계에 해외 시상 기록'); ok(ovawSeasonEnd(G.year)===0&&G.ovaw===undefined,'경기 기록 없는 시즌에 시상');
+  ok(!/사이영|사와무라/.test(JSON.stringify(OVS_AW))&&ovsAwNm('CY','MLB')==='최고 투수상','실존 인물 이름의 상');
+  const src=__p2s1203('src/engine/market/35a_ovs_league.js','function ovsFinish','function ovsWires'); ok(src.includes('ovawKeys(a.id')&&src.includes("withRng(rngHash('ovs-plate-award'"),'해외파 시즌 줄이 리그 시상을 따르지 않음');
+  const ui=__p2s1203('src/ui/league/16b_ovs_league.js','function ovlHubView','function ovlHubHead'); ok(ui.includes("['aw','시상']")&&ui.includes("['as','올스타']")&&ui.includes("['rm','기록실']"),'해외 리그 화면 탭'); });
+T('[12-19 해외 시상] 기록실: 통산 이정표·명예의 전당은 기준을 넘은 은퇴 선수만, 한 번씩',()=>{
+  fresh(); const y=G.year; ovawInit(); const z=OVAW_B.map(()=>0), bat=o=>OVAW_B.map(k=>o[k]||0);
+  G.ovaw.car.MLB={'L1':['전설 타자',y-20,y-3,0,0,bat({g:2500,pa:10000,ab:9000,h:3100,hr:420,rbi:1600}),0],'L2':['현역 타자',y-20,y,1,0,bat({h:3200}),0],'L3':['보통 타자',y-10,y-4,2,0,bat({h:900,hr:80}),0]};
+  ovawHof('MLB',y); const H=G.ovaw.hof.MLB.map(x=>x[0]); ok(H.length===1&&H[0]==='L1','명예의 전당 '+H.join(','));
+  ovawHof('MLB',y); ok(G.ovaw.hof.MLB.length===1,'같은 선수를 두 번 헌액');
+  ok(ovawCarTop('MLB','h',2).map(x=>x.id).join(',')==='L2,L1','통산 안타 순위'); });
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;

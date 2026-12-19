@@ -241,6 +241,15 @@ body .ltile .l1>span>i{display:flex;align-items:center;gap:4px;white-space:nowra
 :is(.ovh-st,.ovh-pt) td.n .pill{font-size:10px;padding:0 4px;margin-left:3px;line-height:1.4}.ovh-pt td.n .am-sc{display:block;line-height:1.2;white-space:normal}.ovh-al{margin:4px 0 0;line-height:1.6}:is(.ovh-al,.ovh-aw,.ovh-pt) .lnk{padding:0;min-height:0}
 .ovh-ht td{vertical-align:top;white-space:normal;word-break:keep-all;text-align:left}.ovh-ht th{text-align:left}.ovh-ht td:first-child{width:52px;white-space:nowrap}.ovh-sub{display:block}.ovh-aw{margin:4px 0;padding-left:16px}
 @media(min-width:700px){.am-lg.ovh-lg{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}}
+/* 12-19 overseas 시상·올스타·기록실 (16b ova*) */
+.awb-r.ova-r{grid-template-columns:4.6em 52px minmax(6.5em,9em) minmax(0,1fr)}
+.ova-race{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:8px}
+.ova-rc{padding:8px 10px;border-radius:8px;background:var(--panel2,#1d232b);min-width:0}.ova-rc ol{margin:4px 0 0;padding-left:1.4em;font-size:13px}.ova-rc li em{font-style:normal;color:var(--muted)}
+.ova-box{display:flex;flex-wrap:wrap;gap:2px 14px;font-size:13px}.ova-box em{font-style:normal;color:var(--muted)}
+.ova-asw{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:8px;min-width:0}.ova-asr{min-width:0}
+.ova-ast tr.st td{font-weight:600}
+.ova-ms{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;font-size:13px}.ova-ms li{padding:4px 8px;border-radius:6px;background:var(--panel2,#1d232b);overflow-wrap:anywhere}.ova-ms em{font-style:normal;color:var(--muted)}
+@media (max-width:760px){.ova-asw{grid-template-columns:minmax(0,1fr)}.ova-r{grid-template-columns:4.2em 30px minmax(0,1fr)}.ova-r .awb-l{grid-column:3/-1;grid-row:2;font-size:12px}}
 /* 해외 리그 주목 선수: 타자·투수 표는 업무 화면 칸(ws-panel) 안에서 스크롤 */
 .ovt-h{margin:6px 0}.ovt-e{font-size:13px;padding:8px 0}.ovt-t{width:100%}.ovt-t th,.ovt-t td{text-align:right;white-space:nowrap}.ovt-t th:nth-child(-n+3),.ovt-t td:nth-child(-n+3){text-align:left}
 .ovt-t td.ovt-n{white-space:normal;min-width:150px}.ovt-n .pm-n .av{width:30px;height:30px;flex:none}.ovt-n .pm-n span{display:grid;line-height:1.3}.ovt-n .pm-n i{font-style:normal;font-size:12px;color:var(--muted)}.ovt-t tbody tr{cursor:pointer}
