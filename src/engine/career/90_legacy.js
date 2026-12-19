@@ -108,10 +108,15 @@ function legPresSync(quiet){ if(G&&G.boss)for(const k of Object.keys(G.boss))try
 function legWins5(){ const H=(G.history||[]).filter(h=>h.order&&h.order[0]&&h.order[0].w!=null); const W=[];
   for(const t of G.teams)for(let i=0;i+5<=H.length;i++){ const S=H.slice(i,i+5); if(S[4].y-S[0].y!==4||finClubEra(t.id,S[0].y)!==finClubEra(t.id,S[4].y))continue; let w=0,l=0,c=0; for(const h of S){ const o=h.order.find(o=>o.tid===t.id); if(!o){ w=-1; break; } w+=o.w||0; l+=o.l||0; if(h.champ===t.id)c++; } if(w>=0)W.push({t:t.id,y0:S[0].y,y1:S[4].y,w,l,c}); }
   const sc=x=>x.c*1000+legPct(x); W.sort((a,b)=>sc(b)-sc(a)); const pick=[]; for(const x of W)if(!pick.some(p=>p.t===x.t&&p.y1>=x.y0&&x.y1>=p.y0))pick.push(x);
-  const gmOf5=x=>{ const r=legRec().L.find(r=>r.t===x.t&&r.y0<=x.y0+2&&r.y1>=x.y0+2); return r?r.n:null; }; /* 가운데 해 단장 */
+  const D=legRec().L;
+  const gmOf5=x=>{ const y=x.y0+2, rows=D.filter(r=>r.t===x.t&&r.y0<=y&&r.y1>=y);
+    // A part-season stint can cover the same calendar year as its successor.
+    const r=rows.find(r=>r.ys?.includes(y))||rows.filter(r=>!Array.isArray(r.ys)&&r.s>0).sort((a,b)=>b.y0-a.y0||b.y1-a.y1)[0];
+    return r?legPersonName(r.k,r.n):null;
+  };
   for(const x of pick){ x.gm=gmOf5(x); x.sc=sc(x); }
   const S=((G.myC&&G.myC.seas)||[]).filter(s=>!s.part).slice().sort((a,b)=>a.y-b.y); let me=null;
-  for(let i=0;i+5<=S.length;i++){ const Q=S.slice(i,i+5); if(Q[4].y-Q[0].y!==4||Q.some(s=>s.tid!==Q[0].tid))continue; const x={t:Q[0].tid,y0:Q[0].y,y1:Q[4].y,w:sum(Q.map(s=>s.w)),l:sum(Q.map(s=>s.l)),c:Q.filter(s=>s.ch===1).length}; x.sc=sc(x); if(!me||x.sc>me.sc)me=x; }
+  for(let i=0;i+5<=S.length;i++){ const Q=S.slice(i,i+5); if(Q[4].y-Q[0].y!==4||Q.some((s,j)=>s.tid!==Q[0].tid||s.y!==Q[0].y+j)||finClubEra(Q[0].tid,Q[0].y)!==finClubEra(Q[0].tid,Q[4].y))continue; const x={t:Q[0].tid,y0:Q[0].y,y1:Q[4].y,w:sum(Q.map(s=>s.w)),l:sum(Q.map(s=>s.l)),c:Q.filter(s=>s.ch===1).length}; x.sc=sc(x); if(!me||x.sc>me.sc)me=x; }
   if(me){ me.gm=legMeName(); me.rk=W.filter(p=>sc(p)>me.sc).length+1; }
   return {top:pick,me}; }
 /* 사람별 합계(단장 명예의 전당) */

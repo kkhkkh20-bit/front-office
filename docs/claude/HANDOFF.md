@@ -1612,3 +1612,7 @@ See also [staff opinions and manager conversations](#staff-talk-1214).
 ## 2026-12-19 · Retired franchise archive (55)
 - Branch tor55-20261219. Keep the franchise marker separate from Futures rows. Old archives with only a marker retain verified first-team records without inventing the missing Futures records.
 - Five targeted rule regressions and real retired-card checks at 1366px and 390px. The complete seeded new-game state and next main RNG draw match main.
+
+## 2026-12-19 · Dynasty and GM timeline (57)
+- Branch tor57-20261219. Use the completed season to select the middle-year GM; stop a personal five-year window at a franchise succession. Cite the club identity of the season in appointments, titles, departures and retired-number history.
+- Five targeted regressions, actual timeline and dynasty navigation at 1366px and 390px, and exact seeded world/RNG match. No patch-note change.
