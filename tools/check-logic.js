@@ -51133,6 +51133,13 @@ T('[12-18 주간 훈련 카드 QA] 이미 이적하거나 사라진 선수의 �
 T('[12-18 주간 훈련 카드 QA] 대표 차출·부상 등 훈련을 받을 수 없는 대상에게 승인 버튼을 띄우지 않는다',()=>{const R=(id,pid)=>({id,tid:1,pid,k:'def',st:'open',exp:11,t:'확인'});const h=fo90Plan({req:[R('away',5),R('hurt',6)],p:{5:{name:'차출선수',team:1,aw:'대표팀 차출 중이라'},6:{name:'부상선수',team:1,injOut:3}}});ok(!h.includes('away:1')&&!h.includes('hurt:1')&&h.includes('away:0')&&h.includes('승인할 수 없음'),'훈련할 수 없는 선수를 승인하도록 보임');});
 T('[12-18 주간 훈련 카드 QA] 전 버전의 알 수 없는 요청 종류가 있어도 주간 계획 화면을 열 수 있다',()=>{const h=fo90Plan({req:[{id:'unknown',tid:1,pid:5,k:'old',st:'open',exp:11,t:'확인'},{tid:1,pid:5,k:'old',st:'no'}],p:{5:{name:'타자',team:1}}});ok(h.includes('주간 훈련 계획')&&!h.includes('unknown:')&&h.includes('기록된 훈련 요청'),'낡은 종류의 요청으로 전체 화면이 깨짐');});
 T('[12-18 주간 훈련 카드 QA] 처리한 요청의 선수가 은퇴해도 보관된 이름은 최근 요청에 표시한다',()=>{const h=fo90Plan({req:[{tid:1,pid:8,k:'def',st:'ok'}],arch:{8:{name:'은퇴선수검수'}}});ok(h.includes('은퇴선수검수 수비 훈련 승인'),'보관 선수 기록을 쓸 수 있는데 모호하게 선수로만 표기');});
+function fo91Pay(rows,c=5000){const Y=[2099,2100,2101,2102,2103],V={G:{user:1},payFutureRows:()=>({Y,rows}),capOf:()=>c,money:n=>n+'원',moneyY:n=>n+'원',posLabel:()=>'',esc:String,csec:(t,b)=>b};return new Function(...Object.keys(V),__p2s1203('src/ui/finance/38_finance_tab.js','function payFutureView(','/* ---------- 프랜차이즈 예외')+';return payFutureView()')(...Object.values(V));}
+function fo91Row(id,neg,lastY=2099){const v={2099:180};for(let y=2100;y<=lastY;y++)v[y]=180;return {p:{id,name:'검수'+id,sal:180,age:27},neg,lastY,v};}
+T('[12-18 연봉 전망 화면 QA] 보류 선수의 연봉 협상과 기존 다년계약 만료를 별도로 집계한다',()=>{const h=fo91Pay([fo91Row(1,true),fo91Row(2,false),fo91Row(3,false,2101)]);ok(h.includes('연봉 협상 1명')&&h.includes('계약 만료 1명'),'계약 만료 선수를 연봉 협상 대상에 합산');});
+T('[12-18 연봉 전망 화면 QA] 계약이 끝난 뒤 첫 시즌을 빈 칸이 아닌 만료로 보여준다',()=>{const h=fo91Pay([fo91Row(2,false,2100)]);ok(h.includes('180원</td><td class="num"><span class="small muted">만료</span>'),'다년계약 만료 시점이 빈 칸이라 알 수 없음');});
+T('[12-18 연봉 전망 화면 QA] 40명을 넘는 표시는 목록에 나온 인원과 대상 인원을 별도로 알려준다',()=>{const h=fo91Pay(Array.from({length:43},(_,i)=>fo91Row(i,false,2101)));ok(h.includes('표시 40/43명')&&h.includes('검수39')&&!h.includes('검수42'),'상위 40명 제한이 안내되지 않음');});
+T('[12-18 연봉 전망 화면 QA] 선수 기록이 없는 연봉표는 빈 몸통 대신 자료가 없다고 표시한다',()=>{const h=fo91Pay([]);ok(h.includes('표시할 계약 선수가 없습니다.'),'비어 있는 연봉표에 안내가 없음');});
+T('[12-18 연봉 전망 화면 QA] 상한 정보가 없을 때 0으로 나눈 비율을 화면에 그리지 않는다',()=>{const h=fo91Pay([],0);ok(!h.includes('NaN%')&&h.includes('상한 정보 없음'),'상한 자료가 없는데 NaN 비율 혹은 0원 상한으로 표시');});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
