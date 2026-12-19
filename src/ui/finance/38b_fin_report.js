@@ -1,7 +1,16 @@
 /* ---------- 재정 보고서 · 대출 · 약정 지출 (owner 11-26, FM style) ----------
    Numbers come only from the engine (19b_fin_report: finBreak, merchMul, pcStrOf, loanTerms, loanDue, commitView). No new calculation here. */
 const finSg=v=>`<span class="${v<0?'bad':v>0?'good':''}">${v>0?'+':''}${money(v)}</span>`;
-function finPastFins(tid,n){ return (G.history||[]).filter(h=>h.fins&&h.fins[tid]).slice(-n).reverse().map(h=>({y:h.y,f:h.fins[tid]})); }
+function finPastFins(tid,n){
+  const books=new Map();
+  for(const h of [...(G.history||[]),G.last]){
+    const f=h?.fins?.[tid];
+    if(!Number.isFinite(h?.y)||!Array.isArray(f?.inc)||!Array.isArray(f?.exp))continue;
+    const d=Number.isFinite(h.d)?h.d:-Infinity;
+    if(!books.has(h.y)||d>=books.get(h.y).d)books.set(h.y,{y:h.y,f,d});
+  }
+  return [...books.values()].sort((a,b)=>b.y-a.y).slice(0,n);
+}
 function finRepView(){ const tid=G.user, b=budget(), B=finBreak(b.inc,b.exp), fy=sponSeason(), P=G.finPlan&&G.finPlan.tid===tid&&G.finPlan.fy===fy?G.finPlan:null, H=finPastFins(tid,2).map(x=>({y:x.y,f:x.f,B:finBreak(x.f.inc,x.f.exp)}));
   const cell=v=>v==null?'<td class="num muted">-</td>':`<td class="num">${money(v)}</td>`;
   const row=(c,side)=>{ const pl=P?P[side][c.k]??0:null, past=H.map(h=>(h.B[side].find(x=>x.k===c.k)||{v:0}).v); if(!c.v&&!pl&&!past.some(Boolean))return '';
@@ -11,11 +20,14 @@ function finRepView(){ const tid=G.user, b=budget(), B=finBreak(b.inc,b.exp), fy
   const sub=(l,v,pl,past)=>`<tr class="fr-sub"><td>${l}</td><td class="num"><b>${money(v)}</b></td>${cell(pl)}<td class="num">${pl==null?'-':finSg(v-pl)}</td>${past.map(cell).join('')}</tr>`;
   const head=`<tr><th>항목</th><th class="num">올해 예상</th><th class="num">확정 예산</th><th class="num">차이</th>${H.map(h=>`<th class="num">${h.y} 실제</th>`).join('')}</tr>`;
   const sumP=side=>P?sum(Object.values(P[side])):null, pastT=side=>H.map(h=>h.B[side==='inc'?'I':'E']);
-  const tkRow=sp?`<tr class="fr-sp"><td class="small muted">└ 시즌권 ${Math.round(sp.share*100)}% · 일반 입장</td><td class="num small">${money(sp.season)} · ${money(sp.gate)}</td><td></td><td></td>${H.map(h=>{ const r=(h.f.inc.find(x=>x[0]==='입장 수입')||[0,0])[1], s=finTicketSplit(tid,r,h.f.stShare??finTicketShare(tid)); return `<td class="num small muted">${money(s.season)} · ${money(s.gate)}</td>`; }).join('')}</tr>`:'';
+  const tkRow=sp?`<tr class="fr-sp"><td class="small muted">└ 시즌권 ${Math.round(sp.share*100)}% · 일반 입장</td><td class="num small">${money(sp.season)} · ${money(sp.gate)}</td><td></td><td></td>${H.map(h=>{ const r=(h.f.inc.find(x=>x[0]==='입장 수입')||[0,0])[1], share=h.f.stShare;
+    if(!Number.isFinite(share)||share<0||share>1)return '<td class="num small muted">구분 기록 없음</td>';
+    const s=finTicketSplit(tid,r,share); return `<td class="num small muted">${money(s.season)} · ${money(s.gate)}</td>`; }).join('')}</tr>`:'';
   const inc=B.inc.map(c=>row(c,'inc')+(c.k==='tkt'?tkRow:'')).join(''), exp=B.exp.map(c=>row(c,'exp')).join('');
-  const net=B.I-B.E, pNet=P?sumP('inc')-sumP('exp'):null;
-  const tbl=`<div class="tw fr-tw"><table class="fr-t"><thead>${head}</thead><tbody><tr class="fr-h"><td colspan="${4+H.length}">수입</td></tr>${inc}${sub('수입 합계',B.I,sumP('inc'),pastT('inc'))}<tr class="fr-h"><td colspan="${4+H.length}">지출</td></tr>${exp}${sub('지출 합계',B.E,sumP('exp'),pastT('exp'))}${sub('수지(모기업 지원 전)',net,pNet,H.map(h=>h.B.I-h.B.E))}</tbody></table></div>`;
-  const note=`<p class="small muted">올해 예상은 ${dmd(finYearEnd())} 결산까지 연간 예상(재정 탭 '올해 예산'과 같은 장부)입니다. 확정 예산은 ${P?`${dsh(P.d)} 기록한 시즌 예산의 항목별 금액`:'시즌 예산이 확정되면 기록됩니다'}. 지난 시즌은 실제 결산이며 모기업 지원(적자 보전)이 수입에 들어 있습니다. 항목에 마우스를 올리면 세부 내역이 보입니다.</p>`;
+  const beforeParent=q=>q.I-q.E-(q.inc.find(x=>x.k==='par')?.v??0);
+  const net=beforeParent(B), pNet=P?sumP('inc')-sumP('exp')-(P.inc.par??0):null;
+  const tbl=`<div class="tw fr-tw"><table class="fr-t"><thead>${head}</thead><tbody><tr class="fr-h"><td colspan="${4+H.length}">수입</td></tr>${inc}${sub('수입 합계',B.I,sumP('inc'),pastT('inc'))}<tr class="fr-h"><td colspan="${4+H.length}">지출</td></tr>${exp}${sub('지출 합계',B.E,sumP('exp'),pastT('exp'))}${sub('수지(모기업 지원 전)',net,pNet,H.map(h=>beforeParent(h.B)))}</tbody></table></div>`;
+  const note=`<p class="small muted">올해 예상은 ${dmd(finYearEnd())} 결산까지 연간 예상(재정 탭 '올해 예산'과 같은 장부)입니다. 확정 예산은 ${P?`${dsh(P.d)} 기록한 시즌 예산의 항목별 금액`:'시즌 예산이 확정되면 기록됩니다'}. 지난 시즌은 실제 결산입니다. 수입 합계에는 모기업 지원·출자가 들어가지만 지원 전 수지에서는 제외합니다. 항목에 마우스를 올리면 세부 내역이 보입니다.</p>`;
   const r=G.sea&&G.sea.rec&&G.sea.rec[tid], wp=r&&r.w+r.l>=10?r.w/(r.w+r.l):.5, M=merchMul(tid,{wp,...(G.ps&&G.ps.champ!=null?merchResOf(tid,G.ps):{})}), pc=pcStrOf(team(tid)), t=team(tid);
   const pct=v=>`${v>=0?'+':''}${Math.round(v*100)}%`;
   const drv=csec('수입원 분석',`<div class="fr-kv"><div><span>유니폼·상품 판매 배율</span><b>×${M.m.toFixed(2)}</b><em>스타 ${pct(M.star)} · 선수 인기 ${pct(M.pop||0)} · 팬 여론 ${pct(M.fan)} · 성적 ${pct(M.res)}</em></div>

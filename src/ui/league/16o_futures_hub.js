@@ -26,7 +26,8 @@ function flhL10(L){ if(!L||!L.length)return '-'; const s=L.slice(-10), w=s.filte
 const flhPct=r=>r[1]+r[2]?fmt3(r[1]/(r[1]+r[2])):'-';
 const flhObpDen=h=>(h.ab||0)+(h.bb||0)+(h.hbp||0)+(h.sf||0);
 const flhGB=(top,r)=>(((top[1]-r[1])+(r[2]-top[2]))/2).toFixed(1);
-function flhTeam(t,y){ return t===FL_SM||t==='sm'?'<span class="tname flh-sm"><b>상무</b></span>':`<button class="lnk tname" data-a="lteamGo" data-v="${t}">${badge(t,16)}${esc(tshort(t,y))}</button>`; }
+function flhBadge(t,y,size){ return t==null||t===FL_SM||t==='sm'||y!=null&&(tshort(t,y)!==tshort(t)||typeof finCurrentSeason==='function'&&!finCurrentSeason(t,y))?'':badge(t,size); }
+function flhTeam(t,y){ return t===FL_SM||t==='sm'?'<span class="tname flh-sm"><b>상무</b></span>':`<button class="lnk tname" data-a="lteamGo" data-v="${t}">${flhBadge(t,y,16)}${esc(tshort(t,y))}</button>`; }
 function flhDivName(k){ return k==='N'?'북부리그':'남부리그'; }
 /* Standings table. full = every column (순위 tab); otherwise the compact summary. */
 function flhStandTbl(S,k,full){ const L=S.div?.[k]||[]; if(!L.length)return `<p class="flh-note">${flhDivName(k)} 기록 없음</p>`; const top=L[0], form=full&&S.F?flhForm(S.F):null;
@@ -52,15 +53,15 @@ function flhNotable(S){ if(S.me==null)return ''; const g=flClubGames(S.me,S.y), 
   return `<div class="flh-two"><div><h4>타자 <span class="small muted">OPS</span></h4><ol class="flh-ol">${B.map(x=>li(x,`${fmt3(bRate(x.h).ops)} · ${x.h.pa}타석`)).join('')||''}</ol>${B.length?'':'<p class="flh-note">기록 없음</p>'}</div>
     <div><h4>투수 <span class="small muted">평균자책점</span></h4><ol class="flh-ol">${P.map(x=>li(x,`${pRate(x.h).era.toFixed(2)} · ${ipStr(x.h.outs)}이닝`)).join('')||''}</ol>${P.length?'':'<p class="flh-note">기록 없음</p>'}</div></div>`; }
 /* Next futures games of our club (fixture rules are RNG-free: flGameOn). */
-function flhNext(S,n){ if(S.y!==G.year||S.done||S.me==null||S.me!==G.user||typeof flGameOn!=='function')return []; const out=[]; for(let d=G.day+1;d<=G.day+21&&out.length<n;d++){ let m=null; try{ m=flGameOn(S.me,d); }catch(e){ m=null; } if(m)out.push({d,...m}); } return out; }
+function flhNext(S,n){ if(G.unemp||S.y!==G.year||S.done||S.me==null||S.me!==G.user||typeof flGameOn!=='function')return []; const out=[]; for(let d=G.day+1;d<=G.day+21&&out.length<n;d++){ let m=null; try{ m=flGameOn(S.me,d); }catch(e){ m=null; } if(m)out.push({d,...m}); } return out; }
 function flhClubCard(S){ const M=flhMine(S); const t=S.me;
   if(t==null)return csec('우리 2군','<p class="flh-note">이 시즌에 맡은 구단이 없습니다.</p>');
-  const current=S.F&&S.F.y===G.year&&t===G.user, off=current&&staffOff(), C=current&&!off?coachesOf(G.user).fm:null;
+  const current=!G.unemp&&S.F&&S.F.y===G.year&&t===G.user, off=current&&staffOff(), C=current&&!off?coachesOf(G.user).fm:null;
   const mgr=current?`<div class="flh-kv"><span>2군 감독</span>${C?`<button class="lnk" data-a="go" data-v="staff:coach">${staffIdentity(C,{role:'2군 감독'})}</button>`:off?'<b class="muted">스태프 운영 꺼짐</b>':'<b class="muted">공석</b>'}</div>`:'';
   const rec=M&&!(M.r[1]+M.r[2]+M.r[3])&&S.F?'<div class="flh-kv"><span>성적</span><b>첫 경기 전</b></div>':M?`<div class="flh-kv"><span>성적</span><b>${M.r[1]}승 ${M.r[2]}패${M.r[3]?' '+M.r[3]+'무':''} · 승률 ${flhPct(M.r)}</b></div><div class="flh-kv"><span>순위</span><b>${flhDivName(M.k)} ${M.rank}위${M.rank>1?` · 1위와 ${flhGB(M.top,M.r)}경기 차`:''}</b></div>`:'<p class="flh-note">이 시즌 순위 기록이 없습니다.</p>';
   const form=S.F?flhForm(S.F)[t]:null; const fm=form&&form.length?`<div class="flh-kv"><span>흐름</span><b>최근 10경기 ${flhL10(form)} · ${flhStreak(form)}</b></div>`:'';
   const nx=flhNext(S,3); const next=nx.length?`<div class="flh-kv"><span>다음 경기</span><b>${nx.map(x=>`${dmd(x.d)} ${x.home?'홈':'원정'} vs ${esc(flName(x.op))}`).join(' · ')}</b></div>`:'';
-  return csec(`${badge(t,18)} ${esc(tshort(t,S.y))} 2군`,`<div class="flh-club">${mgr}${rec}${fm}${next}</div><h4 class="flh-h4">눈에 띄는 선수 ${hiI('우리 2군 기록만 봅니다. 타자는 OPS(구단 경기 수 이상 타석, 최소 15타석), 투수는 평균자책점(구단 경기 수의 절반 이상 이닝, 최소 10이닝) 순입니다. 그 시즌 나이로 24세 이하는 유망으로 표시합니다.')}</h4>${flhNotable(S)}`); }
+  return csec(`${flhBadge(t,S.y,18)} ${esc(tshort(t,S.y))} 2군`,`<div class="flh-club">${mgr}${rec}${fm}${next}</div><h4 class="flh-h4">눈에 띄는 선수 ${hiI('우리 2군 기록만 봅니다. 타자는 OPS(구단 경기 수 이상 타석, 최소 15타석), 투수는 평균자책점(구단 경기 수의 절반 이상 이닝, 최소 10이닝) 순입니다. 그 시즌 나이로 24세 이하는 유망으로 표시합니다.')}</h4>${flhNotable(S)}`); }
 function flhSummary(S){ const recent=S.F&&S.F===G.fl&&S.me===G.user?flRecent(6):'';
   return `<div class="flh-grid"><div class="flh-col">${flhClubCard(S)}${recent}</div><div class="flh-col">${csec(`${S.y} 순위 ${hiI(FLH_RULE)}`,flhStandTbl(S,'N',false)+flhStandTbl(S,'S',false),`<button class="btn small" data-a="itab" data-v="flh:stand">전체 순위 ›</button>`)}${flhLeadCard(S,3,true)}</div></div>`; }
 function flhStand(S){ if(!S.div)return csec(`${S.y} 순위`,'<p class="flh-note">이 시즌의 퓨처스리그 순위는 보관되어 있지 않습니다.</p>');
@@ -102,8 +103,8 @@ function flhTeams(S){ const y=S.y, T={}; if(S.F&&!S.F.games.length)return csec(`
   return `<div class="flh-grid">${csec(`${y} 팀 타격${pt} ${hiI('선수 퓨처스 기록을 구단별로 더했습니다. 상무 복무 중 기록은 상무 팀에 합칩니다. 득점·실점은 경기 결과 기준입니다.')}`,stbl('flhB',bat,rows,{def:{k:'ops',dir:-1},me:r=>r.tid===S.me,rank:true}))}${csec(`${y} 팀 투구${pt}`,stbl('flhP',pit,rows,{def:{k:'era',dir:1},me:r=>r.tid===S.me,rank:true})+sm)}</div>`; }
 /* Leaders: live lines when they are still kept, else the stored summary, else 기록 없음. */
 /* QC 12-18 #1: a finished season keeps its stored final leaders; live lines only fill a category the summary lacks. */
-function flhLeaders(S){ const st=S.H&&S.H.lead&&typeof S.H.lead==='object'?S.H.lead:null; const has=st&&FL_LEAD.every(c=>Array.isArray(st[c.k]));
-  if(has)return S.H.tm?st:flhLeadSplitOld(S.y,st); const rows=flPlayerSeason(S.y); if(!rows.length)return st; const live=flLeaders(S.y,5,rows);
+function flhLeaders(S){ const kept=S.H&&S.H.lead&&typeof S.H.lead==='object'?S.H.lead:null, st=kept&&!S.H.tm?flhLeadSplitOld(S.y,kept):kept; const has=st&&FL_LEAD.every(c=>Array.isArray(st[c.k]));
+  if(has)return st; const rows=flPlayerSeason(S.y); if(!rows.length)return st; const live=flLeaders(S.y,5,rows);
   return st?Object.fromEntries(FL_LEAD.map(c=>[c.k,Array.isArray(st[c.k])?st[c.k]:live[c.k]])):live; }
 /* QC2 12-18 #4: a summary stored before club splits (no tm) gets them from the kept lines; a player whose lines are gone keeps one club. */
 function flhLeadSplitOld(y,st){ let R=null; try{ R=new Map(flPlayerSeason(y).filter(x=>(x.ts||[]).length>1).map(x=>[String(x.p.id)+':'+(x.p.isP?1:0),x])); }catch(e){ R=null; } if(!R||!R.size)return st;
@@ -111,16 +112,16 @@ function flhLeadSplitOld(y,st){ let R=null; try{ R=new Map(flPlayerSeason(y).fil
     return [k,L.map(e=>{ const x=Array.isArray(e)&&e.length<5?R.get(String(e[0])+':'+(c.p?1:0)):null; return x?[...e,flLeadSplit(c,x)]:e; })]; })); }
 /* Club text of a leader line: 'A→B' (2 clubs, in order played) or 'N개 구단'; one club = that club. */
 function flhClubLabel(t,y){ return t===FL_SM?'상무':tshort(t,y); }
-function flhLeadClub(t,sp,y,b){ if(Array.isArray(sp)&&sp.length>1)return sp.length===2?`${esc(flhClubLabel(sp[0][0],y))}→${esc(flhClubLabel(sp[1][0],y))}`:`${sp.length}개 구단`; return t!=null?`${b&&t!==FL_SM?badge(t,14)+' ':''}${esc(flhClubLabel(t,y))}`:''; }
-function flhLeadCard(S,n,compact){ const L=flhLeaders(S);
+function flhLeadClub(t,sp,y,b){ if(Array.isArray(sp)&&sp.length>1)return sp.length===2?`${esc(flhClubLabel(sp[0][0],y))}→${esc(flhClubLabel(sp[1][0],y))}`:`${sp.length}개 구단`; return t!=null?`${b?flhBadge(t,y,14)+' ':''}${esc(flhClubLabel(t,y))}`:''; }
+function flhLeadCard(S,n,compact){ const L=flhLeaders(S), name=(id,saved)=>S.y<G.year&&saved?saved:G.players[id]?.name||saved;
   const tile=c=>{ const s=(L&&L[c.k]||[]).slice(0,n); const fm=v=>c.f?c.f(v):v;
     const mine=e=>e[2]===S.me||Array.isArray(e[4])&&e[4].some(z=>z[0]===S.me);
-    const sp=s.filter(e=>Array.isArray(e[4])&&e[4].length>1), spHelp=sp.length?' '+hiI('구단별 기록 · '+sp.map(e=>`${G.players[e[0]]?.name||e[1]}: ${e[4].map(([t,v])=>`${flhClubLabel(t,S.y)} ${v==null?'-':fm(v)}`).join(' → ')}`).join(' / ')):'';
+    const sp=s.filter(e=>Array.isArray(e[4])&&e[4].length>1), spHelp=sp.length?' '+hiI('구단별 기록 · '+sp.map(e=>`${name(e[0],e[1])}: ${e[4].map(([t,v])=>`${flhClubLabel(t,S.y)} ${v==null?'-':fm(v)}`).join(' → ')}`).join(' / ')):'';
     if(!s.length)return `<div class="ltile"><div class="lh">${c.l}</div><p class="flh-note flh-none">${c.q&&!flClubGames(S.me??-1,S.y)&&!S.F&&!S.H?'기록 없음 (구단 경기 수 미보관)':'기록 없음'}</p></div>`;
     const [id,nmv,t,v,sp1]=s[0], p=G.players[id];
     const team=flhLeadClub(t,sp1,S.y,true);
-    return `<div class="ltile"><div class="lh">${c.l}${spHelp}</div><button class="l1${mine(s[0])?' me':''}"${flhCardOpen(id)?` data-a="player" data-v="${id}"`:' disabled'}>${p?avImg(p,true):''}<span><b>${esc(p?p.name:nmv)}</b><i>${team}</i></span><em class="num">${fm(v)}</em></button>
-      <ol>${s.slice(1).map(e2=>{ const [id2,nm2,t2,v2,sp2]=e2; const q=G.players[id2]; const rk=s.findIndex(z=>Math.abs(z[3]-v2)<1e-9)+1; return `<li class="${mine(e2)?'me':''}"><button${flhCardOpen(id2)?` data-a="player" data-v="${id2}"`:' disabled'}><i>${rk}</i>${esc(q?q.name:nm2)} <span class="muted">${flhLeadClub(t2,sp2,S.y,false)}</span><b class="num">${fm(v2)}</b></button></li>`; }).join('')}</ol></div>`; };
+    return `<div class="ltile"><div class="lh">${c.l}${spHelp}</div><button class="l1${mine(s[0])?' me':''}"${flhCardOpen(id)?` data-a="player" data-v="${id}"`:' disabled'}>${p?avImg(p,true):''}<span><b>${esc(name(id,nmv))}</b><i>${team}</i></span><em class="num">${fm(v)}</em></button>
+      <ol>${s.slice(1).map(e2=>{ const [id2,nm2,t2,v2,sp2]=e2; const rk=s.findIndex(z=>Math.abs(z[3]-v2)<1e-9)+1; return `<li class="${mine(e2)?'me':''}"><button${flhCardOpen(id2)?` data-a="player" data-v="${id2}"`:' disabled'}><i>${rk}</i>${esc(name(id2,nm2))} <span class="muted">${flhLeadClub(t2,sp2,S.y,false)}</span><b class="num">${fm(v2)}</b></button></li>`; }).join('')}</ol></div>`; };
   const cats=compact?FL_LEAD.filter(c=>['avg','hr','era','so'].includes(c.k)):FL_LEAD;
   const btn=`<button class="btn small" data-a="flhStats" data-v="${S.y}">전체 기록 표 ›</button>`;
   return csec(`${S.y} 개인 순위 ${hiI(FLH_QUAL)}`,`<div class="ltiles flh-lt">${cats.map(tile).join('')}</div>`,compact?`<button class="btn small" data-a="itab" data-v="flh:lead">더 보기 ›</button>`:btn); }

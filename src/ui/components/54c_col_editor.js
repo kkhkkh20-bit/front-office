@@ -18,6 +18,13 @@ function colPick(key,defs,defaults,title){ (UI._colCfg=UI._colCfg||{})[key]={key
 function colEditBtn(key,label){ return `<button type="button" class="btn ced-b" data-a="colEdit" data-v="${esc(key)}" aria-haspopup="dialog">${esc(label||'열 설정')}</button>`; }
 const colTh=d=>`<th${d[3]&&d[3].key?' class="key"':''}${d[3]&&d[3].tip?` title="${esc(d[3].tip)}"`:''}>${esc(d[1])}</th>`;
 function colTableWrap(html,cls){ return `<div class="tw colx${cls?' '+cls:''}" data-tw-scroll>${html}</div>`; }
+/* cafe 12-19 (기록 표 통일): one record table drawn like the season-stats table (stColTable): fixed lead columns (시즌, 구단, ...) that never hide,
+   then the picked columns. rows: [{...}]; lead: [[label,cell(row)]]; o.def default keys, o.title editor title, o.cls table class, o.tr(row) row attributes.
+   Put colEditBtn(key) in the section head and the html in colTableWrap (sideways scroll, sticky first column, no pager) */
+/* a sub-table head inside a card: the eyebrow title and the column button on one .st-head row (html title) */
+function colHead(title,key){ return `<div class="st-head"><div class="eyebrow">${title}</div>${typeof colEditBtn==='function'?colEditBtn(key):''}</div>`; }
+function colTable(key,defs,rows,o){ o=o||{}; const C=typeof colPick==='function'?colPick(key,defs,o.def||null,o.title):defs, lead=o.lead||[], td=d=>`<td${d[3]&&d[3].key?' class="key"':''}>`;
+  return `<table class="st-colt${o.cls?' '+o.cls:''}"><thead><tr>${lead.map(l=>`<th>${esc(l[0])}</th>`).join('')}${C.map(colTh).join('')}</tr></thead><tbody>${rows.map(r=>`<tr${o.tr?o.tr(r):''}>${lead.map(l=>`<td>${l[1](r)}</td>`).join('')}${C.map(d=>`${td(d)}${d[2](r)}</td>`).join('')}</tr>`).join('')}</tbody></table>`; }
 function colEditBody(C){
   const keys=colKeys(C.key,C.all,C.defaults), labels=new Map(C.all), drag=typeof matchMedia==='function'&&matchMedia('(pointer:fine)').matches;
   const row=(k,on,i)=>`<div class="rcol-choice ced-r"${on&&drag?` draggable="true" data-cdrag="${esc(k)}"`:''}>${on&&drag?'<span class="ced-h" aria-hidden="true">⋮⋮</span>':''}<label><input type="checkbox" data-cpick="toggle" data-v="${esc(k)}" ${on?'checked':''} ${on&&keys.length===1?'disabled':''}><span>${esc(labels.get(k))}</span></label>${on?`<span class="rcol-arrows"><button type="button" class="btn" data-cpick="move" data-v="${esc(k)}:-1" ${i?'':'disabled'} aria-label="${esc(labels.get(k))} 앞으로">▲</button><button type="button" class="btn" data-cpick="move" data-v="${esc(k)}:1" ${i<keys.length-1?'':'disabled'} aria-label="${esc(labels.get(k))} 뒤로">▼</button></span>`:''}</div>`;

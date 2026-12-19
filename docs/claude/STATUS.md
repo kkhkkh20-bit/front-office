@@ -10,6 +10,10 @@
 - [UI](UI-FRAME.md) [pins](UI-QA-1214.md) [draft](UI-NOTICE-1213.md) [colours](HANDOFF.md#colours-1214) [chart](HANDOFF.md#radar-1215) [icon](HANDOFF.md#icon) [traits](HANDOFF.md#traits).
 - [Pitch](pitch-audit-1214.md)
 
+## unified-id-1219
+
+- [Plan](UNIFIED-ID-PLAN.md): owner decided no deletion of retired records; order a -> c -> d. Stage a deployed: 22ia_roster_numbers (rsNoPrep in exlStyJoin, G.rosterSet.pmap), roster file 인물번호·구단번호. Stage c1: 96u_uid (registry G.uid, uidOf/personOf/clubOf, uidSync at newGame/migrateDraft/daily; nothing reads it yet), same-output via STRIP=tools/same-output-strip-uid-1219.cjs. Test `12-19 통합 번호`. Next: ask owner before c2 (G.tnames periods) / c3 (screens).
+
 ## hover-card-1217
 
 - 53b_hover_card: PC name hover card (player-screen report). Test `12-17 미니 프로필`.

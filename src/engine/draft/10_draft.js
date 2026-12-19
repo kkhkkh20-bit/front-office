@@ -311,6 +311,7 @@ function migrateDraft(){ worldReset(); try{ warV3Migrate(); }catch(e){} /* 12-18
   try{ psArchiveRainMigrate(); }catch(e){} try{ champGiftMigrate(); }catch(e){} try{ champFundMigrate(); }catch(e){} try{ chronSummarize(); }catch(e){} try{ pitchLedgerTrim(); }catch(e){} try{ champArchiveMvpMigrate(); }catch(e){} try{ frtMigrate(); }catch(e){ console.error(e); }
   /* Other migrations can issue mail, including season goals. Classify those on the first load too. */
   mailImportanceMigrate();
+  try{ uidSync(); }catch(e){ console.error(e); } /* 12-19 unified ids c1 (96u_uid): register people and schools without a number, sorted key order, idempotent, no RNG */
 }
 /* 드래프트 명단 정리(카페 11-17 ddddddd): 어느 구단과든 계약한 선수(트라이아웃·무적·해외 복귀 등)는 신인 드래프트 명단·진행 중 지명 명단에서 뺀다.
    계약했는데 신인 후보(prospect) 표시가 남은 선수는 표시를 푼다(1월 1일 명단 정리 때 지워지지 않게). 난수를 쓰지 않는다. 사람·AI 구단 공통 */

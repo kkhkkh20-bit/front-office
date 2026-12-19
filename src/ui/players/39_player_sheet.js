@@ -1,11 +1,22 @@
 /* ---------- 선수 카드와 경기 기록 ---------- */
 function statTable(p){ return statTable0(p)+psTable(p); }
 /* 포스트시즌 기록(모든 구단, 2026-11-12 업데이트 이후): 정규시즌 표와 따로 */
-function psTable(p){ const Y=p.psY; if(!Y)return ''; const ys0=Object.keys(Y).map(Number).sort((a,b)=>b-a); if(!ys0.length)return ''; const side=(o,isP)=>o&&o.isP==null?(isP===!!p.isP?o:null):psSide(o,isP); /* two-way: the other side's postseason line (row.tw) gets its own table (review #38 12-02); a row without isP is the main side */
+function psTable(p,bare){ const Y=p.psY; if(!Y)return ''; const ys0=Object.keys(Y).map(Number).sort((a,b)=>b-a); if(!ys0.length)return ''; const side=(o,isP)=>o&&o.isP==null?(isP===!!p.isP?o:null):psSide(o,isP); /* two-way: the other side's postseason line (row.tw) gets its own table (review #38 12-02); a row without isP is the main side */
+  const keyOf=isP=>isP?'pps-p':'pps-b', wrap=h=>typeof colTableWrap==='function'?colTableWrap(h,'st-colw'):`<div class="tw">${h}</div>`;
   const tbl=(isP,head)=>{ const ys=ys0.filter(y=>side(Y[y],isP)); if(!ys.length)return ''; const tot={g:0}; for(const y of ys){ const o=side(Y[y],isP); for(const k in o)if(typeof o[k]==='number')tot[k]=(tot[k]||0)+o[k]; }
-    const row=(l,o,t)=>isP?`<tr><td>${l}</td><td>${t}</td><td>${o.g}</td><td>${ipStr(o.outs||0)}</td><td>${o.w||0}-${o.l||0}${o.sv?`-${o.sv}`:''}</td><td class="key">${o.outs?((o.er||0)*27/o.outs).toFixed(2):'-'}</td><td>${o.so||0}</td></tr>`:`<tr><td>${l}</td><td>${t}</td><td>${o.g}</td><td>${o.pa||0}</td><td>${o.ab||0}</td><td>${o.ab?((o.h||0)/o.ab).toFixed(3).replace(/^0/,''):'-'}</td><td>${o.hr||0}</td><td>${o.rbi||0}</td><td class="key">${(()=>{ const ob=obpOf(o) /* 정규시즌과 같은 출루율(희생플라이 분모 포함, 검수 11-17 #208) */, sl=o.ab?((o.h||0)+(o.d||0)+2*(o.tr||0)+3*(o.hr||0))/o.ab:0; return (ob+sl).toFixed(3).replace(/^0/,''); })()}</td></tr>`;
-    return `${head}<table><thead><tr><th>시즌</th><th>구단</th><th>경기</th>${isP?'<th>이닝</th><th>승-패-세</th><th class="key">ERA</th><th>탈삼진</th>':'<th>타석</th><th>타수</th><th>타율</th><th>홈런</th><th>타점</th><th class="key">OPS</th>'}</tr></thead><tbody>${ys.length>1?row('통산',tot,''):''}${ys.map(y=>row(y,side(Y[y],isP),Y[y].t!=null&&G.teams[Y[y].t]?uiClubSeason(Y[y].t,y):'')).join('')}</tbody></table>`; };
-  const H='<div class="eyebrow" style="margin-top:10px">포스트시즌</div>', a=tbl(!!p.isP,H), b=tbl(!p.isP,`<div class="eyebrow" style="margin-top:10px">포스트시즌 ${p.isP?'타격':'투구'}(이도류)</div>`); return a||b?(a||H)+b:''; }
+    const rows=[...(ys.length>1?[{l:'통산',o:tot,t:'',sum:1}]:[]),...ys.map(y=>({l:y,o:side(Y[y],isP),t:Y[y].t!=null&&G.teams[Y[y].t]?uiClubSeason(Y[y].t,y):''}))];
+    return head+wrap(recTable(keyOf(isP),isP?PS_COLS_P:PS_COLS_B,rows,{lead:[['시즌',r=>r.l],['구단',r=>r.t]],title:isP?'포스트시즌 열 설정 · 투수':'포스트시즌 열 설정 · 타자',def:isP?PS_DEF_P:PS_DEF_B,tr:r=>r.sum?' class="st-sum"':''})); };
+  /* bare: the record tab's 포스트시즌 view draws its own head (the column button sits in its .st-head) */
+  const hd=(t,isP)=>recHead(t,keyOf(isP)), a=tbl(!!p.isP,bare?'':hd('포스트시즌',!!p.isP)), b=tbl(!p.isP,hd(`포스트시즌 ${p.isP?'타격':'투구'}(이도류)`,!p.isP)); return a||b?(a||(bare?'':`<div class="eyebrow">포스트시즌</div>`))+b:''; }
+const psKey=p=>p.isP?'pps-p':'pps-b';
+/* record tables (12-20): the shared colTable/colHead; rule-test evals of this file have no column editor: all columns, plain head (like stColTable) */
+const recTable=(key,defs,rows,o)=>typeof colTable==='function'?colTable(key,defs,rows,o):`<table class="st-colt"><thead><tr>${(o.lead||[]).map(l=>`<th>${l[0]}</th>`).join('')}${defs.map(d=>`<th>${d[1]}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr${o.tr?o.tr(r):''}>${(o.lead||[]).map(l=>`<td>${l[1](r)}</td>`).join('')}${defs.map(d=>`<td>${d[2](r)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+const recHead=(t,key)=>typeof colHead==='function'?colHead(t,key):`<div class="eyebrow">${t}</div>`;
+/* cafe 12-19 (기록 표 통일): postseason columns, one def per column (shared column editor); defaults = the columns shown before */
+const psOps=o=>{ const ob=obpOf(o) /* 정규시즌과 같은 출루율(희생플라이 분모 포함, 검수 11-17 #208) */, sl=o.ab?((o.h||0)+(o.d||0)+2*(o.tr||0)+3*(o.hr||0))/o.ab:0; return (ob+sl).toFixed(3).replace(/^0/,''); };
+const psAvg=o=>o.ab?((o.h||0)/o.ab).toFixed(3).replace(/^0/,''):'-';
+const PS_COLS_B=[['g','경기',r=>r.o.g],['pa','타석',r=>r.o.pa||0],['ab','타수',r=>r.o.ab||0],['avg','타율',r=>psAvg(r.o)],['h','안타',r=>r.o.h||0],['hr','홈런',r=>r.o.hr||0],['rbi','타점',r=>r.o.rbi||0],['bb','볼넷',r=>r.o.bb||0],['so','삼진',r=>r.o.so||0],['ops','OPS',r=>psOps(r.o),{key:1}]], PS_DEF_B=['g','pa','ab','avg','hr','rbi','ops'];
+const PS_COLS_P=[['g','경기',r=>r.o.g],['ip','이닝',r=>ipStr(r.o.outs||0)],['wls','승-패-세',r=>`${r.o.w||0}-${r.o.l||0}${r.o.sv?`-${r.o.sv}`:''}`],['era','ERA',r=>r.o.outs?((r.o.er||0)*27/r.o.outs).toFixed(2):'-',{key:1}],['so','탈삼진',r=>r.o.so||0],['bb','볼넷',r=>r.o.bb??'-'],['h','피안타',r=>r.o.h??'-']], PS_DEF_P=['g','ip','wls','era','so'];
 /* 통산 기록 범위(국사왕 11-15 #7): 1군만 · 2군 포함 · 2군만. 기본 1군만, 고른 값은 이번 접속 동안 UI에 남긴다. 2군 기록이 없는 선수는 고를 것이 없어 그대로 */
 /* 시즌 통계 묶음(카페 11-17): 기록 표 먼저, 1군만·2군 포함·2군만 단추는 표 아래. 정규시즌·포스트시즌은 따로 보는 탭(OOTP처럼). 포스트시즌은 p.psY(정규시즌 hist와 따로 쌓임) */
 /* lvHead: 능력 탭(카페 국사왕 11-17)은 1군만·2군 포함·2군만 단추를 제목 줄(정규시즌·포스트시즌 왼쪽)에 둬 표 높이를 더 쓴다 */
@@ -16,10 +27,9 @@ function fdTable(p){ const rows=[]; const car={}; const hs=(p.hist||[]).filter(h
   for(const h of hs)for(const pos of FD_POS){ const r=h.fd[pos]; if(!r)continue; rows.push({y:h.y,t:h.t,pos,r}); const c=car[pos]||(car[pos]={g:0,o:0,po:0,a:0,e:0,sb:0,cs:0,pb:0}); for(const k in c)c[k]+=r[k]||0; }
   if(p.rsField?.length)return rsFieldTable(p,rows);
   if(!rows.length)return '<p class="small muted keep">수비 기록이 없습니다. 수비 기록(풋아웃·어시스트·실책·수비 이닝)은 2026-11-22 업데이트 이후 치른 1군 정규시즌 경기부터 쌓입니다.</p>';
-  const anyC=rows.some(x=>x.pos==='C'); const pct=r=>{ const v=fdPct(r); return v==null?'-':fmt3(v); }; const csp=r=>{ const n=(r.sb||0)+(r.cs||0); return n?fmt3((r.cs||0)/n):'-'; };
-  const tr=(a,b,pos,r,cls)=>`<tr${cls?` class="${cls}"`:''}><td>${a}</td><td>${b}</td><td>${esc(POSK[pos]||(pos==='P'?'투수':pos))}</td><td class="num">${r.g||0}</td><td class="num">${ipStr(r.o||0)}</td><td class="num">${r.po||0}</td><td class="num">${r.a||0}</td><td class="num">${r.e||0}</td><td class="num">${pct(r)}</td>${anyC?(pos==='C'?`<td class="num">${r.sb||0}</td><td class="num">${r.cs||0}</td><td class="num">${csp(r)}</td><td class="num">${r.pb||0}</td>`:'<td></td><td></td><td></td><td></td>'):''}</tr>`;
-  const body=rows.map(x=>tr(x.y,uiClubSeason(x.t,x.y),x.pos,x.r)).join('')+FD_POS.filter(pos=>car[pos]).map(pos=>tr('통산','',pos,car[pos],'tot')).join('');
-  return `<table class="sqt rt lst fd-t"><thead><tr><th>시즌</th><th>구단</th><th>포지션</th><th class="num" title="수비로 나선 경기">경기</th><th class="num" title="수비 이닝">이닝</th><th class="num" title="풋아웃: 직접 아웃을 잡은 수">PO</th><th class="num" title="어시스트: 송구로 아웃을 도운 수">A</th><th class="num" title="실책">E</th><th class="num" title="수비율 (PO+A)/(PO+A+E)">수비율</th>${anyC?'<th class="num" title="포수: 도루 허용">도루허용</th><th class="num" title="포수: 도루 저지">저지</th><th class="num" title="도루 저지율">저지율</th><th class="num" title="포수: 포일(놓친 공으로 주자 진루)">포일</th>':''}</tr></thead><tbody>${body}</tbody></table><p class="small muted">1군 정규시즌 · PO 풋아웃(직접 잡은 아웃) · A 어시스트(송구로 도운 아웃) · E 실책 · 2026-11-22 업데이트 이후 경기부터</p>`; }
+  const anyC=rows.some(x=>x.pos==='C');
+  const R=[...rows.map(x=>({y:x.y,club:uiClubSeason(x.t,x.y),pos:x.pos,r:x.r})),...FD_POS.filter(pos=>car[pos]).map(pos=>({y:'통산',club:'',pos,r:car[pos],tot:1}))];
+  return fdColTable(R,anyC,false)+`<p class="small muted">1군 정규시즌 · PO 풋아웃(직접 잡은 아웃) · A 어시스트(송구로 도운 아웃) · E 실책 · 2026-11-22 업데이트 이후 경기부터</p>`; }
 /* 연봉·계약 표(예전 '요약' 탭): 우리 선수 관리 탭과 창단 드래프트 후보 */
 function ctKvHtml(p){ return `<dl class="kv"><dt>연봉</dt><dd>${money(p.sal)}${milPayOff(p)?' · 군 복무 중 지급 정지':''}</dd><dt>계약</dt><dd>${p.extNext?`다년 합의(${p.extNext.years}년, 다음 시즌부터)`:p.faC?`${ctText(p)} · ${ctLastSeason(p)}시즌까지`:p.foreign?ctText(p):`단년 · ${ctText(p)}`}</dd>${ctMoneyKv(p)}${(()=>{ let t=''; try{ t=ctClauseTxt(p); }catch(e){} return t?`<dt>계약 조항</dt><dd>${esc(t)}</dd>`:''; })()}${p.foreign?'':`<dt>등록 연차</dt><dd>${p.svc}년 (FA 자격 ${faSvc(p)}시즌 · ${p.college?'대졸':'고졸'})</dd><dt>샐러리캡 산정</dt><dd>${franCapTxt(p)}</dd>${(()=>{ const t=faGradeEstTxt(p); return t?`<dt>FA 등급</dt><dd>${esc(t)}</dd>`:''; })()}`}</dl>`; }
 /* cafe 12-17: an 이도류 (or a player with other-side rows) reads either side's season table here: 투구/타격 toggle (UI.stSide, twOther). Main side by default. Read only */
@@ -30,11 +40,12 @@ function stSideBar(p,o){ const main=p.isP?'P':'B', on=stSideOn(p), two=p.tw.m===
 function seasonStatsBlock(p,head,lvHead){ const o0=UI.cSea==='ps'||UI.cSea==='fd'?null:stTwOther(p), sb=o0?stSideBar(p,o0):'', side=o0?stSideOn(p):null, both=side==='A'; if(o0&&!both&&side!==(p.isP?'P':'B'))p=o0;
   const ps=UI.cSea==='ps', fdv=UI.cSea==='fd'&&!p.prospect, n=p.psY?Object.keys(p.psY).length:0;
   const tabs=p.prospect?'':`<div class="st-sea" role="group" aria-label="시즌 구분">${optRow('cSea',fdv?'fd':ps?'ps':'reg',[['reg','정규시즌'],['ps',`포스트시즌${n?` ${n}`:''}`],['fd','수비']])}</div>`;
-  const body=fdv?fdTable(p)+dzTable(p):ps&&!p.prospect?(n?psTable(p).replace(/^<div class="eyebrow"[^>]*>포스트시즌<\/div>/,''):'<p class="small muted keep">포스트시즌 기록이 없습니다. 포스트시즌 기록은 2026-11-12 업데이트 이후 치른 가을야구부터 따로 쌓입니다.</p>'):statTable0(p);
+  const body=fdv?fdTable(p)+dzTable(p):ps&&!p.prospect?(n?psTable(p,true):'<p class="small muted keep">포스트시즌 기록이 없습니다. 포스트시즌 기록은 2026-11-12 업데이트 이후 치른 가을야구부터 따로 쌓입니다.</p>'):statTable0(p);
   const lv=ps||fdv?'':statLvlBar(p);
   const reg=!ps&&!fdv&&typeof colEditBtn==='function'&&/<table/.test(body); /* 12-13: own columns + sideways scroll (sticky 시즌) for the regular-season table */
   const second=both&&!ps&&!fdv?`<div class="eyebrow st-side2">${o0.isP?'투구':'타격'}(이도류)</div>`+colTableWrap(statTable0(o0),'st-colw'):''; /* cafe 12-19: 이도류 both sides */
-  return `<div class="st-head">${head||''}${sb}${lvHead?lv:''}${tabs}${reg?colEditBtn(stColKey(p)):''}</div>${reg?colTableWrap(body,'st-colw'):`<div class="tw">${body}</div>`}${second}${lvHead?'':lv}${ps||fdv?'':rsIntlHistory(p.id)}`; }
+  const ck=typeof colEditBtn!=='function'?null:reg?stColKey(p):ps&&n&&!p.prospect?psKey(p):fdv&&/<table/.test(body)?FD_KEY:null; /* cafe 12-19 (기록 표 통일): 포스트시즌·수비 views use the same column button and sideways scroll as 정규시즌 */
+  return `<div class="st-head">${head||''}${sb}${lvHead?lv:''}${tabs}${ck?colEditBtn(ck):''}</div>${reg?colTableWrap(body,'st-colw'):ps||fdv?body:`<div class="tw">${body}</div>`}${second}${lvHead?'':lv}${ps||fdv?'':rsIntlHistory(p.id)}`; }
 function statLvl(p){ const v=UI.cLvl||'1'; return p&&p.hist&&p.hist.some(h=>h.lvl==='퓨처스')?v:'all'; }
 function statLvlBar(p){ if(!p||!p.hist||!p.hist.some(h=>h.lvl==='퓨처스'))return ''; return `<div class="st-lvl" role="group" aria-label="기록 범위">${optRow('cLvl',UI.cLvl||'1',[['1','1군만'],['all','2군 포함'],['2','2군만']])}</div>`; }
 /* 아마 통산 줄의 연도(국사왕 11-17): 지명된 선수는 지명 연도(그해 9월 지명 → 다음 해 데뷔), 아직 아마추어면 올해. 예전에는 늘 올해로 찍혀 연도순 정렬 뒤 프로 선수의 올해 기록 사이에 끼었다 */
@@ -337,8 +348,8 @@ function archSheet(a){ const tw=sum(a.rows.concat(a.tw?.rows||[]).map(r=>r.war||
   const row=r=>a.isP?`<tr><td>${r.y}</td><td>${badge(r.t,14)} ${esc(tshort(r.t,r.y))}</td><td>${r.g||'-'}</td><td>${ipStr(r.outs||0)}</td><td>${r.outs?archLine(r).era.toFixed(2):'-'}</td><td>${r.w||0}-${r.l||0}${r.sv?` ${r.sv}세`:''}</td><td>${r.so||0}</td><td>${(r.war||0).toFixed(1)}</td></tr>`
     :(()=>{ const ab=r.ab||0, L=archLine(r); /* 현역과 같은 계산 */ return `<tr><td>${r.y}</td><td>${badge(r.t,14)} ${esc(tshort(r.t,r.y))}</td><td>${r.pa||0}</td><td>${ab}</td><td>${ab?f3(L.avg):'-'}</td><td>${r.hr||0}</td><td>${ab?f3(L.ops):'-'}</td><td>${r.sb||0}</td><td>${(r.war||0).toFixed(1)}</td></tr>`; })();
   return `<div class="scrim" data-a="closeSheet"><div class="sheet gut" data-stop="1" role="dialog" aria-label="${esc(a.name)} 기록"><div class="sheet-head"><div><span class="eyebrow">리그를 떠난 선수${a.foreign?` · ${a.foreign==='아시아'?'아시아쿼터':'외국인'}`:''}</span><h2 class="sec">${esc(a.name)}<button class="pe-b" data-a="pEditOpen" data-v="${a.id}" title="이름 바꾸기">고치기</button> <span class="small muted">${esc(a.isP?a.pos:(POSK[a.pos]||a.pos||''))} · ${a.y}년 ${a.age}세</span></h2>${UI.pEdit===a.id?pEditBox(a):''}</div><button class="x" data-a="closeSheet" aria-label="닫기">×</button></div>
-    ${(()=>{ const l=typeof lifeLine==='function'?lifeLine(a.id):''; return l?`<p class="small life-line"><b>${esc(l)}</b></p>`:''; })()}${a.why?`<p class="small">${esc(a.why)}</p>`:''}${(()=>{ const t=typeof famKidsTag==='function'?famKidsTag('pl:'+a.id):''; return t?`<p class="small">${t}</p>`:''; })()}<p class="small muted">1군 통산 WAR ${tw.toFixed(1)} · 마지막 소속 ${a.t!=null?esc(tshort(a.t)):'-'}. 리그를 떠나 지금 능력은 볼 수 없고, 남긴 기록만 보관합니다.${archOvsNow(a)?` 지금은 ${esc(archOvsNow(a).club||ovsLvlL(archOvsNow(a).lg))}에서 뛰고 있어 해외 시즌도 같은 표에 이어 붙입니다.`:''}</p>${archOvsNow(a)?`<div class="row"><button class="btn" data-a="ovlPlayer" data-v="${esc(String(archOvsNow(a).id))}">해외 리그 선수 정보</button></div>`:''}${rec}${archFullView(a)||`${a.aw&&a.aw.length?`<p class="small">수상: ${a.aw.map(esc).join(' · ')}</p>`:''}${a.feats&&a.feats.length?`<p class="small">진기록: ${a.feats.map(f=>`${f.y} ${esc(f.txt)}${f.vs?` (${esc(f.vs)})`:''}`).join(' · ')}</p>`:''}
-    <div class="tw"><table class="mst"><thead><tr>${a.isP?'<th>시즌</th><th>구단</th><th>경기</th><th>이닝</th><th>ERA</th><th>승-패</th><th>탈삼진</th><th>WAR</th>':'<th>시즌</th><th>구단</th><th>타석</th><th>타수</th><th>타율</th><th>홈런</th><th>OPS</th><th>도루</th><th>WAR</th>'}</tr></thead><tbody>${a.rows.slice().sort((x,y)=>x.y-y.y).map(row).join('')}</tbody></table></div>`}${rec?'':psTable({isP:!!a.isP,psY:a.psY})}${!rec&&a.rows.some(r=>r.fd)?`<h3 class="sec">수비 기록</h3>${fdTable({hist:a.rows.map(r=>Object.assign({lvl:'1군'},r))})}`:''}</div></div>`; } /* 보관 카드 수비 기록: 현역 '수비' 탭과 같은 표(검수 11-23) */
+    ${(()=>{ const l=typeof lifeLine==='function'?lifeLine(a.id):''; return l?`<p class="small life-line"><b>${esc(l)}</b></p>`:''; })()}${a.why?`<p class="small">${esc(a.why)}</p>`:''}${(()=>{ const t=typeof famKidsTag==='function'?famKidsTag('pl:'+a.id):''; return t?`<p class="small">${t}</p>`:''; })()}<p class="small muted">1군 통산 WAR ${tw.toFixed(1)} · 마지막 소속 ${a.t!=null?esc(tshort(a.t)):'-'}. 리그를 떠나 지금 능력은 볼 수 없고, 남긴 기록만 보관합니다.${archOvsNow(a)?` 지금은 ${esc(archOvsNow(a).club||ovsLvlL(archOvsNow(a).lg))}에서 뛰고 있어 해외 시즌도 같은 표에 이어 붙입니다.`:''}</p>${archOvsNow(a)?`<div class="row"><button class="btn" data-a="ovlPlayer" data-v="${esc(String(archOvsNow(a).id))}">해외 리그 선수 정보</button></div>`:''}${rec}${archFullView(a,!!rec)||`${a.aw&&a.aw.length?`<p class="small">수상: ${a.aw.map(esc).join(' · ')}</p>`:''}${a.feats&&a.feats.length?`<p class="small">진기록: ${a.feats.map(f=>`${f.y} ${esc(f.txt)}${f.vs?` (${esc(f.vs)})`:''}`).join(' · ')}</p>`:''}
+    ${rec?'':`<div class="tw"><table class="mst"><thead><tr>${a.isP?'<th>시즌</th><th>구단</th><th>경기</th><th>이닝</th><th>ERA</th><th>승-패</th><th>탈삼진</th><th>WAR</th>':'<th>시즌</th><th>구단</th><th>타석</th><th>타수</th><th>타율</th><th>홈런</th><th>OPS</th><th>도루</th><th>WAR</th>'}</tr></thead><tbody>${a.rows.slice().sort((x,y)=>x.y-y.y).map(row).join('')}</tbody></table></div>`}`}${rec?'':psTable({isP:!!a.isP,psY:a.psY})}${!rec&&a.rows.some(r=>r.fd)?`<h3 class="sec">수비 기록</h3>${fdTable({hist:a.rows.map(r=>Object.assign({lvl:'1군'},r))})}`:''}</div></div>`; } /* 보관 카드 수비 기록: 현역 '수비' 탭과 같은 표(검수 11-23) */
 /* Archived (retired / departed, incl. foreigners) full view, cafe 11-29: same 역사 table as active players (with 통산·해외 rows), overseas seasons from G.abroad, and careerHub (awards, rings, feats, milestones, clubs).
    Derived at render time from G.arch / G.feats / G.abroad; nothing stored. Falls back to the plain table when the profile helpers are absent (rule-test eval). */
 function archPv(a){ const q=archP(a); q.hist=q.hist.filter(h=>h.lvl==='1군'); /* drop the rookie-eligibility 2군 placeholder */ if(a.aw)q.aw=a.aw.slice();
@@ -347,11 +358,12 @@ function archPv(a){ const q=archP(a); q.hist=q.hist.filter(h=>h.lvl==='1군'); /
   if(a.school)q.school=a.school;
   const own=a.feats||[], ids=new Set(own.map(f=>f.i)), lg=(G.feats||[]).filter(x=>x.pid===a.id&&!ids.has(x.id)).map(x=>({i:x.id,y:x.y,d:x.d,k:x.k,txt:x.txt,vs:x.vs||'',n:x.n,tid:x.tid}));
   q.feats=own.concat(lg).sort((x,z)=>z.y-x.y||(z.d||0)-(x.d||0)); return q; }
-function archFullView(a){ if(typeof pfHistTab!=='function'||typeof careerHub!=='function'||typeof archP!=='function'||typeof pfHistRows!=='function')return '';
+/* cafe 12-20 (기록 표 통일): rec = the archived card already shows the 기록-tab season table above, so the 역사 table is not drawn twice */
+function archFullView(a,rec){ if(typeof pfHistTab!=='function'||typeof careerHub!=='function'||typeof archP!=='function'||typeof pfHistRows!=='function')return '';
   try{ const q=archPv(a), qh=archRecQ(a), R=pfHistRows(qh), ys=R.map(r=>r.y), gap=[]; if(ys.length)for(let y=Math.min(...ys)+1;y<Math.max(...ys);y++)if(!ys.includes(y))gap.push(y);
     const note=gap.length?`<p class="small muted keep">${gap.join('·')}시즌: 보관된 경기 기록이 없습니다.</p>`:'';
     const cv={...q,hist:q.hist.concat(qh.hist.filter(h=>h.lvl==='퓨처스'))};
-    return pfHistTab(qh)+note+careerHub(cv); }catch(e){ return ''; } }
+    return (rec?'':pfHistTab(qh))+note+careerHub(cv); }catch(e){ return ''; } }
 /* 12-16 retired records (cafe 단장님입니다, owner: "디테일한 기록 다 보여주게 해서 히스토리로"): the archived player's season table is the
    active 기록-tab table (seasonStatsBlock/statTable0: same columns and column editor, 1군·퓨처스 filter, season sums, club badges, 포스트시즌·수비 tabs).
    View-only faces built from the archive at render time, nothing stored: 1군 rows (a.rows), 퓨처스 rows (a.fr, kept from 12-16), preStats.
@@ -514,7 +526,7 @@ function renderSheet0(){
   if(p.team===G.user&&!G.unemp&&!(p.joinY>G.year)){
     const parts=[];
     parts.push(entryForm(p));
-    if(p.team===G.user&&!p.foreign&&(p.svc||0)>=postSvc()&&G.rolled===G.year&&!ovsBeen(p)&&!(G.posting||[]).some(x=>x.pid===p.id&&x.y===G.year&&!x.void))parts.push(`<section class="card"><div class="eyebrow">해외 진출 · 포스팅</div><p class="small">서비스 ${p.svc}년 · 빅리그 의지 ${mlbOf(p)}. 신청하면 결과 발표일에 미국·일본 프로야구 구단 제안이 오고, 계약하면 포스팅 비용을 받고 선수는 떠납니다.</p><p class="small"><b>${esc(postEstTxt(postEst(p)))}</b>${hiI('미국 스카우트가 보는 능력과 나이로 낸 범위입니다. 다른 구단도 같은 예상을 보고 포스팅을 정합니다. 실제 결과는 범위를 벗어날 수 있습니다.')}</p><button class="btn small" data-a="postGM" data-v="${p.id}">포스팅 신청</button></section>`); /* 단장이 먼저 보내기(카페 문의 11-07) */
+    if(p.team===G.user&&!p.foreign&&(p.svc||0)>=postSvc()&&G.rolled===G.year&&!ovsBeen(p)&&!(G.posting||[]).some(x=>x.pid===p.id&&x.y===G.year&&!x.void))parts.push(`<section class="card"><div class="eyebrow">해외 진출 · 포스팅</div><p class="small">서비스 ${p.svc}년 · 빅리그 의지 ${mlbOf(p)}. 신청하면 결과 발표일에 미국·일본 프로야구 구단 제안이 오고, 계약하면 포스팅 비용을 받고 선수는 떠납니다.</p><p class="small"><b>${esc(postEstTxt(postEst(p)))}</b>${hiI('미국 스카우트가 보는 능력과 나이로 낸 범위입니다. 다른 구단도 같은 예상을 보고 포스팅을 정합니다. 실제 결과는 범위를 벗어날 수 있습니다.')}</p>${(()=>{ const w=pgoWhy(p,G.user), x=pgoOdds(p); return `<p class="small">선수 수락 가능성: <b>${pgoLv(x)}</b>${hiI('해외 진출 의지, 나이, 남은 계약 기간, 사기로 정해집니다. 다년 계약이 많이 남은 선수일수록 국내에 남고 싶어 합니다. 이미 포스팅을 요청한 선수는 바로 받아들입니다. 선수마다 겨울에 한 번만 제안할 수 있습니다.')}${w?` · ${esc(w)}`:''}</p><button class="btn small" data-a="pgoAsk" data-v="${p.id}"${w?' disabled':''}>포스팅 제안</button>`; })()}</section>`); /* 단장이 먼저 보내기(카페 문의 11-07); 12-19: the player answers the offer (61q) */
     parts.push(pfContractFrame(p).replace('<section class="card pf-ct-kv pfc">','<section class="card pf-ct-kv pfc" id="s-ext">')); /* owner 11-30: anchor on the card itself so the PC grid has no empty full-width row */ /* 11-27: 계약 frame + 계약 업무 menu (39e_profile_tabs) */ /* 카페 11-25: '요약' 탭이 빠지며 연봉·계약 표가 사라졌다. 연장 협상 단추(jump ext)가 이 표와 다년계약 칸으로 온다 */
     if(canExtend(p))parts.push(`<section class="card"><div class="eyebrow">비FA 다년계약 · ${ctText(p)}</div>${p.extCounter&&p.extCounter.until>=G.day?`<p class="small">역제안이 와 있습니다(${dsh(p.extCounter.until)}까지): ${esc(p.extCounter.terms?termsTxt(p.extCounter.terms,true):`${p.extCounter.years}년 연 ${money(p.extCounter.annual)}`)}</p>`:extNextDay(p)?`<p class="small bad">지난 제안(${dsh((p.extLast||{}).d??G.day)})은 거절됐습니다. 다음 제안은 ${dsh(extNextDay(p))}부터 할 수 있습니다.</p>`:''}${ngtDoor('ext',p)}${typeof extDlgBtn==='function'?`<div class="btns">${extDlgBtn(p,'btn')}</div>`:''}<p class="small muted">시즌 중 합의는 다음 시즌부터, 시즌이 끝난 뒤~개막 전 합의는 다가오는 시즌부터 적용됩니다. 한 선수와는 일주일에 한 번 협상할 수 있습니다.</p></section>`);
     else if(UI.ext&&UI.ext.id===p.id&&UI.ext.msg)parts.push(`<div class="note ${UI.ext.ok?'good':''}">${esc(UI.ext.msg)}</div>`);
@@ -672,20 +684,23 @@ function rsFieldTable(p,current){
   const cat=new Map(), catcher=lines.some(x=>x.pos==='C');
   const fields=['g','gs','o','po','a','e','sb','cs','pb'];
   lines.sort((a,b)=>b.y-a.y||(b.r.o||0)-(a.r.o||0)||b.r.g-a.r.g);
-  function line(y,club,k,r,cls){
-    const n=key=>r[key]??'–', pct=[r.po,r.a,r.e].every(Number.isFinite)?fdPct(r):null;
-    const data=[n('g'),n('gs'),r.o==null?'–':ipStr(r.o),n('po'),n('a'),n('e'),pct==null?'–':fmt3(pct)];
-    if(catcher)data.push(...(k==='C'?[n('sb'),n('cs'),r.cs!=null&&r.sb!=null&&r.sb+r.cs?fmt3(r.cs/(r.sb+r.cs)):'–',n('pb')]:['','','','']));
-    return `<tr class="${cls}"><td>${y}</td><td>${club}</td><td>${esc(POSK[k]||'투수')}</td>${data.map(x=>'<td class="num">'+x+'</td>').join('')}</tr>`;
-  }
-  let body='';
+  const R=[];
   for(const x of lines){
     if(!cat.has(x.pos))cat.set(x.pos,Object.fromEntries(fields.map(k=>[k,0])));
     const sum=cat.get(x.pos);
     for(const k of fields)sum[k]=sum[k]==null||x.past&&x.r[k]==null||k==='gs'&&x.r.gs==null?null:sum[k]+(x.r[k]||0);
-    body+=line(x.y,x.club,x.pos,x.r,x.past?'rs-fd-year':'');
+    R.push({y:x.y,club:x.club,pos:x.pos,r:x.r,cls:x.past?'rs-fd-year':'',dash:1});
   }
-  for(const k of FD_POS)if(cat.has(k))body+=line('합계','',k,cat.get(k),'tot');
-  const labels=['경기','선발','이닝','PO','A','E','수비율',...(catcher?['도루허용','저지','저지율','포일']:[])];
-  return `<table class="sqt rt lst fd-t rs-fd"><caption class="small muted">1군 정규시즌 · 시작 전 기록 포함 · 미입력은 – · 한 경기에서 여러 위치에 설 수 있습니다.</caption><thead><tr><th>시즌</th><th>구단</th><th>포지션</th>${labels.map(l=>'<th class="num">'+l+'</th>').join('')}</tr></thead><tbody>${body}</tbody></table>`;
+  for(const k of FD_POS)if(cat.has(k))R.push({y:'합계',club:'',pos:k,r:cat.get(k),tot:1,dash:1});
+  return `<p class="small muted">1군 정규시즌 · 시작 전 기록 포함 · 미입력은 – · 한 경기에서 여러 위치에 설 수 있습니다.</p>`+fdColTable(R,catcher,true,'rs-fd');
 }
+/* cafe 12-19 (기록 표 통일): fielding columns (shared column editor, key pfd). rows {y,club,pos,r,tot?,cls?,dash? ('–' for a missing value)};
+   catcher columns only when a catcher line exists, blank on other positions. 선발 is a default only for lines that carry it (시작 전 기록) */
+const FD_KEY='pfd';
+function fdColTable(R,anyC,gs,cls){ const v=(x,k)=>x.r[k]??(x.dash?'–':0), cOnly=f=>x=>x.pos==='C'?f(x):'';
+  const pct=x=>{ const r=x.r; if(x.dash&&![r.po,r.a,r.e].every(Number.isFinite))return '–'; const q=fdPct(r); return q==null?(x.dash?'–':'-'):fmt3(q); };
+  const D=[['g','경기',x=>v(x,'g'),{tip:'수비로 나선 경기'}],['gs','선발',x=>v(x,'gs'),{tip:'선발 출장(시작 전 기록)'}],['o','이닝',x=>x.r.o==null?(x.dash?'–':ipStr(0)):ipStr(x.r.o),{tip:'수비 이닝'}],['po','PO',x=>v(x,'po'),{tip:'풋아웃: 직접 아웃을 잡은 수'}],['a','A',x=>v(x,'a'),{tip:'어시스트: 송구로 아웃을 도운 수'}],['e','E',x=>v(x,'e'),{tip:'실책'}],['pct','수비율',pct,{tip:'수비율 (PO+A)/(PO+A+E)'}],
+    ...(anyC?[['sb','도루허용',cOnly(x=>v(x,'sb')),{tip:'포수: 도루 허용'}],['cs','저지',cOnly(x=>v(x,'cs')),{tip:'포수: 도루 저지'}],['csp','저지율',cOnly(x=>{ const n=(x.r.sb||0)+(x.r.cs||0); return x.r.cs!=null&&x.r.sb!=null&&n?fmt3((x.r.cs||0)/n):(x.dash?'–':'-'); }),{tip:'도루 저지율'}],['pb','포일',cOnly(x=>v(x,'pb')),{tip:'포수: 포일(놓친 공으로 주자 진루)'}]]:[])];
+  const def=D.map(d=>d[0]).filter(k=>gs||k!=='gs');
+  const t=recTable(FD_KEY,D,R,{lead:[['시즌',x=>x.y],['구단',x=>x.club],['포지션',x=>esc(POSK[x.pos]||(x.pos==='P'?'투수':x.pos))]],def,title:'수비 기록 열 설정',cls:'fd-t'+(cls?' '+cls:''),tr:x=>x.tot||x.cls?` class="${[x.tot?'tot st-sum':'',x.cls||''].join(' ').trim()}"`:''});
+  return typeof colTableWrap==='function'?colTableWrap(t,'st-colw'):`<div class="tw">${t}</div>`; }
