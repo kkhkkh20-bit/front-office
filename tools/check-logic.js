@@ -50905,6 +50905,16 @@ T('[12-18 일정 재개 QA] 같은 날 선발의 연봉 미계약·회복 반영
   const src=__p2s1203(p,'let _spC=','function rankSnap(');
   const fn=new Function('G','team','playersOf','rpPlanOf','depth','teamGames','period','healthy','spV',src+';return projStarters;')(W,()=>t,()=>L,()=>'',()=>({sp:L.filter(x=>!x.hold&&!x.frehab&&!x.boy&&!x.fLeave),pen:[]}),()=>[{d:101,home:true,op:3}],()=>'season',()=>true,()=>50);
   ok(fn(0,1)[0].sp===a,'첫 선발 준비'); for(const [k,v] of [['hold',true],['frehab',true],['boy',102],['fLeave',102]]){a[k]=v;ok(fn(0,1)[0].sp===b,k+' 변경 뒤 이전 선발 고정');delete a[k];ok(fn(0,1)[0].sp===a,k+' 해제 뒤 선발 복귀 누락');} });
+function qaObCard1218(data={},change={}){const o={id:'old1',name:'테스트 선수',team:0,age:45,readyY:2029,path:'coach',sk:55,dv:50,cy:2,pos:'1루수',...data};const W={year:2030,user:0,teams:[{id:0,name:'원구단'},{id:1,name:'상대'}],mgr:{},players:{},ob:[o],...change};
+  const E='src/engine/career/33_ob.js',U='src/ui/career/49_person_cards.js',b=__p2s1203;
+  const src=b(E,'function obMine(','function obRole(')+b(E,'function obCands(','function obMgrCands(')+b(U,'const pgRecBtn=', "  if(kind==='abr')")+'}';
+  const mock='const OBPATH={coach:"지도자",scout:"스카우트"},CKEYS=["bc"],CROLE={bc:{l:"타격 코치"}},CAB={con:"컨택"},esc=String,dv=String,rchip=String,obOf=()=>o,obRetNoText=()=>"",obcPathLine=()=>"",obLateCerOk=()=>false,obAvO=()=>"",famKidsTag=()=>"",personNetworkKey=()=>"",obAb=()=>({con:50}),obcAway=()=>false,obcText=()=>null,obInit=()=>{},tfull=t=>t.name,tshort=id=>G.teams[id]?.name??"-";';
+  const read=new Function('G','o',mock+src+';return [personGone("ob",o.id,"ob:"+o.id),obCands("coach").includes(o)];'); const before=JSON.stringify(W),r=read(W,o);ok(JSON.stringify(W)===before,'카드 표시가 선수 저장 상태를 변경');return r; }
+T('[12-18 은퇴 선수 카드 QA] 연수 중인 선수는 현재 지도자로 재직한다고 표시하지 않는다',()=>{const [c,v]=qaObCard1218({readyY:2031});ok(c.role==='지도자 연수 중'&&!v&&!c.info.includes('지도자로 일하고 있습니다.'),'지도자 연수/재직 혼동');});
+T('[12-18 은퇴 선수 카드 QA] 과거 코치 경력이 있는 스카우트도 현재 직업으로 표시한다',()=>{const [c,v]=qaObCard1218({},{scouts:[{ob:'old1'}]});ok(c.role==='원구단 스카우트'&&!v&&!c.info.includes('지도자로 일하고 있습니다.'),'옛 코치 경력이 현재 직업처럼 노출');const [coach]=qaObCard1218({},{coach:{0:{bc:{ob:'old1'}}}});ok(coach.role==='원구단 타격 코치'&&coach.info.includes('지도자로 일하고 있습니다.'),'실제로 일하는 코치 표시 누락');});
+T('[12-18 은퇴 선수 카드 QA] 코치 시장 연령 상한을 지난 사람을 영입 가능하다고 표시하지 않는다',()=>{const [c,v]=qaObCard1218({age:67});ok(!v&&!c.info.includes('지금 코치 시장에서 데려올 수'),'시장에 없는 고령 지도자 영입 가능으로 표시');const [younger,y]=qaObCard1218({age:66});ok(y&&younger.info.includes('지금 코치 시장에서 데려올 수'),'상한 내 실제 후보 표시 누락');});
+T('[12-18 은퇴 선수 카드 QA] 지도자 은퇴자는 재영입 가능하다고 표시하지 않는다',()=>{const [c,v]=qaObCard1218({cRet:true});ok(!v&&!c.info.includes('지금 코치 시장에서 데려올 수'),'지도자 은퇴자가 시장 후보로 표시');const [free,f]=qaObCard1218();ok(f&&free.info.includes('지금 코치 시장에서 데려올 수'),'실제 시장 후보 표시 누락');});
+T('[12-18 은퇴 선수 카드 QA] 무직이면 전 구단 출신과 현재 구단 링크를 구분한다',()=>{const [c]=qaObCard1218({},{unemp:true});ok(c.lab==='원구단 출신'&&!c.acts.some(v=>v.includes('club:ob')),'사임 뒤 전 구단을 우리 구단으로 취급');const [own]=qaObCard1218();ok(own.lab==='우리 구단 출신'&&own.acts.some(v=>v.includes('club:ob')),'현 구단 시절 링크 누락');});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
