@@ -41,7 +41,7 @@ function gameBroadcastContext(day,S,regular){
   if(S.h.tid!==G.user&&S.a.tid!==G.user)return null;
   const players={},year=dobj(day).y;
   for(const side of ['h','a'])for(const id of new Set([...S[side].box.keys(),...playersOf(S[side].tid).filter(p=>p.e1||!entryOn()).map(p=>p.id)])){
-    const p=S[side].twB?.id===id?S[side].twB:G.players[id];if(!p)continue;
+    const p=twAs(S[side],G.players[id]);if(!p)continue;
     const rows=(p.hist||[]).filter(h=>h.lvl==='1군'&&!h.y2&&h.y<=year),season={},career={},t=seasonTotal(p,year,'1군'),pre={};
     for(const key of ['g','h','hr','so']){career[key]=sum(rows.map(h=>h[key]||0));season[key]=sum(rows.filter(h=>h.y===year).map(h=>h[key]||0));}
     for(const key of ['pa','ab','h','d','tr','hr','bb','hbp','so','sf','rbi','outs','er','w','l','gs','g'])pre[key]=t?.[key]||0;
