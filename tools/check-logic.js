@@ -49934,6 +49934,62 @@ T('[12-19 미국 더블A] 정규시즌 뒤 더블A에서 시즌을 마친 선수
   ok(ovusAAYear()===0&&__rngCalls()===calls,'한 해 한 번·주 난수 그대로');
   G.year--;
 });
+T('[12-19 해외 부서 인사] 리그 규정 자리마다 기본 인선은 해시로 정해지고 저장되지 않으며, 부서 예산은 지도자 예산과 따로',()=>{
+  ovgmFixture();ovgDaily();const calls=__rngCalls(),st=__rngState(),snap=JSON.stringify(G.ovgm);
+  const S=ovdSeats('MLB'),A=ovdSeats('AAA'),N=ovdSeats('NPB'),C=ovdSeats('CPBL');
+  ok(S.length===2+5+3+6&&A.length===2+1+0+1&&N.length===2+5+2+3&&C.length===2+4+1+1,'자리 수 '+[S,A,N,C].map(x=>x.length).join('/'));
+  ok(ovdSeats('kr').length===0&&ovdSeats('LMB').length===0,'국내·없는 리그 제외');
+  const p=ovdPerson('MLB',4,'med:md'),q=ovdPerson('MLB',4,'med:md');
+  ok(p.def===1&&p.id===q.id&&p.name===q.name&&clubDepts('MLB',4).med.md.id===p.id,'기본 인선 결정적·구단 화면과 같음');
+  ok(OVGM_LEAGUES.every(lg=>clubRefs(lg).every(c=>{const f=ovdFinance(lg,c);return f.budget>=f.pay&&f.fees===0;})),'모든 구단 예산 안');
+  ok(ovdFinance('MLB',4).budget!==ovgmCrewFinance('MLB',4).budget,'지도자 예산과 별도');
+  ok(JSON.stringify(G.ovgm)===snap&&__rngCalls()===calls&&__rngState()===st,'읽기만으로 저장·주 난수 변화 없음');
+  ok(ovdEdge('MLB',4,'med')===0&&ovdInjF('MLB',4)===1&&ovdPrep('MLB',4)===0&&ovdScoutK('MLB',4)===0,'고용 전 효과 없음');
+});
+T('[12-19 해외 부서 인사] 사용자 구단은 국내 후보 생성기로 만든 후보를 선임·재계약·해임하고 위약금·예산을 지킴',()=>{
+  ovgmFixture();ovgDaily();ok(ovgmTake('MLB',2)==='','취임');
+  const k='med:md',s=ovdSeat('MLB',k),old=ovdPerson('MLB',2,k),M=ovdMarket('MLB',2,k);
+  ok(M.length===OVD.n&&M.every(p=>p.ab&&p.role==='md'&&p.sal>0&&p.id.startsWith('ovd-')),'의무 후보 5명(국내 의무 능력 구조)');
+  const F=ovdMarket('MLB',2,'front:ops');ok(F.every(p=>p.apt!=null&&frtAbOf(p,'ops')>0),'프런트 후보(국내 구조)');
+  const best=M.slice().sort((a,b)=>ovdValue(s,b)-ovdValue(s,a))[0],q=ovdQuote('MLB',2,k,best.id,2),f0=ovdFinance('MLB',2);
+  ok(q&&q.fee===Math.ceil(old.sal*Math.max(0,old.end-ovgmFirstYear('MLB')+1)*OVD.fee),'위약금 남은 연봉 25%');
+  ok(ovdSign('MLB',3,k,ovdMarket('MLB',3,k)[0].id,2)!=='','다른 구단은 선임 불가');
+  ok(ovdSign('MLB',2,k,best.id,2,false,old.id)==='','선임');
+  const now=ovdPerson('MLB',2,k),o=ovgmSlot('MLB',2);
+  ok(now.id===best.id&&!now.def&&o.dept[k].end===ovgmFirstYear('MLB')+1&&clubDepts('MLB',2).med.md.name===best.name,'저장·구단 화면 반영');
+  ok(ovdFinance('MLB',2).fees===f0.fees+q.fee&&!ovdMarket('MLB',2,k).some(p=>p.id===best.id),'위약금 반영·후보에서 빠짐');
+  ok(!ovdQuote('MLB',2,k,best.id,1),'마지막 해 전에는 재계약 불가');
+  const fire=ovdQuote('MLB',2,k,'release',1);ok(fire&&fire.back.def===1,'해임하면 기본 인선 복귀');
+  ok(ovdSign('MLB',2,k,'release',1)===''&&ovdPerson('MLB',2,k).def===1&&!o.dept[k],'해임');
+  ok(o.log.some(l=>l.t.includes(best.name+' 선임'))&&o.log.some(l=>l.t.includes(best.name+' 해임')),'단장실 기록');
+});
+T('[12-19 해외 부서 인사] AI 구단도 같은 견적·선임 함수로 2·7·9월에 약한 자리를 바꾸고 만료 계약을 재계약, 사용자 구단은 자동 인선 없음',()=>{
+  ovgmFixture();ovgDaily();ok(ovgmTake('MLB',2)==='','취임');
+  const k='med:at',s=ovdSeat('MLB',k),weak=c=>{const o=ovgmSlot('MLB',c),p=ovdMarket('MLB',c,k).slice().sort((a,b)=>ovdValue(s,a)-ovdValue(s,b))[0];p.ab=Object.fromEntries(Object.keys(p.ab).map(x=>[x,30]));(o.dept??={})[k]={...p,sy:G.year,end:G.year+1};return o;};
+  const o5=weak(5),v0=ovdValue(s,ovdPerson('MLB',5,k));ok(v0<OVD.low,'약한 자리 '+v0);
+  ok(ovdAI('MLB',5,o5,{m:5,d:1})==='','다른 달에는 인사 없음');
+  ok(ovdAI('MLB',5,o5,{m:7,d:1})===k&&ovdValue(s,ovdPerson('MLB',5,k))>=v0+OVD.gain,'7월 교체 '+ovdValue(s,ovdPerson('MLB',5,k)));
+  ok(o5.dfees?.amt>0&&o5.log.some(l=>/트레이너/.test(l.t)&&/선임/.test(l.t)),'위약금·기록');
+  const o2=weak(2);ok(ovdAI('MLB',2,o2,{m:7,d:1})===''&&ovdValue(s,ovdPerson('MLB',2,k))<OVD.low,'사용자 구단은 그대로');
+  const o6=ovgmSlot('MLB',6),good=ovdMarket('MLB',6,'ana:0').find(p=>p.skill>=3)||ovdMarket('MLB',6,'ana:0')[0];good.skill=4;(o6.dept??={})['ana:0']={...good,sy:G.year-1,end:G.year};
+  const left=ovdQuote('MLB',6,'ana:0',good.id,2);ok(left&&left.extend,'만료 해 재계약 견적');
+  ok(ovdAI('MLB',6,o6,{m:9,d:1})==='ana:0'&&o6.dept['ana:0'].end===Math.max(G.year,ovgmFirstYear('MLB')-1)+2,'9월 재계약 '+o6.dept['ana:0'].end);
+});
+T('[12-19 해외 부서 인사] 기본 인선보다 나은 의무·분석·스카우트는 부상 기간·경기 준비·평가에 반영되고, 계약이 끝나면 기본 인선으로',()=>{
+  ovgmFixture();ovgDaily();ok(ovgmTake('MLB',2)==='','취임');
+  const c=2,o=ovgmSlot('MLB',c),plan0=ovgmMatchPlan('MLB',c),K0=ovgmKnowledge('MLB',7);
+  for(const s of ovdSeats('MLB')){const p=ovdMarket('MLB',c,s.k)[0];if(s.kind==='med')p.ab=Object.fromEntries(Object.keys(p.ab).map(x=>[x,80]));else if(s.kind!=='front')p.skill=5;(o.dept??={})[s.k]={...p,sy:G.year,end:G.year};}
+  OVD_FX=null;
+  ok(ovdInjF('MLB',c)<1&&ovdPrep('MLB',c)>0&&ovdScoutK('MLB',c)>0,'효과 '+[ovdInjF('MLB',c).toFixed(2),ovdPrep('MLB',c).toFixed(2),ovdScoutK('MLB',c)].join('/'));
+  const plan1=ovgmMatchPlan('MLB',c);ok(plan1.bat>plan0.bat&&plan1.sp>plan0.sp&&plan1.field===plan0.field,'경기 준비');
+  ok(ovgmKnowledge('MLB',7)>K0||K0===99,'평가 정확도 '+K0+'→'+ovgmKnowledge('MLB',7));
+  const club=()=>ovrAll().filter(e=>e.lg==='MLB'&&e.c===c),roll=()=>{delete G.ovr.fm.ijy;for(const e of club())if(e.ij?.y===G.year)delete e.ij;OVD_FX=null;ovusInjuries(G.year);return new Map(club().filter(e=>e.ij?.y===G.year).map(e=>[e.i,e.ij.d]));};
+  const withMed=roll(),D=o.dept;o.dept={};const base=roll();
+  ok(withMed.size>3&&[...withMed].every(([i,d])=>base.get(i)>=d)&&[...withMed].some(([i,d])=>base.get(i)>d),'의무팀이 나으면 부상 기간이 짧음 '+withMed.size);
+  o.dept=D;G.year++;ovdYear('MLB',c,o);G.year--;
+  ok(!Object.keys(o.dept).length&&G.mail.some(m=>m.subj==='부서 계약 종료'),'계약 종료·메일');
+  const src=__fnSrc1122('src/ui/league/16k_ovs_team.js','ovgmDeptPanel');ok(src.includes('ovdQuote')&&src.includes('ovgmDeptContract')&&src.includes('hiI(OVD_HELP)'),'단장실 부서 인사 화면');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
