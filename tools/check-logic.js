@@ -50915,6 +50915,20 @@ T('[12-18 은퇴 선수 카드 QA] 과거 코치 경력이 있는 스카우트�
 T('[12-18 은퇴 선수 카드 QA] 코치 시장 연령 상한을 지난 사람을 영입 가능하다고 표시하지 않는다',()=>{const [c,v]=qaObCard1218({age:67});ok(!v&&!c.info.includes('지금 코치 시장에서 데려올 수'),'시장에 없는 고령 지도자 영입 가능으로 표시');const [younger,y]=qaObCard1218({age:66});ok(y&&younger.info.includes('지금 코치 시장에서 데려올 수'),'상한 내 실제 후보 표시 누락');});
 T('[12-18 은퇴 선수 카드 QA] 지도자 은퇴자는 재영입 가능하다고 표시하지 않는다',()=>{const [c,v]=qaObCard1218({cRet:true});ok(!v&&!c.info.includes('지금 코치 시장에서 데려올 수'),'지도자 은퇴자가 시장 후보로 표시');const [free,f]=qaObCard1218();ok(f&&free.info.includes('지금 코치 시장에서 데려올 수'),'실제 시장 후보 표시 누락');});
 T('[12-18 은퇴 선수 카드 QA] 무직이면 전 구단 출신과 현재 구단 링크를 구분한다',()=>{const [c]=qaObCard1218({},{unemp:true});ok(c.lab==='원구단 출신'&&!c.acts.some(v=>v.includes('club:ob')),'사임 뒤 전 구단을 우리 구단으로 취급');const [own]=qaObCard1218();ok(own.lab==='우리 구단 출신'&&own.acts.some(v=>v.includes('club:ob')),'현 구단 시절 링크 누락');});
+function qaAsg1218(W,Y={}){const e='src/ui/league/45c_allstar_history.js',h='src/ui/league/77b_all_star_hub.js',b=__p2s1203;
+  const src=b(e,'const ASG_SLOT_ORD=','// Imported honours')+b(h,'function asgHubYears(','/* ---- 올스타전 중계');
+  const st='const UI=Y,ASG_SIDES=["나눔","드림"],PS_RD_ALL=[],POSS={},POSK={C:"포수"},esc=x=>String(x??""),dmd=String,csec=(l,v)=>v,asgHas=()=>false,asgGN=(o,s)=>o?.lg?.[s==="드림"?0:1]||s,asgSideName=(s,y)=>asgGN(G.allStars?.[y],s),asgVs=()=>"",asgEventStatus=()=>"",asgCanPlay=()=>true,asgSort=()=>[],asgField=()=>"",awardSwitcher=()=>"",avImg=()=>"",badge=()=>"",tshort=String,finCurrentSeason=(t,y)=>y>=2030,awardHistoryRows=()=>G.rows||[],rsAwardHistory=()=>[],inTabs=(k,L,d)=>({cur:Y.v||d,bar:""}),hrdPick=()=>[{id:8,name:"올해타자",team:0}],hrdSeasonHr=()=>15,ipStr=String;';
+  return new Function('G','Y',st+src+';return {asgHubYears,asgHubView,asgHubDerby,asgHubBox,asgEventCard,awardHistView};')(W,Y); }
+function qaAsgWorld1218(extra={}){return {year:2030,user:0,day:120,teams:[{},{}],players:{},allStars:{},...extra};}
+T('[12-18 올스타 기록 QA] 팬 투표 전에도 편성된 올해 올스타 시즌을 고를 수 있다',()=>{const W=qaAsgWorld1218({cal:{y:2030,asg:190},allStars:{2029:{y:2029,teams:{}}}});const F=qaAsg1218(W,{v:'lineup'});ok(F.asgHubYears().join(',')==='2030,2029','올해 편성이 있는데도 과거 시즌만 선택 가능');});
+T('[12-18 올스타 기록 QA] 지난 시즌 더비 자료가 없을 때 올해 타자를 당시 예정자로 보이지 않는다',()=>{const W=qaAsgWorld1218(),F=qaAsg1218(W),a={y:2029,teams:{}};const old=F.asgHubDerby(a,2029);ok(!old.includes('올해타자')&&!old.includes('참가 예정')&&old.includes('기록'),'지난 시즌 더비에 현재 예상 선수를 사용');ok(F.asgHubDerby({y:2030,teams:{}},2030).includes('올해타자'),'올해 모집 예정 누락');ok(F.asgHubDerby({...a,hrdNo:{d:100}},2029).includes('열리지 않았습니다'),'미개최와 자료 없음 구분');});
+T('[12-18 올스타 기록 QA] 타수 없이 희생플라이 타점을 올린 타자도 두 박스스코어에 나온다',()=>{const W=qaAsgWorld1218(),F=qaAsg1218(W),bx={a:{bat:[{id:8,n:'희생플라이타자',t:0,ab:0,bb:0,hbp:0,rbi:1},{id:9,n:'무출장타자',t:1,ab:0,bb:0,hbp:0,rbi:0}],pit:[]}};const A={y:2030,game:{hs:2,as:1,box:bx}};for(const h of [F.asgHubBox(bx,'a','드림',2030),F.asgEventCard(A,2030)])ok(h.includes('희생플라이타자')&&!h.includes('무출장타자'),'타점 있는 타자를 제외하거나 무출장을 포함');});
+T('[12-18 올스타 기록 QA] 두 리그 올스타 팬 투표는 기록 당시 리그 이름을 표시한다',()=>{const A={y:2029,lg:['한강리그','남부리그'],teams:{}},W=qaAsgWorld1218({allStars:{2029:A},asVote:{2029:{1:{d:114,top:{'드림':[['C',8,50,'수신인',1]],'나눔':[]}}}}});
+  const h=qaAsg1218(W).asgEventCard(A,2029);ok(h.includes('<b>한강리그</b>')&&h.includes('<b>남부리그</b>')&&!h.includes('<b>드림</b>'),'실제 리그 이름 대신 드림·나눔 표시');});
+T('[12-18 올스타 기록 QA] 시상 역대 골든글러브에서 사임 전 구단이나 재창단 이전 팀을 우리로 강조하지 않는다',()=>{const row=y=>({y,gg:[{k:'C',id:5,t:0,name:'옛수상자'}]});
+  ok(!qaAsg1218(qaAsgWorld1218({rows:[row(2030)],unemp:true})).awardHistView().includes('small me'),'사임 뒤 전 구단 표시');
+  ok(!qaAsg1218(qaAsgWorld1218({rows:[row(2029)]})).awardHistView().includes('small me'),'재창단 전 팀을 현 구단으로 표시');
+  ok(qaAsg1218(qaAsgWorld1218({rows:[row(2030)]})).awardHistView().includes('small me'),'현직과 같은 시대 현재 구단 강조 누락');});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
