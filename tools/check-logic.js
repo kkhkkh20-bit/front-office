@@ -49944,6 +49944,17 @@ T('[12-19 다년 위험 선호] 26세 이상은 잠재력이 남아도 성장 �
 T('[12-19 다년 위험 선호] 지금 연봉 바닥이 시장 평가 상단을 넘지 않는다',()=>{ fresh(); const p=extRk1219(28,{ytf:1}); const x0=extParts(p,4); p.sal=round5(Math.max(x0.faP||0,MIN_SAL)*3+500); const x=extParts(p,4), fl=extFloor(p,4); ok(x.mHi!=null&&fl<=x.mHi,'바닥 '+fl+' 상단 '+x.mHi); ok(extDemandAll(p,4,p.team)<=Math.max(x.mHi,x.lim)+5,'요구가 상단 위 '+extDemandAll(p,4,p.team)); });
 T('[12-19 다년 위험 선호] AI가 연장 대상을 고를 때 보는 값이 사용자 협상 화면 값과 같다',()=>{ fresh(); const P=Object.values(G.players).filter(q=>q.team!=null&&q.team!==G.user&&!q.foreign&&!q.ys&&!q.faC&&ovr(q)>=50).slice(0,40); ok(P.length>=10,'준비'); let bad=0; for(const p of P)for(const y of [2,4]){ if(aiExtAsk(p,y,p.team)!==round5(Math.min(salCeil(),extDemandAll(p,y,p.team))))bad++; } ok(bad===0,'다른 값 '+bad); });
 T('[12-19 다년 위험 선호] 시장을 원하는 선수가 거절하면 AI 구단이 돈을 더 줘도 계약이 생기지 않는다',()=>{ fresh(); let p=null; for(let k=0;k<40&&!p;k++){ let q=null; try{ q=extRk1219(25,{k,amb:20,loy:3}); }catch(e){ break; } if(agExtTestMarket(q,q.team)&&extMktHold(q))p=q; } ok(p,'거절하는 선수 없음'); const t=team(p.team); const r=aiExtNeg(p,t,4,99999,null); ok(!r&&!p.extNext,'강제로 계약됨 '+JSON.stringify(r)); });
+T('[12-19 첫 화면 공지 카페] 첫 화면 업데이트 소식 창 아래에도 게임 안 공지처럼 공식 카페 바로가기가 있다',()=>{
+  const q=String.fromCharCode(39), src=globalThis.__src1205k('src/ui/media/75_patch_notes.js')+String.fromCharCode(10)+'const FEEDBACK_URL='+q+'https://cafe.naver.com/frontbaseball'+q+';';
+  const {titlePatchNew}=globalThis.__siteTitle1212(), code=titlePatchNew(src);
+  let html=null; const store={'danjang-v4-s1':'x'};
+  const el=()=>({className:'',innerHTML:'',textContent:'',querySelector:()=>({}),remove(){}});
+  const doc={createElement:()=>el(),head:{appendChild(){}},body:{appendChild(e){ html=e.innerHTML; }},addEventListener(){}};
+  new Function('localStorage','document',code)({getItem:k=>k in store?store[k]:null,setItem(k,v){ store[k]=v; }},doc);
+  ok(html&&html.includes('class="tpn-e"'),'창이 뜸');
+  ok(html.includes('class="tpn-cafe"')&&html.includes('href="https://cafe.naver.com/frontbaseball"'),'카페 바로가기 링크');
+  ok(html.indexOf('tpn-cafe')<html.indexOf('tpn-ok'),'확인 버튼 위');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
