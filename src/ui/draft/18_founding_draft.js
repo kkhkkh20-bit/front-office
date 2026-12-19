@@ -30,8 +30,8 @@ function fdWaitView(){ const t=team(G.user); const B=bossOf(G.user); const f=fdF
   <section class="card"><h2 class="sec">올해 재정 전망</h2>
     <details class="frule"><summary class="small">항목별 수입·지출 보기</summary>
     ${f.inc.map(x=>row(x[0],money(x[1]))).join('')}${row('<b>예상 수입 합계</b>',money(f.I))}
-    <div style="height:6px"></div>${f.otherRows.map(x=>row(x[0],'-'+money(x[1]),'bad')).join('')}${row('<b>선수 연봉 외 지출</b>','-'+money(f.other),'bad')}
-    <div style="height:6px"></div>${row(t.indie?'모기업 지원':'모기업 지원 한도',t.indie?'없음':money(f.sup))}${row('보유 현금',money(f.cash))}</details>
+    <div style="height:var(--space-2)"></div>${f.otherRows.map(x=>row(x[0],'-'+money(x[1]),'bad')).join('')}${row('<b>선수 연봉 외 지출</b>','-'+money(f.other),'bad')}
+    <div style="height:var(--space-2)"></div>${row(t.indie?'모기업 지원':'모기업 지원 한도',t.indie?'없음':money(f.sup))}${row('보유 현금',money(f.cash))}</details>
     <div class="note ${ok?'':mid?'warn':'bad'}" style="margin-top:8px"><div class="fdm3"><div><span>예산 여유(첫해)</span><b>${money(Math.max(0,f.avail))}</b><i>모기업 지원 한도까지 가정</i></div><div><span>연봉 상한</span><b>${money(f.cap)}</b><i>경쟁균형세</i></div><div><span>드래프트 한도</span><b>${money(Math.min(f.cap,Math.max(0,f.avail)))}</b><i>둘 중 작은 쪽</i></div></div>${ok?'재정 여력이 상한보다 커서, 상한까지 채워도 버틸 수 있습니다.':mid?'캡을 꽉 채우면 적자입니다. 여력 안쪽으로 뽑는 게 안전합니다.':'고액 연봉 선수를 여럿 뽑으면 적자가 납니다. 연봉과 기록을 함께 보세요.'} 재정 여력은 모기업 지원을 한도까지 받는다고 가정한 값입니다. 드래프트가 끝나면 구단주가 올해 지원 목표를 정하고, 그 기준으로 화면 위 '예산 여유'가 표시됩니다.</div></section>
   <section class="card"><h2 class="sec">다음 단계: 창단 드래프트</h2><p class="small">리그 국내 선수 전원을 10개 구단이 ${FD_ROUNDS}라운드에 걸쳐 나눕니다. 단장은 주전급을 뽑는 앞 ${FD_MAN}라운드를 직접 지명합니다. 그다음 나머지를 스카우트에게 맡길지, ${FD_MORE}라운드 더 뽑을지 고릅니다. 시작하면 먼저 후보를 둘러볼 시간이 있고, 준비되면 1라운드를 엽니다.</p>
     <button class="btn primary block" data-a="fdBegin">창단 드래프트 열기</button></section>`; }
@@ -199,7 +199,7 @@ function demoEndView(){ const y=G.year; const H=(G.history||[]).find(h=>h.y===y)
   const best=playersOf(G.user).map(p=>({p,h:seasonTotal(p,y,'1군')})).filter(x=>x.h).map(x=>({...x,w:wOf(x.h,x.p)})).sort((a,b)=>b.w-a.w).slice(0,3);
   const tr=(G.trades||[]).filter(t=>t.y===y).length; const fdp=G.fd?G.fd.picks.filter(x=>x.tid===G.user&&x.pid).length:0;
   const row=(l,v)=>`<div class="row between"><span class="muted">${l}</span><b>${v}</b></div>`;
-  return `<section class="card hero demo-end"><div class="eyebrow">무료 체험판 · 버전 ${GAME_VER}</div><h2 class="sec" style="font-size:24px">${y}시즌을 마쳤습니다</h2>
+  return `<section class="card hero demo-end"><div class="eyebrow">무료 체험판 · 버전 ${GAME_VER}</div><h2 class="sec" style="font-size:var(--ui-display)">${y}시즌을 마쳤습니다</h2>
     <p>${esc(tname(G.user))} 창단 첫 시즌 기록입니다. 체험판은 여기까지입니다.</p>
     ${u?row('정규시즌',`${u.rank}위 · ${u.w}승 ${u.l}패${u.t?` ${u.t}무`:''}`):''}${psr?row('포스트시즌',psr):''}
     ${gs?row('구단주 목표',`${gs.rank.t}위 이내 ${gs.rank.ok?'<span class="good">달성</span>':'<span class="bad">미달</span>'}`):''}

@@ -7,8 +7,8 @@
 .cpph{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
 .cpnm{font-size:20px;font-weight:800;color:#ffd24d;line-height:1.15;min-width:0;overflow-wrap:anywhere}
 .cpnm.sm{font-size:16px;color:var(--ink)}
-.cpx{all:unset;cursor:pointer;flex:none;font-size:12px;color:var(--muted);border:1px solid var(--line2);border-radius:4px;padding:3px 8px}
-.cpx:hover{color:var(--ink)}
+.cpx{all:unset;box-sizing:border-box;cursor:pointer;flex:none;display:inline-flex;align-items:center;min-height:var(--h-ctl);font-size:var(--fs-ctl);font-weight:600;color:var(--ink);background:var(--sf1);border-radius:var(--r);padding:0 var(--space-2)} /* 12-20 UI 3: .btn size tokens (90_ui_frame list) */
+.cpx:hover{background:var(--sf2)}
 .cptag{display:inline-block;justify-self:start;font-size:var(--ui-caption);font-weight:700;padding:1px 6px;border-radius:3px;margin-right:6px;white-space:nowrap}
 .cptag.real{background:#1d4a33;color:#bdf0d2}
 .cptag.stage{background:#3a3f48;color:#cfd6de}

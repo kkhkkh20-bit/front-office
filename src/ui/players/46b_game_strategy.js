@@ -80,7 +80,7 @@ function gpTakeDraft(D,next,msg){
   return false;
 }
 function gpToolError(s){
-  return s.err?`<p role="alert" class="gps-alert warn">${esc(s.err)}</p>`:'';
+  return s.err?`<p role="alert" class="gps-alert"><span class="pill warn">확인</span>${esc(s.err)}</p>`:'';
 }
 function gpRuleWarning(r){
   const start=r.from||1, end=r.to||99;

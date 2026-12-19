@@ -20,7 +20,7 @@
 }
 .gps-mail,.gps-mail>div{display:grid;gap:var(--space-2)}
 .gps-mail{margin-block:var(--space-3)}
-.gps-mail>div{padding:var(--space-2) var(--space-3);background:var(--panel2);border-left:var(--space-1) solid var(--fr-chip)}
+.gps-mail>div{padding:var(--space-2) var(--space-3);background:var(--panel2);border:var(--hairline) solid var(--line);border-radius:var(--r)}
 .gps-mail>div span{color:var(--muted)}
 .gps-mail>.btn{justify-self:start;white-space:normal;line-height:1.4}
 /* Native shared sheet owns scroll, focus return, Escape and the backdrop. */
@@ -45,7 +45,8 @@ dialog.list-sheet.gps-sheet{
 .gps-note,.gps-wrap .gps-alert{line-height:1.5}
 .gps-note,.gps-wrap small{color:var(--muted);font-size:var(--fs-body)}
 .gps-note b{color:var(--ink)}
-.gps-wrap .gps-alert{padding:var(--space-2);border-left:var(--space-1) solid currentColor;background:var(--panel2)}
+.gps-wrap .gps-alert{padding:var(--space-2);border:var(--hairline) solid var(--line);border-radius:var(--r);background:var(--panel2)}
+.gps-wrap .gps-alert>.pill{margin-right:var(--space-1)}
 .gps-foot{
   position:sticky;bottom:0;z-index:2;background:var(--panel);padding:var(--space-2) var(--gps-pad);
   border-top:var(--hairline) solid var(--line);margin:0 calc(-1 * var(--gps-pad)) calc(-1 * var(--gps-pad))
@@ -169,7 +170,7 @@ dialog.list-sheet.gps-sheet{
 
 .gps-applied{color:var(--good)}
 .gps-table small{flex:0 0 100%;font-size:var(--fs-ctl)}
-.gps-events{background:var(--panel2);margin-block:var(--space-2);border-left:var(--space-1) solid var(--fr-chip)}
+.gps-events{background:var(--panel2);margin-block:var(--space-2);border:var(--hairline) solid var(--line);border-radius:var(--r)}
 .gps-events h3,.gps-event,.gps-other>summary{padding:var(--space-2);margin:0}
 .gps-events h3{font-size:var(--fs-body);background:var(--head)}
 .gps-event{display:flex;align-items:center;gap:var(--space-2);border-top:var(--hairline) solid var(--line)}
@@ -194,7 +195,7 @@ dialog.list-sheet.gps-sheet{
 .gpx-team>div:last-child{border:0}
 .gpx-team span,.gpx-games summary span,.gpx-starter>span,.gpx-delivery small{color:var(--muted)}
 .gpx-starter,.gpx-games details{border:var(--hairline) solid var(--line);border-radius:var(--r);background:var(--panel2);padding:var(--space-3)}
-.gpx-starter{border-left:var(--space-1) solid var(--fr-chip);gap:var(--space-1)}
+.gpx-starter{gap:var(--space-1)}
 .gpx-starter>p{margin:0;color:var(--ink)}
 .gpx-starter>.gpx-when{margin-top:var(--space-1);color:var(--good)}
 .gpx-actions{margin-top:var(--space-1)}

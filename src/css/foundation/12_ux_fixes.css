@@ -239,7 +239,7 @@ body.help .hi-i{display:none}
 .ngr:last-child{border-bottom:0}.ngr.ok{border-left-color:var(--good);background:#6fe39a0a}.ngr.lo{border-left-color:var(--warn)}
 .ngl{display:grid;gap:2px;min-width:0}.ngl b{font-size:13px}.ngl i{font-style:normal;font-size:var(--ui-caption);color:var(--muted)}
 .ngc{display:flex;align-items:center;gap:4px;flex-wrap:wrap}.ngc.seg{display:flex;flex-wrap:wrap}.ngc.seg button{flex:0 0 auto}
-.ngb{all:unset;box-sizing:border-box;cursor:pointer;width:30px;height:30px;display:grid;place-items:center;border:1px solid var(--line);border-radius:4px;font-size:16px;color:var(--ink);background:var(--panel2,#1a232c)}.ngb:hover{border-color:var(--acc)}
+.ngb{all:unset;box-sizing:border-box;cursor:pointer;width:var(--h-ctl);height:var(--h-ctl);flex:none;display:grid;place-items:center;border:0;border-radius:var(--r);font-size:var(--fs-title);font-weight:600;color:var(--ink);background:var(--sf1)}.ngb:hover{background:var(--sf2)}.ngb:focus-visible{outline:2px solid var(--focus);outline-offset:1px} /* 12-20 UI 3: square .btn (control height, radius, surfaces) */
 .ngv{min-width:76px;text-align:center;font-size:16px}
 .ngd{justify-self:end}
 .ngrg{grid-column:1/-1;width:100%;margin:0;height:18px}
@@ -561,7 +561,7 @@ html{touch-action:manipulation}html.modal-open,html.modal-open body{overflow:hid
 
 /* 등번호·이름 고치기 */
 .pno{display:inline-block;min-width:1.7em;margin-right:8px;padding:0 6px;border-radius:6px;background:var(--acc,#6aa8ff);color:#fff;font-size:.72em;font-weight:800;text-align:center;vertical-align:.18em;font-variant-numeric:tabular-nums}
-.pe-b{margin-left:8px;padding:2px 8px;border:1px solid var(--line,#2a3540);border-radius:6px;background:transparent;color:var(--muted);font-size:12px;font-weight:600;vertical-align:.3em;cursor:pointer}
+.pe-b{margin-left:var(--space-2);padding:0 var(--space-2);border:0;border-radius:var(--r);background:var(--sf1);color:var(--ink);font-size:var(--fs-ctl);font-weight:600;min-height:var(--h-ctl);vertical-align:.3em;cursor:pointer} /* 12-20 UI 3: .btn size tokens (90_ui_frame list) */
 .pe-b:hover{color:var(--ink,#e2e8ed);border-color:var(--muted)}
 .pe-box{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:flex-end;margin:8px 0 4px;padding:10px 12px;border:1px solid var(--line,#2a3540);border-radius:8px;background:var(--card2,rgba(255,255,255,.03))}
 .pe-box label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted)}

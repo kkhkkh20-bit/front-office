@@ -51431,6 +51431,74 @@ T('[12-18 컴바인 화면 QA] 공개 자료가 있어도 실제 개인 테스�
   const a=__combineCardsQa101({state:{day:100,rows:{3:{name:'측정 선수',arm:120}}}}).combineView();
   ok(a.includes('신청 마감 D118'),'일반 화면에서 신청 마감일이 빠짐');
 });
+function __ggcSeasonQa102(rows={},G1={},UI1={},isMine=(t,y)=>t===1&&y!==2026){
+  const G2={year:2027,user:1,unemp:false,teams:[],awards:{},...G1};
+  const X={A:{},G:G2,UI:UI1,GG_PK:['C','1B','OF'],tgp:()=>0,lg2DivOn:()=>false,pitchStatsHidden:()=>false,awShown:a=>!!a,awSets:a=>[{gg:a.gg||{},cand:a.cand||{}},...(a.L1?[{gg:a.L1.gg||{},cand:a.L1.cand||{}}]:[])],ggBoard:(y,lg)=>rows[lg||0]||[],ggRaceNow:()=>({}),awP:()=>null,awbMine:isMine,cerFace:()=>'',esc:x=>String(x),awbTeam:(t,z,y)=>'구단'+t,awardSwitcher:()=>'',awardClassic:()=>false,ggPosName:x=>x,sum:a=>a.reduce((s,v)=>s+v,0),ggTrophyImg:()=>'',lg2Name:String};
+  const K=Object.keys(X);return new Function(...K,__src1122('src/ui/league/45e_gold_glove.js')+';return {ggcSeason,ggcPerson,ggNomineesView};')(...K.map(k=>X[k]));
+}
+T('[12-18 골든글러브 후보 화면 QA] 재편 전 옛 팀 후보를 현 구단 색으로 강조하지 않는다',()=>{
+  const a=__ggcSeasonQa102(), h=a.ggcPerson({id:44,name:'옛후보',t:1},2026,true,false,false);
+  ok(!h.includes('ggc-own')&&a.ggcPerson({id:44,name:'현재후보',t:1},2027,true,false,false).includes('ggc-own'),'옛 구단을 지금 소속으로 강조');
+});
+T('[12-18 골든글러브 후보 화면 QA] 우리 구단 필터가 같은 번호의 재편 이전 구단 후보를 넣지 않는다',()=>{
+  const G0={awards:{2026:{gg:{},cand:{gg:{C:[{id:44,t:1}]}}}}};
+  const a=__ggcSeasonQa102({0:[{pos:'C',cands:[{id:44,name:'옛후보',t:1}]}]},G0,{ggY:2026,ggcMine:true}).ggNomineesView();
+  ok(!a.includes('옛후보')&&a.includes('조건에 맞는 선수가 없습니다'),'옛 후보가 우리 구단 필터에 남음');
+});
+T('[12-18 골든글러브 후보 화면 QA] 둘째 리그에만 후보나 수상 자료가 남은 해도 선택할 수 있다',()=>{
+  const G0={awards:{2025:{L1:{gg:{C:{id:44}}}},2027:{gg:{}}}};
+  const a=__ggcSeasonQa102({},G0,{ggY:2025,ggcLg:1}).ggcSeason();
+  ok(a.y===2025&&a.years.includes(2025)&&a.groups[0].won[0]?.id===44,'둘째 리그 기록을 열 수 없음');
+});
+T('[12-18 골든글러브 후보 화면 QA] 시상 객체만 있고 실제 골든글러브 기록이 없는 과거 해는 후보 선택에 넣지 않는다',()=>{
+  const G0={awards:{2024:{gg:{},cand:{gg:{C:[]}}},2025:{gg:{C:{id:44}}},2027:{gg:{}}}};
+  const a=__ggcSeasonQa102({},G0,{ggY:2025}).ggcSeason();
+  ok(a.years.includes(2025)&&!a.years.includes(2024),'비어 있는 기록이 시즌 목록에 표시');
+});
+T('[12-18 골든글러브 후보 화면 QA] 후보 일부만 남으면 보관된 기록이라는 안내를 표시한다',()=>{
+  const a=__ggcSeasonQa102({0:[{pos:'C',cands:[{id:44,name:'보관',t:1}]}]},{awards:{2026:{gg:{C:{id:44}},cn:{gg:{C:6}},cand:{gg:{C:[{id:44}]}}}}},{ggY:2026});
+  ok(a.ggcSeason().partial&&a.ggNomineesView().includes('보관된 기록만 표시'),'부분 보관 후보를 전체 후보로 안내');
+});
+T('[12-19 리그별 레전드 보호] 일본 현역 드래프트에 구단이 키운 스타를 지명 후보로 내지 않는다. 메인 난수 불변',()=>{
+  ovgmFixture();ovgDaily();const all=ovgmCompact(),y=G.year;
+  const s=all.find(e=>e.lg==='NPB'&&e.rr&&ovlegKeep(e)&&ovgmMovable(e)&&!e.ik&&e.na==='일본'); ok(!!s,'일본 구단 상징 후보'); if(!s)return;
+  for(const e of all)if(e!==s&&e.lg==='NPB'&&e.c===s.c)e.a=40; for(const e of ovjfAll())if(e.c===s.c)e.a=40;
+  s.a=27;s.ct.y=Math.max(2,s.ct.y);delete s.adY;if(s.ogDraft?.y===y)s.ogDraft.y=y-6;
+  ok(ovlegKeep(s)&&wpsOvr(s)>=ovjfSt(),'조건을 바꿔도 구단 상징');
+  const main=__rngCalls(); const on=ovjdNominees(s.c,y); ok(__rngCalls()===main,'메인 난수 불변');
+  ok(!on.includes(s),'구단 상징이 현역 드래프트 지명 후보 '+on.map(e=>e.n).join(','));
+  OVLEG_OFF=1; let off; try{ off=ovjdNominees(s.c,y); } finally { OVLEG_OFF=0; }
+  ok(off.includes(s),'보호를 끄면 같은 선수가 후보(설정 확인) '+off.map(e=>e.n).join(','));
+  /* injured to his club's farm (35zo 'JF'): still the club's star, still not nominated, not cut at the farm's new year */
+  ok(ovjfDown(s,s.c,'부상 · 2군 재활')&&s.lg===OVJF.lg,'2군 이동'); ok(ovlegKeep(s)&&ovlegTag(s)?.l==='구단 상징','2군에서도 구단 상징');
+  ok(!ovjdNominees(s.c,y).includes(s),'2군 구단 상징이 현역 드래프트 후보');
+  s.a=33; G.ovr.jf.yr=y-1; s.jfY=y+1; const m2=__rngCalls(); ovjfYear(); ok(__rngCalls()===m2,'2군 새해 메인 난수 불변');
+  ok(ovjfAll().includes(s),'2군 새해 정리에서 33세 구단 상징이 빠짐');
+});
+T('[12-19 리그별 레전드 보호] 일본 FA 보상 선수로 구단이 키운 스타를 데려가지 않는다(보호 28명 밖이어도)',()=>{
+  ovgmFixture();ovgDaily();const all=ovgmCompact();
+  const s=all.find(e=>e.lg==='NPB'&&ovlegKeep(e)&&ovxJapanese(e)&&!e.fa&&!e.dfa&&e.ogLock!==G.year&&!ovgmDomesticHold(e)&&!ovrOpportunityActive(e)); ok(!!s,'일본 구단 상징'); if(!s)return;
+  const c=s.c, from=OVL_C.NPB.findIndex((_,k)=>k!==c), roster=all.filter(x=>x.lg==='NPB'&&x.c===c&&x!==s&&!x.fa&&!x.dfa&&!x.ret&&!x.out).sort((a,b)=>a.i-b.i);
+  ok(roster.length>=29,'구단 명단 '+roster.length); const top=new Set(roster.slice(0,28)), signer=all.find(x=>x.lg==='NPB'&&x.c===from&&ovxJapanese(x)&&x!==s);
+  /* real ovxJpComp source with only r40Score replaced: the star falls outside the 28 the club protects */
+  const K=['G','ovxJapanese','r40Score','ovgmDomesticHold','ovrOpportunityActive','ovlegKeep','ovrSeasonMove','ovxBudget','ovxLog','ovgmSlot','ovgmLog'];
+  const V=[G,ovxJapanese,x=>x===s?60:top.has(x)?100:10,ovgmDomesticHold,ovrOpportunityActive,e=>ovlegKeep(e),ovrSeasonMove,ovxBudget,ovxLog,ovgmSlot,ovgmLog];
+  const comp=new Function(...K,__w1202Src('src/engine/market/35v_ovs_winter.js',['ovxJpComp'])+';return ovxJpComp;')(...V);
+  const run=()=>comp(signer,{c:from,amt:1e6,jp:'국내 FA'},c,all);
+  const main=__rngCalls(); run(); ok(__rngCalls()===main,'메인 난수 불변');
+  ok(s.lg==='NPB'&&s.c===c,'구단 상징이 FA 보상 선수로 이적 '+s.lg+':'+s.c);
+  const rest=roster.slice(28).filter(x=>ovxJapanese(x)&&x.ogLock!==G.year&&!ovgmDomesticHold(x)&&!ovrOpportunityActive(x)&&!ovlegKeep(x));
+  ok(!rest.length||rest.some(x=>x.lg==='NPB'&&x.c===from),'보호 밖 다른 선수는 그대로 보상 선수 '+rest.length);
+  OVLEG_OFF=1; try{ run(); } finally { OVLEG_OFF=0; }
+  ok(s.c===from,'보호를 끄면 같은 선수가 보상 선수(설정 확인) '+s.c);
+});
+T('[12-19 리그별 레전드 보호] 미국 리그 큰 보장 계약 합의 문구에 트레이드 거부권, 일본·작은 계약에는 없음',()=>{
+  ovgmFixture();ovgDaily();const line=ovlegNtcLine(), t=a=>({y:3,amt:a,opt:'',bonus:0,nomin:0});
+  ok(line>=OVLEG.ntcMin,'거부 조항 기준 '+line);
+  ok(ovnTerms(t(line),'MLB').endsWith(' · 트레이드 거부권'),'미국 상위 연봉 계약 '+ovnTerms(t(line),'MLB'));
+  ok(!ovnTerms(t(line-1),'MLB').includes('거부권')&&!ovnTerms(t(line),'NPB').includes('거부권'),'기준 아래·일본은 없음');
+  OVLEG_OFF=1; try{ ok(!ovnTerms(t(line),'MLB').includes('거부권'),'보호를 끄면 없음'); } finally { OVLEG_OFF=0; }
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
