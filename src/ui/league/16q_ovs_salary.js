@@ -47,7 +47,7 @@ function ovnTermsPanel(lg,c){
     ${rows.map(e=>{
       const o=e.ct.opt,cl=e.ct.cl||{},p=plan[e.i];
       const opt=o?`${o.k==='club'?'구단 옵션':'선수 옵트아웃'} · ${o.y-1}년 10월 결정`:'';
-      const extra=[cl.bonus?`성적 보너스 연 ${ovgmDollars(Math.round(e.ct.amt*OVN.bonus))}`:'',cl.nomin?'마이너 거부권':'',ovlegInfo(e).veto==='ntc'?'트레이드 거부권':''].filter(Boolean).join(' · ');
+      const extra=[cl.bonus?`성적 보너스 연 ${ovgmDollars(Math.round(e.ct.amt*OVN.bonus))}`:'',cl.nomin?'마이너 거부권':''].filter(Boolean).join(' · ');
       return `<div class="ovgm-person"><div>${ovgmPerson(e,false)}</div><div>${esc([opt,extra].filter(Boolean).join(' · '))}</div>
         ${o?.k==='club'?ovgmChoice(e.n+' 구단 옵션','ovnPlan',[['auto','구단 판단'],['keep','실행'],['drop','포기']],p?.y===o.y?p.mode:'auto',key+':'+e.i+':'):'<span></span>'}</div>`;
     }).join('')}`);

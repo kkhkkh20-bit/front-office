@@ -29,11 +29,11 @@ function snapshot(){
   const npbAll=[...M.values()].filter(e=>e.lg==='NPB'),mlbAll=[...M.values()].filter(e=>e.lg==='MLB');
   const npbLine=top(npbAll.map(wpsOvr),.25),mlbLine=top(mlbAll.map(wpsOvr),.25);
   for(const e of npbAll){const home=e.na==='일본'||e.ogDraft?.lg==='NPB';
-    if(home&&ovlegJoin(e)==null&&joinY(e)>=5&&wpsOvr(e)>=npbLine)T['o'+e.i]={k:'NPB',c:e.c,lg:'NPB',n:(e.moves||[]).length};}
+    if(home&&ovlegJoin(e)==null&&joinY(e)>=5&&wpsOvr(e)>=npbLine)T['o'+e.i]={k:'NPB',c:e.c,lg:'NPB',open:typeof ovlegJpOpen==='function'&&ovlegJpOpen(e)?1:0};}
   V.open++;
   for(const e of mlbAll){if(!(e.ct?.y>0&&!e.ct.mi))continue;const v=info(e).veto;
-    if(v){vhold.set(e.i,{c:e.c,n:(e.moves||[]).length});if(v==='105')V.v105++;else{V.ntc++;if(e.ct.y>1)V.ntcN++;else V.ntc1++;}}
-    if(joinY(e)>=5&&wpsOvr(e)>=mlbLine)T['o'+e.i]={k:v?'MLBV':'MLB',c:e.c,lg:'MLB',n:(e.moves||[]).length};}
+    if(v){vhold.set(e.i,{c:e.c});if(v==='105')V.v105++;else{V.ntc++;if(e.ct.y>1)V.ntcN++;else V.ntc1++;}}
+    if(joinY(e)>=5&&wpsOvr(e)>=mlbLine)T['o'+e.i]={k:v?'MLBV':'MLB',c:e.c,lg:'MLB'};}
   const dom=Object.values(G.players).filter(p=>p.team!=null&&!p.foreign&&!p.ret),dLine=top(dom.map(p=>ovr(p)),.25);
   for(const p of dom){if(franYrs(p,p.team)>=5&&ovr(p)>=dLine)T['d'+p.id]={k:'DOM',c:p.team};}
   return T;
@@ -42,9 +42,9 @@ function check(){
   if(!track)return; const M=comp();
   for(const k in track){const t=track[k];if(t.done)continue;
     if(k[0]==='o'){const e=M.get(+k.slice(1));
-      if(!e){t.done=1;if(t.k==='NPB')JP.gone=(JP.gone||0)+1;continue;}
+      if(!e){t.done=1;if(t.k==='NPB'){let g=null;try{g=wpsGet(+k.slice(1));}catch(x){}const w='gone:'+(g?.ret?'retired':g?.out?'out':'other');JP[w]=(JP[w]||0)+1;}continue;}
       if(e.c!==t.c||e.lg!==t.lg){t.done=1;const m=(e.moves||[]).slice(-1)[0];const w=m?.why||(e.rel||e.dfa?'방출':'?');
-        if(/트레이드/.test(w))t.tr=1; if(t.k==='NPB'){const p=e.lg==='NPB'||e.lg==='MLB'||e.lg==='AAA'?path(w):'other:'+e.lg;JP[p]=(JP[p]||0)+1;}}}
+        if(/트레이드/.test(w))t.tr=1; if(t.k==='NPB'){const p=e.lg==='NPB'||e.lg==='MLB'||e.lg==='AAA'?path(w):'other:'+e.lg;JP[p]=(JP[p]||0)+1;if(p==='trade')JP[t.open?'tradeOpenYear':'tradeClosedYear']=(JP[t.open?'tradeOpenYear':'tradeClosedYear']||0)+1;if(p.startsWith('other'))(JP.otherWhy=JP.otherWhy||[]).push(e.lg+':'+w+':'+(e.rel?'rel':'')+(e.dfa?'dfa':''));}}}
     else{const p=G.players[k.slice(1)];if(!p)continue;if(p.team!==t.c){t.done=1;const s=(p.story||[]).slice(-1)[0];if(/트레이드/.test(JSON.stringify(s||'')))t.tr=1;}}
   }
   if(vhold)for(const [i,h] of vhold){const e=M.get(i);if(!e){vhold.delete(i);continue;}if(e.c!==h.c){vhold.delete(i);const m=(e.moves||[]).slice(-1)[0];if(/트레이드/.test(m?.why||''))U.trades++;}}
@@ -59,7 +59,7 @@ while(G.year<yEnd&&guard++<SEASONS*420){
 close();
 return {seasons:ys,R:R0,JP,V,U:{ask:U.ask,no:U.no,yes:U.yes,who:U.who.size,trades:U.trades}};`;
 const src=fs.readFileSync(ENGINE,'utf8');const tot={R:{},JP:{},V:{},U:{}};
-const add=(a,b)=>{for(const k in b){if(typeof b[k]==='object'){a[k]=a[k]||{};add(a[k],b[k]);}else a[k]=(a[k]||0)+b[k];}};
+const add=(a,b)=>{for(const k in b){if(Array.isArray(b[k]))a[k]=(a[k]||[]).concat(b[k]);else if(typeof b[k]==='object'){a[k]=a[k]||{};add(a[k],b[k]);}else a[k]=(a[k]||0)+b[k];}};
 for(const s of SEEDS){const t=Date.now();const r=new Function('SEED','SEASONS','OFF',src+'\n'+BODY)(s,SEASONS,OFF);
   console.log(JSON.stringify({seed:s,sec:Math.round((Date.now()-t)/1000),...r}));add(tot,{R:r.R,JP:r.JP,V:r.V,U:r.U});}
 console.log('TOTAL '+JSON.stringify(tot));
