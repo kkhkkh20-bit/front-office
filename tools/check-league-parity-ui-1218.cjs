@@ -116,6 +116,32 @@ const OUT=process.env.LP1218_OUT||path.join(os.tmpdir(),'league-parity-1218');
     console.log((ok?'PASS ':'FAIL ')+width+' overseas managers · agency btn '+om.a.btn+' note '+om.a.note+' · candidates '+om.got+' · line '+JSON.stringify(om.line.slice(0,80))+' · scroll '+om.a.sw+'x'+om.a.sh+' / '+om.sw+'x'+om.sh);
     await page.screenshot({path:path.join(OUT,'ovs-mgr-'+width+'.png')});
     await page.evaluate(()=>{UI.it.scoutpg='agc';A.go('staff:scouts');render();});await page.screenshot({path:path.join(OUT,'ovs-mgr-agc-'+width+'.png')});}
+   /* 12-19 overseas box scores and in-game injuries: the own club's schedule page keeps its last 25 games, a result opens the shared box sheet */
+   {const bx=await page.evaluate(()=>{DEMO.on=false;withRng(121902,()=>{buildWorld({lite:true});claimTeam(6);});ovlInit();wpsMigrate();ovsWorldStart();G.tut={done:true,step:99};G.medSet=true;G.evs=[];G.stops=[];UI.title=false;UI.trimHidden=true;
+     G.gmP={name:'김해외',age:40,ay0:G.year};G.startY=G.year;G.day=ovgWin()[0]-1;ovgDaily();G.day=ovusStart(G.year)-1;ovgDaily();const why=ovgmTake('MLB',4);const a=ovgmBounds('MLB')[0];for(let d=a;d<a+30;d++){G.day=d;ovgDaily();}render();
+     UI.tab='club';UI.clubInspect=null;UI.clubExt='ovs:MLB:4';UI.clubExtTab='sched';render();
+     const list=document.querySelector('.ovzq-list'),rows=list?list.querySelectorAll('[data-a="ovzqBoxOpen"]').length:0;list&&list.scrollIntoView({block:'start'});
+     const p0={sw:document.documentElement.scrollWidth,sh:document.documentElement.scrollHeight};
+     const btn=list&&list.querySelector('[data-a="ovzqBoxOpen"]');if(btn)btn.click();
+     const sh=document.querySelector('.ovzq-sheet'),r=sh?sh.getBoundingClientRect():null;
+     return {why,rows,p0,sheet:!!sh,tables:sh?sh.querySelectorAll('table.box').length:0,txt:sh?sh.textContent:'',fit:r?r.bottom<=innerHeight+1&&r.right<=innerWidth+1:false,sw:document.documentElement.scrollWidth};});
+    const ok=!bx.why&&bx.rows>=20&&bx.rows<=25&&bx.sheet&&bx.tables===4&&bx.txt.includes('부상:')&&!bx.txt.includes('KBO')&&(width<1100||bx.fit)&&bx.p0.sw<=width+1&&bx.sw<=width+1&&(width<1100||bx.p0.sh<=height+1);if(!ok)fails++;
+    console.log((ok?'PASS ':'FAIL ')+width+' overseas box scores · own club games '+bx.rows+' · sheet '+bx.sheet+' tables '+bx.tables+' fit '+bx.fit+' · scroll '+bx.p0.sw+'x'+bx.p0.sh+(bx.why?' · '+bx.why:''));
+    await page.screenshot({path:path.join(OUT,'ovs-box-'+width+'.png')});
+    await page.evaluate(()=>{UI.ovBox=null;render();const l=document.querySelector('.ovzq-list');l&&l.scrollIntoView({block:'start'});});await page.screenshot({path:path.join(OUT,'ovs-box-list-'+width+'.png')});}
+   /* 12-19 retired-player careers: club OB screen shows each path and its years; away people get no hire button; the person card says why */
+   {const oc=await page.evaluate(()=>{DEMO.on=false;withRng(121903,()=>{buildWorld({lite:true});claimTeam(6);});G.tut={done:true,step:99};G.medSet=true;G.evs=[];G.stops=[];UI.title=false;UI.trimHidden=true;obInit();
+     const mk=(i,o,cr)=>{const ob=obMake(Object.assign({fid:'uiobc'+i,name:['한가람','박다온','이새봄','최누리'][i]+'(긴 이름 확인용 은퇴 선수)',isP:false,pos:'포수',team:G.user,ys:11,war:22,seasons:11,age:38,retY:G.year-3,awards:1,pers:{pro:10,amb:10,loy:10,temp:10}},o));ob.readyY=ob.retY;ob.cr=cr;return ob;};
+     const L=[mk(0,{path:'media'},{v:1,k:'yt',b:G.year+3}),mk(1,{path:'coach'},{v:1,k:'out'}),mk(2,{path:'coach'},{v:1,k:'acad',t:'야구 아카데미 운영'}),mk(3,{path:'coach'},{v:1,k:'tv'})];L[0].my=3;
+     A.go('club:ob');render();const cards=[...document.querySelectorAll('.obc')],c=id=>cards.find(x=>x.getAttribute('data-v')==='ob:'+id);
+     const t=L.map(o=>{const e=c(o.id);return e?e.querySelector('.obc-w').textContent:'';}),btn=L.map(o=>{const e=c(o.id);return e?!!e.querySelector('.obc-a button'):null;});
+     const p0={sw:document.documentElement.scrollWidth,sh:document.documentElement.scrollHeight};const e1=c(L[1].id);e1&&e1.scrollIntoView({block:'start'});
+     return {ids:L.map(o=>o.id),t,btn,p0};});
+    await page.screenshot({path:path.join(OUT,'ob-careers-'+width+'.png')});
+    const pc=await page.evaluate(id=>{const e=[...document.querySelectorAll('.obc')].find(x=>x.getAttribute('data-v')==='ob:'+id);e&&e.click();const sh=document.querySelector('.sheet');return {txt:sh?sh.textContent:'',sw:document.documentElement.scrollWidth};},oc.ids[1]);
+    const ok=oc.t[0]==='야구 유튜버 · 3년째'&&oc.t[1]==='야구 외 제2의 직업'&&oc.t[2]==='야구 아카데미 운영 · 3년째'&&oc.t[3].startsWith('해설위원 · 3년째')&&oc.btn[0]===false&&oc.btn[1]===false&&oc.btn[2]===false&&oc.btn[3]===true&&pc.txt.includes('지금은 코치 후보가 아닙니다')&&pc.txt.includes('야구를 떠남')&&!pc.txt.includes('KBO')&&oc.p0.sw<=width+1&&pc.sw<=width+1&&(width<1100||oc.p0.sh<=height+1);if(!ok)fails++;
+    console.log((ok?'PASS ':'FAIL ')+width+' OB careers · '+oc.t.join(' / ')+' · buttons '+oc.btn.join(',')+' · card '+(pc.txt.includes('지금은 코치 후보가 아닙니다'))+' · scroll '+oc.p0.sw+'x'+oc.p0.sh);
+    await page.screenshot({path:path.join(OUT,'ob-careers-card-'+width+'.png')});}
    if(errors.length){fails++;console.error('FAIL '+width+' page errors: '+errors.slice(0,3).join(' | '));}
    await ctx.close();
   }

@@ -4,16 +4,17 @@
    winner is a current club also becomes that club's title year when no other title claims the year (conflicts are warned, never
    blocking). RNG-free; a file without these sheets changes nothing. */
 const RS_YEAR_SHEET='구단 연도 성적', RS_PS_SHEET='포스트시즌';
-const RS_YEAR_H=['연도','구단','당시 구단명','정규 순위','승','패','무','최종 순위','가을야구 단계'];
-const RS_PS_H=['연도','라운드','승리 구단','패배 구단','승','패','무'];
+const RS_YEAR_H=['연도','구단','당시 구단명','정규 순위','승','패','무','최종 순위','가을야구 단계','리그'];
+const RS_PS_H=['연도','라운드','승리 구단','패배 구단','승','패','무','리그'];
 const RS_YEARS_HELP=[
   [RS_YEAR_SHEET,'연도 · 구단 · 당시 구단명','시작 시즌 전의 구단별 시즌 성적입니다. 구단은 구단 시트의 구단명·약칭·id, 당시 구단명은 그해 이름입니다. 지금 없는 구단은 구단을 비우고 당시 구단명만 적습니다. 모르는 칸은 비워 둡니다.'],
   [RS_YEAR_SHEET,'정규 순위 · 승 · 패 · 무 · 최종 순위 · 가을야구 단계','최종 순위는 한국시리즈 결과를 반영한 순위, 가을야구 단계는 우승·준우승·플레이오프처럼 적습니다.'],
   [RS_PS_SHEET,'연도 · 라운드 · 승리 구단 · 패배 구단 · 승 · 패 · 무','시작 시즌 전의 포스트시즌 시리즈 결과입니다. 라운드는 와일드카드 결정전·준플레이오프·플레이오프·한국시리즈. 구단은 그해 이름으로 적어도 됩니다. 한국시리즈 승리 구단이 우승 연도와 다르면 경고하고 우승 연도를 따릅니다.']];
 function rsYearsBook(g,empty=false){
   const RS=g&&g.rosterSet, out={}, v=x=>x??'';
-  if(empty||RS&&RS.yrs&&RS.yrs.length)out[RS_YEAR_SHEET]=[RS_YEAR_H.slice(),...((RS&&RS.yrs)||[]).map(r=>[r.y,r.cn??(r.tid!=null&&g.teams&&g.teams[r.tid]?tfull(r.tid):''),r.club||'',v(r.rk),v(r.w),v(r.l),v(r.t),v(r.fin),r.stage||''])];
-  if(empty||RS&&RS.psr&&RS.psr.length)out[RS_PS_SHEET]=[RS_PS_H.slice(),...((RS&&RS.psr)||[]).map(r=>[r.y,r.r,r.wn,r.ln,v(r.ww),v(r.lw),v(r.t)])];
+  const oy=rsOvBookRows(g,'yrs'), op=rsOvBookRows(g,'psr');
+  if(empty||RS&&RS.yrs&&RS.yrs.length||oy.length)out[RS_YEAR_SHEET]=[RS_YEAR_H.slice(),...((RS&&RS.yrs)||[]).map(r=>[r.y,r.cn??(r.tid!=null&&g.teams&&g.teams[r.tid]?tfull(r.tid):''),r.club||'',v(r.rk),v(r.w),v(r.l),v(r.t),v(r.fin),r.stage||'']),...oy];
+  if(empty||RS&&RS.psr&&RS.psr.length||op.length)out[RS_PS_SHEET]=[RS_PS_H.slice(),...((RS&&RS.psr)||[]).map(r=>[r.y,r.r,r.wn,r.ln,v(r.ww),v(r.lw),v(r.t)]),...op];
   return out;
 }
 function rsYearsRead(book,names,set,res){
@@ -22,7 +23,9 @@ function rsYearsRead(book,names,set,res){
   const num=(v,max)=>v===''?null:/^\d+$/.test(v)&&+v<=max?+v:NaN;
   const club=v=>{ if(!v)return null; if(/^\d+$/.test(v))return G.teams[+v]?+v:null; const t=names.get(v); return t==null?null:t; };
   const txt=(v,n)=>[...v].length<=n&&!/[<>\u0000-\u001f]/.test(v);
-  rsExtraRows(book,RS_YEAR_SHEET,5000,['연도'],res,(get,fail)=>{
+  rsExtraRows(book,RS_YEAR_SHEET,5000,['연도'],res,(get,fail,line)=>{
+    /* 12-19: overseas rows go to rsOvYearRow (22vo); domestic rows below are read exactly as before */
+    const side=rsOvSide(book,get,RS_YEAR_SHEET,line,res,v=>club(v)!=null,['구단']); if(side===null)return; if(side)return rsOvYearRow(book,side,get,fail,line,res,start);
     const y=year(get('연도')); if(y==null)return fail('시작 시즌 전의 연도를 네 자리로 입력하세요.');
     const cn=get('구단'), then=get('당시 구단명'), tid=club(cn);
     if(!cn&&!then)return fail('구단 또는 당시 구단명을 입력하세요.');
@@ -35,7 +38,8 @@ function rsYearsRead(book,names,set,res){
     if(seen.has(key)){ res.notes.push(`${RS_YEAR_SHEET}: ${y}년 ${tid!=null?tfull(tid):then} 행이 두 번 있습니다. 앞 행만 쓰고 뒤 행${then?'('+then+')':''}은 건너뜁니다.`); return; } seen.add(key);
     yrs.push({y,...(tid!=null?{tid}:{}),...(cn&&tid!=null&&cn!==tfull(tid)?{cn}:{}),club:then,...Object.fromEntries(Object.entries(N).filter(([,x])=>x!=null)),stage:get('가을야구 단계')});
   });
-  rsExtraRows(book,RS_PS_SHEET,3000,['연도','라운드','승리 구단','패배 구단'],res,(get,fail)=>{
+  rsExtraRows(book,RS_PS_SHEET,3000,['연도','라운드','승리 구단','패배 구단'],res,(get,fail,line)=>{
+    const side=rsOvSide(book,get,RS_PS_SHEET,line,res,v=>club(v)!=null,['승리 구단','패배 구단']); if(side===null)return; if(side)return rsOvPsRow(book,side,get,fail,line,res,start);
     const y=year(get('연도')); if(y==null)return fail('시작 시즌 전의 연도를 네 자리로 입력하세요.');
     const r=get('라운드'), wn=get('승리 구단'), ln=get('패배 구단');
     if(!r||!wn||!ln||!txt(r,20)||!txt(wn,40)||!txt(ln,40))return fail('라운드는 20자, 구단은 40자 이내로 모두 입력하세요.');
@@ -48,6 +52,7 @@ function rsYearsRead(book,names,set,res){
     const wt=club(wn), lt=club(ln);
     psr.push({y,r,...(k?{k}:{}),wn,...(wt!=null?{wt}:{}),ln,...(lt!=null?{lt}:{}),...Object.fromEntries(Object.entries(N).filter(([,x])=>x!=null))});
   });
+  if(!res.errors.length)rsOvCommit(res);
   if(!yrs.length&&!psr.length)return;
   /* title owners the file already names: 구단 시트의 우승 연도 and heritage events (incl. clubs without a successor) */
   const owner=new Map(), titles=set.season&&set.season.titles||{};

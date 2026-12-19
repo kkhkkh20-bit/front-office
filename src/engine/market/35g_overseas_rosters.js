@@ -266,6 +266,7 @@ function ovrCommitSeasonLine(e,line){
 function ovrKeepLines(e){const min=G.year-OVR.keep+1,kept=e.L.filter(l=>l.y>=min);ovqKeepMlbProof(e,kept);e.L=fameArchive(e,e.L,kept);}
 function ovrSaveObserved(e,f=ovlFrac(G.year)){
   const raw=ovrObserved(e,f);if(!raw||!(raw.sim?ovsPlatePlayed(raw):((raw.pa||0)+(raw.outs||0))))return null;const L={...raw,stint:e.osn??0};delete L.live;
+  if(e.cu&&e.cu.y===G.year&&e.cu.stint==null)e.cu={...e.cu,stint:L.stint}; /* 12-19: a player who never moved this season and is released keeps one stint key, so his current row and the saved copy are not counted twice (35zq made mid-season releases more frequent) */
   const key=ovrLineKey(L),i=e.L.findIndex(l=>ovrLineKey(l)===key);if(i<0)e.L.push(L);else e.L[i]=L;ovrKeepLines(e);wpsWatchLog(e,L);return L;
 }
 /* 12-05 review #82: a player in DFA waivers (e.dfa) moves only through the waiver resolution (35l r40Resolve sets OVR_WAIVER_MOVE), never by a promotion, swap or trade */
