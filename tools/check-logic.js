@@ -50129,6 +50129,14 @@ T('[12-19 해외 시상] 기록실: 통산 이정표·명예의 전당은 기준
   ovawHof('MLB',y); const H=G.ovaw.hof.MLB.map(x=>x[0]); ok(H.length===1&&H[0]==='L1','명예의 전당 '+H.join(','));
   ovawHof('MLB',y); ok(G.ovaw.hof.MLB.length===1,'같은 선수를 두 번 헌액');
   ok(ovawCarTop('MLB','h',2).map(x=>x.id).join(',')==='L2,L1','통산 안타 순위'); });
+function tenureEvents61(feats,events,more={}){const src=__p2s1203('src/ui/career/64b_legacy.js','function lgTimeline()','Object.assign(A,');const S={year:2030,user:2,teams:[{id:1},{id:2}],myC:{tid:2,y0:2030,seas:[{tid:1,y:2030,ch:0,part:1},{tid:2,y:2030,ch:0}]},feats,...more};return eval('const G=S,tshort=(t,y)=>"구단"+t+"-"+y,tname=t=>tshort(t),esc=String,clubChron=t=>events.filter(x=>x.tid===t),ACH=[],legPeople=()=>[],legMeK=()=>"u0",legMeName=()=>"검수",myCStats=()=>null,ovgmJob=()=>null;'+src+';lgTimeline')();}
+function tenureSwap61(){return [{tid:1,k:'gm',y:2030,d:100,gm:0,t:'검수 단장 이직 · 구단2으로 이동'},{tid:2,k:'join',y:2030,d:100,gm:1,t:'검수 단장 취임 · 구단1에서 이직'}];}
+const tenureFeat61=(tid,d,name)=>({tid,d,name,y:2030,txt:'대기록 확인'});
+T('[12-18 chronicle tenure events] 이직 전 원래 구단에서 세운 대기록을 연대기에서 버리지 않는다',()=>{const h=tenureEvents61([tenureFeat61(1,95,'옛 구단 내 선수')],tenureSwap61());ok(h.includes('<i>대기록</i>옛 구단 내 선수'),'결산 구단만 남겨 내 재임 중 대기록을 누락');});
+T('[12-18 chronicle tenure events] 새 구단이 부임 전에 세운 대기록은 개인 연대기에 넣지 않는다',()=>{const h=tenureEvents61([tenureFeat61(2,99,'전임 선수'),tenureFeat61(2,101,'현임 선수')],tenureSwap61());ok(!h.includes('전임 선수')&&h.includes('현임 선수'),'새 구단의 부임 전 대기록까지 붙음');});
+T('[12-18 chronicle tenure events] 이직하는 날의 기록은 순서를 모를 때 구단 기록으로만 표시한다',()=>{const h=tenureEvents61([tenureFeat61(2,100,'이직일 선수')],tenureSwap61());ok(h.includes('<i>구단 기록</i>이직일 선수'),'순서를 모르는 이벤트를 확정된 재임 중 기록으로 단정');});
+T('[12-18 chronicle tenure events] 직접 맡았을 때 적힌 MVP와 프랜차이즈 스타는 이직 전 구단도 보존한다',()=>{const h=tenureEvents61([],tenureSwap61().concat([{tid:1,k:'award',y:2030,d:90,gm:1,t:'옛 구단 MVP'},{tid:1,k:'star',y:2030,d:95,gm:1,t:'옛 구단 스타'},{tid:2,k:'award',y:2030,d:91,gm:0,t:'AI 구단 MVP'}]));ok(h.includes('옛 구단 MVP')&&h.includes('옛 구단 스타')&&!h.includes('AI 구단 MVP'),'명확한 과거 기록을 버리거나 AI 기록을 붙임');});
+T('[12-18 chronicle tenure events] 오래된 대기록에 날짜가 없으면 출처를 단정하지 않는다',()=>{const h=tenureEvents61([tenureFeat61(2,null,'장부만 남은 선수')],[]);ok(h.includes('<i>구단 기록</i>장부만 남은 선수'),'날짜 없는 구단 기록을 개인 재임 중 기록으로 단정');});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;

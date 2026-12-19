@@ -1616,3 +1616,8 @@ See also [staff opinions and manager conversations](#staff-talk-1214).
 ## 2026-12-19 · Dynasty and GM timeline (57)
 - Branch tor57-20261219. Use the completed season to select the middle-year GM; stop a personal five-year window at a franchise succession. Cite the club identity of the season in appointments, titles, departures and retired-number history.
 - Five targeted regressions, actual timeline and dynasty navigation at 1366px and 390px, and exact seeded world/RNG match. No patch-note change.
+
+## 2026-12-19 · tor61-chronicle-tenure-20261219
+
+- Chronicle only: player milestones now use dated GM transitions instead of the year-end club. Unknown or same-day transition order stays labeled as club history. Explicitly GM-attributed MVP and franchise-star events survive an in-season move.
+- Verified five failing-to-passing regression cases, eight adjacent career tests, both builds, static checks, identical seeded world and RNG, and desktop/mobile Chronicle plus neighboring dynasty view. This patch never changes a saved record or game rule.
