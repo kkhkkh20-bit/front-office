@@ -475,7 +475,8 @@ function flBox(x,F=G.fl){
   const club=t=>t===FL_SM?'상무':tshort(t,F?.y??G.year);
   const nm=(id,n)=>{
     const p=G.players[id], live=p&&!p.flTemp?p:null, archive=G.arch?.[id];
-    const name=live?.name||n||archive?.name||(typeof flGameNm==='function'?flGameNm(id,F):'')||'육성 선수';
+    const kept=F?.y<G.year?(n||F.nm?.[id]):null;
+    const name=kept||live?.name||n||archive?.name||(typeof flGameNm==='function'?flGameNm(id,F):'')||'육성 선수';
     return live||archive?`<button class="lnk" data-a="player" data-v="${id}">${esc(name)}</button>`:esc(name);
   };
   const side=k=>{ const B=x.box[k];

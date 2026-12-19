@@ -334,14 +334,17 @@ function exlStaffClubMissing(dirs,tid){
 }
 /* rows: [{num, name, birth, tid, label, has}] ; files: picture paths not named by any cell. Returns {assign: Map(row -> path), ambiguous, unknown, dupes, kept} */
 function exlPhotoMatch(rows,files,clubs){
-  const out={ambiguous:[],unknown:[],dupes:[],kept:[]}, best=new Map(), byNum=new Map(), byName=new Map();
+  const out={ambiguous:[],unknown:[],dupes:[],kept:[]}, best=new Map(), byNum=new Map(), byName=new Map(), byNo=new Map();
   const push=(m,k,r)=>{ if(!m.has(k))m.set(k,[]); m.get(k).push(r); };
-  for(const r of rows){ if(r.num)push(byNum,String(r.num),r); if(r.name)push(byName,exlNameKey(r.name),r); }
+  for(const r of rows){ if(r.num)push(byNum,String(r.num),r); if(r.name)push(byName,exlNameKey(r.name),r); if(r.pno)push(byNo,rsNoKey(r.pno),r); }
+  /* 12-19: a file named after the 인물번호 (P123.jpg, or p + number: p123.jpg) is that person's picture */
+  const noCand=base=>{ const k=rsNoKey(base), m=/^P[-_]?(.+)$/.exec(k); return byNo.get(k)||(m&&byNo.get(m[1]))||null; };
   for(const f of files){
     const {dirs,base}=exlFileParts(f), tid=dirs.map(d=>clubs.get(d)).find(t=>t!=null);
     if(exlStaffClubMissing(dirs,tid)){ out.unknown.push(f); continue; }
     let cand, pri;
-    if(/^\d+$/.test(base)){ cand=byNum.get(String(+base))||[]; pri=0; }
+    if(/^\d+$/.test(base)&&(byNum.has(String(+base))||!noCand(base))){ cand=byNum.get(String(+base))||[]; pri=0; }
+    else if(noCand(base)){ cand=noCand(base); pri=0; }
     else{
       const dated=exlPhotoBirth(base);
       cand=byName.get(exlNameKey(dated?.name||base))||[];
@@ -411,10 +414,10 @@ function exlAutoPhotos(sheets,names){
   if(Array.isArray(P)&&P.length){
     const R=P.map(r=>Array.isArray(r)?r.slice():r), head=R[0].map(exlText);
     let pi=head.indexOf('사진'); if(pi<0){ pi=head.length; R[0]=[...R[0],'사진']; }
-    const ni=head.indexOf('이름'), ti=head.indexOf('구단'), bi=head.indexOf('번호'), dob=head.indexOf('생년월일');
+    const ni=head.indexOf('이름'), ti=head.indexOf('구단'), bi=head.indexOf('번호'), dob=head.indexOf('생년월일'), pno=head.indexOf(RS_NO);
     const rows=[];
     R.forEach((r,j)=>{ if(!j||!Array.isArray(r))return; const name=exlText(r[ni]); if(!name)return; const club=ti>=0?exlText(r[ti]):'';
-      rows.push({j,num:bi>=0?(/^\d+$/.test(exlText(r[bi]))?String(+exlText(r[bi])):''):String(j),name,birth:r[dob],tid:clubs.get(exlNameKey(club))??null,label:name+(club?'('+club+')':''),has:!!exlText(r[pi])}); });
+      rows.push({j,num:bi>=0?(/^\d+$/.test(exlText(r[bi]))?String(+exlText(r[bi])):''):String(j),name,birth:r[dob],tid:clubs.get(exlNameKey(club))??null,label:name+(club?'('+club+')':''),has:!!exlText(r[pi]),pno:pno>=0?exlText(r[pno]):''}); });
     const m=exlPhotoMatch(rows,playerF,clubs);
     for(const [r,f] of m.assign){ const row=R[r.j]; while(row.length<=pi)row.push(''); row[pi]=f; rep.linked++; }
     Object.assign(rep,{ambiguous:m.ambiguous,unknown:m.unknown,dupes:m.dupes,kept:m.kept});

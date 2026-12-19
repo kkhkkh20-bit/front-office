@@ -4,6 +4,7 @@ const ATTR_HELP={
   '구위':'공의 힘. 탈삼진이 늘고 강한 타구를 덜 맞습니다.','제구':'원하는 곳에 던지는 능력. 볼넷이 줄어듭니다.','스태미나':'투수가 긴 이닝을 던지는 힘. 선발로 오래 버티고 등판 뒤 회복도 빠릅니다.',
   '체력':'경기마다 쌓이는 피로가 적고 회복이 빨라 휴식이 덜 필요합니다. 높으면 30대 노화 하락도 덜합니다. 투수는 스태미나와 같습니다.',
   '내구성':'부상을 잘 당하지 않는 정도. 낮으면 부상이 잦습니다.',
+  '출장 체력':'체력과 회복력으로 본 시즌 출장 정도입니다. 높으면 쉬는 날이 적어 더 많은 경기에 나섭니다. 경기당 실력인 종합 능력에는 들어가지 않습니다.',
   '부상 위험':'내구성, 나이, 누적 피로, 최근 부상 이력 등을 반영한 경기 전 상대 위험입니다. 휴식으로 누적 피로를 줄일 수 있습니다.',
   /* 세부 수비 능력: 경기 계산(48_sim_traits rngV·errV·catArm·catLead, 06_game dpF)과 같은 뜻 */
   '수비 범위':'타구를 따라가 아웃으로 만드는 능력. 높을수록 그 자리로 간 타구가 안타가 덜 됩니다. 나이가 들면 가장 먼저 떨어집니다(하락 나이보다 몇 년 일찍).','포구':'공을 놓치지 않는 능력. 낮으면 실책이 늘어납니다(내야 땅볼 실책은 송구도 40% 영향). 나이가 들어도 오래 유지됩니다.',
@@ -87,7 +88,9 @@ function detailOf(p,rp,showInjuryRisk=false){
     ])]);
     G2.push(['투구 정보',[['투구 팔',p.th==='좌'?'좌완':'우완','t'],['타순 세 바퀴째',(()=>{ const n=pitch.activeCount, pn=clamp(1.6-.3*(n-2),.4,1.6); return `구종 ${n}개 · ${pn<=.7?'잘 버팀':pn<=1.1?'보통':'맞기 쉬움'}`; })(),'t']]]); }
   G2.push(['정신',rt2MindRows(p)]);
+const batPlayWord=(p,tv)=>{ const v=(tv&&tv.vit!=null?tv.vit:(p.r.vit||52))*.55+recV(p)*.45; return v>=60?'풀타임 가능':v>=46?'가끔 휴식':'자주 휴식'; };
   const body=[[p.isP?'스태미나':'체력',c(p.isP?tv.sta:tv.vit)],['내구성',cf('dur',80-(clamp(medInj(p),.03,.42)-.03)/.39*60)],['회복력',cf('rec',recV(p))]];
+  if(!p.isP)body.push(['출장 체력',batPlayWord(p,tv),'t']); /* cafe 1161 (owner 12-19): batter stamina stays out of OVR; its worth shows as how often he can play */
   if(showInjuryRisk&&!p.prospect&&p.retY==null)body.push(['부상 위험',injProfileRisk(p),'t']);
   G2.push(['체력·몸',body]);
   G2.push(['성향',tendRows(p,tv)]);

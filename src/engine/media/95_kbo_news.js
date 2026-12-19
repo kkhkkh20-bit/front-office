@@ -11,7 +11,7 @@
    Old saves: created lazily, no migration, no randomness. */
 const KBN={keep:260,wKeep:60,days:400,hs:[15,20,25,30,35,40],cold:28};
 const KBN_CATS=[['all','전체'],['team','구단별'],['pl','선수'],['rec','기록'],['mv','이적'],['inj','부상'],['inc','사건·징계']];
-const KBN_WCATS=[['all','전체'],['kr','국내 리그 출신'],['lg','해외 리그'],['mv','이적·포스팅']];
+const KBN_WCATS=[['all','전체'],['kr','국내 리그 출신'],['lg','순위·리그'],['rec','기록'],['inj','부상'],['mv','이적·포스팅']]; /* 12-19: per-league overseas news (95d) adds 기록·부상 */
 function kbnOff(){ return typeof WORLD_BUILD!=='undefined'&&WORLD_BUILD>0; }
 function kbnH(...a){ return rngHash('kbn',...a)/4294967296; }
 function kbnPick(L,...a){ return L[Math.floor(kbnH(...a)*L.length)%L.length]; }
@@ -22,7 +22,7 @@ function kbnAdd(c,t,o){ if(kbnOff())return null; o=o||{}; const K=kbnStore(); if
   const it={i:++K.seq,d:G.day,c,t}; if(o.b)it.b=o.b; if(o.tid!=null)it.tid=o.tid; if(o.ref!=null)it.ref=o.ref; if(o.x)it.x=o.x;
   K.n.unshift(it); kbnPrune(K.n,KBN.keep); return it; }
 function kbnWAdd(c,t,o){ if(kbnOff())return null; o=o||{}; const K=kbnStore(); if(K.w.some(x=>x.t===t))return null;
-  const it={i:++K.seq,d:G.day,c,t}; if(o.b)it.b=o.b; if(o.ref!=null)it.ref=o.ref; K.w.unshift(it); kbnPrune(K.w,KBN.wKeep); return it; }
+  const it={i:++K.seq,d:G.day,c,t}; if(o.b)it.b=o.b; if(o.ref!=null)it.ref=o.ref; if(o.lg)it.lg=o.lg; K.w.unshift(it); kbnPrune(K.w,KBN.wKeep); return it; }
 const kbnTn=t=>{ try{ return tshort(t); }catch(e){ return ''; } };
 const kbnNm=p=>`${p.name}(${kbnTn(p.team)})`;
 function kbnRo(w){ w=String(w||''); const c=w.charCodeAt(w.length-1)-0xAC00; return c>=0&&c<11172&&c%28!==0&&c%28!==8?w+'으로':w+'로'; }
@@ -94,8 +94,8 @@ function kbnDaily(day){ if(kbnOff()||!G.teams)return; const K=kbnStore(), S=K.s,
 const KBN_LG={MLB:'미국 프로야구',NPB:'일본 프로야구',CPBL:'대만 프로야구',LMB:'멕시코 리그'}; /* display names (fictional-league wording, owner 11-24); keys stay ovl league ids */
 function kbnWorldMonth(o){ if(typeof ovlTable!=='function'||!G.ovl)return; const K=kbnStore();
   for(const lg in KBN_LG){ const T=ovlTable(lg,G.year); if(!T)continue; const nm=i=>ovlNm(lg,i);
-    if(T.live&&o.m>=5&&o.m<=9){ const best=T.div.flatMap(D=>D.L).sort((x,y)=>(y.w-y.l)-(x.w-x.l))[0]; if(best&&best.w+best.l>=20)kbnWAdd('lg',`${KBN_LG[lg]} ${o.m}월 순위: ${nm(best.i)} 승률 1위(${best.w}승 ${best.l}패)`); }
-    else if(!T.live&&T.S&&T.S.ch!=null&&K.s.wm[lg]!==G.year){ K.s.wm[lg]=G.year; if(!(G.wire||[]).some(w=>w.k==='해외'&&w.t.includes(nm(T.S.ch))))kbnWAdd('lg',`${G.year} ${KBN_LG[lg]} 우승: ${nm(T.S.ch)}`); } } }
+    if(T.live&&o.m>=5&&o.m<=9){ const best=T.div.flatMap(D=>D.L).sort((x,y)=>(y.w-y.l)-(x.w-x.l))[0]; if(best&&best.w+best.l>=20)kbnWAdd('lg',`${KBN_LG[lg]} ${o.m}월 순위: ${nm(best.i)} 승률 1위(${best.w}승 ${best.l}패)`,{lg}); }
+    else if(!T.live&&T.S&&T.S.ch!=null&&K.s.wm[lg]!==G.year){ K.s.wm[lg]=G.year; if(!(G.wire||[]).some(w=>w.k==='해외'&&w.t.includes(nm(T.S.ch))))kbnWAdd('lg',`${G.year} ${KBN_LG[lg]} 우승: ${nm(T.S.ch)}`,{lg}); } } }
 
 /* ---------- feeds (read only) ---------- */
 const KBN_WK={트레이드:'mv',FA:'mv',외국인:'mv',이적:'mv',계약:'mv',방출:'mv',웨이버:'mv','2차 드래프트':'mv',루머:'mv',에이전트:'mv',드래프트:'mv',부상:'inj',징계:'inc',사건:'inc',기록:'rec',영구결번:'rec',포스트시즌:'rec',선수:'pl',은퇴:'pl',감독:'mgr',코치:'mgr',스태프:'mgr',단장:'mgr',리그:'lg',협회:'lg',해외:'mv'};
@@ -106,8 +106,10 @@ function kbnFeed(f){ f=f||{}; const K=kbnStore(), out=[], seen=new Set(), add=x=
   for(const w of G.wire||[])if(w.k!=='해외'&&w.k!=='아마')add({src:'w',id:'w'+w.d+w.t,d:w.d,c:kbnCatOf(w.k,w.t,false),k:w.k,t:w.t,b:w.k==='레전드'?(w.x?.legendBody||''):'',tid:w.tid??null,ref:w.ref??null});
   for(const n of G.news||[])if(n.k!=='팬')add({src:'n',id:'n'+n.id,d:n.d,c:kbnCatOf(n.k,n.t,true),k:n.k,t:n.t,b:n.b||'',tid:n.tid??(n.oth?null:G.user),ref:n.ref??null,o:n.o});
   out.sort((x,y)=>y.d-x.d); return out.filter(x=>(!f.c||f.c==='all'||f.c==='team'||x.c===f.c)&&(f.tid==null||x.tid===f.tid||(x.ref!=null&&G.players[x.ref]&&G.players[x.ref].team===f.tid&&x.tid==null))); }
-function kbnWorld(f){ f=f||{}; const K=kbnStore(), out=[];
-  for(const x of G.ovsFeed||[]){ const a=(G.abroad||[]).find(z=>z.id===x.id); out.push({id:'o'+x.d+x.id+x.t,d:x.d,c:'kr',t:x.t,b:'',ref:a&&G.players[a.id]?a.id:null,pr:x.p||0}); }
-  for(const w of G.wire||[])if(w.k==='해외')out.push({id:'w'+w.d+w.t,d:w.d,c:'mv',t:w.t,b:'',ref:w.ref??null,tid:w.tid??null,pr:5});
-  for(const x of K.w)out.push({id:'k'+x.i,d:x.d,c:x.c,t:x.t,b:x.b||'',ref:x.ref??null,pr:1});
-  out.sort((x,y)=>y.d-x.d||(y.c==='kr')-(x.c==='kr')||y.pr-x.pr); return out.filter(x=>!f.c||f.c==='all'||x.c===f.c); }
+function kbnWorld(f){ f=f||{}; const K=kbnStore(), out=[], seen=new Set(), add=x=>{ if(seen.has(x.t))return; seen.add(x.t); out.push(x); };
+  const lgOf=t=>{ try{ return ovlnLgOf(t); }catch(e){ return null; } }, key=l=>l&&OVL_LGS.includes(l)?l:lgOf(l);
+  for(const x of G.ovsFeed||[]){ const a=(G.abroad||[]).find(z=>z.id===x.id); add({id:'o'+x.d+x.id+x.t,d:x.d,c:'kr',lg:a?key(a.lg):null,t:x.t,b:'',ref:a&&G.players[a.id]?a.id:null,pr:x.p||0}); }
+  for(const w of G.wire||[])if(w.k==='해외'){ let c='mv'; try{ c=ovlnWireCat(w.t); }catch(e){} add({id:'w'+w.d+w.t,d:w.d,c,lg:lgOf(w.t),t:w.t,b:'',ref:w.ref??null,tid:w.tid??null,pr:5}); }
+  for(const x of K.w)add({id:'k'+x.i,d:x.d,c:x.c,lg:x.lg||lgOf(x.t),t:x.t,b:x.b||'',ref:x.ref??null,pr:1});
+  try{ for(const x of ovlnFeed())add({id:'v'+x.i,d:x.d,c:x.c,lg:x.lg,cl:x.cl,t:x.t,b:'',ref:x.ref??null,pr:x.big?4:2,big:!!x.big}); }catch(e){} /* 12-19 per-league news (95d) */
+  out.sort((x,y)=>y.d-x.d||(y.c==='kr')-(x.c==='kr')||y.pr-x.pr); return out.filter(x=>(!f.c||f.c==='all'||x.c===f.c)&&(!f.lg||x.lg===f.lg)); }

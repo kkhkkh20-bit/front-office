@@ -142,6 +142,17 @@ const OUT=process.env.LP1218_OUT||path.join(os.tmpdir(),'league-parity-1218');
     const ok=oc.t[0]==='야구 유튜버 · 3년째'&&oc.t[1]==='야구 외 제2의 직업'&&oc.t[2]==='야구 아카데미 운영 · 3년째'&&oc.t[3].startsWith('해설위원 · 3년째')&&oc.btn[0]===false&&oc.btn[1]===false&&oc.btn[2]===false&&oc.btn[3]===true&&pc.txt.includes('지금은 코치 후보가 아닙니다')&&pc.txt.includes('야구를 떠남')&&!pc.txt.includes('KBO')&&oc.p0.sw<=width+1&&pc.sw<=width+1&&(width<1100||oc.p0.sh<=height+1);if(!ok)fails++;
     console.log((ok?'PASS ':'FAIL ')+width+' OB careers · '+oc.t.join(' / ')+' · buttons '+oc.btn.join(',')+' · card '+(pc.txt.includes('지금은 코치 후보가 아닙니다'))+' · scroll '+oc.p0.sw+'x'+oc.p0.sh);
     await page.screenshot({path:path.join(OUT,'ob-careers-card-'+width+'.png')});}
+   /* 12-19 overseas league news: the overseas screen's 리그 뉴스 button opens the 해외 뉴스 page filtered to that league (league chips + category chips) */
+   {await page.evaluate(()=>{DEMO.on=false;withRng(121904,()=>{buildWorld({lite:true});claimTeam(6);});ovlInit();wpsMigrate();ovsWorldStart();G.tut={done:true,step:99};G.medSet=true;G.evs=[];G.stops=[];UI.title=false;UI.trimHidden=true;
+     G.day=ovgWin()[0]-1;ovgDaily();G.day=ovusStart(G.year)-1;ovgDaily();const a=ovgmBounds('MLB')[0];for(let d=a;d<a+40;d++){G.day=d;ovgDaily();ovlnDaily();}
+     UI.tab='overseas';UI.it=UI.it||{};UI.it.ovlv='stand';UI.it.ovls='NPB';UI.it.ovlh='stand';render();});
+    await page.screenshot({path:path.join(OUT,'ovs-news-from-'+width+'.png')});
+    const nw=await page.evaluate(()=>{const btn=document.querySelector('[data-a=ovlnGo],[data-a=secgo][data-v*="|ovlnGo|"]');if(btn)btn.click();else A.ovlnGo();
+     const rows=[...document.querySelectorAll('.kbn-l > *')],lgc=document.querySelector('.kbn-lgc'),on=lgc?lgc.querySelector('button.on'):null;
+     return {lbl:OVL_LBL.NPB,btn:!!btn||innerWidth<1100,kwl:UI.kwl,on:on?on.textContent.trim():'',rows:rows.length,txt:rows.slice(0,3).map(r=>r.textContent.trim().slice(0,40)),all:document.body.innerText,sw:document.documentElement.scrollWidth,sh:document.documentElement.scrollHeight,n:(G.ovln&&G.ovln.n||[]).length};});
+    const ok=nw.btn&&nw.kwl==='NPB'&&nw.on.startsWith(nw.lbl)&&nw.rows>=3&&!nw.all.includes('KBO')&&nw.sw<=width+1&&(width<1100||nw.sh<=height+1);if(!ok)fails++;
+    console.log((ok?'PASS ':'FAIL ')+width+' overseas league news · btn '+nw.btn+' · filter '+nw.kwl+' chip '+JSON.stringify(nw.on)+' · rows '+nw.rows+' of '+nw.n+' · '+nw.txt.join(' | ')+' · scroll '+nw.sw+'x'+nw.sh+' · kbo '+nw.all.includes('KBO')+(nw.all.includes('KBO')?' '+nw.all.slice(Math.max(0,nw.all.indexOf('KBO')-60),nw.all.indexOf('KBO')+20):''));
+    await page.screenshot({path:path.join(OUT,'ovs-news-'+width+'.png')});}
    if(errors.length){fails++;console.error('FAIL '+width+' page errors: '+errors.slice(0,3).join(' | '));}
    await ctx.close();
   }

@@ -197,7 +197,8 @@ const rsAwardRows=g=>g?.rosterSet?.medals||g?.rsPastAwards||[];
 function rsAwardBook(g,empty=false){
   const rows=rsAwardRows(g);
   if(!empty&&!rows.length)return {};
-  return {'수상':[RS_MEDAL_HEADERS.slice(),...rows.map(o=>[o.y,rsMedalLabel(o),o.pos,o.name,o.club,o.birth])]};
+  const noOf=g&&g===G&&typeof rsNoOfAll==='function'?rsNoOfAll(g):()=>'';
+  return {'수상':[[...RS_MEDAL_HEADERS,RS_NO],...rows.map(o=>[o.y,rsMedalLabel(o),o.pos,o.name,o.club,o.birth,o.id!=null&&g.players?.[o.id]?noOf(g.players[o.id]):''])]};
 }
 /* nk: name key. A live import uses the shared person key (owner QC 12-18); a roster start keeps exact names. */
 function rsAwardPool(nk=String){
