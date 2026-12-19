@@ -51396,6 +51396,7 @@ T('[12-19 통합 번호] 화면: 에디터의 번호 목록·점검은 종류별
   A.uidDbF('warn'); const w=F.uidDbView(UI.edr); ok(!w.includes('없는 구단(99)')&&w.includes('class="on" data-a="uidDbF" data-v="warn"'),'구분 칩');
   const ed=__qc1217Src('src/ui/players/72b_editor.js'), mo=__qc1217Src('src/ui/players/72g_editor_easy.js');
   ok(ed.includes("'ovl','db'];")&&ed.includes("S.v==='db'?uidDbView(S)")&&mo.includes("['db','번호 목록·점검'"),'에디터 연결');
+});
 function fo100Report(opt={}){const {T=[[1,2,1,3,9,6],[2,1,2,3,3,15]],L=[[1,4,2,61],[1,4,2,62],[-1,1,2,63]],S,teams=4}=opt;const m={day:63,rep:{tid:1,T,L,S,by:S?'분석원':null}},V={m,G:{teams:Array.from({length:teams},(_,id)=>({id}))},esc:String,dobj:d=>({y:2100,m:3}),dmd:String,avg:a=>a.reduce((s,v)=>s+v,0)/(a.length||1),sum:a=>a.reduce((s,v)=>s+v,0),fmt3:n=>Number(n).toFixed(3),fmArea:()=>'',fmBar:()=>'',tdScatter:()=>'',hiI:()=>'',sfRk:(r,low)=>[...r.all].sort((a,b)=>low?a-b:b-a).indexOf(r.v)+1};const src=__qc1217Src('src/ui/media/19c_team_report.js');return new Function(...Object.keys(V),src+';return teamReport(m)')(...Object.values(V));}
 T('[12-18 월간 팀 보고서 QA] 아직 경기하지 않은 구단으로 리그 평균 득점과 실점을 낮추지 않는다',()=>{const h=fo100Report({T:[[1,2,1,3,9,6],[2,1,2,3,3,15],[3,0,0,0,0,0]]});ok(h.includes('리그 평균(득점 2.00 · 실점 3.50)'),'아직 경기가 없는 구단을 0점 구단으로 집계');});
 T('[12-18 월간 팀 보고서 QA] 겨우 세 경기를 했으면 최근 10경기 대신 실제 세 경기라고 쓴다',()=>{const h=fo100Report();ok(h.includes('최근 3경기 2승 1패')&&h.includes('직전 3경기 평균'),'세 경기의 결과를 열 경기 평균으로 안내');});
