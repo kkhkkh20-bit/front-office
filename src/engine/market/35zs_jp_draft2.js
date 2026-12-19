@@ -41,13 +41,25 @@ function ovjdNominees(c,y){
 function ovjdActive(y){
   const S=G.ovr,J=S.jf;if(J.ad?.y>=y||G.day<dnum(y,OVJD.act[0],OVJD.act[1]))return 0;
   const order=ovjdOrder(y),list=new Map(order.map(c=>[c,ovjdNominees(c,y)])),lost=new Set(),moves=[];
+  const held=new Map(order.map(c=>[c,ovjfUpper(c).length+ovjpAbroad(c)]));
+  let plan=[];
   for(const c of order){
+    const n=held.get(c); if(n>OVJP_ORG||n===OVJP_ORG&&!lost.has(c)&&!list.get(c).length)continue;
     const pick=[...list.entries()].filter(([k])=>k!==c&&!lost.has(k)).flatMap(([,L])=>L).sort((a,b)=>ovjfVal(b)-ovjfVal(a)||a.i-b.i)[0];
     if(!pick)continue;
-    const from=pick.c,why='현역 드래프트';
+    const from=pick.c; lost.add(from); list.set(from,[]); plan.push({pick,from,c});
+  }
+  // Validate the net batch, not the order in which moves are applied. Removing
+  // an invalid move may leave another full club without its outgoing spot.
+  for(;;){
+    const out=new Set(plan.map(x=>x.from)), next=plan.filter(({c})=>held.get(c)+1-(out.has(c)?1:0)<=OVJP_ORG);
+    if(next.length===plan.length)break; plan=next;
+  }
+  const why='현역 드래프트';
+  for(const {pick,from,c} of plan){
     if(pick.lg==='NPB')ovrSeasonMove(pick,'NPB',c,why);
     else{pick.c=c;ovjfMoveLog(pick,OVJF.lg,OVJF.lg,c,why,from);}
-    pick.adY=y;lost.add(from);list.set(from,[]);moves.push([pick.i,from,c]);
+    pick.adY=y;moves.push([pick.i,from,c]);
     ovjdNote(c,why,pick.n+' 지명 · '+ovlNm('NPB',from)+'에서 이적');ovjdNote(from,why,pick.n+' · '+ovlNm('NPB',c)+'로 이적');
   }
   J.ad={y,m:moves};

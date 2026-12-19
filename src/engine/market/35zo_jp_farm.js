@@ -197,7 +197,7 @@ function ovjfPlay(y,d,groups){
         const h=ord[i],a=ord[i+1],H=ovsPlateTeam(ovjfSide(h,y,d,reg,groups),J.sp[h]++,'NPB'),A=ovsPlateTeam(ovjfSide(a,y,d,reg,groups),J.sp[a]++,'NPB');
         for(const [team,c] of [[H,h],[A,a]])for(const p of [...team.bat,...team.arms])ovsPlateLine(p,'NPB',c,y);
         const home=ovsPlateSide(H.bat,A.arms,env,st),away=ovsPlateSide(A.bat,H.arms,env,st),dk=ovsDecTrack(home,away);
-        for(let n=1;n<=12;n++){away.inning();if(n>=9&&home.runs>away.runs)break;home.inning();if(n>=9&&home.runs!==away.runs)break;}
+        for(let n=1;n<=12;n++){away.inning(false,Infinity,n);if(n>=9&&home.runs>away.runs)break;home.inning(false,n>=9?away.runs+1:Infinity,n);if(n>=9&&home.runs!==away.runs)break;}
         ovsDecide(home,away,dk);
         if(home.runs===away.runs){J.T[h]++;J.T[a]++;}else{const hw=home.runs>away.runs;J.W[hw?h:a]++;J.Lo[hw?a:h]++;}
         n++;
@@ -207,11 +207,14 @@ function ovjfPlay(y,d,groups){
   return n;
 }
 /* Registration counts from 35zi: people added to and taken off the first-team list (opening day excluded). */
-function ovjfRegCount(prev,next){
+function ovjfRegCount(prev,next,prevClub={},nextClub={}){
   const J=G.ovr?.jf;if(!ovjfOn()||J.y!==G.year||!prev.length)return;
   const a=new Set(prev.map(String)),b=new Set(next.map(String));
-  for(const id of next)if(!a.has(String(id))){const e=wpsGet(id);if(e&&OVL_C.NPB[e.c]&&e.lg==='NPB')J.reg[e.c]++;}
-  for(const id of prev)if(!b.has(String(id))){const e=wpsGet(id);if(e&&OVL_C.NPB[e.c]&&(e.lg==='NPB'||e.lg===OVJF.lg))J.off[e.c]++;}
+  const changed=id=>prevClub[id]!=null&&nextClub[id]!=null&&prevClub[id]!==nextClub[id];
+  const club=(id,map,allowFarm)=>{ if(map[id]!=null)return map[id]; const e=wpsGet(id);
+    return e&&(e.lg==='NPB'||allowFarm&&e.lg===OVJF.lg)?e.c:null; };
+  for(const id of next)if(!a.has(String(id))||changed(id)){const c=club(id,nextClub,false);if(c!=null&&OVL_C.NPB[c])J.reg[c]++;}
+  for(const id of prev)if(!b.has(String(id))||changed(id)){const c=club(id,prevClub,true);if(c!=null&&OVL_C.NPB[c])J.off[c]++;}
 }
 /* After the regular season: farm rows become 'NPB 2군' lines; the farm table is kept for three seasons. */
 function ovjfSeasonEnd(){
@@ -225,9 +228,13 @@ function ovjfSeasonEnd(){
 function ovjfTick(){
   if(WORLD_BUILD||!G?.ovr||!ovgmLive())return 0;
   if(!Array.isArray(G.ovr.JF))return ovjfBuild();
-  let n=ovjfYear();n+=ovjfSeasonEnd();
-  if(typeof ovjdTick==='function')n+=ovjdTick(); /* 35zs: development and active drafts */
-  return n;
+  return ovjfYear();
+}
+/* The daily scheduler calls this after replaying pending regular-season days. */
+function ovjfAfter(){
+  if(!ovjfOn())return 0;
+  const n=ovjfSeasonEnd();
+  return n+(typeof ovjdTick==='function'?ovjdTick():0);
 }
 /* Farm table of a division for a season (current or one of the last three). */
 function ovjfTable(k,y=G.year){

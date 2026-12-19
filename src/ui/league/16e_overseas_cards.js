@@ -277,7 +277,7 @@ function ovClubPageBody(value,tab){
   const filters=`<div class="ov-roster-filters ov-public-filters">${seg}<details class="ov-filt-det"${mob&&!UI.ovFiltOpen?'':' open'}><summary data-a="ovFiltFold"><b>검색 옵션</b> <span class="small muted">${esc(fsum)}</span></summary><div class="ov-public-selects">${select('포지션','ovClubPos',[['all','전체 포지션'],...opts],f.pos)}${select('시즌','ovClubYear',[...new Set([G.year,...years,y])].sort((a,b)=>b-a).map(y=>[y,y+'년']),y)}${dealFilter?select('계약','ovClubDeal',choices,selected):!job&&y===G.year?select('한국행','ovClubWill',[['all','전체'],['30','반반 이상'],['50','긍정적 이상'],['free','FA·방출만'],['kop','이적 검토 중']],f.will):''}${select('열 구성','ovClubView',[['record','공개 시즌 기록'],['tools','스카우트 추정'],['bio','선수 정보']],f.view)}${select('보기','ovClubLayout',[['list','선수 명단'],['lineup','기본 선발·보직'],['composition','포지션 구성']],f.layout)}</div></details></div>`;
   const list=f.layout==='lineup'?ovClubRosterLineup(players.map(p=>ovClubRosterPerson(p,y)),f.kind,lg,c,y):f.layout==='composition'?ovClubRosterComposition(shown,f.kind):ovClubRosterList(shown,f.kind,f.view,y,y===G.year?ovClubTiers(lg,c):null),note=`<p class="small muted ov-public-note">${y===G.year?'현재 소속 기준 · 기록은 선택한 시즌·구단 몫입니다.':'해당 시즌·구단의 보관 기록 · 당시 나이·능력 자료는 —로 표시합니다.'} 공개되지 않은 정보는 —입니다.${y===G.year?' 능력은 스카우트 추정 범위입니다.':''}</p>`;
   const kopL=!job&&y===G.year?players.map(p=>ovClubRosterPerson(p,y)).filter(p=>p.kop!=null).sort((a,b)=>a.kop-b.kop):[], kopN=kopL.length?`<p class="small ov-kop-note"><span class="pill good">이적 검토</span> 원 구단이 기한까지 무상 방출에 동의한 선수: ${kopL.map(p=>`<button class="lnk" data-a="ovlPlayer" data-v="${esc(String(p.id))}">${esc(p.name)}</button> ${dmd(p.kop)}까지`).join(' · ')}</p>`:''; /* cafe 12-03 다다고 */
-  const rosterSec=`<section class="ov-card-section ov-public-roster"><h3>${y} 선수단 <span class="small muted">전체 ${players.length}명 · 표시 ${shown.length}명</span></h3>${kopN}${filters}${note}${list}</section>`+(lg==='AAA'&&y===G.year?ovClubAAH(c):'')+(lg==='NPB'&&y===G.year?ovClubJFH(c):'');
+  const rosterSec=`<section class="ov-card-section ov-public-roster"><h3>${y} 선수단 <span class="small muted">전체 ${players.length}명 · 표시 ${shown.length}명</span></h3>${kopN}${filters}${note}${list}</section>`+(lg==='AAA'&&y===G.year?ovClubAAH(c):'')+(lg==='NPB'?ovClubJFH(c,y):'');
   /* owner 12-03: 구단 정보 · 선수단 · 역사 are the page's top tabs (shell second row); this returns one tab's body */
   if(tab==='home')return ovClubFm(lg,c,y,players);
   if(tab==='lineup')return ovClubLineupPage(lg,c,y,players);
@@ -287,13 +287,15 @@ function ovClubPageBody(value,tab){
 /* 12-19 Japan farm (35zo): a person's 'NPB 2군' lines (finished seasons and the one in progress) after his other lines of the same year */
 const ovjfMerge=(lines,e)=>typeof ovjfLines!=='function'?lines:[...lines,...ovjfLines(e).map(l=>ovpFill({...l},!!e.P))].sort((a,b)=>a.y-b.y);
 const OV_JF_HELP='같은 구단의 2군입니다. 이스턴리그 7구단·웨스턴리그 5구단이 1군 정규시즌 동안 월·목요일을 빼고 경기를 치릅니다. 1군 선수가 10일 넘게 다치거나 같은 포지션 2군 선수보다 부진하면 맞바꾸고, 1군에서 말소된 선수는 10일 뒤에 다시 등록할 수 있습니다. 육성 선수는 지배하 정원(70명) 밖이며 7월 31일까지 지배하로 등록할 수 있습니다. 10월에 육성 지명, 12월에 현역 드래프트가 열립니다.';
-function ovClubJFH(c){
+function ovClubJFH(c,y=G.year){
   if(typeof ovjfOn!=='function'||!ovjfOn())return '';
-  const k=ovjfDiv(c),T=ovjfTable(k)||[],J=G.ovr.jf,live=J.y===G.year&&J.end!==G.year;
-  const L=ovjfClub(c).slice().sort((a,b)=>!!a.ik-!!b.ik||!!a.P-!!b.P||(a.ps||'').localeCompare(b.ps||'')||a.a-b.a||a.i-b.i);
+  const k=ovjfDiv(c),T=ovjfTable(k,y),J=G.ovr.jf,current=y===G.year,live=current&&J.y===y&&J.end!==y;
+  if(!T)return '';
+  const L=(current?ovjfClub(c):[]).slice().sort((a,b)=>!!a.ik-!!b.ik||!!a.P-!!b.P||(a.ps||'').localeCompare(b.ps||'')||a.a-b.a||a.i-b.i);
   const line=e=>{const l=ovjfLines(e).slice(-1)[0];return l?`${l.y}${l.live?' 진행 중':''} · ${lineTxt(ovpFill({...l},!!e.P),!!e.P)}`:'—';};
   const row=e=>`<tr><td><button class="lnk" data-a="ovlPlayer" data-v="${esc(String(e.i))}">${esc(e.n)}</button>${e.ik?' <span class="pill">육성</span>':''}</td><td class="num">${e.a}</td><td>${esc(e.P?(e.ro==='SP'?'선발':'불펜'):(POSK[e.ps]||e.ps||'—'))}</td><td class="wps-ln">${line(e)}</td></tr>`;
   const std=T.map((r,i)=>`<tr${r.c===c?' class="me"':''}><td class="num">${i+1}</td><td>${ovqTeamBtn('NPB',r.c,ovlNm('NPB',r.c))}</td><td class="num">${r.w}</td><td class="num">${r.l}</td><td class="num">${r.t}</td><td class="num">${fmt3(r.pct)}</td></tr>`).join('');
+  if(!current)return `<section class="ov-card-section ov-aa-roster ov-jf-roster"><h3>${y} 2군 · ${ovjfDivName(k)}</h3><div class="tw"><table class="tbl"><thead><tr><th>순위</th><th>구단</th><th>승</th><th>패</th><th>무</th><th>승률</th></tr></thead><tbody>${std}</tbody></table></div></section>`;
   const held=ovjfUpper(c).length+ovjpAbroad(c);
   return `<section class="ov-card-section ov-aa-roster ov-jf-roster"><h3>2군 · ${ovjfDivName(k)} <span class="small muted">${L.length}명</span>${hiI(OV_JF_HELP)}</h3><p class="small">지배하 ${held}/${OVJP_ORG}명 · 육성 ${ovjfIkN(c)}명${live?` · 올해 1군 등록 ${J.reg[c]}회 · 말소 ${J.off[c]}회 · 2군 맞교대 ${J.sw[c]}회`:''}</p><div class="tw"><table class="tbl"><thead><tr><th>순위</th><th>구단</th><th>승</th><th>패</th><th>무</th><th>승률</th></tr></thead><tbody>${std}</tbody></table></div><div class="tw"><table class="tbl"><thead><tr><th>이름</th><th>나이</th><th>포지션</th><th>2군 기록</th></tr></thead><tbody>${L.map(row).join('')}</tbody></table></div></section>`;
 }
