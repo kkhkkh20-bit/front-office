@@ -137,7 +137,7 @@
 #app button.fd-gob.btn{min-height:48px;font-size:var(--ui-heading);line-height:24px;padding:10px 16px}
 #sheet :is(.ng-say p,.ngl b,.ngv,.ng-sum b,.ng-res b,.ng-res span){font-family:var(--f-ui);font-size:var(--ui-body);line-height:20px}
 #sheet :is(.ngl i,.ng-sum i,.ng-sum em){font-size:var(--ui-caption);line-height:16px}
-#sheet .ngb{width:32px;height:32px;font-size:var(--ui-body);line-height:20px}
+#sheet .ngb{width:var(--h-ctl);height:var(--h-ctl);font-size:var(--fs-title);line-height:var(--h-icon)}
 #sheet .ngr{min-height:80px;padding:8px 12px;gap:8px 16px;align-items:center}
 @media(min-width:700px){#sheet .ngr{grid-template-columns:minmax(0,1fr) minmax(280px,1fr) minmax(160px,.6fr)}}
 #sheet .match-entry-teams>b{font-size:var(--ui-heading);line-height:24px}
@@ -145,7 +145,7 @@
 #app .subtabs button{font-size:var(--ui-body);line-height:20px;min-height:32px;padding:5px 10px}
 #app .rail button,#app .railme span{font-size:var(--ui-body);line-height:20px}
 #app .rail .brand b,#app .top .club b{font-size:var(--ui-heading);line-height:24px}
-#sheet .pe-b{font-size:var(--ui-caption);line-height:16px;min-height:28px;padding:4px 8px}
+#sheet .pe-b{font-size:var(--fs-ctl);line-height:var(--h-icon);min-height:var(--h-ctl);padding:0 var(--space-2)}
 
 /* 트레이드의 양쪽 명단은 화면 폭이 아니라 실제 카드가 들어갈 폭으로 열 수를 정한다. */
 :is(#app,#sheet) .tcols2 .tgrid{grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));align-items:stretch}

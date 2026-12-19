@@ -7,12 +7,12 @@ const COLS_LS='fo-cols';
 function colStore(){ if(UI._colStore)return UI._colStore; let c=null; try{ c=JSON.parse(localStorage.getItem(COLS_LS)||'null'); }catch(e){ c=null; } return UI._colStore=c&&typeof c==='object'&&!Array.isArray(c)?c:{}; }
 function colSave(){ try{ localStorage.setItem(COLS_LS,JSON.stringify(colStore())); }catch(e){} }
 /* resolved order: stored keys that still exist, else the defaults; never empty */
-function colKeys(key,all,defaults){ const ok=new Set(all.map(x=>x[0])), s=colStore()[key]; const k=Array.isArray(s)?[...new Set(s.filter(x=>ok.has(x)))]:[]; return k.length?k:(defaults||all.map(x=>x[0])).filter(x=>ok.has(x)); }
+function colKeys(key,all,defaults){ const ok=new Set(all.map(x=>x[0])), s=colStore()[key]; const clean=L=>Array.isArray(L)?[...new Set(L.filter(x=>ok.has(x)))]:[], k=clean(s), def=clean(defaults); return k.length?k:def.length?def:[...ok]; }
 /* pure step: keys after one editor action (null = no change). place = drag drop "k:target" puts k before target */
 function colStep(keys,all,action,value){ keys=keys.slice(); const has=k=>all.some(x=>x[0]===k);
   if(action==='toggle'){ if(!has(value))return null; const i=keys.indexOf(value); if(i>=0){ if(keys.length===1)return null; keys.splice(i,1); } else keys.push(value); return keys; }
   if(action==='move'){ const s=value.lastIndexOf(':'), k=value.slice(0,s), d=+value.slice(s+1), i=keys.indexOf(k), j=i+d; if(![-1,1].includes(d)||i<0||j<0||j>=keys.length)return null; [keys[i],keys[j]]=[keys[j],keys[i]]; return keys; }
-  if(action==='place'){ const s=value.indexOf('>'), k=value.slice(0,s), t=value.slice(s+1), i=keys.indexOf(k); if(i<0||k===t)return null; keys.splice(i,1); const j=t===''?keys.length:keys.indexOf(t); if(j<0)return null; keys.splice(j,0,k); return keys; }
+  if(action==='place'){ const s=value.indexOf('>'), k=value.slice(0,s), t=value.slice(s+1), i=keys.indexOf(k); if(i<0||k===t)return null; keys.splice(i,1); const j=t===''?keys.length:keys.indexOf(t); if(j<0||j===i)return null; keys.splice(j,0,k); return keys; }
   return null; }
 function colPick(key,defs,defaults,title){ (UI._colCfg=UI._colCfg||{})[key]={key,all:defs.map(d=>[d[0],d[1]]),defaults,title:title||'열 설정'}; const by=new Map(defs.map(d=>[d[0],d])); return colKeys(key,defs,defaults).map(k=>by.get(k)); }
 function colEditBtn(key,label){ return `<button type="button" class="btn ced-b" data-a="colEdit" data-v="${esc(key)}" aria-haspopup="dialog">${esc(label||'열 설정')}</button>`; }
@@ -44,10 +44,10 @@ function colEditOpen(key){
   const dlg=LIST_SHEET&&LIST_SHEET.dialog; if(!dlg)return; let src=null;
   dlg.addEventListener('dragstart',e=>{ const r=e.target.closest&&e.target.closest('[data-cdrag]'); if(!r)return; src=r.dataset.cdrag; r.classList.add('ced-drag'); e.dataTransfer.effectAllowed='move'; try{ e.dataTransfer.setData('text/plain',src); }catch(x){} });
   dlg.addEventListener('dragover',e=>{ if(src==null)return; const r=e.target.closest&&e.target.closest('[data-cdrag],[data-cdrop]'); if(!r)return; e.preventDefault(); dlg.querySelectorAll('.ced-over').forEach(x=>x.classList.remove('ced-over')); if(r.dataset.cdrag)r.classList.add('ced-over'); });
-  dlg.addEventListener('drop',e=>{ if(src==null)return; e.preventDefault(); const r=e.target.closest&&e.target.closest('[data-cdrag]'), s=src; src=null; apply('place',`${s}>${r?r.dataset.cdrag:''}`); });
+  dlg.addEventListener('drop',e=>{ if(src==null)return; const r=e.target.closest&&e.target.closest('[data-cdrag],[data-cdrop]'), s=src; src=null; dlg.querySelectorAll('.ced-over,.ced-drag').forEach(x=>x.classList.remove('ced-over','ced-drag')); if(!r)return; e.preventDefault(); apply('place',`${s}>${r.dataset.cdrag??''}`); });
   dlg.addEventListener('dragend',()=>{ src=null; dlg.querySelectorAll('.ced-over,.ced-drag').forEach(x=>x.classList.remove('ced-over','ced-drag')); }); }
 /* term help on column headers: hover shows the title; a long press (touch) opens the same bubble. No ? icon beside headers (owner UI sheet 12-13) */
 if(typeof document!=='undefined'){ let lp=null, held=false; const stop=()=>{ clearTimeout(lp); lp=null; };
-  document.addEventListener('touchstart',e=>{ const th=e.target.closest&&e.target.closest('.colx th[title],.colx th[data-tip]'); held=false; if(!th)return; stop(); lp=setTimeout(()=>{ held=true; if(typeof tipShow==='function')tipShow(th); },500); },{passive:true});
+  document.addEventListener('touchstart',e=>{ const th=e.target.closest&&e.target.closest('.colx th[title],.colx th[data-tip]'); held=false; stop(); if(!th||e.touches?.length!==1)return; lp=setTimeout(()=>{ held=true; if(typeof tipShow==='function')tipShow(th); },500); },{passive:true});
   ['touchend','touchmove','touchcancel'].forEach(t=>document.addEventListener(t,stop,{passive:true}));
   document.addEventListener('click',e=>{ if(held&&e.target.closest&&e.target.closest('.colx th')){ held=false; e.preventDefault(); e.stopPropagation(); } },true); }

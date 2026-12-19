@@ -366,7 +366,6 @@
  #app .sph .sph-l b{white-space:nowrap;color:var(--good)!important}
  #app .sph.short .sph-l b,#app .sph .sph-w.warn{color:var(--warn)!important}
  #app .sph .sph-w.warn{font-weight:700}
- #app .sph.short{border-color:var(--warn)!important}
  @media(max-width:699px){
   #cfm .cfm-build>.btn{min-height:var(--h-touch)!important;height:auto!important;white-space:normal!important;line-height:1.45!important;word-break:keep-all;overflow-wrap:anywhere}
   #app .venue-card .sph-b>button.btn,#app .sph-b>button.btn,#app .sph-stad>button.btn{min-height:var(--h-touch)!important}

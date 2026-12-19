@@ -129,7 +129,7 @@ function spendHelp(need,o={}){
     if(LT)B.push(`<button class="btn small" data-a="spendLoan">대출 · 남은 한도 ${money(LT.room)}</button>`);
   }
   const post=capShort&&G.spend?.postIn>0&&(!o.compact||p?.kind==='stad');
-  return `<div class="sph short">${line}${detail}
+  return `<div class="sph short"><span class="pill warn">자금 부족</span>${line}${detail}
     ${H.length?`<p class="sph-w warn">전액 부담 시 ${H.join(' · ')}</p>`:''}
     ${cashShort&&!o.noWhy&&!o.compact?`<p class="sph-w">${esc(spendWhy(tid))}</p>`:''}
     ${post?`<p class="sph-w">포스팅 수입의 ${Math.round(B3_SALE*100)}%는 영입 예산에 먼저 반영됩니다. 현금은 결산 때 들어옵니다.</p>`:''}

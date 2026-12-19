@@ -126,7 +126,7 @@
 .gpb-report dl>div:nth-child(odd){background:var(--panel2)}
 .gpb-report dt{font-weight:bold;color:var(--ink)}
 .gpb-report dd{margin:0;color:var(--muted)}
-.gpb-report p:last-child{padding:var(--space-2);background:var(--head);border-left:var(--space-1) solid var(--fr-chip)}
+.gpb-report p:last-child{padding:var(--space-2);background:var(--head);border:var(--hairline) solid var(--line);border-radius:var(--r)}
 .gpb-box-review .gpb-report{padding:var(--space-2)}
 
 

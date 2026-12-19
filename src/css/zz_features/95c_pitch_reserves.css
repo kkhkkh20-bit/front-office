@@ -36,8 +36,8 @@
 .gp-farm-info{font-variant-numeric:tabular-nums}
 .gp-farm .gp-farm-info>span,.gp-farm .gp-farm-why{gap:var(--space-1)}
 .gp-farm p{margin:0;padding:var(--space-2);color:var(--muted)}
-.gp-farm .gp-call-status{color:var(--ink);background:var(--head);border-left:var(--space-1) solid var(--warn);word-break:keep-all;overflow-wrap:anywhere}
-.gp-farm .gp-call-status.registered{border-color:var(--good)}
+.gp-farm .gp-call-status{color:var(--ink);background:var(--head);border:var(--hairline) solid var(--line);border-radius:var(--r);word-break:keep-all;overflow-wrap:anywhere}
+.gp-farm .gp-call-status>.pill{margin-right:var(--space-1)} /* 12-20 UI 3: state tag instead of a left bar */
 .gp-farm .gp-farm-explain{grid-column:1/-1;line-height:1.45;overflow-wrap:anywhere;word-break:keep-all}
 @media(max-width:900px){
   .gp-v5 .gp-farm-link{display:inline-flex}

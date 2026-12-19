@@ -113,7 +113,7 @@ function rseBuild(){
     // Our drafts may intentionally contain incomplete or invalid rows. Restore those
     // cells verbatim, including blank ratings, without materializing the preview.
     if(s.raw&&!set?.kv?.has(RS_PART_ID)&&s.src?.sheets?.스태프?.[0]?.includes(RS_SLOT)&&['구단','스태프','선수','기록',RS_SHEET].every(k=>s.src.sheets[k]?.length)){
-      for(const k of ['구단','스태프','선수','기록','수상','지명이력','수비기록','구단연혁','구단인물',RS_YEAR_SHEET,RS_PS_SHEET,RS_SHEET,...Object.keys(RS_INTL_KEYS)]){
+      for(const k of ['구단','스태프','선수','기록','수상','지명이력','수비기록','구단연혁','구단인물',RS_YEAR_SHEET,RS_PS_SHEET,RS_PAST_P,RS_PAST_L,RS_PAST_C,RS_PAST_S,RS_SHEET,...Object.keys(RS_INTL_KEYS)]){
         if(!s.src.sheets[k]?.length)continue;
         const current=s.sheets[k][0], restored=s.src.sheets[k].map(r=>Array.from(r,v=>v??''));
         for(const key of current)if(!restored[0].includes(key))restored[0].push(key);
@@ -176,7 +176,7 @@ function rseWorldReady(y){ const s=UI.rse; if(!s)return;
   render(); }
 const rseCheckOf=p=>({total:p.summary?.players||0,edit:p.edit||0,auto:p.auto||0,autoEst:p.autoEst||0,autoMatch:p.autoMatch||0,autoMix:p.autoMix||0,players:p.players,clubs:p.clubs||[],stats:p.stats,errors:p.errors||[],warnings:p.warnings||[],notes:p.notes||[]});
 /* sheets as written to the file; copies, because applying a file strips columns from what it is given */
-function rseOut(s){ const o={}; for(const k of ['로스터','구단','선수','기록','스태프','해외구단','해외선수','해외기록','수상','지명이력','수비기록','구단연혁','구단인물',RS_YEAR_SHEET,RS_PS_SHEET,'설명'])if(s.sheets[k])o[k]=s.sheets[k].map(r=>Array.isArray(r)?r.slice():r); return o; }
+function rseOut(s){ const o={}; for(const k of ['로스터','구단','선수','기록','스태프','해외구단','해외선수','해외기록','수상','지명이력','수비기록','구단연혁','구단인물',RS_YEAR_SHEET,RS_PS_SHEET,RS_PAST_P,RS_PAST_L,RS_PAST_C,RS_PAST_S,'설명'])if(s.sheets[k])o[k]=s.sheets[k].map(r=>Array.isArray(r)?r.slice():r); return o; }
 function rseRunCheck(){
   const s=UI.rse; if(!s||!s.sheets)return;
   const y=rsSettings(s.sheets).y||RS_Y0, w=rsWorld(y);

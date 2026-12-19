@@ -12,6 +12,7 @@
  --control-mark:#85b5cf;--state-ink:#101b22;--state-0:#ff816b;--state-1:#ffbc58;--state-2:#aab9c8;--state-3:#b5dc74;--state-4:#4adc99;
  --delta-up:#9cc7e6;--delta-up-bg:#22384b;--delta-down:#ffaf83;--delta-down-bg:#48332c;
  --chart-ink:#142b34;--chart-area:#195468;--chart-ref:#fff;--chart-grid:#273e34;--chart-line:#fff;
+ --chart-a:#4fa3ff;--chart-cmp:#e6b93b; /* 12-20 UI 3: chart series (blue main line, gold comparison/potential); legends use the same token */
  --chart-20:#db7758;--chart-40:#edb958;--chart-60:#e6dc73;--chart-80:#a1c96a;--chart-100:#558d6d;
  --grade-low:#97a8b9;--grade-40:#eef2f5;--grade-55:#f7e762;--grade-70:#ffc348;--grade-80:#ff805d;
  /* Earlier red-to-blue steps, lightened for unboxed text on dark surfaces.
@@ -150,7 +151,7 @@
  :is(#app,#sheet,#cfm) :where(button,.btn,.pill,.chipn){
    border-color:transparent!important;box-shadow:none!important;
  }
- :is(#app,#sheet,#cfm) :is(.btn,.tc-i,.chips button,.pgr button,.ibx-q,.ibx-opt,.sec-row2>button,.stx-other>button,.seg>button,.ovf-all,.ui-ctl){
+ :is(#app,#sheet,#cfm) :is(.btn,.tc-i,.chips button,.pgr button,.ibx-q,.ibx-opt,.sec-row2>button,.stx-other>button,.seg>button,.ovf-all,.ui-ctl,.md-control,.pe-b,.cpx){
    box-sizing:border-box;align-self:center;min-height:var(--h-ctl)!important;height:auto!important;max-height:none!important;
    padding:calc((var(--h-ctl) - var(--h-icon)) / 2) var(--ctl-pad,var(--space-2))!important;
    font-size:var(--fs-ctl)!important;line-height:var(--h-icon)!important;font-weight:600;
