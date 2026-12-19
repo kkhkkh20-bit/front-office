@@ -41,7 +41,7 @@ function leagueRules(lg,y){
     fa:{svc:null,svcCollege:null,intl:null,arb:null,days:null},
     posting:{out:null,in:null},
     pay:{min:null,cap:null,tax:null,floor:null},
-    game:{dh:null,tieAfter:null,runnerFrom:null},
+    game:{dh:null,tieAfter:null,runnerFrom:null,twoWay:null}, /* cafe 12-19 twoWay: a starter who also bats. 'out' loses the DH and leaves with the mound, 'stay' remains the DH (47_two_way twRuleOf) */
     move:{minStayP:null,minStayB:null,options:null,minors:[]},
     legend:{style:null,ys:null,note:null}};
   if(lg==='kr'){
@@ -53,7 +53,7 @@ function leagueRules(lg,y){
       fa:{svc:R0.faSvc,svcCollege:R0.faSvcCollege,intl:null,arb:R0.arbSvc,days:null},
       posting:{out:true,in:false},
       pay:{min:minSalOf(y),cap:capOf(y),tax:null,floor:y>=R0.floorFromY?floorOf(y):null},
-      game:{dh:'all',tieAfter:11,runnerFrom:null},
+      game:{dh:'all',tieAfter:11,runnerFrom:null,twoWay:'out'},
       move:{minStayP:10,minStayB:10,options:null,minors:['퓨처스']},
       legend:{style:'kr',ys:LEG_YS,note:'구단 레전드는 FA 때 남을 가능성이 큼'}};
   }
@@ -76,13 +76,13 @@ function leagueRules(lg,y){
     out.fa={svc:6,svcCollege:null,intl:null,arb:3,days:OVUS_YEAR};
     out.posting={out:false,in:true};
     out.pay={min:OVUS_MIN,cap:null,tax:24400,floor:null};
-    out.game={dh:'all',tieAfter:null,runnerFrom:10};
+    out.game={dh:'all',tieAfter:null,runnerFrom:10,twoWay:'stay'};
     out.move={minStayP:15,minStayB:10,options:R40.opt,minors:['AAA']};
     out.legend={style:'us',ys:OVLEG.usYs,club:OVLEG.usClub,ntc:OVLEG.ntc,note:'10년·5년 권리나 거부 특약 선수는 트레이드를 거부할 수 있음'};
   }else if(lg==='AAA'){
     out.roster={...out.roster,org:R40.max};
     out.draft={...out.draft,order:'parent',shared:true,date:'7월'};
-    out.game={dh:'all',tieAfter:null,runnerFrom:10};
+    out.game={dh:'all',tieAfter:null,runnerFrom:10,twoWay:'stay'};
     out.move={minStayP:15,minStayB:10,options:R40.opt,minors:[]};
   }else if(lg==='NPB'){
     out.roster={...out.roster,org:OVJP_ORG,activeLate:L.active??null};
@@ -90,12 +90,12 @@ function leagueRules(lg,y){
     out.draft={...out.draft,order:'reverse',lottery:1,date:'10월'};
     out.fa={svc:8,svcCollege:7,intl:9,arb:null,days:OVJP_YEAR};
     out.posting={out:true,in:true};
-    out.game={dh:y>=2027?'all':'pacific',tieAfter:12,runnerFrom:null};
+    out.game={dh:y>=2027?'all':'pacific',tieAfter:12,runnerFrom:null,twoWay:'out'};
     out.move={minStayP:10,minStayB:10,options:null,minors:['2군']};
     out.legend={style:'jp',ys:OVLEG.jpYs,trade:OVLEG.jpTrade,note:'직접 키운 주전급 스타는 거의 트레이드하지 않음'};
   }else if(lg==='CPBL'){
     out.draft={...out.draft,order:'reverse',lottery:false,date:'6월'};
-    out.game={dh:'all',tieAfter:12,runnerFrom:null};
+    out.game={dh:'all',tieAfter:12,runnerFrom:null,twoWay:'out'};
   }
   return out;
 }
