@@ -31080,7 +31080,7 @@ const FA1215B=(f,m,ys,who)=>{const p=FAN_FA(true);G.fa.rzV=1;p.age=29;const id=p
   const n=negOf(id),rep=(n.log.filter(l=>String(l.t||'').startsWith('시장 보고')).pop()||{}).t||'';
   ok(rep.includes('우리 제안이 가장 좋음')&&mk.final&&mk.final.state==='pending','준비: 시장 보고 3/3 가장 좋음 + 최종 답변 대기 '+rep);
   const D2=termsDemand(p,'fa',{annual:faWantA(p),years:p.ask.years});faNegotiate(id,{annual:D2.annual,years:D2.years,terms:{...D2}}); /* 요구대로 채우기 */
-  let a='';for(let k=0;k<3;k++){const c0=__rngCalls();a=faFinalAnswer(id,'keep',mk.final.turn);ok(__rngCalls()===c0,'최종 답변이 메인 난수를 씀');if(!a.includes('추가 입찰'))break;} /* a raise earns one rival response (faFinalCounter): keep again */
+  let a='';for(let k=0;k<3;k++){const c0=__rngCalls();a=faFinalAnswer(id,'keep',faFinalActionRev(mk.final));ok(__rngCalls()===c0,'최종 답변이 메인 난수를 씀');if(!a.includes('추가 입찰'))break;} /* a raise earns one rival response (faFinalCounter): keep again */
   for(let k=0;k<10&&p.team==null;k++){const d=G.day+1;G.day=d;faDay(d);if(faDecisionBlock())break;}
   return {p,mk,n,a,t2};};
 T('[카페 12-15b 폰세형 그립다] 시장 확인 3/3 가장 좋음 → 요구대로 채우기 + 최종 확정이면 우리와 계약하고 결론이 남는다 [FA협상검수]',()=>{
@@ -50086,6 +50086,10 @@ function legacyChronQc1218(S){const src=__p2s1203('src/ui/career/64b_legacy.js',
 T('[12-18 GM dynasty history] 개인 연대기의 취임과 우승은 그 시즌 구단명으로 기록한다',()=>{const h=legacyChronQc1218({year:2037,user:1,teams:[],myC:{seas:[{tid:1,y:2030,ch:1,w:90,l:50}]}});ok(h.includes('구단1-2030 단장 취임')&&h.includes('구단1-2030 한국시리즈 우승')&&!h.includes('구단1-오늘 단장 취임')&&!h.includes('구단1-오늘 한국시리즈 우승'),'구단 이름을 바꾸면 옛 취임·우승 명칭도 덮임');});
 T('[12-18 GM dynasty history] 단장이 떠난 구단의 계약 종료 기록은 종료 당시 구단명으로 읽는다',()=>{const h=legacyChronQc1218({year:2037,user:2,teams:[],myC:{stints:[{tid:1,y0:2030,y1:2032,how:'계약 만료'}]}});ok(h.includes('구단1-2032 계약 만료')&&!h.includes('구단1-오늘'),'계약이 끝난 시점 대신 개명한 현재 구단명을 표시');});
 T('[12-18 GM dynasty history] 개인 연대기의 영구결번은 실제 지정 당시 구단명을 표시한다',()=>{const h=legacyChronQc1218({year:2037,user:1,teams:[],retNos:[{y:2030,no:19,name:'검수선수'}],myC:{seas:[{tid:1,y:2030,ch:0}]}});ok(h.includes('구단1-2030 19번 검수선수 영구결번'),'구단 개명 후 과거 영구결번에 새 구단명을 붙임');});
+function finalRevision1218(){const p=FAN_FA(true),mk=agMk(p);mk.round=mk.need;G.fa.offers[p.id]=FAN_O(p);ok(faFinalArm(p,mk,G.day),'최종 입찰 준비');mk.final.turn=1;return {p,mk};}
+T('[12-18 final decision FA only] 포기 후 다시 낸 FA 입찰은 옛 최종 포기 버튼으로 지울 수 없다',()=>{const {p,mk}=finalRevision1218(),id=p.id;faFinalAnswer(id,'drop',1);const offer={...FAN_O(p),years:3};G.fa.offers[id]=offer;faFinalReopen(id);faFinalAnswer(id,'drop',1);ok(G.fa.offers[id]===offer&&mk.final.state==='pending'&&mk.final.turn===1,'같은 경쟁 보고 회차의 옛 포기 버튼이 새 제안을 지움');});
+T('[12-18 final decision FA only] 답변 대기 중 FA 계약 기간을 바꿔도 이전 확정·포기 버튼은 끝난다',()=>{const {p,mk}=finalRevision1218(),id=p.id,prior=G.fa.offers[id],offer={...prior,years:prior.years+1};G.fa.offers[id]=offer;faFinalOnOffer(p,mk,prior);faFinalReopen(id);faFinalAnswer(id,'drop',1);ok(G.fa.offers[id]===offer&&mk.final.state==='pending','조건을 바꿨는데 옛 포기 버튼이 현재 제안에 적용됨');});
+T('[12-18 final decision FA only] 이미 답한 FA 최종 결정은 소식함에서 재실행 버튼이 닫힌다',()=>{const {p}=finalRevision1218(),v=eval(__foreign993MailUiSrc()),a={a:'faFinalDrop',v:p.id+':1'},m={day:G.day,ctx:{fa:G.fa.y0,tid:G.user},acts:[a]};ok(!v.mailActionStatus(m,a),'최신 버튼 준비');faFinalAnswer(p.id,'drop',1);ok(v.mailActionStatus(m,a)?.text,'당시 최종 결정이 끝났는데 옛 소식 버튼이 남음');});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
