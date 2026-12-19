@@ -50842,6 +50842,91 @@ T('[12-19 통합 번호] 사진 파일 이름이 인물번호이면 그 선수 �
   ok(m.ambiguous.length===1&&m.ambiguous[0].f==='하별솔.jpg','이름만 같은 동명이인은 여전히 추측하지 않는다');
   const old=exlPhotoMatch(rows.map(r=>({...r,pno:''})),['12.jpg','1.jpg'],new Map());
   ok(old.assign.get([...old.assign.keys()][0])==='1.jpg'&&old.unknown.includes('12.jpg'),'인물번호가 없으면 사진 번호 규칙 그대로');
+/* 12-19 cross-league moves (35zr Rule 5, 35v ovx*, 35zt overseas contract talks) */
+function X1219(){ovgmFixture();ovgDaily();r40Week();return r40People();}
+T('[12-19 리그 간 이적] 룰 5: 보호 기간이 지난 40인 밖 트리플A 선수만 대상이고, 12월 10일에 한 구단 한 명씩 지명해 빅리그 40인에 올린다 · 본게임 난수를 쓰지 않고 세계 생성 중에는 꺼져 있다 [해외]',()=>{
+  const P=X1219(),e=P.find(x=>x.lg==='AAA'&&!r40On40(x)&&!r40Free(x)&&!x.dfa&&!x.rel&&!G.players?.[x.i]);ok(e,'준비: 40인 밖 트리플A');
+  e.ogDraft={lg:'MLB',y:G.year-1};ok(!r5Eligible(e),'보호 기간 안 선수가 대상');e.ogDraft.y=G.year-6;ok(r5Eligible(e),'보호 기간이 지난 선수가 대상 밖 '+JSON.stringify(r5Seasons(e)));
+  const main=__rngCalls();G.day=dnum(G.year,12,9);ok(r5Draft()===0,'12월 10일 전 지명');
+  G.day=dnum(G.year,12,10);WORLD_BUILD++;try{ok(r5Draft()===0,'세계 생성 중 지명');}finally{WORLD_BUILD--;}
+  const n=r5Draft(),rows=G.ovr.r5||[];ok(n>=1&&rows.length===n,'지명 '+n);ok(r5Draft()===0,'한 해 두 번 지명');
+  ok(new Set(rows.map(r=>r.c)).size===rows.length&&rows.every(r=>r.c!==r.from),'구단당 한 명 · 다른 구단 선수만');
+  const pk=wpsGet(rows[0].id);ok(pk.lg==='MLB'&&pk.c===rows[0].c&&pk.r40===1&&r40On40(pk)&&pk.r5?.from===rows[0].from&&pk.ct.amt===ovusMin()&&pk.ct.y===1,'지명 선수가 빅리그 40인 최저 연봉 1년');
+  ok(OVL_C.MLB.every((_,c)=>r40Count(c)<=R40.max),'40인 초과');
+  ok(__rngCalls()===main,'룰 5 지명이 본게임 난수 사용');
+});
+T('[12-19 리그 간 이적] 룰 5 지명 선수를 현역 명단에서 빼면 원소속 구단 트리플A 마이너 계약으로 돌아가고 지명료 절반을 돌려받으며, 시즌을 넘기면 새 구단 선수가 된다 [해외]',()=>{
+  X1219();G.day=dnum(G.year,12,10);ok(r5Draft()>=1,'준비: 지명');
+  const row=G.ovr.r5[0],pk=wpsGet(row.id),{from,c}=pk.r5,b=k=>ovgmSlot('MLB',k).budget,b0=b(c),b1=b(from);
+  const main=__rngCalls();ok(r5Return(pk,'시험'),'반환 실패');
+  ok(pk.lg==='AAA'&&pk.c===from&&!r40On40(pk)&&!pk.r5&&pk.ct.mi===1&&row.back===G.day,'원소속 트리플A 마이너 계약 · 기록');
+  if(Number.isFinite(b0))ok(b(c)===b0+R5.back&&b(from)===b1-R5.back,'지명료 절반 환급');
+  const keep=wpsGet((G.ovr.r5[1]||{}).id);if(keep){keep.r5.y=G.year-1;r5Settle(r40People());ok(!keep.r5,'시즌 뒤 조건 해제');}
+  ok(__rngCalls()===main,'반환이 본게임 난수 사용');
+});
+T('[12-19 리그 간 이적] 퀄리파잉 오퍼: 상위 연봉 평균 1년 제안 · 시장가가 오퍼의 90%에 못 미치거나 34세 이상이면 수락하고, 거절한 FA가 다른 구단과 계약하면 원소속 구단이 다음 드래프트 보상 지명권을 받는다 [해외]',()=>{
+  const P=X1219(),main=__rngCalls(),top=P.filter(ovusBig).map(e=>e.ct.amt).sort((a,b)=>b-a).slice(0,OVX.qoTop);
+  ok(ovxQOAmt()===Math.round(top.reduce((a,b)=>a+b,0)/top.length),'상위 '+OVX.qoTop+'명 평균');
+  const big=P.filter(e=>e.lg==='MLB'&&ovusBig(e)&&!ovgmOwn('MLB',e.c)&&e.a<34).sort((a,b)=>ovusVal(b)-ovusVal(a)||a.i-b.i),[x,y]=big;ok(x&&y,'준비: 빅리그 선수');
+  for(const e of [x,y]){ovusInit(e);e.us.s=7*172;delete e.qo;}
+  G.ovgm.qoAmt={y:G.year,amt:Math.round(ovusVal(x)/.95)};const rx={c:x.c,us:1};ok(ovxQO(x,rx)&&rx.qo===G.ovgm.qoAmt.amt&&x.qo===G.year,'시장가가 높으면 거절하고 시장에 나감');
+  G.ovgm.qoAmt={y:G.year,amt:Math.round(ovusVal(y)/.8)};const ry={c:y.c,us:1};ok(!ovxQO(y,ry)&&y.ct.y===1&&y.ct.amt===G.ovgm.qoAmt.amt,'시장가가 낮으면 1년 오퍼 수락');
+  ok(ovxQO(x,{c:x.c,us:1}),'두 번째 오퍼');
+  const to=(x.c+1)%OVL_C.MLB.length;ovxAfterSign(x,rx,'MLB',to,P);ok(G.ovgm.comp.some(k=>k.c===x.c&&k.to===to&&k.y===G.year+1),'보상 지명권 예약');
+  ok(__rngCalls()===main,'퀄리파잉 오퍼가 본게임 난수 사용');
+});
+T('[12-19 리그 간 이적] 일본 FA 보상: 원소속 구단 연봉 순위 3위 안은 A, 10위 안은 B 등급으로 보상 선수(28인 보호 밖)나 돈을 받고, 그 아래는 보상이 없다 [해외]',()=>{
+  X1219();const players=ovgmCompact(),club=k=>players.filter(x=>x.lg==='NPB'&&x.c===k&&ovxJapanese(x)&&!x.fa&&!x.dfa).sort((a,b)=>b.ct.amt-a.ct.amt||a.i-b.i);
+  const e=club(0)[0];ok(e,'준비: 일본 구단 최고 연봉');const main=__rngCalls(),log=()=>G.ovgm.xlog.at(-1);
+  ovxJpComp(e,{c:0,amt:e.ct.amt,jp:'국내 FA'},1,players);const a=log();
+  ok(a.k==='일본 FA 보상'&&a.grade==='A'&&a.money===Math.round(e.ct.amt*(a.pl!=null?.5:.75)),'A등급 보상 '+JSON.stringify(a));
+  if(a.pl!=null)ok(wpsGet(a.pl).c===0&&wpsGet(a.pl).lg==='NPB','보상 선수 이적');
+  const low=club(0).at(-1);ovxJpComp(low,{c:0,amt:0,jp:'국내 FA'},1,players);ok(log().k==='일본 FA 보상 없음'&&log().grade==='C','C등급 보상 없음');
+  ok(__rngCalls()===main,'보상이 본게임 난수 사용');
+});
+T('[12-19 리그 간 이적] 일본→미국 포스팅: 등록 6년 이상 31세 이하 일본 선수는 구단이 허용하면 공시되고, 미국 구단과 계약하면 포스팅 규정 비용을 원소속 구단이 받는다 · 해외 FA는 비용이 없다 [해외]',()=>{
+  X1219();const jp=ovgmCompact().filter(x=>x.lg==='NPB'&&ovxJapanese(x)&&!G.players?.[x.i]&&!x.fa&&!x.dfa).sort((a,b)=>r40Score(b)-r40Score(a)||a.i-b.i);
+  const e=jp[0];ok(e,'준비: 일본 선수');ok(!ovgmTake('NPB',e.c),'준비: 취임');e.a=27;e.jp={days:OVX.postY*OVJP_YEAR+10};
+  ok(!!ovxPostSet((e.c+1)%OVL_C.NPB.length,e.i,true),'다른 구단 선수 포스팅 허용');ok(!ovxPostSet(e.c,e.i,true),'포스팅 허용');
+  const expired=new Map(),fa=jp.slice(1,9);for(const x of fa){x.a=30;x.jp={days:9*OVJP_YEAR+5};expired.set(x.i,'NPB:'+x.c);}
+  const main=__rngCalls();ovxWinter(expired);const L=G.ovgm.xfer?.list||[],r=L.find(x=>x.id===e.i);
+  ok(r&&r.k==='post'&&r.fee===postFee(r.amt*r.y)&&r.amt>=ovusMin(),'포스팅 공시 · 비용 '+JSON.stringify(r));
+  ok(L.filter(x=>x.k==='ifa').every(x=>x.fee===0&&fa.some(f=>f.i===x.id)),'해외 FA 비용');
+  ok(ovxListed(e)&&ovgmCompact().every(x=>!ovxListed(x)||L.some(y=>y.id===x.i)),'공시 명단');
+  const from=e.c,b0=ovgmSlot('NPB',from).budget;G.day=G.ovgm.xfer.close;ovxTick();
+  ok(e.lg==='MLB'&&e.us?.s===0&&e.ct.y===r.y&&!G.ovgm.xfer,'미국 구단 계약 '+e.lg);
+  if(Number.isFinite(b0))ok(ovgmSlot('NPB',from).budget===b0+r.fee,'포스팅 비용 수령');
+  ok(G.ovgm.xlog.some(x=>x.k==='일본→미국 포스팅'&&x.id===e.i),'이적 기록');
+  ok(__rngCalls()===main,'포스팅이 본게임 난수 사용');
+});
+T('[12-19 해외 연봉 협상] 선수는 기간·옵션·특약에 따라 모든 구단에 같은 규칙으로 요구액을 정하고, 요구 이상은 합의·94% 이상은 역제안·그 아래는 거절, 세 번 거절하면 그해 협상을 끝낸다 [해외]',()=>{
+  ovgmFixture();ovgDaily();ok(!ovgmTake('MLB',0),'준비: 취임');
+  const lg='MLB',c=0,list=ovgmCompact().filter(x=>ovgmExtendOffer(lg,c,x)?.ok&&x.a<=28).sort((a,b)=>a.i-b.i),[e,f]=list;ok(e&&f,'준비: 연장 대상');
+  const main=__rngCalls(),W=ovnWant(lg,e,ovgmExtendOffer(lg,c,e)),A=ovnAsk(lg,c,e,{y:W}),a=t=>ovnAsk(lg,c,e,{y:W,...t}).amt;
+  ok(W>1&&a({y:W-1})>A.amt&&(W===ovnYmax(lg,e)||a({y:W+1})>A.amt),'젊은 선수는 희망보다 짧거나 길면 더 요구');
+  ok(a({opt:'club'})>A.amt&&a({opt:'player'})<A.amt&&a({bonus:1})<A.amt&&a({nomin:1})<A.amt,'옵션·특약 가감');
+  ok(ovnTalk(lg,1,e.i,{y:W,amt:A.amt}).st==='err','다른 구단 선수와 협상');
+  ok(ovnTalk(lg,c,e.i,{y:W,amt:Math.floor(A.amt*.5)}).st==='no','큰 차이 거절');
+  const r2=ovnTalk(lg,c,e.i,{y:W,amt:Math.ceil(A.amt*.97)});ok(r2.st==='counter'&&ovnTalkOf(e.i).ctr.amt===A.amt,'역제안');
+  ok(ovnTalk(lg,c,e.i,{y:W,amt:1}).st==='closed'&&ovnTalk(lg,c,e.i,{y:W,amt:A.amt*2}).st==='closed','세 번 거절 뒤 협상');
+  const y0=f.ct.y,B=ovnAsk(lg,c,f,{y:2,opt:'club',bonus:1}),r=ovnTalk(lg,c,f.i,{y:2,amt:B.amt,opt:'club',bonus:1});
+  ok(r.st==='ok'&&f.ct.y===y0+3&&f.ct.opt?.k==='club'&&f.ct.opt.y===f.ogEnd&&f.ct.cl?.bonus===1&&f.ogLock===G.year,'합의 계약 '+JSON.stringify(f.ct));
+  ok(!ovgmExtendOffer(lg,c,f)&&ovnTalk(lg,c,f.i,{y:1,amt:B.amt*2}).st==='err','합의 뒤 다시 협상');
+  ok(__rngCalls()===main,'협상이 본게임 난수 사용');
+});
+T('[12-19 해외 연봉 협상] 구단 옵션은 옵션 시즌 전 10월 1일에 정하고 포기하면 바이아웃을 내고 그 시즌 뒤 계약이 끝나며, 마이너 거부권 선수는 강등 후보에서 빠진다 · 세계 생성 중에는 꺼져 있다 [해외]',()=>{
+  ovgmFixture();ovgDaily();ok(!ovgmTake('MLB',0),'준비: 취임');
+  const lg='MLB',c=0,f=ovgmCompact().filter(x=>ovgmExtendOffer(lg,c,x)?.ok).sort((a,b)=>a.ct.amt-b.ct.amt||a.i-b.i)[0],B=ovnAsk(lg,c,f,{y:1,opt:'club'});
+  const r0=ovnTalk(lg,c,f.i,{y:1,amt:B.amt,opt:'club'});ok(r0.st==='ok','준비: 구단 옵션 계약 '+r0.msg);
+  ok(!!ovnPlanSet(lg,1,f.i,'drop')&&!ovnPlanSet(lg,c,f.i,'drop'),'옵션 방침 권한');
+  f.ct.opt.y=G.year+1;f.ct.y=2;const o=ovgmSlot(lg,c),b0=o.budget,main=__rngCalls();
+  G.day=dnum(G.year,9,30);ok(ovnTick()===0&&f.ct.opt,'10월 전 결정');
+  G.day=dnum(G.year,10,1);WORLD_BUILD++;try{ok(ovnTick()===0,'세계 생성 중 결정');}finally{WORLD_BUILD--;}
+  ok(ovnTick()>=1&&f.ct.y===1&&f.ogEnd===G.year&&!f.ct.opt,'옵션 포기로 시즌 뒤 계약 종료');
+  if(Number.isFinite(b0))ok(o.budget===b0-Math.round(f.ct.amt*OVN.buy),'바이아웃');
+  ok(ovnTick()===0,'같은 결정 반복');
+  G.day=ovgWin()[0]+20;const opts=ovgmCallOptions(lg,c);if(opts.length){const d=opts[0].down;d.ct.cl={nomin:1};ok(!ovgmCallOptions(lg,c).some(x=>x.down===d),'마이너 거부권 선수 강등');}
+  ok(__rngCalls()===main,'옵션 처리가 본게임 난수 사용');
 });
 `;
 async function main(){
