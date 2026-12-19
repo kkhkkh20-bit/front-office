@@ -50707,6 +50707,27 @@ T('[12-18 해외 엑셀 역사 QA] 승패에 서로 다른 표기를 쓴 같은 
 T('[12-18 해외 엑셀 역사 QA] 국내가 명시된 행은 해외 구단명과 같아도 자동 분류하지 않는다',()=>{const book={},res={},end=v=>rsOvSide(book,wb77Get({'리그':v,'구단':ovlNmOf(null,'NPB',0)}),'검수',2,res,()=>false,['구단']);ok(['국내','한국','KBO'].every(v=>end(v)==='')&&end('')==='NPB'&&end('NPB')==='NPB'&&end('화성리그')===null&&res.notes.length===1,'명시 국내/빈칸/미지원 리그 구분');});
 T('[12-18 해외 엑셀 역사 QA] 패전 공란을 0패로 표시하지 않지만 실제 0패는 유지한다',()=>{const f={lg:'NPB',y:2019,r:OVL_PS.NPB,f:1,wc:0,lc:1,ww:4};const a=wb77Html({psr:[f]}),b=wb77Html({psr:[{...f,lw:0}]});ok(a.includes('<b>구단0</b>')&&a.includes('준우승 구단1')&&!a.includes('4-0')&&b.includes('4-0'),'누락 전적과 실제 4-0 구분');});
 T('[12-18 해외 엑셀 역사 QA] 연혁 우승자에게 다른 구단 결승의 점수를 붙이지 않는다',()=>{const ev=[{lg:'NPB',c:0,y:2019,kind:'ch',club:'검수A'}],f={lg:'NPB',y:2019,r:OVL_PS.NPB,f:1,wc:1,wn:'검수B',lc:2,ww:4,lw:2};const a=wb77Html({ev,psr:[f]}),b=wb77Html({ev,psr:[{...f,wc:0,wn:'검수A'}]});ok(a.includes('<b>구단0</b>')&&!a.includes('4-2')&&!a.includes('준우승 구단2')&&b.includes('4-2')&&b.includes('준우승 구단2'),'우승 우선순위 또는 해당 시리즈 전적 표시');});
+/* 12-19 Asia-quota cap (cafe 1166): a home-league first-team regular or a top prospect does not take a capped Asia-quota deal */
+function AQ1219(){fresh();G.day=KD(6,15);const U=G.user,ai=G.teams.find(t=>t.id!==U).id;for(const tid of [U,ai])for(const x of foreignOf(tid).filter(x=>x.foreign==='아시아'))delete G.players[x.id];G.sea.asiaRepl[U]=0;G.sea.asiaRepl[ai]=0;G.sea.repl[U]=0;return {U,ai};}
+T('[12-19 아시아쿼터 상한] 원 리그 1군 주전급·상위 유망주는 아시아쿼터 상한 연봉으로 오지 않고, 일반 외국인 자리로는 협상할 수 있다 · 우리·AI 같은 기준 [외국인][아시아쿼터]',()=>{
+  const {U,ai}=AQ1219();ok(aqCapOn(),'준비: 시즌 중 상한 규칙');const q=newForeign('아시아',{market:true,isP:false});G.fmarket.push(q.id);q.ask=Math.min(q.ask,asiaCap());
+  const lv=/1군 주전급/,pr=/상위 유망주/,main=__rngCalls();
+  setOvr(q,65);q.pot=66;ok(lv.test(foreignCheck(U,q))&&lv.test(foreignCheck(ai,q)),'주전급(내부 65, 화면 '+dv(65)+')이 아시아쿼터로 계약 가능 '+foreignCheck(U,q));
+  ok(foRefuseKind(foreignCheck(U,q))==='kor','선수 측 거절로 보여야 함');
+  const out=foreignOf(U).find(x=>x.foreign==='용병');delete G.players[out.id];ok(!lv.test(fAsYB(q,()=>foreignCheck(U,q))),'일반 외국인 자리로도 막힘 '+fAsYB(q,()=>foreignCheck(U,q)));ok(foListErr(q)==='','일반 자리가 비면 목록에서 협상 가능 '+foListErr(q));
+  setOvr(q,52);q.pot=72;ok(pr.test(foreignCheck(U,q))&&pr.test(foreignCheck(ai,q)),'상위 유망주(잠재 72)가 아시아쿼터로 계약 가능');
+  setOvr(q,AQ_HARD);q.pot=AQ_PROS_POT;ok(!lv.test(foreignCheck(U,q))&&!pr.test(foreignCheck(U,q)),'시장 상한 안 선수가 막힘 '+foreignCheck(U,q));
+  ok(__rngCalls()===main,'판정이 본게임 난수 사용');
+  setOvr(q,65);q.pot=66;const nd={kind:'아시아',isP:null};ok(!fTop3(ai,nd).includes(q),'AI 영입 후보에 주전급이 남음');
+});
+T('[12-19 아시아쿼터 상한] 해외 리그 명단 NPB 1군 선수를 직접 문의해도 아시아쿼터 상한 연봉으로는 계약하지 않는다 [외국인][아시아쿼터][해외]',()=>{
+  const {U,ai}=AQ1219();const L=[...G.wps.L,...ovrAll()];
+  const e=L.filter(e=>e.lg==='NPB'&&ovqRosterKind(e)==='아시아'&&!e.ret&&!e.out&&wpsOvr(e)>AQ_HARD+3&&wpsOvr(e)<KW.mlb-1&&e.a>=25&&e.a<=32).sort((a,b)=>wpsOvr(a)-wpsOvr(b)||a.i-b.i)[0];ok(e,'준비: NPB 1군급 아시아 선수');
+  e.fa=1;e.ct={y:0,amt:10};delete e.ctN;const W=kboWillOf;let r;try{kboWillOf=()=>({v:80,why:[]});r=ovsInquire(U,e.i);}finally{kboWillOf=W;}const p=r.p;ok(p&&!r.why,'준비: 문의 '+(r.why||''));
+  ok(p.foreign==='아시아'&&ovr(p)>AQ_HARD+2,'준비: 아시아쿼터 대상·시장 상한 초과 '+ovr(p));
+  const main=__rngCalls();ok(/1군 주전급/.test(foreignCheck(U,p))&&/1군 주전급/.test(foreignCheck(ai,p)),'NPB 1군급이 아시아쿼터 상한 연봉으로 계약 가능 '+foreignCheck(U,p));
+  ok(signForeign(ai,p.id)&&p.team==null,'AI 기본 계약 경로로 계약됨');ok(__rngCalls()===main,'판정이 본게임 난수 사용');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;

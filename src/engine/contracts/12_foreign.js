@@ -79,6 +79,15 @@ const FFLAW={inj:'부상 이력',age:'나이 많음',adapt:'적응 우려'};
 /* 직전 리그 수준 보정(KBO=0), 화면 리그 수준 말, 리그 환경 편차는 모두 LEAGUE_LV(src/engine/league/01b_league_lv.js) 한 표에서 읽는다(lgAdjF·LG_LV·lgEnv).
    기준(능력 60, 고치기 전 수치): 타자 OPS 트리플A .85 · 더블A .92 · MLB .72(MLE 더블A→MLB 약 0.78배), 투수 ERA 트리플A 3.6 · 더블A 2.9 · MLB 5.2 안팎. 멕시코리그·CPBL은 타고투저, NPB 2군은 투고타저 */
 const AQ_SOFT=52.5, AQ_HARD=56.5, AQ_POT=58, AQ_K=.25, AQ_PAY_X=3; /* Asian-quota ceiling (cafe 11-23; cafe 11-27 tomseaver: 75+ Asian-quota players on a 15만 달러 deal are unrealistic, display 70+ must be very rare). old 57/61/62 x.35 */
+/* 12-19 (cafe 1166: an AI club signed a display-85 NPB regular as its Asia-quota player). The capped market draw above never goes past
+   AQ_HARD, but direct overseas-roster inquiries (NPB/CPBL people), returning KBO alumni and the overseas pool carry their own level. A new
+   Asia-quota deal is capped at asiaCap, so a player clearly above the market ceiling (a home-league first-team regular) or a top prospect
+   does not take it. He can still sign in a free general foreign slot (fAsYB, 용병 rules and pay). New signings only, same for every club,
+   off with aqCapOn (world build and the first preseason). Pure, no RNG. Re-signing (asiaReCap) is unchanged. */
+const AQ_SIGN_OVR=AQ_HARD+2, AQ_SIGN_POT=66;
+function aqLevelWhy(p){ if(!p||p.foreign!=='아시아'||p.team!=null||!aqCapOn())return ''; const o=ovr(p), pot=Number.isFinite(p.pot)?p.pot:o;
+  return o>AQ_SIGN_OVR?`${p.name}은(는) 원 리그 1군 주전급이라 아시아쿼터 상한 연봉으로는 한국행을 생각하지 않습니다. 일반 외국인 자리가 비어 있으면 일반 외국인 규정으로 협상할 수 있습니다.`
+    :pot>AQ_SIGN_POT?`${p.name}은(는) 원 구단이 키우는 상위 유망주라 아시아쿼터 상한 연봉으로는 한국행을 생각하지 않습니다. 일반 외국인 자리가 비어 있으면 일반 외국인 규정으로 협상할 수 있습니다.`:''; }
 function aqCapOn(){ return !WORLD_BUILD&&!(G.year===(G.startY??G.year)&&period()==='pre'); } /* off while the new game is built and through its first preseason, so new worlds (and their first preseason) match main */
 /* owner + cafe 12-12 ("아시아 용병도 너무 약하고 매력 없는 경우가 많다"): measured on 3 seeds the rostered Asia-quota median was internal 50 (display ~51)
    vs 용병 57.5 (62) and a domestic regular ~52 (54); candidates were plain, evenly weak players. Every new Asia-quota candidate (fresh agency/scout draw
@@ -482,7 +491,7 @@ function foreignCheck(tid,p,excludeId,tmp){
   if(!tmp&&period()==='season'&&fReplLeft(tid,p.foreign)<=0)return `이번 시즌 ${p.foreign==='아시아'?'아시아쿼터':'일반 외국인'} 교체 ${fReplMax(p.foreign)}회를 다 썼습니다.`;
   if(!excludeId&&rosterN(tid)-(foreignOf(tid).length-fStayOf(tid).length)>=ROSTER_MAX)return `선수단이 ${ROSTER_MAX}명이라 더 등록할 수 없습니다. 먼저 한 명을 정리하세요.`; /* 교체가 아니면 한 자리가 늘어난다. 결별하기로 한 외국인 자리는 비는 것으로 본다(검수 11-09zl) */
   const fs=fStayOf(tid).filter(x=>x.id!==excludeId);
-  if(p.foreign==='아시아'){ const am=asiaMax(); if(fs.filter(x=>x.foreign==='아시아').length>=am)return am?`아시아쿼터는 ${am}명까지입니다. 먼저 한 명을 방출하세요.`:`${sponSeason()}시즌에는 아시아쿼터가 없습니다(선수협·리그 합의). 일반 외국인 슬롯으로 계약할 수 있습니다.`; if((p.ask||0)>asiaCap())return `아시아쿼터 연봉은 ${money(asiaCap())}까지입니다.`; /* 기본 계약 경로도 상한(검수 11-06) */ return ''; }
+  if(p.foreign==='아시아'){ const am=asiaMax(); if(fs.filter(x=>x.foreign==='아시아').length>=am)return am?`아시아쿼터는 ${am}명까지입니다. 먼저 한 명을 방출하세요.`:`${sponSeason()}시즌에는 아시아쿼터가 없습니다(선수협·리그 합의). 일반 외국인 슬롯으로 계약할 수 있습니다.`; if((p.ask||0)>asiaCap())return `아시아쿼터 연봉은 ${money(asiaCap())}까지입니다.`; /* 기본 계약 경로도 상한(검수 11-06) */ return aqLevelWhy(p); }
   const yb=fs.filter(x=>x.foreign==='용병');
   if(yb.length>=fMaxYB(tid))return `외국인 선수(아시아쿼터 제외)는 ${fMaxYB(tid)}명까지입니다. 먼저 한 명을 방출하세요.`;
   { const mx=fYBMixErr(tid,[...yb,p]); if(mx)return mx+'.'; } /* 구단 유형별 구성 규정(신생 구단 4명은 같은 유형 3명까지, 검수 11-17 #229) */
