@@ -5,8 +5,17 @@ const sfStars=k=>`<span class="sf-st">${'★'.repeat(k)}<i>${'★'.repeat(Math.m
 /* 행마다 r.low(낮을수록 좋음)·r.f(값 표시)를 따로 줄 수 있다(데이터 허브: 득점·실점이 한 칸에) */
 const sfRk=(r,low)=>[...r.all].sort((a,b)=>low?a-b:b-a).indexOf(r.v)+1;
 function sfChart(title,rows,lo,hi,fmt,low,detail){
-  return `<section class="sf-cmp"><h3>${title}</h3><div class="sf-rows">${rows.map(r=>{ const lw=r.low??low, f=r.f||fmt||(v=>Math.round(v)), n=r.all.length, rk=sfRk(r,lw), best=lw?Math.min(...r.all):Math.max(...r.all), cls=rk<=3?'good':rk>=n-2?'bad':'';
-    return `<div class="sf-r" title="${esc(r.l)}: 우리 ${f(r.v)} · 리그 ${lw?'최소':'최고'} ${f(best)} · 평균 ${f(avg(r.all))}"><span>${esc(r.l)}</span><div class="sf-trk"><i class="${cls}" style="width:${Math.round((n+1-rk)/n*100)}%"></i></div><b>${f(r.v)}</b><em class="${cls}">${rk}위</em></div>`; }).join('')}</div><p class="sf-leg">막대는 리그 ${rows[0]?rows[0].all.length:10}개 구단 중 순위${low?' · 낮을수록 좋음':rows.some(r=>r.low)?' · 실점류는 적을수록 높은 순위':''}</p>${detail||''}</section>`; }
+  const values=r=>r.all.filter(Number.isFinite), counts=[...new Set(rows.map(r=>values(r).length))];
+  const legend=counts.length===1&&counts[0]>0?`리그 ${counts[0]}개 구단 중 순위`:'항목별 기록이 있는 구단 중 순위';
+  return `<section class="sf-cmp"><h3>${title}</h3><div class="sf-rows">${rows.map(r=>{
+    const lw=r.low??low,f=r.f||fmt||(v=>Math.round(v)),all=values(r),n=all.length,known=Number.isFinite(r.v),rk=known?sfRk({all,v:r.v},lw):0;
+    const own=known?f(r.v):'—',top=Math.min(3,Math.floor(n/2));
+    const peers=rk?all.filter(v=>v===r.v).length:0, cls=rk&&n>1&&peers<n?(rk<=top?'good':rk>=n+1-top?'bad':''):'';
+    const rank=rk?`${peers>1?'공동 ':''}${rk}위`:known&&n?'비교 대상 외':'순위 미확인';
+    const hint=`${r.l}: 우리 ${known?own:'기록 없음'}${n?` · 리그 ${lw?'최소':'최고'} ${f(lw?Math.min(...all):Math.max(...all))} · 평균 ${f(avg(all))}`:''}`;
+    return `<div class="sf-r" title="${esc(hint)}"><span>${esc(r.l)}</span><div class="sf-trk"><i class="${cls}" style="width:${rk?Math.round((n+1-rk)/n*100):0}%"></i></div><b>${own}</b><em class="${cls}">${rank}</em></div>`;
+  }).join('')}</div><p class="sf-leg">막대는 ${legend}${low?' · 낮을수록 좋음':rows.some(r=>r.low)?' · 실점류는 적을수록 높은 순위':''}</p>${detail||''}</section>`;
+}
 function sfSummary(title,entries,actions,body){
   return `<section class="sf-summary"><header class="ui-bar"><h3>${title}</h3><div class="ui-tools">${actions}</div></header>
     <dl class="sf-counts">${entries.map(([label,value])=>`<div><dt>${esc(label)}</dt><dd>${value}</dd></div>`).join('')}</dl>${body}</section>`;
