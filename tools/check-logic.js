@@ -51066,6 +51066,24 @@ T('[12-18 시설 비교 QA] 같은 종합 등급에 서로 다른 세부 합계�
 T('[12-18 시설 비교 QA] 오래된 시설 투자 기록에는 해당 연도의 구단명을 표시한다',()=>{const h=fo88Fac({hist:[{d:-20,k:'indoor',lv:2,c:150}]}).html;ok(h.includes('당시구단검수 · 시설검수')&&!h.includes('현재구단검수 · 시설검수'),'과거 투자 내역이 현재 구단명으로 바뀜');});
 T('[12-18 시설 비교 QA] 아직 인허가 중인 사업을 착공했다거나 공사 중이라고 부르지 않는다',()=>{const h=fo88Fac({permit:true,hist:[{d:100,k:'indoor',lv:3,c:150}]}).html;ok(h.includes('인허가 중')&&!h.includes('3단계 공사 중')&&!h.includes('시설검수 착공'),'실제 착공 전인데 공사 중으로 표시');});
 T('[12-18 시설 비교 QA] 금액이 남지 않은 옛 투자 기록을 NaN으로 표시하지 않는다',()=>{const h=fo88Fac({hist:[{d:-20,k:'indoor',lv:2}]}).html;ok(h.includes('금액 미상')&&!h.includes('NaN'),'금액을 모르는 투자에 NaN 표기');});
+T('[12-19 코치 나이 하락] 62세부터 겨울마다 해시 추첨으로 지도·육성과 분야 능력이 1~3 떨어지고(66세부터 더 자주), 61세 이하와 OB 출신은 그대로이며 같은 해 두 번 떨어지지 않고 주 난수를 쓰지 않는다',()=>{fresh();const C=G.coach[G.user],base=C[CKEYS.find(k=>C[k]&&!C[k].ob)];ok(base,'코치 준비');
+  const mk=(i,age,ob)=>{const c=JSON.parse(JSON.stringify(base));c.id='cage'+i;c.age=age;delete c.agY;c.sk=60;c.dv=60;if(ob)c.ob='o'+i;else delete c.ob;return c;};
+  const r0=__rngCalls(),run=(age,ob)=>{let n=0;for(let i=0;i<400;i++){const c=mk(age*1000+i,age,ob),v=c.sk+c.dv,d=cAgeFall(c);if(d){n++;ok(d>=1&&d<=3&&v-(c.sk+c.dv)===2*d,'하락 폭 '+d);}}return n/400;};
+  const a61=run(61),a62=run(62),a68=run(68),aob=run(70,true);ok(__rngCalls()===r0,'주 난수 사용');
+  ok(a61===0&&aob===0,'61세·OB 하락 '+a61+'/'+aob);ok(a62>.27&&a62<.43,'62세 하락 비율 '+a62);ok(a68>.42&&a68<.58&&a68>a62,'66세 이상 하락 비율 '+a68);
+  const c=mk(9,64);cAgeFall(c);const v=c.sk+c.dv;ok(cAgeFall(c)===0&&c.sk+c.dv===v,'같은 해 두 번 하락');
+  const w=mk(10,70);WORLD_BUILD=1;try{ok(cAgeFall(w)===0&&w.agY==null,'새 세계 만들기 중 하락');}finally{WORLD_BUILD=0;}});
+T('[12-19 코치 나이 하락] 겨울 코치 계약 정리에서 우리 구단과 AI 구단 코치가 같은 식으로 나이 하락을 받는다',()=>{fresh();const seat=[];for(const t of G.teams){const C=G.coach[t.id];if(!C)continue;for(const k of CKEYS){const c=C[k];if(!c||c.ob)continue;c.age=64;c.yrs=3;c.cs=null;delete c.agY;c.sk=60;c.dv=60;seat.push([t.id,k,c]);}}
+  ok(seat.some(x=>x[0]===G.user)&&seat.filter(x=>x[0]!==G.user).length>=20,'코치 준비 '+seat.length);
+  coachYear();let mine=0,ai=0,chk=0;for(const [tid,k,c] of seat){if(G.coach[tid][k]!==c)continue;const x=withRng(rngHash('cAgeFall',G.year,String(c.id)),()=>[R(),R()]),d=x[0]<.35?1+Math.floor(x[1]*3):0;ok(c.age===65&&c.agY===G.year,'나이·표시 '+c.age);ok(c.sk===60-d&&c.dv===60-d,'예상 하락과 다름 '+c.name+' '+d+' '+c.sk+'/'+c.dv);chk++;if(d){if(tid===G.user)mine++;else ai++;}}
+  ok(chk>=20&&ai>0,'확인 '+chk+' · AI 하락 '+ai+' · 우리 '+mine);});
+T('[12-19 코치 시장 확대] 매달 외부 코치 후보가 더 들어오고(상위 코치 비율이 기존 후보보다 높음), 은퇴 선수 출신은 섞이지 않으며, 분야별 상한이 7명이고 새 세계 만들기 중에는 그대로다',()=>{fresh();
+  ok(CM_CAP_ROLE()===7,'상한 '+CM_CAP_ROLE());WORLD_BUILD=1;try{ok(CM_CAP_ROLE()===6,'세계 생성 상한');}finally{WORLD_BUILD=0;}
+  const r0=__rngCalls(),A=[],B=[];for(let i=0;i<300;i++){A.push(withRng(rngHash('t1219m',i),()=>cmMoreCoach(CKEYS[i%CKEYS.length])));B.push(withRng(rngHash('t1219c',i),()=>mkCandCoach(CKEYS[i%CKEYS.length])));}ok(__rngCalls()===r0,'주 난수 사용');
+  const top=L=>L.filter(c=>cmVal(c)>=122).length,star=L=>L.filter(c=>c.star).length/L.length;ok(A.every(c=>!c.ob&&!c.cpx&&c.px===1),'은퇴 선수 출신·풀 후보 섞임');ok(top(A)>top(B),'상위 후보 '+top(A)+' vs '+top(B));ok(star(A)>.1&&star(A)<.2,'스타 비율 '+star(A));
+  ok(stPoolK()===1,'10구단 기준');G.day=KD(6,1);delete G.cmMonth;const old=new Set(G.cmarket.map(c=>c.id));
+  coachMarketMonth();const add=G.cmarket.filter(c=>!old.has(c.id)&&c.px===1);ok(add.length>=3&&add.length<=4&&add.every(c=>!c.ob&&!c.cpx),'이번 달 추가 후보 '+add.length);
+  const cap=Math.round(CKEYS.length*7*stPoolK());ok(G.cmarket.filter(c=>!cpMarketExtra(c)&&!coachAiObRes(c)).length<=cap,'상한 초과');});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
