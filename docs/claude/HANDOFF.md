@@ -1626,3 +1626,8 @@ See also [staff opinions and manager conversations](#staff-talk-1214).
 
 - Active and resigned GM career cards now use the recorded season for contract, standings, trade and settlement club names. Never display a successor's badge on a historical row. A missing rank stays blank in the compact profile.
 - Five failing-to-passing rules, both builds, static checks, identical seeded world and RNG, and desktop/mobile active and resigned profiles plus neighboring dynasty screen.
+
+## 2026-12-19 · tor63-genealogy-badge-20261219
+
+- The previous GM summary and expanded season row reuse the historical club renderer in the genealogy view; do not imply a replacement's logo was the old club's crest. The current GM badge and saved ledgers are unchanged.
+- Two intentional red/green checks and five adjacent profile rules passed. Built both outputs, verified static and identical seeded world/RNG, and checked actual genealogy plus neighboring chronicle in desktop and phone viewports.
