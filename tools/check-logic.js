@@ -43394,7 +43394,7 @@ T('[12-17 구단 연혁 별칭] 로스터 파일로 구단 별칭을 바꾸면 �
   finally{ t.nick=n0; if(d0===undefined)delete t.disp; else t.disp=d0; } });
 T('[12-17 이도류 표시] (cafe 12-17) 경기 운영 계획에서 지명타자로 정한 이도류 투수는 명단(gpShowDepth)에 타자 쪽(타격 기록·능력)으로 나오고 등번호는 본인 것 그대로다. 1군 등록 중에는 2군 경기에 나가지 않고 계획대로 1군 지명타자로 뛴다 · 화면 읽기는 주 난수를 쓰지 않는다',()=>{ fresh(); simTo(()=>period()==='season'&&G.day>=G.cal.open+3); G.aiTruth=1;
   const d=depth(G.user), p=d.sp[d.sp.length-1]; TW1127(p,{m:'two',v:70,pot:75}); p.tw.r.vit=70; const day0=G.day;
-  const D=gplDefault(G.user); for(const k of ['lnR','lnL']){ const dh=D[k].find(x=>x[1]==='DH'); const was=D[k].find(x=>x[0]===p.id); if(was)was[0]=dh[0]; dh[0]=p.id; } const r=gpSubmit(D,G.user); ok(r.res!=='err','계획 합의 실패 '+JSON.stringify(r.err));
+  const D=gplDefault(G.user); for(const k of ['lnR','lnL']){ const dh=D[k].find(x=>x[1]==='DH'); const was=D[k].find(x=>x[0]===p.id); if(was)was[0]=dh[0]; dh[0]=p.id; const t=D[k][0]; D[k][0]=D[k][1]; D[k][1]=t; } /* cafe 12-19: the manager's lineup already has p at DH, so the order swap keeps this an agreed plan (old: DH change only) */ const r=gpSubmit(D,G.user); ok(r.res!=='err','계획 합의 실패 '+JSON.stringify(r.err));
   const no0=jno(p), c0=__rngCalls(); const sd=gpShowDepth(G.user), f=sd.ln.DH; ok(f&&f.id===p.id,'지명타자가 이도류가 아님');
   ok(f&&!f.isP&&f.hist===p.tw.hist&&f.r.con===p.tw.r.con&&p.isP,'명단 지명타자 줄이 투수 쪽 기록·능력 '+(f&&f.isP)); ok(sd.order.includes(f)&&sd.start.includes(f),'타순·주전에 타자 쪽이 없음');
   ok(jno(f)===no0&&p.no===no0,'타자 쪽 줄 등번호가 다름 '+[no0,jno(f),p.no]); ok(jno(twView(p))===no0&&p.no===no0,'경기 보기 등번호가 본인 번호를 바꿈 '+[no0,p.no]); ok(__rngCalls()===c0,'화면 읽기가 주 난수를 씀');
@@ -47642,8 +47642,8 @@ T('[12-18 이적 기용] 동일 구단 재계약은 지시 보존',()=>{
   mvLog('계약',p,id,id,'검수');ok(rrOf('CF')?.b===p.id&&G.gplan.L.php.R===p.id,'지시 소실');
 });
 T('[12-18 라인업 휴식 QC] 1. 합의한 지명타자(일반 야수)가 감독이 경기 준비 때 고른 이도류 지명타자보다 먼저 나서고, 그 이도류는 투수로 돌아간다',()=>{
-  const {U,m}=gpSetup(); const p=depth(U).pen[0]; TW1127(p,{m:'two',v:85,pot:90}); for(const q of playersOf(U))q.fat=0; p.lastApp=p.lastStart=G.day-3;
-  const plan=gpNat(U).lnR.map(x=>[...x]), X=G.players[plan.find(x=>x[1]==='DH')[0]]; ok(X&&!X.isP&&X.id!==p.id,'준비 실패: 계획 지명타자가 일반 야수');
+  const {U,m}=gpSetup(); const p=depth(U).pen[0]; for(const q of playersOf(U))q.fat=0; const plan=gpNat(U).lnR.map(x=>[...x]), X=G.players[plan.find(x=>x[1]==='DH')[0]]; /* cafe 12-19: gpNat now includes the manager's 이도류 DH, so the plan (a regular DH) is read before p becomes an 이도류 (old: after) */
+  TW1127(p,{m:'two',v:85,pot:90}); p.fat=0; p.lastApp=p.lastStart=G.day-3; ok(X&&!X.isP&&X.id!==p.id,'준비 실패: 계획 지명타자가 일반 야수');
   __seed(1218); const s=gameSide(U,G.day,null); ok(s.twB&&s.twB.id===p.id,'준비 실패: 감독이 이도류 지명타자를 고름');
   G.gplan={tid:U,mid:m.id,L:{lnR:plan.map(x=>[...x]),lnL:plan.map(x=>[...x])}}; gpSideApply(s,{sp:{th:'우'}},G.day,false);
   ok(s.gpLn&&s.posOf[X.id]==='DH','합의한 지명타자 대신 '+(s.order.find(q=>s.posOf[q.id]==='DH')||{}).name+'이(가) 지명타자');
@@ -50094,6 +50094,83 @@ function retTimeline1219(book1,book2,chron){const src=__p2s1203('src/ui/career/6
 T('[12-18 retired number tenure] 이적 전 직접 지정한 영구결번은 같은 해 옛 구단의 단장 연대기에 남는다',()=>{const row={y:2030,no:19,name:'이적 전 선수',pid:890};const h=retTimeline1219([row],[],[{tid:1,k:'retNo',y:2030,d:3000,gm:1,ref:890,t:'이적 전 선수 19번 영구결번 지정'}]);ok(h.includes('구단1-2030 19번 이적 전 선수 영구결번'),'이적한 해에 직접 지정한 옛 구단 영구결번 누락');ok(h.includes('구단1-2030 단장 취임')&&h.includes('구단2-2030 단장 취임'),'두 구단 취임 모두 유지');});
 T('[12-18 retired number tenure] 부임 전에 AI가 지정한 영구결번은 개인 연대기에 넣지 않는다',()=>{const h=retTimeline1219([],[{y:2030,no:31,name:'부임 전 선수',pid:891,auto:true}],[{tid:2,k:'retNo',y:2030,d:3001,gm:0,ref:891,t:'부임 전 선수 31번 영구결번'}]);ok(!h.includes('부임 전 선수'),'AI 지정 결번을 새 단장의 개인 연대기로 표시');});
 T('[12-18 retired number tenure] 옛 결번 장부만 남은 행은 단장 개인 지정으로 단정하지 않는다',()=>{const h=retTimeline1219([],[{y:2030,no:32,name:'옛 장부 선수',pid:892}],[]);ok(h.includes('<i>구단 결번</i>구단2-2030 32번 옛 장부 선수 영구결번'),'출처 없는 예전 연도는 구단 기록으로만 표시');});
+function tw1219(){ fresh(); simTo(()=>period()==='season'&&G.day>=G.cal.open+6); G.aiTruth=1;
+  const U=G.user, d0=depth(U), A=G.teams.find(t=>t.id!==U).id, p=depth(A).pen.slice(-1)[0];
+  TW1127(p,{m:'two',v:80,pot:82}); p.tw.r.vit=70; p.tw.hist=[{y:G.year-1,t:A,lvl:'1군',g:110,pa:480,ab:410,h:125,d:25,tr:2,hr:24,bb:60,so:90}];
+  for(const k of ['stf','ctl','sta'])p.r[k]=26; p.fat=0; p.injOut=0; p.lastStart=null; p.lastApp=G.day-3;
+  p.team=U; try{ apDirty(); }catch(e){} return {U,A,p}; }
+T('[12-19 겸업 출장] 0. 트레이드로 온 이도류는 지명타자·대타 후보(twBatOpts)와 감독 기본 라인업(계획 출발점)에 들고 실제로 출장한다',()=>{
+  const {U,p}=tw1219(); const d=depth(U);
+  ok(actOf(U).includes(p),'준비: 1군 등록');
+  ok((twDHCands(U,d)||[]).includes(p),'지명타자 후보에서 빠짐');
+  const o=twBatOpts(U); ok(o.length===1&&o[0].p===p&&!o[0].face.isP&&o[0].ready,'타자 후보 함수(twBatOpts)');
+  const s=gameSide(U,G.day,null); ok(s.twB&&s.twB.id===p.id&&s.posOf[p.id]==='DH','경기에서 지명타자로 안 나옴');
+  const N=gpNat(U); ok(N.lnR.some(x=>x[0]===p.id&&x[1]==='DH'),'감독 기본 라인업(계획 출발점)에 이도류 지명타자가 없음');
+  ok(gpPhFit({R:p.id,L:p.id},U).R===p.id,'대타 1순위로 지정할 수 없음');
+});
+T('[12-19 겸업 출장] 0. 경기 운영 계획을 새로 짜면 이도류가 지명타자로 들어 있고, 합의한 뒤 실제로 타석에 선다',()=>{
+  const {U,p}=tw1219(); const D=gpNat(U), L=D.lnR, t0=L[0]; L[0]=L[1]; L[1]=t0; D.lnL=L.map(x=>[...x]);
+  ok(L.some(x=>x[0]===p.id&&x[1]==='DH'),'계획 출발 라인업에 이도류 지명타자 없음');
+  const r=gpTry(D,r=>r.res==='agree'||r.res==='note'); ok(r&&(r.res==='agree'||r.res==='note')&&gpCur(U),'준비: 계획 합의 '+(r&&r.res)); ok(gpCur(U).L.lnR.some(x=>x[0]===p.id&&x[1]==='DH'),'합의한 계획에 이도류 지명타자 없음');
+  const pa=()=>(p.tw.hist||[]).filter(h=>h.y===G.year).reduce((a,h)=>a+(h.pa||0),0), pa0=pa(); simTo(()=>G.day>=G.cal.open+16);
+  ok(pa()-pa0>=15,'계획 합의 뒤 열흘 타석 '+(pa()-pa0)); ok(p.hist.every(h=>!(h.pa>0)),'투수 기록 줄에 타석');
+});
+function tw1219sp(tw,ai){ fresh(); simTo(()=>period()==='season'&&G.day>=G.cal.open+6); G.aiTruth=1;
+  const U=G.user, A=G.teams.find(t=>t.id!==U).id, tid=ai?A:U, p=depth(tid).sp[0];
+  TW1127(p,{m:'two',v:80,pot:82}); p.tw.r.vit=70; p.tw.hist=[{y:G.year-1,t:tid,lvl:'1군',g:110,pa:480,ab:410,h:125,d:25,tr:2,hr:24,bb:60,so:90}];
+  p.fat=0; p.injOut=0; try{ apDirty(); }catch(e){}
+  if(ai&&tw){ const m=mgrOf(A); mgrAttr(m); m.rest=tw.sd?30:80; }
+  if(!ai&&tw){ const m=mgrOf(U); mgrAttr(m); m.rest=tw.sd||tw.nd?80:30; /* the manager's default is the other setting, so the plan line is a real change */ const D=gpNat(U); D.tw=tw; const r=gpTry(D,r=>r.res==='agree'||r.res==='note'); ok(r&&gpCur(U)&&twPlanOf(U).sd===tw.sd&&twPlanOf(U).nd===tw.nd,'준비: 이도류 출장 설정 합의 '+(r&&r.res)); }
+  return {U,A,tid,p}; }
+function tw1219scan(tid,p,until){ const out=[], seen=new Set(), fat=[];
+  simTo(()=>{ for(const g of G.games||[]){ if(seen.has(g)||!g.box||!(g.home===tid||g.away===tid))continue; seen.add(g); const b=g.box[g.home===tid?'h':'a']; if(!b||!b.pit)continue;
+      const bat=(b.bat||[]).find(x=>x.id===p.id), pit=b.pit.find(x=>x.id===p.id); out.push({day:g.day,sp:b.pit[0]&&b.pit[0].id===p.id,bat,pit,nPit:b.pit.length,b}); }
+    fat.push(p.fat||0); return G.day>=until; });
+  return {g:out,fat}; }
+T('[12-19 겸업 출장] 1. 등판일 타석 함(국내 규정): 선발 등판하는 날 지명타자 자리에서 타석에 서고, 마운드에서 내려오면 벤치 타자로 바뀌며, 투구·타격 기록은 따로 쌓인다',()=>{
+  const {U,p}=tw1219sp({sd:1,nd:0}); ok(twRuleOf(U)==='out'&&leagueRules('kr').game.twoWay==='out','국내 규정이 out이 아님'); ok(leagueRules('MLB').game.twoWay==='stay','미국 규정이 stay가 아님');
+  const tb=()=>(p.tw.hist||[]).filter(h=>h.y===G.year).reduce((a,h)=>a+(h.pa||0),0), pa0=tb(), gs0=(p.hist||[]).filter(h=>h.y===G.year).reduce((a,h)=>a+(h.gs||0),0);
+  const R=tw1219scan(U,p,G.cal.open+30), both=R.g.filter(x=>x.sp&&x.bat&&x.bat.pa>0);
+  ok(both.length>=2,'등판일 타석 경기 '+both.length+' / 선발 '+R.g.filter(x=>x.sp).length);
+  for(const x of both){ const pre=x.b.lineup.find(q=>q.id===p.id); ok(pre&&pre.pos==='DH','선발 타순의 지명타자 자리가 아님'); ok(x.pit.outs>0&&x.pit.pc>0,'투구 기록이 타격과 섞임');
+    if(x.nPit>1){ ok(x.bat.pos==null,'국내 규정인데 강판 뒤에도 남음 day '+x.day); ok(x.b.bat.some(q=>q.id!==p.id&&q.o===x.bat.o),'강판 뒤 그 타순을 이은 타자가 없음'); ok(x.bat.pa<=Math.ceil(x.pit.outs/3/2)+3,'강판 뒤에도 타석 '+x.bat.pa+' / 아웃 '+x.pit.outs); } }
+  ok(tb()-pa0>=both.reduce((a,x)=>a+x.bat.pa,0),'타격 기록(타자 쪽)이 모자람'); ok((p.hist||[]).every(h=>!(h.pa>0)),'투수 기록 줄에 타석');
+  ok((p.hist||[]).filter(h=>h.y===G.year).reduce((a,h)=>a+(h.gs||0),0)-gs0>=both.length,'선발 기록이 빠짐');
+  ok(!R.g.some(x=>!x.sp&&x.bat&&x.bat.pa>0&&R.g.some(y=>y.sp&&y.day===x.day-1)),'다음 날 지명타자 쉼인데 출장');
+});
+T('[12-19 겸업 출장] 2. 등판일 타석 안 함·다음 날 쉼이면 선발 날·다음 날 타석이 없고, 다음 날 출장이면 선발 다음 날 지명타자로 나선다',()=>{
+  { const {U,p}=tw1219sp({sd:0,nd:0}); const R=tw1219scan(U,p,G.cal.open+26); ok(R.g.filter(x=>x.sp).length>=3,'준비: 선발 등판 '+R.g.filter(x=>x.sp).length);
+    ok(!R.g.some(x=>x.sp&&x.bat),'안 함인데 등판일 타석'); ok(!R.g.some(x=>x.bat&&R.g.some(y=>y.sp&&y.day===x.day-1)),'쉼인데 선발 다음 날 지명타자'); ok(R.g.some(x=>x.bat&&x.bat.pa>0),'쉬는 날 지명타자도 없음'); }
+  { const {U,p}=tw1219sp({sd:0,nd:1}); const R=tw1219scan(U,p,G.cal.open+30); const nx=R.g.filter(x=>x.bat&&x.bat.pa>0&&R.g.some(y=>y.sp&&y.day===x.day-1));
+    ok(nx.length>=1,'다음 날 출장인데 선발 다음 날 지명타자가 없음'); ok(!R.g.some(x=>x.sp&&x.bat),'안 함인데 등판일 타석'); }
+});
+T('[12-19 겸업 출장] 3. 미국 규정(stay)은 강판 뒤에도 지명타자로 남는다 · AI 구단도 감독 성향 기본값으로 같은 규칙',()=>{
+  const old=twRuleOf; twRuleOf=()=>'stay';
+  try{ const {U,p}=tw1219sp({sd:1,nd:0}); const R=tw1219scan(U,p,G.cal.open+30), both=R.g.filter(x=>x.sp&&x.bat&&x.bat.pa>0);
+    ok(both.length>=2,'등판일 타석 경기 '+both.length); const rel=both.filter(x=>x.nPit>1); ok(rel.length,'준비: 강판된 경기 없음'); ok(rel.some(x=>x.bat.pos==='DH'),'강판 뒤 지명타자로 남은 경기가 없음 '+rel.map(x=>x.day+':'+x.bat.pos).join(',')); /* a normal pinch hitter or a blowout rest can still take him out */
+    ok(both.reduce((a,x)=>a+x.bat.pa,0)>=both.length*3,'지명타자로 남았는데 타석이 적음'); }
+  finally{ twRuleOf=old; }
+  const {A,p}=tw1219sp({sd:1,nd:1},true); ok(twPlanOf(A).sd===1&&twPlanOf(A).nd===1&&!gpCur(A),'AI 감독 성향 기본값이 함·출장이 아님');
+  simTo(()=>G.day>=G.cal.open+30); const st=new Set(((p.gl&&p.gl.g)||[]).filter(r=>r[11]===1).map(r=>r[0])), bd=(((p.tw.v||{}).gl||{}).g||[]).filter(r=>r[1]>0).map(r=>r[0]); /* AI games keep no box score: game logs (glAdd) */
+  ok(st.size>=3,'준비: AI 이도류 선발 '+st.size); ok(bd.some(d=>st.has(d)),'AI 구단 이도류가 등판일 타석에 안 섬'); ok(bd.some(d=>st.has(d-1)),'AI 구단 이도류가 선발 다음 날 안 나섬');
+});
+T('[12-19 겸업 출장] 4. 기본값은 감독 성향, 피로 기준 넘으면 설정과 관계없이 휴식, 피로는 내구성·회복력에 따라 다르게 쌓이고, 옛 계획·화면 읽기는 주 난수를 쓰지 않는다',()=>{
+  const {U,A,p}=tw1219sp(null); const m=mgrOf(U); mgrAttr(m); const r0=m.rest;
+  m.rest=25; ok(twPlanNat(U).sd===1&&twPlanNat(U).nd===1,'휴식을 덜 주는 감독 기본값'); m.rest=85; ok(twPlanNat(U).sd===0&&twPlanNat(U).nd===0,'휴식을 중시하는 감독 기본값'); m.rest=r0;
+  ok(JSON.stringify(gpNat(U).tw)===JSON.stringify(twPlanNat(U))&&JSON.stringify(gplDefault(U).tw)===JSON.stringify(twPlanNat(U)),'계획 화면 기본값이 감독 성향과 다름');
+  const c0=__rngCalls(); twPlanOf(A); twBatOpts(U); twSdOk(p,G.day); gplDefault(U); ok(__rngCalls()===c0,'설정 읽기가 주 난수를 씀');
+  G.gplan={tid:U,mid:m.id,d:G.day,y:G.year,L:{pc:95}}; ok(JSON.stringify(twPlanOf(U))===JSON.stringify(twPlanNat(U)),'옛 계획(이도류 설정 없음)이 감독 기본값을 안 따름'); delete G.gplan;
+  const D=gpNat(U); D.tw={sd:1,nd:1}; const r=gpTry(D,r=>r.res==='agree'||r.res==='note'); ok(r&&twPlanOf(U).sd===1&&twPlanOf(U).nd===1,'설정 합의 '+(r&&r.res));
+  p.lastStart=G.day-1; p.lastApp=G.day-1; p.fat=20; ok(twDHReady(p,null,G.day),'다음 날 출장 설정인데 못 나섬'); ok(twSdOk(p,G.day),'등판일 타석 설정인데 못 섬');
+  p.fat=TW_DH_FAT+1; ok(!twDHReady(p,null,G.day)&&!twSdOk(p,G.day),'피로 기준을 넘었는데 출장'); p.fat=0;
+  const q=Object.assign(Object.create(Object.getPrototypeOf(p)),p,{r:{...p.r}}); q.inj=.03; const hi=twLoadF(q); q.inj=.4; const lo=twLoadF(q); ok(lo>hi,'내구성이 낮은데 피로가 덜 쌓임 '+[hi,lo]);
+  ok(gpChanged({...gplDefault(U),tw:{sd:0,nd:0}},U).has('tw'),'이도류 설정 변경이 계획 줄로 안 잡힘');
+});
+T('[12-19 겸업 출장] 5. 등판일·다음 날까지 뛰면 같은 기간 평균 피로가 더 높다(쉼 설정 대비) · 부상 위험은 기존 피로 구조로 이어진다',()=>{
+  const a=tw1219sp({sd:0,nd:0}), A=tw1219scan(a.U,a.p,G.cal.open+30), avA=A.fat.reduce((x,y)=>x+y,0)/A.fat.length;
+  const b=tw1219sp({sd:1,nd:1}), B=tw1219scan(b.U,b.p,G.cal.open+30), avB=B.fat.reduce((x,y)=>x+y,0)/B.fat.length;
+  ok(avB>avA+1,'평균 피로 쉼 '+avA.toFixed(1)+' / 출장 '+avB.toFixed(1)); ok(fatigueGameRisk(b.p,60,40)>fatigueGameRisk(b.p,60,10),'피로가 높아도 부상 위험이 같음');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
