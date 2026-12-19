@@ -123,6 +123,7 @@ function hireMgr(id,years,withClan,pl){ if(staffOff())return STAFF_OFF_MSG; if(G
   try{ ivRequest('mgr_hire',{mid:m.id}); }catch(e){}
   mgrFix(m); m.rel=60+(typeof gmBgMgr==='function'?gmBgMgr():0); /* 선수 출신 단장(스타·1군 +5, 백업 +8): 감독과 말이 통한다(기본 60을 정한 뒤) */ applyPersonRelation(m,'mgr'); G.policy=null; try{ obHireBonus(m.ob,'감독'); }catch(e){} if(m.fame>=70){ const t=team(G.user); t.pop=clamp(t.pop+(m.fame-60)/400,0,1.5); note('감독',`스타 감독 ${m.name} 선임 소식에 팬들의 관심이 커졌습니다. 구단 인기가 올랐습니다.`); }
   for(const p of playersOf(G.user)){ initPers(p); p.mor=clamp(p.mor+(m.disc-50)/10+(m.fame>=70?3:0)+(ip&&ip.pref?1:0),0,100); }
+  try{ ovmHired(m,G.user,withClan); }catch(e){} /* 12-19: overseas manager (89f) */
   if(ip&&ip.pref){ m.rel=clamp(m.rel+6,0,100); note('감독',`${m.name} 감독은 오래 바라던 1군 감독을 맡게 되어 의욕이 큽니다. 단장과의 관계가 조금 좋아졌고, 선수단 분위기도 조금 밝아졌습니다.`); } /* 희망 보직이 1군 감독이던 코치(내부 승격): 관계 +6·선수단 기분 +1 */
   return '';
 }

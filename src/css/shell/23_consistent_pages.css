@@ -385,3 +385,9 @@ body .fx-g b{white-space:normal!important;word-break:break-all;overflow:visible!
 /* cafe 12-11: one-tap 우리 구단 filter next to the 필터 row (retired players, all-time records) */
 :is(#app,#sheet) .fbar .hist-our{flex:none;white-space:nowrap}
 :is(#app,#sheet) .fbar .hist-our.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 22%,transparent);color:var(--ink)}
+
+/* cafe 12-19: our picks before the draft */
+.dhead .dpre-mine{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;margin:6px 0 0}
+.dhead .dpre-pk{display:inline-flex;gap:4px;align-items:baseline;padding:2px 7px;border:1px solid var(--line2);border-radius:4px;font-size:12px;font-weight:700;white-space:nowrap}
+.dhead .dpre-pk small{font-weight:400;color:var(--muted)}
+.dhead .dpre-pk.pri{border-color:#c9a227}
