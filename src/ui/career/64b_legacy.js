@@ -4,7 +4,7 @@ const lgPct=x=>x.w+x.l?(x.w/(x.w+x.l)).toFixed(3).replace(/^0/,''):'-';
 function lgStars(){ const L=[], seen=new Set(), hof=new Set(); try{ for(const r of hofList())hof.add(String(r.pid??r.id)); }catch(e){}
   const add=(p,aw,fr)=>{ const d=p&&p.draft; if(!d||d.tid==null||d.y==null||seen.has(String(p.id)))return; seen.add(String(p.id)); if(fr||hof.has(String(p.id))||(aw||[]).some(a=>/MVP|골든/.test(a)))L.push({id:p.id,name:p.name,t:d.tid,y:d.y}); };
   for(const p of Object.values(G.players))add(p,p.aw,p.fr&&p.fr.tid===(p.draft&&p.draft.tid));
-  for(const id in (G.arch||{})){ const a=G.arch[id]; if(a&&a.dy!=null&&a.dt!=null)add({id:a.id,name:a.name,draft:{y:a.dy,tid:a.dt}},a.aw,a.fr&&a.fr.tid===a.dt); }
+  for(const id in (G.arch||{})){ const a=G.arch[id]; if(a&&a.dy!=null&&a.dt!=null)add({id:a.id,name:a.name,draft:{y:a.dy,tid:a.dt}},a.aw,(a.franchise??(Array.isArray(a.fr)?null:a.fr))?.tid===a.dt); }
   return L; }
 const lgStarsOf=(S,x)=>S.filter(s=>s.t===x.t&&s.y>=x.y0&&s.y<=x.y1);
 function legacyView(){ const it=inTabs('lgv',[['club','역대 단장'],['hof','단장 전당'],['dyn','왕조 비교'],['tl','연대기 한 장']],'club');
@@ -32,10 +32,10 @@ function lgDynView(){ const W=legWins5(), me=W.me; const row=(x,mine)=>`<div cla
    +csec('리그 역대 최고 5년',W.top.length?`<div class="list">${W.top.slice(0,10).map((x,i)=>row(x,mineTop(x))).join('')}</div><p class="small muted">한 구단의 겹치는 구간은 가장 좋은 하나만 보여 줍니다. 표시한 단장은 구간 가운데 해의 단장입니다.</p>`:'<p class="small muted">다섯 시즌이 쌓이면 보여 줍니다.</p>'); }
 /* 연대기 한 장: 카페에 올릴 수 있게 한 화면에 연도순으로 */
 function lgTimeline(){ const C=G.myC||{}, S=(C.seas||[]).slice().sort((a,b)=>a.y-b.y); const ev={}; const add=(y,k,t)=>{ if(y==null)return; (ev[y]=ev[y]||[]).push({k,t}); };
-  let prev=null; for(const s of S){ if(s.tid!==prev)add(s.y,'구단',`${tname(s.tid)} 단장 취임`); prev=s.tid; if(s.ch===1)add(s.y,'우승',`${tshort(s.tid)} 한국시리즈 우승 (${s.w}승 ${s.l}패)`); else if(s.ch===2)add(s.y,'가을',`${tshort(s.tid)} 준우승`); }
-  for(const st of (C.stints||[]))if(st.how&&!/재계약/.test(st.how))add(st.y1,'구단',`${tshort(st.tid)} ${st.how}`);
+  let prev=null; for(const s of S){ if(s.tid!==prev)add(s.y,'구단',`${tshort(s.tid,s.y)} 단장 취임`); prev=s.tid; if(s.ch===1)add(s.y,'우승',`${tshort(s.tid,s.y)} 한국시리즈 우승 (${s.w}승 ${s.l}패)`); else if(s.ch===2)add(s.y,'가을',`${tshort(s.tid,s.y)} 준우승`); }
+  for(const st of (C.stints||[]))if(st.how&&!/재계약/.test(st.how))add(st.y1,'구단',`${tshort(st.tid,st.y1)} ${st.how}`);
   const H=G.teams.flatMap(t=>clubChron(t.id)); const yT=new Map(S.map(s=>[s.y,s.tid])); const mineAt=(tid,y)=>yT.get(y)===tid;
-  for(const [tid,R] of [[G.user,G.retNos||[]],...Object.entries(G.orgT||{}).map(([k,o])=>[+k,(o&&o.retNos)||[]])])for(const r of R)if(mineAt(tid,r.y))add(r.y,'결번',`${tshort(tid)} ${r.no}번 ${r.name} 영구결번`);
+  for(const [tid,R] of [[G.user,G.retNos||[]],...Object.entries(G.orgT||{}).map(([k,o])=>[+k,(o&&o.retNos)||[]])])for(const r of R)if(mineAt(tid,r.y))add(r.y,'결번',`${tshort(tid,r.y)} ${r.no}번 ${r.name} 영구결번`);
   for(const f of (G.feats||[]))if(mineAt(f.tid,f.y))add(f.y,'대기록',`${f.name} ${f.txt}`);
   for(const c of H)if(c.gm&&mineAt(c.tid,c.y)&&(c.k==='star'||(c.k==='award'&&/MVP/.test(c.t))))add(c.y,'스타',c.t);
   for(const c of H)if(c.gm!==0&&c.k==='gm'&&/공로자|제안을/.test(c.t))add(c.y,'레거시',c.t);

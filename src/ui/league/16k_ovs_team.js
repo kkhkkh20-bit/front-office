@@ -41,9 +41,25 @@ function ovgmStaffPanel(lg,c){
         <span>연 ${ovgmDollars(p.sal)}<small>잔여 ${ovgmDollars(q.left)}</small></span>
         ${q.ok?call(p.id,'선임'):'<small class="warn">예산 부족</small>'}</div>`;
     }).join('')}`,years);
-  /* 12-18 league parity: the other departments of the club in the domestic structure (96 clubDepts); hiring them comes in a later stage */
+  /* 12-18 league parity: the other departments of the club in the domestic structure (96 clubDepts); stage 3 (12-19): hired through ovgmDeptPanel */
   const depts=clubDeptView(clubDepts(lg,c),{skip:['coach']});
-  return `<div class="ovgm-grid ovgm-crew">${team}<div class="ovgm-stack ovgm-candidates">${vacancy}${candidates}</div></div>${depts?`<section class="ovgm-depts" aria-label="의무·프런트·스카우트·전력분석">${depts}</section>`:''}`;
+  return `<div class="ovgm-grid ovgm-crew">${team}<div class="ovgm-stack ovgm-candidates">${vacancy}${candidates}</div></div>${ovgmDeptPanel(lg,c,duration,years)}${depts?`<section class="ovgm-depts" aria-label="의무·프런트·스카우트·전력분석">${depts}</section>`:''}`;
+}
+/* stage 3 (12-19): department hiring (35zn), the same quote/sign as AI clubs; one seat at a time like the coach panel */
+const OVD_HELP='의무 인력이 기본 인선보다 나으면 미국 리그 부상 기간이 줄고, 전력분석원은 경기 준비, 스카우트는 선수 평가 정확도에 반영됩니다. 프런트 팀장은 인건비에만 반영됩니다. 부서 인건비 예산은 지도자 예산과 따로 관리하고, 계약 마지막 해에 재계약할 수 있으며 중도 교체 위약금은 남은 연봉의 25%입니다.';
+function ovgmDeptPanel(lg,c,duration,years){
+  const seats=ovdSeats(lg);if(!seats.length)return '';
+  const s=seats.find(x=>x.k===UI.ovgmDept)||seats[0],now=ovdPerson(lg,c,s.k),fin=ovdFinance(lg,c);
+  const val=p=>ratingChip(dv(ovdValue(s,p)));
+  const call=(id,txt)=>ovgmLink('ovgmDeptContract',[lg,c,s.k,id,duration,now.id].join('|'),txt);
+  const quote=id=>ovdQuote(lg,c,s.k,id,duration),ext=quote(now.id),fire=quote('release');
+  const who=p=>`<div><b>${esc(p.name)}</b> ${p.age}세${p.def?' · 기본 인선':''}<small>${esc(OVD_KIND[s.kind])} ${val(p)}${p.car?' · '+esc(p.car):''}</small></div>`;
+  const facts=`<dl class="ovgm-facts">${[['부서 예산',fin.budget],['연봉 총액',fin.pay],['지급한 위약금',fin.fees],['남은 예산',fin.free]].map(([l,x])=>`<div><dt>${l}</dt><dd class="num">${ovgmDollars(x)}</dd></div>`).join('')}</dl>`;
+  const cur=`<div class="ovgm-detail">${who(now)}<span>${s.l}<small>${now.end}년까지 · ${ovgmDollars(now.sal)}</small></span>${ext?.ok?call(now.id,'재계약'):''}${fire?.ok?call('release','해임'):''}</div>`;
+  const market=ovdMarket(lg,c,s.k).sort((a,b)=>ovdValue(s,b)-ovdValue(s,a)||a.sal-b.sal).map(p=>{const q=quote(p.id);
+    return `<div class="ovgm-dir">${who(p)}<span>연 ${ovgmDollars(p.sal)}<small>잔여 ${ovgmDollars(q?.left??0)}</small></span>${q?.ok?call(p.id,'선임'):'<small class="warn">예산 부족</small>'}</div>`;}).join('');
+  const pick=ovgmSelector('자리','ovgmDept',seats.map(x=>[x.k,OVD_KIND[x.kind]+' · '+x.l]),s.k);
+  return `<div class="ovgm-grid ovgm-dept-hire">${ovgmPanel('부서 인사 '+hiI(OVD_HELP),facts+cur,pick)}${ovgmPanel(s.l+' 후보',`<p class="muted">선임하면 현직과 교체됩니다. 남는 예산은 위약금을 포함한 금액입니다.</p>${market}`,years)}</div>`;
 }
 Object.assign(A,{
   ovgmRole(v,el){
@@ -52,6 +68,20 @@ Object.assign(A,{
     if(el?.tagName==='BUTTON'&&innerWidth<=960)document.querySelector('.ovgm-candidates')?.scrollIntoView({block:'start'});
   },
   ovgmYears(v){if([1,2,3].includes(+v)){UI.ovgmYears=+v;render();}},
+  ovgmDept(v){if(typeof v==='string'&&/^(med|front|scout|ana):/.test(v)){UI.ovgmDept=v;render();}},
+  ovgmDeptContract(v){
+    const [lg,cs,k,pid,len,expected]=String(v).split('|'),c=Number(cs);
+    if(!ovgmOwn(lg,c)||!ovdSeat(lg,k))return;
+    const who=ovdPerson(lg,c,k),id=pid===String(who.id)?who.id:pid,q=ovdQuote(lg,c,k,id,+len);
+    if(!q?.ok||expected!==String(who.id))return toast('후보와 예산을 다시 확인해 주세요.',{error:true});
+    const verb=q.fire?'해임':q.extend?'재계약':'선임',to=q.next||q.back;
+    ovgmConfirm(q.s.l+' '+verb,[
+      q.extend?who.name+' · 계약 '+len+'년 연장':q.fire?who.name+' 해임 · 기본 인선 '+to.name+' 복귀':who.name+' 퇴임 · '+to.name+' 선임',
+      to.end+'년까지 · 연봉 '+ovgmDollars(to.sal),
+      '위약금 '+ovgmDollars(q.fee)+' · 남은 부서 예산 '+ovgmDollars(q.left)
+    ],'새 계약은 즉시 적용됩니다.',verb+' 확정',
+      ()=>ovgmChange(ovdSign(lg,c,k,id,+len,false,who.id),'부서 인사를 반영했습니다.'));
+  },
   ovgmCoachContract(v){
     const [lg,c,r,pid,len,expected]=ovgmParseKey(v);
     if(!ovgmOwn(lg,c)||!Object.hasOwn(OVGM_ROLES,r))return;

@@ -1600,3 +1600,19 @@ See also [staff opinions and manager conversations](#staff-talk-1214).
 - Branch fix/trade-fa-and-broadcast-batch: stale trade offers cannot be revived through the counter or revert controls; late FA negotiation uses the last actionable day from the market's actual close schedule.
 - Overseas walk-off hits cap scoring credit at the winning runner's advance; no-DH relief pitchers inherit the slot from the departed pitcher. Domestic two-way DH broadcast snapshots use the batting view and keep older saved batting-box rows authoritative over a mismatched pitching snapshot.
 - Five rule cases were reproduced before these fixes. No release-note change.
+
+## 2026-12-19 · Imported draft history (53)
+- Branch tor53-20261219, based on 5429bdd72c2d. Derive the menu from available records, preserve distinct player IDs, link retired cards and filter by an active domestic or overseas club.
+- Five regressions failed before and passed after, plus two roster rules. Verified draft history and the neighbouring board at 1366px and 390px; the compiled engine and seeded new-game state match main.
+
+## 2026-12-19 · All-Star presentation (54)
+- Branch tor54-20261219. Match the recorded league labels in the roster, MVP, boxes and awards; open the selected season from the history table; distinguish an unheld derby from missing data.
+- Five rule regressions, static checks and desktop/phone All-Star and news navigation verified. No game engine or patch notes edits.
+
+## 2026-12-19 · Retired franchise archive (55)
+- Branch tor55-20261219. Keep the franchise marker separate from Futures rows. Old archives with only a marker retain verified first-team records without inventing the missing Futures records.
+- Five targeted rule regressions and real retired-card checks at 1366px and 390px. The complete seeded new-game state and next main RNG draw match main.
+
+## 2026-12-19 · Dynasty and GM timeline (57)
+- Branch tor57-20261219. Use the completed season to select the middle-year GM; stop a personal five-year window at a franchise succession. Cite the club identity of the season in appointments, titles, departures and retired-number history.
+- Five targeted regressions, actual timeline and dynasty navigation at 1366px and 390px, and exact seeded world/RNG match. No patch-note change.

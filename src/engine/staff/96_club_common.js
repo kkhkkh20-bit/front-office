@@ -194,10 +194,11 @@ function clubDepts(lg,id,y){
   try{
   for(const r in CLUB_PAR_MAP)if(crew[r])mapped[CLUB_PAR_MAP[r]]=clubParCoach(CLUB_PAR_MAP[r],crew[r],y,{lg,src:crew[r].fo!=null?'fob':'crew',ovr:r});
   for(const k of seats.coach)out.coach[k]=mapped[k]||clubParLocalCoach(lg,id,k,y);
-  for(const k of seats.med)out.med[k]=clubParMedPerson(lg,id,k,y);
-  for(const d of seats.front)out.front[d]={h:clubParFrontPerson(lg,id,d,y),s:null};
-  for(let i=0;i<seats.scouts;i++)out.scouts.push(clubParScout(lg,id,i,y,i===0?crew.sc:null));
-  for(let i=0;i<seats.analysts;i++)out.analysts.push(clubParAnalyst(lg,id,i,y));
+  /* 35zn: a hired department person replaces the derived default of his seat */
+  for(const k of seats.med)out.med[k]=ovdPerson(lg,id,'med:'+k,y);
+  for(const d of seats.front)out.front[d]={h:ovdPerson(lg,id,'front:'+d,y),s:null};
+  for(let i=0;i<seats.scouts;i++)out.scouts.push(i===0?clubParScout(lg,id,0,y,crew.sc):ovdPerson(lg,id,'scout:'+i,y));
+  for(let i=0;i<seats.analysts;i++)out.analysts.push(ovdPerson(lg,id,'ana:'+i,y));
   }finally{ CLUB_PAR_TAKEN=null; }
   const o=ovgmOffice(lg,id,y);
   out.office=o?{gm:{id:o.id,name:o.n,policy:o.policy,goal:o.goal,end:o.end},budget:OVGM_STAFF_RATE[lg]*24}:null;
@@ -238,4 +239,19 @@ const LEAGUE_ROSTER_NOTE=['1군 등록','경기 출전 명단','확대 명단(9�
 function leagueRosterNote(lg,y){
   const rows=leagueRulesRows(lg,y).filter(r=>LEAGUE_ROSTER_NOTE.includes(r[0])&&r[1]!=='—');
   return rows.map(([l,a,k])=>l+' '+a+(a!==k?' (국내 '+(k==='—'?'없음':k)+')':'')).join(' · ');
+}
+/* stage 5 (12-19): one finance view of an overseas club for the desk's 재정 tab, in the domestic screen's terms.
+   The numbers are the ones the transaction checks use (ovgmFinance, ovgmCrewFinance, 35zn ovdFinance); read-only. */
+function clubFin(lg,id){
+  if(!ovgmLeague(lg)||!ovgmValid(lg,id)||!G.ovgm)return null;
+  const o=ovgmOffice(lg,id),players=ovgmCompact(),f=ovgmFinance(lg,id,players),crew=ovgmCrewFinance(lg,id),dept=ovdFinance(lg,id);
+  const mine=players.filter(e=>e.c===id&&ovgmEmployer(e)===lg&&!r40Free(e)),Y=[0,1,2,3,4].map(k=>G.year+k);
+  const rows=mine.map(e=>({e,v:Y.map((y,k)=>k===0?e.ct?.amt||0:(e.ct?.y||0)>k?(k===1&&e.ct?.next?e.ct.next:e.ct.amt):null)}))
+    .sort((a,b)=>(b.v[0]||0)-(a.v[0]||0)||a.e.i-b.e.i);
+  const abroad=(G.abroad||[]).filter(a=>!a.back&&a.end==null&&ovlKey(a.lg)===lg&&a.ci===id).reduce((n,a)=>n+(a.amt||0),0);
+  const future=Y.map((y,k)=>({y,amt:k===0?f.pay:rows.reduce((n,r)=>n+(r.v[k]||0),0),n:k===0?rows.length:rows.filter(r=>r.v[k]!=null).length}));
+  return {lg,id,unit:'usd10k',year:G.year,budget:f.budget,pay:f.pay,tax:f.tax,reserved:f.reserved,left:f.left,abroad,
+    rule:lg==='MLB'?{line:24400,streak:o.streak||0,rates:[.2,.3,.5],paid:o.taxYear===G.year}:null,
+    owner:{goal:o.goal,goalL:OVGM_GOAL[o.goal],trust:o.trust??null,raise:o.goal==='post'?1.12:1.08,base:OVGM_BASE[lg]},
+    staff:{coach:crew,dept},future,rows};
 }
