@@ -51147,6 +51147,44 @@ T('[12-18 재정 보고 검수] 과거 시즌권 비중이 없으면 올해 비�
 T('[12-18 재정 보고 검수] 이력이 비어도 마지막 결산에 보존된 장부를 비교에 쓴다',()=>{const h=fo92Report([],fo92Book(2100,{inc:[['입장 수입',100]],exp:[]}));ok(h.includes('2100 실제'),'마지막 결산에 보존된 장부가 누락');});
 T('[12-18 재정 보고 검수] 과거 장부가 순서 없이 중복되면 해마다 한 번씩 최신 결산부터 표시한다',()=>{const b={inc:[['입장 수입',100]],exp:[]};const h=fo92Report([fo92Book(2100,b,8),fo92Book(2099,b,4),fo92Book(2097,b,2),fo92Book(2100,b,9)]);const years=[...h.matchAll(/([0-9]+) 실제/g)].map(m=>+m[1]);ok(JSON.stringify(years)===JSON.stringify([2100,2099]),'최근 두 시즌 대신 저장 순서나 중복에 따라 선택');});
 T('[12-18 재정 보고 검수] 요약만 남은 결산을 수입 지출이 0원인 장부로 표시하지 않는다',()=>{const h=fo92Report([fo92Book(2099,{inc:[],exp:[]}),fo92Book(2100,{net:321})]);ok(!h.includes('2100 실제')&&h.includes('2099 실제'),'항목 없는 결산을 실제 0원 장부로 표시');});
+/* 12-19 통합 번호 c2단계 (cafe 1168, UNIFIED-ID-PLAN.md 3절): 구단 시기별 속성 읽기 (87u_club_eras). 저장하는 것이 없다 */
+function cera1219(){ fresh(); ownershipInit(); const tid=G.teams.find(t=>t.id!==G.user).id, y=G.year; return {tid,y,t:team(tid)}; }
+T('[12-19 통합 번호] 구단 시기: 개명·연고 이전 전 시즌은 그때 이름·도시로, 이력이 없는 구단은 지금 값으로 읽고 아무것도 저장하지 않는다',()=>{ const {tid,y,t}=cera1219(); stadOf(tid);
+  const body=JSON.stringify(G), c0=__rngCalls(), e0=clubEraAt(tid,y-3), L0=clubEras(tid);
+  ok(e0.name===tfull(t)&&e0.city===t.city&&e0.parent===G.ownership.clubs[tid].parent.name&&e0.stad===stadName(tid)&&e0.logo.old===false&&e0.clubId==='club:'+tid&&e0.lgSub===null,'이력 없는 구단 '+JSON.stringify(e0));
+  ok(L0.length===1&&L0[0].ev==='found'&&L0[0].y1===null&&L0[0].name===tfull(t),'이력 없는 구단의 시기 '+L0.length);
+  const old=tfull(t), oc=t.city; G.tnames={[tid]:[{y0:-Infinity,y1:y-3,city:oc,nick:t.nick},{y0:y-2,y1:null,d0:dnum(y-3,11,20),city:oc,nick:'검수이름',why:'새 운영 주체'}]}; t.nick='검수이름';
+  const a=clubEraAt(tid,y-3), b=clubEraAt(tid,y-2), L=clubEras(tid);
+  ok(a.name===old&&a.name===tshort(tid,y-3)&&b.name===tfull(t)&&b.nick==='검수이름','그해 이름 '+a.name+' / '+b.name);
+  ok(L.length===2&&L[0].ev==='found'&&L[0].y1===y-3&&L[0].name===old&&L[1].ev==='rename'&&L[1].y0===y-2&&L[1].y1===null&&L[1].why==='새 운영 주체'&&L[1].name===tfull(t),'개명 시기 '+L.map(p=>p.ev+p.y0));
+  G.tnames[tid][1].y1=y-1; G.tnames[tid].push({y0:y,y1:null,d0:dnum(y-1,11,25),city:'청주',nick:'검수이름',why:'연고 이전'}); t.city='청주';
+  const M=clubEras(tid); ok(M.length===3&&M[2].ev==='move'&&M[2].city==='청주'&&M[1].city===oc&&clubEraAt(tid,y-1).city===oc&&clubEraAt(tid,y).city==='청주','연고 이전 시기 '+M.map(p=>p.ev+':'+p.city));
+  t.nick=old.split(' ').pop(); t.city=oc; delete G.tnames; ok(JSON.stringify(G)===body&&__rngCalls()===c0,'읽기만 했는데 저장 값이나 주 난수가 바뀜');
+  const k=clubOf(tid,null,y-3); ok(k.era().name===tshort(tid,y-3)&&k.era(y).y===y&&k.eras().length===1,'clubOf 연결');
+  ok(clubEraAt(999,y)===null&&clubEras(999).length===0,'없는 구단');
+});
+T('[12-19 통합 번호] 구단 시기: 매각 전 시즌은 옛 모기업, 승계 전 시즌은 옛 구단의 로고·기록 번호, 양대 리그·구장 이름도 그해 값이다',()=>{ const {tid,y,t}=cera1219(); stadOf(tid);
+  const s=G.ownership.clubs[tid], now=s.parent.name; s.history=(s.history||[]).concat([{id:'ownership:t1',y:y-4,d:dnum(y-4,12,1),kind:'acquired',from:{parent:'옛모기업'},to:{parent:now,effectiveYear:y-3}}]);
+  ok(clubEraAt(tid,y-4).parent==='옛모기업'&&clubEraAt(tid,y-3).parent===now&&clubEraAt(tid,y).parent===now,'그해 모기업 '+clubEraAt(tid,y-4).parent);
+  let L=clubEras(tid); ok(L.length===2&&L[1].ev==='sale'&&L[1].y0===y-3&&L[0].parent==='옛모기업'&&L[1].parent===now&&L[1].why==='옛모기업 → '+now,'매각 시기 '+L.map(p=>p.ev+p.y0));
+  s.history=[]; G.rescues=[{y:y-4,d:1,tid,k:'sale',parentFrom:'옛모기업',parentTo:now}]; ok(clubEraAt(tid,y-5).parent==='옛모기업'&&clubEraAt(tid,y-4).parent===now,'옛 저장: 매각 장부(G.rescues)로 읽기'); G.rescues=[];
+  /* 승계: 같은 구단 번호, 그 전 시즌은 옛 구단 */
+  const old=tfull(t); G.tnames={[tid]:[{y0:-Infinity,y1:y-2,city:t.city,nick:t.nick},{y0:y-1,y1:null,d0:dnum(y-2,12,5),city:t.city,nick:'검수후신',why:'대체 창단'}]}; t.nick='검수후신';
+  s.successors=[{fromYear:y-1,clubId:'club:'+tid+':'+(y-1),oldClubId:'club:'+tid,old,name:tfull(t),oldLogo:{code:'OLD',c1:'#112233'}}];
+  const a=clubLogoAt(tid,y-2), b=clubLogoAt(tid,y-1); ok(a.old===true&&a.logo.code==='OLD'&&a.clubId==='club:'+tid&&b.old===false&&b.clubId==='club:'+tid+':'+(y-1),'그해 로고·기록 번호 '+JSON.stringify([a,b]));
+  L=clubEras(tid); const sc=L.find(p=>p.ev==='succ'); ok(sc&&sc.y0===y-1&&sc.logo.old===false&&L[0].logo.old===true&&L[0].name===old&&L[0].clubId==='club:'+tid,'승계 시기 '+L.map(p=>p.ev+p.y0));
+  G.lg2={on:true,from:y-1,last:null,prop:null,hist:[],L:Object.fromEntries(G.teams.map((x,i)=>[x.id,i%2])),names:['검수가','검수나']};
+  const side=G.lg2.L[tid]; ok(clubEraAt(tid,y-2).lgSub===null&&clubEraAt(tid,y-1).lgSub===side&&clubEraAt(tid,y).lgName===lg2Name(side)&&clubEras(tid).some(p=>p.y0===y-1&&p.evs.includes('league')&&p.evs.includes('succ')),'양대 리그 시기');
+  const cur=stadName(tid); t.stad.names=[{until:dnum(y-1,2,1),n:'옛구장'}]; ok(clubEraAt(tid,y-2).stad==='옛구장'&&clubEraAt(tid,y-1).stad===cur&&clubEras(tid)[0].stad==='옛구장','그해 구장 이름 '+clubEraAt(tid,y-2).stad);
+});
+T('[12-19 통합 번호] 구단 시기: 해체·합병은 담을 자리만 있고, 적혀 있으면 구단과 번호를 지우지 않은 채 마지막 시기로 읽는다',()=>{ const {tid,y,t}=cera1219(); const n0=G.teams.length;
+  ok(!G.teams.some(x=>x.fold)&&clubEras(tid).every(p=>p.active&&p.ev!=='fold'&&p.ev!=='merge'),'게임이 해체·합병을 만들지 않는데 시기에 나옴');
+  const into=G.teams.find(x=>x.id!==tid&&x.id!==G.user).id; t.fold={y:y-1,d:dnum(y-1,12,1),why:'검수 해체',into};
+  const L=clubEras(tid), f=L[L.length-1]; ok(f.ev==='fold'&&f.y0===y&&f.active===false&&f.into===into&&L[L.length-2].y1===y-1&&clubEraAt(tid,y-1).active===true&&clubEraAt(tid,y).active===false,'해체 시기 '+L.map(p=>p.ev+p.y0));
+  ok(G.teams.length===n0&&clubOf(tid).uid==='C'+tid&&clubOf(tid).name===tfull(t),'해체한 구단의 번호·개체가 사라짐');
+  G.tnames={[into]:[{y0:-Infinity,y1:y-1,city:team(into).city,nick:team(into).nick},{y0:y,y1:null,d0:dnum(y-1,12,1),city:team(into).city,nick:team(into).nick,why:'합병',from:[into,tid]}]};
+  const m=clubEras(into).find(p=>p.ev==='merge'); ok(m&&m.y0===y&&m.from.join()===[into,tid].join(),'합병 시기의 원래 구단');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;

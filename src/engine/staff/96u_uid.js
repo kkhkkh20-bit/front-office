@@ -129,12 +129,13 @@ function personOf(x,kind,index){
   return {uid:'P'+n,n,name:top.name||(roles.find(r=>r.name)||{}).name||null,kind:top.kind,ref:top.ref,roles};
 }
 /* One club in a common shape. x as in uidOf('C'); y = season for names that changed (domestic tshort(id,y)).
-   {uid,n,kind:'kr'|'ovs'|'hs'|'uni'|'nt',lg,id,key,name,short,ref,depts()} — depts() is clubDepts(lg,id,y) or null where that league has none. */
+   {uid,n,kind:'kr'|'ovs'|'hs'|'uni'|'nt',lg,id,key,name,short,ref,depts()} — depts() is clubDepts(lg,id,y) or null where that league has none.
+   Domestic clubs also carry era(y) and eras() (stage c2). */
 function clubOf(x,lg,y){
   const n=uidClubN(x,lg); if(n==null)return null;
   const base={uid:'C'+n,n};
   if(n<1000){ const t=G.teams&&G.teams[n]; if(!t)return null;
-    return {...base,kind:'kr',lg:'kr',id:n,key:String(n),name:tfull(t),short:tshort(n,y),ref:t,depts:()=>clubDepts('kr',n,y)}; }
+    return {...base,kind:'kr',lg:'kr',id:n,key:String(n),name:tfull(t),short:tshort(n,y),ref:t,depts:()=>clubDepts('kr',n,y),era:yy=>clubEraAt(n,yy??y),eras:()=>clubEras(n)}; } /* c2 (87u_club_eras): the club in a season, and its periods */
   if(n<UID_HS0){ const k=Object.keys(UID_LG_BASE).find(g=>n>=UID_LG_BASE[g]&&n<UID_LG_BASE[g]+100), i=k?n-UID_LG_BASE[k]:-1, src=k==='AA'?'MLB':k; /* Double-A shares the organization index of MLB */
     const row=k&&typeof OVL_C!=='undefined'&&OVL_C[src]?OVL_C[src][i]:null; if(!row)return null;
     const nm=k==='AA'?row[0]+' '+row[1]+' 더블A':ovlNm(k,i);

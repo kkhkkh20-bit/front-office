@@ -386,6 +386,7 @@
       "src/engine/league/92_futures_league.js",
       "src/engine/league/92b_futures_hist.js",
       "src/engine/league/87_club_identity.js",
+      "src/engine/league/87u_club_eras.js",
       "src/engine/league/88_league_rules.js",
       "src/engine/league/88c_city_pop.js",
       "src/engine/league/88d_fan_map.js",

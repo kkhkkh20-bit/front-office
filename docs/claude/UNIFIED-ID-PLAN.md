@@ -28,6 +28,15 @@
 - same-output: 저장에 `G.uid`만 추가된다. `STRIP=tools/same-output-strip-uid-1219.cjs BASE_ENGINE=<main 엔진>`으로 나머지가 같은지 본다.
 - 화면은 아직 아무것도 읽지 않는다(c3). 테스트 `12-19 통합 번호`(a 4개 + c1 4개).
 
+### c2단계 구현 (12-19)
+
+- `src/engine/league/87u_club_eras.js`: `clubEraAt(tid,y)`(그 시즌의 이름·도시·모기업·리그·구장·로고·기록 번호), `clubEras(tid)`(시기 목록, `ev`: found/rename/move/sale/succ/league/stad/merge/fold), `clubLogoAt(tid,y)`. `clubOf(국내 구단).era(y)`·`.eras()`로도 읽는다.
+- **계획과 다른 점: `G.tnames`를 넓히지 않고 아무것도 저장하지 않는다.** 이유: (1) 각 속성의 이력이 이미 따로 저장돼 있다 — 이름 `G.tnames`, 모기업 `G.ownership.clubs[tid].history`(from/to parent, 없으면 `G.rescues`), 리그 `G.lg2.from`+`L`, 구장 `t.stad.names`, 승계 로고 `successors[].oldLogo`. (2) `G.tnames`의 닫힌 항목은 화면 6곳(`tshort`, `linkMap`, `bkTeam`, `psNameSnapshot` 등)이 "그해의 옛 이름"으로 읽는다. 매각만으로 항목을 나누면 단장이 나중에 바꾼 표시 이름이 매각 전 시즌에 반영되지 않는다. 그래서 읽을 때 합친다. 옛 저장 이전 없음, same-output 그대로.
+- 빈 이력은 지금 값으로 읽는다. 읽기는 쓰지 않는다(`stadOf()`는 `t.stad`를 만들므로 부르지 않음).
+- 해체·합병 자리: `t.fold={y,d,why,into}`, `G.tnames[tid][i].from=[tid…]`. 만드는 규칙은 없고 읽는 쪽만 이해한다(구단 개체·번호는 남는다).
+- 하지 않은 것: 단장이 편집기로 로고를 바꿀 때 옛 로고 보관(이미지 한 장 최대 64KB라 저장이 커짐, 승계 때만 지금처럼 보관). 해외·고교 구단 이름 덮어쓰기(`G.rsIntl`, `G.schAlias`)의 시기 목록 어댑터. 경기장 `S`·국가·도시 번호 표. 화면 연결은 c3.
+- 테스트 `12-19 통합 번호] 구단 시기` 3개.
+
 ## 0. 먼저 알아야 할 것 (오케스트레이터 전제와 다른 점)
 
 코드를 다시 확인한 결과, 건의 내용 일부는 이미 부분적으로 있다. 새로 만드는 것이 아니라 흩어진 것을 하나로 묶는 작업이다.
