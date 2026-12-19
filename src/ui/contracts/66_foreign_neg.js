@@ -22,10 +22,14 @@ function foPanel(p){ if(p&&p.foreign==='아시아'&&p.team==null){ let F0=UI.fo&
   const v=foVal(F.g,F.i)*me.f, floor=foFloor(p), tgt=Math.max(floor,best?best.v*1.01:0), pkW=foPackageWhy(p,F.g,F.i), signOk=foSignable(p,F.g,F.i,v,tgt); /* 제출과 같은 판정(최소 총액 포함, 봄 리뷰 12-02) */
   const room=foRoom(p), atTop=F.g+F.i>=room;
   const step=(k,d,l)=>`<button class="btn small" data-a="foStep" data-v="${k}:${d}"${d>0&&atTop?` disabled title="${esc(foRoomWhy(p,room))}"`:''}>${l} 달러</button>`;
-  const err=!open?'지금은 외국인 선수를 영입할 수 없습니다.':repl?'이번 시즌 외국인 교체 횟수를 다 썼습니다.':(()=>{ const a0=p.ask; p.ask=F.g+F.i; const e=foreignCheck(G.user,p); p.ask=a0; return e; })();
+  const chk=out=>{ const a0=p.ask; p.ask=F.g+F.i; const e=foOutWhy(p,out)||foreignCheck(G.user,p,out??undefined); p.ask=a0; return e; };
+  const outL=foOutList(p,chk); if(F.out!=null&&!outL.some(o=>o.id===F.out))F.out=null; /* 12-19 교체 영입: our player of the same slot to release only when this deal signs */
+  const err=!open?'지금은 외국인 선수를 영입할 수 없습니다.':repl?'이번 시즌 외국인 교체 횟수를 다 썼습니다.':chk(F.out);
+  const outH=outL.length?`<div class="fo-slot fo-out" role="group" aria-label="교체할 선수"><span class="small">교체 영입: 계약되면 방출할 선수</span>${outL.map(o=>`<button class="btn small${F.out===o.id?' on':''}" data-a="foOut" data-v="${o.id}" aria-pressed="${F.out===o.id}">${esc(o.name)} · ${esc(posLabel(o))}</button>`).join('')}</div><p class="small keep">자리가 차 있으면 교체할 선수를 고르고 제안하세요. 선수가 사인할 때만 방출하고, 계약이 안 되면 그대로 남습니다(방출 정산은 평소와 같음).</p>`:'';
+  const ovW=foWinLine(p);
   return `<section class="card fo"><div class="row between"><h2 class="sec">계약 협상</h2><span class="small muted">상한 ${Math.round(mvAdj(cap)/USD)}만 달러</span></div>${slotH}
     <p class="small">요구 총액 <b>${usdT(p.ask)}</b>(${money(p.ask)}) · 보장 85% + 인센티브 15% 선호${mid?` · 남은 기간분 ${Math.round(remainFrac()*100)}%만 지급`:''} ${hiI(`보통 보장 85% + 인센티브 15%로 받기를 원합니다. 선수는 인센티브를 보장의 절반 정도 가치로 봅니다.${mid?` 시즌 중 계약이라 남은 기간분 ${Math.round(remainFrac()*100)}%만 지급합니다.`:''}`)}</p>
-    ${p.ovRecruit?`<p class="small keep">${esc(ovlNm(p.ovRecruit.lg,p.ovRecruit.c))}에서 직접 문의 · ${p.ovRecruit.mode==='fa'?'FA':'원 구단 무상 방출 동의'} · 이적료 없음. 보장액에는 계약금이 포함됩니다.${p.ovRecruit.rf!=null?` ${dmd(p.ovRecruit.rf)} 원 구단 계약이 바뀌어 현재 계약 기준으로 조건을 다시 맞췄습니다.`:""}${p.ovRecruit.will!=null?` 문의 때 한국행 의향 ${p.ovRecruit.will}${p.ovRecruit.will<30?' · 의향이 낮아 요구 총액 기준이 높습니다':p.ovRecruit.will>=70?' · 의향이 높아 요구 총액 기준이 조금 낮습니다':''}.`:''}</p>`:''}
+    ${p.ovRecruit?`<p class="small keep">${esc(ovlNm(p.ovRecruit.lg,p.ovRecruit.c))}에서 직접 문의 · ${p.ovRecruit.mode==='fa'?'FA':'원 구단 무상 방출 동의'} · 이적료 없음. 보장액에는 계약금이 포함됩니다.${p.ovRecruit.rf!=null?` ${dmd(p.ovRecruit.rf)} 원 구단 계약이 바뀌어 현재 계약 기준으로 조건을 다시 맞췄습니다.`:""}${p.ovRecruit.will!=null?` 문의 때 한국행 의향 ${p.ovRecruit.will}${p.ovRecruit.will<30?' · 의향이 낮아 요구 총액 기준이 높습니다':p.ovRecruit.will>=70?' · 의향이 높아 요구 총액 기준이 조금 낮습니다':''}.`:''}</p>`:''}${ovW}${outH}
     ${foBidNote(F,room,Rv,known,err,p)}
     <p class="small muted">외국인 연봉은 영입 예산·운영비와 별도로 결산합니다.</p>
     <div class="fo-in">
@@ -42,6 +46,16 @@ function foPanel(p){ if(p&&p.foreign==='아시아'&&p.team==null){ let F0=UI.fo&
       ${N&&N.dl?`<p class="warn">${dmd(N.dl)}까지 기다려 준다고 했습니다. ${best?`그 뒤에는 지금 가장 강한 ${esc(tshort(best.tid))}로 갈 가능성이 큽니다(그사이 경쟁 구단 사정이 바뀌면 달라집니다).`:'지금은 데려갈 구단이 없어 기한 뒤에도 시장에 남습니다.'}${mid?' 기한 중에도 미국·일본 구단과 계약하면 협상이 끝날 수 있습니다.':''}</p>`:''}${N?`<p class="muted">이번 주 제안 ${N.n}/3 · 분위기 ${N.mood}</p>`:''}</div>
     <div class="fo-error">${err?`<div class="note bad">${esc(err)}</div>`:''}</div>
     <div class="row" style="gap:6px"><button class="btn" data-a="foRec" data-v="${p.id}">추천 조건</button><button class="btn primary" style="flex:1" data-a="foGo" data-v="${p.id}" ${err?'disabled':''}>이 조건으로 제안</button></div>${F.msg?`<div class="note">${esc(F.msg)}</div>`:''}</section>`; }
+/* 12-19: our players who would free the slot for this offer (same slot, active, healthy, not temporary); only when the slot is full now */
+function foOutList(p,chk){ if(G.unemp||p.team!=null||!chk(null)||!foreignOpen())return []; const L=fStayOf(G.user).filter(o=>!foOutWhy(p,o.id)); return L.some(o=>!chk(o.id)||chk(o.id)!==chk(null))?L:[]; }
+/* 12-19: compact list tag for the same deadline (market rows/cards) */
+function foWinTag(p){ const r=p.ovRecruit; if(!r||r.joined||r.mode!=='release'||p.team!=null)return ''; const e=wpsGet(p.id); if(!e||!e.kop)return ''; const end=ovrWinEnd(e), left=end-G.day;
+  return ovrOpportunityActive(e)?`<span class="pill${left<=7?' warn':''}">원 구단 검토 ${dmd(end)}까지</span>`:'<span class="pill bad">원 구단 검토 끝</span>'; }
+/* 12-19: the original club's review deadline for a release recruit (with the talks hold), or the reason it ended. Required info, always shown. */
+function foWinLine(p){ const r=p.ovRecruit; if(!r||r.joined||r.mode!=='release')return ''; const e=wpsGet(p.id); if(!e||!e.kop)return '';
+  const end=ovrWinEnd(e), left=end-G.day, held=(e.kop.hold||0)>e.kop.end;
+  if(ovrOpportunityActive(e))return `<p class="small keep fo-win"><b class="${left<=7?'warn':''}">원 구단 검토 기한 ${dmdA(end)}(${left<=0?'오늘까지':`${left}일 남음`})</b>${held?` · 문의·협상으로 ${dmd(e.kop.end)}에서 연장`:''}. 제안할 때마다 원 구단이 마지막 제안 뒤 ${OVQ_HOLD_NEG}일까지 기다려 줍니다.</p>`;
+  return `<p class="small keep fo-win bad">원 구단 검토 기한(${dmdA(end)})이 지나 지금은 계약할 수 없습니다. ${esc(ovqNextTxt(e))}</p>`; }
 /* 이 선수에게 지금 줄 수 있는 최대 총액: 1인 상한과 외국인 3명 총액 한도에서 남은 몫 중 작은 쪽 */
 function foRoom(p){return p.foreign==='용병'?Math.max(0,Math.min(foCap(p),foTotalRoom())):foCap(p);}
 function foRoomWhy(p,room){ const c=foCap(p); return room<c?`일반 외국인 총액 한도에서 남은 몫이 ${usdT(room)}입니다(1인 상한 ${usdT(c)}). 보장액과 인센티브를 합산합니다.`:`신규 계약은 보장과 인센티브를 합쳐 1인 ${usdT(c)}까지입니다.`; }
@@ -50,8 +64,9 @@ Object.assign(A,{ foRe(v){ UI.negWin={k:'fre',id:+v}; renderSheet(); }, /* 재�
     const top=F.re?Math.round(p.newSal*2):foSlotRun(p,()=>foRoom(p)), g0=F.g, i0=F.i; if(k==='g')F.g=clamp(F.g+(+d)*USD,Math.max(MIN_SAL,minSalOf(ctSeason())),Math.max(Math.max(MIN_SAL,minSalOf(ctSeason())),top-F.i)); else F.i=clamp(F.i+(+d)*USD,0,Math.max(0,top-F.g)); F.msg=+d>0&&F.g===g0&&F.i===i0&&!F.re?'더 올릴 수 없습니다: '+foSlotRun(p,()=>foRoomWhy(p,top)):''; renderSheet(); },
   foSlot(v){ const F=UI.fo; if(!F||F.re)return; const s=v==='yb'?'yb':'asia'; if(F.slot===s)return; F.slot=s; F.g=null; F.i=null; F.msg=''; renderSheet(); }, /* 슬롯을 바꾸면 요구액·상한이 달라 조건을 새로 잡는다 */ /* 막히면 이유를 적는다(플레이테스트 4 #11) */
   foRel(){ const F=UI.fo; if(!F)return; F.rel=!F.rel; F.msg=''; renderSheet(); },
+  foOut(v){ const F=UI.fo; if(!F||F.re)return; F.out=F.out===+v?null:+v; F.msg=''; renderSheet(); },
   foGo(v){ if(!contractMoneyValid())return; const F=UI.fo; if(!F||F.id!==+v)return;
-    if(!F.re&&!UI._cfmPass){ const p=G.players[+v]; if(p){ UI.cfm={k:'foGo',v,doc:{head:'외국인 계약',subj:`${p.name}에게 이 조건으로 제안할까요?`,lines:[`보장 ${usdT(F.g)}(${money(F.g)})${F.i?` + 인센티브 ${usdT(F.i)}(규정 출전 시)`:''}`,foYearCostText(F),foSlotRun(p,()=>foRegistrationText(F,p)),'외국인 연봉은 영입 예산·운영비와 별도로 결산합니다.',F.rel?'보류권 해제 조항 포함: 재계약하지 않으면 국내 다른 구단과 계약할 수 있습니다.':'',F.slot==='yb'&&p.foreign==='아시아'?'외국인 슬롯(일반 외국인 규정)으로 계약합니다. 아시아쿼터 자리는 쓰지 않습니다.':'',`선수가 받아들이면 바로 계약됩니다. 계약 뒤에는 되돌릴 수 없습니다.`],ok:'제안하기',no:'취소',noMail:true}}; cfmRender(); return; } } /* 계약 전 확인(플레이테스트 4 #12) */ const r=F.re?foReOffer(+v,F.g,F.i):foOffer(+v,F.g,F.i,!!F.rel,F.slot==='yb'); if(F.re){ F.msg=r.msg; save(); render(); return; } F.msg=r.msg; if(r.ok){ UI.fo=null; toast(r.msg); UI.sheet=null; save(); render(); return; } save(); renderSheet(); } });
+    if(!F.re&&!UI._cfmPass){ const p=G.players[+v]; if(p){ UI.cfm={k:'foGo',v,doc:{head:'외국인 계약',subj:`${p.name}에게 이 조건으로 제안할까요?`,lines:[`보장 ${usdT(F.g)}(${money(F.g)})${F.i?` + 인센티브 ${usdT(F.i)}(규정 출전 시)`:''}`,foYearCostText(F),foSlotRun(p,()=>foRegistrationText(F,p)),F.out!=null&&G.players[F.out]?`계약되면 ${G.players[F.out].name}을(를) 방출합니다(방출 정산은 평소와 같음). 계약이 안 되면 방출하지 않습니다.`:'','외국인 연봉은 영입 예산·운영비와 별도로 결산합니다.',F.rel?'보류권 해제 조항 포함: 재계약하지 않으면 국내 다른 구단과 계약할 수 있습니다.':'',F.slot==='yb'&&p.foreign==='아시아'?'외국인 슬롯(일반 외국인 규정)으로 계약합니다. 아시아쿼터 자리는 쓰지 않습니다.':'',`선수가 받아들이면 바로 계약됩니다. 계약 뒤에는 되돌릴 수 없습니다.`],ok:'제안하기',no:'취소',noMail:true}}; cfmRender(); return; } } /* 계약 전 확인(플레이테스트 4 #12) */ const r=F.re?foReOffer(+v,F.g,F.i):foOffer(+v,F.g,F.i,!!F.rel,F.slot==='yb',F.out); if(F.re){ F.msg=r.msg; save(); render(); return; } F.msg=r.msg; if(r.ok){ UI.fo=null; toast(r.msg); UI.sheet=null; save(); render(); return; } save(); renderSheet(); } });
 /* 우리 외국인 재계약 협상(보류권: 경쟁 상대는 해외 제안뿐) */
 function foRePanel(p){ const C=G.contract; const N=(C.fre||{})[p.id]; let F=UI.fo&&UI.fo.id===p.id?UI.fo:null;
   if(!F){ F=UI.fo={id:p.id,g:Math.round(p.newSal*.85/USD)*USD,i:0,msg:'',re:true}; }
