@@ -116,6 +116,19 @@ const OUT=process.env.LP1218_OUT||path.join(os.tmpdir(),'league-parity-1218');
     console.log((ok?'PASS ':'FAIL ')+width+' overseas managers · agency btn '+om.a.btn+' note '+om.a.note+' · candidates '+om.got+' · line '+JSON.stringify(om.line.slice(0,80))+' · scroll '+om.a.sw+'x'+om.a.sh+' / '+om.sw+'x'+om.sh);
     await page.screenshot({path:path.join(OUT,'ovs-mgr-'+width+'.png')});
     await page.evaluate(()=>{UI.it.scoutpg='agc';A.go('staff:scouts');render();});await page.screenshot({path:path.join(OUT,'ovs-mgr-agc-'+width+'.png')});}
+   /* 12-19 overseas box scores and in-game injuries: the own club's schedule page keeps its last 25 games, a result opens the shared box sheet */
+   {const bx=await page.evaluate(()=>{DEMO.on=false;withRng(121902,()=>{buildWorld({lite:true});claimTeam(6);});ovlInit();wpsMigrate();ovsWorldStart();G.tut={done:true,step:99};G.medSet=true;G.evs=[];G.stops=[];UI.title=false;UI.trimHidden=true;
+     G.gmP={name:'김해외',age:40,ay0:G.year};G.startY=G.year;G.day=ovgWin()[0]-1;ovgDaily();G.day=ovusStart(G.year)-1;ovgDaily();const why=ovgmTake('MLB',4);const a=ovgmBounds('MLB')[0];for(let d=a;d<a+30;d++){G.day=d;ovgDaily();}render();
+     UI.tab='club';UI.clubInspect=null;UI.clubExt='ovs:MLB:4';UI.clubExtTab='sched';render();
+     const list=document.querySelector('.ovzq-list'),rows=list?list.querySelectorAll('[data-a="ovzqBoxOpen"]').length:0;list&&list.scrollIntoView({block:'start'});
+     const p0={sw:document.documentElement.scrollWidth,sh:document.documentElement.scrollHeight};
+     const btn=list&&list.querySelector('[data-a="ovzqBoxOpen"]');if(btn)btn.click();
+     const sh=document.querySelector('.ovzq-sheet'),r=sh?sh.getBoundingClientRect():null;
+     return {why,rows,p0,sheet:!!sh,tables:sh?sh.querySelectorAll('table.box').length:0,txt:sh?sh.textContent:'',fit:r?r.bottom<=innerHeight+1&&r.right<=innerWidth+1:false,sw:document.documentElement.scrollWidth};});
+    const ok=!bx.why&&bx.rows>=20&&bx.rows<=25&&bx.sheet&&bx.tables===4&&bx.txt.includes('부상:')&&!bx.txt.includes('KBO')&&(width<1100||bx.fit)&&bx.p0.sw<=width+1&&bx.sw<=width+1&&(width<1100||bx.p0.sh<=height+1);if(!ok)fails++;
+    console.log((ok?'PASS ':'FAIL ')+width+' overseas box scores · own club games '+bx.rows+' · sheet '+bx.sheet+' tables '+bx.tables+' fit '+bx.fit+' · scroll '+bx.p0.sw+'x'+bx.p0.sh+(bx.why?' · '+bx.why:''));
+    await page.screenshot({path:path.join(OUT,'ovs-box-'+width+'.png')});
+    await page.evaluate(()=>{UI.ovBox=null;render();const l=document.querySelector('.ovzq-list');l&&l.scrollIntoView({block:'start'});});await page.screenshot({path:path.join(OUT,'ovs-box-list-'+width+'.png')});}
    if(errors.length){fails++;console.error('FAIL '+width+' page errors: '+errors.slice(0,3).join(' | '));}
    await ctx.close();
   }

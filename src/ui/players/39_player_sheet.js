@@ -485,6 +485,7 @@ function renderSheet0(){
   if(UI.myRos&&UI.sheet==null){ G.tutFlags=G.tutFlags||{}; G.tutFlags.roster=true; el.innerHTML=myRosterSheet(); return; }
   if(UI.person&&UI.sheet==null){ el.innerHTML=personSheet(UI.person); return; }
   if(UI.game!=null){ el.innerHTML=gameSheet(UI.game); return; }
+  if(UI.ovBox&&UI.sheet==null){ el.innerHTML=ovzqBoxSheet(); if(UI.ovBox)return; } /* 12-19 overseas box score (16p) */
   if(UI.posSheet){ el.innerHTML=UI.posSheet.startsWith('dc:')?dcSheet(UI.posSheet.slice(3)):UI.posSheet.includes(':')?teamPosSheet(UI.posSheet):posSheet(UI.posSheet); return; } /* 12-19 뎁스 차트 candidate list (76b_depth_chart) */
   if(UI.wkres&&UI.sheet==null&&!UI.menu){ el.innerHTML=UI.title?'':wkResSheet(); return; } /* 저장된 결과 요약은 이어하기 뒤에 연다. 시작 화면의 버튼을 가리지 않는다. */
   if(UI.sheet==null){ el.innerHTML=''; return; }
