@@ -3,7 +3,7 @@ const ASG_SLOT_ORD=['SP','MR','CP','C','1B','2B','3B','SS','OF','DH'];
 const asgSlotName=s=>({SP:'선발',MR:'중간',CP:'마무리',OF:'외야'})[s]||POSS[s]||s;
 /* 명단 표: 자리 순(선발→지명), 같은 자리는 베스트12 먼저 */
 function asgSortRoster(L){ const i=s=>{ const k=ASG_SLOT_ORD.indexOf(s); return k<0?99:k; }; return [...L].sort((a,b)=>i(a.slot)-i(b.slot)||(b.starter?1:0)-(a.starter?1:0)); }
-function asgWho(id,name,t,y){ const p=G.players[id]; return `<button class="lnk asg-w"${asgHas(id)?` data-a="player" data-v="${id}"`:''}>${p?avImg(p):''}<span>${esc(name)}</span>${t!=null&&G.teams[t]?` <em>${badge(t,14)} ${esc(tshort(t,y))}</em>`:''}</button>`; } /* QC 12-18: y = the season shown, so a renamed club keeps its name of that year (tshort(id,y)) */
+function asgWho(id,name,t,y){ const p=G.players[id], n=tshort(t,y), current=y==null||(t!=null&&finCurrentSeason(t,y)&&n===tshort(t)); return `<button class="lnk asg-w"${asgHas(id)?` data-a="player" data-v="${id}"`:''}>${p?avImg(p):''}<span>${esc(name)}</span>${t!=null&&G.teams[t]?` <em>${current?badge(t,14)+' ':''}${esc(n)}</em>`:''}</button>`; } /* QC 12-18: y = the season shown, so a renamed club keeps its name of that year (tshort(id,y)) */
 /* 더비 한 줄: 옛 4명(예선·결승) / v2 대진표(8강·4강·결승, 93c) */
 function asgHrdTxt(H,x){ if(H.v!==2)return `예선 ${x[3]}${x[4]!=null?` · 결승 ${x[4]}`:''}`; const R=(H.rd||[]).length, L=['8강','4강','결승'].slice(3-R); return [x[3],R>2?x[5]:null,R>1?x[4]:null].map((n,i)=>n==null?'':`${L[i===0?0:i===1?1:R-1]} ${n}`).filter(Boolean).join(' · '); }
 function asgEventCard(A,y=A&&A.y){ if(y==null)return ''; const V=(G.asVote||{})[y], parts=[];

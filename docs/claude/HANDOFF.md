@@ -1640,3 +1640,11 @@ See also [staff opinions and manager conversations](#staff-talk-1214).
 
 - GM card championship clubs use the latest winning year within each franchise era. Same-era wins still yield one club; a re-founded club using the same slot no longer takes credit for an old championship. No saved world or RNG changes.
 - The three focused rules cover the old label and badge, distinct eras on one slot, and same-era dedupe with unrelated runners-up.
+
+## 2026-12-19 · tor68-award-season-identity-20261219
+
+- Season awards, Golden Glove finalists and older All-Star boxes respect the recorded club era. The active-season award race explicitly passes its own year so visiting past awards cannot replace its club name with an obsolete one.
+
+## 2026-12-19 · tor67-manager-franchise-20261219
+
+- Keep new manager records separate when the same manager stays through insolvency and re-founding. The historical table splits successor and predecessor records; old combined rows stay intact under a plainly labeled legacy heading. Missing legacy tie totals display as zero.
