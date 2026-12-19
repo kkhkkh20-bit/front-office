@@ -50245,6 +50245,7 @@ T('[12-19 일본 2군] 육성 지배하 전환(7월 말 마감), 시즌 뒤 2군
   ok(one.a===age+1&&one.ct.y===ct-1&&pick.a===pa&&pick.ct.y===OVJF.ikYears,'새해 나이·계약 (지명 선수는 다음 해부터)');
   ok(G.ovr.jf.y===G.year&&G.ovr.jf.W.every(v=>v===0)&&G.ovr.jf.h[0].y===y,'새 시즌 2군 순위');
   ok(__rngCalls()===calls,'주 난수 그대로');
+});
 function tw1219(){ fresh(); simTo(()=>period()==='season'&&G.day>=G.cal.open+6); G.aiTruth=1;
   const U=G.user, d0=depth(U), A=G.teams.find(t=>t.id!==U).id, p=depth(A).pen.slice(-1)[0];
   TW1127(p,{m:'two',v:80,pot:82}); p.tw.r.vit=70; p.tw.hist=[{y:G.year-1,t:A,lvl:'1군',g:110,pa:480,ab:410,h:125,d:25,tr:2,hr:24,bb:60,so:90}];
