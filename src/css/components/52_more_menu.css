@@ -45,8 +45,8 @@
 .mmenu-t small{color:var(--muted);font-size:var(--ui-caption,12px);line-height:16px;font-weight:400}
 @media(max-width:700px){ #app .shell .top .goset .advmenu>.advdrop{min-width:40px;min-height:44px;padding:0 4px} }
 /* player-screen talk menu (83_personal_life plTalkMenu) */
-:is(#app,#sheet,body) .pl-talk>.mmenu-b{gap:4px;white-space:nowrap}
-.pl-talk .mmenu-ico{fill:none}
+:is(#app,#sheet,body) :is(.pl-talk,.mgr-ask)>.mmenu-b{gap:4px;white-space:nowrap}
+:is(.pl-talk,.mgr-ask) .mmenu-ico{fill:none} /* 12-19 감독에게 건의 menu: same look as 만나기 */
 .pl-talk-note{margin:4px 0 0}
 /* a mask on the scrolling action row clips the fixed phone sheet: drop the fade while its menu is open */
 :is(#app,#sheet,body) .qacts:has(>.mmenu.open){-webkit-mask-image:none!important;mask-image:none!important}

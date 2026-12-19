@@ -297,7 +297,7 @@ const savantReport=(()=>{
     if(other?.second)list.push(other.second);
     if(s.mode==='years')list.sort((a,b)=>a.y-b.y);
     const modes=[['one','한 명 보기'],['players','선수 비교'],['years','시즌 비교']];
-    const selector=pickList('base','기준 시즌',y,years.map(z=>[z,z+' 시즌'+(estSeasonY(z)?' · 추정':'')]));
+    const selector=pickList('base','기준 시즌',y,years.map(z=>[z,z+' 시즌']));
     const canAsk=list.length&&!G.unemp&&team(G.user);
     const staff=canAsk?`<button type="button" class="btn small sv-staff-btn" data-a="svVoice" data-v="toggle" aria-expanded="${!!s.voice}">스태프 의견 <span aria-hidden="true">${s.voice?'▴':'▾'}</span></button>`:'';
     const controls=`<div class="sv-tools">

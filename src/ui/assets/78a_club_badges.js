@@ -1,8 +1,10 @@
 /* Display-only identities. Unknown and retired affiliations retain text fallbacks. */
 function ovColors(lg,c){
  if(lg==='ABL'){const kit=kitAustralian(c);return kit?[kit.cap,kit.accent,kit.home]:null;}
- const b=typeof BADGE_OV!=='undefined'&&BADGE_OV[String(lg)+':'+c];return b?b.col.slice():null;
+ const b=typeof BADGE_OV!=='undefined'&&BADGE_OV[String(lg)+':'+c];return b?ovColMix(String(lg)+':'+c,b.col):null;
 }
+/* cafe 12-19 (1158 김응삼): colours set in the roster file / editor (G.ovLogo c1·c2·c3) drive caps, uniforms and photos too, not only the logo */
+function ovColMix(key,base){ const S=typeof G!=='undefined'&&G&&G.ovLogo, L=S&&typeof S==='object'&&Object.hasOwn(S,key)?S[key]:null; const d=base.slice(); if(!L||typeof L!=='object')return d; const ok=v=>typeof v==='string'&&/^#[0-9a-fA-F]{6}$/.test(v); return [ok(L.c1)?L.c1:d[0],ok(L.c2)?L.c2:d[1],ok(L.c3)?L.c3:d[2]]; }
 function ovPortraitKitAddress(e,a){
  const key=portraitOverseasKey(e);
  if(!a||!key)return a;

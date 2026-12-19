@@ -60,7 +60,8 @@ function stSrc(h){ if(!h)return ''; if((h.tot||h.sum)&&h.L){ const S=h.L.map(stS
   if(h.est||h.pre===1)return 'est'; if(h.lvl==='퓨처스'&&G.startY!=null&&+h.y<G.startY)return 'est'; if(h.qe>0)return h.qe>=(h.g||0)?'est':'mix'; return ''; }
 const stEst=h=>stSrc(h)==='est';
 const ST_MIX_TIP='실제 경기 기록과 능력으로 뽑은 추정 기록이 함께 들어 있습니다. '+'추정 부분: ';
-const stEstTag=h=>{ const k=stSrc(h); return k==='est'?` <span class="st-est" title="${ST_EST_TIP}">추정</span>`:k==='mix'?` <span class="st-est" title="${ST_MIX_TIP+ST_EST_TIP}">추정 포함</span>`:''; };
+/* owner 12-19: pre-start history and generated lines are the world's past, shown as plain records (no '추정' chip). stSrc still tells league math which lines to skip. */
+const stEstTag=h=>''; const stEstTag0=h=>{ const k=stSrc(h); return k==='est'?` <span class="st-est" title="${ST_EST_TIP}">추정</span>`:k==='mix'?` <span class="st-est" title="${ST_MIX_TIP+ST_EST_TIP}">추정 포함</span>`:''; };
 const preStatYear=h=>h.src==='import'&&h.y2?'시작 전 통산':h.y2?`${h.y}~${String(h.y2).slice(2)}`:h.y;
 /* cafe 12-13: total rows count imported WAR like careerOf(p,true) — imported season = its WAR column (h.impWar), game season = warOf */
 const stRowWar=(h,p)=>h.src==='import'?(Number.isFinite(h.impWar)?h.impWar:0):wOf(h,p);

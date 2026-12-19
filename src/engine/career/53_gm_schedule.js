@@ -223,6 +223,8 @@ function gmFarmVisit(miss){ const d=depth(G.user); const F=[...d.futB,...d.futP]
   if(best.length)L.push('코치진이 크게 볼 만하다고 꼽은 선수\n'+best.map(p=>`${pidName(p)}: ${gmDirWord(p)}. "${gmCoachSay(p)}"`).join('\n'));
   L.push(`${fm?fm.name+' 2군 감독':'2군 감독'}: "${full?'단장님이 직접 오시니 선수들 눈빛이 다릅니다.':'오셨습니까. 오늘도 훈련은 평소대로 갑니다.'}"`);
   mail('단장 노트','2군 훈련장 방문',L.join('\n\n'),{kind:'육성',ref:best[0]&&best[0].id}); }
+/* the 2군 manager's call-up view (game watch letter, player-screen 콜업 건의): ability minus the weakest 1군 player in the same slot; >= -1 means 'ready' */
+function futUpGap(p,rk=slotRanks(p.team)){ const sl=rk[pSlot(p)]; const w=sl&&sl.ps&&sl.ps.length?Math.min(...sl.ps.map(q=>ovr(q))):0; return ovr(p)-w; }
 /* 우리 2군 경기 관전: 박스스코어로 그날 잘한 선수, 젊은 선수 흐름, 코치 평, 콜업 건의 */
 function gmFutWatch(g){ const k=g.h===G.user?'h':'a', S=g.box[k], op=k==='h'?g.a:g.h, my=k==='h'?g.hs:g.as, ot=k==='h'?g.as:g.hs; const P=id=>{ const p=G.players[id]; return p&&!p.flTemp&&p.team===G.user?p:null; };
   const bat=(S.bat||[]).filter(r=>P(r[0])), pit=(S.pit||[]).filter(r=>P(r[0])); const good=[], bad=[];
@@ -234,7 +236,7 @@ function gmFutWatch(g){ const k=g.h===G.user?'h':'a', S=g.box[k], op=k==='h'?g.a
   for(const p of ids){ const f=p.gmFw&&p.gmFw.y===G.year&&p.gmFw.t===G.user?p.gmFw:(p.gmFw={y:G.year,t:G.user,n:0}); f.n=Math.min(3,f.n+1); } /* 직접 본 선수: 잠재력 추정 오차가 조금 준다(ownSd) */
   const fm=gmFmRel(full), fmN=fm?fm.name+' 2군 감독':'2군 감독';
   const yg=ids.filter(p=>p.age<=24).sort((a,b)=>potGapEst(b)-potGapEst(a)).slice(0,3);
-  let up=null; try{ const rk=slotRanks(G.user); up=good.map(x=>x.p).find(p=>{ if(!canUp(p))return false; const sl=rk[pSlot(p)]; const w=sl&&sl.ps&&sl.ps.length?Math.min(...sl.ps.map(q=>ovr(q))):0; return ovr(p)-w>=-1; })||null; }catch(e){}
+  let up=null; try{ const rk=slotRanks(G.user); up=good.map(x=>x.p).find(p=>canUp(p)&&futUpGap(p,rk)>=-1)||null; }catch(e){}
   const res=my>ot?'승리':my<ot?'패배':'무승부'; const L=[`${k==='h'?'홈':'원정'}에서 ${flName(op)} 2군과의 경기를 직접 봤습니다. 결과는 ${res}.`];
   L.push(good.length?'잘한 선수\n'+good.slice(0,4).map(x=>`${pidName(x.p)}: ${x.w}`).join('\n'):'눈에 띄는 활약은 없었습니다.');
   if(bad.length)L.push('아쉬운 선수\n'+bad.slice(0,2).map(x=>`${pidName(x.p)}: ${x.w}`).join('\n'));
