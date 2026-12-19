@@ -73,6 +73,10 @@ idempotent RNG-free migrations, effects shown as step words (약간/조금/꽤/�
 ### Stage 4: relation effects on signings and cooperation
 - Close relation (60+) raises the chance an undrafted player from that school accepts a club's tryout/육성 offer
   (step words only); HS director gets pro club clinics/practice requests in his inbox (same rules as AI schools).
+- Built (school-rel-1219, 91c stage-4 block + 94_tryout + ui/market/45_tryout): an undrafted ('ud') senior answers each club's 육성 offer once per tryout year
+  (schUdDecide, hashed schTieU 'udAcc'; refusal kept in p.udNo[tid]=y, blocks tryWhy that year). Base HS 85% / college 92%, +3/+6/+9/+12%p at relation
+  60/70/80/90+ with his high school (schUdAcc), tryout list shows the step word (schUdTilt). Practice game obs +.1/+.2 at 60+/80+ (schTieCoop).
+  HS director: a club's clinic/practice at his school sends an inbox letter (schTieDirMail). Off in world build; user club = AI rule. Measure: tools/measure-school-rel-1219.cjs.
 
 ### Stage 5 (later, owner): overseas coaches in the shared pool.
 

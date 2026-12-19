@@ -40,12 +40,13 @@ function schTieDo(S,tid,k){ const w=schTieWhy(S,tid,k); if(w)return w; const T=S
   if(me)ledgerMe('etc',T.cost); else ledger(tid,'etc',T.cost);
   if(!S.tie||typeof S.tie!=='object')S.tie={}; const x=S.tie[tid]||(S.tie[tid]={}); x[k]=G.year; let d=T.rel, c=null, al=false;
   if(k==='c'){ c=schTieCoach(tid); al=schTieCoachAlum(c,S); if(al)d+=T.alum; }
-  else { const B=obsBySchool()[S.n]||[]; for(const q of B)obsAdd(q,tid,T.obs); }
+  else { const B=obsBySchool()[S.n]||[], w=T.obs+schTieCoop(r0); for(const q of B)obsAdd(q,tid,w); } /* 12-19 stage 4: a close school lets the club's scouts see a little more (schTieCoop) */
   schAdd(S,d,tid); const r1=schRel(S,tid); schTieLog(S,tid,k,c?{who:c.name,al:al?1:0}:null);
   try{ if(k==='c')wire('아마',`${tshort(tid)} ${c.name} 코치, ${al?'모교 ':''}${S.n}에서 하루 코칭 클리닉`,{tid});
     else wire('아마',`${tshort(tid)} 2군, ${S.n}와(과) 연습경기`,{tid}); }catch(e){}
   if(r0<75&&r1>=75)try{ wire('아마',`${S.n} ${S.coach?S.coach.name+' 감독':'야구부'}, "${tshort(tid)}와(과)는 오래 본 사이"`,{tid}); }catch(e){}
   if(me)try{ _dcc=null; }catch(e){} /* scout claim cache */
+  schTieDirMail(S,tid,k,c,al,r0,r1);
   return ''; }
 function schClinic(n){ const S=(G.schools||{})[n]; const e=schTieDo(S,G.user,'c'); if(e)return e; const L=S.tl[0]; return `${L.who} 코치가 ${n}에서 코칭 클리닉을 열었습니다(${money(SCH_TIE.c.cost)}). ${S.coach?S.coach.name+' 감독과 ':''}친분 ${schRelLbl(schRel(S))}.`; }
 function schPractice(n){ const S=(G.schools||{})[n]; const e=schTieDo(S,G.user,'p'); if(e)return e; return `2군이 ${n}와(과) 연습경기를 했습니다(${money(SCH_TIE.p.cost)}). 그 학교 선수들을 한 번 더 봤습니다. 친분 ${schRelLbl(schRel(S))}.`; }
@@ -89,6 +90,26 @@ function schTieDraftMood(p,tid){ if(schWB()||!p||p.college)return 0; const r=sch
 function schTieFa(p,tid){ if(schWB()||!p||p.foreign||tid==null)return null; let n=null; try{ n=homeSchool0(p); }catch(e){} const r=schTieRel(n,tid); if(r==null||r<SCH_TIE_CLOSE)return null;
   return [`모교 ${n}와(과) 가까운 구단`,Math.round((r-SCH_TIE_CLOSE)*.0006*1000)/1000]; }
 function schTieUs(p,tid){ if(schWB()||!p||p.college)return 0; const r=schTieRel(p.school,tid); if(r==null||r<SCH_TIE_CLOSE)return 0; return Math.round(Math.min(.04,(r-SCH_TIE_CLOSE)*.001)*1000)/1000; }
+/* ---------- stage 4 (12-19, LIVING-WORLD-PLAN): relation effects on signings and cooperation ----------
+   - An undrafted high-school/college senior ('ud', 94_tryout) answers a club's 육성선수 offer once per club per tryout year (hashed, no main R()).
+     Base: HS seniors 85% (college is still open to them), college seniors 92% (last chance). A club close to his high school adds
+     +3/+6/+9/+12%p at relation 60/70/80/90+; screens show only the step word. Same function for the user club and AI clubs; off in world build.
+   - Practice game with a close school (60+/80+): the school opens up a bit more, so the club's scouts log +.1/+.2 observation on top of the usual .5.
+   - HS director mode: a pro club's clinic or practice game at his school reaches his inbox (the school takes it like every AI school does). */
+const SCH_UD_BASE={hs:.85,col:.92}, SCH_UD_W=['','약간','조금','꽤','크게'];
+const schUdSchool=p=>p&&(p.hs4School||(!p.college&&p.school))||null;
+const schUdStep=r=>r==null||r<SCH_TIE_CLOSE?0:r>=90?4:r>=80?3:r>=70?2:1;
+function schUdAcc(p,tid){ const s=schWB()?0:schUdStep(schTieRel(schUdSchool(p),tid)); return Math.min(.99,(p&&p.college?SCH_UD_BASE.col:SCH_UD_BASE.hs)+s*.03); }
+function schUdTilt(p,tid){ if(schWB()||!p)return ''; const n=schUdSchool(p), k=schUdStep(schTieRel(n,tid)); return k?`모교 ${schNm(n)}와(과) 가까운 구단이라 육성 제안을 받아들일 가능성이 ${SCH_UD_W[k]} 높음`:''; }
+const schUdNo=(p,tid,y)=>!!p&&!!p.udNo&&typeof p.udNo==='object'&&p.udNo[tid]===y;
+/* the offer's answer, decided when the offer is made (not shown in advance). A refusal is kept for that club and tryout year */
+function schUdDecide(p,tid,y){ if(schWB()||!p)return true; if(schUdNo(p,tid,y))return false; if(schTieU('udAcc',y,tid,p.id)<schUdAcc(p,tid))return true;
+  if(!p.udNo||typeof p.udNo!=='object')p.udNo={}; p.udNo[tid]=y; return false; }
+const schTieCoop=r=>r>=80?.2:r>=SCH_TIE_CLOSE?.1:0;
+function schTieDirMail(S,tid,k,c,al,r0,r1){ const J=hsDir(); if(!J||J.n!==S.n||tid===G.user&&!G.unemp)return; const who=tname(tid), hc=S.coach?S.coach.name+' 감독':'학교';
+  const close=schTieCoop(r0)>0;
+  try{ if(k==='c')mail(S.n,`${tshort(tid)} 코칭 클리닉 요청`,`${who}에서 ${c?c.name+' 코치를':'2군 코치를'} 보내 하루 코칭 클리닉을 열자고 했고, ${hc}이(가) 다른 학교처럼 받아들였습니다.${al?' 우리 학교 출신 코치입니다.':''} 클리닉을 받은 학교는 이번 겨울 선수 성장에 조금 보탬이 됩니다. ${tshort(tid)}와(과)의 친분: ${schRelLbl(r1)}.`,{kind:'경력'});
+    else mail(S.n,`${tshort(tid)} 2군 연습경기 요청`,`${who} 2군이 연습경기를 하자고 했고, ${hc}이(가) 다른 학교처럼 받아들였습니다. 그 구단 스카우트가 우리 선수들을 한 번 더 봤습니다${close?'(가까운 사이라 조금 더 자세히)':''}. ${tshort(tid)}와(과)의 친분: ${schRelLbl(r1)}.`,{kind:'경력'}); }catch(e){} }
 /* ---------- daily hook (schDaily) ---------- */
 function schTieDaily(o){ if(schWB()||!G.schools)return; if(o.d!==1)return; try{ schTieAi(o); }catch(e){ console.error(e); } try{ schTieVisits(o); }catch(e){ console.error(e); } }
 /* closest clubs of a school (screen) */
