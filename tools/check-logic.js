@@ -50303,6 +50303,38 @@ T('[12-18 former club emphasis] 사임 후 올해 MVP 레이스에서 직전 구
 T('[12-18 former club emphasis] 옛 구단 더비 우승자는 우승 표시만 남기고 우리 구단 강조를 제거한다',()=>{const h=historicalHome70(false).asgEventCard({hrd:{w:6,L:[[6,'더비선수',1,8,7]]}},2030);ok(h.includes('asg-hr win"')&&h.includes('우승')&&!h.includes('asg-hr win me'),'옛 구단 더비는 우승과 현 소속 강조를 혼동');});
 T('[12-18 former club emphasis] 사임 뒤 더비 우승은 현재 구단 소속 강조가 없지만 재직 중에는 유지한다',()=>{const o={hrd:{w:6,L:[[6,'더비선수',1,8,7]]}}, a=historicalHome70(false).asgEventCard(o,2032), b=historicalHome70(true).asgEventCard(o,2032);ok(a.includes('asg-hr win me')&&b.includes('asg-hr win"'),'직전 구단의 우승자 강조가 사임 이후에도 남음');});
 T('[12-18 former club emphasis] 옛 올스타 베스트12는 스타 표시를 유지하되 현 구단 강조를 붙이지 않는다',()=>{const o={teams:{나눔:[{id:6,name:'올스타선수',slot:'SP',t:1,starter:true}],드림:[]}}, f=historicalHome70(false),a=f.asgHubRoster(o,2030),b=f.asgHubRoster(o,2032);ok(a.includes('class="b12"')&&!a.includes('b12 me')&&b.includes('b12 me'),'옛 베스트12를 현 구단 선수처럼 강조');});
+T('[12-19 야인 홈] 이력서: 지난 기록으로 경력 요약과 강점 태그(성적형·재건형·재정형)를 만들고, 기록이 없으면 경력 없음',()=>{ fresh(); const a=G.teams[0].id, b=G.teams[1].id, y=G.year;
+  G.myC={tid:null,sal:200,y0:y-4,y1:y-1,earn:0,stints:[{tid:b,y0:y-2,y1:y-1,how:'경질'},{tid:a,y0:y-4,y1:y-3,how:'이직'}],seas:[{y:y-4,tid:a,rank:9,w:50,l:90,t:4,ch:0},{y:y-3,tid:a,rank:3,w:80,l:60,t:4,ch:1},{y:y-2,tid:b,rank:2,w:82,l:58,t:4,ch:2},{y:y-1,tid:b,rank:4,w:75,l:65,t:4,ch:0}]};
+  G.history=(G.history||[]).filter(h=>h.y<y-4); for(const s of G.myC.seas){ const f={}; f[s.tid]={net:s.y===y-4?-10:30}; G.history.push({y:s.y,fins:f,order:[]}); }
+  const R=unempResume(); ok(R.seas===4&&R.w===287&&R.l===273&&R.ch===1&&R.ru===1,'요약 '+JSON.stringify([R.seas,R.w,R.l,R.ch,R.ru]));
+  ok(R.stints.length===2&&R.stints[0].tid===b&&R.stints[0].w===157&&R.stints[0].best===2&&R.stints[1].ch===1,'구단별 '+JSON.stringify(R.stints));
+  const K=R.tags.map(x=>x.k); ok(K.includes('win')&&K.includes('re')&&K.includes('fin')&&!K.includes('new'),'태그 '+K.join(','));
+  G.myC={tid:null,sal:200,y0:y,y1:y,earn:0,stints:[],seas:[]}; const R2=unempResume(); ok(R2.seas===0&&R2.tags.map(x=>x.k).join()==='new','경력 없음 '+JSON.stringify(R2.tags)); });
+T('[12-19 야인 홈] 희망 조건은 조건 밖 표시만 하고 서류·면접 계산은 그대로(사용자 우대 없음), 옛 저장 정리는 멱등·난수 없음',()=>{ fresh(); const t=G.teams.find(x=>x.id!==G.user), u=G.teams.find(x=>x.id!==G.user&&x.id!==t.id);
+  G.unemp={y:G.year,since:G.day,from:G.user,k:'fired',msg:''}; delete G.jobPref; ok(jobPrefMiss(t.id,100)==='','조건이 없으면 표시 없음');
+  const s0=gmApplyScore(t.id).s; jobPrefSet({tids:[u.id],min:300,re:false}); ok(gmApplyScore(t.id).s===s0,'희망 조건이 서류 점수를 바꿈');
+  ok(jobPrefMiss(t.id,500)==='희망 구단 아님','희망 구단 밖'); ok(jobPrefMiss(u.id,200)==='연봉 낮음','최소 연봉'); jobPrefSet({tids:[]}); const pl=planOf(u,true); ok(jobPrefMiss(u.id,400)===(pl==='build'?'리빌딩 구단':''),'리빌딩 구단 '+pl);
+  jobPrefTog(t.id); jobPrefTog(t.id); ok(jobPref().tids.length===0,'희망 구단 켜고 끄기');
+  G.jobPref={tids:[u.id,String(u.id),999],min:'150.4',re:0}; G.unemp.act={k:'zz',wk:1}; const r0=__rngCalls(); const n=unempMigrate(); const j1=JSON.stringify([G.jobPref,G.unemp.act]);
+  ok(n>0&&G.jobPref.tids.length===1&&G.jobPref.tids[0]===u.id&&G.jobPref.min===150&&G.jobPref.re===false&&G.unemp.act===undefined,'정리 '+j1);
+  ok(unempMigrate()===0&&JSON.stringify([G.jobPref,G.unemp.act])===j1&&__rngCalls()===r0,'두 번째 정리에서 바뀜·난수'); G.jobPref='x'; unempMigrate(); ok(G.jobPref===undefined,'모양이 틀린 저장값'); });
+T('[12-19 야인 홈] 위기의 단장들: 엔진 값만 읽고(저장·난수 그대로) 상위 6개 구단을 단계 말로만 보여 준다',()=>{ fresh(); G.unemp={y:G.year,since:G.day,from:G.user,k:'fired',msg:''};
+  const T0=G.teams.filter(t=>t.gm&&!t.gm.interim); const w=T0[0], z=T0[1]; w.trust=20; w.gm.since=G.year-3; w.gm.c={sal:200,y1:G.year}; z.trust=80; z.gm.since=G.year-3; z.gm.c={sal:200,y1:G.year+2};
+  const s=JSON.stringify(G), r0=__rngCalls(); const L=gmCrisisList(6); ok(JSON.stringify(G)===s&&__rngCalls()===r0,'읽기만 해야 함');
+  ok(L.length>0&&L.length<=6&&L.every(x=>UNEMP_LV.includes(x.l)&&!/%/.test(x.l)),'단계 말 '+L.map(x=>x.l).join(','));
+  const xw=gmCrisisOf(w), xz=gmCrisisOf(z); ok(xw.s>xz.s&&xw.why.includes('구단주 신뢰 낮음')&&xw.why.includes('계약 마지막 해'),'신뢰·계약이 위기에 '+JSON.stringify([xw,xz]));
+  for(let i=1;i<L.length;i++)ok(L[i-1].s>=L[i].s,'위기 순서'); });
+T('[12-19 야인 홈] 야인 활동은 한 주에 하나: 방송(명성·수입), 연수(다음 부임 보너스), 인맥(고른 구단 관계 1~3), 메인 난수 그대로',()=>{ fresh(); G.unemp={y:G.year,since:G.day,from:G.user,k:'fired',msg:''}; G.gmP=G.gmP||{name:'시험',age:45,bg:'corp'};
+  G.day=Math.floor(G.day/7)*7+1; const r0=__rngCalls(), s0=__rngState(); gmFameSet(400); const c0=personalState().cash;
+  ok(unempAct('tv')===''&&gmFame()===403&&personalState().cash>c0,'방송 효과 '+gmFame()); ok(unempAct('study')!=='','같은 주에 두 번');
+  G.day+=7; ok(unempAct('study')===''&&G.gmP.studyOnJoin,'연수 예약'); G.day+=7; const t=G.teams.find(x=>x.id!==G.user); t.rel=50; ok(unempAct('net',t.id)===''&&t.rel>=51&&t.rel<=53,'인맥 '+t.rel);
+  ok(__rngCalls()===r0&&__rngState()===s0,'메인 난수 그대로'); ok(G.unemp.actN.tv===1&&G.unemp.actN.study===1&&G.unemp.actN.net===1,'주 수');
+  G.unemp=null; prInit(); const p0=G.pr.press, an=(typeof anaList==='function'?anaList():[]).map(a=>a.loy??50); ok(unempStudyApply()===1&&!G.gmP.studyOnJoin,'부임 때 한 번');
+  ok(G.pr.press===Math.min(100,p0+GM_BGX.data.press),'언론 관계 '+p0+'→'+G.pr.press); ok((typeof anaList==='function'?anaList():[]).every((a,i)=>a.loy===Math.min(100,an[i]+GM_BGX.data.ana)),'전력분석원 충성도'); ok(unempStudyApply()===0,'두 번 주지 않음'); });
+T('[12-19 야인 홈] 무직으로 시작: 신인·전직 단장 명성으로 야인 상태, 가짜 경력 없음, 옵션이 없으면 평소처럼 취임',()=>{ DEMO.on=false; newGame(3,{real:true,free:'rookie'});
+  ok(G.unemp&&G.unemp.k==='free'&&G.unemp.lv==='rookie','야인 상태 '+JSON.stringify(G.unemp)); ok(gmFame()===250,'신인 명성 '+gmFame()); ok(G.myC&&!G.myC.stints.length&&!G.myC.seas.length,'경력 없음');
+  ok(G.teams.every(t=>t.gm),'모든 구단에 단장'); ok(ME()===-99,'맡은 구단 없음'); G.gmP={name:'시험',age:40,bg:'data'}; ok(freeStartBegin('vet')===''&&gmFame()===500&&G.gmP.bgOnJoin,'전직 단장 명성·배경은 첫 부임 때');
+  newGame(3,{real:true}); ok(!G.unemp&&G.user===3,'옵션 없으면 취임'); });
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;

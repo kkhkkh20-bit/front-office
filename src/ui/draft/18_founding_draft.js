@@ -213,6 +213,7 @@ function homeView(){
   if(G.fdWait)return fdWaitView();
   if(G.fd&&!G.fd.done)return fdView();
   if(ovgmJob())return ovgmDesk(ovgmJob().lg,ovgmJob().c);
+  if(G.unemp&&!hsMode())return unempHomeView(); /* 12-19 야인 홈(71d) */
   if(G.unemp)return psMainCard()+(hsMode()?hsHomeCard():'')+unempView()+[miniStand(),unempLeagueLinks(),unempStaffCard(),unempNewsCard()].filter(Boolean).join(''); /* owner 11-26: unemployed GM still follows the league: standings, every club's manager/GM, league-wide wire (FA moves, trades, staff) */
   faCelebrate();if(!G.live)return homeWorkspace(); const dO=UI.open.homeDesk??false;
   const desk=G.gameOver?'':`<details class="moreg" data-k="homeDesk" data-lazy="${dO?0:1}" ${dO?'open':''}><summary><span>전력 요약</span><i>자리별 전력 순위 · 추천 트레이드 · 사람들과의 관계</i></summary><div class="moreb">${dO?[deskCard(),relStrip()].filter(Boolean).join(''):''}</div></details>`;
