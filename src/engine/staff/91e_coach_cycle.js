@@ -14,7 +14,7 @@ const cmFree=c=>c&&!c.ob&&!c.px&&!c.cpx&&c.res==null&&!coachAiObRes(c)&&!loyWait
 function cmCarryPrep(kept,held){ if(!cpOn()||!G.coach)return null;
   const keep=new Set([...(kept||[]),...(held||[])]); for(const c of kept||[])delete c.cmIdle; /* just left a club: the unhired count starts again */
   const carry=[], gone=[];
-  for(const c of G.cmarket||[]){ if(keep.has(c)||!cmFree(c))continue; c.cmIdle=(c.cmIdle||0)+1; c.age=(c.age||50)+1;
+  for(const c of G.cmarket||[]){ if(keep.has(c)||!cmFree(c))continue; c.cmIdle=(c.cmIdle||0)+1; c.age=(c.age||50)+1; cAgeFall(c); /* 24_coaches: same age fall as club coaches */
     if(c.cmIdle>=CM_IDLE||c.age>=CM_RET_AGE){ c.cmRet=G.year; gone.push(c); } else carry.push(c); }
   let obGone=0; try{ if(G.ob){ const free=new Set(obCands('coach').map(o=>o.id));
     for(const o of G.ob){ if(o.cRet)continue; if(!free.has(o.id)){ if(o.cmIdle)delete o.cmIdle; continue; }

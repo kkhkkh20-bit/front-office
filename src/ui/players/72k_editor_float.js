@@ -70,7 +70,7 @@ function flHtml(){ const F=UI.edrFl; if(F?.k==='world')return flWorldHtml(F); if
   const batch=club&&typeof edrFinder!=='undefined'?edrFinder.controls(F):'';
   const name=club?tfull(G.teams[F.tid]):(edrStaffRow(F.tid,F.sid)?.p.name||'스태프');
   return `<div class="edr-ppw edr-fw"><div class="edr-pp edr-flw" role="dialog" aria-modal="false" aria-label="${esc(name)} 편집" data-stop="1">
-    <header class="pp-h" data-drag="1" title="${edrFlPhone()?'':'머리줄을 끌어 옮길 수 있습니다'}"><div><div class="eyebrow">에디터 · ${club?'구단 재정·운영':'스태프 편집'}</div><h2 class="sec">${esc(name)}</h2></div><button class="x" data-a="flClose" aria-label="닫기">×</button></header>
+    <header class="pp-h" data-drag="1" title="${edrFlPhone()?'':'머리줄을 끌어 옮길 수 있습니다'}"><div><div class="eyebrow">에디터 · ${club?'구단 재정·운영'+uidTag('C',F.tid):'스태프 편집'+uidTag('P',edrStaffRow(F.tid,F.sid)?.p)}</div><h2 class="sec">${esc(name)}</h2></div><button class="x" data-a="flClose" aria-label="닫기">×</button></header>
     <nav class="subtabs pp-tabs" aria-label="편집 대상">${A.edrFind?'<button data-a="edrFind">대상 찾기</button>':''}<button data-a="flKind" data-v="club" class="${club?'on':''}">구단</button><button data-a="flKind" data-v="staff" class="${club?'':'on'}">스태프</button>${club&&A.efRoster?'<button data-a="efRoster">선수단</button>':''}</nav>
     <div class="pp-body edr-fl-body">${batch}${F.batch?'':club?flClubHtml(F):flStaffHtml(F)}</div>
     ${F.msg?`<div class="pp-msg${F.bad?' bad':''}" role="status">${esc(F.msg)}</div>`:''}

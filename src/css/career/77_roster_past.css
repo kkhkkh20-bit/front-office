@@ -1,0 +1,5 @@
+/* 12-19 stage d (72x_roster_past): 역사 > 은퇴 인물·옛 구단. The room is the one body scroller (ws-own); wide tables scroll sideways in .ui-scroll. */
+.rs-past.ws-own{display:flex;flex-direction:column;gap:8px;flex:1 1 0;min-height:0;min-width:0;max-height:100%;overflow-y:auto;overflow-x:hidden;scrollbar-gutter:stable}
+.rs-past>.card{flex:none;min-width:0}
+.rs-past .ui-scroll{overflow-x:auto;overflow-y:visible;max-width:100%}
+.rs-past .rs-past-card p{overflow-wrap:anywhere}
