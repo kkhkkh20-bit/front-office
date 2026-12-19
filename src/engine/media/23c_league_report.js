@@ -4,7 +4,7 @@
    - top prospects: league players 24 or younger whose potential our scouts/coaches can see (scoutReport ofp), ofp > current
    - farm ranking: each club's best 8 players 24 or younger by our estimate (ofp when seen, else current; unread players left out, empty slots count 30); 'seen' counts potentials we can read
    One memo per game state (day, games, trades, moves); ties break by team id / player id so ranks are deterministic. */
-const LR_KEYS=['C','1B','2B','3B','SS','LF','CF','RF','SP','RP'], LR_G=144, LR_AGE=24, LR_FARM=8;
+const LR_KEYS=['C','1B','2B','3B','SS','LF','CF','RF','SP','RP'], LR_AGE=24, LR_FARM=8;
 let _lrC={k:null};
 function lrMemo(name,f){ const k=G.year+':'+G.day+':'+(G.games||[]).length+':'+(G.trades||[]).length+':'+(G.lgTrades||[]).length+':'+(G.mvN||0)+':'+G.user;
   if(_lrC.k!==k||_lrC.g!==G)_lrC={k,g:G,m:{}}; if(!(name in _lrC.m))_lrC.m[name]=f(); return _lrC.m[name]; }
@@ -18,13 +18,13 @@ function lrPosRanks(){ return lrMemo('pos',()=>{ const ids=lrTeams(), S={}; for(
 function trNeedBar(tid){ if(tid==null||!G.teams[tid])return []; const R=lrPosRanks(); if(!R.rk[tid])return []; let w=[]; try{ w=(teamNeeds(tid)||{}).weak||[]; }catch(e){ w=[]; }
   return LR_KEYS.map(k=>({k,rank:R.rk[tid][k],n:R.n,want:w.includes(k)})); }
 function lrProj(){ return lrMemo('proj',()=>{ const per=period(), ids=lrTeams(), live=(per==='season'||per==='post')&&!!(G.sea&&G.sea.rec&&(G.sea.y??G.year)===G.year);
-  const A={}; let av=0; if(!live){ for(const id of ids)A[id]=projRating(id,true); av=avg(ids.map(id=>A[id])); }
+  const games=seasonG(), A={}; let av=0; if(!live){ for(const id of ids)A[id]=projRating(id,true); av=avg(ids.map(id=>A[id])); }
   const rows=ids.map(id=>{ const t=team(id), r=(live&&G.sea.rec[id])||{w:0,l:0,t:0}, g=r.w+r.l+(r.t||0), L=live?((G.sea.tl||[])[id]||[]):[];
     const rs=sum(L.map(x=>x[1]||0)), ra=sum(L.map(x=>x[2]||0)), p0=live?(t.expW??.5):clamp(.5+(A[id]-av)*.03,.36,.64);
     const py=rs+ra>0?Math.pow(rs,1.83)/(Math.pow(rs,1.83)+Math.pow(ra,1.83)):null, gp=L.length, str=py==null?p0:(gp*py+40*p0)/(gp+40);
-    const rem=per==='post'?0:Math.max(0,LR_G-g), pw=r.w+rem*str, pl=r.l+rem*(1-str);
+    const rem=per==='post'?0:Math.max(0,games-g), pw=r.w+rem*str, pl=r.l+rem*(1-str);
     return {tid:id,w:r.w,l:r.l,t:r.t||0,g,rs,ra,py,p0,str,pw,pl}; });
-  rows.sort((a,b)=>b.pw-a.pw||b.str-a.str||a.tid-b.tid); rows.forEach((x,i)=>x.rank=i+1); return {live,rows}; }); }
+  rows.sort((a,b)=>b.pw-a.pw||b.str-a.str||a.tid-b.tid); rows.forEach((x,i)=>x.rank=i+1); return {live,rows,games}; }); }
 function lrYouth(){ return lrMemo('young',()=>{ const ids=new Set(lrTeams()), L=[]; for(const p of Object.values(G.players)){ if(p.team==null||!ids.has(p.team)||p.foreign||p.age>LR_AGE||p.joinY>G.year)continue;
     const rp=scoutReport(p); if(!rp)continue; L.push({id:p.id,tid:p.team,age:p.age,cur:rp.cur??null,ofp:rp.cur==null?null:rp.ofp??null}); }
   return L.sort((a,b)=>a.id-b.id); }); }
