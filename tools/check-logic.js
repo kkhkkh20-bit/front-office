@@ -51126,6 +51126,24 @@ T('[12-18 시설 비교 QA] 같은 종합 등급에 서로 다른 세부 합계�
 T('[12-18 시설 비교 QA] 오래된 시설 투자 기록에는 해당 연도의 구단명을 표시한다',()=>{const h=fo88Fac({hist:[{d:-20,k:'indoor',lv:2,c:150}]}).html;ok(h.includes('당시구단검수 · 시설검수')&&!h.includes('현재구단검수 · 시설검수'),'과거 투자 내역이 현재 구단명으로 바뀜');});
 T('[12-18 시설 비교 QA] 아직 인허가 중인 사업을 착공했다거나 공사 중이라고 부르지 않는다',()=>{const h=fo88Fac({permit:true,hist:[{d:100,k:'indoor',lv:3,c:150}]}).html;ok(h.includes('인허가 중')&&!h.includes('3단계 공사 중')&&!h.includes('시설검수 착공'),'실제 착공 전인데 공사 중으로 표시');});
 T('[12-18 시설 비교 QA] 금액이 남지 않은 옛 투자 기록을 NaN으로 표시하지 않는다',()=>{const h=fo88Fac({hist:[{d:-20,k:'indoor',lv:2}]}).html;ok(h.includes('금액 미상')&&!h.includes('NaN'),'금액을 모르는 투자에 NaN 표기');});
+T('[12-19 코치 나이 하락] 62세부터 겨울마다 해시 추첨으로 지도·육성과 분야 능력이 1~3 떨어지고(66세부터 더 자주), 61세 이하와 OB 출신은 그대로이며 같은 해 두 번 떨어지지 않고 주 난수를 쓰지 않는다',()=>{fresh();const C=G.coach[G.user],base=C[CKEYS.find(k=>C[k]&&!C[k].ob)];ok(base,'코치 준비');
+  const mk=(i,age,ob)=>{const c=JSON.parse(JSON.stringify(base));c.id='cage'+i;c.age=age;delete c.agY;c.sk=60;c.dv=60;if(ob)c.ob='o'+i;else delete c.ob;return c;};
+  const r0=__rngCalls(),run=(age,ob)=>{let n=0;for(let i=0;i<400;i++){const c=mk(age*1000+i,age,ob),v=c.sk+c.dv,d=cAgeFall(c);if(d){n++;ok(d>=1&&d<=3&&v-(c.sk+c.dv)===2*d,'하락 폭 '+d);}}return n/400;};
+  const a61=run(61),a62=run(62),a68=run(68),aob=run(70,true);ok(__rngCalls()===r0,'주 난수 사용');
+  ok(a61===0&&aob===0,'61세·OB 하락 '+a61+'/'+aob);ok(a62>.27&&a62<.43,'62세 하락 비율 '+a62);ok(a68>.42&&a68<.58&&a68>a62,'66세 이상 하락 비율 '+a68);
+  const c=mk(9,64);cAgeFall(c);const v=c.sk+c.dv;ok(cAgeFall(c)===0&&c.sk+c.dv===v,'같은 해 두 번 하락');
+  const w=mk(10,70);WORLD_BUILD=1;try{ok(cAgeFall(w)===0&&w.agY==null,'새 세계 만들기 중 하락');}finally{WORLD_BUILD=0;}});
+T('[12-19 코치 나이 하락] 겨울 코치 계약 정리에서 우리 구단과 AI 구단 코치가 같은 식으로 나이 하락을 받는다',()=>{fresh();const seat=[];for(const t of G.teams){const C=G.coach[t.id];if(!C)continue;for(const k of CKEYS){const c=C[k];if(!c||c.ob)continue;c.age=64;c.yrs=3;c.cs=null;delete c.agY;c.sk=60;c.dv=60;seat.push([t.id,k,c]);}}
+  ok(seat.some(x=>x[0]===G.user)&&seat.filter(x=>x[0]!==G.user).length>=20,'코치 준비 '+seat.length);
+  coachYear();let mine=0,ai=0,chk=0;for(const [tid,k,c] of seat){if(G.coach[tid][k]!==c)continue;const x=withRng(rngHash('cAgeFall',G.year,String(c.id)),()=>[R(),R()]),d=x[0]<.35?1+Math.floor(x[1]*3):0;ok(c.age===65&&c.agY===G.year,'나이·표시 '+c.age);ok(c.sk===60-d&&c.dv===60-d,'예상 하락과 다름 '+c.name+' '+d+' '+c.sk+'/'+c.dv);chk++;if(d){if(tid===G.user)mine++;else ai++;}}
+  ok(chk>=20&&ai>0,'확인 '+chk+' · AI 하락 '+ai+' · 우리 '+mine);});
+T('[12-19 코치 시장 확대] 매달 외부 코치 후보가 더 들어오고(상위 코치 비율이 기존 후보보다 높음), 은퇴 선수 출신은 섞이지 않으며, 분야별 상한이 7명이고 새 세계 만들기 중에는 그대로다',()=>{fresh();
+  ok(CM_CAP_ROLE()===7,'상한 '+CM_CAP_ROLE());WORLD_BUILD=1;try{ok(CM_CAP_ROLE()===6,'세계 생성 상한');}finally{WORLD_BUILD=0;}
+  const r0=__rngCalls(),A=[],B=[];for(let i=0;i<300;i++){A.push(withRng(rngHash('t1219m',i),()=>cmMoreCoach(CKEYS[i%CKEYS.length])));B.push(withRng(rngHash('t1219c',i),()=>mkCandCoach(CKEYS[i%CKEYS.length])));}ok(__rngCalls()===r0,'주 난수 사용');
+  const top=L=>L.filter(c=>cmVal(c)>=122).length,star=L=>L.filter(c=>c.star).length/L.length;ok(A.every(c=>!c.ob&&!c.cpx&&!c.px&&c.cmx===1),'은퇴 선수 출신·풀 후보 섞임');ok(top(A)>top(B),'상위 후보 '+top(A)+' vs '+top(B));ok(star(A)>.1&&star(A)<.2,'스타 비율 '+star(A));
+  ok(stPoolK()===1,'10구단 기준');G.day=KD(6,1);delete G.cmMonth;const old=new Set(G.cmarket.map(c=>c.id));
+  coachMarketMonth();const add=G.cmarket.filter(c=>!old.has(c.id)&&c.cmx===1);ok(add.length>=3&&add.length<=4&&add.every(c=>!c.ob&&!c.cpx),'이번 달 추가 후보 '+add.length);
+  const cap=Math.round(CKEYS.length*7*stPoolK());ok(G.cmarket.filter(c=>!cpMarketExtra(c)&&!coachAiObRes(c)).length<=cap,'상한 초과');});
 function fo89Ui(show,tab='pit'){const V={UI:{ls:{pit:{k:'whip',dir:-1}}},rcolControl:()=>'',rcolResolve:()=>show,esc:String,hiI:()=>'',fmt3:v=>String(v)};return new Function(...Object.keys(V),__qc1217Src('src/ui/league/16i_stats_tables.js')+';return {stxTable,stxRanked}')(...Object.values(V));}
 function fo89Rows(){return [{id:3,name:'가나다',club:'A',g:5,era:3,whip:1.5},{id:1,name:'라마바',club:'B',g:4,era:1,whip:.85}];}
 T('[12-18 데이터 표 정렬 QA] 선택한 정렬 열과 기본 열이 숨겨지면 보이는 선수 이름으로 정렬한다',()=>{const U=fo89Ui(['club','g']),rs=fo89Rows(),h=U.stxTable('pit',[['g','G'],['era','ERA','r2'],['whip','WHIP','r2']],rs).table;ok(h.includes('aria-sort="ascending"')&&h.includes('선수 ▲')&&h.indexOf('가나다')<h.indexOf('라마바'),'숨겨진 열이 실제 순서를 정함');});
@@ -51307,6 +51325,21 @@ T('[12-18 구단 비교 막대 QA] 집계되지 않은 구단은 리그 순위�
 T('[12-18 구단 비교 막대 QA] 값은 있어도 비교 대상 외면 과장된 막대와 0위를 표시하지 않는다',()=>{const h=fo97Compare([{l:'구장',v:22,all:[100,90]}]);ok(h.includes('>22</b>')&&h.includes('비교 대상 외')&&h.includes('width:0%')&&!h.includes('0위'),'비교 대상 이외 구단을 0위와 긴 막대로 표시');});
 T('[12-18 구단 비교 막대 QA] 실제 같은 값은 공동 순위로 표시하고 순위 막대를 그대로 둔다',()=>{const h=fo97Compare([{l:'연봉',v:20,all:[10,20,20,35],low:true}]);ok(h.includes('공동 2위')&&h.includes('width:75%'),'같은 값의 순위가 공동으로 표시되지 않음');});
 T('[12-18 구단 비교 막대 QA] 두 구단만 비교할 때 2위에 상위권 색을 붙이지 않는다',()=>{const h=fo97Compare([{l:'전력',v:7,all:[9,7]}]);ok(h.includes('<em class="bad">2위')&&!h.includes('<em class="good">2위'),'2팀 중 최하위에도 무조건 상위 3팀 색을 붙임');});
+function fo98Home(add={},b='',auto=false){const V={G:{user:1,day:100,cal:{open:160},mgr:{1:{}},mail:[],...add},period:()=> 'pre',blocker:()=>b,autoOn:k=>auto&&k==='draft',GP_REV_DAYS:10,foreignOpen:()=>false,ME:()=>1,KD:(m,d)=>200+d,dmd:String,EV_KEY:new Set(),tshort:String};return new Function(...Object.keys(V),__p2s1203('src/ui/home/07_home_decisions.js','const DEC_MAX=','/* alerts beside the decisions')+';return {decBlkGo,decQueue}')(...Object.values(V));}
+T('[12-18 홈 결정 바로가기 QA] 드래프트 자료가 있어도 지금 막힌 일은 트레이드 답변으로 연결한다',()=>{const q=fo98Home({draft:{done:false}},'상대의 트레이드 제안이 오늘 마감입니다.');const x=q.decQueue().find(v=>v.block);ok(x.go.v==='trade:block','트레이드 답변을 신인 지명으로 연결');});
+T('[12-18 홈 결정 바로가기 QA] 해외 리그 지명으로 막혔다면 소식함이 아니라 해외 드래프트로 연결한다',()=>{const x=fo98Home({draft:{done:false}},'해외 단장실에서 신인 지명을 마쳐 주세요.').decQueue();ok(x.some(i=>i.block&&i.go.a==='ovgmTask'&&i.go.v==='draft')&&!x.some(i=>i.k==='draft'),'해외 지명 차례로 진행이 막혔지만 해결 화면이 아니거나 국내 지명 중복 표시');});
+T('[12-18 홈 결정 바로가기 QA] 만료된 감독 수정 요청은 오늘 할 일로 다시 표시하지 않는다',()=>{const exp=fo98Home({gplan:{tid:1,rev:{d:90,expired:true}}}),live=fo98Home({gplan:{tid:1,rev:{d:95,why:['검수']}}});ok(!exp.decQueue().some(x=>x.k==='gplan')&&live.decQueue().some(x=>x.k==='gplan'&&x.dd===5),'만료된 운영 계획도 오늘 처리할 일로 남음');});
+T('[12-18 홈 결정 바로가기 QA] 이직 전 구단의 연봉 협상은 할 일에서 빼고 현재 구단 협상은 남긴다',()=>{const C={neg:{34:{st:'open'}}};const old=fo98Home({contract:{...C,tid:2}}), own=fo98Home({contract:{...C,tid:1}});ok(!old.decQueue().some(x=>x.k==='sal')&&own.decQueue().some(x=>x.k==='sal'),'이전 팀 연봉 협상까지 우리 할 일로 표시');});
+T('[12-18 홈 결정 바로가기 QA] 지명을 위임하면 드래프트가 직접 처리할 일로 올라오지 않는다',()=>{const D={draft:{done:false}};ok(!fo98Home(D,'',true).decQueue().some(x=>x.k==='draft')&&fo98Home(D).decQueue().some(x=>x.k==='draft'),'위임한 지명도 단장이 오늘 직접 해야 하는 일로 표시');});
+function fo99Cols(opts={}){const ev={},dlgEv={},writes=[],queries=[];let next=1;const timers=new Map(),tip=[],dialog={addEventListener(k,f){dlgEv[k]=f},querySelectorAll(){return[]}};const doc={addEventListener(k,f){ev[k]=f},querySelector(s){queries.push(s);return null}};
+const V={UI:{},document:doc,localStorage:{getItem:()=>opts.saved||null,setItem:(k,v)=>writes.push([k,v])},esc:String,A:{},CSS:{escape:String},LIST_SHEET:{dialog},listSheetOpen(){},listSheetBody(){},render(){},setTimeout:f=>{const i=next++;timers.set(i,f);return i;},clearTimeout:i=>timers.delete(i),tipShow:t=>tip.push(t)};
+const src=__qc1217Src('src/ui/components/54c_col_editor.js');const f=new Function(...Object.keys(V),src+';return {colKeys,colStep,colEditOpen,colPick}')(...Object.values(V));return {...f,ev,dlgEv,writes,timers,tip};}
+const fo99Def=[['a','타수',()=>1],['b','안타',()=>2],['c','홈런',()=>3]];
+T('[12-18 공통 기록표 열 QA] 예전 기본 열이 모두 사라져도 남은 열을 표시한다',()=>{const q=fo99Cols({saved:'{"test":["old"]}'});ok(JSON.stringify(q.colKeys('test',fo99Def,['old']))==='["a","b","c"]','지원 열이 있는데 오래된 설정 때문에 표의 기록 열이 모두 사라짐');});
+T('[12-18 공통 기록표 열 QA] 같은 기본 열이 중복 설정되어도 화면에서는 한 번만 표시한다',()=>{const q=fo99Cols();ok(JSON.stringify(q.colKeys('test',fo99Def,['b','b','a']))==='["b","a"]','같은 통계 열이 두 번 나와 표의 읽기와 순서가 어긋남');});
+T('[12-18 공통 기록표 열 QA] 이미 그 자리로 놓은 열은 불필요하게 다시 그리지 않는다',()=>{const q=fo99Cols();ok(q.colStep(['a','b','c'],fo99Def,'place','a>b')===null&&q.colStep(['a','b','c'],fo99Def,'place','c>')===null,'같은 위치에서도 저장·화면 다시 그리기를 실행');});
+T('[12-18 공통 기록표 열 QA] 열 편집 목록 바깥에 놓으면 마지막 열로 옮기지 않는다',()=>{const q=fo99Cols();q.colPick('test',fo99Def);q.colEditOpen('test');const drag={dataset:{cdrag:'a'},classList:{add(){},remove(){}}};q.dlgEv.dragstart({target:{closest:()=>drag},dataTransfer:{setData(){}}});q.dlgEv.drop({target:{closest:()=>null},preventDefault(){}});ok(q.writes.length===0,'목록 바깥 방향으로 놓자 열이 맨 뒤로 이동');});
+T('[12-18 공통 기록표 열 QA] 여러 손가락이 닿거나 표 밖을 터치하면 이전 긴 누름 도움말을 취소한다',()=>{const q=fo99Cols(),th={};q.ev.touchstart({target:{closest:()=>th},touches:[{}]});q.ev.touchstart({target:{closest:()=>null},touches:[{},{}]});for(const f of q.timers.values())f();ok(q.tip.length===0,'표 밖에 다른 손가락을 댔는데 이전 셀 설명이 갑자기 열림');});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
