@@ -1,0 +1,10 @@
+/* 12-20 face rows: name-only rows get the same face + name shape as the roster list row. Display only. */
+.fr-line{display:flex;align-items:center;gap:var(--space-1);min-width:0}
+.fr-nm{min-width:0}
+.fr-line>.av,.fr-li>.av,.lr-pn>.av{width:var(--face-xs);height:var(--face-xs);min-width:0;border-radius:50%;font-size:var(--fs-ctl);flex:none;pointer-events:none;-webkit-user-drag:none}
+.sat-nm .fr-nm{flex:1 1 auto}
+.lr-pn{flex-direction:row;align-items:center;gap:var(--space-1)}
+.lr-pn>.fr-nm{display:flex;flex-direction:column;align-items:flex-start;min-width:0}
+.fr-li{gap:var(--space-2)}
+.fr-li>div{flex:1 1 auto}
+.ovs-detail .item.wa>.ovs-act,.ovs-detail .item.wa>.btn{grid-column:3;grid-row:1 / span 2;align-self:center}
