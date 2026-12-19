@@ -35,7 +35,21 @@ function lgTimeline(){ const C=G.myC||{}, S=(C.seas||[]).slice().sort((a,b)=>a.y
   let prev=null; for(const s of S){ if(s.tid!==prev)add(s.y,'구단',`${tshort(s.tid,s.y)} 단장 취임`); prev=s.tid; if(s.ch===1)add(s.y,'우승',`${tshort(s.tid,s.y)} 한국시리즈 우승 (${s.w}승 ${s.l}패)`); else if(s.ch===2)add(s.y,'가을',`${tshort(s.tid,s.y)} 준우승`); }
   for(const st of (C.stints||[]))if(st.how&&!/재계약/.test(st.how))add(st.y1,'구단',`${tshort(st.tid,st.y1)} ${st.how}`);
   const H=G.teams.flatMap(t=>clubChron(t.id)); const yT=new Map(S.map(s=>[s.y,s.tid])); const mineAt=(tid,y)=>yT.get(y)===tid;
-  for(const [tid,R] of [[G.user,G.retNos||[]],...Object.entries(G.orgT||{}).map(([k,o])=>[+k,(o&&o.retNos)||[]])])for(const r of R)if(mineAt(tid,r.y))add(r.y,'결번',`${tshort(tid,r.y)} ${r.no}번 ${r.name} 영구결번`);
+  /* A partial tenure is still real, but only the dated GM event makes a club honor personal. */
+  const held=(tid,y)=>S.some(s=>s.tid===tid&&s.y===y)||(C.stints||[]).some(st=>st.tid===tid&&st.y0<=y&&y<=st.y1)
+    ||(!G.unemp&&C.tid===tid&&C.y0<=y&&y<=G.year);
+  const shownRet=new Set();
+  for(const [tid,R] of [[G.user,G.retNos||[]],...Object.entries(G.orgT||{}).map(([k,o])=>[+k,(o&&o.retNos)||[]])])for(const r of R){
+    if(!r||r.auto||!held(tid,r.y))continue;
+    const source='retNo:'+r.y+':'+r.no,key=tid+':'+source;
+    if(shownRet.has(key))continue;
+    const dated=H.filter(e=>e.k==='retNo'&&e.tid===tid&&e.y===r.y&&Number.isFinite(e.d)&&!e.dateUnknown
+      &&(e.source===source||r.pid!=null&&e.ref===r.pid));
+    const own=dated.some(e=>e.gm===1&&(!Number.isFinite(r.d)||e.d===r.d));
+    if(!own&&dated.some(e=>e.gm===0))continue;
+    shownRet.add(key);
+    add(r.y,own?'결번':'구단 결번',`${tshort(tid,r.y)} ${r.no}번 ${r.name} 영구결번`);
+  }
   for(const f of (G.feats||[]))if(mineAt(f.tid,f.y))add(f.y,'대기록',`${f.name} ${f.txt}`);
   for(const c of H)if(c.gm&&mineAt(c.tid,c.y)&&(c.k==='star'||(c.k==='award'&&/MVP/.test(c.t))))add(c.y,'스타',c.t);
   for(const c of H)if(c.gm!==0&&c.k==='gm'&&/공로자|제안을/.test(c.t))add(c.y,'레거시',c.t);
