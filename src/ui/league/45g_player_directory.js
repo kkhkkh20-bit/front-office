@@ -16,6 +16,8 @@ const playerDirectory=(()=>{
   function session(){
     let s=sessions.get(G);
     if(!s||s.user!==G.user){s={user:G.user,filters:base()};sessions.set(G,s);}
+    // Resigning keeps the same G.user id but removes the relative club option.
+    if(G.unemp&&s.filters.club==='others')s.filters.club='';
     if(s.small!==dv20()){
       s.small=dv20();s.filters.minCur='';
       if(s.filters.tool!=='velo')s.filters.tool=s.filters.minTool='';

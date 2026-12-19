@@ -11,7 +11,7 @@ function fmMapView(seg){
   const V=fmView(tid), tot=V.tot||1, home=fmSido(t.city), has=V.prev!=null;
   const sel=V.sido.some(x=>x.k===UI.fanMapR)?UI.fanMapR:home;
   const fmt=v=>Math.round(v).toLocaleString('ko-KR'), pc=v=>(v*100).toFixed(v<.1?1:0)+'%', sg=v=>{ v=Math.round(v); return (v>0?'+':v<0?'−':'')+Math.abs(v).toLocaleString('ko-KR'); }, cl=v=>Math.round(v)>0?'pos':Math.round(v)<0?'neg':'';
-  const pick=`<select data-a="fanMapT" aria-label="구단">${G.teams.map(x=>`<option value="${x.id}"${x.id===tid?' selected':''}>${esc(tshort(x.id))}${x.id===G.user?' (우리)':''}</option>`).join('')}</select>`;
+  const pick=`<select data-a="fanMapT" aria-label="구단">${G.teams.map(x=>`<option value="${x.id}"${x.id===tid?' selected':''}>${esc(tshort(x.id))}${!G.unemp&&x.id===G.user?' (우리)':''}</option>`).join('')}</select>`;
   const help=hiI('구단 팬은 도시마다 정해진 야구 팬(인구 × 야구 팬 비율)을 여러 구단이 나눠 가진 값입니다. 팬이 새로 생기지 않고 다른 구단 팬이나 응원팀 없는 팬이 옮겨 옵니다. 시즌이 끝날 때 한 번 바뀝니다. 여러 시즌 이어진 좋은 성적(가을야구·우승)과 스타 선수가 있으면 가까운 시·도부터 전국으로 조금씩 넓어지고, 오랜 부진이나 연고 이전이면 줄어듭니다. 연고 도시의 기본 팬은 남습니다. 합계는 팬 현황의 추정 팬과 같고 관중과 광고·상품 수입에 반영됩니다. 모든 구단에 같은 규칙을 씁니다. 지도 밝기는 이 구단 전체 팬 중 그 시·도의 비중입니다.');
   const S=Object.fromEntries(V.sido.map(x=>[x.k,x]));
   const tiles=Object.entries(FM_TILE).map(([k,[c,r]])=>{ const x=S[k], p=x?x.v/tot:0, lv=x?fmLvOf(p):0;

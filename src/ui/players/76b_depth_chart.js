@@ -133,18 +133,20 @@ function dcCard(D,k,r,i){ const p=r.p, rp=dcRep(p);
   return dcLine(D,k,r,i,inner,`${POSK[k]||k} ${i?(i+1)+'번째':'주전'} ${p.name}`); }
 function dcCellH(D,k){ const L=(D.cells[k]||[]).filter(r=>D.ok(r.p)), a=D.edit?'dcCell':D.act||'dcPos', v=`${D.tid}:${k}`, more=L.length-DC_SHOW, rk=D.rank?dcPosRank(D,k):0;
   const chip=!rk?'':D.own?`<button type="button" class="dc-rk ${dcRkC(rk)}" data-a="dcDiag" data-v="${k}" title="이 자리 주전 능력의 리그 순위 · 누르면 포지션 진단" aria-label="${esc(POSK[k])} 리그 ${rk}위, 포지션 진단 열기">${rk}위</button>`:`<i class="dc-rk ${dcRkC(rk)}" title="이 자리 주전 능력의 리그 순위">${rk}위</i>`;
-  return `<div class="dc-cell${L.length?'':' empty'}${D.edit&&D.sel!=null?' tgt':''}" style="${dcAt(k)}" data-dcp="${k}" data-a="${a}" data-v="${esc(v)}" role="group" aria-label="${esc(POSK[k])} ${L.length}명"><div class="dc-h"><button type="button" class="dc-hb" data-a="${a}" data-v="${esc(v)}" aria-label="${esc(POSK[k])} ${D.edit&&D.sel!=null?'칸으로 옮기기':'후보 전체 보기'}"><b>${POSS[k]}</b></button>${chip}<em>${L.length}</em></div>`
-    +`${L.slice(0,DC_SHOW).map((r,i)=>dcCard(D,k,r,i)).join('')||'<span class="dc-r none">없음</span>'}${more>0?`<button type="button" class="dc-more" data-a="${D.edit?'dcPos':a}" data-v="${esc(v)}" data-more="${more}">외 ${more}명</button>`:''}${D.edit?`<button type="button" class="dc-add" data-a="dcAddOpen" data-v="${esc(v)}" aria-label="${esc(POSK[k])}에 선수 추가">+ 추가</button>`:''}</div>`; }
+  return `<div class="dc-cell${L.length?'':' empty'}${D.edit&&D.sel!=null?' tgt':''}" style="${dcAt(k)}" data-dcp="${k}" data-a="${a}" data-v="${esc(v)}" role="group" aria-label="${esc(POSK[k])} ${L.length}명"><div class="dc-h"><button type="button" class="dc-hb" data-a="${a}" data-v="${esc(v)}" aria-label="${esc(POSK[k])} ${D.edit&&D.sel!=null?'칸으로 옮기기':'후보 전체 보기'}"><b>${POSS[k]}</b></button>${chip}<em>${L.length}</em>${D.edit?`<button type="button" class="dc-add${UI.dcAdd===v?' on':''}" data-a="dcAddOpen" data-v="${esc(v)}" title="이 자리에 선수 넣기" aria-label="${esc(POSK[k])}에 선수 추가">+</button>`:''}</div>`
+    +`${L.slice(0,DC_SHOW).map((r,i)=>dcCard(D,k,r,i)).join('')||'<span class="dc-r none">없음</span>'}${more>0?`<button type="button" class="dc-more" data-a="${D.edit?'dcPos':a}" data-v="${esc(v)}" data-more="${more}">외 ${more}명</button>`:''}</div>`; }
 function dcMound(D){ const p=D.next, lab=D.nextLab||'다음 선발';
   if(!p||!D.ok(p))return '';
   return `<button type="button" class="dc-mnd" style="${dcAt('P')}" data-a="${D.pa||'player'}" data-v="${D.pv?esc(D.pv(p)):p.id}" title="${lab}" aria-label="${lab} ${esc(p.name)}"><span class="dc-fc">${avImg(p)}</span><span class="dc-mt"><em>${lab}</em><b class="dc-nm">${esc(p.name)}</b></span></button>`; }
 function dcGroupH(D,k){ const g=(D.grp||dcGroups(D.sp||[],D.pen||[],null,null))[k].filter(r=>D.ok(r.p)), a=D.edit?'dcCell':D.act||'dcPos', v=`${D.tid}:${k}`, lab=k==='SP'?'선발 로테이션':'불펜 핵심';
   const row=(r,i)=>{ const p=r.p, rp=dcRep(p), st=!healthy(p)?'<em class="dc-tg">부상</em>':'', nx=D.next&&D.next.id===p.id;
     return dcLine(D,k,r,1,`<i class="dc-rl${nx?' nx':''}"${nx?' title="다음 선발"':''}>${esc(r.role)}</i><span class="dc-fc">${avImg(p)}</span><b class="dc-nm">${esc(p.name)}</b>${st}${rchipRep(rp)}`,`${r.role}${nx?' 다음 선발':''} ${p.name}`); };
-  return `<div class="dc-pg dc-${k==='SP'?'rot':'pen'}${D.edit&&D.sel!=null?' tgt':''}" style="${dcAt(k)}" data-dcp="${k}" data-a="${a}" data-v="${esc(v)}" role="group" aria-label="${lab} ${g.length}명"><div class="dc-h"><button type="button" class="dc-hb" data-a="${a}" data-v="${esc(v)}" aria-label="${lab} ${D.edit&&D.sel!=null?'으로 옮기기':'전체 보기'}"><b>${lab}</b></button><em>${g.length}</em></div>`
-    +`${g.map(row).join('')||'<span class="dc-r none">없음</span>'}${D.edit?`<button type="button" class="dc-add" data-a="dcAddOpen" data-v="${esc(v)}" aria-label="${lab}에 투수 추가">+ 추가</button>`:''}</div>`; }
+  return `<div class="dc-pg dc-${k==='SP'?'rot':'pen'}${D.edit&&D.sel!=null?' tgt':''}" style="${dcAt(k)}" data-dcp="${k}" data-a="${a}" data-v="${esc(v)}" role="group" aria-label="${lab} ${g.length}명"><div class="dc-h"><button type="button" class="dc-hb" data-a="${a}" data-v="${esc(v)}" aria-label="${lab} ${D.edit&&D.sel!=null?'으로 옮기기':'전체 보기'}"><b>${lab}</b></button><em>${g.length}</em>${D.edit?`<button type="button" class="dc-add${UI.dcAdd===v?' on':''}" data-a="dcAddOpen" data-v="${esc(v)}" title="투수 넣기" aria-label="${lab}에 투수 추가">+</button>`:''}</div>`
+    +`${g.map(row).join('')||'<span class="dc-r none">없음</span>'}</div>`; }
 /* the field: park picture (both layouts; the field's width picks one), eight cells, the mound and the pitcher groups (career depth chart and every ladder deck) */
-function dcFieldH(D,label){ return `<div class="dc-fld${D.edit?' edit':''}" data-dc-tid="${esc(String(D.tid))}" aria-label="${esc(label||'뎁스 차트')}"><div class="dc-stage">${dcParkSVG('w')}${dcParkSVG('n')}${DC_POS.map(k=>dcCellH(D,k)).join('')}${dcMound(D)}${DC_PG.map(k=>dcGroupH(D,k)).join('')}</div></div>`; }
+/* owner 12-19: '+' opens this list beside the cell (o.pop), not a sheet that outlives the tab */
+function dcAddPop(D){ if(!D.edit||!UI.dcAdd)return ''; const [ts,k]=String(UI.dcAdd).split(':'); return +ts===D.tid?dcAddSheet(D.tid,k,{pop:1}):''; }
+function dcFieldH(D,label){ return `<div class="dc-fld${D.edit?' edit':''}" data-dc-tid="${esc(String(D.tid))}" aria-label="${esc(label||'뎁스 차트')}"><div class="dc-stage">${dcParkSVG('w')}${dcParkSVG('n')}${DC_POS.map(k=>dcCellH(D,k)).join('')}${dcMound(D)}${DC_PG.map(k=>dcGroupH(D,k)).join('')}${dcAddPop(D)}</div></div>`; }
 function dcHead(tid,S,own,D,o){ o=o||{};
   const opt=G.teams.map(t=>`<option value="${t.id}"${t.id===tid?' selected':''}>${esc(tname(t.id))}${t.id===G.user&&!G.unemp?' (우리)':''}</option>`).join('');
   const m=(l,v,x,tip)=>`<div class="dc-m"${tip?` title="${esc(tip)}"`:''}><span>${l}</span><b>${v}</b>${x?`<em>${x}</em>`:''}</div>`;
@@ -219,15 +221,17 @@ function dcSheet(v){ if(String(v).startsWith('add:')){ const [,a,b]=String(v).sp
     ${links}${rows.length?tbl:'<p class="small muted">이 자리를 맡을 수 있는 선수가 없습니다.</p>'}</div></div>`; }
 /* '+ 추가' list for one cell / group (own club): 1군 players not in it. Fielders taken out first, then the ones in other cells (picking one moves him);
    pitchers outside both groups first, then the other group's */
-function dcAddSheet(tid,k){ if(tid!==G.user||G.unemp)return ''; const D=dcData(tid), pit=DC_PG.includes(k); if(!pit&&!DC_POS.includes(k))return '';
+function dcAddSheet(tid,k,o){ if(tid!==G.user||G.unemp)return ''; const D=dcData(tid), pit=DC_PG.includes(k); if(!pit&&!DC_POS.includes(k))return '';
   const lab=pit?(k==='SP'?'선발 로테이션':'불펜 핵심'):POSK[k];
   let rows;
   if(pit){ const o=k==='SP'?'RP':'SP', inK=new Set(D.grp[k].map(r=>String(r.id))), inO=new Set(D.grp[o].map(r=>String(r.id))), act=new Set(actOf(tid).map(p=>p.id));
     rows=actOf(tid).filter(p=>p.isP&&!(p.joinY>G.year)&&!inK.has(String(p.id))).map(p=>({p,v:ovr(p),chip:rchipRep(dcRep(p)),lab:inO.has(String(p.id))?(o==='SP'?'선발 로테이션':'불펜 핵심'):posLabel(p),now:inO.has(String(p.id)),st:dcState(p,act)}));
   } else { const where={}; for(const c of DC_POS)D.cells[c].forEach(r=>{ where[r.id]=c; });
     rows=D.out.concat(DC_POS.filter(c=>c!==k).flatMap(c=>D.cells[c])).map(r=>{ const x=dcRow(r.p,k,r.st,r.at), rp=dcRep(r.p); return {p:r.p,v:x.ab,chip:dcAbChip(x.ab,rp),lab:where[r.id]?POSS[where[r.id]]+' 칸':'빠짐',now:!!where[r.id],st:r.st,mk:x.sub?(x.off?'외':'서'):''}; }); }
-  rows.sort((a,b)=>a.now-b.now||b.v-a.v);
+  rows.sort((a,b)=>(a.mk==='외')-(b.mk==='외')||a.now-b.now||b.v-a.v); /* owner 12-19: players who can play the spot first */
   const li=r=>`<button type="button" class="dc-ad" data-a="dcAdd" data-v="${tid}:${k}:${r.p.id}"><span class="dc-fc">${avImg(r.p)}</span><b class="dc-nm">${esc(r.p.name)}</b>${r.mk?`<i class="dc-mk${r.mk==='외'?' off':''}">${r.mk}</i>`:''}<em class="dc-tg${r.now?'':' good'}">${esc(r.lab)}</em>${r.st?`<em class="dc-tg">${esc(r.st)}</em>`:''}${r.chip}</button>`;
+  const list=rows.length?`<div class="dc-adl">${rows.map(li).join('')}</div>`:'<p class="small muted">더 넣을 1군 선수가 없습니다.</p>';
+  if(o&&o.pop)return `<div class="dc-pop" style="${dcAt(k)}" data-stop="1" role="dialog" aria-label="${esc(lab)}에 추가"><div class="dc-pop-h"><b>${esc(lab)}에 넣기</b><button type="button" class="dc-x" data-a="dcAddClose" aria-label="닫기">×</button></div>${list}</div>`;
   return `<div class="scrim" data-a="closeSheet"><div class="sheet gut dc-sheet dc-addsh" data-stop="1"><div class="sheet-head"><div><div class="eyebrow">${esc(tname(tid))} · 뎁스 차트</div><h2 class="sec">${esc(lab)}에 추가</h2></div><button class="x" data-a="closeSheet" aria-label="닫기">×</button></div>
     ${rows.length?`<div class="dc-adl">${rows.map(li).join('')}</div>`:'<p class="small muted">더 넣을 1군 선수가 없습니다.</p>'}</div></div>`; }
 /* moves (own club): tap a player to pick him, then tap another player (goes before him) or a cell (goes last); PC also drags.
@@ -242,8 +246,9 @@ Object.assign(A,{
     const s=UI.dcSel; if(s==null){ UI.dcSel=id; render(); return; } if(String(s)===String(id)){ UI.dcSel=null; render(); return; } dcMoveUi(s,k,id); },
   dcCell(v){ const [ts,k]=String(v).split(':'); if(UI.dcSel!=null&&+ts===G.user&&!G.unemp)return dcMoveUi(UI.dcSel,k,null); A.dcPos(v); },
   dcDrop(v){ const [ts,k,id]=String(v).split(':'); UI.dcSel=null; if(+ts===G.user&&dcDrop(G.user,k,id))save(); render(); },
-  dcAddOpen(v){ UI.dcSel=null; UI.sheet=null; UI.game=null; UI.posSheet='dc:add:'+v; renderSheet(); },
-  dcAdd(v){ const [ts,k,id]=String(v).split(':'); UI.posSheet=null; renderSheet(); if(+ts===G.user)dcMoveUi(id,k,null); },
+  dcAddOpen(v){ UI.dcSel=null; UI.posSheet=null; UI.dcAdd=UI.dcAdd===String(v)?null:String(v); render(); },
+  dcAddClose(){ UI.dcAdd=null; render(); },
+  dcAdd(v){ const [ts,k,id]=String(v).split(':'); UI.dcAdd=null; UI.posSheet=null; renderSheet(); if(+ts===G.user)dcMoveUi(id,k,null); else render(); },
   dcReset(){ UI.dcSel=null; if(dcOrdReset(G.user)){ save(); toast('기본 배치로 돌렸습니다'); } render(); },
   dcTeam(v){ dcTeamStep(+v<0?-1:1); },
   dcDiag(k){ if(!DC_POS.includes(k))return; UI.posSheet=null; UI.rosterTeam=null; UI.diagFutures=false; UI.diagFocus=k; UI.it=UI.it||{}; UI.it.roster='diag'; UI.tab='roster'; render();
