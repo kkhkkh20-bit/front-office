@@ -48,7 +48,7 @@ function l5Axes(tops,mine){ if(!tops)return '<p class="l5-cap">분석할 덱 정
 function l5Preview(){ const k=G.year+':'+G.day+':'+G.user; const C=l5C(); let e=null, err='';
   try{ e=ulNoKeep(()=>l5Entry({name:L5.name||l5DefName(),desc:L5.desc})); }catch(x){ e=null; }
   if(!e)err='현재 1군 덱을 만들 수 없습니다. 1군 등록 인원과 선수 구성을 확인해 주세요.'; let x=null;
-  if(e){ x=C.ulSlim(e); x.h=C.cupEntryHash(x); x.ovr=cupOvr(x); const v=C.cupValidate(x,{}); if(!v.ok)err=v.errors&&v.errors[0]&&v.errors[0].msg||'선수 구성을 확인해 주세요.'; }
+  if(e){ x=C.ulSlim(e); if(typeof l6StSnap==='function')l6StSnap(x); /* 12-19 display-only season line per player (10_lad_player.js) */ x.h=C.cupEntryHash(x); x.ovr=cupOvr(x); const v=C.cupValidate(x,{}); if(!v.ok)err=v.errors&&v.errors[0]&&v.errors[0].msg||'선수 구성을 확인해 주세요.'; }
   L5.pv={k,x,err,cap:x?C.l5Cap(x):null}; return L5.pv; }
 function l5DefName(){ const U=uld(); return U&&U.l5name||(U&&U.deck&&U.deck.e&&U.deck.e.name)||(team(G.user)&&team(G.user).nick)||'내 덱'; }
 /* ---- 내 덱 ---- */
@@ -67,12 +67,15 @@ function l5MinePage(){ const C=l5C(), M=L5.me, ed=ulEditedHard(); l5LoadMe(); co
     <div class="l5-stats"><div><span>점수</span><b class="num">${M.score|0}</b></div><div><span>이번 주 순위</span><b class="num">${M.rank?M.rank+'위':'-'}</b></div><div><span>이번 주</span><b>${l5WL(M.week_rec.w,M.week_rec.l,M.week_rec.t)}</b></div><div><span>통산</span><b>${l5WL(M.career.w,M.career.l,M.career.t)}</b></div><div><span>최고 순위</span><b class="num">${M.best_rank?M.best_rank+'위':'-'}</b></div><div><span>주간 우승</span><b class="num">${M.titles|0}회</b></div></div>
     ${l5CosHtml(M)}<div class="btns"><button type="button" class="btn" data-a="l5View" data-v="${esc(M.pub)}">내 덱 공개 화면</button><button type="button" class="btn" data-a="l5Share" data-v="${esc(M.pub)}">공유 링크 복사</button></div>`
     :L5.meSt==='loading'?'<p>내 덱 정보를 받는 중입니다.</p>':L5.meSt==='err'?`<div class="note bad">${esc(L5.meMsg||'내 덱 정보를 받지 못했습니다.')}</div><button type="button" class="btn" data-a="l5Reload">다시 받기</button>`:'<p>아직 등록한 덱이 없습니다. 아래에서 지금 1군을 등록하면 누구나 이 덱에 도전할 수 있습니다.</p>';
-  const ana=M&&M.deck&&M.tops?l5Card('내 덱 전력 분석',`<div class="l5-ana">${l5Radar(M.tops)}${l5Axes(M.tops)}</div><p class="l5-scout">${esc(M.scout||'')}</p><p class="l5-val">${M.value&&M.value.text?esc(M.value.text):''}${M.value&&M.value.tag?' <span class="l5-tag">가성비 덱</span>':''}</p>`,`래더에 등록된 덱 ${M.decks|0}개 중 백분위입니다. 다른 단장이 내 덱 화면에서 보는 분석과 같습니다.`):'';
-  /* v6: the registered deck at a glance (depth chart), attack/defence records, defence results while away */
-  const chart=M&&M.deck&&M.e?l5Card(`내 덱 배치도 <small>${esc(M.deck.name)}</small>`,ladDepthChart(M.e,{key:'me',label:'내 덱 수비 배치도'}),'래더 경기에 나가는 등록 덱입니다. 포지션 상자의 첫 줄은 주전(타순·그 자리 능력), 아래는 그 자리를 볼 수 있는 벤치 선수입니다. 상자를 누르면 후보 전체를 봅니다. 배치는 작전 탭에서 바꿉니다.','l6-chartc'):'';
-  /* v6: the depth chart leads (the deck at a glance); records and analysis next, the register form last */
-  return [l6Away(M)+l5Note()+(chart||l5Card('내 덱 배치도','<p class="l5-cap">덱을 등록하면 배치도가 나옵니다.</p>')),l5Card('등록한 덱',mine+(M&&M.deck?l6Sides(M):''),'등록한 덱은 대전 매칭으로 다른 단장과 붙고, 순위표·공유 링크로 누구나 볼 수 있습니다. 다시 등록해도 점수는 그대로입니다.')+ana,
-    l5Card(M&&M.deck?'다시 등록':'덱 등록',form,'커리어 1군 전원, 감독, 경기 운영(타순·로테이션·불펜·작전·상황별 지시)이 그대로 담깁니다. 다시 등록하면 그때의 커리어 경기 운영을 다시 가져옵니다(래더 작전에서 고친 내용은 새로 덮입니다). 1군 연봉 합계가 샐러리캡(모든 저장 같은 금액) 이하여야 등록됩니다.')]; }
+  const ana=M&&M.deck&&M.tops?l5Card('내 덱 전력 분석',`<div class="l5-ana">${l5Radar(M.tops)}${l5Axes(M.tops)}</div>${M.e?'':`<p class="l5-scout">${esc(M.scout||'')}</p>`}<p class="l5-val">${M.value&&M.value.text?esc(M.value.text):''}${M.value&&M.value.tag?' <span class="l5-tag">가성비 덱</span>':''}</p>`,`래더에 등록된 덱 ${M.decks|0}개 중 백분위입니다. 다른 단장이 내 덱 화면에서 보는 분석과 같습니다.`):'';
+  /* 12-19 (owner "래더도 커리어 구단 화면과 같은 틀"): a registered deck opens in the career club page frame (09_lad6 ladTeamView: summary,
+     field, pitching staff, compact roster); the analysis, records and the register form sit under the pitching staff */
+  const regC=l5Card(M&&M.deck?'다시 등록':'덱 등록',form,'커리어 1군 전원, 감독, 경기 운영(타순·로테이션·불펜·작전·상황별 지시)이 그대로 담깁니다. 다시 등록하면 그때의 커리어 경기 운영을 다시 가져옵니다(래더 작전에서 고친 내용은 새로 덮입니다). 1군 연봉 합계가 샐러리캡(모든 저장 같은 금액) 이하여야 등록됩니다.');
+  if(M&&M.deck&&M.e){ const nk=typeof ulNickNudge==='function'?ulNickNudge()||'':'';
+    const side=nk+l6Away(M)+l5Note()+ana+l5Card('등록한 덱',mine+l6Sides(M),'등록한 덱은 대전 매칭으로 다른 단장과 붙고, 순위표·공유 링크로 누구나 볼 수 있습니다. 다시 등록해도 점수는 그대로입니다.')+regC;
+    return ladTeamView(M.e,{key:'me',own:true,label:'내 덱 수비 배치도',badge:l5Club(reg?.st==='ok'?reg.club:null,22),sub:esc(M.deck.desc||''),scout:esc(M.scout||''),side,
+      tools:'<button type="button" class="btn" data-a="go" data-v="uld:plan">작전 바꾸기</button>'}); }
+  return [l6Away(M)+l5Note()+l5Card('내 덱 배치도','<p class="l5-cap">덱을 등록하면 배치도가 나옵니다.</p>'),l5Card('등록한 덱',mine,'등록한 덱은 대전 매칭으로 다른 단장과 붙고, 순위표·공유 링크로 누구나 볼 수 있습니다. 다시 등록해도 점수는 그대로입니다.')+ana,regC]; }
 function l5CosHtml(M){ const c=l5C().l5Cosmetic(M), on=c.titles.filter(x=>x.on); return `<div class="l5-cos"><span class="ul-fr ul-fr${c.frame}" title="${esc(c.frameName||'')}">${ulEmblem(c.tier,30)}</span><span>${c.frameName?`<b>${esc(c.frameName)}</b> · `:''}${on.length?on.map(x=>esc(x.n)).join(' · '):'칭호 없음'}</span>${hiI('테두리와 칭호는 주간 순위로 정해집니다. 주간 10위 안 동 테두리, 3위 안 은 테두리, 주간 우승 금 테두리.')}</div>`; }
 /* game record helpers: line score and the ace box sent with the result (v6: the match flow is l6Find in 09_lad6_ui.js) */
 function l5Line(g){ try{ const L=String(g.line||'').split('\n').map(r=>r.split('\t')); const n=L[0].length-4, v=r=>r.slice(1,1+n).map(x=>x===''||x==='X'?null:+x); return {n,a:v(L[1]),b:v(L[2]),ra:L[1].slice(-3),rb:L[2].slice(-3),na:L[1][0],nb:L[2][0]}; }catch(e){ return null; } }
@@ -92,11 +95,8 @@ function l5DeckPage(pub){ const C=l5C(); l5LoadDeck(pub); l5LoadMe(); const D=L5
   if(!D||D.st==='loading')return [l5Card('덱 보기',`<div class="btns">${back}</div><p>덱을 받는 중입니다.</p>`)];
   if(D.st!=='ok')return [l5Card('덱 보기',`<div class="btns">${back}</div><div class="note bad">${esc(D.msg)}</div>`)];
   const mine=M&&M.pub===pub, e=D.e, P=new Map(e.P.map(p=>[p.id,p]));
-  const head=`<div class="btns">${back}<button type="button" class="btn" data-a="l5Share" data-v="${esc(pub)}">공유 링크 복사</button></div>
-    <div class="l5-me">${l5Club(D.club,40)}<div><b class="l5-big">${esc(D.name)}</b> <span class="l5-sub">${esc(D.nickname||'')}</span><p class="l5-cap">${esc(D.desc||'소개 없음')}</p><div class="l5-tags">${l5Tags(D.tags)}</div></div></div>
-    <div class="l5-stats"><div><span>점수</span><b class="num">${D.score|0}</b></div><div><span>이번 주</span><b>${D.rank?D.rank+'위':'순위 밖'}</b></div><div><span>최고 순위</span><b>${D.best_rank?D.best_rank+'위':'-'}</b></div><div><span>주간 우승</span><b class="num">${D.titles|0}회</b></div></div>`;
   const myTops=!mine&&M&&M.tops?M.tops:null;
-  const ana=`<div class="l5-ana">${l5Radar(D.tops,myTops)}${l5Axes(D.tops,myTops)}</div>${myTops?'<p class="l5-cap">점선은 내 덱입니다.</p>':''}<p class="l5-scout">${esc(D.scout||'')}</p>
+  const ana=`<div class="l5-ana">${l5Radar(D.tops,myTops)}${l5Axes(D.tops,myTops)}</div>${myTops?'<p class="l5-cap">점선은 내 덱입니다.</p>':''}
     <p class="l5-val">${D.value&&D.value.text?esc(D.value.text):'연봉 정보 없음'}${D.value&&D.value.tag?' <span class="l5-tag">가성비 덱</span>':''}</p>`;
   const ace=(a,k)=>a?`<div class="l5-ace"><span>${k==='b'?'간판 타자':'간판 투수'}</span><b>${esc(a.name)}</b><small>${esc(k==='p'?'투수':(CUP_POSK[a.pos]||a.pos||''))} · 능력 ${P.get(a.id)?cupPOvr(P.get(a.id)):'-'}</small><em>${k==='b'?(a.ab?`래더 ${a.avg!=null?a.avg.toFixed(3).replace(/^0/,''):'-'} · ${a.hr}홈런 (${a.ab}타수)`:'래더 기록 없음'):(a.ip?`래더 ERA ${a.era!=null?a.era.toFixed(2):'-'} · ${a.so}탈삼진 (${a.ip}이닝)`:'래더 기록 없음')}</em></div>`:'';
   const rc=(D.recent||[]).map(r=>`<i class="l5-dot l5-r${r}" title="${r==='W'?'승':r==='L'?'패':'무'}"></i>`).join('')||'<span class="l5-cap">경기 없음</span>';
@@ -104,9 +104,14 @@ function l5DeckPage(pub){ const C=l5C(); l5LoadDeck(pub); l5LoadMe(); const D=L5
   const vs=mine?'<p class="l5-cap">내 덱입니다.</p>':M&&M.deck?(()=>{ const ex=C.l5Expect(M.score,D.score), w=C.l5Delta(M.score,D.score,1,0).a, l=C.l5Delta(M.score,D.score,0,0).a; return `<div class="l5-vs"><div><span>예상 승률</span><b class="num">${Math.round(ex*100)}%</b></div><div><span>이기면</span><b class="num good">${l5Sgn(w)}</b></div><div><span>지면</span><b class="num bad">${l5Sgn(l)}</b></div></div><p class="l5-cap">상대는 대전 탭의 [대전 시작]으로 서버가 정합니다. 이 화면에서는 덱을 보기만 합니다.</p>`; })():'<p class="l5-cap">덱을 보기만 하는 화면입니다. 대전 상대는 서버가 매칭합니다.</p>';
   const src=D.src||{}, srcH=`<p>${src.diff?`난이도 <b>${({easy:'쉬움',norm:'보통',hard:'어려움'})[src.diff]}</b> · `:''}마친 시즌 <b class="num">${src.seasons|0}</b> · ${src.year|0}년 로스터 · ${src.rs?'로스터 파일로 시작한 저장':'기본 로스터로 시작한 저장'} · 에디터 사용 안 함</p><p class="l5-cap">에디터를 쓴 저장은 래더에 등록할 수 없습니다.</p>`;
   const rep=mine?'':`<div class="l5-rep"><select class="ui-ctl" data-l5in="why" aria-label="신고 이유">${L5_REPORT.map(([k,n])=>`<option value="${k}" ${L5.why===k?'selected':''}>${n}</option>`).join('')}</select><button type="button" class="btn" data-a="l5Report" data-v="${esc(pub)}" ${ulNet().signedIn()?'':'disabled'}>의심 덱 신고</button></div>`;
-  return [l5Note()+l5Card('덱 보기',head)+l5Card('덱 전력 분석',ana,`6축은 래더에 등록된 덱 ${D.decks|0}개 중 백분위입니다. 타격=컨택·선구, 장타=파워, 수비=포수~우익수 수비, 주루=주력, 선발=상위 5명, 불펜=상위 5명. 가성비는 1군 연봉 합계가 샐러리캡의 85% 이하이면서 덱 전력이 상위 25% 안일 때 붙습니다.`)+l5Card('간판선수',ace(D.aces&&D.aces.b,'b')+ace(D.aces&&D.aces.p,'p'),'덱에서 능력이 가장 높은 타자·투수와 그 선수의 래더 경기 기록입니다.'),
-    l5Card('실전 성적',real,'도전·방어 경기를 모두 셉니다. 최근 10경기는 왼쪽이 가장 최근입니다.')+l5Card('나와 붙으면',vs,'예상 승률은 두 점수로 계산한 Elo 기대 승률입니다. 점수 변동은 같은 상대와 24시간 안 세 번째 경기부터 1/5로 줄어듭니다.')+l5Card('덱 출처',srcH+rep,'신고는 관리자만 봅니다. 신고한 사람은 공개되지 않습니다.'),
-    l5Card(`배치도 <small>${esc(e.mgr&&e.mgr.name?'감독 '+e.mgr.name:'')}</small>`,`<p class="l5-cap">작전: ${esc((D.plan||[]).join(' · ')||'감독 성향 그대로')}</p>${ladDepthChart(e,{key:'o:'+pub,label:D.name+' 수비 배치도'})}`,'포지션 상자의 첫 줄은 주전(타순·그 자리 능력), 아래는 그 자리를 볼 수 있는 벤치 선수입니다. 상자를 누르면 후보 전체를 봅니다.','l6-chartc')+l5Card('명단',l6DeckRoster(D,pub),'열 제목을 누르면 정렬하고, 이름을 누르면 덱 기준 능력을 봅니다.','l6-rosc')]; }
+  /* 12-19: the career club page frame (09_lad6 ladTeamView); another GM's deck is view only (no edit button), like another club */
+  const tags=`<div class="l5-me"><div><p class="l5-cap">${esc(D.desc||'소개 없음')}</p><div class="l5-tags">${l5Tags(D.tags)}</div><p class="l5-cap">작전: ${esc((D.plan||[]).join(' · ')||'감독 성향 그대로')}</p></div></div>
+    <div class="l5-stats"><div><span>점수</span><b class="num">${D.score|0}</b></div><div><span>이번 주</span><b>${D.rank?D.rank+'위':'순위 밖'}</b></div><div><span>최고 순위</span><b>${D.best_rank?D.best_rank+'위':'-'}</b></div><div><span>주간 우승</span><b class="num">${D.titles|0}회</b></div></div>`;
+  const side=l5Note()+l5Card('덱 보기',tags)+l5Card('덱 전력 분석',ana,`6축은 래더에 등록된 덱 ${D.decks|0}개 중 백분위입니다. 타격=컨택·선구, 장타=파워, 수비=포수~우익수 수비, 주루=주력, 선발=상위 5명, 불펜=상위 5명. 가성비는 1군 연봉 합계가 샐러리캡의 85% 이하이면서 덱 전력이 상위 25% 안일 때 붙습니다.`)
+    +l5Card('나와 붙으면',vs,'예상 승률은 두 점수로 계산한 Elo 기대 승률입니다. 점수 변동은 같은 상대와 24시간 안 세 번째 경기부터 1/5로 줄어듭니다.')+l5Card('실전 성적',real,'도전·방어 경기를 모두 셉니다. 최근 10경기는 왼쪽이 가장 최근입니다.')
+    +l5Card('간판선수',ace(D.aces&&D.aces.b,'b')+ace(D.aces&&D.aces.p,'p'),'덱에서 능력이 가장 높은 타자·투수와 그 선수의 래더 경기 기록입니다.')+l5Card('덱 출처',srcH+rep,'신고는 관리자만 봅니다. 신고한 사람은 공개되지 않습니다.');
+  return ladTeamView(e,{key:'o:'+pub,own:mine,label:D.name+' 수비 배치도',badge:l5Club(D.club,22),sub:esc(D.nickname||''),scout:esc(D.scout||''),side,
+    tools:`<button type="button" class="btn" data-a="l5Back">← 돌아가기</button><button type="button" class="btn" data-a="l5Share" data-v="${esc(pub)}">공유 링크 복사</button>`}); }
 function l5SnapPage(){ const S=L5.vsnap, back=`<button type="button" class="btn" data-a="l5Back">← 돌아가기</button>`;
   if(!S||S.st!=='ok')return [l5Card('그 주의 덱',`<div class="btns">${back}</div><p>${S&&S.st==='err'?'덱을 받지 못했습니다.':'받는 중입니다.'}</p>`)];
   const e=S.e, P=new Map(e.P.map(p=>[p.id,p])), row=(p,lab)=>p?`<div class="ulp"><span class="ulp-l">${esc(lab)}</span><b class="ulp-n">${esc(p.name)}</b><span class="dk-o num">${cupPOvr(p)}</span></div>`:'';
@@ -117,8 +122,9 @@ function l5SnapPage(){ const S=L5.vsnap, back=`<button type="button" class="btn"
 function l5Hash(){ const m=String(location.hash||'').match(/^#l5=(d[0-9a-f]{12})$/); if(!m)return false; L5.view=m[1]; L5.vsnap=null; try{ history.replaceState(null,'',location.pathname+location.search); }catch(e){} return true; }
 function l5View(){ if(!G)return ''; l5Hash(); const pg=l5Page();
   let cols=L5.vsnap?l5SnapPage():L5.view?l5DeckPage(L5.view):pg==='mine'?l5MinePage():pg==='squad'?l6SquadPage():pg==='plan'?(l5LoadMe(),l6PlanView()):pg==='ch'?l6ChPage():pg==='rank'?l6RankPage():l5HistPage();
+  const top=fmOn()?'':subTabs('uld'); if(typeof cols==='string')return top+cols; /* 12-19 team view frame (ladTeamView) */
   if((pg==='mine'||pg==='rank')&&!L5.view&&cols.length&&typeof ulNickNudge==='function'){ const nk=ulNickNudge(); if(nk)cols[0]=nk+cols[0]; }
-  const top=fmOn()?'':subTabs('uld'), body=cols.map(c=>`<div class="setc">${c||''}</div>`).join('');
+  const body=cols.map(c=>`<div class="setc">${c||''}</div>`).join('');
   return `${top}<div class="setx panel-flow ws-own ulx l5x l5-p-${L5.view?'deck':pg}">${body}</div>`; }
 async function l5Register(){ const C=l5C(); if(L5.busy)return; const ed=ulEditedHard(); if(ed){ L5.msg=ed; L5.bad=true; return l5Done(); }
   L5.pv=null; const P=l5Preview(); if(!P.x||P.err){ L5.msg=P.err||'덱을 만들 수 없습니다.'; L5.bad=true; return l5Done(); }

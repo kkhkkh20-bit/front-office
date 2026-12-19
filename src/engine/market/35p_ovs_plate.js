@@ -57,6 +57,7 @@ function ovsPlateGroups(lg,y,only=null){
     if(!p&&a.pj)try{p=JSON.parse(a.pj);}catch(e){continue;}
     if(!p?.r)continue;
     if(!a.fr&&(p.injOut||0)>elapsed+Math.max(0,start-(a.d??start)))continue;
+    if(a.gij&&ovzqOut(a))continue; /* 12-19: hurt in a game (35zq) */
     const c=a.ci??ovlIdx(a.lg,a.club);
     if(only==null&&a.ci==null&&clubs[c])a.ci=c;
     add(c,{id:a.id,r:p.r,p:!!a.isP,role:p.role||(p.r.sta>=48?'SP':'RP'),pos:p.pos,e:a,k:1});
@@ -363,7 +364,7 @@ function ovgmGame(lg,C,clubs,h,a,post=null){
   if(!ovgmUsesDH(lg,h,C.y)){
     ovgmBatPitcher(H,lg,C.y,h);ovgmBatPitcher(A,lg,C.y,a);
   }
-  const hp=ovgmMatchPlan(lg,h),ap=ovgmMatchPlan(lg,a);
+  const hp=ovgmMatchPlan(lg,h),ap=ovgmMatchPlan(lg,a),zq=post?null:ovzqSnap(H,A); /* 12-19: box score and injuries (35zq) */
   const home=ovsPlateSide(H.bat,A.arms,env,st,hp,ap),away=ovsPlateSide(A.bat,H.arms,env,st,ap,hp),dk=ovsDecTrack(home,away);
   // A relief pitcher inherits the pitcher's batting-order spot in a no-DH game.
   const armBat=(p,c)=>({...ovgmAsBatter(p,lg),row:ovgmPitcherBatLine(p.row,lg,C.y,c)});
@@ -389,6 +390,7 @@ function ovgmGame(lg,C,clubs,h,a,post=null){
     for(const key of ['sb','cs','sh','advance','thrown'])record[key]+=side[key];
   }
   if(post)return result;
+  if(zq)try{ ovzqAfter(lg,C,h,a,H,A,zq,home.runs,away.runs,result[6]); }catch(e){ console.error(e); }
   if(home.runs===away.runs){gm.T[h]++;gm.T[a]++;}
   else{
     const win=home.runs>away.runs?h:a,loss=win===h?a:h;

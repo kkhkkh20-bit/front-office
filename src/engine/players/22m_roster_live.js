@@ -312,12 +312,12 @@ function rsLiveAdditions(data,opt,report,errors){
     else{
       const set={champ:G.rosterSet.champ,season:{titles:G.rosterSet.titles||{}}}, res={errors,skip:report.skip};
       rsHeritageRead(book,names,set,res,null,true);
-      for(const k of ['storyN','iconN','retiredN'])report[k]=res[k]||0;
+      for(const k of ['storyN','iconN','retiredN','ovN'])report[k]=res[k]||0;
     }
   }
   if(!errors.length&&(opt.career||opt.field||opt.mind))rsLiveProfiles(book,names,opt,report,errors);
   if(errors.length)return;
-  const changes=[['겸업',report.two],['해외 선수',report.abroadN],['해외 기록',report.abroadStats],['지명',report.picks],['이력',report.pastN],['수비 기록',report.fieldN],['수상',report.medalN],['메이저 선호도',report.mlbCount],['구단 상징',report.clubIconN],['성격 기본값',report.mindN],['구단 연혁',report.storyN],['구단 인물',report.iconN]].filter(([,n])=>n);
+  const changes=[['겸업',report.two],['해외 선수',report.abroadN],['해외 기록',report.abroadStats],['지명',report.picks],['이력',report.pastN],['수비 기록',report.fieldN],['수상',report.medalN],['메이저 선호도',report.mlbCount],['구단 상징',report.clubIconN],['성격 기본값',report.mindN],['구단 연혁',report.storyN],['구단 인물',report.iconN],['해외 구단 연혁',report.ovN]].filter(([,n])=>n);
   if(changes.length)edrCommit('player','로스터에서 '+changes.map(([l,n])=>l+' '+n).join(' · ')+' 반영',true);
   else if(report.aliasN||report.ovLogoN||report.schoolN)edrCommit('cosm',[report.aliasN&&'해외 구단명 '+report.aliasN+'곳',report.ovLogoN&&'해외 구단 로고 '+report.ovLogoN+'곳',report.schoolN&&'학교 '+report.schoolN+'곳'].filter(Boolean).join(' · ')+' 변경',false);
 }

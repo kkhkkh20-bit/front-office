@@ -78,14 +78,20 @@ function ntEvolve(code){ const W=G.ntw, o=W.n[code], nt=NTN[code]; if(!o||!nt)re
 /* 대회 대표팀 고르기(26명: 투수 13·야수 13, 포수 2명 이상). WBC가 아니면 메이저리그 선수는 나오지 않는다(메이저리그 위주 나라는 그만큼 약해진다) */
 function ntPickSquad(code,k){ const o=ntNation(code), nt=NTN[code]; const ok=pl=>k==='wbc'||!(pl.lv==='MLB'||pl.m);
   let L=o.p.filter(ok); let pen=k!=='wbc'&&nt.mlb&&code!=='US'?5:0; /* 도미니카·베네수엘라 등: 메이저리거가 빠진 만큼 */
-  const by=f=>L.filter(f).sort((a,b)=>ntPlO(b)-ntPlO(a)); let P=by(x=>x.P).slice(0,13), C=by(x=>!x.P&&x.pos==='C').slice(0,2), B=by(x=>!x.P&&!C.includes(x)).slice(0,11);
-  /* 12-19: real players of the overseas leagues with this nationality come first; generated players only fill the empty places. No RNG (wpsExpand is hashed) */
-  const E=ntLinkPool(code,k); let n=0;
-  if(E.length){ const W=G.ntw; W.x=W.x||{}; const sc=new Map(E.map(e=>[e,ntLinkSc(e)])); const bl=f=>E.filter(f).sort((a,b)=>sc.get(b)-sc.get(a)||a.i-b.i);
-    const lP=bl(e=>e.P).slice(0,13), lC=bl(e=>!e.P&&e.ps==='C').slice(0,2), lB=bl(e=>!e.P&&!lC.includes(e)).slice(0,11);
-    const mk=e=>{ const pl=ntLinkPl(code,e); W.x[pl.i]=pl; n++; return pl; };
-    P=[...lP.map(mk),...P].slice(0,13); C=[...lC.map(mk),...C].slice(0,2); B=[...lB.map(mk),...by(x=>!x.P&&!C.includes(x))].slice(0,11); }
-  return {ids:[...P,...C,...B].map(x=>x.i),pen,n}; }
+  /* 12-19 parity: the same squad as Korea's (NT_SLOTS, 84_national): 11 pitchers (at most NT_SP_MAX starters; more only when relievers run out), 2 catchers, 7 infielders, 4 outfielders = 24.
+     Old: 13 pitchers with no starter cap + 2 catchers + 11 position players = 26, two arms more than Korea in every tournament.
+     Real players of the overseas leagues with this nationality come first; generated players only fill the empty places. No RNG (wpsExpand is hashed) */
+  const E=ntLinkPool(code,k); const sc=new Map(E.map(e=>[e,ntLinkSc(e)-ntLgCutLg(e.lg)])); /* picked by the strength they bring to a tournament game (ntLgCut): a fringe big-leaguer does not displace a star of the home league */
+  const bk=pos=>pos==='C'?'C':['LF','CF','RF'].includes(pos)?'OF':'IF';
+  const cand=[...E.slice().sort((a,b)=>sc.get(b)-sc.get(a)||a.i-b.i).map(e=>({e,b:e.P?'P':bk(e.ps),sp:!!e.P&&e.ro==='SP'})),
+    ...L.slice().sort((a,b)=>ntPlO(b)-ntPlO(a)).map(pl=>({pl,b:pl.P?'P':bk(pl.pos),sp:!!pl.P&&!!pl.sp}))];
+  const cnt={P:0,C:0,IF:0,OF:0}, got=new Set(); let spc=0;
+  for(const pass of [0,1])for(const x of cand){ if(got.has(x)||cnt[x.b]>=NT_SLOTS[x.b])continue; if(x.b==='P'&&x.sp){ if(!pass&&spc>=NT_SP_MAX)continue; spc++; } cnt[x.b]++; got.add(x); }
+  const fld=NT_SLOTS.C+NT_SLOTS.IF+NT_SLOTS.OF; let nb=cnt.C+cnt.IF+cnt.OF; /* a short position takes the next best fielder of any position (a generated roster has a fixed position mix) */
+  for(const x of cand){ if(nb>=fld)break; if(got.has(x)||x.b==='P')continue; got.add(x); nb++; }
+  const W=G.ntw; let n=0; const id=x=>{ if(x.pl)return x.pl.i; W.x=W.x||{}; const pl=ntLinkPl(code,x.e); W.x[pl.i]=pl; n++; return pl.i; };
+  const S=cand.filter(x=>got.has(x)), ord=['P','C','IF','OF'];
+  return {ids:ord.flatMap(b=>S.filter(x=>x.b===b)).map(id),pen,n}; }
 /* ===== 12-19 상대국 실제 선수: 해외 리그(G.wps 주목 선수 · G.ovr 전체 선수단) 선수 중 그 나라 국적 =====
    WBC는 모든 리그, 그 밖의 대회는 메이저리그 선수를 뺀다(예전 명부의 빅리거 규칙과 같다). 일본 사회인 대표(JPA)는 리그가 없어 예전 명부.
    고르는 순서: 능력(종합) + 최근 시즌 성적 가산(±2). 부상 중인 선수는 뽑지 않는다. 새 게임 만들기 중에는 쓰지 않는다 */
@@ -150,7 +156,10 @@ const NT_FMT={
 /* 대회별 전력 감소(경기 동안 능력에서 뺀다). 아시안게임: 한국은 리그 중단 없이 25세 이하·입단 4년 차 이하 + 와일드카드라 리그 상위 24명(ntKRef)보다 5쯤 낮은데,
    상대도 1군 정예가 아니다. 대만은 프로 선수에 실업·아마추어·해외 마이너리거가 섞이고, 일본(JPA)은 사회인야구 선발팀, 중국은 그 아래.
    실제 한국 금메달 1998~2026 여덟 대회 중 일곱(2006 동). 보통 전력 한국이 금메달 80%쯤, 대만·일본은 경기마다 15~20%쯤 이기는 위협으로 맞춘다(사용자 제보 11-15) */
-const NT_EPEN={ag:{TW:12,JPA:9,CHN:4}};
+/* 12-19: after the parity fixes (no club staff in tournament games, the same 24-man squad for every country) Korea won 88% against JPA and Japan's
+   Premier12 side was no closer than its WBC side. JPA 9 -> 7 keeps the 11-15 threat (15-20% a game, gold about 80%); p12 JP 2.5: some of Japan's core skip the Premier12
+   (owner 12-19: the Korea-Japan games of the Premier12 and Asian Games a little closer than the WBC) */
+const NT_EPEN={ag:{TW:12,JPA:7,CHN:4},p12:{JP:2.5}};
 const NT_STL={G:'조별리그',QF:'8강',SF:'4강',SR:'슈퍼라운드',B:'3위 결정전',F:'결승'};
 function ntRR(L){ const T=L.slice(); if(T.length%2)T.push(null); const n=T.length, R0=[]; for(let r=0;r<n-1;r++){ const M=[]; for(let i=0;i<n/2;i++){ const a=T[i], b=T[n-1-i]; if(a!=null&&b!=null)M.push(r%2?[b,a]:[a,b]); } R0.push(M); T.splice(1,0,T.pop()); } return R0; }
 /* 대회 만들기: 소집일에 명단이 정해진 뒤 */
@@ -209,7 +218,17 @@ function ntRosterObjs(T,code,N){ const out=[];
   else for(const pl of ntForeignRoster(T,code,N))out.push(ntTmpP(pl.i,{isP:pl.P,pos:pl.pos,age:pl.a,r:pl.r,name:pl.nm,th:pl.th,bt:pl.bt,v:pl.v,pen:ntPenOf(T,code,pl),w:pl.w}));
   return out; }
 const ntKey=p=>p.ntKey||p.id;
-const ntPenOf=(T,c,pl)=>pl&&pl.w&&T.pw&&T.pw[c]!=null?T.pw[c]:(T.pen[c]||0);
+/* 12-19 league scale in tournament games (measured, tools/measure-nt-winrate-1219.cjs). The overseas ladder (LEAGUE_LV st: NPB 65, MLB 73, AAA 62, CPBL 49
+   against the domestic 52) was set by translating season lines through the overseas engines (line generator, then the light plate engine 35p).
+   simGame, which plays these games, answers a rating gap about 1.5 times as steeply (synthetic teams: batter +.016 OPS a point, pitcher -.010,
+   against the plate engine's +.011/-.006), and its batters gain more than its pitchers above the domestic range (equal 52 v 52 .722 OPS, 72 v 72 .840).
+   So a real overseas player brings only NT_LG_K of his league's gap to the domestic level into a tournament game; his own place within the league is kept.
+   The slope ratio alone gives K about .65 (Korea-Japan about 22%); .5 also covers simGame's extra batter gain above the domestic range and lands the
+   real-result ranges asked by the owner 12-19 (Korea against Japan 25-35%, the US 20-30%, Taiwan 45-55%; 6 seeds x 2 seasons, 40 tournaments each).
+   Last-resort, tournament-only: the engines and the ladder stay as they are (league records, transfers and imports do not change). Generated nations keep NTN off. */
+const NT_LG_K=.5;
+const ntLgCutLg=lg=>WPS_LV[lg]?Math.round((wpsSt(lg)-(lgSt('KBO')??52))*(1-NT_LG_K)*10)/10:0, ntLgCut=pl=>pl&&pl.w?ntLgCutLg(pl.lv):0;
+const ntPenOf=(T,c,pl)=>(pl&&pl.w&&T.pw&&T.pw[c]!=null?T.pw[c]:(T.pen[c]||0))+ntLgCut(pl);
 /* 투수 휴식(대회 안): 마지막 등판일·투구 수로 본다(검수 11-17 #237·#238). 구원으로만 던진 투수도 선발 휴식 판정에 들고(예전: 선발 기록이 없으면 늘 '휴식 부족'),
    선발 4일이 지났어도 그 뒤 구원으로 많이 던졌으면 선발로 내지 않는다. 마지막 등판이 선발이면 선발 4일 규칙, 구원이면 투구 수만큼(등판일과의 차이):
    선발로 내려면 50구+ 4일 · 30구+ 2일 · 그 밑 1일, 구원으로 내려면 50구+ 3일 · 30구+ 2일 · 그 밑 1일 */
@@ -266,7 +285,7 @@ function ntPlayGame(T,g,N,d){ g.hc=ntRef(T,g.h); g.ac=ntRef(T,g.a); if(!g.hc||!g
   /* A team short of eligible players because of late reporting forfeits 0–9 before fillers are created. */
   const fh=ntForfeit(T,g.hc,N);
   if(fh||ntForfeit(T,g.ac,N)){ g.hs=fh?0:9; g.as=fh?9:0; g.ff=fh?'h':'a'; g.win=fh?'a':'h'; g.done=1; return; }
-  NT_TMP=[]; let r=null; const fat0=new Map(); try{ const sh=ntSide(T,g.hc,d,N), sa=ntSide(T,g.ac,d,N); for(const s0 of [sh,sa])for(const q of [...s0.order,...s0.bench,...s0.pen,s0.sp])if(q&&!q.ntTmp&&!fat0.has(q.id)){ fat0.set(q.id,q.fat||0); q.fat=Math.min(q.fat||0,15); } /* 소집 뒤 며칠 쉬고 나온다: 리그 시즌 피로를 그대로 들고 오지 않게(상대국 임시 선수와 같은 출발) */ r=simGame(d,null,null,false,{sides:{h:sh,a:sa},pitchRecords:false}); }catch(e){ (G.flErr=(G.flErr||[]).slice(-9)).push('nt:'+String(e&&e.message).slice(0,80)); }
+  NT_TMP=[]; let r=null; const fat0=new Map(); try{ const sh=ntSide(T,g.hc,d,N), sa=ntSide(T,g.ac,d,N); for(const s0 of [sh,sa])for(const q of [...s0.order,...s0.bench,...s0.pen,s0.sp])if(q&&!q.ntTmp&&!fat0.has(q.id)){ fat0.set(q.id,q.fat||0); q.fat=Math.min(q.fat||0,15); } /* 소집 뒤 며칠 쉬고 나온다: 리그 시즌 피로를 그대로 들고 오지 않게(상대국 임시 선수와 같은 출발) */ r=simGame(d,null,null,false,{sides:{h:sh,a:sa},pitchRecords:false,neutral:true}); /* 12-19: no club staff effects for either side (temp opponents never had them) */ }catch(e){ (G.flErr=(G.flErr||[]).slice(-9)).push('nt:'+String(e&&e.message).slice(0,80)); }
   for(const [id,f] of fat0){ const q=G.players[id]; if(q)q.fat=f; }
   try{ if(!r){ /* 엔진 오류: 전력 차로 점수만 */ const sv=c=>c==='KR'?ntKRef():ntKRef()+(NTN[c].off||0)-(T.pen[c]||0); const lam=x=>Math.max(.5,4.2*Math.exp((x)*.06)); const pois=l=>{ let n=0,p=Math.exp(-l),s=p,u=R(); while(u>s&&n<20){ n++; p*=l/n; s+=p; } return n; }; g.hs=pois(lam(sv(g.hc)-sv(g.ac))); g.as=pois(lam(sv(g.ac)-sv(g.hc))); }
     else { for(const [id,f] of fat0){ const q=G.players[id]; if(q)q.fat=f; } fat0.clear(); if(r.score.h===r.score.a&&g.st!=='G')ntTieBreak(T,g,r); g.hs=r.score.h; g.as=r.score.a; g.inn=r.inn;
