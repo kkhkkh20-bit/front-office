@@ -51019,6 +51019,55 @@ T('[12-18 리그 화면 QA] 리그 예상 순위에서 이미 치른 무승부�
 T('[12-18 리그 화면 QA] 무실점 경기 뒤 피타고리안 승률 1.000을 .000으로 내보이지 않는다',()=>{const u=fo85Fresh();G.day=G.cal.open+1;G.sea.rec[u]={w:1,l:0,t:0};(G.sea.tl??={})[u]=[[1,2,0]];const h=fo85Report();ok(h.includes('피타고리안 1.000')&&!h.includes('피타고리안 .000'),'무실점 승률 1.000을 표시하지 않음');});
 T('[12-18 리그 화면 QA] 사임 뒤 전체 선수 화면에 사라진 타 구단 필터를 적용하지 않는다',()=>{const u=fo85Fresh(),o=G.teams.find(t=>t.id!==u).id,idx=(f)=>f.includes('검수국내타자');G.day=G.cal.open+3;const p=playersOf(u).find(p=>!p.isP&&!p.prospect&&!p.foreign);p.name='검수국내타자';const b={G,dv20:()=>false,RCOL_AB_B:[],RCOL_AB_P:[],publicRosterPositionOptions:()=>[['all','전체']],tname,tnick,entryOn:()=>true,depth,milServing,isFree,leagueCurrentReport:scoutReport,scoutShow,ovrMine,dvSeen,scoutPitchSlot,POSK,potTierP:()=>({st:1}),reportVelocity:()=>null,esc:String,rowTap:()=>'',ratingChip:String,potStars:String,ratingTextInk:()=>'',document:{addEventListener(){}},requestAnimationFrame:()=>{}};const s0=__qc1217Src('src/ui/league/45g_player_directory.js');const uif=new Function(...Object.keys(b),'A',s0.replace('return {view,reset};','return {view,reset,session};')+';return playerDirectory')(...Object.values(b),{});ok(uif.session&&idx(uif.view()),'선수 화면 준비 실패 '+o);uif.session().filters.club='others';ok(!idx(uif.view()),'타 구단 필터 준비 실패');G.unemp={from:u};const h=uif.view();ok(!h.includes('value="others"')&&idx(h),'보이지 않는 타 구단 필터가 이전 구단 선수를 숨김');});
 T('[12-18 리그 화면 QA] 팀을 떠나면 지역별 팬 지도에서 직전 구단을 우리 구단으로 표시하지 않는다',()=>{const u=fo85Fresh(),o=G.teams.find(t=>t.id!==u).id;const UI={fanMapT:o},b={G,UI,team,tshort,esc:String,fmView,fmSido,FM_TILE,hiI:()=>''};const v=new Function(...Object.keys(b),__qc1217Src('src/ui/league/37f_fan_map.js')+';return fmMapView')(...Object.values(b));ok(v().includes(' (우리)'),'재직 표시 준비');G.unemp={from:u};const h=v();ok(!h.includes(' (우리)')&&h.includes('value="'+o+'" selected'),'사임 뒤 우리 표시가 남거나 선택 구단이 바뀜');});
+/* 12-19 통합 번호 c1단계 (cafe 1168, docs/claude/UNIFIED-ID-PLAN.md 2절): 등록부 G.uid, uidOf / personOf / clubOf, 번호 대역 (96u_uid) */
+T('[12-19 통합 번호] 옛 세이브를 두 번 불러와도 등록부가 같고, 등록부는 난수·선수 번호·다른 저장 값을 건드리지 않는다',()=>{ fresh();
+  delete G.uid; const body=JSON.stringify(G), c0=__rngCalls(), n0=G.nextId; ok(uidSync()>0,'준비: 번호 없는 인물이 없음');
+  const U0=G.uid; delete G.uid; ok(JSON.stringify(G)===body&&__rngCalls()===c0&&G.nextId===n0,'등록부를 만들면서 다른 값·주 난수·선수 번호가 바뀜'); G.uid=U0;
+  migrateDraft(); const a=JSON.stringify(G.uid); migrateDraft(); ok(JSON.stringify(G.uid)===a,'두 번째 불러오기에서 등록부가 달라짐');
+  G=JSON.parse(JSON.stringify(G)); migrateDraft(); ok(JSON.stringify(G.uid)===a,'저장했다 다시 불러오면 등록부가 달라짐');
+  const vals=Object.values(G.uid.p); ok(vals.length>300&&new Set(vals).size===vals.length&&vals.every(n=>n>=UID_P0),'번호가 겹치거나 선수 번호 대역 안 '+vals.length);
+  for(const [s,k] of uidStoredPeople())ok(uidOf('P',s,k)!=null,'번호 없는 인물 '+k+' '+s.id);
+  /* 저장 위치의 순서가 달라도 같은 번호: 옛 키 정렬 순서로만 매긴다 */
+  const sorted=o=>JSON.stringify(Object.entries(o).sort((x,y)=>x[0]<y[0]?-1:1)); delete G.uid; uidSync(); const p1=sorted(G.uid.p); delete G.uid; G.cmarket.reverse(); G.teams.reverse(); const cnt=uidSync(); G.teams.reverse();
+  ok(cnt===vals.length+Object.keys(G.uid.c).length&&sorted(G.uid.p)===p1,'저장 순서에 따라 번호가 달라짐');
+  /* 나중에 온 사람은 뒤 번호를 받고 앞사람 번호는 그대로 */
+  const pn=G.uid.pn; G.cmarket.push({id:'c1',name:'검수코치',age:40}); ok(uidSync()===1&&uidOf('P','staff:c1')==='P'+pn&&sorted(G.uid.p)!==p1&&JSON.parse(p1).every(([k,n])=>G.uid.p[k]===n),'새 인물 번호');
+});
+T('[12-19 통합 번호] 선수 출신은 OB·코치·감독이 되어도 선수 번호 하나로 이어지고, 선수 경력이 없는 사람은 자리를 옮겨도 같은 번호다',()=>{ fresh();
+  const p=playersOf(G.user).find(x=>!x.foreign&&!x.prospect), ob=obMake({fid:p.id,name:p.name,isP:p.isP,pos:posLabel(p),team:p.team,ys:6,war:15,seasons:6,age:36,retY:G.year,path:'coach'});
+  const co={id:'c'+ob.id,ob:ob.id,name:p.name,age:36}; G.cmarket.push(co); uidSync(); const P='P'+p.id;
+  ok(uidOf('P',p)===P&&uidOf('P',p.id)===P&&uidOf('P','pl:'+p.id)===P&&uidOf('P',ob,'ob')===P&&uidOf('P',co,'coach')===P&&uidOf('P',ob.id)===P,'선수·OB·코치 번호 '+[uidOf('P',ob,'ob'),uidOf('P',co,'coach'),uidOf('P',ob.id)]);
+  const one=personOf(P); ok(one&&one.n===p.id&&one.kind==='player'&&one.ref===p&&['player','coach','ob'].every(k=>one.roles.some(r=>r.kind===k)),'한 사람으로 모이지 않음 '+(one&&one.roles.map(r=>r.kind)));
+  const m={...G.mmarket[0],id:'g7',fid:p.id}; G.mmarket.push(m); ok(uidOf('P',m,'mgr')===P&&personOf(m,'mgr').roles.some(r=>r.kind==='mgr'&&r.market),'선수 출신 감독 후보');
+  const a=G.arch&&Object.values(G.arch)[0]; if(a){ const r=personOf(a.id); ok(r&&r.roles.some(x=>x.kind==='retired'),'은퇴 기록'); }
+  const c=G.cmarket.find(x=>!x.ob&&x.fid==null), n=uidOf('P',c,'coach'), seat=Object.keys(G.coach[G.user])[0];
+  ok(n&&+n.slice(1)>=UID_P0&&personOf(n).kind==='coach'&&personOf(n).roles[0].market===true,'순수 지도자 번호 '+n);
+  G.cmarket=G.cmarket.filter(x=>x!==c); G.coach[G.user][seat]=c; uidSync(); const now=personOf(n);
+  ok(uidOf('P',c,'coach')===n&&uidOf('P','staff:'+c.id)===n&&now.ref===c&&now.roles[0].tid===G.user&&now.roles[0].seat===seat,'자리를 옮기면 번호가 달라짐');
+  const g=G.mgr[G.teams.find(t=>t.id!==G.user).id]; ok(uidOf('P','mgr:'+g.id)===uidOf('P',g,'mgr')&&uidOf('P',g,'mgr')!=null,'인사 장부 키');
+  const ag=G.agents[0]; ok(uidOf('P',ag,'agent')!==uidOf('P',ag.id)&&+uidOf('P',ag,'agent').slice(1)>=UID_P0,'에이전트 번호는 선수 번호와 따로');
+  ok(uidOf('P','staff:없는사람')===null&&personOf('staff:없는사람')===null&&personOf(987654)===null&&uidOf('P',null)===null,'없는 사람');
+});
+T('[12-19 통합 번호] 국내·해외·학교 구단을 같은 모양으로 읽고, 리그·대회 번호는 고정 표다',()=>{ fresh(); const sc=Object.keys(G.schools||{})[0]; if(!sc){ G.schools={'검수고':{n:'검수고',coach:{id:'h1',name:'검수감독'}}}; } const hs=Object.keys(G.schools)[0]; uidSync();
+  const k=clubOf(G.user), d=k.depts(); ok(k.uid==='C'+G.user&&k.kind==='kr'&&k.ref===G.teams[G.user]&&k.name===tfull(G.user)&&d&&d.mgr===G.mgr[G.user],'국내 구단 '+k.uid);
+  ok(uidOf('C','MLB:3')==='C1003'&&uidOf('C',{lg:'NPB',c:2})==='C1302'&&uidOf('C',3,'AAA')==='C1103'&&uidOf('C','CPBL:1')==='C1401'&&uidOf('C','LMB:0')==='C1500','해외 구단 번호');
+  const o=clubOf('C1003'); ok(o&&o.kind==='ovs'&&o.lg==='MLB'&&o.id===3&&o.key==='MLB:3'&&o.name===ovlNm('MLB',3)&&o.depts().name===o.name,'해외 구단 '+(o&&o.name));
+  ok(clubOf('C1099')===null&&clubOf(999)===null&&clubOf('없는학교')===null&&uidOf('C','없는학교')===null,'없는 구단');
+  const h=clubOf(hs); ok(h&&h.kind==='hs'&&h.n>=UID_HS0&&h.n<UID_UNI0&&h.ref===G.schools[hs]&&clubOf(h.uid).id===hs&&h.depts().name===G.schools[hs].n,'고교 '+(h&&h.uid));
+  G.col={v:1,P:{'검수대':{n:'검수대',coach:{id:'u1',name:'검수대감독'}}}}; uidSync(); const u=clubOf('검수대'); ok(u&&u.kind==='uni'&&u.n>=UID_UNI0&&u.n<UID_NT&&uidOf('P',G.col.P['검수대'].coach,'college')!=null,'대학 '+(u&&u.uid));
+  G.tnames={[G.user]:[{y0:G.year-9,y1:G.year-5,city:'옛도시',nick:'옛이름'}]}; ok(clubOf(G.user,null,G.year-6).short===tshort(G.user,G.year-6)&&clubOf(G.user).short===tshort(G.user),'그해 구단 이름');
+  ok(uidOf('L','1군')==='L1'&&uidOf('L','퓨처스')==='L2'&&uidOf('L','MLB')==='L10'&&uidOf('L','트리플A')===uidOf('L','AAA')&&uidOf('L','NPB 2군')==='L21'&&uidOf('L','없는리그')===null,'리그 번호');
+  ok(Object.keys(NT_EV).every(e=>uidOf('T',e))&&AM_TOURS().every(t=>uidOf('T',t.k))&&uidOf('T',AM_COLT.k)&&uidOf('T','post')==='T2'&&new Set(Object.values(UID_T)).size===Object.keys(UID_T).length,'대회 번호');
+});
+T('[12-19 통합 번호] 선수 번호는 다른 번호 대역에 들어가지 않고, 해외 번호는 은퇴 기록의 번호를 다시 쓰지 않는다',()=>{ fresh();
+  ok(uidMainId(1234)===1234&&uidMainId(800000)===800000&&uidMainId(OVS_NID0)===1000000&&uidMainId(LADDER_ID0)===1000000&&uidMainId(1000000)===1000000,'대역 건너뛰기');
+  /* 래더·조기 외국인 제안·부원 출신 후보는 자기 대역 번호를 일부러 G.nextId에 넣고 newPlayer를 부른다: 그 값은 그대로여야 한다 */
+  ok([LADDER_ID0+1,OVR.nid0,FGE_ID0,AM_DEP_ID0,UID_P0].every(n=>uidMainId(n)===n),'다른 번호 출처의 대역까지 건너뜀');
+  G.nextId=FGE_ID0+5; const f=newPlayer({age:25,isP:true,base:50}); ok(f.id===FGE_ID0+5,'조기 제안 대역 번호가 바뀜 '+f.id); delete G.players[f.id];
+  G.nextId=OVS_NID0; const p=newPlayer({age:20,isP:false,pos:'SS',base:40}); ok(p.id===1000000&&G.nextId===1000001,'선수 번호가 해외 번호 대역에 들어감 '+p.id); delete G.players[p.id];
+  G.nextId=500; const q=newPlayer({age:20,isP:false,pos:'SS',base:40}); ok(q.id===500&&G.nextId===501,'보통 번호는 그대로'); delete G.players[q.id];
+  const n=Math.max(G.ovsNid||OVS_NID0,OVS_NID0); (G.arch=G.arch||{})[n]={id:n,name:'검수은퇴'}; ok(ovsNid()===n+1,'해외 번호가 은퇴 기록 번호를 다시 씀');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;

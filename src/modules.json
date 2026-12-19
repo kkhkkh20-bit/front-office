@@ -424,6 +424,7 @@
       "src/engine/staff/94_owner_push.js",
       "src/engine/staff/95_front_office.js",
       "src/engine/staff/96_club_common.js",
+      "src/engine/staff/96u_uid.js",
       "src/engine/league/93_rain.js",
       "src/engine/league/93b_incidents.js",
       "src/engine/players/94_tryout.js",
