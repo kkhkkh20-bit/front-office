@@ -108,12 +108,12 @@ function mcfAgdPick(e,i){ const m=G.mgr[G.user]; const S=mcf(); if(!m||m.interim
   /* cafe 12-15: the agenda said the manager wants this call-up (or he proposed the starter himself) - he does not then refuse it. Old events without the flag recompute the agenda test */
   const agreed=o.a==='upsp'||(o.a==='up'&&(o.want!=null?!!o.want:((m.youth||50)>=62||mcfStake()===0)));
   if((o.a==='down'||o.a==='less')&&mgrOutReq(p)){ /* 감독이 정리를 원하던 선수: 같은 방향 지시는 그대로 받아들인다(피드백 11-18, 요청 메일·말소 건의와 같은 판정) */ if(o.a==='less'){ S.fav[p.id]={v:-3,until:G.day+14,half:false,why:'agd'}; return `${nm}: "저도 그렇게 생각합니다." ${p.name} 2주간 선발 출전 축소.`; }
-    if(p.e1){ p.e1=false; p.downDay=G.day; try{ entryManage(G.user,false,true); }catch(x){} } mgrOutGrant(p,'down'); return `${nm}: "제가 말씀드린 대로입니다." ${p.name} 말소(${reupTxt(p)}). 감독 관계 조금 개선.`; }
+    if(p.e1){ p.e1=false; p.downDay=G.day; try{ entryManage(G.user,false,true,[p]); }catch(x){} } mgrOutGrant(p,'down'); return `${nm}: "제가 말씀드린 대로입니다." ${p.name} 말소(${reupTxt(p)}). 감독 관계 조금 개선.`; }
   const push=o.a==='force'?2:o.a==='rest'&&((m.pen||50)>=58||(m.arm||50)>=58)?1.2:o.a==='up'&&!agreed?1:o.a==='down'&&(p.age>=30||m.ego>=60)?1:.5;
   const r=agreed?(mmem(m).kept++,'ok'):mcfOrder(m,push); const tag=r==='no'?'거절':r==='half'?'마지못해 수용':'수용';
   if(r==='no'){ if(o.a==='force'){ const it=e.data.k&&S.plan&&S.plan.items.find(x=>'plan:'+x.pid===e.data.k); if(it)it.esc=(it.esc||0)+1; } return `${nm}: "${o.a==='rest'?'선수 상태는 제가 봅니다.':o.a==='up'?'2군 성적만으로는 모릅니다. 1군 자리는 성적 내는 선수 몫입니다.':'제 판단은 다릅니다.'}" 지시를 거절했습니다. 감독 관계 악화. 이런 일이 쌓이면 밖에서 말이 나옵니다.`; }
   const h=r==='half';
-  if(o.a==='down'){ p.e1=false; p.downDay=G.day; try{ entryManage(G.user,false,true); }catch(x){} return `${p.name} 말소(${tag}).`; }
+  if(o.a==='down'){ p.e1=false; p.downDay=G.day; try{ entryManage(G.user,false,true,[p]); }catch(x){} return `${p.name} 말소(${tag}).`; }
   if(o.a==='less'){ S.fav[p.id]={v:-3,until:G.day+14,half:h,why:'agd'}; return `${p.name} 2주간 선발 출전 축소(${tag}).`; }
   if(o.a==='rest')return mcfRestCommit(p,h,o,m,S,tag);
   if(up){ if(plan.out){plan.out.e1=false;plan.out.downDay=G.day;}
