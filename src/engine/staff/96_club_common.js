@@ -194,10 +194,11 @@ function clubDepts(lg,id,y){
   try{
   for(const r in CLUB_PAR_MAP)if(crew[r])mapped[CLUB_PAR_MAP[r]]=clubParCoach(CLUB_PAR_MAP[r],crew[r],y,{lg,src:crew[r].fo!=null?'fob':'crew',ovr:r});
   for(const k of seats.coach)out.coach[k]=mapped[k]||clubParLocalCoach(lg,id,k,y);
-  for(const k of seats.med)out.med[k]=clubParMedPerson(lg,id,k,y);
-  for(const d of seats.front)out.front[d]={h:clubParFrontPerson(lg,id,d,y),s:null};
-  for(let i=0;i<seats.scouts;i++)out.scouts.push(clubParScout(lg,id,i,y,i===0?crew.sc:null));
-  for(let i=0;i<seats.analysts;i++)out.analysts.push(clubParAnalyst(lg,id,i,y));
+  /* 35zn: a hired department person replaces the derived default of his seat */
+  for(const k of seats.med)out.med[k]=ovdPerson(lg,id,'med:'+k,y);
+  for(const d of seats.front)out.front[d]={h:ovdPerson(lg,id,'front:'+d,y),s:null};
+  for(let i=0;i<seats.scouts;i++)out.scouts.push(i===0?clubParScout(lg,id,0,y,crew.sc):ovdPerson(lg,id,'scout:'+i,y));
+  for(let i=0;i<seats.analysts;i++)out.analysts.push(ovdPerson(lg,id,'ana:'+i,y));
   }finally{ CLUB_PAR_TAKEN=null; }
   const o=ovgmOffice(lg,id,y);
   out.office=o?{gm:{id:o.id,name:o.n,policy:o.policy,goal:o.goal,end:o.end},budget:OVGM_STAFF_RATE[lg]*24}:null;

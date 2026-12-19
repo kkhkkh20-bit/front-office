@@ -150,7 +150,7 @@ function ovgmDevelop(e){
 function ovgmKnowledge(lg,c,j=ovgmJob()){
   if(!j||ovgmDraftLeague(j.lg)!==ovgmDraftLeague(lg))return 0;
   const sc=ovgmCoach(j.lg,j.c,'sc');
-  return clamp(Math.round((c===j.c?72:lg===j.lg?47:40)+sc.skill*.41),45,99);
+  return clamp(Math.round((c===j.c?72:lg===j.lg?47:40)+sc.skill*.41)+ovdScoutK(j.lg,j.c),45,99); /* 35zn: hired scouts */
 }
 function ovgmScoutView(e,j=ovgmJob()){
   if(!j)return null;

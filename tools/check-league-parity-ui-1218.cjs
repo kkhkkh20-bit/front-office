@@ -50,6 +50,14 @@ const OUT=process.env.LP1218_OUT||path.join(os.tmpdir(),'league-parity-1218');
    {const ok=!dk.why&&dk.people>=8&&dk.crew>=10&&dk.sw<=width+1&&(width<1100||dk.sh<=height+1);if(!ok)fails++;console.log((ok?'PASS ':'FAIL ')+width+' desk staff tab · departments people '+dk.people+' · crew rows '+dk.crew+' · scroll '+dk.sw+'x'+dk.sh+(dk.why?' · '+dk.why:''));}
    await page.evaluate(()=>{const b=document.querySelector('.ovgm-depts');b&&b.scrollIntoView({block:'start'});});
    await page.screenshot({path:path.join(OUT,'desk-'+width+'.png')});
+   /* stage 3 (12-19): department hiring on the desk staff tab: seat picker, current person, candidates; hire one and the department view shows him */
+   const dh=await page.evaluate(()=>{UI.ovgmDept='front:ops';render();const box=document.querySelector('.ovgm-dept-hire');box&&box.scrollIntoView({block:'start'});
+     const btn=[...(box?.querySelectorAll('[data-a="ovgmDeptContract"]')||[])].find(b=>b.textContent==='선임'),v=btn?.getAttribute('data-v')||'',[lg,c,k,id,len,exp]=v.split('|');
+     const err=btn?ovdSign(lg,+c,k,id,+len,false,exp):'no button';render();
+     return {cands:box?box.querySelectorAll('.ovgm-dir').length:0,tip:!!box?.querySelector('.hi-i'),err,shown:!!document.querySelector('.ovgm-depts')?.textContent.includes(ovdPerson('NPB',3,'front:ops').name),sw:document.documentElement.scrollWidth,sh:document.documentElement.scrollHeight};});
+   {const ok=dh.cands>=3&&dh.tip&&!dh.err&&dh.shown&&dh.sw<=width+1&&(width<1100||dh.sh<=height+1);if(!ok)fails++;console.log((ok?'PASS ':'FAIL ')+width+' desk department hiring · candidates '+dh.cands+' · hired shown '+dh.shown+' · scroll '+dh.sw+'x'+dh.sh+(dh.err?' · '+dh.err:''));}
+   await page.evaluate(()=>{const b=document.querySelector('.ovgm-dept-hire');b&&b.scrollIntoView({block:'start'});});
+   await page.screenshot({path:path.join(OUT,'desk-dept-'+width+'.png')});
    /* stage 2b-2: the players tab's roster count carries the league roster rules with domestic values in the shared ? help */
    const pl=await page.evaluate(()=>{UI.ovgmTab='players';render();const h=[...document.querySelectorAll('.ovgm-detail')].map(d=>d.querySelector('.hi-i')).find(Boolean);
      return {tip:h?h.getAttribute('data-tip'):'',sw:document.documentElement.scrollWidth,sh:document.documentElement.scrollHeight};});

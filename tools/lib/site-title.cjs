@@ -88,14 +88,14 @@ function titlePatchNew(ui) {
   const from = ui.indexOf('const PATCH=[');
   if (!key || from < 0) throw new Error('Website title patch ids are missing');
   const src = ui.slice(from, from + 400000);
-  const heads = [...src.matchAll(/\{id:'([^']+)',d:'([^']*)',t:'([^']*)',items:\[/g)].slice(0, 15);
+  const heads = [...src.matchAll(/\{id:'([^']+)',d:'((?:[^'\\]|\\.)*)',t:'((?:[^'\\]|\\.)*)',items:\[/g)].slice(0, 15); /* 12-19: a title with an escaped quote (2026-12-19-editor-nofire) was skipped, so the title popup lost that entry */
   if (!heads.length) throw new Error('Website title patch ids are missing');
   /* every game patch id, so closing the title popup marks the whole list seen (the in-game popup compares all ids) */
   const end0 = ui.indexOf('\n];', from); const list0 = ui.slice(from, end0 > from ? end0 : undefined); const all = [...list0.matchAll(/\{\s*id:\s*(['"])(.+?)\1\s*,\s*d:/g)].map(m => m[2]);
   /* an id the title cannot read stays unseen forever and the game re-opens the update popup after every title action (12-16) */
   if (all.length !== (list0.match(/\{\s*id:\s*['"]/g) || []).length) throw new Error('Website title cannot read every patch id');
   /* owner 12-12: the update popup shows on the title itself (no game bundle download first); entries keep the game's id/date/title/items */
-  const L = heads.map((m, k) => { const end = k + 1 < heads.length ? heads[k + 1].index : src.indexOf(']}', m.index) + 2; const body = src.slice(m.index + m[0].length, end); const un = v => v.replace(/\\'/g, "'"); const items = [...body.matchAll(/\{(?:[^{}']|'(?:[^'\\]|\\.)*')*\}|'((?:[^'\\]|\\.)*)'/g)].map(x => { if (x[0][0] !== '{') return un(x[1]); const f = k => { const v = x[0].match(new RegExp('\\b' + k + ":(?:'((?:[^'\\\\]|\\\\.)*)'|(\\d+))")); return v ? un(v[1] ?? v[2]) : ''; }; return f('img') ? { img: f('img'), t: f('t'), w: +f('w') || 0, h: +f('h') || 0 } : null; }).filter(Boolean).slice(0, 8); return [m[1], m[2], m[3], items]; }); /* picture items {img,t,w,h} (owner 12-12) become figures; the <img> is lazy and exists only while the popup is open */
+  const L = heads.map((m, k) => { const end = k + 1 < heads.length ? heads[k + 1].index : src.indexOf(']}', m.index) + 2; const body = src.slice(m.index + m[0].length, end); const un = v => v.replace(/\\'/g, "'"); const items = [...body.matchAll(/\{(?:[^{}']|'(?:[^'\\]|\\.)*')*\}|'((?:[^'\\]|\\.)*)'/g)].map(x => { if (x[0][0] !== '{') return un(x[1]); const f = k => { const v = x[0].match(new RegExp('\\b' + k + ":(?:'((?:[^'\\\\]|\\\\.)*)'|(\\d+))")); return v ? un(v[1] ?? v[2]) : ''; }; return f('img') ? { img: f('img'), t: f('t'), w: +f('w') || 0, h: +f('h') || 0 } : null; }).filter(Boolean).slice(0, 8); return [m[1], un(m[2]), un(m[3]), items]; }); /* picture items {img,t,w,h} (owner 12-12) become figures; the <img> is lazy and exists only while the popup is open */
   return `(()=>{
     const L=${JSON.stringify(L)}, ALL=${JSON.stringify(all)}, K=${JSON.stringify(key[1])};
     let s='';try{s=localStorage.getItem(K)||'';}catch(e){}

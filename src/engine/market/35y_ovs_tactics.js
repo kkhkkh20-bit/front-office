@@ -91,7 +91,7 @@ function ovgmArrange(list,slots,n){
 function ovgmMatchPlan(lg,c){
   const staff=ovgmStaff(lg,c),t=ovgmTac(lg,c,staff.mgr);
   const grade=r=>(staff[r].skill-50)/20;
-  const lead=(grade('mgr')+grade('hc'))*.5;
+  const lead=(grade('mgr')+grade('hc'))*.5+ovdPrep(lg,c); /* 35zn: hired analysts */
   return {t,bat:grade('bc')+.4*lead,sp:grade('pc')+.4*lead,bp:grade('bp')+.4*lead,
     field:grade('dc'),catcher:grade('cc'),run:grade('rc')};
 }
