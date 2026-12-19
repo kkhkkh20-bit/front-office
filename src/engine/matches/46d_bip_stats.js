@@ -51,7 +51,7 @@ function bxQ(o,k,gk,ph,side,gi,hardMin){ /* gk null: contact counters only, the 
 function bxPA(fs,bs,b,p,o,dp,eRun,moves,L,dpo,sf){ if(WORLD_BUILD>0||!L||!L.ph||!fs||!bs||o==='K'||o==='BB'||o==='HBP'||o==='SAC')return; try{
   const ph=L.ph, ev=ph[0], la=ph[1], a=ph[2], ct=ph[7], gi=bxCell(ev,la), tb=BX_TB[o]||0;
   const hardMin=bxHardMin(G.year);
-  bxQ(bxOf(bs,b.id),'qb',sf?null:'qg',ph,L.side,gi,hardMin); bxQ(bxOf(fs,p.id),'qp',sf?null:'qh',ph,L.side,gi,hardMin);
+  bxQ(bxOf(bs,b.bk||b.id),'qb',sf?null:'qg',ph,L.side,gi,hardMin); bxQ(bxOf(fs,p.id),'qp',sf?null:'qh',ph,L.side,gi,hardMin);
   const LG=fs.bxL||(fs.bxL={d:{},g:new Array(256).fill(0),a:new Array(9).fill(0)}); if(!sf)LG.g[gi*4]++; if(tb){ LG.g[gi*4+1]++; LG.g[gi*4+2]+=tb; LG.g[gi*4+3]+=BX_W[o]; }
   if(o==='HR')return; /* over the fence: not a fielding chance (a robbed one comes back as OUT) */
   const xp=BX_POS[ph[6]-1]; if(!xp)return; const out=o==='OUT'&&!eRun, gb=la<10, Lp=[ph[4],ph[5]], D=bpDim(), st=q=>bpStart(fs,q,D,L.side), dir=xyA(1,a);
@@ -90,7 +90,7 @@ function bxFlush(g,y,lvl,lineOf){ if(WORLD_BUILD>0)return; const T=bxLgOf(y,lvl)
     const p=G.players[r[2]], h=p&&lineOf(p,g.S[r[0]%2?'a':'h']);
     if(h)h[k]=(h[k]||0)+1;
   }
-  for(const k of ['h','a']){ const s=g.S[k]; if(s.bx)for(const [id,o] of s.bx){ const p=G.players[id]; const h=p&&lineOf(p,s); if(h)bxLine(h,o); }
+  for(const k of ['h','a']){ const s=g.S[k]; if(s.bx)for(const [id,o] of s.bx){ const sd=typeof id==='string', p=sd?s.twB:G.players[id]; const h=p&&lineOf(p,!sd&&s.twSD&&s.twSD.id===id?{...s,twB:null}:s); if(h)bxLine(h,o); } /* cafe 12-19: an 이도류 starter's batting balls sit under 'b'+id, his pitching under his id */
     const L=s.bxL; if(L){ for(const pos in L.d)T.d[pos]=bxAdd(T.d[pos]||[],L.d[pos]); T.g=bxAdd(T.g||[],L.g); bxAdd(T.a,L.a); }
     /* stat-qc 12-17 #2: steals against catchers from every game (the same s.fd the catcher's line takes in fdHist), with or without tracked balls */
     if(s.fd)for(const [id,d] of s.fd)if(d.C&&!G.players[id]?.flTemp){ T.c[0]+=d.C.sb||0; T.c[1]+=d.C.cs||0; } } }

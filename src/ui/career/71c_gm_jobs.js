@@ -8,12 +8,13 @@ function gmJobStatus(r){ const j=r.job||(r.app&&r.app.jid?(G.jobs||[]).find(x=>x
   return `<button class="btn small primary" data-a="gmApply" data-v="${r.tid}">지원</button> <span class="small">서류 ${r.lv}${hq('명성, 최근 3시즌 성적, 그 구단과의 관계, 구단주 성향을 보고 서류를 봅니다. 실제 결과는 조금씩 다를 수 있습니다.','서류 가능성')}</span>`; }
 /* deadline cell: application deadline for open postings (QC 12-17: the posting end looked like 3 days left after applications closed) */
 function gmJobDue(r){ return `${dmd(r.until)}<div class="small muted">${r.dk==='apply'?'지원 마감':r.dk==='job'?'답변 기한':'공모 마감'}</div>`; }
-function gmJobsCard(){ let B; try{ B=gmJobBoard(); }catch(e){ return ''; }
-  const rows=B.rows.length?`<div class="tw"><table class="tbl gmj-t"><thead><tr><th>구단</th><th>마감</th><th>상태</th></tr></thead><tbody>${B.rows.map(r=>`<tr><td>${badge(r.tid,14)} ${esc(tshort(r.tid))}${r.job&&!r.job.app?' <span class="pill">제의</span>':''}<div class="small muted">지난 시즌 ${r.rk!=null?r.rk+'위':'-'} · ${esc(r.own)}</div></td><td>${gmJobDue(r)}</td><td>${gmJobStatus(r)}</td></tr>`).join('')}</tbody></table></div>`
+function gmJobsCard(o){ o=o||{}; let B; try{ B=gmJobBoard(); }catch(e){ return ''; } /* o.only: postings only (야인 홈 shows crisis and wire in its own cards) */
+  const rows=B.rows.length?`<div class="tw"><table class="tbl gmj-t"><thead><tr><th>구단</th><th>마감</th><th>상태</th></tr></thead><tbody>${B.rows.map(r=>`<tr><td>${badge(r.tid,14)} ${esc(tshort(r.tid))}${r.job&&!r.job.app?' <span class="pill">제의</span>':''}${(m=>m?` <span class="pill warn" title="${esc(m)}">조건 밖</span>`:'')(jobPrefMiss(r.tid,r.job&&r.job.terms?r.job.terms.sal:null))}<div class="small muted">지난 시즌 ${r.rk!=null?r.rk+'위':'-'} · ${esc(r.own)}</div></td><td>${gmJobDue(r)}</td><td>${gmJobStatus(r)}</td></tr>`).join('')}</tbody></table></div>`
     :'<p class="small muted">지금 단장을 뽑는 구단이 없습니다.</p>';
-  const shaky=B.shaky.length?`<h3 class="sec">흔들리는 자리${hq('성적과 구단주 신뢰를 보고 도는 소문입니다. 실제 경질 여부와 다를 수 있습니다.','흔들리는 자리')}</h3><ul class="small gmj-l">${B.shaky.map(x=>`<li>${badge(x.tid,12)} ${esc(tshort(x.tid))} ${esc(x.name)} 단장 · ${x.lv} 흔들림</li>`).join('')}</ul>`:'';
-  const news=B.wire.length?`<h3 class="sec">최근 단장 소식</h3><ul class="small gmj-l">${B.wire.map(w=>`<li><span class="muted">${dmd(w.d)}</span> ${esc(w.t)}</li>`).join('')}</ul>`:'';
-  return `<section class="card gmj" id="gmJobs"><div class="row between"><h2 class="sec">단장 구인${hq('단장이 물러난 구단은 2~4주 동안 단장대행 체제로 새 단장을 찾습니다. 지원하면 3일 뒤 서류 결과가 오고, 통과하면 구단주 면접을 봅니다. 다른 구단 제의도 면접을 거칩니다. 현직 단장이 지원하면 소문이 나 구단주 신뢰가 조금 떨어질 수 있습니다.','단장 구인')}</h2></div>${rows}${shaky}${news}</section>`; }
+  let shaky=B.shaky.length?`<h3 class="sec">흔들리는 자리${hq('성적과 구단주 신뢰를 보고 도는 소문입니다. 실제 경질 여부와 다를 수 있습니다.','흔들리는 자리')}</h3><ul class="small gmj-l">${B.shaky.map(x=>`<li>${badge(x.tid,12)} ${esc(tshort(x.tid))} ${esc(x.name)} 단장 · ${x.lv} 흔들림</li>`).join('')}</ul>`:'';
+  let news=B.wire.length?`<h3 class="sec">최근 단장 소식</h3><ul class="small gmj-l">${B.wire.map(w=>`<li><span class="muted">${dmd(w.d)}</span> ${esc(w.t)}</li>`).join('')}</ul>`:'';
+  if(o.only){ shaky=''; news=''; }
+  return `<section class="card gmj" id="gmJobs"><div class="row between"><h2 class="sec">${o.only?'빈 자리·공모':'단장 구인'}${hq('단장이 물러난 구단은 2~4주 동안 단장대행 체제로 새 단장을 찾습니다. 지원하면 3일 뒤 서류 결과가 오고, 통과하면 구단주 면접을 봅니다. 다른 구단 제의도 면접을 거칩니다. 현직 단장이 지원하면 소문이 나 구단주 신뢰가 조금 떨어질 수 있습니다.','단장 구인')}</h2></div>${rows}${shaky}${news}</section>`; }
 /* 면접 창: 공용 결재 창(#cfm) 틀을 쓴다 */
 function gmIvRender(){ return mvRun(gmIvRenderMv); }
 function gmIvRenderMv(){ let el=document.getElementById('cfm'); if(!el){ el=document.createElement('div'); el.id='cfm'; document.body.appendChild(el); }

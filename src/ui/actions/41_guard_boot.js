@@ -82,6 +82,7 @@ const GUARD={
     return {head:'FA 협상',kind:'FA',subj:'이 조건이면 협상이 결렬될 수 있습니다. 보내시겠습니까?',noMail:true,ok:'그래도 보내기',no:'조건 다시 보기',
       lines:[`${p.name} · ${termsTxt(T,true)}`,`예상 반응: ${faPreviewTxt(P)}`,P.st==='bad'?'요구와 차이가 매우 큽니다(요구의 75% 미만). 에이전트 친분도 떨어집니다.':'',P.brk?(P.grace?`원소속 구단이라 이번 겨울 한 번은 결렬 대신 ${CT_COOL_DAYS}일 협상 중단으로 끝납니다(두 번째부터는 결렬).`:'결렬되면 걸어 둔 제안이 사라지고, FA 시장 개장 45일 뒤이면서 마지막 협상 14일 뒤에야 다시 제안할 수 있습니다.'):'',P.nAI?'다른 구단 제안이 앞서 있으면 실제 반응은 이보다 나쁠 수 있습니다.':''],
       warn:P.brk?`지금 분위기 ${P.mood}: 이 제안으로 ${FA_CLOSE_MOOD} 아래로 내려갑니다.`:''}; },
+  extDlg(v){ const p=G.players[+v]; if(!p)return null; return {subj:`${p.name} 연장 협상을 운영팀에 맡기기`,kind:'연봉',lines:['운영팀이 다른 구단과 같은 기준으로 바로 협상합니다','한 선수당 시즌에 한 번 맡길 수 있습니다',`지금 연봉 ${money(p.sal)}`],warn:'운영팀이 합의하면 바로 확정되고 되돌릴 수 없습니다.'}; },
   extOffer(v){ const e=UI.ext; const p=G.players[+v]; if(!e||!p)return null; return {subj:`${p.name} 비FA 다년계약 제안`,kind:'연봉',lines:[`${e.years}년 · 연 ${money(e.annual)} · 총 ${money(e.annual*e.years)}`,`지금 연봉 ${money(p.sal)}`],warn:'선수가 받아들이면 바로 확정되고 되돌릴 수 없습니다.'}; },
   agPitchOk(v){ const id=+v; if(agPitchBlock(id))return null; const p=G.players[id],o=G.fa.pitch[id]; const g=COMP[p.faGrade]; const ps=p.faPrevSal||0;
     const comp=p.faGrade==='C'?`보상금 ${money(Math.round(ps*1.5))}`:`보호 ${g.prot}명 밖 선수 1명 + ${money(ps*g.withP)}, 또는 선수 없이 ${money(ps*g.cash)} (상대 구단 선택)`;
@@ -347,7 +348,7 @@ function selApply(el,e){ const a=el.dataset.a;
   if(el.tagName==='SELECT'&&['crole','csort','coachSlot','findPos','tpartner','tcash','tseg','tsort','fanRetro'].includes(a)){if(A[a])A[a](el.value,el,e);return;}
   if(a==='ffpos'){ UI.ff=Object.assign({t:'yb',r:'all',s:'rk'},UI.ff||{}); UI.ff.pp=el.value; render(); return; }
   if(a==='intlFocus'){ setIntlFocus(el.dataset.r,el.value); save(); render(); return; }
-  if(a==='obsPos'){ UI.obsPos=el.value; UI.obsSel=null; render(); return; }
+  if(a==='obsPos'){ UI.obsPos=el.value; UI.obsSel=null; obsPickReset(); render(); return; }
   if(a==='agcF'){ UI.agcF=Object.assign({},UI.agcF||{},{[el.dataset.k]:el.value}); render(); return; } /* agency client filters (cafe 12-12) */
   if(a==='scgSet'){ scgSet(el.dataset.k,el.value); save(); render(); return; }
   if(a==='sbRole'||a==='sbWhere'){ A[a](el.dataset.v,el.value); return; } /* 스카우트 배치판 */

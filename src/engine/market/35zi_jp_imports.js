@@ -23,9 +23,11 @@ function ovjpPrior(e,y){
   return days+Math.round(days/years.size*missing);
 }
 function ovjpBegin(){
-  if(!G.ovl.NPB.cur?.gm?.jpCal||ovjpLive())return;
-  G.ovgm.jpYear=G.year;
-  for(const e of ovgmCompact())if(e.lg==='NPB')e.jp??={days:ovjpPrior(e,G.year)};
+  if(G.ovl.NPB.cur?.gm?.jpCal&&!ovjpLive()){
+    G.ovgm.jpYear=G.year;
+    for(const e of ovgmCompact())if(e.lg==='NPB')e.jp??={days:ovjpPrior(e,G.year)};
+  }
+  ovjfTick(); /* 35zo: prepare the year before replaying games; close after replay */
 }
 function ovjpLocal(e){
   return e?.ogDraft?.lg==='NPB'||e?.jp?.days>=OVJP_DOMESTIC;
@@ -67,22 +69,26 @@ function ovjpUntil(p,y=G.year){
 }
 function ovjpRegister(gm,y,d){
   if(!gm.jpCal||!ovjpLive()||gm.jpDay>=d)return;
+  ovjfBefore(y,d); /* 35zo: injury and form swaps with the farm before the day's registration */
   const groups=ovsPlateGroups('NPB',y),off=gm.jpOff??={};
-  const prev=gm.jpRoster||[],next=[];
+  const prev=gm.jpRoster||[],next=[],nextClub={};
   for(const id in off)if(off[id]<=d)delete off[id];
   for(const [c,group] of groups.entries()){
     const {registered}=ovgmSelect('NPB',c,group,d,y);
     for(const p of registered){
-      next.push(p.id);ovjpCredit(p,y);
+      next.push(p.id);nextClub[p.id]=c;ovjpCredit(p,y);
     }
   }
   const seen=new Set(next);
   for(const id of prev)if(!seen.has(id))off[id]=d+10;
-  gm.jpRoster=next;gm.jpDay=d;
+  ovjfRegCount(prev,next,gm.jpRosterClub,nextClub); /* 35zo: attribute removals to the previous club */
+  gm.jpRoster=next;gm.jpRosterClub=nextClub;gm.jpDay=d;
+  ovjfPlay(y,d,groups); /* 35zo: the farm games of the day */
 }
+/* Organization places held outside the upper squad: our league's players on loan abroad and the 지배하 farm people (35zo). */
 function ovjpAbroad(c){
   return (G.abroad||[]).filter(a=>!a.back&&a.end==null&&ovlKey(a.lg)==='NPB'&&
-    (a.ci??ovlIdx(a.lg,a.club))===c).length;
+    (a.ci??ovlIdx(a.lg,a.club))===c).length+ovjfHeld(c);
 }
 
 /* The former club must already have released the player. Do not recruit

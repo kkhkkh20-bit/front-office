@@ -167,7 +167,7 @@
      flex:1;position:relative;isolation:isolate;container:diamond/inline-size;
      width:100%;min-height:var(--pf-map-min);max-width:370px;align-self:center;font-variant-numeric:tabular-nums;
    }
-   #sheet .pf-board .pf-diamond svg{position:absolute;inset:0;width:100%;height:100%}
+   #sheet .pf-board .pf-diamond svg{position:absolute;inset:0;width:100%;height:100%!important;max-height:none!important} /* cafe 12-19 (1155): the old .pf-pos-mini svg cap (150px) stopped the turf halfway on large screens while the spots kept going */
    #sheet .pf-board .pf-place{
      position:absolute;inset:var(--py) auto auto var(--px);transform:translate(-50%,-50%);
      display:flex;align-items:baseline;gap:3px;background:#102029bd;color:#dee8e6;
