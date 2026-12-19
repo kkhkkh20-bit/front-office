@@ -109,6 +109,10 @@ div.dc-pc{padding:0}
 .dc-x{flex:none;width:var(--h-tag);height:var(--h-tag);display:grid;place-items:center;padding:0;background:none;border:0;border-radius:var(--r-sm);color:var(--muted);font:inherit;font-size:var(--fs-body);line-height:1;cursor:pointer;opacity:.7}
 .dc-x:hover{opacity:1;color:var(--bad);background:var(--sf2)}
 .dc-pc .dc-mk{min-width:1.3em}
+.dc-pc .dc-mk.dc-twm{background:var(--info-bg);color:var(--info)}
+.dc-pc .dc-mk.dc-twn{background:var(--warn-bg);color:var(--warn)}
+.dc-stage .dc-nm{min-width:3em}
+.dc-stage .dc-pc .dc-tg{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dc-pc.off .dc-mk,.dc-mk.off{background:var(--warn-bg);color:var(--warn)}
 .dc-pc .dc-no{min-width:1.3em;font-size:var(--fs-ctl)}
 .dc-fc{flex:none;display:flex}
@@ -157,6 +161,9 @@ div.dc-pc{padding:0}
   .dc-pc{gap:2px}
   .dc-pb{gap:2px;padding:0 1px}
   .dc-pc .dc-mk{display:none}
+  .dc-pc .dc-mk.dc-twm{display:none} /* narrow: 이도류 shows as the name colour (blue, orange when he cannot bat next game) */
+  .dc-pb:has(.dc-mk.dc-twm) .dc-nm{color:var(--info)}
+  .dc-pb:has(.dc-mk.dc-twn) .dc-nm{color:var(--warn)}
   .dc-pc.sub .dc-nm{color:var(--info)}
   .dc-pc.off .dc-nm{color:var(--warn)}
   .dc-pc .dc-no{display:none} /* narrow: the batting order stays in 경기 운영 and the cell list */

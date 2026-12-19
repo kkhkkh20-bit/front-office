@@ -1,7 +1,7 @@
 /* ===== 12-19 depth chart, third round (owner 12-19: own tab right after 선수 명단, no DH cell, 1군 only, one cell per player, movable, cards on the real spots).
    - The field is one picture (dcParkSVG) with eight position cells, the mound and two pitcher groups on it. Spots are in the picture's units (DC_GEO: a
      wide 16:10 layout and a narrow one for phones / narrow ladder panels); the stage keeps the picture's aspect, so the % spots sit exactly on the drawing.
-   - Fielding cells: the 1군 fielders (actOf) only; every one sits in exactly one cell: his main position by default (dcHome), else the cell the user put
+   - Fielding cells: the 1군 fielders (actOf) only (an 이도류 bats as twBatOpts gives him: batting face, ready or why not); every one sits in exactly one cell: his main position by default (dcHome), else the cell the user put
      him in. Order inside a cell is the depth order, the first card is the 주전; the field shows him and two backups (DC_SHOW), the cell's list has all.
      An 이도류 (stored as a pitcher) also bats: once among the pitchers and once in his batting position's cell (dcBat).
    - Pitcher groups: 선발 로테이션 (the agreed plan's rotation, gplDefault; the manager's for other clubs) and 불펜 핵심 (closer, setup, two 승리조).
@@ -47,9 +47,11 @@ function dcGroups(sp,pen,sv,one){ const role=(k,i)=>k==='SP'?(i+1)+'선발':i===
 /* o.plain: ignore the saved plan (league-wide default scores); o.lite: skip the next-starter / rest look-ups */
 function dcData(tid,vis,o){ o=o||{};
   const ok=vis||(()=>true), own=tid===G.user&&!G.unemp, d=gpShowDepth(tid), one=actOf(tid), act=new Set(one.map(p=>p.id));
-  const bats=one.filter(p=>dcBatOk(p)&&!(p.joinY>G.year)&&ok(p)).map(dcBat).filter(Boolean), at={}, no={}; for(const k in d.ln)at[d.ln[k].id]=k;
+  /* 이도류: the engine's batting candidates (47_two_way twBatOpts: batting face, can he bat next game, why not) */
+  const tw=new Map(); if(typeof twBatOpts==='function')try{ for(const x of twBatOpts(tid)||[])if(x&&x.p&&x.face)tw.set(x.p.id,x); }catch(e){}
+  const bats=one.filter(p=>dcBatOk(p)&&!(p.joinY>G.year)&&ok(p)).map(p=>p.isP&&tw.has(p.id)?tw.get(p.id).face:dcBat(p)).filter(Boolean), at={}, no={}; for(const k in d.ln)at[d.ln[k].id]=k;
   let ord=null; try{ ord=d.order||orderList(d.start,tid); }catch(e){} (ord||[]).forEach((p,i)=>{ if(p)no[p.id]=i+1; });
-  const sv=own&&!o.plain?dcOrdOf(tid):null, x=sv?dcOrdX(tid):new Set(), st=p=>dcState(p,act), cells=dcCells(bats,{saved:sv,x,at,no,st});
+  const sv=own&&!o.plain?dcOrdOf(tid):null, x=sv?dcOrdX(tid):new Set(), st=p=>{ const w=p.twV&&tw.get(p.id); return w?(w.ready?'':w.why||'휴식'):dcState(p,act); }, cells=dcCells(bats,{saved:sv,x,at,no,st});
   const out=bats.filter(p=>x.has(String(p.id))).map(p=>{ const r=dcRow(p,dcHome(p),st(p),at[p.id]); r.no=no[p.id]||null; return r; });
   if(own&&!o.lite&&typeof rrToday==='function')for(const k of DC_POS)for(const r of cells[k])if(r.at&&r.at!=='DH'){ try{ r.rest=rrToday(r.at,r.p)==='rest'; }catch(e){} }
   const P=id=>id!=null&&G.players[id]&&G.players[id].team===tid?G.players[id]:null;
@@ -127,7 +129,7 @@ function dcLine(D,k,r,i,inner,label){ const p=r.p, sel=D.edit&&D.sel!=null&&Stri
 function dcCard(D,k,r,i){ const p=r.p, rp=dcRep(p);
   const tag=r.rest?'<em class="dc-tg warn">휴식</em>':r.st?`<em class="dc-tg">${esc(r.st)}</em>`:'';
   const mk=r.off?'외':'서', mkT=r.off?'익히지 않은 포지션':'서브 포지션';
-  const inner=`${i?'':`<span class="dc-fc">${avImg(p)}</span>`}${r.no?`<i class="dc-no" title="타순">${r.no}</i>`:''}${r.sub?`<i class="dc-mk" title="${mkT}">${mk}</i>`:''}<b class="dc-nm">${esc(p.name)}</b>${tag}${dcAbChip(r.ab,rp)}`;
+  const inner=`${i?'':`<span class="dc-fc">${avImg(p)}</span>`}${r.no?`<i class="dc-no" title="타순">${r.no}</i>`:''}${r.sub?`<i class="dc-mk" title="${mkT}">${mk}</i>`:''}<b class="dc-nm">${esc(p.name)}</b>${p.twV?`<i class="dc-mk dc-twm${r.st?' dc-twn':''}" title="이도류: 투수 쪽에도 나옵니다${r.st?' · 다음 경기 타석 불가('+esc(r.st)+')':''}">투</i>`:tag}${dcAbChip(r.ab,rp)}`;
   return dcLine(D,k,r,i,inner,`${POSK[k]||k} ${i?(i+1)+'번째':'주전'} ${p.name}`); }
 function dcCellH(D,k){ const L=(D.cells[k]||[]).filter(r=>D.ok(r.p)), a=D.edit?'dcCell':D.act||'dcPos', v=`${D.tid}:${k}`, more=L.length-DC_SHOW, rk=D.rank?dcPosRank(D,k):0;
   const chip=!rk?'':D.own?`<button type="button" class="dc-rk ${dcRkC(rk)}" data-a="dcDiag" data-v="${k}" title="이 자리 주전 능력의 리그 순위 · 누르면 포지션 진단" aria-label="${esc(POSK[k])} 리그 ${rk}위, 포지션 진단 열기">${rk}위</button>`:`<i class="dc-rk ${dcRkC(rk)}" title="이 자리 주전 능력의 리그 순위">${rk}위</i>`;
