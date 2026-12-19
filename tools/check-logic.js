@@ -51185,6 +51185,14 @@ T('[12-19 통합 번호] 구단 시기: 해체·합병은 담을 자리만 있�
   G.tnames={[into]:[{y0:-Infinity,y1:y-1,city:team(into).city,nick:team(into).nick},{y0:y,y1:null,d0:dnum(y-1,12,1),city:team(into).city,nick:team(into).nick,why:'합병',from:[into,tid]}]};
   const m=clubEras(into).find(p=>p.ev==='merge'); ok(m&&m.y0===y&&m.from.join()===[into,tid].join(),'합병 시기의 원래 구단');
 });
+function fo93Promo(S,d){const V={G:S,PROMO_MAX:10,PROMO_FANV:1,LIM_CNT:{promo:()=>({})},PROMO_EV:{women:{l:'응원 행사',d:'검수',c:4},star:{l:'스타 데이',d:'검수',c:5}},promoScheduledGame:()=>{},promoOf:()=>S.sea.promo[1],promoHomeOpp:()=>null,promoUsed:()=>1,promoWhyNot:(_t,_d,k)=>k==='star'?'스타 없음':'',promoKeepWhy:(_t,k)=>k==='star'?'스타 없음':'',promoEst:(_t,_d,k)=>S.valid?{k,net:100,fan:0,xa:10,why:[]}:null,promoReport:r=>{if(r.k==='old')throw Error('옛 행사 종류');return '결과';},dmd:String,dobj:()=>({w:0}),WD:['일'],tshort:String,money:String,esc:String,ecoIdx:()=>1,limChip:()=>'',limWhy:()=>'',period:()=>'season',csec:(t,b)=>b};
+const src=__p2s1203('src/ui/finance/44c_promotions.js','const promoN=','/* 구장 화면');return new Function(...Object.keys(V),src+';return {ev:()=>promoCalEv('+d+'),box:()=>promoBox('+d+'),card:()=>promoCard()}')(...Object.values(V));}
+function fo93State({bk={},log=[],valid=false}={}){return {user:1,year:2100,day:10,cal:{end:50},sea:{y:2100,promo:{1:{bk,log,xtk:0,xatt:0,inc:0,cost:0}}},valid};}
+T('[12-18 프로모션 화면 QA] 이동된 경기의 실제 행사 결과는 그날 홈경기가 없어도 보인다',()=>{const q=fo93Promo(fo93State({log:[{d:9,k:'women',att:120,xa:3,net:20}]}),9);ok(q.box().includes('프로모션 결과')&&q.box().includes('120명'),'홈 일정이 없다는 이유로 실제 결과가 사라짐');});
+T('[12-18 프로모션 화면 QA] 서스펜디드 예약을 취소된 홈경기로 표시하지 않는다',()=>{const S=fo93State({bk:{12:{a:2,k:'women',sus:{id:'sus'}}}});S.suspG=[{id:'sus',to:14}];const q=fo93Promo(S,12);ok(q.box().includes('14 재개 경기 뒤 개최')&&q.box().includes('promoCancel')&&!q.box().includes('예약 경기 없음'),'재개를 기다리는 행사를 홈경기 없는 예약으로 표시');});
+T('[12-18 프로모션 화면 QA] 요건을 잃은 기존 행사에 취소와 대체 예약이 함께 보인다',()=>{const q=fo93Promo(fo93State({bk:{12:{a:2,k:'star'}},valid:true}),12);ok(q.box().includes('스타 없음')&&q.box().includes('promoCancel')&&q.box().includes('12:women'),'대체 행사만 있고 기존 예약의 취소·사유 누락');});
+T('[12-18 프로모션 화면 QA] 옛 저장의 행사 종류를 모르면 달력과 마케팅 목록이 멈추지 않는다',()=>{const q=fo93Promo(fo93State({log:[{d:9,k:'old',a:2,att:150,xa:3,net:20}]}),9);ok(q.box().includes('이전 행사')&&q.ev()[0]?.t.includes('이전 행사')&&q.card().includes('이전 행사'),'지원하지 않는 종류가 결과 화면을 깨뜨림');});
+T('[12-18 프로모션 화면 QA] 행사 이력 접기 제목에 최근 여섯 건만 표시한다는 점을 알린다',()=>{const q=fo93Promo(fo93State({log:Array.from({length:8},(_,i)=>({d:i,k:'women',a:2,att:120,xa:3,net:20}))}),9);const html=q.card();ok(html.includes('치른 행사 8번 · 최근 6번 표시')&&(html.match(/class="promo-r"/g)||[]).length===6,'전체 8번이라고 표시하나 실제 목록이 6건으로 잘림');});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
