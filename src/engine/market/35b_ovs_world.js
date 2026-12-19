@@ -5,7 +5,7 @@
    3-3 상주 외국인 후보군(G.ovp): 트리플A·NPB·CPBL 등에서 뛰는 외국인 약 80명. 해마다 나이를 먹고 기록을 쌓다가 외국인 시장에 나온다(새로 만드는 후보 대신 일부를 여기서).
        팔리지 않은 후보는 다시 후보군으로 돌아가 다음 해에 같은 사람·이어진 기록으로 나온다. 모든 구단이 같은 후보·같은 공개 기록을 본다 */
 const OVS_NID0=800001; /* 해외 쪽에서 만든 사람 번호(본 선수 번호 흐름과 따로) */
-function ovsNid(){ let n=Math.max(G.ovsNid||OVS_NID0,OVS_NID0); while(G.players[n]||(G.abroad||[]).some(a=>a.id===n))n++; G.ovsNid=n+1; return n; }
+function ovsNid(){ let n=Math.max(G.ovsNid||OVS_NID0,OVS_NID0); while(G.players[n]||(G.arch&&G.arch[n])||(G.abroad||[]).some(a=>a.id===n))n++; /* 12-19 c1: a retired record keeps its number too */ G.ovsNid=n+1; return n; }
 /* 만든 선수를 본 명단에서 떼어 해외 번호를 준다 */
 function ovsDetach(p){ delete G.players[p.id]; apDirty(); p.id=ovsNid(); return p; }
 /* 새 게임 한 번: 시작 세계와 따로 씨앗을 둔 난수로 해외파·후보군을 만든다 */
