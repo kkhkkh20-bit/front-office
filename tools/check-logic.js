@@ -50587,6 +50587,35 @@ T('[12-19 해외 구단 연혁] 4. 내보내기에 리그 칸과 해외 구단 �
   G=structuredClone(globalThis.__yb1218w); worldReset(); let r; withRng(85,()=>{ patchStartingStaff(); r=rosterSetApply(copy); });
   ok(!r.errors.length&&JSON.stringify(G.rosterSet.ovh)===before&&JSON.stringify(leagueYears().filter(e=>!e.h))===dom,'왕복 '+r.errors);
   const t=rosterSetTemplate(2027); ok(t['구단 연도 성적'][0].includes('리그')&&t.설명.some(x=>x[1]==='해외 구단 예시'&&x[0]==='구단 연도 성적')&&t.설명.some(x=>x[0]==='구단연혁'&&x[1]==='해외 구단 예시'),'빈 양식 설명'); });
+const ent1219OF=p=>['LF','CF','RF'].includes(p.pos);
+const ent1219Bad=s=>s.start.filter(x=>{ const p=G.players[x.id]; return ['1B','2B','3B','SS'].includes(x.pos)&&ent1219OF(p)&&(pexpOf(p)[x.pos]||0)<50; }).map(x=>x.pos+':'+x.n);
+T('[12-19 엔트리 기용] 내야 주전 셋이 같은 날 쉬고 벤치 내야수도 쉬면 외야수를 내야에 넣지 않고 주전이 나선다, 우리 구단과 AI 구단 같은 규칙',()=>{ fresh(); G.day=G.cal.open+20; ok(period()==='season','시즌 아님');
+  for(const tid of [G.user,(G.user+1)%G.teams.length]){ const d=depth(tid), reg=['SS','2B','3B'].map(k=>d.ln[k]).filter(Boolean); ok(reg.length===3,'준비: 내야 주전 셋');
+    for(const p of reg)p.fatRest={tid,until:G.day+3}; for(const q of d.bench)if(!q.isP&&!ent1219OF(q))q.fatRest={tid,until:G.day+3};
+    ok(d.bench.some(q=>!q.isP&&ent1219OF(q)),'준비: 벤치 외야수'); const s=gameSide(tid,G.day,false); const bad=ent1219Bad(s);
+    ok(!bad.length,'외야수가 내야 선발 '+tid+' '+JSON.stringify(bad));
+    for(const p of reg)delete p.fatRest; for(const q of d.bench)delete q.fatRest; } });
+T('[12-19 엔트리 기용] 합의 라인업의 내야 주전이 감독 휴식으로 빠졌는데 남은 선수가 외야수뿐이면 그 주전이 나서고 휴식 기록을 남기지 않는다',()=>{ fresh(); G.day=G.cal.open+20; const tid=G.user, plan=gpNat(tid).lnR; ok(Array.isArray(plan)&&plan.length===9,'준비: 합의 라인업');
+  const s=gameSide(tid,G.day,false); ok(!ent1219Bad(s).length,'준비: 감독 라인업은 정상'); for(const o of playersOf(tid).filter(p=>!p.isP&&ent1219OF(p)&&healthy(p)&&!s.order.includes(p)&&!s.bench.includes(p)).slice(0,3))s.bench.push(o); const all=[...s.order,...s.bench].filter(p=>p&&!p.isP);
+  const ifIds=plan.filter(x=>['SS','2B','3B'].includes(x[1])).map(x=>x[0]); ok(ifIds.length===3,'준비: 합의 내야 셋');
+  const rest=new Set([...ifIds,...all.filter(p=>!ent1219OF(p)&&!plan.some(x=>x[0]===p.id)).map(p=>p.id)]); s.gpRest=rest; ok(all.some(p=>ent1219OF(p)&&!plan.some(x=>x[0]===p.id)),'준비: 남은 외야수');
+  s.restWrites=ifIds.map(id=>Object.assign(()=>{},{pid:id})); const r=gpLnApply(s,plan,false); ok(r,'합의 라인업 적용 실패'); const bad=ent1219Bad(s);
+  ok(!bad.length,'합의 라인업 대체로 외야수가 내야 선발 '+JSON.stringify(bad)); ok(ifIds.every(id=>s.start.some(x=>x.id===id)),'합의 내야 주전이 빠짐'); ok(!s.restWrites.some(w=>ifIds.includes(w.pid)),'나선 주전에게 휴식 기록'); });
+T('[12-19 엔트리 기용] 단장 말소 뒤 빈자리는 같은 쪽 2군 선수(내야는 내야)로 채우고, 같은 날 단장이 콜업 건의한 선수가 그 자리를 받아 감독이 채운 선수는 재등록 대기 없이 2군으로 돌아간다',()=>{ fresh(); G.day=G.cal.open+30; G.entryY=G.year; ok(entryOn(),'엔트리 운영 아님'); const tid=G.user, lim=entryLimit(), m=G.mgr[tid]; m.rel=80; m.ego=40;
+  const PS=playersOf(tid), isIF=p=>!p.isP&&!isC(p)&&!ent1219OF(p); for(const p of PS){ p.injOut=0; delete p.downDay; } entryManage(tid,false,true);
+  let ent=PS.filter(p=>p.e1); const farmP=PS.filter(p=>p.isP&&!p.e1&&canUp(p));
+  while(ent.filter(p=>p.isP).length>13){ const x=ent.filter(p=>p.isP).sort((a,b)=>ovr(a)-ovr(b))[0]; x.e1=false; const y=PS.find(p=>!p.isP&&!p.e1&&canUp(p)&&!isIF(p)); if(!y)break; y.e1=true; ent=PS.filter(p=>p.e1); }
+  ok(ent.filter(p=>p.isP).length<Math.round(lim*.5)&&ent.length===lim,'준비: 1군 투수 '+ent.filter(p=>p.isP).length+' / '+ent.length+' (한도 '+lim+')'); ok(farmP.length>0,'준비: 2군 투수');
+  const farmIF=PS.filter(p=>isIF(p)&&!p.e1&&canUp(p)&&!p.ys); ok(farmIF.length>=2,'준비: 2군 내야수 둘');
+  const core=new Set(Object.values(depth(tid).ln).map(p=>p.id)); const x=ent.find(p=>isIF(p)&&!core.has(p.id)&&entryDownWhy(p)===''&&hn('req'+G.day,p.id)>-1.2)||ent.find(p=>isIF(p)&&entryDownWhy(p)===''&&hn('req'+G.day,p.id)>-1.2); ok(x,'준비: 말소할 내야수');
+  const before=new Set(ent.map(p=>p.id)); const rng=FO_RNG; let msg='';
+  try{ FO_RNG=()=>0; msg=reqEntry(x.id,false); }finally{ FO_RNG=rng; }
+  ok(!x.e1,'말소 안 됨 '+msg); const nw=PS.filter(p=>p.e1&&!before.has(p.id)); ok(nw.length===1,'빈자리 보충 수 '+nw.length); const z=nw[0];
+  ok(z&&isIF(z),'내야수 자리에 다른 쪽 선수 콜업: '+(z?z.name+' '+(z.isP?'투수':z.pos):'-')); ok(z&&msg.includes(z.name),'말소 결과에 채운 선수 이름 없음 '+msg);
+  const y=farmIF.find(p=>p!==z&&canUp(p)&&hn('req'+G.day,p.id)>-1.2); ok(y,'준비: 콜업 건의할 2군 내야수'); const keep=PS.filter(p=>p.e1&&p!==z).map(p=>p.id);
+  let m2=''; try{ FO_RNG=()=>0; m2=reqEntry(y.id,true); }finally{ FO_RNG=rng; }
+  ok(y.e1,'단장 콜업 실패 '+m2); ok(z&&!z.e1,'감독이 채운 선수가 남고 다른 선수가 내려감'); ok(keep.every(id=>G.players[id].e1),'다른 1군 선수가 말소됨'); ok(z&&canUp(z)&&z.downDay==null&&!z.autoUp,'되돌린 선수에 재등록 대기 '+(z&&z.downDay));
+  ok(PS.filter(p=>p.e1).length===lim,'1군 인원 '+PS.filter(p=>p.e1).length); });
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
