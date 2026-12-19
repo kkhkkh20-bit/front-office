@@ -24,13 +24,6 @@
 .lnk{border:0;background:none;color:inherit;font:inherit;padding:0;cursor:pointer;text-decoration:underline dotted;text-align:left}
 .l6-nmc{display:flex;gap:var(--space-1);align-items:center;min-width:0}
 .l6-tbl .good{color:var(--good)}.l6-tbl .bad{color:var(--bad)}
-/* ---- player sheet ---- */
-.l6-ps{display:flex;flex-direction:column;gap:var(--space-2);min-width:0}
-.l6-psh{display:flex;gap:var(--space-2);align-items:center;min-width:0;flex-wrap:wrap}
-.l6-posl{display:flex;flex-wrap:wrap;gap:var(--space-1) var(--space-2);font-size:var(--ui-caption)}
-.l6-pk{display:flex;flex-wrap:wrap;gap:var(--space-1) var(--space-3);align-items:center;font-size:var(--ui-caption)}
-.l6-mets{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:var(--space-1)}
-.l6-met{display:flex;justify-content:space-between;gap:var(--space-1);align-items:center;font-size:var(--ui-caption)}
 .l6-dts{white-space:nowrap}
 .l6-dts .l5-dots,.l6-dts{line-height:1}
 .l6-pbar{display:flex;flex-direction:column;gap:var(--space-2);position:sticky;bottom:0;padding-top:var(--space-2);background:var(--panel,#1a212b)}
@@ -89,4 +82,36 @@
   .l6-sidetab{display:inline-flex}
   .l6-two{grid-template-columns:minmax(0,1fr)}
   .l6-two.l6-sa>.l6-side:nth-child(2),.l6-two.l6-sb>.l6-side:nth-child(1){display:none}
+}
+/* ---- 12-19 team view (09_lad6 ladTeamView): the career depth chart page frame (99_depth_chart_1219.css dc-page/dc-head/dc-body).
+   PC: the header stays, the body below it is the one scroll panel (field + pitching staff with the ladder cards, then the roster). ---- */
+#app main>.dc-page.l6-tv{flex:1 1 0;min-height:0;overflow:hidden}
+.l6-tvn{font-size:var(--ui-body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.l6-tvs{font-size:var(--ui-caption);color:var(--muted);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:18rem}
+.l6-tvsc{margin:0;font-size:var(--ui-caption);color:var(--ink);flex:none}
+.dc-page.l6-tv>.l6-tvb{flex:1 1 0;min-height:0;overflow:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:var(--space-2);min-width:0}
+.l6-tvb{container-type:size}
+.l6-tv .dc-body{flex:none;height:100cqh}
+.l6-tvr{display:flex;flex-direction:column;gap:var(--space-2);min-width:0;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+#app .l6-tvr>.card{margin:0}
+#app .l6-tvr>.dc-staff{overflow:visible;padding:var(--space-2)}
+.l6-tv .dc-m.bad b{color:var(--bad)}
+.l6-ros{margin:0}
+.l6-ros .ui-bar{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-1) var(--space-2)}
+.l6-ros .ui-bar h3{margin:0;font-size:var(--ui-body)}
+.l6-ros .ui-tools{margin-left:auto}
+.l6-rt .pn{display:flex;align-items:center;gap:var(--space-1);min-width:0}
+.l6-rt .pn img,.l6-rt .pn .av{width:var(--face-sm);height:var(--face-sm);flex:none}
+.l6-rt tr.click{cursor:pointer}
+.l6-rt tr.click:hover td{background:var(--fr-hover)}
+.l6-rt .rt-sub{font-style:normal;color:var(--muted)}
+.l6-sq{display:flex;flex-direction:column;min-height:0}
+@media(max-width:1099px){
+  #app main>.dc-page.l6-tv{overflow:visible;flex:none}
+  .l6-tvb{overflow:visible;flex:none;container-type:normal}
+  .l6-tv .dc-body{height:auto}
+  .l6-tvr{overflow:visible}
+}
+@media(max-width:699px){
+  .l6-tvs{max-width:100%}
 }

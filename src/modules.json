@@ -777,6 +777,7 @@
       "src/ui/uladder/07_uladder_cast.js",
       "src/ui/uladder/08_lad5_ui.js",
       "src/ui/uladder/09_lad6_ui.js",
+      "src/ui/uladder/10_lad_player.js",
       "src/ui/runtime/98_pro_lock.js",
       "src/ui/runtime/99_boot.js"
     ],

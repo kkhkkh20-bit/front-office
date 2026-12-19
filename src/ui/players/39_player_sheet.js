@@ -487,6 +487,8 @@ function renderSheet0(){
   if(UI.game!=null){ el.innerHTML=gameSheet(UI.game); return; }
   if(UI.posSheet){ el.innerHTML=UI.posSheet.startsWith('dc:')?dcSheet(UI.posSheet.slice(3)):UI.posSheet.includes(':')?teamPosSheet(UI.posSheet):posSheet(UI.posSheet); return; } /* 12-19 뎁스 차트 candidate list (76b_depth_chart) */
   if(UI.wkres&&UI.sheet==null&&!UI.menu){ el.innerHTML=UI.title?'':wkResSheet(); return; } /* 저장된 결과 요약은 이어하기 뒤에 연다. 시작 화면의 버튼을 가리지 않는다. */
+  if(UI.ladP&&UI.sheet==null&&typeof ladPlayerSheet==='function'){ el.innerHTML=ladPlayerSheet(); return; }
+  if(UI.ladPos&&UI.sheet==null&&typeof ladPosSheet==='function'){ el.innerHTML=ladPosSheet(); return; } /* 12-19 ladder depth chart box: the career candidate list sheet */ /* 12-19 ladder deck player: the career player sheet on the deck snapshot (uladder/10_lad_player.js) */
   if(UI.sheet==null){ el.innerHTML=''; return; }
   if(UI.sheet!=null&&!G.players[UI.sheet]&&G.arch&&G.arch[UI.sheet]){ el.innerHTML=archSheet(G.arch[UI.sheet]); return; } /* 리그를 떠난 선수: 보관된 1군 기록 */
   const p=G.players[UI.sheet]; if(!p){UI.sheet=null; el.innerHTML=''; return;}
