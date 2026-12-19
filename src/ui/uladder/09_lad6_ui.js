@@ -232,13 +232,21 @@ function l6ChPage(){ l5LoadMe(); const M=L5.me, m=L6.m;
 function l6Dots(L){ return (L||[]).map(r=>`<i class="l5-dot l5-r${r}" title="${r==='W'?'승':r==='L'?'패':'무'}"></i>`).join('')||'-'; }
 const l6Pct=(w,l)=>w+l?(w/(w+l)).toFixed(3).replace(/^0/,''):'-';
 function l6RankRows(rows,o){ o=o||{}; const M=L5.me;
-  return `<div class="ui-scroll" role="region" aria-label="${esc(o.label||'순위표')}" tabindex="0"><table class="tbl l6-tbl l6-st"><thead><tr><th>순위</th><th class="tl">덱</th><th class="tl">단장</th><th>승</th><th>패</th><th>무</th><th>승률</th><th>점수</th><th>연승</th><th>최근 10경기</th></tr></thead><tbody>${rows.map(r=>`<tr class="${M&&M.pub&&M.pub===r.pub?'me':''}"><td class="num">${r.rank!=null?r.rank:'-'}</td><td class="tl"><button type="button" class="lnk" data-a="${o.snap?'l5Snap':'l5View'}" data-v="${o.snap?`${r.week}:${r.rank}`:esc(r.pub||'')}">${l5Club(r.club,20)} ${esc(r.name||'')}</button></td><td class="tl">${esc(r.nickname||'')}</td><td class="num">${r.w|0}</td><td class="num">${r.l|0}</td><td class="num">${r.t|0}</td><td class="num">${l6Pct(r.w|0,r.l|0)}</td><td class="num"><b>${r.score|0}</b></td><td class="num">${r.streak!=null?r.streak|0:'-'}</td><td class="l6-dts">${r.last10?l6Dots(r.last10):'-'}</td></tr>`).join('')||'<tr><td colspan="10">아직 경기한 덱이 없습니다.</td></tr>'}</tbody></table></div>`; }
+  return `<div class="ui-scroll" role="region" aria-label="${esc(o.label||'순위표')}" tabindex="0"><table class="tbl l6-tbl l6-st"><thead><tr><th>순위</th><th class="tl">덱</th><th class="tl">단장</th><th>승</th><th>패</th><th>무</th><th>승률</th><th>점수</th><th>연승</th><th>최근 10경기</th></tr></thead><tbody>${rows.map(r=>`<tr class="${M&&M.pub&&M.pub===r.pub?'me':''}"><td class="num">${r.rank!=null?r.rank:'-'}</td><td class="tl"><button type="button" class="lnk" data-a="${o.snap?'l5Snap':'l5View'}" data-v="${o.snap?`${r.week}:${r.rank}`:esc(r.pub||'')}">${l5Club(r.club,20)} ${esc(r.name||'')}</button></td><td class="tl">${esc(r.nickname||'')}</td><td class="num">${r.w|0}</td><td class="num">${r.l|0}</td><td class="num">${r.t|0}</td><td class="num">${l6Pct(r.w|0,r.l|0)}</td><td class="num"><b>${r.score|0}</b></td><td class="num">${r.streak!=null?r.streak|0:'-'}</td><td class="l6-dts">${r.last10?l6Dots(r.last10):'-'}</td></tr>`).join('')||`<tr><td colspan="10">${o.snap?'아직 경기한 덱이 없습니다.':'아직 등록된 덱이 없습니다.'}</td></tr>`}</tbody></table></div>`; }
+/* 12-19 (owner "쭉 떠야지 1위부터", "본인 순위 쪽"): every registered deck by score, 50 a page; my rank row stays above the table and jumps to my page */
+const l6RkPage=r=>Math.max(1,Math.ceil((r|0)/((L5.board&&L5.board.per)||50)));
+function l6MyRank(M){ if(!M||!M.deck)return ''; const R=M.week_rec||{}, pg=M.rank?l6RkPage(M.rank):0;
+  return `<div class="l6-myrank" role="group" aria-label="내 순위">${[M].map(x=>`<button type="button" class="l6-myr" data-a="l6RPage" data-v="me" ${pg?'':'disabled'}><span>내 순위</span><b class="num">${x.rank?x.rank+'위':'-'}</b><span>${esc(x.deck.name||'')}</span><span>점수 <b class="num">${x.score|0}</b></span><span>이번 주 ${l5WL(R.w|0,R.l|0,R.t|0)}</span><span>연승 <b class="num">${x.streak|0}</b></span>${pg?`<em>${pg}쪽으로</em>`:''}</button>`).join('')}</div>`; }
+function l6Pager(B){ const p=B.page||1, n=B.pages||1; if(n<=1)return '';
+  const b=(v,l,dis,lab)=>`<button type="button" class="btn dense" data-a="l6RPage" data-v="${v}" ${dis?'disabled':''} aria-label="${lab}">${l}</button>`;
+  return `<nav class="l6-pager" aria-label="순위표 쪽">${b(1,'≪',p<=1,'첫 쪽')}${b(p-1,'‹ 이전',p<=1,'이전 쪽')}<span class="num">${p} / ${n}쪽</span>${b(p+1,'다음 ›',p>=n,'다음 쪽')}${b(n,'≫',p>=n,'마지막 쪽')}</nav>`; }
 function l6RankPage(){ l5LoadBoard(); l5LoadMe(); const B=L5.board, M=L5.me;
   if(!B)return [l5Card('주간 순위',L5.boardSt==='err'?`<div class="note bad">${esc(L5.boardMsg||'순위를 받지 못했습니다.')}</div><div class="btns"><button type="button" class="btn" data-a="l5Reload">다시 받기</button></div>`:'<p>순위를 받는 중입니다.</p>')];
-  const head=`<p class="l5-week">${esc(B.label)} · 마감까지 <b>${l5Left(B.ends)}</b> · 순위에 오른 덱 <b class="num">${B.n|0}</b> / 등록 덱 <b class="num">${B.decks|0}</b></p>`;
-  const mine=M&&M.deck&&!(B.top||[]).some(r=>r.pub===M.pub)?`<div class="l5-mine"><span>내 순위</span><b class="num">${M.rank?M.rank+'위':'순위 밖'}</b><span>점수 <b class="num">${M.score|0}</b> · 이번 주 ${l5WL(M.week_rec.w,M.week_rec.l,M.week_rec.t)}</span>${M.rank?'':'<small>이번 주 공격이나 방어 1경기부터 순위에 오릅니다.</small>'}</div>`:'';
+  const total=B.total!=null?B.total:(B.top||[]).length, wait=L5.boardSt==='loading'?' <small role="status">받는 중</small>':'';
+  const head=`<p class="l5-week">${esc(B.label)} · 마감까지 <b>${l5Left(B.ends)}</b> · 등록 덱 <b class="num">${total|0}</b> · 이번 주 경기한 덱 <b class="num">${B.n|0}</b>${wait}</p>`;
+  if(L6.rkFocus&&L5.boardSt==='ok'&&M&&M.rank&&(B.page||1)===l6RkPage(M.rank)){ L6.rkFocus=false; setTimeout(()=>{ const r=document.querySelector('.l6-st tr.me'); if(r&&r.scrollIntoView)r.scrollIntoView({block:'center'}); },0); }
   const ch=B.champ?l6RankRows([Object.assign({},B.champ,{rank:1})],{snap:true,label:'지난주 우승'}):'<p class="l5-cap">아직 끝난 주가 없습니다.</p>';
-  return [l5Card('이번 주 순위',head+l6RankRows(B.top||[],{label:'이번 주 상위 10'})+mine,'월요일 0시부터 일요일 23시 59분(한국 시간)까지 한 주입니다. 이번 주에 공격이나 방어로 한 경기 이상 치른 덱이 순위에 오릅니다. 주가 끝나면 1위가 주간 우승으로 남고, 모든 점수가 1000점 쪽으로 절반 돌아갑니다.')+l5Card('지난주 우승',ch,'우승 당시 덱을 볼 수 있습니다.')]; }
+  return [l5Card('이번 주 순위',head+l6MyRank(M)+l6Pager(B)+l6RankRows(B.top||[],{label:`이번 주 순위 ${B.page||1}쪽`})+l6Pager(B),'등록한 덱 전체를 점수순으로 1위부터 보여 줍니다(동점이면 먼저 등록한 덱이 앞). 이번 주에 경기하지 않은 덱은 0승 0패로 나옵니다. 주간 우승은 이번 주에 공격이나 방어로 1경기 이상 치른 덱 가운데 1위가 받습니다. 주는 월요일 0시부터 일요일 23시 59분(한국 시간)까지이고, 주가 끝나면 모든 점수가 1000점 쪽으로 절반 돌아갑니다.','l6-rankc')+l5Card('지난주 우승',ch,'우승 당시 덱을 볼 수 있습니다.')]; }
 /* ---- 내 덱 / 선수단 ---- */
 function l6Away(M){ if(!M||!M.away||L6.awayShown)return ''; const a=M.away; return `<div class="note ${a.d>=0?'good':'bad'} l6-away" role="status">내가 없는 사이 방어 ${l5WL(a.w,a.l,a.t)}, ${l5Sgn(a.d)}점 <button type="button" class="btn dense" data-a="l6AwayOk">확인</button></div>`; }
 function l6SquadPage(){ l5LoadMe(); const M=L5.me; if(!M||!M.deck||!M.e)return [l5Card('선수단',M&&!M.deck?'<p>먼저 내 덱을 등록해 주세요.</p>':'<p>내 덱을 받는 중입니다.</p>')];
@@ -282,6 +290,7 @@ Object.assign(A,{
   l6Game(v){ L6.mTab='box'; return l6GameOpen(v); },
   l6GClose(){ L6.gvSel=null; render(); },
   l6AwayOk(){ L6.awayShown=true; render(); },
+  l6RPage(v){ const M=L5.me, B=L5.board||{}; let p=v==='me'?(M&&M.rank?l6RkPage(M.rank):0):parseInt(v,10); if(!p)return; p=Math.min(Math.max(1,p),B.pages||p); L6.rkFocus=v==='me'; if(p===(L5.boardPage||1)&&L5.boardSt==='ok'){ render(); return; } L5.boardPage=p; L5.boardSt=''; render(); },
 });
 /* plan selects and checkboxes change the draft without leaving the page */
 if(typeof document!=='undefined'){
