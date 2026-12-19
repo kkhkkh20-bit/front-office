@@ -50008,6 +50008,40 @@ T('[12-18 imported draft history] 과거 해외 파일만 남아 있으면 비�
 T('[12-18 imported draft history] 이름과 생일과 지명 구단이 같은 다른 선수의 이력을 둘 다 남긴다',()=>{const make=id=>({id,name:'동명이인',birth:'2000-01-01',team:1,rsDraft:{y:2020,club:'원소속',no:id}});const ui=importedPickView1218({players:{12:make(12),13:make(13)},extra:[{name:'동명이인',birth:'2000-01-01',d:{y:2020,club:'원소속',no:12}}]});const l=ui.rsPickList();ok(l.length===2&&l.map(r=>r.d.no).join(',')==='12,13','별개 선수의 서로 다른 지명이 같은 사람으로 합쳐짐');});
 T('[12-18 imported draft history] 은퇴 선수의 지명 이력에서도 보관 선수 카드가 열린다',()=>{const ui=importedPickView1218({players:{},arch:{14:{id:14,name:'은퇴 검수',retY:2025,pos:'OF',rsDraft:{y:2018,club:'원소속'}}}});const h=ui.rsPickContent(ui.rsPickList(),{});ok(h.includes('data-a="player" data-v="14"')&&h.includes('은퇴 검수'),'보관 카드가 있는 선수가 일반 텍스트로만 보임');});
 T('[12-18 imported draft history] 현 명단 필터에는 소속 있는 국내외 선수만 남긴다',()=>{const d={y:2020,club:'원소속'},ui=importedPickView1218({players:{12:{id:12,name:'국내소속검수',team:0,rsDraft:d},13:{id:13,name:'무소속검수',team:null,rsDraft:d}},abroad:[{id:14,name:'해외소속검수',lg:'MLB',pj:JSON.stringify({rsDraft:d})}]});const h=ui.rsPickContent(ui.rsPickList(),{group:'now'});ok(h.includes('국내소속검수')&&h.includes('해외소속검수')&&!h.includes('무소속검수'),'현 명단에서 해외 소속을 빼고 무소속을 포함함');});
+T('[12-19 해외 재정] 단장실 재정의 숫자는 계약·트레이드 검사와 같은 값이고, 읽기만 하며 국내 구단은 없음',()=>{
+  ovgmFixture();ovgDaily();const calls=__rngCalls(),st=__rngState(),snap=JSON.stringify(G.ovgm);
+  let n=0;
+  for(const lg of OVGM_LEAGUES)for(const c of clubRefs(lg)){
+    const F=clubFin(lg,c),f=ovgmFinance(lg,c),w=ovgmCrewFinance(lg,c),d=ovdFinance(lg,c);
+    ok(F.budget===f.budget&&F.pay===f.pay&&F.tax===f.tax&&F.reserved===f.reserved&&F.left===f.left,lg+' '+c+' 연봉 예산');
+    ok(JSON.stringify(F.staff.coach)===JSON.stringify(w)&&JSON.stringify(F.staff.dept)===JSON.stringify(d),lg+' '+c+' 인건비');
+    ok(F.future[0].amt===F.pay&&F.rows.reduce((s,r)=>s+r.v[0],0)+F.abroad===F.pay&&F.unit==='usd10k',lg+' '+c+' 올해 줄 = 계약 총액');
+    ok(F.future.every((x,k)=>!k||x.amt<=F.future[k-1].amt+F.rows.reduce((s,r)=>s+(k===1&&r.e.ct?.next?Math.max(0,r.e.ct.next-r.e.ct.amt):0),0)),lg+' '+c+' 향후 연봉은 늘지 않음(인상분 제외)');
+    n++;
+  }
+  ok(n===OVGM_LEAGUES.reduce((s,lg)=>s+clubRefs(lg).length,0)&&clubFin('kr',0)===null&&clubFin('LMB',0)===null,'모든 해외 구단 · 국내·없는 리그 제외 '+n);
+  ok(JSON.stringify(G.ovgm)===snap&&__rngCalls()===calls&&__rngState()===st,'읽기만으로 저장·주 난수 변화 없음');
+});
+T('[12-19 해외 재정] 향후 연봉은 남은 계약 해만, 다음 시즌 인상액 반영, 미국 리그만 경쟁균형세 규정',()=>{
+  ovgmFixture();ovgDaily();const c=1,F0=clubFin('MLB',c),R=F0.rows;
+  ok(R.length>10,'계약 선수 '+R.length);
+  const a=R.find(r=>r.e.ct.y===1),b=R.find(r=>r.e.ct.y>=3);
+  ok(!a||a.v.slice(1).every(v=>v==null),'1년 남은 계약은 올해만');
+  ok(!b||b.v[2]===b.e.ct.amt&&b.v[b.e.ct.y]==null||b.e.ct.y>=5,'3년 이상 남은 계약');
+  const e=R[0].e,keep=JSON.stringify(e.ct);e.ct.y=Math.max(e.ct.y,3);e.ct.next=e.ct.amt+100;
+  const F=clubFin('MLB',c),r=F.rows.find(x=>x.e===e);ok(r.v[1]===e.ct.amt+100&&r.v[2]===e.ct.amt,'다음 시즌 인상액');
+  e.ct=JSON.parse(keep);
+  ok(F.rule&&F.rule.line===24400&&F.tax===ovgmFinance('MLB',c).tax,'미국 경쟁균형세');
+  ok(clubFin('NPB',0).rule===null&&clubFin('AAA',0).rule===null&&clubFin('CPBL',0).rule===null,'다른 리그는 세금 없음');
+  ok(clubFin('NPB',0).owner.goalL===OVGM_GOAL[ovgmOffice('NPB',0).goal],'구단주 목표');
+});
+T('[12-19 해외 재정] 단장실 탭·왼쪽 메뉴에 재정, 국내 재정 화면처럼 올해 예산·향후 연봉·한도·세금',()=>{
+  const desk=__fnSrc1122('src/ui/league/16j_ovs_office.js','ovgmDesk'),side=__fnSrc1122('src/ui/league/16j_ovs_office.js','ovgmSideTasks'),menu=__fnSrc1122('src/ui/league/16j_ovs_office.js','ovgmMenu');
+  ok(desk.includes("['money','재정']")&&desk.includes("tab==='money'?ovgmFinancePanel(lg,c)"),'단장실 탭');
+  ok(side.includes("'ovgmTask:money','재정','f_coins'")&&menu.includes("ovgmLink('ovgmTask','money','재정')"),'왼쪽 메뉴·모바일 메뉴');
+  const src=__fnSrc1122('src/ui/league/16n_ovs_finance.js','ovgmFinancePanel');
+  ok(src.includes('clubFin(lg,c)')&&src.includes("inTabs('ovfin',[['bud','올해 예산'],['fut','향후 연봉'],['lim','한도·세금']])")&&src.includes('hiI(OVFIN_BUDGET_HELP)')&&!src.includes('KBO'),'국내 재정 화면 구조');
+});
 function starReviewUi1218(S,Y={}){const e='src/ui/league/45c_allstar_history.js',h='src/ui/league/77b_all_star_hub.js';const a=__p2s1203(e,'const ASG_SLOT_ORD=','// Imported honours'),b=__p2s1203(h,'function asgHubYears(','/* ---- 올스타전 중계'),c=__p2s1203(h,'Object.assign(A,',null);return eval('const G=S,UI=Y,A={},render=()=>{},asgHas=()=>false,POSS={},POSK={},ASG_SIDES=["나눔","드림"],PS_RD_ALL=[],esc=x=>String(x??""),dmd=x=>String(x),csec=(l,v)=>v,avImg=()=>"",asgGN=(o,s)=>o?.lg?.[s==="드림"?0:1]||s,asgSideName=(s,y)=>asgGN(G.allStars?.[y],s),asgVs=()=>"",asgEventStatus=()=>"",awardHistoryRows=()=>G.rows||[],rsAwardHistory=()=>[],inTab=(k,v)=>{(UI.it??={})[k]=v;},inTabs=(k,L,def)=>({cur:UI.it?.[k]||def,bar:""});'+a+b+c+';({asgHubRoster,asgHubGame,asgEventCard,awardHistView,actions:A,asgHubView})');}
 T('[12-18 all-star history presentation] 양대 리그 올스타 명단에 그 시즌의 리그명이 표시된다',()=>{const y=2029,A={y,lg:['북부 리그','남부 리그'],teams:{나눔:[],드림:[]}},ui=starReviewUi1218({players:{},allStars:{[y]:A}});const h=ui.asgHubRoster(A,y);ok(h.includes('남부 리그 올스타')&&h.includes('북부 리그 올스타')&&!h.includes('나눔 올스타'),'명단 탭에 리그명 대신 내부 진영명 표시');});
 T('[12-18 all-star history presentation] 양대 리그 경기 점수와 MVP와 박스스코어가 같은 팀 이름을 쓴다',()=>{const y=2029,side={bat:[],pit:[]},A={y,game:{lg:['북부 리그','남부 리그'],hs:3,as:1,win:'나눔',mvp:{id:1,n:'검수 MVP',side:'나눔',line:'2안타'},box:{a:side,h:side}}},ui=starReviewUi1218({players:{},allStars:{[y]:A}});for(const h of [ui.asgHubGame(A,y),ui.asgEventCard(A,y)])ok(h.includes('남부 리그 · 2안타')&&h.includes('eyebrow">남부 리그</div>')&&h.includes('eyebrow">북부 리그</div>'),'MVP 또는 박스스코어에서 경기 점수와 다른 팀명이 표시됨');});

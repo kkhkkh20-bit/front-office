@@ -58,6 +58,14 @@ const OUT=process.env.LP1218_OUT||path.join(os.tmpdir(),'league-parity-1218');
    {const ok=dh.cands>=3&&dh.tip&&!dh.err&&dh.shown&&dh.sw<=width+1&&(width<1100||dh.sh<=height+1);if(!ok)fails++;console.log((ok?'PASS ':'FAIL ')+width+' desk department hiring · candidates '+dh.cands+' · hired shown '+dh.shown+' · scroll '+dh.sw+'x'+dh.sh+(dh.err?' · '+dh.err:''));}
    await page.evaluate(()=>{const b=document.querySelector('.ovgm-dept-hire');b&&b.scrollIntoView({block:'start'});});
    await page.screenshot({path:path.join(OUT,'desk-dept-'+width+'.png')});
+   /* stage 5 (12-19): the desk's 재정 tab, three sub-tabs like the domestic 재정 screen */
+   for(const sub of ['bud','fut','lim']){
+    const fm=await page.evaluate(sub=>{UI.ovgmTab='money';UI.it=UI.it||{};UI.it.ovfin=sub;render();document.querySelector('.ovgm-nav')?.scrollIntoView({block:'start'});const tabs=[...document.querySelectorAll('.itabs button')].map(b=>b.textContent);
+      return {tabs,cards:document.querySelectorAll('.ovgm .card, .ovgm section').length,side:!!document.querySelector('[data-a="ovgmTask"][data-v="money"]'),pay:document.body.textContent.includes(ovgmDollars(ovgmFinance('NPB',3).pay)),sw:document.documentElement.scrollWidth,sh:document.documentElement.scrollHeight};},sub);
+    const ok=fm.tabs.join(',').includes('올해 예산,향후 연봉,한도·세금')&&fm.cards>0&&(width<1100||fm.side)&&(sub!=='bud'||fm.pay)&&fm.sw<=width+1&&(width<1100||fm.sh<=height+1);if(!ok)fails++;
+    console.log((ok?'PASS ':'FAIL ')+width+' desk finance '+sub+' · cards '+fm.cards+' · scroll '+fm.sw+'x'+fm.sh);
+    await page.screenshot({path:path.join(OUT,'desk-fin-'+sub+'-'+width+'.png')});
+   }
    /* stage 2b-2: the players tab's roster count carries the league roster rules with domestic values in the shared ? help */
    const pl=await page.evaluate(()=>{UI.ovgmTab='players';render();const h=[...document.querySelectorAll('.ovgm-detail')].map(d=>d.querySelector('.hi-i')).find(Boolean);
      return {tip:h?h.getAttribute('data-tip'):'',sw:document.documentElement.scrollWidth,sh:document.documentElement.scrollHeight};});
