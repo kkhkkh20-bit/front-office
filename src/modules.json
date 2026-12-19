@@ -1001,7 +1001,8 @@
       "src/css/components/99_controls_1215.css",
       "src/css/components/99_hover_card_1217.css",
       "src/css/zz_features/99_futures_hub_1218.css",
-      "src/css/zz_features/99_depth_chart_1219.css"
+      "src/css/zz_features/99_depth_chart_1219.css",
+      "src/css/zz_features/99c_face_rows_1220.css"
     ],
     "graphics": [
       "src/gfx/matches/kart.js",
