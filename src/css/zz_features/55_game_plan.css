@@ -42,10 +42,10 @@
 .gp-odds b.good{color:var(--good)}.gp-odds b.warn{color:var(--warn)}.gp-odds b.bad{color:var(--bad)}
 .gp-why{grid-column:1/-1}
 .gp-go{gap:6px;flex-wrap:wrap;margin-top:4px}
-.gp-res{padding:6px;border-radius:4px;background:#ffffff0c;font-size:13px}
+.gp-res{padding:var(--space-2);border:var(--hairline) solid var(--line);border-radius:var(--r);background:var(--panel2);font-size:var(--fs-body)}
 .gp-res ul{margin:4px 0 0;padding-left:4px;list-style:none}
 .gp-res li.ok{color:var(--good)}.gp-res li.no{color:var(--bad)}
-.gp-res.agree{border-left:3px solid var(--good)}.gp-res.partial{border-left:3px solid var(--warn)}.gp-res.refuse,.gp-res.err{border-left:3px solid var(--bad)}
+/* 12-20 UI 3: no left state bars (50_no_side_bars); the result text and li.ok/li.no carry the state */
 .gp-foot{margin:4px 0 0}
 .gp-tools{margin-top:4px}
 .gp-tip{margin:0 0 2px}

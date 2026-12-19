@@ -12,7 +12,7 @@
 
 ## unified-id-1219
 
-- [Plan](UNIFIED-ID-PLAN.md): owner decided no deletion of retired records; order a -> c -> d. Stage a deployed: 22ia_roster_numbers (rsNoPrep in exlStyJoin, G.rosterSet.pmap), roster file 인물번호·구단번호. Stage c1: 96u_uid (registry G.uid, uidOf/personOf/clubOf, uidSync at newGame/migrateDraft/daily; nothing reads it yet), same-output via STRIP=tools/same-output-strip-uid-1219.cjs. Test `12-19 통합 번호`. Next: ask owner before c2 (G.tnames periods) / c3 (screens).
+- [Plan](UNIFIED-ID-PLAN.md), all stages built (a, c1, c2, c3, d). a: 22ia_roster_numbers (roster file 인물번호·구단번호). c1: 96u_uid (registry G.uid, uidOf/personOf/clubOf; uidSync at newGame/migrateDraft/daily). c2: 87u_club_eras (clubEraAt/clubEras, stores nothing). c3: 35u_club_eras (연대기 구단 시기, editor P/C tags). d: 22w_roster_past + 72x_roster_past (sheets 은퇴인물·은퇴기록·옛구단·옛구단성적 -> G.rosterSet.past, 역사 tab, registry keys pre:/old:). Tests `12-19 통합 번호` (18). Not done: see each stage's "하지 않은 것" in the plan.
 
 ## hover-card-1217
 

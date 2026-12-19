@@ -37,7 +37,7 @@ function gpReserves(){
   }).join('');
   const msg=state?.notice;
   const result=msg&&state.tid===G.user&&msg.day===G.day
-    ?`<p role="status" class="gp-call-status${msg.moves?' registered':''}">${esc(msg.text)}${msg.moves?`<br>${esc(msg.moves)}`:''}</p>`:'';
+    ?`<p role="status" class="gp-call-status${msg.moves?' registered':''}">${msg.moves?'<span class="pill good">등록</span>':'<span class="pill warn">미등록</span>'}${esc(msg.text)}${msg.moves?`<br>${esc(msg.moves)}`:''}</p>`:'';
   return `<section class="gp-farm" tabindex="-1" aria-label="2군 투수 등록 요청"><header>${head}<span>등록 가능 ${ready.length}명</span>${select}</header>
     ${result}${html||'<p>해당하는 2군 투수가 없습니다.</p>'}</section>`;
 }
