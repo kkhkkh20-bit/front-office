@@ -1631,3 +1631,24 @@ See also [staff opinions and manager conversations](#staff-talk-1214).
 
 - The previous GM summary and expanded season row reuse the historical club renderer in the genealogy view; do not imply a replacement's logo was the old club's crest. The current GM badge and saved ledgers are unchanged.
 - Two intentional red/green checks and five adjacent profile rules passed. Built both outputs, verified static and identical seeded world/RNG, and checked actual genealogy plus neighboring chronicle in desktop and phone viewports.
+
+## 2026-12-19 · tor65-historical-player-club-20261219
+
+- Historical player and league championship records no longer use a current emblem for a predecessor era. The player season component keeps the military-service mark and current club badges. Pre-game champions are no longer highlighted as the current user's club when the franchise was replaced.
+
+## 2026-12-19 · tor64-gm-champion-20261219
+
+- GM card championship clubs use the latest winning year within each franchise era. Same-era wins still yield one club; a re-founded club using the same slot no longer takes credit for an old championship. No saved world or RNG changes.
+- The three focused rules cover the old label and badge, distinct eras on one slot, and same-era dedupe with unrelated runners-up.
+
+## 2026-12-19 · tor68-award-season-identity-20261219
+
+- Season awards, Golden Glove finalists and older All-Star boxes respect the recorded club era. The active-season award race explicitly passes its own year so visiting past awards cannot replace its club name with an obsolete one.
+
+## 2026-12-19 · tor67-manager-franchise-20261219
+
+- Keep new manager records separate when the same manager stays through insolvency and re-founding. The historical table splits successor and predecessor records; old combined rows stay intact under a plainly labeled legacy heading. Missing legacy tie totals display as zero.
+
+## 2026-12-19 · tor70-historical-home-highlight-20261219
+
+- “Our club” emphasis in award cards/races and All-Star rosters/Derby now requires an employed GM and a matching franchise era. It does not change the MVP, winner or Best-12 markers, stored records or in-game results.

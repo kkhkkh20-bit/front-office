@@ -9,6 +9,18 @@ const PATCH=[
     '해외 감독은 함께 일하던 코치 1~3명을 데려오고 싶어 합니다. 사단과 함께 선임하면 코치들이 같이 오고, 감독이 떠나면 대부분 같이 떠납니다. 사단 없이 선임하면 감독과의 관계가 조금 나빠집니다.',
     '첫 시즌은 언어·문화 적응 기간이라 감독의 운영 능력과 함께 온 코치의 지도가 조금 덜 나옵니다. 감독 화면에서 적응 단계를 확인합니다. AI 구단도 리빌딩 중이거나 성적이 부진할 때 같은 규칙으로 가끔 해외 감독을 데려옵니다.'
   ]},
+  {id:'2026-12-19-ovs-awards',d:'12월 19일',t:'해외 리그에 시상·올스타·기록실이 생겼습니다',items:[
+    '해외 리그 화면의 기록 메뉴에서 시상, 올스타, 기록실을 고릅니다.',
+    '시상에서는 리그 전체 선수의 시즌 기록으로 뽑은 수상자를 국내 시상 화면처럼 봅니다. 일본은 MVP·신인왕·최고 투수상·골든글러브·베스트나인, 미국은 리그별 MVP·최고 투수상·신인왕·골드글러브·실버슬러거, 트리플A와 대만 프로야구는 MVP·신인왕을 시상하고, 시즌 중에는 수상 경쟁 순위가 보입니다. 받은 상은 선수 경력에 남습니다.',
+    '올스타에서는 미국과 일본 리그의 팬 투표 선발과 감독 추천 명단, 올스타전 점수와 MVP를 봅니다. 미국은 한 경기, 일본은 두 경기를 치르고 결과는 소식으로도 옵니다.',
+    '기록실에서는 통산 기록, 시즌 최고 기록, 대기록, 명예의 전당을 리그별로 봅니다.'
+  ]},
+  {id:'2026-12-19-nt-real-opponents',d:'12월 19일',t:'국가대표 상대국 선수단이 해외 리그 실제 선수로 꾸려집니다',items:[
+    '일본·미국·대만·도미니카공화국·베네수엘라·호주·멕시코 대표팀은 해외 리그에서 뛰는 그 나라 선수 중 능력과 최근 시즌 성적이 좋은 선수로 뽑힙니다. 일본은 일본 리그와 미국에서 뛰는 일본 선수, 미국은 미국 리그 1군과 트리플A의 미국 선수가 후보입니다.',
+    '국가대항 야구대회 밖의 대회에는 빅리거가 나오지 않고, 부상 중인 선수는 뽑히지 않습니다. 리그 선수가 모자라는 나라는 빈자리를 대표팀 선수로 채웁니다.',
+    '대회 기록은 그 선수의 대표팀 통산에 남고, 대회 중 다치면 소속 리그 경기에도 그 기간만큼 나오지 못합니다.',
+    '국가대표 화면의 참가국 명단에서 선수를 누르면 해외 리그 소속 구단과 최근 시즌 기록, 대표 출전 대회를 볼 수 있습니다.'
+  ]},
   {id:'2026-12-19-ovs-bodies',d:'12월 19일',t:'해외 리그 기구와 고교 야구 기구를 볼 수 있습니다',items:[
     '리그 › 협회의 해외 기구에서 미국·일본·대만 리그의 커미셔너와 선수 단체 대표, 임기, 다음 일정, 최근 결정을 봅니다. 해외 리그 화면의 리그 기구 버튼으로도 엽니다.',
     '미국 리그는 5년마다 노사협약을 맺습니다. 협약이 끝날 때 드물게 직장폐쇄가 일어나고, 그동안에는 빅리그 구단끼리 트레이드를 할 수 없습니다. 일본 리그는 해마다 겨울 협상에서 외국인 1군 등록 한도가 바뀔 수 있고, 바뀐 한도는 모든 구단에 똑같이 적용됩니다.',
@@ -4776,7 +4788,7 @@ document.addEventListener('toggle',e=>{ const d=e.target; if(!d||!d.matches)retu
 function patchPopTitle(){ if(!PATCH.length||UI.patchClosed)return ''; if(navigator.webdriver&&!UI.patchTest)return ''; return patchPopHtml(); }
 function patchPop(){ if(!G||UI.title||!PATCH.length)return ''; if(navigator.webdriver&&!UI.patchTest)return ''; if(UI.patchClosed)return ''; if(G.tut&&!G.tut.done&&!UI.pnAfterUpd)return ''; /* onboarding first (Codex play review 12-02): the update popup waits until the first-season guide is done */ return patchPopHtml(); }
 function patchPopHtml(){ let L=patchUnseen(); if(!L.length&&UI.pnAfterUpd)L=PATCH.slice(0,1); if(!L.length)return '';
-  return `<div class="rv-w pn-w"><div class="rv pn"><div class="pn-top"><span class="eyebrow">업데이트 소식</span><span class="small muted">새 업데이트 ${L.length}개 · 위에서부터 최신</span></div><div class="pn-body">${L.map(x=>patchBlock(x,false)).join('')}${patchPast(L.length)}</div><a class="pn-cafe" href="${FEEDBACK_URL}" target="_blank" rel="noopener">${cafeMark(34)}<b>공식 카페 · 프런트야구</b><span>질문·건의·버그 제보는 네이버 카페에 남겨 주세요. 다음 업데이트에 반영합니다.</span><i>카페 가기 ›</i></a><div class="pn-foot"><button class="btn primary block" data-a="patchOk">확인</button></div></div></div>`; }
+  return `<div class="rv-w pn-w"><div class="rv pn"><div class="pn-top"><span class="eyebrow">업데이트 소식</span><span class="small muted">새 업데이트 ${L.length}개 · 위에서부터 최신</span></div><div class="pn-body">${L.map(x=>patchBlock(x,false)).join('')}${patchPast(L.length)}</div><a class="pn-cafe" href="${FEEDBACK_URL}" target="_blank" rel="noopener">${cafeMark(34)}<b>공식 카페 · 프런트야구</b><span>육성 공략·운영 노하우, 내 구단 자랑, 건의와 버그 제보까지. 다른 단장님들과 함께 나눠 보세요.</span><i>카페 둘러보기 ›</i></a><div class="pn-foot"><button class="btn primary block" data-a="patchOk">확인</button></div></div></div>`; }
 /* 처음 화면·게임 설정용: 게시판처럼(구단주 11-24). 목록(번호·제목·날짜·항목 수, 새 글 표시) → 글 보기(이전·다음 글), 월별 보기·검색·쪽 넘김.
    읽은 위치는 이 화면 안에서만(UI). 저장·엔진과 무관 */
 const PN_PER=12;

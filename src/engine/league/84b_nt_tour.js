@@ -77,10 +77,50 @@ function ntEvolve(code){ const W=G.ntw, o=W.n[code], nt=NTN[code]; if(!o||!nt)re
   for(const pl of o.p)if(nt.cl&&!pl.m&&R()<.07)pl.c=pick(nt.cl); }
 /* 대회 대표팀 고르기(26명: 투수 13·야수 13, 포수 2명 이상). WBC가 아니면 메이저리그 선수는 나오지 않는다(메이저리그 위주 나라는 그만큼 약해진다) */
 function ntPickSquad(code,k){ const o=ntNation(code), nt=NTN[code]; const ok=pl=>k==='wbc'||!(pl.lv==='MLB'||pl.m);
-  let L=o.p.filter(ok); const pen=k!=='wbc'&&nt.mlb&&code!=='US'?5:0; /* 도미니카·베네수엘라 등: 메이저리거가 빠진 만큼 */
-  const by=f=>L.filter(f).sort((a,b)=>ntPlO(b)-ntPlO(a)); const P=by(x=>x.P).slice(0,13), C=by(x=>!x.P&&x.pos==='C').slice(0,2), B=by(x=>!x.P&&!C.includes(x)).slice(0,11);
-  return {ids:[...P,...C,...B].map(x=>x.i),pen}; }
-function ntFindPl(id){ const W=G.ntw; if(!W)return null; const code=String(id).replace(/\d+$/,''); const o=W.n[code]; return o?o.p.find(x=>x.i===id)||null:null; }
+  let L=o.p.filter(ok); let pen=k!=='wbc'&&nt.mlb&&code!=='US'?5:0; /* 도미니카·베네수엘라 등: 메이저리거가 빠진 만큼 */
+  const by=f=>L.filter(f).sort((a,b)=>ntPlO(b)-ntPlO(a)); let P=by(x=>x.P).slice(0,13), C=by(x=>!x.P&&x.pos==='C').slice(0,2), B=by(x=>!x.P&&!C.includes(x)).slice(0,11);
+  /* 12-19: real players of the overseas leagues with this nationality come first; generated players only fill the empty places. No RNG (wpsExpand is hashed) */
+  const E=ntLinkPool(code,k); let n=0;
+  if(E.length){ const W=G.ntw; W.x=W.x||{}; const sc=new Map(E.map(e=>[e,ntLinkSc(e)])); const bl=f=>E.filter(f).sort((a,b)=>sc.get(b)-sc.get(a)||a.i-b.i);
+    const lP=bl(e=>e.P).slice(0,13), lC=bl(e=>!e.P&&e.ps==='C').slice(0,2), lB=bl(e=>!e.P&&!lC.includes(e)).slice(0,11);
+    const mk=e=>{ const pl=ntLinkPl(code,e); W.x[pl.i]=pl; n++; return pl; };
+    P=[...lP.map(mk),...P].slice(0,13); C=[...lC.map(mk),...C].slice(0,2); B=[...lB.map(mk),...by(x=>!x.P&&!C.includes(x))].slice(0,11); }
+  return {ids:[...P,...C,...B].map(x=>x.i),pen,n}; }
+/* ===== 12-19 상대국 실제 선수: 해외 리그(G.wps 주목 선수 · G.ovr 전체 선수단) 선수 중 그 나라 국적 =====
+   WBC는 모든 리그, 그 밖의 대회는 메이저리그 선수를 뺀다(예전 명부의 빅리거 규칙과 같다). 일본 사회인 대표(JPA)는 리그가 없어 예전 명부.
+   고르는 순서: 능력(종합) + 최근 시즌 성적 가산(±2). 부상 중인 선수는 뽑지 않는다. 새 게임 만들기 중에는 쓰지 않는다 */
+const NT_LINK_LG=new Set(['MLB','AAA','NPB','CPBL','LMB']);
+const ntLinkOn=()=>!WORLD_BUILD&&!!(G&&(G.ovr||G.wps));
+function ntLinkPool(code,k,d=G.day){ const nt=NTN[code]; if(!nt||code==='KR'||code==='JPA'||!ntLinkOn())return []; const seen=new Set(), out=[];
+  for(const e of [...(G.wps?.L||[]),...ovrAll()]){ if(!e||seen.has(e.i))continue; seen.add(e.i);
+    if(e.na!==nt.n||e.ret||e.out||!NT_LINK_LG.has(e.lg)||!e.r)continue; if(k!=='wbc'&&e.lg==='MLB')continue; if(ntLinkHurt(e,d))continue; out.push(e); }
+  return out; }
+/* 최근 시즌 성적 가산: 타자 OPS(150타수 이상) · 투수 평균자책(30이닝 이상), 끝난 시즌 중 가장 최근 줄 */
+function ntLinkSc(e){ let b=0; try{ const L=(e.L||[]).filter(l=>l&&l.y<G.year).slice(-1)[0];
+    if(L&&e.P&&(L.outs||0)>=90)b=clamp((4.2-(L.er||0)*27/L.outs)*.6,-2,2);
+    else if(L&&!e.P&&(L.ab||0)>=150){ const ob=((L.h||0)+(L.bb||0)+(L.hbp||0))/Math.max(1,(L.ab||0)+(L.bb||0)+(L.hbp||0)+(L.sf||0)), sl=((L.h||0)+(L.d||0)+2*(L.tr||0)+3*(L.hr||0))/L.ab; b=clamp((ob+sl-.72)*10,-2,2); } }catch(err){}
+  return wpsOvr(e)+b; }
+/* 대회 명부용 모습(소집 때 한 번). 손·구속·체력은 그 선수의 펼친 모습(wpsExpand, 번호 해시)과 같다 */
+function ntLinkPl(code,e){ let q=null; try{ q=wpsExpand(e); }catch(err){} const isP=!!e.P, K=NT_RK[isP?'P':'B'];
+  const pos=isP?'P':(e.ps&&e.ps!=='DH'?e.ps:(q&&q.pos&&q.pos!=='DH'&&q.pos!=='P'?q.pos:'1B'));
+  const pl={i:code+e.i,w:e.i,nm:e.n,P:isP?1:0,pos,a:e.a,th:q&&q.th||'우',bt:q&&q.bt||'우',r:K.map(x=>Math.round(e.r[x]??(q&&q.r&&q.r[x])??50)),v:Math.round(((q&&q.velo)||0)*10)/10,sp:isP&&e.ro==='SP',lv:e.lg,lc:e.c};
+  if(e.ntcs)pl.cs=JSON.parse(JSON.stringify(e.ntcs)); if(Array.isArray(e.ntmd)&&e.ntmd.length)pl.md=e.ntmd.slice(); return pl; }
+/* 해외 리그 부상 기간(e.ij={y,d,f}: 그해 시즌 f 지점부터 d일)에 d가 드는가 */
+function ntLinkHurt(e,d=G.day){ const j=e&&e.ij; if(!j||!Number.isFinite(j.y)||!(j.d>0))return false; try{ const [a,b]=ovgmBounds(e.lg,j.y); const s=a+Math.round((j.f||0)*(b-a));
+    return d>=s&&d<s+j.d; }catch(err){} return false; } /* days are absolute (dnum), so last year's long injury carries over too */
+/* 대회 부상을 소속 리그 부상 기간으로: 시즌 중이면 그날부터, 시즌 전이면 개막부터 남은 날, 시즌 뒤면 다음 시즌 개막부터 남은 날. 더 긴 쪽을 남긴다 */
+function ntLinkInjSet(e,d,days){ if(!e||!(days>0))return 0; try{ const [a,b]=ovgmBounds(e.lg); let y=G.year, f=0, n=days;
+    if(d<a)n=days-(a-d); else if(d<=b)f=(d-a)/Math.max(1,b-a); else { const [a2]=ovgmBounds(e.lg,G.year+1); y=G.year+1; n=days-(a2-d); }
+    n=Math.round(n); if(n<=0)return 0; const j=e.ij;
+    if(j&&j.y===y){ const [a0,b0]=ovgmBounds(e.lg,y), s0=a0+Math.round((j.f||0)*(b0-a0)), s1=a0+Math.round(f*(b0-a0)); if(s0+j.d>=s1+n)return 0; }
+    e.ij={y,d:n,f:Math.round(f*1000)/1000}; e.ntij={y:G.year,d,n:days}; return n; }catch(err){ return 0; } }
+/* 대회 경기의 부상 위험: 한국 실제 선수와 같은 식(투수 투구 수·선발/구원, 타자 고정). 난수는 선수·날짜 해시만(메인 R() 그대로) */
+function ntLinkInj(p,isP,sp,x,d,tag){ const e=wpsGet(p.ntW); if(!e)return 0; const pc=x.pc||0, st=isP?(sp?'sp':'rp'):'bat';
+  const risk=isP?(p.inj||.03)*(sp?.06*pc/95:.02*pc/17)*injMult(p):(p.inj||.03)*.02*injMult(p);
+  try{ withRng(rngHash('ntLinkInj',G.year,d,p.ntW,tag),()=>{ if(injHit(p,d,risk,tag,st))injure(p,d,{nt:1,hbp:isP?0:(x.hbp||0),tag,st}); }); }catch(err){}
+  if(G.wire)G.wire=G.wire.filter(w=>w.ref!==p.id); /* 임시 선수 소식은 남기지 않는다 */
+  return p.injOut>0?ntLinkInjSet(e,d,p.injOut):0; }
+function ntFindPl(id){ const W=G.ntw; if(!W)return null; if(W.x&&W.x[id])return W.x[id]; const code=String(id).replace(/\d+$/,''); const o=W.n[code]; return o?o.p.find(x=>x.i===id)||null:null; }
 
 /* 아시안게임 구단당 최소 인원 2단계 수리(검수 11-17 #240, 소집일 검사 ntMedCheck 끝에서 부른다): 한 자리씩 바꾸는 수리로 0명 구단이 남을 때
    (예: 그 구단 유일한 포수가 다쳐 다른 구단 포수로 대체 → 그 구단 외야수를 넣으려면 빼야 할 외야수가 모두 1명뿐인 구단 소속)
@@ -123,7 +163,8 @@ function ntAutoSquad(N){ if((N.ids||[]).some(id=>G.players[id])||(N.ovs||[]).len
   try{ addLog(`${e.n} 대표 명단이 비어 소집일에 ${N.ids.length}명을 새로 뽑았습니다.`); }catch(err){} return N.ids.length; }
 function ntTourInit(N){ const k=N.k, F=NT_FMT[k], e=NT_EV[k]; if(!F)return null; ntWorld(); const res=KD(e.res[0],e.res[1]); ntAutoSquad(N);
   const teams=[].concat(...Object.values(F.grp)); const T={k,y:N.y,teams,grp:F.grp,games:[],sq:{},pen:{},st:{},ps:{},done:false};
-  for(const c of teams)if(c!=='KR'){ const s=ntPickSquad(c,k); T.sq[c]=s.ids; const ep=(NT_EPEN[k]&&NT_EPEN[k][c])||0; if(s.pen+ep)T.pen[c]=s.pen+ep; }
+  if(G.ntw)G.ntw.x={}; /* 12-19: this tournament's real-player cards only */
+  for(const c of teams)if(c!=='KR'){ const s=ntPickSquad(c,k); T.sq[c]=s.ids; const ep=(NT_EPEN[k]&&NT_EPEN[k][c])||0; if(s.pen+ep)T.pen[c]=s.pen+ep; if(s.n)(T.pw||(T.pw={}))[c]=ep; } /* pw: real players skip the missing-big-leaguer cut (they are already the players left) */
   /* 조별리그: 조마다 라운드로빈, 마지막 조별 경기는 결승 F.gd일 전부터 하루 한 라운드 */
   for(const g in F.grp){ const RR=ntRR(F.grp[g]); RR.forEach((M,r)=>M.forEach(([h,a])=>T.games.push({st:'G',g,d:res-F.gd+r,h,a}))); }
   const W=(i)=>['W',i], L=(i)=>['L',i], S=(g,n)=>['S',g,n];
@@ -157,7 +198,7 @@ function ntCanRef(T,x,code,path=new Set()){
 /* ===== 경기 ===== */
 let NT_TMP=[];
 function ntTmpP(src,o){ const p=newPlayer({isP:!!o.isP,pos:o.isP?'P':(o.pos||'1B'),age:o.age||27,base:o.base||50,foreign:'용병'}); p.team=null; p.flTemp=1; p.ntTmp=1; p.name=o.name||p.name; if(o.r){ const K=o.isP?NT_RK.P:NT_RK.B; K.forEach((k,j)=>{ if(o.r[j]!=null)p.r[k]=clamp(o.r[j]-(o.pen||0)*(k==='vit'?0:1),20,80); }); }
-  if(o.th)p.th=o.th; if(o.bt)p.bt=o.bt; if(o.v!=null)p.velo=o.v; p.ntKey=src; if(o.fill)p.ntFill=1; NT_TMP.push(p.id); return p; }
+  if(o.th)p.th=o.th; if(o.bt)p.bt=o.bt; if(o.v!=null)p.velo=o.v; p.ntKey=src; if(o.fill)p.ntFill=1; if(o.w)p.ntW=o.w; NT_TMP.push(p.id); return p; }
 /* 한 나라 선수단(경기용 선수 객체): 한국은 실제 선수 + WBC 해외파(임시), 상대국은 명부 선수(임시) */
 function ntReportedIds(ids,N){ const late=new Set([...(N?.psLate||[]),...(N?.nj||[])]); return (ids||[]).filter(id=>!late.has(id)); }
 function ntKrDomestic(N){ return ntReportedIds(N.ids,N).map(id=>G.players[id]).filter(p=>p&&healthy(p)&&!(p.injOut>0)); }
@@ -165,9 +206,10 @@ function ntForeignRoster(T,code,N){ return ntReportedIds(T.sq?.[code],N).map(ntF
 function ntRosterObjs(T,code,N){ const out=[];
   if(code==='KR'){ out.push(...ntKrDomestic(N));
     for(const x of (N.ovs||[]))out.push(ntOvsTmp(x)); } /* 해외파: 저장한 모습으로(84_national, 검수 11-17 #221·#222) */
-  else for(const pl of ntForeignRoster(T,code,N))out.push(ntTmpP(pl.i,{isP:pl.P,pos:pl.pos,age:pl.a,r:pl.r,name:pl.nm,th:pl.th,bt:pl.bt,v:pl.v,pen:T.pen[code]||0}));
+  else for(const pl of ntForeignRoster(T,code,N))out.push(ntTmpP(pl.i,{isP:pl.P,pos:pl.pos,age:pl.a,r:pl.r,name:pl.nm,th:pl.th,bt:pl.bt,v:pl.v,pen:ntPenOf(T,code,pl),w:pl.w}));
   return out; }
 const ntKey=p=>p.ntKey||p.id;
+const ntPenOf=(T,c,pl)=>pl&&pl.w&&T.pw&&T.pw[c]!=null?T.pw[c]:(T.pen[c]||0);
 /* 투수 휴식(대회 안): 마지막 등판일·투구 수로 본다(검수 11-17 #237·#238). 구원으로만 던진 투수도 선발 휴식 판정에 들고(예전: 선발 기록이 없으면 늘 '휴식 부족'),
    선발 4일이 지났어도 그 뒤 구원으로 많이 던졌으면 선발로 내지 않는다. 마지막 등판이 선발이면 선발 4일 규칙, 구원이면 투구 수만큼(등판일과의 차이):
    선발로 내려면 50구+ 4일 · 30구+ 2일 · 그 밑 1일, 구원으로 내려면 50구+ 3일 · 30구+ 2일 · 그 밑 1일 */
@@ -232,7 +274,8 @@ function ntPlayGame(T,g,N,d){ g.hc=ntRef(T,g.h); g.ac=ntRef(T,g.a); if(!g.hc||!g
           if(isP&&p.isP){ const q=T.ps[key]||(T.ps[key]={}); q.la=d; q.lpc=x.pc||0; if(id===s.sp.id)q.ls=d; }
           /* 한국 실제 선수: 피로·투구 부하·작은 부상 위험이 소속 팀으로 돌아간다 */
           if(!p.ntTmp&&p.team!=null){ if(isP&&p.isP){ const sp=id===s.sp.id; try{ pitchApp(p,d,x.pc||0,sp); }catch(e){} p.fat=clamp((p.fat||0)+pitFatGain(p,x.pc||0,sp),0,100); if(!(p.injOut>0)&&injHit(p,d,(p.inj||.03)*(sp?.06*(x.pc||0)/95:.02*(x.pc||0)/17)*injMult(p),'nt'+g.hc+':'+g.ac,sp?'sp':'rp'))try{ injure(p,d,{nt:1,tag:'nt'+g.hc+':'+g.ac,st:sp?'sp':'rp'}); }catch(e){} }
-            else { const pos=s.posOf[id]; p.fat=clamp((p.fat||0)+((pos==='C'?12:pos==='DH'?4:8)-(p.r.vit||52)*.04),0,100); if(!(p.injOut>0)&&injHit(p,d,(p.inj||.03)*.02*injMult(p),'nt'+g.hc+':'+g.ac,'bat'))try{ injure(p,d,{nt:1,hbp:x.hbp||0,tag:'nt'+g.hc+':'+g.ac,st:'bat'}); }catch(e){} } } } }
+            else { const pos=s.posOf[id]; p.fat=clamp((p.fat||0)+((pos==='C'?12:pos==='DH'?4:8)-(p.r.vit||52)*.04),0,100); if(!(p.injOut>0)&&injHit(p,d,(p.inj||.03)*.02*injMult(p),'nt'+g.hc+':'+g.ac,'bat'))try{ injure(p,d,{nt:1,hbp:x.hbp||0,tag:'nt'+g.hc+':'+g.ac,st:'bat'}); }catch(e){} } }
+          else if(p.ntW&&!p.ntFill)ntLinkInj(p,isP&&p.isP,id===s.sp.id,x,d,'nt'+g.hc+':'+g.ac); /* 12-19 상대국 실제 선수: 같은 부상 규칙, 부상은 소속 리그로 */ } }
       if(g.hc==='KR'||g.ac==='KR'||g.st!=='G'){ g.box={h:ntBoxOf(r.S.h,r.dec),a:ntBoxOf(r.S.a,r.dec),lh:r.line.h,la:r.line.a}; g.ev=(r.ev||[]).filter(x=>x&&x.t).slice(0,14).map(x=>x.t); if(g.tb){ const t=r.ev[r.ev.length-1].t; if(!g.ev.includes(t))g.ev[Math.min(13,g.ev.length)]=t; } }
       const key=id=>{ const p=G.players[id]; return p?ntKey(p):null; }; g.wp=r.dec.w!=null?key(r.dec.w):null; g.lp=r.dec.l!=null?key(r.dec.l):null; } }
   finally{ for(const id of NT_TMP)delete G.players[id]; apDirty(); NT_TMP=[]; }
@@ -254,7 +297,8 @@ function ntTourFinish(T){ if(T.done)return; T.done=true; try{ potIntlUp(T); }cat
   const champ=Object.keys(rank).find(c=>rank[c]===1); const keys=Object.keys(T.st);
   const mvp=keys.filter(x=>ofC(x)===champ).sort((a,b)=>sc(b)-sc(a))[0]; T.mvp=mvp||null; T.krMvp=keys.filter(x=>ofC(x)==='KR').sort((a,b)=>sc(b)-sc(a))[0]||null; T.sc=Object.fromEntries(keys.map(x=>[x,Math.round(sc(x)*10)/10]));
   /* 상대국 선수 통산 대표 기록·메달 */
-  for(const key of keys){ const c=ofC(key); if(c==='KR')continue; const pl=ntFindPl(key); if(!pl)continue; const S=T.st[key]; const cs=pl.cs||(pl.cs={}); for(const k in S)if(typeof S[k]==='number'&&k!=='P')cs[k]=(cs[k]||0)+S[k]; cs.ev=(cs.ev||0)+1; const rk=rank[c]; if(rk&&rk<=3)(pl.md=pl.md||[]).push(`${T.y} ${NT_EV[T.k].n} ${rk===1?(medal?'금':'우승'):rk===2?(medal?'은':'준우승'):(medal?'동':'3위')}`); } }
+  for(const key of keys){ const c=ofC(key); if(c==='KR')continue; const pl=ntFindPl(key); if(!pl)continue; const S=T.st[key]; const cs=pl.cs||(pl.cs={}); for(const k in S)if(typeof S[k]==='number'&&k!=='P')cs[k]=(cs[k]||0)+S[k]; cs.ev=(cs.ev||0)+1; const rk=rank[c]; if(rk&&rk<=3)(pl.md=pl.md||[]).push(`${T.y} ${NT_EV[T.k].n} ${rk===1?(medal?'금':'우승'):rk===2?(medal?'은':'준우승'):(medal?'동':'3위')}`);
+    if(pl.w){ const e=wpsGet(pl.w); if(e){ e.ntcs=JSON.parse(JSON.stringify(cs)); if(pl.md)e.ntmd=pl.md.slice(); const ev=e.ntev||(e.ntev=[]), tg=`${T.y} ${NT_EV[T.k].n}`; if(!ev.includes(tg))ev.push(tg); } } } } /* 12-19: real overseas players keep their national-team career on their own record */
 /* 한국 선수 통산 대표 기록(선수 프로필): p.ntcr={ev:[대회], b:{타격}, p:{투구}}.
    예전에는 p.ntc에 두어 트레이드 거부권(p.ntc=계약 끝 연도 숫자)과 칸이 겹쳤다(검수 11-17 #213: 트레이드 정산·새 계약이 통산 기록을 지움, #214: 거부권 선수에서 집계가 멈춰 뒤 선수 기록이 빠짐).
    타격·투구는 따로 쌓는다(#215: 투수 전향 선수의 안타와 피안타가 합쳐지고 모든 경기가 투수로 보임). 선수 하나가 실패해도 다음 선수는 집계한다 */
