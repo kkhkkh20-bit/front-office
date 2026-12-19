@@ -65,7 +65,7 @@
 #app :is(.free-workspace,.tf,.tf-l,.tf-fa,.foreign-candidates,.sch,.sch-wk,.sch-list){gap:4px}
 #app :is(.free-workspace,.tf-top,.sch-wk,.sch-list,.tf-fa,.foreign-candidates,.fin-rep>.ws-scroll>.card:first-child,.ws-panel:has(.try-t)){padding-block:4px}
 #app :is(.tf-fa,.foreign-candidates,.sch-list,.sch-wk,.fin-rep .card,.ws-panel:has(.try-t))>.row:first-child,
-#sheet .pfh>.row:first-child{min-height:0;margin-block:-4px 4px;padding-block:4px}
+#sheet .pfh>:is(.row,.st-head):first-child{min-height:0;margin-block:-4px 4px;padding-block:4px}
 #app .free-heading>div{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px}
 #app .free-heading p,#app .foreign-candidates .fo-links{margin:0}
 #app .free-table :is(th,td),#app .fr-t :is(th,td){padding-block:4px}
