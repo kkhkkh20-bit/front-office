@@ -21,7 +21,7 @@ function pfHistTab(p){ const R=pfHistRows(p); if(!R.length)return `<section clas
   const tr=r=>r.tot?' class="st-sum pfh-tot"':` class="pfh-r${sel===r.y?' on':''}"${r.imported&&r.yl==='시작 전 통산'?'':` data-a="pfHy" data-v="${p.id}:${r.y}" tabindex="0" title="${r.y}시즌 자세히"`}`;
   const club=r=>r.tot?(r.imp?preStatTag():r.ys+'시즌'):pfClubCell(r);
   const html=colTable(key,defs,rows,{lead:[['시즌',r=>`<span class="pfh-y">${esc(r.yl)}</span>`],['구단',club]],def,title:isP?'시즌별 기록 열 설정 · 투수':'시즌별 기록 열 설정 · 타자',tr});
-  return `<section class="card pfh"><div class="st-head"><h2 class="sec">시즌별 기록</h2><span class="small muted">시즌을 누르면 그해 기록을 나눠 봅니다</span>${colEditBtn(key)}</div>
+  return `<section class="card pfh">${colCardHead('시즌별 기록',key,'시즌을 누르면 그해 기록을 나눠 봅니다.')}
    ${colTableWrap(html,'st-colw')}
    ${sel!=null?pfSeasonBox(p,sel):''}</section>`; }
 /* career totals over the season rows: 1군 and overseas leagues, summed from the same rows (render only, nothing stored) */

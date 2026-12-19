@@ -9316,17 +9316,22 @@ T('[구장 초대형] 시즌 관중 기록이 해마다 쌓이고(최근 5시즌
   const S1=megaPrep(u,.95,3); newStadPick('mega'); G=JSON.parse(JSON.stringify(G)); ok(stadOf(u).proj.mr&&stadOf(u).xdh.length===3,'불러온 뒤 검토 상태·기록이 사라짐');
   const S2=stadOf(u); S2.proj.mp=1; G.day=S2.proj.mr; newStadTeam(u); G.day=S2.proj.done; newStadTeam(u); G=JSON.parse(JSON.stringify(G)); ok(stadOf(u).mega&&stadCap(u)===30000&&stadXpMax(u)===30000,'불러온 뒤 초대형 구장이 아님'); });
 T('[얼굴 v18] FACE6 360명(v18 160~359)·새 신인은 어린 얼굴·기존 저장 배정 유지·아시아쿼터 후보·흰 배경 제외',()=>{ const F=eval(globalThis.__faceSrc()), X=F.FACE6.ids; ok(X.length===360&&F.FACE6.v18&&F.FACE6.v18.o===160,'FACE6가 360명이 아님: '+X.length);
+  /* old→new (cafe 12-20 명단 얼굴 그림체): with v18 out of the club pool the game draws young club faces from v6c·v13 and the dark-background
+     v29 pro sheets (78f_portrait_catalog, appended to FACE6 as in the game); this harness had no v29, so its 'p' cells are appended here */
+  { const cat=__src1205k('src/ui/assets/78f_portrait_catalog.js'), fn=cat.slice(cat.indexOf('function portrait29Append('),cat.indexOf("portrait29Add('f8'")), NL=String.fromCharCode(10), adds=cat.split(NL).filter(l=>l.startsWith("portrait29Add('p',")).join(NL);
+    const n0=X.length; new Function('FACE6',fn+';function portrait29Collection(){ return FACE6; } function portrait29Add(s,sheet,ages,profile="KR",glasses=[]){ portrait29Append(s,sheet,ages,profile,glasses); }'+NL+adds)(F.FACE6); ok(X.length-n0>=400&&X.slice(n0).every(x=>x.v==='29'),'준비 실패: v29 구단 얼굴 '+(X.length-n0)); }
   ok(X.slice(160).filter(x=>x.x).length===0,'v18b: 배정 제외 얼굴이 남음(흰 배경 4명은 회색 배경으로 다시 납품됨)');
-  const asia=F.face6Pool({foreign:'아시아'}); ok(asia.length>0&&asia.some(i=>i>=160)&&asia.every(i=>/Japanese|Taiwanese|Filipino|Australian/.test(X[i].e)),'아시아쿼터 후보가 비었거나 v18이 없음');
-  ok(F.face6Pool({foreign:'용병'}).some(i=>i>=160)&&F.face6Pool({age:20}).every(i=>!X[i].f&&!X[i].x),'용병·국내 후보가 틀림');
+  /* old→new (cafe 12-20 명단 얼굴 그림체): the gray-background v18 cells (160-359) left the club pool (f6Out), so the candidates hold no v18 cell */
+  const v18=i=>i>=160&&i<360, asia=F.face6Pool({foreign:'아시아'}); ok(asia.length>0&&!asia.some(v18)&&asia.every(i=>/Japanese|Taiwanese|Filipino|Australian/.test(X[i].e)),'아시아쿼터 후보가 비었거나 v18(회색 배경)이 남음');
+  ok(F.face6Pool({foreign:'용병'}).length>0&&!F.face6Pool({foreign:'용병'}).some(v18)&&F.face6Pool({age:20}).every(i=>!X[i].f&&!X[i].x&&!v18(i)),'용병·국내 후보가 틀림');
   const all=()=>Object.values(G.players).filter(p=>p.team!=null).sort((a,b)=>a.id-b.id), dup=()=>{ const S=new Set(); for(const p of all()){ const i=G.f6[p.id]; if(i==null)continue; const k=p.team+':'+i; if(S.has(k))return k; S.add(k); } return null; };
   fresh(); for(const p of all())F.face6Idx(p); const young=all().filter(p=>!p.foreign&&p.age>=18&&p.age<=21&&G.f6[p.id]!=null);
   ok(young.length>=20,'준비 실패: 18~21세 국내 선수가 적음 '+young.length); const yo=young.filter(p=>X[G.f6[p.id]].a<=24).length; ok(yo>=young.length*.85,'어린 국내 선수가 어린 얼굴을 못 받음 '+yo+'/'+young.length);
-  ok(young.filter(p=>G.f6[p.id]>=160).length>=young.length*.5,'새 게임 신인이 v18 얼굴을 거의 안 받음'); ok(!Object.values(G.f6).some(i=>X[i].x),'제외한 흰 배경 얼굴이 배정됨'); ok(!dup(),'한 구단에 같은 얼굴이 둘: '+dup());
+  ok(!Object.values(G.f6).some(v18),'v18 회색 배경 얼굴이 배정됨'); /* old→new (12-20): was 'half the rookies get a v18 face' */ ok(!Object.values(G.f6).some(i=>X[i].x),'제외한 흰 배경 얼굴이 배정됨'); ok(!dup(),'한 구단에 같은 얼굴이 둘: '+dup());
   fresh(); const tail=X.splice(160); for(const p of all())F.face6Idx(p); ok(Object.values(G.f6).every(i=>i<160),'준비 실패: 옛 얼굴 160명으로 배정');
   const b6=JSON.stringify(G.f6), b6r=JSON.stringify(G.f6r), v=G.f6v; X.push(...tail); G=JSON.parse(JSON.stringify(G));
   for(const p of all())F.face6Idx(p); ok(G.f6v===v&&JSON.stringify(G.f6)===b6&&JSON.stringify(G.f6r)===b6r,'불러온 저장의 얼굴 배정이 바뀜');
-  const q=all().filter(p=>!p.foreign&&p.age<=21).sort((a,b)=>a.age-b.age)[0]; delete G.f6r[q.team+':'+G.f6[q.id]]; delete G.f6[q.id]; const ni=F.face6Idx(q); ok(ni>=160&&X[ni].a<=24,'새로 배정하는 어린 선수가 v18 어린 얼굴을 못 받음 '+ni); ok(!dup(),'새 배정 뒤 한 구단에 같은 얼굴이 둘'); });
+  const q=all().filter(p=>!p.foreign&&p.age<=21).sort((a,b)=>a.age-b.age)[0]; delete G.f6r[q.team+':'+G.f6[q.id]]; delete G.f6[q.id]; const ni=F.face6Idx(q); ok(!v18(ni)&&X[ni].a<=24,'새로 배정하는 어린 선수가 어린 얼굴을 못 받거나 v18을 받음 '+ni); /* old→new (12-20): was a v18 young face */ ok(!dup(),'새 배정 뒤 한 구단에 같은 얼굴이 둘'); });
 T('[카페 11-19 신생구단 얼굴] 11·12구단 선수·코치는 v23 전용 유니폼 시트(11구단 expansion_a·12구단 expansion_b, 128·256)를 같은 사람 칸 그대로 쓰고, 못 받으면 원년 구단 시트를 빌린다·구단 색은 키트 색·예전 저장 수리는 난수 없이 여러 번 해도 같다',()=>{
   const tid=expNov(false,'청주'); ok(G.teams.length===11&&tid===10,'준비 실패: 11구단 창단 '+G.teams.length);
   const F=eval(globalThis.__faceSrc()), st=faceTeamOf(tid); ok(Number.isInteger(st)&&st>=0&&st<TEAM_DEF.length&&F.FACE6.sheet[String(st)],'신생 구단 대체(빌림) 시트 구단이 없음: '+st);
@@ -9370,11 +9375,12 @@ T('[얼굴 아마추어] v21 납품 전에는 고교·대학 선수에게 임시
   ok(am.every((p,i)=>F.amIdx(p).c===first[i].c),'다시 부르면 얼굴이 바뀜'); ok(am.every(p=>['hs_home','univ'].includes(F.amVar(p))),'아마추어 유니폼 변형');
   ok(F.amIdx(Object.values(G.players).find(p=>p.team!=null&&!p.foreign&&!(G.fam||{})[p.id]))===null,'프로 선수에게 아마추어 사진');
   const p=am[0], c=F.amIdx(p).c; p.prospect=false; p.team=G.user; ok(F.amIdx(p).c===c,'지명 뒤 다른 신원'); ok(F.amVar(p)===F.FACE6.v18.teams[String(G.user)],'지명 뒤 구단 유니폼 변형이 아님'); });
-T('[얼굴 v18b] 회색 배경으로 다시 납품된 4명(324·328·329·333)이 국내 선수 배정 후보로 돌아오고 새 게임에서 배정될 수 있다·384 시트 칸 간격',()=>{ const F=eval(globalThis.__faceSrc()), X=F.FACE6.ids, four=[324,328,329,333], pool=F.face6Pool({age:24});
-  ok(four.every(i=>!X[i].x&&!X[i].f&&pool.includes(i)),'4명이 국내 후보에 없음: '+four.filter(i=>!pool.includes(i)));
+T('[얼굴 v18b] 회색 배경으로 다시 납품된 4명(324·328·329·333)은 v18 전체와 함께 국내 선수 배정에서 빠지고(12-20 그림체 통일) 384 시트 칸 간격은 그대로',()=>{ const F=eval(globalThis.__faceSrc()), X=F.FACE6.ids, four=[324,328,329,333], pool=F.face6Pool({age:24});
+  /* old→new (cafe 12-20 명단 얼굴 그림체): was 'the four are domestic candidates again'; every v18 cell (gray background) now leaves the pool */
+  ok(four.every(i=>!X[i].x&&!X[i].f&&!pool.includes(i)),'회색 배경 4명이 국내 후보에 남음: '+four.filter(i=>pool.includes(i)));
   ok(F.FACE6.v18.pitch&&F.FACE6.v18.pitch['384']===400&&F.FACE6.v18.h&&['A384','B384','B128','B256'].every(k=>/^[0-9a-f]{8}$/.test(F.FACE6.v18.h[k])),'384 칸 간격·시트 해시(캐시 갱신용)가 없음');
   fresh(); const all=Object.values(G.players).filter(p=>p.team!=null&&!p.foreign).sort((a,b)=>a.age-b.age); const got=new Set(); for(let r=0;r<6&&!got.size;r++){ G.f6={}; G.f6r={}; for(const p of (r%2?all.slice().reverse():all)){ const i=F.face6Idx(p); if(four.includes(i))got.add(i); } }
-  ok(got.size>0,'새 배정에서 4명이 한 번도 나오지 않음'); });
+  ok(got.size===0,'새 배정에서 회색 배경 4명이 나옴: '+[...got]); }); /* old→new (12-20): was got.size>0 */
 T('[얼굴 가운데] 원본에서 한쪽으로 밀린 v18·v13 칸은 중심표(FACECTR)로 자르는 창을 옮겨 머리가 가운데에 온다·칸 밖으로 나가지 않는다·표에 없는 칸은 예전과 같다',()=>{ const F=eval(globalThis.__fcSrc());
   const all=[]; for(const set of ['v18','v13'])for(const k in F.FACECTR[set])for(const c in F.FACECTR[set][k])all.push([set,k,+c,F.FACECTR[set][k][c]/1000]);
   ok(all.length>=200&&all.length<=1200,'중심표 칸 수가 이상함 '+all.length); ok(all.every(a=>a[3]>.15&&a[3]<.85&&Math.abs(a[3]-.5)>=.04),'중심표 값 범위');
@@ -27471,7 +27477,8 @@ T('[열 설정 12-13] 선수 시즌 통계 열은 고른 순서와 표시대로 
   try{
     M.colStore()['pst-b']=['hr','pa','ab'];
     const ui=eval(__overseas1063Ui()), html=ui.statTable0(p), head=html.split('</thead>')[0];
-    ok(head.includes('<th>시즌</th><th>구단</th><th>홈런</th><th>타석</th><th>타수</th></tr>'),'고른 열 순서: '+head);
+    /* old→new (12-20 기록 표 후속): the 구단 head carries the shared left-aligned club class (st-club); column order unchanged */
+    ok(head.includes('<th>시즌</th><th class="st-club">구단</th><th>홈런</th><th>타석</th><th>타수</th></tr>'),'고른 열 순서: '+head);
     ok(html.includes('<td>10</td><td>400</td><td>350</td></tr>'),'칸 값도 같은 순서');
     delete M.colStore()['pst-b']; const h2=ui.statTable0(p).split('</thead>')[0];
     ok(h2.includes('<th class="key">OPS</th>')&&h2.includes('<th>타석</th><th>타수</th><th>타율</th>'),'기본값으로: '+h2);
@@ -49679,7 +49686,7 @@ T('[12-18 서른 번째 묶음 QA] 옛 퓨처스 기록이 아웃 없이 자책�
 T('[12-18 archived detail] 은퇴 이도류의 1군 타격 기록이 시즌 자세히에 나온다',()=>{ fresh(); const y=G.year-1,a={id:'ret-b31',isP:1,pos:'선발',rows:[{y,t:0,g:10,outs:150}],tw:{isP:0,rows:[{y,t:0,g:12,pa:57}]}}; const L=pfSeasonParts(archP(a),y); ok(L.some(r=>r.isP===false&&r.k==='정규시즌'&&r.h.pa===57),'이도류 1군 타격 57타석 누락'); });
 T('[12-18 archived detail] 은퇴 이도류의 2군 투구 기록이 시즌 자세히에 나온다',()=>{ fresh(); const y=G.year-1,a={id:'ret-b31',isP:0,pos:'DH',rows:[{y,t:0,g:8,pa:37}],tw:{isP:1,fr:[{y,t:0,g:4,outs:60}]}}; const L=pfSeasonParts(archP(a),y); ok(L.some(r=>r.isP===true&&r.k==='2군(퓨처스)'&&r.h.outs===60),'이도류 퓨처스 투구 20이닝 누락'); });
 T('[12-18 archived detail] 이도류의 반대 역할로만 뛴 시즌도 역사에서 열 수 있다',()=>{ fresh(); const y=G.year-1,a={id:'ret-b31',isP:1,pos:'선발',rows:[{y:y-1,t:0,g:10,outs:150}],tw:{isP:0,fr:[{y,t:1,g:8,pa:32}]}}; const R=pfHistRows(archP(a)); ok(R.some(r=>r.y===y&&r.t===1&&r.lg==='2군'&&r.h===null),'반대 역할만 뛴 시즌이 역사에서 누락되거나 투구 기록에 타격이 합산됨'); ok(R.filter(r=>r.lg==='1군'&&r.h).length===1,'주 포지션 기록이 중복됨'); });
-T('[12-18 archived detail] 반대 역할에만 2군 기록이 있으면 1군만 보관했다는 도움말을 표시하지 않는다',()=>{ fresh(); const y=G.year-1,a={id:'ret-b31',isP:1,pos:'선발',rows:[{y,t:0,g:10,outs:150}],tw:{isP:0,fr:[{y,t:1,g:8,pa:32}]}}; const ui=eval((s=>s.slice(0,s.lastIndexOf(';({UI')))(__retRec1216Src())+';function seasonStatsBlock(q,h){return h;} function hiI(t){return t;} function optRow(k,v,L){return L.map(x=>x[1]).join("|");};({archRecBlock})'); const h=ui.archRecBlock(a); ok(h.includes('F는 2군')&&!h.includes('1군 기록만 보관')&&!h.includes('퓨처스 기록이 없습니다'),'2군이 있는데 1군만 보관 안내: '+h.slice(0,380)); });
+T('[12-18 archived detail] 반대 역할에만 2군 기록이 있으면 1군만 보관했다는 도움말을 표시하지 않는다',()=>{ fresh(); const y=G.year-1,a={id:'ret-b31',isP:1,pos:'선발',rows:[{y,t:0,g:10,outs:150}],tw:{isP:0,fr:[{y,t:1,g:8,pa:32}]}}; const ui=eval((s=>s.slice(0,s.lastIndexOf(';({UI')))(__retRec1216Src())+';function seasonStatsBlock(q,h){return typeof h==="object"?h.t+" "+h.tip:h;} function hiI(t){return t;} function optRow(k,v,L){return L.map(x=>x[1]).join("|");};({archRecBlock})'); /* old→new (12-20 기록 표 후속): the head is {t,tip} (shared card title row), the stub prints both */ const h=ui.archRecBlock(a); ok(h.includes('F는 2군')&&!h.includes('1군 기록만 보관')&&!h.includes('퓨처스 기록이 없습니다'),'2군이 있는데 1군만 보관 안내: '+h.slice(0,380)); });
 T('[12-18 archived detail] 맡았던 구단에서 반대 역할로만 1군을 뛴 은퇴 이도류도 보관을 유지한다',()=>{ fresh(); const y=G.year-1,a={id:'ret-b31',isP:0,rows:[{y,t:0,g:40,pa:140}],tw:{isP:1,rows:[{y,t:1,g:8,outs:60}]}}, managed=new Set([1]); ok(archKeep(a,managed),'맡았던 1번 구단의 1군 등판을 보관 정리가 보호하지 않음'); ok(!archKeep(a,new Set([2])),'맡지 않은 구단 성적까지 무조건 보호함'); });
 
 const dc1219=()=>eval(__p2s1203('src/ui/players/76b_depth_chart.js','const DC_POS=','/* dc-view */')+'\\n;({dcData,dcSum,dcState,dcMove,DC_POS,DC_LU})');
