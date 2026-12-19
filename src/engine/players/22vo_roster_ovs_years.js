@@ -41,14 +41,15 @@ function rsOvClub(book,lg,v){
   const L=(rsOvNames(book).get(exlNameKey(v))||[]).filter(x=>!lg||x.lg===lg);
   return L.length===1?L[0]:null;
 }
-const rsOvFinal=(lg,r)=>{ const s=String(r||'').replace(/\s+/g,''); return !!s&&(s===String(OVL_PS[lg]||'').replace(/\s+/g,'')||/결승|파이널|챔피언십$/.test(s)); };
+const rsOvRoundKey=r=>String(r??'').trim().toUpperCase().replace(/\s+/g,'');
+const rsOvFinal=(lg,r)=>{ const s=rsOvRoundKey(r); return !!s&&(s===rsOvRoundKey(OVL_PS[lg])||['결승','리그결승','시리즈결승','파이널','챔피언십','FINAL','FINALS'].includes(s)); };
 const rsOvAcc=res=>res._ov??=(Object.defineProperty(res,'_ov',{value:{yrs:[],psr:[],ev:[],seen:new Set()},enumerable:false,writable:true}),res._ov);
 const rsOvNote=(res,sheet,line,msg)=>(res.notes||res.skip||(res.notes=[])).push(sheet+' '+line+'행: '+msg);
 /* Which side a row belongs to. Returns '' (domestic: read as before), a league key, or null (unknown league: noted and skipped). */
 function rsOvSide(book,get,sheet,line,res,isDom,cols){
-  const lg=rsOvLg(get(RS_LG_COL));
+  const raw=get(RS_LG_COL), lg=rsOvLg(raw);
   if(lg===null){ rsOvNote(res,sheet,line,'모르는 리그('+get(RS_LG_COL)+')입니다. 이 행은 건너뜁니다.'); return null; }
-  if(lg)return lg;
+  if(lg||String(raw??'').trim())return lg;
   const vals=cols.map(get).filter(Boolean);
   if(!vals.length||vals.some(isDom))return '';
   const hit=vals.map(v=>rsOvClub(book,'',v));
@@ -80,6 +81,7 @@ function rsOvPsRow(book,lg,get,fail,line,res,start){
   const num=v=>v===''?null:/^\d+$/.test(v)&&+v<=10?+v:NaN, N={ww:num(get('승')),lw:num(get('패')),t:num(get('무'))};
   if(Object.values(N).some(Number.isNaN))return fail('승·패·무는 0~10 사이 숫자로 입력하세요.');
   const wk=rsOvClub(book,lg,wn), lk=rsOvClub(book,lg,ln), f=rsOvFinal(lg,r);
+  if(wk&&lk&&wk.i===lk.i)return fail('승리 구단과 패배 구단이 같습니다.');
   for(const [v,k] of [[wn,wk],[ln,lk]])if(!k)rsOvNote(res,RS_PS_SHEET,line,(OVL_LBL[lg]||lg)+'에서 구단('+v+')을 찾지 못했습니다. 이름으로만 남깁니다.');
   const key=['op',lg,+y,r,wn,ln].join('|');
   if(A.seen.has(key))return fail('같은 시리즈가 앞 행에 있습니다.'); A.seen.add(key);
@@ -134,21 +136,21 @@ function rsOvHelp(){
 function ovlFilePlayed(lg){ const L=typeof G!=='undefined'&&G?.ovl?.[lg]; const S=new Set(((L&&L.h)||[]).map(h=>h&&h.y)); if(L&&L.cur)S.add(L.cur.y); return S; }
 /* the file's years of one league that the game does not hold, oldest first:
    {y,ch,ru,order:[{c,club,rk,w,l,t,fin,stage}],series:[{r,f,w:{c,club},l:{c,club},ww,lw,t}]}; ch/ru = {c,club} */
+const ovlFileSameClub=(a,b)=>!!a&&!!b&&(a.c!=null&&b.c!=null?a.c===b.c:!!a.club&&a.club===b.club);
 function ovlFileYears(lg){
   lg=ovlKey(lg); const H=typeof G!=='undefined'&&G?.rosterSet?.ovh; if(!H||!OVL_C[lg])return [];
   const start=G.rosterSet.y||G.year, held=ovlFilePlayed(lg), free=y=>Number.isInteger(y)&&y<start&&!held.has(y), M=new Map();
   const get=y=>{ let e=M.get(y); if(!e){ e={y,lg,ch:null,ru:null,order:[],series:[]}; M.set(y,e); } return e; };
   const who=(c,club)=>({c:Number.isInteger(c)&&OVL_C[lg][c]?c:null,club:club||''});
-  const same=(a,b)=>!!a&&!!b&&(a.c!=null&&b.c!=null?a.c===b.c:a.club===b.club);
   for(const e of H.ev||[])if(e&&e.lg===lg&&e.kind&&free(e.y)){ const x=get(e.y); if(!x.ch)x.ch=who(e.c,e.club); }
   for(const r of H.yrs||[])if(r&&r.lg===lg&&free(r.y))get(r.y).order.push({...who(r.c,r.club),rk:r.rk??null,w:r.w??null,l:r.l??null,t:r.t??null,fin:r.fin??null,stage:r.stage||''});
-  for(const s of H.psr||[])if(s&&s.lg===lg&&free(s.y))get(s.y).series.push({r:s.r,f:!!s.f,w:who(s.wc,s.wn),l:who(s.lc,s.ln),ww:s.ww??null,lw:s.lw??null,t:s.t??null});
+  for(const s of H.psr||[])if(s&&s.lg===lg&&free(s.y))get(s.y).series.push({r:s.r,f:!!s.f&&rsOvFinal(lg,s.r),w:who(s.wc,s.wn),l:who(s.lc,s.ln),ww:s.ww??null,lw:s.lw??null,t:s.t??null});
   for(const e of M.values()){
     e.order.sort((a,b)=>(a.rk??99)-(b.rk??99)||(a.fin??99)-(b.fin??99));
     const fin=e.series.find(s=>s.f);
     if(!e.ch&&fin)e.ch={...fin.w};
     if(!e.ch){ const o=e.order.find(o=>/우승/.test(o.stage)&&!/준우승/.test(o.stage)); if(o)e.ch={c:o.c,club:o.club}; }
-    if(e.ch&&!e.ru){ if(fin&&same(fin.w,e.ch))e.ru={...fin.l}; else{ const o=e.order.find(o=>/준우승/.test(o.stage)); if(o)e.ru={c:o.c,club:o.club}; } }
+    if(e.ch&&!e.ru){ if(fin&&ovlFileSameClub(fin.w,e.ch))e.ru={...fin.l}; else{ const o=e.order.find(o=>/준우승/.test(o.stage)); if(o)e.ru={c:o.c,club:o.club}; } }
     e.series.sort((a,b)=>a.f-b.f);
   }
   return [...M.values()].sort((a,b)=>a.y-b.y);
