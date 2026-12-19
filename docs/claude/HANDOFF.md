@@ -1648,3 +1648,7 @@ See also [staff opinions and manager conversations](#staff-talk-1214).
 ## 2026-12-19 · tor67-manager-franchise-20261219
 
 - Keep new manager records separate when the same manager stays through insolvency and re-founding. The historical table splits successor and predecessor records; old combined rows stay intact under a plainly labeled legacy heading. Missing legacy tie totals display as zero.
+
+## 2026-12-19 · tor70-historical-home-highlight-20261219
+
+- “Our club” emphasis in award cards/races and All-Star rosters/Derby now requires an employed GM and a matching franchise era. It does not change the MVP, winner or Best-12 markers, stored records or in-game results.
