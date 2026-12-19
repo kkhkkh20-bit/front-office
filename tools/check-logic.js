@@ -50781,6 +50781,68 @@ T('[12-19 이도류 해외 연수] 타자로 보내면 타자 능력만 바뀌�
   /* AI: 잠재력과 현재 능력 차가 큰 쪽 */
   put(); p.pot=ovr(p)+1; p.tw.pot=ovr({isP:false,r:p.tw.r})+8; ok(ovsSideAuto(p)==='B','AI가 여지가 큰 타자 쪽을 고르지 않음'); p.pot=ovr(p)+9; ok(ovsSideAuto(p)==='P','AI가 여지가 큰 투수 쪽을 고르지 않음');
   p.tw.m='one'; ok(ovsSideOf(p,'B')==='P'&&ovsSideAuto(p)==='P','이도류가 아닌 선수가 반대쪽으로 감'); put(); });
+/* 12-19 통합 번호 a단계 (cafe 1168, docs/claude/UNIFIED-ID-PLAN.md): 로스터 파일 인물번호·구단번호 */
+const uid1219Book=()=>{
+  globalThis.__seed(121901); buildWorld({lite:true,year:2027}); patchStartingStaff();
+  const w0=structuredClone(G), book=rosterSetWorkbook('번호','',G.year), P=book.선수, h=P[0], c=l=>h.indexOf(l), sh=book.기록[0], sc=l=>sh.indexOf(l);
+  const row=P.find((r,i)=>i&&!['SP','RP','CP','P'].includes(r[c('포지션')])&&r[c('생년월일')]);
+  const stat=(nm,bd,no)=>{ const r=sh.map(()=>''), set=(k,v)=>{ r[sc(k)]=v; };
+    set('이름',nm); set('구단',row[c('구단')]); set('생년월일',bd); set('구분','올해'); set('역할','타자'); set('경기',120); set('타석',480); set('타수',430); set('안타',130); set('2루타',22); set('3루타',2); set('홈런',15); set('볼넷',40); set('삼진',80); set('도루',5); set(RS_NO,no); return r; };
+  const run=b=>{ G=structuredClone(w0); worldReset(); const rng=__rngCalls(), r=rosterSetApply(b); return {r,rng:__rngCalls()-rng,p:Object.values(G.players).find(q=>q.name===row[c('이름')]&&q.team!=null&&exlBirth(q)===exlDate(exlText(row[c('생년월일')])))}; };
+  return {w0,book,P,h,c,sh,sc,row,stat,run};
+};
+T('[12-19 통합 번호] 로스터 파일의 인물번호가 같으면 이름·생년월일이 틀린 기록·수상 줄도 그 선수에게 연결된다',()=>{
+  const {book,h,c,sh,sc,row,stat,run}=uid1219Book(), no=row[c(RS_NO)], name=row[c('이름')];
+  ok(h[h.length-1]===RS_NO&&sh[sh.length-1]===RS_NO&&no==='P'+Object.values(G.players).find(q=>q.name===name&&q.team!=null).id,'내보내기 맨 끝 열에 인물번호(P+id) '+no);
+  ok(book.설명.some(r=>r[1]===RS_NO)&&rosterSetTemplate().설명.some(r=>r[1]===RS_NO),'설명 시트에 사용법');
+  const typo=structuredClone(book);
+  typo.기록=[sh,stat('오타난이름','',no)];
+  typo.수상=[[...RS_MEDAL_HEADERS,RS_NO,RS_CNO],[2025,'MVP','','다른표기','','',no,2]];
+  const a=run(typo);
+  ok(!a.r.errors.length,'오류 없음 '+a.r.errors.slice(0,2));
+  ok(a.p&&a.p.hist.filter(x=>x.src==='import').length===1&&a.p.hist.find(x=>x.src==='import').h===130,'이름이 틀려도 번호로 기록 연결 '+a.p?.hist.length);
+  ok((a.p.aw||[]).includes('2025 MVP')&&G.rosterSet.medals[0].id===a.p.id&&G.rosterSet.medals[0].name===name,'수상도 번호로 연결 '+JSON.stringify(G.rosterSet.medals[0]));
+  ok(G.rosterSet.medals[0].club===tfull(2),'빈 수상 구단은 구단번호로 채움 '+G.rosterSet.medals[0].club);
+  ok(a.rng===0,'본 난수 호출 없음 '+a.rng);
+  const old=structuredClone(typo); old.기록=old.기록.map(r=>r.slice(0,sc(RS_NO))); old.수상=old.수상.map(r=>r.slice(0,RS_MEDAL_HEADERS.length));
+  const b=run(old);
+  ok(b.r.errors.some(e=>e.includes('기록 2행'))||!b.p?.hist.some(x=>x.src==='import'),'번호가 없으면 지금처럼 이름·생년월일이 맞아야 연결 '+b.r.errors.slice(0,1));
+});
+T('[12-19 통합 번호] 번호 칸이 없는 옛 로스터 파일은 번호가 있는 파일과 결과가 같고 번호만 저장되지 않는다',()=>{
+  const {book,c,sh,sc,row,stat,run}=uid1219Book(), no=row[c(RS_NO)];
+  const withNo=structuredClone(book); withNo.기록=[sh,stat(row[c('이름')],row[c('생년월일')],no)];
+  const old=structuredClone(withNo); old.선수=old.선수.map(r=>r.slice(0,c(RS_NO))); old.기록=old.기록.map(r=>r.slice(0,sc(RS_NO)));
+  const a=run(withNo), pm=G.rosterSet.pmap, ja=(delete G.rosterSet.pmap,JSON.stringify(G));
+  const b=run(old), jb=JSON.stringify(G);
+  ok(pm&&pm[no]===a.p.id&&Object.keys(pm).length===withNo.선수.length-1,'번호 파일은 번호 → 선수 대응을 저장 '+Object.keys(pm||{}).length);
+  ok(!G.rosterSet.pmap&&!b.r.errors.length,'옛 파일은 대응표 없음, 오류 없음');
+  ok(ja===jb&&a.rng===b.rng,'그 밖의 저장 내용과 난수 호출 수가 같다 '+ja.length+'/'+jb.length);
+  ok(!b.r.notes.some(n=>n.includes(RS_NO)),'옛 파일에는 번호 안내가 없다');
+});
+T('[12-19 통합 번호] 직접 적은 인물번호는 다음 내보내기에도 같고, 겹치거나 없는 번호는 이름·생년월일로 넘긴다',()=>{
+  const {book,P,c,sh,sc,row,stat,run}=uid1219Book(), other=P.find((r,i)=>i&&r!==row&&r[c('생년월일')]&&r[c('구단')]===row[c('구단')]);
+  const mine=structuredClone(book), R=mine.선수.find(r=>r[c('이름')]===row[c('이름')]&&r[c('생년월일')]===row[c('생년월일')]);
+  R[c(RS_NO)]='A7'; mine.기록=[sh,stat('틀린이름','','a7')];
+  const a=run(mine);
+  ok(!a.r.errors.length&&a.p.hist.some(x=>x.src==='import')&&G.rosterSet.pmap.A7===a.p.id,'글자 번호도 되고 대소문자는 가리지 않는다 '+a.r.errors.slice(0,1));
+  const again=rosterSetWorkbook('다시','',G.year), ah=again.선수[0];
+  ok(again.선수.find(r=>r[ah.indexOf('이름')]===a.p.name&&r[ah.indexOf('생년월일')]===exlBirth(a.p))[ah.indexOf(RS_NO)]==='A7','다음 내보내기에도 A7');
+  ok(again.기록.some(r=>r[again.기록[0].indexOf(RS_NO)]==='A7'),'기록 시트에도 같은 번호');
+  const dup=structuredClone(mine), O=dup.선수.find(r=>r[c('이름')]===other[c('이름')]&&r[c('생년월일')]===other[c('생년월일')]);
+  O[c(RS_NO)]='A7'; dup.기록=[sh,stat(row[c('이름')],row[c('생년월일')],'A7'),stat(row[c('이름')],row[c('생년월일')],'없는번호')].map((r,i)=>(i===2&&(r[sc('구분')]='2025'),r));
+  const d=run(dup);
+  ok(d.r.notes.some(n=>n.includes('같은 인물번호')&&n.includes('A7'))&&d.r.notes.some(n=>n.includes('기록 시트의 인물번호 1줄')),'겹친 번호와 없는 번호 안내 '+d.r.notes.filter(n=>n.includes(RS_NO)));
+  ok(!d.r.errors.length&&d.p.hist.filter(x=>x.src==='import').length===2&&!G.rosterSet.pmap?.A7,'겹친 번호는 쓰지 않고 이름·생년월일로 연결 '+d.r.errors.slice(0,1));
+});
+T('[12-19 통합 번호] 사진 파일 이름이 인물번호이면 그 선수 사진으로 연결된다',()=>{
+  const rows=[{num:'1',name:'하별솔',birth:'2001-04-06',tid:0,label:'하별솔',has:false,pno:'A7'},{num:'2',name:'하별솔',birth:'2002-01-01',tid:1,label:'하별솔2',has:false,pno:'P123'},{num:'3',name:'온새결',birth:'',tid:0,label:'온새결',has:false,pno:'77'}];
+  const m=exlPhotoMatch(rows,['a7.jpg','p123.png','p77.jpg','2.jpg','하별솔.jpg'],new Map());
+  ok(m.assign.get(rows[0])==='a7.jpg'&&m.assign.get(rows[2])==='p77.jpg','인물번호 파일명, p+번호 '+[...m.assign.values()]);
+  ok(m.dupes.length===1&&[...m.assign.values()].filter(f=>['p123.png','2.jpg'].includes(f)).length===1,'같은 선수의 사진 번호와 인물번호 파일은 하나만 '+JSON.stringify(m.dupes));
+  ok(m.ambiguous.length===1&&m.ambiguous[0].f==='하별솔.jpg','이름만 같은 동명이인은 여전히 추측하지 않는다');
+  const old=exlPhotoMatch(rows.map(r=>({...r,pno:''})),['12.jpg','1.jpg'],new Map());
+  ok(old.assign.get([...old.assign.keys()][0])==='1.jpg'&&old.unknown.includes('12.jpg'),'인물번호가 없으면 사진 번호 규칙 그대로');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
