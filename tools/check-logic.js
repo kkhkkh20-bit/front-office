@@ -50888,6 +50888,24 @@ T('[12-19 아시아쿼터 상한] 해외 리그 명단 NPB 1군 선수를 직접
   const main=__rngCalls();ok(/1군 주전급/.test(foreignCheck(U,p))&&/1군 주전급/.test(foreignCheck(ai,p)),'NPB 1군급이 아시아쿼터 상한 연봉으로 계약 가능 '+foreignCheck(U,p));
   ok(signForeign(ai,p.id)&&p.team==null,'AI 기본 계약 경로로 계약됨');ok(__rngCalls()===main,'판정이 본게임 난수 사용');
 });
+function srel1219(n){fresh();const y=G.year-1,T=tryInit(y);schList();const C=(G.draftClass||[]).map(id=>G.players[id]).filter(p=>p&&p.prospect&&!p.college&&p.school&&G.schools[p.school]).slice(0,n||40);for(const p of C){tryUdKeep(p,y);T.ids.push(p.id);}return {y,T,C};}
+T('[12-19 학교 관계 효과] 미지명 신인의 육성 제안 수락 가능성은 출신 고교와의 관계(60·70·80·90+)로 단계만큼 오르고, 우리 구단과 AI 구단이 같은 식이며 화면에는 말로만 나온다',()=>{const {C}=srel1219(6);ok(C.length>=3,'미지명 신인 준비 '+C.length);const p=C[0],S=G.schools[schUdSchool(p)],ai=G.teams.find(t=>t.id!==G.user).id;
+  const at=(tid,r)=>{S.rel[tid]=r;return schUdAcc(p,tid);};const L=[20,59,60,70,80,90,100].map(r=>[at(G.user,r),at(ai,r)]);ok(L.every(([a,b])=>a===b),'같은 관계인데 구단마다 수락 가능성이 다름 '+JSON.stringify(L));
+  ok(L[0][0]===.85&&L[1][0]===.85&&L[2][0]>L[1][0]&&L[3][0]>L[2][0]&&L[4][0]>L[3][0]&&L[5][0]>L[4][0]&&L[6][0]===L[5][0],'관계 단계별 상승 '+JSON.stringify(L.map(x=>x[0])));
+  S.rel[G.user]=20;ok(schUdTilt(p,G.user)==='','먼 학교에 안내 문구');S.rel[G.user]=85;const t=schUdTilt(p,G.user);ok(/꽤 높음/.test(t)&&!/[0-9%]/.test(t),'가까운 학교 안내가 단계 말이 아님 '+t);
+  S.rel[ai]=20;const q=Object.assign({},p,{college:true});ok(schUdAcc(q,ai)>schUdAcc(p,ai),'대학 졸업반 기본 수락이 고졸보다 높지 않음');});
+T('[12-19 학교 관계 효과] 미지명 신인은 구단마다 한 해 한 번 답하고(거절은 그해 막힘), 가까운 학교 출신은 더 많이 받아들이며, 주 난수를 쓰지 않고 새 세계 만들기 중에는 늘 받아들인다',()=>{const {y,C}=srel1219(40);ok(C.length>=25,'미지명 신인 준비 '+C.length);const ai=G.teams.filter(t=>t.id!==G.user).map(t=>t.id);
+  const run=r=>{let n=0;for(const p of C){const S=G.schools[schUdSchool(p)];delete p.udNo;for(const tid of ai)S.rel[tid]=r;for(const tid of ai)if(schUdDecide(p,tid,y))n++;}return n;};
+  const calls=__rngCalls(),rng=__rngState();const lo=run(20),hi=run(95);ok(__rngCalls()===calls&&__rngState()===rng,'수락 판단이 주 난수를 씀');ok(hi>lo,'가까운 학교 출신 수락이 늘지 않음 '+lo+'→'+hi);
+  const n=C.length*ai.length;ok(lo/n>.78&&lo/n<.92&&hi/n>.9,'수락률 범위 '+(lo/n).toFixed(3)+'/'+(hi/n).toFixed(3));
+  const p=C.find(q=>!schUdDecide(q,ai[0],y)&&schUdNo(q,ai[0],y));ok(p,'거절 기록');ok(!schUdDecide(p,ai[0],y),'거절한 구단에 같은 해 다시 수락');ok(/거절/.test(tryWhy(p,ai[0],true,true)),'거절 뒤 계약 사유 '+tryWhy(p,ai[0],true,true));ok(!schUdNo(p,ai[0],y+1),'다음 해까지 거절이 남음');
+  const q=C.find(x=>!schUdNo(x,G.user,y));delete q.udNo;const S=G.schools[schUdSchool(q)];S.rel[G.user]=20;WORLD_BUILD=1;try{ok(schUdAcc(q,G.user)===.85&&schUdDecide(q,G.user,y)&&!q.udNo,'새 세계 만들기 중에 거절');}finally{WORLD_BUILD=0;}
+  const r=C.find(x=>!x.udNo&&!tryWhy(x,G.user,true));ok(r,'우리 구단이 계약할 수 있는 미지명 신인 '+tryWhy(C[0],G.user,true));if(r){S.rel[G.user]=100;const u=schTieU('udAcc',y,G.user,r.id),why=trySign(r.id,G.user,true);ok(u<schUdAcc(r,G.user)?!why&&r.team===G.user&&!r.udNo:/받아들이지/.test(why)&&r.team==null&&schUdNo(r,G.user,y),'실제 계약이 판단과 다름 '+why);}});
+T('[12-19 학교 관계 효과] 고교 운영 이사 학교에 프로 구단 클리닉·연습경기가 오면 소식함으로 알리고(다른 학교와 같은 규칙), 가까운 학교 연습경기는 관찰이 조금 더 쌓인다',()=>{fresh();schList();const ai=G.teams.find(t=>t.id!==G.user&&t.id!=null).id,A0=areaDef(teamArea(ai)),n=A0.hs.find(x=>G.schools[x]),S=G.schools[n];ok(S,'학교 준비');
+  G.hsDir={n};const un=G.unemp;G.unemp=true;G.day=dnum(G.year,12,5);const m0=G.mail.length;try{const e=schTieDo(S,ai,'c');ok(!e,'클리닉 실패 '+e);ok(G.mail.slice(0,G.mail.length-m0+1).some(x=>x.subj===tshort(ai)+' 코칭 클리닉 요청'),'운영 이사 소식함에 클리닉 요청이 없음');}finally{G.hsDir=null;G.unemp=un;}
+  const k=Object.keys(G.schools).find(x=>x!==n&&(obsBySchool()[x]||[]).length);const S2=G.schools[k],B=obsBySchool()[k];ok(B&&B.length,'관찰 선수 준비');const t2=G.teams.find(t=>{const h=areaDef(teamArea(t.id)),a=areaDef(S2.area);return t.id!==G.user&&h&&a&&h.reg===a.reg;});ok(t2,'같은 지역 구단 준비');
+  G.day=dnum(G.year,5,10);const ob=q=>(q.amObs&&q.amObs[t2.id])||0;const before=B.map(ob);S2.rel[t2.id]=85;const e2=schTieDo(S2,t2.id,'p');ok(!e2,'연습경기 실패 '+e2);ok(B.every((q,i)=>Math.abs(ob(q)-Math.min(OBS_MAX,before[i]+.7))<.011||ob(q)>=OBS_MAX),'가까운 학교 연습경기 관찰 '+B.map((q,i)=>(ob(q)-before[i]).toFixed(2)).join(','));
+  ok(schTieCoop(59)===0&&schTieCoop(60)===.1&&schTieCoop(80)===.2,'협조 단계');});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
