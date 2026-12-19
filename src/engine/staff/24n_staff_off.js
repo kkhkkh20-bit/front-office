@@ -17,7 +17,7 @@ const STAFF_OFF_MSG='스태프 운영이 꺼져 있습니다.';
 /* the average manager the effect code reads (keeps the real manager's id/name/interim so GM directives keyed on him still match) */
 const MGR_AVG0={small:50,pen:50,youth:50,disc:50,tac:50,rest:50,arm:50,dfn:50,eye:50,ego:50,fame:50,rel:60};
 let _mgrFxC={g:null,m:{}};
-function mgrFx(tid){ const real=mgrOf(tid); if(!staffOff())return real; if(_mgrFxC.g!==G)_mgrFxC={g:G,m:{}};
+function mgrFx(tid){ const real=mgrOf(tid); if(!staffOff())return real&&real.ovm?ovmAdaptFx(tid,real):real; /* 12-19: an overseas manager's adaptation season (89f) */ if(_mgrFxC.g!==G)_mgrFxC={g:G,m:{}};
   const key=tid+':'+(real&&real.id||'-')+':'+(real&&real.interim?1:0), c=_mgrFxC.m[tid]; if(c&&c.k===key)return c.v;
   const v=Object.assign({},MGR_AVG0,{id:real&&real.id,name:real&&real.name,interim:!!(real&&real.interim),avg:1}); _mgrFxC.m[tid]={k:key,v}; return v; }
 /* one club's staff pay as charged today: mc = manager + coach seats (an AI club pays these inside its flat 구단 운영비),

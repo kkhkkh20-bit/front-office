@@ -105,6 +105,17 @@ const OUT=process.env.LP1218_OUT||path.join(os.tmpdir(),'league-parity-1218');
     console.log((ok?'PASS ':'FAIL ')+width+' league bodies '+lg+' · tab '+lb.tab+' · kbo '+lb.kbo+' · '+lb.chain+' · cards '+lb.cards+' · scroll '+lb.sw+'x'+lb.sh+(lb.same?'':' · save changed')+(want.every(w=>lb.txt.includes(w))?'':' · missing '+want.filter(w=>!lb.txt.includes(w)).join('/')));
     await page.screenshot({path:path.join(OUT,'bodies-'+lg+'-'+width+'.png')});
    }
+   /* 12-19 overseas managers: the agency card button + condition, and the overseas line on the manager candidate card */
+   {const om=await page.evaluate(()=>{G.cfg=G.cfg||{};delete G.cfg.staffOff;const st=agcState('ns',G.user);st.rel=40;delete st.ovmY;team(G.user).cash=Math.max(team(G.user).cash||0,5000);
+     UI.it=UI.it||{};UI.it.scoutpg='agc';A.go('staff:scouts');render();const btn=document.querySelector('[data-a="ovmAsk"][data-v="ns"]'),note=document.body.textContent.includes('감독 후보 소개 가능');
+     const a={btn:!!btn&&!btn.disabled,note,sw:document.documentElement.scrollWidth,sh:document.documentElement.scrollHeight};
+     if(btn)btn.click();const got=(G.mmarket||[]).filter(m=>m.ovm);G.mmarket=got.concat(G.mmarket.filter(m=>!m.ovm));UI.it.mgrv='cand';A.go('staff:mgr');UI.it.mgrv='cand';render();
+     const line=document.querySelector('.ovm-line');line&&line.scrollIntoView({block:'center'});
+     return {a,got:got.length,line:line?line.textContent:'',sw:document.documentElement.scrollWidth,sh:document.documentElement.scrollHeight,pct:!!line&&/%/.test(line.textContent)};});
+    const ok=om.a.btn&&om.a.note&&om.got===2&&om.line.includes('함께 올 코치')&&!om.pct&&om.a.sw<=width+1&&om.sw<=width+1&&(width<1100||(om.sh<=height+1&&om.a.sh<=height+1));if(!ok)fails++;
+    console.log((ok?'PASS ':'FAIL ')+width+' overseas managers · agency btn '+om.a.btn+' note '+om.a.note+' · candidates '+om.got+' · line '+JSON.stringify(om.line.slice(0,80))+' · scroll '+om.a.sw+'x'+om.a.sh+' / '+om.sw+'x'+om.sh);
+    await page.screenshot({path:path.join(OUT,'ovs-mgr-'+width+'.png')});
+    await page.evaluate(()=>{UI.it.scoutpg='agc';A.go('staff:scouts');render();});await page.screenshot({path:path.join(OUT,'ovs-mgr-agc-'+width+'.png')});}
    if(errors.length){fails++;console.error('FAIL '+width+' page errors: '+errors.slice(0,3).join(' | '));}
    await ctx.close();
   }

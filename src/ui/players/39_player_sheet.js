@@ -24,14 +24,17 @@ function fdTable(p){ const rows=[]; const car={}; const hs=(p.hist||[]).filter(h
 function ctKvHtml(p){ return `<dl class="kv"><dt>연봉</dt><dd>${money(p.sal)}${milPayOff(p)?' · 군 복무 중 지급 정지':''}</dd><dt>계약</dt><dd>${p.extNext?`다년 합의(${p.extNext.years}년, 다음 시즌부터)`:p.faC?`${ctText(p)} · ${ctLastSeason(p)}시즌까지`:p.foreign?ctText(p):`단년 · ${ctText(p)}`}</dd>${ctMoneyKv(p)}${(()=>{ let t=''; try{ t=ctClauseTxt(p); }catch(e){} return t?`<dt>계약 조항</dt><dd>${esc(t)}</dd>`:''; })()}${p.foreign?'':`<dt>등록 연차</dt><dd>${p.svc}년 (FA 자격 ${faSvc(p)}시즌 · ${p.college?'대졸':'고졸'})</dd><dt>샐러리캡 산정</dt><dd>${franCapTxt(p)}</dd>${(()=>{ const t=faGradeEstTxt(p); return t?`<dt>FA 등급</dt><dd>${esc(t)}</dd>`:''; })()}`}</dl>`; }
 /* cafe 12-17: an 이도류 (or a player with other-side rows) reads either side's season table here: 투구/타격 toggle (UI.stSide, twOther). Main side by default. Read only */
 function stTwOther(p){ if(!p||p.prospect||p.twV||!p.tw||typeof twOther!=='function')return null; let o=null; try{ o=twOther(p); }catch(e){} return o&&(o.hist||[]).length?o:null; }
-function stSideBar(p,o){ const main=p.isP?'P':'B', on=UI.stSide&&UI.stSide.id===p.id?UI.stSide.s:main; return `<div class="seg sm st-side" role="group" aria-label="기록 쪽">${['P','B'].map(k=>`<button type="button" data-a="stSide" data-v="${p.id}:${k}" class="${on===k?'on':''}" aria-pressed="${on===k}">${k==='P'?'투구':'타격'}${k!==main&&p.tw.m==='two'?'(이도류)':''}</button>`).join('')}</div>`; }
-function seasonStatsBlock(p,head,lvHead){ const o0=UI.cSea==='ps'||UI.cSea==='fd'?null:stTwOther(p), sb=o0?stSideBar(p,o0):''; if(o0&&UI.stSide&&UI.stSide.id===p.id&&UI.stSide.s!==(p.isP?'P':'B'))p=o0;
+/* cafe 12-19: an 이도류 shows both sides by default ('A'); the toggle still narrows to one side */
+function stSideOn(p){ const main=p.isP?'P':'B'; return UI.stSide&&UI.stSide.id===p.id?UI.stSide.s:p.tw&&p.tw.m==='two'?'A':main; }
+function stSideBar(p,o){ const main=p.isP?'P':'B', on=stSideOn(p), two=p.tw.m==='two'; return `<div class="seg sm st-side" role="group" aria-label="기록 쪽">${(two?['A','P','B']:['P','B']).map(k=>`<button type="button" data-a="stSide" data-v="${p.id}:${k}" class="${on===k?'on':''}" aria-pressed="${on===k}">${k==='A'?'투구·타격':k==='P'?'투구':'타격'}${k!==main&&k!=='A'&&two?'(이도류)':''}</button>`).join('')}</div>`; }
+function seasonStatsBlock(p,head,lvHead){ const o0=UI.cSea==='ps'||UI.cSea==='fd'?null:stTwOther(p), sb=o0?stSideBar(p,o0):'', side=o0?stSideOn(p):null, both=side==='A'; if(o0&&!both&&side!==(p.isP?'P':'B'))p=o0;
   const ps=UI.cSea==='ps', fdv=UI.cSea==='fd'&&!p.prospect, n=p.psY?Object.keys(p.psY).length:0;
   const tabs=p.prospect?'':`<div class="st-sea" role="group" aria-label="시즌 구분">${optRow('cSea',fdv?'fd':ps?'ps':'reg',[['reg','정규시즌'],['ps',`포스트시즌${n?` ${n}`:''}`],['fd','수비']])}</div>`;
   const body=fdv?fdTable(p)+dzTable(p):ps&&!p.prospect?(n?psTable(p).replace(/^<div class="eyebrow"[^>]*>포스트시즌<\/div>/,''):'<p class="small muted keep">포스트시즌 기록이 없습니다. 포스트시즌 기록은 2026-11-12 업데이트 이후 치른 가을야구부터 따로 쌓입니다.</p>'):statTable0(p);
   const lv=ps||fdv?'':statLvlBar(p);
   const reg=!ps&&!fdv&&typeof colEditBtn==='function'&&/<table/.test(body); /* 12-13: own columns + sideways scroll (sticky 시즌) for the regular-season table */
-  return `<div class="st-head">${head||''}${sb}${lvHead?lv:''}${tabs}${reg?colEditBtn(stColKey(p)):''}</div>${reg?colTableWrap(body,'st-colw'):`<div class="tw">${body}</div>`}${lvHead?'':lv}${ps||fdv?'':rsIntlHistory(p.id)}`; }
+  const second=both&&!ps&&!fdv?`<div class="eyebrow st-side2">${o0.isP?'투구':'타격'}(이도류)</div>`+colTableWrap(statTable0(o0),'st-colw'):''; /* cafe 12-19: 이도류 both sides */
+  return `<div class="st-head">${head||''}${sb}${lvHead?lv:''}${tabs}${reg?colEditBtn(stColKey(p)):''}</div>${reg?colTableWrap(body,'st-colw'):`<div class="tw">${body}</div>`}${second}${lvHead?'':lv}${ps||fdv?'':rsIntlHistory(p.id)}`; }
 function statLvl(p){ const v=UI.cLvl||'1'; return p&&p.hist&&p.hist.some(h=>h.lvl==='퓨처스')?v:'all'; }
 function statLvlBar(p){ if(!p||!p.hist||!p.hist.some(h=>h.lvl==='퓨처스'))return ''; return `<div class="st-lvl" role="group" aria-label="기록 범위">${optRow('cLvl',UI.cLvl||'1',[['1','1군만'],['all','2군 포함'],['2','2군만']])}</div>`; }
 /* 아마 통산 줄의 연도(국사왕 11-17): 지명된 선수는 지명 연도(그해 9월 지명 → 다음 해 데뷔), 아직 아마추어면 올해. 예전에는 늘 올해로 찍혀 연도순 정렬 뒤 프로 선수의 올해 기록 사이에 끼었다 */
@@ -487,6 +490,8 @@ function renderSheet0(){
   if(UI.game!=null){ el.innerHTML=gameSheet(UI.game); return; }
   if(UI.posSheet){ el.innerHTML=UI.posSheet.startsWith('dc:')?dcSheet(UI.posSheet.slice(3)):UI.posSheet.includes(':')?teamPosSheet(UI.posSheet):posSheet(UI.posSheet); return; } /* 12-19 뎁스 차트 candidate list (76b_depth_chart) */
   if(UI.wkres&&UI.sheet==null&&!UI.menu){ el.innerHTML=UI.title?'':wkResSheet(); return; } /* 저장된 결과 요약은 이어하기 뒤에 연다. 시작 화면의 버튼을 가리지 않는다. */
+  if(UI.ladP&&UI.sheet==null&&typeof ladPlayerSheet==='function'){ el.innerHTML=ladPlayerSheet(); return; }
+  if(UI.ladPos&&UI.sheet==null&&typeof ladPosSheet==='function'){ el.innerHTML=ladPosSheet(); return; } /* 12-19 ladder depth chart box: the career candidate list sheet */ /* 12-19 ladder deck player: the career player sheet on the deck snapshot (uladder/10_lad_player.js) */
   if(UI.sheet==null){ el.innerHTML=''; return; }
   if(UI.sheet!=null&&!G.players[UI.sheet]&&G.arch&&G.arch[UI.sheet]){ el.innerHTML=archSheet(G.arch[UI.sheet]); return; } /* 리그를 떠난 선수: 보관된 1군 기록 */
   const p=G.players[UI.sheet]; if(!p){UI.sheet=null; el.innerHTML=''; return;}
