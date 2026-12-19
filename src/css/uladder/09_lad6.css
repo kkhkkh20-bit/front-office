@@ -95,7 +95,7 @@
 .l6-tvr{display:flex;flex-direction:column;gap:var(--space-2);min-width:0;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
 #app .l6-tvr>.card{margin:0}
 .l6-tv .dc-body:has(>.l6-tvr){flex-direction:row} /* 12-19 third round: the pitchers sit on the field; the ladder cards take the right column */
-.l6-tv .dc-body>.l6-tvr{flex:0 0 clamp(200px,24%,300px)}
+.l6-tv .dc-body>.l6-tvr{flex:0 0 clamp(240px,30%,360px)}
 .l6-tv .dc-m.bad b{color:var(--bad)}
 .l6-ros{margin:0}
 .l6-ros .ui-bar{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-1) var(--space-2)}
