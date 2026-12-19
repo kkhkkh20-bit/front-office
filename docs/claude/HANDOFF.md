@@ -1608,3 +1608,7 @@ See also [staff opinions and manager conversations](#staff-talk-1214).
 ## 2026-12-19 · All-Star presentation (54)
 - Branch tor54-20261219. Match the recorded league labels in the roster, MVP, boxes and awards; open the selected season from the history table; distinguish an unheld derby from missing data.
 - Five rule regressions, static checks and desktop/phone All-Star and news navigation verified. No game engine or patch notes edits.
+
+## 2026-12-19 · Retired franchise archive (55)
+- Branch tor55-20261219. Keep the franchise marker separate from Futures rows. Old archives with only a marker retain verified first-team records without inventing the missing Futures records.
+- Five targeted rule regressions and real retired-card checks at 1366px and 390px. The complete seeded new-game state and next main RNG draw match main.
