@@ -50503,6 +50503,41 @@ T('[12-18 observation selection scope] 화면에 없는 선택은 일괄 해제�
 T('[12-18 observation selection scope] 한 명을 먼저 빼면 해당 선택만 사라지고 재해제는 세지 않는다',()=>{const x=obsSelection71();x.A.obsPick('kbo:21');x.A.obsPick('kbo:22');x.A.obsDrop('kbo:21');ok(!x.UI.obsPick.has('kbo:21')&&x.UI.obsPick.has('kbo:22'),'개별 해제 뒤 선택에 남음');x.A.obsDropPick();ok(!x.G.pwatch.length&&x.logs.includes('1명을 관찰 명단에서 뺐습니다.'),'이미 뺀 선수도 성공 수에 넣음');});
 T('[12-18 observation selection scope] 이미 없는 후보나 자동으로 표시되는 해외파는 제거 성공으로 보지 않는다',()=>{const x=obsSelection71();const a=['kbo:99','dr:88','fo:77','ow:us:99','ov:21'];ok(a.every(v=>!x.obsDropOne(v))&&x.G.pwatch.length===2&&x.G.am.size===1,'삭제하지 않은 행을 성공으로 반환');});
 T('[12-18 observation selection scope] 관찰 명단 다시 열기에서 이전 선택은 비우고 문자열 학교·해외 ID는 제거한다',()=>{const x=obsSelection71();x.A.obsPick('kbo:22');x.A.obsOpen('all');ok(!x.UI.obsPick.size,'빠른 열기로 다른 필터에 선택이 남음');ok(x.obsDropOne('am:s:검수고')&&x.obsDropOne('ow:us:17')&&!x.G.am.size&&!x.G.ovw.length,'문자열 또는 콜론 포함 키 제거 실패');});
+/* 12-19 foreign signing flow (owner + cafe 1156): season-long review windows, talks keep the club's consent, lapse notice, in-season swap offer */
+function FGN1219(day){const L=FM1124();G.day=day??KD(6,15);const e=FM1124pick(L);ok(e,'준비: 문의할 트리플A 선발 후보');return {L,e};}
+T('[12-19 외국인 영입 흐름] 시즌 중 원 구단 검토 기간은 4~6주로 열리고 등록 마감(8월 15일)을 넘기지 않는다 · 겨울 기간은 더 길다 [해외][외국인][영입]',()=>{
+  FM1124();const kops=d=>{G.day=d;G.ovr.opWeek=null;const main=__rngCalls();const n=ovrOpportunityWeek();ok(__rngCalls()===main,'검토 기간 결정이 본게임 난수 사용');return [...G.wps.L,...ovrAll()].filter(e=>e.kop&&e.kop.start===G.day);};
+  const may=kops(KD(5,6));ok(may.length>=5,'준비: 5월 새 검토 기간 '+may.length);
+  ok(may.every(e=>e.kop.end-e.kop.start>=28&&e.kop.end-e.kop.start<=42&&e.kop.end<=foreignDL()),'5월 검토 기간 길이(28~42일, 8/15 이내) '+may.map(e=>e.kop.end-e.kop.start));
+  ok(may.every(e=>e.kop.next>=e.kop.end+42),'다음 검토는 기간이 끝나고 6주 뒤부터');
+  const aug=kops(KD(8,6));ok(aug.every(e=>e.kop.end<=foreignDL()),'8월 검토 기간이 등록 마감을 넘김 '+aug.map(e=>dmd(e.kop.end)));
+});
+T('[12-19 외국인 영입 흐름] 문의하면 원 구단 검토 기한이 지나도 3주 협상하고, 제안이 이어지는 동안 동의가 유지된다 · AI 구단도 같은 기준 [해외][외국인][영입]',()=>{
+  const {e}=FGN1219();e.kop.end=G.day+2; /* an inquiry two days before the club's review ends (cafe 1156) */
+  const p=ovsInquire(G.user,e.i).p;ok(p&&p.ovRecruit.window===e.kop.id,'문의 실패');const ai=G.teams.find(t=>t.id!==G.user).id,win=x=>/검토 기한|검토 기간이 아닙/.test(x||'');
+  G.day=e.kop.end+5;const main=__rngCalls();ok(!win(foreignCheck(G.user,p))&&!win(foreignCheck(ai,p)),'문의 뒤 협상 중에 기한 만료로 막힘 '+foreignCheck(G.user,p));ok(__rngCalls()===main,'확인이 난수 사용');
+  ok(ovrWinEnd(e)>=G.day&&e.kop.hold>e.kop.end,'문의 유예 기한 '+dmd(ovrWinEnd(e)));
+  G.day=ovrWinEnd(e)-1;const r=foOffer(p.id,Math.ceil(foPackageMin(p)/USD)*USD,0); /* meets the package minimum, below the asking value: a counted offer */ok(!r.ok&&p.fneg&&p.fneg.n===1,'낮은 제안은 거절 '+r.msg);ok(ovrWinEnd(e)>=G.day+OVQ_HOLD_NEG,'제안 뒤 원 구단이 기다려 주지 않음 '+dmd(ovrWinEnd(e)));
+  G.day=ovrWinEnd(e)+1;ok(win(foreignCheck(G.user,p))&&win(foreignCheck(ai,p)),'협상이 멈추면 기한이 끝나야 함');ok(/다시 검토/.test(foreignCheck(G.user,p)),'다음 기회 안내 '+foreignCheck(G.user,p));
+});
+T('[12-19 외국인 영입 흐름] 검토 기한이 끝나면 문의한 구단에 이유와 다음 검토 시점을 한 번 알린다 [해외][외국인][영입]',()=>{
+  const {e}=FGN1219();const p=ovsInquire(G.user,e.i).p;ok(p,'문의 실패');
+  const sub=()=>(G.mail||[]).filter(m=>/영입 기회 종료/.test(m.subj||'')&&m.ref===p.id);
+  G.day=Math.max(e.kop.end,e.kop.hold||0);foDaily();ok(!sub().length,'기한 안에 알림'); /* the club's review end with the inquiry hold */
+  G.day++;const main=__rngCalls();foDaily();const m=sub();ok(m.length===1&&/검토/.test(m[0].body||'')&&/다시 검토/.test(m[0].body||''),'기한 만료 알림(이유·다음 기회) '+JSON.stringify(m[0]&&m[0].body));ok(__rngCalls()===main,'알림이 난수 사용');
+  foDaily();ok(sub().length===1,'같은 기한 알림 반복');
+});
+T('[12-19 외국인 영입 흐름] 외국인 자리가 찬 시즌 중에도 교체할 선수를 고르면 협상할 수 있고, 선수가 사인할 때만 방출한다(AI 교체와 같은 한 번의 처리) [해외][외국인][영입]',()=>{
+  fresh();G.day=KD(6,15);G.sea.repl[G.user]=0;G.fmarket=[];G.ovsInq=null;G.ovw=[];G.fwatch=[];G.fwNo=[];ovrOpportunityWeek();
+  const yb=()=>foreignOf(G.user).filter(x=>x.foreign==='용병');ok(yb().length>=fMaxYB(G.user),'준비: 외국인 자리 참 '+yb().length);
+  const e=[...G.wps.L,...ovrAll()].filter(e=>e.lg==='AAA'&&!['jp','tw','au'].includes(e.o)&&e.a>=25&&!ovqWhy(G.user,e.i)&&yb().some(o=>!!o.isP===!!e.P)).sort((a,b)=>ovqRosterQuote(a)-ovqRosterQuote(b)||a.i-b.i)[0];ok(e,'준비: 문의 후보');
+  const p=ovsInquire(G.user,e.i).p;ok(p,'문의 실패');ok(/명까지/.test(foreignCheck(G.user,p)),'준비: 자리 없음 '+foreignCheck(G.user,p));
+  ok(foListErr(p)==='','교체할 선수가 있으면 목록에서 협상을 막지 않음 '+foListErr(p));
+  const out=yb().filter(o=>!!o.isP===!!p.isP&&!o.ftmp&&!o.frehab).sort((a,b)=>(b.sal||0)-(a.sal||0))[0];ok(out,'준비: 교체 대상');const n0=yb().length;
+  const low=foOffer(p.id,MIN_SAL*2,0,false,false,out.id);ok(!low.ok&&G.players[out.id]?.team===G.user&&p.team==null,'거절된 제안이 우리 선수를 방출 '+low.msg);
+  /* rival clubs are not the subject here: the player compares only our offer */const o=foRivals;let hi;try{foRivals=()=>[];hi=foOffer(p.id,foCap(p),0,false,false,out.id);}finally{foRivals=o;}ok(hi.ok&&p.team===G.user&&G.players[out.id]?.team!==G.user&&yb().length===n0&&yb().some(x=>x.id===p.id),'교체 계약 실패 '+hi.msg);
+  ok(G.sea.repl[G.user]===1,'교체 횟수 1회');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
