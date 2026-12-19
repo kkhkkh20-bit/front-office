@@ -50191,6 +50191,37 @@ T('[12-19 해외 시상] 기록실: 통산 이정표·명예의 전당은 기준
   ovawHof('MLB',y); const H=G.ovaw.hof.MLB.map(x=>x[0]); ok(H.length===1&&H[0]==='L1','명예의 전당 '+H.join(','));
   ovawHof('MLB',y); ok(G.ovaw.hof.MLB.length===1,'같은 선수를 두 번 헌액');
   ok(ovawCarTop('MLB','h',2).map(x=>x.id).join(',')==='L2,L1','통산 안타 순위'); });
+T('[12-19 대표팀 상대국] 일본·미국 대표는 해외 리그 실제 선수 중 그 나라 국적에서 능력순으로 뽑고, 프리미어12에는 빅리거가 없다(난수 없음)',()=>{ const x=ntMk(); const T0=x.T;
+  for(const c of ['JP','US']){ const L=(T0.sq[c]||[]).map(ntFindPl).filter(Boolean); ok(L.length===26,c+' 명단 '+L.length); const W=L.filter(p=>p.w); ok(W.length>=20,c+' 실제 선수 '+W.length);
+    const na=NTN[c].n; ok(W.every(p=>{ const e=wpsGet(p.w); return e&&e.na===na&&e.lg!=='MLB'&&!e.ret; }),c+' 국적·리그 조건');
+    ok(W.every(p=>String(p.i).replace(/[0-9]+$/,'')===c),c+' 대회 기록 키의 나라'); }
+  const jp=(T0.sq.JP||[]).map(ntFindPl).filter(p=>p&&p.w).map(p=>wpsGet(p.w).lg); ok(jp.includes('NPB'),'일본은 일본 리그 선수 '+jp.join(','));
+  const us=(T0.sq.US||[]).map(ntFindPl).filter(p=>p&&p.w).map(p=>wpsGet(p.w).lg); ok(us.includes('AAA'),'미국은 트리플A 선수 '+us.join(','));
+  const pool=ntLinkPool('JP','p12'), P=pool.filter(e=>e.P).sort((a,b)=>ntLinkSc(b)-ntLinkSc(a)||a.i-b.i).slice(0,13).map(e=>'JP'+e.i), got=(T0.sq.JP||[]).filter(id=>{ const p=ntFindPl(id); return p&&p.P&&p.w; });
+  ok(JSON.stringify(P.slice(0,got.length))===JSON.stringify(got),'투수 13명은 능력·성적 순');
+  const wbc=ntLinkPool('JP','wbc'); ok(wbc.some(e=>e.lg==='MLB'),'WBC에는 미국에서 뛰는 일본 선수도');
+  const r0=__rngCalls(), s0=__rngState(); ntPickSquad('JP','wbc'); ntPickSquad('US','p12'); ok(__rngCalls()===r0&&__rngState()===s0,'실제 선수 고르기가 메인 난수를 씀');
+  const wb=WORLD_BUILD; WORLD_BUILD=1; let n=-1; try{ n=ntLinkPool('JP','wbc').length; }finally{ WORLD_BUILD=wb; } ok(n===0,'새 게임 만들기 중에는 끔');
+  ok(ntPickSquad('CUB','wbc').n===0&&ntPickSquad('CUB','wbc').ids.length===26,'리그 선수가 없는 나라는 예전 명부'); });
+T('[12-19 대표팀 상대국] 리그 선수가 모자라면 생성 선수로 26명을 채운다(투수 13·포수 2·야수 11)',()=>{ const x=ntMk(); const keep=[]; let k=0;
+  for(const e of [...(G.wps?.L||[]),...ovrAll()]){ if(e.na!=='일본')continue; if(e.P&&k<3&&!e.ret&&!e.out&&e.lg!=='MLB'&&!ntLinkHurt(e)){ k++; continue; } keep.push(e); e.na='시험국'; }
+  try{ const s=ntPickSquad('JP','p12'); const L=s.ids.map(ntFindPl); ok(L.length===26&&L.every(Boolean),'26명 '+L.length); ok(s.n===3&&L.filter(p=>p.w).length===3,'실제 선수 '+s.n);
+    ok(L.filter(p=>p.P).length===13&&L.filter(p=>!p.P&&p.pos==='C').length>=2,'투수·포수 자리'); ok(L.filter(p=>!p.w).length===23&&L.filter(p=>!p.w).every(p=>/^JP[0-9]+$/.test(p.i)),'생성 선수로 채움'); }
+  finally{ for(const e of keep)e.na='일본'; } });
+T('[12-19 대표팀 상대국] 대회 부상은 그 선수의 해외 리그 부상 기간으로 남고(같은 위험 식), 다친 선수는 다음 소집에서 빠진다',()=>{ const x=ntMk(); const id=(x.T.sq.JP||[]).find(i=>{ const p=ntFindPl(i); return p&&p.w&&!p.P; }); const pl=ntFindPl(id), e=wpsGet(pl.w);
+  ok(e&&!ntLinkHurt(e),'시작은 건강'); NT_TMP=[]; const p=ntTmpP(pl.i,{isP:false,pos:pl.pos,age:pl.a,r:pl.r,name:pl.nm,w:pl.w}); ok(p.ntW===pl.w,'임시 선수가 원래 선수를 안다');
+  const [a,b]=ovgmBounds(e.lg); const d=Math.round((a+b)/2); G.day=d; const h=injHit; injHit=()=>true; const r0=__rngState(), c0=__rngCalls(); let n=0;
+  try{ n=ntLinkInj(p,false,false,{pa:4,ab:4},d,'ntJP:KR'); }finally{ injHit=h; ntTmpClr(); }
+  ok(__rngState()===r0&&__rngCalls()===c0,'메인 난수 그대로'); ok(n>0&&e.ij&&e.ij.y===G.year&&e.ij.d===n,'해외 리그 부상 '+JSON.stringify([n,e.ij])); ok(ntLinkHurt(e,d)&&ntLinkHurt(e,d+n-1)&&!ntLinkHurt(e,d+n),'그날부터 부상 기간');
+  ok(!ntLinkPool('JP','p12',d).includes(e),'다친 선수는 뽑지 않음'); ok(!(G.wire||[]).some(w=>w.ref===p.id),'임시 선수 소식 없음');
+  const ij=JSON.stringify(e.ij); ntLinkInjSet(e,d,1); ok(JSON.stringify(e.ij)===ij,'짧은 부상이 긴 부상을 덮지 않음'); });
+T('[12-19 대표팀 상대국] 대회 기록은 그 선수 통산(e.ntcs·출전 대회)에 남고, 선수 카드에 해외 리그 소속·시즌 기록이 보인다',()=>{ const x=ntMk(); const N=x.N, T0=x.T; const ds=T0.games.map(g=>g.d);
+  for(let d=Math.min(...ds);d<=Math.max(...ds)&&!T0.done;d++)ntTourDay(N,d); ok(T0.done,'대회 끝');
+  const keys=Object.keys(T0.st).filter(k=>{ const p=ntFindPl(k); return p&&p.w; }); ok(keys.length>10,'실제 선수 기록 '+keys.length);
+  const k0=keys[0], pl=ntFindPl(k0), e=wpsGet(pl.w); ok(e&&e.ntcs&&e.ntcs.ev===1&&e.ntcs.g===T0.st[k0].g,'통산 '+JSON.stringify(e&&e.ntcs)); ok((e.ntev||[]).includes('2027 프리미어12'),'출전 대회');
+  const pl2=ntLinkPl('JP',e); ok(pl2.cs&&pl2.cs.g===e.ntcs.g,'다음 대회 명부가 통산을 이어받음');
+  const U=eval('const wpsHistT=(e,L)=>"<table class=wps-ht>"+L.length+"</table>";'+globalThis.__ntUiSrc().replace('({ntKeyName','({ntCardView,ntNatRoster,ntKeyName')); const h=U.ntCardView(k0); ok(h.includes('해외 리그 기록')&&h.includes(ovlNm(e.lg,e.c))&&h.includes(lgName(e.lg)),'카드에 소속'); ok(h.includes('wps-ht')||!wpsLines(e).length,'카드에 시즌 기록');
+  const c=String(k0).replace(/[0-9]+$/,''); ok(U.ntNatRoster(T0,c).includes(ovlNm(e.lg,e.c)),'명단에 소속 구단'); });
 function tenureEvents61(feats,events,more={}){const src=__p2s1203('src/ui/career/64b_legacy.js','function lgTimeline()','Object.assign(A,');const S={year:2030,user:2,teams:[{id:1},{id:2}],myC:{tid:2,y0:2030,seas:[{tid:1,y:2030,ch:0,part:1},{tid:2,y:2030,ch:0}]},feats,...more};return eval('const G=S,tshort=(t,y)=>"구단"+t+"-"+y,tname=t=>tshort(t),esc=String,clubChron=t=>events.filter(x=>x.tid===t),ACH=[],legPeople=()=>[],legMeK=()=>"u0",legMeName=()=>"검수",myCStats=()=>null,ovgmJob=()=>null;'+src+';lgTimeline')();}
 function tenureSwap61(){return [{tid:1,k:'gm',y:2030,d:100,gm:0,t:'검수 단장 이직 · 구단2으로 이동'},{tid:2,k:'join',y:2030,d:100,gm:1,t:'검수 단장 취임 · 구단1에서 이직'}];}
 const tenureFeat61=(tid,d,name)=>({tid,d,name,y:2030,txt:'대기록 확인'});
