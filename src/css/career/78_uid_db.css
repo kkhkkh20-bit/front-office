@@ -1,0 +1,5 @@
+/* 12-19 stage e (72y_uid_db): 에디터 > 번호 목록·점검 */
+.uid-db{display:flex;flex-direction:column;gap:8px;min-width:0}
+.uid-db-kinds{display:flex;flex-wrap:wrap;gap:4px}
+.uid-db .ui-scroll{overflow-x:auto;max-width:100%}
+.uid-db .uid-db-msg{white-space:normal;overflow-wrap:anywhere;min-width:200px;text-align:left}

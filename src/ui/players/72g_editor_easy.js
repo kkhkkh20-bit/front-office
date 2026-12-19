@@ -8,7 +8,7 @@
  - Wizard ('wiz'): 구단 -> 시작점 -> 고치기 -> 미리보기 -> 적용, one guidance line per step. Starting empty uses the club template and the
    league import (exlPreview, new players / 삭제 Y), but any row error blocks the apply (whole-file reject, like the club sheet).
  - Shortcuts: edrPen(p) on the player sheet and roster table opens 'tbl:<id>' scrolled to that row. */
-const EDR_MORE=[['grid','선수 능력 표','구단 선수의 능력치·잠재력을 한 표에서 고칩니다.'],['prof','선수 정보 표','이름·등번호·생일·키·몸무게·고향·학교를 구단 단위로 고칩니다. 모든 난이도.'],['team','구단 재정','자금·예산·구단주 신뢰·티켓 가격과 구단 이름·색을 고칩니다.'],
+const EDR_MORE=[['db','번호 목록·점검','인물·구단·구장·도시·국적 번호를 한 파일로 내려받고, 겹치거나 끊긴 곳을 찾습니다. 모든 난이도.'],['grid','선수 능력 표','구단 선수의 능력치·잠재력을 한 표에서 고칩니다.'],['prof','선수 정보 표','이름·등번호·생일·키·몸무게·고향·학교를 구단 단위로 고칩니다. 모든 난이도.'],['team','구단 재정','자금·예산·구단주 신뢰·티켓 가격과 구단 이름·색을 고칩니다.'],
   ['staff','스태프','감독·코치·스카우트를 고칩니다.'],['identity','리그·구단 이름','리그 이름과 구단 이름·약칭·로고를 바꿉니다.'],['clubs','구단 표','모든 구단 이름·약칭·색을 한 표에서 고칩니다. 모든 난이도.'],['sch','학교 이름·로고','고교·대학 이름과 로고를 바꿉니다. 화면에 보이는 이름·로고만 바뀝니다.'],['ovl','해외 구단 이름·로고','해외 리그 구단의 이름·약칭·구장명과 로고를 바꿉니다. 화면에 보이는 이름과 로고만 바뀝니다.'],['log','편집 기록','지금까지 바꾼 내용과 편집 표시 상태를 봅니다.']];
 const EDR_GROUP=v=>v==='home'||v==='wiz'?'home':v==='tbl'?'tbl':v==='trade'?'trade':v==='excel'||v==='bulk'||v==='photo'||v==='rs'?'xl':v==='patch'?'patch':'more';
 function edrNav(S){ const g=EDR_GROUP(S.v);

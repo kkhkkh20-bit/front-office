@@ -12,7 +12,7 @@
 
 ## unified-id-1219
 
-- [Plan](UNIFIED-ID-PLAN.md), all stages built (a, c1, c2, c3, d). a: 22ia_roster_numbers (roster file 인물번호·구단번호). c1: 96u_uid (registry G.uid, uidOf/personOf/clubOf; uidSync at newGame/migrateDraft/daily). c2: 87u_club_eras (clubEraAt/clubEras, stores nothing). c3: 35u_club_eras (연대기 구단 시기, editor P/C tags). d: 22w_roster_past + 72x_roster_past (sheets 은퇴인물·은퇴기록·옛구단·옛구단성적 -> G.rosterSet.past, 역사 tab, registry keys pre:/old:). Tests `12-19 통합 번호` (18). Not done: see each stage's "하지 않은 것" in the plan.
+- [Plan](UNIFIED-ID-PLAN.md), all stages built (a, c1, c2, c3, d, e). a: 22ia_roster_numbers (roster file 인물번호·구단번호). c1: 96u_uid (registry G.uid, uidOf/personOf/clubOf; uidSync at newGame/migrateDraft/daily). c2: 87u_club_eras (clubEraAt/clubEras, stores nothing). c3: 35u_club_eras (연대기 구단 시기, editor P/C tags). d: 22w_roster_past + 72x_roster_past (sheets 은퇴인물·은퇴기록·옛구단·옛구단성적 -> G.rosterSet.past, 역사 tab, registry keys pre:/old:). e: 96v_uid_tables (N nation / Y city / S stadium numbers, front staff + lore people, uidCatalog, uidAudit) + 72y_uid_db (에디터 > 번호 목록·점검, xlsx). Tests `12-19 통합 번호` (24). same-output vs an engine without stage e: STRIP=tools/same-output-strip-uid-1219.cjs. Not done: see each stage's "하지 않은 것" in the plan.
 
 ## hover-card-1217
 

@@ -61,9 +61,10 @@ function uidStoredPeople(){
     const M=G.medSt?.t?.[tid]; if(M&&typeof M==='object')for(const r in M)add(M[r],'med',{tid,seat:r});
     const B=G.boss&&G.boss[tid]; if(B){ add(B.own,'owner',{tid}); add(B.ceo,'ceo',{tid}); }
     add(t.gm,'gm',{tid});
+    const F=G.frt&&G.frt.t&&G.frt.t[tid]; if(F&&typeof F==='object')for(const d in F){ const x=F[d]; if(x&&typeof x==='object'){ add(x.h,'front',{tid,seat:d+':h'}); add(x.s,'front',{tid,seat:d+':s'}); } } /* stage e: front-office department staff (95_front_office) */
   }
   each(G.coachX,'coach',{tid:G.user,extra:true}); each(G.scouts,'scout',{tid:G.user}); each(G.analysts,'analyst',{tid:G.user});
-  each(G.mmarket,'mgr',{market:true}); each(G.cmarket,'coach',{market:true}); each(G.scoutMarket,'scout',{market:true}); each(G.amarket,'analyst',{market:true}); each(G.medSt?.mkt,'med',{market:true});
+  each(G.mmarket,'mgr',{market:true}); each(G.cmarket,'coach',{market:true}); each(G.scoutMarket,'scout',{market:true}); each(G.amarket,'analyst',{market:true}); each(G.medSt?.mkt,'med',{market:true}); each(G.frt?.mkt,'front',{market:true});
   each(G.ob,'ob',{}); each(G.reporters,'reporter',{}); each(G.agents,'agent',{});
   for(const n in G.schools||{})add(G.schools[n]&&G.schools[n].coach,'school',{school:n});
   for(const n in G.col?.P||{})add(G.col.P[n]&&G.col.P[n].coach,'college',{school:n});
@@ -82,6 +83,9 @@ function uidSync(){
   const Z=typeof rsPast==='function'?rsPast(G):null;
   if(Z){ for(const k of Z.people.map(p=>'pre:'+p.no).filter(k=>!Object.hasOwn(U.p,k)).sort()){ U.p[k]=U.pn++; n++; }
     for(const k of Z.clubs.map(c=>'old:'+c.no).filter(k=>!Object.hasOwn(U.c,k)).sort()){ U.c[k]=U.on=Math.max(UID_OLD0,+U.on||0); U.on++; n++; } }
+  /* stage e (96v_uid_tables): history people of the clubs, then cities, nations and stadiums */
+  try{ if(typeof clubLoreFor==='function'){ const ks=new Set(); for(const t of G.teams||[]){ const D=clubLoreFor(t.id); for(const p of (D&&D.legends)||[])if(p&&typeof p.id==='string'&&p.id.startsWith('lore:')&&!Object.hasOwn(U.p,p.id))ks.add(p.id); } for(const k of [...ks].sort()){ U.p[k]=U.pn++; n++; } } }catch(e){}
+  n+=uidSyncTables(U);
   return n;
 }
 function uidPersonN(x,kind){ const k=uidPersonKey(x,kind); if(k==null)return null; if(typeof k==='number')return k; const P=G.uid&&G.uid.p; return P&&Object.hasOwn(P,k)?P[k]:null; }
@@ -107,6 +111,9 @@ function uidOf(kind,x,hint){
   if(kind==='C'){ const n=uidClubN(x,hint); return n==null?null:'C'+n; }
   if(kind==='L')return x!=null&&Object.hasOwn(UID_L,x)?'L'+UID_L[x]:null;
   if(kind==='T')return x!=null&&Object.hasOwn(UID_T,x)?'T'+UID_T[x]:null;
+  if(kind==='N'){ const c=uidNatCode(x); return c?'N'+c:null; } /* stage e (96v) */
+  if(kind==='Y'){ const n=uidCityN(x); return n==null?null:'Y'+n; }
+  if(kind==='S'){ const n=uidStadN(x,hint); return n==null?null:'S'+n; }
   return null;
 }
 /* number -> stored people. Build once and pass to personOf when resolving many people. */
@@ -116,7 +123,7 @@ function uidPeopleIndex(){
   for(const a of G.abroad||[])if(a&&Number.isInteger(a.id))put(a.id,{kind:'abroad',ref:a,name:a.name||null,lg:a.lg});
   return M;
 }
-const UID_ROLE_ORDER=['pre','player','abroad','mgr','coach','gm','scout','analyst','med','owner','ceo','ovsStaff','school','college','reporter','agent','ob','ovr','retired'];
+const UID_ROLE_ORDER=['pre','lore','player','abroad','mgr','coach','gm','scout','analyst','med','owner','ceo','front','ovsStaff','school','college','reporter','agent','ob','ovr','retired'];
 /* One person. x as in uidOf('P'). Returns null when nothing stored carries that number.
    {uid,n,name,kind (where he is now),ref,roles:[{kind,ref,name,tid?,seat?,market?,lg?,c?,school?}]}; roles are ordered current job first. */
 function personOf(x,kind,index){
@@ -128,7 +135,8 @@ function personOf(x,kind,index){
     const o=!p&&!a&&typeof ovrGet==='function'?ovrGet(n):null; if(o)roles.push({kind:'ovr',ref:o,name:o.n||null,lg:o.lg,c:o.c});
   }
   const L=(index||uidPeopleIndex()).get(n); if(L)for(const r of L)roles.push(r);
-  if(n>=UID_P0&&!roles.length&&typeof rsPast==='function'){ const P=(G.uid&&G.uid.p)||{}, key=typeof x==='string'&&x.startsWith('pre:')?x:Object.keys(P).find(k=>P[k]===n&&k.startsWith('pre:')), pp=key?rsPastPerson(key.slice(4)):null; if(pp)roles.push({kind:'pre',ref:pp,name:pp.name,lv:rsPastLv(pp)}); } /* stage d: retired before the start (roster file) */
+  if(n>=UID_P0&&!roles.length&&typeof rsPast==='function'){ const P=(G.uid&&G.uid.p)||{}, key=typeof x==='string'&&x.startsWith('pre:')?x:Object.keys(P).find(k=>P[k]===n&&k.startsWith('pre:')), pp=key?rsPastPerson(key.slice(4)):null; if(pp)roles.push({kind:'pre',ref:pp,name:pp.name,lv:rsPastLv(pp)}); }
+  if(n>=UID_P0&&!roles.length&&typeof clubLorePerson==='function'){ const P=(G.uid&&G.uid.p)||{}, key=typeof x==='string'&&x.startsWith('lore:')?x:Object.keys(P).find(k=>P[k]===n&&k.startsWith('lore:')), lp=key?clubLorePerson(key):null; if(lp)roles.push({kind:'lore',ref:lp,name:lp.name,tid:lp.tid??null}); } /* stage e: a club's history person */ /* stage d: retired before the start (roster file) */
   if(!roles.length)return null;
   roles.sort((a,b)=>UID_ROLE_ORDER.indexOf(a.kind)-UID_ROLE_ORDER.indexOf(b.kind)||(a.market?1:0)-(b.market?1:0));
   const top=roles[0];
