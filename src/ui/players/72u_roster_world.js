@@ -125,5 +125,5 @@ function rsIntlHistory(id,abroad=false){
       (h.타석||0)+'타석 · 타율 '+(+h.타수?fmt3(+h.안타/+h.타수):'—')+' · '+(h.홈런||0)+'홈런';
     return `<tr><td>${esc(String(h.시즌))}</td><td>${esc(l)}</td><td>${esc(team)}</td><td>${esc(h.경기)}</td><td>${esc(line)}</td></tr>`;
   }).join('');
-  return intro+`<details class="small"${abroad?'':' open'}><summary>${title} · 시작 전 ${rows.length}건</summary><div class="tw"><table class="tbl"><thead><tr><th>시즌</th><th>등급</th><th>구단</th><th>경기</th><th>기록</th></tr></thead><tbody>${body}</tbody></table></div></details>`;
+  return intro+`<details class="small"${abroad?'':' open'}><summary>${title} · 시작 전 ${rows.length}건</summary>${(typeof colTableWrap==='function'?colTableWrap:h=>`<div class="tw">${h}</div>`)(`<table class="tbl"><thead><tr><th>시즌</th><th>등급</th><th>구단</th><th>경기</th><th>기록</th></tr></thead><tbody>${body}</tbody></table>`)}</details>`; /* cafe 12-20: sideways scroll, sticky 시즌, no pager */
 }
