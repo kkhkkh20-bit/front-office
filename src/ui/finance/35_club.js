@@ -156,7 +156,7 @@ function clubView(){ return subTabs('club')+clubBody(curSub('club')); }
 /* Team ability polygon (owner 12-06): six league-relative axes (teamRadar, 03_depth) on the player radar (radarSVG). vs: compare club id; else the league average is the dashed polygon */
 function teamRadarH(tid,vs){ let R=null; try{ R=teamRadar(); }catch(e){} const v=R&&R.by[tid], w=R&&(vs!=null?R.by[vs]:R.lg); if(!v||!w)return '<p class="fx-none">정보 없음</p>';
   const ax=R.ax.map((l,i)=>[l,v[i],w[i],String(v[i])]);
-  return `<div class="dradar trad">${radarSVG(ax,true,false,null,true)}<div class="trad-k"><span class="lg" style="background:var(--acc)"></span>${esc(tnick(tid))}<span class="lg" style="background:#e6b93b"></span>${vs!=null?esc(tnick(vs)):'리그 평균'}(점선)<i>50 = 리그 평균</i></div></div>`; }
+  return `<div class="dradar trad">${radarSVG(ax,true,false,null,true)}<div class="trad-k"><span class="lg" style="background:var(--acc)"></span>${esc(tnick(tid))}<span class="lg" style="background:var(--chart-cmp)"></span>${vs!=null?esc(tnick(vs)):'리그 평균'}(점선)<i>50 = 리그 평균</i></div></div>`; }
 function clubFm(tid0,noOwn){ const tid=tid0??G.user; if(tid===G.user&&!G.unemp)return clubFm0(tid); /* other clubs: reading keeps every lazy WAR memo (p.pw) untouched, like the public profile reads */
   return pwKeep(()=>clubFm0(tid,noOwn)); }
 /* Reading another club must not write the lazy per-season WAR memo (p.pw, warPub): run fn and put every player's memo back */

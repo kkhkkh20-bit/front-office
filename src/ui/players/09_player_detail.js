@@ -182,15 +182,15 @@ function radarSVG(ax,showFut,big,rgLab,ex){
   return `<svg class="radar" viewBox="-30 0 280 208" role="img" aria-label="능력치 레이더">
     ${[35,50,65,80].map(v=>`<polygon points="${ring(v)}" fill="none" stroke="${v===50?'#55606e':'#2a333e'}" stroke-dasharray="${v===50?'3 3':''}"/>`).join('')}
     ${ax.map((_,i)=>{ const [x,y]=pt(i,80); return `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="#2a333e"/>`; }).join('')}
-    ${showFut?`<polygon points="${poly(2)}" fill="rgba(230,185,59,.08)" stroke="#e6b93b" stroke-dasharray="4 3" stroke-width="1.4"/>`:''}
+    ${showFut?`<polygon points="${poly(2)}" fill="color-mix(in srgb, var(--chart-cmp) 8%, transparent)" stroke="var(--chart-cmp)" stroke-dasharray="4 3" stroke-width="1.4"/>`:''}
     <polygon points="${poly(1)}" fill="color-mix(in srgb, var(--acc) 28%, transparent)" stroke="var(--acc)" stroke-width="2"/>${lab}</svg>`; }
 function growthSVG(p){ let ex=ovrMine(p); if(!ex)try{ ex=!!scoutReport(p).exact; }catch(e){} /* owner 12-12: the overall line is the true value, so only where our report is exact; else WAR bars only */ const H=ex?(p.oh||[]).slice(-10).filter(h=>h.y!==G.year).concat(hideOvr(p)?[]:[{y:G.year,o:Math.round(ovr(p))}]).slice(-10):[]; const wars=[...new Set(p.hist.filter(h=>h.src!=='import'&&h.lvl==='1군').map(h=>h.y))].sort().slice(-10).map(y=>({y,w:wOf(seasonTotal(p,y,'1군'),p)}));
   if(H.length<2&&wars.length<2)return ''; const ys=[...new Set([...H.map(x=>x.y),...wars.map(x=>x.y)])].sort((a,b)=>a-b); const W=300, Hh=120, x=y=>14+(ys.indexOf(y))*(W-28)/Math.max(1,ys.length-1);
   const oy=v=>Hh-14-(clamp(v,20,80)-20)/60*(Hh-30); const wy=v=>Hh-14-clamp(v,-2,10)/12*(Hh-30)-(Hh-30)*2/12;
-  const bars=wars.map(w=>{ const y0=wy(0), y1=wy(w.w); return `<rect x="${(x(w.y)-7).toFixed(1)}" y="${Math.min(y0,y1).toFixed(1)}" width="14" height="${Math.abs(y1-y0).toFixed(1)}" fill="${w.w>=0?'#3fbf6a55':'#e0564f55'}"/><text x="${x(w.y).toFixed(1)}" y="${(Math.min(y0,y1)-3).toFixed(1)}" text-anchor="middle" class="gr-w">${w.w.toFixed(1)}</text>`; }).join('');
+  const bars=wars.map(w=>{ const y0=wy(0), y1=wy(w.w); return `<rect x="${(x(w.y)-7).toFixed(1)}" y="${Math.min(y0,y1).toFixed(1)}" width="14" height="${Math.abs(y1-y0).toFixed(1)}" fill="${w.w>=0?'color-mix(in srgb, var(--good) 33%, transparent)':'color-mix(in srgb, var(--bad) 33%, transparent)'}"/><text x="${x(w.y).toFixed(1)}" y="${(Math.min(y0,y1)-3).toFixed(1)}" text-anchor="middle" class="gr-w">${w.w.toFixed(1)}</text>`; }).join('');
   const line=H.length>=2?`<polyline points="${H.map(h=>`${x(h.y).toFixed(1)},${oy(h.o).toFixed(1)}`).join(' ')}" fill="none" stroke="var(--acc)" stroke-width="2.2"/>${H.map(h=>`<circle cx="${x(h.y).toFixed(1)}" cy="${oy(h.o).toFixed(1)}" r="3" fill="var(--acc)"/><text x="${x(h.y).toFixed(1)}" y="${(oy(h.o)-7).toFixed(1)}" text-anchor="middle" class="gr-o">${dv(h.o)}</text>`).join('')}`:'';
   return `<svg class="growth" viewBox="0 0 ${W} ${Hh+14}" role="img" aria-label="성장 추이">${bars}${line}${ys.map(y=>`<text x="${x(y).toFixed(1)}" y="${Hh+8}" text-anchor="middle" class="gr-y">${String(y).slice(2)}</text>`).join('')}</svg>
-    <p class="small muted">${H.length>=2?'<span class="lg" style="background:var(--acc)"></span>종합 능력(해마다 겨울 기준) ':''}<span class="lg" style="background:#3fbf6a88"></span>1군 WAR</p>`; }
+    <p class="small muted">${H.length>=2?'<span class="lg" style="background:var(--acc)"></span>종합 능력(해마다 겨울 기준) ':''}<span class="lg" style="background:color-mix(in srgb, var(--good) 55%, transparent)"></span>1군 WAR</p>`; }
 /* 측정 데이터(트래킹): 능력치를 모르는 선수도 볼 수 있는 객관적 수치 */
 function trackCard(p){ if(p.prospect)return ''; const T=trackOf(p); if(!T)return ''; const it=(l,v,sub)=>`<div class="kb"><span>${l}</span><b>${v}</b>${sub?`<i>${sub}</i>`:''}</div>`;
   const L=p.isP?[it('직구 평균',T.velo+'km/h','경기 계산 공통 구속'),it('직구 최고 상한',T.vmax+'km/h','평균 구속 기반 환산')]
@@ -206,7 +206,7 @@ function detailCard(p){ const rp=leagueCurrentReport(p); if(hideOvr(p)||!rp.tool
     return `<div class="dt"><span>${esc(l)}</span><span class="dtv">${rchipG(v,d.exact)}${ar}</span><span class="track"><span class="mid"></span><span class="now" style="width:${w(dd>=1?o:v)}%;--c:${rcol(v)}"></span>${gb}</span></div>`; })();
   const gr=growthSVG(p);
   return `<section class="card"><div class="row between"><h2 class="sec">능력치</h2><span class="small muted">${rp.exact?'코치진 평가':'스카우트 추정'} ${hiI(`세부 항목은 핵심 능력치(${p.isP?'구위·제구·스태미나':'컨택·파워·선구안·주루·수비·체력'})에 선수마다 다른 모양을 더한 값이고, 경기 계산이 같은 값을 읽습니다. 100점 만점, 63이 1군 평균.${rp.exact?'':' 다른 구단 선수는 스카우트 추정이라 오차가 있습니다.'}`)}${scEyeTag(p,rp)}</span></div>
-    <div class="dgrid"><div class="dradar">${radarSVG(d.radar,fut,false,null,d.exact)}<p class="small muted"><span class="lg" style="background:var(--acc)"></span>현재${fut?' <span class="lg" style="background:#e6b93b"></span>잠재력(점선)':''} · 점선 고리가 1군 평균(63)</p></div>
+    <div class="dgrid"><div class="dradar">${radarSVG(d.radar,fut,false,null,d.exact)}<p class="small muted"><span class="lg" style="background:var(--acc)"></span>현재${fut?' <span class="lg" style="background:var(--chart-cmp)"></span>잠재력(점선)':''} · 점선 고리가 1군 평균(63)</p></div>
       <div class="dgroups">${d.groups.map(([h,L])=>`<div class="dg"><div class="eyebrow">${h}</div>${L.map(bar).join('')}</div>`).join('')}</div></div>
     ${RT?`<p class="small muted dleg"><i class="dar up">▲</i> 오른 항목 · <i class="dar dn">▼</i> 떨어진 항목 (${RT}, 막대의 밝은 부분이 오른 만큼)</p>`:''}
     ${gr?`<div class="eyebrow" style="margin-top:10px">성장 추이</div>${gr}`:''}</section>`; }

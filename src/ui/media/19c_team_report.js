@@ -17,10 +17,10 @@ function teamReport(m){ const d=m.day, r=m.rep||(dobj(d).y===(G.sea&&G.sea.y)?tr
   const lab=(I,j)=>(I.length-1-j)%4===0?I[j]+'경기':''; /* 마지막부터 네 칸마다 경기 수 */
   /* 1. 득점·실점 10경기 이동평균 */
   const mv=(i,k)=>avg(L.slice(Math.max(0,i-10),i).map(x=>x[k])), im=pick(n>=15?10:1); /* 열 경기가 차기 전 평균은 크게 흔들려 10경기째부터 */
-  const leg=(a,b)=>`<p class="sf-leg"><span><u style="background:#4fa3ff"></u>${a}</span>${b?`<span><u style="background:var(--bad)"></u>${b}</span>`:''}</p>`;
+  const leg=(a,b)=>`<p class="sf-leg"><span><u style="background:var(--chart-a)"></u>${a}</span>${b?`<span><u style="background:var(--bad)"></u>${b}</span>`:''}</p>`;
   const C=[];
   const box=(t,chart,say)=>`<div class="trp-c"><h4>${t}</h4>${chart}<p class="trp-say">${say}</p></div>`;
-  C.push(box('득점·실점 추이 <em>직전 10경기 평균</em>',fmArea(im.map((i,j)=>({l:lab(im,j),v:mv(i,1)})),'#4fa3ff',f2,im.map(i=>({l:'',v:mv(i,2)})),'var(--bad)',{nodot:1})+leg('경기당 득점','경기당 실점'),
+  C.push(box('득점·실점 추이 <em>직전 10경기 평균</em>',fmArea(im.map((i,j)=>({l:lab(im,j),v:mv(i,1)})),'var(--chart-a)',f2,im.map(i=>({l:'',v:mv(i,2)})),'var(--bad)',{nodot:1})+leg('경기당 득점','경기당 실점'),
     `최근 10경기 경기당 득점 ${f2(r10)}, 실점 ${f2(a10)}. 시즌 평균(득점 ${f2(me.rpg)} · 실점 ${f2(me.rapg)})보다 득점 ${d2(r10-me.rpg)}, 실점 ${d2(a10-me.rapg)}.`));
   /* 2. 구단별 득점×실점: 우리 위치를 리그 평균 십자선과 함께 */
   const ax=avg(T.map(x=>x.rpg)), ay=avg(T.map(x=>x.rapg)), side=(v,a,hi,lo)=>v>=a?hi:lo;
