@@ -1652,3 +1652,7 @@ See also [staff opinions and manager conversations](#staff-talk-1214).
 ## 2026-12-19 · tor70-historical-home-highlight-20261219
 
 - “Our club” emphasis in award cards/races and All-Star rosters/Derby now requires an employed GM and a matching franchise era. It does not change the MVP, winner or Best-12 markers, stored records or in-game results.
+
+## 2026-12-19 · tor71-observation-selection-20261219
+
+- The watchlist clears selection when filters or save slots change, prunes hidden rows, and limits bulk removal to visible picks. Individual removal also prunes selection; the success count reflects actual removals. School and overseas string keys continue to work.

@@ -391,3 +391,20 @@ button.pt-g{cursor:pointer}button.pt-g:hover,button.pt-g:focus-visible{backgroun
 }
 .dv-h{margin:8px 0 4px;font-weight:700}
 .psdv .psl2-c h3{margin:0 0 2px}
+/* 12-19 야인 홈 (71d) */
+.uh-m{display:grid;gap:10px;min-width:0}
+.uh-st .tsum{grid-template-columns:repeat(5,minmax(0,1fr))}
+#app .uh-chips.optrow{flex-wrap:wrap;overflow:visible}
+.uh-act{gap:6px;margin-top:8px}
+.uh-tags{gap:6px;margin:4px 0 8px}
+.uh-tag{display:inline-flex;align-items:center;gap:4px}
+.uh-l{margin:4px 0 0;padding-left:16px}
+.uh-l li{margin:2px 0}
+.uh-pref{display:grid;gap:8px}
+.uh-pr{display:grid;grid-template-columns:96px minmax(0,1fr);gap:8px;align-items:center}
+.uh-pl{font-size:var(--ui-caption);display:inline-flex;align-items:center;gap:4px}
+.uh-chips{flex-wrap:wrap;gap:4px}
+.uh-ar{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line,rgba(255,255,255,.08))}
+.uh-ar>div{display:grid;gap:2px;min-width:0}
+.uh-ar.on b{color:var(--good)}
+@media (max-width:520px){ .uh-pr{grid-template-columns:minmax(0,1fr)} .uh-st .tsum{grid-template-columns:repeat(3,minmax(0,1fr))} }

@@ -137,6 +137,7 @@ function gpPrepChanges(D,base,odds,chk){
       return old===id&&from===pos?[]:[`${i+1}번 ${gpP(old)?.name||'빈자리'}(${from||'–'}) → ${gpP(id)?.name||'빈자리'}(${pos})`];
     });
     if(k==='pc')return [[base.pc,D.pc].map(n=>n?n+'구':'감독 판단').join(' → ')];
+    if(k==='tw'){ const a=twPlanFix(base.tw), b=twPlanFix(D.tw); return [a.sd!==b.sd?'등판일 타석 '+(a.sd?'함':'안 함')+' → '+(b.sd?'함':'안 함'):null,a.nd!==b.nd?'다음 날 지명타자 '+(a.nd?'출장':'쉼')+' → '+(b.nd?'출장':'쉼'):null].filter(Boolean); }
     if(k==='late')return [D.late?'7회부터 1~3점 앞설 때 필승조 순서 지정':'점수와 주자에 따라 감독이 결정'];
     if(k==='field'){
       /* An inserted rule shifts the default row down without changing it.
