@@ -65,7 +65,7 @@ function aiCoreRetention(all,done,only,tried){
         const max=aiCoreRoom(t,p,years);
         if(max<minSalOf(G.year+1))continue;
         const price=extDemandAll(p,years,id);
-        if(price*.98>max||price>extParts(p,years).expFA*1.10)continue;
+        if(price*.98>max||price>(extRiskOn()?aiExtLimit(p,years):extParts(p,years).expFA*1.10))continue; /* 12-19: same age limit as the winter pass */
         const deal=aiExtNeg(p,t,years,max-p.sal,tried);
         if(!deal)break;
         const terms=aiExtTerms(p,t,deal.a,years),annual=terms?.annual??deal.a;
