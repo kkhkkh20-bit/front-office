@@ -50094,6 +50094,12 @@ function retTimeline1219(book1,book2,chron){const src=__p2s1203('src/ui/career/6
 T('[12-18 retired number tenure] 이적 전 직접 지정한 영구결번은 같은 해 옛 구단의 단장 연대기에 남는다',()=>{const row={y:2030,no:19,name:'이적 전 선수',pid:890};const h=retTimeline1219([row],[],[{tid:1,k:'retNo',y:2030,d:3000,gm:1,ref:890,t:'이적 전 선수 19번 영구결번 지정'}]);ok(h.includes('구단1-2030 19번 이적 전 선수 영구결번'),'이적한 해에 직접 지정한 옛 구단 영구결번 누락');ok(h.includes('구단1-2030 단장 취임')&&h.includes('구단2-2030 단장 취임'),'두 구단 취임 모두 유지');});
 T('[12-18 retired number tenure] 부임 전에 AI가 지정한 영구결번은 개인 연대기에 넣지 않는다',()=>{const h=retTimeline1219([],[{y:2030,no:31,name:'부임 전 선수',pid:891,auto:true}],[{tid:2,k:'retNo',y:2030,d:3001,gm:0,ref:891,t:'부임 전 선수 31번 영구결번'}]);ok(!h.includes('부임 전 선수'),'AI 지정 결번을 새 단장의 개인 연대기로 표시');});
 T('[12-18 retired number tenure] 옛 결번 장부만 남은 행은 단장 개인 지정으로 단정하지 않는다',()=>{const h=retTimeline1219([],[{y:2030,no:32,name:'옛 장부 선수',pid:892}],[]);ok(h.includes('<i>구단 결번</i>구단2-2030 32번 옛 장부 선수 영구결번'),'출처 없는 예전 연도는 구단 기록으로만 표시');});
+T('[12-19 관찰 명단 다중 해제] 관찰 명단은 줄 수와 관계없이 같은 배치(panel-flow 없음)이고, 여러 줄을 골라 한 번에 뺄 수 있다',()=>{
+  const s=globalThis.__src1205k('src/ui/staff/33d_obs_watch.js');
+  ok(!s.includes('obsw panel-flow'),'panel-flow가 남아 줄 수에 따라 배치가 바뀜');
+  ok(s.includes('obsDropPick(')&&s.includes('obsPickAll(')&&s.includes('function obsDropOne('),'다중 선택 해제 동작 없음');
+  ok(typeof obsDropOne!=='function'||obsDropOne('zz')===false,'잘못된 키를 뺀 것으로 셈');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
