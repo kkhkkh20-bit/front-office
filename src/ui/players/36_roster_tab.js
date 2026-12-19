@@ -152,7 +152,7 @@ function rosterView(){
     const first=csec(`1군 야수 · 벤치 · 투수진 <span class="small muted">${G.mgr[tid]?esc(G.mgr[tid].name)+' 감독':''}</span>`,UI.lufView==='field'?lineupFieldPanel(tid):UI.lufView==='rest'&&own&&typeof rrPanel==='function'?rrPanel(tid):glancePitch(tid),dcBtn+lineupFieldToggle()).replace('<section class="card">','<section class="card" data-wsl="1군 야수·투수진">');
     const mode=`<button class="tc-i" data-a="depthCards" data-v="${legacy?'list':'cards'}">${legacy?'이어 보기':'기존 보기'}</button>`;
     const switcher=`<div class="seg depth-nav${legacy?'':' depth-inline'}">${legacy?'':['1군 야수·투수진','2군 야수','2군 투수'].map((v,i)=>`<button data-a="depthJump" data-v="${v}">${i?v:'1군'}</button>`).join('')}${mode}</div>`;
-    if(legacy)return headX+bar+switcher+fmCols(first+FS.injC)+FS.farm;
+    if(legacy)return headX+bar+switcher+fmCols(first.replace('data-wsl="1군 야수·투수진"','data-wsl="1군 야수·투수진" data-wsw="2"')+FS.injC)+FS.farm; /* the 1군 list takes the park card's old column: 1군 + 부상 on one page, the 2군 lists on the next */
     // One scroll per column. Keep the full card sequence on a phone.
     const content=matchMedia('(max-width:699px)').matches?first+FS.farm+FS.injC:
       `<div class="depth-stack" data-wsl="1군 · 부상">${first+FS.injC}</div><div class="depth-stack" data-wsl="2군">${FS.farm}</div>`;
