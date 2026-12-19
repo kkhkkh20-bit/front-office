@@ -12214,20 +12214,20 @@ T('[카페 11-21 비FA 다년 연봉] 25.35억 선수: 모든 나이가 보장 �
   const set=(q,age,sal)=>{ q.age=age; q.sal=sal; q.svc=faSvc(q)-1; q.agId=null; q.inj=.05; q.hist=[]; q.mor=60; initPers(q); q.pers.loy=10; q.pers.amb=12; delete q.extNg; delete q.extCounter; delete q.extLast; };
   set(p,34,2535); ok(canExtend(p)&&!salReset(p),'준비 실패: 다년 대상 아님');
   const w34=extWill(p,4).w; /* old->new: the 34-year-old floor follows the reserve-clause cut limit instead of anchoring the old contract at 25.35억. */
-  ok(extFloor(p,1)===1520&&extFloor(p,4)===1520,'34세 보류 선수 하한이 40% 감액 한도와 다름');
+  ok(extFloorBase(p,1)===1520&&extFloorBase(p,4)===1520&&[1,4].every(y=>extFloor(p,y)===Math.min(1520,extFloorTop(p,y))),'34세 보류 선수 하한이 40% 감액 한도와 다름'); /* old->new 12-19b: the cut limit is the floor before the market cap; the cap protects it only for the reserve years left in the deal */
   set(p,33,2535); ok(w34>extWill(p,4).w,'34세 보장 기간 할인 가산이 사라짐'); extDemandAll(p,4); /* FA 시장 분위기는 처음 한 번 정해진다(그해 고정) */
-  const r0=__rngState(); const f1=extFloor(p,1), f2=extFloor(p,2), f3=extFloor(p,3), f4=extFloor(p,4), f6=extFloor(p,6), f10=extFloor(p,10), d4=extDemandAll(p,4); const x4=extParts(p,4); ok(__rngState()===r0,'다년 하한·요구 계산이 난수를 씀');
+  const r0=__rngState(); const f1=extFloorBase(p,1), f2=extFloorBase(p,2), f3=extFloorBase(p,3), f4=extFloorBase(p,4), f6=extFloorBase(p,6), f10=extFloorBase(p,10), d4=extDemandAll(p,4); /* old->new 12-19b: the guarantee-discount ladder is the floor before the market cap; a security-seeking 33-year-old's floor is then capped at his own target (never under the cut limit), checked next */ ok([1,2,3,4,6,10].every(y=>extFloor(p,y)===Math.min(extFloorBase(p,y),extFloorTop(p,y))&&extFloorTop(p,y)>=Math.min(salCutFloor(p,true),round5(extParts(p,y).tgt*extParts(p,y).yadj))),'하한이 할인 사다리와 시장 상한 중 작은 값이 아님: '+[1,2,3,4,6,10].map(y=>extFloor(p,y)+'/'+extFloorTop(p,y)).join(' ')); const x4=extParts(p,4); ok(__rngState()===r0,'다년 하한·요구 계산이 난수를 씀');
   ok(f1===2535,'1년은 지금 연봉 그대로가 아님: '+f1); ok(f10<f6&&f6<f4&&f4<f3&&f3<f2&&f2<f1,'보장 기간이 길어도 덜 깎지 않음: '+[f1,f2,f3,f4,f6,f10].join('/'));
-  ok(f4>=round5(2535*.8)&&f4<=round5(2535*.9),'33세 4년 할인이 10~20% 밖: '+f4); ok(f10>=round5(2535*.72),'할인 상한 28%를 넘음: '+f10); ok(d4<2535&&d4>=f4,'4년 요구가 지금 연봉 이상이거나 하한 아래: '+d4+'/'+f4);
+  ok(f4>=round5(2535*.8)&&f4<=round5(2535*.9),'33세 4년 할인이 10~20% 밖: '+f4); ok(f10>=round5(2535*.72),'할인 상한 28%를 넘음: '+f10); ok(d4<2535&&d4>=extFloor(p,4),'4년 요구가 지금 연봉 이상이거나 하한 아래: '+d4+'/'+f4);
   ok(!x4.why.some(w=>w.includes('깎아 주지 않습니다'))&&x4.why.some(w=>w.includes('4년 보장')),'요구 근거가 실제 할인과 다름: '+x4.why.join(' · '));
-  const y=JSON.parse(JSON.stringify(p)); y.id=p.id; y.age=25; const g4=extFloor(y,4), g6=extFloor(y,6), g10=extFloor(y,10); /* 구단주 11-21: 젊은 선수도 보장 할인(예전: 30세 이하 0) */
+  const y=JSON.parse(JSON.stringify(p)); y.id=p.id; y.age=25; const g4=extFloorBase(y,4), g6=extFloorBase(y,6), g10=extFloorBase(y,10); /* 구단주 11-21: 젊은 선수도 보장 할인(예전: 30세 이하 0) */
   ok(g4>=round5(2535*.9)&&g4<=round5(2535*.92),'25세 4년 할인이 8~10% 밖: '+g4); ok(g6>=round5(2535*.85)&&g6<=round5(2535*.87),'25세 6년 할인이 13~15% 밖: '+g6); ok(g10>=round5(2535*.75)&&g10<=round5(2535*.78),'25세 10년 할인이 22~25% 밖: '+g10); ok(g4>f4&&g10>f10,'젊은 선수가 33세보다 더 깎아 줌: '+g4+'/'+f4);
-  y.age=31; const f31=extFloor(y,4); ok(f31<g4&&f31===f4&&extWill(y,4).w<w34,'31~33세 할인이 25세·34세 사이가 아님: '+[g4,f31,f4].join('/'));
-  const z=JSON.parse(JSON.stringify(p)); z.inj=.3; ok(extFloor(z,4)<f4,'부상 이력이 있어도 더 깎지 않음: '+extFloor(z,4)+'/'+f4); z.inj=.05; z.pers.loy=18; ok(extFloor(z,4)<f4,'구단 애착이 커도 더 깎지 않음');
-  { const cp=JSON.parse(JSON.stringify(p)); setOvr(cp,o0); const ch=extParts(cp,1).mHi; ok(ch<2535&&extFloor(cp,1)===ch&&extFloor(cp,4)<=ch,'12-19: 시장 평가 상단보다 높은 연봉 바닥: '+[ch,extFloor(cp,1),extFloor(cp,4)].join('/')); }
+  y.age=31; const f31=extFloorBase(y,4); ok(f31<g4&&f31===f4&&extWill(y,4).w<w34,'31~33세 할인이 25세·34세 사이가 아님: '+[g4,f31,f4].join('/'));
+  const z=JSON.parse(JSON.stringify(p)); z.inj=.3; ok(extFloorBase(z,4)<f4,'부상 이력이 있어도 더 깎지 않음: '+extFloorBase(z,4)+'/'+f4); z.inj=.05; z.pers.loy=18; ok(extFloorBase(z,4)<f4,'구단 애착이 커도 더 깎지 않음');
+  { const cp=JSON.parse(JSON.stringify(p)); setOvr(cp,o0); const ch=extParts(cp,1).mHi; ok(ch<2535&&extFloorTop(cp,1)<=ch&&extFloor(cp,1)===Math.min(extFloorBase(cp,1),extFloorTop(cp,1))&&extFloor(cp,1)<2535&&extFloor(cp,4)<=ch,'12-19: 시장 평가 상단보다 높은 연봉 바닥: '+[ch,extFloorTop(cp,1),extFloor(cp,1),extFloor(cp,4)].join('/')); /* 12-19b: a security-seeker's cap is his own target, at least the cut limit */ }
   WORLD_BUILD++; try{ ok(extFloor(p,4)===2535,'새 게임 세계 만들기 중에도 할인(새 게임 세계가 main과 달라짐)'); } finally{ WORLD_BUILD--; }
   const far=offerExtension(p.id,1500,4); ok(!far.ok&&far.cut,'너무 낮은 다년(연 15억)을 받음: '+far.st+' '+far.msg);
-  delete p.extNg; const two=offerExtension(p.id,2385,2); ok(!two.ok&&two.cut&&two.msg.includes('2년'),'2년이면 23.85억은 할인 범위 밖인데 다르게 판단: '+two.st+' '+two.msg);
+  delete p.extNg; const f2c=extFloor(p,2), a2=Math.floor(f2c*.95/5)*5; const two=offerExtension(p.id,a2,2); ok(!two.ok&&two.cut&&two.msg.includes(money(f2c)),'2년 하한('+f2c+') 아래 '+a2+'를 다르게 판단: '+two.st+' '+two.msg); /* old->new 12-19b: 23.85억 was under the uncapped 2-year floor (24.4억); a security-seeking 33-year-old's floor is now his own target, so the refusal is checked just under that floor */
   const t=G.teams.find(o=>o.id!==G.user); const q=domestic(t.id).find(o=>!o.foreign&&!o.ys&&!o.faC&&!o.ext&&!o.extNext); ok(q,'준비 실패: AI 선수'); set(q,33,2000);
   const qf=extFloor(q,4); ok(qf<2000,'AI 구단 선수는 다년 할인이 없음: '+qf); ok(extJudge(q,qf,4,t.id,false).st==='ok','AI 판정이 할인 하한을 받지 않음: '+extJudge(q,qf,4,t.id,false).st); ok(extJudge(q,round5(qf*.9),4,t.id,false).st==='cut','AI 판정이 할인 하한 아래를 받음');
   delete p.extNg; const r11=offerExtension(p.id,2535,11); ok(!r11.ok&&r11.st==='na','11년 비FA 다년을 받음: '+r11.st); delete p.extNg; const r10=offerExtension(p.id,f10-50,10); ok(!r10.ok&&r10.cut,'10년 하한 아래를 받음: '+r10.msg);
@@ -19138,7 +19138,8 @@ T('[12-08i 노장 연봉] 시장 지불 의사 38억에도 하락세 노장의 �
     p.hist=[{...last,y:y-2,h:145,hr:28},last];
     ok(salAsk(p,newSalary(p))===1560,'감액 한도 15.60억');
     p.faC=true;
-    ok(extParts(p,1).faP===3800&&extDemandAll(p,1,0)===2525&&extDemandAll(p,2,0)===2305,'36세 1·2년 연장 25.25·23.05억');
+    { const rk=1+.15*Math.min(0,extRisk(p).r); /* old->new 12-19b: the 34+ value cap stays 25.25·23.05억 (vetExtLimit); a security-seeking 36-year-old asks up to 15% under it for the guarantee */
+    ok(extParts(p,1).faP===3800&&vetExtLimit(p,1)===2525&&vetExtLimit(p,2)===2305&&rk<1&&extDemandAll(p,1,0)===round5(2525*rk)&&extDemandAll(p,2,0)===round5(2305*rk),'36세 1·2년 연장 25.25·23.05억 상한과 보장 할인 '+[extDemandAll(p,1,0),extDemandAll(p,2,0),rk].join('/')); }
     const {dsb,...profile}=p; const q={...profile,id:2,age:38,sal:MIN_SAL,team:null,faC:false,faFrom:0};
     G.players[q.id]=q;
     const ask=faAsk(q);
@@ -19147,7 +19148,7 @@ T('[12-08i 노장 연봉] 시장 지불 의사 38억에도 하락세 노장의 �
     ok(faFinalSnapshot(q,{round:1},G.day).bids.length===0,'최종 입찰에 평가액 초과 AI 입찰이 남음');
     const small={...p,id:3,age:34,sal:90,svc:3,faC:false,r:ratings(35),pot:35,hist:[]};
     G.players[small.id]=small; mktPrice=()=>30;
-    { const c=extParts(small,8).mHi, fl=Math.min(65,Math.max(Math.max(MIN_SAL,minSalOf(ctSeason())),c)), d=extDemandAll(small,8,0); /* old->new 12-19: the non-FA floor (65) is capped at the agent's market-range top, so a 34-year-old paid above his market (0.3억) no longer asks 65; it is still never raised above 65 */
+    { const c=extFloorTop(small,8), fl=Math.min(65,c), d=extDemandAll(small,8,0); /* 12-19b: the cap is extFloorTop (range top, or a security-seeker's own target) */ /* old->new 12-19: the non-FA floor (65) is capped at the agent's market-range top, so a 34-year-old paid above his market (0.3억) no longer asks 65; it is still never raised above 65 */
     ok(extFloor(small,8)===fl&&d>=fl&&d<=65,'34세 저연봉 장기계약의 기존 하한을 인상하지 않음 '+[extFloor(small,8),fl,c,d].join('/')); }
   }finally{ G=world; mktPrice=market; }
 });
@@ -49944,6 +49945,7 @@ T('[12-19 다년 위험 선호] 26세 이상은 잠재력이 남아도 성장 �
 T('[12-19 다년 위험 선호] 지금 연봉 바닥이 시장 평가 상단을 넘지 않는다',()=>{ fresh(); const p=extRk1219(28,{ytf:1}); const x0=extParts(p,4); p.sal=round5(Math.max(x0.faP||0,MIN_SAL)*3+500); const x=extParts(p,4), fl=extFloor(p,4); ok(x.mHi!=null&&fl<=x.mHi,'바닥 '+fl+' 상단 '+x.mHi); ok(extDemandAll(p,4,p.team)<=Math.max(x.mHi,x.lim)+5,'요구가 상단 위 '+extDemandAll(p,4,p.team)); });
 T('[12-19 다년 위험 선호] AI가 연장 대상을 고를 때 보는 값이 사용자 협상 화면 값과 같다',()=>{ fresh(); const P=Object.values(G.players).filter(q=>q.team!=null&&q.team!==G.user&&!q.foreign&&!q.ys&&!q.faC&&ovr(q)>=50).slice(0,40); ok(P.length>=10,'준비'); let bad=0; for(const p of P)for(const y of [2,4]){ if(aiExtAsk(p,y,p.team)!==round5(Math.min(salCeil(),extDemandAll(p,y,p.team))))bad++; } ok(bad===0,'다른 값 '+bad); });
 T('[12-19 다년 위험 선호] 시장을 원하는 선수가 거절하면 AI 구단이 돈을 더 줘도 계약이 생기지 않는다',()=>{ fresh(); let p=null; for(let k=0;k<40&&!p;k++){ let q=null; try{ q=extRk1219(25,{k,amb:20,loy:3}); }catch(e){ break; } if(agExtTestMarket(q,q.team)&&extMktHold(q))p=q; } ok(p,'거절하는 선수 없음'); const t=team(p.team); const r=aiExtNeg(p,t,4,99999,null); ok(!r&&!p.extNext,'강제로 계약됨 '+JSON.stringify(r)); });
+T('[12-19 다년 위험 선호] 보장을 원하는 베테랑은 FA 연차까지 사는 다년계약에서 감액 한도 일부를 양보하고, 보류 연차 안의 계약은 감액 한도를 그대로 지킨다',()=>{ fresh(); faMktNow(); const p=extRk1219(33,{ytf:2,amb:4,loy:18}); const n=__rngCalls(); const x0=extParts(p,4); p.sal=round5(Math.max(x0.tgt*x0.yadj*3,MIN_SAL*4)); ok(extRisk(p).r<0,'준비 실패: 보장형이 아님 '+extRisk(p).r); const cut=salCutFloor(p,true), x=extParts(p,4), tg=round5(x.tgt*x.yadj); ok(cut>tg,'준비 실패: 감액 한도가 목표 이하 '+cut+'/'+tg); const top2=extFloorTop(p,2), x2=extParts(p,2); ok(top2>=Math.min(x2.mHi,cut),'보류 연차 안 2년 계약의 하한이 감액 한도 아래: '+top2+' < '+Math.min(x2.mHi,cut)); const full=round5(cut*.5+tg*.5), top4=extFloorTop(p,4); ok(top4>=tg&&top4<Math.min(x.mHi,full),'FA 연차까지 사는 4년 계약에서 보장형 베테랑이 감액 한도를 양보하지 않음: '+top4+' (목표 '+tg+', 전부 반영 '+full+')'); ok(extDemandAll(p,2)>=Math.min(x2.mHi,cut),'2년 요구가 감액 한도 아래'); ok(__rngCalls()===n,'계산이 난수를 씀'); });
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
