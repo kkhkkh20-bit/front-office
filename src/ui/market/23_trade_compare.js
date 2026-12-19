@@ -58,7 +58,7 @@ function mgrAskItems(p){ if(!p||p.team!==G.user||G.unemp||p.prospect||p.joinY>G.
   if(entryOn()&&p.e1){ const st=m?entryBtnState(p,false):{on:false,why:'감독이 없습니다.'}; L.push({a:'askDown',v:id,l:'2군 말소 건의',s:st.on?`${nm}이 정합니다 · 거절되면 감독 관계 악화`:st.why,off:!st.on});
     const no=G.useNo&&G.useNo[id], why=!m?'감독이 없습니다.':useUnavailable(p)||(no&&no.u>G.day&&no.mid===m.id?`최근 거절당했습니다(${dmd(no.u)}부터 다시 건의).`:'');
     L.push({a:'askUse',v:id,l:'1군 기용 건의',s:why||`감독실에서 이야기합니다 · 지금 ${roleNowTxt(p)}`,off:!!why}); }
-  else { const st=!entryOn()?{on:false,why:'시즌 중에만 1군 엔트리를 바꿀 수 있습니다.'}:m?entryBtnState(p,true):{on:false,why:'감독이 없습니다.'}; let g=null; if(st.on)try{ g=futUpGap(p); }catch(e){}
+  else { const st=!entryOn()?{on:false,why:'시즌 중에만 1군 엔트리를 바꿀 수 있습니다.'}:m?entryBtnState(p,true):{on:false,why:'감독이 없습니다.'}; let g=null; if(st.on&&coachesOf(G.user).fm)try{ const rk=slotRanks(p.team); if(rk[pSlot(p)]?.ps?.length)g=futUpGap(p,rk); }catch(e){}
     L.push({a:'askUp',v:id,l:'1군 콜업 건의',s:st.on?`${nm}이 정합니다${g!=null?` · 2군 감독 의견: ${g>=-1?'1군 같은 자리와 견줘 손색없음':'1군 같은 자리보다 아직 처짐'}`:''}`:st.why,off:!st.on});
     const why=fmAskWhy(p); let s=why; if(!why){ const c=coachesOf(G.user).fm, x=fmComp(p), role=x.k==='SP'?'선발':x.k==='RP'?'불펜':'라인업'; s=`${c.name} 2군 감독이 정합니다 · ${x.now?`지금 2군 ${role}에 듦`:x.c?`2군 ${role} 마지막 자리 ${x.c.name}보다 ${x.gap>2?'처짐':x.gap>=-2?'비슷함':'앞섬'}`:`2군 ${role}에 여유 있음`}`; }
     L.push({a:'askFm',v:id,l:'2군에서 더 기용 건의',s,off:!!why}); }
@@ -67,7 +67,9 @@ function mgrAskMenu(p){ const L=mgrAskItems(p); return L.length?moreMenu(L.map(x
 /* On a compact full profile, the same jump already lives next to salary. */
 /* cafe 1161: the full profile's compare buttons live in the PC card (pf-fm-pay), hidden at 1099px and below. Same three actions for this row:
    in the ⋯ menu ('간단히') or as their own ⋯ menu at the end of the row ('모두 보이기'); .pf-cmp-x hides them where the PC card shows (CSS) */
-function pfCmpItems(p){ if(!p||p.lad)return []; const n=(UI.pcmp||[]).length, on=(UI.pcmp||[]).includes(p.id);
+/* The comparison basket lives across player cards, but an id can disappear mid-world (retirement). */
+function pcmpIds(){ return (UI.pcmp||[]).filter(id=>G.players[id]); }
+function pfCmpItems(p){ if(!p||p.lad)return []; const ids=pcmpIds(), n=ids.length, on=ids.includes(p.id);
   return [{a:'pcmpTg',v:p.id,l:on?'비교에서 빼기':'비교에 담기',on,cls:'pf-cmp-x'},p.team!==G.user&&!G.unemp&&!p.prospect?{a:'pcmpMine',v:p.id,l:'우리 팀과 비교',title:'우리 팀 같은 포지션 상위 2명과 나란히 봅니다',cls:'pf-cmp-x'}:null,n>=2?{a:'pcmpOpen',v:'',l:`비교 보기 (${n}명)`,cls:'pf-cmp-x'}:null].filter(Boolean); }
 function quickActs(p,hasExtensionButton=false,cmp=false){
   const d=G.draft;
