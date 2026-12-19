@@ -50929,6 +50929,44 @@ T('[12-19 해외 연봉 협상] 구단 옵션은 옵션 시즌 전 10월 1일에
   G.day=ovgWin()[0]+20;const opts=ovgmCallOptions(lg,c);if(opts.length){const d=opts[0].down;d.ct.cl={nomin:1};ok(!ovgmCallOptions(lg,c).some(x=>x.down===d),'마이너 거부권 선수 강등');}
   ok(__rngCalls()===main,'옵션 처리가 본게임 난수 사용');
 });
+/* 12-19 Asia-quota cap (cafe 1166): a home-league first-team regular or a top prospect does not take a capped Asia-quota deal */
+function AQ1219(){fresh();G.day=KD(6,15);const U=G.user,ai=G.teams.find(t=>t.id!==U).id;for(const tid of [U,ai])for(const x of foreignOf(tid).filter(x=>x.foreign==='아시아'))delete G.players[x.id];G.sea.asiaRepl[U]=0;G.sea.asiaRepl[ai]=0;G.sea.repl[U]=0;return {U,ai};}
+T('[12-19 아시아쿼터 상한] 원 리그 1군 주전급·상위 유망주는 아시아쿼터 상한 연봉으로 오지 않고, 일반 외국인 자리로는 협상할 수 있다 · 우리·AI 같은 기준 [외국인][아시아쿼터]',()=>{
+  const {U,ai}=AQ1219();ok(aqCapOn(),'준비: 시즌 중 상한 규칙');const q=newForeign('아시아',{market:true,isP:false});G.fmarket.push(q.id);q.ask=Math.min(q.ask,asiaCap());
+  const lv=/1군 주전급/,pr=/상위 유망주/,main=__rngCalls();
+  setOvr(q,65);q.pot=66;ok(lv.test(foreignCheck(U,q))&&lv.test(foreignCheck(ai,q)),'주전급(내부 65, 화면 '+dv(65)+')이 아시아쿼터로 계약 가능 '+foreignCheck(U,q));
+  ok(foRefuseKind(foreignCheck(U,q))==='kor','선수 측 거절로 보여야 함');
+  const out=foreignOf(U).find(x=>x.foreign==='용병');delete G.players[out.id];ok(!lv.test(fAsYB(q,()=>foreignCheck(U,q))),'일반 외국인 자리로도 막힘 '+fAsYB(q,()=>foreignCheck(U,q)));ok(foListErr(q)==='','일반 자리가 비면 목록에서 협상 가능 '+foListErr(q));
+  setOvr(q,52);q.pot=72;ok(pr.test(foreignCheck(U,q))&&pr.test(foreignCheck(ai,q)),'상위 유망주(잠재 72)가 아시아쿼터로 계약 가능');
+  setOvr(q,AQ_HARD);q.pot=AQ_PROS_POT;ok(!lv.test(foreignCheck(U,q))&&!pr.test(foreignCheck(U,q)),'시장 상한 안 선수가 막힘 '+foreignCheck(U,q));
+  ok(__rngCalls()===main,'판정이 본게임 난수 사용');
+  setOvr(q,65);q.pot=66;const nd={kind:'아시아',isP:null};ok(!fTop3(ai,nd).includes(q),'AI 영입 후보에 주전급이 남음');
+});
+T('[12-19 아시아쿼터 상한] 해외 리그 명단 NPB 1군 선수를 직접 문의해도 아시아쿼터 상한 연봉으로는 계약하지 않는다 [외국인][아시아쿼터][해외]',()=>{
+  const {U,ai}=AQ1219();const L=[...G.wps.L,...ovrAll()];
+  const e=L.filter(e=>e.lg==='NPB'&&ovqRosterKind(e)==='아시아'&&!e.ret&&!e.out&&wpsOvr(e)>AQ_HARD+3&&wpsOvr(e)<KW.mlb-1&&e.a>=25&&e.a<=32).sort((a,b)=>wpsOvr(a)-wpsOvr(b)||a.i-b.i)[0];ok(e,'준비: NPB 1군급 아시아 선수');
+  e.fa=1;e.ct={y:0,amt:10};delete e.ctN;const W=kboWillOf;let r;try{kboWillOf=()=>({v:80,why:[]});r=ovsInquire(U,e.i);}finally{kboWillOf=W;}const p=r.p;ok(p&&!r.why,'준비: 문의 '+(r.why||''));
+  ok(p.foreign==='아시아'&&ovr(p)>AQ_HARD+2,'준비: 아시아쿼터 대상·시장 상한 초과 '+ovr(p));
+  const main=__rngCalls();ok(/1군 주전급/.test(foreignCheck(U,p))&&/1군 주전급/.test(foreignCheck(ai,p)),'NPB 1군급이 아시아쿼터 상한 연봉으로 계약 가능 '+foreignCheck(U,p));
+  ok(signForeign(ai,p.id)&&p.team==null,'AI 기본 계약 경로로 계약됨');ok(__rngCalls()===main,'판정이 본게임 난수 사용');
+});
+function qaCal1218(W,L,P=[]){
+  const p='src/ui/league/27_calendar.js',read=__p2s1203;
+  const source=read(p,'function calGames(','function calView(')+read(p,'function calProjectedSp(','function calNoteBox(');
+  const add='const UI={}; const WD=["일","월","화","수","목","금","토"]; const spoilG=()=>null,spoilFinalSchedule=()=>false,calEvents=()=>[],badge=()=>"",tname=String,esc=String,blockNow=()=>false,calNoteBox=()=>"",gmPlanBox=()=>"",promoBox=()=>"",rainGameInfo=()=>({}),projStarters=()=>P,rainGames=()=>L;';
+  const resumes=__p2s1203('src/engine/league/93_rain.js','const rainResumes=','function rainGames(');
+  return new Function('G','L','P','dobj','rainTag',add+resumes+source+';return {calGames,calDetail};')(W,L,P,dobj,rainTag); }
+function qaCalWorld1218(){const d=dnum(2026,6,12);return {d,W:{day:d-1,year:2026,user:0,cal:{gameDone:{}},sea:{ulog:[]},games:[]}}; }
+T('[12-18 일정 재개 QA] 중단된 원편성은 미진행 경기로 다시 나오지 않는다',()=>{const {d,W}=qaCalWorld1218();W.day=d+1;W.cal.gameDone[d]={'0:1:s:1':'susp'};const L=[{h:0,a:1,origin:'sched',schedOrdinal:1,ordinal:1}];ok(!qaCal1218(W,L).calGames(d).length,'중단 경기 원편성이 잔여 경기로 남음'); });
+T('[12-18 일정 재개 QA] 재개 예정일에는 원래 중단 일자와 이닝이 표시된다',()=>{const {d,W}=qaCalWorld1218();const q={id:90,from:d-2,to:d,y:2026,h:0,a:1,d0:d-2,inn:6};W.suspG=[q,{...q,id:99,h:2,a:3}];const F=qaCal1218(W,[]);
+  const rows=F.calGames(d);ok(rows.length===1&&rows[0].op===1&&F.calDetail(d,true).includes('서스펜디드 재개('+dmd(d-2)+' 6회 중단)'),'재개 예정일 누락/타 구단 섞임'); });
+T('[12-18 일정 재개 QA] 완료된 재개·강우 콜드 경기의 이유와 박스스코어가 남는다',()=>{const {d,W}=qaCalWorld1218();W.day=d;const g={day:d,gid:10,home:0,away:1,hs:4,as:2,res:'승'};W.games=[{...g,susp:{d0:d-3,inn:5}},{...g,gid:11,away:2,halt:{inn:7}}];const F=qaCal1218(W,[]);const rows=F.calGames(d);
+  ok(rows.length===2&&rows.every(r=>r.gi>=0)&&rows[0].tag.includes('5회 중단')&&rows[1].tag==='7회 강우 콜드게임','재개/콜드 표시나 박스스코어 누락'); });
+T('[12-18 일정 재개 QA] 예고 선발 없는 DH 두 번째 경기는 첫 경기 선발을 복제하지 않는다',()=>{const {d,W}=qaCalWorld1218();const one={h:0,a:1,origin:'sched',schedOrdinal:1,ordinal:1},L=[one,{...one,schedOrdinal:2,ordinal:2}];const P=[{d,home:true,op:1,sp:{name:'첫차전투수'}}];const h=qaCal1218(W,L,P).calDetail(d,true);ok((h.split('첫차전투수').length-1)===1,'두 번째 투수가 없는데 첫 차전 선발을 또 표시');const both=qaCal1218(W,L,[...P,{d,home:true,op:1,sp:{name:'둘째차전투수'}}]).calDetail(d,true);ok((both.split('둘째차전투수').length-1)===1,'정상 두 번째 차전 선발 누락');});
+T('[12-18 일정 재개 QA] 같은 날 선발의 연봉 미계약·회복 반영 뒤 예고를 다시 계산한다',()=>{const t={rot:0},a={id:1,name:'선발1',isP:true,e1:true},b={id:2,name:'선발2',isP:true,e1:true}, W={day:100,games:[],year:2026,cal:{end:110,sched:{}}}, L=[a,b];const p='src/engine/media/23_notes_odds.js';
+  const src=__p2s1203(p,'let _spC=','function rankSnap(');
+  const fn=new Function('G','team','playersOf','rpPlanOf','depth','teamGames','period','healthy','spV',src+';return projStarters;')(W,()=>t,()=>L,()=>'',()=>({sp:L.filter(x=>!x.hold&&!x.frehab&&!x.boy&&!x.fLeave),pen:[]}),()=>[{d:101,home:true,op:3}],()=>'season',()=>true,()=>50);
+  ok(fn(0,1)[0].sp===a,'첫 선발 준비'); for(const [k,v] of [['hold',true],['frehab',true],['boy',102],['fLeave',102]]){a[k]=v;ok(fn(0,1)[0].sp===b,k+' 변경 뒤 이전 선발 고정');delete a[k];ok(fn(0,1)[0].sp===a,k+' 해제 뒤 선발 복귀 누락');} });
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
